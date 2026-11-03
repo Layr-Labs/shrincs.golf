@@ -17,7 +17,7 @@ Design a **stateless hash-based signature scheme** minimizing `S × C`: signatur
 | `BUDGET_SIGN`     |     2^17 compressions |
 | `BUDGET_EXPAND`   |     2^20 compressions |
 | `FAILURE`         |                2^-128 |
-| `LIFETIME`        | 2^32 signing requests |
+| `LIFETIME`        | 2^40 signing requests |
 | `SECURITY_BITS`   |                   127 |
 | `CYCLE_LIMIT`     |           2^32 cycles |
 | `MAX_PROGRAM_BYTES` |            2^20 bytes |

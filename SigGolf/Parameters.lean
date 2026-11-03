@@ -18,7 +18,7 @@ def BUDGET_EXPAND : Nat := 2 ^ 20
 /-! ### Security -/
 
 /-- Signing requests the adversary may make. -/
-def LIFETIME : Nat := 2 ^ 32
+def LIFETIME : Nat := 2 ^ 40
 
 /-- When the whole experiment makes at most `Q` hash calls, honest ones included, a forgery has
 probability at most `Q / 2 ^ SECURITY_BITS`. -/

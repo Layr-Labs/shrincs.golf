@@ -70,6 +70,7 @@ theorem unfinished_cycles (hash : Hash) (image : Image) :
         intro h
         have := ih _ h
         have hb : 1 ≤ (hashInput state).blocks := Nat.le_add_left 1 _
+        simp only [ORACLE_QUERY_RISCV_CYCLES] at *
         omega
       · split
         · intro h; split at h <;> simp at h
@@ -146,7 +147,8 @@ private def check (label : String) (condition : Bool) : IO Unit :=
   check "HALT is charged" (halted.exit == Exit.success && halted.cycles == 2)
   let one := runSmall (hashImage 64)
   let two := runSmall (hashImage 128)
-  check "HASH has no extra ECALL charge" (one.cycles == 14 && two.cycles == 22)
+  check "HASH has no extra ECALL charge" (one.cycles == 6 + ORACLE_QUERY_RISCV_CYCLES &&
+      two.cycles == 6 + 2 * ORACLE_QUERY_RISCV_CYCLES)
   check "HASH is charged per block" (one.compressions == 1 && two.compressions == 2)
   let partialBlock := runSmall (hashImage 72)
   check "HASH rejects partial blocks" (partialBlock.exit == Exit.failure && partialBlock.compressions == 0)

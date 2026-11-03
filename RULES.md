@@ -85,7 +85,7 @@ Each program is an [RV64IM](#risc-v-interface) program with one extra instructio
 | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | Ordinary instruction                                                                                            | 1 cycle                                                |
 | Multiplication or division: `MUL`, `MULH`, `MULHSU`, `MULHU`, `DIV`, `DIVU`, `REM`, `REMU`, and their `W` forms | 4 cycles                                               |
-| HASH                                                                                                            | 8 cycles per compression (no extra instruction charge) |
+| HASH                                                                                                            | 300 cycles per compression (no extra instruction charge) |
 | HALT                                                                                                            | 1 cycle                                                |
 
 Verification also pays for its witness: `⌈W / 256⌉` cycles.

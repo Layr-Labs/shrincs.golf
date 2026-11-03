@@ -29,6 +29,9 @@ noncomputable def FAILURE : ENNReal := 1 / 2 ^ 128
 
 /-! ### Machine and object limits -/
 
+/-- RISC-V cycles charged per 64-byte oracle compression block. -/
+def ORACLE_QUERY_RISCV_CYCLES : Nat := 300
+
 /-- Every program halts below this many cycles. Execution is also cut off after this many
 instructions, which loses nothing since each instruction costs at least one cycle. -/
 def CYCLE_LIMIT : Nat := 2 ^ 32

@@ -211,7 +211,7 @@ def execute (image : Image) : Nat → MachineState → OracleComp HashSpec Execu
         let input := hashInput state
         let answer ← HashSpec.query input
         let result ← execute image steps (writeHash state answer)
-        return result.charge (8 * input.blocks) input.blocks
+        return result.charge (ORACLE_QUERY_RISCV_CYCLES * input.blocks) input.blocks
       else if state.getReg .x5 = 1 then
         pure { exit := if state.getReg .x10 = 0 then .success else .failure, state := state,
                cycles := 1, compressions := 0 }

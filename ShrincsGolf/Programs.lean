@@ -1,4 +1,4 @@
-import SigGolf.Riscv
+import ShrincsGolf.Riscv
 
 /-! # Programs
 
@@ -7,7 +7,7 @@ fresh zeroed memory, the image executes for at most `CYCLE_LIMIT` instructions, 
 is read back. The honest experiment `keygen`, `sign`, `expand`, `verify` is defined here too,
 once for one message and once over every message. -/
 
-namespace SigGolf
+namespace ShrincsGolf
 open OracleComp RiscvZkvm.Rv64
 
 structure Submission where
@@ -127,4 +127,4 @@ noncomputable def Submission.everyMessageSucceeds (submission : Submission)
     allSucceeded := allSucceeded && result.success
   return allSucceeded
 
-end SigGolf
+end ShrincsGolf

@@ -14,7 +14,7 @@ class PolicyTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / 'SigGolfCandidate').mkdir()
         (self.root / 'Solution.lean').write_text('import SigGolfCandidate.Helper\n')
-        (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import SigGolf\n')
+        (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import ShrincsGolf\n')
         self.claim = {'S': 8, 'W': 8, 'K': 1 << 17, 'C': 100,
                       'layout': {'message': 0, 'secret_key': 32, 'public_key': 64,
                                  'cache': 96, 'signature': 131168, 'witness': 131176}}

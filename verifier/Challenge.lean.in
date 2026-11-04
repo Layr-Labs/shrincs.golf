@@ -1,8 +1,8 @@
-import SigGolf
+import ShrincsGolf
 
-namespace SigGolf.Challenge
+namespace ShrincsGolf.Challenge
 
-noncomputable def submission : SigGolf.Submission := sorry
+noncomputable def submission : ShrincsGolf.Submission := sorry
 
 theorem signature_bytes : submission.sizes.signature = {{S}} := sorry
 
@@ -14,6 +14,6 @@ theorem layout_offsets : submission.layout =
   { message := {{MESSAGE}}, secretKey := {{SECRET_KEY}}, publicKey := {{PUBLIC_KEY}},
     cache := {{CACHE}}, signature := {{SIGNATURE}}, witness := {{WITNESS}} } := sorry
 
-theorem certificate : SigGolf.Certificate submission {{C}} := sorry
+theorem certificate : ShrincsGolf.Certificate submission {{C}} := sorry
 
-end SigGolf.Challenge
+end ShrincsGolf.Challenge

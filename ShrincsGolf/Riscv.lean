@@ -1,4 +1,4 @@
-import SigGolf.Oracle
+import ShrincsGolf.Oracle
 import RiscvZkvm.Rv64.Execution
 import RiscvZkvm.Rv64.StepOn
 import RiscvZkvm.Interpreter.Decode
@@ -11,7 +11,7 @@ compressions are charged. The base RV64IM decoder and instruction semantics come
 `riscv-zkvm` model; the W-suffixed word operations, the memory checks, `HASH` and `HALT`, and all
 pricing are defined here. -/
 
-namespace SigGolf.Riscv
+namespace ShrincsGolf.Riscv
 open RiscvZkvm.Rv64 RiscvZkvm.Interpreter OracleComp OracleSpec
 
 /-! ### Images -/
@@ -223,4 +223,4 @@ def execute (image : Image) : Nat → MachineState → OracleComp HashSpec Execu
           let result ← execute image steps next
           return result.charge (instructionCycles instruction) 0
 
-end SigGolf.Riscv
+end ShrincsGolf.Riscv

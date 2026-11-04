@@ -1,4 +1,4 @@
-import SigGolf.Parameters
+import ShrincsGolf.Parameters
 import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
 import VCVio.OracleComp.QueryTracking.WriterCost
 
@@ -18,7 +18,7 @@ function `f`. `liftM` embeds a computation over fewer oracles into one over more
 `$ᵗ T` draws a uniform element of `T`; `Pr[p | c]` is the probability that `c` returns a
 value satisfying `p`, and `Pr[= x | c]` that it returns exactly `x`. -/
 
-namespace SigGolf
+namespace ShrincsGolf
 open OracleComp OracleSpec
 
 /-- Byte strings of one or more 64-byte blocks, as HASH reads them: `⟨n, bytes⟩` holds `n + 1`
@@ -52,4 +52,4 @@ def hashCost : World.Domain → Nat
 def countedOracle : QueryImpl World (AddWriterT Nat (StateT (QueryCache HashSpec) ProbComp)) :=
   (unifFwdImpl HashSpec + HashSpec.randomOracle).withAddCost hashCost
 
-end SigGolf
+end ShrincsGolf

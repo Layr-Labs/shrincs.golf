@@ -1,4 +1,4 @@
-import SigGolf.Security
+import ShrincsGolf.Security
 
 /-! # Statements
 
@@ -6,7 +6,7 @@ The statements a certificate proves, including per-algorithm cycle ceilings, and
 itself. `expectedValue c g` is the expectation of `g result` over the computation `c`;
 probabilities and expectations live in `ENNReal`, the nonnegative reals with infinity. -/
 
-namespace SigGolf
+namespace ShrincsGolf
 open OracleComp OracleComp.EvalDist
 
 /-- **Admission.** Sizes within bounds; each image within the size limit, with aligned,
@@ -64,4 +64,4 @@ structure Certificate (submission : Submission) (C : Nat) : Prop where
   security : submission.Security
   termination : submission.Termination
 
-end SigGolf
+end ShrincsGolf

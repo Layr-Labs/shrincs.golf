@@ -1,6 +1,6 @@
-import SigGolf
+import ShrincsGolf
 
-namespace SigGolf.Tests
+namespace ShrincsGolf.Tests
 open OracleComp OracleSpec Riscv RiscvZkvm.Rv64
 
 private def zeroHash : Hash := fun _ => 0
@@ -232,8 +232,8 @@ private def check (label : String) (condition : Bool) : IO Unit :=
   check "custom output offset" (output == 0x5a)
   IO.println "RISC-V and security regressions passed."
 
-/-- info: 'SigGolf.Certificate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'ShrincsGolf.Certificate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms SigGolf.Certificate
+#print axioms ShrincsGolf.Certificate
 
-end SigGolf.Tests
+end ShrincsGolf.Tests

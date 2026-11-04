@@ -1,14 +1,14 @@
 {
-  "challenge_module": "SigGolf.Challenge",
+  "challenge_module": "ShrincsGolf.Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "SigGolf.Challenge.signature_bytes",
-    "SigGolf.Challenge.witness_bytes",
-    "SigGolf.Challenge.cache_bytes",
-    "SigGolf.Challenge.layout_offsets",
-    "SigGolf.Challenge.certificate"
+    "ShrincsGolf.Challenge.signature_bytes",
+    "ShrincsGolf.Challenge.witness_bytes",
+    "ShrincsGolf.Challenge.cache_bytes",
+    "ShrincsGolf.Challenge.layout_offsets",
+    "ShrincsGolf.Challenge.certificate"
   ],
-  "definition_names": ["SigGolf.Challenge.submission"],
+  "definition_names": ["ShrincsGolf.Challenge.submission"],
   "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
   "enable_nanoda": false
 }

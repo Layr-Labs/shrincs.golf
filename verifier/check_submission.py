@@ -16,8 +16,8 @@ MEMORY_BYTES = 1 << 24
 CLAIM_KEYS = {"S", "W", "K", "C", "layout"}
 LAYOUT_KEYS = ("message", "secret_key", "public_key", "cache", "signature", "witness")
 ALLOWED_LIBRARIES = ("Mathlib", "ToMathlib", "VCVio", "RiscvZkvm", "Batteries", "Lean", "Init", "Std")
-ALLOWED_CONTRACT = {"SigGolf", "SigGolf.Parameters", "SigGolf.Oracle", "SigGolf.Riscv",
-                    "SigGolf.Programs", "SigGolf.Security", "SigGolf.Statements"}
+ALLOWED_CONTRACT = {"ShrincsGolf", "ShrincsGolf.Parameters", "ShrincsGolf.Oracle", "ShrincsGolf.Riscv",
+                    "ShrincsGolf.Programs", "ShrincsGolf.Security", "ShrincsGolf.Statements"}
 
 
 def strip_comments(source: str) -> str:

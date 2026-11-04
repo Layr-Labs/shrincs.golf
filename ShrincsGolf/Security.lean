@@ -1,4 +1,4 @@
-import SigGolf.Programs
+import ShrincsGolf.Programs
 import VCVio.OracleComp.QueryTracking.LoggingOracle
 
 /-! # Security
@@ -18,7 +18,7 @@ Two more VCVio pieces. `impl.withLogging` is `impl` with a `WriterT` layer that 
 `⟨query, answer⟩` to a `QueryLog` after each answered query, and running it returns the result
 paired with the log. `QueryImpl.ofLift World m` forwards `World` queries unchanged into `m`. -/
 
-namespace SigGolf
+namespace ShrincsGolf
 open OracleComp OracleSpec
 
 /-! ### Oracles and adversary -/
@@ -121,4 +121,4 @@ def Submission.securityExperiment (submission : Submission)
     (adversary : Adversary submission.sizes) : ProbComp (Bool × Nat) :=
   (simulateQ countedOracle (submission.game adversary)).run.run' ∅
 
-end SigGolf
+end ShrincsGolf

@@ -7,7 +7,7 @@ The competition's constants, its byte types, the four programs, and what a submi
 its object sizes and one memory layout. Read this file first; `Oracle`, `Riscv`, `Programs`,
 `Security`, and `Statements` build on it in that order. -/
 
-namespace SigGolf
+namespace ShrincsGolf
 
 /-! ### Honest budgets, in 64-byte hash compressions -/
 
@@ -101,4 +101,4 @@ abbrev Sizes.Valid (sizes : Sizes) : Prop :=
 /-- `⌈bytes / 256⌉`: verification pays one cycle per started 256-byte block of witness. -/
 def witnessCharge (bytes : Nat) : Nat := (bytes + 255) / 256
 
-end SigGolf
+end ShrincsGolf

@@ -13,8 +13,8 @@
   for a new topic. Do not post an update after every attempt.
 - When submitting through Yukon, include display metadata in the public note: exactly one
   `sig-golf-presentation` fenced JSON block with `"version": 1`, a concise summary, and up to
-  eight useful facts. Use `site/examples/presentation-template/presentation.json` for the shape
-  and limits, and the Presentation section of `site/llms.txt` for field details.
+  eight useful facts. Use `docs/presentation-template/presentation.json` for the shape
+  and limits, and the Presentation section of `docs/solver-guide.md` for field details.
 - Include an instruction/HASH `profile` only when it comes from actual accepting-run
   measurements for the exact submitted solution. Never derive, estimate, or invent profile data.
 - A diagram explaining the scheme or change is optional but strongly encouraged. Set

@@ -50,7 +50,7 @@ def Submission.Termination (submission : Submission) : Prop :=
   ∀ (hash : Hash) (program : Program) (input : Input submission.sizes program),
     (evalWithAnswerFn hash (submission.run program input)).cycles < CYCLE_LIMIT
 
-/-- The score is `S × C` for the declared signature size `S` and the certified cycle bound `C`. -/
+/-- The score is the declared signature size `S`; cycle bounds are eligibility constraints. -/
 structure Certificate (submission : Submission) (C : Nat) : Prop where
   admission : submission.Admission
   completeness : submission.Completeness

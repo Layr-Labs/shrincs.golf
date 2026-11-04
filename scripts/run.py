@@ -22,7 +22,7 @@ claim = report["claim"]
 size, cycles = claim["S"], claim["C"]
 if type(size) is not int or type(cycles) is not int or size <= 0 or cycles < 0:
     raise SystemExit("Invalid verifier metrics")
-score = size * cycles
+score = size
 if type(report["score"]) is not int or report["score"] != score or score > 2**53 - 1:
     raise SystemExit("Score is inconsistent or exceeds Yukon's exact integer range")
 contract = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()

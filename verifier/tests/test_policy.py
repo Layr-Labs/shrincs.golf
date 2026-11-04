@@ -29,7 +29,19 @@ class PolicyTests(unittest.TestCase):
     def test_valid_layout_and_score(self):
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
-        self.assertEqual(value['score'], 800)
+        self.assertEqual(value['score'], 8)
+
+    def test_score_depends_only_on_signature_bytes(self):
+        self.claim['C'] = 1000
+        self.write_claim()
+        value = check(self.root)
+        self.assertTrue(value['ok'], value['errors'])
+        self.assertEqual(value['score'], 8)
+        self.claim['S'] = 4
+        self.write_claim()
+        value = check(self.root)
+        self.assertTrue(value['ok'], value['errors'])
+        self.assertEqual(value['score'], 4)
 
     def test_cross_import_is_rejected(self):
         (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import SigGolfCandidateX.Helper\n')

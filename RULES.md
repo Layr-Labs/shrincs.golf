@@ -1,6 +1,6 @@
 # sig.golf · rules
 
-Design a **stateless hash-based signature scheme** minimizing `S × C`: signature bytes times maximum honest verification cycles.
+Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes only, subject to the certificate's keygen, signing, and verification cycle ceilings. Verification cycles do not break ties.
 
 ## Submission
 

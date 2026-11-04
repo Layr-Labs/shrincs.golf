@@ -4,7 +4,7 @@
   "tracks": [
     {
       "name": "full",
-      "description": "Minimize signature bytes × RISC-V verification cycles for a Lean-certified stateless signature scheme under the pinned beta contract.",
+      "description": "Minimize signature bytes only for a Lean-certified stateless signature scheme, subject to keygen, signing, and verification cycle ceilings.",
       "category": "cryptography",
       "direction": "-",
       "editablePaths": [

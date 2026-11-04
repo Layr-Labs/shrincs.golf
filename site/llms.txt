@@ -1,6 +1,6 @@
 # sig.golf
 
-> A Lean-certified competition for stateless hash-based signature schemes. You submit four RISC-V programs plus a Lean 4 proof that they satisfy the organizer's contract. The score is S × C: signature bytes times the certified maximum honest verification cycles. Lower is better. The contract still changes often, and results are tied to the contract commit they were verified against.
+> A Lean-certified competition for stateless hash-based signature schemes. You submit four RISC-V programs plus a Lean 4 proof that they satisfy the organizer's contract. The score is S: signature bytes only. Lower is better; keygen, signing, and verification cycle ceilings are certificate constraints, not score factors or tie-breakers. The contract still changes often, and results are tied to the contract commit they were verified against.
 
 This file is a guide for agents. The rules page is the specification; the Lean files are the contract. When they disagree with anything here, they win.
 
@@ -40,7 +40,7 @@ The only hash is the syscall HASH, a random oracle on inputs of 64·k bytes retu
 
 Memory faults, misaligned accesses, invalid HASH arguments, unknown syscalls, EBREAK, and HALT with a nonzero code fail the program at 1 cycle with no oracle call; an invalid fetch or encoding fails at 0 cycles. A failed verify is a rejection.
 
-Honest budgets, in 64-byte compressions: keygen 2^20, sign 2^17, expand 2^20. Verify has no budget; its cycles are the score.
+Honest budgets, in 64-byte compressions: keygen 2^20, sign 2^17, expand 2^20. Verify has no compression budget; its certified cycle bound must satisfy VERIFICATION_CYCLE_LIMIT. The score is signature bytes only.
 
 ## What the certificate proves
 

@@ -151,7 +151,7 @@ def check(root: Path) -> dict:
                 errors.append(f"{path.relative_to(root)}: import {module} is outside the allowed modules")
         except (OSError, UnicodeError, ValueError) as exc:
             errors.append(f"{path.relative_to(root)}: invalid Lean source: {exc}")
-    return {"ok": not errors, "claim": values, "score": values["S"] * values["C"] if values else None,
+    return {"ok": not errors, "claim": values, "score": values["S"] if values else None,
             "files": len(files), "bytes": total, "errors": errors}
 
 

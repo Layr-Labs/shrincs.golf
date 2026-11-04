@@ -2,7 +2,7 @@ import SigGolf.Security
 
 /-! # Statements
 
-The six statements a certificate proves, in the order the README lists them, and the certificate
+The statements a certificate proves, including per-algorithm cycle ceilings, and the certificate
 itself. `expectedValue c g` is the expectation of `g result` over the computation `c`;
 probabilities and expectations live in `ENNReal`, the nonnegative reals with infinity. -/
 
@@ -56,6 +56,11 @@ structure Certificate (submission : Submission) (C : Nat) : Prop where
   completeness : submission.Completeness
   compressionBudgets : submission.CompressionBudgets
   verificationCycles : submission.VerificationCycles C
+  verificationCycleLimit : C ≤ VERIFICATION_CYCLE_LIMIT
+  keygenCycles : ∀ (hash : Hash) (secretKey : SecretKey),
+    (evalWithAnswerFn hash (submission.run .keygen secretKey)).cycles ≤ KEYGEN_CYCLE_LIMIT
+  signingCycles : ∀ (hash : Hash) (input : Input submission.sizes .sign),
+    (evalWithAnswerFn hash (submission.run .sign input)).cycles ≤ SIGNING_CYCLE_LIMIT
   security : submission.Security
   termination : submission.Termination
 

@@ -36,6 +36,11 @@ def ORACLE_QUERY_RISCV_CYCLES : Nat := 300
 instructions, which loses nothing since each instruction costs at least one cycle. -/
 def CYCLE_LIMIT : Nat := 2 ^ 32
 
+/-- Provisional per-algorithm cycle ceilings; pending reference calibration. -/
+def KEYGEN_CYCLE_LIMIT : Nat := 2 ^ 30
+def SIGNING_CYCLE_LIMIT : Nat := 2 ^ 32
+def VERIFICATION_CYCLE_LIMIT : Nat := 2 ^ 32
+
 /-- Data memory, 16 MiB. -/
 def MEMORY_BYTES : Nat := 2 ^ 24
 

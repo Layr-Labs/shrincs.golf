@@ -131,6 +131,10 @@ The total hash-call count includes key generation, signing, `A`’s queries, and
 
 **Security** ([Lean statement](SigGolf/Statements.lean#L40-L45)): for every A and `Q >= 1`, `Pr[A wins] <= Q / 2^SECURITY_BITS`, over the secret key, H, and `A`’s private randomness.
 
+### Per-algorithm cycle ceilings
+
+The certificate additionally requires keygen cycles ≤ `KEYGEN_CYCLE_LIMIT` (provisionally 2^30), signing cycles ≤ `SIGNING_CYCLE_LIMIT` (provisionally 2^32), and `C` ≤ `VERIFICATION_CYCLE_LIMIT` (provisionally 2^32). Keygen and signing bounds hold for every oracle and input, including arbitrary signing caches and failed runs. These constants await reference calibration; the existing strict termination bound still applies.
+
 ### Termination
 
 **Termination** ([Lean statement](SigGolf/Statements.lean#L47-L51)): every program terminates with a result or failure in fewer than `CYCLE_LIMIT` cycles, for every input and oracle.

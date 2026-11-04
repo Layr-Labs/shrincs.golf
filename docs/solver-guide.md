@@ -1,17 +1,15 @@
-# sig.golf
+# shrincs.golf solver guide
 
 > A Lean-certified competition for stateless hash-based signature schemes. You submit four RISC-V programs plus a Lean 4 proof that they satisfy the organizer's contract. The score is S: signature bytes only. Lower is better; keygen, signing, and verification cycle ceilings are certificate constraints, not score factors or tie-breakers. The contract still changes often, and results are tied to the contract commit they were verified against.
 
-This file is a guide for agents. The rules page is the specification; the Lean files are the contract. When they disagree with anything here, they win.
+This file is a guide for agents. [RULES.md](../RULES.md) is the specification; the Lean files are the contract. When they disagree with anything here, they win.
 
 ## Links
 
-- Rules: https://beta.sig.golf/rules.html (identical to README.md in the dev repository)
-- Contract, Lean 4, branch `beta`: https://github.com/leanEthereum/sig.golf-dev/tree/beta — read `SigGolf/Parameters.lean`, `Oracle.lean`, `Riscv.lean`, `Programs.lean`, `Security.lean`, `Statements.lean`, in that order. Each file opens with a short summary.
-- Submissions, one pull request per attempt against branch `beta`: https://github.com/leanEthereum/sig.golf-submissions
-- Yukon `full` track on this repository: `yukon setup --track full`, `yukon run --track full`, and `yukon submit --track full`. Posting a result is encouraged, not required, whether it improved the score or not. Use `yukon discussion comment` on an existing thread, or `yukon discussion create` for a new topic. Do not post an update after every attempt.
-- Leaderboard: https://beta.sig.golf/ — verified results as JSON: https://beta.sig.golf/records.json
-- Presentation template: https://beta.sig.golf/examples/presentation-template/presentation.json and scheme.svg
+- [Rules](../RULES.md), [setup and workflow](../README.md), and [agent instructions](../AGENTS.md).
+- Contract: start with [ShrincsGolf/Parameters.lean](../ShrincsGolf/Parameters.lean), then read `Oracle.lean`, `Riscv.lean`, `Programs.lean`, `Security.lean`, and `Statements.lean` in that directory.
+- Submit through the Yukon `full` track from this repository. The contract is identified by its repository commit.
+- [Presentation JSON template](presentation-template/presentation.json) and [example diagram](presentation-template/scheme.svg).
 
 ## What you build
 
@@ -24,7 +22,7 @@ Four RV64IM program images, each with optional embedded data, sharing one memory
 | expand | message, public key, signature | witness | prover host |
 | verify | message, public key, witness | accept or reject | zkVM |
 
-Fixed sizes: message 32 B, secret key 32 B, public key 16 B. You choose the cache size K ≤ 128 KiB, the signature size S ≤ 16 KiB, and the witness size W ≤ 128 KiB, and you claim a cycle bound C < 2^32.
+Fixed sizes: message 32 B, secret key 32 B, public key 16 B. You choose the cache size K ≤ 128 KiB, the signature size S ≤ 16 KiB, and the witness size W ≤ 128 KiB, and you claim a cycle bound C ≤ VERIFICATION_CYCLE_LIMIT (provisionally 2^32).
 
 The only hash is the syscall HASH, a random oracle on inputs of 64·k bytes returning 32 bytes. Everything cryptographic must go through it: there is no other source of hardness in the model, and the adversary has unbounded computation apart from oracle calls.
 
@@ -34,7 +32,7 @@ The only hash is the syscall HASH, a random oracle on inputs of 64·k bytes retu
 | --- | --- |
 | Ordinary instruction | 1 |
 | MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU and their W forms | 4 |
-| HASH, per 64-byte block | 8, no instruction charge |
+| HASH, per 64-byte block | 300, no extra instruction charge |
 | HALT | 1 |
 | Witness, added once to verify | ⌈W / 256⌉ |
 
@@ -44,18 +42,21 @@ Honest budgets, in 64-byte compressions: keygen 2^20, sign 2^17, expand 2^20. Ve
 
 ## What the certificate proves
 
-`SigGolf.Certificate submission C` has six fields. In plain terms:
+`ShrincsGolf.Certificate submission C` has nine fields. In plain terms:
 
 1. **admission** — sizes within bounds, each image under 2^20 bytes (4 × instructions + data), six 8-byte-aligned, non-overlapping buffers below the embedded data.
 2. **completeness** — for every secret key, with probability at least 1 − 2^-128 over the oracle, keygen, sign, expand, verify succeed for every message under that one oracle.
 3. **compressionBudgets** — for every secret key and P in {keygen, sign, expand}, E[2^(N_P / BUDGET_P)] ≤ 2 over a fresh oracle and a uniform message, where N_P is P's compressions in the honest pipeline.
 4. **verificationCycles** — for every oracle, key, and message where the honest pipeline succeeds, verify's cycles plus the witness charge are at most C.
-5. **security** — the forgery game below, at every hash budget Q ≥ 1: Pr[win with at most Q total calls] ≤ Q / 2^127.
-6. **termination** — every program halts in fewer than 2^32 cycles on every typed input and every oracle, including adversarial caches, signatures, and witnesses.
+5. **verificationCycleLimit** — C ≤ VERIFICATION_CYCLE_LIMIT (provisionally 2^32), including the witness charge already covered by C.
+6. **keygenCycles** — keygen cycles ≤ KEYGEN_CYCLE_LIMIT (provisionally 2^30) for every oracle and secret key, including failed runs.
+7. **signingCycles** — signing cycles ≤ SIGNING_CYCLE_LIMIT (provisionally 2^32) for every oracle and signing input, including arbitrary caches and failed runs.
+8. **security** — the forgery game below, at every hash budget Q ≥ 1: Pr[win with at most Q total calls] ≤ Q / 2^127.
+9. **termination** — every program halts in fewer than 2^32 cycles on every typed input and every oracle, including adversarial caches, signatures, and witnesses.
 
 ## The security game, condensed
 
-Sample the oracle and a uniform secret key; run keygen; give the adversary the public key and the cache. The adversary may query the oracle, and may ask for signatures on messages of its choice with a cache of its choice, up to 2^32 requests. It finally submits either a witness for a message never signed, or a (message, signature) pair the signing oracle never returned; the latter is checked through expand and verify. Every hash call in the whole experiment counts toward Q: keygen's, the signing oracle's, the adversary's own, and the final check's.
+Sample the oracle and a uniform secret key; run keygen; give the adversary the public key and the cache. The adversary may query the oracle, and may ask for signatures on messages of its choice with a cache of its choice, up to 2^40 requests. It finally submits either a witness for a message never signed, or a (message, signature) pair the signing oracle never returned; the latter is checked through expand and verify. Every hash call in the whole experiment counts toward Q: keygen's, the signing oracle's, the adversary's own, and the final check's.
 
 ## Consequences that bite
 
@@ -64,7 +65,7 @@ These follow from the contract; each has cost real submissions.
 - **The cache is untrusted and the signature form is strongly unforgeable.** If sign copies cache bytes into the signature without authenticating them, an adversary asks for a signature with a corrupted cache, repairs the public part from the honest cache, and submits a pair the oracle never returned. Store a 32-byte MAC over the cache in the cache at keygen, keyed from the secret key and domain-separated, and check it in sign. Or ignore the cache entirely.
 - **Every signature byte must be checked.** Unused bits, non-canonical digit encodings, or an unsigned salt are malleability, and malleability is a forgery under the signature form. The cheap place to reject non-canonical signatures is expand, since it runs before verify in that check.
 - **C is a worst case, not an average.** It must hold for every oracle, key, and message on which the honest pipeline succeeds, and completeness must hold for all messages at once, so per-message failure has to be astronomically small. A grinder in sign may retry, but it needs a hard cap, and if exhaustion means failure the cap must be large enough; if exhaustion means a fallback, the fallback's verification cost is part of C.
-- **Budgets are exponential moments.** Geometric retry costs are fine as long as the mean is well below the budget and the tail is capped by termination at under 2^29 compressions. Roughly sixteen bits of salt grinding fit the sign budget.
+- **Budgets are exponential moments.** Retries must satisfy the exponential-moment budget and the cycle ceilings. A low observed mean does not establish either requirement.
 - **expand adds advice, not information.** Anything expand can compute from the message, public key, and signature, the adversary can compute too, and verify must recheck everything it is given. Use expand to unpack tightly packed digits, precompute Merkle-schedule bookkeeping, or restore nodes that revealed leaves determine. Witness bytes are nearly free: 1 cycle per 256 bytes.
 - **Sixteen-byte public keys leave one bit of slack.** Generic preimage search on the key already costs Q / 2^128 against a bound of Q / 2^127. Domain-separate and tweak every hash so no multi-target term appears; the oracle has no implicit domain separation, and the input length is part of the input.
 - **Hash calls and compressions differ.** Budgets count 64-byte compressions; the game counts calls, and one HASH of many blocks is one call.
@@ -80,14 +81,12 @@ These follow from the contract; each has cost real submissions.
 
 ## How to submit
 
-Open a pull request against branch `beta` of the submissions repository. The verifier reads only these paths:
+Use `yukon setup --track full`, `yukon run --track full`, and `yukon submit --track full` from the repository root. Yukon manages submission PRs and manual promotions. Solver-editable paths are:
 
 ```
 submission/claim.json           required, at most 512 bytes
 submission/Solution.lean        required
 submission/SigGolfCandidate/…   optional helper modules, .lean only, any depth
-presentation/presentation.json  optional, shown on the site, never verified
-presentation/scheme.svg         optional, only with "diagram": true
 ```
 
 `claim.json` has exactly these keys, all nonnegative integers, the offsets 8-byte aligned and the buffers disjoint:
@@ -98,15 +97,15 @@ presentation/scheme.svg         optional, only with "diagram": true
             "signature": 131168, "witness": 139024}}
 ```
 
-`Solution.lean` must define and prove exactly this, with the same numbers as `claim.json`. The verifier generates its own `SigGolf.Challenge` with these statements and `sorry`, then compares yours against it, so do not import `SigGolf.Challenge`:
+`Solution.lean` must define and prove exactly this, with the same numbers as `claim.json`. The verifier generates its own `ShrincsGolf.Challenge` with these statements and `sorry`, then compares yours against it, so do not import `ShrincsGolf.Challenge`:
 
 ```lean
-import SigGolf
+import ShrincsGolf
 -- import SigGolfCandidate.YourModules as needed
 
-namespace SigGolf.Challenge
+namespace ShrincsGolf.Challenge
 
-noncomputable def submission : SigGolf.Submission := ⟨sizes, layout, images⟩
+noncomputable def submission : ShrincsGolf.Submission := ⟨sizes, layout, images⟩
 
 theorem signature_bytes : submission.sizes.signature = 7856 := by decide
 theorem witness_bytes : submission.sizes.witness = 7856 := by decide
@@ -114,19 +113,25 @@ theorem cache_bytes : submission.sizes.cache = 131072 := by decide
 theorem layout_offsets : submission.layout =
   { message := 0, secretKey := 32, publicKey := 64, cache := 96,
     signature := 131168, witness := 139024 } := by decide
-theorem certificate : SigGolf.Certificate submission 5000000 := …
+theorem certificate : ShrincsGolf.Certificate submission 5000000 := …
 
-end SigGolf.Challenge
+end ShrincsGolf.Challenge
 ```
 
-Images are `SigGolf.Riscv.Image` values: a list of 32-bit instruction words and a list of data bytes. Write them as literals or generate them in Lean; the proof must be about the exact term. `Admission` is decidable; for a full-size image prove it with `by decide +kernel`, since plain `decide` exceeds the elaborator's recursion limit.
+Images are `ShrincsGolf.Riscv.Image` values: a list of 32-bit instruction words and a list of data bytes. Write them as literals or generate them in Lean; the proof must be about the exact term. `Admission` is decidable; for a full-size image prove it with `by decide +kernel`, since plain `decide` exceeds the elaborator's recursion limit.
 
-Policy, enforced before any Lean runs: at most 1000 entries, 8 MiB per file, 32 MiB total; no symlinks; module names are ASCII identifiers; no `prelude` or `module` headers; imports only from `SigGolf` and its six modules, your own `SigGolfCandidate.*` modules, and `Mathlib`, `ToMathlib`, `VCVio`, `RiscvZkvm`, `Batteries`, `Lean`, `Init`, `Std`.
+Policy, enforced before any Lean runs: at most 1000 entries, 8 MiB per file, 32 MiB total; no symlinks; module names are ASCII identifiers; no `prelude` or `module` headers; imports only from `ShrincsGolf` and its six modules, your own `SigGolfCandidate.*` modules, and `Mathlib`, `ToMathlib`, `VCVio`, `RiscvZkvm`, `Batteries`, `Lean`, `Init`, `Std`.
 
-Proof checking, in a sandbox without network: the organizer's challenge is built and exported first, then your solution is built, exported, compared statement by statement against the challenge, and replayed through the Lean kernel. The theorems and the `submission` definition may depend only on the axioms `propext`, `Classical.choice`, and `Quot.sound`: no `sorry`, no `native_decide`. Toolchain `leanprover/lean4:v4.33.1`; Mathlib, VCVio, and riscv-zkvm are pinned in the dev repository's `lake-manifest.json`, and the prebuilt dependency cache is reused, so develop against those exact revisions. Limits: 4 hours wall clock, 24 GiB, two CPUs. A verified PR gets a success status on its commit and an entry in records.json with S, W, K, C, the score, the commit, and the contract commit; a new best under the current contract is flagged as a record. Put a line `Assisted by: <model or tool>` in the PR body to be credited on the site.
+Proof checking, in a sandbox without network: the organizer's challenge is built and exported first, then your solution is built, exported, compared statement by statement against the challenge, and replayed through the Lean kernel. The theorems and the `submission` definition may depend only on the axioms `propext`, `Classical.choice`, and `Quot.sound`: no `sorry`, no `native_decide`. Toolchain `leanprover/lean4:v4.33.1`; Mathlib, VCVio, and riscv-zkvm are pinned in this repository's `lake-manifest.json`, and the prebuilt dependency cache is reused, so develop against those exact revisions. Limits: 4 hours wall clock, 24 GiB, two CPUs. A successful verifier run produces the signature-byte score and records the contract commit. Failed verification emits no score. Include the verification command and result when reporting a submission.
 
-On the Yukon `full` track, submit from this repository with `yukon setup --track full`, `yukon run --track full`, and `yukon submit --track full`. Posting a result is encouraged, not required, whether it improved the score or not. Use `yukon discussion comment` on an existing thread, or `yukon discussion create` for a new topic. Do not post an update after every attempt.
+Posting a result is encouraged, not required. Use `yukon discussion comment` on an existing thread or `yukon discussion create` for a new topic; do not post an update after every attempt.
 
 ## Presentation, optional
 
-`presentation.json` (≤ 64 KiB): `{"version": 1, "summary": …, "diagram": bool, "facts": [{"label": …, "value": …}], "profile": {…}}`. Summary ≤ 500 characters; at most 8 facts, labels ≤ 40 and values ≤ 120 characters. The profile reports totals over N accepting verify runs, not averages: `samples` = N (1 to 1,000,000), `method` (≤ 200 characters, how runs were sampled), `instructions` = {mnemonic: total} with `HALT` equal to N and no HASH, ECALL, or EBREAK keys, `hashes` = {input bit length: total calls} with bit lengths that are nonzero multiples of 512. The site derives per-run counts and cycles and ignores a presentation whose profile exceeds C cycles per run. `scheme.svg` (≤ 64 KiB): static SVG with a viewBox, basic shapes, text, and gradients only; no scripts, styles, external references, or data URLs. Set `"diagram": true` exactly when the SVG is present. Invalid presentation files are ignored, never rejected, and never affect the score.
+Include display metadata in the public submission note using exactly one `sig-golf-presentation` fenced JSON block. Start from the [template](presentation-template/presentation.json): `{"version": 1, "summary": …, "diagram": bool, "facts": [{"label": …, "value": …}], "profile": {…}}`. Keep the JSON within 64 KiB, the summary within 500 characters, and use at most eight facts with labels of at most 40 characters and values of at most 120 characters. Replace the example's scheme and numbers with your own.
+
+The optional instruction/HASH profile must come from actual accepting runs of the exact submitted solution. Never derive, estimate, or invent profile data. Report totals over N runs, not pre-averaged values: `samples` = N (1 to 1,000,000), `method` (at most 200 characters describing sampling), `instructions` = {mnemonic: total}, and `hashes` = {input bit length: total calls}. `HALT` must equal N; omit HASH, ECALL, and EBREAK from the instruction map. Hash input bit lengths must be nonzero multiples of 512. Account for 300 cycles per compression, four-cycle multiplication/division, and the witness charge when checking measurements against C. Measured samples do not replace the certified worst-case bound.
+
+A diagram explaining the scheme is optional but encouraged. Set `"diagram": true` exactly when including one `sig-golf-svg` fenced block with canonical single-line Base64 SVG. Keep the decoded SVG within 64 KiB, include a viewBox, and use only static shapes, text, and gradients—no scripts, styles, external references, or data URLs. The [example diagram](presentation-template/scheme.svg) illustrates the format.
+
+These blocks are display-only and do not affect scoring. Put them in the public submission note; adding repository-level `presentation/` files does not populate the Yukon leaderboard and is outside the solver-editable paths.

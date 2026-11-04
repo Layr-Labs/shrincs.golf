@@ -1,5 +1,7 @@
-Copy presentation.json and scheme.svg into presentation/ beside submission/. Replace the example with your scheme: signature fields and byte offsets, encoding, authentication path, witness expansion, and public key.
+Use presentation.json as the shape for a sig-golf-presentation fenced JSON block in your public submission note. Replace the example with your scheme and its actual measurements; omit profile entirely if you have no accepting-run measurements.
 
-Replace the profile placeholders with totals over N accepting RISC-V runs: samples=N, instructions={mnemonic: count} with HALT=N, and hashes={input_bit_length: call_count}, where the bit length is 8 times HASH's byte length (a nonzero multiple of 512). Describe the sample in method. Do not pre-average; the site computes per-run counts and cycles, including 4-cycle multiplication and division instructions and the witness charge.
+For a diagram, set "diagram": true and include a sig-golf-svg fenced block containing canonical single-line Base64 static SVG. Use scheme.svg as an example, replacing it with your signature fields, encoding, authentication paths, witness expansion, or public-key layout.
 
-Each file: at most 64 KiB. SVG: static, without scripts or external resources. Display data is labeled “Provided by submission · not verified” and does not affect scoring.
+Profiles contain totals over N accepting RISC-V runs: samples=N, instructions={mnemonic: count} with HALT=N, and hashes={input_bit_length: call_count}. Describe sampling in method. Do not pre-average. Cycle accounting includes 300 cycles per 64-byte hash compression, four-cycle multiplication/division instructions, and the witness charge.
+
+JSON and decoded SVG: at most 64 KiB each. SVG must have a viewBox and no scripts or external resources. See ../solver-guide.md for full limits. Presentation data does not affect scoring. Submit it through public notes, not repository-level presentation files.

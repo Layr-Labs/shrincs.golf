@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check one frozen beta PR using a trusted challenge and an isolated comparator.
+"""Check one frozen submission PR using a trusted challenge and an isolated comparator.
 
 Local mode is for development only. Linux refuses to compile untrusted code without the
 systemd + Landlock sandbox; the checker is never given the GitHub token.
@@ -244,7 +244,7 @@ def verify(args: argparse.Namespace) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument('--repository', default='leanEthereum/sig.golf-submissions')
+    parser.add_argument('--repository', default='Layr-Labs/shrincs.golf')
     parser.add_argument('--pr', type=int)
     parser.add_argument('--commit')
     parser.add_argument('--local', type=Path)

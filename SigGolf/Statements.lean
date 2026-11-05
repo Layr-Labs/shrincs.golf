@@ -56,7 +56,7 @@ structure Certificate (submission : Submission) (C : Nat) : Prop where
   completeness : submission.Completeness
   compressionBudgets : submission.CompressionBudgets
   verificationCycles : submission.VerificationCycles C
-  verificationCycleLimit : C ≤ VERIFICATION_CYCLE_LIMIT
+  verificationCycleLimit : 64 * C ≤ submission.sizes.signature * VERIFICATION_CYCLE_LIMIT
   keygenCycles : ∀ (hash : Hash) (secretKey : SecretKey),
     (evalWithAnswerFn hash (submission.run .keygen secretKey)).cycles ≤ KEYGEN_CYCLE_LIMIT
   signingCycles : ∀ (hash : Hash) (input : Input submission.sizes .sign),

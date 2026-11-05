@@ -40,7 +40,7 @@ The only hash is the syscall HASH, a random oracle on inputs of 64·k bytes retu
 
 Memory faults, misaligned accesses, invalid HASH arguments, unknown syscalls, EBREAK, and HALT with a nonzero code fail the program at 1 cycle with no oracle call; an invalid fetch or encoding fails at 0 cycles. A failed verify is a rejection.
 
-Honest budgets, in 64-byte compressions: keygen 2^20, sign 2^17, expand 2^20. Verify has no compression budget; its certified cycle bound must satisfy VERIFICATION_CYCLE_LIMIT. The score is signature bytes only.
+Honest budgets, in 64-byte compressions: keygen 2^20, sign 2^17, expand 2^20. Verify has no compression budget; its certified cycle bound C must satisfy 64 * C <= S * VERIFICATION_CYCLE_LIMIT, where S is signature bytes and the constant is the allowed cycles per 64 signature bytes (pending BIP 340 calibration). The score is signature bytes only.
 
 ## What the certificate proves
 

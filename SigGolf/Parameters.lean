@@ -39,6 +39,7 @@ def CYCLE_LIMIT : Nat := 2 ^ 32
 /-- Provisional per-algorithm cycle ceilings; pending reference calibration. -/
 def KEYGEN_CYCLE_LIMIT : Nat := 2 ^ 30
 def SIGNING_CYCLE_LIMIT : Nat := 2 ^ 32
+/-- Allowed verification cycles per 64 signature bytes; provisional pending BIP 340 calibration. -/
 def VERIFICATION_CYCLE_LIMIT : Nat := 2 ^ 32
 
 /-- Data memory, 16 MiB. -/

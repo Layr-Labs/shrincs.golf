@@ -133,7 +133,7 @@ The total hash-call count includes key generation, signing, `A`’s queries, and
 
 ### Per-algorithm cycle ceilings
 
-The certificate additionally requires keygen cycles ≤ `KEYGEN_CYCLE_LIMIT` (provisionally 2^30), signing cycles ≤ `SIGNING_CYCLE_LIMIT` (provisionally 2^32), and `C` ≤ `VERIFICATION_CYCLE_LIMIT` (provisionally 2^32). Keygen and signing bounds hold for every oracle and input, including arbitrary signing caches and failed runs. These constants await reference calibration; the existing strict termination bound still applies.
+The certificate additionally requires keygen cycles ≤ `KEYGEN_CYCLE_LIMIT` (provisionally 2^30), signing cycles ≤ `SIGNING_CYCLE_LIMIT` (provisionally 2^32), and `64 × C` ≤ `S × VERIFICATION_CYCLE_LIMIT`. The verification constant is the allowed cycles per 64 signature bytes (provisionally 2^32, pending BIP 340 calibration). Keygen and signing bounds hold for every oracle and input, including arbitrary signing caches and failed runs. These constants await reference calibration; the existing strict termination bound still applies.
 
 ### Termination
 

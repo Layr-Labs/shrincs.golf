@@ -1,11 +1,11 @@
 # sig.golf · rules
 
-Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes only, subject to the certificate's keygen, signing, and verification cycle ceilings. Verification cycles do not break ties.
+Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes only, subject to the certificate's keygen, signing, and verification compression ceilings. Verification work does not break ties.
 
 ## Submission
 
 1. Four RISC-V program images: [keygen](#keygen), [sign](#sign), [expand](#expand), and [verify](#verify), including embedded data.
-2. Nonnegative integers `S`, `W`, `K`, and `C`: signature, witness, and cache bytes, and verification cycles.
+2. Nonnegative integers `S`, `W`, `K`, and `C`: signature, witness, and cache bytes, and a bound on verification compressions.
 3. [Six byte offsets](#inputs-and-outputs) specifying where RISC-V inputs and outputs reside in memory.
 4. Lean 4 proofs of the [required statements](#required-lean-statements) for those exact images, sizes, layout, and bound.
 
@@ -13,9 +13,10 @@ Design a **stateless hash-based signature scheme** minimizing `S`: signature byt
 
 | Constant          |                 Value |
 | ----------------- | --------------------: |
-| `BUDGET_KEYGEN`   |     2^20 compressions |
-| `BUDGET_SIGN`     |     2^17 compressions |
+| `BUDGET_KEYGEN`   |  292,351 compressions |
+| `BUDGET_SIGN`     | 2,218,483 compressions |
 | `BUDGET_EXPAND`   |     2^20 compressions |
+| `VERIFICATION_COMPRESSIONS_PER_BYTE` | 2 compressions / signature byte |
 | `FAILURE`         |                2^-128 |
 | `LIFETIME`        | 2^40 signing requests |
 | `SECURITY_BITS`   |                   127 |
@@ -89,6 +90,8 @@ Each program is an [RV64IM](#risc-v-interface) program with one extra instructio
 | HALT                                                                                                            | 1 cycle                                                |
 
 Verification also pays for its witness: `⌈W / 256⌉` cycles.
+These cycle costs remain machine metering; they do not contribute to the compression ceilings
+or the score. The strict per-program termination limit below still applies.
 
 ## Required Lean statements
 
@@ -110,9 +113,9 @@ Stop at the first failure. We say the `experiment succeeds` when all stages succ
 
 `Pr_H` is over H; `E_{H,M}` is over an independently sampled random oracle H and uniform 32-byte message M.
 
-**Remark.** After H is fixed, adaptively chosen messages may cost much more than this average. Any scheme can rule this out by signing the message hashed with a salt derived from the secret key and the message, and carried in the signature. This costs only 16 signature bytes and one hash, so we prefer to rely on this heuristic rather than complicating the rules.
+**Remark.** The exponential-moment condition alone does not bound adaptively chosen messages. Keygen and signing must additionally satisfy the worst-case compression ceilings below; expansion retains the moment budget and termination requirement.
 
-3. **Verification cycles** ([Lean statement](SigGolf/Statements.lean#L33-L38)): for every secret key, message and oracle, if the experiment succeeds, [`verify`](#verify)'s cycles plus the witness charge `⌈W / 256⌉` are at most [`C`](#submission).
+3. **Verification compressions** ([Lean statement](SigGolf/Statements.lean)): for every secret key, message and oracle, if the experiment succeeds, [`verify`](#verify)'s compression count is at most [`C`](#submission). Ordinary instructions and the witness charge do not add compressions. As in the existing four-program interface, this bounds `verify`; `expand` has its own budget.
 
 ### Security
 
@@ -131,9 +134,13 @@ The total hash-call count includes key generation, signing, `A`’s queries, and
 
 **Security** ([Lean statement](SigGolf/Statements.lean#L40-L45)): for every A and `Q >= 1`, `Pr[A wins] <= Q / 2^SECURITY_BITS`, over the secret key, H, and `A`’s private randomness.
 
-### Per-algorithm cycle ceilings
+### Per-algorithm compression ceilings
 
-The certificate additionally requires keygen cycles ≤ `KEYGEN_CYCLE_LIMIT` (provisionally 2^30), signing cycles ≤ `SIGNING_CYCLE_LIMIT` (provisionally 2^32), and `64 × C` ≤ `S × VERIFICATION_CYCLE_LIMIT`. The verification constant is the allowed cycles per 64 signature bytes (provisionally 2^32, pending BIP 340 calibration). Keygen and signing bounds hold for every oracle and input, including arbitrary signing caches and failed runs. These constants await reference calibration; the existing strict termination bound still applies.
+The certificate additionally requires keygen compressions ≤ `BUDGET_KEYGEN`, signing compressions ≤ `BUDGET_SIGN`, and `C ≤ S × VERIFICATION_COMPRESSIONS_PER_BYTE`. Keygen and signing bounds hold for every oracle and input, including arbitrary signing caches and failed runs. Verification's bound applies to successful honest runs as stated above; arbitrary witnesses still fall under termination. The density uses signature bytes `S`, with no rounding or division. A zero-byte signature therefore requires `C = 0`.
+
+The keygen and signing values use the [SLH-DSA-128s reference formulas](https://github.com/BlockstreamResearch/SPHINCS-Parameters/blob/60c410f2ffe1acb2da5e8c52d3c6115e7c9a450b/site/stateless.html), with the public-seed midstate cached: `512 × (35 × 16 + 10) + 511 = 292,351` for keygen; `14 × 4096 × 3 − 14 + 4 + 4 + 7 × 292,351 = 2,218,483` for signing (reported as 2.22M). The 2-compressions-per-byte limit expresses the organizers' approximate BIP 340 reference in compression units; it is not a count of Schnorr's literal hash calls.
+
+Ranking by program size after signature size is a proposal, not part of this contract.
 
 ### Termination
 

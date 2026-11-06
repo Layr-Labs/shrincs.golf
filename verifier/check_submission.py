@@ -76,9 +76,11 @@ def claim(path: Path) -> dict[str, int | dict[str, int]]:
     if any(type(value[key]) is not int or not INTEGER.fullmatch(str(value[key]))
            for key in ("S", "W", "K", "C")):
         raise ValueError("S, W, K, and C must be nonnegative decimal integers")
-    if (value["S"] > 2**14 or value["W"] > 2**17 or value["K"] > 2**17 or
-            value["C"] >= 2**32):
-        raise ValueError("S, W, K, or C is outside the competition bounds")
+    if value["S"] > 2**14 or value["W"] > 2**17 or value["K"] > 2**17:
+        raise ValueError("S, W, or K is outside the competition bounds")
+    # C is a compression count. The Lean certificate independently enforces this density.
+    if value["C"] > 2 * value["S"]:
+        raise ValueError("verification compressions C exceed 2 per signature byte")
     layout = value["layout"]
     if not isinstance(layout, dict) or set(layout) != set(LAYOUT_KEYS):
         raise ValueError("layout must declare exactly the six buffer offsets")

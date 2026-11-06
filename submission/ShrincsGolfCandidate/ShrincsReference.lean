@@ -1,0 +1,223 @@
+import ShrincsGolf
+
+/-!
+# Stateless SHRINCS reference target
+
+Candidate 1 in Table 6 of the BlockstreamResearch SPHINCS-Parameters report:
+https://blockstreamresearch.github.io/SPHINCS-Parameters/site/report.pdf
+Cost formulas:
+https://github.com/BlockstreamResearch/SPHINCS-Parameters/blob/60c410f2ffe1acb2da5e8c52d3c6115e7c9a450b/site/stateless.html
+
+This module checks the report's compression-cost arithmetic and WOTS+ functional
+correctness. It is preparatory work, not an executable submission or a Certificate.
+The SHA-256 cached-midstate cost model still needs a faithful instantiation in the
+contest's random-oracle/RISC-V model. No security claim is made here.
+-/
+
+namespace ShrincsGolfCandidate.ShrincsReference
+
+abbrev Digest := BitVec 128
+
+/-- These reference tuples all use 16-byte digests and base-16 WOTS+. -/
+structure Parameters where
+  height : Nat
+  layers : Nat
+  forsTrees : Nat
+  forsHeight : Nat
+  deriving DecidableEq, Repr
+
+def baseline : Parameters := ⟨63, 7, 14, 12⟩
+def candidate1 : Parameters := ⟨45, 5, 10, 13⟩
+def candidate2 : Parameters := ⟨45, 5, 8, 16⟩
+
+def digestBytes : Nat := 16
+def wotsBase : Nat := 16
+def messageChains : Nat := 32
+def checksumChains : Nat := 3
+def wotsChains : Nat := messageChains + checksumChains
+
+/-- Cached-public-seed SHA-256 convention: compressed address + values + padding. -/
+def tweakCompressions (values : Nat) : Nat :=
+  (176 + 128 * values + 65 + 511) / 512
+
+def Parameters.signatureBytes (p : Parameters) : Nat :=
+  digestBytes * (1 + p.forsTrees * (p.forsHeight + 1) + p.height + p.layers * wotsChains)
+
+def Parameters.keygenCompressions (p : Parameters) : Nat :=
+  let leaves := 2 ^ (p.height / p.layers)
+  leaves * (wotsChains * wotsBase + tweakCompressions wotsChains) + (leaves - 1)
+
+def Parameters.signingCompressions (p : Parameters) : Nat :=
+  p.forsTrees * 2 ^ p.forsHeight * 3 - p.forsTrees + tweakCompressions p.forsTrees +
+    4 + p.layers * p.keygenCompressions
+
+/-- Three base-16 digits suffice for the maximum WOTS checksum, 480. -/
+def checksumDigitSum (checksum : Nat) : Nat :=
+  checksum % 16 + checksum / 16 % 16 + checksum / 256 % 16
+
+set_option maxRecDepth 10000 in
+/-- Message-chain verification work is the checksum. Checksum chains contribute
+45 minus its digit sum. This exhaustively checks every possible checksum. -/
+theorem wotsVerificationBound (checksum : Fin 481) :
+    checksum.val + (45 - checksumDigitSum checksum.val) ≤ 510 := by
+  revert checksum
+  decide
+
+def Parameters.verificationCompressions (p : Parameters) : Nat :=
+  2 + p.forsTrees * (p.forsHeight + 1) + tweakCompressions p.forsTrees +
+    p.layers * (510 + tweakCompressions wotsChains) + p.height
+
+/-- Feasibility of report costs, not the contest's machine-level obligations. -/
+def Parameters.ReportCostsFit (p : Parameters) : Prop :=
+  p.layers > 0 ∧ p.height % p.layers = 0 ∧
+  p.signatureBytes ≤ ShrincsGolf.MAX_SIGNATURE_BYTES ∧
+  p.keygenCompressions ≤ ShrincsGolf.BUDGET_KEYGEN ∧
+  p.signingCompressions ≤ ShrincsGolf.BUDGET_SIGN ∧
+  p.verificationCompressions ≤
+    p.signatureBytes * ShrincsGolf.VERIFICATION_COMPRESSIONS_PER_BYTE
+
+theorem baseline_costs :
+    baseline.signatureBytes = 7856 ∧
+    baseline.keygenCompressions = 292351 ∧
+    baseline.signingCompressions = 2218483 ∧
+    baseline.verificationCompressions = 3891 := by decide
+
+theorem candidate1_costs :
+    candidate1.signatureBytes = 5776 ∧
+    candidate1.keygenCompressions = 292351 ∧
+    candidate1.signingCompressions = 1707512 ∧
+    candidate1.verificationCompressions = 2790 := by decide
+
+theorem candidate1_reportCostsFit : candidate1.ReportCostsFit := by
+  unfold Parameters.ReportCostsFit
+  decide
+
+theorem candidate2_signing_exceeds :
+    candidate2.signatureBytes = 5712 ∧
+    candidate2.signingCompressions = 3034618 ∧
+    ShrincsGolf.BUDGET_SIGN < candidate2.signingCompressions := by decide
+
+/-! ## WOTS+ functional core
+
+The hash argument includes the chain position. Its concrete address encoding,
+random-oracle implementation, security proof, and RISC-V refinement are separate
+obligations. The following holds for every hash function and every digit vector.
+-/
+
+abbrev ChainHash := Nat → Digest → Digest
+
+def chain (hash : ChainHash) (start : Nat) : Nat → Digest → Digest
+  | 0, value => value
+  | count + 1, value => chain hash (start + 1) count (hash start value)
+
+theorem chain_append (hash : ChainHash) (first second start : Nat) (value : Digest) :
+    chain hash start (first + second) value =
+      chain hash (start + first) second (chain hash start first value) := by
+  induction first generalizing start value with
+  | zero => simp [chain]
+  | succ first ih =>
+    simpa [Nat.succ_add, chain, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
+      ih (start + 1) (hash start value)
+
+abbrev Digits := Fin 35 → Fin 16
+abbrev ChainValues := Fin 35 → Digest
+abbrev WotsHash := Fin 35 → ChainHash
+
+/-- Message digits, most significant nibble first, as in base_2b in FIPS 205. -/
+def messageDigit (message : Digest) (i : Fin 32) : Fin 16 :=
+  ⟨message.toNat / 16 ^ (31 - i.val) % 16, Nat.mod_lt _ (by decide)⟩
+
+def checksum (message : Digest) : Nat :=
+  ∑ i : Fin 32, (15 - (messageDigit message i).val)
+
+theorem checksum_le (message : Digest) : checksum message ≤ 480 := by
+  unfold checksum
+  calc
+    _ ≤ ∑ _i : Fin 32, (15 : Nat) :=
+      Finset.sum_le_sum (fun _ _ => Nat.sub_le _ _)
+    _ = 480 := by decide
+
+/-- The three checksum nibbles are also most significant first. FIPS 205's
+left shift before byte conversion yields these same three digits. -/
+def encode (message : Digest) : Digits := fun i =>
+  if h : i.val < 32 then messageDigit message ⟨i.val, h⟩
+  else ⟨checksum message / 16 ^ (34 - i.val) % 16, Nat.mod_lt _ (by decide)⟩
+
+def wotsSign (hash : WotsHash) (secret : ChainValues) (digits : Digits) : ChainValues :=
+  fun i => chain (hash i) 0 (digits i).val (secret i)
+
+def wotsRecover (hash : WotsHash) (signature : ChainValues) (digits : Digits) : ChainValues :=
+  fun i => chain (hash i) (digits i).val (15 - (digits i).val) (signature i)
+
+def wotsPublic (hash : WotsHash) (secret : ChainValues) : ChainValues :=
+  fun i => chain (hash i) 0 15 (secret i)
+
+theorem wots_correct (hash : WotsHash) (secret : ChainValues) (digits : Digits) :
+    wotsRecover hash (wotsSign hash secret digits) digits = wotsPublic hash secret := by
+  funext i
+  have bound : (digits i).val ≤ 15 := Nat.le_of_lt_succ (digits i).isLt
+  have composed := chain_append (hash i) (digits i).val (15 - (digits i).val) 0 (secret i)
+  simpa [wotsRecover, wotsSign, wotsPublic, Nat.add_sub_of_le bound] using composed.symm
+
+set_option maxHeartbeats 2000000 in
+/-- This bound is for the actual encoded message and checksum chain digits. -/
+theorem encoded_verification_steps (message : Digest) :
+    (∑ i : Fin 35, (15 - (encode message i).val)) ≤ 510 := by
+  have split :
+      (∑ i : Fin 35, (15 - (encode message i).val)) =
+        checksum message + (45 - checksumDigitSum (checksum message)) := by
+    rw [Fin.sum_univ_add (a := 32) (b := 3)]
+    have first : (∑ i : Fin 32, (15 - (encode message (Fin.castAdd 3 i)).val)) =
+        checksum message := by
+      apply Finset.sum_congr rfl
+      intro i _
+      simp [encode, i.isLt]
+    rw [first]
+    refine congrArg (fun n : Nat => checksum message + n) ?_
+    simp [Fin.sum_univ_succ, encode, checksumDigitSum]
+    omega
+  rw [split]
+  exact wotsVerificationBound ⟨checksum message, Nat.lt_succ_of_le (checksum_le message)⟩
+
+-- Encoding checks cover nibble order and the checksum's implicit left padding.
+example : checksum 0 = 480 ∧
+    (encode 0 32).val = 1 ∧ (encode 0 33).val = 14 ∧ (encode 0 34).val = 0 := by
+  decide
+
+example : checksum (BitVec.allOnes 128) = 0 ∧
+    (encode (BitVec.allOnes 128) 0).val = 15 ∧
+    (encode (BitVec.allOnes 128) 32).val = 0 := by
+  decide
+
+example :
+    (encode 0x0123456789abcdef0123456789abcdef 0).val = 0 ∧
+    (encode 0x0123456789abcdef0123456789abcdef 1).val = 1 ∧
+    (encode 0x0123456789abcdef0123456789abcdef 31).val = 15 ∧
+    checksum 0x0123456789abcdef0123456789abcdef = 240 := by
+  decide
+
+/-!
+## Remaining integration obligations
+
+* Implement FORS, the five-layer hypertree, serialization and address encoding.
+* Specify the mapping from the contest's 32-byte secret key and 16-byte public
+  key to the reference construction, including the public hash seed.
+* Instantiate the hashes in the contest's random-oracle model. Report costs
+  assume a cached SHA-256 public-seed midstate; matching their numbers alone
+  does not establish that this model implements those operations faithfully.
+* Generate the four RISC-V images and prove refinement, completeness, execution
+  cost bounds, and termination, including failed runs and untrusted caches.
+* Prove both forgery bounds for the contest's 2^40-signing-request experiment.
+* Only then replace Solution.lean/claim.json and run the full Linux verifier.
+
+The currently bundled candidate has a separate legacy security proof and a
+different construction. None of its security or machine-code proof obligations
+is discharged by this module.
+-/
+
+end ShrincsGolfCandidate.ShrincsReference
+
+#print axioms ShrincsGolfCandidate.ShrincsReference.candidate1_reportCostsFit
+#print axioms ShrincsGolfCandidate.ShrincsReference.wotsVerificationBound
+#print axioms ShrincsGolfCandidate.ShrincsReference.wots_correct
+#print axioms ShrincsGolfCandidate.ShrincsReference.encoded_verification_steps

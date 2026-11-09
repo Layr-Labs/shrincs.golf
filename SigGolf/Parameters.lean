@@ -11,9 +11,14 @@ namespace SigGolf
 
 /-! ### Honest budgets, in 64-byte hash compressions -/
 
-def BUDGET_KEYGEN : Nat := 2 ^ 20
-def BUDGET_SIGN : Nat := 2 ^ 17
+/-- SLH-DSA-128s reference: top-tree generation, with the public-seed midstate cached. -/
+def BUDGET_KEYGEN : Nat := 292351
+/-- SLH-DSA-128s reference: FORS, message hashes, and seven tree layers (rounded as 2.22M). -/
+def BUDGET_SIGN : Nat := 2218483
 def BUDGET_EXPAND : Nat := 2 ^ 20
+
+/-- BIP 340 verification cost expressed in compressions per signature byte. -/
+def VERIFICATION_COMPRESSIONS_PER_BYTE : Nat := 2
 
 /-! ### Security -/
 
@@ -35,12 +40,6 @@ def ORACLE_QUERY_RISCV_CYCLES : Nat := 300
 /-- Every program halts below this many cycles. Execution is also cut off after this many
 instructions, which loses nothing since each instruction costs at least one cycle. -/
 def CYCLE_LIMIT : Nat := 2 ^ 32
-
-/-- Provisional per-algorithm cycle ceilings; pending reference calibration. -/
-def KEYGEN_CYCLE_LIMIT : Nat := 2 ^ 30
-def SIGNING_CYCLE_LIMIT : Nat := 2 ^ 32
-/-- Allowed verification cycles per 64 signature bytes; provisional pending BIP 340 calibration. -/
-def VERIFICATION_CYCLE_LIMIT : Nat := 2 ^ 32
 
 /-- Data memory, 16 MiB. -/
 def MEMORY_BYTES : Nat := 2 ^ 24

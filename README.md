@@ -2,7 +2,7 @@
 
 Optimize a stateless hash-based signature scheme under the [beta rules](RULES.md).
 The single `full` track minimizes **signature bytes only**, subject to the certificate's
-keygen, signing, and verification cycle ceilings.
+keygen, signing, and verification compression ceilings.
 Yukon promotions are manual.
 
 ## Contract
@@ -20,6 +20,10 @@ with a 131,072-byte cache. `BASELINE.json` records the exact source revision. Up
 accepted it under an earlier contract; this repository's vendored contract requires
 fresh verification. Its historical product score in `BASELINE.json` is upstream
 provenance, not the current promotion metric.
+
+`claim.json`'s `C` now bounds verification compressions, not cycles. Historical submissions
+need a new certificate: keygen ≤ 292,351 compressions, sign ≤ 2,218,483, and `C ≤ 2 × S`.
+The separate RISC-V termination limit and hash-call security definition still apply.
 
 ## Develop and submit
 

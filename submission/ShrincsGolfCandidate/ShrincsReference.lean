@@ -9,7 +9,9 @@ Cost formulas:
 https://github.com/BlockstreamResearch/SPHINCS-Parameters/blob/60c410f2ffe1acb2da5e8c52d3c6115e7c9a450b/site/stateless.html
 
 This module checks the report's compression-cost arithmetic and WOTS+ functional
-correctness. It is preparatory work, not an executable submission or a Certificate.
+correctness. `ShrincsSha2.lean` supplies the executable SHA2 reference, including
+FORS, the full hypertree, serialization, and end-to-end correctness.
+Neither module exports a competition Certificate.
 The SHA-256 cached-midstate cost model still needs a faithful instantiation in the
 contest's random-oracle/RISC-V model. No security claim is made here.
 -/
@@ -199,7 +201,6 @@ example :
 /-!
 ## Remaining integration obligations
 
-* Implement FORS, the five-layer hypertree, serialization and address encoding.
 * Specify the mapping from the contest's 32-byte secret key and 16-byte public
   key to the reference construction, including the public hash seed.
 * Instantiate the hashes in the contest's random-oracle model. Report costs

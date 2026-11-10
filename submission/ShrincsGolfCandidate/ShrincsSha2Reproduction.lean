@@ -98,8 +98,9 @@ not compile `Solution.lean` or establish competition acceptance.
   with a proof that deterministic interpretation preserves the reference outputs.
   `ShrincsRawOracle` supplies executable raw-query lowering with semantic and
   call-bound transfer proofs. Its block-bound transfer theorem requires typed
-  bounds weighted by the actual encoded request lengths. Complete weighted
-  bounds, honest correctness for every induced raw handler, the security argument,
+  bounds weighted by the actual encoded request lengths. `ShrincsRawProgramBounds`
+  now supplies complete weighted functional bounds. Honest correctness for every
+  induced raw handler, the security argument,
   RISC-V implementation/refinement, all-input termination and both 2^40-request security proofs
   remain before `Solution.lean` and `claim.json` can be replaced.
 - The pinned upstream `HashSig/SLHDSA/Security.lean` packages primitive families;
@@ -206,6 +207,34 @@ these runs use the compact form. These counters sum the raw query INPUT blocks,
 not SHA256's internal implementation rounds. They are not all-input compression
 certificates or RISC-V measurements, and the full competition verifier has not
 accepted this reference.
+
+## Proved functional input-block ceilings
+
+`ShrincsRawOracleBounds`, `ShrincsRawSigningBounds` and `ShrincsRawProgramBounds`
+prove structural bounds over every possible query response. They use the exact
+framed request lengths and cover every public seed and secret. Signing covers
+every 32-byte message and includes public-root reconstruction. Verification
+covers every 5,776-byte signature, including rejecting executions.
+
+| Program | Proved upper bound | Applicable hash-block limit |
+|---|---:|---:|
+| Keygen | 292351 | 292351 |
+| Compact signing, including root reconstruction | 2086954 | 2218483 |
+| Expansion | 0 | 1048576 |
+| Verification | 3041 | 11552 (2 × 5776 bytes) |
+
+Key generation proves that every internal top-tree address uses the compact
+format and passes the reference's checked SHA2 address conversion. Each WOTS
+leaf costs at most 570 blocks; 512 leaves and 511 internal nodes fit the limit.
+Signing and verification conservatively charge every binary hash two blocks,
+including hashes that actually use one, and charge T_10 up to four blocks.
+The bounds therefore require no compact-address assumption for those programs.
+
+The native test target imports the complete bound module, so its build also
+checks these proofs. Their axioms are limited to `propext`, `Classical.choice`
+and `Quot.sound`. These functional bounds still need transfer through RISC-V
+refinement before they can fill fields of a competition certificate. They do
+not establish machine-cycle limits, completeness, or the security reduction.
 
 ## Independent generator
 

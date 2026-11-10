@@ -20,8 +20,9 @@ The compact/fallback codec is lossless for every 22-byte input.
 
 The simulation theorem proves lowering preserves the program's interpretation
 for every raw hash function. It does not establish unforgeability or prove honest
-correctness for every induced handler. Whole-program compression bounds,
-address reachability and RISC-V refinement remain separate obligations.
+correctness for every induced handler. `ShrincsRawProgramBounds` proves the
+functional programs' input-block bounds. Address-domain security and RISC-V
+refinement remain separate obligations.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsRawOracle

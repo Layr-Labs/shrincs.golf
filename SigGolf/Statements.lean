@@ -51,7 +51,8 @@ def Submission.Termination (submission : Submission) : Prop :=
   ∀ (hash : Hash) (program : Program) (input : Input submission.sizes program),
     (evalWithAnswerFn hash (submission.run program input)).cycles < CYCLE_LIMIT
 
-/-- The score is the declared signature size `S`; `C` bounds verification compressions.
+/-- Correctness and admissibility only; promotion ranking is defined separately.
+`C` bounds verification compressions.
 Keygen and signing ceilings include failed runs and arbitrary signing caches. -/
 structure Certificate (submission : Submission) (C : Nat) : Prop where
   admission : submission.Admission

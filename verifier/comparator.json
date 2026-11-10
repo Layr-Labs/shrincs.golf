@@ -6,7 +6,8 @@
     "SigGolf.Challenge.witness_bytes",
     "SigGolf.Challenge.cache_bytes",
     "SigGolf.Challenge.layout_offsets",
-    "SigGolf.Challenge.certificate"
+    "SigGolf.Challenge.certificate",
+    "SigGolf.Challenge.algorithm_bytes"
   ],
   "definition_names": ["SigGolf.Challenge.submission"],
   "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],

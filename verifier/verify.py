@@ -206,7 +206,7 @@ def verify(args: argparse.Namespace) -> dict:
             shutil.copytree(source / 'SigGolfCandidate', project / 'SigGolfCandidate')
         shutil.copy2(source / 'Solution.lean', project / 'Solution.lean')
         challenge = (args.trusted / 'verifier' / 'Challenge.lean.in').read_text()
-        placeholders = {key: policy['claim'][key] for key in ('S', 'W', 'K', 'C')}
+        placeholders = {key: policy['claim'][key] for key in ('S', 'W', 'K', 'C', 'A')}
         placeholders.update({key.upper(): value for key, value in policy['claim']['layout'].items()})
         for key, value in placeholders.items():
             challenge = challenge.replace('{{' + key + '}}', str(value))
@@ -233,7 +233,7 @@ def verify(args: argparse.Namespace) -> dict:
         if timeout:
             result['status'] = 'timeout'
         elif exit_code == 0 and 'Your solution is okay!' in log.read_text(errors='replace'):
-            result.update(status='verified', score=policy['score'])
+            result.update(status='verified', algorithm_bytes=policy['claim']['A'])
         else:
             result.update(status='rejected', reason=log.read_text(errors='replace')[-1200:])
         return result

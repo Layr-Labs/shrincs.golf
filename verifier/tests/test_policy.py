@@ -15,7 +15,7 @@ class PolicyTests(unittest.TestCase):
         (self.root / 'SigGolfCandidate').mkdir()
         (self.root / 'Solution.lean').write_text('import SigGolfCandidate.Helper\n')
         (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import SigGolf\n')
-        self.claim = {'S': 8, 'W': 8, 'K': 1 << 17, 'C': 8,
+        self.claim = {'S': 8, 'W': 8, 'K': 1 << 17, 'C': 8, 'A': 64,
                       'layout': {'message': 0, 'secret_key': 32, 'public_key': 64,
                                  'cache': 96, 'signature': 131168, 'witness': 131176}}
         self.write_claim()
@@ -26,22 +26,21 @@ class PolicyTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_valid_layout_and_score(self):
+    def test_valid_layout_has_no_promotion_score(self):
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
-        self.assertEqual(value['score'], 8)
+        self.assertNotIn('score', value)
 
-    def test_score_depends_only_on_signature_bytes(self):
-        self.claim['C'] = 1
+    def test_algorithm_size_is_nonnegative_integer(self):
+        for size in (-1, True, 1.5):
+            self.claim['A'] = size
+            self.write_claim()
+            self.assertFalse(check(self.root)['ok'])
+
+    def test_promotion_field_width_is_not_an_admissibility_rule(self):
+        self.claim['A'] = 1 << 26
         self.write_claim()
-        value = check(self.root)
-        self.assertTrue(value['ok'], value['errors'])
-        self.assertEqual(value['score'], 8)
-        self.claim['S'] = 4
-        self.write_claim()
-        value = check(self.root)
-        self.assertTrue(value['ok'], value['errors'])
-        self.assertEqual(value['score'], 4)
+        self.assertTrue(check(self.root)['ok'])
 
     def test_compression_density_boundary(self):
         self.claim['C'] = 16

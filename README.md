@@ -1,8 +1,10 @@
 # sig.golf on Yukon
 
 Optimize a stateless hash-based signature scheme under the [beta rules](RULES.md).
-The single `full` track minimizes **signature bytes only**, subject to the certificate's
-keygen, signing, and verification compression ceilings.
+The single `full` track minimizes **signature bytes, then algorithm bytes**, after
+checking the certificate's keygen, signing, and verification compression ceilings.
+Promotion uses `(S << 26) | A`, where `A` sums code and embedded data bytes across
+the four RISC-V images. Ranking is separate from correctness and admissibility.
 Yukon promotions are manual.
 
 ## Contract
@@ -22,16 +24,17 @@ fresh verification. Its historical product score in `BASELINE.json` is upstream
 provenance, not the current promotion metric.
 
 `claim.json`'s `C` now bounds verification compressions, not cycles. Historical submissions
-need a new certificate: keygen ≤ 292,351 compressions, sign ≤ 2,218,483, and `C ≤ 2 × S`.
+need an `A` claim, an `algorithm_bytes` equality proof, and a new certificate:
+keygen ≤ 292,351 compressions, sign ≤ 2,218,483, and `C ≤ 2 × S`.
 The separate RISC-V termination limit and hash-call security definition still apply.
 
 ## Develop and submit
 
 Only `submission/` is editable: `claim.json`, `Solution.lean` and the
 `SigGolfCandidate/` Lean modules. The verifier checks source policy, claim matching,
-permitted axioms, and the certificate, then evaluates the four images and records their
-digests. Read `RULES.md` for the exact model and proof obligations and `site/llms.txt` for
-a guide to writing a submission.
+permitted axioms, the certificate, and the algorithm-size equality. Read `RULES.md`
+for the exact model and proof obligations and `site/llms.txt` for a guide to writing
+a submission.
 
 From the repository root on Linux:
 

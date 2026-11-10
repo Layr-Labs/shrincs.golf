@@ -14,6 +14,11 @@ theorem layout_offsets : submission.layout =
   { message := {{MESSAGE}}, secretKey := {{SECRET_KEY}}, publicKey := {{PUBLIC_KEY}},
     cache := {{CACHE}}, signature := {{SIGNATURE}}, witness := {{WITNESS}} } := sorry
 
+-- A measured property of the images, separate from the correctness certificate.
+theorem algorithm_bytes :
+  (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
+  (submission.image .expand).byteSize + (submission.image .verify).byteSize = {{A}} := sorry
+
 theorem certificate : SigGolf.Certificate submission {{C}} := sorry
 
 end SigGolf.Challenge

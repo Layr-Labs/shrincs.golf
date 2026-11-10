@@ -13,7 +13,7 @@ MAX_TOTAL_BYTES = 32 * 1024 * 1024
 MODULE = re.compile(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*")
 INTEGER = re.compile(r"0|[1-9][0-9]*")
 MEMORY_BYTES = 1 << 24
-CLAIM_KEYS = {"S", "W", "K", "C", "layout"}
+CLAIM_KEYS = {"S", "W", "K", "C", "A", "layout"}
 LAYOUT_KEYS = ("message", "secret_key", "public_key", "cache", "signature", "witness")
 ALLOWED_LIBRARIES = ("Mathlib", "ToMathlib", "VCVio", "RiscvZkvm", "Batteries", "Lean", "Init", "Std")
 ALLOWED_CONTRACT = {"SigGolf", "SigGolf.Parameters", "SigGolf.Oracle", "SigGolf.Riscv",
@@ -72,10 +72,10 @@ def claim(path: Path) -> dict[str, int | dict[str, int]]:
         raise ValueError("claim.json exceeds 512 bytes")
     value = json.loads(raw)
     if not isinstance(value, dict) or set(value) != CLAIM_KEYS:
-        raise ValueError("claim.json must contain exactly S, W, K, C, and layout")
+        raise ValueError("claim.json must contain exactly S, W, K, C, A, and layout")
     if any(type(value[key]) is not int or not INTEGER.fullmatch(str(value[key]))
-           for key in ("S", "W", "K", "C")):
-        raise ValueError("S, W, K, and C must be nonnegative decimal integers")
+           for key in ("S", "W", "K", "C", "A")):
+        raise ValueError("S, W, K, C, and A must be nonnegative decimal integers")
     if value["S"] > 2**14 or value["W"] > 2**17 or value["K"] > 2**17:
         raise ValueError("S, W, or K is outside the competition bounds")
     # C is a compression count. The Lean certificate independently enforces this density.
@@ -153,8 +153,7 @@ def check(root: Path) -> dict:
                 errors.append(f"{path.relative_to(root)}: import {module} is outside the allowed modules")
         except (OSError, UnicodeError, ValueError) as exc:
             errors.append(f"{path.relative_to(root)}: invalid Lean source: {exc}")
-    return {"ok": not errors, "claim": values, "score": values["S"] if values else None,
-            "files": len(files), "bytes": total, "errors": errors}
+    return {"ok": not errors, "claim": values, "files": len(files), "bytes": total, "errors": errors}
 
 
 if __name__ == "__main__":

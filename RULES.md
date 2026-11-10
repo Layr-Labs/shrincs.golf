@@ -1,11 +1,11 @@
 # sig.golf · rules
 
-Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes only, subject to the certificate's keygen, signing, and verification compression ceilings. Verification work does not break ties.
+Design a **stateless hash-based signature scheme** subject to the certificate's keygen, signing, and verification compression ceilings. Correctness and admissibility are checked independently of promotion ranking.
 
 ## Submission
 
 1. Four RISC-V program images: [keygen](#keygen), [sign](#sign), [expand](#expand), and [verify](#verify), including embedded data.
-2. Nonnegative integers `S`, `W`, `K`, and `C`: signature, witness, and cache bytes, and a bound on verification compressions.
+2. Nonnegative integers `S`, `W`, `K`, `C`, and `A`: signature, witness, and cache bytes, a bound on verification compressions, and total algorithm bytes.
 3. [Six byte offsets](#inputs-and-outputs) specifying where RISC-V inputs and outputs reside in memory.
 4. Lean 4 proofs of the [required statements](#required-lean-statements) for those exact images, sizes, layout, and bound.
 
@@ -140,7 +140,19 @@ The certificate additionally requires keygen compressions ≤ `BUDGET_KEYGEN`, s
 
 The keygen and signing values use the [SLH-DSA-128s reference formulas](https://github.com/BlockstreamResearch/SPHINCS-Parameters/blob/60c410f2ffe1acb2da5e8c52d3c6115e7c9a450b/site/stateless.html), with the public-seed midstate cached: `512 × (35 × 16 + 10) + 511 = 292,351` for keygen; `14 × 4096 × 3 − 14 + 4 + 4 + 7 × 292,351 = 2,218,483` for signing (reported as 2.22M). The 2-compressions-per-byte limit expresses the organizers' approximate BIP 340 reference in compression units; it is not a count of Schnorr's literal hash calls.
 
-Ranking by program size after signature size is a proposal, not part of this contract.
+### Promotion ranking
+
+After verification succeeds, promotion minimizes `(SigSize << (n / 2)) | AlgSize`.
+Here `n = 52`, `SigSize = S`, and `AlgSize = A`: the sum of all four RISC-V image
+sizes, counting 4 bytes per instruction plus embedded data bytes in each image.
+Shared bytes count once per image in which they occur. `algorithm_bytes` proves this
+measurement for the exact submission, separately from `SigGolf.Certificate`.
+
+Each field must be strictly less than `1 << 26`; equality would overflow its field.
+The packed score therefore compares signature bytes first, then algorithm bytes,
+and fits exactly in Yukon's integer range. Compression counts do not break ties.
+Ranking lives in `scripts/promotion.py`; a valid certificate does not require an
+improvement over any previous submission. Yukon promotions remain manual.
 
 ### Termination
 

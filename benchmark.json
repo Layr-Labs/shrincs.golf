@@ -4,7 +4,7 @@
   "tracks": [
     {
       "name": "full",
-      "description": "Minimize signature bytes only for a Lean-certified stateless signature scheme, subject to keygen, signing, and verification compression ceilings.",
+      "description": "Minimize signature bytes, then total RISC-V algorithm bytes for a Lean-certified stateless signature scheme, subject to keygen, signing, and verification compression ceilings.",
       "category": "cryptography",
       "direction": "-",
       "editablePaths": [

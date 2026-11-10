@@ -32,6 +32,13 @@ code = source.split(begin, 1)[1].split(end, 1)[0]
 (stage / 'reference.py').write_text(code)
 PY_SETUP
 python3 .cache/reference-build/reference.py .cache/reference-build/fixture
+python3 - <<'PY_COMPACT'
+from pathlib import Path
+import runpy
+generator = runpy.run_path('.cache/reference-build/reference.py')
+generator['main'].__globals__['OPT_RAND'] = bytes(16)
+generator['main'](Path('.cache/reference-build/fixture-zero-randomizer'))
+PY_COMPACT
 lake --dir .cache/reference-build build ShrincsGolfCandidate.ShrincsSha2Tests
 lake --dir .cache/reference-build build shrincsReferenceTests
 .lake/build/bin/shrincsReferenceTests --full
@@ -44,6 +51,15 @@ modified input rejection. Runtime tests are not used inside any proof term.
 For a shorter verification-only run without native compilation, use:
 `lake --dir .cache/reference-build env lean --run submission/ShrincsGolfCandidate/ShrincsSha2Tests.lean`.
 Native compilation is recommended for full key generation and signing.
+
+The same executable also checks `ShrincsCompact`: the 32-byte secret splits into
+SK.seed and SK.prf, the stored public key is the 16-byte root, and the public seed
+is a shared protocol parameter. Deterministic signing uses a zero opt_rand and
+recomputes the root. Its independent fixture has signature SHA-256
+`98b2b19d8309fd88862574666147224b0e221004b315ead4a8d31111902acd69`.
+The full run compares every byte of both signature variants. Kernel proofs cover
+lossless little-endian conversion, compact honest verification, and injectivity of
+the separate raw-oracle request framing below 2^32 payload bytes.
 
 The separate source-policy check validates file layout and imports only. It does
 not compile `Solution.lean` or establish competition acceptance.
@@ -66,7 +82,11 @@ not compile `Solution.lean` or establish competition acceptance.
   The report's 2790 worst-case verification formula likewise uses two H_msg blocks;
   this concrete H_msg sequence uses four. Neither formula is a RISC-V bound.
 - The contest has a different oracle and fixed 32-byte secret/16-byte public-key
-  interface. A key/seed mapping, oracle model, RISC-V implementation and refinement,
+  interface. The functional compact adapter still needs a security argument for
+  the shared public seed. `ShrincsOracleWire` proves a request encoding; it does
+  not lower the full scheme to oracle queries. That lowering must also count PRF
+  and PRF_msg, which the upstream public-hash interface treats as pure functions.
+  The whole-scheme oracle model, RISC-V implementation and refinement,
   all-input compression/termination proofs and both 2^40-request security proofs
   remain before `Solution.lean` and `claim.json` can be replaced.
 - The pinned upstream `HashSig/SLHDSA/Security.lean` packages primitive families;

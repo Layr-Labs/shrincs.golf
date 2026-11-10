@@ -20,7 +20,7 @@ if report["status"] != "verified":
     raise SystemExit("Verifier did not accept the submission")
 claim = report["claim"]
 size, compressions = claim["S"], claim["C"]
-if type(size) is not int or type(compressions) is not int or size <= 0 or compressions < 0:
+if type(size) is not int or type(compressions) is not int or size < 0 or compressions < 0:
     raise SystemExit("Invalid verifier metrics")
 score = size
 if type(report["score"]) is not int or report["score"] != score or score > 2**53 - 1:

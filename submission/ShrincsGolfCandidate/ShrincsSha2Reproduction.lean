@@ -19,7 +19,9 @@ for name in ['lakefile.lean', 'lake-manifest.json', 'lean-toolchain', 'ShrincsGo
     shutil.copyfile(root / name, stage / name)
 with (stage / 'lakefile.lean').open('a') as config:
     config.write('\nlean_exe shrincsReferenceTests where\n'
-                 '  root := `ShrincsGolfCandidate.ShrincsSha2Tests\n')
+                 '  root := `ShrincsGolfCandidate.ShrincsSha2Tests\n'
+                 '\nlean_exe shrincsFullOracleTests where\n'
+                 '  root := `ShrincsGolfCandidate.ShrincsFullOracleTests\n')
 for name, target in [('.lake', root / '.lake'), ('ShrincsGolf', root / 'ShrincsGolf'),
                      ('ShrincsGolfCandidate', root / 'submission' / 'ShrincsGolfCandidate')]:
     link = stage / name
@@ -42,6 +44,8 @@ PY_COMPACT
 lake --dir .cache/reference-build build ShrincsGolfCandidate.ShrincsSha2Tests
 lake --dir .cache/reference-build build shrincsReferenceTests
 .lake/build/bin/shrincsReferenceTests --full
+lake --dir .cache/reference-build build shrincsFullOracleTests
+.lake/build/bin/shrincsFullOracleTests
 python3 verifier/check_submission.py submission
 ```
 
@@ -86,12 +90,76 @@ not compile `Solution.lean` or establish competition acceptance.
   the shared public seed. `ShrincsOracleWire` proves a request encoding; it does
   not lower the full scheme to oracle queries. That lowering must also count PRF
   and PRF_msg, which the upstream public-hash interface treats as pure functions.
-  The whole-scheme oracle model, RISC-V implementation and refinement,
+  `ShrincsFullOracle` now makes these operations explicit in a typed oracle model,
+  with a proof that deterministic interpretation preserves the reference outputs.
+  Raw-query lowering, the security argument, RISC-V implementation and refinement,
   all-input compression/termination proofs and both 2^40-request security proofs
   remain before `Solution.lean` and `claim.json` can be replaced.
 - The pinned upstream `HashSig/SLHDSA/Security.lean` packages primitive families;
   its documentation explicitly says an aggregate EUF-CMA proof requires additional
   games, reductions and query bounds. The correctness proof does not fill that gap.
+
+## Full primitive-oracle checks
+
+`ShrincsFullOracle` represents secret PRF, message PRF, public tweakable hashes and
+message digest operations as queries. Its interpretation theorems prove exact
+parity with the functional reference and honest correctness for arbitrary
+primitive bundles. These statements do not assert unforgeability.
+
+`ShrincsFullOracleBounds` proves bounds for every oracle response: keygen 287743,
+FORS signing 245610 and complete signing 1687093 typed primitive calls. Calls are
+not compression blocks: a T_35 call is more expensive than a unary hash. The native
+executable independently checks the actual program against the Python signature
+vector and profiles all operations. On the fixed randomized fixture it observes:
+
+| Program | Secret PRF calls | Message PRF calls | Public T_l calls | H_msg calls | Cached-SHA2 blocks |
+|---|---:|---:|---:|---:|---:|
+| Keygen | 17920 | 0 | 269823 | 0 | 292351 |
+| Sign | 171520 | 1 | 1512681 | 1 | 1707242 |
+| Verify | 0 | 0 | 1451 | 1 | 1502 |
+
+`ShrincsCompactOracle` connects the 32-byte-secret/16-byte-root interface to these
+programs. Its signing bound is 1974836 typed calls, including root reconstruction;
+expansion uses zero calls. Kernel interpretation proofs preserve the compact
+reference outputs and honest verification. The native test also compares the
+counted deterministic signature with the independent compact fixture and checks
+that signing charges 189440 secret PRFs, including root reconstruction. It does
+not rely on a supplied cache.
+
+The Python generator builds full trees during signing. The Lean reference computes
+sibling subtrees and omits the unused final hypertree recovery. On this fixture
+that saves 274 cached-SHA2 blocks. Reproduce the independent counter comparison
+after extracting `reference.py` and generating the fixtures above:
+
+```python
+from pathlib import Path
+import runpy
+r = runpy.run_path('.cache/reference-build/reference.py')
+class Profile(r['Reference']):
+    def __init__(self, seed):
+        super().__init__(seed)
+        self.secret_calls = 0
+        self.last_layer_blocks = 0
+    def thash(self, layer, tree, kind, keypair, word2, word3, data):
+        before = self.compressions
+        value = super().thash(layer, tree, kind, keypair, word2, word3, data)
+        self.secret_calls += int(kind in (5, 6))
+        if layer == 4:
+            self.last_layer_blocks += self.compressions - before
+        return value
+pk = Path('.cache/reference-build/fixture/public-key.bin').read_bytes()
+x = Profile(pk[:16])
+sig = x.sign(r['SK_SEED'], r['SK_PRF'], pk[16:], r['MESSAGE'], r['OPT_RAND'])
+y = Profile(pk[:16])
+assert y.verify(sig, pk[16:], r['MESSAGE'])
+assert x.secret_calls == 171520
+assert y.last_layer_blocks == 274
+assert x.compressions - y.last_layer_blocks == 1707242
+```
+
+These cached-SHA2 diagnostics exclude initialization of the cached public prefix;
+they are not the competition's raw HASH accounting, RISC-V measurements or an
+acceptance result. The full oracle still needs lowering to the framed byte queries.
 
 ## Independent generator
 

@@ -21,7 +21,9 @@ with (stage / 'lakefile.lean').open('a') as config:
     config.write('\nlean_exe shrincsReferenceTests where\n'
                  '  root := `ShrincsGolfCandidate.ShrincsSha2Tests\n'
                  '\nlean_exe shrincsFullOracleTests where\n'
-                 '  root := `ShrincsGolfCandidate.ShrincsFullOracleTests\n')
+                 '  root := `ShrincsGolfCandidate.ShrincsFullOracleTests\n'
+                 '\nlean_exe shrincsRawOracleTests where\n'
+                 '  root := `ShrincsGolfCandidate.ShrincsRawOracleTests\n')
 for name, target in [('.lake', root / '.lake'), ('ShrincsGolf', root / 'ShrincsGolf'),
                      ('ShrincsGolfCandidate', root / 'submission' / 'ShrincsGolfCandidate')]:
     link = stage / name
@@ -46,6 +48,8 @@ lake --dir .cache/reference-build build shrincsReferenceTests
 .lake/build/bin/shrincsReferenceTests --full
 lake --dir .cache/reference-build build shrincsFullOracleTests
 .lake/build/bin/shrincsFullOracleTests
+lake --dir .cache/reference-build build shrincsRawOracleTests
+.lake/build/bin/shrincsRawOracleTests
 python3 verifier/check_submission.py submission
 ```
 
@@ -92,8 +96,11 @@ not compile `Solution.lean` or establish competition acceptance.
   and PRF_msg, which the upstream public-hash interface treats as pure functions.
   `ShrincsFullOracle` now makes these operations explicit in a typed oracle model,
   with a proof that deterministic interpretation preserves the reference outputs.
-  Raw-query lowering, the security argument, RISC-V implementation and refinement,
-  all-input compression/termination proofs and both 2^40-request security proofs
+  `ShrincsRawOracle` supplies executable raw-query lowering with semantic and
+  call-bound transfer proofs. Its block-bound transfer theorem requires typed
+  bounds weighted by the actual encoded request lengths. Complete weighted
+  bounds, honest correctness for every induced raw handler, the security argument,
+  RISC-V implementation/refinement, all-input termination and both 2^40-request security proofs
   remain before `Solution.lean` and `claim.json` can be replaced.
 - The pinned upstream `HashSig/SLHDSA/Security.lean` packages primitive families;
   its documentation explicitly says an aggregate EUF-CMA proof requires additional
@@ -159,7 +166,46 @@ assert x.compressions - y.last_layer_blocks == 1707242
 
 These cached-SHA2 diagnostics exclude initialization of the cached public prefix;
 they are not the competition's raw HASH accounting, RISC-V measurements or an
-acceptance result. The full oracle still needs lowering to the framed byte queries.
+acceptance result.
+
+## Contest raw-query instantiation
+
+`ShrincsRawOracle` lowers each primitive to one real `ShrincsGolf.HashSpec` request.
+The payload has the domain/length/padding format proved in `ShrincsOracleWire`.
+Public hashes and secret PRFs include the public seed and address. Compact
+addresses use a checked 10-byte encoding; failed round trips use a separate domain
+with the original 22 bytes. The codec is proved lossless on every 22-byte input,
+and the exact compact bit ranges are proved. Unary hashes/secret PRFs cost one
+input block and T_35 costs ten even in fallback mode. T_10 costs three blocks
+with a compact address and four with the full-width fallback. A compact binary
+hash costs one block; a full-width fallback binary hash costs two.
+
+This instantiation is distinct from the FIPS SHA2 reference: node outputs take
+the first 16 bytes of the raw oracle answer and H_msg takes the first 24. The raw
+message PRF is a domain-separated request containing SK.prf, opt_rand and the
+message. It is not HMAC. No security reduction for this instantiation is claimed.
+
+`ShrincsRawOracleFixture.lean` embeds a separate Python generator and a complete
+deterministic fixture using SHA256 over the framed query bytes as the test oracle.
+The Lean executable compares all signature bytes and raw counters with that
+independent implementation, checks compact-field overflow fallback, and rejects
+altered messages, roots and authentication paths. On this fixture:
+
+| Program | Raw calls | Raw input blocks |
+|---|---:|---:|
+| Keygen | 287743 | 292351 |
+| Compact signing, including root reconstruction | 1971931 | 1999574 |
+| Expansion | 0 | 0 |
+| Verification | 1497 | 1545 |
+
+The signature SHA256 is
+`c844dc121814ac45a2cf8a52c0f0e404c949d0f7d1a798c7705014840f0cce92`.
+The independent full-tree signing counter includes a final recovery that the Lean
+program omits; that recovery costs 289 blocks on this fixture. All addresses in
+these runs use the compact form. These counters sum the raw query INPUT blocks,
+not SHA256's internal implementation rounds. They are not all-input compression
+certificates or RISC-V measurements, and the full competition verifier has not
+accepted this reference.
 
 ## Independent generator
 

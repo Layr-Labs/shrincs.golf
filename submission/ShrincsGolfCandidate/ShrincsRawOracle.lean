@@ -14,15 +14,17 @@ the proposed compact representation and compares all 22 original address bytes;
 failure selects a separate domain carrying those original bytes in full. Thus
 this optimization never silently truncates an encoded address.
 
-PRF addresses are first canonicalized with the reference's SHA2 address encoding.
-The existing representability preconditions for that 22-byte encoding still apply.
-The compact/fallback codec is lossless for every 22-byte input.
+PRF requests serialize structural addresses as 22 SHA2 bytes; public requests
+retain the reference's checked address conversion. Security still requires the
+representability and domain facts for those encodings. The compact/fallback
+codec is lossless for every 22-byte input.
 
 The simulation theorem proves lowering preserves the program's interpretation
-for every raw hash function. It does not establish unforgeability or prove honest
-correctness for every induced handler. `ShrincsRawProgramBounds` proves the
-functional programs' input-block bounds. Address-domain security and RISC-V
-refinement remain separate obligations.
+for every raw hash function. `ShrincsRawOracleCorrectness` proves honest
+correctness for every induced handler, including compact keys and serialization.
+`ShrincsRawProgramBounds` proves the functional programs' input-block bounds.
+Unforgeability, address-domain security and RISC-V refinement remain separate
+obligations.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsRawOracle

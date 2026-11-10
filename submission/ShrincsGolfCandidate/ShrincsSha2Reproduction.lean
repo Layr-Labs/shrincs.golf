@@ -99,8 +99,8 @@ not compile `Solution.lean` or establish competition acceptance.
   `ShrincsRawOracle` supplies executable raw-query lowering with semantic and
   call-bound transfer proofs. Its block-bound transfer theorem requires typed
   bounds weighted by the actual encoded request lengths. `ShrincsRawProgramBounds`
-  now supplies complete weighted functional bounds. Honest correctness for every
-  induced raw handler, the security argument,
+  now supplies complete weighted functional bounds. `ShrincsRawOracleCorrectness`
+  proves honest correctness for every induced raw handler. The security argument,
   RISC-V implementation/refinement, all-input termination and both 2^40-request security proofs
   remain before `Solution.lean` and `claim.json` can be replaced.
 - The pinned upstream `HashSig/SLHDSA/Security.lean` packages primitive families;
@@ -234,7 +234,29 @@ The native test target imports the complete bound module, so its build also
 checks these proofs. Their axioms are limited to `propext`, `Classical.choice`
 and `Quot.sound`. These functional bounds still need transfer through RISC-V
 refinement before they can fill fields of a competition certificate. They do
-not establish machine-cycle limits, completeness, or the security reduction.
+not establish machine-cycle limits, machine completeness, or the security reduction.
+
+## Universal raw-oracle correctness
+
+`ShrincsFullOracleCorrectness` proves honest completeness for any fixed total
+answer function over all secret and public primitive requests. Secret answers
+need not equal the pure PRFs stored in the historical core. The proof packages
+the actual answers as primitives, proves that public recovery does not inspect
+secret-PRF implementations, and connects XMSS consistency through the typed
+hypertree positions to the root computed by key generation.
+
+`ShrincsRawOracle.honest_correct`, in `ShrincsRawOracleCorrectness`, transfers this
+result to the actual raw programs. For every `ShrincsGolf.Hash`, shared public seed,
+32-byte secret and 32-byte message, key generation followed by compact signing, expansion and
+verification returns `true`. Root reconstruction during signing, the lossless
+5,776-byte signature codec and the packed 16-byte public root are included.
+No SHA256 fixture values or cryptographic assumptions are needed.
+
+The native test target imports both correctness and bound modules. The kernel
+checks the universal correctness theorem using only `propext`, `Classical.choice`
+and `Quot.sound`. This closes functional completeness for the raw implementation;
+machine completeness still requires RISC-V refinement. It does not establish
+unforgeability or either lifetime-security guarantee.
 
 ## Independent generator
 

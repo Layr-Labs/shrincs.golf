@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.ShrincsRawProgramBounds
+import ShrincsGolfCandidate.ShrincsRawOracleCorrectness
 import ShrincsGolfCandidate.ShrincsRawOracleFixture
 
 /-!

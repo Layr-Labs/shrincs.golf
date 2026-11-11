@@ -19,8 +19,8 @@ def BUDGET_SIGN : Nat := 2218483
 /-- Tail parameter λ in `E[2^(λ * N / B)] ≤ 2^λ` for keygen and signing. -/
 def COMPRESSION_TAIL_PARAMETER : Nat := 16
 
-/-- BIP 340 verification cost expressed in compressions per signature byte. -/
-def VERIFICATION_COMPRESSIONS_PER_BYTE : Nat := 2
+/-- Total verification cycles per signature byte, including HASH and ordinary instructions. -/
+def VERIFICATION_CYCLES_PER_BYTE : Nat := 2000
 
 /-! ### Security -/
 

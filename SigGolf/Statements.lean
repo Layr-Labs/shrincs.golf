@@ -34,12 +34,12 @@ def Submission.CompressionBudgets (submission : Submission) : Prop :=
         ((program.tailParameter : ℝ) * (result.compressions program : ℝ) / budget))
       ≤ (2 : ENNReal) ^ program.tailParameter
 
-/-- **Verification compressions.** Only successful honest runs are bounded here; arbitrary
-signatures fall under `Termination`. Ordinary instructions do not add compressions. -/
-def Submission.VerificationCompressions (submission : Submission) (C : Nat) : Prop :=
-  ∀ (hash : Hash) secretKey message,
-    let result := evalWithAnswerFn hash (submission.honest secretKey message)
-    result.success = true → result.compressions .verify ≤ C
+/-- **Verification cycles.** Every direct verification input is bounded, including arbitrary
+public keys, messages and signatures, accepted or rejected. Counts HASH and ordinary instructions;
+failed runs retain their cost. No honest-run or success premise is required. -/
+def Submission.VerificationCycles (submission : Submission) (C : Nat) : Prop :=
+  ∀ (hash : Hash) (input : Input submission.sizes .verify),
+    (evalWithAnswerFn hash (submission.run .verify input)).cycles ≤ C
 
 /-- **Security.** No bound on the adversary's computation or private randomness; only hash calls
 count. -/
@@ -54,15 +54,15 @@ def Submission.Termination (submission : Submission) : Prop :=
   ∀ (hash : Hash) (program : Program) (input : Input submission.sizes program),
     (evalWithAnswerFn hash (submission.run program input)).cycles < CYCLE_LIMIT
 
-/-- The score is the declared signature size `S`; `C` bounds verification compressions.
+/-- The score is the declared signature size `S`; `C` bounds total verification cycles.
 Keygen and signing have probabilistic compression budgets; termination bounds all inputs. -/
 structure Certificate (submission : Submission) (C : Nat) : Prop where
   admission : submission.Admission
   completeness : submission.Completeness
   compressionBudgets : submission.CompressionBudgets
-  verificationCompressions : submission.VerificationCompressions C
-  verificationCompressionLimit :
-    C ≤ submission.sizes.signature * VERIFICATION_COMPRESSIONS_PER_BYTE
+  verificationCycles : submission.VerificationCycles C
+  verificationCycleLimit :
+    C ≤ submission.sizes.signature * VERIFICATION_CYCLES_PER_BYTE
   security : submission.Security
   termination : submission.Termination
 

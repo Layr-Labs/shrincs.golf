@@ -48,16 +48,29 @@ example (submission : Submission) (h : submission.Termination)
     (evalWithAnswerFn hash (submission.run program input)).cycles < 2 ^ 36 :=
   h hash program input
 
--- Density is per signature byte, with no 64-byte scaling.
+-- The certificate bounds direct verification for arbitrary keys/messages/signatures,
+-- without needing a successful keygen, sign, or verify run.
 example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
-    (size : submission.sizes.signature = 1) : C ≤ 2 := by
-  have bound := certificate.verificationCompressionLimit
-  simpa [size, VERIFICATION_COMPRESSIONS_PER_BYTE] using bound
+    (hash : Hash) (message : Message) (publicKey : PublicKey)
+    (signature : Bytes submission.sizes.signature) :
+    (evalWithAnswerFn hash (submission.run .verify (message, publicKey, signature))).cycles
+      ≤ submission.sizes.signature * 2000 :=
+  Nat.le_trans (certificate.verificationCycles hash (message, publicKey, signature))
+    certificate.verificationCycleLimit
+
+-- Density is in total cycles per signature byte, with no 64-byte scaling.
+example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
+    (size : submission.sizes.signature = 1) : C ≤ 2000 := by
+  have bound := certificate.verificationCycleLimit
+  simpa [size, VERIFICATION_CYCLES_PER_BYTE] using bound
 example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
     (size : submission.sizes.signature = 0) : C = 0 := by
-  have bound := certificate.verificationCompressionLimit
+  have bound := certificate.verificationCycleLimit
   simp [size] at bound
   exact bound
+-- Even the maximum signature's verification ceiling is below global termination.
+example : MAX_SIGNATURE_BYTES * VERIFICATION_CYCLES_PER_BYTE = 32768000 ∧
+    MAX_SIGNATURE_BYTES * VERIFICATION_CYCLES_PER_BYTE < CYCLE_LIMIT := by decide
 example : accessValid 0 8 = true ∧ accessValid 1 8 = false := by decide
 example : rangeValid 0xfffff8 8 = true ∧ rangeValid 0xfffff8 9 = false := by decide
 example : rangeValid 0xffffffffffffffff 2 = false := by decide
@@ -155,6 +168,18 @@ private def failedSign : Submission where
     | .sign => ⟨(hashImage 128).code.take 4 ++ [addi 5 0 1, addi 10 0 1, 0x73], []⟩
     | program => messageEcho.image program
 
+/-- Honest signing returns zero, which verifies quickly. A nonzero signature triggers
+2,000 ordinary instructions before either accepting or rejecting, with no HASH calls.
+This exercises the gap in a compression-only, honest-run verification bound. -/
+private def expensiveVerify (exitCode : Nat) : Submission where
+  sizes := toySizes
+  layout := standardLayout toySizes
+  image
+    | .verify => ⟨[0x06004503, 0x00051663, addi 5 0 1, 0x73] ++
+        List.replicate 2000 (addi 0 0 0) ++
+        [addi 10 0 exitCode, addi 5 0 1, 0x73], []⟩
+    | _ => acceptImage
+
 /-- Run an adversary against a submission's signing oracle in the fixed world, counting hash calls. -/
 private def interact (submission : Submission) (adversary : Adversary submission.sizes) :
     (Option (Forgery submission.sizes) × SigningLog submission.sizes) × Nat :=
@@ -186,6 +211,29 @@ private def check (label : String) (condition : Bool) : IO Unit :=
   check "sign output is passed directly to verify" honest.success
   let invalid := evalWithAnswerFn zeroHash (messageEcho.run .verify (0xa5, 0, 0xa4))
   check "direct verification rejects an altered signature" invalid.output.isNone
+  for exitCode in [0, 1] do
+    let submission := expensiveVerify exitCode
+    let honest := evalWithAnswerFn zeroHash (submission.honest 0 0)
+    let fast := evalWithAnswerFn zeroHash (submission.run .verify (0, 0, 0))
+    let slow := evalWithAnswerFn zeroHash (submission.run .verify (7, 9, 1))
+    check "honest signatures take the fast path"
+      (honest.success && honest.compressions .verify == 0 &&
+        fast.output.isSome && fast.cycles == 4)
+    check "non-hash work on attacker inputs exceeds the one-byte ceiling"
+      (slow.compressions == 0 && slow.cycles == 2005 &&
+        slow.cycles > VERIFICATION_CYCLES_PER_BYTE &&
+        slow.output.isSome == (exitCode == 0))
+  -- HASH and ordinary work share the cycle allowance; it is not a compression ceiling.
+  let sixBlock : Submission := { toy with image := fun _ => hashImage 384 }
+  let sevenBlock : Submission := { toy with image := fun _ => hashImage 448 }
+  let within := evalWithAnswerFn zeroHash (sixBlock.run .verify (0, 0, 0))
+  let beyond := evalWithAnswerFn zeroHash (sevenBlock.run .verify (0, 0, 0))
+  check "HASH plus instructions fit within the total cycle allowance"
+    (within.compressions == 6 && within.cycles == 1806 &&
+      within.cycles ≤ VERIFICATION_CYCLES_PER_BYTE)
+  check "HASH work can exceed the total cycle allowance"
+    (beyond.compressions == 7 && beyond.cycles == 2106 &&
+      beyond.cycles > VERIFICATION_CYCLES_PER_BYTE)
   let failedHonest := evalWithAnswerFn zeroHash (failedSign.honest 0 7)
   check "failed signing retains cost and prevents verification"
     (!failedHonest.success && failedHonest.compressions .sign == 2 &&

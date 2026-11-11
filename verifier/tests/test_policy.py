@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from check_submission import check
+from check_submission import check, VERIFICATION_CYCLES_PER_BYTE
 
 
 class PolicyTests(unittest.TestCase):
@@ -43,31 +43,45 @@ class PolicyTests(unittest.TestCase):
         self.assertTrue(value['ok'], value['errors'])
         self.assertEqual(value['score'], 4)
 
-    def test_compression_density_boundary(self):
-        self.claim['C'] = 16
+    def test_cycle_density_boundary(self):
+        self.claim['C'] = 16000
         self.write_claim()
         self.assertTrue(check(self.root)['ok'])
-        self.claim['C'] = 17
+        self.claim['C'] = 16001
         self.write_claim()
         value = check(self.root)
         self.assertFalse(value['ok'])
-        self.assertIn('exceed 2 per signature byte', value['errors'][0])
+        self.assertIn('verification cycles C exceed 2000 per signature byte', value['errors'][0])
 
     def test_density_uses_signature_bytes(self):
         self.claim['S'] = 1
-        self.claim['C'] = 2
+        self.claim['C'] = 2000
         self.write_claim()
         self.assertTrue(check(self.root)['ok'])
-        self.claim['C'] = 3
+        self.claim['C'] = 2001
         self.write_claim()
         self.assertFalse(check(self.root)['ok'])
 
-    def test_zero_signature_requires_zero_compressions(self):
+    def test_zero_signature_requires_zero_cycles(self):
         self.claim['S'] = 0
         self.claim['C'] = 0
         self.write_claim()
         self.assertTrue(check(self.root)['ok'])
         self.claim['C'] = 1
+        self.write_claim()
+        self.assertFalse(check(self.root)['ok'])
+
+    def test_cycle_limit_matches_trusted_lean_parameter(self):
+        parameters = (Path(__file__).resolve().parents[2] / 'SigGolf/Parameters.lean').read_text()
+        self.assertRegex(parameters,
+                         rf'\bdef VERIFICATION_CYCLES_PER_BYTE : Nat := {VERIFICATION_CYCLES_PER_BYTE}\b')
+
+    def test_maximum_signature_cycle_boundary(self):
+        self.claim['S'] = 1 << 14
+        self.claim['C'] = 32768000
+        self.write_claim()
+        self.assertTrue(check(self.root)['ok'])
+        self.claim['C'] += 1
         self.write_claim()
         self.assertFalse(check(self.root)['ok'])
 

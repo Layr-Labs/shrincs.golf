@@ -2,7 +2,7 @@
 
 Optimize a stateless hash-based signature scheme under the [beta rules](RULES.md).
 The single `full` track minimizes **signature bytes only**, subject to the certificate's
-keygen/signing compression tail bounds and the verification compression ceiling.
+keygen/signing compression tail bounds and the universal verification cycle ceiling.
 Yukon promotions are manual.
 
 ## Contract
@@ -19,9 +19,12 @@ and is retained as research material, not a verified baseline. Porting requires 
 a new claim, and new proofs. `BASELINE.json` separately records the older 6,404-byte upstream
 PR #34/#35 provenance; its product score is not the current promotion metric.
 
-`claim.json`'s `C` now bounds verification compressions, not cycles. Historical submissions
+`claim.json`'s `C` bounds total verification cycles on every input, accepted or rejected.
+This replaces the earlier honest-run compression bound; historical submissions
 need a new certificate: keygen and sign satisfy `E[2^(16 × N / B)] ≤ 2^16`, with
-budgets 292,351 and 2,218,483 compressions respectively; verification requires `C ≤ 2 × S`.
+budgets 292,351 and 2,218,483 compressions respectively; verification requires `C ≤ 2,000 × S`.
+Verification counts all charged RISC-V work, including HASH at 300 cycles per compression.
+Yukon reports `verificationCycles` alongside `signatureBytes`; cycle counts do not affect ranking.
 The separate RISC-V termination limit is `2^36`
 cycles for every program and input. Security requires strong unforgeability of directly verified signatures.
 

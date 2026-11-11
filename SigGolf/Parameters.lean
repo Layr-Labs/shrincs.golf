@@ -11,14 +11,19 @@ namespace SigGolf
 
 /-! ### Honest budgets, in 64-byte hash compressions -/
 
-def BUDGET_KEYGEN : Nat := 2 ^ 20
-def BUDGET_SIGN : Nat := 2 ^ 17
+/-- SLH-DSA-128s reference: top-tree generation, with the public-seed midstate cached. -/
+def BUDGET_KEYGEN : Nat := 292351
+/-- SLH-DSA-128s reference: FORS, message hashes, and seven tree layers (rounded as 2.22M). -/
+def BUDGET_SIGN : Nat := 2218483
 def BUDGET_EXPAND : Nat := 2 ^ 20
+
+/-- BIP 340 verification cost expressed in compressions per signature byte. -/
+def VERIFICATION_COMPRESSIONS_PER_BYTE : Nat := 2
 
 /-! ### Security -/
 
 /-- Signing requests the adversary may make. -/
-def LIFETIME : Nat := 2 ^ 32
+def LIFETIME : Nat := 2 ^ 40
 
 /-- When the whole experiment makes at most `Q` hash calls, honest ones included, a forgery has
 probability at most `Q / 2 ^ SECURITY_BITS`. -/
@@ -28,6 +33,9 @@ def SECURITY_BITS : Nat := 127
 noncomputable def FAILURE : ENNReal := 1 / 2 ^ 128
 
 /-! ### Machine and object limits -/
+
+/-- RISC-V cycles charged per 64-byte oracle compression block. -/
+def ORACLE_QUERY_RISCV_CYCLES : Nat := 300
 
 /-- Every program halts below this many cycles. Execution is also cut off after this many
 instructions, which loses nothing since each instruction costs at least one cycle. -/

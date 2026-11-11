@@ -1,7 +1,8 @@
 # sig.golf on Yukon
 
 Optimize a stateless hash-based signature scheme under the [beta rules](RULES.md).
-The single `full` track minimizes **signature bytes × RISC-V verification cycles**.
+The single `full` track minimizes **signature bytes only**, subject to the certificate's
+keygen, signing, and verification compression ceilings.
 Yukon promotions are manual.
 
 ## Contract
@@ -12,12 +13,17 @@ Lean statements a certificate proves, `verifier/` checks a submission, and `lake
 repository commit. The bot under `service/` and the website under `site/` are the upstream
 sig.golf deployment and are not used by Yukon.
 
-The proposed baseline is the **6,404 bytes × 11,573 cycles = 74,113,492** SPHINCS+
+The bundled historical submission is the **6,404-byte** SPHINCS+
 variant from [upstream PR #34](https://github.com/leanEthereum/sig.golf-submissions/pull/34),
 using its [PR #35 cache-size port](https://github.com/leanEthereum/sig.golf-submissions/pull/35)
 with a 131,072-byte cache. `BASELINE.json` records the exact source revision. Upstream
 accepted it under an earlier contract; this repository's vendored contract requires
-fresh verification.
+fresh verification. Its historical product score in `BASELINE.json` is upstream
+provenance, not the current promotion metric.
+
+`claim.json`'s `C` now bounds verification compressions, not cycles. Historical submissions
+need a new certificate: keygen ≤ 292,351 compressions, sign ≤ 2,218,483, and `C ≤ 2 × S`.
+The separate RISC-V termination limit and hash-call security definition still apply.
 
 ## Develop and submit
 

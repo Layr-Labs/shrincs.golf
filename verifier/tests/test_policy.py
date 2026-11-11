@@ -15,7 +15,7 @@ class PolicyTests(unittest.TestCase):
         (self.root / 'SigGolfCandidate').mkdir()
         (self.root / 'Solution.lean').write_text('import SigGolfCandidate.Helper\n')
         (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import SigGolf\n')
-        self.claim = {'S': 8, 'W': 8, 'K': 1 << 17, 'C': 100,
+        self.claim = {'S': 8, 'W': 8, 'K': 1 << 17, 'C': 8,
                       'layout': {'message': 0, 'secret_key': 32, 'public_key': 64,
                                  'cache': 96, 'signature': 131168, 'witness': 131176}}
         self.write_claim()
@@ -29,7 +29,48 @@ class PolicyTests(unittest.TestCase):
     def test_valid_layout_and_score(self):
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
-        self.assertEqual(value['score'], 800)
+        self.assertEqual(value['score'], 8)
+
+    def test_score_depends_only_on_signature_bytes(self):
+        self.claim['C'] = 1
+        self.write_claim()
+        value = check(self.root)
+        self.assertTrue(value['ok'], value['errors'])
+        self.assertEqual(value['score'], 8)
+        self.claim['S'] = 4
+        self.write_claim()
+        value = check(self.root)
+        self.assertTrue(value['ok'], value['errors'])
+        self.assertEqual(value['score'], 4)
+
+    def test_compression_density_boundary(self):
+        self.claim['C'] = 16
+        self.write_claim()
+        self.assertTrue(check(self.root)['ok'])
+        self.claim['C'] = 17
+        self.write_claim()
+        value = check(self.root)
+        self.assertFalse(value['ok'])
+        self.assertIn('exceed 2 per signature byte', value['errors'][0])
+
+    def test_density_uses_signature_not_witness_bytes(self):
+        self.claim['S'] = 1
+        self.claim['W'] = 1024
+        self.claim['C'] = 2
+        self.write_claim()
+        self.assertTrue(check(self.root)['ok'])
+        self.claim['C'] = 3
+        self.write_claim()
+        self.assertFalse(check(self.root)['ok'])
+
+    def test_zero_signature_requires_zero_compressions(self):
+        self.claim['S'] = 0
+        self.claim['C'] = 0
+        self.write_claim()
+        self.assertTrue(check(self.root)['ok'])
+        self.claim['C'] = 1
+        self.write_claim()
+        self.assertFalse(check(self.root)['ok'])
 
     def test_cross_import_is_rejected(self):
         (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import SigGolfCandidateX.Helper\n')

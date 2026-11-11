@@ -28,6 +28,19 @@ private def runSmall (image : Image) (state : MachineState := initialMachine) : 
 
 -- Kernel-checked boundary cases, independent of the compiled evaluator.
 example : Query.blocks ⟨0, 0⟩ = 1 ∧ Query.blocks ⟨1, 0⟩ = 2 := by decide
+-- SLH-DSA-128s reference arithmetic: 512 WOTS leaves, then FORS plus seven layers.
+example : BUDGET_KEYGEN = 512 * (35 * 16 + 10) + 511 ∧
+    BUDGET_SIGN = 14 * 4096 * 3 - 14 + 4 + 4 + 7 * BUDGET_KEYGEN := by decide
+-- Density is per signature byte, with no 64-byte scaling or witness-size term.
+example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
+    (size : submission.sizes.signature = 1) : C ≤ 2 := by
+  have bound := certificate.verificationCompressionLimit
+  simpa [size, VERIFICATION_COMPRESSIONS_PER_BYTE] using bound
+example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
+    (size : submission.sizes.signature = 0) : C = 0 := by
+  have bound := certificate.verificationCompressionLimit
+  simp [size] at bound
+  exact bound
 example : witnessCharge 0 = 0 ∧ witnessCharge 1 = 1 ∧ witnessCharge 256 = 1 ∧ witnessCharge 257 = 2 := by
   decide
 example : accessValid 0 8 = true ∧ accessValid 1 8 = false := by decide
@@ -70,6 +83,7 @@ theorem unfinished_cycles (hash : Hash) (image : Image) :
         intro h
         have := ih _ h
         have hb : 1 ≤ (hashInput state).blocks := Nat.le_add_left 1 _
+        simp only [ORACLE_QUERY_RISCV_CYCLES] at *
         omega
       · split
         · intro h; split at h <;> simp at h
@@ -146,8 +160,25 @@ private def check (label : String) (condition : Bool) : IO Unit :=
   check "HALT is charged" (halted.exit == Exit.success && halted.cycles == 2)
   let one := runSmall (hashImage 64)
   let two := runSmall (hashImage 128)
-  check "HASH has no extra ECALL charge" (one.cycles == 14 && two.cycles == 22)
+  check "HASH has no extra ECALL charge" (one.cycles == 6 + ORACLE_QUERY_RISCV_CYCLES &&
+      two.cycles == 6 + 2 * ORACLE_QUERY_RISCV_CYCLES)
   check "HASH is charged per block" (one.compressions == 1 && two.compressions == 2)
+  let metered : Submission :=
+    ⟨⟨1, 1, 0⟩, standardLayout ⟨1, 1, 0⟩, fun _ => hashImage 128⟩
+  let honest := evalWithAnswerFn zeroHash (metered.honest 0 0)
+  check "honest verification records compressions separately from cycles and witness charge"
+    (honest.success && honest.compressions .verify == 2 &&
+      honest.verificationCycles == two.cycles + 1)
+  let noHashVerify : Submission := { metered with
+    image := fun program => if program = Program.verify then acceptImage else hashImage 128 }
+  let honest := evalWithAnswerFn zeroHash (noHashVerify.honest 0 0)
+  check "expansion work and witness charge do not become verification compressions"
+    (honest.success && honest.compressions .expand == 2 &&
+      honest.compressions .verify == 0 && honest.verificationCycles == 3)
+  let failed := runSmall ⟨(hashImage 128).code.take 4 ++
+    [addi 5 0 1, addi 10 0 1, 0x73], []⟩
+  check "failed runs retain their compression cost"
+    (failed.exit == Exit.failure && failed.compressions == 2)
   let partialBlock := runSmall (hashImage 72)
   check "HASH rejects partial blocks" (partialBlock.exit == Exit.failure && partialBlock.compressions == 0)
   check "multiplication and division cost four cycles"

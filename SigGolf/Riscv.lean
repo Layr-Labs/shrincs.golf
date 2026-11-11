@@ -31,8 +31,7 @@ def dataBase (image : Image) : Nat := 16 * ((MEMORY_BYTES - image.data.length) /
 /-- Each object's buffer as `(address, length)`. -/
 def layoutBuffers (layout : Layout) (sizes : Sizes) : List (Nat × Nat) :=
   [(layout.message, 32), (layout.secretKey, 32), (layout.publicKey, 16),
-   (layout.cache, sizes.cache), (layout.signature, sizes.signature),
-   (layout.witness, sizes.witness)]
+   (layout.signature, sizes.signature)]
 
 /-- Two buffers do not overlap; an empty buffer overlaps nothing. -/
 abbrev DisjointBuffers (left right : Nat × Nat) : Prop :=

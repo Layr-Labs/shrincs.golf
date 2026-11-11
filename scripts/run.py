@@ -28,7 +28,7 @@ if type(report["score"]) is not int or report["score"] != score or score > 2**53
 contract = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 if report["contract_commit"] != contract:
     raise SystemExit("Verifier used a different contract from the repository commit")
-metrics = {"signatureBytes": size, "verificationCompressions": compressions, "witnessBytes": claim["W"],
+metrics = {"signatureBytes": size, "verificationCompressions": compressions,
            "contractCommit": contract, "verified": True}
 temporary = score_path.with_suffix(".tmp")
 temporary.write_text(json.dumps({"score": score, "metrics": metrics}) + "\n")

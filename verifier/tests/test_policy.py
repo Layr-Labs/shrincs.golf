@@ -15,9 +15,9 @@ class PolicyTests(unittest.TestCase):
         (self.root / 'SigGolfCandidate').mkdir()
         (self.root / 'Solution.lean').write_text('import SigGolfCandidate.Helper\n')
         (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import SigGolf\n')
-        self.claim = {'S': 8, 'W': 8, 'K': 1 << 17, 'C': 8,
+        self.claim = {'S': 8, 'C': 8,
                       'layout': {'message': 0, 'secret_key': 32, 'public_key': 64,
-                                 'cache': 96, 'signature': 131168, 'witness': 131176}}
+                                 'signature': 96}}
         self.write_claim()
 
     def write_claim(self):
@@ -53,9 +53,8 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(value['ok'])
         self.assertIn('exceed 2 per signature byte', value['errors'][0])
 
-    def test_density_uses_signature_not_witness_bytes(self):
+    def test_density_uses_signature_bytes(self):
         self.claim['S'] = 1
-        self.claim['W'] = 1024
         self.claim['C'] = 2
         self.write_claim()
         self.assertTrue(check(self.root)['ok'])
@@ -95,7 +94,6 @@ class PolicyTests(unittest.TestCase):
 
     def test_signature_size_is_capped(self):
         self.claim['S'] = 1 << 14
-        self.claim['layout']['witness'] = 131168 + (1 << 14)
         self.write_claim()
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
@@ -105,23 +103,32 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(value['ok'])
         self.assertIn('outside the competition bounds', value['errors'][0])
 
-    def test_cache_size_is_declared_and_capped(self):
-        self.claim['K'] = 8
-        self.write_claim()
-        value = check(self.root)
-        self.assertTrue(value['ok'], value['errors'])
-        self.claim['K'] = (1 << 17) + 8
-        self.write_claim()
-        value = check(self.root)
-        self.assertFalse(value['ok'])
-        self.assertIn('outside the competition bounds', value['errors'][0])
+    def test_legacy_sizes_are_rejected(self):
+        for key in ('W', 'K'):
+            with self.subTest(key=key):
+                self.claim[key] = 0
+                self.write_claim()
+                value = check(self.root)
+                self.assertFalse(value['ok'])
+                self.assertIn('exactly S, C, and layout', value['errors'][0])
+                del self.claim[key]
+
+    def test_legacy_offsets_are_rejected(self):
+        for key in ('cache', 'witness'):
+            with self.subTest(key=key):
+                self.claim['layout'][key] = 128
+                self.write_claim()
+                value = check(self.root)
+                self.assertFalse(value['ok'])
+                self.assertIn('exactly the four buffer offsets', value['errors'][0])
+                del self.claim['layout'][key]
 
     def test_overlapping_buffers_are_rejected(self):
-        self.claim['layout']['signature'] = 96
+        self.claim['layout']['signature'] = 64
         self.write_claim()
         value = check(self.root)
         self.assertFalse(value['ok'])
-        self.assertIn('cache and signature buffers overlap', value['errors'][0])
+        self.assertIn('public_key and signature buffers overlap', value['errors'][0])
 
     def test_unaligned_offset_is_rejected(self):
         self.claim['layout']['message'] = 1
@@ -130,17 +137,18 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(value['ok'])
         self.assertIn('message offset is not 8-byte aligned', value['errors'][0])
 
-    def test_empty_witness_may_share_an_address(self):
-        self.claim['W'] = 0
-        self.claim['layout']['witness'] = self.claim['layout']['cache']
+    def test_empty_signature_may_share_an_address(self):
+        self.claim['S'] = 0
+        self.claim['C'] = 0
+        self.claim['layout']['signature'] = self.claim['layout']['public_key']
         self.write_claim()
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
 
     def test_custom_layout_is_accepted(self):
         self.claim['layout'] = {'message': 0x40000, 'secret_key': 0x40100,
-                                'public_key': 0x40200, 'cache': 0x80000,
-                                'signature': 0x100000, 'witness': 0x100100}
+                                'public_key': 0x40200,
+                                'signature': 0x100000}
         self.write_claim()
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])

@@ -3,10 +3,10 @@ import VCVio.OracleComp.QueryTracking.LoggingOracle
 
 /-! # Security
 
-The forgery experiment. An adaptive adversary receives the public key and cache, queries the hash
-and a signing oracle that accepts any cache, and finally submits either a witness for an unsigned
-message or a signature pair the oracle never returned. The oracle counts every hash call in the
-experiment, honest or not, toward the budget `Q`; the signing oracle logs every request.
+The strong-unforgeability experiment. An adaptive adversary receives the public key, queries
+the hash and a message-only signing oracle, and finally submits a signature pair the oracle
+never returned. The oracle counts every hash call in the experiment, honest or not, toward
+the budget `Q`; the signing oracle logs every request, including failures.
 
 The adversary is an `OracleComp` over coins, the hash, and signing: a computation that makes
 finitely many queries and then submits a forgery or gives up. A strategy that could run for ever
@@ -23,28 +23,22 @@ open OracleComp OracleSpec
 
 /-! ### Oracles and adversary -/
 
-/-- The cache is the attacker's choice. -/
-structure SigningRequest (sizes : Sizes) where
-  message : Message
-  cache : Bytes sizes.cache
-
-/-- `none` when the signer fails. -/
-abbrev SigningSpec (sizes : Sizes) : OracleSpec (SigningRequest sizes) :=
-  SigningRequest sizes →ₒ Option (Bytes sizes.signature)
+/-- A message-only signing query; `none` when the signer fails. -/
+abbrev SigningSpec (sizes : Sizes) : OracleSpec Message :=
+  Message →ₒ Option (Bytes sizes.signature)
 
 /-- The signing oracle's transcript T: each request paired with its answer, failures included. -/
 abbrev SigningLog (sizes : Sizes) := QueryLog (SigningSpec sizes)
 
 inductive Forgery (sizes : Sizes) where
-  | witness (message : Message) (witness : Bytes sizes.witness)
   | signature (message : Message) (signature : Bytes sizes.signature)
 
-/-- A classical adversary: given the public key and cache, a computation over coins, the hash,
+/-- A classical adversary: given the public key, a computation over coins, the hash,
 and signing that ends by submitting a forgery, or by giving up with `none`. It queries coins as
 `.inl (.inl _)`, `H` as `.inl (.inr _)`, and signing as `.inr _`. Local computation is
 unrestricted; only oracle answers and coins reveal information. -/
 abbrev Adversary (sizes : Sizes) :=
-  PublicKey → Bytes sizes.cache →
+  PublicKey →
     OracleComp (World + SigningSpec sizes) (Option (Forgery sizes))
 
 /-- All signing work, including any internal search, is charged like any other hash call. -/
@@ -52,15 +46,14 @@ def Submission.signingOracle (submission : Submission) (secretKey : SecretKey) :
     QueryImpl (SigningSpec submission.sizes)
       (WriterT (SigningLog submission.sizes) (OracleComp World)) :=
   QueryImpl.withLogging fun request => do
-    let run ← liftM (submission.run .sign (secretKey, request.cache, request.message))
+    let run ← liftM (submission.run .sign (secretKey, request))
     return run.output
 
 def Submission.interact (submission : Submission) (secretKey : SecretKey)
-    (adversary : Adversary submission.sizes) (pk : PublicKey)
-    (cache : Bytes submission.sizes.cache) :
+    (adversary : Adversary submission.sizes) (pk : PublicKey) :
     OracleComp World (Option (Forgery submission.sizes) × SigningLog submission.sizes) :=
   (simulateQ (QueryImpl.ofLift World (WriterT (SigningLog submission.sizes) (OracleComp World)) +
-    submission.signingOracle secretKey) (adversary pk cache)).run
+    submission.signingOracle secretKey) (adversary pk)).run
 
 /-! ### The signing log -/
 
@@ -70,15 +63,10 @@ variable {sizes : Sizes}
 /-- At most `LIFETIME` requests, failed ones included. -/
 abbrev WithinLifetime (log : SigningLog sizes) : Prop := log.length ≤ LIFETIME
 
-/-- Some returned signature has this message: an entry `⟨request, answer⟩` with that message and
-an answer. -/
-abbrev Signed (log : SigningLog sizes) (message : Message) : Prop :=
-  ∃ entry ∈ log, entry.1.message = message ∧ entry.2.isSome = true
-
 /-- The signer returned exactly this pair. -/
 abbrev Contains (log : SigningLog sizes) (message : Message) (signature : Bytes sizes.signature) :
     Prop :=
-  ∃ entry ∈ log, entry.1.message = message ∧ entry.2 = some signature
+  ∃ entry ∈ log, entry.1 = message ∧ entry.2 = some signature
 
 end SigningLog
 
@@ -88,13 +76,8 @@ end SigningLog
 log. -/
 def Submission.checkForgery (submission : Submission) (pk : PublicKey)
     (log : SigningLog submission.sizes) : Forgery submission.sizes → OracleComp HashSpec Bool
-  | .witness message witness => do
-      let verify ← submission.run .verify (message, pk, witness)
-      return verify.output.isSome && decide (¬ log.Signed message)
   | .signature message signature => do
-      let expand ← submission.run .expand (message, pk, signature)
-      let some witness := expand.output | return false
-      let verify ← submission.run .verify (message, pk, witness)
+      let verify ← submission.run .verify (message, pk, signature)
       return verify.output.isSome && decide (¬ log.Contains message signature)
 
 /-- The README's security experiment, steps 1 to 4. A win needs at most `LIFETIME` requests and a
@@ -107,9 +90,9 @@ def Submission.game (submission : Submission) (adversary : Adversary submission.
   let secretKey ← liftM ($ᵗ SecretKey : ProbComp SecretKey)
   -- 2. keygen; a failure is not a win
   let keygen ← liftM (submission.run .keygen secretKey)
-  let some (pk, cache) := keygen.output | return false
+  let some pk := keygen.output | return false
   -- 3. the adversary's queries
-  let (final, log) ← submission.interact secretKey adversary pk cache
+  let (final, log) ← submission.interact secretKey adversary pk
   -- 4. the final submission
   let some forgery := final | return false
   let forged ← liftM (submission.checkForgery pk log forgery)

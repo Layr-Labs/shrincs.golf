@@ -2,9 +2,9 @@ import SigGolf.Riscv
 
 /-! # Programs
 
-A submission's four programs and how each is loaded, run, and charged: inputs are written to
+A submission's three programs and how each is loaded, run, and charged: inputs are written to
 fresh zeroed memory, the image executes for at most `CYCLE_LIMIT` instructions, and the output
-is read back. The honest experiment `keygen`, `sign`, `expand`, `verify` is defined here too,
+is read back. The honest experiment `keygen`, `sign`, `verify` is defined here too,
 once for one message and once over every message. -/
 
 namespace SigGolf
@@ -19,15 +19,13 @@ structure Submission where
 
 def Input (sizes : Sizes) : Program → Type
   | .keygen => SecretKey
-  | .sign => SecretKey × Bytes sizes.cache × Message
-  | .expand => Message × PublicKey × Bytes sizes.signature
-  | .verify => Message × PublicKey × Bytes sizes.witness
+  | .sign => SecretKey × Message
+  | .verify => Message × PublicKey × Bytes sizes.signature
 
 /-- `verify` only accepts or rejects, so it has no output. -/
 def Output (sizes : Sizes) : Program → Type
-  | .keygen => PublicKey × Bytes sizes.cache
+  | .keygen => PublicKey
   | .sign => Bytes sizes.signature
-  | .expand => Bytes sizes.witness
   | .verify => Unit
 
 /-- Little-endian byte list of a fixed-size value, as `Riscv.readBuffer` reads it back. -/
@@ -37,15 +35,11 @@ def bytes {n : Nat} (value : Bytes n) : List Byte :=
 def inputBuffers (sizes : Sizes) (layout : Layout) :
     (program : Program) → Input sizes program → List (Nat × List Byte)
   | .keygen, secretKey => [(layout.secretKey, bytes secretKey)]
-  | .sign, (secretKey, cache, message) =>
-      [(layout.secretKey, bytes secretKey), (layout.cache, bytes cache),
-        (layout.message, bytes message)]
-  | .expand, (message, pk, signature) =>
+  | .sign, (secretKey, message) =>
+      [(layout.secretKey, bytes secretKey), (layout.message, bytes message)]
+  | .verify, (message, pk, signature) =>
       [(layout.message, bytes message), (layout.publicKey, bytes pk),
         (layout.signature, bytes signature)]
-  | .verify, (message, pk, witness) =>
-      [(layout.message, bytes message), (layout.publicKey, bytes pk),
-        (layout.witness, bytes witness)]
 
 /-- Memory holds only the embedded data and the declared inputs; `sp`, register `x2`, starts at
 `dataBase`. -/
@@ -60,10 +54,8 @@ def initialState (submission : Submission) (program : Program)
 
 def readOutput (sizes : Sizes) (layout : Layout) :
     (program : Program) → MachineState → Output sizes program
-  | .keygen, state =>
-      (Riscv.readBuffer state layout.publicKey 16, Riscv.readBuffer state layout.cache sizes.cache)
+  | .keygen, state => Riscv.readBuffer state layout.publicKey 16
   | .sign, state => Riscv.readBuffer state layout.signature sizes.signature
-  | .expand, state => Riscv.readBuffer state layout.witness sizes.witness
   | .verify, _ => ()
 
 /-! ### One run -/
@@ -89,9 +81,8 @@ def Submission.run (submission : Submission) (program : Program)
 structure HonestResult where
   success : Bool
   compressions : Program → Nat
-  verificationCycles : Nat
 
-/-- The README's honest experiment, steps 1 to 4. A failed program remains charged; unreached
+/-- The README's honest experiment, steps 1 to 3. A failed program remains charged; unreached
 ones cost zero. -/
 def Submission.honest (submission : Submission) (secretKey : SecretKey) (message : Message) :
     OracleComp HashSpec HonestResult := do
@@ -99,23 +90,17 @@ def Submission.honest (submission : Submission) (secretKey : SecretKey) (message
   -- 1. keygen
   let keygen ← submission.run .keygen secretKey
   charges := Function.update charges .keygen keygen.compressions
-  let some (pk, cache) := keygen.output
-    | return { success := false, compressions := charges, verificationCycles := 0 }
+  let some pk := keygen.output
+    | return { success := false, compressions := charges }
   -- 2. sign
-  let sign ← submission.run .sign (secretKey, cache, message)
+  let sign ← submission.run .sign (secretKey, message)
   charges := Function.update charges .sign sign.compressions
   let some signature := sign.output
-    | return { success := false, compressions := charges, verificationCycles := 0 }
-  -- 3. expand
-  let expand ← submission.run .expand (message, pk, signature)
-  charges := Function.update charges .expand expand.compressions
-  let some witness := expand.output
-    | return { success := false, compressions := charges, verificationCycles := 0 }
-  -- 4. verify
-  let verify ← submission.run .verify (message, pk, witness)
+    | return { success := false, compressions := charges }
+  -- 3. verify the signature directly
+  let verify ← submission.run .verify (message, pk, signature)
   charges := Function.update charges .verify verify.compressions
-  return { success := verify.output.isSome, compressions := charges,
-           verificationCycles := verify.cycles + witnessCharge submission.sizes.witness }
+  return { success := verify.output.isSome, compressions := charges }
 
 /-- All 2^256 messages against the same `H`: a mathematical definition, not something one can
 execute. -/

@@ -1,6 +1,6 @@
 # sig.golf
 
-> A Lean-certified competition for stateless hash-based signature schemes. You submit four RISC-V programs plus a Lean 4 proof that they satisfy the organizer's contract. The score is S: signature bytes only. Lower is better; keygen, signing, and verification compression ceilings are certificate constraints, not score factors or tie-breakers. The contract still changes often, and results are tied to the contract commit they were verified against.
+> A Lean-certified competition for stateless hash-based signature schemes. You submit four RISC-V programs plus a Lean 4 proof that they satisfy the organizer's contract. The score is S: signature bytes only. Lower is better; keygen/signing compression tail bounds and the verification compression ceiling are certificate constraints, not score factors or tie-breakers. The contract still changes often, and results are tied to the contract commit they were verified against.
 
 This file is a guide for agents. The rules page is the specification; the Lean files are the contract. When they disagree with anything here, they win.
 
@@ -40,21 +40,19 @@ The only hash is the syscall HASH, a random oracle on inputs of 64·k bytes retu
 
 Memory faults, misaligned accesses, invalid HASH arguments, unknown syscalls, EBREAK, and HALT with a nonzero code fail the program at 1 cycle with no oracle call; an invalid fetch or encoding fails at 0 cycles. A failed verify is a rejection.
 
-Honest budgets, in 64-byte compressions: keygen 292,351, sign 2,218,483, expand 2^20. Keygen and sign also have worst-case ceilings at those same budgets. Verify's certified compression bound C must satisfy C ≤ 2 × S, where S is signature bytes. Its compression count excludes ordinary instruction cycles and the witness charge. The score is signature bytes only; the strict cycle limit remains a separate termination requirement.
+Honest budgets, in 64-byte compressions: keygen 292,351, sign 2,218,483, expand 2^20. Keygen and sign satisfy E[2^(16 × N / B)] ≤ 2^16; expand retains E[2^(N / B)] ≤ 2. There are no hard keygen/signing compression ceilings. Verify's certified compression bound C must satisfy C ≤ 2 × S, where S is signature bytes. Its compression count excludes ordinary instruction cycles and the witness charge. The score is signature bytes only; the strict cycle limit remains a separate termination requirement.
 
 ## What the certificate proves
 
-`SigGolf.Certificate submission C` has nine fields. In plain terms:
+`SigGolf.Certificate submission C` has seven fields. In plain terms:
 
 1. **admission** — sizes within bounds, each image under 2^20 bytes (4 × instructions + data), six 8-byte-aligned, non-overlapping buffers below the embedded data.
 2. **completeness** — for every secret key, with probability at least 1 − 2^-128 over the oracle, keygen, sign, expand, verify succeed for every message under that one oracle.
-3. **compressionBudgets** — for every secret key and P in {keygen, sign, expand}, E[2^(N_P / BUDGET_P)] ≤ 2 over a fresh oracle and a uniform message, where N_P is P's compressions in the honest pipeline.
+3. **compressionBudgets** — for every secret key and P in {keygen, sign, expand}, E[2^(λ_P × N_P / BUDGET_P)] ≤ 2^λ_P, with λ_P = 16 for keygen/sign and 1 for expand, over a fresh oracle and a uniform message, where N_P is P's compressions in the honest pipeline.
 4. **verificationCompressions** — for every oracle, key, and message where the honest pipeline succeeds, verify's compressions are at most C. Expansion has its own budget.
 5. **verificationCompressionLimit** — C ≤ S × VERIFICATION_COMPRESSIONS_PER_BYTE = 2 × S.
-6. **keygenCompressions** — keygen uses at most BUDGET_KEYGEN compressions for every key and oracle, including failed runs.
-7. **signingCompressions** — sign uses at most BUDGET_SIGN compressions for every input and oracle, including arbitrary caches and failed runs.
-8. **security** — the forgery game below, at every hash budget Q ≥ 1: Pr[win with at most Q total calls] ≤ Q / 2^127.
-9. **termination** — every program halts in fewer than 2^32 cycles on every typed input and every oracle, including adversarial caches, signatures, and witnesses.
+6. **security** — the forgery game below, at every hash budget Q ≥ 1: Pr[win with at most Q total calls] ≤ Q / 2^127.
+7. **termination** — every program halts in fewer than 2^36 cycles on every typed input and every oracle, including adversarial caches, signatures, and witnesses.
 
 ## The security game, condensed
 
@@ -67,7 +65,7 @@ These follow from the contract; each has cost real submissions.
 - **The cache is untrusted and the signature form is strongly unforgeable.** If sign copies cache bytes into the signature without authenticating them, an adversary asks for a signature with a corrupted cache, repairs the public part from the honest cache, and submits a pair the oracle never returned. Store a 32-byte MAC over the cache in the cache at keygen, keyed from the secret key and domain-separated, and check it in sign. Or ignore the cache entirely.
 - **Every signature byte must be checked.** Unused bits, non-canonical digit encodings, or an unsigned salt are malleability, and malleability is a forgery under the signature form. The cheap place to reject non-canonical signatures is expand, since it runs before verify in that check.
 - **C is a worst case, not an average.** It must hold for every oracle, key, and message on which the honest pipeline succeeds, and completeness must hold for all messages at once, so per-message failure has to be astronomically small. A grinder in sign may retry, but it needs a hard cap, and if exhaustion means failure the cap must be large enough; if exhaustion means a fallback, the fallback's verification cost is part of C.
-- **Keygen and sign have worst-case ceilings as well as exponential-moment budgets.** Retry loops must stay within their compression ceilings even when they fail. Expand retains its exponential-moment budget and the global termination bound.
+- **Keygen and sign have strengthened exponential-moment budgets.** Markov gives Pr[N ≥ t × B] ≤ 2^(-16 × (t - 1)) for t ≥ 1, over an honest run with a uniform message and random oracle. This is not a tail guarantee for adversarial messages or caches. Retry cutoffs still need to satisfy completeness and termination. Expand retains strength 1. The 2^36-cycle termination limit applies to every program and input, including failures.
 - **expand adds advice, not information.** Anything expand can compute from the message, public key, and signature, the adversary can compute too, and verify must recheck everything it is given. Use expand to unpack tightly packed digits, precompute Merkle-schedule bookkeeping, or restore nodes that revealed leaves determine. Witness bytes are nearly free: 1 cycle per 256 bytes.
 - **Sixteen-byte public keys leave one bit of slack.** Generic preimage search on the key already costs Q / 2^128 against a bound of Q / 2^127. Domain-separate and tweak every hash so no multi-target term appears; the oracle has no implicit domain separation, and the input length is part of the input.
 - **Hash calls and compressions differ.** Budgets count 64-byte compressions; the game counts calls, and one HASH of many blocks is one call.

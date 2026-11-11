@@ -1,6 +1,6 @@
 # sig.golf · rules
 
-Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes only, subject to the certificate's keygen, signing, and verification compression ceilings. Verification work does not break ties.
+Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes only, subject to the certificate's keygen/signing compression tail bounds and the verification compression ceiling. Verification work does not break ties.
 
 ## Submission
 
@@ -20,7 +20,8 @@ Design a **stateless hash-based signature scheme** minimizing `S`: signature byt
 | `FAILURE`         |                2^-128 |
 | `LIFETIME`        | 2^40 signing requests |
 | `SECURITY_BITS`   |                   127 |
-| `CYCLE_LIMIT`     |           2^32 cycles |
+| `COMPRESSION_TAIL_PARAMETER` | 16 |
+| `CYCLE_LIMIT`     |           2^36 cycles |
 | `MAX_PROGRAM_BYTES` |            2^20 bytes |
 
 Every object has a fixed size in bytes:
@@ -90,7 +91,7 @@ Each program is an [RV64IM](#risc-v-interface) program with one extra instructio
 | HALT                                                                                                            | 1 cycle                                                |
 
 Verification also pays for its witness: `⌈W / 256⌉` cycles.
-These cycle costs remain machine metering; they do not contribute to the compression ceilings
+These cycle costs remain machine metering; they do not contribute to compression counts
 or the score. The strict per-program termination limit below still applies.
 
 ## Required Lean statements
@@ -108,12 +109,17 @@ Stop at the first failure. We say the `experiment succeeds` when all stages succ
 
 `N_P` counts program P's compressions; it is zero if P is never reached. `BUDGET_P` denotes P's named budget.
 
-1. **Completeness** ([Lean statement](SigGolf/Statements.lean#L21-L24)): for every secret key, `Pr_H[experiment succeeds for every message] >= 1 - FAILURE`.
-2. **Compression budgets** ([Lean statement](SigGolf/Statements.lean#L26-L31)): for every secret key and P in {`keygen`, `sign`, `expand`}, `E_{H,M}[2^(N_P / BUDGET_P)] <= 2`.
+1. **Completeness** ([Lean statement](SigGolf/Statements.lean)): for every secret key, `Pr_H[experiment succeeds for every message] >= 1 - FAILURE`.
+2. **Compression budgets** ([Lean statement](SigGolf/Statements.lean)): for every secret key and P in {`keygen`, `sign`, `expand`}, `E_{H,M}[2^(λ_P × N_P / BUDGET_P)] ≤ 2^λ_P`. Keygen and signing use `λ_P = COMPRESSION_TAIL_PARAMETER = 16`; expansion retains `λ_P = 1`.
 
 `Pr_H` is over H; `E_{H,M}` is over an independently sampled random oracle H and uniform 32-byte message M.
 
-**Remark.** The exponential-moment condition alone does not bound adaptively chosen messages. Keygen and signing must additionally satisfy the worst-case compression ceilings below; expansion retains the moment budget and termination requirement.
+By Markov's inequality, for `t ≥ 1`, `Pr[N_P ≥ t × BUDGET_P] ≤ 2^(-λ_P × (t - 1))`.
+In particular, keygen/signing reach twice their budget with probability at most `2^-16`.
+These are honest-run bounds over a uniform message and random oracle, not bounds for
+adaptively chosen messages or tampered caches. Failed stages retain their work; unreached
+stages cost zero. There is no hard keygen/signing compression ceiling. Retry cutoffs must
+still satisfy completeness and the universal termination limit.
 
 3. **Verification compressions** ([Lean statement](SigGolf/Statements.lean)): for every secret key, message and oracle, if the experiment succeeds, [`verify`](#verify)'s compression count is at most [`C`](#submission). Ordinary instructions and the witness charge do not add compressions. As in the existing four-program interface, this bounds `verify`; `expand` has its own budget.
 
@@ -132,11 +138,11 @@ Consider the following experiment for a classical probabilistic adversary `A` wi
 
 The total hash-call count includes key generation, signing, `A`’s queries, and final expansion and verification when performed.
 
-**Security** ([Lean statement](SigGolf/Statements.lean#L40-L45)): for every A and `Q >= 1`, `Pr[A wins] <= Q / 2^SECURITY_BITS`, over the secret key, H, and `A`’s private randomness.
+**Security** ([Lean statement](SigGolf/Statements.lean)): for every A and `Q >= 1`, `Pr[A wins] <= Q / 2^SECURITY_BITS`, over the secret key, H, and `A`’s private randomness.
 
-### Per-algorithm compression ceilings
+### Verification compression ceiling
 
-The certificate additionally requires keygen compressions ≤ `BUDGET_KEYGEN`, signing compressions ≤ `BUDGET_SIGN`, and `C ≤ S × VERIFICATION_COMPRESSIONS_PER_BYTE`. Keygen and signing bounds hold for every oracle and input, including arbitrary signing caches and failed runs. Verification's bound applies to successful honest runs as stated above; arbitrary witnesses still fall under termination. The density uses signature bytes `S`, with no rounding or division. A zero-byte signature therefore requires `C = 0`.
+The certificate additionally requires `C ≤ S × VERIFICATION_COMPRESSIONS_PER_BYTE`. Verification's bound applies to successful honest runs as stated above; arbitrary witnesses still fall under termination. The density uses signature bytes `S`, with no rounding or division. A zero-byte signature therefore requires `C = 0`.
 
 The keygen and signing values use the [SLH-DSA-128s reference formulas](https://github.com/BlockstreamResearch/SPHINCS-Parameters/blob/60c410f2ffe1acb2da5e8c52d3c6115e7c9a450b/site/stateless.html), with the public-seed midstate cached: `512 × (35 × 16 + 10) + 511 = 292,351` for keygen; `14 × 4096 × 3 − 14 + 4 + 4 + 7 × 292,351 = 2,218,483` for signing (reported as 2.22M). The 2-compressions-per-byte limit expresses the organizers' approximate BIP 340 reference in compression units; it is not a count of Schnorr's literal hash calls.
 
@@ -144,7 +150,7 @@ Ranking by program size after signature size is a proposal, not part of this con
 
 ### Termination
 
-**Termination** ([Lean statement](SigGolf/Statements.lean#L47-L51)): every program terminates with a result or failure in fewer than `CYCLE_LIMIT` cycles, for every input and oracle.
+**Termination** ([Lean statement](SigGolf/Statements.lean)): every program terminates with a result or failure in fewer than `CYCLE_LIMIT` cycles, for every input and oracle.
 
 ## RISC-V interface
 
@@ -194,7 +200,7 @@ HASH writes H's 32-byte answer at the output address. Any other `t0` fails.
 
 ## Lean project
 
-[`SigGolf.Certificate submission C`](SigGolf/Statements.lean#L53-L60) in [SigGolf/Statements.lean](SigGolf/Statements.lean) is the competition claim for the exact four program images and declared sizes. Besides the five statements above, it contains [`Admission`](SigGolf/Statements.lean#L12-L16): the size maxima, the program size limit, and the buffer layout rules. [SigGolf/Security.lean](SigGolf/Security.lean) defines the attacker and both forgery experiments; [SigGolf/Riscv.lean](SigGolf/Riscv.lean) defines execution and costs. In Lean, the adversary is an `OracleComp` over coins, H, and the signing oracle: a computation that makes finitely many queries and then submits a forgery or gives up. A strategy that could run for ever is represented by its truncations, which give up where they are cut. Giving up never wins, and such a strategy's win probability is the limit of its truncations', so the bound over all adversaries bounds every adaptive strategy.
+[`SigGolf.Certificate submission C`](SigGolf/Statements.lean) in [SigGolf/Statements.lean](SigGolf/Statements.lean) is the competition claim for the exact four program images and declared sizes. Besides the statements above, it contains [`Admission`](SigGolf/Statements.lean): the size maxima, the program size limit, and the buffer layout rules. [SigGolf/Security.lean](SigGolf/Security.lean) defines the attacker and both forgery experiments; [SigGolf/Riscv.lean](SigGolf/Riscv.lean) defines execution and costs. In Lean, the adversary is an `OracleComp` over coins, H, and the signing oracle: a computation that makes finitely many queries and then submits a forgery or gives up. A strategy that could run for ever is represented by its truncations, which give up where they are cut. Giving up never wins, and such a strategy's win probability is the limit of its truncations', so the bound over all adversaries bounds every adaptive strategy.
 
 Build the statements and regression checks with `lake build SigGolf SigGolfTests`. Dependencies are pinned in `lake-manifest.json`. These files define the requirements; they do not certify a particular signature scheme. Submissions are verified from the [sig.golf-submissions](https://github.com/leanEthereum/sig.golf-submissions) repository.
 

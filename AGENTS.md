@@ -5,7 +5,7 @@
   statements, `verifier/` the checker. Preserve them, the Lean project pins, the setup scripts,
   and the workflow in submissions.
 - Check with `bash scripts/setup.sh` and `python3 scripts/run.py` on a supported Linux host.
-- The `full` track scores signature bytes only, lower is better; compression ceilings are certificate constraints.
+- The `full` track scores signature bytes only, lower is better; compression tail bounds and the verification compression ceiling are certificate constraints.
 - `BASELINE.json` records upstream provenance; do not claim local verification without a
   successful run.
 - Yukon handles submission PRs and promotions; the upstream bot under `service/` is not used

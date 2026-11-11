@@ -17,6 +17,9 @@ def BUDGET_KEYGEN : Nat := 292351
 def BUDGET_SIGN : Nat := 2218483
 def BUDGET_EXPAND : Nat := 2 ^ 20
 
+/-- Tail parameter λ in `E[2^(λ * N / B)] ≤ 2^λ` for keygen and signing. -/
+def COMPRESSION_TAIL_PARAMETER : Nat := 16
+
 /-- BIP 340 verification cost expressed in compressions per signature byte. -/
 def VERIFICATION_COMPRESSIONS_PER_BYTE : Nat := 2
 
@@ -39,7 +42,7 @@ def ORACLE_QUERY_RISCV_CYCLES : Nat := 300
 
 /-- Every program halts below this many cycles. Execution is also cut off after this many
 instructions, which loses nothing since each instruction costs at least one cycle. -/
-def CYCLE_LIMIT : Nat := 2 ^ 32
+def CYCLE_LIMIT : Nat := 2 ^ 36
 
 /-- Data memory, 16 MiB. -/
 def MEMORY_BYTES : Nat := 2 ^ 24
@@ -75,6 +78,12 @@ def Program.budget : Program → Option Nat
   | .sign => some BUDGET_SIGN
   | .expand => some BUDGET_EXPAND
   | .verify => none
+
+/-- Selects λ in `E[2^(λ * N / B)] ≤ 2^λ`: 16 for keygen/signing and 1 for
+expansion. Verification has no moment budget, so its value is unused. -/
+def Program.tailParameter : Program → Nat
+  | .keygen | .sign => COMPRESSION_TAIL_PARAMETER
+  | .expand | .verify => 1
 
 /-- The README's `S`, `W`, and `K`, in bytes. -/
 structure Sizes where

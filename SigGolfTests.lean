@@ -1,7 +1,7 @@
 import SigGolf
 
 namespace SigGolf.Tests
-open OracleComp OracleSpec Riscv RiscvZkvm.Rv64
+open OracleComp OracleComp.EvalDist OracleSpec Riscv RiscvZkvm.Rv64
 
 private def zeroHash : Hash := fun _ => 0
 private def addi (rd rs : Nat) (immediate : Nat) : BitVec 32 :=
@@ -31,6 +31,35 @@ example : Query.blocks ⟨0, 0⟩ = 1 ∧ Query.blocks ⟨1, 0⟩ = 2 := by deci
 -- SLH-DSA-128s reference arithmetic: 512 WOTS leaves, then FORS plus seven layers.
 example : BUDGET_KEYGEN = 512 * (35 * 16 + 10) + 511 ∧
     BUDGET_SIGN = 14 * 4096 * 3 - 14 + 4 + 4 + 7 * BUDGET_KEYGEN := by decide
+-- Check the public obligation, including the exponent and its normalization, rather
+-- than just the parameter values. Expansion must retain its previous requirement.
+example (submission : Submission) (h : submission.CompressionBudgets)
+    (secretKey : SecretKey) (program : Program)
+    (hp : program = .keygen ∨ program = .sign) (budget : Nat)
+    (hb : program.budget = some budget) :
+    expectedValue (do let message ← ($ᵗ Message : ProbComp Message)
+                      withRandomOracle (submission.honest secretKey message))
+      (fun result => (2 : ENNReal) ^
+        (16 * (result.compressions program : ℝ) / budget)) ≤ (2 : ENNReal) ^ 16 := by
+  have bound := h secretKey program budget hb
+  rcases hp with rfl | rfl
+  · simpa [Program.tailParameter, COMPRESSION_TAIL_PARAMETER] using bound
+  · simpa [Program.tailParameter, COMPRESSION_TAIL_PARAMETER] using bound
+
+example (submission : Submission) (h : submission.CompressionBudgets)
+    (secretKey : SecretKey) :
+    expectedValue (do let message ← ($ᵗ Message : ProbComp Message)
+                      withRandomOracle (submission.honest secretKey message))
+      (fun result => (2 : ENNReal) ^
+        ((result.compressions .expand : ℝ) / BUDGET_EXPAND)) ≤ 2 := by
+  simpa [Program.tailParameter] using h secretKey .expand BUDGET_EXPAND rfl
+
+-- The absolute limit still constrains every program and input, including failures.
+example (submission : Submission) (h : submission.Termination)
+    (hash : Hash) (program : Program) (input : Input submission.sizes program) :
+    (evalWithAnswerFn hash (submission.run program input)).cycles < 2 ^ 36 :=
+  h hash program input
+
 -- Density is per signature byte, with no 64-byte scaling or witness-size term.
 example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
     (size : submission.sizes.signature = 1) : C ≤ 2 := by

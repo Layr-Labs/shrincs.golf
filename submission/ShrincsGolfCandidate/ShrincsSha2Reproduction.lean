@@ -101,8 +101,10 @@ not compile `Solution.lean` or establish competition acceptance.
   bounds weighted by the actual encoded request lengths. `ShrincsRawProgramBounds`
   now supplies complete weighted functional bounds. `ShrincsRawOracleCorrectness`
   proves honest correctness for every induced raw handler. The security argument,
-  RISC-V implementation/refinement, all-input termination and both 2^40-request security proofs
-  remain before `Solution.lean` and `claim.json` can be replaced.
+  RISC-V implementation/refinement and machine resource proofs remain before
+  `Solution.lean` and `claim.json` can be replaced. The integration target is the
+  three-program contract proposed in PRs #9-#11, including strong unforgeability
+  for up to 2^40 signing requests; this branch has not yet been ported to it.
 - The pinned upstream `HashSig/SLHDSA/Security.lean` packages primitive families;
   its documentation explicitly says an aggregate EUF-CMA proof requires additional
   games, reductions and query bounds. The correctness proof does not fill that gap.
@@ -216,12 +218,20 @@ framed request lengths and cover every public seed and secret. Signing covers
 every 32-byte message and includes public-root reconstruction. Verification
 covers every 5,776-byte signature, including rejecting executions.
 
-| Program | Proved upper bound | Applicable hash-block limit |
+| Program | Proved upper bound | Hash-block limit on this branch's older contract |
 |---|---:|---:|
 | Keygen | 292351 | 292351 |
 | Compact signing, including root reconstruction | 2086954 | 2218483 |
 | Expansion | 0 | 1048576 |
 | Verification | 3041 | 11552 (2 × 5776 bytes) |
+
+The open follow-up contract changes in PRs #9-#11 remove expansion, replace the
+keygen/signing maxima with compression-moment bounds, and require total verification
+cycles on every input. The existing uniform functional keygen/signing bounds can
+support the new moment obligations once transferred through machine refinement.
+For a 5776-byte signature, PR #11 sets C <= 11552000 total cycles. HASH costs 300
+cycles per input block; ordinary instructions must also be counted. The proved
+3041-block verification bound does not establish that total-cycle limit.
 
 Key generation proves that every internal top-tree address uses the compact
 format and passes the reference's checked SHA2 address conversion. Each WOTS
@@ -256,7 +266,7 @@ The native test target imports both correctness and bound modules. The kernel
 checks the universal correctness theorem using only `propext`, `Classical.choice`
 and `Quot.sound`. This closes functional completeness for the raw implementation;
 machine completeness still requires RISC-V refinement. It does not establish
-unforgeability or either lifetime-security guarantee.
+the target contract's strong-unforgeability guarantee.
 
 ## Independent generator
 

@@ -5,8 +5,10 @@ import ShrincsGolfCandidate.ShrincsFullOracleBounds
 # Compact interface using explicit primitive queries
 
 Root reconstruction is part of signing and is charged again. No cache is trusted.
-These programs use the full typed primitive oracle; byte-block lowering and the
-RISC-V certificate are still required before exporting a competition submission.
+These programs use the full typed primitive oracle. `ShrincsRawOracle` supplies
+byte-block lowering and its companion modules prove functional correctness and
+input-block bounds. Security and a RISC-V certificate remain before exporting a
+competition submission.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsCompactOracle

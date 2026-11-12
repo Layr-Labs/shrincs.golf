@@ -12,8 +12,10 @@ This module checks the report's compression-cost arithmetic and WOTS+ functional
 correctness. `ShrincsSha2.lean` supplies the executable SHA2 reference, including
 FORS, the full hypertree, serialization, and end-to-end correctness.
 Neither module exports a competition Certificate.
-The SHA-256 cached-midstate cost model still needs a faithful instantiation in the
-contest's random-oracle/RISC-V model. No security claim is made here.
+`ShrincsRawOracle` supplies a separate contest-oracle instantiation, with functional
+correctness and input-block bounds proved in its companion modules. The report's
+cached-SHA2 arithmetic below is distinct from those raw-query bounds. Security and
+RISC-V refinement remain unproved.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsReference
@@ -199,17 +201,34 @@ example :
   decide
 
 /-!
-## Remaining integration obligations
+## Competition integration status
 
-* Specify the mapping from the contest's 32-byte secret key and 16-byte public
-  key to the reference construction, including the public hash seed.
-* Instantiate the hashes in the contest's random-oracle model. Report costs
-  assume a cached SHA-256 public-seed midstate; matching their numbers alone
-  does not establish that this model implements those operations faithfully.
-* Generate the four RISC-V images and prove refinement, completeness, execution
-  cost bounds, and termination, including failed runs and untrusted caches.
-* Prove both forgery bounds for the contest's 2^40-signing-request experiment.
-* Only then replace Solution.lean/claim.json and run the full Linux verifier.
+Completed functional groundwork:
+
+* `ShrincsCompact` maps the 32-byte secret to SK.seed || SK.prf and stores the
+  16-byte public root, with a shared public seed. Signing reconstructs the root.
+* `ShrincsRawOracle` lowers every primitive, including secret PRFs and PRF_msg,
+  to framed contest-oracle requests.
+* `ShrincsRawOracleCorrectness` proves honest correctness for every raw hash
+  function. `ShrincsRawProgramBounds` proves keygen/sign/verify input-block
+  ceilings of 292351/2086954/3041 over every possible oracle response.
+
+Remaining work targets the follow-up contract in PRs #9, #10 and #11. Those PRs
+are still open; this branch retains its older contract and identity expansion.
+
+1. Port the reference, tests and contract-dependent bounds to three programs
+   (keygen, sign, verify), without expansion, witness or cache interfaces.
+2. Establish the address-domain facts and security reduction for the actual raw
+   instantiation and shared public seed. Prove the target strong-unforgeability
+   bound for up to 2^40 signing requests. This is the main unresolved proof risk.
+3. Implement the three RISC-V images and prove refinement, machine completeness,
+   memory/program-size limits and termination on all inputs. Transfer the
+   functional keygen/sign bounds to the target compression-moment obligations.
+   Prove total verification cycles, including ordinary instructions and failed
+   runs, are at most C with C <= 2000 * 5776 = 11552000. A hash-block bound alone
+   is not this machine-cycle proof.
+4. Assemble the certificate, replace Solution.lean/claim.json with Candidate 1,
+   and obtain acceptance from the supported Linux verifier.
 
 The currently bundled candidate has a separate legacy security proof and a
 different construction. None of its security or machine-code proof obligations

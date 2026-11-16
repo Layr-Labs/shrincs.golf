@@ -215,6 +215,12 @@ Completed functional groundwork:
   representable domain, including primitive separation, compact/full addresses
   and node-list boundaries. `ShrincsQueryDomain` proves that every query of
   keygen/sign/verify lies in that domain for every typed-oracle response.
+* `ShrincsAddressDomain` proves that the public component address constructors
+  are canonical and fit both encodings, with request injectivity on this domain.
+  `ShrincsPublicQueries` proves every public tweak in keygen/sign/verify has
+  such an origin, over all responses and arbitrary fixed-width signatures.
+  Thus the checked public-address projection does not lose identity, and every
+  public tweak uses the compact raw format, including on rejecting paths.
 
 The reference, tests and contract-dependent bounds now use the three-program
 contract from PRs #9, #10 and #11. Verification takes the signature directly;
@@ -227,10 +233,10 @@ changes are reviewed.
 
 Remaining work:
 
-1. Prove the remaining structured public-address separation facts and the
-   security reduction for the actual raw instantiation and shared public seed.
-   Request-encoding injectivity and secret-PRF address representability are now
-   proved; they do not bound forgery probability. Prove the target strong-
+1. Prove the security reduction for the actual raw instantiation and shared
+   public seed. Request-encoding injectivity, secret-PRF address representability
+   and structured public-address separation are now proved; they do not bound
+   forgery probability. Prove the target strong-
    unforgeability bound for up to 2^40 signing requests. This is the main
    unresolved proof risk.
 2. Implement the three RISC-V images and prove refinement, machine completeness,

@@ -200,10 +200,19 @@ counterexample showing why the structural address premise is necessary.
 `ShrincsQueryDomain` discharges that premise for every query of the compact
 keygen/sign/verify programs, over all typed-oracle responses. The proof covers
 every leaf traversed while constructing Merkle roots and authentication paths,
-and all five signing layers. Both modules are imported by `ShrincsContract`,
-so the standard raw-reference build checks them. They establish no forgery
-probability bound; structured public-address separation and the random-oracle
-security reduction still require proofs.
+and all five signing layers.
+
+`ShrincsAddressDomain` proves canonicality and compact-format bounds for the
+public component address constructors, and request injectivity through both
+the checked SHA2 projection and raw framing. Its noncanonical-address
+counterexample shows that the earlier zero fallback can alias a genuine address
+even when all numeric fields fit. `ShrincsPublicQueries` follows all three
+programs, proving every public tweak has a canonical, compact origin for every
+oracle response, including arbitrary rejecting signatures. This covers WOTS
+steps/compressions, FORS leaves/nodes/root compressions and XMSS nodes.
+All four modules are imported by `ShrincsContract`, so the standard raw-reference
+build checks them. They establish no forgery probability bound; the random-oracle
+security reduction remains outstanding.
 
 `ShrincsRawOracleFixture.lean` embeds a separate Python generator and a complete
 deterministic fixture using SHA256 over the framed query bytes as the test oracle.
@@ -256,6 +265,8 @@ leaf costs at most 570 blocks; 512 leaves and 511 internal nodes fit the limit.
 Signing and verification conservatively charge every binary hash two blocks,
 including hashes that actually use one, and charge T_10 up to four blocks.
 The bounds therefore require no compact-address assumption for those programs.
+The new public-address proofs establish that their public tweaks actually use
+the compact branch, but the existing conservative block ceilings are retained.
 
 The native test target imports the complete bound module, so its build also
 checks these proofs. Their axioms are limited to `propext`, `Classical.choice`

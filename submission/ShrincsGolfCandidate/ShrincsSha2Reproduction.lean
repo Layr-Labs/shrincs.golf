@@ -190,6 +190,21 @@ the first 16 bytes of the raw oracle answer and H_msg takes the first 24. The ra
 message PRF is a domain-separated request containing SK.prf, opt_rand and the
 message. It is not HMAC. No security reduction for this instantiation is claimed.
 
+`ShrincsRawEncoding` proves that equal raw requests imply equal typed requests
+when structured secret-PRF addresses fit their initial 22-byte serialization.
+The proof covers cross-family domains, both address formats, all node arities
+and arbitrary message lengths. The actual query block count disambiguates the
+32-bit length header even beyond its range. It also proves a layer-overflow
+counterexample showing why the structural address premise is necessary.
+
+`ShrincsQueryDomain` discharges that premise for every query of the compact
+keygen/sign/verify programs, over all typed-oracle responses. The proof covers
+every leaf traversed while constructing Merkle roots and authentication paths,
+and all five signing layers. Both modules are imported by `ShrincsContract`,
+so the standard raw-reference build checks them. They establish no forgery
+probability bound; structured public-address separation and the random-oracle
+security reduction still require proofs.
+
 `ShrincsRawOracleFixture.lean` embeds a separate Python generator and a complete
 deterministic fixture using SHA256 over the framed query bytes as the test oracle.
 The Lean executable compares all signature bytes and raw counters with that

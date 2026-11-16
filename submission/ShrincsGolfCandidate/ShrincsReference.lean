@@ -211,6 +211,10 @@ Completed functional groundwork:
 * `ShrincsRawOracleCorrectness` proves honest correctness for every raw hash
   function. `ShrincsRawProgramBounds` proves keygen/sign/verify input-block
   ceilings of 292351/2086954/3041 over every possible oracle response.
+* `ShrincsRawEncoding` proves injectivity of complete typed requests on their
+  representable domain, including primitive separation, compact/full addresses
+  and node-list boundaries. `ShrincsQueryDomain` proves that every query of
+  keygen/sign/verify lies in that domain for every typed-oracle response.
 
 The reference, tests and contract-dependent bounds now use the three-program
 contract from PRs #9, #10 and #11. Verification takes the signature directly;
@@ -223,9 +227,12 @@ changes are reviewed.
 
 Remaining work:
 
-1. Establish the address-domain facts and security reduction for the actual raw
-   instantiation and shared public seed. Prove the target strong-unforgeability
-   bound for up to 2^40 signing requests. This is the main unresolved proof risk.
+1. Prove the remaining structured public-address separation facts and the
+   security reduction for the actual raw instantiation and shared public seed.
+   Request-encoding injectivity and secret-PRF address representability are now
+   proved; they do not bound forgery probability. Prove the target strong-
+   unforgeability bound for up to 2^40 signing requests. This is the main
+   unresolved proof risk.
 2. Implement the three RISC-V images and prove refinement, machine completeness,
    memory/program-size limits and termination on all inputs. Transfer the
    functional keygen/sign bounds to the target compression-moment obligations.

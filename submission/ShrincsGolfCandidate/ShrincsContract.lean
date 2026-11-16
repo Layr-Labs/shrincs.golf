@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsRawProgramBounds
 import ShrincsGolfCandidate.ShrincsRawOracleCorrectness
-import ShrincsGolfCandidate.ShrincsQueryDomain
+import ShrincsGolfCandidate.ShrincsPublicQueries
 
 /-!
 # Functional programs at the current contract boundary

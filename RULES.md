@@ -132,13 +132,6 @@ with no rounding or division. A zero-byte signature therefore requires `C = 0`.
 The allowance is defined in `SigGolf/Parameters.lean` and enforced by the Lean
 certificate. The preliminary Python policy check does not enforce this inequality.
 
-The keygen and signing values use the [SLH-DSA-128s reference formulas](https://github.com/BlockstreamResearch/SPHINCS-Parameters/blob/60c410f2ffe1acb2da5e8c52d3c6115e7c9a450b/site/stateless.html), with the public-seed midstate cached: `512 × (35 × 16 + 10) + 511 = 292,351` for keygen; `14 × 4096 × 3 − 14 + 4 + 4 + 7 × 292,351 = 2,218,483` for signing (reported as 2.22M).
-The 2,000-cycle allowance follows the verification limit proposed in
-[issue #8](https://github.com/Layr-Labs/shrincs.golf/issues/8), motivated by an approximate
-BIP 340 reference of two compressions per byte at 1,000 cycles each. The actual HASH charge
-in this model remains 300 cycles per compression; 2,000 is the total per-byte allowance,
-not a change to HASH metering.
-
 ### Termination
 
 **Termination** ([Lean statement](SigGolf/Statements.lean)): every program terminates with a result or failure in fewer than `CYCLE_LIMIT` cycles, for every input and oracle.
@@ -154,8 +147,7 @@ Each image is below `2^20` bytes, so `A < 3 × 2^20 < 2^26`; the fields cannot
 overlap. With `S ≤ 2^14`, the score is below `2^41`, safely within the exact JSON
 integer range. Equal `S` and `A` remain tied; verification cycles do not break ties.
 The verifier requires a kernel-checked `algorithm_bytes` theorem matching claim `A`
-to these exact images, in addition to the correctness certificate. Old signature-only
-scores are not comparable with packed scores; rerun submissions under this contract.
+to these exact images, in addition to the correctness certificate.
 
 ## RISC-V interface
 
@@ -175,7 +167,7 @@ Load D embedded bytes at `data_base = 16 × floor((0x1000000 - D) / 16)`. Initia
 
 Each submission specifies four byte offsets, shared by all three programs: δ<sub>message</sub>, δ<sub>secret key</sub>, δ<sub>public key</sub>, and δ<sub>signature</sub>. Each gives the memory address where that object is written or read. The buffers have the sizes in [Parameters](#parameters), start at 8-byte-aligned addresses, and end at or below `data_base` for every program. Nonempty buffers do not overlap; a zero-length signature buffer may share an address.
 
-There is no persistent per-key cache or separate expansion stage. Before each execution, memory is zero except for embedded data and the inputs listed under [Programs](#programs); unused object buffers remain zero.
+Before each execution, memory is zero except for embedded data and the inputs listed under [Programs](#programs); unused object buffers remain zero.
 
 Example: before [`sign`](#sign), write the secret key and message at their offsets. On success, read the signature at δ<sub>signature</sub>.
 
@@ -226,16 +218,14 @@ the permitted axioms listed above.
 Build the statements and regression checks with `lake build SigGolf SigGolfTests`.
 Dependencies are pinned in `lake-manifest.json`. These files define the requirements;
 they do not certify a particular signature scheme. Submit this benchmark through
-Yukon as described in [README.md](README.md#develop-and-submit). The upstream
-sig.golf submission repository, website and records use a different contract.
+Yukon as described in [README.md](README.md#develop-and-submit).
 
-## Known limitations
+## Scope
 
-- **Quantum security:** the security game only considers classical adversaries. NIST level 1 requires ≈ 64 bits of security against quantum adversaries.
-- **Single-user security:** the security game targets a single key, but a real attacker can target many users at once. The standard defense starts every hash with a per-key public parameter, so work against one user is useless against others. Drake's trick makes this cheap: a 16-byte parameter in the public key, padded with 48 zero bytes, fills the first 64-byte block of every hash, so its hash state is computed once and reused. Multi-user security then costs one compression and 16 bytes of public key.
-- **MPC for threshold signing:** the keygen and signing budgets let reasonably weak devices, such as hardware wallets, sign. Threshold signing runs keygen and sign inside multi-party computation (MPC), where hashing secret data costs far more. MPC precomputation followed by grinding on public values at signing can help (see [RivaLabs](https://github.com/RivaLabs-Core)).
-- **Trading lifetime for faster keygen and signing:** [hypertree pruning](https://conduition.io/cryptography/hypertree-pruning/) replaces most hypertree leaves with cheap placeholder hashes and grinds the randomizer until each message lands on a kept leaf, which speeds up keygen and signing without changing verification but lowers the safe number of signatures.
-- **Choice of hash function:** the oracle H takes inputs made of 64-byte blocks, returns 32-byte answers, and costs one compression per block. This cost model is accurate for BLAKE2s, for BLAKE3 on inputs up to 1 KiB, and for the SHA-256 compression function, but less precise for standard SHA-256, whose padding adds a block to every input, and for SHA-3, which absorbs 136 bytes per permutation.
-- **Choice of ISA and metering:** RV64IM, the [cost of each instruction](#risc-v-programs), and details such as [where HASH reads its inputs](#system-calls) are one choice among many, and may not match a particular execution platform.
-- **Delegating hashes of public values:** the budgets charge every hash executed by the signer, including hashes of public values. Hashes of public values, typically for grinding, could be offloaded to a powerful host, possibly with a SNARK proving correctness.
-- **127 bits of security:** schemes built on 128-bit hash digests, such as SLH-DSA's 128-bit parameter sets, reach 127 bits of security rather than 128: an adversary can try to guess second preimages, and this bound is tight. [This note](https://github.com/leanEthereum/leanVM/releases/download/doc-latest/SPHINCS.pdf) gives a security proof and a matching attack.
+- **Security model:** the certificate proves classical, single-user strong unforgeability
+  in the shared random-oracle model, with the bound stated in [Security](#security).
+  It does not prove quantum or multi-user security, or security for a concrete hash implementation.
+- **Signing lifetime:** the security guarantee covers at most `2^40` signing requests
+  under one key, including failed requests.
+- **Execution costs:** the budgets use the [specified RV64IM and HASH charges](#risc-v-programs).
+  These are model costs, not measurements of physical hardware or a threshold-signing protocol.

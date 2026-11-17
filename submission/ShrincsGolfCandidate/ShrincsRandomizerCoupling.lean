@@ -11,8 +11,8 @@ All raw answers retain their full 256 bits, repeated requests use the cache,
 and the bad flag is private proof instrumentation.
 
 `ShrincsRandomizerRawBridge` supplies the single-raw-oracle correspondence.
-The whole signing-game hop still needs the actual signing program expressed
-through this interface. `ShrincsRandomizerGuessing` bounds the ideal and merged
+`ShrincsSplitGame` expresses the adaptive functional game through this interface
+and proves exact realization, including its signing log and freshness check. `ShrincsRandomizerGuessing` bounds the ideal and merged
 bad-event probabilities for an independent uniform key, both after a query
 cutoff and on the original execution’s actual-run budget event.
 -/

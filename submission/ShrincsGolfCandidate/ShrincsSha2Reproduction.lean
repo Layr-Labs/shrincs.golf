@@ -87,6 +87,30 @@ bridges and conditional certificate assembly. Its required machine-refinement,
 block-count, cycle, security and termination hypotheses have not been proved.
 The images and successful diagnostics do not supply a competition certificate.
 
+## Security proof foundations
+
+After the staging setup above, check the security modules with:
+
+```sh
+lake --dir .cache/reference-build build ShrincsGolfCandidate.ShrincsSecurityGame \
+  ShrincsGolfCandidate.ShrincsRawSecurity ShrincsGolfCandidate.ShrincsWotsSecurity \
+  ShrincsGolfCandidate.ShrincsCertification
+```
+
+`ShrincsTranscript` records the shared raw-oracle transcript, proves erasure,
+and proves that its tally equals the contract's actual counter. Fresh and
+cached hash queries both cost one; private coins cost zero.
+`ShrincsSecurityGame` defines the functional game with the contract's signing
+log, lifetime and strong freshness. Its machine specialization equals
+`Submission.securityExperiment`, including the actual-run budget event.
+The transcript is internal proof instrumentation, not an adversary input.
+
+The machine security transfer requires both functional security and
+`OracleRefines`, equality of the programs' entire oracle computations.
+Neither premise has been proved for Candidate 1. This stronger refinement
+also implies the existing deterministic `OutputRefines`; output equality
+alone does not supply the security transfer.
+
 ## Scope and accounting
 
 - The reference target is Table 6 Candidate 1, (h,d,k,a,w)=(45,5,10,13,16).

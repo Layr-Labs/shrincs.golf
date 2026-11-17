@@ -15,8 +15,6 @@ MAX_TOTAL_BYTES = 32 * 1024 * 1024
 MODULE = re.compile(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*")
 INTEGER = re.compile(r"0|[1-9][0-9]*")
 MEMORY_BYTES = 1 << 24
-# Kept in sync with SigGolf.Parameters by a regression test; Lean enforces the certificate.
-VERIFICATION_CYCLES_PER_BYTE = 2000
 CLAIM_KEYS = {"S", "C", "A", "layout"}
 LAYOUT_KEYS = ("message", "secret_key", "public_key", "signature")
 ALLOWED_LIBRARIES = ("Mathlib", "ToMathlib", "VCVio", "RiscvZkvm", "Batteries", "Lean", "Init", "Std")
@@ -83,10 +81,8 @@ def claim(path: Path) -> dict[str, int | dict[str, int]]:
     if value["S"] > 2**14:
         raise ValueError("S is outside the competition bounds")
     promotion_score(value["S"], value["A"])  # Check the packed-score component bounds.
-    # C counts total cycles on every verification input, including rejected inputs.
-    if value["C"] > VERIFICATION_CYCLES_PER_BYTE * value["S"]:
-        raise ValueError(
-            f"verification cycles C exceed {VERIFICATION_CYCLES_PER_BYTE} per signature byte")
+    # Lean's Certificate.verificationCycleLimit enforces the cycle allowance.
+    # This preliminary check validates the claim format, not the certificate.
     layout = value["layout"]
     if not isinstance(layout, dict) or set(layout) != set(LAYOUT_KEYS):
         raise ValueError("layout must declare exactly the four buffer offsets")

@@ -68,6 +68,23 @@ example (submission : Submission) (C : Nat) (certificate : Certificate submissio
   have bound := certificate.verificationCycleLimit
   simp [size] at bound
   exact bound
+-- Over-budget claims cannot have a certificate, even if preliminary policy accepts them.
+example (submission : Submission) (size : submission.sizes.signature = 1) :
+    ¬ Certificate submission 2001 := by
+  intro certificate
+  have bound := certificate.verificationCycleLimit
+  norm_num [size, VERIFICATION_CYCLES_PER_BYTE] at bound
+example (submission : Submission) (size : submission.sizes.signature = 0) :
+    ¬ Certificate submission 1 := by
+  intro certificate
+  have bound := certificate.verificationCycleLimit
+  simp [size] at bound
+example (submission : Submission) (size : submission.sizes.signature = MAX_SIGNATURE_BYTES) :
+    ¬ Certificate submission 32768001 := by
+  intro certificate
+  have bound := certificate.verificationCycleLimit
+  norm_num [size, MAX_SIGNATURE_BYTES, VERIFICATION_CYCLES_PER_BYTE] at bound
+
 -- Even the maximum signature's verification ceiling is below global termination.
 example : MAX_SIGNATURE_BYTES * VERIFICATION_CYCLES_PER_BYTE = 32768000 ∧
     MAX_SIGNATURE_BYTES * VERIFICATION_CYCLES_PER_BYTE < CYCLE_LIMIT := by decide

@@ -1,7 +1,6 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.ShrincsCertification
-import ShrincsGolfCandidate.ShrincsSplitGame
-import ShrincsGolfCandidate.ShrincsRandomizerHop
+import ShrincsGolfCandidate.ShrincsSplitExperiment
 
 namespace ShrincsGolf.Challenge
 

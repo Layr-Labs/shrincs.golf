@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsCertification
 import ShrincsGolfCandidate.ShrincsSplitExperiment
 import ShrincsGolfCandidate.ShrincsHypertreeSecurity
 import ShrincsGolfCandidate.ShrincsForsSecurity
-import ShrincsGolfCandidate.ShrincsChainTranscript
+import ShrincsGolfCandidate.ShrincsWotsTranscript
 
 namespace ShrincsGolf.Challenge
 

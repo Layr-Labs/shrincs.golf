@@ -7,6 +7,8 @@ import json
 import re
 from pathlib import Path
 
+from promotion import promotion_score
+
 MAX_FILES = 1000
 MAX_FILE_BYTES = 8 * 1024 * 1024
 MAX_TOTAL_BYTES = 32 * 1024 * 1024
@@ -15,7 +17,7 @@ INTEGER = re.compile(r"0|[1-9][0-9]*")
 MEMORY_BYTES = 1 << 24
 # Kept in sync with SigGolf.Parameters by a regression test; Lean enforces the certificate.
 VERIFICATION_CYCLES_PER_BYTE = 2000
-CLAIM_KEYS = {"S", "C", "layout"}
+CLAIM_KEYS = {"S", "C", "A", "layout"}
 LAYOUT_KEYS = ("message", "secret_key", "public_key", "signature")
 ALLOWED_LIBRARIES = ("Mathlib", "ToMathlib", "VCVio", "RiscvZkvm", "Batteries", "Lean", "Init", "Std")
 ALLOWED_CONTRACT = {"SigGolf", "SigGolf.Parameters", "SigGolf.Oracle", "SigGolf.Riscv",
@@ -74,12 +76,13 @@ def claim(path: Path) -> dict[str, int | dict[str, int]]:
         raise ValueError("claim.json exceeds 512 bytes")
     value = json.loads(raw)
     if not isinstance(value, dict) or set(value) != CLAIM_KEYS:
-        raise ValueError("claim.json must contain exactly S, C, and layout")
+        raise ValueError("claim.json must contain exactly S, C, A, and layout")
     if any(type(value[key]) is not int or not INTEGER.fullmatch(str(value[key]))
-           for key in ("S", "C")):
-        raise ValueError("S and C must be nonnegative decimal integers")
+           for key in ("S", "C", "A")):
+        raise ValueError("S, C, and A must be nonnegative decimal integers")
     if value["S"] > 2**14:
         raise ValueError("S is outside the competition bounds")
+    promotion_score(value["S"], value["A"])  # Check the packed-score component bounds.
     # C counts total cycles on every verification input, including rejected inputs.
     if value["C"] > VERIFICATION_CYCLES_PER_BYTE * value["S"]:
         raise ValueError(
@@ -156,7 +159,7 @@ def check(root: Path) -> dict:
                 errors.append(f"{path.relative_to(root)}: import {module} is outside the allowed modules")
         except (OSError, UnicodeError, ValueError) as exc:
             errors.append(f"{path.relative_to(root)}: invalid Lean source: {exc}")
-    return {"ok": not errors, "claim": values, "score": values["S"] if values else None,
+    return {"ok": not errors, "claim": values,
             "files": len(files), "bytes": total, "errors": errors}
 
 

@@ -15,7 +15,7 @@ class PolicyTests(unittest.TestCase):
         (self.root / 'SigGolfCandidate').mkdir()
         (self.root / 'Solution.lean').write_text('import SigGolfCandidate.Helper\n')
         (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import SigGolf\n')
-        self.claim = {'S': 8, 'C': 8,
+        self.claim = {'S': 8, 'C': 8, 'A': 12,
                       'layout': {'message': 0, 'secret_key': 32, 'public_key': 64,
                                  'signature': 96}}
         self.write_claim()
@@ -29,19 +29,19 @@ class PolicyTests(unittest.TestCase):
     def test_valid_layout_and_score(self):
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
-        self.assertEqual(value['score'], 8)
+        self.assertNotIn('score', value)
 
-    def test_score_depends_only_on_signature_bytes(self):
+    def test_policy_does_not_emit_an_unverified_score(self):
         self.claim['C'] = 1
         self.write_claim()
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
-        self.assertEqual(value['score'], 8)
+        self.assertNotIn('score', value)
         self.claim['S'] = 4
         self.write_claim()
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
-        self.assertEqual(value['score'], 4)
+        self.assertNotIn('score', value)
 
     def test_cycle_density_boundary(self):
         self.claim['C'] = 16000
@@ -124,7 +124,7 @@ class PolicyTests(unittest.TestCase):
                 self.write_claim()
                 value = check(self.root)
                 self.assertFalse(value['ok'])
-                self.assertIn('exactly S, C, and layout', value['errors'][0])
+                self.assertIn('exactly S, C, A, and layout', value['errors'][0])
                 del self.claim[key]
 
     def test_legacy_offsets_are_rejected(self):

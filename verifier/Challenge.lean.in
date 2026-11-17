@@ -10,6 +10,11 @@ theorem layout_offsets : submission.layout =
   { message := {{MESSAGE}}, secretKey := {{SECRET_KEY}}, publicKey := {{PUBLIC_KEY}},
     signature := {{SIGNATURE}} } := sorry
 
+-- Includes instructions and embedded data in all three admitted images.
+theorem algorithm_bytes :
+  (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
+  (submission.image .verify).byteSize = {{A}} := sorry
+
 theorem certificate : SigGolf.Certificate submission {{C}} := sorry
 
 end SigGolf.Challenge

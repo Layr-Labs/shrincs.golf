@@ -1,11 +1,11 @@
 # sig.golf · rules
 
-Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes only, subject to the certificate's keygen/signing compression tail bounds and the universal verification cycle ceiling. Verification work does not break ties.
+Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes, breaking ties by total program bytes, subject to the certificate's keygen/signing compression tail bounds and the universal verification cycle ceiling. Verification work does not break ties.
 
 ## Submission
 
 1. Three RISC-V program images: [keygen](#keygen), [sign](#sign), and [verify](#verify), including embedded data.
-2. Nonnegative integers `S` and `C`: signature bytes and a bound on total verification cycles.
+2. Nonnegative integers `S`, `C`, and `A`: signature bytes, a bound on total verification cycles, and total bytes across the three program images.
 3. [Four byte offsets](#inputs-and-outputs) specifying where RISC-V inputs and outputs reside in memory.
 4. Lean 4 proofs of the [required statements](#required-lean-statements) for those exact images, sizes, layout, and bound.
 
@@ -137,7 +137,19 @@ BIP 340 reference of two compressions per byte at 1,000 cycles each. The actual 
 in this model remains 300 cycles per compression; 2,000 is the total per-byte allowance,
 not a change to HASH metering.
 
-Ranking by program size after signature size is a proposal, not part of this contract.
+### Ranking
+
+Lower scores win: `score = (S << 26) | A`. Signature size takes priority; equal-size
+signatures are ranked by the sum `A` of the keygen, sign, and verify image sizes.
+Each image counts `4 × instruction count + embedded-data bytes`, including data
+repeated across images. Source files, proofs and runtime memory do not count.
+
+Each image is below `2^20` bytes, so `A < 3 × 2^20 < 2^26`; the fields cannot
+overlap. With `S ≤ 2^14`, the score is below `2^41`, safely within the exact JSON
+integer range. Equal `S` and `A` remain tied; verification cycles do not break ties.
+The verifier requires a kernel-checked `algorithm_bytes` theorem matching claim `A`
+to these exact images, in addition to the correctness certificate. Old signature-only
+scores are not comparable with packed scores; rerun submissions under this contract.
 
 ### Termination
 

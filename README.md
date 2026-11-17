@@ -1,9 +1,13 @@
 # sig.golf on Yukon
 
 Optimize a stateless hash-based signature scheme under the [beta rules](RULES.md).
-The single `full` track minimizes **signature bytes only**, subject to the certificate's
+The single `full` track minimizes **signature bytes**, breaking ties by total program bytes,
+subject to the certificate's
 keygen/signing compression tail bounds and the universal verification cycle ceiling.
-Yukon promotions are manual.
+Yukon promotions are manual. The score is `(S << 26) | A`, with `A` the sum of
+keygen, sign, and verify image bytes (instructions plus embedded data).
+The verifier checks a Lean proof of that exact sum. Old signature-only scores
+require reevaluation under this contract.
 
 ## Contract
 
@@ -24,7 +28,7 @@ This replaces the earlier honest-run compression bound; historical submissions
 need a new certificate: keygen and sign satisfy `E[2^(16 × N / B)] ≤ 2^16`, with
 budgets 292,351 and 2,218,483 compressions respectively; verification requires `C ≤ 2,000 × S`.
 Verification counts all charged RISC-V work, including HASH at 300 cycles per compression.
-Yukon reports `verificationCycles` alongside `signatureBytes`; cycle counts do not affect ranking.
+Yukon reports `algorithmBytes` and `verificationCycles` alongside `signatureBytes`; cycle counts do not affect ranking.
 The separate RISC-V termination limit is `2^36`
 cycles for every program and input. Security requires strong unforgeability of directly verified signatures.
 
@@ -35,7 +39,8 @@ cycles for every program and input. Security requires strong unforgeability of d
 - `verify(message, publicKey, signature)` accepts or rejects.
 
 Each execution starts with fresh memory; no per-key cache or separate witness is supplied.
-`claim.json` contains exactly `S`, `C`, and `layout`. The layout has four offsets:
+`claim.json` contains exactly `S`, `C`, `A`, and `layout`, where `A` is the sum of the
+three program image sizes (instructions plus embedded data). The layout has four offsets:
 `message`, `secret_key`, `public_key`, and `signature`. See `site/llms.txt` for the new
 claim and `Solution.lean` shapes. Legacy `W`, `K`, cache/witness offsets, and certificates
 are not accepted by this contract.

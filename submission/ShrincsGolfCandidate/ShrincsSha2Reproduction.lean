@@ -126,6 +126,8 @@ lake --dir .cache/reference-build build ShrincsGolfCandidate.ShrincsSecurityGame
   ShrincsGolfCandidate.ShrincsRawSecurity ShrincsGolfCandidate.ShrincsWotsSecurity \
   ShrincsGolfCandidate.ShrincsSecretSampling ShrincsGolfCandidate.ShrincsForsOccupancy \
   ShrincsGolfCandidate.ShrincsOracleEvent \
+  ShrincsGolfCandidate.ShrincsSecurityCutoff \
+  ShrincsGolfCandidate.ShrincsRandomizerRawBridge \
   ShrincsGolfCandidate.ShrincsCertification
 ```
 
@@ -181,11 +183,64 @@ the complete raw key-generation computation depends only on `SK.seed`. They
 preserve the queries as well as the result. This does not prove that `SK.seed`
 stays hidden given the public root, or that `SK.prf` stays hidden after signing.
 
+### Actual-run cutoff and the randomizer cache comparison
+
+`ShrincsQueryCutoff.cut` stops a proof computation before a query would exceed
+its remaining budget. `cut_bound` supplies a structural bound for any original
+adaptive computation; `cut_cost` bounds every measured execution, including
+aborted ones. `cut_event` preserves precisely the original event within budget,
+with arbitrary observations of its answer, cost and final handler state.
+Zero-cost queries remain unrestricted. The cutoff does not supply a default
+answer after exhaustion.
+
+`ShrincsSecurityCutoff.machine_game` specializes this equality directly to
+`Submission.securityExperiment`, without a machine-refinement assumption:
+
+```
+Pr[cutoff game returns some true]
+  = Pr[original game wins and actual hash calls <= Q].
+```
+
+The functional-game specialization is checked too. Both use the contract's
+shared cache and `hashCost`: honest work, adversarial work and repeated hash
+calls are charged; private coins are free. This equality is needed before
+using a structural query bound in an identical-until-bad argument. Restricting
+only the final call count after two executions have diverged would not justify
+the same bound.
+
+`ShrincsRandomizerEncoding` defines the exact Candidate 1 PRF-message frame,
+using the 128-bit randomizer key, zero optional randomizer and 32-byte message.
+Its request is injective in the key/message pair. The proof-only decoder
+accepts exactly these frames, and a raw request fixed independently of a fresh
+uniform key guesses that key with probability at most `2^-128`.
+Canonical cache keys coincide exactly when their raw requests coincide.
+
+`ShrincsRandomizerCoupling` compares a separate-cache ideal interface with a
+merged interface that identifies public raw requests with matching internal
+PRF-message requests. The ideal answer handler ignores the key; its private
+flag records a matching public request. Flag erasure preserves the full
+output/cache computation. `bad_probability_eq` and `distance_le_key_guess`
+prove identical-until-bad comparison, retaining all 256 answer bits and
+deterministic repeated-request behavior.
+
+`ShrincsRandomizerRawBridge.empty_cache_simulation` identifies that merged
+interface with the actual `HashSpec.randomOracle` from an empty cache, for
+every adaptive interface program. `simulation` also handles existing caches
+that satisfy the stated relation. `related_update` proves that fresh replies
+preserve the relation; cached replies and free coins are covered by the same
+simulation.
+
+These results do not yet give a numerical adaptive exposure bound for the
+signing game. The actual signer must be expressed through the interface with
+a continuation independent of `SK.prf`, and the ideal flag probability must
+be bounded after sampling that hidden key and applying the query cutoff.
+`SK.seed` exposure and the other forgery events remain separate obligations.
+
 ### Remaining security-feasibility obligations
 
 The occupancy calculation leaves room in the requested `Q / 2^127` bound, but
 G1 remains open. In particular, the following scheme-specific arguments are
-not supplied by these three modules:
+not supplied by these modules:
 
 - Couple the actual shared-oracle game to independent secret/randomizer draws,
   with explicit seed-guess and prior-message-hash-query events. Repeated

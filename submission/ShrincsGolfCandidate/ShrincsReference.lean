@@ -221,6 +221,16 @@ Completed functional groundwork:
   such an origin, over all responses and arbitrary fixed-width signatures.
   Thus the checked public-address projection does not lose identity, and every
   public tweak uses the compact raw format, including on rejecting paths.
+* `ShrincsMachine` supplies three compiled RV64IM images, with kernel proofs of
+  admission (image sizes and buffer layout) and instruction decoding.
+  `ShrincsMachineSource` embeds the C source, pinned build, diagnostic runner
+  and reproduction driver. `ShrincsMachineTests` executes trusted interpreter
+  checkpoints and complete verification examples.
+* `ShrincsCertification` proves the bridges from universal execution facts to
+  completeness over all messages and the exact exponential-moment obligations,
+  including unreached and failing programs. Its certificate assembly theorem
+  explicitly requires output refinement, machine block bounds, universal
+  verification cycles, security and termination; these hypotheses remain open.
 
 The reference, tests and contract-dependent bounds now use the three-program
 contract from PRs #9, #10 and #11. Verification takes the signature directly;
@@ -239,13 +249,16 @@ Remaining work:
    forgery probability. Prove the target strong-
    unforgeability bound for up to 2^40 signing requests. This is the main
    unresolved proof risk.
-2. Implement the three RISC-V images and prove refinement, machine completeness,
-   memory/program-size limits and termination on all inputs. Transfer the
-   functional keygen/sign bounds to the target compression-moment obligations.
+2. Prove refinement, memory-access validity and termination of the implemented
+   RISC-V images on all inputs. Image-size/layout admission is already proved.
+   Prove that their machine compression counters satisfy the functional block
+   ceilings; `ShrincsCertification.candidate_budgets` then supplies the target
+   compression-moment obligations, and output refinement supplies completeness.
    Prove total verification cycles, including ordinary instructions and failed
    runs, are at most C with C <= 2000 * 5776 = 11552000. A hash-block bound alone
    is not this machine-cycle proof.
-3. Assemble the certificate, replace Solution.lean/claim.json with Candidate 1,
+3. Apply the conditional certificate assembly theorem to the completed proofs,
+   replace Solution.lean/claim.json with Candidate 1,
    and obtain acceptance from the supported Linux verifier.
 
 The currently bundled candidate has a separate legacy security proof and a

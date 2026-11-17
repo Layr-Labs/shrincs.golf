@@ -73,6 +73,20 @@ candidate. Running `python3 verifier/check_submission.py submission` rejects tha
 old claim under the current S/C/layout schema. It is not a Candidate 1 acceptance
 check; replacing the claim requires the remaining RISC-V and security proofs.
 
+## Machine implementation
+
+`ShrincsMachineSource.lean` gives a separate reproducible RV64IM build and
+machine-test driver. The three images in `ShrincsMachine.lean` are 1,620, 6,112
+and 3,492 bytes; Lean proves image admission and instruction decoding.
+`ShrincsMachineTests.lean` runs the trusted interpreter. The driver checks the
+independent fixture, exact hash charges, three deterministic oracles, 33 altered
+inputs, and interpreter agreement. See that module for its toolchain and commands.
+
+`ShrincsCertification.lean` supplies the completeness and compression-moment
+bridges and conditional certificate assembly. Its required machine-refinement,
+block-count, cycle, security and termination hypotheses have not been proved.
+The images and successful diagnostics do not supply a competition certificate.
+
 ## Scope and accounting
 
 - The reference target is Table 6 Candidate 1, (h,d,k,a,w)=(45,5,10,13,16).
@@ -102,7 +116,7 @@ check; replacing the claim requires the remaining RISC-V and security proofs.
   bounds weighted by the actual encoded request lengths. `ShrincsRawProgramBounds`
   now supplies complete weighted functional bounds. `ShrincsRawOracleCorrectness`
   proves honest correctness for every induced raw handler. The security argument,
-  RISC-V implementation/refinement and machine resource proofs remain before
+  RISC-V refinement and universal machine resource proofs remain before
   `Solution.lean` and `claim.json` can be replaced. The integration target is the
   three-program contract from PRs #9-#11, including strong unforgeability
   for up to 2^40 signing requests. The functional reference and tests use that

@@ -124,6 +124,8 @@ After the staging setup above, check the security modules with:
 ```sh
 lake --dir .cache/reference-build build ShrincsGolfCandidate.ShrincsSecurityGame \
   ShrincsGolfCandidate.ShrincsRawSecurity ShrincsGolfCandidate.ShrincsWotsSecurity \
+  ShrincsGolfCandidate.ShrincsSecretSampling ShrincsGolfCandidate.ShrincsForsOccupancy \
+  ShrincsGolfCandidate.ShrincsOracleEvent \
   ShrincsGolfCandidate.ShrincsCertification
 ```
 
@@ -140,6 +142,67 @@ The machine security transfer requires both functional security and
 Neither premise has been proved for Candidate 1. This stronger refinement
 also implies the existing deterministic `OutputRefines`; output equality
 alone does not supply the security transfer.
+
+### Occupancy arithmetic and adaptive search
+
+`ShrincsForsOccupancy.average_binomial` identifies its Bernoulli recurrence with
+the complete binomial sum, including every tail term. `average_falling` proves
+all factorial moments from that recurrence. The tenth-moment identity and
+`(n)_j ≤ n^j` then give, for `n ≤ 2^40` and `R ~ Bin(n, 2^-45)`:
+
+```
+E[(1 - (1 - 1/8192)^R)^10]
+  ≤ E[R^10] / 2^130
+  ≤ (955682169273761 / 1125899906842624) / 2^130
+  < 1 / 2^130.
+```
+
+These are exact rational inequalities checked by Lean, without floating-point
+summation, a Poisson approximation or a dropped tail. The recurrence is still a
+model: `candidate_binomial_bound` is not a theorem about the signing game.
+The parameter model used for comparison is pinned at:
+https://github.com/BlockstreamResearch/SPHINCS-Parameters/blob/fbab964ce23968cf14341ea5f1295cfaf50f1f30/docs/model.md
+Its preimage/FORS maximum motivates query-class accounting, but does not prove
+that accounting for this raw-oracle construction.
+
+`ShrincsOracleEvent.fresh_event_budget` handles an arbitrary fixed Boolean rule
+on a raw request and its complete 256-bit answer. A uniform density bound `ε`
+at each fresh request gives `Pr[hit ∧ actual calls ≤ Q] ≤ Q * ε`, with adaptive
+queries, free coins and charged cache hits. `monitored_erases` preserves the
+ordinary shared oracle. `sampled_rule_budget` extends this to a history sampled
+before the search, even when the searcher sees that entire history: the bound
+uses its expected density. These theorems require the rule/history to be fixed
+before the search; they do not permit replacing an interleaved signing history
+by independent samples without a coupling proof.
+
+`ShrincsSecretSampling.uniform_halves` proves the joint distribution of the two
+128-bit secret halves. `keygen_join` and `keygen_ignores_randomizer` prove that
+the complete raw key-generation computation depends only on `SK.seed`. They
+preserve the queries as well as the result. This does not prove that `SK.seed`
+stays hidden given the public root, or that `SK.prf` stays hidden after signing.
+
+### Remaining security-feasibility obligations
+
+The occupancy calculation leaves room in the requested `Q / 2^127` bound, but
+G1 remains open. In particular, the following scheme-specific arguments are
+not supplied by these three modules:
+
+- Couple the actual shared-oracle game to independent secret/randomizer draws,
+  with explicit seed-guess and prior-message-hash-query events. Repeated
+  messages reuse the deterministic randomizer and are not fresh samples.
+- Prove that digest parsing gives a uniform 45-bit instance index and ten
+  independent 13-bit leaf indices, and justify the independent signing tape
+  used by the occupancy calculation in the adaptive game.
+- Extract a covered event from every fresh accepted full signature, including
+  same-message forgeries, altered authentication paths and earlier queries at
+  addresses whose honest targets have not yet been revealed.
+- Bound those events with shared actual-call accounting. Independent
+  `Q / 2^128` bounds cannot be added for each primitive: two such terms already
+  consume the entire budget before any positive FORS contribution.
+
+No exposure assumption, history-independence assumption or cryptographic
+security premise is exported as an axiom. The full functional security theorem,
+its machine transfer and the final certificate remain unproved.
 
 ## Scope and accounting
 

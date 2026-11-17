@@ -10,7 +10,7 @@ secret key stores SK.seed followed by SK.prf. It does not derive a public seed f
 secret data or silently discard a per-key public seed.
 
 Signing recomputes the root from the secret key, so it needs no untrusted cache.
-The signature remains 5776 bytes. The witness is the signature itself.
+Verification takes the 5776-byte signature directly.
 
 This is a functional SHA2 adapter, not a ShrincsGolf.Submission. Fixing a public seed
 requires a security argument for that setting. SHA2 computation here is not
@@ -54,9 +54,6 @@ def verify (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message)
   ShrincsSha2.verify (ShrincsBytes.unpack message).toList (signatureWire.symm signature)
     (publicKey publicSeed root)
 
-/-- The witness carries exactly the signature. Expansion performs no hashing. -/
-def expand (signature : Signature) : Signature := signature
-
 theorem referenceKeys_publicSeed (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) :
     (referenceKeys publicSeed secret).1.pkSeed = publicSeed := by
   simp only [referenceKeys, ShrincsSha2.keygen, SLHDSA.GeneralScheme.keygenInternal,
@@ -84,12 +81,6 @@ theorem verify_sign (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.Secret
   rw [Equiv.symm_apply_apply, publicKey_keygen]
   exact ShrincsSha2.verify_sign (ShrincsBytes.unpack message).toList
     (secretSeed secret) (randomizerSeed secret) publicSeed zeroRandomizer
-
-theorem verify_expand_sign (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey)
-    (message : ShrincsGolf.Message) :
-    verify publicSeed message (keygen publicSeed secret)
-      (expand (sign publicSeed secret message)) = true :=
-  verify_sign publicSeed secret message
 
 end ShrincsGolfCandidate.ShrincsCompact
 

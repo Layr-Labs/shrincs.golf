@@ -111,4 +111,4 @@ def main (args : List String) : IO Unit := do
     require ((ShrincsBytes.unpack actualCompact).toList == expectedCompactSig)
       "compact signing matches independent deterministic fixture byte for byte"
     require (ShrincsCompact.verify (seed 32) compactMessage generatedRoot
-      (ShrincsCompact.expand actualCompact)) "compact expansion and generated signature verify"
+      actualCompact) "compact generated signature verifies directly"

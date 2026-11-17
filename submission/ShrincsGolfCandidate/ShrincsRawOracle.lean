@@ -189,9 +189,6 @@ def sign (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) (messa
     RawProgram ShrincsCompact.Signature :=
   lower (ShrincsCompactOracle.sign publicSeed secret message)
 
-def expand (sig : ShrincsCompact.Signature) : RawProgram ShrincsCompact.Signature :=
-  lower (ShrincsCompactOracle.expand sig)
-
 def verify (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message) (root : ShrincsGolf.PublicKey)
     (sig : ShrincsCompact.Signature) : RawProgram Bool :=
   lower (ShrincsCompactOracle.verify publicSeed message root sig)
@@ -199,9 +196,6 @@ def verify (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message) (root
 theorem sign_calls (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) (message : ShrincsGolf.Message) :
     IsTotalQueryBound (sign publicSeed secret message) 1974836 :=
   lower_calls _ (ShrincsCompactOracle.sign_calls publicSeed secret message)
-
-theorem expand_calls (sig : ShrincsCompact.Signature) : IsTotalQueryBound (expand sig) 0 :=
-  lower_calls _ (ShrincsCompactOracle.expand_calls sig)
 
 theorem tweakRequest_compact_blocks (smallDomain fullDomain : BitVec 8) (pk : ShrincsSha2.Node)
     (adrs : SLHDSA.Bytes 22) (tail : List Byte) (small : ShrincsGolf.Bytes 10)

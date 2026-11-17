@@ -5,8 +5,8 @@ import ShrincsGolfCandidate.ShrincsFullOracleCorrectness
 # Honest correctness of the raw-byte Candidate 1 programs
 
 Every operation uses the same arbitrary deterministic `ShrincsGolf.Hash`. The proof
-includes root reconstruction during signing, the fixed-width signature codec,
-and identity witness expansion. It does not assume SHA-256 test-fixture answers.
+includes root reconstruction during signing and direct verification through the
+fixed-width signature codec. It does not assume SHA-256 test-fixture answers.
 
 This is functional completeness. Security and refinement to certified RISC-V
 programs remain separate obligations.
@@ -66,14 +66,13 @@ theorem honest_correct_withAnswers
     simulateQ answer (do
       let pk ← keygen publicSeed secret
       let sig ← sign publicSeed secret message
-      let witness ← expand sig
-      verify publicSeed message pk witness) = true := by
+      verify publicSeed message pk sig) = true := by
   have full := ShrincsFullOracle.FixedAnswer.honest_correct
     vp ShrincsSha2.primitives.core answer (ShrincsBytes.unpack message).toList
     (ShrincsCompact.secretSeed secret) (ShrincsCompact.randomizerSeed secret)
     publicSeed ShrincsCompact.zeroRandomizer
   simp only [simulateQ_bind] at full
-  simp only [simulateQ_bind, expand, simulateQ_pure, keygen_withAnswers, sign_withAnswers]
+  simp only [simulateQ_bind, keygen_withAnswers, sign_withAnswers]
   change simulateQ answer
     (ShrincsFullOracle.verify vp ShrincsSha2.primitives.core (ShrincsBytes.unpack message).toList
       (ShrincsCompact.signatureWire.symm (ShrincsCompact.signatureWire
@@ -98,11 +97,10 @@ theorem honest_correct (hash : ShrincsGolf.Hash) (publicSeed : ShrincsSha2.Node)
     simulateQ hash (do
       let pk ← keygen publicSeed secret
       let sig ← sign publicSeed secret message
-      let witness ← expand sig
-      verify publicSeed message pk witness) = true := by
+      verify publicSeed message pk sig) = true := by
   have compact := ShrincsCompactOracle.honest_correct_withAnswers
     (answers hash) publicSeed secret message
-  simpa only [keygen, sign, expand, verify, simulateQ_bind, interpret_lower] using compact
+  simpa only [keygen, sign, verify, simulateQ_bind, interpret_lower] using compact
 
 end ShrincsGolfCandidate.ShrincsRawOracle
 

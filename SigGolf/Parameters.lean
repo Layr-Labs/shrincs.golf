@@ -3,7 +3,7 @@ import Mathlib.Data.Fintype.Basic
 
 /-! # Parameters
 
-The competition's constants, its byte types, the four programs, and what a submission declares:
+The competition's constants, its byte types, the three programs, and what a submission declares:
 its object sizes and one memory layout. Read this file first; `Oracle`, `Riscv`, `Programs`,
 `Security`, and `Statements` build on it in that order. -/
 
@@ -15,7 +15,6 @@ namespace SigGolf
 def BUDGET_KEYGEN : Nat := 292351
 /-- SLH-DSA-128s reference: FORS, message hashes, and seven tree layers (rounded as 2.22M). -/
 def BUDGET_SIGN : Nat := 2218483
-def BUDGET_EXPAND : Nat := 2 ^ 20
 
 /-- Tail parameter λ in `E[2^(λ * N / B)] ≤ 2^λ` for keygen and signing. -/
 def COMPRESSION_TAIL_PARAMETER : Nat := 16
@@ -50,10 +49,6 @@ def MEMORY_BYTES : Nat := 2 ^ 24
 /-- Bound on `4 × instructions + embedded data bytes` per program. -/
 def MAX_PROGRAM_BYTES : Nat := 2 ^ 20
 
-def MAX_CACHE_BYTES : Nat := 2 ^ 17
-
-def MAX_WITNESS_BYTES : Nat := 2 ^ 17
-
 def MAX_SIGNATURE_BYTES : Nat := 2 ^ 14
 
 /-! ### Objects -/
@@ -67,46 +62,37 @@ abbrev Message := Bytes 32
 abbrev PublicKey := Bytes 16
 
 inductive Program where
-  | keygen | sign | expand | verify
+  | keygen | sign | verify
   deriving DecidableEq
 
 instance : Fintype Program :=
-  ⟨{.keygen, .sign, .expand, .verify}, fun program => by cases program <;> simp⟩
+  ⟨{.keygen, .sign, .verify}, fun program => by cases program <;> simp⟩
 
 def Program.budget : Program → Option Nat
   | .keygen => some BUDGET_KEYGEN
   | .sign => some BUDGET_SIGN
-  | .expand => some BUDGET_EXPAND
   | .verify => none
 
-/-- Selects λ in `E[2^(λ * N / B)] ≤ 2^λ`: 16 for keygen/signing and 1 for
-expansion. Verification has no moment budget, so its value is unused. -/
+/-- Selects λ in `E[2^(λ * N / B)] ≤ 2^λ` for keygen/signing.
+Verification has no moment budget, so its value is unused. -/
 def Program.tailParameter : Program → Nat
   | .keygen | .sign => COMPRESSION_TAIL_PARAMETER
-  | .expand | .verify => 1
+  | .verify => 1
 
-/-- The README's `S`, `W`, and `K`, in bytes. -/
+/-- The signature size `S`, in bytes. -/
 structure Sizes where
   signature : Nat
-  witness : Nat
-  cache : Nat
   deriving DecidableEq
 
-/-- One set of byte offsets shared by all four programs. -/
+/-- One set of byte offsets shared by all three programs. -/
 structure Layout where
   message : Nat
   secretKey : Nat
   publicKey : Nat
-  cache : Nat
   signature : Nat
-  witness : Nat
   deriving DecidableEq
 
 abbrev Sizes.Valid (sizes : Sizes) : Prop :=
-  sizes.signature ≤ MAX_SIGNATURE_BYTES ∧ sizes.witness ≤ MAX_WITNESS_BYTES ∧
-    sizes.cache ≤ MAX_CACHE_BYTES
-
-/-- `⌈bytes / 256⌉`: verification pays one cycle per started 256-byte block of witness. -/
-def witnessCharge (bytes : Nat) : Nat := (bytes + 255) / 256
+  sizes.signature ≤ MAX_SIGNATURE_BYTES
 
 end SigGolf

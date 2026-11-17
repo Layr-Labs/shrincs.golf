@@ -4,9 +4,9 @@ Design a **stateless hash-based signature scheme** minimizing `S`: signature byt
 
 ## Submission
 
-1. Four RISC-V program images: [keygen](#keygen), [sign](#sign), [expand](#expand), and [verify](#verify), including embedded data.
-2. Nonnegative integers `S`, `W`, `K`, and `C`: signature, witness, and cache bytes, and a bound on verification compressions.
-3. [Six byte offsets](#inputs-and-outputs) specifying where RISC-V inputs and outputs reside in memory.
+1. Three RISC-V program images: [keygen](#keygen), [sign](#sign), and [verify](#verify), including embedded data.
+2. Nonnegative integers `S` and `C`: signature bytes and a bound on verification compressions.
+3. [Four byte offsets](#inputs-and-outputs) specifying where RISC-V inputs and outputs reside in memory.
 4. Lean 4 proofs of the [required statements](#required-lean-statements) for those exact images, sizes, layout, and bound.
 
 ## Parameters
@@ -15,7 +15,6 @@ Design a **stateless hash-based signature scheme** minimizing `S`: signature byt
 | ----------------- | --------------------: |
 | `BUDGET_KEYGEN`   |  292,351 compressions |
 | `BUDGET_SIGN`     | 2,218,483 compressions |
-| `BUDGET_EXPAND`   |     2^20 compressions |
 | `VERIFICATION_COMPRESSIONS_PER_BYTE` | 2 compressions / signature byte |
 | `FAILURE`         |                2^-128 |
 | `LIFETIME`        | 2^40 signing requests |
@@ -31,47 +30,33 @@ Every object has a fixed size in bytes:
 | Message    |                              32 |
 | Secret key |                              32 |
 | Public key |                              16 |
-| Cache      |           `K` (maximum 128 KiB) |
 | Signature  |           `S` (maximum 16 KiB) |
-| Witness    |           `W` (maximum 128 KiB) |
 
 ## Programs
 
 ### keygen
 
-Derives the public key and a public, untrusted cache from the secret key.
+Derives the public key from the secret key.
 
 - **Inputs:** secret key.
-- **Outputs:** public key and cache, or failure.
-- **Context:** enclave.
+- **Outputs:** public key or failure.
+- **Context:** signer.
 
 ### sign
 
 Produces a compact signature for a given message.
 
-- **Inputs:** secret key, cache, message.
+- **Inputs:** secret key, message.
 - **Outputs:** signature or failure.
-- **Context:** enclave.
-
-Suggestion: the cache is untrusted, so a tampered cache must not leak secrets or aid a forgery. A MAC prevents this: keygen stores H(domain separator ‖ secret key ‖ rest of the cache) in the cache, and sign checks it.
-
-### expand
-
-Converts the signature into a verification witness.
-
-- **Inputs:** message, public key, signature.
-- **Outputs:** witness or failure.
-- **Context:** prover host.
-
-Example: It may restore pruned Merkle paths or copy the signature when `S = W`.
+- **Context:** signer.
 
 ### verify
 
-Checks whether the witness authenticates the message under the public key.
+Checks whether the signature authenticates the message under the public key.
 
-- **Inputs:** message, public key, witness.
+- **Inputs:** message, public key, signature.
 - **Outputs:** accept or reject.
-- **Context:** zkVM.
+- **Context:** verifier.
 
 ## Model and costs
 
@@ -90,7 +75,6 @@ Each program is an [RV64IM](#risc-v-interface) program with one extra instructio
 | HASH                                                                                                            | 300 cycles per compression (no extra instruction charge) |
 | HALT                                                                                                            | 1 cycle                                                |
 
-Verification also pays for its witness: `⌈W / 256⌉` cycles.
 These cycle costs remain machine metering; they do not contribute to compression counts
 or the score. The strict per-program termination limit below still applies.
 
@@ -100,49 +84,47 @@ or the score. The strict per-program termination limit below still applies.
 
 For any `secretKey`, `message` and oracle H, consider the following experiment:
 
-1. `keygen(secretKey)` returns the `public key` and `cache`.
-2. `sign(secretKey, cache, message)` returns the `signature`.
-3. `expand(message, public key, signature)` returns the `witness`.
-4. `verify(message, public key, witness)` returns the verdict.
+1. `keygen(secretKey)` returns the `public key`.
+2. `sign(secretKey, message)` returns the `signature`.
+3. `verify(message, public key, signature)` returns the verdict.
 
 Stop at the first failure. We say the `experiment succeeds` when all stages succeed and verification accepts.
 
 `N_P` counts program P's compressions; it is zero if P is never reached. `BUDGET_P` denotes P's named budget.
 
 1. **Completeness** ([Lean statement](SigGolf/Statements.lean)): for every secret key, `Pr_H[experiment succeeds for every message] >= 1 - FAILURE`.
-2. **Compression budgets** ([Lean statement](SigGolf/Statements.lean)): for every secret key and P in {`keygen`, `sign`, `expand`}, `E_{H,M}[2^(λ_P × N_P / BUDGET_P)] ≤ 2^λ_P`. Keygen and signing use `λ_P = COMPRESSION_TAIL_PARAMETER = 16`; expansion retains `λ_P = 1`.
+2. **Compression budgets** ([Lean statement](SigGolf/Statements.lean)): for every secret key and P in {`keygen`, `sign`}, `E_{H,M}[2^(λ_P × N_P / BUDGET_P)] ≤ 2^λ_P`. Keygen and signing use `λ_P = COMPRESSION_TAIL_PARAMETER = 16`.
 
 `Pr_H` is over H; `E_{H,M}` is over an independently sampled random oracle H and uniform 32-byte message M.
 
 By Markov's inequality, for `t ≥ 1`, `Pr[N_P ≥ t × BUDGET_P] ≤ 2^(-λ_P × (t - 1))`.
 In particular, keygen/signing reach twice their budget with probability at most `2^-16`.
 These are honest-run bounds over a uniform message and random oracle, not bounds for
-adaptively chosen messages or tampered caches. Failed stages retain their work; unreached
+adaptively chosen messages. Failed stages retain their work; unreached
 stages cost zero. There is no hard keygen/signing compression ceiling. Retry cutoffs must
 still satisfy completeness and the universal termination limit.
 
-3. **Verification compressions** ([Lean statement](SigGolf/Statements.lean)): for every secret key, message and oracle, if the experiment succeeds, [`verify`](#verify)'s compression count is at most [`C`](#submission). Ordinary instructions and the witness charge do not add compressions. As in the existing four-program interface, this bounds `verify`; `expand` has its own budget.
+3. **Verification compressions** ([Lean statement](SigGolf/Statements.lean)): for every secret key, message and oracle, if the experiment succeeds, [`verify`](#verify)'s compression count is at most [`C`](#submission). Ordinary instructions do not add compressions.
 
 ### Security
 
 Consider the following experiment for a classical probabilistic adversary `A` with unrestricted computation and an integer hash-call budget `Q >= 1`:
 
 1. Sample H and a uniform secret key independently. Initialize an empty transcript T and count all calls to H throughout the experiment.
-2. Run `keygen(secretKey)`. Failure ends the experiment without a win; otherwise give `A` the public key and cache.
+2. Run `keygen(secretKey)`. Failure ends the experiment without a win; otherwise give `A` the public key.
 3. `A` may then adaptively query two oracles:
    - **`random_oracle(input_A)`:** for an `input_A` of 64·k bytes, return H(input_A).
-   - **`signing_oracle(message_A, cache_A)`:** run `sign(secretKey, cache_A, message_A)` using the original secret key. Return the signature or failure. Add each returned `(message_A, signature)` to T. Allow at most `LIFETIME` requests.
-4. `A` makes one final submission, choosing either form below:
-   - **witness weak unforgeability:** submit `(message_A, witness_A)`. `A` wins if `verify(message_A, public key, witness_A)` accepts, and no pair in T has message `message_A`, and the total hash-call count is at most Q
-   - **signature strong unforgeability:** submit `(message_A, signature_A)`. `A` wins if `expand(message_A, public key, signature_A)` returns a witness that `verify` accepts, and `(message_A, signature_A)` is not in T, and the total hash-call count is at most Q.
+   - **`signing_oracle(message_A)`:** run `sign(secretKey, message_A)` using the original secret key. Return the signature or failure. Add each returned `(message_A, signature)` to T. Allow at most `LIFETIME` requests.
+4. **Signature strong unforgeability:** `A` submits `(message_A, signature_A)`. `A` wins if `verify(message_A, public key, signature_A)` accepts, `(message_A, signature_A)` is not in T, and the total hash-call count is at most Q. A new signature on a previously signed message counts as a forgery.
 
-The total hash-call count includes key generation, signing, `A`’s queries, and final expansion and verification when performed.
+The total hash-call count includes key generation, signing, `A`’s queries, and final verification.
+Failed signing requests count toward `LIFETIME` but add no returned signature to T.
 
 **Security** ([Lean statement](SigGolf/Statements.lean)): for every A and `Q >= 1`, `Pr[A wins] <= Q / 2^SECURITY_BITS`, over the secret key, H, and `A`’s private randomness.
 
 ### Verification compression ceiling
 
-The certificate additionally requires `C ≤ S × VERIFICATION_COMPRESSIONS_PER_BYTE`. Verification's bound applies to successful honest runs as stated above; arbitrary witnesses still fall under termination. The density uses signature bytes `S`, with no rounding or division. A zero-byte signature therefore requires `C = 0`.
+The certificate additionally requires `C ≤ S × VERIFICATION_COMPRESSIONS_PER_BYTE`. Verification's bound applies to successful honest runs as stated above; arbitrary signatures still fall under termination. The density uses signature bytes `S`, with no rounding or division. A zero-byte signature therefore requires `C = 0`.
 
 The keygen and signing values use the [SLH-DSA-128s reference formulas](https://github.com/BlockstreamResearch/SPHINCS-Parameters/blob/60c410f2ffe1acb2da5e8c52d3c6115e7c9a450b/site/stateless.html), with the public-seed midstate cached: `512 × (35 × 16 + 10) + 511 = 292,351` for keygen; `14 × 4096 × 3 − 14 + 4 + 4 + 7 × 292,351 = 2,218,483` for signing (reported as 2.22M). The 2-compressions-per-byte limit expresses the organizers' approximate BIP 340 reference in compression units; it is not a count of Schnorr's literal hash calls.
 
@@ -168,11 +150,11 @@ Load D embedded bytes at `data_base = 16 × floor((0x1000000 - D) / 16)`. Initia
 
 ### Inputs and outputs
 
-Each submission specifies six byte offsets, shared by all four programs: δ<sub>message</sub>, δ<sub>secret key</sub>, δ<sub>public key</sub>, δ<sub>cache</sub>, δ<sub>signature</sub>, and δ<sub>witness</sub>. Each gives the memory address where that object is written or read. The buffers have the sizes in [Parameters](#parameters), start at 8-byte-aligned addresses, do not overlap, and end at or below `data_base` for every program.
+Each submission specifies four byte offsets, shared by all three programs: δ<sub>message</sub>, δ<sub>secret key</sub>, δ<sub>public key</sub>, and δ<sub>signature</sub>. Each gives the memory address where that object is written or read. The buffers have the sizes in [Parameters](#parameters), start at 8-byte-aligned addresses, do not overlap, and end at or below `data_base` for every program.
 
-Before each execution, memory is zero except for embedded data and the inputs listed under [Programs](#programs); unused object buffers remain zero.
+There is no persistent per-key cache or separate expansion stage. Before each execution, memory is zero except for embedded data and the inputs listed under [Programs](#programs); unused object buffers remain zero.
 
-Example: before [`sign`](#sign), write the secret key, cache, and message at their offsets. On success, read the signature at δ<sub>signature</sub>.
+Example: before [`sign`](#sign), write the secret key and message at their offsets. On success, read the signature at δ<sub>signature</sub>.
 
 HALT ends execution with exit code `a0`: `0` means success and any other value failure. For [`verify`](#verify), these mean acceptance and rejection, respectively.
 
@@ -200,7 +182,7 @@ HASH writes H's 32-byte answer at the output address. Any other `t0` fails.
 
 ## Lean project
 
-[`SigGolf.Certificate submission C`](SigGolf/Statements.lean) in [SigGolf/Statements.lean](SigGolf/Statements.lean) is the competition claim for the exact four program images and declared sizes. Besides the statements above, it contains [`Admission`](SigGolf/Statements.lean): the size maxima, the program size limit, and the buffer layout rules. [SigGolf/Security.lean](SigGolf/Security.lean) defines the attacker and both forgery experiments; [SigGolf/Riscv.lean](SigGolf/Riscv.lean) defines execution and costs. In Lean, the adversary is an `OracleComp` over coins, H, and the signing oracle: a computation that makes finitely many queries and then submits a forgery or gives up. A strategy that could run for ever is represented by its truncations, which give up where they are cut. Giving up never wins, and such a strategy's win probability is the limit of its truncations', so the bound over all adversaries bounds every adaptive strategy.
+[`SigGolf.Certificate submission C`](SigGolf/Statements.lean) in [SigGolf/Statements.lean](SigGolf/Statements.lean) is the competition claim for the exact three program images and declared sizes. Besides the statements above, it contains [`Admission`](SigGolf/Statements.lean): the size maxima, the program size limit, and the buffer layout rules. [SigGolf/Security.lean](SigGolf/Security.lean) defines the attacker and the strong-unforgeability experiment; [SigGolf/Riscv.lean](SigGolf/Riscv.lean) defines execution and costs. In Lean, the adversary is an `OracleComp` over coins, H, and the signing oracle: a computation that makes finitely many queries and then submits a forgery or gives up. A strategy that could run for ever is represented by its truncations, which give up where they are cut. Giving up never wins, and such a strategy's win probability is the limit of its truncations', so the bound over all adversaries bounds every adaptive strategy.
 
 Build the statements and regression checks with `lake build SigGolf SigGolfTests`. Dependencies are pinned in `lake-manifest.json`. These files define the requirements; they do not certify a particular signature scheme. Submissions are verified from the [sig.golf-submissions](https://github.com/leanEthereum/sig.golf-submissions) repository.
 

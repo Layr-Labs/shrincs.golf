@@ -24,7 +24,7 @@ def Submission.Completeness (submission : Submission) : Prop :=
     1 - FAILURE ≤ Pr[= true | withRandomOracle (submission.everyMessageSucceeds secretKey)]
 
 /-- **Compression budgets:** `E[2^(λ_P * N_P / BUDGET_P)] ≤ 2^λ_P`.
-Keygen and signing use strength 16; expansion retains strength 1. The distribution is
+Keygen and signing use tail parameter 16. The distribution is
 an honest run with a uniform message and random oracle, separately for every secret key. -/
 def Submission.CompressionBudgets (submission : Submission) : Prop :=
   ∀ secretKey program (budget : Nat), program.budget = some budget →
@@ -35,8 +35,7 @@ def Submission.CompressionBudgets (submission : Submission) : Prop :=
       ≤ (2 : ENNReal) ^ program.tailParameter
 
 /-- **Verification compressions.** Only successful honest runs are bounded here; arbitrary
-witnesses fall under `Termination`. Neither ordinary instructions nor witness bytes add
-compressions. -/
+signatures fall under `Termination`. Ordinary instructions do not add compressions. -/
 def Submission.VerificationCompressions (submission : Submission) (C : Nat) : Prop :=
   ∀ (hash : Hash) secretKey message,
     let result := evalWithAnswerFn hash (submission.honest secretKey message)
@@ -49,7 +48,7 @@ def Submission.Security (submission : Submission) : Prop :=
     Pr[fun (won, calls) => won = true ∧ calls ≤ Q | submission.securityExperiment adversary]
       ≤ (Q : ENNReal) / 2 ^ SECURITY_BITS
 
-/-- **Termination.** Inputs include arbitrary caches, signatures, and witnesses. A run cut off at
+/-- **Termination.** Inputs include arbitrary messages, keys, and signatures. A run cut off at
 `CYCLE_LIMIT` instructions has spent at least that many cycles, so it never satisfies this. -/
 def Submission.Termination (submission : Submission) : Prop :=
   ∀ (hash : Hash) (program : Program) (input : Input submission.sizes program),

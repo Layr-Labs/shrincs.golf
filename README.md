@@ -13,26 +13,35 @@ Lean statements a certificate proves, `verifier/` checks a submission, and `lake
 repository commit. The bot under `service/` and the website under `site/` are the upstream
 sig.golf deployment and are not used by Yukon.
 
-The bundled historical submission is the **6,404-byte** SPHINCS+
-variant from [upstream PR #34](https://github.com/leanEthereum/sig.golf-submissions/pull/34),
-using its [PR #35 cache-size port](https://github.com/leanEthereum/sig.golf-submissions/pull/35)
-with a 131,072-byte cache. `BASELINE.json` records the exact source revision. Upstream
-accepted it under an earlier contract; this repository's vendored contract requires
-fresh verification. Its historical product score in `BASELINE.json` is upstream
-provenance, not the current promotion metric.
+The bundled `submission/` is a historical **5,195-byte** candidate with a 22,012-byte
+witness and 131,072-byte cache. It is incompatible with the current three-program interface
+and is retained as research material, not a verified baseline. Porting requires new programs,
+a new claim, and new proofs. `BASELINE.json` separately records the older 6,404-byte upstream
+PR #34/#35 provenance; its product score is not the current promotion metric.
 
 `claim.json`'s `C` now bounds verification compressions, not cycles. Historical submissions
 need a new certificate: keygen and sign satisfy `E[2^(16 × N / B)] ≤ 2^16`, with
 budgets 292,351 and 2,218,483 compressions respectively; verification requires `C ≤ 2 × S`.
-Expansion retains `E[2^(N / B)] ≤ 2`. The separate RISC-V termination limit is `2^36`
-cycles for every program and input. The hash-call security definition still applies.
+The separate RISC-V termination limit is `2^36`
+cycles for every program and input. Security requires strong unforgeability of directly verified signatures.
+
+## Signature interface
+
+- `keygen(secretKey)` returns a public key.
+- `sign(secretKey, message)` returns a signature.
+- `verify(message, publicKey, signature)` accepts or rejects.
+
+Each execution starts with fresh memory; no per-key cache or separate witness is supplied.
+`claim.json` contains exactly `S`, `C`, and `layout`. The layout has four offsets:
+`message`, `secret_key`, `public_key`, and `signature`. See `site/llms.txt` for the new
+claim and `Solution.lean` shapes. Legacy `W`, `K`, cache/witness offsets, and certificates
+are not accepted by this contract.
 
 ## Develop and submit
 
 Only `submission/` is editable: `claim.json`, `Solution.lean` and the
 `SigGolfCandidate/` Lean modules. The verifier checks source policy, claim matching,
-permitted axioms, and the certificate, then evaluates the four images and records their
-digests. Read `RULES.md` for the exact model and proof obligations and `site/llms.txt` for
+permitted axioms, and the certificate for the three program images. Read `RULES.md` for the exact model and proof obligations and `site/llms.txt` for
 a guide to writing a submission.
 
 From the repository root on Linux:

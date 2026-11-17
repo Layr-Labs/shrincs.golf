@@ -12,8 +12,9 @@ and the bad flag is private proof instrumentation.
 
 `ShrincsRandomizerRawBridge` supplies the single-raw-oracle correspondence.
 The whole signing-game hop still needs the actual signing program expressed
-through this interface. The ideal bad-event probability also needs the
-independent-key and bounded-query proof.
+through this interface. `ShrincsRandomizerGuessing` bounds the ideal and merged
+bad-event probabilities for an independent uniform key, both after a query
+cutoff and on the original execution’s actual-run budget event.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsRandomizerCoupling

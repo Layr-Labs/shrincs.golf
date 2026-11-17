@@ -7,7 +7,7 @@ Design a **stateless hash-based signature scheme** minimizing `S`: signature byt
 1. Three RISC-V program images: [keygen](#keygen), [sign](#sign), and [verify](#verify), including embedded data.
 2. Nonnegative integers `S`, `C`, and `A`: signature bytes, a bound on total verification cycles, and total bytes across the three program images.
 3. [Four byte offsets](#inputs-and-outputs) specifying where RISC-V inputs and outputs reside in memory.
-4. Lean 4 proofs of the [required statements](#required-lean-statements) for those exact images, sizes, layout, and bound.
+4. Lean 4 proofs of the [required statements](#required-lean-statements), plus the [claim-matching exports](#lean-project) for the exact images, sizes, layout, and bound.
 
 ## Parameters
 
@@ -109,19 +109,19 @@ still satisfy completeness and the universal termination limit.
 
 ### Security
 
-Consider the following experiment for a classical probabilistic adversary `A` with unrestricted computation and an integer hash-call budget `Q >= 1`:
+Consider the following experiment for a classical probabilistic adversary `Adv` with unrestricted computation and an integer hash-call budget `Q >= 1`:
 
 1. Sample H and a uniform secret key independently. Initialize an empty transcript T and count all calls to H throughout the experiment.
-2. Run `keygen(secretKey)`. Failure ends the experiment without a win; otherwise give `A` the public key.
-3. `A` may then adaptively query two oracles:
+2. Run `keygen(secretKey)`. Failure ends the experiment without a win; otherwise give `Adv` the public key.
+3. `Adv` may then adaptively query two oracles:
    - **`random_oracle(input_A)`:** for an `input_A` of 64·k bytes, return H(input_A).
    - **`signing_oracle(message_A)`:** run `sign(secretKey, message_A)` using the original secret key. Return the signature or failure. Add each returned `(message_A, signature)` to T. Allow at most `LIFETIME` requests.
-4. **Signature strong unforgeability:** `A` submits `(message_A, signature_A)`. `A` wins if `verify(message_A, public key, signature_A)` accepts, `(message_A, signature_A)` is not in T, and the total hash-call count is at most Q. A new signature on a previously signed message counts as a forgery.
+4. **Signature strong unforgeability:** `Adv` submits `(message_A, signature_A)`. `Adv` wins if `verify(message_A, public key, signature_A)` accepts, `(message_A, signature_A)` is not in T, and the total hash-call count is at most Q. A new signature on a previously signed message counts as a forgery.
 
-The total hash-call count includes key generation, signing, `A`’s queries, and final verification.
+The total hash-call count includes key generation, signing, `Adv`’s queries, and final verification.
 Failed signing requests count toward `LIFETIME` but add no returned signature to T.
 
-**Security** ([Lean statement](SigGolf/Statements.lean)): for every A and `Q >= 1`, `Pr[A wins] <= Q / 2^SECURITY_BITS`, over the secret key, H, and `A`’s private randomness.
+**Security** ([Lean statement](SigGolf/Statements.lean)): for every Adv and `Q >= 1`, `Pr[Adv wins] <= Q / 2^SECURITY_BITS`, over the secret key, H, and `Adv`’s private randomness.
 
 ### Verification cycle ceiling
 
@@ -129,6 +129,8 @@ The certificate additionally requires `C ≤ S × VERIFICATION_CYCLES_PER_BYTE =
 This is one allowance for all charged verification work, including hashing; there is no
 separate verification compression ceiling. The density uses declared signature bytes `S`,
 with no rounding or division. A zero-byte signature therefore requires `C = 0`.
+The allowance is defined in `SigGolf/Parameters.lean` and enforced by the Lean
+certificate. The preliminary Python policy check does not enforce this inequality.
 
 The keygen and signing values use the [SLH-DSA-128s reference formulas](https://github.com/BlockstreamResearch/SPHINCS-Parameters/blob/60c410f2ffe1acb2da5e8c52d3c6115e7c9a450b/site/stateless.html), with the public-seed midstate cached: `512 × (35 × 16 + 10) + 511 = 292,351` for keygen; `14 × 4096 × 3 − 14 + 4 + 4 + 7 × 292,351 = 2,218,483` for signing (reported as 2.22M).
 The 2,000-cycle allowance follows the verification limit proposed in
@@ -137,7 +139,11 @@ BIP 340 reference of two compressions per byte at 1,000 cycles each. The actual 
 in this model remains 300 cycles per compression; 2,000 is the total per-byte allowance,
 not a change to HASH metering.
 
-### Ranking
+### Termination
+
+**Termination** ([Lean statement](SigGolf/Statements.lean)): every program terminates with a result or failure in fewer than `CYCLE_LIMIT` cycles, for every input and oracle.
+
+## Ranking
 
 Lower scores win: `score = (S << 26) | A`. Signature size takes priority; equal-size
 signatures are ranked by the sum `A` of the keygen, sign, and verify image sizes.
@@ -150,10 +156,6 @@ integer range. Equal `S` and `A` remain tied; verification cycles do not break t
 The verifier requires a kernel-checked `algorithm_bytes` theorem matching claim `A`
 to these exact images, in addition to the correctness certificate. Old signature-only
 scores are not comparable with packed scores; rerun submissions under this contract.
-
-### Termination
-
-**Termination** ([Lean statement](SigGolf/Statements.lean)): every program terminates with a result or failure in fewer than `CYCLE_LIMIT` cycles, for every input and oracle.
 
 ## RISC-V interface
 
@@ -171,7 +173,7 @@ Load D embedded bytes at `data_base = 16 × floor((0x1000000 - D) / 16)`. Initia
 
 ### Inputs and outputs
 
-Each submission specifies four byte offsets, shared by all three programs: δ<sub>message</sub>, δ<sub>secret key</sub>, δ<sub>public key</sub>, and δ<sub>signature</sub>. Each gives the memory address where that object is written or read. The buffers have the sizes in [Parameters](#parameters), start at 8-byte-aligned addresses, do not overlap, and end at or below `data_base` for every program.
+Each submission specifies four byte offsets, shared by all three programs: δ<sub>message</sub>, δ<sub>secret key</sub>, δ<sub>public key</sub>, and δ<sub>signature</sub>. Each gives the memory address where that object is written or read. The buffers have the sizes in [Parameters](#parameters), start at 8-byte-aligned addresses, and end at or below `data_base` for every program. Nonempty buffers do not overlap; a zero-length signature buffer may share an address.
 
 There is no persistent per-key cache or separate expansion stage. Before each execution, memory is zero except for embedded data and the inputs listed under [Programs](#programs); unused object buffers remain zero.
 
@@ -205,7 +207,27 @@ HASH writes H's 32-byte answer at the output address. Any other `t0` fails.
 
 [`SigGolf.Certificate submission C`](SigGolf/Statements.lean) in [SigGolf/Statements.lean](SigGolf/Statements.lean) is the competition claim for the exact three program images and declared sizes. Besides the statements above, it contains [`Admission`](SigGolf/Statements.lean): the size maxima, the program size limit, and the buffer layout rules. [SigGolf/Security.lean](SigGolf/Security.lean) defines the attacker and the strong-unforgeability experiment; [SigGolf/Riscv.lean](SigGolf/Riscv.lean) defines execution and costs. In Lean, the adversary is an `OracleComp` over coins, H, and the signing oracle: a computation that makes finitely many queries and then submits a forgery or gives up. A strategy that could run for ever is represented by its truncations, which give up where they are cut. Giving up never wins, and such a strategy's win probability is the limit of its truncations', so the bound over all adversaries bounds every adaptive strategy.
 
-Build the statements and regression checks with `lake build SigGolf SigGolfTests`. Dependencies are pinned in `lake-manifest.json`. These files define the requirements; they do not certify a particular signature scheme. Submissions are verified from the [sig.golf-submissions](https://github.com/leanEthereum/sig.golf-submissions) repository.
+The verifier's [challenge template](verifier/Challenge.lean.in) and
+[comparator configuration](verifier/comparator.json) also require these exports
+in the `SigGolf.Challenge` namespace:
+
+| Export | Requirement |
+| --- | --- |
+| `submission` | The exact program images, signature size, and memory layout |
+| `signature_bytes` | The signature size equals claim `S` |
+| `layout_offsets` | The memory layout equals the four claimed offsets |
+| `algorithm_bytes` | The three image byte sizes sum to claim `A` |
+| `certificate` | `SigGolf.Certificate submission C` for the claimed cycle bound |
+
+`algorithm_bytes` is a separate claim-matching theorem, not an additional field of
+`SigGolf.Certificate`. All exports are checked against the trusted challenge, with
+the permitted axioms listed above.
+
+Build the statements and regression checks with `lake build SigGolf SigGolfTests`.
+Dependencies are pinned in `lake-manifest.json`. These files define the requirements;
+they do not certify a particular signature scheme. Submit this benchmark through
+Yukon as described in [README.md](README.md#develop-and-submit). The upstream
+sig.golf submission repository, website and records use a different contract.
 
 ## Known limitations
 
@@ -214,6 +236,6 @@ Build the statements and regression checks with `lake build SigGolf SigGolfTests
 - **MPC for threshold signing:** the keygen and signing budgets let reasonably weak devices, such as hardware wallets, sign. Threshold signing runs keygen and sign inside multi-party computation (MPC), where hashing secret data costs far more. MPC precomputation followed by grinding on public values at signing can help (see [RivaLabs](https://github.com/RivaLabs-Core)).
 - **Trading lifetime for faster keygen and signing:** [hypertree pruning](https://conduition.io/cryptography/hypertree-pruning/) replaces most hypertree leaves with cheap placeholder hashes and grinds the randomizer until each message lands on a kept leaf, which speeds up keygen and signing without changing verification but lowers the safe number of signatures.
 - **Choice of hash function:** the oracle H takes inputs made of 64-byte blocks, returns 32-byte answers, and costs one compression per block. This cost model is accurate for BLAKE2s, for BLAKE3 on inputs up to 1 KiB, and for the SHA-256 compression function, but less precise for standard SHA-256, whose padding adds a block to every input, and for SHA-3, which absorbs 136 bytes per permutation.
-- **Choice of ISA and metering:** RV64IM, the [cost of each instruction](#risc-v-programs), and details such as [where HASH reads its inputs](#system-calls) are one choice among many, and may not match a given zkVM.
-- **Delegating hashes of public values:** the budgets assume the enclave, such as a hardware wallet, computes every hash. Hashes of public values, typically for grinding, could be offloaded to a powerful host, possibly with a SNARK proving correctness.
+- **Choice of ISA and metering:** RV64IM, the [cost of each instruction](#risc-v-programs), and details such as [where HASH reads its inputs](#system-calls) are one choice among many, and may not match a particular execution platform.
+- **Delegating hashes of public values:** the budgets charge every hash executed by the signer, including hashes of public values. Hashes of public values, typically for grinding, could be offloaded to a powerful host, possibly with a SNARK proving correctness.
 - **127 bits of security:** schemes built on 128-bit hash digests, such as SLH-DSA's 128-bit parameter sets, reach 127 bits of security rather than 128: an adversary can try to guess second preimages, and this bound is tight. [This note](https://github.com/leanEthereum/leanVM/releases/download/doc-latest/SPHINCS.pdf) gives a security proof and a matching attack.

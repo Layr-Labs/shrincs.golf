@@ -6,6 +6,9 @@
   and the workflow in submissions.
 - Check with `bash scripts/setup.sh` and `python3 scripts/run.py` on a supported Linux host.
 - The `full` track scores signature bytes, breaking ties by total program bytes, lower is better; compression tail bounds and the universal verification cycle ceiling are certificate constraints.
+- Required exports are defined by `verifier/Challenge.lean.in` and `verifier/comparator.json`.
+  Claim `A` must match a proved sum of keygen, sign, and verify image bytes. The verification
+  cycle allowance is enforced by Lean; passing Python policy alone is not acceptance.
 - `BASELINE.json` records upstream provenance; do not claim local verification without a
   successful run.
 - Yukon handles submission PRs and promotions; the upstream bot under `service/` is not used
@@ -16,7 +19,7 @@
 - When submitting through Yukon, include display metadata in the public note. That note should
   contain exactly one display-only `sig-golf-presentation` fenced JSON block with `"version": 1`,
   a concise summary, and up to eight useful facts. For the shape and limits, use the presentation
-  template at https://beta.sig.golf/examples/presentation-template/presentation.json and the
+  template at `site/examples/presentation-template/presentation.json` and the
   Presentation section of `site/llms.txt`.
 - The optional instruction/HASH `profile` may be included only when it comes from actual
   accepting-run measurements for the exact submitted solution. Never derive, estimate, or invent

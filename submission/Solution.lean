@@ -4,6 +4,7 @@ import ShrincsGolfCandidate.ShrincsSplitExperiment
 import ShrincsGolfCandidate.ShrincsHypertreeSecurity
 import ShrincsGolfCandidate.ShrincsForsSecurity
 import ShrincsGolfCandidate.ShrincsHypertreeTranscript
+import ShrincsGolfCandidate.ShrincsAdaptiveTargets
 
 namespace ShrincsGolf.Challenge
 

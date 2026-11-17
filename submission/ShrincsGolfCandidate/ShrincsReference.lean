@@ -231,6 +231,20 @@ Completed functional groundwork:
   including unreached and failing programs. Its certificate assembly theorem
   explicitly requires output refinement, machine block bounds, universal
   verification cycles, security and termination; these hypotheses remain open.
+* `ShrincsRawSecurity` proves that adaptive fresh queries hit a preselected
+  128-bit target with probability at most Q / 2^128 under an actual-run call
+  budget, with free private coins, cache reuse and full 256-bit answers.
+  Removing the monitor preserves the original random-oracle answers and cache.
+* `ShrincsWotsSecurity` proves deterministic WOTS+ forgery extraction, including
+  changed signatures on previously signed messages, and instantiates it with
+  the actual raw primitives. Its chain lemma identifies computed preimage and
+  collision values. The pinned `WotsInjectivity` proof supplies the message
+  encoding fact; raw request injectivity connects public collisions to distinct
+  raw queries. These witnesses still need a query-trace reduction and a
+  probability bound; their existence is not an unforgeability theorem.
+
+Check the new security lemmas with the documented staging project:
+`lake --dir .cache/reference-build build ShrincsGolfCandidate.ShrincsRawSecurity ShrincsGolfCandidate.ShrincsWotsSecurity`.
 
 The reference, tests and contract-dependent bounds now use the three-program
 contract from PRs #9, #10 and #11. Verification takes the signature directly;
@@ -246,9 +260,12 @@ Remaining work:
 1. Prove the security reduction for the actual raw instantiation and shared
    public seed. Request-encoding injectivity, secret-PRF address representability
    and structured public-address separation are now proved; they do not bound
-   forgery probability. Prove the target strong-
-   unforgeability bound for up to 2^40 signing requests. This is the main
-   unresolved proof risk.
+   forgery probability. Connect the WOTS+ witnesses and Merkle/FORS extraction
+   to the actual shared-oracle transcript, including preimage targets that must
+   be hidden or fixed before the relevant query. Prove the adaptive FORS
+   target-subset bound for up to 2^40 signing requests and combine all events
+   into the target strong-unforgeability bound Q / 2^127. This is the main
+   unresolved proof risk; the fresh-target lemma alone does not cover it.
 2. Prove refinement, memory-access validity and termination of the implemented
    RISC-V images on all inputs. Image-size/layout admission is already proved.
    Prove that their machine compression counters satisfy the functional block

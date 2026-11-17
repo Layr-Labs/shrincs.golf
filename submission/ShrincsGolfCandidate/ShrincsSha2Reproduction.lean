@@ -50,7 +50,6 @@ lake --dir .cache/reference-build build shrincsFullOracleTests
 .lake/build/bin/shrincsFullOracleTests
 lake --dir .cache/reference-build build shrincsRawOracleTests
 .lake/build/bin/shrincsRawOracleTests
-python3 verifier/check_submission.py submission
 ```
 
 The full test recomputes key generation and signing, compares every output byte
@@ -69,8 +68,10 @@ The full run compares every byte of both signature variants. Kernel proofs cover
 lossless little-endian conversion, compact honest verification, and injectivity of
 the separate raw-oracle request framing below 2^32 payload bytes.
 
-The separate source-policy check validates file layout and imports only. It does
-not compile `Solution.lean` or establish competition acceptance.
+The bundled `Solution.lean` and `claim.json` still describe a different legacy
+candidate. Running `python3 verifier/check_submission.py submission` rejects that
+old claim under the current S/C/layout schema. It is not a Candidate 1 acceptance
+check; replacing the claim requires the remaining RISC-V and security proofs.
 
 ## Scope and accounting
 
@@ -103,8 +104,9 @@ not compile `Solution.lean` or establish competition acceptance.
   proves honest correctness for every induced raw handler. The security argument,
   RISC-V implementation/refinement and machine resource proofs remain before
   `Solution.lean` and `claim.json` can be replaced. The integration target is the
-  three-program contract proposed in PRs #9-#11, including strong unforgeability
-  for up to 2^40 signing requests; this branch has not yet been ported to it.
+  three-program contract from PRs #9-#11, including strong unforgeability
+  for up to 2^40 signing requests. The functional reference and tests use that
+  interface, and PR #5 is stacked on PR #11 while the contract is reviewed.
 - The pinned upstream `HashSig/SLHDSA/Security.lean` packages primitive families;
   its documentation explicitly says an aggregate EUF-CMA proof requires additional
   games, reductions and query bounds. The correctness proof does not fill that gap.
@@ -129,8 +131,8 @@ vector and profiles all operations. On the fixed randomized fixture it observes:
 | Verify | 0 | 0 | 1451 | 1 | 1502 |
 
 `ShrincsCompactOracle` connects the 32-byte-secret/16-byte-root interface to these
-programs. Its signing bound is 1974836 typed calls, including root reconstruction;
-expansion uses zero calls. Kernel interpretation proofs preserve the compact
+programs. Its signing bound is 1974836 typed calls, including root reconstruction.
+Verification consumes the signature directly. Kernel interpretation proofs preserve the compact
 reference outputs and honest verification. The native test also compares the
 counted deterministic signature with the independent compact fixture and checks
 that signing charges 189440 secret PRFs, including root reconstruction. It does
@@ -198,7 +200,6 @@ altered messages, roots and authentication paths. On this fixture:
 |---|---:|---:|
 | Keygen | 287743 | 292351 |
 | Compact signing, including root reconstruction | 1971931 | 1999574 |
-| Expansion | 0 | 0 |
 | Verification | 1497 | 1545 |
 
 The signature SHA256 is
@@ -218,20 +219,21 @@ framed request lengths and cover every public seed and secret. Signing covers
 every 32-byte message and includes public-root reconstruction. Verification
 covers every 5,776-byte signature, including rejecting executions.
 
-| Program | Proved upper bound | Hash-block limit on this branch's older contract |
+| Program | Proved input-block upper bound | Current budget parameter |
 |---|---:|---:|
-| Keygen | 292351 | 292351 |
-| Compact signing, including root reconstruction | 2086954 | 2218483 |
-| Expansion | 0 | 1048576 |
-| Verification | 3041 | 11552 (2 × 5776 bytes) |
+| Keygen | 292351 | 292351 blocks (moment bound) |
+| Compact signing, including root reconstruction | 2086954 | 2218483 blocks (moment bound) |
+| Verification | 3041 | 11552000 total cycles |
 
-The open follow-up contract changes in PRs #9-#11 remove expansion, replace the
-keygen/signing maxima with compression-moment bounds, and require total verification
-cycles on every input. The existing uniform functional keygen/signing bounds can
-support the new moment obligations once transferred through machine refinement.
-For a 5776-byte signature, PR #11 sets C <= 11552000 total cycles. HASH costs 300
-cycles per input block; ordinary instructions must also be counted. The proved
-3041-block verification bound does not establish that total-cycle limit.
+The current contract has three programs, keygen/sign compression-moment bounds,
+and a total verification-cycle bound covering every input, including rejection.
+The uniform functional keygen/sign bounds can support the moment obligations once
+transferred through machine refinement. For a 5776-byte signature the total-cycle
+cap is 2000 * 5776 = 11552000. HASH costs 300 cycles per input block, so the proved
+3041-block bound accounts for at most 912300 HASH cycles. The accompanying Lean
+arithmetic checks that this component is below the cap. Ordinary instructions
+must still be counted and bounded; these arithmetic facts do not prove the total
+verification-cycle obligation.
 
 Key generation proves that every internal top-tree address uses the compact
 format and passes the reference's checked SHA2 address conversion. Each WOTS
@@ -257,12 +259,19 @@ hypertree positions to the root computed by key generation.
 
 `ShrincsRawOracle.honest_correct`, in `ShrincsRawOracleCorrectness`, transfers this
 result to the actual raw programs. For every `ShrincsGolf.Hash`, shared public seed,
-32-byte secret and 32-byte message, key generation followed by compact signing, expansion and
-verification returns `true`. Root reconstruction during signing, the lossless
+32-byte secret and 32-byte message, key generation followed by compact signing
+and direct signature verification returns `true`. Root reconstruction during signing, the lossless
 5,776-byte signature codec and the packed 16-byte public root are included.
 No SHA256 fixture values or cryptographic assumptions are needed.
 
-The native test target imports both correctness and bound modules. The kernel
+`ShrincsContract` exposes the raw programs using the current `ShrincsGolf.Program`,
+`Input` and `Output` types. Verification returns `some ()` for acceptance and
+`none` for rejection. Its three-program honest-flow theorem and uniform block
+bounds include this result conversion, with no invented machine-cycle counter.
+The raw native tests exercise this adapter for key generation, signing,
+verification and all three tampering cases.
+
+The native test target imports the adapter, correctness and bound modules. The kernel
 checks the universal correctness theorem using only `propext`, `Classical.choice`
 and `Quot.sound`. This closes functional completeness for the raw implementation;
 machine completeness still requires RISC-V refinement. It does not establish

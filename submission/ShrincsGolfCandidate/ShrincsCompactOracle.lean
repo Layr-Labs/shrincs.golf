@@ -36,8 +36,6 @@ def verify (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message) (root
     (ShrincsBytes.unpack message).toList (ShrincsCompact.signatureWire.symm sig)
     (ShrincsCompact.publicKey publicSeed root)
 
-def expand (sig : ShrincsCompact.Signature) : Program ShrincsCompact.Signature := pure sig
-
 @[simp] theorem interpret_keygen (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) :
     simulateQ (ShrincsFullOracle.implementation ShrincsSha2.primitives) (keygen publicSeed secret) =
       ShrincsCompact.keygen publicSeed secret := by
@@ -87,16 +85,13 @@ theorem sign_calls (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretK
     (ShrincsFullOracle.candidate1_sign_calls (ShrincsBytes.unpack message).toList sk ShrincsCompact.zeroRandomizer)
     (fun sig => show IsTotalQueryBound (pure (ShrincsCompact.signatureWire sig) : Program _) 0 from trivial)
 
-theorem expand_calls (sig : ShrincsCompact.Signature) : IsTotalQueryBound (expand sig) 0 := trivial
-
 theorem honest_correct (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey)
     (message : ShrincsGolf.Message) :
     simulateQ (ShrincsFullOracle.implementation ShrincsSha2.primitives) (do
       let pk ← keygen publicSeed secret
       let sig ← sign publicSeed secret message
-      let witness ← expand sig
-      verify publicSeed message pk witness) = true := by
-  simp only [simulateQ_bind, simulateQ_pure, expand, interpret_keygen, interpret_sign, interpret_verify]
+      verify publicSeed message pk sig) = true := by
+  simp only [simulateQ_bind, interpret_keygen, interpret_sign, interpret_verify]
   exact ShrincsCompact.verify_sign publicSeed secret message
 
 end ShrincsGolfCandidate.ShrincsCompactOracle

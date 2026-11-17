@@ -71,14 +71,13 @@ def Parameters.verificationCompressions (p : Parameters) : Nat :=
   2 + p.forsTrees * (p.forsHeight + 1) + tweakCompressions p.forsTrees +
     p.layers * (510 + tweakCompressions wotsChains) + p.height
 
-/-- Feasibility of report costs, not the contest's machine-level obligations. -/
-def Parameters.ReportCostsFit (p : Parameters) : Prop :=
+/-- Report size and keygen/sign arithmetic only. The current verification
+constraint measures total RISC-V cycles, not cached-SHA2 compressions. -/
+def Parameters.ReportSizeAndSigningFit (p : Parameters) : Prop :=
   p.layers > 0 ∧ p.height % p.layers = 0 ∧
   p.signatureBytes ≤ ShrincsGolf.MAX_SIGNATURE_BYTES ∧
   p.keygenCompressions ≤ ShrincsGolf.BUDGET_KEYGEN ∧
-  p.signingCompressions ≤ ShrincsGolf.BUDGET_SIGN ∧
-  p.verificationCompressions ≤
-    p.signatureBytes * ShrincsGolf.VERIFICATION_COMPRESSIONS_PER_BYTE
+  p.signingCompressions ≤ ShrincsGolf.BUDGET_SIGN
 
 theorem baseline_costs :
     baseline.signatureBytes = 7856 ∧
@@ -92,8 +91,8 @@ theorem candidate1_costs :
     candidate1.signingCompressions = 1707512 ∧
     candidate1.verificationCompressions = 2790 := by decide
 
-theorem candidate1_reportCostsFit : candidate1.ReportCostsFit := by
-  unfold Parameters.ReportCostsFit
+theorem candidate1_reportSizeAndSigningFit : candidate1.ReportSizeAndSigningFit := by
+  unfold Parameters.ReportSizeAndSigningFit
   decide
 
 theorem candidate2_signing_exceeds :
@@ -213,21 +212,27 @@ Completed functional groundwork:
   function. `ShrincsRawProgramBounds` proves keygen/sign/verify input-block
   ceilings of 292351/2086954/3041 over every possible oracle response.
 
-Remaining work targets the follow-up contract in PRs #9, #10 and #11. Those PRs
-are still open; this branch retains its older contract and identity expansion.
+The reference, tests and contract-dependent bounds now use the three-program
+contract from PRs #9, #10 and #11. Verification takes the signature directly;
+the functional candidate has no expansion, witness or cache interface. The
+verification arithmetic separately identifies the HASH charge and total-cycle
+ceiling. `ShrincsContract` uses the exact `ShrincsGolf.Program`, `Input` and `Output`
+types, maps verification to acceptance/rejection, and preserves honest
+correctness and block bounds. PR #5 is stacked on PR #11 while those contract
+changes are reviewed.
 
-1. Port the reference, tests and contract-dependent bounds to three programs
-   (keygen, sign, verify), without expansion, witness or cache interfaces.
-2. Establish the address-domain facts and security reduction for the actual raw
+Remaining work:
+
+1. Establish the address-domain facts and security reduction for the actual raw
    instantiation and shared public seed. Prove the target strong-unforgeability
    bound for up to 2^40 signing requests. This is the main unresolved proof risk.
-3. Implement the three RISC-V images and prove refinement, machine completeness,
+2. Implement the three RISC-V images and prove refinement, machine completeness,
    memory/program-size limits and termination on all inputs. Transfer the
    functional keygen/sign bounds to the target compression-moment obligations.
    Prove total verification cycles, including ordinary instructions and failed
    runs, are at most C with C <= 2000 * 5776 = 11552000. A hash-block bound alone
    is not this machine-cycle proof.
-4. Assemble the certificate, replace Solution.lean/claim.json with Candidate 1,
+3. Assemble the certificate, replace Solution.lean/claim.json with Candidate 1,
    and obtain acceptance from the supported Linux verifier.
 
 The currently bundled candidate has a separate legacy security proof and a
@@ -237,7 +242,7 @@ is discharged by this module.
 
 end ShrincsGolfCandidate.ShrincsReference
 
-#print axioms ShrincsGolfCandidate.ShrincsReference.candidate1_reportCostsFit
+#print axioms ShrincsGolfCandidate.ShrincsReference.candidate1_reportSizeAndSigningFit
 #print axioms ShrincsGolfCandidate.ShrincsReference.wotsVerificationBound
 #print axioms ShrincsGolfCandidate.ShrincsReference.wots_correct
 #print axioms ShrincsGolfCandidate.ShrincsReference.encoded_verification_steps

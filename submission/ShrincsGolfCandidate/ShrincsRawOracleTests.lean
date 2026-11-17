@@ -1,10 +1,10 @@
-import ShrincsGolfCandidate.ShrincsRawProgramBounds
-import ShrincsGolfCandidate.ShrincsRawOracleCorrectness
+import ShrincsGolfCandidate.ShrincsContract
 import ShrincsGolfCandidate.ShrincsRawOracleFixture
 
 /-!
 Native tests of complete raw-query execution with SHA256(query bytes) as the
-deterministic test oracle. Counters measure raw calls and input blocks exactly;
+deterministic test oracle, through the current contract input/output adapter.
+Counters measure raw calls and input blocks exactly;
 they are not a RISC-V profile or an all-input compression certificate.
 -/
 
@@ -64,36 +64,40 @@ def run : IO Unit := do
     "fallback queries preserve their full length and use a separate domain"
   IO.println "Computing raw-oracle key generation..."
   (← IO.getStdout).flush
-  let (root, kg) := (simulateQ counted (keygen publicSeed secret)).run {} |>.run
+  let (keygenOutput, kg) : Option ShrincsGolf.PublicKey × Counts := (simulateQ counted
+    (ShrincsContract.program publicSeed .keygen secret)).run {} |>.run
+  let some root := keygenOutput | throw (IO.userError "contract keygen rejected")
   require (hex (ShrincsBytes.unpack root).toList == ShrincsRawOracleFixture.rootHex)
     "raw-oracle public root matches the independent implementation"
   require (kg.calls == ShrincsRawOracleFixture.keygenCalls && kg.blocks == ShrincsRawOracleFixture.keygenBlocks)
     "raw keygen counts match independent calls and input blocks"
   IO.println "Computing raw-oracle compact signing including root reconstruction..."
   (← IO.getStdout).flush
-  let (signature, signing) := (simulateQ counted (sign publicSeed secret message)).run {} |>.run
+  let (signOutput, signing) : Option ShrincsCompact.Signature × Counts := (simulateQ counted
+    (ShrincsContract.program publicSeed .sign (secret, message))).run {} |>.run
+  let some signature := signOutput | throw (IO.userError "contract signing rejected")
   require (hex (ShrincsBytes.unpack signature).toList == ShrincsRawOracleFixture.signatureHex)
     "raw-oracle signature matches all 5776 independent bytes"
   require (signing.calls == ShrincsRawOracleFixture.keygenCalls + ShrincsRawOracleFixture.signCalls &&
     signing.blocks == ShrincsRawOracleFixture.compactSignBlocks)
     "compact signing counts match independent root reconstruction and signing"
-  let (witness, expansion) := (simulateQ counted (expand signature)).run {} |>.run
-  require (witness == signature && expansion.calls == 0 && expansion.blocks == 0)
-    "raw witness expansion preserves the signature and makes no hash calls"
-  let (accepted, verification) := (simulateQ counted (verify publicSeed message root witness)).run {} |>.run
-  require accepted "raw-oracle generated signature verifies"
+  let (accepted, verification) := (simulateQ counted
+    (ShrincsContract.program publicSeed .verify (message, root, signature))).run {} |>.run
+  require accepted.isSome "contract verification accepts the generated signature directly"
   require (verification.calls == ShrincsRawOracleFixture.verifyCalls &&
     verification.blocks == ShrincsRawOracleFixture.verifyBlocks)
     "raw verification counters match the independent implementation"
   require (kg.fallbacks == 0 && signing.fallbacks == 0 && verification.fallbacks == 0)
     "every address in the independent fixture uses the compact encoding"
-  let (badMessage, _) := (simulateQ counted (verify publicSeed (message ^^^ 1) root witness)).run {} |>.run
-  require (!badMessage) "raw verification rejects an altered message"
-  let (badRoot, _) := (simulateQ counted (verify publicSeed message (root ^^^ 1) witness)).run {} |>.run
-  require (!badRoot) "raw verification rejects an altered root"
-  let (badPath, _) := (simulateQ counted (verify publicSeed message root
-    (witness ^^^ (1 <<< (8 * 5760))))).run {} |>.run
-  require (!badPath) "raw verification rejects an altered top authentication path"
+  let (badMessage, _) := (simulateQ counted
+    (ShrincsContract.program publicSeed .verify (message ^^^ 1, root, signature))).run {} |>.run
+  require badMessage.isNone "raw verification rejects an altered message"
+  let (badRoot, _) := (simulateQ counted
+    (ShrincsContract.program publicSeed .verify (message, BitVec.xor root 1, signature))).run {} |>.run
+  require badRoot.isNone "raw verification rejects an altered root"
+  let (badPath, _) := (simulateQ counted (ShrincsContract.program publicSeed .verify
+    (message, root, BitVec.xor signature (1 <<< (8 * 5760))))).run {} |>.run
+  require badPath.isNone "raw verification rejects an altered top authentication path"
   IO.println s!"Raw query counts / input blocks: keygen {repr kg}; compact sign {repr signing}; verify {repr verification}"
 
 end ShrincsGolfCandidate.ShrincsRawOracleTests

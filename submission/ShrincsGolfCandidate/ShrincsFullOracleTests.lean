@@ -82,9 +82,8 @@ def run : IO Unit := do
     "compact signing charges root reconstruction and every signing PRF"
   let (compactAccepted, _) := (simulateQ counted (do
     let compactRoot ← ShrincsCompactOracle.keygen (seed 32) secret
-    let witness ← ShrincsCompactOracle.expand compactSig
-    ShrincsCompactOracle.verify (seed 32) compactMessage compactRoot witness)).run {} |>.run
-  require compactAccepted "compact-oracle keygen, expansion and verification accept"
+    ShrincsCompactOracle.verify (seed 32) compactMessage compactRoot compactSig)).run {} |>.run
+  require compactAccepted "compact-oracle keygen and direct signature verification accept"
   IO.println s!"Typed primitive counts / cached-SHA2 diagnostic blocks: keygen {repr kg}; sign {repr signing}; verify {repr verification}"
 
 end ShrincsGolfCandidate.ShrincsFullOracleTests

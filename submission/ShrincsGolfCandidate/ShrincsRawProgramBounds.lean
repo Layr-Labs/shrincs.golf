@@ -6,6 +6,8 @@ import ShrincsGolfCandidate.ShrincsRawSigningBounds
 The structural bounds cover every possible oracle response. Signing includes
 public-root reconstruction. These are functional-program bounds; RISC-V
 refinement, termination and security certificates are separate obligations.
+The pointwise keygen/sign block bounds are within the current moment-budget
+parameters; transferring them to the machine executions remains necessary.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsRawOracle
@@ -90,9 +92,6 @@ theorem sign_blocks (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.Secret
         (typed_sign_blocks (ShrincsBytes.unpack message).toList (by simp) keys.2 ShrincsCompact.zeroRandomizer)
         (fun sig => show TypedBlockBound (pure (ShrincsCompact.signatureWire sig)) 0 from trivial))
 
-theorem expand_blocks (sig : ShrincsCompact.Signature) : BlockBound (expand sig) 0 := by
-  trivial
-
 theorem recoverLayers_blocks (pk : ShrincsSha2.Node) (pos : LayerPosition vp) (layers : Nat)
     (remaining : pos.layer.val + layers = vp.params.d) (message : ShrincsSha2.Node)
     (sigs : Vector (XmssSig vp.params core) layers) :
@@ -146,12 +145,18 @@ theorem sign_within_limit (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.
     BlockBound (sign publicSeed secret message) ShrincsGolf.BUDGET_SIGN :=
   Weighted.mono (sign_blocks publicSeed secret message) (by decide)
 
-theorem expand_within_limit (sig : ShrincsCompact.Signature) :
-    BlockBound (expand sig) ShrincsGolf.BUDGET_EXPAND :=
-  Weighted.mono (expand_blocks sig) (by decide)
+/-- The current contract permits this many total verification cycles. -/
+def verificationCycleLimit : Nat :=
+  ShrincsSha2.params.signatureBytes * ShrincsGolf.VERIFICATION_CYCLES_PER_BYTE
 
-theorem verification_ratio :
-    3041 ≤ ShrincsSha2.params.signatureBytes * ShrincsGolf.VERIFICATION_COMPRESSIONS_PER_BYTE := by decide
+theorem verificationCycleLimit_eq : verificationCycleLimit = 11552000 := by decide
+
+/-- Arithmetic for the HASH component only, using the uniform `verify_blocks`
+ceiling. Ordinary RISC-V instructions are not included. This does not establish
+`VerificationCycles` or fill a machine certificate field. -/
+theorem verification_hash_charge :
+    3041 * ShrincsGolf.ORACLE_QUERY_RISCV_CYCLES = 912300 ∧
+    3041 * ShrincsGolf.ORACLE_QUERY_RISCV_CYCLES ≤ verificationCycleLimit := by decide
 
 end ShrincsGolfCandidate.ShrincsRawOracle
 

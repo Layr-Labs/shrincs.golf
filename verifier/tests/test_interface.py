@@ -18,19 +18,19 @@ class InterfaceTests(unittest.TestCase):
     def test_challenge_matches_claim_and_comparator(self):
         template = (ROOT / "verifier/Challenge.lean.in").read_text()
         self.assertEqual(set(re.findall(r"{{(\w+)}}", template)),
-                         {"S", "C", "MESSAGE", "SECRET_KEY", "PUBLIC_KEY", "SIGNATURE"})
+                         {"S", "C", "A", "MESSAGE", "SECRET_KEY", "PUBLIC_KEY", "SIGNATURE"})
         config = json.loads((ROOT / "verifier/comparator.json").read_text())
         names = re.findall(r"^theorem (\w+)", template, re.MULTILINE)
         self.assertEqual(config["theorem_names"],
                          ["SigGolf.Challenge." + name for name in names])
-        self.assertEqual(names, ["signature_bytes", "layout_offsets", "certificate"])
+        self.assertEqual(names, ["signature_bytes", "layout_offsets", "algorithm_bytes", "certificate"])
         self.assertEqual(config["definition_names"], ["SigGolf.Challenge.submission"])
 
     def test_yukon_score_reports_total_verification_cycles(self):
-        report = {"status": "verified", "claim": {"S": 8, "C": 16000,
+        report = {"status": "verified", "claim": {"S": 8, "C": 16000, "A": 12,
                   "layout": {"message": 0, "secret_key": 32,
                              "public_key": 64, "signature": 96}},
-                  "score": 8, "contract_commit": "test-contract"}
+                  "score": (8 << 26) | 12, "algorithm_bytes": 12, "contract_commit": "test-contract"}
         with tempfile.TemporaryDirectory() as directory:
             previous = Path.cwd()
             try:
@@ -43,8 +43,8 @@ class InterfaceTests(unittest.TestCase):
                      contextlib.redirect_stdout(io.StringIO()):
                     runpy.run_path(str(ROOT / "scripts/run.py"), run_name="__main__")
                 score = json.loads(Path("scripts/score.json").read_text())
-                self.assertEqual(score, {"score": 8, "metrics": {
-                    "signatureBytes": 8, "verificationCycles": 16000,
+                self.assertEqual(score, {"score": (8 << 26) | 12, "metrics": {
+                    "signatureBytes": 8, "algorithmBytes": 12, "verificationCycles": 16000,
                     "contractCommit": "test-contract", "verified": True}})
             finally:
                 os.chdir(previous)

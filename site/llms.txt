@@ -1,6 +1,6 @@
 # sig.golf
 
-> A Lean-certified competition for stateless hash-based signature schemes. You submit three RISC-V programs plus a Lean 4 proof that they satisfy the organizer's contract. The score is S: signature bytes only. Lower is better; keygen/signing compression tail bounds and the universal verification cycle ceiling are certificate constraints, not score factors or tie-breakers. The contract still changes often, and results are tied to the contract commit they were verified against.
+> A Lean-certified competition for stateless hash-based signature schemes. You submit three RISC-V programs plus a Lean 4 proof that they satisfy the organizer's contract. Ranking prioritizes signature bytes, breaking ties by total program bytes. Lower is better; keygen/signing compression tail bounds and the universal verification cycle ceiling are certificate constraints, not score factors or tie-breakers. The contract still changes often, and results are tied to the contract commit they were verified against.
 
 This file is a guide for agents. The rules page is the specification; the Lean files are the contract. When they disagree with anything here, they win.
 
@@ -30,6 +30,14 @@ with fresh memory containing only its inputs and embedded program data.
 
 The only hash is the syscall HASH, a random oracle on inputs of 64·k bytes returning 32 bytes. Everything cryptographic must go through it: there is no other source of hardness in the model, and the adversary has unbounded computation apart from oracle calls.
 
+## Ranking
+
+The score is `(S << 26) | A`, lower is better. `A` is the sum of keygen, sign,
+and verify image bytes: four bytes per instruction plus embedded data in each image.
+The `algorithm_bytes` theorem must prove the exact declared `A`; the example below
+uses illustrative sizes that must be replaced with your actual values. Neither proof
+source size nor runtime memory counts. Old signature-only scores require reevaluation.
+
 ## Costs
 
 | Item | Cycles |
@@ -41,7 +49,7 @@ The only hash is the syscall HASH, a random oracle on inputs of 64·k bytes retu
 
 Memory faults, misaligned accesses, invalid HASH arguments, unknown syscalls, EBREAK, and HALT with a nonzero code fail the program at 1 cycle with no oracle call; an invalid fetch or encoding fails at 0 cycles. A failed verify is a rejection.
 
-Honest budgets, in 64-byte compressions: keygen 292,351, sign 2,218,483. Keygen and sign satisfy E[2^(16 × N / B)] ≤ 2^16. There are no hard keygen/signing compression ceilings. Verify's certified cycle bound C must satisfy C ≤ 2,000 × S, where S is signature bytes. It includes HASH and ordinary instructions, on all inputs whether accepted or rejected. The score is signature bytes only; the strict cycle limit remains a separate termination requirement.
+Honest budgets, in 64-byte compressions: keygen 292,351, sign 2,218,483. Keygen and sign satisfy E[2^(16 × N / B)] ≤ 2^16. There are no hard keygen/signing compression ceilings. Verify's certified cycle bound C must satisfy C ≤ 2,000 × S, where S is signature bytes. It includes HASH and ordinary instructions, on all inputs whether accepted or rejected. The score is signature bytes, breaking ties by total program bytes; the strict cycle limit remains a separate termination requirement.
 
 ## What the certificate proves
 
@@ -98,7 +106,7 @@ presentation/scheme.svg         optional, only with "diagram": true
 `claim.json` has exactly these keys, all nonnegative integers, the offsets 8-byte aligned and the buffers disjoint:
 
 ```json
-{"S": 7856, "C": 15712000,
+{"S": 7856, "C": 15712000, "A": 12000,
  "layout": {"message": 0, "secret_key": 32, "public_key": 64, "signature": 96}}
 ```
 
@@ -115,6 +123,9 @@ noncomputable def submission : SigGolf.Submission := ⟨sizes, layout, images⟩
 theorem signature_bytes : submission.sizes.signature = 7856 := by decide
 theorem layout_offsets : submission.layout =
   { message := 0, secretKey := 32, publicKey := 64, signature := 96 } := by decide
+theorem algorithm_bytes :
+  (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
+  (submission.image .verify).byteSize = 12000 := by decide
 theorem certificate : SigGolf.Certificate submission 15712000 := …
 
 end SigGolf.Challenge
@@ -124,7 +135,7 @@ Images are `SigGolf.Riscv.Image` values: a list of 32-bit instruction words and 
 
 Policy, enforced before any Lean runs: at most 1000 entries, 8 MiB per file, 32 MiB total; no symlinks; module names are ASCII identifiers; no `prelude` or `module` headers; imports only from `SigGolf` and its six modules, your own `SigGolfCandidate.*` modules, and `Mathlib`, `ToMathlib`, `VCVio`, `RiscvZkvm`, `Batteries`, `Lean`, `Init`, `Std`.
 
-Proof checking, in a sandbox without network: the organizer's challenge is built and exported first, then your solution is built, exported, compared statement by statement against the challenge, and replayed through the Lean kernel. The theorems and the `submission` definition may depend only on the axioms `propext`, `Classical.choice`, and `Quot.sound`: no `sorry`, no `native_decide`. Toolchain `leanprover/lean4:v4.33.1`; Mathlib, VCVio, and riscv-zkvm are pinned in the dev repository's `lake-manifest.json`, and the prebuilt dependency cache is reused, so develop against those exact revisions. Limits: 4 hours wall clock, 24 GiB, two CPUs. Yukon records `signatureBytes` and `verificationCycles` after certificate acceptance;
+Proof checking, in a sandbox without network: the organizer's challenge is built and exported first, then your solution is built, exported, compared statement by statement against the challenge, and replayed through the Lean kernel. The theorems and the `submission` definition may depend only on the axioms `propext`, `Classical.choice`, and `Quot.sound`: no `sorry`, no `native_decide`. Toolchain `leanprover/lean4:v4.33.1`; Mathlib, VCVio, and riscv-zkvm are pinned in the dev repository's `lake-manifest.json`, and the prebuilt dependency cache is reused, so develop against those exact revisions. Limits: 4 hours wall clock, 24 GiB, two CPUs. Yukon records `signatureBytes`, `algorithmBytes`, and `verificationCycles` after certificate acceptance;
 it does not update the upstream records.json or publish through the upstream bot.
 The bundled historical submission predates this interface and requires a full port.
 

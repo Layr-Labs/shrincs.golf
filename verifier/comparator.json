@@ -4,9 +4,16 @@
   "theorem_names": [
     "SigGolf.Challenge.signature_bytes",
     "SigGolf.Challenge.layout_offsets",
+    "SigGolf.Challenge.algorithm_bytes",
     "SigGolf.Challenge.certificate"
   ],
-  "definition_names": ["SigGolf.Challenge.submission"],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "definition_names": [
+    "SigGolf.Challenge.submission"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
   "enable_nanoda": false
 }

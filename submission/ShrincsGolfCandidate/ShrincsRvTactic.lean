@@ -121,5 +121,24 @@ elab "shrincs_block " id:ident " := " t:term : command => do
     let pf ← mkEqRefl lit
     addDecl <| Declaration.thmDecl { name := base, levelParams := [], type := ty, value := pf }
     enableRealizationsForConst base
+/-- Materialize a closed symbolic expression and check its defining equality in the kernel. -/
+elab "shrincs_expr " id:ident " := " t:term : command => do
+  liftTermElabM do
+    let e ← Term.elabTermEnsuringType t (mkConst ``E)
+    Term.synthesizeSyntheticMVarsNoPostponing
+    let e ← instantiateMVars e
+    let lit ← evalToLiteral e
+    let base := (← getCurrNamespace) ++ id.getId
+    let resName := base ++ `res
+    addDecl <| Declaration.defnDecl {
+      name := resName, levelParams := [], type := mkConst ``E, value := lit,
+      hints := .abbrev, safety := .safe }
+    enableRealizationsForConst resName
+    compileDecls #[resName]
+    let ty ← mkEq e (mkConst resName)
+    let pf ← mkEqRefl (mkConst resName)
+    addDecl <| Declaration.thmDecl {
+      name := base, levelParams := [], type := ty, value := pf }
+    enableRealizationsForConst base
 end ShrincsGolfCandidate.ShrincsRv
 end

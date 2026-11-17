@@ -1,34 +1,40 @@
 import ShrincsGolf
-import ShrincsGolfCandidate.Merge124
+import ShrincsGolfCandidate.ShrincsCertification
 
 namespace ShrincsGolf.Challenge
 
-def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.Transfer.currentOf ShrincsGolfCandidate.T3M.Paired.submission
+def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.ShrincsMachine.submission
 
-theorem signature_bytes : submission.sizes.signature = 5195 := rfl
-
-theorem witness_bytes : submission.sizes.witness = 22012 := rfl
-
-theorem cache_bytes : submission.sizes.cache = 131072 := rfl
+theorem signature_bytes : submission.sizes.signature = 5776 := rfl
 
 theorem layout_offsets : submission.layout =
-  { message := 26144, secretKey := 128, publicKey := 160,
-    cache := 524288, signature := 28672, witness := 4128 } := rfl
+  { message := 192, secretKey := 128, publicKey := 160, signature := 224 } := rfl
 
-theorem certificate : ShrincsGolf.Certificate submission 6981 := by
-  exact ShrincsGolfCandidate.Packaging.certificate_ready
+set_option maxRecDepth 10000 in
+theorem algorithm_bytes :
+    (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
+    (submission.image .verify).byteSize = 11224 := by
+  change ShrincsGolfCandidate.ShrincsMachine.keygenImage.byteSize +
+    ShrincsGolfCandidate.ShrincsMachine.signImage.byteSize +
+    ShrincsGolfCandidate.ShrincsMachine.verifyImage.byteSize = 11224
+  rcases ShrincsGolfCandidate.ShrincsMachine.image_sizes with ⟨keygen, sign, verify⟩
+  rw [keygen, sign, verify]
+
+/-- These are the remaining machine and security obligations. This conditional
+bridge is not the unconditional `certificate` required by the verifier. -/
+theorem certificate_of_obligations
+    (refines : ShrincsGolfCandidate.ShrincsCertification.OutputRefines)
+    (blocks : ShrincsGolfCandidate.ShrincsCertification.BlockBounds submission
+      ShrincsGolfCandidate.ShrincsContract.blockLimit)
+    (cycles : submission.VerificationCycles 11552000)
+    (security : submission.Security)
+    (termination : submission.Termination) :
+    ShrincsGolf.Certificate submission 11552000 :=
+  ShrincsGolfCandidate.ShrincsCertification.assemble refines blocks cycles security termination
 
 end ShrincsGolf.Challenge
 
 #print axioms ShrincsGolf.Challenge.signature_bytes
-#print axioms ShrincsGolf.Challenge.witness_bytes
-#print axioms ShrincsGolf.Challenge.cache_bytes
 #print axioms ShrincsGolf.Challenge.layout_offsets
-#print axioms ShrincsGolf.Challenge.certificate
-
-/- M0 with the promoted cap-776 signer and its Route C certificate.
-   Verify image: P2c + P5 + landing fix. Accepting runs save 10 cycles.
-   Plus FTS digest-field repacking (dispatch 93 -> 85 words) and the topdigit lever (top body 345 -> 344).
-   S = 5195, W = 22012, K = 131072, C = 6981; score = 36,266,295.
-   Out-of-window lower words execute rank-checked chains before rejection,
-   so the all-path cycle budget is 15,784. -/
+#print axioms ShrincsGolf.Challenge.algorithm_bytes
+#print axioms ShrincsGolf.Challenge.certificate_of_obligations

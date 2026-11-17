@@ -4,7 +4,7 @@
   "tracks": [
     {
       "name": "full",
-      "description": "Minimize signature bytes only for a Lean-certified stateless signature scheme, subject to keygen/signing compression tail bounds and the verification compression ceiling.",
+      "description": "Minimize signature bytes only for a Lean-certified stateless signature scheme, subject to keygen/signing compression tail bounds and the universal verification cycle ceiling.",
       "category": "cryptography",
       "direction": "-",
       "editablePaths": [

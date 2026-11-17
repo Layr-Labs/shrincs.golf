@@ -26,8 +26,8 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(names, ["signature_bytes", "layout_offsets", "certificate"])
         self.assertEqual(config["definition_names"], ["SigGolf.Challenge.submission"])
 
-    def test_yukon_score_needs_only_signature_and_compression_claim(self):
-        report = {"status": "verified", "claim": {"S": 8, "C": 16,
+    def test_yukon_score_reports_total_verification_cycles(self):
+        report = {"status": "verified", "claim": {"S": 8, "C": 16000,
                   "layout": {"message": 0, "secret_key": 32,
                              "public_key": 64, "signature": 96}},
                   "score": 8, "contract_commit": "test-contract"}
@@ -44,7 +44,7 @@ class InterfaceTests(unittest.TestCase):
                     runpy.run_path(str(ROOT / "scripts/run.py"), run_name="__main__")
                 score = json.loads(Path("scripts/score.json").read_text())
                 self.assertEqual(score, {"score": 8, "metrics": {
-                    "signatureBytes": 8, "verificationCompressions": 16,
+                    "signatureBytes": 8, "verificationCycles": 16000,
                     "contractCommit": "test-contract", "verified": True}})
             finally:
                 os.chdir(previous)

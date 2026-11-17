@@ -87,6 +87,36 @@ bridges and conditional certificate assembly. Its required machine-refinement,
 block-count, cycle, security and termination hypotheses have not been proved.
 The images and successful diagnostics do not supply a competition certificate.
 
+## Compiled HASH slice proof
+
+```sh
+lake --dir .cache/reference-build build ShrincsGolfCandidate.ShrincsHashSliceExecution
+```
+
+`ShrincsRv` connects symbolic ordinary steps to the current contest interpreter,
+including memory checks and the 300-cycle HASH-block charge. `ShrincsRvPath`
+follows fixed-size loops only when their branch targets are known; its soundness
+theorem requires all generated memory obligations. `ShrincsRvTactic` produces
+execution witnesses whose equalities are checked by kernel reflexivity.
+
+`ShrincsHashSlice` proves the actual keygen image's inlined raw helper for a
+16-byte value and SP `0x10000`: PCs `0x14f0` through `0x1594`, with HASH at
+`0x1574` and continuation at `0x1598`. All 42 prepared payload bytes, the domain
+byte and the complete 256-bit oracle answer remain symbolic. The request is
+exactly the domain byte, little-endian length 42, payload and zero padding.
+The image copies all 32 answer bytes into the output buffer.
+
+`ShrincsHashSliceExecution.execute_from_state` proves exact equality of oracle
+computations for arbitrary continuation fuel under the stated PC, SP and length
+preconditions. `execute_prefix` reaches the continuation after 588 instructions,
+with exactly 887 cycles and one compression. The prefix is `unfinished` because
+the caller continues; it does not execute HALT. `result_buffer`, `result_pc`
+and `result_sp` specify its output and continuation state.
+
+This closes one compiled slice, not all helper instances. Call-site reachability,
+other payload sizes and stack positions, parent `tweak` encoding/packing, whole
+program refinement, security and final certificate obligations remain open.
+
 ## Security proof foundations
 
 After the staging setup above, check the security modules with:

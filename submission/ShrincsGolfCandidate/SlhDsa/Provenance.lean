@@ -8,7 +8,7 @@ The submission import allowlist does not expose HashSig. These source modules ar
 included as ordinary, kernel-checked ShrincsGolfCandidate modules without changing the
 verifier or trust policy. Their Apache-2.0 copyright headers are preserved.
 
-Only transformations: remove the `module` header and `@[expose] public section`,
+Only transformations: remove the `module` header and `@[expose] public section` / `public section`,
 change `public import` to `import`, and redirect HashSig.SLHDSA imports to
 ShrincsGolfCandidate.SlhDsa. Declaration bodies and proofs are unchanged.
 
@@ -78,6 +78,9 @@ Source-file and transformed-file SHA-256 digests:
 * WotsEncoding.lean
   source: db2d0bb8035311731df92b48b5ed9c3ec0a21b2573705d7b8e6cc302caf2adbe
   local:  eee1060732c6e04a8f3c103697cf9392a2742fb2615a4c4c7e932f111a5d75ca
+* WotsInjectivity.lean
+  source: 0df2f82e48cf2278c2916daeed6a7a8b711a192cdf8c6d24012800279c10ff20
+  local:  a71c1edf3bdaefd8ab27c8e4a26bffc6331bfdc05d56dcdd53861f7efdbe50ac
 * Xmss.lean
   source: 9de328effc162b37f84c2e2ee33637d9f92c98d1658c671920252da19ca7848a
   local:  40fe5b1545645e43dbbcf1288f838800da4e405395a40fcb8091c627190c5ba8

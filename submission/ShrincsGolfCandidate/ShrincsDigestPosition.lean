@@ -93,4 +93,3 @@ theorem positions_after (s : RiscvZkvm.Rv64.MachineState) (answer : BitVec 256) 
 end ShrincsGolfCandidate.ShrincsDigestPosition
 
 #print axioms ShrincsGolfCandidate.ShrincsDigestPosition.positions_after
-

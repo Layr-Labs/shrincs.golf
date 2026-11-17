@@ -1,7 +1,7 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.ShrincsCertification
 import ShrincsGolfCandidate.ShrincsSplitExperiment
-import ShrincsGolfCandidate.ShrincsXmssSecurity
+import ShrincsGolfCandidate.ShrincsHypertreeSecurity
 
 namespace ShrincsGolf.Challenge
 

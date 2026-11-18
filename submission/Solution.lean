@@ -7,7 +7,8 @@ import ShrincsGolfCandidate.ShrincsHypertreeTranscript
 import ShrincsGolfCandidate.ShrincsAdaptiveTargets
 import ShrincsGolfCandidate.ShrincsVerifyExit
 import ShrincsGolfCandidate.ShrincsForsRootsHash
-import ShrincsGolfCandidate.ShrincsWotsChainLoad
+import ShrincsGolfCandidate.ShrincsWotsChainHash
+import ShrincsGolfCandidate.ShrincsWotsChainAdvance
 
 namespace ShrincsGolf.Challenge
 

@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.ShrincsHypertreeTranscript
 import ShrincsGolfCandidate.ShrincsAdaptiveTargets
 import ShrincsGolfCandidate.ShrincsVerifyExit
 import ShrincsGolfCandidate.ShrincsForsRootsHash
-import ShrincsGolfCandidate.ShrincsHypertreeTerminal
+import ShrincsGolfCandidate.ShrincsVerificationCycles
 
 namespace ShrincsGolf.Challenge
 
@@ -34,11 +34,11 @@ theorem certificate_of_obligations
     (refines : ShrincsGolfCandidate.ShrincsCertification.OutputRefines)
     (blocks : ShrincsGolfCandidate.ShrincsCertification.BlockBounds submission
       ShrincsGolfCandidate.ShrincsContract.blockLimit)
-    (cycles : submission.VerificationCycles 11552000)
     (security : submission.Security)
     (termination : submission.Termination) :
     ShrincsGolf.Certificate submission 11552000 :=
-  ShrincsGolfCandidate.ShrincsCertification.assemble refines blocks cycles security termination
+  ShrincsGolfCandidate.ShrincsCertification.assemble refines blocks
+    ShrincsGolfCandidate.ShrincsVerificationCycles.verification_cycles security termination
 
 end ShrincsGolf.Challenge
 

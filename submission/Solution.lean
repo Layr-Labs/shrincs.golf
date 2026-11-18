@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsForsSecurity
 import ShrincsGolfCandidate.ShrincsHypertreeTranscript
 import ShrincsGolfCandidate.ShrincsAdaptiveTargets
 import ShrincsGolfCandidate.ShrincsVerifyExit
-import ShrincsGolfCandidate.ShrincsForsAuthSiblings
+import ShrincsGolfCandidate.ShrincsForsAuthRoot
 
 namespace ShrincsGolf.Challenge
 

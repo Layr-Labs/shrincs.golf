@@ -7,8 +7,8 @@ import ShrincsGolfCandidate.ShrincsHypertreeTranscript
 import ShrincsGolfCandidate.ShrincsAdaptiveTargets
 import ShrincsGolfCandidate.ShrincsVerifyExit
 import ShrincsGolfCandidate.ShrincsForsRootsHash
-import ShrincsGolfCandidate.ShrincsXmssAuthCaller
-import ShrincsGolfCandidate.ShrincsXmssAuthCall
+import ShrincsGolfCandidate.ShrincsFirstXmssLayer
+import ShrincsGolfCandidate.ShrincsLayerAdvance
 
 namespace ShrincsGolf.Challenge
 

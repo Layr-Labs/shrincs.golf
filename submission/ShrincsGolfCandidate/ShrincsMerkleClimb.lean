@@ -65,5 +65,30 @@ theorem climb_snoc {Y : Type} {m : Type → Type} [Monad m]
         List.Vector.head, List.Vector.tail, h, if_false]
       rw [hodd]
 
+theorem climb_nil {Y : Type} {m : Type → Type} [Monad m]
+    (nodeHash : Nat → Nat → Y → Y → m Y) (idx : Nat) (node : Y) :
+    climbM nodeHash idx node [] = pure node := rfl
+
+theorem climb_cons {Y : Type} {m : Type → Type} [Monad m] [LawfulMonad m]
+    (nodeHash : Nat → Nat → Y → Y → m Y) (idx : Nat) (node sibling : Y) (auth : List Y) :
+    climbM nodeHash idx node (sibling :: auth) = (do
+      let parent ← if idx % 2 = 0 then nodeHash 1 (idx / 2) node sibling
+        else nodeHash 1 (idx / 2) sibling node
+      climbM (fun z t => nodeHash (z+1) t) (idx / 2) parent auth) := by
+  induction auth using List.reverseRecOn with
+  | nil =>
+    have h := climb_snoc nodeHash idx node sibling []
+    simpa only [List.nil_append, List.length_nil, Nat.pow_zero, Nat.div_one,
+      Nat.zero_add, Nat.pow_one, climb_nil, pure_bind, bind_pure] using h
+  | append_singleton rest last ih =>
+    rw [← List.cons_append, climb_snoc, ih]
+    simp only [climb_snoc, List.length_cons]
+    have hdiv (n : Nat) : idx / 2 / 2^n = idx / 2^(n+1) := by
+      rw [Nat.div_div_eq_div_mul, Nat.pow_succ']
+    simp only [hdiv]
+    by_cases hp : idx % 2 = 0 <;> simp only [hp, if_true, if_false, bind_assoc]
+
 end ShrincsGolfCandidate.ShrincsMerkleClimb
 #print axioms ShrincsGolfCandidate.ShrincsMerkleClimb.climb_snoc
+
+#print axioms ShrincsGolfCandidate.ShrincsMerkleClimb.climb_cons

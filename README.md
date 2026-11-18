@@ -6,7 +6,7 @@ bounds in Lean 4. Submit three RV64IM programs: keygen, sign, and verify. The Yu
 
 [RULES.md](RULES.md) specifies the contract, submission format, and required proofs.
 [AGENTS.md](AGENTS.md) gives repository instructions for coding agents.
-The contract source is in `SigGolf/`, and `verifier/` checks submissions.
+The contract source is in `ShrincsGolf/`, and `verifier/` checks submissions.
 Verification results identify the repository commit used as the contract.
 
 ## Develop and submit
@@ -24,7 +24,7 @@ python3 scripts/run.py
 ```
 
 Setup installs elan through a pinned installer, selects the toolchain in
-[`lean-toolchain`](lean-toolchain), builds the verifier tools and trusted `SigGolf`
+[`lean-toolchain`](lean-toolchain), builds the verifier tools and trusted `ShrincsGolf`
 library, and checks host prerequisites. Develop against this repository's
 [`lake-manifest.json`](lake-manifest.json) and [`lakefile.lean`](lakefile.lean).
 The host needs Go 1.24+, Landlock, and user systemd with the required namespace
@@ -51,7 +51,7 @@ to `scripts/score.json`. Failed verification produces no score.
 Build the contract and its regression checks after setup:
 
 ```sh
-lake build SigGolf SigGolfTests
+lake build ShrincsGolf ShrincsGolfTests
 python3 -m unittest discover -s verifier/tests -p 'test_*.py'
 ```
 

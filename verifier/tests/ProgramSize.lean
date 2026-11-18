@@ -1,9 +1,9 @@
-import SigGolf
+import ShrincsGolf
 
 /-! Regression for the measured property used by Challenge.algorithm_bytes.
 Run with `lake env lean verifier/tests/ProgramSize.lean`. -/
 namespace ProgramSizeTest
-open SigGolf
+open ShrincsGolf
 
 def fixture : Submission where
   sizes := { signature := 8 }

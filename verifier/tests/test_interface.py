@@ -22,9 +22,9 @@ class InterfaceTests(unittest.TestCase):
         config = json.loads((ROOT / "verifier/comparator.json").read_text())
         names = re.findall(r"^theorem (\w+)", template, re.MULTILINE)
         self.assertEqual(config["theorem_names"],
-                         ["SigGolf.Challenge." + name for name in names])
+                         ["ShrincsGolf.Challenge." + name for name in names])
         self.assertEqual(names, ["signature_bytes", "layout_offsets", "algorithm_bytes", "certificate"])
-        self.assertEqual(config["definition_names"], ["SigGolf.Challenge.submission"])
+        self.assertEqual(config["definition_names"], ["ShrincsGolf.Challenge.submission"])
 
     def test_yukon_score_reports_total_verification_cycles(self):
         report = {"status": "verified", "claim": {"S": 8, "C": 1600, "A": 12,

@@ -9,7 +9,8 @@ import ShrincsGolfCandidate.ShrincsVerifyExit
 import ShrincsGolfCandidate.ShrincsForsRootsHash
 import ShrincsGolfCandidate.ShrincsVerificationCycles
 import ShrincsGolfCandidate.ShrincsMachineResources
-import ShrincsGolfCandidate.ShrincsSignLeafChains
+import ShrincsGolfCandidate.ShrincsSignLeafExecution
+import ShrincsGolfCandidate.ShrincsSignPairExecution
 
 namespace ShrincsGolf.Challenge
 

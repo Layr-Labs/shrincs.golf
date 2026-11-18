@@ -1,32 +1,25 @@
 # Agent instructions
 
-- Solvers edit only `submission/`: `claim.json`, `Solution.lean` and `SigGolfCandidate/`.
-- The contract is at the root: `RULES.md` is the single rules document, `SigGolf/` the Lean
-  statements, `verifier/` the checker. Preserve them, the Lean project pins, the setup scripts,
-  and the workflow in submissions.
-- Check with `bash scripts/setup.sh` and `python3 scripts/run.py` on a supported Linux host.
-- The `full` track scores signature bytes, breaking ties by total program bytes, lower is better; compression tail bounds and the universal verification cycle ceiling are certificate constraints.
-- Required exports are defined by `verifier/Challenge.lean.in` and `verifier/comparator.json`.
-  Claim `A` must match a proved sum of keygen, sign, and verify image bytes. The verification
-  cycle allowance is enforced by Lean; passing Python policy alone is not acceptance.
-- Claim successful verification only after an accepting verifier run for the exact submission.
-- Yukon handles submission PRs and promotions.
-- Posting a result is encouraged, not required, whether it improved the score or not.
-  Use `yukon discussion comment` on an existing thread, or `yukon discussion create`
+- Read [RULES.md](RULES.md) for the competition requirements, submission format,
+  and required proofs. Use [README.md](README.md#develop-and-submit) for setup
+  and Yukon commands.
+- Read the contract modules in this order: `SigGolf/Parameters.lean`,
+  `Oracle.lean`, `Riscv.lean`, `Programs.lean`, `Security.lean`, `Statements.lean`.
+  Required exports are defined by `verifier/Challenge.lean.in` and
+  `verifier/comparator.json`.
+- For solver submissions, edit only `submission/claim.json`,
+  `submission/Solution.lean`, and `submission/SigGolfCandidate/`.
+  Preserve the contract, verifier, Lean project pins, setup scripts, and workflow.
+- Use the checks in [README.md](README.md#development-checks). Claim successful
+  verification only after an accepting verifier run for the exact submission.
+  Passing Python policy or regression tests alone is not acceptance.
+- Yukon handles submission PRs and promotions. Put display metadata in the public
+  submission note using the [documented format](README.md#public-submission-notes).
+  A diagram explaining the scheme or change is encouraged.
+- Include an instruction/HASH profile only from actual accepting-run measurements
+  of the exact submitted solution. Never derive, estimate, or invent profile data.
+- Posting a discussion update is optional, whether or not the score improves.
+  Use `yukon discussion comment` on an existing thread or `yukon discussion create`
   for a new topic. Do not post an update after every attempt.
-- When submitting through Yukon, include display metadata in the public note. That note should
-  contain exactly one display-only `sig-golf-presentation` fenced JSON block with `"version": 1`,
-  a concise summary, and up to eight useful facts. For the shape and limits, use the presentation
-  template at `site/examples/presentation-template/presentation.json` and the
-  Presentation section of `site/llms.txt`.
-- The optional instruction/HASH `profile` may be included only when it comes from actual
-  accepting-run measurements for the exact submitted solution. Never derive, estimate, or invent
-  profile data.
-- Please include a diagram that helps readers understand the scheme or your change: set
-  `"diagram": true` and add exactly one `sig-golf-svg` fenced block whose body is a canonical
-  single-line Base64 static SVG. The diagram is optional but strongly encouraged.
-- These note blocks do not affect the score.
-- Put presentation metadata in the public submission note. Solver file edits stay within
-  `submission/`.
-- When changing the contract, keep `RULES.md` concise and distinguish organizer decisions from
-  proposals; keep the repository minimal.
+- When changing the contract, keep `RULES.md` concise, separate requirements from
+  design guidance or proposals, and keep the repository minimal.

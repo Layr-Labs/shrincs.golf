@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.ShrincsAdaptiveTargets
 import ShrincsGolfCandidate.ShrincsVerifyExit
 import ShrincsGolfCandidate.ShrincsForsRootsHash
 import ShrincsGolfCandidate.ShrincsVerificationCycles
-import ShrincsGolfCandidate.ShrincsKeygenTreeExecution
+import ShrincsGolfCandidate.ShrincsMachineResources
 
 namespace ShrincsGolf.Challenge
 
@@ -33,13 +33,17 @@ theorem algorithm_bytes :
 bridge is not the unconditional `certificate` required by the verifier. -/
 theorem certificate_of_obligations
     (refines : ShrincsGolfCandidate.ShrincsCertification.OutputRefines)
-    (blocks : ShrincsGolfCandidate.ShrincsCertification.BlockBounds submission
-      ShrincsGolfCandidate.ShrincsContract.blockLimit)
+    (signBlocks : ∀ hash (input : ShrincsGolf.Input submission.sizes .sign),
+      (evalWithAnswerFn hash (submission.run .sign input)).compressions ≤
+        ShrincsGolfCandidate.ShrincsContract.blockLimit .sign)
     (security : submission.Security)
-    (termination : submission.Termination) :
+    (signTermination : ∀ hash (input : ShrincsGolf.Input submission.sizes .sign),
+      (evalWithAnswerFn hash (submission.run .sign input)).cycles < ShrincsGolf.CYCLE_LIMIT) :
     ShrincsGolf.Certificate submission 11552000 :=
-  ShrincsGolfCandidate.ShrincsCertification.assemble refines blocks
-    ShrincsGolfCandidate.ShrincsVerificationCycles.verification_cycles security termination
+  ShrincsGolfCandidate.ShrincsCertification.assemble refines
+    (ShrincsGolfCandidate.ShrincsMachineResources.block_bounds signBlocks)
+    ShrincsGolfCandidate.ShrincsVerificationCycles.verification_cycles security
+    (ShrincsGolfCandidate.ShrincsMachineResources.termination signTermination)
 
 end ShrincsGolf.Challenge
 

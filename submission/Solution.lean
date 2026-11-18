@@ -1,9 +1,9 @@
-import SigGolf
-import SigGolfCandidate.Merge124
+import ShrincsGolf
+import ShrincsGolfCandidate.Merge124
 
-namespace SigGolf.Challenge
+namespace ShrincsGolf.Challenge
 
-def submission : SigGolf.Submission := SigGolfCandidate.Transfer.currentOf SigGolfCandidate.T3M.Paired.submission
+def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.Transfer.currentOf ShrincsGolfCandidate.T3M.Paired.submission
 
 theorem signature_bytes : submission.sizes.signature = 5195 := rfl
 
@@ -15,16 +15,16 @@ theorem layout_offsets : submission.layout =
   { message := 26144, secretKey := 128, publicKey := 160,
     cache := 524288, signature := 28672, witness := 4128 } := rfl
 
-theorem certificate : SigGolf.Certificate submission 6981 := by
-  exact SigGolfCandidate.Packaging.certificate_ready
+theorem certificate : ShrincsGolf.Certificate submission 6981 := by
+  exact ShrincsGolfCandidate.Packaging.certificate_ready
 
-end SigGolf.Challenge
+end ShrincsGolf.Challenge
 
-#print axioms SigGolf.Challenge.signature_bytes
-#print axioms SigGolf.Challenge.witness_bytes
-#print axioms SigGolf.Challenge.cache_bytes
-#print axioms SigGolf.Challenge.layout_offsets
-#print axioms SigGolf.Challenge.certificate
+#print axioms ShrincsGolf.Challenge.signature_bytes
+#print axioms ShrincsGolf.Challenge.witness_bytes
+#print axioms ShrincsGolf.Challenge.cache_bytes
+#print axioms ShrincsGolf.Challenge.layout_offsets
+#print axioms ShrincsGolf.Challenge.certificate
 
 /- M0 with the promoted cap-776 signer and its Route C certificate.
    Verify image: P2c + P5 + landing fix. Accepting runs save 10 cycles.

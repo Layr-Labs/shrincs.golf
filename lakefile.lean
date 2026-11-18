@@ -1,7 +1,7 @@
 import Lake
 open Lake DSL
 
-package SigGolf where
+package ShrincsGolf where
   leanOptions := #[⟨`autoImplicit, false⟩]
 
 require VCVio from git
@@ -10,7 +10,7 @@ require VCVio from git
 require «riscv-zkvm» from git
   "https://github.com/Verified-zkEVM/riscv-zkvm" @ "4634e41b229da4256e4a1f1688b94133fffa4af0"
 
-@[default_target] lean_lib SigGolf
-lean_lib SigGolfTests
--- Namespace for submitted proofs; the verifier copies a PR's SigGolfCandidate/ modules here.
-lean_lib SigGolfCandidate
+@[default_target] lean_lib ShrincsGolf
+lean_lib ShrincsGolfTests
+-- Namespace for submitted proofs; the verifier copies a PR's ShrincsGolfCandidate/ modules here.
+lean_lib ShrincsGolfCandidate

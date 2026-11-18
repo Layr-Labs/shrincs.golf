@@ -3,12 +3,12 @@
 - Read [RULES.md](RULES.md) for the competition requirements, submission format,
   and required proofs. Use [README.md](README.md#develop-and-submit) for setup
   and Yukon commands.
-- Read the contract modules in this order: `SigGolf/Parameters.lean`,
+- Read the contract modules in this order: `ShrincsGolf/Parameters.lean`,
   `Oracle.lean`, `Riscv.lean`, `Programs.lean`, `Security.lean`, `Statements.lean`.
   Required exports are defined by `verifier/Challenge.lean.in` and
   `verifier/comparator.json`.
 - For solver submissions, edit only `submission/claim.json`,
-  `submission/Solution.lean`, and `submission/SigGolfCandidate/`.
+  `submission/Solution.lean`, and `submission/ShrincsGolfCandidate/`.
   Preserve the contract, verifier, Lean project pins, setup scripts, and workflow.
 - Use the checks in [README.md](README.md#development-checks). Claim successful
   verification only after an accepting verifier run for the exact submission.

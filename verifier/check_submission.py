@@ -18,8 +18,8 @@ MEMORY_BYTES = 1 << 24
 CLAIM_KEYS = {"S", "C", "A", "layout"}
 LAYOUT_KEYS = ("message", "secret_key", "public_key", "signature")
 ALLOWED_LIBRARIES = ("Mathlib", "ToMathlib", "VCVio", "RiscvZkvm", "Batteries", "Lean", "Init", "Std")
-ALLOWED_CONTRACT = {"SigGolf", "SigGolf.Parameters", "SigGolf.Oracle", "SigGolf.Riscv",
-                    "SigGolf.Programs", "SigGolf.Security", "SigGolf.Statements"}
+ALLOWED_CONTRACT = {"ShrincsGolf", "ShrincsGolf.Parameters", "ShrincsGolf.Oracle", "ShrincsGolf.Riscv",
+                    "ShrincsGolf.Programs", "ShrincsGolf.Security", "ShrincsGolf.Statements"}
 
 
 def strip_comments(source: str) -> str:
@@ -120,13 +120,13 @@ def check(root: Path) -> dict:
             errors.append(f"{rel}: symlinks and special files are forbidden")
             continue
         if path.is_dir():
-            if rel.parts[0] != "SigGolfCandidate":
-                errors.append(f"{rel}: only SigGolfCandidate/ may contain modules")
+            if rel.parts[0] != "ShrincsGolfCandidate":
+                errors.append(f"{rel}: only ShrincsGolfCandidate/ may contain modules")
             continue
         if rel.as_posix() not in {"Solution.lean", "claim.json"} and not (
-            rel.parts[0] == "SigGolfCandidate" and path.suffix == ".lean" and
+            rel.parts[0] == "ShrincsGolfCandidate" and path.suffix == ".lean" and
             all(MODULE.fullmatch(part) for part in rel.with_suffix("").parts)):
-            errors.append(f"{rel}: only Solution.lean, claim.json, and SigGolfCandidate modules are admitted")
+            errors.append(f"{rel}: only Solution.lean, claim.json, and ShrincsGolfCandidate modules are admitted")
             continue
         size = path.stat().st_size
         total += size

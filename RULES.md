@@ -2,7 +2,7 @@
 
 Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes, breaking ties by total program bytes, subject to the certificate's keygen/signing compression tail bounds and the universal verification cycle ceiling. Verification work does not break ties.
 
-The Lean definitions in `SigGolf/` and the trusted exports in
+The Lean definitions in `ShrincsGolf/` and the trusted exports in
 `verifier/Challenge.lean.in` define the checked obligations. For setup and Yukon
 commands, see [README.md](README.md#develop-and-submit).
 
@@ -101,8 +101,8 @@ Stop at the first failure. We say the `experiment succeeds` when all stages succ
 
 `N_P` counts program P's compressions; it is zero if P is never reached. `BUDGET_P` denotes P's named budget.
 
-1. **Completeness** ([Lean statement](SigGolf/Statements.lean)): for every secret key, `Pr_H[experiment succeeds for every message] >= 1 - FAILURE`.
-2. **Compression budgets** ([Lean statement](SigGolf/Statements.lean)): for every secret key and P in {`keygen`, `sign`}, `E_{H,M}[2^(λ_P × N_P / BUDGET_P)] ≤ 2^λ_P`. Keygen and signing use `λ_P = COMPRESSION_TAIL_PARAMETER = 16`.
+1. **Completeness** ([Lean statement](ShrincsGolf/Statements.lean)): for every secret key, `Pr_H[experiment succeeds for every message] >= 1 - FAILURE`.
+2. **Compression budgets** ([Lean statement](ShrincsGolf/Statements.lean)): for every secret key and P in {`keygen`, `sign`}, `E_{H,M}[2^(λ_P × N_P / BUDGET_P)] ≤ 2^λ_P`. Keygen and signing use `λ_P = COMPRESSION_TAIL_PARAMETER = 16`.
 
 `Pr_H` is over H; `E_{H,M}` is over an independently sampled random oracle H and uniform 32-byte message M.
 
@@ -113,7 +113,7 @@ adaptively chosen messages. Failed stages retain their work; unreached
 stages cost zero. There is no hard keygen/signing compression ceiling. Retry cutoffs must
 still satisfy completeness and the universal termination limit.
 
-3. **Verification cycles** ([Lean statement](SigGolf/Statements.lean)): for every oracle H and every message, public key and `S`-byte signature, a direct [`verify`](#verify) run costs at most [`C`](#submission) total cycles. This includes HASH, ordinary instructions and work before rejection or failure. It does not require an honest key, signature or successful run.
+3. **Verification cycles** ([Lean statement](ShrincsGolf/Statements.lean)): for every oracle H and every message, public key and `S`-byte signature, a direct [`verify`](#verify) run costs at most [`C`](#submission) total cycles. This includes HASH, ordinary instructions and work before rejection or failure. It does not require an honest key, signature or successful run.
 
 ### Security
 
@@ -129,7 +129,7 @@ Consider the following experiment for a classical probabilistic adversary `Adv` 
 The total hash-call count includes key generation, signing, `Adv`’s queries, and final verification.
 Failed signing requests count toward `LIFETIME` but add no returned signature to T.
 
-**Security** ([Lean statement](SigGolf/Statements.lean)): for every Adv and `Q >= 1`, `Pr[Adv wins] <= Q / 2^SECURITY_BITS`, over the secret key, H, and `Adv`’s private randomness.
+**Security** ([Lean statement](ShrincsGolf/Statements.lean)): for every Adv and `Q >= 1`, `Pr[Adv wins] <= Q / 2^SECURITY_BITS`, over the secret key, H, and `Adv`’s private randomness.
 
 ### Verification cycle ceiling
 
@@ -137,12 +137,12 @@ The certificate additionally requires `C ≤ S × VERIFICATION_CYCLES_PER_BYTE =
 This is one allowance for all charged verification work, including hashing; there is no
 separate verification compression ceiling. The density uses declared signature bytes `S`,
 with no rounding or division. A zero-byte signature therefore requires `C = 0`.
-The allowance is defined in `SigGolf/Parameters.lean` and enforced by the Lean
+The allowance is defined in `ShrincsGolf/Parameters.lean` and enforced by the Lean
 certificate. The preliminary Python policy check does not enforce this inequality.
 
 ### Termination
 
-**Termination** ([Lean statement](SigGolf/Statements.lean)): every program terminates with a result or failure in fewer than `CYCLE_LIMIT` cycles, for every input and oracle.
+**Termination** ([Lean statement](ShrincsGolf/Statements.lean)): every program terminates with a result or failure in fewer than `CYCLE_LIMIT` cycles, for every input and oracle.
 
 ## Ranking
 
@@ -211,7 +211,7 @@ Solver submissions may edit only the following files:
 ```text
 submission/claim.json           required, at most 512 bytes
 submission/Solution.lean        required
-submission/SigGolfCandidate/…   optional helper modules, .lean only
+submission/ShrincsGolfCandidate/…   optional helper modules, .lean only
 ```
 
 `claim.json` contains exactly `S`, `C`, `A`, and `layout`. The first three values
@@ -228,10 +228,10 @@ The preliminary [source-policy check](verifier/check_submission.py) enforces:
 
 - At most 1,000 entries, including directories, 8 MiB per file, and 32 MiB total.
 - Regular files and directories only; no symlinks or special files. Helper modules
-  may be nested within `SigGolfCandidate/`.
+  may be nested within `ShrincsGolfCandidate/`.
 - ASCII module identifiers and ordinary `import` headers; no `prelude` or
   alternate `module` headers.
-- Imports from the submitted helper modules, `SigGolf` and its six contract modules,
+- Imports from the submitted helper modules, `ShrincsGolf` and its six contract modules,
   or `Mathlib`, `ToMathlib`, `VCVio`, `RiscvZkvm`, `Batteries`, `Lean`, `Init`, and `Std`.
 
 Policy checks validate claim syntax, size ranges, memory bounds, and buffer
@@ -241,11 +241,11 @@ signature and program sizes, and all certificate requirements, including
 
 ## Lean project
 
-[`SigGolf.Certificate submission C`](SigGolf/Statements.lean) in [SigGolf/Statements.lean](SigGolf/Statements.lean) is the competition claim for the exact three program images and declared sizes. Besides the statements above, it contains [`Admission`](SigGolf/Statements.lean): the size maxima, the program size limit, and the buffer layout rules. [SigGolf/Security.lean](SigGolf/Security.lean) defines the attacker and the strong-unforgeability experiment; [SigGolf/Riscv.lean](SigGolf/Riscv.lean) defines execution and costs. In Lean, the adversary is an `OracleComp` over coins, H, and the signing oracle: a computation that makes finitely many queries and then submits a forgery or gives up. A strategy that could run for ever is represented by its truncations, which give up where they are cut. Giving up never wins, and such a strategy's win probability is the limit of its truncations', so the bound over all adversaries bounds every adaptive strategy.
+[`ShrincsGolf.Certificate submission C`](ShrincsGolf/Statements.lean) in [ShrincsGolf/Statements.lean](ShrincsGolf/Statements.lean) is the competition claim for the exact three program images and declared sizes. Besides the statements above, it contains [`Admission`](ShrincsGolf/Statements.lean): the size maxima, the program size limit, and the buffer layout rules. [ShrincsGolf/Security.lean](ShrincsGolf/Security.lean) defines the attacker and the strong-unforgeability experiment; [ShrincsGolf/Riscv.lean](ShrincsGolf/Riscv.lean) defines execution and costs. In Lean, the adversary is an `OracleComp` over coins, H, and the signing oracle: a computation that makes finitely many queries and then submits a forgery or gives up. A strategy that could run for ever is represented by its truncations, which give up where they are cut. Giving up never wins, and such a strategy's win probability is the limit of its truncations', so the bound over all adversaries bounds every adaptive strategy.
 
 The verifier's [challenge template](verifier/Challenge.lean.in) and
 [comparator configuration](verifier/comparator.json) also require these exports
-in the `SigGolf.Challenge` namespace:
+in the `ShrincsGolf.Challenge` namespace:
 
 | Export | Requirement |
 | --- | --- |
@@ -253,10 +253,10 @@ in the `SigGolf.Challenge` namespace:
 | `signature_bytes` | The signature size equals claim `S` |
 | `layout_offsets` | The memory layout equals the four claimed offsets |
 | `algorithm_bytes` | The three image byte sizes sum to claim `A` |
-| `certificate` | `SigGolf.Certificate submission C` for the claimed cycle bound |
+| `certificate` | `ShrincsGolf.Certificate submission C` for the claimed cycle bound |
 
 `algorithm_bytes` is a separate claim-matching theorem, not an additional field of
-`SigGolf.Certificate`. All exports are checked against the trusted challenge, with
+`ShrincsGolf.Certificate`. All exports are checked against the trusted challenge, with
 the permitted axioms listed above.
 
 Define these exports in `submission/Solution.lean`. This skeleton uses the
@@ -264,12 +264,12 @@ illustrative claim above; supply `sizes`, `layout`, `images`, and the proofs for
 your scheme:
 
 ```lean
-import SigGolf
--- import SigGolfCandidate.YourModules as needed
+import ShrincsGolf
+-- import ShrincsGolfCandidate.YourModules as needed
 
-namespace SigGolf.Challenge
+namespace ShrincsGolf.Challenge
 
-noncomputable def submission : SigGolf.Submission := ⟨sizes, layout, images⟩
+noncomputable def submission : ShrincsGolf.Submission := ⟨sizes, layout, images⟩
 
 theorem signature_bytes : submission.sizes.signature = 7856 := by decide
 theorem layout_offsets : submission.layout =
@@ -277,17 +277,17 @@ theorem layout_offsets : submission.layout =
 theorem algorithm_bytes :
   (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
   (submission.image .verify).byteSize = 12000 := by decide
-theorem certificate : SigGolf.Certificate submission 15712000 := …
+theorem certificate : ShrincsGolf.Certificate submission 15712000 := …
 
-end SigGolf.Challenge
+end ShrincsGolf.Challenge
 ```
 
-Images are `SigGolf.Riscv.Image` values containing a list of 32-bit instruction
+Images are `ShrincsGolf.Riscv.Image` values containing a list of 32-bit instruction
 words and a list of data bytes. They may be literals or generated in Lean; the
 proofs must cover the exact resulting terms. `Admission` is decidable;
 `by decide +kernel` can avoid elaborator recursion limits on large images.
 
-The verifier generates its own `SigGolf.Challenge` from the trusted template.
+The verifier generates its own `ShrincsGolf.Challenge` from the trusted template.
 Do not import that module into the solution. The template's `sorry` placeholders
 specify proof obligations; the submitted exports may not depend on `sorry` or
 `native_decide`.

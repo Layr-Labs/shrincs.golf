@@ -183,7 +183,7 @@
       "configFile": "lakefile.lean"
     }
   ],
-  "name": "SigGolf",
+  "name": "ShrincsGolf",
   "lakeDir": ".lake",
   "fixedToolchain": false
 }

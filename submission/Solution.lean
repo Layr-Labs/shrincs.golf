@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.ShrincsAdaptiveTargets
 import ShrincsGolfCandidate.ShrincsVerifyExit
 import ShrincsGolfCandidate.ShrincsForsRootsHash
 import ShrincsGolfCandidate.ShrincsVerificationCycles
-import ShrincsGolfCandidate.ShrincsKeygenEndpoint
+import ShrincsGolfCandidate.ShrincsKeygenLeafExecution
 
 namespace ShrincsGolf.Challenge
 

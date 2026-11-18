@@ -55,5 +55,30 @@ theorem return_pc (s : MachineState) (a : BitVec 256) : (returned s a).pc = 5196
 theorem return_stack (s : MachineState) (a : BitVec 256) :
     (returned s a).getReg .x2 = 16776288 := rfl
 
+theorem hash_words (s : MachineState) (a : BitVec 256) (i : Fin 2) :
+    (afterHash s a).getMem (BitVec.ofNat 64 (16775608 + 8*i.val)) =
+      a.extractLsb' (64*i.val) 64 := by
+  change ((((ShrincsForsRootsHelper.frame.res.toState s).setMem 16775608#64
+    (a.extractLsb' 0 64)).setMem 16775616#64 (a.extractLsb' 64 64)).setMem
+    16775624#64 (a.extractLsb' 128 64) |>.setMem
+    16775632#64 (a.extractLsb' 192 64)).getMem _ = _
+  fin_cases i <;>
+    norm_num only [Nat.reduceMul, Nat.reduceAdd] <;>
+    simp (disch := decide) only [MachineState.getMem_setMem_eq, MachineState.getMem_setMem_ne]
+
+theorem returned_node (s : MachineState) (a : BitVec 256) :
+    (returned s a).getReg .x11 ++ (returned s a).getReg .x10 = a.extractLsb' 0 128 := by
+  unfold returned
+  have hlo (t : MachineState) : (returnNode.res.toState t).getReg .x10 = t.getMem 16775608#64 :=
+    ShrincsVerifyHashReturn.low_result t
+  have hhi (t : MachineState) : (returnNode.res.toState t).getReg .x11 = t.getMem 16775616#64 :=
+    ShrincsVerifyHashReturn.high_result t
+  rw [hhi, hlo]
+  have h0 : (afterHash s a).getMem 16775608#64 = a.extractLsb' 0 64 := hash_words s a ⟨0, by decide⟩
+  have h1 : (afterHash s a).getMem 16775616#64 = a.extractLsb' 64 64 := hash_words s a ⟨1, by decide⟩
+  rw [h0, h1, BitVec.extractLsb'_append_extractLsb'_eq_extractLsb' (by decide)]
+
 end ShrincsGolfCandidate.ShrincsForsRootsReturn
 #print axioms ShrincsGolfCandidate.ShrincsForsRootsReturn.execute_helper
+
+#print axioms ShrincsGolfCandidate.ShrincsForsRootsReturn.returned_node

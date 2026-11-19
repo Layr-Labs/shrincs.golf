@@ -32,7 +32,7 @@ def ORACLE_QUERY_RISCV_CYCLES : Nat := 300
 def VERIFICATION_CYCLES_PER_BYTE : Nat := 2000
 
 namespace Program
-export ShrincsGolf.Program (keygen sign verify budget tailParameter)
+export ShrincsGolf.Program (keygen sign verify budget)
 end Program
 namespace Sizes
 export ShrincsGolf.Sizes (mk signature Valid)
@@ -57,7 +57,7 @@ namespace HonestResult
 export ShrincsGolf.HonestResult (mk success compressions)
 end HonestResult
 namespace Forgery
-export ShrincsGolf.Forgery (signature)
+export ShrincsGolf.Forgery (mk message signature)
 end Forgery
 namespace SigningLog
 export ShrincsGolf.SigningLog (WithinLifetime Contains)
@@ -165,7 +165,7 @@ def Submission.interact (submission : Submission) (secretKey : SecretKey)
 
 def Submission.checkForgery (submission : Submission) (pk : PublicKey)
     (log : SigningLog submission.sizes) : Forgery submission.sizes → OracleComp HashSpec Bool
-  | .signature message signature => do
+  | ⟨message, signature⟩ => do
       let verify ← Submission.run submission .verify (message, pk, signature)
       return verify.output.isSome && decide (¬ log.Contains message signature)
 
@@ -209,8 +209,8 @@ def Submission.CompressionBudgets (submission : Submission) : Prop :=
     expectedValue (do let message ← ($ᵗ Message : ProbComp Message)
                       withRandomOracle (Submission.honest submission secretKey message))
       (fun result => (2 : ENNReal) ^
-        ((program.tailParameter : ℝ) * (result.compressions program : ℝ) / budget))
-      ≤ (2 : ENNReal) ^ program.tailParameter
+        ((COMPRESSION_TAIL_PARAMETER : ℝ) * (result.compressions program : ℝ) / budget))
+      ≤ (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER
 
 /-- **Verification cycles.** Every direct verification input is bounded, including arbitrary
 public keys, messages and signatures, accepted or rejected. Counts HASH and ordinary instructions;

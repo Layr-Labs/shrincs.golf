@@ -1,7 +1,7 @@
 import ShrincsGolf
 
 /-! Regression for the measured property used by Challenge.algorithm_bytes.
-Run with `lake env lean verifier/tests/ProgramSize.lean`. -/
+Imported by `ShrincsGolfTests`, so `lake build ShrincsGolfTests` checks it. -/
 namespace ProgramSizeTest
 open ShrincsGolf
 

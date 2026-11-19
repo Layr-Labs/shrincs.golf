@@ -1,4 +1,5 @@
 import ShrincsGolf
+import ShrincsGolfTests.ProgramSize
 
 namespace ShrincsGolf.Tests
 open OracleComp OracleComp.EvalDist OracleSpec Riscv RiscvZkvm.Rv64

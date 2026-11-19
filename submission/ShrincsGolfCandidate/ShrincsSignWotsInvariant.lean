@@ -6,7 +6,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsIteration
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
-set_option maxHeartbeats 500000
+set_option maxHeartbeats 4000000
 
 structure Invariant (n : Nat) (s : MachineState) : Prop where
   stack : s.getReg .x2 = 16776128

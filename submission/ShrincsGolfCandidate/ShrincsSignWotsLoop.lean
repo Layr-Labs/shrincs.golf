@@ -37,10 +37,12 @@ theorem bounds (hash : Hash) (n i : Nat) (s : MachineState) :
     rw [run]
     split
     · rename_i hi
+      dsimp only
       split
       · rename_i hd
         have hr := ih (i+1) (ShrincsSignWotsIteration.result hash s ⟨i,hi⟩ hd)
         have hc := ShrincsSignWotsIteration.bounds s ⟨i,hi⟩ hd
+        dsimp only
         exact ⟨by omega,by omega,by omega⟩
       · exact ⟨Nat.zero_le _,Nat.zero_le _,Nat.zero_le _⟩
     · exact ⟨Nat.zero_le _,Nat.zero_le _,Nat.zero_le _⟩
@@ -70,6 +72,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
     have hi : i < 35 := by omega
     let j : Fin 35 := ⟨i,hi⟩
     have hd := hs.digits j
+    dsimp only [j] at hd
     have hc := ShrincsSignWotsIteration.bounds s j hd
     have he := ShrincsSignWotsIteration.execute_iteration hash s j hd hp hs.stack hs.counter
       hs.base hs.limit hs.pointer hs.alignment (fuel-ShrincsSignWotsIteration.steps s j hd)
@@ -78,7 +81,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
     simp only [run, dif_pos hi, dif_pos hd]
     by_cases hz : n = 0
     · subst n
-      simp only [run, Nat.add_zero]
+      simp only [run, Nat.add_zero, j]
     · have hp' : (ShrincsSignWotsIteration.result hash s j hd).pc = 6700 := by
         rw [ShrincsSignWotsIteration.result_pc]
         change (if i = 34 then 6840#64 else 6700#64) = 6700

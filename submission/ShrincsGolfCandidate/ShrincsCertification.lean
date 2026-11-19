@@ -142,7 +142,7 @@ theorem candidate_budgets
   · subst budget; decide
   · subst budget; decide
 
-/-- Assembly is available only after proving all five remaining universal facts.
+/-- Assemble the certificate from output correctness, resource bounds, and security.
 The numerical cycle ceiling here is the contract maximum, not a measured run. -/
 theorem assemble (refines : OutputRefines)
     (blocks : BlockBounds ShrincsMachine.submission ShrincsContract.blockLimit)

@@ -30,8 +30,9 @@ abbrev SigningSpec (sizes : Sizes) : OracleSpec Message :=
 /-- The signing oracle's transcript T: each request paired with its answer, failures included. -/
 abbrev SigningLog (sizes : Sizes) := QueryLog (SigningSpec sizes)
 
-inductive Forgery (sizes : Sizes) where
-  | signature (message : Message) (signature : Bytes sizes.signature)
+structure Forgery (sizes : Sizes) where
+  message : Message
+  signature : Bytes sizes.signature
 
 /-- A classical adversary: given the public key, a computation over coins, the hash,
 and signing that ends by submitting a forgery, or by giving up with `none`. It queries coins as
@@ -75,10 +76,10 @@ end SigningLog
 /-- Whether the forgery verifies under the original public key and is fresh with respect to the
 log. -/
 def Submission.checkForgery (submission : Submission) (pk : PublicKey)
-    (log : SigningLog submission.sizes) : Forgery submission.sizes → OracleComp HashSpec Bool
-  | .signature message signature => do
-      let verify ← submission.run .verify (message, pk, signature)
-      return verify.output.isSome && decide (¬ log.Contains message signature)
+    (log : SigningLog submission.sizes) (forgery : Forgery submission.sizes) :
+    OracleComp HashSpec Bool := do
+  let verify ← submission.run .verify (forgery.message, pk, forgery.signature)
+  return verify.output.isSome && decide (¬ log.Contains forgery.message forgery.signature)
 
 /-- The README's security experiment, steps 1 to 4. A win needs at most `LIFETIME` requests and a
 fresh, verified forgery, so making more requests loses instead of being cut off; the best win

@@ -2,6 +2,10 @@
 
 Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes, breaking ties by total program bytes, subject to the certificate's keygen/signing compression tail bounds and the universal verification cycle ceiling. Verification work does not break ties.
 
+The Lean definitions in `SigGolf/` and the trusted exports in
+`verifier/Challenge.lean.in` define the checked obligations. For setup and Yukon
+commands, see [README.md](README.md#develop-and-submit).
+
 ## Submission
 
 1. Three RISC-V program images: [keygen](#keygen), [sign](#sign), and [verify](#verify), including embedded data.
@@ -63,6 +67,10 @@ Checks whether the signature authenticates the message under the public key.
 ### Random oracle
 
 All programs and the [security game](#security)'s adversary share one random oracle H, mapping each input of 64·k bytes (k ≥ 1) to an independent uniform 32-byte answer. Security is proved in Lean in this model and counts calls to H.
+
+H is the cryptographic primitive assumed by the model; the adversary's other
+computation is unrestricted. Programs have no separate source of randomness:
+execution is deterministic for fixed inputs and oracle.
 
 ### RISC-V programs
 
@@ -194,6 +202,42 @@ HASH writes H's 32-byte answer at the output address. Any other `t0` fails.
 - **HASH arguments:** addresses and byte length n are unsigned 64-bit values. The input and output addresses must both be 8-byte aligned, and n must be a nonzero multiple of 64. The input’s n bytes and the output’s 32 bytes must fit entirely in memory.
 - **HASH execution:** read the n input bytes in increasing address order; they are H’s input. Read all input before writing the answer, so buffers may overlap. Preserve registers and advance PC by 4.
 - **Faults:** an encoding outside RV64IM (such as compressed, A, F, D, CSR, or `FENCE.I`), invalid HASH arguments, or any other fault ends the run as a failure; for `verify`, a rejection.
+- **Failure costs:** an invalid fetch or undecodable instruction fails at 0 additional cycles. A failing decoded instruction, invalid HASH arguments, an unknown syscall, or HALT with a nonzero exit code costs 1 cycle and makes no oracle call. Work performed before failure remains charged.
+
+## Preparing a submission
+
+Solver submissions may edit only the following files:
+
+```text
+submission/claim.json           required, at most 512 bytes
+submission/Solution.lean        required
+submission/SigGolfCandidate/…   optional helper modules, .lean only
+```
+
+`claim.json` contains exactly `S`, `C`, `A`, and `layout`. The first three values
+and all four layout offsets are nonnegative integers. Offsets must satisfy the
+[buffer layout requirements](#inputs-and-outputs). The following values are
+illustrative and must match the submitted scheme:
+
+```json
+{"S": 7856, "C": 15712000, "A": 12000,
+ "layout": {"message": 0, "secret_key": 32, "public_key": 64, "signature": 96}}
+```
+
+The preliminary [source-policy check](verifier/check_submission.py) enforces:
+
+- At most 1,000 entries, including directories, 8 MiB per file, and 32 MiB total.
+- Regular files and directories only; no symlinks or special files. Helper modules
+  may be nested within `SigGolfCandidate/`.
+- ASCII module identifiers and ordinary `import` headers; no `prelude` or
+  alternate `module` headers.
+- Imports from the submitted helper modules, `SigGolf` and its six contract modules,
+  or `Mathlib`, `ToMathlib`, `VCVio`, `RiscvZkvm`, `Batteries`, `Lean`, `Init`, and `Std`.
+
+Policy checks validate claim syntax, size ranges, memory bounds, and buffer
+alignment and overlap. The Lean proofs establish the exact images, layout,
+signature and program sizes, and all certificate requirements, including
+`C ≤ 2,000 × S`. Passing policy alone does not certify a submission or produce a score.
 
 ## Lean project
 
@@ -215,10 +259,64 @@ in the `SigGolf.Challenge` namespace:
 `SigGolf.Certificate`. All exports are checked against the trusted challenge, with
 the permitted axioms listed above.
 
-Build the statements and regression checks with `lake build SigGolf SigGolfTests`.
-Dependencies are pinned in `lake-manifest.json`. These files define the requirements;
-they do not certify a particular signature scheme. Submit this benchmark through
-Yukon as described in [README.md](README.md#develop-and-submit).
+Define these exports in `submission/Solution.lean`. This skeleton uses the
+illustrative claim above; supply `sizes`, `layout`, `images`, and the proofs for
+your scheme:
+
+```lean
+import SigGolf
+-- import SigGolfCandidate.YourModules as needed
+
+namespace SigGolf.Challenge
+
+noncomputable def submission : SigGolf.Submission := ⟨sizes, layout, images⟩
+
+theorem signature_bytes : submission.sizes.signature = 7856 := by decide
+theorem layout_offsets : submission.layout =
+  { message := 0, secretKey := 32, publicKey := 64, signature := 96 } := by decide
+theorem algorithm_bytes :
+  (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
+  (submission.image .verify).byteSize = 12000 := by decide
+theorem certificate : SigGolf.Certificate submission 15712000 := …
+
+end SigGolf.Challenge
+```
+
+Images are `SigGolf.Riscv.Image` values containing a list of 32-bit instruction
+words and a list of data bytes. They may be literals or generated in Lean; the
+proofs must cover the exact resulting terms. `Admission` is decidable;
+`by decide +kernel` can avoid elaborator recursion limits on large images.
+
+The verifier generates its own `SigGolf.Challenge` from the trusted template.
+Do not import that module into the solution. The template's `sorry` placeholders
+specify proof obligations; the submitted exports may not depend on `sorry` or
+`native_decide`.
+
+In an isolated environment, the verifier builds and exports the organizer's
+challenge, then builds and exports the solution, compares its required statements
+and definition against the challenge, and replays the proofs through Lean's kernel.
+Use the toolchain in this repository's [`lean-toolchain`](lean-toolchain) and the
+dependencies pinned in this repository's [`lake-manifest.json`](lake-manifest.json).
+See [README.md](README.md#verification-workflow-and-build-caches) for the execution
+environment and resource limits.
+
+## Design guidance
+
+The following considerations help satisfy the requirements above:
+
+- Reject alternate encodings or changes to unused signature bits that would turn
+  a returned signature into a different accepting signature. Strong unforgeability
+  applies even when the message has already been signed.
+- Include all rejection and failure paths in the verification cycle proof.
+  Retry cutoffs in keygen or signing must satisfy termination and the completeness
+  requirement for every message under the same oracle.
+- Plan the security reduction around the 16-byte public key and `Q / 2^127`
+  bound. Use explicit domain separation and account for multiple targets in the
+  reduction; H provides no implicit domain separation.
+- Distinguish hash calls from compressions: one HASH invocation counts once in
+  the security experiment but consumes one compression per 64 input bytes.
+- Derive any signing randomizer deterministically, for example from a
+  domain-separated hash of the secret key and message.
 
 ## Scope
 

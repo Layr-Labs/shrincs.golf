@@ -30,17 +30,14 @@ example : BUDGET_KEYGEN = 395263 ∧ BUDGET_SIGN = 3744996 := by decide
 -- Check the public obligation, including the exponent and its normalization, rather
 -- than just the parameter values.
 example (submission : Submission) (h : submission.CompressionBudgets)
-    (secretKey : SecretKey) (program : Program)
-    (hp : program = .keygen ∨ program = .sign) (budget : Nat)
+    (secretKey : SecretKey) (program : Program) (budget : Nat)
     (hb : program.budget = some budget) :
     expectedValue (do let message ← ($ᵗ Message : ProbComp Message)
                       withRandomOracle (submission.honest secretKey message))
       (fun result => (2 : ENNReal) ^
         (16 * (result.compressions program : ℝ) / budget)) ≤ (2 : ENNReal) ^ 16 := by
   have bound := h secretKey program budget hb
-  rcases hp with rfl | rfl
-  · simpa [Program.tailParameter, COMPRESSION_TAIL_PARAMETER] using bound
-  · simpa [Program.tailParameter, COMPRESSION_TAIL_PARAMETER] using bound
+  simpa [COMPRESSION_TAIL_PARAMETER] using bound
 
 -- The absolute limit still constrains every program and input, including failures.
 example (submission : Submission) (h : submission.Termination)

@@ -81,12 +81,6 @@ def Program.budget : Program → Option Nat
   | .sign => some BUDGET_SIGN
   | .verify => none
 
-/-- Selects λ in `E[2^(λ * N / B)] ≤ 2^λ` for keygen/signing.
-Verification has no moment budget, so its value is unused. -/
-def Program.tailParameter : Program → Nat
-  | .keygen | .sign => COMPRESSION_TAIL_PARAMETER
-  | .verify => 1
-
 /-- The signature size `S`, in bytes. -/
 structure Sizes where
   signature : Nat

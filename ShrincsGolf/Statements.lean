@@ -31,8 +31,8 @@ def Submission.CompressionBudgets (submission : Submission) : Prop :=
     expectedValue (do let message ← ($ᵗ Message : ProbComp Message)
                       withRandomOracle (submission.honest secretKey message))
       (fun result => (2 : ENNReal) ^
-        ((program.tailParameter : ℝ) * (result.compressions program : ℝ) / budget))
-      ≤ (2 : ENNReal) ^ program.tailParameter
+        ((COMPRESSION_TAIL_PARAMETER : ℝ) * (result.compressions program : ℝ) / budget))
+      ≤ (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER
 
 /-- **Verification cycles.** Every direct verification input is bounded, including arbitrary
 public keys, messages and signatures, accepted or rejected. Counts HASH and ordinary instructions;

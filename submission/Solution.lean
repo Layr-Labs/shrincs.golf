@@ -16,6 +16,9 @@ import ShrincsGolfCandidate.ShrincsSignStoreMemory
 import ShrincsGolfCandidate.ShrincsSignLeafCaller
 import ShrincsGolfCandidate.ShrincsSignRootExecution
 import ShrincsGolfCandidate.ShrincsSignForsEntry
+import ShrincsGolfCandidate.ShrincsSignWotsEntry
+import ShrincsGolfCandidate.ShrincsSignWotsSecret
+import ShrincsGolfCandidate.ShrincsSignXmssAuthCaller
 
 namespace ShrincsGolf.Challenge
 

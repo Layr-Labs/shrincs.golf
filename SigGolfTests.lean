@@ -1,7 +1,7 @@
 import SigGolf
 
 namespace SigGolf.Tests
-open OracleComp OracleSpec Riscv RiscvZkvm.Rv64
+open OracleComp OracleComp.EvalDist OracleSpec Riscv RiscvZkvm.Rv64
 
 private def zeroHash : Hash := fun _ => 0
 private def addi (rd rs : Nat) (immediate : Nat) : BitVec 32 :=
@@ -10,18 +10,14 @@ private def acceptImage : Image := ⟨[addi 5 0 1, 0x73], []⟩
 private def hashImage (bytes : Nat) : Image :=
   ⟨[addi 10 0 0, addi 11 0 bytes, addi 12 0 0, 0x73, addi 5 0 1, addi 10 0 0, 0x73], []⟩
 
-/-- A layout with the cache at `0x60` and the signature and witness following it. -/
-private def signatureBase (sizes : Sizes) : Nat := 0x60 + 8 * ((sizes.cache + 7) / 8)
-private def witnessBase (sizes : Sizes) : Nat := signatureBase sizes + 8 * ((sizes.signature + 7) / 8)
-private def standardLayout (sizes : Sizes) : Layout :=
-  { message := 0, secretKey := 0x20, publicKey := 0x40, cache := 0x60,
-    signature := signatureBase sizes, witness := witnessBase sizes }
+/-- Four disjoint buffers; sign writes the signature that verify reads. -/
+private def standardLayout (_sizes : Sizes) : Layout :=
+  { message := 0, secretKey := 0x20, publicKey := 0x40, signature := 0x60 }
 
-private def toySizes : Sizes := ⟨1, 1, 2 ^ 17⟩
+private def toySizes : Sizes := ⟨1⟩
 private def toy : Submission := ⟨toySizes, standardLayout toySizes, fun _ => hashImage 128⟩
 private def movedLayout : Layout :=
-  { message := 0x40000, secretKey := 0x40020, publicKey := 0x40040, cache := 0x50000,
-    signature := 0x80000, witness := 0x81000 }
+  { message := 0x40000, secretKey := 0x40020, publicKey := 0x40040, signature := 0x80000 }
 private def movedToy : Submission := { toy with layout := movedLayout }
 private def runSmall (image : Image) (state : MachineState := initialMachine) : Execution :=
   evalWithAnswerFn zeroHash (execute image 20 state)
@@ -31,37 +27,84 @@ example : Query.blocks ⟨0, 0⟩ = 1 ∧ Query.blocks ⟨1, 0⟩ = 2 := by deci
 -- SLH-DSA-128s reference arithmetic: 512 WOTS leaves, then FORS plus seven layers.
 example : BUDGET_KEYGEN = 512 * (35 * 16 + 10) + 511 ∧
     BUDGET_SIGN = 14 * 4096 * 3 - 14 + 4 + 4 + 7 * BUDGET_KEYGEN := by decide
--- Density is per signature byte, with no 64-byte scaling or witness-size term.
+-- Check the public obligation, including the exponent and its normalization, rather
+-- than just the parameter values.
+example (submission : Submission) (h : submission.CompressionBudgets)
+    (secretKey : SecretKey) (program : Program)
+    (hp : program = .keygen ∨ program = .sign) (budget : Nat)
+    (hb : program.budget = some budget) :
+    expectedValue (do let message ← ($ᵗ Message : ProbComp Message)
+                      withRandomOracle (submission.honest secretKey message))
+      (fun result => (2 : ENNReal) ^
+        (16 * (result.compressions program : ℝ) / budget)) ≤ (2 : ENNReal) ^ 16 := by
+  have bound := h secretKey program budget hb
+  rcases hp with rfl | rfl
+  · simpa [Program.tailParameter, COMPRESSION_TAIL_PARAMETER] using bound
+  · simpa [Program.tailParameter, COMPRESSION_TAIL_PARAMETER] using bound
+
+-- The absolute limit still constrains every program and input, including failures.
+example (submission : Submission) (h : submission.Termination)
+    (hash : Hash) (program : Program) (input : Input submission.sizes program) :
+    (evalWithAnswerFn hash (submission.run program input)).cycles < 2 ^ 36 :=
+  h hash program input
+
+-- The certificate bounds direct verification for arbitrary keys/messages/signatures,
+-- without needing a successful keygen, sign, or verify run.
 example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
-    (size : submission.sizes.signature = 1) : C ≤ 2 := by
-  have bound := certificate.verificationCompressionLimit
-  simpa [size, VERIFICATION_COMPRESSIONS_PER_BYTE] using bound
+    (hash : Hash) (message : Message) (publicKey : PublicKey)
+    (signature : Bytes submission.sizes.signature) :
+    (evalWithAnswerFn hash (submission.run .verify (message, publicKey, signature))).cycles
+      ≤ submission.sizes.signature * 2000 :=
+  Nat.le_trans (certificate.verificationCycles hash (message, publicKey, signature))
+    certificate.verificationCycleLimit
+
+-- Density is in total cycles per signature byte, with no 64-byte scaling.
+example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
+    (size : submission.sizes.signature = 1) : C ≤ 2000 := by
+  have bound := certificate.verificationCycleLimit
+  simpa [size, VERIFICATION_CYCLES_PER_BYTE] using bound
 example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
     (size : submission.sizes.signature = 0) : C = 0 := by
-  have bound := certificate.verificationCompressionLimit
+  have bound := certificate.verificationCycleLimit
   simp [size] at bound
   exact bound
-example : witnessCharge 0 = 0 ∧ witnessCharge 1 = 1 ∧ witnessCharge 256 = 1 ∧ witnessCharge 257 = 2 := by
-  decide
+-- Over-budget claims cannot have a certificate, even if preliminary policy accepts them.
+example (submission : Submission) (size : submission.sizes.signature = 1) :
+    ¬ Certificate submission 2001 := by
+  intro certificate
+  have bound := certificate.verificationCycleLimit
+  norm_num [size, VERIFICATION_CYCLES_PER_BYTE] at bound
+example (submission : Submission) (size : submission.sizes.signature = 0) :
+    ¬ Certificate submission 1 := by
+  intro certificate
+  have bound := certificate.verificationCycleLimit
+  simp [size] at bound
+example (submission : Submission) (size : submission.sizes.signature = MAX_SIGNATURE_BYTES) :
+    ¬ Certificate submission 32768001 := by
+  intro certificate
+  have bound := certificate.verificationCycleLimit
+  norm_num [size, MAX_SIGNATURE_BYTES, VERIFICATION_CYCLES_PER_BYTE] at bound
+
+-- Even the maximum signature's verification ceiling is below global termination.
+example : MAX_SIGNATURE_BYTES * VERIFICATION_CYCLES_PER_BYTE = 32768000 ∧
+    MAX_SIGNATURE_BYTES * VERIFICATION_CYCLES_PER_BYTE < CYCLE_LIMIT := by decide
 example : accessValid 0 8 = true ∧ accessValid 1 8 = false := by decide
 example : rangeValid 0xfffff8 8 = true ∧ rangeValid 0xfffff8 9 = false := by decide
 example : rangeValid 0xffffffffffffffff 2 = false := by decide
 example : accessValid 0x100000 8 = true ∧ accessValid 0x1000000 8 = false := by decide
 example : MEMORY_BYTES = 16777216 ∧ MAX_PROGRAM_BYTES = 1048576 := by decide
-example : Sizes.Valid ⟨2 ^ 14, 1, 0⟩ ∧ ¬ Sizes.Valid ⟨2 ^ 14 + 1, 1, 0⟩ ∧
-    Sizes.Valid ⟨1, 1, 2 ^ 17⟩ ∧ ¬ Sizes.Valid ⟨1, 1, 2 ^ 17 + 1⟩ ∧ Sizes.Valid ⟨0, 0, 0⟩ := by decide
-example : signatureBase ⟨1, 1, 0⟩ = 0x60 ∧ signatureBase ⟨1, 1, 9⟩ = 0x70 := by decide
+example : Sizes.Valid ⟨2 ^ 14⟩ ∧ ¬ Sizes.Valid ⟨2 ^ 14 + 1⟩ ∧ Sizes.Valid ⟨0⟩ := by decide
+example : (Finset.univ : Finset Program).card = 3 := by decide
 example (image : Image) (sizes : Sizes) (h : image.byteSize = MAX_PROGRAM_BYTES) :
     ¬ image.Valid sizes (standardLayout sizes) := fun valid => by have := valid.1; omega
 example : wordResult .div 0x80000000 0xffffffff = 0x80000000 := by decide
 example : wordResult .div 7 0 = 0xffffffff ∧ wordResult .rem 7 0 = 7 := by decide
 example : wordResult .sll 1 32 = 1 ∧ wordResult .sra 0x80000000 31 = 0xffffffff := by decide
-example : witnessBase toySizes = 0x20068 ∧ witnessBase ⟨9, 1, 2 ^ 17⟩ = 0x20070 := by decide
 example : (hashImage 128).Valid toySizes movedLayout := by decide
 example : ¬ (hashImage 128).Valid toySizes { movedLayout with publicKey := movedLayout.message } := by
   decide
 example : ¬ ({ hashImage 128 with data := List.replicate 32 0 } : Image).Valid toySizes
-    { standardLayout toySizes with witness := MEMORY_BYTES - 16 } := by decide
+    { standardLayout toySizes with signature := MEMORY_BYTES - 16 } := by decide
 example : toy.Admission := by decide
 
 /-- A run cut off after `steps` instructions has spent at least `steps` cycles, so `Termination`
@@ -106,44 +149,58 @@ private def fixedCounted := fixedWorld.withAddCost hashCost
 
 private def hashQuery (input : Query) : OracleComp (World + SigningSpec toy.sizes) (BitVec 256) :=
   liftM (OracleSpec.query (spec := World + SigningSpec toy.sizes) (.inl (.inr input)))
-private def signQuery (request : SigningRequest toy.sizes) :
+private def signQuery (request : Message) :
     OracleComp (World + SigningSpec toy.sizes) (Option (Bytes toy.sizes.signature)) :=
   liftM (OracleSpec.query (spec := World + SigningSpec toy.sizes) (.inr request))
 
-/-- Two hash queries, then a witness for message 8. -/
-private def repeatHasher : Adversary toy.sizes := fun _ _ => do
+/-- Two hash queries, then a signature for message 8. -/
+private def repeatHasher : Adversary toy.sizes := fun _ => do
   let _ ← hashQuery ⟨0, 0⟩
   let _ ← hashQuery ⟨0, 0⟩
-  return some (.witness 8 0)
+  return some (.signature 8 0)
 
 /-- One signing request, then the given forgery. -/
-private def signer (request : SigningRequest toy.sizes) (final : Option (Forgery toy.sizes)) :
-    Adversary toy.sizes := fun _ _ => do
+private def signer (request : Message) (final : Option (Forgery toy.sizes)) :
+    Adversary toy.sizes := fun _ => do
   let _ ← signQuery request
   return final
 
 /-- Gives up without submitting. -/
-private def quitter : Adversary toy.sizes := fun _ _ => return none
+private def quitter : Adversary toy.sizes := fun _ => return none
 
-private def cacheEcho : Submission where
+-- A message-dependent signer and verifier: signature[0] must equal message[0].
+-- These tiny programs exercise the actual output-to-input path, without a proof of security.
+private def messageEcho : Submission where
   sizes := toySizes
   layout := standardLayout toySizes
   image
-    | .sign => ⟨(hashImage 128).code.take 4 ++
-        [0x00020437, addi 8 8 0x60, 0x06004383, 0x00740023, addi 5 0 1, addi 10 0 0, 0x73], []⟩
-    | _ => acceptImage
+    | .sign => ⟨[0x00004383, 0x06700023, addi 5 0 1, addi 10 0 0, 0x73], []⟩
+    | .verify => ⟨[0x00004383, 0x06004403, 0x0083c533, addi 5 0 1, 0x73], []⟩
+    | .keygen => acceptImage
 
 private def failedSign : Submission where
   sizes := toySizes
   layout := standardLayout toySizes
   image
     | .sign => ⟨(hashImage 128).code.take 4 ++ [addi 5 0 1, addi 10 0 1, 0x73], []⟩
-    | program => cacheEcho.image program
+    | program => messageEcho.image program
+
+/-- Honest signing returns zero, which verifies quickly. A nonzero signature triggers
+2,000 ordinary instructions before either accepting or rejecting, with no HASH calls.
+This exercises the gap in a compression-only, honest-run verification bound. -/
+private def expensiveVerify (exitCode : Nat) : Submission where
+  sizes := toySizes
+  layout := standardLayout toySizes
+  image
+    | .verify => ⟨[0x06004503, 0x00051663, addi 5 0 1, 0x73] ++
+        List.replicate 2000 (addi 0 0 0) ++
+        [addi 10 0 exitCode, addi 5 0 1, 0x73], []⟩
+    | _ => acceptImage
 
 /-- Run an adversary against a submission's signing oracle in the fixed world, counting hash calls. -/
 private def interact (submission : Submission) (adversary : Adversary submission.sizes) :
     (Option (Forgery submission.sizes) × SigningLog submission.sizes) × Nat :=
-  Id.run (simulateQ fixedCounted (submission.interact 0 adversary 0 0)).run
+  Id.run (simulateQ fixedCounted (submission.interact 0 adversary 0)).run
 
 /-- Judge a forgery in the fixed world, counting hash calls. -/
 private def judge (submission : Submission) (log : SigningLog submission.sizes)
@@ -163,18 +220,41 @@ private def check (label : String) (condition : Bool) : IO Unit :=
   check "HASH has no extra ECALL charge" (one.cycles == 6 + ORACLE_QUERY_RISCV_CYCLES &&
       two.cycles == 6 + 2 * ORACLE_QUERY_RISCV_CYCLES)
   check "HASH is charged per block" (one.compressions == 1 && two.compressions == 2)
-  let metered : Submission :=
-    ⟨⟨1, 1, 0⟩, standardLayout ⟨1, 1, 0⟩, fun _ => hashImage 128⟩
-  let honest := evalWithAnswerFn zeroHash (metered.honest 0 0)
-  check "honest verification records compressions separately from cycles and witness charge"
-    (honest.success && honest.compressions .verify == 2 &&
-      honest.verificationCycles == two.cycles + 1)
-  let noHashVerify : Submission := { metered with
-    image := fun program => if program = Program.verify then acceptImage else hashImage 128 }
-  let honest := evalWithAnswerFn zeroHash (noHashVerify.honest 0 0)
-  check "expansion work and witness charge do not become verification compressions"
-    (honest.success && honest.compressions .expand == 2 &&
-      honest.compressions .verify == 0 && honest.verificationCycles == 3)
+  let honest := evalWithAnswerFn zeroHash (toy.honest 0 0)
+  check "three-stage honest pipeline records each program's compressions"
+    (honest.success && honest.compressions .keygen == 2 &&
+      honest.compressions .sign == 2 && honest.compressions .verify == 2)
+  let honest := evalWithAnswerFn zeroHash (messageEcho.honest 0 0xa5)
+  check "sign output is passed directly to verify" honest.success
+  let invalid := evalWithAnswerFn zeroHash (messageEcho.run .verify (0xa5, 0, 0xa4))
+  check "direct verification rejects an altered signature" invalid.output.isNone
+  for exitCode in [0, 1] do
+    let submission := expensiveVerify exitCode
+    let honest := evalWithAnswerFn zeroHash (submission.honest 0 0)
+    let fast := evalWithAnswerFn zeroHash (submission.run .verify (0, 0, 0))
+    let slow := evalWithAnswerFn zeroHash (submission.run .verify (7, 9, 1))
+    check "honest signatures take the fast path"
+      (honest.success && honest.compressions .verify == 0 &&
+        fast.output.isSome && fast.cycles == 4)
+    check "non-hash work on attacker inputs exceeds the one-byte ceiling"
+      (slow.compressions == 0 && slow.cycles == 2005 &&
+        slow.cycles > VERIFICATION_CYCLES_PER_BYTE &&
+        slow.output.isSome == (exitCode == 0))
+  -- HASH and ordinary work share the cycle allowance; it is not a compression ceiling.
+  let sixBlock : Submission := { toy with image := fun _ => hashImage 384 }
+  let sevenBlock : Submission := { toy with image := fun _ => hashImage 448 }
+  let within := evalWithAnswerFn zeroHash (sixBlock.run .verify (0, 0, 0))
+  let beyond := evalWithAnswerFn zeroHash (sevenBlock.run .verify (0, 0, 0))
+  check "HASH plus instructions fit within the total cycle allowance"
+    (within.compressions == 6 && within.cycles == 1806 &&
+      within.cycles ≤ VERIFICATION_CYCLES_PER_BYTE)
+  check "HASH work can exceed the total cycle allowance"
+    (beyond.compressions == 7 && beyond.cycles == 2106 &&
+      beyond.cycles > VERIFICATION_CYCLES_PER_BYTE)
+  let failedHonest := evalWithAnswerFn zeroHash (failedSign.honest 0 7)
+  check "failed signing retains cost and prevents verification"
+    (!failedHonest.success && failedHonest.compressions .sign == 2 &&
+      failedHonest.compressions .verify == 0)
   let failed := runSmall ⟨(hashImage 128).code.take 4 ++
     [addi 5 0 1, addi 10 0 1, 0x73], []⟩
   check "failed runs retain their compression cost"
@@ -215,47 +295,49 @@ private def check (label : String) (condition : Bool) : IO Unit :=
   check "invalid HASH makes no oracle call" (faulty.exit == Exit.failure && faulty.compressions == 0)
   check "load at address zero is valid" (memoryArgumentsValid initialMachine (.LD .x1 .x0 0))
   check "load alignment is enforced" (!memoryArgumentsValid initialMachine (.LD .x1 .x0 1))
-  -- The signing log and its freshness predicates.
-  let log : SigningLog toy.sizes := [⟨⟨7, 0⟩, some 9⟩, ⟨⟨5, 0⟩, none⟩]
+  -- Strong unforgeability excludes exact returned pairs, including on signed messages.
+  let log : SigningLog toy.sizes := [⟨7, some 9⟩, ⟨5, none⟩]
   check "a log within the lifetime is valid" (decide log.WithinLifetime)
-  check "witness replays excluded by message" (decide (log.Signed 7) && !decide (log.Signed 8))
-  check "failed signing adds no replay entry" (!decide (log.Signed 5))
+  check "failed signing adds no returned pair" (!decide (log.Contains 5 0))
   check "signature replays excluded by exact pair"
     (decide (log.Contains 7 9) && !decide (log.Contains 7 10))
-  -- The final check, counting its own hash calls.
-  check "witness final check charged" (judge toy log (.witness 8 0) == (true, 1))
-  check "expansion and final verification charged" (judge toy log (.signature 7 10) == (true, 2))
-  check "signature replay loses despite acceptance" (judge toy log (.signature 7 9) == (false, 2))
-  check "signed-message witness loses despite acceptance" (judge toy log (.witness 7 0) == (false, 1))
-  -- The adversary's oracles, counting its hash calls and logging its signing requests.
+  check "direct final verification charged" (judge toy log (.signature 8 0) == (true, 1))
+  check "new signature on a signed message can win" (judge toy log (.signature 7 10) == (true, 1))
+  check "signature replay loses despite acceptance" (judge toy log (.signature 7 9) == (false, 1))
+  check "failed signing does not disqualify a later forgery" (judge toy log (.signature 5 0) == (true, 1))
+  check "invalid direct signature loses" (judge messageEcho [] (.signature 7 8) == (false, 0))
+  -- The adversary's oracles, counting hash calls and logging message-only requests.
   let ((outcome, played), calls) := interact toy repeatHasher
   check "attacker hash queries are charged and nothing is logged"
-    ((outcome matches some (.witness 8 _)) && calls == 2 && played.isEmpty)
+    ((outcome matches some (.signature 8 _)) && calls == 2 && played.isEmpty)
   let ((quit, _), quitCalls) := interact toy quitter
   check "giving up submits nothing and costs nothing" (quit.isNone && quitCalls == 0)
-  let ((_, signed), signCalls) := interact toy (signer ⟨7, 0⟩ (some (.witness 8 0)))
-  let loggedSeven := match signed with | [entry] => entry.1.message == 7 && entry.2 == some 0 | _ => false
+  let ((_, signed), signCalls) := interact toy (signer 7 (some (.signature 8 0)))
+  let loggedSeven := match signed with | [entry] => entry.1 == 7 && entry.2 == some 0 | _ => false
   check "signing is logged and its work is charged" (signCalls == 1 && loggedSeven)
-  let ((_, echoed), _) := interact cacheEcho (signer ⟨7, 0xa5⟩ none)
+  let ((_, echoed), _) := interact messageEcho (signer 0xa5 none)
   let echoedByte := match echoed with | [entry] => entry.2 == some (0xa5 : BitVec 8) | _ => false
-  check "attacker cache reaches sign" echoedByte
-  let ((_, denied), deniedCalls) := interact failedSign (signer ⟨7, 0⟩ none)
+  check "message-only query reaches sign" echoedByte
+  let ((_, denied), deniedCalls) := interact failedSign (signer 7 none)
   let loggedFailure := match denied with | [entry] => entry.2.isNone | _ => false
   check "failed signing is logged as a failure and retains its cost" (deniedCalls == 1 && loggedFailure)
+  let (won, gameCalls) : Bool × Nat := Id.run (simulateQ fixedCounted
+    (toy.game (signer 7 (some (.signature 8 0))))).run
+  check "game counts keygen, signing, and direct verification" (won && gameCalls == 3)
   -- Loading and outputs.
   let state := initialState toy .verify (0x34, 0x56, 0x78)
   check "fixed input buffers" (state.getByte 0 == 0x34 && state.getByte 0x40 == 0x56 &&
-    state.getByte (BitVec.ofNat 64 (witnessBase toySizes)) == 0x78)
-  check "undeclared secretKey and cache are zero" (state.getByte 0x20 == 0 && state.getByte 0x60 == 0)
+    state.getByte 0x60 == 0x78)
+  check "undeclared secretKey is zero" (state.getByte 0x20 == 0)
   check "initial registers" (state.pc == 0x1000 && state.getReg .x2 == 0x1000000 && state.getReg .x10 == 0)
-  let state := initialState toy .sign (0x12, 0x9a, 0x34)
+  let state := initialState toy .sign (0x12, 0x34)
   check "sign inputs exclude the public key" (state.getByte 0x20 == 0x12 &&
-    state.getByte 0x60 == 0x9a && state.getByte 0 == 0x34 && state.getByte 0x40 == 0)
+    state.getByte 0x60 == 0 && state.getByte 0 == 0x34 && state.getByte 0x40 == 0)
   let state := initialState movedToy .verify (0x34, 0x56, 0x78)
   check "custom input offsets" (state.getByte movedLayout.message == 0x34 &&
-    state.getByte movedLayout.publicKey == 0x56 && state.getByte movedLayout.witness == 0x78)
+    state.getByte movedLayout.publicKey == 0x56 && state.getByte movedLayout.signature == 0x78)
   check "former input offsets stay zero" (state.getByte 0x40 == 0 &&
-    state.getByte (BitVec.ofNat 64 (witnessBase toySizes)) == 0)
+    state.getByte 0x60 == 0)
   let outputState := initialMachine.writeBytesAsWords (BitVec.ofNat 64 movedLayout.signature) [0x5a]
   let output : BitVec 8 := readOutput movedToy.sizes movedToy.layout .sign outputState
   check "custom output offset" (output == 0x5a)

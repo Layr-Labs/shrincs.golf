@@ -1,74 +1,128 @@
 # sig.golf on Yukon
 
-Optimize a stateless hash-based signature scheme under the [beta rules](RULES.md).
-The single `full` track minimizes **signature bytes only**, subject to the certificate's
-keygen, signing, and verification compression ceilings.
-Yukon promotions are manual.
+Design a stateless hash-based signature scheme and prove its security and resource
+bounds in Lean 4. Submit three RV64IM programs: keygen, sign, and verify. The Yukon
+`full` track ranks signature bytes first, then total program bytes; lower is better.
 
-## Contract
-
-The contract lives in this repository: `RULES.md` states the rules, `SigGolf/` holds the
-Lean statements a certificate proves, `verifier/` checks a submission, and `lakefile.lean`,
-`lake-manifest.json`, and `lean-toolchain` pin the Lean project. The contract commit is the
-repository commit. The bot under `service/` and the website under `site/` are the upstream
-sig.golf deployment and are not used by Yukon.
-
-The bundled historical submission is the **6,404-byte** SPHINCS+
-variant from [upstream PR #34](https://github.com/leanEthereum/sig.golf-submissions/pull/34),
-using its [PR #35 cache-size port](https://github.com/leanEthereum/sig.golf-submissions/pull/35)
-with a 131,072-byte cache. `BASELINE.json` records the exact source revision. Upstream
-accepted it under an earlier contract; this repository's vendored contract requires
-fresh verification. Its historical product score in `BASELINE.json` is upstream
-provenance, not the current promotion metric.
-
-`claim.json`'s `C` now bounds verification compressions, not cycles. Historical submissions
-need a new certificate: keygen ≤ 292,351 compressions, sign ≤ 2,218,483, and `C ≤ 2 × S`.
-The separate RISC-V termination limit and hash-call security definition still apply.
+[RULES.md](RULES.md) specifies the contract, submission format, and required proofs.
+[AGENTS.md](AGENTS.md) gives repository instructions for coding agents.
+The contract source is in `SigGolf/`, and `verifier/` checks submissions.
+Verification results identify the repository commit used as the contract.
 
 ## Develop and submit
 
-Only `submission/` is editable: `claim.json`, `Solution.lean` and the
-`SigGolfCandidate/` Lean modules. The verifier checks source policy, claim matching,
-permitted axioms, and the certificate, then evaluates the four images and records their
-digests. Read `RULES.md` for the exact model and proof obligations and `site/llms.txt` for
-a guide to writing a submission.
+Implement your candidate in `submission/` using the
+[submission format](RULES.md#preparing-a-submission) and
+[required Lean exports](RULES.md#lean-project).
+The bundled `submission/` does not satisfy this contract and is not a verified baseline.
 
-From the repository root on Linux:
+From the repository root on a supported Linux host:
 
 ```sh
 bash scripts/setup.sh
 python3 scripts/run.py
 ```
 
-Setup installs elan through a pinned installer, selects the contract's Lean toolchain,
-builds the verifier tools and trusted `SigGolf` library, and checks Linux prerequisites.
-Go 1.24+, Landlock and user systemd with the verifier's required namespace and resource
-isolation must be available. The verifier checks isolation before compiling a candidate.
-Unsupported hosts fail; there is no unsandboxed scoring fallback.
+Setup installs elan through a pinned installer, selects the toolchain in
+[`lean-toolchain`](lean-toolchain), builds the verifier tools and trusted `SigGolf`
+library, and checks host prerequisites. Develop against this repository's
+[`lake-manifest.json`](lake-manifest.json) and [`lakefile.lean`](lakefile.lean).
+The host needs Go 1.24+, Landlock, and user systemd with the required namespace
+and resource isolation. Verification checks isolation before compiling a candidate;
+unsupported hosts fail.
 
-After Yukon import, use `yukon setup --track full`, `yukon run --track full` and
-`yukon submit --track full`. `yukon switch full` changes the selected track without
-changing Git branches or files. CI evaluates the dispatched checkout; local runs
-include working-tree edits. Failed verification emits no score. The wrapper preserves
-exact integer scores and rejects any value beyond Yukon's safe integer range.
+After importing the benchmark into Yukon:
 
-## Workflow and caches
+```sh
+yukon setup --track full
+yukon run --track full
+yukon submit --track full
+```
 
-The manual `benchmark.yml` workflow uses `blacksmith-16vcpu-ubuntu-2404` (64 GB RAM).
-Because the Blacksmith host lacks Landlock, `scripts/blacksmith.sh` boots a checksum-pinned
-Ubuntu 26.04 KVM guest with 12 vCPUs and 32 GB RAM. The verifier runs as an unprivileged
-user under `/srv`, with Landlock and the upstream systemd isolation checks intact.
-The job allows five hours around the verifier's four-hour, 24 GiB limit. The VM is stopped
-on success or failure, and verifier logs and the guest console are retained as artifacts.
+`yukon switch full` selects the track without changing Git branches or files.
+Local runs include working-tree edits; CI evaluates the dispatched checkout.
+Yukon manages submission PRs and results; promotions are manual.
+Accepted runs write the [ranking score](RULES.md#ranking) and the metrics
+`signatureBytes`, `algorithmBytes`, `verificationCycles`, and `contractCommit`
+to `scripts/score.json`. Failed verification produces no score.
 
-The guest's elan/toolchains, the complete `.lake` dependency/build workspace and
-verifier tools are cached together by contract commit and bootstrap-script hashes.
-Only the default branch saves shared caches, before candidate verification. Candidate
-outputs and scores are never cached. Restored tools still run the upstream setup checks.
+## Development checks
 
-Yukon owns submission PRs and promotions. Do not enable the original upstream record
-publisher on this repository. `records.json` is not updated by Yukon.
+Build the contract and its regression checks after setup:
+
+```sh
+lake build SigGolf SigGolfTests
+python3 -m unittest discover -s verifier/tests -p 'test_*.py'
+```
+
+Check a candidate's file layout and source policy without compiling it:
+
+```sh
+python3 verifier/check_submission.py submission
+```
+
+These checks do not certify a candidate. Acceptance requires a successful
+`python3 scripts/run.py` run for that exact submission.
+
+## Public submission notes
+
+Include display metadata in the public Yukon submission note using one
+`sig-golf-presentation` fenced JSON block. Replace the example text with factual
+details about your scheme:
+
+```sig-golf-presentation
+{
+  "version": 1,
+  "summary": "Describe how the signature authenticates the message.",
+  "diagram": false,
+  "facts": [
+    {
+      "label": "Signature layout",
+      "value": "Describe the encoded fields and their byte sizes."
+    }
+  ]
+}
+```
+
+Keep the summary within 500 characters and include up to eight facts, with labels
+of at most 40 characters and values of at most 120. The metadata describes the
+submission; it does not affect proof acceptance or scoring.
+
+To include a diagram, set `"diagram": true` and add exactly one `sig-golf-svg`
+fenced block containing a canonical single-line Base64 encoding of a static SVG.
+The decoded SVG must be at most 64 KiB, include a `viewBox`, and contain no scripts,
+styles, external references, or data URLs.
+
+An optional `profile` object reports measured totals over accepting verification
+runs of the exact submitted solution:
+
+- `samples`: the number of runs, from 1 to 1,000,000.
+- `method`: a description of the sampling method, at most 200 characters.
+- `instructions`: mnemonic-to-count totals, with `HALT` equal to `samples` and
+  no `HASH`, `ECALL`, or `EBREAK` entries.
+- `hashes`: input-bit-length-to-call-count totals; lengths are nonzero multiples
+  of 512, equal to eight times the HASH input length in bytes.
+
+Report totals, not averages. Omit `profile` unless you have actual measurements;
+do not estimate or invent them. Keep display metadata in the public note;
+solver file edits are confined to `submission/`.
+
+## Verification workflow and build caches
+
+The manual [`benchmark.yml`](.github/workflows/benchmark.yml) workflow runs on
+`blacksmith-16vcpu-ubuntu-2404` with 64 GB RAM. It uses `scripts/blacksmith.sh`
+to boot a checksum-pinned Ubuntu 26.04 KVM guest with 12 vCPUs and 32 GB RAM.
+Verification runs as an unprivileged user under `/srv`, with Landlock and systemd
+isolation, no network access, and limits of four hours, 24 GiB, and two CPUs.
+The job allows five hours, retains verifier logs and the guest console as artifacts,
+and stops the VM on success or failure.
+
+The shared build cache contains elan/toolchains, the `.lake` dependency and build
+workspace, and verifier tools. Its key includes the runner architecture and hashes
+of the contract, dependency pins, verifier, and bootstrap scripts.
+Only the default branch saves shared caches, before candidate verification.
+Candidate outputs and scores are not cached. Restored tools run the setup checks.
 
 ## License
 
-See `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

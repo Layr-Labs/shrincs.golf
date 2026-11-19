@@ -15,9 +15,9 @@ class PolicyTests(unittest.TestCase):
         (self.root / 'SigGolfCandidate').mkdir()
         (self.root / 'Solution.lean').write_text('import SigGolfCandidate.Helper\n')
         (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import SigGolf\n')
-        self.claim = {'S': 8, 'W': 8, 'K': 1 << 17, 'C': 8,
+        self.claim = {'S': 8, 'C': 8, 'A': 12,
                       'layout': {'message': 0, 'secret_key': 32, 'public_key': 64,
-                                 'cache': 96, 'signature': 131168, 'witness': 131176}}
+                                 'signature': 96}}
         self.write_claim()
 
     def write_claim(self):
@@ -29,48 +29,38 @@ class PolicyTests(unittest.TestCase):
     def test_valid_layout_and_score(self):
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
-        self.assertEqual(value['score'], 8)
+        self.assertNotIn('score', value)
 
-    def test_score_depends_only_on_signature_bytes(self):
+    def test_policy_does_not_emit_an_unverified_score(self):
         self.claim['C'] = 1
         self.write_claim()
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
-        self.assertEqual(value['score'], 8)
+        self.assertNotIn('score', value)
         self.claim['S'] = 4
         self.write_claim()
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
-        self.assertEqual(value['score'], 4)
+        self.assertNotIn('score', value)
 
-    def test_compression_density_boundary(self):
-        self.claim['C'] = 16
-        self.write_claim()
-        self.assertTrue(check(self.root)['ok'])
-        self.claim['C'] = 17
-        self.write_claim()
-        value = check(self.root)
-        self.assertFalse(value['ok'])
-        self.assertIn('exceed 2 per signature byte', value['errors'][0])
+    def test_cycle_allowance_is_deferred_to_certificate(self):
+        # Well-formed claims pass policy, even when Lean must reject their bound.
+        for size, cycles in ((0, 1), (1, 2001), (8, 16001), (1 << 14, 32768001)):
+            with self.subTest(size=size, cycles=cycles):
+                self.claim.update(S=size, C=cycles)
+                self.write_claim()
+                value = check(self.root)
+                self.assertTrue(value['ok'], value['errors'])
+                self.assertNotIn('score', value)
 
-    def test_density_uses_signature_not_witness_bytes(self):
-        self.claim['S'] = 1
-        self.claim['W'] = 1024
-        self.claim['C'] = 2
-        self.write_claim()
-        self.assertTrue(check(self.root)['ok'])
-        self.claim['C'] = 3
-        self.write_claim()
-        self.assertFalse(check(self.root)['ok'])
-
-    def test_zero_signature_requires_zero_compressions(self):
-        self.claim['S'] = 0
-        self.claim['C'] = 0
-        self.write_claim()
-        self.assertTrue(check(self.root)['ok'])
-        self.claim['C'] = 1
-        self.write_claim()
-        self.assertFalse(check(self.root)['ok'])
+    def test_cycle_claim_still_requires_a_nonnegative_integer(self):
+        for cycles in (-1, True, 1.5, "2000", None):
+            with self.subTest(cycles=cycles):
+                self.claim['C'] = cycles
+                self.write_claim()
+                value = check(self.root)
+                self.assertFalse(value['ok'])
+                self.assertIn('must be nonnegative decimal integers', value['errors'][0])
 
     def test_cross_import_is_rejected(self):
         (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import SigGolfCandidateX.Helper\n')
@@ -95,7 +85,6 @@ class PolicyTests(unittest.TestCase):
 
     def test_signature_size_is_capped(self):
         self.claim['S'] = 1 << 14
-        self.claim['layout']['witness'] = 131168 + (1 << 14)
         self.write_claim()
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
@@ -105,23 +94,32 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(value['ok'])
         self.assertIn('outside the competition bounds', value['errors'][0])
 
-    def test_cache_size_is_declared_and_capped(self):
-        self.claim['K'] = 8
-        self.write_claim()
-        value = check(self.root)
-        self.assertTrue(value['ok'], value['errors'])
-        self.claim['K'] = (1 << 17) + 8
-        self.write_claim()
-        value = check(self.root)
-        self.assertFalse(value['ok'])
-        self.assertIn('outside the competition bounds', value['errors'][0])
+    def test_legacy_sizes_are_rejected(self):
+        for key in ('W', 'K'):
+            with self.subTest(key=key):
+                self.claim[key] = 0
+                self.write_claim()
+                value = check(self.root)
+                self.assertFalse(value['ok'])
+                self.assertIn('exactly S, C, A, and layout', value['errors'][0])
+                del self.claim[key]
+
+    def test_legacy_offsets_are_rejected(self):
+        for key in ('cache', 'witness'):
+            with self.subTest(key=key):
+                self.claim['layout'][key] = 128
+                self.write_claim()
+                value = check(self.root)
+                self.assertFalse(value['ok'])
+                self.assertIn('exactly the four buffer offsets', value['errors'][0])
+                del self.claim['layout'][key]
 
     def test_overlapping_buffers_are_rejected(self):
-        self.claim['layout']['signature'] = 96
+        self.claim['layout']['signature'] = 64
         self.write_claim()
         value = check(self.root)
         self.assertFalse(value['ok'])
-        self.assertIn('cache and signature buffers overlap', value['errors'][0])
+        self.assertIn('public_key and signature buffers overlap', value['errors'][0])
 
     def test_unaligned_offset_is_rejected(self):
         self.claim['layout']['message'] = 1
@@ -130,17 +128,18 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(value['ok'])
         self.assertIn('message offset is not 8-byte aligned', value['errors'][0])
 
-    def test_empty_witness_may_share_an_address(self):
-        self.claim['W'] = 0
-        self.claim['layout']['witness'] = self.claim['layout']['cache']
+    def test_empty_signature_may_share_an_address(self):
+        self.claim['S'] = 0
+        self.claim['C'] = 0
+        self.claim['layout']['signature'] = self.claim['layout']['public_key']
         self.write_claim()
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])
 
     def test_custom_layout_is_accepted(self):
         self.claim['layout'] = {'message': 0x40000, 'secret_key': 0x40100,
-                                'public_key': 0x40200, 'cache': 0x80000,
-                                'signature': 0x100000, 'witness': 0x100100}
+                                'public_key': 0x40200,
+                                'signature': 0x100000}
         self.write_claim()
         value = check(self.root)
         self.assertTrue(value['ok'], value['errors'])

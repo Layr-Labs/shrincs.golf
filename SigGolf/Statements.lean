@@ -2,8 +2,8 @@ import SigGolf.Security
 
 /-! # Statements
 
-The statements a certificate proves, including per-algorithm compression ceilings, and the certificate
-itself. `expectedValue c g` is the expectation of `g result` over the computation `c`;
+The certificate and its statements, including compression moment bounds and the verification
+ceiling. `expectedValue c g` is the expectation of `g result` over the computation `c`;
 probabilities and expectations live in `ENNReal`, the nonnegative reals with infinity. -/
 
 namespace SigGolf
@@ -23,20 +23,23 @@ def Submission.Completeness (submission : Submission) : Prop :=
   ∀ secretKey,
     1 - FAILURE ≤ Pr[= true | withRandomOracle (submission.everyMessageSucceeds secretKey)]
 
-/-- **Compression budgets:** `E_{H,M}[2^(N_P / BUDGET_P)] ≤ 2`. -/
+/-- **Compression budgets:** `E[2^(λ_P * N_P / BUDGET_P)] ≤ 2^λ_P`.
+Keygen and signing use tail parameter 16. The distribution is
+an honest run with a uniform message and random oracle, separately for every secret key. -/
 def Submission.CompressionBudgets (submission : Submission) : Prop :=
   ∀ secretKey program (budget : Nat), program.budget = some budget →
     expectedValue (do let message ← ($ᵗ Message : ProbComp Message)
                       withRandomOracle (submission.honest secretKey message))
-      (fun result => (2 : ENNReal) ^ ((result.compressions program : ℝ) / budget)) ≤ 2
+      (fun result => (2 : ENNReal) ^
+        ((program.tailParameter : ℝ) * (result.compressions program : ℝ) / budget))
+      ≤ (2 : ENNReal) ^ program.tailParameter
 
-/-- **Verification compressions.** Only successful honest runs are bounded here; arbitrary
-witnesses fall under `Termination`. Neither ordinary instructions nor witness bytes add
-compressions. -/
-def Submission.VerificationCompressions (submission : Submission) (C : Nat) : Prop :=
-  ∀ (hash : Hash) secretKey message,
-    let result := evalWithAnswerFn hash (submission.honest secretKey message)
-    result.success = true → result.compressions .verify ≤ C
+/-- **Verification cycles.** Every direct verification input is bounded, including arbitrary
+public keys, messages and signatures, accepted or rejected. Counts HASH and ordinary instructions;
+failed runs retain their cost. No honest-run or success premise is required. -/
+def Submission.VerificationCycles (submission : Submission) (C : Nat) : Prop :=
+  ∀ (hash : Hash) (input : Input submission.sizes .verify),
+    (evalWithAnswerFn hash (submission.run .verify input)).cycles ≤ C
 
 /-- **Security.** No bound on the adversary's computation or private randomness; only hash calls
 count. -/
@@ -45,25 +48,21 @@ def Submission.Security (submission : Submission) : Prop :=
     Pr[fun (won, calls) => won = true ∧ calls ≤ Q | submission.securityExperiment adversary]
       ≤ (Q : ENNReal) / 2 ^ SECURITY_BITS
 
-/-- **Termination.** Inputs include arbitrary caches, signatures, and witnesses. A run cut off at
+/-- **Termination.** Inputs include arbitrary messages, keys, and signatures. A run cut off at
 `CYCLE_LIMIT` instructions has spent at least that many cycles, so it never satisfies this. -/
 def Submission.Termination (submission : Submission) : Prop :=
   ∀ (hash : Hash) (program : Program) (input : Input submission.sizes program),
     (evalWithAnswerFn hash (submission.run program input)).cycles < CYCLE_LIMIT
 
-/-- The score is the declared signature size `S`; `C` bounds verification compressions.
-Keygen and signing ceilings include failed runs and arbitrary signing caches. -/
+/-- Ranking uses signature size then total program bytes; `C` bounds total verification cycles.
+Keygen and signing have probabilistic compression budgets; termination bounds all inputs. -/
 structure Certificate (submission : Submission) (C : Nat) : Prop where
   admission : submission.Admission
   completeness : submission.Completeness
   compressionBudgets : submission.CompressionBudgets
-  verificationCompressions : submission.VerificationCompressions C
-  verificationCompressionLimit :
-    C ≤ submission.sizes.signature * VERIFICATION_COMPRESSIONS_PER_BYTE
-  keygenCompressions : ∀ (hash : Hash) (secretKey : SecretKey),
-    (evalWithAnswerFn hash (submission.run .keygen secretKey)).compressions ≤ BUDGET_KEYGEN
-  signingCompressions : ∀ (hash : Hash) (input : Input submission.sizes .sign),
-    (evalWithAnswerFn hash (submission.run .sign input)).compressions ≤ BUDGET_SIGN
+  verificationCycles : submission.VerificationCycles C
+  verificationCycleLimit :
+    C ≤ submission.sizes.signature * VERIFICATION_CYCLES_PER_BYTE
   security : submission.Security
   termination : submission.Termination
 

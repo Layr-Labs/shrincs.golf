@@ -7,7 +7,7 @@ import json
 import re
 from pathlib import Path
 
-from promotion import promotion_score
+from promotion import MAX_SIGNATURE_BYTES, promotion_score
 
 MAX_FILES = 1000
 MAX_FILE_BYTES = 8 * 1024 * 1024
@@ -78,7 +78,7 @@ def claim(path: Path) -> dict[str, int | dict[str, int]]:
     if any(type(value[key]) is not int or not INTEGER.fullmatch(str(value[key]))
            for key in ("S", "C", "A")):
         raise ValueError("S, C, and A must be nonnegative decimal integers")
-    if value["S"] > 2**14:
+    if value["S"] > MAX_SIGNATURE_BYTES:
         raise ValueError("S is outside the competition bounds")
     promotion_score(value["S"], value["A"])  # Check the packed-score component bounds.
     # Lean's Certificate.verificationCycleLimit enforces the cycle allowance.

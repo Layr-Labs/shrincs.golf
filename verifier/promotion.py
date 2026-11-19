@@ -1,8 +1,10 @@
 """Rank accepted submissions by signature bytes, then three-program image bytes."""
 
-SCORE_SHIFT = 26
 MAX_SIGNATURE_BYTES = 1 << 14
 MAX_ALGORITHM_BYTES = 3 * ((1 << 20) - 1)
+# The three images need only 22 bits (MAX_ALGORITHM_BYTES.bit_length()).
+# Retain the established 26-bit field so the score encoding stays unchanged.
+SCORE_SHIFT = 26
 
 
 def promotion_score(signature_bytes: int, algorithm_bytes: int) -> int:

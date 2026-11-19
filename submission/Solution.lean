@@ -16,9 +16,20 @@ import ShrincsGolfCandidate.ShrincsSignStoreMemory
 import ShrincsGolfCandidate.ShrincsSignLeafCaller
 import ShrincsGolfCandidate.ShrincsSignRootExecution
 import ShrincsGolfCandidate.ShrincsSignForsEntry
-import ShrincsGolfCandidate.ShrincsSignWotsEntry
-import ShrincsGolfCandidate.ShrincsSignWotsSecret
-import ShrincsGolfCandidate.ShrincsSignXmssAuthCaller
+import ShrincsGolfCandidate.ShrincsKeygenInput
+import ShrincsGolfCandidate.ShrincsKeygenWotsEndpoints
+import ShrincsGolfCandidate.ShrincsKeygenTreeInput
+import ShrincsGolfCandidate.ShrincsKeygenCompressPayload
+import ShrincsGolfCandidate.ShrincsKeygenCompressContext
+import ShrincsGolfCandidate.ShrincsKeygenCompressWords0
+import ShrincsGolfCandidate.ShrincsKeygenLeafRefinement
+import ShrincsGolfCandidate.ShrincsKeygenRefinement
+
+import ShrincsGolfCandidate.ShrincsHypertreeInputMemory
+
+import ShrincsGolfCandidate.ShrincsWotsChainRefinement
+
+import ShrincsGolfCandidate.ShrincsWotsReferenceDigits
 
 namespace ShrincsGolf.Challenge
 
@@ -39,21 +50,28 @@ theorem algorithm_bytes :
   rcases ShrincsGolfCandidate.ShrincsMachine.image_sizes with ⟨keygen, sign, verify⟩
   rw [keygen, sign, verify]
 
-/-- These are the remaining machine and security obligations. This conditional
-bridge is not the unconditional `certificate` required by the verifier. -/
+/-- Signing and verification output correctness and security remain to be proved.
+This conditional bridge is not the unconditional `certificate` required by the verifier. -/
 theorem certificate_of_obligations
-    (refines : ShrincsGolfCandidate.ShrincsCertification.OutputRefines)
-    (signBlocks : ∀ hash (input : ShrincsGolf.Input submission.sizes .sign),
-      (evalWithAnswerFn hash (submission.run .sign input)).compressions ≤
-        ShrincsGolfCandidate.ShrincsContract.blockLimit .sign)
-    (security : submission.Security)
-    (signTermination : ∀ hash (input : ShrincsGolf.Input submission.sizes .sign),
-      (evalWithAnswerFn hash (submission.run .sign input)).cycles < ShrincsGolf.CYCLE_LIMIT) :
-    ShrincsGolf.Certificate submission 11552000 :=
-  ShrincsGolfCandidate.ShrincsCertification.assemble refines
-    (ShrincsGolfCandidate.ShrincsMachineResources.block_bounds signBlocks)
+    (sign_refines : ∀ hash (input : ShrincsGolf.Input submission.sizes .sign),
+      (evalWithAnswerFn hash (submission.run .sign input)).output =
+        evalWithAnswerFn hash
+          (ShrincsGolfCandidate.ShrincsContract.program ShrincsGolfCandidate.ShrincsMachine.publicSeed .sign input))
+    (verify_refines : ∀ hash (input : ShrincsGolf.Input submission.sizes .verify),
+      (evalWithAnswerFn hash (submission.run .verify input)).output =
+        evalWithAnswerFn hash
+          (ShrincsGolfCandidate.ShrincsContract.program ShrincsGolfCandidate.ShrincsMachine.publicSeed .verify input))
+    (security : submission.Security) :
+    ShrincsGolf.Certificate submission 11552000 := by
+  apply ShrincsGolfCandidate.ShrincsCertification.assemble ?_
+    ShrincsGolfCandidate.ShrincsMachineResources.block_bounds
     ShrincsGolfCandidate.ShrincsVerificationCycles.verification_cycles security
-    (ShrincsGolfCandidate.ShrincsMachineResources.termination signTermination)
+    ShrincsGolfCandidate.ShrincsMachineResources.termination
+  intro hash program input
+  cases program with
+  | keygen => exact ShrincsGolfCandidate.ShrincsKeygenRefinement.keygen_output hash input
+  | sign => exact sign_refines hash input
+  | verify => exact verify_refines hash input
 
 end ShrincsGolf.Challenge
 

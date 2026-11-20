@@ -31,6 +31,13 @@ import ShrincsGolfCandidate.ShrincsWotsChainRefinement
 
 import ShrincsGolfCandidate.ShrincsWotsReferenceDigits
 
+import ShrincsGolfCandidate.ShrincsPrivateExperiment
+import ShrincsGolfCandidate.ShrincsForsAuthRefinement
+import ShrincsGolfCandidate.ShrincsXmssAuthRefinement
+import ShrincsGolfCandidate.ShrincsSignatureSlices
+
+import ShrincsGolfCandidate.ShrincsSignatureMemory
+
 namespace ShrincsGolf.Challenge
 
 def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.ShrincsMachine.submission

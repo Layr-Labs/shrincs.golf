@@ -134,7 +134,7 @@ def game (publicSeed : ShrincsSha2.Node) (seed : BitVec 128)
     (adversary : Adversary sizes) : SplitProgram Bool := do
   let pk ← liftM (ShrincsSplitSigning.keygen publicSeed seed)
   let (final, log) ← (simulateQ (handlers publicSeed seed) (adversary pk)).run
-  let some (.signature message signature) := final | return false
+  let some ⟨message, signature⟩ := final | return false
   let accepted ← liftM (ShrincsSplitSigning.verify publicSeed message pk signature)
   return decide log.WithinLifetime && (accepted && decide (¬ log.Contains message signature))
 
@@ -188,7 +188,7 @@ theorem realize_game (publicSeed : ShrincsSha2.Node) (seed key : BitVec 128)
   | none => simp
   | some forgery =>
       cases forgery with
-      | signature message signature =>
+      | mk message signature =>
           simp only [simulateQ_bind, realize_lift, ShrincsSplitSigning.realize_verify,
             ShrincsSecurityGame.checkForgery, rawPrograms,
             liftM_bind, liftM_pure, bind_map_left, bind_assoc, pure_bind, simulateQ_pure]

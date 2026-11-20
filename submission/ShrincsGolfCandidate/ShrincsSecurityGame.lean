@@ -37,7 +37,7 @@ def interact {sizes : Sizes} (programs : Programs sizes) (secret : SecretKey)
 
 def checkForgery {sizes : Sizes} (programs : Programs sizes) (pk : PublicKey)
     (log : SigningLog sizes) : Forgery sizes → OracleComp HashSpec Bool
-  | .signature message signature => do
+  | ⟨message, signature⟩ => do
       let accepted ← programs .verify (message, pk, signature)
       return accepted.isSome && decide (¬ log.Contains message signature)
 
@@ -95,7 +95,7 @@ The verification computation is retained, so its hash queries still count. -/
 theorem replay_fails {sizes : Sizes} (programs : Programs sizes) (pk : PublicKey)
     (log : SigningLog sizes) (message : Message) (signature : Bytes sizes.signature)
     (replayed : log.Contains message signature) :
-    checkForgery programs pk log (.signature message signature) =
+    checkForgery programs pk log ⟨message, signature⟩ =
       (fun _ => false) <$> programs .verify (message, pk, signature) := by
   simp only [checkForgery, replayed, not_true_eq_false, decide_false, Bool.and_false,
     map_eq_pure_bind]

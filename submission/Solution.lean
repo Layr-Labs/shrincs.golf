@@ -47,6 +47,10 @@ import ShrincsGolfCandidate.ShrincsForsDecodedIndices
 import ShrincsGolfCandidate.ShrincsForsRootMemory
 import ShrincsGolfCandidate.ShrincsVerifyRefinement
 
+import ShrincsGolfCandidate.ShrincsSignPrefixValues
+import ShrincsGolfCandidate.ShrincsSignCompressQuery
+import ShrincsGolfCandidate.ShrincsSignWotsEndpoints
+
 namespace ShrincsGolf.Challenge
 
 def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.ShrincsMachine.submission

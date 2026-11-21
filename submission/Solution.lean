@@ -49,7 +49,8 @@ import ShrincsGolfCandidate.ShrincsVerifyRefinement
 
 import ShrincsGolfCandidate.ShrincsSignPrefixValues
 import ShrincsGolfCandidate.ShrincsSignCompressQuery
-import ShrincsGolfCandidate.ShrincsSignWotsEndpoints
+import ShrincsGolfCandidate.ShrincsSignLeafRefinement
+import ShrincsGolfCandidate.ShrincsSignPairQuery
 
 namespace ShrincsGolf.Challenge
 

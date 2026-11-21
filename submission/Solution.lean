@@ -38,6 +38,15 @@ import ShrincsGolfCandidate.ShrincsSignatureSlices
 
 import ShrincsGolfCandidate.ShrincsSignatureMemory
 
+import ShrincsGolfCandidate.ShrincsHypertreeStep
+import ShrincsGolfCandidate.ShrincsForsAuthRecovery
+
+import ShrincsGolfCandidate.ShrincsHypertreeLoaded
+import ShrincsGolfCandidate.ShrincsForsLeafRefinement
+import ShrincsGolfCandidate.ShrincsForsDecodedIndices
+import ShrincsGolfCandidate.ShrincsForsRootMemory
+import ShrincsGolfCandidate.ShrincsVerifyRefinement
+
 namespace ShrincsGolf.Challenge
 
 def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.ShrincsMachine.submission
@@ -57,17 +66,13 @@ theorem algorithm_bytes :
   rcases ShrincsGolfCandidate.ShrincsMachine.image_sizes with ⟨keygen, sign, verify⟩
   rw [keygen, sign, verify]
 
-/-- Signing and verification output correctness and security remain to be proved.
+/-- Signing output correctness and security remain to be proved.
 This conditional bridge is not the unconditional `certificate` required by the verifier. -/
 theorem certificate_of_obligations
     (sign_refines : ∀ hash (input : ShrincsGolf.Input submission.sizes .sign),
       (evalWithAnswerFn hash (submission.run .sign input)).output =
         evalWithAnswerFn hash
           (ShrincsGolfCandidate.ShrincsContract.program ShrincsGolfCandidate.ShrincsMachine.publicSeed .sign input))
-    (verify_refines : ∀ hash (input : ShrincsGolf.Input submission.sizes .verify),
-      (evalWithAnswerFn hash (submission.run .verify input)).output =
-        evalWithAnswerFn hash
-          (ShrincsGolfCandidate.ShrincsContract.program ShrincsGolfCandidate.ShrincsMachine.publicSeed .verify input))
     (security : submission.Security) :
     ShrincsGolf.Certificate submission 11552000 := by
   apply ShrincsGolfCandidate.ShrincsCertification.assemble ?_
@@ -78,7 +83,7 @@ theorem certificate_of_obligations
   cases program with
   | keygen => exact ShrincsGolfCandidate.ShrincsKeygenRefinement.keygen_output hash input
   | sign => exact sign_refines hash input
-  | verify => exact verify_refines hash input
+  | verify => exact ShrincsGolfCandidate.ShrincsVerifyRefinement.verify_output hash input
 
 end ShrincsGolf.Challenge
 

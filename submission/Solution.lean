@@ -99,6 +99,68 @@ import ShrincsGolfCandidate.ShrincsSignXmssPathEntryValues
 import ShrincsGolfCandidate.ShrincsSecurityDigestGame
 import ShrincsGolfCandidate.ShrincsSignWotsRecoveryStepQuery
 
+import ShrincsGolfCandidate.ShrincsSignForsFirstLayer
+import ShrincsGolfCandidate.ShrincsSignLayerRegisterFrames
+import ShrincsGolfCandidate.ShrincsSignSignaturePrefix
+import ShrincsGolfCandidate.ShrincsSignLayerSigningFrame
+import ShrincsGolfCandidate.ShrincsSignWotsLayerEndpoints
+import ShrincsGolfCandidate.ShrincsSignWotsCompressionReference
+import ShrincsGolfCandidate.ShrincsSecurityDigestAdaptive
+import ShrincsGolfCandidate.ShrincsSecurityLifetimeTape
+import ShrincsGolfCandidate.ShrincsSecurityProgrammedCoverage
+
+import ShrincsGolfCandidate.ShrincsSignLayerRecoveryReference
+import ShrincsGolfCandidate.ShrincsSignRawXmssRecovery
+import ShrincsGolfCandidate.ShrincsSignLayerSemanticEntry
+import ShrincsGolfCandidate.ShrincsSignLayerSemanticAdvance
+import ShrincsGolfCandidate.ShrincsSecurityStoredSignature
+import ShrincsGolfCandidate.ShrincsSecurityCandidateTargets
+import ShrincsGolfCandidate.ShrincsSecurityHiddenInputs
+
+import ShrincsGolfCandidate.ShrincsSignLayerSemanticMessage
+import ShrincsGolfCandidate.ShrincsSecurityClassifiedGuessing
+
+import ShrincsGolfCandidate.ShrincsSecurityHashProgram
+import ShrincsGolfCandidate.ShrincsSecurityGameCostTransfer
+import ShrincsGolfCandidate.ShrincsSecurityForsEndpoint
+
+import ShrincsGolfCandidate.ShrincsSignLayerSemanticFinish
+import ShrincsGolfCandidate.ShrincsSecurityCircuitSampling
+import ShrincsGolfCandidate.ShrincsSecurityXmssEndpoint
+import ShrincsGolfCandidate.ShrincsSecurityOccupancyExcess
+
+import ShrincsGolfCandidate.ShrincsSignRefinement
+import ShrincsGolfCandidate.ShrincsSecurityDigestCoupled
+
+import ShrincsGolfCandidate.ShrincsSecurityCircuitCache
+
+import ShrincsGolfCandidate.ShrincsSecurityDigestSignature
+import ShrincsGolfCandidate.ShrincsSecurityKeygenCosts
+import ShrincsGolfCandidate.ShrincsSecurityPrivateCoupled
+import ShrincsGolfCandidate.ShrincsSecurityOccupancyTail
+
+import ShrincsGolfCandidate.ShrincsSecurityCircuitTrees
+import ShrincsGolfCandidate.ShrincsSecurityOccupancyConcentration
+import ShrincsGolfCandidate.ShrincsSecurityHiddenLeafAddress
+import ShrincsGolfCandidate.ShrincsSecuritySignedDigestFields
+import ShrincsGolfCandidate.ShrincsSecurityExactDigestFresh
+import ShrincsGolfCandidate.ShrincsSecuritySignWotsCosts
+import ShrincsGolfCandidate.ShrincsSecuritySignAuthCosts
+
+import ShrincsGolfCandidate.ShrincsSecurityWinningClassification
+import ShrincsGolfCandidate.ShrincsSecurityMarkedTransfer
+import ShrincsGolfCandidate.ShrincsSecurityAdaptiveRates
+import ShrincsGolfCandidate.ShrincsSecuritySignLayerCosts
+import ShrincsGolfCandidate.ShrincsSecuritySignRecoveryCosts
+import ShrincsGolfCandidate.ShrincsSecuritySignForsCosts
+import ShrincsGolfCandidate.ShrincsSecurityBlindPayload
+import ShrincsGolfCandidate.ShrincsSecurityCircuitLabels
+
+import ShrincsGolfCandidate.ShrincsSecurityTapeMonitor
+import ShrincsGolfCandidate.ShrincsSecurityBlindRates
+import ShrincsGolfCandidate.ShrincsSecurityForestCircuitHit
+import ShrincsGolfCandidate.ShrincsSecurityHonestLayer
+
 namespace ShrincsGolf.Challenge
 
 def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.ShrincsMachine.submission
@@ -118,13 +180,7 @@ theorem algorithm_bytes :
   rcases ShrincsGolfCandidate.ShrincsMachine.image_sizes with ⟨keygen, sign, verify⟩
   rw [keygen, sign, verify]
 
-/-- Signing output correctness and security remain to be proved.
-This conditional bridge is not the unconditional `certificate` required by the verifier. -/
-theorem certificate_of_obligations
-    (sign_refines : ∀ hash (input : ShrincsGolf.Input submission.sizes .sign),
-      (evalWithAnswerFn hash (submission.run .sign input)).output =
-        evalWithAnswerFn hash
-          (ShrincsGolfCandidate.ShrincsContract.program ShrincsGolfCandidate.ShrincsMachine.publicSeed .sign input))
+theorem certificate_of_security
     (security : submission.Security) :
     ShrincsGolf.Certificate submission 11552000 := by
   apply ShrincsGolfCandidate.ShrincsCertification.assemble ?_
@@ -134,7 +190,7 @@ theorem certificate_of_obligations
   intro hash program input
   cases program with
   | keygen => exact ShrincsGolfCandidate.ShrincsKeygenRefinement.keygen_output hash input
-  | sign => exact sign_refines hash input
+  | sign => exact ShrincsGolfCandidate.ShrincsSignRefinement.sign_output hash input
   | verify => exact ShrincsGolfCandidate.ShrincsVerifyRefinement.verify_output hash input
 
 end ShrincsGolf.Challenge
@@ -142,4 +198,4 @@ end ShrincsGolf.Challenge
 #print axioms ShrincsGolf.Challenge.signature_bytes
 #print axioms ShrincsGolf.Challenge.layout_offsets
 #print axioms ShrincsGolf.Challenge.algorithm_bytes
-#print axioms ShrincsGolf.Challenge.certificate_of_obligations
+#print axioms ShrincsGolf.Challenge.certificate_of_security

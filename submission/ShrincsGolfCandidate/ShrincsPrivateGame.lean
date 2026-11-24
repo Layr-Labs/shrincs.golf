@@ -130,7 +130,7 @@ theorem realize_game (key : SecretKey) (adversary : Adversary sizes) :
   | none => simp
   | some forgery =>
       cases forgery with
-      | mk message signature =>
+      | signature message signature =>
           simp only [simulateQ_bind, realize_lift, ShrincsPrivateSigning.realize_verify,
             ShrincsSecurityGame.checkForgery, ShrincsSplitGame.rawPrograms,
             liftM_bind, liftM_pure, bind_map_left, bind_assoc, pure_bind, simulateQ_pure]

@@ -187,6 +187,8 @@ import ShrincsGolfCandidate.ShrincsSecurityExposureRows
 import ShrincsGolfCandidate.ShrincsSecurityExposureVerifier
 import ShrincsGolfCandidate.ShrincsSecurityRowCache
 
+import ShrincsGolfCandidate.ShrincsSecurityProof
+
 namespace ShrincsGolf.Challenge
 
 def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.ShrincsMachine.submission
@@ -219,9 +221,14 @@ theorem certificate_of_security
   | sign => exact ShrincsGolfCandidate.ShrincsSignRefinement.sign_output hash input
   | verify => exact ShrincsGolfCandidate.ShrincsVerifyRefinement.verify_output hash input
 
+theorem certificate : ShrincsGolf.Certificate submission 11552000 :=
+  certificate_of_security (ShrincsGolfCandidate.ShrincsSecurityCompiledTransfer.security
+    ShrincsGolfCandidate.ShrincsSecurityProof.secure)
+
 end ShrincsGolf.Challenge
 
 #print axioms ShrincsGolf.Challenge.signature_bytes
 #print axioms ShrincsGolf.Challenge.layout_offsets
 #print axioms ShrincsGolf.Challenge.algorithm_bytes
 #print axioms ShrincsGolf.Challenge.certificate_of_security
+#print axioms ShrincsGolf.Challenge.certificate

@@ -52,7 +52,7 @@ theorem repeated {root : ShrincsSha2.Node} {start tape : Tape} {c : Cache} {rows
   · have hh:=h.length; simp only [List.length_cons]; omega
 
 theorem newRow {root : ShrincsSha2.Node} {start tape : Tape} {c : Cache} {rows : List Row} {fresh : Fresh} (m : Message) (r d : BitVec 256)
-    (h : CacheOK root start c ((r,d)::tape) rows fresh) (hr : c (.inr (.inr m))=none) (hq : c (.inl (request root m r))=none) :
+    (h : CacheOK root start c ((r,d)::tape) rows fresh) (hr : c (.inr (.inr m))=none) :
     CacheOK root start (install c (root,m) (r,d)) tape (⟨m,r,d⟩::rows) fresh := by
   let q := request root m r
   have oldm (e : Row) (he : e ∈ rows) : e.message≠m := by intro eq; have e1 := (h.signed e he).1; rw [eq,hr] at e1; contradiction

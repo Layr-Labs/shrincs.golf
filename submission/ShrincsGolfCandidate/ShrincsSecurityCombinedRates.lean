@@ -36,12 +36,12 @@ private theorem path (h : History) (qs : List Query) (Q : Nat) (hlen : qs.length
   rw [mul_add,mul_comm (surplus h)]
   apply add_le_add <;> apply mul_le_mul' _ le_rfl <;> exact_mod_cast (by omega : _)
 
-/-- Counts public queries on the realized cut trace, including the final
-verifier. The inner runs can inspect every raw tape coordinate. -/
-theorem candidate (a : Adversary ShrincsPrivateGame.sizes) (n Q : Nat) (hn : n ≤ 2^40) (hp : 0<Q) (hm : Q ≤ 2^127) :
-    expectedValue (ShrincsSecurityLifetimeTape.sample n) (fun t => expectedValue
-      ((simulateQ (withTrace ShrincsSecurityProgrammedCoverage.advance) (ShrincsQueryCutoff.cut ShrincsSecurityDigestBudget.charge (game a) Q)).run ((∅,t),[]))
-      (fun r => (r.2.2.map (rate (ShrincsSecurityProgrammedCoverage.history t))).sum)) ≤ (Q:ENNReal)*((2:ENNReal)^127)⁻¹ := by
+/-- A trace may depend on both halves of every row of the sampled tape. -/
+theorem tape {α : Type} (n Q : Nat) (hn : n ≤ 2^40) (hp : 0<Q) (hm : Q ≤ 2^127)
+    (law : List ShrincsSecurityLifetimeTape.Row → ProbComp α) (probes : α → List Query)
+    (hlen : ∀ t r, r ∈ support (law t) → (probes r).length < Q) :
+    expectedValue (ShrincsSecurityLifetimeTape.sample n) (fun t => expectedValue (law t)
+      (fun r => ((probes r).map (rate (ShrincsSecurityProgrammedCoverage.history t))).sum)) ≤ (Q:ENNReal)*((2:ENNReal)^127)⁻¹ := by
   let hist := ShrincsSecurityProgrammedCoverage.history
   have ex : expectedValue (ShrincsSecurityLifetimeTape.sample n) (fun t => surplus (hist t)) ≤ ((2:ENNReal)^263)⁻¹ := by
     rw [←expectedValue_map]
@@ -54,9 +54,18 @@ theorem candidate (a : Adversary ShrincsPrivateGame.sizes) (n Q : Nat) (hn : n �
   · intro t
     apply expectedValue_le_of_support
     intro r hr
-    exact path (hist t) r.2.2 Q (ShrincsSecurityPublicBudget.candidate _ a Q hp (∅,t) r hr)
+    exact path (hist t) (probes r) Q (hlen t r hr)
   · rw [expectedValue_add,expectedValue_const probFailure_eq_zero,expectedValue_mul_const]
     exact (add_le_add le_rfl (mul_le_mul' ex le_rfl)).trans (reserve Q hp hm)
+
+/-- Counts public queries on the realized cut trace, including the final verifier. -/
+theorem candidate (a : Adversary ShrincsPrivateGame.sizes) (n Q : Nat) (hn : n ≤ 2^40) (hp : 0<Q) (hm : Q ≤ 2^127) :
+    expectedValue (ShrincsSecurityLifetimeTape.sample n) (fun t => expectedValue
+      ((simulateQ (withTrace ShrincsSecurityProgrammedCoverage.advance) (ShrincsQueryCutoff.cut ShrincsSecurityDigestBudget.charge (game a) Q)).run ((∅,t),[]))
+      (fun r => (r.2.2.map (rate (ShrincsSecurityProgrammedCoverage.history t))).sum)) ≤ (Q:ENNReal)*((2:ENNReal)^127)⁻¹ :=
+  tape n Q hn hp hm (fun t => (simulateQ (withTrace ShrincsSecurityProgrammedCoverage.advance)
+    (ShrincsQueryCutoff.cut ShrincsSecurityDigestBudget.charge (game a) Q)).run ((∅,t),[]))
+    (fun r => r.2.2) (fun t => ShrincsSecurityPublicBudget.candidate _ a Q hp (∅,t))
 
 end ShrincsGolfCandidate.ShrincsSecurityCombinedRates
 #print axioms ShrincsGolfCandidate.ShrincsSecurityCombinedRates.candidate

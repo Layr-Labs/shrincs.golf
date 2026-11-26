@@ -24,9 +24,9 @@ private def runSmall (image : Image) (state : MachineState := initialMachine) : 
 
 -- Kernel-checked boundary cases, independent of the compiled evaluator.
 example : Query.blocks ⟨0, 0⟩ = 1 ∧ Query.blocks ⟨1, 0⟩ = 2 := by decide
--- SLH-DSA-128s reference arithmetic: 512 WOTS leaves, then FORS plus seven layers.
-example : BUDGET_KEYGEN = 512 * (35 * 16 + 10) + 511 ∧
-    BUDGET_SIGN = 14 * 4096 * 3 - 14 + 4 + 4 + 7 * BUDGET_KEYGEN := by decide
+-- SLH-DSA reference (h, d, k, a, w) = (40, 5, 9, 16, 64),
+-- from the SPHINCS-Parameters cost model at fbab964.
+example : BUDGET_KEYGEN = 395263 ∧ BUDGET_SIGN = 3744996 := by decide
 -- Check the public obligation, including the exponent and its normalization, rather
 -- than just the parameter values.
 example (submission : Submission) (h : submission.CompressionBudgets)
@@ -54,13 +54,52 @@ example (submission : Submission) (C : Nat) (certificate : Certificate submissio
     (hash : Hash) (message : Message) (publicKey : PublicKey)
     (signature : Bytes submission.sizes.signature) :
     (evalWithAnswerFn hash (submission.run .verify (message, publicKey, signature))).cycles
-      ≤ submission.sizes.signature * 2000 :=
+      ≤ submission.sizes.signature * 200 :=
   Nat.le_trans (certificate.verificationCycles hash (message, publicKey, signature))
     certificate.verificationCycleLimit
 
+-- The compression bound has the same universal scope as the cycle bound, with
+-- no assumption that the inputs are honest or that verification succeeds.
+example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
+    (hash : Hash) (message : Message) (publicKey : PublicKey)
+    (signature : Bytes submission.sizes.signature) :
+    5024 * (evalWithAnswerFn hash
+      (submission.run .verify (message, publicKey, signature))).compressions
+        ≤ 4121 * submission.sizes.signature := by
+  simpa [VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR,
+    VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR] using
+      certificate.verificationCompressionLimit hash (message, publicKey, signature)
+
+-- The exact ratio permits 4,121 compressions at 5,024 bytes, and no rounding
+-- can admit the next compression.
+example (compressions : Nat) :
+    (VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * compressions
+      ≤ VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * 5024) ↔ compressions ≤ 4121 := by
+  simp only [VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR,
+    VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR]
+  omega
+example (submission : Submission) (C : Nat) (size : submission.sizes.signature = 5024)
+    (hash : Hash) (input : Input submission.sizes .verify)
+    (over : (evalWithAnswerFn hash (submission.run .verify input)).compressions = 4122) :
+    ¬ Certificate submission C := by
+  intro certificate
+  have bound := certificate.verificationCompressionLimit hash input
+  norm_num [size, over, VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR,
+    VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR] at bound
+
+-- Zero and one byte both allow zero whole compressions.
+example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
+    (size : submission.sizes.signature ≤ 1)
+    (hash : Hash) (input : Input submission.sizes .verify) :
+    (evalWithAnswerFn hash (submission.run .verify input)).compressions = 0 := by
+  have bound := certificate.verificationCompressionLimit hash input
+  simp only [VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR,
+    VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR] at bound
+  omega
+
 -- Density is in total cycles per signature byte, with no 64-byte scaling.
 example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
-    (size : submission.sizes.signature = 1) : C ≤ 2000 := by
+    (size : submission.sizes.signature = 1) : C ≤ 200 := by
   have bound := certificate.verificationCycleLimit
   simpa [size, VERIFICATION_CYCLES_PER_BYTE] using bound
 example (submission : Submission) (C : Nat) (certificate : Certificate submission C)
@@ -70,7 +109,7 @@ example (submission : Submission) (C : Nat) (certificate : Certificate submissio
   exact bound
 -- Over-budget claims cannot have a certificate, even if preliminary policy accepts them.
 example (submission : Submission) (size : submission.sizes.signature = 1) :
-    ¬ Certificate submission 2001 := by
+    ¬ Certificate submission 201 := by
   intro certificate
   have bound := certificate.verificationCycleLimit
   norm_num [size, VERIFICATION_CYCLES_PER_BYTE] at bound
@@ -80,13 +119,13 @@ example (submission : Submission) (size : submission.sizes.signature = 0) :
   have bound := certificate.verificationCycleLimit
   simp [size] at bound
 example (submission : Submission) (size : submission.sizes.signature = MAX_SIGNATURE_BYTES) :
-    ¬ Certificate submission 32768001 := by
+    ¬ Certificate submission 3276801 := by
   intro certificate
   have bound := certificate.verificationCycleLimit
   norm_num [size, MAX_SIGNATURE_BYTES, VERIFICATION_CYCLES_PER_BYTE] at bound
 
 -- Even the maximum signature's verification ceiling is below global termination.
-example : MAX_SIGNATURE_BYTES * VERIFICATION_CYCLES_PER_BYTE = 32768000 ∧
+example : MAX_SIGNATURE_BYTES * VERIFICATION_CYCLES_PER_BYTE = 3276800 ∧
     MAX_SIGNATURE_BYTES * VERIFICATION_CYCLES_PER_BYTE < CYCLE_LIMIT := by decide
 example : accessValid 0 8 = true ∧ accessValid 1 8 = false := by decide
 example : rangeValid 0xfffff8 8 = true ∧ rangeValid 0xfffff8 9 = false := by decide
@@ -186,14 +225,25 @@ private def failedSign : Submission where
     | program => messageEcho.image program
 
 /-- Honest signing returns zero, which verifies quickly. A nonzero signature triggers
-2,000 ordinary instructions before either accepting or rejecting, with no HASH calls.
+200 ordinary instructions before either accepting or rejecting, with no HASH calls.
 This exercises the gap in a compression-only, honest-run verification bound. -/
 private def expensiveVerify (exitCode : Nat) : Submission where
   sizes := toySizes
   layout := standardLayout toySizes
   image
     | .verify => ⟨[0x06004503, 0x00051663, addi 5 0 1, 0x73] ++
-        List.replicate 2000 (addi 0 0 0) ++
+        List.replicate 200 (addi 0 0 0) ++
+        [addi 10 0 exitCode, addi 5 0 1, 0x73], []⟩
+    | _ => acceptImage
+
+/-- Honest signatures do no hashing. A nonzero signature triggers one compression
+before acceptance or rejection; both paths remain within the cycle allowance. -/
+private def hashingVerify (exitCode : Nat) : Submission where
+  sizes := toySizes
+  layout := standardLayout toySizes
+  image
+    | .verify => ⟨[0x06004503, 0x00051663, addi 5 0 1, 0x73] ++
+        (hashImage 64).code.take 4 ++
         [addi 10 0 exitCode, addi 5 0 1, 0x73], []⟩
     | _ => acceptImage
 
@@ -237,20 +287,42 @@ private def check (label : String) (condition : Bool) : IO Unit :=
       (honest.success && honest.compressions .verify == 0 &&
         fast.output.isSome && fast.cycles == 4)
     check "non-hash work on attacker inputs exceeds the one-byte ceiling"
-      (slow.compressions == 0 && slow.cycles == 2005 &&
+      (slow.compressions == 0 && slow.cycles == 205 &&
         slow.cycles > VERIFICATION_CYCLES_PER_BYTE &&
         slow.output.isSome == (exitCode == 0))
-  -- HASH and ordinary work share the cycle allowance; it is not a compression ceiling.
-  let sixBlock : Submission := { toy with image := fun _ => hashImage 384 }
-  let sevenBlock : Submission := { toy with image := fun _ => hashImage 448 }
-  let within := evalWithAnswerFn zeroHash (sixBlock.run .verify (0, 0, 0))
-  let beyond := evalWithAnswerFn zeroHash (sevenBlock.run .verify (0, 0, 0))
+  -- The cycle and compression ceilings are independent: one HASH fits the
+  -- one-byte cycle allowance but exceeds its compression allowance.
+  let oneBlock : Submission := { toy with image := fun _ => hashImage 64 }
+  let twoBlock : Submission := { toy with image := fun _ => hashImage 128 }
+  let within := evalWithAnswerFn zeroHash (oneBlock.run .verify (0, 0, 0))
+  let beyond := evalWithAnswerFn zeroHash (twoBlock.run .verify (0, 0, 0))
   check "HASH plus instructions fit within the total cycle allowance"
-    (within.compressions == 6 && within.cycles == 1806 &&
+    (within.compressions == 1 && within.cycles == 136 &&
       within.cycles ≤ VERIFICATION_CYCLES_PER_BYTE)
+  check "fitting the cycle allowance does not imply fitting the compression allowance"
+    (VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * within.compressions >
+      VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * oneBlock.sizes.signature)
   check "HASH work can exceed the total cycle allowance"
-    (beyond.compressions == 7 && beyond.cycles == 2106 &&
+    (beyond.compressions == 2 && beyond.cycles == 266 &&
       beyond.cycles > VERIFICATION_CYCLES_PER_BYTE)
+  for exitCode in [0, 1] do
+    let submission := hashingVerify exitCode
+    let honest := evalWithAnswerFn zeroHash (submission.honest 0 0)
+    let hostile := evalWithAnswerFn zeroHash (submission.run .verify (7, 9, 1))
+    check "honest verification can be cheap while hostile verification exceeds the compression limit"
+      (honest.success && honest.compressions .verify == 0 &&
+        hostile.compressions == 1 && hostile.cycles == 138 &&
+        hostile.cycles ≤ VERIFICATION_CYCLES_PER_BYTE &&
+        hostile.output.isSome == (exitCode == 0) &&
+        VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * hostile.compressions >
+          VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * submission.sizes.signature)
+  let faulting : Submission :=
+    { toy with image := fun _ => ⟨(hashImage 64).code.take 4 ++ [0x00100073], []⟩ }
+  let faulted := evalWithAnswerFn zeroHash (faulting.run .verify (0, 0, 0))
+  check "verification faults retain work for the compression limit"
+    (faulted.output.isNone && faulted.compressions == 1 &&
+      VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * faulted.compressions >
+        VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * faulting.sizes.signature)
   let failedHonest := evalWithAnswerFn zeroHash (failedSign.honest 0 7)
   check "failed signing retains cost and prevents verification"
     (!failedHonest.success && failedHonest.compressions .sign == 2 &&

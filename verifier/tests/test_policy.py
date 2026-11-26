@@ -45,7 +45,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_cycle_allowance_is_deferred_to_certificate(self):
         # Well-formed claims pass policy, even when Lean must reject their bound.
-        for size, cycles in ((0, 1), (1, 2001), (8, 16001), (1 << 14, 32768001)):
+        for size, cycles in ((0, 1), (1, 201), (8, 1601), (1 << 14, 3276801)):
             with self.subTest(size=size, cycles=cycles):
                 self.claim.update(S=size, C=cycles)
                 self.write_claim()
@@ -54,7 +54,7 @@ class PolicyTests(unittest.TestCase):
                 self.assertNotIn('score', value)
 
     def test_cycle_claim_still_requires_a_nonnegative_integer(self):
-        for cycles in (-1, True, 1.5, "2000", None):
+        for cycles in (-1, True, 1.5, "200", None):
             with self.subTest(cycles=cycles):
                 self.claim['C'] = cycles
                 self.write_claim()

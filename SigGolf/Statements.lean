@@ -3,7 +3,7 @@ import SigGolf.Security
 /-! # Statements
 
 The certificate and its statements, including compression moment bounds and the verification
-ceiling. `expectedValue c g` is the expectation of `g result` over the computation `c`;
+cycle and compression ceilings. `expectedValue c g` is the expectation of `g result` over `c`;
 probabilities and expectations live in `ENNReal`, the nonnegative reals with infinity. -/
 
 namespace SigGolf
@@ -41,6 +41,15 @@ def Submission.VerificationCycles (submission : Submission) (C : Nat) : Prop :=
   ∀ (hash : Hash) (input : Input submission.sizes .verify),
     (evalWithAnswerFn hash (submission.run .verify input)).cycles ≤ C
 
+/-- **Verification compressions.** Every direct verification input obeys the exact compression
+allowance per signature byte, for every oracle, including rejected and failed runs.
+This is a universal bound, independent of the cycle ceiling and honest-run moment budgets. -/
+def Submission.VerificationCompressionLimit (submission : Submission) : Prop :=
+  ∀ (hash : Hash) (input : Input submission.sizes .verify),
+    VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR *
+        (evalWithAnswerFn hash (submission.run .verify input)).compressions ≤
+      VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * submission.sizes.signature
+
 /-- **Security.** No bound on the adversary's computation or private randomness; only hash calls
 count. -/
 def Submission.Security (submission : Submission) : Prop :=
@@ -55,7 +64,8 @@ def Submission.Termination (submission : Submission) : Prop :=
     (evalWithAnswerFn hash (submission.run program input)).cycles < CYCLE_LIMIT
 
 /-- Ranking uses signature size then total program bytes; `C` bounds total verification cycles.
-Keygen and signing have probabilistic compression budgets; termination bounds all inputs. -/
+Verification also has a universal compression ceiling. Keygen and signing have probabilistic
+compression budgets; termination bounds all inputs. -/
 structure Certificate (submission : Submission) (C : Nat) : Prop where
   admission : submission.Admission
   completeness : submission.Completeness
@@ -63,6 +73,7 @@ structure Certificate (submission : Submission) (C : Nat) : Prop where
   verificationCycles : submission.VerificationCycles C
   verificationCycleLimit :
     C ≤ submission.sizes.signature * VERIFICATION_CYCLES_PER_BYTE
+  verificationCompressionLimit : submission.VerificationCompressionLimit
   security : submission.Security
   termination : submission.Termination
 

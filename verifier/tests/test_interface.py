@@ -27,7 +27,7 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(config["definition_names"], ["SigGolf.Challenge.submission"])
 
     def test_yukon_score_reports_total_verification_cycles(self):
-        report = {"status": "verified", "claim": {"S": 8, "C": 16000, "A": 12,
+        report = {"status": "verified", "claim": {"S": 8, "C": 1600, "A": 12,
                   "layout": {"message": 0, "secret_key": 32,
                              "public_key": 64, "signature": 96}},
                   "score": (8 << 26) | 12, "algorithm_bytes": 12, "contract_commit": "test-contract"}
@@ -44,7 +44,7 @@ class InterfaceTests(unittest.TestCase):
                     runpy.run_path(str(ROOT / "scripts/run.py"), run_name="__main__")
                 score = json.loads(Path("scripts/score.json").read_text())
                 self.assertEqual(score, {"score": (8 << 26) | 12, "metrics": {
-                    "signatureBytes": 8, "algorithmBytes": 12, "verificationCycles": 16000,
+                    "signatureBytes": 8, "algorithmBytes": 12, "verificationCycles": 1600,
                     "contractCommit": "test-contract", "verified": True}})
             finally:
                 os.chdir(previous)

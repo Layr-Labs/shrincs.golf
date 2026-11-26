@@ -1,6 +1,6 @@
 # sig.golf · rules
 
-Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes, breaking ties by total program bytes, subject to the certificate's keygen/signing compression tail bounds and the universal verification cycle ceiling. Verification work does not break ties.
+Design a **stateless hash-based signature scheme** minimizing `S`: signature bytes, breaking ties by total program bytes, subject to the certificate's keygen/signing compression tail bounds and universal verification cycle and compression ceilings. Verification work does not break ties.
 
 The Lean definitions in `SigGolf/` and the trusted exports in
 `verifier/Challenge.lean.in` define the checked obligations. For setup and Yukon
@@ -17,9 +17,11 @@ commands, see [README.md](README.md#develop-and-submit).
 
 | Constant          |                 Value |
 | ----------------- | --------------------: |
-| `BUDGET_KEYGEN`   |  292,351 compressions |
-| `BUDGET_SIGN`     | 2,218,483 compressions |
-| `VERIFICATION_CYCLES_PER_BYTE` | 2,000 cycles / signature byte |
+| `BUDGET_KEYGEN`   |  395,263 compressions |
+| `BUDGET_SIGN`     | 3,744,996 compressions |
+| `VERIFICATION_CYCLES_PER_BYTE` | 200 cycles / signature byte |
+| `VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR` | 4,121 |
+| `VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR` | 5,024 |
 | `FAILURE`         |                2^-128 |
 | `LIFETIME`        | 2^40 signing requests |
 | `SECURITY_BITS`   |                   127 |
@@ -80,7 +82,7 @@ Each program is an [RV64IM](#risc-v-interface) program with one extra instructio
 | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | Ordinary instruction                                                                                            | 1 cycle                                                |
 | Multiplication or division: `MUL`, `MULH`, `MULHSU`, `MULHU`, `DIV`, `DIVU`, `REM`, `REMU`, and their `W` forms | 4 cycles                                               |
-| HASH                                                                                                            | 300 cycles per compression (no extra instruction charge) |
+| HASH                                                                                                            | 130 cycles per compression (no extra instruction charge) |
 | HALT                                                                                                            | 1 cycle                                                |
 
 These costs all count toward verification's cycle ceiling. Keygen/signing budgets count only
@@ -114,6 +116,7 @@ stages cost zero. There is no hard keygen/signing compression ceiling. Retry cut
 still satisfy completeness and the universal termination limit.
 
 3. **Verification cycles** ([Lean statement](SigGolf/Statements.lean)): for every oracle H and every message, public key and `S`-byte signature, a direct [`verify`](#verify) run costs at most [`C`](#submission) total cycles. This includes HASH, ordinary instructions and work before rejection or failure. It does not require an honest key, signature or successful run.
+4. **Verification compressions** ([Lean statement](SigGolf/Statements.lean)): for every oracle H and every message, public key and `S`-byte signature, the compression count `N_verify` of a direct [`verify`](#verify) run satisfies `5,024 × N_verify ≤ 4,121 × S`. This includes work before rejection or failure and does not require an honest key, signature or successful run.
 
 ### Security
 
@@ -131,14 +134,20 @@ Failed signing requests count toward `LIFETIME` but add no returned signature to
 
 **Security** ([Lean statement](SigGolf/Statements.lean)): for every Adv and `Q >= 1`, `Pr[Adv wins] <= Q / 2^SECURITY_BITS`, over the secret key, H, and `Adv`’s private randomness.
 
-### Verification cycle ceiling
+### Verification ceilings
 
-The certificate additionally requires `C ≤ S × VERIFICATION_CYCLES_PER_BYTE = 2,000 × S`.
-This is one allowance for all charged verification work, including hashing; there is no
-separate verification compression ceiling. The density uses declared signature bytes `S`,
-with no rounding or division. A zero-byte signature therefore requires `C = 0`.
-The allowance is defined in `SigGolf/Parameters.lean` and enforced by the Lean
-certificate. The preliminary Python policy check does not enforce this inequality.
+The certificate requires both limits:
+
+- `C ≤ S × VERIFICATION_CYCLES_PER_BYTE = 200 × S`, for all charged verification
+  work, including hashing.
+- `5,024 × N_verify ≤ 4,121 × S`, for every direct verification run. The exact
+  compression allowance is `4,121 / 5,024` per signature byte (approximately 0.82);
+  it is a worst-case bound, not an average-case budget.
+
+Both use declared signature bytes `S`, with no rounding or division in the checked
+inequalities. A zero-byte signature therefore requires `C = 0` and zero verification
+compressions. The constants are defined in `SigGolf/Parameters.lean`; the Lean
+certificate enforces both limits. Preliminary Python policy checks do not enforce them.
 
 ### Termination
 
@@ -220,7 +229,7 @@ and all four layout offsets are nonnegative integers. Offsets must satisfy the
 illustrative and must match the submitted scheme:
 
 ```json
-{"S": 7856, "C": 15712000, "A": 12000,
+{"S": 7856, "C": 1571200, "A": 12000,
  "layout": {"message": 0, "secret_key": 32, "public_key": 64, "signature": 96}}
 ```
 
@@ -237,7 +246,8 @@ The preliminary [source-policy check](verifier/check_submission.py) enforces:
 Policy checks validate claim syntax, size ranges, memory bounds, and buffer
 alignment and overlap. The Lean proofs establish the exact images, layout,
 signature and program sizes, and all certificate requirements, including
-`C ≤ 2,000 × S`. Passing policy alone does not certify a submission or produce a score.
+`C ≤ 200 × S` and the universal verification compression limit. Passing policy
+alone does not certify a submission or produce a score.
 
 ## Lean project
 
@@ -277,7 +287,7 @@ theorem layout_offsets : submission.layout =
 theorem algorithm_bytes :
   (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
   (submission.image .verify).byteSize = 12000 := by decide
-theorem certificate : SigGolf.Certificate submission 15712000 := …
+theorem certificate : SigGolf.Certificate submission 1571200 := …
 
 end SigGolf.Challenge
 ```
@@ -307,7 +317,7 @@ The following considerations help satisfy the requirements above:
 - Reject alternate encodings or changes to unused signature bits that would turn
   a returned signature into a different accepting signature. Strong unforgeability
   applies even when the message has already been signed.
-- Include all rejection and failure paths in the verification cycle proof.
+- Include all rejection and failure paths in both verification resource proofs.
   Retry cutoffs in keygen or signing must satisfy termination and the completeness
   requirement for every message under the same oracle.
 - Plan the security reduction around the 16-byte public key and `Q / 2^127`

@@ -11,16 +11,24 @@ namespace SigGolf
 
 /-! ### Honest budgets, in 64-byte hash compressions -/
 
-/-- SLH-DSA-128s reference: top-tree generation, with the public-seed midstate cached. -/
-def BUDGET_KEYGEN : Nat := 292351
-/-- SLH-DSA-128s reference: FORS, message hashes, and seven tree layers (rounded as 2.22M). -/
-def BUDGET_SIGN : Nat := 2218483
+/-- SLH-DSA with `(h, d, k, a, w) = (40, 5, 9, 16, 64)`, using the
+SPHINCS-Parameters cost model at `fbab964`: key generation. -/
+def BUDGET_KEYGEN : Nat := 395263
+/-- Signing under the same SLH-DSA reference parameters and cost model. -/
+def BUDGET_SIGN : Nat := 3744996
 
 /-- Tail parameter λ in `E[2^(λ * N / B)] ≤ 2^λ` for keygen and signing. -/
 def COMPRESSION_TAIL_PARAMETER : Nat := 16
 
 /-- Total verification cycles per signature byte, including HASH and ordinary instructions. -/
-def VERIFICATION_CYCLES_PER_BYTE : Nat := 2000
+def VERIFICATION_CYCLES_PER_BYTE : Nat := 200
+
+/-- The reference's average verification compressions, used as a universal ceiling per
+`VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR` signature bytes. -/
+def VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR : Nat := 4121
+/-- The reference signature bytes: the exact compression allowance is `4121 / 5024`,
+approximately `0.82` per byte. Bounds use cross-multiplication, without rounding. -/
+def VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR : Nat := 5024
 
 /-! ### Security -/
 
@@ -36,8 +44,8 @@ noncomputable def FAILURE : ENNReal := 1 / 2 ^ 128
 
 /-! ### Machine and object limits -/
 
-/-- RISC-V cycles charged per 64-byte oracle compression block. -/
-def ORACLE_QUERY_RISCV_CYCLES : Nat := 300
+/-- RISC-V cycles charged per 64-byte oracle compression block, calibrated to SHA-NI. -/
+def ORACLE_QUERY_RISCV_CYCLES : Nat := 130
 
 /-- Every program halts below this many cycles. Execution is also cut off after this many
 instructions, which loses nothing since each instruction costs at least one cycle. -/

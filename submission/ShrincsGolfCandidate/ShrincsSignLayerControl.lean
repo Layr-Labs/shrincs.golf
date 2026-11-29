@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignEntry
 
 /-! The compiled hypertree layer branch, next-layer setup, and signing return. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerControl
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

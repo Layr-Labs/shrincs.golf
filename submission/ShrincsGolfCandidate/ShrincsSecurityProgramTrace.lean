@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityProgrammedCoverage
 /-! Preserve the full public call list and output/cache exactly when
 front-loading the finite-lifetime tape. This puts the expected charges in one law. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityProgramTrace
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsPrivateCoupling
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsPrivateCoupling
 open ShrincsSecurityDigestGame ShrincsSecurityDigestAdaptive ShrincsSecurityPublicTrace ShrincsSecurityLifetimeTape
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 900000

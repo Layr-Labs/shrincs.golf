@@ -11,7 +11,7 @@ private inputs, pre-existing cache entries satisfying the relation, and free coi
 
 namespace ShrincsGolfCandidate.ShrincsPrivateRawBridge
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsPrivateEncoding ShrincsPrivateCoupling
 
 set_option backward.isDefEq.respectTransparency false

@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecuritySignLayerCosts
 
 namespace ShrincsGolfCandidate.ShrincsSecuritySignDigits
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSecuritySignWotsCosts (sum)
 open ShrincsSecuritySignLayerCosts (digits)

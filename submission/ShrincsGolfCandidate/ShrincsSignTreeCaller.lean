@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignXmssRightCall
 
 /-! Caller restoration through the complete recursive signing XMSS tree. -/
 namespace ShrincsGolfCandidate.ShrincsSignTreeCaller
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 open ShrincsSignXmssEpilogue (savedReg)
 set_option backward.isDefEq.respectTransparency false

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignForsRootCompression
 import ShrincsGolfCandidate.ShrincsHypertreePosition
 /-! Each actual layer-entry frame supplies the first authentication subtree call. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssPathEntryValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignXmssSiblingPathValues (Context Arguments)
 open ShrincsHypertreePosition (Position layerBits treeBits)
 set_option backward.isDefEq.respectTransparency false

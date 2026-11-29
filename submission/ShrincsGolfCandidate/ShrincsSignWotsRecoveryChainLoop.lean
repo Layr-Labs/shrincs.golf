@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryChainStep
 
 /-! Repeat exactly the selected number of public WOTS recovery-chain hashes. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveryChainLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsRecoveryChainStep
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

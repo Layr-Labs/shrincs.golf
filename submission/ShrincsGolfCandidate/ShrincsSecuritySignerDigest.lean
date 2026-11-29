@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsPrivateSigning
 /-! Expose the checked two-call first-signing comparison through the candidate's
 actual ideal signer entry point. Signing may continue adaptively after the digest. -/
 namespace ShrincsGolfCandidate.ShrincsSecuritySignerDigest
-open ShrincsGolf SLHDSA OracleSpec OracleComp ShrincsPrivateCoupling
+open LegacyGolf SLHDSA OracleSpec OracleComp ShrincsPrivateCoupling
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 800000
 

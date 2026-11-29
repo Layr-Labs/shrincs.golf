@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSplitGame
 /-! The complete adaptive signing game with both secret halves abstracted by
 private oracle requests. The split game has no secret-key argument. -/
 namespace ShrincsGolfCandidate.ShrincsPrivateGame
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsPrivateCoupling ShrincsPrivateEncoding
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 4096

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsBoundedAddress
 import ShrincsGolfCandidate.SlhDsa.Fors
 /-! Bounded child indices and reference addresses for the signing FORS trees. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsTreeIndices
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option maxHeartbeats 1000000
 
 theorem index_bound (n i : Nat) (hn : n ≤ 12) (hi : i < 2^(17-n)) : i < 131072 := by

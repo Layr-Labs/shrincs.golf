@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsTreeIndices
 import ShrincsGolfCandidate.ShrincsSignForsPairRefinement
 /-! Functional correctness of each compiled signing FORS subtree. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsTreeRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsTreeValues ShrincsSignForsTreeIndices
 open ShrincsSignChainResult (seed)
 open ShrincsSignForsTreeCaller (run childDepth)

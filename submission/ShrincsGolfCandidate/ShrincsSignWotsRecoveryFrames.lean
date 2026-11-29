@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryLoop
 import ShrincsGolfCandidate.ShrincsSignWotsInputMemory
 /-! Recovering WOTS endpoints preserves the signature and every earlier endpoint. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveryFrames
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsRecoveryChainHash (frame returnFrame)
 set_option maxRecDepth 65536
 set_option maxHeartbeats 3000000

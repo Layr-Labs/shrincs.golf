@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignInputFrames
 
 /-! Dynamic XMSS stores preserve input buffers below address 6000. -/
 namespace ShrincsGolfCandidate.ShrincsSignInputStores
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsDigitMemory
 
 /-! The invariant for the 35-chain WOTS recovery loop. -/
 namespace ShrincsGolfCandidate.ShrincsWotsOuterInvariant
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsIteration ShrincsWotsLoadedChain
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

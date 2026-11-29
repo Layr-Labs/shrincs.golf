@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsOuterInvariant
 
 /-! Composition of all compiled WOTS chain-recovery iterations. -/
 namespace ShrincsGolfCandidate.ShrincsWotsOuterLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsIteration ShrincsWotsLoadedChain ShrincsWotsOuterInvariant
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

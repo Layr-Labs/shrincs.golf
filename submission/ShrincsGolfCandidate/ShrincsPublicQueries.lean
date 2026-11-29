@@ -301,18 +301,18 @@ theorem typed_verify_reachable (m : List Byte) (sig : ShrincsSha2.Signature)
     exact good_bind _ _ (recoverLayers_good pk.pkSeed _ 5 _ forsPk sig.hypertree)
       (fun _ => good_pure _)
 
-theorem keygen_reachable (pk : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) :
+theorem keygen_reachable (pk : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) :
     AllQueriesSatisfy (ShrincsCompactOracle.keygen pk secret) Reachable :=
   good_bind _ _ (typed_keygen_reachable _ _ _) (fun _ => good_pure _)
 
-theorem sign_reachable (pk : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey)
-    (m : ShrincsGolf.Message) :
+theorem sign_reachable (pk : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey)
+    (m : LegacyGolf.Message) :
     AllQueriesSatisfy (ShrincsCompactOracle.sign pk secret m) Reachable :=
   good_bind _ _ (typed_keygen_reachable _ _ _) (fun keys =>
     good_bind _ _ (typed_sign_reachable _ keys.2 _) (fun _ => good_pure _))
 
-theorem verify_reachable (pk : ShrincsSha2.Node) (m : ShrincsGolf.Message)
-    (root : ShrincsGolf.PublicKey) (sig : ShrincsCompact.Signature) :
+theorem verify_reachable (pk : ShrincsSha2.Node) (m : LegacyGolf.Message)
+    (root : LegacyGolf.PublicKey) (sig : ShrincsCompact.Signature) :
     AllQueriesSatisfy (ShrincsCompactOracle.verify pk m root sig) Reachable :=
   typed_verify_reachable _ _ _
 

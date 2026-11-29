@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignForsRootCompression
 
 /-! Signing through FORS recovery and the first hypertree sibling call. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecovery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
 open ShrincsSignForsRecoveryIteration (Invariant)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

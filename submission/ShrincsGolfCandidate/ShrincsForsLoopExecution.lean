@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsLoopInvariant
 
 /-! Composition of the ten compiled FORS tree iterations. -/
 namespace ShrincsGolfCandidate.ShrincsForsLoopExecution
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsTreeExecution ShrincsForsTreeAdvance ShrincsForsLoopInvariant
 open ShrincsForsAuthCost (Trace)
 set_option backward.isDefEq.respectTransparency false

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsLeafExecution
 
 /-! Caller registers retained across the FORS leaf helper. -/
 namespace ShrincsGolfCandidate.ShrincsForsLeafPreserved
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsLeafHelperReturn
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

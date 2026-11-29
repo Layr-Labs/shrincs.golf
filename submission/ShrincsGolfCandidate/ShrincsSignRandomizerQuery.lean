@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsInputEncoding
 
 /-! Exact private randomizer query made by the compiled signer. -/
 namespace ShrincsGolfCandidate.ShrincsSignRandomizerQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
 open ShrincsSignRandomizerFrame (prepare)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

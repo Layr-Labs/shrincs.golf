@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindTransfer
 import ShrincsGolfCandidate.ShrincsSecurityFixedEvent
 /-! Transfer the measured winning event to the joint selective-disclosure distribution, including the programmed signing tape and all three error flags. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindGame
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityLifetimeTape (Row sample)
 open ShrincsSecurityShadowRead (Shared)

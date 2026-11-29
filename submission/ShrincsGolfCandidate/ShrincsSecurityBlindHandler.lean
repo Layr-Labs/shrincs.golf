@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindRates
 import ShrincsGolfCandidate.ShrincsSecurityDomainRates
 /-! Single-step interpreter for public SHA2 requests and direct honest disclosures in the blinded circuit. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindHandler
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityHashSites ShrincsSecurityHashProgram ShrincsSecurityCircuitLabels
 open ShrincsSecurityBlindPayload ShrincsSecurityBlindRates
 open ShrincsSecurityHiddenInputs (Record)

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindCoupling
 /-! Coupling of signing rows, private coins, honest disclosures and arbitrary
 public queries to the common planted exposed candidate interpreter. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindStep
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityBlindExposure (State Program)
 open ShrincsSecurityBlindHandler (Ghost Valid)

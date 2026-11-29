@@ -82,7 +82,7 @@ theorem typed_sign_blocks (message : List Byte) (hm : message.length = 32)
   exact hb
 
 /-- Uniform compact-signing ceiling, including recomputation of the public root. -/
-theorem sign_blocks (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) (message : ShrincsGolf.Message) :
+theorem sign_blocks (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
     BlockBound (sign publicSeed secret message) 2086954 := by
   apply lower_blocks
   exact Weighted.bind
@@ -130,24 +130,24 @@ theorem typed_verify_blocks (message : List Byte) (hm : message.length = 32)
       5 (by simp; rfl) forsPk sig.hypertree)
     (fun root => show TypedBlockBound (pure (decide (root = pk.pkRoot))) 0 from trivial)
 
-theorem verify_blocks (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message)
-    (root : ShrincsGolf.PublicKey) (sig : ShrincsCompact.Signature) :
+theorem verify_blocks (publicSeed : ShrincsSha2.Node) (message : LegacyGolf.Message)
+    (root : LegacyGolf.PublicKey) (sig : ShrincsCompact.Signature) :
     BlockBound (verify publicSeed message root sig) 3041 :=
   lower_blocks _ (typed_verify_blocks (ShrincsBytes.unpack message).toList (by simp)
     (ShrincsCompact.signatureWire.symm sig) (ShrincsCompact.publicKey publicSeed root))
 
-theorem keygen_within_limit (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) :
-    BlockBound (keygen publicSeed secret) ShrincsGolf.BUDGET_KEYGEN :=
-  keygen_blocks publicSeed secret
+theorem keygen_within_limit (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) :
+    BlockBound (keygen publicSeed secret) LegacyGolf.BUDGET_KEYGEN :=
+  Weighted.mono (keygen_blocks publicSeed secret) (by decide)
 
-theorem sign_within_limit (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey)
-    (message : ShrincsGolf.Message) :
-    BlockBound (sign publicSeed secret message) ShrincsGolf.BUDGET_SIGN :=
+theorem sign_within_limit (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey)
+    (message : LegacyGolf.Message) :
+    BlockBound (sign publicSeed secret message) LegacyGolf.BUDGET_SIGN :=
   Weighted.mono (sign_blocks publicSeed secret message) (by decide)
 
-/-- The current contract permits this many total verification cycles. -/
+/-- The private historical model permits this many total verification cycles. -/
 def verificationCycleLimit : Nat :=
-  ShrincsSha2.params.signatureBytes * ShrincsGolf.VERIFICATION_CYCLES_PER_BYTE
+  ShrincsSha2.params.signatureBytes * LegacyGolf.VERIFICATION_CYCLES_PER_BYTE
 
 theorem verificationCycleLimit_eq : verificationCycleLimit = 11552000 := by decide
 
@@ -155,8 +155,8 @@ theorem verificationCycleLimit_eq : verificationCycleLimit = 11552000 := by deci
 ceiling. Ordinary RISC-V instructions are not included. This does not establish
 `VerificationCycles` or fill a machine certificate field. -/
 theorem verification_hash_charge :
-    3041 * ShrincsGolf.ORACLE_QUERY_RISCV_CYCLES = 912300 ∧
-    3041 * ShrincsGolf.ORACLE_QUERY_RISCV_CYCLES ≤ verificationCycleLimit := by decide
+    3041 * LegacyGolf.ORACLE_QUERY_RISCV_CYCLES = 912300 ∧
+    3041 * LegacyGolf.ORACLE_QUERY_RISCV_CYCLES ≤ verificationCycleLimit := by decide
 
 end ShrincsGolfCandidate.ShrincsRawOracle
 

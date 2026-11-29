@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsForsInputMemory
 
 /-! FORS authentication recovery in the public interpreter and its compiled caller. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthRecovery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthStep (currentNode)
 open ShrincsForsAuthRoot (inputNode)
 open ShrincsForsAuthResult (Arguments)

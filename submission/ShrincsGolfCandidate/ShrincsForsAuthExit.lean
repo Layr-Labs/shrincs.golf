@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthCost
 
 /-! Restoration of caller registers when the authentication loop returns. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthExit
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthSaved
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

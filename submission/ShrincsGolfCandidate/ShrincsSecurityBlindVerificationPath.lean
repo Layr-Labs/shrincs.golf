@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindSigningInvariant
 import ShrincsGolfCandidate.ShrincsSecurityPublicTags
 /-! The terminal public verifier has a single fixed table. Every first digest probe on its actual path is accounted for in the final shadow. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindVerificationPath
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityBlindTerminalLaws ShrincsSecurityBlindProbe
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityBlindTerminalLaws ShrincsSecurityBlindProbe
 open ShrincsSecurityBlindFixed (warm baseHash)
 open ShrincsSecurityBlindSigningInvariant (Inv)
 open ShrincsSecurityFinalTable (rows stamped oracle root)

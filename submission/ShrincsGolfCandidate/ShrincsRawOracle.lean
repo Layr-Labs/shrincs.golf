@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsOracleWire
 # Executable lowering to the contest hash oracle
 
 Every typed primitive issues one framed raw query, with its entire input length
-charged by `ShrincsGolf.Query.blocks`. Node answers use the first 16 bytes; H_msg uses
+charged by `LegacyGolf.Query.blocks`. Node answers use the first 16 bytes; H_msg uses
 the first 24. This is a new raw-oracle instantiation, not the FIPS SHA2 byte format.
 
 Public seeds remain in every tweakable-hash/secret-PRF request. A checked 10-byte
@@ -33,24 +33,24 @@ open SLHDSA OracleComp
 
 abbrev TypedRequest := ShrincsFullOracle.Request ShrincsSha2.primitives.core
 abbrev TypedSpec := ShrincsFullOracle.spec ShrincsSha2.primitives.core
-abbrev RawProgram := OracleComp ShrincsGolf.HashSpec
+abbrev RawProgram := OracleComp LegacyGolf.HashSpec
 
 def addressBytes (a : Adrs) : SLHDSA.Bytes 22 := ⟨a.compressSha2.toArray, by simp⟩
 
 /-- Field widths (low bits first): 3, 36, 3, 9, 6, 17; six final zero bits. -/
-def compactAddress (raw : SLHDSA.Bytes 22) : ShrincsGolf.Bytes 10 :=
+def compactAddress (raw : SLHDSA.Bytes 22) : LegacyGolf.Bytes 10 :=
   let a := Adrs.fromCompressedSha2 raw.toList
   ((BitVec.ofNat 17 a.word3 ++ (BitVec.ofNat 6 a.word2 ++
     (BitVec.ofNat 9 a.word1 ++ (BitVec.ofNat 3 a.type ++
       (BitVec.ofNat 36 a.tree ++ BitVec.ofNat 3 a.layer)))))).setWidth 80
 
-def expandAddress (small : ShrincsGolf.Bytes 10) : SLHDSA.Bytes 22 :=
+def expandAddress (small : LegacyGolf.Bytes 10) : SLHDSA.Bytes 22 :=
   addressBytes
     ⟨(small.extractLsb' 0 3).toNat, (small.extractLsb' 3 36).toNat,
       (small.extractLsb' 39 3).toNat, (small.extractLsb' 42 9).toNat,
       (small.extractLsb' 51 6).toNat, (small.extractLsb' 57 17).toNat⟩
 
-abbrev AddressWire := Sum (ShrincsGolf.Bytes 10) (SLHDSA.Bytes 22)
+abbrev AddressWire := Sum (LegacyGolf.Bytes 10) (SLHDSA.Bytes 22)
 
 def encodeAddress (raw : SLHDSA.Bytes 22) : AddressWire :=
   let small := compactAddress raw
@@ -96,7 +96,7 @@ theorem encodeAddress_compact (a : Adrs) (h : CompactFits a) :
     encodeAddress (addressBytes a) = .inl (compactAddress (addressBytes a)) := by
   simp [encodeAddress, expand_compactAddress a h]
 
-def frame (domain : BitVec 8) (payload : List Byte) : ShrincsGolf.Query :=
+def frame (domain : BitVec 8) (payload : List Byte) : LegacyGolf.Query :=
   ShrincsOracleWire.encode domain (ShrincsBytes.pack (n := payload.length) ⟨payload.toArray, by simp⟩)
 
 theorem frame_blocks (domain : BitVec 8) (payload : List Byte) :
@@ -105,12 +105,12 @@ theorem frame_blocks (domain : BitVec 8) (payload : List Byte) :
 
 /-- Domains 0/4 are compact/full public hashes; 1/5 are compact/full secret PRFs. -/
 def tweakRequest (smallDomain fullDomain : BitVec 8) (pk : ShrincsSha2.Node)
-    (adrs : SLHDSA.Bytes 22) (tail : List Byte) : ShrincsGolf.Query :=
+    (adrs : SLHDSA.Bytes 22) (tail : List Byte) : LegacyGolf.Query :=
   match encodeAddress adrs with
   | .inl small => frame smallDomain (pk.toList ++ (ShrincsBytes.unpack small).toList ++ tail)
   | .inr full => frame fullDomain (pk.toList ++ full.toList ++ tail)
 
-def request : TypedRequest → ShrincsGolf.Query
+def request : TypedRequest → LegacyGolf.Query
   | .publicHash (.thash pk adrs xs) =>
       tweakRequest 0 4 pk adrs (xs.flatMap Vector.toList)
   | .publicHash (.hmsg r pk root message) =>
@@ -126,15 +126,15 @@ def output (q : TypedRequest) (raw : BitVec 256) : TypedSpec q :=
   | .prfmsg _ _ _ => ShrincsBytes.unpack (raw.extractLsb' 0 128)
 
 def handler : QueryImpl TypedSpec RawProgram :=
-  fun q => output q <$> query (spec := ShrincsGolf.HashSpec) (request q)
+  fun q => output q <$> query (spec := LegacyGolf.HashSpec) (request q)
 
 def lower {α : Type} (program : OracleComp TypedSpec α) : RawProgram α :=
   simulateQ handler program
 
-def answers (hash : ShrincsGolf.Hash) : QueryImpl TypedSpec Id :=
+def answers (hash : LegacyGolf.Hash) : QueryImpl TypedSpec Id :=
   fun q => simulateQ hash (handler q)
 
-theorem interpret_lower (hash : ShrincsGolf.Hash) {α : Type} (program : OracleComp TypedSpec α) :
+theorem interpret_lower (hash : LegacyGolf.Hash) {α : Type} (program : OracleComp TypedSpec α) :
     simulateQ hash (lower program) = simulateQ (answers hash) program := by
   induction program using OracleComp.inductionOn with
   | pure x => rfl
@@ -172,10 +172,10 @@ theorem lower_blocks {α : Type} (program : OracleComp TypedSpec α) {budget : N
         ∀ raw, BlockBound (lower (next (output q raw))) (budget - (request q).blocks)
       exact ⟨h.1, fun raw => ih (output q raw) (h.2 _)⟩
 
-def keygen (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) : RawProgram ShrincsGolf.PublicKey :=
+def keygen (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) : RawProgram LegacyGolf.PublicKey :=
   lower (ShrincsCompactOracle.keygen publicSeed secret)
 
-theorem keygen_calls (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) :
+theorem keygen_calls (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) :
     IsTotalQueryBound (keygen publicSeed secret) 287743 := by
   apply lower_calls
   unfold ShrincsCompactOracle.keygen
@@ -185,20 +185,20 @@ theorem keygen_calls (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.Secre
     (fun keys => show IsTotalQueryBound (pure (ShrincsBytes.pack keys.1.pkRoot) :
       ShrincsCompactOracle.Program _) 0 from trivial)
 
-def sign (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) (message : ShrincsGolf.Message) :
+def sign (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
     RawProgram ShrincsCompact.Signature :=
   lower (ShrincsCompactOracle.sign publicSeed secret message)
 
-def verify (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message) (root : ShrincsGolf.PublicKey)
+def verify (publicSeed : ShrincsSha2.Node) (message : LegacyGolf.Message) (root : LegacyGolf.PublicKey)
     (sig : ShrincsCompact.Signature) : RawProgram Bool :=
   lower (ShrincsCompactOracle.verify publicSeed message root sig)
 
-theorem sign_calls (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) (message : ShrincsGolf.Message) :
+theorem sign_calls (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
     IsTotalQueryBound (sign publicSeed secret message) 1974836 :=
   lower_calls _ (ShrincsCompactOracle.sign_calls publicSeed secret message)
 
 theorem tweakRequest_compact_blocks (smallDomain fullDomain : BitVec 8) (pk : ShrincsSha2.Node)
-    (adrs : SLHDSA.Bytes 22) (tail : List Byte) (small : ShrincsGolf.Bytes 10)
+    (adrs : SLHDSA.Bytes 22) (tail : List Byte) (small : LegacyGolf.Bytes 10)
     (h : encodeAddress adrs = .inl small) :
     (tweakRequest smallDomain fullDomain pk adrs tail).blocks =
       ShrincsOracleWire.blocks (26 + tail.length) := by

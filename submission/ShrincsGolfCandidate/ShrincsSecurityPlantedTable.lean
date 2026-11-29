@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityFiniteTable
 /-! Exact joint sampling of the honest hash circuit and the complete table
 seen by a later adaptive computation. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityPlantedTable
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 900000

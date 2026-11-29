@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsPrivateCoupling
 import ShrincsGolfCandidate.ShrincsSecurityFiniteTable
 /-! An injective renaming preserves an adaptive program's result and all cache entries through private coin draws. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOracleEmbedding
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityPlantedTable (Spec Cache)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 10000

@@ -5,23 +5,23 @@ import ShrincsGolfCandidate.ShrincsPublicQueries
 /-!
 # Functional programs at the current contract boundary
 
-The program selector and input/output types come from `ShrincsGolf`. Verification
+The program selector and input/output types come from `LegacyGolf`. Verification
 consumes the signature and returns `some ()` on acceptance or `none` on rejection.
 The public seed is a fixed protocol parameter, not per-run input or a cache.
 
 This adapter has no machine images or cycle counter. It is the functional target
-for RISC-V refinement, not a `ShrincsGolf.Submission` or competition certificate.
+for RISC-V refinement, not a `LegacyGolf.Submission` or competition certificate.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsContract
 
 open OracleComp ShrincsRawOracle
 
-def sizes : ShrincsGolf.Sizes := ⟨5776⟩
+def sizes : LegacyGolf.Sizes := ⟨5776⟩
 
 def program (publicSeed : ShrincsSha2.Node) :
-    (p : ShrincsGolf.Program) → ShrincsGolf.Input sizes p →
-      RawProgram (Option (ShrincsGolf.Output sizes p))
+    (p : LegacyGolf.Program) → LegacyGolf.Input sizes p →
+      RawProgram (Option (LegacyGolf.Output sizes p))
   | .keygen, secret => do
       return some (← keygen publicSeed secret)
   | .sign, (secret, message) => do
@@ -31,13 +31,13 @@ def program (publicSeed : ShrincsSha2.Node) :
       return if accepted then some () else none
 
 /-- Uniform functional block ceilings, not total machine-cycle budgets. -/
-def blockLimit : ShrincsGolf.Program → Nat
+def blockLimit : LegacyGolf.Program → Nat
   | .keygen => 292351
   | .sign => 2086954
   | .verify => 3041
 
-theorem program_blocks (publicSeed : ShrincsSha2.Node) (p : ShrincsGolf.Program)
-    (input : ShrincsGolf.Input sizes p) :
+theorem program_blocks (publicSeed : ShrincsSha2.Node) (p : LegacyGolf.Program)
+    (input : LegacyGolf.Input sizes p) :
     BlockBound (program publicSeed p input) (blockLimit p) := by
   cases p with
   | keygen =>
@@ -52,22 +52,22 @@ theorem program_blocks (publicSeed : ShrincsSha2.Node) (p : ShrincsGolf.Program)
       exact Weighted.bind (m := 0) (verify_blocks publicSeed message root signature)
         (fun _ => show BlockBound (pure _) 0 from trivial)
 
-theorem keygen_output (hash : ShrincsGolf.Hash) (publicSeed : ShrincsSha2.Node)
-    (secret : ShrincsGolf.SecretKey) :
+theorem keygen_output (hash : LegacyGolf.Hash) (publicSeed : ShrincsSha2.Node)
+    (secret : LegacyGolf.SecretKey) :
     (simulateQ hash (program publicSeed .keygen secret)).run =
       some (simulateQ hash (keygen publicSeed secret)).run := by
   change (simulateQ hash (keygen publicSeed secret >>= fun root => pure (some root))).run = _
   rw [simulateQ_bind, Id.run_bind, simulateQ_pure, Id.run_pure]
 
-theorem sign_output (hash : ShrincsGolf.Hash) (publicSeed : ShrincsSha2.Node)
-    (secret : ShrincsGolf.SecretKey) (message : ShrincsGolf.Message) :
+theorem sign_output (hash : LegacyGolf.Hash) (publicSeed : ShrincsSha2.Node)
+    (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
     (simulateQ hash (program publicSeed .sign (secret, message))).run =
       some (simulateQ hash (sign publicSeed secret message)).run := by
   change (simulateQ hash (sign publicSeed secret message >>= fun sig => pure (some sig))).run = _
   rw [simulateQ_bind, Id.run_bind, simulateQ_pure, Id.run_pure]
 
-theorem verify_output (hash : ShrincsGolf.Hash) (publicSeed : ShrincsSha2.Node)
-    (message : ShrincsGolf.Message) (root : ShrincsGolf.PublicKey) (signature : ShrincsCompact.Signature) :
+theorem verify_output (hash : LegacyGolf.Hash) (publicSeed : ShrincsSha2.Node)
+    (message : LegacyGolf.Message) (root : LegacyGolf.PublicKey) (signature : ShrincsCompact.Signature) :
     (simulateQ hash (program publicSeed .verify (message, root, signature))).run =
       if (simulateQ hash (verify publicSeed message root signature)).run then some () else none := by
   change (simulateQ hash (verify publicSeed message root signature >>= fun accepted =>
@@ -77,8 +77,8 @@ theorem verify_output (hash : ShrincsGolf.Hash) (publicSeed : ShrincsSha2.Node)
 /-- Direct verification accepts the root and signature generated with the same
 hash, key, message and shared seed. `keygen_output` and `sign_output` identify
 these values with the successful outputs of the contract-indexed programs. -/
-theorem honest_correct (hash : ShrincsGolf.Hash) (publicSeed : ShrincsSha2.Node)
-    (secret : ShrincsGolf.SecretKey) (message : ShrincsGolf.Message) :
+theorem honest_correct (hash : LegacyGolf.Hash) (publicSeed : ShrincsSha2.Node)
+    (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
     (simulateQ hash (program publicSeed .verify (message,
       (simulateQ hash (keygen publicSeed secret)).run,
       (simulateQ hash (sign publicSeed secret message)).run))).run = some () := by

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsDigitValues
 import ShrincsGolfCandidate.ShrincsSignWotsRecoveryChecksumDigits
 /-! The generation and recovery decoders extract identical chain lengths from the incoming 16 bytes. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveryDigitValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignWotsDigitValues (message)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

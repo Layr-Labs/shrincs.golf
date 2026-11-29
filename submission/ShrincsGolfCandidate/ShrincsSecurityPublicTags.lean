@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityTrustedFamilies
 import ShrincsGolfCandidate.ShrincsSecurityDomainRates
 /-! Only public SHA2 domains occur in the final raw verification, on every continuation. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityPublicTags
-open ShrincsGolf SLHDSA OracleSpec OracleComp ShrincsSecurityTrustedFamilies
+open LegacyGolf SLHDSA OracleSpec OracleComp ShrincsSecurityTrustedFamilies
 open ShrincsSecurityDomainRates (tag)
 open ShrincsSecurityStatePaths (Step Path)
 set_option backward.isDefEq.respectTransparency false
@@ -19,7 +19,7 @@ private theorem public_ {α : Type} (p : OracleComp (publicHashSpec ShrincsSha2.
     | thash a b c => rw [show tag _ = 0 from ShrincsRawEncoding.kind_request (.publicHash (.thash _ _ _))]; decide
     | hmsg a b c d => rw [show tag _ = 3 from ShrincsRawEncoding.kind_request (.publicHash (.hmsg _ _ _ _))]; decide
 
-theorem verifier (msg : Message) (pk : PublicKey) (bits : ShrincsGolf.Bytes 5776) : Only (fun q : Query => tag q≠1) (ShrincsRawOracle.verify ShrincsMachine.publicSeed msg pk bits) := public_ _
+theorem verifier (msg : Message) (pk : PublicKey) (bits : LegacyGolf.Bytes 5776) : Only (fun q : Query => tag q≠1) (ShrincsRawOracle.verify ShrincsMachine.publicSeed msg pk bits) := public_ _
 
 theorem path {σ α : Type} (step : Step HashSpec σ) (hash : Hash) (I : σ → Prop) (P : Query → Prop)
     (one : ∀ q s v t, tag q≠1 → I s → step q s v t → v=hash q ∧ I t ∧ P q) (p : OracleComp HashSpec α)

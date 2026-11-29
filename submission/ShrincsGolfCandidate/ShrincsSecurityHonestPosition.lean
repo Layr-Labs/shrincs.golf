@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityLabelSignature
 import ShrincsGolfCandidate.ShrincsSecurityLabelPolicy
 /-! Each honest hypertree component signs the value at its uniquely identified input site. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityHonestPosition
-open ShrincsGolf SLHDSA SLHDSA.GeneralHypertree ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityLayerTrajectory
+open LegacyGolf SLHDSA SLHDSA.GeneralHypertree ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityLayerTrajectory
 open ShrincsSecurityLabelFields (Read)
 open ShrincsSecurityLabelPolicy (atPos)
 open ShrincsSecurityCircuitWots (pub)

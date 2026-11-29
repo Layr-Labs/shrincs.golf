@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsRvRebind
 import ShrincsGolfCandidate.ShrincsWordAssembly
 /-! The signing compression helper hashes the 35 recovered endpoints with the WOTS public-key address. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRootCompressionQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsRootCompression (frame)
 open ShrincsWotsCompressQuery (mapped)
 open ShrincsBoundedAddress (address addressBits)

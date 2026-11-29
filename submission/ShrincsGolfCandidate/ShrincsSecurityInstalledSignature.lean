@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityLabelSuffix
 import ShrincsGolfCandidate.ShrincsSecurityHonestLabels
 /-! An arbitrary residual split oracle with installed hidden tables returns the exact label-disclosure signature. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityInstalledSignature
-open ShrincsGolf SLHDSA OracleComp ShrincsSecurityHonestSplit ShrincsSecurityHonestLabels ShrincsSecurityDigestSignature
+open LegacyGolf SLHDSA OracleComp ShrincsSecurityHonestSplit ShrincsSecurityHonestLabels ShrincsSecurityDigestSignature
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityHashSites (Source)
 open ShrincsSecurityLabelFields (Read)

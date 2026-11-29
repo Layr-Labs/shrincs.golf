@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerSemanticEntry
 import ShrincsGolfCandidate.ShrincsSignLayerSignatureFields
 /-! Specialize the compiled signing trace to the corresponding layer of the actual raw signature. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerSemanticEntry
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignRawXmssField (position)
 open ShrincsSignForsRawSignature (signature)
 set_option backward.isDefEq.respectTransparency false

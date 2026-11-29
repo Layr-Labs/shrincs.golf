@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindPayload
 import ShrincsGolfCandidate.ShrincsSecretPrfEncoding
 /-! Joint independent lower labels and high halves for all secret and public circuit sites. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityCircuitLabels
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityHashSites ShrincsSecurityHashProgram
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 900000

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsDecodeEntry
 import ShrincsGolfCandidate.ShrincsRawOracleCorrectness
 /-! Interpret the reference raw signer’s randomness and FORS fields with its fixed hash function. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRawSignature
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 SLHDSA OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 SLHDSA OracleComp
 open ShrincsFullOracle (spec)
 open ShrincsFullOracle.FixedAnswer (primitives)
 open ShrincsSignLoadedInputs (loaded)

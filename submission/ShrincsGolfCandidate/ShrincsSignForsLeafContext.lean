@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsLeafPayload
 import ShrincsGolfCandidate.ShrincsSignForsFirstValues
 /-! The public FORS leaf call hashes the generated secret at its intended address. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsLeafContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack)
 open ShrincsSignForsLeafQuery (calledView leafQuery)
 open ShrincsSignForsLeafWords (offset address_word addressExpr word0 word1 word2 word3)

@@ -2,20 +2,20 @@ import ShrincsGolfCandidate.ShrincsSecurityDigestSignature
 import ShrincsGolfCandidate.ShrincsSignRawHypertreeField
 /-! A real signing answer carries exactly the two reference fields for its public digest coordinate. -/
 namespace ShrincsGolfCandidate.ShrincsSecuritySignedDigestFields
-open ShrincsGolf SLHDSA ShrincsWotsSecurity ShrincsSecurityDigestSignature ShrincsSecurityRecoveryTransport
+open LegacyGolf SLHDSA ShrincsWotsSecurity ShrincsSecurityDigestSignature ShrincsSecurityRecoveryTransport
 open ShrincsSignForsRawSignature (signature randomness keys key_parts)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 32768
 set_option maxHeartbeats 600000
 
-abbrev answer (hash : Hash) (sk : SecretKey) (m : Message) : ShrincsGolf.Bytes 5776 :=
+abbrev answer (hash : Hash) (sk : SecretKey) (m : Message) : LegacyGolf.Bytes 5776 :=
   evalWithAnswerFn hash (ShrincsRawOracle.sign ShrincsMachine.publicSeed sk m)
 
-def coordinate (hash : Hash) (sk : SecretKey) (m : Message) (bits : ShrincsGolf.Bytes 5776) : Query :=
+def coordinate (hash : Hash) (sk : SecretKey) (m : Message) (bits : LegacyGolf.Bytes 5776) : Query :=
   ShrincsRawOracle.request (.publicHash (.hmsg (ShrincsSignatureSlices.decode bits).randomness ShrincsMachine.publicSeed
     (ShrincsBytes.unpack (pk hash sk)) (ShrincsBytes.unpack m).toList))
 
-theorem parts_at (hash : Hash) (sk : SecretKey) (m : Message) (bits : ShrincsGolf.Bytes 5776) :
+theorem parts_at (hash : Hash) (sk : SecretKey) (m : Message) (bits : LegacyGolf.Bytes 5776) :
     parts hash sk m bits = ShrincsForsRefinement.digestParts (hash (coordinate hash sk m bits)) := rfl
 
 theorem signed_parts (hash : Hash) (sk : SecretKey) (m : Message) :

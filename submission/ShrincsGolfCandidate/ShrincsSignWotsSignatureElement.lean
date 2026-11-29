@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsInputMemory
 import ShrincsGolfCandidate.ShrincsSignWotsLoopPreserved
 /-! A compiled WOTS iteration writes its corresponding reference signature node. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsSignatureElement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsBoundedAddress (address)
 open ShrincsSignChainResult (seed)
 open ShrincsSignWotsIteration (result)

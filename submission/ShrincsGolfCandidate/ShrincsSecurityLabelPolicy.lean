@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityLabelSign
 /-! All signatures at a given WOTS position use the same input label. Honest disclosures and forward public evaluations preserve its digit threshold. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityLabelPolicy
-open ShrincsGolf SLHDSA ShrincsSecurityDigestSignature ShrincsSecurityLabelSign ShrincsSecurityHashSites
+open LegacyGolf SLHDSA ShrincsSecurityDigestSignature ShrincsSecurityLabelSign ShrincsSecurityHashSites
 open ShrincsSecurityXmssPayload (Pos)
 open ShrincsHypertreePosition (treeBits leafBits tree_val leaf_val)
 set_option backward.isDefEq.respectTransparency false

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignStoreMemory
 
 /-! Hash chains preserve the signing caller's saved memory. -/
 namespace ShrincsGolfCandidate.ShrincsSignChainMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

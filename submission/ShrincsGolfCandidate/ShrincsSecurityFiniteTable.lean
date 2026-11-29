@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCutoff
 /-! A finite adaptive world program only reads finitely many coordinates of the
 shared hash, even when local coins change all later queries. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityFiniteTable
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 800000

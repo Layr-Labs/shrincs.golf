@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityCircuitCache
 /-! Compare an addressed SHA2 request with the disclosed parents of its honest site. An attempted hidden input names one address and one value. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindPayload
-open ShrincsGolf ShrincsSecurityHashSites ShrincsSecurityHashProgram
+open LegacyGolf ShrincsSecurityHashSites ShrincsSecurityHashProgram
 open ShrincsSecurityCandidateTargets (wire)
 set_option maxHeartbeats 1000000
 set_option maxRecDepth 8192

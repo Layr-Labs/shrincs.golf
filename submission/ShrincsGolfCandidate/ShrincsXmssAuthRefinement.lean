@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsAuthClimbReference
 /-! The compiled XMSS authentication call recovers the canonical root from
 the nine sibling nodes stored in the submitted signature. -/
 namespace ShrincsGolfCandidate.ShrincsXmssAuthRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthStep (currentNode)
 open ShrincsForsAuthRoot (inputNode)
 set_option backward.isDefEq.respectTransparency false

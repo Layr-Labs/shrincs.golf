@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsKeygenCompressPayload
 
 /-! The signing compression payload consists of the35 reference WOTS endpoints in order. -/
 namespace ShrincsGolfCandidate.ShrincsSignCompressPayload
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 open ShrincsSignWotsEndpoints (node)
 set_option backward.isDefEq.respectTransparency false

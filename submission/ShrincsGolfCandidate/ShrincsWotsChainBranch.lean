@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsChainLoop
 
 /-! The initial WOTS chain branch, including the no-hash path for digit 15. -/
 namespace ShrincsGolfCandidate.ShrincsWotsChainBranch
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 200000

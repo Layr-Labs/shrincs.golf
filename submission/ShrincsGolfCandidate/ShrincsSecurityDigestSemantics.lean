@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityDigestPacked
 /-! Identify the uniformly distributed bit fields with the typed SHA2
 message-digest parser called by the candidate signer and verifier. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestSemantics
-open ShrincsSecurityDigestUniform ShrincsGolf OracleComp
+open ShrincsSecurityDigestUniform LegacyGolf OracleComp
 set_option backward.isDefEq.respectTransparency false
 
 abbrev digest (a : BitVec 256) := SLHDSA.splitDigest ShrincsSha2.params

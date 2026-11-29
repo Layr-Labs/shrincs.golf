@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityShadowRead
 /-! An exact split-world reification of the candidate's programmed lifetime
 tape and overwrite flag. It can run after presampling the full SHA2 circuit. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityReifiedTape
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling
 open ShrincsSecurityDigestGame
 open ShrincsSecurityDigestBudget (actual charge)
 open ShrincsSecurityDigestPrior (request)

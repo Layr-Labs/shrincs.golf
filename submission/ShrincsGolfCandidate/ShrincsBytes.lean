@@ -1,4 +1,4 @@
-import ShrincsGolf
+import ShrincsGolfCandidate.LegacyGolf
 import ShrincsGolfCandidate.SlhDsa.Encoding
 
 /-!
@@ -10,10 +10,10 @@ These conversions preserve every bit and do not truncate or reverse message byte
 
 namespace ShrincsGolfCandidate.ShrincsBytes
 
-def unpack {n : Nat} (value : ShrincsGolf.Bytes n) : SLHDSA.Bytes n :=
+def unpack {n : Nat} (value : LegacyGolf.Bytes n) : SLHDSA.Bytes n :=
   Vector.ofFn fun i => UInt8.ofBitVec (value.extractLsb' (8 * i.val) 8)
 
-def pack {n : Nat} (bytes : SLHDSA.Bytes n) : ShrincsGolf.Bytes n :=
+def pack {n : Nat} (bytes : SLHDSA.Bytes n) : LegacyGolf.Bytes n :=
   (BitVec.ofBoolListLE (List.ofFn fun i : Fin (8 * n) =>
     (bytes[i.val / 8]'(by omega)).toBitVec.getLsbD (i.val % 8))).cast (by simp)
 
@@ -38,7 +38,7 @@ theorem getLsbD_pack {n : Nat} (bytes : SLHDSA.Bytes n) (i : Nat) (hi : i < 8 * 
   have hmod : (8 * i + j) % 8 = j := by omega
   simp [hdiv, hmod]
 
-@[simp] theorem pack_unpack {n : Nat} (value : ShrincsGolf.Bytes n) :
+@[simp] theorem pack_unpack {n : Nat} (value : LegacyGolf.Bytes n) :
     pack (unpack value) = value := by
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
@@ -49,7 +49,7 @@ theorem getLsbD_pack {n : Nat} (bytes : SLHDSA.Bytes n) (i : Nat) (hi : i < 8 * 
   have heq : 8 * (i / 8) + i % 8 = i := by omega
   simp [hmod, heq]
 
-def equiv (n : Nat) : SLHDSA.Bytes n ≃ ShrincsGolf.Bytes n where
+def equiv (n : Nat) : SLHDSA.Bytes n ≃ LegacyGolf.Bytes n where
   toFun := pack
   invFun := unpack
   left_inv := unpack_pack

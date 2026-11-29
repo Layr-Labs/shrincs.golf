@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenPairMemory
 
 /-! Internal-node epilogues restore the caller from the preserved stack frame. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenPairCaller
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenPairHelper (stack)
 open ShrincsKeygenLeafCaller (savedReg)
 set_option backward.isDefEq.respectTransparency false

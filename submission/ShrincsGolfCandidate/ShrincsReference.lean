@@ -1,4 +1,4 @@
-import ShrincsGolf
+import ShrincsGolfCandidate.LegacyGolf
 
 /-!
 # Stateless SHRINCS reference target
@@ -75,9 +75,9 @@ def Parameters.verificationCompressions (p : Parameters) : Nat :=
 constraint measures total RISC-V cycles, not cached-SHA2 compressions. -/
 def Parameters.ReportSizeAndSigningFit (p : Parameters) : Prop :=
   p.layers > 0 ∧ p.height % p.layers = 0 ∧
-  p.signatureBytes ≤ ShrincsGolf.MAX_SIGNATURE_BYTES ∧
-  p.keygenCompressions ≤ ShrincsGolf.BUDGET_KEYGEN ∧
-  p.signingCompressions ≤ ShrincsGolf.BUDGET_SIGN
+  p.signatureBytes ≤ LegacyGolf.MAX_SIGNATURE_BYTES ∧
+  p.keygenCompressions ≤ LegacyGolf.BUDGET_KEYGEN ∧
+  p.signingCompressions ≤ LegacyGolf.BUDGET_SIGN
 
 theorem baseline_costs :
     baseline.signatureBytes = 7856 ∧
@@ -95,10 +95,13 @@ theorem candidate1_reportSizeAndSigningFit : candidate1.ReportSizeAndSigningFit 
   unfold Parameters.ReportSizeAndSigningFit
   decide
 
-theorem candidate2_signing_exceeds :
+theorem candidate2_costs :
     candidate2.signatureBytes = 5712 ∧
-    candidate2.signingCompressions = 3034618 ∧
-    ShrincsGolf.BUDGET_SIGN < candidate2.signingCompressions := by decide
+    candidate2.signingCompressions = 3034618 := by decide
+
+theorem candidate2_reportSizeAndSigningFit : candidate2.ReportSizeAndSigningFit := by
+  unfold Parameters.ReportSizeAndSigningFit
+  decide
 
 /-! ## WOTS+ functional core
 
@@ -250,7 +253,7 @@ The reference, tests and contract-dependent bounds now use the three-program
 contract from PRs #9, #10 and #11. Verification takes the signature directly;
 the functional candidate has no expansion, witness or cache interface. The
 verification arithmetic separately identifies the HASH charge and total-cycle
-ceiling. `ShrincsContract` uses the exact `ShrincsGolf.Program`, `Input` and `Output`
+ceiling. `ShrincsContract` uses the exact `LegacyGolf.Program`, `Input` and `Output`
 types, maps verification to acceptance/rejection, and preserves honest
 correctness and block bounds. PR #5 is stacked on PR #11 while those contract
 changes are reviewed.
@@ -272,7 +275,7 @@ Remaining work:
    ceilings; `ShrincsCertification.candidate_budgets` then supplies the target
    compression-moment obligations, and output refinement supplies completeness.
    Prove total verification cycles, including ordinary instructions and failed
-   runs, are at most C with C <= 2000 * 5776 = 11552000. A hash-block bound alone
+   runs, are at most C with C <= 200 * 5776 = 1155200. A hash-block bound alone
    is not this machine-cycle proof.
 3. Apply the conditional certificate assembly theorem to the completed proofs,
    replace Solution.lean/claim.json with Candidate 1,

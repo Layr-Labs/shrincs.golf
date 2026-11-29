@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityExposureRelax
 import ShrincsGolfCandidate.ShrincsSecurityBlindMarginal
 /-! Track the binding allowance and number of visible raw queries on each individual execution of the relaxed game. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityExposureBudget
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityExposure
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityExposure
 open ShrincsSecurityBlindHandler (Program)
 open ShrincsSecurityBlindBilling (units Bound meter allowance)
 open ShrincsSecurityCircuitLabels (Half)

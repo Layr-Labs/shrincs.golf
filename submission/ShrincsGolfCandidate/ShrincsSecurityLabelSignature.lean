@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityLabelFields
 /-! Reading honest circuit labels produces the complete digest-specific reference signature. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityLabelSignature
-open ShrincsGolf SLHDSA ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityLabelSign
+open LegacyGolf SLHDSA ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityLabelSign
 open ShrincsSecurityCircuitWots (pub label)
 open ShrincsSecurityXmssPayload (Pos pos_base)
 open ShrincsHypertreePosition (treeBits)

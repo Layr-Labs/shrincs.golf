@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsRvRelocate
 /-! Reuse symbolic value proofs by substituting registers and constant memory reads. -/
 namespace ShrincsGolfCandidate.ShrincsRvRebind
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsRelocatedReads (constantReads)
 
 def rebind (regs : Reg → E) (mem : Word → E) : E → E

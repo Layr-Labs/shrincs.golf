@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsWotsDigitRefinement
 /-! Every endpoint stored by the verifier's WOTS loop is the corresponding
 reference chain recovery from the original signature node and digit. -/
 namespace ShrincsGolfCandidate.ShrincsWotsRecoveredEndpoints
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsOuterInvariant (Invariant)
 open ShrincsWotsLoadRefinement (signatureNode)
 set_option backward.isDefEq.respectTransparency false

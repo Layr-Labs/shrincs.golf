@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignAuthControl
 
 /-! One compiled authentication-path iteration, including its oracle query. -/
 namespace ShrincsGolfCandidate.ShrincsSignAuthIteration
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignAuthSelect ShrincsSignAuthMemory
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

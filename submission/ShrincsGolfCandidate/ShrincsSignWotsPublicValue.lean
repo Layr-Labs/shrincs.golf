@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsChainLoop
 import ShrincsGolfCandidate.ShrincsSignForsSelectedRefinement
 /-! A compiled WOTS public step returns and stores its addressed F value. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsPublicValue
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsPublicContext (current)
 open ShrincsSignWotsChainStep (afterHash next advance)
 set_option maxRecDepth 65536

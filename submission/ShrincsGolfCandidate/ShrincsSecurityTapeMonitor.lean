@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityProgrammedCoverage
 /-! Presample the signing rows together with the first public-cache overwrite
 flag. This preserves both game hops on a single lifetime-tape experiment. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityTapeMonitor
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame
 open ShrincsSecurityDigestBudget ShrincsSecurityDigestAdaptive ShrincsSecurityDigestCoupled
 open ShrincsSecurityLifetimeTape
 set_option backward.isDefEq.respectTransparency false

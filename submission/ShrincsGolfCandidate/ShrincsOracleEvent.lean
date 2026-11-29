@@ -12,7 +12,7 @@ actual signing game; that remains a separate security obligation.
 
 namespace ShrincsGolfCandidate.ShrincsOracleEvent
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open scoped ENNReal
 
 set_option backward.isDefEq.respectTransparency false

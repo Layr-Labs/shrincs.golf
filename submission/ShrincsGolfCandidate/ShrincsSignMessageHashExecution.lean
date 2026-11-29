@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignDigestFrame
 
 /-! Signing entry through the randomizer and message-digest HASH calls. -/
 namespace ShrincsGolfCandidate.ShrincsSignMessageHashExecution
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000

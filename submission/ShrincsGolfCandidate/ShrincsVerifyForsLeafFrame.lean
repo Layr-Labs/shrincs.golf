@@ -7,7 +7,7 @@ and prepares its hash request. The entry fixes the stack pointer and the two
 initial loop counters; digest-derived positions remain symbolic.
 -/
 namespace ShrincsGolfCandidate.ShrincsVerifyForsLeafFrame
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 def entry : SymState :=

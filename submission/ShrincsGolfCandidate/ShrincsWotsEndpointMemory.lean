@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsKeygenMemoryRegions
 
 /-! WOTS recovery preserves previously stored chain endpoints. -/
 namespace ShrincsGolfCandidate.ShrincsWotsEndpointMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenMemoryRegions (writesOutside preserves)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsHypertreePosition
 
 /-! Full five-layer recovery from the original loaded signature. -/
 namespace ShrincsGolfCandidate.ShrincsHypertreeStep
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthStep (currentNode)
 open ShrincsForsAuthRoot (inputNode)
 open ShrincsLayerRefinement (signature publicPrimitives)

@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSecurityProgramTrace
 /-! Apply the concentrated adaptive allocation proof to the exact law of
 public probes in the cut, presampled candidate game. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityCombinedRates
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsPrivateCoupling
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsPrivateCoupling
 open ShrincsSecurityDigestGame ShrincsSecurityPublicTrace ShrincsSecurityAdaptiveRates ShrincsSecurityOccupancyConcentration
 open ShrincsSecurityDigestCoverage
 set_option backward.isDefEq.respectTransparency false

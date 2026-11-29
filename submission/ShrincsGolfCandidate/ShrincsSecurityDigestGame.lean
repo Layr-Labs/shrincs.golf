@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsPrivateExperiment
 /-! Mark each adjacent randomizer and H_msg pair in the actual split signing game,
 including calls made while responding to an adaptive adversary. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestGame
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateCoupling
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateCoupling
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 800000
 

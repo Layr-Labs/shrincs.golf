@@ -3,7 +3,7 @@ import VCVio.EvalDist.Expectation
 /-! A lossless, adaptive marked program can be compared query by query
 using a silent absorbing bad event and exact coupling on the good paths. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityCoupledKernel
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityTrustedFamilies (Only)
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 500000

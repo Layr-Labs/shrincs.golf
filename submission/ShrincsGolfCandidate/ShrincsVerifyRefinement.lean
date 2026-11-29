@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsVerifyReferenceFormula
 
 /-! End-to-end output refinement for the compiled verification program. -/
 namespace ShrincsGolfCandidate.ShrincsVerifyRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsVerifyReferenceFormula (root)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

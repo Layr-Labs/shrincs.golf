@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignAuthRoutine
 
 /-! Recover one complete FORS root and store it in the root array. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecoveryIteration
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
 open ShrincsSignAuthCost (Trace walk)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

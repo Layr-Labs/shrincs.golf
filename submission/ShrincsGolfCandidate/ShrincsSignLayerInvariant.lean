@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerControl
 
 /-! The compiled signer's caller state between hypertree layers. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerInvariant
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000

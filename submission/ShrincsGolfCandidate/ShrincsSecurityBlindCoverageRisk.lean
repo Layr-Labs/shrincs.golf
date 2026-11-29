@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindRisk
 
 /-! Coverage risk for adaptive public digest queries, conditional on the complete signing tape. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindCoverageRisk
-open ShrincsGolf OracleSpec OracleComp OracleComp.EvalDist
+open LegacyGolf OracleSpec OracleComp OracleComp.EvalDist
 open ShrincsSecurityBlindCoverage (event)
 open ShrincsSecurityBlindExposure (State handle initial)
 open ShrincsSecurityBlindDigestCache (Valid handle_valid)

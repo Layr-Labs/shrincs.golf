@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsKeygenPairContext
 import ShrincsGolfCandidate.ShrincsKeygenLeafRefinement
 /-! Functional correctness of each compiled key-generation parent hash. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenPairRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenPairExecution
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

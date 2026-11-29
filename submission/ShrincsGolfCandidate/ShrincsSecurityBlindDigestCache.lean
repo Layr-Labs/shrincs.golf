@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindCoverage
 
 /-! At every watched public coordinate the shadow records all answered residual requests. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindDigestCache
-open ShrincsGolf OracleSpec OracleComp
+open LegacyGolf OracleSpec OracleComp
 open ShrincsSecurityBlindExposure (State RawState raw row disclose handle)
 open ShrincsSecurityBlindPayload (frame inspect)
 open ShrincsSecurityHashSites (Site inputs)

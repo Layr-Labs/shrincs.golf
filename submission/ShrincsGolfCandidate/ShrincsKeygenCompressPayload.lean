@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsKeygenWotsEndpoints
 
 /-! The compression payload is the ordered list of the thirty-five stored WOTS nodes. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenCompressPayload
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenCompressFrame (payload)
 open ShrincsKeygenWotsEndpoints (node)
 set_option backward.isDefEq.respectTransparency false

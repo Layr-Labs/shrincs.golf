@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityExposureRows
 import ShrincsGolfCandidate.ShrincsSecurityGoodVerifier
 /-! Reconstruct the exact fixed-hash verifier path from the queries the exposure game issued after the adversary returned. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityExposureVerifier
-open ShrincsGolf OracleSpec OracleComp ShrincsSecurityStatePaths ShrincsSecurityExposure
+open LegacyGolf OracleSpec OracleComp ShrincsSecurityStatePaths ShrincsSecurityExposure
 open ShrincsSecurityDigestSignature (Node pk)
 open ShrincsSecurityGoodVerifier (Good Bits)
 open ShrincsSecuritySigningRows (Row positions)

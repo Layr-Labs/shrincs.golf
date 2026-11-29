@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSignForsSecret
 /-! The selected FORS secret's caller before the common PRF helper. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsSelectedCall
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000

@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSignRawHypertreeField
 /-! Each layer of the raw reference signature signs the FORS key or the preceding XMSS root. -/
 namespace ShrincsGolfCandidate.ShrincsSignRawXmssField
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 SLHDSA
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 SLHDSA
 open ShrincsSignRawHypertreeField (parts)
 open ShrincsSignForsRawSignature (signature)
 open ShrincsSha2 (validated)

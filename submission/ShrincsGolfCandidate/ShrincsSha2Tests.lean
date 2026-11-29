@@ -66,11 +66,11 @@ def main (args : List String) : IO Unit := do
   require (!verifyBytes message expectedSig (expectedPk ++ [0])) "reject long public key"
   let .ok parsedPk := parsePublicKey expectedPk
     | throw (IO.userError "public-key fixture parse failed")
-  let secret : ShrincsGolf.SecretKey :=
+  let secret : LegacyGolf.SecretKey :=
     ShrincsBytes.pack (Vector.ofFn fun i : Fin 32 => UInt8.ofNat i.val)
-  let compactMessage : ShrincsGolf.Message :=
+  let compactMessage : LegacyGolf.Message :=
     ShrincsBytes.pack (Vector.ofFn fun i : Fin 32 => UInt8.ofNat (64 + i.val))
-  let compactRoot : ShrincsGolf.PublicKey := ShrincsBytes.pack parsedPk.pkRoot
+  let compactRoot : LegacyGolf.PublicKey := ShrincsBytes.pack parsedPk.pkRoot
   let compactSig := ShrincsCompact.signatureWire parsed
   require (ShrincsCompact.secretSeed secret == seed 0 &&
     ShrincsCompact.randomizerSeed secret == seed 16) "compact secret-key byte order"
@@ -90,11 +90,11 @@ def main (args : List String) : IO Unit := do
     | throw (IO.userError "compact fixture parse failed")
   require (ShrincsCompact.verify (seed 32) compactMessage compactRoot
     (ShrincsCompact.signatureWire parsedCompact)) "independent deterministic signature verifies"
-  let framed := ShrincsOracleWire.encode 0xa5 (0xbeef : ShrincsGolf.Bytes 2)
+  let framed := ShrincsOracleWire.encode 0xa5 (0xbeef : LegacyGolf.Bytes 2)
   require (framed.blocks == 1 && framed.2.toNat == 0xbeef00000002a5)
     "oracle frame has expected little-endian header, payload and zero padding"
-  let echo : ShrincsGolf.Hash := fun q => q.2.extractLsb' 0 256
-  require ((simulateQ echo (ShrincsOracleWire.hash 0xa5 (0xbeef : ShrincsGolf.Bytes 2))).run ==
+  let echo : LegacyGolf.Hash := fun q => q.2.extractLsb' 0 256
+  require ((simulateQ echo (ShrincsOracleWire.hash 0xa5 (0xbeef : LegacyGolf.Bytes 2))).run ==
     (0xbeef00000002a5 : BitVec 256)) "oracle hash issues the encoded request"
   if args.contains "--full" then
     IO.println "Computing full key generation..."

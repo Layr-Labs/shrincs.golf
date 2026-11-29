@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignRawHypertreeLayers
 import ShrincsGolfCandidate.ShrincsSignForsRawSignature
 /-! The reference wire signature carries the five fixed-answer XMSS signatures over its recovered FORS key. -/
 namespace ShrincsGolfCandidate.ShrincsSignRawHypertreeField
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 SLHDSA OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 SLHDSA OracleComp
 open ShrincsSignForsRawSignature (signature keys randomness key_parts signature_eq)
 open ShrincsSignLoadedInputs (loaded)
 open ShrincsSignForsDecodeEntry (digestAnswer)

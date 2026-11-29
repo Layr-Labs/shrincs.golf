@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerRecovery
 
 /-! Count the exact WOTS digit contribution reached by signing and recovery, for any fixed oracle and sufficient fuel. -/
 namespace ShrincsGolfCandidate.ShrincsSecuritySignWotsCosts
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSecurityExecutionPrefix (value lower)
 set_option backward.isDefEq.respectTransparency false

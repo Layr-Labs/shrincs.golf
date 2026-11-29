@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCostComparison
 
 /-! Per-entry output equality and fixed-answer query-count domination transfer through the contract’s adaptive signing game. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityGameCostTransfer
-open ShrincsGolf OracleSpec OracleComp
+open LegacyGolf OracleSpec OracleComp
 open ShrincsSecurityCostComparison (Dominates pure_dom bind_dom refl_dom map_dom raw_dom)
 open ShrincsSecurityGame (Programs signingOracle interact checkForgery game)
 set_option backward.isDefEq.respectTransparency false

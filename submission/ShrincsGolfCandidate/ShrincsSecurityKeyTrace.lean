@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityPublicTrace
 /-! Evaluate the hidden-key flag from a common public call transcript after
 the run. This holds for arbitrary cache state, programmed digests and labels. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityKeyTrace
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsPrivateEncoding ShrincsPrivateCoupling ShrincsSecurityDigestGame ShrincsSecurityMarkedTransfer ShrincsSecurityPublicTrace
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1000000

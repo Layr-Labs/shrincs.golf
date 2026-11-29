@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignPrefixReturn
 
 /-! The FORS prefix establishes the first hypertree layer's invariant. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerEntry
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignPrefixReturn (frame hash_memory)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsLeafWords
 import ShrincsGolfCandidate.ShrincsSignForsReturnValues
 /-! The public FORS leaf hash consumes the preceding secret PRF's returned node. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsLeafPayload
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack)
 open ShrincsSignForsLeafQuery (calledView)
 open ShrincsSignForsLeafWords (offset low high payloadExpr payload_word)

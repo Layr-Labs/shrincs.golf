@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignEntry
 
 /-! Compress recovered WOTS endpoints and call the nine-level XMSS authentication walk. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRootCompression
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000

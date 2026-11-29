@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsBoundedAddress
 
 /-! Signing chain calls select the intended WOTS step and node at every depth. -/
 namespace ShrincsGolfCandidate.ShrincsSignChainContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainHelper (stack)
 open ShrincsSignChainCall (callHash)
 set_option backward.isDefEq.respectTransparency false

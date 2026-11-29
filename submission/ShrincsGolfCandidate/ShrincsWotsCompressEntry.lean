@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsCompressCall
 
 /-! The completed WOTS loop satisfies the endpoint-compression call interface. -/
 namespace ShrincsGolfCandidate.ShrincsWotsCompressEntry
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsOuterInvariant ShrincsWotsOuterLoop
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

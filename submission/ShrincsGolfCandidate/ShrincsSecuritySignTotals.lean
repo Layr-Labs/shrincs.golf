@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerSemanticMessage
 
 /-! The first four compiled hypertree layers have a constant query floor because signing and recovery use complementary chain steps. The final layer charges only its actual signing digits. -/
 namespace ShrincsGolfCandidate.ShrincsSecuritySignTotals
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSecuritySignWotsCosts (sum)
 open ShrincsSecuritySignLayerCosts (digits)

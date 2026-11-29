@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignPairMemory
 
 /-! Internal-node epilogues restore the caller from the preserved stack frame. -/
 namespace ShrincsGolfCandidate.ShrincsSignPairCaller
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignPairHelper (stack)
 open ShrincsSignXmssEpilogue (savedReg)
 set_option backward.isDefEq.respectTransparency false

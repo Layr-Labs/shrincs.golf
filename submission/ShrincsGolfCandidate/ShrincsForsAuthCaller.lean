@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthExit
 
 /-! Saved registers survive the complete loop and are restored to the caller. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthCaller
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
 open ShrincsForsAuthIteration ShrincsForsAuthSelect ShrincsForsAuthCost
   ShrincsForsAuthSaved ShrincsForsAuthInvariant ShrincsForsAuthExit
 set_option backward.isDefEq.respectTransparency false

@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsSplitSigning
 /-! The functional signer over private PRFs contains neither secret half.
 Realization restores the exact raw queries, including their order and repeats. -/
 namespace ShrincsGolfCandidate.ShrincsPrivateSigning
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsPrivateEncoding ShrincsPrivateCoupling
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

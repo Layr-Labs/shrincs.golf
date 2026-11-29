@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityInstalledSignature
 import ShrincsGolfCandidate.ShrincsSecurityRowCache
 /-! The terminal verifier uses the installed SHA2 rows and the public digest entries programmed during the interaction. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityFinalTable
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityBlindExposure (State)
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityHonestSplit (Answer merged top)

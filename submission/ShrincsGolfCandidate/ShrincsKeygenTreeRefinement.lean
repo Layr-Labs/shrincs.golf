@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsKeygenTreeIndices
 import ShrincsGolfCandidate.ShrincsKeygenPairRefinement
 /-! Functional correctness of the complete compiled key-generation tree. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenTreeRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenTreeValues ShrincsKeygenTreeIndices
 open ShrincsKeygenWotsEndpoints (seed)
 open ShrincsKeygenTreeCaller (run)

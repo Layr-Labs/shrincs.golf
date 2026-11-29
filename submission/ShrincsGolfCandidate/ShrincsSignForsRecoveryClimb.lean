@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignAuthBoundedContext
 
 /-! The compiled authentication loop computes the ordered sequence of typed node hashes. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecoveryClimb
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthStep (currentNode)
 open ShrincsForsAuthRoot (inputNode nodeRequest climb)
 open ShrincsSignAuthBoundedContext

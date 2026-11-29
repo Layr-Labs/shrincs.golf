@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityLabelAccess
 /-! Interpret the finite signing query program with any lawful label-reading monad. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityLabelInterpreter
-open ShrincsGolf SLHDSA OracleComp OracleSpec ShrincsSecurityDigestSignature ShrincsSecurityLabelSign ShrincsSecurityHashSites
+open LegacyGolf SLHDSA OracleComp OracleSpec ShrincsSecurityDigestSignature ShrincsSecurityLabelSign ShrincsSecurityHashSites
 open ShrincsSecurityLabelAccess (Spec Program ask)
 open ShrincsSecurityXmssPayload (Pos)
 set_option backward.isDefEq.respectTransparency false

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthHashFrame
 
 /-! The authentication node-pair HASH syscall, with its exact charge. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthHash
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
 open ShrincsForsAuthHashFrame
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsOracleEvent
 /-! Count fresh digest replies whose ten FORS indices can all be opened from
 one specified signing history. Signing histories may contain repeated positions. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestCoverage
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityDigestUniform
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityDigestUniform
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1000000
 set_option maxRecDepth 16000

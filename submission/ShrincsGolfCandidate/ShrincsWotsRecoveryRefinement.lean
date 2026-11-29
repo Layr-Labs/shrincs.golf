@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsKeygenCompressEncoding
 /-! The compiled WOTS recovery returns the reference public key, including the
 exact byte encoding of the endpoint-compression query. -/
 namespace ShrincsGolfCandidate.ShrincsWotsRecoveryRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsRecoveredEndpoints (node signature)
 open ShrincsWotsCompressQuery (mapped mapping)
 open ShrincsBoundedAddress (address addressBits)

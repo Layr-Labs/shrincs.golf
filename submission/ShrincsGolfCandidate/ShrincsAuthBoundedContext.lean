@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsBoundedAddress
 /-! The verifier's shared authentication helper accepts every bounded protocol
 address, including FORS and every XMSS layer. -/
 namespace ShrincsGolfCandidate.ShrincsAuthBoundedContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthHashFrame ShrincsForsAuthSelect ShrincsForsAuthIteration
 open ShrincsForsAuthStep (currentNode siblingNode children)
 open ShrincsBoundedAddress (address addressBits)

@@ -196,18 +196,18 @@ theorem typed_sign_admissible (m : List Byte) (sk : SecretKeyCore core)
     intro forsPk
     exact good_bind _ _ (signLayers_good _ _ _ _ _ _ _) (fun _ => good_pure _)
 
-theorem keygen_admissible (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) :
+theorem keygen_admissible (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) :
     AllQueriesSatisfy (ShrincsCompactOracle.keygen publicSeed secret) Admissible :=
   good_bind _ _ (typed_keygen_admissible _ _ _) (fun _ => good_pure _)
 
-theorem sign_admissible (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey)
-    (message : ShrincsGolf.Message) :
+theorem sign_admissible (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey)
+    (message : LegacyGolf.Message) :
     AllQueriesSatisfy (ShrincsCompactOracle.sign publicSeed secret message) Admissible :=
   good_bind _ _ (typed_keygen_admissible _ _ _) (fun keys =>
     good_bind _ _ (typed_sign_admissible _ keys.2 _) (fun _ => good_pure _))
 
-theorem verify_admissible (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message)
-    (root : ShrincsGolf.PublicKey) (sig : ShrincsCompact.Signature) :
+theorem verify_admissible (publicSeed : ShrincsSha2.Node) (message : LegacyGolf.Message)
+    (root : LegacyGolf.PublicKey) (sig : ShrincsCompact.Signature) :
     AllQueriesSatisfy (ShrincsCompactOracle.verify publicSeed message root sig) Admissible :=
   public_good _
 

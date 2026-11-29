@@ -17,7 +17,7 @@ silently coerced to the contest's 16/32-byte interface.
 
 The correctness theorems below concern these reference functions and codecs.
 They do not prove the competition's random-oracle security statement, compression
-ceilings, or RISC-V execution, and do not constitute a `ShrincsGolf.Certificate`.
+ceilings, or RISC-V execution, and do not constitute a `LegacyGolf.Certificate`.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsSha2

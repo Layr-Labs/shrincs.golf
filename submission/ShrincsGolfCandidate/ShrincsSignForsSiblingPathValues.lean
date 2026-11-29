@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSignatureValues
 import ShrincsGolfCandidate.ShrincsSignatureMemory
 /-! Values in all thirteen authentication slots of a compiled FORS signature. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsSiblingPathValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsSiblingArguments (siblingIndex)
 open ShrincsSignForsSiblingReference (auth_get globalIndex global_bound)
 open ShrincsSignForsSignatureValues (nodeAt)

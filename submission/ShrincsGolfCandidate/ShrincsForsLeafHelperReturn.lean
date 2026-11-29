@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsLeafHelperHash
 
 /-! The generic leaf HASH returns its low 128 answer bits to the FORS loop. -/
 namespace ShrincsGolfCandidate.ShrincsForsLeafHelperReturn
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsVerifyHashReturn
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

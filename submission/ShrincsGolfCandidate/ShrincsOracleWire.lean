@@ -1,4 +1,4 @@
-import ShrincsGolf
+import ShrincsGolfCandidate.LegacyGolf
 
 /-!
 # Framing primitive requests for the competition oracle
@@ -21,31 +21,31 @@ theorem blocks_pos (n : Nat) : 0 < blocks n := by unfold blocks; omega
 
 theorem enough_space (n : Nat) : n + 5 ≤ 64 * blocks n := by unfold blocks; omega
 
-def encode {n : Nat} (domain : BitVec 8) (payload : ShrincsGolf.Bytes n) : ShrincsGolf.Query :=
+def encode {n : Nat} (domain : BitVec 8) (payload : LegacyGolf.Bytes n) : LegacyGolf.Query :=
   ⟨blocks n - 1,
     (payload ++ (BitVec.ofNat 32 n ++ domain)).setWidth (8 * (64 * (blocks n - 1 + 1)))⟩
 
-def domainOf (q : ShrincsGolf.Query) : BitVec 8 := q.2.extractLsb' 0 8
+def domainOf (q : LegacyGolf.Query) : BitVec 8 := q.2.extractLsb' 0 8
 
-def lengthOf (q : ShrincsGolf.Query) : Nat := (q.2.extractLsb' 8 32).toNat
+def lengthOf (q : LegacyGolf.Query) : Nat := (q.2.extractLsb' 8 32).toNat
 
-def payloadOf (n : Nat) (q : ShrincsGolf.Query) : ShrincsGolf.Bytes n :=
+def payloadOf (n : Nat) (q : LegacyGolf.Query) : LegacyGolf.Bytes n :=
   q.2.extractLsb' 40 (8 * n)
 
-theorem encoded_blocks {n : Nat} (domain : BitVec 8) (payload : ShrincsGolf.Bytes n) :
+theorem encoded_blocks {n : Nat} (domain : BitVec 8) (payload : LegacyGolf.Bytes n) :
     (encode domain payload).blocks = blocks n := by
-  simp only [encode, ShrincsGolf.Query.blocks]
+  simp only [encode, LegacyGolf.Query.blocks]
   have := blocks_pos n
   omega
 
-@[simp] theorem domainOf_encode {n : Nat} (domain : BitVec 8) (payload : ShrincsGolf.Bytes n) :
+@[simp] theorem domainOf_encode {n : Nat} (domain : BitVec 8) (payload : LegacyGolf.Bytes n) :
     domainOf (encode domain payload) = domain := by
   unfold domainOf encode
   rw [BitVec.extractLsb'_setWidth_of_le (by have := blocks_pos n; omega)]
   rw [BitVec.extractLsb'_append_eq_of_add_le (by decide)]
   exact BitVec.extractLsb'_append_eq_right
 
-@[simp] theorem lengthOf_encode {n : Nat} (domain : BitVec 8) (payload : ShrincsGolf.Bytes n)
+@[simp] theorem lengthOf_encode {n : Nat} (domain : BitVec 8) (payload : LegacyGolf.Bytes n)
     (hn : n < 2 ^ 32) : lengthOf (encode domain payload) = n := by
   unfold lengthOf encode
   rw [BitVec.extractLsb'_setWidth_of_le (by have := blocks_pos n; omega)]
@@ -53,7 +53,7 @@ theorem encoded_blocks {n : Nat} (domain : BitVec 8) (payload : ShrincsGolf.Byte
   rw [BitVec.extractLsb'_append_eq_left]
   exact Nat.mod_eq_of_lt hn
 
-@[simp] theorem payloadOf_encode {n : Nat} (domain : BitVec 8) (payload : ShrincsGolf.Bytes n) :
+@[simp] theorem payloadOf_encode {n : Nat} (domain : BitVec 8) (payload : LegacyGolf.Bytes n) :
     payloadOf n (encode domain payload) = payload := by
   dsimp only [payloadOf, encode]
   rw [BitVec.extractLsb'_setWidth_of_le (by
@@ -62,9 +62,9 @@ theorem encoded_blocks {n : Nat} (domain : BitVec 8) (payload : ShrincsGolf.Byte
     omega)]
   exact BitVec.extractLsb'_append_eq_left
 
-abbrev Input := (n : Nat) × (BitVec 8 × ShrincsGolf.Bytes n)
+abbrev Input := (n : Nat) × (BitVec 8 × LegacyGolf.Bytes n)
 
-def encodeInput (input : Input) : ShrincsGolf.Query := encode input.2.1 input.2.2
+def encodeInput (input : Input) : LegacyGolf.Query := encode input.2.1 input.2.2
 
 /-- Different domain/payload/length triples cannot alias after framing and padding. -/
 theorem encodeInput_injective_on (a b : Input) (ha : a.1 < 2 ^ 32) (hb : b.1 < 2 ^ 32)
@@ -83,20 +83,20 @@ theorem encodeInput_injective_on (a b : Input) (ha : a.1 < 2 ^ 32) (hb : b.1 < 2
   rfl
 
 theorem different_domains {n m : Nat} (a b : BitVec 8)
-    (x : ShrincsGolf.Bytes n) (y : ShrincsGolf.Bytes m) (hne : a ≠ b) :
+    (x : LegacyGolf.Bytes n) (y : LegacyGolf.Bytes m) (hne : a ≠ b) :
     encode a x ≠ encode b y := by
   intro h
   have hdom := congrArg domainOf h
   exact hne (by simpa using hdom)
 
 /-- This is a real request to the contest oracle; its full framed length is charged. -/
-def hash {n : Nat} (domain : BitVec 8) (payload : ShrincsGolf.Bytes n) :
-    OracleComp ShrincsGolf.HashSpec (BitVec 256) :=
-  query (spec := ShrincsGolf.HashSpec) (encode domain payload)
+def hash {n : Nat} (domain : BitVec 8) (payload : LegacyGolf.Bytes n) :
+    OracleComp LegacyGolf.HashSpec (BitVec 256) :=
+  query (spec := LegacyGolf.HashSpec) (encode domain payload)
 
 -- Boundary checks: crossing a block, including a trailing zero, and common payload widths.
 example : blocks 0 = 1 ∧ blocks 59 = 1 ∧ blocks 60 = 2 := by decide
-example : encode 0 (0 : ShrincsGolf.Bytes 0) ≠ encode 0 (0 : ShrincsGolf.Bytes 1) := by decide
+example : encode 0 (0 : LegacyGolf.Bytes 0) ≠ encode 0 (0 : LegacyGolf.Bytes 1) := by decide
 example : blocks (22 + 16) = 1 ∧ blocks (22 + 32) = 1 ∧
     blocks (22 + 16 * 35) = 10 ∧ blocks (22 + 16 * 10) = 3 ∧ blocks 64 = 2 := by decide
 

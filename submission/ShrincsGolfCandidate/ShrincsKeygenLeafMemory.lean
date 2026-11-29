@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenMemoryFrames
 
 /-! Leaf execution preserves saved registers and all ancestor stack frames. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenLeafMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenMemoryFrames
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

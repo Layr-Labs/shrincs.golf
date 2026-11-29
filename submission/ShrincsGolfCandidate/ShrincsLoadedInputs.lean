@@ -10,7 +10,7 @@ the contract, independently of every other input bit.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsLoadedInputs
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsLoading
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsLoading
 
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

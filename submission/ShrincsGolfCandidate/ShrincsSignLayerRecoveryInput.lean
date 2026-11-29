@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignAuthInputMemory
 import ShrincsGolfCandidate.ShrincsSignLayerTermination
 /-! WOTS and XMSS recovery preserve the already-written wire signature and the signing input. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerRecoveryInput
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthInputMemory (preserves_input)
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1000000

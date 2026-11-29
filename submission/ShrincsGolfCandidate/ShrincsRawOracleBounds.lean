@@ -160,7 +160,7 @@ theorem typed_keygen_blocks (skSeed skPrf pkSeed : ShrincsSha2.Node) :
   exact Weighted.bind (m := 0) ht (fun root => by trivial)
 
 /-- All 32-byte secrets and all public seeds, for every possible raw answer. -/
-theorem keygen_blocks (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) :
+theorem keygen_blocks (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) :
     BlockBound (keygen publicSeed secret) 292351 := by
   apply lower_blocks
   exact Weighted.bind (m := 0)

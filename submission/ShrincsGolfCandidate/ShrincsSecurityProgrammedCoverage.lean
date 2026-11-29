@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityLifetimeTape
 /-! FORS reuse during ordinary fresh raw queries of the presampled signing
 game, including queries made by the final verifier. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityProgrammedCoverage
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsPrivateCoupling
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsPrivateCoupling
 open ShrincsSecurityDigestGame ShrincsSecurityDigestBudget ShrincsSecurityLifetimeTape
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage
 set_option backward.isDefEq.respectTransparency false

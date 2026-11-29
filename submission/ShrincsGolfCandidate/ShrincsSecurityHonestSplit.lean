@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsKeygenReferenceRoot
 import ShrincsGolfCandidate.ShrincsSecuritySignerDigest
 /-! Evaluate honest split-oracle computations by one raw hash. Only the actual internally keyed secret-seed PRF frames at key zero are redirected. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityHonestSplit
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsPrivateEncoding (Input)
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityHashSites

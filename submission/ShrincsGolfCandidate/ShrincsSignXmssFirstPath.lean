@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignXmssSiblingLoop
 
 /-! Signing entry through the first complete XMSS authentication path. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssFirstPath
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000

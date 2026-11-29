@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsHypertreeSecurity
 /-! Bind a changed signature on a stored message with the same randomizer
 through all 5776 wire bytes of the candidate's actual verifier. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityStoredSignature
-open ShrincsGolf SLHDSA ShrincsForsSecurity PerfectMerkleTree
+open LegacyGolf SLHDSA ShrincsForsSecurity PerfectMerkleTree
 open ShrincsSignatureSlices (decode)
 open ShrincsForsAuthRecovery (publicPrimitives)
 open ShrincsForsRefinement (digestParts)
@@ -56,7 +56,7 @@ theorem forest {p : Params} (prim : Primitives p) (pk : prim.PkSeed) (adrs : Adr
   · left
     exact ⟨rs,rt,he,by simpa only [rs,rt,recoveredRoots,index,forsPkFromSig_eq_tl] using same⟩
 
-theorem stored (hash : Hash) (m : Message) (pk : ShrincsGolf.PublicKey) (s t : ShrincsCompact.Signature)
+theorem stored (hash : Hash) (m : Message) (pk : LegacyGolf.PublicKey) (s t : ShrincsCompact.Signature)
     (changed : s ≠ t) (rand : (decode s).randomness = (decode t).randomness)
     (valid_s : evalWithAnswerFn hash (ShrincsRawOracle.verify ShrincsMachine.publicSeed m pk s) = true)
     (valid_t : evalWithAnswerFn hash (ShrincsRawOracle.verify ShrincsMachine.publicSeed m pk t) = true) :

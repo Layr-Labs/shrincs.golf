@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityPublicVerifierPath
 import ShrincsGolfCandidate.ShrincsSecurityClimbProgram
 /-! Actual oracle queries on every WOTS recovery chain and its final compression. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityWotsQueryPath
-open ShrincsGolf SLHDSA OracleComp OracleSpec ShrincsSecurityQueryPath
+open LegacyGolf SLHDSA OracleComp OracleSpec ShrincsSecurityQueryPath
 variable {p : Params}
 
 theorem chain_mem (prims : Primitives p) (pk : prims.PkSeed) (adrs : Adrs) (x : prims.Y) (first n k : Nat) (hk : k<n) :

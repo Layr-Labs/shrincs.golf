@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthSaved
 
 /-! Bounds that make every FORS authentication-path iteration safe to repeat. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthBounds
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthIteration ShrincsForsAuthMemory ShrincsForsAuthSaved
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

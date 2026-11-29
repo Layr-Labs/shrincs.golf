@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerSignatureFields
 
 /-! The compiled XMSS sibling tree generation contributes 287173 raw queries per layer. The ensuing WOTS signature contributes 35 secret derivations and its message-selected chain steps. -/
 namespace ShrincsGolfCandidate.ShrincsSecuritySignLayerCosts
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSecurityExecutionCalls (calls_map)
 open ShrincsSecurityExecutionPrefix (value lower)

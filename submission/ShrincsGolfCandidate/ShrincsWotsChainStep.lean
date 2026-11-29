@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsWotsChainAdvance
 
 /-! One complete WOTS chain iteration, including counter advancement. -/
 namespace ShrincsGolfCandidate.ShrincsWotsChainStep
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
@@ -41,16 +41,16 @@ theorem advance_entry (s : MachineState) (i : Fin 15) (a : BitVec 256) :
   apply advance_entry_eq <;> rfl
 
 theorem execute_step (s : MachineState) (i : Fin 15) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+advanceCost i+802) (start s i) = (do
+    execute ShrincsMachine.verifyImage (fuel+advanceCost i+93) (start s i) = (do
       let a ← OracleSpec.query (spec := HashSpec) (query s i)
-      (fun r : Execution => r.charge (1101+advanceCost i) 1) <$>
+      (fun r : Execution => r.charge (392+advanceCost i) 1) <$>
         execute ShrincsMachine.verifyImage fuel (next s i a)) := by
   have hc := ShrincsWotsChainHash.execute_call (start s i) (fuel+advanceCost i)
   rw [call_entry] at hc
   rw [hc]
   change (do
     let a ← OracleSpec.query (spec := HashSpec) (query s i)
-    (fun r : Execution => r.charge 1101 1) <$>
+    (fun r : Execution => r.charge 392 1) <$>
       execute ShrincsMachine.verifyImage (fuel+advanceCost i) (afterHash s i a) : OracleComp HashSpec Execution) = _
   have he (a : BitVec 256) := (ShrincsWotsChainAdvance.advance_steps (afterHash s i a) i).execute fuel
   simp only [advance_entry] at he

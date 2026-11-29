@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsKeygenLeafRefinement
 /-! The functional key generator returns the reference XMSS root. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenReferenceRoot
-open ShrincsGolf OracleComp
+open LegacyGolf OracleComp
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1000000
 

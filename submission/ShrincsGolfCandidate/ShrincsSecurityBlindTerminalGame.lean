@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindVerificationPath
 import ShrincsGolfCandidate.ShrincsSecurityBlindCoverage
 /-! On a good successful candidate path the final fresh verifier digest is covered by the originally sampled lifetime tape. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindTerminalGame
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityBlindTerminalLaws ShrincsSecurityExposure
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityBlindTerminalLaws ShrincsSecurityExposure
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityHonestSplit (Answer)
 open ShrincsSecurityBlindFixed (warm)

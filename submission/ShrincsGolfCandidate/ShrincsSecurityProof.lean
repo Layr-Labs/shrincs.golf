@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindTerminal
 import ShrincsGolfCandidate.ShrincsSecurityBlindAdvance
 /-! Strong unforgeability of the reference program under an arbitrary adaptive adversary and a bound on all hash queries in the game. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityProof
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityBlindAllocation (Adv probability fee)
 open ShrincsSecurityBlindEvents (keyHit advance coverage)
 open ShrincsSecurityDomainRates (keyRate advanceRate bindingRate)

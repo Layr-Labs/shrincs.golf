@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignSecretCall
 
 /-! Saved outer-loop registers survive signing secret-node generation. -/
 namespace ShrincsGolfCandidate.ShrincsSignSecretPreserved
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainPreserved (reg)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

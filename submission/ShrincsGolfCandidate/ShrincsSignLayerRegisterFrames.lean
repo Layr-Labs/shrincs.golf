@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsCompressionWots
 import ShrincsGolfCandidate.ShrincsSignLayerSigning
 /-! The signer retains the layer, tree, leaf, and WOTS domain register up to the layer advance. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerRegisterFrames
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLayerSigning (trace siblings prepared)
 open ShrincsSignLayerNext (current)
 set_option backward.isDefEq.respectTransparency false

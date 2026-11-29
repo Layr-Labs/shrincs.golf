@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityExposureRelax
 /-! Run the complete monitored game against a common fixed residual table,
 contract actual honest phases, and dominate its cutoff by visible charges. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityFixedShadow
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling
 open ShrincsSecurityDigestGame
 open ShrincsSecurityReifiedTape (Shadow handler compile)
 open ShrincsSecurityMarkedTransfer (observe setter)

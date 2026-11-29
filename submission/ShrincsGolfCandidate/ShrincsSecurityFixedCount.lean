@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityFiniteTable
 /-! Record the contract's exact hash cost inside a world program so fixed-hash
 comparisons transfer through the lazy random oracle even when query orders differ. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityFixedCount
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityFiniteTable
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityFiniteTable
 set_option backward.isDefEq.respectTransparency false
 
 /-- Free coins leave `used` unchanged. Every raw hash call consumes one unit. -/

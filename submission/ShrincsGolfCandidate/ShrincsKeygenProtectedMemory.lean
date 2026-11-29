@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenMemoryRegions
 
 /-! Key-generation hash loops preserve the input seed and stored endpoints. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenProtectedMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenMemoryRegions
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

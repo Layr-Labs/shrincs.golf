@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityForestPayload
 /-! Each FORS endpoint hit is an actual recovered-signature frame hitting the honest circuit label via a different payload. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityForestCircuitHit
-open ShrincsGolf SLHDSA ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityForestPayload
+open LegacyGolf SLHDSA ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityForestPayload
 open ShrincsSecurityHashSites (Site address)
 open ShrincsSecurityVerifierFrames (canonical Reached residual residual_of_hit frame)
 open ShrincsSecurityCircuitWots (pub)

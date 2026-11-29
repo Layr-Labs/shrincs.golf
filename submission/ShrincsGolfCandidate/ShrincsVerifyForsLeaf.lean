@@ -8,7 +8,7 @@ The checked frame is used by the interpreter's actual HASH syscall. The exact
 execution result retains all 256 answer bits and an arbitrary continuation.
 -/
 namespace ShrincsGolfCandidate.ShrincsVerifyForsLeaf
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
 open ShrincsVerifyForsLeafFrame ShrincsForsLeafEncoding
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

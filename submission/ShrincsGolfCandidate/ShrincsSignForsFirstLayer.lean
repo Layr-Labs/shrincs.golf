@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsFirstMessage
 import ShrincsGolfCandidate.ShrincsSignLayerPositionValues
 /-! The first WOTS signature starts from the message and XMSS position of the raw reference signer. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsFirstLayer
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLoadedInputs (loaded)
 open ShrincsSignForsDecodeEntry (digestAnswer)
 set_option backward.isDefEq.respectTransparency false

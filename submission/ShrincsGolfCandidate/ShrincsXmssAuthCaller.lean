@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsXmssAuthRoutine
 
 /-! Saved registers survive the complete loop and are restored to the caller. -/
 namespace ShrincsGolfCandidate.ShrincsXmssAuthCaller
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
 open ShrincsForsAuthCost (walk)
 open ShrincsForsAuthCaller (walk_saved)
 open ShrincsXmssAuthRoutine (walk_invariant)

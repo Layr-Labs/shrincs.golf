@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSignForsEntry
 import ShrincsGolfCandidate.ShrincsKeygenShiftedWord
 /-! The signing decoder retains the contract secret and stores the reference randomizer. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsDecodeInputs
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignLoadedInputs (loaded)
 open ShrincsKeygenShiftedWord (copyWord copyWord_eval)
 open ShrincsSignForsSignatureValues (nodeAt)

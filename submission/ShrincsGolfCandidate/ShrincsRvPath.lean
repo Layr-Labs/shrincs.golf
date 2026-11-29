@@ -9,7 +9,7 @@ assumed. The soundness result still requires every generated memory obligation.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsRv
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 
 def literalNext (pc : Word) : Option E → Option Word
   | none => some (pc + 4)

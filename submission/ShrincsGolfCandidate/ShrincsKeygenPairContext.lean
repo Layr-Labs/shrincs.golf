@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsKeygenEncoding
 import ShrincsGolfCandidate.ShrincsForsPairEncoding
 /-! The key-generation parent caller supplies the tree address and ordered child nodes. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenPairContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsRelocatedReads ShrincsKeygenPairFrame
 open ShrincsKeygenPairHelper (stack)
 set_option backward.isDefEq.respectTransparency false

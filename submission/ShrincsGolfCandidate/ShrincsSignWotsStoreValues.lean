@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsElementValue
 import ShrincsGolfCandidate.ShrincsSignWotsInvariant
 /-! The compiled byte stores write the computed WOTS element at its signature offset. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsStoreValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsSignatureStoreValues (valueReg storedExpr storedExpr_eval)
 open ShrincsSignWotsPublicValue (outputBits)
 open ShrincsForsAuthRoot (inputNode)

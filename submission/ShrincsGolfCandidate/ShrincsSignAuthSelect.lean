@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignAuthPayload
 
 /-! A complete checked path through sibling loading and either child order. -/
 namespace ShrincsGolfCandidate.ShrincsSignAuthSelect
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignAuthLoad
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignAuthLoad
   ShrincsSignAuthMemory ShrincsSignAuthPayload
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

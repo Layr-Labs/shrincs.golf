@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignatureMemory
 import ShrincsGolfCandidate.ShrincsWordAssembly
 /-! Reconstruct the contract's 5776 output bytes from the signing state's semantic fields. -/
 namespace ShrincsGolfCandidate.ShrincsSignOutputEncoding
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthRoot (inputNode)
 open ShrincsSignatureMemory (forsTree xmss)
 set_option backward.isDefEq.respectTransparency false

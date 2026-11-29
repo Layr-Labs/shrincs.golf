@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsXmssAuthExecution
 
 /-! Update the hypertree address and move to the next layer or final comparison. -/
 namespace ShrincsGolfCandidate.ShrincsLayerAdvance
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 300000

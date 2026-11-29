@@ -10,13 +10,13 @@ images are candidates for refinement; admission alone is not a Certificate.
 
 namespace ShrincsGolfCandidate.ShrincsMachine
 
-def layout : ShrincsGolf.Layout :=
+def layout : LegacyGolf.Layout :=
   { secretKey := 128, publicKey := 160, message := 192, signature := 224 }
 
 /-- Fixed protocol public seed, not additional secret-key or signature bytes. -/
 def publicSeed : ShrincsSha2.Node := Vector.ofFn fun i => UInt8.ofNat (32 + i.val)
 
-def keygenImage : ShrincsGolf.Riscv.Image where
+def keygenImage : LegacyGolf.Riscv.Image where
   data := []
   code := [
     0x00000097, 0x010080e7, 0x00100293, 0x00000073, 0xff010113, 0x00113423, 0x00900513, 0x00000593,
@@ -72,7 +72,7 @@ def keygenImage : ShrincsGolf.Riscv.Image where
     0x00c5e5b3, 0x0115e5b3, 0x51813403, 0x52010113, 0x00008067
   ]
 
-def signImage : ShrincsGolf.Riscv.Image where
+def signImage : LegacyGolf.Riscv.Image where
   data := []
   code := [
     0x00000097, 0x010080e7, 0x00100293, 0x00000073, 0xbc010113, 0x42113c23, 0x42813823, 0x42913423,
@@ -268,7 +268,7 @@ def signImage : ShrincsGolf.Riscv.Image where
     0x0e013b03, 0x0d813b83, 0x0d013c03, 0x0c813c83, 0x0c013d03, 0x0b813d83, 0x12010113, 0x00008067
   ]
 
-def verifyImage : ShrincsGolf.Riscv.Image where
+def verifyImage : LegacyGolf.Riscv.Image where
   data := []
   code := [
     0x00000097, 0x010080e7, 0x00100293, 0x00000073, 0xc6010113, 0x38113c23, 0x38813823, 0x38913423,
@@ -320,7 +320,7 @@ def verifyImage : ShrincsGolf.Riscv.Image where
     0x00aa8723, 0x0385d593, 0x00198993, 0x00ba87a3, 0xeba982e3, 0x00499a93, 0x015d85b3, 0x0005b503,
     0x0085b583, 0x013b0633, 0x00064a03, 0x32a13423, 0x32b13823, 0xf54beee3, 0x31212423, 0x30813823,
     0x30012c23, 0x30912e23, 0x33312023, 0x33412223, 0x30810513, 0x32810593, 0x01000613, 0x00000097,
-    0x4e0080e7, 0x32a13423, 0x001a0a1b, 0x32b13823, 0xfd8a14e3, 0xf1dff06f, 0x0a104603, 0x0a004683,
+    0x788080e7, 0x32a13423, 0x001a0a1b, 0x32b13823, 0xfd8a14e3, 0xf1dff06f, 0x0a104603, 0x0a004683,
     0x00855713, 0x0a204783, 0x00e64633, 0x0a304703, 0x00a6c6b3, 0x00c6e633, 0x01055693, 0x00d7c6b3,
     0x01855793, 0x00f74733, 0x0a404783, 0x00e6e6b3, 0x0a504703, 0x00d66633, 0x02055693, 0x00d7c6b3,
     0x02855793, 0x00f74733, 0x0a604783, 0x00e6e6b3, 0x03055713, 0x03855513, 0x00e7c733, 0x0a704783,
@@ -380,10 +380,20 @@ def verifyImage : ShrincsGolf.Riscv.Image where
     0x00e86733, 0x01869693, 0x01061613, 0x00859593, 0x00c6e633, 0x00b665b3, 0x00b765b3, 0x00a5e533,
     0x03841413, 0x030f9f93, 0x01f465b3, 0x028f1f13, 0x020e1e13, 0x01cf6633, 0x00c5e5b3, 0x01839393,
     0x01031313, 0x00829293, 0x0063e633, 0x00566633, 0x00c5e5b3, 0x0115e5b3, 0x51813403, 0x52010113,
-    0x00008067
+    0x00008067, 0xae010113, 0x50813c23, 0x00056283, 0x00853303, 0x00331313, 0x0062e2b3, 0x01056303,
+    0x02731313, 0x0062e2b3, 0x01456303, 0x02a31313, 0x0062e2b3, 0x01856303, 0x03331313, 0x0062e2b3,
+    0x01c56383, 0x03939313, 0x0062e2b3, 0x0005b703, 0x0085b783, 0x04400313, 0x00b31313, 0x21230313,
+    0x00b31313, 0x00b31313, 0x00b31313, 0x00530313, 0x00b31313, 0x20030313, 0x28613c23, 0x05400313,
+    0x00b31313, 0x29230313, 0x00b31313, 0x41330313, 0x00b31313, 0x49830313, 0x00b31313, 0x4a430313,
+    0x00b31313, 0x42330313, 0x2a613023, 0x01700313, 0x00b31313, 0x4b830313, 0x00b31313, 0x5a530313,
+    0x00b31313, 0x42b30313, 0x02829693, 0x00d36333, 0x2a613423, 0x0182d313, 0x0073d693, 0x0ff6f693,
+    0x02869693, 0x00d36333, 0x00f3d693, 0x0ff6f693, 0x03069693, 0x00d36333, 0x03871693, 0x00d36333,
+    0x2a613823, 0x00875313, 0x03879693, 0x00d36333, 0x2a613c23, 0x0087d313, 0x2c613023, 0x2c013423,
+    0x2c013823, 0x29810513, 0x04000593, 0x27810613, 0x00000293, 0x00000073, 0x27813503, 0x28013583,
+    0x51813403, 0x52010113, 0x00008067
   ]
 
-def submission : ShrincsGolf.Submission where
+def submission : LegacyGolf.Submission where
   sizes := ShrincsContract.sizes
   layout := layout
   image
@@ -394,7 +404,7 @@ def submission : ShrincsGolf.Submission where
 set_option maxRecDepth 10000 in
 theorem image_sizes :
     keygenImage.byteSize = 1620 ∧ signImage.byteSize = 6112 ∧
-    verifyImage.byteSize = 3492 := by decide
+    verifyImage.byteSize = 3820 := by decide
 
 set_option maxRecDepth 10000 in
 theorem admission : submission.Admission := by
@@ -408,7 +418,7 @@ set_option maxHeartbeats 4000000 in
 /-- All emitted words decode through the actual contest decoder. -/
 theorem instructions_decode :
     ∀ program, ((submission.image program).code.all fun word =>
-      (ShrincsGolf.Riscv.decodeInstruction word).isSome) = true := by
+      (LegacyGolf.Riscv.decodeInstruction word).isSome) = true := by
   intro program
   cases program <;> decide
 

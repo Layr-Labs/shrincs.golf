@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsRelocatedReads
 
 /-! The signing FORS hash helper returns the low 128 bits of its oracle answer. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsSelectedValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsSecret (returnFrame returned)
 open ShrincsRelocatedReads
 set_option backward.isDefEq.respectTransparency false

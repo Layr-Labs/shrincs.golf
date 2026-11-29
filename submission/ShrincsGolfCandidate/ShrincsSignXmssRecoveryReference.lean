@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerNext
 
 /-! Each signing layer passes the reference XMSS root recovered from its wire signature to the next layer. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssRecoveryReference
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsBoundedAddress (address)
 open ShrincsSignWotsCompressionReference (Endpoints)
 set_option backward.isDefEq.respectTransparency false

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignatureMemory
 
 /-! Compressing the signing recovery endpoints produces the WOTS public key of the signature in memory. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsCompressionReference
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsBoundedAddress (address)
 set_option backward.isDefEq.respectTransparency false
 

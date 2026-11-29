@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsRelocatedReads
 
 /-! Reuse symbolic value proofs after relocating constant memory addresses. -/
 namespace ShrincsGolfCandidate.ShrincsRvRelocate
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 
 open ShrincsRelocatedReads (constantReads)
 

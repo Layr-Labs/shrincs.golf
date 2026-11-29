@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsForsSecurity
 
 /-! The compiled ten-tree FORS verifier returns the canonical FORS public key. -/
 namespace ShrincsGolfCandidate.ShrincsForsRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthRecovery (publicPrimitives)
 open ShrincsBoundedAddress (address)
 open ShrincsForsDecodedIndices (globalBits)

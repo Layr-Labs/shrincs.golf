@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityLabelPolicy
 import ShrincsGolfCandidate.ShrincsSecurityQueryPath
 /-! Exact fixed-table label accesses of the disclosure signer and their closure under the permitted WOTS prefixes. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityLabelAccess
-open ShrincsGolf OracleSpec OracleComp SLHDSA ShrincsSecurityDigestSignature ShrincsSecurityLabelSign ShrincsSecurityHashSites
+open LegacyGolf OracleSpec OracleComp SLHDSA ShrincsSecurityDigestSignature ShrincsSecurityLabelSign ShrincsSecurityHashSites
 open ShrincsSecurityQueryPath ShrincsSecurityLabelPolicy
 open ShrincsSecurityXmssPayload (Pos)
 set_option backward.isDefEq.respectTransparency false

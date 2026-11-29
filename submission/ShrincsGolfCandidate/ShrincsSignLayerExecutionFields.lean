@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSigningBounds
 import ShrincsGolfCandidate.ShrincsSignLoadedInputs
 /-! Induction on the five layers of the actual sign execution transports semantic state invariants to its output. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerExecutionFields
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignLayerInvariant (Invariant)
 open ShrincsSignLayerNext (current next)
 open ShrincsSignLayerSigning (trace)

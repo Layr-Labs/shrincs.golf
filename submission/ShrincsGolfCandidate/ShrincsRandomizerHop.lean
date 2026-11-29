@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsRandomizerGuessing
 /-! Probability loss for replacing the keyed randomizer by an independent oracle. -/
 namespace ShrincsGolfCandidate.ShrincsRandomizerHop
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsRandomizerEncoding ShrincsRandomizerCoupling ShrincsRandomizerGuessing
 open scoped ENNReal
 

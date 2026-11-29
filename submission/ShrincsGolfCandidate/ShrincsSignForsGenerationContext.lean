@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsDecodeSelection
 import ShrincsGolfCandidate.ShrincsSignForsGenerationTable
 /-! The outer signing loop carries the tree address and the complete decoded index table. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsGenerationContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignForsSigningIteration (result hashed path path_carry)
 open ShrincsSignForsDecodeSelection (localIndex local_word address)
 set_option maxRecDepth 65536

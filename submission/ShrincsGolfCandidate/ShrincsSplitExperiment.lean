@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCutoff
 /-! Connect the split randomizer game to the contract's shared, counted oracle. -/
 namespace ShrincsGolfCandidate.ShrincsSplitExperiment
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsRandomizerEncoding ShrincsRandomizerCoupling ShrincsRandomizerGuessing
 open scoped ENNReal
 

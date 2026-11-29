@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSignSecretQuery
 
 /-! Exact signer WOTS chain frames, reusing checked key-generation word values. -/
 namespace ShrincsGolfCandidate.ShrincsSignChainQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainHelper (stack frame)
 open ShrincsRvRelocate
 open ShrincsRelocatedReads (constantReads)

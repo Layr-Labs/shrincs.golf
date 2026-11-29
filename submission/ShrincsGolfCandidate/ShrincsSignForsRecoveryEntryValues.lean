@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsDecodeEntry
 import ShrincsGolfCandidate.ShrincsSignForsGeneration
 /-! The machine starts its FORS recovery pass with the digest coordinates used in generation. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecoveryEntryValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignForsSigningLoop (run)
 open ShrincsSignForsGenerationContext (IndexTable registers after_store)
 set_option maxRecDepth 32768

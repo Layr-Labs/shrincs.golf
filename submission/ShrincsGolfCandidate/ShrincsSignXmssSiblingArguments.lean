@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSiblingArguments
 import ShrincsGolfCandidate.ShrincsSignXmssSiblingPreserved
 /-! The signer passes the selected XMSS leaf’s sibling index into each subsequent subtree call. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssSiblingArguments
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsSiblingArguments (siblingIndex sibling_word sibling_xor)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

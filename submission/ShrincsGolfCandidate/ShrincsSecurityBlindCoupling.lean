@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCoupledKernel
 /-! The fixed selective interpreter preserves the planted experiment on good
 steps. Independent private coins and exhausted tape draws are shared exactly. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindCoupling
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityDisclosureReceipt (Answer receipt)
 open ShrincsSecurityExposure (Disclosure Exposed HonestSpec)

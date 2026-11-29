@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsBoundedAddress
 
 /-! The compiled FORS parent selects the intended address and both child nodes. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsPairContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack)
 open ShrincsSignForsPairCall (callHash)
 open ShrincsSignForsPairQuery (calledView inputMem)

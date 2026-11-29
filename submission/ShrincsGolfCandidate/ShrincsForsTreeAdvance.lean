@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsTreeExecution
 
 /-! Complete FORS tree iteration, including storing its root and loop control. -/
 namespace ShrincsGolfCandidate.ShrincsForsTreeAdvance
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
 open ShrincsForsTreeExecution ShrincsForsAuthExit
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

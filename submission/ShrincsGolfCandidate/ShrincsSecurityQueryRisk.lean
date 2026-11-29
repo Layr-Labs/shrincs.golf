@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityAdaptiveRates
 /-! Add conditional hazards along one adaptive run without replacing realized
 domain counts by independent expectations. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityQueryRisk
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsSecurityDigestGame
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsSecurityDigestGame
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 900000
 set_option linter.constructorNameAsVariable false

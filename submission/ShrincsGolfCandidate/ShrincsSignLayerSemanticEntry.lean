@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsRecoveryInput
 import ShrincsGolfCandidate.ShrincsSignSignaturePrefix
 /-! The exact reference values and emitted signature prefix at each XMSS layer entry. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerSemanticEntry
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLoadedInputs (loaded)
 open ShrincsSignRawXmssField (position)
 open ShrincsSignForsRawSignature (signature)

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignXmssSiblingStore
 
 /-! Generate and store one signing XMSS authentication node. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssSiblingIteration
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1000000

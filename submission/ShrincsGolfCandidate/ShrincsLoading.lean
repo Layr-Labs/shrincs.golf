@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.ShrincsRvBytes
-import ShrincsGolf.Programs
+import ShrincsGolfCandidate.LegacyGolf
 
 /-!
 # Input-buffer loading
@@ -10,7 +10,7 @@ corresponding little-endian slice of the contract input.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsLoading
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 theorem write_frame (bs : List (BitVec 8)) (s : MachineState) (base addr : Word)

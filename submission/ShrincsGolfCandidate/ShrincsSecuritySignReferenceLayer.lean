@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityKeygenCosts
 
 /-! Fixed-answer reference signature and recovery call budgets retain the 35 exact WOTS message digits. -/
 namespace ShrincsGolfCandidate.ShrincsSecuritySignReferenceLayer
-open ShrincsGolf SLHDSA OracleComp
+open LegacyGolf SLHDSA OracleComp
 open ShrincsSecuritySignWotsCosts (sum)
 open ShrincsSecuritySignLayerCosts (digits)
 open ShrincsSecuritySignDigits (final full_sum complement)

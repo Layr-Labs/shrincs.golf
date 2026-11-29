@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignXmssFirstPath
 import ShrincsGolfCandidate.ShrincsKeygenMemoryFrames
 /-! Computing the XMSS authentication path preserves the message subsequently decoded for WOTS. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsCompressionWots
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsCompressionMessage (message)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

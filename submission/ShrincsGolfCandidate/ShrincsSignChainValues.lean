@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignChainStep
 
 /-! Values returned by signing chain hashes and stored for the next step. -/
 namespace ShrincsGolfCandidate.ShrincsSignChainValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainHelper (stack returnNode afterHash returned)
 open ShrincsSignChainContext (value)
 set_option backward.isDefEq.respectTransparency false

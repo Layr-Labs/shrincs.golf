@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignChainQuery
 import ShrincsGolfCandidate.ShrincsRvRebind
 /-! Reuse the common helper's proven encoding for the signing FORS public leaf hash. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsLeafQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack leafFrame)
 open ShrincsSignForsLeafCall (callHash)
 open ShrincsSignChainQuery (baseExpr base_constant base_read)

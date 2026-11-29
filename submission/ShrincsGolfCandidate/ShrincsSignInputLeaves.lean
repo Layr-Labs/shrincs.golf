@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignInputChains
 
 /-! Complete signing XMSS leaves preserve original input memory. -/
 namespace ShrincsGolfCandidate.ShrincsSignInputLeaves
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 open ShrincsSignIteration (Invariant)
 set_option backward.isDefEq.respectTransparency false

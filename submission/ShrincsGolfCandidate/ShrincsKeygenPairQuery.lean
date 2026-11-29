@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsKeygenPairWords
 /-! Exact parent-hash requests at all key-generation tree heights. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenPairQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenPairHelper (stack frame)
 open ShrincsKeygenPairFrame ShrincsRelocatedReads
 set_option backward.isDefEq.respectTransparency false

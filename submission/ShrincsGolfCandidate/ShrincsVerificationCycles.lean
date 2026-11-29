@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsVerifyTerminal
 
 /-! Universal resource bounds for the submitted verifier image. -/
 namespace ShrincsGolfCandidate.ShrincsVerificationCycles
-open ShrincsGolf ShrincsGolf.Riscv ShrincsRv
+open LegacyGolf LegacyGolf.Riscv ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 300000

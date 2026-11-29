@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsRv
 
 /-! A fixed-answer unfinished execution prefix bounds below the number of oracle instructions reached by the machine. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityExecutionCalls
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleSpec OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleSpec OracleComp
 open ShrincsSecurityFixedCosts (calls calls_bind)
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1200000

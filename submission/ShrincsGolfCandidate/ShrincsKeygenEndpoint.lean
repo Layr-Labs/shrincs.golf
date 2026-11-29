@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsWotsEndpoint
 
 /-! Store a WOTS endpoint and advance the outer chain counter. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenEndpoint
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

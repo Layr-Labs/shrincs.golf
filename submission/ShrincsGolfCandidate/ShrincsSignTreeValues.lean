@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignInputTree
 import ShrincsGolfCandidate.ShrincsSignChainResult
 /-! Values carried through both children of a compiled signing XMSS subtree. -/
 namespace ShrincsGolfCandidate.ShrincsSignTreeValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainResult (seed)
 open ShrincsSignTreeCaller (run childDepth)
 open ShrincsSignXmssEpilogue (savedReg)

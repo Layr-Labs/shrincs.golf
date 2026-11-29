@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSecuritySignReferenceLayer
 namespace ShrincsGolfCandidate.ShrincsSecuritySignBodyPrice
-open ShrincsGolf SLHDSA OracleComp
+open LegacyGolf SLHDSA OracleComp
 open ShrincsSecuritySignReferenceLayer (typed core bind_typed pure_typed bound_typed)
 open ShrincsFullOracle (prfmsg publicProgram forsSignature hypertreeSign)
 abbrev vp := ShrincsSha2.validated

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityDomainRates
 /-! Conditional rate accounting over the actual signing tape, allowing
 adaptive domain selection. One reserved honest call covers the excess tail. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityAdaptiveRates
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsSecurityDomainRates
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsSecurityDomainRates
 open ShrincsSecurityDigestCoverage ShrincsSecurityOccupancyConcentration ShrincsSecurityOccupancyExcess
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 900000

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityOracleEmbedding
 import Mathlib.Data.Countable.Basic
 /-! Extensionality and cache warmup for a countable address space with independent private coins. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOracleExt
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityOracleEmbedding
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityOracleEmbedding
 open ShrincsSecurityPlantedTable (Cache Spec)
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 600000

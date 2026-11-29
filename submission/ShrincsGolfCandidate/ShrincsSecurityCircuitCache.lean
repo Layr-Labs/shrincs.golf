@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityCircuitSampling
 /-! Canonical SHA2 requests and the one public output target named by a raw request. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityCircuitCache
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityHashSites ShrincsSecurityHashProgram ShrincsSecurityCircuitSampling
 open ShrincsSecurityCandidateTargets (wire)
 open ShrincsSecurityPlantedTable (Spec Cache)

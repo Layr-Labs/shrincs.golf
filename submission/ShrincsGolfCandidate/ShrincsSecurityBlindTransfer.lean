@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindStep
 /-! End-to-end fixed residual event inequality from the actual marked
 candidate under the SHA2 circuit overlay to the common blind program. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindTransfer
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityDisclosureReceipt (Answer receipt)
 open ShrincsSecurityBlindFixed (baseHash warm project)

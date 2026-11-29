@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignXmssEpilogue
 
 /-! Complete execution of one signing XMSS leaf, including endpoint compression and return. -/
 namespace ShrincsGolfCandidate.ShrincsSignLeafExecution
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignCompressHelper (stack)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSelectedValues
 import ShrincsGolfCandidate.ShrincsSignChainResult
 /-! The selected-secret helper returns the reference FORS PRF value. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsSelectedRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainResult (seed)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

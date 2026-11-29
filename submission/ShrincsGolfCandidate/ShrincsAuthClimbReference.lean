@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthRoot
 /-! Bit-vector authentication loops agree with canonical Merkle recovery.
 This applies to arbitrary sibling values, not only honestly generated paths. -/
 namespace ShrincsGolfCandidate.ShrincsAuthClimbReference
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsBoundedAddress (address)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 8192

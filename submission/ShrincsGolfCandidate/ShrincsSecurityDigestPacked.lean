@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecretSampling
 /-! Joint law of the addresses and FORS leaf indices parsed from an actual fresh
 256-bit H_msg answer. The 81 discarded bits remain available to the adversary. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestUniform
-open ShrincsGolf OracleComp OracleSpec ShrincsForsIndices
+open LegacyGolf OracleComp OracleSpec ShrincsForsIndices
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 12000

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindPublicBudget
 
 /-! The conditional probability that an exposed game step records its first covered digest. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindDigestStep
-open ShrincsGolf OracleSpec OracleComp OracleComp.EvalDist
+open LegacyGolf OracleSpec OracleComp OracleComp.EvalDist
 open ShrincsSecurityBlindCoverage (event)
 open ShrincsSecurityBlindExposure (State Program raw row disclose handle)
 open ShrincsSecurityBlindDigestCache (Valid)

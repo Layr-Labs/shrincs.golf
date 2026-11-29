@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsSignForsDescentRegisters
 
 /-! Caller restoration through the complete recursive signing FORS tree. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsTreeCaller
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack savedReg)
 open ShrincsSignForsPairCaller (passthroughReg)
 set_option backward.isDefEq.respectTransparency false

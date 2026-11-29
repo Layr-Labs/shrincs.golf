@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsChainBranch
 
 /-! Execution from the digit branch through the completed WOTS chain. -/
 namespace ShrincsGolfCandidate.ShrincsWotsChainExecution
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsChainLoop
 open ShrincsForsAuthCost (Trace)
 set_option backward.isDefEq.respectTransparency false

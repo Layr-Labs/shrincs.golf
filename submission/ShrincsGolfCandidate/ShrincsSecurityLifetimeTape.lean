@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityOccupancyTape
 /-! Front-load an independent tape of raw signing rows into the full adaptive
 programmed game. Later rows stay available without influencing earlier draws. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityLifetimeTape
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame
 open ShrincsSecurityDigestPrior ShrincsSecurityDigestAdaptive
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 800000

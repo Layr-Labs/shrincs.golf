@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsRvRelocate
 
 /-! Exact signer secret-PRF frames, reusing checked key-generation word values. -/
 namespace ShrincsGolfCandidate.ShrincsSignSecretQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack frame)
 open ShrincsRvRelocate
 open ShrincsRelocatedReads (constantReads)

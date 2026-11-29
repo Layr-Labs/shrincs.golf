@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthTyped
 
 /-! Address fields at the authentication hash call after child selection. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthSelect ShrincsForsAuthLoad ShrincsForsAuthPayload
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

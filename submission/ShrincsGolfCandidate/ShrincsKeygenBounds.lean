@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenTerminal
 
 /-! Universal key-generation resource bounds for the compiled submission. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenBounds
-open ShrincsGolf ShrincsGolf.Riscv ShrincsRv
+open LegacyGolf LegacyGolf.Riscv ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 100000

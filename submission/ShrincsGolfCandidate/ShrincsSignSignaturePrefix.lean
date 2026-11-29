@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignOutputEncoding
 import ShrincsGolfCandidate.ShrincsSignChainResult
 /-! Extending an initialized signature in memory preserves all earlier encoded fields. -/
 namespace ShrincsGolfCandidate.ShrincsSignSignaturePrefix
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthRoot (inputNode)
 open ShrincsSignatureMemory (forsTree xmss)
 open ShrincsSignChainResult (seed)

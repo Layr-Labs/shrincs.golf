@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSignForsSecretContext
 /-! Tree, keypair, and counter values survive the first signing FORS hash. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsFirstValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack secretFrame afterFirst firstAnswer)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

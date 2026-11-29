@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignPairCaller
 
 /-! Complete signing leaves restore the caller's registers and return address. -/
 namespace ShrincsGolfCandidate.ShrincsSignLeafCaller
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 open ShrincsSignXmssEpilogue (savedReg)
 set_option backward.isDefEq.respectTransparency false

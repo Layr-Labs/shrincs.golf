@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthCanonical
 
 /-! The authentication routine returns the canonical root for its caller's input buffer. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthResult
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthStep ShrincsForsAuthRoot ShrincsForsAuthCanonical
 open ShrincsForsAuthSetup ShrincsForsAuthExit ShrincsForsAuthCaller
 set_option backward.isDefEq.respectTransparency false

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsCompressCall
 
 /-! The compiled helper prepares the 560-byte WOTS endpoints hash. -/
 namespace ShrincsGolfCandidate.ShrincsWotsCompressHelper
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000

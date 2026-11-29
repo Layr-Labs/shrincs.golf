@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsRootsReturn
 
 /-! Execution from the FORS loop to its final compressed root. -/
 namespace ShrincsGolfCandidate.ShrincsForsExecution
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsLoopExecution ShrincsForsLoopInvariant
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

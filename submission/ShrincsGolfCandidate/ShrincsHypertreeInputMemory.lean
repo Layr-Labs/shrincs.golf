@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsVerifyOutput
 
 /-! Loaded verifier inputs survive all five hypertree layers. -/
 namespace ShrincsGolfCandidate.ShrincsHypertreeInputMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthInputMemory
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

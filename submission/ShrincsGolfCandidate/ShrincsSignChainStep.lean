@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignChainCall
 
 /-! A full signing XMSS chain iteration: hash, store, increment, and branch. -/
 namespace ShrincsGolfCandidate.ShrincsSignChainStep
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainHelper (stack)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

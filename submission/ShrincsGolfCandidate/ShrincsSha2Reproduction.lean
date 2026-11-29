@@ -15,7 +15,7 @@ import shutil
 root = Path.cwd().resolve()
 stage = root / '.cache' / 'reference-build'
 stage.mkdir(parents=True, exist_ok=True)
-for name in ['lakefile.lean', 'lake-manifest.json', 'lean-toolchain', 'ShrincsGolf.lean']:
+for name in ['lakefile.lean', 'lake-manifest.json', 'lean-toolchain', 'LegacyGolf.lean']:
     shutil.copyfile(root / name, stage / name)
 with (stage / 'lakefile.lean').open('a') as config:
     config.write('\nlean_exe shrincsReferenceTests where\n'
@@ -24,7 +24,7 @@ with (stage / 'lakefile.lean').open('a') as config:
                  '  root := `ShrincsGolfCandidate.ShrincsFullOracleTests\n'
                  '\nlean_exe shrincsRawOracleTests where\n'
                  '  root := `ShrincsGolfCandidate.ShrincsRawOracleTests\n')
-for name, target in [('.lake', root / '.lake'), ('ShrincsGolf', root / 'ShrincsGolf'),
+for name, target in [('.lake', root / '.lake'), ('LegacyGolf', root / 'LegacyGolf'),
                      ('ShrincsGolfCandidate', root / 'submission' / 'ShrincsGolfCandidate')]:
     link = stage / name
     if not link.exists():
@@ -361,7 +361,7 @@ acceptance result.
 
 ## Contest raw-query instantiation
 
-`ShrincsRawOracle` lowers each primitive to one real `ShrincsGolf.HashSpec` request.
+`ShrincsRawOracle` lowers each primitive to one real `LegacyGolf.HashSpec` request.
 The payload has the domain/length/padding format proved in `ShrincsOracleWire`.
 Public hashes and secret PRFs include the public seed and address. Compact
 addresses use a checked 10-byte encoding; failed round trips use a separate domain
@@ -470,13 +470,13 @@ secret-PRF implementations, and connects XMSS consistency through the typed
 hypertree positions to the root computed by key generation.
 
 `ShrincsRawOracle.honest_correct`, in `ShrincsRawOracleCorrectness`, transfers this
-result to the actual raw programs. For every `ShrincsGolf.Hash`, shared public seed,
+result to the actual raw programs. For every `LegacyGolf.Hash`, shared public seed,
 32-byte secret and 32-byte message, key generation followed by compact signing
 and direct signature verification returns `true`. Root reconstruction during signing, the lossless
 5,776-byte signature codec and the packed 16-byte public root are included.
 No SHA256 fixture values or cryptographic assumptions are needed.
 
-`ShrincsContract` exposes the raw programs using the current `ShrincsGolf.Program`,
+`ShrincsContract` exposes the raw programs using the current `LegacyGolf.Program`,
 `Input` and `Output` types. Verification returns `some ()` for acceptance and
 `none` for rejection. Its three-program honest-flow theorem and uniform block
 bounds include this result conversion, with no invented machine-cycle counter.

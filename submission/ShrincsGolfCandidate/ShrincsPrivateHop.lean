@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsPrivateGuessing
 /-! Probability loss for replacing the both private PRFs by independent oracles. -/
 namespace ShrincsGolfCandidate.ShrincsPrivateHop
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsPrivateEncoding ShrincsPrivateCoupling ShrincsPrivateGuessing
 open scoped ENNReal
 

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenPairCaller
 
 /-! Caller restoration for the complete recursive key-generation tree. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenTreeCaller
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenLeafCaller (savedReg)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

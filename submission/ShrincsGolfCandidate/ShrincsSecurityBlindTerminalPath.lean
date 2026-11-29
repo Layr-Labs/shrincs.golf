@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindCoherence
 import ShrincsGolfCandidate.ShrincsSecurityGoodPath
 /-! Project each unflagged, successful run of the actual blinded oracle onto its good concrete exposure path. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindTerminalPath
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityBlindCoupling ShrincsSecurityStatePaths ShrincsSecurityBlindTerminalLaws
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityBlindCoupling ShrincsSecurityStatePaths ShrincsSecurityBlindTerminalLaws
 open ShrincsSecurityBlindExposure (State initial run charge)
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityHonestSplit (Answer)

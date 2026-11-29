@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsLoopPreserved
 import ShrincsGolfCandidate.ShrincsWotsRecoveredEndpoints
 /-! Each endpoint store writes the reference chain starting at the loaded signature element and digit. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveryElementValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsPublicContext (current)
 open ShrincsSignWotsPublicValue (outputBits)
 open ShrincsSignWotsChainNodes (AddressRegs)

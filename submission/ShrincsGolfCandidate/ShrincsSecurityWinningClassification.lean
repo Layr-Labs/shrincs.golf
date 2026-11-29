@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityAdaptiveSigningLog
 import ShrincsGolfCandidate.ShrincsVerifyRefinement
 /-! A fresh, accepted result of the actual adaptive experiment is classified at the verifier's digest and actual signed transcript. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityWinningClassification
-open ShrincsGolf OracleComp SLHDSA ShrincsSecurityDigestSignature ShrincsSecuritySignedDigestFields ShrincsSecurityExactDigestFresh
+open LegacyGolf OracleComp SLHDSA ShrincsSecurityDigestSignature ShrincsSecuritySignedDigestFields ShrincsSecurityExactDigestFresh
 open ShrincsSecurityDigestCoverage ShrincsSecurityDigestUniform ShrincsSecurityGame
 open ShrincsSecurityFixedCosts (run)
 set_option backward.isDefEq.respectTransparency false

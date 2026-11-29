@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSignAuthLoad
 
 namespace ShrincsGolfCandidate.ShrincsSignAuthMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignAuthLoad
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignAuthLoad
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000

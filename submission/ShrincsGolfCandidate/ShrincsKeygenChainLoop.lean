@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenChainStep
 
 /-! Exact execution and costs for all fifteen key-generation chain hashes. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenChainLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsKeygenChainStep
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsKeygenChainStep
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 300000

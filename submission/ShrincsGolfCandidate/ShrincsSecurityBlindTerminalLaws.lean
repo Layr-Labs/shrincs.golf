@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindProbe
 import ShrincsGolfCandidate.ShrincsSecurityExposureRows
 /-! The real selective-disclosure handler obeys the signed-row and verifier-step laws along a successful, unflagged execution. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindTerminalLaws
-open ShrincsGolf OracleSpec OracleComp SLHDSA ShrincsSecurityBlindCoupling
+open LegacyGolf OracleSpec OracleComp SLHDSA ShrincsSecurityBlindCoupling
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityHonestSplit (Answer)
 open ShrincsSecurityBlindExposure (State)

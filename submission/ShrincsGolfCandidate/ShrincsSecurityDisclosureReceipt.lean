@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityMeteredExposure
 /-! Trusted-disclosure receipts follow from exact hits on their canonical
 input paths. Works for an arbitrary proof state and every budget. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDisclosureReceipt
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame ShrincsSecurityExposure
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame ShrincsSecurityExposure
 open ShrincsSecurityMeteredExposure
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 900000

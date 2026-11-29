@@ -6,13 +6,13 @@ set_option maxHeartbeats 1000000
 set_option maxRecDepth 16384
 
 abbrev Node := ShrincsSha2.Node
-abbrev Sig (hash : ShrincsGolf.Hash) := WotsSig ShrincsSha2.params (rawPrimitives hash).core
+abbrev Sig (hash : LegacyGolf.Hash) := WotsSig ShrincsSha2.params (rawPrimitives hash).core
 
-def value (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs) (m : Node) (s : Sig hash) (i : Fin 35) (j : Nat) : Node :=
+def value (hash : LegacyGolf.Hash) (pk : Node) (a : Adrs) (m : Node) (s : Sig hash) (i : Fin 35) (j : Nat) : Node :=
   let start := chainStepsCore (rawPrimitives hash).core m i.val
   chain (rawPrimitives hash) pk (wotsChainAdrs a i.val) s[i.val] start (j-start)
 
-def result (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs) (m m' : Node) (s s' : Sig hash) : Prop :=
+def result (hash : LegacyGolf.Hash) (pk : Node) (a : Adrs) (m m' : Node) (s s' : Sig hash) : Prop :=
   let prims := rawPrimitives hash
   Hit hash pk (wotsPkAdrs a) (wotsPkFromSigTops prims s m pk a).toList (wotsPkFromSigTops prims s' m' pk a).toList ∨
   (∃ i : Fin 35, ∃ j, chainStepsCore prims.core m i.val ≤ j ∧ chainStepsCore prims.core m' i.val ≤ j ∧ j < 15 ∧
@@ -22,7 +22,7 @@ def result (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs) (m m' : Node) (s s' 
     start < target ∧ prims.F pk ((wotsChainAdrs a i.val).setHashAddress (target-1))
       (value hash pk a m s i (target-1)) = s'[i.val])
 
-private theorem chosen (hash : ShrincsGolf.Hash) (m m' : Node) (s s' : Sig hash)
+private theorem chosen (hash : LegacyGolf.Hash) (m m' : Node) (s s' : Sig hash)
     (hd : (m,s) ≠ (m',s')) : ∃ i : Fin 35,
     chainStepsCore (rawPrimitives hash).core m i.val < chainStepsCore (rawPrimitives hash).core m' i.val ∨
     chainStepsCore (rawPrimitives hash).core m i.val = chainStepsCore (rawPrimitives hash).core m' i.val ∧ s[i.val] ≠ s'[i.val] := by
@@ -45,7 +45,7 @@ private theorem top_entry {p : Params} (prims : Primitives p) (sig : WotsSig p p
 
 attribute [local irreducible] chain chainStepsCore wotsPkFromSigTops wotsChainAdrs
 
-private theorem chains (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs) (m m' : Node) (s s' : Sig hash)
+private theorem chains (hash : LegacyGolf.Hash) (pk : Node) (a : Adrs) (m m' : Node) (s s' : Sig hash)
     (hd : (m,s) ≠ (m',s')) (equal : wotsPkFromSigTops (rawPrimitives hash) s m pk a = wotsPkFromSigTops (rawPrimitives hash) s' m' pk a) :
     result hash pk a m m' s s' := by
   let p := rawPrimitives hash
@@ -88,7 +88,7 @@ private theorem chains (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs) (m m' : 
     exact Or.inr (Or.inl ⟨i,first+j,by change first ≤ first+j; omega,by change signed ≤ first+j; omega,by omega,
       raw_public_collision hash pk _ _ _ (fun h => hn (List.cons.inj h).1) he⟩)
 
-theorem classify (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs) (m m' : Node) (s s' : Sig hash)
+theorem classify (hash : LegacyGolf.Hash) (pk : Node) (a : Adrs) (m m' : Node) (s s' : Sig hash)
     (hd : (m,s) ≠ (m',s')) (same : wotsPkFromSig (rawPrimitives hash) s m pk a = wotsPkFromSig (rawPrimitives hash) s' m' pk a) :
     result hash pk a m m' s s' := by
   by_cases eq : wotsPkFromSigTops (rawPrimitives hash) s m pk a = wotsPkFromSigTops (rawPrimitives hash) s' m' pk a

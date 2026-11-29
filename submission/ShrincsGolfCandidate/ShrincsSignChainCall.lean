@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignChainHelper
 
 /-! Call the signing leaf's chain hash from its actual loop state. -/
 namespace ShrincsGolfCandidate.ShrincsSignChainCall
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainHelper (stack)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

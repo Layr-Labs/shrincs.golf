@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsRelocatedReads
 
 /-! Signing's secret helper returns the low 128 bits of its oracle answer. -/
 namespace ShrincsGolfCandidate.ShrincsSignSecretReturn
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack returnNode afterHash returned)
 open ShrincsRelocatedReads
 set_option backward.isDefEq.respectTransparency false

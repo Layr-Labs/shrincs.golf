@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerExecutionFields
 import ShrincsGolfCandidate.ShrincsSignLayerSemanticAdvance
 /-! The signing execution emits all 5776 bytes of the raw signature. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerSemanticFinish
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLayerInvariant (Invariant)
 open ShrincsSignLayerSemanticEntry (Entry)
 open ShrincsSignLayerNext (current next)

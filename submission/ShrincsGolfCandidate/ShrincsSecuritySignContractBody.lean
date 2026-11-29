@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecuritySignReferenceLayers
 import ShrincsGolfCandidate.ShrincsSecuritySignBodyPrice
 namespace ShrincsGolfCandidate.ShrincsSecuritySignContractBody
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 SLHDSA OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 SLHDSA OracleComp
 open ShrincsSecurityFixedCosts (calls calls_bind)
 open ShrincsSecuritySignReferenceLayer (typed core bind_typed pure_typed bound_typed)
 open ShrincsSecuritySignDigits (final)

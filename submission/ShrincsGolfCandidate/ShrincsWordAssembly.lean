@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsRvBytes
 /-! Reconstructing bitvectors and HASH inputs from aligned 64-bit words. -/
 namespace ShrincsGolfCandidate.ShrincsWordAssembly
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option maxHeartbeats 1000000
 
 theorem words_of_nat (n x : Nat) :

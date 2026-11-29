@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCircuitPreplant
 /-! Reify mutable message/digest entries separately from the candidate's
 ordinary random oracle. Other raw frames are always forwarded unchanged. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityShadowRead
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling
 open ShrincsSecurityDigestPrior (request)
 open ShrincsSecurityDomainRates (tag digest_tag target_tag)
 open ShrincsSecurityLifetimeTape (Row install)

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsHypertreePosition
 
 /-! Public recovery on an honestly generated XMSS component equals the next signing message. -/
 namespace ShrincsGolfCandidate.ShrincsSignRawXmssRecovery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLayerNext (current next)
 open ShrincsSignRawXmssField (position message)
 open ShrincsHypertreePosition (layerBits treeBits leafBits)

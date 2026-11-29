@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryChainHash
 import ShrincsGolfCandidate.ShrincsWotsCompressQuery
 /-! Both compiled WOTS chain callers encode the same F query after moving the address scratch. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveryStepQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsPublicContext (current)
 open ShrincsSignWotsRecoveryChainHash (frame)
 set_option backward.isDefEq.respectTransparency false

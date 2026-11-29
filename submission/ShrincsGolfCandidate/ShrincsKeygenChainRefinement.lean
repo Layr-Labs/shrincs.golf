@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsWotsSecurity
 
 /-! Each key-generation WOTS loop computes the reference chain under the same hash. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenChainRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenChainState (value)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

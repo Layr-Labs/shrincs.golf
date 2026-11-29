@@ -12,7 +12,7 @@ internal message-PRF calls do not reveal the key.
 
 namespace ShrincsGolfCandidate.ShrincsRandomizerGuessing
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsRandomizerEncoding ShrincsRandomizerCoupling
 open scoped ENNReal
 

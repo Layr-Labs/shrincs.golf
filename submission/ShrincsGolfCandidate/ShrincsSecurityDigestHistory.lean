@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsPrivateGuessing
 /-! Derive the cache hypotheses of the first-signing comparison from the
 existing ideal-game query log, including actual costs and private coin calls. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestHistory
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling ShrincsPrivateGuessing
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling ShrincsPrivateGuessing
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 800000
 

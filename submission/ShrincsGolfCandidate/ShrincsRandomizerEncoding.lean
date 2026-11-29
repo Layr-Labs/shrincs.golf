@@ -15,7 +15,7 @@ It is not yet a claim about the key after the real signing transcript.
 
 namespace ShrincsGolfCandidate.ShrincsRandomizerEncoding
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open scoped ENNReal
 
 set_option backward.isDefEq.respectTransparency false

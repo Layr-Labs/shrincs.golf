@@ -7,7 +7,7 @@ The ten 13-bit FORS indices are read from the message digest in big-endian bit
 order. This module connects that representation to the compiled decoder.
 -/
 namespace ShrincsGolfCandidate.ShrincsForsIndices
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsVerifyDigest
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsVerifyDigest
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000

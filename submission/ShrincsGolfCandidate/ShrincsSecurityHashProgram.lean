@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityHashCircuit
 import ShrincsGolfCandidate.ShrincsSecurityPlantedTable
 /-! The candidate's finite honest public circuit visits its addressed SHA2 queries in dependency order. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityHashProgram
-open ShrincsGolf ShrincsSecurityHashCircuit ShrincsSecurityHashSites OracleComp OracleSpec
+open LegacyGolf ShrincsSecurityHashCircuit ShrincsSecurityHashSites OracleComp OracleSpec
 open ShrincsSecurityCandidateTargets (wire)
 open ShrincsSecurityPlantedTable (Spec Cache Fresh)
 set_option maxHeartbeats 1000000

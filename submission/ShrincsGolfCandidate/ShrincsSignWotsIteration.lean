@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsPreserved
 
 /-! One complete WOTS signing element: secret, selected chain, and signature store. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsIteration
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsSigningChain (digit)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

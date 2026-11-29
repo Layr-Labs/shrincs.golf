@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSignWotsChainHash
 /-! Addresses used by the common public-hash helper for one signing chain step. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsPublicCall
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 shrincs_block callHash := pathRun {} ShrincsMachine.signImage 7832 60 6772 ShrincsSignWotsChainHash.entry

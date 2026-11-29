@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityExposure
 import ShrincsGolfCandidate.ShrincsSecuritySigningRows
 /-! Each completed adaptive signing call appends exactly its message, randomizer and digest to the row trace used in the verification certificate. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityExposureRows
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityStatePaths ShrincsSecurityExposure
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityStatePaths ShrincsSecurityExposure
 open ShrincsSecuritySigningRows (Row)
 open ShrincsSecurityDigestSignature (Node)
 set_option backward.isDefEq.respectTransparency false

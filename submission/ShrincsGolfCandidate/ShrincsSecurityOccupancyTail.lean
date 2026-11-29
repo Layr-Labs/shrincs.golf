@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityOccupancyBins
 
 /-! Uniform geometric bound for all high occupancies beyond the finite cut. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOccupancyTail
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage ShrincsSecurityOccupancyTape ShrincsSecurityOccupancyJoint ShrincsSecurityOccupancyExcess ShrincsSecurityOccupancyBins
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1000000

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsExecution
 
 /-! Initialization of the ten-tree loop after digest decoding. -/
 namespace ShrincsGolfCandidate.ShrincsForsLoopSetup
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsLoopInvariant
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

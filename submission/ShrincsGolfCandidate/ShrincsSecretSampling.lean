@@ -11,7 +11,7 @@ either half stays hidden after signing or after adversarial oracle queries.
 
 namespace ShrincsGolfCandidate.ShrincsSecretSampling
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 
 set_option backward.isDefEq.respectTransparency false
 

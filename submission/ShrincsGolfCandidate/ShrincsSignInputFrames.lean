@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthInputMemory
 
 /-! Signing XMSS frames preserve the original input buffers below address 6000. -/
 namespace ShrincsGolfCandidate.ShrincsSignInputFrames
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 open ShrincsForsAuthInputMemory (preserves_input)
 set_option backward.isDefEq.respectTransparency false

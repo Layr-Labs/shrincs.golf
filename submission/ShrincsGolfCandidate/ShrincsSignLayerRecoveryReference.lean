@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerRecoveryInput
 
 /-! Each complete signing-layer recovery writes the XMSS public key of the just-produced signature. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerRecoveryReference
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLayerRecovery (prepared wots result)
 open ShrincsSignLayerNext (current)
 open ShrincsSignatureMemory (xmss)

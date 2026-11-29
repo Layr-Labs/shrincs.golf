@@ -12,7 +12,7 @@ internal secret-PRF and message-PRF calls do not reveal the key.
 
 namespace ShrincsGolfCandidate.ShrincsPrivateGuessing
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsPrivateEncoding ShrincsPrivateCoupling
 open scoped ENNReal
 

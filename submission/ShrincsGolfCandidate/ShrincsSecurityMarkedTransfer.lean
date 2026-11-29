@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityPrivateCoupled
 /-! Merge the private and first-signer hops in the actual budgeted candidate
 interaction, carrying the hidden-key hit through digest programming. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityMarkedTransfer
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling
 open ShrincsSecurityDigestGame ShrincsSecurityDigestBudget ShrincsSecurityDomainRates
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1000000

@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsSignForsDecodeSelection
 import ShrincsGolfCandidate.ShrincsForsAuthResult
 /-! Leaf output, global index, and address fields at the signer’s recovery routine. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecoveryArguments
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsRecoveryLeaf (frame returnFrame returned)
 open ShrincsRelocatedReads
 open ShrincsSignForsDecodeSelection (localIndex)

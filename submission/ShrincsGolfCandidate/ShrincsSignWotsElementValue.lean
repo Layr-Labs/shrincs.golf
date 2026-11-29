@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsChainNodes
 import ShrincsGolfCandidate.ShrincsSignWotsPrfValue
 /-! One compiled WOTS signature element is its secret extended by the selected digit. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsElementValue
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsPublicContext (current)
 open ShrincsSignWotsPublicValue (outputBits)
 open ShrincsSignWotsChainNodes (AddressRegs)

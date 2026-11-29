@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignRunOutput
 import ShrincsGolfCandidate.ShrincsSignLayerSemanticFinish
 /-! Unconditional refinement of the concrete signing binary against its raw-oracle contract. -/
 namespace ShrincsGolfCandidate.ShrincsSignRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 
 theorem sign_output (hash : Hash) (input : Input ShrincsMachine.submission.sizes .sign) :
     (evalWithAnswerFn hash (ShrincsMachine.submission.run .sign input)).output =

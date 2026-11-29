@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsPublicValue
 import ShrincsGolfCandidate.ShrincsSignWotsPreserved
 /-! The signing chain iterates the addressed reference F exactly once per selected step. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsChainNodes
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignWotsPublicContext (current)
 open ShrincsSignWotsPublicValue (outputBits)
 open ShrincsSignWotsChainLoop (run nextState)

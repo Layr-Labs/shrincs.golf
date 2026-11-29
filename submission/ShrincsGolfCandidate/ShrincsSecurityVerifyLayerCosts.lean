@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityVerifyWotsCosts
 import ShrincsGolfCandidate.ShrincsSecurityVerifyAuthCosts
 
 namespace ShrincsGolfCandidate.ShrincsSecurityVerifyLayerCosts
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSecurityExecutionCalls (calls_map)
 open ShrincsSecurityVerifyAuthCosts (query_bind)

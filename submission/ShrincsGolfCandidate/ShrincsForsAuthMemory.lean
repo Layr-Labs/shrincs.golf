@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsForsAuthLoad
 
 namespace ShrincsGolfCandidate.ShrincsForsAuthMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsForsAuthLoad
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsForsAuthLoad
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000

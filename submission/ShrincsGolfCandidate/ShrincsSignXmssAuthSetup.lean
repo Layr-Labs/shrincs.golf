@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignAuthRoutine
 
 /-! Stack setup and loop initialization for the nine-level XMSS path. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssAuthSetup
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthCaller
 
 /-! The complete thirteen-level authentication routine under any hash function. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthRoutine
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
 open ShrincsForsAuthCost ShrincsForsAuthInvariant ShrincsForsAuthExit
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsLeafPreserved
 
 /-! Leaf hashing and thirteen authentication levels for one FORS tree. -/
 namespace ShrincsGolfCandidate.ShrincsForsTreeExecution
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
 open ShrincsForsLeafPreserved ShrincsForsAuthCost ShrincsForsAuthExit
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

@@ -25,7 +25,7 @@ theorem address_fits (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
   omega
 
 def addressBits (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
-    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17) : ShrincsGolf.Bytes 10 :=
+    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17) : LegacyGolf.Bytes 10 :=
   (counter ++ (field ++ (leaf ++ (kind ++ (tree ++ layer))))).setWidth 80
 
 theorem compact_address (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
@@ -45,7 +45,7 @@ theorem compact_address (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
   simp only [address, addressBits, BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
 theorem leaf_request (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
-    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17) (value : ShrincsGolf.Bytes 16) :
+    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17) (value : LegacyGolf.Bytes 16) :
     request (.publicHash (.thash ShrincsMachine.publicSeed
       (addressBytes (address layer tree kind leaf field counter)) [ShrincsBytes.unpack value])) =
       ShrincsOracleWire.encode (n := 42) 0
@@ -55,7 +55,7 @@ theorem leaf_request (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
 
 theorem pair_request (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
     (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17)
-    (left right : ShrincsGolf.Bytes 16) :
+    (left right : LegacyGolf.Bytes 16) :
     request (.publicHash (.thash ShrincsMachine.publicSeed
       (addressBytes (address layer tree kind leaf field counter))
       [ShrincsBytes.unpack left, ShrincsBytes.unpack right])) =

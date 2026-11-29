@@ -8,7 +8,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 200000
 
 theorem pair_request (adrs : SLHDSA.Adrs) (hfits : CompactFits adrs)
-    (left right : ShrincsGolf.Bytes 16) :
+    (left right : LegacyGolf.Bytes 16) :
     request (.publicHash (.thash ShrincsMachine.publicSeed (addressBytes adrs)
       [ShrincsBytes.unpack left, ShrincsBytes.unpack right])) =
       ShrincsOracleWire.encode (n := 58) 0

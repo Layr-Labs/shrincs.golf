@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSecurityProgrammedCoverage
 /-! Unusually concentrated signing tapes have small expected excess, even
 when the adversary chooses the number of digest queries after seeing the tape. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOccupancyConcentration
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage ShrincsSecurityOccupancyTape ShrincsSecurityOccupancyJoint ShrincsSecurityOccupancyExcess ShrincsSecurityOccupancyBins ShrincsSecurityOccupancyRates ShrincsSecurityOccupancyTail
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1500000

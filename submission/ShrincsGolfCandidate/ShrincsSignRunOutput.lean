@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsRawSignature
 import ShrincsGolfCandidate.ShrincsContract
 /-! The successful signing buffer is the encoded reference signature. -/
 namespace ShrincsGolfCandidate.ShrincsSignRunOutput
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLoadedInputs (loaded)
 open ShrincsSignForsRawSignature (signature)
 

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsRecoveryArguments
 import ShrincsGolfCandidate.ShrincsSignatureMemory
 /-! A recovered signing XMSS root uses the compressed WOTS leaf and the layer’s nine signature nodes. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssRecoveryValue
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignXmssRecovery (called answer trace result)
 open ShrincsForsAuthRoot (inputNode)
 open ShrincsForsAuthStep (currentNode)

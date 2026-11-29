@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSigningLoop
 import ShrincsGolfCandidate.ShrincsKeygenMemoryFrames
 /-! The decoded message-index table survives authentication-node generation and PRF calls. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsGenerationTable
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenMemoryFrames (preserves)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsTreeCaller
 
 /-! Entry and child-call facts for recursive signing-tree execution. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsTreeEntry
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsTreeCaller (nodeStack childDepth)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

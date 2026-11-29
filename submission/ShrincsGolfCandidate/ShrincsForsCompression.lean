@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsBoundedAddress
 
 /-! The final FORS hash compresses the ten recovered roots in their original order. -/
 namespace ShrincsGolfCandidate.ShrincsForsCompression
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthRoot (inputNode)
 open ShrincsBoundedAddress (address addressBits)
 set_option backward.isDefEq.respectTransparency false
@@ -159,7 +159,7 @@ theorem packed_address (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
 open ShrincsRawOracle ShrincsInputEncoding
 
 theorem compression_request (adrs : SLHDSA.Adrs) (hfits : CompactFits adrs)
-    (value : ShrincsGolf.Bytes 160) (nodes : List ShrincsSha2.Node)
+    (value : LegacyGolf.Bytes 160) (nodes : List ShrincsSha2.Node)
     (hnodes : nodes.flatMap Vector.toList = (ShrincsBytes.unpack value).toList) :
     request (.publicHash (.thash ShrincsMachine.publicSeed (addressBytes adrs) nodes)) =
       ShrincsOracleWire.encode (n := 186) 0

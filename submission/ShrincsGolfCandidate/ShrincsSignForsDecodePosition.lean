@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsEntry
 import ShrincsGolfCandidate.ShrincsForsLoaded
 /-! The signing decoder recovers the tree and keypair from the H_msg response. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsDecodePosition
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsEntry (prepare)
 open ShrincsVerifyDigest (treeWord leafWord)
 set_option backward.isDefEq.respectTransparency false

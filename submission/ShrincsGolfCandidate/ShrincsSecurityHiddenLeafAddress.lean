@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityExactDigestFresh
 /-! An uncovered FORS leaf's private address differs from every leaf disclosed by every signed row, even across different FORS tree numbers. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityHiddenLeafAddress
-open ShrincsGolf SLHDSA ShrincsSecurityDigestSignature ShrincsSecuritySignedDigestFields ShrincsSecurityExactDigestFresh
+open LegacyGolf SLHDSA ShrincsSecurityDigestSignature ShrincsSecuritySignedDigestFields ShrincsSecurityExactDigestFresh
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage ShrincsSecurityDigestSemantics
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 600000

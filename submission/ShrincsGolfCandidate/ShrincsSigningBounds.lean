@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerEntry
 
 /-! Uniform signing resource bounds from the real program entry through HALT. -/
 namespace ShrincsGolfCandidate.ShrincsSigningBounds
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000

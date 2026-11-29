@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsSignRefinement
 
 /-! For every adversary the bytecode contest game inherits the ideal candidate’s strong unforgeability bound under the bytecode game's own total hash budget. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityCompiledTransfer
-open ShrincsGolf ShrincsGolf.Riscv
+open LegacyGolf LegacyGolf.Riscv
 open ShrincsSecurityFixedCosts (calls)
 
 theorem costs (h : Hash) (p : Program) (x : Input ShrincsMachine.submission.sizes p) :

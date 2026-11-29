@@ -13,7 +13,7 @@ at 0x10000; payload bytes and the domain register remain symbolic.
 
 namespace ShrincsGolfCandidate.ShrincsHashSlice
 
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000

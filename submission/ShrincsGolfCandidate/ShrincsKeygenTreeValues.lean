@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenTreeInput
 import ShrincsGolfCandidate.ShrincsKeygenWotsEndpoints
 /-! Seed, address, and child-value preservation during recursive key generation. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenTreeValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenWotsEndpoints (seed)
 open ShrincsKeygenTreeCaller (run)
 set_option backward.isDefEq.respectTransparency false

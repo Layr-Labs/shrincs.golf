@@ -68,7 +68,7 @@ theorem encoded_randomizer (s : ShrincsSha2.Signature) :
   rw [hu]
   exact h
 
-theorem unpack_prefix {n m : Nat} (v : ShrincsGolf.Bytes n) (r : SLHDSA.Bytes m)
+theorem unpack_prefix {n m : Nat} (v : LegacyGolf.Bytes n) (r : SLHDSA.Bytes m)
     (h : (ShrincsBytes.unpack v).toList.take m = r.toList) :
     ShrincsBytes.unpack (v.extractLsb' 0 (8*m)) = r := by
   apply Vector.ext
@@ -89,7 +89,7 @@ theorem unpack_prefix {n m : Nat} (v : ShrincsGolf.Bytes n) (r : SLHDSA.Bytes m)
   simp [show j < 8 by omega, show 8*i+j < 8*m by omega]
 
 /-- The decoded randomizer is the low 128 bits of every wire signature. -/
-theorem signature_randomizer (sig : ShrincsGolf.Bytes 5776) :
+theorem signature_randomizer (sig : LegacyGolf.Bytes 5776) :
     (ShrincsCompact.signatureWire.symm sig).randomness =
       ShrincsBytes.unpack (sig.extractLsb' 0 128) := by
   obtain ⟨s, rfl⟩ := ShrincsCompact.signatureWire.surjective sig
@@ -97,8 +97,8 @@ theorem signature_randomizer (sig : ShrincsGolf.Bytes 5776) :
   exact (unpack_prefix _ _ (encoded_randomizer s)).symm
 
 /-- The machine digest request equals the functional verifier's H_msg request. -/
-theorem input_query (message : ShrincsGolf.Message) (pk : ShrincsGolf.PublicKey)
-    (sig : ShrincsGolf.Bytes 5776) :
+theorem input_query (message : LegacyGolf.Message) (pk : LegacyGolf.PublicKey)
+    (sig : LegacyGolf.Bytes 5776) :
     ShrincsLoadedInputs.inputQuery message pk sig =
       ShrincsRawOracle.request (.publicHash (.hmsg
         (ShrincsCompact.signatureWire.symm sig).randomness ShrincsMachine.publicSeed
@@ -107,7 +107,7 @@ theorem input_query (message : ShrincsGolf.Message) (pk : ShrincsGolf.PublicKey)
   simp only [ShrincsBytes.pack_unpack]
   rfl
 
-open ShrincsGolf ShrincsGolf.Riscv
+open LegacyGolf LegacyGolf.Riscv
 
 /-- Exact refinement of the verifier prefix through its first oracle query.
 The remaining machine execution is retained without assumptions on the answer. -/

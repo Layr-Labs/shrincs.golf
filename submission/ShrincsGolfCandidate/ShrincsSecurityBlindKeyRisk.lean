@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityBlindKeyProjection
 import ShrincsGolfCandidate.ShrincsSecurityBlindBilling
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindKeyRisk
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityBlindExposure (State Program run initial)
 open ShrincsSecurityBlindKeyProjection (stamp project initial_map)
 open ShrincsSecurityBlindBilling (answer)

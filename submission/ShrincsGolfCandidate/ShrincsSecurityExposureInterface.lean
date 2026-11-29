@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityTrustedFamilies
 /-! The exposed candidate has no private-address requests outside its explicit
 trusted disclosures, including the entire raw verifier and arbitrary adversary. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityExposureInterface
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityTrustedFamilies (Only)
 open ShrincsSecurityDigestGame (Marked)
 open ShrincsSecurityExposure (Exposed ExposedProgram game rest promote)

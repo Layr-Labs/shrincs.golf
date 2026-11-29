@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityVerifierFrames
 import ShrincsGolfCandidate.ShrincsSecurityCanonicalClimb
 /-! Match every honest FORS verification payload to the unique finite public circuit site and its ordered parents. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityForestPayload
-open ShrincsGolf SLHDSA PerfectMerkleTree ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityClimbQueries
+open LegacyGolf SLHDSA PerfectMerkleTree ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityClimbQueries
 open ShrincsSecurityCircuitTrees (forestBase forestRoot forest)
 open ShrincsSecurityCircuitWots (label pub secrets)
 open ShrincsSecurityHashSites (Site address)

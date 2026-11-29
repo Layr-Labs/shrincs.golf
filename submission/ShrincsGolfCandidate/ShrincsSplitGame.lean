@@ -11,7 +11,7 @@ and the exact signing log.
 
 namespace ShrincsGolfCandidate.ShrincsSplitGame
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsRandomizerCoupling ShrincsRandomizerEncoding
 
 set_option backward.isDefEq.respectTransparency false

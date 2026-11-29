@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecretPrfEncoding
 /-! Both hidden-key request families share one guessing budget. A fixed raw
 query can name a seed request or a message-randomizer request, never both. -/
 namespace ShrincsGolfCandidate.ShrincsPrivateRequests
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open scoped ENNReal
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

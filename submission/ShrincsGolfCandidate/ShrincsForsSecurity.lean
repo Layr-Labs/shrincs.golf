@@ -105,7 +105,7 @@ theorem accepted_witness (prims : Primitives p) (sk : prims.SkSeed)
 
 /-- Root-compression collisions use distinct raw requests with equal node
 outputs under the candidate's actual framing. -/
-theorem raw_compression_collision (hash : ShrincsGolf.Hash) (sk pk : ShrincsSha2.Node)
+theorem raw_compression_collision (hash : LegacyGolf.Hash) (sk pk : ShrincsSha2.Node)
     (adrs : Adrs)
     (collision : CompressionCollision (ShrincsWotsSecurity.rawPrimitives hash) sk pk adrs) :
     ∃ roots : Vector ShrincsSha2.Node ShrincsSha2.params.k,
@@ -122,7 +122,7 @@ theorem raw_compression_collision (hash : ShrincsGolf.Hash) (sk pk : ShrincsSha2
 
 /-- Instantiation for Candidate 1's concrete parameters, node encoding,
 and raw-oracle interpretation. -/
-theorem candidate_accepted_witness (hash : ShrincsGolf.Hash) (sk pk : ShrincsSha2.Node)
+theorem candidate_accepted_witness (hash : LegacyGolf.Hash) (sk pk : ShrincsSha2.Node)
     (adrs : Adrs) (message : List Byte)
     (sig : ForsSigCore ShrincsSha2.params (ShrincsWotsSecurity.rawPrimitives hash).core)
     (accepted : forsPkFromSig (ShrincsWotsSecurity.rawPrimitives hash) sig message pk adrs =

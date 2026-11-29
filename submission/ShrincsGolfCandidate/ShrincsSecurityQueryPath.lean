@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsRawOracleCorrectness
 import ShrincsGolfCandidate.ShrincsMachine
 /-! The exact raw query coordinates along the execution selected by one fixed answer function. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityQueryPath
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 variable {ι α β : Type} {spec : OracleSpec ι}
 
 def path (h : QueryImpl spec Id) (p : OracleComp spec α) : List ι :=

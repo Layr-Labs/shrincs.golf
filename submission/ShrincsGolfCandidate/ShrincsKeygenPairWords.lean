@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenPairFrame
 import ShrincsGolfCandidate.ShrincsKeygenShiftedWord
 /-! Byte contents of the compiled key-generation parent-hash buffer. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenPairWords
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenPairFrame
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

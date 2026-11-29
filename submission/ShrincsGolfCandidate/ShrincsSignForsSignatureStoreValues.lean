@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSecretStore
 import ShrincsGolfCandidate.ShrincsRelocatedReads
 /-! Exact signature words written by FORS secret and authentication-node stores. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsSignatureStoreValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000

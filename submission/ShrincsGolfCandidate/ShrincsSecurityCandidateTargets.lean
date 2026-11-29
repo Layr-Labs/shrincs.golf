@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsRawEncoding
 /-! Decode the candidate's compact/full SHA2 tweakable-hash frames in the
 planted circuit oracle, keeping all adversarial malformed raw requests. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityCandidateTargets
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityPlantedTable ShrincsSecurityPlantedTargets
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityPlantedTable ShrincsSecurityPlantedTargets
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 12000
 set_option maxHeartbeats 800000

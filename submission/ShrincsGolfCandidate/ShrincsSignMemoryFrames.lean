@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsKeygenMemoryFrames
 
 /-! Signing XMSS working buffers remain below the saved caller registers. -/
 namespace ShrincsGolfCandidate.ShrincsSignMemoryFrames
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 open ShrincsKeygenMemoryFrames (writesBelow preserves)
 set_option backward.isDefEq.respectTransparency false

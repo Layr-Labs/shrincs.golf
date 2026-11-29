@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthContext
 
 /-! Typed FORS hash semantics for a complete compiled authentication iteration. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthStep
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthSelect ShrincsForsAuthMemory ShrincsForsAuthIteration
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

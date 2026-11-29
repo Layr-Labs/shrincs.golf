@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityClassifiedGuessing
 
 /-! Record a private-key query hit as part of the common ideal winning event. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityPrivateCoupled
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsPrivateEncoding ShrincsPrivateCoupling ShrincsPrivateGuessing
 set_option backward.isDefEq.respectTransparency false
 

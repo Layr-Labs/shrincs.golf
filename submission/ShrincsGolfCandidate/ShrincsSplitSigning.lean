@@ -12,7 +12,7 @@ reconstruction and every subsequent hash query.
 
 namespace ShrincsGolfCandidate.ShrincsSplitSigning
 
-open ShrincsGolf OracleComp OracleSpec SLHDSA
+open LegacyGolf OracleComp OracleSpec SLHDSA
 open ShrincsRandomizerEncoding ShrincsRandomizerCoupling
 
 set_option backward.isDefEq.respectTransparency false

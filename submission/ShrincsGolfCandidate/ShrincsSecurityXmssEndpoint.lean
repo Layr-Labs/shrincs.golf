@@ -5,20 +5,20 @@ namespace ShrincsGolfCandidate.ShrincsSecurityXmssEndpoint
 open SLHDSA ShrincsWotsSecurity ShrincsSecurityClimbQueries ShrincsSecurityForsEndpoint
 
 abbrev Node := ShrincsSha2.Node
-abbrev Sig (hash : ShrincsGolf.Hash) := XmssSig ShrincsSha2.params (rawPrimitives hash).core
+abbrev Sig (hash : LegacyGolf.Hash) := XmssSig ShrincsSha2.params (rawPrimitives hash).core
 
-def leaf (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs) (i : Nat) (m : Node) (s : Sig hash) : Node :=
+def leaf (hash : LegacyGolf.Hash) (pk : Node) (a : Adrs) (i : Nat) (m : Node) (s : Sig hash) : Node :=
   wotsPkFromSig (rawPrimitives hash) s.wots m pk (wotsLeafAdrs a i)
 
-def path (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs) (i : Nat) (m : Node) (s : Sig hash) :=
+def path (hash : LegacyGolf.Hash) (pk : Node) (a : Adrs) (i : Nat) (m : Node) (s : Sig hash) :=
   calls (xmssNodeHash (rawPrimitives hash) pk a) s.auth.toList 0 i (leaf hash pk a i m s)
 
-def result (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs) (i : Nat) (m m' : Node) (s s' : Sig hash) : Prop :=
+def result (hash : LegacyGolf.Hash) (pk : Node) (a : Adrs) (i : Nat) (m m' : Node) (s s' : Sig hash) : Prop :=
   ShrincsSecurityWotsEndpoint.result hash pk (wotsLeafAdrs a i) m m' s.wots s'.wots ∨
   ∃ q ∈ path hash pk a i m s, ∃ t ∈ path hash pk a i m' s', q.height=t.height ∧ q.index=t.index ∧
     Hit hash pk (xmssNodeAdrs a q.height q.index) [q.left,q.right] [t.left,t.right]
 
-private theorem node_hit (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs)
+private theorem node_hit (hash : LegacyGolf.Hash) (pk : Node) (a : Adrs)
     (q t : Call Node) (hh : q.height=t.height) (hi : q.index=t.index) (diff : q ≠ t)
     (same : eval (xmssNodeHash (rawPrimitives hash) pk a) q = eval (xmssNodeHash (rawPrimitives hash) pk a) t) :
     Hit hash pk (xmssNodeAdrs a q.height q.index) [q.left,q.right] [t.left,t.right] := by
@@ -32,7 +32,7 @@ private theorem node_hit (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs)
         exact diff (by rw [hlist.1,hlist.2])
       · exact same
 
-theorem classify (hash : ShrincsGolf.Hash) (pk : Node) (a : Adrs) (i : Nat) (m m' : Node) (s s' : Sig hash)
+theorem classify (hash : LegacyGolf.Hash) (pk : Node) (a : Adrs) (i : Nat) (m m' : Node) (s s' : Sig hash)
     (hd : (m,s) ≠ (m',s')) (same : xmssPkFromSig (rawPrimitives hash) i s m pk a = xmssPkFromSig (rawPrimitives hash) i s' m' pk a) :
     result hash pk a i m m' s s' := by
   by_cases eq : (leaf hash pk a i m s,s.auth.toList) = (leaf hash pk a i m' s',s'.auth.toList)

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsRecoveryLeafValue
 import ShrincsGolfCandidate.ShrincsForsRecoveredRoots
 /-! The root recovered by the signer from its stored FORS signature component. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecoveryTreeValue
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsRecoveryIteration (start trace root)
 open ShrincsForsAuthStep (currentNode)
 open ShrincsForsAuthRoot (inputNode)

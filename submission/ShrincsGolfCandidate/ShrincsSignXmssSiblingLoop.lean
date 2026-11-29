@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignXmssSiblingIteration
 
 /-! Generate the nine authentication nodes of one signing XMSS tree. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssSiblingLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignXmssSiblingIteration (Invariant)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsRvRebind
 import ShrincsGolfCandidate.ShrincsWordAssembly
 /-! The signing compression helper hashes the ten recovered roots with the FORS public-key address. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsCompressionQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsRootCompression (frame)
 open ShrincsForsRootsFrame (rootsQuery)
 set_option backward.isDefEq.respectTransparency false

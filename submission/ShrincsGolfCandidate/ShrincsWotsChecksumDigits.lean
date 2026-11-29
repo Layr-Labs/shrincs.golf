@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsChecksumState
 
 /-! The three checksum digits stored by the compiled WOTS decoder. -/
 namespace ShrincsGolfCandidate.ShrincsWotsChecksumDigits
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsDecode ShrincsWotsChecksumState
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

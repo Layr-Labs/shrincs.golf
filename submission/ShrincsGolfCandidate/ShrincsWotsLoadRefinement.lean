@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsWotsIteration
 
 /-! Signature nodes are loaded unchanged before reference WOTS recovery. -/
 namespace ShrincsGolfCandidate.ShrincsWotsLoadRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsChainContext (value)
 open ShrincsWotsChainRefinement (node Context)
 set_option backward.isDefEq.respectTransparency false

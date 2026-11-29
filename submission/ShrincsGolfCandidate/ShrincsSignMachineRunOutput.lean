@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSigningBounds
 /-! Recover the successful output of the signing execution through the generic run interface. -/
 namespace ShrincsGolfCandidate.ShrincsSignMachineRunOutput
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 set_option maxRecDepth 65536
 set_option maxHeartbeats 500000
 private theorem run_output (hash : Hash) (sub : Submission) (p : Program) (input : Input sub.sizes p) :

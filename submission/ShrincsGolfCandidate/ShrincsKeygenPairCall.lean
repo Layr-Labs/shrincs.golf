@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenPairHelper
 
 /-! Frame the left and right child nodes for their parent hash. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenPairCall
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenPairHelper (stack)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecuritySignAuthCosts
 
 /-! Signer raw call counts up to the first hypertree layer, including the initial top-tree key calculation, ten FORS signatures, and all FORS recovery queries. -/
 namespace ShrincsGolfCandidate.ShrincsSecuritySignForsCosts
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSecurityExecutionCalls (calls_map)
 open ShrincsSecuritySignAuthCosts (query_bind)

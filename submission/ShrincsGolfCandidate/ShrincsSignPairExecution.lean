@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignXmssEpilogue
 
 /-! Internal-node hashing and function return after both child calls complete. -/
 namespace ShrincsGolfCandidate.ShrincsSignPairExecution
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignPairHelper (stack)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

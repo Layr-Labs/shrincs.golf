@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthInputMemory
 
 /-! Each authentication level reads its sibling from the original input buffer. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthSiblings
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthInvariant ShrincsForsAuthCost ShrincsForsAuthStep
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

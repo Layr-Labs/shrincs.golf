@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignPrefixValues
 import ShrincsGolfCandidate.ShrincsKeygenReferenceRoot
 /-! The signing root and message-hash prefix agree with the reference key and message. -/
 namespace ShrincsGolfCandidate.ShrincsSignRootRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainResult (seed)
 open ShrincsSignLoadedInputs (loaded)
 open ShrincsSignTreeIndices (baseAddress)

@@ -15,13 +15,13 @@ def pathCalls (prims : Primitives p) (pk : prims.PkSeed) (adrs : Adrs) (md : Lis
     (sig : ForsSigCore p prims.core) (i : Fin p.k) : List (Call prims.Y) :=
   calls (forsNodeHash prims pk adrs) sig[i.val].auth.toList 0 (index md i) (leaf prims pk adrs md sig i)
 
-def Hit (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node) (a : Adrs) (xs ys : List ShrincsSha2.Node) : Prop :=
+def Hit (hash : LegacyGolf.Hash) (pk : ShrincsSha2.Node) (a : Adrs) (xs ys : List ShrincsSha2.Node) : Prop :=
   let tag := (rawPrimitives hash).adrsToKey a
   let q := ShrincsRawOracle.request (.publicHash (.thash pk tag xs))
   let t := ShrincsRawOracle.request (.publicHash (.thash pk tag ys))
   q ≠ t ∧ (hash q).extractLsb' 0 128 = (hash t).extractLsb' 0 128
 
-private theorem node_hit (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node) (a : Adrs)
+private theorem node_hit (hash : LegacyGolf.Hash) (pk : ShrincsSha2.Node) (a : Adrs)
     (q t : Call ShrincsSha2.Node) (height : q.height = t.height) (idx : q.index = t.index) (diff : q ≠ t)
     (same : eval (forsNodeHash (rawPrimitives hash) pk a) q = eval (forsNodeHash (rawPrimitives hash) pk a) t) :
     Hit hash pk (forsNodeAdrs a q.height q.index) [q.left,q.right] [t.left,t.right] := by
@@ -35,10 +35,10 @@ private theorem node_hit (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node) (a : 
         exact diff (by rw [hlist.1,hlist.2])
       · exact same
 
-abbrev Sig (hash : ShrincsGolf.Hash) := ForsSigCore ShrincsSha2.params (rawPrimitives hash).core
+abbrev Sig (hash : LegacyGolf.Hash) := ForsSigCore ShrincsSha2.params (rawPrimitives hash).core
 
 /-- Framed collisions at a selected leaf or on its two Merkle authentication paths. -/
-def SelectedHit (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node) (a : Adrs) (md : List Byte)
+def SelectedHit (hash : LegacyGolf.Hash) (pk : ShrincsSha2.Node) (a : Adrs) (md : List Byte)
     (sig honest : Sig hash) (i : Fin ShrincsSha2.params.k) : Prop :=
   Hit hash pk (forsNodeAdrs a 0 (index md i)) [sig[i.val].sk] [honest[i.val].sk] ∨
   ∃ q ∈ pathCalls (rawPrimitives hash) pk a md sig i,
@@ -46,11 +46,11 @@ def SelectedHit (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node) (a : Adrs) (md
     q.height = t.height ∧ q.index = t.index ∧
     Hit hash pk (forsNodeAdrs a q.height q.index) [q.left,q.right] [t.left,t.right]
 
-def Selected (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node) (a : Adrs) (md : List Byte)
+def Selected (hash : LegacyGolf.Hash) (pk : ShrincsSha2.Node) (a : Adrs) (md : List Byte)
     (sig honest : Sig hash) (i : Fin ShrincsSha2.params.k) : Prop :=
   sig[i.val] = honest[i.val] ∨ SelectedHit hash pk a md sig honest i
 
-private theorem selected (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node) (a : Adrs) (md : List Byte)
+private theorem selected (hash : LegacyGolf.Hash) (pk : ShrincsSha2.Node) (a : Adrs) (md : List Byte)
     (sig honest : Sig hash) (i : Fin ShrincsSha2.params.k)
     (same : (recoveredRoots (rawPrimitives hash) pk a md sig)[i.val] =
       (recoveredRoots (rawPrimitives hash) pk a md honest)[i.val]) : Selected hash pk a md sig honest i := by
@@ -71,7 +71,7 @@ private theorem selected (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node) (a : 
     (by simp) paths roots
   exact Or.inr (Or.inr ⟨q,hq,t,ht,hh,hi,node_hit hash pk a q t hh hi hn he⟩)
 
-theorem classify (hash : ShrincsGolf.Hash) (sk pk : ShrincsSha2.Node) (a : Adrs) (md : List Byte)
+theorem classify (hash : LegacyGolf.Hash) (sk pk : ShrincsSha2.Node) (a : Adrs) (md : List Byte)
     (sig : Sig hash) (same : forsPkFromSig (rawPrimitives hash) sig md pk a = forsPkGen (rawPrimitives hash) sk pk a) :
     let prims := rawPrimitives hash
     let honest := forsSign prims md sk pk a
@@ -87,7 +87,7 @@ theorem classify (hash : ShrincsGolf.Hash) (sk pk : ShrincsSha2.Node) (a : Adrs)
       (same.trans ((forsPkFromSig_forsSign prims md sk pk a).symm.trans (forsPkFromSig_eq_tl prims honest md pk a)))
 
 /-- A full honest opening, or one concrete collision in the FORS verification. -/
-theorem field (hash : ShrincsGolf.Hash) (sk pk : ShrincsSha2.Node) (a : Adrs) (md : List Byte)
+theorem field (hash : LegacyGolf.Hash) (sk pk : ShrincsSha2.Node) (a : Adrs) (md : List Byte)
     (sig : Sig hash) (same : forsPkFromSig (rawPrimitives hash) sig md pk a = forsPkGen (rawPrimitives hash) sk pk a) :
     let prims := rawPrimitives hash
     let honest := forsSign prims md sk pk a

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsVerifyHashReturn
 
 /-! The call from a computed FORS leaf to its authentication-path verifier. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthEntry
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 

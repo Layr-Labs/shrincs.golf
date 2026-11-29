@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSignWotsSecret
 /-! The WOTS signing caller supplies a 16-byte secret to the common PRF helper. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsPrfCall
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 shrincs_block callHash := pathRun {} ShrincsMachine.signImage 7832 60 6700 ShrincsSignWotsSecret.entry

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsLayerEndpoints
 
 /-! A nonterminal signed layer recovers its WOTS and XMSS public key, charging the complementary chain steps, one endpoint compression, and nine climb hashes. -/
 namespace ShrincsGolfCandidate.ShrincsSecuritySignRecoveryCosts
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSecurityExecutionCalls (calls_map)
 open ShrincsSecuritySignAuthCosts (query_bind)

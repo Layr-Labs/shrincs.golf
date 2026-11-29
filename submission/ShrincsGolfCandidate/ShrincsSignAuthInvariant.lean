@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignAuthBounds
 
 /-! An invariant for all thirteen compiled FORS authentication levels. -/
 namespace ShrincsGolfCandidate.ShrincsSignAuthInvariant
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignAuthIteration ShrincsSignAuthBounds ShrincsSignAuthMemory
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

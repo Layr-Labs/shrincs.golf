@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityXmssPayload
 /-! Canonical WOTS chain inputs and ordered endpoint payloads at each honest signing component. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityWotsPayload
-open ShrincsGolf SLHDSA ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityClimbQueries ShrincsSecurityLayerTrajectory
+open LegacyGolf SLHDSA ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityClimbQueries ShrincsSecurityLayerTrajectory
 open ShrincsSecurityCircuitWots (label pub chain_prefix)
 open ShrincsSecurityHashSites (Site address)
 open ShrincsSecurityVerifierFrames (canonical)

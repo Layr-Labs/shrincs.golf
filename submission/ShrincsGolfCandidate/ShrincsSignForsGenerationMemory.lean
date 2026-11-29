@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSigningLoop
 import ShrincsGolfCandidate.ShrincsSignChainResult
 /-! Memory preserved by signing one authentication path and by successive FORS trees. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsGenerationMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000

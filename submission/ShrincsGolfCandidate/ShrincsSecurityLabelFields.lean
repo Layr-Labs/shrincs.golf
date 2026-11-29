@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityLabelSign
 import ShrincsGolfCandidate.ShrincsSignForsSiblingReference
 /-! Labels read by the exposure-level signature constructor equal the canonical FORS and XMSS signature fields. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityLabelFields
-open ShrincsGolf SLHDSA PerfectMerkleTree ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityLabelSign
+open LegacyGolf SLHDSA PerfectMerkleTree ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityLabelSign
 open ShrincsSecurityCircuitWots (pub secrets label)
 open ShrincsSecurityForestPayload (tree keypair)
 open ShrincsSecurityXmssPayload (Pos pos_base)

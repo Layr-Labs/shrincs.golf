@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityExposureBudget
 import ShrincsGolfCandidate.ShrincsSecurityBlindExposure
 /-! The actual selective-disclosure execution pays binding risk only at a public raw probe with the addressed hash tag. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindPublicBudget
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityBlindExposure
 open ShrincsSecurityBlindBilling (Bound allowance)
 open ShrincsSecurityCircuitLabels (Half)

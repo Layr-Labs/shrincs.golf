@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSecretStore
 import ShrincsGolfCandidate.ShrincsForsDecodedIndices
 /-! The signing caller loads each local FORS index and adds its tree's leaf offset. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsDecodeSelection
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsEntry (prepare)
 open ShrincsForsIndices (indexBits)
 open ShrincsForsDecodedIndices (globalBits)

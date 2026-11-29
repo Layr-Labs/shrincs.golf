@@ -3,12 +3,12 @@ import ShrincsGolfCandidate.ShrincsSecurityDigestCoverage
 import ShrincsGolfCandidate.ShrincsSecurityDigestSemantics
 /-! Relate exact digest-specific fields to strong freshness, the logged exposed FORS coordinates, and the verifier's unrevealed private leaf input. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityExactDigestFresh
-open ShrincsGolf SLHDSA ShrincsSecurityDigestSignature ShrincsSecuritySignedDigestFields
+open LegacyGolf SLHDSA ShrincsSecurityDigestSignature ShrincsSecuritySignedDigestFields
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage ShrincsWotsSecurity ShrincsSecurityRecoveryTransport
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 600000
 set_option maxRecDepth 32768
-abbrev Bits := ShrincsGolf.Bytes 5776
+abbrev Bits := LegacyGolf.Bytes 5776
 abbrev Log := SigningLog ShrincsContract.sizes
 
 def transcript (hash : Hash) (sk : SecretKey) (log : Log) : Prop := ∀ e ∈ log, e.2 = some (answer hash sk e.1)

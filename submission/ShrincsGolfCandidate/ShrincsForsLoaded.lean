@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsHypertreeLoaded
 
 /-! FORS recovery and the surviving hypertree position for the actual verifier input. -/
 namespace ShrincsGolfCandidate.ShrincsForsLoaded
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsRefinement (signatureVector digestParts)
 open ShrincsForsAuthRecovery (publicPrimitives)
 open ShrincsForsAuthStep (currentNode)

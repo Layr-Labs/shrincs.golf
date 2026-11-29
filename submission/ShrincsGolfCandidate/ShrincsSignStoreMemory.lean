@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignMemoryFrames
 
 /-! Dynamic signing stores stay below the caller's saved registers. -/
 namespace ShrincsGolfCandidate.ShrincsSignStoreMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

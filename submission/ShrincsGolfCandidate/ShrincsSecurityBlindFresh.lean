@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityBlindHandler
 /-! Track exactly the fresh residual requests in the selective-disclosure program. The local cache consumes repeated raw requests before they reach the probability monitor. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindFresh
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityBlindRates
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityBlindRates
 open ShrincsSecurityHashSites ShrincsSecurityBlindHandler ShrincsSecurityBlindPayload
 open ShrincsSecurityCircuitLabels (Half)
 set_option backward.isDefEq.respectTransparency false

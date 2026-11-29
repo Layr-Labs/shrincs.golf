@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsMemory
 
 /-! Recursive FORS calls save the parent registers above their working area. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsDescentMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack savedReg)
 open ShrincsSignForsDescent (left)
 set_option backward.isDefEq.respectTransparency false

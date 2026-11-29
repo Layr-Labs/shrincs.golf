@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityHashSites
 /-! Evaluation and programming of every addressed hash in the candidate's honest hypertree and FORS forest. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityHashCircuit
-open ShrincsGolf ShrincsSecurityHashSites
+open LegacyGolf ShrincsSecurityHashSites
 open ShrincsSecurityCandidateTargets (wire)
 set_option maxHeartbeats 1000000
 

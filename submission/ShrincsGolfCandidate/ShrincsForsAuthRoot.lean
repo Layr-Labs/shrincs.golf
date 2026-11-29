@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthSiblings
 
 /-! The compiled authentication loop computes the ordered sequence of typed node hashes. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthRoot
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthStep ShrincsForsAuthParameters ShrincsForsAuthInvariant
 open ShrincsForsAuthIteration ShrincsForsAuthCost
 set_option backward.isDefEq.respectTransparency false

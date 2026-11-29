@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryInvariant
 
 /-! Execution and resource bounds for all 35 WOTS endpoint recoveries. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveryLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsRecoveryInvariant (Invariant)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

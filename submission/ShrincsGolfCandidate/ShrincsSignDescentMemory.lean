@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignMemoryFrames
 
 /-! Recursive signing calls save the parent registers above their working area. -/
 namespace ShrincsGolfCandidate.ShrincsSignDescentMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 open ShrincsSignXmssEpilogue (savedReg)
 set_option backward.isDefEq.respectTransparency false

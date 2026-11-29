@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsChecksumDigits
 import ShrincsGolfCandidate.ShrincsWotsDigitRefinement
 /-! The signer's 35 message and checksum digits select the reference chain lengths. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsDigitValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000

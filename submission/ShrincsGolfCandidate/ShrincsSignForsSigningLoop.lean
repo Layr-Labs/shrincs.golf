@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSigningIteration
 
 /-! Execute all ten FORS signing trees before recovering the FORS public key. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsSigningLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsSigningIteration (Ready)
 open ShrincsSignForsSiblingLoop (total)
 set_option backward.isDefEq.respectTransparency false

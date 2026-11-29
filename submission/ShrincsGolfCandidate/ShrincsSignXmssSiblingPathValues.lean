@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSiblingReference
 import ShrincsGolfCandidate.ShrincsSignatureMemory
 /-! All nine XMSS sibling nodes stored by the compiled signer equal the reference authentication path. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssSiblingPathValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsSiblingArguments (siblingIndex)
 open ShrincsSignForsSiblingReference (auth_get)
 open ShrincsSignForsSignatureValues (nodeAt)

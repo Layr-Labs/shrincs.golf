@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsLayerPrepare
 
 /-! All compiled WOTS digits equal the reference chain lengths. -/
 namespace ShrincsGolfCandidate.ShrincsWotsDigitRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsWotsChecksumRefinement (message)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

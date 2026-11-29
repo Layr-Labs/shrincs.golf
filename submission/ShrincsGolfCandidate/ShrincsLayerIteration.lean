@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsLayerInvariant
 
 /-! A complete layer followed by the hypertree-loop update. -/
 namespace ShrincsGolfCandidate.ShrincsLayerIteration
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsLayerInvariant
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

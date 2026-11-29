@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsForsPairEncoding
 /-! Typed FORS node addresses and their compiled compact representation. -/
 namespace ShrincsGolfCandidate.ShrincsForsNodeAddress
 open ShrincsGolfCandidate ShrincsRawOracle ShrincsInputEncoding
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
@@ -20,7 +20,7 @@ theorem node_fits (tree : BitVec 36) (leaf : BitVec 9) (height : BitVec 6) (inde
   simp only [CompactFits, nodeAddress]
   omega
 
-def addressBits (tree : BitVec 36) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 17) : ShrincsGolf.Bytes 10 :=
+def addressBits (tree : BitVec 36) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 17) : LegacyGolf.Bytes 10 :=
   (index ++ (height ++ (leaf ++ (3#3 ++ (tree ++ 0#3))))).setWidth 80
 
 theorem compact_node (tree : BitVec 36) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 17) :

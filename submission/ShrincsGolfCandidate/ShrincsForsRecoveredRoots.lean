@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsForsDecodedIndices
 
 /-! Every stored FORS root is recovered from the original signature and digest. -/
 namespace ShrincsGolfCandidate.ShrincsForsRecoveredRoots
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthRoot (inputNode)
 open ShrincsForsAuthStep (currentNode)
 open ShrincsForsAuthRecovery (publicPrimitives)

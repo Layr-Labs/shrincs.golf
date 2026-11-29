@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsIteration
 
 /-! The WOTS outer-loop invariant, including all bounds on its digit buffer. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsInvariant
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsIteration
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

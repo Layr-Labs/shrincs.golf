@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityProgrammedCoverage
 /-! Conditional FORS coverage risk on precisely the digest-domain public
 queries of an adaptive run, even after observing its entire presampled tape. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityCoverageCharges
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsPrivateCoupling hiding flag
 open ShrincsSecurityDigestGame ShrincsSecurityDigestBudget
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage ShrincsSecurityProgrammedCoverage

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsMemory
 
 /-! Parent hashing preserves and restores the saved FORS caller frame. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsPairCaller
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack savedReg)
 open ShrincsSignForsPair
 set_option backward.isDefEq.respectTransparency false

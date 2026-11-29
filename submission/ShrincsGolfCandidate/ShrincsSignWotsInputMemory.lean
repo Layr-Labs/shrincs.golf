@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsStoreMemory
 import ShrincsGolfCandidate.ShrincsSignWotsInvariant
 /-! WOTS signing preserves input and signature words outside the current element. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsInputMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthInputMemory (preserves_input)
 open ShrincsSignForsStoreMemory (hash_saved)
 set_option maxHeartbeats 2000000

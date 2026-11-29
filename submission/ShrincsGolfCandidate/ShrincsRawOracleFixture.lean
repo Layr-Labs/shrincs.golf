@@ -17,7 +17,7 @@ python3 .cache/reference-build/raw-reference.py .cache/reference-build/fixture-r
 ```
 
 The oracle for this fixture is SHA256 over the exact framed query bytes. Counters
-sum the INPUT blocks in ShrincsGolf.Query, not the compression rounds used internally
+sum the INPUT blocks in LegacyGolf.Query, not the compression rounds used internally
 by this test oracle. They are execution measurements for this fixture, not
 all-input bounds or measurements from the competition's RISC-V verifier.
 

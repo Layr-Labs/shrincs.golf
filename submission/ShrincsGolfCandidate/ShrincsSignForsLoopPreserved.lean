@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsLoopRegisters
 
 /-! Preserve the outer FORS signing context through every authentication-path iteration. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsLoopPreserved
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLoopRegisters (reg)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

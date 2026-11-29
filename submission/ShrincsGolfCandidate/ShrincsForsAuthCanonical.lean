@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsMerkleClimb
 
 /-! Relate the machine's typed hash sequence to canonical Merkle authentication. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthCanonical
-open ShrincsGolf OracleComp
+open LegacyGolf OracleComp
 open PerfectMerkleTree (climbM)
 open ShrincsForsAuthRoot ShrincsMerkleClimb
 set_option backward.isDefEq.respectTransparency false

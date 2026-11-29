@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindKeyRisk
 import ShrincsGolfCandidate.ShrincsSecurityCoverageTrace
 /-! Probabilities and charges use the same full signing tape and the same public query sequence. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindAllocation
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityBlindRisk (Output law)
 open ShrincsSecurityLifetimeTape (Row sample)
 open ShrincsSecurityDomainRates (keyRate advanceRate bindingRate)

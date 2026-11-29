@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindRisk
 /-! The advance-query flag is at most the expected sum of advance allowances
 on the actual selective-disclosure transcript, averaged over the signing tape. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindAdvance
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityBlindTape (exec call stamp put)
 open ShrincsSecurityBlindAdvanceStep (Invariant risk paid next pending hit support_call keeps loss credit)
 open ShrincsSecurityBlindExposure (State initial)

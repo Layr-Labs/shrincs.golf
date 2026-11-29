@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsRecovery
 import ShrincsGolfCandidate.ShrincsSignForsStoreMemory
 /-! The full FORS recovery and compression preserve the signer’s seed and output bytes. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecoveryInput
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthInputMemory (preserves_input)
 open ShrincsSignForsRecovery (recovery completed)
 set_option maxRecDepth 65536

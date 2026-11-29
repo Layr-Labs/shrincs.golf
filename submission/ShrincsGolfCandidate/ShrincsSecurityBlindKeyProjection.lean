@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityBlindExposure
 import ShrincsGolfCandidate.ShrincsSecurityKeyTrace
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindKeyProjection
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityBlindExposure (State Program raw row disclose marked handle initial run)
 open ShrincsSecurityExposure (Exposed ExposedProgram Disclosure)
 open ShrincsSecurityLifetimeTape (Row)

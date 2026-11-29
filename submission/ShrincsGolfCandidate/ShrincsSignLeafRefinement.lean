@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignCompressValues
 
 /-! Every signing XMSS leaf equals the reference WOTS public key. -/
 namespace ShrincsGolfCandidate.ShrincsSignLeafRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignLeafExecution (answer compressResult compressed result)
 open ShrincsSignChainRefinement (node)
 open ShrincsSignCompressPayload (payload)

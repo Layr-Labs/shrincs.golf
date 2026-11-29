@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsRv
 /-! Relocating constant-address reads in symbolic expressions. -/
 namespace ShrincsGolfCandidate.ShrincsRelocatedReads
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option maxHeartbeats 1000000
 
 def constantReads : E → Bool

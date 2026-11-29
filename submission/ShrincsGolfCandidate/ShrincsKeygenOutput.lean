@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryStore
 
 /-! The public-key output of the complete compiled key-generation run. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenOutput
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsRecoveryStore (storedExpr storedExpr_eval)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

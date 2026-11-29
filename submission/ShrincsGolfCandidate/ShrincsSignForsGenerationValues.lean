@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSiblingPathValues
 import ShrincsGolfCandidate.ShrincsSignForsGeneration
 /-! All ten trees written by the compiled FORS signing loop form the reference signature. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsGenerationValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignForsSigningIteration (result hashed)
 open ShrincsSignForsGenerationContext (IndexTable before_store after_store outer_registers next_selected)
 open ShrincsSignForsIterationSlots (messageDigest signature_secret auth_after_secret prior_tree iteration_seed)

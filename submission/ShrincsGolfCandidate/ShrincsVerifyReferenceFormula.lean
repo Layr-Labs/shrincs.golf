@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsLoaded
 
 /-! The functional verifier's acceptance predicate for a fixed raw hash function. -/
 namespace ShrincsGolfCandidate.ShrincsVerifyReferenceFormula
-open ShrincsGolf
+open LegacyGolf
 open ShrincsForsAuthRecovery (publicPrimitives)
 open ShrincsForsRefinement (digestParts)
 open ShrincsForsLoopSetup (digestAnswer)

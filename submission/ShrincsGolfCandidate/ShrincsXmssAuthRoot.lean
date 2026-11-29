@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthRoot
 /-! The compiled nine-level XMSS loop hashes the loaded authentication path
 with the bounded address of the current hypertree layer. -/
 namespace ShrincsGolfCandidate.ShrincsXmssAuthRoot
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthStep (currentNode siblingNode)
 open ShrincsForsAuthRoot (inputNode)
 open ShrincsXmssAuthInvariant (Invariant)

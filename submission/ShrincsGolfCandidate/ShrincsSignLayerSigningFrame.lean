@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignXmssSiblingValues
 import ShrincsGolfCandidate.ShrincsSignLayerSigning
 /-! One complete signing layer preserves every earlier output word and its own authentication path. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerSigningFrame
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsInvariant (Invariant)
 open ShrincsSignWotsLoop (run)
 open ShrincsSignLayerSigning (trace prepared siblings)

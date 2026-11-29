@@ -5,7 +5,7 @@ import VCVio.EvalDist.Expectation
 /-! Charge digest programming to prior public digest requests on the
 programmed transcript, allowing arbitrary interleaved continuations. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestCoupled
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsPrivateEncoding ShrincsPrivateCoupling ShrincsSecurityDigestGame ShrincsSecurityDigestBudget
 open ShrincsSecurityDigestAdaptive ShrincsSecurityDigestPrior ShrincsSecurityDigestLedger
 set_option backward.isDefEq.respectTransparency false

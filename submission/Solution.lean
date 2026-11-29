@@ -1,193 +1,14 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.ShrincsCertification
-import ShrincsGolfCandidate.ShrincsSplitExperiment
-import ShrincsGolfCandidate.ShrincsHypertreeSecurity
-import ShrincsGolfCandidate.ShrincsForsSecurity
-import ShrincsGolfCandidate.ShrincsHypertreeTranscript
-import ShrincsGolfCandidate.ShrincsAdaptiveTargets
-import ShrincsGolfCandidate.ShrincsVerifyExit
-import ShrincsGolfCandidate.ShrincsForsRootsHash
-import ShrincsGolfCandidate.ShrincsVerificationCycles
 import ShrincsGolfCandidate.ShrincsMachineResources
-import ShrincsGolfCandidate.ShrincsSignLeafExecution
-import ShrincsGolfCandidate.ShrincsSignPairExecution
-import ShrincsGolfCandidate.ShrincsSignPairCaller
-import ShrincsGolfCandidate.ShrincsSignStoreMemory
-import ShrincsGolfCandidate.ShrincsSignLeafCaller
-import ShrincsGolfCandidate.ShrincsSignRootExecution
-import ShrincsGolfCandidate.ShrincsSignForsEntry
-import ShrincsGolfCandidate.ShrincsKeygenInput
-import ShrincsGolfCandidate.ShrincsKeygenWotsEndpoints
-import ShrincsGolfCandidate.ShrincsKeygenTreeInput
-import ShrincsGolfCandidate.ShrincsKeygenCompressPayload
-import ShrincsGolfCandidate.ShrincsKeygenCompressContext
-import ShrincsGolfCandidate.ShrincsKeygenCompressWords0
-import ShrincsGolfCandidate.ShrincsKeygenLeafRefinement
+import ShrincsGolfCandidate.ShrincsVerificationCycles
 import ShrincsGolfCandidate.ShrincsKeygenRefinement
-
-import ShrincsGolfCandidate.ShrincsHypertreeInputMemory
-
-import ShrincsGolfCandidate.ShrincsWotsChainRefinement
-
-import ShrincsGolfCandidate.ShrincsWotsReferenceDigits
-
-import ShrincsGolfCandidate.ShrincsPrivateExperiment
-import ShrincsGolfCandidate.ShrincsForsAuthRefinement
-import ShrincsGolfCandidate.ShrincsXmssAuthRefinement
-import ShrincsGolfCandidate.ShrincsSignatureSlices
-
-import ShrincsGolfCandidate.ShrincsSignatureMemory
-
-import ShrincsGolfCandidate.ShrincsHypertreeStep
-import ShrincsGolfCandidate.ShrincsForsAuthRecovery
-
-import ShrincsGolfCandidate.ShrincsHypertreeLoaded
-import ShrincsGolfCandidate.ShrincsForsLeafRefinement
-import ShrincsGolfCandidate.ShrincsForsDecodedIndices
-import ShrincsGolfCandidate.ShrincsForsRootMemory
-import ShrincsGolfCandidate.ShrincsVerifyRefinement
-
-import ShrincsGolfCandidate.ShrincsSignPrefixRefinement
-import ShrincsGolfCandidate.ShrincsSignCompressQuery
-import ShrincsGolfCandidate.ShrincsSignLeafRefinement
-import ShrincsGolfCandidate.ShrincsRvRebind
-import ShrincsGolfCandidate.ShrincsSignForsInputFrames
-import ShrincsGolfCandidate.ShrincsSignForsSecretContext
-import ShrincsGolfCandidate.ShrincsSignForsTreeRefinement
-
-import ShrincsGolfCandidate.ShrincsSignForsSignatureValues
-import ShrincsGolfCandidate.ShrincsSignForsGenerationMemory
-import ShrincsGolfCandidate.ShrincsSignForsGenerationTable
-import ShrincsGolfCandidate.ShrincsSecurityFiniteTable
-
-import ShrincsGolfCandidate.ShrincsSecurityFixedCount
-
-import ShrincsGolfCandidate.ShrincsSignOutputEncoding
-import ShrincsGolfCandidate.ShrincsSignForsSiblingPathValues
-import ShrincsGolfCandidate.ShrincsSignForsRecoveryEntryValues
-import ShrincsGolfCandidate.ShrincsSignForsIterationSlots
-import ShrincsGolfCandidate.ShrincsSignForsDecodeInputs
-import ShrincsGolfCandidate.ShrincsSignForsCompressionWots
-import ShrincsGolfCandidate.ShrincsSignWotsPrfValue
-import ShrincsGolfCandidate.ShrincsSignWotsPublicContext
-import ShrincsGolfCandidate.ShrincsSignWotsDigitValues
-import ShrincsGolfCandidate.ShrincsSecurityOccupancyTape
-import ShrincsGolfCandidate.ShrincsSecurityDigestSemantics
-
-import ShrincsGolfCandidate.ShrincsSignForsRecoveryRefinement
-import ShrincsGolfCandidate.ShrincsSignRawHypertreeField
-import ShrincsGolfCandidate.ShrincsSignForsRawSignature
-import ShrincsGolfCandidate.ShrincsSignWotsChainNodes
-import ShrincsGolfCandidate.ShrincsSecurityDigestPrior
-
-import ShrincsGolfCandidate.ShrincsSecuritySignerDigest
-import ShrincsGolfCandidate.ShrincsSignWotsElementValue
-
-import ShrincsGolfCandidate.ShrincsSignForsGenerationValues
-import ShrincsGolfCandidate.ShrincsSignWotsInputMemory
-import ShrincsGolfCandidate.ShrincsSignWotsStoreValues
-import ShrincsGolfCandidate.ShrincsSignRawXmssField
-import ShrincsGolfCandidate.ShrincsSignXmssSiblingValues
-import ShrincsGolfCandidate.ShrincsSignXmssRecoveryClimb
-import ShrincsGolfCandidate.ShrincsSecurityDigestHistory
-
-import ShrincsGolfCandidate.ShrincsSignForsGeneratedFields
-import ShrincsGolfCandidate.ShrincsSignForsFirstMessage
-import ShrincsGolfCandidate.ShrincsSignWotsSignatureLoop
-import ShrincsGolfCandidate.ShrincsSignForsRecoveryInput
-import ShrincsGolfCandidate.ShrincsSignXmssPathEntryValues
-import ShrincsGolfCandidate.ShrincsSecurityDigestGame
-import ShrincsGolfCandidate.ShrincsSignWotsRecoveryStepQuery
-
-import ShrincsGolfCandidate.ShrincsSignForsFirstLayer
-import ShrincsGolfCandidate.ShrincsSignLayerRegisterFrames
-import ShrincsGolfCandidate.ShrincsSignSignaturePrefix
-import ShrincsGolfCandidate.ShrincsSignLayerSigningFrame
-import ShrincsGolfCandidate.ShrincsSignWotsLayerEndpoints
-import ShrincsGolfCandidate.ShrincsSignWotsCompressionReference
-import ShrincsGolfCandidate.ShrincsSecurityDigestAdaptive
-import ShrincsGolfCandidate.ShrincsSecurityLifetimeTape
-import ShrincsGolfCandidate.ShrincsSecurityProgrammedCoverage
-
-import ShrincsGolfCandidate.ShrincsSignLayerRecoveryReference
-import ShrincsGolfCandidate.ShrincsSignRawXmssRecovery
-import ShrincsGolfCandidate.ShrincsSignLayerSemanticEntry
-import ShrincsGolfCandidate.ShrincsSignLayerSemanticAdvance
-import ShrincsGolfCandidate.ShrincsSecurityStoredSignature
-import ShrincsGolfCandidate.ShrincsSecurityCandidateTargets
-import ShrincsGolfCandidate.ShrincsSecurityHiddenInputs
-
-import ShrincsGolfCandidate.ShrincsSignLayerSemanticMessage
-import ShrincsGolfCandidate.ShrincsSecurityClassifiedGuessing
-
-import ShrincsGolfCandidate.ShrincsSecurityHashProgram
-import ShrincsGolfCandidate.ShrincsSecurityGameCostTransfer
-import ShrincsGolfCandidate.ShrincsSecurityForsEndpoint
-
-import ShrincsGolfCandidate.ShrincsSignLayerSemanticFinish
-import ShrincsGolfCandidate.ShrincsSecurityCircuitSampling
-import ShrincsGolfCandidate.ShrincsSecurityXmssEndpoint
-import ShrincsGolfCandidate.ShrincsSecurityOccupancyExcess
-
 import ShrincsGolfCandidate.ShrincsSignRefinement
-import ShrincsGolfCandidate.ShrincsSecurityDigestCoupled
-
-import ShrincsGolfCandidate.ShrincsSecurityCircuitCache
-
-import ShrincsGolfCandidate.ShrincsSecurityDigestSignature
-import ShrincsGolfCandidate.ShrincsSecurityKeygenCosts
-import ShrincsGolfCandidate.ShrincsSecurityPrivateCoupled
-import ShrincsGolfCandidate.ShrincsSecurityOccupancyTail
-
-import ShrincsGolfCandidate.ShrincsSecurityCircuitTrees
-import ShrincsGolfCandidate.ShrincsSecurityOccupancyConcentration
-import ShrincsGolfCandidate.ShrincsSecurityHiddenLeafAddress
-import ShrincsGolfCandidate.ShrincsSecuritySignedDigestFields
-import ShrincsGolfCandidate.ShrincsSecurityExactDigestFresh
-import ShrincsGolfCandidate.ShrincsSecuritySignWotsCosts
-import ShrincsGolfCandidate.ShrincsSecuritySignAuthCosts
-
-import ShrincsGolfCandidate.ShrincsSecurityWinningClassification
-import ShrincsGolfCandidate.ShrincsSecurityMarkedTransfer
-import ShrincsGolfCandidate.ShrincsSecurityAdaptiveRates
-import ShrincsGolfCandidate.ShrincsSecuritySignLayerCosts
-import ShrincsGolfCandidate.ShrincsSecuritySignRecoveryCosts
-import ShrincsGolfCandidate.ShrincsSecuritySignForsCosts
-import ShrincsGolfCandidate.ShrincsSecurityBlindPayload
-import ShrincsGolfCandidate.ShrincsSecurityCircuitLabels
-
-import ShrincsGolfCandidate.ShrincsSecurityTapeMonitor
-import ShrincsGolfCandidate.ShrincsSecurityBlindRates
-import ShrincsGolfCandidate.ShrincsSecurityForestCircuitHit
-import ShrincsGolfCandidate.ShrincsSecurityHonestLayer
-
-import ShrincsGolfCandidate.ShrincsSecurityHonestSplit
-import ShrincsGolfCandidate.ShrincsSecurityBlindDisclosure
-import ShrincsGolfCandidate.ShrincsSecurityFixedEvent
-import ShrincsGolfCandidate.ShrincsSecurityReifiedTape
-import ShrincsGolfCandidate.ShrincsSecurityDisclosureReceipt
-import ShrincsGolfCandidate.ShrincsSecurityExposureRelax
-import ShrincsGolfCandidate.ShrincsSecurityCombinedRates
-import ShrincsGolfCandidate.ShrincsSecurityCoverageTrace
-import ShrincsGolfCandidate.ShrincsSecurityAdvanceTrace
-import ShrincsGolfCandidate.ShrincsSecurityKeyTrace
-import ShrincsGolfCandidate.ShrincsSecurityReachedRaw
-import ShrincsGolfCandidate.ShrincsSecurityLabelSignature
-import ShrincsGolfCandidate.ShrincsSecurityLabelAccess
-import ShrincsGolfCandidate.ShrincsSecurityVerifyCosts
-
+import ShrincsGolfCandidate.ShrincsVerifyRefinement
 import ShrincsGolfCandidate.ShrincsSecurityCompiledTransfer
-import ShrincsGolfCandidate.ShrincsSecurityGoodVerifier
-import ShrincsGolfCandidate.ShrincsSecurityBlindMemo
-import ShrincsGolfCandidate.ShrincsSecurityBlindExposure
-import ShrincsGolfCandidate.ShrincsSecurityBlindMarginal
-import ShrincsGolfCandidate.ShrincsSecurityExposureBudget
-import ShrincsGolfCandidate.ShrincsSecurityBlindFixed
-import ShrincsGolfCandidate.ShrincsSecurityExposureRows
-import ShrincsGolfCandidate.ShrincsSecurityExposureVerifier
-import ShrincsGolfCandidate.ShrincsSecurityRowCache
-
 import ShrincsGolfCandidate.ShrincsSecurityProof
+import ShrincsGolfCandidate.ShrincsCurrentContract
+import ShrincsGolfCandidate.ShrincsOptimizedVerificationBounds
 
 namespace ShrincsGolf.Challenge
 
@@ -201,16 +22,18 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 10000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 11224 := by
+    (submission.image .verify).byteSize = 11552 := by
   change ShrincsGolfCandidate.ShrincsMachine.keygenImage.byteSize +
     ShrincsGolfCandidate.ShrincsMachine.signImage.byteSize +
-    ShrincsGolfCandidate.ShrincsMachine.verifyImage.byteSize = 11224
+    ShrincsGolfCandidate.ShrincsMachine.verifyImage.byteSize = 11552
   rcases ShrincsGolfCandidate.ShrincsMachine.image_sizes with ⟨keygen, sign, verify⟩
   rw [keygen, sign, verify]
 
-theorem certificate_of_security
-    (security : submission.Security) :
-    ShrincsGolf.Certificate submission 11552000 := by
+/-- The historical accounting remains an internal intermediate; the exported
+certificate below uses the current trusted interpreter and limits. -/
+private theorem legacy_certificate_of_security
+    (security : LegacyGolf.Submission.Security submission) :
+    LegacyGolf.Certificate submission 11552000 := by
   apply ShrincsGolfCandidate.ShrincsCertification.assemble ?_
     ShrincsGolfCandidate.ShrincsMachineResources.block_bounds
     ShrincsGolfCandidate.ShrincsVerificationCycles.verification_cycles security
@@ -221,14 +44,18 @@ theorem certificate_of_security
   | sign => exact ShrincsGolfCandidate.ShrincsSignRefinement.sign_output hash input
   | verify => exact ShrincsGolfCandidate.ShrincsVerifyRefinement.verify_output hash input
 
-theorem certificate : ShrincsGolf.Certificate submission 11552000 :=
-  certificate_of_security (ShrincsGolfCandidate.ShrincsSecurityCompiledTransfer.security
-    ShrincsGolfCandidate.ShrincsSecurityProof.secure)
+theorem certificate : ShrincsGolf.Certificate submission 1155200 := by
+  apply ShrincsGolfCandidate.ShrincsCurrentContract.certificate submission 11552000 1155200
+    (legacy_certificate_of_security
+      (ShrincsGolfCandidate.ShrincsSecurityCompiledTransfer.security
+        ShrincsGolfCandidate.ShrincsSecurityProof.secure))
+  · exact ShrincsGolfCandidate.ShrincsOptimizedVerificationBounds.verification_cycles
+  · decide
+  · exact ShrincsGolfCandidate.ShrincsOptimizedVerificationBounds.verification_compressions
 
 end ShrincsGolf.Challenge
 
 #print axioms ShrincsGolf.Challenge.signature_bytes
 #print axioms ShrincsGolf.Challenge.layout_offsets
 #print axioms ShrincsGolf.Challenge.algorithm_bytes
-#print axioms ShrincsGolf.Challenge.certificate_of_security
 #print axioms ShrincsGolf.Challenge.certificate

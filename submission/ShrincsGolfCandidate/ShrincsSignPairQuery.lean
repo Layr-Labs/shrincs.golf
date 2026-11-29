@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsRvRelocate
 
 /-! Exact signer XMSS parent-hash frames at every supported depth. -/
 namespace ShrincsGolfCandidate.ShrincsSignPairQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignPairHelper (stack frame)
 open ShrincsRvRelocate
 open ShrincsRelocatedReads (constantReads)

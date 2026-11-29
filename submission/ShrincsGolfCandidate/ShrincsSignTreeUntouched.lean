@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignTreeExecution
 
 /-! The XMSS subtree routine preserves the remaining hypertree loop registers. -/
 namespace ShrincsGolfCandidate.ShrincsSignTreeUntouched
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000

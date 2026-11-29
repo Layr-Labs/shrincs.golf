@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityBlindHandler
 /-! Characterize the labels a public query can expose. This applies on every branch, including branches following a silent test. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindDisclosure
-open ShrincsGolf OracleComp ShrincsSecurityHashSites ShrincsSecurityBlindHandler ShrincsSecurityBlindPayload
+open LegacyGolf OracleComp ShrincsSecurityHashSites ShrincsSecurityBlindHandler ShrincsSecurityBlindPayload
 open ShrincsSecurityCircuitLabels (Half)
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 500000

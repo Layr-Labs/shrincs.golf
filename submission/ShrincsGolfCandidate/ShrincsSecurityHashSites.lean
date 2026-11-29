@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCandidateTargets
 import Mathlib.Tactic.DeriveFintype
 /-! Finite, disjoint addresses and ordered inputs for the SHA2 candidate's public hash circuit. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityHashSites
-open ShrincsGolf
+open LegacyGolf
 open ShrincsRawOracle (addressBytes CompactFits)
 open ShrincsSecurityCandidateTargets (Coordinate wire)
 set_option maxHeartbeats 1000000

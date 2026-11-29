@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityQueryRisk
 /-! Materialize the tagged public-call trace of an adaptive marked program.
 It carries all responses implicitly through the existing interpreter. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityPublicTrace
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsSecurityDigestGame ShrincsSecurityQueryRisk
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsSecurityDigestGame ShrincsSecurityQueryRisk
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1000000
 set_option linter.constructorNameAsVariable false

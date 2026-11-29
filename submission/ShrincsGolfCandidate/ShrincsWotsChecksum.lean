@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsMessageDigits
 
 /-! Arithmetic of the compiled WOTS checksum accumulator. -/
 namespace ShrincsGolfCandidate.ShrincsWotsChecksum
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 

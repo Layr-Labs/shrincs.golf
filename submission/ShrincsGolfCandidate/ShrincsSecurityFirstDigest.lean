@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsPrivateCoupling
 /-! Exact local game comparison at the first signing of a message. The
 candidate's idealized PRF is still run through its actual separate cache. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityFirstDigest
-open ShrincsGolf OracleSpec OracleComp ShrincsSecurityDigestPrior ShrincsPrivateCoupling
+open LegacyGolf OracleSpec OracleComp ShrincsSecurityDigestPrior ShrincsPrivateCoupling
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 800000
 

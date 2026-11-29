@@ -23,7 +23,7 @@ theorem leaf_fits (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 13) :
   simp only [CompactFits, leafAddress]
   omega
 
-def addressBits (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 13) : ShrincsGolf.Bytes 10 :=
+def addressBits (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 13) : LegacyGolf.Bytes 10 :=
   (index.setWidth 17 ++ (0#6 ++ (leaf ++ (3#3 ++ (tree ++ 0#3))))).setWidth 80
 
 theorem compact_leaf (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 13) :
@@ -41,7 +41,7 @@ theorem compact_leaf (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 13) :
 
 /-- The complete raw encoding of one typed FORS leaf hash. -/
 theorem single_leaf_request (adrs : SLHDSA.Adrs) (hfits : CompactFits adrs)
-    (value : ShrincsGolf.Bytes 16) :
+    (value : LegacyGolf.Bytes 16) :
     request (.publicHash (.thash ShrincsMachine.publicSeed (addressBytes adrs)
       [ShrincsBytes.unpack value])) =
       ShrincsOracleWire.encode (n := 42) 0

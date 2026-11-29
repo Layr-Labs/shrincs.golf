@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsKeygenBounds
 
 /-! The compiled keygen executes at least the 287743 calls in the reference keygen’s raw query budget. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityKeygenCosts
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
 open ShrincsSecurityFixedCosts (calls calls_bind)
 open ShrincsSecurityExecutionCalls (calls_map)
 set_option maxRecDepth 65536

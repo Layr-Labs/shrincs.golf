@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryMemory
 
 /-! Compress WOTS endpoints and recover the current hypertree root. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssRecovery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000

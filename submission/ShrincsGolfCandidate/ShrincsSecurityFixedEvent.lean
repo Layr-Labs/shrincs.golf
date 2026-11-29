@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecuritySeededOracle
 /-! A pointwise event bound on a common deterministic residual hash transfers to the shared lazy oracle. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityFixedEvent
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityOracleEmbedding ShrincsSecurityOracleExt
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityOracleEmbedding ShrincsSecurityOracleExt
 open ShrincsSecurityPlantedTable (Cache)
 set_option backward.isDefEq.respectTransparency false
 

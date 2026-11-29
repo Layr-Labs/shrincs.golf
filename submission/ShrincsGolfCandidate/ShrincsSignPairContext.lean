@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsBoundedAddress
 
 /-! Signing compression calls select the intended WOTS public-key address. -/
 namespace ShrincsGolfCandidate.ShrincsSignPairContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignPairHelper (stack)
 open ShrincsSignPairCall (result)
 set_option backward.isDefEq.respectTransparency false

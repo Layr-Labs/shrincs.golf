@@ -5,7 +5,7 @@ import VCVio.EvalDist.Expectation
 /-! Charge the actual adaptive ideal transcript for public guesses in the two
 private frames, retaining the expectation for combination with other events. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityClassifiedGuessing
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsPrivateEncoding ShrincsPrivateCoupling ShrincsPrivateGuessing
 set_option backward.isDefEq.respectTransparency false
 

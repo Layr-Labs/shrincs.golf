@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenTreeCaller
 
 /-! Execution and exact resource counts of the recursive key-generation tree. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenTreeExecution
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenTreeCaller (nodeStack run restores)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

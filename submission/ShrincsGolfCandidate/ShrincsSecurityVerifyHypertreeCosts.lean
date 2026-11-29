@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecuritySignReferenceLayer
 import ShrincsGolfCandidate.ShrincsHypertreeLoaded
 
 namespace ShrincsGolfCandidate.ShrincsSecurityVerifyHypertreeCosts
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 SLHDSA OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 SLHDSA OracleComp
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSecuritySignReferenceLayer (typed core bind_typed pure_typed bound_typed recover_bound)
 open ShrincsFullOracle (publicProgram)

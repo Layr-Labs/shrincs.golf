@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsQueryCutoff
 import ShrincsGolfCandidate.ShrincsSecurityQueryPath
 /-! Relational paths preserve the exact states and answers on every successful budgeted oracle execution. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityStatePaths
-open OracleComp OracleSpec ShrincsGolf
+open OracleComp OracleSpec LegacyGolf
 variable {ι σ α β : Type} {spec : OracleSpec ι}
 abbrev Step (spec : OracleSpec ι) (σ : Type) := (q : spec.Domain) → σ → spec.Range q → σ → Prop
 

@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityBlindFresh
 /-! Count hidden-input and fresh-output tests along one blind run. Each raw request contributes at most its own addressed binding allowance. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindBilling
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityBlindRates ShrincsSecurityBlindHandler
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityBlindRates ShrincsSecurityBlindHandler
 open ShrincsSecurityHiddenInputs (observe)
 open ShrincsSecurityHashSites ShrincsSecurityBlindPayload
 open ShrincsSecurityCircuitLabels (Half)

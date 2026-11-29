@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryIteration
 
 /-! The invariant for all 35 WOTS endpoint recoveries. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveryInvariant
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsRecoveryIteration
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

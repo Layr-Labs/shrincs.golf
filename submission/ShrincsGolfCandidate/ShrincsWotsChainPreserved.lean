@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsEndpoint
 
 /-! Registers retained while hashing a WOTS chain. -/
 namespace ShrincsGolfCandidate.ShrincsWotsChainPreserved
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsChainLoop
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

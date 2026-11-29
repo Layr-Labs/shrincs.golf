@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityLabelSignature
 import ShrincsGolfCandidate.ShrincsSecurityExactDigestFresh
 /-! Identify programmed signing coordinates and their selected FORS secrets from each message/randomizer/digest triple. -/
 namespace ShrincsGolfCandidate.ShrincsSecuritySigningRows
-open ShrincsGolf SLHDSA OracleComp ShrincsSecurityDigestSignature ShrincsSecuritySignedDigestFields ShrincsSecurityLabelSignature
+open LegacyGolf SLHDSA OracleComp ShrincsSecurityDigestSignature ShrincsSecuritySignedDigestFields ShrincsSecurityLabelSignature
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage
 open ShrincsSecurityLabelPolicy (Allowed Table)
 open ShrincsSecurityLabelSign (forestSecret)
@@ -54,7 +54,7 @@ theorem coordinate_wire (hash : Hash) (sk : SecretKey) (e : Row) : coordinate ha
   unfold coordinate honestWire request ShrincsSecurityDigestPrior.request
   rw [show ∀ s : ShrincsSha2.Signature, ShrincsSignatureSlices.decode (ShrincsCompact.signatureWire s) = s from ShrincsCompact.signatureWire.symm_apply_apply]
 
-theorem fresh {hash : Hash} {sk : SecretKey} {rs : List Row} {log : ShrincsSecurityExactDigestFresh.Log} {m : Message} {sig : ShrincsGolf.Bytes 5776}
+theorem fresh {hash : Hash} {sk : SecretKey} {rs : List Row} {log : ShrincsSecurityExactDigestFresh.Log} {m : Message} {sig : LegacyGolf.Bytes 5776}
     (recorded : ∀ e ∈ rs, hash (request hash sk e)=e.digest)
     (signed : ∀ e ∈ rs, log.Contains e.message (honestWire hash sk e.randomizer e.digest))
     (newPair : ¬log.Contains m sig) (hf : wireForest hash sig=honestForest hash sk (parts hash sk m sig))

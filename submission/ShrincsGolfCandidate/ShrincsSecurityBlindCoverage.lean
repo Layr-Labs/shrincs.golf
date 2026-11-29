@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCoverageTrace
 
 /-! The public digest replies that allow reuse of all ten selected FORS leaves. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindCoverage
-open ShrincsGolf ShrincsSecurityDigestCoverage ShrincsSecurityDigestUniform
+open LegacyGolf ShrincsSecurityDigestCoverage ShrincsSecurityDigestUniform
 open ShrincsSecurityBlindExposure (State)
 
 def event (h : History) (s : State) : Prop :=

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityFixedCosts
 import ShrincsGolfCandidate.ShrincsSignRefinement
 /-! Every adaptive signing-log entry is the exact functional signature for that message and fixed hash, for every coin outcome and actual query count. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityAdaptiveSigningLog
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityGame ShrincsSecurityExactDigestFresh ShrincsSecuritySignedDigestFields
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityGame ShrincsSecurityExactDigestFresh ShrincsSecuritySignedDigestFields
 open ShrincsSecurityFixedCosts (run bind_run pure_run lift_run)
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 500000

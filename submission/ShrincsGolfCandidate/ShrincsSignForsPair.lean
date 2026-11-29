@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsLeaf
 
 /-! Parent-node hashing and return after the two recursive signing FORS calls. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsPair
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack returnEntry returnFrame epilogue)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

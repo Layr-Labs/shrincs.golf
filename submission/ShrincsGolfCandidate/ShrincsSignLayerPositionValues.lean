@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerNext
 import ShrincsGolfCandidate.ShrincsHypertreePosition
 /-! The signer enters and advances the digest-derived XMSS position and next-layer message. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerPositionValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsHypertreePosition (Position)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

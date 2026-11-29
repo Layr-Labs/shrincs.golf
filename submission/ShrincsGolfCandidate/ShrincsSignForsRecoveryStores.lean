@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsSignForsStoreMemory
 import ShrincsGolfCandidate.ShrincsForsRecoveredRoots
 /-! Root-array words and preservation of signatures, indices, and preceding roots. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecoveryStores
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsRecoveryIteration (start trace root next)
 open ShrincsSignForsSignatureStoreValues (storedExpr valueReg storedExpr_eval)
 set_option backward.isDefEq.respectTransparency false

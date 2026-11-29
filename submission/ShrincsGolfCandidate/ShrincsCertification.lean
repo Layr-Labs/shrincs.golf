@@ -11,7 +11,7 @@ images refine the functional programs or satisfy universal resource bounds.
 
 namespace ShrincsGolfCandidate.ShrincsCertification
 
-open ShrincsGolf OracleComp OracleComp.EvalDist
+open LegacyGolf OracleComp OracleComp.EvalDist
 
 set_option backward.isDefEq.respectTransparency false
 

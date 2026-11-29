@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsChainStep
 
 /-! The register invariant needed to repeat WOTS chain iterations. -/
 namespace ShrincsGolfCandidate.ShrincsWotsChainInvariant
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsChainStep
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

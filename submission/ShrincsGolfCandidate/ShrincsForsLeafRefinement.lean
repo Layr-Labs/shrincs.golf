@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSignatureMemory
 
 /-! Exact public FORS leaf query at every decoded tree index. -/
 namespace ShrincsGolfCandidate.ShrincsForsLeafRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsLeafExecution (called)
 open ShrincsBoundedAddress (address addressBits)
 open ShrincsForsAuthRoot (inputNode)

@@ -12,7 +12,7 @@ event) from a successful forgery.
 
 namespace ShrincsGolfCandidate.ShrincsRawSecurity
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open scoped ENNReal
 
 set_option backward.isDefEq.respectTransparency false

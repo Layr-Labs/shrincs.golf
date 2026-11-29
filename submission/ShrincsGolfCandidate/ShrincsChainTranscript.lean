@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsTranscriptReplay
 /-! Query membership for the actual lowered WOTS chain. -/
 namespace ShrincsGolfCandidate.ShrincsChainTranscript
 
-open ShrincsGolf SLHDSA OracleComp OracleSpec
+open LegacyGolf SLHDSA OracleComp OracleSpec
 open ShrincsTranscriptReplay
 
 set_option backward.isDefEq.respectTransparency false

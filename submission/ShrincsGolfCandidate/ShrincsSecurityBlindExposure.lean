@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsSecurityReadProgram
 /-! The complete cheap-cut candidate as a selective-disclosure program. Both
 adversary queries and final verifier calls share the same memoized public hash. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindExposure
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityHashSites (Source)
 open ShrincsSecurityBlindRates (Blind)

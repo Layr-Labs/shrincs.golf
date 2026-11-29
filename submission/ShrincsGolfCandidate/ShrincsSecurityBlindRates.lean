@@ -3,7 +3,7 @@ import VCVio.EvalDist.Expectation
 
 /-! Hidden input guesses charged on the same adaptive execution that makes them. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindRates
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsSecurityHiddenInputs
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsSecurityHiddenInputs
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 900000
 set_option maxRecDepth 8192

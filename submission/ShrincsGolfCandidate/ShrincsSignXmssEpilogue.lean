@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignSecretHelper
 
 /-! Shared XMSS return code restores the signing caller's stack frame. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssEpilogue
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

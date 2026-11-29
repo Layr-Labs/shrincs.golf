@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityOracleExt
 /-! Eliminate an initial, possibly infinite lazy-oracle cache before evaluating an adaptive program against a fixed residual table. -/
 namespace ShrincsGolfCandidate.ShrincsSecuritySeededOracle
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityOracleEmbedding ShrincsSecurityOracleExt
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityOracleEmbedding ShrincsSecurityOracleExt
 open ShrincsSecurityPlantedTable (Cache Spec)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 10000

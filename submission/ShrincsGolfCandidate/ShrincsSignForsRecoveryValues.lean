@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsRecoveryTreeValue
 import ShrincsGolfCandidate.ShrincsForsRefinement
 /-! The signer recovers all ten FORS roots from its generated signature and digest. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecoveryValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignForsRecoveryIteration (Invariant next root start)
 open ShrincsForsRecoveredRoots (node expected)
 open ShrincsSignForsDecodeSelection (localIndex)

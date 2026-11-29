@@ -5,7 +5,7 @@ import VCVio.EvalDist.Expectation
 /-! Actual probability laws for independent candidate H_msg replies. These
 statements allow adaptive searches after sampling the entire tape. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOccupancyTape
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1000000

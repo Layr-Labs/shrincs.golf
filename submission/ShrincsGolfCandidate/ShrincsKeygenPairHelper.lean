@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenRightCall
 
 /-! Internal-node hashing at each of the nine key-generation tree heights. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenPairHelper
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000

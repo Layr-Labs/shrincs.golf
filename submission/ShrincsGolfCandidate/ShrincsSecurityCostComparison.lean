@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityFixedCosts
 
 /-! Compare two adaptive world programs by coupling fixed hash answers and every free coin. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityCostComparison
-open ShrincsGolf OracleSpec OracleComp
+open LegacyGolf OracleSpec OracleComp
 open ShrincsSecurityFixedCosts (run calls pure_run query_run bind_run lift_run)
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 800000

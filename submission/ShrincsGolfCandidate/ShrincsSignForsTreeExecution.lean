@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsTreeEntry
 
 /-! Execution and exact resource counts for recursive signing FORS trees. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsTreeExecution
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsTreeCaller (nodeStack childDepth run restores)
 open ShrincsSignForsTreeEntry (entry_eq)
 set_option backward.isDefEq.respectTransparency false

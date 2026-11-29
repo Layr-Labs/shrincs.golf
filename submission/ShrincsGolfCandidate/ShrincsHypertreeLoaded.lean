@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsHypertreeRefinement
 
 /-! Whole hypertree recovery uses the signature supplied to the compiled verifier. -/
 namespace ShrincsGolfCandidate.ShrincsHypertreeLoaded
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthStep (currentNode)
 open ShrincsLayerRefinement (signature publicPrimitives)
 set_option backward.isDefEq.respectTransparency false

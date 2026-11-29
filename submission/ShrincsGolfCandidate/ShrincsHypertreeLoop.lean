@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsLayerIteration
 
 /-! Continuous execution of the five-layer hypertree verifier. -/
 namespace ShrincsGolfCandidate.ShrincsHypertreeLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsLayerInvariant
 open ShrincsWotsOuterLoop (Trace)
 set_option backward.isDefEq.respectTransparency false

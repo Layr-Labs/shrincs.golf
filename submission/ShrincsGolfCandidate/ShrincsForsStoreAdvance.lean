@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsRootStore
 
 /-! Store an authentication root and advance the outer FORS loop from the actual caller state. -/
 namespace ShrincsGolfCandidate.ShrincsForsStoreAdvance
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsRootStore
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

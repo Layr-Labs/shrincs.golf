@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSignForsCompressionWots
 import ShrincsGolfCandidate.ShrincsRawOracleCorrectness
 /-! One compiled hypertree layer produces the reference XMSS signature at its typed position. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerSignatureFields
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsHypertreePosition (Position layerBits treeBits leafBits)
 open ShrincsSignLayerSigning (siblings prepared trace)
 open ShrincsSignChainResult (seed)

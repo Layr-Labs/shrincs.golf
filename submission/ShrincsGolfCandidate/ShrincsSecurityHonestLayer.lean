@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityDigestSignature
 /-! Every component on the digest-specific honest trajectory carries the actual XMSS signature at its own position and input. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityHonestLayer
-open SLHDSA SLHDSA.GeneralHypertree ShrincsSecurityLayerTrajectory ShrincsGolf ShrincsSecurityDigestSignature ShrincsWotsSecurity
+open SLHDSA SLHDSA.GeneralHypertree ShrincsSecurityLayerTrajectory LegacyGolf ShrincsSecurityDigestSignature ShrincsWotsSecurity
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 500000
 

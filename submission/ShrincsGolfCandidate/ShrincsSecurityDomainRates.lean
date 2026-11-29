@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsPrivateEncoding
 /-! The secret-key, prior-digest, FORS-reuse, and addressed-binding terms
 share the raw-call allowance according to the candidate's authenticated tags. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDomainRates
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityDigestPrior
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityDigestPrior
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 800000
 set_option maxRecDepth 12000

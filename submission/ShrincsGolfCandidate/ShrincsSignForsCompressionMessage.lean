@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignForsCompressionQuery
 import ShrincsGolfCandidate.ShrincsSignForsRecovery
 /-! The return from FORS compression writes the oracle result into the first hypertree message. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsCompressionMessage
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsRootCompression (frame returnFrame returned)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

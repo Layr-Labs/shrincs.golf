@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsKeygenPairWords
 import ShrincsGolfCandidate.ShrincsRvRebind
 /-! The complete compiled FORS parent call reuses the common pair-hash wire proof. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsPairQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack)
 open ShrincsSignForsPair (frame)
 open ShrincsSignForsPairCall (callHash)

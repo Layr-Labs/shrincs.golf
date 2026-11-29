@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityWotsPayload
 import ShrincsGolfCandidate.ShrincsSecurityBlindPayload
 /-! Match every hypertree witness to a residual circuit target or a canonical earlier WOTS input. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityLayerCircuitHit
-open ShrincsGolf SLHDSA ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityClimbQueries ShrincsSecurityLayerTrajectory
+open LegacyGolf SLHDSA ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityClimbQueries ShrincsSecurityLayerTrajectory
 open ShrincsSecurityCircuitWots (label pub)
 open ShrincsSecurityHashSites (Site address)
 open ShrincsSecurityVerifierFrames (canonical Reached residual residual_of_hit frame)

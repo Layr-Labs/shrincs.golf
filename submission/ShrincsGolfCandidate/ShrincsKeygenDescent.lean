@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenEntry
 
 /-! The left recursive call decreases the XMSS height and reserves one stack frame. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenDescent
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsKeygenEntry
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsKeygenEntry
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityInstalledSignature
 import ShrincsGolfCandidate.ShrincsSecurityLabelInterpreter
 /-! Trusted outputs and their exact label access policies in the planted game. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityWireDisclosure
-open ShrincsGolf OracleComp ShrincsSecurityHashSites ShrincsSecurityExposure
+open LegacyGolf OracleComp ShrincsSecurityHashSites ShrincsSecurityExposure
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityHonestSplit (top)
 open ShrincsSecurityLabelAccess (ask)

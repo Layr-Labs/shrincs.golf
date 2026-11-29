@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignSecretQuery
 import ShrincsGolfCandidate.ShrincsRvRebind
 /-! Reuse the common helper's proven encoding for a WOTS signing-chain secret. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsPrfQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 
 open ShrincsSignWotsPrfCall (callHash)
 open ShrincsSignSecretQuery (baseExpr base_constant base_read)

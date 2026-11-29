@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsChainTranscript
 /-! Preserve chain-query membership through the actual WOTS recovery loop. -/
 namespace ShrincsGolfCandidate.ShrincsWotsTranscript
 
-open ShrincsGolf SLHDSA OracleComp OracleSpec
+open LegacyGolf SLHDSA OracleComp OracleSpec
 open ShrincsTranscriptReplay ShrincsChainTranscript
 
 set_option backward.isDefEq.respectTransparency false

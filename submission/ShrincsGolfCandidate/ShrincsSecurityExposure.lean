@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityProgramTrace
 /-! Mark the candidate's trusted circuit disclosures separately from the
 adversary's public requests and every actual final verifier query. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityExposure
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1000000
 set_option maxRecDepth 10000

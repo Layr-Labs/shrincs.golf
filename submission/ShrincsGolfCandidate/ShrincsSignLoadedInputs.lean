@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsLoading
 
 /-! The signer's private randomizer uses the contract's exact secret and message. -/
 namespace ShrincsGolfCandidate.ShrincsSignLoadedInputs
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsLoading
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

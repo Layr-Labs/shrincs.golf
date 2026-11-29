@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityDigestSignature
 import ShrincsGolfCandidate.ShrincsSecurityCircuitTrees
 /-! Frames reached in the FORS, WOTS and XMSS computations of this verifier invocation. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityVerifierFrames
-open ShrincsGolf SLHDSA ShrincsWotsSecurity ShrincsSecurityDigestSignature ShrincsSecurityClimbQueries ShrincsSecurityLayerTrajectory
+open LegacyGolf SLHDSA ShrincsWotsSecurity ShrincsSecurityDigestSignature ShrincsSecurityClimbQueries ShrincsSecurityLayerTrajectory
 open ShrincsSecurityHashSites (Site address payload)
 open ShrincsSecurityCircuitWots (pub secrets label)
 set_option backward.isDefEq.respectTransparency false

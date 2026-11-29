@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerInvariant
 
 /-! Execute sibling generation and all WOTS signing elements in one layer. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerSigning
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignLayerInvariant
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignLayerInvariant
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindTerminalGame
 import ShrincsGolfCandidate.ShrincsSecurityBlindTerminalPath
 /-! The terminal successful branch of the bounded experiment is charged to an actual fresh covered H_msg reply. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindTerminal
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityBlindExposure (State initial run)
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityHonestSplit (Answer)

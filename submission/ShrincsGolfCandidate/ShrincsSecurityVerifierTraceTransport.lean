@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityPublicVerifierPath
 import ShrincsGolfCandidate.ShrincsSecurityCanonicalClimb
 /-! Preserve every public recovery location and its concrete inputs under wire reindexing. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityVerifierTraceTransport
-open ShrincsGolf SLHDSA OracleComp ShrincsFullOracle ShrincsFullOracle.FixedAnswer ShrincsSecurityLayerTrajectory
+open LegacyGolf SLHDSA OracleComp ShrincsFullOracle ShrincsFullOracle.FixedAnswer ShrincsSecurityLayerTrajectory
 open ShrincsSecurityRecoveryTransport ShrincsSecurityClimbQueries ShrincsSecurityDigestSignature
 variable {p : Params}
 

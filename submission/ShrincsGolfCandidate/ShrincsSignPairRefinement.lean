@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignPairContext
 import ShrincsGolfCandidate.ShrincsSignLeafRefinement
 /-! Functional correctness of each compiled signing parent hash. -/
 namespace ShrincsGolfCandidate.ShrincsSignPairRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignPairExecution
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

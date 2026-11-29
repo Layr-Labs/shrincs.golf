@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsWotsTranscript
 /-! Preserve WOTS queries through XMSS and the full hypertree recovery sequence. -/
 namespace ShrincsGolfCandidate.ShrincsHypertreeTranscript
 
-open ShrincsGolf SLHDSA SLHDSA.GeneralHypertree OracleComp OracleSpec
+open LegacyGolf SLHDSA SLHDSA.GeneralHypertree OracleComp OracleSpec
 open ShrincsTranscriptReplay ShrincsChainTranscript ShrincsWotsTranscript
 
 set_option backward.isDefEq.respectTransparency false

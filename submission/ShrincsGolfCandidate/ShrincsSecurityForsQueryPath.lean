@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityPublicVerifierPath
 import ShrincsGolfCandidate.ShrincsSecurityClimbProgram
 /-! Membership of each FORS compression, leaf, and traversed internal-node query in the effectful public verifier. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityForsQueryPath
-open ShrincsGolf SLHDSA OracleComp OracleSpec ShrincsSecurityQueryPath ShrincsSecurityClimbQueries ShrincsForsSecurity
+open LegacyGolf SLHDSA OracleComp OracleSpec ShrincsSecurityQueryPath ShrincsSecurityClimbQueries ShrincsForsSecurity
 variable {p : Params}
 
 private theorem ofFn_eval {ι α : Type} {spec : OracleSpec ι} {n : Nat} (ans : QueryImpl spec Id) (f : Fin n → OracleComp spec α) :

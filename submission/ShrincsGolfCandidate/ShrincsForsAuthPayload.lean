@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthMemory
 
 /-! The FORS node-pair payload after sibling loading and serialization. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthPayload
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsForsAuthLoad ShrincsForsAuthMemory
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsForsAuthLoad ShrincsForsAuthMemory
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000

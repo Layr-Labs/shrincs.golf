@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityQueryRisk
 /-! The first-signature overwrite monitor charges precisely earlier public
 digest requests whose complete wire frame is compatible with the new message. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestCharges
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsPrivateEncoding ShrincsPrivateCoupling ShrincsSecurityDigestGame ShrincsSecurityDigestBudget
 open ShrincsSecurityDigestAdaptive ShrincsSecurityDigestPrior ShrincsSecurityDigestLedger ShrincsSecurityDomainRates ShrincsSecurityQueryRisk
 set_option backward.isDefEq.respectTransparency false

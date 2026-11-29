@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignEntry
 
 /-! Recursive XMSS dispatch in the signing image, for each reachable stack depth. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssDescent
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000

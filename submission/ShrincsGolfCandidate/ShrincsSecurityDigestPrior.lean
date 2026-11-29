@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsRawEncoding
 /-! Prior-query cost at the first signing of a message, after replacing the
 keyed randomizer functions by independent inputs in the candidate's ideal game. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestPrior
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16000
 set_option maxHeartbeats 800000

@@ -1,4 +1,4 @@
-import ShrincsGolf.Security
+import ShrincsGolfCandidate.LegacyGolf
 
 /-!
 # A transcript for the contract's shared oracle
@@ -11,7 +11,7 @@ gives exactly the contract's counter, not an upper bound or a fresh-query count.
 
 namespace ShrincsGolfCandidate.ShrincsTranscript
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 
 set_option backward.isDefEq.respectTransparency false
 

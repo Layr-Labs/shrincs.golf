@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityDigestGame
 
 /-! Preserve the exact cost event when adjacent signer calls are grouped. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestBudget
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 800000
 

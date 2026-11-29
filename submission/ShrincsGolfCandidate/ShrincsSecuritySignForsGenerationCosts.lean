@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSecuritySignForsCosts
 namespace ShrincsGolfCandidate.ShrincsSecuritySignForsGenerationCosts
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSecurityExecutionCalls (calls_map)
 open ShrincsSignForsSigningIteration (Ready hashed result path)

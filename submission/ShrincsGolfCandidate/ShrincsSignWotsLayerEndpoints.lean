@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthInputMemory
 import ShrincsGolfCandidate.ShrincsSignatureMemory
 /-! The recovered endpoint array corresponds to the WOTS signature, message, and address of the signed layer. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsLayerEndpoints
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignLayerRecovery (prepared branched wots)
 open ShrincsSignLayerNext (current)
 open ShrincsSignLayerInvariant (Signed)

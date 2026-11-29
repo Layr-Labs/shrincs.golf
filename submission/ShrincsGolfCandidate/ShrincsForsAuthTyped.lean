@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsNodeAddress
 
 /-! The compiled authentication frame encodes the typed two-node FORS hash. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthTyped
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthHashFrame ShrincsForsNodeAddress
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

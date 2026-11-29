@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityBlindSigningInvariant
 /-! Successful interactions respect the lifetime tape on every signing prefix. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindInteractionInvariant
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityExposure ShrincsSecurityBlindTerminalLaws
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityExposure ShrincsSecurityBlindTerminalLaws
 open ShrincsSecurityBlindSigningInvariant (Inv)
 open ShrincsSecurityStatePaths (Path bind_iff mapped)
 open ShrincsSecurityExposureRows (Input Log)

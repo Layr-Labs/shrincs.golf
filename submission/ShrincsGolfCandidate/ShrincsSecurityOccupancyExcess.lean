@@ -3,7 +3,7 @@ import Mathlib.Data.Nat.Choose.Bounds
 
 /-! Bound the excess number of occupied bins by a higher binomial moment. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOccupancyExcess
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage ShrincsSecurityOccupancyTape ShrincsSecurityOccupancyJoint
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1000000

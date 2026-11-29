@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsBoundedAddress
 
 /-! Signing leaf calls select the intended secret PRF address at every depth. -/
 namespace ShrincsGolfCandidate.ShrincsSignSecretContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 open ShrincsSignSecretCall (callHash)
 set_option backward.isDefEq.respectTransparency false

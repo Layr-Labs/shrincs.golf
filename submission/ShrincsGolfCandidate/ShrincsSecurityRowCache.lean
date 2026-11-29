@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecuritySigningRows
 import ShrincsGolfCandidate.ShrincsSecurityReifiedTape
 /-! A fresh digest is recorded at its first public read. A signed coordinate consumes one tape row on its first signing and keeps both values on repeated requests. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityRowCache
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestPrior
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestPrior
 open ShrincsSecurityDomainRates (tag)
 open ShrincsSecurityLifetimeTape (install)
 open ShrincsSecurityShadowRead (watch)

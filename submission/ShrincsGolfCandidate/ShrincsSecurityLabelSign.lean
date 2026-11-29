@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityForestPayload
 import ShrincsGolfCandidate.ShrincsSecurityDigestSemantics
 /-! Construct the candidate's complete signature using only finite addressed secret and public labels. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityLabelSign
-open ShrincsGolf SLHDSA OracleComp OracleSpec PerfectMerkleTree ShrincsSecurityDigestSignature
+open LegacyGolf SLHDSA OracleComp OracleSpec PerfectMerkleTree ShrincsSecurityDigestSignature
 open ShrincsSecurityHashSites (Source Site SecretSite)
 open ShrincsSecurityCircuitTrees (xmssSite)
 open ShrincsSecurityXmssPayload (Pos)

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityDisclosureReceipt
 /-! Every possible path of the actual trusted keygen, root and signer suffix
 uses only a private seed-PRF address or a domain-zero public tree hash. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityTrustedFamilies
-open ShrincsGolf SLHDSA OracleComp OracleSpec PerfectMerkleTree ShrincsFullOracle
+open LegacyGolf SLHDSA OracleComp OracleSpec PerfectMerkleTree ShrincsFullOracle
 open ShrincsPrivateEncoding (Input)
 open ShrincsSecurityDomainRates (tag)
 set_option backward.isDefEq.respectTransparency false

@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityBlindTerminalLaws
 /-! The digest tape and disclosed-label policy are preserved across honest signing, including repeated messages. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindSigningInvariant
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityBlindTerminalLaws ShrincsSecurityBlindProbe
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityBlindTerminalLaws ShrincsSecurityBlindProbe
 open ShrincsSecurityHonestSplit (Answer)
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityFinalTable (rows values root signature)

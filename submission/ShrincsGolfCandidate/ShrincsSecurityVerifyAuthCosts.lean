@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsXmssAuthExecution
 
 /-! Raw fixed-answer call counts for both compiled authentication path lengths. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityVerifyAuthCosts
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
 open ShrincsSecurityFixedCosts (calls calls_bind)
 open ShrincsSecurityExecutionCalls (calls_map)
 open ShrincsForsAuthCost (walk)

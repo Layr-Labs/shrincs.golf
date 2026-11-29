@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSignatureMemory
 /-! One compiled hypertree layer recovers the reference XMSS root from
 the signature nodes in the original input memory. -/
 namespace ShrincsGolfCandidate.ShrincsLayerRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthStep (currentNode)
 open ShrincsForsAuthRoot (inputNode)
 open ShrincsBoundedAddress (address)

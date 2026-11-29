@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsRandomizerEncoding
 /-! Exact hidden-seed requests for the secret PRF. The proof interface uses the
 serialized address, so it introduces no aliases from unbounded address fields. -/
 namespace ShrincsGolfCandidate.ShrincsSecretPrfEncoding
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open scoped ENNReal
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

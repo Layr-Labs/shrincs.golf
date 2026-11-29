@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCircuitLabels
 import ShrincsGolfCandidate.ShrincsSecurityOracleEmbedding
 /-! Reading the private circuit addresses creates one uniform secret-label table and its exact populated cache. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityPrivateRows
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityHashSites ShrincsSecurityCircuitLabels
 open ShrincsSecurityPlantedTable (Spec Cache Table)
 set_option backward.isDefEq.respectTransparency false

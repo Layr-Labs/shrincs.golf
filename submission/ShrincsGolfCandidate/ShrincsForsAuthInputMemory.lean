@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthParameters
 
 /-! Authentication iterations preserve the input buffer containing sibling nodes. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthInputMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthSelect ShrincsForsAuthHashReturn ShrincsForsAuthIteration
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

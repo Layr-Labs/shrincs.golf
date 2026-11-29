@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenChainRefinement
 
 /-! The complete key-generation chain returns the specified WOTS public-key endpoint. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenChainResult
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenChainState (value)
 open ShrincsKeygenChainRefinement (Context)
 set_option backward.isDefEq.respectTransparency false

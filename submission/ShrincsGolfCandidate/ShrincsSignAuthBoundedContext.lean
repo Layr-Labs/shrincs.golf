@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsBoundedAddress
 /-! The signer's shared authentication helper accepts every bounded protocol
 address, including FORS and every XMSS layer. -/
 namespace ShrincsGolfCandidate.ShrincsSignAuthBoundedContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignAuthHashFrame ShrincsSignAuthSelect ShrincsSignAuthIteration
 open ShrincsForsAuthStep (currentNode)
 open ShrincsSignAuthMemory (siblingAddress)

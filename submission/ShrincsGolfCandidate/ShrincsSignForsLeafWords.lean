@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSignForsLeafQuery
 /-! Address and payload words passed to the public signing FORS leaf hash. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsLeafWords
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack)
 open ShrincsSignForsLeafQuery (inputMem calledView)
 set_option backward.isDefEq.respectTransparency false

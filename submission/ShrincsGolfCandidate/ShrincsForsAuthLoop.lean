@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthInvariant
 Remaining interpreter fuel and all charges are retained in the continuation.
 -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthIteration ShrincsForsAuthSelect ShrincsForsAuthInvariant
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

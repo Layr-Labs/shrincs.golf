@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSelectedRefinement
 import ShrincsGolfCandidate.ShrincsSignForsSiblingIteration
 /-! FORS signature slots contain the proved secret and authentication-node values. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsSignatureValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsSignatureStoreValues
 open ShrincsSignChainResult (seed)
 set_option backward.isDefEq.respectTransparency false

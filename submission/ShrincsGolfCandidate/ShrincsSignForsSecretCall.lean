@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSignForsLeaf
 /-! The FORS leaf caller's address and secret payload before the common hash helper. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsSecretCall
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack entry)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

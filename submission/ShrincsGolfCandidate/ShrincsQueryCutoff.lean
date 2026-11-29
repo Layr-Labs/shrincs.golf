@@ -12,7 +12,7 @@ Zero-cost queries remain unrestricted.
 
 namespace ShrincsGolfCandidate.ShrincsQueryCutoff
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 
 set_option backward.isDefEq.respectTransparency false
 

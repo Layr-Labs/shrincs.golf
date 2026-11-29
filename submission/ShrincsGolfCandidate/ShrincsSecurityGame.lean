@@ -13,7 +13,7 @@ refinement and has not yet been proved for the compiled images.
 
 namespace ShrincsGolfCandidate.ShrincsSecurityGame
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open scoped ENNReal
 
 set_option backward.isDefEq.respectTransparency false

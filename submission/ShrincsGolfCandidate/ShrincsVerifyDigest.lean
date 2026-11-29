@@ -8,7 +8,7 @@ response and decodes the FORS indices and hypertree position. All response bits
 remain symbolic.
 -/
 namespace ShrincsGolfCandidate.ShrincsVerifyDigest
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 12000000

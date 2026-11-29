@@ -22,11 +22,11 @@ open SLHDSA ShrincsRawOracle
 even beyond the 32-bit length header's range. -/
 theorem encodeInput_injective : Function.Injective ShrincsOracleWire.encodeInput := by
   rintro ⟨na, da, pa⟩ ⟨nb, db, pb⟩ h
-  have hblocks := congrArg ShrincsGolf.Query.blocks h
+  have hblocks := congrArg LegacyGolf.Query.blocks h
   simp only [ShrincsOracleWire.encodeInput, ShrincsOracleWire.encoded_blocks,
     ShrincsOracleWire.blocks] at hblocks
   have hlength := congrArg ShrincsOracleWire.lengthOf h
-  have length_mod (n : Nat) (d : BitVec 8) (p : ShrincsGolf.Bytes n) :
+  have length_mod (n : Nat) (d : BitVec 8) (p : LegacyGolf.Bytes n) :
       ShrincsOracleWire.lengthOf (ShrincsOracleWire.encode d p) = n % 2^32 := by
     unfold ShrincsOracleWire.lengthOf ShrincsOracleWire.encode
     rw [BitVec.extractLsb'_setWidth_of_le (by
@@ -224,7 +224,7 @@ theorem request_injective {a b : TypedRequest} (ha : Admissible a) (hb : Admissi
     rfl
 
 /-- The injective query map available to a future random-oracle reduction. -/
-def requestEmbedding : {q : TypedRequest // Admissible q} ↪ ShrincsGolf.Query where
+def requestEmbedding : {q : TypedRequest // Admissible q} ↪ LegacyGolf.Query where
   toFun q := request q.val
   inj' := fun a b h => Subtype.ext (request_injective a.property b.property h)
 

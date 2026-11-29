@@ -11,7 +11,7 @@ whole-program reachability and other helper instances remain separate work.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsHashSlice
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 

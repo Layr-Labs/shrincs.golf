@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignRawXmssField
 import ShrincsGolfCandidate.ShrincsSignXmssPathEntryValues
 /-! Register and message premises for the first typed XMSS signature of the loaded signing execution. -/
 namespace ShrincsGolfCandidate.ShrincsSignLoadedFirstXmss
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLoadedInputs (loaded)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

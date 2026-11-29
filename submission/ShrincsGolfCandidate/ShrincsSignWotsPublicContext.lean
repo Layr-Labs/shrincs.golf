@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsPublicQuery
 import ShrincsGolfCandidate.ShrincsBoundedAddress
 /-! The compiled selected WOTS chain helper hashes the addressed public chain step. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsPublicContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsPublicQuery (inputMem calledView chainQuery)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

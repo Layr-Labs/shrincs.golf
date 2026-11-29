@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsWordAssembly
 
 /-! Exact HASH request for the compiled key-generation WOTS compression helper. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenCompressQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenCompressHelper ShrincsKeygenCompressFrame
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

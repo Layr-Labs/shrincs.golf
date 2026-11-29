@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindBilling
 import ShrincsGolfCandidate.ShrincsSecurityBlindDisclosure
 /-! Run trusted label queries through the selective-disclosure observer and track exactly which labels they publish. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityReadProgram
-open ShrincsGolf OracleSpec OracleComp ShrincsSecurityHashSites
+open LegacyGolf OracleSpec OracleComp ShrincsSecurityHashSites
 open ShrincsSecurityBlindHandler (State Ghost Valid)
 open ShrincsSecurityBlindDisclosure (Within)
 open ShrincsSecurityCircuitLabels (Half)

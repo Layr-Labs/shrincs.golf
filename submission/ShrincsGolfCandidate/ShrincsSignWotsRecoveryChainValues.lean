@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryStepQuery
 import ShrincsGolfCandidate.ShrincsSignWotsRecoveryPreserved
 /-! The recovery loop applies F from the decoded digit through the end of its WOTS chain. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveryChainValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsPublicContext (current)
 open ShrincsSignWotsPublicValue (outputBits)
 open ShrincsSignWotsChainNodes (AddressRegs)

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsRecoveryArguments
 import ShrincsGolfCandidate.ShrincsForsLeafRefinement
 /-! The signer hashes the stored secret at its decoded FORS address. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecoveryLeafValue
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsRecoveryLeafQuery (callHash calledView leafQuery)
 open ShrincsSignForsRecoveryArguments (indexWord)
 open ShrincsForsAuthRoot (inputNode)

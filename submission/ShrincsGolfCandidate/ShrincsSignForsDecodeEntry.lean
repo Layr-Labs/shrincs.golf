@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignForsDecodeSelection
 import ShrincsGolfCandidate.ShrincsSignForsSiblingArguments
 /-! The signing entry uses the H_msg response for every FORS index and the initial sibling call. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsDecodeEntry
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignForsDecodeIndices (afterDigest)
 open ShrincsSignForsDecodeSelection (localIndex)
 open ShrincsSignMessageHashExecution (randomizer)

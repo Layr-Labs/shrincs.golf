@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsOuterLoop
 
 /-! First-layer WOTS digit preparation followed by all 35 recovered chains. -/
 namespace ShrincsGolfCandidate.ShrincsWotsFirstLayerChains
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsOuterInvariant ShrincsWotsOuterLoop
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

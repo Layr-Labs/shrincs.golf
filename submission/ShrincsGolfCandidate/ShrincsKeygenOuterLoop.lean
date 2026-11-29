@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenIteration
 
 /-! Exact execution and costs for all thirty-five key-generation WOTS chains. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenOuterLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsKeygenIteration
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsKeygenIteration
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 300000

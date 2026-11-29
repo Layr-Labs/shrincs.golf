@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindCoverageRisk
 import ShrincsGolfCandidate.ShrincsSecurityBlindGame
 /-! A successful unflagged verification on fixed residual hashes suffices to charge the entire randomized winning event. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindEvents
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityBlindRisk (Output monitored visible law)
 open ShrincsSecurityBlindAllocation (Adv probability fee)
 open ShrincsSecurityLifetimeTape (Row sample)

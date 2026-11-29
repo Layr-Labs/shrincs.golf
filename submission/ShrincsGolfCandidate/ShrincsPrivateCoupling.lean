@@ -7,7 +7,7 @@ All 256 response bits and adaptive continuations are retained. -/
 
 namespace ShrincsGolfCandidate.ShrincsPrivateCoupling
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsPrivateEncoding
 
 set_option backward.isDefEq.respectTransparency false

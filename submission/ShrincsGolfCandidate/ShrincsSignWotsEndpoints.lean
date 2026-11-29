@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignInputLeaves
 
 /-! Every stored WOTS endpoint in signing equals the functional public-key endpoint. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsEndpoints
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
 open ShrincsSignChainResult (seed)
 set_option backward.isDefEq.respectTransparency false

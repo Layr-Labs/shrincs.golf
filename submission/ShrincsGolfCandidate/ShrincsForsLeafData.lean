@@ -24,7 +24,7 @@ theorem encoded_secret (s : ShrincsSha2.Signature) :
   exact h
 
 /-- A canonical byte slice agrees with extraction from the packed input. -/
-theorem unpack_slice {n m : Nat} (a : ShrincsGolf.Bytes n) (r : SLHDSA.Bytes m) (start : Nat)
+theorem unpack_slice {n m : Nat} (a : LegacyGolf.Bytes n) (r : SLHDSA.Bytes m) (start : Nat)
     (h : ((ShrincsBytes.unpack a).toList.drop start).take m = r.toList) :
     ShrincsBytes.unpack (n := m) (a.extractLsb' (8 * start) (8 * m)) = r := by
   apply Vector.ext
@@ -45,7 +45,7 @@ theorem unpack_slice {n m : Nat} (a : ShrincsGolf.Bytes n) (r : SLHDSA.Bytes m) 
   simp [show j < 8 by omega, show 8*i+j < 8*m by omega,
     show 8*start + (8*i+j) = 8*(start+i)+j by omega]
 
-theorem signature_secret (sig : ShrincsGolf.Bytes 5776) :
+theorem signature_secret (sig : LegacyGolf.Bytes 5776) :
     (ShrincsCompact.signatureWire.symm sig).fors[0].sk =
       ShrincsBytes.unpack (n := 16) (sig.extractLsb' 128 128) := by
   obtain ⟨s, rfl⟩ := ShrincsCompact.signatureWire.surjective sig

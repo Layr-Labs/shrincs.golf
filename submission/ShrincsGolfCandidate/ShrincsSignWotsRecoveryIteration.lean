@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryPreserved
 
 /-! One complete WOTS recovery element, including its endpoint store. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveryIteration
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsRecoveryLoaded (digit)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

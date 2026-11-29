@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsEntry
 import ShrincsGolfCandidate.ShrincsForsLoaded
 /-! Decode all ten FORS indices from the signer's H_msg response. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsDecodeIndices
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsEntry (prepare)
 open ShrincsForsIndices (indexBits digestBits)
 set_option backward.isDefEq.respectTransparency false

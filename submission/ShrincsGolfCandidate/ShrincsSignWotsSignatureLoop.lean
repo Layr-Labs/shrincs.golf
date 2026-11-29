@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsSignatureElement
 import ShrincsGolfCandidate.ShrincsSignatureMemory
 /-! All 35 compiled WOTS iterations yield the reference vector in signature memory. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsSignatureLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignWotsSignatureElement (Context signature)
 open ShrincsSignWotsInvariant (Invariant)
 open ShrincsSignWotsIteration (result)

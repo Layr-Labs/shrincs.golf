@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityExecutionCalls
 
 /-! Fixed-hash executions compose through a state reached with no fuel remaining, preserving the exact raw-query count. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityExecutionPrefix
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleSpec OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleSpec OracleComp
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSecurityExecutionCalls (calls_map)
 set_option backward.isDefEq.respectTransparency false
@@ -18,7 +18,7 @@ theorem append (h : Hash) (im : Image) (n m : Nat) (s t : MachineState) (c b : N
     calls h (execute im (m+n) s) = calls h (execute im n s) + calls h (execute im m t) := by
   induction n generalizing s t c b with
   | zero =>
-    simp only [value,execute,evalWithAnswerFn_pure,Execution.mk.injEq] at hp
+    simp only [value,execute,evalWithAnswerFn_pure,ShrincsGolf.Riscv.Execution.mk.injEq] at hp
     obtain ⟨_,rfl,rfl,rfl⟩ := hp
     rw [Nat.add_zero, charge_zero]
     change _ ∧ _ = 0 + _
@@ -42,7 +42,7 @@ theorem append (h : Hash) (im : Image) (n m : Nat) (s t : MachineState) (c b : N
           cases hv : value h im n u with
           | mk x z d e =>
             rw [hval,hv] at hp
-            simp only [Execution.charge, Execution.mk.injEq] at hp
+            simp only [Execution.charge, ShrincsGolf.Riscv.Execution.mk.injEq] at hp
             obtain ⟨rfl,rfl,rfl,rfl⟩ := hp
             have hh := ih u z d e hv
             rw [hval,hcost,hcost,hh.1,hh.2,charge_charge, Nat.add_assoc]
@@ -64,7 +64,7 @@ theorem append (h : Hash) (im : Image) (n m : Nat) (s t : MachineState) (c b : N
           cases hv : value h im n u with
           | mk x z d e =>
             rw [hval,hv] at hp
-            simp only [Execution.charge,Execution.mk.injEq,Nat.zero_add] at hp
+            simp only [Execution.charge,ShrincsGolf.Riscv.Execution.mk.injEq,Nat.zero_add] at hp
             obtain ⟨rfl,rfl,rfl,rfl⟩ := hp
             have hh := ih u z d e hv
             rw [hval,hcost,hcost,hh.1,hh.2,charge_charge,Nat.zero_add]

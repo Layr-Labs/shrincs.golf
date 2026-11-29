@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignCompressHelper
 
 /-! The signing WOTS compression helper returns the low128 bits of its answer. -/
 namespace ShrincsGolfCandidate.ShrincsSignCompressValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignCompressHelper (stack returnNode afterHash returned)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

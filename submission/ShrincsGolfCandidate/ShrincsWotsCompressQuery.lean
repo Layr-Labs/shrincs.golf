@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsRelocatedReads
 
 /-! The verifier's compression helper shares the checked word semantics with key generation. -/
 namespace ShrincsGolfCandidate.ShrincsMappedReads
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option maxHeartbeats 1000000
 
 def rename (mapping : Word → Word) : E → E
@@ -33,7 +33,7 @@ theorem rename_eval (e : E) (s : MachineState) (mapping : Word → Word)
 end ShrincsGolfCandidate.ShrincsMappedReads
 
 namespace ShrincsGolfCandidate.ShrincsWotsCompressQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

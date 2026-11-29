@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityExposureInterface
 /-! Pointwise coupling of each fixed-table selective call to the warmed
 exposed candidate. Every terminal good step agrees in value and shadow. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindFixed
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityBlindExposure (State Program)
 open ShrincsSecurityBlindHandler (Ghost Valid)
 open ShrincsSecurityCircuitLabels (Half)

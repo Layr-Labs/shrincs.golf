@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsKeygenReferenceRoot
 import ShrincsGolfCandidate.ShrincsKeygenInput
 /-! End-to-end output correctness of the compiled key-generation program. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenWotsEndpoints (seed)
 open ShrincsKeygenTreeIndices (baseAddress)
 set_option backward.isDefEq.respectTransparency false

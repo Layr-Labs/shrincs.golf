@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityShadowRead
 import ShrincsGolfCandidate.ShrincsSecurityOracleExt
 /-! Reify the selective monitor over the very same split residual oracle. Freshness of its forwarded public queries recovers its exact independent-answer distribution. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindMemo
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityBlindRates ShrincsSecurityBlindHandler
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityBlindRates ShrincsSecurityBlindHandler
 open ShrincsSecurityBlindFresh (Cache Tracks)
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityHashSites (Source)

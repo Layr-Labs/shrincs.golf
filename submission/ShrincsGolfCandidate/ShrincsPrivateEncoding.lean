@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsMachine
 /-! Exact split interface for both private PRF families. The full 256-bit secret
 selects both hidden halves; each public raw query can guess only one half. -/
 namespace ShrincsGolfCandidate.ShrincsPrivateEncoding
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open scoped ENNReal
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsXmssAuthExecution
 
 /-! The signature pointer survives WOTS recovery and endpoint compression. -/
 namespace ShrincsGolfCandidate.ShrincsWotsSignaturePointer
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsOuterInvariant ShrincsWotsOuterLoop
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

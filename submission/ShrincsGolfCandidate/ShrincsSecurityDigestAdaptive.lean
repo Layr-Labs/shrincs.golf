@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityDigestLedger
 
 /-! Compose first-message digest programming through the full adaptive experiment. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestAdaptive
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling
 open ShrincsSecurityDigestGame ShrincsSecurityDigestLedger ShrincsSecurityDigestPrior
 open ShrincsSecurityDigestBudget
 set_option backward.isDefEq.respectTransparency false

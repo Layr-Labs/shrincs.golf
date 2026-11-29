@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindBilling
 /-! Averaging the unused public-program signing tape is the same law as
 sampling its two independent words at each first signing encounter. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindTape
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityBlindExposure (State raw row disclose handle marked initial)
 open ShrincsSecurityBlindBilling (answer)
 open ShrincsSecurityExposure (Exposed ExposedProgram)

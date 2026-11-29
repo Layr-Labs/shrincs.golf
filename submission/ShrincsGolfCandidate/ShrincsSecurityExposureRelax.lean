@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityDisclosureReceipt
 /-! A cutoff based on public charges and a single key-generation call
 dominates the exact contracted cutoff even on paths with earlier flags. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityExposureRelax
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityDigestGame ShrincsSecurityExposure
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityDigestGame ShrincsSecurityExposure
 open ShrincsSecurityMeteredExposure (Receipt exposed)
 open ShrincsSecurityDigestBudget (charge)
 set_option backward.isDefEq.respectTransparency false

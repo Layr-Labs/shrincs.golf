@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCanonicalClimb
 import ShrincsGolfCandidate.ShrincsSecurityVerifierFrames
 /-! Canonical payloads for the authentication calls of every honest XMSS component. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityXmssPayload
-open ShrincsGolf SLHDSA PerfectMerkleTree ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityClimbQueries ShrincsSecurityLayerTrajectory
+open LegacyGolf SLHDSA PerfectMerkleTree ShrincsSecurityDigestSignature ShrincsWotsSecurity ShrincsSecurityClimbQueries ShrincsSecurityLayerTrajectory
 open ShrincsSecurityCircuitTrees (xmssSite xmss)
 open ShrincsHypertreePosition (treeBits leafBits tree_val leaf_val)
 open ShrincsSecurityCircuitWots (base pub label)

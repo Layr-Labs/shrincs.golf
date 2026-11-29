@@ -17,12 +17,12 @@ open OracleComp
 
 abbrev Program := ShrincsFullOracle.Program ShrincsSha2.primitives.core
 
-def keygen (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) : Program ShrincsGolf.PublicKey := do
+def keygen (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) : Program LegacyGolf.PublicKey := do
   let (pk, _) ← ShrincsFullOracle.keygen ShrincsSha2.validated ShrincsSha2.primitives.core
     (ShrincsCompact.secretSeed secret) (ShrincsCompact.randomizerSeed secret) publicSeed
   return ShrincsBytes.pack pk.pkRoot
 
-def sign (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) (message : ShrincsGolf.Message) :
+def sign (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
     Program ShrincsCompact.Signature := do
   let (_, sk) ← ShrincsFullOracle.keygen ShrincsSha2.validated ShrincsSha2.primitives.core
     (ShrincsCompact.secretSeed secret) (ShrincsCompact.randomizerSeed secret) publicSeed
@@ -30,13 +30,13 @@ def sign (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) (messa
     (ShrincsBytes.unpack message).toList sk ShrincsCompact.zeroRandomizer
   return ShrincsCompact.signatureWire sig
 
-def verify (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message) (root : ShrincsGolf.PublicKey)
+def verify (publicSeed : ShrincsSha2.Node) (message : LegacyGolf.Message) (root : LegacyGolf.PublicKey)
     (sig : ShrincsCompact.Signature) : Program Bool :=
   ShrincsFullOracle.verify ShrincsSha2.validated ShrincsSha2.primitives.core
     (ShrincsBytes.unpack message).toList (ShrincsCompact.signatureWire.symm sig)
     (ShrincsCompact.publicKey publicSeed root)
 
-@[simp] theorem interpret_keygen (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) :
+@[simp] theorem interpret_keygen (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) :
     simulateQ (ShrincsFullOracle.implementation ShrincsSha2.primitives) (keygen publicSeed secret) =
       ShrincsCompact.keygen publicSeed secret := by
   have h := ShrincsFullOracle.interpret_keygen ShrincsSha2.validated ShrincsSha2.primitives
@@ -45,8 +45,8 @@ def verify (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message) (root
   simp only [keygen, Program, ShrincsSha2.validated, simulateQ_bind, simulateQ_pure, h]
   rfl
 
-@[simp] theorem interpret_sign (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey)
-    (message : ShrincsGolf.Message) :
+@[simp] theorem interpret_sign (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey)
+    (message : LegacyGolf.Message) :
     simulateQ (ShrincsFullOracle.implementation ShrincsSha2.primitives) (sign publicSeed secret message) =
       ShrincsCompact.sign publicSeed secret message := by
   have hk := ShrincsFullOracle.interpret_keygen ShrincsSha2.validated ShrincsSha2.primitives
@@ -64,8 +64,8 @@ def verify (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message) (root
   simp only [ShrincsSha2.validated, hs]
   rfl
 
-@[simp] theorem interpret_verify (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message)
-    (root : ShrincsGolf.PublicKey) (sig : ShrincsCompact.Signature) :
+@[simp] theorem interpret_verify (publicSeed : ShrincsSha2.Node) (message : LegacyGolf.Message)
+    (root : LegacyGolf.PublicKey) (sig : ShrincsCompact.Signature) :
     simulateQ (ShrincsFullOracle.implementation ShrincsSha2.primitives) (verify publicSeed message root sig) =
       ShrincsCompact.verify publicSeed message root sig := by
   exact ShrincsFullOracle.interpret_verify ShrincsSha2.validated ShrincsSha2.primitives
@@ -73,7 +73,7 @@ def verify (publicSeed : ShrincsSha2.Node) (message : ShrincsGolf.Message) (root
     (ShrincsCompact.publicKey publicSeed root)
 
 /-- Root recomputation is included in this all-response primitive-call bound. -/
-theorem sign_calls (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) (message : ShrincsGolf.Message) :
+theorem sign_calls (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
     IsTotalQueryBound (sign publicSeed secret message) 1974836 := by
   unfold sign
   apply isTotalQueryBound_bind (n₁ := 287743) (n₂ := 1687093)
@@ -85,8 +85,8 @@ theorem sign_calls (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretK
     (ShrincsFullOracle.candidate1_sign_calls (ShrincsBytes.unpack message).toList sk ShrincsCompact.zeroRandomizer)
     (fun sig => show IsTotalQueryBound (pure (ShrincsCompact.signatureWire sig) : Program _) 0 from trivial)
 
-theorem honest_correct (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey)
-    (message : ShrincsGolf.Message) :
+theorem honest_correct (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey)
+    (message : LegacyGolf.Message) :
     simulateQ (ShrincsFullOracle.implementation ShrincsSha2.primitives) (do
       let pk ← keygen publicSeed secret
       let sig ← sign publicSeed secret message

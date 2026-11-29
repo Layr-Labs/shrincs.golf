@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsInputFrames
 import ShrincsGolfCandidate.ShrincsSignChainResult
 /-! Values carried through both children of a compiled signing FORS subtree. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsTreeValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainResult (seed)
 open ShrincsSignForsTreeCaller (run childDepth)
 open ShrincsSignForsLeaf (savedReg)

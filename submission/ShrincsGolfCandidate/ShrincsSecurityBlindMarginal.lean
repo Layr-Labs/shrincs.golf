@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityBlindBilling
 /-! The silent flag and the billing counter induce exactly the same law on visible results and transcripts. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindMarginal
-open ShrincsGolf OracleSpec OracleComp ShrincsSecurityBlindRates
+open LegacyGolf OracleSpec OracleComp ShrincsSecurityBlindRates
 open ShrincsSecurityHiddenInputs (Record Table)
 open ShrincsSecurityBlindBilling (meter answer units)
 set_option backward.isDefEq.respectTransparency false

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityVerifyForsCosts
 import ShrincsGolfCandidate.ShrincsVerifyRefinement
 
 namespace ShrincsGolfCandidate.ShrincsSecurityVerifyCosts
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 SLHDSA OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 SLHDSA OracleComp
 open ShrincsSecurityFixedCosts (calls calls_bind)
 open ShrincsSecurityExecutionCalls (calls_map)
 open ShrincsSecuritySignReferenceLayer (core typed bound_typed)
@@ -19,11 +19,11 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 220000
 abbrev seed := ShrincsMachine.publicSeed
 
-abbrev htProgram (h : Hash) (msg : Message) (pk : PublicKey) (sig : ShrincsGolf.Bytes 5776) :=
+abbrev htProgram (h : Hash) (msg : Message) (pk : PublicKey) (sig : LegacyGolf.Bytes 5776) :=
   let t := loopStart h msg pk sig
   pkFromSigM vp core (ShrincsBytes.unpack (currentNode (ShrincsForsExecution.result h t))) (decode sig).hypertree seed (digestParts (digestAnswer h msg pk sig)) (m := OracleComp (publicHashSpec core))
 
-private theorem machine (h : Hash) (msg : Message) (pk : PublicKey) (sig : ShrincsGolf.Bytes 5776) :
+private theorem machine (h : Hash) (msg : Message) (pk : PublicKey) (sig : LegacyGolf.Bytes 5776) :
     142+cost h (htProgram h msg pk sig) ≤ calls h (ShrincsSecurityGame.machinePrograms ShrincsMachine.submission .verify (msg,pk,sig)) := by
   let s := ShrincsLoadedInputs.loaded msg pk sig
   let t := loopStart h msg pk sig
@@ -52,7 +52,7 @@ private theorem machine (h : Hash) (msg : Message) (pk : PublicKey) (sig : Shrin
   rw [hf]
   exact Nat.add_le_add_left hl 142
 
-private theorem reference (h : Hash) (msg : Message) (pk : PublicKey) (sig : ShrincsGolf.Bytes 5776) :
+private theorem reference (h : Hash) (msg : Message) (pk : PublicKey) (sig : LegacyGolf.Bytes 5776) :
     calls h (ShrincsSecurityGame.candidate .verify (msg,pk,sig)) ≤ 142+cost h (htProgram h msg pk sig) := by
   let d := PublicHash.hmsg core (decode sig).randomness seed (ShrincsBytes.unpack pk) (ShrincsBytes.unpack msg).toList (m := OracleComp (publicHashSpec core))
   let t := loopStart h msg pk sig
@@ -78,7 +78,7 @@ private theorem reference (h : Hash) (msg : Message) (pk : PublicKey) (sig : Shr
   rw [fv,verifyM,bind_cost,pure_cost,Nat.add_zero,←Nat.add_assoc]
   exact Nat.add_le_add_right (Nat.add_le_add hd hc) _
 
-theorem domination (h : Hash) (msg : Message) (pk : PublicKey) (sig : ShrincsGolf.Bytes 5776) :
+theorem domination (h : Hash) (msg : Message) (pk : PublicKey) (sig : LegacyGolf.Bytes 5776) :
     calls h (ShrincsSecurityGame.candidate .verify (msg,pk,sig)) ≤ calls h (ShrincsSecurityGame.machinePrograms ShrincsMachine.submission .verify (msg,pk,sig)) :=
   (reference h msg pk sig).trans (machine h msg pk sig)
 end ShrincsGolfCandidate.ShrincsSecurityVerifyCosts

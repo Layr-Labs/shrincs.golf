@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityOccupancyJoint
 /-! Recover the actual tenth moment from occupancy-level counts. This finite
 identity also handles repeats and non-random histories. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOccupancyBins
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage ShrincsSecurityOccupancyTape ShrincsSecurityOccupancyJoint
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 600000

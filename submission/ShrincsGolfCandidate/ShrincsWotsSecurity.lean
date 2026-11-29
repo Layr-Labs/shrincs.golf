@@ -192,7 +192,7 @@ theorem candidate_earlier_digit (forged signed : ShrincsSha2.Node) (different : 
     (Concrete.sha2Primitives_byteLaws _) different
 
 /-- Both public and secret primitives use the contest's actual framed hash. -/
-abbrev rawPrimitives (hash : ShrincsGolf.Hash) : Primitives ShrincsSha2.params :=
+abbrev rawPrimitives (hash : LegacyGolf.Hash) : Primitives ShrincsSha2.params :=
   ShrincsFullOracle.FixedAnswer.primitives ShrincsSha2.primitives.core
     (ShrincsRawOracle.answers hash)
 
@@ -202,7 +202,7 @@ private theorem id_map_apply {α β : Type} (f : α → β) (x : Id α) :
 /-- Different node lists at a common WOTS address really are different raw
 queries, and equality of their node outputs is equality of the actual low
 128 bits. This is not inferred from a typed-oracle assumption. -/
-theorem raw_public_collision (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node)
+theorem raw_public_collision (hash : LegacyGolf.Hash) (pk : ShrincsSha2.Node)
     (adrs : (rawPrimitives hash).AdrsKey) (xs ys : List ShrincsSha2.Node)
     (different : xs ≠ ys)
     (sameAnswer : (rawPrimitives hash).Thash pk adrs xs =
@@ -223,7 +223,7 @@ theorem raw_public_collision (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node)
 extraction statement; the existential witnesses alone are not a security bound.
 `earlier_chain_witness` identifies the computed chain values needed when proving
 that the extracted witness belongs to a verifier's query trace. -/
-theorem candidate_strong_forgery_witness (hash : ShrincsGolf.Hash)
+theorem candidate_strong_forgery_witness (hash : LegacyGolf.Hash)
     (pk : ShrincsSha2.Node) (adrs : Adrs) (forged signed : ShrincsSha2.Node)
     (forgery signature : WotsSig ShrincsSha2.params (rawPrimitives hash).core)
     (fresh : (forged, forgery) ≠ (signed, signature))

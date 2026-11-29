@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignAuthLoop
 
 /-! Explicit aggregate costs for the compiled authentication loop. -/
 namespace ShrincsGolfCandidate.ShrincsSignAuthCost
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
 open ShrincsSignAuthIteration ShrincsSignAuthSelect ShrincsSignAuthLoop
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

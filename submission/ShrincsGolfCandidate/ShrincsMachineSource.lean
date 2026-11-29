@@ -8,7 +8,10 @@ Only RV64IM instructions and the contest HASH/HALT calls are used; there is no
 runtime, filesystem, allocator, host hash implementation, or additional input.
 
 `ShrincsMachine` contains the compiled images and Lean proofs of admission and
-instruction decoding. The compiler and diagnostic interpreter are not trusted
+instruction decoding. The verifier adds a WOTS-only assembly specialization after
+compilation: its 16-byte hash requests use aligned word stores, and its hash
+response returns directly in two registers. All shared helpers and original
+program counters remain unchanged. The compiler and diagnostic interpreter are not trusted
 for certification. Universal refinement, machine resource bounds and security
 are still required; the reproduction report explicitly sets `certificate: false`.
 
@@ -366,7 +369,7 @@ int main(int argc, char** argv) {
         } else std::fill(mem.begin()+r[12],mem.begin()+r[12]+32,mode=="ones"?255:0);
         calls++;
         blocks+=r[11]/64;
-        cost=300*(r[11]/64);
+        cost=130*(r[11]/64);
       } else if (op==0x37) { out=sext(w&0xfffff000,32); write=true;
       } else if (op==0x17) { out=pc+sext(w&0xfffff000,32); write=true;
       } else if (op==0x6f) {
@@ -549,6 +552,28 @@ def main():
             "-Wl,--gc-sections", "-ffunction-sections", f"-DPROGRAM={i}",
             out / "candidate1.c", "-o", elf, env=env)
         text = code_bytes(elf)
+        if name == "verify":
+            # Redirect only the WOTS chain call, retaining every original code address.
+            # The appended helper is checked by ShrincsWotsChainHelper/Frame/Return.
+            require(len(text) == 3492, "unexpected original verifier size")
+            compiled = list(struct.unpack("<873I", text))
+            require(compiled[392] == 0x4e0080e7, "unexpected WOTS call instruction")
+            compiled[392] = 0x788080e7
+            specialized = [
+                0xae010113, 0x50813c23, 0x00056283, 0x00853303, 0x00331313, 0x0062e2b3, 0x01056303, 0x02731313,
+                0x0062e2b3, 0x01456303, 0x02a31313, 0x0062e2b3, 0x01856303, 0x03331313, 0x0062e2b3, 0x01c56383,
+                0x03939313, 0x0062e2b3, 0x0005b703, 0x0085b783, 0x04400313, 0x00b31313, 0x21230313, 0x00b31313,
+                0x00b31313, 0x00b31313, 0x00530313, 0x00b31313, 0x20030313, 0x28613c23, 0x05400313, 0x00b31313,
+                0x29230313, 0x00b31313, 0x41330313, 0x00b31313, 0x49830313, 0x00b31313, 0x4a430313, 0x00b31313,
+                0x42330313, 0x2a613023, 0x01700313, 0x00b31313, 0x4b830313, 0x00b31313, 0x5a530313, 0x00b31313,
+                0x42b30313, 0x02829693, 0x00d36333, 0x2a613423, 0x0182d313, 0x0073d693, 0x0ff6f693, 0x02869693,
+                0x00d36333, 0x00f3d693, 0x0ff6f693, 0x03069693, 0x00d36333, 0x03871693, 0x00d36333, 0x2a613823,
+                0x00875313, 0x03879693, 0x00d36333, 0x2a613c23, 0x0087d313, 0x2c613023, 0x2c013423, 0x2c013823,
+                0x29810513, 0x04000593, 0x27810613, 0x00000293, 0x00000073, 0x27813503, 0x28013583, 0x51813403,
+                0x52010113, 0x00008067
+            ]
+            text = struct.pack("<" + "I" * (len(compiled) + len(specialized)),
+                               *(compiled + specialized))
         image_source = machine_source.split(f"def {name}Image :", 1)[1].split("\n  ]", 1)[0]
         words = [int(x, 16) for x in re.findall(r"0x[0-9a-fA-F]+", image_source)]
         require(text == struct.pack("<" + "I" * len(words), *words),
@@ -593,7 +618,7 @@ def main():
         require(result["success"], f"{name}/{mode} failed")
         require(result["cycles"] < 68719476736, f"{name}/{mode} exceeds termination cap")
         if name == "verify":
-            require(result["cycles"] <= 11552000, "verification exceeds cycle cap")
+            require(result["cycles"] <= 1155200, "verification exceeds cycle cap")
         else:
             require(result["compressions"] <= (292351 if name == "keygen" else 2086954),
                     f"{name}/{mode} exceeds functional block ceiling")
@@ -633,7 +658,7 @@ def main():
         result, _ = probe("verify", "sha256", file, f"mutation-{label}")
         require(not result["success"] and result["pc"] == 0x100c,
                 f"{label} must reject via HALT, not a memory or instruction fault")
-        require(result["cycles"] <= 11552000, f"{label} exceeds verification cycle cap")
+        require(result["cycles"] <= 1155200, f"{label} exceeds verification cycle cap")
         rejection_checks.append({"mutation": label, **result})
     print(f"PASS {len(rejection_checks)} altered-input rejection runs", flush=True)
 

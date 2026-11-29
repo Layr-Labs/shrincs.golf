@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSecuritySigningRows
 import ShrincsGolfCandidate.ShrincsSecurityBlindDisclosure
 /-! Any fresh accepted output on the good blinded execution needs a covered digest at a new, actually queried H_msg address. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityGoodVerifier
-open ShrincsGolf SLHDSA OracleComp ShrincsSecurityDigestSignature ShrincsSecuritySignedDigestFields
+open LegacyGolf SLHDSA OracleComp ShrincsSecurityDigestSignature ShrincsSecuritySignedDigestFields
 open ShrincsSecurityVerifierFrames
 open ShrincsSecurityHashSites (Source Site address inputs low)
 open ShrincsSecurityCircuitWots (label pub)
@@ -19,7 +19,7 @@ open ShrincsSecuritySigningRows (Row positions)
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 650000
 set_option maxRecDepth 32768
-abbrev Bits := ShrincsGolf.Bytes 5776
+abbrev Bits := LegacyGolf.Bytes 5776
 abbrev Log := ShrincsSecurityExactDigestFresh.Log
 
 def Good (hash : Hash) (sk : SecretKey) (rs : List Row) (m : Message) (sig : Bits) :=

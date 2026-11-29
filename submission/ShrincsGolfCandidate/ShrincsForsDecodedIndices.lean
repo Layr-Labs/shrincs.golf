@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsIndicesMemory
 
 /-! Loaded FORS indices, including the global tree offset, match the reference digest. -/
 namespace ShrincsGolfCandidate.ShrincsForsDecodedIndices
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsIndices (indexBits)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 8192

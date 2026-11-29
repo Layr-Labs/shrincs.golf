@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCircuitPreplant
 import ShrincsGolfCandidate.ShrincsSecurityBlindHandler
 /-! The warmed split oracle expressed using independent public high halves and initially hidden low halves. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityPreplantHalves
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityCircuitPreplant
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityCircuitPreplant
 open ShrincsSecurityHashSites ShrincsSecurityHashProgram ShrincsSecurityCircuitLabels
 open ShrincsPrivateEncoding (Input)
 set_option backward.isDefEq.respectTransparency false

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenPairExecution
 
 /-! Every key-generation hash helper returns the low 128 bits of its answer. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenHashReturn
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000

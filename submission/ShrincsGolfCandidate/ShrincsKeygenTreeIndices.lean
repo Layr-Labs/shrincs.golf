@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenEncoding
 import ShrincsGolfCandidate.SlhDsa.Xmss
 /-! Bounded child indices and reference addresses for the key-generation tree. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenTreeIndices
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option maxHeartbeats 1000000
 
 theorem index_bound (n i : Nat) (hn : n ≤ 9) (hi : i < 2^(9-n)) : i < 512 := by

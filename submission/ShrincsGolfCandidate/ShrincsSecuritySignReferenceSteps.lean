@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSecuritySignReferenceLayer
 namespace ShrincsGolfCandidate.ShrincsSecuritySignReferenceSteps
-open ShrincsGolf SLHDSA OracleComp
+open LegacyGolf SLHDSA OracleComp
 open ShrincsSecuritySignReferenceLayer (typed core bind_typed pure_typed bound_typed signature_bound recover_bound)
 open ShrincsSecuritySignLayerCosts (digits)
 open ShrincsSecuritySignWotsCosts (sum)

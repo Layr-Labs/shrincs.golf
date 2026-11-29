@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignXmssAuthLoop
 
 /-! Complete nine-level XMSS authentication-path execution. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssAuthRoutine
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp
 open ShrincsSignAuthCost (walk walk_bounds run_eq_walk)
 open ShrincsSignAuthIteration ShrincsSignAuthSelect
 open ShrincsSignXmssAuthInvariant ShrincsSignAuthExit

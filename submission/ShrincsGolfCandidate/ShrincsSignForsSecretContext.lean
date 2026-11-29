@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSecretQuery
 import ShrincsGolfCandidate.ShrincsBoundedAddress
 /-! The compiled signing FORS leaf PRF selects the intended tree, keypair, and leaf index. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsSecretContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack)
 open ShrincsSignForsSecretQuery (inputMem calledView secretQuery)
 set_option backward.isDefEq.respectTransparency false

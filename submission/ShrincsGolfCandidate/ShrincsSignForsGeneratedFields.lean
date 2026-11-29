@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsGenerationValues
 import ShrincsGolfCandidate.ShrincsVerifyReferenceFormula
 /-! The generated signing prefix and ten FORS trees are the corresponding reference signature fields. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsGeneratedFields
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLoadedInputs (loaded)
 open ShrincsSignForsRawSignature (signature)
 open ShrincsSignForsDecodeEntry (digestAnswer)

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsChainHelper
 
 /-! Exact raw hash request assembled by the WOTS chain helper. -/
 namespace ShrincsGolfCandidate.ShrincsWotsChainFrame
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsChainHelper
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
@@ -85,7 +85,7 @@ theorem frame_word (s : MachineState) (i : Fin 8) :
     norm_num [frameExpr, word0.res, word1.res, word2.res, word3.res, word4.res,
       word5.res, word6.res, word7.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
       StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset] <;>
-    simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+    try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   all_goals
     apply BitVec.eq_of_getLsbD_eq
     intro j hj

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsAdaptiveTargets
 /-! Bound output collisions against the honest coordinate of an addressed
 hash circuit, including honest coordinates not previously queried online. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityPlantedTargets
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityPlantedTable
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityPlantedTable
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 900000

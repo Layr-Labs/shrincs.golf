@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityWotsQueryPath
 import ShrincsGolfCandidate.ShrincsSecurityLayerTrajectory
 /-! Every addressed query of every reachable XMSS component occurs in the canonical effectful hypertree verifier. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityLayerQueryPath
-open ShrincsGolf SLHDSA SLHDSA.GeneralHypertree OracleComp OracleSpec ShrincsSecurityQueryPath ShrincsSecurityClimbQueries ShrincsSecurityLayerTrajectory
+open LegacyGolf SLHDSA SLHDSA.GeneralHypertree OracleComp OracleSpec ShrincsSecurityQueryPath ShrincsSecurityClimbQueries ShrincsSecurityLayerTrajectory
 variable {p : Params}
 
 def localQuery (prims : Primitives p) (pk : prims.PkSeed) (a : Adrs) (idx : Nat) (s : XmssSig p prims.core) (m : prims.Y) (q : (publicHashSpec prims.core).Domain) : Prop :=

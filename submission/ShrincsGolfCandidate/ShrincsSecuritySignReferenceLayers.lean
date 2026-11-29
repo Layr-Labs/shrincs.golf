@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecuritySignReferenceSteps
 import ShrincsGolfCandidate.ShrincsSignRawXmssField
 namespace ShrincsGolfCandidate.ShrincsSecuritySignReferenceLayers
-open ShrincsGolf SLHDSA
+open LegacyGolf SLHDSA
 open ShrincsSecuritySignReferenceLayer (typed core)
 open ShrincsSecuritySignReferenceSteps (vp root)
 open ShrincsSignRawXmssField (position message)

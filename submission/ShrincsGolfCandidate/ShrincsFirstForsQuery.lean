@@ -8,7 +8,7 @@ The digest decoder supplies the bounded tree, leaf, and FORS index required by
 the leaf-frame proof. Its signature input is the canonical first FORS secret.
 -/
 namespace ShrincsGolfCandidate.ShrincsFirstForsQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsLeafContext ShrincsForsLeafEncoding ShrincsVerifyForsLeafFrame
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

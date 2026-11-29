@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignMessageHashExecution
 
 /-! Values carried from signing's initial tree through the two prefix hashes. -/
 namespace ShrincsGolfCandidate.ShrincsSignPrefixValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignDigestQuery (root randomizer message)
 open ShrincsForsAuthStep (currentNode)
 set_option backward.isDefEq.respectTransparency false

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsWotsSecurity
 
 /-! The compiled verifier computes every suffix of the reference WOTS chain. -/
 namespace ShrincsGolfCandidate.ShrincsWotsChainRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsChainContext (value)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

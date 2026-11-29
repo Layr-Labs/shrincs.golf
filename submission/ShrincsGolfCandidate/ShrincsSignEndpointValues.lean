@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignEndpoint
 
 /-! The signing endpoint stores write the exact two returned node words. -/
 namespace ShrincsGolfCandidate.ShrincsSignEndpointValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignEndpoint (storeEndpoint)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

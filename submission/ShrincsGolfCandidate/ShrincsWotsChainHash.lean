@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsWotsChainCall
 
 /-! The WOTS chain helper issues the exact checked HASH request. -/
 namespace ShrincsGolfCandidate.ShrincsWotsChainHash
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
 open ShrincsWotsChainHelper ShrincsWotsChainFrame
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
@@ -58,10 +58,10 @@ theorem frame_query (s : MachineState) : hashInput (frame.res.toState s) = chain
   rfl
 
 theorem execute_call (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+802) (ShrincsWotsChainCall.entry.toState s 5624) = (do
+    execute ShrincsMachine.verifyImage (fuel+93) (ShrincsWotsChainCall.entry.toState s 5624) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (chainQuery (ShrincsWotsChainCall.callHash.res.toState s))
-      (fun r : Execution => r.charge 1101 1) <$>
+      (fun r : Execution => r.charge 392 1) <$>
         execute ShrincsMachine.verifyImage fuel
           (ShrincsWotsChainReturn.returned (ShrincsWotsChainCall.callHash.res.toState s) answer)) := by
   rw [ShrincsWotsChainCall.execute_call, frame_query]

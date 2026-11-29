@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryFrames
 import ShrincsGolfCandidate.ShrincsSignWotsRecoveryElementValues
 /-! The signer’s 35 stored endpoint words agree with the reference WOTS public-key recovery. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveredEndpoints
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsRecoveryInvariant (Invariant)
 open ShrincsSignWotsRecoveryElementValues (signatureNode expected)
 open ShrincsWotsRecoveredEndpoints (node digitValue)

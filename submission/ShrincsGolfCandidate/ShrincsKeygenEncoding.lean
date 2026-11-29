@@ -20,7 +20,7 @@ theorem address_fits (kind : BitVec 3) (leaf : BitVec 9) (field : BitVec 6)
   omega
 
 def addressBits (kind : BitVec 3) (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17) :
-    ShrincsGolf.Bytes 10 := (counter ++ (field ++ (leaf ++ (kind ++ (0#36 ++ 4#3))))).setWidth 80
+    LegacyGolf.Bytes 10 := (counter ++ (field ++ (leaf ++ (kind ++ (0#36 ++ 4#3))))).setWidth 80
 
 theorem compact_address (kind : BitVec 3) (leaf : BitVec 9) (field : BitVec 6)
     (counter : BitVec 17) :
@@ -40,7 +40,7 @@ theorem compact_address (kind : BitVec 3) (leaf : BitVec 9) (field : BitVec 6)
 /-- A secret-PRF request contains the same fixed-size payload as a single-node
 hash and has its own domain byte. -/
 theorem secret_request (adrs : SLHDSA.Adrs) (hfits : CompactFits adrs)
-    (secret : ShrincsGolf.Bytes 16) :
+    (secret : LegacyGolf.Bytes 16) :
     request (.prf ShrincsMachine.publicSeed (ShrincsBytes.unpack secret) adrs) =
       ShrincsOracleWire.encode (n := 42) 1
         (secret ++ compactAddress (addressBytes adrs) ++
@@ -66,14 +66,14 @@ theorem secret_request (adrs : SLHDSA.Adrs) (hfits : CompactFits adrs)
   rw [BitVec.append_assoc']
   simp only [BitVec.cast_eq]
 
-theorem wots_secret_request (leaf : BitVec 9) (chain : BitVec 6) (secret : ShrincsGolf.Bytes 16) :
+theorem wots_secret_request (leaf : BitVec 9) (chain : BitVec 6) (secret : LegacyGolf.Bytes 16) :
     request (.prf ShrincsMachine.publicSeed (ShrincsBytes.unpack secret) (address 5 leaf chain 0)) =
       ShrincsOracleWire.encode (n := 42) 1
         (secret ++ addressBits 5 leaf chain 0 ++ 0x2f2e2d2c2b2a29282726252423222120#128) := by
   rw [secret_request _ (address_fits _ _ _ _), compact_address]
 
 theorem wots_chain_request (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17)
-    (value : ShrincsGolf.Bytes 16) :
+    (value : LegacyGolf.Bytes 16) :
     request (.publicHash (.thash ShrincsMachine.publicSeed (addressBytes (address 0 leaf chain step))
       [ShrincsBytes.unpack value])) =
       ShrincsOracleWire.encode (n := 42) 0

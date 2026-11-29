@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignAuthBoundedContext
 import ShrincsGolfCandidate.ShrincsSignXmssRecovery
 /-! Signing XMSS authentication computes the typed nine-level Merkle climb. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssRecoveryClimb
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthStep (currentNode)
 open ShrincsForsAuthRoot (inputNode)
 open ShrincsSignXmssAuthInvariant (Invariant)

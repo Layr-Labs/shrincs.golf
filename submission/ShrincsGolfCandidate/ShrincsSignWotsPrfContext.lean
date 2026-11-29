@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsPrfQuery
 import ShrincsGolfCandidate.ShrincsBoundedAddress
 /-! The compiled selected WOTS secret PRF selects the intended layer, tree, keypair, and chain. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsPrfContext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsPrfQuery (inputMem calledView secretQuery)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

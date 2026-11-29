@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsOffset
 
 /-! The saved signature offset survives every authentication-path iteration. -/
 namespace ShrincsGolfCandidate.ShrincsXmssOffset
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthSelect ShrincsForsAuthIteration ShrincsForsAuthHashReturn
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsRecoveryValues
 import ShrincsGolfCandidate.ShrincsSignForsCompressionMessage
 /-! The signer computes the FORS public key of its own generated signature. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecoveryRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsRefinement (digestParts signatureVector)
 open ShrincsBoundedAddress (address)
 open ShrincsForsAuthRecovery (publicPrimitives)

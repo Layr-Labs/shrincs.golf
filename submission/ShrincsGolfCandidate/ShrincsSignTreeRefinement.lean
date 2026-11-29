@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignTreeIndices
 import ShrincsGolfCandidate.ShrincsSignPairRefinement
 /-! Functional correctness of each compiled signing XMSS subtree. -/
 namespace ShrincsGolfCandidate.ShrincsSignTreeRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignTreeValues ShrincsSignTreeIndices
 open ShrincsKeygenTreeIndices (index_bound children_bound widen_leaf widen_index widen_height double_word right_word)
 open ShrincsSignChainResult (seed)

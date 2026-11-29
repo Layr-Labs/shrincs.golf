@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsKeygenChainExecution
 
 /-! One complete outer WOTS iteration in key generation. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenIteration
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenChainExecution
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

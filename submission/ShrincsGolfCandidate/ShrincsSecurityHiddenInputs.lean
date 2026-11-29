@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCandidateTargets
 /-! Adaptive choices of which addressed secrets to reveal, with all raw
 input guesses charged once and public responses permitted at every step. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityHiddenInputs
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 900000
 set_option maxRecDepth 8192

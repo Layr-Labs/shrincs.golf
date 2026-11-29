@@ -71,8 +71,8 @@ def run : IO Unit := do
   require (verification.cachedSha2Blocks == 1502)
     "verification cached-SHA2 diagnostic agrees with independent counter"
   IO.println "Computing compact-oracle signing including root reconstruction..."
-  let secret : ShrincsGolf.SecretKey := ShrincsBytes.pack (Vector.ofFn fun i : Fin 32 => UInt8.ofNat i.val)
-  let compactMessage : ShrincsGolf.Message :=
+  let secret : LegacyGolf.SecretKey := ShrincsBytes.pack (Vector.ofFn fun i : Fin 32 => UInt8.ofNat i.val)
+  let compactMessage : LegacyGolf.Message :=
     ShrincsBytes.pack (Vector.ofFn fun i : Fin 32 => UInt8.ofNat (64 + i.val))
   let (compactSig, compactCounts) := (simulateQ counted
     (ShrincsCompactOracle.sign (seed 32) secret compactMessage)).run {} |>.run

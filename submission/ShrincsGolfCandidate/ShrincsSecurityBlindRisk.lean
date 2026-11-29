@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindPublicBudget
 import ShrincsGolfCandidate.ShrincsSecurityCombinedRates
 /-! The selective binding event and all four charged rates use one common distribution of observable query traces. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindRisk
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityBlindRates (monitor billed invoice risk)
 open ShrincsSecurityLifetimeTape (Row)

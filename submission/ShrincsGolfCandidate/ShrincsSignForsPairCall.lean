@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSignForsPair
 /-! The FORS parent caller before the common two-node hash helper. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsPairCall
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack)
 open ShrincsSignForsPair (entry)
 set_option backward.isDefEq.respectTransparency false

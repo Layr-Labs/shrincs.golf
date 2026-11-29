@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityHashProgram
 /-! Joint law of independent public labels and their canonical honest SHA2 requests. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityCircuitSampling
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityHashSites ShrincsSecurityHashProgram
 open ShrincsSecurityPlantedTable (Spec Cache)
 set_option maxHeartbeats 1000000

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsFullOracleCorrectness
 /-!
 # Honest correctness of the raw-byte Candidate 1 programs
 
-Every operation uses the same arbitrary deterministic `ShrincsGolf.Hash`. The proof
+Every operation uses the same arbitrary deterministic `LegacyGolf.Hash`. The proof
 includes root reconstruction during signing and direct verification through the
 fixed-width signature codec. It does not assume SHA-256 test-fixture answers.
 
@@ -20,14 +20,14 @@ private abbrev vp : SLHDSA.ValidatedParams := ⟨ShrincsSha2.params, ShrincsSha2
 
 private def keysWithAnswers
     (answer : QueryImpl (ShrincsFullOracle.spec ShrincsSha2.primitives.core) Id)
-    (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) :
+    (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) :
     ShrincsSha2.PublicKey × ShrincsSha2.SecretKey :=
   simulateQ answer (ShrincsFullOracle.keygen vp ShrincsSha2.primitives.core
     (ShrincsCompact.secretSeed secret) (ShrincsCompact.randomizerSeed secret) publicSeed)
 
 private theorem keygen_withAnswers
     (answer : QueryImpl (ShrincsFullOracle.spec ShrincsSha2.primitives.core) Id)
-    (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) :
+    (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) :
     simulateQ answer (keygen publicSeed secret) =
       ShrincsBytes.pack (keysWithAnswers answer publicSeed secret).1.pkRoot := by
   simp only [keygen, Program, ShrincsSha2.validated, simulateQ_bind, simulateQ_pure]
@@ -35,7 +35,7 @@ private theorem keygen_withAnswers
 
 private theorem sign_withAnswers
     (answer : QueryImpl (ShrincsFullOracle.spec ShrincsSha2.primitives.core) Id)
-    (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) (message : ShrincsGolf.Message) :
+    (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
     simulateQ answer (sign publicSeed secret message) =
       ShrincsCompact.signatureWire (simulateQ answer
         (ShrincsFullOracle.sign vp ShrincsSha2.primitives.core (ShrincsBytes.unpack message).toList
@@ -45,7 +45,7 @@ private theorem sign_withAnswers
 
 private theorem publicKey_withAnswers
     (answer : QueryImpl (ShrincsFullOracle.spec ShrincsSha2.primitives.core) Id)
-    (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) :
+    (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) :
     ShrincsCompact.publicKey publicSeed
         (ShrincsBytes.pack (keysWithAnswers answer publicSeed secret).1.pkRoot) =
       (keysWithAnswers answer publicSeed secret).1 := by
@@ -62,7 +62,7 @@ private theorem publicKey_withAnswers
 /-- Compact keys and the signature codec preserve full-oracle completeness. -/
 theorem honest_correct_withAnswers
     (answer : QueryImpl (ShrincsFullOracle.spec ShrincsSha2.primitives.core) Id)
-    (publicSeed : ShrincsSha2.Node) (secret : ShrincsGolf.SecretKey) (message : ShrincsGolf.Message) :
+    (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
     simulateQ answer (do
       let pk ← keygen publicSeed secret
       let sig ← sign publicSeed secret message
@@ -92,8 +92,8 @@ open OracleComp
 
 /-- All honest raw-oracle signatures verify for every key, message, shared public
 seed, and deterministic raw hash function. -/
-theorem honest_correct (hash : ShrincsGolf.Hash) (publicSeed : ShrincsSha2.Node)
-    (secret : ShrincsGolf.SecretKey) (message : ShrincsGolf.Message) :
+theorem honest_correct (hash : LegacyGolf.Hash) (publicSeed : ShrincsSha2.Node)
+    (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
     simulateQ hash (do
       let pk ← keygen publicSeed secret
       let sig ← sign publicSeed secret message

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignPairHelper
 
 /-! The signing XMSS parent hash helper returns the low128 bits of its answer. -/
 namespace ShrincsGolfCandidate.ShrincsSignPairValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignPairHelper (stack returnNode afterHash returned)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

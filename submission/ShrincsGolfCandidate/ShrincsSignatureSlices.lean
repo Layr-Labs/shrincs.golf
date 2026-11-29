@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsDigestPosition
 /-! Every semantic signature field is the corresponding fixed-width slice
 of the submitted bit vector. The statements hold for every input bit pattern. -/
 namespace ShrincsGolfCandidate.ShrincsSignatureSlices
-open ShrincsGolf
+open LegacyGolf
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1000000

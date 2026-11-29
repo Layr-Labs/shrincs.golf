@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignAuthHashReturn
 
 /-! Counter updates and the exit decision after each authentication hash. -/
 namespace ShrincsGolfCandidate.ShrincsSignAuthControl
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 

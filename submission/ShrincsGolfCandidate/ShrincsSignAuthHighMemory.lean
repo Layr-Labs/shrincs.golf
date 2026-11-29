@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsKeygenMemoryFrames
 
 /-! Authentication walks preserve memory in the signing caller's stack frame. -/
 namespace ShrincsGolfCandidate.ShrincsSignAuthHighMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenMemoryFrames (preserves)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsTreeCaller
 import ShrincsGolfCandidate.ShrincsForsAuthInputMemory
 /-! Signing FORS recursion preserves the original input buffers. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsInputFrames
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack)
 open ShrincsForsAuthInputMemory (preserves_input)
 set_option backward.isDefEq.respectTransparency false

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignChainExecution
 
 /-! Complete WOTS public-key endpoint generation in the compiled signer. -/
 namespace ShrincsGolfCandidate.ShrincsSignChainResult
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainContext (value)
 open ShrincsSignChainRefinement (Context node)
 open ShrincsSignChainExecution (chainStart secretResult secretAnswer result)

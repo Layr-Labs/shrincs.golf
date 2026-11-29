@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSplitExperiment
 
 /-! The combined private-PRF hop for the complete counted security experiment. -/
 namespace ShrincsGolfCandidate.ShrincsPrivateExperiment
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsPrivateEncoding ShrincsPrivateCoupling ShrincsPrivateGuessing
 open scoped ENNReal
 set_option backward.isDefEq.respectTransparency false

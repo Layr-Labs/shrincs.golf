@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsLoopExecution
 
 /-! The completed FORS loop calls the hash of its ten stored roots. -/
 namespace ShrincsGolfCandidate.ShrincsForsRootsCall
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsLoopExecution ShrincsForsLoopInvariant ShrincsForsTreeAdvance
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

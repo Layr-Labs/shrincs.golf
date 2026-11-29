@@ -108,7 +108,7 @@ theorem strong_forgery_witness (prims : Primitives p) (valid : p.Valid)
 
 /-- A tree collision is a collision on distinct framed raw requests, not
 merely on a typed abstraction of the public hash. -/
-theorem raw_tree_collision (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node)
+theorem raw_tree_collision (hash : LegacyGolf.Hash) (pk : ShrincsSha2.Node)
     (adrs : Adrs) (idx : Nat)
     (collision : TreeCollision (ShrincsWotsSecurity.rawPrimitives hash) pk adrs idx) :
     ∃ h, 0 < h ∧ h ≤ ShrincsSha2.params.hp ∧ ∃ left right : ShrincsSha2.Node × ShrincsSha2.Node,
@@ -128,7 +128,7 @@ theorem raw_tree_collision (hash : ShrincsGolf.Hash) (pk : ShrincsSha2.Node)
   · exact same
 
 /-- Specialization to the candidate's actual byte encoding and raw oracle. -/
-theorem candidate_strong_forgery_witness (hash : ShrincsGolf.Hash)
+theorem candidate_strong_forgery_witness (hash : LegacyGolf.Hash)
     (pk : ShrincsSha2.Node) (adrs : Adrs) (idx : Nat) (forged signed : ShrincsSha2.Node)
     (forgery signature : XmssSig ShrincsSha2.params (ShrincsWotsSecurity.rawPrimitives hash))
     (fresh : (forged, forgery) ≠ (signed, signature))

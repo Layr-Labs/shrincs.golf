@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityFixedCount
 
 /-! Evaluate each hash-only program and its exact path length under a fixed oracle, while retaining adversarial coins. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityFixedCosts
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsSecurityFiniteTable (fixed)
 open ShrincsSecurityFixedCount (count)
 set_option backward.isDefEq.respectTransparency false

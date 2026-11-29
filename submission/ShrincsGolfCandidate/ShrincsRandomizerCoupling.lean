@@ -19,7 +19,7 @@ cutoff and on the original execution’s actual-run budget event.
 
 namespace ShrincsGolfCandidate.ShrincsRandomizerCoupling
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsRandomizerEncoding
 
 set_option backward.isDefEq.respectTransparency false

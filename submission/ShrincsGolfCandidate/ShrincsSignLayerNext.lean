@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerInvariant
 
 /-! Advance the layer index, leaf index, and signature pointers. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerNext
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignLayerInvariant
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignLayerInvariant
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

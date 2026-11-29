@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityExposure
 /-! Contract trusted phases of a cut program once preplanted labels make
 those phases deterministic. The exact number of underlying hashes is preserved. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityMeteredExposure
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame ShrincsSecurityExposure
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame ShrincsSecurityExposure
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1200000
 set_option maxRecDepth 12000

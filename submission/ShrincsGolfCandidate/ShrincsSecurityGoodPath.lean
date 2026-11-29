@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityStatePaths
 import ShrincsGolfCandidate.ShrincsSecurityExposureInterface
 /-! Successful cutoff paths whose flags stay clear admit the stronger pointwise good-step relation. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityGoodPath
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityStatePaths
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityStatePaths
 open ShrincsSecurityTrustedFamilies (Only)
 set_option backward.isDefEq.respectTransparency false
 variable {ι σ α : Type} {spec : OracleSpec ι}

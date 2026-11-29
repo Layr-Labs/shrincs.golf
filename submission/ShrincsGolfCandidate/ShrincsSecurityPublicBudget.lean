@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityPublicTrace
 /-! In every history of the actual cut game, the public query trace is
 strictly shorter than the full positive measured budget. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityPublicBudget
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame ShrincsSecurityDigestBudget
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame ShrincsSecurityDigestBudget
 open ShrincsSecurityPublicTrace ShrincsSecurityKeygenHead
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1000000

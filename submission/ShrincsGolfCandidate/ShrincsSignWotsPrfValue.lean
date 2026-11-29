@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignForsSelectedRefinement
 import ShrincsGolfCandidate.ShrincsSignWotsSigningChain
 /-! The compiled WOTS secret helper returns the addressed reference chain start. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsPrfValue
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainResult (seed)
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000

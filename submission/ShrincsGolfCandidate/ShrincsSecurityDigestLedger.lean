@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityFirstDigest
 
 /-! Count each prior raw call once when its message is first signed. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestLedger
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling ShrincsSecurityDigestPrior
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateEncoding ShrincsPrivateCoupling ShrincsSecurityDigestPrior
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 800000
 

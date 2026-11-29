@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsInputEncoding
 
 /-! Exact public message-digest query made by the compiled signer. -/
 namespace ShrincsGolfCandidate.ShrincsSignDigestQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv OracleComp OracleSpec
 open ShrincsSignDigestFrame (prepare)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

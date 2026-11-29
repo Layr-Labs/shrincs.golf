@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSignTreeRefinement
 import ShrincsGolfCandidate.ShrincsSignInputTree
 /-! The signer stores each XMSS subtree root at its signature slot and preserves the other words. -/
 namespace ShrincsGolfCandidate.ShrincsSignXmssSiblingValues
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsSignatureStoreValues (storedExpr valueReg storedExpr_eval)
 open ShrincsSignForsSignatureValues (nodeAt)
 open ShrincsSignXmssSiblingIteration (result)

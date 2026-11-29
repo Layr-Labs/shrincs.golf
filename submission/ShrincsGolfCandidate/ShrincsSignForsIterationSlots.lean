@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsForsDecodedIndices
 import ShrincsGolfCandidate.ShrincsSignatureMemory
 /-! The selected secret and all previously written signature nodes after a FORS iteration. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsIterationSlots
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignForsSigningIteration (path hashed result path_carry)
 open ShrincsSignForsSignatureValues (nodeAt selected_node)
 open ShrincsSignForsGenerationMemory (path_seed iteration_outside)

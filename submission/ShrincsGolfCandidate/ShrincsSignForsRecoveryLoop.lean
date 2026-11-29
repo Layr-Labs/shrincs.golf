@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsRecoveryIteration
 
 /-! Composition of the ten compiled FORS tree iterations. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsRecoveryLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsRecoveryIteration
 open ShrincsSignAuthCost (Trace)
 set_option backward.isDefEq.respectTransparency false

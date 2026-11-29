@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsMessageDigits
 
 /-! The compiled checksum register before its three digits are stored. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsChecksumState
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsChecksum
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerRegisterFrames
 import ShrincsGolfCandidate.ShrincsSecuritySignRecoveryCosts
 import ShrincsGolfCandidate.ShrincsSecuritySignDigits
 namespace ShrincsGolfCandidate.ShrincsSecuritySignFullLayer
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSignLayerSigning (trace)
 open ShrincsSignLayerNext (current)

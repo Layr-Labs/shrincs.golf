@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsWordAssembly
 import ShrincsGolfCandidate.ShrincsRelocatedReads
 /-! Symbolic parent-hash words at every key-generation tree height. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenPairFrame
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenPairHelper (stack frame)
 open ShrincsRelocatedReads
 set_option backward.isDefEq.respectTransparency false

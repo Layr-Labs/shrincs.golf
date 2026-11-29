@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsKeygenCompressFrame
 /-! Word slices of the encoded key-generation WOTS compression request. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenQuerySlices
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenCompressFrame
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

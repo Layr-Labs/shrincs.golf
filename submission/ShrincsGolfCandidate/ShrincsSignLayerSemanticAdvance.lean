@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerSigningFrame
 import ShrincsGolfCandidate.ShrincsSignLayerRecoveryInput
 /-! Transport the signing input and completed signature fields through the compiled layer transition. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerSemanticAdvance
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLayerInvariant (Invariant)
 open ShrincsSignLayerSemanticEntry (Entry)
 open ShrincsSignLayerNext (current next)

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSecurityDigestCharges
 /-! On a first signing request, debit precisely the prior public Hmsg
 coordinates for this message. Repeated signing and disclosures preserve it. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindAdvanceStep
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityBlindExposure (State Program raw row marked handle disclose)
 open ShrincsSecurityBlindTape (call)
 open ShrincsSecurityBlindBilling (answer)

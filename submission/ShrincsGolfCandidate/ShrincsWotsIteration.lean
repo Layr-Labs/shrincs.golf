@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsWotsChainPreserved
 
 /-! One outer WOTS iteration: load, finish the chain, and store its endpoint. -/
 namespace ShrincsGolfCandidate.ShrincsWotsIteration
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsWotsLoadedChain
 open ShrincsForsAuthCost (Trace)
 set_option backward.isDefEq.respectTransparency false

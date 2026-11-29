@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthStep
 
 /-! The typed address context remains available at successive authentication levels. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthParameters
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthIteration ShrincsForsAuthStep
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

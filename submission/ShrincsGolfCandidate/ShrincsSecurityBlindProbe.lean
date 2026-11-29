@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityFinalTable
 import ShrincsGolfCandidate.ShrincsSecurityExposureVerifier
 /-! Exact query records, cache origins, verifier observations and invariant preservation on successful blind public calls. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindProbe
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityBlindExposure ShrincsSecurityBlindFixed
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityBlindExposure ShrincsSecurityBlindFixed
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityHonestSplit (Answer)
 open ShrincsSecurityShadowRead (watch)

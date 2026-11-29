@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsForsAuthRoot
 
 /-! Exact signature words and nodes in the verifier's initial memory. -/
 namespace ShrincsGolfCandidate.ShrincsSignatureMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsLoadedInputs (loaded)
 open ShrincsForsAuthRoot (inputNode)
 set_option backward.isDefEq.respectTransparency false

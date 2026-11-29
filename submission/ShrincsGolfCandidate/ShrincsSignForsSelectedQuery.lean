@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSignSecretQuery
 import ShrincsGolfCandidate.ShrincsRvRebind
 /-! Reuse the common helper's proven encoding for the selected FORS signing secret. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsSelectedQuery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 
 open ShrincsSignForsSelectedCall (callHash)
 open ShrincsSignSecretQuery (baseExpr base_constant base_read)

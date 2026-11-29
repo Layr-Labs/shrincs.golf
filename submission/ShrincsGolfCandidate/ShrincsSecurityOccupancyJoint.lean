@@ -4,7 +4,7 @@ import VCVio.EvalDist.IndepProduct
 /-! Factorial moments for the number of positions occupied at least j times.
 The samples used here are precisely the candidate's independent digest tape. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOccupancyJoint
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage ShrincsSecurityOccupancyTape
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 900000

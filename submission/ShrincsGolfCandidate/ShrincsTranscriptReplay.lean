@@ -5,7 +5,7 @@ with its recorded answers. This bridges concrete functional extraction and
 lazy-oracle traces without assuming a globally injective hash. -/
 namespace ShrincsGolfCandidate.ShrincsTranscriptReplay
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 
 set_option backward.isDefEq.respectTransparency false
 

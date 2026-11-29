@@ -1,4 +1,4 @@
-import ShrincsGolf
+import ShrincsGolfCandidate.LegacyGolf
 /-! Valid child indices in the FORS forest and the XMSS perfect trees. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityCircuitIndices
 

@@ -13,7 +13,7 @@ verifier, adversary interface or contract.
 
 namespace ShrincsGolfCandidate.ShrincsSecurityCutoff
 
-open ShrincsGolf OracleComp OracleSpec ShrincsQueryCutoff
+open LegacyGolf OracleComp OracleSpec ShrincsQueryCutoff
 
 set_option backward.isDefEq.respectTransparency false
 

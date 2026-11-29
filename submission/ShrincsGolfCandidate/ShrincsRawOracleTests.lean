@@ -18,11 +18,11 @@ structure Counts where
   fallbacks : Nat := 0
   deriving Repr
 
-def sha256Oracle : ShrincsGolf.Hash := fun q =>
+def sha256Oracle : LegacyGolf.Hash := fun q =>
   let digest := Concrete.Sha2.sha256 ⟨(ShrincsBytes.unpack q.2).toArray⟩
   ShrincsBytes.pack (Vector.ofFn fun i : Fin 32 => digest[i.val]!)
 
-def counted : QueryImpl ShrincsGolf.HashSpec (StateT Counts Id) := fun q => do
+def counted : QueryImpl LegacyGolf.HashSpec (StateT Counts Id) := fun q => do
   modify fun s => { calls := s.calls + 1, blocks := s.blocks + q.blocks, fallbacks :=
     s.fallbacks + if ShrincsOracleWire.domainOf q == 4 || ShrincsOracleWire.domainOf q == 5 then 1 else 0 }
   pure (sha256Oracle q).run
@@ -37,8 +37,8 @@ private def require (condition : Bool) (label : String) : IO Unit := do
 
 def run : IO Unit := do
   let publicSeed : ShrincsSha2.Node := Vector.ofFn fun i => UInt8.ofNat (32 + i.val)
-  let secret : ShrincsGolf.SecretKey := ShrincsBytes.pack (Vector.ofFn fun i : Fin 32 => UInt8.ofNat i.val)
-  let message : ShrincsGolf.Message := ShrincsBytes.pack (Vector.ofFn fun i : Fin 32 => UInt8.ofNat (64 + i.val))
+  let secret : LegacyGolf.SecretKey := ShrincsBytes.pack (Vector.ofFn fun i : Fin 32 => UInt8.ofNat i.val)
+  let message : LegacyGolf.Message := ShrincsBytes.pack (Vector.ofFn fun i : Fin 32 => UInt8.ofNat (64 + i.val))
   let upper : Adrs := ⟨7, 2^36-1, 7, 511, 63, 2^17-1⟩
   let upperRaw := addressBytes upper
   require ((encodeAddress upperRaw).isLeft && decodeAddress (encodeAddress upperRaw) == upperRaw)
@@ -64,7 +64,7 @@ def run : IO Unit := do
     "fallback queries preserve their full length and use a separate domain"
   IO.println "Computing raw-oracle key generation..."
   (← IO.getStdout).flush
-  let (keygenOutput, kg) : Option ShrincsGolf.PublicKey × Counts := (simulateQ counted
+  let (keygenOutput, kg) : Option LegacyGolf.PublicKey × Counts := (simulateQ counted
     (ShrincsContract.program publicSeed .keygen secret)).run {} |>.run
   let some root := keygenOutput | throw (IO.userError "contract keygen rejected")
   require (hex (ShrincsBytes.unpack root).toList == ShrincsRawOracleFixture.rootHex)

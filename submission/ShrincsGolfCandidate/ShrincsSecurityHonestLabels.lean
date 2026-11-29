@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityHonestSplit
 /-! In the fixed planted oracle, every honest private and public circuit value is its sampled low half, including the root returned to the adversary. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityHonestLabels
-open ShrincsGolf OracleComp ShrincsSecurityHashSites ShrincsSecurityHonestSplit
+open LegacyGolf OracleComp ShrincsSecurityHashSites ShrincsSecurityHonestSplit
 open ShrincsSecurityCircuitLabels (Half privateKey)
 open ShrincsSecurityBlindHandler (Secret RowsOf)
 open ShrincsSecurityCandidateTargets (wire)

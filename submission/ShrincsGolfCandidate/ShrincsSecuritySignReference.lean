@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSecuritySignContractBody
 namespace ShrincsGolfCandidate.ShrincsSecuritySignReference
-open ShrincsGolf OracleComp
+open LegacyGolf OracleComp
 open ShrincsSecurityFixedCosts (calls calls_bind)
 open ShrincsSecuritySignReferenceLayer (core typed bind_typed bound_typed pure_typed)
 open ShrincsSignForsRawSignature (keys)

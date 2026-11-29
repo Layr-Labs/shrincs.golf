@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsWotsSecurity
 
 /-! The compiled signer's WOTS chain loop agrees with the functional chain. -/
 namespace ShrincsGolfCandidate.ShrincsSignChainRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignChainContext (value)
 open ShrincsSignChainLoop (run answer)
 set_option backward.isDefEq.respectTransparency false

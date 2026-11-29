@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSecurityKeygenCosts
 
 /-! Fixed-oracle pointwise query-count comparison for signing, at the contract's actual loaded input and public entry point. -/
 namespace ShrincsGolfCandidate.ShrincsSecuritySignMachine
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSecurityFixedCosts (calls)
 open ShrincsSignLoadedInputs (loaded)
 set_option backward.isDefEq.respectTransparency false

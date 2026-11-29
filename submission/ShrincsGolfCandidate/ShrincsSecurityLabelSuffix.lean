@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityLabelSignature
 import ShrincsGolfCandidate.ShrincsSignRawHypertreeLayers
 /-! Evaluate the exact signing suffix, for arbitrary raw randomizer and digest answers. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityLabelSuffix
-open ShrincsGolf SLHDSA OracleComp ShrincsSecurityDigestSignature ShrincsSecurityLabelSignature
+open LegacyGolf SLHDSA OracleComp ShrincsSecurityDigestSignature ShrincsSecurityLabelSignature
 open ShrincsFullOracle (spec)
 open ShrincsFullOracle.FixedAnswer (primitives)
 open ShrincsSecurityCircuitWots (pub)

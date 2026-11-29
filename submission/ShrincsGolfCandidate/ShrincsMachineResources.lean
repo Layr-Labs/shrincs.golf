@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsCertification
 
 /-! Universal resource bounds for all three compiled programs. -/
 namespace ShrincsGolfCandidate.ShrincsMachineResources
-open ShrincsGolf
+open LegacyGolf
 
 theorem block_bounds :
     ShrincsCertification.BlockBounds ShrincsMachine.submission ShrincsContract.blockLimit := by

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignForsLeafContext
 import ShrincsGolfCandidate.ShrincsSignChainResult
 /-! Functional correctness of every compiled signing FORS leaf. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsLeafRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (firstAnswer secondAnswer result)
 open ShrincsSignChainResult (seed)
 set_option backward.isDefEq.respectTransparency false

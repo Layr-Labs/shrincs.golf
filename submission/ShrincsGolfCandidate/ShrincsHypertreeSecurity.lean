@@ -94,7 +94,7 @@ theorem strong_forgery_witness (vp : ValidatedParams) (prims : Primitives vp.par
   · exact Or.inr (Or.inr (Or.inr tree))
 
 /-- Candidate 1 specialization, using the actual raw-hash implementation. -/
-theorem candidate_strong_forgery_witness (hash : ShrincsGolf.Hash)
+theorem candidate_strong_forgery_witness (hash : LegacyGolf.Hash)
     (pk : ShrincsSha2.Node) (parts : DigestParts ShrincsSha2.params)
     (forged signed : ShrincsSha2.Node)
     (forgery signature : Signature ShrincsSha2.validated (ShrincsWotsSecurity.rawPrimitives hash).core)

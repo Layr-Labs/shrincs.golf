@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsXmssAuthCall
 
 /-! Authentication-path execution from the WOTS compression return. -/
 namespace ShrincsGolfCandidate.ShrincsXmssAuthExecution
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthCost (walk Trace)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

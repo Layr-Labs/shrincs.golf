@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityOccupancyBins
 
 /-! Concrete concentration thresholds for the ten FORS trees. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOccupancyRates
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage ShrincsSecurityOccupancyTape ShrincsSecurityOccupancyJoint ShrincsSecurityOccupancyExcess ShrincsSecurityOccupancyBins
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 4000000

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryDecode
 
 /-! The 32 message digits used by the compiled WOTS recovery. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveryMessageDigits
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignWotsRecoveryDecode
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignTreeEntry
 
 /-! Execution and exact resource counts for recursive signing XMSS trees. -/
 namespace ShrincsGolfCandidate.ShrincsSignTreeExecution
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignTreeCaller (nodeStack childDepth run restores)
 open ShrincsSignTreeEntry (entry_eq)
 set_option backward.isDefEq.respectTransparency false

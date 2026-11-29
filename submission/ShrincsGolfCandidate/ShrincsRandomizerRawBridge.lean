@@ -11,7 +11,7 @@ messages, pre-existing cache entries satisfying the relation, and free coins.
 
 namespace ShrincsGolfCandidate.ShrincsRandomizerRawBridge
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsRandomizerEncoding ShrincsRandomizerCoupling
 
 set_option backward.isDefEq.respectTransparency false

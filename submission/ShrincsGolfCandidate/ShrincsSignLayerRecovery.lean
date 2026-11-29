@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignLayerNext
 
 /-! Recover one signed layer and enter the next layer's sibling generation. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerRecovery
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignLayerInvariant
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignLayerInvariant
 open ShrincsSignLayerNext (current next)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536

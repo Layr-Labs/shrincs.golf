@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsKeygenHashReturn
 
 /-! Functional correctness of the compiled key-generation WOTS leaf. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenLeafRefinement
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsKeygenLeafExecution ShrincsKeygenWotsEndpoints
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

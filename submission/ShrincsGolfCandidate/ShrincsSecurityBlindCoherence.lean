@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityBlindStep
 /-! Every nonflagged selective step keeps the oracle state's two label
 records in agreement and its memoized residual responses valid. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityBlindCoherence
-open ShrincsGolf OracleComp OracleSpec ShrincsSecurityBlindCoupling
+open LegacyGolf OracleComp OracleSpec ShrincsSecurityBlindCoupling
 open ShrincsSecurityBlindFixed (project warm)
 open ShrincsSecurityCircuitLabels (Half)
 open ShrincsSecurityDisclosureReceipt (Answer)

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsSecurityExposure
 /-! The first marked call of candidate key generation is an internal private
 PRF evaluation. It consumes one measured hash call before any public probe. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityKeygenHead
-open ShrincsGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame
+open LegacyGolf OracleComp OracleSpec ShrincsPrivateCoupling ShrincsSecurityDigestGame
 open SLHDSA
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 1000000

@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.ShrincsSecurityCutoff
 queries. This makes the timing requirement of the fresh-target bound explicit. -/
 namespace ShrincsGolfCandidate.ShrincsAdaptiveTargets
 
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsRawSecurity
 open scoped ENNReal
 

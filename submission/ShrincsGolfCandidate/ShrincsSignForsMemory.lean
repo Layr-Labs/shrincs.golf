@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsKeygenMemoryFrames
 
 /-! Signing FORS leaf calls preserve their caller's memory and restore its frame. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsMemory
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf
 open ShrincsKeygenMemoryFrames (preserves)
 set_option backward.isDefEq.respectTransparency false

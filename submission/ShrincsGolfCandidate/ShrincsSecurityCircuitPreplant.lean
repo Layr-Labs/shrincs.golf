@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSecurityPrivateRows
 import ShrincsGolfCandidate.ShrincsSecurityOracleExt
 /-! Full honest SHA2 label sampling inside the same countable split random oracle used by the adaptive candidate game. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityCircuitPreplant
-open ShrincsGolf OracleComp OracleSpec
+open LegacyGolf OracleComp OracleSpec
 open ShrincsPrivateEncoding (Input)
 open ShrincsSecurityPlantedTable (Cache Spec)
 open ShrincsSecurityOracleEmbedding ShrincsSecurityOracleExt ShrincsSecurityHashSites ShrincsSecurityHashProgram

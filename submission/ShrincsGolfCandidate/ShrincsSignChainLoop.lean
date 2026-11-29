@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsSignChainStep
 
 /-! All fifteen hashes in a signing XMSS leaf's WOTS chain. -/
 namespace ShrincsGolfCandidate.ShrincsSignChainLoop
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignChainStep
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv ShrincsSignChainStep
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 300000

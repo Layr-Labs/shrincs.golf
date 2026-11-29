@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.ShrincsSignRawXmssRecovery
 
 /-! Recovering each nonterminal generated layer supplies exactly the next raw reference message. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerSemanticMessage
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLayerNext (current next)
 open ShrincsSignLayerSemanticEntry (Entry)
 open ShrincsHypertreePosition (layerBits treeBits leafBits)

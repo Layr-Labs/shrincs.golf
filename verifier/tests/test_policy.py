@@ -12,9 +12,9 @@ class PolicyTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        (self.root / 'SigGolfCandidate').mkdir()
-        (self.root / 'Solution.lean').write_text('import SigGolfCandidate.Helper\n')
-        (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import SigGolf\n')
+        (self.root / 'ShrincsGolfCandidate').mkdir()
+        (self.root / 'Solution.lean').write_text('import ShrincsGolfCandidate.Helper\n')
+        (self.root / 'ShrincsGolfCandidate' / 'Helper.lean').write_text('import ShrincsGolf\n')
         self.claim = {'S': 8, 'C': 8, 'A': 12,
                       'layout': {'message': 0, 'secret_key': 32, 'public_key': 64,
                                  'signature': 96}}
@@ -63,13 +63,13 @@ class PolicyTests(unittest.TestCase):
                 self.assertIn('must be nonnegative decimal integers', value['errors'][0])
 
     def test_cross_import_is_rejected(self):
-        (self.root / 'SigGolfCandidate' / 'Helper.lean').write_text('import SigGolfCandidateX.Helper\n')
+        (self.root / 'ShrincsGolfCandidate' / 'Helper.lean').write_text('import ShrincsGolfCandidateX.Helper\n')
         value = check(self.root)
         self.assertFalse(value['ok'])
         self.assertIn('outside the allowed modules', value['errors'][0])
 
     def test_symlink_and_archive_file_are_rejected(self):
-        (self.root / 'SigGolfCandidate' / 'Alias.lean').symlink_to('Helper.lean')
+        (self.root / 'ShrincsGolfCandidate' / 'Alias.lean').symlink_to('Helper.lean')
         (self.root / 'notes.zip').write_bytes(b'irrelevant')
         value = check(self.root)
         self.assertFalse(value['ok'])

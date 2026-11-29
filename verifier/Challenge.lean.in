@@ -1,8 +1,8 @@
-import SigGolf
+import ShrincsGolf
 
-namespace SigGolf.Challenge
+namespace ShrincsGolf.Challenge
 
-noncomputable def submission : SigGolf.Submission := sorry
+noncomputable def submission : ShrincsGolf.Submission := sorry
 
 theorem signature_bytes : submission.sizes.signature = {{S}} := sorry
 
@@ -15,6 +15,6 @@ theorem algorithm_bytes :
   (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
   (submission.image .verify).byteSize = {{A}} := sorry
 
-theorem certificate : SigGolf.Certificate submission {{C}} := sorry
+theorem certificate : ShrincsGolf.Certificate submission {{C}} := sorry
 
-end SigGolf.Challenge
+end ShrincsGolf.Challenge

@@ -1,4 +1,4 @@
-# shrincspl.us on Yukon
+# sig.golf on Yukon
 
 Design a stateless hash-based signature scheme and prove its security and resource
 bounds in Lean 4. Submit three RV64IM programs: keygen, sign, and verify. The Yukon

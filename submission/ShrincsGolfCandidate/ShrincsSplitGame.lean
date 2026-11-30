@@ -188,7 +188,7 @@ theorem realize_game (publicSeed : ShrincsSha2.Node) (seed key : BitVec 128)
   | none => simp
   | some forgery =>
       cases forgery with
-      | signature message signature =>
+      | mk message signature =>
           simp only [simulateQ_bind, realize_lift, ShrincsSplitSigning.realize_verify,
             ShrincsSecurityGame.checkForgery, rawPrograms,
             liftM_bind, liftM_pure, bind_map_left, bind_assoc, pure_bind, simulateQ_pure]

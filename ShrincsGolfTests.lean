@@ -1,4 +1,5 @@
 import ShrincsGolf
+import ShrincsGolfTests.ProgramSize
 
 namespace ShrincsGolf.Tests
 open OracleComp OracleComp.EvalDist OracleSpec Riscv RiscvZkvm.Rv64
@@ -30,17 +31,14 @@ example : BUDGET_KEYGEN = 395263 ∧ BUDGET_SIGN = 3744996 := by decide
 -- Check the public obligation, including the exponent and its normalization, rather
 -- than just the parameter values.
 example (submission : Submission) (h : submission.CompressionBudgets)
-    (secretKey : SecretKey) (program : Program)
-    (hp : program = .keygen ∨ program = .sign) (budget : Nat)
+    (secretKey : SecretKey) (program : Program) (budget : Nat)
     (hb : program.budget = some budget) :
     expectedValue (do let message ← ($ᵗ Message : ProbComp Message)
                       withRandomOracle (submission.honest secretKey message))
       (fun result => (2 : ENNReal) ^
         (16 * (result.compressions program : ℝ) / budget)) ≤ (2 : ENNReal) ^ 16 := by
   have bound := h secretKey program budget hb
-  rcases hp with rfl | rfl
-  · simpa [Program.tailParameter, COMPRESSION_TAIL_PARAMETER] using bound
-  · simpa [Program.tailParameter, COMPRESSION_TAIL_PARAMETER] using bound
+  simpa [COMPRESSION_TAIL_PARAMETER] using bound
 
 -- The absolute limit still constrains every program and input, including failures.
 example (submission : Submission) (h : submission.Termination)
@@ -196,7 +194,7 @@ private def signQuery (request : Message) :
 private def repeatHasher : Adversary toy.sizes := fun _ => do
   let _ ← hashQuery ⟨0, 0⟩
   let _ ← hashQuery ⟨0, 0⟩
-  return some (.signature 8 0)
+  return some ⟨8, 0⟩
 
 /-- One signing request, then the given forgery. -/
 private def signer (request : Message) (final : Option (Forgery toy.sizes)) :
@@ -373,18 +371,18 @@ private def check (label : String) (condition : Bool) : IO Unit :=
   check "failed signing adds no returned pair" (!decide (log.Contains 5 0))
   check "signature replays excluded by exact pair"
     (decide (log.Contains 7 9) && !decide (log.Contains 7 10))
-  check "direct final verification charged" (judge toy log (.signature 8 0) == (true, 1))
-  check "new signature on a signed message can win" (judge toy log (.signature 7 10) == (true, 1))
-  check "signature replay loses despite acceptance" (judge toy log (.signature 7 9) == (false, 1))
-  check "failed signing does not disqualify a later forgery" (judge toy log (.signature 5 0) == (true, 1))
-  check "invalid direct signature loses" (judge messageEcho [] (.signature 7 8) == (false, 0))
+  check "direct final verification charged" (judge toy log ⟨8, 0⟩ == (true, 1))
+  check "new signature on a signed message can win" (judge toy log ⟨7, 10⟩ == (true, 1))
+  check "signature replay loses despite acceptance" (judge toy log ⟨7, 9⟩ == (false, 1))
+  check "failed signing does not disqualify a later forgery" (judge toy log ⟨5, 0⟩ == (true, 1))
+  check "invalid direct signature loses" (judge messageEcho [] ⟨7, 8⟩ == (false, 0))
   -- The adversary's oracles, counting hash calls and logging message-only requests.
   let ((outcome, played), calls) := interact toy repeatHasher
   check "attacker hash queries are charged and nothing is logged"
-    ((outcome matches some (.signature 8 _)) && calls == 2 && played.isEmpty)
+    ((outcome matches some ⟨8, _⟩) && calls == 2 && played.isEmpty)
   let ((quit, _), quitCalls) := interact toy quitter
   check "giving up submits nothing and costs nothing" (quit.isNone && quitCalls == 0)
-  let ((_, signed), signCalls) := interact toy (signer 7 (some (.signature 8 0)))
+  let ((_, signed), signCalls) := interact toy (signer 7 (some ⟨8, 0⟩))
   let loggedSeven := match signed with | [entry] => entry.1 == 7 && entry.2 == some 0 | _ => false
   check "signing is logged and its work is charged" (signCalls == 1 && loggedSeven)
   let ((_, echoed), _) := interact messageEcho (signer 0xa5 none)
@@ -394,7 +392,7 @@ private def check (label : String) (condition : Bool) : IO Unit :=
   let loggedFailure := match denied with | [entry] => entry.2.isNone | _ => false
   check "failed signing is logged as a failure and retains its cost" (deniedCalls == 1 && loggedFailure)
   let (won, gameCalls) : Bool × Nat := Id.run (simulateQ fixedCounted
-    (toy.game (signer 7 (some (.signature 8 0))))).run
+    (toy.game (signer 7 (some ⟨8, 0⟩)))).run
   check "game counts keygen, signing, and direct verification" (won && gameCalls == 3)
   -- Loading and outputs.
   let state := initialState toy .verify (0x34, 0x56, 0x78)

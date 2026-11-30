@@ -160,9 +160,11 @@ signatures are ranked by the sum `A` of the keygen, sign, and verify image sizes
 Each image counts `4 × instruction count + embedded-data bytes`, including data
 repeated across images. Source files, proofs and runtime memory do not count.
 
-Each image is below `2^20` bytes, so `A < 3 × 2^20 < 2^26`; the fields cannot
-overlap. With `S ≤ 2^14`, the score is below `2^41`, safely within the exact JSON
-integer range. Equal `S` and `A` remain tied; verification cycles do not break ties.
+Each image is below `2^20` bytes, so `A < 3 × 2^20 < 2^22`; 22 bits suffice.
+The established 26-bit field is retained to preserve the score encoding, and the
+fields cannot overlap. With `S ≤ 2^14`, the score is below `2^41`, safely within
+the exact JSON integer range. Equal `S` and `A` remain tied; verification cycles
+do not break ties.
 The verifier requires a kernel-checked `algorithm_bytes` theorem matching claim `A`
 to these exact images, in addition to the correctness certificate.
 

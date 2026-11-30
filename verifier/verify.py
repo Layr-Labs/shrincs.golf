@@ -29,7 +29,7 @@ from fetch import FetchError, fetch_pr
 HERE = Path(__file__).resolve().parent
 TRUSTED = HERE.parent
 LOG_CAP = 4 * 1024 * 1024
-WALL_SECONDS = 4 * 3600
+WALL_SECONDS = 600 * 60
 MEMORY_BYTES = 24 * 1024**3
 
 

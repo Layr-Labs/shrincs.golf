@@ -113,8 +113,8 @@ The manual [`benchmark.yml`](.github/workflows/benchmark.yml) workflow runs on
 `blacksmith-16vcpu-ubuntu-2404` with 64 GB RAM. It uses `scripts/blacksmith.sh`
 to boot a checksum-pinned Ubuntu 26.04 KVM guest with 12 vCPUs and 32 GB RAM.
 Verification runs as an unprivileged user under `/srv`, with Landlock and systemd
-isolation, no network access, and limits of four hours, 24 GiB, and two CPUs.
-The job allows five hours, retains verifier logs and the guest console as artifacts,
+isolation, no network access, and limits of ten hours, 24 GiB, and two CPUs.
+The job allows eleven hours, retains verifier logs and the guest console as artifacts,
 and stops the VM on success or failure.
 
 The shared build cache contains elan/toolchains, the `.lake` dependency and build

@@ -7,7 +7,7 @@ jobs:
   benchmark:
     # 64 GB host: 32 GB for the isolated verifier VM, with host headroom.
     runs-on: blacksmith-16vcpu-ubuntu-2404
-    timeout-minutes: 300
+    timeout-minutes: 660
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

@@ -24,12 +24,56 @@ def cycles (tree : Fin 10) : Nat := if tree.val < 9 then 52 else 33
 
 shrincs_block first := pathRun {} ShrincsMachine.signImage 7268 100 5648 (entry 0)
 
+-- Each case of `frame` is executed once; `frame` only looks the results up.
+shrincs_block frame_run_0 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨0, by decide⟩) 100 5648 (entry ⟨0, by decide⟩)
+shrincs_block frame_run_1 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨1, by decide⟩) 100 5648 (entry ⟨1, by decide⟩)
+shrincs_block frame_run_2 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨2, by decide⟩) 100 5648 (entry ⟨2, by decide⟩)
+shrincs_block frame_run_3 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨3, by decide⟩) 100 5648 (entry ⟨3, by decide⟩)
+shrincs_block frame_run_4 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨4, by decide⟩) 100 5648 (entry ⟨4, by decide⟩)
+shrincs_block frame_run_5 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨5, by decide⟩) 100 5648 (entry ⟨5, by decide⟩)
+shrincs_block frame_run_6 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨6, by decide⟩) 100 5648 (entry ⟨6, by decide⟩)
+shrincs_block frame_run_7 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨7, by decide⟩) 100 5648 (entry ⟨7, by decide⟩)
+shrincs_block frame_run_8 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨8, by decide⟩) 100 5648 (entry ⟨8, by decide⟩)
+shrincs_block frame_run_9 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨9, by decide⟩) 100 5648 (entry ⟨9, by decide⟩)
+
+def frame_results : List Result := [
+  frame_run_0.res,
+  frame_run_1.res,
+  frame_run_2.res,
+  frame_run_3.res,
+  frame_run_4.res,
+  frame_run_5.res,
+  frame_run_6.res,
+  frame_run_7.res,
+  frame_run_8.res,
+  frame_run_9.res]
+
 def frame (tree : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.signImage (stop tree) 100 5648 (entry tree)).getD first.res
+  frame_results.getD (tree.val) first.res
 
 theorem computed (tree : Fin 10) :
     pathRun {} ShrincsMachine.signImage (stop tree) 100 5648 (entry tree) = some (frame tree) := by
-  fin_cases tree <;> rfl
+  fin_cases tree
+  · exact frame_run_0
+  · exact frame_run_1
+  · exact frame_run_2
+  · exact frame_run_3
+  · exact frame_run_4
+  · exact frame_run_5
+  · exact frame_run_6
+  · exact frame_run_7
+  · exact frame_run_8
+  · exact frame_run_9
 
 theorem frame_steps (tree : Fin 10) (s : MachineState) :
     Steps ShrincsMachine.signImage ((entry tree).toState s 5648)

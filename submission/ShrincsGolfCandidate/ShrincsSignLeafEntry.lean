@@ -9,12 +9,56 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
 shrincs_block firstSetup := pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry 0 0)
+-- Each case of `setup` is executed once; `setup` only looks the results up.
+shrincs_block setup_run_0 :=
+  pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry ⟨0, by decide⟩ 0)
+shrincs_block setup_run_1 :=
+  pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry ⟨1, by decide⟩ 0)
+shrincs_block setup_run_2 :=
+  pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry ⟨2, by decide⟩ 0)
+shrincs_block setup_run_3 :=
+  pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry ⟨3, by decide⟩ 0)
+shrincs_block setup_run_4 :=
+  pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry ⟨4, by decide⟩ 0)
+shrincs_block setup_run_5 :=
+  pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry ⟨5, by decide⟩ 0)
+shrincs_block setup_run_6 :=
+  pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry ⟨6, by decide⟩ 0)
+shrincs_block setup_run_7 :=
+  pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry ⟨7, by decide⟩ 0)
+shrincs_block setup_run_8 :=
+  pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry ⟨8, by decide⟩ 0)
+shrincs_block setup_run_9 :=
+  pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry ⟨9, by decide⟩ 0)
+
+def setup_results : List Result := [
+  setup_run_0.res,
+  setup_run_1.res,
+  setup_run_2.res,
+  setup_run_3.res,
+  setup_run_4.res,
+  setup_run_5.res,
+  setup_run_6.res,
+  setup_run_7.res,
+  setup_run_8.res,
+  setup_run_9.res]
+
 def setup (depth : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry depth 0)).getD firstSetup.res
+  setup_results.getD (depth.val) firstSetup.res
 
 theorem setup_computed (depth : Fin 10) :
     pathRun {} ShrincsMachine.signImage 8940 40 8512 (entry depth 0) = some (setup depth) := by
-  fin_cases depth <;> rfl
+  fin_cases depth
+  · exact setup_run_0
+  · exact setup_run_1
+  · exact setup_run_2
+  · exact setup_run_3
+  · exact setup_run_4
+  · exact setup_run_5
+  · exact setup_run_6
+  · exact setup_run_7
+  · exact setup_run_8
+  · exact setup_run_9
 
 theorem setup_steps (s : MachineState) (depth : Fin 10) :
     Steps ShrincsMachine.signImage ((entry depth 0).toState s 8512) 20 20 ((setup depth).toState s) := by
@@ -52,12 +96,56 @@ theorem initialized (s : MachineState) (depth : Fin 10) :
   fin_cases depth <;> exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
 shrincs_block firstCall := pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup 0).st
+-- Each case of `callSecret` is executed once; `callSecret` only looks the results up.
+shrincs_block callSecret_run_0 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup ⟨0, by decide⟩).st
+shrincs_block callSecret_run_1 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup ⟨1, by decide⟩).st
+shrincs_block callSecret_run_2 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup ⟨2, by decide⟩).st
+shrincs_block callSecret_run_3 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup ⟨3, by decide⟩).st
+shrincs_block callSecret_run_4 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup ⟨4, by decide⟩).st
+shrincs_block callSecret_run_5 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup ⟨5, by decide⟩).st
+shrincs_block callSecret_run_6 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup ⟨6, by decide⟩).st
+shrincs_block callSecret_run_7 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup ⟨7, by decide⟩).st
+shrincs_block callSecret_run_8 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup ⟨8, by decide⟩).st
+shrincs_block callSecret_run_9 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup ⟨9, by decide⟩).st
+
+def callSecret_results : List Result := [
+  callSecret_run_0.res,
+  callSecret_run_1.res,
+  callSecret_run_2.res,
+  callSecret_run_3.res,
+  callSecret_run_4.res,
+  callSecret_run_5.res,
+  callSecret_run_6.res,
+  callSecret_run_7.res,
+  callSecret_run_8.res,
+  callSecret_run_9.res]
+
 def callSecret (depth : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup depth).st).getD firstCall.res
+  callSecret_results.getD (depth.val) firstCall.res
 
 theorem call_computed (depth : Fin 10) :
     pathRun {} ShrincsMachine.signImage 7832 20 8940 (setup depth).st = some (callSecret depth) := by
-  fin_cases depth <;> rfl
+  fin_cases depth
+  · exact callSecret_run_0
+  · exact callSecret_run_1
+  · exact callSecret_run_2
+  · exact callSecret_run_3
+  · exact callSecret_run_4
+  · exact callSecret_run_5
+  · exact callSecret_run_6
+  · exact callSecret_run_7
+  · exact callSecret_run_8
+  · exact callSecret_run_9
 
 theorem call_steps (s : MachineState) (depth : Fin 10) :
     Steps ShrincsMachine.signImage ((setup depth).toState s) 12 12 ((callSecret depth).toState s) := by

@@ -12,12 +12,80 @@ def entry (d : Fin 16) : SymState :=
   { SymState.init with regs := regs.set .x25 (.c (BitVec.ofNat 64 d.val)) }
 def stop (d : Fin 16) : Word := if d.val = 15 then 6960 else 7136
 shrincs_block first := pathRun {} ShrincsMachine.signImage 7136 1 7132 (entry 0)
+-- Each case of `branch` is executed once; `branch` only looks the results up.
+shrincs_block branch_run_0 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨0, by decide⟩) 1 7132 (entry ⟨0, by decide⟩)
+shrincs_block branch_run_1 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨1, by decide⟩) 1 7132 (entry ⟨1, by decide⟩)
+shrincs_block branch_run_2 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨2, by decide⟩) 1 7132 (entry ⟨2, by decide⟩)
+shrincs_block branch_run_3 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨3, by decide⟩) 1 7132 (entry ⟨3, by decide⟩)
+shrincs_block branch_run_4 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨4, by decide⟩) 1 7132 (entry ⟨4, by decide⟩)
+shrincs_block branch_run_5 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨5, by decide⟩) 1 7132 (entry ⟨5, by decide⟩)
+shrincs_block branch_run_6 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨6, by decide⟩) 1 7132 (entry ⟨6, by decide⟩)
+shrincs_block branch_run_7 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨7, by decide⟩) 1 7132 (entry ⟨7, by decide⟩)
+shrincs_block branch_run_8 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨8, by decide⟩) 1 7132 (entry ⟨8, by decide⟩)
+shrincs_block branch_run_9 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨9, by decide⟩) 1 7132 (entry ⟨9, by decide⟩)
+shrincs_block branch_run_10 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨10, by decide⟩) 1 7132 (entry ⟨10, by decide⟩)
+shrincs_block branch_run_11 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨11, by decide⟩) 1 7132 (entry ⟨11, by decide⟩)
+shrincs_block branch_run_12 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨12, by decide⟩) 1 7132 (entry ⟨12, by decide⟩)
+shrincs_block branch_run_13 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨13, by decide⟩) 1 7132 (entry ⟨13, by decide⟩)
+shrincs_block branch_run_14 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨14, by decide⟩) 1 7132 (entry ⟨14, by decide⟩)
+shrincs_block branch_run_15 :=
+  pathRun {} ShrincsMachine.signImage (stop ⟨15, by decide⟩) 1 7132 (entry ⟨15, by decide⟩)
+
+def branch_results : List Result := [
+  branch_run_0.res,
+  branch_run_1.res,
+  branch_run_2.res,
+  branch_run_3.res,
+  branch_run_4.res,
+  branch_run_5.res,
+  branch_run_6.res,
+  branch_run_7.res,
+  branch_run_8.res,
+  branch_run_9.res,
+  branch_run_10.res,
+  branch_run_11.res,
+  branch_run_12.res,
+  branch_run_13.res,
+  branch_run_14.res,
+  branch_run_15.res]
+
 def branch (d : Fin 16) : Result :=
-  (pathRun {} ShrincsMachine.signImage (stop d) 1 7132 (entry d)).getD first.res
+  branch_results.getD (d.val) first.res
 
 theorem computed (d : Fin 16) :
     pathRun {} ShrincsMachine.signImage (stop d) 1 7132 (entry d) = some (branch d) := by
-  fin_cases d <;> rfl
+  fin_cases d
+  · exact branch_run_0
+  · exact branch_run_1
+  · exact branch_run_2
+  · exact branch_run_3
+  · exact branch_run_4
+  · exact branch_run_5
+  · exact branch_run_6
+  · exact branch_run_7
+  · exact branch_run_8
+  · exact branch_run_9
+  · exact branch_run_10
+  · exact branch_run_11
+  · exact branch_run_12
+  · exact branch_run_13
+  · exact branch_run_14
+  · exact branch_run_15
 
 theorem branch_steps (s : MachineState) (d : Fin 16) :
     Steps ShrincsMachine.signImage ((entry d).toState s 7132) 1 1 ((branch d).toState s) := by

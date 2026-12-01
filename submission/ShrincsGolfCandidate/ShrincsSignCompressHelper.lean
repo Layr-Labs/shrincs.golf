@@ -116,12 +116,56 @@ def returnEntry (depth : Fin 10) : SymState :=
   let regs := (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth-1312)))).set .x1 (.c 9248)
   { SymState.init with regs := regs }
 shrincs_block firstReturn := pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry 0)
+-- Each case of `returnNode` is executed once; `returnNode` only looks the results up.
+shrincs_block returnNode_run_0 :=
+  pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry ⟨0, by decide⟩)
+shrincs_block returnNode_run_1 :=
+  pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry ⟨1, by decide⟩)
+shrincs_block returnNode_run_2 :=
+  pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry ⟨2, by decide⟩)
+shrincs_block returnNode_run_3 :=
+  pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry ⟨3, by decide⟩)
+shrincs_block returnNode_run_4 :=
+  pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry ⟨4, by decide⟩)
+shrincs_block returnNode_run_5 :=
+  pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry ⟨5, by decide⟩)
+shrincs_block returnNode_run_6 :=
+  pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry ⟨6, by decide⟩)
+shrincs_block returnNode_run_7 :=
+  pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry ⟨7, by decide⟩)
+shrincs_block returnNode_run_8 :=
+  pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry ⟨8, by decide⟩)
+shrincs_block returnNode_run_9 :=
+  pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry ⟨9, by decide⟩)
+
+def returnNode_results : List Result := [
+  returnNode_run_0.res,
+  returnNode_run_1.res,
+  returnNode_run_2.res,
+  returnNode_run_3.res,
+  returnNode_run_4.res,
+  returnNode_run_5.res,
+  returnNode_run_6.res,
+  returnNode_run_7.res,
+  returnNode_run_8.res,
+  returnNode_run_9.res]
+
 def returnNode (depth : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry depth)).getD firstReturn.res
+  returnNode_results.getD (depth.val) firstReturn.res
 
 theorem return_computed (depth : Fin 10) :
     pathRun {} ShrincsMachine.signImage 9248 300 8292 (returnEntry depth) = some (returnNode depth) := by
-  fin_cases depth <;> rfl
+  fin_cases depth
+  · exact returnNode_run_0
+  · exact returnNode_run_1
+  · exact returnNode_run_2
+  · exact returnNode_run_3
+  · exact returnNode_run_4
+  · exact returnNode_run_5
+  · exact returnNode_run_6
+  · exact returnNode_run_7
+  · exact returnNode_run_8
+  · exact returnNode_run_9
 
 def afterHash (depth : Fin 10) (s : MachineState) (a : BitVec 256) : MachineState :=
   writeHash ((frame depth).toState s) a

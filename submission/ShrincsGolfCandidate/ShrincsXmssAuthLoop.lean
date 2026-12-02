@@ -11,8 +11,8 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 5600)
-    (hsp : s.getReg .x2 = 16776000) : ShrincsForsAuthLoad.entry.toState s 5600 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 5216)
+    (hsp : s.getReg .x2 = 16776000) : ShrincsForsAuthLoad.entry.toState s 5216 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [ShrincsForsAuthLoad.entry, SymState.toState, SymState.init,
@@ -31,15 +31,15 @@ theorem execute_loop (n fuel base level : Nat) (s : MachineState)
       have hl : level < 9 := by omega
       have hs := safe_at_level base level s hl hinv hsize halign
       have hc := cost_bounds s
-      have hp : s.pc = 5600 := by simpa [show level ≠ 9 by omega] using hinv.pc
-      have hsplit : fuel - (261 + cost s) + 261 + cost s = fuel := by omega
-      have hone := execute_iteration s hs.1 hs.2 (fuel - (261 + cost s))
+      have hp : s.pc = 5216 := by simpa [show level ≠ 9 by omega] using hinv.pc
+      have hsplit : fuel - (253 + cost s) + 253 + cost s = fuel := by omega
+      have hone := execute_iteration s hs.1 hs.2 (fuel - (253 + cost s))
       rw [entry_eq s hp hinv.stack, hsplit] at hone
       rw [hone]
       unfold run
       congr 1
       funext answer
-      rw [ih (fuel - (261 + cost s)) (level+1) (afterIteration s answer)
+      rw [ih (fuel - (253 + cost s)) (level+1) (afterIteration s answer)
         (by omega) (by omega) (next_invariant base level s answer hl hinv)]
 
 theorem execute_nine (fuel base : Nat) (s : MachineState)

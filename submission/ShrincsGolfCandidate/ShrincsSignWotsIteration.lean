@@ -50,7 +50,7 @@ theorem chain_pointer (hash : Hash) (s : MachineState) (i : Fin 35)
 
 theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776424+i.val))).toNat ≤ 15)
-    (hp : s.pc = 5544) (hsp : s.getReg .x2 = 16776128)
+    (hp : s.pc = 5444) (hsp : s.getReg .x2 = 16776128)
     (hc : s.getReg .x19 = BitVec.ofNat 64 i.val) (hb : s.getReg .x23 = 16776424)
     (hl : s.getReg .x26 = 35) (hptr : (s.getReg .x21).toNat+560 ≤ 6000)
     (halign : (s.getReg .x21).toNat % 8 = 0) (fuel : Nat) :

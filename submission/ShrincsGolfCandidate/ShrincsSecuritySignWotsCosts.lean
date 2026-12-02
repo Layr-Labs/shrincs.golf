@@ -26,7 +26,7 @@ private theorem sign_price (s : MachineState) (i : Fin 35) (hd : (s.getByte (Bit
   unfold blocks cycles steps ShrincsSignWotsChainBody.cycles ShrincsSignWotsChainBody.steps
   split <;> omega
 
-private theorem sign_one (h : Hash) (s : MachineState) (i : Fin 35) (hs : Invariant i.val s) (hp : s.pc = 5544) (more : Nat) :
+private theorem sign_one (h : Hash) (s : MachineState) (i : Fin 35) (hs : Invariant i.val s) (hp : s.pc = 5444) (more : Nat) :
     let hd := hs.digits i
     blocks s i hd + calls h (execute ShrincsMachine.signImage more (result h s i hd)) ≤
       calls h (execute ShrincsMachine.signImage (more+steps s i hd) s) := by
@@ -36,7 +36,7 @@ private theorem sign_one (h : Hash) (s : MachineState) (i : Fin 35) (hs : Invari
   exact lower h ShrincsMachine.signImage s (result h s i hd) (steps s i hd) (cycles s i hd) (blocks s i hd) (blocks s i hd) more hv (sign_price s i hd).le
 
 theorem sign_loop (h : Hash) (n i : Nat) (s : MachineState) (d : Fin 35 → Nat)
-    (hs : Invariant i s) (hp : s.pc = 5544) (hn : i+n ≤ 35)
+    (hs : Invariant i s) (hp : s.pc = 5444) (hn : i+n ≤ 35)
     (hd : ∀ j : Fin 35, (s.getByte (BitVec.ofNat 64 (16776424+j.val))).toNat = d j)
     (fuel : Nat) (hf : 12949*n ≤ fuel) :
     sum (fun j => 1+(d j)) n i + calls h (execute ShrincsMachine.signImage (fuel-(run h n i s).steps) (run h n i s).state) ≤
@@ -62,9 +62,9 @@ theorem sign_loop (h : Hash) (n i : Nat) (s : MachineState) (d : Fin 35 → Nat)
     by_cases hz : n=0
     · subst n
       simpa only [sum,run,Nat.add_zero,Nat.sub_zero,j,t] using h1
-    · have ht : t.pc = 5544 := by
+    · have ht : t.pc = 5444 := by
         rw [show t.pc = ShrincsSignWotsStore.stop j from ShrincsSignWotsIteration.result_pc h s j hj]
-        change (if i = 34 then _ else 5544#64) = 5544
+        change (if i = 34 then _ else 5444#64) = 5444
         exact if_neg (by omega)
       have hnext := ShrincsSignWotsInvariant.next h s j hj hs
       have hdnext (k : Fin 35) : (t.getByte (BitVec.ofNat 64 (16776424+k.val))).toNat = d k :=
@@ -84,7 +84,7 @@ private theorem recover_price (s : MachineState) (i : Fin 35) (hd : (s.getByte (
   unfold blocks cycles steps ShrincsSignWotsRecoveryChainBody.cycles ShrincsSignWotsRecoveryChainBody.steps
   split <;> omega
 
-private theorem recover_one (h : Hash) (s : MachineState) (i : Fin 35) (hs : Invariant i.val s) (hp : s.pc = 5824) (more : Nat) :
+private theorem recover_one (h : Hash) (s : MachineState) (i : Fin 35) (hs : Invariant i.val s) (hp : s.pc = 5724) (more : Nat) :
     let hd := hs.digits i
     blocks s i hd + calls h (execute ShrincsMachine.signImage more (result h s i hd)) ≤
       calls h (execute ShrincsMachine.signImage (more+steps s i hd) s) := by
@@ -94,7 +94,7 @@ private theorem recover_one (h : Hash) (s : MachineState) (i : Fin 35) (hs : Inv
   exact lower h ShrincsMachine.signImage s (result h s i hd) (steps s i hd) (cycles s i hd) (blocks s i hd) (blocks s i hd) more hv (recover_price s i hd).le
 
 theorem recover_loop (h : Hash) (n i : Nat) (s : MachineState) (d : Fin 35 → Nat)
-    (hs : Invariant i s) (hp : s.pc = 5824) (hn : i+n ≤ 35)
+    (hs : Invariant i s) (hp : s.pc = 5724) (hn : i+n ≤ 35)
     (hd : ∀ j : Fin 35, (s.getByte (BitVec.ofNat 64 (16776344+j.val))).toNat = d j)
     (fuel : Nat) (hf : 12150*n ≤ fuel) :
     sum (fun j => 15-(d j)) n i + calls h (execute ShrincsMachine.signImage (fuel-(run h n i s).steps) (run h n i s).state) ≤
@@ -120,9 +120,9 @@ theorem recover_loop (h : Hash) (n i : Nat) (s : MachineState) (d : Fin 35 → N
     by_cases hz : n=0
     · subst n
       simpa only [sum,run,Nat.add_zero,Nat.sub_zero,j,t] using h1
-    · have ht : t.pc = 5824 := by
+    · have ht : t.pc = 5724 := by
         rw [show t.pc = ShrincsSignWotsRecoveryStore.nextPc j from ShrincsSignWotsRecoveryIteration.result_pc h s j hj]
-        change (if i = 34 then _ else 5824#64) = 5824
+        change (if i = 34 then _ else 5724#64) = 5724
         exact if_neg (by omega)
       have hnext := ShrincsSignWotsRecoveryInvariant.next h s j hj hs
       have hdnext (k : Fin 35) : (t.getByte (BitVec.ofNat 64 (16776344+k.val))).toNat = d k :=

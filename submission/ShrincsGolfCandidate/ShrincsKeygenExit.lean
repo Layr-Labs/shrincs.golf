@@ -1,36 +1,37 @@
 import ShrincsGolfCandidate.ShrincsKeygenTreeExecution
 
-/-! Store the generated public root, restore the outer frame, and halt. -/
+/-! Store the generated public root and halt. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenExit
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def outputCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 10 |>.take 6
-shrincs_block output := symRun { noAlias := true } outputCode 4136 6
+def outputCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 5 |>.take 3
+shrincs_block output := symRun { noAlias := true } outputCode 4116 3
 
-private theorem output_code : CodeAt ShrincsMachine.keygenImage 4136 outputCode := by
+private theorem output_code : CodeAt ShrincsMachine.keygenImage 4116 outputCode := by
   unfold CodeAt outputCode
   decide
 
-theorem output_steps (s : MachineState) (hp : s.pc = 4136)
+theorem output_steps (s : MachineState) (hp : s.pc = 4116)
     (hsp : s.getReg .x2 = 16777200) :
-    Steps ShrincsMachine.keygenImage s 6 6 (output.res.toState s) := by
+    Steps ShrincsMachine.keygenImage s 3 3 (output.res.toState s) := by
   apply symRun_sound output output_code s hp
   simp [Result.obligs, Oblig.all_iff, output.res, Oblig.holds, Addr.eval,
     E.eval, hsp, accessValid, rangeValid, MEMORY_BYTES]
 
-theorem output_result (s : MachineState) (hsp : s.getReg .x2 = 16777200)
-    (hret : s.getMem 16777208#64 = 4104) :
-    (output.res.toState s).pc = 4104 ∧ (output.res.toState s).getReg .x10 = 0 := by
+theorem output_result (s : MachineState) :
+    (output.res.toState s).pc = 4128 ∧ (output.res.toState s).getReg .x10 = 0 := by
   constructor
-  · simp [Result.toState, SymState.toState, output.res, E.eval, BinOp.eval, memEval, hsp, hret]
+  · first
+    | rfl
+    | simp [Result.toState, SymState.toState, output.res, E.eval, BinOp.eval]
   · rfl
 
-shrincs_block haltStub := pathRun {} ShrincsMachine.keygenImage 0 2 4104 SymState.init
+shrincs_block haltStub := pathRun {} ShrincsMachine.keygenImage 0 2 4128 SymState.init
 
-theorem halt_steps (s : MachineState) (hp : s.pc = 4104) :
+theorem halt_steps (s : MachineState) (hp : s.pc = 4128) :
     Steps ShrincsMachine.keygenImage s 1 1 (haltStub.res.toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.keygenImage 0 s _ _ _ _
     haltStub (by simp [haltStub.res, Oblig.holds])).1
@@ -50,14 +51,14 @@ theorem halt_execute (s : MachineState) (fuel : Nat) :
 
 def terminalState (s : MachineState) : MachineState := haltStub.res.toState (output.res.toState s)
 
-theorem execute_exit (s : MachineState) (hp : s.pc = 4136)
-    (hsp : s.getReg .x2 = 16777200) (hret : s.getMem 16777208#64 = 4104) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+8) s =
-      pure { exit := .success, state := terminalState s, cycles := 8, compressions := 0 } := by
-  have hr := output_result s hsp hret
-  have hall : Steps ShrincsMachine.keygenImage s 7 7 (terminalState s) :=
+theorem execute_exit (s : MachineState) (hp : s.pc = 4116)
+    (hsp : s.getReg .x2 = 16777200) (fuel : Nat) :
+    execute ShrincsMachine.keygenImage (fuel+5) s =
+      pure { exit := .success, state := terminalState s, cycles := 5, compressions := 0 } := by
+  have hr := output_result s
+  have hall : Steps ShrincsMachine.keygenImage s 4 4 (terminalState s) :=
     (output_steps s hp hsp).trans (halt_steps (output.res.toState s) hr.1)
-  rw [show fuel+8 = (fuel+1)+7 by omega, hall.execute]
+  rw [show fuel+5 = (fuel+1)+4 by omega, hall.execute]
   unfold terminalState
   rw [halt_execute, hr.2]
   simp [Execution.charge]

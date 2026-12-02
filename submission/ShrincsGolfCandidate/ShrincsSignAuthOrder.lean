@@ -6,32 +6,32 @@ open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 
-shrincs_block choose := symRun {} [0xdc0800e3] 7780 1
+shrincs_block choose := symRun {} [0xf8080ae3] 7128 1
 
-theorem choose_steps (s : MachineState) (hp : s.pc = 7780) :
+theorem choose_steps (s : MachineState) (hp : s.pc = 7128) :
     Steps ShrincsMachine.signImage s 1 1 (choose.res.toState s) := by
   apply symRun_sound choose
-    (show CodeAt ShrincsMachine.signImage 7780 [0xdc0800e3] from by unfold CodeAt; decide) s hp
+    (show CodeAt ShrincsMachine.signImage 7128 [0xf8080ae3] from by unfold CodeAt; decide) s hp
   simp [Result.obligs, choose.res, Oblig.all]
 
 theorem choose_pc (s : MachineState) :
-    (choose.res.toState s).pc = if s.getReg .x16 = 0 then 7204 else 7784 := by
+    (choose.res.toState s).pc = if s.getReg .x16 = 0 then 7020 else 7132 := by
   simp [choose.res, Result.toState, SymState.toState, E.eval, CmpOp.eval]
 
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16775840) }
 
-shrincs_block evenOrder := pathRun {} ShrincsMachine.signImage 7364 50 7204 entry
-shrincs_block oddOrder := pathRun {} ShrincsMachine.signImage 7364 50 7784 entry
+shrincs_block evenOrder := pathRun {} ShrincsMachine.signImage 7036 50 7020 entry
+shrincs_block oddOrder := pathRun {} ShrincsMachine.signImage 7036 50 7132 entry
 
 theorem even_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 7204) 40 40 (evenOrder.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 7364 s _ _ _ _
+    Steps ShrincsMachine.signImage (entry.toState s 7020) 4 4 (evenOrder.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 7036 s _ _ _ _
     evenOrder (by simp [evenOrder.res, Oblig.holds])).1
 
 theorem odd_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 7784) 41 41 (oddOrder.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 7364 s _ _ _ _
+    Steps ShrincsMachine.signImage (entry.toState s 7132) 5 5 (oddOrder.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 7036 s _ _ _ _
     oddOrder (by simp [oddOrder.res, Oblig.holds])).1
 
 shrincs_expr evenWord0 :=
@@ -51,12 +51,7 @@ theorem swapped_word0 (s : MachineState) :
   change (evenOrder.res.toState s).getMem 16775992#64 = evenWord0.res.eval s at he
   change (oddOrder.res.toState s).getMem 16776008#64 = oddWord2.res.eval s at ho
   rw [he, ho]
-  norm_num [evenWord0.res, oddWord2.res, E.eval, BinOp.eval, UnOp.eval,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  rfl
 
 shrincs_expr evenWord1 :=
   ((readMem {} ⟨none, 16776000⟩ evenOrder.res.st.mem).getD (.c 0, [])).1
@@ -75,12 +70,7 @@ theorem swapped_word1 (s : MachineState) :
   change (evenOrder.res.toState s).getMem 16776000#64 = evenWord1.res.eval s at he
   change (oddOrder.res.toState s).getMem 16776016#64 = oddWord3.res.eval s at ho
   rw [he, ho]
-  norm_num [evenWord1.res, oddWord3.res, E.eval, BinOp.eval, UnOp.eval,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  rfl
 
 shrincs_expr evenWord2 :=
   ((readMem {} ⟨none, 16776008⟩ evenOrder.res.st.mem).getD (.c 0, [])).1
@@ -99,12 +89,7 @@ theorem swapped_word2 (s : MachineState) :
   change (evenOrder.res.toState s).getMem 16776008#64 = evenWord2.res.eval s at he
   change (oddOrder.res.toState s).getMem 16775992#64 = oddWord0.res.eval s at ho
   rw [he, ho]
-  norm_num [evenWord2.res, oddWord0.res, E.eval, BinOp.eval, UnOp.eval,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  rfl
 
 shrincs_expr evenWord3 :=
   ((readMem {} ⟨none, 16776016⟩ evenOrder.res.st.mem).getD (.c 0, [])).1
@@ -123,12 +108,7 @@ theorem swapped_word3 (s : MachineState) :
   change (evenOrder.res.toState s).getMem 16776016#64 = evenWord3.res.eval s at he
   change (oddOrder.res.toState s).getMem 16776000#64 = oddWord1.res.eval s at ho
   rw [he, ho]
-  norm_num [evenWord3.res, oddWord1.res, E.eval, BinOp.eval, UnOp.eval,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  rfl
 
 /-- The two 128-bit child slots are exchanged, byte for byte. -/
 theorem swapped_children (s : MachineState) :

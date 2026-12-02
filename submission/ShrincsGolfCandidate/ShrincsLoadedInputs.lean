@@ -89,6 +89,19 @@ theorem payload_loaded (message : Message) (pk : PublicKey) (signature : Bytes 5
   simp (disch := decide) only [BitVec.extractLsb'_append_extractLsb'_eq_extractLsb',
     BitVec.extractLsb'_eq_self]
 
+/-- The fresh stack above the loaded inputs is still zero. -/
+theorem zero_frame (message : Message) (pk : PublicKey) (signature : Bytes 5776) :
+    ShrincsVerifyEntry.ZeroFrame (loaded message pk signature) := by
+  intro k hk
+  rw [loaded_memory]
+  rw [write_outside (bytes signature) _ 224 (16776424 + 8 * k)
+    (by simp [bytes]) (by omega) (Or.inr (by simp [bytes]; omega))]
+  rw [write_outside (bytes pk) _ 160 (16776424 + 8 * k)
+    (by simp [bytes]) (by omega) (Or.inr (by simp [bytes]; omega))]
+  rw [write_outside (bytes message) _ 192 (16776424 + 8 * k)
+    (by simp [bytes]) (by omega) (Or.inr (by simp [bytes]; omega))]
+  rfl
+
 def inputQuery (message : Message) (pk : PublicKey) (signature : Bytes 5776) : Query :=
   ShrincsOracleWire.encode (n := 80) 3
     (message ++ pk ++ 0x2f2e2d2c2b2a29282726252423222120#128 ++ signature.extractLsb' 0 128)
@@ -101,12 +114,13 @@ theorem query_loaded (message : Message) (pk : PublicKey) (signature : Bytes 577
 /-- First HASH request expressed directly in submission inputs, with exact
 charges and an arbitrary continuation. -/
 theorem execute_inputs (message : Message) (pk : PublicKey) (signature : Bytes 5776) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 998) (loaded message pk signature) = (do
+    execute ShrincsMachine.verifyImage (fuel + 596) (loaded message pk signature) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (inputQuery message pk signature)
-      (fun r : Execution => r.charge 1597 2) <$>
+      (fun r : Execution => r.charge 1195 2) <$>
         execute ShrincsMachine.verifyImage fuel
           (writeHash (ShrincsVerifyEntry.prepare.res.toState (loaded message pk signature)) answer)) := by
-  have h := ShrincsVerifyEntry.initial_execute_digest (message, pk, signature) fuel
+  have h := ShrincsVerifyEntry.initial_execute_digest (message, pk, signature)
+    (zero_frame message pk signature) fuel
   have q := query_loaded message pk signature
   change ShrincsVerifyEntry.digestQuery
       (initialState ShrincsMachine.submission .verify (message, pk, signature)) =

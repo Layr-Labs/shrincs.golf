@@ -20,7 +20,7 @@ def run (hash : Hash) : Nat → Nat → MachineState → Trace
     if h : i < 15 then
       let j : Fin 15 := ⟨i, h⟩
       let rest := run hash n (i+1) (nextState hash s j)
-      ⟨rest.state, advanceCost j+72+rest.steps, 371+advanceCost j+rest.cycles⟩
+      ⟨rest.state, advanceCost j+73+rest.steps, 372+advanceCost j+rest.cycles⟩
     else ⟨s, 0, 0⟩
 
 theorem costs (i : Fin 15) : advanceCost i ≤ 5 := by
@@ -42,10 +42,10 @@ private theorem execute_one (hash : Hash) (s : MachineState) (i : Fin 15)
     (hs : Invariant i.val s) (hp : s.pc = 5624) (fuel : Nat) (hf : 807 ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel-(advanceCost i+72)) (nextState hash s i))).charge (371+advanceCost i) 1 := by
+        (fuel-(advanceCost i+73)) (nextState hash s i))).charge (372+advanceCost i) 1 := by
   have hc := costs i
-  have he := execute_step s i (fuel-(advanceCost i+72))
-  rw [start_eq s i hs hp, show fuel-(advanceCost i+72)+advanceCost i+72 = fuel by omega] at he
+  have he := execute_step s i (fuel-(advanceCost i+73))
+  rw [start_eq s i hs hp, show fuel-(advanceCost i+73)+advanceCost i+73 = fuel by omega] at he
   rw [he]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
   rfl
@@ -76,7 +76,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
         have hj : j.val = i := rfl
         omega
       have hr := ih (i+1) (nextState hash s j) (by omega)
-        (next_invariant s j _) hp' (fuel-(advanceCost j+72)) (by omega)
+        (next_invariant s j _) hp' (fuel-(advanceCost j+73)) (by omega)
       rw [hr, charge_charge]
       rw [Nat.sub_sub]
       rw [show 1+n = n+1 by omega]

@@ -9,16 +9,16 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-private theorem call_entry_eq (s : MachineState) (depth : Fin 10) (hp : s.pc = 8640)
+private theorem call_entry_eq (s : MachineState) (depth : Fin 10) (hp : s.pc = 8268)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) :
-    (ShrincsSignPairCall.entry depth).toState s 8640 = s := by
+    (ShrincsSignPairCall.entry depth).toState s 8268 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
 private theorem helper_entry_eq (s : MachineState) (depth : Fin 10) (hp : s.pc = 7832)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth))
-    (hr : s.getReg .x1 = 9248)
+    (hr : s.getReg .x1 = 8876)
     (ha : s.getReg .x10 = BitVec.ofNat 64 (stack depth+608))
     (hi : s.getReg .x11 = BitVec.ofNat 64 (stack depth+32))
     (hn : s.getReg .x12 = 32) (hd : s.getReg .x13 = 0) :
@@ -41,7 +41,7 @@ def answer (hash : Hash) (depth : Fin 10) (s : MachineState) : BitVec 256 :=
 def hashed (hash : Hash) (depth : Fin 10) (s : MachineState) : MachineState :=
   ShrincsSignPairHelper.returned depth (called depth s) (answer hash depth s)
 
-theorem execute_hash (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.pc = 8640)
+theorem execute_hash (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.pc = 8268)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1024) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (hashed hash depth s))).charge 1323 1 := by
@@ -55,7 +55,7 @@ theorem execute_hash (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.p
   rfl
 
 theorem hashed_pc (hash : Hash) (depth : Fin 10) (s : MachineState) :
-    (hashed hash depth s).pc = 9248 := by fin_cases depth <;> rfl
+    (hashed hash depth s).pc = 8876 := by fin_cases depth <;> rfl
 
 theorem hashed_stack (hash : Hash) (depth : Fin 10) (s : MachineState) :
     (hashed hash depth s).getReg .x2 = BitVec.ofNat 64 (stack depth) := by fin_cases depth <;> rfl
@@ -63,7 +63,7 @@ theorem hashed_stack (hash : Hash) (depth : Fin 10) (s : MachineState) :
 def result (hash : Hash) (depth : Fin 10) (s : MachineState) : MachineState :=
   ShrincsSignXmssEpilogue.epilogue.res.toState (hashed hash depth s)
 
-theorem execute_pair (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.pc = 8640)
+theorem execute_pair (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.pc = 8268)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1036) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash depth s))).charge 1335 1 := by

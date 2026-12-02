@@ -2,12 +2,12 @@ import ShrincsGolfCandidate.ShrincsSignForsSignatureValues
 import ShrincsGolfCandidate.ShrincsSignForsStoreMemory
 import ShrincsGolfCandidate.ShrincsSignPrefixRefinement
 import ShrincsGolfCandidate.ShrincsSignForsEntry
-import ShrincsGolfCandidate.ShrincsLegacyKeygenShiftedWord
+import ShrincsGolfCandidate.ShrincsKeygenShiftedWord
 /-! The signing decoder retains the contract secret and stores the reference randomizer. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsDecodeInputs
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignLoadedInputs (loaded)
-open ShrincsLegacyKeygenShiftedWord (copyWord copyWord_eval)
+open ShrincsKeygenShiftedWord (copyWord copyWord_eval)
 open ShrincsSignForsSignatureValues (nodeAt)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 32768

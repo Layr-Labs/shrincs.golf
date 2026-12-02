@@ -14,48 +14,30 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
 def entry : SymState :=
-  { SymState.init with regs := (RegFile.init.set .x2 (.c 16774528)).set .x1 (.c 9632) }
+  { SymState.init with regs := (RegFile.init.set .x2 (.c 16775840)).set .x1 (.c 9260) }
 
-shrincs_block returnNode := pathRun {} ShrincsMachine.signImage 9632 300 8292 entry
+shrincs_block returnNode := pathRun {} ShrincsMachine.signImage 9260 300 8116 entry
 
 theorem return_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 8292) 210 210 (returnNode.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 9632 s _ _ _ _
+    Steps ShrincsMachine.signImage (entry.toState s 8116) 210 210 (returnNode.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 9260 s _ _ _ _
     returnNode (by simp [returnNode.res, Oblig.holds])).1
 
-shrincs_expr lowExpr := returnNode.res.st.regs.get .x10
-shrincs_expr highExpr := returnNode.res.st.regs.get .x11
 
 theorem low_result (s : MachineState) :
-    (returnNode.res.toState s).getReg .x10 = s.getMem 16775160#64 := by
-  change (returnNode.res.st.regs.get .x10).eval s = _
-  rw [lowExpr]
-  norm_num [lowExpr.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  interval_cases j <;> simp
+    (returnNode.res.toState s).getReg .x10 = s.getMem 16775160#64 := rfl
 
 theorem high_result (s : MachineState) :
-    (returnNode.res.toState s).getReg .x11 = s.getMem 16775168#64 := by
-  change (returnNode.res.st.regs.get .x11).eval s = _
-  rw [highExpr]
-  norm_num [highExpr.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  interval_cases j <;> simp
+    (returnNode.res.toState s).getReg .x11 = s.getMem 16775168#64 := rfl
 
-theorem return_pc (s : MachineState) : (returnNode.res.toState s).pc = 9632 := rfl
+theorem return_pc (s : MachineState) : (returnNode.res.toState s).pc = 9260 := rfl
 theorem return_sp (s : MachineState) : (returnNode.res.toState s).getReg .x2 = 16775840 := rfl
 theorem saved_tree (s : MachineState) :
-    (returnNode.res.toState s).getReg .x8 = s.getMem 16775832#64 := rfl
+    (returnNode.res.toState s).getReg .x8 = s.getReg .x8 := rfl
 
-theorem entry_eq (s : MachineState) (hp : s.pc = 8292)
-    (hsp : s.getReg .x2 = 16774528) (hr : s.getReg .x1 = 9632) :
-    entry.toState s 8292 = s := by
+theorem entry_eq (s : MachineState) (hp : s.pc = 8116)
+    (hsp : s.getReg .x2 = 16775840) (hr : s.getReg .x1 = 9260) :
+    entry.toState s 8116 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [entry, SymState.toState, SymState.init,
@@ -69,7 +51,7 @@ def returned (s : MachineState) (a : BitVec 256) : MachineState :=
   returnNode.res.toState (afterHash s a)
 
 theorem after_entry (s : MachineState) (a : BitVec 256) :
-    entry.toState (afterHash s a) 8292 = afterHash s a := by
+    entry.toState (afterHash s a) 8116 = afterHash s a := by
   apply entry_eq <;> rfl
 
 theorem hash_words (s : MachineState) (a : BitVec 256) (i : Fin 2) :
@@ -91,23 +73,11 @@ theorem returned_node (s : MachineState) (a : BitVec 256) :
   have h1 : (afterHash s a).getMem 16775168#64 = a.extractLsb' 64 64 := hash_words s a ⟨1, by decide⟩
   rw [h0, h1, BitVec.extractLsb'_append_extractLsb'_eq_extractLsb' (by decide)]
 
-shrincs_expr savedTreeExpr :=
-  ((readMem {} ⟨none, 16775832⟩ ShrincsSignAuthHashFrame.hashFrame.res.st.mem).getD (.c 0, [])).1
-
 theorem returned_parent (s : MachineState) (a : BitVec 256) :
     (returned s a).getReg .x8 = s.getMem 16775952#64 := by
   unfold returned
   rw [saved_tree]
-  have hc : readMem {} ⟨none, 16775832⟩ ShrincsSignAuthHashFrame.hashFrame.res.st.mem =
-      some (.ld (.c 16775952), []) := congrArg (fun e => some (e, ([] : List Oblig))) savedTreeExpr
-  have h := Result.toState_getMem_of_read ShrincsSignAuthHashFrame.hashFrame.res s hc
-    (by simp [Oblig.all])
-  change (ShrincsSignAuthHashFrame.hashFrame.res.toState s).getMem 16775832#64 = s.getMem 16775952#64 at h
-  change ((((ShrincsSignAuthHashFrame.hashFrame.res.toState s).setMem 16775160#64
-    (a.extractLsb' 0 64)).setMem 16775168#64 (a.extractLsb' 64 64)).setMem
-    16775176#64 (a.extractLsb' 128 64) |>.setMem
-    16775184#64 (a.extractLsb' 192 64)).getMem 16775832#64 = _
-  simpa (disch := decide) only [MachineState.getMem_setMem_ne] using h
+  rfl
 
 /-- Exact continuation after the node-pair HASH, with no constraints on its answer. -/
 theorem execute_return (s : MachineState) (a : BitVec 256) (fuel : Nat) :
@@ -121,7 +91,7 @@ theorem execute_return (s : MachineState) (a : BitVec 256) (fuel : Nat) :
 /-- Complete frame construction, query, and return for an arbitrary hash answer. -/
 theorem execute_hash_and_return (s : MachineState) (fuel : Nat) :
     execute ShrincsMachine.signImage (fuel + 968)
-      (ShrincsSignAuthHashFrame.entry.toState s 9564) = (do
+      (ShrincsSignAuthHashFrame.entry.toState s 9192) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsSignAuthHashFrame.pairQuery s)
       (fun r : Execution => r.charge 1267 1) <$>
         execute ShrincsMachine.signImage fuel (returned s answer)) := by

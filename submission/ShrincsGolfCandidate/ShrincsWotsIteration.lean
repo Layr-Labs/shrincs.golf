@@ -33,10 +33,10 @@ theorem completed_register (hash : Hash) (s : MachineState) (i : Fin 35)
     (branch_register (loaded s i) (digit s i hd) r hr)
 
 private theorem endpoint_entry_eq (s : MachineState) (i : Fin 35)
-    (hp : s.pc = 5456) (h19 : s.getReg .x19 = BitVec.ofNat 64 i.val)
+    (hp : s.pc = 5344) (h19 : s.getReg .x19 = BitVec.ofNat 64 i.val)
     (h21 : s.getReg .x21 = BitVec.ofNat 64 (16*i.val))
     (h25 : s.getReg .x25 = 16776424) (h26 : s.getReg .x26 = 35) :
-    (ShrincsWotsEndpoint.entry i).toState s 5456 = s := by
+    (ShrincsWotsEndpoint.entry i).toState s 5344 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact h19.symm | exact h21.symm | exact h25.symm | exact h26.symm | rfl
@@ -45,7 +45,7 @@ private theorem endpoint_entry_eq (s : MachineState) (i : Fin 35)
 theorem endpoint_entry (hash : Hash) (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776344+i.val))).toNat ≤ 15)
     (h25 : s.getReg .x25 = 16776424) (h26 : s.getReg .x26 = 35) :
-    (ShrincsWotsEndpoint.entry i).toState (trace hash s i hd).state 5456 =
+    (ShrincsWotsEndpoint.entry i).toState (trace hash s i hd).state 5344 =
       (trace hash s i hd).state := by
   apply endpoint_entry_eq
   · exact ShrincsWotsChainExecution.body_exit hash (loaded s i) (digit s i hd)
@@ -63,25 +63,25 @@ theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776344+i.val))).toNat ≤ 15)
     (h14 : s.getReg .x23 = 14) (h15 : s.getReg .x24 = 15)
     (h25 : s.getReg .x25 = 16776424) (h26 : s.getReg .x26 = 35) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+12147)
-      ((ShrincsWotsChainLoad.entry i).toState s 5588)) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+12119)
+      ((ShrincsWotsChainLoad.entry i).toState s 5364)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+12105-(trace hash s i hd).steps) (next hash s i hd))).charge
-        ((trace hash s i hd).cycles+42) (15-(digit s i hd).val) := by
-  rw [show fuel+12147 = (fuel+33)+12114 by omega,
-    execute_loaded hash s i hb ha hd h14 h15 (fuel+33)]
+        ((trace hash s i hd).cycles+14) (15-(digit s i hd).val) := by
+  rw [show fuel+12119 = (fuel+5)+12114 by omega,
+    execute_loaded hash s i hb ha hd h14 h15 (fuel+5)]
   have ht := (ShrincsWotsChainExecution.body_bounds hash (loaded s i) (digit s i hd)).1
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-    (fuel+33+12105-(trace hash s i hd).steps) (trace hash s i hd).state)).charge
+    (fuel+5+12105-(trace hash s i hd).steps) (trace hash s i hd).state)).charge
       (9+(trace hash s i hd).cycles) (15-(digit s i hd).val) = _
   have hs := (ShrincsWotsEndpoint.store_steps (trace hash s i hd).state i).execute
     (fuel+12105-(trace hash s i hd).steps)
   rw [endpoint_entry hash s i hd h25 h26] at hs
   have ht' : (trace hash s i hd).steps ≤ 12105 := ht
-  rw [show fuel+33+12105-(trace hash s i hd).steps =
-    (fuel+12105-(trace hash s i hd).steps)+33 by omega, hs]
+  rw [show fuel+5+12105-(trace hash s i hd).steps =
+    (fuel+12105-(trace hash s i hd).steps)+5 by omega, hs]
   simp only [evalWithAnswerFn_map, charge_charge, Nat.add_zero]
-  rw [show 9+(trace hash s i hd).cycles+33 = (trace hash s i hd).cycles+42 by omega]
+  rw [show 9+(trace hash s i hd).cycles+5 = (trace hash s i hd).cycles+14 by omega]
   rfl
 
 theorem next_pc (hash : Hash) (s : MachineState) (i : Fin 35)

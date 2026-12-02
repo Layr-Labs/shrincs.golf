@@ -8,13 +8,13 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def code : List (BitVec 32) := ShrincsMachine.signImage.code.drop 1288 |>.take 12
-shrincs_block epilogue := symRun {} code 9248 12
-private theorem code_at : CodeAt ShrincsMachine.signImage 9248 code := by
+def code : List (BitVec 32) := ShrincsMachine.signImage.code.drop 1195 |>.take 12
+shrincs_block epilogue := symRun {} code 8876 12
+private theorem code_at : CodeAt ShrincsMachine.signImage 8876 code := by
   unfold CodeAt code
   decide
 
-theorem steps (s : MachineState) (depth : Fin 10) (hp : s.pc = 9248)
+theorem steps (s : MachineState) (depth : Fin 10) (hp : s.pc = 8876)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) :
     Steps ShrincsMachine.signImage s 12 12 (epilogue.res.toState s) := by
   apply symRun_sound epilogue code_at s hp

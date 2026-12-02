@@ -13,7 +13,7 @@ def run (hash : Hash) (depth : Fin 10) : Nat → Nat → MachineState → Machin
   | n+1, i, s => if i < 35 then run hash depth n (i+1) (ShrincsSignIteration.result hash depth s) else s
 
 theorem execute_loop (hash : Hash) (depth : Fin 10) (n i : Nat) (s : MachineState)
-    (h : i+n ≤ 35) (hs : Invariant depth i s) (hp : s.pc = 8940) (fuel : Nat) :
+    (h : i+n ≤ 35) (hs : Invariant depth i s) (hp : s.pc = 8568) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+12945*n) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash depth n i s))).charge (17729*n) (16*n) := by
   induction n generalizing i s fuel with
@@ -30,7 +30,7 @@ theorem execute_loop (hash : Hash) (depth : Fin 10) (n i : Nat) (s : MachineStat
     | zero =>
       simp only [run, Nat.mul_zero, Nat.add_zero]
     | succ n =>
-      have hpc : (ShrincsSignIteration.result hash depth s).pc = 8940 := by
+      have hpc : (ShrincsSignIteration.result hash depth s).pc = 8568 := by
         rw [ShrincsSignIteration.next_pc hash depth s j hs, ShrincsSignEndpoint.nextPc, if_neg]
         have hj : j.val = i := rfl
         omega
@@ -51,7 +51,7 @@ theorem end_invariant (hash : Hash) (depth : Fin 10) (n i : Nat) (s : MachineSta
 
 theorem exit_pc (hash : Hash) (depth : Fin 10) (n i : Nat) (s : MachineState)
     (hn : 0 < n) (h : i+n = 35) (hs : Invariant depth i s) :
-    (run hash depth n i s).pc = 9200 := by
+    (run hash depth n i s).pc = 8828 := by
   induction n generalizing i s with
   | zero => omega
   | succ n ih =>
@@ -65,7 +65,7 @@ theorem exit_pc (hash : Hash) (depth : Fin 10) (n i : Nat) (s : MachineState)
       exact ih (i+1) _ (by omega) (by omega) (ShrincsSignIteration.next_invariant hash depth s ⟨i,hi⟩ hs)
 
 theorem execute_thirty_five (hash : Hash) (depth : Fin 10) (s : MachineState)
-    (hs : Invariant depth 0 s) (hp : s.pc = 8940) (fuel : Nat) :
+    (hs : Invariant depth 0 s) (hp : s.pc = 8568) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+453075) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash depth 35 0 s))).charge 620515 560 :=
   execute_loop hash depth 35 0 s (by decide) hs hp fuel

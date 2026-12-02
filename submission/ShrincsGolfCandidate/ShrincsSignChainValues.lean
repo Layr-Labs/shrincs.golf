@@ -13,17 +13,11 @@ set_option maxHeartbeats 1000000
 
 theorem low_value (depth : Fin 10) (s : MachineState) :
     ((returnNode depth).toState s).getReg .x10 = s.getMem (BitVec.ofNat 64 (stack depth-680)) := by
-  have he : (returnNode depth).st.regs.get .x10 =
-      (ShrincsSignSecretHelper.returnNode depth).st.regs.get .x10 := by
-    fin_cases depth <;> shrincs_kernel_rfl
-  exact (congrArg (fun e : E => e.eval s) he).trans (ShrincsSignSecretReturn.low_value depth s)
+  fin_cases depth <;> rfl
 
 theorem high_value (depth : Fin 10) (s : MachineState) :
     ((returnNode depth).toState s).getReg .x11 = s.getMem (BitVec.ofNat 64 (stack depth-672)) := by
-  have he : (returnNode depth).st.regs.get .x11 =
-      (ShrincsSignSecretHelper.returnNode depth).st.regs.get .x11 := by
-    fin_cases depth <;> shrincs_kernel_rfl
-  exact (congrArg (fun e : E => e.eval s) he).trans (ShrincsSignSecretReturn.high_value depth s)
+  fin_cases depth <;> rfl
 
 theorem hash_word (depth : Fin 10) (s : MachineState) (a : BitVec 256) (i : Fin 2) :
     (afterHash depth s a).getMem (BitVec.ofNat 64 (stack depth-680+8*i.val)) =

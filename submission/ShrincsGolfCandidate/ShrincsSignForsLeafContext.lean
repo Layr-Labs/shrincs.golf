@@ -13,17 +13,10 @@ set_option maxHeartbeats 4000000
 theorem shifted_reg (s : MachineState) (o : Word) (r : Reg) :
     (ShrincsRelocatedReads.shifted s o).getReg r = s.getReg r := rfl
 
-theorem shifted_index (depth : Fin 13) (s : MachineState) :
-    (ShrincsRelocatedReads.shifted s (offset depth)).getMem 16775912#64 =
-      s.getMem (BitVec.ofNat 64 (stack depth-8)) := by
-  change s.getMem (16775912#64 + offset depth) = s.getMem (BitVec.ofNat 64 (stack depth-8))
-  apply congrArg s.getMem
-  fin_cases depth <;> decide
-
 theorem packed_address (depth : Fin 13) (s : MachineState)
     (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
     (htree : s.getReg .x18 = tree.setWidth 64) (hleaf : s.getReg .x9 = leaf.setWidth 64)
-    (hi : s.getMem (BitVec.ofNat 64 (stack depth-8)) = index.setWidth 64) :
+    (hi : s.getReg .x8 = index.setWidth 64) :
     ShrincsKeygenChainQuery.packedAddress (calledView depth s) =
       ShrincsBoundedAddress.addressBits 0 tree 3 leaf 0 index := by
   have h0 := address_word depth s ⟨0, by decide⟩
@@ -31,14 +24,12 @@ theorem packed_address (depth : Fin 13) (s : MachineState)
   have h2 := address_word depth s ⟨2, by decide⟩
   have h3 := address_word depth s ⟨3, by decide⟩
   simp only [Fin.val_mk, Nat.reduceMul, Nat.reduceAdd, addressExpr] at h0 h1 h2 h3
-  have hidx : (ShrincsRelocatedReads.shifted s (offset depth)).getMem 16775912#64 = index.setWidth 64 :=
-    (shifted_index depth s).trans hi
   rw [ShrincsKeygenChainQuery.packedAddress, h0, h1, h2, h3]
   norm_num [ShrincsKeygenChainQuery.low32, ShrincsKeygenChainQuery.high32,
     word0.res, word1.res, word2.res, word3.res, E.eval, BinOp.eval, UnOp.eval,
     wordResult, StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset,
-    shifted_reg, htree, hleaf, hidx, ShrincsBoundedAddress.addressBits]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+    shifted_reg, htree, hleaf, hi, ShrincsBoundedAddress.addressBits]
+  try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -47,7 +38,7 @@ theorem packed_address (depth : Fin 13) (s : MachineState)
 theorem query (depth : Fin 13) (s : MachineState)
     (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17) (value : Bytes 16)
     (htree : s.getReg .x18 = tree.setWidth 64) (hleaf : s.getReg .x9 = leaf.setWidth 64)
-    (hi : s.getMem (BitVec.ofNat 64 (stack depth-8)) = index.setWidth 64)
+    (hi : s.getReg .x8 = index.setWidth 64)
     (hv : (calledView depth s).getMem 16770608#64 ++ (calledView depth s).getMem 16770600#64 = value) :
     hashInput ((ShrincsSignForsLeaf.leafFrame depth).toState s) =
       ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed

@@ -48,9 +48,9 @@ private theorem read_one (h : Hash) (s : MachineState) (pos : Position) (sig : X
 attribute [local irreducible] calls execute
 
 theorem loop (h : Hash) (source : MachineState) (n : Nat) (s : MachineState) (pos : Position) (hr : pos.layer.val+n=5)
-    (hs : ShrincsLayerInvariant.Invariant pos.layer.val s) (hp : s.pc=5348)
+    (hs : ShrincsLayerInvariant.Invariant pos.layer.val s) (hp : s.pc=5236)
     (ht : s.getReg .x8=BitVec.ofNat 64 pos.tree.val) (hk : s.getReg .x9=BitVec.ofNat 64 pos.leaf.val)
-    (hm : ∀ a : Word,a.toNat<6000 → s.getMem a = source.getMem a) (fuel : Nat) (hf : 443230*n≤fuel) :
+    (hm : ∀ a : Word,a.toNat<6000 → s.getMem a = source.getMem a) (fuel : Nat) (hf : 442250*n≤fuel) :
     cost h (program source pos n hr (ShrincsBytes.unpack (currentNode s))) ≤ calls h (execute ShrincsMachine.verifyImage fuel s) := by
   induction n using Nat.twoStepInduction generalizing s pos fuel with
   | zero => have hp : pos.layer.val < 5 := pos.layer.isLt; omega
@@ -69,11 +69,11 @@ theorem loop (h : Hash) (source : MachineState) (n : Nat) (s : MachineState) (po
     have hq := iteration_position h s pos hnext ht
     have hm' (a : Word) (ha : a.toNat<6000) : t.state.getMem a=source.getMem a := (ShrincsHypertreeInputMemory.iteration_input h s pos.layer a ha).trans (hm a ha)
     have hv := ShrincsSecurityVerifyLayerCosts.layer h s pos.layer hs hp fuel (by omega)
-    have hp' : t.state.pc=5348 := by
-      change (ShrincsLayerInvariant.next h s pos.layer).pc=5348
+    have hp' : t.state.pc=5236 := by
+      change (ShrincsLayerInvariant.next h s pos.layer).pc=5236
       rw [ShrincsLayerInvariant.next_pc]; unfold ShrincsLayerAdvance.nextPc; rw [if_neg]; omega
     have hi := (ShrincsLayerIteration.bounds h s pos.layer).1
-    change t.steps≤443230 at hi
+    change t.steps≤442250 at hi
     have hn := ih t.state q hqr (ShrincsLayerInvariant.next_invariant h s pos.layer) hp' hq.1 hq.2 hm' (fuel-t.steps) (by omega)
     have hx := step_value h s source pos ht hk hm
     simp only [program,recoverFromPositionM,recoverFromPositionWith,bind_cost]

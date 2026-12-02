@@ -10,25 +10,25 @@ set_option maxHeartbeats 300000
 def returned (hash : Hash) (s : MachineState) : MachineState :=
   ShrincsXmssAuthExecution.returned hash (ShrincsWotsCompressExecution.firstResult hash s)
 
-theorem execute_layer (hash : Hash) (s : MachineState) (hp : s.pc = 5196)
+theorem execute_layer (hash : Hash) (s : MachineState) (hp : s.pc = 5084)
     (hsp : s.getReg .x2 = 16776288) (fuel : Nat) :
     let w := ShrincsWotsFirstLayerChains.trace hash s
     let a := ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+438369) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+437389) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel+425145-w.steps+9864-a.steps) (returned hash s))).charge
+        (fuel+424165-w.steps+9864-a.steps) (returned hash s))).charge
         (6359+w.cycles+a.cycles) (w.blocks+19) := by
   dsimp only
-  rw [show fuel+438369 = (fuel+9915)+428454 by omega,
+  rw [show fuel+437389 = (fuel+9915)+427474 by omega,
     ShrincsWotsCompressExecution.execute_first_layer hash s hp hsp (fuel+9915)]
   have hw := (ShrincsWotsFirstLayerChains.trace_bounds hash s).1
-  rw [show fuel+9915+425145-(ShrincsWotsFirstLayerChains.trace hash s).steps =
-    (fuel+425145-(ShrincsWotsFirstLayerChains.trace hash s).steps)+9915 by omega]
+  rw [show fuel+9915+424165-(ShrincsWotsFirstLayerChains.trace hash s).steps =
+    (fuel+424165-(ShrincsWotsFirstLayerChains.trace hash s).steps)+9915 by omega]
   rw [ShrincsXmssAuthExecution.execute_auth hash _ 2480 _
     (ShrincsWotsCompressExecution.result_pc hash s) (ShrincsWotsSignaturePointer.first_stack hash s)
     (ShrincsWotsSignaturePointer.first_pointer hash s) (by decide) (by decide), charge_charge]
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-    (fuel+425145-(ShrincsWotsFirstLayerChains.trace hash s).steps+9864-
+    (fuel+424165-(ShrincsWotsFirstLayerChains.trace hash s).steps+9864-
       (ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)).steps)
     (returned hash s))).charge
       (6308+(ShrincsWotsFirstLayerChains.trace hash s).cycles+
@@ -39,7 +39,7 @@ theorem execute_layer (hash : Hash) (s : MachineState) (hp : s.pc = 5196)
     6359+(ShrincsWotsFirstLayerChains.trace hash s).cycles+
       (ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)).cycles by omega]
 
-theorem returned_pc (hash : Hash) (s : MachineState) : (returned hash s).pc = 5316 :=
+theorem returned_pc (hash : Hash) (s : MachineState) : (returned hash s).pc = 5204 :=
   ShrincsXmssAuthExecution.returned_pc hash _ 2480 (ShrincsWotsSignaturePointer.first_pointer hash s)
 
 theorem bounds (hash : Hash) (s : MachineState) :

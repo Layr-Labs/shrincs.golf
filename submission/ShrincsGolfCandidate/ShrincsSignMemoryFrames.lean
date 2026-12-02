@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSignLeafExecution
 import ShrincsGolfCandidate.ShrincsSignPairExecution
 import ShrincsGolfCandidate.ShrincsKeygenMemoryFrames
+import ShrincsGolfCandidate.ShrincsOptimizedVerificationBounds
 
 /-! Signing XMSS working buffers remain below the saved caller registers. -/
 namespace ShrincsGolfCandidate.ShrincsSignMemoryFrames

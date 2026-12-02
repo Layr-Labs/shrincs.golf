@@ -18,17 +18,10 @@ structure Registers (pos : Position) (s : MachineState) : Prop where
 private theorem returned_tree (s : MachineState) (a : BitVec 256) :
     (ShrincsSignForsRootCompression.returned s a).getReg .x8 = s.getReg .x8 := by
   let f := ShrincsSignForsRootCompression.frame.res.toState s
-  have hr (u : MachineState) : (ShrincsSignForsRootCompression.returnFrame.res.toState u).getReg .x8 = u.getMem 16776120#64 := rfl
-  have h : (writeHash f a).getMem 16776120#64 = f.getMem 16776120#64 := by
-    have hout : f.getReg .x12 = 16775448 := rfl
-    simp only [writeHash, MachineState.writeWords, MachineState.getMem_setPC, hout]
-    change (((f.setMem 16775448#64 (a.extractLsb' 0 64)).setMem 16775456#64 (a.extractLsb' 64 64)).setMem
-      16775464#64 (a.extractLsb' 128 64) |>.setMem 16775472#64 (a.extractLsb' 192 64)).getMem 16776120#64 = _
-    simp (disch := decide) only [MachineState.getMem_setMem_ne]
-  have h8 : f.getMem 16776120#64 = s.getReg .x8 := by
-    apply Result.toState_getMem_of_read ShrincsSignForsRootCompression.frame.res s
-      (cfg := {}) (k := ⟨none,16776120#64⟩) (e := .reg .x8) (os := []) (by shrincs_kernel_rfl) (by simp [Oblig.all])
-  exact (hr (writeHash f a)).trans (h.trans h8)
+  have hr (u : MachineState) : (ShrincsSignForsRootCompression.returnFrame.res.toState u).getReg .x8 = u.getReg .x8 := rfl
+  have hw : (writeHash f a).getReg .x8 = f.getReg .x8 := rfl
+  have h8 : f.getReg .x8 = s.getReg .x8 := rfl
+  exact (hr (writeHash f a)).trans (hw.trans h8)
 
 theorem first (s : MachineState) (a : BitVec 256) (d : BitVec 256)
     (ht : s.getReg .x8 = (ShrincsForsLoaded.treeBits d).setWidth 64)

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSignWotsRecoveryLoaded
 import ShrincsGolfCandidate.ShrincsSignWotsRecoveryStore
+import ShrincsGolfCandidate.ShrincsForsRootsFrame
 
 /-! WOTS hashing preserves the caller's saved data and the digit buffer. -/
 namespace ShrincsGolfCandidate.ShrincsSignWotsRecoveryMemory

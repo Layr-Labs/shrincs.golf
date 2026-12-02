@@ -18,14 +18,14 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
 shrincs_block compareRoot :=
-  pathRun {} ShrincsMachine.verifyImage 5940 100 5688 SymState.init
+  pathRun {} ShrincsMachine.verifyImage 5716 100 5464 SymState.init
 
 theorem compare_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (s.setPC 5688) 63 63
+    Steps ShrincsMachine.verifyImage (s.setPC 5464) 63 63
       (compareRoot.res.toState s) := by
-  have h := (pathRun_sound {} ShrincsMachine.verifyImage 5940 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.verifyImage 5716 s _ _ _ _
     compareRoot (by simp [compareRoot.res, Oblig.holds])).1
-  rw [← SymState.toState_setPC SymState.init s s.pc 5688,
+  rw [← SymState.toState_setPC SymState.init s s.pc 5464,
     SymState.init_toState] at h
   exact h
 
@@ -92,15 +92,15 @@ theorem compare_result (s : MachineState) :
       h8.symm, h9.symm, h10.symm, h11.symm, h12.symm, h13.symm, h14.symm, h15.symm⟩
 
 /-- The compiler restores callee-saved registers and returns to the HALT stub. -/
-def epilogueCode : List (BitVec 32) := ShrincsMachine.verifyImage.code.drop 461 |>.take 15
+def epilogueCode : List (BitVec 32) := ShrincsMachine.verifyImage.code.drop 405 |>.take 15
 
-shrincs_block epilogue := symRun {} epilogueCode 5940 15
+shrincs_block epilogue := symRun {} epilogueCode 5716 15
 
-private theorem epilogue_code : CodeAt ShrincsMachine.verifyImage 5940 epilogueCode := by
+private theorem epilogue_code : CodeAt ShrincsMachine.verifyImage 5716 epilogueCode := by
   unfold CodeAt epilogueCode
   decide
 
-theorem epilogue_steps (s : MachineState) (hpc : s.pc = 5940)
+theorem epilogue_steps (s : MachineState) (hpc : s.pc = 5716)
     (hsp : s.getReg .x2 = 16776288) :
     Steps ShrincsMachine.verifyImage s 15 15 (epilogue.res.toState s) := by
   apply symRun_sound epilogue epilogue_code s hpc
@@ -150,7 +150,7 @@ pointer are explicit preconditions, to be supplied by the preceding computation.
 theorem execute_exit (s : MachineState) (fuel : Nat)
     (hsp : s.getReg .x2 = 16776288)
     (hreturn : s.getMem 16777208#64 = 4104#64) :
-    execute ShrincsMachine.verifyImage (fuel + 80) (s.setPC 5688) =
+    execute ShrincsMachine.verifyImage (fuel + 80) (s.setPC 5464) =
       pure { exit := (if s.getReg .x10 = s.getMem 160 ∧ s.getReg .x11 = s.getMem 168
                        then .success else .failure)
              state := terminalState s
@@ -161,7 +161,7 @@ theorem execute_exit (s : MachineState) (fuel : Nat)
   have he := epilogue_steps (compareRoot.res.toState s) rfl (hcsp.trans hsp)
   have hr := epilogue_result (compareRoot.res.toState s) (hcsp.trans hsp) (hcmem.trans hreturn)
   have ht := halt_steps (epilogue.res.toState (compareRoot.res.toState s)) hr.1
-  have hall : Steps ShrincsMachine.verifyImage (s.setPC 5688) 79 79 (terminalState s) :=
+  have hall : Steps ShrincsMachine.verifyImage (s.setPC 5464) 79 79 (terminalState s) :=
     ((compare_steps s).trans he).trans ht
   rw [show fuel + 80 = (fuel + 1) + 79 by omega, hall.execute]
   unfold terminalState

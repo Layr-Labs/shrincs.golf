@@ -13,10 +13,10 @@ def entry : SymState :=
 shrincs_block frame := pathRun {} ShrincsMachine.signImage 0 2000 6772 entry
 
 def returnEntry : SymState :=
-  let regs := RegFile.init.set .x2 (.c 16774816)
+  let regs := RegFile.init.set .x2 (.c 16776128)
   { SymState.init with regs := regs.set .x1 (.c 6820) }
 
-shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 6820 300 8292 returnEntry
+shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 6820 300 8116 returnEntry
 
 theorem frame_steps (s : MachineState) :
     Steps ShrincsMachine.signImage (entry.toState s 6772) 592 592 (frame.res.toState s) :=
@@ -30,7 +30,7 @@ theorem frame_fetch (s : MachineState) :
   rfl
 
 theorem return_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (returnEntry.toState s 8292) 210 210 (returnFrame.res.toState s) :=
+    Steps ShrincsMachine.signImage (returnEntry.toState s 8116) 210 210 (returnFrame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.signImage 6820 s _ _ _ _ returnFrame
     (by simp [returnFrame.res, Oblig.holds])).1
 
@@ -56,15 +56,15 @@ theorem execute_hash (s : MachineState) (fuel : Nat) :
 def returned (s : MachineState) (answer : BitVec 256) : MachineState :=
   returnFrame.res.toState (writeHash (frame.res.toState s) answer)
 
-private theorem return_entry_eq (s : MachineState) (hp : s.pc = 8292)
-    (hsp : s.getReg .x2 = 16774816) (hr : s.getReg .x1 = 6820) :
-    returnEntry.toState s 8292 = s := by
+private theorem return_entry_eq (s : MachineState) (hp : s.pc = 8116)
+    (hsp : s.getReg .x2 = 16776128) (hr : s.getReg .x1 = 6820) :
+    returnEntry.toState s 8116 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem hash_return_entry (s : MachineState) (answer : BitVec 256) :
-    returnEntry.toState (writeHash (frame.res.toState s) answer) 8292 =
+    returnEntry.toState (writeHash (frame.res.toState s) answer) 8116 =
       writeHash (frame.res.toState s) answer := by
   apply return_entry_eq <;> rfl
 

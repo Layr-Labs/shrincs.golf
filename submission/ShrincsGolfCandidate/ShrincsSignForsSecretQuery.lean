@@ -34,11 +34,11 @@ theorem frame_word (s : MachineState) (depth : Fin 13) (i : Fin 8) :
     ((secretFrame depth).toState s).getMem (BitVec.ofNat 64 (stack depth-648+8*i.val)) =
       (secretQuery depth s).2.extractLsb' (64*i.val) 64 := by
   have hs := Result.toState_getMem_of_read (secretFrame depth) s (frame_read depth i) (by simp [Oblig.all])
-  have hk := Result.toState_getMem_of_read ShrincsLegacyKeygenLeafHash.frame.res
+  have hk := Result.toState_getMem_of_read ShrincsKeygenLeafHash.frame.res
     (calledView depth s) (base_read i) (by simp [Oblig.all])
   have he := ShrincsRvRebind.eval_rebind (callHash depth).st.regs.get (inputMem depth) s (baseExpr i) (base_constant i)
   exact hs.trans (he.trans (hk.symm.trans
-    (ShrincsLegacyKeygenSecretQuery.frame_word (calledView depth s) i)))
+    (ShrincsKeygenSecretQuery.frame_word (calledView depth s) i)))
 
 theorem frame_query (s : MachineState) (depth : Fin 13) :
     hashInput ((secretFrame depth).toState s) = secretQuery depth s := by

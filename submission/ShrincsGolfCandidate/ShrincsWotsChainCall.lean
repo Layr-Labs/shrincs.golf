@@ -9,16 +9,16 @@ set_option maxHeartbeats 2000000
 
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776288) }
-shrincs_block callHash := pathRun {} ShrincsMachine.verifyImage 7164 20 5624 entry
+shrincs_block callHash := pathRun {} ShrincsMachine.verifyImage 6940 20 5400 entry
 
 theorem call_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 5624) 11 11 (callHash.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 7164 s _ _ _ _ callHash
+    Steps ShrincsMachine.verifyImage (entry.toState s 5400) 11 11 (callHash.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.verifyImage 6940 s _ _ _ _ callHash
     (by simp [callHash.res, Oblig.holds])).1
 
 theorem arguments (s : MachineState) :
-    (callHash.res.toState s).pc = 7164 ∧
-    (callHash.res.toState s).getReg .x1 = 5668 ∧
+    (callHash.res.toState s).pc = 6940 ∧
+    (callHash.res.toState s).getReg .x1 = 5444 ∧
     (callHash.res.toState s).getReg .x2 = 16776288 ∧
     (callHash.res.toState s).getReg .x10 = 16777064 ∧
     (callHash.res.toState s).getReg .x11 = 16777096 ∧
@@ -26,20 +26,20 @@ theorem arguments (s : MachineState) :
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem helper_entry (s : MachineState) :
-    ShrincsWotsChainHelper.entry.toState (callHash.res.toState s) 7164 =
+    ShrincsWotsChainHelper.entry.toState (callHash.res.toState s) 6940 =
       callHash.res.toState s := by
   apply MachineState.ext' <;> try rfl
   funext r
   cases r <;> rfl
 
 theorem execute_call (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+73) (entry.toState s 5624) = (do
+    execute ShrincsMachine.verifyImage (fuel+72) (entry.toState s 5400) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (hashInput (ShrincsWotsChainHelper.frame.res.toState (callHash.res.toState s)))
-      (fun r : Execution => r.charge 372 1) <$>
+      (fun r : Execution => r.charge 371 1) <$>
         execute ShrincsMachine.verifyImage fuel
           (ShrincsWotsChainReturn.returned (callHash.res.toState s) answer)) := by
-  rw [show fuel+73 = (fuel+62)+11 by omega, (call_steps s).execute]
+  rw [show fuel+72 = (fuel+61)+11 by omega, (call_steps s).execute]
   rw [← helper_entry s, ShrincsWotsChainReturn.execute_helper]
   simp only [map_bind, Functor.map_map, charge_charge, helper_entry]
   rfl

@@ -10,20 +10,20 @@ set_option maxHeartbeats 2000000
 
 def entry (height : Fin 9) : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack height))) }
-shrincs_block firstCall := pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry 0)
+shrincs_block firstCall := pathRun {} ShrincsMachine.keygenImage 4588 100 4260 (entry 0)
 def result (height : Fin 9) : Result :=
-  (pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry height)).getD firstCall.res
+  (pathRun {} ShrincsMachine.keygenImage 4588 100 4260 (entry height)).getD firstCall.res
 
 theorem computed (height : Fin 9) :
-    pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry height) = some (result height) := by
+    pathRun {} ShrincsMachine.keygenImage 4588 100 4260 (entry height) = some (result height) := by
   fin_cases height <;> rfl
 
 theorem call_steps (s : MachineState) (height : Fin 9) :
-    Steps ShrincsMachine.keygenImage ((entry height).toState s 4372) 74 74 ((result height).toState s) := by
+    Steps ShrincsMachine.keygenImage ((entry height).toState s 4260) 18 18 ((result height).toState s) := by
   have ho : (result height).obligs s := by fin_cases height <;> exact True.intro
-  have h := (pathRun_sound {} ShrincsMachine.keygenImage 5036 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.keygenImage 4588 s _ _ _ _
     (computed height) ((Oblig.all_iff s _).mp ho)).1
-  have hn : (result height).steps = 74 ∧ (result height).cycles = 74 := by
+  have hn : (result height).steps = 18 ∧ (result height).cycles = 18 := by
     fin_cases height <;> exact ⟨rfl, rfl⟩
   rw [hn.1, hn.2] at h
   exact h
@@ -50,19 +50,17 @@ theorem storedExpr_eval (s : MachineState) (addr : Word) (r : Reg) :
 
 theorem read_payload (height : Fin 9) (i : Fin 4) :
     readMem {} ⟨none, BitVec.ofNat 64 (stack height+40+8*i.val)⟩ (result height).st.mem =
-      some (storedExpr (BitVec.ofNat 64 (stack height+40+8*i.val)) (payloadReg i), []) := by
+      some (.reg (payloadReg i), []) := by
   fin_cases height <;> fin_cases i <;> rfl
 
 theorem stored_payload (s : MachineState) (height : Fin 9) (i : Fin 4) :
     ((result height).toState s).getMem (BitVec.ofNat 64 (stack height+40+8*i.val)) =
       s.getReg (payloadReg i) := by
   have h := Result.toState_getMem_of_read (result height) s (read_payload height i) (by simp [Oblig.all])
-  change ((result height).toState s).getMem (BitVec.ofNat 64 (stack height+40+8*i.val)) =
-    (storedExpr (BitVec.ofNat 64 (stack height+40+8*i.val)) (payloadReg i)).eval s at h
-  rw [h, storedExpr_eval]
+  exact h
 
 theorem helper_entry (s : MachineState) (height : Fin 9) :
-    (ShrincsKeygenPairHelper.entry height).toState ((result height).toState s) 5036 =
+    (ShrincsKeygenPairHelper.entry height).toState ((result height).toState s) 4588 =
       (result height).toState s := by
   fin_cases height <;> apply MachineState.ext' <;> try rfl
   all_goals funext r; cases r <;> rfl

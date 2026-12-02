@@ -41,12 +41,12 @@ theorem store_counters (s : MachineState) :
 
 theorem execute_store_advance (s : MachineState) (hp : s.pc = 5012) (i : Fin 10)
     (hi : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+35) s =
-      (fun r : Execution => r.charge 35 0) <$>
+    execute ShrincsMachine.verifyImage (fuel+7) s =
+      (fun r : Execution => r.charge 7 0) <$>
         execute ShrincsMachine.verifyImage fuel (advanced s) := by
   have hs := execute_store (prepared s) i (prepared_pointer s i hi) (fuel+5)
   rw [prepared_entry s hp] at hs
-  rw [show fuel+35 = (fuel+5)+30 by omega, hs,
+  rw [show fuel+7 = (fuel+5)+2 by omega, hs,
     ShrincsForsControl.execute_advance _ (by rfl)]
   simp only [Functor.map_map, charge_charge]
   rfl
@@ -88,7 +88,7 @@ theorem stored_node (s : MachineState) (i : Fin 10)
 
 theorem next_pc (s : MachineState) (i : Fin 10)
     (hi : s.getReg .x21 = BitVec.ofNat 64 (4*i.val)) (hend : s.getReg .x26 = 40) :
-    (advanced s).pc = if i.val = 9 then 5152 else 4920 :=
+    (advanced s).pc = if i.val = 9 then 5040 else 4920 :=
   ShrincsForsControl.next_pc_tree (stored s) i
     ((store_counters s).1.trans hi) ((store_counters s).2.2.2.2.2.trans hend)
 

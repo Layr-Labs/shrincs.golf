@@ -29,22 +29,22 @@ def trace (hash : Hash) (s : MachineState) : Trace :=
   run hash 35 0 (prepared s) (prepared_invariant s)
 
 theorem trace_bounds (hash : Hash) (s : MachineState) :
-    (trace hash s).steps ≤ 425145 ∧ (trace hash s).cycles ≤ 582120 ∧ (trace hash s).blocks ≤ 525 :=
+    (trace hash s).steps ≤ 424165 ∧ (trace hash s).cycles ≤ 581140 ∧ (trace hash s).blocks ≤ 525 :=
   full_bounds hash (prepared s) (prepared_invariant s)
 
-theorem exit_pc (hash : Hash) (s : MachineState) : (trace hash s).state.pc = 5236 :=
+theorem exit_pc (hash : Hash) (s : MachineState) : (trace hash s).state.pc = 5124 :=
   loop_exit hash 35 0 (prepared s) (prepared_invariant s) (by decide) (by decide)
 
-theorem execute_chains (hash : Hash) (s : MachineState) (hp : s.pc = 5196)
+theorem execute_chains (hash : Hash) (s : MachineState) (hp : s.pc = 5084)
     (hsp : s.getReg .x2 = 16776288) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+425347) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+424367) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel+425145-(trace hash s).steps) (trace hash s).state)).charge
+        (fuel+424165-(trace hash s).steps) (trace hash s).state)).charge
         (202+(trace hash s).cycles) (trace hash s).blocks := by
-  rw [show fuel+425347 = (fuel+425145)+202 by omega,
+  rw [show fuel+424367 = (fuel+424165)+202 by omega,
     ShrincsWotsDecode.execute_prepare s hp hsp]
   simp only [evalWithAnswerFn_map]
-  change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+425145) (prepared s))).charge 202 0 = _
+  change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+424165) (prepared s))).charge 202 0 = _
   rw [execute_all hash (prepared s) (prepared_invariant s) (by rfl) fuel, charge_charge, Nat.zero_add]
   rfl
 

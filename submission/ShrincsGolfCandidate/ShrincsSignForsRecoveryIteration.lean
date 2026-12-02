@@ -38,7 +38,7 @@ def next (hash : Hash) (s : MachineState) (tree : Fin 10) : MachineState :=
   (ShrincsSignForsRecoveryStore.frame tree).toState (root hash s tree)
 
 theorem start_arguments (hash : Hash) (s : MachineState) (tree : Fin 10) :
-    (start hash s tree).pc = 9296 ∧
+    (start hash s tree).pc = 8924 ∧
     (start hash s tree).getReg .x2 = 16776128 ∧
     (start hash s tree).getReg .x1 = 5908 ∧
     (start hash s tree).getReg .x13 = 13 ∧

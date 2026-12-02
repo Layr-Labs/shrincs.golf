@@ -16,14 +16,10 @@ theorem called_fields (s : MachineState) (a : BitVec 256) :
     t.getReg .x7 = 0 ∧ t.getReg .x14 = s.getReg .x9 ∧ t.getReg .x15 = s.getReg .x18 ∧
     t.getReg .x16 = s.getReg .x8 ∧ t.getReg .x17 = 2 := by
   let f := ShrincsSignWotsRootCompression.frame.res.toState s
-  have hr (u : MachineState) : (ShrincsSignWotsRootCompression.returnFrame.res.toState u).getReg .x16 = u.getMem 16776120#64 := rfl
-  have h (u : MachineState) (hp : u.getReg .x12 = 16775448) : (writeHash u a).getMem 16776120#64 = u.getMem 16776120#64 := by
-    simp only [writeHash, MachineState.writeWords, MachineState.getMem_setPC, hp]
-    simp (disch := decide) only [MachineState.getMem_setMem_ne]
-  have hx : f.getMem 16776120#64 = s.getReg .x8 := by
-    apply Result.toState_getMem_of_read ShrincsSignWotsRootCompression.frame.res s
-      (cfg := {}) (k := ⟨none,16776120#64⟩) (e := .reg .x8) (os := []) (by shrincs_kernel_rfl) (by simp [Oblig.all])
-  exact ⟨rfl,rfl,rfl,(hr (writeHash f a)).trans ((h f rfl).trans hx),rfl⟩
+  have hr (u : MachineState) : (ShrincsSignWotsRootCompression.returnFrame.res.toState u).getReg .x16 = u.getReg .x8 := rfl
+  have hw : (writeHash f a).getReg .x8 = f.getReg .x8 := rfl
+  have hx : f.getReg .x8 = s.getReg .x8 := rfl
+  exact ⟨rfl,rfl,rfl,(hr (writeHash f a)).trans (hw.trans hx),rfl⟩
 
 theorem called_node (hash : Hash) (s : MachineState) : currentNode (called hash s) = (answer hash s).extractLsb' 0 128 := by
   let a := answer hash s

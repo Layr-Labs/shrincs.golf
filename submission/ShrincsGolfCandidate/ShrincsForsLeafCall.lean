@@ -16,13 +16,13 @@ def entry (i : Fin 10) : SymState :=
   let regs := regs.set .x24 (.c 3)
   { SymState.init with regs := regs }
 
-shrincs_block firstCall := pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨0, by decide⟩)
+shrincs_block firstCall := pathRun {} ShrincsMachine.verifyImage 6684 20 4920 (entry ⟨0, by decide⟩)
 
 def result (i : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry i)).getD firstCall.res
+  (pathRun {} ShrincsMachine.verifyImage 6684 20 4920 (entry i)).getD firstCall.res
 
 theorem computed (i : Fin 10) :
-    pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry i) = some (result i) := by
+    pathRun {} ShrincsMachine.verifyImage 6684 20 4920 (entry i) = some (result i) := by
   fin_cases i <;> rfl
 
 theorem obligations (s : MachineState) (i : Fin 10) : (result i).obligs s := by
@@ -30,14 +30,14 @@ theorem obligations (s : MachineState) (i : Fin 10) : (result i).obligs s := by
 
 theorem call_steps (s : MachineState) (i : Fin 10) :
     Steps ShrincsMachine.verifyImage ((entry i).toState s 4920) 14 14 ((result i).toState s) := by
-  have h := (pathRun_sound {} ShrincsMachine.verifyImage 6908 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.verifyImage 6684 s _ _ _ _
     (computed i) ((Oblig.all_iff s _).mp (obligations s i))).1
   have hn : (result i).steps = 14 ∧ (result i).cycles = 14 := by fin_cases i <;> exact ⟨rfl, rfl⟩
   rw [hn.1, hn.2] at h
   exact h
 
 theorem arguments (s : MachineState) (i : Fin 10) :
-    ((result i).toState s).pc = 6908 ∧
+    ((result i).toState s).pc = 6684 ∧
     ((result i).toState s).getReg .x1 = 4976 ∧
     ((result i).toState s).getReg .x10 = 16776344 ∧
     ((result i).toState s).getReg .x11 = BitVec.ofNat 64 (240+224*i.val) ∧

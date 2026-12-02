@@ -331,7 +331,6 @@ after extracting `reference.py` and generating the fixtures above:
 
 ```python
 from pathlib import Path
-import runpy
 r = runpy.run_path('.cache/reference-build/reference.py')
 class Profile(r['Reference']):
     def __init__(self, seed):

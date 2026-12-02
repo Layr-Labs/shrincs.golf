@@ -10,10 +10,10 @@ set_option maxHeartbeats 8000000
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16775840) }
 
-shrincs_block hashFrame := pathRun {} ShrincsMachine.signImage 0 2000 9564 entry
+shrincs_block hashFrame := pathRun {} ShrincsMachine.signImage 0 2000 9192 entry
 
 theorem frame_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 9564) 757 757
+    Steps ShrincsMachine.signImage (entry.toState s 9192) 757 757
       (hashFrame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _
     hashFrame (by simp [hashFrame.res, Oblig.holds])).1
@@ -47,7 +47,7 @@ theorem frame_word0 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word0.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -67,7 +67,7 @@ theorem frame_word1 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word1.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -87,7 +87,7 @@ theorem frame_word2 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word2.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -107,7 +107,7 @@ theorem frame_word3 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word3.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -127,7 +127,7 @@ theorem frame_word4 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word4.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -147,7 +147,7 @@ theorem frame_word5 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word5.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -167,7 +167,7 @@ theorem frame_word6 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word6.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -187,7 +187,7 @@ theorem frame_word7 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word7.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]

@@ -105,15 +105,15 @@ def returned (hash : Hash) (depth : Fin 13) (s : MachineState) : MachineState :=
 def result (hash : Hash) (depth : Fin 13) (s : MachineState) : MachineState :=
   epilogue.res.toState (returned hash depth s)
 
-private theorem return_entry_eq (depth : Fin 13) (s : MachineState) (hp : s.pc = 8292)
-    (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth-1312)) (hr : s.getReg .x1 = 7788) :
-    (returnEntry depth).toState s 8292 = s := by
+private theorem return_entry_eq (depth : Fin 13) (s : MachineState) (hp : s.pc = 8116)
+    (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (hr : s.getReg .x1 = 7788) :
+    (returnEntry depth).toState s 8116 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem afterHash_entry (hash : Hash) (depth : Fin 13) (s : MachineState) :
-    (returnEntry depth).toState (afterHash hash depth s) 8292 = afterHash hash depth s := by
+    (returnEntry depth).toState (afterHash hash depth s) 8116 = afterHash hash depth s := by
   apply return_entry_eq <;> fin_cases depth <;> rfl
 
 theorem returned_pc (hash : Hash) (depth : Fin 13) (s : MachineState) :

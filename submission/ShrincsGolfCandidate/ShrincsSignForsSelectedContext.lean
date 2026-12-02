@@ -50,7 +50,7 @@ theorem packed_address (s : MachineState)
     wordResult, StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset,
     MachineState.getReg,
     htree, hleaf, hi, ShrincsBoundedAddress.addressBits]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]

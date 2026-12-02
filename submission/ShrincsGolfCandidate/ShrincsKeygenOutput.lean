@@ -4,34 +4,29 @@ import ShrincsGolfCandidate.ShrincsSignWotsRecoveryStore
 /-! The public-key output of the complete compiled key-generation run. -/
 namespace ShrincsGolfCandidate.ShrincsKeygenOutput
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
-open ShrincsSignWotsRecoveryStore (storedExpr storedExpr_eval)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
 private theorem read_low :
     readMem {} ⟨none, 160⟩ ShrincsKeygenExit.output.res.st.mem =
-      some (storedExpr 160 .x10, []) := by rfl
+      some (.reg .x10, []) := by rfl
 
 private theorem read_high :
     readMem {} ⟨none, 168⟩ ShrincsKeygenExit.output.res.st.mem =
-      some (storedExpr 168 .x11, []) := by rfl
+      some (.reg .x11, []) := by rfl
 
 theorem output_low (s : MachineState) :
     (ShrincsKeygenExit.output.res.toState s).getMem 160 = s.getReg .x10 := by
   have h := Result.toState_getMem_of_read ShrincsKeygenExit.output.res s read_low
     (by simp [Oblig.all])
-  change (ShrincsKeygenExit.output.res.toState s).getMem 160 =
-    (storedExpr 160 .x10).eval s at h
-  rw [h, storedExpr_eval]
+  exact h
 
 theorem output_high (s : MachineState) :
     (ShrincsKeygenExit.output.res.toState s).getMem 168 = s.getReg .x11 := by
   have h := Result.toState_getMem_of_read ShrincsKeygenExit.output.res s read_high
     (by simp [Oblig.all])
-  change (ShrincsKeygenExit.output.res.toState s).getMem 168 =
-    (storedExpr 168 .x11).eval s at h
-  rw [h, storedExpr_eval]
+  exact h
 
 private theorem two_words (lo hi : Word) :
     BitVec.ofNat 128 (ShrincsRv.wordsToNat [lo, hi]) = hi ++ lo := by

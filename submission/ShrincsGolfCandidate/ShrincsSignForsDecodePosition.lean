@@ -17,7 +17,7 @@ theorem tree_result (s : MachineState) :
   rw [treeExpr]
   norm_num [treeExpr.res, E.eval, BinOp.eval, UnOp.eval, StoreKind.merge,
     LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, replaceByte, treeWord]
+  try simp only [extractByte, replaceByte, treeWord]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -29,7 +29,7 @@ theorem leaf_result (s : MachineState) :
   rw [leafExpr]
   norm_num [leafExpr.res, E.eval, BinOp.eval, UnOp.eval, StoreKind.merge,
     LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, replaceByte, leafWord]
+  try simp only [extractByte, replaceByte, leafWord]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]

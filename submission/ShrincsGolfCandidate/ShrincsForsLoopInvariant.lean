@@ -113,10 +113,10 @@ theorem next_invariant (hash : Hash) (s : MachineState) (i : Fin 10)
 
 theorem execute_from_invariant (hash : Hash) (s : MachineState) (i : Fin 10)
     (h : Invariant i.val s) (hp : s.pc = 4920) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14508) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14480) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+14248-(trace hash s i).steps) (next hash s i))).charge
-        ((trace hash s i).cycles+559) 14 := by
+        ((trace hash s i).cycles+531) 14 := by
   have he := execute_iteration hash s i h.rootPointer fuel
   rw [entry_eq s i h hp] at he
   exact he

@@ -19,27 +19,27 @@ def hypertreeTrace (hash : Hash) (message : Message) (pk : PublicKey) (sig : Byt
 theorem execute_body (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) (fuel : Nat) :
     let f := forsTrace hash message pk sig
     let t := hypertreeTrace hash message pk sig
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2364978)
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2359798)
       (ShrincsLoadedInputs.loaded message pk sig)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel+145080-f.steps+2216150-t.steps) t.state)).charge
+        (fuel+144800-f.steps+2211250-t.steps) t.state)).charge
         (f.cycles+t.cycles+5276) (145+t.blocks) := by
   dsimp only
-  rw [show fuel+2364978 = (fuel+2216160)+148818 by omega,
-    ShrincsForsLoopSetup.execute_loaded hash message pk sig (fuel+2216160)]
+  rw [show fuel+2359798 = (fuel+2211260)+148538 by omega,
+    ShrincsForsLoopSetup.execute_loaded hash message pk sig (fuel+2211260)]
   have hf := ShrincsForsLoopExecution.ten_bounds hash (forsStart hash message pk sig)
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-    (fuel+2216160+145080-(forsTrace hash message pk sig).steps)
+    (fuel+2211260+144800-(forsTrace hash message pk sig).steps)
     (ShrincsForsExecution.result hash (forsStart hash message pk sig)))).charge
       ((forsTrace hash message pk sig).cycles+5266) 145 = _
-  have hf' : (forsTrace hash message pk sig).steps ≤ 145080 := hf.1
-  rw [show fuel+2216160+145080-(forsTrace hash message pk sig).steps =
-    (fuel+145080-(forsTrace hash message pk sig).steps)+2216160 by omega]
+  have hf' : (forsTrace hash message pk sig).steps ≤ 144800 := hf.1
+  rw [show fuel+2211260+144800-(forsTrace hash message pk sig).steps =
+    (fuel+144800-(forsTrace hash message pk sig).steps)+2211260 by omega]
   rw [ShrincsHypertreeEntry.execute_hypertree hash
     (ShrincsForsExecution.result hash (forsStart hash message pk sig))
     (ShrincsForsRootsReturn.return_pc _ _) (ShrincsForsRootsReturn.return_stack _ _), charge_charge]
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-    (fuel+145080-(forsTrace hash message pk sig).steps+2216150-(hypertreeTrace hash message pk sig).steps)
+    (fuel+144800-(forsTrace hash message pk sig).steps+2211250-(hypertreeTrace hash message pk sig).steps)
     (hypertreeTrace hash message pk sig).state)).charge
       ((forsTrace hash message pk sig).cycles+5266+(10+(hypertreeTrace hash message pk sig).cycles))
       (145+(hypertreeTrace hash message pk sig).blocks) = _
@@ -47,20 +47,20 @@ theorem execute_body (hash : Hash) (message : Message) (pk : PublicKey) (sig : B
     (forsTrace hash message pk sig).cycles+(hypertreeTrace hash message pk sig).cycles+5276 by omega]
 
 theorem exit_pc (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
-    (hypertreeTrace hash message pk sig).state.pc = 5688 :=
+    (hypertreeTrace hash message pk sig).state.pc = 5464 :=
   ShrincsHypertreeEntry.exit_pc hash _
 
 theorem bounds (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
     let f := forsTrace hash message pk sig
     let t := hypertreeTrace hash message pk sig
-    f.steps+t.steps+3748 ≤ 2364978 ∧ f.cycles+t.cycles+5276 ≤ 3229688 ∧
+    f.steps+t.steps+3748 ≤ 2359798 ∧ f.cycles+t.cycles+5276 ≤ 3229688 ∧
       145+t.blocks ≤ 2865 := by
   dsimp only
   have hf := ShrincsForsLoopExecution.ten_bounds hash (forsStart hash message pk sig)
-  change (forsTrace hash message pk sig).steps ≤ 145080 ∧
-    (forsTrace hash message pk sig).cycles ≤ 186940 at hf
+  change (forsTrace hash message pk sig).steps ≤ 144800 ∧
+    (forsTrace hash message pk sig).cycles ≤ 186660 at hf
   have ht := ShrincsHypertreeEntry.bounds hash (ShrincsForsExecution.result hash (forsStart hash message pk sig))
-  change (hypertreeTrace hash message pk sig).steps+10 ≤ 2216160 ∧
+  change (hypertreeTrace hash message pk sig).steps+10 ≤ 2211260 ∧
     (hypertreeTrace hash message pk sig).cycles+10 ≤ 3029485 ∧
     (hypertreeTrace hash message pk sig).blocks ≤ 2720 at ht
   exact ⟨by omega, by omega, by omega⟩

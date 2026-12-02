@@ -9,7 +9,7 @@ set_option maxRecDepth 16384
 
 private theorem choose_state (s : MachineState) :
     ShrincsSignAuthOrder.choose.res.toState s =
-      s.setPC (if s.getReg .x16 = 0 then 9404 else 9984) := by
+      s.setPC (if s.getReg .x16 = 0 then 9032 else 9612) := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> rfl
@@ -21,7 +21,7 @@ def selected (s : MachineState) : MachineState :=
 def cost (s : MachineState) : Nat := if s.getReg .x14 &&& 1 = 0 then 123 else 124
 
 theorem selected_steps (s : MachineState) (hmem : loadSibling.res.obligs s) :
-    Steps ShrincsMachine.signImage (entry.toState s 9652) (cost s) (cost s) (selected s) := by
+    Steps ShrincsMachine.signImage (entry.toState s 9280) (cost s) (cost s) (selected s) := by
   have h := (load_steps s hmem).trans
     (ShrincsSignAuthOrder.choose_steps (loadSibling.res.toState s) (by rfl))
   rw [choose_state, parity] at h
@@ -36,7 +36,7 @@ theorem selected_steps (s : MachineState) (hmem : loadSibling.res.obligs s) :
 theorem execute_selected (s : MachineState)
     (hbound : (siblingAddress s).toNat ≤ 5984)
     (halign : (siblingAddress s).toNat % 8 = 0) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel + cost s) (entry.toState s 9652) =
+    execute ShrincsMachine.signImage (fuel + cost s) (entry.toState s 9280) =
       (fun r : Execution => r.charge (cost s) 0) <$>
         execute ShrincsMachine.signImage fuel (selected s) :=
   (selected_steps s (obligations s hbound halign)).execute fuel

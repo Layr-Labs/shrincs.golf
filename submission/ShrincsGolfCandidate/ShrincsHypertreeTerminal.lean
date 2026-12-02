@@ -56,7 +56,7 @@ def result (hash : Hash) (s : MachineState) : Execution :=
     cycles := t.cycles+90
     compressions := t.blocks }
 
-private theorem setPC_self (s : MachineState) (h : s.pc = 5688) : s.setPC 5688 = s := by
+private theorem setPC_self (s : MachineState) (h : s.pc = 5464) : s.setPC 5464 = s := by
   apply MachineState.ext' <;> try rfl
   exact h.symm
 
@@ -67,22 +67,22 @@ private theorem finish_charge (e : Exit) (s : MachineState) (c b : Nat) :
   rw [show 10+c+80 = c+90 by omega, Nat.add_zero]
   rfl
 
-theorem execute_terminal (hash : Hash) (s : MachineState) (hp : s.pc = 5196)
+theorem execute_terminal (hash : Hash) (s : MachineState) (hp : s.pc = 5084)
     (hsp : s.getReg .x2 = 16776288) (hret : s.getMem 16777208#64 = 4104) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2216240) s) = result hash s := by
-  rw [show fuel+2216240 = (fuel+80)+2216160 by omega,
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2211340) s) = result hash s := by
+  rw [show fuel+2211340 = (fuel+80)+2211260 by omega,
     ShrincsHypertreeEntry.execute_hypertree hash s hp hsp (fuel+80)]
   have ht := ShrincsHypertreeEntry.bounds hash s
   let t := ShrincsHypertreeEntry.trace hash s
-  have hb : t.steps ≤ 2216150 := by have hh := ht.1; dsimp only [t]; omega
-  have he := ShrincsVerifyExit.execute_exit t.state (fuel+2216150-t.steps)
+  have hb : t.steps ≤ 2211250 := by have hh := ht.1; dsimp only [t]; omega
+  have he := ShrincsVerifyExit.execute_exit t.state (fuel+2211250-t.steps)
     (exit_stack hash s) ((saved_return hash s).trans hret)
-  have hp' : t.state.setPC 5688 = t.state :=
+  have hp' : t.state.setPC 5464 = t.state :=
     setPC_self t.state (ShrincsHypertreeEntry.exit_pc hash s)
   rw [hp'] at he
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-    (fuel+80+2216150-t.steps) t.state)).charge (10+t.cycles) t.blocks = _
-  rw [show fuel+80+2216150-t.steps = (fuel+2216150-t.steps)+80 by omega, he, evalWithAnswerFn_pure]
+    (fuel+80+2211250-t.steps) t.state)).charge (10+t.cycles) t.blocks = _
+  rw [show fuel+80+2211250-t.steps = (fuel+2211250-t.steps)+80 by omega, he, evalWithAnswerFn_pure]
   unfold result
   exact finish_charge _ _ t.cycles t.blocks
 

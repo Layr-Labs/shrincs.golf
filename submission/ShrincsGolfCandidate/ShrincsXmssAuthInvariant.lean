@@ -8,7 +8,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 
 structure Invariant (base level : Nat) (s : MachineState) : Prop where
-  pc : s.pc = if level = 9 then 6848 else 6352
+  pc : s.pc = if level = 9 then 6624 else 6128
   stack : s.getReg .x2 = 16776000
   path : s.getMem 16776008#64 = BitVec.ofNat 64 base
   position : s.getReg .x24 = BitVec.ofNat 64 (2^32 + 16*level)
@@ -45,7 +45,7 @@ by
 
 /-- At level nine the loop has consumed every sibling and taken its exit. -/
 theorem finished (base : Nat) (s : MachineState) (h : Invariant base 9 s) :
-    s.pc = 6848 ∧ s.getReg .x22 = 0 ∧ s.getReg .x23 = 10 := by
+    s.pc = 6624 ∧ s.getReg .x22 = 0 ∧ s.getReg .x23 = 10 := by
   exact ⟨by simpa using h.pc, h.remaining, h.height⟩
 
 /-- The compiled nine-level prologue establishes the invariant. -/

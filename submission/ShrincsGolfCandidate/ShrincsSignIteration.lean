@@ -34,7 +34,7 @@ theorem chain_total (hash : Hash) (depth : Fin 10) (s : MachineState) :
     ShrincsSignChainExecution.result_preserved hash depth s ⟨7,by decide⟩
 
 theorem execute_iteration (hash : Hash) (depth : Fin 10) (s : MachineState) (i : Fin 35)
-    (hs : Invariant depth i.val s) (hp : s.pc = 8940) (fuel : Nat) :
+    (hs : Invariant depth i.val s) (hp : s.pc = 8568) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+12945) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash depth s))).charge 17729 16 := by
   have he := (ShrincsSignEndpoint.endpoint_steps (ShrincsSignChainExecution.result hash depth s) depth i

@@ -29,7 +29,7 @@ section
 open ShrincsForsAuthInvariant
 open ShrincsForsAuthCost (walk_invariant execute_thirteen_trace thirteen_bounds)
 theorem fors (h : Hash) (fuel base : Nat) (s : MachineState)
-    (hpc : s.pc = 6000) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 13)
+    (hpc : s.pc = 5776) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 13)
     (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hsize : base+208 ≤ 6000) (halign : base % 8 = 0) :
     let t := evalWithAnswerFn h (walk 13 (ShrincsForsAuthSetup.setup.res.toState s))
     calls h (execute ShrincsMachine.verifyImage (fuel+14290) s) = 13+calls h (execute ShrincsMachine.verifyImage (fuel+14248-t.steps) (epilogue.res.toState t.state)) := by
@@ -50,7 +50,7 @@ section
 open ShrincsXmssAuthInvariant
 open ShrincsXmssAuthRoutine (walk_invariant nine_bounds execute_nine_trace)
 theorem xmss (h : Hash) (fuel base : Nat) (s : MachineState)
-    (hpc : s.pc = 6000) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 9)
+    (hpc : s.pc = 5776) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 9)
     (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hsize : base+144 ≤ 6000) (halign : base % 8 = 0) :
     let t := evalWithAnswerFn h (walk 9 (ShrincsXmssAuthSetup.setup.res.toState s))
     calls h (execute ShrincsMachine.verifyImage (fuel+9906) s) = 9+calls h (execute ShrincsMachine.verifyImage (fuel+9864-t.steps) (epilogue.res.toState t.state)) := by

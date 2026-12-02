@@ -7,8 +7,8 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def outputCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 10 |>.take 34
-shrincs_block output := symRun { noAlias := true } outputCode 4136 34
+def outputCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 10 |>.take 6
+shrincs_block output := symRun { noAlias := true } outputCode 4136 6
 
 private theorem output_code : CodeAt ShrincsMachine.keygenImage 4136 outputCode := by
   unfold CodeAt outputCode
@@ -16,7 +16,7 @@ private theorem output_code : CodeAt ShrincsMachine.keygenImage 4136 outputCode 
 
 theorem output_steps (s : MachineState) (hp : s.pc = 4136)
     (hsp : s.getReg .x2 = 16777200) :
-    Steps ShrincsMachine.keygenImage s 34 34 (output.res.toState s) := by
+    Steps ShrincsMachine.keygenImage s 6 6 (output.res.toState s) := by
   apply symRun_sound output output_code s hp
   simp [Result.obligs, Oblig.all_iff, output.res, Oblig.holds, Addr.eval,
     E.eval, hsp, accessValid, rangeValid, MEMORY_BYTES]
@@ -52,12 +52,12 @@ def terminalState (s : MachineState) : MachineState := haltStub.res.toState (out
 
 theorem execute_exit (s : MachineState) (hp : s.pc = 4136)
     (hsp : s.getReg .x2 = 16777200) (hret : s.getMem 16777208#64 = 4104) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+36) s =
-      pure { exit := .success, state := terminalState s, cycles := 36, compressions := 0 } := by
+    execute ShrincsMachine.keygenImage (fuel+8) s =
+      pure { exit := .success, state := terminalState s, cycles := 8, compressions := 0 } := by
   have hr := output_result s hsp hret
-  have hall : Steps ShrincsMachine.keygenImage s 35 35 (terminalState s) :=
+  have hall : Steps ShrincsMachine.keygenImage s 7 7 (terminalState s) :=
     (output_steps s hp hsp).trans (halt_steps (output.res.toState s) hr.1)
-  rw [show fuel+36 = (fuel+1)+35 by omega, hall.execute]
+  rw [show fuel+8 = (fuel+1)+7 by omega, hall.execute]
   unfold terminalState
   rw [halt_execute, hr.2]
   simp [Execution.charge]

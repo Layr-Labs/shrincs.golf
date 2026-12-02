@@ -20,20 +20,12 @@ private theorem stored_low (s : MachineState) : (returnFrame.res.toState s).getM
     (show readMem {} ⟨none,16776160#64⟩ returnFrame.res.st.mem = some (storedLow.res,[]) by shrincs_kernel_rfl) (by simp [Oblig.all])
   refine hr.trans ?_
   norm_num [storedLow.res,E.eval,BinOp.eval,UnOp.eval,wordResult,StoreKind.merge,LoadKind.fromWord,alignToDword,byteOffset]
-  simp only [extractByte,replaceByte,replaceWord32]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  interval_cases j <;> simp [BitVec.getElem_signExtend]
 
 private theorem stored_high (s : MachineState) : (returnFrame.res.toState s).getMem 16776152#64 = s.getMem 16775456#64 := by
   have hr := Result.toState_getMem_of_read returnFrame.res s
     (show readMem {} ⟨none,16776152#64⟩ returnFrame.res.st.mem = some (storedHigh.res,[]) by shrincs_kernel_rfl) (by simp [Oblig.all])
   refine hr.trans ?_
   norm_num [storedHigh.res,E.eval,BinOp.eval,UnOp.eval,wordResult,StoreKind.merge,LoadKind.fromWord,alignToDword,byteOffset]
-  simp only [extractByte,replaceByte,replaceWord32]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  interval_cases j <;> simp [BitVec.getElem_signExtend]
 
 theorem returned_message (s : MachineState) (a : BitVec 256) : message (returned s a) = a.extractLsb' 0 128 := by
   rw [message,returned,stored_high,stored_low]

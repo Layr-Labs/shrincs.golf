@@ -139,7 +139,7 @@ theorem prepare_word (s : MachineState) (i : Fin 16) :
     norm_num [frameExpr, word0.res, word1.res, word2.res, word3.res, word4.res, word5.res, word6.res, word7.res, word8.res, word9.res, word10.res, word11.res, word12.res, word13.res, word14.res, word15.res,
       E.eval, BinOp.eval, UnOp.eval, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset] <;>
-    simp only [extractByte, replaceByte, replaceWord32]
+    try simp only [extractByte, replaceByte, replaceWord32]
   all_goals
     apply BitVec.eq_of_getLsbD_eq
     intro j hj

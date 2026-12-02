@@ -14,12 +14,12 @@ def returned (s : MachineState) (a : BitVec 256) : MachineState :=
   ShrincsWotsCompressReturn.returned (called s) a
 
 theorem helper_entry (s : MachineState) :
-    ShrincsWotsCompressHelper.entry.toState (called s) 6908 = called s := by
+    ShrincsWotsCompressHelper.entry.toState (called s) 6684 = called s := by
   apply MachineState.ext' <;> try rfl
   funext r
   cases r <;> rfl
 
-theorem execute_compress (s : MachineState) (hp : s.pc = 5236)
+theorem execute_compress (s : MachineState) (hp : s.pc = 5124)
     (hsp : s.getReg .x2 = 16776288) (h25 : s.getReg .x25 = 16776424) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel+3107) s = (do
       let a ← OracleSpec.query (spec := HashSpec) (query s)
@@ -40,30 +40,30 @@ def firstResult (hash : Hash) (s : MachineState) : MachineState :=
   let t := (ShrincsWotsFirstLayerChains.trace hash s).state
   returned t (hash (query t))
 
-theorem execute_first_layer (hash : Hash) (s : MachineState) (hp : s.pc = 5196)
+theorem execute_first_layer (hash : Hash) (s : MachineState) (hp : s.pc = 5084)
     (hsp : s.getReg .x2 = 16776288) (fuel : Nat) :
     let t := ShrincsWotsFirstLayerChains.trace hash s
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+428454) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+427474) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel+425145-t.steps) (firstResult hash s))).charge (6308+t.cycles) (t.blocks+10) := by
+        (fuel+424165-t.steps) (firstResult hash s))).charge (6308+t.cycles) (t.blocks+10) := by
   dsimp only
-  rw [show fuel+428454 = (fuel+3107)+425347 by omega,
+  rw [show fuel+427474 = (fuel+3107)+424367 by omega,
     ShrincsWotsFirstLayerChains.execute_chains hash s hp hsp (fuel+3107)]
   have ht := (ShrincsWotsFirstLayerChains.trace_bounds hash s).1
   have hi := ShrincsWotsCompressEntry.loop_invariant hash 35 0 (ShrincsWotsFirstLayerChains.prepared s)
     (ShrincsWotsFirstLayerChains.prepared_invariant s) (by decide)
-  rw [show fuel+3107+425145-(ShrincsWotsFirstLayerChains.trace hash s).steps =
-    (fuel+425145-(ShrincsWotsFirstLayerChains.trace hash s).steps)+3107 by omega]
+  rw [show fuel+3107+424165-(ShrincsWotsFirstLayerChains.trace hash s).steps =
+    (fuel+424165-(ShrincsWotsFirstLayerChains.trace hash s).steps)+3107 by omega]
   rw [execute_compress _ (ShrincsWotsFirstLayerChains.exit_pc hash s) hi.stack hi.endpoints]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map, charge_charge]
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-    (fuel+425145-(ShrincsWotsFirstLayerChains.trace hash s).steps) (firstResult hash s))).charge
+    (fuel+424165-(ShrincsWotsFirstLayerChains.trace hash s).steps) (firstResult hash s))).charge
       (202+(ShrincsWotsFirstLayerChains.trace hash s).cycles+6106)
       ((ShrincsWotsFirstLayerChains.trace hash s).blocks+10) = _
   rw [show 202+(ShrincsWotsFirstLayerChains.trace hash s).cycles+6106 =
     6308+(ShrincsWotsFirstLayerChains.trace hash s).cycles by omega]
 
-theorem result_pc (hash : Hash) (s : MachineState) : (firstResult hash s).pc = 5280 :=
+theorem result_pc (hash : Hash) (s : MachineState) : (firstResult hash s).pc = 5168 :=
   ShrincsWotsCompressReturn.return_pc _ _
 
 end ShrincsGolfCandidate.ShrincsWotsCompressExecution

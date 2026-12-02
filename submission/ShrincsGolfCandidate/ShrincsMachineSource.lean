@@ -555,22 +555,25 @@ def main():
         if name == "verify":
             # Redirect only the WOTS chain call, retaining every original code address.
             # The appended helper is checked by ShrincsWotsChainHelper/Frame/Return.
+            # It never changes s0, so omit its unused save and restore. Share
+            # the generic helper's stack adjustment and return at PC 7580.
+            # Fold three adjacent SLLI-by-11 instructions into SLLI-by-33.
             require(len(text) == 3492, "unexpected original verifier size")
             compiled = list(struct.unpack("<873I", text))
             require(compiled[392] == 0x4e0080e7, "unexpected WOTS call instruction")
             compiled[392] = 0x788080e7
             specialized = [
-                0xae010113, 0x50813c23, 0x00056283, 0x00853303, 0x00331313, 0x0062e2b3, 0x01056303, 0x02731313,
+                0xae010113, 0x00056283, 0x00853303, 0x00331313, 0x0062e2b3, 0x01056303, 0x02731313,
                 0x0062e2b3, 0x01456303, 0x02a31313, 0x0062e2b3, 0x01856303, 0x03331313, 0x0062e2b3, 0x01c56383,
-                0x03939313, 0x0062e2b3, 0x0005b703, 0x0085b783, 0x04400313, 0x00b31313, 0x21230313, 0x00b31313,
-                0x00b31313, 0x00b31313, 0x00530313, 0x00b31313, 0x20030313, 0x28613c23, 0x05400313, 0x00b31313,
+                0x03939313, 0x0062e2b3, 0x0005b703, 0x0085b783, 0x04400313, 0x00b31313, 0x21230313, 0x02131313,
+                0x00530313, 0x00b31313, 0x20030313, 0x28613c23, 0x05400313, 0x00b31313,
                 0x29230313, 0x00b31313, 0x41330313, 0x00b31313, 0x49830313, 0x00b31313, 0x4a430313, 0x00b31313,
                 0x42330313, 0x2a613023, 0x01700313, 0x00b31313, 0x4b830313, 0x00b31313, 0x5a530313, 0x00b31313,
                 0x42b30313, 0x02829693, 0x00d36333, 0x2a613423, 0x0182d313, 0x0073d693, 0x0ff6f693, 0x02869693,
                 0x00d36333, 0x00f3d693, 0x0ff6f693, 0x03069693, 0x00d36333, 0x03871693, 0x00d36333, 0x2a613823,
                 0x00875313, 0x03879693, 0x00d36333, 0x2a613c23, 0x0087d313, 0x2c613023, 0x2c013423, 0x2c013823,
-                # s0 is untouched. Jump to the shared stack restore and return.
-                0x29810513, 0x04000593, 0x27810613, 0x00000293, 0x00000073, 0x27813503, 0x28013583, 0xebdff06f
+                0x29810513, 0x04000593, 0x27810613, 0x00000293, 0x00000073, 0x27813503, 0x28013583,
+                0xec9ff06f
             ]
             text = struct.pack("<" + "I" * (len(compiled) + len(specialized)),
                                *(compiled + specialized))

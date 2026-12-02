@@ -39,9 +39,9 @@ def next (hash : Hash) (s : MachineState) (i : Fin 35) : MachineState :=
 
 theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 35)
     (hs : Invariant i.val s) (hp : s.pc = 4680) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2865) s) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (next hash s i))).charge 7649 16 := by
-  rw [show fuel+2865 = (fuel+34)+2831 by omega,
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2849) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (next hash s i))).charge 7633 16 := by
+  rw [show fuel+2849 = (fuel+34)+2815 by omega,
     execute_chain hash s hp hs.stack hs.chainLimit (fuel+34)]
   have hi := chain_invariant hash s i.val hs
   have h := (ShrincsKeygenEndpoint.store_steps (result hash s) i).execute fuel

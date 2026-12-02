@@ -7,25 +7,10 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
-private theorem return_tree (s : MachineState) :
-    (ShrincsWotsChainReturn.returnNode.res.toState s).getReg .x8 = s.getMem 16776280#64 := rfl
-
-private theorem hash_saved (s : MachineState) (a : BitVec 256) (hout : s.getReg .x12 = 16775608#64) :
-    (writeHash s a).getMem 16776280#64 = s.getMem 16776280#64 := by
-  simp only [writeHash, hout, MachineState.getMem_setPC, MachineState.writeWords]
-  change ((((s.setMem 16775608#64 (a.extractLsb' 0 64)).setMem 16775616#64
-    (a.extractLsb' 64 64)).setMem 16775624#64 (a.extractLsb' 128 64)).setMem
-    16775632#64 (a.extractLsb' 192 64)).getMem 16776280#64 = _
-  simp (disch := decide) only [MachineState.getMem_setMem_ne]
-
+/-- The specialized helper never writes x8. Its shared epilogue entry
+starts at the stack adjustment, after the generic helper's x8 reload. -/
 theorem helper_tree (s : MachineState) (a : BitVec 256) :
-    (ShrincsWotsChainReturn.returned s a).getReg .x8 = s.getReg .x8 := by
-  have hr : readMem {} ⟨none, 16776280⟩ ShrincsWotsChainHelper.frame.res.st.mem =
-      some (.reg .x8, []) := by rfl
-  have hm := Result.toState_getMem_of_read ShrincsWotsChainHelper.frame.res s hr
-    (by simp [Oblig.all])
-  exact (return_tree (ShrincsWotsChainReturn.afterHash s a)).trans
-    ((hash_saved (ShrincsWotsChainHelper.frame.res.toState s) a rfl).trans hm)
+    (ShrincsWotsChainReturn.returned s a).getReg .x8 = s.getReg .x8 := rfl
 
 theorem helper_leaf (s : MachineState) (a : BitVec 256) :
     (ShrincsWotsChainReturn.returned s a).getReg .x9 = s.getReg .x9 := rfl

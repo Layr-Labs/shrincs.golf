@@ -4,8 +4,8 @@ namespace ShrincsGolfCandidate.ShrincsSignWotsPrfCall
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
-shrincs_block callHash := pathRun {} ShrincsMachine.signImage 7832 60 6700 ShrincsSignWotsSecret.entry
-theorem helper (s : MachineState) : (callHash.res.toState s).pc = 7832 ∧
+shrincs_block callHash := pathRun {} ShrincsMachine.signImage 6188 60 5444 ShrincsSignWotsSecret.entry
+theorem helper (s : MachineState) : (callHash.res.toState s).pc = 6188 ∧
     (callHash.res.toState s).getReg .x10 = 16777064 ∧
     (callHash.res.toState s).getReg .x11 = 128 ∧ (callHash.res.toState s).getReg .x12 = 16 ∧
     (callHash.res.toState s).getReg .x13 = 1 := ⟨rfl,rfl,rfl,rfl,rfl⟩

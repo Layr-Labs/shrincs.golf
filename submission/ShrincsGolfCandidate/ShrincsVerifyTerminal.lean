@@ -9,32 +9,26 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 300000
 
-theorem fors_return (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
-    (ShrincsForsExecution.result hash (forsStart hash message pk sig)).getMem 16777208#64 = 4104 :=
-  (ShrincsForsReturnAddress.result_saved hash _ (ShrincsForsLoopSetup.setup_invariant _)).trans
-    (ShrincsVerifyReturnAddress.loop_return hash message pk sig)
-
 def result (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) : Execution :=
   (ShrincsHypertreeTerminal.result hash (ShrincsForsExecution.result hash
-    (forsStart hash message pk sig))).charge ((forsTrace hash message pk sig).cycles+5266) 145
+    (forsStart hash message pk sig))).charge ((forsTrace hash message pk sig).cycles+5013) 145
 
 theorem execute_loaded (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2359878)
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2359553)
       (ShrincsLoadedInputs.loaded message pk sig)) = result hash message pk sig := by
-  rw [show fuel+2359878 = (fuel+2211340)+148538 by omega,
-    ShrincsForsLoopSetup.execute_loaded hash message pk sig (fuel+2211340)]
+  rw [show fuel+2359553 = (fuel+2211268)+148285 by omega,
+    ShrincsForsLoopSetup.execute_loaded hash message pk sig (fuel+2211268)]
   have hf : (forsTrace hash message pk sig).steps ≤ 144800 :=
     (ShrincsForsLoopExecution.ten_bounds hash (forsStart hash message pk sig)).1
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-    (fuel+2211340+144800-(forsTrace hash message pk sig).steps)
+    (fuel+2211268+144800-(forsTrace hash message pk sig).steps)
     (ShrincsForsExecution.result hash (forsStart hash message pk sig)))).charge
-      ((forsTrace hash message pk sig).cycles+5266) 145 = _
-  rw [show fuel+2211340+144800-(forsTrace hash message pk sig).steps =
-    (fuel+144800-(forsTrace hash message pk sig).steps)+2211340 by omega]
+      ((forsTrace hash message pk sig).cycles+5013) 145 = _
+  rw [show fuel+2211268+144800-(forsTrace hash message pk sig).steps =
+    (fuel+144800-(forsTrace hash message pk sig).steps)+2211268 by omega]
   rw [ShrincsHypertreeTerminal.execute_terminal hash
     (ShrincsForsExecution.result hash (forsStart hash message pk sig))
-    (ShrincsForsRootsReturn.return_pc _ _) (ShrincsForsRootsReturn.return_stack _ _)
-    (fors_return hash message pk sig)]
+    (ShrincsForsRootsReturn.return_pc _ _) (ShrincsForsRootsReturn.return_stack _ _)]
   rfl
 
 theorem bounds (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
@@ -45,7 +39,7 @@ theorem bounds (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5
     (ShrincsForsExecution.result hash (forsStart hash message pk sig))
   change (forsTrace hash message pk sig).steps ≤ 144800 ∧
     (forsTrace hash message pk sig).cycles ≤ 186660 at hf
-  change (forsTrace hash message pk sig).cycles+5266+
+  change (forsTrace hash message pk sig).cycles+5013+
     (ShrincsHypertreeTerminal.result hash (ShrincsForsExecution.result hash
       (forsStart hash message pk sig))).cycles ≤ 3229768 ∧
     145+(ShrincsHypertreeTerminal.result hash (ShrincsForsExecution.result hash

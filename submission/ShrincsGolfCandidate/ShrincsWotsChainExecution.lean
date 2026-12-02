@@ -10,7 +10,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 300000
 
 theorem loop_exit (hash : Hash) (n i : Nat) (s : MachineState)
-    (h : i+n = 15) (hn : n ≠ 0) : (run hash n i s).state.pc = 5344 := by
+    (h : i+n = 15) (hn : n ≠ 0) : (run hash n i s).state.pc = 4944 := by
   induction n generalizing i s with
   | zero => contradiction
   | succ n ih =>
@@ -18,7 +18,7 @@ theorem loop_exit (hash : Hash) (n i : Nat) (s : MachineState)
     simp only [run, dif_pos hi]
     cases n with
     | zero =>
-      change (nextState hash s ⟨i, hi⟩).pc = 5344
+      change (nextState hash s ⟨i, hi⟩).pc = 4944
       rw [nextState, ShrincsWotsChainStep.next_pc]
       have hi14 : i = 14 := by omega
       simp [ShrincsWotsChainAdvance.nextPc, hi14]
@@ -38,7 +38,7 @@ theorem body_bounds (hash : Hash) (s : MachineState) (d : Fin 16) :
   constructor <;> omega
 
 theorem body_exit (hash : Hash) (s : MachineState) (d : Fin 16) :
-    (body hash s d).state.pc = 5344 := by
+    (body hash s d).state.pc = 4944 := by
   by_cases hd : d.val < 15
   · exact loop_exit hash (15-d.val) d.val (branchState s d) (by omega) (by omega)
   · have hd15 : d.val = 15 := by have h := d.isLt; omega
@@ -53,7 +53,7 @@ theorem execute_body (hash : Hash) (s : MachineState) (d : Fin 16)
         (fuel+12105-(body hash s d).steps) (body hash s d).state)).charge
         (body hash s d).cycles (15-d.val) := by
   by_cases hd : d.val < 15
-  · have hp : (branchState s d).pc = 5400 := by
+  · have hp : (branchState s d).pc = 5000 := by
       rw [branchState, ShrincsWotsChainBranch.next_pc]
       simp [ShrincsWotsChainBranch.nextPc, show d.val ≠ 15 by omega]
     exact execute_full_chain hash (branchState s d) ⟨d.val, hd⟩
@@ -62,7 +62,7 @@ theorem execute_body (hash : Hash) (s : MachineState) (d : Fin 16)
     simp only [body, hd15, Nat.sub_self, run, Nat.sub_zero, charge_zero]
 
 theorem execute_chain (hash : Hash) (s : MachineState) (d : Fin 16)
-    (hp : s.pc = 5396) (hd : s.getReg .x20 = BitVec.ofNat 64 d.val)
+    (hp : s.pc = 4996) (hd : s.getReg .x20 = BitVec.ofNat 64 d.val)
     (h14 : s.getReg .x23 = 14) (hsp : s.getReg .x2 = 16776288)
     (h15 : s.getReg .x24 = 15) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+12106) s) =

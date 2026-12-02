@@ -38,7 +38,7 @@ theorem execute_loaded (hash : Hash) (s : MachineState) (i : Fin 35)
     (hl : s.getReg .x27 = 15) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage
       (fuel+ShrincsSignWotsRecoveryChainBody.steps (digit s i hd)+10)
-      ((ShrincsSignWotsRecoveryLoad.entry i).toState s 7092)) =
+      ((ShrincsSignWotsRecoveryLoad.entry i).toState s 5724)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s i hd))).charge
         (10+ShrincsSignWotsRecoveryChainBody.cycles (digit s i hd)) (15-(digit s i hd).val) := by
   rw [(ShrincsSignWotsRecoveryLoad.load_steps s i hb ha).execute]

@@ -47,7 +47,7 @@ theorem iteration_sp (s : MachineState) (a : BitVec 256) :
 
 theorem iteration_pc (s : MachineState) (a : BitVec 256) (n : Nat)
     (hn : 0 < n) (hmax : n ≤ 13) (hc : s.getReg .x22 = BitVec.ofNat 64 n) :
-    (afterIteration s a).pc = if n = 1 then 9776 else 9280 := by
+    (afterIteration s a).pc = if n = 1 then 7152 else 7092 := by
   apply ShrincsSignAuthControl.next_pc_count _ n hn hmax
   rw [(returned_counters s a).1, hc]
 

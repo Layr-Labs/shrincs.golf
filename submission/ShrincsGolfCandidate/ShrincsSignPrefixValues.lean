@@ -11,34 +11,8 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-shrincs_expr rootByte0 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x14
-shrincs_expr rootByte1 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x28
-shrincs_expr rootByte2 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x18
-shrincs_expr rootByte3 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x17
-shrincs_expr rootByte4 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x9
-shrincs_expr rootByte5 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x29
-shrincs_expr rootByte6 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x21
-shrincs_expr rootByte7 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x6
-shrincs_expr rootByte8 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x13
-shrincs_expr rootByte9 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x15
-shrincs_expr rootByte10 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x30
-shrincs_expr rootByte11 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x20
-shrincs_expr rootByte12 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x7
-shrincs_expr rootByte13 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x8
-shrincs_expr rootByte14 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x16
-shrincs_expr rootByte15 := ShrincsSignRandomizerFrame.prepare.res.st.regs.get .x19
-
 theorem frame_root (s : MachineState) :
-    root (ShrincsSignRandomizerFrame.prepare.res.toState s) = currentNode s := by
-  simp only [root, currentNode, Result.toState_getReg]
-  rw [rootByte0, rootByte1, rootByte2, rootByte3, rootByte4, rootByte5, rootByte6, rootByte7, rootByte8, rootByte9, rootByte10, rootByte11, rootByte12, rootByte13, rootByte14, rootByte15]
-  norm_num [rootByte0.res, rootByte1.res, rootByte2.res, rootByte3.res, rootByte4.res, rootByte5.res, rootByte6.res, rootByte7.res, rootByte8.res, rootByte9.res, rootByte10.res, rootByte11.res, rootByte12.res, rootByte13.res, rootByte14.res, rootByte15.res,
-    E.eval, BinOp.eval, UnOp.eval, StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  try simp only [extractByte, replaceByte, replaceWord32]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-  interval_cases j <;> simp
+    root (ShrincsSignRandomizerFrame.prepare.res.toState s) = currentNode s := rfl
 
 def afterRandomizer (s : MachineState) (a : BitVec 256) : MachineState :=
   writeHash (ShrincsSignRandomizerFrame.prepare.res.toState s) a

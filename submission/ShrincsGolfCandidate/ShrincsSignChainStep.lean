@@ -8,14 +8,14 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def advanceCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 1145 |>.take 4
-shrincs_block advance := symRun {} advanceCode 8676 4
+def advanceCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 678 |>.take 4
+shrincs_block advance := symRun {} advanceCode 6808 4
 
-private theorem advance_code : CodeAt ShrincsMachine.signImage 8676 advanceCode := by
+private theorem advance_code : CodeAt ShrincsMachine.signImage 6808 advanceCode := by
   unfold CodeAt advanceCode
   decide
 
-theorem advance_steps (s : MachineState) (depth : Fin 10) (hp : s.pc = 8676)
+theorem advance_steps (s : MachineState) (depth : Fin 10) (hp : s.pc = 6808)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) :
     Steps ShrincsMachine.signImage s 4 4 (advance.res.toState s) := by
   apply symRun_sound advance advance_code s hp
@@ -23,7 +23,7 @@ theorem advance_steps (s : MachineState) (depth : Fin 10) (hp : s.pc = 8676)
     simp [Result.obligs, Oblig.all_iff, advance.res, Oblig.holds, Addr.eval,
       E.eval, hsp, stack, accessValid, rangeValid, MEMORY_BYTES]
 
-def nextPc (i : Fin 15) : Word := if i.val = 14 then 8692 else 8628
+def nextPc (i : Fin 15) : Word := if i.val = 14 then 6824 else 6760
 
 theorem advance_counter (s : MachineState) (i : Fin 15)
     (hc : s.getReg .x24 = BitVec.ofNat 64 i.val) :
@@ -41,7 +41,7 @@ theorem advance_pc (s : MachineState) (i : Fin 15)
 def next (depth : Fin 10) (s : MachineState) (a : BitVec 256) : MachineState :=
   advance.res.toState (ShrincsSignChainCall.returned depth s a)
 
-theorem execute_step (s : MachineState) (depth : Fin 10) (hp : s.pc = 8628)
+theorem execute_step (s : MachineState) (depth : Fin 10) (hp : s.pc = 6760)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (fuel : Nat) :
     execute ShrincsMachine.signImage (fuel+807) s = (do
       let answer ← OracleSpec.query (spec := HashSpec)

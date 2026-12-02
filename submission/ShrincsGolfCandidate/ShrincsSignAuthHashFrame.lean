@@ -10,10 +10,10 @@ set_option maxHeartbeats 8000000
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16775840) }
 
-shrincs_block hashFrame := pathRun {} ShrincsMachine.signImage 0 2000 9192 entry
+shrincs_block hashFrame := pathRun {} ShrincsMachine.signImage 0 2000 7036 entry
 
 theorem frame_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 9192) 757 757
+    Steps ShrincsMachine.signImage (entry.toState s 7036) 749 749
       (hashFrame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _
     hashFrame (by simp [hashFrame.res, Oblig.holds])).1
@@ -23,9 +23,9 @@ def word32 (w : Word) : Word := (w.setWidth 32).signExtend 64
 def packedAddress (s : MachineState) : Bytes 10 :=
   (word32 (s.getMem 16775952#64) >>> 15).setWidth 8 ++
   (word32 (s.getMem 16775952#64) >>> 7).setWidth 8 ++
-  (((s.getMem 16775856#64).setWidth 32).setWidth 64 ||| (s.getMem 16775864#64 <<< 3) |||
-    (word32 (s.getMem 16775872#64) <<< 39) |||
-    (word32 (s.getMem 16775880#64) <<< 42) |||
+  (((s.getMem 16775960#64).setWidth 32).setWidth 64 ||| (s.getMem 16775968#64 <<< 3) |||
+    (word32 (((s.getMem 16775976#64).setWidth 32).setWidth 64) <<< 39) |||
+    (word32 ((s.getMem 16775976#64 >>> 32)) <<< 42) |||
     (word32 (s.getReg .x23) <<< 51) ||| (word32 (s.getMem 16775952#64) <<< 57))
 
 def pairQuery (s : MachineState) : Query :=

@@ -18,11 +18,11 @@ def result (hash : Hash) (s : MachineState) (i : Fin 35)
 
 def steps (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776344+i.val))).toNat ≤ 15) : Nat :=
-  ShrincsSignWotsRecoveryChainBody.steps (digit s i hd)+43
+  ShrincsSignWotsRecoveryChainBody.steps (digit s i hd)+15
 
 def cycles (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776344+i.val))).toNat ≤ 15) : Nat :=
-  43+ShrincsSignWotsRecoveryChainBody.cycles (digit s i hd)
+  15+ShrincsSignWotsRecoveryChainBody.cycles (digit s i hd)
 
 def blocks (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776344+i.val))).toNat ≤ 15) : Nat := 15-(digit s i hd).val
@@ -67,24 +67,24 @@ theorem chain_parameters (hash : Hash) (s : MachineState) (i : Fin 35)
     h23.trans ((ShrincsSignWotsRecoveryPreserved.load_base s i).trans hb),
     h26.trans ((ShrincsSignWotsRecoveryPreserved.load_limit s i).trans hl)⟩
 
-private theorem load_entry (s : MachineState) (i : Fin 35) (hp : s.pc = 7092)
+private theorem load_entry (s : MachineState) (i : Fin 35) (hp : s.pc = 5724)
     (hsp : s.getReg .x2 = 16776128) (hc : s.getReg .x19 = BitVec.ofNat 64 i.val) :
-    (ShrincsSignWotsRecoveryLoad.entry i).toState s 7092 = s := by
+    (ShrincsSignWotsRecoveryLoad.entry i).toState s 5724 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hc.symm | rfl
   · exact hp.symm
 
-private theorem store_entry (s : MachineState) (i : Fin 35) (hp : s.pc = 6960)
+private theorem store_entry (s : MachineState) (i : Fin 35) (hp : s.pc = 5704)
     (hc : s.getReg .x19 = BitVec.ofNat 64 i.val) (ho : s.getReg .x20 = BitVec.ofNat 64 (16*i.val))
     (hb : s.getReg .x23 = 16776424) (hl : s.getReg .x26 = 35) :
-    (ShrincsSignWotsRecoveryStore.entry i).toState s 6960 = s := by
+    (ShrincsSignWotsRecoveryStore.entry i).toState s 5704 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hc.symm | exact ho.symm | exact hb.symm | exact hl.symm | rfl
   · exact hp.symm
 
 theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776344+i.val))).toNat ≤ 15)
-    (hp : s.pc = 7092) (hsp : s.getReg .x2 = 16776128)
+    (hp : s.pc = 5724) (hsp : s.getReg .x2 = 16776128)
     (hc : s.getReg .x19 = BitVec.ofNat 64 i.val) (hb : s.getReg .x23 = 16776424)
     (hl : s.getReg .x26 = 35) (h15 : s.getReg .x27 = 15)
     (hptr : (s.getReg .x21).toNat+560 ≤ 6000) (halign : (s.getReg .x21).toNat % 8 = 0)
@@ -92,20 +92,20 @@ theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 35)
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+steps s i hd) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s i hd))).charge
         (cycles s i hd) (blocks s i hd) := by
-  have he := ShrincsSignWotsRecoveryLoaded.execute_loaded hash s i hptr halign hd h15 (fuel+33)
+  have he := ShrincsSignWotsRecoveryLoaded.execute_loaded hash s i hptr halign hd h15 (fuel+5)
   rw [load_entry s i hp hsp hc] at he
-  rw [show fuel+steps s i hd = (fuel+33)+ShrincsSignWotsRecoveryChainBody.steps (digit s i hd)+10 by
+  rw [show fuel+steps s i hd = (fuel+5)+ShrincsSignWotsRecoveryChainBody.steps (digit s i hd)+10 by
     dsimp only [steps]; omega, he]
   have h := chain_parameters hash s i hd hb hl
   have hs := (ShrincsSignWotsRecoveryStore.store_steps (chain hash s i hd) i).execute fuel
   rw [store_entry (chain hash s i hd) i (ShrincsSignWotsRecoveryChainBody.result_pc hash _ _)
     h.1 h.2.1 h.2.2.1 h.2.2.2] at hs
-  change (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+33) (chain hash s i hd))).charge
+  change (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+5) (chain hash s i hd))).charge
     (10+ShrincsSignWotsRecoveryChainBody.cycles (digit s i hd)) (15-(digit s i hd).val) = _
   rw [hs]
   simp only [evalWithAnswerFn_map, charge_charge, Nat.add_zero]
   change (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s i hd))).charge
-    (10+ShrincsSignWotsRecoveryChainBody.cycles (digit s i hd)+33) (blocks s i hd) = _
+    (10+ShrincsSignWotsRecoveryChainBody.cycles (digit s i hd)+5) (blocks s i hd) = _
   congr 1
   dsimp only [cycles]
   omega

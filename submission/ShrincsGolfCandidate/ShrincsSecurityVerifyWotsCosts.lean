@@ -17,7 +17,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 600000
 attribute [local irreducible] execute
 
-theorem chain (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n≤15) (hs : Invariant i s) (hp : s.pc=5400) (fuel : Nat) (hf : 807*n≤fuel) :
+theorem chain (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n≤15) (hs : Invariant i s) (hp : s.pc=5000) (fuel : Nat) (hf : 807*n≤fuel) :
     calls h (execute ShrincsMachine.verifyImage fuel s) = n+calls h (execute ShrincsMachine.verifyImage (fuel-(run h n i s).steps) (run h n i s).state) := by
   induction n generalizing i s fuel with
   | zero => simp only [run,Nat.zero_add,Nat.sub_zero]
@@ -32,7 +32,7 @@ theorem chain (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n≤15) (hs : In
     change 1+calls h (execute ShrincsMachine.verifyImage (fuel-(advanceCost j+72)) (nextState h s j)) = n+1+calls h (execute ShrincsMachine.verifyImage (fuel-(advanceCost j+72+(run h n (i+1) (nextState h s j)).steps)) (run h n (i+1) (nextState h s j)).state)
     by_cases hz : n=0
     · subst n; simp only [run,Nat.add_zero,Nat.zero_add]
-    · have hp' : (nextState h s j).pc = 5400 := by
+    · have hp' : (nextState h s j).pc = 5000 := by
         rw [nextState,next_pc]; unfold ShrincsWotsChainAdvance.nextPc; rw [if_neg]; have hv : j.val=i := rfl; omega
       have hr := ih (i+1) (nextState h s j) (by omega) (next_invariant s j _) hp' (fuel-(advanceCost j+72)) (by omega)
       rw [hr,Nat.sub_sub,←Nat.add_assoc,Nat.add_comm 1 n]
@@ -41,7 +41,7 @@ theorem body_calls (h : Hash) (s : MachineState) (d : Fin 16) (hsp : s.getReg .x
     calls h (execute ShrincsMachine.verifyImage (fuel+12105) (branchState s d)) = 15-d.val + calls h (execute ShrincsMachine.verifyImage (fuel+12105-(body h s d).steps) (body h s d).state) := by
   have hv := d.isLt
   by_cases hd : d.val<15
-  · have hp : (branchState s d).pc=5400 := by rw [branchState,ShrincsWotsChainBranch.next_pc]; simp [ShrincsWotsChainBranch.nextPc,show d.val≠15 by omega]
+  · have hp : (branchState s d).pc=5000 := by rw [branchState,ShrincsWotsChainBranch.next_pc]; simp [ShrincsWotsChainBranch.nextPc,show d.val≠15 by omega]
     exact chain h (15-d.val) d.val (branchState s d) (by omega) (ShrincsWotsChainBranch.next_invariant s d hsp hl) hp (fuel+12105) (by omega)
   · have hz : 15-d.val=0 := by omega
     simp only [body,hz,run,Nat.zero_add,Nat.sub_zero]
@@ -49,7 +49,7 @@ theorem body_calls (h : Hash) (s : MachineState) (d : Fin 16) (hsp : s.getReg .x
 open ShrincsWotsLoadedChain (loaded digit)
 open ShrincsWotsIteration (trace next)
 
-theorem one (h : Hash) (s : MachineState) (i : Fin 35) (hs : ShrincsWotsOuterInvariant.Invariant i.val s) (hp : s.pc=5364) (fuel : Nat) :
+theorem one (h : Hash) (s : MachineState) (i : Fin 35) (hs : ShrincsWotsOuterInvariant.Invariant i.val s) (hp : s.pc=4964) (fuel : Nat) :
     let hd := hs.digits i
     calls h (execute ShrincsMachine.verifyImage (fuel+12119) s) = 15-(digit s i hd).val + calls h (execute ShrincsMachine.verifyImage (fuel+12105-(trace h s i hd).steps) (next h s i hd)) := by
   intro hd
@@ -73,7 +73,7 @@ theorem one (h : Hash) (s : MachineState) (i : Fin 35) (hs : ShrincsWotsOuterInv
 open ShrincsWotsOuterInvariant (entry_eq)
 open ShrincsSecuritySignWotsCosts (sum)
 
-theorem outer (h : Hash) (n i : Nat) (s : MachineState) (hs : ShrincsWotsOuterInvariant.Invariant i s) (hp : s.pc=5364)
+theorem outer (h : Hash) (n i : Nat) (s : MachineState) (hs : ShrincsWotsOuterInvariant.Invariant i s) (hp : s.pc=4964)
     (hn : i+n≤35) (d : Fin 35→Nat) (hd : ∀ j : Fin 35, ShrincsWotsRecoveredEndpoints.digitValue s j = d j)
     (fuel : Nat) (hf : 12119*n≤fuel) :
     let t := ShrincsWotsOuterLoop.run h n i s hs
@@ -97,7 +97,7 @@ theorem outer (h : Hash) (n i : Nat) (s : MachineState) (hs : ShrincsWotsOuterIn
     dsimp only
     by_cases hz : n=0
     · subst n; simp only [sum,ShrincsWotsOuterLoop.run,Nat.add_zero,j,hj]
-    · have hp' : t.pc=5364 := by
+    · have hp' : t.pc=4964 := by
         rw [show t.pc=ShrincsWotsEndpoint.nextPc j from ShrincsWotsIteration.next_pc h s j hj]; unfold ShrincsWotsEndpoint.nextPc; rw [if_neg]; have hv : j.val=i := rfl; omega
       have hd' (k : Fin 35) : ShrincsWotsRecoveredEndpoints.digitValue t k = d k :=
         (congrArg BitVec.toNat (ShrincsWotsDigitMemory.bytes_preserved s t (ShrincsWotsDigitMemory.iteration_preserved h s j hj) k)).trans (hd k)

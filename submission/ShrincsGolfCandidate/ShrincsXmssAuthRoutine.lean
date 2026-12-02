@@ -37,37 +37,37 @@ theorem execute_nine_trace (fuel base : Nat) (s : MachineState)
   rw [ShrincsXmssAuthLoop.execute_nine fuel base s hfuel hsize halign hinv, run_eq_walk]
 
 theorem execute_routine (hash : Hash) (fuel base : Nat) (s : MachineState)
-    (hpc : s.pc = 5776) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 9)
+    (hpc : s.pc = 5096) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 9)
     (hptr : s.getReg .x12 = BitVec.ofNat 64 base)
     (hsize : base+144 ≤ 6000) (halign : base % 8 = 0) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+9906) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+9890) s) =
       let t := evalWithAnswerFn hash (walk 9 (ShrincsXmssAuthSetup.setup.res.toState s))
       (evalWithAnswerFn hash
         (execute ShrincsMachine.verifyImage (fuel+9864-t.steps) (epilogue.res.toState t.state))).charge
-          (t.cycles+42) 9 := by
+          (t.cycles+26) 9 := by
   let start := ShrincsXmssAuthSetup.setup.res.toState s
   let t := evalWithAnswerFn hash (walk 9 start)
-  change evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+9906) s) =
+  change evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+9890) s) =
     (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-      (fuel+9864-t.steps) (epilogue.res.toState t.state))).charge (t.cycles+42) 9
+      (fuel+9864-t.steps) (epilogue.res.toState t.state))).charge (t.cycles+26) 9
   have hs := setup_invariant base s hptr
   have hi : Invariant base 9 t.state := walk_invariant hash 9 base 0 start (by decide) hs
   have hb : t.steps ≤ 9864 := (nine_bounds hash start).1
   have he := execute_exit t.state (finished base t.state hi).1 hi.stack (fuel+9864-t.steps)
-  have hf : fuel+9879-t.steps = (fuel+9864-t.steps)+15 := by omega
-  rw [show fuel+9906 = (fuel+9879)+27 by omega,
+  have hf : fuel+9871-t.steps = (fuel+9864-t.steps)+7 := by omega
+  rw [show fuel+9890 = (fuel+9871)+19 by omega,
     ShrincsXmssAuthSetup.execute_setup s hpc hsp hlevels, evalWithAnswerFn_map,
-    execute_nine_trace (fuel+9879) base start (by omega) hsize halign hs]
+    execute_nine_trace (fuel+9871) base start (by omega) hsize halign hs]
   simp (config := { zeta := false, zetaDelta := false }) only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
   change ((evalWithAnswerFn hash
-    (execute ShrincsMachine.verifyImage (fuel+9879-t.steps) t.state)).charge t.cycles 9).charge 27 0 = _
+    (execute ShrincsMachine.verifyImage (fuel+9871-t.steps) t.state)).charge t.cycles 9).charge 19 0 = _
   rw [hf, he, evalWithAnswerFn_map]
   simp only [charge_charge, Nat.zero_add, Nat.add_zero]
-  rw [show 27 + (t.cycles + 15) = t.cycles + 42 by omega]
+  rw [show 19 + (t.cycles + 7) = t.cycles + 26 by omega]
 
 theorem routine_bounds (hash : Hash) (s : MachineState) :
     let t := evalWithAnswerFn hash (walk 9 (ShrincsXmssAuthSetup.setup.res.toState s))
-    t.steps+42 ≤ 9906 ∧ t.cycles+42 ≤ 12597 := by
+    t.steps+26 ≤ 9890 ∧ t.cycles+26 ≤ 12581 := by
   have h := nine_bounds hash (ShrincsXmssAuthSetup.setup.res.toState s)
   exact ⟨by omega, by omega⟩
 

@@ -34,7 +34,8 @@ theorem returned_root (hash : Hash) (s : MachineState) (base : Nat)
   have hs := ShrincsForsAuthSetup.saved_arguments s
   have hp : ShrincsForsAuthParameters.Parameters (ShrincsForsAuthSetup.setup.res.toState s) tree leaf :=
     ⟨hs.2.1.trans h.layer, hs.2.2.1.trans h.treeField,
-      hs.2.2.2.1.trans h.typeField, hs.2.2.2.2.trans h.leafField⟩
+      hs.2.2.2.1.trans (by rw [h.typeField]; rfl),
+      hs.2.2.2.2.trans (by rw [h.leafField]; exact ShrincsForsAuthSetup.leaf_word _)⟩
   have hr := ShrincsForsAuthRefinement.thirteen_root hash
     (ShrincsForsAuthSetup.setup.res.toState s) base tree leaf index
     (ShrincsForsAuthInvariant.setup_invariant base s h.pointer) hb hp h.indexField

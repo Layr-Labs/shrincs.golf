@@ -18,9 +18,9 @@ theorem word (j : Fin 10) (s : MachineState) (i : Fin 2) :
       s.getReg (valueReg i) := by
   have h : readMem {} ⟨none, BitVec.ofNat 64 (16776424+16*j.val+8*i.val)⟩
       (ShrincsSignForsRecoveryStore.frame j).st.mem =
-      some (storedExpr (BitVec.ofNat 64 (16776424+16*j.val+8*i.val)) (valueReg i), []) := by
+      some (.reg (valueReg i), []) := by
     fin_cases j <;> fin_cases i <;> shrincs_kernel_rfl
-  exact (Result.toState_getMem_of_read _ s h (by simp [Oblig.all])).trans (storedExpr_eval s _ _)
+  exact Result.toState_getMem_of_read _ s h (by simp [Oblig.all])
 
 theorem stored (hash : Hash) (j : Fin 10) (s : MachineState) :
     ShrincsForsRecoveredRoots.node (next hash s j) j = ShrincsForsAuthStep.currentNode (root hash s j) := by

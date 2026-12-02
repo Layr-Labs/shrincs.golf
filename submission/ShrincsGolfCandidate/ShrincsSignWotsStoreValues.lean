@@ -23,13 +23,13 @@ theorem packed_eval (s : MachineState) (a : Addr) (r : Reg) : (packed a r).eval 
   storedExpr_eval s (a.toE.eval s) r
 
 theorem read (i : Fin 35) (half : Fin 2) : readMem {} (location i half) (ShrincsSignWotsStore.frame i).st.mem =
-    some (packed (location i half) (valueReg half),[]) := by
+    some (.reg (valueReg half),[]) := by
   fin_cases i <;> fin_cases half <;> shrincs_kernel_rfl
 
 theorem word (s : MachineState) (i : Fin 35) (half : Fin 2) :
     ((ShrincsSignWotsStore.frame i).toState s).getMem (s.getReg .x21+BitVec.ofNat 64 (16*i.val+8*half.val)) =
       s.getReg (valueReg half) :=
-  (Result.toState_getMem_of_read _ s (read i half) (by simp [Oblig.all])).trans (packed_eval s _ _)
+  Result.toState_getMem_of_read _ s (read i half) (by simp [Oblig.all])
 
 theorem node (s : MachineState) (i : Fin 35) (base : Nat) (hb : s.getReg .x21 = BitVec.ofNat 64 base) :
     inputNode ((ShrincsSignWotsStore.frame i).toState s) base i.val = outputBits s := by

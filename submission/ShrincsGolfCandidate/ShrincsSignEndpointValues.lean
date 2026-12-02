@@ -21,24 +21,21 @@ theorem storedExpr_eval (s : MachineState) (addr : E) (r : Reg) :
   interval_cases j <;> simp
 
 theorem read_low : readMem {} ⟨some (.reg .x12),0⟩ storeEndpoint.res.st.mem =
-    some (storedExpr (.reg .x12) .x10, []) := by rfl
+    some (.reg .x10, []) := by rfl
 
 theorem read_high : readMem {} ⟨some (.reg .x12),8⟩ storeEndpoint.res.st.mem =
-    some (storedExpr (.bin .add (.reg .x12) (.c 8)) .x11, []) := by rfl
+    some (.reg .x11, []) := by rfl
 
 theorem stored_low (s : MachineState) :
     (storeEndpoint.res.toState s).getMem (s.getReg .x12) = s.getReg .x10 := by
   have h := Result.toState_getMem_of_read storeEndpoint.res s read_low (by simp [Oblig.all])
-  change (storeEndpoint.res.toState s).getMem (s.getReg .x12+0#64) =
-    (storedExpr (.reg .x12) .x10).eval s at h
-  simpa only [BitVec.add_zero, storedExpr_eval] using h
+  change (storeEndpoint.res.toState s).getMem (s.getReg .x12+0#64) = s.getReg .x10 at h
+  simpa only [BitVec.add_zero] using h
 
 theorem stored_high (s : MachineState) :
     (storeEndpoint.res.toState s).getMem (s.getReg .x12+8) = s.getReg .x11 := by
   have h := Result.toState_getMem_of_read storeEndpoint.res s read_high (by simp [Oblig.all])
-  change (storeEndpoint.res.toState s).getMem (s.getReg .x12+8) =
-    (storedExpr (.bin .add (.reg .x12) (.c 8)) .x11).eval s at h
-  exact h.trans (storedExpr_eval s _ .x11)
+  exact h
 
 end ShrincsGolfCandidate.ShrincsSignEndpointValues
 #print axioms ShrincsGolfCandidate.ShrincsSignEndpointValues.stored_low

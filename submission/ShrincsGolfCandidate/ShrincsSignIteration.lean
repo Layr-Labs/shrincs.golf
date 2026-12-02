@@ -34,14 +34,14 @@ theorem chain_total (hash : Hash) (depth : Fin 10) (s : MachineState) :
     ShrincsSignChainExecution.result_preserved hash depth s ⟨7,by decide⟩
 
 theorem execute_iteration (hash : Hash) (depth : Fin 10) (s : MachineState) (i : Fin 35)
-    (hs : Invariant depth i.val s) (hp : s.pc = 8568) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+12945) s) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash depth s))).charge 17729 16 := by
+    (hs : Invariant depth i.val s) (hp : s.pc = 6700) (fuel : Nat) :
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+12917) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash depth s))).charge 17701 16 := by
   have he := (ShrincsSignEndpoint.endpoint_steps (ShrincsSignChainExecution.result hash depth s) depth i
     (ShrincsSignChainExecution.exit_pc hash depth s hs.chainLimit)
     ((chain_counter hash depth s).trans hs.counter)
     ((chain_endpoints hash depth s).trans hs.endpoints)).execute fuel
-  rw [show fuel+12945 = (fuel+34)+12911 by omega,
+  rw [show fuel+12917 = (fuel+6)+12911 by omega,
     ShrincsSignChainExecution.execute_chain hash depth s hp hs.stack hs.chainLimit, he,
     evalWithAnswerFn_map, charge_charge]
   rfl

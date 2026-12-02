@@ -10,7 +10,7 @@ set_option maxHeartbeats 200000
 
 theorem run_pc (hash : Hash) (n i : Nat) (s : MachineState)
     (hn : 0 < n) (h : i+n ≤ 10) (hs : Invariant i s) :
-    (run hash n i s).state.pc = if i+n = 10 then 5040 else 4920 := by
+    (run hash n i s).state.pc = if i+n = 10 then 4640 else 4520 := by
   induction n generalizing i s with
   | zero => omega
   | succ n ih =>
@@ -30,34 +30,34 @@ theorem run_pc (hash : Hash) (n i : Nat) (s : MachineState)
       simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hr
 
 theorem ten_pc (hash : Hash) (s : MachineState) (hs : Invariant 0 s) :
-    (run hash 10 0 s).state.pc = 5040 := by
+    (run hash 10 0 s).state.pc = 4640 := by
   simpa using run_pc hash 10 0 s (by decide) (by decide) hs
 
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776288) }
 
-shrincs_block callRoots := pathRun {} ShrincsMachine.verifyImage 6684 20 5040 entry
+shrincs_block callRoots := pathRun {} ShrincsMachine.verifyImage 5328 20 4640 entry
 
 theorem call_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 5040) 11 11 (callRoots.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 6684 s _ _ _ _ callRoots
+    Steps ShrincsMachine.verifyImage (entry.toState s 4640) 11 11 (callRoots.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.verifyImage 5328 s _ _ _ _ callRoots
     (by simp [callRoots.res, Oblig.holds])).1
 
 theorem arguments (s : MachineState) :
-    (callRoots.res.toState s).pc = 6684 ∧
-    (callRoots.res.toState s).getReg .x1 = 5084 ∧
+    (callRoots.res.toState s).pc = 5328 ∧
+    (callRoots.res.toState s).getReg .x1 = 4684 ∧
     (callRoots.res.toState s).getReg .x10 = 16777064 ∧
     (callRoots.res.toState s).getReg .x11 = 16776424 ∧
     (callRoots.res.toState s).getReg .x12 = 160 := ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-theorem entry_eq (s : MachineState) (hp : s.pc = 5040)
-    (hsp : s.getReg .x2 = 16776288) : entry.toState s 5040 = s := by
+theorem entry_eq (s : MachineState) (hp : s.pc = 4640)
+    (hsp : s.getReg .x2 = 16776288) : entry.toState s 4640 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
-theorem execute_call (s : MachineState) (hp : s.pc = 5040)
+theorem execute_call (s : MachineState) (hp : s.pc = 4640)
     (hsp : s.getReg .x2 = 16776288) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel+11) s =
       (fun r : Execution => r.charge 11 0) <$>
@@ -67,7 +67,7 @@ theorem execute_call (s : MachineState) (hp : s.pc = 5040)
   exact he
 
 theorem execute_to_roots (hash : Hash) (s : MachineState)
-    (hs : Invariant 0 s) (hp : s.pc = 4920) (fuel : Nat) :
+    (hs : Invariant 0 s) (hp : s.pc = 4520) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+144811) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+144800-(run hash 10 0 s).steps)

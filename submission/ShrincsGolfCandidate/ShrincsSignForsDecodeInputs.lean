@@ -22,13 +22,13 @@ private theorem digest_input (hash : Hash) (s : MachineState) (addr : Word) (ha 
     (ShrincsSignDigestFrame.result hash s).getMem addr = (ShrincsSignDigestFrame.prepare.res.toState s).getMem addr := by
   have ne (w : Word) (hw : 6000 ≤ w.toNat) : addr ≠ w := by intro he; subst addr; omega
   let a := ShrincsSignDigestFrame.answer hash s
-  change (((ShrincsSignDigestFrame.prepare.res.toState s).setMem 16776208#64 (a.extractLsb' 0 64)).setMem
-    16776216#64 (a.extractLsb' 64 64) |>.setMem 16776224#64 (a.extractLsb' 128 64) |>.setMem
-    16776232#64 (a.extractLsb' 192 64)).getMem addr = _
-  rw [MachineState.getMem_setMem_ne (ne 16776232#64 (by decide)),
-    MachineState.getMem_setMem_ne (ne 16776224#64 (by decide)),
-    MachineState.getMem_setMem_ne (ne 16776216#64 (by decide)),
-    MachineState.getMem_setMem_ne (ne 16776208#64 (by decide))]
+  change (((ShrincsSignDigestFrame.prepare.res.toState s).setMem 16777064#64 (a.extractLsb' 0 64)).setMem
+    16777072#64 (a.extractLsb' 64 64) |>.setMem 16777080#64 (a.extractLsb' 128 64) |>.setMem
+    16777088#64 (a.extractLsb' 192 64)).getMem addr = _
+  rw [MachineState.getMem_setMem_ne (ne 16777088#64 (by decide)),
+    MachineState.getMem_setMem_ne (ne 16777080#64 (by decide)),
+    MachineState.getMem_setMem_ne (ne 16777072#64 (by decide)),
+    MachineState.getMem_setMem_ne (ne 16777064#64 (by decide))]
 
 theorem input (hash : Hash) (s : MachineState) (addr : Word) (ha : addr.toNat < 224) :
     (ShrincsSignForsEntry.result hash s).getMem addr = s.getMem addr := by
@@ -50,8 +50,7 @@ theorem seed (hash : Hash) (sk : SecretKey) (msg : Message) :
   exact h.trans (ShrincsSignRootRefinement.loaded_seed sk msg)
 
 private def outputExpr (i : Fin 2) : E :=
-  copyWord (.ld (.c (BitVec.ofNat 64 (224+8*i.val))))
-    (copyWord (.ld (.c (BitVec.ofNat 64 (16776248+8*i.val)))) (.ld (.c (BitVec.ofNat 64 (16776344+8*i.val)))))
+  .ld (.c (BitVec.ofNat 64 (16776344+8*i.val)))
 
 private theorem output_word (s : MachineState) (i : Fin 2) :
     (ShrincsSignDigestFrame.prepare.res.toState s).getMem (BitVec.ofNat 64 (224+8*i.val)) =
@@ -60,7 +59,7 @@ private theorem output_word (s : MachineState) (i : Fin 2) :
       some (outputExpr i,[]) := by fin_cases i <;> shrincs_kernel_rfl
   have hr := Result.toState_getMem_of_read ShrincsSignDigestFrame.prepare.res s h (by simp [Oblig.all])
   change (ShrincsSignDigestFrame.prepare.res.toState s).getMem (BitVec.ofNat 64 (224+8*i.val)) = (outputExpr i).eval s at hr
-  rw [hr, outputExpr, copyWord_eval, copyWord_eval]
+  rw [hr, outputExpr]
   rfl
 
 theorem randomizer (hash : Hash) (sk : SecretKey) (msg : Message) :

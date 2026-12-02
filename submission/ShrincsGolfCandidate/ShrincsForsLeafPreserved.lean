@@ -50,7 +50,7 @@ def authStart (s : MachineState) (i : Fin 10) (a : BitVec 256) : MachineState :=
 
 theorem execute_to_auth (s : MachineState) (i : Fin 10) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel+183)
-      ((ShrincsForsLeafCall.entry i).toState s 4920) = (do
+      ((ShrincsForsLeafCall.entry i).toState s 4520) = (do
         let answer ← OracleSpec.query (spec := HashSpec)
           (ShrincsForsLeafHelperFrame.leafQuery (ShrincsForsLeafExecution.called s i))
         (fun r : Execution => r.charge 482 1) <$>

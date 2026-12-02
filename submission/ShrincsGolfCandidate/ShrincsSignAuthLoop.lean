@@ -14,18 +14,18 @@ def run : Nat → Nat → MachineState → OracleComp HashSpec Execution
   | 0, fuel, s => execute ShrincsMachine.signImage fuel s
   | n+1, fuel, s => do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsSignAuthHashFrame.pairQuery (selected s))
-      (fun r : Execution => r.charge (cost s + 1272) 1) <$>
-        run n (fuel - (973 + cost s)) (afterIteration s answer)
+      (fun r : Execution => r.charge (cost s + 1264) 1) <$>
+        run n (fuel - (965 + cost s)) (afterIteration s answer)
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 9280)
-    (hsp : s.getReg .x2 = 16775840) : ShrincsSignAuthLoad.entry.toState s 9280 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 7092)
+    (hsp : s.getReg .x2 = 16775840) : ShrincsSignAuthLoad.entry.toState s 7092 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [ShrincsSignAuthLoad.entry, SymState.toState, SymState.init,
       RegFile.init, RegFile.get, RegFile.set, E.eval, MachineState.getReg]
   · exact hp.symm
 
-theorem cost_bounds (s : MachineState) : 123 ≤ cost s ∧ cost s ≤ 124 := by
+theorem cost_bounds (s : MachineState) : 14 ≤ cost s ∧ cost s ≤ 15 := by
   unfold cost
   split <;> omega
 
@@ -41,15 +41,15 @@ theorem execute_loop (n fuel base level : Nat) (s : MachineState)
       have hl : level < 13 := by omega
       have hs := safe_at_level base level s hl hinv hsize halign
       have hc := cost_bounds s
-      have hp : s.pc = 9280 := by simpa [show level ≠ 13 by omega] using hinv.pc
-      have hsplit : fuel - (973 + cost s) + 973 + cost s = fuel := by omega
-      have hone := execute_iteration s hs.1 hs.2 (fuel - (973 + cost s))
+      have hp : s.pc = 7092 := by simpa [show level ≠ 13 by omega] using hinv.pc
+      have hsplit : fuel - (965 + cost s) + 965 + cost s = fuel := by omega
+      have hone := execute_iteration s hs.1 hs.2 (fuel - (965 + cost s))
       rw [entry_eq s hp hinv.stack, hsplit] at hone
       rw [hone]
       unfold run
       congr 1
       funext answer
-      rw [ih (fuel - (973 + cost s)) (level+1) (afterIteration s answer)
+      rw [ih (fuel - (965 + cost s)) (level+1) (afterIteration s answer)
         (by omega) (by omega) (next_invariant base level s answer hl hinv)]
 
 theorem execute_thirteen (fuel base : Nat) (s : MachineState)

@@ -19,32 +19,32 @@ def hypertreeTrace (hash : Hash) (message : Message) (pk : PublicKey) (sig : Byt
 theorem execute_body (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) (fuel : Nat) :
     let f := forsTrace hash message pk sig
     let t := hypertreeTrace hash message pk sig
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2364978)
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2372975)
       (ShrincsLoadedInputs.loaded message pk sig)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel+145080-f.steps+2216150-t.steps) t.state)).charge
-        (f.cycles+t.cycles+5276) (145+t.blocks) := by
+        (fuel+151390-f.steps+2216150-t.steps) t.state)).charge
+        (f.cycles+t.cycles+6963) (145+t.blocks) := by
   dsimp only
-  rw [show fuel+2364978 = (fuel+2216160)+148818 by omega,
+  rw [show fuel+2372975 = (fuel+2216160)+156815 by omega,
     ShrincsForsLoopSetup.execute_loaded hash message pk sig (fuel+2216160)]
   have hf := ShrincsForsLoopExecution.ten_bounds hash (forsStart hash message pk sig)
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-    (fuel+2216160+145080-(forsTrace hash message pk sig).steps)
+    (fuel+2216160+151390-(forsTrace hash message pk sig).steps)
     (ShrincsForsExecution.result hash (forsStart hash message pk sig)))).charge
-      ((forsTrace hash message pk sig).cycles+5266) 145 = _
-  have hf' : (forsTrace hash message pk sig).steps ≤ 145080 := hf.1
-  rw [show fuel+2216160+145080-(forsTrace hash message pk sig).steps =
-    (fuel+145080-(forsTrace hash message pk sig).steps)+2216160 by omega]
+      ((forsTrace hash message pk sig).cycles+6953) 145 = _
+  have hf' : (forsTrace hash message pk sig).steps ≤ 151390 := hf.1
+  rw [show fuel+2216160+151390-(forsTrace hash message pk sig).steps =
+    (fuel+151390-(forsTrace hash message pk sig).steps)+2216160 by omega]
   rw [ShrincsHypertreeEntry.execute_hypertree hash
     (ShrincsForsExecution.result hash (forsStart hash message pk sig))
     (ShrincsForsRootsReturn.return_pc _ _) (ShrincsForsRootsReturn.return_stack _ _), charge_charge]
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-    (fuel+145080-(forsTrace hash message pk sig).steps+2216150-(hypertreeTrace hash message pk sig).steps)
+    (fuel+151390-(forsTrace hash message pk sig).steps+2216150-(hypertreeTrace hash message pk sig).steps)
     (hypertreeTrace hash message pk sig).state)).charge
-      ((forsTrace hash message pk sig).cycles+5266+(10+(hypertreeTrace hash message pk sig).cycles))
+      ((forsTrace hash message pk sig).cycles+6953+(10+(hypertreeTrace hash message pk sig).cycles))
       (145+(hypertreeTrace hash message pk sig).blocks) = _
-  rw [show (forsTrace hash message pk sig).cycles+5266+(10+(hypertreeTrace hash message pk sig).cycles) =
-    (forsTrace hash message pk sig).cycles+(hypertreeTrace hash message pk sig).cycles+5276 by omega]
+  rw [show (forsTrace hash message pk sig).cycles+6953+(10+(hypertreeTrace hash message pk sig).cycles) =
+    (forsTrace hash message pk sig).cycles+(hypertreeTrace hash message pk sig).cycles+6963 by omega]
 
 theorem exit_pc (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
     (hypertreeTrace hash message pk sig).state.pc = 5688 :=
@@ -53,12 +53,12 @@ theorem exit_pc (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 
 theorem bounds (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
     let f := forsTrace hash message pk sig
     let t := hypertreeTrace hash message pk sig
-    f.steps+t.steps+3748 ≤ 2364978 ∧ f.cycles+t.cycles+5276 ≤ 3229688 ∧
+    f.steps+t.steps+5435 ≤ 2372975 ∧ f.cycles+t.cycles+6963 ≤ 3229688 ∧
       145+t.blocks ≤ 2865 := by
   dsimp only
   have hf := ShrincsForsLoopExecution.ten_bounds hash (forsStart hash message pk sig)
-  change (forsTrace hash message pk sig).steps ≤ 145080 ∧
-    (forsTrace hash message pk sig).cycles ≤ 186940 at hf
+  change (forsTrace hash message pk sig).steps ≤ 151390 ∧
+    (forsTrace hash message pk sig).cycles ≤ 193250 at hf
   have ht := ShrincsHypertreeEntry.bounds hash (ShrincsForsExecution.result hash (forsStart hash message pk sig))
   change (hypertreeTrace hash message pk sig).steps+10 ≤ 2216160 ∧
     (hypertreeTrace hash message pk sig).cycles+10 ≤ 3029485 ∧

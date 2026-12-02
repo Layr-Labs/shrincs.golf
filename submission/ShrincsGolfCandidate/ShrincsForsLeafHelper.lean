@@ -17,7 +17,7 @@ def entry : SymState :=
 shrincs_block frame := pathRun { noAlias := true } ShrincsMachine.verifyImage 0 2000 6908 entry
 
 theorem frame_steps (s : MachineState) (h : frame.res.obligs s) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 6908) 156 156 (frame.res.toState s) :=
+    Steps ShrincsMachine.verifyImage (entry.toState s 6908) 580 580 (frame.res.toState s) :=
   (pathRun_sound { noAlias := true } ShrincsMachine.verifyImage 0 s _ _ _ _
     frame ((Oblig.all_iff s _).mp h)).1
 

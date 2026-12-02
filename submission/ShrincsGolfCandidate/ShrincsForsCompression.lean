@@ -150,12 +150,11 @@ theorem packed_address (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
   norm_num [ShrincsForsRootsFrame.low32, ShrincsForsRootsFrame.high32,
     address0.res, address1.res, address2.res, address3.res, E.eval, BinOp.eval, UnOp.eval,
     wordResult, StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, ht, hl, addressBits]
-  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  all_goals
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-    interval_cases j <;> simp [BitVec.getElem_signExtend]
+  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+  interval_cases j <;> simp [BitVec.getElem_signExtend]
 
 open ShrincsRawOracle ShrincsInputEncoding
 

@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.ShrincsSignForsRootCompression
 import ShrincsGolfCandidate.ShrincsForsCompression
-import ShrincsGolfCandidate.ShrincsLegacyForsRootsFrame
 import ShrincsGolfCandidate.ShrincsForsRefinement
 import ShrincsGolfCandidate.ShrincsRvRebind
 import ShrincsGolfCandidate.ShrincsWordAssembly
@@ -23,16 +22,16 @@ def sourceMem (a : Word) : E := ((readMem {} ⟨none, sourceAddress a⟩ call.re
 def view (s : MachineState) : MachineState := ShrincsRvRebind.view call.res.st.regs.get sourceMem s
 
 private def baseExpr (i : Fin 24) : E := ((readMem {} ⟨none, BitVec.ofNat 64 (16775640+8*i.val)⟩
-  ShrincsLegacyForsRootsHelper.frame.res.st.mem).getD (.c 0, [])).1
+  ShrincsForsRootsHelper.frame.res.st.mem).getD (.c 0, [])).1
 
 private theorem base_read (i : Fin 24) : readMem {} ⟨none, BitVec.ofNat 64 (16775640+8*i.val)⟩
-    ShrincsLegacyForsRootsHelper.frame.res.st.mem = some (baseExpr i, []) := by
+    ShrincsForsRootsHelper.frame.res.st.mem = some (baseExpr i, []) := by
   fin_cases i <;> shrincs_kernel_rfl
 
 private theorem base_word (s : MachineState) (i : Fin 24) : (baseExpr i).eval s =
     (rootsQuery s).2.extractLsb' (64*i.val) 64 := by
-  have hw := Result.toState_getMem_of_read ShrincsLegacyForsRootsHelper.frame.res s (base_read i) (by simp [Oblig.all])
-  exact hw.symm.trans (ShrincsLegacyForsRootsFrame.frame_word s i)
+  have hw := Result.toState_getMem_of_read ShrincsForsRootsHelper.frame.res s (base_read i) (by simp [Oblig.all])
+  exact hw.symm.trans (ShrincsForsRootsFrame.frame_word s i)
 
 private theorem frame_read (i : Fin 24) : readMem {} ⟨none, BitVec.ofNat 64 (16775480+8*i.val)⟩ frame.res.st.mem =
     some (ShrincsRvRebind.rebind call.res.st.regs.get sourceMem (baseExpr i), []) := by

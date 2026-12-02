@@ -14,12 +14,11 @@ theorem word0 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [baseExpr, word0_0.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  all_goals
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 theorem word1 (s : MachineState) :
     (baseExpr ⟨1, by decide⟩).eval s = (baseQuery s).2.extractLsb' 64 64 := by
@@ -27,12 +26,11 @@ theorem word1 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [baseExpr, word0_1.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  all_goals
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 theorem word2 (s : MachineState) :
     (baseExpr ⟨2, by decide⟩).eval s = (baseQuery s).2.extractLsb' 128 64 := by
@@ -40,12 +38,11 @@ theorem word2 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [baseExpr, word0_2.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  all_goals
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 theorem word3 (s : MachineState) :
     (baseExpr ⟨3, by decide⟩).eval s = (baseQuery s).2.extractLsb' 192 64 := by
@@ -53,12 +50,11 @@ theorem word3 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [baseExpr, word0_3.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  all_goals
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 theorem word4 (s : MachineState) :
     (baseExpr ⟨4, by decide⟩).eval s = (baseQuery s).2.extractLsb' 256 64 := by

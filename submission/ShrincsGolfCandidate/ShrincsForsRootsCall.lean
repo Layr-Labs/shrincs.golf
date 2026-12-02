@@ -68,16 +68,16 @@ theorem execute_call (s : MachineState) (hp : s.pc = 5152)
 
 theorem execute_to_roots (hash : Hash) (s : MachineState)
     (hs : Invariant 0 s) (hp : s.pc = 4920) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+145091) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+151401) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel+145080-(run hash 10 0 s).steps)
+        (fuel+151390-(run hash 10 0 s).steps)
         (callRoots.res.toState (run hash 10 0 s).state))).charge
         ((run hash 10 0 s).cycles+11) 140 := by
-  rw [show fuel+145091 = (fuel+11)+145080 by omega, execute_ten hash s hs hp]
+  rw [show fuel+151401 = (fuel+11)+151390 by omega, execute_ten hash s hs hp]
   have hb := (ten_bounds hash s).1
   have hsp := (invariant hash 10 0 s (by decide) hs).stack
-  rw [show fuel+11+145080-(run hash 10 0 s).steps =
-    (fuel+145080-(run hash 10 0 s).steps)+11 by omega,
+  rw [show fuel+11+151390-(run hash 10 0 s).steps =
+    (fuel+151390-(run hash 10 0 s).steps)+11 by omega,
     execute_call _ (ten_pc hash s hs) hsp, evalWithAnswerFn_map, charge_charge]
 
 end ShrincsGolfCandidate.ShrincsForsRootsCall

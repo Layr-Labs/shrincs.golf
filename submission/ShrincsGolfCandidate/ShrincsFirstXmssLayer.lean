@@ -14,12 +14,12 @@ theorem execute_layer (hash : Hash) (s : MachineState) (hp : s.pc = 5196)
     (hsp : s.getReg .x2 = 16776288) (fuel : Nat) :
     let w := ShrincsWotsFirstLayerChains.trace hash s
     let a := ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+438369) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+443232) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+425145-w.steps+9864-a.steps) (returned hash s))).charge
-        (6359+w.cycles+a.cycles) (w.blocks+19) := by
+        (11222+w.cycles+a.cycles) (w.blocks+19) := by
   dsimp only
-  rw [show fuel+438369 = (fuel+9915)+428454 by omega,
+  rw [show fuel+443232 = (fuel+9915)+433317 by omega,
     ShrincsWotsCompressExecution.execute_first_layer hash s hp hsp (fuel+9915)]
   have hw := (ShrincsWotsFirstLayerChains.trace_bounds hash s).1
   rw [show fuel+9915+425145-(ShrincsWotsFirstLayerChains.trace hash s).steps =
@@ -31,12 +31,12 @@ theorem execute_layer (hash : Hash) (s : MachineState) (hp : s.pc = 5196)
     (fuel+425145-(ShrincsWotsFirstLayerChains.trace hash s).steps+9864-
       (ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)).steps)
     (returned hash s))).charge
-      (6308+(ShrincsWotsFirstLayerChains.trace hash s).cycles+
+      (11171+(ShrincsWotsFirstLayerChains.trace hash s).cycles+
         ((ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)).cycles+51))
       ((ShrincsWotsFirstLayerChains.trace hash s).blocks+10+9) = _
-  rw [show 6308+(ShrincsWotsFirstLayerChains.trace hash s).cycles+
+  rw [show 11171+(ShrincsWotsFirstLayerChains.trace hash s).cycles+
       ((ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)).cycles+51) =
-    6359+(ShrincsWotsFirstLayerChains.trace hash s).cycles+
+    11222+(ShrincsWotsFirstLayerChains.trace hash s).cycles+
       (ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)).cycles by omega]
 
 theorem returned_pc (hash : Hash) (s : MachineState) : (returned hash s).pc = 5316 :=
@@ -45,7 +45,7 @@ theorem returned_pc (hash : Hash) (s : MachineState) : (returned hash s).pc = 53
 theorem bounds (hash : Hash) (s : MachineState) :
     let w := ShrincsWotsFirstLayerChains.trace hash s
     let a := ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)
-    6359+w.cycles+a.cycles ≤ 605897 ∧ w.blocks+19 ≤ 544 := by
+    11222+w.cycles+a.cycles ≤ 605897 ∧ w.blocks+19 ≤ 544 := by
   dsimp only
   have hw := ShrincsWotsFirstLayerChains.trace_bounds hash s
   have ha := ShrincsXmssAuthExecution.bounds hash (ShrincsWotsCompressExecution.firstResult hash s)

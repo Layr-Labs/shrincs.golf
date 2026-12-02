@@ -9,40 +9,43 @@ set_option maxHeartbeats 2000000
 def copyWord (dst src : E) : E :=
   (List.range 8).foldl (fun acc i => .bin (.st .b i) acc (.un (.ld .bu i) src)) dst
 
-/-- A doubleword cleared by `sd zero`; the address argument is kept for interface stability. -/
-def clearWord (_dst : E) : E := .c 0
+def clearWord (dst : E) : E :=
+  (List.range 8).foldl (fun acc i => .bin (.st .b i) acc (.c 0)) dst
 
-/-- The compact helper zeroes the request with doubleword stores and then copies payload
-bytes straight from the source buffer; the destination and stage arguments are unused. -/
-def shiftedWord (_dst _stageLo _stageHi srcLo srcHi : Word) : E :=
+def shiftedWord (dst stageLo stageHi srcLo srcHi : Word) : E :=
+  let lo := copyWord (.ld (.c stageLo)) (.ld (.c srcLo))
+  let hi := copyWord (.ld (.c stageHi)) (.ld (.c srcHi))
   let first := (List.range 7).foldl
-    (fun acc i => .bin (.st .b i) acc (.un (.ld .bu (i+1)) (.ld (.c srcLo)))) (.c 0)
-  .bin (.st .b 7) first (.un (.ld .bu 0) (.ld (.c srcHi)))
+    (fun acc i => .bin (.st .b i) acc (.un (.ld .bu (i+1)) lo)) (clearWord (.ld (.c dst)))
+  .bin (.st .b 7) first (.un (.ld .bu 0) hi)
 
 
 theorem copyWord_eval (dst src : E) (s : MachineState) :
     (copyWord dst src).eval s = src.eval s := by
   norm_num [copyWord, List.range_succ, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  all_goals
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  interval_cases j <;> simp
 
 theorem clearWord_eval (dst : E) (s : MachineState) :
-    (clearWord dst).eval s = 0 := rfl
+    (clearWord dst).eval s = 0 := by
+  norm_num [clearWord, List.range_succ, E.eval, BinOp.eval, StoreKind.merge]
+  simp only [replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  interval_cases j <;> simp
 
 theorem shiftedWord_eval (s : MachineState) (dst stageLo stageHi srcLo srcHi : Word) :
     (shiftedWord dst stageLo stageHi srcLo srcHi).eval s =
       (s.getMem srcLo >>> 8) ||| (s.getMem srcHi <<< 56) := by
   norm_num [shiftedWord, List.range_succ, E.eval, copyWord_eval, clearWord_eval,
     BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  all_goals
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  interval_cases j <;> simp
 
 theorem frame_expr_data (i : Fin 69) :
     ShrincsKeygenCompressFrame.frameExpr ⟨i.val+4, by omega⟩ =
@@ -58,19 +61,19 @@ theorem frame_word_data (s : MachineState) (i : Fin 69) :
   (ShrincsKeygenCompressFrame.frame_word_expr s ⟨i.val+4, by omega⟩).trans
     ((congrArg (fun e : E => e.eval s) (frame_expr_data i)).trans (shiftedWord_eval s _ _ _ _ _))
 
-def tailWord (_dst _stage src : Word) : E :=
+def tailWord (dst stage src : Word) : E :=
+  let lo := copyWord (.ld (.c stage)) (.ld (.c src))
   (List.range 7).foldl
-    (fun acc i => .bin (.st .b i) acc (.un (.ld .bu (i+1)) (.ld (.c src)))) (.c 0)
+    (fun acc i => .bin (.st .b i) acc (.un (.ld .bu (i+1)) lo)) (clearWord (.ld (.c dst)))
 
 theorem tailWord_eval (s : MachineState) (dst stage src : Word) :
     (tailWord dst stage src).eval s = s.getMem src >>> 8 := by
   norm_num [tailWord, List.range_succ, E.eval, copyWord_eval, clearWord_eval,
     BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  all_goals
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  interval_cases j <;> simp
 
 theorem frame_expr_last : ShrincsKeygenCompressFrame.frameExpr ⟨73, by decide⟩ =
     tailWord 16769936#64 16769312#64 16770592#64 := rfl

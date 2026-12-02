@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.ShrincsSignForsPairCall
-import ShrincsGolfCandidate.ShrincsLegacyKeygenPairWords
+import ShrincsGolfCandidate.ShrincsKeygenPairWords
 import ShrincsGolfCandidate.ShrincsRvRebind
 /-! The complete compiled FORS parent call reuses the common pair-hash wire proof. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsPairQuery
@@ -7,7 +7,7 @@ open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsLeaf (stack)
 open ShrincsSignForsPair (frame)
 open ShrincsSignForsPairCall (callHash)
-open ShrincsLegacyKeygenPairFrame (baseExpr)
+open ShrincsKeygenPairFrame (baseExpr)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
@@ -40,7 +40,7 @@ theorem frame_word (s : MachineState) (depth : Fin 13) (i : Fin 8) :
       (pairQuery depth s).2.extractLsb' (64*i.val) 64 := by
   have hs := Result.toState_getMem_of_read (frame depth) s (frame_read depth i) (by simp [Oblig.all])
   have he := ShrincsRvRebind.eval_rebind (callHash depth).st.regs.get (inputMem depth) s (baseExpr i) (base_constant i)
-  exact hs.trans (he.trans (ShrincsLegacyKeygenPairWords.base_word (calledView depth s) i))
+  exact hs.trans (he.trans (ShrincsKeygenPairWords.base_word (calledView depth s) i))
 
 theorem frame_query (s : MachineState) (depth : Fin 13) :
     hashInput ((frame depth).toState s) = pairQuery depth s := by

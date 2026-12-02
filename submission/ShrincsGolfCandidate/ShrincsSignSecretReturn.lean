@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.ShrincsSignSecretHelper
-import ShrincsGolfCandidate.ShrincsLegacyKeygenHashReturn
+import ShrincsGolfCandidate.ShrincsKeygenHashReturn
 import ShrincsGolfCandidate.ShrincsRelocatedReads
 
 /-! Signing's secret helper returns the low 128 bits of its oracle answer. -/
@@ -14,20 +14,20 @@ set_option maxHeartbeats 1000000
 def offset (depth : Fin 10) : Word := BitVec.ofNat 64 (stack depth) - 16770000
 
 theorem low_expr (depth : Fin 10) : (returnNode depth).st.regs.get .x10 =
-    relocate (offset depth) ShrincsLegacyKeygenHashReturn.lowExpr.res := by
+    relocate (offset depth) ShrincsKeygenHashReturn.lowExpr.res := by
   fin_cases depth <;> shrincs_kernel_rfl
 
 theorem high_expr (depth : Fin 10) : (returnNode depth).st.regs.get .x11 =
-    relocate (offset depth) ShrincsLegacyKeygenHashReturn.highExpr.res := by
+    relocate (offset depth) ShrincsKeygenHashReturn.highExpr.res := by
   fin_cases depth <;> shrincs_kernel_rfl
 
 theorem low_value (depth : Fin 10) (s : MachineState) :
     ((returnNode depth).toState s).getReg .x10 = s.getMem (BitVec.ofNat 64 (stack depth-680)) := by
   rw [Result.toState_getReg, low_expr, relocate_eval _ _ _ (by rfl)]
-  have h : ShrincsLegacyKeygenHashReturn.lowExpr.res.eval (shifted s (offset depth)) =
+  have h : ShrincsKeygenHashReturn.lowExpr.res.eval (shifted s (offset depth)) =
       (shifted s (offset depth)).getMem 16769320#64 := by
-    have he := congrArg (fun e : E => e.eval (shifted s (offset depth))) ShrincsLegacyKeygenHashReturn.lowExpr
-    exact he.symm.trans (ShrincsLegacyKeygenHashReturn.low_result (shifted s (offset depth)))
+    have he := congrArg (fun e : E => e.eval (shifted s (offset depth))) ShrincsKeygenHashReturn.lowExpr
+    exact he.symm.trans (ShrincsKeygenHashReturn.low_result (shifted s (offset depth)))
   refine h.trans ?_
   change s.getMem (16769320#64 + offset depth) = s.getMem (BitVec.ofNat 64 (stack depth-680))
   congr 1
@@ -36,10 +36,10 @@ theorem low_value (depth : Fin 10) (s : MachineState) :
 theorem high_value (depth : Fin 10) (s : MachineState) :
     ((returnNode depth).toState s).getReg .x11 = s.getMem (BitVec.ofNat 64 (stack depth-672)) := by
   rw [Result.toState_getReg, high_expr, relocate_eval _ _ _ (by rfl)]
-  have h : ShrincsLegacyKeygenHashReturn.highExpr.res.eval (shifted s (offset depth)) =
+  have h : ShrincsKeygenHashReturn.highExpr.res.eval (shifted s (offset depth)) =
       (shifted s (offset depth)).getMem 16769328#64 := by
-    have he := congrArg (fun e : E => e.eval (shifted s (offset depth))) ShrincsLegacyKeygenHashReturn.highExpr
-    exact he.symm.trans (ShrincsLegacyKeygenHashReturn.high_result (shifted s (offset depth)))
+    have he := congrArg (fun e : E => e.eval (shifted s (offset depth))) ShrincsKeygenHashReturn.highExpr
+    exact he.symm.trans (ShrincsKeygenHashReturn.high_result (shifted s (offset depth)))
   refine h.trans ?_
   change s.getMem (16769328#64 + offset depth) = s.getMem (BitVec.ofNat 64 (stack depth-672))
   congr 1

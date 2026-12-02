@@ -31,11 +31,10 @@ theorem stored_low (s : MachineState) :
   rw [h]
   norm_num [lowWord.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  all_goals
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  interval_cases j <;> simp
 
 theorem stored_high (s : MachineState) :
     (storeRoot.res.toState s).getMem (s.getReg .x22 + 8) = s.getReg .x11 := by
@@ -46,11 +45,10 @@ theorem stored_high (s : MachineState) :
   rw [h]
   norm_num [highWord.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  all_goals
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  interval_cases j <;> simp
 
 theorem obligations (s : MachineState) (i : Fin 10)
     (hi : s.getReg .x22 = BitVec.ofNat 64 (16776424+16*i.val)) : storeRoot.res.obligs s := by

@@ -7,7 +7,8 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
-/-- The compact helper never writes `s0`, so the tree register survives unchanged. -/
+/-- The specialized helper keeps the tree in `s0` throughout, including HASH
+and its return, so no stack restore is needed. -/
 theorem helper_tree (s : MachineState) (a : BitVec 256) :
     (ShrincsWotsChainReturn.returned s a).getReg .x8 = s.getReg .x8 := rfl
 

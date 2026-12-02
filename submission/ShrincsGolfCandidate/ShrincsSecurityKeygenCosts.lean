@@ -34,17 +34,17 @@ private theorem entry (s : MachineState) (hp : s.pc = 4096) (hsp : s.getReg .x2 
   · exact hp.symm
 
 private theorem tree_prefix (h : Hash) (s : MachineState) (hp : s.pc = 4096) (hsp : s.getReg .x2 = 16777216) :
-    evalWithAnswerFn h (execute ShrincsMachine.keygenImage 53127337 s) =
-      ((⟨.unfinished,ShrincsKeygenTerminal.tree h s,0,0⟩ : Execution).charge 140544886 292351).charge 8 0 := by
-  have hs := (ShrincsKeygenEntry.setup_steps s).execute 53127329
+    evalWithAnswerFn h (execute ShrincsMachine.keygenImage 236613091 s) =
+      ((⟨.unfinished,ShrincsKeygenTerminal.tree h s,0,0⟩ : Execution).charge 324030640 292351).charge 8 0 := by
+  have hs := (ShrincsKeygenEntry.setup_steps s).execute 236613083
   rw [entry s hp hsp] at hs
   have hroot := ShrincsKeygenTerminal.execute_root h s 0
   rw [Nat.zero_add,execute,evalWithAnswerFn_pure] at hroot
-  rw [show 53127337=53127329+8 by decide,hs,evalWithAnswerFn_map]
+  rw [show 236613091=236613083+8 by decide,hs,evalWithAnswerFn_map]
   exact congrArg (fun t : Execution => t.charge 8 0) hroot
 
 private theorem flatten (t : MachineState) :
-    ((⟨.unfinished,t,0,0⟩ : Execution).charge 140544886 292351).charge 8 0 = ⟨.unfinished,t,140544894,292351⟩ := by
+    ((⟨.unfinished,t,0,0⟩ : Execution).charge 324030640 292351).charge 8 0 = ⟨.unfinished,t,324030648,292351⟩ := by
   simp only [Execution.charge, Nat.add_zero, Nat.zero_add]
 
 private theorem prefix_count (h : Hash) (i : Image) (f : Nat) (s t : MachineState) (cy bl : Nat)
@@ -55,22 +55,22 @@ private theorem prefix_count (h : Hash) (i : Image) (f : Nat) (s t : MachineStat
   rw [hr] at hu
   exact hu rfl
 
-private theorem prefix_floor (n : Nat) (h : 53127337+300*292351 ≤ 140544894+n) : 287743 ≤ n := by omega
+private theorem prefix_floor (n : Nat) (h : 236613091+300*292351 ≤ 324030648+n) : 287743 ≤ n := by omega
 
 private theorem fuel_mono (h : Hash) (i : Image) (s : MachineState) :
-    calls h (execute i 53127337 s) ≤ calls h (execute i CYCLE_LIMIT s) := by
-  have he := ShrincsSecurityExecutionCalls.mono h i 53127337 (CYCLE_LIMIT-53127337) s
-  rw [Nat.sub_add_cancel (by decide : 53127337 ≤ CYCLE_LIMIT)] at he
+    calls h (execute i 236613091 s) ≤ calls h (execute i CYCLE_LIMIT s) := by
+  have he := ShrincsSecurityExecutionCalls.mono h i 236613091 (CYCLE_LIMIT-236613091) s
+  rw [Nat.sub_add_cancel (by decide : 236613091 ≤ CYCLE_LIMIT)] at he
   exact he
 
 private theorem keygen_prefix_floor (h : Hash) (s : MachineState) (hp : s.pc = 4096) (hsp : s.getReg .x2 = 16777216) :
     287743 ≤ calls h (execute ShrincsMachine.keygenImage CYCLE_LIMIT s) := by
   have hpref := tree_prefix h s hp hsp
   have hnorm := hpref.trans (flatten (ShrincsKeygenTerminal.tree h s))
-  have hc : 53127337+300*292351 ≤ 140544894+calls h (execute ShrincsMachine.keygenImage 53127337 s) :=
-    prefix_count h ShrincsMachine.keygenImage 53127337 s (ShrincsKeygenTerminal.tree h s) 140544894 292351 hnorm
-  have hlo : 287743 ≤ calls h (execute ShrincsMachine.keygenImage 53127337 s) := prefix_floor _ hc
-  exact Nat.le_trans (m := calls h (execute ShrincsMachine.keygenImage 53127337 s)) hlo (fuel_mono h ShrincsMachine.keygenImage s)
+  have hc : 236613091+300*292351 ≤ 324030648+calls h (execute ShrincsMachine.keygenImage 236613091 s) :=
+    prefix_count h ShrincsMachine.keygenImage 236613091 s (ShrincsKeygenTerminal.tree h s) 324030648 292351 hnorm
+  have hlo : 287743 ≤ calls h (execute ShrincsMachine.keygenImage 236613091 s) := prefix_floor _ hc
+  exact Nat.le_trans (m := calls h (execute ShrincsMachine.keygenImage 236613091 s)) hlo (fuel_mono h ShrincsMachine.keygenImage s)
 
 private theorem loaded_pc (sk : SecretKey) : (initialState ShrincsMachine.submission .keygen sk).pc = 4096 := by
   simp [initialState,inputBuffers,MachineState.pc_writeBytesAsWords,initialMachine]

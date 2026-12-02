@@ -9,15 +9,15 @@ set_option maxHeartbeats 2000000
 
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776288) }
-shrincs_block callHash := pathRun {} ShrincsMachine.verifyImage 7164 20 5624 entry
+shrincs_block callHash := pathRun {} ShrincsMachine.verifyImage 7588 20 5624 entry
 
 theorem call_steps (s : MachineState) :
     Steps ShrincsMachine.verifyImage (entry.toState s 5624) 11 11 (callHash.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 7164 s _ _ _ _ callHash
+  (pathRun_sound {} ShrincsMachine.verifyImage 7588 s _ _ _ _ callHash
     (by simp [callHash.res, Oblig.holds])).1
 
 theorem arguments (s : MachineState) :
-    (callHash.res.toState s).pc = 7164 ∧
+    (callHash.res.toState s).pc = 7588 ∧
     (callHash.res.toState s).getReg .x1 = 5668 ∧
     (callHash.res.toState s).getReg .x2 = 16776288 ∧
     (callHash.res.toState s).getReg .x10 = 16777064 ∧
@@ -26,7 +26,7 @@ theorem arguments (s : MachineState) :
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem helper_entry (s : MachineState) :
-    ShrincsWotsChainHelper.entry.toState (callHash.res.toState s) 7164 =
+    ShrincsWotsChainHelper.entry.toState (callHash.res.toState s) 7588 =
       callHash.res.toState s := by
   apply MachineState.ext' <;> try rfl
   funext r

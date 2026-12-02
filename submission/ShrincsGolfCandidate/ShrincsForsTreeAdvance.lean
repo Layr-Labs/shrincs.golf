@@ -33,27 +33,27 @@ theorem returned_pointer (hash : Hash) (s : MachineState) (i : Fin 10) :
 
 theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 10)
     (hp : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14508)
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+15139)
       ((ShrincsForsLeafCall.entry i).toState s 4920)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+14248-(trace hash s i).steps) (next hash s i))).charge
-        ((trace hash s i).cycles+559) 14 := by
-  rw [show fuel+14508 = (fuel+35)+14473 by omega, execute_tree]
+        ((trace hash s i).cycles+1190) 14 := by
+  rw [show fuel+15139 = (fuel+35)+15104 by omega, execute_tree]
   have ht := (tree_bounds hash s i).1
   have hf : fuel+35+14248-(trace hash s i).steps =
       (fuel+14248-(trace hash s i).steps)+35 := by omega
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
     (fuel+35+14248-(trace hash s i).steps) (returned hash s i))).charge
-    ((trace hash s i).cycles+524) 14 = _
+    ((trace hash s i).cycles+1155) 14 = _
   rw [hf, ShrincsForsStoreAdvance.execute_store_advance (returned hash s i)
     (returned_pc hash s i) i ((returned_pointer hash s i).trans hp), evalWithAnswerFn_map,
     charge_charge]
-  rw [show (trace hash s i).cycles+524+35 = (trace hash s i).cycles+559 by omega]
+  rw [show (trace hash s i).cycles+1155+35 = (trace hash s i).cycles+1190 by omega]
   rfl
 
 theorem iteration_bounds (hash : Hash) (s : MachineState) (i : Fin 10) :
-    (trace hash s i).steps+260 ≤ 14508 ∧
-    (trace hash s i).cycles+559 ≤ 18694 := by
+    (trace hash s i).steps+891 ≤ 15139 ∧
+    (trace hash s i).cycles+1190 ≤ 19325 := by
   have h := tree_bounds hash s i
   exact ⟨by omega, by omega⟩
 

@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.ShrincsSignCompressHelper
-import ShrincsGolfCandidate.ShrincsLegacyKeygenCompressQuery
+import ShrincsGolfCandidate.ShrincsKeygenCompressQuery
 import ShrincsGolfCandidate.ShrincsWordAssembly
 import ShrincsGolfCandidate.ShrincsSignSecretQuery
 
@@ -18,7 +18,7 @@ abbrev relocate := ShrincsSignSecretQuery.relocate
 def compressQuery (depth : Fin 10) (s : MachineState) : Query :=
   ShrincsKeygenCompressFrame.compressQuery (view (relocate depth) s)
 
-abbrev baseExpr := ShrincsLegacyKeygenCompressFrame.frameExpr
+abbrev baseExpr := ShrincsKeygenCompressFrame.frameExpr
 
 theorem base_constant (i : Fin 80) : constantReads (baseExpr i) = true := by
   fin_cases i <;> rfl
@@ -33,11 +33,11 @@ theorem frame_word (s : MachineState) (depth : Fin 10) (i : Fin 80) :
     ((frame depth).toState s).getMem (BitVec.ofNat 64 (stack depth-648+8*i.val)) =
       (compressQuery depth s).2.extractLsb' (64*i.val) 64 := by
   have hs := Result.toState_getMem_of_read (frame depth) s (frame_read depth i) (by simp [Oblig.all])
-  have hk := Result.toState_getMem_of_read ShrincsLegacyKeygenCompressHelper.frame.res
-    (view (relocate depth) s) (ShrincsLegacyKeygenCompressFrame.frame_read i) (by simp [Oblig.all])
+  have hk := Result.toState_getMem_of_read ShrincsKeygenCompressHelper.frame.res
+    (view (relocate depth) s) (ShrincsKeygenCompressFrame.frame_read i) (by simp [Oblig.all])
   have he := eval_remap (relocate depth) s (baseExpr i) (base_constant i)
   exact hs.trans (he.trans (hk.symm.trans
-    (ShrincsLegacyKeygenCompressQuery.frame_word (view (relocate depth) s) i)))
+    (ShrincsKeygenCompressQuery.frame_word (view (relocate depth) s) i)))
 
 theorem frame_query (s : MachineState) (depth : Fin 10) :
     hashInput ((frame depth).toState s) = compressQuery depth s := by

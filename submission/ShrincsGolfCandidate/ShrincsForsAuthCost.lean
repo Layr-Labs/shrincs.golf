@@ -18,7 +18,7 @@ def walk : Nat → MachineState → OracleComp HashSpec Trace
   | n+1, s => do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsForsAuthHashFrame.pairQuery (selected s))
       let rest ← walk n (afterIteration s answer)
-      pure ⟨rest.state, 261 + cost s + rest.steps, cost s + 560 + rest.cycles⟩
+      pure ⟨rest.state, 972 + cost s + rest.steps, cost s + 1271 + rest.cycles⟩
 
 /-- The loop charges exactly one compression per iteration, plus its ordinary work. -/
 theorem run_eq_walk (n fuel : Nat) (s : MachineState) :

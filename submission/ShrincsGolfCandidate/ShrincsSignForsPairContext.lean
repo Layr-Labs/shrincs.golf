@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSignForsPairQuery
-import ShrincsGolfCandidate.ShrincsLegacyKeygenPairContext
-import ShrincsGolfCandidate.ShrincsLegacyKeygenPairCall
+import ShrincsGolfCandidate.ShrincsKeygenPairContext
+import ShrincsGolfCandidate.ShrincsKeygenPairCall
 import ShrincsGolfCandidate.ShrincsBoundedAddress
 
 /-! The compiled FORS parent selects the intended address and both child nodes. -/
@@ -78,7 +78,7 @@ def payloadReg (i : Fin 4) : Reg :=
 
 theorem payload_read (depth : Fin 13) (i : Fin 4) :
     inputMem depth (BitVec.ofNat 64 (16770760+8*i.val)) =
-      ShrincsLegacyKeygenPairCall.storedExpr (BitVec.ofNat 64 (stack depth+104+8*i.val)) (payloadReg i) := by
+      ShrincsKeygenPairCall.storedExpr (BitVec.ofNat 64 (stack depth+104+8*i.val)) (payloadReg i) := by
   fin_cases depth <;> fin_cases i <;> shrincs_kernel_rfl
 
 theorem payload_word (depth : Fin 13) (s : MachineState) (i : Fin 4) :
@@ -87,7 +87,7 @@ theorem payload_word (depth : Fin 13) (s : MachineState) (i : Fin 4) :
   have hv := ShrincsRvRebind.view_mem (callHash depth).st.regs.get
     (inputMem depth) s (BitVec.ofNat 64 (16770760+8*i.val))
   have h := congrArg (fun e : E => e.eval s) (payload_read depth i)
-  exact hv.trans (h.trans (ShrincsLegacyKeygenPairCall.storedExpr_eval s _ _))
+  exact hv.trans (h.trans (ShrincsKeygenPairCall.storedExpr_eval s _ _))
 
 theorem payload_value (depth : Fin 13) (s : MachineState) :
     ShrincsKeygenPairFrame.payload (calledView depth s) =

@@ -90,8 +90,26 @@ theorem loaded_root (hash : Hash) (message : Message) (pk : PublicKey) (bits : B
   rw [loaded_signatures] at h
   exact h
 
+shrincs_expr savedTree :=
+  ((readMem {} ⟨none, 16776280⟩ ShrincsForsRootsHelper.frame.res.st.mem).getD (.c 0, [])).1
+
+theorem frame_tree (s : MachineState) :
+    (ShrincsForsRootsHelper.frame.res.toState s).getMem 16776280#64 = s.getReg .x8 :=
+  Result.toState_getMem_of_read ShrincsForsRootsHelper.frame.res s
+    (show readMem {} ⟨none, 16776280⟩ ShrincsForsRootsHelper.frame.res.st.mem =
+      some (savedTree.res, []) from congrArg (fun e => some (e, ([] : List Oblig))) savedTree)
+    (by simp [Oblig.all])
+
 theorem returned_tree (s : MachineState) (a : BitVec 256) :
-    (ShrincsForsRootsReturn.returned s a).getReg .x8 = s.getReg .x8 := rfl
+    (ShrincsForsRootsReturn.returned s a).getReg .x8 = s.getReg .x8 := by
+  have hr (t : MachineState) :
+      (ShrincsForsRootsReturn.returnNode.res.toState t).getReg .x8 = t.getMem 16776280#64 := rfl
+  rw [ShrincsForsRootsReturn.returned, hr]
+  change ((((ShrincsForsRootsHelper.frame.res.toState s).setMem 16775608#64
+    (a.extractLsb' 0 64)).setMem 16775616#64 (a.extractLsb' 64 64)).setMem
+    16775624#64 (a.extractLsb' 128 64) |>.setMem
+    16775632#64 (a.extractLsb' 192 64)).getMem 16776280#64 = _
+  simpa (disch := decide) only [MachineState.getMem_setMem_ne] using frame_tree s
 
 theorem returned_leaf (s : MachineState) (a : BitVec 256) :
     (ShrincsForsRootsReturn.returned s a).getReg .x9 = s.getReg .x9 := rfl

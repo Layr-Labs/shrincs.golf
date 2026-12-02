@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.ShrincsSignPairHelper
-import ShrincsGolfCandidate.ShrincsLegacyKeygenPairWords
+import ShrincsGolfCandidate.ShrincsKeygenPairWords
 import ShrincsGolfCandidate.ShrincsRvRelocate
 
 /-! Exact signer XMSS parent-hash frames at every supported depth. -/
@@ -18,7 +18,7 @@ def relocate (depth : Fin 10) (a : Word) : Word :=
 def pairQuery (depth : Fin 10) (s : MachineState) : Query :=
   ShrincsKeygenPairFrame.baseQuery (view (relocate depth) s)
 
-abbrev baseExpr := ShrincsLegacyKeygenPairFrame.baseExpr
+abbrev baseExpr := ShrincsKeygenPairFrame.baseExpr
 
 theorem base_constant (i : Fin 8) : constantReads (baseExpr i) = true := by
   fin_cases i <;> rfl
@@ -33,7 +33,7 @@ theorem frame_word (s : MachineState) (depth : Fin 10) (i : Fin 8) :
       (pairQuery depth s).2.extractLsb' (64*i.val) 64 := by
   have hs := Result.toState_getMem_of_read (frame depth) s (frame_read depth i) (by simp [Oblig.all])
   have he := eval_remap (relocate depth) s (baseExpr i) (base_constant i)
-  exact hs.trans (he.trans (ShrincsLegacyKeygenPairWords.base_word (view (relocate depth) s) i))
+  exact hs.trans (he.trans (ShrincsKeygenPairWords.base_word (view (relocate depth) s) i))
 
 theorem frame_query (s : MachineState) (depth : Fin 10) :
     hashInput ((frame depth).toState s) = pairQuery depth s := by

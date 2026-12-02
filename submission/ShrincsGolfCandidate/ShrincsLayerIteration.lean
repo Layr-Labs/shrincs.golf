@@ -11,7 +11,7 @@ set_option maxHeartbeats 300000
 def trace (hash : Hash) (s : MachineState) (i : Fin 5) : ShrincsWotsOuterLoop.Trace :=
   let w := ShrincsLayerChains.trace hash s i
   let a := ShrincsXmssAuthExecution.trace hash (ShrincsLayerExecution.compressed hash s i)
-  ⟨next hash s i, w.steps+a.steps+3358, 6357+w.cycles+a.cycles, w.blocks+19⟩
+  ⟨next hash s i, w.steps+a.steps+8221, 11220+w.cycles+a.cycles, w.blocks+19⟩
 
 theorem bounds (hash : Hash) (s : MachineState) (i : Fin 5) :
     (trace hash s i).steps ≤ 443230 ∧ (trace hash s i).cycles ≤ 605895 ∧ (trace hash s i).blocks ≤ 544 := by
@@ -28,23 +28,23 @@ theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 5)
         (trace hash s i).cycles (trace hash s i).blocks := by
   have hw := ShrincsLayerChains.bounds hash s i
   have ha := ShrincsXmssAuthExecution.bounds hash (ShrincsLayerExecution.compressed hash s i)
-  have he := ShrincsLayerExecution.execute_layer hash s i (fuel-443230+8+4863)
-  rw [entry_eq s i hs hp, show fuel-443230+8+4863+438359 = fuel by omega] at he
+  have he := ShrincsLayerExecution.execute_layer hash s i (fuel-443230+8)
+  rw [entry_eq s i hs hp, show fuel-443230+8+443222 = fuel by omega] at he
   rw [he]
   let w := ShrincsLayerChains.trace hash s i
   let a := ShrincsXmssAuthExecution.trace hash (ShrincsLayerExecution.compressed hash s i)
   have hw' : w.steps ≤ 425145 := hw.1
   have ha' : a.steps ≤ 9864 := by dsimp only [a]; omega
-  have heq : fuel-443230+8+4863+425145-w.steps+9864-a.steps =
-      (fuel-(w.steps+a.steps+3358))+8 := by omega
+  have heq : fuel-443230+8+425145-w.steps+9864-a.steps =
+      (fuel-(w.steps+a.steps+8221))+8 := by omega
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-    (fuel-443230+8+4863+425145-w.steps+9864-a.steps) (ShrincsLayerExecution.returned hash s i))).charge
-      (6349+w.cycles+a.cycles) (w.blocks+19) = _
+    (fuel-443230+8+425145-w.steps+9864-a.steps) (ShrincsLayerExecution.returned hash s i))).charge
+      (11212+w.cycles+a.cycles) (w.blocks+19) = _
   rw [heq, execute_advance, evalWithAnswerFn_map, charge_charge, Nat.add_zero]
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
     (fuel-(trace hash s i).steps) (trace hash s i).state)).charge
-      (6349+w.cycles+a.cycles+8) (trace hash s i).blocks = _
-  rw [show 6349+w.cycles+a.cycles+8 = 6357+w.cycles+a.cycles by omega]
+      (11212+w.cycles+a.cycles+8) (trace hash s i).blocks = _
+  rw [show 11212+w.cycles+a.cycles+8 = 11220+w.cycles+a.cycles by omega]
   rfl
 
 end ShrincsGolfCandidate.ShrincsLayerIteration

@@ -42,11 +42,10 @@ theorem storedExpr_eval (s : MachineState) (addr : Word) (r : Reg) :
     (storedExpr addr r).eval s = s.getReg r := by
   norm_num [storedExpr, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  all_goals
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  interval_cases j <;> simp
 
 theorem read_payload (height : Fin 9) (i : Fin 4) :
     readMem {} ⟨none, BitVec.ofNat 64 (stack height+40+8*i.val)⟩ (result height).st.mem =

@@ -32,14 +32,14 @@ theorem execute_loop (n fuel base level : Nat) (s : MachineState)
       have hs := safe_at_level base level s hl hinv hsize halign
       have hc := cost_bounds s
       have hp : s.pc = 6352 := by simpa [show level ≠ 9 by omega] using hinv.pc
-      have hsplit : fuel - (261 + cost s) + 261 + cost s = fuel := by omega
-      have hone := execute_iteration s hs.1 hs.2 (fuel - (261 + cost s))
+      have hsplit : fuel - (972 + cost s) + 972 + cost s = fuel := by omega
+      have hone := execute_iteration s hs.1 hs.2 (fuel - (972 + cost s))
       rw [entry_eq s hp hinv.stack, hsplit] at hone
       rw [hone]
       unfold run
       congr 1
       funext answer
-      rw [ih (fuel - (261 + cost s)) (level+1) (afterIteration s answer)
+      rw [ih (fuel - (972 + cost s)) (level+1) (afterIteration s answer)
         (by omega) (by omega) (next_invariant base level s answer hl hinv)]
 
 theorem execute_nine (fuel base : Nat) (s : MachineState)

@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.ShrincsSignForsSecret
-import ShrincsGolfCandidate.ShrincsLegacyKeygenHashReturn
+import ShrincsGolfCandidate.ShrincsKeygenHashReturn
 import ShrincsGolfCandidate.ShrincsRelocatedReads
 
 /-! The signing FORS hash helper returns the low 128 bits of its oracle answer. -/
@@ -14,20 +14,20 @@ set_option maxHeartbeats 1000000
 def offset : Word := 6128
 
 theorem low_expr : returnFrame.res.st.regs.get .x10 =
-    relocate (offset) ShrincsLegacyKeygenHashReturn.lowExpr.res := by
+    relocate (offset) ShrincsKeygenHashReturn.lowExpr.res := by
   shrincs_kernel_rfl
 
 theorem high_expr : returnFrame.res.st.regs.get .x11 =
-    relocate (offset) ShrincsLegacyKeygenHashReturn.highExpr.res := by
+    relocate (offset) ShrincsKeygenHashReturn.highExpr.res := by
   shrincs_kernel_rfl
 
 theorem low_value (s : MachineState) :
     (returnFrame.res.toState s).getReg .x10 = s.getMem (BitVec.ofNat 64 (16775448)) := by
   rw [Result.toState_getReg, low_expr, relocate_eval _ _ _ (by rfl)]
-  have h : ShrincsLegacyKeygenHashReturn.lowExpr.res.eval (shifted s (offset)) =
+  have h : ShrincsKeygenHashReturn.lowExpr.res.eval (shifted s (offset)) =
       (shifted s (offset)).getMem 16769320#64 := by
-    have he := congrArg (fun e : E => e.eval (shifted s (offset))) ShrincsLegacyKeygenHashReturn.lowExpr
-    exact he.symm.trans (ShrincsLegacyKeygenHashReturn.low_result (shifted s (offset)))
+    have he := congrArg (fun e : E => e.eval (shifted s (offset))) ShrincsKeygenHashReturn.lowExpr
+    exact he.symm.trans (ShrincsKeygenHashReturn.low_result (shifted s (offset)))
   refine h.trans ?_
   change s.getMem (16769320#64 + offset) = s.getMem (BitVec.ofNat 64 (16775448))
   rfl
@@ -35,10 +35,10 @@ theorem low_value (s : MachineState) :
 theorem high_value (s : MachineState) :
     (returnFrame.res.toState s).getReg .x11 = s.getMem (BitVec.ofNat 64 (16775456)) := by
   rw [Result.toState_getReg, high_expr, relocate_eval _ _ _ (by rfl)]
-  have h : ShrincsLegacyKeygenHashReturn.highExpr.res.eval (shifted s (offset)) =
+  have h : ShrincsKeygenHashReturn.highExpr.res.eval (shifted s (offset)) =
       (shifted s (offset)).getMem 16769328#64 := by
-    have he := congrArg (fun e : E => e.eval (shifted s (offset))) ShrincsLegacyKeygenHashReturn.highExpr
-    exact he.symm.trans (ShrincsLegacyKeygenHashReturn.high_result (shifted s (offset)))
+    have he := congrArg (fun e : E => e.eval (shifted s (offset))) ShrincsKeygenHashReturn.highExpr
+    exact he.symm.trans (ShrincsKeygenHashReturn.high_result (shifted s (offset)))
   refine h.trans ?_
   change s.getMem (16769328#64 + offset) = s.getMem (BitVec.ofNat 64 (16775456))
   rfl

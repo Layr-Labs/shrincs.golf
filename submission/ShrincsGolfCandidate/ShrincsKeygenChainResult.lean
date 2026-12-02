@@ -9,9 +9,24 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
-/-- The compact helper never writes `s0`, so the leaf register survives unchanged. -/
+private theorem saved_leaf (s : MachineState) (a : BitVec 256)
+    (hout : s.getReg .x12 = 16769320#64) :
+    (writeHash s a).getMem 16769992#64 = s.getMem 16769992#64 := by
+  simp only [writeHash, hout, MachineState.getMem_setPC, MachineState.writeWords]
+  change ((((s.setMem 16769320#64 (a.extractLsb' 0 64)).setMem 16769328#64
+    (a.extractLsb' 64 64)).setMem 16769336#64 (a.extractLsb' 128 64)).setMem
+    16769344#64 (a.extractLsb' 192 64)).getMem 16769992#64 = _
+  simp (disch := decide) only [MachineState.getMem_setMem_ne]
+
 theorem secret_leaf (s : MachineState) (a : BitVec 256) :
-    (ShrincsKeygenLeafHash.returned s a).getReg .x8 = s.getReg .x8 := rfl
+    (ShrincsKeygenLeafHash.returned s a).getReg .x8 = s.getReg .x8 := by
+  have hr : readMem {} ⟨none, 16769992⟩ ShrincsKeygenLeafHash.frame.res.st.mem =
+      some (.reg .x8, []) := by rfl
+  have hm := Result.toState_getMem_of_read ShrincsKeygenLeafHash.frame.res s hr
+    (by simp [Oblig.all])
+  have hret (t : MachineState) :
+      (ShrincsKeygenLeafHash.returnNode.res.toState t).getReg .x8 = t.getMem 16769992#64 := rfl
+  exact (hret _).trans ((saved_leaf (ShrincsKeygenLeafHash.frame.res.toState s) a rfl).trans hm)
 
 theorem start_leaf (hash : Hash) (s : MachineState) :
     (ShrincsKeygenChainExecution.chainStart hash s).getReg .x8 = s.getReg .x8 := by

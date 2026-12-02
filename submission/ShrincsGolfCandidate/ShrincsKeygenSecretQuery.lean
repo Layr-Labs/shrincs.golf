@@ -86,7 +86,7 @@ theorem frame_word (s : MachineState) (i : Fin 8) :
     norm_num [frameExpr, word0.res, word1.res, word2.res, word3.res, word4.res,
       word5.res, word6.res, word7.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
       StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset] <;>
-    try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+    simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   all_goals
     apply BitVec.eq_of_getLsbD_eq
     intro j hj
@@ -142,9 +142,9 @@ theorem frame_query (s : MachineState) : hashInput (frame.res.toState s) = secre
   rfl
 
 theorem execute_helper (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+161) (ShrincsKeygenLeafHash.helperEntry.toState s 5036) = (do
+    execute ShrincsMachine.keygenImage (fuel+791) (ShrincsKeygenLeafHash.helperEntry.toState s 5036) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (secretQuery s)
-      (fun r : Execution => r.charge 460 1) <$>
+      (fun r : Execution => r.charge 1090 1) <$>
         execute ShrincsMachine.keygenImage fuel (ShrincsKeygenLeafHash.returned s answer)) := by
   rw [ShrincsKeygenLeafHash.execute_helper, frame_query]
 

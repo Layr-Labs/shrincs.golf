@@ -43,8 +43,8 @@ theorem caller_registers (hash : Hash) (s : MachineState) (base : Nat)
   exact setup_saved s i
 
 theorem caller_pc (hash : Hash) (s : MachineState) (base : Nat)
-    (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hret : s.getReg .x1 = 5012) :
-    (epilogue.res.toState (completed hash s)).pc = 5012 := by
+    (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hret : s.getReg .x1 = 4712) :
+    (epilogue.res.toState (completed hash s)).pc = 4712 := by
   apply returned_pc _ (completed_invariant hash s base hptr).stack
   exact (walk_saved hash 13 (ShrincsForsAuthSetup.setup.res.toState s) ⟨17, by decide⟩).trans
     ((setup_saved s ⟨12, by decide⟩).trans hret)

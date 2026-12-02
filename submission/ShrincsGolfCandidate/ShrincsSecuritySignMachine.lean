@@ -24,14 +24,14 @@ theorem machine (h : Hash) (sk : SecretKey) (msg : Message) :
   let s := loaded sk msg
   let t := ShrincsSignForsRecovery.recovery h (ShrincsSignForsRecovery.afterGeneration h s)
   let u := ShrincsSignForsRecovery.result h s
-  let fuel := CYCLE_LIMIT-1643192158
+  let fuel := CYCLE_LIMIT-1635432033
   have ht := (ShrincsSignForsRecoveryLoop.ten_bounds h (ShrincsSignForsRecovery.prepare.res.toState (ShrincsSignForsRecovery.afterGeneration h s))).1
-  change t.steps ≤ 151530 at ht
-  have hf := ShrincsSecuritySignForsGenerationCosts.entry h s (fuel+1185220600)
-  have hs := ShrincsSecuritySignTotals.layers h sk msg 5 0 u (by decide) (by decide) (by decide) (ShrincsSignLayerEntry.invariant h s) (ShrincsSignLayerSemanticEntry.first h sk msg) (fuel+151530-t.steps)
-  change 533496+calls h (execute ShrincsMachine.signImage (fuel+1185220600+151530-t.steps) u) ≤ _ at hf
-  rw [show fuel+1185220600+151530-t.steps=(fuel+151530-t.steps)+237044116*5+20 by omega,
-    show fuel+1185220600+457971558=CYCLE_LIMIT by change CYCLE_LIMIT-1643192158+1185220600+457971558=CYCLE_LIMIT; decide] at hf
+  change t.steps ≤ 151250 at ht
+  have hf := ShrincsSecuritySignForsGenerationCosts.entry h s (fuel+1182574880)
+  have hs := ShrincsSecuritySignTotals.layers h sk msg 5 0 u (by decide) (by decide) (by decide) (ShrincsSignLayerEntry.invariant h s) (ShrincsSignLayerSemanticEntry.first h sk msg) (fuel+151250-t.steps)
+  change 533496+calls h (execute ShrincsMachine.signImage (fuel+1182574880+151250-t.steps) u) ≤ _ at hf
+  rw [show fuel+1182574880+151250-t.steps=(fuel+151250-t.steps)+236514972*5+20 by omega,
+    show fuel+1182574880+452857153=CYCLE_LIMIT by change CYCLE_LIMIT-1635432033+1182574880+452857153=CYCLE_LIMIT; decide] at hf
   have hp : s.pc=4096 := by simp [s,loaded,initialState,inputBuffers,MachineState.pc_writeBytesAsWords,initialMachine]
   rw [input_eq s hp rfl] at hf
   rw [ShrincsSecurityKeygenCosts.machine_calls]

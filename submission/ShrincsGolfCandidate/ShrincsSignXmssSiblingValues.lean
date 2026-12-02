@@ -19,9 +19,9 @@ def slot (j : Fin 5) (k : Nat) : Nat := 3040+704*j.val+16*k
 theorem word (j : Fin 5) (k : Fin 9) (s : MachineState) (i : Fin 2) :
     ((frame j k).toState s).getMem (BitVec.ofNat 64 (slot j k.val+8*i.val)) = s.getReg (valueReg i) := by
   have h : readMem {} ⟨none,BitVec.ofNat 64 (slot j k.val+8*i.val)⟩ (frame j k).st.mem =
-      some (storedExpr (BitVec.ofNat 64 (slot j k.val+8*i.val)) (valueReg i), []) := by
+      some (.reg (valueReg i), []) := by
     fin_cases j <;> fin_cases k <;> fin_cases i <;> shrincs_kernel_rfl
-  exact (Result.toState_getMem_of_read _ s h (by simp [Oblig.all])).trans (storedExpr_eval s _ _)
+  exact Result.toState_getMem_of_read _ s h (by simp [Oblig.all])
 
 theorem node (j : Fin 5) (k : Fin 9) (s : MachineState) :
     nodeAt ((frame j k).toState s) (slot j k.val) = ShrincsBytes.unpack (s.getReg .x11 ++ s.getReg .x10) := by

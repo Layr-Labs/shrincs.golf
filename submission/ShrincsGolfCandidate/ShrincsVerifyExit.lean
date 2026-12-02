@@ -18,14 +18,14 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
 shrincs_block compareRoot :=
-  pathRun {} ShrincsMachine.verifyImage 5716 100 5464 SymState.init
+  pathRun {} ShrincsMachine.verifyImage 5188 100 5164 SymState.init
 
 theorem compare_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (s.setPC 5464) 63 63
+    Steps ShrincsMachine.verifyImage (s.setPC 5164) 6 6
       (compareRoot.res.toState s) := by
-  have h := (pathRun_sound {} ShrincsMachine.verifyImage 5716 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.verifyImage 5188 s _ _ _ _
     compareRoot (by simp [compareRoot.res, Oblig.holds])).1
-  rw [← SymState.toState_setPC SymState.init s s.pc 5464,
+  rw [← SymState.toState_setPC SymState.init s s.pc 5164,
     SymState.init_toState] at h
   exact h
 
@@ -74,33 +74,23 @@ theorem compare_result (s : MachineState) :
       then 0 else 1 := by
   simp only [Result.toState, SymState.toState, MachineState.getReg]
   norm_num [compareRoot.res, RegFile.get, E.eval, BinOp.eval, UnOp.eval,
-    LoadKind.fromWord, memEval, extractByte, MachineState.getReg]
-  simp only [reduceCtorEq, ↓reduceIte, low_mask, BitVec.setWidth_or,
-    BitVec.setWidth_xor, BitVec.setWidth_setWidth_of_le _ (by decide : 8 ≤ 64)]
-  simp only [BitVec.ult, BitVec.toNat_ofNat, Nat.zero_mod, decide_eq_true_eq,
-    Nat.pos_iff_ne_zero, ne_eq, nat_zero,
+    LoadKind.fromWord, memEval, MachineState.getReg]
+  simp only [reduceCtorEq, ↓reduceIte, BitVec.ult, BitVec.toNat_ofNat, Nat.zero_mod,
+    decide_eq_true_eq, Nat.pos_iff_ne_zero, ne_eq, nat_zero,
     BitVec.or_eq_zero_iff, BitVec.xor_eq_zero_iff]
-  simp only [BitVec.setWidth_eq, widen_eq]
   rw [ite_not]
-  congr 1
-  rw [bytes_eq (s.regs .x10) (s.getMem 160), bytes_eq (s.regs .x11) (s.getMem 168)]
-  apply propext
-  simp only [and_assoc]
-  constructor <;> rintro ⟨h0, h1, h2, h3, h4, h5, h6, h7,
-    h8, h9, h10, h11, h12, h13, h14, h15⟩ <;>
-    exact ⟨h0.symm, h1.symm, h2.symm, h3.symm, h4.symm, h5.symm, h6.symm, h7.symm,
-      h8.symm, h9.symm, h10.symm, h11.symm, h12.symm, h13.symm, h14.symm, h15.symm⟩
+  rfl
 
 /-- The compiler restores callee-saved registers and returns to the HALT stub. -/
-def epilogueCode : List (BitVec 32) := ShrincsMachine.verifyImage.code.drop 405 |>.take 15
+def epilogueCode : List (BitVec 32) := ShrincsMachine.verifyImage.code.drop 273 |>.take 15
 
-shrincs_block epilogue := symRun {} epilogueCode 5716 15
+shrincs_block epilogue := symRun {} epilogueCode 5188 15
 
-private theorem epilogue_code : CodeAt ShrincsMachine.verifyImage 5716 epilogueCode := by
+private theorem epilogue_code : CodeAt ShrincsMachine.verifyImage 5188 epilogueCode := by
   unfold CodeAt epilogueCode
   decide
 
-theorem epilogue_steps (s : MachineState) (hpc : s.pc = 5716)
+theorem epilogue_steps (s : MachineState) (hpc : s.pc = 5188)
     (hsp : s.getReg .x2 = 16776288) :
     Steps ShrincsMachine.verifyImage s 15 15 (epilogue.res.toState s) := by
   apply symRun_sound epilogue epilogue_code s hpc
@@ -144,26 +134,26 @@ theorem halt_execute (s : MachineState) (fuel : Nat) :
 def terminalState (s : MachineState) : MachineState :=
   haltStub.res.toState (epilogue.res.toState (compareRoot.res.toState s))
 
-/-- The whole final section takes exactly 80 cycles and no compressions, for
+/-- The whole final section takes exactly 23 cycles and no compressions, for
 arbitrary root values and arbitrary oracle. The saved return address and stack
 pointer are explicit preconditions, to be supplied by the preceding computation. -/
 theorem execute_exit (s : MachineState) (fuel : Nat)
     (hsp : s.getReg .x2 = 16776288)
     (hreturn : s.getMem 16777208#64 = 4104#64) :
-    execute ShrincsMachine.verifyImage (fuel + 80) (s.setPC 5464) =
+    execute ShrincsMachine.verifyImage (fuel + 23) (s.setPC 5164) =
       pure { exit := (if s.getReg .x10 = s.getMem 160 ∧ s.getReg .x11 = s.getMem 168
                        then .success else .failure)
              state := terminalState s
-             cycles := 80
+             cycles := 23
              compressions := 0 } := by
   have hcsp : (compareRoot.res.toState s).getReg .x2 = s.getReg .x2 := rfl
   have hcmem : (compareRoot.res.toState s).getMem 16777208#64 = s.getMem 16777208#64 := rfl
   have he := epilogue_steps (compareRoot.res.toState s) rfl (hcsp.trans hsp)
   have hr := epilogue_result (compareRoot.res.toState s) (hcsp.trans hsp) (hcmem.trans hreturn)
   have ht := halt_steps (epilogue.res.toState (compareRoot.res.toState s)) hr.1
-  have hall : Steps ShrincsMachine.verifyImage (s.setPC 5464) 79 79 (terminalState s) :=
+  have hall : Steps ShrincsMachine.verifyImage (s.setPC 5164) 22 22 (terminalState s) :=
     ((compare_steps s).trans he).trans ht
-  rw [show fuel + 80 = (fuel + 1) + 79 by omega, hall.execute]
+  rw [show fuel + 23 = (fuel + 1) + 22 by omega, hall.execute]
   unfold terminalState
   rw [halt_execute, hr.2, compare_result]
   by_cases h : s.getReg .x10 = s.getMem 160 ∧ s.getReg .x11 = s.getMem 168 <;>

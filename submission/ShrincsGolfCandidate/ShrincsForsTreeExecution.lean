@@ -27,7 +27,7 @@ theorem start_pointer (hash : Hash) (s : MachineState) (i : Fin 10) :
 
 theorem execute_tree (hash : Hash) (s : MachineState) (i : Fin 10) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14473)
-      ((ShrincsForsLeafCall.entry i).toState s 4920)) =
+      ((ShrincsForsLeafCall.entry i).toState s 4620)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+14248-(trace hash s i).steps)
         (epilogue.res.toState (trace hash s i).state))).charge

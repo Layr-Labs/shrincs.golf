@@ -11,24 +11,8 @@ set_option maxHeartbeats 8000000
 
 def randomizer (s : MachineState) : Bytes 16 := s.getMem 16776352 ++ s.getMem 16776344
 
-/-- Root bytes retained in registers across the randomizer HASH. -/
-def root (s : MachineState) : Bytes 16 :=
-  (s.getReg .x19).setWidth 8 ++
-  (s.getReg .x16).setWidth 8 ++
-  (s.getReg .x8).setWidth 8 ++
-  (s.getReg .x7).setWidth 8 ++
-  (s.getReg .x20).setWidth 8 ++
-  (s.getReg .x30).setWidth 8 ++
-  (s.getReg .x15).setWidth 8 ++
-  (s.getReg .x13).setWidth 8 ++
-  (s.getReg .x6).setWidth 8 ++
-  (s.getReg .x21).setWidth 8 ++
-  (s.getReg .x29).setWidth 8 ++
-  (s.getReg .x9).setWidth 8 ++
-  (s.getReg .x17).setWidth 8 ++
-  (s.getReg .x18).setWidth 8 ++
-  (s.getReg .x28).setWidth 8 ++
-  (s.getReg .x14).setWidth 8
+/-- Root words retained in registers across the randomizer HASH. -/
+def root (s : MachineState) : Bytes 16 := s.getReg .x13 ++ s.getReg .x14
 
 def message (s : MachineState) : Bytes 32 :=
   s.getMem 216 ++ s.getMem 208 ++ s.getMem 200 ++ s.getMem 192

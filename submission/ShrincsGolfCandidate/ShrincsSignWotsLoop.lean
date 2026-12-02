@@ -60,7 +60,7 @@ theorem invariant (hash : Hash) (n i : Nat) (s : MachineState)
     simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hr
 
 theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
-    (h : i+n ≤ 35) (hs : Invariant i s) (hp : s.pc = 6700)
+    (h : i+n ≤ 35) (hs : Invariant i s) (hp : s.pc = 5544)
     (fuel : Nat) (hf : 12949*n ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
@@ -82,9 +82,9 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
     by_cases hz : n = 0
     · subst n
       simp only [run, Nat.add_zero, j]
-    · have hp' : (ShrincsSignWotsIteration.result hash s j hd).pc = 6700 := by
+    · have hp' : (ShrincsSignWotsIteration.result hash s j hd).pc = 5544 := by
         rw [ShrincsSignWotsIteration.result_pc]
-        change (if i = 34 then 6840#64 else 6700#64) = 6700
+        change (if i = 34 then 5684#64 else 5544#64) = 5544
         exact if_neg (by omega)
       have hr := ih (i+1) (ShrincsSignWotsIteration.result hash s j hd) (by omega)
         (ShrincsSignWotsInvariant.next hash s j hd hs) hp'
@@ -92,7 +92,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
       rw [hr, charge_charge, Nat.sub_sub]
 
 theorem pc (hash : Hash) (n i : Nat) (s : MachineState)
-    (h : i+n = 35) (hn : 0 < n) (hs : Invariant i s) : (run hash n i s).state.pc = 6840 := by
+    (h : i+n = 35) (hn : 0 < n) (hs : Invariant i s) : (run hash n i s).state.pc = 5684 := by
   induction n generalizing i s with
   | zero => omega
   | succ n ih =>
@@ -103,13 +103,13 @@ theorem pc (hash : Hash) (n i : Nat) (s : MachineState)
     · subst n
       simp only [run]
       rw [ShrincsSignWotsIteration.result_pc]
-      change (if i = 34 then 6840#64 else 6700#64) = 6840
+      change (if i = 34 then 5684#64 else 5544#64) = 5684
       exact if_pos (by omega)
     · exact ih (i+1) _ (by omega) (by omega)
         (ShrincsSignWotsInvariant.next hash s ⟨i,hi⟩ hd hs)
 
 theorem execute_all (hash : Hash) (s : MachineState) (hs : Invariant 0 s)
-    (hp : s.pc = 6700) (fuel : Nat) :
+    (hp : s.pc = 5544) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+453215) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
         (fuel+453215-(run hash 35 0 s).steps) (run hash 35 0 s).state)).charge

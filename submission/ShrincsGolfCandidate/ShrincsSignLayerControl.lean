@@ -9,17 +9,17 @@ set_option maxHeartbeats 2000000
 
 def branchEntry (layer : Fin 5) : SymState :=
   { SymState.init with regs := RegFile.init.set .x18 (.c (BitVec.ofNat 64 layer.val)) }
-def branchPC (layer : Fin 5) : Word := if layer.val = 4 then 7204 else 6848
-shrincs_block branchFirst := pathRun {} ShrincsMachine.signImage 6848 3 6840 (branchEntry 0)
+def branchPC (layer : Fin 5) : Word := if layer.val = 4 then 5936 else 5692
+shrincs_block branchFirst := pathRun {} ShrincsMachine.signImage 5692 3 5684 (branchEntry 0)
 def branch (layer : Fin 5) : Result :=
-  (pathRun {} ShrincsMachine.signImage (branchPC layer) 3 6840 (branchEntry layer)).getD branchFirst.res
+  (pathRun {} ShrincsMachine.signImage (branchPC layer) 3 5684 (branchEntry layer)).getD branchFirst.res
 
-theorem branch_steps (s : MachineState) (layer : Fin 5) (hp : s.pc = 6840)
+theorem branch_steps (s : MachineState) (layer : Fin 5) (hp : s.pc = 5684)
     (hl : s.getReg .x18 = BitVec.ofNat 64 layer.val) :
     Steps ShrincsMachine.signImage s 2 2 ((branch layer).toState s) := by
-  have hc : pathRun {} ShrincsMachine.signImage (branchPC layer) 3 6840 (branchEntry layer) =
+  have hc : pathRun {} ShrincsMachine.signImage (branchPC layer) 3 5684 (branchEntry layer) =
       some (branch layer) := by fin_cases layer <;> rfl
-  have he : (branchEntry layer).toState s 6840 = s := by
+  have he : (branchEntry layer).toState s 5684 = s := by
     apply MachineState.ext' <;> try rfl
     · funext r; cases r <;> first | exact hl.symm | rfl
     · exact hp.symm
@@ -35,26 +35,26 @@ theorem branch_pc (s : MachineState) (layer : Fin 5) : ((branch layer).toState s
 
 def advanceEntry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776128) }
-shrincs_block advance := pathRun {} ShrincsMachine.signImage 8140 30 6236 advanceEntry
+shrincs_block advance := pathRun {} ShrincsMachine.signImage 6648 30 5304 advanceEntry
 
-theorem advance_steps (s : MachineState) (hp : s.pc = 6236) (hsp : s.getReg .x2 = 16776128) :
+theorem advance_steps (s : MachineState) (hp : s.pc = 5304) (hsp : s.getReg .x2 = 16776128) :
     Steps ShrincsMachine.signImage s 20 20 (advance.res.toState s) := by
-  have he : advanceEntry.toState s 6236 = s := by
+  have he : advanceEntry.toState s 5304 = s := by
     apply MachineState.ext' <;> try rfl
     · funext r; cases r <;> first | exact hsp.symm | rfl
     · exact hp.symm
-  have h := (pathRun_sound {} ShrincsMachine.signImage 8140 s _ _ _ _ advance
+  have h := (pathRun_sound {} ShrincsMachine.signImage 6648 s _ _ _ _ advance
     (by simp [advance.res, Oblig.holds])).1
   rw [he] at h
   exact h
 
-def epilogueCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 777 |>.take 16
-shrincs_block epilogue := symRun {} epilogueCode 7204 16
-private theorem epilogue_code : CodeAt ShrincsMachine.signImage 7204 epilogueCode := by
+def epilogueCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 460 |>.take 16
+shrincs_block epilogue := symRun {} epilogueCode 5936 16
+private theorem epilogue_code : CodeAt ShrincsMachine.signImage 5936 epilogueCode := by
   unfold CodeAt epilogueCode
   decide
 
-theorem epilogue_steps (s : MachineState) (hp : s.pc = 7204) (hsp : s.getReg .x2 = 16776128) :
+theorem epilogue_steps (s : MachineState) (hp : s.pc = 5936) (hsp : s.getReg .x2 = 16776128) :
     Steps ShrincsMachine.signImage s 16 16 (epilogue.res.toState s) := by
   apply symRun_sound epilogue epilogue_code s hp
   simp [Result.obligs, Oblig.all_iff, epilogue.res, Oblig.holds, Addr.eval,
@@ -85,7 +85,7 @@ theorem halt_execute (s : MachineState) (fuel : Nat) :
 
 def terminal (s : MachineState) : MachineState := haltStub.res.toState (epilogue.res.toState s)
 
-theorem execute_exit (s : MachineState) (fuel : Nat) (hp : s.pc = 7204)
+theorem execute_exit (s : MachineState) (fuel : Nat) (hp : s.pc = 5936)
     (hsp : s.getReg .x2 = 16776128) (hr : s.getMem 16777208#64 = 4104#64) :
     execute ShrincsMachine.signImage (fuel+18) s =
       pure {exit := .success, state := terminal s, cycles := 18, compressions := 0} := by

@@ -23,7 +23,7 @@ private theorem add_prices (a b c d e f : Nat) (hs : 287173+a+d≤e) (hr : b+10+
 private theorem fuel_floor (fuel w v a : Nat) (hw : w≤453215) (hv : v≤425250) (ha : a≤9873) : fuel≤fuel+453215-w+425250-v+9873-a := by omega
 
 theorem intermediate (h : Hash) (k : Fin 4) (s : MachineState) (hs : ShrincsSignLayerInvariant.Invariant (current k) s) (fuel : Nat) :
-    287743+calls h (execute ShrincsMachine.signImage fuel (ShrincsSignLayerRecovery.result h k (trace h (current k) s).state)) ≤ calls h (execute ShrincsMachine.signImage (fuel+237044116) s) := by
+    287743+calls h (execute ShrincsMachine.signImage fuel (ShrincsSignLayerRecovery.result h k (trace h (current k) s).state)) ≤ calls h (execute ShrincsMachine.signImage (fuel+236514972) s) := by
   generalize hwdef : trace h (current k) s = w
   generalize hvdef : ShrincsSignLayerRecovery.wots h k w.state = v
   generalize hadef : ShrincsSignLayerRecovery.auth h k w.state = a
@@ -37,7 +37,7 @@ theorem intermediate (h : Hash) (k : Fin 4) (s : MachineState) (hs : ShrincsSign
   rw [hadef] at ha
   have sign := ShrincsSecuritySignLayerCosts.signed h (current k) s hs (fuel+443360)
   dsimp only at sign
-  rw [hwdef,show fuel+443360+236600756=fuel+237044116 by omega] at sign
+  rw [hwdef,show fuel+443360+236071612=fuel+236514972 by omega] at sign
   have ready := ShrincsSignLayerSigning.result_signed h (current k) s hs
   rw [hwdef] at ready
   have recover := ShrincsSecuritySignRecoveryCosts.recovery h k w.state ready (fuel+453215-w.steps)
@@ -50,7 +50,7 @@ theorem intermediate (h : Hash) (k : Fin 4) (s : MachineState) (hs : ShrincsSign
   let g := fuel+453215-w.steps+425250-v.steps+9873-a.steps
   let c := calls h (execute ShrincsMachine.signImage g u)
   let d := calls h (execute ShrincsMachine.signImage (fuel+443360+453215-w.steps) w.state)
-  let e := calls h (execute ShrincsMachine.signImage (fuel+237044116) s)
+  let e := calls h (execute ShrincsMachine.signImage (fuel+236514972) s)
   let f := calls h (execute ShrincsMachine.signImage fuel u)
   change 287173+x+d≤e at sign
   change y+10+c≤d at recover
@@ -58,9 +58,9 @@ theorem intermediate (h : Hash) (k : Fin 4) (s : MachineState) (hs : ShrincsSign
   change 287743+f≤e
   exact add_prices x y c d e f sign recover (ShrincsSecuritySignDigits.complement m) hc
 
-theorem last (h : Hash) (l : Fin 5) (s : MachineState) (hs : ShrincsSignLayerInvariant.Invariant l s) (fuel : Nat) : final (ShrincsBytes.unpack (ShrincsSignForsCompressionMessage.message s)) ≤ calls h (execute ShrincsMachine.signImage (fuel+237044116) s) := by
+theorem last (h : Hash) (l : Fin 5) (s : MachineState) (hs : ShrincsSignLayerInvariant.Invariant l s) (fuel : Nat) : final (ShrincsBytes.unpack (ShrincsSignForsCompressionMessage.message s)) ≤ calls h (execute ShrincsMachine.signImage (fuel+236514972) s) := by
   have hg := ShrincsSecuritySignLayerCosts.signed h l s hs (fuel+443360)
-  rw [show fuel+443360+236600756=fuel+237044116 by omega] at hg
+  rw [show fuel+443360+236071612=fuel+236514972 by omega] at hg
   let a := final (ShrincsBytes.unpack (ShrincsSignForsCompressionMessage.message s))
   let b := calls h (execute ShrincsMachine.signImage (fuel+443360+453215-(trace h l s).steps) (trace h l s).state)
   change a+b≤_ at hg

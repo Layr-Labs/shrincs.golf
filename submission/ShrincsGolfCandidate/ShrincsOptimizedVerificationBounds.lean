@@ -89,7 +89,7 @@ theorem hypertree_result_cycles (hash : Hash) (s : MachineState) :
   have h := hypertree_cycles hash 5 0 (ShrincsHypertreeEntry.setup.res.toState s) (by decide)
   change (ShrincsHypertreeEntry.trace hash s).cycles ≤
     403*(ShrincsHypertreeEntry.trace hash s).blocks+126225 at h
-  change (ShrincsHypertreeEntry.trace hash s).cycles+90 ≤
+  change (ShrincsHypertreeEntry.trace hash s).cycles+33 ≤
     403*(ShrincsHypertreeEntry.trace hash s).blocks+126315
   omega
 
@@ -103,7 +103,7 @@ theorem result_cycles (hash : Hash) (message : Message) (pk : PublicKey)
     (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))
   change (ShrincsVerifyBody.forsTrace hash message pk sig).steps ≤ 144800 ∧
     (ShrincsVerifyBody.forsTrace hash message pk sig).cycles ≤ 186660 at hf
-  change (ShrincsVerifyBody.forsTrace hash message pk sig).cycles+5266+
+  change (ShrincsVerifyBody.forsTrace hash message pk sig).cycles+5191+
       (ShrincsHypertreeTerminal.result hash
         (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))).cycles ≤
     403*(145+(ShrincsHypertreeTerminal.result hash

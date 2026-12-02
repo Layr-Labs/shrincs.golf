@@ -13,9 +13,9 @@ structure Invariant (tree : Fin 10) (height : Nat) (s : MachineState) : Prop whe
   counter : s.getReg .x18 = BitVec.ofNat 64 height
   pointer : s.getReg .x20 = BitVec.ofNat 64 (263+224*tree.val+16*height)
   limit : s.getReg .x23 = 13
-  returnAddress : s.getReg .x1 = 5468
+  returnAddress : s.getReg .x1 = 4872
   argument : height < 13 → s.getReg .x12 = BitVec.ofNat 64 height
-  pc : s.pc = if height < 13 then 7268 else 5600
+  pc : s.pc = if height < 13 then 6000 else 4892
 
 def called (hash : Hash) (height : Fin 13) (s : MachineState) : MachineState :=
   ShrincsSignForsTreeCaller.run hash height.val 0 s
@@ -28,7 +28,7 @@ theorem called_restores (hash : Hash) (height : Fin 13) (s : MachineState) :
   ShrincsSignForsTreeCaller.restores hash height.val 0 (by have := height.isLt; dsimp; omega) s
 
 theorem called_pc (hash : Hash) (tree : Fin 10) (height : Fin 13) (s : MachineState)
-    (hs : Invariant tree height.val s) : (called hash height s).pc = 5468 := by
+    (hs : Invariant tree height.val s) : (called hash height s).pc = 4872 := by
   rw [(called_restores hash height s).pc, hs.returnAddress]
   rfl
 
@@ -66,7 +66,7 @@ theorem execute_iteration (hash : Hash) (tree : Fin 10) (height : Fin 13) (s : M
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash tree height s))).charge
         (ShrincsSignForsTreeExecution.cycles height.val+ShrincsSignForsSiblingStore.count height)
         (ShrincsSignForsTreeExecution.blocks height.val) := by
-  have hp : s.pc = 7268 := by simpa only [if_pos height.isLt] using hs.pc
+  have hp : s.pc = 6000 := by simpa only [if_pos height.isLt] using hs.pc
   have ht := ShrincsSignForsTreeExecution.execute_tree hash height.val 0
     (by have := height.isLt; dsimp; omega) s hp hs.stack (hs.argument height.isLt)
     (fuel+ShrincsSignForsSiblingStore.count height)

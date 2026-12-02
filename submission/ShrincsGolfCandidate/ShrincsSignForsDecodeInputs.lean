@@ -50,8 +50,7 @@ theorem seed (hash : Hash) (sk : SecretKey) (msg : Message) :
   exact h.trans (ShrincsSignRootRefinement.loaded_seed sk msg)
 
 private def outputExpr (i : Fin 2) : E :=
-  copyWord (.ld (.c (BitVec.ofNat 64 (224+8*i.val))))
-    (copyWord (.ld (.c (BitVec.ofNat 64 (16776248+8*i.val)))) (.ld (.c (BitVec.ofNat 64 (16776344+8*i.val)))))
+  .ld (.c (BitVec.ofNat 64 (16776344+8*i.val)))
 
 private theorem output_word (s : MachineState) (i : Fin 2) :
     (ShrincsSignDigestFrame.prepare.res.toState s).getMem (BitVec.ofNat 64 (224+8*i.val)) =
@@ -60,7 +59,7 @@ private theorem output_word (s : MachineState) (i : Fin 2) :
       some (outputExpr i,[]) := by fin_cases i <;> shrincs_kernel_rfl
   have hr := Result.toState_getMem_of_read ShrincsSignDigestFrame.prepare.res s h (by simp [Oblig.all])
   change (ShrincsSignDigestFrame.prepare.res.toState s).getMem (BitVec.ofNat 64 (224+8*i.val)) = (outputExpr i).eval s at hr
-  rw [hr, outputExpr, copyWord_eval, copyWord_eval]
+  rw [hr, outputExpr]
   rfl
 
 theorem randomizer (hash : Hash) (sk : SecretKey) (msg : Message) :

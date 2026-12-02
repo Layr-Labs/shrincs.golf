@@ -10,33 +10,18 @@ set_option maxHeartbeats 4000000
 def entry (i : Fin 35) : SymState :=
   let regs := RegFile.init.set .x26 (.c 35)
   { SymState.init with regs := regs.set .x19 (.c (BitVec.ofNat 64 i.val)) }
-def stop (i : Fin 35) : Word := if i.val = 34 then 6840 else 6700
-shrincs_block first := pathRun {} ShrincsMachine.signImage 6700 100 6564 (entry 0)
+def stop (i : Fin 35) : Word := if i.val = 34 then 5684 else 5544
+shrincs_block first := pathRun {} ShrincsMachine.signImage 5544 100 5520 (entry 0)
 def frame (i : Fin 35) : Result :=
-  (pathRun {} ShrincsMachine.signImage (stop i) 100 6564 (entry i)).getD first.res
+  (pathRun {} ShrincsMachine.signImage (stop i) 100 5520 (entry i)).getD first.res
 
 theorem computed (i : Fin 35) :
-    pathRun {} ShrincsMachine.signImage (stop i) 100 6564 (entry i) = some (frame i) := by
+    pathRun {} ShrincsMachine.signImage (stop i) 100 5520 (entry i) = some (frame i) := by
   fin_cases i <;> rfl
 
 theorem obligation_list (i : Fin 35) : (frame i).st.obl =
-    [.valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+15)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+14)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+13)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+12)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+11)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+10)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+9)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+8)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+7)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+6)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+5)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+4)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+3)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+2)⟩ 1,
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+1)⟩ 1,
-     .align8 (.reg .x21),
-     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val)⟩ 1] := by
+    [.valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val+8)⟩ 8,
+     .valid ⟨some (.reg .x21),BitVec.ofNat 64 (16*i.val)⟩ 8] := by
   fin_cases i <;> rfl
 
 theorem obligations (s : MachineState) (i : Fin 35)
@@ -52,10 +37,10 @@ theorem obligations (s : MachineState) (i : Fin 35)
 
 theorem steps (s : MachineState) (i : Fin 35)
     (hb : (s.getReg .x21).toNat+560 ≤ 6000) (ha : (s.getReg .x21).toNat % 8 = 0) :
-    Steps ShrincsMachine.signImage ((entry i).toState s 6564) 34 34 ((frame i).toState s) := by
+    Steps ShrincsMachine.signImage ((entry i).toState s 5520) 6 6 ((frame i).toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage (stop i) s _ _ _ _ (computed i)
     ((Oblig.all_iff s (frame i).st.obl).mp (obligations s i hb ha))).1
-  have hn : (frame i).steps = 34 ∧ (frame i).cycles = 34 := by
+  have hn : (frame i).steps = 6 ∧ (frame i).cycles = 6 := by
     fin_cases i <;> exact ⟨rfl,rfl⟩
   exact h.of_eq hn.1 hn.2
 
@@ -66,9 +51,9 @@ theorem counter (s : MachineState) (i : Fin 35) :
     ((frame i).toState s).getReg .x19 = BitVec.ofNat 64 (i.val+1) := by
   fin_cases i <;> rfl
 
-theorem entry_eq (s : MachineState) (i : Fin 35) (hp : s.pc = 6564)
+theorem entry_eq (s : MachineState) (i : Fin 35) (hp : s.pc = 5520)
     (hc : s.getReg .x19 = BitVec.ofNat 64 i.val) (hl : s.getReg .x26 = 35) :
-    (entry i).toState s 6564 = s := by
+    (entry i).toState s 5520 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hc.symm | exact hl.symm | rfl
   · exact hp.symm

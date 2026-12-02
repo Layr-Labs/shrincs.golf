@@ -15,7 +15,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 400000
 attribute [local irreducible] calls execute
 
-theorem one (h : Hash) (s : MachineState) (i : Fin 10) (hs : Invariant i.val s) (hp : s.pc=4920) (fuel : Nat) (hf : 14480≤fuel) :
+theorem one (h : Hash) (s : MachineState) (i : Fin 10) (hs : Invariant i.val s) (hp : s.pc=4620) (fuel : Nat) (hf : 14480≤fuel) :
     calls h (execute ShrincsMachine.verifyImage fuel s) = 14+calls h (execute ShrincsMachine.verifyImage (fuel-((trace h s i).steps+232)) (next h s i)) := by
   let f := fuel-14480
   have hv := execute_to_auth s i (f+7+14290)
@@ -29,7 +29,7 @@ theorem one (h : Hash) (s : MachineState) (i : Fin 10) (hs : Invariant i.val s) 
     ShrincsForsStoreAdvance.execute_store_advance (returned h s i) (returned_pc h s i) i ((returned_pointer h s i).trans hs.rootPointer),calls_map,←Nat.add_assoc]
   rfl
 
-theorem loop (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n ≤ 10) (hs : Invariant i s) (hp : s.pc=4920) (fuel : Nat) (hf : 14480*n ≤ fuel) :
+theorem loop (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n ≤ 10) (hs : Invariant i s) (hp : s.pc=4620) (fuel : Nat) (hf : 14480*n ≤ fuel) :
     calls h (execute ShrincsMachine.verifyImage fuel s) = 14*n+calls h (execute ShrincsMachine.verifyImage (fuel-(run h n i s).steps) (run h n i s).state) := by
   induction n generalizing i s fuel with
   | zero => simp only [run,Nat.sub_zero,Nat.mul_zero,Nat.zero_add]
@@ -40,7 +40,7 @@ theorem loop (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n ≤ 10) (hs : I
     rw [one h s j hs hp fuel (by omega),ShrincsForsLoopExecution.run_succ h n i s hi]
     by_cases hz : n=0
     · subst n; simp only [run,Nat.add_zero,Nat.mul_one,j]
-    · have p : (next h s j).pc=4920 := by rw [next_pc h s j hs.limit,if_neg]; have hj : j.val=i := rfl; omega
+    · have p : (next h s j).pc=4620 := by rw [next_pc h s j hs.limit,if_neg]; have hj : j.val=i := rfl; omega
       have hr := ih (i+1) (next h s j) (by omega) (next_invariant h s j hs) p (fuel-((trace h s j).steps+232)) (by omega)
       rw [hr,Nat.sub_sub,Nat.mul_succ,←Nat.add_assoc,Nat.add_comm 14 (14*n)]
 
@@ -49,7 +49,7 @@ open ShrincsForsExecution (rootsStart result)
 
 theorem loaded (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 5776) (fuel : Nat) :
     let t := loopStart h msg pk sig
-    calls h (execute ShrincsMachine.verifyImage (fuel+148538) (ShrincsLoadedInputs.loaded msg pk sig)) = 142+calls h (execute ShrincsMachine.verifyImage (fuel+144800-(run h 10 0 t).steps) (result h t)) := by
+    calls h (execute ShrincsMachine.verifyImage (fuel+148463) (ShrincsLoadedInputs.loaded msg pk sig)) = 142+calls h (execute ShrincsMachine.verifyImage (fuel+144800-(run h 10 0 t).steps) (result h t)) := by
   intro t
   let s := ShrincsLoadedInputs.loaded msg pk sig
   let d := ShrincsForsLeafContext.decoded s (digestAnswer h msg pk sig)
@@ -57,7 +57,7 @@ theorem loaded (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 5776) (f
   change Invariant 0 t at hs
   have he := (ShrincsForsLoopSetup.setup_steps d).execute (fuel+145739)
   rw [ShrincsForsLoopSetup.decoded_entry] at he
-  rw [show fuel+148538=(fuel+145745)+2793 by omega,ShrincsVerifyDigest.execute_prefix,query_bind,calls_map]
+  rw [show fuel+148463=(fuel+145745)+2718 by omega,ShrincsVerifyDigest.execute_prefix,query_bind,calls_map]
   change 1+calls h (execute ShrincsMachine.verifyImage (fuel+145745) d) = _
   rw [show fuel+145745=(fuel+145739)+6 by omega,he,calls_map]
   change 1+calls h (execute ShrincsMachine.verifyImage (fuel+145739) t) = _

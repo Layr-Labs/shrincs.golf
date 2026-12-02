@@ -17,12 +17,12 @@ def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776288) }
 
 shrincs_block decodeDigest :=
-  pathRun {} ShrincsMachine.verifyImage 4896 3000 4672 entry
+  pathRun {} ShrincsMachine.verifyImage 4596 3000 4372 entry
 
 theorem decode_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 4672) 1720 1750
+    Steps ShrincsMachine.verifyImage (entry.toState s 4372) 1720 1750
       (decodeDigest.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 4896 s _ _ _ _
+  (pathRun_sound {} ShrincsMachine.verifyImage 4596 s _ _ _ _
     decodeDigest (by simp [decodeDigest.res, Oblig.holds])).1
 
 shrincs_expr treeExpr := decodeDigest.res.st.regs.get .x8
@@ -61,8 +61,8 @@ theorem leaf_result (s : MachineState) :
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
   interval_cases j <;> simp
 
-theorem entry_eq (s : MachineState) (hpc : s.pc = 4672)
-    (hsp : s.getReg .x2 = 16776288) : entry.toState s 4672 = s := by
+theorem entry_eq (s : MachineState) (hpc : s.pc = 4372)
+    (hsp : s.getReg .x2 = 16776288) : entry.toState s 4372 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [entry, SymState.toState, SymState.init,
@@ -73,7 +73,7 @@ def afterDigest (s : MachineState) (answer : BitVec 256) : MachineState :=
   writeHash (ShrincsVerifyEntry.prepare.res.toState s) answer
 
 theorem after_entry (s : MachineState) (answer : BitVec 256) :
-    entry.toState (afterDigest s answer) 4672 = afterDigest s answer := by
+    entry.toState (afterDigest s answer) 4372 = afterDigest s answer := by
   apply entry_eq <;> rfl
 
 theorem after_word (s : MachineState) (answer : BitVec 256) :
@@ -98,21 +98,21 @@ theorem execute_decode (s : MachineState) (answer : BitVec 256) (fuel : Nat) :
 all loaded inputs and all oracle answers. -/
 theorem execute_prefix (message : Message) (pk : PublicKey)
     (sig : Bytes 5776) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 2793)
+    execute ShrincsMachine.verifyImage (fuel + 2718)
       (ShrincsLoadedInputs.loaded message pk sig) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (ShrincsRawOracle.request (.publicHash (.hmsg
           (ShrincsCompact.signatureWire.symm sig).randomness ShrincsMachine.publicSeed
           (ShrincsBytes.unpack pk) (ShrincsBytes.unpack message).toList)))
-      (fun r : Execution => r.charge 3422 2) <$>
+      (fun r : Execution => r.charge 3347 2) <$>
         execute ShrincsMachine.verifyImage fuel
           (decodeDigest.res.toState (afterDigest
             (ShrincsLoadedInputs.loaded message pk sig) answer))) := by
-  rw [show fuel + 2793 = (fuel + 1720) + 1073 by omega,
+  rw [show fuel + 2718 = (fuel + 1720) + 998 by omega,
     ShrincsInputEncoding.execute_first_query]
   change (do
     let answer ← OracleSpec.query (spec := HashSpec) _
-    (fun r : Execution => r.charge 1672 2) <$>
+    (fun r : Execution => r.charge 1597 2) <$>
       execute ShrincsMachine.verifyImage (fuel + 1720)
         (afterDigest (ShrincsLoadedInputs.loaded message pk sig) answer) :
       OracleComp HashSpec Execution) = _

@@ -58,7 +58,7 @@ theorem frame_query (s : MachineState) : hashInput (hashFrame.res.toState s) = p
 
 /-- This section costs 252 ordinary cycles and one 300-cycle compression. -/
 theorem execute_pair (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 253) (entry.toState s 6044) = (do
+    execute ShrincsMachine.verifyImage (fuel + 253) (entry.toState s 5516) = (do
       let answer ← HashSpec.query (pairQuery s)
       (fun r : Execution => r.charge 552 1) <$>
         execute ShrincsMachine.verifyImage fuel (writeHash (hashFrame.res.toState s) answer)) := by

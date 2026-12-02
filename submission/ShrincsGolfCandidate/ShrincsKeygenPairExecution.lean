@@ -25,14 +25,14 @@ def hashed (hash : Hash) (height : Fin 9) (s : MachineState) : MachineState :=
 
 theorem execute_hash (hash : Hash) (height : Fin 9) (s : MachineState) (hp : s.pc = 4260)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack height)) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+259) s) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (hashed hash height s))).charge 558 1 := by
-  have hc := (ShrincsKeygenPairCall.call_steps s height).execute (fuel+241)
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+258) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (hashed hash height s))).charge 557 1 := by
+  have hc := (ShrincsKeygenPairCall.call_steps s height).execute (fuel+240)
   rw [call_entry_eq s height hp hsp] at hc
   have hh := ShrincsKeygenPairHelper.execute_helper height (called height s) fuel
   unfold called at hh
   rw [ShrincsKeygenPairCall.helper_entry] at hh
-  rw [show fuel+259 = (fuel+241)+18 by omega, hc, evalWithAnswerFn_map, hh]
+  rw [show fuel+258 = (fuel+240)+18 by omega, hc, evalWithAnswerFn_map, hh]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map, charge_charge]
   rfl
 
@@ -59,9 +59,9 @@ def result (hash : Hash) (height : Fin 9) (s : MachineState) : MachineState :=
 
 theorem execute_pair (hash : Hash) (height : Fin 9) (s : MachineState) (hp : s.pc = 4260)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack height)) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+270) s) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash height s))).charge 569 1 := by
-  rw [show fuel+270 = (fuel+11)+259 by omega, execute_hash hash height s hp hsp (fuel+11),
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+269) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash height s))).charge 568 1 := by
+  rw [show fuel+269 = (fuel+11)+258 by omega, execute_hash hash height s hp hsp (fuel+11),
     (epilogue_steps (hashed hash height s) height (hashed_pc hash height s) (hashed_stack hash height s)).execute fuel,
     evalWithAnswerFn_map, charge_charge]
   rfl

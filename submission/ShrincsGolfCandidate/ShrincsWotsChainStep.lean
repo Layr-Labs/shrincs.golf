@@ -40,17 +40,45 @@ theorem advance_entry (s : MachineState) (i : Fin 15) (a : BitVec 256) :
     (ShrincsWotsChainAdvance.entry i).toState (afterHash s i a) 5444 = afterHash s i a := by
   apply advance_entry_eq <;> rfl
 
+shrincs_expr stepWord :=
+  ((readMem {} ⟨none, 16777088⟩ ShrincsWotsChainCall.callHash.res.st.mem).getD (.c 0, [])).1
+
+private theorem stored_step (s : MachineState) :
+    ShrincsWotsChainFrame.high32
+        ((ShrincsWotsChainCall.callHash.res.toState s).getMem 16777088#64) =
+      ((s.getReg .x20).setWidth 32).signExtend 64 := by
+  have hr := Result.toState_getMem_of_read ShrincsWotsChainCall.callHash.res s
+    (show readMem {} ⟨none, 16777088⟩ ShrincsWotsChainCall.callHash.res.st.mem =
+      some (stepWord.res, []) from congrArg (fun e => some (e, ([] : List Oblig))) stepWord)
+    (by simp [Oblig.all])
+  change (ShrincsWotsChainCall.callHash.res.toState s).getMem 16777088#64 =
+    stepWord.res.eval s at hr
+  rw [hr]
+  norm_num [ShrincsWotsChainFrame.high32, stepWord.res, E.eval, BinOp.eval,
+    UnOp.eval, StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
+  simp only [replaceWord32]
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  interval_cases j <;> simp [BitVec.getElem_signExtend, BitVec.msb_eq_getLsbD_last]
+
+private theorem called_step_bound (s : MachineState) (i : Fin 15) :
+    ShrincsWotsChainFrame.high32 ((called s i).getMem 16777088#64) >>> 7 = 0 := by
+  rw [called, stored_step]
+  change ((BitVec.ofNat 64 i.val).setWidth 32).signExtend 64 >>> 7 = 0
+  fin_cases i <;> rfl
+
 theorem execute_step (s : MachineState) (i : Fin 15) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+advanceCost i+72) (start s i) = (do
+    execute ShrincsMachine.verifyImage (fuel+advanceCost i+67) (start s i) = (do
       let a ← OracleSpec.query (spec := HashSpec) (query s i)
-      (fun r : Execution => r.charge (371+advanceCost i) 1) <$>
+      (fun r : Execution => r.charge (366+advanceCost i) 1) <$>
         execute ShrincsMachine.verifyImage fuel (next s i a)) := by
-  have hc := ShrincsWotsChainHash.execute_call (start s i) (fuel+advanceCost i)
+  have hc := ShrincsWotsChainHash.execute_call (start s i)
+    (called_step_bound s i) (fuel+advanceCost i)
   rw [call_entry] at hc
   rw [hc]
   change (do
     let a ← OracleSpec.query (spec := HashSpec) (query s i)
-    (fun r : Execution => r.charge 371 1) <$>
+    (fun r : Execution => r.charge 366 1) <$>
       execute ShrincsMachine.verifyImage (fuel+advanceCost i) (afterHash s i a) : OracleComp HashSpec Execution) = _
   have he (a : BitVec 256) := (ShrincsWotsChainAdvance.advance_steps (afterHash s i a) i).execute fuel
   simp only [advance_entry] at he

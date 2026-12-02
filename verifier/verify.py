@@ -29,8 +29,9 @@ from fetch import FetchError, fetch_pr
 HERE = Path(__file__).resolve().parent
 TRUSTED = HERE.parent
 LOG_CAP = 4 * 1024 * 1024
-# The six-CPU reference run peaked at the 24 GiB cgroup limit.
-VERIFY_CPUS = 4
+# Two CPUs left the reference build at about 2 h of its 3.75 h run. The measured critical path
+# through the solution's import graph is about 0.9 h, which six CPUs can reach.
+VERIFY_CPUS = 6
 WALL_SECONDS = 600 * 60
 MEMORY_BYTES = 24 * 1024**3
 

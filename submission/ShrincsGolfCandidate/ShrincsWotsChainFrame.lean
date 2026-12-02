@@ -74,13 +74,19 @@ private theorem frame_read (i : Fin 8) :
   | exact congrArg (fun e => some (e, ([] : List Oblig))) word6
   | exact congrArg (fun e => some (e, ([] : List Oblig))) word7
 
-theorem frame_word (s : MachineState) (i : Fin 8) :
+theorem frame_word (s : MachineState) (i : Fin 8)
+    (hstep : high32 (s.getMem 16777088#64) >>> 7 = 0) :
     (frame.res.toState s).getMem (BitVec.ofNat 64 (16775640+8*i.val)) =
       (chainQuery s).2.extractLsb' (64*i.val) 64 := by
   have h := Result.toState_getMem_of_read frame.res s (frame_read i) (by simp [Oblig.all])
   change (frame.res.toState s).getMem (BitVec.ofNat 64 (16775640+8*i.val)) = (frameExpr i).eval s at h
   rw [h]
-  dsimp only [chainQuery, ShrincsOracleWire.encode, ShrincsOracleWire.blocks, packedAddress, low32, high32]
+  have h15 : high32 (s.getMem 16777088#64) >>> 15 = 0 := by
+    rw [show 15 = 7+8 by decide, BitVec.shiftRight_add, hstep]
+    rfl
+  dsimp only [chainQuery, ShrincsOracleWire.encode, ShrincsOracleWire.blocks, packedAddress]
+  rw [hstep, h15]
+  dsimp only [low32, high32]
   fin_cases i <;>
     norm_num [frameExpr, word0.res, word1.res, word2.res, word3.res, word4.res,
       word5.res, word6.res, word7.res, E.eval, BinOp.eval, UnOp.eval, wordResult,

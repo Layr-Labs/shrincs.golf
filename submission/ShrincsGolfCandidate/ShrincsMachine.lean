@@ -386,11 +386,10 @@ def verifyImage : LegacyGolf.Riscv.Image where
     0x02a30313, 0x00831313, 0x28613c23, 0x15149337,
     0x41330313, 0x00b31313, 0x49830313, 0x00b31313, 0x4a430313,
     0x00b31313, 0x42330313, 0x2a613023, 0x05e5c337, 0x5a530313,
-    0x00b31313, 0x42b30313, 0x02829693, 0x00d36333, 0x2a613423, 0x0182d313, 0x0073d693, 0x0ff6f693,
-    0x02869693, 0x00d36333, 0x00f3d693, 0x0ff6f693, 0x03069693, 0x00d36333, 0x03871693, 0x00d36333,
+    0x00b31313, 0x42b30313, 0x02829693, 0x00d36333, 0x2a613423, 0x0182d313, 0x02939693, 0x0306d693, 0x02869693, 0x00d36333, 0x03871693, 0x00d36333,
     0x2a613823, 0x00875313, 0x03879693, 0x00d36333, 0x2a613c23, 0x0087d313, 0x2c613023, 0x2c013423,
     0x2c013823, 0x29810513, 0x04000593, 0x27810613, 0x00000293, 0x00000073, 0x27813503, 0x28013583,
-    0xeedff06f
+    0xefdff06f
   ]
 
 def submission : LegacyGolf.Submission where
@@ -404,7 +403,7 @@ def submission : LegacyGolf.Submission where
 set_option maxRecDepth 10000 in
 theorem image_sizes :
     keygenImage.byteSize = 1620 ∧ signImage.byteSize = 6112 ∧
-    verifyImage.byteSize = 3764 := by decide
+    verifyImage.byteSize = 3748 := by decide
 
 set_option maxRecDepth 10000 in
 theorem admission : submission.Admission := by

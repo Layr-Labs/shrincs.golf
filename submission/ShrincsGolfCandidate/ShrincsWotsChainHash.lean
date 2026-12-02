@@ -58,10 +58,10 @@ theorem frame_query (s : MachineState) : hashInput (frame.res.toState s) = chain
   rfl
 
 theorem execute_call (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+77) (ShrincsWotsChainCall.entry.toState s 5624) = (do
+    execute ShrincsMachine.verifyImage (fuel+74) (ShrincsWotsChainCall.entry.toState s 5624) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (chainQuery (ShrincsWotsChainCall.callHash.res.toState s))
-      (fun r : Execution => r.charge 376 1) <$>
+      (fun r : Execution => r.charge 373 1) <$>
         execute ShrincsMachine.verifyImage fuel
           (ShrincsWotsChainReturn.returned (ShrincsWotsChainCall.callHash.res.toState s) answer)) := by
   rw [ShrincsWotsChainCall.execute_call, frame_query]

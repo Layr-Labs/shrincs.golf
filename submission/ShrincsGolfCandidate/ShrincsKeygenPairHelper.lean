@@ -40,7 +40,7 @@ def frame (height : Fin 9) : Result :=
 
 theorem frame_steps (s : MachineState) (height : Fin 9) :
     Steps ShrincsMachine.keygenImage ((entry height).toState s 4588)
-      237 237 ((frame height).toState s) := by
+      236 236 ((frame height).toState s) := by
   fin_cases height
   · exact (pathRun_sound {} ShrincsMachine.keygenImage 0 s _ _ _ _ frame0
       (by simp [frame0.res, Oblig.holds])).1
@@ -84,9 +84,9 @@ theorem frame_fetch (s : MachineState) (height : Fin 9) :
       (by simp [frame8.res, Oblig.holds])).2.2 rfl
 
 theorem execute_frame_hash (s : MachineState) (height : Fin 9) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+238) ((entry height).toState s 4588) = (do
+    execute ShrincsMachine.keygenImage (fuel+237) ((entry height).toState s 4588) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput ((frame height).toState s))
-      (fun r : Execution => r.charge 537 1) <$>
+      (fun r : Execution => r.charge 536 1) <$>
         execute ShrincsMachine.keygenImage fuel (writeHash ((frame height).toState s) answer)) := by
   have h0 : ((frame height).toState s).getReg .x5 = 0 := by fin_cases height <;> rfl
   have hv : hashArgumentsValid ((frame height).toState s) = true := by
@@ -101,19 +101,19 @@ theorem execute_frame_hash (s : MachineState) (height : Fin 9) (fuel : Nat) :
     have h11 : ((frame height).toState s).getReg .x11 = 64 := by fin_cases height <;> rfl
     simp only [hashInput, Query.blocks, h11]
     decide
-  rw [show fuel+238 = (fuel+1)+237 by omega, (frame_steps s height).execute,
+  rw [show fuel+237 = (fuel+1)+236 by omega, (frame_steps s height).execute,
     execute_hash _ (frame_fetch s height) h0 hv]
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 
 def returnEntry (height : Fin 9) : SymState :=
   let regs := (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack height)))).set .x1 (.c 4544)
   { SymState.init with regs := regs }
-shrincs_block firstReturn := pathRun {} ShrincsMachine.keygenImage 4544 300 4836 (returnEntry 0)
+shrincs_block firstReturn := pathRun {} ShrincsMachine.keygenImage 4544 300 4832 (returnEntry 0)
 def returnNode (height : Fin 9) : Result :=
-  (pathRun {} ShrincsMachine.keygenImage 4544 300 4836 (returnEntry height)).getD firstReturn.res
+  (pathRun {} ShrincsMachine.keygenImage 4544 300 4832 (returnEntry height)).getD firstReturn.res
 
 theorem return_computed (height : Fin 9) :
-    pathRun {} ShrincsMachine.keygenImage 4544 300 4836 (returnEntry height) = some (returnNode height) := by
+    pathRun {} ShrincsMachine.keygenImage 4544 300 4832 (returnEntry height) = some (returnNode height) := by
   fin_cases height <;> rfl
 
 def afterHash (height : Fin 9) (s : MachineState) (a : BitVec 256) : MachineState :=
@@ -121,15 +121,15 @@ def afterHash (height : Fin 9) (s : MachineState) (a : BitVec 256) : MachineStat
 def returned (height : Fin 9) (s : MachineState) (a : BitVec 256) : MachineState :=
   (returnNode height).toState (afterHash height s a)
 
-private theorem return_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4836)
+private theorem return_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4832)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack height)) (hr : s.getReg .x1 = 4544) :
-    (returnEntry height).toState s 4836 = s := by
+    (returnEntry height).toState s 4832 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem after_entry (height : Fin 9) (s : MachineState) (a : BitVec 256) :
-    (returnEntry height).toState (afterHash height s a) 4836 = afterHash height s a := by
+    (returnEntry height).toState (afterHash height s a) 4832 = afterHash height s a := by
   apply return_entry_eq <;> fin_cases height <;> rfl
 
 theorem return_obl (height : Fin 9) : (returnNode height).st.obl = [] := by
@@ -140,7 +140,7 @@ theorem return_counts (height : Fin 9) :
   fin_cases height <;> exact ⟨rfl, rfl⟩
 
 theorem return_steps (height : Fin 9) (s : MachineState) (a : BitVec 256) :
-    Steps ShrincsMachine.keygenImage ((returnEntry height).toState (afterHash height s a) 4836)
+    Steps ShrincsMachine.keygenImage ((returnEntry height).toState (afterHash height s a) 4832)
       3 3 (returned height s a) := by
   have ho : ∀ o ∈ (returnNode height).st.obl, o.holds (afterHash height s a) := by
     rw [return_obl]; simp
@@ -158,14 +158,14 @@ theorem execute_return (height : Fin 9) (s : MachineState) (a : BitVec 256) (fue
   exact h.execute fuel
 
 theorem execute_helper (height : Fin 9) (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+241) ((entry height).toState s 4588) = (do
+    execute ShrincsMachine.keygenImage (fuel+240) ((entry height).toState s 4588) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput ((frame height).toState s))
-      (fun r : Execution => r.charge 540 1) <$>
+      (fun r : Execution => r.charge 539 1) <$>
         execute ShrincsMachine.keygenImage fuel (returned height s answer)) := by
-  rw [show fuel+241 = (fuel+3)+238 by omega, execute_frame_hash]
+  rw [show fuel+240 = (fuel+3)+237 by omega, execute_frame_hash]
   change (do
     let answer ← OracleSpec.query (spec := HashSpec) (hashInput ((frame height).toState s))
-    (fun r : Execution => r.charge 537 1) <$>
+    (fun r : Execution => r.charge 536 1) <$>
       execute ShrincsMachine.keygenImage (fuel+3) (afterHash height s answer) : OracleComp HashSpec Execution) = _
   simp only [execute_return, Functor.map_map, charge_charge]
 

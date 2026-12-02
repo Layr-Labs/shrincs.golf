@@ -9,26 +9,26 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-private theorem call_entry_eq (s : MachineState) (depth : Fin 10) (hp : s.pc = 6776)
+private theorem call_entry_eq (s : MachineState) (depth : Fin 10) (hp : s.pc = 6624)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) :
-    (ShrincsSignPairCall.entry depth).toState s 6776 = s := by
+    (ShrincsSignPairCall.entry depth).toState s 6624 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
-private theorem helper_entry_eq (s : MachineState) (depth : Fin 10) (hp : s.pc = 6340)
+private theorem helper_entry_eq (s : MachineState) (depth : Fin 10) (hp : s.pc = 6188)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth))
-    (hr : s.getReg .x1 = 7048)
+    (hr : s.getReg .x1 = 6896)
     (ha : s.getReg .x10 = BitVec.ofNat 64 (stack depth+608))
     (hi : s.getReg .x11 = BitVec.ofNat 64 (stack depth+32))
     (hn : s.getReg .x12 = 32) (hd : s.getReg .x13 = 0) :
-    (ShrincsSignPairHelper.entry depth).toState s 6340 = s := by
+    (ShrincsSignPairHelper.entry depth).toState s 6188 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | exact ha.symm | exact hi.symm | exact hn.symm | exact hd.symm | rfl
   · exact hp.symm
 
 theorem helper_entry (s : MachineState) (depth : Fin 10) :
-    (ShrincsSignPairHelper.entry depth).toState ((ShrincsSignPairCall.result depth).toState s) 6340 =
+    (ShrincsSignPairHelper.entry depth).toState ((ShrincsSignPairCall.result depth).toState s) 6188 =
       (ShrincsSignPairCall.result depth).toState s := by
   rcases ShrincsSignPairCall.helper_arguments s depth with ⟨hp,hsp,hr,ha,hi,hn,hd⟩
   exact helper_entry_eq _ depth hp hsp hr ha hi hn hd
@@ -41,7 +41,7 @@ def answer (hash : Hash) (depth : Fin 10) (s : MachineState) : BitVec 256 :=
 def hashed (hash : Hash) (depth : Fin 10) (s : MachineState) : MachineState :=
   ShrincsSignPairHelper.returned depth (called depth s) (answer hash depth s)
 
-theorem execute_hash (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.pc = 6776)
+theorem execute_hash (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.pc = 6624)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+968) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (hashed hash depth s))).charge 1267 1 := by
@@ -55,7 +55,7 @@ theorem execute_hash (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.p
   rfl
 
 theorem hashed_pc (hash : Hash) (depth : Fin 10) (s : MachineState) :
-    (hashed hash depth s).pc = 7048 := by fin_cases depth <;> rfl
+    (hashed hash depth s).pc = 6896 := by fin_cases depth <;> rfl
 
 theorem hashed_stack (hash : Hash) (depth : Fin 10) (s : MachineState) :
     (hashed hash depth s).getReg .x2 = BitVec.ofNat 64 (stack depth) := by fin_cases depth <;> rfl
@@ -63,7 +63,7 @@ theorem hashed_stack (hash : Hash) (depth : Fin 10) (s : MachineState) :
 def result (hash : Hash) (depth : Fin 10) (s : MachineState) : MachineState :=
   ShrincsSignXmssEpilogue.epilogue.res.toState (hashed hash depth s)
 
-theorem execute_pair (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.pc = 6776)
+theorem execute_pair (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.pc = 6624)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+980) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash depth s))).charge 1279 1 := by

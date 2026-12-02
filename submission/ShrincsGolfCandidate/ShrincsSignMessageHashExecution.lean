@@ -7,20 +7,20 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-private theorem randomizer_entry (s : MachineState) (hp : s.pc = 4192)
-    (hsp : s.getReg .x2 = 16776128) : ShrincsSignRandomizerFrame.entry.toState s 4192 = s := by
+private theorem randomizer_entry (s : MachineState) (hp : s.pc = 4124)
+    (hsp : s.getReg .x2 = 16776128) : ShrincsSignRandomizerFrame.entry.toState s 4124 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
-private theorem digest_entry (s : MachineState) (hp : s.pc = 4344)
+private theorem digest_entry (s : MachineState) (hp : s.pc = 4276)
     (hsp : s.getReg .x2 = 16776128) (he : s.getReg .x31 = 16776552) :
-    ShrincsSignDigestFrame.entry.toState s 4344 = s := by
+    ShrincsSignDigestFrame.entry.toState s 4276 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact he.symm | rfl
   · exact hp.symm
 
-theorem execute_randomizer (hash : Hash) (s : MachineState) (hp : s.pc = 4192)
+theorem execute_randomizer (hash : Hash) (s : MachineState) (hp : s.pc = 4124)
     (hsp : s.getReg .x2 = 16776128) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+889) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel
@@ -31,7 +31,7 @@ theorem execute_randomizer (hash : Hash) (s : MachineState) (hp : s.pc = 4192)
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
   rfl
 
-theorem execute_digest (hash : Hash) (s : MachineState) (hp : s.pc = 4344)
+theorem execute_digest (hash : Hash) (s : MachineState) (hp : s.pc = 4276)
     (hsp : s.getReg .x2 = 16776128) (he : s.getReg .x31 = 16776552) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1142) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel
@@ -72,16 +72,16 @@ theorem execute_hashes (hash : Hash) (s : MachineState) (fuel : Nat) :
   exact h
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236089361)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236089346)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s))).charge
-        323508116 292355 := by
-  have h := compose hash _ _ _ 236087330 2031 323504887 3229 292351 4
+        323508101 292355 := by
+  have h := compose hash _ _ _ 236087315 2031 323504872 3229 292351 4
     (ShrincsSignRootExecution.execute_entry hash s) (execute_hashes hash s) fuel
-  rw [show (fuel+2031)+236087330 = fuel+236089361 by omega] at h
+  rw [show (fuel+2031)+236087315 = fuel+236089346 by omega] at h
   exact h
 
-theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 4568 :=
+theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 4500 :=
   ShrincsSignDigestFrame.result_pc hash _
 
 theorem result_stack (hash : Hash) (s : MachineState) : (result hash s).getReg .x2 = 16776128 :=

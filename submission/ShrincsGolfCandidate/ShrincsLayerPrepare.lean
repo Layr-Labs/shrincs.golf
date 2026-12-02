@@ -19,18 +19,18 @@ def entry (i : Fin 5) : SymState :=
   let regs := regs.set .x25 (.c 16776424)
   let regs := regs.set .x26 (.c 35)
   { SymState.init with regs := regs }
-shrincs_block firstPrepare := pathRun {} ShrincsMachine.verifyImage 5064 1000 4936 (entry 0)
+shrincs_block firstPrepare := pathRun {} ShrincsMachine.verifyImage 4940 1000 4812 (entry 0)
 def result (i : Fin 5) : Result :=
-  (pathRun {} ShrincsMachine.verifyImage 5064 1000 4936 (entry i)).getD firstPrepare.res
+  (pathRun {} ShrincsMachine.verifyImage 4940 1000 4812 (entry i)).getD firstPrepare.res
 
 theorem computed (i : Fin 5) :
-    pathRun {} ShrincsMachine.verifyImage 5064 1000 4936 (entry i) = some (result i) := by
+    pathRun {} ShrincsMachine.verifyImage 4940 1000 4812 (entry i) = some (result i) := by
   fin_cases i <;> rfl
 
 theorem prepare_steps (s : MachineState) (i : Fin 5) :
-    Steps ShrincsMachine.verifyImage ((entry i).toState s 4936) 192 192 ((result i).toState s) := by
+    Steps ShrincsMachine.verifyImage ((entry i).toState s 4812) 192 192 ((result i).toState s) := by
   have ho : (result i).obligs s := by fin_cases i <;> exact True.intro
-  have h := (pathRun_sound {} ShrincsMachine.verifyImage 5064 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.verifyImage 4940 s _ _ _ _
     (computed i) ((Oblig.all_iff s _).mp ho)).1
   have hn : (result i).steps = 192 ∧ (result i).cycles = 192 := by
     fin_cases i <;> exact ⟨rfl, rfl⟩
@@ -61,7 +61,7 @@ theorem digits_bound (s : MachineState) (i : Fin 5) (j : Fin 35) :
   exact ShrincsWotsChecksumDigits.all_digits_bound s j
 
 theorem parameters (s : MachineState) (i : Fin 5) :
-    ((result i).toState s).pc = 5064 ∧
+    ((result i).toState s).pc = 4940 ∧
     ((result i).toState s).getReg .x18 = BitVec.ofNat 64 i.val ∧
     ((result i).toState s).getReg .x27 = BitVec.ofNat 64 (2480+704*i.val) ∧
     ((result i).toState s).getMem 16776296#64 = BitVec.ofNat 64 (2256+704*i.val) := by

@@ -57,7 +57,7 @@ theorem end_invariant (hash : Hash) (tree : Fin 10) (n i : Nat) (s : MachineStat
       ih (i+1) _ (by omega) (ShrincsSignForsSiblingIteration.next_invariant hash tree ⟨i,hi⟩ s hs)
 
 theorem exit_pc (hash : Hash) (tree : Fin 10) (s : MachineState) (hs : Invariant tree 0 s) :
-    (run hash tree 13 0 s).pc = 4892 := by
+    (run hash tree 13 0 s).pc = 4792 := by
   have h := (end_invariant hash tree 13 0 s (by decide) hs).pc
   simpa only [Nat.zero_add, show ¬ (13 < 13) by decide, if_false] using h
 

@@ -36,11 +36,11 @@ theorem frame_word (s : MachineState) (i : Fin 8) :
     ((ShrincsSignWotsChainHash.frame.res).toState s).getMem (BitVec.ofNat 64 (16776128-648+8*i.val)) =
       (chainQuery s).2.extractLsb' (64*i.val) 64 := by
   have hs := Result.toState_getMem_of_read (ShrincsSignWotsChainHash.frame.res) s (frame_read i) (by simp [Oblig.all])
-  have hk := Result.toState_getMem_of_read ShrincsKeygenChainHelper.frame.res
+  have hk := Result.toState_getMem_of_read ShrincsLegacyKeygenChainHelper.frame.res
     (calledView s) (base_read i) (by simp [Oblig.all])
   have he := ShrincsRvRebind.eval_rebind (callHash.res).st.regs.get inputMem s (baseExpr i) (base_constant i)
   exact hs.trans (he.trans (hk.symm.trans
-    (ShrincsKeygenChainQuery.frame_word (calledView s) i)))
+    (ShrincsLegacyKeygenChainQuery.frame_word (calledView s) i)))
 
 theorem frame_query (s : MachineState) :
     hashInput ((ShrincsSignWotsChainHash.frame.res).toState s) = chainQuery s := by

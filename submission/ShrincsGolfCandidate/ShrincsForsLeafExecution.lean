@@ -36,19 +36,19 @@ theorem call_bounds (s : MachineState) (i : Fin 10) :
 
 /-- Includes call setup, the HASH instruction, and the helper's return. -/
 theorem execute_leaf (s : MachineState) (i : Fin 10) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+805)
+    execute ShrincsMachine.verifyImage (fuel+174)
       ((ShrincsForsLeafCall.entry i).toState s 4920) = (do
         let answer ← OracleSpec.query (spec := HashSpec)
           (ShrincsForsLeafHelperFrame.leafQuery (called s i))
-        (fun r : Execution => r.charge 1104 1) <$>
+        (fun r : Execution => r.charge 473 1) <$>
           execute ShrincsMachine.verifyImage fuel
             (ShrincsForsLeafHelperReturn.returned (called s i) answer)) := by
   have h := ShrincsForsLeafHelperReturn.execute_helper (called s i)
     (call_bounds s i).1 (call_bounds s i).2 fuel
   rw [call_entry] at h
-  rw [show fuel+805 = (fuel+791)+14 by omega, (ShrincsForsLeafCall.call_steps s i).execute]
+  rw [show fuel+174 = (fuel+160)+14 by omega, (ShrincsForsLeafCall.call_steps s i).execute]
   change (fun r : Execution => r.charge 14 0) <$>
-    execute ShrincsMachine.verifyImage (fuel+791) (called s i) = _
+    execute ShrincsMachine.verifyImage (fuel+160) (called s i) = _
   rw [h]
   simp only [map_bind, Functor.map_map, charge_charge]
 

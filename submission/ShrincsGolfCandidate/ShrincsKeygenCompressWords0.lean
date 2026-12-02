@@ -19,7 +19,7 @@ theorem word0 (s : MachineState) :
       norm_num [frameExpr, ShrincsKeygenCompressFrame.word0.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
         StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
       all_goals
-        simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+        try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
         apply BitVec.eq_of_getLsbD_eq
         intro j hj
         simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -36,7 +36,7 @@ theorem word1 (s : MachineState) :
       norm_num [frameExpr, ShrincsKeygenCompressFrame.word1.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
         StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
       all_goals
-        simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+        try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
         apply BitVec.eq_of_getLsbD_eq
         intro j hj
         simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -53,7 +53,7 @@ theorem word2 (s : MachineState) :
       norm_num [frameExpr, ShrincsKeygenCompressFrame.word2.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
         StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
       all_goals
-        simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+        try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
         apply BitVec.eq_of_getLsbD_eq
         intro j hj
         simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -70,7 +70,7 @@ theorem word3 (s : MachineState) :
       norm_num [frameExpr, ShrincsKeygenCompressFrame.word3.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
         StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
       all_goals
-        simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+        try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
         apply BitVec.eq_of_getLsbD_eq
         intro j hj
         simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -87,7 +87,7 @@ theorem word4 (s : MachineState) :
       norm_num [frameExpr, ShrincsKeygenCompressFrame.word4.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
         StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
       all_goals
-        simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+        try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
         apply BitVec.eq_of_getLsbD_eq
         intro j hj
         simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -104,7 +104,7 @@ theorem word5 (s : MachineState) :
       norm_num [frameExpr, ShrincsKeygenCompressFrame.word5.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
         StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
       all_goals
-        simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+        try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
         apply BitVec.eq_of_getLsbD_eq
         intro j hj
         simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -121,7 +121,7 @@ theorem word6 (s : MachineState) :
       norm_num [frameExpr, ShrincsKeygenCompressFrame.word6.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
         StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
       all_goals
-        simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+        try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
         apply BitVec.eq_of_getLsbD_eq
         intro j hj
         simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -138,7 +138,7 @@ theorem word7 (s : MachineState) :
       norm_num [frameExpr, ShrincsKeygenCompressFrame.word7.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
         StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
       all_goals
-        simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+        try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
         apply BitVec.eq_of_getLsbD_eq
         intro j hj
         simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]

@@ -1,12 +1,12 @@
 import ShrincsGolfCandidate.ShrincsSignXmssRightCall
 import ShrincsGolfCandidate.ShrincsSignSecretHelper
-import ShrincsGolfCandidate.ShrincsKeygenPairCall
+import ShrincsGolfCandidate.ShrincsLegacyKeygenPairCall
 
 /-! Store both signing XMSS child nodes and call their parent hash. -/
 namespace ShrincsGolfCandidate.ShrincsSignPairCall
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignSecretHelper (stack)
-open ShrincsKeygenPairCall (storedExpr storedExpr_eval)
+open ShrincsLegacyKeygenPairCall (storedExpr storedExpr_eval)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

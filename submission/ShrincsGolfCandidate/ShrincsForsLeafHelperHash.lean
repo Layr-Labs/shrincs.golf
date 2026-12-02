@@ -56,13 +56,13 @@ theorem frame_query (s : MachineState) : hashInput (frame.res.toState s) = leafQ
   rw [word_slices]
   rfl
 
-/-- This section costs 580 ordinary cycles and one 300-cycle compression. -/
+/-- This section costs 156 ordinary cycles and one 300-cycle compression. -/
 theorem execute_leaf (s : MachineState)
     (hbound : (s.getReg .x11).toNat ≤ 5984) (halign : (s.getReg .x11).toNat % 8 = 0)
     (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 581) (entry.toState s 6908) = (do
+    execute ShrincsMachine.verifyImage (fuel + 157) (entry.toState s 6908) = (do
       let answer ← HashSpec.query (leafQuery s)
-      (fun r : Execution => r.charge 880 1) <$>
+      (fun r : Execution => r.charge 456 1) <$>
         execute ShrincsMachine.verifyImage fuel (writeHash (frame.res.toState s) answer)) := by
   have hmem := obligations s hbound halign
   have hf := (pathRun_sound { noAlias := true } ShrincsMachine.verifyImage 0 s _ _ _ _
@@ -73,7 +73,7 @@ theorem execute_leaf (s : MachineState)
     have h11 : (frame.res.toState s).getReg .x11 = 64#64 := rfl
     have h12 : (frame.res.toState s).getReg .x12 = 16775608#64 := rfl
     simp [hashArgumentsValid, h10, h11, h12, rangeValid, MEMORY_BYTES]
-  rw [show fuel + 581 = (fuel + 1) + 580 by omega, (frame_steps s hmem).execute,
+  rw [show fuel + 157 = (fuel + 1) + 156 by omega, (frame_steps s hmem).execute,
     execute_hash _ hf h0 hv, frame_query]
   have hb : (leafQuery s).blocks = 1 := rfl
   simp [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]

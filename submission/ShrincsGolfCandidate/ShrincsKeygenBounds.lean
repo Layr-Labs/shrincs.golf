@@ -11,8 +11,8 @@ theorem execution (hash : Hash) (sk : SecretKey) :
     evalWithAnswerFn hash (execute ShrincsMachine.keygenImage CYCLE_LIMIT
       (initialState ShrincsMachine.submission .keygen sk)) =
       ShrincsKeygenTerminal.result hash (initialState ShrincsMachine.submission .keygen sk) := by
-  have h := ShrincsKeygenTerminal.execute_loaded hash sk (CYCLE_LIMIT-236613127)
-  rw [Nat.sub_add_cancel (by decide : 236613127 ≤ CYCLE_LIMIT)] at h
+  have h := ShrincsKeygenTerminal.execute_loaded hash sk (CYCLE_LIMIT-53127373)
+  rw [Nat.sub_add_cancel (by decide : 53127373 ≤ CYCLE_LIMIT)] at h
   exact h
 
 private theorem run_cycles (hash : Hash) (sub : Submission) (p : Program) (input : Input sub.sizes p) :
@@ -27,14 +27,14 @@ private theorem run_blocks (hash : Hash) (sub : Submission) (p : Program) (input
 
 theorem execution_counts (hash : Hash) (sk : SecretKey) :
     (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage CYCLE_LIMIT
-      (initialState ShrincsMachine.submission .keygen sk))).cycles = 324030684 ∧
+      (initialState ShrincsMachine.submission .keygen sk))).cycles = 140544930 ∧
     (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage CYCLE_LIMIT
       (initialState ShrincsMachine.submission .keygen sk))).compressions = 292351 :=
   ⟨congrArg (fun e : Execution => e.cycles) (execution hash sk),
     congrArg (fun e : Execution => e.compressions) (execution hash sk)⟩
 
 theorem run_counts (hash : Hash) (sk : SecretKey) :
-    (evalWithAnswerFn hash (ShrincsMachine.submission.run .keygen sk)).cycles = 324030684 ∧
+    (evalWithAnswerFn hash (ShrincsMachine.submission.run .keygen sk)).cycles = 140544930 ∧
     (evalWithAnswerFn hash (ShrincsMachine.submission.run .keygen sk)).compressions = 292351 :=
   ⟨(run_cycles hash ShrincsMachine.submission .keygen sk).trans (execution_counts hash sk).1,
     (run_blocks hash ShrincsMachine.submission .keygen sk).trans (execution_counts hash sk).2⟩

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.ShrincsVerificationCycles
 import ShrincsGolfCandidate.LegacyGolfBridge
+import ShrincsGolfCandidate.ShrincsLegacyKeygenHashReturn
 
 /-!
 # Correlated costs for the optimized verifier
@@ -101,9 +102,9 @@ theorem result_cycles (hash : Hash) (message : Message) (pk : PublicKey)
     (ShrincsVerifyBody.forsStart hash message pk sig)
   have ht := hypertree_result_cycles hash
     (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))
-  change (ShrincsVerifyBody.forsTrace hash message pk sig).steps ≤ 151390 ∧
-    (ShrincsVerifyBody.forsTrace hash message pk sig).cycles ≤ 193250 at hf
-  change (ShrincsVerifyBody.forsTrace hash message pk sig).cycles+6953+
+  change (ShrincsVerifyBody.forsTrace hash message pk sig).steps ≤ 145080 ∧
+    (ShrincsVerifyBody.forsTrace hash message pk sig).cycles ≤ 186940 at hf
+  change (ShrincsVerifyBody.forsTrace hash message pk sig).cycles+5266+
       (ShrincsHypertreeTerminal.result hash
         (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))).cycles ≤
     403*(145+(ShrincsHypertreeTerminal.result hash

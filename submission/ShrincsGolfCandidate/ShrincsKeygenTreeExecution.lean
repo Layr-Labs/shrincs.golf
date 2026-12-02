@@ -8,8 +8,8 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-def steps : Nat → Nat | 0 => 461076 | n+1 => 2*steps n+1061
-def cycles : Nat → Nat | 0 => 631515 | n+1 => 2*cycles n+1360
+def steps : Nat → Nat | 0 => 103414 | n+1 => 2*steps n+351
+def cycles : Nat → Nat | 0 => 273853 | n+1 => 2*cycles n+650
 def blocks : Nat → Nat | 0 => 570 | n+1 => 2*blocks n+1
 
 theorem stack_eq (height : Fin 10) :
@@ -82,33 +82,33 @@ theorem execute_tree (hash : Hash) (n : Nat) (hn : n ≤ 9) (s : MachineState)
     have rp : right.pc = 4372 := by
       rw [hr.pc, (ShrincsKeygenRightCall.child_arguments left height).2.2.1]; rfl
     have hd := (ShrincsKeygenDescent.descent_steps s height).execute
-      (fuel+1036+steps n+6+steps n)
+      (fuel+326+steps n+6+steps n)
     rw [entry_eq s ⟨n+1,by omega⟩ hp hsp hh] at hd
-    have hc := (ShrincsKeygenRightCall.call_steps left height).execute (fuel+1036+steps n)
+    have hc := (ShrincsKeygenRightCall.call_steps left height).execute (fuel+326+steps n)
     rw [right_entry_eq left height lp hl.sp lh] at hc
     have hleft := ih (by omega) startLeft (left_pc height s) lsp
-      (ShrincsKeygenDescent.child_height s height) (fuel+1036+steps n+6)
+      (ShrincsKeygenDescent.child_height s height) (fuel+326+steps n+6)
     have hright := ih (by omega) startRight (right_pc height left) rsp
-      (ShrincsKeygenRightCall.child_arguments left height).1 (fuel+1036)
+      (ShrincsKeygenRightCall.child_arguments left height).1 (fuel+326)
     have hpair := ShrincsKeygenPairExecution.execute_pair hash height right rp hr.sp fuel
-    rw [show fuel+steps (n+1) = (fuel+1036+steps n+6+steps n)+19 by simp only [steps]; omega,
+    rw [show fuel+steps (n+1) = (fuel+326+steps n+6+steps n)+19 by simp only [steps]; omega,
       hd, evalWithAnswerFn_map]
     change (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage
-      (fuel+1036+steps n+6+steps n) startLeft)).charge 19 0 = _
+      (fuel+326+steps n+6+steps n) startLeft)).charge 19 0 = _
     rw [hleft]
     change ((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage
-      (fuel+1036+steps n+6) left)).charge (cycles n) (blocks n)).charge 19 0 = _
+      (fuel+326+steps n+6) left)).charge (cycles n) (blocks n)).charge 19 0 = _
     rw [hc, evalWithAnswerFn_map]
     change (((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage
-      (fuel+1036+steps n) startRight)).charge 6 0).charge (cycles n) (blocks n)).charge 19 0 = _
+      (fuel+326+steps n) startRight)).charge 6 0).charge (cycles n) (blocks n)).charge 19 0 = _
     rw [hright]
     change ((((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage
-      (fuel+1036) right)).charge (cycles n) (blocks n)).charge 6 0).charge (cycles n) (blocks n)).charge 19 0 = _
+      (fuel+326) right)).charge (cycles n) (blocks n)).charge 6 0).charge (cycles n) (blocks n)).charge 19 0 = _
     rw [hpair]
     simp only [charge_charge, run, dif_pos hn', cycles, blocks]
     congr 1 <;> omega
 
-theorem root_costs : steps 9 = 236613083 ∧ cycles 9 = 324030640 ∧ blocks 9 = 292351 := by
+theorem root_costs : steps 9 = 53127329 ∧ cycles 9 = 140544886 ∧ blocks 9 = 292351 := by
   decide
 
 end ShrincsGolfCandidate.ShrincsKeygenTreeExecution

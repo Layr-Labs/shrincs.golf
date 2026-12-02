@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.ShrincsSignSecretHelper
-import ShrincsGolfCandidate.ShrincsKeygenSecretQuery
+import ShrincsGolfCandidate.ShrincsLegacyKeygenSecretQuery
 import ShrincsGolfCandidate.ShrincsWordAssembly
 import ShrincsGolfCandidate.ShrincsRvRelocate
 
@@ -23,20 +23,20 @@ def secretQuery (depth : Fin 10) (s : MachineState) : Query :=
 
 def baseExpr (i : Fin 8) : E :=
   match i.val with
-  | 0 => ShrincsKeygenSecretQuery.word0.res
-  | 1 => ShrincsKeygenSecretQuery.word1.res
-  | 2 => ShrincsKeygenSecretQuery.word2.res
-  | 3 => ShrincsKeygenSecretQuery.word3.res
-  | 4 => ShrincsKeygenSecretQuery.word4.res
-  | 5 => ShrincsKeygenSecretQuery.word5.res
-  | 6 => ShrincsKeygenSecretQuery.word6.res
-  | _ => ShrincsKeygenSecretQuery.word7.res
+  | 0 => ShrincsLegacyKeygenSecretQuery.word0.res
+  | 1 => ShrincsLegacyKeygenSecretQuery.word1.res
+  | 2 => ShrincsLegacyKeygenSecretQuery.word2.res
+  | 3 => ShrincsLegacyKeygenSecretQuery.word3.res
+  | 4 => ShrincsLegacyKeygenSecretQuery.word4.res
+  | 5 => ShrincsLegacyKeygenSecretQuery.word5.res
+  | 6 => ShrincsLegacyKeygenSecretQuery.word6.res
+  | _ => ShrincsLegacyKeygenSecretQuery.word7.res
 
 theorem base_constant (i : Fin 8) : constantReads (baseExpr i) = true := by
   fin_cases i <;> rfl
 
 theorem base_read (i : Fin 8) :
-    readMem {} ⟨none, BitVec.ofNat 64 (16769352+8*i.val)⟩ ShrincsKeygenLeafHash.frame.res.st.mem =
+    readMem {} ⟨none, BitVec.ofNat 64 (16769352+8*i.val)⟩ ShrincsLegacyKeygenLeafHash.frame.res.st.mem =
       some (baseExpr i, []) := by
   fin_cases i <;> shrincs_kernel_rfl
 
@@ -49,11 +49,11 @@ theorem frame_word (s : MachineState) (depth : Fin 10) (i : Fin 8) :
     ((frame depth).toState s).getMem (BitVec.ofNat 64 (stack depth-648+8*i.val)) =
       (secretQuery depth s).2.extractLsb' (64*i.val) 64 := by
   have hs := Result.toState_getMem_of_read (frame depth) s (frame_read depth i) (by simp [Oblig.all])
-  have hk := Result.toState_getMem_of_read ShrincsKeygenLeafHash.frame.res
+  have hk := Result.toState_getMem_of_read ShrincsLegacyKeygenLeafHash.frame.res
     (view (relocate depth) s) (base_read i) (by simp [Oblig.all])
   have he := eval_remap (relocate depth) s (baseExpr i) (base_constant i)
   exact hs.trans (he.trans (hk.symm.trans
-    (ShrincsKeygenSecretQuery.frame_word (view (relocate depth) s) i)))
+    (ShrincsLegacyKeygenSecretQuery.frame_word (view (relocate depth) s) i)))
 
 theorem frame_query (s : MachineState) (depth : Fin 10) :
     hashInput ((frame depth).toState s) = secretQuery depth s := by

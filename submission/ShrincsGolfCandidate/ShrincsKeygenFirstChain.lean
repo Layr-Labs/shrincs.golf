@@ -38,19 +38,19 @@ theorem initialized (hash : Hash) (s : MachineState) :
     ShrincsKeygenChainLoop.Invariant 0 (chainStart hash s) := ⟨rfl, rfl, rfl⟩
 
 theorem execute_first_chain (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+12929)
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2849)
       ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4272)) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash s))).charge 17713 16 := by
-  rw [show fuel+12929 = (fuel+12108)+821 by omega,
-    ShrincsKeygenLeafHash.execute_first_secret s (fuel+12108)]
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash s))).charge 7633 16 := by
+  rw [show fuel+2849 = (fuel+2658)+191 by omega,
+    ShrincsKeygenLeafHash.execute_first_secret s (fuel+2658)]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
-  change (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+12108)
-    (secretResult hash s))).charge 1120 1 = _
-  have h := (setup_steps (secretResult hash s)).execute (fuel+12105)
+  change (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2658)
+    (secretResult hash s))).charge 490 1 = _
+  have h := (setup_steps (secretResult hash s)).execute (fuel+2655)
   rw [entry_eq _ rfl rfl] at h
-  rw [show fuel+12108 = (fuel+12105)+3 by omega, h, evalWithAnswerFn_map]
-  change ((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+12105)
-    (chainStart hash s))).charge 3 0).charge 1120 1 = _
+  rw [show fuel+2658 = (fuel+2655)+3 by omega, h, evalWithAnswerFn_map]
+  change ((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2655)
+    (chainStart hash s))).charge 3 0).charge 490 1 = _
   rw [ShrincsKeygenChainLoop.execute_fifteen hash _ (initialized hash s) rfl fuel,
     charge_charge, charge_charge]
   rfl

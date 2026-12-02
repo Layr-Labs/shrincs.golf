@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSignWotsRootCompression
 import ShrincsGolfCandidate.ShrincsWotsRecoveryRefinement
+import ShrincsGolfCandidate.ShrincsLegacyWotsCompressQuery
 import ShrincsGolfCandidate.ShrincsRvRebind
 import ShrincsGolfCandidate.ShrincsWordAssembly
 /-! The signing compression helper hashes the 35 recovered endpoints with the WOTS public-key address. -/
@@ -22,16 +23,16 @@ def sourceMem (a : Word) : E := ((readMem {} ⟨none, sourceAddress a⟩ call.re
 def view (s : MachineState) : MachineState := ShrincsRvRebind.view call.res.st.regs.get sourceMem s
 
 private def baseExpr (i : Fin 80) : E := ((readMem {} ⟨none, BitVec.ofNat 64 (16775640+8*i.val)⟩
-  ShrincsWotsCompressHelper.frame.res.st.mem).getD (.c 0, [])).1
+  ShrincsLegacyWotsCompressHelper.frame.res.st.mem).getD (.c 0, [])).1
 
 private theorem base_read (i : Fin 80) : readMem {} ⟨none, BitVec.ofNat 64 (16775640+8*i.val)⟩
-    ShrincsWotsCompressHelper.frame.res.st.mem = some (baseExpr i, []) := by
+    ShrincsLegacyWotsCompressHelper.frame.res.st.mem = some (baseExpr i, []) := by
   fin_cases i <;> shrincs_kernel_rfl
 
 private theorem base_word (s : MachineState) (i : Fin 80) : (baseExpr i).eval s =
     (ShrincsWotsCompressQuery.query s).2.extractLsb' (64*i.val) 64 := by
-  have hw := Result.toState_getMem_of_read ShrincsWotsCompressHelper.frame.res s (base_read i) (by simp [Oblig.all])
-  exact hw.symm.trans (ShrincsWotsCompressQuery.frame_word s i)
+  have hw := Result.toState_getMem_of_read ShrincsLegacyWotsCompressHelper.frame.res s (base_read i) (by simp [Oblig.all])
+  exact hw.symm.trans (ShrincsLegacyWotsCompressQuery.frame_word s i)
 
 private theorem frame_read (i : Fin 80) : readMem {} ⟨none, BitVec.ofNat 64 (16775480+8*i.val)⟩ frame.res.st.mem =
     some (ShrincsRvRebind.rebind call.res.st.regs.get sourceMem (baseExpr i), []) := by

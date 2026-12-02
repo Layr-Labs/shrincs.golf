@@ -52,10 +52,11 @@ theorem storedExpr_eval (s : MachineState) (addr : Word) (r : Reg) :
     (storedExpr addr r).eval s = s.getReg r := by
   norm_num [storedExpr, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  interval_cases j <;> simp
+  all_goals
+    simp only [extractByte, replaceByte]
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    interval_cases j <;> simp
 
 theorem stored_low (s : MachineState) (i : Fin 35) :
     ((result i).toState s).getMem (BitVec.ofNat 64 (16776424+16*i.val)) = s.getReg .x10 := by

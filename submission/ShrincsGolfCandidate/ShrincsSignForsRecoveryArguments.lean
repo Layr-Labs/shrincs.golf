@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSignForsRecoveryIteration
 import ShrincsGolfCandidate.ShrincsSignForsStoreMemory
-import ShrincsGolfCandidate.ShrincsKeygenHashReturn
+import ShrincsGolfCandidate.ShrincsLegacyKeygenHashReturn
 import ShrincsGolfCandidate.ShrincsRelocatedReads
 import ShrincsGolfCandidate.ShrincsSignForsDecodeSelection
 import ShrincsGolfCandidate.ShrincsForsAuthResult
@@ -26,16 +26,16 @@ theorem global (s : MachineState) (j : Fin 10) (d : BitVec 256)
   exact ShrincsForsDecodedIndices.add_index_word j _ (ShrincsForsDecodedIndices.index_bound d j)
 
 theorem low (s : MachineState) : (returnFrame.res.toState s).getReg .x10 = s.getMem 16775448#64 := by
-  have he : returnFrame.res.st.regs.get .x10 = relocate 6128 ShrincsKeygenHashReturn.lowExpr.res := by shrincs_kernel_rfl
+  have he : returnFrame.res.st.regs.get .x10 = relocate 6128 ShrincsLegacyKeygenHashReturn.lowExpr.res := by shrincs_kernel_rfl
   rw [Result.toState_getReg, he, relocate_eval _ _ _ (by rfl)]
-  have h := congrArg (fun e : E => e.eval (shifted s 6128)) ShrincsKeygenHashReturn.lowExpr
-  exact h.symm.trans (ShrincsKeygenHashReturn.low_result (shifted s 6128))
+  have h := congrArg (fun e : E => e.eval (shifted s 6128)) ShrincsLegacyKeygenHashReturn.lowExpr
+  exact h.symm.trans (ShrincsLegacyKeygenHashReturn.low_result (shifted s 6128))
 
 theorem high (s : MachineState) : (returnFrame.res.toState s).getReg .x11 = s.getMem 16775456#64 := by
-  have he : returnFrame.res.st.regs.get .x11 = relocate 6128 ShrincsKeygenHashReturn.highExpr.res := by shrincs_kernel_rfl
+  have he : returnFrame.res.st.regs.get .x11 = relocate 6128 ShrincsLegacyKeygenHashReturn.highExpr.res := by shrincs_kernel_rfl
   rw [Result.toState_getReg, he, relocate_eval _ _ _ (by rfl)]
-  have h := congrArg (fun e : E => e.eval (shifted s 6128)) ShrincsKeygenHashReturn.highExpr
-  exact h.symm.trans (ShrincsKeygenHashReturn.high_result (shifted s 6128))
+  have h := congrArg (fun e : E => e.eval (shifted s 6128)) ShrincsLegacyKeygenHashReturn.highExpr
+  exact h.symm.trans (ShrincsLegacyKeygenHashReturn.high_result (shifted s 6128))
 
 theorem node (j : Fin 10) (s : MachineState) (a : BitVec 256) :
     ShrincsForsAuthStep.currentNode (returned j s a) = a.extractLsb' 0 128 := by

@@ -24,10 +24,11 @@ theorem low_result (s : MachineState) :
   rw [low_of_expr _ _ lowExpr]
   norm_num [lowExpr.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  interval_cases j <;> simp
+  all_goals
+    simp only [extractByte, replaceByte]
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    interval_cases j <;> simp
 
 shrincs_expr highExpr := ShrincsKeygenCompressHelper.returnNode.res.st.regs.get .x11
 
@@ -36,10 +37,11 @@ theorem high_result (s : MachineState) :
   rw [high_of_expr _ _ highExpr]
   norm_num [highExpr.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  interval_cases j <;> simp
+  all_goals
+    simp only [extractByte, replaceByte]
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    interval_cases j <;> simp
 
 private theorem hash_words (s : MachineState) (a : BitVec 256)
     (hout : s.getReg .x12 = 16769320) (i : Fin 2) :
@@ -134,66 +136,75 @@ theorem pair_low (s : MachineState) (height : Fin 9) :
   · norm_num [pairLowExpr, pairLow0.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairLowExpr, pairLow1.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairLowExpr, pairLow2.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairLowExpr, pairLow3.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairLowExpr, pairLow4.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairLowExpr, pairLow5.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairLowExpr, pairLow6.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairLowExpr, pairLow7.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairLowExpr, pairLow8.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
 
 private def pairHighExpr (height : Fin 9) : E :=
   match height.val with
@@ -228,66 +239,75 @@ theorem pair_high (s : MachineState) (height : Fin 9) :
   · norm_num [pairHighExpr, pairHigh0.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairHighExpr, pairHigh1.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairHighExpr, pairHigh2.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairHighExpr, pairHigh3.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairHighExpr, pairHigh4.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairHighExpr, pairHigh5.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairHighExpr, pairHigh6.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairHighExpr, pairHigh7.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
   · norm_num [pairHighExpr, pairHigh8.res, ShrincsKeygenPairHelper.stack,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset]
-    simp only [extractByte, replaceByte]
-    apply BitVec.eq_of_getLsbD_eq
-    intro j hj
-    interval_cases j <;> simp
+    all_goals
+      simp only [extractByte, replaceByte]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      interval_cases j <;> simp
 
 theorem pair_hash_words (s : MachineState) (height : Fin 9) (a : BitVec 256) (i : Fin 2) :
     (ShrincsKeygenPairHelper.afterHash height s a).getMem

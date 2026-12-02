@@ -80,7 +80,7 @@ theorem index_words (s : MachineState) (a : BitVec 256) (i : Fin 5) :
     norm_num [indexExpr, index0.res, index1.res, index2.res, index3.res, index4.res,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset] <;>
-    simp only [extractByte, replaceByte, replaceWord32, h0, h1, h2, h3, indexBits, digestBits]
+    try simp only [extractByte, replaceByte, replaceWord32, h0, h1, h2, h3, indexBits, digestBits]
   all_goals
     apply BitVec.eq_of_getLsbD_eq
     intro j hj

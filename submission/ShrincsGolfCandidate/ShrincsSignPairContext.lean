@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.ShrincsSignPairQuery
-import ShrincsGolfCandidate.ShrincsKeygenPairContext
+import ShrincsGolfCandidate.ShrincsLegacyKeygenPairContext
 import ShrincsGolfCandidate.ShrincsSignInputFrames
 import ShrincsGolfCandidate.ShrincsBoundedAddress
 

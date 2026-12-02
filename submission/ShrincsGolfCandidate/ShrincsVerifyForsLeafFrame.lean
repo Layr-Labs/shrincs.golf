@@ -14,7 +14,7 @@ def entry : SymState :=
   { SymState.init with regs := ((RegFile.init.set .x2 (.c 16776288)).set .x20 (.c 0)).set .x21 (.c 0) }
 shrincs_block firstLeaf := pathRun {} ShrincsMachine.verifyImage 0 2000 4896 entry
 theorem first_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 4896) 600 600
+    Steps ShrincsMachine.verifyImage (entry.toState s 4896) 176 176
       (firstLeaf.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _
     firstLeaf (by simp [firstLeaf.res, Oblig.holds])).1
@@ -94,7 +94,7 @@ theorem frame_word (s : MachineState) (i : Fin 8) :
     norm_num [frameExpr, word0.res, word1.res, word2.res, word3.res, word4.res,
       word5.res, word6.res, word7.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
       StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset] <;>
-    simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+    try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   all_goals
     apply BitVec.eq_of_getLsbD_eq
     intro j hj

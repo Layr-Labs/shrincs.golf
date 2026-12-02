@@ -10,25 +10,9 @@ set_option maxHeartbeats 1000000
 
 def value (s : MachineState) : Bytes 16 := s.getMem 16770608#64 ++ s.getMem 16770600#64
 
-private theorem return_leaf (s : MachineState) :
-    (ShrincsKeygenChainHelper.returnNode.res.toState s).getReg .x8 = s.getMem 16769992#64 := rfl
-
-private theorem hash_saved (s : MachineState) (a : BitVec 256) (hout : s.getReg .x12 = 16769320#64) :
-    (writeHash s a).getMem 16769992#64 = s.getMem 16769992#64 := by
-  simp only [writeHash, hout, MachineState.getMem_setPC, MachineState.writeWords]
-  change ((((s.setMem 16769320#64 (a.extractLsb' 0 64)).setMem 16769328#64
-    (a.extractLsb' 64 64)).setMem 16769336#64 (a.extractLsb' 128 64)).setMem
-    16769344#64 (a.extractLsb' 192 64)).getMem 16769992#64 = _
-  simp (disch := decide) only [MachineState.getMem_setMem_ne]
-
+/-- The compact helper never writes `s0`, so the leaf register survives unchanged. -/
 theorem helper_leaf (s : MachineState) (a : BitVec 256) :
-    (ShrincsKeygenChainHelper.returned s a).getReg .x8 = s.getReg .x8 := by
-  have hr : readMem {} ⟨none, 16769992⟩ ShrincsKeygenChainHelper.frame.res.st.mem =
-      some (.reg .x8, []) := by rfl
-  have hm := Result.toState_getMem_of_read ShrincsKeygenChainHelper.frame.res s hr
-    (by simp [Oblig.all])
-  exact (return_leaf (ShrincsKeygenChainHelper.afterHash s a)).trans
-    ((hash_saved (ShrincsKeygenChainHelper.frame.res.toState s) a rfl).trans hm)
+    (ShrincsKeygenChainHelper.returned s a).getReg .x8 = s.getReg .x8 := rfl
 
 theorem next_leaf (s : MachineState) (i : Fin 15) (a : BitVec 256) :
     (ShrincsKeygenChainStep.next s i a).getReg .x8 = s.getReg .x8 := by

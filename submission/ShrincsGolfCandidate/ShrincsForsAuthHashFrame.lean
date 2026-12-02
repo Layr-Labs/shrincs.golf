@@ -13,7 +13,7 @@ def entry : SymState :=
 shrincs_block hashFrame := pathRun {} ShrincsMachine.verifyImage 0 2000 6268 entry
 
 theorem frame_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 6268) 756 756
+    Steps ShrincsMachine.verifyImage (entry.toState s 6268) 252 252
       (hashFrame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _
     hashFrame (by simp [hashFrame.res, Oblig.holds])).1
@@ -47,11 +47,12 @@ theorem frame_word0 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word0.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  all_goals
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 shrincs_expr word1 :=
   ((readMem {} ⟨none, 16775360⟩ hashFrame.res.st.mem).getD (.c 0, [])).1
@@ -67,11 +68,12 @@ theorem frame_word1 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word1.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  all_goals
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 shrincs_expr word2 :=
   ((readMem {} ⟨none, 16775368⟩ hashFrame.res.st.mem).getD (.c 0, [])).1
@@ -87,11 +89,12 @@ theorem frame_word2 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word2.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  all_goals
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 shrincs_expr word3 :=
   ((readMem {} ⟨none, 16775376⟩ hashFrame.res.st.mem).getD (.c 0, [])).1
@@ -107,11 +110,12 @@ theorem frame_word3 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word3.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  all_goals
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 shrincs_expr word4 :=
   ((readMem {} ⟨none, 16775384⟩ hashFrame.res.st.mem).getD (.c 0, [])).1
@@ -127,11 +131,12 @@ theorem frame_word4 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word4.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  all_goals
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 shrincs_expr word5 :=
   ((readMem {} ⟨none, 16775392⟩ hashFrame.res.st.mem).getD (.c 0, [])).1
@@ -147,11 +152,12 @@ theorem frame_word5 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word5.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  all_goals
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 shrincs_expr word6 :=
   ((readMem {} ⟨none, 16775400⟩ hashFrame.res.st.mem).getD (.c 0, [])).1
@@ -167,11 +173,12 @@ theorem frame_word6 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word6.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  all_goals
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 shrincs_expr word7 :=
   ((readMem {} ⟨none, 16775408⟩ hashFrame.res.st.mem).getD (.c 0, [])).1
@@ -187,11 +194,12 @@ theorem frame_word7 (s : MachineState) :
     ShrincsOracleWire.encode, ShrincsOracleWire.blocks]
   norm_num [word7.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
     StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset]
-  simp only [extractByte, extractWord32, replaceByte, replaceWord32]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-  interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
+  all_goals try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
+  all_goals
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+    interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 end ShrincsGolfCandidate.ShrincsForsAuthHashFrame
 

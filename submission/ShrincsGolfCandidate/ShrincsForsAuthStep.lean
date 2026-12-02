@@ -52,11 +52,11 @@ theorem execute_typed (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
     (height : BitVec 6) (index : BitVec 17) (h : Context s tree leaf height index)
     (hbound : (siblingAddress s).toNat ≤ 5984)
     (halign : (siblingAddress s).toNat % 8 = 0) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 972 + cost s)
+    execute ShrincsMachine.verifyImage (fuel + 261 + cost s)
       (ShrincsForsAuthLoad.entry.toState s 6352) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (ShrincsRawOracle.request (typedRequest s tree leaf height index))
-      (fun r : Execution => r.charge (cost s + 1271) 1) <$>
+      (fun r : Execution => r.charge (cost s + 560) 1) <$>
         execute ShrincsMachine.verifyImage fuel (afterIteration s answer)) := by
   rw [execute_iteration s hbound halign fuel, query_eq s tree leaf height index h]
 

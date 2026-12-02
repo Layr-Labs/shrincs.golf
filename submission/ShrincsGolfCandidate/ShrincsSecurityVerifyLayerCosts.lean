@@ -43,18 +43,18 @@ theorem layer (h : Hash) (s : MachineState) (i : Fin 5) (hs : ShrincsLayerInvari
   have hw : w.steps≤425145 := (ShrincsLayerChains.bounds h s i).1
   have hav := (ShrincsXmssAuthExecution.bounds h c).1
   change a.steps+51≤9915 at hav
-  let f := fuel-443230+8
-  have hc := chains h s i hs hp (f+9915+7970)
-  rw [show f+9915+7970+425337=fuel by dsimp [f]; omega] at hc
+  let f := fuel-443230+8+4863
+  have hc := chains h s i hs hp (f+9915+3107)
+  rw [show f+9915+3107+425337=fuel by dsimp [f]; omega] at hc
   rw [hc]
-  change _+calls h (execute ShrincsMachine.verifyImage (f+9915+7970+425145-w.steps) w.state) = _
+  change _+calls h (execute ShrincsMachine.verifyImage (f+9915+3107+425145-w.steps) w.state) = _
   have hi := ShrincsLayerChains.exit_invariant h s i
-  rw [show f+9915+7970+425145-w.steps=(f+425145-w.steps+9915)+7970 by omega,
+  rw [show f+9915+3107+425145-w.steps=(f+425145-w.steps+9915)+3107 by omega,
     ShrincsWotsCompressExecution.execute_compress _ (ShrincsLayerChains.exit_pc h s i) hi.stack hi.endpoints,query_bind,calls_map]
   change _+(1+calls h (execute ShrincsMachine.verifyImage (f+425145-w.steps+9915) c)) = _
   rw [auth h c (2480+704*i.val) _ (ShrincsWotsCompressReturn.return_pc _ _) (ShrincsWotsCompressReturn.return_stack _ _) (ShrincsLayerExecution.compressed_pointer h s i) (by have := i.isLt; omega) (by omega)]
   change _+(1+(9+calls h (execute ShrincsMachine.verifyImage (f+425145-w.steps+9864-a.steps) (returned h s i)))) = _
-  rw [show f+425145-w.steps+9864-a.steps=fuel-(w.steps+a.steps+8221)+8 by dsimp [f]; omega,ShrincsLayerInvariant.execute_advance,calls_map]
+  rw [show f+425145-w.steps+9864-a.steps=fuel-(w.steps+a.steps+3358)+8 by dsimp [f]; omega,ShrincsLayerInvariant.execute_advance,calls_map]
   unfold price
   rw [←Nat.add_assoc 1 9,←Nat.add_assoc]
   rfl

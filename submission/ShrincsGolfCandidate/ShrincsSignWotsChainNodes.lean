@@ -36,11 +36,11 @@ theorem loop (hash : Hash) (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 
   | zero => exact hv
   | succ n ih =>
     have hk : k < 15 := by omega
-    let step := BitVec.ofNat 17 k
+    let step := BitVec.ofNat 19 k
     have hstep : step.toNat = k := Nat.mod_eq_of_lt (by omega)
     have wide : step.setWidth 64 = BitVec.ofNat 64 k := by
       apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_setWidth_of_le (by decide : 17 ≤ 64),hstep,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
+      rw [BitVec.toNat_setWidth_of_le (by decide : 19 ≤ 64),hstep,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
     have addr : (address layer tree 0 leaf chain 0).setHashAddress k = address layer tree 0 leaf chain step := by
       simp only [address, SLHDSA.Adrs.setHashAddress, hstep]
     have next := ShrincsSignWotsPublicValue.step hash s layer tree leaf chain step hr.layerReg hr.treeReg hr.leafReg hr.chainReg (hc.trans wide.symm)

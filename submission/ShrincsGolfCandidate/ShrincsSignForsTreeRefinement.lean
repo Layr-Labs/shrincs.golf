@@ -27,7 +27,7 @@ theorem reference_succ (hash : Hash) (sk : ShrincsSha2.Node) (tree : BitVec 36) 
     (n i : Nat) (hn : n < 15) (hi : i < 524288) :
     reference hash sk tree leaf (n+1) i =
       (ShrincsWotsSecurity.rawPrimitives hash).H ShrincsMachine.publicSeed
-        (ShrincsBoundedAddress.address19 0 tree 3 leaf (BitVec.ofNat 6 (n+1)) (BitVec.ofNat 19 i))
+        (ShrincsBoundedAddress.address 0 tree 3 leaf (BitVec.ofNat 6 (n+1)) (BitVec.ofNat 19 i))
         (reference hash sk tree leaf n (2*i)) (reference hash sk tree leaf n (2*i+1)) := by
   rw [reference, PerfectMerkleTree.merkleRoot_succ, SLHDSA.forsNodeHash_eq_h,
     parent_address tree leaf (n+1) i (by omega) hi]
@@ -90,7 +90,7 @@ theorem tree_node (hash : Hash) (n : Nat) (depth : Fin 16) (hn : depth.val+n ≤
     rw [saved_left hash depth height hd hfit s] at hp
     change node (ShrincsSignForsPair.result hash depth (rightState hash depth height hd s)) =
       (ShrincsWotsSecurity.rawPrimitives hash).H ShrincsMachine.publicSeed
-        (ShrincsBoundedAddress.address19 0 tree 3 leaf (BitVec.ofNat 6 (n+1)) (BitVec.ofNat 19 i))
+        (ShrincsBoundedAddress.address 0 tree 3 leaf (BitVec.ofNat 6 (n+1)) (BitVec.ofNat 19 i))
         (node (leftState hash depth height hd s)) (node (rightState hash depth height hd s)) at hp
     rw [hl, hr] at hp
     exact hp.trans (reference_succ hash (seed s) tree leaf n i hn' hib).symm

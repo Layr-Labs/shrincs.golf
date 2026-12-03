@@ -14,13 +14,13 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
 def entry : SymState :=
-  { SymState.init with regs := (RegFile.init.set .x2 (.c 16775840)).set .x1 (.c 7432) }
+  { SymState.init with regs := (RegFile.init.set .x2 (.c 16775840)).set .x1 (.c 6996) }
 
-shrincs_block returnNode := pathRun {} ShrincsMachine.signImage 7432 300 6624 entry
+shrincs_block returnNode := pathRun {} ShrincsMachine.signImage 6996 300 6380 entry
 
 theorem return_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 6624) 210 210 (returnNode.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 7432 s _ _ _ _
+    Steps ShrincsMachine.signImage (entry.toState s 6380) 3 3 (returnNode.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 6996 s _ _ _ _
     returnNode (by simp [returnNode.res, Oblig.holds])).1
 
 
@@ -30,14 +30,14 @@ theorem low_result (s : MachineState) :
 theorem high_result (s : MachineState) :
     (returnNode.res.toState s).getReg .x11 = s.getMem 16775168#64 := rfl
 
-theorem return_pc (s : MachineState) : (returnNode.res.toState s).pc = 7432 := rfl
+theorem return_pc (s : MachineState) : (returnNode.res.toState s).pc = 6996 := rfl
 theorem return_sp (s : MachineState) : (returnNode.res.toState s).getReg .x2 = 16775840 := rfl
 theorem saved_tree (s : MachineState) :
     (returnNode.res.toState s).getReg .x8 = s.getReg .x8 := rfl
 
-theorem entry_eq (s : MachineState) (hp : s.pc = 6624)
-    (hsp : s.getReg .x2 = 16775840) (hr : s.getReg .x1 = 7432) :
-    entry.toState s 6624 = s := by
+theorem entry_eq (s : MachineState) (hp : s.pc = 6380)
+    (hsp : s.getReg .x2 = 16775840) (hr : s.getReg .x1 = 6996) :
+    entry.toState s 6380 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [entry, SymState.toState, SymState.init,
@@ -51,7 +51,7 @@ def returned (s : MachineState) (a : BitVec 256) : MachineState :=
   returnNode.res.toState (afterHash s a)
 
 theorem after_entry (s : MachineState) (a : BitVec 256) :
-    entry.toState (afterHash s a) 6624 = afterHash s a := by
+    entry.toState (afterHash s a) 6380 = afterHash s a := by
   apply entry_eq <;> rfl
 
 theorem hash_words (s : MachineState) (a : BitVec 256) (i : Fin 2) :
@@ -81,8 +81,8 @@ theorem returned_parent (s : MachineState) (a : BitVec 256) :
 
 /-- Exact continuation after the node-pair HASH, with no constraints on its answer. -/
 theorem execute_return (s : MachineState) (a : BitVec 256) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel + 210) (afterHash s a) =
-      (fun r : Execution => r.charge 210 0) <$>
+    execute ShrincsMachine.signImage (fuel + 3) (afterHash s a) =
+      (fun r : Execution => r.charge 3 0) <$>
         execute ShrincsMachine.signImage fuel (returned s a) := by
   have h := (return_steps (afterHash s a)).execute fuel
   rw [after_entry] at h
@@ -90,16 +90,16 @@ theorem execute_return (s : MachineState) (a : BitVec 256) (fuel : Nat) :
 
 /-- Complete frame construction, query, and return for an arbitrary hash answer. -/
 theorem execute_hash_and_return (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel + 968)
-      (ShrincsSignAuthHashFrame.entry.toState s 7364) = (do
+    execute ShrincsMachine.signImage (fuel + 257)
+      (ShrincsSignAuthHashFrame.entry.toState s 6932) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsSignAuthHashFrame.pairQuery s)
-      (fun r : Execution => r.charge 1267 1) <$>
+      (fun r : Execution => r.charge 556 1) <$>
         execute ShrincsMachine.signImage fuel (returned s answer)) := by
-  rw [show fuel + 968 = (fuel + 210) + 758 by omega, ShrincsSignAuthHash.execute_pair]
+  rw [show fuel + 257 = (fuel + 3) + 254 by omega, ShrincsSignAuthHash.execute_pair]
   change (do
     let answer ← OracleSpec.query (spec := HashSpec) _
-    (fun r : Execution => r.charge 1057 1) <$>
-      execute ShrincsMachine.signImage (fuel + 210) (afterHash s answer) :
+    (fun r : Execution => r.charge 553 1) <$>
+      execute ShrincsMachine.signImage (fuel + 3) (afterHash s answer) :
       OracleComp HashSpec Execution) = _
   simp only [execute_return, Functor.map_map, charge_charge]
 

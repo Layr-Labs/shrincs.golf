@@ -57,11 +57,11 @@ theorem frame_query (s : MachineState) : hashInput (hashFrame.res.toState s) = p
   rw [word_slices]
   rfl
 
-/-- This section costs 757 ordinary cycles and one 300-cycle compression. -/
+/-- This section costs 253 ordinary cycles and one 300-cycle compression. -/
 theorem execute_pair (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel + 758) (entry.toState s 7364) = (do
+    execute ShrincsMachine.signImage (fuel + 254) (entry.toState s 6932) = (do
       let answer ← HashSpec.query (pairQuery s)
-      (fun r : Execution => r.charge 1057 1) <$>
+      (fun r : Execution => r.charge 553 1) <$>
         execute ShrincsMachine.signImage fuel (writeHash (hashFrame.res.toState s) answer)) := by
   have hf := (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _
     hashFrame (by simp [hashFrame.res, Oblig.holds])).2.2 rfl
@@ -71,7 +71,7 @@ theorem execute_pair (s : MachineState) (fuel : Nat) :
     have h11 : (hashFrame.res.toState s).getReg .x11 = 64#64 := rfl
     have h12 : (hashFrame.res.toState s).getReg .x12 = 16775160#64 := rfl
     simp [hashArgumentsValid, h10, h11, h12, rangeValid, MEMORY_BYTES]
-  rw [show fuel + 758 = (fuel + 1) + 757 by omega, (frame_steps s).execute,
+  rw [show fuel + 254 = (fuel + 1) + 253 by omega, (frame_steps s).execute,
     execute_hash _ hf h0 hv, frame_query]
   have hb : (pairQuery s).blocks = 1 := rfl
   simp [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]

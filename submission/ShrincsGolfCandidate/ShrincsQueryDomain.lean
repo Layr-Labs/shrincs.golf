@@ -114,36 +114,28 @@ private theorem forsLeaf_good (sk pk : ShrincsSha2.Node) (a : Adrs) (ha : BaseFi
     (i : Nat) (hi : i < 524288) : Good (ShrincsFullOracle.forsLeaf core sk pk a i) :=
   good_bind _ _ (prf_good pk sk _ (fors_address a ha i hi)) (fun _ => public_good _)
 
-private theorem forsSignature_good_gen {p : Params} (c : CorePrimitives p)
-    (P : ShrincsFullOracle.Request c → Prop)
-    (hpub : ∀ {α} (q : OracleComp (publicHashSpec c) α), AllQueriesSatisfy (ShrincsFullOracle.publicProgram c q) P)
-    (hprf : ∀ pk sk adrs, AddressFits adrs → AllQueriesSatisfy (ShrincsFullOracle.prf c pk sk adrs) P)
-    (m : List Byte) (sk : c.SkSeed) (pk : c.PkSeed) (a : Adrs) (ha : BaseFits a)
-    (hk : p.k = 8) (hpa : p.a = 16) :
-    AllQueriesSatisfy (ShrincsFullOracle.forsSignature c m sk pk a) P := by
-  have hpow : 2 ^ p.a = 65536 := by rw [hpa]; decide
-  unfold ShrincsFullOracle.forsSignature
+set_option maxHeartbeats 20000000 in
+private theorem forsSignature_good (m : List Byte) (sk pk : ShrincsSha2.Node) (a : Adrs)
+    (ha : BaseFits a) : Good (ShrincsFullOracle.forsSignature core m sk pk a) := by
   apply allQueriesSatisfy_ofFnM
   intro i
-  have hi : i.val < 8 := hk ▸ i.isLt
-  have hidx : forsIdx p m i.val < 65536 := hpow ▸ forsIdx_lt p m i.val
-  apply allQueriesSatisfy_bind
+  have hi : i.val < 8 := i.isLt
+  have hidx : forsIdx ShrincsSha2.params m i.val < 65536 :=
+    forsIdx_lt ShrincsSha2.params m i.val
+  apply good_bind
   · apply PerfectMerkleTree.intrinsicAuthPathM_pred_of_tree
-      (fun q => AllQueriesSatisfy q P) (fun _ => by trivial) (fun _ _ => allQueriesSatisfy_bind)
+      (fun p => Good p) good_pure (fun _ _ => good_bind _ _)
     · intro j hj
-      rw [hpow] at hj
-      exact allQueriesSatisfy_bind (hprf pk sk _ (fors_address a ha j (by omega))) (fun _ => hpub _)
+      apply forsLeaf_good sk pk a ha j
+      change j / 65536 = (i.val * 65536 + forsIdx ShrincsSha2.params m i.val) / 65536 at hj
+      omega
     · intros
-      exact hpub _
+      exact public_good _
   · intro path
-    exact allQueriesSatisfy_bind
-      (hprf pk sk _ (fors_address a ha _ (by rw [hpow]; omega)))
-      (fun _ => by trivial)
-
-private theorem forsSignature_good (m : List Byte) (sk pk : ShrincsSha2.Node) (a : Adrs)
-    (ha : BaseFits a) : Good (ShrincsFullOracle.forsSignature core m sk pk a) :=
-  forsSignature_good_gen core Admissible (fun _ => public_good _) (fun pk sk adrs h => prf_good pk sk adrs h)
-    m sk pk a ha rfl rfl
+    exact good_bind _ _
+      (prf_good pk sk _ (fors_address a ha _ (by
+        change i.val * 65536 + forsIdx ShrincsSha2.params m i.val < 524288
+        omega))) (fun _ => good_pure _)
 
 private theorem position_base (pos : LayerPosition ShrincsSha2.validated) :
     BaseFits pos.toAdrs := by

@@ -17,22 +17,22 @@ def entry (tree : Fin 8) : SymState :=
   let regs := regs.set .x25 (.c 8)
   { SymState.init with regs := regs.set .x26 (.c (BitVec.ofNat 64 (272*tree.val))) }
 
-def stop (tree : Fin 8) : Word := if tree.val < 7 then 6000 else 4960
+def stop (tree : Fin 8) : Word := if tree.val < 7 then 5792 else 4840
 
-def steps (tree : Fin 8) : Nat := if tree.val < 7 then 21 else 5
-def cycles (tree : Fin 8) : Nat := if tree.val < 7 then 24 else 5
+def steps (tree : Fin 8) : Nat := if tree.val < 7 then 20 else 5
+def cycles (tree : Fin 8) : Nat := if tree.val < 7 then 23 else 5
 
-shrincs_block first := pathRun {} ShrincsMachine.signImage 6000 100 4940 (entry 0)
+shrincs_block first := pathRun {} ShrincsMachine.signImage 5792 100 4820 (entry 0)
 
 def frame (tree : Fin 8) : Result :=
-  (pathRun {} ShrincsMachine.signImage (stop tree) 100 4940 (entry tree)).getD first.res
+  (pathRun {} ShrincsMachine.signImage (stop tree) 100 4820 (entry tree)).getD first.res
 
 theorem computed (tree : Fin 8) :
-    pathRun {} ShrincsMachine.signImage (stop tree) 100 4940 (entry tree) = some (frame tree) := by
+    pathRun {} ShrincsMachine.signImage (stop tree) 100 4820 (entry tree) = some (frame tree) := by
   fin_cases tree <;> rfl
 
 theorem frame_steps (tree : Fin 8) (s : MachineState) :
-    Steps ShrincsMachine.signImage ((entry tree).toState s 4940)
+    Steps ShrincsMachine.signImage ((entry tree).toState s 4820)
       (steps tree) (cycles tree) ((frame tree).toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage (stop tree) s _ _ _ _
     (computed tree) ((Oblig.all_iff s (frame tree).st.obl).mp
@@ -65,7 +65,7 @@ theorem next_arguments (tree : Fin 7) (s : MachineState) :
     ((frame ⟨tree.val,by omega⟩).toState s).getReg .x20 = BitVec.ofNat 64 (263+272*(tree.val+1)) ∧
     ((frame ⟨tree.val,by omega⟩).toState s).getReg .x26 = BitVec.ofNat 64 (272*(tree.val+1)) ∧
     ((frame ⟨tree.val,by omega⟩).toState s).getReg .x12 = 0 ∧
-    ((frame ⟨tree.val,by omega⟩).toState s).getReg .x1 = 4872 := by
+    ((frame ⟨tree.val,by omega⟩).toState s).getReg .x1 = 4756 := by
   fin_cases tree <;> exact ⟨rfl,rfl,rfl,rfl,rfl⟩
 
 end ShrincsGolfCandidate.ShrincsSignForsSecretStore

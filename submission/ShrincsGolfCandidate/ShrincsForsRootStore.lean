@@ -10,11 +10,11 @@ set_option maxHeartbeats 2000000
 /-- The source state's x22 denotes the aligned start of the destination node. -/
 def entry : SymState := { SymState.init with
   regs := RegFile.init.set .x22 (.bin .add (.reg .x22) (.c 7)) }
-shrincs_block storeRoot := pathRun {} ShrincsMachine.verifyImage 4720 40 4712 entry
+shrincs_block storeRoot := pathRun {} ShrincsMachine.verifyImage 4612 40 4604 entry
 
 theorem store_steps (s : MachineState) (h : storeRoot.res.obligs s) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 4712) 2 2 (storeRoot.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 4720 s _ _ _ _ storeRoot ((Oblig.all_iff s _).mp h)).1
+    Steps ShrincsMachine.verifyImage (entry.toState s 4604) 2 2 (storeRoot.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.verifyImage 4612 s _ _ _ _ storeRoot ((Oblig.all_iff s _).mp h)).1
 
 shrincs_expr lowWord :=
   ((readMem {} ⟨some (.reg .x22), 0⟩ storeRoot.res.st.mem).getD (.c 0, [])).1
@@ -48,7 +48,7 @@ theorem obligations (s : MachineState) (i : Fin 8)
 
 theorem execute_store (s : MachineState) (i : Fin 8)
     (hi : s.getReg .x22 = BitVec.ofNat 64 (16776424+16*i.val)) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+2) (entry.toState s 4712) =
+    execute ShrincsMachine.verifyImage (fuel+2) (entry.toState s 4604) =
       (fun r : Execution => r.charge 2 0) <$>
         execute ShrincsMachine.verifyImage fuel (storeRoot.res.toState s) :=
   (store_steps s (obligations s i hi)).execute fuel

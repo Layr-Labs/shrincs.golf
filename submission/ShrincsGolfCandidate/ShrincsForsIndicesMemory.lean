@@ -1,18 +1,18 @@
 import ShrincsGolfCandidate.ShrincsForsInputMemory
 import ShrincsGolfCandidate.ShrincsForsParsing
 
-/-! The ten decoded FORS indices survive every tree-recovery iteration. -/
+/-! The eight decoded FORS indices survive every tree-recovery iteration. -/
 namespace ShrincsGolfCandidate.ShrincsForsIndicesMemory
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
-def addr (j : Fin 4) : Word := BitVec.ofNat 64 (16776304+8*j.val)
-def Preserved (s t : MachineState) : Prop := ∀ j : Fin 4, t.getMem (addr j) = s.getMem (addr j)
+def addr (j : Fin 5) : Word := BitVec.ofNat 64 (16776304+8*j.val)
+def Preserved (s t : MachineState) : Prop := ∀ j : Fin 5, t.getMem (addr j) = s.getMem (addr j)
 
 private theorem of_read (res : Result) (s : MachineState)
-    (h : ∀ j : Fin 4, readMem {} ⟨none, addr j⟩ res.st.mem = some (.ld (.c (addr j)), [])) :
+    (h : ∀ j : Fin 5, readMem {} ⟨none, addr j⟩ res.st.mem = some (.ld (.c (addr j)), [])) :
     Preserved s (res.toState s) := by
   intro j
   exact Result.toState_getMem_of_read res s (h j) (by simp [Oblig.all])
@@ -137,8 +137,12 @@ theorem next (hash : Hash) (s : MachineState) (i : Fin 8)
   have hs := ShrincsForsStoreAdvance.stored_other (ShrincsForsTreeAdvance.returned hash s i)
     (addr j) (by rw [hr]; fin_cases i <;> fin_cases j <;> decide)
       (by rw [hr]; fin_cases i <;> fin_cases j <;> decide)
-  have hadv (t : MachineState) : (ShrincsForsStoreAdvance.advanced t).getMem (addr j) = (ShrincsForsStoreAdvance.stored t).getMem (addr j) := rfl
-  exact (hadv _).trans (hs.trans (tree hash s i j))
+  have ht := tree hash s i j
+  have ha : ∀ t : MachineState, (ShrincsForsStoreAdvance.advanced t).getMem (addr j) =
+      (ShrincsForsStoreAdvance.stored t).getMem (addr j) := fun _ => rfl
+  rw [show ShrincsForsTreeAdvance.next hash s i =
+    ShrincsForsStoreAdvance.advanced (ShrincsForsTreeAdvance.returned hash s i) from rfl, ha]
+  exact hs.trans ht
 
 theorem loop (hash : Hash) (n i : Nat) (s : MachineState)
     (hs : ShrincsForsLoopInvariant.Invariant i s) :

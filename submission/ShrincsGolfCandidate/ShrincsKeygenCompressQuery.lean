@@ -48,9 +48,9 @@ theorem frame_query (s : MachineState) : hashInput (frame.res.toState s) = compr
   rfl
 
 theorem execute_helper (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+3097) (helperEntry.toState s 4588) = (do
+    execute ShrincsMachine.keygenImage (fuel+3095) (helperEntry.toState s 4540) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (compressQuery s)
-      (fun r : Execution => r.charge 6096 10) <$>
+      (fun r : Execution => r.charge 6094 10) <$>
         execute ShrincsMachine.keygenImage fuel (returned s answer)) := by
   rw [ShrincsKeygenCompressHelper.execute_helper, frame_query]
 end ShrincsGolfCandidate.ShrincsKeygenCompressQuery

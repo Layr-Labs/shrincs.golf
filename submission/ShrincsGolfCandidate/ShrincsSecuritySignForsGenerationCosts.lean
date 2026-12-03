@@ -22,14 +22,14 @@ private theorem count_prefix (h : Hash) (s t : MachineState) (n c b q fuel : Nat
 private theorem one (h : Hash) (j : Fin 8) (s : MachineState) (hs : Ready j s) (fuel : Nat) :
     196590+calls h (execute ShrincsMachine.signImage fuel (result h j s)) ≤ calls h (execute ShrincsMachine.signImage (fuel+stepCost j.val) s) := by
   let k := ShrincsSignForsSecretStore.steps j
-  have a := count_prefix h s (path h j s) 173389619 232169730 196589 196589 (fuel+k+803) (ShrincsSignForsSiblingLoop.execute_thirteen h j s hs.path 0) (by decide)
-  have b := count_prefix h (path h j s) (hashed h j s) 803 1102 1 1 (fuel+k) (ShrincsSignForsSigningIteration.execute_hash h j s hs 0) (by decide)
+  have a := count_prefix h s (path h j s) 44297014 103077125 196589 196589 (fuel+k+172) (ShrincsSignForsSiblingLoop.execute_thirteen h j s hs.path 0) (by decide)
+  have b := count_prefix h (path h j s) (hashed h j s) 172 471 1 1 (fuel+k) (ShrincsSignForsSigningIteration.execute_hash h j s hs 0) (by decide)
   have c := (ShrincsSignForsSigningIteration.store_steps h j s hs).execute fuel
   change execute ShrincsMachine.signImage (fuel+k) (hashed h j s) = _ at c
   rw [c,calls_map] at b
   have both := (Nat.add_le_add_left b 196589).trans a
   rw [←Nat.add_assoc] at both
-  have he : fuel+stepCost j.val=fuel+k+803+173389619 := by unfold k stepCost ShrincsSignForsSecretStore.steps; omega
+  have he : fuel+stepCost j.val=fuel+k+172+44297014 := by unfold k stepCost ShrincsSignForsSecretStore.steps; omega
   rw [he]
   exact both
 
@@ -51,19 +51,19 @@ theorem loop (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n≤8) (hs : ∀ 
 open ShrincsSignForsRecovery (recovery afterGeneration)
 
 theorem entry (h : Hash) (s : MachineState) (fuel : Nat) :
-    1860602+calls h (execute ShrincsMachine.signImage (fuel+147328-(recovery h (afterGeneration h s)).steps) (ShrincsSignForsRecovery.result h s)) ≤ calls h (execute ShrincsMachine.signImage (fuel+1623364253) (ShrincsSignEntry.entry.toState s 4096)) := by
-  let f := fuel+149666
+    1860602+calls h (execute ShrincsMachine.signImage (fuel+142272-(recovery h (afterGeneration h s)).steps) (ShrincsSignForsRecovery.result h s)) ≤ calls h (execute ShrincsMachine.signImage (fuel+407125838) (ShrincsSignEntry.entry.toState s 4096)) := by
+  let f := fuel+143082
   let u := ShrincsSignMessageHashExecution.result h s
   let v := ShrincsSignForsEntry.result h s
   let w := afterGeneration h s
-  have hg := count_prefix h (ShrincsSignEntry.entry.toState s 4096) u 236089361 323508116 292355 287745 (f+1387123528+1698) (ShrincsSignMessageHashExecution.execute_entry h s 0) (by decide)
-  rw [(ShrincsSignForsEntry.decode_steps h s).execute (f+1387123528),calls_map] at hg
+  have hg := count_prefix h (ShrincsSignEntry.entry.toState s 4096) u 52603589 140022344 292355 287745 (f+354377633+1534) (ShrincsSignMessageHashExecution.execute_entry h s 0) (by decide)
+  rw [(ShrincsSignForsEntry.decode_steps h s).execute (f+354377633),calls_map] at hg
   have ht := loop h 8 0 v (by decide) (fun _ => ShrincsSignForsGeneration.initialized _) f
   rw [ShrincsSignForsSigningLoop.costs.1] at ht
   change 1572720+calls h (execute ShrincsMachine.signImage f w) ≤ _ at ht
   rw [ShrincsSecuritySignForsCosts.recovered h w (ShrincsSignForsGeneration.result_pc h s) (ShrincsSignForsGeneration.result_stack h s) fuel] at ht
   have both := (Nat.add_le_add_left ht 287745).trans hg
-  rw [←Nat.add_assoc,←Nat.add_assoc,show f+1387123528+1698+236089361=fuel+1623364253 by change fuel+149666+1387123528+1698+236089361=fuel+1623364253; omega] at both
+  rw [←Nat.add_assoc,←Nat.add_assoc,show f+354377633+1534+52603589=fuel+407125838 by change fuel+143082+354377633+1534+52603589=fuel+407125838; omega] at both
   exact both
 end ShrincsGolfCandidate.ShrincsSecuritySignForsGenerationCosts
 #print axioms ShrincsGolfCandidate.ShrincsSecuritySignForsGenerationCosts.entry

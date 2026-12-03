@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSecurityOccupancyJoint
 
-/-! Recover the actual tenth moment from occupancy-level counts. This finite
+/-! Recover the actual eighth moment from occupancy-level counts. This finite
 identity also handles repeats and non-random histories. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOccupancyBins
 open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist

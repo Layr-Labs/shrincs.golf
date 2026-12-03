@@ -31,7 +31,7 @@ structure Parameters where
   deriving DecidableEq, Repr
 
 def baseline : Parameters := ⟨63, 7, 14, 12⟩
-def candidate1 : Parameters := ⟨45, 5, 10, 13⟩
+def candidate1 : Parameters := ⟨45, 5, 8, 16⟩
 def candidate2 : Parameters := ⟨45, 5, 8, 16⟩
 
 def digestBytes : Nat := 16
@@ -86,10 +86,10 @@ theorem baseline_costs :
     baseline.verificationCompressions = 3891 := by decide
 
 theorem candidate1_costs :
-    candidate1.signatureBytes = 5776 ∧
+    candidate1.signatureBytes = 5712 ∧
     candidate1.keygenCompressions = 292351 ∧
-    candidate1.signingCompressions = 1707512 ∧
-    candidate1.verificationCompressions = 2790 := by decide
+    candidate1.signingCompressions = 3034618 ∧
+    candidate1.verificationCompressions = 2786 := by decide
 
 theorem candidate1_reportSizeAndSigningFit : candidate1.ReportSizeAndSigningFit := by
   unfold Parameters.ReportSizeAndSigningFit
@@ -275,7 +275,7 @@ Remaining work:
    ceilings; `ShrincsCertification.candidate_budgets` then supplies the target
    compression-moment obligations, and output refinement supplies completeness.
    Prove total verification cycles, including ordinary instructions and failed
-   runs, are at most C with C <= 200 * 5776 = 1155200. A hash-block bound alone
+   runs, are at most C with C <= 200 * 5712 = 1142400. A hash-block bound alone
    is not this machine-cycle proof.
 3. Apply the conditional certificate assembly theorem to the completed proofs,
    replace Solution.lean/claim.json with Candidate 1,

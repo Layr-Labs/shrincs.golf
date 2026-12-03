@@ -4,7 +4,6 @@ Copyright (c) 2026 Nicolas Consigny, Quang Dao. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import ShrincsGolfCandidate.ShrincsRawOracleBounds
-import ShrincsGolfCandidate.ShrincsAddressDomain
 
 /-!
 # Conservative signing bounds for every raw oracle response
@@ -50,70 +49,27 @@ theorem pathCost_succ (leaf node h : Nat) :
   rw [pow_succ, Nat.mul_comm (2^h) 2, ← hl, ← hn]
   ring
 
-theorem merkleRoot_of_subtree (leaf : Nat → OracleComp s Y) (node : Nat → Nat → Y → Y → OracleComp s Y)
-    (l n : Nat) (h i : Nat)
-    (hl : ∀ j, j / 2 ^ h = i → Bound weight (leaf j) l)
-    (hn : ∀ z j x y, 1 ≤ z → z ≤ h → j / 2 ^ (h - z) = i → Bound weight (node z j x y) n) :
-    Bound weight (PerfectMerkleTree.merkleRootM leaf node h i) (treeCost l n h) := by
-  induction h generalizing i with
-  | zero =>
-      simpa [treeCost, PerfectMerkleTree.merkleRootM] using hl i (by simp)
-  | succ h ih =>
-      rw [treeCost_succ]
-      have hdivL (j : Nat) (d : Nat) (hj : j / 2 ^ d = 2 * i) : j / 2 ^ (d + 1) = i := by
-        rw [pow_succ, ← Nat.div_div_eq_div_mul, hj]; omega
-      have hdivR (j : Nat) (d : Nat) (hj : j / 2 ^ d = 2 * i + 1) : j / 2 ^ (d + 1) = i := by
-        rw [pow_succ, ← Nat.div_div_eq_div_mul, hj]; omega
-      refine bind (ih (2*i) (fun j hj => hl j (hdivL j h hj)) (fun z j x y hz1 hzh hj =>
-        hn z j x y hz1 (by omega) (by
-          have heq : h + 1 - z = (h - z) + 1 := by omega
-          rw [heq]; exact hdivL j (h - z) hj))) fun x =>
-        bind (ih (2*i+1) (fun j hj => hl j (hdivR j h hj)) (fun z j x y hz1 hzh hj =>
-          hn z j x y hz1 (by omega) (by
-            have heq : h + 1 - z = (h - z) + 1 := by omega
-            rw [heq]; exact hdivR j (h - z) hj))) fun y =>
-          hn (h+1) i x y (by omega) (by omega) (by simp)
-
 theorem merkleRoot (leaf : Nat → OracleComp s Y) (node : Nat → Nat → Y → Y → OracleComp s Y)
     (l n : Nat) (hl : ∀ i, Bound weight (leaf i) l)
     (hn : ∀ h i x y, Bound weight (node h i x y) n) (h i : Nat) :
-    Bound weight (PerfectMerkleTree.merkleRootM leaf node h i) (treeCost l n h) :=
-  merkleRoot_of_subtree leaf node l n h i (fun j _ => hl j) (fun z j x y _ _ _ => hn z j x y)
-
-theorem authPath_of_tree (leaf : Nat → OracleComp s Y) (node : Nat → Nat → Y → Y → OracleComp s Y)
-    (l n : Nat) (h i : Nat)
-    (hl : ∀ j, j / 2 ^ h = i / 2 ^ h → Bound weight (leaf j) l)
-    (hn : ∀ z j x y, 1 ≤ z → z ≤ h → j / 2 ^ (h - z) = i / 2 ^ h → Bound weight (node z j x y) n) :
-    Bound weight (PerfectMerkleTree.intrinsicAuthPathM leaf node i h) (pathCost l n h) := by
-  induction h with
-  | zero => trivial
+    Bound weight (PerfectMerkleTree.merkleRootM leaf node h i) (treeCost l n h) := by
+  induction h generalizing i with
+  | zero => simpa [treeCost, PerfectMerkleTree.merkleRootM] using hl i
   | succ h ih =>
-      have hsib (d : Nat) (j : Nat) (hj : j / 2 ^ d = PerfectMerkleTree.sibling (i / 2 ^ h)) :
-          j / 2 ^ (d + 1) = i / 2 ^ (h + 1) := by
-        rw [pow_succ, ← Nat.div_div_eq_div_mul, hj, pow_succ, ← Nat.div_div_eq_div_mul]
-        generalize i / 2 ^ h = k
-        unfold PerfectMerkleTree.sibling
-        split <;> omega
-      have hsame (d : Nat) (j : Nat) (hj : j / 2 ^ d = i / 2 ^ h) :
-          j / 2 ^ (d + 1) = i / 2 ^ (h + 1) := by
-        rw [pow_succ, ← Nat.div_div_eq_div_mul, hj, pow_succ, ← Nat.div_div_eq_div_mul]
-      simpa only [pathCost_succ, PerfectMerkleTree.intrinsicAuthPathM, Nat.add_zero] using
-        bind (ih (fun j hj => hl j (hsame h j hj)) (fun z j x y hz1 hzh hj =>
-          hn z j x y hz1 (by omega) (by
-            have heq : h + 1 - z = (h - z) + 1 := by omega
-            rw [heq]; exact hsame (h - z) j hj))) fun path =>
-          bind (m := 0) (merkleRoot_of_subtree leaf node l n h (PerfectMerkleTree.sibling (i / 2 ^ h))
-            (fun j hj => hl j (hsib h j hj))
-            (fun z j x y hz1 hzh hj => hn z j x y hz1 (by omega) (by
-              have heq : h + 1 - z = (h - z) + 1 := by omega
-              rw [heq]; exact hsib (h - z) j hj)))
-            (fun root => show Bound weight (pure (path.push root) : OracleComp s _) 0 from trivial)
+      rw [treeCost_succ]
+      exact bind (ih (2*i)) (fun x => bind (ih (2*i+1)) (fun y => hn (h+1) i x y))
 
 theorem authPath (leaf : Nat → OracleComp s Y) (node : Nat → Nat → Y → Y → OracleComp s Y)
     (l n : Nat) (hl : ∀ i, Bound weight (leaf i) l)
     (hn : ∀ h i x y, Bound weight (node h i x y) n) (h i : Nat) :
-    Bound weight (PerfectMerkleTree.intrinsicAuthPathM leaf node i h) (pathCost l n h) :=
-  authPath_of_tree leaf node l n h i (fun j _ => hl j) (fun z j x y _ _ _ => hn z j x y)
+    Bound weight (PerfectMerkleTree.intrinsicAuthPathM leaf node i h) (pathCost l n h) := by
+  induction h with
+  | zero => trivial
+  | succ h ih =>
+      simpa only [pathCost_succ, PerfectMerkleTree.intrinsicAuthPathM, Nat.add_zero] using bind ih (fun path =>
+        bind (m := 0) (merkleRoot leaf node l n hl hn h
+          (PerfectMerkleTree.sibling (i / 2^h)))
+          (fun root => show Bound weight (pure (path.push root) : OracleComp s _) 0 from trivial))
 
 open BinaryTree AddressedMerkleTree
 
@@ -158,12 +114,12 @@ theorem h_blocks (pk : ShrincsSha2.Node) (adrs : Adrs) (x y : ShrincsSha2.Node) 
     omega
 
 theorem t10_blocks (pk : ShrincsSha2.Node) (adrs : Adrs) (xs : Vector ShrincsSha2.Node 8) :
-    TypedBlockBound (ShrincsFullOracle.tl core pk adrs xs.toList) 3 := by
+    TypedBlockBound (ShrincsFullOracle.tl core pk adrs xs.toList) 4 := by
   apply query_blocks
   have h := (tweakRequest_fixed_blocks 0 4 pk (core.adrsToKey adrs)
     (xs.toList.flatMap Vector.toList)).2.1 (by simp [List.length_flatMap])
   change (tweakRequest 0 4 pk (core.adrsToKey adrs)
-    (xs.toList.flatMap Vector.toList)).blocks ≤ 3
+    (xs.toList.flatMap Vector.toList)).blocks ≤ 4
   omega
 
 theorem public_bind {α β : Type} (p : OracleComp (publicHashSpec core) α)
@@ -206,64 +162,23 @@ theorem forsLeaf_blocks (sk pk : ShrincsSha2.Node) (adrs : Adrs) (i : Nat) :
     TypedBlockBound (ShrincsFullOracle.forsLeaf core sk pk adrs i) 2 :=
   Weighted.bind (prf_blocks pk sk _) (fun secret => f_blocks pk _ secret)
 
-private theorem forsNode_compact_blocks (pk : ShrincsSha2.Node) (adrs : Adrs)
-    (ha : ShrincsAddressDomain.BaseFits adrs) (h idx : Nat) (hh : h ≤ 16) (hi : idx < 524288)
-    (x y : ShrincsSha2.Node) :
-    TypedBlockBound (ShrincsFullOracle.forsNode core pk adrs h idx x y) 1 := by
-  apply query_blocks
-  change (tweakRequest 0 4 pk (core.adrsToKey (forsNodeAdrs adrs h idx))
-    ([x, y].flatMap Vector.toList)).blocks ≤ 1
-  rw [tweakRequest_compact_blocks _ _ _ _ _ _
-    (ShrincsAddressDomain.encoded_compact (ShrincsAddressDomain.fors_node_valid adrs ha h idx hh hi))]
-  simp [ShrincsOracleWire.blocks]
-
-private theorem forsSignature_blocks_gen {p : Params} (c : CorePrimitives p)
-    (weight : ShrincsFullOracle.Request c → Nat)
-    (msg : List Byte) (sk : c.SkSeed) (pk : c.PkSeed) (adrs : Adrs)
-    (hleaf : ∀ j, Weighted.Bound weight (ShrincsFullOracle.forsLeaf c sk pk adrs j) 2)
-    (hnode : ∀ z j x y, z ≤ 16 → j < 524288 → Weighted.Bound weight (ShrincsFullOracle.forsNode c pk adrs z j x y) 1)
-    (hprf : ∀ a, Weighted.Bound weight (ShrincsFullOracle.prf c pk sk a) 1)
-    (hk : p.k = 8) (hpa : p.a = 16) :
-    Weighted.Bound weight (ShrincsFullOracle.forsSignature c msg sk pk adrs) 1572720 := by
-  have hpow : 2 ^ p.a = 65536 := by rw [hpa]; decide
-  have htot : p.k * 196590 = 1572720 := by rw [hk]
-  rw [← htot]
-  unfold ShrincsFullOracle.forsSignature
-  apply Weighted.ofFnM (budget := 196590)
+set_option linter.constructorNameAsVariable false in
+set_option maxHeartbeats 20000000 in
+theorem forsSignature_blocks (msg : List Byte) (sk pk : ShrincsSha2.Node) (adrs : Adrs) :
+    TypedBlockBound (ShrincsFullOracle.forsSignature core msg sk pk adrs) 2096872 := by
+  apply Weighted.ofFnM (budget := 262109)
   intro i
-  have hi : i.val < 8 := hk ▸ i.isLt
-  have hf : forsIdx p msg i.val < 65536 := hpow ▸ forsIdx_lt p msg i.val
-  have hp := Weighted.authPath_of_tree (ShrincsFullOracle.forsLeaf c sk pk adrs)
-    (ShrincsFullOracle.forsNode c pk adrs) 2 1 p.a
-    (i.val * 2 ^ p.a + forsIdx p msg i.val)
-    (fun j _ => hleaf j)
-    (fun z j x y _ hzh hj => by
-      rw [hpow] at hj
-      have hdiv : (i.val * 65536 + forsIdx p msg i.val) / 65536 < 8 := by omega
-      have hpos : 0 < 2 ^ (p.a - z) := pow_pos (by decide) _
-      have hj' : j / 2 ^ (p.a - z) < 8 := by omega
-      have hjlt : j < 8 * 2 ^ (p.a - z) := (Nat.div_lt_iff_lt_mul hpos).mp hj'
-      have hple : 2 ^ (p.a - z) ≤ 2 ^ p.a := Nat.pow_le_pow_right (by decide) (Nat.sub_le _ _)
-      have hidx : j < 524288 := lt_of_lt_of_le hjlt (by
-        have := Nat.mul_le_mul_left 8 hple; rw [hpow] at this; omega)
-      exact hnode z j x y (by omega) hidx)
-  have hc : Weighted.pathCost 2 1 p.a = 196589 := by
-    rw [hpa]; norm_num [Weighted.pathCost, Weighted.treeCost]
+  have hp := Weighted.authPath (ShrincsFullOracle.forsLeaf core sk pk adrs)
+    (ShrincsFullOracle.forsNode core pk adrs) 2 2 (forsLeaf_blocks sk pk adrs)
+    (fun h j x y => h_blocks pk _ x y) 16
+    (i.val * 2^16 + forsIdx ShrincsSha2.params msg i.val)
+  have hc : Weighted.pathCost 2 2 16 = 262108 := by
+    norm_num [Weighted.pathCost, Weighted.treeCost]
   rw [hc] at hp
   apply Weighted.bind (m := 1) hp
   intro path
-  exact Weighted.bind (m := 0) (hprf _)
-    (fun secret => show Weighted.Bound weight (pure (ForsTreeSigCore.mk secret path)) 0 from trivial)
-
-theorem forsSignature_blocks (msg : List Byte) (sk pk : ShrincsSha2.Node) (adrs : Adrs)
-    (ha : ShrincsAddressDomain.BaseFits adrs) :
-    TypedBlockBound (ShrincsFullOracle.forsSignature core msg sk pk adrs) 1572720 := by
-  change Weighted.Bound (fun q => (request q).blocks) _ 1572720
-  exact forsSignature_blocks_gen core (fun q => (request q).blocks) msg sk pk adrs
-    (fun j => forsLeaf_blocks sk pk adrs j)
-    (fun z j x y hzh hj => forsNode_compact_blocks pk adrs ha z j hzh hj x y)
-    (fun a => prf_blocks pk sk a)
-    rfl rfl
+  exact Weighted.bind (m := 0) (prf_blocks pk sk _)
+    (fun secret => show TypedBlockBound (pure (ForsTreeSigCore.mk secret path)) 0 from trivial)
 
 theorem xmssSignature_blocks (msg sk pk : ShrincsSha2.Node) (adrs : Adrs) (idx : Nat) :
     TypedBlockBound (ShrincsFullOracle.xmssSignature core msg sk pk adrs idx) 292834 := by
@@ -312,10 +227,10 @@ theorem recovery_blocks (msg pk : ShrincsSha2.Node) (adrs : Adrs) (idx : Nat)
 
 theorem forsRecovery_blocks (sig : ForsSigCore ShrincsSha2.params core) (md : List Byte)
     (pk : ShrincsSha2.Node) (adrs : Adrs) :
-    TypedBlockBound (ShrincsFullOracle.publicProgram core (forsPkFromSigM core sig md pk adrs)) 267 := by
+    TypedBlockBound (ShrincsFullOracle.publicProgram core (forsPkFromSigM core sig md pk adrs)) 268 := by
   unfold forsPkFromSigM forsPkFromSigWith
   rw [public_bind]
-  apply Weighted.bind (n := 264) (m := 3)
+  apply Weighted.bind (n := 264) (m := 4)
   · rw [public_ofFnM]
     apply Weighted.ofFnM (budget := 33)
     intro i

@@ -53,7 +53,7 @@ theorem address_word (depth : Fin 10) (s : MachineState) (i : Fin 4) :
     (ShrincsRelocatedReads.relocate_eval _ s _ (by fin_cases i <;> rfl))
 
 theorem packed_address (depth : Fin 10) (s : MachineState)
-    (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17)
+    (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 19)
     (hlayer : s.getReg .x18 = layer.setWidth 64) (htree : s.getReg .x9 = tree.setWidth 64)
     (hleaf : s.getReg .x8 = leaf.setWidth 64) (hchain : s.getReg .x19 = chain.setWidth 64)
     (hstep : s.getReg .x24 = step.setWidth 64) :
@@ -98,7 +98,7 @@ theorem input_word (depth : Fin 10) (s : MachineState) (i : Fin 2) :
   exact Result.toState_getMem_of_read (callHash depth) s hr (by simp [Oblig.all])
 
 theorem query (depth : Fin 10) (s : MachineState)
-    (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17)
+    (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 19)
     (hlayer : s.getReg .x18 = layer.setWidth 64) (htree : s.getReg .x9 = tree.setWidth 64)
     (hleaf : s.getReg .x8 = leaf.setWidth 64) (hchain : s.getReg .x19 = chain.setWidth 64)
     (hstep : s.getReg .x24 = step.setWidth 64) :

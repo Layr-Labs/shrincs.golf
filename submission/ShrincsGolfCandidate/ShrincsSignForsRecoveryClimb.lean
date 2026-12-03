@@ -40,8 +40,8 @@ theorem query_for_level (s input : MachineState) (base level : Nat)
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_setWidth_of_le (by decide : 6 ≤ 64), BitVec.toNat_ofNat]
     rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-  rw [query_eq19 s 0 tree 3 leaf _ index hp hh hi]
-  simp only [typedRequest19, children, nodeRequest, ShrincsBoundedAddress.address19, ShrincsForsNodeAddress.nodeAddress, hi, sibling_eq s input base level h hl hb hm]
+  rw [query_eq s 0 tree 3 leaf _ index hp hh hi]
+  simp only [typedRequest, children, nodeRequest, ShrincsBoundedAddress.address, ShrincsForsNodeAddress.nodeAddress, hi, sibling_eq s input base level h hl hb hm]
   rfl
 
 theorem walk_root (hash : Hash) (n : Nat) (s input : MachineState) (base level : Nat)
@@ -66,7 +66,7 @@ theorem walk_root (hash : Hash) (n : Nat) (s input : MachineState) (base level :
       intro a ha
       rw [ShrincsSignAuthInputMemory.iteration_input s answer a ha, hm a ha]
     have hr := ih (afterIteration s answer) (level+1) (index >>> 1) (by omega) hn
-      (parameters_next s answer 0 tree 3 leaf hp) (by rw [iteration_index, hi, ShrincsForsAuthStep.parent_word19]) hm'
+      (parameters_next s answer 0 tree 3 leaf hp) (by rw [iteration_index, hi, ShrincsForsAuthStep.parent_word]) hm'
     have hv : currentNode (afterIteration s answer) = answer.extractLsb' 0 128 :=
       iteration_node s answer
     rw [hv] at hr

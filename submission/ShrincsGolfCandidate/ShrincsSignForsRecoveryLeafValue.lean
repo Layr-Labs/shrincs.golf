@@ -7,7 +7,7 @@ open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsRecoveryLeafQuery (callHash calledView leafQuery)
 open ShrincsSignForsRecoveryArguments (indexWord)
 open ShrincsForsAuthRoot (inputNode)
-open ShrincsBoundedAddress (address19 addressBits19)
+open ShrincsBoundedAddress (address addressBits)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
@@ -35,11 +35,11 @@ theorem fields (s : MachineState) (j : Fin 8) :
 theorem packed (s : MachineState) (j : Fin 8) (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (ht : s.getReg .x8 = tree.setWidth 64) (hl : s.getReg .x9 = leaf.setWidth 64)
     (hi : indexWord s j = index.setWidth 64) : ShrincsKeygenChainQuery.packedAddress (calledView j s) =
-      addressBits19 0 tree 3 leaf 0 index := by
+      addressBits 0 tree 3 leaf 0 index := by
   have h := fields s j
   unfold ShrincsKeygenChainQuery.packedAddress
   rw [h.1,h.2.1,h.2.2.1,h.2.2.2.1,ht,hl,hi]
-  unfold ShrincsKeygenChainQuery.low32 ShrincsKeygenChainQuery.high32 replaceWord32 addressBits19
+  unfold ShrincsKeygenChainQuery.low32 ShrincsKeygenChainQuery.high32 replaceWord32 addressBits
   apply BitVec.eq_of_getLsbD_eq
   intro i h'
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -49,19 +49,19 @@ theorem query (s : MachineState) (j : Fin 8) (tree : BitVec 36) (leaf : BitVec 9
     (ht : s.getReg .x8 = tree.setWidth 64) (hl : s.getReg .x9 = leaf.setWidth 64)
     (hi : indexWord s j = index.setWidth 64) : hashInput ((ShrincsSignForsRecoveryLeaf.frame j).toState s) =
       ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed
-        (ShrincsRawOracle.addressBytes (address19 0 tree 3 leaf 0 index))
+        (ShrincsRawOracle.addressBytes (address 0 tree 3 leaf 0 index))
         [(ShrincsSignatureMemory.forsTree s j).sk])) := by
   change hashInput _ = ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed
-    (ShrincsRawOracle.addressBytes (address19 0 tree 3 leaf 0 index))
+    (ShrincsRawOracle.addressBytes (address 0 tree 3 leaf 0 index))
     [ShrincsBytes.unpack (inputNode s (240+272*j.val) 0)]))
-  rw [ShrincsSignForsRecoveryLeafQuery.frame_query, ShrincsBoundedAddress.leaf_request19,
+  rw [ShrincsSignForsRecoveryLeafQuery.frame_query, ShrincsBoundedAddress.leaf_request,
     leafQuery, ShrincsKeygenChainQuery.chainQuery, (fields s j).2.2.2.2, packed s j tree leaf index ht hl hi]
 
 theorem value (hash : Hash) (s : MachineState) (j : Fin 8) (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (ht : s.getReg .x8 = tree.setWidth 64) (hl : s.getReg .x9 = leaf.setWidth 64)
     (hi : indexWord s j = index.setWidth 64) :
     ShrincsBytes.unpack (ShrincsForsAuthStep.currentNode (ShrincsSignForsRecoveryIteration.start hash s j)) =
-      (ShrincsForsAuthRecovery.publicPrimitives hash).F ShrincsMachine.publicSeed (address19 0 tree 3 leaf 0 index)
+      (ShrincsForsAuthRecovery.publicPrimitives hash).F ShrincsMachine.publicSeed (address 0 tree 3 leaf 0 index)
         (ShrincsSignatureMemory.forsTree s j).sk := by
   rw [ShrincsSignForsRecoveryIteration.start,ShrincsSignForsRecoveryArguments.node,
     ShrincsSignForsRecoveryIteration.answer, query s j tree leaf index ht hl hi]

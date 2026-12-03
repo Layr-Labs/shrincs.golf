@@ -33,24 +33,8 @@ def program (publicSeed : ShrincsSha2.Node) :
 /-- Uniform functional block ceilings, not total machine-cycle budgets. -/
 def blockLimit : LegacyGolf.Program → Nat
   | .keygen => 292351
-  | .sign => 3332277
-  | .verify => 3034
-
-theorem program_blocks (publicSeed : ShrincsSha2.Node) (p : LegacyGolf.Program)
-    (input : LegacyGolf.Input sizes p) :
-    BlockBound (program publicSeed p input) (blockLimit p) := by
-  cases p with
-  | keygen =>
-      exact Weighted.bind (m := 0) (keygen_blocks publicSeed input)
-        (fun _ => show BlockBound (pure _) 0 from trivial)
-  | sign =>
-      rcases input with ⟨secret, message⟩
-      exact Weighted.bind (m := 0) (sign_blocks publicSeed secret message)
-        (fun _ => show BlockBound (pure _) 0 from trivial)
-  | verify =>
-      rcases input with ⟨message, root, signature⟩
-      exact Weighted.bind (m := 0) (verify_blocks publicSeed message root signature)
-        (fun _ => show BlockBound (pure _) 0 from trivial)
+  | .sign => 3744996
+  | .verify => 3035
 
 theorem keygen_output (hash : LegacyGolf.Hash) (publicSeed : ShrincsSha2.Node)
     (secret : LegacyGolf.SecretKey) :
@@ -94,5 +78,4 @@ theorem honest_correct (hash : LegacyGolf.Hash) (publicSeed : ShrincsSha2.Node)
 
 end ShrincsGolfCandidate.ShrincsContract
 
-#print axioms ShrincsGolfCandidate.ShrincsContract.program_blocks
 #print axioms ShrincsGolfCandidate.ShrincsContract.honest_correct

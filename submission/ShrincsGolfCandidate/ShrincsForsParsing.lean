@@ -69,7 +69,6 @@ theorem base2b_index (a : BitVec 256) (i : Fin 8) :
     have h14 : (a.extractLsb' 112 8).toNat < 256 := (a.extractLsb' 112 8).isLt
     have h15 : (a.extractLsb' 120 8).toNat < 256 := (a.extractLsb' 120 8).isLt
     simp only [Option.getD_some] <;> omega
-
 theorem digest_message (a : BitVec 256) :
     (SLHDSA.splitDigest ShrincsSha2.params
       (ShrincsBytes.unpack (a.extractLsb' 0 184))).md.toList = forsBytes a := by
@@ -115,4 +114,5 @@ theorem machine_index (s : RiscvZkvm.Rv64.MachineState) (a : BitVec 256) (i : Fi
 end ShrincsGolfCandidate.ShrincsForsParsing
 
 #print axioms ShrincsGolfCandidate.ShrincsForsParsing.fors_index_spec
+
 #print axioms ShrincsGolfCandidate.ShrincsForsParsing.machine_index

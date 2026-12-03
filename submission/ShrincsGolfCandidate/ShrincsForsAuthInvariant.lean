@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsForsAuthBounds
 
-/-! An invariant for all thirteen compiled FORS authentication levels. -/
+/-! An invariant for all sixteen compiled FORS authentication levels. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthInvariant
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthIteration ShrincsForsAuthBounds ShrincsForsAuthMemory
@@ -8,7 +8,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 
 structure Invariant (base level : Nat) (s : MachineState) : Prop where
-  pc : s.pc = if level = 16 then 6096 else 5600
+  pc : s.pc = if level = 16 then 5304 else 5244
   stack : s.getReg .x2 = 16776000
   path : s.getMem 16776008#64 = BitVec.ofNat 64 base
   position : s.getReg .x24 = BitVec.ofNat 64 (2^32 + 16*level)
@@ -39,12 +39,12 @@ theorem safe_at_level (base level : Nat) (s : MachineState)
     (siblingAddress s).toNat ≤ 5984 ∧ (siblingAddress s).toNat % 8 = 0 :=
   sibling_safe s base ⟨level, hl⟩ hsize halign h.path h.position
 
-/-- At level thirteen the loop has consumed every sibling and taken its exit. -/
+/-- At level sixteen the loop has consumed every sibling and taken its exit. -/
 theorem finished (base : Nat) (s : MachineState) (h : Invariant base 16 s) :
-    s.pc = 6096 ∧ s.getReg .x22 = 0 ∧ s.getReg .x23 = 17 := by
+    s.pc = 5304 ∧ s.getReg .x22 = 0 ∧ s.getReg .x23 = 17 := by
   exact ⟨by simpa using h.pc, h.remaining, h.height⟩
 
-/-- The compiled thirteen-level prologue establishes the invariant. -/
+/-- The compiled sixteen-level prologue establishes the invariant. -/
 theorem setup_invariant (base : Nat) (s : MachineState)
     (hp : s.getReg .x12 = BitVec.ofNat 64 base) :
     Invariant base 0 (ShrincsForsAuthSetup.setup.res.toState s) := by
@@ -83,11 +83,11 @@ theorem follow_invariant (answers : List (BitVec 256)) (base level : Nat) (s : M
       simpa only [followAnswers, List.length_cons, Nat.add_assoc, Nat.add_comm,
         Nat.add_left_comm] using ih (level+1) (afterIteration s a) hb hs
 
-/-- Every sequence of thirteen hash answers takes the loop to its exit with
+/-- Every sequence of sixteen hash answers takes the loop to its exit with
 zero levels remaining; this statement makes no assumptions about the answers. -/
 theorem thirteen_exit (answers : Vector (BitVec 256) 16) (base : Nat) (s : MachineState)
     (h : Invariant base 0 s) :
-    (followAnswers answers.toList s).pc = 6096 ∧
+    (followAnswers answers.toList s).pc = 5304 ∧
     (followAnswers answers.toList s).getReg .x22 = 0 ∧
     (followAnswers answers.toList s).getReg .x23 = 17 := by
   apply finished base

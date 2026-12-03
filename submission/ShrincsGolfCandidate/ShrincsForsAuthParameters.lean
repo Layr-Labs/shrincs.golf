@@ -33,7 +33,7 @@ theorem step_context (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
     (hi : s.getReg .x14 = index.setWidth 64) :
     Context s tree leaf height (index >>> 1) := by
   refine ⟨h.layer, h.treeField, h.typeField, h.leafField, hh, ?_⟩
-  rw [hi, parent_word19]
+  rw [hi, parent_word]
 
 theorem walk_parameters (hash : Hash) (n : Nat) (s : MachineState)
     (tree : BitVec 36) (leaf : BitVec 9) (h : Parameters s tree leaf) :

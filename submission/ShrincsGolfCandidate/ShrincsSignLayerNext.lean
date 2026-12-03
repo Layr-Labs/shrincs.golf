@@ -18,7 +18,7 @@ theorem return_slot (s : MachineState) : (result s).getMem 16777208 = s.getMem 1
 
 theorem context (layer : Fin 4) (s : MachineState) (hs : Context (current layer) s) :
     Context (next layer) (result s) := by
-  refine ⟨rfl,?_,hs.base,hs.heightLimit,hs.wotsLimit,hs.chainLimit,?_,?_,(return_slot s).trans hs.returnSlot⟩
+  refine ⟨rfl,?_,hs.base,hs.heightLimit,hs.wotsLimit,hs.chainLimit,?_,?_⟩
   · change ((s.getReg .x18).setWidth 32+1#32).signExtend 64 = _
     rw [hs.layerIndex]
     fin_cases layer <;> rfl

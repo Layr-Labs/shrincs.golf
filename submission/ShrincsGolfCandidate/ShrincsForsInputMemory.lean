@@ -169,14 +169,14 @@ theorem digest_input (s : MachineState) (a : BitVec 256) (addr : Word)
     intro he
     rw [he] at ha
     omega
-  change ((((ShrincsVerifyEntry.prepare.res.toState s).setMem 16776304#64
-    (a.extractLsb' 0 64)).setMem 16776312#64 (a.extractLsb' 64 64)).setMem
-    16776320#64 (a.extractLsb' 128 64) |>.setMem
-    16776328#64 (a.extractLsb' 192 64)).getMem addr = _
-  simpa only [MachineState.getMem_setMem_ne (ne 16776328#64 (by decide)),
-    MachineState.getMem_setMem_ne (ne 16776320#64 (by decide)),
-    MachineState.getMem_setMem_ne (ne 16776312#64 (by decide)),
-    MachineState.getMem_setMem_ne (ne 16776304#64 (by decide))] using prepare_input s addr ha
+  change ((((ShrincsVerifyEntry.prepare.res.toState s).setMem 16777064#64
+    (a.extractLsb' 0 64)).setMem 16777072#64 (a.extractLsb' 64 64)).setMem
+    16777080#64 (a.extractLsb' 128 64) |>.setMem
+    16777088#64 (a.extractLsb' 192 64)).getMem addr = _
+  simpa only [MachineState.getMem_setMem_ne (ne 16777088#64 (by decide)),
+    MachineState.getMem_setMem_ne (ne 16777080#64 (by decide)),
+    MachineState.getMem_setMem_ne (ne 16777072#64 (by decide)),
+    MachineState.getMem_setMem_ne (ne 16777064#64 (by decide))] using prepare_input s addr ha
 
 theorem loop_start_input (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5712)
     (addr : Word) (ha : addr.toNat < 6000) :

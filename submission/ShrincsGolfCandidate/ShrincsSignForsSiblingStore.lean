@@ -14,22 +14,22 @@ def entry (tree : Fin 8) (height : Fin 16) : SymState :=
   let regs := regs.set .x20 (.c (BitVec.ofNat 64 (pointer tree height)))
   { SymState.init with regs := regs.set .x23 (.c 16) }
 
-def stop (height : Fin 16) : Word := if height.val < 15 then 6000 else 4892
+def stop (height : Fin 16) : Word := if height.val < 15 then 5792 else 4776
 
-def count (height : Fin 16) : Nat := if height.val < 15 then 12 else 5
+def count (height : Fin 16) : Nat := if height.val < 15 then 11 else 5
 
-shrincs_block first := pathRun {} ShrincsMachine.signImage 6000 60 4872 (entry 0 0)
+shrincs_block first := pathRun {} ShrincsMachine.signImage 5792 60 4756 (entry 0 0)
 
 def frame (tree : Fin 8) (height : Fin 16) : Result :=
-  (pathRun {} ShrincsMachine.signImage (stop height) 60 4872 (entry tree height)).getD first.res
+  (pathRun {} ShrincsMachine.signImage (stop height) 60 4756 (entry tree height)).getD first.res
 
 theorem computed (tree : Fin 8) (height : Fin 16) :
-    pathRun {} ShrincsMachine.signImage (stop height) 60 4872 (entry tree height) =
+    pathRun {} ShrincsMachine.signImage (stop height) 60 4756 (entry tree height) =
       some (frame tree height) := by
   fin_cases tree <;> fin_cases height <;> rfl
 
 theorem steps (tree : Fin 8) (height : Fin 16) (s : MachineState) :
-    Steps ShrincsMachine.signImage ((entry tree height).toState s 4872)
+    Steps ShrincsMachine.signImage ((entry tree height).toState s 4756)
       (count height) (count height) ((frame tree height).toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage (stop height) s _ _ _ _
     (computed tree height) ((Oblig.all_iff s (frame tree height).st.obl).mp
@@ -57,7 +57,7 @@ theorem stack (tree : Fin 8) (height : Fin 16) (s : MachineState) :
 
 theorem next_arguments (tree : Fin 8) (height : Fin 15) (s : MachineState) :
     ((frame tree ⟨height.val,by omega⟩).toState s).getReg .x12 = BitVec.ofNat 64 (height.val+1) ∧
-    ((frame tree ⟨height.val,by omega⟩).toState s).getReg .x1 = 4872 := by
+    ((frame tree ⟨height.val,by omega⟩).toState s).getReg .x1 = 4756 := by
   fin_cases tree <;> fin_cases height <;> exact ⟨rfl,rfl⟩
 
 theorem limit (tree : Fin 8) (height : Fin 16) (s : MachineState) :
@@ -65,15 +65,15 @@ theorem limit (tree : Fin 8) (height : Fin 16) (s : MachineState) :
   fin_cases tree <;> fin_cases height <;> rfl
 
 theorem return_address (tree : Fin 8) (height : Fin 16) (s : MachineState)
-    (hr : s.getReg .x1 = 4872) :
-    ((frame tree height).toState s).getReg .x1 = 4872 := by
+    (hr : s.getReg .x1 = 4756) :
+    ((frame tree height).toState s).getReg .x1 = 4756 := by
   fin_cases tree <;> fin_cases height <;> first | rfl | exact hr
 
 theorem entry_eq (tree : Fin 8) (height : Fin 16) (s : MachineState)
-    (hp : s.pc = 4872) (hc : s.getReg .x18 = BitVec.ofNat 64 height.val)
+    (hp : s.pc = 4756) (hc : s.getReg .x18 = BitVec.ofNat 64 height.val)
     (hi : s.getReg .x20 = BitVec.ofNat 64 (pointer tree height))
     (hl : s.getReg .x23 = 16) :
-    (entry tree height).toState s 4872 = s := by
+    (entry tree height).toState s 4756 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hc.symm | exact hi.symm | exact hl.symm | rfl
   · exact hp.symm

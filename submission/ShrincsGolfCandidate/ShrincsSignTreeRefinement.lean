@@ -28,7 +28,7 @@ theorem reference_succ (hash : Hash) (sk : ShrincsSha2.Node) (layer : BitVec 3) 
     (n i : Nat) (hn : n < 9) (hi : i < 512) :
     reference hash sk layer tree (n+1) i =
       (ShrincsWotsSecurity.rawPrimitives hash).H ShrincsMachine.publicSeed
-        (ShrincsBoundedAddress.address layer tree 2 0 (BitVec.ofNat 6 (n+1)) (BitVec.ofNat 17 i))
+        (ShrincsBoundedAddress.address layer tree 2 0 (BitVec.ofNat 6 (n+1)) (BitVec.ofNat 19 i))
         (reference hash sk layer tree n (2*i)) (reference hash sk layer tree n (2*i+1)) := by
   rw [reference, PerfectMerkleTree.merkleRoot_succ, SLHDSA.xmssNodeHash_eq_h,
     parent_address layer tree (n+1) i (by omega) hi]
@@ -79,16 +79,16 @@ theorem tree_node (hash : Hash) (n : Nat) (depth : Fin 10) (hn : depth.val+n ≤
       (right_parent_tree hash depth height hd hfit s).trans htree
     have hf : (rightState hash depth height hd s).getReg .x23 = (BitVec.ofNat 6 (n+1)).setWidth 64 :=
       (right_parent_height hash depth height hd hfit s).trans (widen_height (n+1) (by omega)).symm
-    have hindex : (rightState hash depth height hd s).getReg .x8 = (BitVec.ofNat 17 i).setWidth 64 :=
+    have hindex : (rightState hash depth height hd s).getReg .x8 = (BitVec.ofNat 19 i).setWidth 64 :=
       (right_parent_index hash depth height hd hfit s).trans (hs.trans (widen_index i hib).symm)
     rw [run, dif_pos (show n < 9 ∧ depth.val < 9 from ⟨hn',hd⟩)]
     change node (ShrincsSignPairExecution.result hash depth (rightState hash depth height hd s)) = _
     have hp := ShrincsSignPairRefinement.result_node hash (rightState hash depth height hd s) depth
-      layer tree (BitVec.ofNat 6 (n+1)) (BitVec.ofNat 17 i) hpl hpt hf hindex
+      layer tree (BitVec.ofNat 6 (n+1)) (BitVec.ofNat 19 i) hpl hpt hf hindex
     rw [saved_left hash depth height hd hfit s] at hp
     change node (ShrincsSignPairExecution.result hash depth (rightState hash depth height hd s)) =
       (ShrincsWotsSecurity.rawPrimitives hash).H ShrincsMachine.publicSeed
-        (ShrincsBoundedAddress.address layer tree 2 0 (BitVec.ofNat 6 (n+1)) (BitVec.ofNat 17 i))
+        (ShrincsBoundedAddress.address layer tree 2 0 (BitVec.ofNat 6 (n+1)) (BitVec.ofNat 19 i))
         (node (leftState hash depth height hd s)) (node (rightState hash depth height hd s)) at hp
     rw [hl, hr] at hp
     exact hp.trans (reference_succ hash (seed s) layer tree n i hn' hib).symm

@@ -46,12 +46,12 @@ def baseAddress (tree : BitVec 36) (leaf : BitVec 9) : SLHDSA.Adrs :=
 
 theorem parent_address (tree : BitVec 36) (leaf : BitVec 9) (n i : Nat) (hn : n ≤ 15) (hi : i < 524288) :
     SLHDSA.forsNodeAdrs (baseAddress tree leaf) n i =
-      ShrincsBoundedAddress.address19 0 tree 3 leaf (BitVec.ofNat 6 n) (BitVec.ofNat 19 i) := by
+      ShrincsBoundedAddress.address 0 tree 3 leaf (BitVec.ofNat 6 n) (BitVec.ofNat 19 i) := by
   have hn' : n % 64 = n := Nat.mod_eq_of_lt (by omega)
   have hi' : i % 524288 = i := Nat.mod_eq_of_lt (by omega)
   simp [SLHDSA.forsNodeAdrs, SLHDSA.Adrs.setTypeAndClear, SLHDSA.Adrs.setKeyPairAddress,
     SLHDSA.Adrs.getKeyPairAddress, SLHDSA.Adrs.setTreeHeight,
-    SLHDSA.Adrs.setTreeIndex, baseAddress, ShrincsBoundedAddress.address, ShrincsBoundedAddress.address19, SLHDSA.AddrType.toCode, hn', hi']
+    SLHDSA.Adrs.setTreeIndex, baseAddress, ShrincsBoundedAddress.address, SLHDSA.AddrType.toCode, hn', hi']
 end ShrincsGolfCandidate.ShrincsSignForsTreeIndices
 #print axioms ShrincsGolfCandidate.ShrincsSignForsTreeIndices.double_word
 #print axioms ShrincsGolfCandidate.ShrincsSignForsTreeIndices.parent_address

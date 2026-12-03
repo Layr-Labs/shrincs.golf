@@ -25,31 +25,31 @@ theorem next_invariant (hash : Hash) (s : MachineState) (i : Fin 15) :
   ⟨next_stack s i _, next_counter s i _, next_limit s i _⟩
 
 theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
-    (h : i+n ≤ 15) (hs : Invariant i s) (hp : s.pc = 4404) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+177*n) s) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (run hash n i s))).charge (476*n) n := by
+    (h : i+n ≤ 15) (hs : Invariant i s) (hp : s.pc = 4364) (fuel : Nat) :
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+174*n) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (run hash n i s))).charge (473*n) n := by
   induction n generalizing i s fuel with
   | zero => simp only [run, Nat.mul_zero, Nat.add_zero, charge_zero]
   | succ n ih =>
     have hi : i < 15 := by omega
     let j : Fin 15 := ⟨i, hi⟩
-    rw [show fuel+177*(n+1) = (fuel+177*n)+177 by omega,
-      execute_step s j hp hs.stack hs.counter hs.limit (fuel+177*n)]
+    rw [show fuel+174*(n+1) = (fuel+174*n)+174 by omega,
+      execute_step s j hp hs.stack hs.counter hs.limit (fuel+174*n)]
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
-    change (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+177*n)
-      (next s j (answer hash s)))).charge 476 1 = _
+    change (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+174*n)
+      (next s j (answer hash s)))).charge 473 1 = _
     rw [run, dif_pos hi]
     cases n with
     | zero =>
       simp only [run, Nat.mul_zero, Nat.add_zero]
       rfl
     | succ n =>
-      have hpc : (next s j (answer hash s)).pc = 4404 := by
+      have hpc : (next s j (answer hash s)).pc = 4364 := by
         rw [next_pc, ShrincsKeygenChainStep.nextPc, if_neg]
         have hj : j.val = i := rfl
         omega
       rw [ih (i+1) _ (by omega) (next_invariant hash s j) hpc fuel, charge_charge]
-      rw [show 476 + 476*(n+1) = 476*(n+1+1) by omega,
+      rw [show 473 + 473*(n+1) = 473*(n+1+1) by omega,
         show 1+(n+1) = n+1+1 by omega]
 
 theorem end_invariant (hash : Hash) (n i : Nat) (s : MachineState)
@@ -63,7 +63,7 @@ theorem end_invariant (hash : Hash) (n i : Nat) (s : MachineState)
       ih (i+1) _ (by omega) (next_invariant hash s ⟨i, hi⟩)
 
 theorem exit_pc (hash : Hash) (n i : Nat) (s : MachineState)
-    (hn : 0 < n) (h : i+n = 15) : (run hash n i s).pc = 4468 := by
+    (hn : 0 < n) (h : i+n = 15) : (run hash n i s).pc = 4424 := by
   induction n generalizing i s with
   | zero => omega
   | succ n ih =>
@@ -76,9 +76,9 @@ theorem exit_pc (hash : Hash) (n i : Nat) (s : MachineState)
     | succ n => exact ih (i+1) _ (by omega) (by omega)
 
 theorem execute_fifteen (hash : Hash) (s : MachineState) (hs : Invariant 0 s)
-    (hp : s.pc = 4404) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2655) s) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (run hash 15 0 s))).charge 7140 15 :=
+    (hp : s.pc = 4364) (fuel : Nat) :
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2610) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (run hash 15 0 s))).charge 7095 15 :=
   execute_loop hash 15 0 s (by decide) hs hp fuel
 
 end ShrincsGolfCandidate.ShrincsKeygenChainLoop

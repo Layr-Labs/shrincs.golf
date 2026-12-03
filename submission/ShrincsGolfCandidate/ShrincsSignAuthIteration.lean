@@ -8,8 +8,8 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-private theorem frame_entry (s : MachineState) (hp : s.pc = 7364)
-    (hsp : s.getReg .x2 = 16775840) : ShrincsSignAuthHashFrame.entry.toState s 7364 = s := by
+private theorem frame_entry (s : MachineState) (hp : s.pc = 6932)
+    (hsp : s.getReg .x2 = 16775840) : ShrincsSignAuthHashFrame.entry.toState s 6932 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [ShrincsSignAuthHashFrame.entry, SymState.toState, SymState.init,
@@ -17,7 +17,7 @@ private theorem frame_entry (s : MachineState) (hp : s.pc = 7364)
   · exact hp.symm
 
 private theorem selected_entry (s : MachineState) :
-    ShrincsSignAuthHashFrame.entry.toState (selected s) 7364 = selected s := by
+    ShrincsSignAuthHashFrame.entry.toState (selected s) 6932 = selected s := by
   apply frame_entry
   · unfold selected
     split <;> rfl
@@ -29,9 +29,9 @@ def afterIteration (s : MachineState) (answer : BitVec 256) : MachineState :=
     (ShrincsSignAuthHashReturn.returned (selected s) answer)
 
 private theorem execute_selected_hash (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel + 968) (selected s) = (do
+    execute ShrincsMachine.signImage (fuel + 257) (selected s) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsSignAuthHashFrame.pairQuery (selected s))
-      (fun r : Execution => r.charge 1267 1) <$>
+      (fun r : Execution => r.charge 556 1) <$>
         execute ShrincsMachine.signImage fuel
           (ShrincsSignAuthHashReturn.returned (selected s) answer)) := by
   have h := ShrincsSignAuthHashReturn.execute_hash_and_return (selected s) fuel
@@ -50,13 +50,13 @@ compression and retains an arbitrary continuation after updating the counters. -
 theorem execute_iteration (s : MachineState)
     (hbound : (siblingAddress s).toNat ≤ 5984)
     (halign : (siblingAddress s).toNat % 8 = 0) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel + 973 + cost s)
-      (ShrincsSignAuthLoad.entry.toState s 7452) = (do
+    execute ShrincsMachine.signImage (fuel + 262 + cost s)
+      (ShrincsSignAuthLoad.entry.toState s 7016) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsSignAuthHashFrame.pairQuery (selected s))
-      (fun r : Execution => r.charge (cost s + 1272) 1) <$>
+      (fun r : Execution => r.charge (cost s + 561) 1) <$>
         execute ShrincsMachine.signImage fuel (afterIteration s answer)) := by
-  rw [execute_selected s hbound halign (fuel + 973)]
-  rw [show fuel + 973 = (fuel + 5) + 968 by omega, execute_selected_hash]
+  rw [execute_selected s hbound halign (fuel + 262)]
+  rw [show fuel + 262 = (fuel + 5) + 257 by omega, execute_selected_hash]
   simp only [execute_return_control, map_bind, Functor.map_map, charge_charge]
 
 theorem returned_counters (s : MachineState) (a : BitVec 256) :

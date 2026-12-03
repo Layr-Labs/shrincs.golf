@@ -60,43 +60,43 @@ def trace (hash : Hash) (s : MachineState) : ShrincsSignWotsLoop.Trace :=
   ShrincsSignWotsLoop.run hash 35 0 (ShrincsSignWotsEntry.result hash s)
 
 private theorem combine_charge (r : Execution) (c w b : Nat) :
-    (r.charge w b).charge (c+2503742731) 2156986 =
-      r.charge (c+2503742731+w) (2156986+b) := by
+    (r.charge w b).charge (c+1104387662) 2156986 =
+      r.charge (c+1104387662+w) (2156986+b) := by
   simp only [charge_charge]
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1859435865)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+460075740)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-        (fuel+453215+147328-(ShrincsSignForsRecovery.recovery hash
+        (fuel+453215+142272-(ShrincsSignForsRecovery.recovery hash
           (ShrincsSignForsRecovery.afterGeneration hash s)).steps-(trace hash s).steps)
         (trace hash s).state)).charge
         ((ShrincsSignForsRecovery.recovery hash (ShrincsSignForsRecovery.afterGeneration hash s)).cycles+
-          2503742731+(trace hash s).cycles) (2156986+(trace hash s).blocks) := by
+          1104387662+(trace hash s).cycles) (2156986+(trace hash s).blocks) := by
   let t := ShrincsSignForsRecovery.recovery hash (ShrincsSignForsRecovery.afterGeneration hash s)
-  have ht : t.steps ≤ 147328 :=
+  have ht : t.steps ≤ 142272 :=
     (ShrincsSignForsRecoveryLoop.ten_bounds hash
       (ShrincsSignForsRecovery.prepare.res.toState (ShrincsSignForsRecovery.afterGeneration hash s))).1
   have hg := ShrincsSignWotsEntry.execute_entry hash s (fuel+453215)
-  rw [show fuel+453215+1858982650 = fuel+1859435865 by omega] at hg
-  have hf : fuel+453215+147328-t.steps = (fuel+147328-t.steps)+453215 := by omega
+  rw [show fuel+453215+459622525 = fuel+460075740 by omega] at hg
+  have hf : fuel+453215+142272-t.steps = (fuel+142272-t.steps)+453215 := by omega
   change _ = (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-    (fuel+453215+147328-t.steps) (ShrincsSignWotsEntry.result hash s))).charge
-    (t.cycles+2503742731) 2156986 at hg
+    (fuel+453215+142272-t.steps) (ShrincsSignWotsEntry.result hash s))).charge
+    (t.cycles+1104387662) 2156986 at hg
   rw [hf] at hg
   have hs := ShrincsSignWotsLoop.execute_all hash (ShrincsSignWotsEntry.result hash s)
-    (invariant hash s) (ShrincsSignWotsEntry.result_pc hash s) (fuel+147328-t.steps)
+    (invariant hash s) (ShrincsSignWotsEntry.result_pc hash s) (fuel+142272-t.steps)
   change _ = (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-    ((fuel+147328-t.steps)+453215-(trace hash s).steps) (trace hash s).state)).charge
+    ((fuel+142272-t.steps)+453215-(trace hash s).steps) (trace hash s).state)).charge
       (trace hash s).cycles (trace hash s).blocks at hs
   change _ = (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-    (fuel+453215+147328-t.steps-(trace hash s).steps) (trace hash s).state)).charge
-      (t.cycles+2503742731+(trace hash s).cycles) (2156986+(trace hash s).blocks)
+    (fuel+453215+142272-t.steps-(trace hash s).steps) (trace hash s).state)).charge
+      (t.cycles+1104387662+(trace hash s).cycles) (2156986+(trace hash s).blocks)
   rw [hf]
-  exact hg.trans ((congrArg (fun r : Execution => r.charge (t.cycles+2503742731) 2156986) hs).trans
+  exact hg.trans ((congrArg (fun r : Execution => r.charge (t.cycles+1104387662) 2156986) hs).trans
     (combine_charge _ _ _ _))
 
-theorem result_pc (hash : Hash) (s : MachineState) : (trace hash s).state.pc = 5684 :=
+theorem result_pc (hash : Hash) (s : MachineState) : (trace hash s).state.pc = 5532 :=
   ShrincsSignWotsLoop.pc hash 35 0 _ (by decide) (by decide) (invariant hash s)
 
 end ShrincsGolfCandidate.ShrincsSignWotsFirstLayer

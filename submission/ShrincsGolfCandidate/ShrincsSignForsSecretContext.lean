@@ -41,7 +41,7 @@ theorem packed_address (depth : Fin 16) (s : MachineState)
     (htree : s.getReg .x10 = tree.setWidth 64) (hleaf : s.getReg .x11 = leaf.setWidth 64)
     (hi : s.getReg .x13 = index.setWidth 64) :
     ShrincsKeygenSecretQuery.packedAddress (calledView depth s) =
-      ShrincsBoundedAddress.addressBits19 0 tree 6 leaf 0 index := by
+      ShrincsBoundedAddress.addressBits 0 tree 6 leaf 0 index := by
   have h0 := address_word depth s ⟨0, by decide⟩
   have h1 := address_word depth s ⟨1, by decide⟩
   have h2 := address_word depth s ⟨2, by decide⟩
@@ -55,7 +55,7 @@ theorem packed_address (depth : Fin 16) (s : MachineState)
     word0.res, word1.res, word2.res, word3.res, E.eval, BinOp.eval, UnOp.eval,
     wordResult, StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset,
     ShrincsRelocatedReads.shifted, MachineState.getReg,
-    htree, hleaf, hi, ShrincsBoundedAddress.addressBits19]
+    htree, hleaf, hi, ShrincsBoundedAddress.addressBits]
   try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
@@ -74,10 +74,10 @@ theorem query (depth : Fin 16) (s : MachineState)
     hashInput ((ShrincsSignForsLeaf.secretFrame depth).toState s) =
       ShrincsRawOracle.request (.prf ShrincsMachine.publicSeed
         (ShrincsBytes.unpack (s.getMem 136#64 ++ s.getMem 128#64))
-        (ShrincsBoundedAddress.address19 0 tree 6 leaf 0 index)) := by
+        (ShrincsBoundedAddress.address 0 tree 6 leaf 0 index)) := by
   rw [ShrincsSignForsSecretQuery.frame_query,
-    ShrincsKeygenEncoding.secret_request _ (ShrincsBoundedAddress.address19_fits _ _ _ _ _ _),
-    ShrincsBoundedAddress.compact_address19]
+    ShrincsKeygenEncoding.secret_request _ (ShrincsBoundedAddress.address_fits _ _ _ _ _ _),
+    ShrincsBoundedAddress.compact_address]
   have h0 : (calledView depth s).getMem 128#64 = s.getMem 128#64 := secret_word depth s ⟨0,by decide⟩
   have h1 : (calledView depth s).getMem 136#64 = s.getMem 136#64 := secret_word depth s ⟨1,by decide⟩
   rw [secretQuery, ShrincsKeygenSecretQuery.secretQuery, h0, h1,

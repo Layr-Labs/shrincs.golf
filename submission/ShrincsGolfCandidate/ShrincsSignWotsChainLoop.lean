@@ -36,7 +36,7 @@ theorem invariant (hash : Hash) (s : MachineState) (n i d : Nat)
 
 theorem pc (hash : Hash) (s : MachineState) (n i : Nat) (d : Fin 16)
     (hn : 0 < n) (h : i+n ≤ d.val) (hs : Invariant i d.val s) :
-    (run hash n s).pc = if i+n = d.val then 5680 else 5616 := by
+    (run hash n s).pc = if i+n = d.val then 5528 else 5468 := by
   induction n generalizing s i with
   | zero => omega
   | succ n ih =>
@@ -50,25 +50,25 @@ theorem pc (hash : Hash) (s : MachineState) (n i : Nat) (d : Fin 16)
       simpa only [run, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hr
 
 theorem execute_loop (hash : Hash) (s : MachineState) (n i : Nat) (d : Fin 16)
-    (h : i+n ≤ d.val) (hs : Invariant i d.val s) (hp : s.pc = 5616) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+807*n) s) =
+    (h : i+n ≤ d.val) (hs : Invariant i d.val s) (hp : s.pc = 5468) (fuel : Nat) :
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+176*n) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash n s))).charge
-        (1106*n) n := by
+        (475*n) n := by
   induction n generalizing s i with
   | zero => simp only [run, Nat.mul_zero, Nat.add_zero, charge_zero]
   | succ n ih =>
     have hi : i < 15 := by have := d.isLt; omega
-    rw [show fuel+807*(n+1) = (fuel+807*n)+807 by omega,
+    rw [show fuel+176*(n+1) = (fuel+176*n)+176 by omega,
       execute_step s hp hs.stack]
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
-    change (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+807*n)
-      (nextState hash s))).charge 1106 1 = _
+    change (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+176*n)
+      (nextState hash s))).charge 475 1 = _
     by_cases hz : n = 0
     · subst n
       simp only [run, Nat.mul_zero, Nat.add_zero, Nat.zero_add, Nat.mul_one]
-    · have hp' : (nextState hash s).pc = 5616 := by
+    · have hp' : (nextState hash s).pc = 5468 := by
         rw [nextState, next_pc s _ ⟨i, hi⟩ d hs.counter hs.limit]
-        change (if i+1 = d.val then 5680#64 else 5616#64) = 5616
+        change (if i+1 = d.val then 5528#64 else 5468#64) = 5468
         exact if_neg (by omega)
       rw [ih (nextState hash s) (i+1) (by omega)
         (next_invariant hash s ⟨i, hi⟩ d.val hs) hp', charge_charge]

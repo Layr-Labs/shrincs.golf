@@ -12,8 +12,8 @@ def total (cost : Nat → Nat) : Nat → Nat → Nat
   | 0, _ => 0
   | n+1, i => cost i+total cost n (i+1)
 
-def stepCost (i : Nat) : Nat := ShrincsSignForsTreeExecution.steps i+(if i < 15 then 12 else 5)
-def cycleCost (i : Nat) : Nat := ShrincsSignForsTreeExecution.cycles i+(if i < 15 then 12 else 5)
+def stepCost (i : Nat) : Nat := ShrincsSignForsTreeExecution.steps i+(if i < 15 then 11 else 5)
+def cycleCost (i : Nat) : Nat := ShrincsSignForsTreeExecution.cycles i+(if i < 15 then 11 else 5)
 def blockCost (i : Nat) : Nat := ShrincsSignForsTreeExecution.blocks i
 
 def run (hash : Hash) (tree : Fin 8) : Nat → Nat → MachineState → MachineState
@@ -57,18 +57,18 @@ theorem end_invariant (hash : Hash) (tree : Fin 8) (n i : Nat) (s : MachineState
       ih (i+1) _ (by omega) (ShrincsSignForsSiblingIteration.next_invariant hash tree ⟨i,hi⟩ s hs)
 
 theorem exit_pc (hash : Hash) (tree : Fin 8) (s : MachineState) (hs : Invariant tree 0 s) :
-    (run hash tree 16 0 s).pc = 4892 := by
+    (run hash tree 16 0 s).pc = 4776 := by
   have h := (end_invariant hash tree 16 0 s (by decide) hs).pc
   simpa only [Nat.zero_add, show ¬ (16 < 16) by decide, if_false] using h
 
-theorem path_costs : total stepCost 16 0 = 173389619 ∧ total cycleCost 16 0 = 232169730 ∧
+theorem path_costs : total stepCost 16 0 = 44297014 ∧ total cycleCost 16 0 = 103077125 ∧
     total blockCost 16 0 = 196589 := by decide
 
 theorem execute_thirteen (hash : Hash) (tree : Fin 8) (s : MachineState)
     (hs : Invariant tree 0 s) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+173389619) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+44297014) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash tree 16 0 s))).charge
-        232169730 196589 := by
+        103077125 196589 := by
   have h := execute_loop hash tree 16 0 s (by decide) hs fuel
   simpa only [path_costs.1, path_costs.2.1, path_costs.2.2] using h
 

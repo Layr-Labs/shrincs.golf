@@ -23,7 +23,7 @@ theorem tree_root (hash : Hash) (s : MachineState) (j : Fin 8) (tree : BitVec 36
       PerfectMerkleTree.climb (SLHDSA.forsNodeHash (ShrincsForsAuthRecovery.publicPrimitives hash)
         ShrincsMachine.publicSeed (ShrincsBoundedAddress.address 0 tree 3 leaf 0 0)) index.toNat
         ((ShrincsForsAuthRecovery.publicPrimitives hash).F ShrincsMachine.publicSeed
-          (ShrincsBoundedAddress.address19 0 tree 3 leaf 0 index) (ShrincsSignatureMemory.forsTree s j).sk)
+          (ShrincsBoundedAddress.address 0 tree 3 leaf 0 index) (ShrincsSignatureMemory.forsTree s j).sk)
         (ShrincsSignatureMemory.forsTree s j).auth.toList := by
   let b := 256+272*j.val
   let t := start hash s j

@@ -29,7 +29,7 @@ theorem sibling_eq (s input : MachineState) (base level : Nat)
     hm _ (by simp only [BitVec.toNat_ofNat]; omega)]
 
 theorem query_for_level (s input : MachineState) (base level : Nat)
-    (layer : BitVec 3) (tree : BitVec 36) (index : BitVec 17)
+    (layer : BitVec 3) (tree : BitVec 36) (index : BitVec 19)
     (h : Invariant base level s) (hl : level < 9) (hb : base+144 ≤ 6000)
     (hp : Parameters s layer tree 2 0) (hi : s.getReg .x14 = index.setWidth 64)
     (hm : ∀ a : Word, a.toNat < 6000 → s.getMem a = input.getMem a) :
@@ -46,7 +46,7 @@ theorem query_for_level (s input : MachineState) (base level : Nat)
     nodeRequest, hi, sibling_eq s input base level h hl hb hm]
 
 theorem walk_root (hash : Hash) (n : Nat) (s input : MachineState) (base level : Nat)
-    (layer : BitVec 3) (tree : BitVec 36) (index : BitVec 17)
+    (layer : BitVec 3) (tree : BitVec 36) (index : BitVec 19)
     (hlen : level+n ≤ 9) (h : Invariant base level s) (hb : base+144 ≤ 6000)
     (hp : Parameters s layer tree 2 0) (hi : s.getReg .x14 = index.setWidth 64)
     (hm : ∀ a : Word, a.toNat < 6000 → s.getMem a = input.getMem a) :

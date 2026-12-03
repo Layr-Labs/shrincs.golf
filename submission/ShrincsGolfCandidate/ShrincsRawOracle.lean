@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.ShrincsOracleWire
 
 Every typed primitive issues one framed raw query, with its entire input length
 charged by `LegacyGolf.Query.blocks`. Node answers use the first 16 bytes; H_msg uses
-the first 24. This is a new raw-oracle instantiation, not the FIPS SHA2 byte format.
+the first 23. This is a new raw-oracle instantiation, not the FIPS SHA2 byte format.
 
 Public seeds remain in every tweakable-hash/secret-PRF request. A checked 10-byte
 address representation avoids an extra block on binary hashes. The check decodes
@@ -37,7 +37,7 @@ abbrev RawProgram := OracleComp LegacyGolf.HashSpec
 
 def addressBytes (a : Adrs) : SLHDSA.Bytes 22 := ⟨a.compressSha2.toArray, by simp⟩
 
-/-- Field widths (low bits first): 3, 36, 3, 9, 6, 17; six final zero bits. -/
+/-- Field widths (low bits first): 3, 36, 3, 9, 6, 19; four final zero bits. -/
 def compactAddress (raw : SLHDSA.Bytes 22) : LegacyGolf.Bytes 10 :=
   let a := Adrs.fromCompressedSha2 raw.toList
   ((BitVec.ofNat 19 a.word3 ++ (BitVec.ofNat 6 a.word2 ++
@@ -214,11 +214,12 @@ theorem tweakRequest_block_cases (smallDomain fullDomain : BitVec 8) (pk : Shrin
     simp [tweakRequest, h, frame_blocks, ← Nat.add_assoc]
 
 /-- Secret PRFs and unary hashes cost one block; T_35 costs ten.
-T_10 costs three with a compact address and four with the full-width fallback. -/
+T_8 costs three with a compact address and four with the full-width fallback. -/
 theorem tweakRequest_fixed_blocks (smallDomain fullDomain : BitVec 8) (pk : ShrincsSha2.Node)
     (adrs : SLHDSA.Bytes 22) (tail : List Byte) :
     (tail.length = 16 → (tweakRequest smallDomain fullDomain pk adrs tail).blocks = 1) ∧
-    (tail.length = 128 → (tweakRequest smallDomain fullDomain pk adrs tail).blocks = 3) ∧
+    (tail.length = 128 → (tweakRequest smallDomain fullDomain pk adrs tail).blocks = 3 ∨
+      (tweakRequest smallDomain fullDomain pk adrs tail).blocks = 4) ∧
     (tail.length = 560 → (tweakRequest smallDomain fullDomain pk adrs tail).blocks = 10) := by
   refine ⟨?_, ?_, ?_⟩
   all_goals

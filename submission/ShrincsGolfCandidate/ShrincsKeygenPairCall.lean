@@ -10,20 +10,20 @@ set_option maxHeartbeats 2000000
 
 def entry (height : Fin 9) : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack height))) }
-shrincs_block firstCall := pathRun {} ShrincsMachine.keygenImage 4588 100 4260 (entry 0)
+shrincs_block firstCall := pathRun {} ShrincsMachine.keygenImage 4540 100 4224 (entry 0)
 def result (height : Fin 9) : Result :=
-  (pathRun {} ShrincsMachine.keygenImage 4588 100 4260 (entry height)).getD firstCall.res
+  (pathRun {} ShrincsMachine.keygenImage 4540 100 4224 (entry height)).getD firstCall.res
 
 theorem computed (height : Fin 9) :
-    pathRun {} ShrincsMachine.keygenImage 4588 100 4260 (entry height) = some (result height) := by
+    pathRun {} ShrincsMachine.keygenImage 4540 100 4224 (entry height) = some (result height) := by
   fin_cases height <;> rfl
 
 theorem call_steps (s : MachineState) (height : Fin 9) :
-    Steps ShrincsMachine.keygenImage ((entry height).toState s 4260) 18 18 ((result height).toState s) := by
+    Steps ShrincsMachine.keygenImage ((entry height).toState s 4224) 17 17 ((result height).toState s) := by
   have ho : (result height).obligs s := by fin_cases height <;> exact True.intro
-  have h := (pathRun_sound {} ShrincsMachine.keygenImage 4588 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.keygenImage 4540 s _ _ _ _
     (computed height) ((Oblig.all_iff s _).mp ho)).1
-  have hn : (result height).steps = 18 ∧ (result height).cycles = 18 := by
+  have hn : (result height).steps = 17 ∧ (result height).cycles = 17 := by
     fin_cases height <;> exact ⟨rfl, rfl⟩
   rw [hn.1, hn.2] at h
   exact h
@@ -60,7 +60,7 @@ theorem stored_payload (s : MachineState) (height : Fin 9) (i : Fin 4) :
   exact h
 
 theorem helper_entry (s : MachineState) (height : Fin 9) :
-    (ShrincsKeygenPairHelper.entry height).toState ((result height).toState s) 4588 =
+    (ShrincsKeygenPairHelper.entry height).toState ((result height).toState s) 4540 =
       (result height).toState s := by
   fin_cases height <;> apply MachineState.ext' <;> try rfl
   all_goals funext r; cases r <;> rfl

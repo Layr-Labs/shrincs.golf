@@ -10,7 +10,7 @@ secret key stores SK.seed followed by SK.prf. It does not derive a public seed f
 secret data or silently discard a per-key public seed.
 
 Signing recomputes the root from the secret key, so it needs no untrusted cache.
-Verification takes the 5776-byte signature directly.
+Verification takes the 5712-byte signature directly.
 
 This is a functional SHA2 adapter, not a LegacyGolf.Submission. Fixing a public seed
 requires a security argument for that setting. SHA2 computation here is not

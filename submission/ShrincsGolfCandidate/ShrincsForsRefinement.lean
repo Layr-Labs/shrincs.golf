@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsForsRecoveredRoots
 import ShrincsGolfCandidate.ShrincsForsCompression
 import ShrincsGolfCandidate.ShrincsForsSecurity
 
-/-! The compiled ten-tree FORS verifier returns the canonical FORS public key. -/
+/-! The compiled eight-tree FORS verifier returns the canonical FORS public key. -/
 namespace ShrincsGolfCandidate.ShrincsForsRefinement
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthRecovery (publicPrimitives)
@@ -22,10 +22,10 @@ def digestParts (a : BitVec 256) : SLHDSA.DigestParts ShrincsSha2.params :=
 
 theorem node_address (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19) :
     SLHDSA.forsNodeAdrs (address 0 tree 3 leaf 0 0) 0 index.toNat =
-      ShrincsBoundedAddress.address19 0 tree 3 leaf 0 index := by
+      address 0 tree 3 leaf 0 index := by
   simp [SLHDSA.forsNodeAdrs, SLHDSA.Adrs.setTypeAndClear, SLHDSA.Adrs.setKeyPairAddress,
     SLHDSA.Adrs.getKeyPairAddress, SLHDSA.Adrs.setTreeHeight, SLHDSA.Adrs.setTreeIndex,
-    address, ShrincsBoundedAddress.address19, SLHDSA.AddrType.toCode]
+    address, SLHDSA.AddrType.toCode]
 
 theorem compression_address (tree : BitVec 36) (leaf : BitVec 9) :
     SLHDSA.forsPkAdrs (address 0 tree 3 leaf 0 0) = address 0 tree 4 leaf 0 0 := by

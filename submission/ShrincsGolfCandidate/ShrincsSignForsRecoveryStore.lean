@@ -18,19 +18,19 @@ def entry (tree : Fin 8) : SymState :=
   let regs := regs.set .x25 (.c 65536)
   { SymState.init with regs := regs.set .x26 (.c 32) }
 
-def stop (tree : Fin 8) : Word := if tree.val < 7 then 4992 else 5116
+def stop (tree : Fin 8) : Word := if tree.val < 7 then 4872 else 4988
 
-shrincs_block first := pathRun {} ShrincsMachine.signImage 4992 40 5088 (entry 0)
+shrincs_block first := pathRun {} ShrincsMachine.signImage 4872 40 4960 (entry 0)
 
 def frame (tree : Fin 8) : Result :=
-  (pathRun {} ShrincsMachine.signImage (stop tree) 40 5088 (entry tree)).getD first.res
+  (pathRun {} ShrincsMachine.signImage (stop tree) 40 4960 (entry tree)).getD first.res
 
 theorem computed (tree : Fin 8) :
-    pathRun {} ShrincsMachine.signImage (stop tree) 40 5088 (entry tree) = some (frame tree) := by
+    pathRun {} ShrincsMachine.signImage (stop tree) 40 4960 (entry tree) = some (frame tree) := by
   fin_cases tree <;> rfl
 
 theorem frame_steps (tree : Fin 8) (s : MachineState) :
-    Steps ShrincsMachine.signImage ((entry tree).toState s 5088) 7 7 ((frame tree).toState s) := by
+    Steps ShrincsMachine.signImage ((entry tree).toState s 4960) 7 7 ((frame tree).toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage (stop tree) s _ _ _ _ (computed tree)
     ((Oblig.all_iff s (frame tree).st.obl).mp (by fin_cases tree <;> exact True.intro))).1
   have counts : (frame tree).steps = 7 ∧ (frame tree).cycles = 7 := by

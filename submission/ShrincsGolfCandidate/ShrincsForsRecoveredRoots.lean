@@ -24,7 +24,7 @@ def expected (hash : Hash) (source : MachineState) (digest : BitVec 256)
       (ShrincsBoundedAddress.address 0 tree 3 leaf 0 0))
     (globalBits digest i).toNat
     ((publicPrimitives hash).F ShrincsMachine.publicSeed
-      (ShrincsBoundedAddress.address19 0 tree 3 leaf 0 (globalBits digest i)) (forsTree source i).sk)
+      (ShrincsBoundedAddress.address 0 tree 3 leaf 0 (globalBits digest i)) (forsTree source i).sk)
     (forsTree source i).auth.toList
 
 theorem signature_memory (s source : MachineState) (i : Fin 8)

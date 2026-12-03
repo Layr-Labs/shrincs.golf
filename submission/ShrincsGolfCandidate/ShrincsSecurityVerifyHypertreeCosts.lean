@@ -48,7 +48,7 @@ private theorem read_one (h : Hash) (s : MachineState) (pos : Position) (sig : X
 attribute [local irreducible] calls execute
 
 theorem loop (h : Hash) (source : MachineState) (n : Nat) (s : MachineState) (pos : Position) (hr : pos.layer.val+n=5)
-    (hs : ShrincsLayerInvariant.Invariant pos.layer.val s) (hp : s.pc=4936)
+    (hs : ShrincsLayerInvariant.Invariant pos.layer.val s) (hp : s.pc=4816)
     (ht : s.getReg .x8=BitVec.ofNat 64 pos.tree.val) (hk : s.getReg .x9=BitVec.ofNat 64 pos.leaf.val)
     (hm : ∀ a : Word,a.toNat<6000 → s.getMem a = source.getMem a) (fuel : Nat) (hf : 442250*n≤fuel) :
     cost h (program source pos n hr (ShrincsBytes.unpack (currentNode s))) ≤ calls h (execute ShrincsMachine.verifyImage fuel s) := by
@@ -69,8 +69,8 @@ theorem loop (h : Hash) (source : MachineState) (n : Nat) (s : MachineState) (po
     have hq := iteration_position h s pos hnext ht
     have hm' (a : Word) (ha : a.toNat<6000) : t.state.getMem a=source.getMem a := (ShrincsHypertreeInputMemory.iteration_input h s pos.layer a ha).trans (hm a ha)
     have hv := ShrincsSecurityVerifyLayerCosts.layer h s pos.layer hs hp fuel (by omega)
-    have hp' : t.state.pc=4936 := by
-      change (ShrincsLayerInvariant.next h s pos.layer).pc=4936
+    have hp' : t.state.pc=4816 := by
+      change (ShrincsLayerInvariant.next h s pos.layer).pc=4816
       rw [ShrincsLayerInvariant.next_pc]; unfold ShrincsLayerAdvance.nextPc; rw [if_neg]; omega
     have hi := (ShrincsLayerIteration.bounds h s pos.layer).1
     change t.steps≤442250 at hi

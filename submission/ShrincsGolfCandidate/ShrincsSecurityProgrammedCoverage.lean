@@ -126,8 +126,8 @@ theorem candidate (a : Adversary ShrincsPrivateGame.sizes) (Q n : Nat) (hn : n �
     (eligible : Query → Bool) :
     Pr[fun out => out.2.2 = true | (sample n >>= fun t =>
       (simulateQ (mon (history t) eligible) (ShrincsQueryCutoff.cut charge (game a) Q)).run ((∅,t),false))] ≤
-      (Q : ENNReal) / 2^130 := by
-  have he : expectedValue (sample n) (fun t => density (history t)) ≤ (2 : ENNReal)⁻¹^130 := by
+      (Q : ENNReal) / 2^128 := by
+  have he : expectedValue (sample n) (fun t => density (history t)) ≤ (2 : ENNReal)⁻¹^128 := by
     rw [← expectedValue_map (sample n) history density]
     have hl := ShrincsSecurityLifetimeTape.fields n
     change 𝒮[history <$> sample n] = _ at hl

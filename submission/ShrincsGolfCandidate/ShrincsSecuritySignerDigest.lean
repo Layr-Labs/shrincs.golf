@@ -34,7 +34,7 @@ theorem after_randomizer (message : Message) (root : ShrincsSha2.Node) (r : BitV
     (ShrincsFullOracle.publicProgram _ (PublicHash.hmsg _ _ _ _ _) >>= suffix _) = _
   simp only [simulateQ_bind, ShrincsFullOracle.publicProgram, PublicHash.hmsg,
     simulateQ_HasQuery_query, ShrincsPrivateSigning.handler, ShrincsPrivateSigning.embed,
-    ShrincsRawOracle.handler]
+    ShrincsRawOracle.handler, simulateQ_bind, simulateQ_pure, pure_bind, bind_assoc]
   rfl
 
 /-- The signed-message root computation is performed in its usual position,

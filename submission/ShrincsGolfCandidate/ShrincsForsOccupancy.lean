@@ -177,7 +177,7 @@ theorem momentPolynomial_mono {x y : ℚ} (hx : 0 ≤ x) (hxy : x ≤ y) :
   intro j _
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hx hxy j) (Nat.cast_nonneg _)
 
-/-- Exact rational value; the ten coefficients are Stirling numbers. -/
+/-- Exact rational value; the eight coefficients are Stirling numbers. -/
 theorem candidate_moment :
     momentPolynomial (1 / 32) = 204956838785 / 1099511627776 := by
   norm_num [momentPolynomial, Finset.sum_range_succ, Nat.stirlingSecond]
@@ -186,11 +186,7 @@ theorem candidate_moment_lt_one : momentPolynomial (1 / 32) < 1 := by
   rw [candidate_moment]
   norm_num
 
-theorem candidate_moment_lt_quarter : momentPolynomial (1 / 32) < 1 / 4 := by
-  rw [candidate_moment]
-  norm_num
-
-/-- A union bound for one height-13 tree after `r` uses. -/
+/-- A union bound for one height-16 tree after `r` uses. -/
 theorem leaf_coverage_le (r : Nat) :
     1 - (1 - (1 : ℚ) / 65536) ^ r ≤ (r : ℚ) / 65536 := by
   induction r with
@@ -201,7 +197,7 @@ theorem leaf_coverage_le (r : Nat) :
       have hr : (0 : ℚ) ≤ r := Nat.cast_nonneg _
       nlinarith
 
-/-- Coverage of all ten independent FORS coordinates at a given instance. -/
+/-- Coverage of all eight independent FORS coordinates at a given instance. -/
 def coverage (r : Nat) : ℚ := (1 - (1 - (1 : ℚ) / 65536) ^ r) ^ 8
 
 theorem coverage_le (r : Nat) :
@@ -214,7 +210,7 @@ theorem coverage_le (r : Nat) :
   exact h
 
 /-- Full-lifetime occupancy bound. The only probabilistic model here is the
-explicit Bernoulli recurrence; no property of Candidate 1's game is assumed.
+explicit Bernoulli recurrence; no property of the (k,a)=(8,16) game is assumed.
 In particular this does not by itself prove adaptive FORS security. -/
 theorem candidate_coverage_bound (n : Nat) (hn : n ≤ 2 ^ 40) :
     average (1 / 2 ^ 45) n coverage ≤
@@ -234,7 +230,7 @@ theorem candidate_coverage_bound (n : Nat) (hn : n ≤ 2 ^ 40) :
     _ = _ := by rw [candidate_moment]
 
 theorem candidate_coverage_lt (n : Nat) (hn : n ≤ 2 ^ 40) :
-    average (1 / 2 ^ 45) n coverage < (1 : ℚ) / 2 ^ 130 := by
+    average (1 / 2 ^ 45) n coverage < (1 : ℚ) / 2 ^ 128 := by
   apply lt_of_le_of_lt (candidate_coverage_bound n hn)
   norm_num
 
@@ -242,7 +238,7 @@ theorem candidate_coverage_lt (n : Nat) (hn : n ≤ 2 ^ 40) :
 This is still a model calculation, not a security theorem for the submission. -/
 theorem candidate_binomial_bound (n : Nat) (hn : n ≤ 2 ^ 40) :
     (∑ r ∈ Finset.range (n + 1), weight (1 / 2 ^ 45) n r * coverage r) <
-      (1 : ℚ) / 2 ^ 130 := by
+      (1 : ℚ) / 2 ^ 128 := by
   rw [← average_binomial]
   exact candidate_coverage_lt n hn
 

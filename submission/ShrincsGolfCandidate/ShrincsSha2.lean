@@ -32,10 +32,10 @@ theorem params_valid : params.Valid := by decide
 def validated : ValidatedParams := ⟨params, params_valid⟩
 
 theorem report_parameters :
-    params.h = ShrincsReference.candidate2.height ∧
-    params.d = ShrincsReference.candidate2.layers ∧
-    params.k = ShrincsReference.candidate2.forsTrees ∧
-    params.a = ShrincsReference.candidate2.forsHeight ∧
+    params.h = ShrincsReference.candidate1.height ∧
+    params.d = ShrincsReference.candidate1.layers ∧
+    params.k = ShrincsReference.candidate1.forsTrees ∧
+    params.a = ShrincsReference.candidate1.forsHeight ∧
     params.w = ShrincsReference.wotsBase := by decide
 
 theorem sizes :

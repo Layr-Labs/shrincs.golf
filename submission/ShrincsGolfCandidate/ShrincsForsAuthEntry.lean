@@ -6,17 +6,17 @@ open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 
-shrincs_block callAuth := pathRun {} ShrincsMachine.verifyImage 5072 10 4552 SymState.init
+shrincs_block callAuth := pathRun {} ShrincsMachine.verifyImage 5048 10 4548 SymState.init
 
 theorem call_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (SymState.init.toState s 4552) 9 9
+    Steps ShrincsMachine.verifyImage (SymState.init.toState s 4548) 8 8
       (callAuth.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 5072 s _ _ _ _
+  (pathRun_sound {} ShrincsMachine.verifyImage 5048 s _ _ _ _
     callAuth (by simp [callAuth.res, Oblig.holds])).1
 
 theorem call_arguments (s : MachineState) :
     let t := callAuth.res.toState s
-    t.pc = 5072 ∧ t.getReg .x1 = 4588 ∧
+    t.pc = 5048 ∧ t.getReg .x1 = 4580 ∧
     t.getReg .x2 = s.getReg .x2 ∧
     t.getReg .x10 = s.getReg .x10 ∧ t.getReg .x11 = s.getReg .x11 ∧
     t.getReg .x12 = s.getReg .x18 + 16 ∧ t.getReg .x13 = 13 ∧
@@ -25,16 +25,16 @@ theorem call_arguments (s : MachineState) :
     t.getReg .x7 = s.getReg .x9 := by
   repeat' constructor
 
-theorem initial_state (s : MachineState) (hp : s.pc = 4552) :
-    SymState.init.toState s 4552 = s := by
+theorem initial_state (s : MachineState) (hp : s.pc = 4548) :
+    SymState.init.toState s 4548 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> rfl
   · exact hp.symm
 
-theorem execute_call (s : MachineState) (hp : s.pc = 4552) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 9) s =
-      (fun r : Execution => r.charge 9 0) <$>
+theorem execute_call (s : MachineState) (hp : s.pc = 4548) (fuel : Nat) :
+    execute ShrincsMachine.verifyImage (fuel + 8) s =
+      (fun r : Execution => r.charge 8 0) <$>
         execute ShrincsMachine.verifyImage fuel (callAuth.res.toState s) := by
   have h := (call_steps s).execute fuel
   rw [initial_state s hp] at h

@@ -101,9 +101,9 @@ theorem result_cycles (hash : Hash) (message : Message) (pk : PublicKey)
     (ShrincsVerifyBody.forsStart hash message pk sig)
   have ht := hypertree_result_cycles hash
     (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))
-  change (ShrincsVerifyBody.forsTrace hash message pk sig).steps ≤ 144800 ∧
+  change (ShrincsVerifyBody.forsTrace hash message pk sig).steps ≤ 144780 ∧
     (ShrincsVerifyBody.forsTrace hash message pk sig).cycles ≤ 186660 at hf
-  change (ShrincsVerifyBody.forsTrace hash message pk sig).cycles+4626+
+  change (ShrincsVerifyBody.forsTrace hash message pk sig).cycles+4625+
       (ShrincsHypertreeTerminal.result hash
         (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))).cycles ≤
     403*(145+(ShrincsHypertreeTerminal.result hash

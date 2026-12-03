@@ -9,10 +9,10 @@ set_option maxHeartbeats 8000000
 
 def entry : SymState :=
   { SymState.init with regs := (RegFile.init.set .x2 (.c 16776128)).set .x31 (.c 16776552) }
-shrincs_block prepare := pathRun {} ShrincsMachine.signImage 0 3000 4272 entry
+shrincs_block prepare := pathRun {} ShrincsMachine.signImage 0 3000 4276 entry
 
 theorem prepare_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 4272) 1140 1140 (prepare.res.toState s) :=
+    Steps ShrincsMachine.signImage (entry.toState s 4276) 1141 1141 (prepare.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _ prepare
     (by simp [prepare.res, Oblig.holds])).1
 
@@ -22,9 +22,9 @@ theorem prepare_fetch (s : MachineState) :
     (by simp [prepare.res, Oblig.holds])).2.2 rfl
 
 theorem execute_hash_frame (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+1141) (entry.toState s 4272) = (do
+    execute ShrincsMachine.signImage (fuel+1142) (entry.toState s 4276) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput (prepare.res.toState s))
-      (fun r : Execution => r.charge 1740 2) <$>
+      (fun r : Execution => r.charge 1741 2) <$>
         execute ShrincsMachine.signImage fuel (writeHash (prepare.res.toState s) answer)) := by
   have h0 : (prepare.res.toState s).getReg .x5 = 0 := rfl
   have h10 : (prepare.res.toState s).getReg .x10 = 16776424 := rfl
@@ -36,7 +36,7 @@ theorem execute_hash_frame (s : MachineState) (fuel : Nat) :
   have hb : (hashInput (prepare.res.toState s)).blocks = 2 := by
     simp only [hashInput, Query.blocks, h11]
     decide
-  rw [show fuel+1141 = (fuel+1)+1140 by omega, (prepare_steps s).execute,
+  rw [show fuel+1142 = (fuel+1)+1141 by omega, (prepare_steps s).execute,
     execute_hash _ (prepare_fetch s) h0 hv]
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 
@@ -45,7 +45,7 @@ def answer (hash : Hash) (s : MachineState) : BitVec 256 :=
 def result (hash : Hash) (s : MachineState) : MachineState :=
   writeHash (prepare.res.toState s) (answer hash s)
 
-theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 4492 := rfl
+theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 4500 := rfl
 
 theorem result_stack (hash : Hash) (s : MachineState) : (result hash s).getReg .x2 = 16776128 := rfl
 

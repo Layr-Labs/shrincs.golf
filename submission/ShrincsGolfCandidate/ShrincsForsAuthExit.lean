@@ -8,14 +8,14 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-def epilogueCode : List (BitVec 32) := ShrincsMachine.verifyImage.code.drop 295 |>.take 7
-shrincs_block epilogue := symRun {} epilogueCode 5276 7
+def epilogueCode : List (BitVec 32) := ShrincsMachine.verifyImage.code.drop 288 |>.take 7
+shrincs_block epilogue := symRun {} epilogueCode 5248 7
 
-private theorem epilogue_code : CodeAt ShrincsMachine.verifyImage 5276 epilogueCode := by
+private theorem epilogue_code : CodeAt ShrincsMachine.verifyImage 5248 epilogueCode := by
   unfold CodeAt epilogueCode
   decide
 
-theorem epilogue_steps (s : MachineState) (hp : s.pc = 5276)
+theorem epilogue_steps (s : MachineState) (hp : s.pc = 5248)
     (hsp : s.getReg .x2 = 16776000) :
     Steps ShrincsMachine.verifyImage s 7 7 (epilogue.res.toState s) := by
   apply symRun_sound epilogue epilogue_code s hp
@@ -54,7 +54,7 @@ theorem untouched_of_kept (i : Fin 13) (hi : kept i = false) :
     | (unfold ShrincsForsAuthIteration.untouchedReg; simp [savedReg])
 
 theorem returned_pc (s : MachineState) (hsp : s.getReg .x2 = 16776000)
-    (hret : s.getMem 16776280#64 = 4588) : (epilogue.res.toState s).pc = 4588 := by
+    (hret : s.getMem 16776280#64 = 4580) : (epilogue.res.toState s).pc = 4580 := by
   simp [Result.toState, SymState.toState, epilogue.res, RegFile.get, E.eval, BinOp.eval, hsp, hret]
 
 theorem restored_stack (s : MachineState) (hsp : s.getReg .x2 = 16776000) :
@@ -65,7 +65,7 @@ theorem preserved_node (s : MachineState) :
     (epilogue.res.toState s).getReg .x10 = s.getReg .x10 ∧
     (epilogue.res.toState s).getReg .x11 = s.getReg .x11 := ⟨rfl, rfl⟩
 
-theorem execute_exit (s : MachineState) (hp : s.pc = 5276)
+theorem execute_exit (s : MachineState) (hp : s.pc = 5248)
     (hsp : s.getReg .x2 = 16776000) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel+7) s =
       (fun r : Execution => r.charge 7 0) <$>

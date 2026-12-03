@@ -46,12 +46,12 @@ theorem caller_registers (hash : Hash) (s : MachineState) (base : Nat)
     exact setup_saved s i hk
 
 private theorem returned_pc9 (s : MachineState) (hsp : s.getReg .x2 = 16776000)
-    (hret : s.getMem 16776280#64 = 4780) : (epilogue.res.toState s).pc = 4780 := by
+    (hret : s.getMem 16776280#64 = 4760) : (epilogue.res.toState s).pc = 4760 := by
   simp [Result.toState, SymState.toState, epilogue.res, RegFile.get, E.eval, BinOp.eval, hsp, hret]
 
 theorem caller_pc (hash : Hash) (s : MachineState) (base : Nat)
-    (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hret : s.getReg .x1 = 4780) :
-    (epilogue.res.toState (completed hash s)).pc = 4780 := by
+    (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hret : s.getReg .x1 = 4760) :
+    (epilogue.res.toState (completed hash s)).pc = 4760 := by
   apply returned_pc9 _ (completed_invariant hash s base hptr).stack
   exact (walk_saved hash 9 (ShrincsXmssAuthSetup.setup.res.toState s) ⟨17, by decide⟩).trans
     ((setup_saved s ⟨12, by decide⟩ rfl).trans hret)

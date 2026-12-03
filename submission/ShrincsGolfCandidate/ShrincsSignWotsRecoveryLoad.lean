@@ -10,13 +10,13 @@ set_option maxHeartbeats 2000000
 def entry (i : Fin 35) : SymState :=
   let regs := RegFile.init.set .x2 (.c 16776128)
   { SymState.init with regs := regs.set .x19 (.c (BitVec.ofNat 64 i.val)) }
-shrincs_block firstLoad := pathRun {} ShrincsMachine.signImage 5756 10 5716 (entry ⟨0, by decide⟩)
+shrincs_block firstLoad := pathRun {} ShrincsMachine.signImage 5764 10 5724 (entry ⟨0, by decide⟩)
 
 def result (i : Fin 35) : Result :=
-  (pathRun {} ShrincsMachine.signImage 5756 10 5716 (entry i)).getD firstLoad.res
+  (pathRun {} ShrincsMachine.signImage 5764 10 5724 (entry i)).getD firstLoad.res
 
 theorem computed (i : Fin 35) :
-    pathRun {} ShrincsMachine.signImage 5756 10 5716 (entry i) = some (result i) := by
+    pathRun {} ShrincsMachine.signImage 5764 10 5724 (entry i) = some (result i) := by
   fin_cases i <;> rfl
 
 theorem obligation_list (i : Fin 35) : (result i).st.obl =
@@ -38,15 +38,15 @@ theorem obligations (s : MachineState) (i : Fin 35)
 
 theorem load_steps (s : MachineState) (i : Fin 35)
     (hb : (s.getReg .x21).toNat+560 ≤ 6000) (ha : (s.getReg .x21).toNat % 8 = 0) :
-    Steps ShrincsMachine.signImage ((entry i).toState s 5716) 10 10 ((result i).toState s) := by
-  have h := (pathRun_sound {} ShrincsMachine.signImage 5756 s _ _ _ _ (computed i)
+    Steps ShrincsMachine.signImage ((entry i).toState s 5724) 10 10 ((result i).toState s) := by
+  have h := (pathRun_sound {} ShrincsMachine.signImage 5764 s _ _ _ _ (computed i)
     ((Oblig.all_iff s _).mp (obligations s i hb ha))).1
   have hn : (result i).steps = 10 ∧ (result i).cycles = 10 := by fin_cases i <;> exact ⟨rfl, rfl⟩
   rw [hn.1, hn.2] at h
   exact h
 
 theorem parameters (s : MachineState) (i : Fin 35) :
-    ((result i).toState s).pc = 5756 ∧
+    ((result i).toState s).pc = 5764 ∧
     ((result i).toState s).getReg .x19 = BitVec.ofNat 64 i.val ∧
     ((result i).toState s).getReg .x20 = BitVec.ofNat 64 (16*i.val) ∧
     ((result i).toState s).getReg .x12 = 14 ∧

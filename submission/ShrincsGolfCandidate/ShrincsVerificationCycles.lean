@@ -12,8 +12,8 @@ theorem execution (hash : Hash) (message : Message) (pk : PublicKey) (sig : Byte
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage CYCLE_LIMIT
       (initialState ShrincsMachine.submission .verify (message, pk, sig))) =
       ShrincsVerifyTerminal.result hash message pk sig := by
-  have h := ShrincsVerifyTerminal.execute_loaded hash message pk sig (CYCLE_LIMIT-2359166)
-  rw [Nat.sub_add_cancel (by decide : 2359166 ≤ CYCLE_LIMIT)] at h
+  have h := ShrincsVerifyTerminal.execute_loaded hash message pk sig (CYCLE_LIMIT-2359145)
+  rw [Nat.sub_add_cancel (by decide : 2359145 ≤ CYCLE_LIMIT)] at h
   exact h
 
 theorem run_bounds (hash : Hash) (input : Input ShrincsMachine.submission.sizes .verify) :

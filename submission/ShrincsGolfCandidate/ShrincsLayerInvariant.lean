@@ -19,7 +19,7 @@ structure Invariant (i : Nat) (s : MachineState) : Prop where
   count : s.getReg .x26 = 35
 
 theorem entry_eq (s : MachineState) (i : Fin 5) (hs : Invariant i.val s)
-    (hp : s.pc = 4812) : (ShrincsLayerPrepare.entry i).toState s 4812 = s := by
+    (hp : s.pc = 4792) : (ShrincsLayerPrepare.entry i).toState s 4792 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first
@@ -38,9 +38,9 @@ theorem returned_stack (hash : Hash) (s : MachineState) (i : Fin 5) :
   exact ShrincsForsAuthExit.restored_stack _ hi.stack
 
 private theorem advance_entry_eq (s : MachineState) (i : Fin 5)
-    (hp : s.pc = 4780) (hsp : s.getReg .x2 = 16776288)
+    (hp : s.pc = 4760) (hsp : s.getReg .x2 = 16776288)
     (hl : s.getReg .x18 = BitVec.ofNat 64 i.val) :
-    (ShrincsLayerAdvance.entry i).toState s 4780 = s := by
+    (ShrincsLayerAdvance.entry i).toState s 4760 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hsp.symm | exact hl.symm | rfl

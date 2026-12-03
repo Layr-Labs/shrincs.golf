@@ -10,17 +10,17 @@ set_option maxHeartbeats 500000
 def entry (d : Fin 16) : SymState :=
   let regs := RegFile.init.set .x12 (.c 14)
   { SymState.init with regs := regs.set .x25 (.c (BitVec.ofNat 64 d.val)) }
-def stop (d : Fin 16) : Word := if d.val = 15 then 5696 else 5760
-shrincs_block first := pathRun {} ShrincsMachine.signImage 5760 1 5756 (entry 0)
+def stop (d : Fin 16) : Word := if d.val = 15 then 5704 else 5768
+shrincs_block first := pathRun {} ShrincsMachine.signImage 5768 1 5764 (entry 0)
 def branch (d : Fin 16) : Result :=
-  (pathRun {} ShrincsMachine.signImage (stop d) 1 5756 (entry d)).getD first.res
+  (pathRun {} ShrincsMachine.signImage (stop d) 1 5764 (entry d)).getD first.res
 
 theorem computed (d : Fin 16) :
-    pathRun {} ShrincsMachine.signImage (stop d) 1 5756 (entry d) = some (branch d) := by
+    pathRun {} ShrincsMachine.signImage (stop d) 1 5764 (entry d) = some (branch d) := by
   fin_cases d <;> rfl
 
 theorem branch_steps (s : MachineState) (d : Fin 16) :
-    Steps ShrincsMachine.signImage ((entry d).toState s 5756) 1 1 ((branch d).toState s) := by
+    Steps ShrincsMachine.signImage ((entry d).toState s 5764) 1 1 ((branch d).toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage (stop d) s _ _ _ _ (computed d)
     ((Oblig.all_iff s (branch d).st.obl).mp (by fin_cases d <;> exact True.intro))).1
   have hc : (branch d).steps = 1 ∧ (branch d).cycles = 1 := by
@@ -30,16 +30,16 @@ theorem branch_steps (s : MachineState) (d : Fin 16) :
 theorem branch_pc (s : MachineState) (d : Fin 16) : ((branch d).toState s).pc = stop d := by
   fin_cases d <;> rfl
 
-theorem entry_eq (s : MachineState) (d : Fin 16) (hp : s.pc = 5756)
+theorem entry_eq (s : MachineState) (d : Fin 16) (hp : s.pc = 5764)
     (hd : s.getReg .x25 = BitVec.ofNat 64 d.val) (ht : s.getReg .x12 = 14) :
-    (entry d).toState s 5756 = s := by
+    (entry d).toState s 5764 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hd.symm | exact ht.symm | rfl
   · exact hp.symm
 
-def exitCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 432 |>.take 1
-shrincs_block exitChain := symRun {} exitCode 5824 1
-private theorem exit_steps (s : MachineState) (hp : s.pc = 5824) :
+def exitCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 434 |>.take 1
+shrincs_block exitChain := symRun {} exitCode 5832 1
+private theorem exit_steps (s : MachineState) (hp : s.pc = 5832) :
     Steps ShrincsMachine.signImage s 1 1 (exitChain.res.toState s) := by
   apply symRun_sound exitChain (by unfold CodeAt exitCode; decide) s hp
   exact True.intro
@@ -48,8 +48,8 @@ def completed (hash : Hash) (s : MachineState) (d : Fin 16) : MachineState :=
   ShrincsSignWotsRecoveryChainLoop.run hash (15-d.val) ((branch d).toState s)
 def result (hash : Hash) (s : MachineState) (d : Fin 16) : MachineState :=
   if d.val = 15 then (branch d).toState s else exitChain.res.toState (completed hash s d)
-def steps (d : Fin 16) : Nat := if d.val = 15 then 1 else 807*(15-d.val)+2
-def cycles (d : Fin 16) : Nat := if d.val = 15 then 1 else 1106*(15-d.val)+2
+def steps (d : Fin 16) : Nat := if d.val = 15 then 1 else 177*(15-d.val)+2
+def cycles (d : Fin 16) : Nat := if d.val = 15 then 1 else 476*(15-d.val)+2
 
 theorem bounds (d : Fin 16) : steps d ≤ 12107 ∧ cycles d ≤ 16592 := by
   have := d.isLt
@@ -65,7 +65,7 @@ theorem initial_invariant (s : MachineState) (d : Fin 16)
   · fin_cases d <;> exact hl
 
 theorem result_pc (hash : Hash) (s : MachineState) (d : Fin 16) :
-    (result hash s d).pc = 5696 := by
+    (result hash s d).pc = 5704 := by
   unfold result
   split
   · rename_i h
@@ -74,7 +74,7 @@ theorem result_pc (hash : Hash) (s : MachineState) (d : Fin 16) :
   · rfl
 
 theorem execute_body (hash : Hash) (s : MachineState) (d : Fin 16)
-    (hp : s.pc = 5756) (hd : s.getReg .x25 = BitVec.ofNat 64 d.val)
+    (hp : s.pc = 5764) (hd : s.getReg .x25 = BitVec.ofNat 64 d.val)
     (ht : s.getReg .x12 = 14) (hsp : s.getReg .x2 = 16776128) (hl : s.getReg .x27 = 15)
     (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+steps d) s) =
@@ -85,22 +85,22 @@ theorem execute_body (hash : Hash) (s : MachineState) (d : Fin 16)
   by_cases hz : d.val = 15
   · simp only [steps, cycles, result, hz, if_true, Nat.sub_self, hs, evalWithAnswerFn_map]
   · have hi := initial_invariant s d hsp hl
-    have hb : ((branch d).toState s).pc = 5760 := by
+    have hb : ((branch d).toState s).pc = 5768 := by
       rw [branch_pc]; exact if_neg hz
     have hc := ShrincsSignWotsRecoveryChainLoop.execute_loop hash ((branch d).toState s)
       (15-d.val) d.val 15 (by have := d.isLt; omega) hi hb (fuel+1)
-    have hx : (completed hash s d).pc = 5824 := by
+    have hx : (completed hash s d).pc = 5832 := by
       have hh := ShrincsSignWotsRecoveryChainLoop.pc hash ((branch d).toState s)
         (15-d.val) d.val 15 (by have := d.isLt; omega) (by have := d.isLt; omega) hi
       change (ShrincsSignWotsRecoveryChainLoop.run hash (15-d.val) ((branch d).toState s)).pc =
-        (if d.val+(15-d.val) = 15 then 5824 else 5760) at hh
+        (if d.val+(15-d.val) = 15 then 5832 else 5768) at hh
       simpa only [completed, show d.val+(15-d.val) = 15 by have := d.isLt; omega, if_true] using hh
     simp only [steps, cycles, result, hz, if_false]
-    rw [show fuel+(807*(15-d.val)+2) = ((fuel+1)+807*(15-d.val))+1 by omega, hs]
+    rw [show fuel+(177*(15-d.val)+2) = ((fuel+1)+177*(15-d.val))+1 by omega, hs]
     simp only [evalWithAnswerFn_map]
     rw [hc]
     change ((evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1)
-      (completed hash s d))).charge (1106*(15-d.val)) (15-d.val)).charge 1 0 = _
+      (completed hash s d))).charge (476*(15-d.val)) (15-d.val)).charge 1 0 = _
     rw [(exit_steps (completed hash s d) hx).execute]
     simp only [evalWithAnswerFn_map, charge_charge, Nat.zero_add, Nat.add_zero]
     congr 1

@@ -14,7 +14,7 @@ def entry : SymState :=
   { SymState.init with regs := ((RegFile.init.set .x2 (.c 16776288)).set .x20 (.c 0)).set .x21 (.c 0) }
 shrincs_block firstLeaf := pathRun {} ShrincsMachine.verifyImage 0 2000 4472 entry
 theorem first_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 4472) 176 176
+    Steps ShrincsMachine.verifyImage (entry.toState s 4472) 175 175
       (firstLeaf.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _
     firstLeaf (by simp [firstLeaf.res, Oblig.holds])).1

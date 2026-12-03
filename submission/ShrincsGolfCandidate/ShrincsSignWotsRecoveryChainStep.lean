@@ -7,14 +7,14 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def advanceCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 428 |>.take 4
-shrincs_block advance := symRun {} advanceCode 5808 4
+def advanceCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 430 |>.take 4
+shrincs_block advance := symRun {} advanceCode 5816 4
 
-private theorem advance_code : CodeAt ShrincsMachine.signImage 5808 advanceCode := by
+private theorem advance_code : CodeAt ShrincsMachine.signImage 5816 advanceCode := by
   unfold CodeAt advanceCode
   decide
 
-theorem advance_steps (s : MachineState) (hp : s.pc = 5808)
+theorem advance_steps (s : MachineState) (hp : s.pc = 5816)
     (hsp : s.getReg .x2 = 16776128) :
     Steps ShrincsMachine.signImage s 4 4 (advance.res.toState s) := by
   apply symRun_sound advance advance_code s hp
@@ -28,7 +28,7 @@ theorem advance_counter (s : MachineState) (i : Fin 15)
   rw [hc]
   fin_cases i <;> rfl
 
-def nextPc (i d : Nat) : Word := if i+1 = d then 5824 else 5760
+def nextPc (i d : Nat) : Word := if i+1 = d then 5832 else 5768
 
 theorem advance_pc (s : MachineState) (i : Fin 15) (d : Fin 16)
     (hc : s.getReg .x25 = BitVec.ofNat 64 i.val)
@@ -44,25 +44,25 @@ def afterHash (s : MachineState) (a : BitVec 256) : MachineState :=
 def next (s : MachineState) (a : BitVec 256) : MachineState :=
   advance.res.toState (afterHash s a)
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 5760)
+private theorem entry_eq (s : MachineState) (hp : s.pc = 5768)
     (hsp : s.getReg .x2 = 16776128) :
-    ShrincsSignWotsRecoveryChainHash.entry.toState s 5760 = s := by
+    ShrincsSignWotsRecoveryChainHash.entry.toState s 5768 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
-theorem execute_step (s : MachineState) (hp : s.pc = 5760)
+theorem execute_step (s : MachineState) (hp : s.pc = 5768)
     (hsp : s.getReg .x2 = 16776128) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+807) s = (do
+    execute ShrincsMachine.signImage (fuel+177) s = (do
       let answer ← OracleSpec.query (spec := HashSpec) (query s)
-      (fun r : Execution => r.charge 1106 1) <$>
+      (fun r : Execution => r.charge 476 1) <$>
         execute ShrincsMachine.signImage fuel (next s answer)) := by
   have hh := ShrincsSignWotsRecoveryChainHash.execute_chain_hash s (fuel+4)
   rw [entry_eq s hp hsp] at hh
   have ha (a : BitVec 256) :=
     (advance_steps (afterHash s a) (ShrincsSignWotsRecoveryChainHash.returned_pc s a)
       (ShrincsSignWotsRecoveryChainHash.returned_stack s a)).execute fuel
-  rw [show fuel+807 = (fuel+4)+803 by omega, hh]
+  rw [show fuel+177 = (fuel+4)+173 by omega, hh]
   simp only [afterHash] at ha
   simp only [ha, Functor.map_map, charge_charge]
   rfl

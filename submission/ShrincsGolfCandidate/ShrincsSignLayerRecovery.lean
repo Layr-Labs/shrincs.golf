@@ -19,7 +19,7 @@ def auth (hash : Hash) (layer : Fin 4) (s : MachineState) : ShrincsSignAuthCost.
 def result (hash : Hash) (layer : Fin 4) (s : MachineState) : MachineState :=
   ShrincsSignLayerNext.result (ShrincsSignXmssRecovery.result hash (wots hash layer s).state)
 
-theorem branched_pc (layer : Fin 4) (s : MachineState) : (branched layer s).pc = 5584 := by
+theorem branched_pc (layer : Fin 4) (s : MachineState) : (branched layer s).pc = 5592 := by
   rw [branched, ShrincsSignLayerControl.branch_pc]
   exact if_neg (by have := layer.isLt; dsimp only [current]; omega)
 
@@ -79,17 +79,17 @@ theorem execute_wots (hash : Hash) (layer : Fin 4) (s : MachineState)
   exact (congrArg (fun r : Execution => r.charge 2 0) hj).trans (combine_prepare _ _ _)
 
 private theorem combine_root (r : Execution) (c : Nat) :
-    (r.charge 20 0).charge (c+11005) 19 = r.charge (c+11025) 19 := by
+    (r.charge 20 0).charge (c+6143) 19 = r.charge (c+6163) 19 := by
   simp only [charge_charge, Nat.add_zero]
 
 theorem execute_root (hash : Hash) (layer : Fin 4) (s : MachineState)
-    (hs : Context (current layer) s) (hp : s.pc = 5112)
+    (hs : Context (current layer) s) (hp : s.pc = 5120)
     (hptr : s.getReg .x21 = BitVec.ofNat 64 (2480+704*layer.val)) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+17899) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+13037) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
         (fuel+9873-(ShrincsSignXmssRecovery.trace hash s).steps)
         (ShrincsSignLayerNext.result (ShrincsSignXmssRecovery.result hash s)))).charge
-        ((ShrincsSignXmssRecovery.trace hash s).cycles+11025) 19 := by
+        ((ShrincsSignXmssRecovery.trace hash s).cycles+6163) 19 := by
   have ht := ShrincsSignAuthCost.walk_bounds hash 9
     (ShrincsSignXmssAuthSetup.setup.res.toState (ShrincsSignXmssRecovery.called hash s))
   change (ShrincsSignXmssRecovery.trace hash s).steps ≤ 9873 ∧ _ at ht
@@ -98,33 +98,33 @@ theorem execute_root (hash : Hash) (layer : Fin 4) (s : MachineState)
     (ShrincsSignXmssRecovery.result_pc hash s (current layer) hptr)
     (ShrincsSignXmssRecovery.result_stack hash s (current layer) hptr)).execute
       (fuel+9873-(ShrincsSignXmssRecovery.trace hash s).steps)
-  rw [show fuel+20+17879 = fuel+17899 by omega] at hr
+  rw [show fuel+20+13017 = fuel+13037 by omega] at hr
   rw [show fuel+20+9873-(ShrincsSignXmssRecovery.trace hash s).steps =
     (fuel+9873-(ShrincsSignXmssRecovery.trace hash s).steps)+20 by omega] at hr
   have he := congrArg (evalWithAnswerFn hash) hn
   simp only [evalWithAnswerFn_map] at he
-  exact hr.trans ((congrArg (fun r : Execution => r.charge ((ShrincsSignXmssRecovery.trace hash s).cycles+11005) 19) he).trans
+  exact hr.trans ((congrArg (fun r : Execution => r.charge ((ShrincsSignXmssRecovery.trace hash s).cycles+6143) 19) he).trans
     (combine_root _ _))
 
 private theorem combine_recovery (r : Execution) (w a b : Nat) :
-    (r.charge (a+11025) 19).charge (w+195) b = r.charge (w+a+11220) (b+19) := by
+    (r.charge (a+6163) 19).charge (w+195) b = r.charge (w+a+6358) (b+19) := by
   simp only [charge_charge]
   congr 1
   omega
 
 theorem execute_recovery (hash : Hash) (layer : Fin 4) (s : MachineState)
     (hs : Signed (current layer) s) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+443344) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+438482) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
         (fuel+425250-(wots hash layer s).steps+9873-(auth hash layer s).steps)
         (result hash layer s))).charge
-        ((wots hash layer s).cycles+(auth hash layer s).cycles+11220) ((wots hash layer s).blocks+19) := by
+        ((wots hash layer s).cycles+(auth hash layer s).cycles+6358) ((wots hash layer s).blocks+19) := by
   have ht := (ShrincsSignWotsRecoveryLoop.all_bounds hash (prepared layer s)).1
   change (wots hash layer s).steps ≤ 425250 at ht
-  have hw := execute_wots hash layer s hs (fuel+17899)
-  rw [show fuel+17899+425445 = fuel+443344 by omega] at hw
-  rw [show fuel+17899+425250-(wots hash layer s).steps =
-    (fuel+425250-(wots hash layer s).steps)+17899 by omega] at hw
+  have hw := execute_wots hash layer s hs (fuel+13037)
+  rw [show fuel+13037+425445 = fuel+438482 by omega] at hw
+  rw [show fuel+13037+425250-(wots hash layer s).steps =
+    (fuel+425250-(wots hash layer s).steps)+13037 by omega] at hw
   have hr := execute_root hash layer (wots hash layer s).state (wots_context hash layer s hs)
     (ShrincsSignWotsRecoveryLoop.pc hash 35 0 _ (by decide) (by decide) (prepared_invariant layer s hs))
     (wots_pointer hash layer s hs) (fuel+425250-(wots hash layer s).steps)

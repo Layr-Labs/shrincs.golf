@@ -34,18 +34,18 @@ theorem result_signed (hash : Hash) (layer : Fin 5) (s : MachineState) (hs : Inv
   exact hp.trans (ShrincsSignLayerInvariant.decode_pointer layer _ (ShrincsSignLayerInvariant.siblings hash layer s hs))
 
 private theorem combine_charge (r : Execution) (c b : Nat) :
-    ((r.charge c b).charge 194 0).charge 322862630 291772 = r.charge (c+322862824) (b+291772) := by
+    ((r.charge c b).charge 194 0).charge 139740928 291772 = r.charge (c+139741122) (b+291772) := by
   simp only [charge_charge]
   congr 1 <;> omega
 
 theorem execute_signing (hash : Hash) (layer : Fin 5) (s : MachineState)
     (hs : Invariant layer s) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236071612) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+52949910) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
         (fuel+453215-(trace hash layer s).steps) (trace hash layer s).state)).charge
-        ((trace hash layer s).cycles+322862824) ((trace hash layer s).blocks+291772) := by
+        ((trace hash layer s).cycles+139741122) ((trace hash layer s).blocks+291772) := by
   have hc := ShrincsSignXmssSiblingLoop.execute_nine hash layer s hs.siblings (fuel+453409)
-  rw [show fuel+453409+235618203 = fuel+236071612 by omega] at hc
+  rw [show fuel+453409+52496501 = fuel+52949910 by omega] at hc
   have hi := ShrincsSignXmssSiblingLoop.end_invariant hash layer 9 0 s (by decide) hs.siblings
   have hdEnd : (siblings hash layer s).getReg .x20 = 16776457 := by
     have h : (siblings hash layer s).getReg .x20 = s.getReg .x20 := by
@@ -62,7 +62,7 @@ theorem execute_signing (hash : Hash) (layer : Fin 5) (s : MachineState)
         (trace hash layer s).cycles (trace hash layer s).blocks).charge 194 0 := by
     rw [show fuel+453409 = (fuel+453215)+194 by omega, hd, evalWithAnswerFn_map]
     exact congrArg (fun r : Execution => r.charge 194 0) hw
-  exact hc.trans ((congrArg (fun r : Execution => r.charge 322862630 291772) hj).trans (combine_charge _ _ _))
+  exact hc.trans ((congrArg (fun r : Execution => r.charge 139740928 291772) hj).trans (combine_charge _ _ _))
 
 end ShrincsGolfCandidate.ShrincsSignLayerSigning
 #print axioms ShrincsGolfCandidate.ShrincsSignLayerSigning.execute_signing

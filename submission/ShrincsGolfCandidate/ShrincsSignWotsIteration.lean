@@ -18,11 +18,11 @@ def result (hash : Hash) (s : MachineState) (i : Fin 35)
 
 def steps (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776424+i.val))).toNat ≤ 15) : Nat :=
-  ShrincsSignWotsChainBody.steps (digit s i hd)+814
+  ShrincsSignWotsChainBody.steps (digit s i hd)+184
 
 def cycles (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776424+i.val))).toNat ≤ 15) : Nat :=
-  1113+ShrincsSignWotsChainBody.cycles (digit s i hd)
+  483+ShrincsSignWotsChainBody.cycles (digit s i hd)
 
 def blocks (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776424+i.val))).toNat ≤ 15) : Nat := 1+(digit s i hd).val
@@ -50,7 +50,7 @@ theorem chain_pointer (hash : Hash) (s : MachineState) (i : Fin 35)
 
 theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776424+i.val))).toNat ≤ 15)
-    (hp : s.pc = 5436) (hsp : s.getReg .x2 = 16776128)
+    (hp : s.pc = 5444) (hsp : s.getReg .x2 = 16776128)
     (hc : s.getReg .x19 = BitVec.ofNat 64 i.val) (hb : s.getReg .x23 = 16776424)
     (hl : s.getReg .x26 = 35) (hptr : (s.getReg .x21).toNat+560 ≤ 6000)
     (halign : (s.getReg .x21).toNat % 8 = 0) (fuel : Nat) :
@@ -58,7 +58,7 @@ theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 35)
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s i hd))).charge
         (cycles s i hd) (blocks s i hd) := by
   have he := ShrincsSignWotsSigningChain.execute_chain hash s i hd hp hsp hc hb (fuel+6)
-  rw [show fuel+steps s i hd = (fuel+6)+ShrincsSignWotsChainBody.steps (digit s i hd)+808 by
+  rw [show fuel+steps s i hd = (fuel+6)+ShrincsSignWotsChainBody.steps (digit s i hd)+178 by
     dsimp only [steps]; omega, he]
   have hc' : (chain hash s i hd).getReg .x19 = BitVec.ofNat 64 i.val := by
     have h : (chain hash s i hd).getReg .x19 = s.getReg .x19 := by
@@ -73,11 +73,11 @@ theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 35)
     (by rw [hp']; exact hptr) (by rw [hp']; exact halign)).execute fuel
   rw [ShrincsSignWotsStore.entry_eq (chain hash s i hd) i (ShrincsSignWotsSigningChain.result_pc hash s i hd) hc' hl'] at hs
   change (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+6) (chain hash s i hd))).charge
-    (1107+ShrincsSignWotsChainBody.cycles (digit s i hd)) (1+(digit s i hd).val) = _
+    (477+ShrincsSignWotsChainBody.cycles (digit s i hd)) (1+(digit s i hd).val) = _
   rw [hs]
   simp only [evalWithAnswerFn_map, charge_charge, Nat.add_zero]
   change (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s i hd))).charge
-    (1107+ShrincsSignWotsChainBody.cycles (digit s i hd)+6) (blocks s i hd) = _
+    (477+ShrincsSignWotsChainBody.cycles (digit s i hd)+6) (blocks s i hd) = _
   congr 1
   dsimp only [cycles]
   omega

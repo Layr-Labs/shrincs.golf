@@ -10,16 +10,16 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-shrincs_block call0 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 0)
-shrincs_block call1 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 1)
-shrincs_block call2 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 2)
-shrincs_block call3 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 3)
-shrincs_block call4 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 4)
-shrincs_block call5 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 5)
-shrincs_block call6 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 6)
-shrincs_block call7 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 7)
-shrincs_block call8 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 8)
-shrincs_block call9 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 9)
+shrincs_block call0 := pathRun {} ShrincsMachine.signImage 6188 50 4892 (entry 0)
+shrincs_block call1 := pathRun {} ShrincsMachine.signImage 6188 50 4892 (entry 1)
+shrincs_block call2 := pathRun {} ShrincsMachine.signImage 6188 50 4892 (entry 2)
+shrincs_block call3 := pathRun {} ShrincsMachine.signImage 6188 50 4892 (entry 3)
+shrincs_block call4 := pathRun {} ShrincsMachine.signImage 6188 50 4892 (entry 4)
+shrincs_block call5 := pathRun {} ShrincsMachine.signImage 6188 50 4892 (entry 5)
+shrincs_block call6 := pathRun {} ShrincsMachine.signImage 6188 50 4892 (entry 6)
+shrincs_block call7 := pathRun {} ShrincsMachine.signImage 6188 50 4892 (entry 7)
+shrincs_block call8 := pathRun {} ShrincsMachine.signImage 6188 50 4892 (entry 8)
+shrincs_block call9 := pathRun {} ShrincsMachine.signImage 6188 50 4892 (entry 9)
 
 def callHash (j : Fin 10) : Result :=
   match j.val with

@@ -9,7 +9,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 200000
 
-shrincs_block beforeDigits := pathRun {} ShrincsMachine.signImage 5368 1000 5296 ShrincsSignWotsDecode.entry
+shrincs_block beforeDigits := pathRun {} ShrincsMachine.signImage 5376 1000 5304 ShrincsSignWotsDecode.entry
 shrincs_expr checksumExpr := beforeDigits.res.st.regs.get .x10
 
 def byteWord (s : MachineState) (i : Nat) : Word :=

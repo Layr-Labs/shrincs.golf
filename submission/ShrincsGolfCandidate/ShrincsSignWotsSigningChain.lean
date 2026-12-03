@@ -32,10 +32,10 @@ theorem selected_digit (hash : Hash) (s : MachineState) (i : Fin 35)
 
 theorem selected_pc (hash : Hash) (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776424+i.val))).toNat ≤ 15) :
-    (selected hash s i).pc = if (digit s i hd).val = 0 then 5412 else 5504 := by
+    (selected hash s i).pc = if (digit s i hd).val = 0 then 5420 else 5512 := by
   have h := ShrincsSignWotsSelect.pc (secret hash s) i
   rw [← ShrincsSignWotsSelect.loaded_digit] at h
-  change (selected hash s i).pc = if (selected hash s i).getReg .x20 = 0 then 5412 else 5504 at h
+  change (selected hash s i).pc = if (selected hash s i).getReg .x20 = 0 then 5420 else 5512 at h
   rw [selected_digit hash s i hd] at h
   have he : (BitVec.ofNat 64 (digit s i hd).val = (0 : Word)) ↔ (digit s i hd).val = 0 := by
     have := (digit s i hd).isLt
@@ -48,8 +48,8 @@ theorem selected_stack (hash : Hash) (s : MachineState) (i : Fin 35) :
     (selected hash s i).getReg .x2 = 16776128 := by
   fin_cases i <;> rfl
 
-private theorem secret_entry (s : MachineState) (hp : s.pc = 5436)
-    (hsp : s.getReg .x2 = 16776128) : ShrincsSignWotsSecret.entry.toState s 5436 = s := by
+private theorem secret_entry (s : MachineState) (hp : s.pc = 5444)
+    (hsp : s.getReg .x2 = 16776128) : ShrincsSignWotsSecret.entry.toState s 5444 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
@@ -61,21 +61,21 @@ private theorem secret_base (hash : Hash) (s : MachineState) :
 
 theorem execute_chain (hash : Hash) (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776424+i.val))).toNat ≤ 15)
-    (hp : s.pc = 5436) (hsp : s.getReg .x2 = 16776128)
+    (hp : s.pc = 5444) (hsp : s.getReg .x2 = 16776128)
     (hc : s.getReg .x19 = BitVec.ofNat 64 i.val) (hb : s.getReg .x23 = 16776424)
     (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage
-      (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+808) s) =
+      (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+178) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s i hd))).charge
-        (1107+ShrincsSignWotsChainBody.cycles (digit s i hd)) (1+(digit s i hd).val) := by
+        (477+ShrincsSignWotsChainBody.cycles (digit s i hd)) (1+(digit s i hd).val) := by
   have he := ShrincsSignWotsSecret.execute_secret s
     (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+5)
   rw [secret_entry s hp hsp] at he
-  rw [show fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+808 =
-    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+5)+803 by omega, he]
+  rw [show fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+178 =
+    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+5)+173 by omega, he]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
   change (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+5) (secret hash s))).charge 1102 1 = _
+    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+5) (secret hash s))).charge 472 1 = _
   have hs := (ShrincsSignWotsSelect.steps (secret hash s) i).execute
     (fuel+ShrincsSignWotsChainBody.steps (digit s i hd))
   rw [ShrincsSignWotsSelect.entry_eq (secret hash s) i rfl rfl ((secret_counter hash s).trans hc)
@@ -83,7 +83,7 @@ theorem execute_chain (hash : Hash) (s : MachineState) (i : Fin 35)
   rw [hs]
   simp only [evalWithAnswerFn_map]
   change ((evalWithAnswerFn hash (execute ShrincsMachine.signImage
-    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)) (selected hash s i))).charge 5 0).charge 1102 1 = _
+    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)) (selected hash s i))).charge 5 0).charge 472 1 = _
   rw [ShrincsSignWotsChainBody.execute_body hash _ (digit s i hd)
     (selected_pc hash s i hd) (selected_stack hash s i) (selected_digit hash s i hd)]
   simp only [charge_charge, Nat.zero_add, ← Nat.add_assoc, Nat.reduceAdd]
@@ -91,7 +91,7 @@ theorem execute_chain (hash : Hash) (s : MachineState) (i : Fin 35)
 
 theorem result_pc (hash : Hash) (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776424+i.val))).toNat ≤ 15) :
-    (result hash s i hd).pc = 5412 :=
+    (result hash s i hd).pc = 5420 :=
   ShrincsSignWotsChainBody.result_pc hash _ _ (selected_pc hash s i hd)
 
 end ShrincsGolfCandidate.ShrincsSignWotsSigningChain

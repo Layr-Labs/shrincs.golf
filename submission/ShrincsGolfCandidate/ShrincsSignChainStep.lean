@@ -8,14 +8,14 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def advanceCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 676 |>.take 4
-shrincs_block advance := symRun {} advanceCode 6800 4
+def advanceCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 666 |>.take 4
+shrincs_block advance := symRun {} advanceCode 6760 4
 
-private theorem advance_code : CodeAt ShrincsMachine.signImage 6800 advanceCode := by
+private theorem advance_code : CodeAt ShrincsMachine.signImage 6760 advanceCode := by
   unfold CodeAt advanceCode
   decide
 
-theorem advance_steps (s : MachineState) (depth : Fin 10) (hp : s.pc = 6800)
+theorem advance_steps (s : MachineState) (depth : Fin 10) (hp : s.pc = 6760)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) :
     Steps ShrincsMachine.signImage s 4 4 (advance.res.toState s) := by
   apply symRun_sound advance advance_code s hp
@@ -23,7 +23,7 @@ theorem advance_steps (s : MachineState) (depth : Fin 10) (hp : s.pc = 6800)
     simp [Result.obligs, Oblig.all_iff, advance.res, Oblig.holds, Addr.eval,
       E.eval, hsp, stack, accessValid, rangeValid, MEMORY_BYTES]
 
-def nextPc (i : Fin 15) : Word := if i.val = 14 then 6816 else 6752
+def nextPc (i : Fin 15) : Word := if i.val = 14 then 6776 else 6712
 
 theorem advance_counter (s : MachineState) (i : Fin 15)
     (hc : s.getReg .x24 = BitVec.ofNat 64 i.val) :
@@ -41,18 +41,18 @@ theorem advance_pc (s : MachineState) (i : Fin 15)
 def next (depth : Fin 10) (s : MachineState) (a : BitVec 256) : MachineState :=
   advance.res.toState (ShrincsSignChainCall.returned depth s a)
 
-theorem execute_step (s : MachineState) (depth : Fin 10) (hp : s.pc = 6752)
+theorem execute_step (s : MachineState) (depth : Fin 10) (hp : s.pc = 6712)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+807) s = (do
+    execute ShrincsMachine.signImage (fuel+177) s = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (hashInput ((ShrincsSignChainHelper.frame depth).toState ((ShrincsSignChainCall.callHash depth).toState s)))
-      (fun r : Execution => r.charge 1106 1) <$>
+      (fun r : Execution => r.charge 476 1) <$>
         execute ShrincsMachine.signImage fuel (next depth s answer)) := by
   have ha (a : BitVec 256) :=
     (advance_steps (ShrincsSignChainCall.returned depth s a) depth
       (ShrincsSignChainHelper.returned_pc depth _ a)
       (ShrincsSignChainHelper.returned_stack depth _ a)).execute fuel
-  rw [show fuel+807 = (fuel+4)+803 by omega, ShrincsSignChainCall.execute_call s depth hp hsp]
+  rw [show fuel+177 = (fuel+4)+173 by omega, ShrincsSignChainCall.execute_call s depth hp hsp]
   simp only [ha, Functor.map_map, charge_charge]
   rfl
 

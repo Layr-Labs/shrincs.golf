@@ -9,20 +9,20 @@ set_option maxHeartbeats 8000000
 
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776288) }
-shrincs_block prepare := pathRun {} ShrincsMachine.verifyImage 4940 1000 4660 entry
+shrincs_block prepare := pathRun {} ShrincsMachine.verifyImage 4920 1000 4648 entry
 theorem prepare_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 4660) 202 202 (prepare.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 4940 s _ _ _ _ prepare
+    Steps ShrincsMachine.verifyImage (entry.toState s 4648) 202 202 (prepare.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.verifyImage 4920 s _ _ _ _ prepare
     (by simp [prepare.res, Oblig.holds])).1
 
-theorem entry_eq (s : MachineState) (hp : s.pc = 4660) (hsp : s.getReg .x2 = 16776288) :
-    entry.toState s 4660 = s := by
+theorem entry_eq (s : MachineState) (hp : s.pc = 4648) (hsp : s.getReg .x2 = 16776288) :
+    entry.toState s 4648 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
-theorem execute_prepare (s : MachineState) (hp : s.pc = 4660)
+theorem execute_prepare (s : MachineState) (hp : s.pc = 4648)
     (hsp : s.getReg .x2 = 16776288) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel+202) s =
       (fun r : Execution => r.charge 202 0) <$>
@@ -32,7 +32,7 @@ theorem execute_prepare (s : MachineState) (hp : s.pc = 4660)
   exact he
 
 theorem initial_parameters (s : MachineState) :
-    (prepare.res.toState s).pc = 4940 ∧
+    (prepare.res.toState s).pc = 4920 ∧
     (prepare.res.toState s).getReg .x18 = 0 ∧
     (prepare.res.toState s).getReg .x19 = 0 ∧
     (prepare.res.toState s).getReg .x22 = 16776344 ∧

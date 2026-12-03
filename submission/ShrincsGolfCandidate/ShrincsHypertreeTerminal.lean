@@ -56,7 +56,7 @@ def result (hash : Hash) (s : MachineState) : Execution :=
     cycles := t.cycles+18
     compressions := t.blocks }
 
-private theorem setPC_self (s : MachineState) (h : s.pc = 5040) : s.setPC 5040 = s := by
+private theorem setPC_self (s : MachineState) (h : s.pc = 5016) : s.setPC 5016 = s := by
   apply MachineState.ext' <;> try rfl
   exact h.symm
 
@@ -67,7 +67,7 @@ private theorem finish_charge (e : Exit) (s : MachineState) (c b : Nat) :
   rw [show 10+c+8 = c+18 by omega, Nat.add_zero]
   rfl
 
-theorem execute_terminal (hash : Hash) (s : MachineState) (hp : s.pc = 4660)
+theorem execute_terminal (hash : Hash) (s : MachineState) (hp : s.pc = 4648)
     (hsp : s.getReg .x2 = 16776288) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2211268) s) = result hash s := by
   rw [show fuel+2211268 = (fuel+8)+2211260 by omega,
@@ -77,7 +77,7 @@ theorem execute_terminal (hash : Hash) (s : MachineState) (hp : s.pc = 4660)
   have hb : t.steps ≤ 2211250 := by have hh := ht.1; dsimp only [t]; omega
   have he := ShrincsVerifyExit.execute_exit t.state (fuel+2211250-t.steps)
     (exit_stack hash s)
-  have hp' : t.state.setPC 5040 = t.state :=
+  have hp' : t.state.setPC 5016 = t.state :=
     setPC_self t.state (ShrincsHypertreeEntry.exit_pc hash s)
   rw [hp'] at he
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage

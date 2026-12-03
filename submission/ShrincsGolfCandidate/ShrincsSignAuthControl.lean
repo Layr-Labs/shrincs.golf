@@ -6,14 +6,14 @@ open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 
-def controlCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 742 |>.take 5
-shrincs_block advance := symRun {} controlCode 7064 5
+def controlCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 732 |>.take 5
+shrincs_block advance := symRun {} controlCode 7024 5
 
-private theorem control_code : CodeAt ShrincsMachine.signImage 7064 controlCode := by
+private theorem control_code : CodeAt ShrincsMachine.signImage 7024 controlCode := by
   unfold CodeAt controlCode
   decide
 
-theorem advance_steps (s : MachineState) (hp : s.pc = 7064) :
+theorem advance_steps (s : MachineState) (hp : s.pc = 7024) :
     Steps ShrincsMachine.signImage s 5 5 (advance.res.toState s) := by
   apply symRun_sound advance control_code s hp
   simp [Result.obligs, advance.res, Oblig.all]
@@ -30,11 +30,11 @@ theorem counters (s : MachineState) :
   simp [BitVec.sub_eq_add_neg]
 
 theorem next_pc (s : MachineState) :
-    (advance.res.toState s).pc = if s.getReg .x22 - 1 = 0 then 7144 else 7084 := by
+    (advance.res.toState s).pc = if s.getReg .x22 - 1 = 0 then 7104 else 7044 := by
   simp [advance.res, Result.toState, SymState.toState, E.eval, BinOp.eval, CmpOp.eval,
     BitVec.sub_eq_add_neg]
 
-theorem execute_advance (s : MachineState) (hp : s.pc = 7064) (fuel : Nat) :
+theorem execute_advance (s : MachineState) (hp : s.pc = 7024) (fuel : Nat) :
     execute ShrincsMachine.signImage (fuel + 5) s =
       (fun r : Execution => r.charge 5 0) <$>
         execute ShrincsMachine.signImage fuel (advance.res.toState s) :=
@@ -52,7 +52,7 @@ theorem remaining_nat (s : MachineState) (n : Nat) (hn : 0 < n) (hmax : n ≤ 13
 /-- The loop exits exactly after the last of its remaining levels. -/
 theorem next_pc_count (s : MachineState) (n : Nat) (hn : 0 < n) (hmax : n ≤ 13)
     (hcount : s.getReg .x22 = BitVec.ofNat 64 n) :
-    (advance.res.toState s).pc = if n = 1 then 7144 else 7084 := by
+    (advance.res.toState s).pc = if n = 1 then 7104 else 7044 := by
   rw [next_pc, hcount]
   have heq : (BitVec.ofNat 64 n - 1 = 0) ↔ n = 1 := by
     change (BitVec.ofNat 64 n - BitVec.ofNat 64 1 = 0) ↔ _

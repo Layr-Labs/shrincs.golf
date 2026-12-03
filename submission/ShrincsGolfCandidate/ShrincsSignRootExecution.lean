@@ -20,10 +20,10 @@ theorem return_stack (hash : Hash) (s : MachineState) :
   (ShrincsSignTreeCaller.restores hash 9 0 (by decide) _).sp
 
 theorem execute_root (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236087308)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+52601554)
       (ShrincsSignEntry.setup.res.toState s)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s))).charge
-        323504865 292351 := by
+        140019111 292351 := by
   have h := ShrincsSignTreeExecution.execute_tree hash 9 0 (by decide)
     (ShrincsSignEntry.setup.res.toState s) rfl rfl rfl fuel
   rw [ShrincsSignTreeExecution.root_costs.1, ShrincsSignTreeExecution.root_costs.2.1,
@@ -39,13 +39,13 @@ private theorem compose (hash : Hash) (s0 s1 s2 : MachineState) (k n c b : Nat)
   rw [hs.execute, evalWithAnswerFn_map, ht, charge_charge, Nat.zero_add]
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236087315)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+52601561)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s))).charge
-        323504872 292351 := by
-  have h := compose hash _ _ _ 7 236087308 323504865 292351
+        140019118 292351 := by
+  have h := compose hash _ _ _ 7 52601554 140019111 292351
     (ShrincsSignEntry.setup_steps s) (execute_root hash s) fuel
-  rw [show (fuel+236087308)+7 = fuel+236087315 by omega] at h
+  rw [show (fuel+52601554)+7 = fuel+52601561 by omega] at h
   exact h
 
 end ShrincsGolfCandidate.ShrincsSignRootExecution

@@ -18,14 +18,14 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
 shrincs_block compareRoot :=
-  pathRun {} ShrincsMachine.verifyImage 5064 100 5040 SymState.init
+  pathRun {} ShrincsMachine.verifyImage 5040 100 5016 SymState.init
 
 theorem compare_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (s.setPC 5040) 6 6
+    Steps ShrincsMachine.verifyImage (s.setPC 5016) 6 6
       (compareRoot.res.toState s) := by
-  have h := (pathRun_sound {} ShrincsMachine.verifyImage 5064 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.verifyImage 5040 s _ _ _ _
     compareRoot (by simp [compareRoot.res, Oblig.holds])).1
-  rw [← SymState.toState_setPC SymState.init s s.pc 5040,
+  rw [← SymState.toState_setPC SymState.init s s.pc 5016,
     SymState.init_toState] at h
   exact h
 
@@ -81,9 +81,9 @@ theorem compare_result (s : MachineState) :
   rw [ite_not]
   rfl
 
-shrincs_block haltStub := pathRun {} ShrincsMachine.verifyImage 0 2 5064 SymState.init
+shrincs_block haltStub := pathRun {} ShrincsMachine.verifyImage 0 2 5040 SymState.init
 
-theorem halt_steps (s : MachineState) (hpc : s.pc = 5064) :
+theorem halt_steps (s : MachineState) (hpc : s.pc = 5040) :
     Steps ShrincsMachine.verifyImage s 1 1 (haltStub.res.toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _
     haltStub (by simp [haltStub.res, Oblig.holds])).1
@@ -113,14 +113,14 @@ def terminalState (s : MachineState) : MachineState :=
 arbitrary root values and arbitrary oracle. -/
 theorem execute_exit (s : MachineState) (fuel : Nat)
     (_hsp : s.getReg .x2 = 16776288) :
-    execute ShrincsMachine.verifyImage (fuel + 8) (s.setPC 5040) =
+    execute ShrincsMachine.verifyImage (fuel + 8) (s.setPC 5016) =
       pure { exit := (if s.getReg .x10 = s.getMem 160 ∧ s.getReg .x11 = s.getMem 168
                        then .success else .failure)
              state := terminalState s
              cycles := 8
              compressions := 0 } := by
   have ht := halt_steps (compareRoot.res.toState s) rfl
-  have hall : Steps ShrincsMachine.verifyImage (s.setPC 5040) 7 7 (terminalState s) :=
+  have hall : Steps ShrincsMachine.verifyImage (s.setPC 5016) 7 7 (terminalState s) :=
     (compare_steps s).trans ht
   rw [show fuel + 8 = (fuel + 1) + 7 by omega, hall.execute]
   unfold terminalState

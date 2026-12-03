@@ -10,7 +10,7 @@ set_option maxHeartbeats 300000
 def returned (hash : Hash) (s : MachineState) : MachineState :=
   ShrincsXmssAuthExecution.returned hash (ShrincsWotsCompressExecution.firstResult hash s)
 
-theorem execute_layer (hash : Hash) (s : MachineState) (hp : s.pc = 4784)
+theorem execute_layer (hash : Hash) (s : MachineState) (hp : s.pc = 4684)
     (hsp : s.getReg .x2 = 16776288) (fuel : Nat) :
     let w := ShrincsWotsFirstLayerChains.trace hash s
     let a := ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)
@@ -39,7 +39,7 @@ theorem execute_layer (hash : Hash) (s : MachineState) (hp : s.pc = 4784)
     6359+(ShrincsWotsFirstLayerChains.trace hash s).cycles+
       (ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)).cycles by omega]
 
-theorem returned_pc (hash : Hash) (s : MachineState) : (returned hash s).pc = 4904 :=
+theorem returned_pc (hash : Hash) (s : MachineState) : (returned hash s).pc = 4804 :=
   ShrincsXmssAuthExecution.returned_pc hash _ 2480 (ShrincsWotsSignaturePointer.first_pointer hash s)
 
 theorem bounds (hash : Hash) (s : MachineState) :

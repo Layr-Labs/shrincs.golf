@@ -15,7 +15,7 @@ def next (hash : Hash) (s : MachineState) (i : Fin 10) : MachineState :=
   ShrincsForsStoreAdvance.advanced (returned hash s i)
 
 theorem returned_pc (hash : Hash) (s : MachineState) (i : Fin 10) :
-    (returned hash s i).pc = 4712 :=
+    (returned hash s i).pc = 4612 :=
   ShrincsForsAuthCaller.caller_pc hash (start hash s i) (256+224*i.val)
     (start_pointer hash s i) rfl
 
@@ -34,7 +34,7 @@ theorem returned_pointer (hash : Hash) (s : MachineState) (i : Fin 10) :
 theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 10)
     (hp : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14480)
-      ((ShrincsForsLeafCall.entry i).toState s 4620)) =
+      ((ShrincsForsLeafCall.entry i).toState s 4520)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+14248-(trace hash s i).steps) (next hash s i))).charge
         ((trace hash s i).cycles+531) 14 := by
@@ -73,7 +73,7 @@ theorem returned_limit (hash : Hash) (s : MachineState) (i : Fin 10) :
 
 theorem next_pc (hash : Hash) (s : MachineState) (i : Fin 10)
     (hend : s.getReg .x26 = 40) :
-    (next hash s i).pc = if i.val = 9 then 4740 else 4620 :=
+    (next hash s i).pc = if i.val = 9 then 4640 else 4520 :=
   ShrincsForsStoreAdvance.next_pc (returned hash s i) i (returned_counter hash s i)
     ((returned_limit hash s i).trans hend)
 

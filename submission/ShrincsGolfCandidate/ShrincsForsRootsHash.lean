@@ -106,7 +106,7 @@ theorem frame_query (s : MachineState) : hashInput (frame.res.toState s) = roots
   rfl
 
 theorem execute_helper (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+928) (entry.toState s 6156) = (do
+    execute ShrincsMachine.verifyImage (fuel+928) (entry.toState s 5424) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (rootsQuery s)
       (fun r : Execution => r.charge 1827 3) <$>
         execute ShrincsMachine.verifyImage fuel (ShrincsForsRootsReturn.returned s answer)) := by

@@ -19,19 +19,19 @@ def hypertreeTrace (hash : Hash) (message : Message) (pk : PublicKey) (sig : Byt
 theorem execute_body (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) (fuel : Nat) :
     let f := forsTrace hash message pk sig
     let t := hypertreeTrace hash message pk sig
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2359723)
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2359545)
       (ShrincsLoadedInputs.loaded message pk sig)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+144800-f.steps+2211250-t.steps) t.state)).charge
-        (f.cycles+t.cycles+5201) (145+t.blocks) := by
+        (f.cycles+t.cycles+5023) (145+t.blocks) := by
   dsimp only
-  rw [show fuel+2359723 = (fuel+2211260)+148463 by omega,
+  rw [show fuel+2359545 = (fuel+2211260)+148285 by omega,
     ShrincsForsLoopSetup.execute_loaded hash message pk sig (fuel+2211260)]
   have hf := ShrincsForsLoopExecution.ten_bounds hash (forsStart hash message pk sig)
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
     (fuel+2211260+144800-(forsTrace hash message pk sig).steps)
     (ShrincsForsExecution.result hash (forsStart hash message pk sig)))).charge
-      ((forsTrace hash message pk sig).cycles+5191) 145 = _
+      ((forsTrace hash message pk sig).cycles+5013) 145 = _
   have hf' : (forsTrace hash message pk sig).steps ≤ 144800 := hf.1
   rw [show fuel+2211260+144800-(forsTrace hash message pk sig).steps =
     (fuel+144800-(forsTrace hash message pk sig).steps)+2211260 by omega]
@@ -41,13 +41,13 @@ theorem execute_body (hash : Hash) (message : Message) (pk : PublicKey) (sig : B
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
     (fuel+144800-(forsTrace hash message pk sig).steps+2211250-(hypertreeTrace hash message pk sig).steps)
     (hypertreeTrace hash message pk sig).state)).charge
-      ((forsTrace hash message pk sig).cycles+5191+(10+(hypertreeTrace hash message pk sig).cycles))
+      ((forsTrace hash message pk sig).cycles+5013+(10+(hypertreeTrace hash message pk sig).cycles))
       (145+(hypertreeTrace hash message pk sig).blocks) = _
-  rw [show (forsTrace hash message pk sig).cycles+5191+(10+(hypertreeTrace hash message pk sig).cycles) =
-    (forsTrace hash message pk sig).cycles+(hypertreeTrace hash message pk sig).cycles+5201 by omega]
+  rw [show (forsTrace hash message pk sig).cycles+5013+(10+(hypertreeTrace hash message pk sig).cycles) =
+    (forsTrace hash message pk sig).cycles+(hypertreeTrace hash message pk sig).cycles+5023 by omega]
 
 theorem exit_pc (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
-    (hypertreeTrace hash message pk sig).state.pc = 5164 :=
+    (hypertreeTrace hash message pk sig).state.pc = 5064 :=
   ShrincsHypertreeEntry.exit_pc hash _
 
 theorem bounds (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :

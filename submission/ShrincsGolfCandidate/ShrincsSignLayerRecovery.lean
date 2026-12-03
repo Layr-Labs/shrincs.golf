@@ -19,7 +19,7 @@ def auth (hash : Hash) (layer : Fin 4) (s : MachineState) : ShrincsSignAuthCost.
 def result (hash : Hash) (layer : Fin 4) (s : MachineState) : MachineState :=
   ShrincsSignLayerNext.result (ShrincsSignXmssRecovery.result hash (wots hash layer s).state)
 
-theorem branched_pc (layer : Fin 4) (s : MachineState) : (branched layer s).pc = 5692 := by
+theorem branched_pc (layer : Fin 4) (s : MachineState) : (branched layer s).pc = 5612 := by
   rw [branched, ShrincsSignLayerControl.branch_pc]
   exact if_neg (by have := layer.isLt; dsimp only [current]; omega)
 
@@ -83,7 +83,7 @@ private theorem combine_root (r : Execution) (c : Nat) :
   simp only [charge_charge, Nat.add_zero]
 
 theorem execute_root (hash : Hash) (layer : Fin 4) (s : MachineState)
-    (hs : Context (current layer) s) (hp : s.pc = 5220)
+    (hs : Context (current layer) s) (hp : s.pc = 5140)
     (hptr : s.getReg .x21 = BitVec.ofNat 64 (2480+704*layer.val)) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+17915) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage

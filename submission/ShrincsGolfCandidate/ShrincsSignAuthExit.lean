@@ -8,14 +8,14 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-def epilogueCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 963 |>.take 15
-shrincs_block epilogue := symRun {} epilogueCode 7948 15
+def epilogueCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 785 |>.take 15
+shrincs_block epilogue := symRun {} epilogueCode 7236 15
 
-private theorem epilogue_code : CodeAt ShrincsMachine.signImage 7948 epilogueCode := by
+private theorem epilogue_code : CodeAt ShrincsMachine.signImage 7236 epilogueCode := by
   unfold CodeAt epilogueCode
   decide
 
-theorem epilogue_steps (s : MachineState) (hp : s.pc = 7948)
+theorem epilogue_steps (s : MachineState) (hp : s.pc = 7236)
     (hsp : s.getReg .x2 = 16775840) :
     Steps ShrincsMachine.signImage s 15 15 (epilogue.res.toState s) := by
   apply symRun_sound epilogue epilogue_code s hp
@@ -47,7 +47,7 @@ theorem preserved_node (s : MachineState) :
     (epilogue.res.toState s).getReg .x10 = s.getReg .x10 ∧
     (epilogue.res.toState s).getReg .x11 = s.getReg .x11 := ⟨rfl, rfl⟩
 
-theorem execute_exit (s : MachineState) (hp : s.pc = 7948)
+theorem execute_exit (s : MachineState) (hp : s.pc = 7236)
     (hsp : s.getReg .x2 = 16775840) (fuel : Nat) :
     execute ShrincsMachine.signImage (fuel+15) s =
       (fun r : Execution => r.charge 15 0) <$>

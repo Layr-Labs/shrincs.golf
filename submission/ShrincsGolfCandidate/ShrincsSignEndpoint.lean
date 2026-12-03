@@ -8,20 +8,20 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
 
-def pointerCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 720 |>.take 2
-shrincs_block pointer := symRun {} pointerCode 6976 2
+def pointerCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 687 |>.take 2
+shrincs_block pointer := symRun {} pointerCode 6844 2
 
-def storeCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 722 |>.take 4
-shrincs_block storeEndpoint := symRun {} storeCode 6984 4
+def storeCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 689 |>.take 4
+shrincs_block storeEndpoint := symRun {} storeCode 6852 4
 
-private theorem pointer_code : CodeAt ShrincsMachine.signImage 6976 pointerCode := by
+private theorem pointer_code : CodeAt ShrincsMachine.signImage 6844 pointerCode := by
   unfold CodeAt pointerCode
   decide
-private theorem store_code : CodeAt ShrincsMachine.signImage 6984 storeCode := by
+private theorem store_code : CodeAt ShrincsMachine.signImage 6852 storeCode := by
   unfold CodeAt storeCode
   decide
 
-theorem pointer_steps (s : MachineState) (hp : s.pc = 6976) :
+theorem pointer_steps (s : MachineState) (hp : s.pc = 6844) :
     Steps ShrincsMachine.signImage s 2 2 (pointer.res.toState s) := by
   apply symRun_sound pointer pointer_code s hp
   exact True.intro
@@ -37,7 +37,7 @@ theorem pointer_value (s : MachineState) (depth : Fin 10) (i : Fin 35)
   fin_cases depth <;> fin_cases i <;> rfl
 
 theorem store_steps (s : MachineState) (depth : Fin 10) (i : Fin 35)
-    (hp : s.pc = 6984) (ha : s.getReg .x12 = BitVec.ofNat 64 (address depth i)) :
+    (hp : s.pc = 6852) (ha : s.getReg .x12 = BitVec.ofNat 64 (address depth i)) :
     Steps ShrincsMachine.signImage s 4 4 (storeEndpoint.res.toState s) := by
   apply symRun_sound storeEndpoint store_code s hp
   simp only [Result.obligs, Oblig.all_iff, storeEndpoint.res, Oblig.holds, Addr.eval, E.eval, ha]
@@ -47,12 +47,12 @@ theorem store_steps (s : MachineState) (depth : Fin 10) (i : Fin 35)
 def result (s : MachineState) : MachineState := storeEndpoint.res.toState (pointer.res.toState s)
 
 theorem endpoint_steps (s : MachineState) (depth : Fin 10) (i : Fin 35)
-    (hp : s.pc = 6976) (hi : s.getReg .x19 = BitVec.ofNat 64 i.val)
+    (hp : s.pc = 6844) (hi : s.getReg .x19 = BitVec.ofNat 64 i.val)
     (hb : s.getReg .x22 = BitVec.ofNat 64 (stack depth+32)) :
     Steps ShrincsMachine.signImage s 6 6 (result s) :=
   (pointer_steps s hp).trans (store_steps (pointer.res.toState s) depth i rfl (pointer_value s depth i hi hb))
 
-def nextPc (i : Fin 35) : Word := if i.val = 34 then 7000 else 6852
+def nextPc (i : Fin 35) : Word := if i.val = 34 then 6868 else 6720
 
 theorem next_counter (s : MachineState) (i : Fin 35) (hi : s.getReg .x19 = BitVec.ofNat 64 i.val) :
     (result s).getReg .x19 = BitVec.ofNat 64 (i.val+1) := by

@@ -24,7 +24,7 @@ theorem auth_pointer (s : MachineState) (base : Nat)
   rw [← BitVec.ofNat_add]
 
 theorem execute_auth (hash : Hash) (s : MachineState) (base fuel : Nat)
-    (hpc : s.pc = 4868) (hsp : s.getReg .x2 = 16776288)
+    (hpc : s.pc = 4768) (hsp : s.getReg .x2 = 16776288)
     (hp : s.getReg .x27 = BitVec.ofNat 64 base)
     (hb : base+704 ≤ 6000) (ha : base % 8 = 0) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+9915) s) =
@@ -44,7 +44,7 @@ theorem execute_auth (hash : Hash) (s : MachineState) (base fuel : Nat)
   rw [show 9+((trace hash s).cycles+42) = (trace hash s).cycles+51 by omega]
 
 theorem returned_pc (hash : Hash) (s : MachineState) (base : Nat)
-    (hp : s.getReg .x27 = BitVec.ofNat 64 base) : (returned hash s).pc = 4904 :=
+    (hp : s.getReg .x27 = BitVec.ofNat 64 base) : (returned hash s).pc = 4804 :=
   ShrincsXmssAuthCaller.caller_pc hash (called s) (base+560) (auth_pointer s base hp) rfl
 
 theorem bounds (hash : Hash) (s : MachineState) :

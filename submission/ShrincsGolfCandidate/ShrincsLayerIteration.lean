@@ -21,7 +21,7 @@ theorem bounds (hash : Hash) (s : MachineState) (i : Fin 5) :
   exact ⟨by omega, by omega, h.2.2⟩
 
 theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 5)
-    (hs : Invariant i.val s) (hp : s.pc = 4936) (fuel : Nat) (hf : 442250 ≤ fuel) :
+    (hs : Invariant i.val s) (hp : s.pc = 4836) (fuel : Nat) (hf : 442250 ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel-(trace hash s i).steps) (trace hash s i).state)).charge

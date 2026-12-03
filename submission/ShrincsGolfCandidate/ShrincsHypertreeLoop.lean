@@ -32,7 +32,7 @@ theorem bounds (hash : Hash) (n i : Nat) (s : MachineState) (h : i+n ≤ 5) :
     exact ⟨by omega, by omega, by omega⟩
 
 theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
-    (hs : Invariant i s) (h : i+n ≤ 5) (hp : s.pc = 4936)
+    (hs : Invariant i s) (h : i+n ≤ 5) (hp : s.pc = 4836)
     (fuel : Nat) (hf : 442250*n ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
@@ -50,7 +50,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
     · subst n
       dsimp only [run, j]
       simp only [Nat.add_zero]
-    · have hp' : (ShrincsLayerIteration.trace hash s j).state.pc = 4936 := by
+    · have hp' : (ShrincsLayerIteration.trace hash s j).state.pc = 4836 := by
         rw [show (ShrincsLayerIteration.trace hash s j).state = next hash s j by rfl, next_pc]
         unfold ShrincsLayerAdvance.nextPc
         rw [if_neg]
@@ -61,7 +61,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
       rw [hr, charge_charge, Nat.sub_sub]
 
 theorem loop_exit (hash : Hash) (n i : Nat) (s : MachineState)
-    (h : i+n = 5) (hn : n ≠ 0) : (run hash n i s).state.pc = 5164 := by
+    (h : i+n = 5) (hn : n ≠ 0) : (run hash n i s).state.pc = 5064 := by
   induction n generalizing i s with
   | zero => contradiction
   | succ n ih =>
@@ -69,7 +69,7 @@ theorem loop_exit (hash : Hash) (n i : Nat) (s : MachineState)
     simp only [run, dif_pos hi]
     cases n with
     | zero =>
-      change (next hash s ⟨i, hi⟩).pc = 5164
+      change (next hash s ⟨i, hi⟩).pc = 5064
       rw [next_pc]
       have hi4 : i = 4 := by omega
       simp [ShrincsLayerAdvance.nextPc, hi4]
@@ -80,7 +80,7 @@ theorem full_bounds (hash : Hash) (s : MachineState) :
     (run hash 5 0 s).blocks ≤ 2720 := bounds hash 5 0 s (by decide)
 
 theorem execute_all (hash : Hash) (s : MachineState) (hs : Invariant 0 s)
-    (hp : s.pc = 4936) (fuel : Nat) :
+    (hp : s.pc = 4836) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2211250) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+2211250-(run hash 5 0 s).steps) (run hash 5 0 s).state)).charge

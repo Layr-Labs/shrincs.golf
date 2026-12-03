@@ -27,7 +27,7 @@ theorem randomizer (hash : Hash) (s : MachineState) :
 
 theorem digest (hash : Hash) (s : MachineState) :
     (ShrincsSignDigestFrame.result hash s).getMem 16777208 = s.getMem 16777208 :=
-  (hash_memory (ShrincsSignDigestFrame.prepare.res.toState s) _ 16776208 rfl
+  (hash_memory (ShrincsSignDigestFrame.prepare.res.toState s) _ 16777064 rfl
     (by decide) (by decide) (by decide) (by decide)).trans
     (frame ShrincsSignDigestFrame.prepare.res (by rfl) s)
 

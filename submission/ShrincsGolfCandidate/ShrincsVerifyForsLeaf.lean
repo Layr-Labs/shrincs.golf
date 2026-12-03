@@ -64,7 +64,7 @@ theorem first_query (s : MachineState) : hashInput (firstLeaf.res.toState s) = l
 
 /-- This section costs 176 ordinary cycles and one 300-cycle compression. -/
 theorem execute_leaf (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 177) (entry.toState s 4596) = (do
+    execute ShrincsMachine.verifyImage (fuel + 177) (entry.toState s 4496) = (do
       let answer ← HashSpec.query (leafQuery s)
       (fun r : Execution => r.charge 476 1) <$>
         execute ShrincsMachine.verifyImage fuel (writeHash (firstLeaf.res.toState s) answer)) := by

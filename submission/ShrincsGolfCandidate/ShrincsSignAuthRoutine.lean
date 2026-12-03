@@ -9,7 +9,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 200000
 
 theorem execute_routine (hash : Hash) (fuel base : Nat) (s : MachineState)
-    (hpc : s.pc = 7096) (hsp : s.getReg .x2 = 16776128) (hlevels : s.getReg .x13 = 13)
+    (hpc : s.pc = 6964) (hsp : s.getReg .x2 = 16776128) (hlevels : s.getReg .x13 = 13)
     (hptr : s.getReg .x12 = BitVec.ofNat 64 base)
     (hsize : base+208 ≤ 6000) (halign : base % 8 = 0) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+14303) s) =

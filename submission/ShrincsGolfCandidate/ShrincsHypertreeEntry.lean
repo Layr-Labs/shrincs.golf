@@ -8,18 +8,18 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 300000
 
 def entry : SymState := { SymState.init with regs := RegFile.init.set .x2 (.c 16776288) }
-shrincs_block setup := pathRun {} ShrincsMachine.verifyImage 4936 20 4784 entry
+shrincs_block setup := pathRun {} ShrincsMachine.verifyImage 4836 20 4684 entry
 
 theorem initialize_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 4784) 10 10 (setup.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 4936 s _ _ _ _ setup
+    Steps ShrincsMachine.verifyImage (entry.toState s 4684) 10 10 (setup.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.verifyImage 4836 s _ _ _ _ setup
     (by simp [setup.res, Oblig.holds])).1
 
 theorem initialized (s : MachineState) : ShrincsLayerInvariant.Invariant 0 (setup.res.toState s) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-theorem entry_eq (s : MachineState) (hp : s.pc = 4784) (hsp : s.getReg .x2 = 16776288) :
-    entry.toState s 4784 = s := by
+theorem entry_eq (s : MachineState) (hp : s.pc = 4684) (hsp : s.getReg .x2 = 16776288) :
+    entry.toState s 4684 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hsp.symm | rfl
@@ -28,7 +28,7 @@ theorem entry_eq (s : MachineState) (hp : s.pc = 4784) (hsp : s.getReg .x2 = 167
 def trace (hash : Hash) (s : MachineState) : ShrincsWotsOuterLoop.Trace :=
   ShrincsHypertreeLoop.run hash 5 0 (setup.res.toState s)
 
-theorem execute_hypertree (hash : Hash) (s : MachineState) (hp : s.pc = 4784)
+theorem execute_hypertree (hash : Hash) (s : MachineState) (hp : s.pc = 4684)
     (hsp : s.getReg .x2 = 16776288) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+2211260) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
@@ -40,7 +40,7 @@ theorem execute_hypertree (hash : Hash) (s : MachineState) (hp : s.pc = 4784)
     ShrincsHypertreeLoop.execute_all hash _ (initialized s) (by rfl) fuel, charge_charge, Nat.zero_add]
   rfl
 
-theorem exit_pc (hash : Hash) (s : MachineState) : (trace hash s).state.pc = 5164 :=
+theorem exit_pc (hash : Hash) (s : MachineState) : (trace hash s).state.pc = 5064 :=
   ShrincsHypertreeLoop.loop_exit hash 5 0 _ (by decide) (by decide)
 
 theorem bounds (hash : Hash) (s : MachineState) :

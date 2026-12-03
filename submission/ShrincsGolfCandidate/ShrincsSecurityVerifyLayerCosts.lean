@@ -19,7 +19,7 @@ attribute [local irreducible] calls execute
 abbrev price (m : ShrincsSha2.Node) := sum (fun j => 15 - digits m j) 35 0+10
 
 private theorem auth (h : Hash) (s : MachineState) (base fuel : Nat)
-    (hpc : s.pc=4868) (hsp : s.getReg .x2=16776288) (hp : s.getReg .x27=BitVec.ofNat 64 base)
+    (hpc : s.pc=4768) (hsp : s.getReg .x2=16776288) (hp : s.getReg .x27=BitVec.ofNat 64 base)
     (hb : base+704 ≤ 6000) (ha : base%8=0) :
     calls h (execute ShrincsMachine.verifyImage (fuel+9915) s) = 9+calls h (execute ShrincsMachine.verifyImage (fuel+9864-(ShrincsXmssAuthExecution.trace h s).steps) (ShrincsXmssAuthExecution.returned h s)) := by
   have hc := (ShrincsXmssAuthCall.call_steps s).execute (fuel+9906)
@@ -27,7 +27,7 @@ private theorem auth (h : Hash) (s : MachineState) (base fuel : Nat)
   rw [show fuel+9915=(fuel+9906)+9 by omega,hc,calls_map]
   exact ShrincsSecurityVerifyAuthCosts.xmss h fuel (base+560) (ShrincsXmssAuthExecution.called s) rfl rfl rfl (ShrincsXmssAuthExecution.auth_pointer s base hp) (by omega) (by omega)
 
-private theorem chains (h : Hash) (s : MachineState) (i : Fin 5) (hs : ShrincsLayerInvariant.Invariant i.val s) (hp : s.pc=4936) (fuel : Nat) :
+private theorem chains (h : Hash) (s : MachineState) (i : Fin 5) (hs : ShrincsLayerInvariant.Invariant i.val s) (hp : s.pc=4836) (fuel : Nat) :
     calls h (execute ShrincsMachine.verifyImage (fuel+424357) s) =
       sum (fun j => 15-digits (ShrincsBytes.unpack (currentNode s)) j) 35 0 + calls h (execute ShrincsMachine.verifyImage (fuel+424165-(trace h s i).steps) (trace h s i).state) := by
   have hp' := (ShrincsLayerPrepare.prepare_steps s i).execute (fuel+424165)
@@ -35,7 +35,7 @@ private theorem chains (h : Hash) (s : MachineState) (i : Fin 5) (hs : ShrincsLa
   rw [show fuel+424357=(fuel+424165)+192 by omega,hp',calls_map]
   exact ShrincsSecurityVerifyWotsCosts.outer h 35 0 (prepared s i) (ShrincsLayerPrepare.outer_invariant s i) (ShrincsLayerPrepare.parameters s i).1 (by decide) (digits (ShrincsBytes.unpack (currentNode s))) (ShrincsWotsDigitRefinement.layer_steps s i) _ (by omega)
 
-theorem layer (h : Hash) (s : MachineState) (i : Fin 5) (hs : ShrincsLayerInvariant.Invariant i.val s) (hp : s.pc=4936) (fuel : Nat) (hf : 442250 ≤ fuel) :
+theorem layer (h : Hash) (s : MachineState) (i : Fin 5) (hs : ShrincsLayerInvariant.Invariant i.val s) (hp : s.pc=4836) (fuel : Nat) (hf : 442250 ≤ fuel) :
     calls h (execute ShrincsMachine.verifyImage fuel s) = price (ShrincsBytes.unpack (currentNode s)) + calls h (execute ShrincsMachine.verifyImage (fuel-(ShrincsLayerIteration.trace h s i).steps) (ShrincsLayerIteration.trace h s i).state) := by
   let w := trace h s i
   let c := compressed h s i

@@ -10,7 +10,7 @@ set_option maxHeartbeats 2000000
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
     ∃ r : Execution,
-      evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1635432033)
+      evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1635431858)
         (ShrincsSignEntry.entry.toState s 4096)) = r ∧
       r.exit = .success ∧ r.cycles ≤ 2241963782 ∧ r.compressions ≤ 2002488 := by
   generalize htdef : ShrincsSignForsRecovery.recovery hash (ShrincsSignForsRecovery.afterGeneration hash s) = t
@@ -24,13 +24,13 @@ theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
   rw [hudef] at hu
   have he := ShrincsSignForsRecovery.execute_entry hash s (fuel+1182574880)
   rw [htdef, hudef] at he
-  rw [show fuel+1182574880+452857153 = fuel+1635432033 by omega] at he
+  rw [show fuel+1182574880+452856978 = fuel+1635431858 by omega] at he
   obtain ⟨r,hr,hx,hc,hb⟩ := ShrincsSignLayerTermination.finish hash 5 0 u
     (by decide) (by decide) (by decide) hu (fuel+151250-t.steps)
   rw [show fuel+1182574880+151250-t.steps = (fuel+151250-t.steps)+236514972*5+20 by omega] at he
-  refine ⟨r.charge (t.cycles+613563007) 538108,
-    he.trans (congrArg (fun r : Execution => r.charge (t.cycles+613563007) 538108) hr), hx, ?_, ?_⟩
-  · change (t.cycles+613563007)+r.cycles ≤ 2241963782
+  refine ⟨r.charge (t.cycles+613562832) 538108,
+    he.trans (congrArg (fun r : Execution => r.charge (t.cycles+613562832) 538108) hr), hx, ?_, ?_⟩
+  · change (t.cycles+613562832)+r.cycles ≤ 2241963782
     omega
   · change 538108+r.compressions ≤ 2002488
     omega
@@ -46,8 +46,8 @@ theorem execution (hash : Hash) (input : Input ShrincsMachine.submission.sizes .
       evalWithAnswerFn hash (execute ShrincsMachine.signImage CYCLE_LIMIT
         (initialState ShrincsMachine.submission .sign input)) = r ∧
       r.exit = .success ∧ r.cycles ≤ 2241963782 ∧ r.compressions ≤ 2002488 := by
-  have h := execute_entry hash (initialState ShrincsMachine.submission .sign input) (CYCLE_LIMIT-1635432033)
-  rw [Nat.sub_add_cancel (by decide : 1635432033 ≤ CYCLE_LIMIT)] at h
+  have h := execute_entry hash (initialState ShrincsMachine.submission .sign input) (CYCLE_LIMIT-1635431858)
+  rw [Nat.sub_add_cancel (by decide : 1635431858 ≤ CYCLE_LIMIT)] at h
   have hp : (initialState ShrincsMachine.submission .sign input).pc = 4096 := by
     rcases input with ⟨sk,msg⟩
     simp [initialState, inputBuffers, MachineState.pc_writeBytesAsWords, initialMachine]

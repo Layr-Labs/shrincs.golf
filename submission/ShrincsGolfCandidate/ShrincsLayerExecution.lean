@@ -19,7 +19,7 @@ theorem compressed_pointer (hash : Hash) (s : MachineState) (i : Fin 5) :
 theorem execute_compressed (hash : Hash) (s : MachineState) (i : Fin 5) (fuel : Nat) :
     let t := ShrincsLayerChains.trace hash s i
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+427464)
-      ((ShrincsLayerPrepare.entry i).toState s 4936)) =
+      ((ShrincsLayerPrepare.entry i).toState s 4836)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+424165-t.steps) (compressed hash s i))).charge (6298+t.cycles) (t.blocks+10) := by
   dsimp only
@@ -45,7 +45,7 @@ theorem execute_layer (hash : Hash) (s : MachineState) (i : Fin 5) (fuel : Nat) 
     let w := ShrincsLayerChains.trace hash s i
     let a := ShrincsXmssAuthExecution.trace hash (compressed hash s i)
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+437379)
-      ((ShrincsLayerPrepare.entry i).toState s 4936)) =
+      ((ShrincsLayerPrepare.entry i).toState s 4836)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+424165-w.steps+9864-a.steps) (returned hash s i))).charge
         (6349+w.cycles+a.cycles) (w.blocks+19) := by
@@ -71,7 +71,7 @@ theorem execute_layer (hash : Hash) (s : MachineState) (i : Fin 5) (fuel : Nat) 
       (ShrincsXmssAuthExecution.trace hash (compressed hash s i)).cycles by omega]
 
 theorem returned_pc (hash : Hash) (s : MachineState) (i : Fin 5) :
-    (returned hash s i).pc = 4904 :=
+    (returned hash s i).pc = 4804 :=
   ShrincsXmssAuthExecution.returned_pc hash _ (2480+704*i.val) (compressed_pointer hash s i)
 
 theorem bounds (hash : Hash) (s : MachineState) (i : Fin 5) :

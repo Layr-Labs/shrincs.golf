@@ -25,8 +25,8 @@ theorem called_pointer (hash : Hash) (s : MachineState) (layer : Fin 5)
   rw [hp]
   fin_cases layer <;> rfl
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 5220) (hsp : s.getReg .x2 = 16776128) :
-    ShrincsSignWotsRootCompression.entry.toState s 5220 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 5140) (hsp : s.getReg .x2 = 16776128) :
+    ShrincsSignWotsRootCompression.entry.toState s 5140 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
@@ -38,7 +38,7 @@ private theorem combine_charge (r : Execution) (c : Nat) :
   omega
 
 theorem execute_recovery (hash : Hash) (s : MachineState) (layer : Fin 5)
-    (hp : s.pc = 5220) (hsp : s.getReg .x2 = 16776128)
+    (hp : s.pc = 5140) (hsp : s.getReg .x2 = 16776128)
     (hptr : s.getReg .x21 = BitVec.ofNat 64 (2480+704*layer.val)) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+17895) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+9873-(trace hash s).steps)
@@ -57,12 +57,12 @@ theorem execute_recovery (hash : Hash) (s : MachineState) (layer : Fin 5)
 
 theorem result_pc (hash : Hash) (s : MachineState) (layer : Fin 5)
     (hptr : s.getReg .x21 = BitVec.ofNat 64 (2480+704*layer.val)) :
-    (result hash s).pc = 5304 := by
+    (result hash s).pc = 5224 := by
   have h := ShrincsSignXmssAuthCaller.caller_pc hash (called hash s) (3040+704*layer.val)
     (called_pointer hash s layer hptr)
-  have hr : (called hash s).getReg .x1 = 5304#64 := rfl
+  have hr : (called hash s).getReg .x1 = 5224#64 := rfl
   rw [hr] at h
-  change (result hash s).pc = 5304#64 &&& (-2#64) at h
+  change (result hash s).pc = 5224#64 &&& (-2#64) at h
   exact h.trans (by decide)
 
 theorem result_stack (hash : Hash) (s : MachineState) (layer : Fin 5)

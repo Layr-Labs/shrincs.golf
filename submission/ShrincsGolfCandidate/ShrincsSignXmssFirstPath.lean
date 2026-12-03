@@ -22,35 +22,35 @@ private theorem input_invariant (hash : Hash) (s : MachineState) :
   initialized _ _
 
 private theorem combine_charge (r : Execution) (c : Nat) :
-    (r.charge 322862630 291772).charge (c+613563007) 538108 =
-      r.charge (c+936425637) 829880 := by
+    (r.charge 322862630 291772).charge (c+613562832) 538108 =
+      r.charge (c+936425462) 829880 := by
   simp only [charge_charge, Nat.add_assoc, Nat.reduceAdd]
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+688475356)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+688475181)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
         (fuel+151250-(ShrincsSignForsRecovery.recovery hash
           (ShrincsSignForsRecovery.afterGeneration hash s)).steps) (result hash s))).charge
         ((ShrincsSignForsRecovery.recovery hash (ShrincsSignForsRecovery.afterGeneration hash s)).cycles+
-          936425637) 829880 := by
+          936425462) 829880 := by
   let t := ShrincsSignForsRecovery.recovery hash (ShrincsSignForsRecovery.afterGeneration hash s)
   have ht : t.steps ≤ 151250 :=
     (ShrincsSignForsRecoveryLoop.ten_bounds hash
       (ShrincsSignForsRecovery.prepare.res.toState (ShrincsSignForsRecovery.afterGeneration hash s))).1
   have hg := ShrincsSignForsRecovery.execute_entry hash s (fuel+235618203)
-  rw [show fuel+235618203+452857153 = fuel+688475356 by omega] at hg
+  rw [show fuel+235618203+452856978 = fuel+688475181 by omega] at hg
   have hf : fuel+235618203+151250-t.steps = (fuel+151250-t.steps)+235618203 := by omega
   change _ = (evalWithAnswerFn hash (execute ShrincsMachine.signImage
     (fuel+235618203+151250-t.steps) (ShrincsSignForsRecovery.result hash s))).charge
-    (t.cycles+613563007) 538108 at hg
+    (t.cycles+613562832) 538108 at hg
   rw [hf] at hg
   have hs := ShrincsSignXmssSiblingLoop.execute_nine hash 0 (ShrincsSignForsRecovery.result hash s)
     (input_invariant hash s) (fuel+151250-t.steps)
-  exact hg.trans ((congrArg (fun r : Execution => r.charge (t.cycles+613563007) 538108) hs).trans
+  exact hg.trans ((congrArg (fun r : Execution => r.charge (t.cycles+613562832) 538108) hs).trans
     (combine_charge _ _))
 
-theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 5404 :=
+theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 5324 :=
   ShrincsSignXmssSiblingLoop.exit_pc hash 0 _ (input_invariant hash s)
 
 theorem result_stack (hash : Hash) (s : MachineState) : (result hash s).getReg .x2 = 16776128 :=

@@ -65,12 +65,12 @@ def next (s : MachineState) (i : Fin 15) (a : BitVec 256) : MachineState :=
 theorem execute_step (s : MachineState) (i : Fin 15) (hp : s.pc = 4404)
     (hsp : s.getReg .x2 = 16770000) (hc : s.getReg .x23 = BitVec.ofNat 64 i.val)
     (hl : s.getReg .x20 = 15) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+176) s = (do
+    execute ShrincsMachine.keygenImage (fuel+177) s = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (hashInput (ShrincsKeygenChainHelper.frame.res.toState (callHash.res.toState s)))
-      (fun r : Execution => r.charge 475 1) <$>
+      (fun r : Execution => r.charge 476 1) <$>
         execute ShrincsMachine.keygenImage fuel (next s i answer)) := by
-  have hcall := (call_steps s).execute (fuel+164)
+  have hcall := (call_steps s).execute (fuel+165)
   rw [entry_eq s hp hsp] at hcall
   have hh := ShrincsKeygenChainHelper.execute_helper (callHash.res.toState s) (fuel+4)
   rw [helper_entry] at hh
@@ -82,12 +82,12 @@ theorem execute_step (s : MachineState) (i : Fin 15) (hp : s.pc = 4404)
     · exact (ShrincsKeygenChainHelper.returned_counter _ a).trans hc
     · exact (ShrincsKeygenChainHelper.returned_limit _ a).trans hl
   simp only [he] at ha
-  rw [show fuel+176 = (fuel+164)+12 by omega, hcall,
-    show fuel+164 = (fuel+4)+160 by omega, hh]
+  rw [show fuel+177 = (fuel+165)+12 by omega, hcall,
+    show fuel+165 = (fuel+4)+161 by omega, hh]
   change (fun r : Execution => r.charge 12 0) <$> (do
     let answer ← OracleSpec.query (spec := HashSpec)
       (hashInput (ShrincsKeygenChainHelper.frame.res.toState (callHash.res.toState s)))
-    (fun r : Execution => r.charge 459 1) <$>
+    (fun r : Execution => r.charge 460 1) <$>
       execute ShrincsMachine.keygenImage (fuel+4) (returned s answer) : OracleComp HashSpec Execution) = _
   simp only [ha, map_bind, Functor.map_map, charge_charge]
   rfl

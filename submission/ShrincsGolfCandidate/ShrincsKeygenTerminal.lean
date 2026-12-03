@@ -24,19 +24,19 @@ theorem tree_return (hash : Hash) (s : MachineState) : (tree hash s).getMem 1677
 
 def result (hash : Hash) (s : MachineState) : Execution :=
   { exit := .success, state := ShrincsKeygenExit.terminalState (tree hash s)
-    cycles := 139726783, compressions := 292351 }
+    cycles := 140014526, compressions := 292351 }
 
 private theorem finish_charge (s : MachineState) :
     (({ exit := .success, state := s, cycles := 8, compressions := 0 } : Execution).charge
-      139726767 292351).charge 8 0 =
-      { exit := .success, state := s, cycles := 139726783, compressions := 292351 } := by
+      140014510 292351).charge 8 0 =
+      { exit := .success, state := s, cycles := 140014526, compressions := 292351 } := by
   simp [Execution.charge]
 
 theorem execute_root (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+52309210)
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+52596953)
       (ShrincsKeygenEntry.setup.res.toState s)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (tree hash s))).charge
-        139726767 292351 := by
+        140014510 292351 := by
   have h := ShrincsKeygenTreeExecution.execute_tree hash 9 (by decide)
     (ShrincsKeygenEntry.setup.res.toState s) rfl rfl rfl fuel
   rw [ShrincsKeygenTreeExecution.root_costs.1, ShrincsKeygenTreeExecution.root_costs.2.1,
@@ -55,13 +55,13 @@ private theorem compose (hash : Hash) (s0 s1 s2 s3 : MachineState)
   rw [hs.execute, evalWithAnswerFn_map, ht, he, evalWithAnswerFn_pure]
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+52309226)
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+52596969)
       (ShrincsKeygenEntry.entry.toState s 4096)) = result hash s := by
-  have h := compose hash _ _ _ _ 8 52309210 8 139726767 292351
+  have h := compose hash _ _ _ _ 8 52596953 8 140014510 292351
     (ShrincsKeygenEntry.setup_steps s) (execute_root hash s)
     (ShrincsKeygenExit.execute_exit (tree hash s) (tree_pc hash s) (tree_stack hash s)
       (tree_return hash s)) fuel
-  rw [show (fuel+8+52309210)+8 = fuel+52309226 by omega, finish_charge] at h
+  rw [show (fuel+8+52596953)+8 = fuel+52596969 by omega, finish_charge] at h
   exact h
 
 private theorem entry_eq (s : MachineState) (hp : s.pc = 4096) (hsp : s.getReg .x2 = 16777216) :
@@ -71,7 +71,7 @@ private theorem entry_eq (s : MachineState) (hp : s.pc = 4096) (hsp : s.getReg .
   · exact hp.symm
 
 theorem execute_loaded (hash : Hash) (sk : SecretKey) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+52309226)
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+52596969)
       (initialState ShrincsMachine.submission .keygen sk)) =
       result hash (initialState ShrincsMachine.submission .keygen sk) := by
   have h := execute_entry hash (initialState ShrincsMachine.submission .keygen sk) fuel

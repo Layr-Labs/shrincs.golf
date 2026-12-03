@@ -16,10 +16,10 @@ set_option maxHeartbeats 8000000
 def entry : SymState :=
   { SymState.init with regs := (RegFile.init.set .x2 (.c 16776288)).set .x1 (.c 4676) }
 
-shrincs_block returnNode := pathRun {} ShrincsMachine.verifyImage 4676 300 6400 entry
+shrincs_block returnNode := pathRun {} ShrincsMachine.verifyImage 4676 300 5820 entry
 
 theorem return_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 6400) 3 3 (returnNode.res.toState s) :=
+    Steps ShrincsMachine.verifyImage (entry.toState s 5820) 3 3 (returnNode.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.verifyImage 4676 s _ _ _ _
     returnNode (by simp [returnNode.res, Oblig.holds])).1
 
@@ -55,9 +55,9 @@ theorem return_sp (s : MachineState) : (returnNode.res.toState s).getReg .x2 = 1
 theorem saved_tree (s : MachineState) :
     (returnNode.res.toState s).getReg .x8 = s.getReg .x8 := rfl
 
-theorem entry_eq (s : MachineState) (hp : s.pc = 6400)
+theorem entry_eq (s : MachineState) (hp : s.pc = 5820)
     (hsp : s.getReg .x2 = 16776288) (hr : s.getReg .x1 = 4676) :
-    entry.toState s 6400 = s := by
+    entry.toState s 5820 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [entry, SymState.toState, SymState.init,
@@ -71,7 +71,7 @@ def returned (s : MachineState) (a : BitVec 256) : MachineState :=
   returnNode.res.toState (afterHash s a)
 
 theorem after_entry (s : MachineState) (a : BitVec 256) :
-    entry.toState (afterHash s a) 6400 = afterHash s a := by
+    entry.toState (afterHash s a) 5820 = afterHash s a := by
   apply entry_eq <;> rfl
 
 theorem hash_words (s : MachineState) (a : BitVec 256) (i : Fin 2) :

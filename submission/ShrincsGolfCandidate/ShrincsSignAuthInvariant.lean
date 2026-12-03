@@ -8,7 +8,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 
 structure Invariant (base level : Nat) (s : MachineState) : Prop where
-  pc : s.pc = if level = 13 then 7948 else 7452
+  pc : s.pc = if level = 13 then 7368 else 7308
   stack : s.getReg .x2 = 16775840
   path : s.getMem 16775848#64 = BitVec.ofNat 64 base
   position : s.getReg .x24 = BitVec.ofNat 64 (2^32 + 16*level)
@@ -41,7 +41,7 @@ theorem safe_at_level (base level : Nat) (s : MachineState)
 
 /-- At level thirteen the loop has consumed every sibling and taken its exit. -/
 theorem finished (base : Nat) (s : MachineState) (h : Invariant base 13 s) :
-    s.pc = 7948 ∧ s.getReg .x22 = 0 ∧ s.getReg .x23 = 14 := by
+    s.pc = 7368 ∧ s.getReg .x22 = 0 ∧ s.getReg .x23 = 14 := by
   exact ⟨by simpa using h.pc, h.remaining, h.height⟩
 
 /-- The compiled thirteen-level prologue establishes the invariant. -/
@@ -80,7 +80,7 @@ theorem follow_invariant (answers : List (BitVec 256)) (base level : Nat) (s : M
 zero levels remaining; this statement makes no assumptions about the answers. -/
 theorem thirteen_exit (answers : Vector (BitVec 256) 13) (base : Nat) (s : MachineState)
     (h : Invariant base 0 s) :
-    (followAnswers answers.toList s).pc = 7948 ∧
+    (followAnswers answers.toList s).pc = 7368 ∧
     (followAnswers answers.toList s).getReg .x22 = 0 ∧
     (followAnswers answers.toList s).getReg .x23 = 14 := by
   apply finished base

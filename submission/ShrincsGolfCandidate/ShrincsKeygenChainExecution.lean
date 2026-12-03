@@ -51,22 +51,22 @@ theorem setup_entry (hash : Hash) (s : MachineState) :
 
 theorem execute_chain (hash : Hash) (s : MachineState) (hp : s.pc = 4344)
     (hsp : s.getReg .x2 = 16770000) (hl : s.getReg .x20 = 15) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2831) s) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash s))).charge 7615 16 := by
-  have hc := (call_steps s).execute (fuel+2819)
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2783) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash s))).charge 7567 16 := by
+  have hc := (call_steps s).execute (fuel+2771)
   rw [entry_eq s hp hsp] at hc
-  have hh := ShrincsKeygenLeafHash.execute_helper (callSecret.res.toState s) (fuel+2658)
+  have hh := ShrincsKeygenLeafHash.execute_helper (callSecret.res.toState s) (fuel+2613)
   rw [helper_entry] at hh
-  rw [show fuel+2831 = (fuel+2819)+12 by omega, hc, evalWithAnswerFn_map,
-    show fuel+2819 = (fuel+2658)+161 by omega, hh]
+  rw [show fuel+2783 = (fuel+2771)+12 by omega, hc, evalWithAnswerFn_map,
+    show fuel+2771 = (fuel+2613)+158 by omega, hh]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
-  change ((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2658)
-    (secretResult hash s))).charge 460 1).charge 12 0 = _
-  have h := (ShrincsKeygenFirstChain.setup_steps (secretResult hash s)).execute (fuel+2655)
+  change ((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2613)
+    (secretResult hash s))).charge 457 1).charge 12 0 = _
+  have h := (ShrincsKeygenFirstChain.setup_steps (secretResult hash s)).execute (fuel+2610)
   rw [setup_entry] at h
-  rw [show fuel+2658 = (fuel+2655)+3 by omega, h, evalWithAnswerFn_map]
-  change (((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2655)
-    (chainStart hash s))).charge 3 0).charge 460 1).charge 12 0 = _
+  rw [show fuel+2613 = (fuel+2610)+3 by omega, h, evalWithAnswerFn_map]
+  change (((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2610)
+    (chainStart hash s))).charge 3 0).charge 457 1).charge 12 0 = _
   rw [ShrincsKeygenChainLoop.execute_fifteen hash _ (initialized hash s hl) rfl fuel,
     charge_charge, charge_charge, charge_charge]
   rfl

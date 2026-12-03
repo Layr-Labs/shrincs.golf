@@ -54,16 +54,10 @@ theorem compression (s : MachineState) (a : BitVec 256) :
       (by decide) (by decide) (by decide) (by decide)).trans
       (frame ShrincsSignForsRootCompression.frame.res (by rfl) s))
 
-theorem return_address (hash : Hash) (s : MachineState) :
-    (ShrincsSignForsRecovery.result hash s).getMem 16777208 = 4104 :=
-  (compression _ _).trans ((loop hash 10 0 _).trans
-    ((frame ShrincsSignForsRecovery.prepare.res (by rfl) _).trans (ShrincsSignPrefixReturn.generated hash s)))
-
 theorem invariant (hash : Hash) (s : MachineState) :
     ShrincsSignLayerInvariant.Invariant 0 (ShrincsSignForsRecovery.result hash s) := by
   refine ⟨?_,ShrincsSignXmssFirstPath.initialized _ _,rfl⟩
-  exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,return_address hash s⟩
+  exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩
 
 end ShrincsGolfCandidate.ShrincsSignLayerEntry
-#print axioms ShrincsGolfCandidate.ShrincsSignLayerEntry.return_address
 #print axioms ShrincsGolfCandidate.ShrincsSignLayerEntry.invariant

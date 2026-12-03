@@ -15,12 +15,12 @@ def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776000) }
 
 shrincs_block loadSibling :=
-  pathRun { noAlias := true } ShrincsMachine.verifyImage 5492 100 5456 entry
+  pathRun { noAlias := true } ShrincsMachine.verifyImage 5312 100 5276 entry
 
 theorem load_steps (s : MachineState) (hmem : loadSibling.res.obligs s) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 5456) 9 9
+    Steps ShrincsMachine.verifyImage (entry.toState s 5276) 9 9
       (loadSibling.res.toState s) :=
-  (pathRun_sound { noAlias := true } ShrincsMachine.verifyImage 5492 s _ _ _ _
+  (pathRun_sound { noAlias := true } ShrincsMachine.verifyImage 5312 s _ _ _ _
     loadSibling ((Oblig.all_iff s _).mp hmem)).1
 
 shrincs_expr parityExpr := loadSibling.res.st.regs.get .x16
@@ -53,13 +53,13 @@ theorem parent_index (s : MachineState) :
 /-- Both possible branches are selected by the original index's low bit. -/
 theorem branch_pc (s : MachineState) :
     (ShrincsForsAuthOrder.choose.res.toState (loadSibling.res.toState s)).pc =
-      if s.getReg .x14 &&& 1 = 0 then 5356 else 5496 := by
+      if s.getReg .x14 &&& 1 = 0 then 5180 else 5316 := by
   rw [ShrincsForsAuthOrder.choose_pc, parity]
 
 /-- Sibling loading and branch selection retain an arbitrary continuation. -/
 theorem execute_load_and_choose (s : MachineState) (hmem : loadSibling.res.obligs s)
     (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 10) (entry.toState s 5456) =
+    execute ShrincsMachine.verifyImage (fuel + 10) (entry.toState s 5276) =
       (fun r : Execution => r.charge 10 0) <$>
         execute ShrincsMachine.verifyImage fuel
           (ShrincsForsAuthOrder.choose.res.toState (loadSibling.res.toState s)) := by

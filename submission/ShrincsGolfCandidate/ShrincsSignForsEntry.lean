@@ -9,15 +9,15 @@ set_option maxHeartbeats 8000000
 
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776128) }
-shrincs_block prepare := pathRun {} ShrincsMachine.signImage 6000 4000 4568 entry
+shrincs_block prepare := pathRun {} ShrincsMachine.signImage 5836 4000 4496 entry
 
 theorem prepare_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 4568) 1740 1773 (prepare.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 6000 s _ _ _ _ prepare
+    Steps ShrincsMachine.signImage (entry.toState s 4496) 1740 1773 (prepare.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 5836 s _ _ _ _ prepare
     (by simp [prepare.res, Oblig.holds])).1
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 4568)
-    (hsp : s.getReg .x2 = 16776128) : entry.toState s 4568 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 4496)
+    (hsp : s.getReg .x2 = 16776128) : entry.toState s 4496 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
@@ -42,19 +42,19 @@ private theorem compose (hash : Hash) (s0 s1 s2 : MachineState) (n k c d b : Nat
   rw [h1, h2.execute, evalWithAnswerFn_map, charge_charge, Nat.add_zero]
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236091101)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236091086)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s))).charge
-        323509889 292355 := by
-  have h := compose hash _ _ _ 236089361 1740 323508116 1773 292355
+        323509874 292355 := by
+  have h := compose hash _ _ _ 236089346 1740 323508101 1773 292355
     (ShrincsSignMessageHashExecution.execute_entry hash s) (decode_steps hash s) fuel
-  rw [show (fuel+1740)+236089361 = fuel+236091101 by omega] at h
+  rw [show (fuel+1740)+236089346 = fuel+236091086 by omega] at h
   exact h
 
 theorem arguments (s : MachineState) :
-    (prepare.res.toState s).pc = 6000 ∧
+    (prepare.res.toState s).pc = 5836 ∧
     (prepare.res.toState s).getReg .x2 = 16776128 ∧
-    (prepare.res.toState s).getReg .x1 = 4872 ∧
+    (prepare.res.toState s).getReg .x1 = 4796 ∧
     (prepare.res.toState s).getReg .x12 = 0 := ⟨rfl,rfl,rfl,rfl⟩
 
 end ShrincsGolfCandidate.ShrincsSignForsEntry

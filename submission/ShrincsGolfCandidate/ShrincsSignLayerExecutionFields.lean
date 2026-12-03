@@ -45,7 +45,7 @@ theorem finish (hash : Hash) (P : Fin 5 → MachineState → Prop) (Q : MachineS
       have hp := last s hs hP
       change Q (terminal (trace hash layer s).state) at hp
       rw [htdef] at hp
-      refine ⟨({exit := .success, state := terminal t.state, cycles := 20, compressions := 0} : Execution).charge
+      refine ⟨({exit := .success, state := terminal t.state, cycles := 5, compressions := 0} : Execution).charge
         (t.cycles+322862824) (t.blocks+291772), he.trans (congrArg
           (fun r : Execution => r.charge (t.cycles+322862824) (t.blocks+291772)) hfini), hp⟩
     · have hfour : i < 4 := by omega
@@ -87,7 +87,7 @@ theorem finish (hash : Hash) (P : Fin 5 → MachineState → Prop) (Q : MachineS
 private theorem entry_witness (hash : Hash) (s : MachineState) (Q : MachineState → Prop)
     (layers : ∀ fuel : Nat, ∃ r : Execution, evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236514972*5+20) (ShrincsSignForsRecovery.result hash s)) = r ∧ Q r.state) (fuel : Nat) :
     ∃ r : Execution,
-      evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1635432033)
+      evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1635432018)
         (ShrincsSignEntry.entry.toState s 4096)) = r ∧
       Q r.state := by
   generalize htdef : ShrincsSignForsRecovery.recovery hash (ShrincsSignForsRecovery.afterGeneration hash s) = t
@@ -99,12 +99,12 @@ private theorem entry_witness (hash : Hash) (s : MachineState) (Q : MachineState
   generalize hudef : ShrincsSignForsRecovery.result hash s = u
   have he := ShrincsSignForsRecovery.execute_entry hash s (fuel+1182574880)
   rw [htdef, hudef] at he
-  rw [show fuel+1182574880+452857153 = fuel+1635432033 by omega] at he
+  rw [show fuel+1182574880+452857138 = fuel+1635432018 by omega] at he
   obtain ⟨r,hr,hq⟩ := layers (fuel+151250-t.steps)
   rw [hudef] at hr
   rw [show fuel+1182574880+151250-t.steps = (fuel+151250-t.steps)+236514972*5+20 by omega] at he
-  refine ⟨r.charge (t.cycles+613563007) 538108,
-    he.trans (congrArg (fun r : Execution => r.charge (t.cycles+613563007) 538108) hr), hq⟩
+  refine ⟨r.charge (t.cycles+613562992) 538108,
+    he.trans (congrArg (fun r : Execution => r.charge (t.cycles+613562992) 538108) hr), hq⟩
 
 private theorem entry_eq (s : MachineState) (hp : s.pc = 4096) (hsp : s.getReg .x2 = 16777216) :
     ShrincsSignEntry.entry.toState s 4096 = s := by
@@ -121,8 +121,8 @@ theorem loaded (hash : Hash) (sk : SecretKey) (msg : Message) (Q : MachineState 
       (ShrincsSignForsRecovery.result hash (ShrincsSignLoadedInputs.loaded sk msg))) = r ∧ Q r.state) :
     Q (evalWithAnswerFn hash (execute ShrincsMachine.signImage CYCLE_LIMIT (ShrincsSignLoadedInputs.loaded sk msg))).state := by
   let s := ShrincsSignLoadedInputs.loaded sk msg
-  have h := entry_witness hash s Q layers (CYCLE_LIMIT-1635432033)
-  rw [Nat.sub_add_cancel (by decide : 1635432033 ≤ CYCLE_LIMIT)] at h
+  have h := entry_witness hash s Q layers (CYCLE_LIMIT-1635432018)
+  rw [Nat.sub_add_cancel (by decide : 1635432018 ≤ CYCLE_LIMIT)] at h
   have hp : s.pc = 4096 := by
     simp [s,ShrincsSignLoadedInputs.loaded, initialState, inputBuffers, MachineState.pc_writeBytesAsWords, initialMachine]
   rw [entry_eq _ hp rfl] at h

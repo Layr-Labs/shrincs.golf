@@ -7,13 +7,13 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 300000
 
-shrincs_block setup := pathRun {} ShrincsMachine.keygenImage 4344 30 4160
+shrincs_block setup := pathRun {} ShrincsMachine.keygenImage 4308 30 4132
   (ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩)
 
 theorem setup_steps (s : MachineState) :
-    Steps ShrincsMachine.keygenImage ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4160)
+    Steps ShrincsMachine.keygenImage ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4132)
       18 18 (setup.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.keygenImage 4344 s _ _ _ _ setup
+  (pathRun_sound {} ShrincsMachine.keygenImage 4308 s _ _ _ _ setup
     (by simp [setup.res, Oblig.holds])).1
 
 theorem initialized (s : MachineState) : ShrincsKeygenIteration.Invariant 0 (setup.res.toState s) :=
@@ -23,21 +23,21 @@ def chains (hash : Hash) (s : MachineState) : MachineState :=
   ShrincsKeygenOuterLoop.run hash 35 0 (setup.res.toState s)
 
 def callEntry : SymState := { SymState.init with regs := RegFile.init.set .x2 (.c 16770000) }
-shrincs_block callCompress := pathRun {} ShrincsMachine.keygenImage 4588 20 4492 callEntry
+shrincs_block callCompress := pathRun {} ShrincsMachine.keygenImage 4540 20 4448 callEntry
 
 theorem call_steps (s : MachineState) :
-    Steps ShrincsMachine.keygenImage (callEntry.toState s 4492) 13 13 (callCompress.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.keygenImage 4588 s _ _ _ _ callCompress
+    Steps ShrincsMachine.keygenImage (callEntry.toState s 4448) 12 12 (callCompress.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.keygenImage 4540 s _ _ _ _ callCompress
     (by simp [callCompress.res, Oblig.holds])).1
 
-private theorem call_entry_eq (s : MachineState) (hp : s.pc = 4492) (hsp : s.getReg .x2 = 16770000) :
-    callEntry.toState s 4492 = s := by
+private theorem call_entry_eq (s : MachineState) (hp : s.pc = 4448) (hsp : s.getReg .x2 = 16770000) :
+    callEntry.toState s 4448 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
 theorem helper_entry (s : MachineState) :
-    ShrincsKeygenCompressHelper.helperEntry.toState (callCompress.res.toState s) 4588 =
+    ShrincsKeygenCompressHelper.helperEntry.toState (callCompress.res.toState s) 4540 =
       callCompress.res.toState s := by
   apply MachineState.ext' <;> try rfl
   funext r; cases r <;> rfl
@@ -49,44 +49,44 @@ def compressResult (hash : Hash) (s : MachineState) : MachineState :=
   ShrincsKeygenCompressHelper.returned (callCompress.res.toState s) (compressAnswer hash s)
 def compressed (hash : Hash) (s : MachineState) : MachineState := compressResult hash (chains hash s)
 
-theorem execute_compress (hash : Hash) (s : MachineState) (hp : s.pc = 4492)
+theorem execute_compress (hash : Hash) (s : MachineState) (hp : s.pc = 4448)
     (hsp : s.getReg .x2 = 16770000) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+3110) s) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (compressResult hash s))).charge 6109 10 := by
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+3109) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (compressResult hash s))).charge 6108 10 := by
   have hc := (call_steps s).execute (fuel+3097)
   rw [call_entry_eq s hp hsp] at hc
   have hh := ShrincsKeygenCompressHelper.execute_helper (callCompress.res.toState s) fuel
   rw [helper_entry] at hh
-  rw [show fuel+3110 = (fuel+3097)+13 by omega, hc, evalWithAnswerFn_map, hh]
+  rw [show fuel+3109 = (fuel+3097)+12 by omega, hc, evalWithAnswerFn_map, hh]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map, charge_charge]
   rfl
 
-theorem chains_pc (hash : Hash) (s : MachineState) : (chains hash s).pc = 4492 :=
+theorem chains_pc (hash : Hash) (s : MachineState) : (chains hash s).pc = 4448 :=
   ShrincsKeygenOuterLoop.exit_pc hash 35 0 _ (by decide) (by decide)
 
 theorem chains_stack (hash : Hash) (s : MachineState) : (chains hash s).getReg .x2 = 16770000 :=
   (ShrincsKeygenOuterLoop.end_invariant hash 35 0 _ (by decide) (initialized s)).stack
 
 theorem execute_compressed (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+102423)
-      ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4160)) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (compressed hash s))).charge 272862 570 := by
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+101862)
+      ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4132)) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (compressed hash s))).charge 272301 570 := by
   unfold compressed
-  rw [show fuel+102423 = ((fuel+3110)+99295)+18 by omega, (setup_steps s).execute,
-    evalWithAnswerFn_map, ShrincsKeygenOuterLoop.execute_thirty_five hash _ (initialized s) rfl (fuel+3110)]
-  change ((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+3110)
-    (chains hash s))).charge 266735 560).charge 18 0 = _
+  rw [show fuel+101862 = ((fuel+3109)+98735)+18 by omega, (setup_steps s).execute,
+    evalWithAnswerFn_map, ShrincsKeygenOuterLoop.execute_thirty_five hash _ (initialized s) rfl (fuel+3109)]
+  change ((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+3109)
+    (chains hash s))).charge 266175 560).charge 18 0 = _
   rw [execute_compress hash (chains hash s) (chains_pc hash s) (chains_stack hash s) fuel,
     charge_charge, charge_charge]
 
-def epilogueCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 112 |>.take 11
-shrincs_block epilogue := symRun {} epilogueCode 4544 11
+def epilogueCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 100 |>.take 11
+shrincs_block epilogue := symRun {} epilogueCode 4496 11
 
-private theorem epilogue_code : CodeAt ShrincsMachine.keygenImage 4544 epilogueCode := by
+private theorem epilogue_code : CodeAt ShrincsMachine.keygenImage 4496 epilogueCode := by
   unfold CodeAt epilogueCode
   decide
 
-theorem epilogue_steps (s : MachineState) (hp : s.pc = 4544) (hsp : s.getReg .x2 = 16770000) :
+theorem epilogue_steps (s : MachineState) (hp : s.pc = 4496) (hsp : s.getReg .x2 = 16770000) :
     Steps ShrincsMachine.keygenImage s 11 11 (epilogue.res.toState s) := by
   apply symRun_sound epilogue epilogue_code s hp
   simp [Result.obligs, Oblig.all_iff, epilogue.res, Oblig.holds, Addr.eval,
@@ -96,10 +96,10 @@ def result (hash : Hash) (s : MachineState) : MachineState :=
   epilogue.res.toState (compressed hash s)
 
 theorem execute_leaf (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+102434)
-      ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4160)) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash s))).charge 272873 570 := by
-  rw [show fuel+102434 = (fuel+11)+102423 by omega, execute_compressed hash s (fuel+11),
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+101873)
+      ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4132)) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash s))).charge 272312 570 := by
+  rw [show fuel+101873 = (fuel+11)+101862 by omega, execute_compressed hash s (fuel+11),
     (epilogue_steps (compressed hash s) rfl rfl).execute fuel, evalWithAnswerFn_map, charge_charge]
   rfl
 

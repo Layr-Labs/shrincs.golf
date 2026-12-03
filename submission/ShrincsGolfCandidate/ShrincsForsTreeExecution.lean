@@ -26,16 +26,16 @@ theorem start_pointer (hash : Hash) (s : MachineState) (i : Fin 10) :
   fin_cases i <;> rfl
 
 theorem execute_tree (hash : Hash) (s : MachineState) (i : Fin 10) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14473)
-      ((ShrincsForsLeafCall.entry i).toState s 4620)) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14455)
+      ((ShrincsForsLeafCall.entry i).toState s 4552)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+14248-(trace hash s i).steps)
         (epilogue.res.toState (trace hash s i).state))).charge
-        ((trace hash s i).cycles+524) 14 := by
-  rw [show fuel+14473 = (fuel+14290)+183 by omega, execute_to_auth]
+        ((trace hash s i).cycles+506) 14 := by
+  rw [show fuel+14455 = (fuel+14274)+181 by omega, execute_to_auth]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
-  change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14290)
-    (start hash s i))).charge 482 1 = _
+  change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14274)
+    (start hash s i))).charge 480 1 = _
   have hb : 256+224*i.val+208 ≤ 6000 := by have hi := i.isLt; omega
   have ha : (256+224*i.val) % 8 = 0 := by fin_cases i <;> decide
   rw [ShrincsForsAuthRoutine.execute_routine hash fuel (256+224*i.val)
@@ -43,10 +43,10 @@ theorem execute_tree (hash : Hash) (s : MachineState) (i : Fin 10) (fuel : Nat) 
   change ((evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
     (fuel+14248-(trace hash s i).steps)
     (epilogue.res.toState (trace hash s i).state))).charge
-    ((trace hash s i).cycles+42) 13).charge 482 1 = _
+    ((trace hash s i).cycles+26) 13).charge 480 1 = _
   rw [charge_charge]
-  rw [show 482 + ((trace hash s i).cycles + 42) =
-    (trace hash s i).cycles + 524 by omega]
+  rw [show 480 + ((trace hash s i).cycles + 26) =
+    (trace hash s i).cycles + 506 by omega]
 
 theorem tree_bounds (hash : Hash) (s : MachineState) (i : Fin 10) :
     (trace hash s i).steps+225 ≤ 14473 ∧

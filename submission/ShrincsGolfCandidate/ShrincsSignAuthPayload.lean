@@ -8,7 +8,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
 shrincs_block evenPayload := pathRun { noAlias := true } ShrincsMachine.signImage
-  7220 50 7204 loadSibling.res.st
+  7016 50 7000 loadSibling.res.st
 
 shrincs_expr payloadWord0 :=
   ((readMem {} ⟨none, 16775992⟩ evenPayload.res.st.mem).getD (.c 0, [])).1
@@ -67,7 +67,7 @@ theorem payload_word3 (s : MachineState) :
   | simp [payloadWord3.res, E.eval, BinOp.eval, UnOp.eval, siblingAddress]
 
 shrincs_block oddPayload := pathRun { noAlias := true } ShrincsMachine.signImage
-  7220 50 7348 loadSibling.res.st
+  7016 50 7140 loadSibling.res.st
 
 shrincs_expr oddPayloadWord0 :=
   ((readMem {} ⟨none, 16775992⟩ oddPayload.res.st.mem).getD (.c 0, [])).1
@@ -126,15 +126,15 @@ theorem odd_payload_word3 (s : MachineState) :
   | simp [oddPayloadWord3.res, E.eval, BinOp.eval, UnOp.eval, siblingAddress]
 
 theorem even_steps (s : MachineState) (hmem : loadSibling.res.obligs s) :
-    Steps ShrincsMachine.signImage (loadSibling.res.st.toState s 7204) 4 4
+    Steps ShrincsMachine.signImage (loadSibling.res.st.toState s 7000) 4 4
       (evenPayload.res.toState s) :=
-  (pathRun_sound { noAlias := true } ShrincsMachine.signImage 7220 s _ _ _ _
+  (pathRun_sound { noAlias := true } ShrincsMachine.signImage 7016 s _ _ _ _
     evenPayload ((Oblig.all_iff s _).mp hmem)).1
 
 theorem odd_steps (s : MachineState) (hmem : loadSibling.res.obligs s) :
-    Steps ShrincsMachine.signImage (loadSibling.res.st.toState s 7348) 5 5
+    Steps ShrincsMachine.signImage (loadSibling.res.st.toState s 7140) 5 5
       (oddPayload.res.toState s) :=
-  (pathRun_sound { noAlias := true } ShrincsMachine.signImage 7220 s _ _ _ _
+  (pathRun_sound { noAlias := true } ShrincsMachine.signImage 7016 s _ _ _ _
     oddPayload ((Oblig.all_iff s _).mp hmem)).1
 
 end ShrincsGolfCandidate.ShrincsSignAuthPayload

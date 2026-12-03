@@ -8,16 +8,16 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-def epilogueCode : List (BitVec 32) := ShrincsMachine.verifyImage.code.drop 355 |>.take 15
-shrincs_block epilogue := symRun {} epilogueCode 5516 15
+def epilogueCode : List (BitVec 32) := ShrincsMachine.verifyImage.code.drop 310 |>.take 7
+shrincs_block epilogue := symRun {} epilogueCode 5336 7
 
-private theorem epilogue_code : CodeAt ShrincsMachine.verifyImage 5516 epilogueCode := by
+private theorem epilogue_code : CodeAt ShrincsMachine.verifyImage 5336 epilogueCode := by
   unfold CodeAt epilogueCode
   decide
 
-theorem epilogue_steps (s : MachineState) (hp : s.pc = 5516)
+theorem epilogue_steps (s : MachineState) (hp : s.pc = 5336)
     (hsp : s.getReg .x2 = 16776000) :
-    Steps ShrincsMachine.verifyImage s 15 15 (epilogue.res.toState s) := by
+    Steps ShrincsMachine.verifyImage s 7 7 (epilogue.res.toState s) := by
   apply symRun_sound epilogue epilogue_code s hp
   simp [Result.obligs, Oblig.all_iff, epilogue.res, Oblig.holds, Addr.eval,
     E.eval, hsp, accessValid, rangeValid, MEMORY_BYTES]
@@ -30,13 +30,21 @@ def savedReg (i : Fin 13) : Reg :=
 
 def registerSlot (i : Fin 13) : Word := slot ⟨i.val+5, by omega⟩
 
-theorem restored_register (s : MachineState) (hsp : s.getReg .x2 = 16776000) (i : Fin 13) :
+/-- The registers the loop itself writes (s6-s8, s0, ra); only these are spilled. -/
+def kept (i : Fin 13) : Prop := i.val = 3 ∨ i.val = 4 ∨ i.val = 5 ∨ i.val = 11 ∨ i.val = 12
+
+theorem restored_register (s : MachineState) (hsp : s.getReg .x2 = 16776000) (i : Fin 13)
+    (hk : kept i) :
     (epilogue.res.toState s).getReg (savedReg i) = s.getMem (registerSlot i) := by
-  fin_cases i <;> simp [savedReg, registerSlot, slot, Result.toState_getReg,
-    epilogue.res, RegFile.get, E.eval, BinOp.eval, hsp]
+  fin_cases i <;> simp_all [kept, savedReg, registerSlot, slot, Result.toState_getReg,
+    epilogue.res, RegFile.get, E.eval, BinOp.eval]
+
+theorem untouched_register (s : MachineState) (i : Fin 13) (hk : ¬ kept i) :
+    (epilogue.res.toState s).getReg (savedReg i) = s.getReg (savedReg i) := by
+  fin_cases i <;> first | rfl | exact (hk (by simp [kept])).elim
 
 theorem returned_pc (s : MachineState) (hsp : s.getReg .x2 = 16776000)
-    (hret : s.getMem 16776280#64 = 4712) : (epilogue.res.toState s).pc = 4712 := by
+    (hret : s.getMem 16776280#64 = 4636) : (epilogue.res.toState s).pc = 4636 := by
   simp [Result.toState, SymState.toState, epilogue.res, RegFile.get, E.eval, BinOp.eval, hsp, hret]
 
 theorem restored_stack (s : MachineState) (hsp : s.getReg .x2 = 16776000) :
@@ -47,10 +55,10 @@ theorem preserved_node (s : MachineState) :
     (epilogue.res.toState s).getReg .x10 = s.getReg .x10 ∧
     (epilogue.res.toState s).getReg .x11 = s.getReg .x11 := ⟨rfl, rfl⟩
 
-theorem execute_exit (s : MachineState) (hp : s.pc = 5516)
+theorem execute_exit (s : MachineState) (hp : s.pc = 5336)
     (hsp : s.getReg .x2 = 16776000) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+15) s =
-      (fun r : Execution => r.charge 15 0) <$>
+    execute ShrincsMachine.verifyImage (fuel+7) s =
+      (fun r : Execution => r.charge 7 0) <$>
         execute ShrincsMachine.verifyImage fuel (epilogue.res.toState s) :=
   (epilogue_steps s hp hsp).execute fuel
 

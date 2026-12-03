@@ -16,7 +16,7 @@ theorem bounds (hash : Hash) (s : MachineState) (i : Fin 5) :
     (trace hash s i).steps ≤ 424165 ∧ (trace hash s i).cycles ≤ 581140 ∧ (trace hash s i).blocks ≤ 525 :=
   full_bounds hash (prepared s i) (ShrincsLayerPrepare.outer_invariant s i)
 
-theorem exit_pc (hash : Hash) (s : MachineState) (i : Fin 5) : (trace hash s i).state.pc = 4824 :=
+theorem exit_pc (hash : Hash) (s : MachineState) (i : Fin 5) : (trace hash s i).state.pc = 4744 :=
   loop_exit hash 35 0 (prepared s i) (ShrincsLayerPrepare.outer_invariant s i) (by decide) (by decide)
 
 theorem exit_invariant (hash : Hash) (s : MachineState) (i : Fin 5) :
@@ -31,7 +31,7 @@ theorem signature_pointer (hash : Hash) (s : MachineState) (i : Fin 5) :
 
 theorem execute_chains (hash : Hash) (s : MachineState) (i : Fin 5) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+424357)
-      ((ShrincsLayerPrepare.entry i).toState s 4936)) =
+      ((ShrincsLayerPrepare.entry i).toState s 4848)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+424165-(trace hash s i).steps) (trace hash s i).state)).charge
         (192+(trace hash s i).cycles) (trace hash s i).blocks := by

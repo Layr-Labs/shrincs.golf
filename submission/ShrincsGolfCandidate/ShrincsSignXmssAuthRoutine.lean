@@ -37,7 +37,7 @@ theorem execute_nine_trace (fuel base : Nat) (s : MachineState)
   rw [ShrincsSignXmssAuthLoop.execute_nine fuel base s hfuel hsize halign hinv, run_eq_walk]
 
 theorem execute_routine (hash : Hash) (fuel base : Nat) (s : MachineState)
-    (hpc : s.pc = 7096) (hsp : s.getReg .x2 = 16776128) (hlevels : s.getReg .x13 = 9)
+    (hpc : s.pc = 6908) (hsp : s.getReg .x2 = 16776128) (hlevels : s.getReg .x13 = 9)
     (hptr : s.getReg .x12 = BitVec.ofNat 64 base)
     (hsize : base+144 ≤ 6000) (halign : base % 8 = 0) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+9915) s) =
@@ -54,16 +54,16 @@ theorem execute_routine (hash : Hash) (fuel base : Nat) (s : MachineState)
   have hi : Invariant base 9 t.state := walk_invariant hash 9 base 0 start (by decide) hs
   have hb : t.steps ≤ 9873 := (nine_bounds hash start).1
   have he := execute_exit t.state (finished base t.state hi).1 hi.stack (fuel+9873-t.steps)
-  have hf : fuel+9888-t.steps = (fuel+9873-t.steps)+15 := by omega
-  rw [show fuel+9915 = (fuel+9888)+27 by omega,
+  have hf : fuel+9880-t.steps = (fuel+9873-t.steps)+7 := by omega
+  rw [show fuel+9915 = (fuel+9880)+35 by omega,
     ShrincsSignXmssAuthSetup.execute_setup s hpc hsp hlevels, evalWithAnswerFn_map,
-    execute_nine_trace (fuel+9888) base start (by omega) hsize halign hs]
+    execute_nine_trace (fuel+9880) base start (by omega) hsize halign hs]
   simp (config := { zeta := false, zetaDelta := false }) only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
   change ((evalWithAnswerFn hash
-    (execute ShrincsMachine.signImage (fuel+9888-t.steps) t.state)).charge t.cycles 9).charge 27 0 = _
+    (execute ShrincsMachine.signImage (fuel+9880-t.steps) t.state)).charge t.cycles 9).charge 35 0 = _
   rw [hf, he, evalWithAnswerFn_map]
   simp only [charge_charge, Nat.zero_add, Nat.add_zero]
-  rw [show 27 + (t.cycles + 15) = t.cycles + 42 by omega]
+  rw [show 35 + (t.cycles + 7) = t.cycles + 42 by omega]
 
 theorem routine_bounds (hash : Hash) (s : MachineState) :
     let t := evalWithAnswerFn hash (walk 9 (ShrincsSignXmssAuthSetup.setup.res.toState s))

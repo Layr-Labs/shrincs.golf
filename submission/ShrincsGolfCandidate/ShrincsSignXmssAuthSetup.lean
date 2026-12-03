@@ -9,17 +9,17 @@ set_option maxRecDepth 16384
 def entry : SymState :=
   { SymState.init with regs := (RegFile.init.set .x2 (.c 16776128)).set .x13 (.c 9) }
 
-shrincs_block setup := pathRun {} ShrincsMachine.signImage 7308 40 7096 entry
+shrincs_block setup := pathRun {} ShrincsMachine.signImage 7100 40 6908 entry
 
 theorem setup_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 7096) 27 27 (setup.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 7308 s _ _ _ _
+    Steps ShrincsMachine.signImage (entry.toState s 6908) 35 35 (setup.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 7100 s _ _ _ _
     setup (by simp [setup.res, Oblig.holds])).1
 
 /-- The loop starts at height one, with all nine levels remaining. -/
 theorem loop_registers (s : MachineState) :
     let t := setup.res.toState s
-    t.pc = 7308 ∧ t.getReg .x2 = 16775840 ∧
+    t.pc = 7100 ∧ t.getReg .x2 = 16775840 ∧
     t.getReg .x22 = 9 ∧ t.getReg .x23 = 1 ∧ t.getReg .x24 = 4294967296 ∧
     t.getReg .x10 = s.getReg .x10 ∧ t.getReg .x11 = s.getReg .x11 ∧
     t.getReg .x14 = s.getReg .x14 := by
@@ -34,19 +34,19 @@ theorem saved_arguments (s : MachineState) :
     (setup.res.toState s).getMem 16775880#64 = s.getReg .x7 := by
   repeat' constructor
 
-theorem entry_eq (s : MachineState) (hp : s.pc = 7096)
+theorem entry_eq (s : MachineState) (hp : s.pc = 6908)
     (hsp : s.getReg .x2 = 16776128) (hl : s.getReg .x13 = 9) :
-    entry.toState s 7096 = s := by
+    entry.toState s 6908 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [entry, SymState.toState, SymState.init,
       RegFile.init, RegFile.get, RegFile.set, E.eval, MachineState.getReg]
   · exact hp.symm
 
-theorem execute_setup (s : MachineState) (hp : s.pc = 7096)
+theorem execute_setup (s : MachineState) (hp : s.pc = 6908)
     (hsp : s.getReg .x2 = 16776128) (hl : s.getReg .x13 = 9) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel + 27) s =
-      (fun r : Execution => r.charge 27 0) <$>
+    execute ShrincsMachine.signImage (fuel + 35) s =
+      (fun r : Execution => r.charge 35 0) <$>
         execute ShrincsMachine.signImage fuel (setup.res.toState s) := by
   have h := (setup_steps s).execute fuel
   rw [entry_eq s hp hsp hl] at h

@@ -17,8 +17,8 @@ def run : Nat → Nat → MachineState → OracleComp HashSpec Execution
       (fun r : Execution => r.charge (cost s + 1272) 1) <$>
         run n (fuel - (973 + cost s)) (afterIteration s answer)
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 7308)
-    (hsp : s.getReg .x2 = 16775840) : ShrincsSignAuthLoad.entry.toState s 7308 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 7100)
+    (hsp : s.getReg .x2 = 16775840) : ShrincsSignAuthLoad.entry.toState s 7100 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [ShrincsSignAuthLoad.entry, SymState.toState, SymState.init,
@@ -41,7 +41,7 @@ theorem execute_loop (n fuel base level : Nat) (s : MachineState)
       have hl : level < 13 := by omega
       have hs := safe_at_level base level s hl hinv hsize halign
       have hc := cost_bounds s
-      have hp : s.pc = 7308 := by simpa [show level ≠ 13 by omega] using hinv.pc
+      have hp : s.pc = 7100 := by simpa [show level ≠ 13 by omega] using hinv.pc
       have hsplit : fuel - (973 + cost s) + 973 + cost s = fuel := by omega
       have hone := execute_iteration s hs.1 hs.2 (fuel - (973 + cost s))
       rw [entry_eq s hp hinv.stack, hsplit] at hone

@@ -34,14 +34,14 @@ theorem execute_loaded (hash : Hash) (s : MachineState) (i : Fin 35)
     let d := digit s i hd
     let t := ShrincsWotsChainExecution.body hash (loaded s i) d
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+12114)
-      ((ShrincsWotsChainLoad.entry i).toState s 5064)) =
+      ((ShrincsWotsChainLoad.entry i).toState s 4976)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+12105-t.steps) t.state)).charge (9+t.cycles) (15-d.val) := by
   dsimp only
   rw [show fuel+12114 = (fuel+12106)+8 by omega,
     (ShrincsWotsChainLoad.load_steps s i hb ha).execute]
   simp only [evalWithAnswerFn_map]
-  have hp : (loaded s i).pc = 5096 := (ShrincsWotsChainLoad.parameters s i).1
+  have hp : (loaded s i).pc = 5008 := (ShrincsWotsChainLoad.parameters s i).1
   have hs := loaded_parameters s i
   have he := ShrincsWotsChainExecution.execute_chain hash (loaded s i) (digit s i hd)
     hp (loaded_digit s i hd) (hs.2.1.trans h14) hs.1 (hs.2.2.trans h15) fuel

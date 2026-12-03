@@ -8,8 +8,8 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
 def entry : SymState :=
-  { SymState.init with regs := (RegFile.init.set .x2 (.c 16776288)).set .x1 (.c 5144) }
-shrincs_block returnNode := pathRun {} ShrincsMachine.verifyImage 5144 300 6036 entry
+  { SymState.init with regs := (RegFile.init.set .x2 (.c 16776288)).set .x1 (.c 5052) }
+shrincs_block returnNode := pathRun {} ShrincsMachine.verifyImage 5052 300 5608 entry
 
 def afterHash (s : MachineState) (a : BitVec 256) : MachineState :=
   writeHash (ShrincsWotsChainHelper.frame.res.toState s) a
@@ -17,9 +17,9 @@ def afterHash (s : MachineState) (a : BitVec 256) : MachineState :=
 def returned (s : MachineState) (a : BitVec 256) : MachineState :=
   returnNode.res.toState (afterHash s a)
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 6036)
-    (hsp : s.getReg .x2 = 16776288) (hr : s.getReg .x1 = 5144) :
-    entry.toState s 6036 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 5608)
+    (hsp : s.getReg .x2 = 16776288) (hr : s.getReg .x1 = 5052) :
+    entry.toState s 5608 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hsp.symm | exact hr.symm | rfl
@@ -29,29 +29,29 @@ theorem execute_return (s : MachineState) (a : BitVec 256) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel+3) (afterHash s a) =
       (fun r : Execution => r.charge 3 0) <$>
         execute ShrincsMachine.verifyImage fuel (returned s a) := by
-  have hs : Steps ShrincsMachine.verifyImage (entry.toState (afterHash s a) 6036)
+  have hs : Steps ShrincsMachine.verifyImage (entry.toState (afterHash s a) 5608)
       3 3 (returned s a) :=
-    (pathRun_sound {} ShrincsMachine.verifyImage 5144 (afterHash s a) _ _ _ _ returnNode
+    (pathRun_sound {} ShrincsMachine.verifyImage 5052 (afterHash s a) _ _ _ _ returnNode
       (by simp [returnNode.res, Oblig.holds])).1
   have he := hs.execute fuel
   rw [entry_eq _ rfl rfl rfl] at he
   exact he
 
 theorem execute_helper (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+54) (ShrincsWotsChainHelper.entry.toState s 5832) = (do
+    execute ShrincsMachine.verifyImage (fuel+160) (ShrincsWotsChainHelper.entry.toState s 5364) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (hashInput (ShrincsWotsChainHelper.frame.res.toState s))
-      (fun r : Execution => r.charge 353 1) <$>
+      (fun r : Execution => r.charge 459 1) <$>
         execute ShrincsMachine.verifyImage fuel (returned s answer)) := by
-  rw [show fuel+54 = (fuel+3)+51 by omega, ShrincsWotsChainHelper.execute_frame_hash]
+  rw [show fuel+160 = (fuel+3)+157 by omega, ShrincsWotsChainHelper.execute_frame_hash]
   change (do
     let answer ← OracleSpec.query (spec := HashSpec)
       (hashInput (ShrincsWotsChainHelper.frame.res.toState s))
-    (fun r : Execution => r.charge 350 1) <$>
+    (fun r : Execution => r.charge 456 1) <$>
       execute ShrincsMachine.verifyImage (fuel+3) (afterHash s answer) : OracleComp HashSpec Execution) = _
   simp only [execute_return, Functor.map_map, charge_charge]
 
-theorem return_pc (s : MachineState) (a : BitVec 256) : (returned s a).pc = 5144 := rfl
+theorem return_pc (s : MachineState) (a : BitVec 256) : (returned s a).pc = 5052 := rfl
 theorem return_stack (s : MachineState) (a : BitVec 256) :
     (returned s a).getReg .x2 = 16776288 := rfl
 

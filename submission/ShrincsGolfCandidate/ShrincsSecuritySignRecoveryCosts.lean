@@ -18,13 +18,13 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 1500000
 attribute [local irreducible] execute
 
-private theorem compression_eq (s : MachineState) (hp : s.pc=5220) (hsp : s.getReg .x2=16776128) :
-    ShrincsSignWotsRootCompression.entry.toState s 5220 = s := by
+private theorem compression_eq (s : MachineState) (hp : s.pc=5128) (hsp : s.getReg .x2=16776128) :
+    ShrincsSignWotsRootCompression.entry.toState s 5128 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
-theorem root (h : Hash) (s : MachineState) (k : Fin 4) (hp : s.pc=5220) (hsp : s.getReg .x2=16776128)
+theorem root (h : Hash) (s : MachineState) (k : Fin 4) (hp : s.pc=5128) (hsp : s.getReg .x2=16776128)
     (hptr : s.getReg .x21 = BitVec.ofNat 64 (2480+704*k.val)) (fuel : Nat) :
     calls h (execute ShrincsMachine.signImage (fuel+17915) s) =
     10+calls h (execute ShrincsMachine.signImage (fuel+9873-(ShrincsSignXmssRecovery.trace h s).steps)

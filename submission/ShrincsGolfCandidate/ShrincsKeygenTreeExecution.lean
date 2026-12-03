@@ -8,18 +8,18 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-def steps : Nat → Nat | 0 => 102434 | n+1 => 2*steps n+295
-def cycles : Nat → Nat | 0 => 272873 | n+1 => 2*cycles n+594
+def steps : Nat → Nat | 0 => 101873 | n+1 => 2*steps n+292
+def cycles : Nat → Nat | 0 => 272312 | n+1 => 2*cycles n+591
 def blocks : Nat → Nat | 0 => 570 | n+1 => 2*blocks n+1
 
 theorem stack_eq (height : Fin 10) :
     16777200-720*(9-height.val) = nodeStack height.val := by
   fin_cases height <;> rfl
 
-theorem entry_eq (s : MachineState) (height : Fin 10) (hp : s.pc = 4160)
+theorem entry_eq (s : MachineState) (height : Fin 10) (hp : s.pc = 4132)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack height.val))
     (hh : s.getReg .x10 = BitVec.ofNat 64 height.val) :
-    (ShrincsKeygenEntry.nodeEntry height).toState s 4160 = s := by
+    (ShrincsKeygenEntry.nodeEntry height).toState s 4132 = s := by
   have hsp' : s.getReg .x2 = BitVec.ofNat 64 (16777200-720*(9-height.val)) := by
     rw [stack_eq ⟨height.val, by omega⟩]
     exact hsp
@@ -28,7 +28,7 @@ theorem entry_eq (s : MachineState) (height : Fin 10) (hp : s.pc = 4160)
   · exact hp.symm
 
 theorem left_pc (height : Fin 9) (s : MachineState) :
-    ((ShrincsKeygenDescent.left height).toState s).pc = 4160 := by
+    ((ShrincsKeygenDescent.left height).toState s).pc = 4132 := by
   fin_cases height <;> rfl
 
 theorem left_saved_height (height : Fin 9) (s : MachineState) :
@@ -36,13 +36,13 @@ theorem left_saved_height (height : Fin 9) (s : MachineState) :
   fin_cases height <;> rfl
 
 theorem right_pc (height : Fin 9) (s : MachineState) :
-    ((ShrincsKeygenRightCall.result height).toState s).pc = 4160 := by
+    ((ShrincsKeygenRightCall.result height).toState s).pc = 4132 := by
   fin_cases height <;> rfl
 
-theorem right_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4236)
+theorem right_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4204)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack height.val))
     (hh : s.getReg .x18 = BitVec.ofNat 64 height.val) :
-    (ShrincsKeygenRightCall.entry height).toState s 4236 = s := by
+    (ShrincsKeygenRightCall.entry height).toState s 4204 = s := by
   have hsp' : s.getReg .x2 = BitVec.ofNat 64 (16777200-720*(9-height.val)) := by
     rw [stack_eq ⟨height.val, by omega⟩]
     exact hsp
@@ -51,7 +51,7 @@ theorem right_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4236)
   · exact hp.symm
 
 theorem execute_tree (hash : Hash) (n : Nat) (hn : n ≤ 9) (s : MachineState)
-    (hp : s.pc = 4160) (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack n))
+    (hp : s.pc = 4132) (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack n))
     (hh : s.getReg .x10 = BitVec.ofNat 64 n) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+steps n) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (run hash n s))).charge (cycles n) (blocks n) := by
@@ -73,42 +73,42 @@ theorem execute_tree (hash : Hash) (n : Nat) (hn : n ≤ 9) (s : MachineState)
       rw [ShrincsKeygenDescent.child_stack, stack_eq ⟨n,by omega⟩]
     have rsp : startRight.getReg .x2 = BitVec.ofNat 64 (nodeStack n) := by
       rw [(ShrincsKeygenRightCall.child_arguments left height).2.2.2, stack_eq ⟨n,by omega⟩]
-    have lp : left.pc = 4236 := by
+    have lp : left.pc = 4204 := by
       rw [hl.pc, ShrincsKeygenDescent.child_return]; rfl
     have lh : left.getReg .x18 = BitVec.ofNat 64 n := by
       have h := hl.registers ⟨5,by decide⟩
       change left.getReg .x18 = startLeft.getReg .x18 at h
       rw [h, left_saved_height]
-    have rp : right.pc = 4260 := by
+    have rp : right.pc = 4224 := by
       rw [hr.pc, (ShrincsKeygenRightCall.child_arguments left height).2.2.1]; rfl
     have hd := (ShrincsKeygenDescent.descent_steps s height).execute
-      (fuel+270+steps n+6+steps n)
+      (fuel+269+steps n+5+steps n)
     rw [entry_eq s ⟨n+1,by omega⟩ hp hsp hh] at hd
-    have hc := (ShrincsKeygenRightCall.call_steps left height).execute (fuel+270+steps n)
+    have hc := (ShrincsKeygenRightCall.call_steps left height).execute (fuel+269+steps n)
     rw [right_entry_eq left height lp hl.sp lh] at hc
     have hleft := ih (by omega) startLeft (left_pc height s) lsp
-      (ShrincsKeygenDescent.child_height s height) (fuel+270+steps n+6)
+      (ShrincsKeygenDescent.child_height s height) (fuel+269+steps n+5)
     have hright := ih (by omega) startRight (right_pc height left) rsp
-      (ShrincsKeygenRightCall.child_arguments left height).1 (fuel+270)
+      (ShrincsKeygenRightCall.child_arguments left height).1 (fuel+269)
     have hpair := ShrincsKeygenPairExecution.execute_pair hash height right rp hr.sp fuel
-    rw [show fuel+steps (n+1) = (fuel+270+steps n+6+steps n)+19 by simp only [steps]; omega,
+    rw [show fuel+steps (n+1) = (fuel+269+steps n+5+steps n)+18 by simp only [steps]; omega,
       hd, evalWithAnswerFn_map]
     change (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage
-      (fuel+270+steps n+6+steps n) startLeft)).charge 19 0 = _
+      (fuel+269+steps n+5+steps n) startLeft)).charge 18 0 = _
     rw [hleft]
     change ((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage
-      (fuel+270+steps n+6) left)).charge (cycles n) (blocks n)).charge 19 0 = _
+      (fuel+269+steps n+5) left)).charge (cycles n) (blocks n)).charge 18 0 = _
     rw [hc, evalWithAnswerFn_map]
     change (((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage
-      (fuel+270+steps n) startRight)).charge 6 0).charge (cycles n) (blocks n)).charge 19 0 = _
+      (fuel+269+steps n) startRight)).charge 5 0).charge (cycles n) (blocks n)).charge 18 0 = _
     rw [hright]
     change ((((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage
-      (fuel+270) right)).charge (cycles n) (blocks n)).charge 6 0).charge (cycles n) (blocks n)).charge 19 0 = _
+      (fuel+269) right)).charge (cycles n) (blocks n)).charge 5 0).charge (cycles n) (blocks n)).charge 18 0 = _
     rw [hpair]
     simp only [charge_charge, run, dif_pos hn', cycles, blocks]
     congr 1 <;> omega
 
-theorem root_costs : steps 9 = 52596953 ∧ cycles 9 = 140014510 ∧ blocks 9 = 292351 := by
+theorem root_costs : steps 9 = 52308188 ∧ cycles 9 = 139725745 ∧ blocks 9 = 292351 := by
   decide
 
 end ShrincsGolfCandidate.ShrincsKeygenTreeExecution

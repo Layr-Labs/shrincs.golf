@@ -20,7 +20,7 @@ structure Invariant (n : Nat) (s : MachineState) : Prop where
   limit : s.getReg .x26 = 40
 
 theorem entry_eq (s : MachineState) (i : Fin 10) (h : Invariant i.val s)
-    (hp : s.pc = 4620) : (ShrincsForsLeafCall.entry i).toState s 4620 = s := by
+    (hp : s.pc = 4552) : (ShrincsForsLeafCall.entry i).toState s 4552 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first
@@ -112,11 +112,11 @@ theorem next_invariant (hash : Hash) (s : MachineState) (i : Fin 10)
     fin_cases i <;> rfl
 
 theorem execute_from_invariant (hash : Hash) (s : MachineState) (i : Fin 10)
-    (h : Invariant i.val s) (hp : s.pc = 4620) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14480) s) =
+    (h : Invariant i.val s) (hp : s.pc = 4552) (fuel : Nat) :
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14464) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel+14248-(trace hash s i).steps) (next hash s i))).charge
-        ((trace hash s i).cycles+531) 14 := by
+        (fuel+14250-(trace hash s i).steps) (next hash s i))).charge
+        ((trace hash s i).cycles+513) 14 := by
   have he := execute_iteration hash s i h.rootPointer fuel
   rw [entry_eq s i h hp] at he
   exact he

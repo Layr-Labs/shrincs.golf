@@ -10,23 +10,23 @@ set_option maxHeartbeats 8000000
 
 def entry : SymState :=
   let regs := RegFile.init.set .x2 (.c 16776288)
-  let regs := regs.set .x1 (.c 4784)
+  let regs := regs.set .x1 (.c 4704)
   let regs := regs.set .x10 (.c 16777064)
   let regs := regs.set .x11 (.c 16776424)
   let regs := regs.set .x12 (.c 160)
   { SymState.init with regs := regs }
 
-shrincs_block frame := pathRun {} ShrincsMachine.verifyImage 0 5000 5576 entry
+shrincs_block frame := pathRun {} ShrincsMachine.verifyImage 0 4912 5364 entry
 theorem obligations (s : MachineState) : frame.res.obligs s := by
   exact True.intro
 
 theorem frame_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 5576) 924 924 (frame.res.toState s) :=
+    Steps ShrincsMachine.verifyImage (entry.toState s 5364) 924 924 (frame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _ frame
     ((Oblig.all_iff s _).mp (obligations s))).1
 
 theorem execute_frame_hash (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+925) (entry.toState s 5576) = (do
+    execute ShrincsMachine.verifyImage (fuel+925) (entry.toState s 5364) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput (frame.res.toState s))
       (fun r : Execution => r.charge 1824 3) <$>
         execute ShrincsMachine.verifyImage fuel (writeHash (frame.res.toState s) answer)) := by

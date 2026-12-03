@@ -10,17 +10,17 @@ set_option maxHeartbeats 2000000
 def entry (i : Fin 15) : SymState :=
   let regs := (RegFile.init.set .x2 (.c 16776288)).set .x24 (.c 15)
   { SymState.init with regs := regs.set .x20 (.c (BitVec.ofNat 64 i.val)) }
-def nextPc (i : Fin 15) : Word := if i.val = 14 then 5044 else 5100
-shrincs_block firstAdvance := pathRun {} ShrincsMachine.verifyImage 5100 6 5144 (entry 0)
+def nextPc (i : Fin 15) : Word := if i.val = 14 then 4956 else 5012
+shrincs_block firstAdvance := pathRun {} ShrincsMachine.verifyImage 5012 6 5052 (entry 0)
 def result (i : Fin 15) : Result :=
-  (pathRun {} ShrincsMachine.verifyImage (nextPc i) 6 5144 (entry i)).getD firstAdvance.res
+  (pathRun {} ShrincsMachine.verifyImage (nextPc i) 6 5052 (entry i)).getD firstAdvance.res
 
 theorem computed (i : Fin 15) :
-    pathRun {} ShrincsMachine.verifyImage (nextPc i) 6 5144 (entry i) = some (result i) := by
+    pathRun {} ShrincsMachine.verifyImage (nextPc i) 6 5052 (entry i) = some (result i) := by
   fin_cases i <;> rfl
 
 theorem advance_steps (s : MachineState) (i : Fin 15) :
-    Steps ShrincsMachine.verifyImage ((entry i).toState s 5144)
+    Steps ShrincsMachine.verifyImage ((entry i).toState s 5052)
       (if i.val = 14 then 5 else 4) (if i.val = 14 then 5 else 4) ((result i).toState s) := by
   have ho : (result i).obligs s := by fin_cases i <;> exact True.intro
   have h := (pathRun_sound {} ShrincsMachine.verifyImage (nextPc i) s _ _ _ _

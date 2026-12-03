@@ -98,7 +98,7 @@ def hash {n : Nat} (domain : BitVec 8) (payload : LegacyGolf.Bytes n) :
 example : blocks 0 = 1 ∧ blocks 59 = 1 ∧ blocks 60 = 2 := by decide
 example : encode 0 (0 : LegacyGolf.Bytes 0) ≠ encode 0 (0 : LegacyGolf.Bytes 1) := by decide
 example : blocks (22 + 16) = 1 ∧ blocks (22 + 32) = 1 ∧
-    blocks (22 + 16 * 35) = 10 ∧ blocks (22 + 16 * 10) = 3 ∧ blocks 64 = 2 := by decide
+    blocks (22 + 16 * 35) = 10 ∧ blocks (22 + 16 * 8) = 3 ∧ blocks 64 = 2 := by decide
 
 end ShrincsGolfCandidate.ShrincsOracleWire
 

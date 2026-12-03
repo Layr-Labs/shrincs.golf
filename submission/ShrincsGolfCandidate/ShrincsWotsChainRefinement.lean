@@ -31,13 +31,13 @@ theorem answer_request (hash : Hash) (s : MachineState) (layer : BitVec 3) (tree
     ShrincsWotsChainLoop.answer hash s i = hash (ShrincsRawOracle.request
       (.publicHash (.thash ShrincsMachine.publicSeed
         (ShrincsRawOracle.addressBytes
-          (ShrincsBoundedAddress.address layer tree 0 leaf chain (BitVec.ofNat 17 i.val)))
+          (ShrincsBoundedAddress.address layer tree 0 leaf chain (BitVec.ofNat 19 i.val)))
         [ShrincsBytes.unpack (value s)]))) := by
-  have hs : (ShrincsWotsChainStep.start s i).getReg .x20 = (BitVec.ofNat 17 i.val).setWidth 64 := by
+  have hs : (ShrincsWotsChainStep.start s i).getReg .x20 = (BitVec.ofNat 19 i.val).setWidth 64 := by
     change BitVec.ofNat 64 i.val = _
     fin_cases i <;> rfl
   have hq := ShrincsWotsChainContext.chain_query (ShrincsWotsChainStep.start s i)
-    layer tree leaf chain (BitVec.ofNat 17 i.val) h.layerReg h.treeReg h.leafReg h.chainReg hs
+    layer tree leaf chain (BitVec.ofNat 19 i.val) h.layerReg h.treeReg h.leafReg h.chainReg hs
   exact congrArg hash hq
 
 private theorem id_map_apply {α β : Type} (f : α → β) (x : Id α) : f <$> x = f x := rfl
@@ -57,8 +57,8 @@ private theorem hash_step (hash : Hash) (adrs : SLHDSA.Adrs) (x : Bytes 16)
 private theorem step_address (layer : BitVec 3) (tree : BitVec 36)
     (leaf : BitVec 9) (chain : BitVec 6) (i : Nat) (hi : i < 15) :
     (ShrincsBoundedAddress.address layer tree 0 leaf chain 0).setHashAddress i =
-      ShrincsBoundedAddress.address layer tree 0 leaf chain (BitVec.ofNat 17 i) := by
-  have hm : i % 131072 = i := Nat.mod_eq_of_lt (by omega)
+      ShrincsBoundedAddress.address layer tree 0 leaf chain (BitVec.ofNat 19 i) := by
+  have hm : i % 524288 = i := Nat.mod_eq_of_lt (by omega)
   simp [ShrincsBoundedAddress.address, SLHDSA.Adrs.setHashAddress, BitVec.toNat_ofNat, hm]
 
 theorem first_step (hash : Hash) (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
@@ -68,7 +68,7 @@ theorem first_step (hash : Hash) (s : MachineState) (layer : BitVec 3) (tree : B
         (ShrincsBoundedAddress.address layer tree 0 leaf chain 0) (ShrincsBytes.unpack (value s)) i.val 1 := by
   rw [SLHDSA.chain_succ, SLHDSA.chain_zero, Nat.add_zero,
     step_address layer tree leaf chain i.val i.isLt,
-    hash_step hash _ _ (ShrincsBoundedAddress.wots_address_key layer tree leaf chain (BitVec.ofNat 17 i.val)),
+    hash_step hash _ _ (ShrincsBoundedAddress.wots_address_key layer tree leaf chain (BitVec.ofNat 19 i.val)),
     answer_request hash s layer tree leaf chain i h]
 
 theorem loop_value (hash : Hash) (n i : Nat) (s : MachineState)

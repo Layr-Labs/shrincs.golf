@@ -13,8 +13,8 @@ set_option maxHeartbeats 4000000
 theorem shifted_reg (s : MachineState) (o : Word) (r : Reg) :
     (ShrincsRelocatedReads.shifted s o).getReg r = s.getReg r := rfl
 
-theorem packed_address (depth : Fin 13) (s : MachineState)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+theorem packed_address (depth : Fin 16) (s : MachineState)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (htree : s.getReg .x18 = tree.setWidth 64) (hleaf : s.getReg .x9 = leaf.setWidth 64)
     (hi : s.getReg .x8 = index.setWidth 64) :
     ShrincsKeygenChainQuery.packedAddress (calledView depth s) =
@@ -35,8 +35,8 @@ theorem packed_address (depth : Fin 13) (s : MachineState)
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
   interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
-theorem query (depth : Fin 13) (s : MachineState)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17) (value : Bytes 16)
+theorem query (depth : Fin 16) (s : MachineState)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19) (value : Bytes 16)
     (htree : s.getReg .x18 = tree.setWidth 64) (hleaf : s.getReg .x9 = leaf.setWidth 64)
     (hi : s.getReg .x8 = index.setWidth 64)
     (hv : (calledView depth s).getMem 16770608#64 ++ (calledView depth s).getMem 16770600#64 = value) :
@@ -48,8 +48,8 @@ theorem query (depth : Fin 13) (s : MachineState)
   rw [leafQuery, ShrincsKeygenChainQuery.chainQuery, hv,
     packed_address depth s tree leaf index htree hleaf hi]
 
-theorem after_first_query (hash : Hash) (depth : Fin 13) (s : MachineState)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+theorem after_first_query (hash : Hash) (depth : Fin 16) (s : MachineState)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (htree : s.getReg .x10 = tree.setWidth 64) (hleaf : s.getReg .x11 = leaf.setWidth 64)
     (hi : s.getReg .x13 = index.setWidth 64) :
     hashInput ((ShrincsSignForsLeaf.leafFrame depth).toState (ShrincsSignForsLeaf.afterFirst hash depth s)) =

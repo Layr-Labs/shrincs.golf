@@ -46,7 +46,7 @@ theorem same (s : MachineState) : hashInput (frame.res.toState s) =
   rfl
 
 theorem query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9)
-    (chain : BitVec 6) (step : BitVec 17) (hly : s.getReg .x18 = layer.setWidth 64)
+    (chain : BitVec 6) (step : BitVec 19) (hly : s.getReg .x18 = layer.setWidth 64)
     (ht : s.getReg .x8 = tree.setWidth 64) (hl : s.getReg .x9 = leaf.setWidth 64)
     (hc : s.getReg .x19 = chain.setWidth 64) (hs : s.getReg .x25 = step.setWidth 64) :
     hashInput (frame.res.toState s) = ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed

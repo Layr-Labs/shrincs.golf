@@ -10,8 +10,8 @@ set_option maxHeartbeats 2000000
 def entry (i : Fin 15) : SymState :=
   let regs := (RegFile.init.set .x2 (.c 16776288)).set .x24 (.c 15)
   { SymState.init with regs := regs.set .x20 (.c (BitVec.ofNat 64 i.val)) }
-def nextPc (i : Fin 15) : Word := if i.val = 14 then 4920 else 4976
-shrincs_block firstAdvance := pathRun {} ShrincsMachine.verifyImage 4976 6 5020 (entry 0)
+def nextPc (i : Fin 15) : Word := if i.val = 14 then 4924 else 4980
+shrincs_block firstAdvance := pathRun {} ShrincsMachine.verifyImage 4980 6 5020 (entry 0)
 def result (i : Fin 15) : Result :=
   (pathRun {} ShrincsMachine.verifyImage (nextPc i) 6 5020 (entry i)).getD firstAdvance.res
 

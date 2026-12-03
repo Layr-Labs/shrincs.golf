@@ -9,10 +9,10 @@ open ShrincsSecurityCircuitTrees (forestBase)
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 500000
 
-private theorem leaf (hash : Hash) (sk : SecretKey) (p : Parts) (i : Fin 10) :
+private theorem leaf (hash : Hash) (sk : SecretKey) (p : Parts) (i : Fin 8) :
     ∃ v : Site, forsNodeAdrs p.forsAdrs 0 (index p i) = address v ∧ [(honestForest hash sk p)[i.val].sk] = canonical hash sk v := by
   let n := index p i
-  let z := BitVec.ofNat 17 n
+  let z := BitVec.ofNat 19 n
   have he : z.toNat=n := Nat.mod_eq_of_lt (bound p i)
   refine ⟨.forest (tree p) (keypair p) 0 z,?_,?_⟩
   · rw [base]; change _ = (⟨0,(tree p).toNat,3,(keypair p).toNat,0,z.toNat⟩ : Adrs); rw [he]; rfl

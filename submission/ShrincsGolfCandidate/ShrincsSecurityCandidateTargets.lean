@@ -53,7 +53,7 @@ theorem address_unique {D : Finset Coordinate} {q : Query} {a : SLHDSA.Bytes 22}
   exact ⟨congrArg Prod.fst he, congrArg Prod.snd he⟩
 
 theorem machine_address_unique {layer layer' : BitVec 3} {tree tree' : BitVec 36}
-    {kind kind' : BitVec 3} {leaf leaf' : BitVec 9} {field field' : BitVec 6} {counter counter' : BitVec 17}
+    {kind kind' : BitVec 3} {leaf leaf' : BitVec 9} {field field' : BitVec 6} {counter counter' : BitVec 19}
     {xs ys : List ShrincsSha2.Node}
     (h : wire (ShrincsRawOracle.addressBytes (ShrincsBoundedAddress.address layer tree kind leaf field counter),xs) =
       wire (ShrincsRawOracle.addressBytes (ShrincsBoundedAddress.address layer' tree' kind' leaf' field' counter'),ys)) :

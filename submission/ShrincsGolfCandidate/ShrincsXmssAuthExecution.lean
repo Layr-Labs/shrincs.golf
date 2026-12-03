@@ -24,31 +24,31 @@ theorem auth_pointer (s : MachineState) (base : Nat)
   rw [← BitVec.ofNat_add]
 
 theorem execute_auth (hash : Hash) (s : MachineState) (base fuel : Nat)
-    (hpc : s.pc = 4744) (hsp : s.getReg .x2 = 16776288)
+    (hpc : s.pc = 4752) (hsp : s.getReg .x2 = 16776288)
     (hp : s.getReg .x27 = BitVec.ofNat 64 base)
     (hb : base+704 ≤ 6000) (ha : base % 8 = 0) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+9899) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+9898) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+9864-(trace hash s).steps) (returned hash s))).charge
-        ((trace hash s).cycles+35) 9 := by
+        ((trace hash s).cycles+34) 9 := by
   have hc := (ShrincsXmssAuthCall.call_steps s).execute (fuel+9890)
   rw [ShrincsXmssAuthCall.entry_eq s hpc hsp] at hc
-  rw [show fuel+9899 = (fuel+9890)+9 by omega, hc, evalWithAnswerFn_map]
-  change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+9890) (called s))).charge 9 0 = _
+  rw [show fuel+9898 = (fuel+9890)+8 by omega, hc, evalWithAnswerFn_map]
+  change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+9890) (called s))).charge 8 0 = _
   rw [ShrincsXmssAuthRoutine.execute_routine hash fuel (base+560) (called s)
     (by rfl) (by rfl) (by rfl) (auth_pointer s base hp) (by omega) (by omega)]
   simp only [charge_charge, Nat.zero_add]
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
     (fuel+9864-(trace hash s).steps) (returned hash s))).charge
-      (9+((trace hash s).cycles+26)) 9 = _
-  rw [show 9+((trace hash s).cycles+26) = (trace hash s).cycles+35 by omega]
+      (8+((trace hash s).cycles+26)) 9 = _
+  rw [show 8+((trace hash s).cycles+26) = (trace hash s).cycles+34 by omega]
 
 theorem returned_pc (hash : Hash) (s : MachineState) (base : Nat)
-    (hp : s.getReg .x27 = BitVec.ofNat 64 base) : (returned hash s).pc = 4780 :=
+    (hp : s.getReg .x27 = BitVec.ofNat 64 base) : (returned hash s).pc = 4784 :=
   ShrincsXmssAuthCaller.caller_pc hash (called s) (base+560) (auth_pointer s base hp) rfl
 
 theorem bounds (hash : Hash) (s : MachineState) :
-    (trace hash s).steps+35 ≤ 9899 ∧ (trace hash s).cycles+35 ≤ 12590 := by
+    (trace hash s).steps+51 ≤ 9915 ∧ (trace hash s).cycles+51 ≤ 12606 := by
   have h := ShrincsXmssAuthRoutine.nine_bounds hash (ShrincsXmssAuthSetup.setup.res.toState (called s))
   change (trace hash s).steps ≤ 9864 ∧ (trace hash s).cycles ≤ 12555 at h
   constructor <;> omega

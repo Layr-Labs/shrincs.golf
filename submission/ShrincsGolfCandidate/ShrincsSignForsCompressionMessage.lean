@@ -39,7 +39,7 @@ theorem completed_value (hash : Hash) (s : MachineState) (tree : BitVec 36) (lea
     (hl : (ShrincsSignForsRecovery.recovery hash s).state.getReg .x9 = leaf.setWidth 64) :
     ShrincsBytes.unpack (message (ShrincsSignForsRecovery.completed hash s)) =
       (ShrincsWotsSecurity.rawPrimitives hash).Tl ShrincsMachine.publicSeed
-        (ShrincsBoundedAddress.address 0 tree 4 leaf 0 0) (List.ofFn fun i : Fin 10 =>
+        (ShrincsBoundedAddress.address 0 tree 4 leaf 0 0) (List.ofFn fun i : Fin 8 =>
           ShrincsBytes.unpack (ShrincsForsCompression.node (ShrincsSignForsRecovery.recovery hash s).state i)) := by
   rw [ShrincsSignForsRecovery.completed, returned_message]
   exact ShrincsSignForsCompressionQuery.value hash _ tree leaf ht hl

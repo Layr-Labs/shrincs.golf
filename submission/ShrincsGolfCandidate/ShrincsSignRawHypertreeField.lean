@@ -31,7 +31,7 @@ theorem hypertree_field (hash : Hash) (sk : SecretKey) (msg : Message) :
   have hr : simulateQ q (ShrincsFullOracle.prfmsg core (keys hash sk).2.skPrf ShrincsCompact.zeroRandomizer m) =
       randomness hash sk msg := by rw [hk.2.1]; rfl
   have hd : simulateQ q (ShrincsFullOracle.publicProgram core (PublicHash.hmsg core (randomness hash sk msg)
-      (keys hash sk).2.pkSeed (keys hash sk).2.pkRoot m)) = ShrincsBytes.unpack (a.extractLsb' 0 192) := by
+      (keys hash sk).2.pkSeed (keys hash sk).2.pkRoot m)) = ShrincsBytes.unpack (a.extractLsb' 0 184) := by
     rw [hk.2.2.1, ShrincsFullOracle.FixedAnswer.public_interpret, PublicHash.simulateQ_hmsg]
     exact ShrincsSignForsRawSignature.digest hash sk msg
   have hf : simulateQ q (ShrincsFullOracle.forsSignature core ps.md.toList (ShrincsCompact.secretSeed sk)

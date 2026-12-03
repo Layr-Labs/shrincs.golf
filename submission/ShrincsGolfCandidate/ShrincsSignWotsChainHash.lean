@@ -16,10 +16,10 @@ def returnEntry : SymState :=
   let regs := RegFile.init.set .x2 (.c 16776128)
   { SymState.init with regs := regs.set .x1 (.c 5556) }
 
-shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 5556 300 6464 returnEntry
+shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 5556 300 6456 returnEntry
 
 theorem frame_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 5508) 592 592 (frame.res.toState s) :=
+    Steps ShrincsMachine.signImage (entry.toState s 5508) 799 799 (frame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _ frame
     (by simp [frame.res, Oblig.holds])).1
 
@@ -30,14 +30,14 @@ theorem frame_fetch (s : MachineState) :
   rfl
 
 theorem return_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (returnEntry.toState s 6464) 210 210 (returnFrame.res.toState s) :=
+    Steps ShrincsMachine.signImage (returnEntry.toState s 6456) 3 3 (returnFrame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.signImage 5556 s _ _ _ _ returnFrame
     (by simp [returnFrame.res, Oblig.holds])).1
 
 theorem execute_hash (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+593) (entry.toState s 5508) = (do
+    execute ShrincsMachine.signImage (fuel+800) (entry.toState s 5508) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput (frame.res.toState s))
-      (fun r : Execution => r.charge 892 1) <$>
+      (fun r : Execution => r.charge 1099 1) <$>
         execute ShrincsMachine.signImage fuel (writeHash (frame.res.toState s) answer)) := by
   have h0 : (frame.res.toState s).getReg .x5 = 0 := rfl
   have h10 : (frame.res.toState s).getReg .x10 = 16775480 := rfl
@@ -49,28 +49,28 @@ theorem execute_hash (s : MachineState) (fuel : Nat) :
   have hb : (hashInput (frame.res.toState s)).blocks = 1 := by
     simp only [hashInput, Query.blocks, h11]
     decide
-  rw [show fuel+593 = (fuel+1)+592 by omega, (frame_steps s).execute,
+  rw [show fuel+800 = (fuel+1)+799 by omega, (frame_steps s).execute,
     ShrincsRv.execute_hash _ (frame_fetch s) h0 hv]
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 
 def returned (s : MachineState) (answer : BitVec 256) : MachineState :=
   returnFrame.res.toState (writeHash (frame.res.toState s) answer)
 
-private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6464)
+private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6456)
     (hsp : s.getReg .x2 = 16776128) (hr : s.getReg .x1 = 5556) :
-    returnEntry.toState s 6464 = s := by
+    returnEntry.toState s 6456 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem hash_return_entry (s : MachineState) (answer : BitVec 256) :
-    returnEntry.toState (writeHash (frame.res.toState s) answer) 6464 =
+    returnEntry.toState (writeHash (frame.res.toState s) answer) 6456 =
       writeHash (frame.res.toState s) answer := by
   apply return_entry_eq <;> rfl
 
 theorem returned_steps (s : MachineState) (answer : BitVec 256) :
     Steps ShrincsMachine.signImage (writeHash (frame.res.toState s) answer)
-      210 210 (returned s answer) := by
+      3 3 (returned s answer) := by
   have h := return_steps (writeHash (frame.res.toState s) answer)
   rw [hash_return_entry] at h
   exact h
@@ -80,7 +80,7 @@ theorem execute_chain_hash (s : MachineState) (fuel : Nat) :
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput (frame.res.toState s))
       (fun r : Execution => r.charge 1102 1) <$>
         execute ShrincsMachine.signImage fuel (returned s answer)) := by
-  rw [show fuel+803 = (fuel+210)+593 by omega, execute_hash]
+  rw [show fuel+803 = (fuel+3)+800 by omega, execute_hash]
   congr 1
   funext answer
   rw [(returned_steps s answer).execute, Functor.map_map]

@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityOccupancyExcess
 import ShrincsGolfCandidate.ShrincsSecurityOccupancyBins
 
-/-! Concrete concentration thresholds for the ten FORS trees. -/
+/-! Concrete concentration thresholds for the eight FORS trees. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOccupancyRates
 open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage ShrincsSecurityOccupancyTape ShrincsSecurityOccupancyJoint ShrincsSecurityOccupancyExcess ShrincsSecurityOccupancyBins
@@ -27,7 +27,7 @@ def cap : Nat → Nat
   | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 => 1
   | _ => 0
 
-theorem caps_total : ∑ i ∈ Finset.range 22, weight i * cap (i+1) ≤ 4*2^45 := by
+theorem caps_total : ∑ i ∈ Finset.range 22, weight i * cap (i+1) ≤ 2^45 := by
   decide +kernel
 
 private theorem first (n : Nat) (hn : n ≤ 2^40) :

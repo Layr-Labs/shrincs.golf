@@ -35,7 +35,7 @@ theorem branch_pc (s : MachineState) (layer : Fin 5) : ((branch layer).toState s
 
 def advanceEntry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776128) }
-shrincs_block advance := pathRun {} ShrincsMachine.signImage 6488 30 5196 advanceEntry
+shrincs_block advance := pathRun {} ShrincsMachine.signImage 6468 30 5196 advanceEntry
 
 theorem advance_steps (s : MachineState) (hp : s.pc = 5196) (hsp : s.getReg .x2 = 16776128) :
     Steps ShrincsMachine.signImage s 20 20 (advance.res.toState s) := by
@@ -43,32 +43,16 @@ theorem advance_steps (s : MachineState) (hp : s.pc = 5196) (hsp : s.getReg .x2 
     apply MachineState.ext' <;> try rfl
     · funext r; cases r <;> first | exact hsp.symm | rfl
     · exact hp.symm
-  have h := (pathRun_sound {} ShrincsMachine.signImage 6488 s _ _ _ _ advance
+  have h := (pathRun_sound {} ShrincsMachine.signImage 6468 s _ _ _ _ advance
     (by simp [advance.res, Oblig.holds])).1
   rw [he] at h
   exact h
 
-def epilogueCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 433 |>.take 1
-shrincs_block epilogue := symRun {} epilogueCode 5828 1
-private theorem epilogue_code : CodeAt ShrincsMachine.signImage 5828 epilogueCode := by
-  unfold CodeAt epilogueCode
-  decide
+/- The layer loop exits through `a0 := 0` and a direct HALT. -/
+shrincs_block haltStub := pathRun {} ShrincsMachine.signImage 0 3 5828 SymState.init
 
-theorem epilogue_steps (s : MachineState) (hp : s.pc = 5828) (hsp : s.getReg .x2 = 16776128) :
-    Steps ShrincsMachine.signImage s 1 1 (epilogue.res.toState s) := by
-  apply symRun_sound epilogue epilogue_code s hp
-  simp [Result.obligs, Oblig.all_iff, epilogue.res, Oblig.holds, Addr.eval,
-    E.eval, hsp, accessValid, rangeValid, MEMORY_BYTES]
-
-theorem epilogue_pc (s : MachineState) : (epilogue.res.toState s).pc = 5832 := by
-  first
-  | rfl
-  | simp [Result.toState, SymState.toState, epilogue.res, E.eval, BinOp.eval]
-
-shrincs_block haltStub := pathRun {} ShrincsMachine.signImage 0 2 5832 SymState.init
-
-theorem halt_steps (s : MachineState) (hp : s.pc = 5832) :
-    Steps ShrincsMachine.signImage s 1 1 (haltStub.res.toState s) := by
+theorem halt_steps (s : MachineState) (hp : s.pc = 5828) :
+    Steps ShrincsMachine.signImage s 2 2 (haltStub.res.toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _ haltStub
     (by simp [haltStub.res, Oblig.holds])).1
   rw [← hp, SymState.init_toState] at h
@@ -76,28 +60,27 @@ theorem halt_steps (s : MachineState) (hp : s.pc = 5832) :
 
 theorem halt_execute (s : MachineState) (fuel : Nat) :
     execute ShrincsMachine.signImage (fuel+1) (haltStub.res.toState s) =
-      pure {exit := (if s.getReg .x10 = 0 then .success else .failure), state := haltStub.res.toState s, cycles := 1, compressions := 0} := by
+      pure {exit := .success, state := haltStub.res.toState s, cycles := 1, compressions := 0} := by
   have hf : fetch ShrincsMachine.signImage (haltStub.res.toState s) = some (.base .ECALL) :=
     (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _ haltStub
       (by simp [haltStub.res, Oblig.holds])).2.2 rfl
   have h5 : (haltStub.res.toState s).getReg .x5 = 1 := rfl
-  have h10 : (haltStub.res.toState s).getReg .x10 = s.getReg .x10 := rfl
+  have h10 : (haltStub.res.toState s).getReg .x10 = 0 := rfl
   simp [execute, hf, h5, h10]
 
-def terminal (s : MachineState) : MachineState := haltStub.res.toState (epilogue.res.toState s)
+def terminal (s : MachineState) : MachineState := haltStub.res.toState s
 
+/-- The exit takes 3 cycles; the fuel argument keeps its historical 18-step
+allowance, and the surplus is unused after HALT. -/
 theorem execute_exit (s : MachineState) (fuel : Nat) (hp : s.pc = 5828)
-    (hsp : s.getReg .x2 = 16776128) :
-    execute ShrincsMachine.signImage (fuel+3) s =
+    (_hsp : s.getReg .x2 = 16776128) :
+    execute ShrincsMachine.signImage (fuel+18) s =
       pure {exit := .success, state := terminal s, cycles := 3, compressions := 0} := by
-  have he := epilogue_steps s hp hsp
-  have hh := halt_steps (epilogue.res.toState s) (epilogue_pc s)
-  have hall : Steps ShrincsMachine.signImage s 2 2 (terminal s) := he.trans hh
-  rw [show fuel+3 = (fuel+1)+2 by omega, hall.execute]
+  have hh := halt_steps s hp
+  rw [show fuel+18 = (fuel+15+1)+2 by omega, hh.execute]
   unfold terminal
   rw [halt_execute]
-  have hx : (epilogue.res.toState s).getReg .x10 = 0 := rfl
-  simp [hx, Execution.charge]
+  simp [Execution.charge]
 
 end ShrincsGolfCandidate.ShrincsSignLayerControl
 #print axioms ShrincsGolfCandidate.ShrincsSignLayerControl.advance_steps

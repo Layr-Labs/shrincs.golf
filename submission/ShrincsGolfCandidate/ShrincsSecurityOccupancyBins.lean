@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSecurityOccupancyJoint
 
-/-! Recover the actual tenth moment from occupancy-level counts. This finite
+/-! Recover the actual eighth moment from occupancy-level counts. This finite
 identity also handles repeats and non-random histories. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityOccupancyBins
 open LegacyGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -9,10 +9,10 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 600000
 set_option linter.constructorNameAsVariable false
 
-def weight (i : Nat) := (i+1)^10-i^10
+def weight (i : Nat) := (i+1)^8-i^8
 
 private theorem level_sum (n m : Nat) :
-    ∑ i ∈ Finset.range n, (if i < m then weight i else 0) = (min n m)^10 := by
+    ∑ i ∈ Finset.range n, (if i < m then weight i else 0) = (min n m)^8 := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -24,8 +24,8 @@ private theorem level_sum (n m : Nat) :
       simp [h,min_eq_right hm,min_eq_right (hm.trans (Nat.le_succ n))]
 
 private theorem level_count {α : Type} [Fintype α] (n : Nat) (counts : α → Nat) (bounded : ∀ a, counts a ≤ n) :
-    ∑ a : α, (counts a)^10 = ∑ i ∈ Finset.range n, weight i * (Finset.univ.filter (fun a => i+1≤counts a)).card := by
-  have hv (a : α) : (counts a)^10 = ∑ i ∈ Finset.range n, if i < counts a then weight i else 0 := by
+    ∑ a : α, (counts a)^8 = ∑ i ∈ Finset.range n, weight i * (Finset.univ.filter (fun a => i+1≤counts a)).card := by
+  have hv (a : α) : (counts a)^8 = ∑ i ∈ Finset.range n, if i < counts a then weight i else 0 := by
     rw [level_sum,Nat.min_eq_right (bounded a)]
   rw [Finset.sum_congr rfl (fun a _ => hv a),Finset.sum_comm]
   apply Finset.sum_congr rfl
@@ -42,7 +42,7 @@ private theorem level_count {α : Type} [Fintype α] (n : Nat) (counts : α → 
   by_cases h : i < counts a <;> simp [h]
 
 theorem decompose (n : Nat) (h : History) (hl : h.length ≤ n) :
-    ∑ p : Position, (atPosition h p).length^10 = ∑ i ∈ Finset.range n, weight i * (bins (i+1) h).card := by
+    ∑ p : Position, (atPosition h p).length^8 = ∑ i ∈ Finset.range n, weight i * (bins (i+1) h).card := by
   exact level_count n (fun p : Position => (atPosition h p).length) (fun p => (List.length_filter_le (fun row : Fields => row.1 == p) h).trans hl)
 
 theorem first_bin (h : History) : (bins 1 h).card ≤ h.length := by

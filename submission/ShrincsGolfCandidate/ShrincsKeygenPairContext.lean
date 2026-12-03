@@ -66,7 +66,7 @@ theorem shifted_header (s : MachineState) (height : Fin 9) (i : Fin 4) :
 theorem shifted_reg (s : MachineState) (offset : Word) (r : Reg) :
     (shifted s offset).getReg r = s.getReg r := rfl
 
-theorem packed_address (s : MachineState) (height : Fin 9) (field : BitVec 6) (index : BitVec 17)
+theorem packed_address (s : MachineState) (height : Fin 9) (field : BitVec 6) (index : BitVec 19)
     (hf : s.getReg .x21 = field.setWidth 64) (hi : s.getReg .x8 = index.setWidth 64) :
     packedAddress (shifted ((ShrincsKeygenPairCall.result height).toState s)
       (BitVec.ofNat 64 (720*height.val))) = ShrincsKeygenEncoding.addressBits 2 0 field index := by
@@ -153,7 +153,7 @@ theorem payload_value (s : MachineState) (height : Fin 9) :
   simpa only [BitVec.cast_eq] using BitVec.append_assoc
     (x₁ := s.getReg .x11 ++ s.getReg .x10) (x₂ := s.getReg .x9) (x₃ := s.getReg .x20)
 
-theorem pair_request (s : MachineState) (height : Fin 9) (field : BitVec 6) (index : BitVec 17)
+theorem pair_request (s : MachineState) (height : Fin 9) (field : BitVec 6) (index : BitVec 19)
     (hf : s.getReg .x21 = field.setWidth 64) (hi : s.getReg .x8 = index.setWidth 64) :
     pairQuery height ((ShrincsKeygenPairCall.result height).toState s) =
       ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed

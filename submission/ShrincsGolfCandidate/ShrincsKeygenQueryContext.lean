@@ -107,7 +107,7 @@ private theorem chain_word3 (s : MachineState) :
       some (chain3.res, []) from congrArg (fun e => some (e, ([] : List Oblig))) chain3)
     (by simp [Oblig.all])
 
-theorem chain_address (s : MachineState) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17)
+theorem chain_address (s : MachineState) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 19)
     (hlayer : s.getReg .x18 = 4) (hleaf : s.getReg .x8 = leaf.setWidth 64)
     (hchain : s.getReg .x9 = chain.setWidth 64) (hstep : s.getReg .x23 = step.setWidth 64) :
     ShrincsKeygenChainQuery.packedAddress (ShrincsKeygenChainStep.callHash.res.toState s) =
@@ -155,7 +155,7 @@ theorem chain_input (s : MachineState) (i : Fin 2) :
       some (.ld (.c (BitVec.ofNat 64 (16770600+8*i.val))), []) := by fin_cases i <;> rfl
   exact Result.toState_getMem_of_read _ s hr (by simp [Oblig.all])
 
-theorem chain_query (s : MachineState) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17)
+theorem chain_query (s : MachineState) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 19)
     (hlayer : s.getReg .x18 = 4) (hleaf : s.getReg .x8 = leaf.setWidth 64)
     (hchain : s.getReg .x9 = chain.setWidth 64) (hstep : s.getReg .x23 = step.setWidth 64) :
     ShrincsKeygenChainQuery.chainQuery (ShrincsKeygenChainStep.callHash.res.toState s) =

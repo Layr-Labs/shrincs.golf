@@ -10,21 +10,21 @@ private theorem parts_tree (hash : Hash) (sk : SecretKey) (m : Message) (bits : 
     (parts hash sk m bits).idxTree.val = (parse (hash (coordinate hash sk m bits))).1.1.toNat := tree _
 private theorem parts_leaf (hash : Hash) (sk : SecretKey) (m : Message) (bits : Bits) :
     (parts hash sk m bits).idxLeaf.val = (parse (hash (coordinate hash sk m bits))).1.2.toNat := leaf _
-private theorem parts_index (hash : Hash) (sk : SecretKey) (m : Message) (bits : Bits) (i : Fin 10) :
+private theorem parts_index (hash : Hash) (sk : SecretKey) (m : Message) (bits : Bits) (i : Fin 8) :
     forsIdx ShrincsSha2.params (parts hash sk m bits).md.toList i.val = ((parse (hash (coordinate hash sk m bits))).2 i).toNat := index _ i
 
-private theorem same_inputs (p t : Parts) (i j : Fin 10) (h : privAddress p i = privAddress t j) :
+private theorem same_inputs (p t : Parts) (i j : Fin 8) (h : privAddress p i = privAddress t j) :
     p.idxTree.val=t.idxTree.val ∧ p.idxLeaf.val=t.idxLeaf.val ∧ i=j ∧ forsIdx ShrincsSha2.params p.md.toList i.val = forsIdx ShrincsSha2.params t.md.toList j.val := by
   have ht : p.idxTree.val = t.idxTree.val := congrArg Adrs.tree h
   have hl : p.idxLeaf.val = t.idxLeaf.val := congrArg Adrs.word1 h
-  have hg : i.val*8192 + forsIdx ShrincsSha2.params p.md.toList i.val = j.val*8192 + forsIdx ShrincsSha2.params t.md.toList j.val := congrArg Adrs.word3 h
-  have hi : forsIdx ShrincsSha2.params p.md.toList i.val < 8192 := forsIdx_lt _ _ _
-  have hj : forsIdx ShrincsSha2.params t.md.toList j.val < 8192 := forsIdx_lt _ _ _
+  have hg : i.val*65536 + forsIdx ShrincsSha2.params p.md.toList i.val = j.val*65536 + forsIdx ShrincsSha2.params t.md.toList j.val := congrArg Adrs.word3 h
+  have hi : forsIdx ShrincsSha2.params p.md.toList i.val < 65536 := forsIdx_lt _ _ _
+  have hj : forsIdx ShrincsSha2.params t.md.toList j.val < 65536 := forsIdx_lt _ _ _
   exact ⟨ht,hl,Fin.ext (by omega),by omega⟩
 
-theorem unrevealed (hash : Hash) (sk : SecretKey) (log : Log) (m : Message) (bits : Bits) (i : Fin 10)
+theorem unrevealed (hash : Hash) (sk : SecretKey) (log : Log) (m : Message) (bits : Bits) (i : Fin 8)
     (missing : (parse (hash (coordinate hash sk m bits))).2 i ∉ revealed (history hash sk log) (parse (hash (coordinate hash sk m bits))).1 i) :
-    ∀ e ∈ log, ∀ j : Fin 10, privAddress (parts hash sk m bits) i ≠ privAddress (parts hash sk e.1 (answer hash sk e.1)) j := by
+    ∀ e ∈ log, ∀ j : Fin 8, privAddress (parts hash sk m bits) i ≠ privAddress (parts hash sk e.1 (answer hash sk e.1)) j := by
   intro e hm j same
   obtain ⟨ht,hl,ij,hi⟩ := same_inputs _ _ i j same
   subst j

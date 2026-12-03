@@ -11,17 +11,17 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 500000
 
-def root (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5776) : ShrincsSha2.Node :=
+def root (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5712) : ShrincsSha2.Node :=
   let parts := digestParts (digestAnswer hash message pk bits)
   SLHDSA.GeneralHypertree.pkFromSig ShrincsSha2.validated (publicPrimitives hash)
     (SLHDSA.forsPkFromSig (publicPrimitives hash) (decode bits).fors parts.md.toList
       ShrincsMachine.publicSeed parts.forsAdrs)
     (decode bits).hypertree ShrincsMachine.publicSeed parts
 
-theorem public_digest (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5776) :
+theorem public_digest (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5712) :
     (publicPrimitives hash).Hmsg (decode bits).randomness ShrincsMachine.publicSeed
       (ShrincsBytes.unpack pk) (ShrincsBytes.unpack message).toList =
-      ShrincsBytes.unpack ((digestAnswer hash message pk bits).extractLsb' 0 192) := rfl
+      ShrincsBytes.unpack ((digestAnswer hash message pk bits).extractLsb' 0 184) := rfl
 
 theorem address_eq (a : BitVec 256) :
     ShrincsBoundedAddress.address 0 (ShrincsForsLoaded.treeBits a) 3
@@ -34,7 +34,7 @@ theorem address_eq (a : BitVec 256) :
     SLHDSA.Adrs.setKeyPairAddress, SLHDSA.Adrs.zero, SLHDSA.AddrType.toCode]
   rfl
 
-theorem interpreted_verify (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5776) :
+theorem interpreted_verify (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5712) :
     evalWithAnswerFn hash (ShrincsRawOracle.verify ShrincsMachine.publicSeed message pk bits) =
       SLHDSA.GeneralScheme.verifyInternal ShrincsSha2.validated (publicPrimitives hash)
         (ShrincsBytes.unpack message).toList (decode bits)
@@ -45,7 +45,7 @@ theorem interpreted_verify (hash : Hash) (message : Message) (pk : PublicKey) (b
     ShrincsFullOracle.FixedAnswer.public_interpret]
   rfl
 
-theorem reference_formula (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5776) :
+theorem reference_formula (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5712) :
     SLHDSA.GeneralScheme.verifyInternal ShrincsSha2.validated (publicPrimitives hash)
       (ShrincsBytes.unpack message).toList (decode bits)
       (ShrincsCompact.publicKey ShrincsMachine.publicSeed pk) =
@@ -72,7 +72,7 @@ theorem reference_formula (hash : Hash) (message : Message) (pk : PublicKey) (bi
   rw [public_digest, SLHDSA.GeneralHypertree.verify_eq_decide]
   rfl
 
-theorem raw_formula (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5776) :
+theorem raw_formula (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5712) :
     evalWithAnswerFn hash (ShrincsRawOracle.verify ShrincsMachine.publicSeed message pk bits) =
       decide (root hash message pk bits = ShrincsBytes.unpack pk) :=
   (interpreted_verify hash message pk bits).trans (reference_formula hash message pk bits)

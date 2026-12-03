@@ -25,7 +25,7 @@ theorem wots_context (hash : Hash) (pos : Position) (s : MachineState) (hs : Shr
     (entry : ShrincsSignXmssPathEntryValues.Entry s) (layerReg : s.getReg .x18 = BitVec.ofNat 64 pos.layer.val)
     (treeReg : s.getReg .x8 = BitVec.ofNat 64 pos.tree.val) (leafReg : s.getReg .x9 = BitVec.ofNat 64 pos.leaf.val)
     (kind : s.getReg .x22 = 5) (msg : ShrincsSha2.Node) (hm : ShrincsBytes.unpack (ShrincsSignForsCompressionMessage.message s) = msg) :
-    ShrincsSignWotsSignatureElement.Context (layerBits pos) (treeBits pos) (leafBits pos) msg (seed s) (2480+704*pos.layer.val)
+    ShrincsSignWotsSignatureElement.Context (layerBits pos) (treeBits pos) (leafBits pos) msg (seed s) (2416+704*pos.layer.val)
       (prepared hash pos.layer s) := by
   have hr := (ShrincsSignXmssPathEntryValues.values s pos entry layerReg treeReg leafReg).1
   have keep (r : Fin 9) := ShrincsSignXmssSiblingPreserved.loop hash pos.layer 9 0 s r

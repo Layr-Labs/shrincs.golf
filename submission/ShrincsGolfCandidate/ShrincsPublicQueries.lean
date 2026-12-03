@@ -101,7 +101,7 @@ private theorem wotsRecovery_good (sig : WotsSig ShrincsSha2.params core)
     exact thash_good pk _ (wots_pk_valid a ha) tops.toList
 
 /-- Every internal-node index stays inside the containing tree's leaf range.
-FORS uses ten trees at height 13; XMSS uses one tree at height 9. -/
+FORS uses eight trees at height 16; XMSS uses one tree at height 9. -/
 private theorem subtree_index_lt (height nodeHeight index tree cap : Nat)
     (_hh : nodeHeight ≤ height) (ht : tree < cap)
     (hi : index / 2^(height - nodeHeight) = tree) :
@@ -168,36 +168,38 @@ private theorem xmssRecovery_good (m pk : ShrincsSha2.Node) (a : Adrs) (ha : Bas
     (lt_of_le_of_lt (Nat.div_le_self _ _) hi) l r
 
 private theorem forsLeaf_good (sk pk : ShrincsSha2.Node) (a : Adrs) (ha : BaseFits a)
-    (idx : Nat) (hi : idx < 81920) :
+    (idx : Nat) (hi : idx < 524288) :
     Good (ShrincsFullOracle.forsLeaf core sk pk a idx) :=
   good_bind _ _ (prf_good pk sk _) (fun x =>
     thash_good pk _ (fors_node_valid a ha 0 idx (by decide) hi) [x])
 
 private theorem forsNode_good (pk : ShrincsSha2.Node) (a : Adrs) (ha : BaseFits a)
-    (h i : Nat) (hh : h ≤ 13) (hi : i < 81920) (l r : ShrincsSha2.Node) :
+    (h i : Nat) (hh : h ≤ 16) (hi : i < 524288) (l r : ShrincsSha2.Node) :
     Good (ShrincsFullOracle.forsNode core pk a h i l r) :=
   thash_good pk _ (fors_node_valid a ha h i hh hi) [l, r]
 
+set_option linter.constructorNameAsVariable false in
+set_option maxHeartbeats 20000000 in
 private theorem forsSign_good (m : List Byte) (sk pk : ShrincsSha2.Node) (a : Adrs)
     (ha : BaseFits a) :
     Good (ShrincsFullOracle.forsSignature core m sk pk a) := by
   apply allQueriesSatisfy_ofFnM
   intro i
-  have hi : i.val < 10 := i.isLt
-  have hf : forsIdx ShrincsSha2.params m i.val < 8192 := forsIdx_lt _ _ _
-  have hidx : i.val * 8192 + forsIdx ShrincsSha2.params m i.val < 81920 := by omega
+  have hi : i.val < 8 := i.isLt
+  have hf : forsIdx ShrincsSha2.params m i.val < 65536 := forsIdx_lt _ _ _
+  have hidx : i.val * 65536 + forsIdx ShrincsSha2.params m i.val < 524288 := by omega
   apply good_bind
   · apply PerfectMerkleTree.intrinsicAuthPathM_pred_of_tree
       (fun p => Good p) good_pure (fun _ _ => good_bind _ _)
     · intro j hj
       apply forsLeaf_good sk pk a ha j
-      change j / 8192 = (i.val * 8192 + forsIdx ShrincsSha2.params m i.val) / 8192 at hj
+      change j / 65536 = (i.val * 65536 + forsIdx ShrincsSha2.params m i.val) / 65536 at hj
       omega
     · intro h j _ hh hj l r
       exact forsNode_good pk a ha h j hh
-        (subtree_index_lt 13 h j
-          ((i.val * 8192 + forsIdx ShrincsSha2.params m i.val) / 8192)
-          10 hh (by omega) hj) l r
+        (subtree_index_lt 16 h j
+          ((i.val * 65536 + forsIdx ShrincsSha2.params m i.val) / 65536)
+          8 hh (by omega) hj) l r
   · intro path
     exact good_bind _ _ (prf_good pk sk _) (fun _ => good_pure _)
 
@@ -210,9 +212,9 @@ private theorem forsRecovery_good (sig : ForsSigCore ShrincsSha2.params core)
   · rw [public_ofFnM]
     apply allQueriesSatisfy_ofFnM
     intro i
-    have hi : i.val < 10 := i.isLt
-    have hf : forsIdx ShrincsSha2.params m i.val < 8192 := forsIdx_lt _ _ _
-    have hidx : i.val * 8192 + forsIdx ShrincsSha2.params m i.val < 81920 := by omega
+    have hi : i.val < 8 := i.isLt
+    have hf : forsIdx ShrincsSha2.params m i.val < 65536 := forsIdx_lt _ _ _
+    have hidx : i.val * 65536 + forsIdx ShrincsSha2.params m i.val < 524288 := by omega
     rw [public_bind]
     apply good_bind _ _ (thash_good pk _ (fors_node_valid a ha 0 _ (by decide) hidx) _)
     intro leaf
@@ -220,7 +222,7 @@ private theorem forsRecovery_good (sig : ForsSigCore ShrincsSha2.params core)
     apply PerfectMerkleTree.climbM_pred_of_ancestors
       (fun p => Good p) good_pure (fun _ _ => good_bind _ _)
     intro h _ hh l r
-    have hh' : h ≤ 13 := by simpa only [Vector.length_toList, ShrincsSha2.params] using hh
+    have hh' : h ≤ 16 := by simpa only [Vector.length_toList, ShrincsSha2.params] using hh
     exact forsNode_good pk a ha h _ hh'
       (lt_of_le_of_lt (Nat.div_le_self _ _) hidx) l r
   · intro roots

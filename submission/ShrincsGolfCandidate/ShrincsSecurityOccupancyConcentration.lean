@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.ShrincsSecurityOccupancyRates
 import ShrincsGolfCandidate.ShrincsSecurityOccupancyTail
-import ShrincsGolfCandidate.ShrincsSecurityProgrammedCoverage
 
 /-! Unusually concentrated signing tapes have small expected excess, even
 when the adversary chooses the number of digest queries after seeing the tape. -/
@@ -12,7 +11,7 @@ set_option maxHeartbeats 1500000
 set_option maxRecDepth 14000
 set_option linter.constructorNameAsVariable false
 
-def clipped (h : History) : Nat := (∑ p : Position, (atPosition h p).length^10) - 4*2^45
+def clipped (h : History) : Nat := (∑ p : Position, (atPosition h p).length^8) - 2^45
 
 private theorem small_sum (n : Nat) (hn : n ≤ 2^40) :
     ∑ i ∈ Finset.range 22, (weight i:ENNReal) * expectedValue (sample n) (fun h => ((bins (i+1) h).card-cap (i+1) : Nat)) ≤ asE (22*H/2^139) := by
@@ -32,7 +31,7 @@ private theorem large_sum (n : Nat) (hn : n ≤ 2^40) :
   nlinarith [mul_le_mul_of_nonneg_left hh hnn]
 
 private theorem clip_levels (B : Nat → Nat) (n : Nat) :
-    (∑ i ∈ Finset.range (22+n), weight i*B (i+1)) - 4*2^45 ≤
+    (∑ i ∈ Finset.range (22+n), weight i*B (i+1)) - 2^45 ≤
       (∑ i ∈ Finset.range 22, weight i*(B (i+1)-cap (i+1))) +
       ∑ r ∈ Finset.range n, weight (22+r)*B (23+r) := by
   rw [Finset.sum_range_add,tsub_le_iff_left]
@@ -53,7 +52,7 @@ theorem clipped_le {n : Nat} (h : History) (hl : h.length ≤ n) :
   have bound : h.length ≤ 22+n := hl.trans (Nat.le_add_left n 22)
   have hh := decompose (22+n) h bound
   have reduced := clip_levels (fun j => (bins j h).card) n
-  exact (congrArg (fun z : Nat => z - 4*2^45) hh).le.trans reduced
+  exact (congrArg (fun z : Nat => z - 2^45) hh).le.trans reduced
 
 theorem expected_excess (n : Nat) (hn : n ≤ 2^40) :
     expectedValue (sample n) (fun h => (clipped h : ENNReal)) ≤ asE (H/2^133) := by

@@ -105,12 +105,13 @@ theorem halt_execute (s : MachineState) (fuel : Nat) :
   have h10 : (haltStub.res.toState s).getReg .x10 = s.getReg .x10 := rfl
   simp [execute, hf, h5, h10]
 
-/-- Complete final state. -/
+/-- Complete final state: the root comparison is followed directly by HALT. -/
 def terminalState (s : MachineState) : MachineState :=
   haltStub.res.toState (compareRoot.res.toState s)
 
 /-- The whole final section takes exactly 8 cycles and no compressions, for
-arbitrary root values and arbitrary oracle. -/
+arbitrary root values and arbitrary oracle. The stack-pointer and saved-slot
+hypotheses are retained for interface stability; the direct HALT does not use them. -/
 theorem execute_exit (s : MachineState) (fuel : Nat)
     (_hsp : s.getReg .x2 = 16776288) :
     execute ShrincsMachine.verifyImage (fuel + 8) (s.setPC 5040) =

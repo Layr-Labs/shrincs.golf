@@ -105,8 +105,8 @@ theorem store_memory (layer : Fin 5) (height : Fin 9) (s : MachineState) (addr :
     (ha : 6000 ≤ addr.toNat) :
     ((ShrincsSignXmssSiblingStore.frame layer height).toState s).getMem addr = s.getMem addr := by
   apply ShrincsSignStoreMemory.preserves_keys (ShrincsSignXmssSiblingStore.frame layer height) s
-    [⟨none, BitVec.ofNat 64 (3048+704*layer.val+16*height.val)⟩,
-     ⟨none, BitVec.ofNat 64 (3040+704*layer.val+16*height.val)⟩]
+    [⟨none, BitVec.ofNat 64 (2984+704*layer.val+16*height.val)⟩,
+     ⟨none, BitVec.ofNat 64 (2976+704*layer.val+16*height.val)⟩]
     (by fin_cases layer <;> fin_cases height <;> rfl) 6000 _ addr ha
   intro key hk
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hk

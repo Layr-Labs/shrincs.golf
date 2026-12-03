@@ -15,10 +15,10 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 500000
 
-def node (s : MachineState) (i : Fin 10) : Bytes 16 := inputNode s 16776424 i.val
+def node (s : MachineState) (i : Fin 8) : Bytes 16 := inputNode s 16776424 i.val
 
 def expected (hash : Hash) (source : MachineState) (digest : BitVec 256)
-    (tree : BitVec 36) (leaf : BitVec 9) (i : Fin 10) : ShrincsSha2.Node :=
+    (tree : BitVec 36) (leaf : BitVec 9) (i : Fin 8) : ShrincsSha2.Node :=
   PerfectMerkleTree.climb
     (SLHDSA.forsNodeHash (publicPrimitives hash) ShrincsMachine.publicSeed
       (ShrincsBoundedAddress.address 0 tree 3 leaf 0 0))
@@ -27,7 +27,7 @@ def expected (hash : Hash) (source : MachineState) (digest : BitVec 256)
       (ShrincsBoundedAddress.address 0 tree 3 leaf 0 (globalBits digest i)) (forsTree source i).sk)
     (forsTree source i).auth.toList
 
-theorem signature_memory (s source : MachineState) (i : Fin 10)
+theorem signature_memory (s source : MachineState) (i : Fin 8)
     (hm : ∀ a : Word, a.toNat < 6000 → s.getMem a = source.getMem a) :
     forsTree s i = forsTree source i := by
   unfold forsTree
@@ -54,7 +54,7 @@ theorem signature_memory (s source : MachineState) (i : Fin 10)
       have := j.isLt
       omega
 
-theorem next_position (hash : Hash) (s : MachineState) (i : Fin 10)
+theorem next_position (hash : Hash) (s : MachineState) (i : Fin 8)
     (r : Reg) (hr : r = .x8 ∨ r = .x9) :
     (ShrincsForsTreeAdvance.next hash s i).getReg r = s.getReg r := by
   have ha (t : MachineState) : (ShrincsForsStoreAdvance.advanced t).getReg r = t.getReg r := by
@@ -76,7 +76,7 @@ theorem next_position (hash : Hash) (s : MachineState) (i : Fin 10)
     rw [ShrincsForsTreeExecution.start, ShrincsForsLeafPreserved.authStart, hc,
       ShrincsForsLeafPreserved.returned_leaf, ShrincsForsLeafPreserved.called_leaf]
 
-theorem next_previous (hash : Hash) (s : MachineState) (i j : Fin 10)
+theorem next_previous (hash : Hash) (s : MachineState) (i j : Fin 8)
     (hp : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) (hj : j.val < i.val) :
     node (ShrincsForsTreeAdvance.next hash s i) j = node s j := by
   have hm (off : Nat) (hoff : off = 0 ∨ off = 8) :
@@ -97,7 +97,7 @@ theorem next_previous (hash : Hash) (s : MachineState) (i j : Fin 10)
   exact congrArg₂ BitVec.append (hm 8 (Or.inr rfl)) (hm 0 (Or.inl rfl))
 
 theorem next_node (hash : Hash) (s source : MachineState) (digest : BitVec 256)
-    (tree : BitVec 36) (leaf : BitVec 9) (i : Fin 10)
+    (tree : BitVec 36) (leaf : BitVec 9) (i : Fin 8)
     (hp : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val))
     (ht : s.getReg .x8 = tree.setWidth 64) (hl : s.getReg .x9 = leaf.setWidth 64)
     (hi : ShrincsForsLeafCall.globalIndex s i = (globalBits digest i).setWidth 64)
@@ -116,11 +116,11 @@ structure Values (hash : Hash) (source : MachineState) (digest : BitVec 256)
   leafReg : s.getReg .x9 = leaf.setWidth 64
   indices : ∀ j, ShrincsForsLeafCall.globalIndex s j = (globalBits digest j).setWidth 64
   input : ∀ a : Word, a.toNat < 6000 → s.getMem a = source.getMem a
-  nodes : ∀ j : Fin 10, j.val < n →
+  nodes : ∀ j : Fin 8, j.val < n →
     ShrincsBytes.unpack (node s j) = expected hash source digest tree leaf j
 
 theorem next_values (hash : Hash) (source : MachineState) (digest : BitVec 256)
-    (tree : BitVec 36) (leaf : BitVec 9) (s : MachineState) (i : Fin 10)
+    (tree : BitVec 36) (leaf : BitVec 9) (s : MachineState) (i : Fin 8)
     (h : Values hash source digest tree leaf i.val s) :
     Values hash source digest tree leaf (i.val+1) (ShrincsForsTreeAdvance.next hash s i) := by
   refine ⟨ShrincsForsLoopInvariant.next_invariant hash s i h.machine,
@@ -142,12 +142,12 @@ theorem next_values (hash : Hash) (source : MachineState) (digest : BitVec 256)
 
 theorem loop_values (hash : Hash) (source : MachineState) (digest : BitVec 256)
     (tree : BitVec 36) (leaf : BitVec 9) (n i : Nat) (s : MachineState)
-    (hn : i+n ≤ 10) (hs : Values hash source digest tree leaf i s) :
+    (hn : i+n ≤ 8) (hs : Values hash source digest tree leaf i s) :
     Values hash source digest tree leaf (i+n) (ShrincsForsLoopExecution.run hash n i s).state := by
   induction n generalizing i s with
   | zero => simpa only [ShrincsForsLoopExecution.run, Nat.add_zero] using hs
   | succ n ih =>
-      have hi : i < 10 := by omega
+      have hi : i < 8 := by omega
       rw [ShrincsForsLoopExecution.run, dif_pos hi]
       simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
         ih (i+1) _ (by omega) (next_values hash source digest tree leaf s ⟨i, hi⟩ hs)
@@ -156,12 +156,12 @@ theorem all_roots (hash : Hash) (source s : MachineState) (digest : BitVec 256)
     (tree : BitVec 36) (leaf : BitVec 9) (hs : Invariant 0 s)
     (ht : s.getReg .x8 = tree.setWidth 64) (hl : s.getReg .x9 = leaf.setWidth 64)
     (hi : ∀ j, ShrincsForsLeafCall.globalIndex s j = (globalBits digest j).setWidth 64)
-    (hm : ∀ a : Word, a.toNat < 6000 → s.getMem a = source.getMem a) (j : Fin 10) :
-    ShrincsBytes.unpack (node (ShrincsForsLoopExecution.run hash 10 0 s).state j) =
+    (hm : ∀ a : Word, a.toNat < 6000 → s.getMem a = source.getMem a) (j : Fin 8) :
+    ShrincsBytes.unpack (node (ShrincsForsLoopExecution.run hash 8 0 s).state j) =
       expected hash source digest tree leaf j := by
   have initial : Values hash source digest tree leaf 0 s :=
     ⟨hs, ht, hl, hi, hm, fun _ h => (Nat.not_lt_zero _ h).elim⟩
-  exact (loop_values hash source digest tree leaf 10 0 s (by decide) initial).nodes j j.isLt
+  exact (loop_values hash source digest tree leaf 8 0 s (by decide) initial).nodes j j.isLt
 
 end ShrincsGolfCandidate.ShrincsForsRecoveredRoots
 #print axioms ShrincsGolfCandidate.ShrincsForsRecoveredRoots.all_roots

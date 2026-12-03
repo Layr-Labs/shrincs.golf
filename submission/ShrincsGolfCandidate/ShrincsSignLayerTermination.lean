@@ -12,13 +12,13 @@ def terminal (s : MachineState) : MachineState :=
   ShrincsSignLayerControl.terminal ((ShrincsSignLayerControl.branch 4).toState s)
 
 theorem execute_final (s : MachineState) (hs : Signed 4 s) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+5) s =
+    execute ShrincsMachine.signImage (fuel+20) s =
       pure {exit := .success, state := terminal s, cycles := 5, compressions := 0} := by
-  have hb := (ShrincsSignLayerControl.branch_steps s 4 hs.pc hs.layerIndex).execute (fuel+3)
+  have hb := (ShrincsSignLayerControl.branch_steps s 4 hs.pc hs.layerIndex).execute (fuel+18)
   have hc := ShrincsSignLayerInvariant.branch 4 s hs.toContext
   have he := ShrincsSignLayerControl.execute_exit ((ShrincsSignLayerControl.branch 4).toState s) fuel
     (by rfl) hc.stack
-  rw [show fuel+5 = (fuel+3)+2 by omega, hb, he]
+  rw [show fuel+20 = (fuel+18)+2 by omega, hb, he]
   simp only [Functor.map, Pure.pure, Execution.charge]
   rfl
 
@@ -46,9 +46,9 @@ theorem finish (hash : Hash) (n i : Nat) (s : MachineState)
     · subst n
       have hii : i = 4 := by omega
       subst i
-      have hf : fuel+236514956*0+20+443344+453215-t.steps = (fuel+443344+453215-t.steps+15)+5 := by omega
+      have hf : fuel+236514956*0+20+443344+453215-t.steps = (fuel+443344+453215-t.steps)+20 := by omega
       rw [hf] at he
-      have hfini := congrArg (evalWithAnswerFn hash) (execute_final t.state hready (fuel+443344+453215-t.steps+15))
+      have hfini := congrArg (evalWithAnswerFn hash) (execute_final t.state hready (fuel+443344+453215-t.steps))
       simp only [evalWithAnswerFn_pure] at hfini
       refine ⟨({exit := .success, state := terminal t.state, cycles := 5, compressions := 0} : Execution).charge
         (t.cycles+322862824) (t.blocks+291772), he.trans (congrArg

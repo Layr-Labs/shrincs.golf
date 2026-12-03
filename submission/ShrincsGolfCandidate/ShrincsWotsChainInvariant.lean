@@ -14,7 +14,7 @@ structure Invariant (i : Nat) (s : MachineState) : Prop where
   limit : s.getReg .x24 = 15
 
 theorem start_eq (s : MachineState) (i : Fin 15) (hs : Invariant i.val s)
-    (hp : s.pc = 4976) : start s i = s := by
+    (hp : s.pc = 4980) : start s i = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hs.stack.symm | exact hs.digit.symm | exact hs.limit.symm | rfl

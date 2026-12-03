@@ -42,13 +42,15 @@ theorem positions (s : MachineState) (a : BitVec 256)
   constructor
   · rw [tree_result, hw, ShrincsForsLoaded.tree_word]
     change _ = BitVec.ofNat 64 (SLHDSA.splitDigest ShrincsSha2.params
-      (ShrincsBytes.unpack (a.extractLsb' 0 192))).idxTree.val
-    rw [ShrincsDigestPosition.tree_spec, ShrincsDigestPosition.extract_extract _ (by decide)]
+      (ShrincsBytes.unpack (a.extractLsb' 0 184))).idxTree.val
+    rw [ShrincsDigestPosition.tree_spec]
+    try rw [ShrincsDigestPosition.extract_extract _ (by decide)]
     simp only [BitVec.ofNat_toNat, BitVec.setWidth_eq]
   · rw [leaf_result, hw, ShrincsForsLoaded.leaf_word]
     change _ = BitVec.ofNat 64 (SLHDSA.splitDigest ShrincsSha2.params
-      (ShrincsBytes.unpack (a.extractLsb' 0 192))).idxLeaf.val
-    rw [ShrincsDigestPosition.leaf_spec, ShrincsDigestPosition.extract_extract _ (by decide)]
+      (ShrincsBytes.unpack (a.extractLsb' 0 184))).idxLeaf.val
+    rw [ShrincsDigestPosition.leaf_spec]
+    try rw [ShrincsDigestPosition.extract_extract _ (by decide)]
     simp only [BitVec.ofNat_toNat, BitVec.setWidth_eq]
 end ShrincsGolfCandidate.ShrincsSignForsDecodePosition
 #print axioms ShrincsGolfCandidate.ShrincsSignForsDecodePosition.positions

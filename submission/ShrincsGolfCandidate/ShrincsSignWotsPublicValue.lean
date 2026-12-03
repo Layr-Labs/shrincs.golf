@@ -43,7 +43,7 @@ theorem output_current (s : MachineState) (a : BitVec 256) : outputBits (next s 
 private theorem id_map {α β : Type} (f : α → β) (x : Id α) : f <$> x = f x := rfl
 
 private theorem raw_step (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
-    (leaf : BitVec 9) (chain : BitVec 6) (k : BitVec 17) (node : ShrincsSha2.Node) :
+    (leaf : BitVec 9) (chain : BitVec 6) (k : BitVec 19) (node : ShrincsSha2.Node) :
     let adrs := ShrincsBoundedAddress.address layer tree 0 leaf chain k
     (ShrincsWotsSecurity.rawPrimitives hash).F ShrincsMachine.publicSeed adrs node =
       ShrincsBytes.unpack ((hash (ShrincsRawOracle.request (.publicHash
@@ -54,7 +54,7 @@ private theorem raw_step (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
   rw [ShrincsBoundedAddress.wots_address_key]
 
 theorem step (hash : Hash) (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
-    (leaf : BitVec 9) (chain : BitVec 6) (k : BitVec 17)
+    (leaf : BitVec 9) (chain : BitVec 6) (k : BitVec 19)
     (hly : s.getReg .x18 = layer.setWidth 64) (ht : s.getReg .x8 = tree.setWidth 64)
     (hl : s.getReg .x9 = leaf.setWidth 64) (hc : s.getReg .x19 = chain.setWidth 64)
     (hs : s.getReg .x25 = k.setWidth 64) :

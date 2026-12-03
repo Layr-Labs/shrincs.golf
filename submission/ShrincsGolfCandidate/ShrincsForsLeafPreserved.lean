@@ -17,26 +17,26 @@ theorem returned_pointer (s : MachineState) (a : BitVec 256) :
 theorem returned_index (s : MachineState) (a : BitVec 256) :
     (returned s a).getReg .x19 = s.getReg .x19 := rfl
 
-theorem called_tree (s : MachineState) (i : Fin 10) :
+theorem called_tree (s : MachineState) (i : Fin 8) :
     (ShrincsForsLeafExecution.called s i).getReg .x8 = s.getReg .x8 := by
   fin_cases i <;> rfl
 
-theorem called_leaf (s : MachineState) (i : Fin 10) :
+theorem called_leaf (s : MachineState) (i : Fin 8) :
     (ShrincsForsLeafExecution.called s i).getReg .x9 = s.getReg .x9 := by
   fin_cases i <;> rfl
 
-theorem called_pointer (s : MachineState) (i : Fin 10) :
-    (ShrincsForsLeafExecution.called s i).getReg .x18 = BitVec.ofNat 64 (240+224*i.val) := by
+theorem called_pointer (s : MachineState) (i : Fin 8) :
+    (ShrincsForsLeafExecution.called s i).getReg .x18 = BitVec.ofNat 64 (240+272*i.val) := by
   fin_cases i <;> rfl
 
 /-- Actual arguments passed from the leaf helper to the authentication routine. -/
-theorem auth_arguments (s : MachineState) (i : Fin 10) (a : BitVec 256)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+theorem auth_arguments (s : MachineState) (i : Fin 8) (a : BitVec 256)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (ht : s.getReg .x8 = tree.setWidth 64) (hl : s.getReg .x9 = leaf.setWidth 64)
     (hi : ShrincsForsLeafCall.globalIndex s i = index.setWidth 64) :
     ShrincsForsAuthResult.Arguments
       (ShrincsForsAuthEntry.callAuth.res.toState (returned (ShrincsForsLeafExecution.called s i) a))
-      (256+224*i.val) tree leaf index := by
+      (256+272*i.val) tree leaf index := by
   apply ShrincsForsAuthResult.call_arguments
   · rw [returned_pointer, called_pointer]
     fin_cases i <;> rfl
@@ -45,24 +45,24 @@ theorem auth_arguments (s : MachineState) (i : Fin 10) (a : BitVec 256)
   · rw [returned_index]
     exact (ShrincsForsLeafCall.loaded_index s i).trans hi
 
-def authStart (s : MachineState) (i : Fin 10) (a : BitVec 256) : MachineState :=
+def authStart (s : MachineState) (i : Fin 8) (a : BitVec 256) : MachineState :=
   ShrincsForsAuthEntry.callAuth.res.toState (returned (ShrincsForsLeafExecution.called s i) a)
 
-theorem execute_to_auth (s : MachineState) (i : Fin 10) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+183)
-      ((ShrincsForsLeafCall.entry i).toState s 4496) = (do
+theorem execute_to_auth (s : MachineState) (i : Fin 8) (fuel : Nat) :
+    execute ShrincsMachine.verifyImage (fuel+181)
+      ((ShrincsForsLeafCall.entry i).toState s 4520) = (do
         let answer ← OracleSpec.query (spec := HashSpec)
           (ShrincsForsLeafHelperFrame.leafQuery (ShrincsForsLeafExecution.called s i))
-        (fun r : Execution => r.charge 482 1) <$>
+        (fun r : Execution => r.charge 480 1) <$>
           execute ShrincsMachine.verifyImage fuel (authStart s i answer)) := by
-  rw [show fuel+183 = (fuel+9)+174 by omega,
-    ShrincsForsLeafExecution.execute_leaf s i (fuel+9)]
+  rw [show fuel+181 = (fuel+8)+173 by omega,
+    ShrincsForsLeafExecution.execute_leaf s i (fuel+8)]
   have hc (a : BitVec 256) := ShrincsForsAuthEntry.execute_call
     (returned (ShrincsForsLeafExecution.called s i) a) rfl fuel
   simp only [hc, Functor.map_map, charge_charge]
   rfl
 
-theorem auth_node (s : MachineState) (i : Fin 10) (a : BitVec 256) :
+theorem auth_node (s : MachineState) (i : Fin 8) (a : BitVec 256) :
     ShrincsForsAuthStep.currentNode (authStart s i a) = a.extractLsb' 0 128 :=
   returned_node (ShrincsForsLeafExecution.called s i) a
 

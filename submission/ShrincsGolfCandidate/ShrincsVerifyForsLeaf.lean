@@ -62,11 +62,11 @@ theorem first_query (s : MachineState) : hashInput (firstLeaf.res.toState s) = l
   rw [word_slices]
   rfl
 
-/-- This section costs 176 ordinary cycles and one 300-cycle compression. -/
+/-- This section costs 175 ordinary cycles and one 300-cycle compression. -/
 theorem execute_leaf (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 177) (entry.toState s 4472) = (do
+    execute ShrincsMachine.verifyImage (fuel + 176) (entry.toState s 4496) = (do
       let answer ← HashSpec.query (leafQuery s)
-      (fun r : Execution => r.charge 476 1) <$>
+      (fun r : Execution => r.charge 475 1) <$>
         execute ShrincsMachine.verifyImage fuel (writeHash (firstLeaf.res.toState s) answer)) := by
   have hf := (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _
     firstLeaf (by simp [firstLeaf.res, Oblig.holds])).2.2 rfl
@@ -76,13 +76,13 @@ theorem execute_leaf (s : MachineState) (fuel : Nat) :
     have h11 : (firstLeaf.res.toState s).getReg .x11 = 64#64 := rfl
     have h12 : (firstLeaf.res.toState s).getReg .x12 = 16775608#64 := rfl
     simp [hashArgumentsValid, h10, h11, h12, rangeValid, MEMORY_BYTES]
-  rw [show fuel + 177 = (fuel + 1) + 176 by omega, (first_steps s).execute,
+  rw [show fuel + 176 = (fuel + 1) + 175 by omega, (first_steps s).execute,
     execute_hash _ hf h0 hv, first_query]
   have hb : (leafQuery s).blocks = 1 := rfl
   simp [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 
 theorem packed_address (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (index : BitVec 13) (ht : s.getReg .x8 = tree.setWidth 64)
+    (index : BitVec 16) (ht : s.getReg .x8 = tree.setWidth 64)
     (hl : s.getReg .x9 = leaf.setWidth 64)
     (hi : (s.getMem 16776304#64).setWidth 32 = index.setWidth 32) :
     packedAddress s = addressBits tree leaf index := by
@@ -96,7 +96,7 @@ theorem packed_address (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
 
 /-- Under the decoded index widths, the actual request is the typed leaf hash. -/
 theorem typed_query (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (index : BitVec 13) (ht : s.getReg .x8 = tree.setWidth 64)
+    (index : BitVec 16) (ht : s.getReg .x8 = tree.setWidth 64)
     (hl : s.getReg .x9 = leaf.setWidth 64)
     (hi : (s.getMem 16776304#64).setWidth 32 = index.setWidth 32) :
     leafQuery s = ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed

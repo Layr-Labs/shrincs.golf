@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSignLayerSemanticMessage
 import ShrincsGolfCandidate.ShrincsSignLayerExecutionFields
 import ShrincsGolfCandidate.ShrincsSignLayerSemanticAdvance
-/-! The signing execution emits all 5776 bytes of the raw signature. -/
+/-! The signing execution emits all 5712 bytes of the raw signature. -/
 namespace ShrincsGolfCandidate.ShrincsSignLayerSemanticFinish
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsSignLayerInvariant (Invariant)
@@ -16,7 +16,7 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 1000000
 
 theorem output (hash : Hash) (sk : SecretKey) (msg : Message) :
-    readBuffer (evalWithAnswerFn hash (execute ShrincsMachine.signImage CYCLE_LIMIT (ShrincsSignLoadedInputs.loaded sk msg))).state 224 5776 =
+    readBuffer (evalWithAnswerFn hash (execute ShrincsMachine.signImage CYCLE_LIMIT (ShrincsSignLoadedInputs.loaded sk msg))).state 224 5712 =
       ShrincsCompact.signatureWire (signature hash sk msg) := by
   let s := ShrincsSignLoadedInputs.loaded sk msg
   let Q := Prefix (signature hash sk msg) 5

@@ -94,19 +94,19 @@ theorem hypertree_result_cycles (hash : Hash) (s : MachineState) :
   omega
 
 theorem result_cycles (hash : Hash) (message : Message) (pk : PublicKey)
-    (sig : Bytes 5776) :
+    (sig : Bytes 5712) :
     (ShrincsVerifyTerminal.result hash message pk sig).cycles ≤
       403*(ShrincsVerifyTerminal.result hash message pk sig).compressions+326518 := by
   have hf := ShrincsForsLoopExecution.ten_bounds hash
     (ShrincsVerifyBody.forsStart hash message pk sig)
   have ht := hypertree_result_cycles hash
     (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))
-  change (ShrincsVerifyBody.forsTrace hash message pk sig).steps ≤ 144800 ∧
-    (ShrincsVerifyBody.forsTrace hash message pk sig).cycles ≤ 186660 at hf
-  change (ShrincsVerifyBody.forsTrace hash message pk sig).cycles+4626+
+  change (ShrincsVerifyBody.forsTrace hash message pk sig).steps ≤ 142144 ∧
+    (ShrincsVerifyBody.forsTrace hash message pk sig).cycles ≤ 182808 at hf
+  change (ShrincsVerifyBody.forsTrace hash message pk sig).cycles+4804+
       (ShrincsHypertreeTerminal.result hash
         (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))).cycles ≤
-    403*(145+(ShrincsHypertreeTerminal.result hash
+    403*(141+(ShrincsHypertreeTerminal.result hash
       (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))).compressions)+326518
   omega
 
@@ -146,7 +146,7 @@ theorem current_run_bounds (hash : Hash)
   exact ⟨by omega, hb⟩
 
 theorem verification_cycles :
-    ShrincsGolf.Submission.VerificationCycles ShrincsMachine.submission 1155200 := by
+    ShrincsGolf.Submission.VerificationCycles ShrincsMachine.submission 1142400 := by
   intro hash input
   exact Nat.le_trans (current_run_bounds hash input).1 (by decide)
 
@@ -155,7 +155,7 @@ theorem verification_compressions :
   intro hash input
   have hb := (current_run_bounds hash input).2
   change 5024*(evalWithAnswerFn hash
-    (ShrincsGolf.Submission.run ShrincsMachine.submission .verify input)).compressions ≤ 4121*5776
+    (ShrincsGolf.Submission.run ShrincsMachine.submission .verify input)).compressions ≤ 4121*5712
   omega
 
 end ShrincsGolfCandidate.ShrincsOptimizedVerificationBounds

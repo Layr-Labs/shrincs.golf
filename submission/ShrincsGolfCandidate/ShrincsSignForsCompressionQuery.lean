@@ -59,7 +59,7 @@ theorem frame_query (s : MachineState) : hashInput (frame.res.toState s) = roots
   rw [ShrincsWordAssembly.word_slices (n := 24)]
   rfl
 
-theorem node (s : MachineState) (i : Fin 10) : ShrincsForsCompression.node (view s) i = ShrincsForsCompression.node s i := by
+theorem node (s : MachineState) (i : Fin 8) : ShrincsForsCompression.node (view s) i = ShrincsForsCompression.node s i := by
   fin_cases i <;> rfl
 
 theorem packed (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
@@ -73,7 +73,7 @@ theorem query (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
     (ht : s.getReg .x8 = tree.setWidth 64) (hl : s.getReg .x9 = leaf.setWidth 64) :
     hashInput (frame.res.toState s) = ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed
       (ShrincsRawOracle.addressBytes (ShrincsBoundedAddress.address 0 tree 4 leaf 0 0))
-      (List.ofFn fun i : Fin 10 => ShrincsBytes.unpack (ShrincsForsCompression.node s i)))) := by
+      (List.ofFn fun i : Fin 8 => ShrincsBytes.unpack (ShrincsForsCompression.node s i)))) := by
   have hp := ShrincsForsCompression.payload_nodes (view s)
   simp only [node] at hp
   rw [frame_query, ShrincsForsCompression.compression_request _ (ShrincsBoundedAddress.address_fits _ _ _ _ _ _) _ _ hp,
@@ -84,7 +84,7 @@ theorem value (hash : Hash) (s : MachineState) (tree : BitVec 36) (leaf : BitVec
     ShrincsBytes.unpack ((hash (hashInput (frame.res.toState s))).extractLsb' 0 128) =
     (ShrincsWotsSecurity.rawPrimitives hash).Tl ShrincsMachine.publicSeed
       (ShrincsBoundedAddress.address 0 tree 4 leaf 0 0)
-      (List.ofFn fun i : Fin 10 => ShrincsBytes.unpack (ShrincsForsCompression.node s i)) := by
+      (List.ofFn fun i : Fin 8 => ShrincsBytes.unpack (ShrincsForsCompression.node s i)) := by
   rw [query s tree leaf ht hl]
   exact (ShrincsForsRefinement.public_compress hash tree leaf _).symm
 end ShrincsGolfCandidate.ShrincsSignForsCompressionQuery

@@ -73,7 +73,7 @@ theorem layer_registers (hash : Hash) (s : MachineState) (i : Fin 5) (r : Reg)
     (hr : r ∈ registers) :
     (ShrincsLayerExecution.returned hash s i).getReg r =
       (ShrincsLayerChains.trace hash s i).state.getReg r := by
-  rw [ShrincsLayerExecution.returned, auth_registers hash _ (2480+704*i.val)
+  rw [ShrincsLayerExecution.returned, auth_registers hash _ (2416+704*i.val)
     (ShrincsLayerExecution.compressed_pointer hash s i) r hr]
   exact compress_registers _ _ (ShrincsLayerChains.exit_invariant hash s i).endpoints r hr
 

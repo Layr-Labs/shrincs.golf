@@ -2,7 +2,7 @@
 # Reproducible Candidate 1 machine implementation
 
 The C implementation uses the same raw framing, deterministic signing, fixed
-public seed (32,...,47), and 5,776-byte wire format as `ShrincsContract`.
+public seed (32,...,47), and 5,712-byte wire format as `ShrincsContract`.
 Each program starts in fresh memory. Signing reconstructs its own public root.
 Only RV64IM instructions and the contest HASH/HALT calls are used; there is no
 runtime, filesystem, allocator, host hash implementation, or additional input.
@@ -197,27 +197,27 @@ static void digest(u32 indices[10], u64 *tree, u32 *leaf,
   copy(payload, randomness, 16); seed(payload + 16);
   copy(payload + 32, root, 16); copy(payload + 48, message, 32);
   raw(output, 3, payload, 80);
-  for (u32 i = 0; i < 10; ++i) {
+  for (u32 i = 0; i < 8; ++i) {
     indices[i] = 0;
-    for (u32 j = 0; j < 13; ++j) {
-      u32 bit = i * 13 + j;
+    for (u32 j = 0; j < 16; ++j) {
+      u32 bit = i * 16 + j;
       indices[i] = (indices[i] << 1) | ((output[bit / 8] >> (7 - bit % 8)) & 1);
     }
   }
   *tree = 0;
-  for (u32 i = 17; i < 22; ++i) *tree = (*tree << 8) | output[i];
+  for (u32 i = 16; i < 21; ++i) *tree = (*tree << 8) | output[i];
   *tree &= (((u64)1 << 36) - 1);
-  *leaf = (((u32)output[22] << 8) | output[23]) & 511;
+  *leaf = (((u32)output[21] << 8) | output[22]) & 511;
 }
 static Node recover_fors(const u8 *sig, const u32 indices[10], u64 tree, u32 leaf) {
   u8 roots[160];
-  for (u32 i = 0; i < 10; ++i) {
-    u32 index = 8192 * i + indices[i];
-    Node value = tweak(address(0, tree, 3, leaf, 0, index), sig + 224 * i, 16, 0);
-    value = climb(value, sig + 224 * i + 16, 13, index, 0, tree, 3, leaf);
+  for (u32 i = 0; i < 8; ++i) {
+    u32 index = 65536 * i + indices[i];
+    Node value = tweak(address(0, tree, 3, leaf, 0, index), sig + 272 * i, 16, 0);
+    value = climb(value, sig + 272 * i + 16, 16, index, 0, tree, 3, leaf);
     copy(roots + 16 * i, value.b, 16);
   }
-  return tweak(address(0, tree, 4, leaf, 0, 0), roots, 160, 0);
+  return tweak(address(0, tree, 4, leaf, 0, 0), roots, 128, 0);
 }
 static void generate(u8 *root, const u8 *sk) {
   Node value = xmss_root(sk, 4, 0, 9, 0); copy(root, value.b, 16);
@@ -228,17 +228,17 @@ static void sign(u8 *sig, const u8 *sk, const u8 *message) {
   copy(payload, sk + 16, 16); memset(payload + 16, 0, 16); copy(payload + 32, message, 32);
   raw(output, 2, payload, 64); copy(sig, output, 16);
   u32 indices[10], leaf; u64 tree; digest(indices, &tree, &leaf, sig, root, message);
-  for (u32 i = 0; i < 10; ++i) {
-    u32 index = 8192 * i + indices[i];
-    for (u32 h = 0; h < 13; ++h) {
+  for (u32 i = 0; i < 8; ++i) {
+    u32 index = 65536 * i + indices[i];
+    for (u32 h = 0; h < 16; ++h) {
       Node sibling = fors_root(sk, tree, leaf, h, (index >> h) ^ 1);
-      copy(sig + 16 + 224 * i + 16 + 16 * h, sibling.b, 16);
+      copy(sig + 16 + 272 * i + 16 + 16 * h, sibling.b, 16);
     }
     Node secret = tweak(address(0, tree, 6, leaf, 0, index), sk, 16, 1);
-    copy(sig + 16 + 224 * i, secret.b, 16);
+    copy(sig + 16 + 272 * i, secret.b, 16);
   }
   Node value = recover_fors(sig + 16, indices, tree, leaf);
-  u32 offset = 2256;
+  u32 offset = 2192;
   for (u32 layer = 0; layer < 5; ++layer) {
     for (u32 h = 0; h < 9; ++h) {
       Node sibling = xmss_root(sk, layer, tree, h, (leaf >> h) ^ 1);
@@ -255,7 +255,7 @@ static void sign(u8 *sig, const u8 *sk, const u8 *message) {
 static int verify(const u8 *sig, const u8 *root, const u8 *message) {
   u32 indices[10], leaf; u64 tree; digest(indices, &tree, &leaf, sig, root, message);
   Node value = recover_fors(sig + 16, indices, tree, leaf);
-  for (u32 layer = 0, offset = 2256; layer < 5; ++layer, offset += 704) {
+  for (u32 layer = 0, offset = 2192; layer < 5; ++layer, offset += 704) {
     value = wots_recover(sig + offset, value, layer, tree, leaf);
     value = climb(value, sig + offset + 560, 9, leaf, layer, tree, 2, 0);
     leaf = tree & 511; tree >>= 9;

@@ -113,7 +113,7 @@ theorem h_blocks (pk : ShrincsSha2.Node) (adrs : Adrs) (x y : ShrincsSha2.Node) 
     simp only [hlen, ShrincsOracleWire.blocks, Nat.reduceAdd, Nat.reduceDiv] at h
     omega
 
-theorem t10_blocks (pk : ShrincsSha2.Node) (adrs : Adrs) (xs : Vector ShrincsSha2.Node 10) :
+theorem t10_blocks (pk : ShrincsSha2.Node) (adrs : Adrs) (xs : Vector ShrincsSha2.Node 8) :
     TypedBlockBound (ShrincsFullOracle.tl core pk adrs xs.toList) 4 := by
   apply query_blocks
   have h := (tweakRequest_fixed_blocks 0 4 pk (core.adrsToKey adrs)
@@ -162,16 +162,17 @@ theorem forsLeaf_blocks (sk pk : ShrincsSha2.Node) (adrs : Adrs) (i : Nat) :
     TypedBlockBound (ShrincsFullOracle.forsLeaf core sk pk adrs i) 2 :=
   Weighted.bind (prf_blocks pk sk _) (fun secret => f_blocks pk _ secret)
 
-set_option maxHeartbeats 800000 in
+set_option linter.constructorNameAsVariable false in
+set_option maxHeartbeats 20000000 in
 theorem forsSignature_blocks (msg : List Byte) (sk pk : ShrincsSha2.Node) (adrs : Adrs) :
-    TypedBlockBound (ShrincsFullOracle.forsSignature core msg sk pk adrs) 327390 := by
-  apply Weighted.ofFnM (budget := 32739)
+    TypedBlockBound (ShrincsFullOracle.forsSignature core msg sk pk adrs) 2096872 := by
+  apply Weighted.ofFnM (budget := 262109)
   intro i
   have hp := Weighted.authPath (ShrincsFullOracle.forsLeaf core sk pk adrs)
     (ShrincsFullOracle.forsNode core pk adrs) 2 2 (forsLeaf_blocks sk pk adrs)
-    (fun h j x y => h_blocks pk _ x y) 13
-    (i.val * 2^13 + forsIdx ShrincsSha2.params msg i.val)
-  have hc : Weighted.pathCost 2 2 13 = 32738 := by
+    (fun h j x y => h_blocks pk _ x y) 16
+    (i.val * 2^16 + forsIdx ShrincsSha2.params msg i.val)
+  have hc : Weighted.pathCost 2 2 16 = 262108 := by
     norm_num [Weighted.pathCost, Weighted.treeCost]
   rw [hc] at hp
   apply Weighted.bind (m := 1) hp
@@ -226,15 +227,15 @@ theorem recovery_blocks (msg pk : ShrincsSha2.Node) (adrs : Adrs) (idx : Nat)
 
 theorem forsRecovery_blocks (sig : ForsSigCore ShrincsSha2.params core) (md : List Byte)
     (pk : ShrincsSha2.Node) (adrs : Adrs) :
-    TypedBlockBound (ShrincsFullOracle.publicProgram core (forsPkFromSigM core sig md pk adrs)) 274 := by
+    TypedBlockBound (ShrincsFullOracle.publicProgram core (forsPkFromSigM core sig md pk adrs)) 268 := by
   unfold forsPkFromSigM forsPkFromSigWith
   rw [public_bind]
-  apply Weighted.bind (n := 270) (m := 4)
+  apply Weighted.bind (n := 264) (m := 4)
   · rw [public_ofFnM]
-    apply Weighted.ofFnM (budget := 27)
+    apply Weighted.ofFnM (budget := 33)
     intro i
     rw [public_bind]
-    apply Weighted.bind (m := 26) (f_blocks pk _ _)
+    apply Weighted.bind (m := 32) (f_blocks pk _ _)
     intro leaf
     rw [public_climb]
     have hb := Weighted.climb (s := TypedSpec) (weight := fun q => (request q).blocks)
@@ -242,7 +243,7 @@ theorem forsRecovery_blocks (sig : ForsSigCore ShrincsSha2.params core) (md : Li
         (forsNodeHashWith (PublicHash.h core pk) adrs h j l r))
       2 (i.val * 2^ShrincsSha2.params.a + forsIdx ShrincsSha2.params md i.val)
       leaf (sig[i.val]).auth.toList (fun h j x y => h_blocks pk (forsNodeAdrs adrs h j) x y)
-    have hc : (sig[i.val]).auth.toList.length * 2 = 26 := by simp; rfl
+    have hc : (sig[i.val]).auth.toList.length * 2 = 32 := by simp; rfl
     rw [hc] at hb
     exact hb
   · intro roots

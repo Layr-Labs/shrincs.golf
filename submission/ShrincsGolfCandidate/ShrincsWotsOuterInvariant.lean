@@ -21,7 +21,7 @@ structure Invariant (i : Nat) (s : MachineState) : Prop where
   digits : ∀ j : Fin 35, (s.getByte (BitVec.ofNat 64 (16776344+j.val))).toNat ≤ 15
 
 theorem entry_eq (s : MachineState) (i : Fin 35) (hs : Invariant i.val s)
-    (hp : s.pc = 4940) : (ShrincsWotsChainLoad.entry i).toState s 4940 = s := by
+    (hp : s.pc = 4944) : (ShrincsWotsChainLoad.entry i).toState s 4944 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hs.stack.symm | exact hs.counter.symm | exact hs.digitsBase.symm | rfl

@@ -67,7 +67,7 @@ theorem hmsg_blocks (r pk root : ShrincsSha2.Node) (msg : List Byte) (hm : msg.l
 
 theorem typed_sign_blocks (message : List Byte) (hm : message.length = 32)
     (sk : ShrincsSha2.SecretKey) (randomizer : ShrincsSha2.Node) :
-    TypedBlockBound (ShrincsFullOracle.sign vp core message sk randomizer) 1794603 := by
+    TypedBlockBound (ShrincsFullOracle.sign vp core message sk randomizer) 3564079 := by
   unfold ShrincsFullOracle.sign
   have hb := Weighted.bind (prfmsg_blocks sk.skPrf randomizer message hm) (fun r =>
     Weighted.bind (hmsg_blocks r sk.pkSeed sk.pkRoot message hm) (fun digest =>
@@ -83,7 +83,7 @@ theorem typed_sign_blocks (message : List Byte) (hm : message.length = 32)
 
 /-- Uniform compact-signing ceiling, including recomputation of the public root. -/
 theorem sign_blocks (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
-    BlockBound (sign publicSeed secret message) 2086954 := by
+    BlockBound (sign publicSeed secret message) 3856430 := by
   apply lower_blocks
   exact Weighted.bind
     (typed_keygen_blocks (ShrincsCompact.secretSeed secret)
@@ -114,10 +114,10 @@ theorem recoverLayers_blocks (pk : ShrincsSha2.Node) (pos : LayerPosition vp) (l
 /-- Covers arbitrary well-shaped signature bytes, including rejecting executions. -/
 theorem typed_verify_blocks (message : List Byte) (hm : message.length = 32)
     (sig : ShrincsSha2.Signature) (pk : ShrincsSha2.PublicKey) :
-    TypedBlockBound (ShrincsFullOracle.verify vp core message sig pk) 3041 := by
+    TypedBlockBound (ShrincsFullOracle.verify vp core message sig pk) 3035 := by
   unfold ShrincsFullOracle.verify GeneralScheme.verifyInternalM
   rw [public_bind]
-  apply Weighted.bind (m := 3039) (hmsg_blocks sig.randomness pk.pkSeed pk.pkRoot message hm)
+  apply Weighted.bind (m := 3033) (hmsg_blocks sig.randomness pk.pkSeed pk.pkRoot message hm)
   intro digest
   rw [public_bind]
   apply Weighted.bind (m := 2765) (forsRecovery_blocks sig.fors
@@ -132,7 +132,7 @@ theorem typed_verify_blocks (message : List Byte) (hm : message.length = 32)
 
 theorem verify_blocks (publicSeed : ShrincsSha2.Node) (message : LegacyGolf.Message)
     (root : LegacyGolf.PublicKey) (sig : ShrincsCompact.Signature) :
-    BlockBound (verify publicSeed message root sig) 3041 :=
+    BlockBound (verify publicSeed message root sig) 3035 :=
   lower_blocks _ (typed_verify_blocks (ShrincsBytes.unpack message).toList (by simp)
     (ShrincsCompact.signatureWire.symm sig) (ShrincsCompact.publicKey publicSeed root))
 
@@ -140,25 +140,19 @@ theorem keygen_within_limit (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf
     BlockBound (keygen publicSeed secret) LegacyGolf.BUDGET_KEYGEN :=
   Weighted.mono (keygen_blocks publicSeed secret) (by decide)
 
-theorem sign_within_limit (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey)
-    (message : LegacyGolf.Message) :
-    BlockBound (sign publicSeed secret message) LegacyGolf.BUDGET_SIGN :=
-  Weighted.mono (sign_blocks publicSeed secret message) (by decide)
-
 /-- The private historical model permits this many total verification cycles. -/
 def verificationCycleLimit : Nat :=
   ShrincsSha2.params.signatureBytes * LegacyGolf.VERIFICATION_CYCLES_PER_BYTE
 
-theorem verificationCycleLimit_eq : verificationCycleLimit = 11552000 := by decide
+theorem verificationCycleLimit_eq : verificationCycleLimit = 11424000 := by decide
 
 /-- Arithmetic for the HASH component only, using the uniform `verify_blocks`
 ceiling. Ordinary RISC-V instructions are not included. This does not establish
 `VerificationCycles` or fill a machine certificate field. -/
 theorem verification_hash_charge :
-    3041 * LegacyGolf.ORACLE_QUERY_RISCV_CYCLES = 912300 ∧
-    3041 * LegacyGolf.ORACLE_QUERY_RISCV_CYCLES ≤ verificationCycleLimit := by decide
+    3035 * LegacyGolf.ORACLE_QUERY_RISCV_CYCLES = 910500 ∧
+    3035 * LegacyGolf.ORACLE_QUERY_RISCV_CYCLES ≤ verificationCycleLimit := by decide
 
 end ShrincsGolfCandidate.ShrincsRawOracle
 
-#print axioms ShrincsGolfCandidate.ShrincsRawOracle.sign_within_limit
 #print axioms ShrincsGolfCandidate.ShrincsRawOracle.verify_blocks

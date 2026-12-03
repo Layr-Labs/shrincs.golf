@@ -18,10 +18,8 @@ shrincs_block call4 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 4
 shrincs_block call5 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 5)
 shrincs_block call6 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 6)
 shrincs_block call7 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 7)
-shrincs_block call8 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 8)
-shrincs_block call9 := pathRun {} ShrincsMachine.signImage 6180 50 4884 (entry 9)
 
-def callHash (j : Fin 10) : Result :=
+def callHash (j : Fin 8) : Result :=
   match j.val with
   | 0 => call0.res
   | 1 => call1.res
@@ -30,31 +28,29 @@ def callHash (j : Fin 10) : Result :=
   | 4 => call4.res
   | 5 => call5.res
   | 6 => call6.res
-  | 7 => call7.res
-  | 8 => call8.res
-  | _ => call9.res
+  | _ => call7.res
 
-def relocate (j : Fin 10) (a : Word) : Word :=
+def relocate (j : Fin 8) (a : Word) : Word :=
   if a.toNat < 6000 then a else
   if a.toNat < 16770000 then a+6128 else
-  if a.toNat < 16770616 then a-16770600+BitVec.ofNat 64 (240+224*j.val) else a+5728
+  if a.toNat < 16770616 then a-16770600+BitVec.ofNat 64 (240+272*j.val) else a+5728
 
-def inputMem (j : Fin 10) (a : Word) : E :=
+def inputMem (j : Fin 8) (a : Word) : E :=
   ((readMem {} ⟨none, relocate j a⟩ (callHash j).st.mem).getD
     (.ld (.c (relocate j a)), [])).1
 
-def calledView (j : Fin 10) (s : MachineState) : MachineState :=
+def calledView (j : Fin 8) (s : MachineState) : MachineState :=
   ShrincsRvRebind.view (callHash j).st.regs.get (inputMem j) s
 
-def leafQuery (j : Fin 10) (s : MachineState) : Query :=
+def leafQuery (j : Fin 8) (s : MachineState) : Query :=
   ShrincsKeygenChainQuery.chainQuery (calledView j s)
 
-theorem frame_read (j : Fin 10) (i : Fin 8) :
+theorem frame_read (j : Fin 8) (i : Fin 8) :
     readMem {} ⟨none, BitVec.ofNat 64 (16775480+8*i.val)⟩ (frame j).st.mem =
       some (ShrincsRvRebind.rebind (callHash j).st.regs.get (inputMem j) (baseExpr i), []) := by
   fin_cases j <;> fin_cases i <;> shrincs_kernel_rfl
 
-theorem frame_word (s : MachineState) (j : Fin 10) (i : Fin 8) :
+theorem frame_word (s : MachineState) (j : Fin 8) (i : Fin 8) :
     ((frame j).toState s).getMem (BitVec.ofNat 64 (16775480+8*i.val)) =
       (leafQuery j s).2.extractLsb' (64*i.val) 64 := by
   have hs := Result.toState_getMem_of_read (frame j) s (frame_read j i) (by simp [Oblig.all])
@@ -64,7 +60,7 @@ theorem frame_word (s : MachineState) (j : Fin 10) (i : Fin 8) :
   exact hs.trans (he.trans (hk.symm.trans
     (ShrincsKeygenChainQuery.frame_word (calledView j s) i)))
 
-theorem frame_query (s : MachineState) (j : Fin 10) :
+theorem frame_query (s : MachineState) (j : Fin 8) :
     hashInput ((frame j).toState s) = leafQuery j s := by
   have words : ((frame j).toState s).readWords (BitVec.ofNat 64 (16775480)) 8 =
       List.ofFn (fun i : Fin 8 => (leafQuery j s).2.extractLsb' (64*i.val) 64) :=

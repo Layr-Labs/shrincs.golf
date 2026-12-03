@@ -9,10 +9,10 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
 structure Parameters (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9) : Prop where
-  layer : s.getMem 16776120#64 = 0
-  treeField : s.getMem 16776128#64 = tree.setWidth 64
-  typeField : ((s.getMem 16776136#64).setWidth 32).setWidth 64 = 3
-  leafField : (s.getMem 16776136#64 >>> 32) = leaf.setWidth 64
+  layer : s.getMem 16776016#64 = 0
+  treeField : s.getMem 16776024#64 = tree.setWidth 64
+  typeField : s.getMem 16776032#64 = 3
+  leafField : s.getMem 16776040#64 = leaf.setWidth 64
 
 theorem parameters_next (s : MachineState) (answer : BitVec 256)
     (tree : BitVec 36) (leaf : BitVec 9) (h : Parameters s tree leaf) :
@@ -21,16 +21,14 @@ theorem parameters_next (s : MachineState) (answer : BitVec 256)
   have h2 := ShrincsForsAuthSaved.iteration_saved s answer ⟨2, by decide⟩
   have h3 := ShrincsForsAuthSaved.iteration_saved s answer ⟨3, by decide⟩
   have h4 := ShrincsForsAuthSaved.iteration_saved s answer ⟨4, by decide⟩
-  change (afterIteration s answer).getMem 16776120#64 = s.getMem 16776120#64 at h1
-  change (afterIteration s answer).getMem 16776128#64 = s.getMem 16776128#64 at h2
-  change (afterIteration s answer).getMem 16776136#64 = s.getMem 16776136#64 at h3
-  replace h3 := congrArg (fun w : BitVec 64 => (w.setWidth 32).setWidth 64) h3
-  change (afterIteration s answer).getMem 16776136#64 = s.getMem 16776136#64 at h4
-  replace h4 := congrArg (fun w : BitVec 64 => w >>> 32) h4
+  change (afterIteration s answer).getMem 16776016#64 = s.getMem 16776016#64 at h1
+  change (afterIteration s answer).getMem 16776024#64 = s.getMem 16776024#64 at h2
+  change (afterIteration s answer).getMem 16776032#64 = s.getMem 16776032#64 at h3
+  change (afterIteration s answer).getMem 16776040#64 = s.getMem 16776040#64 at h4
   exact ⟨h1.trans h.layer, h2.trans h.treeField, h3.trans h.typeField, h4.trans h.leafField⟩
 
 theorem step_context (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (height : BitVec 6) (index : BitVec 17) (h : Parameters s tree leaf)
+    (height : BitVec 6) (index : BitVec 19) (h : Parameters s tree leaf)
     (hh : s.getReg .x23 = height.setWidth 64)
     (hi : s.getReg .x14 = index.setWidth 64) :
     Context s tree leaf height (index >>> 1) := by
@@ -47,7 +45,7 @@ theorem walk_parameters (hash : Hash) (n : Nat) (s : MachineState)
       evalWithAnswerFn_pure]
     exact ih _ (parameters_next s _ tree leaf h)
 
-theorem walk_index (hash : Hash) (n : Nat) (s : MachineState) (index : BitVec 17)
+theorem walk_index (hash : Hash) (n : Nat) (s : MachineState) (index : BitVec 19)
     (hi : s.getReg .x14 = index.setWidth 64) :
     (evalWithAnswerFn hash (ShrincsForsAuthCost.walk n s)).state.getReg .x14 =
       (index >>> n).setWidth 64 := by

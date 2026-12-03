@@ -11,7 +11,7 @@ set_option maxHeartbeats 2000000
 
 private theorem id_map_apply {α β : Type} (f : α → β) (x : Id α) : f <$> x = f x := rfl
 
-private theorem address_key (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17) :
+private theorem address_key (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19) :
     ShrincsSha2.primitives.core.adrsToKey (ShrincsBoundedAddress.address 0 tree 3 leaf 0 index) =
       ShrincsRawOracle.addressBytes (ShrincsBoundedAddress.address 0 tree 3 leaf 0 index) := by
   apply SLHDSA.Concrete.sha2AdrsKey_eq_compressed
@@ -27,7 +27,7 @@ private theorem address_key (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec
     omega
 
 private theorem raw_secret (hash : Hash) (sk : ShrincsSha2.Node)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17) :
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19) :
     (ShrincsWotsSecurity.rawPrimitives hash).PRF ShrincsMachine.publicSeed sk
       (ShrincsBoundedAddress.address 0 tree 6 leaf 0 index) =
       ShrincsBytes.unpack ((hash (ShrincsRawOracle.request (.prf ShrincsMachine.publicSeed sk
@@ -37,7 +37,7 @@ private theorem raw_secret (hash : Hash) (sk : ShrincsSha2.Node)
     simulateQ_HasQuery_query, id_map_apply, ShrincsRawOracle.output]
 
 private theorem raw_leaf (hash : Hash) (value : ShrincsSha2.Node)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17) :
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19) :
     (ShrincsWotsSecurity.rawPrimitives hash).F ShrincsMachine.publicSeed
       (ShrincsBoundedAddress.address 0 tree 3 leaf 0 index) value =
       ShrincsBytes.unpack ((hash (ShrincsRawOracle.request (.publicHash
@@ -50,8 +50,8 @@ private theorem raw_leaf (hash : Hash) (value : ShrincsSha2.Node)
     ShrincsRawOracle.output]
   rw [address_key]
 
-theorem first_request (hash : Hash) (depth : Fin 13) (s : MachineState)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+theorem first_request (hash : Hash) (depth : Fin 16) (s : MachineState)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (htree : s.getReg .x10 = tree.setWidth 64) (hleaf : s.getReg .x11 = leaf.setWidth 64)
     (hi : s.getReg .x13 = index.setWidth 64) :
     firstAnswer hash depth s = hash (ShrincsRawOracle.request (.prf ShrincsMachine.publicSeed (seed s)
@@ -60,8 +60,8 @@ theorem first_request (hash : Hash) (depth : Fin 13) (s : MachineState)
   rw [ShrincsSignForsSecretContext.query depth s tree leaf index htree hleaf hi]
   exact evalWithAnswerFn_query _ _
 
-theorem first_value (hash : Hash) (depth : Fin 13) (s : MachineState)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+theorem first_value (hash : Hash) (depth : Fin 16) (s : MachineState)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (htree : s.getReg .x10 = tree.setWidth 64) (hleaf : s.getReg .x11 = leaf.setWidth 64)
     (hi : s.getReg .x13 = index.setWidth 64) :
     ShrincsBytes.unpack ((firstAnswer hash depth s).extractLsb' 0 128) =
@@ -71,8 +71,8 @@ theorem first_value (hash : Hash) (depth : Fin 13) (s : MachineState)
     (first_request hash depth s tree leaf index htree hleaf hi)).trans
     (raw_secret hash (seed s) tree leaf index).symm
 
-theorem second_request (hash : Hash) (depth : Fin 13) (s : MachineState)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+theorem second_request (hash : Hash) (depth : Fin 16) (s : MachineState)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (htree : s.getReg .x10 = tree.setWidth 64) (hleaf : s.getReg .x11 = leaf.setWidth 64)
     (hi : s.getReg .x13 = index.setWidth 64) :
     secondAnswer hash depth s = hash (ShrincsRawOracle.request (.publicHash
@@ -85,22 +85,22 @@ theorem second_request (hash : Hash) (depth : Fin 13) (s : MachineState)
     first_value hash depth s tree leaf index htree hleaf hi]
   exact evalWithAnswerFn_query _ _
 
-private theorem node_address (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17) :
+private theorem node_address (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19) :
     SLHDSA.forsNodeAdrs (ShrincsBoundedAddress.address 0 tree 3 leaf 0 0) 0 index.toNat =
       ShrincsBoundedAddress.address 0 tree 3 leaf 0 index := by
   simp [SLHDSA.forsNodeAdrs, SLHDSA.Adrs.setTypeAndClear, SLHDSA.Adrs.setKeyPairAddress,
     SLHDSA.Adrs.getKeyPairAddress, SLHDSA.Adrs.setTreeHeight, SLHDSA.Adrs.setTreeIndex,
     ShrincsBoundedAddress.address, SLHDSA.AddrType.toCode]
 
-private theorem secret_address (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17) :
+private theorem secret_address (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19) :
     SLHDSA.forsSkAdrs (ShrincsBoundedAddress.address 0 tree 3 leaf 0 0) index.toNat =
       ShrincsBoundedAddress.address 0 tree 6 leaf 0 index := by
   simp [SLHDSA.forsSkAdrs, SLHDSA.Adrs.setTypeAndClear, SLHDSA.Adrs.setKeyPairAddress,
     SLHDSA.Adrs.getKeyPairAddress, SLHDSA.Adrs.setTreeIndex,
     ShrincsBoundedAddress.address, SLHDSA.AddrType.toCode]
 
-theorem result_node (hash : Hash) (depth : Fin 13) (s : MachineState)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+theorem result_node (hash : Hash) (depth : Fin 16) (s : MachineState)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (htree : s.getReg .x10 = tree.setWidth 64) (hleaf : s.getReg .x11 = leaf.setWidth 64)
     (hi : s.getReg .x13 = index.setWidth 64) :
     ShrincsBytes.unpack ((result hash depth s).getReg .x11 ++ (result hash depth s).getReg .x10) =

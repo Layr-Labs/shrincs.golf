@@ -9,7 +9,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
 def start (s : MachineState) (i : Fin 15) : MachineState :=
-  (ShrincsWotsChainAdvance.entry i).toState s 4976
+  (ShrincsWotsChainAdvance.entry i).toState s 4980
 
 def called (s : MachineState) (i : Fin 15) : MachineState :=
   ShrincsWotsChainCall.callHash.res.toState (start s i)
@@ -22,7 +22,7 @@ def next (s : MachineState) (i : Fin 15) (a : BitVec 256) : MachineState :=
 def advanceCost (i : Fin 15) : Nat := if i.val = 14 then 5 else 4
 
 theorem call_entry (s : MachineState) (i : Fin 15) :
-    ShrincsWotsChainCall.entry.toState (start s i) 4976 = start s i := by
+    ShrincsWotsChainCall.entry.toState (start s i) 4980 = start s i := by
   apply MachineState.ext' <;> try rfl
   funext r
   cases r <;> rfl

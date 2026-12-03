@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsForsInputMemory
 import ShrincsGolfCandidate.ShrincsForsParsing
 
-/-! The ten decoded FORS indices survive every tree-recovery iteration. -/
+/-! The eight decoded FORS indices survive every tree-recovery iteration. -/
 namespace ShrincsGolfCandidate.ShrincsForsIndicesMemory
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
@@ -17,7 +17,7 @@ private theorem of_read (res : Result) (s : MachineState)
   intro j
   exact Result.toState_getMem_of_read res s (h j) (by simp [Oblig.all])
 
-theorem leaf_call (s : MachineState) (i : Fin 10) :
+theorem leaf_call (s : MachineState) (i : Fin 8) :
     Preserved s (ShrincsForsLeafExecution.called s i) := by
   apply of_read
   intro j
@@ -122,14 +122,14 @@ theorem epilogue (s : MachineState) :
   intro j
   rfl
 
-theorem tree (hash : Hash) (s : MachineState) (i : Fin 10) :
+theorem tree (hash : Hash) (s : MachineState) (i : Fin 8) :
     Preserved s (ShrincsForsTreeAdvance.returned hash s i) := by
   intro j
-  exact (epilogue _ j).trans ((walk hash 13 _ j).trans
+  exact (epilogue _ j).trans ((walk hash 16 _ j).trans
     ((auth_setup _ j).trans ((auth_call _ j).trans
       ((leaf_return _ j).trans ((leaf_hash _ _ j).trans (leaf_call s i j))))))
 
-theorem next (hash : Hash) (s : MachineState) (i : Fin 10)
+theorem next (hash : Hash) (s : MachineState) (i : Fin 8)
     (hp : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) :
     Preserved s (ShrincsForsTreeAdvance.next hash s i) := by
   intro j
@@ -137,7 +137,12 @@ theorem next (hash : Hash) (s : MachineState) (i : Fin 10)
   have hs := ShrincsForsStoreAdvance.stored_other (ShrincsForsTreeAdvance.returned hash s i)
     (addr j) (by rw [hr]; fin_cases i <;> fin_cases j <;> decide)
       (by rw [hr]; fin_cases i <;> fin_cases j <;> decide)
-  exact hs.trans (tree hash s i j)
+  have ht := tree hash s i j
+  have ha : ∀ t : MachineState, (ShrincsForsStoreAdvance.advanced t).getMem (addr j) =
+      (ShrincsForsStoreAdvance.stored t).getMem (addr j) := fun _ => rfl
+  rw [show ShrincsForsTreeAdvance.next hash s i =
+    ShrincsForsStoreAdvance.advanced (ShrincsForsTreeAdvance.returned hash s i) from rfl, ha]
+  exact hs.trans ht
 
 theorem loop (hash : Hash) (n i : Nat) (s : MachineState)
     (hs : ShrincsForsLoopInvariant.Invariant i s) :
@@ -145,7 +150,7 @@ theorem loop (hash : Hash) (n i : Nat) (s : MachineState)
   induction n generalizing i s with
   | zero => intro j; rfl
   | succ n ih =>
-      by_cases hi : i < 10
+      by_cases hi : i < 8
       · simp only [ShrincsForsLoopExecution.run, dif_pos hi]
         intro j
         exact (ih (i+1) _ (ShrincsForsLoopInvariant.next_invariant hash s ⟨i, hi⟩ hs) j).trans
@@ -159,17 +164,17 @@ theorem setup (s : MachineState) :
   intro j
   rfl
 
-theorem word32_at (s : MachineState) (i : Fin 10) :
+theorem word32_at (s : MachineState) (i : Fin 8) :
     s.getWord32 (BitVec.ofNat 64 (16776304+4*i.val)) =
       (s.getMem (addr ⟨i.val/2, by have := i.isLt; omega⟩)).extractLsb' (32*(i.val%2)) 32 := by
   fin_cases i <;> rfl
 
-theorem word32_preserved (s t : MachineState) (h : Preserved s t) (i : Fin 10) :
+theorem word32_preserved (s t : MachineState) (h : Preserved s t) (i : Fin 8) :
     t.getWord32 (BitVec.ofNat 64 (16776304+4*i.val)) =
       s.getWord32 (BitVec.ofNat 64 (16776304+4*i.val)) := by
   rw [word32_at, word32_at, h]
 
-theorem globalIndex_preserved (s t : MachineState) (h : Preserved s t) (i : Fin 10) :
+theorem globalIndex_preserved (s t : MachineState) (h : Preserved s t) (i : Fin 8) :
     ShrincsForsLeafCall.globalIndex t i = ShrincsForsLeafCall.globalIndex s i := by
   unfold ShrincsForsLeafCall.globalIndex
   rw [word32_preserved s t h]

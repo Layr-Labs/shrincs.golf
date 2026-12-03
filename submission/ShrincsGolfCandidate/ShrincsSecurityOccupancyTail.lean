@@ -10,17 +10,17 @@ set_option maxHeartbeats 1000000
 set_option maxRecDepth 11000
 set_option linter.constructorNameAsVariable false
 
-noncomputable def tail (j : Nat) : ℝ := (j:ℝ)^10 * mu j
+noncomputable def tail (j : Nat) : ℝ := (j:ℝ)^8 * mu j
 
 private theorem step (j : Nat) (hj : 23 ≤ j) : tail (j+1) ≤ tail j / 2 := by
-  have h1 : ((j+1:ℕ):ℝ)^10 ≤ 2 * (j:ℝ)^10 := by
+  have h1 : ((j+1:ℕ):ℝ)^8 ≤ 2 * (j:ℝ)^8 := by
     have frac : (j:ℝ)+1 ≤ (24/23 : ℝ)*j := by
       have hr : (23:ℝ) ≤ j := by exact_mod_cast hj
       linarith
-    have hp := pow_le_pow_left₀ (by positivity) frac 10
+    have hp := pow_le_pow_left₀ (by positivity) frac 8
     rw [mul_pow] at hp
     rw [Nat.cast_add_one]
-    exact hp.trans (mul_le_mul_of_nonneg_right (by norm_num : (24/23:ℝ)^10 ≤ 2) (by positivity))
+    exact hp.trans (mul_le_mul_of_nonneg_right (by norm_num : (24/23:ℝ)^8 ≤ 2) (by positivity))
   have h2 : mu (j+1) ≤ mu j/32 := by
     rw [mu,mu,Nat.factorial_succ,Nat.cast_mul,Nat.cast_add_one,pow_succ]
     have hf : (0:ℝ) < j.factorial := by positivity
@@ -31,7 +31,7 @@ private theorem step (j : Nat) (hj : 23 ≤ j) : tail (j+1) ≤ tail j / 2 := by
       _ ≤ _ := div_le_self (by positivity) hc
   have hm : 0 ≤ mu j := by unfold mu; positivity
   have hn : 0 ≤ mu (j+1) := by unfold mu; positivity
-  exact (mul_le_mul h1 h2 hn (by positivity)).trans (by unfold tail; nlinarith [mul_nonneg (show 0≤(j:ℝ)^10 by positivity) hm])
+  exact (mul_le_mul h1 h2 hn (by positivity)).trans (by unfold tail; nlinarith [mul_nonneg (show 0≤(j:ℝ)^8 by positivity) hm])
 
 private theorem by_index (r : Nat) : tail (23+r) ≤ tail 23 * (1/2 : ℝ)^r := by
   induction r with
@@ -54,7 +54,7 @@ theorem per_level (n r : Nat) (hn : n ≤ 2^40) :
     _ ≤ tail (23+r) := by
       unfold tail
       apply mul_le_mul_of_nonneg_right _ (by unfold mu; positivity)
-      exact_mod_cast (Nat.sub_le ((22+r+1)^10) ((22+r)^10)).trans_eq (by rw [show 22+r+1=23+r by omega])
+      exact_mod_cast (Nat.sub_le ((22+r+1)^8) ((22+r)^8)).trans_eq (by rw [show 22+r+1=23+r by omega])
     _ ≤ tail 23 * (1/2:ℝ)^r := by_index r
     _ ≤ _ := mul_le_mul_of_nonneg_right tail_const (by positivity)
 

@@ -18,7 +18,7 @@ set_option maxHeartbeats 1000000
 def digestAnswer (hash : Hash) (s : MachineState) : BitVec 256 :=
   ShrincsSignDigestFrame.answer hash (randomizer hash s)
 
-theorem table (hash : Hash) (s : MachineState) (i : Fin 10) :
+theorem table (hash : Hash) (s : MachineState) (i : Fin 8) :
     localIndex (ShrincsSignForsEntry.result hash s) i = indexBits (digestAnswer hash s) i := by
   rw [ShrincsSignForsDecodeSelection.local_word]
   change ((ShrincsSignForsEntry.prepare.res.toState (afterDigest (randomizer hash s) (digestAnswer hash s))).getMem
@@ -39,7 +39,7 @@ theorem selected (hash : Hash) (s : MachineState) :
   ShrincsSignForsDecodeSelection.first_selected (afterDigest (randomizer hash s) (digestAnswer hash s))
     (digestAnswer hash s) (table hash s 0)
 
-theorem first_sibling (index : BitVec 17) :
+theorem first_sibling (index : BitVec 19) :
     (((index.setWidth 64).setWidth 32).signExtend 64 ^^^ 1) =
       BitVec.ofNat 64 (ShrincsSignForsSiblingArguments.siblingIndex index.toNat 0) := by
   have h := ShrincsSignForsSiblingArguments.sibling_word index.toNat 0 index.isLt (by decide)
@@ -58,7 +58,7 @@ theorem arguments (hash : Hash) (s : MachineState) :
   refine ⟨ht.trans hp.1, hl.trans hp.2, hi.trans ?_⟩
   rw [selected, first_sibling]
 
-theorem following_arguments (a : BitVec 256) (s : MachineState) (i : Fin 9)
+theorem following_arguments (a : BitVec 256) (s : MachineState) (i : Fin 7)
     (he : localIndex s ⟨i.val+1,by omega⟩ = indexBits a ⟨i.val+1,by omega⟩) :
     let t := (ShrincsSignForsSecretStore.frame ⟨i.val,by omega⟩).toState s
     t.getReg .x10 = t.getReg .x8 ∧ t.getReg .x11 = t.getReg .x9 ∧

@@ -13,7 +13,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-theorem word (j : Fin 10) (s : MachineState) (i : Fin 2) :
+theorem word (j : Fin 8) (s : MachineState) (i : Fin 2) :
     ((ShrincsSignForsRecoveryStore.frame j).toState s).getMem (BitVec.ofNat 64 (16776424+16*j.val+8*i.val)) =
       s.getReg (valueReg i) := by
   have h : readMem {} ⟨none, BitVec.ofNat 64 (16776424+16*j.val+8*i.val)⟩
@@ -22,7 +22,7 @@ theorem word (j : Fin 10) (s : MachineState) (i : Fin 2) :
     fin_cases j <;> fin_cases i <;> shrincs_kernel_rfl
   exact Result.toState_getMem_of_read _ s h (by simp [Oblig.all])
 
-theorem stored (hash : Hash) (j : Fin 10) (s : MachineState) :
+theorem stored (hash : Hash) (j : Fin 8) (s : MachineState) :
     ShrincsForsRecoveredRoots.node (next hash s j) j = ShrincsForsAuthStep.currentNode (root hash s j) := by
   have h0 := word j (root hash s j) ⟨0,by decide⟩
   have h1 := word j (root hash s j) ⟨1,by decide⟩
@@ -30,18 +30,18 @@ theorem stored (hash : Hash) (j : Fin 10) (s : MachineState) :
     if_pos (show 0 = 0 from rfl), if_neg (show ¬1 = 0 by decide)] at h0 h1
   exact congrArg₂ BitVec.append h1 h0
 
-def protectedWord (j : Fin 10) (p : Word) : Prop := p.toNat < 6000 ∨
+def protectedWord (j : Fin 8) (p : Word) : Prop := p.toNat < 6000 ∨
     (16776208 ≤ p.toNat ∧ p.toNat < 16776248) ∨
     (16776424 ≤ p.toNat ∧ p.toNat < 16776424+16*j.val)
 
-def safeWrites (j : Fin 10) (r : Result) : Bool := r.st.mem.all fun w =>
+def safeWrites (j : Fin 8) (r : Result) : Bool := r.st.mem.all fun w =>
   match w.1.base with
   | none => decide (6000 ≤ w.1.off.toNat ∧
       (w.1.off.toNat < 16776208 ∨ 16776248 ≤ w.1.off.toNat) ∧
       (w.1.off.toNat < 16776424 ∨ 16776424+16*j.val ≤ w.1.off.toNat))
   | some _ => false
 
-theorem safe_frame (j : Fin 10) (r : Result) (hw : safeWrites j r = true) (s : MachineState) (p : Word)
+theorem safe_frame (j : Fin 8) (r : Result) (hw : safeWrites j r = true) (s : MachineState) (p : Word)
     (hp : protectedWord j p) : (r.toState s).getMem p = s.getMem p := by
   apply Result.toState_getMem_frame
   intro w hmem heq
@@ -55,7 +55,7 @@ theorem safe_frame (j : Fin 10) (r : Result) (hw : safeWrites j r = true) (s : M
     omega
   | some b => simp [he] at h
 
-theorem start_mem (hash : Hash) (s : MachineState) (j : Fin 10) (p : Word) (hp : protectedWord j p) :
+theorem start_mem (hash : Hash) (s : MachineState) (j : Fin 8) (p : Word) (hp : protectedWord j p) :
     (start hash s j).getMem p = s.getMem p := by
   let f := ShrincsSignForsRecoveryLeaf.frame j
   let a := ShrincsSignForsRecoveryIteration.answer hash s j
@@ -69,19 +69,19 @@ theorem start_mem (hash : Hash) (s : MachineState) (j : Fin 10) (p : Word) (hp :
       MachineState.getMem_setPC, MachineState.getMem_setMem_ne]
   exact (safe_frame j _ hr _ p hp).trans (hm.trans (safe_frame j f hf s p hp))
 
-theorem next_mem (hash : Hash) (s : MachineState) (j : Fin 10) (p : Word) (hp : protectedWord j p) :
+theorem next_mem (hash : Hash) (s : MachineState) (j : Fin 8) (p : Word) (hp : protectedWord j p) :
     (next hash s j).getMem p = s.getMem p := by
   have hs : safeWrites j (ShrincsSignForsRecoveryStore.frame j) = true := by fin_cases j <;> shrincs_eval
   apply (safe_frame j _ hs _ _ hp).trans
   rw [root, ShrincsSignAuthHighMemory.epilogue]
   apply Eq.trans _ (start_mem hash s j p hp)
-  change (evalWithAnswerFn hash (ShrincsSignAuthCost.walk 13
+  change (evalWithAnswerFn hash (ShrincsSignAuthCost.walk 16
     (ShrincsSignAuthSetup.setup.res.toState (start hash s j)))).state.getMem p = _
   by_cases hl : p.toNat < 6000
-  · exact (ShrincsSignAuthInputMemory.walk_input hash 13 _ p hl).trans
+  · exact (ShrincsSignAuthInputMemory.walk_input hash 16 _ p hl).trans
       (ShrincsForsAuthInputMemory.preserves_input _ (by shrincs_eval) _ p hl)
   · have hh : 16776128 ≤ p.toNat := by unfold protectedWord at hp; omega
-    exact (ShrincsSignAuthHighMemory.walk hash 13 _ p hh).trans (ShrincsSignAuthHighMemory.setup _ p hh)
+    exact (ShrincsSignAuthHighMemory.walk hash 16 _ p hh).trans (ShrincsSignAuthHighMemory.setup _ p hh)
 
 end ShrincsGolfCandidate.ShrincsSignForsRecoveryStores
 #print axioms ShrincsGolfCandidate.ShrincsSignForsRecoveryStores.stored

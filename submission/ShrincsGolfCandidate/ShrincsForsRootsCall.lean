@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsForsLoopExecution
 
-/-! The completed FORS loop calls the hash of its ten stored roots. -/
+/-! The completed FORS loop calls the hash of its eight stored roots. -/
 namespace ShrincsGolfCandidate.ShrincsForsRootsCall
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsLoopExecution ShrincsForsLoopInvariant ShrincsForsTreeAdvance
@@ -9,18 +9,18 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 200000
 
 theorem run_pc (hash : Hash) (n i : Nat) (s : MachineState)
-    (hn : 0 < n) (h : i+n ≤ 10) (hs : Invariant i s) :
-    (run hash n i s).state.pc = if i+n = 10 then 4616 else 4496 := by
+    (hn : 0 < n) (h : i+n ≤ 8) (hs : Invariant i s) :
+    (run hash n i s).state.pc = if i+n = 8 then 4632 else 4520 := by
   induction n generalizing i s with
   | zero => omega
   | succ n ih =>
-    have hi : i < 10 := by omega
+    have hi : i < 8 := by omega
     rw [run_succ hash n i s hi]
     by_cases hz : n = 0
     · subst n
       change (next hash s ⟨i, hi⟩).pc = _
       rw [next_pc hash s ⟨i, hi⟩ hs.limit]
-      by_cases he : i = 9
+      by_cases he : i = 7
       · subst i
         rfl
       · rw [if_neg he, if_neg (by omega)]
@@ -30,54 +30,54 @@ theorem run_pc (hash : Hash) (n i : Nat) (s : MachineState)
       simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hr
 
 theorem ten_pc (hash : Hash) (s : MachineState) (hs : Invariant 0 s) :
-    (run hash 10 0 s).state.pc = 4616 := by
-  simpa using run_pc hash 10 0 s (by decide) (by decide) hs
+    (run hash 8 0 s).state.pc = 4632 := by
+  simpa using run_pc hash 8 0 s (by decide) (by decide) hs
 
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776288) }
 
-shrincs_block callRoots := pathRun {} ShrincsMachine.verifyImage 5304 20 4616 entry
+shrincs_block callRoots := pathRun {} ShrincsMachine.verifyImage 5332 20 4632 entry
 
 theorem call_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 4616) 11 11 (callRoots.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 5304 s _ _ _ _ callRoots
+    Steps ShrincsMachine.verifyImage (entry.toState s 4632) 10 10 (callRoots.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.verifyImage 5332 s _ _ _ _ callRoots
     (by simp [callRoots.res, Oblig.holds])).1
 
 theorem arguments (s : MachineState) :
-    (callRoots.res.toState s).pc = 5304 ∧
-    (callRoots.res.toState s).getReg .x1 = 4660 ∧
+    (callRoots.res.toState s).pc = 5332 ∧
+    (callRoots.res.toState s).getReg .x1 = 4672 ∧
     (callRoots.res.toState s).getReg .x10 = 16777064 ∧
     (callRoots.res.toState s).getReg .x11 = 16776424 ∧
-    (callRoots.res.toState s).getReg .x12 = 160 := ⟨rfl, rfl, rfl, rfl, rfl⟩
+    (callRoots.res.toState s).getReg .x12 = 128 := ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-theorem entry_eq (s : MachineState) (hp : s.pc = 4616)
-    (hsp : s.getReg .x2 = 16776288) : entry.toState s 4616 = s := by
+theorem entry_eq (s : MachineState) (hp : s.pc = 4632)
+    (hsp : s.getReg .x2 = 16776288) : entry.toState s 4632 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
-theorem execute_call (s : MachineState) (hp : s.pc = 4616)
+theorem execute_call (s : MachineState) (hp : s.pc = 4632)
     (hsp : s.getReg .x2 = 16776288) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+11) s =
-      (fun r : Execution => r.charge 11 0) <$>
+    execute ShrincsMachine.verifyImage (fuel+10) s =
+      (fun r : Execution => r.charge 10 0) <$>
         execute ShrincsMachine.verifyImage fuel (callRoots.res.toState s) := by
   have he := (call_steps s).execute fuel
   rw [entry_eq s hp hsp] at he
   exact he
 
 theorem execute_to_roots (hash : Hash) (s : MachineState)
-    (hs : Invariant 0 s) (hp : s.pc = 4496) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+144811) s) =
+    (hs : Invariant 0 s) (hp : s.pc = 4520) (fuel : Nat) :
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+142154) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel+144800-(run hash 10 0 s).steps)
-        (callRoots.res.toState (run hash 10 0 s).state))).charge
-        ((run hash 10 0 s).cycles+11) 140 := by
-  rw [show fuel+144811 = (fuel+11)+144800 by omega, execute_ten hash s hs hp]
+        (fuel+142144-(run hash 8 0 s).steps)
+        (callRoots.res.toState (run hash 8 0 s).state))).charge
+        ((run hash 8 0 s).cycles+10) 136 := by
+  rw [show fuel+142154 = (fuel+10)+142144 by omega, execute_ten hash s hs hp]
   have hb := (ten_bounds hash s).1
-  have hsp := (invariant hash 10 0 s (by decide) hs).stack
-  rw [show fuel+11+144800-(run hash 10 0 s).steps =
-    (fuel+144800-(run hash 10 0 s).steps)+11 by omega,
+  have hsp := (invariant hash 8 0 s (by decide) hs).stack
+  rw [show fuel+10+142144-(run hash 8 0 s).steps =
+    (fuel+142144-(run hash 8 0 s).steps)+10 by omega,
     execute_call _ (ten_pc hash s hs) hsp, evalWithAnswerFn_map, charge_charge]
 
 end ShrincsGolfCandidate.ShrincsForsRootsCall

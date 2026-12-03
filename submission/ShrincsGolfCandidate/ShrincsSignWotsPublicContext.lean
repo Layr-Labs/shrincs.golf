@@ -31,7 +31,7 @@ theorem address_word (s : MachineState) (i : Fin 4) :
   exact hv.trans (congrArg (fun e : E => e.eval s) (address_read i))
 
 theorem packed_address (s : MachineState)
-    (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17)
+    (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 19)
     (hlayer : s.getReg .x18 = layer.setWidth 64)
     (htree : s.getReg .x8 = tree.setWidth 64) (hleaf : s.getReg .x9 = leaf.setWidth 64)
     (hc : s.getReg .x19 = chain.setWidth 64) (hs : s.getReg .x25 = step.setWidth 64) :
@@ -61,7 +61,7 @@ theorem packed_address (s : MachineState)
 
 def current (s : MachineState) : Bytes 16 := s.getMem 16777104#64 ++ s.getMem 16777096#64
 
-theorem query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17)
+theorem query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 19)
     (hly : s.getReg .x18 = layer.setWidth 64) (ht : s.getReg .x8 = tree.setWidth 64)
     (hl : s.getReg .x9 = leaf.setWidth 64) (hc : s.getReg .x19 = chain.setWidth 64)
     (hs : s.getReg .x25 = step.setWidth 64) :

@@ -10,7 +10,7 @@ secret key stores SK.seed followed by SK.prf. It does not derive a public seed f
 secret data or silently discard a per-key public seed.
 
 Signing recomputes the root from the secret key, so it needs no untrusted cache.
-Verification takes the 5776-byte signature directly.
+Verification takes the 5712-byte signature directly.
 
 This is a functional SHA2 adapter, not a LegacyGolf.Submission. Fixing a public seed
 requires a security argument for that setting. SHA2 computation here is not
@@ -21,7 +21,7 @@ are asserted by the correctness theorem.
 namespace ShrincsGolfCandidate.ShrincsCompact
 
 
-abbrev Signature := LegacyGolf.Bytes 5776
+abbrev Signature := LegacyGolf.Bytes 5712
 
 def secretSeed (secret : LegacyGolf.SecretKey) : ShrincsSha2.Node :=
   ShrincsBytes.unpack (secret.extractLsb' 0 128)
@@ -32,7 +32,7 @@ def randomizerSeed (secret : LegacyGolf.SecretKey) : ShrincsSha2.Node :=
 def zeroRandomizer : ShrincsSha2.Node := Vector.replicate 16 0
 
 def signatureWire : ShrincsSha2.Signature ≃ Signature :=
-  (SLHDSA.signatureCodec ShrincsSha2.validated ShrincsSha2.atomicCodec).equiv.trans (ShrincsBytes.equiv 5776)
+  (SLHDSA.signatureCodec ShrincsSha2.validated ShrincsSha2.atomicCodec).equiv.trans (ShrincsBytes.equiv 5712)
 
 def referenceKeys (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) :
     ShrincsSha2.PublicKey × ShrincsSha2.SecretKey :=

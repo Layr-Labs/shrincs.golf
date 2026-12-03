@@ -29,12 +29,12 @@ theorem answer_request (hash : Hash) (s : MachineState) (leaf : BitVec 9) (chain
     (i : Nat) (hi : i < 15) (h : Context leaf chain i s) :
     ShrincsKeygenChainLoop.answer hash s = hash (ShrincsRawOracle.request
       (.publicHash (.thash ShrincsMachine.publicSeed
-        (ShrincsRawOracle.addressBytes (ShrincsKeygenEncoding.address 0 leaf chain (BitVec.ofNat 17 i)))
+        (ShrincsRawOracle.addressBytes (ShrincsKeygenEncoding.address 0 leaf chain (BitVec.ofNat 19 i)))
         [ShrincsBytes.unpack (value s)]))) := by
-  have hs : s.getReg .x23 = (BitVec.ofNat 17 i).setWidth 64 := by
+  have hs : s.getReg .x23 = (BitVec.ofNat 19 i).setWidth 64 := by
     rw [h.stepReg]
     interval_cases i <;> rfl
-  have hq := ShrincsKeygenQueryContext.chain_query s leaf chain (BitVec.ofNat 17 i)
+  have hq := ShrincsKeygenQueryContext.chain_query s leaf chain (BitVec.ofNat 19 i)
     h.layer h.leafReg h.chainReg hs
   unfold ShrincsKeygenChainLoop.answer
   rw [ShrincsKeygenChainQuery.frame_query, hq]
@@ -42,7 +42,7 @@ theorem answer_request (hash : Hash) (s : MachineState) (leaf : BitVec 9) (chain
 
 private theorem id_map_apply {α β : Type} (f : α → β) (x : Id α) : f <$> x = f x := rfl
 
-private theorem address_key (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17) :
+private theorem address_key (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 19) :
     ShrincsSha2.primitives.core.adrsToKey (ShrincsKeygenEncoding.address 0 leaf chain step) =
       ShrincsRawOracle.addressBytes (ShrincsKeygenEncoding.address 0 leaf chain step) := by
   apply SLHDSA.Concrete.sha2AdrsKey_eq_compressed
@@ -69,8 +69,8 @@ private theorem hash_step (hash : Hash) (adrs : SLHDSA.Adrs) (x : Bytes 16)
 
 private theorem step_address (leaf : BitVec 9) (chain : BitVec 6) (i : Nat) (hi : i < 15) :
     (ShrincsKeygenEncoding.address 0 leaf chain 0).setHashAddress i =
-      ShrincsKeygenEncoding.address 0 leaf chain (BitVec.ofNat 17 i) := by
-  have hm : i % 131072 = i := Nat.mod_eq_of_lt (by omega)
+      ShrincsKeygenEncoding.address 0 leaf chain (BitVec.ofNat 19 i) := by
+  have hm : i % 524288 = i := Nat.mod_eq_of_lt (by omega)
   simp [ShrincsKeygenEncoding.address, SLHDSA.Adrs.setHashAddress, BitVec.toNat_ofNat, hm]
 
 theorem first_step (hash : Hash) (s : MachineState) (leaf : BitVec 9) (chain : BitVec 6)
@@ -79,7 +79,7 @@ theorem first_step (hash : Hash) (s : MachineState) (leaf : BitVec 9) (chain : B
       SLHDSA.chain (ShrincsWotsSecurity.rawPrimitives hash) ShrincsMachine.publicSeed
         (ShrincsKeygenEncoding.address 0 leaf chain 0) (ShrincsBytes.unpack (value s)) i 1 := by
   rw [SLHDSA.chain_succ, SLHDSA.chain_zero, Nat.add_zero, step_address leaf chain i hi,
-    hash_step hash _ _ (address_key leaf chain (BitVec.ofNat 17 i)),
+    hash_step hash _ _ (address_key leaf chain (BitVec.ofNat 19 i)),
     answer_request hash s leaf chain i hi h]
 
 /-- This covers every prefix and suffix of the fifteen-step chain, with all

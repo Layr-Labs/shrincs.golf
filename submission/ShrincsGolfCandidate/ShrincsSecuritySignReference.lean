@@ -34,11 +34,11 @@ theorem reference (h : Hash) (sk : SecretKey) (msg : Message) :
   let rest (key : ShrincsSha2.PublicKey × ShrincsSha2.SecretKey) := ShrincsFullOracle.sign ShrincsSha2.validated core m key.2 ShrincsCompact.zeroRandomizer >>= fun sig => pure (ShrincsCompact.signatureWire sig)
   let b := 287743*4+final (message h sk msg 4)
   have hk : typed h kp≤287743 := bound_typed h kp 287743 (ShrincsFullOracle.candidate1_keygen_calls (ShrincsCompact.secretSeed sk) (ShrincsCompact.randomizerSeed sk) ShrincsMachine.publicSeed)
-  have hs : typed h (rest (keys h sk))≤245753+b := by unfold rest; rw [encode_cost]; exact honest_prefix h sk msg
-  have hp := bind_price h kp rest (keys h sk) 287743 (245753+b) hk rfl hs
+  have hs : typed h (rest (keys h sk))≤1572859+b := by unfold rest; rw [encode_cost]; exact honest_prefix h sk msg
+  have hp := bind_price h kp rest (keys h sk) 287743 (1572859+b) hk rfl hs
   rw [raw_cost]
-  change typed h (kp >>= rest) ≤ 533496+b
-  rw [show 533496+b=287743+(245753+b) by omega]
+  change typed h (kp >>= rest) ≤ 1860602+b
+  rw [show 1860602+b=287743+(1572859+b) by omega]
   exact hp
 end ShrincsGolfCandidate.ShrincsSecuritySignReference
 #print axioms ShrincsGolfCandidate.ShrincsSecuritySignReference.reference

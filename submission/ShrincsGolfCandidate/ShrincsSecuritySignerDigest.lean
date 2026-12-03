@@ -23,7 +23,7 @@ private def suffix (randomness : ShrincsSha2.Node) (digest : SLHDSA.Bytes Shrinc
 
 def afterDigest (r d : BitVec 256) : ShrincsPrivateSigning.SplitProgram ShrincsCompact.Signature :=
   ShrincsPrivateSigning.lower (suffix (ShrincsBytes.unpack (r.extractLsb' 0 128))
-    (ShrincsBytes.unpack (d.extractLsb' 0 192)))
+    (ShrincsBytes.unpack (d.extractLsb' 0 184)))
 
 theorem after_randomizer (message : Message) (root : ShrincsSha2.Node) (r : BitVec 256) :
     ShrincsPrivateSigning.afterRandomness message root (ShrincsBytes.unpack (r.extractLsb' 0 128)) =

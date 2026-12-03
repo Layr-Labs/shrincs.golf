@@ -31,7 +31,7 @@ theorem address_word (s : MachineState) (i : Fin 4) :
   exact hv.trans (congrArg (fun e : E => e.eval s) (address_read i))
 
 theorem packed_address (s : MachineState)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (htree : s.getReg .x8 = tree.setWidth 64) (hleaf : s.getReg .x9 = leaf.setWidth 64)
     (hi : s.getReg .x27 = index.setWidth 64) :
     ShrincsKeygenSecretQuery.packedAddress (calledView s) =
@@ -62,7 +62,7 @@ theorem secret_word (s : MachineState) (i : Fin 2) :
   fin_cases i <;> rfl
 
 theorem query (s : MachineState)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (htree : s.getReg .x8 = tree.setWidth 64) (hleaf : s.getReg .x9 = leaf.setWidth 64)
     (hi : s.getReg .x27 = index.setWidth 64) :
     hashInput (ShrincsSignForsSecret.frame.res.toState s) =

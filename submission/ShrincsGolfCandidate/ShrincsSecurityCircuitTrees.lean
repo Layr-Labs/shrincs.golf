@@ -15,8 +15,8 @@ def forestRoot (hash : LegacyGolf.Hash) (seed : Node) (t : BitVec 36) (k : BitVe
   PerfectMerkleTree.merkleRoot (forsLeaf (rawPrimitives hash) seed pub (forestBase t k))
     (forsNodeHash (rawPrimitives hash) pub (forestBase t k))
 
-theorem forest (hash : LegacyGolf.Hash) (seed : Node) (t : BitVec 36) (k : BitVec 9) (n : Nat) (hn : n < 14)
-    (i : BitVec 17) (hi : i.toNat < 2^(17-n)) :
+theorem forest (hash : LegacyGolf.Hash) (seed : Node) (t : BitVec 36) (k : BitVec 9) (n : Nat) (hn : n < 17)
+    (i : BitVec 19) (hi : i.toNat < 2^(19-n)) :
     label hash seed (.forest t k ⟨n,hn⟩ i) = forestRoot hash seed t k n i.toNat := by
   induction n generalizing i with
   | zero => rw [equation,forestRoot,PerfectMerkleTree.merkleRoot_zero,forsLeaf_eq_f]; rfl
@@ -34,12 +34,12 @@ theorem forest_public (hash : LegacyGolf.Hash) (seed : Node) (t : BitVec 36) (k 
     label hash seed (.roots t k) = forsPkGen (rawPrimitives hash) seed pub (forestBase t k) := by
   rw [equation,forsPkGen_eq_tl,Vector.toList_ofFn]
   apply congrArg ((rawPrimitives hash).Tl pub (address (.roots t k)))
-  change (List.ofFn (fun i : Fin 10 => (Sum.inr (.forest t k 13 (BitVec.ofNat 17 i.val)) : Source))).map _ = List.ofFn _
+  change (List.ofFn (fun i : Fin 8 => (Sum.inr (.forest t k 16 (BitVec.ofNat 19 i.val)) : Source))).map _ = List.ofFn _
   rw [List.map_ofFn]
-  apply congrArg (fun f : Fin 10 → Node => List.ofFn f)
+  apply congrArg (fun f : Fin 8 → Node => List.ofFn f)
   funext i
-  have he : (BitVec.ofNat 17 i.val).toNat = i.val := Nat.mod_eq_of_lt (by omega)
-  have h := forest hash seed t k 13 (by decide) (BitVec.ofNat 17 i.val) (by rw [he]; omega)
+  have he : (BitVec.ofNat 19 i.val).toNat = i.val := Nat.mod_eq_of_lt (by omega)
+  have h := forest hash seed t k 16 (by decide) (BitVec.ofNat 19 i.val) (by rw [he]; omega)
   rw [he] at h
   rw [forsRoot_eq_merkleRoot]
   exact h

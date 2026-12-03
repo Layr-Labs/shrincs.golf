@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSignForsEntry
 import ShrincsGolfCandidate.ShrincsForsLoaded
-/-! Decode all ten FORS indices from the signer's H_msg response. -/
+/-! Decode all eight FORS indices from the signer's H_msg response. -/
 namespace ShrincsGolfCandidate.ShrincsSignForsDecodeIndices
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsSignForsEntry (prepare)
@@ -20,18 +20,15 @@ shrincs_expr index2 :=
   ((readMem {} ⟨none, 16776224⟩ prepare.res.st.mem).getD (.c 0, [])).1
 shrincs_expr index3 :=
   ((readMem {} ⟨none, 16776232⟩ prepare.res.st.mem).getD (.c 0, [])).1
-shrincs_expr index4 :=
-  ((readMem {} ⟨none, 16776240⟩ prepare.res.st.mem).getD (.c 0, [])).1
 
-private def indexExpr (i : Fin 5) : E :=
+private def indexExpr (i : Fin 4) : E :=
   match i.val with
   | 0 => index0.res
   | 1 => index1.res
   | 2 => index2.res
-  | 3 => index3.res
-  | _ => index4.res
+  | _ => index3.res
 
-private theorem index_read (i : Fin 5) :
+private theorem index_read (i : Fin 4) :
     readMem {} ⟨none, BitVec.ofNat 64 (16776208 + 8 * i.val)⟩ prepare.res.st.mem =
       some (indexExpr i, []) := by
   fin_cases i <;> first
@@ -39,7 +36,6 @@ private theorem index_read (i : Fin 5) :
   | exact congrArg (fun e => some (e, ([] : List Oblig))) index1
   | exact congrArg (fun e => some (e, ([] : List Oblig))) index2
   | exact congrArg (fun e => some (e, ([] : List Oblig))) index3
-  | exact congrArg (fun e => some (e, ([] : List Oblig))) index4
 
 theorem after_words (s : MachineState) (a : BitVec 256) (i : Fin 4) :
     (afterDigest s a).getMem (BitVec.ofNat 64 (16777064 + 8 * i.val)) =
@@ -50,8 +46,8 @@ theorem after_words (s : MachineState) (a : BitVec 256) (i : Fin 4) :
     16777088#64 (a.extractLsb' 192 64)).getMem _ = _
   fin_cases i <;> simp
 
-/-- Each machine word contains two consecutive, zero-extended 13-bit indices. -/
-theorem index_words (s : MachineState) (a : BitVec 256) (i : Fin 5) :
+/-- Each machine word contains two consecutive, zero-extended 16-bit indices. -/
+theorem index_words (s : MachineState) (a : BitVec 256) (i : Fin 4) :
     (prepare.res.toState (afterDigest s a)).getMem
       (BitVec.ofNat 64 (16776208 + 8 * i.val)) =
       indexBits a ⟨2 * i.val + 1, by omega⟩ ++ indexBits a ⟨2 * i.val, by omega⟩ := by
@@ -65,7 +61,7 @@ theorem index_words (s : MachineState) (a : BitVec 256) (i : Fin 5) :
   have h2 : (afterDigest s a).getMem 16777080#64 = a.extractLsb' 128 64 := after_words s a ⟨2, by decide⟩
   have h3 : (afterDigest s a).getMem 16777088#64 = a.extractLsb' 192 64 := after_words s a ⟨3, by decide⟩
   fin_cases i <;>
-    norm_num [indexExpr, index0.res, index1.res, index2.res, index3.res, index4.res,
+    norm_num [indexExpr, index0.res, index1.res, index2.res, index3.res,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,
       alignToDword, byteOffset] <;>
     try simp only [extractByte, replaceByte, replaceWord32, h0, h1, h2, h3, indexBits, digestBits]

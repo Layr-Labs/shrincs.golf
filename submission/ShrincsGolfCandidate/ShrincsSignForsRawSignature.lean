@@ -78,7 +78,7 @@ theorem signature_eq (hash : Hash) (sk : SecretKey) (msg : Message) :
 theorem digest (hash : Hash) (sk : SecretKey) (msg : Message) :
     (ShrincsWotsSecurity.rawPrimitives hash).Hmsg (randomness hash sk msg) ShrincsMachine.publicSeed
       (keys hash sk).2.pkRoot (ShrincsBytes.unpack msg).toList =
-    ShrincsBytes.unpack ((digestAnswer hash (loaded sk msg)).extractLsb' 0 192) := by
+    ShrincsBytes.unpack ((digestAnswer hash (loaded sk msg)).extractLsb' 0 184) := by
   rw [(key_parts hash sk).2.2.2]
   exact (ShrincsSignPrefixRefinement.digest_value hash sk msg).symm
 
@@ -94,7 +94,7 @@ theorem fors_field (hash : Hash) (sk : SecretKey) (msg : Message) :
     let parts := ShrincsForsRefinement.digestParts (digestAnswer hash (loaded sk msg))
     let sig := forsSign (ShrincsWotsSecurity.rawPrimitives hash) parts.md.toList (ShrincsCompact.secretSeed sk)
       ShrincsMachine.publicSeed parts.forsAdrs
-    (signature hash sk msg).fors = Vector.ofFn fun i : Fin 10 => ⟨(sig[i.val]'i.isLt).sk,(sig[i.val]'i.isLt).auth⟩ := by
+    (signature hash sk msg).fors = Vector.ofFn fun i : Fin 8 => ⟨(sig[i.val]'i.isLt).sk,(sig[i.val]'i.isLt).auth⟩ := by
   dsimp only
   rw [signature_eq]
   simp only [ShrincsFullOracle.sign, simulateQ_bind, simulateQ_pure]
@@ -105,7 +105,7 @@ theorem fors_field (hash : Hash) (sk : SecretKey) (msg : Message) :
       (keys hash sk).2.skPrf ShrincsCompact.zeroRandomizer m) = randomness hash sk msg := by rw [hk.2.1]; rfl
   have hd : simulateQ (ShrincsRawOracle.answers hash) (ShrincsFullOracle.publicProgram ShrincsSha2.primitives.core
       (PublicHash.hmsg ShrincsSha2.primitives.core (randomness hash sk msg) (keys hash sk).2.pkSeed (keys hash sk).2.pkRoot m)) =
-      ShrincsBytes.unpack (a.extractLsb' 0 192) := by
+      ShrincsBytes.unpack (a.extractLsb' 0 184) := by
     rw [hk.2.2.1, ShrincsFullOracle.FixedAnswer.public_interpret, PublicHash.simulateQ_hmsg]
     exact digest hash sk msg
   change (simulateQ (ShrincsRawOracle.answers hash) (ShrincsFullOracle.forsSignature ShrincsSha2.primitives.core

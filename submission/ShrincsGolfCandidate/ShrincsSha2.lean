@@ -25,7 +25,7 @@ namespace ShrincsGolfCandidate.ShrincsSha2
 open SLHDSA
 
 def params : Params :=
-  { n := 16, h := 45, d := 5, hp := 9, a := 13, k := 10, lgw := 4 }
+  { n := 16, h := 45, d := 5, hp := 9, a := 16, k := 8, lgw := 4 }
 
 theorem params_valid : params.Valid := by decide
 
@@ -39,8 +39,8 @@ theorem report_parameters :
     params.w = ShrincsReference.wotsBase := by decide
 
 theorem sizes :
-    params.signatureBytes = 5776 ∧ params.publicKeyBytes = 32 ∧
-    params.secretKeyBytes = 64 ∧ params.m = 24 ∧ params.len = 35 := by decide
+    params.signatureBytes = 5712 ∧ params.publicKeyBytes = 32 ∧
+    params.secretKeyBytes = 64 ∧ params.m = 23 ∧ params.len = 35 := by decide
 
 def primitives : Primitives params := Concrete.sha2Primitives params
 
@@ -102,14 +102,14 @@ theorem parseSignature_signatureBytes (signature : Signature) :
   decodeSignature_encode validated atomicCodec signature
 
 theorem signatureBytes_length (signature : Signature) :
-    (signatureBytes signature).length = 5776 :=
+    (signatureBytes signature).length = 5712 :=
   WireCodec.encode_length _ _
 
 theorem signatureBytes_injective : Function.Injective signatureBytes :=
   encodeSignature_injective validated atomicCodec
 
-theorem parseSignature_rejects_width (raw : List Byte) (h : raw.length ≠ 5776) :
-    parseSignature raw = .error (.invalidLength 5776 raw.length) :=
+theorem parseSignature_rejects_width (raw : List Byte) (h : raw.length ≠ 5712) :
+    parseSignature raw = .error (.invalidLength 5712 raw.length) :=
   WireCodec.decode_eq_error_of_length_ne _ _ h
 
 theorem parsePublicKey_publicKeyBytes (pk : PublicKey) :
@@ -133,17 +133,17 @@ theorem verifyBytes_sign (message : List Byte) (skSeed skPrf pkSeed optRand : No
   (verifyBytes_encodings _ _ _).trans (verify_sign message skSeed skPrf pkSeed optRand)
 
 theorem verifyBytes_rejects_signature_width
-    (message signature pk : List Byte) (h : signature.length ≠ 5776) :
+    (message signature pk : List Byte) (h : signature.length ≠ 5712) :
     verifyBytes message signature pk = false := by
   simp [verifyBytes, parseSignature_rejects_width signature h, verifyDecoded]
 
 /-! Fixed wire offsets make cross-implementation fixtures reviewable. -/
 theorem wire_layout :
     WireLayout.forsOffset params = 16 ∧
-    WireLayout.forsTreeBytes params = 224 ∧
-    WireLayout.hypertreeOffset params = 2256 ∧
+    WireLayout.forsTreeBytes params = 272 ∧
+    WireLayout.hypertreeOffset params = 2192 ∧
     WireLayout.xmssBytes params = 704 ∧
-    WireLayout.xmssAuthOffset params 4 8 + 16 = 5776 := by decide
+    WireLayout.xmssAuthOffset params 4 8 + 16 = 5712 := by decide
 
 end ShrincsGolfCandidate.ShrincsSha2
 

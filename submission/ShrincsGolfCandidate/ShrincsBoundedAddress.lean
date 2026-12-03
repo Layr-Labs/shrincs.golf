@@ -9,11 +9,11 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
 def address (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
-    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17) : SLHDSA.Adrs :=
+    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 19) : SLHDSA.Adrs :=
   ⟨layer.toNat, tree.toNat, kind.toNat, leaf.toNat, field.toNat, counter.toNat⟩
 
 theorem address_fits (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
-    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17) :
+    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 19) :
     CompactFits (address layer tree kind leaf field counter) := by
   have hh := layer.isLt
   have ht := tree.isLt
@@ -25,11 +25,11 @@ theorem address_fits (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
   omega
 
 def addressBits (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
-    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17) : LegacyGolf.Bytes 10 :=
+    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 19) : LegacyGolf.Bytes 10 :=
   (counter ++ (field ++ (leaf ++ (kind ++ (tree ++ layer))))).setWidth 80
 
 theorem compact_address (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
-    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17) :
+    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 19) :
     compactAddress (addressBytes (address layer tree kind leaf field counter)) =
       addressBits layer tree kind leaf field counter := by
   obtain ⟨hl, ht, hy, h1, h2, h3⟩ := address_fits layer tree kind leaf field counter
@@ -45,7 +45,7 @@ theorem compact_address (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
   simp only [address, addressBits, BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
 theorem leaf_request (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
-    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17) (value : LegacyGolf.Bytes 16) :
+    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 19) (value : LegacyGolf.Bytes 16) :
     request (.publicHash (.thash ShrincsMachine.publicSeed
       (addressBytes (address layer tree kind leaf field counter)) [ShrincsBytes.unpack value])) =
       ShrincsOracleWire.encode (n := 42) 0
@@ -54,7 +54,7 @@ theorem leaf_request (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
   rw [ShrincsForsLeafEncoding.single_leaf_request _ (address_fits _ _ _ _ _ _), compact_address]
 
 theorem pair_request (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
-    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 17)
+    (leaf : BitVec 9) (field : BitVec 6) (counter : BitVec 19)
     (left right : LegacyGolf.Bytes 16) :
     request (.publicHash (.thash ShrincsMachine.publicSeed
       (addressBytes (address layer tree kind leaf field counter))
@@ -65,7 +65,7 @@ theorem pair_request (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
   rw [ShrincsForsPairEncoding.pair_request _ (address_fits _ _ _ _ _ _), compact_address]
 
 theorem wots_address_key (layer : BitVec 3) (tree : BitVec 36)
-    (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17) :
+    (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 19) :
     ShrincsSha2.primitives.core.adrsToKey (address layer tree 0 leaf chain step) =
       addressBytes (address layer tree 0 leaf chain step) := by
   have hl := layer.isLt

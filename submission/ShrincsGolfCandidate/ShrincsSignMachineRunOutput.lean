@@ -16,13 +16,13 @@ private theorem on_success (hash : Hash) (sub : Submission) (p : Program) (input
     (evalWithAnswerFn hash (sub.run p input)).output = some (readOutput sub.sizes sub.layout p e.state) := by
   rw [run_output,him,he,if_pos hx]
 
-private theorem signed (s : MachineState) : readOutput ShrincsMachine.submission.sizes ShrincsMachine.submission.layout .sign s = readBuffer s 224 5776 := rfl
+private theorem signed (s : MachineState) : readOutput ShrincsMachine.submission.sizes ShrincsMachine.submission.layout .sign s = readBuffer s 224 5712 := rfl
 
 attribute [local irreducible] execute evalWithAnswerFn readBuffer initialState ShrincsMachine.signImage Submission.run
 
-theorem buffer (hash : Hash) (sk : SecretKey) (msg : Message) (v : Bytes 5776)
+theorem buffer (hash : Hash) (sk : SecretKey) (msg : Message) (v : Bytes 5712)
     (hb : readBuffer (evalWithAnswerFn hash (execute ShrincsMachine.signImage CYCLE_LIMIT
-      (initialState ShrincsMachine.submission .sign (sk,msg)))).state 224 5776 = v) :
+      (initialState ShrincsMachine.submission .sign (sk,msg)))).state 224 5712 = v) :
     (evalWithAnswerFn hash (ShrincsMachine.submission.run .sign (sk,msg))).output = some v := by
   obtain ⟨e,he,hx,_,_⟩ := ShrincsSigningBounds.execution hash (sk,msg)
   have h := on_success hash ShrincsMachine.submission .sign (sk,msg) ShrincsMachine.signImage rfl e he hx

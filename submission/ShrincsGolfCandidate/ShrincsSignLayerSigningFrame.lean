@@ -31,15 +31,15 @@ theorem decode (s : MachineState) (addr : Word) (ha : addr.toNat < 6000) :
   ShrincsForsAuthInputMemory.preserves_input ShrincsSignWotsDecode.prepare.res (by shrincs_eval) s addr ha
 
 theorem signed_outside (hash : Hash) (l : Fin 5) (s : MachineState) (hs : ShrincsSignLayerInvariant.Invariant l s)
-    (addr : Word) (ha : addr.toNat < 6000) (ho : addr.toNat < 2480+704*l.val ∨ 3040+704*l.val ≤ addr.toNat) :
+    (addr : Word) (ha : addr.toNat < 6000) (ho : addr.toNat < 2416+704*l.val ∨ 2976+704*l.val ≤ addr.toNat) :
     (trace hash l s).state.getMem addr = (siblings hash l s).getMem addr := by
   have h := ShrincsSignLayerInvariant.siblings hash l s hs
   have hp := ShrincsSignLayerInvariant.decode_pointer l _ h
   exact (loop_outside hash 35 0 (by decide) (prepared hash l s) (ShrincsSignLayerSigning.prepared_invariant hash l s hs)
-    (2480+704*l.val) (by have := l.isLt; omega) hp addr ha (by omega)).trans (decode _ addr ha)
+    (2416+704*l.val) (by have := l.isLt; omega) hp addr ha (by omega)).trans (decode _ addr ha)
 
 theorem whole_outside (hash : Hash) (l : Fin 5) (s : MachineState) (hs : ShrincsSignLayerInvariant.Invariant l s)
-    (addr : Word) (ha : addr.toNat < 6000) (ho : addr.toNat < 2480+704*l.val ∨ 3184+704*l.val ≤ addr.toNat) :
+    (addr : Word) (ha : addr.toNat < 6000) (ho : addr.toNat < 2416+704*l.val ∨ 3120+704*l.val ≤ addr.toNat) :
     (trace hash l s).state.getMem addr = s.getMem addr :=
   (signed_outside hash l s hs addr ha (by omega)).trans (ShrincsSignXmssSiblingValues.path_outside hash l 9 0 s addr ha
     (by unfold ShrincsSignXmssSiblingValues.slot; omega))
@@ -49,13 +49,13 @@ theorem auth (hash : Hash) (l : Fin 5) (s : MachineState) (hs : ShrincsSignLayer
   apply Vector.ext
   intro k hk
   change k < 9 at hk
-  have atWord (v : Nat) (hv : 3040+704*l.val ≤ v) (hmax : v < 6000) :
+  have atWord (v : Nat) (hv : 2976+704*l.val ≤ v) (hmax : v < 6000) :
       (trace hash l s).state.getMem (BitVec.ofNat 64 v) = (siblings hash l s).getMem (BitVec.ofNat 64 v) := by
     have hn : (BitVec.ofNat 64 v).toNat = v := Nat.mod_eq_of_lt (by omega)
     exact signed_outside hash l s hs _ (hn.trans_lt hmax) (Or.inr (by rwa [hn]))
   have hl := l.isLt
   simp only [ShrincsSignatureMemory.xmss,Vector.getElem_ofFn,ShrincsForsAuthRoot.inputNode]
-  rw [atWord (3040+704*l.val+16*k+8) (by omega) (by omega),atWord (3040+704*l.val+16*k) (by omega) (by omega)]
+  rw [atWord (2976+704*l.val+16*k+8) (by omega) (by omega),atWord (2976+704*l.val+16*k) (by omega) (by omega)]
 end ShrincsGolfCandidate.ShrincsSignLayerSigningFrame
 #print axioms ShrincsGolfCandidate.ShrincsSignLayerSigningFrame.whole_outside
 #print axioms ShrincsGolfCandidate.ShrincsSignLayerSigningFrame.auth

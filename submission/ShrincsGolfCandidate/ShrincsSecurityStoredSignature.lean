@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.ShrincsVerifyReferenceFormula
 import ShrincsGolfCandidate.ShrincsHypertreeSecurity
 
 /-! Bind a changed signature on a stored message with the same randomizer
-through all 5776 wire bytes of the candidate's actual verifier. -/
+through all 5712 wire bytes of the candidate's actual verifier. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityStoredSignature
 open LegacyGolf SLHDSA ShrincsForsSecurity PerfectMerkleTree
 open ShrincsSignatureSlices (decode)

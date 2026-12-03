@@ -25,35 +25,35 @@ def result (hash : Hash) (s : MachineState) : MachineState :=
   ShrincsSignWotsDecode.prepare.res.toState (ShrincsSignXmssFirstPath.result hash s)
 
 private theorem combine_charge (r : Execution) (c : Nat) :
-    (r.charge 194 0).charge (c+936425457) 829880 =
-      r.charge (c+936425651) 829880 := by
+    (r.charge 194 0).charge (c+2503742357) 2156986 =
+      r.charge (c+2503742551) 2156986 := by
   simp only [charge_charge, Nat.add_assoc, Nat.reduceAdd]
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+688475370)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1858982470)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-        (fuel+151250-(ShrincsSignForsRecovery.recovery hash
+        (fuel+147328-(ShrincsSignForsRecovery.recovery hash
           (ShrincsSignForsRecovery.afterGeneration hash s)).steps) (result hash s))).charge
         ((ShrincsSignForsRecovery.recovery hash (ShrincsSignForsRecovery.afterGeneration hash s)).cycles+
-          936425651) 829880 := by
+          2503742551) 2156986 := by
   let t := ShrincsSignForsRecovery.recovery hash (ShrincsSignForsRecovery.afterGeneration hash s)
-  have ht : t.steps ≤ 151250 :=
+  have ht : t.steps ≤ 147328 :=
     (ShrincsSignForsRecoveryLoop.ten_bounds hash
       (ShrincsSignForsRecovery.prepare.res.toState (ShrincsSignForsRecovery.afterGeneration hash s))).1
   have hg := ShrincsSignXmssFirstPath.execute_entry hash s (fuel+194)
-  rw [show fuel+194+688475176 = fuel+688475370 by omega] at hg
-  have hf : fuel+194+151250-t.steps = (fuel+151250-t.steps)+194 := by omega
+  rw [show fuel+194+1858982276 = fuel+1858982470 by omega] at hg
+  have hf : fuel+194+147328-t.steps = (fuel+147328-t.steps)+194 := by omega
   change _ = (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-    (fuel+194+151250-t.steps) (ShrincsSignXmssFirstPath.result hash s))).charge
-    (t.cycles+936425457) 829880 at hg
+    (fuel+194+147328-t.steps) (ShrincsSignXmssFirstPath.result hash s))).charge
+    (t.cycles+2503742357) 2156986 at hg
   rw [hf] at hg
   have hs := ShrincsSignWotsDecode.execute_prepare (ShrincsSignXmssFirstPath.result hash s)
     (ShrincsSignXmssFirstPath.result_pc hash s) (ShrincsSignXmssFirstPath.result_stack hash s)
-    (end_pointer hash s) (fuel+151250-t.steps)
+    (end_pointer hash s) (fuel+147328-t.steps)
   have he := congrArg (evalWithAnswerFn hash) hs
   rw [evalWithAnswerFn_map] at he
-  exact hg.trans ((congrArg (fun r : Execution => r.charge (t.cycles+936425457) 829880) he).trans
+  exact hg.trans ((congrArg (fun r : Execution => r.charge (t.cycles+2503742357) 2156986) he).trans
     (combine_charge _ _))
 
 theorem digit_bounds (hash : Hash) (s : MachineState) (i : Fin 35) :

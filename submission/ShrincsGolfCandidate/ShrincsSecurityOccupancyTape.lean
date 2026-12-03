@@ -84,9 +84,9 @@ theorem occupancy_average (n : Nat) (p : Position) (f : Nat → ℚ) (hf : ∀ r
     rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul (by norm_num [pRat]), ENNReal.ofReal_mul (by norm_num [pRat])]
 
 theorem tenth_moment_lt (n : Nat) (hn : n ≤ 2^40) (p : Position) :
-    expectedValue (sample n) (fun h => ((atPosition h p).length : ENNReal)^10) ≤ 1 := by
-  have h := occupancy_average n p (fun r => (r : ℚ)^10) (fun r => by positivity)
-  have atNat (r : Nat) : asProb ((r : ℚ)^10) = (r : ENNReal)^10 := by
+    expectedValue (sample n) (fun h => ((atPosition h p).length : ENNReal)^8) ≤ 1 := by
+  have h := occupancy_average n p (fun r => (r : ℚ)^8) (fun r => by positivity)
+  have atNat (r : Nat) : asProb ((r : ℚ)^8) = (r : ENNReal)^8 := by
     simp only [asProb, Rat.cast_pow, Rat.cast_natCast, ENNReal.ofReal_pow (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
   simp only [atNat] at h
   rw [h]
@@ -98,19 +98,19 @@ theorem tenth_moment_lt (n : Nat) (hn : n ≤ 2^40) (p : Position) :
        dsimp [pRat]; linarith)).trans ShrincsForsOccupancy.candidate_moment_lt_one.le
 
 /-- Full-lifetime density bound on the candidate digest's actual coverage event
-for an independently sampled signing tape, using all occupancies and all ten leaves. -/
+for an independently sampled signing tape, using all occupancies and all eight leaves. -/
 theorem expected_density_le (n : Nat) (hn : n ≤ 2^40) :
-    expectedValue (sample n) (fun h => (∑ p : Position, ((atPosition h p).length : ENNReal)^10) / 2^175) ≤ (2 : ENNReal)⁻¹^130 := by
+    expectedValue (sample n) (fun h => (∑ p : Position, ((atPosition h p).length : ENNReal)^8) / 2^173) ≤ (2 : ENNReal)⁻¹^128 := by
   simp only [div_eq_mul_inv, expectedValue_mul_const, expectedValue_finsetSum]
   calc
-    _ ≤ (∑ _ : Position, (1 : ENNReal)) * ((2 : ENNReal)^175)⁻¹ := by
+    _ ≤ (∑ _ : Position, (1 : ENNReal)) * ((2 : ENNReal)^173)⁻¹ := by
       apply mul_le_mul' _ le_rfl
       apply Finset.sum_le_sum
       intro p hp
       exact tenth_moment_lt n hn p
     _ = _ := by
       have cardinal : (∑ _ : Position, (1 : ENNReal)) = 2^45 := by norm_num [Position]
-      rw [cardinal, show (2 : ENNReal)^175 = 2^45 * 2^130 by rw [← pow_add], ENNReal.mul_inv (by simp) (by simp), ← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul, ENNReal.inv_pow]
+      rw [cardinal, show (2 : ENNReal)^173 = 2^45 * 2^128 by rw [← pow_add], ENNReal.mul_inv (by simp) (by simp), ← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul, ENNReal.inv_pow]
 
 /-- Adaptive searches may use the entire presampled history and all 256 bits
 of every reply. Count every hash call, even cached replies and ineligible requests. -/
@@ -119,10 +119,10 @@ theorem adaptive_coverage_le {α : Type} (n : Nat) (hn : n ≤ 2^40)
     Pr[fun result => result.2.hit = true ∧ result.2.calls ≤ Q |
       ((sample n) >>= fun h => (simulateQ (ShrincsOracleEvent.monitored
         (fun q a => eligible q && @decide (covered h (parse a)) (Classical.propDecidable _))) (program h)).run ⟨∅, false, 0⟩)] ≤
-        (Q : ENNReal) / 2^130 := by
+        (Q : ENNReal) / 2^128 := by
   classical
   apply le_trans (ShrincsOracleEvent.sampled_rule_budget (sample n) _ program
-    (fun h => (∑ p : Position, ((atPosition h p).length : ENNReal)^10) / 2^175) ?_ Q)
+    (fun h => (∑ p : Position, ((atPosition h p).length : ENNReal)^8) / 2^173) ?_ Q)
   · simpa only [div_eq_mul_inv, ENNReal.inv_pow] using mul_le_mul' (le_rfl : (Q : ENNReal) ≤ Q) (expected_density_le n hn)
   · intro h q
     apply le_trans _ (digest_probability_le h)

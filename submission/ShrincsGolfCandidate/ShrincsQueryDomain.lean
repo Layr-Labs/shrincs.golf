@@ -103,7 +103,7 @@ private theorem xmssSignature_good (m sk pk : ShrincsSha2.Node) (a : Adrs)
     exact good_bind _ _
       (wotsSignature_good m sk pk _ (wotsLeaf_base a ha i hi)) (fun _ => good_pure _)
 
-private theorem fors_address (a : Adrs) (ha : BaseFits a) (i : Nat) (hi : i < 81920) :
+private theorem fors_address (a : Adrs) (ha : BaseFits a) (i : Nat) (hi : i < 524288) :
     AddressFits (forsSkAdrs a i) := by
   simp only [AddressFits, forsSkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
     Adrs.setTreeIndex, Adrs.getKeyPairAddress, AddrType.toCode]
@@ -111,29 +111,30 @@ private theorem fors_address (a : Adrs) (ha : BaseFits a) (i : Nat) (hi : i < 81
   omega
 
 private theorem forsLeaf_good (sk pk : ShrincsSha2.Node) (a : Adrs) (ha : BaseFits a)
-    (i : Nat) (hi : i < 81920) : Good (ShrincsFullOracle.forsLeaf core sk pk a i) :=
+    (i : Nat) (hi : i < 524288) : Good (ShrincsFullOracle.forsLeaf core sk pk a i) :=
   good_bind _ _ (prf_good pk sk _ (fors_address a ha i hi)) (fun _ => public_good _)
 
+set_option maxHeartbeats 20000000 in
 private theorem forsSignature_good (m : List Byte) (sk pk : ShrincsSha2.Node) (a : Adrs)
     (ha : BaseFits a) : Good (ShrincsFullOracle.forsSignature core m sk pk a) := by
   apply allQueriesSatisfy_ofFnM
   intro i
-  have hi : i.val < 10 := i.isLt
-  have hidx : forsIdx ShrincsSha2.params m i.val < 8192 :=
+  have hi : i.val < 8 := i.isLt
+  have hidx : forsIdx ShrincsSha2.params m i.val < 65536 :=
     forsIdx_lt ShrincsSha2.params m i.val
   apply good_bind
   · apply PerfectMerkleTree.intrinsicAuthPathM_pred_of_tree
       (fun p => Good p) good_pure (fun _ _ => good_bind _ _)
     · intro j hj
       apply forsLeaf_good sk pk a ha j
-      change j / 8192 = (i.val * 8192 + forsIdx ShrincsSha2.params m i.val) / 8192 at hj
+      change j / 65536 = (i.val * 65536 + forsIdx ShrincsSha2.params m i.val) / 65536 at hj
       omega
     · intros
       exact public_good _
   · intro path
     exact good_bind _ _
       (prf_good pk sk _ (fors_address a ha _ (by
-        change i.val * 8192 + forsIdx ShrincsSha2.params m i.val < 81920
+        change i.val * 65536 + forsIdx ShrincsSha2.params m i.val < 524288
         omega))) (fun _ => good_pure _)
 
 private theorem position_base (pos : LayerPosition ShrincsSha2.validated) :

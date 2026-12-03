@@ -19,15 +19,15 @@ theorem sibling_xor (i : Nat) : PerfectMerkleTree.sibling i = i ^^^ 1 := by
   · rw [if_neg he]
     exact (Nat.xor_one_of_odd (by simpa [Nat.odd_iff] using he)).symm
 
-theorem sibling_bound (selected height : Nat) (hs : selected < 2^17) (hh : height < 13) :
-    siblingIndex selected height < 2^(17-height) := by
+theorem sibling_bound (selected height : Nat) (hs : selected < 2^19) (hh : height < 16) :
+    siblingIndex selected height < 2^(19-height) := by
   rw [siblingIndex, sibling_xor]
   apply Nat.xor_lt_two_pow
   · apply (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos height)).2
-    rwa [← Nat.pow_add, Nat.sub_add_cancel (by omega : height ≤ 17)]
+    rwa [← Nat.pow_add, Nat.sub_add_cancel (by omega : height ≤ 19)]
   · exact Nat.one_lt_two_pow (by omega)
 
-theorem sibling_word (selected height : Nat) (hs : selected < 2^17) (hh : height < 13) :
+theorem sibling_word (selected height : Nat) (hs : selected < 2^19) (hh : height < 16) :
     (((BitVec.ofNat 64 selected).setWidth 32 >>> height).signExtend 64 ^^^ 1) =
       BitVec.ofNat 64 (siblingIndex selected height) := by
   let w := (BitVec.ofNat 64 selected).setWidth 32 >>> height
@@ -45,24 +45,24 @@ theorem sibling_word (selected height : Nat) (hs : selected < 2^17) (hh : height
   apply BitVec.eq_of_toNat_eq
   have hbase : siblingIndex selected height < 2^64 := by
     have h := sibling_bound selected height hs hh
-    have h' := Nat.pow_le_pow_right (by decide : 0 < 2) (show 17-height ≤ 64 by omega)
+    have h' := Nat.pow_le_pow_right (by decide : 0 < 2) (show 19-height ≤ 64 by omega)
     omega
   rw [BitVec.toNat_xor, BitVec.toNat_setWidth_of_le (by decide : 32 ≤ 64), hw,
     BitVec.toNat_ofNat, Nat.mod_eq_of_lt hbase, siblingIndex, sibling_xor]
   rfl
 
-theorem next_arguments (j : Fin 10) (level : Fin 12) (s : MachineState) :
+theorem next_arguments (j : Fin 8) (level : Fin 15) (s : MachineState) :
     let out := (ShrincsSignForsSiblingStore.frame j ⟨level.val,by omega⟩).toState s
     out.getReg .x10 = s.getReg .x8 ∧ out.getReg .x11 = s.getReg .x9 ∧
     out.getReg .x13 = ((s.getReg .x27).setWidth 32 >>> (level.val+1)).signExtend 64 ^^^ 1 := by
   fin_cases j <;> fin_cases level <;> exact ⟨rfl,rfl,rfl⟩
 
-theorem next_call (hash : Hash) (j : Fin 10) (level : Fin 12) (s : MachineState)
-    (selected : Nat) (hs : selected < 2^17) (hsel : s.getReg .x27 = BitVec.ofNat 64 selected) :
+theorem next_call (hash : Hash) (j : Fin 8) (level : Fin 15) (s : MachineState)
+    (selected : Nat) (hs : selected < 2^19) (hsel : s.getReg .x27 = BitVec.ofNat 64 selected) :
     let out := ShrincsSignForsSiblingIteration.result hash j ⟨level.val,by omega⟩ s
     out.getReg .x10 = s.getReg .x8 ∧ out.getReg .x11 = s.getReg .x9 ∧
     out.getReg .x13 = BitVec.ofNat 64 (siblingIndex selected (level.val+1)) := by
-  let h : Fin 13 := ⟨level.val,by omega⟩
+  let h : Fin 16 := ⟨level.val,by omega⟩
   let t := ShrincsSignForsSiblingIteration.called hash h s
   have ha := next_arguments j level t
   have h8 : t.getReg .x8 = s.getReg .x8 := ShrincsSignForsLoopPreserved.tree hash h s 0

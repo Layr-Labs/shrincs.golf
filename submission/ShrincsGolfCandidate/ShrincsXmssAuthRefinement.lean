@@ -11,7 +11,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 4096
 
 theorem climb_eq (layer : BitVec 3) (tree : BitVec 36) (siblings : Nat → Bytes 16)
-    (n level : Nat) (index : BitVec 17) (value : Bytes 16) :
+    (n level : Nat) (index : BitVec 19) (value : Bytes 16) :
     ShrincsXmssAuthRoot.climb layer tree siblings n level index value =
       ShrincsAuthClimbReference.climb layer tree 2 0 siblings n level index value := by
   induction n generalizing level index value with
@@ -36,7 +36,7 @@ theorem returned_root (hash : Hash) (s : MachineState) (base : Nat)
   rw [ShrincsXmssAuthRoot.returned_root hash s base layer tree leaf hb hs hl ht hk,
     climb_eq, ShrincsAuthClimbReference.xmss_recovery hash layer tree _ 9 (by decide),
     ShrincsAuthClimbReference.path_eq_ofFn,
-    BitVec.toNat_setWidth_of_le (by decide : 9 ≤ 17)]
+    BitVec.toNat_setWidth_of_le (by decide : 9 ≤ 19)]
   simp only [Nat.zero_add]
 
 end ShrincsGolfCandidate.ShrincsXmssAuthRefinement

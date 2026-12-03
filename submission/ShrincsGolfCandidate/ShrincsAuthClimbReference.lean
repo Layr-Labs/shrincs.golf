@@ -15,7 +15,7 @@ def AuthenticationKind (kind : BitVec 3) (leaf : BitVec 9) : Prop :=
   (kind = 2 ∧ leaf = 0) ∨ kind = 3
 
 theorem address_key (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
-    (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 17)
+    (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 19)
     (hk : AuthenticationKind kind leaf) :
     ShrincsSha2.primitives.core.adrsToKey (address layer tree kind leaf height index) =
       ShrincsRawOracle.addressBytes (address layer tree kind leaf height index) := by
@@ -49,7 +49,7 @@ theorem raw_pair (hash : Hash) (adrs : SLHDSA.Adrs) (left right : Bytes 16)
   rw [hk]
 
 def nodeRequest (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
-    (leaf : BitVec 9) (level : Nat) (index : BitVec 17) (value sibling : Bytes 16) :
+    (leaf : BitVec 9) (level : Nat) (index : BitVec 19) (value sibling : Bytes 16) :
     ShrincsRawOracle.TypedRequest :=
   .publicHash (.thash ShrincsMachine.publicSeed
     (ShrincsRawOracle.addressBytes
@@ -60,7 +60,7 @@ def nodeRequest (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
 
 def climb (layer : BitVec 3) (tree : BitVec 36) (kind : BitVec 3)
     (leaf : BitVec 9) (siblings : Nat → Bytes 16) :
-    Nat → Nat → BitVec 17 → Bytes 16 → OracleComp HashSpec (Bytes 16)
+    Nat → Nat → BitVec 19 → Bytes 16 → OracleComp HashSpec (Bytes 16)
   | 0, _, _, value => pure value
   | n+1, level, index, value => do
       let answer ← query (spec := HashSpec)
@@ -71,18 +71,18 @@ def hashNode (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
     (kind : BitVec 3) (leaf : BitVec 9) (height index : Nat)
     (left right : ShrincsSha2.Node) : ShrincsSha2.Node :=
   (ShrincsWotsSecurity.rawPrimitives hash).H ShrincsMachine.publicSeed
-    (address layer tree kind leaf (BitVec.ofNat 6 height) (BitVec.ofNat 17 index)) left right
+    (address layer tree kind leaf (BitVec.ofNat 6 height) (BitVec.ofNat 19 index)) left right
 
-theorem parity (index : BitVec 17) :
+theorem parity (index : BitVec 19) :
     (index.setWidth 64 &&& 1 = 0) ↔ index.toNat % 2 = 0 := by
   rw [← BitVec.toNat_inj]
-  simp [BitVec.toNat_and, BitVec.toNat_setWidth_of_le (by decide : 17 ≤ 64)]
+  simp [BitVec.toNat_and, BitVec.toNat_setWidth_of_le (by decide : 19 ≤ 64)]
 
-theorem parent (index : BitVec 17) : (index >>> 1).toNat = index.toNat / 2 := by
+theorem parent (index : BitVec 19) : (index >>> 1).toNat = index.toNat / 2 := by
   simp [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
 
 theorem step_eq (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
-    (kind : BitVec 3) (leaf : BitVec 9) (level : Nat) (index : BitVec 17)
+    (kind : BitVec 3) (leaf : BitVec 9) (level : Nat) (index : BitVec 19)
     (value sibling : Bytes 16) (hk : AuthenticationKind kind leaf) :
     ShrincsBytes.unpack ((hash (ShrincsRawOracle.request
       (nodeRequest layer tree kind leaf level index value sibling))).extractLsb' 0 128) =
@@ -91,7 +91,7 @@ theorem step_eq (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
           (ShrincsBytes.unpack value) (ShrincsBytes.unpack sibling)
       else hashNode hash layer tree kind leaf (level+1) (index.toNat/2)
         (ShrincsBytes.unpack sibling) (ShrincsBytes.unpack value) := by
-  have hp : BitVec.ofNat 17 (index.toNat/2) = index >>> 1 := by
+  have hp : BitVec.ofNat 19 (index.toNat/2) = index >>> 1 := by
     rw [← parent, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   simp only [hashNode, hp]
   split_ifs with he
@@ -127,7 +127,7 @@ theorem path_eq_ofFn (siblings : Nat → Bytes 16) (n level : Nat) :
 
 theorem eval_eq_run (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
     (kind : BitVec 3) (leaf : BitVec 9) (siblings : Nat → Bytes 16)
-    (n level : Nat) (index : BitVec 17) (value : Bytes 16)
+    (n level : Nat) (index : BitVec 19) (value : Bytes 16)
     (hk : AuthenticationKind kind leaf) :
     ShrincsBytes.unpack (evalWithAnswerFn hash
       (climb layer tree kind leaf siblings n level index value)) =
@@ -142,7 +142,7 @@ theorem eval_eq_run (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
 
 theorem eval_eq_climb (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
     (kind : BitVec 3) (leaf : BitVec 9) (siblings : Nat → Bytes 16)
-    (n : Nat) (index : BitVec 17) (value : Bytes 16)
+    (n : Nat) (index : BitVec 19) (value : Bytes 16)
     (hk : AuthenticationKind kind leaf) :
     ShrincsBytes.unpack (evalWithAnswerFn hash
       (climb layer tree kind leaf siblings n 0 index value)) =
@@ -169,14 +169,14 @@ private theorem run_congr {Y : Type} (f g : Nat → Nat → Y → Y → Y)
         (le_trans hi (Nat.div_le_self _ _))
 
 theorem hashNode_xmss (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
-    (height index : Nat) (hh : height < 64) (hi : index < 131072)
+    (height index : Nat) (hh : height < 64) (hi : index < 524288)
     (left right : ShrincsSha2.Node) :
     hashNode hash layer tree 2 0 height index left right =
       SLHDSA.xmssNodeHash (ShrincsWotsSecurity.rawPrimitives hash) ShrincsMachine.publicSeed
         (address layer tree 0 0 0 0) height index left right := by
   rw [SLHDSA.xmssNodeHash_eq_h]
   have ha : SLHDSA.xmssNodeAdrs (address layer tree 0 0 0 0) height index =
-      address layer tree 2 0 (BitVec.ofNat 6 height) (BitVec.ofNat 17 index) := by
+      address layer tree 2 0 (BitVec.ofNat 6 height) (BitVec.ofNat 19 index) := by
     simp [SLHDSA.xmssNodeAdrs, SLHDSA.Adrs.setTypeAndClear,
       SLHDSA.Adrs.setTreeHeight, SLHDSA.Adrs.setTreeIndex,
       SLHDSA.AddrType.toCode, address, Nat.mod_eq_of_lt hh, Nat.mod_eq_of_lt hi]
@@ -184,14 +184,14 @@ theorem hashNode_xmss (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
   rfl
 
 theorem hashNode_fors (hash : Hash) (tree : BitVec 36) (leaf : BitVec 9)
-    (height index : Nat) (hh : height < 64) (hi : index < 131072)
+    (height index : Nat) (hh : height < 64) (hi : index < 524288)
     (left right : ShrincsSha2.Node) :
     hashNode hash 0 tree 3 leaf height index left right =
       SLHDSA.forsNodeHash (ShrincsWotsSecurity.rawPrimitives hash) ShrincsMachine.publicSeed
         (address 0 tree 3 leaf 0 0) height index left right := by
   rw [SLHDSA.forsNodeHash_eq_h]
   have ha : SLHDSA.forsNodeAdrs (address 0 tree 3 leaf 0 0) height index =
-      address 0 tree 3 leaf (BitVec.ofNat 6 height) (BitVec.ofNat 17 index) := by
+      address 0 tree 3 leaf (BitVec.ofNat 6 height) (BitVec.ofNat 19 index) := by
     simp [SLHDSA.forsNodeAdrs, SLHDSA.Adrs.setTypeAndClear,
       SLHDSA.Adrs.setTreeHeight, SLHDSA.Adrs.setTreeIndex,
       SLHDSA.Adrs.setKeyPairAddress, SLHDSA.Adrs.getKeyPairAddress,
@@ -203,7 +203,7 @@ theorem hashNode_fors (hash : Hash) (tree : BitVec 36) (leaf : BitVec 9)
 addresses; no modular wrap is hidden in the correspondence. -/
 theorem xmss_recovery (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
     (siblings : Nat → Bytes 16) (n : Nat) (hn : n < 64)
-    (index : BitVec 17) (value : Bytes 16) :
+    (index : BitVec 19) (value : Bytes 16) :
     ShrincsBytes.unpack (evalWithAnswerFn hash (climb layer tree 2 0 siblings n 0 index value)) =
       PerfectMerkleTree.climb
         (SLHDSA.xmssNodeHash (ShrincsWotsSecurity.rawPrimitives hash) ShrincsMachine.publicSeed
@@ -219,7 +219,7 @@ theorem xmss_recovery (hash : Hash) (layer : BitVec 3) (tree : BitVec 36)
 
 theorem fors_recovery (hash : Hash) (tree : BitVec 36) (leaf : BitVec 9)
     (siblings : Nat → Bytes 16) (n : Nat) (hn : n < 64)
-    (index : BitVec 17) (value : Bytes 16) :
+    (index : BitVec 19) (value : Bytes 16) :
     ShrincsBytes.unpack (evalWithAnswerFn hash (climb 0 tree 3 leaf siblings n 0 index value)) =
       PerfectMerkleTree.climb
         (SLHDSA.forsNodeHash (ShrincsWotsSecurity.rawPrimitives hash) ShrincsMachine.publicSeed
@@ -235,7 +235,7 @@ theorem fors_recovery (hash : Hash) (tree : BitVec 36) (leaf : BitVec 9)
 
 /-- The compiled FORS loop uses this same generic sequence of raw requests. -/
 theorem fors_climb (tree : BitVec 36) (leaf : BitVec 9) (siblings : Nat → Bytes 16)
-    (n level : Nat) (index : BitVec 17) (value : Bytes 16) :
+    (n level : Nat) (index : BitVec 19) (value : Bytes 16) :
     ShrincsForsAuthRoot.climb tree leaf siblings n level index value =
       climb 0 tree 3 leaf siblings n level index value := by
   induction n generalizing level index value with

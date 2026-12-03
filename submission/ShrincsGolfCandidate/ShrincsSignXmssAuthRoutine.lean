@@ -37,7 +37,7 @@ theorem execute_nine_trace (fuel base : Nat) (s : MachineState)
   rw [ShrincsSignXmssAuthLoop.execute_nine fuel base s hfuel hsize halign hinv, run_eq_walk]
 
 theorem execute_routine (hash : Hash) (fuel base : Nat) (s : MachineState)
-    (hpc : s.pc = 6936) (hsp : s.getReg .x2 = 16776128) (hlevels : s.getReg .x13 = 9)
+    (hpc : s.pc = 6916) (hsp : s.getReg .x2 = 16776128) (hlevels : s.getReg .x13 = 9)
     (hptr : s.getReg .x12 = BitVec.ofNat 64 base)
     (hsize : base+144 ≤ 6000) (halign : base % 8 = 0) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+9899) s) =

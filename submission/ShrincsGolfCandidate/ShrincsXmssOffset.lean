@@ -92,7 +92,7 @@ theorem auth_saved (hash : Hash) (s : MachineState) :
 
 theorem layer_offset (hash : Hash) (s : MachineState) (i : Fin 5) :
     (ShrincsLayerExecution.returned hash s i).getMem 16776296#64 =
-      BitVec.ofNat 64 (2256+704*i.val) :=
+      BitVec.ofNat 64 (2192+704*i.val) :=
   (auth_saved hash _).trans (ShrincsWotsOffset.layer_compressed_offset hash s i)
 
 end ShrincsGolfCandidate.ShrincsXmssOffset

@@ -8,14 +8,14 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-def epilogueCode : List (BitVec 32) := ShrincsMachine.verifyImage.code.drop 295 |>.take 7
-shrincs_block epilogue := symRun {} epilogueCode 5276 7
+def epilogueCode : List (BitVec 32) := ShrincsMachine.verifyImage.code.drop 302 |>.take 7
+shrincs_block epilogue := symRun {} epilogueCode 5304 7
 
-private theorem epilogue_code : CodeAt ShrincsMachine.verifyImage 5276 epilogueCode := by
+private theorem epilogue_code : CodeAt ShrincsMachine.verifyImage 5304 epilogueCode := by
   unfold CodeAt epilogueCode
   decide
 
-theorem epilogue_steps (s : MachineState) (hp : s.pc = 5276)
+theorem epilogue_steps (s : MachineState) (hp : s.pc = 5304)
     (hsp : s.getReg .x2 = 16776000) :
     Steps ShrincsMachine.verifyImage s 7 7 (epilogue.res.toState s) := by
   apply symRun_sound epilogue epilogue_code s hp
@@ -30,31 +30,27 @@ def savedReg (i : Fin 13) : Reg :=
 
 def registerSlot (i : Fin 13) : Word := slot ⟨i.val+5, by omega⟩
 
-/-- The five callee-saved registers the routine itself uses and restores. -/
-def kept (i : Fin 13) : Bool := i.val == 3 || i.val == 4 || i.val == 5 || i.val == 11 || i.val == 12
+/-- Registers the climber still saves in its frame (s8, s7, s6, s0, ra). The
+other callee-saved registers are never written by the climber. -/
+def kept (i : Fin 13) : Bool := decide (i.val = 3 ∨ i.val = 4 ∨ i.val = 5 ∨ 11 ≤ i.val)
 
 theorem restored_register (s : MachineState) (hsp : s.getReg .x2 = 16776000) (i : Fin 13)
-    (hi : kept i = true) :
+    (hk : kept i = true) :
     (epilogue.res.toState s).getReg (savedReg i) = s.getMem (registerSlot i) := by
   fin_cases i <;> first
-    | exact absurd hi (by decide)
+    | (simp [kept] at hk; done)
     | simp [savedReg, registerSlot, slot, Result.toState_getReg,
         epilogue.res, RegFile.get, E.eval, BinOp.eval, hsp]
 
-theorem untouched_register (s : MachineState) (i : Fin 13) (hi : kept i = false) :
+theorem untouched_register (s : MachineState) (i : Fin 13) (hk : kept i = false) :
     (epilogue.res.toState s).getReg (savedReg i) = s.getReg (savedReg i) := by
   fin_cases i <;> first
-    | exact absurd hi (by decide)
+    | (simp [kept] at hk; done)
     | rfl
-
-theorem untouched_of_kept (i : Fin 13) (hi : kept i = false) :
-    ShrincsForsAuthIteration.untouchedReg (savedReg i) := by
-  fin_cases i <;> first
-    | exact absurd hi (by decide)
-    | (unfold ShrincsForsAuthIteration.untouchedReg; simp [savedReg])
+    | simp [savedReg, Result.toState_getReg, epilogue.res, RegFile.get, E.eval]
 
 theorem returned_pc (s : MachineState) (hsp : s.getReg .x2 = 16776000)
-    (hret : s.getMem 16776280#64 = 4588) : (epilogue.res.toState s).pc = 4588 := by
+    (hret : s.getMem 16776280#64 = 4604) : (epilogue.res.toState s).pc = 4604 := by
   simp [Result.toState, SymState.toState, epilogue.res, RegFile.get, E.eval, BinOp.eval, hsp, hret]
 
 theorem restored_stack (s : MachineState) (hsp : s.getReg .x2 = 16776000) :
@@ -65,7 +61,7 @@ theorem preserved_node (s : MachineState) :
     (epilogue.res.toState s).getReg .x10 = s.getReg .x10 ∧
     (epilogue.res.toState s).getReg .x11 = s.getReg .x11 := ⟨rfl, rfl⟩
 
-theorem execute_exit (s : MachineState) (hp : s.pc = 5276)
+theorem execute_exit (s : MachineState) (hp : s.pc = 5304)
     (hsp : s.getReg .x2 = 16776000) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel+7) s =
       (fun r : Execution => r.charge 7 0) <$>

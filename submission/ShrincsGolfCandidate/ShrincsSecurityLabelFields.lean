@@ -22,30 +22,30 @@ private theorem sibling_bound (n h width : Nat) (hn : n<2^width) (hh : h<width) 
   change x < 2^(width-h) at small; change sibling x < 2^(width-h)
   rw [power] at small ⊢; clear_value x; unfold sibling; split <;> omega
 
-private theorem forest_auth (hash : Hash) (sk : SecretKey) (p : Parts) (i : Fin 10) (h : Fin 13) :
+private theorem forest_auth (hash : Hash) (sk : SecretKey) (p : Parts) (i : Fin 8) (h : Fin 16) :
     Read hash sk (forestSibling p i h) = ((honestForest hash sk p)[i.val]).auth[h.val] := by
   let n := ShrincsSecurityForestPayload.index p i
   let sib := sibling (n/2^h.val)
-  have hs := sibling_bound n h.val 17 (ShrincsSecurityForestPayload.bound p i) (by omega)
-  have he : (BitVec.ofNat 17 sib).toNat=sib := Nat.mod_eq_of_lt (hs.trans_le (Nat.pow_le_pow_right (by decide) (by omega)))
-  have value := ShrincsSecurityCircuitTrees.forest hash (ShrincsCompact.secretSeed sk) (tree p) (keypair p) h.val (by omega) (BitVec.ofNat 17 sib) (by rw [he]; exact hs)
+  have hs := sibling_bound n h.val 19 (ShrincsSecurityForestPayload.bound p i) (by omega)
+  have he : (BitVec.ofNat 19 sib).toNat=sib := Nat.mod_eq_of_lt (hs.trans_le (Nat.pow_le_pow_right (by decide) (by omega)))
+  have value := ShrincsSecurityCircuitTrees.forest hash (ShrincsCompact.secretSeed sk) (tree p) (keypair p) h.val (by omega) (BitVec.ofNat 19 sib) (by rw [he]; exact hs)
   rw [he] at value
   rw [honestForest,forsSign_eq_ofFn,Vector.getElem_ofFn,ShrincsSignForsSiblingReference.auth_get]
   rw [ShrincsSecurityForestPayload.base]; exact value
 
-private theorem forest_secret (hash : Hash) (sk : SecretKey) (p : Parts) (i : Fin 10) :
+private theorem forest_secret (hash : Hash) (sk : SecretKey) (p : Parts) (i : Fin 8) :
     Read hash sk (forestSecret p i) = ((honestForest hash sk p)[i.val]).sk := by
   let n := ShrincsSecurityForestPayload.index p i
-  have he : (BitVec.ofNat 17 n).toNat=n := Nat.mod_eq_of_lt (ShrincsSecurityForestPayload.bound p i)
+  have he : (BitVec.ofNat 19 n).toNat=n := Nat.mod_eq_of_lt (ShrincsSecurityForestPayload.bound p i)
   rw [honestForest,forsSign_eq_ofFn,Vector.getElem_ofFn]
-  change (rawPrimitives hash).PRF pub (ShrincsCompact.secretSeed sk) (⟨0,(tree p).toNat,6,(keypair p).toNat,0,(BitVec.ofNat 17 n).toNat⟩ : Adrs) = _
+  change (rawPrimitives hash).PRF pub (ShrincsCompact.secretSeed sk) (⟨0,(tree p).toNat,6,(keypair p).toNat,0,(BitVec.ofNat 19 n).toNat⟩ : Adrs) = _
   rw [he,ShrincsSecurityForestPayload.base]; rfl
 
 theorem forest (hash : Hash) (sk : SecretKey) (p : Parts) : (fors (Read hash sk) p).run =
     (honestForest hash sk p).map (fun u => (⟨u.sk,u.auth⟩ : ForsTreeSigCore ShrincsSha2.params ShrincsSha2.primitives.core)) := by
   rw [fors,Vector.idRun_ofFnM]; apply Vector.ext; intro i hi; rw [Vector.getElem_ofFn,Vector.getElem_map]
-  let j : Fin 10 := ⟨i,hi⟩
-  change @ForsTreeSigCore.mk ShrincsSha2.params ShrincsSha2.primitives.core (Read hash sk (forestSecret p j)) (Id.run (Vector.ofFnM (m:=Id) fun h : Fin 13 => Read hash sk (forestSibling p j h))) = _
+  let j : Fin 8 := ⟨i,hi⟩
+  change @ForsTreeSigCore.mk ShrincsSha2.params ShrincsSha2.primitives.core (Read hash sk (forestSecret p j)) (Id.run (Vector.ofFnM (m:=Id) fun h : Fin 16 => Read hash sk (forestSibling p j h))) = _
   rw [forest_secret,Vector.idRun_ofFnM]
   congr 1; apply Vector.ext; intro h hh; rw [Vector.getElem_ofFn]; exact forest_auth hash sk p j ⟨h,hh⟩
 

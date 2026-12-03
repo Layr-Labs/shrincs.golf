@@ -15,11 +15,11 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-def indexWord (s : MachineState) (j : Fin 10) : Word :=
+def indexWord (s : MachineState) (j : Fin 8) : Word :=
   ((s.getReg .x20 + (localIndex s j).signExtend 64).setWidth 32).signExtend 64
 
-theorem global (s : MachineState) (j : Fin 10) (d : BitVec 256)
-    (hb : s.getReg .x20 = BitVec.ofNat 64 (8192*j.val))
+theorem global (s : MachineState) (j : Fin 8) (d : BitVec 256)
+    (hb : s.getReg .x20 = BitVec.ofNat 64 (65536*j.val))
     (hl : localIndex s j = ShrincsForsIndices.indexBits d j) :
     indexWord s j = (globalBits d j).setWidth 64 := by
   rw [indexWord, hb, hl]
@@ -37,7 +37,7 @@ theorem high (s : MachineState) : (returnFrame.res.toState s).getReg .x11 = s.ge
   have h := congrArg (fun e : E => e.eval (shifted s 6128)) ShrincsKeygenHashReturn.highExpr
   exact h.symm.trans (ShrincsKeygenHashReturn.high_result (shifted s 6128))
 
-theorem node (j : Fin 10) (s : MachineState) (a : BitVec 256) :
+theorem node (j : Fin 8) (s : MachineState) (a : BitVec 256) :
     ShrincsForsAuthStep.currentNode (returned j s a) = a.extractLsb' 0 128 := by
   have hp : ((frame j).toState s).getReg .x12 = 16775448 := by fin_cases j <;> rfl
   unfold ShrincsForsAuthStep.currentNode returned
@@ -46,14 +46,14 @@ theorem node (j : Fin 10) (s : MachineState) (a : BitVec 256) :
     MachineState.getMem_setMem_ne, MachineState.getMem_setMem_eq]
   exact BitVec.extractLsb'_append_extractLsb'_eq_extractLsb' (by decide)
 
-theorem low_memory (j : Fin 10) (s : MachineState) (a : BitVec 256) (p : Word) (hp : p.toNat < 6000) :
+theorem low_memory (j : Fin 8) (s : MachineState) (a : BitVec 256) (p : Word) (hp : p.toNat < 6000) :
     (returned j s a).getMem p = s.getMem p := by
   have h1 := ShrincsForsAuthInputMemory.preserves_input returnFrame.res (by shrincs_eval)
   have h2 : ShrincsForsAuthInputMemory.stackWrites (frame j).st.mem = true := by fin_cases j <;> shrincs_eval
   exact (h1 _ p hp).trans ((ShrincsSignForsStoreMemory.hash_saved _ a p hp (by fin_cases j <;> rfl)).trans
     (ShrincsForsAuthInputMemory.preserves_input (frame j) h2 s p hp))
 
-theorem returned_index (j : Fin 10) (s : MachineState) (a : BitVec 256) :
+theorem returned_index (j : Fin 8) (s : MachineState) (a : BitVec 256) :
     (returned j s a).getReg .x14 = indexWord s j := by
   have hreg : (returned j s a).getReg .x14 = ((frame j).toState s).getReg .x19 := rfl
   rw [hreg]
@@ -68,7 +68,7 @@ theorem returned_index (j : Fin 10) (s : MachineState) (a : BitVec 256) :
   fin_cases j <;> norm_num [E.eval,BinOp.eval,UnOp.eval,wordResult,LoadKind.fromWord,
     extractWord32, ShrincsSignForsDecodeSelection.address, BitVec.setWidth_add, slice]
 
-theorem fields (j : Fin 10) (s : MachineState) (a : BitVec 256) :
+theorem fields (j : Fin 8) (s : MachineState) (a : BitVec 256) :
     (returned j s a).getReg .x7 = s.getReg .x9 ∧
     (returned j s a).getReg .x14 = indexWord s j ∧
     (returned j s a).getReg .x15 = 0 ∧

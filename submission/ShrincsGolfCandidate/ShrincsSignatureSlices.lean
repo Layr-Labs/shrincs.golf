@@ -36,7 +36,7 @@ theorem encoded (bits : ShrincsCompact.Signature) :
   rw [Equiv.apply_symm_apply]
 
 theorem node_of_slice (bits : ShrincsCompact.Signature) (offset : Nat)
-    (node : ShrincsSha2.Node) (hfit : offset+16 ≤ 5776)
+    (node : ShrincsSha2.Node) (hfit : offset+16 ≤ 5712)
     (hs : ((ShrincsBytes.unpack bits).toList.drop offset).take 16 = node.toList) :
     ShrincsBytes.unpack (bits.extractLsb' (8*offset) 128) = node := by
   apply Vector.toList_inj.mp
@@ -50,51 +50,51 @@ theorem randomness (bits : ShrincsCompact.Signature) :
   rw [encoded] at h
   exact h
 
-theorem fors_secret (bits : ShrincsCompact.Signature) (tree : Fin 10) :
-    ShrincsBytes.unpack (bits.extractLsb' (8*(16+224*tree.val)) 128) =
+theorem fors_secret (bits : ShrincsCompact.Signature) (tree : Fin 8) :
+    ShrincsBytes.unpack (bits.extractLsb' (8*(16+272*tree.val)) 128) =
       (decode bits).fors[tree.val].sk := by
   apply node_of_slice bits _ _ (by have := tree.isLt; omega)
   have h := SLHDSA.encodeSignature_forsSecret_slice
     ShrincsSha2.validated ShrincsSha2.atomicCodec (decode bits) tree
   rw [encoded] at h
-  change ((ShrincsBytes.unpack bits).toList.drop (16+tree.val*224)).take 16 = _ at h
-  have ho : 16+tree.val*224 = 16+224*tree.val := by omega
+  change ((ShrincsBytes.unpack bits).toList.drop (16+tree.val*272)).take 16 = _ at h
+  have ho : 16+tree.val*272 = 16+272*tree.val := by omega
   rw [ho] at h
   exact h
 
-theorem fors_auth (bits : ShrincsCompact.Signature) (tree : Fin 10) (node : Fin 13) :
-    ShrincsBytes.unpack (bits.extractLsb' (8*(32+224*tree.val+16*node.val)) 128) =
+theorem fors_auth (bits : ShrincsCompact.Signature) (tree : Fin 8) (node : Fin 16) :
+    ShrincsBytes.unpack (bits.extractLsb' (8*(32+272*tree.val+16*node.val)) 128) =
       (decode bits).fors[tree.val].auth[node.val] := by
   apply node_of_slice bits _ _ (by have := tree.isLt; have := node.isLt; omega)
   have h := SLHDSA.encodeSignature_forsAuth_slice
     ShrincsSha2.validated ShrincsSha2.atomicCodec (decode bits) tree node
   rw [encoded] at h
-  change ((ShrincsBytes.unpack bits).toList.drop (16+tree.val*224+(1+node.val)*16)).take 16 = _ at h
-  have ho : 16+tree.val*224+(1+node.val)*16 = 32+224*tree.val+16*node.val := by omega
+  change ((ShrincsBytes.unpack bits).toList.drop (16+tree.val*272+(1+node.val)*16)).take 16 = _ at h
+  have ho : 16+tree.val*272+(1+node.val)*16 = 32+272*tree.val+16*node.val := by omega
   rw [ho] at h
   exact h
 
 theorem wots (bits : ShrincsCompact.Signature) (layer : Fin 5) (chain : Fin 35) :
-    ShrincsBytes.unpack (bits.extractLsb' (8*(2256+704*layer.val+16*chain.val)) 128) =
+    ShrincsBytes.unpack (bits.extractLsb' (8*(2192+704*layer.val+16*chain.val)) 128) =
       (decode bits).hypertree[layer.val].wots[chain.val] := by
   apply node_of_slice bits _ _ (by have := layer.isLt; have := chain.isLt; omega)
   have h := SLHDSA.encodeSignature_wots_slice
     ShrincsSha2.validated ShrincsSha2.atomicCodec (decode bits) layer chain
   rw [encoded] at h
-  change ((ShrincsBytes.unpack bits).toList.drop (2256+layer.val*704+chain.val*16)).take 16 = _ at h
-  have ho : 2256+layer.val*704+chain.val*16 = 2256+704*layer.val+16*chain.val := by omega
+  change ((ShrincsBytes.unpack bits).toList.drop (2192+layer.val*704+chain.val*16)).take 16 = _ at h
+  have ho : 2192+layer.val*704+chain.val*16 = 2192+704*layer.val+16*chain.val := by omega
   rw [ho] at h
   exact h
 
 theorem xmss_auth (bits : ShrincsCompact.Signature) (layer : Fin 5) (node : Fin 9) :
-    ShrincsBytes.unpack (bits.extractLsb' (8*(2816+704*layer.val+16*node.val)) 128) =
+    ShrincsBytes.unpack (bits.extractLsb' (8*(2752+704*layer.val+16*node.val)) 128) =
       (decode bits).hypertree[layer.val].auth[node.val] := by
   apply node_of_slice bits _ _ (by have := layer.isLt; have := node.isLt; omega)
   have h := SLHDSA.encodeSignature_xmssAuth_slice
     ShrincsSha2.validated ShrincsSha2.atomicCodec (decode bits) layer node
   rw [encoded] at h
-  change ((ShrincsBytes.unpack bits).toList.drop (2256+layer.val*704+(35+node.val)*16)).take 16 = _ at h
-  have ho : 2256+layer.val*704+(35+node.val)*16 = 2816+704*layer.val+16*node.val := by omega
+  change ((ShrincsBytes.unpack bits).toList.drop (2192+layer.val*704+(35+node.val)*16)).take 16 = _ at h
+  have ho : 2192+layer.val*704+(35+node.val)*16 = 2752+704*layer.val+16*node.val := by omega
   rw [ho] at h
   exact h
 

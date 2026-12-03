@@ -146,10 +146,10 @@ theorem candidate_budgets
 The numerical cycle ceiling here is the contract maximum, not a measured run. -/
 theorem assemble (refines : OutputRefines)
     (blocks : BlockBounds ShrincsMachine.submission ShrincsContract.blockLimit)
-    (cycles : ShrincsMachine.submission.VerificationCycles 11552000)
+    (cycles : ShrincsMachine.submission.VerificationCycles 11424000)
     (security : ShrincsMachine.submission.Security)
     (termination : ShrincsMachine.submission.Termination) :
-    Certificate ShrincsMachine.submission 11552000 where
+    Certificate ShrincsMachine.submission 11424000 where
   admission := ShrincsMachine.admission
   completeness := completeness refines
   compressionBudgets := candidate_budgets blocks

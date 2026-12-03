@@ -29,21 +29,21 @@ section
 open ShrincsForsAuthInvariant
 open ShrincsForsAuthCost (walk_invariant execute_thirteen_trace thirteen_bounds)
 theorem fors (h : Hash) (fuel base : Nat) (s : MachineState)
-    (hpc : s.pc = 5072) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 13)
-    (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hsize : base+208 ≤ 6000) (halign : base % 8 = 0) :
-    let t := evalWithAnswerFn h (walk 13 (ShrincsForsAuthSetup.setup.res.toState s))
-    calls h (execute ShrincsMachine.verifyImage (fuel+14274) s) = 13+calls h (execute ShrincsMachine.verifyImage (fuel+14248-t.steps) (epilogue.res.toState t.state)) := by
+    (hpc : s.pc = 5072) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 16)
+    (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hsize : base+256 ≤ 6000) (halign : base % 8 = 0) :
+    let t := evalWithAnswerFn h (walk 16 (ShrincsForsAuthSetup.setup.res.toState s))
+    calls h (execute ShrincsMachine.verifyImage (fuel+17562) s) = 16+calls h (execute ShrincsMachine.verifyImage (fuel+17536-t.steps) (epilogue.res.toState t.state)) := by
   let start := ShrincsForsAuthSetup.setup.res.toState s
-  let t := evalWithAnswerFn h (walk 13 start)
-  change calls h (execute ShrincsMachine.verifyImage (fuel+14274) s) = 13+calls h (execute ShrincsMachine.verifyImage (fuel+14248-t.steps) (epilogue.res.toState t.state))
+  let t := evalWithAnswerFn h (walk 16 start)
+  change calls h (execute ShrincsMachine.verifyImage (fuel+17562) s) = 16+calls h (execute ShrincsMachine.verifyImage (fuel+17536-t.steps) (epilogue.res.toState t.state))
   have hs := setup_invariant base s hptr
-  have hi : Invariant base 13 t.state := walk_invariant h 13 base 0 start (by decide) hs
-  have hb : t.steps ≤ 14248 := (thirteen_bounds h start).1
-  have he := execute_exit t.state (finished base t.state hi).1 hi.stack (fuel+14248-t.steps)
-  rw [show fuel+14274=(fuel+14255)+19 by omega,ShrincsForsAuthSetup.execute_setup s hpc hsp hlevels,calls_map,
-    execute_thirteen_trace (fuel+14255) base start (by omega) hsize halign hs,calls_bind,walk_calls,calls_map]
-  change 13+calls h (execute ShrincsMachine.verifyImage (fuel+14255-t.steps) t.state) = _
-  rw [show fuel+14255-t.steps = fuel+14248-t.steps+7 by omega,he,calls_map]
+  have hi : Invariant base 16 t.state := walk_invariant h 16 base 0 start (by decide) hs
+  have hb : t.steps ≤ 17536 := (thirteen_bounds h start).1
+  have he := execute_exit t.state (finished base t.state hi).1 hi.stack (fuel+17536-t.steps)
+  rw [show fuel+17562=(fuel+17543)+19 by omega,ShrincsForsAuthSetup.execute_setup s hpc hsp hlevels,calls_map,
+    execute_thirteen_trace (fuel+17543) base start (by omega) hsize halign hs,calls_bind,walk_calls,calls_map]
+  change 16+calls h (execute ShrincsMachine.verifyImage (fuel+17543-t.steps) t.state) = _
+  rw [show fuel+17543-t.steps = fuel+17536-t.steps+7 by omega,he,calls_map]
 end
 
 section

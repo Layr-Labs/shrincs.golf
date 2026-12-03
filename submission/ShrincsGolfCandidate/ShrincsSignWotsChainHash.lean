@@ -16,7 +16,7 @@ def returnEntry : SymState :=
   let regs := RegFile.init.set .x2 (.c 16776128)
   { SymState.init with regs := regs.set .x1 (.c 5664) }
 
-shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 5664 300 6624 returnEntry
+shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 5664 300 6608 returnEntry
 
 theorem frame_steps (s : MachineState) :
     Steps ShrincsMachine.signImage (entry.toState s 5616) 592 592 (frame.res.toState s) :=
@@ -30,7 +30,7 @@ theorem frame_fetch (s : MachineState) :
   rfl
 
 theorem return_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (returnEntry.toState s 6624) 210 210 (returnFrame.res.toState s) :=
+    Steps ShrincsMachine.signImage (returnEntry.toState s 6608) 210 210 (returnFrame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.signImage 5664 s _ _ _ _ returnFrame
     (by simp [returnFrame.res, Oblig.holds])).1
 
@@ -56,15 +56,15 @@ theorem execute_hash (s : MachineState) (fuel : Nat) :
 def returned (s : MachineState) (answer : BitVec 256) : MachineState :=
   returnFrame.res.toState (writeHash (frame.res.toState s) answer)
 
-private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6624)
+private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6608)
     (hsp : s.getReg .x2 = 16776128) (hr : s.getReg .x1 = 5664) :
-    returnEntry.toState s 6624 = s := by
+    returnEntry.toState s 6608 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem hash_return_entry (s : MachineState) (answer : BitVec 256) :
-    returnEntry.toState (writeHash (frame.res.toState s) answer) 6624 =
+    returnEntry.toState (writeHash (frame.res.toState s) answer) 6608 =
       writeHash (frame.res.toState s) answer := by
   apply return_entry_eq <;> rfl
 

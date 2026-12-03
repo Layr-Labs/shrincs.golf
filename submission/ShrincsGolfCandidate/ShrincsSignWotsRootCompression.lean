@@ -16,7 +16,7 @@ def returnEntry : SymState :=
   let regs := RegFile.init.set .x2 (.c 16776128)
   { SymState.init with regs := regs.set .x1 (.c 5268) }
 
-shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 7096 300 6624 returnEntry
+shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 7080 300 6608 returnEntry
 
 theorem frame_steps (s : MachineState) :
     Steps ShrincsMachine.signImage (entry.toState s 5220) 7760 7760 (frame.res.toState s) :=
@@ -30,8 +30,8 @@ theorem frame_fetch (s : MachineState) :
   rfl
 
 theorem return_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (returnEntry.toState s 6624) 219 219 (returnFrame.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 7096 s _ _ _ _ returnFrame
+    Steps ShrincsMachine.signImage (returnEntry.toState s 6608) 219 219 (returnFrame.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 7080 s _ _ _ _ returnFrame
     (by simp [returnFrame.res, Oblig.holds])).1
 
 theorem execute_hash (s : MachineState) (fuel : Nat) :
@@ -56,15 +56,15 @@ theorem execute_hash (s : MachineState) (fuel : Nat) :
 def returned (s : MachineState) (answer : BitVec 256) : MachineState :=
   returnFrame.res.toState (writeHash (frame.res.toState s) answer)
 
-private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6624)
+private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6608)
     (hsp : s.getReg .x2 = 16776128) (hr : s.getReg .x1 = 5268) :
-    returnEntry.toState s 6624 = s := by
+    returnEntry.toState s 6608 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem hash_return_entry (s : MachineState) (answer : BitVec 256) :
-    returnEntry.toState (writeHash (frame.res.toState s) answer) 6624 =
+    returnEntry.toState (writeHash (frame.res.toState s) answer) 6608 =
       writeHash (frame.res.toState s) answer := by
   apply return_entry_eq <;> rfl
 
@@ -87,7 +87,7 @@ theorem execute_compression (s : MachineState) (fuel : Nat) :
   simp only [charge_charge]
 
 theorem returned_pc (s : MachineState) (answer : BitVec 256) :
-    (returned s answer).pc = 7096 := rfl
+    (returned s answer).pc = 7080 := rfl
 
 theorem returned_stack (s : MachineState) (answer : BitVec 256) :
     (returned s answer).getReg .x2 = 16776128 := rfl

@@ -11,7 +11,7 @@ set_option maxHeartbeats 8000000
 def stack (depth : Fin 10) : Nat := 16775408-720*depth.val
 
 def entry (depth : Fin 10) : SymState :=
-  let regs := (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth)))).set .x1 (.c 7048)
+  let regs := (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth)))).set .x1 (.c 7032)
   let regs := regs.set .x10 (.c (BitVec.ofNat 64 (stack depth+608)))
   let regs := regs.set .x11 (.c (BitVec.ofNat 64 (stack depth+32)))
   let regs := (regs.set .x12 (.c 560)).set .x13 (.c 0)
@@ -44,7 +44,7 @@ def frame (depth : Fin 10) : Result :=
 
 theorem frame_steps (s : MachineState) (depth : Fin 10) :
     Steps ShrincsMachine.signImage ((entry depth).toState s 6340)
-      7748 7748 ((frame depth).toState s) := by
+      7732 7748 ((frame depth).toState s) := by
   fin_cases depth
   · exact (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _ frame0
       (by simp [frame0.res, Oblig.holds])).1
@@ -114,14 +114,14 @@ theorem execute_frame_hash (s : MachineState) (depth : Fin 10) (fuel : Nat) :
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 
 def returnEntry (depth : Fin 10) : SymState :=
-  let regs := (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth)))).set .x1 (.c 7048)
+  let regs := (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth)))).set .x1 (.c 7032)
   { SymState.init with regs := regs }
-shrincs_block firstReturn := pathRun {} ShrincsMachine.signImage 7048 300 6624 (returnEntry 0)
+shrincs_block firstReturn := pathRun {} ShrincsMachine.signImage 7032 300 6608 (returnEntry 0)
 def returnNode (depth : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.signImage 7048 300 6624 (returnEntry depth)).getD firstReturn.res
+  (pathRun {} ShrincsMachine.signImage 7032 300 6608 (returnEntry depth)).getD firstReturn.res
 
 theorem return_computed (depth : Fin 10) :
-    pathRun {} ShrincsMachine.signImage 7048 300 6624 (returnEntry depth) = some (returnNode depth) := by
+    pathRun {} ShrincsMachine.signImage 7032 300 6608 (returnEntry depth) = some (returnNode depth) := by
   fin_cases depth <;> rfl
 
 def afterHash (depth : Fin 10) (s : MachineState) (a : BitVec 256) : MachineState :=
@@ -129,15 +129,15 @@ def afterHash (depth : Fin 10) (s : MachineState) (a : BitVec 256) : MachineStat
 def returned (depth : Fin 10) (s : MachineState) (a : BitVec 256) : MachineState :=
   (returnNode depth).toState (afterHash depth s a)
 
-private theorem return_entry_eq (s : MachineState) (depth : Fin 10) (hp : s.pc = 6624)
-    (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (hr : s.getReg .x1 = 7048) :
-    (returnEntry depth).toState s 6624 = s := by
+private theorem return_entry_eq (s : MachineState) (depth : Fin 10) (hp : s.pc = 6608)
+    (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (hr : s.getReg .x1 = 7032) :
+    (returnEntry depth).toState s 6608 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem after_entry (depth : Fin 10) (s : MachineState) (a : BitVec 256) :
-    (returnEntry depth).toState (afterHash depth s a) 6624 = afterHash depth s a := by
+    (returnEntry depth).toState (afterHash depth s a) 6608 = afterHash depth s a := by
   apply return_entry_eq <;> fin_cases depth <;> rfl
 
 theorem return_obl (depth : Fin 10) : (returnNode depth).st.obl = [] := by
@@ -148,11 +148,11 @@ theorem return_counts (depth : Fin 10) :
   fin_cases depth <;> exact ⟨rfl, rfl⟩
 
 theorem return_steps (depth : Fin 10) (s : MachineState) (a : BitVec 256) :
-    Steps ShrincsMachine.signImage ((returnEntry depth).toState (afterHash depth s a) 6624)
+    Steps ShrincsMachine.signImage ((returnEntry depth).toState (afterHash depth s a) 6608)
       210 210 (returned depth s a) := by
   have ho : ∀ o ∈ (returnNode depth).st.obl, o.holds (afterHash depth s a) := by
     rw [return_obl]; simp
-  have h := (pathRun_sound {} ShrincsMachine.signImage 7048 (afterHash depth s a) _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.signImage 7032 (afterHash depth s a) _ _ _ _
     (return_computed depth) ho).1
   rw [(return_counts depth).1, (return_counts depth).2] at h
   exact h

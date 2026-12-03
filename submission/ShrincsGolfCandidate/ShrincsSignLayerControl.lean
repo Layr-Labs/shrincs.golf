@@ -35,7 +35,7 @@ theorem branch_pc (s : MachineState) (layer : Fin 5) : ((branch layer).toState s
 
 def advanceEntry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776128) }
-shrincs_block advance := pathRun {} ShrincsMachine.signImage 6648 30 5304 advanceEntry
+shrincs_block advance := pathRun {} ShrincsMachine.signImage 6632 30 5304 advanceEntry
 
 theorem advance_steps (s : MachineState) (hp : s.pc = 5304) (hsp : s.getReg .x2 = 16776128) :
     Steps ShrincsMachine.signImage s 20 20 (advance.res.toState s) := by
@@ -43,7 +43,7 @@ theorem advance_steps (s : MachineState) (hp : s.pc = 5304) (hsp : s.getReg .x2 
     apply MachineState.ext' <;> try rfl
     · funext r; cases r <;> first | exact hsp.symm | rfl
     · exact hp.symm
-  have h := (pathRun_sound {} ShrincsMachine.signImage 6648 s _ _ _ _ advance
+  have h := (pathRun_sound {} ShrincsMachine.signImage 6632 s _ _ _ _ advance
     (by simp [advance.res, Oblig.holds])).1
   rw [he] at h
   exact h

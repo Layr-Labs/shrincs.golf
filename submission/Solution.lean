@@ -22,10 +22,10 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 10000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 7224 := by
+    (submission.image .verify).byteSize = 7208 := by
   change ShrincsGolfCandidate.ShrincsMachine.keygenImage.byteSize +
     ShrincsGolfCandidate.ShrincsMachine.signImage.byteSize +
-    ShrincsGolfCandidate.ShrincsMachine.verifyImage.byteSize = 7224
+    ShrincsGolfCandidate.ShrincsMachine.verifyImage.byteSize = 7208
   rcases ShrincsGolfCandidate.ShrincsMachine.image_sizes with ⟨keygen, sign, verify⟩
   rw [keygen, sign, verify]
 

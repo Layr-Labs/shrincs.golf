@@ -69,19 +69,19 @@ theorem frame_fetch (tree : Fin 10) (s : MachineState) :
 def returnEntry : SymState :=
   { SymState.init with regs := (RegFile.init.set .x2 (.c 16776128)).set .x1 (.c 5052) }
 
-shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 7096 300 6624 returnEntry
+shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 7080 300 6608 returnEntry
 
 theorem return_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (returnEntry.toState s 6624) 219 219 (returnFrame.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 7096 s _ _ _ _ returnFrame
+    Steps ShrincsMachine.signImage (returnEntry.toState s 6608) 219 219 (returnFrame.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 7080 s _ _ _ _ returnFrame
     (by simp [returnFrame.res, Oblig.holds])).1
 
 def returned (tree : Fin 10) (s : MachineState) (answer : BitVec 256) : MachineState :=
   returnFrame.res.toState (writeHash ((frame tree).toState s) answer)
 
-private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6624)
+private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6608)
     (hsp : s.getReg .x2 = 16776128) (hr : s.getReg .x1 = 5052) :
-    returnEntry.toState s 6624 = s := by
+    returnEntry.toState s 6608 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
@@ -106,7 +106,7 @@ theorem execute_leaf (tree : Fin 10) (s : MachineState) (fuel : Nat) :
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
   congr 1
   funext answer
-  have he : returnEntry.toState (writeHash ((frame tree).toState s) answer) 6624 =
+  have he : returnEntry.toState (writeHash ((frame tree).toState s) answer) 6608 =
       writeHash ((frame tree).toState s) answer := by
     apply return_entry_eq <;> fin_cases tree <;> rfl
   have hs := (return_steps (writeHash ((frame tree).toState s) answer)).execute fuel
@@ -116,7 +116,7 @@ theorem execute_leaf (tree : Fin 10) (s : MachineState) (fuel : Nat) :
   rfl
 
 theorem returned_arguments (tree : Fin 10) (s : MachineState) (answer : BitVec 256) :
-    (returned tree s answer).pc = 7096 ∧
+    (returned tree s answer).pc = 7080 ∧
     (returned tree s answer).getReg .x2 = 16776128 ∧
     (returned tree s answer).getReg .x1 = 5088 ∧
     (returned tree s answer).getReg .x13 = 13 ∧

@@ -126,7 +126,7 @@ theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
   exact hg.trans ((congrArg (fun r : Execution => r.charge 613559450 537965) hr).trans
     (combine_charge _ _))
 
-theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 6648 :=
+theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 6632 :=
   ShrincsSignForsRootCompression.returned_pc _ _
 
 theorem result_stack (hash : Hash) (s : MachineState) : (result hash s).getReg .x2 = 16776128 :=

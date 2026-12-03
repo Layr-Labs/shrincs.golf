@@ -142,9 +142,9 @@ theorem frame_query (s : MachineState) : hashInput (frame.res.toState s) = chain
   rfl
 
 theorem execute_helper (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+160) (ShrincsKeygenChainHelper.helperEntry.toState s 4588) = (do
+    execute ShrincsMachine.keygenImage (fuel+161) (ShrincsKeygenChainHelper.helperEntry.toState s 4560) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (chainQuery s)
-      (fun r : Execution => r.charge 459 1) <$>
+      (fun r : Execution => r.charge 460 1) <$>
         execute ShrincsMachine.keygenImage fuel (ShrincsKeygenChainHelper.returned s answer)) := by
   rw [ShrincsKeygenChainHelper.execute_helper, frame_query]
 

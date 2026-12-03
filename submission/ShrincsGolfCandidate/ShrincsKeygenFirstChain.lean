@@ -8,15 +8,15 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 300000
 
 def entry : SymState := { SymState.init with regs := RegFile.init.set .x2 (.c 16770000) }
-shrincs_block setup := pathRun {} ShrincsMachine.keygenImage 4404 5 4392 entry
+shrincs_block setup := pathRun {} ShrincsMachine.keygenImage 4376 5 4364 entry
 
 theorem setup_steps (s : MachineState) :
-    Steps ShrincsMachine.keygenImage (entry.toState s 4392) 3 3 (setup.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.keygenImage 4404 s _ _ _ _ setup
+    Steps ShrincsMachine.keygenImage (entry.toState s 4364) 3 3 (setup.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.keygenImage 4376 s _ _ _ _ setup
     (by simp [setup.res, Oblig.holds])).1
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 4392) (hsp : s.getReg .x2 = 16770000) :
-    entry.toState s 4392 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 4364) (hsp : s.getReg .x2 = 16770000) :
+    entry.toState s 4364 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
@@ -38,24 +38,24 @@ theorem initialized (hash : Hash) (s : MachineState) :
     ShrincsKeygenChainLoop.Invariant 0 (chainStart hash s) := ⟨rfl, rfl, rfl⟩
 
 theorem execute_first_chain (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2833)
-      ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4160)) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash s))).charge 7617 16 := by
-  rw [show fuel+2833 = (fuel+2643)+190 by omega,
-    ShrincsKeygenLeafHash.execute_first_secret s (fuel+2643)]
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2849)
+      ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4132)) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash s))).charge 7633 16 := by
+  rw [show fuel+2849 = (fuel+2658)+191 by omega,
+    ShrincsKeygenLeafHash.execute_first_secret s (fuel+2658)]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
-  change (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2643)
-    (secretResult hash s))).charge 489 1 = _
-  have h := (setup_steps (secretResult hash s)).execute (fuel+2640)
+  change (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2658)
+    (secretResult hash s))).charge 490 1 = _
+  have h := (setup_steps (secretResult hash s)).execute (fuel+2655)
   rw [entry_eq _ rfl rfl] at h
-  rw [show fuel+2643 = (fuel+2640)+3 by omega, h, evalWithAnswerFn_map]
-  change ((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2640)
-    (chainStart hash s))).charge 3 0).charge 489 1 = _
+  rw [show fuel+2658 = (fuel+2655)+3 by omega, h, evalWithAnswerFn_map]
+  change ((evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2655)
+    (chainStart hash s))).charge 3 0).charge 490 1 = _
   rw [ShrincsKeygenChainLoop.execute_fifteen hash _ (initialized hash s) rfl fuel,
     charge_charge, charge_charge]
   rfl
 
-theorem exit_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 4468 :=
+theorem exit_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 4440 :=
   ShrincsKeygenChainLoop.exit_pc hash 15 0 _ (by decide) (by decide)
 
 end ShrincsGolfCandidate.ShrincsKeygenFirstChain

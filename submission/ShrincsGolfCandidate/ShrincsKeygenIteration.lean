@@ -17,9 +17,9 @@ structure Invariant (i : Nat) (s : MachineState) : Prop where
   endpoints : s.getReg .x21 = 16770040
   total : s.getReg .x22 = 35
 
-private theorem endpoint_entry (s : MachineState) (i : Fin 35) (hp : s.pc = 4468)
+private theorem endpoint_entry (s : MachineState) (i : Fin 35) (hp : s.pc = 4440)
     (hc : s.getReg .x9 = BitVec.ofNat 64 i.val) (he : s.getReg .x21 = 16770040)
-    (ht : s.getReg .x22 = 35) : (ShrincsKeygenEndpoint.entry i).toState s 4468 = s := by
+    (ht : s.getReg .x22 = 35) : (ShrincsKeygenEndpoint.entry i).toState s 4440 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hc.symm | exact he.symm | exact ht.symm | rfl
   · exact hp.symm
@@ -38,10 +38,10 @@ def next (hash : Hash) (s : MachineState) (i : Fin 35) : MachineState :=
   (ShrincsKeygenEndpoint.result i).toState (result hash s)
 
 theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 35)
-    (hs : Invariant i.val s) (hp : s.pc = 4344) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2821) s) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (next hash s i))).charge 7605 16 := by
-  rw [show fuel+2821 = (fuel+6)+2815 by omega,
+    (hs : Invariant i.val s) (hp : s.pc = 4316) (fuel : Nat) :
+    evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2837) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (next hash s i))).charge 7621 16 := by
+  rw [show fuel+2837 = (fuel+6)+2831 by omega,
     execute_chain hash s hp hs.stack hs.chainLimit (fuel+6)]
   have hi := chain_invariant hash s i.val hs
   have h := (ShrincsKeygenEndpoint.store_steps (result hash s) i).execute fuel
@@ -67,7 +67,7 @@ theorem next_invariant (hash : Hash) (s : MachineState) (i : Fin 35) (hs : Invar
     h.2.2.2.2.1, h.2.2.2.2.2⟩
 
 theorem next_pc (hash : Hash) (s : MachineState) (i : Fin 35) :
-    (next hash s i).pc = if i.val = 34 then 4492 else 4344 :=
+    (next hash s i).pc = if i.val = 34 then 4464 else 4316 :=
   ShrincsKeygenEndpoint.next_pc _ i
 
 end ShrincsGolfCandidate.ShrincsKeygenIteration

@@ -13,17 +13,17 @@ open ShrincsWotsEndpoint (storedExpr storedExpr_eval)
 def entry (i : Fin 35) : SymState :=
   let regs := (RegFile.init.set .x21 (.c 16770040)).set .x22 (.c 35)
   { SymState.init with regs := regs.set .x9 (.c (BitVec.ofNat 64 i.val)) }
-def nextPc (i : Fin 35) : Word := if i.val = 34 then 4492 else 4344
-shrincs_block firstStore := pathRun {} ShrincsMachine.keygenImage 4344 100 4468 (entry 0)
+def nextPc (i : Fin 35) : Word := if i.val = 34 then 4464 else 4316
+shrincs_block firstStore := pathRun {} ShrincsMachine.keygenImage 4316 100 4440 (entry 0)
 def result (i : Fin 35) : Result :=
-  (pathRun {} ShrincsMachine.keygenImage (nextPc i) 100 4468 (entry i)).getD firstStore.res
+  (pathRun {} ShrincsMachine.keygenImage (nextPc i) 100 4440 (entry i)).getD firstStore.res
 
 theorem computed (i : Fin 35) :
-    pathRun {} ShrincsMachine.keygenImage (nextPc i) 100 4468 (entry i) = some (result i) := by
+    pathRun {} ShrincsMachine.keygenImage (nextPc i) 100 4440 (entry i) = some (result i) := by
   fin_cases i <;> rfl
 
 theorem store_steps (s : MachineState) (i : Fin 35) :
-    Steps ShrincsMachine.keygenImage ((entry i).toState s 4468) 6 6 ((result i).toState s) := by
+    Steps ShrincsMachine.keygenImage ((entry i).toState s 4440) 6 6 ((result i).toState s) := by
   have ho : (result i).obligs s := by fin_cases i <;> exact True.intro
   have h := (pathRun_sound {} ShrincsMachine.keygenImage (nextPc i) s _ _ _ _
     (computed i) ((Oblig.all_iff s _).mp ho)).1

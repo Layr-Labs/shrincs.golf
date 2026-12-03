@@ -25,16 +25,16 @@ theorem chain (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n≤15) (hs : In
     have hi : i<15 := by omega
     let j : Fin 15 := ⟨i,hi⟩
     have hc := ShrincsWotsChainLoop.costs j
-    have hv := execute_step s j (fuel-(advanceCost j+72))
-    rw [start_eq s j hs hp,show fuel-(advanceCost j+72)+advanceCost j+72=fuel by omega] at hv
+    have hv := execute_step s j (fuel-(advanceCost j+171))
+    rw [start_eq s j hs hp,show fuel-(advanceCost j+171)+advanceCost j+171=fuel by omega] at hv
     rw [hv,query_bind,calls_map]
     simp only [run,dif_pos hi]
-    change 1+calls h (execute ShrincsMachine.verifyImage (fuel-(advanceCost j+72)) (nextState h s j)) = n+1+calls h (execute ShrincsMachine.verifyImage (fuel-(advanceCost j+72+(run h n (i+1) (nextState h s j)).steps)) (run h n (i+1) (nextState h s j)).state)
+    change 1+calls h (execute ShrincsMachine.verifyImage (fuel-(advanceCost j+171)) (nextState h s j)) = n+1+calls h (execute ShrincsMachine.verifyImage (fuel-(advanceCost j+171+(run h n (i+1) (nextState h s j)).steps)) (run h n (i+1) (nextState h s j)).state)
     by_cases hz : n=0
     · subst n; simp only [run,Nat.add_zero,Nat.zero_add]
     · have hp' : (nextState h s j).pc = 4976 := by
         rw [nextState,next_pc]; unfold ShrincsWotsChainAdvance.nextPc; rw [if_neg]; have hv : j.val=i := rfl; omega
-      have hr := ih (i+1) (nextState h s j) (by omega) (next_invariant s j _) hp' (fuel-(advanceCost j+72)) (by omega)
+      have hr := ih (i+1) (nextState h s j) (by omega) (next_invariant s j _) hp' (fuel-(advanceCost j+171)) (by omega)
       rw [hr,Nat.sub_sub,←Nat.add_assoc,Nat.add_comm 1 n]
 
 theorem body_calls (h : Hash) (s : MachineState) (d : Fin 16) (hsp : s.getReg .x2=16776288) (hl : s.getReg .x24=15) (fuel : Nat) :

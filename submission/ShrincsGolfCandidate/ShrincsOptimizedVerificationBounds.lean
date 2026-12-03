@@ -16,11 +16,11 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
-/-- The optimized WOTS helper, its call, and loop advance cost at most 403
+/-- The shared hash helper, its call, and loop advance cost at most 475
 historical cycles for each hash that is actually executed. -/
 theorem chain_cycles (hash : Hash) (n i : Nat) (s : MachineState)
     (h : i+n ≤ 15) :
-    (ShrincsWotsChainLoop.run hash n i s).cycles ≤ 403*n := by
+    (ShrincsWotsChainLoop.run hash n i s).cycles ≤ 475*n := by
   induction n generalizing i s with
   | zero => simp [ShrincsWotsChainLoop.run]
   | succ n ih =>
@@ -35,7 +35,7 @@ remaining chain lengths, including zero-length chains. -/
 theorem wots_cycles (hash : Hash) (n i : Nat) (s : MachineState)
     (hs : ShrincsWotsOuterInvariant.Invariant i s) (h : i+n ≤ 35) :
     (ShrincsWotsOuterLoop.run hash n i s hs).cycles ≤
-      403*(ShrincsWotsOuterLoop.run hash n i s hs).blocks+42*n := by
+      475*(ShrincsWotsOuterLoop.run hash n i s hs).blocks+42*n := by
   induction n generalizing i s with
   | zero => simp [ShrincsWotsOuterLoop.run]
   | succ n ih =>
@@ -50,21 +50,21 @@ theorem wots_cycles (hash : Hash) (n i : Nat) (s : MachineState)
       (ShrincsWotsChainExecution.branchState (ShrincsWotsLoadedChain.loaded s j)
         (ShrincsWotsLoadedChain.digit s j (hs.digits j))) (by omega)
     change (ShrincsWotsIteration.trace hash s j (hs.digits j)).cycles ≤
-      403*(15-(ShrincsWotsLoadedChain.digit s j (hs.digits j)).val) at ht
+      475*(15-(ShrincsWotsLoadedChain.digit s j (hs.digits j)).val) at ht
     simp only [ShrincsWotsOuterLoop.run, dif_pos hi]
     dsimp only [j] at hr ht
     omega
 
 theorem layer_chains_cycles (hash : Hash) (s : MachineState) (i : Fin 5) :
     (ShrincsLayerChains.trace hash s i).cycles ≤
-      403*(ShrincsLayerChains.trace hash s i).blocks+1470 :=
+      475*(ShrincsLayerChains.trace hash s i).blocks+1470 :=
   wots_cycles hash 35 0 (ShrincsLayerChains.prepared s i)
     (ShrincsLayerPrepare.outer_invariant s i) (by decide)
 
 /-- Existing conservative bounds cover all non-WOTS work in each layer. -/
 theorem layer_cycles (hash : Hash) (s : MachineState) (i : Fin 5) :
     (ShrincsLayerIteration.trace hash s i).cycles ≤
-      403*(ShrincsLayerIteration.trace hash s i).blocks+25245 := by
+      475*(ShrincsLayerIteration.trace hash s i).blocks+25245 := by
   have hw := layer_chains_cycles hash s i
   have ha := ShrincsXmssAuthExecution.bounds hash (ShrincsLayerExecution.compressed hash s i)
   dsimp only [ShrincsLayerIteration.trace]
@@ -73,7 +73,7 @@ theorem layer_cycles (hash : Hash) (s : MachineState) (i : Fin 5) :
 theorem hypertree_cycles (hash : Hash) (n i : Nat) (s : MachineState)
     (h : i+n ≤ 5) :
     (ShrincsHypertreeLoop.run hash n i s).cycles ≤
-      403*(ShrincsHypertreeLoop.run hash n i s).blocks+25245*n := by
+      475*(ShrincsHypertreeLoop.run hash n i s).blocks+25245*n := by
   induction n generalizing i s with
   | zero => simp [ShrincsHypertreeLoop.run]
   | succ n ih =>
@@ -85,18 +85,18 @@ theorem hypertree_cycles (hash : Hash) (n i : Nat) (s : MachineState)
 
 theorem hypertree_result_cycles (hash : Hash) (s : MachineState) :
     (ShrincsHypertreeTerminal.result hash s).cycles ≤
-      403*(ShrincsHypertreeTerminal.result hash s).compressions+126315 := by
+      475*(ShrincsHypertreeTerminal.result hash s).compressions+126315 := by
   have h := hypertree_cycles hash 5 0 (ShrincsHypertreeEntry.setup.res.toState s) (by decide)
   change (ShrincsHypertreeEntry.trace hash s).cycles ≤
-    403*(ShrincsHypertreeEntry.trace hash s).blocks+126225 at h
+    475*(ShrincsHypertreeEntry.trace hash s).blocks+126225 at h
   change (ShrincsHypertreeEntry.trace hash s).cycles+18 ≤
-    403*(ShrincsHypertreeEntry.trace hash s).blocks+126315
+    475*(ShrincsHypertreeEntry.trace hash s).blocks+126315
   omega
 
 theorem result_cycles (hash : Hash) (message : Message) (pk : PublicKey)
     (sig : Bytes 5776) :
     (ShrincsVerifyTerminal.result hash message pk sig).cycles ≤
-      403*(ShrincsVerifyTerminal.result hash message pk sig).compressions+326518 := by
+      475*(ShrincsVerifyTerminal.result hash message pk sig).compressions+248726 := by
   have hf := ShrincsForsLoopExecution.ten_bounds hash
     (ShrincsVerifyBody.forsStart hash message pk sig)
   have ht := hypertree_result_cycles hash
@@ -106,22 +106,22 @@ theorem result_cycles (hash : Hash) (message : Message) (pk : PublicKey)
   change (ShrincsVerifyBody.forsTrace hash message pk sig).cycles+4626+
       (ShrincsHypertreeTerminal.result hash
         (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))).cycles ≤
-    403*(145+(ShrincsHypertreeTerminal.result hash
-      (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))).compressions)+326518
+    475*(145+(ShrincsHypertreeTerminal.result hash
+      (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig))).compressions)+248726
   omega
 
 /-- A universal bound correlated with this exact run's compression count. -/
 theorem legacy_run_cycles (hash : Hash)
     (input : Input ShrincsMachine.submission.sizes .verify) :
     (evalWithAnswerFn hash (LegacyGolf.Submission.run ShrincsMachine.submission .verify input)).cycles ≤
-      403*(evalWithAnswerFn hash
-        (LegacyGolf.Submission.run ShrincsMachine.submission .verify input)).compressions+326518 := by
+      475*(evalWithAnswerFn hash
+        (LegacyGolf.Submission.run ShrincsMachine.submission .verify input)).compressions+248726 := by
   rcases input with ⟨message, pk, sig⟩
   simp only [LegacyGolf.Submission.run, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage CYCLE_LIMIT
       (initialState ShrincsMachine.submission .verify (message, pk, sig)))).cycles ≤
-    403*(evalWithAnswerFn hash (execute ShrincsMachine.verifyImage CYCLE_LIMIT
-      (initialState ShrincsMachine.submission .verify (message, pk, sig)))).compressions+326518
+    475*(evalWithAnswerFn hash (execute ShrincsMachine.verifyImage CYCLE_LIMIT
+      (initialState ShrincsMachine.submission .verify (message, pk, sig)))).compressions+248726
   rw [ShrincsVerificationCycles.execution]
   exact result_cycles hash message pk sig
 
@@ -129,7 +129,7 @@ theorem legacy_run_cycles (hash : Hash)
 theorem current_run_bounds (hash : Hash)
     (input : Input ShrincsMachine.submission.sizes .verify) :
     (evalWithAnswerFn hash (ShrincsGolf.Submission.run ShrincsMachine.submission .verify input)).cycles
-      ≤ 994063 ∧
+      ≤ 1122551 ∧
     (evalWithAnswerFn hash (ShrincsGolf.Submission.run ShrincsMachine.submission .verify input)).compressions
       ≤ 2865 := by
   have hl := legacy_run_cycles hash input

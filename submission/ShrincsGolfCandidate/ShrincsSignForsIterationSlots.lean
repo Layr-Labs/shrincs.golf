@@ -29,10 +29,10 @@ theorem selected (hash : Hash) (j : Fin 8) (s : MachineState)
     ((path_carry hash j s 8).trans hi)
   rw [path_seed] at value
   have he : SLHDSA.forsSkAdrs (baseAddress tree leaf) index.toNat =
-      ShrincsBoundedAddress.address19 0 tree 6 leaf 0 index := by
+      ShrincsBoundedAddress.address 0 tree 6 leaf 0 index := by
     simp [baseAddress, SLHDSA.forsSkAdrs, SLHDSA.Adrs.setTypeAndClear, SLHDSA.Adrs.setKeyPairAddress,
       SLHDSA.Adrs.getKeyPairAddress, SLHDSA.Adrs.setTreeIndex,
-      ShrincsBoundedAddress.address, ShrincsBoundedAddress.address19, SLHDSA.AddrType.toCode]
+      ShrincsBoundedAddress.address, SLHDSA.AddrType.toCode]
   rw [SLHDSA.forsSkGenCore, he]
   exact value
 

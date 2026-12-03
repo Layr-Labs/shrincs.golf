@@ -13,7 +13,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
 theorem packed_address (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
-    (kind : BitVec 3) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 17)
+    (kind : BitVec 3) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 19)
     (hz : s.getMem 16776016#64 = layer.setWidth 64)
     (ht : s.getMem 16776024#64 = tree.setWidth 64)
     (hy : s.getMem 16776032#64 = kind.setWidth 64)
@@ -31,7 +31,7 @@ theorem packed_address (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
     simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 theorem typed_query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
-    (kind : BitVec 3) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 17)
+    (kind : BitVec 3) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 19)
     (left right : Bytes 16)
     (hz : s.getMem 16776016#64 = layer.setWidth 64)
     (ht : s.getMem 16776024#64 = tree.setWidth 64)
@@ -69,7 +69,7 @@ theorem parameters_next (s : MachineState) (answer : BitVec 256) (layer : BitVec
   exact ⟨h1.trans h.layerField, h2.trans h.treeField, h3.trans h.typeField, h4.trans h.leafField⟩
 
 theorem selected_query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
-    (kind : BitVec 3) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 17)
+    (kind : BitVec 3) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 19)
     (left right : Bytes 16) (h : Parameters s layer tree kind leaf)
     (hh : s.getReg .x23 = height.setWidth 64)
     (hi : ((s.getReg .x14).setWidth 32 >>> 1).signExtend 64 = index.setWidth 64)
@@ -92,13 +92,13 @@ theorem selected_query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
 
 def typedRequest (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
     (kind : BitVec 3) (leaf : BitVec 9) (height : BitVec 6)
-    (index : BitVec 17) : ShrincsRawOracle.TypedRequest :=
+    (index : BitVec 19) : ShrincsRawOracle.TypedRequest :=
   .publicHash (.thash ShrincsMachine.publicSeed
     (ShrincsRawOracle.addressBytes (address layer tree kind leaf height index))
     (children s))
 
 theorem query_eq (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
-    (kind : BitVec 3) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 17)
+    (kind : BitVec 3) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 19)
     (h : Parameters s layer tree kind leaf)
     (hh : s.getReg .x23 = height.setWidth 64)
     (hi : s.getReg .x14 = index.setWidth 64) :

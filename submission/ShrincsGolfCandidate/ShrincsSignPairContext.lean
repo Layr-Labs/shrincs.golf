@@ -55,7 +55,7 @@ theorem address_word (depth : Fin 10) (s : MachineState) (i : Fin 4) :
 
 
 theorem packed_address (depth : Fin 10) (s : MachineState)
-    (layer : BitVec 3) (tree : BitVec 36) (field : BitVec 6) (index : BitVec 17)
+    (layer : BitVec 3) (tree : BitVec 36) (field : BitVec 6) (index : BitVec 19)
     (hlayer : s.getReg .x18 = layer.setWidth 64) (htree : s.getReg .x9 = tree.setWidth 64)
     (hf : s.getReg .x23 = field.setWidth 64) (hi : s.getReg .x8 = index.setWidth 64) :
     ShrincsKeygenPairFrame.packedAddress (calledView depth s) =
@@ -104,7 +104,7 @@ theorem payload_value (depth : Fin 10) (s : MachineState) :
     (x₁ := s.getReg .x11 ++ s.getReg .x10) (x₂ := s.getReg .x19) (x₃ := s.getReg .x22)
 
 theorem query (depth : Fin 10) (s : MachineState)
-    (layer : BitVec 3) (tree : BitVec 36) (field : BitVec 6) (index : BitVec 17)
+    (layer : BitVec 3) (tree : BitVec 36) (field : BitVec 6) (index : BitVec 19)
     (hlayer : s.getReg .x18 = layer.setWidth 64) (htree : s.getReg .x9 = tree.setWidth 64)
     (hf : s.getReg .x23 = field.setWidth 64) (hi : s.getReg .x8 = index.setWidth 64) :
     hashInput ((ShrincsSignPairHelper.frame depth).toState ((result depth).toState s)) =

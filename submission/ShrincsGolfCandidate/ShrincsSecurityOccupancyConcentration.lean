@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.ShrincsSecurityOccupancyRates
 import ShrincsGolfCandidate.ShrincsSecurityOccupancyTail
-import ShrincsGolfCandidate.ShrincsSecurityProgrammedCoverage
 
 /-! Unusually concentrated signing tapes have small expected excess, even
 when the adversary chooses the number of digest queries after seeing the tape. -/

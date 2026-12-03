@@ -71,9 +71,9 @@ theorem prepare_query (s : MachineState) : hashInput (prepare.res.toState s) = d
 
 /-- The first query costs two compression blocks and 600 interpreter cycles. -/
 theorem execute_digest (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 998) (entry.toState s 4096) = (do
+    execute ShrincsMachine.verifyImage (fuel + 983) (entry.toState s 4096) = (do
       let answer ← HashSpec.query (digestQuery s)
-      (fun r : Execution => r.charge 1597 2) <$>
+      (fun r : Execution => r.charge 1582 2) <$>
         execute ShrincsMachine.verifyImage fuel (writeHash (prepare.res.toState s) answer)) := by
   have hf := (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _
     prepare (by simp [prepare.res, Oblig.holds])).2.2 rfl
@@ -81,9 +81,9 @@ theorem execute_digest (s : MachineState) (fuel : Nat) :
   have hv : hashArgumentsValid (prepare.res.toState s) = true := by
     have h10 : (prepare.res.toState s).getReg .x10 = 16776424#64 := rfl
     have h11 : (prepare.res.toState s).getReg .x11 = 128#64 := rfl
-    have h12 : (prepare.res.toState s).getReg .x12 = 16776304#64 := rfl
+    have h12 : (prepare.res.toState s).getReg .x12 = 16777064#64 := rfl
     simp [hashArgumentsValid, h10, h11, h12, rangeValid, MEMORY_BYTES]
-  rw [show fuel + 998 = (fuel + 1) + 997 by omega, (prepare_steps s).execute,
+  rw [show fuel + 983 = (fuel + 1) + 982 by omega, (prepare_steps s).execute,
     execute_hash _ hf h0 hv, prepare_query]
   have hb : (digestQuery s).blocks = 2 := rfl
   simp [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
@@ -112,11 +112,11 @@ theorem initial_entry (input : Input ShrincsMachine.submission.sizes .verify) :
 request for every input, with no assumptions about the hash answers. -/
 theorem initial_execute_digest (input : Input ShrincsMachine.submission.sizes .verify)
     (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 998)
+    execute ShrincsMachine.verifyImage (fuel + 983)
         (initialState ShrincsMachine.submission .verify input) = (do
       let answer ← HashSpec.query
         (digestQuery (initialState ShrincsMachine.submission .verify input))
-      (fun r : Execution => r.charge 1597 2) <$>
+      (fun r : Execution => r.charge 1582 2) <$>
         execute ShrincsMachine.verifyImage fuel
           (writeHash (prepare.res.toState (initialState ShrincsMachine.submission .verify input))
             answer)) := by

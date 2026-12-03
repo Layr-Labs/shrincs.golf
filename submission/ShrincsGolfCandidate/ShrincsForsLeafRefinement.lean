@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.ShrincsSignatureMemory
 namespace ShrincsGolfCandidate.ShrincsForsLeafRefinement
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsLeafExecution (called)
-open ShrincsBoundedAddress (address address19 addressBits19)
+open ShrincsBoundedAddress (address addressBits)
 open ShrincsForsAuthRoot (inputNode)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
@@ -39,13 +39,13 @@ private theorem packed_address (s : MachineState) (i : Fin 8)
     (hl : s.getReg .x9 = leaf.setWidth 64)
     (hi : ShrincsForsLeafCall.globalIndex s i = index.setWidth 64) :
     ShrincsForsLeafHelperFrame.packedAddress (called s i) =
-      addressBits19 0 tree 3 leaf 0 index := by
+      addressBits 0 tree 3 leaf 0 index := by
   unfold ShrincsForsLeafHelperFrame.packedAddress
   have hindex : (called s i).getReg .x19 = index.setWidth 64 :=
     (ShrincsForsLeafCall.loaded_index s i).trans hi
   rw [word0, word1, word2, word3, hindex, ht, hl]
   unfold ShrincsForsLeafHelperFrame.low32 ShrincsForsLeafHelperFrame.high32
-  unfold replaceWord32 addressBits19
+  unfold replaceWord32 addressBits
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
@@ -80,11 +80,11 @@ theorem query (s : MachineState) (i : Fin 8)
     (hi : ShrincsForsLeafCall.globalIndex s i = index.setWidth 64) :
     ShrincsForsLeafHelperFrame.leafQuery (called s i) =
       ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed
-        (ShrincsRawOracle.addressBytes (address19 0 tree 3 leaf 0 index))
+        (ShrincsRawOracle.addressBytes (address 0 tree 3 leaf 0 index))
         [ShrincsBytes.unpack (inputNode s (240+272*i.val) 0)])) := by
   rw [ShrincsForsLeafEncoding.single_leaf_request _
-    (ShrincsBoundedAddress.address19_fits _ _ _ _ _ _),
-    ShrincsBoundedAddress.compact_address19, ShrincsForsLeafHelperFrame.leafQuery,
+    (ShrincsBoundedAddress.address_fits _ _ _ _ _ _),
+    ShrincsBoundedAddress.compact_address, ShrincsForsLeafHelperFrame.leafQuery,
     called_secret, packed_address s i tree leaf index ht hl hi]
 
 private theorem id_map_apply {α β : Type} (f : α → β) (x : Id α) : f <$> x = f x := rfl
@@ -92,18 +92,18 @@ private theorem id_map_apply {α β : Type} (f : α → β) (x : Id α) : f <$> 
 theorem public_leaf (hash : Hash) (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
     (value : Bytes 16) :
     (ShrincsForsAuthRecovery.publicPrimitives hash).F ShrincsMachine.publicSeed
-        (address19 0 tree 3 leaf 0 index) (ShrincsBytes.unpack value) =
+        (address 0 tree 3 leaf 0 index) (ShrincsBytes.unpack value) =
       ShrincsBytes.unpack ((hash (ShrincsRawOracle.request (.publicHash
         (.thash ShrincsMachine.publicSeed
-          (ShrincsRawOracle.addressBytes (address19 0 tree 3 leaf 0 index))
+          (ShrincsRawOracle.addressBytes (address 0 tree 3 leaf 0 index))
           [ShrincsBytes.unpack value])))).extractLsb' 0 128) := by
   change (ShrincsWotsSecurity.rawPrimitives hash).F ShrincsMachine.publicSeed
-    (address19 0 tree 3 leaf 0 index) (ShrincsBytes.unpack value) = _
+    (address 0 tree 3 leaf 0 index) (ShrincsBytes.unpack value) = _
   simp only [SLHDSA.Primitives.F, ShrincsWotsSecurity.rawPrimitives,
     ShrincsFullOracle.FixedAnswer.primitives, ShrincsRawOracle.answers,
     ShrincsRawOracle.handler, simulateQ_map, simulateQ_HasQuery_query,
     id_map_apply, ShrincsRawOracle.output]
-  rw [ShrincsAuthClimbReference.address19_key 0 tree 3 leaf 0 index (Or.inr rfl)]
+  rw [ShrincsAuthClimbReference.address_key 0 tree 3 leaf 0 index (Or.inr rfl)]
 
 /-- One compiled FORS tree recovers the root of its loaded signature component. -/
 theorem tree_root (hash : Hash) (s : MachineState) (i : Fin 8)
@@ -117,12 +117,12 @@ theorem tree_root (hash : Hash) (s : MachineState) (i : Fin 8)
           (address 0 tree 3 leaf 0 0))
         index.toNat
         ((ShrincsForsAuthRecovery.publicPrimitives hash).F ShrincsMachine.publicSeed
-          (address19 0 tree 3 leaf 0 index) (ShrincsSignatureMemory.forsTree s i).sk)
+          (address 0 tree 3 leaf 0 index) (ShrincsSignatureMemory.forsTree s i).sk)
         (ShrincsSignatureMemory.forsTree s i).auth.toList := by
   rw [ShrincsForsAuthRecovery.tree_root hash s i tree leaf index ht hl hi]
   have hf : ShrincsBytes.unpack ((ShrincsForsTreeExecution.leafAnswer hash s i).extractLsb' 0 128) =
       (ShrincsForsAuthRecovery.publicPrimitives hash).F ShrincsMachine.publicSeed
-        (address19 0 tree 3 leaf 0 index) (ShrincsSignatureMemory.forsTree s i).sk := by
+        (address 0 tree 3 leaf 0 index) (ShrincsSignatureMemory.forsTree s i).sk := by
     have hanswer : ShrincsForsTreeExecution.leafAnswer hash s i =
         hash (ShrincsForsLeafHelperFrame.leafQuery (called s i)) := rfl
     rw [hanswer, query s i tree leaf index ht hl hi]

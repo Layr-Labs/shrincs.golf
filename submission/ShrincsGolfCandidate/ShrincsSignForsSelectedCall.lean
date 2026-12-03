@@ -5,11 +5,11 @@ open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
-shrincs_block callHash := pathRun {} ShrincsMachine.signImage 6340 40 4892 ShrincsSignForsSecret.entry
+shrincs_block callHash := pathRun {} ShrincsMachine.signImage 6180 40 4784 ShrincsSignForsSecret.entry
 theorem helper_arguments (s : MachineState) :
-    (callHash.res.toState s).pc = 6340 ∧
+    (callHash.res.toState s).pc = 6180 ∧
     (callHash.res.toState s).getReg .x2 = 16776128 ∧
-    (callHash.res.toState s).getReg .x1 = 4940 ∧
+    (callHash.res.toState s).getReg .x1 = 4832 ∧
     (callHash.res.toState s).getReg .x10 = 16776176 ∧
     (callHash.res.toState s).getReg .x11 = 128 ∧
     (callHash.res.toState s).getReg .x12 = 16 ∧

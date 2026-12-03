@@ -13,9 +13,9 @@ theorem leaf_address (layer : BitVec 3) (tree : BitVec 36) (i : Nat) (hi : i < 5
 
 theorem parent_address (layer : BitVec 3) (tree : BitVec 36) (n i : Nat) (hn : n ≤ 9) (hi : i < 512) :
     SLHDSA.xmssNodeAdrs (baseAddress layer tree) n i =
-      ShrincsBoundedAddress.address layer tree 2 0 (BitVec.ofNat 6 n) (BitVec.ofNat 17 i) := by
+      ShrincsBoundedAddress.address layer tree 2 0 (BitVec.ofNat 6 n) (BitVec.ofNat 19 i) := by
   have hn' : n % 64 = n := Nat.mod_eq_of_lt (by omega)
-  have hi' : i % 131072 = i := Nat.mod_eq_of_lt (by omega)
+  have hi' : i % 524288 = i := Nat.mod_eq_of_lt (by omega)
   simp [SLHDSA.xmssNodeAdrs, SLHDSA.Adrs.setTypeAndClear, SLHDSA.Adrs.setTreeHeight,
     SLHDSA.Adrs.setTreeIndex, baseAddress, ShrincsBoundedAddress.address, SLHDSA.AddrType.toCode, hn', hi']
 end ShrincsGolfCandidate.ShrincsSignTreeIndices

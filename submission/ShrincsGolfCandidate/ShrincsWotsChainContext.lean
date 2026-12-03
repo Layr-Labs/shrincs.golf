@@ -49,7 +49,7 @@ private theorem address_word3 (s : MachineState) :
     (by simp [Oblig.all])
 
 theorem packed_address (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
-    (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17)
+    (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 19)
     (hlayer : s.getReg .x18 = layer.setWidth 64) (htree : s.getReg .x8 = tree.setWidth 64)
     (hleaf : s.getReg .x9 = leaf.setWidth 64) (hchain : s.getReg .x19 = chain.setWidth 64)
     (hstep : s.getReg .x20 = step.setWidth 64) :
@@ -78,7 +78,7 @@ theorem call_input (s : MachineState) (i : Fin 2) :
   exact Result.toState_getMem_of_read _ s hr (by simp [Oblig.all])
 
 theorem chain_query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
-    (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17)
+    (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 19)
     (hlayer : s.getReg .x18 = layer.setWidth 64) (htree : s.getReg .x8 = tree.setWidth 64)
     (hleaf : s.getReg .x9 = leaf.setWidth 64) (hchain : s.getReg .x19 = chain.setWidth 64)
     (hstep : s.getReg .x20 = step.setWidth 64) :

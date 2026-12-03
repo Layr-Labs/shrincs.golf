@@ -101,9 +101,9 @@ theorem query_loaded (message : Message) (pk : PublicKey) (signature : Bytes 571
 /-- First HASH request expressed directly in submission inputs, with exact
 charges and an arbitrary continuation. -/
 theorem execute_inputs (message : Message) (pk : PublicKey) (signature : Bytes 5712) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 998) (loaded message pk signature) = (do
+    execute ShrincsMachine.verifyImage (fuel + 983) (loaded message pk signature) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (inputQuery message pk signature)
-      (fun r : Execution => r.charge 1597 2) <$>
+      (fun r : Execution => r.charge 1582 2) <$>
         execute ShrincsMachine.verifyImage fuel
           (writeHash (ShrincsVerifyEntry.prepare.res.toState (loaded message pk signature)) answer)) := by
   have h := ShrincsVerifyEntry.initial_execute_digest (message, pk, signature) fuel

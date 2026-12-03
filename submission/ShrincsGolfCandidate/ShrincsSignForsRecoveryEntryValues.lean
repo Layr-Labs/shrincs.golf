@@ -30,7 +30,7 @@ theorem entry (hash : Hash) (s : MachineState) :
     let t := ShrincsSignForsGeneration.result hash s
     t.getReg .x8 = (ShrincsForsLoaded.treeBits a).setWidth 64 ∧
     t.getReg .x9 = (ShrincsForsLoaded.leafBits a).setWidth 64 ∧ IndexTable a t := by
-  have h := carried hash 10 0 (ShrincsSignForsEntry.result hash s) _ (ShrincsSignForsDecodeEntry.table hash s)
+  have h := carried hash 8 0 (ShrincsSignForsEntry.result hash s) _ (ShrincsSignForsDecodeEntry.table hash s)
   have p := ShrincsSignForsDecodeEntry.positions hash s
   exact ⟨h.1.trans p.1,h.2.1.trans p.2,h.2.2⟩
 end ShrincsGolfCandidate.ShrincsSignForsRecoveryEntryValues

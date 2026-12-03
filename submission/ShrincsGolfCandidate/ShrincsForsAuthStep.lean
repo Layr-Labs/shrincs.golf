@@ -52,11 +52,11 @@ theorem execute_typed (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
     (height : BitVec 6) (index : BitVec 19) (h : Context s tree leaf height index)
     (hbound : (siblingAddress s).toNat ≤ 5984)
     (halign : (siblingAddress s).toNat % 8 = 0) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 261 + cost s)
-      (ShrincsForsAuthLoad.entry.toState s 5600) = (do
+    execute ShrincsMachine.verifyImage (fuel + 260 + cost s)
+      (ShrincsForsAuthLoad.entry.toState s 5244) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (ShrincsRawOracle.request (typedRequest s tree leaf height index))
-      (fun r : Execution => r.charge (cost s + 560) 1) <$>
+      (fun r : Execution => r.charge (cost s + 559) 1) <$>
         execute ShrincsMachine.verifyImage fuel (afterIteration s answer)) := by
   rw [execute_iteration s hbound halign fuel, query_eq s tree leaf height index h]
 
@@ -66,14 +66,7 @@ theorem node_after (s : MachineState) (answer : BitVec 256) :
   unfold currentNode
   rw [iteration_node]
 
-theorem parent_word (index : BitVec 17) :
-    ((index.setWidth 64 |>.setWidth 32) >>> 1).signExtend 64 =
-      (index >>> 1).setWidth 64 := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  interval_cases j <;> simp [BitVec.getElem_signExtend]
-
-theorem parent_word19 (index : BitVec 19) :
+theorem parent_word (index : BitVec 19) :
     ((index.setWidth 64 |>.setWidth 32) >>> 1).signExtend 64 =
       (index >>> 1).setWidth 64 := by
   apply BitVec.eq_of_getLsbD_eq
@@ -83,7 +76,7 @@ theorem parent_word19 (index : BitVec 19) :
 theorem index_after (s : MachineState) (answer : BitVec 256) (index : BitVec 19)
     (hi : s.getReg .x14 = index.setWidth 64) :
     (afterIteration s answer).getReg .x14 = (index >>> 1).setWidth 64 := by
-  rw [iteration_index, hi, parent_word19]
+  rw [iteration_index, hi, parent_word]
 
 end ShrincsGolfCandidate.ShrincsForsAuthStep
 #print axioms ShrincsGolfCandidate.ShrincsForsAuthStep.execute_typed

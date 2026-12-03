@@ -39,7 +39,7 @@ theorem bounds (hash : Hash) (n i : Nat) (s : MachineState) (h : i+n ≤ 15) :
     exact ⟨by omega, by omega⟩
 
 private theorem execute_one (hash : Hash) (s : MachineState) (i : Fin 15)
-    (hs : Invariant i.val s) (hp : s.pc = 5100) (fuel : Nat) (hf : 807 ≤ fuel) :
+    (hs : Invariant i.val s) (hp : s.pc = 4980) (fuel : Nat) (hf : 807 ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel-(advanceCost i+72)) (nextState hash s i))).charge (371+advanceCost i) 1 := by
@@ -51,7 +51,7 @@ private theorem execute_one (hash : Hash) (s : MachineState) (i : Fin 15)
   rfl
 
 theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
-    (h : i+n ≤ 15) (hs : Invariant i s) (hp : s.pc = 5100)
+    (h : i+n ≤ 15) (hs : Invariant i s) (hp : s.pc = 4980)
     (fuel : Nat) (hf : 807*n ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
@@ -69,7 +69,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
     · subst n
       dsimp only [run]
       rfl
-    · have hp' : (nextState hash s j).pc = 5100 := by
+    · have hp' : (nextState hash s j).pc = 4980 := by
         rw [nextState, next_pc]
         unfold ShrincsWotsChainAdvance.nextPc
         rw [if_neg]
@@ -101,7 +101,7 @@ theorem full_chain_bounds (hash : Hash) (s : MachineState) (i : Fin 15) :
   constructor <;> omega
 
 theorem execute_full_chain (hash : Hash) (s : MachineState) (i : Fin 15)
-    (hs : Invariant i.val s) (hp : s.pc = 5100) (fuel : Nat) :
+    (hs : Invariant i.val s) (hp : s.pc = 4980) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+12105) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+12105-(run hash (15-i.val) i.val s).steps)

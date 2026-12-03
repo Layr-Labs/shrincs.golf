@@ -50,7 +50,7 @@ theorem selected_node (hash : Hash) (j : Fin 8) (s : MachineState)
       (ShrincsSignForsSecret.returned s (ShrincsSignForsSelectedRefinement.answer hash s)))
       (240+272*j.val) =
       (ShrincsWotsSecurity.rawPrimitives hash).PRF ShrincsMachine.publicSeed (seed s)
-        (ShrincsBoundedAddress.address19 0 tree 6 leaf 0 index) :=
+        (ShrincsBoundedAddress.address 0 tree 6 leaf 0 index) :=
   (secret_store j _).trans
     (ShrincsSignForsSelectedRefinement.returned_secret hash s tree leaf index htree hleaf hi)
 end ShrincsGolfCandidate.ShrincsSignForsSignatureValues

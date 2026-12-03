@@ -48,7 +48,7 @@ theorem bounds (hash : Hash) (n i : Nat) (s : MachineState) (hs : Invariant i s)
     exact ⟨by omega, by omega, by omega⟩
 
 private theorem execute_one (hash : Hash) (s : MachineState) (i : Fin 35)
-    (hs : Invariant i.val s) (hp : s.pc = 5064) (fuel : Nat) (hf : 12119 ≤ fuel) :
+    (hs : Invariant i.val s) (hp : s.pc = 4944) (fuel : Nat) (hf : 12119 ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel-((trace hash s i (hs.digits i)).steps+14)) (next hash s i (hs.digits i)))).charge
@@ -62,7 +62,7 @@ private theorem execute_one (hash : Hash) (s : MachineState) (i : Fin 35)
   exact he
 
 theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState) (hs : Invariant i s)
-    (h : i+n ≤ 35) (hp : s.pc = 5064) (fuel : Nat) (hf : 12119*n ≤ fuel) :
+    (h : i+n ≤ 35) (hp : s.pc = 4944) (fuel : Nat) (hf : 12119*n ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel-(run hash n i s hs).steps) (run hash n i s hs).state)).charge
@@ -79,7 +79,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState) (hs : Invarian
     · subst n
       dsimp only [run]
       rfl
-    · have hp' : (next hash s j (hs.digits j)).pc = 5064 := by
+    · have hp' : (next hash s j (hs.digits j)).pc = 4944 := by
         rw [ShrincsWotsIteration.next_pc]
         unfold ShrincsWotsEndpoint.nextPc
         rw [if_neg]
@@ -90,7 +90,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState) (hs : Invarian
       rw [hr, charge_charge, Nat.sub_sub]
 
 theorem loop_exit (hash : Hash) (n i : Nat) (s : MachineState) (hs : Invariant i s)
-    (h : i+n = 35) (hn : n ≠ 0) : (run hash n i s hs).state.pc = 4824 := by
+    (h : i+n = 35) (hn : n ≠ 0) : (run hash n i s hs).state.pc = 4712 := by
   induction n generalizing i s with
   | zero => contradiction
   | succ n ih =>
@@ -98,7 +98,7 @@ theorem loop_exit (hash : Hash) (n i : Nat) (s : MachineState) (hs : Invariant i
     simp only [run, dif_pos hi]
     cases n with
     | zero =>
-      change (next hash s ⟨i, hi⟩ (hs.digits ⟨i, hi⟩)).pc = 4824
+      change (next hash s ⟨i, hi⟩ (hs.digits ⟨i, hi⟩)).pc = 4712
       rw [ShrincsWotsIteration.next_pc]
       have hi34 : i = 34 := by omega
       simp [ShrincsWotsEndpoint.nextPc, hi34]
@@ -110,7 +110,7 @@ theorem full_bounds (hash : Hash) (s : MachineState) (hs : Invariant 0 s) :
   bounds hash 35 0 s hs (by decide)
 
 theorem execute_all (hash : Hash) (s : MachineState) (hs : Invariant 0 s)
-    (hp : s.pc = 5064) (fuel : Nat) :
+    (hp : s.pc = 4944) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+424165) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+424165-(run hash 35 0 s hs).steps) (run hash 35 0 s hs).state)).charge

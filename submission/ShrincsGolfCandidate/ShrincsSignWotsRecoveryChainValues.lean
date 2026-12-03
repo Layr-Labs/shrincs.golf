@@ -52,11 +52,11 @@ theorem step (hash : Hash) (s : MachineState) (layer : BitVec 3) (tree : BitVec 
     apply (next_bits s _).trans
     apply Eq.trans _ (ShrincsSignWotsPublicValue.next_bits t _).symm
     exact congrArg (fun q => (hash q).extractLsb' 0 128) (ShrincsSignWotsRecoveryStepQuery.same s)
-  have wide : BitVec.ofNat 64 k.val = (BitVec.ofNat 17 k.val).setWidth 64 := by fin_cases k <;> rfl
-  have hstep := ShrincsSignWotsPublicValue.step hash t layer tree leaf chain (BitVec.ofNat 17 k.val)
+  have wide : BitVec.ofNat 64 k.val = (BitVec.ofNat 19 k.val).setWidth 64 := by fin_cases k <;> rfl
+  have hstep := ShrincsSignWotsPublicValue.step hash t layer tree leaf chain (BitVec.ofNat 19 k.val)
     h.layerReg h.treeReg h.leafReg h.chainReg (hc.trans wide)
-  have hm : k.val % 131072 = k.val := Nat.mod_eq_of_lt (by have := k.isLt; omega)
-  have ha : (address layer tree 0 leaf chain 0).setHashAddress k.val = address layer tree 0 leaf chain (BitVec.ofNat 17 k.val) := by
+  have hm : k.val % 524288 = k.val := Nat.mod_eq_of_lt (by have := k.isLt; omega)
+  have ha : (address layer tree 0 leaf chain 0).setHashAddress k.val = address layer tree 0 leaf chain (BitVec.ofNat 19 k.val) := by
     simp [address,SLHDSA.Adrs.setHashAddress,BitVec.toNat_ofNat,hm]
   rw [he,SLHDSA.chain_succ,SLHDSA.chain_zero,Nat.add_zero,ha]
   exact hstep

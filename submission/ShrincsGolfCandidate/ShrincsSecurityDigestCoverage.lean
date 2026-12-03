@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsSecurityDigestPacked
 import ShrincsGolfCandidate.ShrincsOracleEvent
 
-/-! Count fresh digest replies whose ten FORS indices can all be opened from
+/-! Count fresh digest replies whose eight FORS indices can all be opened from
 one specified signing history. Signing histories may contain repeated positions. -/
 namespace ShrincsGolfCandidate.ShrincsSecurityDigestCoverage
 open LegacyGolf OracleComp OracleSpec ShrincsSecurityDigestUniform
@@ -36,7 +36,7 @@ theorem covers_card_le (history : History) (p : Position) :
   simpa using Finset.prod_le_prod' (s := (Finset.univ : Finset (Fin 8))) (fun i _ => h i)
 
 /-- Probability of a reusable tuple under one uniform 256-bit digest, allowing
-the tuple's ten coordinates to come from different signatures at that address. -/
+the tuple's eight coordinates to come from different signatures at that address. -/
 theorem digest_probability (history : History) :
     Pr[fun a => covered history (parse a) | ($ᵗ BitVec 256)] =
       (∑ p : Position, ((∏ i, (revealed history p i).card) : ENNReal)) / 2^173 := by
@@ -62,7 +62,7 @@ theorem digest_probability (history : History) :
   norm_num [Fields, Position, Indices, Fintype.card_prod, Fintype.card_pi]
 
 /-- The density of this concrete reuse event is controlled by the sum of
-actual bucket occupancies to the tenth power, the moment used in the candidate bound. -/
+actual bucket occupancies to the eighth power, the moment used in the candidate bound. -/
 theorem digest_probability_le (history : History) :
     Pr[fun a => covered history (parse a) | ($ᵗ BitVec 256)] ≤
       (∑ p : Position, (((atPosition history p).length : ENNReal) ^ 8)) / 2^173 := by

@@ -171,8 +171,12 @@ theorem next_other (hash : Hash) (s : MachineState) (i : Fin 8) (addr : Word)
     fin_cases i <;> rfl
   have hs := ShrincsForsStoreAdvance.stored_other (ShrincsForsTreeAdvance.returned hash s i)
     addr (by rw [hr, hsub]; exact h0) (by rw [hr, hadd]; exact h1)
-  have hadv (t : MachineState) : (ShrincsForsStoreAdvance.advanced t).getMem addr = (ShrincsForsStoreAdvance.stored t).getMem addr := rfl
-  exact (hadv _).trans (hs.trans (tree hash s i addr ha))
+  have ht := tree hash s i addr ha
+  have hadv : ∀ t : MachineState, (ShrincsForsStoreAdvance.advanced t).getMem addr =
+      (ShrincsForsStoreAdvance.stored t).getMem addr := fun _ => rfl
+  rw [show ShrincsForsTreeAdvance.next hash s i =
+    ShrincsForsStoreAdvance.advanced (ShrincsForsTreeAdvance.returned hash s i) from rfl, hadv]
+  exact hs.trans ht
 
 end ShrincsGolfCandidate.ShrincsForsRootMemory
 #print axioms ShrincsGolfCandidate.ShrincsForsRootMemory.next_other

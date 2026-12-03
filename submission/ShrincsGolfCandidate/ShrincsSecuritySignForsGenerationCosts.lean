@@ -51,19 +51,19 @@ theorem loop (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n≤8) (hs : ∀ 
 open ShrincsSignForsRecovery (recovery afterGeneration)
 
 theorem entry (h : Hash) (s : MachineState) (fuel : Nat) :
-    1860602+calls h (execute ShrincsMachine.signImage (fuel+147328-(recovery h (afterGeneration h s)).steps) (ShrincsSignForsRecovery.result h s)) ≤ calls h (execute ShrincsMachine.signImage (fuel+1623364253) (ShrincsSignEntry.entry.toState s 4096)) := by
+    1860602+calls h (execute ShrincsMachine.signImage (fuel+147328-(recovery h (afterGeneration h s)).steps) (ShrincsSignForsRecovery.result h s)) ≤ calls h (execute ShrincsMachine.signImage (fuel+1623364073) (ShrincsSignEntry.entry.toState s 4096)) := by
   let f := fuel+149666
   let u := ShrincsSignMessageHashExecution.result h s
   let v := ShrincsSignForsEntry.result h s
   let w := afterGeneration h s
-  have hg := count_prefix h (ShrincsSignEntry.entry.toState s 4096) u 236089361 323508116 292355 287745 (f+1387123528+1698) (ShrincsSignMessageHashExecution.execute_entry h s 0) (by decide)
+  have hg := count_prefix h (ShrincsSignEntry.entry.toState s 4096) u 236089344 323508099 292355 287745 (f+1387123528+1535) (ShrincsSignMessageHashExecution.execute_entry h s 0) (by decide)
   rw [(ShrincsSignForsEntry.decode_steps h s).execute (f+1387123528),calls_map] at hg
   have ht := loop h 8 0 v (by decide) (fun _ => ShrincsSignForsGeneration.initialized _) f
   rw [ShrincsSignForsSigningLoop.costs.1] at ht
   change 1572720+calls h (execute ShrincsMachine.signImage f w) ≤ _ at ht
   rw [ShrincsSecuritySignForsCosts.recovered h w (ShrincsSignForsGeneration.result_pc h s) (ShrincsSignForsGeneration.result_stack h s) fuel] at ht
   have both := (Nat.add_le_add_left ht 287745).trans hg
-  rw [←Nat.add_assoc,←Nat.add_assoc,show f+1387123528+1698+236089361=fuel+1623364253 by change fuel+149666+1387123528+1698+236089361=fuel+1623364253; omega] at both
+  rw [←Nat.add_assoc,←Nat.add_assoc,show f+1387123528+1535+236089344=fuel+1623364073 by change fuel+149666+1387123528+1535+236089344=fuel+1623364073; omega] at both
   exact both
 end ShrincsGolfCandidate.ShrincsSecuritySignForsGenerationCosts
 #print axioms ShrincsGolfCandidate.ShrincsSecuritySignForsGenerationCosts.entry

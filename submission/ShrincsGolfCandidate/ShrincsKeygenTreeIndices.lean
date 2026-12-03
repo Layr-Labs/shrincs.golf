@@ -17,7 +17,7 @@ theorem widen_leaf (i : Nat) (hi : i < 512) :
   BitVec.setWidth_ofNat_of_le_of_lt (by decide) hi
 
 theorem widen_index (i : Nat) (hi : i < 512) :
-    (BitVec.ofNat 17 i).setWidth 64 = BitVec.ofNat 64 i :=
+    (BitVec.ofNat 19 i).setWidth 64 = BitVec.ofNat 64 i :=
   BitVec.setWidth_ofNat_of_le_of_lt (by decide) (by omega)
 
 theorem widen_height (n : Nat) (hn : n ≤ 9) :
@@ -55,9 +55,9 @@ theorem leaf_address (i : Nat) (hi : i < 512) :
 
 theorem parent_address (n i : Nat) (hn : n ≤ 9) (hi : i < 512) :
     SLHDSA.xmssNodeAdrs baseAddress n i =
-      ShrincsKeygenEncoding.address 2 0 (BitVec.ofNat 6 n) (BitVec.ofNat 17 i) := by
+      ShrincsKeygenEncoding.address 2 0 (BitVec.ofNat 6 n) (BitVec.ofNat 19 i) := by
   have hn' : n % 64 = n := Nat.mod_eq_of_lt (by omega)
-  have hi' : i % 131072 = i := Nat.mod_eq_of_lt (by omega)
+  have hi' : i % 524288 = i := Nat.mod_eq_of_lt (by omega)
   simp [SLHDSA.xmssNodeAdrs, SLHDSA.Adrs.setTypeAndClear, SLHDSA.Adrs.setTreeHeight,
     SLHDSA.Adrs.setTreeIndex, baseAddress, ShrincsKeygenEncoding.address, SLHDSA.AddrType.toCode, hn', hi']
 end ShrincsGolfCandidate.ShrincsKeygenTreeIndices

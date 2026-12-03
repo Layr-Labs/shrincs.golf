@@ -18,7 +18,7 @@ theorem packed_address (depth : Fin 16) (s : MachineState)
     (htree : s.getReg .x18 = tree.setWidth 64) (hleaf : s.getReg .x9 = leaf.setWidth 64)
     (hi : s.getReg .x8 = index.setWidth 64) :
     ShrincsKeygenChainQuery.packedAddress (calledView depth s) =
-      ShrincsBoundedAddress.addressBits19 0 tree 3 leaf 0 index := by
+      ShrincsBoundedAddress.addressBits 0 tree 3 leaf 0 index := by
   have h0 := address_word depth s ⟨0, by decide⟩
   have h1 := address_word depth s ⟨1, by decide⟩
   have h2 := address_word depth s ⟨2, by decide⟩
@@ -28,7 +28,7 @@ theorem packed_address (depth : Fin 16) (s : MachineState)
   norm_num [ShrincsKeygenChainQuery.low32, ShrincsKeygenChainQuery.high32,
     word0.res, word1.res, word2.res, word3.res, E.eval, BinOp.eval, UnOp.eval,
     wordResult, StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset,
-    shifted_reg, htree, hleaf, hi, ShrincsBoundedAddress.addressBits19]
+    shifted_reg, htree, hleaf, hi, ShrincsBoundedAddress.addressBits]
   try simp only [extractByte, extractWord32, replaceByte, replaceWord32]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
@@ -42,9 +42,9 @@ theorem query (depth : Fin 16) (s : MachineState)
     (hv : (calledView depth s).getMem 16770608#64 ++ (calledView depth s).getMem 16770600#64 = value) :
     hashInput ((ShrincsSignForsLeaf.leafFrame depth).toState s) =
       ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed
-        (ShrincsRawOracle.addressBytes (ShrincsBoundedAddress.address19 0 tree 3 leaf 0 index))
+        (ShrincsRawOracle.addressBytes (ShrincsBoundedAddress.address 0 tree 3 leaf 0 index))
         [ShrincsBytes.unpack value])) := by
-  rw [ShrincsSignForsLeafQuery.frame_query, ShrincsBoundedAddress.leaf_request19]
+  rw [ShrincsSignForsLeafQuery.frame_query, ShrincsBoundedAddress.leaf_request]
   rw [leafQuery, ShrincsKeygenChainQuery.chainQuery, hv,
     packed_address depth s tree leaf index htree hleaf hi]
 
@@ -54,7 +54,7 @@ theorem after_first_query (hash : Hash) (depth : Fin 16) (s : MachineState)
     (hi : s.getReg .x13 = index.setWidth 64) :
     hashInput ((ShrincsSignForsLeaf.leafFrame depth).toState (ShrincsSignForsLeaf.afterFirst hash depth s)) =
       ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed
-        (ShrincsRawOracle.addressBytes (ShrincsBoundedAddress.address19 0 tree 3 leaf 0 index))
+        (ShrincsRawOracle.addressBytes (ShrincsBoundedAddress.address 0 tree 3 leaf 0 index))
         [ShrincsBytes.unpack ((ShrincsSignForsLeaf.firstAnswer hash depth s).extractLsb' 0 128)])) :=
   query depth (ShrincsSignForsLeaf.afterFirst hash depth s) tree leaf index _
     ((ShrincsSignForsFirstValues.tree hash depth s).trans htree)

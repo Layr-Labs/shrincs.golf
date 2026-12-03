@@ -65,17 +65,17 @@ theorem returned_root (hash : Hash) (s : MachineState) (j : Fin 5) (layer : BitV
      hs.2.2.2.1.trans hf.2.2.2.2, hs.2.2.2.2.trans hf.1⟩
   have hm (p : Word) (hp : p.toNat < 6000) : u.getMem p = s.getMem p :=
     (ShrincsForsAuthInputMemory.preserves_input ShrincsSignXmssAuthSetup.setup.res (by shrincs_eval) t p hp).trans (low_memory hash s p hp)
-  have hi : u.getReg .x14 = (leaf.setWidth 17).setWidth 64 := by
+  have hi : u.getReg .x14 = (leaf.setWidth 19).setWidth 64 := by
     have h := (ShrincsSignXmssAuthSetup.loop_registers t).2.2.2.2.2.2.2.trans (hf.2.1.trans hk)
-    rw [BitVec.setWidth_setWidth (by decide : ¬(17 < 9 ∧ 17 < 64))]
+    rw [BitVec.setWidth_setWidth (by decide : ¬(19 < 9 ∧ 19 < 64))]
     exact h
-  have hr := ShrincsSignXmssRecoveryClimb.walk_root hash 9 u s base 0 layer tree (leaf.setWidth 17) (by decide)
+  have hr := ShrincsSignXmssRecoveryClimb.walk_root hash 9 u s base 0 layer tree (leaf.setWidth 19) (by decide)
     (ShrincsSignXmssAuthInvariant.setup_invariant base t (ShrincsSignXmssRecovery.called_pointer hash s j hb))
     (by have := j.isLt; dsimp [base]; omega) hp hi hm
   have hx := ShrincsSignAuthExit.preserved_node (trace hash s).state
   have hn : currentNode (result hash s) = _ := (congrArg₂ BitVec.append hx.2 hx.1).trans hr
   rw [hn, ShrincsXmssAuthRefinement.climb_eq, ShrincsAuthClimbReference.xmss_recovery hash layer tree _ 9 (by decide),
-    ShrincsAuthClimbReference.path_eq_ofFn, BitVec.toNat_setWidth_of_le (by decide : 9 ≤ 17)]
+    ShrincsAuthClimbReference.path_eq_ofFn, BitVec.toNat_setWidth_of_le (by decide : 9 ≤ 19)]
   have he : currentNode u = currentNode t := rfl
   rw [he,called_node]
   rfl

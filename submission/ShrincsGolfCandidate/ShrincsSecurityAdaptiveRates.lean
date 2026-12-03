@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.ShrincsSecurityOccupancyConcentration
 import ShrincsGolfCandidate.ShrincsSecurityDomainRates
+import ShrincsGolfCandidate.ShrincsSecurityProgrammedCoverage
 
 /-! Conditional rate accounting over the actual signing tape, allowing
 adaptive domain selection. One reserved honest call covers the excess tail. -/

@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.ShrincsForsAuthInvariant
 
-/-! The compiled authentication loop as thirteen explicit oracle queries.
+/-! The compiled authentication loop as sixteen explicit oracle queries.
 Remaining interpreter fuel and all charges are retained in the continuation.
 -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthLoop
@@ -14,18 +14,18 @@ def run : Nat → Nat → MachineState → OracleComp HashSpec Execution
   | 0, fuel, s => execute ShrincsMachine.verifyImage fuel s
   | n+1, fuel, s => do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsForsAuthHashFrame.pairQuery (selected s))
-      (fun r : Execution => r.charge (cost s + 560) 1) <$>
-        run n (fuel - (261 + cost s)) (afterIteration s answer)
+      (fun r : Execution => r.charge (cost s + 559) 1) <$>
+        run n (fuel - (260 + cost s)) (afterIteration s answer)
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 5600)
-    (hsp : s.getReg .x2 = 16776000) : ShrincsForsAuthLoad.entry.toState s 5600 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 5244)
+    (hsp : s.getReg .x2 = 16776000) : ShrincsForsAuthLoad.entry.toState s 5244 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [ShrincsForsAuthLoad.entry, SymState.toState, SymState.init,
       RegFile.init, RegFile.get, RegFile.set, E.eval, MachineState.getReg]
   · exact hp.symm
 
-theorem cost_bounds (s : MachineState) : 123 ≤ cost s ∧ cost s ≤ 124 := by
+theorem cost_bounds (s : MachineState) : 14 ≤ cost s ∧ cost s ≤ 15 := by
   unfold cost
   split <;> omega
 
@@ -41,15 +41,15 @@ theorem execute_loop (n fuel base level : Nat) (s : MachineState)
       have hl : level < 16 := by omega
       have hs := safe_at_level base level s hl hinv hsize halign
       have hc := cost_bounds s
-      have hp : s.pc = 5600 := by simpa [show level ≠ 16 by omega] using hinv.pc
-      have hsplit : fuel - (261 + cost s) + 261 + cost s = fuel := by omega
-      have hone := execute_iteration s hs.1 hs.2 (fuel - (261 + cost s))
+      have hp : s.pc = 5244 := by simpa [show level ≠ 16 by omega] using hinv.pc
+      have hsplit : fuel - (260 + cost s) + 260 + cost s = fuel := by omega
+      have hone := execute_iteration s hs.1 hs.2 (fuel - (260 + cost s))
       rw [entry_eq s hp hinv.stack, hsplit] at hone
       rw [hone]
       unfold run
       congr 1
       funext answer
-      rw [ih (fuel - (261 + cost s)) (level+1) (afterIteration s answer)
+      rw [ih (fuel - (260 + cost s)) (level+1) (afterIteration s answer)
         (by omega) (by omega) (next_invariant base level s answer hl hinv)]
 
 theorem execute_thirteen (fuel base : Nat) (s : MachineState)

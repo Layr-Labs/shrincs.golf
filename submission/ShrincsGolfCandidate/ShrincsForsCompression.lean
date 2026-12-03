@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.ShrincsKeygenCompressPayload
 import ShrincsGolfCandidate.ShrincsForsRootsHash
 import ShrincsGolfCandidate.ShrincsBoundedAddress
 
-/-! The final FORS hash compresses the ten recovered roots in their original order. -/
+/-! The final FORS hash compresses the eight recovered roots in their original order. -/
 namespace ShrincsGolfCandidate.ShrincsForsCompression
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
 open ShrincsForsAuthRoot (inputNode)

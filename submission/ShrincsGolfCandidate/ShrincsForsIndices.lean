@@ -50,12 +50,12 @@ private theorem index_read (i : Fin 4) :
   | exact congrArg (fun e => some (e, ([] : List Oblig))) index3
 
 theorem after_words (s : MachineState) (a : BitVec 256) (i : Fin 4) :
-    (afterDigest s a).getMem (BitVec.ofNat 64 (16776304 + 8 * i.val)) =
+    (afterDigest s a).getMem (BitVec.ofNat 64 (16777064 + 8 * i.val)) =
       a.extractLsb' (64 * i.val) 64 := by
-  change ((((ShrincsVerifyEntry.prepare.res.toState s).setMem 16776304#64
-    (a.extractLsb' 0 64)).setMem 16776312#64 (a.extractLsb' 64 64)).setMem
-    16776320#64 (a.extractLsb' 128 64) |>.setMem
-    16776328#64 (a.extractLsb' 192 64)).getMem _ = _
+  change ((((ShrincsVerifyEntry.prepare.res.toState s).setMem 16777064#64
+    (a.extractLsb' 0 64)).setMem 16777072#64 (a.extractLsb' 64 64)).setMem
+    16777080#64 (a.extractLsb' 128 64) |>.setMem
+    16777088#64 (a.extractLsb' 192 64)).getMem _ = _
   fin_cases i <;> simp
 
 /-- Each machine word contains two consecutive, zero-extended 16-bit indices. -/
@@ -68,10 +68,10 @@ theorem index_words (s : MachineState) (a : BitVec 256) (i : Fin 4) :
   change (decodeDigest.res.toState (afterDigest s a)).getMem
     (BitVec.ofNat 64 (16776304 + 8 * i.val)) = (indexExpr i).eval (afterDigest s a) at h
   rw [h]
-  have h0 : (afterDigest s a).getMem 16776304#64 = a.extractLsb' 0 64 := after_words s a ⟨0, by decide⟩
-  have h1 : (afterDigest s a).getMem 16776312#64 = a.extractLsb' 64 64 := after_words s a ⟨1, by decide⟩
-  have h2 : (afterDigest s a).getMem 16776320#64 = a.extractLsb' 128 64 := after_words s a ⟨2, by decide⟩
-  have h3 : (afterDigest s a).getMem 16776328#64 = a.extractLsb' 192 64 := after_words s a ⟨3, by decide⟩
+  have h0 : (afterDigest s a).getMem 16777064#64 = a.extractLsb' 0 64 := after_words s a ⟨0, by decide⟩
+  have h1 : (afterDigest s a).getMem 16777072#64 = a.extractLsb' 64 64 := after_words s a ⟨1, by decide⟩
+  have h2 : (afterDigest s a).getMem 16777080#64 = a.extractLsb' 128 64 := after_words s a ⟨2, by decide⟩
+  have h3 : (afterDigest s a).getMem 16777088#64 = a.extractLsb' 192 64 := after_words s a ⟨3, by decide⟩
   fin_cases i <;>
     norm_num [indexExpr, index0.res, index1.res, index2.res, index3.res,
       E.eval, BinOp.eval, UnOp.eval, wordResult, StoreKind.merge, LoadKind.fromWord,

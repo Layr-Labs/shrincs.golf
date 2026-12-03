@@ -10,13 +10,13 @@ set_option maxHeartbeats 2000000
 def entry (i : Fin 35) : SymState :=
   let regs := (RegFile.init.set .x2 (.c 16776288)).set .x22 (.c 16776344)
   { SymState.init with regs := regs.set .x19 (.c (BitVec.ofNat 64 i.val)) }
-shrincs_block firstLoad := pathRun {} ShrincsMachine.verifyImage 5096 10 5064 (entry ⟨0, by decide⟩)
+shrincs_block firstLoad := pathRun {} ShrincsMachine.verifyImage 4976 10 4944 (entry ⟨0, by decide⟩)
 
 def result (i : Fin 35) : Result :=
-  (pathRun {} ShrincsMachine.verifyImage 5096 10 5064 (entry i)).getD firstLoad.res
+  (pathRun {} ShrincsMachine.verifyImage 4976 10 4944 (entry i)).getD firstLoad.res
 
 theorem computed (i : Fin 35) :
-    pathRun {} ShrincsMachine.verifyImage 5096 10 5064 (entry i) = some (result i) := by
+    pathRun {} ShrincsMachine.verifyImage 4976 10 4944 (entry i) = some (result i) := by
   fin_cases i <;> rfl
 
 theorem obligation_list (i : Fin 35) : (result i).st.obl =
@@ -38,15 +38,15 @@ theorem obligations (s : MachineState) (i : Fin 35)
 
 theorem load_steps (s : MachineState) (i : Fin 35)
     (hb : (s.getReg .x27).toNat+560 ≤ 6000) (ha : (s.getReg .x27).toNat % 8 = 0) :
-    Steps ShrincsMachine.verifyImage ((entry i).toState s 5064) 8 8 ((result i).toState s) := by
-  have h := (pathRun_sound {} ShrincsMachine.verifyImage 5096 s _ _ _ _ (computed i)
+    Steps ShrincsMachine.verifyImage ((entry i).toState s 4944) 8 8 ((result i).toState s) := by
+  have h := (pathRun_sound {} ShrincsMachine.verifyImage 4976 s _ _ _ _ (computed i)
     ((Oblig.all_iff s _).mp (obligations s i hb ha))).1
   have hn : (result i).steps = 8 ∧ (result i).cycles = 8 := by fin_cases i <;> exact ⟨rfl, rfl⟩
   rw [hn.1, hn.2] at h
   exact h
 
 theorem parameters (s : MachineState) (i : Fin 35) :
-    ((result i).toState s).pc = 5096 ∧
+    ((result i).toState s).pc = 4976 ∧
     ((result i).toState s).getReg .x19 = BitVec.ofNat 64 i.val ∧
     ((result i).toState s).getReg .x21 = BitVec.ofNat 64 (16*i.val) ∧
     ((result i).toState s).getReg .x22 = 16776344 ∧

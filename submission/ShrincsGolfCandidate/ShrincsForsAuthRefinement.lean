@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.ShrincsAuthClimbReference
 
 /-! The compiled FORS authentication routine recovers the canonical root
-from all thirteen loaded sibling nodes. -/
+from all sixteen loaded sibling nodes. -/
 namespace ShrincsGolfCandidate.ShrincsForsAuthRefinement
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsAuthStep (currentNode)

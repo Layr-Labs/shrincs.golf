@@ -18,7 +18,7 @@ def walk : Nat → MachineState → OracleComp HashSpec Trace
   | n+1, s => do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsForsAuthHashFrame.pairQuery (selected s))
       let rest ← walk n (afterIteration s answer)
-      pure ⟨rest.state, 261 + cost s + rest.steps, cost s + 560 + rest.cycles⟩
+      pure ⟨rest.state, 260 + cost s + rest.steps, cost s + 559 + rest.cycles⟩
 
 /-- The loop charges exactly one compression per iteration, plus its ordinary work. -/
 theorem run_eq_walk (n fuel : Nat) (s : MachineState) :
@@ -64,7 +64,7 @@ theorem walk_invariant (hash : Hash) (n base level : Nat) (s : MachineState)
       have ht := ih (level+1) (afterIteration s answer) (by omega) hs
       simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using ht
 
-/-- All thirteen compiled iterations, with their total charges separated from
+/-- All sixteen compiled iterations, with their total charges separated from
 an arbitrary continuation at the authentication-loop exit. -/
 theorem execute_thirteen_trace (fuel base : Nat) (s : MachineState)
     (hfuel : 17536 ≤ fuel) (hsize : base+256 ≤ 6000) (halign : base % 8 = 0)
@@ -77,7 +77,7 @@ theorem execute_thirteen_trace (fuel base : Nat) (s : MachineState)
 
 theorem thirteen_trace_exit (hash : Hash) (base : Nat) (s : MachineState)
     (hinv : ShrincsForsAuthInvariant.Invariant base 0 s) :
-    (evalWithAnswerFn hash (walk 16 s)).state.pc = 6096 :=
+    (evalWithAnswerFn hash (walk 16 s)).state.pc = 5304 :=
   (ShrincsForsAuthInvariant.finished base _
     (walk_invariant hash 16 base 0 s (by decide) hinv)).1
 

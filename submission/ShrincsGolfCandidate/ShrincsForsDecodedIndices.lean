@@ -5,7 +5,7 @@ namespace ShrincsGolfCandidate.ShrincsForsDecodedIndices
 open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 open ShrincsForsIndices (indexBits)
 set_option backward.isDefEq.respectTransparency false
-set_option maxRecDepth 65536
+set_option maxRecDepth 8192
 set_option maxHeartbeats 300000
 
 theorem index_bound (a : BitVec 256) (i : Fin 8) : (indexBits a i).toNat < 65536 := by

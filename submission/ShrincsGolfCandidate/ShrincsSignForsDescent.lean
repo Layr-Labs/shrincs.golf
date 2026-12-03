@@ -13,61 +13,61 @@ def entry (depth height : Fin 16) : SymState :=
   let regs := RegFile.init.set .x2 (.c (BitVec.ofNat 64 (nodeStack depth)))
   { SymState.init with regs := regs.set .x12 (.c (BitVec.ofNat 64 height.val)) }
 
-shrincs_block firstPrologue := pathRun {} ShrincsMachine.signImage 6052 20 6000 (entry 0 0)
+shrincs_block firstPrologue := pathRun {} ShrincsMachine.signImage 5892 20 5840 (entry 0 0)
 def prologue (depth height : Fin 16) : Result :=
-  (pathRun {} ShrincsMachine.signImage 6052 20 6000 (entry depth height)).getD firstPrologue.res
+  (pathRun {} ShrincsMachine.signImage 5892 20 5840 (entry depth height)).getD firstPrologue.res
 
 theorem prologue_computed (depth height : Fin 16) :
-    pathRun {} ShrincsMachine.signImage 6052 20 6000 (entry depth height) =
+    pathRun {} ShrincsMachine.signImage 5892 20 5840 (entry depth height) =
       some (prologue depth height) := by
   fin_cases depth <;> fin_cases height <;> rfl
 
 theorem prologue_steps (s : MachineState) (depth height : Fin 16) :
-    Steps ShrincsMachine.signImage ((entry depth height).toState s 6000) 13 13
+    Steps ShrincsMachine.signImage ((entry depth height).toState s 5840) 13 13
       ((prologue depth height).toState s) := by
-  have h := (pathRun_sound {} ShrincsMachine.signImage 6052 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.signImage 5892 s _ _ _ _
     (prologue_computed depth height) ((Oblig.all_iff s (prologue depth height).st.obl).mp
       (by fin_cases depth <;> fin_cases height <;> exact True.intro))).1
   have counts : (prologue depth height).steps = 13 ∧ (prologue depth height).cycles = 13 := by
     fin_cases depth <;> fin_cases height <;> exact ⟨rfl,rfl⟩
   exact h.of_eq counts.1 counts.2
 
-shrincs_block firstLeft := pathRun {} ShrincsMachine.signImage 6000 20 6052 (prologue 0 1).st
+shrincs_block firstLeft := pathRun {} ShrincsMachine.signImage 5840 20 5892 (prologue 0 1).st
 
 def left (depth : Fin 16) (height : Fin 15) : Result :=
-  (pathRun {} ShrincsMachine.signImage 6000 20 6052
+  (pathRun {} ShrincsMachine.signImage 5840 20 5892
     (prologue depth ⟨height.val+1,by omega⟩).st).getD firstLeft.res
 
 theorem left_computed (depth : Fin 16) (height : Fin 15) :
-    pathRun {} ShrincsMachine.signImage 6000 20 6052
+    pathRun {} ShrincsMachine.signImage 5840 20 5892
       (prologue depth ⟨height.val+1,by omega⟩).st = some (left depth height) := by
   fin_cases depth <;> fin_cases height <;> rfl
 
 theorem left_steps (s : MachineState) (depth : Fin 16) (height : Fin 15) :
     Steps ShrincsMachine.signImage ((prologue depth ⟨height.val+1,by omega⟩).toState s)
       10 10 ((left depth height).toState s) := by
-  have h := (pathRun_sound {} ShrincsMachine.signImage 6000 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.signImage 5840 s _ _ _ _
     (left_computed depth height) ((Oblig.all_iff s (left depth height).st.obl).mp
       (by fin_cases depth <;> fin_cases height <;> exact True.intro))).1
   have counts : (left depth height).steps = 10 ∧ (left depth height).cycles = 10 := by
     fin_cases depth <;> fin_cases height <;> exact ⟨rfl,rfl⟩
-  have hp : (prologue depth ⟨height.val+1,by omega⟩).pc = .c 6052 := by
+  have hp : (prologue depth ⟨height.val+1,by omega⟩).pc = .c 5892 := by
     fin_cases depth <;> fin_cases height <;> rfl
   simpa only [Result.toState, hp, E.eval] using h.of_eq counts.1 counts.2
 
 theorem descent_steps (s : MachineState) (depth : Fin 16) (height : Fin 15) :
-    Steps ShrincsMachine.signImage ((entry depth ⟨height.val+1,by omega⟩).toState s 6000)
+    Steps ShrincsMachine.signImage ((entry depth ⟨height.val+1,by omega⟩).toState s 5840)
       23 23 ((left depth height).toState s) :=
   (prologue_steps s depth ⟨height.val+1,by omega⟩).trans (left_steps s depth height)
 
 theorem child_arguments (s : MachineState) (depth : Fin 16) (height : Fin 15) :
-    ((left depth height).toState s).pc = 6000 ∧
+    ((left depth height).toState s).pc = 5840 ∧
     ((left depth height).toState s).getReg .x10 = s.getReg .x10 ∧
     ((left depth height).toState s).getReg .x11 = s.getReg .x11 ∧
     ((left depth height).toState s).getReg .x12 = BitVec.ofNat 64 height.val ∧
     ((left depth height).toState s).getReg .x13 = ((s.getReg .x13).setWidth 32 <<< 1).signExtend 64 ∧
     ((left depth height).toState s).getReg .x2 = BitVec.ofNat 64 (nodeStack depth-208) ∧
-    ((left depth height).toState s).getReg .x1 = 6092 ∧
+    ((left depth height).toState s).getReg .x1 = 5932 ∧
     ((left depth height).toState s).getReg .x20 = BitVec.ofNat 64 height.val := by
   fin_cases depth <;> fin_cases height <;> exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 

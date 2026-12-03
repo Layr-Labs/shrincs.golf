@@ -7,9 +7,9 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
-def entry (tree : Fin 8) : SymState :=
+def entry (tree : Fin 10) : SymState :=
   let regs := RegFile.init.set .x2 (.c 16776128)
-  let regs := regs.set .x18 (.c (BitVec.ofNat 64 (240+272*tree.val)))
+  let regs := regs.set .x18 (.c (BitVec.ofNat 64 (240+224*tree.val)))
   let regs := regs.set .x21 (.c (BitVec.ofNat 64 (4*tree.val)))
   let regs := regs.set .x23 (.c 16776208)
   { SymState.init with regs := regs.set .x24 (.c 3) }
@@ -22,8 +22,10 @@ shrincs_block frame4 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 4
 shrincs_block frame5 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 5)
 shrincs_block frame6 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 6)
 shrincs_block frame7 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 7)
+shrincs_block frame8 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 8)
+shrincs_block frame9 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 9)
 
-def frame (tree : Fin 8) : Result :=
+def frame (tree : Fin 10) : Result :=
   match tree.val with
   | 0 => frame0.res
   | 1 => frame1.res
@@ -32,9 +34,11 @@ def frame (tree : Fin 8) : Result :=
   | 4 => frame4.res
   | 5 => frame5.res
   | 6 => frame6.res
-  | _ => frame7.res
+  | 7 => frame7.res
+  | 8 => frame8.res
+  | _ => frame9.res
 
-theorem computed (tree : Fin 8) :
+theorem computed (tree : Fin 10) :
     pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry tree) = some (frame tree) := by
   fin_cases tree
   · exact frame0
@@ -45,8 +49,10 @@ theorem computed (tree : Fin 8) :
   · exact frame5
   · exact frame6
   · exact frame7
+  · exact frame8
+  · exact frame9
 
-theorem frame_steps (tree : Fin 8) (s : MachineState) :
+theorem frame_steps (tree : Fin 10) (s : MachineState) :
     Steps ShrincsMachine.signImage ((entry tree).toState s 4992) 595 595 ((frame tree).toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _ (computed tree)
     ((Oblig.all_iff s (frame tree).st.obl).mp (by fin_cases tree <;> exact True.intro))).1
@@ -54,7 +60,7 @@ theorem frame_steps (tree : Fin 8) (s : MachineState) :
     fin_cases tree <;> exact ⟨rfl,rfl⟩
   exact h.of_eq counts.1 counts.2
 
-theorem frame_fetch (tree : Fin 8) (s : MachineState) :
+theorem frame_fetch (tree : Fin 10) (s : MachineState) :
     fetch ShrincsMachine.signImage ((frame tree).toState s) = some (.base .ECALL) := by
   apply (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _ (computed tree)
     ((Oblig.all_iff s (frame tree).st.obl).mp (by fin_cases tree <;> exact True.intro))).2.2
@@ -70,7 +76,7 @@ theorem return_steps (s : MachineState) :
   (pathRun_sound {} ShrincsMachine.signImage 7096 s _ _ _ _ returnFrame
     (by simp [returnFrame.res, Oblig.holds])).1
 
-def returned (tree : Fin 8) (s : MachineState) (answer : BitVec 256) : MachineState :=
+def returned (tree : Fin 10) (s : MachineState) (answer : BitVec 256) : MachineState :=
   returnFrame.res.toState (writeHash ((frame tree).toState s) answer)
 
 private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6624)
@@ -80,7 +86,7 @@ private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6624)
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
-theorem execute_leaf (tree : Fin 8) (s : MachineState) (fuel : Nat) :
+theorem execute_leaf (tree : Fin 10) (s : MachineState) (fuel : Nat) :
     execute ShrincsMachine.signImage (fuel+815) ((entry tree).toState s 4992) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput ((frame tree).toState s))
       (fun r : Execution => r.charge 1114 1) <$>
@@ -109,12 +115,12 @@ theorem execute_leaf (tree : Fin 8) (s : MachineState) (fuel : Nat) :
   simp only [charge_charge]
   rfl
 
-theorem returned_arguments (tree : Fin 8) (s : MachineState) (answer : BitVec 256) :
+theorem returned_arguments (tree : Fin 10) (s : MachineState) (answer : BitVec 256) :
     (returned tree s answer).pc = 7096 ∧
     (returned tree s answer).getReg .x2 = 16776128 ∧
     (returned tree s answer).getReg .x1 = 5088 ∧
-    (returned tree s answer).getReg .x13 = 16 ∧
-    (returned tree s answer).getReg .x12 = BitVec.ofNat 64 (256+272*tree.val) := by
+    (returned tree s answer).getReg .x13 = 13 ∧
+    (returned tree s answer).getReg .x12 = BitVec.ofNat 64 (256+224*tree.val) := by
   fin_cases tree <;> exact ⟨rfl,rfl,rfl,rfl,rfl⟩
 
 end ShrincsGolfCandidate.ShrincsSignForsRecoveryLeaf

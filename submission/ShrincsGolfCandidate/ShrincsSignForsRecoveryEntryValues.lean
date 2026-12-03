@@ -19,7 +19,7 @@ theorem carried (hash : Hash) (n j : Nat) (s : MachineState) (a : BitVec 256) (h
     rw [run]
     split
     · rename_i hj
-      let i : Fin 8 := ⟨j,hj⟩
+      let i : Fin 10 := ⟨j,hj⟩
       have h := ih (j+1) (ShrincsSignForsSigningIteration.result hash i s) (after_store hash i s a ht)
       have hr := registers hash i s
       exact ⟨h.1.trans hr.1,h.2.1.trans hr.2,h.2.2⟩

@@ -24,7 +24,7 @@ theorem execute_layer (hash : Hash) (s : MachineState) (hp : s.pc = 4784)
   have hw := (ShrincsWotsFirstLayerChains.trace_bounds hash s).1
   rw [show fuel+9915+424165-(ShrincsWotsFirstLayerChains.trace hash s).steps =
     (fuel+424165-(ShrincsWotsFirstLayerChains.trace hash s).steps)+9915 by omega]
-  rw [ShrincsXmssAuthExecution.execute_auth hash _ 2416 _
+  rw [ShrincsXmssAuthExecution.execute_auth hash _ 2480 _
     (ShrincsWotsCompressExecution.result_pc hash s) (ShrincsWotsSignaturePointer.first_stack hash s)
     (ShrincsWotsSignaturePointer.first_pointer hash s) (by decide) (by decide), charge_charge]
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
@@ -40,7 +40,7 @@ theorem execute_layer (hash : Hash) (s : MachineState) (hp : s.pc = 4784)
       (ShrincsXmssAuthExecution.trace hash (ShrincsWotsCompressExecution.firstResult hash s)).cycles by omega]
 
 theorem returned_pc (hash : Hash) (s : MachineState) : (returned hash s).pc = 4904 :=
-  ShrincsXmssAuthExecution.returned_pc hash _ 2416 (ShrincsWotsSignaturePointer.first_pointer hash s)
+  ShrincsXmssAuthExecution.returned_pc hash _ 2480 (ShrincsWotsSignaturePointer.first_pointer hash s)
 
 theorem bounds (hash : Hash) (s : MachineState) :
     let w := ShrincsWotsFirstLayerChains.trace hash s

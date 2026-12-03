@@ -14,7 +14,7 @@ def inputNode (input : MachineState) (base level : Nat) : Bytes 16 :=
     input.getMem (BitVec.ofNat 64 (base + 16*level))
 
 def nodeRequest (tree : BitVec 36) (leaf : BitVec 9) (level : Nat)
-    (index : BitVec 19) (node sibling : Bytes 16) : ShrincsRawOracle.TypedRequest :=
+    (index : BitVec 17) (node sibling : Bytes 16) : ShrincsRawOracle.TypedRequest :=
   .publicHash (.thash ShrincsMachine.publicSeed
     (ShrincsRawOracle.addressBytes (ShrincsForsNodeAddress.nodeAddress tree leaf
       (BitVec.ofNat 6 (level+1)) (index >>> 1)))
@@ -23,7 +23,7 @@ def nodeRequest (tree : BitVec 36) (leaf : BitVec 9) (level : Nat)
      else [ShrincsBytes.unpack sibling, ShrincsBytes.unpack node]))
 
 def climb (tree : BitVec 36) (leaf : BitVec 9) (siblings : Nat → Bytes 16) :
-    Nat → Nat → BitVec 19 → Bytes 16 → OracleComp HashSpec (Bytes 16)
+    Nat → Nat → BitVec 17 → Bytes 16 → OracleComp HashSpec (Bytes 16)
   | 0, _, _, node => pure node
   | n+1, level, index, node => do
       let answer ← OracleSpec.query (spec := HashSpec)
@@ -31,7 +31,7 @@ def climb (tree : BitVec 36) (leaf : BitVec 9) (siblings : Nat → Bytes 16) :
       climb tree leaf siblings n (level+1) (index >>> 1) (answer.extractLsb' 0 128)
 
 theorem sibling_eq (s input : MachineState) (base level : Nat)
-    (h : Invariant base level s) (hl : level < 16) (hb : base + 256 ≤ 6000)
+    (h : Invariant base level s) (hl : level < 13) (hb : base + 208 ≤ 6000)
     (hm : ∀ a : Word, a.toNat < 6000 → s.getMem a = input.getMem a) :
     siblingNode s = inputNode input base level := by
   unfold siblingNode inputNode
@@ -44,8 +44,8 @@ theorem sibling_eq (s input : MachineState) (base level : Nat)
     hm _ (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)]
 
 theorem query_for_level (s input : MachineState) (base level : Nat)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
-    (h : Invariant base level s) (hl : level < 16) (hb : base+256 ≤ 6000)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+    (h : Invariant base level s) (hl : level < 13) (hb : base+208 ≤ 6000)
     (hp : Parameters s tree leaf) (hi : s.getReg .x14 = index.setWidth 64)
     (hm : ∀ a : Word, a.toNat < 6000 → s.getMem a = input.getMem a) :
     ShrincsForsAuthHashFrame.pairQuery (ShrincsForsAuthSelect.selected s) =
@@ -60,8 +60,8 @@ theorem query_for_level (s input : MachineState) (base level : Nat)
   simp only [typedRequest, children, nodeRequest, hi, sibling_eq s input base level h hl hb hm]
 
 theorem walk_root (hash : Hash) (n : Nat) (s input : MachineState) (base level : Nat)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
-    (hlen : level+n ≤ 16) (h : Invariant base level s) (hb : base+256 ≤ 6000)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+    (hlen : level+n ≤ 13) (h : Invariant base level s) (hb : base+208 ≤ 6000)
     (hp : Parameters s tree leaf) (hi : s.getReg .x14 = index.setWidth 64)
     (hm : ∀ a : Word, a.toNat < 6000 → s.getMem a = input.getMem a) :
     currentNode (evalWithAnswerFn hash (walk n s)).state =
@@ -88,12 +88,12 @@ theorem walk_root (hash : Hash) (n : Nat) (s input : MachineState) (base level :
     exact hr
 
 theorem thirteen_root (hash : Hash) (s : MachineState) (base : Nat)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
-    (h : Invariant base 0 s) (hb : base+256 ≤ 6000)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+    (h : Invariant base 0 s) (hb : base+208 ≤ 6000)
     (hp : Parameters s tree leaf) (hi : s.getReg .x14 = index.setWidth 64) :
-    currentNode (evalWithAnswerFn hash (walk 16 s)).state =
-      evalWithAnswerFn hash (climb tree leaf (inputNode s base) 16 0 index (currentNode s)) :=
-  walk_root hash 16 s s base 0 tree leaf index (by decide) h hb hp hi (fun _ _ => rfl)
+    currentNode (evalWithAnswerFn hash (walk 13 s)).state =
+      evalWithAnswerFn hash (climb tree leaf (inputNode s base) 13 0 index (currentNode s)) :=
+  walk_root hash 13 s s base 0 tree leaf index (by decide) h hb hp hi (fun _ _ => rfl)
 
 end ShrincsGolfCandidate.ShrincsForsAuthRoot
 #print axioms ShrincsGolfCandidate.ShrincsForsAuthRoot.query_for_level

@@ -35,7 +35,7 @@ theorem setup_tree (s : MachineState) :
 theorem setup_leaf (s : MachineState) :
     (ShrincsForsLoopSetup.setup.res.toState s).getReg .x9 = s.getReg .x9 := rfl
 
-theorem start_tree (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5712) :
+theorem start_tree (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5776) :
     (loopStart hash message pk bits).getReg .x8 =
       (treeBits (digestAnswer hash message pk bits)).setWidth 64 := by
   rw [loopStart, setup_tree, tree_word]
@@ -47,7 +47,7 @@ theorem start_tree (hash : Hash) (message : Message) (pk : PublicKey) (bits : By
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
   exact (ShrincsDigestPosition.positions_after _ _).1
 
-theorem start_leaf (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5712) :
+theorem start_leaf (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5776) :
     (loopStart hash message pk bits).getReg .x9 =
       (leafBits (digestAnswer hash message pk bits)).setWidth 64 := by
   rw [loopStart, setup_leaf, leaf_word]
@@ -59,7 +59,7 @@ theorem start_leaf (hash : Hash) (message : Message) (pk : PublicKey) (bits : By
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
   exact (ShrincsDigestPosition.positions_after _ _).2
 
-theorem loaded_signatures (message : Message) (pk : PublicKey) (bits : Bytes 5712) :
+theorem loaded_signatures (message : Message) (pk : PublicKey) (bits : Bytes 5776) :
     signatureVector (ShrincsLoadedInputs.loaded message pk bits) =
       (ShrincsSignatureSlices.decode bits).fors := by
   apply Vector.ext
@@ -67,7 +67,7 @@ theorem loaded_signatures (message : Message) (pk : PublicKey) (bits : Bytes 571
   simp only [signatureVector, Vector.getElem_ofFn]
   exact ShrincsSignatureMemory.fors_loaded message pk bits ⟨i, hi⟩
 
-theorem loaded_values (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5712) :
+theorem loaded_values (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5776) :
     ShrincsForsRecoveredRoots.Values hash (ShrincsLoadedInputs.loaded message pk bits)
       (digestAnswer hash message pk bits) (treeBits (digestAnswer hash message pk bits))
       (leafBits (digestAnswer hash message pk bits)) 0 (loopStart hash message pk bits) :=
@@ -76,7 +76,7 @@ theorem loaded_values (hash : Hash) (message : Message) (pk : PublicKey) (bits :
     ShrincsForsInputMemory.loop_start_input hash message pk bits,
     fun _ h => (Nat.not_lt_zero _ h).elim⟩
 
-theorem loaded_root (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5712) :
+theorem loaded_root (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5776) :
     ShrincsBytes.unpack (currentNode (ShrincsForsExecution.result hash (loopStart hash message pk bits))) =
       SLHDSA.forsPkFromSig (publicPrimitives hash) (ShrincsSignatureSlices.decode bits).fors
         (digestParts (digestAnswer hash message pk bits)).md.toList ShrincsMachine.publicSeed
@@ -104,14 +104,14 @@ theorem compressed_leaf (s : MachineState) (a : BitVec 256) :
     (ShrincsForsRootsReturn.returned (ShrincsForsCompression.called s) a).getReg .x9 = s.getReg .x9 :=
   (returned_leaf _ a).trans rfl
 
-theorem result_position (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5712) :
+theorem result_position (hash : Hash) (message : Message) (pk : PublicKey) (bits : Bytes 5776) :
     (ShrincsForsExecution.result hash (loopStart hash message pk bits)).getReg .x8 =
       BitVec.ofNat 64 (digestParts (digestAnswer hash message pk bits)).idxTree.val ∧
     (ShrincsForsExecution.result hash (loopStart hash message pk bits)).getReg .x9 =
       BitVec.ofNat 64 (digestParts (digestAnswer hash message pk bits)).idxLeaf.val := by
   have hv := ShrincsForsRecoveredRoots.loop_values hash (ShrincsLoadedInputs.loaded message pk bits)
     (digestAnswer hash message pk bits) (treeBits (digestAnswer hash message pk bits))
-    (leafBits (digestAnswer hash message pk bits)) 8 0 (loopStart hash message pk bits)
+    (leafBits (digestAnswer hash message pk bits)) 10 0 (loopStart hash message pk bits)
     (by decide) (loaded_values hash message pk bits)
   constructor
   · exact (compressed_tree _ _).trans (hv.treeReg.trans (tree_word _))

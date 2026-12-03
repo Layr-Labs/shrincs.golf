@@ -12,11 +12,11 @@ set_option maxRecDepth 10000
 set_option exponentiation.threshold 1024
 set_option linter.constructorNameAsVariable false
 
-noncomputable def surplus (h : History) : ENNReal := (clipped h : ENNReal) / 2^173
+noncomputable def surplus (h : History) : ENNReal := (clipped h : ENNReal) / 2^175
 noncomputable def rate (h : History) (q : Query) : ENNReal := keyRate q + advanceRate q +
     (if tag q = 3 then ShrincsSecurityProgrammedCoverage.density h else 0) + bindingRate q
 
-private theorem four : ((2^45:Nat):ENNReal)/2^173 = ((2:ENNReal)^128)⁻¹ := by
+private theorem four : ((4*2^45:Nat):ENNReal)/2^175 = ((2:ENNReal)^128)⁻¹ := by
   apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
   norm_num
 
@@ -26,11 +26,11 @@ private theorem twice : ((2:ENNReal)^128)⁻¹ + ((2:ENNReal)^128)⁻¹ = ((2:EN
   norm_num
 
 theorem density (h : History) : ShrincsSecurityProgrammedCoverage.density h ≤ ((2:ENNReal)^128)⁻¹ + surplus h := by
-  let total := ∑ p : ShrincsSecurityDigestUniform.Position, (atPosition h p).length^8
-  have hpos : total ≤ 2^45 + clipped h := le_add_tsub
-  have num : (total : ENNReal) ≤ ((2^45:Nat):ENNReal) + (clipped h : ENNReal) := by exact_mod_cast hpos
+  let total := ∑ p : ShrincsSecurityDigestUniform.Position, (atPosition h p).length^10
+  have hpos : total ≤ 4*2^45 + clipped h := le_add_tsub
+  have num : (total : ENNReal) ≤ ((4*2^45:Nat):ENNReal) + (clipped h : ENNReal) := by exact_mod_cast hpos
   rw [ShrincsSecurityProgrammedCoverage.density, surplus,←four]
-  have hc : (total:ENNReal) = ∑ p : ShrincsSecurityDigestUniform.Position, ((atPosition h p).length:ENNReal)^8 := by
+  have hc : (total:ENNReal) = ∑ p : ShrincsSecurityDigestUniform.Position, ((atPosition h p).length:ENNReal)^10 := by
     simp only [total,Nat.cast_sum,Nat.cast_pow]
   rw [←hc,←ENNReal.add_div]
   exact mul_le_mul' num le_rfl
@@ -55,8 +55,8 @@ private theorem trace_bound (h : History) (qs : List Query) :
     exact (add_le_add (per_call h q) ih).trans_eq (add_comm _ _)
 
 theorem mean_surplus (n : Nat) (hn : n ≤ 2^40) :
-    expectedValue (ShrincsSecurityOccupancyTape.sample n) surplus ≤ ((2:ENNReal)^261)⁻¹ := by
-  change expectedValue _ (fun h => (clipped h : ENNReal) * ((2:ENNReal)^173)⁻¹) ≤ _
+    expectedValue (ShrincsSecurityOccupancyTape.sample n) surplus ≤ ((2:ENNReal)^263)⁻¹ := by
+  change expectedValue _ (fun h => (clipped h : ENNReal) * ((2:ENNReal)^175)⁻¹) ≤ _
   rw [expectedValue_mul_const]
   refine (mul_le_mul' (expected_excess n hn) le_rfl).trans_eq ?_
   apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
@@ -79,7 +79,7 @@ theorem transcript (n Q : Nat) (hn : n ≤ 2^40) (hQ : 0 < Q) (hmax : Q ≤ 2^12
     apply add_le_add <;> apply mul_le_mul' _ le_rfl <;> exact_mod_cast (by omega : _)
   refine (expectedValue_mono _ inner).trans ?_
   rw [expectedValue_add,expectedValue_const probFailure_eq_zero,expectedValue_mul_const]
-  have pay : ((2:ENNReal)^261)⁻¹ * (Q:ENNReal) ≤ ((2:ENNReal)^127)⁻¹ := by
+  have pay : ((2:ENNReal)^263)⁻¹ * (Q:ENNReal) ≤ ((2:ENNReal)^127)⁻¹ := by
     have hc : (Q:ENNReal) ≤ 2^127 := by exact_mod_cast hmax
     refine (mul_le_mul' le_rfl hc).trans ?_
     apply (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp

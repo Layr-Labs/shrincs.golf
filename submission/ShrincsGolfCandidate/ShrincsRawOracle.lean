@@ -40,7 +40,7 @@ def addressBytes (a : Adrs) : SLHDSA.Bytes 22 := ⟨a.compressSha2.toArray, by s
 /-- Field widths (low bits first): 3, 36, 3, 9, 6, 17; six final zero bits. -/
 def compactAddress (raw : SLHDSA.Bytes 22) : LegacyGolf.Bytes 10 :=
   let a := Adrs.fromCompressedSha2 raw.toList
-  ((BitVec.ofNat 19 a.word3 ++ (BitVec.ofNat 6 a.word2 ++
+  ((BitVec.ofNat 17 a.word3 ++ (BitVec.ofNat 6 a.word2 ++
     (BitVec.ofNat 9 a.word1 ++ (BitVec.ofNat 3 a.type ++
       (BitVec.ofNat 36 a.tree ++ BitVec.ofNat 3 a.layer)))))).setWidth 80
 
@@ -48,7 +48,7 @@ def expandAddress (small : LegacyGolf.Bytes 10) : SLHDSA.Bytes 22 :=
   addressBytes
     ⟨(small.extractLsb' 0 3).toNat, (small.extractLsb' 3 36).toNat,
       (small.extractLsb' 39 3).toNat, (small.extractLsb' 42 9).toNat,
-      (small.extractLsb' 51 6).toNat, (small.extractLsb' 57 19).toNat⟩
+      (small.extractLsb' 51 6).toNat, (small.extractLsb' 57 17).toNat⟩
 
 abbrev AddressWire := Sum (LegacyGolf.Bytes 10) (SLHDSA.Bytes 22)
 
@@ -73,7 +73,7 @@ theorem encodeAddress_injective : Function.Injective encodeAddress := by
 /-- Exact bit ranges admitted by the short address format. -/
 def CompactFits (a : Adrs) : Prop :=
   a.layer < 8 ∧ a.tree < 2^36 ∧ a.type < 8 ∧
-    a.word1 < 512 ∧ a.word2 < 64 ∧ a.word3 < 2^19
+    a.word1 < 512 ∧ a.word2 < 64 ∧ a.word3 < 2^17
 
 theorem expand_compactAddress (a : Adrs) (h : CompactFits a) :
     expandAddress (compactAddress (addressBytes a)) = addressBytes a := by
@@ -120,7 +120,7 @@ def request : TypedRequest → LegacyGolf.Query
 
 def output (q : TypedRequest) (raw : BitVec 256) : TypedSpec q :=
   match q with
-  | .publicHash (.hmsg _ _ _ _) => ShrincsBytes.unpack (raw.extractLsb' 0 184)
+  | .publicHash (.hmsg _ _ _ _) => ShrincsBytes.unpack (raw.extractLsb' 0 192)
   | .publicHash (.thash _ _ _) => ShrincsBytes.unpack (raw.extractLsb' 0 128)
   | .prf _ _ _ => ShrincsBytes.unpack (raw.extractLsb' 0 128)
   | .prfmsg _ _ _ => ShrincsBytes.unpack (raw.extractLsb' 0 128)
@@ -194,7 +194,7 @@ def verify (publicSeed : ShrincsSha2.Node) (message : LegacyGolf.Message) (root 
   lower (ShrincsCompactOracle.verify publicSeed message root sig)
 
 theorem sign_calls (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
-    IsTotalQueryBound (sign publicSeed secret message) 3301942 :=
+    IsTotalQueryBound (sign publicSeed secret message) 1974836 :=
   lower_calls _ (ShrincsCompactOracle.sign_calls publicSeed secret message)
 
 theorem tweakRequest_compact_blocks (smallDomain fullDomain : BitVec 8) (pk : ShrincsSha2.Node)
@@ -218,7 +218,8 @@ T_10 costs three with a compact address and four with the full-width fallback. -
 theorem tweakRequest_fixed_blocks (smallDomain fullDomain : BitVec 8) (pk : ShrincsSha2.Node)
     (adrs : SLHDSA.Bytes 22) (tail : List Byte) :
     (tail.length = 16 → (tweakRequest smallDomain fullDomain pk adrs tail).blocks = 1) ∧
-    (tail.length = 128 → (tweakRequest smallDomain fullDomain pk adrs tail).blocks = 3) ∧
+    (tail.length = 160 → (tweakRequest smallDomain fullDomain pk adrs tail).blocks = 3 ∨
+      (tweakRequest smallDomain fullDomain pk adrs tail).blocks = 4) ∧
     (tail.length = 560 → (tweakRequest smallDomain fullDomain pk adrs tail).blocks = 10) := by
   refine ⟨?_, ?_, ?_⟩
   all_goals
@@ -247,7 +248,7 @@ theorem topTreeNode_blocks (pk : ShrincsSha2.Node) (height index : Nat)
 example : ShrincsOracleWire.blocks (26 + 16) = 1 ∧
     ShrincsOracleWire.blocks (26 + 32) = 1 ∧
     ShrincsOracleWire.blocks (26 + 16 * 35) = 10 ∧
-    ShrincsOracleWire.blocks (26 + 16 * 8) = 3 := by decide
+    ShrincsOracleWire.blocks (26 + 16 * 10) = 3 := by decide
 
 end ShrincsGolfCandidate.ShrincsRawOracle
 

@@ -17,31 +17,31 @@ def run : Nat → Nat → MachineState → OracleComp HashSpec Execution
       (fun r : Execution => r.charge (cost s + 560) 1) <$>
         run n (fuel - (261 + cost s)) (afterIteration s answer)
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 5600)
-    (hsp : s.getReg .x2 = 16776000) : ShrincsForsAuthLoad.entry.toState s 5600 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 5456)
+    (hsp : s.getReg .x2 = 16776000) : ShrincsForsAuthLoad.entry.toState s 5456 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [ShrincsForsAuthLoad.entry, SymState.toState, SymState.init,
       RegFile.init, RegFile.get, RegFile.set, E.eval, MachineState.getReg]
   · exact hp.symm
 
-theorem cost_bounds (s : MachineState) : 123 ≤ cost s ∧ cost s ≤ 124 := by
+theorem cost_bounds (s : MachineState) : 14 ≤ cost s ∧ cost s ≤ 15 := by
   unfold cost
   split <;> omega
 
 /-- Enough fuel for the slower branch at every remaining level suffices. -/
 theorem execute_loop (n fuel base level : Nat) (s : MachineState)
-    (hfuel : 1096*n ≤ fuel) (hlevels : level+n ≤ 16)
-    (hsize : base+256 ≤ 6000) (halign : base % 8 = 0)
+    (hfuel : 1096*n ≤ fuel) (hlevels : level+n ≤ 13)
+    (hsize : base+208 ≤ 6000) (halign : base % 8 = 0)
     (hinv : Invariant base level s) :
     execute ShrincsMachine.verifyImage fuel s = run n fuel s := by
   induction n generalizing fuel level s with
   | zero => rfl
   | succ n ih =>
-      have hl : level < 16 := by omega
+      have hl : level < 13 := by omega
       have hs := safe_at_level base level s hl hinv hsize halign
       have hc := cost_bounds s
-      have hp : s.pc = 5600 := by simpa [show level ≠ 16 by omega] using hinv.pc
+      have hp : s.pc = 5456 := by simpa [show level ≠ 13 by omega] using hinv.pc
       have hsplit : fuel - (261 + cost s) + 261 + cost s = fuel := by omega
       have hone := execute_iteration s hs.1 hs.2 (fuel - (261 + cost s))
       rw [entry_eq s hp hinv.stack, hsplit] at hone
@@ -53,10 +53,10 @@ theorem execute_loop (n fuel base level : Nat) (s : MachineState)
         (by omega) (by omega) (next_invariant base level s answer hl hinv)]
 
 theorem execute_thirteen (fuel base : Nat) (s : MachineState)
-    (hfuel : 17536 ≤ fuel) (hsize : base+256 ≤ 6000) (halign : base % 8 = 0)
+    (hfuel : 14248 ≤ fuel) (hsize : base+208 ≤ 6000) (halign : base % 8 = 0)
     (hinv : Invariant base 0 s) :
-    execute ShrincsMachine.verifyImage fuel s = run 16 fuel s :=
-  execute_loop 16 fuel base 0 s hfuel (by decide) hsize halign hinv
+    execute ShrincsMachine.verifyImage fuel s = run 13 fuel s :=
+  execute_loop 13 fuel base 0 s hfuel (by decide) hsize halign hinv
 
 end ShrincsGolfCandidate.ShrincsForsAuthLoop
 #print axioms ShrincsGolfCandidate.ShrincsForsAuthLoop.execute_thirteen

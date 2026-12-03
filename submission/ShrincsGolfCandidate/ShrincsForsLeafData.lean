@@ -45,7 +45,7 @@ theorem unpack_slice {n m : Nat} (a : LegacyGolf.Bytes n) (r : SLHDSA.Bytes m) (
   simp [show j < 8 by omega, show 8*i+j < 8*m by omega,
     show 8*start + (8*i+j) = 8*(start+i)+j by omega]
 
-theorem signature_secret (sig : LegacyGolf.Bytes 5712) :
+theorem signature_secret (sig : LegacyGolf.Bytes 5776) :
     (ShrincsCompact.signatureWire.symm sig).fors[0].sk =
       ShrincsBytes.unpack (n := 16) (sig.extractLsb' 128 128) := by
   obtain ⟨s, rfl⟩ := ShrincsCompact.signatureWire.surjective sig

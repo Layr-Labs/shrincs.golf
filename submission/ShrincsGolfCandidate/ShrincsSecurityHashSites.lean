@@ -11,13 +11,13 @@ inductive Site where
   | chain (layer : Fin 5) (tree : BitVec 36) (leaf : BitVec 9) (chain : Fin 35) (step : Fin 15)
   | wots (layer : Fin 5) (tree : BitVec 36) (leaf : BitVec 9)
   | xmss (layer : Fin 5) (tree : BitVec 36) (height : Fin 9) (index : BitVec 9)
-  | forest (tree : BitVec 36) (leaf : BitVec 9) (height : Fin 17) (index : BitVec 19)
+  | forest (tree : BitVec 36) (leaf : BitVec 9) (height : Fin 14) (index : BitVec 17)
   | roots (tree : BitVec 36) (leaf : BitVec 9)
   deriving DecidableEq, Fintype
 
 inductive SecretSite where
   | wots (layer : Fin 5) (tree : BitVec 36) (leaf : BitVec 9) (chain : Fin 35)
-  | forest (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
+  | forest (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
   deriving DecidableEq, Fintype
 
 def address : Site → SLHDSA.Adrs
@@ -59,7 +59,7 @@ def rank : Site → Nat
   | .wots .. => 15
   | .xmss _ _ h _ => 16+h.val
   | .forest _ _ h _ => h.val
-  | .roots .. => 17
+  | .roots .. => 14
 
 abbrev Source := SecretSite ⊕ Site
 
@@ -70,7 +70,7 @@ def inputs : Site → List Source
       [.inr (.xmss l t ⟨h.val-1,by omega⟩ (i+i)), .inr (.xmss l t ⟨h.val-1,by omega⟩ (i+i+1))]
   | .forest t k h i => if hz : h.val = 0 then [.inl (.forest t k i)] else
       [.inr (.forest t k ⟨h.val-1,by omega⟩ (i+i)), .inr (.forest t k ⟨h.val-1,by omega⟩ (i+i+1))]
-  | .roots t k => List.ofFn fun i : Fin 8 => .inr (.forest t k 16 (BitVec.ofNat 19 i.val))
+  | .roots t k => List.ofFn fun i : Fin 10 => .inr (.forest t k 13 (BitVec.ofNat 17 i.val))
 
 theorem earlier {a b : Site} (h : Sum.inr a ∈ inputs b) : rank a < rank b := by
   cases b with
@@ -87,7 +87,7 @@ theorem earlier {a b : Site} (h : Sum.inr a ∈ inputs b) : rank a < rank b := b
     rcases h with rfl|rfl <;> simp [rank] <;> omega
   | roots t k =>
     simp only [inputs,List.mem_ofFn,Sum.inr.injEq] at h
-    obtain ⟨i,e⟩ := h; subst a; change 16 < 17; decide
+    obtain ⟨i,e⟩ := h; subst a; change 13 < 14; decide
 
 def low (row : BitVec 256) : ShrincsSha2.Node := ShrincsBytes.unpack (row.extractLsb' 0 128)
 

@@ -82,7 +82,7 @@ theorem execute_leaf (s : MachineState) (fuel : Nat) :
   simp [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 
 theorem packed_address (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (index : BitVec 16) (ht : s.getReg .x8 = tree.setWidth 64)
+    (index : BitVec 13) (ht : s.getReg .x8 = tree.setWidth 64)
     (hl : s.getReg .x9 = leaf.setWidth 64)
     (hi : (s.getMem 16776304#64).setWidth 32 = index.setWidth 32) :
     packedAddress s = addressBits tree leaf index := by
@@ -96,7 +96,7 @@ theorem packed_address (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
 
 /-- Under the decoded index widths, the actual request is the typed leaf hash. -/
 theorem typed_query (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (index : BitVec 16) (ht : s.getReg .x8 = tree.setWidth 64)
+    (index : BitVec 13) (ht : s.getReg .x8 = tree.setWidth 64)
     (hl : s.getReg .x9 = leaf.setWidth 64)
     (hi : (s.getMem 16776304#64).setWidth 32 = index.setWidth 32) :
     leafQuery s = ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed

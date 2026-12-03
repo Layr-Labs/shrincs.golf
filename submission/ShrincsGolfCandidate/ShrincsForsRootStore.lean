@@ -40,13 +40,13 @@ theorem stored_high (s : MachineState) :
   rw [h]
   rfl
 
-theorem obligations (s : MachineState) (i : Fin 8)
+theorem obligations (s : MachineState) (i : Fin 10)
     (hi : s.getReg .x22 = BitVec.ofNat 64 (16776424+16*i.val)) : storeRoot.res.obligs s := by
   fin_cases i <;>
     simp [Result.obligs, storeRoot.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
       BinOp.eval, hi, accessValid, rangeValid, MEMORY_BYTES]
 
-theorem execute_store (s : MachineState) (i : Fin 8)
+theorem execute_store (s : MachineState) (i : Fin 10)
     (hi : s.getReg .x22 = BitVec.ofNat 64 (16776424+16*i.val)) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel+2) (entry.toState s 4712) =
       (fun r : Execution => r.charge 2 0) <$>

@@ -168,52 +168,38 @@ private theorem xmssRecovery_good (m pk : ShrincsSha2.Node) (a : Adrs) (ha : Bas
     (lt_of_le_of_lt (Nat.div_le_self _ _) hi) l r
 
 private theorem forsLeaf_good (sk pk : ShrincsSha2.Node) (a : Adrs) (ha : BaseFits a)
-    (idx : Nat) (hi : idx < 524288) :
+    (idx : Nat) (hi : idx < 81920) :
     Good (ShrincsFullOracle.forsLeaf core sk pk a idx) :=
   good_bind _ _ (prf_good pk sk _) (fun x =>
     thash_good pk _ (fors_node_valid a ha 0 idx (by decide) hi) [x])
 
 private theorem forsNode_good (pk : ShrincsSha2.Node) (a : Adrs) (ha : BaseFits a)
-    (h i : Nat) (hh : h ≤ 16) (hi : i < 524288) (l r : ShrincsSha2.Node) :
+    (h i : Nat) (hh : h ≤ 13) (hi : i < 81920) (l r : ShrincsSha2.Node) :
     Good (ShrincsFullOracle.forsNode core pk a h i l r) :=
   thash_good pk _ (fors_node_valid a ha h i hh hi) [l, r]
 
-private theorem forsSign_good_gen {p : Params} (c : CorePrimitives p)
-    (P : ShrincsFullOracle.Request c → Prop)
-    (sk : c.SkSeed) (pk : c.PkSeed) (a : Adrs)
-    (hleaf : ∀ j, j < 524288 → AllQueriesSatisfy (ShrincsFullOracle.forsLeaf c sk pk a j) P)
-    (hnode : ∀ h j l r, h ≤ 16 → j < 524288 → AllQueriesSatisfy (ShrincsFullOracle.forsNode c pk a h j l r) P)
-    (hprf : ∀ adrs, AllQueriesSatisfy (ShrincsFullOracle.prf c pk sk adrs) P)
-    (m : List Byte) (hk : p.k = 8) (hpa : p.a = 16) :
-    AllQueriesSatisfy (ShrincsFullOracle.forsSignature c m sk pk a) P := by
-  have hpow : 2 ^ p.a = 65536 := by rw [hpa]; decide
-  unfold ShrincsFullOracle.forsSignature
-  apply allQueriesSatisfy_ofFnM
-  intro i
-  have hi : i.val < 8 := hk ▸ i.isLt
-  have hf : forsIdx p m i.val < 65536 := hpow ▸ forsIdx_lt p m i.val
-  apply allQueriesSatisfy_bind
-  · apply PerfectMerkleTree.intrinsicAuthPathM_pred_of_tree
-      (fun q => AllQueriesSatisfy q P) (fun _ => by trivial) (fun _ _ => allQueriesSatisfy_bind)
-    · intro j hj
-      rw [hpow] at hj
-      exact hleaf j (by omega)
-    · intro h j _ hh' hj l r
-      rw [hpow] at hj
-      have hsub := subtree_index_lt p.a h j ((i.val * 65536 + forsIdx p m i.val) / 65536) 8 hh' (by omega) hj
-      rw [hpow] at hsub
-      exact hnode h j l r (by omega) (by omega)
-  · intro path
-    exact allQueriesSatisfy_bind (hprf _) (fun _ => by trivial)
-
 private theorem forsSign_good (m : List Byte) (sk pk : ShrincsSha2.Node) (a : Adrs)
     (ha : BaseFits a) :
-    Good (ShrincsFullOracle.forsSignature core m sk pk a) :=
-  forsSign_good_gen core Reachable sk pk a
-    (fun j hj => forsLeaf_good sk pk a ha j hj)
-    (fun h j l r hh hj => forsNode_good pk a ha h j hh hj l r)
-    (fun adrs => prf_good pk sk adrs)
-    m rfl rfl
+    Good (ShrincsFullOracle.forsSignature core m sk pk a) := by
+  apply allQueriesSatisfy_ofFnM
+  intro i
+  have hi : i.val < 10 := i.isLt
+  have hf : forsIdx ShrincsSha2.params m i.val < 8192 := forsIdx_lt _ _ _
+  have hidx : i.val * 8192 + forsIdx ShrincsSha2.params m i.val < 81920 := by omega
+  apply good_bind
+  · apply PerfectMerkleTree.intrinsicAuthPathM_pred_of_tree
+      (fun p => Good p) good_pure (fun _ _ => good_bind _ _)
+    · intro j hj
+      apply forsLeaf_good sk pk a ha j
+      change j / 8192 = (i.val * 8192 + forsIdx ShrincsSha2.params m i.val) / 8192 at hj
+      omega
+    · intro h j _ hh hj l r
+      exact forsNode_good pk a ha h j hh
+        (subtree_index_lt 13 h j
+          ((i.val * 8192 + forsIdx ShrincsSha2.params m i.val) / 8192)
+          10 hh (by omega) hj) l r
+  · intro path
+    exact good_bind _ _ (prf_good pk sk _) (fun _ => good_pure _)
 
 private theorem forsRecovery_good (sig : ForsSigCore ShrincsSha2.params core)
     (m : List Byte) (pk : ShrincsSha2.Node) (a : Adrs) (ha : BaseFits a) :
@@ -224,12 +210,9 @@ private theorem forsRecovery_good (sig : ForsSigCore ShrincsSha2.params core)
   · rw [public_ofFnM]
     apply allQueriesSatisfy_ofFnM
     intro i
-    have hi : i.val < 8 := i.isLt
-    have hpa : 2 ^ ShrincsSha2.params.a = 65536 := by decide
-    have hf : forsIdx ShrincsSha2.params m i.val < 65536 := by
-      simpa [hpa] using forsIdx_lt ShrincsSha2.params m i.val
-    have hidx : i.val * 2 ^ ShrincsSha2.params.a + forsIdx ShrincsSha2.params m i.val < 524288 := by
-      rw [hpa]; omega
+    have hi : i.val < 10 := i.isLt
+    have hf : forsIdx ShrincsSha2.params m i.val < 8192 := forsIdx_lt _ _ _
+    have hidx : i.val * 8192 + forsIdx ShrincsSha2.params m i.val < 81920 := by omega
     rw [public_bind]
     apply good_bind _ _ (thash_good pk _ (fors_node_valid a ha 0 _ (by decide) hidx) _)
     intro leaf
@@ -237,7 +220,7 @@ private theorem forsRecovery_good (sig : ForsSigCore ShrincsSha2.params core)
     apply PerfectMerkleTree.climbM_pred_of_ancestors
       (fun p => Good p) good_pure (fun _ _ => good_bind _ _)
     intro h _ hh l r
-    have hh' : h ≤ 16 := by simpa only [Vector.length_toList, ShrincsSha2.params] using hh
+    have hh' : h ≤ 13 := by simpa only [Vector.length_toList, ShrincsSha2.params] using hh
     exact forsNode_good pk a ha h _ hh'
       (lt_of_le_of_lt (Nat.div_le_self _ _) hidx) l r
   · intro roots

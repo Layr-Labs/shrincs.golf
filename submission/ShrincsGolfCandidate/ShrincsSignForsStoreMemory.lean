@@ -29,25 +29,25 @@ theorem preserves_outside (r : Result) (base : Nat) (hw : writesWithin base r.st
     omega
   | some b => simp [he] at h
 
-theorem auth_frame (tree : Fin 8) (height : Fin 16) (s : MachineState) (addr : Word)
+theorem auth_frame (tree : Fin 10) (height : Fin 13) (s : MachineState) (addr : Word)
     (ha : addr.toNat < 6000)
-    (hb : addr.toNat < 256+272*tree.val+16*height.val ∨
-      256+272*tree.val+16*height.val+16 ≤ addr.toNat) :
+    (hb : addr.toNat < 256+224*tree.val+16*height.val ∨
+      256+224*tree.val+16*height.val+16 ≤ addr.toNat) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getMem addr = s.getMem addr := by
   apply preserves_outside _ _ _ s addr ha hb
   fin_cases tree <;> fin_cases height <;> shrincs_eval
 
-theorem auth_iteration (hash : Hash) (tree : Fin 8) (height : Fin 16) (s : MachineState) (addr : Word)
+theorem auth_iteration (hash : Hash) (tree : Fin 10) (height : Fin 13) (s : MachineState) (addr : Word)
     (ha : addr.toNat < 6000)
-    (hb : addr.toNat < 256+272*tree.val+16*height.val ∨
-      256+272*tree.val+16*height.val+16 ≤ addr.toNat) :
+    (hb : addr.toNat < 256+224*tree.val+16*height.val ∨
+      256+224*tree.val+16*height.val+16 ≤ addr.toNat) :
     (ShrincsSignForsSiblingIteration.result hash tree height s).getMem addr = s.getMem addr :=
   (auth_frame tree height _ addr ha hb).trans
     (ShrincsSignForsInputFrames.tree hash height.val 0 s addr ha)
 
-theorem secret_frame (tree : Fin 8) (s : MachineState) (addr : Word)
+theorem secret_frame (tree : Fin 10) (s : MachineState) (addr : Word)
     (ha : addr.toNat < 6000)
-    (hb : addr.toNat < 240+272*tree.val ∨ 240+272*tree.val+16 ≤ addr.toNat) :
+    (hb : addr.toNat < 240+224*tree.val ∨ 240+224*tree.val+16 ≤ addr.toNat) :
     ((ShrincsSignForsSecretStore.frame tree).toState s).getMem addr = s.getMem addr := by
   apply preserves_outside _ _ _ s addr ha hb
   fin_cases tree <;> shrincs_eval

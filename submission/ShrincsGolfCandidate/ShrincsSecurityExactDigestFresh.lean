@@ -8,7 +8,7 @@ open ShrincsSecurityDigestUniform ShrincsSecurityDigestCoverage ShrincsWotsSecur
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 600000
 set_option maxRecDepth 32768
-abbrev Bits := LegacyGolf.Bytes 5712
+abbrev Bits := LegacyGolf.Bytes 5776
 abbrev Log := SigningLog ShrincsContract.sizes
 
 def transcript (hash : Hash) (sk : SecretKey) (log : Log) : Prop := ∀ e ∈ log, e.2 = some (answer hash sk e.1)
@@ -53,19 +53,19 @@ theorem new_coordinate (hash : Hash) (sk : SecretKey) (log : Log) (m : Message) 
   have hw := wire_eq hash bits (answer hash sk e.1) inject.1 hf hh
   exact fresh ⟨e,he,hm.symm,(correct e he).trans (congrArg some hw.symm)⟩
 
-def privAddress (p : Parts) (i : Fin 8) : Adrs := forsSkAdrs p.forsAdrs (ShrincsForsSecurity.index (p := ShrincsSha2.params) p.md.toList i)
-def leafAddress (p : Parts) (i : Fin 8) : Adrs := forsNodeAdrs p.forsAdrs 0 (ShrincsForsSecurity.index (p := ShrincsSha2.params) p.md.toList i)
+def privAddress (p : Parts) (i : Fin 10) : Adrs := forsSkAdrs p.forsAdrs (ShrincsForsSecurity.index (p := ShrincsSha2.params) p.md.toList i)
+def leafAddress (p : Parts) (i : Fin 10) : Adrs := forsNodeAdrs p.forsAdrs 0 (ShrincsForsSecurity.index (p := ShrincsSha2.params) p.md.toList i)
 
 def HiddenLeaf (hash : Hash) (sk : SecretKey) (m : Message) (bits : Bits) (log : Log) : Prop :=
   let p := parts hash sk m bits
   let fields := parse (hash (coordinate hash sk m bits))
-  ∃ i : Fin 8, fields.2 i ∉ revealed (history hash sk log) fields.1 i ∧
+  ∃ i : Fin 10, fields.2 i ∉ revealed (history hash sk log) fields.1 i ∧
     (wireForest hash bits)[i.val].sk = (rawPrimitives hash).PRF ShrincsMachine.publicSeed (ShrincsCompact.secretSeed sk) (privAddress p i) ∧
     ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed ((rawPrimitives hash).adrsToKey (leafAddress p i))
       [(wireForest hash bits)[i.val].sk])) = ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed
         ((rawPrimitives hash).adrsToKey (leafAddress p i)) [(rawPrimitives hash).PRF ShrincsMachine.publicSeed (ShrincsCompact.secretSeed sk) (privAddress p i)]))
 
-private theorem honest_secret (hash : Hash) (sk : SecretKey) (p : Parts) (i : Fin 8) :
+private theorem honest_secret (hash : Hash) (sk : SecretKey) (p : Parts) (i : Fin 10) :
     (honestForest hash sk p)[i.val].sk = (rawPrimitives hash).PRF ShrincsMachine.publicSeed (ShrincsCompact.secretSeed sk) (privAddress p i) := by
   rw [honestForest,forsSign_eq_ofFn,Vector.getElem_ofFn]; rfl
 

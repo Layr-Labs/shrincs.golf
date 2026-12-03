@@ -58,7 +58,7 @@ theorem iteration_root (hash : Hash) (s : MachineState) (pos : Position)
 
 theorem returned_tree (hash : Hash) (s : MachineState) (layer : Fin 5) :
     (ShrincsLayerExecution.returned hash s layer).getReg .x8 = s.getReg .x8 :=
-  (auth_tree hash _ (2416+704*layer.val) (ShrincsLayerExecution.compressed_pointer hash s layer)).trans
+  (auth_tree hash _ (2480+704*layer.val) (ShrincsLayerExecution.compressed_pointer hash s layer)).trans
     (ShrincsLayerRefinement.compressed_position hash s layer .x8 (Or.inl rfl))
 
 theorem iteration_position (hash : Hash) (s : MachineState) (pos : Position)

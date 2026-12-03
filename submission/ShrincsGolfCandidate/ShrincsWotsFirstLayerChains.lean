@@ -19,9 +19,9 @@ theorem prepared_invariant (s : MachineState) : Invariant 0 (prepared s) := by
   · rfl
   · rfl
   · rfl
-  · change 2416+560 ≤ 6000
+  · change 2480+560 ≤ 6000
     decide
-  · change 2416 % 8 = 0
+  · change 2480 % 8 = 0
     decide
   · exact ShrincsWotsChecksumDigits.all_digits_bound s
 

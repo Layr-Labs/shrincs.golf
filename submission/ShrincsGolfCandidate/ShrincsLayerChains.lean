@@ -25,7 +25,7 @@ theorem exit_invariant (hash : Hash) (s : MachineState) (i : Fin 5) :
     (ShrincsLayerPrepare.outer_invariant s i) (by decide)
 
 theorem signature_pointer (hash : Hash) (s : MachineState) (i : Fin 5) :
-    (trace hash s i).state.getReg .x27 = BitVec.ofNat 64 (2416+704*i.val) := by
+    (trace hash s i).state.getReg .x27 = BitVec.ofNat 64 (2480+704*i.val) := by
   rw [trace, ShrincsWotsSignaturePointer.loop_pointer]
   exact (ShrincsLayerPrepare.parameters s i).2.2.1
 

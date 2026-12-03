@@ -68,7 +68,7 @@ theorem projection {α : Type} (h : History) (eligible : Query → Bool) (p : Pr
   exact id_map _
 
 noncomputable def density (h : History) : ENNReal :=
-  (∑ p : Position, ((atPosition h p).length : ENNReal)^8) / 2^173
+  (∑ p : Position, ((atPosition h p).length : ENNReal)^10) / 2^175
 
 private theorem step (h : History) (eligible : Query → Bool) (q : Marked.Domain) (st : St) :
     Pr[fun x => flag h eligible st.1 q x.1 = true | (advance q).run st] ≤

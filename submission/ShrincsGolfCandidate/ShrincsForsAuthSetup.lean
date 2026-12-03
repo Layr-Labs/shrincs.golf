@@ -7,20 +7,20 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 
 def entry : SymState :=
-  { SymState.init with regs := (RegFile.init.set .x2 (.c 16776288)).set .x13 (.c 16) }
+  { SymState.init with regs := (RegFile.init.set .x2 (.c 16776288)).set .x13 (.c 13) }
 
-shrincs_block setup := pathRun {} ShrincsMachine.verifyImage 5600 40 5248 entry
+shrincs_block setup := pathRun {} ShrincsMachine.verifyImage 5456 40 5248 entry
 
 theorem setup_steps (s : MachineState) :
     Steps ShrincsMachine.verifyImage (entry.toState s 5248) 27 27 (setup.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 5600 s _ _ _ _
+  (pathRun_sound {} ShrincsMachine.verifyImage 5456 s _ _ _ _
     setup (by simp [setup.res, Oblig.holds])).1
 
 /-- The loop starts at height one, with all thirteen levels remaining. -/
 theorem loop_registers (s : MachineState) :
     let t := setup.res.toState s
-    t.pc = 5600 ∧ t.getReg .x2 = 16776000 ∧
-    t.getReg .x22 = 16 ∧ t.getReg .x23 = 1 ∧ t.getReg .x24 = 4294967296 ∧
+    t.pc = 5456 ∧ t.getReg .x2 = 16776000 ∧
+    t.getReg .x22 = 13 ∧ t.getReg .x23 = 1 ∧ t.getReg .x24 = 4294967296 ∧
     t.getReg .x10 = s.getReg .x10 ∧ t.getReg .x11 = s.getReg .x11 ∧
     t.getReg .x14 = s.getReg .x14 := by
   repeat' constructor
@@ -35,7 +35,7 @@ theorem saved_arguments (s : MachineState) :
   repeat' constructor
 
 theorem entry_eq (s : MachineState) (hp : s.pc = 5248)
-    (hsp : s.getReg .x2 = 16776288) (hl : s.getReg .x13 = 16) :
+    (hsp : s.getReg .x2 = 16776288) (hl : s.getReg .x13 = 13) :
     entry.toState s 5248 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
@@ -44,7 +44,7 @@ theorem entry_eq (s : MachineState) (hp : s.pc = 5248)
   · exact hp.symm
 
 theorem execute_setup (s : MachineState) (hp : s.pc = 5248)
-    (hsp : s.getReg .x2 = 16776288) (hl : s.getReg .x13 = 16) (fuel : Nat) :
+    (hsp : s.getReg .x2 = 16776288) (hl : s.getReg .x13 = 13) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel + 27) s =
       (fun r : Execution => r.charge 27 0) <$>
         execute ShrincsMachine.verifyImage fuel (setup.res.toState s) := by

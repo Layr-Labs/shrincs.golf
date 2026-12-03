@@ -28,12 +28,12 @@ theorem parameters_next (s : MachineState) (answer : BitVec 256)
   exact ⟨h1.trans h.layer, h2.trans h.treeField, h3.trans h.typeField, h4.trans h.leafField⟩
 
 theorem step_context (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (height : BitVec 6) (index : BitVec 19) (h : Parameters s tree leaf)
+    (height : BitVec 6) (index : BitVec 17) (h : Parameters s tree leaf)
     (hh : s.getReg .x23 = height.setWidth 64)
     (hi : s.getReg .x14 = index.setWidth 64) :
     Context s tree leaf height (index >>> 1) := by
   refine ⟨h.layer, h.treeField, h.typeField, h.leafField, hh, ?_⟩
-  rw [hi, parent_word19]
+  rw [hi, parent_word]
 
 theorem walk_parameters (hash : Hash) (n : Nat) (s : MachineState)
     (tree : BitVec 36) (leaf : BitVec 9) (h : Parameters s tree leaf) :
@@ -45,7 +45,7 @@ theorem walk_parameters (hash : Hash) (n : Nat) (s : MachineState)
       evalWithAnswerFn_pure]
     exact ih _ (parameters_next s _ tree leaf h)
 
-theorem walk_index (hash : Hash) (n : Nat) (s : MachineState) (index : BitVec 19)
+theorem walk_index (hash : Hash) (n : Nat) (s : MachineState) (index : BitVec 17)
     (hi : s.getReg .x14 = index.setWidth 64) :
     (evalWithAnswerFn hash (ShrincsForsAuthCost.walk n s)).state.getReg .x14 =
       (index >>> n).setWidth 64 := by

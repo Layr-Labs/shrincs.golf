@@ -10,7 +10,7 @@ set_option maxHeartbeats 300000
 structure Invariant (i : Nat) (s : MachineState) : Prop where
   stack : s.getReg .x2 = 16776288
   digitsEnd : s.getReg .x15 = 16776377
-  offset : s.getReg .x16 = BitVec.ofNat 64 (2192+704*i)
+  offset : s.getReg .x16 = BitVec.ofNat 64 (2256+704*i)
   layer : s.getReg .x18 = BitVec.ofNat 64 i
   digitsBase : s.getReg .x22 = 16776344
   lastHash : s.getReg .x23 = 14
@@ -32,8 +32,8 @@ theorem returned_stack (hash : Hash) (s : MachineState) (i : Fin 5) :
     (ShrincsLayerExecution.returned hash s i).getReg .x2 = 16776288 := by
   have hi := ShrincsXmssAuthCaller.completed_invariant hash
     (ShrincsXmssAuthExecution.called (ShrincsLayerExecution.compressed hash s i))
-    (2416+704*i.val+560)
-    (ShrincsXmssAuthExecution.auth_pointer _ (2416+704*i.val)
+    (2480+704*i.val+560)
+    (ShrincsXmssAuthExecution.auth_pointer _ (2480+704*i.val)
       (ShrincsLayerExecution.compressed_pointer hash s i))
   exact ShrincsForsAuthExit.restored_stack _ hi.stack
 

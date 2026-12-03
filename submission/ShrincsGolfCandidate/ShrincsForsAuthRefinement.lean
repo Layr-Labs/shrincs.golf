@@ -11,18 +11,18 @@ open ShrincsForsAuthParameters (Parameters)
 set_option backward.isDefEq.respectTransparency false
 
 theorem thirteen_root (hash : Hash) (s : MachineState) (base : Nat)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
-    (h : Invariant base 0 s) (hb : base+256 ≤ 6000)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+    (h : Invariant base 0 s) (hb : base+208 ≤ 6000)
     (hp : Parameters s tree leaf) (hi : s.getReg .x14 = index.setWidth 64) :
-    ShrincsBytes.unpack (currentNode (evalWithAnswerFn hash (ShrincsForsAuthCost.walk 16 s)).state) =
+    ShrincsBytes.unpack (currentNode (evalWithAnswerFn hash (ShrincsForsAuthCost.walk 13 s)).state) =
       PerfectMerkleTree.climb
         (SLHDSA.forsNodeHash (ShrincsWotsSecurity.rawPrimitives hash) ShrincsMachine.publicSeed
           (ShrincsBoundedAddress.address 0 tree 3 leaf 0 0))
         index.toNat (ShrincsBytes.unpack (currentNode s))
-        (List.ofFn fun i : Fin 16 => ShrincsBytes.unpack (inputNode s base i.val)) := by
+        (List.ofFn fun i : Fin 13 => ShrincsBytes.unpack (inputNode s base i.val)) := by
   rw [ShrincsForsAuthRoot.thirteen_root hash s base tree leaf index h hb hp hi,
     ShrincsAuthClimbReference.fors_climb,
-    ShrincsAuthClimbReference.fors_recovery hash tree leaf _ 16 (by decide),
+    ShrincsAuthClimbReference.fors_recovery hash tree leaf _ 13 (by decide),
     ShrincsAuthClimbReference.path_eq_ofFn]
   simp only [Nat.zero_add]
 

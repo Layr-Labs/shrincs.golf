@@ -34,9 +34,9 @@ theorem prepared_signature (s : MachineState) (layer : Fin 5) :
     omega
 
 theorem compressed_sibling (hash : Hash) (s : MachineState) (layer : Fin 5) (i : Fin 9) :
-    inputNode (ShrincsLayerExecution.compressed hash s layer) (2416+704*layer.val+560) i.val =
-      inputNode s (2976+704*layer.val) i.val := by
-  have hb : 2416+704*layer.val+560 = 2976+704*layer.val := by omega
+    inputNode (ShrincsLayerExecution.compressed hash s layer) (2480+704*layer.val+560) i.val =
+      inputNode s (3040+704*layer.val) i.val := by
+  have hb : 2480+704*layer.val+560 = 3040+704*layer.val := by omega
   unfold inputNode
   rw [hb]
   apply congrArg₂ BitVec.append
@@ -90,7 +90,7 @@ theorem returned_root (hash : Hash) (s : MachineState) (layer : Fin 5)
         (ShrincsBytes.unpack (ShrincsWotsChecksumRefinement.message s))
         ShrincsMachine.publicSeed (address (BitVec.ofNat 3 layer.val) tree 0 0 0 0) := by
   rw [ShrincsLayerExecution.returned,
-    ShrincsXmssAuthRefinement.returned_root hash _ (2416+704*layer.val) _ tree leaf
+    ShrincsXmssAuthRefinement.returned_root hash _ (2480+704*layer.val) _ tree leaf
       (by have := layer.isLt; omega)
       (ShrincsLayerExecution.compressed_pointer hash s layer) (compressed_layer hash s layer)
       ((compressed_position hash s layer .x8 (Or.inl rfl)).trans ht)
@@ -106,7 +106,7 @@ theorem returned_root (hash : Hash) (s : MachineState) (layer : Fin 5)
       SLHDSA.Adrs.setKeyPairAddress, SLHDSA.AddrType.toCode, address]
   rw [ha]
   have hs : (List.ofFn fun i : Fin 9 => ShrincsBytes.unpack
-      (inputNode (ShrincsLayerExecution.compressed hash s layer) (2416+704*layer.val+560) i.val)) =
+      (inputNode (ShrincsLayerExecution.compressed hash s layer) (2480+704*layer.val+560) i.val)) =
       (signature s layer).auth.toList := by
     simp only [compressed_sibling, signature, ShrincsSignatureMemory.xmss, Vector.toList_ofFn]
   rw [hs]

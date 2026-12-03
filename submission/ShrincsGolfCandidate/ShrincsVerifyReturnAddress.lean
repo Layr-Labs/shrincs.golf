@@ -31,7 +31,7 @@ theorem decoded_return (s : MachineState) (a : BitVec 256) :
 theorem setup_saved (s : MachineState) :
     (ShrincsForsLoopSetup.setup.res.toState s).getMem 16777208#64 = s.getMem 16777208#64 := rfl
 
-theorem loop_return (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5712) :
+theorem loop_return (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
     (ShrincsForsLoopSetup.loopStart hash message pk sig).getMem 16777208#64 = 4104 :=
   (setup_saved _).trans (decoded_return _ _)
 

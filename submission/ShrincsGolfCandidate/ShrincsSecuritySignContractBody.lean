@@ -15,11 +15,11 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 200000
 
-abbrev price (h : Hash) (sk : SecretKey) (msg : Message) := 1860602+(287743*4+final (message h sk msg 4))
+abbrev price (h : Hash) (sk : SecretKey) (msg : Message) := 533496+(287743*4+final (message h sk msg 4))
 
 theorem honest_prefix (h : Hash) (sk : SecretKey) (msg : Message) :
     typed h (ShrincsFullOracle.sign ShrincsSha2.validated core (ShrincsBytes.unpack msg).toList (keys h sk).2 ShrincsCompact.zeroRandomizer) ≤
-    1572859+(287743*4+final (message h sk msg 4)) := by
+    245753+(287743*4+final (message h sk msg 4)) := by
   let m := (ShrincsBytes.unpack msg).toList
   let a := digestAnswer h (loaded sk msg)
   let ps := parts h sk msg
@@ -32,7 +32,7 @@ theorem honest_prefix (h : Hash) (sk : SecretKey) (msg : Message) :
   let cp := publicProgram core (forsPkFromSigM core (signature h sk msg).fors ps.md.toList pk ps.forsAdrs)
   have hk := key_parts h sk
   have hr : simulateQ q rp = randomness h sk msg := by unfold rp; rw [hk.2.1]; rfl
-  have hd : simulateQ q dg = ShrincsBytes.unpack (a.extractLsb' 0 184) := by
+  have hd : simulateQ q dg = ShrincsBytes.unpack (a.extractLsb' 0 192) := by
     unfold dg; rw [hk.2.2.1,ShrincsFullOracle.FixedAnswer.public_interpret,PublicHash.simulateQ_hmsg]; exact ShrincsSignForsRawSignature.digest h sk msg
   have hF : simulateQ q fp = (signature h sk msg).fors := by
     rw [signature_eq]; simp only [ShrincsFullOracle.sign,simulateQ_bind,simulateQ_pure]
@@ -50,6 +50,6 @@ theorem honest_prefix (h : Hash) (sk : SecretKey) (msg : Message) :
   have cs : simulateQ q (ShrincsSecuritySignBodyPrice.C (keys h sk).2 ps (signature h sk msg).fors) = ShrincsSignRawHypertreeField.message h sk msg := by
     unfold ShrincsSecuritySignBodyPrice.C; rw [hk.2.2.1]; exact hC
   have ht : typed h (hypertreeSign ShrincsSha2.validated core (ShrincsSignRawHypertreeField.message h sk msg) (keys h sk).2.skSeed (keys h sk).2.pkSeed ps) ≤ 287743*4+final (message h sk msg 4) := by rw [hk.1,hk.2.2.1]; exact hhc
-  exact ShrincsSecuritySignBodyPrice.body h (keys h sk).2 m (randomness h sk msg) (ShrincsBytes.unpack (a.extractLsb' 0 184)) (signature h sk msg).fors (ShrincsSignRawHypertreeField.message h sk msg) (287743*4+final (message h sk msg 4)) hr hd fs cs ht
+  exact ShrincsSecuritySignBodyPrice.body h (keys h sk).2 m (randomness h sk msg) (ShrincsBytes.unpack (a.extractLsb' 0 192)) (signature h sk msg).fors (ShrincsSignRawHypertreeField.message h sk msg) (287743*4+final (message h sk msg 4)) hr hd fs cs ht
 end ShrincsGolfCandidate.ShrincsSecuritySignContractBody
 #print axioms ShrincsGolfCandidate.ShrincsSecuritySignContractBody.honest_prefix

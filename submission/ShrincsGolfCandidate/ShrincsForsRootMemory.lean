@@ -89,11 +89,11 @@ theorem epilogue (s : MachineState) (addr : Word) (ha : 16776424 ≤ addr.toNat)
     (ShrincsForsAuthExit.epilogue.res.toState s).getMem addr = s.getMem addr :=
   preserves _ epilogue_writes s addr ha
 
-private theorem leaf_call_writes (i : Fin 8) :
+private theorem leaf_call_writes (i : Fin 10) :
     writesBelow (ShrincsForsLeafCall.result i).st.mem = true := by
   fin_cases i <;> shrincs_eval
 
-theorem leaf_call (s : MachineState) (i : Fin 8) (addr : Word) (ha : 16776424 ≤ addr.toNat) :
+theorem leaf_call (s : MachineState) (i : Fin 10) (addr : Word) (ha : 16776424 ≤ addr.toNat) :
     (ShrincsForsLeafExecution.called s i).getMem addr = s.getMem addr :=
   preserves _ (leaf_call_writes i) s addr ha
 
@@ -151,14 +151,14 @@ theorem walk (hash : Hash) (n : Nat) (s : MachineState) (addr : Word)
       simp only [ShrincsForsAuthCost.walk, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
       exact (ih _).trans (iteration s _ addr ha)
 
-theorem tree (hash : Hash) (s : MachineState) (i : Fin 8) (addr : Word)
+theorem tree (hash : Hash) (s : MachineState) (i : Fin 10) (addr : Word)
     (ha : 16776424 ≤ addr.toNat) :
     (ShrincsForsTreeAdvance.returned hash s i).getMem addr = s.getMem addr :=
-  (epilogue _ addr ha).trans ((walk hash 16 _ addr ha).trans
+  (epilogue _ addr ha).trans ((walk hash 13 _ addr ha).trans
     ((auth_setup _ addr ha).trans ((auth_call _ addr ha).trans
       ((leaf_return _ addr ha).trans ((leaf_hash _ _ addr ha).trans (leaf_call s i addr ha))))))
 
-theorem next_other (hash : Hash) (s : MachineState) (i : Fin 8) (addr : Word)
+theorem next_other (hash : Hash) (s : MachineState) (i : Fin 10) (addr : Word)
     (hp : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val))
     (ha : 16776424 ≤ addr.toNat)
     (h0 : addr ≠ BitVec.ofNat 64 (16776424+16*i.val))
@@ -171,8 +171,7 @@ theorem next_other (hash : Hash) (s : MachineState) (i : Fin 8) (addr : Word)
     fin_cases i <;> rfl
   have hs := ShrincsForsStoreAdvance.stored_other (ShrincsForsTreeAdvance.returned hash s i)
     addr (by rw [hr, hsub]; exact h0) (by rw [hr, hadd]; exact h1)
-  have hadv (t : MachineState) : (ShrincsForsStoreAdvance.advanced t).getMem addr = (ShrincsForsStoreAdvance.stored t).getMem addr := rfl
-  exact (hadv _).trans (hs.trans (tree hash s i addr ha))
+  exact hs.trans (tree hash s i addr ha)
 
 end ShrincsGolfCandidate.ShrincsForsRootMemory
 #print axioms ShrincsGolfCandidate.ShrincsForsRootMemory.next_other

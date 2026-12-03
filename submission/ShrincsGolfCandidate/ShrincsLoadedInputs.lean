@@ -16,10 +16,10 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def loaded (message : Message) (pk : PublicKey) (signature : Bytes 5712) : MachineState :=
+def loaded (message : Message) (pk : PublicKey) (signature : Bytes 5776) : MachineState :=
   initialState ShrincsMachine.submission .verify (message, pk, signature)
 
-theorem loaded_memory (message : Message) (pk : PublicKey) (signature : Bytes 5712) (addr : Word) :
+theorem loaded_memory (message : Message) (pk : PublicKey) (signature : Bytes 5776) (addr : Word) :
     (loaded message pk signature).getMem addr =
       (((initialMachine.writeBytesAsWords 192#64 (bytes message)).writeBytesAsWords
         160#64 (bytes pk)).writeBytesAsWords 224#64 (bytes signature)).getMem addr := by
@@ -30,7 +30,7 @@ theorem loaded_memory (message : Message) (pk : PublicKey) (signature : Bytes 57
     |>.writeBytesAsWords 224#64 (bytes signature)).getMem addr = _
   rw [MachineState.writeBytesAsWords_nil]
 
-theorem root_word (message : Message) (pk : PublicKey) (signature : Bytes 5712) (i : Fin 2) :
+theorem root_word (message : Message) (pk : PublicKey) (signature : Bytes 5776) (i : Fin 2) :
     (loaded message pk signature).getMem (BitVec.ofNat 64 (160 + 8 * i.val)) =
       pk.extractLsb' (64 * i.val) 64 := by
   rw [loaded_memory]
@@ -38,7 +38,7 @@ theorem root_word (message : Message) (pk : PublicKey) (signature : Bytes 5712) 
     (by simp [bytes]) (by omega) (Or.inl (by omega))]
   exact written_value pk i.val _ 160 (by omega) (by decide)
 
-theorem message_word (message : Message) (pk : PublicKey) (signature : Bytes 5712) (i : Fin 4) :
+theorem message_word (message : Message) (pk : PublicKey) (signature : Bytes 5776) (i : Fin 4) :
     (loaded message pk signature).getMem (BitVec.ofNat 64 (192 + 8 * i.val)) =
       message.extractLsb' (64 * i.val) 64 := by
   rw [loaded_memory]
@@ -48,14 +48,14 @@ theorem message_word (message : Message) (pk : PublicKey) (signature : Bytes 571
     (by simp [bytes]) (by omega) (Or.inr (by simp [bytes]; omega))]
   exact written_value message i.val _ 192 (by omega) (by decide)
 
-theorem randomizer_word (message : Message) (pk : PublicKey) (signature : Bytes 5712) (i : Fin 2) :
+theorem randomizer_word (message : Message) (pk : PublicKey) (signature : Bytes 5776) (i : Fin 2) :
     (loaded message pk signature).getMem (BitVec.ofNat 64 (224 + 8 * i.val)) =
       signature.extractLsb' (64 * i.val) 64 := by
   rw [loaded_memory]
   exact written_value signature i.val _ 224 (by omega) (by decide)
 
 /-- The symbolic frame payload is exactly the supplied inputs in wire order. -/
-theorem payload_loaded (message : Message) (pk : PublicKey) (signature : Bytes 5712) :
+theorem payload_loaded (message : Message) (pk : PublicKey) (signature : Bytes 5776) :
     ShrincsVerifyEntry.payload (loaded message pk signature) =
       message ++ pk ++ 0x2f2e2d2c2b2a29282726252423222120#128 ++
         signature.extractLsb' 0 128 := by
@@ -89,18 +89,18 @@ theorem payload_loaded (message : Message) (pk : PublicKey) (signature : Bytes 5
   simp (disch := decide) only [BitVec.extractLsb'_append_extractLsb'_eq_extractLsb',
     BitVec.extractLsb'_eq_self]
 
-def inputQuery (message : Message) (pk : PublicKey) (signature : Bytes 5712) : Query :=
+def inputQuery (message : Message) (pk : PublicKey) (signature : Bytes 5776) : Query :=
   ShrincsOracleWire.encode (n := 80) 3
     (message ++ pk ++ 0x2f2e2d2c2b2a29282726252423222120#128 ++ signature.extractLsb' 0 128)
 
-theorem query_loaded (message : Message) (pk : PublicKey) (signature : Bytes 5712) :
+theorem query_loaded (message : Message) (pk : PublicKey) (signature : Bytes 5776) :
     ShrincsVerifyEntry.digestQuery (loaded message pk signature) = inputQuery message pk signature := by
   unfold ShrincsVerifyEntry.digestQuery inputQuery
   rw [payload_loaded]
 
 /-- First HASH request expressed directly in submission inputs, with exact
 charges and an arbitrary continuation. -/
-theorem execute_inputs (message : Message) (pk : PublicKey) (signature : Bytes 5712) (fuel : Nat) :
+theorem execute_inputs (message : Message) (pk : PublicKey) (signature : Bytes 5776) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel + 998) (loaded message pk signature) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (inputQuery message pk signature)
       (fun r : Execution => r.charge 1597 2) <$>

@@ -27,7 +27,7 @@ theorem first (hash : Hash) (sk : SecretKey) (msg : Message) : Entry hash sk msg
   let g := ShrincsSignForsGeneration.result hash s
   let t := ShrincsSignForsRecovery.result hash s
   have hg (p : Word) (hp : p.toNat < 240) : g.getMem p = e.getMem p :=
-    ShrincsSignForsGenerationMemory.generation_outside hash 8 0 e p (by omega) (Or.inl (by simpa using hp))
+    ShrincsSignForsGenerationMemory.generation_outside hash 10 0 e p (by omega) (Or.inl (by simpa using hp))
   have hr (p : Word) (hp : p.toNat < 6000) : t.getMem p = g.getMem p := ShrincsSignForsRecoveryInput.memory hash g p hp
   obtain ⟨he,hp,hk,hm⟩ := ShrincsSignLoadedFirstXmss.entry hash sk msg
   refine ⟨hp,he,hk,hm,?_,?_⟩
@@ -37,8 +37,8 @@ theorem first (hash : Hash) (sk : SecretKey) (msg : Message) : Entry hash sk msg
     have pref : ShrincsSignSignaturePrefix.Prefix (signature hash sk msg) 0 g := by
       refine ⟨ShrincsSignForsGeneratedFields.randomness hash sk msg,?_,fun j hj => (Nat.not_lt_zero _ hj).elim⟩
       intro j
-      let f (k : Fin 8) := ShrincsSignatureMemory.forsTree g k
-      have projection (v : Vector (SLHDSA.ForsTreeSigCore ShrincsSha2.params ShrincsSha2.primitives.core) 8) (eqv : Vector.ofFn f = v) : f j = v.get j := by
+      let f (k : Fin 10) := ShrincsSignatureMemory.forsTree g k
+      have projection (v : Vector (SLHDSA.ForsTreeSigCore ShrincsSha2.params ShrincsSha2.primitives.core) 10) (eqv : Vector.ofFn f = v) : f j = v.get j := by
         subst v
         simp only [Vector.get,Vector.toArray_ofFn,Array.getElem_ofFn,Fin.eta]
         exact congrArg f (Fin.ext rfl)

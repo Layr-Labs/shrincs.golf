@@ -18,38 +18,38 @@ theorem low_eval (s : MachineState) : low.res.eval s = s.getMem 16775240#64 :=
 theorem high_eval (s : MachineState) : high.res.eval s = s.getMem 16775248#64 :=
   (congrArg (fun e : E => e.eval s) high_expr).trans (ShrincsSignForsReturnValues.high_value 0 s)
 
-theorem shifted_low (depth : Fin 16) (s : MachineState) :
+theorem shifted_low (depth : Fin 13) (s : MachineState) :
     (ShrincsRelocatedReads.shifted s (offset depth)).getMem 16775240#64 =
       s.getMem (BitVec.ofNat 64 (stack depth-680)) := by
   change s.getMem (16775240#64 + offset depth) = s.getMem (BitVec.ofNat 64 (stack depth-680))
   apply congrArg s.getMem
   fin_cases depth <;> decide
 
-theorem shifted_high (depth : Fin 16) (s : MachineState) :
+theorem shifted_high (depth : Fin 13) (s : MachineState) :
     (ShrincsRelocatedReads.shifted s (offset depth)).getMem 16775248#64 =
       s.getMem (BitVec.ofNat 64 (stack depth-672)) := by
   change s.getMem (16775248#64 + offset depth) = s.getMem (BitVec.ofNat 64 (stack depth-672))
   apply congrArg s.getMem
   fin_cases depth <;> decide
 
-theorem low_value (depth : Fin 16) (s : MachineState) :
+theorem low_value (depth : Fin 13) (s : MachineState) :
     (calledView depth s).getMem 16770600#64 = s.getMem (BitVec.ofNat 64 (stack depth-680)) := by
   have hw := payload_word depth s (⟨0,by decide⟩ : Fin 2)
   change (calledView depth s).getMem 16770600#64 = low.res.eval (ShrincsRelocatedReads.shifted s (offset depth)) at hw
   exact hw.trans ((low_eval (ShrincsRelocatedReads.shifted s (offset depth))).trans (shifted_low depth s))
 
-theorem high_value (depth : Fin 16) (s : MachineState) :
+theorem high_value (depth : Fin 13) (s : MachineState) :
     (calledView depth s).getMem 16770608#64 = s.getMem (BitVec.ofNat 64 (stack depth-672)) := by
   have hw := payload_word depth s (⟨1,by decide⟩ : Fin 2)
   change (calledView depth s).getMem 16770608#64 = high.res.eval (ShrincsRelocatedReads.shifted s (offset depth)) at hw
   exact hw.trans ((high_eval (ShrincsRelocatedReads.shifted s (offset depth))).trans (shifted_high depth s))
 
-theorem payload (depth : Fin 16) (s : MachineState) :
+theorem payload (depth : Fin 13) (s : MachineState) :
     (calledView depth s).getMem 16770608#64 ++ (calledView depth s).getMem 16770600#64 =
       s.getMem (BitVec.ofNat 64 (stack depth-672)) ++ s.getMem (BitVec.ofNat 64 (stack depth-680)) :=
   congrArg₂ (fun hi lo : Word => hi ++ lo) (high_value depth s) (low_value depth s)
 
-theorem after_first (hash : Hash) (depth : Fin 16) (s : MachineState) :
+theorem after_first (hash : Hash) (depth : Fin 13) (s : MachineState) :
     (calledView depth (ShrincsSignForsLeaf.afterFirst hash depth s)).getMem 16770608#64 ++
       (calledView depth (ShrincsSignForsLeaf.afterFirst hash depth s)).getMem 16770600#64 =
       (ShrincsSignForsLeaf.firstAnswer hash depth s).extractLsb' 0 128 := by

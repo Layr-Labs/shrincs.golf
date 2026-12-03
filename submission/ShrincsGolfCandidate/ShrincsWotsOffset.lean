@@ -119,7 +119,7 @@ theorem compressed_saved (s : MachineState) (a : BitVec 256) :
 
 theorem layer_compressed_offset (hash : Hash) (s : MachineState) (i : Fin 5) :
     (ShrincsLayerExecution.compressed hash s i).getMem 16776296#64 =
-      BitVec.ofNat 64 (2192+704*i.val) := by
+      BitVec.ofNat 64 (2256+704*i.val) := by
   rw [ShrincsLayerExecution.compressed, compressed_saved, ShrincsLayerChains.trace, outer_saved]
   exact (ShrincsLayerPrepare.parameters s i).2.2.2
 

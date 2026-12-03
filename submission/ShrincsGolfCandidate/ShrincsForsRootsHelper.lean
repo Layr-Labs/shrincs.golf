@@ -13,22 +13,22 @@ def entry : SymState :=
   let regs := regs.set .x1 (.c 4784)
   let regs := regs.set .x10 (.c 16777064)
   let regs := regs.set .x11 (.c 16776424)
-  let regs := regs.set .x12 (.c 128)
+  let regs := regs.set .x12 (.c 160)
   { SymState.init with regs := regs }
 
-shrincs_block frame := pathRun {} ShrincsMachine.verifyImage 0 5000 6156 entry
+shrincs_block frame := pathRun {} ShrincsMachine.verifyImage 0 5000 5576 entry
 theorem obligations (s : MachineState) : frame.res.obligs s := by
   exact True.intro
 
 theorem frame_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 6156) 764 764 (frame.res.toState s) :=
+    Steps ShrincsMachine.verifyImage (entry.toState s 5576) 924 924 (frame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _ frame
     ((Oblig.all_iff s _).mp (obligations s))).1
 
 theorem execute_frame_hash (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+765) (entry.toState s 6156) = (do
+    execute ShrincsMachine.verifyImage (fuel+925) (entry.toState s 5576) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput (frame.res.toState s))
-      (fun r : Execution => r.charge 1664 3) <$>
+      (fun r : Execution => r.charge 1824 3) <$>
         execute ShrincsMachine.verifyImage fuel (writeHash (frame.res.toState s) answer)) := by
   have hf := (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _ frame
     ((Oblig.all_iff s _).mp (obligations s))).2.2 rfl
@@ -42,7 +42,7 @@ theorem execute_frame_hash (s : MachineState) (fuel : Nat) :
     have h11 : (frame.res.toState s).getReg .x11 = 192#64 := rfl
     simp only [hashInput, Query.blocks, h11]
     decide
-  rw [show fuel+765 = (fuel+1)+764 by omega, (frame_steps s).execute,
+  rw [show fuel+925 = (fuel+1)+924 by omega, (frame_steps s).execute,
     execute_hash _ hf h0 hv]
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 

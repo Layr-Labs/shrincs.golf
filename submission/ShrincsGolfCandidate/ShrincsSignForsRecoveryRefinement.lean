@@ -20,8 +20,8 @@ theorem message (hash : Hash) (s : MachineState) (d : BitVec 256) (tree : BitVec
   let roots := ShrincsForsSecurity.recoveredRoots (publicPrimitives hash) ShrincsMachine.publicSeed
     (address 0 tree 3 leaf 0 0) (digestParts d).md.toList (signatureVector s)
   have hv := ShrincsSignForsRecoveryValues.recovery_values hash s d tree leaf ht hl indices
-  have hn : (List.ofFn fun i : Fin 8 => ShrincsBytes.unpack (ShrincsForsCompression.node t i)) = roots.toList := by
-    have he : Vector.ofFn (fun i : Fin 8 => roots[i.val]) = roots := Vector.ofFn_getElem
+  have hn : (List.ofFn fun i : Fin 10 => ShrincsBytes.unpack (ShrincsForsCompression.node t i)) = roots.toList := by
+    have he : Vector.ofFn (fun i : Fin 10 => roots[i.val]) = roots := Vector.ofFn_getElem
     have hlist := congrArg Vector.toList he
     rw [Vector.toList_ofFn] at hlist
     apply Eq.trans _ hlist
@@ -30,7 +30,7 @@ theorem message (hash : Hash) (s : MachineState) (d : BitVec 256) (tree : BitVec
     exact (hv.roots i i.isLt).trans (ShrincsForsRefinement.expected_root hash s d tree leaf i)
   have h := ShrincsSignForsCompressionMessage.completed_value hash s tree leaf hv.treeReg hv.leafReg
   change ShrincsBytes.unpack _ = (ShrincsWotsSecurity.rawPrimitives hash).Tl ShrincsMachine.publicSeed
-    (address 0 tree 4 leaf 0 0) (List.ofFn fun i : Fin 8 => ShrincsBytes.unpack (ShrincsForsCompression.node t i)) at h
+    (address 0 tree 4 leaf 0 0) (List.ofFn fun i : Fin 10 => ShrincsBytes.unpack (ShrincsForsCompression.node t i)) at h
   rw [hn] at h
   rw [SLHDSA.forsPkFromSig_eq_tl,ShrincsForsRefinement.compression_address]
   exact h

@@ -21,43 +21,43 @@ def reg (i : Fin 9) : Reg :=
   | 7 => .x26
   | _ => .x27
 
-private theorem store_x8 (tree : Fin 8) (height : Fin 16) (s : MachineState) :
+private theorem store_x8 (tree : Fin 10) (height : Fin 13) (s : MachineState) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getReg .x8 = s.getReg .x8 := by
   fin_cases tree <;> fin_cases height <;> rfl
 
-private theorem store_x9 (tree : Fin 8) (height : Fin 16) (s : MachineState) :
+private theorem store_x9 (tree : Fin 10) (height : Fin 13) (s : MachineState) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getReg .x9 = s.getReg .x9 := by
   fin_cases tree <;> fin_cases height <;> rfl
 
-private theorem store_x19 (tree : Fin 8) (height : Fin 16) (s : MachineState) :
+private theorem store_x19 (tree : Fin 10) (height : Fin 13) (s : MachineState) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getReg .x19 = s.getReg .x19 := by
   fin_cases tree <;> fin_cases height <;> rfl
 
-private theorem store_x21 (tree : Fin 8) (height : Fin 16) (s : MachineState) :
+private theorem store_x21 (tree : Fin 10) (height : Fin 13) (s : MachineState) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getReg .x21 = s.getReg .x21 := by
   fin_cases tree <;> fin_cases height <;> rfl
 
-private theorem store_x22 (tree : Fin 8) (height : Fin 16) (s : MachineState) :
+private theorem store_x22 (tree : Fin 10) (height : Fin 13) (s : MachineState) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getReg .x22 = s.getReg .x22 := by
   fin_cases tree <;> fin_cases height <;> rfl
 
-private theorem store_x24 (tree : Fin 8) (height : Fin 16) (s : MachineState) :
+private theorem store_x24 (tree : Fin 10) (height : Fin 13) (s : MachineState) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getReg .x24 = s.getReg .x24 := by
   fin_cases tree <;> fin_cases height <;> rfl
 
-private theorem store_x25 (tree : Fin 8) (height : Fin 16) (s : MachineState) :
+private theorem store_x25 (tree : Fin 10) (height : Fin 13) (s : MachineState) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getReg .x25 = s.getReg .x25 := by
   fin_cases tree <;> fin_cases height <;> rfl
 
-private theorem store_x26 (tree : Fin 8) (height : Fin 16) (s : MachineState) :
+private theorem store_x26 (tree : Fin 10) (height : Fin 13) (s : MachineState) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getReg .x26 = s.getReg .x26 := by
   fin_cases tree <;> fin_cases height <;> rfl
 
-private theorem store_x27 (tree : Fin 8) (height : Fin 16) (s : MachineState) :
+private theorem store_x27 (tree : Fin 10) (height : Fin 13) (s : MachineState) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getReg .x27 = s.getReg .x27 := by
   fin_cases tree <;> fin_cases height <;> rfl
 
-theorem store (tree : Fin 8) (height : Fin 16) (s : MachineState) (i : Fin 9) :
+theorem store (tree : Fin 10) (height : Fin 13) (s : MachineState) (i : Fin 9) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getReg (reg i) = s.getReg (reg i) := by
   fin_cases i
   · exact store_x8 tree height s
@@ -75,7 +75,7 @@ theorem secret (s : MachineState) (answer : BitVec 256) (i : Fin 9)
     (ShrincsSignForsSecret.returned s answer).getReg (reg i) = s.getReg (reg i) := by
   fin_cases i <;> first | rfl | exact hkind.symm
 
-theorem secret_store_context (tree : Fin 8) (s : MachineState) :
+theorem secret_store_context (tree : Fin 10) (s : MachineState) :
     ((ShrincsSignForsSecretStore.frame tree).toState s).getReg .x8 = s.getReg .x8 ∧
     ((ShrincsSignForsSecretStore.frame tree).toState s).getReg .x9 = s.getReg .x9 := by
   fin_cases tree <;> exact ⟨rfl,rfl⟩

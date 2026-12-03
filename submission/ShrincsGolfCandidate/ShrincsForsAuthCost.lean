@@ -47,11 +47,11 @@ theorem walk_bounds (hash : Hash) (n : Nat) (s : MachineState) :
       exact ⟨by omega, by omega⟩
 
 theorem thirteen_bounds (hash : Hash) (s : MachineState) :
-    (evalWithAnswerFn hash (walk 16 s)).steps ≤ 17536 ∧
-    (evalWithAnswerFn hash (walk 16 s)).cycles ≤ 22320 := walk_bounds hash 16 s
+    (evalWithAnswerFn hash (walk 13 s)).steps ≤ 14248 ∧
+    (evalWithAnswerFn hash (walk 13 s)).cycles ≤ 18135 := walk_bounds hash 13 s
 
 theorem walk_invariant (hash : Hash) (n base level : Nat) (s : MachineState)
-    (hlen : level+n ≤ 16) (h : ShrincsForsAuthInvariant.Invariant base level s) :
+    (hlen : level+n ≤ 13) (h : ShrincsForsAuthInvariant.Invariant base level s) :
     ShrincsForsAuthInvariant.Invariant base (level+n)
       (evalWithAnswerFn hash (walk n s)).state := by
   induction n generalizing level s with
@@ -67,19 +67,19 @@ theorem walk_invariant (hash : Hash) (n base level : Nat) (s : MachineState)
 /-- All thirteen compiled iterations, with their total charges separated from
 an arbitrary continuation at the authentication-loop exit. -/
 theorem execute_thirteen_trace (fuel base : Nat) (s : MachineState)
-    (hfuel : 17536 ≤ fuel) (hsize : base+256 ≤ 6000) (halign : base % 8 = 0)
+    (hfuel : 14248 ≤ fuel) (hsize : base+208 ≤ 6000) (halign : base % 8 = 0)
     (hinv : ShrincsForsAuthInvariant.Invariant base 0 s) :
     execute ShrincsMachine.verifyImage fuel s = (do
-      let t ← walk 16 s
-      (fun r : Execution => r.charge t.cycles 16) <$>
+      let t ← walk 13 s
+      (fun r : Execution => r.charge t.cycles 13) <$>
         execute ShrincsMachine.verifyImage (fuel-t.steps) t.state) := by
   rw [execute_thirteen fuel base s hfuel hsize halign hinv, run_eq_walk]
 
 theorem thirteen_trace_exit (hash : Hash) (base : Nat) (s : MachineState)
     (hinv : ShrincsForsAuthInvariant.Invariant base 0 s) :
-    (evalWithAnswerFn hash (walk 16 s)).state.pc = 6096 :=
+    (evalWithAnswerFn hash (walk 13 s)).state.pc = 5516 :=
   (ShrincsForsAuthInvariant.finished base _
-    (walk_invariant hash 16 base 0 s (by decide) hinv)).1
+    (walk_invariant hash 13 base 0 s (by decide) hinv)).1
 
 end ShrincsGolfCandidate.ShrincsForsAuthCost
 #print axioms ShrincsGolfCandidate.ShrincsForsAuthCost.run_eq_walk

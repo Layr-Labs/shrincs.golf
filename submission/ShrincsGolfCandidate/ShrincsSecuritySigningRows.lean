@@ -22,9 +22,9 @@ def positions (rs : List Row) : List Parts := rs.map (fun e => ShrincsSecurityDi
 def history (rs : List Row) := rs.map (fun e => parse e.digest)
 def request (hash : Hash) (sk : SecretKey) (e : Row) := ShrincsSecurityDigestPrior.request (ShrincsBytes.unpack (pk hash sk)) e.message e.randomizer
 
-private theorem same_secret {p t : Parts} {i j : Fin 8} (same : forestSecret t j = forestSecret p i) :
+private theorem same_secret {p t : Parts} {i j : Fin 10} (same : forestSecret t j = forestSecret p i) :
     t.idxTree.val=p.idxTree.val ∧ t.idxLeaf.val=p.idxLeaf.val ∧ j=i ∧ forsIdx ShrincsSha2.params t.md.toList j.val = forsIdx ShrincsSha2.params p.md.toList i.val := by
-  change Sum.inl (ShrincsSecurityHashSites.SecretSite.forest (tree t) (keypair t) (BitVec.ofNat 19 (index t j))) = Sum.inl _ at same
+  change Sum.inl (ShrincsSecurityHashSites.SecretSite.forest (tree t) (keypair t) (BitVec.ofNat 17 (index t j))) = Sum.inl _ at same
   have fields := ShrincsSecurityHashSites.SecretSite.forest.inj (Sum.inl.inj same)
   have ht1 : t.idxTree.val < 2^36 := t.idxTree.isLt
   have ht2 : p.idxTree.val < 2^36 := p.idxTree.isLt
@@ -33,12 +33,12 @@ private theorem same_secret {p t : Parts} {i j : Fin 8} (same : forestSecret t j
   have ht : t.idxTree.val = p.idxTree.val := by simpa only [tree,BitVec.toNat_ofNat,Nat.mod_eq_of_lt ht1,Nat.mod_eq_of_lt ht2] using congrArg BitVec.toNat fields.1
   have hk : t.idxLeaf.val = p.idxLeaf.val := by simpa only [keypair,BitVec.toNat_ofNat,Nat.mod_eq_of_lt hl1,Nat.mod_eq_of_lt hl2] using congrArg BitVec.toNat fields.2.1
   have hg : index t j=index p i := by simpa only [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (bound t j),Nat.mod_eq_of_lt (bound p i)] using congrArg BitVec.toNat fields.2.2
-  change j.val*65536+forsIdx ShrincsSha2.params t.md.toList j.val = i.val*65536+forsIdx ShrincsSha2.params p.md.toList i.val at hg
-  have hi : forsIdx ShrincsSha2.params p.md.toList i.val <65536 := forsIdx_lt _ _ _
-  have hj : forsIdx ShrincsSha2.params t.md.toList j.val <65536 := forsIdx_lt _ _ _
+  change j.val*8192+forsIdx ShrincsSha2.params t.md.toList j.val = i.val*8192+forsIdx ShrincsSha2.params p.md.toList i.val at hg
+  have hi : forsIdx ShrincsSha2.params p.md.toList i.val <8192 := forsIdx_lt _ _ _
+  have hj : forsIdx ShrincsSha2.params t.md.toList j.val <8192 := forsIdx_lt _ _ _
   exact ⟨ht,hk,Fin.ext (by omega),by omega⟩
 
-theorem covered_of_allowed (rs : List Row) (g : Table) (d : BitVec 256) (all : ∀ i : Fin 8, Allowed (positions rs) g (forestSecret (ShrincsSecurityDigestSemantics.digest d) i)) : covered (history rs) (parse d) := by
+theorem covered_of_allowed (rs : List Row) (g : Table) (d : BitVec 256) (all : ∀ i : Fin 10, Allowed (positions rs) g (forestSecret (ShrincsSecurityDigestSemantics.digest d) i)) : covered (history rs) (parse d) := by
   intro i
   obtain ⟨p,hp,j,eq⟩ := all i
   obtain ⟨row,hr,rfl⟩ := List.mem_map.mp hp
@@ -54,7 +54,7 @@ theorem coordinate_wire (hash : Hash) (sk : SecretKey) (e : Row) : coordinate ha
   unfold coordinate honestWire request ShrincsSecurityDigestPrior.request
   rw [show ∀ s : ShrincsSha2.Signature, ShrincsSignatureSlices.decode (ShrincsCompact.signatureWire s) = s from ShrincsCompact.signatureWire.symm_apply_apply]
 
-theorem fresh {hash : Hash} {sk : SecretKey} {rs : List Row} {log : ShrincsSecurityExactDigestFresh.Log} {m : Message} {sig : LegacyGolf.Bytes 5712}
+theorem fresh {hash : Hash} {sk : SecretKey} {rs : List Row} {log : ShrincsSecurityExactDigestFresh.Log} {m : Message} {sig : LegacyGolf.Bytes 5776}
     (recorded : ∀ e ∈ rs, hash (request hash sk e)=e.digest)
     (signed : ∀ e ∈ rs, log.Contains e.message (honestWire hash sk e.randomizer e.digest))
     (newPair : ¬log.Contains m sig) (hf : wireForest hash sig=honestForest hash sk (parts hash sk m sig))

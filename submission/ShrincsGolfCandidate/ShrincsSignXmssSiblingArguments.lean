@@ -35,6 +35,6 @@ theorem next_call (hash : Hash) (j : Fin 5) (level : Fin 8) (s : MachineState)
   have hLeaf : t.getReg .x9 = s.getReg .x9 := ShrincsSignXmssSiblingPreserved.tree hash h s 1
   refine ⟨ha.1.trans hLayer,ha.2.1.trans hTree,ha.2.2.trans ?_⟩
   rw [hLeaf, hsel]
-  exact sibling_word selected (level.val+1) (by omega) (by omega)
+  exact sibling_word selected (level.val+1) hs (by omega)
 end ShrincsGolfCandidate.ShrincsSignXmssSiblingArguments
 #print axioms ShrincsGolfCandidate.ShrincsSignXmssSiblingArguments.next_call

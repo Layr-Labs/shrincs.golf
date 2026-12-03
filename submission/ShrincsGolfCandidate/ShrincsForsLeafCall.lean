@@ -7,45 +7,45 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def entry (i : Fin 8) : SymState :=
+def entry (i : Fin 10) : SymState :=
   let regs := RegFile.init.set .x2 (.c 16776288)
-  let regs := regs.set .x18 (.c (BitVec.ofNat 64 (240+272*i.val)))
-  let regs := regs.set .x20 (.c (BitVec.ofNat 64 (65536*i.val)))
+  let regs := regs.set .x18 (.c (BitVec.ofNat 64 (240+224*i.val)))
+  let regs := regs.set .x20 (.c (BitVec.ofNat 64 (8192*i.val)))
   let regs := regs.set .x21 (.c (BitVec.ofNat 64 (4*i.val)))
   let regs := regs.set .x23 (.c 16776304)
   let regs := regs.set .x24 (.c 3)
   { SymState.init with regs := regs }
 
-shrincs_block firstCall := pathRun {} ShrincsMachine.verifyImage 6156 20 4620 (entry ⟨0, by decide⟩)
+shrincs_block firstCall := pathRun {} ShrincsMachine.verifyImage 5576 20 4620 (entry ⟨0, by decide⟩)
 
-def result (i : Fin 8) : Result :=
-  (pathRun {} ShrincsMachine.verifyImage 6156 20 4620 (entry i)).getD firstCall.res
+def result (i : Fin 10) : Result :=
+  (pathRun {} ShrincsMachine.verifyImage 5576 20 4620 (entry i)).getD firstCall.res
 
-theorem computed (i : Fin 8) :
-    pathRun {} ShrincsMachine.verifyImage 6156 20 4620 (entry i) = some (result i) := by
+theorem computed (i : Fin 10) :
+    pathRun {} ShrincsMachine.verifyImage 5576 20 4620 (entry i) = some (result i) := by
   fin_cases i <;> rfl
 
-theorem obligations (s : MachineState) (i : Fin 8) : (result i).obligs s := by
+theorem obligations (s : MachineState) (i : Fin 10) : (result i).obligs s := by
   fin_cases i <;> exact True.intro
 
-theorem call_steps (s : MachineState) (i : Fin 8) :
+theorem call_steps (s : MachineState) (i : Fin 10) :
     Steps ShrincsMachine.verifyImage ((entry i).toState s 4620) 14 14 ((result i).toState s) := by
-  have h := (pathRun_sound {} ShrincsMachine.verifyImage 6156 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.verifyImage 5576 s _ _ _ _
     (computed i) ((Oblig.all_iff s _).mp (obligations s i))).1
   have hn : (result i).steps = 14 ∧ (result i).cycles = 14 := by fin_cases i <;> exact ⟨rfl, rfl⟩
   rw [hn.1, hn.2] at h
   exact h
 
-theorem arguments (s : MachineState) (i : Fin 8) :
-    ((result i).toState s).pc = 6156 ∧
+theorem arguments (s : MachineState) (i : Fin 10) :
+    ((result i).toState s).pc = 5576 ∧
     ((result i).toState s).getReg .x1 = 4676 ∧
     ((result i).toState s).getReg .x10 = 16776344 ∧
-    ((result i).toState s).getReg .x11 = BitVec.ofNat 64 (240+272*i.val) ∧
+    ((result i).toState s).getReg .x11 = BitVec.ofNat 64 (240+224*i.val) ∧
     ((result i).toState s).getReg .x12 = 16 := by
   fin_cases i <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-def globalIndex (s : MachineState) (i : Fin 8) : Word :=
-  ((BitVec.ofNat 64 (65536*i.val) +
+def globalIndex (s : MachineState) (i : Fin 10) : Word :=
+  ((BitVec.ofNat 64 (8192*i.val) +
     (s.getWord32 (BitVec.ofNat 64 (16776304+4*i.val))).signExtend 64).setWidth 32).signExtend 64
 
 shrincs_expr idx0 := (result ⟨0, by decide⟩).st.regs.get .x19
@@ -56,8 +56,10 @@ shrincs_expr idx4 := (result ⟨4, by decide⟩).st.regs.get .x19
 shrincs_expr idx5 := (result ⟨5, by decide⟩).st.regs.get .x19
 shrincs_expr idx6 := (result ⟨6, by decide⟩).st.regs.get .x19
 shrincs_expr idx7 := (result ⟨7, by decide⟩).st.regs.get .x19
+shrincs_expr idx8 := (result ⟨8, by decide⟩).st.regs.get .x19
+shrincs_expr idx9 := (result ⟨9, by decide⟩).st.regs.get .x19
 
-theorem loaded_index (s : MachineState) (i : Fin 8) :
+theorem loaded_index (s : MachineState) (i : Fin 10) :
     ((result i).toState s).getReg .x19 = globalIndex s i := by
   change ((result i).st.regs.get .x19).eval s = _
   fin_cases i
@@ -91,6 +93,14 @@ theorem loaded_index (s : MachineState) (i : Fin 8) :
     simp [BitVec.setWidth_add]
   · rw [idx7]
     norm_num [idx7.res, globalIndex, E.eval, BinOp.eval, UnOp.eval, wordResult,
+      LoadKind.fromWord, MachineState.getWord32, extractWord32, alignToDword, byteOffset]
+    simp [BitVec.setWidth_add]
+  · rw [idx8]
+    norm_num [idx8.res, globalIndex, E.eval, BinOp.eval, UnOp.eval, wordResult,
+      LoadKind.fromWord, MachineState.getWord32, extractWord32, alignToDword, byteOffset]
+    simp [BitVec.setWidth_add]
+  · rw [idx9]
+    norm_num [idx9.res, globalIndex, E.eval, BinOp.eval, UnOp.eval, wordResult,
       LoadKind.fromWord, MachineState.getWord32, extractWord32, alignToDword, byteOffset]
     simp [BitVec.setWidth_add]
 

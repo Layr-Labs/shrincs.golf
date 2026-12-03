@@ -89,7 +89,7 @@ theorem unpack_prefix {n m : Nat} (v : LegacyGolf.Bytes n) (r : SLHDSA.Bytes m)
   simp [show j < 8 by omega, show 8*i+j < 8*m by omega]
 
 /-- The decoded randomizer is the low 128 bits of every wire signature. -/
-theorem signature_randomizer (sig : LegacyGolf.Bytes 5712) :
+theorem signature_randomizer (sig : LegacyGolf.Bytes 5776) :
     (ShrincsCompact.signatureWire.symm sig).randomness =
       ShrincsBytes.unpack (sig.extractLsb' 0 128) := by
   obtain ⟨s, rfl⟩ := ShrincsCompact.signatureWire.surjective sig
@@ -98,7 +98,7 @@ theorem signature_randomizer (sig : LegacyGolf.Bytes 5712) :
 
 /-- The machine digest request equals the functional verifier's H_msg request. -/
 theorem input_query (message : LegacyGolf.Message) (pk : LegacyGolf.PublicKey)
-    (sig : LegacyGolf.Bytes 5712) :
+    (sig : LegacyGolf.Bytes 5776) :
     ShrincsLoadedInputs.inputQuery message pk sig =
       ShrincsRawOracle.request (.publicHash (.hmsg
         (ShrincsCompact.signatureWire.symm sig).randomness ShrincsMachine.publicSeed
@@ -112,7 +112,7 @@ open LegacyGolf LegacyGolf.Riscv
 /-- Exact refinement of the verifier prefix through its first oracle query.
 The remaining machine execution is retained without assumptions on the answer. -/
 theorem execute_first_query (message : Message) (pk : PublicKey)
-    (sig : Bytes 5712) (fuel : Nat) :
+    (sig : Bytes 5776) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel + 998)
       (ShrincsLoadedInputs.loaded message pk sig) = (do
       let answer ← OracleSpec.query (spec := HashSpec)

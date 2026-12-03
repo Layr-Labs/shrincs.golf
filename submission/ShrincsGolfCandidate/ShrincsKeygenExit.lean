@@ -7,14 +7,14 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def outputCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 10 |>.take 6
-shrincs_block output := symRun { noAlias := true } outputCode 4136 6
+def outputCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 9 |>.take 6
+shrincs_block output := symRun { noAlias := true } outputCode 4132 6
 
-private theorem output_code : CodeAt ShrincsMachine.keygenImage 4136 outputCode := by
+private theorem output_code : CodeAt ShrincsMachine.keygenImage 4132 outputCode := by
   unfold CodeAt outputCode
   decide
 
-theorem output_steps (s : MachineState) (hp : s.pc = 4136)
+theorem output_steps (s : MachineState) (hp : s.pc = 4132)
     (hsp : s.getReg .x2 = 16777200) :
     Steps ShrincsMachine.keygenImage s 6 6 (output.res.toState s) := by
   apply symRun_sound output output_code s hp
@@ -50,7 +50,7 @@ theorem halt_execute (s : MachineState) (fuel : Nat) :
 
 def terminalState (s : MachineState) : MachineState := haltStub.res.toState (output.res.toState s)
 
-theorem execute_exit (s : MachineState) (hp : s.pc = 4136)
+theorem execute_exit (s : MachineState) (hp : s.pc = 4132)
     (hsp : s.getReg .x2 = 16777200) (hret : s.getMem 16777208#64 = 4104) (fuel : Nat) :
     execute ShrincsMachine.keygenImage (fuel+8) s =
       pure { exit := .success, state := terminalState s, cycles := 8, compressions := 0 } := by

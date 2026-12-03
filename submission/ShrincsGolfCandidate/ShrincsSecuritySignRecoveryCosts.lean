@@ -25,7 +25,7 @@ private theorem compression_eq (s : MachineState) (hp : s.pc=5220) (hsp : s.getR
   · exact hp.symm
 
 theorem root (h : Hash) (s : MachineState) (k : Fin 4) (hp : s.pc=5220) (hsp : s.getReg .x2=16776128)
-    (hptr : s.getReg .x21 = BitVec.ofNat 64 (2416+704*k.val)) (fuel : Nat) :
+    (hptr : s.getReg .x21 = BitVec.ofNat 64 (2480+704*k.val)) (fuel : Nat) :
     calls h (execute ShrincsMachine.signImage (fuel+17915) s) =
     10+calls h (execute ShrincsMachine.signImage (fuel+9873-(ShrincsSignXmssRecovery.trace h s).steps)
       (ShrincsSignLayerNext.result (ShrincsSignXmssRecovery.result h s))) := by
@@ -33,7 +33,7 @@ theorem root (h : Hash) (s : MachineState) (k : Fin 4) (hp : s.pc=5220) (hsp : s
   rw [compression_eq s hp hsp] at hc
   rw [show fuel+17915=(fuel+20+9915)+7980 by omega,hc,query_bind,calls_map]
   change 1+calls h (execute ShrincsMachine.signImage (fuel+20+9915) (ShrincsSignXmssRecovery.called h s)) = _
-  rw [ShrincsSecuritySignAuthCosts.xmss h (fuel+20) (2976+704*k.val) _ rfl rfl rfl (ShrincsSignXmssRecovery.called_pointer h s (current k) hptr) (by fin_cases k <;> decide) (by fin_cases k <;> decide)]
+  rw [ShrincsSecuritySignAuthCosts.xmss h (fuel+20) (3040+704*k.val) _ rfl rfl rfl (ShrincsSignXmssRecovery.called_pointer h s (current k) hptr) (by fin_cases k <;> decide) (by fin_cases k <;> decide)]
   change 1+(9+calls h (execute ShrincsMachine.signImage (fuel+20+9873-(ShrincsSignXmssRecovery.trace h s).steps) (ShrincsSignXmssRecovery.result h s))) = _
   have hb := (ShrincsSignXmssAuthRoutine.nine_bounds h (ShrincsSignXmssAuthSetup.setup.res.toState (ShrincsSignXmssRecovery.called h s))).1
   change (ShrincsSignXmssRecovery.trace h s).steps ≤ 9873 at hb

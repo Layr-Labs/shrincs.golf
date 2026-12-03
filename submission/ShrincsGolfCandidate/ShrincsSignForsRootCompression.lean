@@ -19,7 +19,7 @@ def returnEntry : SymState :=
 shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 6648 300 6624 returnEntry
 
 theorem frame_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 5116) 2097 2097 (frame.res.toState s) :=
+    Steps ShrincsMachine.signImage (entry.toState s 5116) 2417 2417 (frame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _ frame
     (by simp [frame.res, Oblig.holds])).1
 
@@ -35,9 +35,9 @@ theorem return_steps (s : MachineState) :
     (by simp [returnFrame.res, Oblig.holds])).1
 
 theorem execute_hash (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+2098) (entry.toState s 5116) = (do
+    execute ShrincsMachine.signImage (fuel+2418) (entry.toState s 5116) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput (frame.res.toState s))
-      (fun r : Execution => r.charge 2997 3) <$>
+      (fun r : Execution => r.charge 3317 3) <$>
         execute ShrincsMachine.signImage fuel (writeHash (frame.res.toState s) answer)) := by
   have h0 : (frame.res.toState s).getReg .x5 = 0 := rfl
   have h10 : (frame.res.toState s).getReg .x10 = 16775480 := rfl
@@ -49,7 +49,7 @@ theorem execute_hash (s : MachineState) (fuel : Nat) :
   have hb : (hashInput (frame.res.toState s)).blocks = 3 := by
     simp only [hashInput, Query.blocks, h11]
     decide
-  rw [show fuel+2098 = (fuel+1)+2097 by omega, (frame_steps s).execute,
+  rw [show fuel+2418 = (fuel+1)+2417 by omega, (frame_steps s).execute,
     ShrincsRv.execute_hash _ (frame_fetch s) h0 hv]
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 
@@ -76,11 +76,11 @@ theorem returned_steps (s : MachineState) (answer : BitVec 256) :
   exact h
 
 theorem execute_compression (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+2330) (entry.toState s 5116) = (do
+    execute ShrincsMachine.signImage (fuel+2650) (entry.toState s 5116) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput (frame.res.toState s))
-      (fun r : Execution => r.charge 3229 3) <$>
+      (fun r : Execution => r.charge 3549 3) <$>
         execute ShrincsMachine.signImage fuel (returned s answer)) := by
-  rw [show fuel+2330 = (fuel+232)+2098 by omega, execute_hash]
+  rw [show fuel+2650 = (fuel+232)+2418 by omega, execute_hash]
   congr 1
   funext answer
   rw [(returned_steps s answer).execute, Functor.map_map]

@@ -62,7 +62,7 @@ theorem decoded_word (s : MachineState) (a : BitVec 256) (i : Fin 2) :
   change (decoded s a).getMem _ = (ShrincsVerifyDigest.afterDigest s a).getMem _ at h
   exact h.trans (after_word s a i)
 
-theorem loaded_word (message : Message) (pk : PublicKey) (sig : Bytes 5712) (i : Fin 2) :
+theorem loaded_word (message : Message) (pk : PublicKey) (sig : Bytes 5776) (i : Fin 2) :
     (ShrincsLoadedInputs.loaded message pk sig).getMem (BitVec.ofNat 64 (240 + 8*i.val)) =
       sig.extractLsb' (128 + 64*i.val) 64 := by
   rw [ShrincsLoadedInputs.loaded_memory]
@@ -70,7 +70,7 @@ theorem loaded_word (message : Message) (pk : PublicKey) (sig : Bytes 5712) (i :
     ((initialMachine.writeBytesAsWords 192#64 (bytes message)).writeBytesAsWords 160#64 (bytes pk)) 224 (by omega) (by decide)
   simpa [Nat.mul_add, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h
 
-theorem secret_words (message : Message) (pk : PublicKey) (sig : Bytes 5712) (a : BitVec 256) :
+theorem secret_words (message : Message) (pk : PublicKey) (sig : Bytes 5776) (a : BitVec 256) :
     (decoded (ShrincsLoadedInputs.loaded message pk sig) a).getMem 248#64 ++
       (decoded (ShrincsLoadedInputs.loaded message pk sig) a).getMem 240#64 =
         sig.extractLsb' 128 128 := by

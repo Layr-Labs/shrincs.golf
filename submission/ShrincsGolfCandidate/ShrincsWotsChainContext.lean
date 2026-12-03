@@ -49,12 +49,12 @@ private theorem address_word3 (s : MachineState) :
     (by simp [Oblig.all])
 
 theorem packed_address (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
-    (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17)
+    (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 7)
     (hlayer : s.getReg .x18 = layer.setWidth 64) (htree : s.getReg .x8 = tree.setWidth 64)
     (hleaf : s.getReg .x9 = leaf.setWidth 64) (hchain : s.getReg .x19 = chain.setWidth 64)
     (hstep : s.getReg .x20 = step.setWidth 64) :
     ShrincsWotsChainFrame.packedAddress (ShrincsWotsChainCall.callHash.res.toState s) =
-      ShrincsBoundedAddress.addressBits layer tree 0 leaf chain step := by
+      ShrincsBoundedAddress.addressBits layer tree 0 leaf chain (step.setWidth 17) := by
   rw [ShrincsWotsChainFrame.packedAddress, address_word0, address_word1, address_word2, address_word3]
   norm_num [ShrincsWotsChainFrame.low32, ShrincsWotsChainFrame.high32,
     address0.res, address1.res, address2.res, address3.res, E.eval, BinOp.eval, UnOp.eval,
@@ -78,13 +78,13 @@ theorem call_input (s : MachineState) (i : Fin 2) :
   exact Result.toState_getMem_of_read _ s hr (by simp [Oblig.all])
 
 theorem chain_query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
-    (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 17)
+    (leaf : BitVec 9) (chain : BitVec 6) (step : BitVec 7)
     (hlayer : s.getReg .x18 = layer.setWidth 64) (htree : s.getReg .x8 = tree.setWidth 64)
     (hleaf : s.getReg .x9 = leaf.setWidth 64) (hchain : s.getReg .x19 = chain.setWidth 64)
     (hstep : s.getReg .x20 = step.setWidth 64) :
     ShrincsWotsChainFrame.chainQuery (ShrincsWotsChainCall.callHash.res.toState s) =
       ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed
-        (ShrincsRawOracle.addressBytes (ShrincsBoundedAddress.address layer tree 0 leaf chain step))
+        (ShrincsRawOracle.addressBytes (ShrincsBoundedAddress.address layer tree 0 leaf chain (step.setWidth 17)))
         [ShrincsBytes.unpack (value s)])) := by
   rw [ShrincsBoundedAddress.leaf_request, ShrincsWotsChainFrame.chainQuery,
     packed_address s layer tree leaf chain step hlayer htree hleaf hchain hstep]

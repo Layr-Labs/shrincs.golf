@@ -10,25 +10,25 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-theorem secret_frame (depth : Fin 16) (s : MachineState) (addr : Word)
+theorem secret_frame (depth : Fin 13) (s : MachineState) (addr : Word)
     (ha : stack depth+208 ≤ addr.toNat) :
     ((secretFrame depth).toState s).getMem addr = s.getMem addr := by
   apply preserves (stack depth+208) _ _ s addr ha
   fin_cases depth <;> shrincs_eval
 
-theorem leaf_frame (depth : Fin 16) (s : MachineState) (addr : Word)
+theorem leaf_frame (depth : Fin 13) (s : MachineState) (addr : Word)
     (ha : stack depth+136 ≤ addr.toNat) :
     ((leafFrame depth).toState s).getMem addr = s.getMem addr := by
   apply preserves (stack depth+136) _ _ s addr ha
   fin_cases depth <;> shrincs_eval
 
-theorem return_frame (depth : Fin 16) (s : MachineState) (addr : Word)
+theorem return_frame (depth : Fin 13) (s : MachineState) (addr : Word)
     (ha : stack depth+136 ≤ addr.toNat) :
     ((returnFrame depth).toState s).getMem addr = s.getMem addr := by
   apply preserves (stack depth+136) _ _ s addr ha
   fin_cases depth <;> shrincs_eval
 
-theorem hash_saved (depth : Fin 16) (s : MachineState) (a : BitVec 256) (addr : Word)
+theorem hash_saved (depth : Fin 13) (s : MachineState) (a : BitVec 256) (addr : Word)
     (ha : stack depth+136 ≤ addr.toNat)
     (hout : s.getReg .x12 = BitVec.ofNat 64 (stack depth-680)) :
     (writeHash s a).getMem addr = s.getMem addr := by
@@ -44,13 +44,13 @@ theorem hash_saved (depth : Fin 16) (s : MachineState) (a : BitVec 256) (addr : 
   simp only [MachineState.getMem_setMem_ne h3, MachineState.getMem_setMem_ne h2,
     MachineState.getMem_setMem_ne h1, MachineState.getMem_setMem_ne h0]
 
-theorem first_saved (hash : Hash) (depth : Fin 16) (s : MachineState) (addr : Word)
+theorem first_saved (hash : Hash) (depth : Fin 13) (s : MachineState) (addr : Word)
     (ha : stack depth+208 ≤ addr.toNat) :
     (afterFirst hash depth s).getMem addr = s.getMem addr :=
   (hash_saved depth _ _ addr (by omega) (by fin_cases depth <;> rfl)).trans
     (secret_frame depth s addr ha)
 
-theorem second_saved (hash : Hash) (depth : Fin 16) (s : MachineState) (addr : Word)
+theorem second_saved (hash : Hash) (depth : Fin 13) (s : MachineState) (addr : Word)
     (ha : stack depth+208 ≤ addr.toNat) :
     (afterSecond hash depth s).getMem addr = s.getMem addr :=
   (hash_saved depth _ _ addr (by omega) (by fin_cases depth <;> rfl)).trans
@@ -59,7 +59,7 @@ theorem second_saved (hash : Hash) (depth : Fin 16) (s : MachineState) (addr : W
 theorem epilogue_memory (s : MachineState) (addr : Word) :
     (epilogue.res.toState s).getMem addr = s.getMem addr := rfl
 
-theorem ancestor (hash : Hash) (depth : Fin 16) (s : MachineState) (addr : Word)
+theorem ancestor (hash : Hash) (depth : Fin 13) (s : MachineState) (addr : Word)
     (ha : stack depth+208 ≤ addr.toNat) :
     (result hash depth s).getMem addr = s.getMem addr :=
   (epilogue_memory _ addr).trans

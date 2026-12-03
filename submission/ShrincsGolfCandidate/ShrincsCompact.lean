@@ -21,7 +21,7 @@ are asserted by the correctness theorem.
 namespace ShrincsGolfCandidate.ShrincsCompact
 
 
-abbrev Signature := LegacyGolf.Bytes 5712
+abbrev Signature := LegacyGolf.Bytes 5776
 
 def secretSeed (secret : LegacyGolf.SecretKey) : ShrincsSha2.Node :=
   ShrincsBytes.unpack (secret.extractLsb' 0 128)
@@ -32,7 +32,7 @@ def randomizerSeed (secret : LegacyGolf.SecretKey) : ShrincsSha2.Node :=
 def zeroRandomizer : ShrincsSha2.Node := Vector.replicate 16 0
 
 def signatureWire : ShrincsSha2.Signature ≃ Signature :=
-  (SLHDSA.signatureCodec ShrincsSha2.validated ShrincsSha2.atomicCodec).equiv.trans (ShrincsBytes.equiv 5712)
+  (SLHDSA.signatureCodec ShrincsSha2.validated ShrincsSha2.atomicCodec).equiv.trans (ShrincsBytes.equiv 5776)
 
 def referenceKeys (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) :
     ShrincsSha2.PublicKey × ShrincsSha2.SecretKey :=

@@ -222,7 +222,7 @@ theorem sign_calls (vp : ValidatedParams) (core : CorePrimitives vp.params)
 theorem candidate1_sign_calls (message : List Byte) (sk : ShrincsSha2.SecretKey)
     (randomizer : ShrincsSha2.Node) :
     IsTotalQueryBound (sign ShrincsSha2.validated ShrincsSha2.primitives.core message sk randomizer)
-      3014199 := sign_calls ShrincsSha2.validated ShrincsSha2.primitives.core message sk randomizer
+      1687093 := sign_calls ShrincsSha2.validated ShrincsSha2.primitives.core message sk randomizer
 
 /-- Candidate 1 keygen includes all 17,920 secret PRF calls. This is a call bound,
 not the 292,351 compression limit, because T_35 costs more than a unary hash. -/
@@ -232,7 +232,7 @@ theorem candidate1_keygen_calls (skSeed skPrf pkSeed : ShrincsSha2.Node) :
   keygen_calls ShrincsSha2.validated ShrincsSha2.primitives.core skSeed skPrf pkSeed
 
 theorem candidate1_fors_calls (message : List Byte) (sk pk : ShrincsSha2.Node) (adrs : Adrs) :
-    IsTotalQueryBound (forsSignature ShrincsSha2.primitives.core message sk pk adrs) 1572720 :=
+    IsTotalQueryBound (forsSignature ShrincsSha2.primitives.core message sk pk adrs) 245610 :=
   forsSignature_calls ShrincsSha2.primitives.core message sk pk adrs
 
 end ShrincsGolfCandidate.ShrincsFullOracle

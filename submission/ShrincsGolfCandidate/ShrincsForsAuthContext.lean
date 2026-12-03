@@ -30,7 +30,7 @@ theorem selected_height (s : MachineState) : (selected s).getReg .x23 = s.getReg
   · rw [selected, if_neg hb]; rfl
 
 theorem selected_query (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (height : BitVec 6) (index : BitVec 19) (left right : Bytes 16)
+    (height : BitVec 6) (index : BitVec 17) (left right : Bytes 16)
     (hz : s.getMem 16776016#64 = 0)
     (ht : s.getMem 16776024#64 = tree.setWidth 64)
     (hy : s.getMem 16776032#64 = 3)

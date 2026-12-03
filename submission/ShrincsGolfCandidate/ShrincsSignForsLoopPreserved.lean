@@ -9,7 +9,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1000000
 
-theorem tree (hash : Hash) (height : Fin 16) (s : MachineState) (i : Fin 9) :
+theorem tree (hash : Hash) (height : Fin 13) (s : MachineState) (i : Fin 9) :
     (ShrincsSignForsSiblingIteration.called hash height s).getReg (reg i) = s.getReg (reg i) := by
   have h := ShrincsSignForsSiblingIteration.called_restores hash height s
   fin_cases i
@@ -23,11 +23,11 @@ theorem tree (hash : Hash) (height : Fin 16) (s : MachineState) (i : Fin 9) :
   · simpa only [reg, ShrincsSignForsPairCaller.passthroughReg] using h.untouched (⟨2,by decide⟩ : Fin 4)
   · simpa only [reg, ShrincsSignForsPairCaller.passthroughReg] using h.untouched (⟨3,by decide⟩ : Fin 4)
 
-theorem iteration (hash : Hash) (j : Fin 8) (height : Fin 16) (s : MachineState) (i : Fin 9) :
+theorem iteration (hash : Hash) (j : Fin 10) (height : Fin 13) (s : MachineState) (i : Fin 9) :
     (ShrincsSignForsSiblingIteration.result hash j height s).getReg (reg i) = s.getReg (reg i) :=
   (ShrincsSignForsLoopRegisters.store j height _ i).trans (tree hash height s i)
 
-theorem loop (hash : Hash) (j : Fin 8) (n h : Nat) (s : MachineState) (i : Fin 9) :
+theorem loop (hash : Hash) (j : Fin 10) (n h : Nat) (s : MachineState) (i : Fin 9) :
     (ShrincsSignForsSiblingLoop.run hash j n h s).getReg (reg i) = s.getReg (reg i) := by
   induction n generalizing h s with
   | zero => rfl

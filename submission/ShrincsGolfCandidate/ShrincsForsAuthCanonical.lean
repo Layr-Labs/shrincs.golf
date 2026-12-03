@@ -14,17 +14,17 @@ def hashNode (tree : BitVec 36) (leaf : BitVec 9) (height index : Nat)
   let answer ← OracleSpec.query (spec := HashSpec) (ShrincsRawOracle.request
     (.publicHash (.thash ShrincsMachine.publicSeed
       (ShrincsRawOracle.addressBytes (ShrincsForsNodeAddress.nodeAddress tree leaf
-        (BitVec.ofNat 6 height) (BitVec.ofNat 19 index)))
+        (BitVec.ofNat 6 height) (BitVec.ofNat 17 index)))
       [ShrincsBytes.unpack left, ShrincsBytes.unpack right])))
   pure (answer.extractLsb' 0 128)
 
-theorem parity (index : BitVec 19) :
+theorem parity (index : BitVec 17) :
     index.setWidth 64 &&& 1 = 0 ↔ index.toNat % 2 = 0 := by
   rw [← BitVec.toNat_inj]
   simp
 
-theorem parent (index : BitVec 19) :
-    BitVec.ofNat 19 (index.toNat / 2) = index >>> 1 := by
+theorem parent (index : BitVec 17) :
+    BitVec.ofNat 17 (index.toNat / 2) = index >>> 1 := by
   apply BitVec.eq_of_toNat_eq
   have hi := index.isLt
   simp only [BitVec.toNat_ofNat, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
@@ -32,7 +32,7 @@ theorem parent (index : BitVec 19) :
   omega
 
 theorem climb_eq_canonical (tree : BitVec 36) (leaf : BitVec 9)
-    (siblings : Nat → Bytes 16) (n level : Nat) (index : BitVec 19) (node : Bytes 16) :
+    (siblings : Nat → Bytes 16) (n level : Nat) (index : BitVec 17) (node : Bytes 16) :
     climb tree leaf siblings n level index node =
       climbM (fun z t => hashNode tree leaf (level+z) t) index.toNat node
         (List.ofFn fun i : Fin n => siblings (level+i.val)) := by
@@ -70,15 +70,15 @@ theorem climb_eq_canonical (tree : BitVec 36) (leaf : BitVec 9)
       simp only [Nat.add_left_comm, Nat.add_comm]
 
 theorem machine_root (hash : Hash) (s : RiscvZkvm.Rv64.MachineState) (base : Nat)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
-    (h : ShrincsForsAuthInvariant.Invariant base 0 s) (hb : base+256 ≤ 6000)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+    (h : ShrincsForsAuthInvariant.Invariant base 0 s) (hb : base+208 ≤ 6000)
     (hp : ShrincsForsAuthParameters.Parameters s tree leaf)
     (hi : s.getReg .x14 = index.setWidth 64) :
     ShrincsForsAuthStep.currentNode
-        (evalWithAnswerFn hash (ShrincsForsAuthCost.walk 16 s)).state =
+        (evalWithAnswerFn hash (ShrincsForsAuthCost.walk 13 s)).state =
       evalWithAnswerFn hash (climbM (hashNode tree leaf) index.toNat
         (ShrincsForsAuthStep.currentNode s)
-        (List.ofFn fun i : Fin 16 => inputNode s base i.val)) := by
+        (List.ofFn fun i : Fin 13 => inputNode s base i.val)) := by
   rw [thirteen_root hash s base tree leaf index h hb hp hi, climb_eq_canonical]
   simp only [Nat.zero_add]
 

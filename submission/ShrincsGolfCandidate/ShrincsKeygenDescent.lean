@@ -7,15 +7,15 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-shrincs_block left1 := pathRun {} ShrincsMachine.keygenImage 4160 20 4204 node1.res.st
-shrincs_block left2 := pathRun {} ShrincsMachine.keygenImage 4160 20 4204 node2.res.st
-shrincs_block left3 := pathRun {} ShrincsMachine.keygenImage 4160 20 4204 node3.res.st
-shrincs_block left4 := pathRun {} ShrincsMachine.keygenImage 4160 20 4204 node4.res.st
-shrincs_block left5 := pathRun {} ShrincsMachine.keygenImage 4160 20 4204 node5.res.st
-shrincs_block left6 := pathRun {} ShrincsMachine.keygenImage 4160 20 4204 node6.res.st
-shrincs_block left7 := pathRun {} ShrincsMachine.keygenImage 4160 20 4204 node7.res.st
-shrincs_block left8 := pathRun {} ShrincsMachine.keygenImage 4160 20 4204 node8.res.st
-shrincs_block left9 := pathRun {} ShrincsMachine.keygenImage 4160 20 4204 node9.res.st
+shrincs_block left1 := pathRun {} ShrincsMachine.keygenImage 4156 20 4200 node1.res.st
+shrincs_block left2 := pathRun {} ShrincsMachine.keygenImage 4156 20 4200 node2.res.st
+shrincs_block left3 := pathRun {} ShrincsMachine.keygenImage 4156 20 4200 node3.res.st
+shrincs_block left4 := pathRun {} ShrincsMachine.keygenImage 4156 20 4200 node4.res.st
+shrincs_block left5 := pathRun {} ShrincsMachine.keygenImage 4156 20 4200 node5.res.st
+shrincs_block left6 := pathRun {} ShrincsMachine.keygenImage 4156 20 4200 node6.res.st
+shrincs_block left7 := pathRun {} ShrincsMachine.keygenImage 4156 20 4200 node7.res.st
+shrincs_block left8 := pathRun {} ShrincsMachine.keygenImage 4156 20 4200 node8.res.st
+shrincs_block left9 := pathRun {} ShrincsMachine.keygenImage 4156 20 4200 node9.res.st
 
 def left (height : Fin 9) : Result :=
   match height.val with
@@ -33,27 +33,27 @@ theorem call_steps (s : MachineState) (height : Fin 9) :
     Steps ShrincsMachine.keygenImage ((prologue ⟨height.val+1, by omega⟩).toState s) 8 8
       ((left height).toState s) := by
   fin_cases height
-  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4160 s _ _ _ _ left1
+  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4156 s _ _ _ _ left1
       (by simp [left1.res, Oblig.holds])).1
-  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4160 s _ _ _ _ left2
+  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4156 s _ _ _ _ left2
       (by simp [left2.res, Oblig.holds])).1
-  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4160 s _ _ _ _ left3
+  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4156 s _ _ _ _ left3
       (by simp [left3.res, Oblig.holds])).1
-  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4160 s _ _ _ _ left4
+  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4156 s _ _ _ _ left4
       (by simp [left4.res, Oblig.holds])).1
-  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4160 s _ _ _ _ left5
+  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4156 s _ _ _ _ left5
       (by simp [left5.res, Oblig.holds])).1
-  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4160 s _ _ _ _ left6
+  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4156 s _ _ _ _ left6
       (by simp [left6.res, Oblig.holds])).1
-  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4160 s _ _ _ _ left7
+  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4156 s _ _ _ _ left7
       (by simp [left7.res, Oblig.holds])).1
-  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4160 s _ _ _ _ left8
+  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4156 s _ _ _ _ left8
       (by simp [left8.res, Oblig.holds])).1
-  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4160 s _ _ _ _ left9
+  · exact (pathRun_sound {} ShrincsMachine.keygenImage 4156 s _ _ _ _ left9
       (by simp [left9.res, Oblig.holds])).1
 
 theorem descent_steps (s : MachineState) (height : Fin 9) :
-    Steps ShrincsMachine.keygenImage ((nodeEntry ⟨height.val+1, by omega⟩).toState s 4160) 19 19
+    Steps ShrincsMachine.keygenImage ((nodeEntry ⟨height.val+1, by omega⟩).toState s 4156) 19 19
       ((left height).toState s) :=
   (prologue_steps s ⟨height.val+1, by omega⟩).trans (call_steps s height)
 
@@ -70,17 +70,17 @@ theorem child_stack (s : MachineState) (height : Fin 9) :
   fin_cases height <;> rfl
 
 theorem child_return (s : MachineState) (height : Fin 9) :
-    ((left height).toState s).getReg .x1 = 4236 := by
+    ((left height).toState s).getReg .x1 = 4232 := by
   fin_cases height <;> rfl
 
-shrincs_block leaf := pathRun {} ShrincsMachine.keygenImage 4320 2 4204 node0.res.st
+shrincs_block leaf := pathRun {} ShrincsMachine.keygenImage 4316 2 4200 node0.res.st
 
 theorem leaf_steps (s : MachineState) :
-    Steps ShrincsMachine.keygenImage ((nodeEntry ⟨0, by decide⟩).toState s 4160) 12 12
+    Steps ShrincsMachine.keygenImage ((nodeEntry ⟨0, by decide⟩).toState s 4156) 12 12
       (leaf.res.toState s) := by
   have h : Steps ShrincsMachine.keygenImage ((prologue ⟨0, by decide⟩).toState s) 1 1
       (leaf.res.toState s) :=
-    (pathRun_sound {} ShrincsMachine.keygenImage 4320 s _ _ _ _ leaf
+    (pathRun_sound {} ShrincsMachine.keygenImage 4316 s _ _ _ _ leaf
       (by simp [leaf.res, Oblig.holds])).1
   exact (prologue_steps s ⟨0, by decide⟩).trans h
 

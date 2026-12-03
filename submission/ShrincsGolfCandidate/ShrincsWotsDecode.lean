@@ -38,7 +38,7 @@ theorem initial_parameters (s : MachineState) :
     (prepare.res.toState s).getReg .x22 = 16776344 ∧
     (prepare.res.toState s).getReg .x25 = 16776424 ∧
     (prepare.res.toState s).getReg .x26 = 35 ∧
-    (prepare.res.toState s).getReg .x27 = 2416 := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (prepare.res.toState s).getReg .x27 = 2480 := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end ShrincsGolfCandidate.ShrincsWotsDecode
 

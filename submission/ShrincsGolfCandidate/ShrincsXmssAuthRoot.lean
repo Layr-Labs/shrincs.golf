@@ -87,7 +87,7 @@ theorem walk_root (hash : Hash) (n : Nat) (s input : MachineState) (base level :
       rw [ShrincsForsAuthInputMemory.iteration_input s answer a ha, hm a ha]
     have hr := ih (afterIteration s answer) (level+1) (index >>> 1) (by omega) hn
       (ShrincsAuthBoundedContext.parameters_next s answer layer tree 2 0 hp)
-      (by rw [iteration_index, hi, ShrincsForsAuthStep.parent_word]) hm'
+      (ShrincsForsAuthStep.index_after s answer index hi) hm'
     have hv : currentNode (afterIteration s answer) = answer.extractLsb' 0 128 :=
       iteration_node s answer
     rw [hv] at hr

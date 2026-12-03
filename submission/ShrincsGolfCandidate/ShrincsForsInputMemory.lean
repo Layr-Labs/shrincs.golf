@@ -23,10 +23,10 @@ theorem leaf_return_input (s : MachineState) (addr : Word) (ha : addr.toNat < 60
     ((ShrincsVerifyHashReturn.returnNode.res).toState s).getMem addr = s.getMem addr :=
   preserves_input _ (leaf_return_writes) s addr ha
 
-private theorem leaf_call_writes (i : Fin 8) : stackWrites (ShrincsForsLeafCall.result i).st.mem = true := by
+private theorem leaf_call_writes (i : Fin 10) : stackWrites (ShrincsForsLeafCall.result i).st.mem = true := by
   fin_cases i <;> shrincs_eval
 
-theorem leaf_call_input (s : MachineState) (i : Fin 8) (addr : Word) (ha : addr.toNat < 6000) :
+theorem leaf_call_input (s : MachineState) (i : Fin 10) (addr : Word) (ha : addr.toNat < 6000) :
     ((ShrincsForsLeafCall.result i).toState s).getMem addr = s.getMem addr :=
   preserves_input _ (leaf_call_writes i) s addr ha
 
@@ -112,10 +112,10 @@ theorem leaf_returned_input (s : MachineState) (a : BitVec 256) (addr : Word)
     (ShrincsForsLeafHelperReturn.returned s a).getMem addr = s.getMem addr :=
   (leaf_return_input _ addr ha).trans ((write_answer _ a addr ha).trans (leaf_frame_input s addr ha))
 
-theorem tree_input (hash : Hash) (s : MachineState) (i : Fin 8) (addr : Word)
+theorem tree_input (hash : Hash) (s : MachineState) (i : Fin 10) (addr : Word)
     (ha : addr.toNat < 6000) :
     (ShrincsForsTreeAdvance.returned hash s i).getMem addr = s.getMem addr :=
-  (epilogue_input _ addr ha).trans ((walk_input hash 16 _ addr ha).trans
+  (epilogue_input _ addr ha).trans ((walk_input hash 13 _ addr ha).trans
     ((auth_setup_input _ addr ha).trans ((auth_call_input _ addr ha).trans
     ((leaf_returned_input _ _ addr ha).trans (leaf_call_input s i addr ha)))))
 
@@ -123,7 +123,7 @@ private theorem advance_memory (s : MachineState) (addr : Word) :
     (ShrincsForsStoreAdvance.advanced s).getMem addr =
       (ShrincsForsStoreAdvance.stored s).getMem addr := rfl
 
-theorem next_input (hash : Hash) (s : MachineState) (i : Fin 8)
+theorem next_input (hash : Hash) (s : MachineState) (i : Fin 10)
     (hp : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val))
     (addr : Word) (ha : addr.toNat < 6000) :
     (ShrincsForsTreeAdvance.next hash s i).getMem addr = s.getMem addr := by
@@ -145,7 +145,7 @@ theorem loop_input (hash : Hash) (n i : Nat) (s : MachineState)
   induction n generalizing i s with
   | zero => rfl
   | succ n ih =>
-    by_cases hi : i < 8
+    by_cases hi : i < 10
     · simp only [ShrincsForsLoopExecution.run, dif_pos hi]
       exact (ih (i+1) _ (ShrincsForsLoopInvariant.next_invariant hash s ⟨i, hi⟩ hs)).trans
         (next_input hash s ⟨i, hi⟩ hs.rootPointer addr ha)
@@ -160,7 +160,7 @@ theorem result_input (hash : Hash) (s : MachineState)
     (hs : ShrincsForsLoopInvariant.Invariant 0 s) (addr : Word) (ha : addr.toNat < 6000) :
     (ShrincsForsExecution.result hash s).getMem addr = s.getMem addr :=
   (roots_returned_input _ _ addr ha).trans ((roots_call_input _ addr ha).trans
-    (loop_input hash 8 0 s hs addr ha))
+    (loop_input hash 10 0 s hs addr ha))
 
 theorem digest_input (s : MachineState) (a : BitVec 256) (addr : Word)
     (ha : addr.toNat < 6000) :
@@ -178,13 +178,13 @@ theorem digest_input (s : MachineState) (a : BitVec 256) (addr : Word)
     MachineState.getMem_setMem_ne (ne 16776312#64 (by decide)),
     MachineState.getMem_setMem_ne (ne 16776304#64 (by decide))] using prepare_input s addr ha
 
-theorem loop_start_input (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5712)
+theorem loop_start_input (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776)
     (addr : Word) (ha : addr.toNat < 6000) :
     (ShrincsForsLoopSetup.loopStart hash message pk sig).getMem addr =
       (ShrincsLoadedInputs.loaded message pk sig).getMem addr :=
   (setup_input _ addr ha).trans ((decode_input _ addr ha).trans (digest_input _ _ addr ha))
 
-theorem result_loaded_input (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5712)
+theorem result_loaded_input (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776)
     (addr : Word) (ha : addr.toNat < 6000) :
     (ShrincsForsExecution.result hash (ShrincsVerifyBody.forsStart hash message pk sig)).getMem addr =
       (ShrincsLoadedInputs.loaded message pk sig).getMem addr :=

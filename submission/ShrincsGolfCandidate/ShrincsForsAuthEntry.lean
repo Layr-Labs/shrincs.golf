@@ -19,7 +19,7 @@ theorem call_arguments (s : MachineState) :
     t.pc = 5248 ∧ t.getReg .x1 = 4712 ∧
     t.getReg .x2 = s.getReg .x2 ∧
     t.getReg .x10 = s.getReg .x10 ∧ t.getReg .x11 = s.getReg .x11 ∧
-    t.getReg .x12 = s.getReg .x18 + 16 ∧ t.getReg .x13 = 16 ∧
+    t.getReg .x12 = s.getReg .x18 + 16 ∧ t.getReg .x13 = 13 ∧
     t.getReg .x14 = s.getReg .x19 ∧ t.getReg .x15 = 0 ∧
     t.getReg .x16 = s.getReg .x8 ∧ t.getReg .x17 = 3 ∧
     t.getReg .x7 = s.getReg .x9 := by

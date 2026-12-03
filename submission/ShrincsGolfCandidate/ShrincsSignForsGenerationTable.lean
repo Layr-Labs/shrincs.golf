@@ -8,13 +8,13 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-theorem sibling_store (j : Fin 8) (height : Fin 16) (s : MachineState) (addr : Word)
+theorem sibling_store (j : Fin 10) (height : Fin 13) (s : MachineState) (addr : Word)
     (ha : 16776208 ≤ addr.toNat) :
     ((ShrincsSignForsSiblingStore.frame j height).toState s).getMem addr = s.getMem addr := by
   apply preserves 16776208 _ _ s addr ha
   fin_cases j <;> fin_cases height <;> shrincs_eval
 
-theorem path (hash : Hash) (j : Fin 8) (n i : Nat) (s : MachineState) (addr : Word)
+theorem path (hash : Hash) (j : Fin 10) (n i : Nat) (s : MachineState) (addr : Word)
     (ha : 16776208 ≤ addr.toNat) :
     (ShrincsSignForsSiblingLoop.run hash j n i s).getMem addr = s.getMem addr := by
   induction n generalizing i s with
@@ -23,13 +23,13 @@ theorem path (hash : Hash) (j : Fin 8) (n i : Nat) (s : MachineState) (addr : Wo
     rw [ShrincsSignForsSiblingLoop.run]
     split
     · rename_i hi
-      let h : Fin 16 := ⟨i,hi⟩
+      let h : Fin 13 := ⟨i,hi⟩
       exact (ih (i+1) _).trans ((sibling_store j h _ addr ha).trans
         ((ShrincsSignForsSiblingIteration.called_restores hash h s).memory addr
           (show 16776128 ≤ addr.toNat by omega)))
     · rfl
 
-theorem secret_store (j : Fin 8) (s : MachineState) (addr : Word) (ha : 16776208 ≤ addr.toNat) :
+theorem secret_store (j : Fin 10) (s : MachineState) (addr : Word) (ha : 16776208 ≤ addr.toNat) :
     ((ShrincsSignForsSecretStore.frame j).toState s).getMem addr = s.getMem addr := by
   apply preserves 16776208 _ _ s addr ha
   fin_cases j <;> shrincs_eval
@@ -56,9 +56,9 @@ theorem prf (s : MachineState) (a : BitVec 256) (addr : Word) (ha : 16776208 ≤
     MachineState.getMem_setMem_ne (ne 16775456#64 (by decide)),
     MachineState.getMem_setMem_ne (ne 16775448#64 (by decide))]
 
-theorem iteration (hash : Hash) (j : Fin 8) (s : MachineState) (addr : Word) (ha : 16776208 ≤ addr.toNat) :
+theorem iteration (hash : Hash) (j : Fin 10) (s : MachineState) (addr : Word) (ha : 16776208 ≤ addr.toNat) :
     (ShrincsSignForsSigningIteration.result hash j s).getMem addr = s.getMem addr :=
-  (secret_store j _ addr ha).trans ((prf _ _ addr ha).trans (path hash j 16 0 s addr ha))
+  (secret_store j _ addr ha).trans ((prf _ _ addr ha).trans (path hash j 13 0 s addr ha))
 
 end ShrincsGolfCandidate.ShrincsSignForsGenerationTable
 #print axioms ShrincsGolfCandidate.ShrincsSignForsGenerationTable.iteration

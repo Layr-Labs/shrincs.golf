@@ -12,7 +12,7 @@ def compressed (hash : Hash) (s : MachineState) (i : Fin 5) : MachineState :=
   ShrincsWotsCompressExecution.returned t (hash (ShrincsWotsCompressExecution.query t))
 
 theorem compressed_pointer (hash : Hash) (s : MachineState) (i : Fin 5) :
-    (compressed hash s i).getReg .x27 = BitVec.ofNat 64 (2416+704*i.val) := by
+    (compressed hash s i).getReg .x27 = BitVec.ofNat 64 (2480+704*i.val) := by
   rw [compressed, ShrincsWotsSignaturePointer.compressed_pointer]
   exact ShrincsLayerChains.signature_pointer hash s i
 
@@ -55,7 +55,7 @@ theorem execute_layer (hash : Hash) (s : MachineState) (i : Fin 5) (fuel : Nat) 
   have hw := (ShrincsLayerChains.bounds hash s i).1
   rw [show fuel+9915+424165-(ShrincsLayerChains.trace hash s i).steps =
     (fuel+424165-(ShrincsLayerChains.trace hash s i).steps)+9915 by omega]
-  rw [ShrincsXmssAuthExecution.execute_auth hash (compressed hash s i) (2416+704*i.val) _
+  rw [ShrincsXmssAuthExecution.execute_auth hash (compressed hash s i) (2480+704*i.val) _
     (ShrincsWotsCompressReturn.return_pc _ _) (ShrincsWotsCompressReturn.return_stack _ _)
     (compressed_pointer hash s i) (by fin_cases i <;> decide) (by fin_cases i <;> decide), charge_charge]
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
@@ -72,7 +72,7 @@ theorem execute_layer (hash : Hash) (s : MachineState) (i : Fin 5) (fuel : Nat) 
 
 theorem returned_pc (hash : Hash) (s : MachineState) (i : Fin 5) :
     (returned hash s i).pc = 4904 :=
-  ShrincsXmssAuthExecution.returned_pc hash _ (2416+704*i.val) (compressed_pointer hash s i)
+  ShrincsXmssAuthExecution.returned_pc hash _ (2480+704*i.val) (compressed_pointer hash s i)
 
 theorem bounds (hash : Hash) (s : MachineState) (i : Fin 5) :
     let w := ShrincsLayerChains.trace hash s i

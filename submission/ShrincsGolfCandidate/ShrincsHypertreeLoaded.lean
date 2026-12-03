@@ -54,7 +54,7 @@ theorem trace_root (hash : Hash) (s source : MachineState)
     (signatureVector source) ShrincsMachine.publicSeed parts
   exact h.trans href.symm
 
-theorem loaded_signatures (message : Message) (pk : PublicKey) (bits : Bytes 5712) :
+theorem loaded_signatures (message : Message) (pk : PublicKey) (bits : Bytes 5776) :
     signatureVector (ShrincsLoadedInputs.loaded message pk bits) =
       (ShrincsSignatureSlices.decode bits).hypertree := by
   apply Vector.ext
@@ -63,7 +63,7 @@ theorem loaded_signatures (message : Message) (pk : PublicKey) (bits : Bytes 571
   exact ShrincsSignatureMemory.xmss_loaded message pk bits ⟨i, hi⟩
 
 theorem loaded_root (hash : Hash) (s : MachineState) (message : Message)
-    (pk : PublicKey) (bits : Bytes 5712) (parts : SLHDSA.DigestParts ShrincsSha2.params)
+    (pk : PublicKey) (bits : Bytes 5776) (parts : SLHDSA.DigestParts ShrincsSha2.params)
     (ht : s.getReg .x8 = BitVec.ofNat 64 parts.idxTree.val)
     (hl : s.getReg .x9 = BitVec.ofNat 64 parts.idxLeaf.val)
     (hm : ∀ a : Word, a.toNat < 6000 →

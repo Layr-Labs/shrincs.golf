@@ -15,7 +15,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 100000
 
 theorem sibling_eq (s input : MachineState) (base level : Nat)
-    (h : Invariant base level s) (hl : level < 16) (hb : base + 256 ≤ 6000)
+    (h : Invariant base level s) (hl : level < 13) (hb : base + 208 ≤ 6000)
     (hm : ∀ a : Word, a.toNat < 6000 → s.getMem a = input.getMem a) :
     siblingNode s = inputNode input base level := by
   unfold siblingNode inputNode
@@ -28,8 +28,8 @@ theorem sibling_eq (s input : MachineState) (base level : Nat)
     hm _ (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)]
 
 theorem query_for_level (s input : MachineState) (base level : Nat)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
-    (h : Invariant base level s) (hl : level < 16) (hb : base+256 ≤ 6000)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+    (h : Invariant base level s) (hl : level < 13) (hb : base+208 ≤ 6000)
     (hp : Parameters s 0 tree 3 leaf) (hi : s.getReg .x14 = index.setWidth 64)
     (hm : ∀ a : Word, a.toNat < 6000 → s.getMem a = input.getMem a) :
     ShrincsSignAuthHashFrame.pairQuery (ShrincsSignAuthSelect.selected s) =
@@ -40,13 +40,13 @@ theorem query_for_level (s input : MachineState) (base level : Nat)
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_setWidth_of_le (by decide : 6 ≤ 64), BitVec.toNat_ofNat]
     rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-  rw [query_eq19 s 0 tree 3 leaf _ index hp hh hi]
-  simp only [typedRequest19, children, nodeRequest, ShrincsBoundedAddress.address19, ShrincsForsNodeAddress.nodeAddress, hi, sibling_eq s input base level h hl hb hm]
+  rw [query_eq s 0 tree 3 leaf _ index hp hh hi]
+  simp only [typedRequest, children, nodeRequest, ShrincsBoundedAddress.address, ShrincsForsNodeAddress.nodeAddress, hi, sibling_eq s input base level h hl hb hm]
   rfl
 
 theorem walk_root (hash : Hash) (n : Nat) (s input : MachineState) (base level : Nat)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
-    (hlen : level+n ≤ 16) (h : Invariant base level s) (hb : base+256 ≤ 6000)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+    (hlen : level+n ≤ 13) (h : Invariant base level s) (hb : base+208 ≤ 6000)
     (hp : Parameters s 0 tree 3 leaf) (hi : s.getReg .x14 = index.setWidth 64)
     (hm : ∀ a : Word, a.toNat < 6000 → s.getMem a = input.getMem a) :
     currentNode (evalWithAnswerFn hash (walk n s)).state =
@@ -66,19 +66,19 @@ theorem walk_root (hash : Hash) (n : Nat) (s input : MachineState) (base level :
       intro a ha
       rw [ShrincsSignAuthInputMemory.iteration_input s answer a ha, hm a ha]
     have hr := ih (afterIteration s answer) (level+1) (index >>> 1) (by omega) hn
-      (parameters_next s answer 0 tree 3 leaf hp) (by rw [iteration_index, hi, ShrincsForsAuthStep.parent_word19]) hm'
+      (parameters_next s answer 0 tree 3 leaf hp) (by rw [iteration_index, hi, ShrincsForsAuthStep.parent_word]) hm'
     have hv : currentNode (afterIteration s answer) = answer.extractLsb' 0 128 :=
       iteration_node s answer
     rw [hv] at hr
     exact hr
 
 theorem thirteen_root (hash : Hash) (s : MachineState) (base : Nat)
-    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19)
-    (h : Invariant base 0 s) (hb : base+256 ≤ 6000)
+    (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17)
+    (h : Invariant base 0 s) (hb : base+208 ≤ 6000)
     (hp : Parameters s 0 tree 3 leaf) (hi : s.getReg .x14 = index.setWidth 64) :
-    currentNode (evalWithAnswerFn hash (walk 16 s)).state =
-      evalWithAnswerFn hash (climb tree leaf (inputNode s base) 16 0 index (currentNode s)) :=
-  walk_root hash 16 s s base 0 tree leaf index (by decide) h hb hp hi (fun _ _ => rfl)
+    currentNode (evalWithAnswerFn hash (walk 13 s)).state =
+      evalWithAnswerFn hash (climb tree leaf (inputNode s base) 13 0 index (currentNode s)) :=
+  walk_root hash 13 s s base 0 tree leaf index (by decide) h hb hp hi (fun _ _ => rfl)
 
 end ShrincsGolfCandidate.ShrincsSignForsRecoveryClimb
 #print axioms ShrincsGolfCandidate.ShrincsSignForsRecoveryClimb.query_for_level

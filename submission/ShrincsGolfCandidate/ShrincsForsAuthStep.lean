@@ -19,7 +19,7 @@ def children (s : MachineState) : List ShrincsSha2.Node :=
   else [ShrincsBytes.unpack (siblingNode s), ShrincsBytes.unpack (currentNode s)]
 
 structure Context (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (height : BitVec 6) (index : BitVec 19) : Prop where
+    (height : BitVec 6) (index : BitVec 17) : Prop where
   layer : s.getMem 16776016#64 = 0
   treeField : s.getMem 16776024#64 = tree.setWidth 64
   typeField : s.getMem 16776032#64 = 3
@@ -28,13 +28,13 @@ structure Context (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
   parentField : ((s.getReg .x14).setWidth 32 >>> 1).signExtend 64 = index.setWidth 64
 
 def typedRequest (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (height : BitVec 6) (index : BitVec 19) : ShrincsRawOracle.TypedRequest :=
+    (height : BitVec 6) (index : BitVec 17) : ShrincsRawOracle.TypedRequest :=
   .publicHash (.thash ShrincsMachine.publicSeed
     (ShrincsRawOracle.addressBytes (ShrincsForsNodeAddress.nodeAddress tree leaf height index))
     (children s))
 
 theorem query_eq (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (height : BitVec 6) (index : BitVec 19) (h : Context s tree leaf height index) :
+    (height : BitVec 6) (index : BitVec 17) (h : Context s tree leaf height index) :
     ShrincsForsAuthHashFrame.pairQuery (selected s) =
       ShrincsRawOracle.request (typedRequest s tree leaf height index) := by
   have hp := selected_bytes s
@@ -49,11 +49,11 @@ theorem query_eq (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
         h.layer h.treeField h.typeField h.leafField h.heightField h.parentField hp
 
 theorem execute_typed (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (height : BitVec 6) (index : BitVec 19) (h : Context s tree leaf height index)
+    (height : BitVec 6) (index : BitVec 17) (h : Context s tree leaf height index)
     (hbound : (siblingAddress s).toNat ≤ 5984)
     (halign : (siblingAddress s).toNat % 8 = 0) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel + 261 + cost s)
-      (ShrincsForsAuthLoad.entry.toState s 5600) = (do
+      (ShrincsForsAuthLoad.entry.toState s 5456) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (ShrincsRawOracle.request (typedRequest s tree leaf height index))
       (fun r : Execution => r.charge (cost s + 560) 1) <$>
@@ -73,17 +73,10 @@ theorem parent_word (index : BitVec 17) :
   intro j hj
   interval_cases j <;> simp [BitVec.getElem_signExtend]
 
-theorem parent_word19 (index : BitVec 19) :
-    ((index.setWidth 64 |>.setWidth 32) >>> 1).signExtend 64 =
-      (index >>> 1).setWidth 64 := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  interval_cases j <;> simp [BitVec.getElem_signExtend]
-
-theorem index_after (s : MachineState) (answer : BitVec 256) (index : BitVec 19)
+theorem index_after (s : MachineState) (answer : BitVec 256) (index : BitVec 17)
     (hi : s.getReg .x14 = index.setWidth 64) :
     (afterIteration s answer).getReg .x14 = (index >>> 1).setWidth 64 := by
-  rw [iteration_index, hi, parent_word19]
+  rw [iteration_index, hi, parent_word]
 
 end ShrincsGolfCandidate.ShrincsForsAuthStep
 #print axioms ShrincsGolfCandidate.ShrincsForsAuthStep.execute_typed

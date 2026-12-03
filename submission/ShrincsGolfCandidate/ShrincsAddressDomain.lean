@@ -84,7 +84,7 @@ theorem xmss_node_valid (a : Adrs) (ha : BaseFits a) (height index : Nat)
   omega
 
 theorem fors_node_valid (a : Adrs) (ha : BaseFits a) (height index : Nat)
-    (hh : height ≤ 16) (hi : index < 524288) :
+    (hh : height ≤ 13) (hi : index < 81920) :
     Valid (forsNodeAdrs a height index) := by
   rcases ha with ⟨hl, ht, hk⟩
   change Valid ⟨a.layer, a.tree, 3, a.word1, height, index⟩

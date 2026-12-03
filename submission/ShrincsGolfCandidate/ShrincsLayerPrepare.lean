@@ -11,7 +11,7 @@ set_option maxHeartbeats 2000000
 def entry (i : Fin 5) : SymState :=
   let regs := RegFile.init.set .x2 (.c 16776288)
   let regs := regs.set .x15 (.c 16776377)
-  let regs := regs.set .x16 (.c (BitVec.ofNat 64 (2192+704*i.val)))
+  let regs := regs.set .x16 (.c (BitVec.ofNat 64 (2256+704*i.val)))
   let regs := regs.set .x18 (.c (BitVec.ofNat 64 i.val))
   let regs := regs.set .x22 (.c 16776344)
   let regs := regs.set .x23 (.c 14)
@@ -63,8 +63,8 @@ theorem digits_bound (s : MachineState) (i : Fin 5) (j : Fin 35) :
 theorem parameters (s : MachineState) (i : Fin 5) :
     ((result i).toState s).pc = 5064 ∧
     ((result i).toState s).getReg .x18 = BitVec.ofNat 64 i.val ∧
-    ((result i).toState s).getReg .x27 = BitVec.ofNat 64 (2416+704*i.val) ∧
-    ((result i).toState s).getMem 16776296#64 = BitVec.ofNat 64 (2192+704*i.val) := by
+    ((result i).toState s).getReg .x27 = BitVec.ofNat 64 (2480+704*i.val) ∧
+    ((result i).toState s).getMem 16776296#64 = BitVec.ofNat 64 (2256+704*i.val) := by
   fin_cases i <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
 theorem outer_invariant (s : MachineState) (i : Fin 5) :

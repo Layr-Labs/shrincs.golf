@@ -36,19 +36,6 @@ theorem compact_address (kind : BitVec 3) (leaf : BitVec 9) (field : BitVec 6)
       (by simp [SLHDSA.Adrs.Fits]; omega) (by simp [SLHDSA.Adrs.Fits]; omega)
   rw [compactAddress, hd]
   simp only [address, addressBits, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  simp only [BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
-  by_cases h1 : j < 57
-  · simp [h1]
-  · by_cases h2 : j - 57 < 17
-    · simp [h1, h2, show j - 57 < 19 by omega]
-    · have hfalse : counter.getLsbD (j - 57) = false := by
-        rw [BitVec.getLsbD, Nat.testBit, Nat.shiftRight_eq_div_pow,
-          Nat.div_eq_of_lt (lt_of_lt_of_le counter.isLt
-            (Nat.pow_le_pow_right (show 0 < 2 by decide) (show 17 ≤ j - 57 by omega)))]
-        rfl
-      simp [h1, hfalse]
 
 /-- A secret-PRF request contains the same fixed-size payload as a single-node
 hash and has its own domain byte. -/

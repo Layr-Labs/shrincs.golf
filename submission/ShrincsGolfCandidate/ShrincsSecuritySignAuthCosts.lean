@@ -29,21 +29,21 @@ section
 open ShrincsSignAuthInvariant
 open ShrincsSignAuthCost (walk_invariant execute_thirteen_trace thirteen_bounds)
 theorem fors (h : Hash) (fuel base : Nat) (s : MachineState)
-    (hpc : s.pc = 7096) (hsp : s.getReg .x2 = 16776128) (hlevels : s.getReg .x13 = 16)
-    (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hsize : base+256 ≤ 6000) (halign : base % 8 = 0) :
-    let t := evalWithAnswerFn h (walk 16 (ShrincsSignAuthSetup.setup.res.toState s))
-    calls h (execute ShrincsMachine.signImage (fuel+17594) s) = 16+calls h (execute ShrincsMachine.signImage (fuel+17552-t.steps) (epilogue.res.toState t.state)) := by
+    (hpc : s.pc = 7096) (hsp : s.getReg .x2 = 16776128) (hlevels : s.getReg .x13 = 13)
+    (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hsize : base+208 ≤ 6000) (halign : base % 8 = 0) :
+    let t := evalWithAnswerFn h (walk 13 (ShrincsSignAuthSetup.setup.res.toState s))
+    calls h (execute ShrincsMachine.signImage (fuel+14303) s) = 13+calls h (execute ShrincsMachine.signImage (fuel+14261-t.steps) (epilogue.res.toState t.state)) := by
   let start := ShrincsSignAuthSetup.setup.res.toState s
-  let t := evalWithAnswerFn h (walk 16 start)
-  change calls h (execute ShrincsMachine.signImage (fuel+17594) s) = 16+calls h (execute ShrincsMachine.signImage (fuel+17552-t.steps) (epilogue.res.toState t.state))
+  let t := evalWithAnswerFn h (walk 13 start)
+  change calls h (execute ShrincsMachine.signImage (fuel+14303) s) = 13+calls h (execute ShrincsMachine.signImage (fuel+14261-t.steps) (epilogue.res.toState t.state))
   have hs := setup_invariant base s hptr
-  have hi : Invariant base 16 t.state := walk_invariant h 16 base 0 start (by decide) hs
-  have hb : t.steps ≤ 17552 := (thirteen_bounds h start).1
-  have he := execute_exit t.state (finished base t.state hi).1 hi.stack (fuel+17552-t.steps)
-  rw [show fuel+17594=(fuel+17567)+27 by omega,ShrincsSignAuthSetup.execute_setup s hpc hsp hlevels,calls_map,
-    execute_thirteen_trace (fuel+17567) base start (by omega) hsize halign hs,calls_bind,walk_calls,calls_map]
-  change 16+calls h (execute ShrincsMachine.signImage (fuel+17567-t.steps) t.state) = _
-  rw [show fuel+17567-t.steps = fuel+17552-t.steps+15 by omega,he,calls_map]
+  have hi : Invariant base 13 t.state := walk_invariant h 13 base 0 start (by decide) hs
+  have hb : t.steps ≤ 14261 := (thirteen_bounds h start).1
+  have he := execute_exit t.state (finished base t.state hi).1 hi.stack (fuel+14261-t.steps)
+  rw [show fuel+14303=(fuel+14276)+27 by omega,ShrincsSignAuthSetup.execute_setup s hpc hsp hlevels,calls_map,
+    execute_thirteen_trace (fuel+14276) base start (by omega) hsize halign hs,calls_bind,walk_calls,calls_map]
+  change 13+calls h (execute ShrincsMachine.signImage (fuel+14276-t.steps) t.state) = _
+  rw [show fuel+14276-t.steps = fuel+14261-t.steps+15 by omega,he,calls_map]
 end
 
 section

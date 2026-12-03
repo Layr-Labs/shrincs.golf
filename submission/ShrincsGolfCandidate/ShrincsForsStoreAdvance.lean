@@ -21,7 +21,7 @@ theorem prepared_entry (s : MachineState) (hp : s.pc = 4712) :
       MachineState.getReg, MachineState.setReg, BitVec.sub_add_cancel]
   · exact hp.symm
 
-theorem prepared_pointer (s : MachineState) (i : Fin 8)
+theorem prepared_pointer (s : MachineState) (i : Fin 10)
     (hi : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) :
     (prepared s).getReg .x22 = BitVec.ofNat 64 (16776424+16*i.val) := by
   change s.getReg .x22 - 7 = _
@@ -39,7 +39,7 @@ theorem store_counters (s : MachineState) :
   change s.getReg .x22 - 7#64 + 7#64 = s.getReg .x22
   exact BitVec.sub_add_cancel _ _
 
-theorem execute_store_advance (s : MachineState) (hp : s.pc = 4712) (i : Fin 8)
+theorem execute_store_advance (s : MachineState) (hp : s.pc = 4712) (i : Fin 10)
     (hi : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel+7) s =
       (fun r : Execution => r.charge 7 0) <$>
@@ -71,7 +71,7 @@ theorem stored_other (s : MachineState) (addr : Word)
     rw [BitVec.add_zero]
     exact h0
 
-theorem stored_node (s : MachineState) (i : Fin 8)
+theorem stored_node (s : MachineState) (i : Fin 10)
     (hi : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) :
     (stored s).getMem (BitVec.ofNat 64 (16776424+16*i.val+8)) ++
       (stored s).getMem (BitVec.ofNat 64 (16776424+16*i.val)) =
@@ -86,9 +86,9 @@ theorem stored_node (s : MachineState) (i : Fin 8)
   rw [h1, h0]
   rfl
 
-theorem next_pc (s : MachineState) (i : Fin 8)
-    (hi : s.getReg .x21 = BitVec.ofNat 64 (4*i.val)) (hend : s.getReg .x26 = 32) :
-    (advanced s).pc = if i.val = 7 then 4740 else 4620 :=
+theorem next_pc (s : MachineState) (i : Fin 10)
+    (hi : s.getReg .x21 = BitVec.ofNat 64 (4*i.val)) (hend : s.getReg .x26 = 40) :
+    (advanced s).pc = if i.val = 9 then 4740 else 4620 :=
   ShrincsForsControl.next_pc_tree (stored s) i
     ((store_counters s).1.trans hi) ((store_counters s).2.2.2.2.2.trans hend)
 

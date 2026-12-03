@@ -9,7 +9,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
 theorem packed_address (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (height : BitVec 6) (index : BitVec 19)
+    (height : BitVec 6) (index : BitVec 17)
     (hz : s.getMem 16776016#64 = 0)
     (ht : s.getMem 16776024#64 = tree.setWidth 64)
     (hy : s.getMem 16776032#64 = 3)
@@ -26,7 +26,7 @@ theorem packed_address (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
   interval_cases j <;> simp [BitVec.getElem_signExtend, Bool.or_comm, Bool.or_left_comm, Bool.or_assoc]
 
 theorem typed_query (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
-    (height : BitVec 6) (index : BitVec 19) (left right : Bytes 16)
+    (height : BitVec 6) (index : BitVec 17) (left right : Bytes 16)
     (hz : s.getMem 16776016#64 = 0)
     (ht : s.getMem 16776024#64 = tree.setWidth 64)
     (hy : s.getMem 16776032#64 = 3)

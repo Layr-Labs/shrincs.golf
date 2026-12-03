@@ -5,7 +5,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
-def recovered (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5712) : MachineState :=
+def recovered (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) : MachineState :=
   (ShrincsHypertreeEntry.trace hash (ShrincsForsExecution.result hash
     (ShrincsVerifyBody.forsStart hash message pk sig))).state
 
@@ -26,7 +26,7 @@ theorem roots_eq (s : MachineState) :
       Nat.reduceSub, BitVec.extractLsb'_eq_self] at hh
     exact ⟨hl, hh⟩
 
-theorem terminal_exit (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5712) :
+theorem terminal_exit (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
     (ShrincsVerifyTerminal.result hash message pk sig).exit =
       if computedRoot (recovered hash message pk sig) = storedRoot (recovered hash message pk sig)
       then .success else .failure := by
@@ -36,7 +36,7 @@ theorem terminal_exit (hash : Hash) (message : Message) (pk : PublicKey) (sig : 
   simp only [roots_eq]
 
 /-- The compiled verifier accepts exactly when its recovered and stored roots match. -/
-theorem verify_output (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5712) :
+theorem verify_output (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
     (evalWithAnswerFn hash (ShrincsMachine.submission.run .verify (message, pk, sig))).output =
       if computedRoot (recovered hash message pk sig) = storedRoot (recovered hash message pk sig)
       then some () else none := by

@@ -16,10 +16,10 @@ set_option maxHeartbeats 8000000
 def entry : SymState :=
   { SymState.init with regs := (RegFile.init.set .x2 (.c 16776288)).set .x1 (.c 4676) }
 
-shrincs_block returnNode := pathRun {} ShrincsMachine.verifyImage 4676 300 6400 entry
+shrincs_block returnNode := pathRun {} ShrincsMachine.verifyImage 4676 300 5820 entry
 
 theorem return_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 6400) 3 3 (returnNode.res.toState s) :=
+    Steps ShrincsMachine.verifyImage (entry.toState s 5820) 3 3 (returnNode.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.verifyImage 4676 s _ _ _ _
     returnNode (by simp [returnNode.res, Oblig.holds])).1
 
@@ -55,9 +55,9 @@ theorem return_sp (s : MachineState) : (returnNode.res.toState s).getReg .x2 = 1
 theorem saved_tree (s : MachineState) :
     (returnNode.res.toState s).getReg .x8 = s.getReg .x8 := rfl
 
-theorem entry_eq (s : MachineState) (hp : s.pc = 6400)
+theorem entry_eq (s : MachineState) (hp : s.pc = 5820)
     (hsp : s.getReg .x2 = 16776288) (hr : s.getReg .x1 = 4676) :
-    entry.toState s 6400 = s := by
+    entry.toState s 5820 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [entry, SymState.toState, SymState.init,
@@ -71,7 +71,7 @@ def returned (s : MachineState) (a : BitVec 256) : MachineState :=
   returnNode.res.toState (afterHash s a)
 
 theorem after_entry (s : MachineState) (a : BitVec 256) :
-    entry.toState (afterHash s a) 6400 = afterHash s a := by
+    entry.toState (afterHash s a) 5820 = afterHash s a := by
   apply entry_eq <;> rfl
 
 theorem hash_words (s : MachineState) (a : BitVec 256) (i : Fin 2) :
@@ -106,24 +106,24 @@ theorem execute_return (s : MachineState) (a : BitVec 256) (fuel : Nat) :
   exact h
 
 /-- The complete prefix through the first leaf hash and its return. -/
-theorem execute_prefix (message : Message) (pk : PublicKey) (sig : Bytes 5712) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 2856)
+theorem execute_prefix (message : Message) (pk : PublicKey) (sig : Bytes 5776) (fuel : Nat) :
+    execute ShrincsMachine.verifyImage (fuel + 2898)
       (ShrincsLoadedInputs.loaded message pk sig) = (do
       let digest ← OracleSpec.query (spec := HashSpec)
         (ShrincsRawOracle.request (.publicHash (.hmsg
           (ShrincsCompact.signatureWire.symm sig).randomness ShrincsMachine.publicSeed
           (ShrincsBytes.unpack pk) (ShrincsBytes.unpack message).toList)))
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsFirstForsQuery.firstQuery sig digest)
-      (fun r : Execution => r.charge 3778 3) <$>
+      (fun r : Execution => r.charge 3826 3) <$>
         execute ShrincsMachine.verifyImage fuel
           (returned (ShrincsForsLeafContext.decoded
             (ShrincsLoadedInputs.loaded message pk sig) digest) answer)) := by
-  rw [show fuel + 2856 = (fuel + 3) + 2853 by omega,
+  rw [show fuel + 2898 = (fuel + 3) + 2895 by omega,
     ShrincsFirstForsQuery.execute_prefix]
   change (do
     let digest ← OracleSpec.query (spec := HashSpec) _
     let answer ← OracleSpec.query (spec := HashSpec) _
-    (fun r : Execution => r.charge 3775 3) <$>
+    (fun r : Execution => r.charge 3823 3) <$>
       execute ShrincsMachine.verifyImage (fuel + 3)
         (afterHash (ShrincsForsLeafContext.decoded
           (ShrincsLoadedInputs.loaded message pk sig) digest) answer) :

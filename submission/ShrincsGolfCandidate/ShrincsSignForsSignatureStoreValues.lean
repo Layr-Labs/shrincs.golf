@@ -21,28 +21,28 @@ theorem storedExpr_eval (s : MachineState) (addr : Word) (r : Reg) :
 
 def valueReg (i : Fin 2) : Reg := if i.val = 0 then .x10 else .x11
 
-theorem auth_read (tree : Fin 8) (height : Fin 16) (i : Fin 2) :
-    readMem {} ⟨none, BitVec.ofNat 64 (256+272*tree.val+16*height.val+8*i.val)⟩
+theorem auth_read (tree : Fin 10) (height : Fin 13) (i : Fin 2) :
+    readMem {} ⟨none, BitVec.ofNat 64 (256+224*tree.val+16*height.val+8*i.val)⟩
       (ShrincsSignForsSiblingStore.frame tree height).st.mem =
     some (.reg (valueReg i), []) := by
   fin_cases tree <;> fin_cases height <;> fin_cases i <;> shrincs_kernel_rfl
 
-theorem auth_word (tree : Fin 8) (height : Fin 16) (s : MachineState) (i : Fin 2) :
+theorem auth_word (tree : Fin 10) (height : Fin 13) (s : MachineState) (i : Fin 2) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getMem
-      (BitVec.ofNat 64 (256+272*tree.val+16*height.val+8*i.val)) = s.getReg (valueReg i) := by
+      (BitVec.ofNat 64 (256+224*tree.val+16*height.val+8*i.val)) = s.getReg (valueReg i) := by
   have h := Result.toState_getMem_of_read (ShrincsSignForsSiblingStore.frame tree height) s
     (auth_read tree height i) (by simp [Oblig.all])
   exact h
 
-theorem secret_read (tree : Fin 8) (i : Fin 2) :
-    readMem {} ⟨none, BitVec.ofNat 64 (240+272*tree.val+8*i.val)⟩
+theorem secret_read (tree : Fin 10) (i : Fin 2) :
+    readMem {} ⟨none, BitVec.ofNat 64 (240+224*tree.val+8*i.val)⟩
       (ShrincsSignForsSecretStore.frame tree).st.mem =
     some (.reg (valueReg i), []) := by
   fin_cases tree <;> fin_cases i <;> shrincs_kernel_rfl
 
-theorem secret_word (tree : Fin 8) (s : MachineState) (i : Fin 2) :
+theorem secret_word (tree : Fin 10) (s : MachineState) (i : Fin 2) :
     ((ShrincsSignForsSecretStore.frame tree).toState s).getMem
-      (BitVec.ofNat 64 (240+272*tree.val+8*i.val)) = s.getReg (valueReg i) := by
+      (BitVec.ofNat 64 (240+224*tree.val+8*i.val)) = s.getReg (valueReg i) := by
   have h := Result.toState_getMem_of_read (ShrincsSignForsSecretStore.frame tree) s
     (secret_read tree i) (by simp [Oblig.all])
   exact h

@@ -14,10 +14,10 @@ def entry : SymState :=
   let regs := regs.set .x12 (.c 16)
   { SymState.init with regs := regs }
 
-shrincs_block frame := pathRun { noAlias := true } ShrincsMachine.verifyImage 0 2000 6156 entry
+shrincs_block frame := pathRun { noAlias := true } ShrincsMachine.verifyImage 0 2000 5576 entry
 
 theorem frame_steps (s : MachineState) (h : frame.res.obligs s) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 6156) 156 156 (frame.res.toState s) :=
+    Steps ShrincsMachine.verifyImage (entry.toState s 5576) 156 156 (frame.res.toState s) :=
   (pathRun_sound { noAlias := true } ShrincsMachine.verifyImage 0 s _ _ _ _
     frame ((Oblig.all_iff s _).mp h)).1
 

@@ -7,7 +7,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-def pointer (tree : Fin 5) (height : Fin 9) : Nat := 2983+704*tree.val+16*height.val
+def pointer (tree : Fin 5) (height : Fin 9) : Nat := 3047+704*tree.val+16*height.val
 
 def entry (tree : Fin 5) (height : Fin 9) : SymState :=
   let regs := RegFile.init.set .x21 (.c (BitVec.ofNat 64 height.val))

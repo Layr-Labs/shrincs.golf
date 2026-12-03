@@ -39,7 +39,7 @@ theorem compressed_pointer (s : MachineState) (a : BitVec 256) :
     (ShrincsWotsCompressExecution.returned s a).getReg .x27 = s.getReg .x27 := rfl
 
 theorem first_pointer (hash : Hash) (s : MachineState) :
-    (ShrincsWotsCompressExecution.firstResult hash s).getReg .x27 = 2416 := by
+    (ShrincsWotsCompressExecution.firstResult hash s).getReg .x27 = 2480 := by
   rw [ShrincsWotsCompressExecution.firstResult, compressed_pointer]
   rw [ShrincsWotsFirstLayerChains.trace, loop_pointer]
   rfl

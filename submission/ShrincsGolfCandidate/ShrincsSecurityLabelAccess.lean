@@ -27,7 +27,7 @@ private theorem ofFn_iff {α : Type} (g : Table) {n : Nat} (f : Fin n → Progra
       · exact False.elim (List.not_mem_nil never)
   · rintro ⟨i,h⟩; exact ofFn_mem g f i h
 
-def Forest (p : Parts) (u : Source) : Prop := ∃ i : Fin 8, u=forestSecret p i ∨ ∃ h : Fin 16, u=forestSibling p i h
+def Forest (p : Parts) (u : Source) : Prop := ∃ i : Fin 10, u=forestSecret p i ∨ ∃ h : Fin 13, u=forestSibling p i h
 
 def Layer (pos : Pos) (m : Node) (u : Source) : Prop := (∃ i : Fin 35, u = signedPrefix pos m i) ∨ ∃ h : Fin 9, u = xmssSibling pos h
 

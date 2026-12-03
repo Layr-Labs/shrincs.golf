@@ -142,25 +142,25 @@ theorem average_falling (p : ℚ) (n j : Nat) :
           ring
 
 def momentPolynomial (x : ℚ) : ℚ :=
-  ∑ j ∈ Finset.range 9, (Nat.stirlingSecond 8 j : ℚ) * x ^ j
+  ∑ j ∈ Finset.range 11, (Nat.stirlingSecond 10 j : ℚ) * x ^ j
 
 theorem tenth_power (r : Nat) :
-    (r : ℚ) ^ 8 =
-      ∑ j ∈ Finset.range 9, (Nat.stirlingSecond 8 j : ℚ) * falling r j := by
+    (r : ℚ) ^ 10 =
+      ∑ j ∈ Finset.range 11, (Nat.stirlingSecond 10 j : ℚ) * falling r j := by
   simp only [falling, ← descPochhammer_eval_eq_descFactorial ℚ]
   norm_num [Finset.sum_range_succ, Nat.stirlingSecond,
     descPochhammer_succ_eval, descPochhammer_zero]
   ring
 
 theorem average_tenth_power (p : ℚ) (n : Nat) :
-    average p n (fun r => (r : ℚ) ^ 8) =
-      ∑ j ∈ Finset.range 9,
-        (Nat.stirlingSecond 8 j : ℚ) * (falling n j * p ^ j) := by
+    average p n (fun r => (r : ℚ) ^ 10) =
+      ∑ j ∈ Finset.range 11,
+        (Nat.stirlingSecond 10 j : ℚ) * (falling n j * p ^ j) := by
   rw [average_congr p n tenth_power, average_sum]
   simp only [average_mul, average_falling]
 
 theorem average_tenth_power_le {p : ℚ} (hp : 0 ≤ p) (n : Nat) :
-    average p n (fun r => (r : ℚ) ^ 8) ≤ momentPolynomial (n * p) := by
+    average p n (fun r => (r : ℚ) ^ 10) ≤ momentPolynomial (n * p) := by
   rw [average_tenth_power, momentPolynomial]
   apply Finset.sum_le_sum
   intro j _
@@ -179,37 +179,33 @@ theorem momentPolynomial_mono {x y : ℚ} (hx : 0 ≤ x) (hxy : x ≤ y) :
 
 /-- Exact rational value; the ten coefficients are Stirling numbers. -/
 theorem candidate_moment :
-    momentPolynomial (1 / 32) = 204956838785 / 1099511627776 := by
+    momentPolynomial (1 / 32) = 955682169273761 / 1125899906842624 := by
   norm_num [momentPolynomial, Finset.sum_range_succ, Nat.stirlingSecond]
 
 theorem candidate_moment_lt_one : momentPolynomial (1 / 32) < 1 := by
   rw [candidate_moment]
   norm_num
 
-theorem candidate_moment_lt_quarter : momentPolynomial (1 / 32) < 1 / 4 := by
-  rw [candidate_moment]
-  norm_num
-
 /-- A union bound for one height-13 tree after `r` uses. -/
 theorem leaf_coverage_le (r : Nat) :
-    1 - (1 - (1 : ℚ) / 65536) ^ r ≤ (r : ℚ) / 65536 := by
+    1 - (1 - (1 : ℚ) / 8192) ^ r ≤ (r : ℚ) / 8192 := by
   induction r with
   | zero => norm_num
   | succ r ih =>
       rw [pow_succ, Nat.cast_add_one]
-      have hp : 0 ≤ (1 - (1 : ℚ) / 65536) ^ r := by positivity
+      have hp : 0 ≤ (1 - (1 : ℚ) / 8192) ^ r := by positivity
       have hr : (0 : ℚ) ≤ r := Nat.cast_nonneg _
       nlinarith
 
 /-- Coverage of all ten independent FORS coordinates at a given instance. -/
-def coverage (r : Nat) : ℚ := (1 - (1 - (1 : ℚ) / 65536) ^ r) ^ 8
+def coverage (r : Nat) : ℚ := (1 - (1 - (1 : ℚ) / 8192) ^ r) ^ 10
 
 theorem coverage_le (r : Nat) :
-    coverage r ≤ (r : ℚ) ^ 8 / 2 ^ 128 := by
-  have hbase : (0 : ℚ) ≤ 1 - (1 - (1 : ℚ) / 65536) ^ r := by
+    coverage r ≤ (r : ℚ) ^ 10 / 2 ^ 130 := by
+  have hbase : (0 : ℚ) ≤ 1 - (1 - (1 : ℚ) / 8192) ^ r := by
     apply sub_nonneg.mpr
     exact pow_le_one₀ (by norm_num) (by norm_num)
-  have h := pow_le_pow_left₀ hbase (leaf_coverage_le r) 8
+  have h := pow_le_pow_left₀ hbase (leaf_coverage_le r) 10
   norm_num [coverage, div_pow] at h ⊢
   exact h
 
@@ -218,15 +214,15 @@ explicit Bernoulli recurrence; no property of Candidate 1's game is assumed.
 In particular this does not by itself prove adaptive FORS security. -/
 theorem candidate_coverage_bound (n : Nat) (hn : n ≤ 2 ^ 40) :
     average (1 / 2 ^ 45) n coverage ≤
-      (204956838785 / 1099511627776 : ℚ) / 2 ^ 128 := by
+      (955682169273761 / 1125899906842624 : ℚ) / 2 ^ 130 := by
   calc
-    _ ≤ average (1 / 2 ^ 45) n (fun r => (r : ℚ) ^ 8 / 2 ^ 128) :=
+    _ ≤ average (1 / 2 ^ 45) n (fun r => (r : ℚ) ^ 10 / 2 ^ 130) :=
       average_mono (by norm_num) (by norm_num) n coverage_le
-    _ = average (1 / 2 ^ 45) n (fun r => (r : ℚ) ^ 8) / 2 ^ 128 := by
-      simp only [div_eq_mul_inv, mul_comm _ ((2 : ℚ) ^ 128)⁻¹, average_mul]
-    _ ≤ momentPolynomial ((n : ℚ) * (1 / 2 ^ 45)) / 2 ^ 128 :=
+    _ = average (1 / 2 ^ 45) n (fun r => (r : ℚ) ^ 10) / 2 ^ 130 := by
+      simp only [div_eq_mul_inv, mul_comm _ ((2 : ℚ) ^ 130)⁻¹, average_mul]
+    _ ≤ momentPolynomial ((n : ℚ) * (1 / 2 ^ 45)) / 2 ^ 130 :=
       div_le_div_of_nonneg_right (average_tenth_power_le (by norm_num) n) (by positivity)
-    _ ≤ momentPolynomial (1 / 32) / 2 ^ 128 := by
+    _ ≤ momentPolynomial (1 / 32) / 2 ^ 130 := by
       apply div_le_div_of_nonneg_right _ (by positivity)
       apply momentPolynomial_mono (by positivity)
       have hn' : (n : ℚ) ≤ 2 ^ 40 := by exact_mod_cast hn

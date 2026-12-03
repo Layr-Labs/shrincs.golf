@@ -21,7 +21,7 @@ theorem reference (hash : Hash) (sk : SecretKey) (msg : Message) :
   rfl
 
 theorem fors (hash : Hash) (sk : SecretKey) (msg : Message) :
-    (Vector.ofFn fun j : Fin 8 => ShrincsSignatureMemory.forsTree (ShrincsSignForsGeneration.result hash (loaded sk msg)) j) =
+    (Vector.ofFn fun j : Fin 10 => ShrincsSignatureMemory.forsTree (ShrincsSignForsGeneration.result hash (loaded sk msg)) j) =
       (signature hash sk msg).fors := by
   rw [ShrincsSignForsGenerationValues.signature, ShrincsSignForsDecodeInputs.seed, reference]
 
@@ -30,7 +30,7 @@ theorem randomness (hash : Hash) (sk : SecretKey) (msg : Message) :
   let t := ShrincsSignForsEntry.result hash (loaded sk msg)
   have h (addr : Word) (ha : addr.toNat < 240) :
       (ShrincsSignForsGeneration.result hash (loaded sk msg)).getMem addr = t.getMem addr :=
-    ShrincsSignForsGenerationMemory.generation_outside hash 8 0 t addr (by omega) (Or.inl (by simpa using ha))
+    ShrincsSignForsGenerationMemory.generation_outside hash 10 0 t addr (by omega) (Or.inl (by simpa using ha))
   have hnode : nodeAt (ShrincsSignForsGeneration.result hash (loaded sk msg)) 224 = nodeAt t 224 :=
     congrArg (fun v : Bytes 16 => ShrincsBytes.unpack v) (congrArg₂ (fun hi lo : Word => hi ++ lo)
       (h 232#64 (by decide)) (h 224#64 (by decide)))

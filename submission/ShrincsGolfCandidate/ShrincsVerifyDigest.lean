@@ -20,7 +20,7 @@ shrincs_block decodeDigest :=
   pathRun {} ShrincsMachine.verifyImage 4596 3000 4372 entry
 
 theorem decode_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 4372) 1678 1702
+    Steps ShrincsMachine.verifyImage (entry.toState s 4372) 1720 1750
       (decodeDigest.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.verifyImage 4596 s _ _ _ _
     decodeDigest (by simp [decodeDigest.res, Oblig.holds])).1
@@ -30,12 +30,12 @@ shrincs_expr leafExpr := decodeDigest.res.st.regs.get .x9
 
 /-- Big-endian tree bytes 17--21, reduced to the 36-bit tree address. -/
 def treeWord (w : Word) : Word :=
-  ((w.extractLsb' 0 8 ++ w.extractLsb' 8 8 ++ w.extractLsb' 16 8 ++
-    w.extractLsb' 24 8 ++ w.extractLsb' 32 8).setWidth 36).setWidth 64
+  ((w.extractLsb' 8 8 ++ w.extractLsb' 16 8 ++ w.extractLsb' 24 8 ++
+    w.extractLsb' 32 8 ++ w.extractLsb' 40 8).setWidth 36).setWidth 64
 
-/-- Big-endian leaf bytes 21--22, reduced to the 9-bit leaf address. -/
+/-- Big-endian leaf bytes 22--23, reduced to the 9-bit leaf address. -/
 def leafWord (w : Word) : Word :=
-  ((w.extractLsb' 40 8 ++ w.extractLsb' 48 8).setWidth 9).setWidth 64
+  ((w.extractLsb' 48 8 ++ w.extractLsb' 56 8).setWidth 9).setWidth 64
 
 theorem tree_result (s : MachineState) :
     (decodeDigest.res.toState s).getReg .x8 = treeWord (s.getMem 16776320#64) := by
@@ -86,8 +86,8 @@ theorem after_word (s : MachineState) (answer : BitVec 256) :
 
 /-- Exact continuation after the digest syscall, without inspecting the answer. -/
 theorem execute_decode (s : MachineState) (answer : BitVec 256) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 1678) (afterDigest s answer) =
-      (fun r : Execution => r.charge 1702 0) <$>
+    execute ShrincsMachine.verifyImage (fuel + 1720) (afterDigest s answer) =
+      (fun r : Execution => r.charge 1750 0) <$>
         execute ShrincsMachine.verifyImage fuel
           (decodeDigest.res.toState (afterDigest s answer)) := by
   have h := (decode_steps (afterDigest s answer)).execute fuel
@@ -97,23 +97,23 @@ theorem execute_decode (s : MachineState) (answer : BitVec 256) (fuel : Nat) :
 /-- Startup, the specification's H_msg query, and digest decoding compose for
 all loaded inputs and all oracle answers. -/
 theorem execute_prefix (message : Message) (pk : PublicKey)
-    (sig : Bytes 5712) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 2676)
+    (sig : Bytes 5776) (fuel : Nat) :
+    execute ShrincsMachine.verifyImage (fuel + 2718)
       (ShrincsLoadedInputs.loaded message pk sig) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (ShrincsRawOracle.request (.publicHash (.hmsg
           (ShrincsCompact.signatureWire.symm sig).randomness ShrincsMachine.publicSeed
           (ShrincsBytes.unpack pk) (ShrincsBytes.unpack message).toList)))
-      (fun r : Execution => r.charge 3299 2) <$>
+      (fun r : Execution => r.charge 3347 2) <$>
         execute ShrincsMachine.verifyImage fuel
           (decodeDigest.res.toState (afterDigest
             (ShrincsLoadedInputs.loaded message pk sig) answer))) := by
-  rw [show fuel + 2676 = (fuel + 1678) + 998 by omega,
+  rw [show fuel + 2718 = (fuel + 1720) + 998 by omega,
     ShrincsInputEncoding.execute_first_query]
   change (do
     let answer ← OracleSpec.query (spec := HashSpec) _
     (fun r : Execution => r.charge 1597 2) <$>
-      execute ShrincsMachine.verifyImage (fuel + 1678)
+      execute ShrincsMachine.verifyImage (fuel + 1720)
         (afterDigest (ShrincsLoadedInputs.loaded message pk sig) answer) :
       OracleComp HashSpec Execution) = _
   simp only [execute_decode, Functor.map_map, charge_charge]

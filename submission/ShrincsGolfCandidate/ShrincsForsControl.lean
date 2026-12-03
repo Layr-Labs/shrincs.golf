@@ -22,24 +22,24 @@ theorem advance_steps (s : MachineState) (hp : s.pc = 4720) :
 theorem counters (s : MachineState) :
     (advance.res.toState s).getReg .x21 = s.getReg .x21 + 4 ∧
     (advance.res.toState s).getReg .x20 = s.getReg .x20 + s.getReg .x25 ∧
-    (advance.res.toState s).getReg .x18 = s.getReg .x18 + 272 ∧
+    (advance.res.toState s).getReg .x18 = s.getReg .x18 + 224 ∧
     (advance.res.toState s).getReg .x22 = s.getReg .x22 + 16 := ⟨rfl, rfl, rfl, rfl⟩
 
 theorem next_pc (s : MachineState) :
     (advance.res.toState s).pc = if s.getReg .x21 + 4 = s.getReg .x26 then 4740 else 4620 := by
   simp [advance.res, Result.toState, SymState.toState, E.eval, BinOp.eval, CmpOp.eval]
 
-theorem next_pc_tree (s : MachineState) (i : Fin 8)
-    (hi : s.getReg .x21 = BitVec.ofNat 64 (4*i.val)) (hend : s.getReg .x26 = 32) :
-    (advance.res.toState s).pc = if i.val = 7 then 4740 else 4620 := by
+theorem next_pc_tree (s : MachineState) (i : Fin 10)
+    (hi : s.getReg .x21 = BitVec.ofNat 64 (4*i.val)) (hend : s.getReg .x26 = 40) :
+    (advance.res.toState s).pc = if i.val = 9 then 4740 else 4620 := by
   rw [next_pc, hi, hend]
   fin_cases i <;> decide
 
 theorem next_signature (s : MachineState) (i : Nat)
-    (hi : s.getReg .x18 = BitVec.ofNat 64 (240+272*i)) :
-    (advance.res.toState s).getReg .x18 = BitVec.ofNat 64 (240+272*(i+1)) := by
+    (hi : s.getReg .x18 = BitVec.ofNat 64 (240+224*i)) :
+    (advance.res.toState s).getReg .x18 = BitVec.ofNat 64 (240+224*(i+1)) := by
   rw [(counters s).2.2.1, hi]
-  change BitVec.ofNat 64 (240+272*i) + BitVec.ofNat 64 272 = _
+  change BitVec.ofNat 64 (240+224*i) + BitVec.ofNat 64 224 = _
   rw [← BitVec.ofNat_add]
   congr 1
 

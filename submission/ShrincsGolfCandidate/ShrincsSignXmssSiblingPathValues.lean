@@ -43,7 +43,7 @@ theorem prior_slot (hash : Hash) (j : Fin 5) (level : Fin 9) (s : MachineState)
     nodeAt (ShrincsSignXmssSiblingIteration.result hash j level s) (slot j k) = nodeAt s (slot j k) := by
   have hj := j.isLt
   have hl := level.isLt
-  have mem (b : Nat) (hb : b < 2976+704*j.val+16*level.val) :
+  have mem (b : Nat) (hb : b < 3040+704*j.val+16*level.val) :
       (ShrincsSignXmssSiblingIteration.result hash j level s).getMem (BitVec.ofNat 64 b) =
         s.getMem (BitVec.ofNat 64 b) := by
     have hn : (BitVec.ofNat 64 b).toNat = b := Nat.mod_eq_of_lt (by omega)

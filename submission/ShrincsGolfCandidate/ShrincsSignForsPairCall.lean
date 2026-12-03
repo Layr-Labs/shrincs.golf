@@ -21,10 +21,7 @@ shrincs_block call9 := pathRun {} ShrincsMachine.signImage 6340 120 6124 (entry 
 shrincs_block call10 := pathRun {} ShrincsMachine.signImage 6340 120 6124 (entry 10)
 shrincs_block call11 := pathRun {} ShrincsMachine.signImage 6340 120 6124 (entry 11)
 shrincs_block call12 := pathRun {} ShrincsMachine.signImage 6340 120 6124 (entry 12)
-shrincs_block call13 := pathRun {} ShrincsMachine.signImage 6340 120 6124 (entry 13)
-shrincs_block call14 := pathRun {} ShrincsMachine.signImage 6340 120 6124 (entry 14)
-shrincs_block call15 := pathRun {} ShrincsMachine.signImage 6340 120 6124 (entry 15)
-def callHash (depth : Fin 16) : Result :=
+def callHash (depth : Fin 13) : Result :=
   match depth.val with
   | 0 => call0.res
   | 1 => call1.res
@@ -38,12 +35,9 @@ def callHash (depth : Fin 16) : Result :=
   | 9 => call9.res
   | 10 => call10.res
   | 11 => call11.res
-  | 12 => call12.res
-  | 13 => call13.res
-  | 14 => call14.res
-  | _ => call15.res
+  | _ => call12.res
 
-theorem computed (depth : Fin 16) :
+theorem computed (depth : Fin 13) :
     pathRun {} ShrincsMachine.signImage 6340 120 6124 (entry depth) = some (callHash depth) := by
   fin_cases depth
   · exact call0
@@ -59,11 +53,8 @@ theorem computed (depth : Fin 16) :
   · exact call10
   · exact call11
   · exact call12
-  · exact call13
-  · exact call14
-  · exact call15
 
-theorem helper_arguments (s : MachineState) (depth : Fin 16) :
+theorem helper_arguments (s : MachineState) (depth : Fin 13) :
     ((callHash depth).toState s).pc = 6340 ∧
     ((callHash depth).toState s).getReg .x2 = BitVec.ofNat 64 (stack depth) ∧
     ((callHash depth).toState s).getReg .x1 = 6296 ∧

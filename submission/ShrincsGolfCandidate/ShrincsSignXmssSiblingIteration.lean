@@ -11,7 +11,7 @@ set_option maxHeartbeats 1000000
 structure Invariant (tree : Fin 5) (height : Nat) (s : MachineState) : Prop where
   stack : s.getReg .x2 = 16776128
   counter : s.getReg .x21 = BitVec.ofNat 64 height
-  pointer : s.getReg .x19 = BitVec.ofNat 64 (2983+704*tree.val+16*height)
+  pointer : s.getReg .x19 = BitVec.ofNat 64 (3047+704*tree.val+16*height)
   limit : s.getReg .x24 = 9
   returnAddress : s.getReg .x1 = 5384
   argument : height < 9 → s.getReg .x12 = BitVec.ofNat 64 height

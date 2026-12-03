@@ -9,7 +9,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
 theorem sibling_at_level (hash : Hash) (s : MachineState) (base level : Nat)
-    (hs : Invariant base 0 s) (hl : level < 16) (hb : base + 256 ≤ 6000) :
+    (hs : Invariant base 0 s) (hl : level < 13) (hb : base + 208 ≤ 6000) :
     let t := (evalWithAnswerFn hash (walk level s)).state
     siblingNode t = s.getMem (BitVec.ofNat 64 (base + 16*level + 8)) ++
       s.getMem (BitVec.ofNat 64 (base + 16*level)) := by

@@ -3,8 +3,8 @@ import ShrincsGolfCandidate.ShrincsForsIndices
 /-!
 # Functional FORS digest indices
 
-The base-2^16 parser produces the eight consecutive 16-bit slices of the first
-16 digest bytes, in big-endian bit order.
+The base-2^13 parser produces the ten consecutive 13-bit slices of the first
+17 digest bytes, in big-endian bit order. The last six padding bits are unused.
 -/
 namespace ShrincsGolfCandidate.ShrincsForsParsing
 open ShrincsDigestPosition ShrincsForsIndices
@@ -28,21 +28,22 @@ def forsBytes (a : BitVec 256) : List UInt8 :=
     UInt8.ofBitVec (a.extractLsb' 96 8),
     UInt8.ofBitVec (a.extractLsb' 104 8),
     UInt8.ofBitVec (a.extractLsb' 112 8),
-    UInt8.ofBitVec (a.extractLsb' 120 8)]
+    UInt8.ofBitVec (a.extractLsb' 120 8),
+    UInt8.ofBitVec (a.extractLsb' 128 8)]
 
 theorem forsBytes_eq (a : BitVec 256) :
-    (ShrincsBytes.unpack (n := 16) (a.extractLsb' 0 128)).toList = forsBytes a := by
+    (ShrincsBytes.unpack (n := 17) (a.extractLsb' 0 136)).toList = forsBytes a := by
   apply List.ext_getElem
   · simp [forsBytes]
   · intro i hi hi'
     simp at hi
     interval_cases i <;> simp [forsBytes, ShrincsBytes.unpack,
-      extract_extract, show 8 ≤ 128 by decide]
+      extract_extract, show 8 ≤ 136 by decide]
 
-theorem base2b_index (a : BitVec 256) (i : Fin 8) :
-    (SLHDSA.base2b (forsBytes a) 16 8).getD i.val 0 =
-      ((digestBits a).extractLsb' (128 - 16 * (i.val + 1)) 16).toNat := by
-  change _ = ((digestBits a).toNat >>> (128 - 16 * (i.val + 1))) % 65536
+theorem base2b_index (a : BitVec 256) (i : Fin 10) :
+    (SLHDSA.base2b (forsBytes a) 13 10).getD i.val 0 =
+      ((digestBits a).extractLsb' (136 - 13 * (i.val + 1)) 13).toNat := by
+  change _ = ((digestBits a).toNat >>> (136 - 13 * (i.val + 1))) % 8192
   fin_cases i
   all_goals
     norm_num only [SLHDSA.base2b, SLHDSA.base2bGo, SLHDSA.base2bFill, forsBytes,
@@ -68,15 +69,15 @@ theorem base2b_index (a : BitVec 256) (i : Fin 8) :
     have h13 : (a.extractLsb' 104 8).toNat < 256 := (a.extractLsb' 104 8).isLt
     have h14 : (a.extractLsb' 112 8).toNat < 256 := (a.extractLsb' 112 8).isLt
     have h15 : (a.extractLsb' 120 8).toNat < 256 := (a.extractLsb' 120 8).isLt
+    have h16 : (a.extractLsb' 128 8).toNat < 256 := (a.extractLsb' 128 8).isLt
     simp only [Option.getD_some] <;> omega
-
 theorem digest_message (a : BitVec 256) :
     (SLHDSA.splitDigest ShrincsSha2.params
-      (ShrincsBytes.unpack (a.extractLsb' 0 184))).md.toList = forsBytes a := by
+      (ShrincsBytes.unpack (a.extractLsb' 0 192))).md.toList = forsBytes a := by
   simp only [SLHDSA.splitDigest, SLHDSA.digestMdBytes_toList]
   norm_num only [ShrincsSha2.params, SLHDSA.Params.digestBytes,
     Nat.reduceMul, Nat.reduceAdd, Nat.reduceDiv]
-  have hm : ShrincsSha2.params.m = 23 := rfl
+  have hm : ShrincsSha2.params.m = 24 := rfl
   apply List.ext_getElem
   · simp [forsBytes, hm]
   · intro i hi hi'
@@ -85,26 +86,26 @@ theorem digest_message (a : BitVec 256) :
       exact extract_extract a (by decide)
 
 /-- Exact indices used by the functional FORS verifier. -/
-theorem fors_index_spec (a : BitVec 256) (i : Fin 8) :
+theorem fors_index_spec (a : BitVec 256) (i : Fin 10) :
     SLHDSA.forsIdx ShrincsSha2.params
       (SLHDSA.splitDigest ShrincsSha2.params
-        (ShrincsBytes.unpack (a.extractLsb' 0 184))).md.toList i.val =
+        (ShrincsBytes.unpack (a.extractLsb' 0 192))).md.toList i.val =
       (indexBits a i).toNat := by
   rw [SLHDSA.forsIdx, digest_message]
   simp only [ShrincsSha2.params]
   rw [base2b_index]
-  simp only [indexBits, BitVec.toNat_setWidth_of_le (by decide : 16 ≤ 32)]
+  simp only [indexBits, BitVec.toNat_setWidth_of_le (by decide : 13 ≤ 32)]
 
 /-- Every compiled FORS index equals the index used by the functional verifier.
-This statement starts from the actual first HASH response and covers all eight
+This statement starts from the actual first HASH response and covers all ten
 indices and every 256-bit response. -/
-theorem machine_index (s : RiscvZkvm.Rv64.MachineState) (a : BitVec 256) (i : Fin 8) :
+theorem machine_index (s : RiscvZkvm.Rv64.MachineState) (a : BitVec 256) (i : Fin 10) :
     (((ShrincsVerifyDigest.decodeDigest.res.toState (ShrincsVerifyDigest.afterDigest s a)).getMem
       (BitVec.ofNat 64 (16776304 + 8 * (i.val / 2)))).extractLsb'
         (32 * (i.val % 2)) 32).toNat =
       SLHDSA.forsIdx ShrincsSha2.params
         (SLHDSA.splitDigest ShrincsSha2.params
-          (ShrincsBytes.unpack (a.extractLsb' 0 184))).md.toList i.val := by
+          (ShrincsBytes.unpack (a.extractLsb' 0 192))).md.toList i.val := by
   rw [fors_index_spec]
   have hw := index_words s a ⟨i.val / 2, by omega⟩
   rw [hw]
@@ -115,4 +116,5 @@ theorem machine_index (s : RiscvZkvm.Rv64.MachineState) (a : BitVec 256) (i : Fi
 end ShrincsGolfCandidate.ShrincsForsParsing
 
 #print axioms ShrincsGolfCandidate.ShrincsForsParsing.fors_index_spec
+
 #print axioms ShrincsGolfCandidate.ShrincsForsParsing.machine_index

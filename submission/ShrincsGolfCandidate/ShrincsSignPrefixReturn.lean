@@ -39,17 +39,17 @@ theorem fors_entry (hash : Hash) (s : MachineState) :
     (ShrincsSignForsEntry.result hash s).getMem 16777208 = 4104 :=
   (frame ShrincsSignForsEntry.prepare.res (by rfl) _).trans (message hash s)
 
-theorem sibling_store (tree : Fin 8) (height : Fin 16) (s : MachineState) :
+theorem sibling_store (tree : Fin 10) (height : Fin 13) (s : MachineState) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getMem 16777208 = s.getMem 16777208 := by
   apply frame
   fin_cases tree <;> fin_cases height <;> rfl
 
-theorem sibling_iteration (hash : Hash) (tree : Fin 8) (height : Fin 16) (s : MachineState) :
+theorem sibling_iteration (hash : Hash) (tree : Fin 10) (height : Fin 13) (s : MachineState) :
     (ShrincsSignForsSiblingIteration.result hash tree height s).getMem 16777208 = s.getMem 16777208 :=
   (sibling_store tree height _).trans
     ((ShrincsSignForsSiblingIteration.called_restores hash height s).memory 16777208 (by decide))
 
-theorem sibling_loop (hash : Hash) (tree : Fin 8) (n h : Nat) (s : MachineState) :
+theorem sibling_loop (hash : Hash) (tree : Fin 10) (n h : Nat) (s : MachineState) :
     (ShrincsSignForsSiblingLoop.run hash tree n h s).getMem 16777208 = s.getMem 16777208 := by
   induction n generalizing h s with
   | zero => rfl
@@ -67,14 +67,14 @@ theorem secret (s : MachineState) (a : BitVec 256) :
       (by decide) (by decide) (by decide) (by decide)).trans
       (frame ShrincsSignForsSecret.frame.res (by rfl) s))
 
-theorem secret_store (tree : Fin 8) (s : MachineState) :
+theorem secret_store (tree : Fin 10) (s : MachineState) :
     ((ShrincsSignForsSecretStore.frame tree).toState s).getMem 16777208 = s.getMem 16777208 := by
   apply frame
   fin_cases tree <;> rfl
 
-theorem iteration (hash : Hash) (tree : Fin 8) (s : MachineState) :
+theorem iteration (hash : Hash) (tree : Fin 10) (s : MachineState) :
     (ShrincsSignForsSigningIteration.result hash tree s).getMem 16777208 = s.getMem 16777208 :=
-  (secret_store tree _).trans ((secret _ _).trans (sibling_loop hash tree 16 0 s))
+  (secret_store tree _).trans ((secret _ _).trans (sibling_loop hash tree 13 0 s))
 
 theorem loop (hash : Hash) (n i : Nat) (s : MachineState) :
     (ShrincsSignForsSigningLoop.run hash n i s).getMem 16777208 = s.getMem 16777208 := by
@@ -89,7 +89,7 @@ theorem loop (hash : Hash) (n i : Nat) (s : MachineState) :
 
 theorem generated (hash : Hash) (s : MachineState) :
     (ShrincsSignForsGeneration.result hash s).getMem 16777208 = 4104 :=
-  (loop hash 8 0 _).trans (fors_entry hash s)
+  (loop hash 10 0 _).trans (fors_entry hash s)
 
 end ShrincsGolfCandidate.ShrincsSignPrefixReturn
 #print axioms ShrincsGolfCandidate.ShrincsSignPrefixReturn.generated

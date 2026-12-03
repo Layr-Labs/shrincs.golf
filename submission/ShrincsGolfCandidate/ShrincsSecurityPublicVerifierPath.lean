@@ -22,28 +22,28 @@ theorem lifted {α : Type} (hash : Hash) (p : Program α) :
     simp only [ShrincsFullOracle.publicProgram,simulateQ_bind,simulateQ_spec_query,bind_path,query_path,List.singleton_append,List.map_cons]
     exact congrArg (List.cons (ShrincsRawOracle.request (.publicHash q))) (ih (handler hash q))
 
-theorem final_mem (hash : Hash) (sk : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5712) (q : Public.Domain)
+theorem final_mem (hash : Hash) (sk : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5776) (q : Public.Domain)
     (h : q ∈ path (handler hash) (GeneralScheme.verifyInternalM ShrincsSha2.validated core (ShrincsBytes.unpack m).toList
       (ShrincsSignatureSlices.decode sig) (ShrincsCompact.publicKey ShrincsMachine.publicSeed (pk hash sk)) : Program Bool)) :
     VerifiedQuery hash m (pk hash sk) sig (ShrincsRawOracle.request (.publicHash q)) := by
   unfold VerifiedQuery ShrincsRawOracle.verify ShrincsCompactOracle.verify ShrincsFullOracle.verify
   rw [lifted]; exact List.mem_map_of_mem h
 
-theorem eval_fors (hash : Hash) (sk : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5712) :
+theorem eval_fors (hash : Hash) (sk : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5776) :
     let p := parts hash sk m sig
     evalWithAnswerFn (handler hash) (forsPkFromSigM core (ShrincsSignatureSlices.decode sig).fors p.md.toList ShrincsMachine.publicSeed p.forsAdrs : Program Node) =
     forestKey hash p (wireForest hash sig) := by
   dsimp only
   exact (simulateQ_forsPkFromSigM_withPublicHash core (handler hash) _ _ _ _).trans (forest core (ShrincsRawOracle.answers hash) _ _ _ _)
 
-theorem include_fors (hash : Hash) (sk : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5712) (q : Public.Domain)
+theorem include_fors (hash : Hash) (sk : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5776) (q : Public.Domain)
     (hq : q ∈ path (handler hash) (forsPkFromSigM core (ShrincsSignatureSlices.decode sig).fors (parts hash sk m sig).md.toList ShrincsMachine.publicSeed (parts hash sk m sig).forsAdrs : Program Node)) :
     VerifiedQuery hash m (pk hash sk) sig (ShrincsRawOracle.request (.publicHash q)) := by
   apply final_mem
   rw [GeneralScheme.verifyInternalM,bind_path]; apply List.mem_append_right
   rw [bind_path]; exact List.mem_append_left _ hq
 
-theorem include_layers (hash : Hash) (sk : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5712) (q : Public.Domain)
+theorem include_layers (hash : Hash) (sk : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5776) (q : Public.Domain)
     (hq : q ∈ path (handler hash) (GeneralHypertree.pkFromSigM ShrincsSha2.validated core (forestKey hash (parts hash sk m sig) (wireForest hash sig))
       (ShrincsSignatureSlices.decode sig).hypertree ShrincsMachine.publicSeed (parts hash sk m sig) : Program Node)) :
     VerifiedQuery hash m (pk hash sk) sig (ShrincsRawOracle.request (.publicHash q)) := by

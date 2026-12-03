@@ -8,14 +8,14 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
 shrincs_block firstCall := pathRun {} ShrincsMachine.signImage 6340 40 6000 (entry 0)
-def callHash (depth : Fin 16) : Result :=
+def callHash (depth : Fin 13) : Result :=
   (pathRun {} ShrincsMachine.signImage 6340 40 6000 (entry depth)).getD firstCall.res
 
-theorem computed (depth : Fin 16) :
+theorem computed (depth : Fin 13) :
     pathRun {} ShrincsMachine.signImage 6340 40 6000 (entry depth) = some (callHash depth) := by
   fin_cases depth <;> rfl
 
-theorem helper_arguments (s : MachineState) (depth : Fin 16) :
+theorem helper_arguments (s : MachineState) (depth : Fin 13) :
     ((callHash depth).toState s).pc = 6340 ∧
     ((callHash depth).toState s).getReg .x2 = BitVec.ofNat 64 (stack depth) ∧
     ((callHash depth).toState s).getReg .x1 = 6236 ∧

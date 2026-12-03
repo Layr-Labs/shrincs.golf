@@ -7,26 +7,26 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-private theorem helper_entry (s : MachineState) (hp : s.pc = 6156)
+private theorem helper_entry (s : MachineState) (hp : s.pc = 5576)
     (hsp : s.getReg .x2 = 16776288) (hr : s.getReg .x1 = 4676)
     (ha : s.getReg .x10 = 16776344) (hn : s.getReg .x12 = 16) :
-    ShrincsForsLeafHelper.entry.toState s 6156 = s := by
+    ShrincsForsLeafHelper.entry.toState s 5576 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [ShrincsForsLeafHelper.entry, SymState.toState, SymState.init,
       RegFile.init, RegFile.get, RegFile.set, E.eval, MachineState.getReg]
   · exact hp.symm
 
-def called (s : MachineState) (i : Fin 8) : MachineState :=
+def called (s : MachineState) (i : Fin 10) : MachineState :=
   (ShrincsForsLeafCall.result i).toState s
 
-theorem call_entry (s : MachineState) (i : Fin 8) :
-    ShrincsForsLeafHelper.entry.toState (called s i) 6156 = called s i := by
+theorem call_entry (s : MachineState) (i : Fin 10) :
+    ShrincsForsLeafHelper.entry.toState (called s i) 5576 = called s i := by
   have h := ShrincsForsLeafCall.arguments s i
   have hsp : (called s i).getReg .x2 = 16776288 := by fin_cases i <;> rfl
   exact helper_entry _ h.1 hsp h.2.1 h.2.2.1 h.2.2.2.2
 
-theorem call_bounds (s : MachineState) (i : Fin 8) :
+theorem call_bounds (s : MachineState) (i : Fin 10) :
     ((called s i).getReg .x11).toNat ≤ 5984 ∧
     ((called s i).getReg .x11).toNat % 8 = 0 := by
   have h := (ShrincsForsLeafCall.arguments s i).2.2.2.1
@@ -35,7 +35,7 @@ theorem call_bounds (s : MachineState) (i : Fin 8) :
   fin_cases i <;> decide
 
 /-- Includes call setup, the HASH instruction, and the helper's return. -/
-theorem execute_leaf (s : MachineState) (i : Fin 8) (fuel : Nat) :
+theorem execute_leaf (s : MachineState) (i : Fin 10) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel+174)
       ((ShrincsForsLeafCall.entry i).toState s 4620) = (do
         let answer ← OracleSpec.query (spec := HashSpec)

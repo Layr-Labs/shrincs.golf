@@ -40,7 +40,7 @@ theorem wots_context (hash : Hash) (layer : Fin 4) (s : MachineState) (hs : Sign
   ShrincsSignLayerInvariant.recovery hash _ _ (prepared_context layer s hs) (prepared_invariant layer s hs)
 
 theorem wots_pointer (hash : Hash) (layer : Fin 4) (s : MachineState) (hs : Signed (current layer) s) :
-    (wots hash layer s).state.getReg .x21 = BitVec.ofNat 64 (2416+704*layer.val) := by
+    (wots hash layer s).state.getReg .x21 = BitVec.ofNat 64 (2480+704*layer.val) := by
   have hw : (wots hash layer s).state.getReg .x21 = (prepared layer s).getReg .x21 := by
     simpa only [wots, ShrincsSignWotsLoopPreserved.reg] using
       ShrincsSignWotsLoopPreserved.recovery hash 35 0 (prepared layer s) (by decide)
@@ -84,7 +84,7 @@ private theorem combine_root (r : Execution) (c : Nat) :
 
 theorem execute_root (hash : Hash) (layer : Fin 4) (s : MachineState)
     (hs : Context (current layer) s) (hp : s.pc = 5220)
-    (hptr : s.getReg .x21 = BitVec.ofNat 64 (2416+704*layer.val)) (fuel : Nat) :
+    (hptr : s.getReg .x21 = BitVec.ofNat 64 (2480+704*layer.val)) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+17915) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
         (fuel+9873-(ShrincsSignXmssRecovery.trace hash s).steps)

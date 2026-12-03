@@ -52,7 +52,7 @@ theorem layer (h : Hash) (s : MachineState) (i : Fin 5) (hs : ShrincsLayerInvari
   rw [show f+9915+3107+424165-w.steps=(f+424165-w.steps+9915)+3107 by omega,
     ShrincsWotsCompressExecution.execute_compress _ (ShrincsLayerChains.exit_pc h s i) hi.stack hi.endpoints,query_bind,calls_map]
   change _+(1+calls h (execute ShrincsMachine.verifyImage (f+424165-w.steps+9915) c)) = _
-  rw [auth h c (2416+704*i.val) _ (ShrincsWotsCompressReturn.return_pc _ _) (ShrincsWotsCompressReturn.return_stack _ _) (ShrincsLayerExecution.compressed_pointer h s i) (by have := i.isLt; omega) (by omega)]
+  rw [auth h c (2480+704*i.val) _ (ShrincsWotsCompressReturn.return_pc _ _) (ShrincsWotsCompressReturn.return_stack _ _) (ShrincsLayerExecution.compressed_pointer h s i) (by have := i.isLt; omega) (by omega)]
   change _+(1+(9+calls h (execute ShrincsMachine.verifyImage (f+424165-w.steps+9864-a.steps) (returned h s i)))) = _
   rw [show f+424165-w.steps+9864-a.steps=fuel-(w.steps+a.steps+3358)+8 by dsimp [f]; omega,ShrincsLayerInvariant.execute_advance,calls_map]
   unfold price

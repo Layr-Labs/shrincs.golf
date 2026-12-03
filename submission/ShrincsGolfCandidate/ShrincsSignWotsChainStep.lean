@@ -53,16 +53,16 @@ private theorem entry_eq (s : MachineState) (hp : s.pc = 5616)
 
 theorem execute_step (s : MachineState) (hp : s.pc = 5616)
     (hsp : s.getReg .x2 = 16776128) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+807) s = (do
+    execute ShrincsMachine.signImage (fuel+177) s = (do
       let answer ← OracleSpec.query (spec := HashSpec) (query s)
-      (fun r : Execution => r.charge 1106 1) <$>
+      (fun r : Execution => r.charge 476 1) <$>
         execute ShrincsMachine.signImage fuel (next s answer)) := by
   have hh := ShrincsSignWotsChainHash.execute_chain_hash s (fuel+4)
   rw [entry_eq s hp hsp] at hh
   have ha (a : BitVec 256) :=
     (advance_steps (afterHash s a) (ShrincsSignWotsChainHash.returned_pc s a)
       (ShrincsSignWotsChainHash.returned_stack s a)).execute fuel
-  rw [show fuel+807 = (fuel+4)+803 by omega, hh]
+  rw [show fuel+177 = (fuel+4)+173 by omega, hh]
   simp only [afterHash] at ha
   simp only [ha, Functor.map_map, charge_charge]
   rfl

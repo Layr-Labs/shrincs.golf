@@ -14,11 +14,11 @@ def entry (tree : Fin 5) (height : Fin 9) : SymState :=
   let regs := regs.set .x19 (.c (BitVec.ofNat 64 (pointer tree height)))
   { SymState.init with regs := regs.set .x24 (.c 9) }
 
-def stop (height : Fin 9) : Word := if height.val < 8 then 6648 else 5404
+def stop (height : Fin 9) : Word := if height.val < 8 then 6600 else 5404
 
 def count (height : Fin 9) : Nat := if height.val < 8 then 12 else 5
 
-shrincs_block first := pathRun {} ShrincsMachine.signImage 6648 60 5384 (entry 0 0)
+shrincs_block first := pathRun {} ShrincsMachine.signImage 6600 60 5384 (entry 0 0)
 
 def frame (tree : Fin 5) (height : Fin 9) : Result :=
   (pathRun {} ShrincsMachine.signImage (stop height) 60 5384 (entry tree height)).getD first.res

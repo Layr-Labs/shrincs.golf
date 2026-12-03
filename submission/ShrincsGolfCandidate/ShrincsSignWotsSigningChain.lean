@@ -65,17 +65,17 @@ theorem execute_chain (hash : Hash) (s : MachineState) (i : Fin 35)
     (hc : s.getReg .x19 = BitVec.ofNat 64 i.val) (hb : s.getReg .x23 = 16776424)
     (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage
-      (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+808) s) =
+      (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+178) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s i hd))).charge
-        (1107+ShrincsSignWotsChainBody.cycles (digit s i hd)) (1+(digit s i hd).val) := by
+        (477+ShrincsSignWotsChainBody.cycles (digit s i hd)) (1+(digit s i hd).val) := by
   have he := ShrincsSignWotsSecret.execute_secret s
     (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+5)
   rw [secret_entry s hp hsp] at he
-  rw [show fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+808 =
-    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+5)+803 by omega, he]
+  rw [show fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+178 =
+    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+5)+173 by omega, he]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
   change (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+5) (secret hash s))).charge 1102 1 = _
+    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)+5) (secret hash s))).charge 472 1 = _
   have hs := (ShrincsSignWotsSelect.steps (secret hash s) i).execute
     (fuel+ShrincsSignWotsChainBody.steps (digit s i hd))
   rw [ShrincsSignWotsSelect.entry_eq (secret hash s) i rfl rfl ((secret_counter hash s).trans hc)
@@ -83,7 +83,7 @@ theorem execute_chain (hash : Hash) (s : MachineState) (i : Fin 35)
   rw [hs]
   simp only [evalWithAnswerFn_map]
   change ((evalWithAnswerFn hash (execute ShrincsMachine.signImage
-    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)) (selected hash s i))).charge 5 0).charge 1102 1 = _
+    (fuel+ShrincsSignWotsChainBody.steps (digit s i hd)) (selected hash s i))).charge 5 0).charge 472 1 = _
   rw [ShrincsSignWotsChainBody.execute_body hash _ (digit s i hd)
     (selected_pc hash s i hd) (selected_stack hash s i) (selected_digit hash s i hd)]
   simp only [charge_charge, Nat.zero_add, ← Nat.add_assoc, Nat.reduceAdd]

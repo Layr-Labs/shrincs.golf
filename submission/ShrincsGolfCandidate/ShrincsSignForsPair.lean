@@ -60,11 +60,11 @@ theorem frame_computed (depth : Fin 13) :
 
 theorem frame_steps (depth : Fin 13) (s : MachineState) :
     Steps ShrincsMachine.signImage ((entry depth).toState s 6124)
-      758 758 ((frame depth).toState s) := by
+      255 255 ((frame depth).toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _
     (frame_computed depth) ((Oblig.all_iff s (frame depth).st.obl).mp
       (by fin_cases depth <;> exact True.intro))).1
-  have counts : (frame depth).steps = 758 ∧ (frame depth).cycles = 758 := by
+  have counts : (frame depth).steps = 255 ∧ (frame depth).cycles = 255 := by
     fin_cases depth <;> exact ⟨rfl,rfl⟩
   exact h.of_eq counts.1 counts.2
 
@@ -76,9 +76,9 @@ theorem frame_fetch (depth : Fin 13) (s : MachineState) :
   fin_cases depth <;> rfl
 
 theorem execute_hash (depth : Fin 13) (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+759) ((entry depth).toState s 6124) = (do
+    execute ShrincsMachine.signImage (fuel+256) ((entry depth).toState s 6124) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput ((frame depth).toState s))
-      (fun r : Execution => r.charge 1058 1) <$>
+      (fun r : Execution => r.charge 555 1) <$>
         execute ShrincsMachine.signImage fuel (writeHash ((frame depth).toState s) answer)) := by
   have h0 : ((frame depth).toState s).getReg .x5 = 0 := by fin_cases depth <;> rfl
   have h10 : ((frame depth).toState s).getReg .x10 =
@@ -92,7 +92,7 @@ theorem execute_hash (depth : Fin 13) (s : MachineState) (fuel : Nat) :
   have hb : (hashInput ((frame depth).toState s)).blocks = 1 := by
     simp only [hashInput, Query.blocks, h11]
     decide
-  rw [show fuel+759 = (fuel+1)+758 by omega, (frame_steps depth s).execute,
+  rw [show fuel+256 = (fuel+1)+255 by omega, (frame_steps depth s).execute,
     ShrincsRv.execute_hash _ (frame_fetch depth s) h0 hv]
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 
@@ -105,15 +105,15 @@ def returned (hash : Hash) (depth : Fin 13) (s : MachineState) : MachineState :=
 def result (hash : Hash) (depth : Fin 13) (s : MachineState) : MachineState :=
   epilogue.res.toState (returned hash depth s)
 
-private theorem return_entry_eq (depth : Fin 13) (s : MachineState) (hp : s.pc = 6624)
+private theorem return_entry_eq (depth : Fin 13) (s : MachineState) (hp : s.pc = 6588)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (hr : s.getReg .x1 = 6296) :
-    (returnEntry depth).toState s 6624 = s := by
+    (returnEntry depth).toState s 6588 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem afterHash_entry (hash : Hash) (depth : Fin 13) (s : MachineState) :
-    (returnEntry depth).toState (afterHash hash depth s) 6624 = afterHash hash depth s := by
+    (returnEntry depth).toState (afterHash hash depth s) 6588 = afterHash hash depth s := by
   apply return_entry_eq <;> fin_cases depth <;> rfl
 
 theorem returned_pc (hash : Hash) (depth : Fin 13) (s : MachineState) :
@@ -124,8 +124,8 @@ theorem returned_stack (hash : Hash) (depth : Fin 13) (s : MachineState) :
   fin_cases depth <;> rfl
 
 theorem execute_finish (hash : Hash) (depth : Fin 13) (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+221) (afterHash hash depth s) =
-      (fun r : Execution => r.charge 221 0) <$>
+    execute ShrincsMachine.signImage (fuel+14) (afterHash hash depth s) =
+      (fun r : Execution => r.charge 14 0) <$>
         execute ShrincsMachine.signImage fuel (result hash depth s) := by
   have hr := ShrincsSignForsLeaf.returnFrame_steps depth (afterHash hash depth s)
   rw [afterHash_entry] at hr
@@ -142,15 +142,15 @@ private theorem entry_eq (depth : Fin 13) (s : MachineState) (hp : s.pc = 6124)
 
 theorem execute_pair (hash : Hash) (depth : Fin 13) (s : MachineState) (hp : s.pc = 6124)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+980) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+270) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash depth s))).charge
-        1279 1 := by
-  have hh := execute_hash depth s (fuel+221)
+        569 1 := by
+  have hh := execute_hash depth s (fuel+14)
   rw [entry_eq depth s hp hsp] at hh
-  rw [show fuel+980 = (fuel+221)+759 by omega, hh,
+  rw [show fuel+270 = (fuel+14)+256 by omega, hh,
     evalWithAnswerFn_bind, evalWithAnswerFn_map]
-  change (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+221)
-    (afterHash hash depth s))).charge 1058 1 = _
+  change (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+14)
+    (afterHash hash depth s))).charge 555 1 = _
   rw [execute_finish, evalWithAnswerFn_map, charge_charge]
 
 end ShrincsGolfCandidate.ShrincsSignForsPair

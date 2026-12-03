@@ -10,10 +10,10 @@ set_option maxHeartbeats 8000000
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16775840) }
 
-shrincs_block hashFrame := pathRun {} ShrincsMachine.signImage 0 2000 7364 entry
+shrincs_block hashFrame := pathRun {} ShrincsMachine.signImage 0 2000 7316 entry
 
 theorem frame_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 7364) 757 757
+    Steps ShrincsMachine.signImage (entry.toState s 7316) 254 254
       (hashFrame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _
     hashFrame (by simp [hashFrame.res, Oblig.holds])).1

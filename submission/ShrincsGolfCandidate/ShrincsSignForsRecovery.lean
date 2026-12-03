@@ -34,13 +34,13 @@ private theorem entry_eq (s : MachineState) (hp : s.pc = 4960)
 
 theorem execute_recovery (hash : Hash) (s : MachineState) (hp : s.pc = 4960)
     (hsp : s.getReg .x2 = 16776128) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+151258) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+144958) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-        (fuel+151250-(recovery hash s).steps) (recovery hash s).state)).charge
+        (fuel+144950-(recovery hash s).steps) (recovery hash s).state)).charge
         ((recovery hash s).cycles+8) 140 := by
-  have hs := (prepare_steps s).execute (fuel+151250)
+  have hs := (prepare_steps s).execute (fuel+144950)
   rw [entry_eq s hp hsp] at hs
-  rw [show fuel+151258 = (fuel+151250)+8 by omega, hs, evalWithAnswerFn_map,
+  rw [show fuel+144958 = (fuel+144950)+8 by omega, hs, evalWithAnswerFn_map,
     ShrincsSignForsRecoveryLoop.execute_ten hash _ (initialized s) (by rfl) fuel,
     charge_charge]
   rw [Nat.add_comm 8]
@@ -88,45 +88,45 @@ private theorem compression_entry_eq (s : MachineState) (hp : s.pc = 5116)
 
 theorem execute_completed (hash : Hash) (s : MachineState) (hp : s.pc = 4960)
     (hsp : s.getReg .x2 = 16776128) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+153908) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+145922) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-        (fuel+151250-(recovery hash s).steps) (completed hash s))).charge
-        ((recovery hash s).cycles+3557) 143 := by
+        (fuel+144950-(recovery hash s).steps) (completed hash s))).charge
+        ((recovery hash s).cycles+1871) 143 := by
   have ht := (ShrincsSignForsRecoveryLoop.ten_bounds hash (prepare.res.toState s)).1
-  change (recovery hash s).steps ≤ 151250 at ht
+  change (recovery hash s).steps ≤ 144950 at ht
   have hc := ShrincsSignForsRootCompression.execute_compression (recovery hash s).state
-    (fuel+151250-(recovery hash s).steps)
+    (fuel+144950-(recovery hash s).steps)
   rw [compression_entry_eq _ (recovery_pc hash s) (recovery_stack hash s)] at hc
-  rw [show fuel+153908 = (fuel+2650)+151258 by omega,
-    execute_recovery hash s hp hsp (fuel+2650)]
-  rw [show fuel+2650+151250-(recovery hash s).steps =
-      (fuel+151250-(recovery hash s).steps)+2650 by omega, hc,
+  rw [show fuel+145922 = (fuel+964)+144958 by omega,
+    execute_recovery hash s hp hsp (fuel+964)]
+  rw [show fuel+964+144950-(recovery hash s).steps =
+      (fuel+144950-(recovery hash s).steps)+964 by omega, hc,
     evalWithAnswerFn_bind, evalWithAnswerFn_map, charge_charge]
   change (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-    (fuel+151250-(recovery hash s).steps) (completed hash s))).charge
-    ((recovery hash s).cycles+8+3549) (140+3) = _
-  rw [show (recovery hash s).cycles+8+3549 = (recovery hash s).cycles+3557 by omega]
+    (fuel+144950-(recovery hash s).steps) (completed hash s))).charge
+    ((recovery hash s).cycles+8+1863) (140+3) = _
+  rw [show (recovery hash s).cycles+8+1863 = (recovery hash s).cycles+1871 by omega]
 
 private theorem combine_charge (r : Execution) (c : Nat) :
-    (r.charge (c+3557) 143).charge 613559450 537965 =
-      r.charge (c+613563007) 538108 := by
+    (r.charge (c+1871) 143).charge 268796996 537965 =
+      r.charge (c+268798867) 538108 := by
   rw [charge_charge]
-  rw [show 613559450+(c+3557) = c+613563007 by omega]
+  rw [show 268796996+(c+1871) = c+268798867 by omega]
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+452857153)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+108086713)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
-        (fuel+151250-(recovery hash (afterGeneration hash s)).steps) (result hash s))).charge
-        ((recovery hash (afterGeneration hash s)).cycles+613563007) 538108 := by
-  have hg := ShrincsSignForsGeneration.execute_entry hash s (fuel+153908)
-  rw [show fuel+153908+452703245 = fuel+452857153 by omega] at hg
+        (fuel+144950-(recovery hash (afterGeneration hash s)).steps) (result hash s))).charge
+        ((recovery hash (afterGeneration hash s)).cycles+268798867) 538108 := by
+  have hg := ShrincsSignForsGeneration.execute_entry hash s (fuel+145922)
+  rw [show fuel+145922+107940791 = fuel+108086713 by omega] at hg
   have hr := execute_completed hash (afterGeneration hash s)
     (ShrincsSignForsGeneration.result_pc hash s) (ShrincsSignForsGeneration.result_stack hash s) fuel
-  exact hg.trans ((congrArg (fun r : Execution => r.charge 613559450 537965) hr).trans
+  exact hg.trans ((congrArg (fun r : Execution => r.charge 268796996 537965) hr).trans
     (combine_charge _ _))
 
-theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 6648 :=
+theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 6600 :=
   ShrincsSignForsRootCompression.returned_pc _ _
 
 theorem result_stack (hash : Hash) (s : MachineState) : (result hash s).getReg .x2 = 16776128 :=

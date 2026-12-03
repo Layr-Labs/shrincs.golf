@@ -72,13 +72,13 @@ theorem execute_hashes (hash : Hash) (s : MachineState) (fuel : Nat) :
   exact h
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236089361)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+52603607)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s))).charge
-        323508116 292355 := by
-  have h := compose hash _ _ _ 236087330 2031 323504887 3229 292351 4
+        140022362 292355 := by
+  have h := compose hash _ _ _ 52601576 2031 140019133 3229 292351 4
     (ShrincsSignRootExecution.execute_entry hash s) (execute_hashes hash s) fuel
-  rw [show (fuel+2031)+236087330 = fuel+236089361 by omega] at h
+  rw [show (fuel+2031)+52601576 = fuel+52603607 by omega] at h
   exact h
 
 theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 4568 :=

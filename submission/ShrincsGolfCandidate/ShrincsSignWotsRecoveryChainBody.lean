@@ -48,8 +48,8 @@ def completed (hash : Hash) (s : MachineState) (d : Fin 16) : MachineState :=
   ShrincsSignWotsRecoveryChainLoop.run hash (15-d.val) ((branch d).toState s)
 def result (hash : Hash) (s : MachineState) (d : Fin 16) : MachineState :=
   if d.val = 15 then (branch d).toState s else exitChain.res.toState (completed hash s d)
-def steps (d : Fin 16) : Nat := if d.val = 15 then 1 else 807*(15-d.val)+2
-def cycles (d : Fin 16) : Nat := if d.val = 15 then 1 else 1106*(15-d.val)+2
+def steps (d : Fin 16) : Nat := if d.val = 15 then 1 else 177*(15-d.val)+2
+def cycles (d : Fin 16) : Nat := if d.val = 15 then 1 else 476*(15-d.val)+2
 
 theorem bounds (d : Fin 16) : steps d ≤ 12107 ∧ cycles d ≤ 16592 := by
   have := d.isLt
@@ -96,11 +96,11 @@ theorem execute_body (hash : Hash) (s : MachineState) (d : Fin 16)
         (if d.val+(15-d.val) = 15 then 5932 else 5868) at hh
       simpa only [completed, show d.val+(15-d.val) = 15 by have := d.isLt; omega, if_true] using hh
     simp only [steps, cycles, result, hz, if_false]
-    rw [show fuel+(807*(15-d.val)+2) = ((fuel+1)+807*(15-d.val))+1 by omega, hs]
+    rw [show fuel+(177*(15-d.val)+2) = ((fuel+1)+177*(15-d.val))+1 by omega, hs]
     simp only [evalWithAnswerFn_map]
     rw [hc]
     change ((evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1)
-      (completed hash s d))).charge (1106*(15-d.val)) (15-d.val)).charge 1 0 = _
+      (completed hash s d))).charge (476*(15-d.val)) (15-d.val)).charge 1 0 = _
     rw [(exit_steps (completed hash s d) hx).execute]
     simp only [evalWithAnswerFn_map, charge_charge, Nat.zero_add, Nat.add_zero]
     congr 1

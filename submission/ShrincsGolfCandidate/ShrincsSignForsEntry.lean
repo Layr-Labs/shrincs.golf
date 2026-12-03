@@ -42,13 +42,13 @@ private theorem compose (hash : Hash) (s0 s1 s2 : MachineState) (n k c d b : Nat
   rw [h1, h2.execute, evalWithAnswerFn_map, charge_charge, Nat.add_zero]
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236091101)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+52605347)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s))).charge
-        323509889 292355 := by
-  have h := compose hash _ _ _ 236089361 1740 323508116 1773 292355
+        140024135 292355 := by
+  have h := compose hash _ _ _ 52603607 1740 140022362 1773 292355
     (ShrincsSignMessageHashExecution.execute_entry hash s) (decode_steps hash s) fuel
-  rw [show (fuel+1740)+236089361 = fuel+236091101 by omega] at h
+  rw [show (fuel+1740)+52603607 = fuel+52605347 by omega] at h
   exact h
 
 theorem arguments (s : MachineState) :

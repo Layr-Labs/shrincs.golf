@@ -18,13 +18,13 @@ def result (hash : Hash) (s : MachineState) : MachineState :=
   ShrincsSignForsSiblingLoop.run hash 0 13 0 (ShrincsSignForsEntry.result hash s)
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+257751493)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+58138699)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s))).charge
-        352513721 316915 := by
+        152900927 316915 := by
   have h := ShrincsSignForsSiblingLoop.execute_thirteen hash 0
     (ShrincsSignForsEntry.result hash s) (initialized _) fuel
-  rw [show fuel+257751493 = (fuel+21660392)+236091101 by omega,
+  rw [show fuel+58138699 = (fuel+5533352)+52605347 by omega,
     ShrincsSignForsEntry.execute_entry,
     h, charge_charge]
   rfl

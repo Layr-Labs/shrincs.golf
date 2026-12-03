@@ -14,7 +14,8 @@ namespace ShrincsGolf.Challenge
 
 def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.ShrincsMachine.submission
 
-theorem signature_bytes : submission.sizes.signature = 5776 := rfl
+theorem signature_bytes : submission.sizes.signature = 5776 := by
+  rfl
 
 theorem layout_offsets : submission.layout =
   { message := 192, secretKey := 128, publicKey := 160, signature := 224 } := rfl

@@ -27,7 +27,7 @@ structure Invariant (layer : Fin 5) (s : MachineState) : Prop extends Context la
 
 structure Signed (layer : Fin 5) (s : MachineState) : Prop extends Context layer s where
   pointer : s.getReg .x21 = BitVec.ofNat 64 (2480+704*layer.val)
-  pc : s.pc = 5684
+  pc : s.pc = 5668
 
 def reg (r : Fin 5) : Reg :=
   match r.val with

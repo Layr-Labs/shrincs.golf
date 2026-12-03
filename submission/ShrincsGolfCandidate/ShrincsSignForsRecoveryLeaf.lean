@@ -14,16 +14,16 @@ def entry (tree : Fin 10) : SymState :=
   let regs := regs.set .x23 (.c 16776208)
   { SymState.init with regs := regs.set .x24 (.c 3) }
 
-shrincs_block frame0 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 0)
-shrincs_block frame1 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 1)
-shrincs_block frame2 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 2)
-shrincs_block frame3 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 3)
-shrincs_block frame4 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 4)
-shrincs_block frame5 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 5)
-shrincs_block frame6 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 6)
-shrincs_block frame7 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 7)
-shrincs_block frame8 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 8)
-shrincs_block frame9 := pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry 9)
+shrincs_block frame0 := pathRun {} ShrincsMachine.signImage 0 2000 4976 (entry 0)
+shrincs_block frame1 := pathRun {} ShrincsMachine.signImage 0 2000 4976 (entry 1)
+shrincs_block frame2 := pathRun {} ShrincsMachine.signImage 0 2000 4976 (entry 2)
+shrincs_block frame3 := pathRun {} ShrincsMachine.signImage 0 2000 4976 (entry 3)
+shrincs_block frame4 := pathRun {} ShrincsMachine.signImage 0 2000 4976 (entry 4)
+shrincs_block frame5 := pathRun {} ShrincsMachine.signImage 0 2000 4976 (entry 5)
+shrincs_block frame6 := pathRun {} ShrincsMachine.signImage 0 2000 4976 (entry 6)
+shrincs_block frame7 := pathRun {} ShrincsMachine.signImage 0 2000 4976 (entry 7)
+shrincs_block frame8 := pathRun {} ShrincsMachine.signImage 0 2000 4976 (entry 8)
+shrincs_block frame9 := pathRun {} ShrincsMachine.signImage 0 2000 4976 (entry 9)
 
 def frame (tree : Fin 10) : Result :=
   match tree.val with
@@ -39,7 +39,7 @@ def frame (tree : Fin 10) : Result :=
   | _ => frame9.res
 
 theorem computed (tree : Fin 10) :
-    pathRun {} ShrincsMachine.signImage 0 2000 4992 (entry tree) = some (frame tree) := by
+    pathRun {} ShrincsMachine.signImage 0 2000 4976 (entry tree) = some (frame tree) := by
   fin_cases tree
   · exact frame0
   · exact frame1
@@ -53,7 +53,7 @@ theorem computed (tree : Fin 10) :
   · exact frame9
 
 theorem frame_steps (tree : Fin 10) (s : MachineState) :
-    Steps ShrincsMachine.signImage ((entry tree).toState s 4992) 595 595 ((frame tree).toState s) := by
+    Steps ShrincsMachine.signImage ((entry tree).toState s 4976) 595 595 ((frame tree).toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _ (computed tree)
     ((Oblig.all_iff s (frame tree).st.obl).mp (by fin_cases tree <;> exact True.intro))).1
   have counts : (frame tree).steps = 595 ∧ (frame tree).cycles = 595 := by
@@ -67,27 +67,27 @@ theorem frame_fetch (tree : Fin 10) (s : MachineState) :
   fin_cases tree <;> rfl
 
 def returnEntry : SymState :=
-  { SymState.init with regs := (RegFile.init.set .x2 (.c 16776128)).set .x1 (.c 5052) }
+  { SymState.init with regs := (RegFile.init.set .x2 (.c 16776128)).set .x1 (.c 5036) }
 
-shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 7096 300 6624 returnEntry
+shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 7080 300 6608 returnEntry
 
 theorem return_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (returnEntry.toState s 6624) 219 219 (returnFrame.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 7096 s _ _ _ _ returnFrame
+    Steps ShrincsMachine.signImage (returnEntry.toState s 6608) 219 219 (returnFrame.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 7080 s _ _ _ _ returnFrame
     (by simp [returnFrame.res, Oblig.holds])).1
 
 def returned (tree : Fin 10) (s : MachineState) (answer : BitVec 256) : MachineState :=
   returnFrame.res.toState (writeHash ((frame tree).toState s) answer)
 
-private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6624)
-    (hsp : s.getReg .x2 = 16776128) (hr : s.getReg .x1 = 5052) :
-    returnEntry.toState s 6624 = s := by
+private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6608)
+    (hsp : s.getReg .x2 = 16776128) (hr : s.getReg .x1 = 5036) :
+    returnEntry.toState s 6608 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem execute_leaf (tree : Fin 10) (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+815) ((entry tree).toState s 4992) = (do
+    execute ShrincsMachine.signImage (fuel+815) ((entry tree).toState s 4976) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput ((frame tree).toState s))
       (fun r : Execution => r.charge 1114 1) <$>
         execute ShrincsMachine.signImage fuel (returned tree s answer)) := by
@@ -106,7 +106,7 @@ theorem execute_leaf (tree : Fin 10) (s : MachineState) (fuel : Nat) :
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
   congr 1
   funext answer
-  have he : returnEntry.toState (writeHash ((frame tree).toState s) answer) 6624 =
+  have he : returnEntry.toState (writeHash ((frame tree).toState s) answer) 6608 =
       writeHash ((frame tree).toState s) answer := by
     apply return_entry_eq <;> fin_cases tree <;> rfl
   have hs := (return_steps (writeHash ((frame tree).toState s) answer)).execute fuel
@@ -116,9 +116,9 @@ theorem execute_leaf (tree : Fin 10) (s : MachineState) (fuel : Nat) :
   rfl
 
 theorem returned_arguments (tree : Fin 10) (s : MachineState) (answer : BitVec 256) :
-    (returned tree s answer).pc = 7096 ∧
+    (returned tree s answer).pc = 7080 ∧
     (returned tree s answer).getReg .x2 = 16776128 ∧
-    (returned tree s answer).getReg .x1 = 5088 ∧
+    (returned tree s answer).getReg .x1 = 5072 ∧
     (returned tree s answer).getReg .x13 = 13 ∧
     (returned tree s answer).getReg .x12 = BitVec.ofNat 64 (256+224*tree.val) := by
   fin_cases tree <;> exact ⟨rfl,rfl,rfl,rfl,rfl⟩

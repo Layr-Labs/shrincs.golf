@@ -78,7 +78,7 @@ theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
     (ShrincsSignForsRecoveryLoop.ten_bounds hash
       (ShrincsSignForsRecovery.prepare.res.toState (ShrincsSignForsRecovery.afterGeneration hash s))).1
   have hg := ShrincsSignWotsEntry.execute_entry hash s (fuel+453215)
-  rw [show fuel+453215+688475550 = fuel+688928765 by omega] at hg
+  rw [show fuel+453215+688475165 = fuel+688928765 by omega] at hg
   have hf : fuel+453215+151250-t.steps = (fuel+151250-t.steps)+453215 := by omega
   change _ = (evalWithAnswerFn hash (execute ShrincsMachine.signImage
     (fuel+453215+151250-t.steps) (ShrincsSignWotsEntry.result hash s))).charge
@@ -96,7 +96,7 @@ theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
   exact hg.trans ((congrArg (fun r : Execution => r.charge (t.cycles+936425831) 829880) hs).trans
     (combine_charge _ _ _ _))
 
-theorem result_pc (hash : Hash) (s : MachineState) : (trace hash s).state.pc = 5684 :=
+theorem result_pc (hash : Hash) (s : MachineState) : (trace hash s).state.pc = 5668 :=
   ShrincsSignWotsLoop.pc hash 35 0 _ (by decide) (by decide) (invariant hash s)
 
 end ShrincsGolfCandidate.ShrincsSignWotsFirstLayer

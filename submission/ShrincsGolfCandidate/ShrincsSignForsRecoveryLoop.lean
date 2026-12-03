@@ -51,7 +51,7 @@ theorem invariant (hash : Hash) (n i : Nat) (s : MachineState)
     simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hr
 
 private theorem execute_one (hash : Hash) (s : MachineState) (i : Fin 10)
-    (hs : Invariant i.val s) (hp : s.pc = 4992) (fuel : Nat) (hf : 15125 ≤ fuel) :
+    (hs : Invariant i.val s) (hp : s.pc = 4976) (fuel : Nat) (hf : 15125 ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
         (fuel-((trace hash s i).steps+864)) (next hash s i))).charge
@@ -64,7 +64,7 @@ private theorem execute_one (hash : Hash) (s : MachineState) (i : Fin 10)
   exact he
 
 theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
-    (h : i+n ≤ 10) (hs : Invariant i s) (hp : s.pc = 4992)
+    (h : i+n ≤ 10) (hs : Invariant i s) (hp : s.pc = 4976)
     (fuel : Nat) (hf : 15125*n ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
@@ -81,7 +81,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
     by_cases hn : n = 0
     · subst n
       dsimp only [run]
-    · have hp' : (next hash s j).pc = 4992 := by
+    · have hp' : (next hash s j).pc = 4976 := by
         rw [next_pc hash s j, if_neg]
         have hj : j.val = i := rfl
         omega
@@ -100,7 +100,7 @@ theorem ten_bounds (hash : Hash) (s : MachineState) :
   bounds hash 10 0 s (by decide)
 
 theorem execute_ten (hash : Hash) (s : MachineState)
-    (hs : Invariant 0 s) (hp : s.pc = 4992) (fuel : Nat) :
+    (hs : Invariant 0 s) (hp : s.pc = 4976) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+151250) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
         (fuel+151250-(run hash 10 0 s).steps) (run hash 10 0 s).state)).charge

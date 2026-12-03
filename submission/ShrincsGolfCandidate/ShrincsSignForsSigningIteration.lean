@@ -44,9 +44,9 @@ theorem path_kind (hash : Hash) (tree : Fin 10) (s : MachineState) (hs : Ready t
     simpa only [ShrincsSignForsLoopRegisters.reg] using path_carry hash tree s (⟨5,by decide⟩ : Fin 9)
   exact h.trans hs.kind
 
-private theorem hash_entry_eq (s : MachineState) (hp : s.pc = 4892)
+private theorem hash_entry_eq (s : MachineState) (hp : s.pc = 4876)
     (hsp : s.getReg .x2 = 16776128) (hk : s.getReg .x24 = 6) :
-    ShrincsSignForsSecret.entry.toState s 4892 = s := by
+    ShrincsSignForsSecret.entry.toState s 4876 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hk.symm | rfl
   · exact hp.symm
@@ -54,7 +54,7 @@ private theorem hash_entry_eq (s : MachineState) (hp : s.pc = 4892)
 theorem execute_hash (hash : Hash) (tree : Fin 10) (s : MachineState) (hs : Ready tree s) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+803) (path hash tree s)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (hashed hash tree s))).charge 1102 1 := by
-  have hp : (path hash tree s).pc = 4892 := ShrincsSignForsSiblingLoop.exit_pc hash tree s hs.path
+  have hp : (path hash tree s).pc = 4876 := ShrincsSignForsSiblingLoop.exit_pc hash tree s hs.path
   have hh := ShrincsSignForsSecret.execute_secret (path hash tree s) fuel
   rw [hash_entry_eq _ hp (path_invariant hash tree s hs).stack (path_kind hash tree s hs)] at hh
   rw [hh, evalWithAnswerFn_bind, evalWithAnswerFn_map]
@@ -65,14 +65,14 @@ theorem hashed_carry (hash : Hash) (tree : Fin 10) (s : MachineState) (hs : Read
       s.getReg (ShrincsSignForsLoopRegisters.reg i) :=
   (ShrincsSignForsLoopRegisters.secret _ _ i (path_kind hash tree s hs)).trans (path_carry hash tree s i)
 
-private theorem store_entry_eq (tree : Fin 10) (s : MachineState) (hp : s.pc = 4940)
+private theorem store_entry_eq (tree : Fin 10) (s : MachineState) (hp : s.pc = 4924)
     (hsp : s.getReg .x2 = 16776128)
     (hc : s.getReg .x19 = BitVec.ofNat 64 tree.val)
     (hb : s.getReg .x21 = BitVec.ofNat 64 (263+224*tree.val))
     (hst : s.getReg .x22 = 224) (hl : s.getReg .x23 = 13)
     (hk : s.getReg .x24 = 6) (ht : s.getReg .x25 = 10)
     (hi : s.getReg .x26 = BitVec.ofNat 64 (224*tree.val)) :
-    (ShrincsSignForsSecretStore.entry tree).toState s 4940 = s := by
+    (ShrincsSignForsSecretStore.entry tree).toState s 4924 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first
@@ -122,7 +122,7 @@ theorem store_steps (hash : Hash) (tree : Fin 10) (s : MachineState) (hs : Ready
     have h : (hashed hash tree s).getReg .x23 = (path hash tree s).getReg .x23 :=
       secret_limit (path hash tree s) (answer hash tree s)
     exact h.trans (path_invariant hash tree s hs).limit
-  have hp : (hashed hash tree s).pc = 4940 := ShrincsSignForsSecret.returned_pc _ _
+  have hp : (hashed hash tree s).pc = 4924 := ShrincsSignForsSecret.returned_pc _ _
   have hsp : (hashed hash tree s).getReg .x2 = 16776128 := ShrincsSignForsSecret.returned_stack _ _
   have h := ShrincsSignForsSecretStore.frame_steps tree (hashed hash tree s)
   rw [store_entry_eq tree _ hp hsp h19 h21 h22 h23 h24 h25 h26] at h
@@ -150,7 +150,7 @@ theorem next_ready (hash : Hash) (tree : Fin 9) (s : MachineState) :
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨hc.1, hn.1, hn.2.1, hc.2.2.1, hn.2.2.2.2, ?_, ?_⟩
     · intro _; exact hn.2.2.2.1
-    · change (result hash t s).pc = 6000
+    · change (result hash t s).pc = 5984
       rw [result, ShrincsSignForsSecretStore.pc, ShrincsSignForsSecretStore.stop, if_pos tree.isLt]
   · exact ShrincsSignForsSecretStore.next_counter t _
   · exact ShrincsSignForsSecretStore.next_pointer t _

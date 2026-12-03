@@ -7,17 +7,17 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 300000
 
-def initCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 379 |>.take 1
-def exitCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 396 |>.take 1
-shrincs_block initCounter := symRun {} initCode 5612 1
-shrincs_block exitChain := symRun {} exitCode 5680 1
+def initCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 375 |>.take 1
+def exitCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 392 |>.take 1
+shrincs_block initCounter := symRun {} initCode 5596 1
+shrincs_block exitChain := symRun {} exitCode 5664 1
 
-private theorem init_steps (s : MachineState) (hp : s.pc = 5612) :
+private theorem init_steps (s : MachineState) (hp : s.pc = 5596) :
     Steps ShrincsMachine.signImage s 1 1 (initCounter.res.toState s) := by
   apply symRun_sound initCounter (by unfold CodeAt initCode; decide) s hp
   exact True.intro
 
-private theorem exit_steps (s : MachineState) (hp : s.pc = 5680) :
+private theorem exit_steps (s : MachineState) (hp : s.pc = 5664) :
     Steps ShrincsMachine.signImage s 1 1 (exitChain.res.toState s) := by
   apply symRun_sound exitChain (by unfold CodeAt exitCode; decide) s hp
   exact True.intro
@@ -40,15 +40,15 @@ theorem initial_invariant (s : MachineState) (d : Fin 16)
   ⟨hsp, rfl, hd⟩
 
 theorem result_pc (hash : Hash) (s : MachineState) (d : Fin 16)
-    (hp : s.pc = if d.val = 0 then 5520 else 5612) :
-    (result hash s d).pc = 5520 := by
+    (hp : s.pc = if d.val = 0 then 5504 else 5596) :
+    (result hash s d).pc = 5504 := by
   unfold result
   split
   · rename_i h; simpa only [h, if_true] using hp
   · rfl
 
 theorem execute_body (hash : Hash) (s : MachineState) (d : Fin 16)
-    (hp : s.pc = if d.val = 0 then 5520 else 5612)
+    (hp : s.pc = if d.val = 0 then 5504 else 5596)
     (hsp : s.getReg .x2 = 16776128) (hd : s.getReg .x20 = BitVec.ofNat 64 d.val)
     (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+steps d) s) =
@@ -56,11 +56,11 @@ theorem execute_body (hash : Hash) (s : MachineState) (d : Fin 16)
         (cycles d) d.val := by
   by_cases hz : d.val = 0
   · simp only [result, steps, cycles, hz, if_true, Nat.add_zero, charge_zero]
-  · have hp0 : s.pc = 5612 := by simpa only [hz, if_false] using hp
+  · have hp0 : s.pc = 5596 := by simpa only [hz, if_false] using hp
     have hi := initial_invariant s d hsp hd
     have he := ShrincsSignWotsChainLoop.execute_loop hash (initCounter.res.toState s)
       d.val 0 d (by omega) hi rfl (fuel+1)
-    have hx : (completed hash s d).pc = 5680 := by
+    have hx : (completed hash s d).pc = 5664 := by
       simpa only [completed, Nat.zero_add, if_true] using
         ShrincsSignWotsChainLoop.pc hash (initCounter.res.toState s) d.val 0 d
           (by omega) (by omega) hi

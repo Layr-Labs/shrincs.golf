@@ -18,25 +18,25 @@ theorem compressed_pointer (hash : Hash) (s : MachineState) (i : Fin 5) :
 
 theorem execute_compressed (hash : Hash) (s : MachineState) (i : Fin 5) (fuel : Nat) :
     let t := ShrincsLayerChains.trace hash s i
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+427464)
-      ((ShrincsLayerPrepare.entry i).toState s 4936)) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+427463)
+      ((ShrincsLayerPrepare.entry i).toState s 4796)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel+424165-t.steps) (compressed hash s i))).charge (6298+t.cycles) (t.blocks+10) := by
+        (fuel+424165-t.steps) (compressed hash s i))).charge (6297+t.cycles) (t.blocks+10) := by
   dsimp only
-  rw [show fuel+427464 = (fuel+3107)+424357 by omega,
-    ShrincsLayerChains.execute_chains hash s i (fuel+3107)]
+  rw [show fuel+427463 = (fuel+3106)+424357 by omega,
+    ShrincsLayerChains.execute_chains hash s i (fuel+3106)]
   have ht := (ShrincsLayerChains.bounds hash s i).1
   have hi := ShrincsLayerChains.exit_invariant hash s i
-  rw [show fuel+3107+424165-(ShrincsLayerChains.trace hash s i).steps =
-    (fuel+424165-(ShrincsLayerChains.trace hash s i).steps)+3107 by omega]
+  rw [show fuel+3106+424165-(ShrincsLayerChains.trace hash s i).steps =
+    (fuel+424165-(ShrincsLayerChains.trace hash s i).steps)+3106 by omega]
   rw [ShrincsWotsCompressExecution.execute_compress _ (ShrincsLayerChains.exit_pc hash s i) hi.stack hi.endpoints]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map, charge_charge]
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
     (fuel+424165-(ShrincsLayerChains.trace hash s i).steps) (compressed hash s i))).charge
-      (192+(ShrincsLayerChains.trace hash s i).cycles+6106)
+      (192+(ShrincsLayerChains.trace hash s i).cycles+6105)
       ((ShrincsLayerChains.trace hash s i).blocks+10) = _
-  rw [show 192+(ShrincsLayerChains.trace hash s i).cycles+6106 =
-    6298+(ShrincsLayerChains.trace hash s i).cycles by omega]
+  rw [show 192+(ShrincsLayerChains.trace hash s i).cycles+6105 =
+    6297+(ShrincsLayerChains.trace hash s i).cycles by omega]
 
 def returned (hash : Hash) (s : MachineState) (i : Fin 5) : MachineState :=
   ShrincsXmssAuthExecution.returned hash (compressed hash s i)
@@ -44,17 +44,17 @@ def returned (hash : Hash) (s : MachineState) (i : Fin 5) : MachineState :=
 theorem execute_layer (hash : Hash) (s : MachineState) (i : Fin 5) (fuel : Nat) :
     let w := ShrincsLayerChains.trace hash s i
     let a := ShrincsXmssAuthExecution.trace hash (compressed hash s i)
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+437379)
-      ((ShrincsLayerPrepare.entry i).toState s 4936)) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+437358)
+      ((ShrincsLayerPrepare.entry i).toState s 4796)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+424165-w.steps+9864-a.steps) (returned hash s i))).charge
-        (6349+w.cycles+a.cycles) (w.blocks+19) := by
+        (6328+w.cycles+a.cycles) (w.blocks+19) := by
   dsimp only
-  rw [show fuel+437379 = (fuel+9915)+427464 by omega,
-    execute_compressed hash s i (fuel+9915)]
+  rw [show fuel+437358 = (fuel+9895)+427463 by omega,
+    execute_compressed hash s i (fuel+9895)]
   have hw := (ShrincsLayerChains.bounds hash s i).1
-  rw [show fuel+9915+424165-(ShrincsLayerChains.trace hash s i).steps =
-    (fuel+424165-(ShrincsLayerChains.trace hash s i).steps)+9915 by omega]
+  rw [show fuel+9895+424165-(ShrincsLayerChains.trace hash s i).steps =
+    (fuel+424165-(ShrincsLayerChains.trace hash s i).steps)+9895 by omega]
   rw [ShrincsXmssAuthExecution.execute_auth hash (compressed hash s i) (2416+704*i.val) _
     (ShrincsWotsCompressReturn.return_pc _ _) (ShrincsWotsCompressReturn.return_stack _ _)
     (compressed_pointer hash s i) (by fin_cases i <;> decide) (by fin_cases i <;> decide), charge_charge]
@@ -62,16 +62,16 @@ theorem execute_layer (hash : Hash) (s : MachineState) (i : Fin 5) (fuel : Nat) 
     (fuel+424165-(ShrincsLayerChains.trace hash s i).steps+9864-
       (ShrincsXmssAuthExecution.trace hash (compressed hash s i)).steps)
     (returned hash s i))).charge
-      (6298+(ShrincsLayerChains.trace hash s i).cycles+
-        ((ShrincsXmssAuthExecution.trace hash (compressed hash s i)).cycles+51))
+      (6297+(ShrincsLayerChains.trace hash s i).cycles+
+        ((ShrincsXmssAuthExecution.trace hash (compressed hash s i)).cycles+31))
       ((ShrincsLayerChains.trace hash s i).blocks+10+9) = _
-  rw [show 6298+(ShrincsLayerChains.trace hash s i).cycles+
-      ((ShrincsXmssAuthExecution.trace hash (compressed hash s i)).cycles+51) =
-    6349+(ShrincsLayerChains.trace hash s i).cycles+
+  rw [show 6297+(ShrincsLayerChains.trace hash s i).cycles+
+      ((ShrincsXmssAuthExecution.trace hash (compressed hash s i)).cycles+31) =
+    6328+(ShrincsLayerChains.trace hash s i).cycles+
       (ShrincsXmssAuthExecution.trace hash (compressed hash s i)).cycles by omega]
 
 theorem returned_pc (hash : Hash) (s : MachineState) (i : Fin 5) :
-    (returned hash s i).pc = 4904 :=
+    (returned hash s i).pc = 4764 :=
   ShrincsXmssAuthExecution.returned_pc hash _ (2416+704*i.val) (compressed_pointer hash s i)
 
 theorem bounds (hash : Hash) (s : MachineState) (i : Fin 5) :

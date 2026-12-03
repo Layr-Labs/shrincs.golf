@@ -13,7 +13,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-shrincs_block call := pathRun {} ShrincsMachine.signImage 6340 40 5220 ShrincsSignWotsRootCompression.entry
+shrincs_block call := pathRun {} ShrincsMachine.signImage 6056 40 5024 ShrincsSignWotsRootCompression.entry
 
 def sourceAddress (a : Word) : Word := if a.toNat < 16776288 then a-160 else a
 

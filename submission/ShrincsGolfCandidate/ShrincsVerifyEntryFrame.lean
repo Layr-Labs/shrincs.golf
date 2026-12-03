@@ -23,7 +23,7 @@ shrincs_block prepare :=
   pathRun {} ShrincsMachine.verifyImage 0 2000 4096 entry
 
 theorem prepare_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 4096) 997 997
+    Steps ShrincsMachine.verifyImage (entry.toState s 4096) 985 985
       (prepare.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _
     prepare (by simp [prepare.res, Oblig.holds])).1

@@ -14,7 +14,7 @@ def cycles : Nat → Nat | 0 => 630537 | n+1 => 2*cycles n+1311
 def blocks : Nat → Nat | 0 => 570 | n+1 => 2*blocks n+1
 
 theorem execute_tree (hash : Hash) (n : Nat) (depth : Fin 10) (hn : depth.val+n ≤ 9)
-    (s : MachineState) (hp : s.pc = 6648)
+    (s : MachineState) (hp : s.pc = 6356)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack depth))
     (hh : s.getReg .x12 = BitVec.ofNat 64 n) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+steps n) s) =
@@ -39,14 +39,14 @@ theorem execute_tree (hash : Hash) (n : Nat) (depth : Fin 10) (hn : depth.val+n 
       ShrincsSignTreeEntry.left_stack depth height h.2 s
     have rsp : startRight.getReg .x2 = BitVec.ofNat 64 (nodeStack child) :=
       (ShrincsSignXmssRightCall.child_arguments left).2.2.2.2.2.2.trans hl.sp
-    have lp : left.pc = 6744 := by
+    have lp : left.pc = 6448 := by
       rw [hl.pc, (ShrincsSignXmssDescent.child_arguments s depth height).2.2.2.2.2]
       rfl
     have lh : left.getReg .x20 = BitVec.ofNat 64 n := by
       have hr := hl.registers ⟨4,by decide⟩
       change left.getReg .x20 = startLeft.getReg .x20 at hr
       exact hr.trans (ShrincsSignTreeEntry.left_facts depth height s).2
-    have rp : right.pc = 6776 := by
+    have rp : right.pc = 6476 := by
       rw [hr.pc, (ShrincsSignXmssRightCall.child_arguments left).2.2.2.2.2.1]
       rfl
     have psp : right.getReg .x2 = BitVec.ofNat 64 (ShrincsSignPairHelper.stack depth) := by

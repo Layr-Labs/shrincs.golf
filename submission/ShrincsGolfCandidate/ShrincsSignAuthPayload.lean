@@ -8,7 +8,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
 shrincs_block evenPayload := pathRun { noAlias := true } ShrincsMachine.signImage
-  7364 50 7204 loadSibling.res.st
+  6888 50 6872 loadSibling.res.st
 
 shrincs_expr payloadWord0 :=
   ((readMem {} ⟨none, 16775992⟩ evenPayload.res.st.mem).getD (.c 0, [])).1
@@ -20,12 +20,9 @@ theorem payload_word0 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) payloadWord0) (by simp [Oblig.all])
   change (evenPayload.res.toState s).getMem 16775992#64 = payloadWord0.res.eval s at h
   rw [h]
-  norm_num [payloadWord0.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
-  try simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  first
+  | rfl
+  | simp [payloadWord0.res, E.eval, BinOp.eval, UnOp.eval, siblingAddress]
 
 shrincs_expr payloadWord1 :=
   ((readMem {} ⟨none, 16776000⟩ evenPayload.res.st.mem).getD (.c 0, [])).1
@@ -37,12 +34,9 @@ theorem payload_word1 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) payloadWord1) (by simp [Oblig.all])
   change (evenPayload.res.toState s).getMem 16776000#64 = payloadWord1.res.eval s at h
   rw [h]
-  norm_num [payloadWord1.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
-  try simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  first
+  | rfl
+  | simp [payloadWord1.res, E.eval, BinOp.eval, UnOp.eval, siblingAddress]
 
 shrincs_expr payloadWord2 :=
   ((readMem {} ⟨none, 16776008⟩ evenPayload.res.st.mem).getD (.c 0, [])).1
@@ -54,12 +48,9 @@ theorem payload_word2 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) payloadWord2) (by simp [Oblig.all])
   change (evenPayload.res.toState s).getMem 16776008#64 = payloadWord2.res.eval s at h
   rw [h]
-  norm_num [payloadWord2.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
-  try simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  first
+  | rfl
+  | simp [payloadWord2.res, E.eval, BinOp.eval, UnOp.eval, siblingAddress]
 
 shrincs_expr payloadWord3 :=
   ((readMem {} ⟨none, 16776016⟩ evenPayload.res.st.mem).getD (.c 0, [])).1
@@ -71,15 +62,12 @@ theorem payload_word3 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) payloadWord3) (by simp [Oblig.all])
   change (evenPayload.res.toState s).getMem 16776016#64 = payloadWord3.res.eval s at h
   rw [h]
-  norm_num [payloadWord3.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
-  try simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  first
+  | rfl
+  | simp [payloadWord3.res, E.eval, BinOp.eval, UnOp.eval, siblingAddress]
 
 shrincs_block oddPayload := pathRun { noAlias := true } ShrincsMachine.signImage
-  7364 50 7784 loadSibling.res.st
+  6888 50 6980 loadSibling.res.st
 
 shrincs_expr oddPayloadWord0 :=
   ((readMem {} ⟨none, 16775992⟩ oddPayload.res.st.mem).getD (.c 0, [])).1
@@ -91,12 +79,9 @@ theorem odd_payload_word0 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) oddPayloadWord0) (by simp [Oblig.all])
   change (oddPayload.res.toState s).getMem 16775992#64 = oddPayloadWord0.res.eval s at h
   rw [h]
-  norm_num [oddPayloadWord0.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
-  try simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  first
+  | rfl
+  | simp [oddPayloadWord0.res, E.eval, BinOp.eval, UnOp.eval, siblingAddress]
 
 shrincs_expr oddPayloadWord1 :=
   ((readMem {} ⟨none, 16776000⟩ oddPayload.res.st.mem).getD (.c 0, [])).1
@@ -108,12 +93,9 @@ theorem odd_payload_word1 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) oddPayloadWord1) (by simp [Oblig.all])
   change (oddPayload.res.toState s).getMem 16776000#64 = oddPayloadWord1.res.eval s at h
   rw [h]
-  norm_num [oddPayloadWord1.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
-  try simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  first
+  | rfl
+  | simp [oddPayloadWord1.res, E.eval, BinOp.eval, UnOp.eval, siblingAddress]
 
 shrincs_expr oddPayloadWord2 :=
   ((readMem {} ⟨none, 16776008⟩ oddPayload.res.st.mem).getD (.c 0, [])).1
@@ -125,12 +107,9 @@ theorem odd_payload_word2 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) oddPayloadWord2) (by simp [Oblig.all])
   change (oddPayload.res.toState s).getMem 16776008#64 = oddPayloadWord2.res.eval s at h
   rw [h]
-  norm_num [oddPayloadWord2.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
-  try simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  first
+  | rfl
+  | simp [oddPayloadWord2.res, E.eval, BinOp.eval, UnOp.eval, siblingAddress]
 
 shrincs_expr oddPayloadWord3 :=
   ((readMem {} ⟨none, 16776016⟩ oddPayload.res.st.mem).getD (.c 0, [])).1
@@ -142,23 +121,20 @@ theorem odd_payload_word3 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) oddPayloadWord3) (by simp [Oblig.all])
   change (oddPayload.res.toState s).getMem 16776016#64 = oddPayloadWord3.res.eval s at h
   rw [h]
-  norm_num [oddPayloadWord3.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
-    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
-  try simp only [extractByte, replaceByte]
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  interval_cases k <;> simp
+  first
+  | rfl
+  | simp [oddPayloadWord3.res, E.eval, BinOp.eval, UnOp.eval, siblingAddress]
 
 theorem even_steps (s : MachineState) (hmem : loadSibling.res.obligs s) :
-    Steps ShrincsMachine.signImage (loadSibling.res.st.toState s 7204) 40 40
+    Steps ShrincsMachine.signImage (loadSibling.res.st.toState s 6872) 4 4
       (evenPayload.res.toState s) :=
-  (pathRun_sound { noAlias := true } ShrincsMachine.signImage 7364 s _ _ _ _
+  (pathRun_sound { noAlias := true } ShrincsMachine.signImage 6888 s _ _ _ _
     evenPayload ((Oblig.all_iff s _).mp hmem)).1
 
 theorem odd_steps (s : MachineState) (hmem : loadSibling.res.obligs s) :
-    Steps ShrincsMachine.signImage (loadSibling.res.st.toState s 7784) 41 41
+    Steps ShrincsMachine.signImage (loadSibling.res.st.toState s 6980) 5 5
       (oddPayload.res.toState s) :=
-  (pathRun_sound { noAlias := true } ShrincsMachine.signImage 7364 s _ _ _ _
+  (pathRun_sound { noAlias := true } ShrincsMachine.signImage 6888 s _ _ _ _
     oddPayload ((Oblig.all_iff s _).mp hmem)).1
 
 end ShrincsGolfCandidate.ShrincsSignAuthPayload

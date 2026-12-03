@@ -10,7 +10,8 @@ set_option maxHeartbeats 8000000
 
 /-- Five path parameters followed by thirteen saved caller registers. -/
 def slot (i : Fin 18) : Word :=
-  BitVec.ofNat 64 (if i.val < 5 then 16776008 + 8*i.val else 16776184 + 8*(i.val-5))
+  BitVec.ofNat 64 (if i.val = 0 then 16776008 else if i.val < 4 then 16776112 + 8*i.val else
+    if i.val = 4 then 16776040 else 16776184 + 8*(i.val-5))
 
 private theorem even_read (i : Fin 18) :
     readMem {} ⟨none, slot i⟩ ShrincsForsAuthPayload.evenPayload.res.st.mem =

@@ -36,7 +36,7 @@ theorem invariant (hash : Hash) (s : MachineState) (n i d : Nat)
 
 theorem pc (hash : Hash) (s : MachineState) (n i : Nat) (d : Fin 16)
     (hn : 0 < n) (h : i+n ≤ d.val) (hs : Invariant i d.val s) :
-    (run hash n s).pc = if i+n = d.val then 5932 else 5868 := by
+    (run hash n s).pc = if i+n = d.val then 5712 else 5652 := by
   induction n generalizing s i with
   | zero => omega
   | succ n ih =>
@@ -50,7 +50,7 @@ theorem pc (hash : Hash) (s : MachineState) (n i : Nat) (d : Fin 16)
       simpa only [run, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hr
 
 theorem execute_loop (hash : Hash) (s : MachineState) (n i : Nat) (d : Fin 16)
-    (h : i+n ≤ d.val) (hs : Invariant i d.val s) (hp : s.pc = 5868) (fuel : Nat) :
+    (h : i+n ≤ d.val) (hs : Invariant i d.val s) (hp : s.pc = 5652) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+807*n) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash n s))).charge
         (1106*n) n := by
@@ -66,9 +66,9 @@ theorem execute_loop (hash : Hash) (s : MachineState) (n i : Nat) (d : Fin 16)
     by_cases hz : n = 0
     · subst n
       simp only [run, Nat.mul_zero, Nat.add_zero, Nat.zero_add, Nat.mul_one]
-    · have hp' : (nextState hash s).pc = 5868 := by
+    · have hp' : (nextState hash s).pc = 5652 := by
         rw [nextState, next_pc s _ ⟨i, hi⟩ d hs.counter hs.limit]
-        change (if i+1 = d.val then 5932#64 else 5868#64) = 5868
+        change (if i+1 = d.val then 5712#64 else 5652#64) = 5652
         exact if_neg (by omega)
       rw [ih (nextState hash s) (i+1) (by omega)
         (next_invariant hash s ⟨i, hi⟩ d.val hs) hp', charge_charge]

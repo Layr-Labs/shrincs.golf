@@ -10,37 +10,37 @@ set_option maxHeartbeats 200000
 
 def entry : SymState :=
   { SymState.init with regs := ((RegFile.init.set .x2 (.c 16776288)).set .x20 (.c 0)).set .x21 (.c 0) }
-shrincs_block setup := pathRun {} ShrincsMachine.verifyImage 4620 10 4596 entry
+shrincs_block setup := pathRun {} ShrincsMachine.verifyImage 4500 10 4476 entry
 
 theorem setup_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 4596) 6 6 (setup.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 4620 s _ _ _ _ setup
+    Steps ShrincsMachine.verifyImage (entry.toState s 4476) 6 6 (setup.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.verifyImage 4500 s _ _ _ _ setup
     (by simp [setup.res, Oblig.holds])).1
 
 theorem setup_invariant (s : MachineState) : Invariant 0 (setup.res.toState s) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem decoded_entry (s : MachineState) (a : BitVec 256) :
-    entry.toState (ShrincsForsLeafContext.decoded s a) 4596 = ShrincsForsLeafContext.decoded s a := by
+    entry.toState (ShrincsForsLeafContext.decoded s a) 4476 = ShrincsForsLeafContext.decoded s a := by
   apply MachineState.ext' <;> try rfl
   funext r
   cases r <;> rfl
 
 theorem execute_decoded (hash : Hash) (s : MachineState) (a : BitVec 256) (fuel : Nat) :
     let t := setup.res.toState (ShrincsForsLeafContext.decoded s a)
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+142929)
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+142928)
       (ShrincsForsLeafContext.decoded s a)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+142144-(ShrincsForsLoopExecution.run hash 8 0 t).steps)
         (ShrincsForsExecution.result hash t))).charge
-        ((ShrincsForsLoopExecution.run hash 8 0 t).cycles+1684) 139 := by
+        ((ShrincsForsLoopExecution.run hash 8 0 t).cycles+1683) 139 := by
   intro t
-  have he := (setup_steps (ShrincsForsLeafContext.decoded s a)).execute (fuel+142923)
+  have he := (setup_steps (ShrincsForsLeafContext.decoded s a)).execute (fuel+142922)
   rw [decoded_entry] at he
-  rw [show fuel+142929 = (fuel+142923)+6 by omega, he, evalWithAnswerFn_map,
+  rw [show fuel+142928 = (fuel+142922)+6 by omega, he, evalWithAnswerFn_map,
     ShrincsForsExecution.execute_fors hash t (setup_invariant _) rfl fuel, charge_charge]
-  rw [show 6 + ((ShrincsForsLoopExecution.run hash 8 0 t).cycles+1678) =
-    (ShrincsForsLoopExecution.run hash 8 0 t).cycles+1684 by omega]
+  rw [show 6 + ((ShrincsForsLoopExecution.run hash 8 0 t).cycles+1677) =
+    (ShrincsForsLoopExecution.run hash 8 0 t).cycles+1683 by omega]
 
 def digestAnswer (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5712) : BitVec 256 :=
   evalWithAnswerFn hash (OracleSpec.query (spec := HashSpec)
@@ -56,26 +56,26 @@ def loopStart (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 57
 theorem execute_loaded (hash : Hash) (message : Message) (pk : PublicKey)
     (sig : Bytes 5712) (fuel : Nat) :
     let t := loopStart hash message pk sig
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+145605)
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+145594)
       (ShrincsLoadedInputs.loaded message pk sig)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+142144-(ShrincsForsLoopExecution.run hash 8 0 t).steps)
         (ShrincsForsExecution.result hash t))).charge
-        ((ShrincsForsLoopExecution.run hash 8 0 t).cycles+4983) 141 := by
+        ((ShrincsForsLoopExecution.run hash 8 0 t).cycles+4972) 141 := by
   intro t
-  rw [show fuel+145605 = (fuel+142929)+2676 by omega,
+  rw [show fuel+145594 = (fuel+142928)+2666 by omega,
     ShrincsVerifyDigest.execute_prefix]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
-  change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+142929)
+  change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+142928)
     (ShrincsForsLeafContext.decoded (ShrincsLoadedInputs.loaded message pk sig)
-      (digestAnswer hash message pk sig)))).charge 3299 2 = _
+      (digestAnswer hash message pk sig)))).charge 3289 2 = _
   rw [execute_decoded, charge_charge]
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
     (fuel+142144-(ShrincsForsLoopExecution.run hash 8 0 t).steps)
     (ShrincsForsExecution.result hash t))).charge
-    (3299+((ShrincsForsLoopExecution.run hash 8 0 t).cycles+1684)) 141 = _
-  rw [show 3299+((ShrincsForsLoopExecution.run hash 8 0 t).cycles+1684) =
-    (ShrincsForsLoopExecution.run hash 8 0 t).cycles+4983 by omega]
+    (3289+((ShrincsForsLoopExecution.run hash 8 0 t).cycles+1683)) 141 = _
+  rw [show 3289+((ShrincsForsLoopExecution.run hash 8 0 t).cycles+1683) =
+    (ShrincsForsLoopExecution.run hash 8 0 t).cycles+4972 by omega]
 
 end ShrincsGolfCandidate.ShrincsForsLoopSetup
 #print axioms ShrincsGolfCandidate.ShrincsForsLoopSetup.execute_decoded

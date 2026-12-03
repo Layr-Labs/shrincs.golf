@@ -15,21 +15,21 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 400000
 attribute [local irreducible] calls execute
 
-theorem one (h : Hash) (s : MachineState) (i : Fin 8) (hs : Invariant i.val s) (hp : s.pc=4620) (fuel : Nat) (hf : 17768≤fuel) :
-    calls h (execute ShrincsMachine.verifyImage fuel s) = 17+calls h (execute ShrincsMachine.verifyImage (fuel-((trace h s i).steps+232)) (next h s i)) := by
-  let f := fuel-17768
-  have hv := execute_to_auth s i (f+7+17578)
-  rw [entry_eq s i hs hp,show f+7+17578+183=fuel by dsimp [f]; omega] at hv
+theorem one (h : Hash) (s : MachineState) (i : Fin 8) (hs : Invariant i.val s) (hp : s.pc=4500) (fuel : Nat) (hf : 17768≤fuel) :
+    calls h (execute ShrincsMachine.verifyImage fuel s) = 17+calls h (execute ShrincsMachine.verifyImage (fuel-((trace h s i).steps+211)) (next h s i)) := by
+  let f := fuel-17749
+  have hv := execute_to_auth s i (f+9+17559)
+  rw [entry_eq s i hs hp,show f+9+17559+181=fuel by dsimp [f]; omega] at hv
   rw [hv,query_bind,calls_map]
-  change 1+calls h (execute ShrincsMachine.verifyImage (f+7+17578) (start h s i)) = _
+  change 1+calls h (execute ShrincsMachine.verifyImage (f+9+17559) (start h s i)) = _
   have ht := (tree_bounds h s i).1
-  rw [ShrincsSecurityVerifyAuthCosts.fors h (f+7) (256+272*i.val) _ rfl rfl rfl (start_pointer h s i) (by have := i.isLt; omega) (by omega)]
-  change 1+(16+calls h (execute ShrincsMachine.verifyImage (f+7+17536-(trace h s i).steps) (returned h s i))) = _
-  rw [show f+7+17536-(trace h s i).steps=fuel-((trace h s i).steps+232)+7 by dsimp [f]; omega,
+  rw [ShrincsSecurityVerifyAuthCosts.fors h (f+9) (256+272*i.val) _ rfl rfl rfl (start_pointer h s i) (by have := i.isLt; omega) (by omega)]
+  change 1+(16+calls h (execute ShrincsMachine.verifyImage (f+9+17536-(trace h s i).steps) (returned h s i))) = _
+  rw [show f+9+17536-(trace h s i).steps=fuel-((trace h s i).steps+211)+7 by dsimp [f]; omega,
     ShrincsForsStoreAdvance.execute_store_advance (returned h s i) (returned_pc h s i) i ((returned_pointer h s i).trans hs.rootPointer),calls_map,←Nat.add_assoc]
   rfl
 
-theorem loop (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n ≤ 8) (hs : Invariant i s) (hp : s.pc=4620) (fuel : Nat) (hf : 17768*n ≤ fuel) :
+theorem loop (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n ≤ 8) (hs : Invariant i s) (hp : s.pc=4500) (fuel : Nat) (hf : 17768*n ≤ fuel) :
     calls h (execute ShrincsMachine.verifyImage fuel s) = 17*n+calls h (execute ShrincsMachine.verifyImage (fuel-(run h n i s).steps) (run h n i s).state) := by
   induction n generalizing i s fuel with
   | zero => simp only [run,Nat.sub_zero,Nat.mul_zero,Nat.zero_add]
@@ -40,8 +40,8 @@ theorem loop (h : Hash) (n i : Nat) (s : MachineState) (hn : i+n ≤ 8) (hs : In
     rw [one h s j hs hp fuel (by omega),ShrincsForsLoopExecution.run_succ h n i s hi]
     by_cases hz : n=0
     · subst n; simp only [run,Nat.add_zero,Nat.mul_one,j]
-    · have p : (next h s j).pc=4620 := by rw [next_pc h s j hs.limit,if_neg]; have hj : j.val=i := rfl; omega
-      have hr := ih (i+1) (next h s j) (by omega) (next_invariant h s j hs) p (fuel-((trace h s j).steps+232)) (by omega)
+    · have p : (next h s j).pc=4500 := by rw [next_pc h s j hs.limit,if_neg]; have hj : j.val=i := rfl; omega
+      have hr := ih (i+1) (next h s j) (by omega) (next_invariant h s j hs) p (fuel-((trace h s j).steps+211)) (by omega)
       rw [hr,Nat.sub_sub,Nat.mul_succ,←Nat.add_assoc,Nat.add_comm 17 (17*n)]
 
 open ShrincsForsLoopSetup (loopStart digestAnswer)
@@ -49,24 +49,24 @@ open ShrincsForsExecution (rootsStart result)
 
 theorem loaded (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 5712) (fuel : Nat) :
     let t := loopStart h msg pk sig
-    calls h (execute ShrincsMachine.verifyImage (fuel+145605) (ShrincsLoadedInputs.loaded msg pk sig)) = 138+calls h (execute ShrincsMachine.verifyImage (fuel+142144-(run h 8 0 t).steps) (result h t)) := by
+    calls h (execute ShrincsMachine.verifyImage (fuel+145594) (ShrincsLoadedInputs.loaded msg pk sig)) = 138+calls h (execute ShrincsMachine.verifyImage (fuel+142144-(run h 8 0 t).steps) (result h t)) := by
   intro t
   let s := ShrincsLoadedInputs.loaded msg pk sig
   let d := ShrincsForsLeafContext.decoded s (digestAnswer h msg pk sig)
   have hs := ShrincsForsLoopSetup.setup_invariant d
   change Invariant 0 t at hs
-  have he := (ShrincsForsLoopSetup.setup_steps d).execute (fuel+142923)
+  have he := (ShrincsForsLoopSetup.setup_steps d).execute (fuel+142922)
   rw [ShrincsForsLoopSetup.decoded_entry] at he
-  rw [show fuel+145605=(fuel+142929)+2676 by omega,ShrincsVerifyDigest.execute_prefix,query_bind,calls_map]
-  change 1+calls h (execute ShrincsMachine.verifyImage (fuel+142929) d) = _
-  rw [show fuel+142929=(fuel+142923)+6 by omega,he,calls_map]
-  change 1+calls h (execute ShrincsMachine.verifyImage (fuel+142923) t) = _
+  rw [show fuel+145594=(fuel+142928)+2666 by omega,ShrincsVerifyDigest.execute_prefix,query_bind,calls_map]
+  change 1+calls h (execute ShrincsMachine.verifyImage (fuel+142928) d) = _
+  rw [show fuel+142928=(fuel+142922)+6 by omega,he,calls_map]
+  change 1+calls h (execute ShrincsMachine.verifyImage (fuel+142922) t) = _
   rw [loop h 8 0 t (by decide) hs rfl _ (by omega)]
   let v := run h 8 0 t
   have ht : v.steps ≤ 142144 := (ShrincsForsLoopExecution.ten_bounds h t).1
   have hsp := (ShrincsForsLoopExecution.invariant h 8 0 t (by decide) hs).stack
-  change 1+(136+calls h (execute ShrincsMachine.verifyImage (fuel+142923-v.steps) v.state)) = _
-  rw [show fuel+142923-v.steps=(fuel+142144-v.steps+768)+11 by omega,ShrincsForsRootsCall.execute_call v.state (ShrincsForsRootsCall.ten_pc h t hs) hsp,calls_map]
+  change 1+(136+calls h (execute ShrincsMachine.verifyImage (fuel+142922-v.steps) v.state)) = _
+  rw [show fuel+142922-v.steps=(fuel+142144-v.steps+768)+10 by omega,ShrincsForsRootsCall.execute_call v.state (ShrincsForsRootsCall.ten_pc h t hs) hsp,calls_map]
   have hh := ShrincsForsRootsReturn.execute_helper (rootsStart h t) (fuel+142144-v.steps)
   rw [ShrincsForsExecution.helper_entry h t hs] at hh
   change 1+(136+calls h (execute ShrincsMachine.verifyImage (fuel+142144-v.steps+768) (rootsStart h t))) = _

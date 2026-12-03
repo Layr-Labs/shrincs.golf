@@ -34,7 +34,8 @@ theorem returned_root (hash : Hash) (s : MachineState) (base : Nat)
   have hs := ShrincsForsAuthSetup.saved_arguments s
   have hp : ShrincsForsAuthParameters.Parameters (ShrincsForsAuthSetup.setup.res.toState s) tree leaf :=
     ⟨hs.2.1.trans h.layer, hs.2.2.1.trans h.treeField,
-      hs.2.2.2.1.trans h.typeField, hs.2.2.2.2.trans h.leafField⟩
+      (by rw [hs.2.2.2.1, h.typeField]; rfl),
+      (by rw [hs.2.2.2.2, h.leafField]; exact BitVec.setWidth_setWidth_of_le leaf (by decide))⟩
   have hr := ShrincsForsAuthRefinement.thirteen_root hash
     (ShrincsForsAuthSetup.setup.res.toState s) base tree leaf index
     (ShrincsForsAuthInvariant.setup_invariant base s h.pointer) hb hp h.indexField

@@ -8,8 +8,8 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-private theorem frame_entry (s : MachineState) (hp : s.pc = 5516)
-    (hsp : s.getReg .x2 = 16776000) : ShrincsForsAuthHashFrame.entry.toState s 5516 = s := by
+private theorem frame_entry (s : MachineState) (hp : s.pc = 5132)
+    (hsp : s.getReg .x2 = 16776000) : ShrincsForsAuthHashFrame.entry.toState s 5132 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [ShrincsForsAuthHashFrame.entry, SymState.toState, SymState.init,
@@ -17,7 +17,7 @@ private theorem frame_entry (s : MachineState) (hp : s.pc = 5516)
   · exact hp.symm
 
 private theorem selected_entry (s : MachineState) :
-    ShrincsForsAuthHashFrame.entry.toState (selected s) 5516 = selected s := by
+    ShrincsForsAuthHashFrame.entry.toState (selected s) 5132 = selected s := by
   apply frame_entry
   · unfold selected
     split <;> rfl
@@ -29,9 +29,9 @@ def afterIteration (s : MachineState) (answer : BitVec 256) : MachineState :=
     (ShrincsForsAuthHashReturn.returned (selected s) answer)
 
 private theorem execute_selected_hash (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 256) (selected s) = (do
+    execute ShrincsMachine.verifyImage (fuel + 247) (selected s) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsForsAuthHashFrame.pairQuery (selected s))
-      (fun r : Execution => r.charge 555 1) <$>
+      (fun r : Execution => r.charge 546 1) <$>
         execute ShrincsMachine.verifyImage fuel
           (ShrincsForsAuthHashReturn.returned (selected s) answer)) := by
   have h := ShrincsForsAuthHashReturn.execute_hash_and_return (selected s) fuel
@@ -50,13 +50,13 @@ compression and retains an arbitrary continuation after updating the counters. -
 theorem execute_iteration (s : MachineState)
     (hbound : (siblingAddress s).toNat ≤ 5984)
     (halign : (siblingAddress s).toNat % 8 = 0) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 261 + cost s)
-      (ShrincsForsAuthLoad.entry.toState s 5600) = (do
+    execute ShrincsMachine.verifyImage (fuel + 252 + cost s)
+      (ShrincsForsAuthLoad.entry.toState s 5180) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsForsAuthHashFrame.pairQuery (selected s))
-      (fun r : Execution => r.charge (cost s + 560) 1) <$>
+      (fun r : Execution => r.charge (cost s + 551) 1) <$>
         execute ShrincsMachine.verifyImage fuel (afterIteration s answer)) := by
-  rw [execute_selected s hbound halign (fuel + 261)]
-  rw [show fuel + 261 = (fuel + 5) + 256 by omega, execute_selected_hash]
+  rw [execute_selected s hbound halign (fuel + 252)]
+  rw [show fuel + 252 = (fuel + 5) + 247 by omega, execute_selected_hash]
   simp only [execute_return_control, map_bind, Functor.map_map, charge_charge]
 
 theorem returned_counters (s : MachineState) (a : BitVec 256) :

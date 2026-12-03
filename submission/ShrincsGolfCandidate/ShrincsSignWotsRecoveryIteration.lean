@@ -67,24 +67,24 @@ theorem chain_parameters (hash : Hash) (s : MachineState) (i : Fin 35)
     h23.trans ((ShrincsSignWotsRecoveryPreserved.load_base s i).trans hb),
     h26.trans ((ShrincsSignWotsRecoveryPreserved.load_limit s i).trans hl)⟩
 
-private theorem load_entry (s : MachineState) (i : Fin 35) (hp : s.pc = 5824)
+private theorem load_entry (s : MachineState) (i : Fin 35) (hp : s.pc = 5608)
     (hsp : s.getReg .x2 = 16776128) (hc : s.getReg .x19 = BitVec.ofNat 64 i.val) :
-    (ShrincsSignWotsRecoveryLoad.entry i).toState s 5824 = s := by
+    (ShrincsSignWotsRecoveryLoad.entry i).toState s 5608 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hc.symm | rfl
   · exact hp.symm
 
-private theorem store_entry (s : MachineState) (i : Fin 35) (hp : s.pc = 5804)
+private theorem store_entry (s : MachineState) (i : Fin 35) (hp : s.pc = 5588)
     (hc : s.getReg .x19 = BitVec.ofNat 64 i.val) (ho : s.getReg .x20 = BitVec.ofNat 64 (16*i.val))
     (hb : s.getReg .x23 = 16776424) (hl : s.getReg .x26 = 35) :
-    (ShrincsSignWotsRecoveryStore.entry i).toState s 5804 = s := by
+    (ShrincsSignWotsRecoveryStore.entry i).toState s 5588 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hc.symm | exact ho.symm | exact hb.symm | exact hl.symm | rfl
   · exact hp.symm
 
 theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 35)
     (hd : (s.getByte (BitVec.ofNat 64 (16776344+i.val))).toNat ≤ 15)
-    (hp : s.pc = 5824) (hsp : s.getReg .x2 = 16776128)
+    (hp : s.pc = 5608) (hsp : s.getReg .x2 = 16776128)
     (hc : s.getReg .x19 = BitVec.ofNat 64 i.val) (hb : s.getReg .x23 = 16776424)
     (hl : s.getReg .x26 = 35) (h15 : s.getReg .x27 = 15)
     (hptr : (s.getReg .x21).toNat+560 ≤ 6000) (halign : (s.getReg .x21).toNat % 8 = 0)

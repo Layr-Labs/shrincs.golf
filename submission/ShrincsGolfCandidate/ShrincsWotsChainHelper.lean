@@ -9,25 +9,25 @@ set_option maxHeartbeats 8000000
 
 def entry : SymState :=
   let regs := RegFile.init.set .x2 (.c 16776288)
-  let regs := regs.set .x1 (.c 5144)
+  let regs := regs.set .x1 (.c 5000)
   let regs := regs.set .x10 (.c 16777064)
   let regs := regs.set .x11 (.c 16777096)
   let regs := regs.set .x12 (.c 16)
   { SymState.init with regs := regs }
 
-shrincs_block frame := pathRun {} ShrincsMachine.verifyImage 0 5000 6412 entry
+shrincs_block frame := pathRun {} ShrincsMachine.verifyImage 0 4860 5268 entry
 theorem obligations (s : MachineState) : frame.res.obligs s := by
   exact True.intro
 
 theorem frame_steps (s : MachineState) :
-    Steps ShrincsMachine.verifyImage (entry.toState s 6412) 57 57 (frame.res.toState s) :=
+    Steps ShrincsMachine.verifyImage (entry.toState s 5268) 156 156 (frame.res.toState s) :=
   (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _ frame
     ((Oblig.all_iff s _).mp (obligations s))).1
 
 theorem execute_frame_hash (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+58) (entry.toState s 6412) = (do
+    execute ShrincsMachine.verifyImage (fuel+157) (entry.toState s 5268) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput (frame.res.toState s))
-      (fun r : Execution => r.charge 357 1) <$>
+      (fun r : Execution => r.charge 456 1) <$>
         execute ShrincsMachine.verifyImage fuel (writeHash (frame.res.toState s) answer)) := by
   have hf := (pathRun_sound {} ShrincsMachine.verifyImage 0 s _ _ _ _ frame
     ((Oblig.all_iff s _).mp (obligations s))).2.2 rfl
@@ -41,7 +41,7 @@ theorem execute_frame_hash (s : MachineState) (fuel : Nat) :
     have h11 : (frame.res.toState s).getReg .x11 = 64#64 := rfl
     simp only [hashInput, Query.blocks, h11]
     decide
-  rw [show fuel+58 = (fuel+1)+57 by omega, (frame_steps s).execute,
+  rw [show fuel+157 = (fuel+1)+156 by omega, (frame_steps s).execute,
     execute_hash _ hf h0 hv]
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 

@@ -20,16 +20,16 @@ theorem loop_invariant (hash : Hash) (n i : Nat) (s : MachineState) (hs : Invari
     simp only [run, dif_pos hi]
     simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hr
 
-theorem call_entry_eq (s : MachineState) (hp : s.pc = 4824)
+theorem call_entry_eq (s : MachineState) (hp : s.pc = 4692)
     (hsp : s.getReg .x2 = 16776288) (h25 : s.getReg .x25 = 16776424) :
-    ShrincsWotsCompressCall.entry.toState s 4824 = s := by
+    ShrincsWotsCompressCall.entry.toState s 4692 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hsp.symm | exact h25.symm | rfl
   · exact hp.symm
 
 theorem first_layer_entry (hash : Hash) (s : MachineState) :
-    ShrincsWotsCompressCall.entry.toState (ShrincsWotsFirstLayerChains.trace hash s).state 4824 =
+    ShrincsWotsCompressCall.entry.toState (ShrincsWotsFirstLayerChains.trace hash s).state 4692 =
       (ShrincsWotsFirstLayerChains.trace hash s).state := by
   have h := loop_invariant hash 35 0 (ShrincsWotsFirstLayerChains.prepared s)
     (ShrincsWotsFirstLayerChains.prepared_invariant s) (by decide)

@@ -19,7 +19,7 @@ structure Context (layer : Fin 5) (s : MachineState) : Prop where
   chainLimit : s.getReg .x27 = 15
   signatureSlot : s.getMem 16776168 = BitVec.ofNat 64 (2192+704*layer.val)
   pathSlot : s.getMem 16776144 = BitVec.ofNat 64 (2983+704*layer.val)
-  returnSlot : s.getMem 16777208 = 4104
+  returnSlot : True
 
 structure Invariant (layer : Fin 5) (s : MachineState) : Prop extends Context layer s where
   siblings : ShrincsSignXmssSiblingIteration.Invariant layer 0 s
@@ -27,7 +27,7 @@ structure Invariant (layer : Fin 5) (s : MachineState) : Prop extends Context la
 
 structure Signed (layer : Fin 5) (s : MachineState) : Prop extends Context layer s where
   pointer : s.getReg .x21 = BitVec.ofNat 64 (2416+704*layer.val)
-  pc : s.pc = 5684
+  pc : s.pc = 5468
 
 def reg (r : Fin 5) : Reg :=
   match r.val with
@@ -42,7 +42,7 @@ theorem transfer (layer : Fin 5) (s t : MachineState) (hs : Context layer s)
     (hm : ∀ i : Fin 3, t.getMem (slot i) = s.getMem (slot i)) : Context layer t :=
   ⟨hsp, (hr 0).trans hs.layerIndex, (hr 1).trans hs.base,
     (hr 2).trans hs.heightLimit, (hr 3).trans hs.wotsLimit, (hr 4).trans hs.chainLimit,
-    (hm 0).trans hs.signatureSlot, (hm 1).trans hs.pathSlot, (hm 2).trans hs.returnSlot⟩
+    (hm 0).trans hs.signatureSlot, (hm 1).trans hs.pathSlot, trivial⟩
 
 def wotsReg (r : Fin 5) : Fin 9 :=
   match r.val with | 0 => 2 | 1 => 5 | 2 => 6 | 3 => 7 | _ => 8

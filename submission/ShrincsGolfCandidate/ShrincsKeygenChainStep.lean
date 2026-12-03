@@ -8,15 +8,15 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
 def entry : SymState := { SymState.init with regs := RegFile.init.set .x2 (.c 16770000) }
-shrincs_block callHash := pathRun {} ShrincsMachine.keygenImage 4588 20 4404 entry
+shrincs_block callHash := pathRun {} ShrincsMachine.keygenImage 4540 20 4364 entry
 
 theorem call_steps (s : MachineState) :
-    Steps ShrincsMachine.keygenImage (entry.toState s 4404) 12 12 (callHash.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.keygenImage 4588 s _ _ _ _ callHash
+    Steps ShrincsMachine.keygenImage (entry.toState s 4364) 11 11 (callHash.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.keygenImage 4540 s _ _ _ _ callHash
     (by simp [callHash.res, Oblig.holds])).1
 
 theorem helper_entry (s : MachineState) :
-    ShrincsKeygenChainHelper.helperEntry.toState (callHash.res.toState s) 4588 = callHash.res.toState s := by
+    ShrincsKeygenChainHelper.helperEntry.toState (callHash.res.toState s) 4540 = callHash.res.toState s := by
   apply MachineState.ext' <;> try rfl
   funext r
   cases r <;> rfl
@@ -24,17 +24,17 @@ theorem helper_entry (s : MachineState) :
 def advanceEntry (i : Fin 15) : SymState :=
   let regs := (RegFile.init.set .x2 (.c 16770000)).set .x20 (.c 15)
   { SymState.init with regs := regs.set .x23 (.c (BitVec.ofNat 64 i.val)) }
-def nextPc (i : Fin 15) : Word := if i.val = 14 then 4468 else 4404
-shrincs_block firstAdvance := pathRun {} ShrincsMachine.keygenImage 4404 5 4452 (advanceEntry 0)
+def nextPc (i : Fin 15) : Word := if i.val = 14 then 4424 else 4364
+shrincs_block firstAdvance := pathRun {} ShrincsMachine.keygenImage 4364 5 4408 (advanceEntry 0)
 def advance (i : Fin 15) : Result :=
-  (pathRun {} ShrincsMachine.keygenImage (nextPc i) 5 4452 (advanceEntry i)).getD firstAdvance.res
+  (pathRun {} ShrincsMachine.keygenImage (nextPc i) 5 4408 (advanceEntry i)).getD firstAdvance.res
 
 theorem advance_computed (i : Fin 15) :
-    pathRun {} ShrincsMachine.keygenImage (nextPc i) 5 4452 (advanceEntry i) = some (advance i) := by
+    pathRun {} ShrincsMachine.keygenImage (nextPc i) 5 4408 (advanceEntry i) = some (advance i) := by
   fin_cases i <;> rfl
 
 theorem advance_steps (s : MachineState) (i : Fin 15) :
-    Steps ShrincsMachine.keygenImage ((advanceEntry i).toState s 4452) 4 4 ((advance i).toState s) := by
+    Steps ShrincsMachine.keygenImage ((advanceEntry i).toState s 4408) 4 4 ((advance i).toState s) := by
   have ho : (advance i).obligs s := by fin_cases i <;> exact True.intro
   have h := (pathRun_sound {} ShrincsMachine.keygenImage (nextPc i) s _ _ _ _
     (advance_computed i) ((Oblig.all_iff s _).mp ho)).1
@@ -43,15 +43,15 @@ theorem advance_steps (s : MachineState) (i : Fin 15) :
   rw [hn.1, hn.2] at h
   exact h
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 4404) (hsp : s.getReg .x2 = 16770000) :
-    entry.toState s 4404 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 4364) (hsp : s.getReg .x2 = 16770000) :
+    entry.toState s 4364 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
-private theorem advance_entry_eq (s : MachineState) (i : Fin 15) (hp : s.pc = 4452)
+private theorem advance_entry_eq (s : MachineState) (i : Fin 15) (hp : s.pc = 4408)
     (hsp : s.getReg .x2 = 16770000) (hc : s.getReg .x23 = BitVec.ofNat 64 i.val)
-    (hl : s.getReg .x20 = 15) : (advanceEntry i).toState s 4452 = s := by
+    (hl : s.getReg .x20 = 15) : (advanceEntry i).toState s 4408 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hc.symm | exact hl.symm | rfl
   · exact hp.symm
@@ -62,29 +62,29 @@ def returned (s : MachineState) (a : BitVec 256) : MachineState :=
 def next (s : MachineState) (i : Fin 15) (a : BitVec 256) : MachineState :=
   (advance i).toState (returned s a)
 
-theorem execute_step (s : MachineState) (i : Fin 15) (hp : s.pc = 4404)
+theorem execute_step (s : MachineState) (i : Fin 15) (hp : s.pc = 4364)
     (hsp : s.getReg .x2 = 16770000) (hc : s.getReg .x23 = BitVec.ofNat 64 i.val)
     (hl : s.getReg .x20 = 15) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+177) s = (do
+    execute ShrincsMachine.keygenImage (fuel+176) s = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (hashInput (ShrincsKeygenChainHelper.frame.res.toState (callHash.res.toState s)))
-      (fun r : Execution => r.charge 476 1) <$>
+      (fun r : Execution => r.charge 475 1) <$>
         execute ShrincsMachine.keygenImage fuel (next s i answer)) := by
   have hcall := (call_steps s).execute (fuel+165)
   rw [entry_eq s hp hsp] at hcall
   have hh := ShrincsKeygenChainHelper.execute_helper (callHash.res.toState s) (fuel+4)
   rw [helper_entry] at hh
   have ha (a : BitVec 256) := (advance_steps (returned s a) i).execute fuel
-  have he (a : BitVec 256) : (advanceEntry i).toState (returned s a) 4452 = returned s a := by
+  have he (a : BitVec 256) : (advanceEntry i).toState (returned s a) 4408 = returned s a := by
     apply advance_entry_eq
     · rfl
     · rfl
     · exact (ShrincsKeygenChainHelper.returned_counter _ a).trans hc
     · exact (ShrincsKeygenChainHelper.returned_limit _ a).trans hl
   simp only [he] at ha
-  rw [show fuel+177 = (fuel+165)+12 by omega, hcall,
+  rw [show fuel+176 = (fuel+165)+11 by omega, hcall,
     show fuel+165 = (fuel+4)+161 by omega, hh]
-  change (fun r : Execution => r.charge 12 0) <$> (do
+  change (fun r : Execution => r.charge 11 0) <$> (do
     let answer ← OracleSpec.query (spec := HashSpec)
       (hashInput (ShrincsKeygenChainHelper.frame.res.toState (callHash.res.toState s)))
     (fun r : Execution => r.charge 460 1) <$>

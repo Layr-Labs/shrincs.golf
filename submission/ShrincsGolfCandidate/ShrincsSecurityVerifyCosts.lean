@@ -32,12 +32,12 @@ private theorem machine (h : Hash) (msg : Message) (pk : PublicKey) (sig : Legac
   let v := ShrincsHypertreeEntry.setup.res.toState u
   let parts := digestParts (digestAnswer h msg pk sig)
   let pos := LayerPosition.initial vp parts
-  let fuel := CYCLE_LIMIT-2356865
-  have hmax : 2356865≤CYCLE_LIMIT := by decide
+  let fuel := CYCLE_LIMIT-2356854
+  have hmax : 2356854≤CYCLE_LIMIT := by decide
   have hb : f.steps ≤ 142144 := (ShrincsForsLoopExecution.ten_bounds h t).1
   have hf := ShrincsSecurityVerifyForsCosts.loaded h msg pk sig (fuel+2211260)
-  change calls h (execute ShrincsMachine.verifyImage (fuel+2211260+145605) s) = 138+calls h (execute ShrincsMachine.verifyImage (fuel+2211260+142144-f.steps) u) at hf
-  rw [show fuel+2211260+145605=CYCLE_LIMIT by dsimp [fuel]; omega] at hf
+  change calls h (execute ShrincsMachine.verifyImage (fuel+2211260+145594) s) = 138+calls h (execute ShrincsMachine.verifyImage (fuel+2211260+142144-f.steps) u) at hf
+  rw [show fuel+2211260+145594=CYCLE_LIMIT by dsimp [fuel]; omega] at hf
   have he := (ShrincsHypertreeEntry.initialize_steps u).execute (fuel+142144-f.steps+2211250)
   rw [ShrincsHypertreeEntry.entry_eq u (ShrincsForsRootsReturn.return_pc _ _) (ShrincsForsRootsReturn.return_stack _ _)] at he
   rw [show fuel+2211260+142144-f.steps=(fuel+142144-f.steps+2211250)+10 by omega,he,calls_map] at hf

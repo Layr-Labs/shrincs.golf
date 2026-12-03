@@ -75,9 +75,9 @@ theorem query_after (message : Message) (pk : PublicKey) (sig : Bytes 5712) (a :
     ← ShrincsForsLeafData.signature_secret]
   rfl
 
-theorem entry_eq (s : MachineState) (hpc : s.pc = 4596)
+theorem entry_eq (s : MachineState) (hpc : s.pc = 4476)
     (hsp : s.getReg .x2 = 16776288) (h20 : s.getReg .x20 = 0) (h21 : s.getReg .x21 = 0) :
-    entry.toState s 4596 = s := by
+    entry.toState s 4476 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [entry, SymState.toState, SymState.init,
@@ -85,13 +85,13 @@ theorem entry_eq (s : MachineState) (hpc : s.pc = 4596)
   · exact hpc.symm
 
 theorem decoded_entry (s : MachineState) (a : BitVec 256) :
-    entry.toState (decoded s a) 4596 = decoded s a := by
+    entry.toState (decoded s a) 4476 = decoded s a := by
   apply entry_eq <;> rfl
 
 theorem execute_decoded (s : MachineState) (a : BitVec 256) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 177) (decoded s a) = (do
+    execute ShrincsMachine.verifyImage (fuel + 176) (decoded s a) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (leafQuery (decoded s a))
-      (fun r : Execution => r.charge 476 1) <$>
+      (fun r : Execution => r.charge 475 1) <$>
         execute ShrincsMachine.verifyImage fuel
           (writeHash (firstLeaf.res.toState (decoded s a)) answer)) := by
   have h := ShrincsVerifyForsLeaf.execute_leaf (decoded s a) fuel
@@ -101,23 +101,23 @@ theorem execute_decoded (s : MachineState) (a : BitVec 256) (fuel : Nat) :
 /-- Startup and both specification queries compose for all inputs and both
 arbitrary oracle answers, with the remaining machine computation retained. -/
 theorem execute_prefix (message : Message) (pk : PublicKey) (sig : Bytes 5712) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 2853)
+    execute ShrincsMachine.verifyImage (fuel + 2842)
       (ShrincsLoadedInputs.loaded message pk sig) = (do
       let digest ← OracleSpec.query (spec := HashSpec)
         (ShrincsRawOracle.request (.publicHash (.hmsg
           (ShrincsCompact.signatureWire.symm sig).randomness ShrincsMachine.publicSeed
           (ShrincsBytes.unpack pk) (ShrincsBytes.unpack message).toList)))
       let answer ← OracleSpec.query (spec := HashSpec) (firstQuery sig digest)
-      (fun r : Execution => r.charge 3775 3) <$>
+      (fun r : Execution => r.charge 3764 3) <$>
         execute ShrincsMachine.verifyImage fuel
           (writeHash (firstLeaf.res.toState
             (decoded (ShrincsLoadedInputs.loaded message pk sig) digest)) answer)) := by
-  rw [show fuel + 2853 = (fuel + 177) + 2676 by omega,
+  rw [show fuel + 2842 = (fuel + 176) + 2666 by omega,
     ShrincsVerifyDigest.execute_prefix]
   change (do
     let digest ← OracleSpec.query (spec := HashSpec) _
-    (fun r : Execution => r.charge 3299 2) <$>
-      execute ShrincsMachine.verifyImage (fuel + 177)
+    (fun r : Execution => r.charge 3289 2) <$>
+      execute ShrincsMachine.verifyImage (fuel + 176)
         (decoded (ShrincsLoadedInputs.loaded message pk sig) digest) :
       OracleComp HashSpec Execution) = _
   simp only [execute_decoded, map_bind, Functor.map_map, charge_charge]

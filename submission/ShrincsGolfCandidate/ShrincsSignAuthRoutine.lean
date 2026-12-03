@@ -9,7 +9,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 200000
 
 theorem execute_routine (hash : Hash) (fuel base : Nat) (s : MachineState)
-    (hpc : s.pc = 7096) (hsp : s.getReg .x2 = 16776128) (hlevels : s.getReg .x13 = 16)
+    (hpc : s.pc = 6788) (hsp : s.getReg .x2 = 16776128) (hlevels : s.getReg .x13 = 16)
     (hptr : s.getReg .x12 = BitVec.ofNat 64 base)
     (hsize : base+256 ≤ 6000) (halign : base % 8 = 0) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+17594) s) =
@@ -26,16 +26,16 @@ theorem execute_routine (hash : Hash) (fuel base : Nat) (s : MachineState)
   have hi : Invariant base 16 t.state := walk_invariant hash 16 base 0 start (by decide) hs
   have hb : t.steps ≤ 17552 := (thirteen_bounds hash start).1
   have he := execute_exit t.state (finished base t.state hi).1 hi.stack (fuel+17552-t.steps)
-  have hf : fuel+17567-t.steps = (fuel+17552-t.steps)+15 := by omega
-  rw [show fuel+17594 = (fuel+17567)+27 by omega,
+  have hf : fuel+17559-t.steps = (fuel+17552-t.steps)+7 := by omega
+  rw [show fuel+17594 = (fuel+17559)+35 by omega,
     ShrincsSignAuthSetup.execute_setup s hpc hsp hlevels, evalWithAnswerFn_map,
-    execute_thirteen_trace (fuel+17567) base start (by omega) hsize halign hs]
+    execute_thirteen_trace (fuel+17559) base start (by omega) hsize halign hs]
   simp (config := { zeta := false, zetaDelta := false }) only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
   change ((evalWithAnswerFn hash
-    (execute ShrincsMachine.signImage (fuel+17567-t.steps) t.state)).charge t.cycles 16).charge 27 0 = _
+    (execute ShrincsMachine.signImage (fuel+17559-t.steps) t.state)).charge t.cycles 16).charge 35 0 = _
   rw [hf, he, evalWithAnswerFn_map]
   simp only [charge_charge, Nat.zero_add, Nat.add_zero]
-  rw [show 27 + (t.cycles + 15) = t.cycles + 42 by omega]
+  rw [show 35 + (t.cycles + 7) = t.cycles + 42 by omega]
 
 theorem routine_bounds (hash : Hash) (s : MachineState) :
     let t := evalWithAnswerFn hash (walk 16 (ShrincsSignAuthSetup.setup.res.toState s))

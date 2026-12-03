@@ -15,16 +15,16 @@ def run (hash : Hash) : Nat → Nat → MachineState → Trace
     if h : i < 10 then
       let j : Fin 10 := ⟨i, h⟩
       let rest := run hash n (i+1) (next hash s j)
-      ⟨rest.state, (trace hash s j).steps+232+rest.steps,
-        (trace hash s j).cycles+531+rest.cycles⟩
+      ⟨rest.state, (trace hash s j).steps+216+rest.steps,
+        (trace hash s j).cycles+515+rest.cycles⟩
     else ⟨s, 0, 0⟩
 
 theorem run_succ (hash : Hash) (n i : Nat) (s : MachineState) (hi : i < 10) :
     run hash (n+1) i s =
       let j : Fin 10 := ⟨i, hi⟩
       let rest := run hash n (i+1) (next hash s j)
-      ⟨rest.state, (trace hash s j).steps+232+rest.steps,
-        (trace hash s j).cycles+531+rest.cycles⟩ := by
+      ⟨rest.state, (trace hash s j).steps+216+rest.steps,
+        (trace hash s j).cycles+515+rest.cycles⟩ := by
   simp only [run, dif_pos hi]
 
 theorem bounds (hash : Hash) (n i : Nat) (s : MachineState) (h : i+n ≤ 10) :
@@ -51,20 +51,20 @@ theorem invariant (hash : Hash) (n i : Nat) (s : MachineState)
     simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hr
 
 private theorem execute_one (hash : Hash) (s : MachineState) (i : Fin 10)
-    (hs : Invariant i.val s) (hp : s.pc = 4620) (fuel : Nat) (hf : 14480 ≤ fuel) :
+    (hs : Invariant i.val s) (hp : s.pc = 4496) (fuel : Nat) (hf : 14480 ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel-((trace hash s i).steps+232)) (next hash s i))).charge
-        ((trace hash s i).cycles+531) 14 := by
-  have he := execute_from_invariant hash s i hs hp (fuel-14480)
-  rw [Nat.sub_add_cancel hf] at he
+        (fuel-((trace hash s i).steps+216)) (next hash s i))).charge
+        ((trace hash s i).cycles+515) 14 := by
+  have he := execute_from_invariant hash s i hs hp (fuel-14464)
+  rw [Nat.sub_add_cancel (by omega : 14464 ≤ fuel)] at he
   have ht := (iteration_bounds hash s i).1
-  rw [show fuel-14480+14248-(trace hash s i).steps =
-    fuel-((trace hash s i).steps+232) by omega] at he
+  rw [show fuel-14464+14248-(trace hash s i).steps =
+    fuel-((trace hash s i).steps+216) by omega] at he
   exact he
 
 theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
-    (h : i+n ≤ 10) (hs : Invariant i s) (hp : s.pc = 4620)
+    (h : i+n ≤ 10) (hs : Invariant i s) (hp : s.pc = 4496)
     (fuel : Nat) (hf : 14480*n ≤ fuel) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage fuel s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
@@ -81,17 +81,17 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
     by_cases hn : n = 0
     · subst n
       dsimp only [run]
-    · have hp' : (next hash s j).pc = 4620 := by
+    · have hp' : (next hash s j).pc = 4496 := by
         rw [next_pc hash s j hs.limit, if_neg]
         have hj : j.val = i := rfl
         omega
       have hr := ih (i+1) (next hash s j) (by omega)
-        (next_invariant hash s j hs) hp' (fuel-((trace hash s j).steps+232)) (by omega)
+        (next_invariant hash s j hs) hp' (fuel-((trace hash s j).steps+216)) (by omega)
       rw [hr, charge_charge]
       change _ = (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel-((trace hash s j).steps+232+(run hash n (i+1) (next hash s j)).steps))
+        (fuel-((trace hash s j).steps+216+(run hash n (i+1) (next hash s j)).steps))
         (run hash n (i+1) (next hash s j)).state)).charge
-        ((trace hash s j).cycles+531+(run hash n (i+1) (next hash s j)).cycles) (14*(n+1))
+        ((trace hash s j).cycles+515+(run hash n (i+1) (next hash s j)).cycles) (14*(n+1))
       rw [Nat.sub_sub]
       rw [show 14 + 14*n = 14*(n+1) by omega]
 
@@ -100,7 +100,7 @@ theorem ten_bounds (hash : Hash) (s : MachineState) :
   bounds hash 10 0 s (by decide)
 
 theorem execute_ten (hash : Hash) (s : MachineState)
-    (hs : Invariant 0 s) (hp : s.pc = 4620) (fuel : Nat) :
+    (hs : Invariant 0 s) (hp : s.pc = 4496) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+144800) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+144800-(run hash 10 0 s).steps) (run hash 10 0 s).state)).charge

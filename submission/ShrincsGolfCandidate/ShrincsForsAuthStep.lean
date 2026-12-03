@@ -20,10 +20,10 @@ def children (s : MachineState) : List ShrincsSha2.Node :=
 
 structure Context (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
     (height : BitVec 6) (index : BitVec 17) : Prop where
-  layer : s.getMem 16776016#64 = 0
-  treeField : s.getMem 16776024#64 = tree.setWidth 64
-  typeField : s.getMem 16776032#64 = 3
-  leafField : s.getMem 16776040#64 = leaf.setWidth 64
+  layer : s.getMem 16776120#64 = 0
+  treeField : s.getMem 16776128#64 = tree.setWidth 64
+  typeField : ((s.getMem 16776136#64).setWidth 32).setWidth 64 = 3
+  leafField : (s.getMem 16776136#64 >>> 32) = leaf.setWidth 64
   heightField : s.getReg .x23 = height.setWidth 64
   parentField : ((s.getReg .x14).setWidth 32 >>> 1).signExtend 64 = index.setWidth 64
 
@@ -52,11 +52,11 @@ theorem execute_typed (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
     (height : BitVec 6) (index : BitVec 17) (h : Context s tree leaf height index)
     (hbound : (siblingAddress s).toNat ≤ 5984)
     (halign : (siblingAddress s).toNat % 8 = 0) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 261 + cost s)
-      (ShrincsForsAuthLoad.entry.toState s 5456) = (do
+    execute ShrincsMachine.verifyImage (fuel + 253 + cost s)
+      (ShrincsForsAuthLoad.entry.toState s 5216) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (ShrincsRawOracle.request (typedRequest s tree leaf height index))
-      (fun r : Execution => r.charge (cost s + 560) 1) <$>
+      (fun r : Execution => r.charge (cost s + 552) 1) <$>
         execute ShrincsMachine.verifyImage fuel (afterIteration s answer)) := by
   rw [execute_iteration s hbound halign fuel, query_eq s tree leaf height index h]
 

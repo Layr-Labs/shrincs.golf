@@ -12,8 +12,8 @@ def prepared (s : MachineState) : MachineState := s.setReg .x22 (s.getReg .x22 -
 def stored (s : MachineState) : MachineState := storeRoot.res.toState (prepared s)
 def advanced (s : MachineState) : MachineState := ShrincsForsControl.advance.res.toState (stored s)
 
-theorem prepared_entry (s : MachineState) (hp : s.pc = 4712) :
-    entry.toState (prepared s) 4712 = s := by
+theorem prepared_entry (s : MachineState) (hp : s.pc = 4588) :
+    entry.toState (prepared s) 4588 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp [entry, prepared, SymState.toState, SymState.init,
@@ -39,7 +39,7 @@ theorem store_counters (s : MachineState) :
   change s.getReg .x22 - 7#64 + 7#64 = s.getReg .x22
   exact BitVec.sub_add_cancel _ _
 
-theorem execute_store_advance (s : MachineState) (hp : s.pc = 4712) (i : Fin 10)
+theorem execute_store_advance (s : MachineState) (hp : s.pc = 4588) (i : Fin 10)
     (hi : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) (fuel : Nat) :
     execute ShrincsMachine.verifyImage (fuel+7) s =
       (fun r : Execution => r.charge 7 0) <$>
@@ -88,7 +88,7 @@ theorem stored_node (s : MachineState) (i : Fin 10)
 
 theorem next_pc (s : MachineState) (i : Fin 10)
     (hi : s.getReg .x21 = BitVec.ofNat 64 (4*i.val)) (hend : s.getReg .x26 = 40) :
-    (advanced s).pc = if i.val = 9 then 4740 else 4620 :=
+    (advanced s).pc = if i.val = 9 then 4616 else 4496 :=
   ShrincsForsControl.next_pc_tree (stored s) i
     ((store_counters s).1.trans hi) ((store_counters s).2.2.2.2.2.trans hend)
 

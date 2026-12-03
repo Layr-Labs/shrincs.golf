@@ -31,10 +31,10 @@ theorem selected_height (s : MachineState) : (selected s).getReg .x23 = s.getReg
 
 theorem selected_query (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
     (height : BitVec 6) (index : BitVec 17) (left right : Bytes 16)
-    (hz : s.getMem 16776016#64 = 0)
-    (ht : s.getMem 16776024#64 = tree.setWidth 64)
-    (hy : s.getMem 16776032#64 = 3)
-    (hl : s.getMem 16776040#64 = leaf.setWidth 64)
+    (hz : s.getMem 16776120#64 = 0)
+    (ht : s.getMem 16776128#64 = tree.setWidth 64)
+    (hy : ((s.getMem 16776136#64).setWidth 32).setWidth 64 = 3)
+    (hl : (s.getMem 16776136#64 >>> 32) = leaf.setWidth 64)
     (hh : s.getReg .x23 = height.setWidth 64)
     (hi : ((s.getReg .x14).setWidth 32 >>> 1).signExtend 64 = index.setWidth 64)
     (hp : pairBytes (selected s) = right ++ left) :
@@ -46,10 +46,12 @@ theorem selected_query (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
   have h2 := ShrincsForsAuthSaved.selected_saved s ⟨2, by decide⟩
   have h3 := ShrincsForsAuthSaved.selected_saved s ⟨3, by decide⟩
   have h4 := ShrincsForsAuthSaved.selected_saved s ⟨4, by decide⟩
-  change (selected s).getMem 16776016#64 = s.getMem 16776016#64 at h1
-  change (selected s).getMem 16776024#64 = s.getMem 16776024#64 at h2
-  change (selected s).getMem 16776032#64 = s.getMem 16776032#64 at h3
-  change (selected s).getMem 16776040#64 = s.getMem 16776040#64 at h4
+  change (selected s).getMem 16776120#64 = s.getMem 16776120#64 at h1
+  change (selected s).getMem 16776128#64 = s.getMem 16776128#64 at h2
+  change (selected s).getMem 16776136#64 = s.getMem 16776136#64 at h3
+  replace h3 := congrArg (fun w : BitVec 64 => (w.setWidth 32).setWidth 64) h3
+  change (selected s).getMem 16776136#64 = s.getMem 16776136#64 at h4
+  replace h4 := congrArg (fun w : BitVec 64 => w >>> 32) h4
   exact ShrincsForsAuthTyped.typed_query (selected s) tree leaf height index left right
     (h1.trans hz) (h2.trans ht) (h3.trans hy) (h4.trans hl)
     ((selected_height s).trans hh) ((selected_parent s).trans hi) hp

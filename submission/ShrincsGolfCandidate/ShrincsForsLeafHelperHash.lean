@@ -60,7 +60,7 @@ theorem frame_query (s : MachineState) : hashInput (frame.res.toState s) = leafQ
 theorem execute_leaf (s : MachineState)
     (hbound : (s.getReg .x11).toNat ≤ 5984) (halign : (s.getReg .x11).toNat % 8 = 0)
     (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 157) (entry.toState s 5576) = (do
+    execute ShrincsMachine.verifyImage (fuel + 157) (entry.toState s 5304) = (do
       let answer ← HashSpec.query (leafQuery s)
       (fun r : Execution => r.charge 456 1) <$>
         execute ShrincsMachine.verifyImage fuel (writeHash (frame.res.toState s) answer)) := by

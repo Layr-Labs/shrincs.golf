@@ -17,16 +17,16 @@ def result (hash : Hash) (depth : Fin 10) (s : MachineState) : MachineState :=
 
 theorem execute_chains (hash : Hash) (depth : Fin 10) (s : MachineState) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+452115)
-      ((ShrincsSignXmssDescent.entry depth 0).toState s 6648)) =
+      ((ShrincsSignXmssDescent.entry depth 0).toState s 6488)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash depth s))).charge 619555 560 := by
-  have hp : ((ShrincsSignLeafEntry.setup depth).toState s).pc = 6852 := by fin_cases depth <;> rfl
+  have hp : ((ShrincsSignLeafEntry.setup depth).toState s).pc = 6692 := by fin_cases depth <;> rfl
   rw [show fuel+452115 = (fuel+452095)+20 by omega,
     (ShrincsSignLeafEntry.setup_steps s depth).execute, evalWithAnswerFn_map,
     ShrincsSignOuterLoop.execute_thirty_five hash depth _ (initialized s depth) hp fuel, charge_charge]
   rfl
 
 theorem exit_pc (hash : Hash) (depth : Fin 10) (s : MachineState) :
-    (result hash depth s).pc = 7000 :=
+    (result hash depth s).pc = 6840 :=
   ShrincsSignOuterLoop.exit_pc hash depth 35 0 _ (by decide) (by decide) (initialized s depth)
 
 theorem final_invariant (hash : Hash) (depth : Fin 10) (s : MachineState) :

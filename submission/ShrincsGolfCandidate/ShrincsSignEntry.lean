@@ -10,11 +10,11 @@ set_option maxHeartbeats 2000000
 
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16777216) }
-shrincs_block setup := pathRun {} ShrincsMachine.signImage 6648 30 4096 entry
+shrincs_block setup := pathRun {} ShrincsMachine.signImage 6488 30 4096 entry
 
 theorem setup_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 4096) 22 22 (setup.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 6648 s _ _ _ _ setup
+    Steps ShrincsMachine.signImage (entry.toState s 4096) 7 7 (setup.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 6488 s _ _ _ _ setup
     (by simp [setup.res, Oblig.holds])).1
 
 theorem setup_arguments (s : MachineState) :
@@ -23,10 +23,7 @@ theorem setup_arguments (s : MachineState) :
     (setup.res.toState s).getReg .x12 = 9 ∧
     (setup.res.toState s).getReg .x13 = 0 ∧
     (setup.res.toState s).getReg .x2 = 16776128 ∧
-    (setup.res.toState s).getReg .x1 = 4192 := ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩
-
-theorem saved_return (s : MachineState) :
-    (setup.res.toState s).getMem 16777208#64 = 4104 := rfl
+    (setup.res.toState s).getReg .x1 = 4124 := ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩
 
 theorem input_memory (s : MachineState) (addr : Word) (ha : addr.toNat < 16777112) :
     (setup.res.toState s).getMem addr = s.getMem addr := by

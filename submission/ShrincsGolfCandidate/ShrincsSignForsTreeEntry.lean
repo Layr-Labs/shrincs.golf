@@ -11,10 +11,10 @@ set_option maxHeartbeats 4000000
 theorem stack_eq (depth : Fin 13) : ShrincsSignForsDescent.nodeStack depth = nodeStack depth := by
   fin_cases depth <;> rfl
 
-theorem entry_eq (s : MachineState) (depth height : Fin 13) (hp : s.pc = 6000)
+theorem entry_eq (s : MachineState) (depth height : Fin 13) (hp : s.pc = 5840)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack depth))
     (hh : s.getReg .x12 = BitVec.ofNat 64 height.val) :
-    (ShrincsSignForsDescent.entry depth height).toState s 6000 = s := by
+    (ShrincsSignForsDescent.entry depth height).toState s 5840 = s := by
   have hsp' : s.getReg .x2 = BitVec.ofNat 64 (ShrincsSignForsDescent.nodeStack depth) := by
     rw [stack_eq]; exact hsp
   apply MachineState.ext' <;> try rfl
@@ -22,7 +22,7 @@ theorem entry_eq (s : MachineState) (depth height : Fin 13) (hp : s.pc = 6000)
   · exact hp.symm
 
 theorem left_facts (depth : Fin 13) (height : Fin 12) (s : MachineState) :
-    ((ShrincsSignForsDescent.left depth height).toState s).pc = 6000 ∧
+    ((ShrincsSignForsDescent.left depth height).toState s).pc = 5840 ∧
     ((ShrincsSignForsDescent.left depth height).toState s).getReg .x20 = BitVec.ofNat 64 height.val := by
   fin_cases depth <;> fin_cases height <;> exact ⟨rfl,rfl⟩
 
@@ -33,9 +33,9 @@ theorem left_stack (depth : Fin 13) (height : Fin 12) (hd : depth.val < 12) (s :
     stack_eq, ShrincsSignForsTreeCaller.child_stack]
   simp only [nodeStack, Nat.add_sub_cancel]
 
-theorem leaf_entry_eq (s : MachineState) (depth : Fin 13) (hp : s.pc = 6000)
+theorem leaf_entry_eq (s : MachineState) (depth : Fin 13) (hp : s.pc = 5840)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack depth)) (hh : s.getReg .x12 = 0) :
-    (ShrincsSignForsLeaf.entry depth).toState s 6000 = s := by
+    (ShrincsSignForsLeaf.entry depth).toState s 5840 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hh.symm | exact hsp.symm | rfl
   · exact hp.symm

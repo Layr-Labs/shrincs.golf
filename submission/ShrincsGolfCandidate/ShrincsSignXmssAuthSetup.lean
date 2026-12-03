@@ -9,17 +9,17 @@ set_option maxRecDepth 16384
 def entry : SymState :=
   { SymState.init with regs := (RegFile.init.set .x2 (.c 16776128)).set .x13 (.c 9) }
 
-shrincs_block setup := pathRun {} ShrincsMachine.signImage 7452 40 7096 entry
+shrincs_block setup := pathRun {} ShrincsMachine.signImage 7308 40 7096 entry
 
 theorem setup_steps (s : MachineState) :
     Steps ShrincsMachine.signImage (entry.toState s 7096) 27 27 (setup.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 7452 s _ _ _ _
+  (pathRun_sound {} ShrincsMachine.signImage 7308 s _ _ _ _
     setup (by simp [setup.res, Oblig.holds])).1
 
 /-- The loop starts at height one, with all nine levels remaining. -/
 theorem loop_registers (s : MachineState) :
     let t := setup.res.toState s
-    t.pc = 7452 ∧ t.getReg .x2 = 16775840 ∧
+    t.pc = 7308 ∧ t.getReg .x2 = 16775840 ∧
     t.getReg .x22 = 9 ∧ t.getReg .x23 = 1 ∧ t.getReg .x24 = 4294967296 ∧
     t.getReg .x10 = s.getReg .x10 ∧ t.getReg .x11 = s.getReg .x11 ∧
     t.getReg .x14 = s.getReg .x14 := by

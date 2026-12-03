@@ -36,15 +36,15 @@ theorem ten_pc (hash : Hash) (s : MachineState) (hs : Invariant 0 s) :
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776288) }
 
-shrincs_block callRoots := pathRun {} ShrincsMachine.verifyImage 6156 20 4740 entry
+shrincs_block callRoots := pathRun {} ShrincsMachine.verifyImage 5576 20 4740 entry
 
 theorem call_steps (s : MachineState) :
     Steps ShrincsMachine.verifyImage (entry.toState s 4740) 11 11 (callRoots.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.verifyImage 6156 s _ _ _ _ callRoots
+  (pathRun_sound {} ShrincsMachine.verifyImage 5576 s _ _ _ _ callRoots
     (by simp [callRoots.res, Oblig.holds])).1
 
 theorem arguments (s : MachineState) :
-    (callRoots.res.toState s).pc = 6156 ∧
+    (callRoots.res.toState s).pc = 5576 ∧
     (callRoots.res.toState s).getReg .x1 = 4784 ∧
     (callRoots.res.toState s).getReg .x10 = 16777064 ∧
     (callRoots.res.toState s).getReg .x11 = 16776424 ∧

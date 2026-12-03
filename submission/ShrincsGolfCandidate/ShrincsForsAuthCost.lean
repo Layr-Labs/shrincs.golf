@@ -77,7 +77,7 @@ theorem execute_thirteen_trace (fuel base : Nat) (s : MachineState)
 
 theorem thirteen_trace_exit (hash : Hash) (base : Nat) (s : MachineState)
     (hinv : ShrincsForsAuthInvariant.Invariant base 0 s) :
-    (evalWithAnswerFn hash (walk 16 s)).state.pc = 6096 :=
+    (evalWithAnswerFn hash (walk 16 s)).state.pc = 5516 :=
   (ShrincsForsAuthInvariant.finished base _
     (walk_invariant hash 16 base 0 s (by decide) hinv)).1
 

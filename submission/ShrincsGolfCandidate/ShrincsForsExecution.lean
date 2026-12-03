@@ -8,10 +8,10 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 200000
 
-private theorem helper_entry_eq (s : MachineState) (hp : s.pc = 6156)
+private theorem helper_entry_eq (s : MachineState) (hp : s.pc = 5576)
     (hsp : s.getReg .x2 = 16776288) (hr : s.getReg .x1 = 4784)
     (ha : s.getReg .x10 = 16777064) (hi : s.getReg .x11 = 16776424)
-    (hn : s.getReg .x12 = 128) : ShrincsForsRootsHelper.entry.toState s 6156 = s := by
+    (hn : s.getReg .x12 = 128) : ShrincsForsRootsHelper.entry.toState s 5576 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first
@@ -34,7 +34,7 @@ def result (hash : Hash) (s : MachineState) : MachineState :=
     (evalWithAnswerFn hash (OracleSpec.query (spec := HashSpec) (rootsQuery hash s)))
 
 theorem helper_entry (hash : Hash) (s : MachineState) (_hs : Invariant 0 s) :
-    ShrincsForsRootsHelper.entry.toState (rootsStart hash s) 6156 = rootsStart hash s := by
+    ShrincsForsRootsHelper.entry.toState (rootsStart hash s) 5576 = rootsStart hash s := by
   apply helper_entry_eq <;> try rfl
 
 theorem execute_fors (hash : Hash) (s : MachineState)

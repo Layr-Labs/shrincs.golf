@@ -7,10 +7,10 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-private theorem helper_entry (s : MachineState) (hp : s.pc = 6156)
+private theorem helper_entry (s : MachineState) (hp : s.pc = 5576)
     (hsp : s.getReg .x2 = 16776288) (hr : s.getReg .x1 = 4676)
     (ha : s.getReg .x10 = 16776344) (hn : s.getReg .x12 = 16) :
-    ShrincsForsLeafHelper.entry.toState s 6156 = s := by
+    ShrincsForsLeafHelper.entry.toState s 5576 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> simp_all [ShrincsForsLeafHelper.entry, SymState.toState, SymState.init,
@@ -21,7 +21,7 @@ def called (s : MachineState) (i : Fin 8) : MachineState :=
   (ShrincsForsLeafCall.result i).toState s
 
 theorem call_entry (s : MachineState) (i : Fin 8) :
-    ShrincsForsLeafHelper.entry.toState (called s i) 6156 = called s i := by
+    ShrincsForsLeafHelper.entry.toState (called s i) 5576 = called s i := by
   have h := ShrincsForsLeafCall.arguments s i
   have hsp : (called s i).getReg .x2 = 16776288 := by fin_cases i <;> rfl
   exact helper_entry _ h.1 hsp h.2.1 h.2.2.1 h.2.2.2.2

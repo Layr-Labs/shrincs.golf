@@ -14,7 +14,7 @@ def returned (s : MachineState) (a : BitVec 256) : MachineState :=
   ShrincsWotsCompressReturn.returned (called s) a
 
 theorem helper_entry (s : MachineState) :
-    ShrincsWotsCompressHelper.entry.toState (called s) 6156 = called s := by
+    ShrincsWotsCompressHelper.entry.toState (called s) 5576 = called s := by
   apply MachineState.ext' <;> try rfl
   funext r
   cases r <;> rfl

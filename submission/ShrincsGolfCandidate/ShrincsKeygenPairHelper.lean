@@ -10,21 +10,21 @@ set_option maxHeartbeats 8000000
 def stack (height : Fin 9) : Nat := 16770720+720*height.val
 
 def entry (height : Fin 9) : SymState :=
-  let regs := (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack height)))).set .x1 (.c 4544)
+  let regs := (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack height)))).set .x1 (.c 4516)
   let regs := regs.set .x10 (.c (BitVec.ofNat 64 (stack height+616)))
   let regs := regs.set .x11 (.c (BitVec.ofNat 64 (stack height+40)))
   let regs := (regs.set .x12 (.c 32)).set .x13 (.c 0)
   { SymState.init with regs := regs }
 
-shrincs_block frame0 := pathRun {} ShrincsMachine.keygenImage 0 2000 4588 (entry ⟨0, by decide⟩)
-shrincs_block frame1 := pathRun {} ShrincsMachine.keygenImage 0 2000 4588 (entry ⟨1, by decide⟩)
-shrincs_block frame2 := pathRun {} ShrincsMachine.keygenImage 0 2000 4588 (entry ⟨2, by decide⟩)
-shrincs_block frame3 := pathRun {} ShrincsMachine.keygenImage 0 2000 4588 (entry ⟨3, by decide⟩)
-shrincs_block frame4 := pathRun {} ShrincsMachine.keygenImage 0 2000 4588 (entry ⟨4, by decide⟩)
-shrincs_block frame5 := pathRun {} ShrincsMachine.keygenImage 0 2000 4588 (entry ⟨5, by decide⟩)
-shrincs_block frame6 := pathRun {} ShrincsMachine.keygenImage 0 2000 4588 (entry ⟨6, by decide⟩)
-shrincs_block frame7 := pathRun {} ShrincsMachine.keygenImage 0 2000 4588 (entry ⟨7, by decide⟩)
-shrincs_block frame8 := pathRun {} ShrincsMachine.keygenImage 0 2000 4588 (entry ⟨8, by decide⟩)
+shrincs_block frame0 := pathRun {} ShrincsMachine.keygenImage 0 2000 4560 (entry ⟨0, by decide⟩)
+shrincs_block frame1 := pathRun {} ShrincsMachine.keygenImage 0 2000 4560 (entry ⟨1, by decide⟩)
+shrincs_block frame2 := pathRun {} ShrincsMachine.keygenImage 0 2000 4560 (entry ⟨2, by decide⟩)
+shrincs_block frame3 := pathRun {} ShrincsMachine.keygenImage 0 2000 4560 (entry ⟨3, by decide⟩)
+shrincs_block frame4 := pathRun {} ShrincsMachine.keygenImage 0 2000 4560 (entry ⟨4, by decide⟩)
+shrincs_block frame5 := pathRun {} ShrincsMachine.keygenImage 0 2000 4560 (entry ⟨5, by decide⟩)
+shrincs_block frame6 := pathRun {} ShrincsMachine.keygenImage 0 2000 4560 (entry ⟨6, by decide⟩)
+shrincs_block frame7 := pathRun {} ShrincsMachine.keygenImage 0 2000 4560 (entry ⟨7, by decide⟩)
+shrincs_block frame8 := pathRun {} ShrincsMachine.keygenImage 0 2000 4560 (entry ⟨8, by decide⟩)
 
 def frame (height : Fin 9) : Result :=
   match height.val with
@@ -39,7 +39,7 @@ def frame (height : Fin 9) : Result :=
   | _ => frame8.res
 
 theorem frame_steps (s : MachineState) (height : Fin 9) :
-    Steps ShrincsMachine.keygenImage ((entry height).toState s 4588)
+    Steps ShrincsMachine.keygenImage ((entry height).toState s 4560)
       237 237 ((frame height).toState s) := by
   fin_cases height
   · exact (pathRun_sound {} ShrincsMachine.keygenImage 0 s _ _ _ _ frame0
@@ -84,7 +84,7 @@ theorem frame_fetch (s : MachineState) (height : Fin 9) :
       (by simp [frame8.res, Oblig.holds])).2.2 rfl
 
 theorem execute_frame_hash (s : MachineState) (height : Fin 9) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+238) ((entry height).toState s 4588) = (do
+    execute ShrincsMachine.keygenImage (fuel+238) ((entry height).toState s 4560) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput ((frame height).toState s))
       (fun r : Execution => r.charge 537 1) <$>
         execute ShrincsMachine.keygenImage fuel (writeHash ((frame height).toState s) answer)) := by
@@ -106,14 +106,14 @@ theorem execute_frame_hash (s : MachineState) (height : Fin 9) (fuel : Nat) :
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 
 def returnEntry (height : Fin 9) : SymState :=
-  let regs := (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack height)))).set .x1 (.c 4544)
+  let regs := (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack height)))).set .x1 (.c 4516)
   { SymState.init with regs := regs }
-shrincs_block firstReturn := pathRun {} ShrincsMachine.keygenImage 4544 300 4836 (returnEntry 0)
+shrincs_block firstReturn := pathRun {} ShrincsMachine.keygenImage 4516 300 4808 (returnEntry 0)
 def returnNode (height : Fin 9) : Result :=
-  (pathRun {} ShrincsMachine.keygenImage 4544 300 4836 (returnEntry height)).getD firstReturn.res
+  (pathRun {} ShrincsMachine.keygenImage 4516 300 4808 (returnEntry height)).getD firstReturn.res
 
 theorem return_computed (height : Fin 9) :
-    pathRun {} ShrincsMachine.keygenImage 4544 300 4836 (returnEntry height) = some (returnNode height) := by
+    pathRun {} ShrincsMachine.keygenImage 4516 300 4808 (returnEntry height) = some (returnNode height) := by
   fin_cases height <;> rfl
 
 def afterHash (height : Fin 9) (s : MachineState) (a : BitVec 256) : MachineState :=
@@ -121,15 +121,15 @@ def afterHash (height : Fin 9) (s : MachineState) (a : BitVec 256) : MachineStat
 def returned (height : Fin 9) (s : MachineState) (a : BitVec 256) : MachineState :=
   (returnNode height).toState (afterHash height s a)
 
-private theorem return_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4836)
-    (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack height)) (hr : s.getReg .x1 = 4544) :
-    (returnEntry height).toState s 4836 = s := by
+private theorem return_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4808)
+    (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack height)) (hr : s.getReg .x1 = 4516) :
+    (returnEntry height).toState s 4808 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem after_entry (height : Fin 9) (s : MachineState) (a : BitVec 256) :
-    (returnEntry height).toState (afterHash height s a) 4836 = afterHash height s a := by
+    (returnEntry height).toState (afterHash height s a) 4808 = afterHash height s a := by
   apply return_entry_eq <;> fin_cases height <;> rfl
 
 theorem return_obl (height : Fin 9) : (returnNode height).st.obl = [] := by
@@ -140,11 +140,11 @@ theorem return_counts (height : Fin 9) :
   fin_cases height <;> exact ⟨rfl, rfl⟩
 
 theorem return_steps (height : Fin 9) (s : MachineState) (a : BitVec 256) :
-    Steps ShrincsMachine.keygenImage ((returnEntry height).toState (afterHash height s a) 4836)
+    Steps ShrincsMachine.keygenImage ((returnEntry height).toState (afterHash height s a) 4808)
       3 3 (returned height s a) := by
   have ho : ∀ o ∈ (returnNode height).st.obl, o.holds (afterHash height s a) := by
     rw [return_obl]; simp
-  have h := (pathRun_sound {} ShrincsMachine.keygenImage 4544 (afterHash height s a) _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.keygenImage 4516 (afterHash height s a) _ _ _ _
     (return_computed height) ho).1
   rw [(return_counts height).1, (return_counts height).2] at h
   exact h
@@ -158,7 +158,7 @@ theorem execute_return (height : Fin 9) (s : MachineState) (a : BitVec 256) (fue
   exact h.execute fuel
 
 theorem execute_helper (height : Fin 9) (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+241) ((entry height).toState s 4588) = (do
+    execute ShrincsMachine.keygenImage (fuel+241) ((entry height).toState s 4560) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput ((frame height).toState s))
       (fun r : Execution => r.charge 540 1) <$>
         execute ShrincsMachine.keygenImage fuel (returned height s answer)) := by

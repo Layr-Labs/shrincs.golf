@@ -19,8 +19,8 @@ def publicSeed : ShrincsSha2.Node := Vector.ofFn fun i => UInt8.ofNat (32 + i.va
 def keygenImage : LegacyGolf.Riscv.Image where
   data := []
   code := [
-    0x00000097, 0x010080e7, 0x00100293, 0x00000073, 0xff010113, 0x00113423, 0x00900513, 0x00000593,
-    0x00000097, 0x020080e7, 0x0aa03023, 0x0ab03423, 0x00000513, 0x00813083, 0x01010113, 0x00008067,
+    0xff010113, 0x00900513, 0x00000593, 0x018000ef, 0x0aa03023, 0x0ab03423, 0x00000513, 0x00100293,
+    0x00000073,
     0xd3010113, 0x2c113423, 0x2c813023, 0x2a913c23, 0x2b213823, 0x2b313423, 0x2b413023, 0x29513c23,
     0x29613823, 0x29713423, 0x00058413, 0x06050a63, 0xfff5091b, 0x0014199b, 0x00050a93, 0x00090513,
     0x00098593, 0x00000097, 0xfbc080e7, 0x00050a13, 0x00058493, 0x00198593, 0x00090513, 0x00000097,
@@ -268,7 +268,7 @@ def submission : LegacyGolf.Submission where
 
 set_option maxRecDepth 10000 in
 theorem image_sizes :
-    keygenImage.byteSize = 752 ∧ signImage.byteSize = 3912 ∧
+    keygenImage.byteSize = 724 ∧ signImage.byteSize = 3912 ∧
     verifyImage.byteSize = 2560 := by decide
 
 set_option maxRecDepth 10000 in

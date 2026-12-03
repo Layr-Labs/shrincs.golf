@@ -30,7 +30,7 @@ theorem frame_query (s : MachineState) (height : Fin 9) :
   rfl
 
 theorem execute_helper (height : Fin 9) (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.keygenImage (fuel+241) ((ShrincsKeygenPairHelper.entry height).toState s 4588) = (do
+    execute ShrincsMachine.keygenImage (fuel+241) ((ShrincsKeygenPairHelper.entry height).toState s 4560) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (pairQuery height s)
       (fun r : Execution => r.charge 540 1) <$>
         execute ShrincsMachine.keygenImage fuel (ShrincsKeygenPairHelper.returned height s answer)) := by

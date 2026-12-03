@@ -16,10 +16,10 @@ theorem stack_eq (height : Fin 10) :
     16777200-720*(9-height.val) = nodeStack height.val := by
   fin_cases height <;> rfl
 
-theorem entry_eq (s : MachineState) (height : Fin 10) (hp : s.pc = 4160)
+theorem entry_eq (s : MachineState) (height : Fin 10) (hp : s.pc = 4132)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack height.val))
     (hh : s.getReg .x10 = BitVec.ofNat 64 height.val) :
-    (ShrincsKeygenEntry.nodeEntry height).toState s 4160 = s := by
+    (ShrincsKeygenEntry.nodeEntry height).toState s 4132 = s := by
   have hsp' : s.getReg .x2 = BitVec.ofNat 64 (16777200-720*(9-height.val)) := by
     rw [stack_eq ⟨height.val, by omega⟩]
     exact hsp
@@ -28,7 +28,7 @@ theorem entry_eq (s : MachineState) (height : Fin 10) (hp : s.pc = 4160)
   · exact hp.symm
 
 theorem left_pc (height : Fin 9) (s : MachineState) :
-    ((ShrincsKeygenDescent.left height).toState s).pc = 4160 := by
+    ((ShrincsKeygenDescent.left height).toState s).pc = 4132 := by
   fin_cases height <;> rfl
 
 theorem left_saved_height (height : Fin 9) (s : MachineState) :
@@ -36,13 +36,13 @@ theorem left_saved_height (height : Fin 9) (s : MachineState) :
   fin_cases height <;> rfl
 
 theorem right_pc (height : Fin 9) (s : MachineState) :
-    ((ShrincsKeygenRightCall.result height).toState s).pc = 4160 := by
+    ((ShrincsKeygenRightCall.result height).toState s).pc = 4132 := by
   fin_cases height <;> rfl
 
-theorem right_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4236)
+theorem right_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4208)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack height.val))
     (hh : s.getReg .x18 = BitVec.ofNat 64 height.val) :
-    (ShrincsKeygenRightCall.entry height).toState s 4236 = s := by
+    (ShrincsKeygenRightCall.entry height).toState s 4208 = s := by
   have hsp' : s.getReg .x2 = BitVec.ofNat 64 (16777200-720*(9-height.val)) := by
     rw [stack_eq ⟨height.val, by omega⟩]
     exact hsp
@@ -51,7 +51,7 @@ theorem right_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4236)
   · exact hp.symm
 
 theorem execute_tree (hash : Hash) (n : Nat) (hn : n ≤ 9) (s : MachineState)
-    (hp : s.pc = 4160) (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack n))
+    (hp : s.pc = 4132) (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack n))
     (hh : s.getReg .x10 = BitVec.ofNat 64 n) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+steps n) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (run hash n s))).charge (cycles n) (blocks n) := by
@@ -73,13 +73,13 @@ theorem execute_tree (hash : Hash) (n : Nat) (hn : n ≤ 9) (s : MachineState)
       rw [ShrincsKeygenDescent.child_stack, stack_eq ⟨n,by omega⟩]
     have rsp : startRight.getReg .x2 = BitVec.ofNat 64 (nodeStack n) := by
       rw [(ShrincsKeygenRightCall.child_arguments left height).2.2.2, stack_eq ⟨n,by omega⟩]
-    have lp : left.pc = 4236 := by
+    have lp : left.pc = 4208 := by
       rw [hl.pc, ShrincsKeygenDescent.child_return]; rfl
     have lh : left.getReg .x18 = BitVec.ofNat 64 n := by
       have h := hl.registers ⟨5,by decide⟩
       change left.getReg .x18 = startLeft.getReg .x18 at h
       rw [h, left_saved_height]
-    have rp : right.pc = 4260 := by
+    have rp : right.pc = 4232 := by
       rw [hr.pc, (ShrincsKeygenRightCall.child_arguments left height).2.2.1]; rfl
     have hd := (ShrincsKeygenDescent.descent_steps s height).execute
       (fuel+270+steps n+6+steps n)

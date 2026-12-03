@@ -17,7 +17,7 @@ private theorem reference (hash : Hash) (sk : SecretKey) (msg : Message) :
 attribute [local irreducible] execute evalWithAnswerFn readBuffer initialState ShrincsMachine.signImage Submission.run ShrincsCompact.signatureWire signature ShrincsContract.program
 
 theorem output (hash : Hash) (sk : SecretKey) (msg : Message)
-    (h : readBuffer (evalWithAnswerFn hash (execute ShrincsMachine.signImage CYCLE_LIMIT (loaded sk msg))).state 224 5776 =
+    (h : readBuffer (evalWithAnswerFn hash (execute ShrincsMachine.signImage CYCLE_LIMIT (loaded sk msg))).state 224 5712 =
       ShrincsCompact.signatureWire (signature hash sk msg)) :
     (evalWithAnswerFn hash (ShrincsMachine.submission.run .sign (sk,msg))).output =
       evalWithAnswerFn hash (ShrincsContract.program ShrincsMachine.publicSeed .sign (sk,msg)) :=

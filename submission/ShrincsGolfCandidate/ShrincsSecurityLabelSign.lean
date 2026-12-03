@@ -12,10 +12,10 @@ open ShrincsSecurityForestPayload (tree keypair)
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 600000
 
-def forestSecret (p : Parts) (i : Fin 10) : Source := .inl (.forest (tree p) (keypair p) (BitVec.ofNat 17 (ShrincsSecurityForestPayload.index p i)))
+def forestSecret (p : Parts) (i : Fin 8) : Source := .inl (.forest (tree p) (keypair p) (BitVec.ofNat 19 (ShrincsSecurityForestPayload.index p i)))
 
-def forestSibling (p : Parts) (i : Fin 10) (h : Fin 13) : Source := .inr (.forest (tree p) (keypair p) h.castSucc
-    (BitVec.ofNat 17 (sibling (ShrincsSecurityForestPayload.index p i / 2^h.val))))
+def forestSibling (p : Parts) (i : Fin 8) (h : Fin 16) : Source := .inr (.forest (tree p) (keypair p) h.castSucc
+    (BitVec.ofNat 19 (sibling (ShrincsSecurityForestPayload.index p i / 2^h.val))))
 
 def xmssSibling (pos : Pos) (h : Fin 9) : Source := .inr (xmssSite pos.layer (treeBits pos) h.val (by omega)
     (BitVec.ofNat 9 (sibling (pos.leaf.val / 2^h.val))))

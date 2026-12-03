@@ -12,10 +12,10 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def leafAddress (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 13) : SLHDSA.Adrs :=
+def leafAddress (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 16) : SLHDSA.Adrs :=
   ⟨0, tree.toNat, 3, leaf.toNat, 0, index.toNat⟩
 
-theorem leaf_fits (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 13) :
+theorem leaf_fits (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 16) :
     CompactFits (leafAddress tree leaf index) := by
   have ht := tree.isLt
   have hl := leaf.isLt
@@ -23,10 +23,10 @@ theorem leaf_fits (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 13) :
   simp only [CompactFits, leafAddress]
   omega
 
-def addressBits (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 13) : LegacyGolf.Bytes 10 :=
-  (index.setWidth 17 ++ (0#6 ++ (leaf ++ (3#3 ++ (tree ++ 0#3))))).setWidth 80
+def addressBits (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 16) : LegacyGolf.Bytes 10 :=
+  (index.setWidth 19 ++ (0#6 ++ (leaf ++ (3#3 ++ (tree ++ 0#3))))).setWidth 80
 
-theorem compact_leaf (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 13) :
+theorem compact_leaf (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 16) :
     compactAddress (addressBytes (leafAddress tree leaf index)) = addressBits tree leaf index := by
   obtain ⟨hl, ht, hy, h1, h2, h3⟩ := leaf_fits tree leaf index
   have hd : SLHDSA.Adrs.fromCompressedSha2 (addressBytes (leafAddress tree leaf index)).toList =

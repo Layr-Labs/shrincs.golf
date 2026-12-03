@@ -69,16 +69,16 @@ theorem typed (hash : Hash) (secret : SecretKey) (p : Parts) (f : FSig hash) (s 
 
 def pk (hash : Hash) (secret : SecretKey) : PublicKey := evalWithAnswerFn hash (ShrincsRawOracle.keygen ShrincsMachine.publicSeed secret)
 
-def parts (hash : Hash) (secret : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5776) : Parts :=
+def parts (hash : Hash) (secret : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5712) : Parts :=
   ShrincsForsRefinement.digestParts (ShrincsForsLoopSetup.digestAnswer hash m (pk hash secret) sig)
 
-def wireForest (hash : Hash) (sig : LegacyGolf.Bytes 5776) : FSig hash :=
+def wireForest (hash : Hash) (sig : LegacyGolf.Bytes 5712) : FSig hash :=
   (ShrincsSignatureSlices.decode sig).fors.map (treeSig ShrincsSha2.primitives.core (ShrincsRawOracle.answers hash))
 
-def wireHypertree (hash : Hash) (sig : LegacyGolf.Bytes 5776) : HSig hash :=
+def wireHypertree (hash : Hash) (sig : LegacyGolf.Bytes 5712) : HSig hash :=
   (ShrincsSignatureSlices.decode sig).hypertree.map (xmssSig ShrincsSha2.primitives.core (ShrincsRawOracle.answers hash))
 
-private theorem reindex (hash : Hash) (secret : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5776) :
+private theorem reindex (hash : Hash) (secret : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5712) :
     ShrincsVerifyReferenceFormula.root hash m (pk hash secret) sig =
     pkFromSig ShrincsSha2.validated (rawPrimitives hash) (forestKey hash (parts hash secret m sig) (wireForest hash sig))
       (wireHypertree hash sig) ShrincsMachine.publicSeed (parts hash secret m sig) := by
@@ -91,7 +91,7 @@ private theorem public_key (hash : Hash) (secret : SecretKey) : ShrincsBytes.unp
   rw [pk,ShrincsKeygenReferenceRoot.keygen_root,ShrincsBytes.unpack_pack,root_eq_xmssRoot]
   rfl
 
-theorem wire (hash : Hash) (secret : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5776)
+theorem wire (hash : Hash) (secret : SecretKey) (m : Message) (sig : LegacyGolf.Bytes 5712)
     (accepted : evalWithAnswerFn hash (ShrincsRawOracle.verify ShrincsMachine.publicSeed m (pk hash secret) sig) = true) :
     Outcome hash secret (parts hash secret m sig) (wireForest hash sig) (wireHypertree hash sig) := by
   rw [ShrincsVerifyReferenceFormula.raw_formula,decide_eq_true_eq] at accepted

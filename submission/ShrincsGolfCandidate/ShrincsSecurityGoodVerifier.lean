@@ -19,7 +19,7 @@ open ShrincsSecuritySigningRows (Row positions)
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 650000
 set_option maxRecDepth 32768
-abbrev Bits := LegacyGolf.Bytes 5776
+abbrev Bits := LegacyGolf.Bytes 5712
 abbrev Log := ShrincsSecurityExactDigestFresh.Log
 
 def Good (hash : Hash) (sk : SecretKey) (rs : List Row) (m : Message) (sig : Bits) :=
@@ -66,10 +66,10 @@ private theorem exact_fields (hash : Hash) (sk : SecretKey) (rs : List Row) (m :
     exact (hnu (allow u hu)).elim
 
 private theorem disclosed (hash : Hash) (sk : SecretKey) (rs : List Row) (m : Message) (sig : Bits) (good : Good hash sk rs m sig)
-    (hf : wireForest hash sig = honestForest hash sk (parts hash sk m sig)) (i : Fin 10) : Allowed (positions rs) (Read hash sk) (ShrincsSecurityLabelSign.forestSecret (parts hash sk m sig) i) := by
+    (hf : wireForest hash sig = honestForest hash sk (parts hash sk m sig)) (i : Fin 8) : Allowed (positions rs) (Read hash sk) (ShrincsSecurityLabelSign.forestSecret (parts hash sk m sig) i) := by
   let p := parts hash sk m sig
   let n := ShrincsSecurityForestPayload.index p i
-  let z := BitVec.ofNat 17 n
+  let z := BitVec.ofNat 19 n
   let v := Site.forest (ShrincsSecurityForestPayload.tree p) (ShrincsSecurityForestPayload.keypair p) 0 z
   let xs := [(wireForest hash sig)[i.val].sk]
   have zn : z.toNat = n := Nat.mod_eq_of_lt (ShrincsSecurityForestPayload.bound p i)

@@ -27,7 +27,7 @@ theorem next_invariant (hash : Hash) (depth : Fin 10) (s : MachineState) (i : Fi
     (next_limit depth s _).trans hs.limit⟩
 
 theorem execute_loop (hash : Hash) (depth : Fin 10) (n i : Nat) (s : MachineState)
-    (h : i+n ≤ 15) (hs : Invariant depth i s) (hp : s.pc = 6752) (fuel : Nat) :
+    (h : i+n ≤ 15) (hs : Invariant depth i s) (hp : s.pc = 6912) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+807*n) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash depth n i s))).charge (1106*n) n := by
   induction n generalizing i s fuel with
@@ -45,7 +45,7 @@ theorem execute_loop (hash : Hash) (depth : Fin 10) (n i : Nat) (s : MachineStat
     | zero =>
       simp only [run, Nat.mul_zero, Nat.add_zero]
     | succ n =>
-      have hpc : (next depth s (answer hash depth s)).pc = 6752 := by
+      have hpc : (next depth s (answer hash depth s)).pc = 6912 := by
         rw [next_pc depth s _ j hs.counter hs.limit, ShrincsSignChainStep.nextPc, if_neg]
         have hj : j.val = i := rfl
         omega
@@ -66,7 +66,7 @@ theorem end_invariant (hash : Hash) (depth : Fin 10) (n i : Nat) (s : MachineSta
 
 theorem exit_pc (hash : Hash) (depth : Fin 10) (n i : Nat) (s : MachineState)
     (hn : 0 < n) (h : i+n = 15) (hs : Invariant depth i s) :
-    (run hash depth n i s).pc = 6816 := by
+    (run hash depth n i s).pc = 6976 := by
   induction n generalizing i s with
   | zero => omega
   | succ n ih =>
@@ -80,7 +80,7 @@ theorem exit_pc (hash : Hash) (depth : Fin 10) (n i : Nat) (s : MachineState)
       exact ih (i+1) _ (by omega) (by omega) (next_invariant hash depth s ⟨i,hi⟩ hs)
 
 theorem execute_fifteen (hash : Hash) (depth : Fin 10) (s : MachineState)
-    (hs : Invariant depth 0 s) (hp : s.pc = 6752) (fuel : Nat) :
+    (hs : Invariant depth 0 s) (hp : s.pc = 6912) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+12105) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash depth 15 0 s))).charge 16590 15 :=
   execute_loop hash depth 15 0 s (by decide) hs hp fuel

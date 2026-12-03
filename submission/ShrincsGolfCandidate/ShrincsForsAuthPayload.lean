@@ -8,7 +8,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
 shrincs_block evenPayload := pathRun { noAlias := true } ShrincsMachine.verifyImage
-  5164 50 5148 loadSibling.res.st
+  5516 50 5356 loadSibling.res.st
 
 shrincs_expr payloadWord0 :=
   ((readMem {} ⟨none, 16776152⟩ evenPayload.res.st.mem).getD (.c 0, [])).1
@@ -20,7 +20,12 @@ theorem payload_word0 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) payloadWord0) (by simp [Oblig.all])
   change (evenPayload.res.toState s).getMem 16776152#64 = payloadWord0.res.eval s at h
   rw [h]
-  rfl
+  norm_num [payloadWord0.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
+    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro k hk
+  interval_cases k <;> simp
 
 shrincs_expr payloadWord1 :=
   ((readMem {} ⟨none, 16776160⟩ evenPayload.res.st.mem).getD (.c 0, [])).1
@@ -32,7 +37,12 @@ theorem payload_word1 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) payloadWord1) (by simp [Oblig.all])
   change (evenPayload.res.toState s).getMem 16776160#64 = payloadWord1.res.eval s at h
   rw [h]
-  rfl
+  norm_num [payloadWord1.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
+    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro k hk
+  interval_cases k <;> simp
 
 shrincs_expr payloadWord2 :=
   ((readMem {} ⟨none, 16776168⟩ evenPayload.res.st.mem).getD (.c 0, [])).1
@@ -44,7 +54,12 @@ theorem payload_word2 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) payloadWord2) (by simp [Oblig.all])
   change (evenPayload.res.toState s).getMem 16776168#64 = payloadWord2.res.eval s at h
   rw [h]
-  rfl
+  norm_num [payloadWord2.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
+    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro k hk
+  interval_cases k <;> simp
 
 shrincs_expr payloadWord3 :=
   ((readMem {} ⟨none, 16776176⟩ evenPayload.res.st.mem).getD (.c 0, [])).1
@@ -56,10 +71,15 @@ theorem payload_word3 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) payloadWord3) (by simp [Oblig.all])
   change (evenPayload.res.toState s).getMem 16776176#64 = payloadWord3.res.eval s at h
   rw [h]
-  rfl
+  norm_num [payloadWord3.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
+    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro k hk
+  interval_cases k <;> simp
 
 shrincs_block oddPayload := pathRun { noAlias := true } ShrincsMachine.verifyImage
-  5164 50 5256 loadSibling.res.st
+  5516 50 5932 loadSibling.res.st
 
 shrincs_expr oddPayloadWord0 :=
   ((readMem {} ⟨none, 16776152⟩ oddPayload.res.st.mem).getD (.c 0, [])).1
@@ -71,7 +91,12 @@ theorem odd_payload_word0 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) oddPayloadWord0) (by simp [Oblig.all])
   change (oddPayload.res.toState s).getMem 16776152#64 = oddPayloadWord0.res.eval s at h
   rw [h]
-  rfl
+  norm_num [oddPayloadWord0.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
+    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro k hk
+  interval_cases k <;> simp
 
 shrincs_expr oddPayloadWord1 :=
   ((readMem {} ⟨none, 16776160⟩ oddPayload.res.st.mem).getD (.c 0, [])).1
@@ -83,7 +108,12 @@ theorem odd_payload_word1 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) oddPayloadWord1) (by simp [Oblig.all])
   change (oddPayload.res.toState s).getMem 16776160#64 = oddPayloadWord1.res.eval s at h
   rw [h]
-  rfl
+  norm_num [oddPayloadWord1.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
+    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro k hk
+  interval_cases k <;> simp
 
 shrincs_expr oddPayloadWord2 :=
   ((readMem {} ⟨none, 16776168⟩ oddPayload.res.st.mem).getD (.c 0, [])).1
@@ -95,7 +125,12 @@ theorem odd_payload_word2 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) oddPayloadWord2) (by simp [Oblig.all])
   change (oddPayload.res.toState s).getMem 16776168#64 = oddPayloadWord2.res.eval s at h
   rw [h]
-  rfl
+  norm_num [oddPayloadWord2.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
+    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro k hk
+  interval_cases k <;> simp
 
 shrincs_expr oddPayloadWord3 :=
   ((readMem {} ⟨none, 16776176⟩ oddPayload.res.st.mem).getD (.c 0, [])).1
@@ -107,18 +142,23 @@ theorem odd_payload_word3 (s : MachineState) :
       congrArg (fun e => some (e, ([] : List Oblig))) oddPayloadWord3) (by simp [Oblig.all])
   change (oddPayload.res.toState s).getMem 16776176#64 = oddPayloadWord3.res.eval s at h
   rw [h]
-  rfl
+  norm_num [oddPayloadWord3.res, E.eval, BinOp.eval, UnOp.eval, wordResult,
+    StoreKind.merge, LoadKind.fromWord, alignToDword, byteOffset, siblingAddress]
+  simp only [extractByte, replaceByte]
+  apply BitVec.eq_of_getLsbD_eq
+  intro k hk
+  interval_cases k <;> simp
 
 theorem even_steps (s : MachineState) (hmem : loadSibling.res.obligs s) :
-    Steps ShrincsMachine.verifyImage (loadSibling.res.st.toState s 5148) 4 4
+    Steps ShrincsMachine.verifyImage (loadSibling.res.st.toState s 5356) 40 40
       (evenPayload.res.toState s) :=
-  (pathRun_sound { noAlias := true } ShrincsMachine.verifyImage 5164 s _ _ _ _
+  (pathRun_sound { noAlias := true } ShrincsMachine.verifyImage 5516 s _ _ _ _
     evenPayload ((Oblig.all_iff s _).mp hmem)).1
 
 theorem odd_steps (s : MachineState) (hmem : loadSibling.res.obligs s) :
-    Steps ShrincsMachine.verifyImage (loadSibling.res.st.toState s 5256) 5 5
+    Steps ShrincsMachine.verifyImage (loadSibling.res.st.toState s 5932) 41 41
       (oddPayload.res.toState s) :=
-  (pathRun_sound { noAlias := true } ShrincsMachine.verifyImage 5164 s _ _ _ _
+  (pathRun_sound { noAlias := true } ShrincsMachine.verifyImage 5516 s _ _ _ _
     oddPayload ((Oblig.all_iff s _).mp hmem)).1
 
 end ShrincsGolfCandidate.ShrincsForsAuthPayload

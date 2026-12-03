@@ -9,44 +9,44 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1000000
 
-def stepCost (i : Nat) : Nat := 21660392+803+(if i < 9 then 21 else 5)
-def cycleCost (i : Nat) : Nat := 29003832+(1102+(if i < 9 then 24 else 5))
-def blockCost (_ : Nat) : Nat := 24561
+def stepCost (i : Nat) : Nat := 173389619+803+(if i < 7 then 21 else 5)
+def cycleCost (i : Nat) : Nat := 232169730+(1102+(if i < 7 then 24 else 5))
+def blockCost (_ : Nat) : Nat := 196590
 
 def run (hash : Hash) : Nat → Nat → MachineState → MachineState
   | 0, _, s => s
-  | n+1, i, s => if h : i < 10 then
+  | n+1, i, s => if h : i < 8 then
       run hash n (i+1) (ShrincsSignForsSigningIteration.result hash ⟨i,h⟩ s)
     else s
 
 theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
-    (h : i+n ≤ 10) (hs : ∀ hi : i < 10, Ready ⟨i,hi⟩ s) (fuel : Nat) :
+    (h : i+n ≤ 8) (hs : ∀ hi : i < 8, Ready ⟨i,hi⟩ s) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+total stepCost n i) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash n i s))).charge
         (total cycleCost n i) (total blockCost n i) := by
   induction n generalizing i s fuel with
   | zero => simp only [total, run, Nat.add_zero, charge_zero]
   | succ n ih =>
-    have hi : i < 10 := by omega
-    let j : Fin 10 := ⟨i,hi⟩
+    have hi : i < 8 := by omega
+    let j : Fin 8 := ⟨i,hi⟩
     have hit := ShrincsSignForsSigningIteration.execute_iteration hash j s (hs hi)
       (fuel+total stepCost n (i+1))
     have hsteps : fuel+total stepCost (n+1) i =
-        (fuel+total stepCost n (i+1))+21660392+803+ShrincsSignForsSecretStore.steps j := by
+        (fuel+total stepCost n (i+1))+173389619+803+ShrincsSignForsSecretStore.steps j := by
       simp only [total, stepCost, ShrincsSignForsSecretStore.steps, j]
       omega
-    have hnext (hj : i+1 < 10) :
+    have hnext (hj : i+1 < 8) :
         Ready ⟨i+1,hj⟩ (ShrincsSignForsSigningIteration.result hash j s) :=
       ShrincsSignForsSigningIteration.next_ready hash ⟨i,by omega⟩ s
     rw [hsteps, hit, run, dif_pos hi, ih (i+1) _ (by omega) hnext fuel, charge_charge]
     rfl
 
-theorem exit_pc (hash : Hash) (n i : Nat) (s : MachineState) (hn : 0 < n) (h : i+n = 10) :
-    (run hash n i s).pc = 4852 := by
+theorem exit_pc (hash : Hash) (n i : Nat) (s : MachineState) (hn : 0 < n) (h : i+n = 8) :
+    (run hash n i s).pc = 4960 := by
   induction n generalizing i s with
   | zero => omega
   | succ n ih =>
-    have hi : i < 10 := by omega
+    have hi : i < 8 := by omega
     rw [run, dif_pos hi]
     cases n with
     | zero =>
@@ -55,26 +55,26 @@ theorem exit_pc (hash : Hash) (n i : Nat) (s : MachineState) (hn : 0 < n) (h : i
         if_neg (by dsimp; omega)]
     | succ n => exact ih (i+1) _ (by omega) (by omega)
 
-theorem exit_stack (hash : Hash) (n i : Nat) (s : MachineState) (hn : 0 < n) (h : i+n ≤ 10) :
+theorem exit_stack (hash : Hash) (n i : Nat) (s : MachineState) (hn : 0 < n) (h : i+n ≤ 8) :
     (run hash n i s).getReg .x2 = 16776128 := by
   induction n generalizing i s with
   | zero => omega
   | succ n ih =>
-    have hi : i < 10 := by omega
+    have hi : i < 8 := by omega
     rw [run, dif_pos hi]
     cases n with
     | zero =>
       exact (ShrincsSignForsSecretStore.constants ⟨i,hi⟩ _).1
     | succ n => exact ih (i+1) _ (by omega) (by omega)
 
-theorem costs : total stepCost 10 0 = 216612144 ∧ total cycleCost 10 0 = 290049561 ∧
-    total blockCost 10 0 = 245610 := by decide
+theorem costs : total stepCost 8 0 = 1387123528 ∧ total cycleCost 8 0 = 1857366829 ∧
+    total blockCost 8 0 = 1572720 := by decide
 
 theorem execute_ten (hash : Hash) (s : MachineState) (hs : Ready 0 s) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+216612144) s) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash 10 0 s))).charge
-        290049561 245610 := by
-  have h := execute_loop hash 10 0 s (by decide) (fun _ => hs) fuel
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1387123528) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash 8 0 s))).charge
+        1857366829 1572720 := by
+  have h := execute_loop hash 8 0 s (by decide) (fun _ => hs) fuel
   simpa only [costs.1, costs.2.1, costs.2.2] using h
 
 end ShrincsGolfCandidate.ShrincsSignForsSigningLoop

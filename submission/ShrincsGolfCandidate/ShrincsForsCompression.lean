@@ -12,13 +12,13 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
-def node (s : MachineState) (i : Fin 10) : Bytes 16 := inputNode s 16776424 i.val
+def node (s : MachineState) (i : Fin 8) : Bytes 16 := inputNode s 16776424 i.val
 
-def payload (s : MachineState) : Bytes 160 :=
-  s.getMem 16776576#64 ++ s.getMem 16776568#64 ++ s.getMem 16776560#64 ++ s.getMem 16776552#64 ++ s.getMem 16776544#64 ++ s.getMem 16776536#64 ++ s.getMem 16776528#64 ++ s.getMem 16776520#64 ++ s.getMem 16776512#64 ++ s.getMem 16776504#64 ++ s.getMem 16776496#64 ++ s.getMem 16776488#64 ++ s.getMem 16776480#64 ++ s.getMem 16776472#64 ++ s.getMem 16776464#64 ++ s.getMem 16776456#64 ++ s.getMem 16776448#64 ++ s.getMem 16776440#64 ++ s.getMem 16776432#64 ++ s.getMem 16776424#64
+def payload (s : MachineState) : Bytes 128 :=
+  s.getMem 16776544#64 ++ s.getMem 16776536#64 ++ s.getMem 16776528#64 ++ s.getMem 16776520#64 ++ s.getMem 16776512#64 ++ s.getMem 16776504#64 ++ s.getMem 16776496#64 ++ s.getMem 16776488#64 ++ s.getMem 16776480#64 ++ s.getMem 16776472#64 ++ s.getMem 16776464#64 ++ s.getMem 16776456#64 ++ s.getMem 16776448#64 ++ s.getMem 16776440#64 ++ s.getMem 16776432#64 ++ s.getMem 16776424#64
 
 theorem payload_nodes (s : MachineState) :
-    (List.ofFn fun i : Fin 10 => ShrincsBytes.unpack (node s i)).flatMap Vector.toList =
+    (List.ofFn fun i : Fin 8 => ShrincsBytes.unpack (node s i)).flatMap Vector.toList =
       (ShrincsBytes.unpack (payload s)).toList := by
   have split2 (a : Bytes 8) (b : Bytes 8) :
       ShrincsBytes.unpack (b ++ a) = ShrincsBytes.unpack a ++ ShrincsBytes.unpack b := by
@@ -65,20 +65,8 @@ theorem payload_nodes (s : MachineState) :
   have split16 (a : Bytes 8) (b : Bytes 120) :
       ShrincsBytes.unpack (b ++ a) = ShrincsBytes.unpack a ++ ShrincsBytes.unpack b := by
     simpa only [BitVec.cast_eq] using ShrincsKeygenCompressPayload.unpack_append a b
-  have split17 (a : Bytes 8) (b : Bytes 128) :
-      ShrincsBytes.unpack (b ++ a) = ShrincsBytes.unpack a ++ ShrincsBytes.unpack b := by
-    simpa only [BitVec.cast_eq] using ShrincsKeygenCompressPayload.unpack_append a b
-  have split18 (a : Bytes 8) (b : Bytes 136) :
-      ShrincsBytes.unpack (b ++ a) = ShrincsBytes.unpack a ++ ShrincsBytes.unpack b := by
-    simpa only [BitVec.cast_eq] using ShrincsKeygenCompressPayload.unpack_append a b
-  have split19 (a : Bytes 8) (b : Bytes 144) :
-      ShrincsBytes.unpack (b ++ a) = ShrincsBytes.unpack a ++ ShrincsBytes.unpack b := by
-    simpa only [BitVec.cast_eq] using ShrincsKeygenCompressPayload.unpack_append a b
-  have split20 (a : Bytes 8) (b : Bytes 152) :
-      ShrincsBytes.unpack (b ++ a) = ShrincsBytes.unpack a ++ ShrincsBytes.unpack b := by
-    simpa only [BitVec.cast_eq] using ShrincsKeygenCompressPayload.unpack_append a b
   unfold payload
-  rw [split20, split19, split18, split17, split16, split15, split14, split13, split12, split11, split10, split9, split8, split7, split6, split5, split4, split3, split2]
+  rw [split16, split15, split14, split13, split12, split11, split10, split9, split8, split7, split6, split5, split4, split3, split2]
   simp only [Vector.toList_append, List.ofFn_succ, List.ofFn_zero, List.flatMap_cons,
     List.flatMap_nil, List.append_nil, node, inputNode]
   simp only [split2, Vector.toList_append, List.append_assoc]
@@ -86,8 +74,8 @@ theorem payload_nodes (s : MachineState) :
 
 def called (s : MachineState) : MachineState := ShrincsForsRootsCall.callRoots.res.toState s
 
-theorem called_node (s : MachineState) (i : Fin 10) : node (called s) i = node s i := by
-  have hw (j : Fin 20) :
+theorem called_node (s : MachineState) (i : Fin 8) : node (called s) i = node s i := by
+  have hw (j : Fin 16) :
       (called s).getMem (BitVec.ofNat 64 (16776424+8*j.val)) =
         s.getMem (BitVec.ofNat 64 (16776424+8*j.val)) := by
     change (ShrincsForsRootsCall.callRoots.res.toState s).getMem
@@ -160,10 +148,10 @@ theorem packed_address (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
 open ShrincsRawOracle ShrincsInputEncoding
 
 theorem compression_request (adrs : SLHDSA.Adrs) (hfits : CompactFits adrs)
-    (value : LegacyGolf.Bytes 160) (nodes : List ShrincsSha2.Node)
+    (value : LegacyGolf.Bytes 128) (nodes : List ShrincsSha2.Node)
     (hnodes : nodes.flatMap Vector.toList = (ShrincsBytes.unpack value).toList) :
     request (.publicHash (.thash ShrincsMachine.publicSeed (addressBytes adrs) nodes)) =
-      ShrincsOracleWire.encode (n := 186) 0
+      ShrincsOracleWire.encode (n := 154) 0
         (value ++ compactAddress (addressBytes adrs) ++
           0x2f2e2d2c2b2a29282726252423222120#128) := by
   change tweakRequest 0 4 ShrincsMachine.publicSeed (addressBytes adrs)
@@ -184,14 +172,14 @@ theorem compression_request (adrs : SLHDSA.Adrs) (hfits : CompactFits adrs)
         (ys := ShrincsBytes.unpack (compactAddress (addressBytes adrs)))]
   rw [hv, frame_vector]
   simp only [pack_append, ShrincsBytes.pack_unpack, public_seed, BitVec.cast_eq]
-  apply congrArg (ShrincsOracleWire.encode (n := 186) 0)
+  apply congrArg (ShrincsOracleWire.encode (n := 154) 0)
   rw [BitVec.append_assoc']
   simp only [BitVec.cast_eq]
 
 
 theorem query_payload (s : MachineState) :
     ShrincsForsRootsFrame.rootsQuery s =
-      ShrincsOracleWire.encode (n := 186) 0
+      ShrincsOracleWire.encode (n := 154) 0
         (payload s ++ ShrincsForsRootsFrame.packedAddress s ++
           0x2f2e2d2c2b2a29282726252423222120#128) := rfl
 
@@ -200,7 +188,7 @@ theorem query (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
     ShrincsForsRootsFrame.rootsQuery (called s) =
       ShrincsRawOracle.request (.publicHash (.thash ShrincsMachine.publicSeed
         (ShrincsRawOracle.addressBytes (address 0 tree 4 leaf 0 0))
-        (List.ofFn fun i : Fin 10 => ShrincsBytes.unpack (node s i)))) := by
+        (List.ofFn fun i : Fin 8 => ShrincsBytes.unpack (node s i)))) := by
   have hp := payload_nodes (called s)
   simp only [called_node] at hp
   rw [compression_request _ (ShrincsBoundedAddress.address_fits _ _ _ _ _ _) _ _ hp,

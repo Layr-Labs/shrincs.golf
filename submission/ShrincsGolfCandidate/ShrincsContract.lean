@@ -17,7 +17,7 @@ namespace ShrincsGolfCandidate.ShrincsContract
 
 open OracleComp ShrincsRawOracle
 
-def sizes : LegacyGolf.Sizes := ⟨5776⟩
+def sizes : LegacyGolf.Sizes := ⟨5712⟩
 
 def program (publicSeed : ShrincsSha2.Node) :
     (p : LegacyGolf.Program) → LegacyGolf.Input sizes p →
@@ -33,8 +33,8 @@ def program (publicSeed : ShrincsSha2.Node) :
 /-- Uniform functional block ceilings, not total machine-cycle budgets. -/
 def blockLimit : LegacyGolf.Program → Nat
   | .keygen => 292351
-  | .sign => 2086954
-  | .verify => 3041
+  | .sign => 3332277
+  | .verify => 3034
 
 theorem program_blocks (publicSeed : ShrincsSha2.Node) (p : LegacyGolf.Program)
     (input : LegacyGolf.Input sizes p) :

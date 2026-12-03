@@ -46,7 +46,7 @@ theorem lower_path (hash : Hash) (p : OracleComp ShrincsRawOracle.TypedSpec α) 
     rw [hs]
     exact congrArg (List.cons (ShrincsRawOracle.request q)) (ih (ShrincsRawOracle.answers hash q))
 
-def VerifiedQuery (hash : Hash) (m : Message) (pk : PublicKey) (sig : Bytes 5776) (q : Query) : Prop :=
+def VerifiedQuery (hash : Hash) (m : Message) (pk : PublicKey) (sig : Bytes 5712) (q : Query) : Prop :=
   q ∈ path hash (ShrincsRawOracle.verify ShrincsMachine.publicSeed m pk sig)
 end ShrincsGolfCandidate.ShrincsSecurityQueryPath
 #print axioms ShrincsGolfCandidate.ShrincsSecurityQueryPath.lower_path

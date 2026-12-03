@@ -12,7 +12,7 @@ def run (hash : Hash) : Nat → Nat → MachineState → MachineState
   | n+1, i, s => if h : i < 35 then run hash n (i+1) (next hash s ⟨i, h⟩) else s
 
 theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
-    (h : i+n ≤ 35) (hs : Invariant i s) (hp : s.pc = 4320) (fuel : Nat) :
+    (h : i+n ≤ 35) (hs : Invariant i s) (hp : s.pc = 4344) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2837*n) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (run hash n i s))).charge (7621*n) (16*n) := by
   induction n generalizing i s fuel with
@@ -30,7 +30,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
       simp only [run, Nat.mul_zero, Nat.add_zero]
       rfl
     | succ n =>
-      have hpc : (next hash s j).pc = 4320 := by
+      have hpc : (next hash s j).pc = 4344 := by
         rw [next_pc, if_neg]
         have hj : j.val = i := rfl
         omega
@@ -49,7 +49,7 @@ theorem end_invariant (hash : Hash) (n i : Nat) (s : MachineState)
       ih (i+1) _ (by omega) (next_invariant hash s ⟨i, hi⟩ hs)
 
 theorem exit_pc (hash : Hash) (n i : Nat) (s : MachineState)
-    (hn : 0 < n) (h : i+n = 35) : (run hash n i s).pc = 4468 := by
+    (hn : 0 < n) (h : i+n = 35) : (run hash n i s).pc = 4492 := by
   induction n generalizing i s with
   | zero => omega
   | succ n ih =>
@@ -62,7 +62,7 @@ theorem exit_pc (hash : Hash) (n i : Nat) (s : MachineState)
     | succ n => exact ih (i+1) _ (by omega) (by omega)
 
 theorem execute_thirty_five (hash : Hash) (s : MachineState) (hs : Invariant 0 s)
-    (hp : s.pc = 4320) (fuel : Nat) :
+    (hp : s.pc = 4344) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+99295) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (run hash 35 0 s))).charge 266735 560 :=
   execute_loop hash 35 0 s (by decide) hs hp fuel

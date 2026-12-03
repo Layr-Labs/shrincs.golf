@@ -19,9 +19,9 @@ theorem prepared_invariant (s : MachineState) : Invariant 0 (prepared s) := by
   · rfl
   · rfl
   · rfl
-  · change 2480+560 ≤ 6000
+  · change 2416+560 ≤ 6000
     decide
-  · change 2480 % 8 = 0
+  · change 2416 % 8 = 0
     decide
   · exact ShrincsWotsChecksumDigits.all_digits_bound s
 
@@ -32,10 +32,10 @@ theorem trace_bounds (hash : Hash) (s : MachineState) :
     (trace hash s).steps ≤ 424165 ∧ (trace hash s).cycles ≤ 581140 ∧ (trace hash s).blocks ≤ 525 :=
   full_bounds hash (prepared s) (prepared_invariant s)
 
-theorem exit_pc (hash : Hash) (s : MachineState) : (trace hash s).state.pc = 4700 :=
+theorem exit_pc (hash : Hash) (s : MachineState) : (trace hash s).state.pc = 4824 :=
   loop_exit hash 35 0 (prepared s) (prepared_invariant s) (by decide) (by decide)
 
-theorem execute_chains (hash : Hash) (s : MachineState) (hp : s.pc = 4660)
+theorem execute_chains (hash : Hash) (s : MachineState) (hp : s.pc = 4784)
     (hsp : s.getReg .x2 = 16776288) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+424367) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage

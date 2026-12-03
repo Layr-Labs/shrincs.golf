@@ -23,7 +23,7 @@ private def suffix (randomness : ShrincsSha2.Node) (digest : SLHDSA.Bytes Shrinc
 
 def afterDigest (r d : BitVec 256) : ShrincsPrivateSigning.SplitProgram ShrincsCompact.Signature :=
   ShrincsPrivateSigning.lower (suffix (ShrincsBytes.unpack (r.extractLsb' 0 128))
-    (ShrincsBytes.unpack (d.extractLsb' 0 192)))
+    (ShrincsBytes.unpack (d.extractLsb' 0 184)))
 
 theorem after_randomizer (message : Message) (root : ShrincsSha2.Node) (r : BitVec 256) :
     ShrincsPrivateSigning.afterRandomness message root (ShrincsBytes.unpack (r.extractLsb' 0 128)) =
@@ -34,7 +34,7 @@ theorem after_randomizer (message : Message) (root : ShrincsSha2.Node) (r : BitV
     (ShrincsFullOracle.publicProgram _ (PublicHash.hmsg _ _ _ _ _) >>= suffix _) = _
   simp only [simulateQ_bind, ShrincsFullOracle.publicProgram, PublicHash.hmsg,
     simulateQ_HasQuery_query, ShrincsPrivateSigning.handler, ShrincsPrivateSigning.embed,
-    ShrincsRawOracle.handler, simulateQ_bind, simulateQ_pure, pure_bind, bind_assoc]
+    ShrincsRawOracle.handler]
   rfl
 
 /-- The signed-message root computation is performed in its usual position,

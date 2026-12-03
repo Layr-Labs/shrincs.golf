@@ -18,14 +18,14 @@ def signatureVector (s : MachineState) :
   Vector.ofFn (ShrincsSignatureMemory.forsTree s)
 
 def digestParts (a : BitVec 256) : SLHDSA.DigestParts ShrincsSha2.params :=
-  SLHDSA.splitDigest ShrincsSha2.params (ShrincsBytes.unpack (a.extractLsb' 0 192))
+  SLHDSA.splitDigest ShrincsSha2.params (ShrincsBytes.unpack (a.extractLsb' 0 184))
 
-theorem node_address (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 17) :
+theorem node_address (tree : BitVec 36) (leaf : BitVec 9) (index : BitVec 19) :
     SLHDSA.forsNodeAdrs (address 0 tree 3 leaf 0 0) 0 index.toNat =
-      address 0 tree 3 leaf 0 index := by
+      ShrincsBoundedAddress.address19 0 tree 3 leaf 0 index := by
   simp [SLHDSA.forsNodeAdrs, SLHDSA.Adrs.setTypeAndClear, SLHDSA.Adrs.setKeyPairAddress,
     SLHDSA.Adrs.getKeyPairAddress, SLHDSA.Adrs.setTreeHeight, SLHDSA.Adrs.setTreeIndex,
-    address, SLHDSA.AddrType.toCode]
+    address, ShrincsBoundedAddress.address19, SLHDSA.AddrType.toCode]
 
 theorem compression_address (tree : BitVec 36) (leaf : BitVec 9) :
     SLHDSA.forsPkAdrs (address 0 tree 3 leaf 0 0) = address 0 tree 4 leaf 0 0 := by
@@ -33,7 +33,7 @@ theorem compression_address (tree : BitVec 36) (leaf : BitVec 9) :
     SLHDSA.Adrs.getKeyPairAddress, address, SLHDSA.AddrType.toCode]
 
 def rootAt (hash : Hash) (source : MachineState)
-    (tree : BitVec 36) (leaf : BitVec 9) (i : Fin 10) (idx : Nat) : ShrincsSha2.Node :=
+    (tree : BitVec 36) (leaf : BitVec 9) (i : Fin 8) (idx : Nat) : ShrincsSha2.Node :=
   PerfectMerkleTree.climb
     (SLHDSA.forsNodeHash (publicPrimitives hash) ShrincsMachine.publicSeed
       (address 0 tree 3 leaf 0 0)) idx
@@ -43,7 +43,7 @@ def rootAt (hash : Hash) (source : MachineState)
     (ShrincsSignatureMemory.forsTree source i).auth.toList
 
 theorem expected_root (hash : Hash) (source : MachineState) (a : BitVec 256)
-    (tree : BitVec 36) (leaf : BitVec 9) (i : Fin 10) :
+    (tree : BitVec 36) (leaf : BitVec 9) (i : Fin 8) :
     ShrincsForsRecoveredRoots.expected hash source a tree leaf i =
       (ShrincsForsSecurity.recoveredRoots (publicPrimitives hash) ShrincsMachine.publicSeed
         (address 0 tree 3 leaf 0 0) (digestParts a).md.toList (signatureVector source))[i.val] := by
@@ -103,11 +103,11 @@ theorem result_node (hash : Hash) (s source : MachineState) (a : BitVec 256)
     ShrincsBytes.unpack (currentNode (ShrincsForsExecution.result hash s)) =
       SLHDSA.forsPkFromSig (publicPrimitives hash) (signatureVector source)
         (digestParts a).md.toList ShrincsMachine.publicSeed (address 0 tree 3 leaf 0 0) := by
-  let t := (ShrincsForsLoopExecution.run hash 10 0 s).state
+  let t := (ShrincsForsLoopExecution.run hash 8 0 s).state
   have initial : ShrincsForsRecoveredRoots.Values hash source a tree leaf 0 s :=
     ⟨hs, ht, hl, hi, hm, fun _ h => (Nat.not_lt_zero _ h).elim⟩
-  have hv := ShrincsForsRecoveredRoots.loop_values hash source a tree leaf 10 0 s (by decide) initial
-  have hn : (List.ofFn fun i : Fin 10 => ShrincsBytes.unpack (ShrincsForsCompression.node t i)) =
+  have hv := ShrincsForsRecoveredRoots.loop_values hash source a tree leaf 8 0 s (by decide) initial
+  have hn : (List.ofFn fun i : Fin 8 => ShrincsBytes.unpack (ShrincsForsCompression.node t i)) =
       (ShrincsForsSecurity.recoveredRoots (publicPrimitives hash) ShrincsMachine.publicSeed
         (address 0 tree 3 leaf 0 0) (digestParts a).md.toList (signatureVector source)).toList := by
     apply Eq.trans _ (ofFn_get _)

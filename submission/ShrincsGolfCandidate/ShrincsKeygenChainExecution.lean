@@ -8,21 +8,21 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 300000
 
 def entry : SymState := { SymState.init with regs := RegFile.init.set .x2 (.c 16770000) }
-shrincs_block callSecret := pathRun {} ShrincsMachine.keygenImage 4564 20 4320 entry
+shrincs_block callSecret := pathRun {} ShrincsMachine.keygenImage 4588 20 4344 entry
 
 theorem call_steps (s : MachineState) :
-    Steps ShrincsMachine.keygenImage (entry.toState s 4320) 12 12 (callSecret.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.keygenImage 4564 s _ _ _ _ callSecret
+    Steps ShrincsMachine.keygenImage (entry.toState s 4344) 12 12 (callSecret.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.keygenImage 4588 s _ _ _ _ callSecret
     (by simp [callSecret.res, Oblig.holds])).1
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 4320) (hsp : s.getReg .x2 = 16770000) :
-    entry.toState s 4320 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 4344) (hsp : s.getReg .x2 = 16770000) :
+    entry.toState s 4344 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
 theorem helper_entry (s : MachineState) :
-    ShrincsKeygenLeafHash.helperEntry.toState (callSecret.res.toState s) 4564 = callSecret.res.toState s := by
+    ShrincsKeygenLeafHash.helperEntry.toState (callSecret.res.toState s) 4588 = callSecret.res.toState s := by
   apply MachineState.ext' <;> try rfl
   funext r; cases r <;> rfl
 
@@ -39,17 +39,17 @@ def result (hash : Hash) (s : MachineState) : MachineState :=
 theorem initialized (hash : Hash) (s : MachineState) (hl : s.getReg .x20 = 15) :
     ShrincsKeygenChainLoop.Invariant 0 (chainStart hash s) := ⟨rfl, rfl, hl⟩
 
-private theorem setup_entry_eq (s : MachineState) (hp : s.pc = 4368) (hsp : s.getReg .x2 = 16770000) :
-    ShrincsKeygenFirstChain.entry.toState s 4368 = s := by
+private theorem setup_entry_eq (s : MachineState) (hp : s.pc = 4392) (hsp : s.getReg .x2 = 16770000) :
+    ShrincsKeygenFirstChain.entry.toState s 4392 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
 theorem setup_entry (hash : Hash) (s : MachineState) :
-    ShrincsKeygenFirstChain.entry.toState (secretResult hash s) 4368 = secretResult hash s :=
+    ShrincsKeygenFirstChain.entry.toState (secretResult hash s) 4392 = secretResult hash s :=
   setup_entry_eq _ rfl rfl
 
-theorem execute_chain (hash : Hash) (s : MachineState) (hp : s.pc = 4320)
+theorem execute_chain (hash : Hash) (s : MachineState) (hp : s.pc = 4344)
     (hsp : s.getReg .x2 = 16770000) (hl : s.getReg .x20 = 15) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+2831) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash s))).charge 7615 16 := by
@@ -71,7 +71,7 @@ theorem execute_chain (hash : Hash) (s : MachineState) (hp : s.pc = 4320)
     charge_charge, charge_charge, charge_charge]
   rfl
 
-theorem exit_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 4444 :=
+theorem exit_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 4468 :=
   ShrincsKeygenChainLoop.exit_pc hash 15 0 _ (by decide) (by decide)
 
 theorem result_stack (hash : Hash) (s : MachineState) (hl : s.getReg .x20 = 15) :

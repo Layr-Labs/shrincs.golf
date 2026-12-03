@@ -7,25 +7,25 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 300000
 
-def code : List (BitVec 32) := ShrincsMachine.signImage.code.drop 622 |>.take 8
-shrincs_block callRight := symRun {} code 6584 8
+def code : List (BitVec 32) := ShrincsMachine.signImage.code.drop 662 |>.take 8
+shrincs_block callRight := symRun {} code 6744 8
 
-private theorem code_at : CodeAt ShrincsMachine.signImage 6584 code := by
+private theorem code_at : CodeAt ShrincsMachine.signImage 6744 code := by
   unfold CodeAt code
   decide
 
-theorem call_steps (s : MachineState) (hp : s.pc = 6584) :
+theorem call_steps (s : MachineState) (hp : s.pc = 6744) :
     Steps ShrincsMachine.signImage s 8 8 (callRight.res.toState s) := by
   apply symRun_sound callRight code_at s hp
   exact True.intro
 
 theorem child_arguments (s : MachineState) :
-    (callRight.res.toState s).pc = 6488 ∧
+    (callRight.res.toState s).pc = 6648 ∧
     (callRight.res.toState s).getReg .x10 = s.getReg .x18 ∧
     (callRight.res.toState s).getReg .x11 = s.getReg .x9 ∧
     (callRight.res.toState s).getReg .x12 = s.getReg .x20 ∧
     (callRight.res.toState s).getReg .x13 = s.getReg .x21+1 ∧
-    (callRight.res.toState s).getReg .x1 = 6616 ∧
+    (callRight.res.toState s).getReg .x1 = 6776 ∧
     (callRight.res.toState s).getReg .x2 = s.getReg .x2 := ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
 theorem left_child_saved (s : MachineState) :

@@ -19,7 +19,7 @@ set_option maxHeartbeats 1000000
 theorem prefix_signed (hash : Hash) (sk : SecretKey) (msg : Message) (l : Fin 5) (s : MachineState)
     (hs : Invariant l s) (h : Entry hash sk msg l s)
     (hSig : ShrincsSignatureMemory.xmss (trace hash l s).state l = (signature hash sk msg).hypertree[l.val]'l.isLt) : Prefix (signature hash sk msg) (l.val+1) (trace hash l s).state := by
-  have low (p : Word) (hp : p.toNat < 2480+704*l.val) : (trace hash l s).state.getMem p = s.getMem p :=
+  have low (p : Word) (hp : p.toNat < 2416+704*l.val) : (trace hash l s).state.getMem p = s.getMem p :=
     ShrincsSignLayerSigningFrame.whole_outside hash l s hs p (by have := l.isLt; omega) (Or.inl hp)
   exact ShrincsSignSignaturePrefix.add _ l _ (ShrincsSignSignaturePrefix.transfer _ l.val s _ h.prefix low)
     hSig
@@ -58,7 +58,7 @@ theorem advance (hash : Hash) (sk : SecretKey) (msg : Message) (k : Fin 4) (s : 
     (ShrincsSignLayerRegisterFrames.next_kind hash k t ready).trans ((ShrincsSignLayerRegisterFrames.signed hash (current k) s hs 3).trans h.kind),
     hMsg,(ShrincsSignSignaturePrefix.seed_mem s u low).trans h.seed,?_⟩
   exact ShrincsSignSignaturePrefix.transfer _ (next k).val t u (prefix_signed hash sk msg (current k) s hs h hSig)
-    (fun p hp => recover p (by have := k.isLt; change p.toNat < 2480+704*(k.val+1) at hp; omega))
+    (fun p hp => recover p (by have := k.isLt; change p.toNat < 2416+704*(k.val+1) at hp; omega))
 
 theorem last (hash : Hash) (sk : SecretKey) (msg : Message) (s : MachineState) (hs : Invariant 4 s)
     (h : Entry hash sk msg 4 s)

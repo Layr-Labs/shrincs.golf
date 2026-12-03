@@ -33,8 +33,8 @@ theorem obligations (s : MachineState)
 theorem execute_bounded (s : MachineState)
     (hbound : (siblingAddress s).toNat ≤ 5984)
     (halign : (siblingAddress s).toNat % 8 = 0) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel + 10) (entry.toState s 7084) =
-      (fun r : Execution => r.charge 10 0) <$>
+    execute ShrincsMachine.signImage (fuel + 83) (entry.toState s 7452) =
+      (fun r : Execution => r.charge 83 0) <$>
         execute ShrincsMachine.signImage fuel
           (ShrincsSignAuthOrder.choose.res.toState (loadSibling.res.toState s)) :=
   execute_load_and_choose s (obligations s hbound halign) fuel

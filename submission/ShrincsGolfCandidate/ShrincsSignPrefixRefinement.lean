@@ -36,21 +36,21 @@ theorem raw_digest (hash : Hash) (r root : ShrincsSha2.Node) (msg : Message) :
     (ShrincsWotsSecurity.rawPrimitives hash).Hmsg r ShrincsMachine.publicSeed root
       (ShrincsBytes.unpack msg).toList =
       ShrincsBytes.unpack ((hash (ShrincsRawOracle.request (.publicHash
-        (.hmsg r ShrincsMachine.publicSeed root (ShrincsBytes.unpack msg).toList)))).extractLsb' 0 192) := by
+        (.hmsg r ShrincsMachine.publicSeed root (ShrincsBytes.unpack msg).toList)))).extractLsb' 0 184) := by
   simp only [ShrincsWotsSecurity.rawPrimitives, ShrincsFullOracle.FixedAnswer.primitives,
     ShrincsRawOracle.answers, ShrincsRawOracle.handler, simulateQ_map,
     simulateQ_HasQuery_query, id_map_apply, ShrincsRawOracle.output]
 
 theorem digest_value (hash : Hash) (sk : SecretKey) (msg : Message) :
     ShrincsBytes.unpack ((ShrincsSignDigestFrame.answer hash
-      (ShrincsSignMessageHashExecution.randomizer hash (loaded sk msg))).extractLsb' 0 192) =
+      (ShrincsSignMessageHashExecution.randomizer hash (loaded sk msg))).extractLsb' 0 184) =
       (ShrincsWotsSecurity.rawPrimitives hash).Hmsg
         ((ShrincsWotsSecurity.rawPrimitives hash).PRFmsg (ShrincsCompact.randomizerSeed sk)
           ShrincsCompact.zeroRandomizer (ShrincsBytes.unpack msg).toList)
         ShrincsMachine.publicSeed
         (ShrincsBytes.unpack (evalWithAnswerFn hash (ShrincsRawOracle.keygen ShrincsMachine.publicSeed sk)))
         (ShrincsBytes.unpack msg).toList := by
-  have h := congrArg (fun q : Query => ShrincsBytes.unpack (n := 24) ((hash q).extractLsb' 0 192))
+  have h := congrArg (fun q : Query => ShrincsBytes.unpack (n := 23) ((hash q).extractLsb' 0 184))
     (ShrincsSignRootRefinement.digest_query hash sk msg)
   rw [← raw_randomizer hash sk msg, ← raw_digest] at h
   exact h

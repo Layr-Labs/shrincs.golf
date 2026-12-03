@@ -31,7 +31,7 @@ theorem leaf_return_saved (s : MachineState) (a : BitVec 256) :
     (ShrincsForsLeafHelperReturn.afterHash s a) (by rfl)
   exact h.trans (leaf_hash_saved s a)
 
-theorem leaf_call_saved (s : MachineState) (i : Fin 10) :
+theorem leaf_call_saved (s : MachineState) (i : Fin 8) :
     (ShrincsForsLeafExecution.called s i).getMem 16777208#64 = s.getMem 16777208#64 := by
   apply of_read
   fin_cases i <;> rfl
@@ -44,10 +44,10 @@ theorem auth_setup_saved (s : MachineState) :
   apply of_read
   rfl
 
-theorem tree_saved (hash : Hash) (s : MachineState) (i : Fin 10) :
+theorem tree_saved (hash : Hash) (s : MachineState) (i : Fin 8) :
     (ShrincsForsTreeAdvance.returned hash s i).getMem 16777208#64 = s.getMem 16777208#64 := by
   exact (ShrincsXmssReturnAddress.epilogue_saved _).trans
-    ((ShrincsXmssReturnAddress.walk_saved hash 13 _).trans
+    ((ShrincsXmssReturnAddress.walk_saved hash 16 _).trans
     ((auth_setup_saved _).trans ((auth_call_saved _).trans
     ((leaf_return_saved _ _).trans (leaf_call_saved s i)))))
 
@@ -55,7 +55,7 @@ private theorem advance_memory (s : MachineState) :
     (ShrincsForsStoreAdvance.advanced s).getMem 16777208#64 =
       (ShrincsForsStoreAdvance.stored s).getMem 16777208#64 := rfl
 
-theorem next_saved (hash : Hash) (s : MachineState) (i : Fin 10)
+theorem next_saved (hash : Hash) (s : MachineState) (i : Fin 8)
     (hp : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) :
     (ShrincsForsTreeAdvance.next hash s i).getMem 16777208#64 = s.getMem 16777208#64 := by
   have hr := (ShrincsForsTreeAdvance.returned_pointer hash s i).trans hp
@@ -71,7 +71,7 @@ theorem loop_saved (hash : Hash) (n i : Nat) (s : MachineState)
   induction n generalizing i s with
   | zero => rfl
   | succ n ih =>
-    by_cases hi : i < 10
+    by_cases hi : i < 8
     · simp only [ShrincsForsLoopExecution.run, dif_pos hi]
       exact (ih (i+1) _ (ShrincsForsLoopInvariant.next_invariant hash s ⟨i, hi⟩ hs)).trans
         (next_saved hash s ⟨i, hi⟩ hs.rootPointer)
@@ -104,7 +104,7 @@ theorem roots_call_saved (s : MachineState) :
 theorem result_saved (hash : Hash) (s : MachineState)
     (hs : ShrincsForsLoopInvariant.Invariant 0 s) :
     (ShrincsForsExecution.result hash s).getMem 16777208#64 = s.getMem 16777208#64 :=
-  (roots_return_saved _ _).trans ((roots_call_saved _).trans (loop_saved hash 10 0 s hs))
+  (roots_return_saved _ _).trans ((roots_call_saved _).trans (loop_saved hash 8 0 s hs))
 
 end ShrincsGolfCandidate.ShrincsForsReturnAddress
 #print axioms ShrincsGolfCandidate.ShrincsForsReturnAddress.loop_saved

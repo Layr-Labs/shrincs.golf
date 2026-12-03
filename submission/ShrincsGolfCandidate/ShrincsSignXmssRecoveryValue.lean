@@ -49,20 +49,20 @@ theorem low_memory (hash : Hash) (s : MachineState) (p : Word) (hp : p.toNat < 6
   exact (h1 _ p hp).trans ((ShrincsSignForsStoreMemory.hash_saved _ _ p hp rfl).trans (h2 s p hp))
 
 theorem returned_root (hash : Hash) (s : MachineState) (j : Fin 5) (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9)
-    (hb : s.getReg .x21 = BitVec.ofNat 64 (2480+704*j.val))
+    (hb : s.getReg .x21 = BitVec.ofNat 64 (2416+704*j.val))
     (hl : s.getReg .x18 = layer.setWidth 64) (ht : s.getReg .x8 = tree.setWidth 64) (hk : s.getReg .x9 = leaf.setWidth 64) :
     ShrincsBytes.unpack (currentNode (result hash s)) = PerfectMerkleTree.climb
       (SLHDSA.xmssNodeHash (ShrincsWotsSecurity.rawPrimitives hash) ShrincsMachine.publicSeed
         (ShrincsBoundedAddress.address layer tree 0 0 0 0)) leaf.toNat
       (ShrincsBytes.unpack ((answer hash s).extractLsb' 0 128)) (ShrincsSignatureMemory.xmss s j).auth.toList := by
-  let base := 3040+704*j.val
+  let base := 2976+704*j.val
   let t := called hash s
   let u := ShrincsSignXmssAuthSetup.setup.res.toState t
   have hs := ShrincsSignXmssAuthSetup.saved_arguments t
   have hf := called_fields s (answer hash s)
   have hp : ShrincsSignAuthBoundedContext.Parameters u layer tree 2 0 :=
     ⟨hs.2.1.trans (hf.2.2.1.trans hl), hs.2.2.1.trans (hf.2.2.2.1.trans ht),
-     hs.2.2.2.1.trans (by dsimp only [t, called]; rw [hf.2.2.2.2]; rfl), hs.2.2.2.2.trans (by dsimp only [t, called]; rw [hf.1]; rfl)⟩
+     hs.2.2.2.1.trans hf.2.2.2.2, hs.2.2.2.2.trans hf.1⟩
   have hm (p : Word) (hp : p.toNat < 6000) : u.getMem p = s.getMem p :=
     (ShrincsForsAuthInputMemory.preserves_input ShrincsSignXmssAuthSetup.setup.res (by shrincs_eval) t p hp).trans (low_memory hash s p hp)
   have hi : u.getReg .x14 = (leaf.setWidth 17).setWidth 64 := by

@@ -55,9 +55,9 @@ theorem loop (hash : Hash) (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 
     exact hn
 
 theorem wots (hash : Hash) (l : Fin 5) (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9)
-    (msg sk : ShrincsSha2.Node) (s : MachineState) (hs : Invariant 0 s) (hc : Context layer tree leaf msg sk (2480+704*l.val) s) :
+    (msg sk : ShrincsSha2.Node) (s : MachineState) (hs : Invariant 0 s) (hc : Context layer tree leaf msg sk (2416+704*l.val) s) :
     (ShrincsSignatureMemory.xmss (run hash 35 0 s).state l).wots = signature hash layer tree leaf msg sk := by
-  have h := loop hash layer tree leaf msg sk (2480+704*l.val) (by omega) (by have := l.isLt; omega) 35 0 (by decide)
+  have h := loop hash layer tree leaf msg sk (2416+704*l.val) (by omega) (by have := l.isLt; omega) 35 0 (by decide)
     s hs hc (fun _ h => (Nat.not_lt_zero _ h).elim)
   apply Vector.ext
   intro k hk

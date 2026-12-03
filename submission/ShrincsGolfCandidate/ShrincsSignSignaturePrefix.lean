@@ -12,7 +12,7 @@ set_option backward.isDefEq.respectTransparency false
 
 structure Prefix (sig : ShrincsSha2.Signature) (count : Nat) (s : MachineState) : Prop where
   randomness : ShrincsBytes.unpack (inputNode s 224 0) = sig.randomness
-  fors : ∀ j : Fin 10, forsTree s j = sig.fors[j.val]'j.isLt
+  fors : ∀ j : Fin 8, forsTree s j = sig.fors[j.val]'j.isLt
   layers : ∀ j : Fin 5, j.val < count → xmss s j = sig.hypertree[j.val]'j.isLt
 
 theorem seed_mem (s t : MachineState) (h : ∀ addr : Word, addr.toNat < 240 → t.getMem addr = s.getMem addr) : seed t = seed s :=
@@ -33,36 +33,36 @@ private theorem pack_xmss (a b : SLHDSA.XmssSig ShrincsSha2.params ShrincsSha2.p
     (hw : a.wots = b.wots) (ha : a.auth = b.auth) : a = b := by
   cases a; cases b; cases hw; cases ha; rfl
 
-theorem fors_mem (s t : MachineState) (h : ∀ addr : Word, addr.toNat < 2480 → t.getMem addr = s.getMem addr) (j : Fin 10) :
+theorem fors_mem (s t : MachineState) (h : ∀ addr : Word, addr.toNat < 2416 → t.getMem addr = s.getMem addr) (j : Fin 8) :
     forsTree t j = forsTree s j := by
   have hj := j.isLt
   apply pack_fors
-  · exact congrArg (fun v : Bytes 16 => ShrincsBytes.unpack v) (node_mem s t 2480 (240+224*j.val) 0 (by decide) h (by omega))
+  · exact congrArg (fun v : Bytes 16 => ShrincsBytes.unpack v) (node_mem s t 2416 (240+272*j.val) 0 (by decide) h (by omega))
   · apply Vector.ext
     intro k hk
-    change k < 13 at hk
+    change k < 16 at hk
     simp only [forsTree,Vector.getElem_ofFn]
-    exact congrArg (fun v : Bytes 16 => ShrincsBytes.unpack v) (node_mem s t 2480 (256+224*j.val) k (by decide) h (by omega))
+    exact congrArg (fun v : Bytes 16 => ShrincsBytes.unpack v) (node_mem s t 2416 (256+272*j.val) k (by decide) h (by omega))
 
 theorem xmss_mem (s t : MachineState) (j : Fin 5)
-    (h : ∀ addr : Word, addr.toNat < 3184+704*j.val → t.getMem addr = s.getMem addr) : xmss t j = xmss s j := by
+    (h : ∀ addr : Word, addr.toNat < 3120+704*j.val → t.getMem addr = s.getMem addr) : xmss t j = xmss s j := by
   have hj := j.isLt
   apply pack_xmss
   · apply Vector.ext
     intro k hk
     change k < 35 at hk
     simp only [xmss,Vector.getElem_ofFn]
-    exact congrArg (fun v : Bytes 16 => ShrincsBytes.unpack v) (node_mem s t (3184+704*j.val) (2480+704*j.val) k (by omega) h (by omega))
+    exact congrArg (fun v : Bytes 16 => ShrincsBytes.unpack v) (node_mem s t (3120+704*j.val) (2416+704*j.val) k (by omega) h (by omega))
   · apply Vector.ext
     intro k hk
     change k < 9 at hk
     simp only [xmss,Vector.getElem_ofFn]
-    exact congrArg (fun v : Bytes 16 => ShrincsBytes.unpack v) (node_mem s t (3184+704*j.val) (3040+704*j.val) k (by omega) h (by omega))
+    exact congrArg (fun v : Bytes 16 => ShrincsBytes.unpack v) (node_mem s t (3120+704*j.val) (2976+704*j.val) k (by omega) h (by omega))
 
 theorem transfer (sig : ShrincsSha2.Signature) (n : Nat) (s t : MachineState) (hs : Prefix sig n s)
-    (h : ∀ addr : Word, addr.toNat < 2480+704*n → t.getMem addr = s.getMem addr) : Prefix sig n t := by
-  have low (addr : Word) (ha : addr.toNat < 2480) := h addr (by omega)
-  refine ⟨(congrArg (fun v : Bytes 16 => ShrincsBytes.unpack v) (node_mem s t 2480 224 0 (by decide) low (by decide))).trans hs.randomness,
+    (h : ∀ addr : Word, addr.toNat < 2416+704*n → t.getMem addr = s.getMem addr) : Prefix sig n t := by
+  have low (addr : Word) (ha : addr.toNat < 2416) := h addr (by omega)
+  refine ⟨(congrArg (fun v : Bytes 16 => ShrincsBytes.unpack v) (node_mem s t 2416 224 0 (by decide) low (by decide))).trans hs.randomness,
     fun j => (fors_mem s t low j).trans (hs.fors j),?_⟩
   intro j hj
   exact (xmss_mem s t j (fun addr ha => h addr (by omega))).trans (hs.layers j hj)
@@ -76,7 +76,7 @@ theorem add (sig : ShrincsSha2.Signature) (l : Fin 5) (s : MachineState) (prev :
   · have eq : j = l := Fin.ext (by omega)
     subst j; exact thisLayer
 
-theorem bytes (sig : ShrincsSha2.Signature) (s : MachineState) (h : Prefix sig 5 s) : readBuffer s 224 5776 = ShrincsCompact.signatureWire sig :=
+theorem bytes (sig : ShrincsSha2.Signature) (s : MachineState) (h : Prefix sig 5 s) : readBuffer s 224 5712 = ShrincsCompact.signatureWire sig :=
   ShrincsSignOutputEncoding.output s sig h.randomness h.fors (fun l => h.layers l l.isLt)
 end ShrincsGolfCandidate.ShrincsSignSignaturePrefix
 #print axioms ShrincsGolfCandidate.ShrincsSignSignaturePrefix.transfer

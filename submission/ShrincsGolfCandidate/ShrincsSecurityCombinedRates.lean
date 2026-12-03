@@ -15,9 +15,9 @@ set_option exponentiation.threshold 1024
 set_option linter.constructorNameAsVariable false
 
 private theorem reserve (Q : Nat) (hp : 0<Q) (hm : Q ≤ 2^127) :
-    ((Q-1:Nat):ENNReal) * ((2:ENNReal)^127)⁻¹ + ((2:ENNReal)^263)⁻¹ * Q ≤ (Q:ENNReal)*((2:ENNReal)^127)⁻¹ := by
+    ((Q-1:Nat):ENNReal) * ((2:ENNReal)^127)⁻¹ + ((2:ENNReal)^261)⁻¹ * Q ≤ (Q:ENNReal)*((2:ENNReal)^127)⁻¹ := by
   have hcast : (Q:ENNReal) ≤ 2^127 := by exact_mod_cast hm
-  have lower : ((2:ENNReal)^263)⁻¹*2^127 ≤ ((2:ENNReal)^127)⁻¹ := by
+  have lower : ((2:ENNReal)^261)⁻¹*2^127 ≤ ((2:ENNReal)^127)⁻¹ := by
     apply (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp
     norm_num [ENNReal.toReal_mul,ENNReal.toReal_inv,ENNReal.toReal_pow]
   have total : ((Q-1:Nat):ENNReal)+1 = (Q:ENNReal) := by exact_mod_cast (show Q-1+1=Q by omega)
@@ -43,7 +43,7 @@ theorem tape {α : Type} (n Q : Nat) (hn : n ≤ 2^40) (hp : 0<Q) (hm : Q ≤ 2^
     expectedValue (ShrincsSecurityLifetimeTape.sample n) (fun t => expectedValue (law t)
       (fun r => ((probes r).map (rate (ShrincsSecurityProgrammedCoverage.history t))).sum)) ≤ (Q:ENNReal)*((2:ENNReal)^127)⁻¹ := by
   let hist := ShrincsSecurityProgrammedCoverage.history
-  have ex : expectedValue (ShrincsSecurityLifetimeTape.sample n) (fun t => surplus (hist t)) ≤ ((2:ENNReal)^263)⁻¹ := by
+  have ex : expectedValue (ShrincsSecurityLifetimeTape.sample n) (fun t => surplus (hist t)) ≤ ((2:ENNReal)^261)⁻¹ := by
     rw [←expectedValue_map]
     have law := ShrincsSecurityLifetimeTape.fields n
     change 𝒮[hist <$> ShrincsSecurityLifetimeTape.sample n] = _ at law

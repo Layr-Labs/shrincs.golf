@@ -18,14 +18,14 @@ theorem auth_get {Y : Type} (leafFn : Nat → Y) (hashFn : Nat → Nat → Y →
       rw [Vector.getElem_push_eq]
       rfl
 
-def globalIndex (md : List SLHDSA.Byte) (j : Fin 10) : Nat :=
+def globalIndex (md : List SLHDSA.Byte) (j : Fin 8) : Nat :=
   j.val * 2^ShrincsSha2.params.a + SLHDSA.forsIdx ShrincsSha2.params md j.val
 
-theorem global_bound (md : List SLHDSA.Byte) (j : Fin 10) : globalIndex md j < 2^17 := by
+theorem global_bound (md : List SLHDSA.Byte) (j : Fin 8) : globalIndex md j < 2^19 := by
   have hidx := SLHDSA.forsIdx_lt ShrincsSha2.params md j.val
-  change SLHDSA.forsIdx ShrincsSha2.params md j.val < 8192 at hidx
+  change SLHDSA.forsIdx ShrincsSha2.params md j.val < 65536 at hidx
   have hj := j.isLt
-  change j.val*8192+SLHDSA.forsIdx ShrincsSha2.params md j.val < 131072
+  change j.val*65536+SLHDSA.forsIdx ShrincsSha2.params md j.val < 524288
   omega
 
 end ShrincsGolfCandidate.ShrincsSignForsSiblingReference

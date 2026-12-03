@@ -11,17 +11,17 @@ def entry (i : Fin 35) : SymState :=
   let regs := (RegFile.init.set .x23 (.c 16776424)).set .x26 (.c 35)
   let regs := regs.set .x19 (.c (BitVec.ofNat 64 i.val))
   { SymState.init with regs := regs.set .x20 (.c (BitVec.ofNat 64 (16*i.val))) }
-def nextPc (i : Fin 35) : Word := if i.val = 34 then 5112 else 5716
-shrincs_block firstStore := pathRun {} ShrincsMachine.signImage 5716 100 5696 (entry 0)
+def nextPc (i : Fin 35) : Word := if i.val = 34 then 5220 else 5824
+shrincs_block firstStore := pathRun {} ShrincsMachine.signImage 5824 100 5804 (entry 0)
 def result (i : Fin 35) : Result :=
-  (pathRun {} ShrincsMachine.signImage (nextPc i) 100 5696 (entry i)).getD firstStore.res
+  (pathRun {} ShrincsMachine.signImage (nextPc i) 100 5804 (entry i)).getD firstStore.res
 
 theorem computed (i : Fin 35) :
-    pathRun {} ShrincsMachine.signImage (nextPc i) 100 5696 (entry i) = some (result i) := by
+    pathRun {} ShrincsMachine.signImage (nextPc i) 100 5804 (entry i) = some (result i) := by
   fin_cases i <;> rfl
 
 theorem store_steps (s : MachineState) (i : Fin 35) :
-    Steps ShrincsMachine.signImage ((entry i).toState s 5696) 5 5 ((result i).toState s) := by
+    Steps ShrincsMachine.signImage ((entry i).toState s 5804) 5 5 ((result i).toState s) := by
   have ho : (result i).obligs s := by fin_cases i <;> exact True.intro
   have h := (pathRun_sound {} ShrincsMachine.signImage (nextPc i) s _ _ _ _
     (computed i) ((Oblig.all_iff s _).mp ho)).1

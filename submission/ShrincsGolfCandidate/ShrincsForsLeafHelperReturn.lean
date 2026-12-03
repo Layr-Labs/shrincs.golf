@@ -15,7 +15,7 @@ def returned (s : MachineState) (a : BitVec 256) : MachineState :=
   returnNode.res.toState (afterHash s a)
 
 theorem after_entry (s : MachineState) (a : BitVec 256) :
-    entry.toState (afterHash s a) 5548 = afterHash s a := by
+    entry.toState (afterHash s a) 6400 = afterHash s a := by
   apply entry_eq <;> rfl
 
 theorem hash_words (s : MachineState) (a : BitVec 256) (i : Fin 2) :
@@ -53,7 +53,7 @@ theorem execute_return (s : MachineState) (a : BitVec 256) (fuel : Nat) :
 theorem execute_helper (s : MachineState)
     (hbound : (s.getReg .x11).toNat ≤ 5984) (halign : (s.getReg .x11).toNat % 8 = 0)
     (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+160) (ShrincsForsLeafHelper.entry.toState s 5304) = (do
+    execute ShrincsMachine.verifyImage (fuel+160) (ShrincsForsLeafHelper.entry.toState s 6156) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsForsLeafHelperFrame.leafQuery s)
       (fun r : Execution => r.charge 459 1) <$>
         execute ShrincsMachine.verifyImage fuel (returned s answer)) := by

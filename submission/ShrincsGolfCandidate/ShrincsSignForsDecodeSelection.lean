@@ -11,24 +11,24 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-def localIndex (s : MachineState) (i : Fin 10) : BitVec 32 :=
+def localIndex (s : MachineState) (i : Fin 8) : BitVec 32 :=
   s.getWord32 (BitVec.ofNat 64 (16776208+4*i.val))
 
-def address (j : Fin 5) : Word := BitVec.ofNat 64 (16776208+8*j.val)
+def address (j : Fin 4) : Word := BitVec.ofNat 64 (16776208+8*j.val)
 
-theorem local_word (s : MachineState) (i : Fin 10) :
+theorem local_word (s : MachineState) (i : Fin 8) :
     localIndex s i = (s.getMem (address ⟨i.val/2,by omega⟩)).extractLsb' (32*(i.val%2)) 32 := by
   fin_cases i <;> rfl
 
-private theorem offset_index (a : BitVec 256) (i : Fin 10) :
-    (indexBits a i).signExtend 64 + BitVec.ofNat 64 (8192*i.val) = (globalBits a i).setWidth 64 := by
+private theorem offset_index (a : BitVec 256) (i : Fin 8) :
+    (indexBits a i).signExtend 64 + BitVec.ofNat 64 (65536*i.val) = (globalBits a i).setWidth 64 := by
   have hb := ShrincsForsDecodedIndices.index_bound a i
   have hs := ShrincsForsDecodedIndices.global_val a i
   have hm := BitVec.msb_eq_false_iff_two_mul_lt.mpr (show 2 * (indexBits a i).toNat < 2^32 by omega)
   rw [BitVec.signExtend_eq_setWidth_of_msb_false hm]
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_add, BitVec.toNat_setWidth_of_le (by decide : 32 ≤ 64),
-    BitVec.toNat_ofNat, BitVec.toNat_setWidth_of_le (by decide : 17 ≤ 64), hs]
+    BitVec.toNat_ofNat, BitVec.toNat_setWidth_of_le (by decide : 19 ≤ 64), hs]
   have := i.isLt
   omega
 
@@ -71,19 +71,19 @@ theorem first_arguments (s : MachineState) :
   change ((wordResult .srl _ 0).signExtend 64 ^^^ 1) = _
   simp [wordResult]
 
-theorem next_local (s : MachineState) (i : Fin 9) :
+theorem next_local (s : MachineState) (i : Fin 7) :
     ((ShrincsSignForsSecretStore.frame ⟨i.val,by omega⟩).toState s).getReg .x27 =
-      (localIndex s ⟨i.val+1,by omega⟩).signExtend 64 + BitVec.ofNat 64 (8192*(i.val+1)) := by
+      (localIndex s ⟨i.val+1,by omega⟩).signExtend 64 + BitVec.ofNat 64 (65536*(i.val+1)) := by
   fin_cases i <;> rfl
 
-theorem next_selected (s : MachineState) (a : BitVec 256) (i : Fin 9)
+theorem next_selected (s : MachineState) (a : BitVec 256) (i : Fin 7)
     (h : localIndex s ⟨i.val+1,by omega⟩ = indexBits a ⟨i.val+1,by omega⟩) :
     ((ShrincsSignForsSecretStore.frame ⟨i.val,by omega⟩).toState s).getReg .x27 =
       (globalBits a ⟨i.val+1,by omega⟩).setWidth 64 := by
   rw [next_local, h]
   exact offset_index a ⟨i.val+1,by omega⟩
 
-theorem next_arguments (s : MachineState) (i : Fin 9) :
+theorem next_arguments (s : MachineState) (i : Fin 7) :
     let t := (ShrincsSignForsSecretStore.frame ⟨i.val,by omega⟩).toState s
     t.getReg .x10 = t.getReg .x8 ∧ t.getReg .x11 = t.getReg .x9 ∧
       t.getReg .x13 = ((t.getReg .x27).setWidth 32).signExtend 64 ^^^ 1 := by

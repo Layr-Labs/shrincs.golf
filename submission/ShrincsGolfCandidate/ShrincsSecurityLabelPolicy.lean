@@ -26,7 +26,7 @@ abbrev Table := Source → Node
 def digit (g : Table) (l : Fin 5) (t : BitVec 36) (k : BitVec 9) (i : Fin 35) := chainStepsCore ShrincsSha2.primitives.core (g (inputLabel l t k)) i.val
 
 def Allowed (history : List Parts) (g : Table) : Source → Prop
-  | .inl (.forest t k x) => ∃ p ∈ history, ∃ i : Fin 10, forestSecret p i = .inl (.forest t k x)
+  | .inl (.forest t k x) => ∃ p ∈ history, ∃ i : Fin 8, forestSecret p i = .inl (.forest t k x)
   | .inl (.wots l t k i) => digit g l t k i = 0
   | .inr (.chain l t k i j) => digit g l t k i ≤ j.val+1
   | .inr _ => True
@@ -40,9 +40,9 @@ theorem closed (history : List Parts) (g : Table) (v : Site) (parents : ∀ u �
       have e := parents (.inr (.chain l t k i a)) (by simp [inputs,h,a]); change digit g l t k i ≤ j.val-1+1 at e; change digit g l t k i ≤ j.val+1; omega
   | wots | xmss | forest | roots => trivial
 
-theorem forest_secret (history : List Parts) (g : Table) (p : Parts) (hp : p ∈ history) (i : Fin 10) : Allowed history g (forestSecret p i) := ⟨p,hp,i,rfl⟩
+theorem forest_secret (history : List Parts) (g : Table) (p : Parts) (hp : p ∈ history) (i : Fin 8) : Allowed history g (forestSecret p i) := ⟨p,hp,i,rfl⟩
 
-theorem forest_sibling (history : List Parts) (g : Table) (p : Parts) (i : Fin 10) (h : Fin 13) : Allowed history g (forestSibling p i h) := trivial
+theorem forest_sibling (history : List Parts) (g : Table) (p : Parts) (i : Fin 8) (h : Fin 16) : Allowed history g (forestSibling p i h) := trivial
 
 theorem xmss_sibling (history : List Parts) (g : Table) (pos : Pos) (h : Fin 9) : Allowed history g (xmssSibling pos h) := by
   cases h with | mk h bh => cases h <;> trivial

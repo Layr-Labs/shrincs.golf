@@ -15,7 +15,7 @@ abbrev History := List Fields
 
 def atPosition (history : History) (p : Position) : History := history.filter (fun row => row.1 == p)
 
-def revealed (history : History) (p : Position) (i : Fin 10) : Finset (BitVec 13) :=
+def revealed (history : History) (p : Position) (i : Fin 8) : Finset (BitVec 16) :=
   ((atPosition history p).map (fun row => row.2 i)).toFinset
 
 def covered (history : History) (fields : Fields) : Prop := ∀ i, fields.2 i ∈ revealed history fields.1 i
@@ -30,16 +30,16 @@ theorem covers_card (history : History) (p : Position) :
 
 /-- Repeats only decrease the number of exposed leaves per tree. -/
 theorem covers_card_le (history : History) (p : Position) :
-    (∏ i, (revealed history p i).card) ≤ (atPosition history p).length ^ 10 := by
-  have h (i : Fin 10) : (revealed history p i).card ≤ (atPosition history p).length := by
+    (∏ i, (revealed history p i).card) ≤ (atPosition history p).length ^ 8 := by
+  have h (i : Fin 8) : (revealed history p i).card ≤ (atPosition history p).length := by
     simpa [revealed] using (List.toFinset_card_le ((atPosition history p).map (fun row => row.2 i)))
-  simpa using Finset.prod_le_prod' (s := (Finset.univ : Finset (Fin 10))) (fun i _ => h i)
+  simpa using Finset.prod_le_prod' (s := (Finset.univ : Finset (Fin 8))) (fun i _ => h i)
 
 /-- Probability of a reusable tuple under one uniform 256-bit digest, allowing
 the tuple's ten coordinates to come from different signatures at that address. -/
 theorem digest_probability (history : History) :
     Pr[fun a => covered history (parse a) | ($ᵗ BitVec 256)] =
-      (∑ p : Position, ((∏ i, (revealed history p i).card) : ENNReal)) / 2^175 := by
+      (∑ p : Position, ((∏ i, (revealed history p i).card) : ENNReal)) / 2^173 := by
   classical
   have hf : Pr[fun a => covered history (parse a) | ($ᵗ BitVec 256)] = Pr[covered history | ($ᵗ Fields)] := by
     trans Pr[covered history | parse <$> ($ᵗ BitVec 256)]
@@ -65,7 +65,7 @@ theorem digest_probability (history : History) :
 actual bucket occupancies to the tenth power, the moment used in the candidate bound. -/
 theorem digest_probability_le (history : History) :
     Pr[fun a => covered history (parse a) | ($ᵗ BitVec 256)] ≤
-      (∑ p : Position, (((atPosition history p).length : ENNReal) ^ 10)) / 2^175 := by
+      (∑ p : Position, (((atPosition history p).length : ENNReal) ^ 8)) / 2^173 := by
   rw [digest_probability]
   simp only [div_eq_mul_inv]
   apply mul_le_mul' _ le_rfl

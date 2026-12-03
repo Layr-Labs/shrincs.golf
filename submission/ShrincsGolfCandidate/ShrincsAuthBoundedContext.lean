@@ -14,10 +14,10 @@ set_option maxHeartbeats 2000000
 
 theorem packed_address (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
     (kind : BitVec 3) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 17)
-    (hz : s.getMem 16776120#64 = layer.setWidth 64)
-    (ht : s.getMem 16776128#64 = tree.setWidth 64)
-    (hy : ((s.getMem 16776136#64).setWidth 32).setWidth 64 = kind.setWidth 64)
-    (hl : (s.getMem 16776136#64 >>> 32) = leaf.setWidth 64)
+    (hz : s.getMem 16776016#64 = layer.setWidth 64)
+    (ht : s.getMem 16776024#64 = tree.setWidth 64)
+    (hy : s.getMem 16776032#64 = kind.setWidth 64)
+    (hl : s.getMem 16776040#64 = leaf.setWidth 64)
     (hh : s.getReg .x23 = height.setWidth 64)
     (hi : s.getMem 16776112#64 = index.setWidth 64) :
     packedAddress s = addressBits layer tree kind leaf height index := by
@@ -33,10 +33,10 @@ theorem packed_address (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
 theorem typed_query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
     (kind : BitVec 3) (leaf : BitVec 9) (height : BitVec 6) (index : BitVec 17)
     (left right : Bytes 16)
-    (hz : s.getMem 16776120#64 = layer.setWidth 64)
-    (ht : s.getMem 16776128#64 = tree.setWidth 64)
-    (hy : ((s.getMem 16776136#64).setWidth 32).setWidth 64 = kind.setWidth 64)
-    (hl : (s.getMem 16776136#64 >>> 32) = leaf.setWidth 64)
+    (hz : s.getMem 16776016#64 = layer.setWidth 64)
+    (ht : s.getMem 16776024#64 = tree.setWidth 64)
+    (hy : s.getMem 16776032#64 = kind.setWidth 64)
+    (hl : s.getMem 16776040#64 = leaf.setWidth 64)
     (hh : s.getReg .x23 = height.setWidth 64)
     (hi : s.getMem 16776112#64 = index.setWidth 64)
     (hp : pairBytes s = right ++ left) :
@@ -49,10 +49,10 @@ theorem typed_query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
 
 structure Parameters (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
     (kind : BitVec 3) (leaf : BitVec 9) : Prop where
-  layerField : s.getMem 16776120#64 = layer.setWidth 64
-  treeField : s.getMem 16776128#64 = tree.setWidth 64
-  typeField : ((s.getMem 16776136#64).setWidth 32).setWidth 64 = kind.setWidth 64
-  leafField : (s.getMem 16776136#64 >>> 32) = leaf.setWidth 64
+  layerField : s.getMem 16776016#64 = layer.setWidth 64
+  treeField : s.getMem 16776024#64 = tree.setWidth 64
+  typeField : s.getMem 16776032#64 = kind.setWidth 64
+  leafField : s.getMem 16776040#64 = leaf.setWidth 64
 
 theorem parameters_next (s : MachineState) (answer : BitVec 256) (layer : BitVec 3)
     (tree : BitVec 36) (kind : BitVec 3) (leaf : BitVec 9)
@@ -62,12 +62,10 @@ theorem parameters_next (s : MachineState) (answer : BitVec 256) (layer : BitVec
   have h2 := ShrincsForsAuthSaved.iteration_saved s answer ⟨2, by decide⟩
   have h3 := ShrincsForsAuthSaved.iteration_saved s answer ⟨3, by decide⟩
   have h4 := ShrincsForsAuthSaved.iteration_saved s answer ⟨4, by decide⟩
-  change (afterIteration s answer).getMem 16776120#64 = s.getMem 16776120#64 at h1
-  change (afterIteration s answer).getMem 16776128#64 = s.getMem 16776128#64 at h2
-  change (afterIteration s answer).getMem 16776136#64 = s.getMem 16776136#64 at h3
-  replace h3 := congrArg (fun w : BitVec 64 => (w.setWidth 32).setWidth 64) h3
-  change (afterIteration s answer).getMem 16776136#64 = s.getMem 16776136#64 at h4
-  replace h4 := congrArg (fun w : BitVec 64 => w >>> 32) h4
+  change (afterIteration s answer).getMem 16776016#64 = s.getMem 16776016#64 at h1
+  change (afterIteration s answer).getMem 16776024#64 = s.getMem 16776024#64 at h2
+  change (afterIteration s answer).getMem 16776032#64 = s.getMem 16776032#64 at h3
+  change (afterIteration s answer).getMem 16776040#64 = s.getMem 16776040#64 at h4
   exact ⟨h1.trans h.layerField, h2.trans h.treeField, h3.trans h.typeField, h4.trans h.leafField⟩
 
 theorem selected_query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
@@ -83,12 +81,10 @@ theorem selected_query (s : MachineState) (layer : BitVec 3) (tree : BitVec 36)
   have h2 := ShrincsForsAuthSaved.selected_saved s ⟨2, by decide⟩
   have h3 := ShrincsForsAuthSaved.selected_saved s ⟨3, by decide⟩
   have h4 := ShrincsForsAuthSaved.selected_saved s ⟨4, by decide⟩
-  change (selected s).getMem 16776120#64 = s.getMem 16776120#64 at h1
-  change (selected s).getMem 16776128#64 = s.getMem 16776128#64 at h2
-  change (selected s).getMem 16776136#64 = s.getMem 16776136#64 at h3
-  replace h3 := congrArg (fun w : BitVec 64 => (w.setWidth 32).setWidth 64) h3
-  change (selected s).getMem 16776136#64 = s.getMem 16776136#64 at h4
-  replace h4 := congrArg (fun w : BitVec 64 => w >>> 32) h4
+  change (selected s).getMem 16776016#64 = s.getMem 16776016#64 at h1
+  change (selected s).getMem 16776024#64 = s.getMem 16776024#64 at h2
+  change (selected s).getMem 16776032#64 = s.getMem 16776032#64 at h3
+  change (selected s).getMem 16776040#64 = s.getMem 16776040#64 at h4
   exact typed_query (selected s) layer tree kind leaf height index left right
     (h1.trans h.layerField) (h2.trans h.treeField) (h3.trans h.typeField) (h4.trans h.leafField)
     ((ShrincsForsAuthContext.selected_height s).trans hh)

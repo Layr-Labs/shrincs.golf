@@ -14,8 +14,8 @@ def frame (hash : Hash) (a : Adrs) (xs : List Node) : Query :=
 def Reached (hash : Hash) (p : Parts) (f : FSig hash) (s : HSig hash) (q : Query) : Prop :=
   let start := forestKey hash p f
   q = frame hash (forsPkAdrs p.forsAdrs) (ShrincsForsSecurity.recoveredRoots (rawPrimitives hash) pub p.forsAdrs p.md.toList f).toList ∨
-  (∃ i : Fin 10, q = frame hash (forsNodeAdrs p.forsAdrs 0 (ShrincsForsSecurity.index (p:=ShrincsSha2.params) p.md.toList i)) [f[i.val].sk]) ∨
-  (∃ i : Fin 10, ∃ c ∈ ShrincsSecurityForsEndpoint.pathCalls (rawPrimitives hash) pub p.forsAdrs p.md.toList f i,
+  (∃ i : Fin 8, q = frame hash (forsNodeAdrs p.forsAdrs 0 (ShrincsForsSecurity.index (p:=ShrincsSha2.params) p.md.toList i)) [f[i.val].sk]) ∨
+  (∃ i : Fin 8, ∃ c ∈ ShrincsSecurityForsEndpoint.pathCalls (rawPrimitives hash) pub p.forsAdrs p.md.toList f i,
     q = frame hash (forsNodeAdrs p.forsAdrs c.height c.index) [c.left,c.right]) ∨
   ∃ t ∈ trajectory hash p start s, let a := wotsLeafAdrs t.pos.toAdrs t.pos.leaf.val
     q = frame hash (wotsPkAdrs a) (wotsPkFromSigTops (rawPrimitives hash) t.sig.wots t.message pub a).toList ∨

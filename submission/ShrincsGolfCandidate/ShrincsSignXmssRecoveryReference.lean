@@ -14,7 +14,7 @@ set_option maxHeartbeats 1000000
 
 theorem reference_root (hash : Hash) (s : MachineState) (j : Fin 5)
     (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9) (message : ShrincsSha2.Node)
-    (hb : s.getReg .x21 = BitVec.ofNat 64 (2480+704*j.val))
+    (hb : s.getReg .x21 = BitVec.ofNat 64 (2416+704*j.val))
     (hl : s.getReg .x18 = layer.setWidth 64) (ht : s.getReg .x8 = tree.setWidth 64)
     (hk : s.getReg .x9 = leaf.setWidth 64) (hend : Endpoints hash s j layer tree leaf message) :
     ShrincsBytes.unpack (ShrincsForsAuthStep.currentNode (ShrincsSignXmssRecovery.result hash s)) =
@@ -30,7 +30,7 @@ theorem reference_root (hash : Hash) (s : MachineState) (j : Fin 5)
 
 theorem next_message (hash : Hash) (s : MachineState) (j : Fin 5)
     (layer : BitVec 3) (tree : BitVec 36) (leaf : BitVec 9) (message : ShrincsSha2.Node)
-    (hb : s.getReg .x21 = BitVec.ofNat 64 (2480+704*j.val))
+    (hb : s.getReg .x21 = BitVec.ofNat 64 (2416+704*j.val))
     (hl : s.getReg .x18 = layer.setWidth 64) (ht : s.getReg .x8 = tree.setWidth 64)
     (hk : s.getReg .x9 = leaf.setWidth 64) (hend : Endpoints hash s j layer tree leaf message) :
     ShrincsBytes.unpack (ShrincsSignForsCompressionMessage.message

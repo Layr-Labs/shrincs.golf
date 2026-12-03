@@ -8,72 +8,72 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 200000
 
-def returned (hash : Hash) (s : MachineState) (i : Fin 10) : MachineState :=
+def returned (hash : Hash) (s : MachineState) (i : Fin 8) : MachineState :=
   epilogue.res.toState (trace hash s i).state
 
-def next (hash : Hash) (s : MachineState) (i : Fin 10) : MachineState :=
+def next (hash : Hash) (s : MachineState) (i : Fin 8) : MachineState :=
   ShrincsForsStoreAdvance.advanced (returned hash s i)
 
-theorem returned_pc (hash : Hash) (s : MachineState) (i : Fin 10) :
-    (returned hash s i).pc = 4588 :=
-  ShrincsForsAuthCaller.caller_pc hash (start hash s i) (256+224*i.val)
+theorem returned_pc (hash : Hash) (s : MachineState) (i : Fin 8) :
+    (returned hash s i).pc = 4712 :=
+  ShrincsForsAuthCaller.caller_pc hash (start hash s i) (256+272*i.val)
     (start_pointer hash s i) rfl
 
-theorem returned_register (hash : Hash) (s : MachineState) (i : Fin 10) (r : Fin 13) :
+theorem returned_register (hash : Hash) (s : MachineState) (i : Fin 8) (r : Fin 13) :
     (returned hash s i).getReg (savedReg r) = (start hash s i).getReg (savedReg r) :=
-  ShrincsForsAuthCaller.caller_registers hash (start hash s i) (256+224*i.val)
+  ShrincsForsAuthCaller.caller_registers hash (start hash s i) (256+272*i.val)
     (start_pointer hash s i) r
 
-theorem returned_pointer (hash : Hash) (s : MachineState) (i : Fin 10) :
+theorem returned_pointer (hash : Hash) (s : MachineState) (i : Fin 8) :
     (returned hash s i).getReg .x22 = s.getReg .x22 := by
   have h := returned_register hash s i ⟨5, by decide⟩
   change (returned hash s i).getReg .x22 = (start hash s i).getReg .x22 at h
   rw [h]
   fin_cases i <;> rfl
 
-theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 10)
+theorem execute_iteration (hash : Hash) (s : MachineState) (i : Fin 8)
     (hp : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+14464)
-      ((ShrincsForsLeafCall.entry i).toState s 4496)) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+17768)
+      ((ShrincsForsLeafCall.entry i).toState s 4620)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-        (fuel+14248-(trace hash s i).steps) (next hash s i))).charge
-        ((trace hash s i).cycles+515) 14 := by
-  rw [show fuel+14464 = (fuel+7)+14457 by omega, execute_tree]
+        (fuel+17536-(trace hash s i).steps) (next hash s i))).charge
+        ((trace hash s i).cycles+531) 17 := by
+  rw [show fuel+17768 = (fuel+7)+17761 by omega, execute_tree]
   have ht := (tree_bounds hash s i).1
-  have hf : fuel+7+14248-(trace hash s i).steps =
-      (fuel+14248-(trace hash s i).steps)+7 := by omega
+  have hf : fuel+7+17536-(trace hash s i).steps =
+      (fuel+17536-(trace hash s i).steps)+7 := by omega
   change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
-    (fuel+7+14248-(trace hash s i).steps) (returned hash s i))).charge
-    ((trace hash s i).cycles+508) 14 = _
+    (fuel+7+17536-(trace hash s i).steps) (returned hash s i))).charge
+    ((trace hash s i).cycles+524) 17 = _
   rw [hf, ShrincsForsStoreAdvance.execute_store_advance (returned hash s i)
     (returned_pc hash s i) i ((returned_pointer hash s i).trans hp), evalWithAnswerFn_map,
     charge_charge]
-  rw [show (trace hash s i).cycles+508+7 = (trace hash s i).cycles+515 by omega]
+  rw [show (trace hash s i).cycles+524+7 = (trace hash s i).cycles+531 by omega]
   rfl
 
-theorem iteration_bounds (hash : Hash) (s : MachineState) (i : Fin 10) :
-    (trace hash s i).steps+216 ≤ 14480 ∧
-    (trace hash s i).cycles+515 ≤ 18666 := by
+theorem iteration_bounds (hash : Hash) (s : MachineState) (i : Fin 8) :
+    (trace hash s i).steps+232 ≤ 17768 ∧
+    (trace hash s i).cycles+531 ≤ 22851 := by
   have h := tree_bounds hash s i
   exact ⟨by omega, by omega⟩
 
-theorem returned_counter (hash : Hash) (s : MachineState) (i : Fin 10) :
+theorem returned_counter (hash : Hash) (s : MachineState) (i : Fin 8) :
     (returned hash s i).getReg .x21 = BitVec.ofNat 64 (4*i.val) := by
   have h := returned_register hash s i ⟨6, by decide⟩
   change (returned hash s i).getReg .x21 = (start hash s i).getReg .x21 at h
   rw [h]
   fin_cases i <;> rfl
 
-theorem returned_limit (hash : Hash) (s : MachineState) (i : Fin 10) :
+theorem returned_limit (hash : Hash) (s : MachineState) (i : Fin 8) :
     (returned hash s i).getReg .x26 = s.getReg .x26 := by
   have h := returned_register hash s i ⟨1, by decide⟩
   change (returned hash s i).getReg .x26 = (start hash s i).getReg .x26 at h
   rw [h]
   fin_cases i <;> rfl
 
-theorem next_pc (hash : Hash) (s : MachineState) (i : Fin 10)
-    (hend : s.getReg .x26 = 40) :
-    (next hash s i).pc = if i.val = 9 then 4616 else 4496 :=
+theorem next_pc (hash : Hash) (s : MachineState) (i : Fin 8)
+    (hend : s.getReg .x26 = 32) :
+    (next hash s i).pc = if i.val = 7 then 4740 else 4620 :=
   ShrincsForsStoreAdvance.next_pc (returned hash s i) i (returned_counter hash s i)
     ((returned_limit hash s i).trans hend)
 
@@ -81,7 +81,7 @@ private theorem advanced_memory (s : MachineState) (addr : Word) :
     (ShrincsForsStoreAdvance.advanced s).getMem addr =
       (ShrincsForsStoreAdvance.stored s).getMem addr := rfl
 
-theorem next_root (hash : Hash) (s : MachineState) (i : Fin 10)
+theorem next_root (hash : Hash) (s : MachineState) (i : Fin 8)
     (hp : s.getReg .x22 = BitVec.ofNat 64 (16776431+16*i.val)) :
     (next hash s i).getMem (BitVec.ofNat 64 (16776424+16*i.val+8)) ++
       (next hash s i).getMem (BitVec.ofNat 64 (16776424+16*i.val)) =

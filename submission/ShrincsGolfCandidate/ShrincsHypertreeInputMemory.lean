@@ -69,14 +69,14 @@ theorem trace_input (hash : Hash) (s : MachineState) (addr : Word) (ha : addr.to
     (ShrincsHypertreeEntry.trace hash s).state.getMem addr = s.getMem addr :=
   (run_input hash 5 0 _ addr ha).trans (setup_input s addr ha)
 
-theorem recovered_input (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776)
+theorem recovered_input (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5712)
     (addr : Word) (ha : addr.toNat < 6000) :
     (ShrincsVerifyOutput.recovered hash message pk sig).getMem addr =
       (ShrincsLoadedInputs.loaded message pk sig).getMem addr :=
   (trace_input hash _ addr ha).trans
     (ShrincsForsInputMemory.result_loaded_input hash message pk sig addr ha)
 
-theorem stored_root (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
+theorem stored_root (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5712) :
     ShrincsVerifyOutput.storedRoot (ShrincsVerifyOutput.recovered hash message pk sig) = pk := by
   unfold ShrincsVerifyOutput.storedRoot
   rw [recovered_input hash message pk sig 168 (by decide),
@@ -91,7 +91,7 @@ theorem stored_root (hash : Hash) (message : Message) (pk : PublicKey) (sig : By
     BitVec.extractLsb'_eq_self]
 
 /-- The compiled verifier compares its recovered root to the supplied public key. -/
-theorem verify_output (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5776) :
+theorem verify_output (hash : Hash) (message : Message) (pk : PublicKey) (sig : Bytes 5712) :
     (evalWithAnswerFn hash (ShrincsMachine.submission.run .verify (message, pk, sig))).output =
       if ShrincsVerifyOutput.computedRoot (ShrincsVerifyOutput.recovered hash message pk sig) = pk
       then some () else none := by

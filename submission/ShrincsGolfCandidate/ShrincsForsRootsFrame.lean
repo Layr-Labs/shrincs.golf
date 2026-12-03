@@ -22,8 +22,8 @@ def packedAddress (s : MachineState) : Bytes 10 :=
     (high32 (s.getMem 16777088#64) <<< 57))
 
 def rootsQuery (s : MachineState) : Query :=
-  ShrincsOracleWire.encode (n := 186) 0
-    ((s.getMem 16776576#64 ++ s.getMem 16776568#64 ++ s.getMem 16776560#64 ++ s.getMem 16776552#64 ++ s.getMem 16776544#64 ++ s.getMem 16776536#64 ++ s.getMem 16776528#64 ++ s.getMem 16776520#64 ++ s.getMem 16776512#64 ++ s.getMem 16776504#64 ++ s.getMem 16776496#64 ++ s.getMem 16776488#64 ++ s.getMem 16776480#64 ++ s.getMem 16776472#64 ++ s.getMem 16776464#64 ++ s.getMem 16776456#64 ++ s.getMem 16776448#64 ++ s.getMem 16776440#64 ++ s.getMem 16776432#64 ++ s.getMem 16776424#64) ++ packedAddress s ++
+  ShrincsOracleWire.encode (n := 154) 0
+    ((s.getMem 16776544#64 ++ s.getMem 16776536#64 ++ s.getMem 16776528#64 ++ s.getMem 16776520#64 ++ s.getMem 16776512#64 ++ s.getMem 16776504#64 ++ s.getMem 16776496#64 ++ s.getMem 16776488#64 ++ s.getMem 16776480#64 ++ s.getMem 16776472#64 ++ s.getMem 16776464#64 ++ s.getMem 16776456#64 ++ s.getMem 16776448#64 ++ s.getMem 16776440#64 ++ s.getMem 16776432#64 ++ s.getMem 16776424#64) ++ packedAddress s ++
       0x2f2e2d2c2b2a29282726252423222120#128)
 
 shrincs_expr word0 :=

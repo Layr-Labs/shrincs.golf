@@ -13,21 +13,21 @@ set_option linter.constructorNameAsVariable false
 def cap : Nat → Nat
   | 0 => 0
   | 1 => 2^40
-  | 2 => 51539608152
-  | 3 => 536871512
-  | 4 => 4194904
-  | 5 => 26815
-  | 6 => 188
-  | 7 => 22
+  | 2 => 28257035616
+  | 3 => 292122104
+  | 4 => 2249267
+  | 5 => 13973
+  | 6 => 185
+  | 7 => 21
   | 8 => 9
-  | 9 => 6
+  | 9 => 5
   | 10 => 4
   | 11 => 3
-  | 12 | 13 | 14 => 2
-  | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 => 1
+  | 12 | 13 => 2
+  | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 => 1
   | _ => 0
 
-theorem caps_total : ∑ i ∈ Finset.range 22, weight i * cap (i+1) ≤ 4*2^45 := by
+theorem caps_total : ∑ i ∈ Finset.range 22, weight i * cap (i+1) ≤ 2^45 := by
   decide +kernel
 
 private theorem first (n : Nat) (hn : n ≤ 2^40) :

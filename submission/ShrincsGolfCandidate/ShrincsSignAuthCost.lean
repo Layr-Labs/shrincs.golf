@@ -18,7 +18,7 @@ def walk : Nat → MachineState → OracleComp HashSpec Trace
   | n+1, s => do
       let answer ← OracleSpec.query (spec := HashSpec) (ShrincsSignAuthHashFrame.pairQuery (selected s))
       let rest ← walk n (afterIteration s answer)
-      pure ⟨rest.state, 965 + cost s + rest.steps, cost s + 1264 + rest.cycles⟩
+      pure ⟨rest.state, 973 + cost s + rest.steps, cost s + 1272 + rest.cycles⟩
 
 /-- The loop charges exactly one compression per iteration, plus its ordinary work. -/
 theorem run_eq_walk (n fuel : Nat) (s : MachineState) :
@@ -47,11 +47,11 @@ theorem walk_bounds (hash : Hash) (n : Nat) (s : MachineState) :
       exact ⟨by omega, by omega⟩
 
 theorem thirteen_bounds (hash : Hash) (s : MachineState) :
-    (evalWithAnswerFn hash (walk 13 s)).steps ≤ 14261 ∧
-    (evalWithAnswerFn hash (walk 13 s)).cycles ≤ 18148 := walk_bounds hash 13 s
+    (evalWithAnswerFn hash (walk 16 s)).steps ≤ 17552 ∧
+    (evalWithAnswerFn hash (walk 16 s)).cycles ≤ 22336 := walk_bounds hash 16 s
 
 theorem walk_invariant (hash : Hash) (n base level : Nat) (s : MachineState)
-    (hlen : level+n ≤ 13) (h : ShrincsSignAuthInvariant.Invariant base level s) :
+    (hlen : level+n ≤ 16) (h : ShrincsSignAuthInvariant.Invariant base level s) :
     ShrincsSignAuthInvariant.Invariant base (level+n)
       (evalWithAnswerFn hash (walk n s)).state := by
   induction n generalizing level s with
@@ -67,19 +67,19 @@ theorem walk_invariant (hash : Hash) (n base level : Nat) (s : MachineState)
 /-- All thirteen compiled iterations, with their total charges separated from
 an arbitrary continuation at the authentication-loop exit. -/
 theorem execute_thirteen_trace (fuel base : Nat) (s : MachineState)
-    (hfuel : 14261 ≤ fuel) (hsize : base+208 ≤ 6000) (halign : base % 8 = 0)
+    (hfuel : 17552 ≤ fuel) (hsize : base+256 ≤ 6000) (halign : base % 8 = 0)
     (hinv : ShrincsSignAuthInvariant.Invariant base 0 s) :
     execute ShrincsMachine.signImage fuel s = (do
-      let t ← walk 13 s
-      (fun r : Execution => r.charge t.cycles 13) <$>
+      let t ← walk 16 s
+      (fun r : Execution => r.charge t.cycles 16) <$>
         execute ShrincsMachine.signImage (fuel-t.steps) t.state) := by
   rw [execute_thirteen fuel base s hfuel hsize halign hinv, run_eq_walk]
 
 theorem thirteen_trace_exit (hash : Hash) (base : Nat) (s : MachineState)
     (hinv : ShrincsSignAuthInvariant.Invariant base 0 s) :
-    (evalWithAnswerFn hash (walk 13 s)).state.pc = 7144 :=
+    (evalWithAnswerFn hash (walk 16 s)).state.pc = 7948 :=
   (ShrincsSignAuthInvariant.finished base _
-    (walk_invariant hash 13 base 0 s (by decide) hinv)).1
+    (walk_invariant hash 16 base 0 s (by decide) hinv)).1
 
 end ShrincsGolfCandidate.ShrincsSignAuthCost
 #print axioms ShrincsGolfCandidate.ShrincsSignAuthCost.run_eq_walk

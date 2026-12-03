@@ -14,7 +14,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-def slot (j : Fin 5) (k : Nat) : Nat := 3040+704*j.val+16*k
+def slot (j : Fin 5) (k : Nat) : Nat := 2976+704*j.val+16*k
 
 theorem word (j : Fin 5) (k : Fin 9) (s : MachineState) (i : Fin 2) :
     ((frame j k).toState s).getMem (BitVec.ofNat 64 (slot j k.val+8*i.val)) = s.getReg (valueReg i) := by

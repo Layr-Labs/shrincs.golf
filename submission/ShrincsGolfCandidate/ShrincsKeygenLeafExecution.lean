@@ -7,13 +7,13 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 300000
 
-shrincs_block setup := pathRun {} ShrincsMachine.keygenImage 4320 30 4136
+shrincs_block setup := pathRun {} ShrincsMachine.keygenImage 4344 30 4160
   (ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩)
 
 theorem setup_steps (s : MachineState) :
-    Steps ShrincsMachine.keygenImage ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4136)
+    Steps ShrincsMachine.keygenImage ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4160)
       18 18 (setup.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.keygenImage 4320 s _ _ _ _ setup
+  (pathRun_sound {} ShrincsMachine.keygenImage 4344 s _ _ _ _ setup
     (by simp [setup.res, Oblig.holds])).1
 
 theorem initialized (s : MachineState) : ShrincsKeygenIteration.Invariant 0 (setup.res.toState s) :=
@@ -23,21 +23,21 @@ def chains (hash : Hash) (s : MachineState) : MachineState :=
   ShrincsKeygenOuterLoop.run hash 35 0 (setup.res.toState s)
 
 def callEntry : SymState := { SymState.init with regs := RegFile.init.set .x2 (.c 16770000) }
-shrincs_block callCompress := pathRun {} ShrincsMachine.keygenImage 4564 20 4468 callEntry
+shrincs_block callCompress := pathRun {} ShrincsMachine.keygenImage 4588 20 4492 callEntry
 
 theorem call_steps (s : MachineState) :
-    Steps ShrincsMachine.keygenImage (callEntry.toState s 4468) 13 13 (callCompress.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.keygenImage 4564 s _ _ _ _ callCompress
+    Steps ShrincsMachine.keygenImage (callEntry.toState s 4492) 13 13 (callCompress.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.keygenImage 4588 s _ _ _ _ callCompress
     (by simp [callCompress.res, Oblig.holds])).1
 
-private theorem call_entry_eq (s : MachineState) (hp : s.pc = 4468) (hsp : s.getReg .x2 = 16770000) :
-    callEntry.toState s 4468 = s := by
+private theorem call_entry_eq (s : MachineState) (hp : s.pc = 4492) (hsp : s.getReg .x2 = 16770000) :
+    callEntry.toState s 4492 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
 theorem helper_entry (s : MachineState) :
-    ShrincsKeygenCompressHelper.helperEntry.toState (callCompress.res.toState s) 4564 =
+    ShrincsKeygenCompressHelper.helperEntry.toState (callCompress.res.toState s) 4588 =
       callCompress.res.toState s := by
   apply MachineState.ext' <;> try rfl
   funext r; cases r <;> rfl
@@ -49,7 +49,7 @@ def compressResult (hash : Hash) (s : MachineState) : MachineState :=
   ShrincsKeygenCompressHelper.returned (callCompress.res.toState s) (compressAnswer hash s)
 def compressed (hash : Hash) (s : MachineState) : MachineState := compressResult hash (chains hash s)
 
-theorem execute_compress (hash : Hash) (s : MachineState) (hp : s.pc = 4468)
+theorem execute_compress (hash : Hash) (s : MachineState) (hp : s.pc = 4492)
     (hsp : s.getReg .x2 = 16770000) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+3110) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (compressResult hash s))).charge 6109 10 := by
@@ -61,7 +61,7 @@ theorem execute_compress (hash : Hash) (s : MachineState) (hp : s.pc = 4468)
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map, charge_charge]
   rfl
 
-theorem chains_pc (hash : Hash) (s : MachineState) : (chains hash s).pc = 4468 :=
+theorem chains_pc (hash : Hash) (s : MachineState) : (chains hash s).pc = 4492 :=
   ShrincsKeygenOuterLoop.exit_pc hash 35 0 _ (by decide) (by decide)
 
 theorem chains_stack (hash : Hash) (s : MachineState) : (chains hash s).getReg .x2 = 16770000 :=
@@ -69,7 +69,7 @@ theorem chains_stack (hash : Hash) (s : MachineState) : (chains hash s).getReg .
 
 theorem execute_compressed (hash : Hash) (s : MachineState) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+102423)
-      ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4136)) =
+      ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4160)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (compressed hash s))).charge 272862 570 := by
   unfold compressed
   rw [show fuel+102423 = ((fuel+3110)+99295)+18 by omega, (setup_steps s).execute,
@@ -79,14 +79,14 @@ theorem execute_compressed (hash : Hash) (s : MachineState) (fuel : Nat) :
   rw [execute_compress hash (chains hash s) (chains_pc hash s) (chains_stack hash s) fuel,
     charge_charge, charge_charge]
 
-def epilogueCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 106 |>.take 11
-shrincs_block epilogue := symRun {} epilogueCode 4520 11
+def epilogueCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 112 |>.take 11
+shrincs_block epilogue := symRun {} epilogueCode 4544 11
 
-private theorem epilogue_code : CodeAt ShrincsMachine.keygenImage 4520 epilogueCode := by
+private theorem epilogue_code : CodeAt ShrincsMachine.keygenImage 4544 epilogueCode := by
   unfold CodeAt epilogueCode
   decide
 
-theorem epilogue_steps (s : MachineState) (hp : s.pc = 4520) (hsp : s.getReg .x2 = 16770000) :
+theorem epilogue_steps (s : MachineState) (hp : s.pc = 4544) (hsp : s.getReg .x2 = 16770000) :
     Steps ShrincsMachine.keygenImage s 11 11 (epilogue.res.toState s) := by
   apply symRun_sound epilogue epilogue_code s hp
   simp [Result.obligs, Oblig.all_iff, epilogue.res, Oblig.holds, Addr.eval,
@@ -97,7 +97,7 @@ def result (hash : Hash) (s : MachineState) : MachineState :=
 
 theorem execute_leaf (hash : Hash) (s : MachineState) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+102434)
-      ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4136)) =
+      ((ShrincsKeygenEntry.nodeEntry ⟨0, by decide⟩).toState s 4160)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash s))).charge 272873 570 := by
   rw [show fuel+102434 = (fuel+11)+102423 by omega, execute_compressed hash s (fuel+11),
     (epilogue_steps (compressed hash s) rfl rfl).execute fuel, evalWithAnswerFn_map, charge_charge]

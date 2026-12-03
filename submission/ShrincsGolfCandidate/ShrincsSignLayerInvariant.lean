@@ -17,16 +17,17 @@ structure Context (layer : Fin 5) (s : MachineState) : Prop where
   heightLimit : s.getReg .x24 = 9
   wotsLimit : s.getReg .x26 = 35
   chainLimit : s.getReg .x27 = 15
-  signatureSlot : s.getMem 16776168 = BitVec.ofNat 64 (2256+704*layer.val)
-  pathSlot : s.getMem 16776144 = BitVec.ofNat 64 (3047+704*layer.val)
+  signatureSlot : s.getMem 16776168 = BitVec.ofNat 64 (2192+704*layer.val)
+  pathSlot : s.getMem 16776144 = BitVec.ofNat 64 (2983+704*layer.val)
+  returnSlot : s.getMem 16777208 = 4104
 
 structure Invariant (layer : Fin 5) (s : MachineState) : Prop extends Context layer s where
   siblings : ShrincsSignXmssSiblingIteration.Invariant layer 0 s
   decoderEnd : s.getReg .x20 = 16776457
 
 structure Signed (layer : Fin 5) (s : MachineState) : Prop extends Context layer s where
-  pointer : s.getReg .x21 = BitVec.ofNat 64 (2480+704*layer.val)
-  pc : s.pc = 5576
+  pointer : s.getReg .x21 = BitVec.ofNat 64 (2416+704*layer.val)
+  pc : s.pc = 5684
 
 def reg (r : Fin 5) : Reg :=
   match r.val with
@@ -41,7 +42,7 @@ theorem transfer (layer : Fin 5) (s t : MachineState) (hs : Context layer s)
     (hm : ∀ i : Fin 3, t.getMem (slot i) = s.getMem (slot i)) : Context layer t :=
   ⟨hsp, (hr 0).trans hs.layerIndex, (hr 1).trans hs.base,
     (hr 2).trans hs.heightLimit, (hr 3).trans hs.wotsLimit, (hr 4).trans hs.chainLimit,
-    (hm 0).trans hs.signatureSlot, (hm 1).trans hs.pathSlot⟩
+    (hm 0).trans hs.signatureSlot, (hm 1).trans hs.pathSlot, (hm 2).trans hs.returnSlot⟩
 
 def wotsReg (r : Fin 5) : Fin 9 :=
   match r.val with | 0 => 2 | 1 => 5 | 2 => 6 | 3 => 7 | _ => 8
@@ -80,7 +81,7 @@ theorem decode (layer : Fin 5) (s : MachineState) (hs : Context layer s) :
   · exact decode_memory s
 
 theorem decode_pointer (layer : Fin 5) (s : MachineState) (hs : Context layer s) :
-    (ShrincsSignWotsDecode.prepare.res.toState s).getReg .x21 = BitVec.ofNat 64 (2480+704*layer.val) := by
+    (ShrincsSignWotsDecode.prepare.res.toState s).getReg .x21 = BitVec.ofNat 64 (2416+704*layer.val) := by
   change s.getMem 16776168+224 = _
   rw [hs.signatureSlot]
   fin_cases layer <;> rfl
@@ -107,7 +108,7 @@ theorem recovery_decode (layer : Fin 5) (s : MachineState) (hs : Context layer s
   · exact recovery_decode_memory s
 
 theorem recovery_prepared (layer : Fin 5) (s : MachineState) (hs : Context layer s)
-    (hp : s.getReg .x21 = BitVec.ofNat 64 (2480+704*layer.val)) :
+    (hp : s.getReg .x21 = BitVec.ofNat 64 (2416+704*layer.val)) :
     ShrincsSignWotsRecoveryInvariant.Invariant 0 (ShrincsSignWotsRecoveryDecode.prepare.res.toState s) := by
   refine ⟨rfl,rfl,hs.base,hs.wotsLimit,hs.chainLimit,?_,?_,ShrincsSignWotsRecoveryChecksumDigits.all_digits_bound s⟩
   · change (s.getReg .x21).toNat+560 ≤ 6000
@@ -125,7 +126,7 @@ theorem recovery (hash : Hash) (layer : Fin 5) (s : MachineState) (hs : Context 
     exact ShrincsSignWotsLoopPreserved.recovery_memory hash 35 0 s (by decide) hi (slot i) (by fin_cases i <;> decide)
 
 theorem root (hash : Hash) (layer : Fin 5) (s : MachineState) (hs : Context layer s)
-    (hp : s.getReg .x21 = BitVec.ofNat 64 (2480+704*layer.val)) :
+    (hp : s.getReg .x21 = BitVec.ofNat 64 (2416+704*layer.val)) :
     Context layer (ShrincsSignXmssRecovery.result hash s) := by
   apply transfer layer s _ hs (ShrincsSignXmssRecovery.result_stack hash s layer hp)
   · intro r

@@ -22,7 +22,7 @@ theorem signature_eq (k : Fin 4) (s : MachineState) (hs : Signed (current k) s) 
   apply congrArg Vector.ofFn
   funext i
   apply congrArg ShrincsBytes.unpack
-  have hp : (prepared k s).getReg .x21 = BitVec.ofNat 64 (2480+704*k.val) := by
+  have hp : (prepared k s).getReg .x21 = BitVec.ofNat 64 (2416+704*k.val) := by
     have hp' : (prepared k s).getReg .x21 = (branched k s).getReg .x21 := rfl
     exact hp'.trans ((ShrincsSignLayerRecovery.branched_pointer k s).trans hs.pointer)
   unfold ShrincsSignWotsRecoveryElementValues.signatureNode ShrincsForsAuthRoot.inputNode

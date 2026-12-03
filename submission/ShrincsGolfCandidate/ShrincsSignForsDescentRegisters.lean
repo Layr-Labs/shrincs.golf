@@ -9,23 +9,23 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-private theorem left_x24 (depth : Fin 13) (height : Fin 12) (s : MachineState) :
+private theorem left_x24 (depth : Fin 16) (height : Fin 15) (s : MachineState) :
     ((ShrincsSignForsDescent.left depth height).toState s).getReg .x24 = s.getReg .x24 := by
   fin_cases depth <;> fin_cases height <;> rfl
 
-private theorem left_x25 (depth : Fin 13) (height : Fin 12) (s : MachineState) :
+private theorem left_x25 (depth : Fin 16) (height : Fin 15) (s : MachineState) :
     ((ShrincsSignForsDescent.left depth height).toState s).getReg .x25 = s.getReg .x25 := by
   fin_cases depth <;> fin_cases height <;> rfl
 
-private theorem left_x26 (depth : Fin 13) (height : Fin 12) (s : MachineState) :
+private theorem left_x26 (depth : Fin 16) (height : Fin 15) (s : MachineState) :
     ((ShrincsSignForsDescent.left depth height).toState s).getReg .x26 = s.getReg .x26 := by
   fin_cases depth <;> fin_cases height <;> rfl
 
-private theorem left_x27 (depth : Fin 13) (height : Fin 12) (s : MachineState) :
+private theorem left_x27 (depth : Fin 16) (height : Fin 15) (s : MachineState) :
     ((ShrincsSignForsDescent.left depth height).toState s).getReg .x27 = s.getReg .x27 := by
   fin_cases depth <;> fin_cases height <;> rfl
 
-theorem preserved (depth : Fin 13) (height : Fin 12) (s : MachineState) (i : Fin 4) :
+theorem preserved (depth : Fin 16) (height : Fin 15) (s : MachineState) (i : Fin 4) :
     ((ShrincsSignForsDescent.left depth height).toState s).getReg (passthroughReg i) =
       s.getReg (passthroughReg i) := by
   fin_cases i

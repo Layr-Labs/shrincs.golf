@@ -11,17 +11,12 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-theorem setup_saved (s : MachineState) (i : Fin 13) (hi : kept i = true) :
+theorem setup_saved (s : MachineState) (i : Fin 13) :
     (ShrincsXmssAuthSetup.setup.res.toState s).getMem (registerSlot i) =
       s.getReg (savedReg i) := by
   have hr : readMem {} ⟨none, registerSlot i⟩ ShrincsXmssAuthSetup.setup.res.st.mem =
-      some (.reg (savedReg i), []) := by
-    fin_cases i <;> first | exact absurd hi (by decide) | rfl
+      some (.reg (savedReg i), []) := by fin_cases i <;> rfl
   exact Result.toState_getMem_of_read ShrincsXmssAuthSetup.setup.res s hr (by simp [Oblig.all])
-
-theorem setup_untouched (s : MachineState) (r : Reg) (hr : ShrincsForsAuthIteration.untouchedReg r) :
-    (ShrincsXmssAuthSetup.setup.res.toState s).getReg r = s.getReg r := by
-  rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl
 
 def completed (hash : Hash) (s : MachineState) : MachineState :=
   (evalWithAnswerFn hash (walk 9 (ShrincsXmssAuthSetup.setup.res.toState s))).state
@@ -33,28 +28,22 @@ theorem completed_invariant (hash : Hash) (s : MachineState) (base : Nat)
 theorem caller_registers (hash : Hash) (s : MachineState) (base : Nat)
     (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (i : Fin 13) :
     (epilogue.res.toState (completed hash s)).getReg (savedReg i) = s.getReg (savedReg i) := by
-  cases hk : kept i
-  · rw [untouched_register _ i hk]
-    have hr := untouched_of_kept i hk
-    unfold completed
-    rw [ShrincsForsAuthCaller.walk_untouched hash 9 _ _ hr]
-    exact setup_untouched s _ hr
-  · rw [restored_register _ (completed_invariant hash s base hptr).stack i hk]
-    change (evalWithAnswerFn hash (walk 9 (ShrincsXmssAuthSetup.setup.res.toState s))).state.getMem
-      (slot ⟨i.val+5, by omega⟩) = _
-    rw [walk_saved]
-    exact setup_saved s i hk
+  rw [restored_register _ (completed_invariant hash s base hptr).stack]
+  change (evalWithAnswerFn hash (walk 9 (ShrincsXmssAuthSetup.setup.res.toState s))).state.getMem
+    (slot ⟨i.val+5, by omega⟩) = _
+  rw [walk_saved]
+  exact setup_saved s i
 
 private theorem returned_pc9 (s : MachineState) (hsp : s.getReg .x2 = 16776000)
-    (hret : s.getMem 16776280#64 = 4780) : (epilogue.res.toState s).pc = 4780 := by
+    (hret : s.getMem 16776280#64 = 4904) : (epilogue.res.toState s).pc = 4904 := by
   simp [Result.toState, SymState.toState, epilogue.res, RegFile.get, E.eval, BinOp.eval, hsp, hret]
 
 theorem caller_pc (hash : Hash) (s : MachineState) (base : Nat)
-    (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hret : s.getReg .x1 = 4780) :
-    (epilogue.res.toState (completed hash s)).pc = 4780 := by
+    (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hret : s.getReg .x1 = 4904) :
+    (epilogue.res.toState (completed hash s)).pc = 4904 := by
   apply returned_pc9 _ (completed_invariant hash s base hptr).stack
   exact (walk_saved hash 9 (ShrincsXmssAuthSetup.setup.res.toState s) ⟨17, by decide⟩).trans
-    ((setup_saved s ⟨12, by decide⟩ rfl).trans hret)
+    ((setup_saved s ⟨12, by decide⟩).trans hret)
 
 end ShrincsGolfCandidate.ShrincsXmssAuthCaller
 #print axioms ShrincsGolfCandidate.ShrincsXmssAuthCaller.caller_registers

@@ -13,8 +13,8 @@ def steps : Nat → Nat | 0 => 1635 | n+1 => 2*steps n+1011
 def cycles : Nat → Nat | 0 => 2233 | n+1 => 2*cycles n+1310
 def blocks : Nat → Nat | 0 => 2 | n+1 => 2*blocks n+1
 
-theorem execute_tree (hash : Hash) (n : Nat) (depth : Fin 13) (hn : depth.val+n ≤ 12)
-    (s : MachineState) (hp : s.pc = 5840)
+theorem execute_tree (hash : Hash) (n : Nat) (depth : Fin 16) (hn : depth.val+n ≤ 15)
+    (s : MachineState) (hp : s.pc = 6000)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack depth))
     (hh : s.getReg .x12 = BitVec.ofNat 64 n) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+steps n) s) =
@@ -25,10 +25,10 @@ theorem execute_tree (hash : Hash) (n : Nat) (depth : Fin 13) (hn : depth.val+n 
     rw [ShrincsSignForsTreeEntry.leaf_entry_eq s depth hp hsp hh] at h
     exact h
   | succ n ih =>
-    have h : n < 12 ∧ depth.val < 12 := by omega
-    let height : Fin 12 := ⟨n,h.1⟩
+    have h : n < 15 ∧ depth.val < 15 := by omega
+    let height : Fin 15 := ⟨n,h.1⟩
     let child := childDepth depth h.2
-    have hcBound : child.val+n ≤ 12 := by dsimp [child, childDepth]; omega
+    have hcBound : child.val+n ≤ 15 := by dsimp [child, childDepth]; omega
     let startLeft := (ShrincsSignForsDescent.left depth height).toState s
     let left := run hash n child startLeft
     let startRight := ShrincsSignForsRightCall.callRight.res.toState left
@@ -39,14 +39,14 @@ theorem execute_tree (hash : Hash) (n : Nat) (depth : Fin 13) (hn : depth.val+n 
       ShrincsSignForsTreeEntry.left_stack depth height h.2 s
     have rsp : startRight.getReg .x2 = BitVec.ofNat 64 (nodeStack child) :=
       (ShrincsSignForsRightCall.child_arguments left).2.2.2.2.2.2.trans hl.sp
-    have lp : left.pc = 5932 := by
+    have lp : left.pc = 6092 := by
       rw [hl.pc, (ShrincsSignForsDescent.child_arguments s depth height).2.2.2.2.2.2.1]
       rfl
     have lh : left.getReg .x20 = BitVec.ofNat 64 n := by
       have hr := hl.registers ⟨3,by decide⟩
       change left.getReg .x20 = startLeft.getReg .x20 at hr
       exact hr.trans (ShrincsSignForsTreeEntry.left_facts depth height s).2
-    have rp : right.pc = 5964 := by
+    have rp : right.pc = 6124 := by
       rw [hr.pc, (ShrincsSignForsRightCall.child_arguments left).2.2.2.2.2.1]
       rfl
     have psp : right.getReg .x2 = BitVec.ofNat 64 (ShrincsSignForsLeaf.stack depth) := by
@@ -78,7 +78,7 @@ theorem execute_tree (hash : Hash) (n : Nat) (depth : Fin 13) (hn : depth.val+n 
     rw [show 23 + (cycles n + (8 + (cycles n + 1279))) = 2*cycles n+1310 by omega,
       show 0 + (blocks n + (0 + (blocks n + 1))) = 2*blocks n+1 by omega]
 
-theorem root_costs : steps 12 = 10837005 ∧ cycles 12 = 14510818 ∧ blocks 12 = 12287 := by
+theorem root_costs : steps 15 = 86703117 ∧ cycles 15 = 116095714 ∧ blocks 15 = 98303 := by
   decide
 
 end ShrincsGolfCandidate.ShrincsSignForsTreeExecution

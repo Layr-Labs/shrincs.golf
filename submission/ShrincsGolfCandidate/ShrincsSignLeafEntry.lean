@@ -8,36 +8,36 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-shrincs_block firstSetup := pathRun {} ShrincsMachine.signImage 6692 40 6488 (entry 0 0)
+shrincs_block firstSetup := pathRun {} ShrincsMachine.signImage 6852 40 6648 (entry 0 0)
 def setup (depth : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.signImage 6692 40 6488 (entry depth 0)).getD firstSetup.res
+  (pathRun {} ShrincsMachine.signImage 6852 40 6648 (entry depth 0)).getD firstSetup.res
 
 theorem setup_computed (depth : Fin 10) :
-    pathRun {} ShrincsMachine.signImage 6692 40 6488 (entry depth 0) = some (setup depth) := by
+    pathRun {} ShrincsMachine.signImage 6852 40 6648 (entry depth 0) = some (setup depth) := by
   fin_cases depth <;> rfl
 
 theorem setup_steps (s : MachineState) (depth : Fin 10) :
-    Steps ShrincsMachine.signImage ((entry depth 0).toState s 6488) 20 20 ((setup depth).toState s) := by
+    Steps ShrincsMachine.signImage ((entry depth 0).toState s 6648) 20 20 ((setup depth).toState s) := by
   fin_cases depth
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6692 s 40 6488 (entry 0 0) (setup 0)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6852 s 40 6648 (entry 0 0) (setup 0)
       (setup_computed 0) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6692 s 40 6488 (entry 1 0) (setup 1)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6852 s 40 6648 (entry 1 0) (setup 1)
       (setup_computed 1) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6692 s 40 6488 (entry 2 0) (setup 2)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6852 s 40 6648 (entry 2 0) (setup 2)
       (setup_computed 2) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6692 s 40 6488 (entry 3 0) (setup 3)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6852 s 40 6648 (entry 3 0) (setup 3)
       (setup_computed 3) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6692 s 40 6488 (entry 4 0) (setup 4)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6852 s 40 6648 (entry 4 0) (setup 4)
       (setup_computed 4) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6692 s 40 6488 (entry 5 0) (setup 5)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6852 s 40 6648 (entry 5 0) (setup 5)
       (setup_computed 5) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6692 s 40 6488 (entry 6 0) (setup 6)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6852 s 40 6648 (entry 6 0) (setup 6)
       (setup_computed 6) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6692 s 40 6488 (entry 7 0) (setup 7)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6852 s 40 6648 (entry 7 0) (setup 7)
       (setup_computed 7) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6692 s 40 6488 (entry 8 0) (setup 8)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6852 s 40 6648 (entry 8 0) (setup 8)
       (setup_computed 8) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6692 s 40 6488 (entry 9 0) (setup 9)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6852 s 40 6648 (entry 9 0) (setup 9)
       (setup_computed 9) ((Oblig.all_iff s []).mp True.intro)).1
 
 theorem initialized (s : MachineState) (depth : Fin 10) :
@@ -51,61 +51,61 @@ theorem initialized (s : MachineState) (depth : Fin 10) :
     ((setup depth).toState s).getReg .x23 = 35 := by
   fin_cases depth <;> exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
-shrincs_block firstCall := pathRun {} ShrincsMachine.signImage 6180 20 6692 (setup 0).st
+shrincs_block firstCall := pathRun {} ShrincsMachine.signImage 6340 20 6852 (setup 0).st
 def callSecret (depth : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.signImage 6180 20 6692 (setup depth).st).getD firstCall.res
+  (pathRun {} ShrincsMachine.signImage 6340 20 6852 (setup depth).st).getD firstCall.res
 
 theorem call_computed (depth : Fin 10) :
-    pathRun {} ShrincsMachine.signImage 6180 20 6692 (setup depth).st = some (callSecret depth) := by
+    pathRun {} ShrincsMachine.signImage 6340 20 6852 (setup depth).st = some (callSecret depth) := by
   fin_cases depth <;> rfl
 
 theorem call_steps (s : MachineState) (depth : Fin 10) :
     Steps ShrincsMachine.signImage ((setup depth).toState s) 12 12 ((callSecret depth).toState s) := by
   fin_cases depth
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6180 s 20 6692 (setup 0).st (callSecret 0)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6340 s 20 6852 (setup 0).st (callSecret 0)
       (call_computed 0) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6180 s 20 6692 (setup 1).st (callSecret 1)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6340 s 20 6852 (setup 1).st (callSecret 1)
       (call_computed 1) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6180 s 20 6692 (setup 2).st (callSecret 2)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6340 s 20 6852 (setup 2).st (callSecret 2)
       (call_computed 2) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6180 s 20 6692 (setup 3).st (callSecret 3)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6340 s 20 6852 (setup 3).st (callSecret 3)
       (call_computed 3) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6180 s 20 6692 (setup 4).st (callSecret 4)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6340 s 20 6852 (setup 4).st (callSecret 4)
       (call_computed 4) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6180 s 20 6692 (setup 5).st (callSecret 5)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6340 s 20 6852 (setup 5).st (callSecret 5)
       (call_computed 5) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6180 s 20 6692 (setup 6).st (callSecret 6)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6340 s 20 6852 (setup 6).st (callSecret 6)
       (call_computed 6) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6180 s 20 6692 (setup 7).st (callSecret 7)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6340 s 20 6852 (setup 7).st (callSecret 7)
       (call_computed 7) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6180 s 20 6692 (setup 8).st (callSecret 8)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6340 s 20 6852 (setup 8).st (callSecret 8)
       (call_computed 8) ((Oblig.all_iff s []).mp True.intro)).1
-  · exact (pathRun_sound {} ShrincsMachine.signImage 6180 s 20 6692 (setup 9).st (callSecret 9)
+  · exact (pathRun_sound {} ShrincsMachine.signImage 6340 s 20 6852 (setup 9).st (callSecret 9)
       (call_computed 9) ((Oblig.all_iff s []).mp True.intro)).1
 
-private theorem helper_entry_eq (s : MachineState) (depth : Fin 10) (hp : s.pc = 6180)
+private theorem helper_entry_eq (s : MachineState) (depth : Fin 10) (hp : s.pc = 6340)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (ShrincsSignSecretHelper.stack depth))
-    (hr : s.getReg .x1 = 6740)
+    (hr : s.getReg .x1 = 6900)
     (ha : s.getReg .x10 = BitVec.ofNat 64 (ShrincsSignSecretHelper.stack depth))
     (hi : s.getReg .x11 = 128) (hn : s.getReg .x12 = 16) (hd : s.getReg .x13 = 1) :
-    (ShrincsSignSecretHelper.entry depth).toState s 6180 = s := by
+    (ShrincsSignSecretHelper.entry depth).toState s 6340 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | exact ha.symm | exact hi.symm | exact hn.symm | exact hd.symm | rfl
   · exact hp.symm
 
 theorem helper_entry (s : MachineState) (depth : Fin 10) :
-    (ShrincsSignSecretHelper.entry depth).toState ((callSecret depth).toState s) 6180 =
+    (ShrincsSignSecretHelper.entry depth).toState ((callSecret depth).toState s) 6340 =
       (callSecret depth).toState s := by
   apply helper_entry_eq <;> fin_cases depth <;> rfl
 
 theorem execute_first_secret (s : MachineState) (depth : Fin 10) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+823) ((entry depth 0).toState s 6488) = (do
+    execute ShrincsMachine.signImage (fuel+823) ((entry depth 0).toState s 6648) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (hashInput ((ShrincsSignSecretHelper.frame depth).toState ((callSecret depth).toState s)))
       (fun r : Execution => r.charge 1122 1) <$>
         execute ShrincsMachine.signImage fuel
           (ShrincsSignSecretHelper.returned depth ((callSecret depth).toState s) answer)) := by
-  have hp : Steps ShrincsMachine.signImage ((entry depth 0).toState s 6488) 32 32
+  have hp : Steps ShrincsMachine.signImage ((entry depth 0).toState s 6648) 32 32
       ((callSecret depth).toState s) := (setup_steps s depth).trans (call_steps s depth)
   have he := ShrincsSignSecretHelper.execute_helper depth ((callSecret depth).toState s) fuel
   rw [helper_entry] at he

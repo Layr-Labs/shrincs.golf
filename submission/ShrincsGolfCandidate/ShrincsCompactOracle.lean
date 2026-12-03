@@ -74,9 +74,9 @@ def verify (publicSeed : ShrincsSha2.Node) (message : LegacyGolf.Message) (root 
 
 /-- Root recomputation is included in this all-response primitive-call bound. -/
 theorem sign_calls (publicSeed : ShrincsSha2.Node) (secret : LegacyGolf.SecretKey) (message : LegacyGolf.Message) :
-    IsTotalQueryBound (sign publicSeed secret message) 1974836 := by
+    IsTotalQueryBound (sign publicSeed secret message) 3301942 := by
   unfold sign
-  apply isTotalQueryBound_bind (n₁ := 287743) (n₂ := 1687093)
+  apply isTotalQueryBound_bind (n₁ := 287743) (n₂ := 3014199)
     (ShrincsFullOracle.candidate1_keygen_calls (ShrincsCompact.secretSeed secret)
       (ShrincsCompact.randomizerSeed secret) publicSeed)
   intro keys

@@ -8,13 +8,13 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def setupCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 661 |>.take 3
-shrincs_block setup := symRun {} setupCode 6740 3
-private theorem setup_code : CodeAt ShrincsMachine.signImage 6740 setupCode := by
+def setupCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 649 |>.take 3
+shrincs_block setup := symRun {} setupCode 6692 3
+private theorem setup_code : CodeAt ShrincsMachine.signImage 6692 setupCode := by
   unfold CodeAt setupCode
   decide
 
-theorem setup_steps (s : MachineState) (depth : Fin 10) (hp : s.pc = 6740)
+theorem setup_steps (s : MachineState) (depth : Fin 10) (hp : s.pc = 6692)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) :
     Steps ShrincsMachine.signImage s 3 3 (setup.res.toState s) := by
   apply symRun_sound setup setup_code s hp
@@ -33,7 +33,7 @@ def result (hash : Hash) (depth : Fin 10) (s : MachineState) : MachineState :=
   ShrincsSignChainLoop.run hash depth 15 0 (chainStart hash depth s)
 
 theorem secret_pc (hash : Hash) (depth : Fin 10) (s : MachineState) :
-    (secretResult hash depth s).pc = 6740 := by
+    (secretResult hash depth s).pc = 6692 := by
   fin_cases depth <;> rfl
 
 theorem secret_stack (hash : Hash) (depth : Fin 10) (s : MachineState) :
@@ -52,26 +52,26 @@ theorem initialized (hash : Hash) (depth : Fin 10) (s : MachineState) (hl : s.ge
   ⟨(h2 _).trans (secret_stack hash depth s), h24 _,
     (h21 _).trans ((secret_limit hash depth s).trans hl)⟩
 
-theorem execute_chain (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.pc = 6692)
+theorem execute_chain (hash : Hash) (depth : Fin 10) (s : MachineState) (hp : s.pc = 6644)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (hl : s.getReg .x21 = 15) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+12911) s) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash depth s))).charge 17695 16 := by
-  rw [show fuel+12911 = (fuel+12108)+803 by omega,
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+2831) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash depth s))).charge 7615 16 := by
+  rw [show fuel+2831 = (fuel+2658)+173 by omega,
     ShrincsSignSecretCall.execute_call s depth hp hsp]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
-  change (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+12108)
-    (secretResult hash depth s))).charge 1102 1 = _
-  rw [show fuel+12108 = (fuel+12105)+3 by omega,
+  change (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+2658)
+    (secretResult hash depth s))).charge 472 1 = _
+  rw [show fuel+2658 = (fuel+2655)+3 by omega,
     (setup_steps (secretResult hash depth s) depth (secret_pc hash depth s)
       (secret_stack hash depth s)).execute, evalWithAnswerFn_map]
-  change ((evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+12105)
-    (chainStart hash depth s))).charge 3 0).charge 1102 1 = _
+  change ((evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+2655)
+    (chainStart hash depth s))).charge 3 0).charge 472 1 = _
   rw [ShrincsSignChainLoop.execute_fifteen hash depth _ (initialized hash depth s hl) rfl fuel,
     charge_charge, charge_charge]
   rfl
 
 theorem exit_pc (hash : Hash) (depth : Fin 10) (s : MachineState) (hl : s.getReg .x21 = 15) :
-    (result hash depth s).pc = 6816 :=
+    (result hash depth s).pc = 6768 :=
   ShrincsSignChainLoop.exit_pc hash depth 15 0 _ (by decide) (by decide) (initialized hash depth s hl)
 
 theorem result_stack (hash : Hash) (depth : Fin 10) (s : MachineState) (hl : s.getReg .x21 = 15) :

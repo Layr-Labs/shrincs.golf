@@ -52,8 +52,8 @@ private theorem hash_entry_eq (s : MachineState) (hp : s.pc = 4784)
   · exact hp.symm
 
 theorem execute_hash (hash : Hash) (tree : Fin 10) (s : MachineState) (hs : Ready tree s) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+803) (path hash tree s)) =
-      (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (hashed hash tree s))).charge 1102 1 := by
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+173) (path hash tree s)) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (hashed hash tree s))).charge 472 1 := by
   have hp : (path hash tree s).pc = 4784 := ShrincsSignForsSiblingLoop.exit_pc hash tree s hs.path
   have hh := ShrincsSignForsSecret.execute_secret (path hash tree s) fuel
   rw [hash_entry_eq _ hp (path_invariant hash tree s hs).stack (path_kind hash tree s hs)] at hh
@@ -130,15 +130,15 @@ theorem store_steps (hash : Hash) (tree : Fin 10) (s : MachineState) (hs : Ready
 
 theorem execute_iteration (hash : Hash) (tree : Fin 10) (s : MachineState) (hs : Ready tree s) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage
-      (fuel+21660392+803+ShrincsSignForsSecretStore.steps tree) s) =
+      (fuel+5533352+173+ShrincsSignForsSecretStore.steps tree) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash tree s))).charge
-        (29003832+(1102+ShrincsSignForsSecretStore.cycles tree)) 24561 := by
+        (12876792+(472+ShrincsSignForsSecretStore.cycles tree)) 24561 := by
   have hp := ShrincsSignForsSiblingLoop.execute_thirteen hash tree s hs.path
-    ((fuel+ShrincsSignForsSecretStore.steps tree)+803)
+    ((fuel+ShrincsSignForsSecretStore.steps tree)+173)
   have hh := execute_hash hash tree s hs (fuel+ShrincsSignForsSecretStore.steps tree)
   unfold path at hh
-  rw [show fuel+21660392+803+ShrincsSignForsSecretStore.steps tree =
-      ((fuel+ShrincsSignForsSecretStore.steps tree)+803)+21660392 by omega,
+  rw [show fuel+5533352+173+ShrincsSignForsSecretStore.steps tree =
+      ((fuel+ShrincsSignForsSecretStore.steps tree)+173)+5533352 by omega,
     hp, hh, (store_steps hash tree s hs).execute, evalWithAnswerFn_map, charge_charge, charge_charge]
   simp only [Nat.add_assoc]
 

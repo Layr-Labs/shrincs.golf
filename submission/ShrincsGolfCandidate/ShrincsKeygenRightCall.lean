@@ -10,18 +10,18 @@ set_option maxHeartbeats 2000000
 def entry (height : Fin 9) : SymState :=
   let regs := RegFile.init.set .x2 (.c (BitVec.ofNat 64 (16777200-720*(9-height.val))))
   { SymState.init with regs := regs.set .x18 (.c (BitVec.ofNat 64 height.val)) }
-shrincs_block firstCall := pathRun {} ShrincsMachine.keygenImage 4136 10 4212 (entry 0)
+shrincs_block firstCall := pathRun {} ShrincsMachine.keygenImage 4132 10 4208 (entry 0)
 def result (height : Fin 9) : Result :=
-  (pathRun {} ShrincsMachine.keygenImage 4136 10 4212 (entry height)).getD firstCall.res
+  (pathRun {} ShrincsMachine.keygenImage 4132 10 4208 (entry height)).getD firstCall.res
 
 theorem computed (height : Fin 9) :
-    pathRun {} ShrincsMachine.keygenImage 4136 10 4212 (entry height) = some (result height) := by
+    pathRun {} ShrincsMachine.keygenImage 4132 10 4208 (entry height) = some (result height) := by
   fin_cases height <;> rfl
 
 theorem call_steps (s : MachineState) (height : Fin 9) :
-    Steps ShrincsMachine.keygenImage ((entry height).toState s 4212) 6 6 ((result height).toState s) := by
+    Steps ShrincsMachine.keygenImage ((entry height).toState s 4208) 6 6 ((result height).toState s) := by
   have ho : (result height).obligs s := by fin_cases height <;> exact True.intro
-  have h := (pathRun_sound {} ShrincsMachine.keygenImage 4136 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.keygenImage 4132 s _ _ _ _
     (computed height) ((Oblig.all_iff s _).mp ho)).1
   have hn : (result height).steps = 6 ∧ (result height).cycles = 6 := by
     fin_cases height <;> exact ⟨rfl, rfl⟩
@@ -31,7 +31,7 @@ theorem call_steps (s : MachineState) (height : Fin 9) :
 theorem child_arguments (s : MachineState) (height : Fin 9) :
     ((result height).toState s).getReg .x10 = BitVec.ofNat 64 height.val ∧
     ((result height).toState s).getReg .x11 = s.getReg .x19 + 1 ∧
-    ((result height).toState s).getReg .x1 = 4236 ∧
+    ((result height).toState s).getReg .x1 = 4232 ∧
     ((result height).toState s).getReg .x2 = BitVec.ofNat 64 (16777200-720*(9-height.val)) := by
   fin_cases height <;> exact ⟨rfl, rfl, rfl, rfl⟩
 

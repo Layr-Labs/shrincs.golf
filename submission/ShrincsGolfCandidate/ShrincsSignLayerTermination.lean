@@ -25,7 +25,7 @@ theorem execute_final (s : MachineState) (hs : Signed 4 s) (fuel : Nat) :
 theorem finish (hash : Hash) (n i : Nat) (s : MachineState)
     (hi : i < 5) (h : i+n = 5) (hn : 0 < n) (hs : Invariant ⟨i,hi⟩ s) (fuel : Nat) :
     ∃ r : Execution,
-      evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236514956*n+20) s) = r ∧
+      evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+53388392*n+20) s) = r ∧
       r.exit = .success ∧ r.cycles ≤ 324618648*n+20 ∧ r.compressions ≤ 292876*n := by
   induction n generalizing i s fuel with
   | zero => omega
@@ -39,21 +39,21 @@ theorem finish (hash : Hash) (n i : Nat) (s : MachineState)
     rw [htdef] at ht
     have hready := ShrincsSignLayerSigning.result_signed hash layer s hs
     rw [htdef] at hready
-    have he := ShrincsSignLayerSigning.execute_signing hash layer s hs (fuel+236514956*n+20+443344)
+    have he := ShrincsSignLayerSigning.execute_signing hash layer s hs (fuel+53388392*n+20+438482)
     rw [htdef] at he
-    rw [show fuel+236514956*n+20+443344+236071612 = fuel+236514956*(n+1)+20 by omega] at he
+    rw [show fuel+53388392*n+20+438482+52949910 = fuel+53388392*(n+1)+20 by omega] at he
     by_cases hz : n = 0
     · subst n
       have hii : i = 4 := by omega
       subst i
-      have hf : fuel+236514956*0+20+443344+453215-t.steps = (fuel+443344+453215-t.steps+15)+5 := by omega
+      have hf : fuel+53388392*0+20+438482+453215-t.steps = (fuel+438482+453215-t.steps+15)+5 := by omega
       rw [hf] at he
-      have hfini := congrArg (evalWithAnswerFn hash) (execute_final t.state hready (fuel+443344+453215-t.steps+15))
+      have hfini := congrArg (evalWithAnswerFn hash) (execute_final t.state hready (fuel+438482+453215-t.steps+15))
       simp only [evalWithAnswerFn_pure] at hfini
       refine ⟨({exit := .success, state := terminal t.state, cycles := 5, compressions := 0} : Execution).charge
-        (t.cycles+322862824) (t.blocks+291772), he.trans (congrArg
-          (fun r : Execution => r.charge (t.cycles+322862824) (t.blocks+291772)) hfini), rfl, ?_, ?_⟩
-      · change (t.cycles+322862824)+5 ≤ 324618648*(0+1)+20
+        (t.cycles+139741122) (t.blocks+291772), he.trans (congrArg
+          (fun r : Execution => r.charge (t.cycles+139741122) (t.blocks+291772)) hfini), rfl, ?_, ?_⟩
+      · change (t.cycles+139741122)+5 ≤ 324618648*(0+1)+20
         omega
       · change (t.blocks+291772)+0 ≤ 292876*(0+1)
         omega
@@ -74,21 +74,21 @@ theorem finish (hash : Hash) (n i : Nat) (s : MachineState)
         (ShrincsSignLayerRecovery.auth hash l t.state).cycles ≤ 12564 at ha
       rw [hadef] at ha
       have hr := ShrincsSignLayerRecovery.execute_recovery hash l t.state hready
-        (fuel+236514956*n+20+453215-t.steps)
+        (fuel+53388392*n+20+453215-t.steps)
       rw [hwdef, hadef, hudef] at hr
-      rw [show fuel+236514956*n+20+443344+453215-t.steps =
-        (fuel+236514956*n+20+453215-t.steps)+443344 by omega] at he
+      rw [show fuel+53388392*n+20+438482+453215-t.steps =
+        (fuel+53388392*n+20+453215-t.steps)+438482 by omega] at he
       have hnext := ShrincsSignLayerRecovery.result_invariant hash l t.state hready
       rw [hudef] at hnext
       obtain ⟨r,heq,hex,hcy,hbl⟩ := ih (i+1) u (by omega) (by omega) (by omega) hnext
         (fuel+453215-t.steps+425250-w.steps+9873-a.steps)
-      rw [show fuel+236514956*n+20+453215-t.steps+425250-w.steps+9873-a.steps =
-        (fuel+453215-t.steps+425250-w.steps+9873-a.steps)+236514956*n+20 by omega] at hr
-      have hj := hr.trans (congrArg (fun r : Execution => r.charge (w.cycles+a.cycles+11220) (w.blocks+19)) heq)
-      refine ⟨(r.charge (w.cycles+a.cycles+11220) (w.blocks+19)).charge
-        (t.cycles+322862824) (t.blocks+291772), he.trans (congrArg
-          (fun r : Execution => r.charge (t.cycles+322862824) (t.blocks+291772)) hj), hex, ?_, ?_⟩
-      · change (t.cycles+322862824)+((w.cycles+a.cycles+11220)+r.cycles) ≤ 324618648*(n+1)+20
+      rw [show fuel+53388392*n+20+453215-t.steps+425250-w.steps+9873-a.steps =
+        (fuel+453215-t.steps+425250-w.steps+9873-a.steps)+53388392*n+20 by omega] at hr
+      have hj := hr.trans (congrArg (fun r : Execution => r.charge (w.cycles+a.cycles+6358) (w.blocks+19)) heq)
+      refine ⟨(r.charge (w.cycles+a.cycles+6358) (w.blocks+19)).charge
+        (t.cycles+139741122) (t.blocks+291772), he.trans (congrArg
+          (fun r : Execution => r.charge (t.cycles+139741122) (t.blocks+291772)) hj), hex, ?_, ?_⟩
+      · change (t.cycles+139741122)+((w.cycles+a.cycles+6358)+r.cycles) ≤ 324618648*(n+1)+20
         omega
       · change (t.blocks+291772)+((w.blocks+19)+r.compressions) ≤ 292876*(n+1)
         omega

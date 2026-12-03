@@ -53,10 +53,10 @@ theorem computed (tree : Fin 10) :
   · exact frame9
 
 theorem frame_steps (tree : Fin 10) (s : MachineState) :
-    Steps ShrincsMachine.signImage ((entry tree).toState s 4884) 595 595 ((frame tree).toState s) := by
+    Steps ShrincsMachine.signImage ((entry tree).toState s 4884) 172 172 ((frame tree).toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _ (computed tree)
     ((Oblig.all_iff s (frame tree).st.obl).mp (by fin_cases tree <;> exact True.intro))).1
-  have counts : (frame tree).steps = 595 ∧ (frame tree).cycles = 595 := by
+  have counts : (frame tree).steps = 172 ∧ (frame tree).cycles = 172 := by
     fin_cases tree <;> exact ⟨rfl,rfl⟩
   exact h.of_eq counts.1 counts.2
 
@@ -69,27 +69,27 @@ theorem frame_fetch (tree : Fin 10) (s : MachineState) :
 def returnEntry : SymState :=
   { SymState.init with regs := (RegFile.init.set .x2 (.c 16776128)).set .x1 (.c 4944) }
 
-shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 6936 300 6464 returnEntry
+shrincs_block returnFrame := pathRun {} ShrincsMachine.signImage 6888 300 6428 returnEntry
 
 theorem return_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (returnEntry.toState s 6464) 219 219 (returnFrame.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 6936 s _ _ _ _ returnFrame
+    Steps ShrincsMachine.signImage (returnEntry.toState s 6428) 12 12 (returnFrame.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 6888 s _ _ _ _ returnFrame
     (by simp [returnFrame.res, Oblig.holds])).1
 
 def returned (tree : Fin 10) (s : MachineState) (answer : BitVec 256) : MachineState :=
   returnFrame.res.toState (writeHash ((frame tree).toState s) answer)
 
-private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6464)
+private theorem return_entry_eq (s : MachineState) (hp : s.pc = 6428)
     (hsp : s.getReg .x2 = 16776128) (hr : s.getReg .x1 = 4944) :
-    returnEntry.toState s 6464 = s := by
+    returnEntry.toState s 6428 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem execute_leaf (tree : Fin 10) (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+815) ((entry tree).toState s 4884) = (do
+    execute ShrincsMachine.signImage (fuel+185) ((entry tree).toState s 4884) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput ((frame tree).toState s))
-      (fun r : Execution => r.charge 1114 1) <$>
+      (fun r : Execution => r.charge 484 1) <$>
         execute ShrincsMachine.signImage fuel (returned tree s answer)) := by
   have h0 : ((frame tree).toState s).getReg .x5 = 0 := by fin_cases tree <;> rfl
   have h10 : ((frame tree).toState s).getReg .x10 = 16775480 := by fin_cases tree <;> rfl
@@ -101,12 +101,12 @@ theorem execute_leaf (tree : Fin 10) (s : MachineState) (fuel : Nat) :
   have hb : (hashInput ((frame tree).toState s)).blocks = 1 := by
     simp only [hashInput, Query.blocks, h11]
     decide
-  rw [show fuel+815 = ((fuel+219)+1)+595 by omega, (frame_steps tree s).execute,
+  rw [show fuel+185 = ((fuel+12)+1)+172 by omega, (frame_steps tree s).execute,
     ShrincsRv.execute_hash _ (frame_fetch tree s) h0 hv]
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
   congr 1
   funext answer
-  have he : returnEntry.toState (writeHash ((frame tree).toState s) answer) 6464 =
+  have he : returnEntry.toState (writeHash ((frame tree).toState s) answer) 6428 =
       writeHash ((frame tree).toState s) answer := by
     apply return_entry_eq <;> fin_cases tree <;> rfl
   have hs := (return_steps (writeHash ((frame tree).toState s) answer)).execute fuel
@@ -116,7 +116,7 @@ theorem execute_leaf (tree : Fin 10) (s : MachineState) (fuel : Nat) :
   rfl
 
 theorem returned_arguments (tree : Fin 10) (s : MachineState) (answer : BitVec 256) :
-    (returned tree s answer).pc = 6936 ∧
+    (returned tree s answer).pc = 6888 ∧
     (returned tree s answer).getReg .x2 = 16776128 ∧
     (returned tree s answer).getReg .x1 = 4980 ∧
     (returned tree s answer).getReg .x13 = 13 ∧

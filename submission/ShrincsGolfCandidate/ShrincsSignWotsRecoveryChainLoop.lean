@@ -51,18 +51,18 @@ theorem pc (hash : Hash) (s : MachineState) (n i : Nat) (d : Fin 16)
 
 theorem execute_loop (hash : Hash) (s : MachineState) (n i : Nat) (d : Fin 16)
     (h : i+n ≤ d.val) (hs : Invariant i d.val s) (hp : s.pc = 5760) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+807*n) s) =
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+177*n) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash n s))).charge
-        (1106*n) n := by
+        (476*n) n := by
   induction n generalizing s i with
   | zero => simp only [run, Nat.mul_zero, Nat.add_zero, charge_zero]
   | succ n ih =>
     have hi : i < 15 := by have := d.isLt; omega
-    rw [show fuel+807*(n+1) = (fuel+807*n)+807 by omega,
+    rw [show fuel+177*(n+1) = (fuel+177*n)+177 by omega,
       execute_step s hp hs.stack]
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
-    change (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+807*n)
-      (nextState hash s))).charge 1106 1 = _
+    change (evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+177*n)
+      (nextState hash s))).charge 476 1 = _
     by_cases hz : n = 0
     · subst n
       simp only [run, Nat.mul_zero, Nat.add_zero, Nat.zero_add, Nat.mul_one]

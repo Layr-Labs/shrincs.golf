@@ -11,10 +11,10 @@ set_option maxHeartbeats 4000000
 theorem stack_eq (depth : Fin 10) : ShrincsSignXmssDescent.stack depth = nodeStack depth := by
   fin_cases depth <;> rfl
 
-theorem entry_eq (s : MachineState) (depth height : Fin 10) (hp : s.pc = 6488)
+theorem entry_eq (s : MachineState) (depth height : Fin 10) (hp : s.pc = 6440)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack depth))
     (hh : s.getReg .x12 = BitVec.ofNat 64 height.val) :
-    (ShrincsSignXmssDescent.entry depth height).toState s 6488 = s := by
+    (ShrincsSignXmssDescent.entry depth height).toState s 6440 = s := by
   have hsp' : s.getReg .x2 = BitVec.ofNat 64 (ShrincsSignXmssDescent.stack depth) := by
     rw [stack_eq]; exact hsp
   apply MachineState.ext' <;> try rfl
@@ -22,7 +22,7 @@ theorem entry_eq (s : MachineState) (depth height : Fin 10) (hp : s.pc = 6488)
   · exact hp.symm
 
 theorem left_facts (depth : Fin 10) (height : Fin 9) (s : MachineState) :
-    ((ShrincsSignXmssDescent.left depth height).toState s).pc = 6488 ∧
+    ((ShrincsSignXmssDescent.left depth height).toState s).pc = 6440 ∧
     ((ShrincsSignXmssDescent.left depth height).toState s).getReg .x20 = BitVec.ofNat 64 height.val := by
   fin_cases depth <;> fin_cases height <;> exact ⟨rfl,rfl⟩
 

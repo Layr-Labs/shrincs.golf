@@ -33,13 +33,13 @@ theorem helper_entry (s : MachineState) :
   cases r <;> rfl
 
 theorem execute_call (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel+72) (entry.toState s 4976) = (do
+    execute ShrincsMachine.verifyImage (fuel+66) (entry.toState s 4976) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (hashInput (ShrincsWotsChainHelper.frame.res.toState (callHash.res.toState s)))
-      (fun r : Execution => r.charge 371 1) <$>
+      (fun r : Execution => r.charge 365 1) <$>
         execute ShrincsMachine.verifyImage fuel
           (ShrincsWotsChainReturn.returned (callHash.res.toState s) answer)) := by
-  rw [show fuel+72 = (fuel+61)+11 by omega, (call_steps s).execute]
+  rw [show fuel+66 = (fuel+55)+11 by omega, (call_steps s).execute]
   rw [← helper_entry s, ShrincsWotsChainReturn.execute_helper]
   simp only [map_bind, Functor.map_map, charge_charge, helper_entry]
   rfl

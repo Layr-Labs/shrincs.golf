@@ -20,12 +20,36 @@ def entry (i : Fin 5) : SymState :=
   let regs := regs.set .x26 (.c 35)
   { SymState.init with regs := regs }
 shrincs_block firstPrepare := pathRun {} ShrincsMachine.verifyImage 5588 1000 5348 (entry 0)
+-- Each case of `result` is executed once; `result` only looks the results up.
+shrincs_block result_run_0 :=
+  pathRun {} ShrincsMachine.verifyImage 5588 1000 5348 (entry ⟨0, by decide⟩)
+shrincs_block result_run_1 :=
+  pathRun {} ShrincsMachine.verifyImage 5588 1000 5348 (entry ⟨1, by decide⟩)
+shrincs_block result_run_2 :=
+  pathRun {} ShrincsMachine.verifyImage 5588 1000 5348 (entry ⟨2, by decide⟩)
+shrincs_block result_run_3 :=
+  pathRun {} ShrincsMachine.verifyImage 5588 1000 5348 (entry ⟨3, by decide⟩)
+shrincs_block result_run_4 :=
+  pathRun {} ShrincsMachine.verifyImage 5588 1000 5348 (entry ⟨4, by decide⟩)
+
+def result_results : List Result := [
+  result_run_0.res,
+  result_run_1.res,
+  result_run_2.res,
+  result_run_3.res,
+  result_run_4.res]
+
 def result (i : Fin 5) : Result :=
-  (pathRun {} ShrincsMachine.verifyImage 5588 1000 5348 (entry i)).getD firstPrepare.res
+  result_results.getD (i.val) firstPrepare.res
 
 theorem computed (i : Fin 5) :
     pathRun {} ShrincsMachine.verifyImage 5588 1000 5348 (entry i) = some (result i) := by
-  fin_cases i <;> rfl
+  fin_cases i
+  · exact result_run_0
+  · exact result_run_1
+  · exact result_run_2
+  · exact result_run_3
+  · exact result_run_4
 
 theorem prepare_steps (s : MachineState) (i : Fin 5) :
     Steps ShrincsMachine.verifyImage ((entry i).toState s 5348) 192 192 ((result i).toState s) := by

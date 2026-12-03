@@ -109,12 +109,52 @@ def returnEntry (height : Fin 9) : SymState :=
   let regs := (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack height-1312)))).set .x1 (.c 4992)
   { SymState.init with regs := regs }
 shrincs_block firstReturn := pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry 0)
+-- Each case of `returnNode` is executed once; `returnNode` only looks the results up.
+shrincs_block returnNode_run_0 :=
+  pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry ⟨0, by decide⟩)
+shrincs_block returnNode_run_1 :=
+  pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry ⟨1, by decide⟩)
+shrincs_block returnNode_run_2 :=
+  pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry ⟨2, by decide⟩)
+shrincs_block returnNode_run_3 :=
+  pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry ⟨3, by decide⟩)
+shrincs_block returnNode_run_4 :=
+  pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry ⟨4, by decide⟩)
+shrincs_block returnNode_run_5 :=
+  pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry ⟨5, by decide⟩)
+shrincs_block returnNode_run_6 :=
+  pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry ⟨6, by decide⟩)
+shrincs_block returnNode_run_7 :=
+  pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry ⟨7, by decide⟩)
+shrincs_block returnNode_run_8 :=
+  pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry ⟨8, by decide⟩)
+
+def returnNode_results : List Result := [
+  returnNode_run_0.res,
+  returnNode_run_1.res,
+  returnNode_run_2.res,
+  returnNode_run_3.res,
+  returnNode_run_4.res,
+  returnNode_run_5.res,
+  returnNode_run_6.res,
+  returnNode_run_7.res,
+  returnNode_run_8.res]
+
 def returnNode (height : Fin 9) : Result :=
-  (pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry height)).getD firstReturn.res
+  returnNode_results.getD (height.val) firstReturn.res
 
 theorem return_computed (height : Fin 9) :
     pathRun {} ShrincsMachine.keygenImage 4992 300 5496 (returnEntry height) = some (returnNode height) := by
-  fin_cases height <;> rfl
+  fin_cases height
+  · exact returnNode_run_0
+  · exact returnNode_run_1
+  · exact returnNode_run_2
+  · exact returnNode_run_3
+  · exact returnNode_run_4
+  · exact returnNode_run_5
+  · exact returnNode_run_6
+  · exact returnNode_run_7
+  · exact returnNode_run_8
 
 def afterHash (height : Fin 9) (s : MachineState) (a : BitVec 256) : MachineState :=
   writeHash ((frame height).toState s) a

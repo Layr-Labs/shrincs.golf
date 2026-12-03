@@ -18,12 +18,56 @@ def entry (i : Fin 10) : SymState :=
 
 shrincs_block firstCall := pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨0, by decide⟩)
 
+-- Each case of `result` is executed once; `result` only looks the results up.
+shrincs_block result_run_0 :=
+  pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨0, by decide⟩)
+shrincs_block result_run_1 :=
+  pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨1, by decide⟩)
+shrincs_block result_run_2 :=
+  pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨2, by decide⟩)
+shrincs_block result_run_3 :=
+  pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨3, by decide⟩)
+shrincs_block result_run_4 :=
+  pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨4, by decide⟩)
+shrincs_block result_run_5 :=
+  pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨5, by decide⟩)
+shrincs_block result_run_6 :=
+  pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨6, by decide⟩)
+shrincs_block result_run_7 :=
+  pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨7, by decide⟩)
+shrincs_block result_run_8 :=
+  pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨8, by decide⟩)
+shrincs_block result_run_9 :=
+  pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry ⟨9, by decide⟩)
+
+def result_results : List Result := [
+  result_run_0.res,
+  result_run_1.res,
+  result_run_2.res,
+  result_run_3.res,
+  result_run_4.res,
+  result_run_5.res,
+  result_run_6.res,
+  result_run_7.res,
+  result_run_8.res,
+  result_run_9.res]
+
 def result (i : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry i)).getD firstCall.res
+  result_results.getD (i.val) firstCall.res
 
 theorem computed (i : Fin 10) :
     pathRun {} ShrincsMachine.verifyImage 6908 20 4920 (entry i) = some (result i) := by
-  fin_cases i <;> rfl
+  fin_cases i
+  · exact result_run_0
+  · exact result_run_1
+  · exact result_run_2
+  · exact result_run_3
+  · exact result_run_4
+  · exact result_run_5
+  · exact result_run_6
+  · exact result_run_7
+  · exact result_run_8
+  · exact result_run_9
 
 theorem obligations (s : MachineState) (i : Fin 10) : (result i).obligs s := by
   fin_cases i <;> exact True.intro

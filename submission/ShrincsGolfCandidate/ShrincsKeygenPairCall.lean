@@ -11,12 +11,52 @@ set_option maxHeartbeats 2000000
 def entry (height : Fin 9) : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack height))) }
 shrincs_block firstCall := pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry 0)
+-- Each case of `result` is executed once; `result` only looks the results up.
+shrincs_block result_run_0 :=
+  pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry ⟨0, by decide⟩)
+shrincs_block result_run_1 :=
+  pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry ⟨1, by decide⟩)
+shrincs_block result_run_2 :=
+  pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry ⟨2, by decide⟩)
+shrincs_block result_run_3 :=
+  pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry ⟨3, by decide⟩)
+shrincs_block result_run_4 :=
+  pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry ⟨4, by decide⟩)
+shrincs_block result_run_5 :=
+  pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry ⟨5, by decide⟩)
+shrincs_block result_run_6 :=
+  pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry ⟨6, by decide⟩)
+shrincs_block result_run_7 :=
+  pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry ⟨7, by decide⟩)
+shrincs_block result_run_8 :=
+  pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry ⟨8, by decide⟩)
+
+def result_results : List Result := [
+  result_run_0.res,
+  result_run_1.res,
+  result_run_2.res,
+  result_run_3.res,
+  result_run_4.res,
+  result_run_5.res,
+  result_run_6.res,
+  result_run_7.res,
+  result_run_8.res]
+
 def result (height : Fin 9) : Result :=
-  (pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry height)).getD firstCall.res
+  result_results.getD (height.val) firstCall.res
 
 theorem computed (height : Fin 9) :
     pathRun {} ShrincsMachine.keygenImage 5036 100 4372 (entry height) = some (result height) := by
-  fin_cases height <;> rfl
+  fin_cases height
+  · exact result_run_0
+  · exact result_run_1
+  · exact result_run_2
+  · exact result_run_3
+  · exact result_run_4
+  · exact result_run_5
+  · exact result_run_6
+  · exact result_run_7
+  · exact result_run_8
 
 theorem call_steps (s : MachineState) (height : Fin 9) :
     Steps ShrincsMachine.keygenImage ((entry height).toState s 4372) 74 74 ((result height).toState s) := by

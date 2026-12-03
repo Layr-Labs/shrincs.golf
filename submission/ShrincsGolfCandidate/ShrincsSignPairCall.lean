@@ -14,12 +14,56 @@ set_option maxHeartbeats 2000000
 def entry (depth : Fin 10) : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth))) }
 shrincs_block firstCall := pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry 0)
+-- Each case of `result` is executed once; `result` only looks the results up.
+shrincs_block result_run_0 :=
+  pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry ⟨0, by decide⟩)
+shrincs_block result_run_1 :=
+  pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry ⟨1, by decide⟩)
+shrincs_block result_run_2 :=
+  pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry ⟨2, by decide⟩)
+shrincs_block result_run_3 :=
+  pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry ⟨3, by decide⟩)
+shrincs_block result_run_4 :=
+  pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry ⟨4, by decide⟩)
+shrincs_block result_run_5 :=
+  pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry ⟨5, by decide⟩)
+shrincs_block result_run_6 :=
+  pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry ⟨6, by decide⟩)
+shrincs_block result_run_7 :=
+  pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry ⟨7, by decide⟩)
+shrincs_block result_run_8 :=
+  pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry ⟨8, by decide⟩)
+shrincs_block result_run_9 :=
+  pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry ⟨9, by decide⟩)
+
+def result_results : List Result := [
+  result_run_0.res,
+  result_run_1.res,
+  result_run_2.res,
+  result_run_3.res,
+  result_run_4.res,
+  result_run_5.res,
+  result_run_6.res,
+  result_run_7.res,
+  result_run_8.res,
+  result_run_9.res]
+
 def result (depth : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry depth)).getD firstCall.res
+  result_results.getD (depth.val) firstCall.res
 
 theorem computed (depth : Fin 10) :
     pathRun {} ShrincsMachine.signImage 7832 100 8640 (entry depth) = some (result depth) := by
-  fin_cases depth <;> rfl
+  fin_cases depth
+  · exact result_run_0
+  · exact result_run_1
+  · exact result_run_2
+  · exact result_run_3
+  · exact result_run_4
+  · exact result_run_5
+  · exact result_run_6
+  · exact result_run_7
+  · exact result_run_8
+  · exact result_run_9
 
 theorem call_steps (s : MachineState) (depth : Fin 10) :
     Steps ShrincsMachine.signImage ((entry depth).toState s 8640) 73 73 ((result depth).toState s) := by

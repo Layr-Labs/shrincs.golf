@@ -11,12 +11,36 @@ def entry (i : Fin 5) : SymState :=
   { SymState.init with regs := (RegFile.init.set .x2 (.c 16776288)).set .x18 (.c (BitVec.ofNat 64 i.val)) }
 def nextPc (i : Fin 5) : Word := if i.val = 4 then 5688 else 5348
 shrincs_block firstAdvance := pathRun {} ShrincsMachine.verifyImage 5348 10 5316 (entry 0)
+-- Each case of `result` is executed once; `result` only looks the results up.
+shrincs_block result_run_0 :=
+  pathRun {} ShrincsMachine.verifyImage (nextPc ⟨0, by decide⟩) 10 5316 (entry ⟨0, by decide⟩)
+shrincs_block result_run_1 :=
+  pathRun {} ShrincsMachine.verifyImage (nextPc ⟨1, by decide⟩) 10 5316 (entry ⟨1, by decide⟩)
+shrincs_block result_run_2 :=
+  pathRun {} ShrincsMachine.verifyImage (nextPc ⟨2, by decide⟩) 10 5316 (entry ⟨2, by decide⟩)
+shrincs_block result_run_3 :=
+  pathRun {} ShrincsMachine.verifyImage (nextPc ⟨3, by decide⟩) 10 5316 (entry ⟨3, by decide⟩)
+shrincs_block result_run_4 :=
+  pathRun {} ShrincsMachine.verifyImage (nextPc ⟨4, by decide⟩) 10 5316 (entry ⟨4, by decide⟩)
+
+def result_results : List Result := [
+  result_run_0.res,
+  result_run_1.res,
+  result_run_2.res,
+  result_run_3.res,
+  result_run_4.res]
+
 def result (i : Fin 5) : Result :=
-  (pathRun {} ShrincsMachine.verifyImage (nextPc i) 10 5316 (entry i)).getD firstAdvance.res
+  result_results.getD (i.val) firstAdvance.res
 
 theorem computed (i : Fin 5) :
     pathRun {} ShrincsMachine.verifyImage (nextPc i) 10 5316 (entry i) = some (result i) := by
-  fin_cases i <;> rfl
+  fin_cases i
+  · exact result_run_0
+  · exact result_run_1
+  · exact result_run_2
+  · exact result_run_3
+  · exact result_run_4
 
 theorem advance_steps (s : MachineState) (i : Fin 5) :
     Steps ShrincsMachine.verifyImage ((entry i).toState s 5316) 8 8 ((result i).toState s) := by

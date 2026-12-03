@@ -20,12 +20,416 @@ def entry (depth height : Fin 10) : SymState :=
   { SymState.init with regs := regs.set .x12 (.c (BitVec.ofNat 64 height.val)) }
 
 shrincs_block firstPrologue := pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry 0 0)
+-- Each case of `prologue` is executed once; `prologue` only looks the results up.
+shrincs_block prologue_run_0_0 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨0, by decide⟩ ⟨0, by decide⟩)
+shrincs_block prologue_run_0_1 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨0, by decide⟩ ⟨1, by decide⟩)
+shrincs_block prologue_run_0_2 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨0, by decide⟩ ⟨2, by decide⟩)
+shrincs_block prologue_run_0_3 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨0, by decide⟩ ⟨3, by decide⟩)
+shrincs_block prologue_run_0_4 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨0, by decide⟩ ⟨4, by decide⟩)
+shrincs_block prologue_run_0_5 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨0, by decide⟩ ⟨5, by decide⟩)
+shrincs_block prologue_run_0_6 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨0, by decide⟩ ⟨6, by decide⟩)
+shrincs_block prologue_run_0_7 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨0, by decide⟩ ⟨7, by decide⟩)
+shrincs_block prologue_run_0_8 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨0, by decide⟩ ⟨8, by decide⟩)
+shrincs_block prologue_run_0_9 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨0, by decide⟩ ⟨9, by decide⟩)
+shrincs_block prologue_run_1_0 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨1, by decide⟩ ⟨0, by decide⟩)
+shrincs_block prologue_run_1_1 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨1, by decide⟩ ⟨1, by decide⟩)
+shrincs_block prologue_run_1_2 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨1, by decide⟩ ⟨2, by decide⟩)
+shrincs_block prologue_run_1_3 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨1, by decide⟩ ⟨3, by decide⟩)
+shrincs_block prologue_run_1_4 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨1, by decide⟩ ⟨4, by decide⟩)
+shrincs_block prologue_run_1_5 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨1, by decide⟩ ⟨5, by decide⟩)
+shrincs_block prologue_run_1_6 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨1, by decide⟩ ⟨6, by decide⟩)
+shrincs_block prologue_run_1_7 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨1, by decide⟩ ⟨7, by decide⟩)
+shrincs_block prologue_run_1_8 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨1, by decide⟩ ⟨8, by decide⟩)
+shrincs_block prologue_run_1_9 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨1, by decide⟩ ⟨9, by decide⟩)
+shrincs_block prologue_run_2_0 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨2, by decide⟩ ⟨0, by decide⟩)
+shrincs_block prologue_run_2_1 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨2, by decide⟩ ⟨1, by decide⟩)
+shrincs_block prologue_run_2_2 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨2, by decide⟩ ⟨2, by decide⟩)
+shrincs_block prologue_run_2_3 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨2, by decide⟩ ⟨3, by decide⟩)
+shrincs_block prologue_run_2_4 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨2, by decide⟩ ⟨4, by decide⟩)
+shrincs_block prologue_run_2_5 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨2, by decide⟩ ⟨5, by decide⟩)
+shrincs_block prologue_run_2_6 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨2, by decide⟩ ⟨6, by decide⟩)
+shrincs_block prologue_run_2_7 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨2, by decide⟩ ⟨7, by decide⟩)
+shrincs_block prologue_run_2_8 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨2, by decide⟩ ⟨8, by decide⟩)
+shrincs_block prologue_run_2_9 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨2, by decide⟩ ⟨9, by decide⟩)
+shrincs_block prologue_run_3_0 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨3, by decide⟩ ⟨0, by decide⟩)
+shrincs_block prologue_run_3_1 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨3, by decide⟩ ⟨1, by decide⟩)
+shrincs_block prologue_run_3_2 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨3, by decide⟩ ⟨2, by decide⟩)
+shrincs_block prologue_run_3_3 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨3, by decide⟩ ⟨3, by decide⟩)
+shrincs_block prologue_run_3_4 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨3, by decide⟩ ⟨4, by decide⟩)
+shrincs_block prologue_run_3_5 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨3, by decide⟩ ⟨5, by decide⟩)
+shrincs_block prologue_run_3_6 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨3, by decide⟩ ⟨6, by decide⟩)
+shrincs_block prologue_run_3_7 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨3, by decide⟩ ⟨7, by decide⟩)
+shrincs_block prologue_run_3_8 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨3, by decide⟩ ⟨8, by decide⟩)
+shrincs_block prologue_run_3_9 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨3, by decide⟩ ⟨9, by decide⟩)
+shrincs_block prologue_run_4_0 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨4, by decide⟩ ⟨0, by decide⟩)
+shrincs_block prologue_run_4_1 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨4, by decide⟩ ⟨1, by decide⟩)
+shrincs_block prologue_run_4_2 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨4, by decide⟩ ⟨2, by decide⟩)
+shrincs_block prologue_run_4_3 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨4, by decide⟩ ⟨3, by decide⟩)
+shrincs_block prologue_run_4_4 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨4, by decide⟩ ⟨4, by decide⟩)
+shrincs_block prologue_run_4_5 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨4, by decide⟩ ⟨5, by decide⟩)
+shrincs_block prologue_run_4_6 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨4, by decide⟩ ⟨6, by decide⟩)
+shrincs_block prologue_run_4_7 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨4, by decide⟩ ⟨7, by decide⟩)
+shrincs_block prologue_run_4_8 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨4, by decide⟩ ⟨8, by decide⟩)
+shrincs_block prologue_run_4_9 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨4, by decide⟩ ⟨9, by decide⟩)
+shrincs_block prologue_run_5_0 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨5, by decide⟩ ⟨0, by decide⟩)
+shrincs_block prologue_run_5_1 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨5, by decide⟩ ⟨1, by decide⟩)
+shrincs_block prologue_run_5_2 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨5, by decide⟩ ⟨2, by decide⟩)
+shrincs_block prologue_run_5_3 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨5, by decide⟩ ⟨3, by decide⟩)
+shrincs_block prologue_run_5_4 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨5, by decide⟩ ⟨4, by decide⟩)
+shrincs_block prologue_run_5_5 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨5, by decide⟩ ⟨5, by decide⟩)
+shrincs_block prologue_run_5_6 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨5, by decide⟩ ⟨6, by decide⟩)
+shrincs_block prologue_run_5_7 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨5, by decide⟩ ⟨7, by decide⟩)
+shrincs_block prologue_run_5_8 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨5, by decide⟩ ⟨8, by decide⟩)
+shrincs_block prologue_run_5_9 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨5, by decide⟩ ⟨9, by decide⟩)
+shrincs_block prologue_run_6_0 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨6, by decide⟩ ⟨0, by decide⟩)
+shrincs_block prologue_run_6_1 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨6, by decide⟩ ⟨1, by decide⟩)
+shrincs_block prologue_run_6_2 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨6, by decide⟩ ⟨2, by decide⟩)
+shrincs_block prologue_run_6_3 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨6, by decide⟩ ⟨3, by decide⟩)
+shrincs_block prologue_run_6_4 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨6, by decide⟩ ⟨4, by decide⟩)
+shrincs_block prologue_run_6_5 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨6, by decide⟩ ⟨5, by decide⟩)
+shrincs_block prologue_run_6_6 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨6, by decide⟩ ⟨6, by decide⟩)
+shrincs_block prologue_run_6_7 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨6, by decide⟩ ⟨7, by decide⟩)
+shrincs_block prologue_run_6_8 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨6, by decide⟩ ⟨8, by decide⟩)
+shrincs_block prologue_run_6_9 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨6, by decide⟩ ⟨9, by decide⟩)
+shrincs_block prologue_run_7_0 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨7, by decide⟩ ⟨0, by decide⟩)
+shrincs_block prologue_run_7_1 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨7, by decide⟩ ⟨1, by decide⟩)
+shrincs_block prologue_run_7_2 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨7, by decide⟩ ⟨2, by decide⟩)
+shrincs_block prologue_run_7_3 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨7, by decide⟩ ⟨3, by decide⟩)
+shrincs_block prologue_run_7_4 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨7, by decide⟩ ⟨4, by decide⟩)
+shrincs_block prologue_run_7_5 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨7, by decide⟩ ⟨5, by decide⟩)
+shrincs_block prologue_run_7_6 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨7, by decide⟩ ⟨6, by decide⟩)
+shrincs_block prologue_run_7_7 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨7, by decide⟩ ⟨7, by decide⟩)
+shrincs_block prologue_run_7_8 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨7, by decide⟩ ⟨8, by decide⟩)
+shrincs_block prologue_run_7_9 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨7, by decide⟩ ⟨9, by decide⟩)
+shrincs_block prologue_run_8_0 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨8, by decide⟩ ⟨0, by decide⟩)
+shrincs_block prologue_run_8_1 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨8, by decide⟩ ⟨1, by decide⟩)
+shrincs_block prologue_run_8_2 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨8, by decide⟩ ⟨2, by decide⟩)
+shrincs_block prologue_run_8_3 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨8, by decide⟩ ⟨3, by decide⟩)
+shrincs_block prologue_run_8_4 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨8, by decide⟩ ⟨4, by decide⟩)
+shrincs_block prologue_run_8_5 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨8, by decide⟩ ⟨5, by decide⟩)
+shrincs_block prologue_run_8_6 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨8, by decide⟩ ⟨6, by decide⟩)
+shrincs_block prologue_run_8_7 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨8, by decide⟩ ⟨7, by decide⟩)
+shrincs_block prologue_run_8_8 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨8, by decide⟩ ⟨8, by decide⟩)
+shrincs_block prologue_run_8_9 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨8, by decide⟩ ⟨9, by decide⟩)
+shrincs_block prologue_run_9_0 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨9, by decide⟩ ⟨0, by decide⟩)
+shrincs_block prologue_run_9_1 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨9, by decide⟩ ⟨1, by decide⟩)
+shrincs_block prologue_run_9_2 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨9, by decide⟩ ⟨2, by decide⟩)
+shrincs_block prologue_run_9_3 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨9, by decide⟩ ⟨3, by decide⟩)
+shrincs_block prologue_run_9_4 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨9, by decide⟩ ⟨4, by decide⟩)
+shrincs_block prologue_run_9_5 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨9, by decide⟩ ⟨5, by decide⟩)
+shrincs_block prologue_run_9_6 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨9, by decide⟩ ⟨6, by decide⟩)
+shrincs_block prologue_run_9_7 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨9, by decide⟩ ⟨7, by decide⟩)
+shrincs_block prologue_run_9_8 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨9, by decide⟩ ⟨8, by decide⟩)
+shrincs_block prologue_run_9_9 :=
+  pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry ⟨9, by decide⟩ ⟨9, by decide⟩)
+
+def prologue_results : List Result := [
+  prologue_run_0_0.res,
+  prologue_run_0_1.res,
+  prologue_run_0_2.res,
+  prologue_run_0_3.res,
+  prologue_run_0_4.res,
+  prologue_run_0_5.res,
+  prologue_run_0_6.res,
+  prologue_run_0_7.res,
+  prologue_run_0_8.res,
+  prologue_run_0_9.res,
+  prologue_run_1_0.res,
+  prologue_run_1_1.res,
+  prologue_run_1_2.res,
+  prologue_run_1_3.res,
+  prologue_run_1_4.res,
+  prologue_run_1_5.res,
+  prologue_run_1_6.res,
+  prologue_run_1_7.res,
+  prologue_run_1_8.res,
+  prologue_run_1_9.res,
+  prologue_run_2_0.res,
+  prologue_run_2_1.res,
+  prologue_run_2_2.res,
+  prologue_run_2_3.res,
+  prologue_run_2_4.res,
+  prologue_run_2_5.res,
+  prologue_run_2_6.res,
+  prologue_run_2_7.res,
+  prologue_run_2_8.res,
+  prologue_run_2_9.res,
+  prologue_run_3_0.res,
+  prologue_run_3_1.res,
+  prologue_run_3_2.res,
+  prologue_run_3_3.res,
+  prologue_run_3_4.res,
+  prologue_run_3_5.res,
+  prologue_run_3_6.res,
+  prologue_run_3_7.res,
+  prologue_run_3_8.res,
+  prologue_run_3_9.res,
+  prologue_run_4_0.res,
+  prologue_run_4_1.res,
+  prologue_run_4_2.res,
+  prologue_run_4_3.res,
+  prologue_run_4_4.res,
+  prologue_run_4_5.res,
+  prologue_run_4_6.res,
+  prologue_run_4_7.res,
+  prologue_run_4_8.res,
+  prologue_run_4_9.res,
+  prologue_run_5_0.res,
+  prologue_run_5_1.res,
+  prologue_run_5_2.res,
+  prologue_run_5_3.res,
+  prologue_run_5_4.res,
+  prologue_run_5_5.res,
+  prologue_run_5_6.res,
+  prologue_run_5_7.res,
+  prologue_run_5_8.res,
+  prologue_run_5_9.res,
+  prologue_run_6_0.res,
+  prologue_run_6_1.res,
+  prologue_run_6_2.res,
+  prologue_run_6_3.res,
+  prologue_run_6_4.res,
+  prologue_run_6_5.res,
+  prologue_run_6_6.res,
+  prologue_run_6_7.res,
+  prologue_run_6_8.res,
+  prologue_run_6_9.res,
+  prologue_run_7_0.res,
+  prologue_run_7_1.res,
+  prologue_run_7_2.res,
+  prologue_run_7_3.res,
+  prologue_run_7_4.res,
+  prologue_run_7_5.res,
+  prologue_run_7_6.res,
+  prologue_run_7_7.res,
+  prologue_run_7_8.res,
+  prologue_run_7_9.res,
+  prologue_run_8_0.res,
+  prologue_run_8_1.res,
+  prologue_run_8_2.res,
+  prologue_run_8_3.res,
+  prologue_run_8_4.res,
+  prologue_run_8_5.res,
+  prologue_run_8_6.res,
+  prologue_run_8_7.res,
+  prologue_run_8_8.res,
+  prologue_run_8_9.res,
+  prologue_run_9_0.res,
+  prologue_run_9_1.res,
+  prologue_run_9_2.res,
+  prologue_run_9_3.res,
+  prologue_run_9_4.res,
+  prologue_run_9_5.res,
+  prologue_run_9_6.res,
+  prologue_run_9_7.res,
+  prologue_run_9_8.res,
+  prologue_run_9_9.res]
+
 def prologue (depth height : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry depth height)).getD firstPrologue.res
+  prologue_results.getD (10 * depth.val + height.val) firstPrologue.res
 
 theorem prologue_computed (depth height : Fin 10) :
     pathRun {} ShrincsMachine.signImage 8568 20 8512 (entry depth height) = some (prologue depth height) := by
-  fin_cases depth <;> fin_cases height <;> rfl
+  fin_cases depth <;> fin_cases height
+  · exact prologue_run_0_0
+  · exact prologue_run_0_1
+  · exact prologue_run_0_2
+  · exact prologue_run_0_3
+  · exact prologue_run_0_4
+  · exact prologue_run_0_5
+  · exact prologue_run_0_6
+  · exact prologue_run_0_7
+  · exact prologue_run_0_8
+  · exact prologue_run_0_9
+  · exact prologue_run_1_0
+  · exact prologue_run_1_1
+  · exact prologue_run_1_2
+  · exact prologue_run_1_3
+  · exact prologue_run_1_4
+  · exact prologue_run_1_5
+  · exact prologue_run_1_6
+  · exact prologue_run_1_7
+  · exact prologue_run_1_8
+  · exact prologue_run_1_9
+  · exact prologue_run_2_0
+  · exact prologue_run_2_1
+  · exact prologue_run_2_2
+  · exact prologue_run_2_3
+  · exact prologue_run_2_4
+  · exact prologue_run_2_5
+  · exact prologue_run_2_6
+  · exact prologue_run_2_7
+  · exact prologue_run_2_8
+  · exact prologue_run_2_9
+  · exact prologue_run_3_0
+  · exact prologue_run_3_1
+  · exact prologue_run_3_2
+  · exact prologue_run_3_3
+  · exact prologue_run_3_4
+  · exact prologue_run_3_5
+  · exact prologue_run_3_6
+  · exact prologue_run_3_7
+  · exact prologue_run_3_8
+  · exact prologue_run_3_9
+  · exact prologue_run_4_0
+  · exact prologue_run_4_1
+  · exact prologue_run_4_2
+  · exact prologue_run_4_3
+  · exact prologue_run_4_4
+  · exact prologue_run_4_5
+  · exact prologue_run_4_6
+  · exact prologue_run_4_7
+  · exact prologue_run_4_8
+  · exact prologue_run_4_9
+  · exact prologue_run_5_0
+  · exact prologue_run_5_1
+  · exact prologue_run_5_2
+  · exact prologue_run_5_3
+  · exact prologue_run_5_4
+  · exact prologue_run_5_5
+  · exact prologue_run_5_6
+  · exact prologue_run_5_7
+  · exact prologue_run_5_8
+  · exact prologue_run_5_9
+  · exact prologue_run_6_0
+  · exact prologue_run_6_1
+  · exact prologue_run_6_2
+  · exact prologue_run_6_3
+  · exact prologue_run_6_4
+  · exact prologue_run_6_5
+  · exact prologue_run_6_6
+  · exact prologue_run_6_7
+  · exact prologue_run_6_8
+  · exact prologue_run_6_9
+  · exact prologue_run_7_0
+  · exact prologue_run_7_1
+  · exact prologue_run_7_2
+  · exact prologue_run_7_3
+  · exact prologue_run_7_4
+  · exact prologue_run_7_5
+  · exact prologue_run_7_6
+  · exact prologue_run_7_7
+  · exact prologue_run_7_8
+  · exact prologue_run_7_9
+  · exact prologue_run_8_0
+  · exact prologue_run_8_1
+  · exact prologue_run_8_2
+  · exact prologue_run_8_3
+  · exact prologue_run_8_4
+  · exact prologue_run_8_5
+  · exact prologue_run_8_6
+  · exact prologue_run_8_7
+  · exact prologue_run_8_8
+  · exact prologue_run_8_9
+  · exact prologue_run_9_0
+  · exact prologue_run_9_1
+  · exact prologue_run_9_2
+  · exact prologue_run_9_3
+  · exact prologue_run_9_4
+  · exact prologue_run_9_5
+  · exact prologue_run_9_6
+  · exact prologue_run_9_7
+  · exact prologue_run_9_8
+  · exact prologue_run_9_9
 
 theorem prologue_steps (s : MachineState) (depth height : Fin 10) :
     Steps ShrincsMachine.signImage ((entry depth height).toState s 8512) 14 14

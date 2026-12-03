@@ -11,12 +11,56 @@ set_option maxHeartbeats 2000000
 def entry (depth : Fin 10) : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth))) }
 shrincs_block firstCall := pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry 0)
+-- Each case of `callHash` is executed once; `callHash` only looks the results up.
+shrincs_block callHash_run_0 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry ⟨0, by decide⟩)
+shrincs_block callHash_run_1 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry ⟨1, by decide⟩)
+shrincs_block callHash_run_2 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry ⟨2, by decide⟩)
+shrincs_block callHash_run_3 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry ⟨3, by decide⟩)
+shrincs_block callHash_run_4 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry ⟨4, by decide⟩)
+shrincs_block callHash_run_5 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry ⟨5, by decide⟩)
+shrincs_block callHash_run_6 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry ⟨6, by decide⟩)
+shrincs_block callHash_run_7 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry ⟨7, by decide⟩)
+shrincs_block callHash_run_8 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry ⟨8, by decide⟩)
+shrincs_block callHash_run_9 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry ⟨9, by decide⟩)
+
+def callHash_results : List Result := [
+  callHash_run_0.res,
+  callHash_run_1.res,
+  callHash_run_2.res,
+  callHash_run_3.res,
+  callHash_run_4.res,
+  callHash_run_5.res,
+  callHash_run_6.res,
+  callHash_run_7.res,
+  callHash_run_8.res,
+  callHash_run_9.res]
+
 def callHash (depth : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry depth)).getD firstCall.res
+  callHash_results.getD (depth.val) firstCall.res
 
 theorem computed (depth : Fin 10) :
     pathRun {} ShrincsMachine.signImage 7832 20 9000 (entry depth) = some (callHash depth) := by
-  fin_cases depth <;> rfl
+  fin_cases depth
+  · exact callHash_run_0
+  · exact callHash_run_1
+  · exact callHash_run_2
+  · exact callHash_run_3
+  · exact callHash_run_4
+  · exact callHash_run_5
+  · exact callHash_run_6
+  · exact callHash_run_7
+  · exact callHash_run_8
+  · exact callHash_run_9
 
 theorem call_steps (s : MachineState) (depth : Fin 10) :
     Steps ShrincsMachine.signImage ((entry depth).toState s 9000) 12 12 ((callHash depth).toState s) := by

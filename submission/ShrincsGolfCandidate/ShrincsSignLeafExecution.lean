@@ -12,12 +12,56 @@ set_option maxHeartbeats 2000000
 def callEntry (depth : Fin 10) : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth))) }
 shrincs_block firstCall := pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry 0)
+-- Each case of `callCompress` is executed once; `callCompress` only looks the results up.
+shrincs_block callCompress_run_0 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry ⟨0, by decide⟩)
+shrincs_block callCompress_run_1 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry ⟨1, by decide⟩)
+shrincs_block callCompress_run_2 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry ⟨2, by decide⟩)
+shrincs_block callCompress_run_3 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry ⟨3, by decide⟩)
+shrincs_block callCompress_run_4 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry ⟨4, by decide⟩)
+shrincs_block callCompress_run_5 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry ⟨5, by decide⟩)
+shrincs_block callCompress_run_6 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry ⟨6, by decide⟩)
+shrincs_block callCompress_run_7 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry ⟨7, by decide⟩)
+shrincs_block callCompress_run_8 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry ⟨8, by decide⟩)
+shrincs_block callCompress_run_9 :=
+  pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry ⟨9, by decide⟩)
+
+def callCompress_results : List Result := [
+  callCompress_run_0.res,
+  callCompress_run_1.res,
+  callCompress_run_2.res,
+  callCompress_run_3.res,
+  callCompress_run_4.res,
+  callCompress_run_5.res,
+  callCompress_run_6.res,
+  callCompress_run_7.res,
+  callCompress_run_8.res,
+  callCompress_run_9.res]
+
 def callCompress (depth : Fin 10) : Result :=
-  (pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry depth)).getD firstCall.res
+  callCompress_results.getD (depth.val) firstCall.res
 
 theorem call_computed (depth : Fin 10) :
     pathRun {} ShrincsMachine.signImage 7832 20 9200 (callEntry depth) = some (callCompress depth) := by
-  fin_cases depth <;> rfl
+  fin_cases depth
+  · exact callCompress_run_0
+  · exact callCompress_run_1
+  · exact callCompress_run_2
+  · exact callCompress_run_3
+  · exact callCompress_run_4
+  · exact callCompress_run_5
+  · exact callCompress_run_6
+  · exact callCompress_run_7
+  · exact callCompress_run_8
+  · exact callCompress_run_9
 
 theorem call_steps (s : MachineState) (depth : Fin 10) :
     Steps ShrincsMachine.signImage ((callEntry depth).toState s 9200) 12 12 ((callCompress depth).toState s) := by

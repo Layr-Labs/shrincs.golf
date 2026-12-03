@@ -15,25 +15,25 @@ def entry (depth : Fin 13) : SymState :=
 
 def secondEntry (depth : Fin 13) : SymState :=
   { SymState.init with regs :=
-      (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth)))).set .x1 (.c 6236) }
+      (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth)))).set .x1 (.c 6076) }
 
 def returnEntry (depth : Fin 13) : SymState :=
   { SymState.init with regs :=
-      (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth)))).set .x1 (.c 6296) }
+      (RegFile.init.set .x2 (.c (BitVec.ofNat 64 (stack depth)))).set .x1 (.c 6136) }
 
-shrincs_block secretFrame0 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 0)
-shrincs_block secretFrame1 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 1)
-shrincs_block secretFrame2 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 2)
-shrincs_block secretFrame3 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 3)
-shrincs_block secretFrame4 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 4)
-shrincs_block secretFrame5 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 5)
-shrincs_block secretFrame6 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 6)
-shrincs_block secretFrame7 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 7)
-shrincs_block secretFrame8 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 8)
-shrincs_block secretFrame9 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 9)
-shrincs_block secretFrame10 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 10)
-shrincs_block secretFrame11 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 11)
-shrincs_block secretFrame12 := pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry 12)
+shrincs_block secretFrame0 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 0)
+shrincs_block secretFrame1 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 1)
+shrincs_block secretFrame2 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 2)
+shrincs_block secretFrame3 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 3)
+shrincs_block secretFrame4 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 4)
+shrincs_block secretFrame5 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 5)
+shrincs_block secretFrame6 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 6)
+shrincs_block secretFrame7 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 7)
+shrincs_block secretFrame8 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 8)
+shrincs_block secretFrame9 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 9)
+shrincs_block secretFrame10 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 10)
+shrincs_block secretFrame11 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 11)
+shrincs_block secretFrame12 := pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry 12)
 
 def secretFrame (depth : Fin 13) : Result :=
   match depth.val with
@@ -52,7 +52,7 @@ def secretFrame (depth : Fin 13) : Result :=
   | _ => secretFrame12.res
 
 theorem secretFrame_computed (depth : Fin 13) :
-    pathRun {} ShrincsMachine.signImage 0 2000 6000 (entry depth) = some (secretFrame depth) := by
+    pathRun {} ShrincsMachine.signImage 0 2000 5840 (entry depth) = some (secretFrame depth) := by
   fin_cases depth
   · exact secretFrame0
   · exact secretFrame1
@@ -69,7 +69,7 @@ theorem secretFrame_computed (depth : Fin 13) :
   · exact secretFrame12
 
 theorem secretFrame_steps (depth : Fin 13) (s : MachineState) :
-    Steps ShrincsMachine.signImage ((entry depth).toState s 6000)
+    Steps ShrincsMachine.signImage ((entry depth).toState s 5840)
       607 607 ((secretFrame depth).toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _
     (secretFrame_computed depth) ((Oblig.all_iff s (secretFrame depth).st.obl).mp
@@ -86,7 +86,7 @@ theorem secretFrame_fetch (depth : Fin 13) (s : MachineState) :
   fin_cases depth <;> rfl
 
 theorem execute_first_hash (depth : Fin 13) (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+608) ((entry depth).toState s 6000) = (do
+    execute ShrincsMachine.signImage (fuel+608) ((entry depth).toState s 5840) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput ((secretFrame depth).toState s))
       (fun r : Execution => r.charge 907 1) <$>
         execute ShrincsMachine.signImage fuel (writeHash ((secretFrame depth).toState s) answer)) := by
@@ -106,19 +106,19 @@ theorem execute_first_hash (depth : Fin 13) (s : MachineState) (fuel : Nat) :
     execute_hash _ (secretFrame_fetch depth s) h0 hv]
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 
-shrincs_block leafFrame0 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 0)
-shrincs_block leafFrame1 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 1)
-shrincs_block leafFrame2 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 2)
-shrincs_block leafFrame3 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 3)
-shrincs_block leafFrame4 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 4)
-shrincs_block leafFrame5 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 5)
-shrincs_block leafFrame6 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 6)
-shrincs_block leafFrame7 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 7)
-shrincs_block leafFrame8 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 8)
-shrincs_block leafFrame9 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 9)
-shrincs_block leafFrame10 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 10)
-shrincs_block leafFrame11 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 11)
-shrincs_block leafFrame12 := pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry 12)
+shrincs_block leafFrame0 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 0)
+shrincs_block leafFrame1 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 1)
+shrincs_block leafFrame2 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 2)
+shrincs_block leafFrame3 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 3)
+shrincs_block leafFrame4 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 4)
+shrincs_block leafFrame5 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 5)
+shrincs_block leafFrame6 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 6)
+shrincs_block leafFrame7 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 7)
+shrincs_block leafFrame8 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 8)
+shrincs_block leafFrame9 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 9)
+shrincs_block leafFrame10 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 10)
+shrincs_block leafFrame11 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 11)
+shrincs_block leafFrame12 := pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry 12)
 
 def leafFrame (depth : Fin 13) : Result :=
   match depth.val with
@@ -137,7 +137,7 @@ def leafFrame (depth : Fin 13) : Result :=
   | _ => leafFrame12.res
 
 theorem leafFrame_computed (depth : Fin 13) :
-    pathRun {} ShrincsMachine.signImage 0 2000 6624 (secondEntry depth) = some (leafFrame depth) := by
+    pathRun {} ShrincsMachine.signImage 0 2000 6464 (secondEntry depth) = some (leafFrame depth) := by
   fin_cases depth
   · exact leafFrame0
   · exact leafFrame1
@@ -154,7 +154,7 @@ theorem leafFrame_computed (depth : Fin 13) :
   · exact leafFrame12
 
 theorem leafFrame_steps (depth : Fin 13) (s : MachineState) :
-    Steps ShrincsMachine.signImage ((secondEntry depth).toState s 6624)
+    Steps ShrincsMachine.signImage ((secondEntry depth).toState s 6464)
       805 805 ((leafFrame depth).toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.signImage 0 s _ _ _ _
     (leafFrame_computed depth) ((Oblig.all_iff s (leafFrame depth).st.obl).mp
@@ -171,7 +171,7 @@ theorem leafFrame_fetch (depth : Fin 13) (s : MachineState) :
   fin_cases depth <;> rfl
 
 theorem execute_second_hash (depth : Fin 13) (s : MachineState) (fuel : Nat) :
-    execute ShrincsMachine.signImage (fuel+806) ((secondEntry depth).toState s 6624) = (do
+    execute ShrincsMachine.signImage (fuel+806) ((secondEntry depth).toState s 6464) = (do
       let answer ← OracleSpec.query (spec := HashSpec) (hashInput ((leafFrame depth).toState s))
       (fun r : Execution => r.charge 1105 1) <$>
         execute ShrincsMachine.signImage fuel (writeHash ((leafFrame depth).toState s) answer)) := by
@@ -191,19 +191,19 @@ theorem execute_second_hash (depth : Fin 13) (s : MachineState) (fuel : Nat) :
     execute_hash _ (leafFrame_fetch depth s) h0 hv]
   simp only [hb, map_bind, Functor.map_map, charge_charge, ORACLE_QUERY_RISCV_CYCLES]
 
-shrincs_block returnFrame0 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 0)
-shrincs_block returnFrame1 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 1)
-shrincs_block returnFrame2 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 2)
-shrincs_block returnFrame3 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 3)
-shrincs_block returnFrame4 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 4)
-shrincs_block returnFrame5 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 5)
-shrincs_block returnFrame6 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 6)
-shrincs_block returnFrame7 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 7)
-shrincs_block returnFrame8 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 8)
-shrincs_block returnFrame9 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 9)
-shrincs_block returnFrame10 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 10)
-shrincs_block returnFrame11 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 11)
-shrincs_block returnFrame12 := pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry 12)
+shrincs_block returnFrame0 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 0)
+shrincs_block returnFrame1 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 1)
+shrincs_block returnFrame2 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 2)
+shrincs_block returnFrame3 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 3)
+shrincs_block returnFrame4 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 4)
+shrincs_block returnFrame5 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 5)
+shrincs_block returnFrame6 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 6)
+shrincs_block returnFrame7 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 7)
+shrincs_block returnFrame8 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 8)
+shrincs_block returnFrame9 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 9)
+shrincs_block returnFrame10 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 10)
+shrincs_block returnFrame11 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 11)
+shrincs_block returnFrame12 := pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry 12)
 
 def returnFrame (depth : Fin 13) : Result :=
   match depth.val with
@@ -222,7 +222,7 @@ def returnFrame (depth : Fin 13) : Result :=
   | _ => returnFrame12.res
 
 theorem returnFrame_computed (depth : Fin 13) :
-    pathRun {} ShrincsMachine.signImage 6296 300 6624 (returnEntry depth) = some (returnFrame depth) := by
+    pathRun {} ShrincsMachine.signImage 6136 300 6464 (returnEntry depth) = some (returnFrame depth) := by
   fin_cases depth
   · exact returnFrame0
   · exact returnFrame1
@@ -239,9 +239,9 @@ theorem returnFrame_computed (depth : Fin 13) :
   · exact returnFrame12
 
 theorem returnFrame_steps (depth : Fin 13) (s : MachineState) :
-    Steps ShrincsMachine.signImage ((returnEntry depth).toState s 6624)
+    Steps ShrincsMachine.signImage ((returnEntry depth).toState s 6464)
       210 210 ((returnFrame depth).toState s) := by
-  have h := (pathRun_sound {} ShrincsMachine.signImage 6296 s _ _ _ _
+  have h := (pathRun_sound {} ShrincsMachine.signImage 6136 s _ _ _ _
     (returnFrame_computed depth) ((Oblig.all_iff s (returnFrame depth).st.obl).mp
       (by fin_cases depth <;> exact True.intro))).1
   have counts : (returnFrame depth).steps = 210 ∧ (returnFrame depth).cycles = 210 := by
@@ -249,13 +249,13 @@ theorem returnFrame_steps (depth : Fin 13) (s : MachineState) :
   exact h.of_eq counts.1 counts.2
 
 
-def epilogueCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 550 |>.take 11
-shrincs_block epilogue := symRun {} epilogueCode 6296 11
-private theorem epilogue_at : CodeAt ShrincsMachine.signImage 6296 epilogueCode := by
+def epilogueCode : List (BitVec 32) := ShrincsMachine.signImage.code.drop 510 |>.take 11
+shrincs_block epilogue := symRun {} epilogueCode 6136 11
+private theorem epilogue_at : CodeAt ShrincsMachine.signImage 6136 epilogueCode := by
   unfold CodeAt epilogueCode
   decide
 
-theorem epilogue_steps (depth : Fin 13) (s : MachineState) (hp : s.pc = 6296)
+theorem epilogue_steps (depth : Fin 13) (s : MachineState) (hp : s.pc = 6136)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) :
     Steps ShrincsMachine.signImage s 11 11 (epilogue.res.toState s) := by
   apply symRun_sound epilogue epilogue_at s hp
@@ -276,26 +276,26 @@ def finishHelper (hash : Hash) (depth : Fin 13) (s : MachineState) : MachineStat
 def result (hash : Hash) (depth : Fin 13) (s : MachineState) : MachineState :=
   epilogue.res.toState (finishHelper hash depth s)
 
-private theorem leafFrame_entry_eq (depth : Fin 13) (s : MachineState) (hp : s.pc = 6624)
-    (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (hr : s.getReg .x1 = 6236) :
-    (secondEntry depth).toState s 6624 = s := by
+private theorem leafFrame_entry_eq (depth : Fin 13) (s : MachineState) (hp : s.pc = 6464)
+    (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (hr : s.getReg .x1 = 6076) :
+    (secondEntry depth).toState s 6464 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
-private theorem return_entry_eq (depth : Fin 13) (s : MachineState) (hp : s.pc = 6624)
-    (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (hr : s.getReg .x1 = 6296) :
-    (returnEntry depth).toState s 6624 = s := by
+private theorem return_entry_eq (depth : Fin 13) (s : MachineState) (hp : s.pc = 6464)
+    (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack depth)) (hr : s.getReg .x1 = 6136) :
+    (returnEntry depth).toState s 6464 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | exact hr.symm | rfl
   · exact hp.symm
 
 theorem afterFirst_entry (hash : Hash) (depth : Fin 13) (s : MachineState) :
-    (secondEntry depth).toState (afterFirst hash depth s) 6624 = afterFirst hash depth s := by
+    (secondEntry depth).toState (afterFirst hash depth s) 6464 = afterFirst hash depth s := by
   apply leafFrame_entry_eq <;> fin_cases depth <;> rfl
 
 theorem afterSecond_entry (hash : Hash) (depth : Fin 13) (s : MachineState) :
-    (returnEntry depth).toState (afterSecond hash depth s) 6624 = afterSecond hash depth s := by
+    (returnEntry depth).toState (afterSecond hash depth s) 6464 = afterSecond hash depth s := by
   apply return_entry_eq <;> fin_cases depth <;> rfl
 
 theorem execute_finish (hash : Hash) (depth : Fin 13) (s : MachineState) (fuel : Nat) :
@@ -304,7 +304,7 @@ theorem execute_finish (hash : Hash) (depth : Fin 13) (s : MachineState) (fuel :
         execute ShrincsMachine.signImage fuel (result hash depth s) := by
   have hr := returnFrame_steps depth (afterSecond hash depth s)
   rw [afterSecond_entry] at hr
-  have hp : (finishHelper hash depth s).pc = 6296 := by fin_cases depth <;> rfl
+  have hp : (finishHelper hash depth s).pc = 6136 := by fin_cases depth <;> rfl
   have hsp : (finishHelper hash depth s).getReg .x2 = BitVec.ofNat 64 (stack depth) := by
     fin_cases depth <;> rfl
   have he := epilogue_steps depth (finishHelper hash depth s) hp hsp
@@ -312,7 +312,7 @@ theorem execute_finish (hash : Hash) (depth : Fin 13) (s : MachineState) (fuel :
 
 theorem execute_leaf (hash : Hash) (depth : Fin 13) (s : MachineState) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1635)
-      ((entry depth).toState s 6000)) =
+      ((entry depth).toState s 5840)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash depth s))).charge
         2233 2 := by
   rw [show fuel+1635 = ((fuel+221)+806)+608 by omega, execute_first_hash,

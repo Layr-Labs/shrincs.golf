@@ -32,7 +32,8 @@ theorem tree_root (hash : Hash) (s : MachineState) (j : Fin 10) (tree : BitVec 3
   have hf := ShrincsSignForsRecoveryArguments.fields j s (ShrincsSignForsRecoveryIteration.answer hash s j)
   have hp : ShrincsSignAuthBoundedContext.Parameters u 0 tree 3 leaf :=
     ⟨hs.2.1.trans hf.2.2.1, hs.2.2.1.trans (hf.2.2.2.1.trans ht),
-     hs.2.2.2.1.trans hf.2.2.2.2.1, hs.2.2.2.2.trans (hf.1.trans hl)⟩
+     hs.2.2.2.1.trans (by dsimp only [t, ShrincsSignForsRecoveryIteration.start]; rw [hf.2.2.2.2.1]; rfl),
+     hs.2.2.2.2.trans (by dsimp only [t, ShrincsSignForsRecoveryIteration.start]; rw [hf.1.trans hl]; exact ShrincsSignAuthSetup.leaf_word _)⟩
   have hm (p : Word) (hp : p.toNat < 6000) : u.getMem p = s.getMem p :=
     (setup_input t p hp).trans (ShrincsSignForsRecoveryArguments.low_memory j s _ p hp)
   have hptr := (ShrincsSignForsRecoveryIteration.start_arguments hash s j).2.2.2.2

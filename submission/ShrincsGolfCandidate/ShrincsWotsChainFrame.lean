@@ -12,9 +12,11 @@ def low32 (w : Word) : Word := (w.setWidth 32).signExtend 64
 def high32 (w : Word) : Word := ((w >>> 32).setWidth 32).signExtend 64
 
 def packedAddress (s : MachineState) : Bytes 10 :=
-  (0#8 : BitVec 8) ++ (0#8 : BitVec 8) ++
+  (high32 (s.getMem 16777088#64) >>> 15).setWidth 8 ++
+  (high32 (s.getMem 16777088#64) >>> 7).setWidth 8 ++
   (((s.getMem 16777064#64).setWidth 32).setWidth 64 |||
     (s.getMem 16777072#64 <<< 3) |||
+    (low32 (s.getMem 16777080#64) <<< 39) |||
     (high32 (s.getMem 16777080#64) <<< 42) |||
     (low32 (s.getMem 16777088#64) <<< 51) |||
     (high32 (s.getMem 16777088#64) <<< 57))

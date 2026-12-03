@@ -9,15 +9,15 @@ set_option maxHeartbeats 8000000
 
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776128) }
-shrincs_block prepare := pathRun {} ShrincsMachine.signImage 6000 4000 4568 entry
+shrincs_block prepare := pathRun {} ShrincsMachine.signImage 5840 4000 4492 entry
 
 theorem prepare_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 4568) 1740 1773 (prepare.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 6000 s _ _ _ _ prepare
+    Steps ShrincsMachine.signImage (entry.toState s 4492) 1577 1610 (prepare.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 5840 s _ _ _ _ prepare
     (by simp [prepare.res, Oblig.holds])).1
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 4568)
-    (hsp : s.getReg .x2 = 16776128) : entry.toState s 4568 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 4492)
+    (hsp : s.getReg .x2 = 16776128) : entry.toState s 4492 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
@@ -27,7 +27,7 @@ def result (hash : Hash) (s : MachineState) : MachineState :=
 
 theorem decode_steps (hash : Hash) (s : MachineState) :
     Steps ShrincsMachine.signImage (ShrincsSignMessageHashExecution.result hash s)
-      1740 1773 (result hash s) := by
+      1577 1610 (result hash s) := by
   have h := prepare_steps (ShrincsSignMessageHashExecution.result hash s)
   rw [entry_eq _ (ShrincsSignMessageHashExecution.result_pc hash s)
     (ShrincsSignMessageHashExecution.result_stack hash s)] at h
@@ -42,19 +42,19 @@ private theorem compose (hash : Hash) (s0 s1 s2 : MachineState) (n k c d b : Nat
   rw [h1, h2.execute, evalWithAnswerFn_map, charge_charge, Nat.add_zero]
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236091101)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+236090921)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s))).charge
-        323509889 292355 := by
-  have h := compose hash _ _ _ 236089361 1740 323508116 1773 292355
+        323509709 292355 := by
+  have h := compose hash _ _ _ 236089344 1577 323508099 1610 292355
     (ShrincsSignMessageHashExecution.execute_entry hash s) (decode_steps hash s) fuel
-  rw [show (fuel+1740)+236089361 = fuel+236091101 by omega] at h
+  rw [show (fuel+1577)+236089344 = fuel+236090921 by omega] at h
   exact h
 
 theorem arguments (s : MachineState) :
-    (prepare.res.toState s).pc = 6000 ∧
+    (prepare.res.toState s).pc = 5840 ∧
     (prepare.res.toState s).getReg .x2 = 16776128 ∧
-    (prepare.res.toState s).getReg .x1 = 4872 ∧
+    (prepare.res.toState s).getReg .x1 = 4764 ∧
     (prepare.res.toState s).getReg .x12 = 0 := ⟨rfl,rfl,rfl,rfl⟩
 
 end ShrincsGolfCandidate.ShrincsSignForsEntry

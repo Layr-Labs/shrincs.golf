@@ -33,14 +33,11 @@ theorem answer_request (hash : Hash) (s : MachineState) (layer : BitVec 3) (tree
         (ShrincsRawOracle.addressBytes
           (ShrincsBoundedAddress.address layer tree 0 leaf chain (BitVec.ofNat 17 i.val)))
         [ShrincsBytes.unpack (value s)]))) := by
-  have hs : (ShrincsWotsChainStep.start s i).getReg .x20 = (BitVec.ofNat 7 i.val).setWidth 64 := by
+  have hs : (ShrincsWotsChainStep.start s i).getReg .x20 = (BitVec.ofNat 17 i.val).setWidth 64 := by
     change BitVec.ofNat 64 i.val = _
     fin_cases i <;> rfl
   have hq := ShrincsWotsChainContext.chain_query (ShrincsWotsChainStep.start s i)
-    layer tree leaf chain (BitVec.ofNat 7 i.val) h.layerReg h.treeReg h.leafReg h.chainReg hs
-  have hw : (BitVec.ofNat 7 i.val).setWidth 17 = BitVec.ofNat 17 i.val := by
-    fin_cases i <;> rfl
-  rw [hw] at hq
+    layer tree leaf chain (BitVec.ofNat 17 i.val) h.layerReg h.treeReg h.leafReg h.chainReg hs
   exact congrArg hash hq
 
 private theorem id_map_apply {α β : Type} (f : α → β) (x : Id α) : f <$> x = f x := rfl

@@ -38,9 +38,9 @@ def next (hash : Hash) (s : MachineState) (tree : Fin 10) : MachineState :=
   (ShrincsSignForsRecoveryStore.frame tree).toState (root hash s tree)
 
 theorem start_arguments (hash : Hash) (s : MachineState) (tree : Fin 10) :
-    (start hash s tree).pc = 7096 ∧
+    (start hash s tree).pc = 6936 ∧
     (start hash s tree).getReg .x2 = 16776128 ∧
-    (start hash s tree).getReg .x1 = 5088 ∧
+    (start hash s tree).getReg .x1 = 4980 ∧
     (start hash s tree).getReg .x13 = 13 ∧
     (start hash s tree).getReg .x12 = BitVec.ofNat 64 (256+224*tree.val) :=
   ShrincsSignForsRecoveryLeaf.returned_arguments tree s _
@@ -63,7 +63,7 @@ theorem root_register (hash : Hash) (s : MachineState) (tree : Fin 10) (r : Fin 
     (start_arguments hash s tree).2.2.2.2 r
 
 theorem root_pc (hash : Hash) (s : MachineState) (tree : Fin 10) :
-    (root hash s tree).pc = 5088 := by
+    (root hash s tree).pc = 4980 := by
   have h := ShrincsSignAuthCaller.caller_pc hash (start hash s tree) (256+224*tree.val)
     (start_arguments hash s tree).2.2.2.2
   rw [(start_arguments hash s tree).2.2.1] at h
@@ -103,7 +103,7 @@ theorem root_invariant (hash : Hash) (s : MachineState) (tree : Fin 10)
     exact hr.trans (hf.2.2.2.2.2.2.2.trans h.limit)
 
 private theorem entry_eq (tree : Fin 10) (s : MachineState) (h : Invariant tree.val s)
-    (hp : s.pc = 4992) : (ShrincsSignForsRecoveryLeaf.entry tree).toState s 4992 = s := by
+    (hp : s.pc = 4884) : (ShrincsSignForsRecoveryLeaf.entry tree).toState s 4884 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first
@@ -116,7 +116,7 @@ private theorem entry_eq (tree : Fin 10) (s : MachineState) (h : Invariant tree.
   · exact hp.symm
 
 private theorem store_entry_eq (tree : Fin 10) (s : MachineState) (h : Invariant tree.val s)
-    (hp : s.pc = 5088) : (ShrincsSignForsRecoveryStore.entry tree).toState s 5088 = s := by
+    (hp : s.pc = 4980) : (ShrincsSignForsRecoveryStore.entry tree).toState s 4980 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first
@@ -139,23 +139,23 @@ theorem store_steps (hash : Hash) (s : MachineState) (tree : Fin 10) (h : Invari
   exact hs
 
 theorem iteration_bounds (hash : Hash) (s : MachineState) (tree : Fin 10) :
-    (trace hash s tree).steps+864 ≤ 15125 ∧ (trace hash s tree).cycles+1163 ≤ 19311 := by
+    (trace hash s tree).steps+848 ≤ 15109 ∧ (trace hash s tree).cycles+1147 ≤ 19311 := by
   have h := ShrincsSignAuthCost.thirteen_bounds hash
     (ShrincsSignAuthSetup.setup.res.toState (start hash s tree))
   change (trace hash s tree).steps ≤ 14261 ∧ (trace hash s tree).cycles ≤ 18148 at h
   exact ⟨by omega, by omega⟩
 
 theorem execute_from_invariant (hash : Hash) (s : MachineState) (tree : Fin 10)
-    (h : Invariant tree.val s) (hp : s.pc = 4992) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+15125) s) =
+    (h : Invariant tree.val s) (hp : s.pc = 4884) (fuel : Nat) :
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+15109) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
         (fuel+14261-(trace hash s tree).steps) (next hash s tree))).charge
-        ((trace hash s tree).cycles+1163) 14 := by
-  have hl := ShrincsSignForsRecoveryLeaf.execute_leaf tree s ((fuel+7)+14303)
+        ((trace hash s tree).cycles+1147) 14 := by
+  have hl := ShrincsSignForsRecoveryLeaf.execute_leaf tree s ((fuel+7)+14287)
   rw [entry_eq tree s h hp] at hl
-  rw [show fuel+15125 = ((fuel+7)+14303)+815 by omega, hl,
+  rw [show fuel+15109 = ((fuel+7)+14287)+815 by omega, hl,
     evalWithAnswerFn_bind, evalWithAnswerFn_map]
-  change (evalWithAnswerFn hash (execute ShrincsMachine.signImage ((fuel+7)+14303)
+  change (evalWithAnswerFn hash (execute ShrincsMachine.signImage ((fuel+7)+14287)
     (start hash s tree))).charge 1114 1 = _
   have ha := start_arguments hash s tree
   have hb : 256+224*tree.val+208 ≤ 6000 := by have hi := tree.isLt; omega
@@ -164,13 +164,13 @@ theorem execute_from_invariant (hash : Hash) (s : MachineState) (tree : Fin 10)
     (start hash s tree) ha.1 ha.2.1 ha.2.2.2.1 ha.2.2.2.2 hb halign]
   change ((evalWithAnswerFn hash (execute ShrincsMachine.signImage
     (fuel+7+14261-(trace hash s tree).steps) (root hash s tree))).charge
-    ((trace hash s tree).cycles+42) 13).charge 1114 1 = _
+    ((trace hash s tree).cycles+26) 13).charge 1114 1 = _
   have ht := (iteration_bounds hash s tree).1
   rw [show fuel+7+14261-(trace hash s tree).steps =
     (fuel+14261-(trace hash s tree).steps)+7 by omega,
     (store_steps hash s tree h).execute, evalWithAnswerFn_map, charge_charge, charge_charge]
-  rw [show 1114 + ((trace hash s tree).cycles+42)+7 =
-    (trace hash s tree).cycles+1163 by omega]
+  rw [show 1114 + ((trace hash s tree).cycles+26)+7 =
+    (trace hash s tree).cycles+1147 by omega]
 
 theorem next_invariant (hash : Hash) (s : MachineState) (tree : Fin 10) :
     Invariant (tree.val+1) (next hash s tree) := by
@@ -179,7 +179,7 @@ theorem next_invariant (hash : Hash) (s : MachineState) (tree : Fin 10) :
   exact ⟨hc.1,hn.1,hn.2.1,hn.2.2.1,hn.2.2.2,hc.2.1,hc.2.2.1,hc.2.2.2.1,hc.2.2.2.2⟩
 
 theorem next_pc (hash : Hash) (s : MachineState) (tree : Fin 10) :
-    (next hash s tree).pc = if tree.val = 9 then 5116 else 4992 := by
+    (next hash s tree).pc = if tree.val = 9 then 5008 else 4884 := by
   rw [next, ShrincsSignForsRecoveryStore.pc, ShrincsSignForsRecoveryStore.stop]
   have ht := tree.isLt
   split <;> split <;> first | rfl | omega

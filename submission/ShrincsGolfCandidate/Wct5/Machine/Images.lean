@@ -1,13 +1,13 @@
 import ShrincsGolfCandidate.Wct5.Params
 
 /-!
-# W4A-Sweet-M0 RV64IM Program Images (`S = 3452` B, `A = 5888` B, `C = 690400`)
+# W4A-Sweet-M0 RV64IM Program Images (`S = 3452` B, `A = 5832` B, `C = 690400`)
 
 Generated from the tested W4A-Sweet-M0 RV64IM assembler (`wct5_asm.py`):
 - `keygenImage`: 257 instructions (1028 bytes), 0 embedded data
-- `signImage`:   656 instructions (2624 bytes), 0 embedded data
+- `signImage`:   642 instructions (2568 bytes), 0 embedded data
 - `verifyImage`: 559 instructions (2236 bytes), 0 embedded data
-- Total program size `A = 5888` bytes.
+- Total program size `A = 5832` bytes.
 -/
 
 namespace ShrincsGolfCandidate.Wct5.Machine.Images
@@ -164,15 +164,12 @@ def signCode : List (BitVec 32) := [
   0x00000073#32, 0x000013b7#32, 0x20038393#32, 0x0003b703#32, 0x0083b783#32, 0x0103b803#32,
   0x00187813#32, 0xf05ff06f#32, 0x001b0b13#32, 0xcb7b4ee3#32, 0xff813083#32, 0x00008067#32,
   0x00001337#32, 0xdb833583#32, 0xdc033603#32, 0xdc833683#32, 0x07800713#32, 0x01059793#32,
-  0x0347d793#32, 0x0206d813#32, 0x0ff87813#32, 0x02e787b3#32, 0x010787b3#32, 0x0086d813#32,
-  0x0ff87813#32, 0x02e787b3#32, 0x010787b3#32, 0x03065813#32, 0x0ff87813#32, 0x02e787b3#32,
-  0x010787b3#32, 0x01865813#32, 0x0ff87813#32, 0x02e787b3#32, 0x010787b3#32, 0x0ff67813#32,
-  0x02e787b3#32, 0x010787b3#32, 0x01479793#32, 0x02c59813#32, 0x02c85813#32, 0x0107e7b3#32,
-  0xdaf33c23#32, 0x000108b7#32, 0xfff8889b#32, 0x0145d793#32, 0x0117f7b3#32, 0x0305d813#32,
-  0x01081813#32, 0x0107e7b3#32, 0x00865813#32, 0x01187833#32, 0x02081813#32, 0x0107e7b3#32,
-  0x02065813#32, 0x03081813#32, 0x0107e7b3#32, 0xdcf33023#32, 0x03865793#32, 0x0ff6f813#32,
-  0x00881813#32, 0x0107e7b3#32, 0x0106d813#32, 0x01187833#32, 0x01081813#32, 0x0107e7b3#32,
-  0xdcf33423#32, 0x00000073#32
+  0x0347d793#32, 0xdcc34803#32, 0x02e787b3#32, 0x010787b3#32, 0xdc934803#32, 0x02e787b3#32,
+  0x010787b3#32, 0xdc634803#32, 0x02e787b3#32, 0x010787b3#32, 0xdc334803#32, 0x02e787b3#32,
+  0x010787b3#32, 0x0ff67813#32, 0x02e787b3#32, 0x010787b3#32, 0x01479793#32, 0x02c59813#32,
+  0x02c85813#32, 0x0107e7b3#32, 0xdaf33c23#32, 0x0145d793#32, 0xdcf31023#32, 0x0305d793#32,
+  0xdcf31123#32, 0x00865793#32, 0xdcf31223#32, 0x02065793#32, 0xdcf31323#32, 0x03865793#32,
+  0xdcf30423#32, 0xdcd304a3#32, 0x0106d793#32, 0xdcf31523#32, 0xdc032623#32, 0x00000073#32
 ]
 
 def verifyCode : List (BitVec 32) := [
@@ -292,7 +289,7 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 8000 in
 theorem image_sizes :
     keygenImage.byteSize = 1028 ∧
-    signImage.byteSize = 2624 ∧
+    signImage.byteSize = 2568 ∧
     verifyImage.byteSize = 2236 :=
   ⟨rfl, rfl, rfl⟩
 
@@ -300,9 +297,9 @@ set_option maxRecDepth 8000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize +
     (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 5888 := by
+    (submission.image .verify).byteSize = 5832 := by
   rcases image_sizes with ⟨hk, hs, hv⟩
-  change keygenImage.byteSize + signImage.byteSize + verifyImage.byteSize = 5888
+  change keygenImage.byteSize + signImage.byteSize + verifyImage.byteSize = 5832
   rw [hk, hs, hv]
 
 set_option maxRecDepth 8000 in

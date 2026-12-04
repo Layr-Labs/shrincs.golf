@@ -35,7 +35,7 @@ private theorem codeAt_packOutput : CodeAt signImage 0x1960#64 PackWords.packCod
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 8000 in
-private theorem codeAt_packedHalt : CodeAt signImage 0x1a3c#64 [0x00000073#32] :=
+private theorem codeAt_packedHalt : CodeAt signImage 0x1a04#64 [0x00000073#32] :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 /-! ### Equational Lemmas & Irreducibility Guards (Kernel Safety) -/
@@ -3270,7 +3270,7 @@ private theorem sign_simRun_aux (sk : SecretKey) (msg : Message) (s₀ : Machine
                   PackWords.pack_halt s12 hpc12 hfj codeAt_packOutput codeAt_packedHalt
                 have hrb : readBuffer t LAYOUT_SIG S_BYTES = encodeSig p :=
                   PackWire.packed_readBuffer_eq p s12 t hlegacy hfts12 hht12 htmem
-                have hst : Steps signImage s11 58 73 t := Steps.of_eq (hstOk.trans hpack) rfl rfl
+                have hst : Steps signImage s11 44 59 t := Steps.of_eq (hstOk.trans hpack) rfl rfl
                 refine (SimRun.of_steps_val (some (encodeSig p)) hst).conseq (by decide) ?_
                 rintro u res c ⟨rfl, rfl, rfl⟩ _
                 have hx10 : u.getReg .x10 = 0#64 := by

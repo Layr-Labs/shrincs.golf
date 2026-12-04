@@ -83,7 +83,7 @@ def signTopCode : List (BitVec 32) := [
   0x35028293#32, 0x00118313#32, 0x00331313#32, 0x006282b3#32, 0x0082b023#32, 0x00719293#32,
   0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x0482ba83#32, 0x00018493#32, 0x1a9000ef#32,
   0x00070b93#32, 0x00078c13#32, 0x00080c93#32, 0x00090213#32, 0x00118193#32, 0x00400293#32,
-  0xee51cee3#32, 0x4b5000ef#32, 0x00100293#32, 0x00000513#32, 0x00000073#32
+  0xee51cee3#32, 0x4a5000ef#32, 0x00100293#32, 0x00000513#32, 0x00000073#32
 ]
 
 theorem signTopCode_len : signTopCode.length = 245 := rfl
@@ -635,7 +635,7 @@ theorem decode_jal_build_owner : decodeInstruction 0x01d000ef#32 = some (.base (
 theorem decode_jal_wsn_119     : decodeInstruction 0x6fc000ef#32 = some (.base (.JAL .x1 0x6fc#21)) := rfl
 theorem decode_jal_decode_wots : decodeInstruction 0x454000ef#32 = some (.base (.JAL .x1 0x454#21)) := rfl
 theorem decode_jal_build_tree  : decodeInstruction 0x1a9000ef#32 = some (.base (.JAL .x1 0x9a8#21)) := rfl
-theorem decode_jal_pack_ctrs   : decodeInstruction 0x4b5000ef#32 = some (.base (.JAL .x1 0xcb4#21)) := rfl
+theorem decode_jal_pack_ctrs   : decodeInstruction 0x4a5000ef#32 = some (.base (.JAL .x1 0xca4#21)) := rfl
 
 /-! ============================================================================
     SECTION 3: Memory & Prefix Invariants, `sign_fail` Helper

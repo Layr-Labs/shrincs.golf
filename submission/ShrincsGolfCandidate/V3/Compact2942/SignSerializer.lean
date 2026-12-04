@@ -1,0 +1,14 @@
+import ShrincsGolfCandidate.V3.Compact2942.SignSaved
+import ShrincsGolfCandidate.V3.SignRefinement
+
+namespace ShrincsGolfCandidate.V3.Compact2942.SignSerializer
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 Rv
+theorem saved (s : MachineState) (sig : Spec.Sig) (pc : s.pc=0x2254)
+    (hs : SignTailRefinement.TailFields s sig) (hn : SignRefinement.SignatureNodes s sig) :
+    ∃ k cy t, k≤1000 ∧ cy≤2000 ∧ Steps SignImage.image s k cy t ∧
+    match Wire.pack (Spec.encodeSig sig) with
+    | some b => t.pc=0x22f4 ∧ readBuffer t 128 2942=b
+    | none => t.pc=0x2300 :=
+  savedWords s sig pc hs.ftsCounter hs.ftsTop hs.wotsTop hs.wotsCounter hn.node
+end ShrincsGolfCandidate.V3.Compact2942.SignSerializer
+#print axioms ShrincsGolfCandidate.V3.Compact2942.SignSerializer.saved

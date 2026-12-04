@@ -7,7 +7,7 @@ namespace ShrincsGolfCandidate.V3.SignBgsRefinement
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon
 open Requests BgsCode SignFtsRefinement
 
-shrincs_block unpackFts := pathRun {} Images.signImage 0x12b0 116 0x117c SymState.init
+shrincs_block unpackFts := pathRun {} Images.signImage 0x12b0 78 0x117c SymState.init
 
 structure BgsInputs (dec : HMsgDecoded) (ctr : Nat) (s : MachineState) : Prop where
   pc : s.pc = 0x12b0
@@ -186,7 +186,7 @@ private theorem unpackFts_codeword5 (s : MachineState) {d : BitVec 256}
 theorem unpackFts_steps {h : Hash} {r : Node} {msg : Message} {ctr : Nat} {s : MachineState}
     (hs : FtsAccepted h r msg ctr s) :
     let t := unpackFts.res.toState s
-    Steps Images.signImage s 115 157 t ∧ BgsInputs (decodeHMsg (h (reqHMsg ctr r msg))) ctr t ∧
+    Steps Images.signImage s 77 119 t ∧ BgsInputs (decodeHMsg (h (reqHMsg ctr r msg))) ctr t ∧
       Frame s t (fun a => (0x2260 ≤ a ∧ a < 0x22e0) ∨ a = 0x2400 ∨ a = 0x2440 ∨ a = 0x2448) := by
   refine ⟨blockSteps unpackFts hs.pc trivial, ⟨rfl, unpackFts_tree s hs.digest hs.regs hs.accept,
     unpackFts_owner s hs.digest, unpackFts_leaves s hs.digest, unpackFts_codewords6 s hs.regs,

@@ -57,7 +57,7 @@ private theorem prfMsgSetup_hash (h : Hash) (s : MachineState) (sk : SecretKey) 
     exact hh
 
 def signRand (h : Hash) (sk : SecretKey) (msg : Message) : Node :=
-  saltNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))
+  loNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))
 
 theorem signEntry (h : Hash) (sk : SecretKey) (msg : Message) :
     ∃ t, Segment h (initialState Images.submission .sign (sk, msg)) t ⟨54, 183, 1, 1⟩ ∧
@@ -73,13 +73,7 @@ theorem signEntry (h : Hash) (sk : SecretKey) (msg : Message) :
   have hs := Segment.ordinary h (blockSteps prfMsgSetup hp trivial)
   have hh := prfMsgSetup_hash h s sk msg hprf hm₀ hm₁ hm₂ hm₃
   have ha := Segment.ordinary h (hashBasesSteps ftsSetup (s := post) (by rfl) (by rfl) (by rfl) trivial)
-  have start18 : s.getReg .x18 = 0 := by
-    unfold s initialState
-    rw [MachineState.getReg_setReg_ne _ .x2 .x18 _ (by decide)]
-    simp only [inputBuffers, List.foldl_cons,List.foldl_nil,MachineState.getReg_writeBytesAsWords]
-    rfl
-  have final18 : t.getReg .x18=0 :=start18
-  refine ⟨t, (hs.trans hh).trans ha, ⟨rfl, rfl, rfl, rfl, rfl, final18, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_⟩,
+  refine ⟨t, (hs.trans hh).trans ha, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_⟩,
     ⟨rfl, rfl⟩, ⟨?_, ?_⟩, ?_⟩
   · exact hm₀
   · exact hm₁

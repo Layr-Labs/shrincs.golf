@@ -187,13 +187,13 @@ private theorem htPathCore (h : Hash) (s : MachineState) (ready : Fin 5 → Mach
         | none => v.pc = 0x1e54 ∧ c.blocks = tcount l ∧ c.calls = tcount l
         | some ls => ready l.succ v ∧ HtLayerStored l ls v ∧
             c.blocks = tcount l + detBlocks l ∧ c.calls = tcount l + detCalls l)
-    (done : ∀ u, ready 4 u → ∃ t, Segment h u t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x1cc0 ∧ Frame u t (fun _ => False)) :
+    (done : ∀ u, ready 4 u → ∃ t, Segment h u t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x2254 ∧ Frame u t (fun _ => False)) :
     ∃ t c, Segment h s t c ∧ c.steps ≤ 4 * stepMax + 5 ∧ c.cycles ≤ 4 * cycleMax + 5 ∧
       c.blocks ≤ pathBlocks tcount detBlocks ∧ c.calls = pathCalls chosen tcount detCalls ∧
       Frame s t htPathWrites ∧
       match pathResult chosen with
       | none => t.pc = 0x1e54
-      | some layers => t.pc = 0x1cc0 ∧ ∀ l, HtLayerStored l (layers l) t := by
+      | some layers => t.pc = 0x2254 ∧ ∀ l, HtLayerStored l (layers l) t := by
   have keepMask {u v : MachineState} {i j : Fin 4} (hf : Frame u v (layerWrites i)) (hne : j ≠ i)
       (hm : wotsTopWord u j = 0) : wotsTopWord v j = 0 := by
     have hi := i.isLt
@@ -315,7 +315,7 @@ theorem htPath (h : Hash) (s : MachineState) (idx : Fin HT_TOTAL_TREES) (seed bg
       Frame s t htPathWrites ∧
       match htPathResult h seed bgs idx.val with
       | none => t.pc = 0x1e54
-      | some layers => t.pc = 0x1cc0 ∧ ∀ l, HtLayerStored l (layers l) t := by
+      | some layers => t.pc = 0x2254 ∧ ∀ l, HtLayerStored l (layers l) t := by
   let ready := layerEntry h seed bgs idx.val
   let tries := fun l => htTrials h idx.val l (htChild h seed bgs idx.val l)
   have runLayer (u : MachineState) (l : Fin 4) (hin : ready l.castSucc u) (hmask : wotsTopWord u l = 0) :
@@ -349,7 +349,7 @@ theorem htPath (h : Hash) (s : MachineState) (idx : Fin HT_TOTAL_TREES) (seed bg
       change c.cycles ≤ 95 + 487 * tries l + 250000000 at hy
       exact ⟨v, c, hv, hf, by omega, by omega, by fin_cases l <;> exact hn, hw, hb, hq⟩
   have finish (u : MachineState) (hu : ready 4 u) :
-      ∃ t, Segment h u t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x1cc0 ∧ Frame u t (fun _ => False) := by
+      ∃ t, Segment h u t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x2254 ∧ Frame u t (fun _ => False) := by
     have hready : HtLayerInput 4 (Spec.htTreeAddr idx.val 3) seed (htRootAt h seed idx.val 3) u := hu
     obtain ⟨hq, hp, hf⟩ := htDone_steps h u hready.pc hready.layerMem
     exact ⟨_, hq, hp, hf⟩
@@ -492,13 +492,13 @@ theorem htPathCalls_eq_grind (h : Hash) (seed bgs : Node) (idx : Nat) :
 
 /-- Express the post-FTS portion of the specification's call count using the hypertree path. -/
 theorem signCallsF_of_fts (h : Hash) (sk : SecretKey) (msg : Message) (ctr : Nat)
-    (hfound : Spec.findFtsCtrF h (saltNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))) msg = some ctr) :
-    let r := saltNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))
+    (hfound : Spec.findFtsCtrF h (loNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))) msg = some ctr) :
+    let r := loNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))
     let tries := Spec.findCtrSteps (fun k => hmsgAccept (h (reqHMsg k r msg))) (BGS_GM + 1) 0
     let d := decodeHMsg (h (reqHMsg ctr r msg))
     let root := Spec.bgsRootF h (Spec.skSeedOf sk) (BitVec.ofNat 64 d.treeIdx.val)
     Spec.signCallsF h sk msg = 1 + tries + 759551 + htPathCalls h (Spec.skSeedOf sk) root d.treeIdx.val := by
-  let r := saltNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))
+  let r := loNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))
   let tries := Spec.findCtrSteps (fun k => hmsgAccept (h (reqHMsg k r msg))) (BGS_GM + 1) 0
   let d := decodeHMsg (h (reqHMsg ctr r msg))
   let seed := Spec.skSeedOf sk

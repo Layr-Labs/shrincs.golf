@@ -75,12 +75,13 @@ private theorem not_decide_branch (p : Prop) [Decidable p] (yes no : Word) :
     (if !decide p then no else yes) = (if p then yes else no) := by
   by_cases h : p <;> simp [h]
 
-shrincs_block reject := pathRun {} image 0 3 0x20bc SymState.init
-
-theorem halt_reject (s : MachineState) (pc : s.pc = 0x20bc) :
-    let t := reject.res.toState s
-    Steps image s 2 2 t ∧ fetch image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 1 :=
-  ⟨path_steps reject trivial (init_entry s pc), path_ecall reject trivial rfl, rfl, rfl⟩
+/-- The common rejection target uses the modeled one-cycle EBREAK failure. -/
+theorem halt_reject (s : MachineState) (pc : s.pc = 0x20bc) (fuel : Nat) :
+    execute image (fuel + 1) s = pure ⟨.failure, s, 1, 0⟩ := by
+  have fetched : fetch image s = some (.base .EBREAK) := by
+    unfold fetch
+    rw [pc] <;> rfl
+  simp [execute, fetched, ordinaryStep]
 
 /-- A field of a 64-bit word, zero-extended back to one word. -/
 def sliceWord (w : Word) (start width : Nat) : Word := (w.extractLsb' start width).zeroExtend 64

@@ -186,10 +186,10 @@ shrincs_block compareLo := symRunAux {} (Images.verifyCode.drop 1061) 0x2094 4 (
 shrincs_block compareHi := symRunAux {} (Images.verifyCode.drop 1065) 0x20a4 3 (pin (pin SymState.init .x3 0x2200) .x6 32)
 shrincs_block acceptHalt := pathRun {} image 0 3 0x20b0 SymState.init
 
-structure VerifyEnd (s : MachineState) (accepted : Bool) : Prop where
-  ecall : fetch image s = some (.base .ECALL)
-  service : s.getReg .x5 = 1
-  code : s.getReg .x10 = if accepted then 0 else 1
+/-- A terminal verification step returns the model verdict and charges one cycle. -/
+def VerifyEnd (s : MachineState) (accepted : Bool) : Prop :=
+  ∀ fuel : Nat, execute image (fuel + 1) s =
+    pure ⟨if accepted then .success else .failure, s, 1, 0⟩
 
 theorem final_pk {s : MachineState} {treeIdx : Nat} {root : Node} (st : HtCursor s treeIdx 4 root)
     (pk : PublicKey) (pub : nodeAt s 0x20 = unpackNode16 pk) :
@@ -221,22 +221,17 @@ theorem final_pk {s : MachineState} {treeIdx : Nat} {root : Node} (st : HtCursor
     by_cases hiEq : root.2 = p.2
     · let t := acceptHalt.res.toState n
       have tail : Steps image n 2 2 t := path_steps acceptHalt trivial (init_entry n (hi.trans (if_pos hiEq)))
-      have eq : root = p := Prod.ext loEq hiEq
-      refine ⟨11, t, by decide, before.trans tail, ⟨path_ecall acceptHalt trivial rfl, rfl, ?_⟩⟩
-      change (0 : Word) = if decide (root = p) then 0 else 1
-      simp [eq]
-    · have hne : root ≠ p := fun h => hiEq (congrArg Prod.snd h)
-      obtain ⟨tail, halt, service, code⟩ := halt_reject n (hi.trans (if_neg hiEq))
-      refine ⟨11, _, by decide, before.trans tail, ⟨halt, service, ?_⟩⟩
-      rw [code]
-      change (1 : Word) = if decide (root = p) then 0 else 1
-      simp [hne]
-  · have hne : root ≠ p := fun h => loEq (congrArg Prod.fst h)
-    obtain ⟨tail, halt, service, code⟩ := halt_reject m (lo.trans (if_neg loEq))
-    refine ⟨8, _, by decide, (branch.trans read).trans tail, ⟨halt, service, ?_⟩⟩
-    rw [code]
-    change (1 : Word) = if decide (root = p) then 0 else 1
-    simp [hne]
+      have eq : root = unpackNode16 pk := Prod.ext loEq hiEq
+      have done : VerifyEnd t true := by
+        intro fuel
+        exact execute_halt fuel (path_ecall acceptHalt trivial rfl) rfl
+      exact ⟨11, t, by decide, before.trans tail, by simpa [eq] using done⟩
+    · have hne : root ≠ unpackNode16 pk := fun h => hiEq (congrArg Prod.snd h)
+      have done : VerifyEnd n false := halt_reject n (hi.trans (if_neg hiEq))
+      exact ⟨9, n, by decide, before, by simpa [hne] using done⟩
+  · have hne : root ≠ unpackNode16 pk := fun h => loEq (congrArg Prod.fst h)
+    have done : VerifyEnd m false := halt_reject m (lo.trans (if_neg loEq))
+    exact ⟨6, m, by decide, branch.trans read, by simpa [hne] using done⟩
 
 private def acceptRoot (node : Option Node) (pk : PublicKey) : Bool :=
   match node with
@@ -410,9 +405,8 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
       have pc0 : t0.pc = 0x20bc := nextInput
       have pInput' : Trace image answer 0 s ki ci search.calls search.calls t0 := by
         rw [if_pos hvalid] at pInput; exact pInput
-      obtain ⟨tail, halt, service, code⟩ := halt_reject t0 pc0
       rw [outValid, hfound]
-      exact ⟨_, _, _, by omega, by omega, pInput'.trans (.ofSteps tail), ⟨halt, service, code⟩⟩
+      exact ⟨_, _, _, by omega, by omega, pInput', halt_reject t0 pc0⟩
     | some pair =>
       rcases pair with ⟨a, digest⟩
       have hf' : (hmsgSearchOn answer 0 (8 * (decodeSig bytes).ctrFts.toNat) (decodeSig bytes).rand msg 8 0).found = some (a, digest) := hfound
@@ -533,11 +527,11 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
       cases h : run.node with
       | none =>
         have failPc : p.pc = 0x20bc := by simpa only [h] using done
-        obtain ⟨tail, halt, service, code⟩ := halt_reject p failPc
         refine ⟨_, _, _, by omega, by omega,
-          (all.trans (.ofSteps tail)).costs rfl rfl (by dsimp only [run, dec, rBgs, beforeTop]; omega)
-            (by dsimp only [run, dec, rBgs, beforeTop]; omega), ?_⟩
-        exact ⟨halt, service, by simpa [h, acceptRoot] using code⟩
+          all.costs rfl rfl (by dsimp only [run, dec, rBgs, beforeTop])
+            (by dsimp only [run, dec, rBgs, beforeTop]), ?_⟩
+        have done : VerifyEnd p false := halt_reject p failPc
+        simpa only [h, acceptRoot] using done
       | some root =>
         have st : HtCursor p dec.treeIdx.val 4 root := by simpa only [h] using done
         have pkMem : nodeAt p 0x20 = unpackNode16 pk :=
@@ -553,9 +547,8 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
       change verifyOn answer msg pk sig = _
       unfold verifyOn
       simp [hfalse]
-    obtain ⟨tail, halt, service, code⟩ := halt_reject t0 nextInput
     rw [outInvalid]
-    exact ⟨_, _, _, by omega, by omega, pInput.trans (.ofSteps tail), ⟨halt, service, code⟩⟩
+    exact ⟨_, _, _, by omega, by omega, pInput, halt_reject t0 nextInput⟩
 
 private theorem verifyOn_bound (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Sig) :
     (verifyOn answer msg pk sig).comps ≤ 2407 := by
@@ -816,41 +809,40 @@ private theorem charge_cycles (e : Execution) (c b : Nat) : (e.charge c b).cycle
 private theorem charge_comps (e : Execution) (c b : Nat) :
     (e.charge c b).compressions = b + e.compressions := rfl
 
-private theorem trace_halt_eval {img : Image} {h : Hash} {s t : MachineState} {k c b q : Nat}
-    (path : Trace img (fun _ => h) 0 s k c b q t)
-    (hk : k < CYCLE_LIMIT) (ecall : fetch img t = some (.base .ECALL)) (service : t.getReg .x5 = 1) :
-    evalWithAnswerFn h (execute img CYCLE_LIMIT s) =
-      (⟨if t.getReg .x10 = 0 then Exit.success else .failure, t, 1, 0⟩ : Execution).charge c b ∧
-    Spec.hashCalls h (execute img CYCLE_LIMIT s) = q := by
+private theorem trace_halt_eval {h : Hash} {s t : MachineState} {k c b q : Nat} {accepted : Bool}
+    (path : Trace image (fun _ => h) 0 s k c b q t)
+    (hk : k < CYCLE_LIMIT) (done : VerifyEnd t accepted) :
+    evalWithAnswerFn h (execute image CYCLE_LIMIT s) =
+      (⟨if accepted then Exit.success else .failure, t, 1, 0⟩ : Execution).charge c b ∧
+    Spec.hashCalls h (execute image CYCLE_LIMIT s) = q := by
   unfold CYCLE_LIMIT at hk
   let fuel := CYCLE_LIMIT - k - 1
   have steps : fuel + 1 + k = CYCLE_LIMIT := by unfold fuel CYCLE_LIMIT; omega
-  have finish := execute_halt fuel ecall service
   have evaluated := path.evaluate (fuel + 1)
-  rw [steps, finish, evalWithAnswerFn_pure, Spec.hashCalls_pure, Nat.add_zero] at evaluated
+  rw [steps, done fuel, evalWithAnswerFn_pure, Spec.hashCalls_pure, Nat.add_zero] at evaluated
   exact evaluated
 
 private theorem verify_exec_eval (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
     let out := verifyOn (fun _ => h) msg pk (decodeSig sig)
     ∃ c t, c + 1 ≤ 587000 ∧
       evalWithAnswerFn h (execute image CYCLE_LIMIT (loaded msg pk sig)) =
-        (⟨if t.getReg .x10 = 0 then Exit.success else .failure, t, 1, 0⟩ : Execution).charge c out.comps ∧
+        (⟨if out.accepted then Exit.success else .failure, t, 1, 0⟩ : Execution).charge c out.comps ∧
       Spec.hashCalls h (execute image CYCLE_LIMIT (loaded msg pk sig)) = out.calls ∧
       VerifyEnd t out.accepted :=
   Exists.elim (verify_trace (fun _ => h) msg pk sig) fun k hk0 =>
   Exists.elim hk0 fun c hc0 =>
   Exists.elim hc0 fun t ⟨hk, hc, path, done⟩ =>
   have hlt : k < CYCLE_LIMIT := by unfold CYCLE_LIMIT; omega
-  have ev := trace_halt_eval path hlt done.ecall done.service
+  have ev := trace_halt_eval path hlt done
   ⟨c, t, hc, ev.1, ev.2, done⟩
 
 theorem output_eq (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
       if v3VerifyStructF h msg pk (decodeSig sig) then some () else none :=
   Exists.elim (verify_exec_eval h msg pk sig) fun c hc =>
-  Exists.elim hc fun t ⟨_, ev, _, done⟩ => by
+  Exists.elim hc fun t ⟨_, ev, _, _⟩ => by
     have model := (verifyOn_const h msg pk (decodeSig sig)).1
-    rw [verifyRun_output, ev, charge_exit, done.code]
+    rw [verifyRun_output, ev, charge_exit]
     dsimp only
     rw [model]
     generalize v3VerifyStructF h msg pk (decodeSig sig) = res

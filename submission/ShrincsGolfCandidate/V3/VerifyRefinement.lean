@@ -32,7 +32,7 @@ theorem verify_calls (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 29
   VerifyRun.calls_le h msg pk sig
 
 /-- At each hash call the byte count was set two instructions before the call.
-The two halt calls instead require the service register to have been set to 1.
+The accepting HALT requires the service register to have been set to 1.
 The predecessor entries carry each value through the intervening instruction. -/
 private def requirement (pc : Word) : Option (Reg × Word) :=
   if pc == 0x1288 || pc == 0x128c || pc == 0x1638 || pc == 0x163c ||
@@ -41,7 +41,7 @@ private def requirement (pc : Word) : Option (Reg × Word) :=
       pc == 0x1a6c || pc == 0x1a70 || pc == 0x1d58 || pc == 0x1d5c ||
       pc == 0x1ec0 || pc == 0x1ec4 || pc == 0x205c || pc == 0x2060 then some (.x11, 64)
   else if pc == 0x1fb0 || pc == 0x1fb4 then some (.x11, 384)
-  else if pc == 0x20b4 || pc == 0x20b8 || pc == 0x20c0 || pc == 0x20c4 then some (.x5, 1)
+  else if pc == 0x20b4 || pc == 0x20b8 then some (.x5, 1)
   else none
 
 private def Holds (s : MachineState) : Option (Reg × Word) → Prop
@@ -192,8 +192,20 @@ private def ecallCheck (pc : Word) : Bool :=
     ((requirement pc = some (.x11, 64) ∨ requirement pc = some (.x11, 384)) ∧
       requirement (pc + 4) = none))
 
+private def isEbreak : Instruction → Bool
+  | .base .EBREAK => true
+  | _ => false
+
+private theorem isEbreak_eq {inst : Instruction} (h : isEbreak inst = true) :
+    inst = .base .EBREAK := by
+  cases inst with
+  | base i => cases i <;> simp_all [isEbreak]
+  | word => simp [isEbreak] at h
+  | sraiw => simp [isEbreak] at h
+
 private def instructionCheck (pc : Word) (inst : Instruction) : Bool :=
   if isEcall inst then ecallCheck pc
+  else if isEbreak inst then true
   else (classify inst).elim false (microCheck pc)
 
 private def checkCode (pc : Word) : List (BitVec 32) → Bool
@@ -258,11 +270,15 @@ private theorem ordinary_preserves {s t : MachineState} {inst : Instruction}
   split at check
   · rename_i ec
     exact False.elim (ordinaryStep_ne_ecall step (isEcall_eq ec))
-  · cases hm : classify inst with
-    | none => simp [hm] at check
-    | some m =>
-      rw [hm] at check
-      exact microCheck_sound before check ((classify_sound hm s).symm ▸ step)
+  · split at check
+    · rename_i eb
+      rw [isEbreak_eq eb] at step
+      cases step
+    · cases hm : classify inst with
+      | none => simp [hm] at check
+      | some m =>
+        rw [hm] at check
+        exact microCheck_sound before check ((classify_sound hm s).symm ▸ step)
 
 private theorem ecall_bounded {s : MachineState} (invariant : Invariant s)
     (hf : fetch image s = some (.base .ECALL)) (service : s.getReg .x5 = 0) :

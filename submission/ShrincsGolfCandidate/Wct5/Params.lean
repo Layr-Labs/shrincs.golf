@@ -4,10 +4,10 @@ import ShrincsGolf
 # WCT5-H43 Parameters and 129-bit Nodes
 
 Compact, high-margin parameter set for `shrincspl-us`:
-- Signature size `S = 3551` bytes (`218` 129-bit nodes + 16 B `R` + 28 B high-bits + 19 B counters)
-- Verification cycle ceiling `C = 710200 = 200 * S`
+- Signature size `S = 3550` bytes (`218` 16-byte node payloads + 16 B `R` + 218 node high bits + 30-bit FTS counter + 15 B HT counters)
+- Verification cycle ceiling `C = 710000 = 200 * S`
 - Hypertree: `d = 5`, `H = 43`, heights `[9, 9, 9, 8, 8]` bottom-to-top, homogeneous Method-B
-  WOTS+C (`L = 20`, `w = 64`, `V = 533` verifier steps, `10 × 6 + 4` zero bits per 64-bit word)
+  WOTS+C (`L = 20`, `w = 64`, `V = 532` verifier steps, `10 × 6 + 4` zero bits per 64-bit word)
 - Few-time signature: WCT-Forest (`k = 5`, `h_c = 10`, `L_c = 5`, `w_c = 12`, `V_c = 21` verifier
   steps, `M = 8192 = 2^13` lex codewords, `g_v = 16` zero gate bits)
 -/
@@ -18,8 +18,8 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 3551
-def C_LIMIT : Nat := 710200
+def S_BYTES : Nat := 3550
+def C_LIMIT : Nat := 710000
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -35,7 +35,8 @@ def wct5Layout : Layout :=
 def D_LAYERS : Nat := 5
 def H_TOTAL  : Nat := 43
 
-/-- Height of hypertree layer `l` (bottom-to-top: `l = 0..2` have height 9, `l = 3, 4` have height 8). -/
+/-- Height of hypertree layer `l`: the bottom three layers have height 9, and the top two have height 8. The `if` keeps the definition
+    opaque to definitional unfolding at a variable layer index. -/
 def htHeight (l : Nat) : Nat := if l < 3 then 9 else 8
 
 /-- Cumulative bit offset of layer `l` inside the 43-bit leaf position `pos`. -/
@@ -55,7 +56,7 @@ def htLeaf (l : Nat) (pos : Nat) : Nat := (pos / 2 ^ htBitOffset l) % 2 ^ htHeig
 
 def HT_L   : Nat := 20
 def HT_W   : Nat := 64
-def HT_V   : Nat := 533
+def HT_V   : Nat := 532
 def M_WOTS : Nat := 16000000
 
 /-! ### WCT-Forest parameters -/
@@ -80,7 +81,7 @@ def OFF_R       : Nat := 0
 def OFF_NODES   : Nat := 16
 def OFF_HI      : Nat := 3504
 def OFF_CTR_FTS : Nat := 3532
-def OFF_CTR_HT  : Nat := 3536
+def OFF_CTR_HT  : Nat := 3535
 
 /-- Starting node index in the 218-node signature array for HT layer `l`. -/
 def htSigBase : Nat → Nat
@@ -114,7 +115,7 @@ def KIND_FOREST_ROOT : Nat := 6
 
 def KEYGEN_BLOCKS      : Nat := 326911
 def SIGN_FIXED_BLOCKS  : Nat := 2927609
-def VERIFY_MAX_BLOCKS  : Nat := 2911
+def VERIFY_MAX_BLOCKS  : Nat := 2910
 
 theorem keygen_blocks_le : KEYGEN_BLOCKS ≤ BUDGET_KEYGEN := by decide
 theorem verify_blocks_le :

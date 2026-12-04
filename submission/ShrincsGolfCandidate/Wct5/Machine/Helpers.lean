@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Wct5.Machine.Images
 import ShrincsGolfCandidate.Wct5.Scheme
 
 /-!
-# WCT5-H43 RV64IM Verification Framework and Shared Subroutine Library
+# WCT5-H41 RV64IM Verification Framework and Shared Subroutine Library
 
 Provides:
 1. `ExecCost`, `ExecSim`, `SimRun`, and `hashCalls`: exact query-lockstep simulation between
@@ -676,12 +676,12 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 /-! ### Shared Subroutine Code Slices and `CodeAt` Witnesses -/
 
-def runChainCode : List (BitVec 32) := (keygenCode.drop 12).take 32
-def writeSigNodeCode : List (BitVec 32) := (keygenCode.drop 44).take 17
-def buildWctCntCode : List (BitVec 32) := (signCode.drop 239).take 37
-def wctUnrankCode : List (BitVec 32) := (signCode.drop 276).take 26
-def decodeWotsCode : List (BitVec 32) := (signCode.drop 302).take 30
-def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 459).take 14
+def runChainCode : List (BitVec 32) := (keygenCode.drop 9).take 32
+def writeSigNodeCode : List (BitVec 32) := (keygenCode.drop 41).take 17
+def buildWctCntCode : List (BitVec 32) := (signCode.drop 210).take 37
+def wctUnrankCode : List (BitVec 32) := (signCode.drop 247).take 26
+def decodeWotsCode : List (BitVec 32) := (signCode.drop 273).take 30
+def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 430).take 12
 
 theorem codeAt_runChain_keygen : CodeAt keygenImage KG_PC_run_chain runChainCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -1440,7 +1440,7 @@ theorem getWord32_of_getByte {n : Nat} (s : MachineState) (base : Word) (v : Byt
 
 /-! ### Signature Memory Representation Bridge (`SigNodeAt`, `decodeSig`, `encodeSig`) -/
 
-/-- Node `idx` (`0 ≤ idx < 218`) is stored in signature memory at `LAYOUT_SIG`. -/
+/-- Node `idx` (`0 ≤ idx < 221`) is stored in signature memory at `LAYOUT_SIG`. -/
 def SigNodeAt (s : MachineState) (idx : Nat) (nd : Node) : Prop :=
   s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * idx)) = nodeLo0 nd ∧
   s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * idx + 8)) = nodeLo1 nd ∧
@@ -1458,7 +1458,6 @@ theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : Pars
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
     rw [hadd]; exact hbytes i hi
   unfold decodeSig at hdec
-  split_ifs at hdec with hpad
   injection hdec with hp
   subst hp
   have hk := k.isLt
@@ -1496,12 +1495,16 @@ theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : Pars
     have hlt8 : k.val % 8 < 8 := Nat.mod_lt _ (by decide)
     simp [hlt8, show 8 * (OFF_HI + k.val / 8) + k.val % 8 = 8 * OFF_HI + k.val by omega]
 
+/-- The 30-bit `ctrFts` field stored bitwise right after the 218 high bits. -/
+def CtrFtsAt (s : MachineState) (c : BitVec 30) : Prop :=
+  ∀ j < 30, (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + (8 * OFF_HI + TOTAL_NODES + j) / 8))).getLsbD
+    ((8 * OFF_HI + TOTAL_NODES + j) % 8) = c.getLsbD j
+
 theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
     (hr0 : s.getMem (BitVec.ofNat 64 LAYOUT_SIG) = p.r.extractLsb' 0 64)
     (hr1 : s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + 8)) = p.r.extractLsb' 64 64)
     (hnodes : ∀ k : Fin TOTAL_NODES, SigNodeAt s k.val (p.nodes k))
-    (hpad : ∀ j < 6, (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + 27))).getLsbD (2 + j) = false)
-    (hfts : s.getWord32 (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS)) = p.ctrFts)
+    (hfts : CtrFtsAt s p.ctrFts)
     (hht : ∀ (l : Fin D_LAYERS) (b : Nat), b < 3 →
       s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_HT + 3 * l.val + b)) =
         (p.ctrsHt l).extractLsb' (8 * b) 8) :
@@ -1568,56 +1571,29 @@ theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
         have hm : i % 8 = k % 8 := by omega
         rw [ha, hm]; exact hhi
       · rw [if_neg h3]
-        by_cases h4 : i < 8 * OFF_CTR_FTS
-        · rw [if_pos h4]
-          have ha : LAYOUT_SIG + i / 8 = LAYOUT_SIG + OFF_HI + 27 := by
-            simp [OFF_HI, TOTAL_NODES, OFF_CTR_FTS] at *; omega
-          have hj : i % 8 = 2 + (i - (8 * OFF_HI + TOTAL_NODES)) := by
-            simp [OFF_HI, TOTAL_NODES, OFF_CTR_FTS] at *; omega
-          rw [ha, hj]
-          exact hpad (i - (8 * OFF_HI + TOTAL_NODES)) (by simp [OFF_HI, TOTAL_NODES, OFF_CTR_FTS] at *; omega)
-        · rw [if_neg h4]
-          by_cases h5 : i < 8 * OFF_CTR_HT
-          · rw [if_pos h5]
-            have hi_lo : 28256 ≤ i := by simpa [OFF_CTR_FTS] using h4
-            have hi_hi : i < 28288 := by simpa [OFF_CTR_HT] using h5
-            have hbit := congrArg (fun v : BitVec 32 => v.getLsbD (i - 8 * OFF_CTR_FTS)) hfts
-            have hlt32 : i - 8 * OFF_CTR_FTS < 32 := by simp [OFF_CTR_FTS]; omega
-            rw [← hbit]
-            unfold MachineState.getWord32
-            rw [extractWord32_getLsbD]
-            simp only [hlt32, decide_true, Bool.true_and]
-            have hgw := hgetByte_word 441 (i / 8 - 3528) (i % 8)
-              (by omega) (Nat.mod_lt _ (by decide)) (by simp [S_BYTES]; omega)
-            rw [show 8 * 441 + (i / 8 - 3528) = i / 8 by omega] at hgw
-            rw [hgw]
-            have hal_fts : alignToDword (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS)) =
-                BitVec.ofNat 64 (LAYOUT_SIG + 8 * 441) := by
-              apply BitVec.eq_of_toNat_eq; rw [alignToDword_toNat]
-              simp only [BitVec.toNat_ofNat, LAYOUT_SIG, OFF_CTR_FTS]
-            have hbo_fts : byteOffset (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS)) / 4 = 1 := by
-              rw [byteOffset_eq]; simp only [BitVec.toNat_ofNat, LAYOUT_SIG, OFF_CTR_FTS]
-            rw [hal_fts, hbo_fts]
-            exact congrArg (s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + 8 * 441))).getLsbD
-              (by simp only [OFF_CTR_FTS]; omega)
-          · rw [if_neg h5]; dsimp only
-            have hi_lo : 28288 ≤ i := by simpa [OFF_CTR_HT] using h5
-            have hi_hi : i < 28408 := by simpa [S_BYTES] using hi
-            set l := (i - 8 * OFF_CTR_HT) / 24
-            set b := (i - 8 * OFF_CTR_HT) % 24
-            have hl : l < D_LAYERS := by
-              change (i - 28288) / 24 < 5; omega
-            rw [dif_pos hl]
-            have hb := hht ⟨l, hl⟩ (b / 8) (by change ((i - 28288) % 24) / 8 < 3; omega)
-            have ha : LAYOUT_SIG + i / 8 = LAYOUT_SIG + OFF_CTR_HT + 3 * l + b / 8 := by
-              change LAYOUT_SIG + i / 8 = LAYOUT_SIG + 3536 + 3 * ((i - 28288) / 24) + ((i - 28288) % 24) / 8
-              omega
-            rw [ha, hb, BitVec.getLsbD_extractLsb']
-            have hlt8 : i % 8 < 8 := Nat.mod_lt _ (by decide)
-            have hbm : 8 * (b / 8) + i % 8 = b := by
-              change 8 * (((i - 28288) % 24) / 8) + i % 8 = (i - 28288) % 24
-              omega
-            simp [hlt8, hbm]
+        by_cases h5 : i < 8 * OFF_CTR_HT
+        · rw [if_pos h5]
+          have hj := hfts (i - (8 * OFF_HI + TOTAL_NODES)) (by simp [OFF_HI, TOTAL_NODES, OFF_CTR_HT] at *; omega)
+          rw [show 8 * OFF_HI + TOTAL_NODES + (i - (8 * OFF_HI + TOTAL_NODES)) = i by omega] at hj
+          exact hj
+        · rw [if_neg h5]; dsimp only
+          have hi_lo : 28280 ≤ i := by simpa [OFF_CTR_HT] using h5
+          have hi_hi : i < 28400 := by simpa [S_BYTES] using hi
+          set l := (i - 8 * OFF_CTR_HT) / 24
+          set b := (i - 8 * OFF_CTR_HT) % 24
+          have hl : l < D_LAYERS := by
+            change (i - 28280) / 24 < 5; omega
+          rw [dif_pos hl]
+          have hb := hht ⟨l, hl⟩ (b / 8) (by change ((i - 28280) % 24) / 8 < 3; omega)
+          have ha : LAYOUT_SIG + i / 8 = LAYOUT_SIG + OFF_CTR_HT + 3 * l + b / 8 := by
+            change LAYOUT_SIG + i / 8 = LAYOUT_SIG + 3535 + 3 * ((i - 28280) / 24) + ((i - 28280) % 24) / 8
+            omega
+          rw [ha, hb, BitVec.getLsbD_extractLsb']
+          have hlt8 : i % 8 < 8 := Nat.mod_lt _ (by decide)
+          have hbm : 8 * (b / 8) + i % 8 = b := by
+            change 8 * (((i - 28280) % 24) / 8) + i % 8 = (i - 28280) % 24
+            omega
+          simp [hlt8, hbm]
 
 /-! ### Frame Predicates and Direct Sub-Word Instruction Steppers -/
 
@@ -2796,8 +2772,8 @@ theorem writeSigNode_spec {image : Image} {base : Word}
 
 /-! ### 4.3 `read_sig_node` (in `verify`) -/
 
-private def rsnBlk0 : List (BitVec 32) := (readSigNodeCode.drop 0).take 9
-private def rsnBlk1 : List (BitVec 32) := (readSigNodeCode.drop 10).take 3
+private def rsnBlk0 : List (BitVec 32) := (readSigNodeCode.drop 0).take 7
+private def rsnBlk1 : List (BitVec 32) := (readSigNodeCode.drop 8).take 3
 
 shrincs_block rsnSym0 := symRun {} rsnBlk0 0x1000#64 16
 shrincs_block rsnSym1 := symRun {} rsnBlk1 0x1000#64 16
@@ -2817,8 +2793,8 @@ private theorem rsnBlk0_spec {image : Image} {base : Word}
     (hsub : CodeAt image base rsnBlk0) (idx : Nat) (hidx : idx < TOTAL_NODES)
     (s : MachineState) (hpc : s.pc = base) (ha0 : s.getReg .x10 = BitVec.ofNat 64 idx) :
     ∃ t : MachineState,
-      Steps image s 9 9 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * 9) ∧
+      Steps image s 7 7 t ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 7) ∧
       t.getReg .x5 = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + idx / 8) ∧
       t.getReg .x14 = s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * idx)) ∧
       t.getReg .x15 = s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * idx + 8)) ∧
@@ -2845,7 +2821,7 @@ private theorem rsnBlk0_spec {image : Image} {base : Word}
               (by rw [h1]; simp [LAYOUT_SIG, OFF_NODES]; omega)⟩
   have hst := symRun_reloc rsnSym0 rsnIndep0 hsub s hpc hobl
   refine ⟨_, hst, ?_, ?_, ?_, ?_, SymState.regsPreserved rsnPres0 s _, SymState.memEq_of_nil rsnMemNil0 s _⟩
-  · simp only [SymState.toState_pc, rsnSym0.res, E.eval]; exact bv_reloc_pc0 base 0x24#64
+  · simp only [SymState.toState_pc, rsnSym0.res, E.eval]; exact bv_reloc_pc0 base 0x1c#64
   · simp only [SymState.toState_getReg, rsnSym0.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh3]
     rw [bv_ofNat_shr (by simp [TOTAL_NODES] at *; omega),
         show (0xe00#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
@@ -2855,19 +2831,19 @@ private theorem rsnBlk0_spec {image : Image} {base : Word}
   · simp only [SymState.toState_getReg, rsnSym0.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh4, haddr8]
 
 private theorem rsnBlk1_spec {image : Image} {base : Word}
-    (hsub : CodeAt image (base + BitVec.ofNat 64 (4 * 10)) rsnBlk1) (idx : Nat)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 10))
+    (hsub : CodeAt image (base + BitVec.ofNat 64 (4 * 8)) rsnBlk1) (idx : Nat)
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 8))
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 idx) :
     ∃ t : MachineState,
       Steps image s 3 3 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * 13) ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 11) ∧
       t.getReg .x16 = ((s.getReg .x7 >>> (idx % 8)) &&& 1#64) ∧
       RegsPreserved [.x6, .x16] s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hst := symRun_reloc rsnSym1 rsnIndep1 hsub s hpc trivial
   refine ⟨_, hst, ?_, ?_, SymState.regsPreserved rsnPres1 s _, SymState.memEq_of_nil rsnMemNil1 s _⟩
   · simp only [SymState.toState_pc, rsnSym1.res, E.eval]
-    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 10)) 0xc#64
+    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 8)) 0xc#64
   · simp only [SymState.toState_getReg, rsnSym1.res, RegFile.get, E.eval, BinOp.eval, ha0]
     have hmod : ((BitVec.ofNat 64 idx &&& 7#64).toNat % 64) = idx % 8 := by
       have hand : (BitVec.ofNat 64 idx &&& 7#64).toNat = idx % 8 := by
@@ -2892,20 +2868,20 @@ theorem readSigNode_spec {image : Image} {base : Word}
     (s : MachineState) (hpc : s.pc = base)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 idx) :
     ∃ t : MachineState,
-      Steps image s 14 14 t ∧
+      Steps image s 12 12 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x14 = s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * idx)) ∧
       t.getReg .x15 = s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * idx + 8)) ∧
       t.getReg .x16 = BitVec.ofNat 64 (if (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + idx / 8))).getLsbD (idx % 8) then 1 else 0) ∧
       RegsPreserved readSigNodeClob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  have hret_code : readSigNodeCode[13]? = some 0x00008067#32 := rfl
-  have hlbu_code : readSigNodeCode[9]? = some 0x0002c383#32 := rfl
-  have hsub0 : CodeAt image base rsnBlk0 := by simpa [rsnBlk0] using CodeAt.sub hcode 0 9 (by decide)
-  have hsub1 : CodeAt image (base + BitVec.ofNat 64 (4 * 10)) rsnBlk1 := CodeAt.sub hcode 10 3 (by decide)
+  have hret_code : readSigNodeCode[11]? = some 0x00008067#32 := rfl
+  have hlbu_code : readSigNodeCode[7]? = some 0x0002c383#32 := rfl
+  have hsub0 : CodeAt image base rsnBlk0 := by simpa [rsnBlk0] using CodeAt.sub hcode 0 7 (by decide)
+  have hsub1 : CodeAt image (base + BitVec.ofNat 64 (4 * 8)) rsnBlk1 := CodeAt.sub hcode 8 3 (by decide)
   obtain ⟨s1, hst0, hpc1, hs1_x5, hs1_14, hs1_15, hregs0, hmem0⟩ := rsnBlk0_spec hsub0 idx hidx s hpc ha0
   have hflbu : fetch image s1 = some (.base (.LBU .x7 .x5 0#12)) := by
-    rw [CodeAt.fetch_at hcode 9 _ hlbu_code s1 hpc1, decode_lbu_x7_x5_0]
+    rw [CodeAt.fetch_at hcode 7 _ hlbu_code s1 hpc1, decode_lbu_x7_x5_0]
   have haddr_hi : s1.getReg .x5 + signExtend12 0#12 = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + idx / 8) := by
     rw [hs1_x5]; simp [signExtend12]
   have hv_hi : accessValid (s1.getReg .x5 + signExtend12 0#12) 1 = true := by
@@ -2915,7 +2891,7 @@ theorem readSigNode_spec {image : Image} {base : Word}
       simp [LAYOUT_SIG, OFF_HI, TOTAL_NODES, MEMORY_BYTES] at *; omega) (by omega)
   have hstLbu := Steps.of_lbu hflbu hv_hi
   set s2 := (s1.setReg .x7 ((s1.getByte (s1.getReg .x5 + signExtend12 0#12)).zeroExtend 64)).setPC (s1.pc + 4#64)
-  have hpc2 : s2.pc = base + BitVec.ofNat 64 (4 * 10) := by
+  have hpc2 : s2.pc = base + BitVec.ofNat 64 (4 * 8) := by
     change s1.pc + 4#64 = _; rw [hpc1, BitVec.add_assoc]; rfl
   have hs2_a0 : s2.getReg .x10 = BitVec.ofNat 64 idx := by
     dsimp only [s2]
@@ -2929,7 +2905,7 @@ theorem readSigNode_spec {image : Image} {base : Word}
       unfold MachineState.getByte; rw [hmem0]
     rw [hget1]
   obtain ⟨s3, hst1, hpc3, hs3_16, hregs1, hmem1⟩ := rsnBlk1_spec hsub1 idx s2 hpc2 hs2_a0
-  have hstRet := Steps.of_ret hcode 13 hret_code s3 hpc3
+  have hstRet := Steps.of_ret hcode 11 hret_code s3 hpc3
   have hregs2 : RegsPreserved [.x7] s1 s2 :=
     (setReg_regsPreserved (by decide) s1 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
   have hregs_s3 : RegsPreserved readSigNodeClob s s3 :=
@@ -2959,7 +2935,7 @@ theorem readSigNode_spec_at {image : Image} {base : Word}
     (s : MachineState) (hpc : s.pc = base)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 idx) (hnd : SigNodeAt s idx nd) :
     ∃ t : MachineState,
-      Steps image s 14 14 t ∧
+      Steps image s 12 12 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x14 = nodeLo0 nd ∧
       t.getReg .x15 = nodeLo1 nd ∧

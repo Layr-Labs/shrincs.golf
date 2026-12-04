@@ -16,7 +16,7 @@ Proves the exact rational binomial occupancy bound for `WCT5-H43`:
 - Expanding the 5th power in the falling-factorial basis with nonnegative integer coefficients
   and evaluating via `average_falling` yields:
     `expectedValue (sampleTape n) coverageDensity ≤ 1 / 2^129`
-  (in fact `≈ 0.5751 / 2^129`, with zero floating-point approximations).
+  using a rational coefficient check at `λ = 1/8`.
 -/
 
 namespace ShrincsGolfCandidate.Wct5.Security.WctOccupancy
@@ -255,20 +255,20 @@ theorem evalPowIdx_mono {x y : ℚ} (hx : 0 ≤ x) (hxy : x ≤ y) :
       (ih (j + 1))
 
 /-- Integer numerator `8^15 * evalPowIdx (1/8) 0 cs` for fast kernel verification. -/
-def scaledHalfSum : Nat → List Nat → Nat
+def scaledEighthSum : Nat → List Nat → Nat
   | _, [] => 0
-  | j, c :: cs => c * 8 ^ (15 - j) + scaledHalfSum (j + 1) cs
+  | j, c :: cs => c * 8 ^ (15 - j) + scaledEighthSum (j + 1) cs
 
-private theorem evalPowIdx_half_eq :
+private theorem evalPowIdx_eighth_eq :
     ∀ (cs : List Nat) (j : Nat), j + cs.length ≤ 16 →
-      evalPowIdx (1 / 8) j cs = (scaledHalfSum j cs : ℚ) / 8 ^ 15 := by
+      evalPowIdx (1 / 8) j cs = (scaledEighthSum j cs : ℚ) / 8 ^ 15 := by
   intro cs
   induction cs with
-  | nil => intro j _; simp [evalPowIdx, scaledHalfSum]
+  | nil => intro j _; simp [evalPowIdx, scaledEighthSum]
   | cons c cs ih =>
     intro j hj
     simp only [List.length_cons] at hj
-    simp only [evalPowIdx, scaledHalfSum, Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+    simp only [evalPowIdx, scaledEighthSum, Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
     rw [ih (j + 1) (by omega), add_div]
     congr 1
     have hpow : (8 : ℚ) ^ (15 - j) * (8 : ℚ) ^ j = 8 ^ 15 := by
@@ -279,8 +279,8 @@ private theorem evalPowIdx_half_eq :
 
 private theorem wctPoly5_len : wctPoly5.length = 16 := rfl
 
-private theorem scaledHalfSum_wctPoly5_le :
-    scaledHalfSum 0 wctPoly5 ≤ 243 * 2 ^ 87 := by decide
+private theorem scaledEighthSum_wctPoly5_le :
+    scaledEighthSum 0 wctPoly5 ≤ 243 * 2 ^ 87 := by decide
 
 /-- Rational per-tree upper bound function for `r` hits at a hypertree leaf. -/
 def wctTreeBound (r : Nat) : ℚ :=
@@ -305,23 +305,23 @@ theorem wct_occupancy_rat_le (n : Nat) (hn : n ≤ LIFETIME) :
     average_evalFallingIdx_le (by norm_num) n wctPoly5 0
   have hnp : (n : ℚ) * (1 / 2 ^ 43) ≤ 1 / 8 := by
     have hn' : (n : ℚ) ≤ 2 ^ 40 := by exact_mod_cast hn
-    linarith
-  have h2 : evalPowIdx ((n : ℚ) * (1 / 2 ^ 43)) 0 wctPoly5 ≤ evalPowIdx (1 / 8) 0 wctPoly5 :=
+    calc
+      (n : ℚ) * (1 / 2 ^ 43) ≤ (2 ^ 40 : ℚ) * (1 / 2 ^ 43) := mul_le_mul_of_nonneg_right hn' (by positivity)
+      _ = 1 / 8 := by norm_num
+  have h2 : evalPowIdx ((n : ℚ) * (1 / 2 ^ 43)) 0 wctPoly5 ≤ evalPowIdx (1/8) 0 wctPoly5 :=
     evalPowIdx_mono (by positivity) hnp wctPoly5 0
-  have h3 : evalPowIdx (1 / 8) 0 wctPoly5 = (scaledHalfSum 0 wctPoly5 : ℚ) / 8 ^ 15 :=
-    evalPowIdx_half_eq wctPoly5 0 (by rw [wctPoly5_len])
-  have h4 : (scaledHalfSum 0 wctPoly5 : ℚ) ≤ (243 * 2 ^ 87 : ℚ) := by
-    exact_mod_cast scaledHalfSum_wctPoly5_le
+  have h3 : evalPowIdx (1/8) 0 wctPoly5 ≤ 243 * 2 ^ 42 := by
+    rw [evalPowIdx_eighth_eq wctPoly5 0 (by rw [wctPoly5_len])]
+    have hb : (scaledEighthSum 0 wctPoly5 : ℚ) ≤ (243 * 2 ^ 87 : ℚ) := by
+      exact_mod_cast scaledEighthSum_wctPoly5_le
+    exact (div_le_iff₀ (by norm_num : (0 : ℚ) < 8 ^ 15)).mpr
+      (hb.trans_eq (by norm_num))
   have hbound : average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5) ≤
-      (243 * 2 ^ 87 : ℚ) / 8 ^ 15 := by
-    calc average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5)
-        ≤ evalPowIdx (1 / 8) 0 wctPoly5 := h1.trans h2
-      _ = (scaledHalfSum 0 wctPoly5 : ℚ) / 8 ^ 15 := h3
-      _ ≤ (243 * 2 ^ 87 : ℚ) / 8 ^ 15 := div_le_div_of_nonneg_right h4 (by positivity)
+      (243 * 2 ^ 42 : ℚ) := h1.trans (h2.trans h3)
   have hmul := mul_le_mul_of_nonneg_left hbound (by positivity : (0 : ℚ) ≤ (1 / 2 ^ 16) * ((3 * 2 ^ 31) ^ 5)⁻¹)
   calc (1 / 2 ^ 16 : ℚ) * (((3 * 2 ^ 31 : ℚ) ^ 5)⁻¹ * average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5))
       = (1 / 2 ^ 16 : ℚ) * ((3 * 2 ^ 31 : ℚ) ^ 5)⁻¹ * average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5) := by ring
-    _ ≤ (1 / 2 ^ 16 : ℚ) * ((3 * 2 ^ 31 : ℚ) ^ 5)⁻¹ * ((243 * 2 ^ 87 : ℚ) / 8 ^ 15) := hmul
+    _ ≤ (1 / 2 ^ 16 : ℚ) * ((3 * 2 ^ 31 : ℚ) ^ 5)⁻¹ * (243 * 2 ^ 42 : ℚ) := hmul
     _ = 1 / 2 ^ 129 := by norm_num
 
 /-! ### 3. Coverage Events and Sampling Distributions -/
@@ -628,7 +628,7 @@ private theorem prob_same_child3 :
   simp_rw [hsumY]
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat]
   rw [ENNReal.mul_inv (Or.inl (by norm_num : (1024 : ENNReal) ≠ 0)) (Or.inl (by finiteness : (1024 : ENNReal) ≠ ⊤))]
-  have h2048 : (1024 : ENNReal) * (1024 : ENNReal)⁻¹ = 1 :=
+  have h1024 : (1024 : ENNReal) * (1024 : ENNReal)⁻¹ = 1 :=
     ENNReal.mul_inv_cancel (by norm_num) (by norm_num)
   have h8192 : (8192 : ENNReal) * (8192 : ENNReal)⁻¹ = 1 :=
     ENNReal.mul_inv_cancel (by norm_num) (by norm_num)
@@ -642,7 +642,7 @@ private theorem prob_same_child3 :
         ((8192 : ENNReal) * (8192 : ENNReal)⁻¹) *
         ((1024 : ENNReal)⁻¹ * (1024 : ENNReal)⁻¹ * (1024 : ENNReal)⁻¹) := by ring
     _ = ((1024 : ENNReal) ^ 3)⁻¹ := by
-        rw [h2048, h8192, one_mul, one_mul, one_mul, one_mul, pow_three,
+        rw [h1024, h8192, one_mul, one_mul, one_mul, one_mul, pow_three,
             ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num)),
             ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num))]
         ring
@@ -724,7 +724,7 @@ private theorem prob_triple_dom_le :
       (Finset.univ.filter fun r3 : Fin 8192 =>
         ∀ i : Fin 5, (wctUnrank r3 i).val ≤ max (wctUnrank r1 i).val (wctUnrank r2 i).val).card : Nat) : ENNReal) ≤
       (WCT_TRIPLES : ENNReal) := by exact_mod_cast card_wctUnrankDomTriples_le
-  have h2048 : (1024 : ENNReal) * (1024 : ENNReal)⁻¹ = 1 :=
+  have h1024 : (1024 : ENNReal) * (1024 : ENNReal)⁻¹ = 1 :=
     ENNReal.mul_inv_cancel (by norm_num) (by norm_num)
   calc
     ((1024 : ENNReal) * 8192)⁻¹ * (1024 * (((1024 : ENNReal) * 8192)⁻¹ * (((1024 : ENNReal) * 8192)⁻¹ *
@@ -744,7 +744,7 @@ private theorem prob_triple_dom_le :
             = (WCT_TRIPLES : ENNReal) * ((1024 : ENNReal) * (1024 : ENNReal)⁻¹) *
               (((1024 : ENNReal)⁻¹) ^ 2 * ((8192 : ENNReal)⁻¹) ^ 3) := by ring
           _ = (WCT_TRIPLES : ENNReal) * (((1024 : ENNReal)⁻¹) ^ 2 * ((8192 : ENNReal)⁻¹) ^ 3) := by
-              rw [h2048, mul_one]
+              rw [h1024, mul_one]
 
 /-- Support length lemma for `sampleCoordList r`. -/
 private theorem sampleCoordList_length :
@@ -1577,7 +1577,7 @@ theorem coverageDensity_eq_div_gate (history : List GoodDigest) :
   · rw [Set.indicator_of_notMem (show gd ∉ {gd | wctDigestCovered history gd} from hcov),
         Set.indicator_of_notMem (show gd ∉ {gd | wctDigestCovered history gd} from hcov), mul_zero]
 
-/-- **Main Occupancy Theorem**: Over `n ≤ 2^40` independent signed `GoodDigest`s, the expected
+/-- **Main Occupancy Theorem**: Over `n ≤ 2^43` independent signed `GoodDigest`s, the expected
     per-query coverage probability of a fresh uniform 256-bit `H_msg` answer is at most `1 / 2^129`. -/
 theorem expected_coverageDensity_le (n : Nat) (hn : n ≤ LIFETIME) :
     expectedValue (sampleTape n) coverageDensity ≤ (1 : ENNReal) / 2 ^ 129 := by

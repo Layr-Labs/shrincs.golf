@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Wct5.Security.WctOccupancy
 import ShrincsGolfCandidate.Wct5.Security.Circuit
 
 /-!
-# Ideal Strong-Unforgeability Proof for WCT5-H43 (`BlindGame.lean`)
+# Ideal Strong-Unforgeability Proof for WCT5-H41 (`BlindGame.lean`)
 
 Proves `ideal_secure : IdealSecure (sizes := wct5Sizes) idealProgram`, i.e., for every
 adaptive adversary `adv : Adversary wct5Sizes` and query budget `Q ≥ 1`:
@@ -235,7 +235,7 @@ theorem wotsFrame_wireHWots (w : WotsLeaf) (ctr : Nat) (nd : Node) :
   have hlf4096 : w.leaf.val < 4096 :=
     lt_of_lt_of_le w.leaf.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine w.l.val)) (by decide))
   have htr64 : w.tree.val < 2 ^ 64 :=
-    lt_of_lt_of_le w.tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_32 w.l.val) (by decide)))
+    lt_of_lt_of_le w.tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 w.l.val) (by decide)))
   have hw0Nat : (unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 0).toNat =
       4 + w.l.val * 2 ^ 8 + w.leaf.val * 2 ^ 12 + (ctr % 2 ^ 24) * 2 ^ 24 + nodeHiBit nd * 2 ^ 48 := by
     rw [hw0, BitVec.toNat_ofNat, TAG_H_WOTS, Nat.mod_eq_of_lt hl16, Nat.mod_eq_of_lt hlf4096]
@@ -1124,7 +1124,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
   have hdecMsgReal : decodeHMsg (h_real (wireHMsg p.ctrFts.toNat p.r msg)) = some gd := by
     simpa only [h_ver, hqMsg, ↓reduceIte] using hdecMsg
   have hfrMsg : hMsgFrame (wireHMsg p.ctrFts.toNat p.r msg) = some (p.ctrFts.toNat, p.r, msg) := by
-    rw [hMsgFrame_wireHMsg, Nat.mod_eq_of_lt p.ctrFts.isLt]
+    rw [hMsgFrame_wireHMsg, Nat.mod_eq_of_lt (lt_trans p.ctrFts.isLt (by norm_num))]
   obtain ⟨sig', hLog', hSign', hrEq, gd'', hFts'⟩ :=
     hMsg _ p.ctrFts.toNat p.r msg gd hqMsg hfrMsg hdecMsgReal ((wctDigestCovered_circuit_iff_occ sd gd).mp hcov)
   obtain ⟨ctrFts', gd', ctrs', cws', hf', hS', hsigEq'⟩ := eval_signIdeal_honest hag hSign'
@@ -1151,7 +1151,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
       rw [h1'] at h2; injection h2 with hp; exact Prod.mk.inj hp
     exact ⟨funext fun l => (hpt l).1, funext fun l => (hpt l).2⟩
   rcases hctrsEq with ⟨rfl, rfl⟩
-  have hctrBv : p.ctrFts = BitVec.ofNat 32 ctrFts' := by
+  have hctrBv : p.ctrFts = BitVec.ofNat 30 ctrFts' := by
     apply BitVec.eq_of_toNat_eq
     rw [hctrEq, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hctrFtsLt (by unfold M_FTS; norm_num))]
   have hsigSame : sig = sig' := by
@@ -2896,7 +2896,7 @@ theorem listSite_pairwise (D : Finset Query) :
       omega)
   exact hpw.imp fun h => of_decide_eq_true h
 
-/-- All eagerly planted secret values for a run of `WCT5-H43` (parameterized by symbolic search limits
+/-- All eagerly planted secret values for a run of `WCT5-H41` (parameterized by symbolic search limits
     `mFts`, `mWots` so Lean's kernel never unfolds `M_FTS` or `M_WOTS`). -/
 structure FullSecrets (mFts mWots : Nat) where
   sk : SecretKey
@@ -3129,7 +3129,7 @@ private theorem wireHWots_inj_on_fuel {mWots : Nat} (hmWots : mWots < 2 ^ 24)
   have hi : i.val < 2 ^ 24 := lt_trans i.isLt hmWots
   have hj : j.val < 2 ^ 24 := lt_trans j.isLt hmWots
   have htr : w.tree.val < 2 ^ 64 :=
-    lt_of_lt_of_le w.tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_32 w.l.val) (by decide)))
+    lt_of_lt_of_le w.tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 w.l.val) (by decide)))
   have hlf : w.leaf.val < 4096 :=
     lt_of_lt_of_le w.leaf.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine w.l.val)) (by decide))
   have hl : w.l.val < 16 := lt_trans w.l.isLt (by decide)
@@ -4304,7 +4304,7 @@ def signFromSecrets {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (msg : Mess
           some (encodeSig {
             r := ω.rLo msg
             nodes := canonicalSigNodes ω.v gd cws
-            ctrFts := BitVec.ofNat 32 ctrFts
+            ctrFts := BitVec.ofNat 30 ctrFts
             ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
           })
       | _, _, _, _, _ => none
@@ -4615,7 +4615,7 @@ private theorem finite_seed : Finite Seed := by
     | .wct j pos child ci => (0, j, pos, child, ⟨ci.val, by omega⟩)
     | .ht l tr lf ci =>
         have htr : tr.val < 2 ^ 43 :=
-          lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_32 l.val) (by decide)))
+          lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
         have hlf : lf.val < 1024 :=
           lt_of_lt_of_le lf.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine l.val)) (by decide))
         (1, l, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, ci)
@@ -4643,19 +4643,19 @@ private theorem finite_site : Finite Site := by
     | .forestRoot pos => (3, 0, pos, 0, 0, 0)
     | .htF l tr lf ci st =>
         have htr : tr.val < 2 ^ 43 :=
-          lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_32 l.val) (by decide)))
+          lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
         have hlf : lf.val < 1024 :=
           lt_of_lt_of_le lf.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine l.val)) (by decide))
         (4, l, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, ci, st)
     | .htLeaf l tr lf =>
         have htr : tr.val < 2 ^ 43 :=
-          lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_32 l.val) (by decide)))
+          lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
         have hlf : lf.val < 1024 :=
           lt_of_lt_of_le lf.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine l.val)) (by decide))
         (5, l, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, 0, 0)
     | .htH l tr h idx =>
         have htr : tr.val < 2 ^ 43 :=
-          lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_32 l.val) (by decide)))
+          lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
         have hidx : idx.val < 1024 :=
           lt_of_lt_of_le idx.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2)
             (show htHeight l.val - 1 - h.val ≤ 10 by have := htHeight_le_nine l.val; omega)) (by decide))
@@ -4689,7 +4689,7 @@ private theorem finite_site : Finite Site := by
 private theorem finite_wotsLeaf : Finite WotsLeaf := by
   let enc : WotsLeaf → Fin 5 × Fin (2 ^ 34) × Fin 512 := fun w =>
     have htr : w.tree.val < 2 ^ 34 :=
-      lt_of_lt_of_le w.tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (htTreeBits_le_32 w.l.val))
+      lt_of_lt_of_le w.tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (htTreeBits_le_34 w.l.val))
     have hlf : w.leaf.val < 512 :=
       lt_of_lt_of_le w.leaf.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine w.l.val))
     (w.l, ⟨w.tree.val, htr⟩, ⟨w.leaf.val, hlf⟩)
@@ -5265,7 +5265,7 @@ def signStepDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState)
           let sig := encodeSig {
             r := ω.rLo msg
             nodes := canonicalSigNodes ω.v gd cws
-            ctrFts := BitVec.ofNat 32 ctrFts
+            ctrFts := BitVec.ofNat 30 ctrFts
             ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
           }
           (some sig, { st with
@@ -7091,7 +7091,7 @@ noncomputable def blindSignFromRaw {mFts mWots : Nat} (st : BlindState mFts mWot
           let sig := encodeSig
             { r := r
               nodes := canonicalSigNodes (partialCircuitVals st6) gd cws
-              ctrFts := BitVec.ofNat 32 ctrFts
+              ctrFts := BitVec.ofNat 30 ctrFts
               ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }
           pure (some sig,
             { st6 with
@@ -9041,7 +9041,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
     let sig := encodeSig
       { r := r
         nodes := canonicalSigNodes (partialCircuitVals st6) gd cws
-        ctrFts := BitVec.ofNat 32 ctrFts
+        ctrFts := BitVec.ofNat 30 ctrFts
         ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }
     set st7 : BlindState mFts mWots :=
       { st6 with
@@ -9114,7 +9114,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
         encodeSig
           { r := (extendSecrets st6 ωR).rLo msg
             nodes := canonicalSigNodes (extendSecrets st6 ωR).v gd cws
-            ctrFts := BitVec.ofNat 32 ctrFts
+            ctrFts := BitVec.ofNat 30 ctrFts
             ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) } = sig := by
       intro ωR
       have hrEq : (extendSecrets st6 ωR).rLo msg = r := by simp [extendSecrets, hr6, hr5]
@@ -9152,7 +9152,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
       change (some (encodeSig
         { r := (extendSecrets st6 ωR).rLo msg
           nodes := canonicalSigNodes (extendSecrets st6 ωR).v gd cws
-          ctrFts := BitVec.ofNat 32 ctrFts
+          ctrFts := BitVec.ofNat 30 ctrFts
           ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }), _) = _
       rw [hsigEq ωR]
     have hExt7 : ∀ ωR, extendSecrets st7 ωR = extendSecrets st6 ωR := fun _ => rfl

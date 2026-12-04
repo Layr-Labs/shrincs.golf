@@ -1,9 +1,9 @@
 import ShrincsGolfCandidate.Wct5.Scheme
 
 /-!
-# WCT5-H43 Circuit DAG, Query Framing, Planted Overlay, and Forgery Localization
+# WCT5-H41 Circuit DAG, Query Framing, Planted Overlay, and Forgery Localization
 
-Defines the circuit address space (`Seed`, `Site`, `Label`, `WotsLeaf`) for `WCT5-H43`
+Defines the circuit address space (`Seed`, `Site`, `Label`, `WotsLeaf`) for `WCT5-H41`
 with `DecidableEq` only (never instantiating `Fintype` on large address spaces), exact
 query framing/unframing (`siteQuery` / `frame`, `prfFrame`), the 129+127 bit split
 (`combineSiteAns` / `splitSiteAns`), the planted circuit overlay (`CircuitVals`,
@@ -36,7 +36,7 @@ theorem htHeight_pos (l : Nat) : 0 < htHeight l := by
 theorem htHeight_le_nine (l : Nat) : htHeight l ≤ 9 := by
   unfold htHeight; split_ifs <;> omega
 
-theorem htTreeBits_le_32 (l : Nat) : htTreeBits l ≤ 34 := by
+theorem htTreeBits_le_34 (l : Nat) : htTreeBits l ≤ 34 := by
   cases l with
   | zero => decide
   | succ l => cases l with
@@ -637,7 +637,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
       rw [hsq, wireCircuit_word1, BitVec.toNat_ofNat]
       exact Nat.mod_eq_of_lt (lt_trans pos.isLt (by norm_num))
     have hidx4096 : idx.val < 4096 :=
-      lt_of_lt_of_le idx.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 9 - h.val ≤ 10)) (by decide))
+      lt_of_lt_of_le idx.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 9 - h.val ≤ 9)) (by decide))
     have hf := packHdr0_fields_extract TAG_CIRCUIT KIND_H_WCT j.val idx.val (h.val + 1) 0 (hiMaskOf [x0, x1])
       (by decide) (by decide) (by omega) hidx4096 (by omega) (by decide) (hiMaskOf_lt_20 (ns := [x0, x1]) (by simp))
     have hns : extractNodes q (hiMaskOf [x0, x1]) 2 = [x0, x1] := by
@@ -687,7 +687,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
         packHdr0 TAG_CIRCUIT KIND_F_HT l.val leaf.val chain.val step.val (hiMaskOf [x]) := by
       rw [hsq]; exact wireCircuit_word0 1 (by decide) _ _ _ _ _ _ _
     have htr64 : tree.val < 2 ^ 64 :=
-      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_32 l.val) (by decide)))
+      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
     have hw1 : (unpackWord q.2 1).toNat = tree.val := by
       rw [hsq, wireCircuit_word1, BitVec.toNat_ofNat]
       exact Nat.mod_eq_of_lt htr64
@@ -712,7 +712,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
         packHdr0 TAG_CIRCUIT KIND_WOTS_LEAF l.val leaf.val 0 0 (hiMaskOf xs) := by
       rw [hsq]; exact wireCircuit_word0 6 (by decide) _ _ _ _ _ _ _
     have htr64 : tree.val < 2 ^ 64 :=
-      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_32 l.val) (by decide)))
+      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
     have hw1 : (unpackWord q.2 1).toNat = tree.val := by
       rw [hsq, wireCircuit_word1, BitVec.toNat_ofNat]
       exact Nat.mod_eq_of_lt htr64
@@ -740,7 +740,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
         packHdr0 TAG_CIRCUIT KIND_H_HT l.val idx.val (h.val + 1) 0 (hiMaskOf [x0, x1]) := by
       rw [hsq]; exact wireCircuit_word0 1 (by decide) _ _ _ _ _ _ _
     have htr64 : tree.val < 2 ^ 64 :=
-      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_32 l.val) (by decide)))
+      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
     have hw1 : (unpackWord q.2 1).toNat = tree.val := by
       rw [hsq, wireCircuit_word1, BitVec.toNat_ofNat]
       exact Nat.mod_eq_of_lt htr64
@@ -912,7 +912,7 @@ theorem prfFrame_wirePrf_ht (skSeed : BitVec 128)
       packHdr0 TAG_PRF 0 l.val leaf.val pair.val 0 0 := by
     rw [← hq_def]; exact wirePrf_word0 false _ _ _ _ _
   have htr64 : tree.val < 2 ^ 64 :=
-    lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_32 l.val) (by decide)))
+    lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
   have hw1 : (unpackWord q.2 1).toNat = tree.val := by
     rw [← hq_def, wirePrf_word1, BitVec.toNat_ofNat]
     exact Nat.mod_eq_of_lt htr64
@@ -1233,12 +1233,12 @@ def htAuthPath (v : CircuitVals) (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val))
 def canonicalWctRoots (v : CircuitVals) (pos : Fin (2 ^ 43)) : List Node :=
   (List.finRange 5).map fun j => v.nv (.wctH j pos ⟨9, by decide⟩ ⟨0, by decide⟩)
 
-/-- Canonical 15 signature nodes (5 chain + 10 auth) for WCT tree `j`. -/
+/-- Canonical 16 signature nodes (5 chain + 10 auth) for WCT tree `j`. -/
 def canonicalWctTreeNodes (v : CircuitVals) (j : Fin 5) (pos : Fin (2 ^ 43))
     (coord : Fin 1024 × Fin 8192) : List Node :=
   wctSavedChains v j pos coord.1 coord.2 ++ wctAuthPath v j pos coord.1 10 le_rfl
 
-/-- Canonical 75 WCT signature nodes across all 5 trees. -/
+/-- Canonical 80 WCT signature nodes across all 5 trees. -/
 def canonicalWctNodes (v : CircuitVals) (pos : Fin (2 ^ 43))
     (coords : Fin 5 → Fin 1024 × Fin 8192) : List Node :=
   (List.finRange 5).flatMap fun j => canonicalWctTreeNodes v j pos (coords j)
@@ -1248,7 +1248,7 @@ def canonicalHtLayerNodes (v : CircuitVals) (l : Fin 5) (tree : Fin (2 ^ htTreeB
     (leaf : Fin (2 ^ htHeight l.val)) (vHt : WotsDigits) : List Node :=
   htSavedChains v l tree leaf vHt ++ htAuthPath v l tree leaf (htHeight l.val) le_rfl
 
-/-- Canonical 218-node signature payload list determined by `(v, gd, cws)`. -/
+/-- Canonical 221-node signature payload list determined by `(v, gd, cws)`. -/
 def canonicalSigNodesList (v : CircuitVals) (gd : GoodDigest) (cws : Fin 5 → WotsDigits) : List Node :=
   let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
   canonicalWctNodes v pos gd.2 ++
@@ -1256,7 +1256,7 @@ def canonicalSigNodesList (v : CircuitVals) (gd : GoodDigest) (cws : Fin 5 → W
       let w := wotsLeafOfPos l pos
       canonicalHtLayerNodes v l w.tree w.leaf (cws l)
 
-/-- Canonical 218-node signature array `Fin TOTAL_NODES → Node`. -/
+/-- Canonical 221-node signature array `Fin TOTAL_NODES → Node`. -/
 def canonicalSigNodes (v : CircuitVals) (gd : GoodDigest) (cws : Fin 5 → WotsDigits) :
     Fin TOTAL_NODES → Node :=
   fun k => (canonicalSigNodesList v gd cws).getD k.val 0
@@ -1784,8 +1784,8 @@ theorem eval_treehashM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitV
         by_cases heq : tl = base
         · rw [if_pos heq]; exact hsv
         · rw [if_neg heq]; trivial
-    have hbase2048 : base < 1024 := by simpa using hb
-    have hlf := eval_leafM_wct_honest hag j pos ⟨base, hbase2048⟩ sv hsv'
+    have hbase1024 : base < 1024 := by simpa using hb
+    have hlf := eval_leafM_wct_honest hag j pos ⟨base, hbase1024⟩ sv hsv'
     change evalWithAnswerFn h (leafM true skSeed j.val pos.val base sv) = _ at hlf
     generalize hth : evalWithAnswerFn h (leafM true skSeed j.val pos.val base sv) = lr
     rw [hth] at hlf
@@ -1794,7 +1794,7 @@ theorem eval_treehashM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitV
     refine ⟨hnd, fun child vf htl hvf hdiv => ?_⟩
     subst htl hvf
     simp only [pow_zero, Nat.div_one] at hdiv
-    have hce : child = ⟨base, hbase2048⟩ := Fin.ext hdiv
+    have hce : child = ⟨base, hbase1024⟩ := Fin.ext hdiv
     subst hce
     have hEqSv : sv = some vf := by simp [sv]
     rw [hEqSv] at hsvd
@@ -2266,7 +2266,7 @@ theorem eval_signIdeal_honest {h : Hash} {sk : SecretKey} {msg : Message} {v : C
       sig = encodeSig {
         r := r
         nodes := canonicalSigNodes v gd cws
-        ctrFts := BitVec.ofNat 32 ctrFts
+        ctrFts := BitVec.ofNat 30 ctrFts
         ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
       } := by
   unfold signIdeal at hsg
@@ -2312,9 +2312,9 @@ theorem eval_signIdeal_honest {h : Hash} {sk : SecretKey} {msg : Message} {v : C
             List.getElem?_eq_getElem (by simp only [List.length_map, List.length_finRange]; exact l.isLt),
             Option.getD_some, List.getElem_map, List.getElem_finRange]
         rfl
-      change ({ r := r, nodes := fun k => allNodes.getD k.val 0, ctrFts := BitVec.ofNat 32 ctrFts,
+      change ({ r := r, nodes := fun k => allNodes.getD k.val 0, ctrFts := BitVec.ofNat 30 ctrFts,
                 ctrsHt := fun l => ctrsHt.getD l.val 0 } : ParsedSig) =
-             { r := r, nodes := canonicalSigNodes v (posBv, coords) cws, ctrFts := BitVec.ofNat 32 ctrFts,
+             { r := r, nodes := canonicalSigNodes v (posBv, coords) cws, ctrFts := BitVec.ofNat 30 ctrFts,
                 ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }
       rw [hnodes, hctrs]
       rfl
@@ -3092,7 +3092,7 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
 
 /-- Deterministic forgery localization and canonical signature reconstruction:
     any accepting signature under `GoodVerificationRun` has its FTS digest covered by `signedDigests`,
-    and its 218 nodes and 5 HT counters are uniquely determined by `(gd, v, signedWots)`. -/
+    and its 221 nodes and 5 HT counters are uniquely determined by `(gd, v, signedWots)`. -/
 theorem localize_forgery {h : Hash} {v : CircuitVals} {disclosed : Label → Prop}
     {signedWots : WotsLeaf → Option (Nat × WotsDigits)} {signedDigests : List GoodDigest}
     (hrun : GoodVerificationRun h v disclosed signedWots signedDigests)
@@ -3255,7 +3255,7 @@ theorem localize_forgery_eq_honest {h : Hash} {sk : SecretKey} {v : CircuitVals}
   let p' : ParsedSig := {
     r := (h (wirePrfMsg (skPrfOf sk) msg)).extractLsb' 0 128
     nodes := canonicalSigNodes v gd' cws'
-    ctrFts := BitVec.ofNat 32 ctrFts'
+    ctrFts := BitVec.ofNat 30 ctrFts'
     ctrsHt := fun l => BitVec.ofNat 24 (ctrs' l)
   }
   have hdec' : decodeSig sig' = some p' := by rw [hsigEq', decodeSig_encodeSig]

@@ -435,7 +435,7 @@ private theorem signRun_calls (h : Hash) (sk : SecretKey) (msg : Message) :
 theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : Spec.Sig)
     {s : MachineState} {c : Cost}
     (hprefix : Segment h (initialState Images.submission .sign (sk, msg)) s c)
-    (hp : s.pc = 0x2254) (hn : SignatureNodes s sig) (hc : TailFields s sig)
+    (hp : s.pc = 0x1cc0) (hn : SignatureNodes s sig) (hc : TailFields s sig)
     (hs : Spec.v3SignStructF h sk msg = some sig)
     (hfuel : c.steps + 38 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 38 < CYCLE_LIMIT)
     (hcomp : c.blocks ≤ Spec.signCompBoundF h sk msg)

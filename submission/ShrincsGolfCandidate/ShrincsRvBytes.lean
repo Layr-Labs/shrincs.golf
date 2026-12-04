@@ -11,7 +11,7 @@ read by HASH with the aligned memory words used by symbolic execution.
 section
 
 namespace ShrincsGolfCandidate.ShrincsRv
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 def wordsToNat : List Word → Nat
   | [] => 0
   | w :: ws => w.toNat + 2 ^ 64 * wordsToNat ws

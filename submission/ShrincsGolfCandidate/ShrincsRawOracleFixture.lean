@@ -1,0 +1,127 @@
+/-!
+# Independent raw-oracle fixture and reproduction
+
+Run the setup in ShrincsSha2Reproduction.lean first to extract reference.py.
+Then extract and run this generator from the repository root:
+
+```sh
+python3 - <<'PY_RAW'
+from pathlib import Path
+source = Path('submission/ShrincsGolfCandidate/ShrincsRawOracleFixture.lean').read_text()
+begin = '# BEGIN RAW ' + 'GENERATOR\n'
+end = '# END RAW ' + 'GENERATOR'
+code = source.split(begin, 1)[1].split(end, 1)[0]
+Path('.cache/reference-build/raw-reference.py').write_text(code)
+PY_RAW
+python3 .cache/reference-build/raw-reference.py .cache/reference-build/fixture-raw
+```
+
+The oracle for this fixture is SHA256 over the exact framed query bytes. Counters
+sum the INPUT blocks in LegacyGolf.Query, not the compression rounds used internally
+by this test oracle. They are execution measurements for this fixture, not
+all-input bounds or measurements from the competition's RISC-V verifier.
+
+The independent generator builds the final root during signing; the Lean program
+omits that unused recovery. The verification trace measures the omitted recovery
+separately. Compact signing additionally reconstructs the public root.
+
+Generator SHA256: 06c175bc1215f6b759478d5c471a07064c3d35f73f563c724bccd3d7d8924fdb
+
+```python
+# BEGIN RAW GENERATOR
+"""Independent contest-frame instantiation of the byte-oriented reference.
+Uses SHA256(framed raw query) only as a reproducible deterministic oracle.
+Counts the contest query's 64-byte INPUT blocks, not SHA256 implementation blocks.
+"""
+import hashlib,json,runpy,struct,sys
+from pathlib import Path
+base=runpy.run_path('.cache/reference-build/reference.py')
+Reference=base['Reference']
+N,D,HP,A,K=16,5,9,13,10
+SK_SEED,SK_PRF,PK_SEED=bytes(range(16)),bytes(range(16,32)),bytes(range(32,48))
+MESSAGE=bytes(range(64,96))
+class RawReference(Reference):
+    def __init__(self,pk_seed):
+        self.pk_seed=pk_seed
+        self.calls=self.blocks=self.fallbacks=self.last_layer_blocks=0
+    def raw(self,domain,payload):
+        framed=bytes([domain])+len(payload).to_bytes(4,'little')+payload
+        framed+=bytes((-len(framed))%64)
+        self.calls+=1;self.blocks+=len(framed)//64
+        return hashlib.sha256(framed).digest()
+    def thash(self,layer,tree,kind,keypair,word2,word3,data):
+        fields=(layer,tree,kind,keypair,word2,word3)
+        widths=(3,36,3,9,6,17)
+        compact=all(0<=x<1<<w for x,w in zip(fields,widths))
+        if compact:
+            value=shift=0
+            for x,w in zip(fields,widths):value|=x<<shift;shift+=w
+            address=value.to_bytes(10,'little')
+        else:
+            self.fallbacks+=1
+            address=struct.pack('>BQBIII',*fields)
+        domain=(1 if kind in (5,6) else 0)+(0 if compact else 4)
+        before=self.blocks
+        result=self.raw(domain,self.pk_seed+address+data)[:16]
+        if layer==4:self.last_layer_blocks+=self.blocks-before
+        return result
+    def digest(self,randomness,root,message):
+        raw=self.raw(3,randomness+self.pk_seed+root+message)[:24]
+        md,tree,leaf=raw[:17],int.from_bytes(raw[17:22],'big')&((1<<36)-1),int.from_bytes(raw[22:24],'big')&511
+        md_int=int.from_bytes(md,'big')
+        return [(md_int>>(136-A*(i+1)))&((1<<A)-1) for i in range(K)],tree,leaf
+    def sign(self,sk_seed,sk_prf,root,message,optrand):
+        randomness=self.raw(2,sk_prf+optrand+message)[:16]
+        indices,tree,leaf=self.digest(randomness,root,message)
+        signature,roots=[randomness],[]
+        for i,index in enumerate(indices):
+            leaves,chosen_secret=[],None
+            for j in range(1<<A):
+                global_index=i*(1<<A)+j
+                secret=self.thash(0,tree,6,leaf,0,global_index,sk_seed)
+                if j==index:chosen_secret=secret
+                leaves.append(self.thash(0,tree,3,leaf,0,global_index,secret))
+            froot,path=self.reduce_tree(leaves,index,lambda h,j,pair:self.thash(0,tree,3,leaf,h,j,pair),i*(1<<A))
+            signature.append(chosen_secret+path);roots.append(froot)
+        value=self.thash(0,tree,4,leaf,0,0,b''.join(roots))
+        for layer in range(D):
+            value,part=self.xmss(layer,tree,leaf,value,sk_seed)
+            signature.append(part);leaf,tree=tree&511,tree>>HP
+        assert value==root
+        return b''.join(signature)
+def main(out):
+    out.mkdir(parents=True,exist_ok=True)
+    keygen=RawReference(PK_SEED);root,_=keygen.xmss(4,0,None,None,SK_SEED)
+    signing=RawReference(PK_SEED);sig=signing.sign(SK_SEED,SK_PRF,root,MESSAGE,bytes(16))
+    verification=RawReference(PK_SEED);assert verification.verify(sig,root,MESSAGE)
+    last=verification.last_layer_blocks
+    result={'root_hex':root.hex(),'signature_sha256':hashlib.sha256(sig).hexdigest(),
+      'keygen_calls':keygen.calls,'keygen_blocks':keygen.blocks,
+      'sign_calls':signing.calls-(last-9),'sign_blocks':signing.blocks-last,
+      'compact_sign_blocks':keygen.blocks+signing.blocks-last,
+      'verify_calls':verification.calls,'verify_blocks':verification.blocks,
+      'omitted_final_recovery_blocks':last,
+      'fallbacks':keygen.fallbacks+signing.fallbacks+verification.fallbacks}
+    assert len(sig)==5776 and result['fallbacks']==0
+    (out/'signature.bin').write_bytes(sig)
+    (out/'fixture.json').write_text(json.dumps(result,indent=2)+'\n')
+    print(json.dumps(result,indent=2))
+if __name__=='__main__':main(Path(sys.argv[1]))
+# END RAW GENERATOR
+```
+-/
+
+namespace ShrincsGolfCandidate.ShrincsRawOracleFixture
+
+def rootHex : String := "eede03adf1834388e1e0a542f3a1ef28"
+def signatureSha256 : String := "c844dc121814ac45a2cf8a52c0f0e404c949d0f7d1a798c7705014840f0cce92"
+def signatureHex : String := "a5ef947e3ec86b63fabc57f4b47525869b25274aa159f7c2658f52a23a3c34d9dc218961211fd0a505cac25e43be1ccf02c4a30739fbbf60570b978d9c344b805c21663a27e4261ff53e44a4f6fd5ecb87cadb40a9245dce63cf2bae3307d489a9313677f9d465501a8dec948a0272d16d2ecbe39a8a61c97662abc1ca63e5ce4f8548f32b137106b0c195237445aa5154d4def99cf2494de3a802f9a6c68046cd92c816d2f43ce04542fd5a403c52c172c3cfbf11d33fe60cdbef0319e5ebe1fa3b0095a0d9fb1ddb72d0283e885a482b5937f32e53699f8f6652f8a974c4dbce0f2a7cc97986fc9ea6a11fddc4183b380cff08a5d48175d419afedb48e0de46cb7c3c8ea53e9764ecea3127930eed916990dbcf7cfed16b16e9c456ef166a7ec9592f9ba484aec43a13ef4311efd7e63636a5e099672c74f12125b0e1cbc602ceeb92eb9928eed42e9e7c8cb40e4aa19191121dd509324651e1aaac3cffbccf18084b35f44774461c3d0ba4ab622d24845e22494f5b4040c74ec711a59c65efc1f23ea05a345e0454dc6368ff14169d8c179b57921388aec08eddd7ae5f95b1ff0f5045dd17646b2d752a0b5e6c6a8649921dbc8c898ad721f4d21b1a343cb1af7dcce1044eb1bbaf2e7d60868bea5716156344378a39188f994ded028d19f669e49cfc48d6be5a10c1f82999cf5eec3ba14571d06d3a359857aae66b50bfcf527cd0c79fafcbf7e8323fa32153bfde8bfaed3633f2c41e22ee80988398914dfdb638ddd944b20f84dd5664332c1cd54f067527b89ba115108aed8c8ccb2852d0ed07e31b4e2584b98367e6365b2e864fbef98145332361b4a481f9e0d81d0155122d79262aae863afc50e8ebe844aad9e6428acb0508aefff166e09a85ad44b58a4bb3370493bfbbe3c9c573edcd643973482bec3eac1ef38b512966ec07b4a978c2efce72e977d3e88fbf32cdf488a1e9f4ec76f79f169ed13565132f5afafc95ce031e1a16f47d76d36842ee15cf50af09853fcf417e9864284f7557d82a004e6a38b14e1f1e0b5f3e968432c1998bc22e1960625eb98d93b9e1b265f41d70f391e9f1dae9eca09c9ab785731138ce135825e8e271efa7c0c2e668a08f36e8618ac6d3f2eef13a098f86fc5d8db0cd544a3b8bbdd18f34f93e0a171f2126c47859abaff498e2a98fd44a18da2cf9d6d1495eb90d9fc996c36f4b7063ad772dca74f49df9895910a9d9e4df7c173ef85e7f150037b1e18962dd48258011296ce367d805ea5082df8ab4d2bcce59d8c4cbce76b026c2dd3243677f427f07457957d85b38431b7f59f075757d053f73875359d40b4e7582e22ebeaa459da2b04d1aaf174685e934cd607690c6fe8e8a7c9ecc5cf6e6b1d702ffea933ff8e490aec12dba992f711cd45e6d1a01533e6a26e4d65ce2f232906024cfbee09e7bf2d73f371f0ccfcf07e798236fbf131094346a263246bab7da9310fad0b0acb4e82c2de68d5ad137e7abab7910acfe0e38454cb06449ce5a71aa64c684fdc49a16ee881bf501a7cf9f044565b1f078a21b090611e4d192c20eb59e0e0b4109c14a9ef5327d86d09f788054099eee66559788300b29493e8ee4ff8173a1c304aad4f7e3219772bf0d83dbbf49d1f630d652409ac2be36d87510495e195c7a99879839555859f6dfb67b8ad550aeaa7222a79526c4476155612a70a3cc923a6154fa80d2820fb8499539efff0fe714ec6301e6eb2d8f69cd3b9137c6f22ca8395ab4e2abc47aff309d0ab0492005d0b3e562f093fc3c5afb09f2fda08221a9073bde033de977db9fea5cb5210ce83a4b495029f6e3305ad9c79a52bebaff74a04e5c726886bbb55363b02739ba432224a7b110aaafd2e3ce3c7d84e670a8b3d618fa4231150f5ce12438b7e53a66ddd922f672255678672cc8a70be52443ffc822355943ad325c23947ff65435e259ce052e0b0ee96d43834989f3f5f9587d1450d559db838e64ccb569ea00234d3ea5b06cce83deda75729bf95a2440775aedc26a856640e169cef67713a0c3f9b082d834073590da719ab02a3e1c29f5b8cf1ebed92f9662d112321b392fc0b85634166bbe0a84a8b5cb3409e16117ea1d2837e9dd9e6f8f79b4ab8bcc922aa41117653eb7b64c0322d53b272167006e4d75d6652b8b6335904bcbd250f52c3f4efe09b992b7ac90a2612ccb9f94fb6d6680b35bcc5c117bb0d68eaa5f9bd8884e13600ce218d990219deb2cb3de61265ba801fa7c9c804c0784edbccd1ba90324665703acac4e1ef4cc62e8383884312529d58cf96bf3bec18936da03eea8f814161e16fd4a1bb79fd1711931e9bd99957a0068777d2f310ba6b9c18223a931d6e8f683b21a5b4c2d05589de38cdd5bcc6d534cd7e526ea9ee6d42edaad517005ab70b589056c6669eacc337f4d201239794d7036acaecf946f6140e7975154af66acc38388066b915a256f5424ec21797a2c555b5ba6db662f597d96b67af05939f50016413168927d843e676c1b8e896b50fab1aaa4c641d6161f511745ac7949ea0c0e35ac313b88f8139ef68440547470ef2f4127c04d3c7607f12ceed512c2fbf56088ea1f7e66f465d72c5224c9a36ee334c1ca6a1c0a9f026da96f0209b9912a7a4391988ef3e85f28a32e01cb09a71f3048f558d56b84ccc8d05563e9408ed99a90c378f21b52b8e7a4e2e256f24332dba83f782a3d202248d9d660a1bcbba5655830c9f739018ec4bef153cfacfbeef47f5ed2e73208440e0970d7bef89ccd3b4ea7fa53854188f154d91c039852c6f8c0fee4056347dfd544c4bdb230f7fb2a17849a565d4c29b87e659c8bf6dbf765bf1faef93089cd16aa8aa22a5c19eda401d117e1674f4e58634bafb2e6608b1b7a68fd8fb665ffe82581155f078c232c83ed1be9b27486717b86ff125fc2dd42208e5a73ffce5155146f3835d0496f356600badd8b91b43c7c4c7a2a1574d95bc3b8ca228b641d27d120ac04ea47b7c0981f1c115003dd468cad729041e2874e7ef64060c140de3cafbe777595a26ca14903db21003a32b9d0c3db082585cede4a1b8bb6010c70fa834b300e7fa735d6f29258a178314ecff4e9f9fc7cc6457b6c52cf9de40f0165aa3c4157aee314370d37cfa8eaa218fcb1114d8af22db7061c7d7db091e01f33ebad869f1d357c92667ee1ed883ff427ca0970bb1476f4106b2a52480c060a5697221efb99ec5ecbeb4b2b73da562f62c58c6334ebaddf8a3e7e3e79d1fe5318924200a9e39657e821e5d025867bdda22760ccec00e33d36ba69747c16f701726e5437d199a62a2fe5e1f0d55d71ca04808501e12dba3555eeff2079e8f2c7ae4e976a27928ccc986935a9149eefbd92b34d6300397d4b9c402f79fdac8cef62069220dd5f1aade6bf457c2d8e85e6fe3bc707a5b913252a8c54691ef8fe06937331b6624e6f204e0797d49a1cc2e48907844f323527e0f9977c1483659548436b52c3af20e9acda82ff3a76708809abcdbd1bcbde4e9001251b1f8aba9209ed91f2b513a7089024b2c61d172605940bacedd7d0ca4bdca76efa246e8c0b239a27876240947e1271e9b9ec6f52bbd53e6807300c6b5ae2551afbaef60a59cec442e0b4c2375ae16ab9e4a156a4f194b8239c7a4b569b0673164047cb064adaa22ade0eb553ea8c83a0a0ef87d5db3a14f141bf177be1872b31492642b7f9d1213877d47a994f6cc6ecdb7c747cbbdfeb1ebdbcf4a64b949974f113bfdaf6e1162a60dba8ae844a02f0ae44a206a0c22be372ea95868b2860a34dcb09a180b3a3458609521016bd075e183b20cc0808c947a86b4c8a2bd47c79d0b7d92c644a9c235ada55d32d252766571ced4d89f24b625239bd5c7fca3695b6a2215f905b668edd83472d1adfe8daeba4bcf68fb1072a9ff8868adfd43c42ba4ba3526168190a4843e50b24df81968e600e68194ccc1af65d88c5cf1bb9199a417c0934f40ecd903b1d43b350f9ce63f0394dbac145df66b7d0f2d09951d10ee5a52832e1a238e415bce65a43fee293f5ca6906c6d54cdfab21d95cc6f95f7f4470569262f8646af4afe47fb9206b1261ba814688544273230468078137ceeef5d986ffd9842215d5b20cfe2a030b0470d6096b2ffb9fbce8c9dd1b39791438ca03e00c496db2f8d133c3b219d8b890a8890a44225ded06c89f53a0a5f1d8b514b051b79fb58d312e482bf9d6a9ead786bea0b157dc8ee56fd60aff1f308dcc7ce84d08bcf3b1bb1201987bcb8a8f8ee66f64e8ae0328533af8a4fad4aa430184134f70678e8b7dfea98cb85b8c54bebfefc8e18234372a4d6446300c206db50021101259818957b9be6f64fb1671e72cc3cd5f1d0f0b25aea271ccab2c80c0ff19368a4a631600e5e58676115d7d50081476fefa557dc1510cc3166d5172e50357434e2c5db8ff76bfd5be3e71bd6e7640d675ec4897210289c4e3974fb33e7e4c5daa3812055d8cfb9674fac04208243eb45646be0ff5751a34f78192e42c467083f301579bcaca256eb72e812ff0e4bf8304e5cbf918aae1300dd4b4c2b0bcc557f9cb423bd6481c0f3f1864306ea39d7e73b1a37c92f4ce33785a835ab112d34773eb6fcac9f18395961067400ff68ecf405a5df88fc05253a333f0c508a0ab657c564bd69a544e6f8e5b67c2b5b727ad30a882bbee9f2494e39b609aaecfeae11db82aca01f05f52eb506ab62234f264a14685b43e0232273cfa0a10d914185f800eeb90f07f717537b74171c453e75d9d5f6be746c80ebc9da18bbd974ec68c4d4fa033f69265a89cf04a184f127feb268534edf7868af38d4ebef0111e24273d297c639a39a8461b57409d4ca2a54af8f515bee6ff85ac3916266ecc3688e81c19fd1e74b30a657c6666559b17edb98d5a7daf4a8c80322c8d77222444709952df8f70f0f0ee994f88f1eeba9f55d62f2cc7d417155f778e99fb8554e88b7cb6b3a6c95f87b309d1b0bce0202e3a37055debdb5f5e8f616153424a02900c0b5bf037fd2dc4631524f7ec325177938f12430ee6573c990f3e895dd1842d869fa64a1ebb008f61d9b5da9bf6d3d70eb6232e5d5a865668d4537789fd72b9a12cc6ca8101b053541deb83e302f1496e1a5c27069b1da59098d13ee03fb9b0fbd6a3e15856df6c2f205113400be5e4127887de369849908628c5fc40185d10417d363b6283560e6edf5a995aab814e44d516412c92743fa5e22bd00c0a9d34468fdbbd3f9cc09e1ef6da826009485c5a6fe3783d198b880a76b43246871cadac852a25c5d93a1803d07e0c67d433892943ffb4e18d62528d3352cf50f35d1a67e2f9053367b35b84c800529ea538513faec6bc5179057f31b72ae02159ade86655c08748e293139c92e74775998202c291df0cf9e43acccf384123a645faf4d391f8c60b79f12933c84404cafe06102aac6f9fc29f836c8291de4521f97bab1fea3d6a5e7d571be879abaf8595952d9d32704d960301ac1d25486809a220b341de9d4d3d80fec7f176fb8b09ea87c440f46dbb72fd1cac7f512cf9429b167dae653c5a1d8b6ed98906fe250ea23f94cae83902269e3f188c96f49188ce0e332dbd57c50d9c8045fec1f55ca290e938074c05c05315c3d8ea35adc462cfdf688aa96323aac8c0804de3e7563acd762b4ef7f5b504841d5ab3d94220b9ffe7be04a0b124403e3a3b315c3a3913e9e06e553363134dab9ecb17369765ac607cf8acbc2cdc57804a640b50c53cd72119deae27e854b37cba7b57ebe27c7abdff7fe222c78a27dcad46c969a918374e33f96d5a6245490064b4262135e908c844e86ace76d17f599e2ce64c489a155b88007eef85baa177327ea532a9b1d2b59731c09dae265f7334e2be9c68c6c62c2ccd9a18a46c87e159f7b7e6c38dd895925ecbc4213dbed7b47a2e6d92707101894811e1b68c970a0b766c9510ec446df3df2f08844da2591df78407886f4d8f0d302f6e343d90cf82cf79d3e079e8cacf69e9bf67e840f5ae44b2f934411ad9df7486d632a623acf1b546c76f0790e46947881913dd31a3f72d69f58c788d314b3e887ff62eae89e1e15bdca7c58fd7103368fd419baa574b459c18b9a4ae12ed6e7c69fa7d0dc8c5eb9732e58fd75843af3e84ec08be6ec8b785cf84a669a041034d7b991f7ab08c89392b71abdcad45ea55cae3666a2273efbcd08aa992fa6568caf73f3689f4b470b16c675d069c25ae6926c1bd9c2e8b53f9f18547ef7da10553e21da56a08931d8ad4da0b72449fa38249cae4a7d0f73a5f482ed04dbc06a28d8e5303d5ae08ce1dfbb4eb201ac53578d3b1d9d7f65c8e4ed3b3dd45ffe1c7ff1fe6aa7f4449b4109d709074babb00707b4e2c4bd6515a584e159c8c620f6c00b9d1f4ceccc272bc26a7ec9c18688a1ff3725455d2be44b71260d8d458f13e311d636f4ec223cd961a3b40b09854d667b088fe30d2afe649d1fef921676ab2df298be1331b0b82fafd5230642865751a6ea223835239fabc3c421c0c35c61ea8ebfa1bc88d1d3d1ca2a8789a3f0955d068372757ef51fe7ad4708436d2b4cb490e834e9315e802cf1c9719f5f346cb5639ee8c1ef5077a44fbcdea5b3ed9f36451fe66b12ea323e44c5100a573bd82c728730e815249b38d4b0e31cbba70cb2d11eac4c5bef17340e7cc03866742402679ab688bac075a5696ef85613478b9e8f53f9df6a319bfda44435e339af7ee65e36c9939e9e04c4f4204bf30b48e909bec410a68a30ad875fff9c375ef097b4cbd93d7f2700491389c99b67d91e0ab79277b6ec520c293c215418bd59991cdb14967ba8ce9ba9510d4cd3759e7eafff6dd99213365ee8e4f620b061abcde2c3c63a065f99d6fa3b15a0302fa5f3f3bfb429158a21216ff220a5cd23bd32c4ba060397d61cb7ee9184aa3a50fc99e03a0e4f1e0527778ed094672f02e1485ca457009a7b9bd80a97344a4fc83133cda6446fa8f5c34c751e1ff2e8b0c995643f2b0ab034d77d024cf4b9dbbcf2237022d990c349612d121357a7c3bd43a2ba6ce0662a3eb3315f489c2e6cd6bf82baab2e5e2b590cf71965bf1dc3fb8bf3d7ccae911ca68761d8f67b66a2846076c8d5360366d62563fdb1f788f98c328a5c7a9ec91b89fe9681064b6907788dd4462e3a33f3a794aa5b90df93bcb101e351aa4dd94df2479422639b36f127bdc50bcf95fe9dc6944b845122bb7e92437c8545ce3ebc65e5a04a74f7f6a11d7bb2d82df44ddba39b7cad5e9b1f862265d000a5b432f5e6531a18d3e53b27546042efbd60ac66cb16b60438fd17727f1b94fdb26eab6ae240f515d8e5e8a406f6a5b609896636db29d8287889693fbc64b1fb5419c5e6d8d7aeac6956a44a24b1749b914e2c45e8bfed1d4652b4f768dae1ea7ad1cbdb73ac1e4519c558e462a3653006ab5c22887af4cc56ec912b9af51ab2494d053853f6267cb62f89276593014d465962c9c02cb0c0da2a1565279909009c9acddf8fac2594066e34c3be6712f9fd9abfd762315bbe6b87cb16874cd8206af369bfcc9bb195d5710f4c4543cfc343cc7acd7788289f2e1a33b2f2318b8bc576bae120ba7558a79da18e43412b5264391c8273a7d55e031b2a31f4b29d0ba3a6d5513dcfb17c495365cd5602468c37e6d98699cf6976518b2c5bedb8ba1de81ccf78d0f5247ed45f051317452cd6897db5515c90894f0bd1ae5f36cce686e573ddcc6e274a88acc4cc716aaae050ca34e3f3031b55b0e6a8ca44e4c03588496a1051ca93b8d0b437cbeb4b604ec22ce1432965a558f4075e4348a8956b4bdecc7c31af779114e1d283524b5130737c583260d9a763c4b3a19d725ffab11a77531e7f465fbacb229ec5f7ff4e8ec55ad4f4c84478b62b09e761e70252e348cb81415be465af642518b927af4f0c3474f56741931ca76f1f46ccad386690328428ac89959b111cbc9ecbfb472bd6b4c2231e91773d7c1932d0e3febea6ecc06c7af250a5cbe3c7ab3082ea2b69c9053cd6911cb3b54099e9cefbfc9892861d027441ac5c59b9e6d5dd80c92659d43a4065a63d8124a6c4e30a22a5c9cd2110f33fb3e6fc66b4d420b949adb791b5d86525b6f0635993829f59eeaf18a995aed45935660e7e670d52ddb7cb"
+def keygenCalls : Nat := 287743
+def keygenBlocks : Nat := 292351
+def signCalls : Nat := 1684188
+def signBlocks : Nat := 1707223
+def compactSignBlocks : Nat := 1999574
+def verifyCalls : Nat := 1497
+def verifyBlocks : Nat := 1545
+
+end ShrincsGolfCandidate.ShrincsRawOracleFixture

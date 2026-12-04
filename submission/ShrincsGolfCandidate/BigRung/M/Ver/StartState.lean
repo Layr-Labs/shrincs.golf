@@ -15,6 +15,9 @@ variable {H : Hash} {im : Riscv.Image} {s t u : MachineState} {b d : ℕ} {qs rs
 
 theorem Run.steps (h : Steps im s b b t) : Run H im s t b [] := ⟨_, _, .of_steps h, le_rfl, le_rfl⟩
 
+theorem Run.steps_le {k c : ℕ} (h : Steps im s k c t) (hk : k ≤ b) (hc : c ≤ b) : Run H im s t b [] :=
+  ⟨_, _, .of_steps h, hk, hc⟩
+
 theorem Run.cat (h : Run H im s t b qs) (g : Run H im t u d rs) : Run H im s u (b + d) (qs ++ rs) := by
   obtain ⟨_, _, r, hk, hc⟩ := h; obtain ⟨_, _, v, hl, hd⟩ := g
   exact ⟨_, _, r.trans v, Nat.add_le_add hk hl, Nat.add_le_add hc hd⟩
@@ -66,14 +69,21 @@ def Live (a : Word) : Prop := Static a ∨ a = 176 ∨ a = 184
 
 structure Keep (v : Inputs) (t : MachineState) : Prop where
   sp : t.getReg .x2 = W Rv.DATA.base
-  mem : ∀ a, Static a → t.getMem a = v.init.getMem a
+  mem : ∀ a, Static a → t.getMem a = Lib.Table.mem v.init a
   cb : t.getMem 176 = 0 ∧ t.getMem 184 = 0
 
 variable {v : Inputs}
 
-theorem Keep.init (v : Inputs) : Keep v v.init :=
-  ⟨(Image.initial_loaded .verify (v.msg, v.pk, v.sig)).2, fun _ _ => rfl,
-    Input.mem_zero _ _ _ _ (by decide) (by decide), Input.mem_zero _ _ _ _ (by decide) (by decide)⟩
+/-- Memory below the table area is the initial memory. -/
+theorem init_low (v : Inputs) (a : Word) (ha : a.toNat < 16776192) : Lib.Table.mem v.init a = v.init.getMem a :=
+  Lib.Table.frame _ a ha
+
+/-- After the startup code: `sp` at the table, memory `Lib.Table.mem v.init`. -/
+theorem Keep.init (v : Inputs) {t : MachineState} (sp : t.getReg .x2 = W Rv.DATA.base)
+    (mem : ∀ a, t.getMem a = Lib.Table.mem v.init a) : Keep v t :=
+  ⟨sp, fun a _ => mem a,
+    (mem 176).trans ((init_low v 176 (by decide)).trans (Input.mem_zero _ _ _ _ (by decide) (by decide))),
+    (mem 184).trans ((init_low v 184 (by decide)).trans (Input.mem_zero _ _ _ _ (by decide) (by decide)))⟩
 
 theorem Keep.move (h : Keep v s) (sp : t.getReg .x2 = s.getReg .x2)
     (mem : ∀ a, Static a → t.getMem a = s.getMem a) (cb : t.getMem 176 = 0 ∧ t.getMem 184 = 0) : Keep v t :=
@@ -87,18 +97,20 @@ theorem Keep.same (h : Keep v s) (f : Same s t) : Keep v t := h.frame f.1 (fun a
 
 theorem Keep.pc (h : Keep v s) (pc : Word) : Keep v (s.setPC pc) := h.same ⟨rfl, fun _ => rfl⟩
 
-theorem Keep.loaded (h : Keep v s) : Image.Loaded s := by
-  intro j hj; rw [h.mem _ (by right; right; right; right; right; right; change 2048 ≤ (16776576 + 8*j) % 2^64; omega)]
-  exact (Image.initial_loaded .verify (v.msg, v.pk, v.sig)).1 j hj
+theorem Keep.loaded (h : Keep v s) : Image.Loaded s :=
+  Lib.Table.loaded v.init s (Image.initial_stored .verify (v.msg, v.pk, v.sig) (by decide)).1 (fun j hj =>
+    h.mem _ (by right; right; right; right; right; right; change 2048 ≤ (16776288 + 8*j) % 2^64; omega))
 
 theorem Keep.fields (h : Keep v s) {flat : Spec.SigFlat} (hu : Spec.unpack v.sig = some flat) : Sig.Fields s flat :=
-  ((Sig.verify_sigWords v.msg v.pk v.sig).congr (fun a ha => h.mem a (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ha.1)))))))).fields hu
+  ((Sig.verify_sigWords v.msg v.pk v.sig).congr (fun a ha => (h.mem a (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    (Or.inr ha.1))))))).trans (init_low v a (by have := ha.2; change a.toNat < 2048 + 3312 at this; omega)))).fields hu
 
 theorem Keep.pk (h : Keep v s) : read128 s 64 = v.pk := by
-  rw [← Sig.verify_pk128 v.msg v.pk v.sig]; unfold read128; rw [h.mem _ (by decide), h.mem _ (by decide)]
+  rw [← Sig.verify_pk128 v.msg v.pk v.sig]; unfold read128
+  rw [h.mem _ (by decide), h.mem _ (by decide), init_low v _ (by decide), init_low v _ (by decide)]
 
 theorem Keep.zero (h : Keep v s) (a : Word) (ha : Static a) (lo : 80 ≤ a.toNat) (hi : a.toNat < 2048) :
-    s.getMem a = 0 := (h.mem a ha).trans (Input.mem_zero _ _ _ a lo hi)
+    s.getMem a = 0 := (h.mem a ha).trans ((init_low v a (by omega)).trans (Input.mem_zero _ _ _ a lo hi))
 
 theorem Keep.nb (h : Keep v s) : s.getMem 232 = 0 ∧ s.getMem 240 = 0 ∧ s.getMem 248 = 0 :=
   ⟨h.zero _ (by decide) (by decide) (by decide), h.zero _ (by decide) (by decide) (by decide), h.zero _ (by decide) (by decide) (by decide)⟩

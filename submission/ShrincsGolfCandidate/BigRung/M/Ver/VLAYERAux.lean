@@ -53,35 +53,25 @@ theorem verifyLayers_succ (idx : ℕ) (p : Spec.SigParts) (i : Fin LAYERS) (M : 
 abbrev le (i : Fin LAYERS) : Image.LayerEntry := Image.layerEntry i
 
 /-- Entry address. -/
-def E (i : Fin LAYERS) : Word := BitVec.ofNat 64 (DATA.base + 24 * i)
+def E (i : Fin LAYERS) : Word := BitVec.ofNat 64 (DATA.base + 96 * i)
 
-theorem E_toNat (i : Fin LAYERS) : (E i).toNat = DATA.base + 24 * i := by
+theorem E_toNat (i : Fin LAYERS) : (E i).toNat = DATA.base + 96 * i := by
   have := i.isLt; simp only [LAYERS] at this
   rw [E, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [DATA]; omega)]
 
-/-- The table holds the entry's fields (halfword `k`, as `lhu` reads it). -/
-theorem entry_word (i : Fin LAYERS) (s : MachineState) (hl : Image.Loaded s) (k : ℕ) (hk : k < 11) :
-    BigRung.Rv.hw (s.getMem (E i + BitVec.ofNat 64 (8 * (k / 4)))) (k % 4) =
-      BitVec.ofNat 64 ((le i).fields.getD k 0) := by
+/-- The table holds the entry's fields. -/
+theorem entry_word (i : Fin LAYERS) (s : MachineState) (hl : Image.Loaded s) (k : ℕ) (hk : k < 12) :
+    s.getMem (E i + BitVec.ofNat 64 (8 * k)) = BitVec.ofNat 64 ((le i).fields.getD k 0) := by
   have hi : (i : ℕ) < 4 := i.isLt
-  have e : E i + BitVec.ofNat 64 (8 * (k / 4)) = BitVec.ofNat 64 (DATA.base + 8 * (3 * i + k / 4)) := by
+  have := Image.data_entries i ⟨k, hk⟩
+  simp only at this
+  rw [← this]
+  have e : E i + BitVec.ofNat 64 (8 * k) = BitVec.ofNat 64 (DATA.base + 8 * (12 * i + k)) := by
     apply BitVec.eq_of_toNat_eq
-    simp only [E, BitVec.toNat_add, BitVec.toNat_ofNat, show DATA.base = 16776576 from rfl]
+    simp only [E, BitVec.toNat_add, BitVec.toNat_ofNat, show DATA.base = 16776288 from rfl]
     omega
-  rw [e, hl _ (by omega), BigRung.Rv.hw, Image.data_entries i ⟨k, hk⟩]
-  exact Image.hw_ofNat16 _ (Image.fields_lt i ⟨k, hk⟩)
-
-/-- Fields `k < 4` (doubleword 0 of the entry). -/
-theorem entry_word0 (i : Fin LAYERS) (s : MachineState) (hl : Image.Loaded s) (k : ℕ) (hk : k < 4) :
-    BigRung.Rv.hw (s.getMem (E i)) k = BitVec.ofNat 64 ((le i).fields.getD k 0) := by
-  have := entry_word i s hl k (by omega)
-  rw [show k / 4 = 0 by omega, show k % 4 = k by omega, Nat.mul_zero] at this
-  simp only [BitVec.ofNat_eq_ofNat, BitVec.add_zero] at this
-  exact this
-
-theorem E_align (i : Fin LAYERS) : (E i).toNat % 8 = 0 := by
-  have := i.isLt; simp only [LAYERS] at this
-  rw [E_toNat]; simp only [DATA]; omega
+  rw [e]
+  exact hl _ (by omega)
 
 /-- The constants of the four layers. -/
 theorem consts (i : Fin LAYERS) :

@@ -76,12 +76,4 @@ def steps : STEPS.Blocks keygenImage where
   link_even := by decide
 
 -- REC
-shrincs_block rec_0 := pathRun {noAlias := true} keygenImage 0x109c 15 0x1064 SymState.init
-
-def rec : REC.Blocks keygenImage where
-  entry := 0x1064
-  body s hpc ho := ⟨_, (block rec_0 s hpc ((Oblig.all_iff s _).1 ho)).1, rfl,
-    fun r h6 h7 h28 h29 => by cases r <;> first | exact absurd rfl h6 | exact absurd rfl h7 | exact absurd rfl h28 | exact absurd rfl h29 | rfl, fun _ => rfl⟩
-  ret s hpc := by unfold fetch; rw [hpc]; rfl
-
 end ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Keygen

@@ -3,7 +3,7 @@ Image.Admission (MLIB). The submission of the big rung: sizes (`S = 3,312`), the
 `big/rv/build/manifest.json` (message 0, secret key 32, public key 64, signature 2048) and the three image
 literals; `admission` (the contract's `Submission.Admission`: sizes, image size limit, buffers 8-aligned,
 pairwise disjoint and below the data base) by `decide`; the image byte sizes (`algorithm_bytes`:
-806 + 3,041 + 2,497 = 6,344) and the data bases (`0xFFFD80` for sign and verify, `0xFFFFE0` for keygen).
+788 + 3,196 + 2,724 = 6,708) and the data base `0xFFFE60` of the signing and verification images.
 -/
 import ShrincsGolfCandidate.BigRung.Image.Keygen
 import ShrincsGolfCandidate.BigRung.Image.Sign
@@ -39,33 +39,36 @@ theorem admission : submission.Admission := by
   cases p <;> decide +kernel
 
 /-- Image byte sizes. -/
-theorem image_bytes : keygenImage.byteSize = 806 ∧ signImage.byteSize = 3265 ∧
-    verifyImage.byteSize = 2797 := by
+theorem image_bytes : keygenImage.byteSize = 788 ∧ signImage.byteSize = 3196 ∧
+    verifyImage.byteSize = 2724 := by
   simp only [Riscv.Image.byteSize, keygenImage_code_length, signImage_code_length,
     verifyImage_code_length, keygenImage_data_length, signImage_data_length, verifyImage_data_length]
   decide
 
-/-- **`algorithm_bytes`**: `A = 806 + 3,265 + 2,797 = 6,868`. -/
+/-- **`algorithm_bytes`**: `A = 788 + 3,196 + 2,724 = 6,708`. -/
 theorem algorithm_bytes :
-    (image .keygen).byteSize + (image .sign).byteSize + (image .verify).byteSize = 6868 := by
+    (image .keygen).byteSize + (image .sign).byteSize + (image .verify).byteSize = 6708 := by
   obtain ⟨h1, h2, h3⟩ := image_bytes
   simp only [image, h1, h2, h3]
 
-/-- Sign and verify have 625 data bytes, so their data base is `DATA.base = 0xFFFD80`. -/
-theorem image_data_length (p : Program) (hp : p ≠ .keygen := by decide) : (image p).data.length = 625 := by
-  cases p
-  · exact absurd rfl hp
-  · exact imageData_length
-  · exact imageData_length
+/-- The signer and verifier store the first 404 bytes of the table (`tableData`). -/
+theorem image_data_length (p : Program) (hp : p ≠ .keygen) : (image p).data.length = 404 := by
+  cases p with
+  | keygen => exact False.elim (hp rfl)
+  | sign => exact tableData_length
+  | verify => exact tableData_length
 
-theorem dataBase_image (p : Program) (hp : p ≠ .keygen := by decide) : Riscv.dataBase (image p) = Rv.DATA.base := by
-  simp [Riscv.dataBase, image_data_length p hp, Rv.DATA, MEMORY_BYTES]
+theorem image_data (p : Program) (hp : p ≠ .keygen) : (image p).data = tableData := by
+  cases p with
+  | keygen => exact False.elim (hp rfl)
+  | sign => rfl
+  | verify => rfl
 
-/-- Keygen's 18 data bytes sit at `0xFFFFE0`. -/
-def KDATA : ℕ := 16777184
-
-theorem dataBase_keygen : Riscv.dataBase (image .keygen) = KDATA := by
-  simp [Riscv.dataBase, image, keygenImage_data_length, MEMORY_BYTES, KDATA]
+/-- Their data base, where `sp` starts: `0xFFFE60`. -/
+theorem dataBase_image (p : Program) (hp : p ≠ .keygen) : Riscv.dataBase (image p) = 16776800 := by
+  unfold Riscv.dataBase
+  rw [image_data_length p hp]
+  decide
 
 theorem submission_sizes : submission.sizes = sizes := rfl
 theorem submission_layout : submission.layout = layout := rfl

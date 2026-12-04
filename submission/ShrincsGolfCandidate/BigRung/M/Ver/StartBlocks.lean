@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.BigRung.M.Dig.ADMIT
 import ShrincsGolfCandidate.BigRung.M.Dig.UNRANK
 import ShrincsGolfCandidate.BigRung.M.Ver.VLAYER
+import ShrincsGolfCandidate.BigRung.M.Lib.Table
 
 namespace ShrincsGolfCandidate.BigRung.M.Ver.Start
 

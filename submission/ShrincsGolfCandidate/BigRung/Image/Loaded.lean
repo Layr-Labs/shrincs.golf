@@ -1,7 +1,8 @@
 /-
-Image.Loaded (MLIB). The loader puts the data table in memory: in the initial state of every program of
-the submission (`ShrincsGolf.initialState`), `Image.Loaded` holds (the 79 doublewords at `DATA.base`
-are `dataDw j`), `sp = DATA.base`, and the inputs are written below 5,360 (they never reach the table).
+Image.Loaded (MLIB). What the loader puts in memory for signing and verification (`ShrincsGolf.initialState`):
+the stored part of the table (`tableData`, the first 52 doublewords of `dataDw`) at `0xFFFE60`, `sp = 0xFFFE60`,
+and the inputs below 5,360 (they never reach the table). The startup code (`M.Lib.Table`) then establishes
+`Image.Loaded` (all 116 doublewords at `DATA.base`).
 -/
 import ShrincsGolfCandidate.BigRung.Image.Admission
 import ShrincsGolfCandidate.BigRung.Image.Data
@@ -94,58 +95,37 @@ theorem foldl_frame (bufs : List (ℕ × List Byte)) (s : MachineState)
     exact wbw_frame s x.1 x.2 (by omega) a (Or.inr (by omega))
 
 set_option maxRecDepth 10000 in
-theorem imageData_dw : ∀ j < 79, bytesToWordLE ((imageData.drop (8 * j)).take 8) = dataDw j := by
+private theorem stored_words : ∀ j : Fin 51, bytesToWordLE ((tableData.drop (8 * j)).take 8) = dataDw j := by
   decide +kernel
 
-/-- **The data table is loaded** in the initial state of every program, and `sp = DATA.base`. -/
-theorem initial_loaded (p : Program) (input : Input submission.sizes p) (hp : p ≠ .keygen := by decide) :
-    Loaded (initialState submission p input) ∧
-      (initialState submission p input).getReg .x2 = BitVec.ofNat 64 Rv.DATA.base := by
-  have hD : Riscv.dataBase (submission.image p) = Rv.DATA.base := dataBase_image p hp
-  have hlen : (submission.image p).data = imageData := by
-    cases p
-    · exact absurd rfl hp
-    · rfl
-    · rfl
+set_option maxRecDepth 10000 in
+private theorem word_51 : dataDw 51 = 0 := by decide +kernel
+
+/-- **The stored table** in the initial state of signing and verification: `dataDw j` for `j < 52` at
+`0xFFFE60 + 8 j`, and `sp = 0xFFFE60`. -/
+theorem initial_stored (p : Program) (input : Input submission.sizes p) (hp : p ≠ .keygen) :
+    (∀ j < 52, (initialState submission p input).getMem (BitVec.ofNat 64 (16776800 + 8 * j)) = dataDw j) ∧
+      (initialState submission p input).getReg .x2 = BitVec.ofNat 64 16776800 := by
+  have hD : Riscv.dataBase (submission.image p) = 16776800 := dataBase_image p hp
+  have hlen : (submission.image p).data = tableData := image_data p hp
   constructor
   · intro j hj
     simp only [initialState]
     rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low p input) _
-      (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; simp only [Rv.DATA]; omega),
-      hD, hlen]
-    have W := wbw_getMem imageData Riscv.initialMachine Rv.DATA.base
-      (by rw [imageData_length]; simp only [Rv.DATA]; norm_num)
-    rw [imageData_length] at W
-    rw [W.1 j (by simpa using hj)]; exact imageData_dw j hj
-  · simp only [initialState, hD]
-    exact getReg_setReg_x2 _ _
-
-theorem keygenData_hw (k : ℕ) (hk : k < 9) :
-    extractHalfword (bytesToWordLE ((keygenData.drop (8 * (k / 4))).take 8)) (k % 4) =
-      extractHalfword (dataDw (9 + k / 4)) (k % 4) := by
-  unfold dataDw keygenData
-  interval_cases k <;> decide
-
-/-- **Keygen's table is loaded**: the nine halfwords at `KDATA` are fields 0..8 of entry 3 (halfwords of
-`dataDw 9 .. dataDw 11`), `sp = KDATA`. -/
-theorem initial_keygen (sk : Input submission.sizes .keygen) :
-    (∀ k < 9, extractHalfword ((initialState submission .keygen sk).getMem
-      (BitVec.ofNat 64 (KDATA + 8 * (k / 4)))) (k % 4) = extractHalfword (dataDw (9 + k / 4)) (k % 4)) ∧
-      (initialState submission .keygen sk).getReg .x2 = BitVec.ofNat 64 KDATA := by
-  have hD : Riscv.dataBase (submission.image .keygen) = KDATA := dataBase_keygen
-  have hlen : (submission.image .keygen).data = keygenData := rfl
-  constructor
-  · intro k hk
-    simp only [initialState]
-    rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low .keygen sk) _
-      (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [KDATA]; omega)]; simp only [KDATA]; omega),
-      hD, hlen]
-    have := (wbw_getMem keygenData Riscv.initialMachine KDATA
-      (by rw [keygenData_length]; simp only [KDATA]; norm_num)).1 (k / 4) (by rw [keygenData_length]; omega)
-    rw [this, keygenData_hw k hk]
+      (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega), hD, hlen]
+    have hmem := wbw_getMem tableData Riscv.initialMachine 16776800
+      (by rw [tableData_length]; norm_num)
+    by_cases inside : j < (tableData.length + 7) / 8
+    · rw [hmem.1 j inside]
+      rw [tableData_length] at inside
+      exact stored_words ⟨j, inside⟩
+    · have hlast : j = 51 := by rw [tableData_length] at inside; omega
+      subst j
+      rw [hmem.2 _ (Or.inr (by rw [tableData_length]; decide))]
+      exact word_51.symm
   · simp only [initialState, hD]
     exact getReg_setReg_x2 _ _
 
 end ShrincsGolfCandidate.BigRung.Image
 
-#print axioms ShrincsGolfCandidate.BigRung.Image.initial_loaded
+#print axioms ShrincsGolfCandidate.BigRung.Image.initial_stored

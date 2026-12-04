@@ -28,7 +28,7 @@ def lsearch : M.Main.LSearch.Blocks signImage where
   entry := 0x1000
   hn := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Sign.hn
   dec := ShrincsGolfCandidate.BigRung.M.Dig.Blocks.Sign.decode
-  head s hpc := ⟨_, (block ls_164 s hpc (by simp [ls_164.res])).1, rfl, rfl,
+  head s hpc ho := ⟨_, (block ls_164 s hpc ((Oblig.all_iff s _).1 ho)).1, rfl, rfl,
     fun r h6 => by cases r <;> first | exact absurd rfl h6 | rfl, fun _ => rfl⟩
   headBr s hpc := by unfold fetch; rw [hpc]; rfl
   call s hpc := ⟨_, (block ls_16c s hpc (by simp [ls_16c.res])).1, rfl, rfl, rfl, rfl,

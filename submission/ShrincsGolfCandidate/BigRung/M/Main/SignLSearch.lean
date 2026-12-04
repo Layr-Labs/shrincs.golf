@@ -3,7 +3,7 @@ M.Main.SignLSearch (SIGN-M). The layer-digest search loop `S_lsearch` of the sig
 (CONTRACTS.md 5, `_start`), against `Spec.search (layerInput i q M) (decodeDigits L_i) 0 (2^b_i)`.
 Code (offsets from `_start`):
 
-    +356 head: t1 := cutoff (lui 0x800 = 2^23)     +360 beq s2, t1, FAIL
+    +356 head: t1 := cutoff (s5+88)     +360 beq s2, t1, FAIL
     +364 DB[8] := s2; a0, a1 := DB, 64; jal t6, HN       +380 a0 := s5; jal t6, DECODE
     +388 beq a0, zero, ok (+400)        +392 s2 += 1; j head
     +496 FAIL: a0 := 1     +500 t0 := 1     +504 ecall (HALT)
@@ -36,8 +36,8 @@ structure Blocks (image : Image) where
   entry : Word
   hn : M.Lib.HN.Blocks image
   dec : M.Dig.DECODE.Blocks image
-  head : ∀ s : MachineState, s.pc = entry + 356 →
-    ∃ t, Steps image s 1 1 t ∧ t.pc = entry + 360 ∧ t.getReg .x6 = BitVec.ofNat 64 LAYER_CUTOFF ∧
+  head : ∀ s : MachineState, s.pc = entry + 356 → accessValid (s.getReg .x21 + 88) 8 = true →
+    ∃ t, Steps image s 1 1 t ∧ t.pc = entry + 360 ∧ t.getReg .x6 = s.getMem (s.getReg .x21 + 88) ∧
       (∀ r, r ≠ .x6 → t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
   headBr : ∀ s : MachineState, s.pc = entry + 360 → fetch image s = some (.base (.BEQ .x18 .x6 136))
   call : ∀ s : MachineState, s.pc = entry + 364 → ∃ t, Steps image s 4 4 t ∧ t.pc = hn.entry ∧
@@ -87,9 +87,9 @@ def Written (a : Word) : Prop := a = 0x148 ∨ (NB.sub 8 32).contains a ∨ XD.c
 /-- Registers the loop may change. -/
 def clob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x18, .x28, .x29, .x31]
 
-theorem not_written_data (j : ℕ) (hj : j < 79) :
+theorem not_written_data (j : ℕ) (hj : j < 116) :
     ¬ Written (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) := by
-  have hD : Rv.DATA.base = 16776576 := rfl
+  have hD : Rv.DATA.base = 16776288 := rfl
   simp only [Written, Region.contains, Region.sub, NB, XD, BitVec.toNat_ofNat, hD]
   intro h
   rcases h with h | h | h
@@ -101,6 +101,20 @@ theorem not_written_data (j : ℕ) (hj : j < 79) :
 
 theorem loaded_of {s u : MachineState} (h : Image.Loaded s) (hm : ∀ a, ¬ Written a → u.getMem a = s.getMem a) :
     Image.Loaded u := fun j hj => by rw [hm _ (not_written_data j hj)]; exact h j hj
+
+/-- The cutoff field of layer entry `i`. -/
+theorem cutoff_field (i : Fin LAYERS) (s : MachineState) (h : Image.Loaded s) :
+    s.getMem (entryAddr i + 88) = BitVec.ofNat 64 LAYER_CUTOFF := by
+  have hi : (i : ℕ) < 4 := i.isLt
+  have e : entryAddr i + 88 = BitVec.ofNat 64 (Rv.DATA.base + 8 * (12 * i + 11)) := by
+    apply BitVec.eq_of_toNat_eq
+    have h88 : (88 : Word).toNat = 88 := rfl
+    simp only [entryAddr, BitVec.toNat_add, BitVec.toNat_ofNat, show Rv.DATA.base = 16776288 from rfl,
+      Image.entryOffset, h88]
+    omega
+  rw [e, h _ (by omega)]
+  have := Image.data_entries i ⟨11, by omega⟩
+  simpa [Image.LayerEntry.fields, Image.layerEntry] using this
 
 /-! ### Head, pre, exits -/
 
@@ -172,10 +186,18 @@ def C (n : ℕ) : ℕ :=
 theorem pc_add (e a b c : Word) (h : a + b = c) : e + a + b = e + c := by
   rw [BitVec.add_assoc, h]
 
-theorem entryAddr_toNat (i : Fin LAYERS) : (entryAddr i).toNat = 16776576 + 24 * i.val := by
+theorem entryAddr_toNat (i : Fin LAYERS) : (entryAddr i).toNat = 16776288 + 96 * i.val := by
   have := i.isLt
-  simp only [entryAddr, BitVec.toNat_ofNat, show Rv.DATA.base = 16776576 from rfl, Image.entryOffset]
+  simp only [entryAddr, BitVec.toNat_ofNat, show Rv.DATA.base = 16776288 from rfl, Image.entryOffset]
   have : LAYERS = 4 := rfl
+  omega
+
+theorem acc88 (i : Fin LAYERS) : accessValid (entryAddr i + 88) 8 = true := by
+  have := i.isLt
+  have h4 : LAYERS = 4 := rfl
+  have h88 : (88 : Word).toNat = 88 := rfl
+  simp only [accessValid, rangeValid, MEMORY_BYTES, BitVec.toNat_add, entryAddr_toNat, h88,
+    Bool.and_eq_true, decide_eq_true_eq, Nat.mod_eq_of_lt (show 16776288 + 96 * i.val + 88 < 2 ^ 64 by omega)]
   omega
 
 theorem nclob {r : Reg} (hr : r ∉ clob) : r ≠ .x5 ∧ r ≠ .x6 ∧ r ≠ .x7 ∧ r ≠ .x10 ∧ r ≠ .x11 ∧
@@ -210,8 +232,10 @@ theorem tryCommon (hs : Pre i q Ml s) (n : ℕ) (hn : n < LAYER_CUTOFF) (u : Mac
   have h21 : u.getReg .x21 = entryAddr i := by rw [hu.regs _ (by decide)]; exact hs.s5
   have hlu : Image.Loaded u := loaded_of hs.loaded hu.mem
   -- head: t1 := cutoff
-  obtain ⟨u₁, st₁, pc₁, x6₁, rg₁, mm₁⟩ := B.head u hu.pc
-  have hcut : u₁.getReg .x6 = BitVec.ofNat 64 LAYER_CUTOFF := x6₁
+  obtain ⟨u₁, st₁, pc₁, x6₁, rg₁, mm₁⟩ := B.head u hu.pc (by rw [h21]; exact acc88 i)
+  rw [h21, ← mm₁ _] at x6₁
+  have hcut : u₁.getReg .x6 = BitVec.ofNat 64 LAYER_CUTOFF := by
+    rw [x6₁, mm₁]; exact cutoff_field i u hlu
   -- beq s2, t1, FAIL: not taken
   have st₂ := beq_steps (B.headBr u₁ pc₁)
   have hne : u₁.getReg .x18 ≠ u₁.getReg .x6 := by
@@ -336,8 +360,9 @@ theorem tryRej (hs : Pre i q Ml s) (n : ℕ) (hn : n < LAYER_CUTOFF) (u : Machin
 theorem failExit (hs : Pre i q Ml s) (u : MachineState) (hu : Head B s LAYER_CUTOFF u) :
     ∃ v, Reaches H image u v 4 4 [] ∧ Fail (image := image) v := by
   have h21 : u.getReg .x21 = entryAddr i := by rw [hu.regs _ (by decide)]; exact hs.s5
-  obtain ⟨u₁, st₁, pc₁, x6₁, rg₁, mm₁⟩ := B.head u hu.pc
-  have hcut : u₁.getReg .x6 = BitVec.ofNat 64 LAYER_CUTOFF := x6₁
+  obtain ⟨u₁, st₁, pc₁, x6₁, rg₁, mm₁⟩ := B.head u hu.pc (by rw [h21]; exact acc88 i)
+  have hcut : u₁.getReg .x6 = BitVec.ofNat 64 LAYER_CUTOFF := by
+    rw [x6₁, h21]; exact cutoff_field i u (loaded_of hs.loaded hu.mem)
   have st₂ := beq_steps (B.headBr u₁ pc₁)
   rw [if_pos (by rw [rg₁ _ (by decide), hu.ctr, hcut]), pc₁, pc_add _ _ _ 496 rfl] at st₂
   obtain ⟨v, st₃, f, _, t0, a0, _, _⟩ := B.fail (u₁.setPC (B.entry + 496)) rfl

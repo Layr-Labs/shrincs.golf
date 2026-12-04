@@ -91,11 +91,8 @@ def HT : Region := ⟨1424, 8⟩
 def SIG : Region := ⟨2048, 3312⟩
 def TAIL : Region := ⟨5328, 32⟩
 def LV : Region := ⟨8192, 16384⟩
-/-- The 632-byte data table at `dataBase = 2^24 - 640` of sign and verify (625 data bytes loaded). -/
-def DATA : Region := ⟨0xFFFD80, 632⟩
-
-/-- What `lhu` returns from doubleword `w` at byte offset `2 j`: halfword `j`, zero-extended. -/
-def hw (w : Word) (j : ℕ) : Word := (extractHalfword w j).zeroExtend 64
+/-- The data table at `dataBase` of an image with 928 data bytes (`dataBase_928`). -/
+def DATA : Region := ⟨0xFFFC60, 928⟩
 
 /-- Every region of the map, in address order. -/
 def memoryMap : List Region :=
@@ -108,7 +105,7 @@ theorem TAIL_subset_SIG : TAIL.Subset SIG := by decide
 
 theorem memoryMap_below : ∀ r ∈ memoryMap, r.base + r.size ≤ MEMORY_BYTES := by decide
 
-theorem dataBase_625 (image : Image) (h : image.data.length = 625) : dataBase image = DATA.base := by
+theorem dataBase_928 (image : Image) (h : image.data.length = 928) : dataBase image = DATA.base := by
   simp [dataBase, h, DATA, MEMORY_BYTES]
 
 /-! ### Frames -/

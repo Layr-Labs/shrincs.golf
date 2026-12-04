@@ -40,11 +40,6 @@ theorem short_pc (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :
     (shortInit msg pk s).pc = 0x1000 := by
   rw [short_eq]; simp only [MachineState.pc_setReg,wbw_pc,prior]; rfl
 
-theorem short_sp (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :
-    (shortInit msg pk s).getReg .x2 = Ver.Start.W Rv.DATA.base := by
-  rw [short_eq,Image.getReg_setReg_x2]
-  exact congrArg (BitVec.ofNat 64) (Image.dataBase_image .verify)
-
 private theorem last_short (s : GroupedWire.Short) :
     bytesToWordLE (((bytes s).drop (8*413)).take 8) = s.extractLsb' (64*413) 64 := by
   simp [bytesToWordLE, bytes]
@@ -110,11 +105,10 @@ private theorem off_sig (m : Message) (pk : PublicKey) (s : GroupedWire.Short) (
     intro k hk; rw [Ver.Input.length_bytes] at hk
     exact (ha k (by omega)) ∘ (fun he => he.trans (BitVec.ofNat_add 2048 (8*k)).symm)
 
-theorem keep_of_expanded (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) (t : MachineState)
-    (sp : t.getReg .x2 = (shortInit msg pk s).getReg .x2)
+theorem memory_of_expanded (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) (t : MachineState)
     (hm : ∀ a, t.getMem a = expandMemory (shortInit msg pk s) a)
     (buf : readBuffer t 2048 3312 = GroupedWire.expand0 s) :
-    Start.Keep ⟨msg,pk,GroupedWire.expand0 s⟩ t := by
+    ∀ a, t.getMem a = (Ver.Input.S0 msg pk (GroupedWire.expand0 s)).getMem a := by
   let raw := GroupedWire.expand0 s
   have mem (a : Word) : t.getMem a = (Ver.Input.S0 msg pk raw).getMem a := by
     by_cases hit : ∃ k < 414, a = BitVec.ofNat 64 (2048+8*k)
@@ -130,8 +124,6 @@ theorem keep_of_expanded (msg : Message) (pk : PublicKey) (s : GroupedWire.Short
       change a ≠ 5328 at n0; change a ≠ 5336 at n1; change a ≠ 5344 at n2; change a ≠ 5352 at n3
       simp only [n0,n1,n2,n3,if_false]
       exact off_sig _ _ _ _ a hit
-  exact ⟨sp.trans (short_sp ..),fun a _ => mem a,
-    (mem 176).trans (Ver.Input.mem_zero _ _ _ _ (by decide) (by decide)),
-    (mem 184).trans (Ver.Input.mem_zero _ _ _ _ (by decide) (by decide))⟩
+  exact mem
 
 end ShrincsGolfCandidate.BigRung.M.Grouped

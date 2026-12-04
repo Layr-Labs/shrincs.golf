@@ -104,9 +104,8 @@ macro "wne" : tactic => `(tactic| (intro e; have hwne := congrArg BitVec.toNat e
 section
 variable {image : Image} (B : Blocks image)
 
-theorem E_word (i : Fin LAYERS) (t : MachineState) (hl : Image.Loaded t) (k : ℕ) (hk : k < 11) :
-    BigRung.Rv.hw (t.getMem (E i + BitVec.ofNat 64 (8 * (k / 4)))) (k % 4) =
-      BitVec.ofNat 64 ((le i).fields.getD k 0) := entry_word i t hl k hk
+theorem E_word (i : Fin LAYERS) (t : MachineState) (hl : Image.Loaded t) (k : ℕ) (hk : k < 12) :
+    t.getMem (E i + BitVec.ofNat 64 (8 * k)) = BitVec.ofNat 64 ((le i).fields.getD k 0) := entry_word i t hl k hk
 
 theorem loaded_of_frame (s t : MachineState) (hl : Image.Loaded s)
     (h : ∀ a : Word, 1384 ≤ a.toNat → t.getMem a = s.getMem a) : Image.Loaded t := by
@@ -138,48 +137,41 @@ theorem to_loop_end (H : Hash) (i : Fin LAYERS) (s t : MachineState) (hs : Pre i
       RegsPreserved t t₀ [.x6, .x14, .x15, .x16] ∧ t₀.getReg .x18 = E i := by
   obtain ⟨hh, hl', hw, ho, hl1, hl24, hh10, hw2, hw37, ho30, ho10, hs1, hs2, hs16, heb, hcb1, hcb2, hop1,
     hop2, hop3, hop4⟩ := consts i
-  have hD : DATA.base = 16776576 := rfl
+  have hD : DATA.base = 16776288 := rfl
   have hi4 : (i : ℕ) < 4 := i.isLt
   have hloadt : Image.Loaded t := loaded_of_frame s t hs.loaded (high_of_frame s t hT.frame)
   set t' := t.setPC (B.entry + 112) with ht'
-  have fL : BigRung.Rv.hw (t'.getMem (E i)) 2 = BitVec.ofNat 64 (layer i).chains := by
-    have := entry_word0 i t hloadt 2 (by norm_num); rw [← hl']; exact this
+  have fL : t'.getMem (E i + 16) = BitVec.ofNat 64 (layer i).chains := by
+    have := E_word i t hloadt 2 (by norm_num); rw [← hl']; exact this
   have hbm : bmA t' = BitVec.ofNat 64 (840 + 16 * (layer i).chains) := by
     rw [bmA, show t'.getReg .x18 = E i from hT.x18, fL, sll4 _ (by omega)]
     exact (ofNat_add _ 840 (by omega)).trans (congrArg _ (Nat.add_comm _ _))
-  have e8 : E i + 8 = BitVec.ofNat 64 (DATA.base + 24 * i + 8) := E_add i 8 (by norm_num)
-  have e14 : E i + 14 = BitVec.ofNat 64 (DATA.base + 24 * i + 14) := E_add i 14 (by norm_num)
-  have e12 : E i + 12 = BitVec.ofNat 64 (DATA.base + 24 * i + 12) := E_add i 12 (by norm_num)
-  have e4 : E i + 4 = BitVec.ofNat 64 (DATA.base + 24 * i + 4) := E_add i 4 (by norm_num)
-  have e0 : E i + 0 = BitVec.ofNat 64 (DATA.base + 24 * i + 0) := E_add i 0 (by norm_num)
+  have e56 : E i + 56 = BitVec.ofNat 64 (DATA.base + 96 * i + 56) := E_add i 56 (by norm_num)
+  have e48 : E i + 48 = BitVec.ofNat 64 (DATA.base + 96 * i + 48) := E_add i 48 (by norm_num)
+  have e16 : E i + 16 = BitVec.ofNat 64 (DATA.base + 96 * i + 16) := E_add i 16 (by norm_num)
   have hobl : OblD t' := by
-    rw [OblD, hbm, show t'.getReg .x18 = E i from hT.x18, e8, e14, e12, e4, e0]
+    rw [OblD, hbm, show t'.getReg .x18 = E i from hT.x18, e56, e48, e16]
     have v8 : ∀ n, n % 8 = 0 → n + 8 ≤ 2 ^ 24 → accessValid (BitVec.ofNat 64 n) 8 = true := by
       intro n h1 h2
       have hn : (BitVec.ofNat 64 n).toNat = n := toNat_ofNat_lt (by omega)
       simp only [accessValid, rangeValid, MEMORY_BYTES, Bool.and_eq_true, decide_eq_true_eq, hn]
       omega
-    have v2 : ∀ n, n % 2 = 0 → n + 2 ≤ 2 ^ 24 → accessValid (BitVec.ofNat 64 n) 2 = true := by
-      intro n h1 h2
-      have hn : (BitVec.ofNat 64 n).toNat = n := toNat_ofNat_lt (by omega)
-      simp only [accessValid, rangeValid, MEMORY_BYTES, Bool.and_eq_true, decide_eq_true_eq, hn]
-      omega
-    have lt : ∀ k, k < 100 → DATA.base + 24 * i + k < 2 ^ 64 := fun k hk => by rw [hD]; omega
-    have nl : ∀ k m, k < 100 → m < 2000 → BitVec.ofNat 64 (DATA.base + 24 * i + k) ≠ BitVec.ofNat 64 m :=
+    have lt : ∀ k, k < 100 → DATA.base + 96 * i + k < 2 ^ 64 := fun k hk => by rw [hD]; omega
+    have nl : ∀ k m, k < 100 → m < 2000 → BitVec.ofNat 64 (DATA.base + 96 * i + k) ≠ BitVec.ofNat 64 m :=
       fun k m hk hm => ofNat_ne (lt k hk) (by omega) (by rw [hD]; omega)
-    exact ⟨nl 8 128 (by norm_num) (by norm_num), nl 8 832 (by norm_num) (by norm_num),
-      nl 8 _ (by norm_num) (by omega), v2 _ (by rw [hD]; omega) (by rw [hD]; omega),
-      nl 8 128 (by norm_num) (by norm_num), nl 8 832 (by norm_num) (by norm_num),
-      nl 8 _ (by norm_num) (by omega), v2 _ (by rw [hD]; omega) (by rw [hD]; omega),
+    exact ⟨nl 56 128 (by norm_num) (by norm_num), nl 56 832 (by norm_num) (by norm_num),
+      nl 56 _ (by norm_num) (by omega), v8 _ (by rw [hD]; omega) (by rw [hD]; omega),
+      nl 48 128 (by norm_num) (by norm_num), nl 48 832 (by norm_num) (by norm_num),
+      nl 48 _ (by norm_num) (by omega), v8 _ (by rw [hD]; omega) (by rw [hD]; omega),
       v8 _ (by omega) (by omega),
-      nl 0 128 (by norm_num) (by norm_num), nl 0 832 (by norm_num) (by norm_num),
-      E_align i, v2 _ (by rw [hD]; omega) (by rw [hD]; omega)⟩
+      nl 16 128 (by norm_num) (by norm_num), nl 16 832 (by norm_num) (by norm_num),
+      v8 _ (by rw [hD]; omega) (by rw [hD]; omega)⟩
   obtain ⟨t₀, hst₀, hpc₀, h14, h15, h16, hreg₀, hmem₀⟩ := B.setup t' rfl hobl
   have r₀ := Reaches.of_steps (H := H) hst₀
   have h18₀ : t₀.getReg .x18 = E i := by rw [hreg₀ .x18 (by decide)]; exact hT.x18
   rw [hbm] at hmem₀
-  have fS : BigRung.Rv.hw (t'.getMem (E i + 8)) 2 = BitVec.ofNat 64 (le i).slot := E_word i t hloadt 6 (by norm_num)
-  have fB : BigRung.Rv.hw (t'.getMem (E i + 8)) 3 = BitVec.ofNat 64 (le i).extraBit := E_word i t hloadt 7 (by norm_num)
+  have fS : t'.getMem (E i + 48) = BitVec.ofNat 64 (le i).slot := E_word i t hloadt 6 (by norm_num)
+  have fB : t'.getMem (E i + 56) = BitVec.ofNat 64 (le i).extraBit := E_word i t hloadt 7 (by norm_num)
   have hm0 : ∀ a, a ≠ BitVec.ofNat 64 (840 + 16 * (layer i).chains) → a ≠ 832 → a ≠ 128 →
       t₀.getMem a = t.getMem a := fun a h1 h2 h3 => by rw [hmem₀, if_neg h1, if_neg h2, if_neg h3]; rfl
   have hhigh : ∀ a : Word, 1384 ≤ a.toNat → t₀.getMem a = s.getMem a := fun a ha => by
@@ -264,7 +256,7 @@ theorem from_loop_end (H : Hash) (i : Fin LAYERS) (s t t₀ u : MachineState) (x
   intro ends b
   obtain ⟨hh, hl', hw, ho, hl1, hl24, hh10, hw2, hw37, ho30, ho10, hs1, hs2, hs16, heb, hcb1, hcb2, hop1,
     hop2, hop3, hop4⟩ := consts i
-  have hD : DATA.base = 16776576 := rfl
+  have hD : DATA.base = 16776288 := rfl
   have hi4 : (i : ℕ) < 4 := i.isLt
   have hqlt : qOf s i < 2 ^ 39 := lt_of_le_of_lt (Nat.div_le_self _ _) hs.idx
   -- memory of u
@@ -283,10 +275,11 @@ theorem from_loop_end (H : Hash) (i : Fin LAYERS) (s t t₀ u : MachineState) (x
   have h20u : u.getReg .x20 = s4 i (qOf s i) := by
     rw [hI.regs .x20 (by decide), hreg₀ .x20 (by decide), hT.x20]
   -- OPK
+  have e64 : E i + 64 = BitVec.ofNat 64 (DATA.base + 96 * i + 64) := E_add i 64 (by norm_num)
   obtain ⟨v₁, hst₁, hpc₁, h10₁, h11₁, h31₁, hreg₁, hmem₁⟩ := B.opk u hpcu (by
-    rw [h18u]; exact ⟨E_align i, E_valid2 i 16 (by norm_num) (by norm_num)⟩)
+    rw [h18u]; exact E_valid i 64 (by norm_num) (by norm_num))
   have r₁ := Reaches.of_steps (H := H) hst₁
-  have fO : BigRung.Rv.hw (u.getMem (E i + 16)) 0 = BitVec.ofNat 64 (le i).opkLength := E_word i u hloadu 8 (by norm_num)
+  have fO : u.getMem (E i + 64) = BitVec.ofNat 64 (le i).opkLength := E_word i u hloadu 8 (by norm_num)
   rw [h18u, fO] at h11₁
   have hlen : ((le i).opkLength : ℕ) < 2 ^ 64 := by omega
   obtain ⟨v₂, r₂, hpc₂, hpost₂⟩ := (Lib.HN.contract B.hn H).call r₁ hpc₁
@@ -314,16 +307,16 @@ theorem from_loop_end (H : Hash) (i : Fin LAYERS) (s t t₀ u : MachineState) (x
   have h18₂ : v₂.getReg .x18 = E i := by
     rw [hpost₂.regs .x18 (by decide), hreg₁ .x18 (by decide), h18u]
   obtain ⟨v₃, hst₃, hpc₃, h10₃, h11₃, h12₃, h13₃, h14₃, h15₃, h3₃, hreg₃, hmem₃⟩ := B.path v₂ hpc₂ (by
-    rw [h18₂]; exact ⟨E_align i, E_valid2 i 2 (by norm_num) (by norm_num)⟩)
+    rw [h18₂]; exact E_valid i 8 (by norm_num) (by norm_num))
   have r₃ := Reaches.of_steps (H := H) hst₃
   have hm₂ : ∀ a, ¬ (NB.sub 8 32).contains a → v₂.getMem a = u.getMem a := fun a h => by
     rw [hpost₂.frame a h, hmem₁]
   have hm₃u : ∀ a, ¬ (NB.sub 8 32).contains a → v₃.getMem a = u.getMem a := fun a h => by rw [hmem₃, hm₂ a h]
-  have fH : BigRung.Rv.hw (v₂.getMem (E i)) 1 = BitVec.ofNat 64 (layer i).height := by
+  have fH : v₂.getMem (E i + 8) = BitVec.ofNat 64 (layer i).height := by
     rw [hm₂ _ (by
       simp only [Region.contains, Region.sub, NB]
-      rw [E_toNat, hD]; omega)]
-    have := entry_word0 i u hloadu 1 (by norm_num); rw [← hh]; exact this
+      rw [show E i + 8 = E i + BitVec.ofNat 64 8 from rfl, E_add_toNat i 8 (by norm_num), hD]; omega)]
+    have := E_word i u hloadu 1 (by norm_num); rw [← hh]; exact this
   rw [h18₂, fH] at h12₃
   have h14₂ : v₂.getReg .x14 = BitVec.ofNat 64 ((le i).slot + 16 * (layer i).chains) := by
     rw [hpost₂.regs .x14 (by decide), hreg₁ .x14 (by decide), hI.x14]

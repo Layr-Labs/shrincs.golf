@@ -33,7 +33,7 @@ theorem head_search {image : Image} (B : Blocks image) (H : Hash) (sk : SecretKe
   have he := setup_entry hs.sp hs.index
   have hq := setup_q hs.fixed he
   have hpc : s.pc = B.search.entry + 304 := by simpa [Nat.ne_of_lt i.isLt] using hs.pc
-  obtain ⟨r, st, pc, ctr, ent, qr, index, sp, hm⟩ := B.setup s hpc (setup_obl he)
+  obtain ⟨r, st, pc, ctr, ent, qr, index, sp, hm⟩ := B.setup s hpc (by rw [he]; exact (table_access i).1)
   have same : Same s r := fun a ha => by rw [hm, if_neg (saved_ne_header ha)]
   have fix := hs.fixed.transfer (fun a ha => same a (Or.inl ha))
   have pre : LSearch.Pre i (BitVec.ofNat 40 q) msg r := by

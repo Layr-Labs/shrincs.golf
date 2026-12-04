@@ -55,7 +55,8 @@ theorem of_mdig {v : Inputs} {s t : MachineState} {flat : SigFlat} (hs : Keep v 
   obtain ⟨lo,hi⟩ := Sig.words_of_read128 ((hs.fields hu).rand)
   change s.getMem 2056 = _ at hi
   have msg (i : ℕ) (b : i<4) : s.getMem (W (8*i)) = Lib.word256 v.msg i := by
-    rw [hs.mem _ (by left; change (8*i)%2^64 < 128; omega)]
+    rw [hs.mem _ (by left; change (8*i)%2^64 < 128; omega),
+      Ver.Start.init_low v _ (by change (8*i)%2^64 < 16776192; omega)]
     exact Ver.Input.mem_msg _ _ _ i b
   have m0 := msg 0 (by decide); have m1 := msg 1 (by decide)
   have m2 := msg 2 (by decide); have m3 := msg 3 (by decide)

@@ -67,7 +67,7 @@ theorem treeCalls {H sk R n d s} (tree : StreefSpec H fb.tree sk) (j : Fin FORES
       inv.tail _ (by omega) (Or.inr (by omega)),highCounterBit hn (by omega)]
   obtain ⟨t,k,cy,run,ks,cs,ret,root,vals,paths,tail,mem,sp',ix',_⟩ :=
     tree w j (digestIndex d).toNat (digestChild d j) (digestRank d j) pc₃ j.isLt (a0₃.trans vix)
-      (wsp.trans inv.sp) (fun a ha => (prior _ (Or.inr (by change 1432 ≤ (16776576 + 8*a) % 2^64; omega))).trans
+      (wsp.trans inv.sp) (fun a ha => (prior _ (Or.inr (by change 1432 ≤ (16776288 + 8*a) % 2^64; omega))).trans
         (inv.fixed.loaded a ha)) (link₃ ▸ fb.even220) ((prior _ (by decide)).trans inv.fixed.idxMem)
       inv.fixed.idxBound ((prior _ (Or.inl (by change (1288+8*j.val)%2^64 < 1384; omega))).trans (inv.ct j))
       (BitVec.isLt _) small (fun g => by rw [Dig.UNRANK.getByte_congr mem₃,post₂.rev,rhoNat])

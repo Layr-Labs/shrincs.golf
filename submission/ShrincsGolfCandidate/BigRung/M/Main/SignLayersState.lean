@@ -47,7 +47,7 @@ theorem bits_disjoint {i j : Fin LAYERS} (h : i < j) {b : ℕ} (hi : Bits i b) (
 
 def CoreAddr (a : Word) : Prop := let n := a.toNat
   (32 ≤ n ∧ n < 64) ∨ (176 ≤ n ∧ n < 192) ∨ (232 ≤ n ∧ n < 256) ∨ (352 ≤ n ∧ n < 384) ∨
-  (1232 ≤ n ∧ n < 1288) ∨ (16776576 ≤ n ∧ n < 16777216)
+  (1232 ≤ n ∧ n < 1288) ∨ (16776288 ≤ n ∧ n < 16777216)
 
 structure Fixed (sk : SecretKey) (idx : ℕ) (s : MachineState) : Prop where
   idxBound : idx < 2 ^ HYPERTREE_BITS
@@ -65,7 +65,7 @@ theorem Fixed.transfer {sk idx s t} (h : Fixed sk idx s) (hm : ∀ a, CoreAddr a
   all_goals intros j
   any_goals intro hj
   all_goals rw [hm]; first | exact h.loaded j hj | exact h.key j | exact h.cb j hj | exact h.nb j hj | exact h.db j hj | exact h.pb j hj
-  all_goals simp only [CoreAddr, BitVec.toNat_ofNat, show Rv.DATA.base = 16776576 from rfl]; omega
+  all_goals simp only [CoreAddr, BitVec.toNat_ofNat, show Rv.DATA.base = 16776288 from rfl]; omega
 
 structure Fresh (n : ℕ) (s : MachineState) : Prop where
   slot : ∀ i : Fin LAYERS, n ≤ i.val → ∀ a, Slots i a → s.getMem a = 0

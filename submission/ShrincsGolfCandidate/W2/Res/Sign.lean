@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.W2.Ref.SignTop
 
 Plug-and-play top-level theorems for `W2/Res/PreCert.lean`, wrapping `W2.Ref.SignTop`
 into both parametric and `W2_SUBMISSION`-specialized certificates:
-* `sign_image_valid` (`627` insns = `2,508 B`, `data = []`)
+* `sign_image_valid` (`601` insns = `2,404 B`, `data = []`)
 * `sign_refines` (`RefinesSign`)
 * `sign_termination` (`cycles < CYCLE_LIMIT` for all oracles, secret keys, and messages)
 * `W2_sign_refines`, `W2_sign_termination` specialized to `W2_SUBMISSION`

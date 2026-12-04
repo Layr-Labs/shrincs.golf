@@ -4,8 +4,8 @@ import ShrincsGolfCandidate.W2.Ref.SignHtDriver
 /-!
 # Wave 2 Sign Top-Level Refinement & Universal Termination (`W2/Ref/SignTop.lean`)
 
-Composes `W2.Ref.SignPre` (`idx 0..150`: `hashR`, `powGrind`, 8-tree FORS, `qForsRoots`, early
-halt) with `W2.Ref.SignHtDriver` (`idx 151..196`: 5-layer hypertree `(9, 9, 9, 8, 8)`, wire
+Composes `W2.Ref.SignPre` (`idx 0..135`: `hashR`, `powGrind`, 8-tree FORS, `qForsRoots`, early
+halt) with `W2.Ref.SignHtDriver` (`idx 136..181`: 5-layer hypertree `(9, 9, 9, 8, 8)`, wire
 encoding, `haltOk`/`haltFail`) to prove:
 * `sign_refines : RefinesSign sub hs`
 * `sign_cycles_lt : ∀ H inp, (evalWithAnswerFn H (sub.run .sign inp)).cycles < CYCLE_LIMIT`
@@ -111,7 +111,7 @@ private theorem sign_run_combined (sub : Submission) (hs : sub.sizes = Spec.W2_S
         | some htSig =>
             pure (⟨some (encodeSig ⟨r, powCtr, forsSig, htSig⟩),
                    R_COMPRESSIONS + powTrials + FORS_SIGN_COMPRESSIONS + res.2⟩, true))
-    hst0.1 hst0.2.1 hst0.2.2.1 hst0.2.2.2
+    hst0.1 hst0.2.1 hst0.2.2.1 hst0.2.2.2.1 hst0.2.2.2.2
     (fun stF powTrials cyc hcyc => by
       congr 1
       dsimp only [k]

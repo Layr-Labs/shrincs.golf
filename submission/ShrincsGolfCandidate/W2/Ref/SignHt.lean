@@ -5,9 +5,9 @@ import ShrincsGolfCandidate.W2.Spec.Xmss
 # Wave 2 Sign Hypertree Subroutines Refinement (`SignHt`)
 
 Exact trace refinement and cycle bounds for `signImage`'s hypertree subroutines:
-1. `exec_wotsChainSign` (`idx 585..626`) matching `wotsChainHarvest` / `wotsChain`
-2. `exec_wotsLeafSign` (`idx 500..584`) matching `wotsLeafGen`
-3. `exec_xmssTreeSign` (`idx 440..499`) matching `xmssTree`
+1. `exec_wotsChainSign` (`idx 559..600`) matching `wotsChainHarvest` / `wotsChain`
+2. `exec_wotsLeafSign` (`idx 474..558`) matching `wotsLeafGen`
+3. `exec_xmssTreeSign` (`idx 414..473`) matching `xmssTree`
 -/
 
 namespace ShrincsGolfCandidate.W2.Ref.SignHt
@@ -222,7 +222,7 @@ theorem WotsDigitsMem_of_mem_eq {digs : Fin 20 → BitVec 6} {s1 s2 : MachineSta
 /-! ### Top-level block accessor lemmas (0.01s kernel checks!) -/
 
 private theorem blkChainSPreHash_regs (s : MachineState) :
-    (blkChainSPreHash.res.toState s).pc = pcAt 613 ∧
+    (blkChainSPreHash.res.toState s).pc = pcAt 591 ∧
     (blkChainSPreHash.res.toState s).getReg .x5 = 0 ∧
     (blkChainSPreHash.res.toState s).getReg .x10 = 0x2000#64 ∧
     (blkChainSPreHash.res.toState s).getReg .x11 = 64#64 ∧
@@ -288,7 +288,7 @@ private theorem blkChainSSetup_mem (s : MachineState) :
     rw [memEval_const_eq _ _ _ _ _ rfl]; rfl
 
 private theorem blkChainSSetup_regs (s : MachineState) :
-    (blkChainSSetup.res.toState s).pc = pcAt 595 ∧
+    (blkChainSSetup.res.toState s).pc = pcAt 573 ∧
     (blkChainSSetup.res.toState s).getReg gp = BitVec.ofNat 64 SCRATCH_BASE ∧
     (blkChainSSetup.res.toState s).getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE ∧
     (blkChainSSetup.res.toState s).getReg t1 = ((s.getReg a1 <<< 16) ||| s.getReg a0) ∧
@@ -312,7 +312,7 @@ private theorem blkChainSStart_regs (s : MachineState) :
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem blkChainSExit_regs (s : MachineState) :
-    (blkChainSExit.res.toState s).pc = pcAt 622 ∧
+    (blkChainSExit.res.toState s).pc = pcAt 600 ∧
     (blkChainSExit.res.toState s).getReg a0 = s.getMem 0x2010#64 ∧
     (blkChainSExit.res.toState s).getReg a1 = s.getMem 0x2018#64 ∧
     (blkChainSExit.res.toState s).getReg ra = s.getReg ra :=
@@ -330,7 +330,7 @@ private theorem blkChainSHarv_regs (s : MachineState) :
     (blkChainSHarv.res.toState s).getReg ra = s.getReg ra :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-! ### Level 1: `procWotsChainSign` (`idx 585..626`) -/
+/-! ### Level 1: `procWotsChainSign` (`idx 559..600`) -/
 
 def S_CHAIN_S_ITER : Nat :=
   1 + blkChainSHarv.res.steps + 1 + blkChainSPreHash.res.steps + 1 + blkChainSPostHash.res.steps
@@ -364,7 +364,7 @@ theorem wotsChainHarvest_64 (layer : Fin 5) (treeIdx leafIdx chainIdx : Nat) :
       refine bind_congr fun nxt => ?_
       exact wotsChainHarvest_64 layer treeIdx leafIdx chainIdx rem (step + 1) nxt saved (by omega)
 
-/-- Helper: one harvest-check step at `IDX_chainLoop` (`idx 604 -> 609`). -/
+/-- Helper: one harvest-check step at `IDX_chainLoop` (`idx 582 -> 609`). -/
 private theorem steps_chainHarvCheck (chainIdx step target : Nat)
     (hchain : chainIdx < 20) (hstep : step ≤ 63) (htgt : target ≤ 64)
     (node saved : Bytes 16) (s : MachineState)
@@ -404,9 +404,9 @@ private theorem steps_chainHarvCheck (chainIdx step target : Nat)
   by_cases heq : step = target
   · subst heq
     have hreg_eq : s.getReg t2 = s.getReg t6 := by rw [ht2, ht6]
-    have hbne : Steps signImage s 1 1 (s.setPC (pcAt 601)) :=
+    have hbne : Steps signImage s 1 1 (s.setPC (pcAt 579)) :=
       (step_bne_not_taken hf_bne hreg_eq).of_state_eq (by rw [hpc]; rfl)
-    set st1 := s.setPC (pcAt 601)
+    set st1 := s.setPC (pcAt 579)
     have ha4_0 : accessValid (st1.getReg a4) 8 = true := by
       change accessValid (s.getReg a4) 8 = true; rw [ha4]
       exact accessValid_8_of_bounds (by simp only [SIGN_SCRATCH_BASE, BitVec.toNat_ofNat]; omega)
@@ -424,8 +424,8 @@ private theorem steps_chainHarvCheck (chainIdx step target : Nat)
       · exact ha4_8
       · change accessValid (st1.getReg a4 + 0#64) 8 = true; rw [BitVec.add_zero]; exact ha4_0
     have hblk := (pathRun_sound cfgNA signImage (pcAt IDX_chainSkipHarv) st1 10
-      (pcAt 601) stGpS11 blkChainSHarv.res blkChainSHarv hobl).1
-    rw [stGpS11_toState_eq st1 (pcAt 601) rfl hgp hs11] at hblk
+      (pcAt 579) stGpS11 blkChainSHarv.res blkChainSHarv hobl).1
+    rw [stGpS11_toState_eq st1 (pcAt 579) rfl hgp hs11] at hblk
     set st2 := blkChainSHarv.res.toState st1
     have hr := blkChainSHarv_regs st1
     have ha4_8_eq : s.getReg a4 + 8#64 = BitVec.ofNat 64 (SIGN_SCRATCH_BASE + 16 * chainIdx + 8) := by
@@ -468,7 +468,7 @@ private theorem steps_chainHarvCheck (chainIdx step target : Nat)
         simp only [hbf, Bool.false_eq_true, ite_false]
         exact hsaved (by omega)⟩
 
-/-- Core loop induction for `procWotsChainSign` at `IDX_chainLoop` (`idx 604`). -/
+/-- Core loop induction for `procWotsChainSign` at `IDX_chainLoop` (`idx 582`). -/
 theorem exec_wotsChainSignLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx target : Nat)
     (hleaf : leafIdx < 2 ^ 16) (hchain : chainIdx < 20) (htgt : target ≤ 64)
     (rem : Nat) :
@@ -521,18 +521,18 @@ theorem exec_wotsChainSignLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chai
       h1_fr, h1_no, h1_sv⟩ :=
       steps_chainHarvCheck chainIdx 63 target hchain le_rfl htgt node saved s
         hpc hgp hs11 ht2 ht6 ha4 hm2 hm3 hsaved
-    have hf_beq : fetch signImage st1 = some (.base (.BEQ t2 t3 0x3C#13)) :=
+    have hf_beq : fetch signImage st1 = some (.base (.BEQ t2 t3 0x3c#13)) :=
       fetch_sign (i := IDX_chainSkipHarv) h1_pc rfl
     have hbeq : Steps signImage st1 1 1 (st1.setPC (pcAt IDX_chainDone)) :=
       (step_beq_taken hf_beq (by rw [h1_t2, h1_t3, ht2, ht3])).of_state_eq (by rw [h1_pc]; rfl)
     set st2 := st1.setPC (pcAt IDX_chainDone)
-    have hblk := (pathRun_sound cfgNA signImage (pcAt 622) st2 10
+    have hblk := (pathRun_sound cfgNA signImage (pcAt 600) st2 10
       (pcAt IDX_chainDone) stGpS11 blkChainSExit.res blkChainSExit (by intro _ h; cases h)).1
     rw [stGpS11_toState_eq st2 (pcAt IDX_chainDone) rfl h1_gp h1_s11] at hblk
     set st3 := blkChainSExit.res.toState st2
     have hr3 := blkChainSExit_regs st2
     have hf_ret : fetch signImage st3 = some (.base (.JALR zero ra 0#12)) :=
-      fetch_sign (i := 622) hr3.1 rfl
+      fetch_sign (i := 600) hr3.1 rfl
     have hret : Steps signImage st3 1 1 (st3.setPC (s.getReg ra)) :=
       (step_jalr hf_ret).of_state_eq (by
         have h3_ra : st3.getReg ra = s.getReg ra := hr3.2.2.2.trans h1_ra
@@ -580,19 +580,19 @@ theorem exec_wotsChainSignLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chai
       exact h1_fr a
         (by intro h; have := congrArg BitVec.toNat h; simp only [SIGN_SCRATCH_BASE, BitVec.toNat_ofNat] at this; omega)
         (by intro h; have := congrArg BitVec.toNat h; simp only [SIGN_SCRATCH_BASE, BitVec.toNat_ofNat] at this; omega)
-    have hf_beq : fetch signImage st1 = some (.base (.BEQ t2 t3 0x3C#13)) :=
+    have hf_beq : fetch signImage st1 = some (.base (.BEQ t2 t3 0x3c#13)) :=
       fetch_sign (i := IDX_chainSkipHarv) h1_pc rfl
     have hne : st1.getReg t2 ≠ st1.getReg t3 := by
       rw [h1_t2, h1_t3, ht2, ht3]; intro h; have := congrArg BitVec.toNat h; simp at this; omega
-    have hbeq : Steps signImage st1 1 1 (st1.setPC (pcAt 606)) :=
+    have hbeq : Steps signImage st1 1 1 (st1.setPC (pcAt 584)) :=
       (step_beq_not_taken hf_beq hne).of_state_eq (by rw [h1_pc]; rfl)
-    set st2 := st1.setPC (pcAt 606)
-    have hblkPre := (pathRun_sound cfgNA signImage (pcAt 613) st2 15
-      (pcAt 606) stGpS11 blkChainSPreHash.res blkChainSPreHash (by intro _ h; cases h)).1
-    rw [stGpS11_toState_eq st2 (pcAt 606) rfl h1_gp h1_s11] at hblkPre
+    set st2 := st1.setPC (pcAt 584)
+    have hblkPre := (pathRun_sound cfgNA signImage (pcAt 591) st2 15
+      (pcAt 584) stGpS11 blkChainSPreHash.res blkChainSPreHash (by intro _ h; cases h)).1
+    rw [stGpS11_toState_eq st2 (pcAt 584) rfl h1_gp h1_s11] at hblkPre
     set st3 := blkChainSPreHash.res.toState st2
     have hr3 := blkChainSPreHash_regs st2
-    have hf_ec : fetch signImage st3 = some (.base .ECALL) := fetch_sign (i := 613) hr3.1 rfl
+    have hf_ec : fetch signImage st3 = some (.base .ECALL) := fetch_sign (i := 591) hr3.1 rfl
     have hv : hashArgumentsValid st3 = true := by
       dsimp only [st3]; simp only [hashArgumentsValid, hr3.2.2.1, hr3.2.2.2.1, hr3.2.2.2.2.1]; decide
     have h3_frame : ∀ a : Word, a ≠ 0x2008#64 → st3.getMem a = st1.getMem a := by
@@ -644,8 +644,8 @@ theorem exec_wotsChainSignLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chai
     set st4 := writeHash st3 ans
     have hwh := getMem_writeHash_2180 st3 ans hr3.2.2.2.2.1
     have hblkPost := (pathRun_sound cfgNA signImage (pcAt IDX_chainLoop) st4 15
-      (pcAt 614) stGpS11 blkChainSPostHash.res blkChainSPostHash (by intro _ h; cases h)).1
-    rw [stGpS11_toState_eq st4 (pcAt 614)
+      (pcAt 592) stGpS11 blkChainSPostHash.res blkChainSPostHash (by intro _ h; cases h)).1
+    rw [stGpS11_toState_eq st4 (pcAt 592)
       (by rw [show st4 = writeHash st3 ans from rfl, pc_writeHash, hr3.1]; rfl)
       (by rw [show st4 = writeHash st3 ans from rfl, getReg_writeHash]; exact hr3.2.2.2.2.2.1)
       (by rw [show st4 = writeHash st3 ans from rfl, getReg_writeHash]; exact hr3.2.2.2.2.2.2.1)] at hblkPost
@@ -785,7 +785,7 @@ theorem exec_wotsChainSign {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
         ((fun ep => (ep, 0#128)) <$> wotsChain layer treeIdx leafIdx chainIdx 0 WOTS_MAX_STEP node)
         (fun digs => wotsChainHarvest layer treeIdx leafIdx chainIdx
             (digs ⟨chainIdx, hchain⟩).toNat 0 WOTS_MAX_STEP node 0#128) >>= cont) := by
-  have hblkS := (pathRun_sound cfgNA signImage (pcAt 595) s 25
+  have hblkS := (pathRun_sound cfgNA signImage (pcAt 573) s 25
     (pcAt IDX_procWotsChainSign) stGpS11 blkChainSSetup.res blkChainSSetup (by intro _ h; cases h)).1
   rw [stGpS11_toState_eq s (pcAt IDX_procWotsChainSign) hpc hgp hs11] at hblkS
   set st1 := blkChainSSetup.res.toState s
@@ -804,8 +804,8 @@ theorem exec_wotsChainSign {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
     simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq, SIGN_SCRATCH_BASE]; omega
   have h1_t1 : st1.getReg t1 = ((BitVec.ofNat 64 chainIdx <<< 16) ||| BitVec.ofNat 64 leafIdx) := by
     rw [hr1.2.2.2.1, ha0, ha1]
-  have hf_beq : fetch signImage st1 = some (.base (.BEQ t0 zero 0xC#13)) :=
-    fetch_sign (i := 595) hr1.1 rfl
+  have hf_beq : fetch signImage st1 = some (.base (.BEQ t0 zero 0xc#13)) :=
+    fetch_sign (i := 573) hr1.1 rfl
   let target : Nat := digsOpt.elim 64 (fun digs => (digs ⟨chainIdx, hchain⟩).toNat)
   have htgt_le : target ≤ 64 := by
     cases digsOpt with
@@ -834,19 +834,19 @@ theorem exec_wotsChainSign {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
     | some digs =>
       have ht0_1 : st1.getReg t0 ≠ 0#64 := by
         rw [hr1.2.2.2.2.2.2.1, hharv]; simp only [Option.isSome_some, ite_true]; decide
-      have hbeq : Steps signImage st1 1 1 (st1.setPC (pcAt 596)) :=
+      have hbeq : Steps signImage st1 1 1 (st1.setPC (pcAt 574)) :=
         (step_beq_not_taken hf_beq ht0_1).of_state_eq (by rw [hr1.1]; rfl)
-      set st1b := st1.setPC (pcAt 596)
-      have hf_add : fetch signImage st1b = some (.base (.ADD t0 gp a1)) := fetch_sign (i := 596) rfl rfl
+      set st1b := st1.setPC (pcAt 574)
+      have hf_add : fetch signImage st1b = some (.base (.ADD t0 gp a1)) := fetch_sign (i := 574) rfl rfl
       have hadd_step : Steps signImage st1b 1 1
-          ((st1b.setReg t0 (BitVec.ofNat 64 (SCRATCH_BASE + chainIdx))).setPC (pcAt 597)) :=
+          ((st1b.setReg t0 (BitVec.ofNat 64 (SCRATCH_BASE + chainIdx))).setPC (pcAt 575)) :=
         (step_add hf_add).of_state_eq (by
           have hsum : st1b.getReg gp + st1b.getReg a1 = BitVec.ofNat 64 (SCRATCH_BASE + chainIdx) := by
             change st1.getReg gp + st1.getReg a1 = _; rw [hr1.2.1, hr1.2.2.2.2.2.2.2.1, ha1]
             apply BitVec.eq_of_toNat_eq; simp only [SCRATCH_BASE, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
           rw [hsum]; rfl)
-      set st1c := (st1b.setReg t0 (BitVec.ofNat 64 (SCRATCH_BASE + chainIdx))).setPC (pcAt 597)
-      have hf_lbu : fetch signImage st1c = some (.base (.LBU t6 t0 0x400#12)) := fetch_sign (i := 597) rfl rfl
+      set st1c := (st1b.setReg t0 (BitVec.ofNat 64 (SCRATCH_BASE + chainIdx))).setPC (pcAt 575)
+      have hf_lbu : fetch signImage st1c = some (.base (.LBU t6 t0 0x400#12)) := fetch_sign (i := 575) rfl rfl
       have haddr_dig : st1c.getReg t0 + signExtend12 0x400#12 = BitVec.ofNat 64 (ADDR_WOTS_DIGITS + chainIdx) := by
         change BitVec.ofNat 64 (SCRATCH_BASE + chainIdx) + signExtend12 0x400#12 = _
         have hsx : signExtend12 0x400#12 = 0x400#64 := by decide
@@ -931,7 +931,7 @@ theorem exec_wotsChainSign {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
         (fun hnone a ha => (hno' (by cases digsOpt with | none => rfl | some _ => simp at hnone) a ha).trans ((h2_mem a).trans (h1_frame a ha))))
 
 
-/-! ### Level 2: `procWotsLeafSign` (`idx 500..584`) -/
+/-! ### Level 2: `procWotsLeafSign` (`idx 474..558`) -/
 
 def S_LEAF_PAIR_S_ITER : Nat :=
   1 + blkLeafSPairPreHash.res.steps + 1 + blkLeafSPairMid0.res.steps +
@@ -1058,7 +1058,7 @@ private theorem leafPairsRegs_of_cs {s1 s2 : MachineState} (h : CalleeSavedEq s1
 /-! #### Top-level block accessor lemmas for `procWotsLeafSign` -/
 
 private theorem blkLeafSPairPreHash_regs (s : MachineState) :
-    (blkLeafSPairPreHash.res.toState s).pc = pcAt 529 ∧
+    (blkLeafSPairPreHash.res.toState s).pc = pcAt 507 ∧
     (blkLeafSPairPreHash.res.toState s).getReg .x5 = 0 ∧
     (blkLeafSPairPreHash.res.toState s).getReg .x10 = 0x2000#64 ∧
     (blkLeafSPairPreHash.res.toState s).getReg .x11 = 64#64 ∧
@@ -1094,7 +1094,7 @@ private theorem blkLeafSPairPreHash_frame (s : MachineState) (a : Word)
 
 private theorem blkLeafSPairMid0_regs (s : MachineState) :
     (blkLeafSPairMid0.res.toState s).pc = pcAt IDX_procWotsChainSign ∧
-    (blkLeafSPairMid0.res.toState s).getReg ra = pcAt 539 ∧
+    (blkLeafSPairMid0.res.toState s).getReg ra = pcAt 517 ∧
     (blkLeafSPairMid0.res.toState s).getReg a0 = s.getReg s0 ∧
     (blkLeafSPairMid0.res.toState s).getReg a1 = (s.getReg s1 <<< 1) ∧
     (blkLeafSPairMid0.res.toState s).getReg a2 = s.getMem 0x2180#64 ∧
@@ -1123,7 +1123,7 @@ private theorem blkLeafSPairMid0_frame (s : MachineState) (a : Word)
 
 private theorem blkLeafSPairMid1_regs (s : MachineState) :
     (blkLeafSPairMid1.res.toState s).pc = pcAt IDX_procWotsChainSign ∧
-    (blkLeafSPairMid1.res.toState s).getReg ra = pcAt 549 ∧
+    (blkLeafSPairMid1.res.toState s).getReg ra = pcAt 527 ∧
     (blkLeafSPairMid1.res.toState s).getReg a0 = s.getReg s0 ∧
     (blkLeafSPairMid1.res.toState s).getReg a1 = (s.getReg s1 <<< 1) + 1#64 ∧
     (blkLeafSPairMid1.res.toState s).getReg a2 = s.getMem 0x21E0#64 ∧
@@ -1213,7 +1213,7 @@ private theorem blkLeafSPairEnd_mem (s : MachineState) (pairIdx : Nat) (hp : pai
     rfl
 
 private theorem blkLeafSEnter_regs (s : MachineState) :
-    (blkLeafSEnter.res.toState s).pc = pcAt 504 ∧
+    (blkLeafSEnter.res.toState s).pc = pcAt 482 ∧
     (blkLeafSEnter.res.toState s).getReg sp = s.getReg sp + BitVec.ofInt 64 (-32) ∧
     (blkLeafSEnter.res.toState s).getReg gp = BitVec.ofNat 64 SCRATCH_BASE ∧
     (blkLeafSEnter.res.toState s).getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE ∧
@@ -1303,7 +1303,7 @@ private theorem blkLeafSPkSetup_regs (s : MachineState)
     (hgp : s.getReg gp = BitVec.ofNat 64 SCRATCH_BASE)
     (hs11 : s.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE) :
     (blkLeafSPkSetup.res.toState s).pc = pcAt IDX_procMemcpyWords ∧
-    (blkLeafSPkSetup.res.toState s).getReg ra = pcAt 562 ∧
+    (blkLeafSPkSetup.res.toState s).getReg ra = pcAt 540 ∧
     (blkLeafSPkSetup.res.toState s).getReg a0 = 0x2010#64 ∧
     (blkLeafSPkSetup.res.toState s).getReg a1 = 0x2280#64 ∧
     (blkLeafSPkSetup.res.toState s).getReg a2 = 40#64 ∧
@@ -1325,7 +1325,7 @@ private theorem blkLeafSPkSetup_mem (s : MachineState) :
 private theorem blkLeafSPkTail_regs (s : MachineState)
     (hgp : s.getReg gp = BitVec.ofNat 64 SCRATCH_BASE)
     (hs11 : s.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE) :
-    (blkLeafSPkTail.res.toState s).pc = pcAt 572 ∧
+    (blkLeafSPkTail.res.toState s).pc = pcAt 550 ∧
     (blkLeafSPkTail.res.toState s).getReg .x5 = 0 ∧
     (blkLeafSPkTail.res.toState s).getReg .x10 = 0x2000#64 ∧
     (blkLeafSPkTail.res.toState s).getReg .x11 = 384#64 ∧
@@ -1364,7 +1364,7 @@ private theorem blkLeafSPkTail_mem (s : MachineState) :
     rfl
 
 private theorem blkLeafSPkPostHash_regs (s : MachineState) :
-    (blkLeafSPkPostHash.res.toState s).pc = pcAt 580 ∧
+    (blkLeafSPkPostHash.res.toState s).pc = pcAt 558 ∧
     (blkLeafSPkPostHash.res.toState s).getReg a0 = s.getMem 0x2180#64 ∧
     (blkLeafSPkPostHash.res.toState s).getReg a1 = s.getMem 0x2188#64 ∧
     (blkLeafSPkPostHash.res.toState s).getReg ra = s.getMem (s.getReg sp) ∧
@@ -1387,7 +1387,7 @@ private theorem blkLeafSPkPostHash_regs (s : MachineState) :
 private theorem blkLeafSPkPostHash_mem (s : MachineState) (a : Word) :
     (blkLeafSPkPostHash.res.toState s).getMem a = s.getMem a := rfl
 
-/-! #### `exec_wotsLeafPairsSign` (`idx 513..558`) -/
+/-! #### `exec_wotsLeafPairsSign` (`idx 487..532`) -/
 
 theorem exec_wotsLeafPairsSign {α : Type} (layer : Fin 5) (treeIdx leafIdx : Nat)
     (sk : SecretKey) (hleaf : leafIdx < 2 ^ 16)
@@ -1428,7 +1428,7 @@ theorem exec_wotsLeafPairsSign {α : Type} (layer : Fin 5) (treeIdx leafIdx : Na
   | zero =>
     intro pairIdx pks sig s fuel k cont hsum hfuel hpc hgp hs11 hs0 hs1 hs2 hs10 hsk hharv hdigs hpks hsig hcont
     have hp10 : pairIdx = 10 := by unfold WOTS_PAIRS at hsum; omega
-    have hf_beq : fetch signImage s = some (.base (.BEQ s1 s2 0xB8#13)) :=
+    have hf_beq : fetch signImage s = some (.base (.BEQ s1 s2 0xb8#13)) :=
       fetch_sign (i := IDX_leafPairLoop) hpc rfl
     have heq : s.getReg s1 = s.getReg s2 := by rw [hs1, hs2, hp10]
     have hstep : Steps signImage s 1 1 (s.setPC (pcAt IDX_leafPairDone)) :=
@@ -1447,16 +1447,16 @@ theorem exec_wotsLeafPairsSign {α : Type} (layer : Fin 5) (treeIdx leafIdx : Na
   | succ rem ih =>
     intro pairIdx pks sig s fuel k cont hsum hfuel hpc hgp hs11 hs0 hs1 hs2 hs10 hsk hharv hdigs hpks hsig hcont
     have hp10 : pairIdx < 10 := by unfold WOTS_PAIRS at hsum; omega
-    have hf_beq : fetch signImage s = some (.base (.BEQ s1 s2 0xB8#13)) :=
+    have hf_beq : fetch signImage s = some (.base (.BEQ s1 s2 0xb8#13)) :=
       fetch_sign (i := IDX_leafPairLoop) hpc rfl
     have hne : s.getReg s1 ≠ s.getReg s2 := by
       rw [hs1, hs2]; intro h; have := congrArg BitVec.toNat h; simp at this; omega
-    have hstep0 : Steps signImage s 1 1 (s.setPC (pcAt 510)) :=
+    have hstep0 : Steps signImage s 1 1 (s.setPC (pcAt 488)) :=
       (step_beq_not_taken hf_beq hne).of_state_eq (by congr 1; rw [hpc]; decide)
-    set st1 := s.setPC (pcAt 510)
-    have hblkPre := (pathRun_sound cfgNA signImage (pcAt 529) st1 25 (pcAt 510) stGpS11
+    set st1 := s.setPC (pcAt 488)
+    have hblkPre := (pathRun_sound cfgNA signImage (pcAt 507) st1 25 (pcAt 488) stGpS11
       blkLeafSPairPreHash.res blkLeafSPairPreHash (fun _ h => nomatch h)).1
-    rw [stGpS11_toState_eq st1 (pcAt 510) rfl hgp hs11] at hblkPre
+    rw [stGpS11_toState_eq st1 (pcAt 488) rfl hgp hs11] at hblkPre
     set st2 := blkLeafSPairPreHash.res.toState st1
     have hr2 := blkLeafSPairPreHash_regs st1
     have h2_cs := blkLeafSPairPreHash_cs st1 hgp hs11
@@ -1469,7 +1469,7 @@ theorem exec_wotsLeafPairsSign {α : Type} (layer : Fin 5) (treeIdx leafIdx : Na
     have hfuel1 : fuel = (fuel - (1 + blkLeafSPairPreHash.res.steps) - 1) + 1 +
         (1 + blkLeafSPairPreHash.res.steps) := by
       unfold S_LEAF_PAIR_S_ITER at hfuel_iter; omega
-    have hf_ec : fetch signImage st2 = some (.base .ECALL) := fetch_sign (i := 529) hr2.1 rfl
+    have hf_ec : fetch signImage st2 = some (.base .ECALL) := fetch_sign (i := 507) hr2.1 rfl
     have h2_a0 : st2.getReg .x10 = 0x2000#64 := hr2.2.2.1
     have h2_a1 : st2.getReg .x11 = 64#64 := hr2.2.2.2.1
     have h2_a2 : st2.getReg .x12 = 0x2180#64 := hr2.2.2.2.2
@@ -1516,7 +1516,7 @@ theorem exec_wotsLeafPairsSign {α : Type} (layer : Fin 5) (treeIdx leafIdx : Na
       rw [show st3 = writeHash st2 prfAns from rfl, getReg_writeHash]; exact h2_cs.2.1.trans hgp
     have h3_s11 : st3.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := by
       rw [show st3 = writeHash st2 prfAns from rfl, getReg_writeHash]; exact h2_cs.2.2.2.2.2.2.2.2.2.2.2.2.2.trans hs11
-    have h3_pc : st3.pc = pcAt 530 := by
+    have h3_pc : st3.pc = pcAt 508 := by
       rw [show st3 = writeHash st2 prfAns from rfl, pc_writeHash, hr2.1]
       apply BitVec.eq_of_toNat_eq; decide
     have h3_cs : CalleeSavedEq s st3 :=
@@ -1524,9 +1524,9 @@ theorem exec_wotsLeafPairsSign {α : Type} (layer : Fin 5) (treeIdx leafIdx : Na
         getReg_writeHash .., getReg_writeHash .., getReg_writeHash .., getReg_writeHash ..,
         getReg_writeHash .., getReg_writeHash .., getReg_writeHash .., getReg_writeHash ..,
         getReg_writeHash .., getReg_writeHash .., getReg_writeHash ..⟩
-    have hblkMid0 := (pathRun_sound cfgNA signImage (pcAt IDX_procWotsChainSign) st3 15 (pcAt 530) stGpS11
+    have hblkMid0 := (pathRun_sound cfgNA signImage (pcAt IDX_procWotsChainSign) st3 15 (pcAt 508) stGpS11
       blkLeafSPairMid0.res blkLeafSPairMid0 (fun _ h => nomatch h)).1
-    rw [stGpS11_toState_eq st3 (pcAt 530) h3_pc h3_gp h3_s11] at hblkMid0
+    rw [stGpS11_toState_eq st3 (pcAt 508) h3_pc h3_gp h3_s11] at hblkMid0
     set st4 := blkLeafSPairMid0.res.toState st3
     have hr4 := blkLeafSPairMid0_regs st3
     have h4_cs := calleeSaved_trans h3_cs (blkLeafSPairMid0_cs st3 h3_gp h3_s11)
@@ -1568,7 +1568,7 @@ theorem exec_wotsLeafPairsSign {α : Type} (layer : Fin 5) (treeIdx leafIdx : Na
         have h5_gp : st5.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := h5_cs.2.1.trans hgp
         have h5_s11 : st5.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := h5_cs.2.2.2.2.2.2.2.2.2.2.2.2.2.trans hs11
         have h5_s1 : st5.getReg s1 = BitVec.ofNat 64 pairIdx := h5_cs.2.2.2.1.trans hs1
-        have h5_pc' : st5.pc = pcAt 539 := h5_pc.trans hr4.2.1
+        have h5_pc' : st5.pc = pcAt 517 := h5_pc.trans hr4.2.1
         have haddr_pk : ∀ off : Nat, off ≤ 24 →
             ((st5.getReg s1 <<< 5) + BitVec.ofNat 64 (0x2280 + off) : Word).toNat =
               ADDR_WOTS_PK + 32 * pairIdx + off := by
@@ -1598,9 +1598,9 @@ theorem exec_wotsLeafPairsSign {α : Type} (layer : Fin 5) (treeIdx leafIdx : Na
             exact accessValid_8_of_bounds
               (by rw [haddr_pk 0 (by omega)]; simp only [ADDR_WOTS_PK, SCRATCH_BASE, OFF_WOTS_PK]; omega)
               (by rw [haddr_pk 0 (by omega)]; simp only [ADDR_WOTS_PK, SCRATCH_BASE, OFF_WOTS_PK, MEMORY_BYTES]; omega)
-        have hblkMid1 := (pathRun_sound cfgNA signImage (pcAt IDX_procWotsChainSign) st5 15 (pcAt 539) stGpS11
+        have hblkMid1 := (pathRun_sound cfgNA signImage (pcAt IDX_procWotsChainSign) st5 15 (pcAt 517) stGpS11
           blkLeafSPairMid1.res blkLeafSPairMid1 hobl1).1
-        rw [stGpS11_toState_eq st5 (pcAt 539) h5_pc' h5_gp h5_s11] at hblkMid1
+        rw [stGpS11_toState_eq st5 (pcAt 517) h5_pc' h5_gp h5_s11] at hblkMid1
         set st6 := blkLeafSPairMid1.res.toState st5
         have hr6 := blkLeafSPairMid1_regs st5
         have h6_cs := calleeSaved_trans h5_cs (blkLeafSPairMid1_cs st5 h5_gp h5_s11)
@@ -1649,7 +1649,7 @@ theorem exec_wotsLeafPairsSign {α : Type} (layer : Fin 5) (treeIdx leafIdx : Na
             have h7_gp : st7.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := h7_cs.2.1.trans hgp
             have h7_s11 : st7.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := h7_cs.2.2.2.2.2.2.2.2.2.2.2.2.2.trans hs11
             have h7_s1 : st7.getReg s1 = BitVec.ofNat 64 pairIdx := h7_cs.2.2.2.1.trans hs1
-            have h7_pc' : st7.pc = pcAt 549 := h7_pc.trans hr6.2.1
+            have h7_pc' : st7.pc = pcAt 527 := h7_pc.trans hr6.2.1
             have haddr_pk7 : ∀ off : Nat, off ≤ 24 →
                 ((st7.getReg s1 <<< 5) + BitVec.ofNat 64 (0x2280 + off) : Word).toNat =
                   ADDR_WOTS_PK + 32 * pairIdx + off := by
@@ -1667,9 +1667,9 @@ theorem exec_wotsLeafPairsSign {α : Type} (layer : Fin 5) (treeIdx leafIdx : Na
                 exact accessValid_8_of_bounds
                   (by rw [haddr_pk7 16 (by omega)]; simp only [ADDR_WOTS_PK, SCRATCH_BASE, OFF_WOTS_PK]; omega)
                   (by rw [haddr_pk7 16 (by omega)]; simp only [ADDR_WOTS_PK, SCRATCH_BASE, OFF_WOTS_PK, MEMORY_BYTES]; omega)
-            have hblkEnd := (pathRun_sound cfgNA signImage (pcAt IDX_leafPairLoop) st7 15 (pcAt 549) stGpS11
+            have hblkEnd := (pathRun_sound cfgNA signImage (pcAt IDX_leafPairLoop) st7 15 (pcAt 527) stGpS11
               blkLeafSPairEnd.res blkLeafSPairEnd hobl2).1
-            rw [stGpS11_toState_eq st7 (pcAt 549) h7_pc' h7_gp h7_s11] at hblkEnd
+            rw [stGpS11_toState_eq st7 (pcAt 527) h7_pc' h7_gp h7_s11] at hblkEnd
             set st8 := blkLeafSPairEnd.res.toState st7
             have hr8 := blkLeafSPairEnd_regs st7 h7_gp h7_s11
             have hm8 := blkLeafSPairEnd_mem st7 pairIdx hp10 h7_s1
@@ -1863,7 +1863,7 @@ theorem exec_wotsLeafPairsSign {α : Type} (layer : Fin 5) (treeIdx leafIdx : Na
                   (fun a ha hs => (hfr' a ha hs).trans (h8_out_sign a ha hs))
                   (fun hnone a ha => (hno' hnone a ha).trans (h8_no hnone a ha)))))
 
-/-! #### `exec_wotsLeafSign` (`idx 500..584`) -/
+/-! #### `exec_wotsLeafSign` (`idx 474..558`) -/
 
 theorem exec_wotsLeafSign {α : Type} (layer : Fin 5) (treeIdx leafIdx targetLeaf : Nat)
     (sk : SecretKey) (digs : Fin 20 → BitVec 6)
@@ -1924,18 +1924,18 @@ theorem exec_wotsLeafSign {α : Type} (layer : Fin 5) (treeIdx leafIdx targetLea
     · change accessValid (s.getReg sp + 0xfffffffffffffff0#64) 8 = true; rw [h16']; exact (hsp_off 16 (by omega) (by omega) (by omega)).2
     · change accessValid (s.getReg sp + 0xffffffffffffffe8#64) 8 = true; rw [h24']; exact (hsp_off 24 (by omega) (by omega) (by omega)).2
     · change accessValid (s.getReg sp + 0xffffffffffffffe0#64) 8 = true; rw [h32']; exact (hsp_off 32 (by omega) (by omega) (by omega)).2
-  have hblkE := (pathRun_sound cfgNA signImage (pcAt 504) s 15 (pcAt IDX_procWotsLeafSign) stGpS11
+  have hblkE := (pathRun_sound cfgNA signImage (pcAt 482) s 15 (pcAt IDX_procWotsLeafSign) stGpS11
     blkLeafSEnter.res blkLeafSEnter hoblE).1
   rw [stGpS11_toState_eq s (pcAt IDX_procWotsLeafSign) hpc hgp hs11] at hblkE
   set st1 := blkLeafSEnter.res.toState s
   have hr1 := blkLeafSEnter_regs s
   have hst1_stack := blkLeafSEnter_stack s hsp_lo
   set digsOpt : Option (Fin 20 → BitVec 6) := if leafIdx == targetLeaf then some digs else none
-  -- Step 508..510: bne s0 t0 +8; addi t1 zero 1
+  -- Step 504..506: bne s0 t0 +8; addi t1 zero 1
   have h1_s0 : st1.getReg s0 = BitVec.ofNat 64 leafIdx := hr1.2.2.2.2.1.trans ha1
   have h1_t0 : st1.getReg t0 = BitVec.ofNat 64 targetLeaf := hr1.2.2.2.2.2.1.trans htgt_mem
   have hf_bne : fetch signImage st1 = some (.base (.BNE s0 t0 0x8#13)) :=
-    fetch_sign (i := 504) hr1.1 rfl
+    fetch_sign (i := 482) hr1.1 rfl
   have hbranch : ∃ (d1 c1 : Nat) (st2 : MachineState),
       d1 ≤ 2 ∧ c1 ≤ 2 ∧ Steps signImage st1 d1 c1 st2 ∧
       st2.pc = pcAt IDX_leafHarvStore ∧
@@ -1944,15 +1944,15 @@ theorem exec_wotsLeafSign {α : Type} (layer : Fin 5) (treeIdx leafIdx targetLea
       (∀ a : Word, st2.getMem a = st1.getMem a) := by
     by_cases hhit : leafIdx = targetLeaf
     · have heq : st1.getReg s0 = st1.getReg t0 := by rw [h1_s0, h1_t0, hhit]
-      have h508 : Steps signImage st1 1 1 (st1.setPC (pcAt 505)) :=
+      have h508 : Steps signImage st1 1 1 (st1.setPC (pcAt 483)) :=
         (step_bne_not_taken hf_bne heq).of_state_eq (by rfl)
-      have hf_addi : fetch signImage (st1.setPC (pcAt 505)) = some (.base (.ADDI t1 zero 1#12)) :=
-        fetch_sign (i := 505) rfl rfl
-      have h509 : Steps signImage (st1.setPC (pcAt 505)) 1 1 ((st1.setReg t1 1#64).setPC (pcAt IDX_leafHarvStore)) :=
+      have hf_addi : fetch signImage (st1.setPC (pcAt 483)) = some (.base (.ADDI t1 zero 1#12)) :=
+        fetch_sign (i := 483) rfl rfl
+      have h509 : Steps signImage (st1.setPC (pcAt 483)) 1 1 ((st1.setReg t1 1#64).setPC (pcAt IDX_leafHarvStore)) :=
         (step_addi hf_addi).of_state_eq (by
-          have hval : (st1.setPC (pcAt 505)).getReg zero + signExtend12 1#12 = 1#64 := by
+          have hval : (st1.setPC (pcAt 483)).getReg zero + signExtend12 1#12 = 1#64 := by
             rw [getReg_zero]; decide
-          have hpc' : (st1.setPC (pcAt 505)).pc + 4#64 = pcAt IDX_leafHarvStore := by change pcAt 505 + 4#64 = _; decide
+          have hpc' : (st1.setPC (pcAt 483)).pc + 4#64 = pcAt IDX_leafHarvStore := by change pcAt 483 + 4#64 = _; decide
           rw [hval, hpc']; rfl)
       refine ⟨2, 2, (st1.setReg t1 1#64).setPC (pcAt IDX_leafHarvStore), by omega, by omega,
         Steps.trans h508 h509, rfl, ?_, fun r hr => by simp [MachineState.setPC, MachineState.setReg, MachineState.getReg, hr], fun _ => rfl⟩
@@ -2025,7 +2025,7 @@ theorem exec_wotsLeafSign {α : Type} (layer : Fin 5) (treeIdx leafIdx targetLea
         (by rw [hr5.2.2.1]; decide) (by rw [hr5.2.2.2.1]; decide)
         (by rw [hr5.2.2.1, hr5.2.2.2.1]; decide) (by rw [hr5.2.1]; decide)
       rcases hmc with ⟨st6, hstepsMc, h6_pc, h6_reg, h6_cp, h6_fr⟩
-      have h6_pc' : st6.pc = pcAt 562 := h6_pc.trans hr5.2.1
+      have h6_pc' : st6.pc = pcAt 540 := h6_pc.trans hr5.2.1
       have h6_regs : LeafPairsRegsEq st4 st6 :=
         leafPairsRegs_trans hr5.2.2.2.2.2
           ⟨h6_reg sp (by decide) (by decide) (by decide) (by decide),
@@ -2043,9 +2043,9 @@ theorem exec_wotsLeafSign {α : Type} (layer : Fin 5) (treeIdx leafIdx targetLea
            h6_reg s11 (by decide) (by decide) (by decide) (by decide)⟩
       have h6_gp : st6.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := h6_regs.2.1.trans h4_gp
       have h6_s11 : st6.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := h6_regs.2.2.2.2.2.2.2.2.2.2.2.2.trans h4_s11
-      have hblkTail := (pathRun_sound cfgNA signImage (pcAt 572) st6 20 (pcAt 562) stGpS11
+      have hblkTail := (pathRun_sound cfgNA signImage (pcAt 550) st6 20 (pcAt 540) stGpS11
         blkLeafSPkTail.res blkLeafSPkTail (fun _ h => nomatch h)).1
-      rw [stGpS11_toState_eq st6 (pcAt 562) h6_pc' h6_gp h6_s11] at hblkTail
+      rw [stGpS11_toState_eq st6 (pcAt 540) h6_pc' h6_gp h6_s11] at hblkTail
       set st7 := blkLeafSPkTail.res.toState st6
       have hr7 := blkLeafSPkTail_regs st6 h6_gp h6_s11
       have hm7 := blkLeafSPkTail_mem st6
@@ -2057,7 +2057,7 @@ theorem exec_wotsLeafSign {α : Type} (layer : Fin 5) (treeIdx leafIdx targetLea
           (by dsimp only [d_pk1]; omega) (by dsimp only [c_pk1]; omega)
       have hfuel2 : fuel - dpre - stepsP = (fuel - dpre - stepsP - d_pk1 - 1) + 1 + d_pk1 := by
         dsimp only [dpre, d_pk1]; unfold S_LEAF_S_MAX at hfuel; omega
-      have hf_ec : fetch signImage st7 = some (.base .ECALL) := fetch_sign (i := 572) hr7.1 rfl
+      have hf_ec : fetch signImage st7 = some (.base .ECALL) := fetch_sign (i := 550) hr7.1 rfl
       have h7_a0 : st7.getReg .x10 = 0x2000#64 := hr7.2.2.1
       have h7_a1 : st7.getReg .x11 = 384#64 := hr7.2.2.2.1
       have h7_a2 : st7.getReg .x12 = 0x2180#64 := hr7.2.2.2.2.1
@@ -2160,7 +2160,7 @@ theorem exec_wotsLeafSign {α : Type} (layer : Fin 5) (treeIdx leafIdx targetLea
         rw [show st8 = writeHash st7 pkAns from rfl, getReg_writeHash, h7_regs.2.1, h4_gp]
       have h8_s11 : st8.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := by
         rw [show st8 = writeHash st7 pkAns from rfl, getReg_writeHash, h7_regs.2.2.2.2.2.2.2.2.2.2.2.2, h4_s11]
-      have h8_pc : st8.pc = pcAt 573 := by
+      have h8_pc : st8.pc = pcAt 551 := by
         rw [show st8 = writeHash st7 pkAns from rfl, pc_writeHash, hr7.1]; apply BitVec.eq_of_toNat_eq; decide
       have h8_sp_off : ∀ off : Nat, off ≤ 24 → off % 8 = 0 →
           st8.getReg sp + BitVec.ofNat 64 off = s.getReg sp + BitVec.ofInt 64 (-((32 - off : Nat) : Int)) ∧
@@ -2179,9 +2179,9 @@ theorem exec_wotsLeafSign {α : Type} (layer : Fin 5) (treeIdx leafIdx targetLea
         · exact (h8_sp_off 16 (by omega) (by omega)).2
         · exact (h8_sp_off 8 (by omega) (by omega)).2
         · exact (h8_sp_off 0 (by omega) (by omega)).2
-      have hblkPost := (pathRun_sound cfgNA signImage (pcAt 580) st8 15 (pcAt 573) stGpS11
+      have hblkPost := (pathRun_sound cfgNA signImage (pcAt 558) st8 15 (pcAt 551) stGpS11
         blkLeafSPkPostHash.res blkLeafSPkPostHash hoblP).1
-      rw [stGpS11_toState_eq st8 (pcAt 573) h8_pc h8_gp h8_s11] at hblkPost
+      rw [stGpS11_toState_eq st8 (pcAt 551) h8_pc h8_gp h8_s11] at hblkPost
       set st9 := blkLeafSPkPostHash.res.toState st8
       have hr9 := blkLeafSPkPostHash_regs st8
       have h8_stack_eq : ∀ a : Word, 0xF00000 ≤ a.toNat → st8.getMem a = st1.getMem a := fun a ha => by
@@ -2211,7 +2211,7 @@ theorem exec_wotsLeafSign {α : Type} (layer : Fin 5) (treeIdx leafIdx targetLea
       have h9_sp : st9.getReg sp = s.getReg sp := by
         rw [hr9.2.2.2.2.2.2.2.1, h8_sp, BitVec.add_assoc]; simp
       have hf_ret : fetch signImage st9 = some (.base (.JALR zero ra 0#12)) :=
-        fetch_sign (i := 580) hr9.1 rfl
+        fetch_sign (i := 558) hr9.1 rfl
       have hstep_ret : Steps signImage st9 1 1 (st9.setPC (s.getReg ra)) :=
         (step_jalr hf_ret).of_state_eq (by simp only [setReg_zero, h9_ra, mask_even_ra _ hra])
       set st10 := st9.setPC (s.getReg ra)

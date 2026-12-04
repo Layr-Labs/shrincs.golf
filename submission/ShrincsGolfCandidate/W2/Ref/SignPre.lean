@@ -1,21 +1,21 @@
 import ShrincsGolfCandidate.W2.Ref.SignFors
 
 /-!
-# Wave 2 Sign Main Prologue & FORS Refinement (`SignPre`, `idx 0..150`)
+# Wave 2 Sign Main Prologue & FORS Refinement (`SignPre`, `idx 0..135`)
 
 Proves exact RV64IM refinement and worst-case step/cycle bounds on `W2.Prog.Sign.signImage`
 from `initialState sub .sign (sk, msg)` through:
-1. `exec_signHaltOk` (`idx 191..193`) and `exec_signHaltFail` (`idx 194..196`).
-2. `exec_signR` (`idx 0..56`): computes `r ← hashR sk msg` and lays out the `H_msg` block words.
-   and copies `r[0..17)` into `signature[0..17)` (`0x80..0x90`).
-3. `exec_powGrindLoop` & `exec_powGrind` (`idx 43..75`): exact `powGrind msg r` (`T_POW`
+1. `exec_signHaltOk` (`idx 176..178`) and `exec_signHaltFail` (`idx 179..181`).
+2. `exec_signR` (`idx 0..47`): computes `r ← hashR sk msg` and lays out the `H_msg` block words.
+   The packed `rc[20]` prefix is copied into the signature after PoW success.
+3. `exec_powGrindLoop` & `exec_powGrind` (`idx 48..65`): exact `powGrind msg r` (`T_POW`
    trials), jumping to `pcAt IDX_haltFail` on `none` or `pcAt IDX_powOk` on `some (powCtr, d)`.
-4. `exec_forsLoop` (`idx 97..125`): 8-tree FORS signing loop via `SignFors.exec_forsTree`,
+4. `exec_forsLoop` (`idx 82..110`): 8-tree FORS signing loop via `SignFors.exec_forsTree`,
    storing the 8 roots in `FORS_ROOTS` (`0x2200..0x227F`) and writing each 240-byte
-   `encodeForsTreeSig` into `signature[21 + 240*t .. 21 + 240*(t+1))`.
-5. `exec_signPre` (`idx 0..150`): full prologue + `hashR` + `powGrind` + `forsSign`, either
+   `encodeForsTreeSig` into `signature[20 + 240*t .. 20 + 240*(t+1))`.
+5. `exec_signPre` (`idx 0..135`): full prologue + `hashR` + `powGrind` + `forsSign`, either
    halting `.failure` with `R_COMPRESSIONS + powTrials` compressions on `powGrind = none`,
-   or landing cleanly at `pcAt IDX_htLoop` (`151`) with `SigPrefixLoaded r powCtr forsSig s'`,
+   or landing cleanly at `pcAt IDX_htLoop` (`136`) with `SigPrefixLoaded r powCtr forsSig s'`,
    `SIGN_CUR_ROOT = forsRoot`, `s9 = 0`, `s7 = pos.zeroExtend 64`, `s4 = 5`,
    `s8 = 0x80 + OFF_HT_L0`, `SkLoaded sk s'`, `sp = MEMORY_BYTES`, `gp = 0x2000`, `s11 = 0x3000`.
 -/
@@ -158,7 +158,8 @@ theorem initialState_sign_loaded (sub : Submission) (hl : sub.layout = W2_LAYOUT
     st0.pc = pcAt 0 ∧
     st0.getReg sp = BitVec.ofNat 64 MEMORY_BYTES ∧
     SkLoaded sk st0 ∧
-    MsgLoaded msg st0 := by
+    MsgLoaded msg st0 ∧
+    SignEntryZero st0 := by
   dsimp only
   set st0 := initialState sub .sign (sk, msg)
   have hst0_eq : st0 =
@@ -225,8 +226,25 @@ theorem initialState_sign_loaded (sub : Submission) (hl : sub.layout = W2_LAYOUT
     exact hgb.symm
   have hsk := hword_of 0x20 sk (by decide) (by decide) hsk_b
   have hmsg := hword_of 0x00 msg (by decide) (by decide) (by simpa using hmsg_b)
+  have hz : SignEntryZero st0 := by
+    intro i hi
+    have hwa : (BitVec.ofNat 64 (0x2048 + 8 * i)).toNat = 0x2048 + 8 * i := by
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    change st0.getMem (BitVec.ofNat 64 (0x2048 + 8 * i)) =
+      initialMachine.getMem (BitVec.ofNat 64 (0x2048 + 8 * i))
+    apply getMem_eq_of_getByte_eq (by rw [hwa]; omega) (by rw [hwa]; change _ ≤ 2 ^ 24; omega)
+    intro k hk
+    have hto : (BitVec.ofNat 64 (0x2048 + 8 * i) + BitVec.ofNat 64 k).toNat =
+        0x2048 + 8 * i + k := by
+      rw [BitVec.toNat_add, hwa, BitVec.toNat_ofNat,
+        Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+    rw [hst0_eq, getByte_setReg]
+    rw [getByte_writeBytesAsWords_out _ 0#64 (ShrincsGolf.bytes msg)
+      (by decide) (by simp [ShrincsGolf.bytes]) _ (Or.inr (by simp [ShrincsGolf.bytes, hto]; omega))]
+    rw [getByte_writeBytesAsWords_out _ 0x20#64 (ShrincsGolf.bytes sk)
+      (by decide) (by simp [ShrincsGolf.bytes]) _ (Or.inr (by simp [ShrincsGolf.bytes, hto]; omega))]
   exact ⟨hpc, hsp, ⟨hsk 0 (by omega), hsk 1 (by omega), hsk 2 (by omega), hsk 3 (by omega)⟩,
-    ⟨hmsg 0 (by omega), hmsg 1 (by omega), hmsg 2 (by omega), hmsg 3 (by omega)⟩⟩
+    ⟨hmsg 0 (by omega), hmsg 1 (by omega), hmsg 2 (by omega), hmsg 3 (by omega)⟩, hz⟩
 
 /-! ### 1b. Bit-extraction and word-to-byte helpers -/
 
@@ -496,11 +514,11 @@ theorem exec_signHaltOk {α : Type} (s : MachineState) (fuel : Nat) (k : Executi
     k <$> Riscv.execute signImage (fuel + S_HALT_OK) s =
       pure (k { exit := .success, state := blkSignHaltOk.res.toState s,
                 cycles := C_HALT_OK, compressions := 0 }) := by
-  have hblk := (pathRun_sound cfgNA signImage (pcAt 189) s 10 (pcAt IDX_htDone)
+  have hblk := (pathRun_sound cfgNA signImage (pcAt 178) s 10 (pcAt IDX_htDone)
     stGpS11 blkSignHaltOk.res blkSignHaltOk (by intro _ h; cases h)).1
   rw [stGpS11_toState_eq s (pcAt IDX_htDone) hpc hgp hs11] at hblk
   set st1 := blkSignHaltOk.res.toState s
-  have hf : fetch signImage st1 = some (.base .ECALL) := fetch_sign (i := 189) rfl rfl
+  have hf : fetch signImage st1 = some (.base .ECALL) := fetch_sign (i := 178) rfl rfl
   have ht0 : st1.getReg t0 = 1#64 := rfl
   have ha0 : st1.getReg a0 = 0#64 := rfl
   have hfuel : fuel + S_HALT_OK = (fuel + 1) + blkSignHaltOk.res.steps := by
@@ -519,11 +537,11 @@ theorem exec_signHaltFail {α : Type} (s : MachineState) (fuel : Nat) (k : Execu
     k <$> Riscv.execute signImage (fuel + S_HALT_FAIL) s =
       pure (k { exit := .failure, state := blkSignHaltFail.res.toState s,
                 cycles := C_HALT_FAIL, compressions := 0 }) := by
-  have hblk := (pathRun_sound cfgNA signImage (pcAt 192) s 10 (pcAt IDX_haltFail)
+  have hblk := (pathRun_sound cfgNA signImage (pcAt 181) s 10 (pcAt IDX_haltFail)
     stGpS11 blkSignHaltFail.res blkSignHaltFail (by intro _ h; cases h)).1
   rw [stGpS11_toState_eq s (pcAt IDX_haltFail) hpc hgp hs11] at hblk
   set st1 := blkSignHaltFail.res.toState s
-  have hf : fetch signImage st1 = some (.base .ECALL) := fetch_sign (i := 192) rfl rfl
+  have hf : fetch signImage st1 = some (.base .ECALL) := fetch_sign (i := 181) rfl rfl
   have ht0 : st1.getReg t0 = 1#64 := rfl
   have ha0 : st1.getReg a0 ≠ 0#64 := by
     have h1 : st1.getReg a0 = 1#64 := rfl
@@ -534,7 +552,7 @@ theorem exec_signHaltFail {α : Type} (s : MachineState) (fuel : Nat) (k : Execu
   simp only [map_pure, Execution.charge, Nat.add_zero]
   rfl
 
-/-! ### 2. `exec_signR` (`idx 0..42`): `r ← hashR sk msg` + store to `0x3300` & `0x80` -/
+/-! ### 2. `exec_signR` (`idx 0..38`): `r ← hashR sk msg` + prepare packed RC and Hmsg input -/
 
 def S_SIGN_R : Nat := blkSignEntry.res.steps + 1 + blkSignPostR.res.steps
 def C_SIGN_R : Nat := blkSignEntry.res.cycles + 2 * ORACLE_QUERY_RISCV_CYCLES + blkSignPostR.res.cycles
@@ -546,9 +564,10 @@ theorem exec_signR {α : Type} (sk : SecretKey) (msg : Message)
     (hsp : s.getReg sp = BitVec.ofNat 64 MEMORY_BYTES)
     (hsk : SkLoaded sk s)
     (hmsg : MsgLoaded msg s)
+    (hzero : SignEntryZero s)
     (hcont : ∀ (r : Bytes 17) (s' : MachineState),
       r.toNat < 2 ^ 134 →
-      s'.pc = pcAt 55 →
+      s'.pc = pcAt 48 →
       s'.getReg sp = BitVec.ofNat 64 MEMORY_BYTES →
       s'.getReg gp = BitVec.ofNat 64 SCRATCH_BASE →
       s'.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE →
@@ -564,15 +583,13 @@ theorem exec_signR {α : Type} (sk : SecretKey) (msg : Message)
       (fun exec => k (exec.charge C_SIGN_R R_COMPRESSIONS)) <$>
         Riscv.execute signImage fuel s' = cont r) :
     k <$> Riscv.execute signImage (fuel + S_SIGN_R) s = (hashR sk msg >>= cont) := by
-  have hblkE := (pathRun_sound cfgNA signImage (pcAt 31) s 40 (pcAt 0) stEntry
+  have hblkE := (pathRun_sound cfgNA signImage (pcAt 24) s 40 (pcAt 0) stSignEntry
     blkSignEntry.res blkSignEntry (by intro _ h; cases h)).1
-  have hstE : stEntry.toState s (pcAt 0) = s := by
-    apply MachineState.ext' <;> try rfl
-    · funext r; cases r <;> first | exact hsp.symm | rfl
-    · exact hpc.symm
+  have hstE : stSignEntry.toState s (pcAt 0) = s :=
+    stSignEntry_toState_eq s (pcAt 0) hpc hsp hzero
   rw [hstE] at hblkE
   set st1 := blkSignEntry.res.toState s
-  have hf_ec : fetch signImage st1 = some (.base .ECALL) := fetch_sign (i := 31) rfl rfl
+  have hf_ec : fetch signImage st1 = some (.base .ECALL) := fetch_sign (i := 24) rfl rfl
   have h1_t0 : st1.getReg .x5 = 0 := rfl
   have h1_hv : hashArgumentsValid st1 = true :=
     hashArgsValid_of_regs (src := 0x2000#64) (len := 128#64) (dst := 0x2180#64) rfl rfl rfl (by decide)
@@ -612,19 +629,19 @@ theorem exec_signR {α : Type} (sk : SecretKey) (msg : Message)
   refine bind_congr fun ans => ?_
   set r := truncR ans
   set st2 := writeHash st1 ans
-  have h2_pc : st2.pc = pcAt 32 := by
-    rw [SignFors.pc_writeHash]; change pcAt 31 + 4#64 = pcAt 32; decide
+  have h2_pc : st2.pc = pcAt 25 := by
+    rw [SignFors.pc_writeHash]; change pcAt 24 + 4#64 = pcAt 25; decide
   have h2_gp : st2.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := (SignFors.getReg_writeHash st1 ans gp).trans h1_gp
   have h2_s11 : st2.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := (SignFors.getReg_writeHash st1 ans s11).trans h1_s11
   have h2_sp : st2.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := (SignFors.getReg_writeHash st1 ans sp).trans h1_sp
   have h2_out := SignFors.getMem_writeHash_2180 st1 ans rfl
   have h2_mem_lt : ∀ a : Word, a.toNat < 0x2000 → st2.getMem a = s.getMem a := fun a ha =>
     (SignFors.getMem_writeHash_2180_frame st1 ans a rfl (Or.inl (by omega))).trans (h1_mem_lt a ha)
-  have hblkP := (pathRun_sound cfgNA signImage (pcAt 55) st2 30 (pcAt 32)
+  have hblkP := (pathRun_sound cfgNA signImage (pcAt 48) st2 30 (pcAt 25)
     stGpS11 blkSignPostR.res blkSignPostR (by intro _ h; cases h)).1
-  rw [stGpS11_toState_eq st2 (pcAt 32) h2_pc h2_gp h2_s11] at hblkP
+  rw [stGpS11_toState_eq st2 (pcAt 25) h2_pc h2_gp h2_s11] at hblkP
   set st3 := blkSignPostR.res.toState st2
-  have h3_pc : st3.pc = pcAt 55 := rfl
+  have h3_pc : st3.pc = pcAt 48 := rfl
   have h3_gp : st3.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := rfl
   have h3_s11 : st3.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := rfl
   have h3_sp : st3.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := h2_sp
@@ -666,7 +683,7 @@ theorem exec_signR {α : Type} (sk : SecretKey) (msg : Message)
   exact hcont r st3 (truncR_lt ans) h3_pc h3_sp h3_gp h3_s11 h3_sk h3_s2 h3_w0 h3_w2 h3_w3
     h3_m0 h3_m1 h3_m2 h3_m3
 
-/-! ### 3. `exec_powGrindLoop` & `exec_powGrind` (`idx 43..75`) -/
+/-! ### 3. `exec_powGrindLoop` & `exec_powGrind` (`idx 40..65`) -/
 
 def S_POW_ITER : Nat :=
   1 + blkSignPowPreHash.res.steps + 1 + blkSignPowCheck.res.steps + 1 + blkSignPowNext.res.steps
@@ -720,10 +737,10 @@ theorem exec_powGrindLoop {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toN
     intro ctr s fuel k cont hsum hpc hgp hs11 hs0 hs1 _ _ _ _ _ _ _ _ hcont
     have hctr : ctr = T_POW := by omega
     subst hctr
-    have hf_beq : fetch signImage s = some (.base (.BEQ s0 s1 0x210#13)) := fetch_sign (i := 58) hpc rfl
+    have hf_beq : fetch signImage s = some (.base (.BEQ s0 s1 0x200#13)) := fetch_sign (i := 51) hpc rfl
     have hbeq : Steps signImage s 1 1 (s.setPC (pcAt IDX_haltFail)) :=
       (step_beq_taken hf_beq (by rw [hs0, hs1])).of_state_eq
-        (by rw [hpc, show pcAt IDX_powLoop + signExtend13 0x210#13 = pcAt IDX_haltFail by decide])
+        (by rw [hpc, show pcAt IDX_powLoop + signExtend13 0x200#13 = pcAt IDX_haltFail by decide])
     have hfuel : fuel + S_POW_LOOP_MAX 0 = fuel + 1 := by simp [S_POW_LOOP_MAX]
     rw [hfuel, map_execute_steps hbeq]
     simp only [powGrindLoop, pure_bind]
@@ -735,17 +752,17 @@ theorem exec_powGrindLoop {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toN
     intro ctr s fuel k cont hsum hpc hgp hs11 hs0 hs1 hs2 hw0 hw2 hw3 hm1 hm2 hm3 hm4 hcont
     have hTpow : T_POW = 41026688 := rfl
     have hctr_lt : ctr < T_POW := by omega
-    have hf_beq : fetch signImage s = some (.base (.BEQ s0 s1 0x210#13)) := fetch_sign (i := 58) hpc rfl
+    have hf_beq : fetch signImage s = some (.base (.BEQ s0 s1 0x200#13)) := fetch_sign (i := 51) hpc rfl
     have hne : s.getReg s0 ≠ s.getReg s1 := by
       rw [hs0, hs1]; intro heq; have ht := congrArg BitVec.toNat heq
       simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : ctr < 2 ^ 64),
         Nat.mod_eq_of_lt (by omega : T_POW < 2 ^ 64)] at ht; omega
-    have hbeq : Steps signImage s 1 1 (s.setPC (pcAt 59)) :=
+    have hbeq : Steps signImage s 1 1 (s.setPC (pcAt 52)) :=
       (step_beq_not_taken hf_beq hne).of_state_eq (by rw [hpc]; rfl)
-    set st1 := s.setPC (pcAt 59)
-    have hblk1 := (pathRun_sound cfgNA signImage (pcAt 65) st1 15 (pcAt 59)
+    set st1 := s.setPC (pcAt 52)
+    have hblk1 := (pathRun_sound cfgNA signImage (pcAt 58) st1 15 (pcAt 52)
       stGpS11 blkSignPowPreHash.res blkSignPowPreHash (by intro _ h; cases h)).1
-    rw [stGpS11_toState_eq st1 (pcAt 59) rfl ((getReg_setPC ..).trans hgp) ((getReg_setPC ..).trans hs11)] at hblk1
+    rw [stGpS11_toState_eq st1 (pcAt 52) rfl ((getReg_setPC ..).trans hgp) ((getReg_setPC ..).trans hs11)] at hblk1
     set st2 := blkSignPowPreHash.res.toState st1
     have h2_gp : st2.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := rfl
     have h2_s11 : st2.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := rfl
@@ -787,7 +804,7 @@ theorem exec_powGrindLoop {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toN
         · exact (h2_frame _ (by decide)).trans hm4
       rw [hrw]
       exact queryOfWords_qHmsg ctr hc26 msg r hr
-    have hf_ec : fetch signImage st2 = some (.base .ECALL) := fetch_sign (i := 65) rfl rfl
+    have hf_ec : fetch signImage st2 = some (.base .ECALL) := fetch_sign (i := 58) rfl rfl
     have h2_t0 : st2.getReg .x5 = 0 := rfl
     have h2_hv : hashArgumentsValid st2 = true :=
       hashArgsValid_of_regs (src := 0x2000#64) (len := 64#64) (dst := 0x2180#64) rfl rfl rfl (by decide)
@@ -801,7 +818,7 @@ theorem exec_powGrindLoop {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toN
     simp only [hashHmsg, bind_assoc]
     refine bind_congr fun d => ?_
     set st3 := writeHash st2 d
-    have h3_pc : st3.pc = pcAt 66 := by rw [SignFors.pc_writeHash]; change pcAt 65 + 4#64 = pcAt 66; decide
+    have h3_pc : st3.pc = pcAt 59 := by rw [SignFors.pc_writeHash]; change pcAt 58 + 4#64 = pcAt 59; decide
     have h3_gp : st3.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := (SignFors.getReg_writeHash st2 d gp).trans h2_gp
     have h3_s11 : st3.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := (SignFors.getReg_writeHash st2 d s11).trans h2_s11
     have h3_sp : st3.getReg sp = s.getReg sp := (SignFors.getReg_writeHash st2 d sp).trans h2_sp
@@ -817,17 +834,17 @@ theorem exec_powGrindLoop {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toN
       (SignFors.getMem_writeHash_2180_frame st2 d a rfl
         (by rcases ha with h | ⟨_, h⟩ | h <;> [exact Or.inl (by omega); exact Or.inl h; exact Or.inr h])).trans
         (h2_frame a (by rcases ha with h | ⟨h, _⟩ | h <;> omega))
-    have hblkC := (pathRun_sound cfgNA signImage (pcAt 70) st3 10 (pcAt 66)
+    have hblkC := (pathRun_sound cfgNA signImage (pcAt 63) st3 10 (pcAt 59)
       stGpS11 blkSignPowCheck.res blkSignPowCheck (by intro _ h; cases h)).1
-    rw [stGpS11_toState_eq st3 (pcAt 66) h3_pc h3_gp h3_s11] at hblkC
+    rw [stGpS11_toState_eq st3 (pcAt 59) h3_pc h3_gp h3_s11] at hblkC
     set st4 := blkSignPowCheck.res.toState st3
-    have h4_pc : st4.pc = pcAt 70 := rfl
+    have h4_pc : st4.pc = pcAt 63 := rfl
     have h4_t0 : st4.getReg t0 = (powVal d).zeroExtend 64 := by
       have hraw : st4.getReg t0 = (((st3.getMem 0x2180#64) <<< 40) >>> 40) := rfl
       rw [hraw, h3_out.1]; exact powVal_shift_eq d
     have h4_t1 : st4.getReg t1 = 110#64 := rfl
     have h4_mem : ∀ a : Word, st4.getMem a = st3.getMem a := fun _ => rfl
-    have hf_bltu : fetch signImage st4 = some (.base (.BLTU t0 t1 0xC#13)) := fetch_sign (i := 70) h4_pc rfl
+    have hf_bltu : fetch signImage st4 = some (.base (.BLTU t0 t1 0xc#13)) := fetch_sign (i := 63) h4_pc rfl
     have hult : BitVec.ult (st4.getReg t0) (st4.getReg t1) = powGood d := by
       rw [h4_t0, h4_t1, BitVec.ult_eq_decide]
       simp only [powGood, POW_THRESH, BitVec.zeroExtend_eq_setWidth, BitVec.toNat_setWidth,
@@ -840,7 +857,7 @@ theorem exec_powGrindLoop {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toN
       simp only [ite_true, pure_bind]
       have hbr : Steps signImage st4 1 1 (st4.setPC (pcAt IDX_powOk)) :=
         (step_bltu_taken hf_bltu (hult.trans hpg)).of_state_eq
-          (by rw [h4_pc, show pcAt 70 + signExtend13 0xC#13 = pcAt IDX_powOk by decide])
+          (by rw [h4_pc, show pcAt 63 + signExtend13 0xc#13 = pcAt IDX_powOk by decide])
       rw [map_execute_steps hbr]
       have hcyc_le : 1 + blkSignPowPreHash.res.cycles + ORACLE_QUERY_RISCV_CYCLES * (qHmsg ctrBv msg r).blocks +
           blkSignPowCheck.res.cycles + 1 ≤ C_POW_LOOP_MAX (rem + 1) := by
@@ -871,21 +888,21 @@ theorem exec_powGrindLoop {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toN
         (getMem_setPC ..).trans h3_out.2.2.1, (getMem_setPC ..).trans h3_out.2.2.2⟩
     | false =>
       simp only [Bool.false_eq_true, ite_false, bind_assoc]
-      have hbr : Steps signImage st4 1 1 (st4.setPC (pcAt 71)) :=
+      have hbr : Steps signImage st4 1 1 (st4.setPC (pcAt 64)) :=
         (step_bltu_not_taken hf_bltu (hult.trans hpg)).of_state_eq (by rw [h4_pc]; rfl)
-      set st5 := st4.setPC (pcAt 71)
-      have hblkN := (pathRun_sound cfgNA signImage (pcAt IDX_powLoop) st5 10 (pcAt 71)
+      set st5 := st4.setPC (pcAt 64)
+      have hblkN := (pathRun_sound cfgNA signImage (pcAt IDX_powLoop) st5 10 (pcAt 64)
         stGpS11 blkSignPowNext.res blkSignPowNext (by intro _ h; cases h)).1
-      rw [stGpS11_toState_eq st5 (pcAt 71) rfl (getReg_setPC ..) (getReg_setPC ..)] at hblkN
+      rw [stGpS11_toState_eq st5 (pcAt 64) rfl (getReg_setPC ..) (getReg_setPC ..)] at hblkN
       set st6 := blkSignPowNext.res.toState st5
       have h6_s0 : st6.getReg s0 = BitVec.ofNat 64 (ctr + 1) := by
         have hraw : st6.getReg s0 = st5.getReg s0 + 1#64 := rfl
         rw [hraw, show st5.getReg s0 = BitVec.ofNat 64 ctr from (getReg_setPC ..).trans h3_s0, ← BitVec.ofNat_add]
-      have h6_s1 : st6.getReg s1 = BitVec.ofNat 64 T_POW := (@getReg_setPC st4 (pcAt 71) s1).trans h3_s1
-      have h6_sp : st6.getReg sp = s.getReg sp := (@getReg_setPC st4 (pcAt 71) sp).trans h3_sp
+      have h6_s1 : st6.getReg s1 = BitVec.ofNat 64 T_POW := (@getReg_setPC st4 (pcAt 64) s1).trans h3_s1
+      have h6_sp : st6.getReg sp = s.getReg sp := (@getReg_setPC st4 (pcAt 64) sp).trans h3_sp
       have h6_frame : ∀ a : Word,
           (a.toNat < 0x2008 ∨ (0x2010 ≤ a.toNat ∧ a.toNat < 0x2180) ∨ 0x21A0 ≤ a.toNat) →
-          st6.getMem a = s.getMem a := fun a ha => (@getMem_setPC st4 (pcAt 71) a).trans (h3_frame a ha)
+          st6.getMem a = s.getMem a := fun a ha => (@getMem_setPC st4 (pcAt 64) a).trans (h3_frame a ha)
       rw [map_execute_steps hbr, map_execute_steps hblkN]
       have hcharge : (fun r_1 : Execution => k ((((((r_1.charge blkSignPowNext.res.cycles 0).charge 1 0).charge
           blkSignPowCheck.res.cycles 0).charge
@@ -896,7 +913,7 @@ theorem exec_powGrindLoop {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toN
         simp only [charge_charge, blocks_qHmsg, C_POW_ITER]
         exact charge_eq (by omega) (by omega)
       rw [hcharge]
-      have h6_s2 : st6.getReg s2 = rBase r := (@getReg_setPC st4 (pcAt 71) s2).trans h3_s2
+      have h6_s2 : st6.getReg s2 = rBase r := (@getReg_setPC st4 (pcAt 64) s2).trans h3_s2
       refine ih (ctr + 1) st6 fuel (fun exec => k (exec.charge C_POW_ITER 1))
         (fun p => cont (p.1, p.2 + 1)) (by omega) rfl rfl rfl h6_s0 h6_s1 h6_s2
         ((h6_frame _ (by decide)).trans hw0) ((h6_frame _ (by decide)).trans hw2)
@@ -916,7 +933,7 @@ theorem exec_powGrindLoop {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toN
 theorem exec_powGrind {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toNat < 2 ^ 134)
     (s : MachineState) (fuel : Nat) (k : Execution → α)
     (cont : (Option (Bytes 4 × BitVec 256) × Nat) → OracleComp HashSpec α)
-    (hpc : s.pc = pcAt 55)
+    (hpc : s.pc = pcAt 48)
     (hgp : s.getReg gp = BitVec.ofNat 64 SCRATCH_BASE)
     (hs11 : s.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE)
     (hs2 : s.getReg s2 = rBase r)
@@ -945,9 +962,9 @@ theorem exec_powGrind {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toNat <
       (fun exec => k (exec.charge cyc res.2)) <$>
         Riscv.execute signImage fuel' s' = cont res) :
     k <$> Riscv.execute signImage (fuel + S_POW_MAX) s = (powGrind msg r >>= cont) := by
-  have hblkS := (pathRun_sound cfgNA signImage (pcAt IDX_powLoop) s 10 (pcAt 55)
+  have hblkS := (pathRun_sound cfgNA signImage (pcAt IDX_powLoop) s 10 (pcAt 48)
     stGpS11 blkSignPowSetup.res blkSignPowSetup (by intro _ h; cases h)).1
-  rw [stGpS11_toState_eq s (pcAt 55) hpc hgp hs11] at hblkS
+  rw [stGpS11_toState_eq s (pcAt 48) hpc hgp hs11] at hblkS
   set st1 := blkSignPowSetup.res.toState s
   have h1_s1 : st1.getReg s1 = BitVec.ofNat 64 T_POW := by
     change (((0x2720#64 : Word) <<< 12) + 0x480#64) = BitVec.ofNat 64 T_POW; decide
@@ -977,7 +994,7 @@ theorem exec_powGrind {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toNat <
   · rw [hfr' _ (Or.inr (Or.inl ⟨by decide, by decide⟩)), h1_mem, hw2]; exact rc_w2 ctrBv r
   · rw [hfr' _ (Or.inr (Or.inl ⟨by decide, by decide⟩)), h1_mem, hw3]; exact rc_w3' ctrBv r
 
-/-! ### 4. `exec_forsLoop` (`idx 97..125`): 8-tree FORS signing loop -/
+/-! ### 4. `exec_forsLoop` (`idx 82..110`): 8-tree FORS signing loop -/
 
 def S_FORS_ITER : Nat :=
   1 + 2 + max blkSignForsLo.res.steps blkSignForsHi.res.steps + blkSignForsCall.res.steps +
@@ -1038,7 +1055,7 @@ theorem exec_forsLoop {α : Type} (sk : SecretKey) (r : Bytes 17) (powCtr : Byte
       hsk _ _ hmpos hrbytes hroots hsigs hcont
     have ht8 : tIdx = 8 := by omega
     subst ht8
-    have hf_beq : fetch signImage s = some (.base (.BEQ s9 s7 0x74#13)) := fetch_sign (i := 93) hpc rfl
+    have hf_beq : fetch signImage s = some (.base (.BEQ s9 s7 0x74#13)) := fetch_sign (i := 82) hpc rfl
     have hbeq : Steps signImage s 1 1 (s.setPC (pcAt IDX_forsDone)) :=
       (step_beq_taken hf_beq (by rw [hs9, hs7])).of_state_eq
         (by rw [hpc, show pcAt IDX_forsLoop + signExtend13 0x74#13 = pcAt IDX_forsDone by decide])
@@ -1059,17 +1076,17 @@ theorem exec_forsLoop {α : Type} (sk : SecretKey) (r : Bytes 17) (powCtr : Byte
       hsk hd2 hd3 hmpos hrbytes hroots hsigs hcont
     have ht_lt : tIdx < 8 := by omega
     let t : Fin 8 := ⟨tIdx, ht_lt⟩
-    -- 1. idx 97: beq s9 s7 (not taken) + idx 98..104 -> pcAt IDX_forsExtract (105)
-    have hf_beq : fetch signImage s = some (.base (.BEQ s9 s7 0x74#13)) := fetch_sign (i := 93) hpc rfl
+    -- 1. idx 82: beq s9 s7 (not taken) + idx 83..89 -> pcAt IDX_forsExtract (90)
+    have hf_beq : fetch signImage s = some (.base (.BEQ s9 s7 0x74#13)) := fetch_sign (i := 82) hpc rfl
     have hne8 : s.getReg s9 ≠ s.getReg s7 := by
       rw [hs9, hs7]; intro heq; have ht := congrArg BitVec.toNat heq
       simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : tIdx < 2 ^ 64),
         show 8 % 2 ^ 64 = 8 by decide] at ht; omega
-    have hbeq : Steps signImage s 1 1 (s.setPC (pcAt 94)) :=
+    have hbeq : Steps signImage s 1 1 (s.setPC (pcAt 83)) :=
       (step_beq_not_taken hf_beq hne8).of_state_eq (by rw [hpc]; rfl)
-    set s98 := s.setPC (pcAt 94)
-    let s99 := (s98.setReg t2 4#64).setPC (pcAt 95)
-    have hf98 : fetch signImage s98 = some (.base (.ADDI t2 zero 4#12)) := fetch_sign (i := 94) rfl rfl
+    set s98 := s.setPC (pcAt 83)
+    let s99 := (s98.setReg t2 4#64).setPC (pcAt 84)
+    have hf98 : fetch signImage s98 = some (.base (.ADDI t2 zero 4#12)) := fetch_sign (i := 83) rfl rfl
     have h98 : Steps signImage s98 1 1 s99 :=
       (step_addi hf98).of_state_eq
         (by rw [getReg_zero, show signExtend12 4#12 = 4#64 by decide, BitVec.zero_add]; rfl)
@@ -1081,9 +1098,9 @@ theorem exec_forsLoop {α : Type} (sk : SecretKey) (r : Bytes 17) (powCtr : Byte
         (∀ a : Word, sE.getMem a = s.getMem a) ∧
         sE.getReg t0 = (if tIdx < 4 then d.extractLsb' 128 64 else d.extractLsb' 192 64) ∧
         sE.getReg t1 = BitVec.ofNat 64 (if tIdx < 4 then tIdx else tIdx - 4) := by
-      have hf_bgeu : fetch signImage s99 = some (.base (.BGEU s9 t2 0x10#13)) := fetch_sign (i := 95) rfl rfl
+      have hf_bgeu : fetch signImage s99 = some (.base (.BGEU s9 t2 0x10#13)) := fetch_sign (i := 84) rfl rfl
       by_cases ht4 : tIdx < 4
-      · have h99 : Steps signImage s99 1 1 (s99.setPC (pcAt 96)) :=
+      · have h99 : Steps signImage s99 1 1 (s99.setPC (pcAt 85)) :=
           (step_bgeu_not_taken hf_bgeu (by
             simp only [s99, getReg_setPC]
             rw [getReg_setReg_ne' (by decide), getReg_setReg_eq (by decide),
@@ -1091,14 +1108,14 @@ theorem exec_forsLoop {α : Type} (sk : SecretKey) (r : Bytes 17) (powCtr : Byte
               BitVec.ult_eq_decide, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
               Nat.mod_eq_of_lt (by omega), show 4 % 2 ^ 64 = 4 by decide]
             exact decide_eq_true ht4)).of_state_eq (by simp only [s99, pc_setPC', setPC_setPC]; rfl)
-        set s100 := s99.setPC (pcAt 96)
+        set s100 := s99.setPC (pcAt 85)
         have h100_gp : s100.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := by
           simp only [s100, s99, getReg_setPC]; rw [getReg_setReg_ne' (by decide)]; exact (getReg_setPC ..).trans hgp
         have h100_s11 : s100.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := by
           simp only [s100, s99, getReg_setPC]; rw [getReg_setReg_ne' (by decide)]; exact (getReg_setPC ..).trans hs11
-        have hblk := (pathRun_sound cfgNA signImage (pcAt IDX_forsExtract) s100 10 (pcAt 96)
+        have hblk := (pathRun_sound cfgNA signImage (pcAt IDX_forsExtract) s100 10 (pcAt 85)
           stGpS11 blkSignForsLo.res blkSignForsLo (by intro _ h; cases h)).1
-        rw [stGpS11_toState_eq s100 (pcAt 96) rfl h100_gp h100_s11] at hblk
+        rw [stGpS11_toState_eq s100 (pcAt 85) rfl h100_gp h100_s11] at hblk
         set sE := blkSignForsLo.res.toState s100
         have hcs : CalleeSavedEq s sE := by
           refine ⟨?_, hgp.symm, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hs11.symm⟩ <;>
@@ -1122,7 +1139,7 @@ theorem exec_forsLoop {α : Type} (sk : SecretKey) (r : Bytes 17) (powCtr : Byte
               BitVec.ult_eq_decide, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
               Nat.mod_eq_of_lt (by omega), show 4 % 2 ^ 64 = 4 by decide]
             exact decide_eq_false ht4)).of_state_eq
-            (by simp only [s99, pc_setPC', setPC_setPC, show pcAt 95 + signExtend13 0x10#13 = pcAt IDX_forsHiWord by decide])
+            (by simp only [s99, pc_setPC', setPC_setPC, show pcAt 84 + signExtend13 0x10#13 = pcAt IDX_forsHiWord by decide])
         set s103 := s99.setPC (pcAt IDX_forsHiWord)
         have h103_gp : s103.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := by
           simp only [s103, s99, getReg_setPC]; rw [getReg_setReg_ne' (by decide)]; exact (getReg_setPC ..).trans hgp
@@ -1202,14 +1219,14 @@ theorem exec_forsLoop {α : Type} (sk : SecretKey) (r : Bytes 17) (powCtr : Byte
       (by rw [show sC.getReg sp = BitVec.ofNat 64 MEMORY_BYTES from hE_cs.1.trans hsp]; decide)
       (by rw [show sC.getReg sp = BitVec.ofNat 64 MEMORY_BYTES from hE_cs.1.trans hsp]; decide)
       (by rw [show sC.getReg sp = BitVec.ofNat 64 MEMORY_BYTES from hE_cs.1.trans hsp]; decide)
-      (by change (pcAt 111).toNat % 2 = 0; decide)
+      (by change (pcAt 100).toNat % 2 = 0; decide)
       ⟨(hC_frame _ (by decide)).trans hsk.1, (hC_frame _ (by decide)).trans hsk.2.1,
        (hC_frame _ (by decide)).trans hsk.2.2.1, (hC_frame _ (by decide)).trans hsk.2.2.2⟩
       hC_tgt ?_
     intro ⟨root, auth, skVal⟩ sF fuelF cycF hfF hcycF hF_pc hF_a0 hF_a1 hF_cs hF_hit _
     have hIn : ForsInSubtree (hmsgForsIdx d t).toNat 13 0 := ⟨Nat.zero_le _, (hmsgForsIdx d t).isLt⟩
     obtain ⟨hF_harv, hF_out⟩ := hF_hit hIn
-    have hF_pc' : sF.pc = pcAt 111 := hF_pc
+    have hF_pc' : sF.pc = pcAt 100 := hF_pc
     have hF_sp : sF.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := hF_cs.1.trans (hE_cs.1.trans hsp)
     have hF_gp : sF.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := hF_cs.2.1
     have hF_s11 : sF.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := hF_cs.2.2.2.2.2.2.2.2.2.2.2.2.2
@@ -1242,7 +1259,7 @@ theorem exec_forsLoop {α : Type} (sk : SecretKey) (r : Bytes 17) (powCtr : Byte
       toNat_add_ofNat_lt (B := 0x3000) (by rw [show (0x2200#64 : Word).toNat = 0x2200 by decide]; omega) (by decide)
     have hP_to1 : (0x2208#64 + BitVec.ofNat 64 (16 * tIdx)).toNat = 0x2208 + 16 * tIdx :=
       toNat_add_ofNat_lt (B := 0x3000) (by rw [show (0x2208#64 : Word).toNat = 0x2208 by decide]; omega) (by decide)
-    have hblkPT := (pathRun_sound cfgNA signImage (pcAt IDX_procMemcpyBytes) sF 15 (pcAt 111)
+    have hblkPT := (pathRun_sound cfgNA signImage (pcAt IDX_procMemcpyBytes) sF 15 (pcAt 100)
       stGpS11 blkSignForsPostTree.res blkSignForsPostTree (by
         intro o ho
         simp only [blkSignForsPostTree.res, List.mem_cons, List.not_mem_nil, or_false] at ho
@@ -1251,13 +1268,13 @@ theorem exec_forsLoop {α : Type} (sk : SecretKey) (r : Bytes 17) (powCtr : Byte
           unfold accessValid rangeValid; simp only [Bool.and_eq_true, decide_eq_true_eq, MEMORY_BYTES, hP_to1]; omega
         · simp only [Oblig.holds, Addr.eval, E.eval, BinOp.eval, show (4#64 : Word).toNat % 64 = 4 by decide, hP_addr0]
           unfold accessValid rangeValid; simp only [Bool.and_eq_true, decide_eq_true_eq, MEMORY_BYTES, hP_to0]; omega)).1
-    rw [stGpS11_toState_eq sF (pcAt 111) hF_pc' hF_gp hF_s11] at hblkPT
+    rw [stGpS11_toState_eq sF (pcAt 100) hF_pc' hF_gp hF_s11] at hblkPT
     set sP := blkSignForsPostTree.res.toState sF
     have hP_pc : sP.pc = pcAt IDX_procMemcpyBytes := rfl
     have hP_a0 : sP.getReg a0 = BitVec.ofNat 64 (0x94 + 240 * tIdx) := hF_s8
     have hP_a1 : sP.getReg a1 = 0x3200#64 := rfl
     have hP_a2 : sP.getReg a2 = 240#64 := rfl
-    have hP_ra : sP.getReg ra = pcAt 119 := rfl
+    have hP_ra : sP.getReg ra = pcAt 108 := rfl
     have hP_root0 : sP.getMem (0x2200#64 + BitVec.ofNat 64 (16 * tIdx)) = lo64 root := by
       simp only [sP, Result.toState_getMem, blkSignForsPostTree.res, memEval, Addr.eval, E.eval, BinOp.eval,
         show (4#64 : Word).toNat % 64 = 4 by decide, hP_addr0, hP_addr1]
@@ -1284,7 +1301,7 @@ theorem exec_forsLoop {α : Type} (sk : SecretKey) (r : Bytes 17) (powCtr : Byte
         (Or.inl (by rw [hP_a0, hP_a1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega),
           show (0x3200#64 : Word).toNat = 0x3200 by decide]; omega))
         (by rw [hP_ra]; decide)
-    have hM_pc' : sM.pc = pcAt 119 := hM_pc.trans hP_ra
+    have hM_pc' : sM.pc = pcAt 108 := hM_pc.trans hP_ra
     have hM_mem_out : ∀ a : Word, a.toNat % 8 = 0 → a.toNat + 8 ≤ MEMORY_BYTES →
         (a.toNat + 8 ≤ 0x94 + 240 * tIdx ∨ 0x94 + 240 * (tIdx + 1) ≤ a.toNat) → sM.getMem a = sP.getMem a := by
       intro a hal hrng hout
@@ -1295,9 +1312,9 @@ theorem exec_forsLoop {α : Type} (sk : SecretKey) (r : Bytes 17) (powCtr : Byte
     -- 6. blkSignForsNext (123..125 -> IDX_forsLoop)
     have hM_gp : sM.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := hM_reg gp (by decide) (by decide) (by decide) (by decide)
     have hM_s11 : sM.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := hM_reg s11 (by decide) (by decide) (by decide) (by decide)
-    have hblkN := (pathRun_sound cfgNA signImage (pcAt IDX_forsLoop) sM 10 (pcAt 119)
+    have hblkN := (pathRun_sound cfgNA signImage (pcAt IDX_forsLoop) sM 10 (pcAt 108)
       stGpS11 blkSignForsNext.res blkSignForsNext (by intro _ h; cases h)).1
-    rw [stGpS11_toState_eq sM (pcAt 119) hM_pc' hM_gp hM_s11] at hblkN
+    rw [stGpS11_toState_eq sM (pcAt 108) hM_pc' hM_gp hM_s11] at hblkN
     set sN := blkSignForsNext.res.toState sM
     have hN_mem : ∀ a : Word, sN.getMem a = sM.getMem a := fun _ => rfl
     have hN_sp : sN.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := (hM_reg sp (by decide) (by decide) (by decide) (by decide)).trans hF_sp
@@ -1420,7 +1437,7 @@ theorem exec_forsLoop {α : Type} (sk : SecretKey) (r : Bytes 17) (powCtr : Byte
         (by simp only [C_FORS_LOOP_MAX, Nat.add_mul, Nat.one_mul] at hcyc' ⊢; omega)
         hpc' hsp' hgp' hs11' hs10' hs8' hsk' hmpos' hroots' hpref'
 
-/-! ### 5. Full `exec_signPre` (`idx 0..150`): `initialState` → `pcAt IDX_htLoop` (or `haltFail`) -/
+/-! ### 5. Full `exec_signPre` (`idx 0..135`): `initialState` → `pcAt IDX_htLoop` (or `haltFail`) -/
 
 def S_SIGN_PRE_MAX : Nat :=
   S_SIGN_R + S_POW_MAX +
@@ -1485,9 +1502,9 @@ private theorem readWords_qForsRoots_eq (s : MachineState) (pos : BitVec 48) (ro
   | 23 => exact hz5
   | i + 24 => omega
 
-/-- End-to-end prologue + `hashR` + `powGrind` + `forsSign` refinement for `signImage` (`idx 0..150`).
+/-- End-to-end prologue + `hashR` + `powGrind` + `forsSign` refinement for `signImage` (`idx 0..135`).
 Either halts `.failure` on `powGrind = none` with `R_COMPRESSIONS + powTrials` compressions,
-or hands off to `contHt` at `pcAt IDX_htLoop` (`151`) with all FORS/prefix invariants established. -/
+or hands off to `contHt` at `pcAt IDX_htLoop` (`136`) with all FORS/prefix invariants established. -/
 theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
     (s0 : MachineState) (fuel : Nat) (k : Execution → α)
     (contFail : Nat → OracleComp HashSpec α)
@@ -1496,6 +1513,7 @@ theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
     (hsp0 : s0.getReg sp = BitVec.ofNat 64 MEMORY_BYTES)
     (hsk0 : SkLoaded sk s0)
     (hmsg0 : MsgLoaded msg s0)
+    (hzero0 : SignEntryZero s0)
     (hfail : ∀ (stF : MachineState) (powTrials cyc : Nat),
       cyc ≤ C_SIGN_PRE_MAX →
       pure (k { exit := .failure, state := stF, cycles := cyc, compressions := R_COMPRESSIONS + powTrials }) =
@@ -1535,7 +1553,7 @@ theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
   have hfuel0 : fuel + S_SIGN_PRE_MAX = (fuel + S_REST + S_POW_MAX) + S_SIGN_R := by
     unfold S_SIGN_PRE_MAX S_REST; omega
   rw [hfuel0]
-  refine exec_signR sk msg s0 (fuel + S_REST + S_POW_MAX) k _ hpc0 hsp0 hsk0 hmsg0 ?_
+  refine exec_signR sk msg s0 (fuel + S_REST + S_POW_MAX) k _ hpc0 hsp0 hsk0 hmsg0 hzero0 ?_
   intro r s43 hr h43_pc h43_sp h43_gp h43_s11 h43_sk h43_s2 h43_w0 h43_w2 h43_w3 h43_m0 h43_m1 h43_m2 h43_m3
   refine exec_powGrind msg r hr s43 (fuel + S_REST)
     (fun exec => k (exec.charge C_SIGN_R R_COMPRESSIONS)) _
@@ -1556,7 +1574,7 @@ theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
     have hP_sk : SkLoaded sk sP := ⟨
       (hP_fr _ (Or.inl (by decide))).trans h43_sk.1, (hP_fr _ (Or.inl (by decide))).trans h43_sk.2.1,
       (hP_fr _ (Or.inl (by decide))).trans h43_sk.2.2.1, (hP_fr _ (Or.inl (by decide))).trans h43_sk.2.2.2⟩
-    -- blkSignPowOk1 (76..80 -> IDX_procMemcpyBytes) + procMemcpyBytes(4) + blkSignPowOk2 (81..96 -> IDX_forsLoop)
+    -- blkSignPowOk1 (66..69) + procMemcpyBytes(20) + blkSignPowOk2 (70..81)
     have hblkO1 := (pathRun_sound cfgNA signImage (pcAt IDX_procMemcpyBytes) sP 10 (pcAt IDX_powOk)
       stGpS11 blkSignPowOk1.res blkSignPowOk1 (by intro _ h; cases h)).1
     rw [stGpS11_toState_eq sP (pcAt IDX_powOk) hP_pc hP_gp hP_s11] at hblkO1
@@ -1564,7 +1582,7 @@ theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
     have hO1_a0 : sO1.getReg a0 = 0x80#64 := rfl
     have hO1_a1 : sO1.getReg a1 = 0x2008#64 := rfl
     have hO1_a2 : sO1.getReg a2 = 20#64 := rfl
-    have hO1_ra : sO1.getReg ra = pcAt 77 := rfl
+    have hO1_ra : sO1.getReg ra = pcAt 70 := rfl
     have hO1_fr : ∀ a : Word, sO1.getMem a = sP.getMem a := fun _ => rfl
     obtain ⟨sM4, hmM4, hM4_pc, hM4_reg, hM4_cp, hM4_fr⟩ :=
       procMemcpyBytes_spec codeAt_sign_memcpyBytes 20 sO1 rfl hO1_a2
@@ -1577,16 +1595,16 @@ theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
       have hto : (a + BitVec.ofNat 64 k).toNat = a.toNat + k :=
         toNat_add_ofNat_lt (B := MEMORY_BYTES) (by omega) (by decide)
       exact hM4_fr _ (by rw [hO1_a0, hto, show (0x80#64 : Word).toNat = 0x80 by decide]; omega)
-    have hblkO2 := (pathRun_sound cfgNA signImage (pcAt IDX_forsLoop) sM4 25 (pcAt 77)
+    have hblkO2 := (pathRun_sound cfgNA signImage (pcAt IDX_forsLoop) sM4 25 (pcAt 70)
       stGpS11 blkSignPowOk2.res blkSignPowOk2 (by intro _ h; cases h)).1
-    rw [stGpS11_toState_eq sM4 (pcAt 77) (hM4_pc.trans hO1_ra)
+    rw [stGpS11_toState_eq sM4 (pcAt 70) (hM4_pc.trans hO1_ra)
       (hM4_reg gp (by decide) (by decide) (by decide) (by decide))
       (hM4_reg s11 (by decide) (by decide) (by decide) (by decide))] at hblkO2
     set sO2 := blkSignPowOk2.res.toState sM4
     have hO2_fr : ∀ a : Word, a.toNat < 0x3320 → sO2.getMem a = sM4.getMem a := fun a ha =>
       toState_getMem_frame (by
         simp only [blkSignPowOk2.res, List.mem_cons, List.not_mem_nil, or_false]
-        rintro p (rfl | rfl | rfl | rfl | rfl) <;> (simp only [Addr.eval]; intro heq; subst heq; revert ha; decide))
+        rintro p (rfl | rfl | rfl) <;> (simp only [Addr.eval]; intro heq; subst heq; revert ha; decide))
     have hM4_d1 : sM4.getMem 0x2188#64 = d.extractLsb' 64 64 :=
       (hM4_mem_out _ (by decide) (by decide) (by decide)).trans ((hO1_fr _).trans hP_d1)
     have hM4_d2 : sM4.getMem 0x2190#64 = d.extractLsb' 128 64 :=
@@ -1634,7 +1652,7 @@ theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
       (fun _ h => by omega) (fun _ h => by omega) ?_
     intro ⟨roots, forsSig⟩ sFD fuelFD cycFD hfFD hcycFD hFD_pc hFD_sp hFD_gp hFD_s11 hFD_s10 hFD_s8
       hFD_sk hFD_pos hFD_roots hFD_pref
-    -- blkSignForsRoots1 (126..132) + procMemcpyWords(16) + blkSignForsRoots2 (133..142) + ecall qForsRoots (143) + blkSignHtInit (144..150)
+    -- blkSignForsRoots1 (111..117) + procMemcpyWords(16) + blkSignForsRoots2 (118..127) + qForsRoots ECALL (128) + blkSignHtInit (129..135)
     have hblkR1 := (pathRun_sound cfgNA signImage (pcAt IDX_procMemcpyWords) sFD 15 (pcAt IDX_forsDone)
       stGpS11 blkSignForsRoots1.res blkSignForsRoots1 (by intro _ h; cases h)).1
     rw [stGpS11_toState_eq sFD (pcAt IDX_forsDone) hFD_pc hFD_gp hFD_s11] at hblkR1
@@ -1642,7 +1660,7 @@ theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
     have hR1_a0 : sR1.getReg a0 = 0x2010#64 := rfl
     have hR1_a1 : sR1.getReg a1 = 0x2200#64 := rfl
     have hR1_a2 : sR1.getReg a2 = 16#64 := rfl
-    have hR1_ra : sR1.getReg ra = pcAt 129 := rfl
+    have hR1_ra : sR1.getReg ra = pcAt 118 := rfl
     have hR1_w0 : sR1.getMem 0x2000#64 = hdrW0 TAG_FORS_ROOTS 0 (pos48 (hmsgPos d)) := by
       have hraw : sR1.getMem 0x2000#64 = (sFD.getReg s10 ||| 0xB#64) := rfl
       rw [hraw, hFD_s10]
@@ -1657,9 +1675,9 @@ theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
         (by rw [hR1_a0]; decide) (by rw [hR1_a1]; decide)
         (by rw [hR1_a0]; decide) (by rw [hR1_a1]; decide)
         (Or.inl (by rw [hR1_a0, hR1_a1]; decide)) (by rw [hR1_ra]; decide)
-    have hblkR2 := (pathRun_sound cfgNA signImage (pcAt 139) sMW 20 (pcAt 129)
+    have hblkR2 := (pathRun_sound cfgNA signImage (pcAt 128) sMW 20 (pcAt 118)
       stGpS11 blkSignForsRoots2.res blkSignForsRoots2 (by intro _ h; cases h)).1
-    rw [stGpS11_toState_eq sMW (pcAt 129) (hMW_pc.trans hR1_ra)
+    rw [stGpS11_toState_eq sMW (pcAt 118) (hMW_pc.trans hR1_ra)
       (hMW_reg gp (by decide) (by decide) (by decide) (by decide))
       (hMW_reg s11 (by decide) (by decide) (by decide) (by decide))] at hblkR2
     set sR2 := blkSignForsRoots2.res.toState sMW
@@ -1713,7 +1731,7 @@ theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
           exact (hFD_roots k).2
       rw [hrw]
       exact queryOfWords_qForsRoots (pos48 (hmsgPos d)) roots
-    have hf_ec : fetch signImage sR2 = some (.base .ECALL) := fetch_sign (i := 139) rfl rfl
+    have hf_ec : fetch signImage sR2 = some (.base .ECALL) := fetch_sign (i := 128) rfl rfl
     have hR2_t0 : sR2.getReg .x5 = 0 := rfl
     have hR2_hv : hashArgumentsValid sR2 = true :=
       hashArgsValid_of_regs (src := 0x2000#64) (len := 192#64) (dst := 0x2180#64) rfl rfl rfl (by decide)
@@ -1728,7 +1746,7 @@ theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
     refine bind_congr fun ansFR => ?_
     set forsRoot := trunc128 ansFR
     set sW := writeHash sR2 ansFR
-    have hW_pc : sW.pc = pcAt 140 := by rw [SignFors.pc_writeHash]; change pcAt 139 + 4#64 = pcAt 140; decide
+    have hW_pc : sW.pc = pcAt 129 := by rw [SignFors.pc_writeHash]; change pcAt 128 + 4#64 = pcAt 129; decide
     have hW_gp : sW.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := SignFors.getReg_writeHash sR2 ansFR gp
     have hW_s11 : sW.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE := SignFors.getReg_writeHash sR2 ansFR s11
     have hW_sp : sW.getReg sp = BitVec.ofNat 64 MEMORY_BYTES :=
@@ -1741,9 +1759,9 @@ theorem exec_signPre {α : Type} (sk : SecretKey) (msg : Message)
         hR2_fr a (by rcases ha with h | h; exact Or.inl (by omega); exact Or.inr (by omega)),
         hMW_fr a (by rw [hR1_a0, show (0x2010#64 : Word).toNat = 0x2010 by decide]; rcases ha with h | h; exact Or.inl (by omega); exact Or.inr (by omega)),
         hR1_fr a (by rcases ha with h | h; exact Or.inl h; exact Or.inr (by omega))]
-    have hblkHI := (pathRun_sound cfgNA signImage (pcAt IDX_htLoop) sW 15 (pcAt 140)
+    have hblkHI := (pathRun_sound cfgNA signImage (pcAt IDX_htLoop) sW 15 (pcAt 129)
       stGpS11 blkSignHtInit.res blkSignHtInit (by intro _ h; cases h)).1
-    rw [stGpS11_toState_eq sW (pcAt 140) hW_pc hW_gp hW_s11] at hblkHI
+    rw [stGpS11_toState_eq sW (pcAt 129) hW_pc hW_gp hW_s11] at hblkHI
     set sHI := blkSignHtInit.res.toState sW
     have hHI_fr_lt : ∀ a : Word, a.toNat < 0x2000 → sHI.getMem a = sFD.getMem a := fun a ha => by
       rw [toState_getMem_frame (by

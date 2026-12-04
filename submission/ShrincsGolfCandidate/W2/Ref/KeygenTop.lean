@@ -136,6 +136,8 @@ theorem map_execute_hash {α : Type} {image : Image} {s : MachineState} (fuel : 
   refine bind_congr fun a => ?_
   rw [Functor.map_map]
 
+/-- After the first hash, a0/a1 retain the current node. At step zero they still
+contain leaf/chain indices, so the register invariant is conditional on `0 < step`. -/
 theorem exec_wotsChainLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx : Nat)
     (hleaf : leafIdx < 2 ^ 16) (hchain : chainIdx < 2 ^ 16)
     (rem : Nat) :
@@ -147,6 +149,7 @@ theorem exec_wotsChainLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
       s.getReg t1 = ((BitVec.ofNat 64 chainIdx <<< 16) ||| BitVec.ofNat 64 leafIdx) →
       s.getReg t2 = BitVec.ofNat 64 step →
       s.getReg t3 = 63#64 →
+      (0 < step → s.getReg a0 = lo64 node ∧ s.getReg a1 = hi64 node) →
       (s.getReg ra).toNat % 2 = 0 →
       s.getMem 0x2000#64 = hdrW0 TAG_CHAIN (layerByte layer) (addr48 treeIdx) →
       s.getMem 0x2010#64 = lo64 node →
@@ -167,7 +170,7 @@ theorem exec_wotsChainLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
         (wotsChain layer treeIdx leafIdx chainIdx step rem node >>= cont) := by
   induction rem with
   | zero =>
-    intro step node s fuel k cont hsum hpc hgp ht1 ht2 ht3 hra hm0 hm2 hm3 hm4 hm5 hm6 hm7 hcont
+    intro step node s fuel k cont hsum hpc hgp ht1 ht2 ht3 hresult hra hm0 hm2 hm3 hm4 hm5 hm6 hm7 hcont
     have hstep : step = 63 := by unfold WOTS_MAX_STEP at hsum; omega
     subst hstep
     have hf_beq : fetch keygenImage s = some (.base (.BEQ t2 t3 (rel13 12 27))) :=
@@ -175,12 +178,12 @@ theorem exec_wotsChainLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
     have hbeq : Steps keygenImage s 1 1 (s.setPC (pcAt (IDX_WOTS_CHAIN + 27))) :=
       (step_beq_taken hf_beq (by rw [ht2, ht3])).of_state_eq (by rw [hpc]; rfl)
     set s1 := s.setPC (pcAt (IDX_WOTS_CHAIN + 27))
-    have hblk := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 29)) s1 10
+    have hblk := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 27)) s1 10
       (pcAt (IDX_WOTS_CHAIN + 27)) stGp blkChainExit.res blkChainExit (by intro _ h; cases h)).1
     rw [stGp_toState_eq s1 (pcAt (IDX_WOTS_CHAIN + 27)) rfl hgp] at hblk
     set s2 := blkChainExit.res.toState s1
     have hf_ret : fetch keygenImage s2 = some (.base (.JALR zero ra 0#12)) :=
-      fetch_keygen (i := IDX_WOTS_CHAIN + 29) rfl rfl
+      fetch_keygen (i := IDX_WOTS_CHAIN + 27) rfl rfl
     have hret : Steps keygenImage s2 1 1 (s2.setPC (s.getReg ra)) :=
       (step_jalr hf_ret).of_state_eq (by
         have hra2 : s2.getReg ra = s.getReg ra := rfl
@@ -189,11 +192,11 @@ theorem exec_wotsChainLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
       Steps.of_eq (Steps.trans hbeq (Steps.trans hblk hret)) (by rfl) (by rfl)
     simp only [Nat.zero_mul, Nat.add_zero, wotsChain, pure_bind]
     rw [map_execute_steps hall fuel k]
-    exact hcont node (s2.setPC (s.getReg ra)) rfl hm2 hm3
+    exact hcont node (s2.setPC (s.getReg ra)) rfl (hresult (by omega)).1 (hresult (by omega)).2
       ⟨rfl, hgp.symm, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       (fun _ _ => rfl)
   | succ rem ih =>
-    intro step node s fuel k cont hsum hpc hgp ht1 ht2 ht3 hra hm0 hm2 hm3 hm4 hm5 hm6 hm7 hcont
+    intro step node s fuel k cont hsum hpc hgp ht1 ht2 ht3 hresult hra hm0 hm2 hm3 hm4 hm5 hm6 hm7 hcont
     have hstep_lt : step < 63 := by unfold WOTS_MAX_STEP at hsum; omega
     have hf_beq : fetch keygenImage s = some (.base (.BEQ t2 t3 (rel13 12 27))) :=
       fetch_keygen (i := IDX_WOTS_CHAIN + 12) hpc rfl
@@ -285,7 +288,8 @@ theorem exec_wotsChainLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
       rw [h4_eq, hnw, h2_eq]
     have h4_cs : CalleeSavedEq s s4 :=
       ⟨rfl, hgp.symm, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    exact ih (step + 1) (trunc128 ans) s4 fuel _ cont (by omega) rfl rfl ht1 h4_t2 ht3 hra
+    exact ih (step + 1) (trunc128 ans) s4 fuel _ cont (by omega) rfl rfl ht1 h4_t2 ht3
+      (fun _ => ⟨h4_m2, h4_m3⟩) hra
       h4_m0 h4_m2 h4_m3 h4_m4 h4_m5 h4_m6 h4_m7 (fun ep s' hpc' ha0' ha1' hcs' hmem' => by
         have hch : (fun r : Execution =>
             k ((((r.charge (rem * C_CHAIN_ITER + C_CHAIN_EXIT) rem).charge blkChainPostHash.res.cycles 0).charge
@@ -337,7 +341,8 @@ theorem exec_wotsChain {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx : N
   have h1_cs : CalleeSavedEq s s1 :=
     ⟨rfl, hgp.symm, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   exact exec_wotsChainLoop layer treeIdx leafIdx chainIdx hleaf hchain WOTS_MAX_STEP 0 node s1 fuel _ cont
-    (by simp) rfl rfl ht1 rfl rfl hra hm0 ha2 ha3 rfl rfl rfl rfl (fun ep s' hpc' ha0' ha1' hcs' hmem' => by
+    (by simp) rfl rfl ht1 rfl rfl (by intro h; omega) hra hm0 ha2 ha3 rfl rfl rfl rfl
+    (fun ep s' hpc' ha0' ha1' hcs' hmem' => by
       have hch : (fun r : Execution =>
           k ((r.charge (WOTS_MAX_STEP * C_CHAIN_ITER + C_CHAIN_EXIT) WOTS_MAX_STEP).charge blkChainSetup.res.cycles 0)) =
           (fun r : Execution => k (r.charge C_CHAIN WOTS_MAX_STEP)) := by
@@ -1776,11 +1781,11 @@ private theorem blkEntry_regs (s : MachineState) :
     (blkEntry.res.toState s).getReg s10 = w0Base (4 : Fin 5) 0 ∧
     (blkEntry.res.toState s).getReg a0 = BitVec.ofNat 64 8 ∧
     (blkEntry.res.toState s).getReg a1 = BitVec.ofNat 64 0 ∧
-    (blkEntry.res.toState s).getReg ra = pcAt 5 :=
+    (blkEntry.res.toState s).getReg ra = pcAt 4 :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem blkExit_regs (s : MachineState) :
-    (blkExit.res.toState s).pc = pcAt 9 ∧
+    (blkExit.res.toState s).pc = pcAt 8 ∧
     (blkExit.res.toState s).getReg t0 = 1#64 ∧
     (blkExit.res.toState s).getReg a0 = 0#64 :=
   ⟨rfl, rfl, rfl⟩
@@ -1795,9 +1800,15 @@ theorem keygen_run_eq (sub : Submission) (hl : sub.layout = W2_LAYOUT)
     unfold st0 initialState inputBuffers; rw [himg, hl]; simp [PC_ENTRY, Riscv.initialMachine]; rfl
   have h0_sp : st0.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := by
     unfold st0 initialState; rw [himg]; simp only [sp, dataBase_of_data_nil keygenImage rfl]; rfl
+  have h0_a1 : st0.getReg a1 = 0#64 := by
+    unfold st0 initialState inputBuffers
+    rw [himg, hl]
+    rw [MachineState.getReg_setReg_ne _ .x2 a1 _ (by decide)]
+    simpa only [List.foldl, MachineState.getReg_writeBytesAsWords] using
+      (show initialMachine.getReg a1 = 0#64 from rfl)
   have hblkE := (pathRun_sound cfgNA keygenImage PC_XMSS st0 10 PC_ENTRY stEntry
     blkEntry.res blkEntry (by intro _ h; cases h)).1
-  rw [stEntry_toState_eq st0 h0_pc h0_sp] at hblkE
+  rw [stEntry_toState_eq st0 h0_pc h0_sp h0_a1] at hblkE
   set st1 := blkEntry.res.toState st0
   have h1_regs := blkEntry_regs st0
   have h1_sp : st1.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := h1_regs.2.1
@@ -1829,12 +1840,12 @@ theorem keygen_run_eq (sub : Submission) (hl : sub.layout = W2_LAYOUT)
     (by rw [h1_regs.2.2.2.2.2.2]; decide) h1_sk
     (fun pk st2 h2_pc h2_a0 h2_a1 h2_cs _ => by
       have h2_gp : st2.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := h2_cs.2.1.trans h1_regs.2.2.1
-      have hblkX := (pathRun_sound cfgNA keygenImage (pcAt 9) st2 10 (pcAt 5) stGp
+      have hblkX := (pathRun_sound cfgNA keygenImage (pcAt 8) st2 10 (pcAt 4) stGp
         blkExit.res blkExit (by intro _ h; cases h)).1
-      rw [stGp_toState_eq st2 (pcAt 5) (h2_pc.trans h1_regs.2.2.2.2.2.2) h2_gp] at hblkX
+      rw [stGp_toState_eq st2 (pcAt 4) (h2_pc.trans h1_regs.2.2.2.2.2.2) h2_gp] at hblkX
       set st3 := blkExit.res.toState st2
       have h3_regs := blkExit_regs st2
-      have hf_halt : fetch keygenImage st3 = some (.base .ECALL) := fetch_keygen (i := 9) h3_regs.1 rfl
+      have hf_halt : fetch keygenImage st3 = some (.base .ECALL) := fetch_keygen (i := 8) h3_regs.1 rfl
       have hfuel_x : CYCLE_LIMIT - S_KEYGEN_TOTAL + blkExit.res.steps + 1 =
           ((CYCLE_LIMIT - S_KEYGEN_TOTAL) + 1) + blkExit.res.steps := by omega
       rw [hfuel_x, map_execute_steps hblkX, execute_halt (CYCLE_LIMIT - S_KEYGEN_TOTAL) hf_halt h3_regs.2.1]

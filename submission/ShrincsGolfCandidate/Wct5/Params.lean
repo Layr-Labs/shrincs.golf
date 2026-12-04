@@ -8,7 +8,7 @@ Wave 4B Mode-2 parameter set for `shrincspl-us`:
   + 5 × 23-bit packed `ctr_ht` + 25-bit packed `ctr_fts`, zero wasted bits)
 - Verification cycle ceiling `C = 684800 = 200 * S`
 - Hypertree: `d = 5`, `H = 43`, heights `[9, 9, 9, 8, 8]` bottom-to-top, Mode-2 WOTS+C
-  (`L = 20`, `w = 72`, `htV = [496, 496, 496, 497, 495]`, `wotsOddCount ≤ 12`,
+  (`L = 20`, `w = 72`, `htV = [497, 495, 496, 497, 495]`, `wotsOddCount ≤ 12`,
   `w0 < 3 * 72^10`, `w1 < 72^10`, `w2[0] = 0`, `w2 ||| w3 ≠ 0`, `M_WOTS = 8,000,000`)
 - Few-time signature: 2-Shape WCT-Forest (`k = 5`, all `h_c = 9`, `g = 39 / 2^19`, `M_FTS = 30,000,000`):
   - Shape A (`j < 2`): `L_c = 4, w_c = 32, V_c = 43, r_b = 14, M_A = 13,724, hiCap = 3`
@@ -64,10 +64,10 @@ def HT_W        : Nat := 72
 def WOTS_MAX_OC : Nat := 12
 def M_WOTS      : Nat := 8000000
 
-/-- Per-layer WOTS+C verifier-step sum `V_l`: `[496, 496, 496, 497, 495]`. -/
+/-- Per-layer WOTS+C verifier-step sum `V_l`: `[497, 495, 496, 497, 495]`. -/
 def htV : Nat → Nat
-  | 0 => 496
-  | 1 => 496
+  | 0 => 497
+  | 1 => 495
   | 2 => 496
   | 3 => 497
   | 4 => 495

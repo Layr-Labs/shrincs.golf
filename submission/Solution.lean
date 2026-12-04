@@ -5,24 +5,24 @@ import ShrincsGolfCandidate.Wct5.Certificate
 namespace ShrincsGolf.Challenge
 
 def submission : ShrincsGolf.Submission :=
-  ShrincsGolfCandidate.Wct5.Machine.Images.submission
+  ShrincsGolfCandidate.Wct5.Machine.Images.bipSubmission
 
-theorem signature_bytes : submission.sizes.signature = 3424 := by
+theorem signature_bytes : submission.sizes.signature = 3423 := by
   unfold submission
-  exact ShrincsGolfCandidate.Wct5.Machine.Images.signature_bytes
+  exact ShrincsGolfCandidate.Wct5.Machine.Images.bip_signature_bytes
 
 theorem layout_offsets : submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := by
   unfold submission
-  exact ShrincsGolfCandidate.Wct5.Machine.Images.layout_offsets
+  rfl
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 6520 := by
+    (submission.image .verify).byteSize = 7436 := by
   unfold submission
-  exact ShrincsGolfCandidate.Wct5.Machine.Images.algorithm_bytes
+  exact ShrincsGolfCandidate.Wct5.Machine.Images.bip_algorithm_bytes
 
-theorem certificate : ShrincsGolf.Certificate submission 684800 := by
+theorem certificate : ShrincsGolf.Certificate submission 684600 := by
   unfold submission
   exact ShrincsGolfCandidate.Wct5.Certificate.certificate
 

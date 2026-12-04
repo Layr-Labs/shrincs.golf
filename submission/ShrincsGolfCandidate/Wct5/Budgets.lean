@@ -390,9 +390,9 @@ theorem failMass_decodeWots (l : Nat) :
     failMass (decodeWots l) = ((2 ^ 256 - WOTS_GOOD_NUM l : Nat) : ENNReal) / 2 ^ 256 := by
   have hle : WOTS_GOOD_NUM l ≤ 2 ^ 256 := by
     match l with
-    | 0 | 1 | 2 | _ + 5 => change N_HT_496 * (3 * (2 ^ 127 - 1)) ≤ 2 ^ 256; unfold N_HT_496; norm_num
-    | 3 => change N_HT_497 * (3 * (2 ^ 127 - 1)) ≤ 2 ^ 256; unfold N_HT_497; norm_num
-    | 4 => change N_HT_495 * (3 * (2 ^ 127 - 1)) ≤ 2 ^ 256; unfold N_HT_495; norm_num
+    | 2 | _ + 5 => change N_HT_496 * (3 * (2 ^ 127 - 1)) ≤ 2 ^ 256; unfold N_HT_496; norm_num
+    | 0 | 3 => change N_HT_497 * (3 * (2 ^ 127 - 1)) ≤ 2 ^ 256; unfold N_HT_497; norm_num
+    | 1 | 4 => change N_HT_495 * (3 * (2 ^ 127 - 1)) ≤ 2 ^ 256; unfold N_HT_495; norm_num
   have hcard : Fintype.card {u : BitVec 256 // decodeWots l u = none} =
       2 ^ 256 - WOTS_GOOD_NUM l := by
     have hadd := card_decode_none_add_some (decodeWots l)
@@ -606,10 +606,43 @@ private theorem pow_one_sub_le_half_pow {A B : ℝ} (hB : 0 < B) (hAB : B < A)
     _ = (((A - B) / A) ^ (6 * m)) ^ K := by rw [pow_mul]
     _ ≤ ((1 : ℝ) / 2) ^ K := pow_le_pow_left₀ (pow_nonneg hrat_pos _) hstep3 K
 
+private theorem pow_one_sub_le_half_pow_tight {A B : ℝ} (hB : 0 < B) (hAB : B < A)
+    {m K N : Nat} (hm : A - B ≤ 112 * (m : ℝ) * B) (hN : 78 * m * K ≤ N) :
+    ((A - B) / A) ^ N ≤ ((1 : ℝ) / 2) ^ K := by
+  have hApos : 0 < A := lt_trans hB hAB
+  have hABpos : 0 < A - B := sub_pos.mpr hAB
+  have hrat_pos : 0 ≤ (A - B) / A := div_nonneg (le_of_lt hABpos) (le_of_lt hApos)
+  have hrat_le1 : (A - B) / A ≤ 1 := (div_le_one hApos).mpr (by linarith)
+  -- Step 1: (A / (A - B))^m = (1 + B/(A - B))^m ≥ 1 + m * B / (A - B) ≥ 113/112
+  have hstep1 : (113 : ℝ) / 112 ≤ (A / (A - B)) ^ m := by
+    have heq : A / (A - B) = 1 + B / (A - B) := by field_simp; ring
+    rw [heq]
+    have hbern := real_bernoulli (B / (A - B)) (div_nonneg (le_of_lt hB) (le_of_lt hABpos)) m
+    have h18 : (1 : ℝ) / 112 ≤ (m : ℝ) * (B / (A - B)) := by
+      rw [← mul_div_assoc, div_le_div_iff₀ (by norm_num) hABpos]
+      linarith
+    linarith
+  -- Step 2: (A / (A - B))^(78 * m) ≥ (113/112)^78 ≥ 2
+  have hstep2 : (2 : ℝ) ≤ (A / (A - B)) ^ (78 * m) := by
+    rw [mul_comm 78 m, pow_mul]
+    have h98 : (2 : ℝ) ≤ ((113 : ℝ) / 112) ^ 78 := by norm_num
+    exact le_trans h98 (pow_le_pow_left₀ (by norm_num) hstep1 78)
+  -- Step 3: ((A - B) / A)^(78 * m) ≤ 1/2
+  have hstep3 : ((A - B) / A) ^ (78 * m) ≤ (1 : ℝ) / 2 := by
+    have hinv : ((A - B) / A) ^ (78 * m) = ((A / (A - B)) ^ (78 * m))⁻¹ := by
+      rw [← inv_pow, inv_div]
+    rw [hinv, one_div]
+    exact inv_anti₀ (by norm_num) hstep2
+  -- Step 4: raise to K and use monotonicity in exponent N ≥ 78 * m * K
+  calc ((A - B) / A) ^ N
+      ≤ ((A - B) / A) ^ (78 * m * K) := pow_le_pow_of_le_one hrat_pos hrat_le1 hN
+    _ = (((A - B) / A) ^ (78 * m)) ^ K := by rw [pow_mul]
+    _ ≤ ((1 : ℝ) / 2) ^ K := pow_le_pow_left₀ (pow_nonneg hrat_pos _) hstep3 K
+
 private theorem fts_fail_bound :
-    ((2 : ENNReal) ^ 256) * failMass decodeHMsg ^ M_FTS ≤ (1 : ENNReal) / 2 ^ 129 := by
+    ((2 : ENNReal) ^ 256) * failMass decodeHMsg ^ M_FTS ≤ (1 : ENNReal) / 2 ^ 131 := by
   have hr : ((2 : ℝ) ^ 256) * ((((2 ^ 98 - HMSG_GOOD_NUM : Nat) : ℝ) / 2 ^ 98) ^ M_FTS) ≤
-      (1 : ℝ) / 2 ^ 129 := by
+      (1 : ℝ) / 2 ^ 131 := by
     have hcast : (((2 ^ 98 - HMSG_GOOD_NUM : Nat) : ℝ)) = (2 : ℝ) ^ 98 - (HMSG_GOOD_NUM : ℝ) := by
       rw [Nat.cast_sub (by unfold HMSG_GOOD_NUM G_NUM WCT_M_A WCT_M_B; norm_num)]
       norm_num
@@ -624,7 +657,7 @@ private theorem fts_fail_bound :
     have h2 : ((2 : ℝ) ^ 256) * ((1 : ℝ) / 2) ^ 390 = (1 : ℝ) / 2 ^ 134 := by
       rw [one_div, inv_pow, show (390 : Nat) = 256 + 134 by norm_num, pow_add]
       field_simp
-    have h3 : (1 : ℝ) / 2 ^ 134 ≤ (1 : ℝ) / 2 ^ 129 := by
+    have h3 : (1 : ℝ) / 2 ^ 134 ≤ (1 : ℝ) / 2 ^ 131 := by
       apply one_div_le_one_div_of_le (by positivity)
       exact pow_le_pow_right₀ (by norm_num) (by norm_num)
     exact le_trans (mul_le_mul_of_nonneg_left hpow (by positivity)) (by rw [h2]; exact h3)
@@ -635,25 +668,25 @@ private theorem fts_fail_bound :
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity),
       ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_div_of_pos (by positivity),
       ENNReal.ofReal_natCast, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
-  have hrhs : ENNReal.ofReal ((1 : ℝ) / 2 ^ 129) = (1 : ENNReal) / 2 ^ 129 := by
+  have hrhs : ENNReal.ofReal ((1 : ℝ) / 2 ^ 131) = (1 : ENNReal) / 2 ^ 131 := by
     rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one,
       ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
   rwa [hlhs, hrhs] at hof
 
-private theorem ht_fail_bound_gen (l eCnt eTgt m K : Nat)
+private theorem ht_fail_bound_gen (l eCnt eTgt m K trials : Nat)
     (hBpos : (0 : ℝ) < (WOTS_GOOD_NUM l : ℝ))
     (hBlt : (WOTS_GOOD_NUM l : ℝ) < (2 : ℝ) ^ 256)
     (hBnat : WOTS_GOOD_NUM l ≤ 2 ^ 256)
-    (hm : (2 : ℝ) ^ 256 - (WOTS_GOOD_NUM l : ℝ) ≤ 8 * (m : ℝ) * (WOTS_GOOD_NUM l : ℝ))
-    (hN : 6 * m * K ≤ M_WOTS) (hK : eCnt + eTgt ≤ K) :
-    ((2 : ENNReal) ^ eCnt) * failMass (decodeWots l) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ eTgt := by
-  have hr : ((2 : ℝ) ^ eCnt) * ((((2 ^ 256 - WOTS_GOOD_NUM l : Nat) : ℝ) / 2 ^ 256) ^ M_WOTS) ≤
+    (hm : (2 : ℝ) ^ 256 - (WOTS_GOOD_NUM l : ℝ) ≤ 112 * (m : ℝ) * (WOTS_GOOD_NUM l : ℝ))
+    (hN : 78 * m * K ≤ trials) (hK : eCnt + eTgt ≤ K) :
+    ((2 : ENNReal) ^ eCnt) * failMass (decodeWots l) ^ trials ≤ (1 : ENNReal) / 2 ^ eTgt := by
+  have hr : ((2 : ℝ) ^ eCnt) * ((((2 ^ 256 - WOTS_GOOD_NUM l : Nat) : ℝ) / 2 ^ 256) ^ trials) ≤
       (1 : ℝ) / 2 ^ eTgt := by
     have hcast : (((2 ^ 256 - WOTS_GOOD_NUM l : Nat) : ℝ)) = (2 : ℝ) ^ 256 - (WOTS_GOOD_NUM l : ℝ) := by
       rw [Nat.cast_sub hBnat]; norm_num
     rw [hcast]
-    have hpow : (((2 : ℝ) ^ 256 - (WOTS_GOOD_NUM l : ℝ)) / (2 : ℝ) ^ 256) ^ M_WOTS ≤ ((1 : ℝ) / 2) ^ K :=
-      pow_one_sub_le_half_pow hBpos hBlt hm hN
+    have hpow : (((2 : ℝ) ^ 256 - (WOTS_GOOD_NUM l : ℝ)) / (2 : ℝ) ^ 256) ^ trials ≤ ((1 : ℝ) / 2) ^ K :=
+      pow_one_sub_le_half_pow_tight hBpos hBlt hm hN
     have h2 : ((2 : ℝ) ^ eCnt) * ((1 : ℝ) / 2) ^ K ≤ (1 : ℝ) / 2 ^ eTgt := by
       rw [one_div, inv_pow, show K = eCnt + (K - eCnt) by omega, pow_add]
       have hsimp : ((2 : ℝ) ^ eCnt) * ((2 : ℝ) ^ eCnt * (2 : ℝ) ^ (K - eCnt))⁻¹ =
@@ -664,8 +697,8 @@ private theorem ht_fail_bound_gen (l eCnt eTgt m K : Nat)
     exact le_trans (mul_le_mul_of_nonneg_left hpow (by positivity)) h2
   have hof := ENNReal.ofReal_le_ofReal hr
   rw [failMass_decodeWots l]
-  have hlhs : ENNReal.ofReal (((2 : ℝ) ^ eCnt) * ((((2 ^ 256 - WOTS_GOOD_NUM l : Nat) : ℝ) / 2 ^ 256) ^ M_WOTS)) =
-      ((2 : ENNReal) ^ eCnt) * (((2 ^ 256 - WOTS_GOOD_NUM l : Nat) : ENNReal) / 2 ^ 256) ^ M_WOTS := by
+  have hlhs : ENNReal.ofReal (((2 : ℝ) ^ eCnt) * ((((2 ^ 256 - WOTS_GOOD_NUM l : Nat) : ℝ) / 2 ^ 256) ^ trials)) =
+      ((2 : ENNReal) ^ eCnt) * (((2 ^ 256 - WOTS_GOOD_NUM l : Nat) : ENNReal) / 2 ^ 256) ^ trials := by
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity),
       ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_div_of_pos (by positivity),
       ENNReal.ofReal_natCast, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
@@ -674,32 +707,59 @@ private theorem ht_fail_bound_gen (l eCnt eTgt m K : Nat)
       ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
   rwa [hlhs, hrhs] at hof
 
-private theorem ht_fail_bound_496 :
-    ((2 : ENNReal) ^ 44) * failMass (decodeWots 0) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ 130 :=
-  ht_fail_bound_gen 0 44 130 7346 174
-    (by unfold WOTS_GOOD_NUM nHt N_HT_496; norm_num)
-    (by unfold WOTS_GOOD_NUM nHt N_HT_496; norm_num)
-    (by unfold WOTS_GOOD_NUM nHt N_HT_496; norm_num)
-    (by unfold WOTS_GOOD_NUM nHt N_HT_496; norm_num)
-    (by unfold M_WOTS; norm_num) (by decide)
-
-private theorem ht_fail_bound_497 :
-    ((2 : ENNReal) ^ 16) * failMass (decodeWots 3) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ 131 :=
-  ht_fail_bound_gen 3 16 131 8074 147
+theorem bip_layer0_bound :
+    ((2 : ENNReal) ^ 43) * failMass (decodeWots 0) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ 134 :=
+  ht_fail_bound_gen 0 43 134 577 177 M_WOTS
     (by unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num)
     (by unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num)
     (by unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num)
     (by unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num)
     (by unfold M_WOTS; norm_num) (by decide)
 
-private theorem ht_fail_bound_495 :
-    ((2 : ENNReal) ^ 8) * failMass (decodeWots 4) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ 131 :=
-  ht_fail_bound_gen 4 8 131 8496 139
+theorem bip_layer1_bound :
+    ((2 : ENNReal) ^ 34) * failMass (decodeWots 1) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ 134 :=
+  ht_fail_bound_gen 1 34 134 607 168 M_WOTS
     (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
     (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
     (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
     (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
     (by unfold M_WOTS; norm_num) (by decide)
+
+theorem bip_layer2_bound :
+    ((2 : ENNReal) ^ 25) * failMass (decodeWots 2) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ 134 :=
+  ht_fail_bound_gen 2 25 134 525 159 M_WOTS
+    (by unfold WOTS_GOOD_NUM nHt N_HT_496; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_496; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_496; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_496; norm_num)
+    (by unfold M_WOTS; norm_num) (by decide)
+
+theorem bip_layer3_bound :
+    ((2 : ENNReal) ^ 16) * failMass (decodeWots 3) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ 134 :=
+  ht_fail_bound_gen 3 16 134 577 150 M_WOTS
+    (by unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num)
+    (by unfold M_WOTS; norm_num) (by decide)
+
+theorem bip_layer4_bound :
+    ((2 : ENNReal) ^ 8) * failMass (decodeWots 4) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ 134 :=
+  ht_fail_bound_gen 4 8 134 607 142 M_WOTS
+    (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
+    (by unfold M_WOTS; norm_num) (by decide)
+
+theorem bip_grid_bound :
+    ((2 : ENNReal) ^ 68) * failMass (decodeWots 1) ^ 9371648 ≤ (1 : ENNReal) / 2 ^ 129 :=
+  ht_fail_bound_gen 1 68 129 607 197 9371648
+    (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
+    (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
+    (by decide) (by decide)
 
 /-- Base exponential-moment factor `z = 2^(16 / BUDGET_SIGN)` for `.sign` compression budgets. -/
 private noncomputable def zSign : ENNReal :=
@@ -711,61 +771,73 @@ private theorem one_le_zSign : 1 ≤ zSign := by
     _ ≤ (2 : ENNReal) ^ ((COMPRESSION_TAIL_PARAMETER : ℝ) / BUDGET_SIGN) :=
         ENNReal.rpow_le_rpow_of_exponent_le (by norm_num) (by unfold COMPRESSION_TAIL_PARAMETER BUDGET_SIGN; positivity)
 
-private theorem zSign_le_ub : zSign ≤ (1000003 : ENNReal) / 1000000 := by
-  have hbase : (2 : ℝ) ≤ ((1000003 : ℝ) / 1000000) ^ (32 * 7314) := by
-    have hb0 : (102194 : ℝ) / 100000 ≤ ((1000003 : ℝ) / 1000000) ^ 7314 := by
-      have heq : (1000003 : ℝ) / 1000000 = 1 + 3 / 1000000 := by norm_num
-      rw [heq]
-      have hbern := real_bernoulli ((3 : ℝ) / 1000000) (by norm_num) 7314
-      exact le_trans (by norm_num : (102194 : ℝ) / 100000 ≤ 1 + (7314 : Nat) * (3 / 1000000)) hbern
-    have hsq1 : (104436 : ℝ) / 100000 ≤ ((102194 : ℝ) / 100000) ^ 2 := by norm_num
-    have hsq2 : (109068 : ℝ) / 100000 ≤ ((104436 : ℝ) / 100000) ^ 2 := by norm_num
-    have hsq3 : (11895 : ℝ) / 10000 ≤ ((109068 : ℝ) / 100000) ^ 2 := by norm_num
-    have hsq4 : (14149 : ℝ) / 10000 ≤ ((11895 : ℝ) / 10000) ^ 2 := by norm_num
-    have hsq5 : (2 : ℝ) ≤ ((14149 : ℝ) / 10000) ^ 2 := by norm_num
-    have hpow32 : (2 : ℝ) ≤ ((102194 : ℝ) / 100000) ^ 32 := by
-      calc (2 : ℝ)
-          ≤ ((14149 : ℝ) / 10000) ^ 2 := hsq5
-        _ ≤ (((11895 : ℝ) / 10000) ^ 2) ^ 2 := pow_le_pow_left₀ (by norm_num) hsq4 2
-        _ ≤ ((((109068 : ℝ) / 100000) ^ 2) ^ 2) ^ 2 :=
-            pow_le_pow_left₀ (by positivity) (pow_le_pow_left₀ (by norm_num) hsq3 2) 2
-        _ ≤ (((((104436 : ℝ) / 100000) ^ 2) ^ 2) ^ 2) ^ 2 :=
-            pow_le_pow_left₀ (by positivity)
-              (pow_le_pow_left₀ (by positivity) (pow_le_pow_left₀ (by norm_num) hsq2 2) 2) 2
-        _ ≤ ((((((102194 : ℝ) / 100000) ^ 2) ^ 2) ^ 2) ^ 2) ^ 2 :=
-            pow_le_pow_left₀ (by positivity)
-              (pow_le_pow_left₀ (by positivity)
-                (pow_le_pow_left₀ (by positivity) (pow_le_pow_left₀ (by norm_num) hsq1 2) 2) 2) 2
-        _ = ((102194 : ℝ) / 100000) ^ 32 := by ring
-    calc (2 : ℝ)
-        ≤ ((102194 : ℝ) / 100000) ^ 32 := hpow32
-      _ ≤ (((1000003 : ℝ) / 1000000) ^ 7314) ^ 32 := pow_le_pow_left₀ (by norm_num) hb0 32
-      _ = ((1000003 : ℝ) / 1000000) ^ (32 * 7314) := by rw [← pow_mul, mul_comm]
-  have hpowB : (2 : ℝ) ^ COMPRESSION_TAIL_PARAMETER ≤ ((1000003 : ℝ) / 1000000) ^ BUDGET_SIGN := by
-    have hexp : 32 * 7314 * COMPRESSION_TAIL_PARAMETER ≤ BUDGET_SIGN := by
+private theorem zSign_le_ub : zSign ≤ (100000297 : ENNReal) / 100000000 := by
+  have hbase : (2 : ℝ) ≤ ((100000297 : ℝ) / 100000000) ^ (4096 * 57) := by
+    let z : ℝ := (100000297 : ℝ) / 100000000
+    have h0 : ((100016929 : ℝ) / 100000000) ≤ z ^ 57 := by
+      norm_num [z]
+    have h1 : ((100033860 : ℝ) / 100000000) ≤ z ^ 114 := by
+      rw [show 114 = 57 * 2 by decide, pow_mul]
+      exact (by norm_num : ((100033860 : ℝ) / 100000000) ≤ ((100016929 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h0 2)
+    have h2 : ((100067731 : ℝ) / 100000000) ≤ z ^ 228 := by
+      rw [show 228 = 114 * 2 by decide, pow_mul]
+      exact (by norm_num : ((100067731 : ℝ) / 100000000) ≤ ((100033860 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h1 2)
+    have h3 : ((100135507 : ℝ) / 100000000) ≤ z ^ 456 := by
+      rw [show 456 = 228 * 2 by decide, pow_mul]
+      exact (by norm_num : ((100135507 : ℝ) / 100000000) ≤ ((100067731 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h2 2)
+    have h4 : ((100271197 : ℝ) / 100000000) ≤ z ^ 912 := by
+      rw [show 912 = 456 * 2 by decide, pow_mul]
+      exact (by norm_num : ((100271197 : ℝ) / 100000000) ≤ ((100135507 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h3 2)
+    have h5 : ((100543129 : ℝ) / 100000000) ≤ z ^ 1824 := by
+      rw [show 1824 = 912 * 2 by decide, pow_mul]
+      exact (by norm_num : ((100543129 : ℝ) / 100000000) ≤ ((100271197 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h4 2)
+    have h6 : ((101089207 : ℝ) / 100000000) ≤ z ^ 3648 := by
+      rw [show 3648 = 1824 * 2 by decide, pow_mul]
+      exact (by norm_num : ((101089207 : ℝ) / 100000000) ≤ ((100543129 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h5 2)
+    have h7 : ((102190277 : ℝ) / 100000000) ≤ z ^ 7296 := by
+      rw [show 7296 = 3648 * 2 by decide, pow_mul]
+      exact (by norm_num : ((102190277 : ℝ) / 100000000) ≤ ((101089207 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h6 2)
+    have h8 : ((104428527 : ℝ) / 100000000) ≤ z ^ 14592 := by
+      rw [show 14592 = 7296 * 2 by decide, pow_mul]
+      exact (by norm_num : ((104428527 : ℝ) / 100000000) ≤ ((102190277 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h7 2)
+    have h9 : ((109053172 : ℝ) / 100000000) ≤ z ^ 29184 := by
+      rw [show 29184 = 14592 * 2 by decide, pow_mul]
+      exact (by norm_num : ((109053172 : ℝ) / 100000000) ≤ ((104428527 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h8 2)
+    have h10 : ((118925943 : ℝ) / 100000000) ≤ z ^ 58368 := by
+      rw [show 58368 = 29184 * 2 by decide, pow_mul]
+      exact (by norm_num : ((118925943 : ℝ) / 100000000) ≤ ((109053172 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h9 2)
+    have h11 : ((141433799 : ℝ) / 100000000) ≤ z ^ 116736 := by
+      rw [show 116736 = 58368 * 2 by decide, pow_mul]
+      exact (by norm_num : ((141433799 : ℝ) / 100000000) ≤ ((118925943 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h10 2)
+    have h12 : ((200000000 : ℝ) / 100000000) ≤ z ^ 233472 := by
+      rw [show 233472 = 116736 * 2 by decide, pow_mul]
+      exact (by norm_num : ((200000000 : ℝ) / 100000000) ≤ ((141433799 : ℝ) / 100000000)^2).trans (pow_le_pow_left₀ (by norm_num) h11 2)
+    simpa only [z,show (200000000:ℝ)/100000000=2 by norm_num] using h12
+  have hpowB : (2 : ℝ) ^ COMPRESSION_TAIL_PARAMETER ≤ ((100000297 : ℝ) / 100000000) ^ BUDGET_SIGN := by
+    have hexp : 4096 * 57 * COMPRESSION_TAIL_PARAMETER ≤ BUDGET_SIGN := by
       unfold COMPRESSION_TAIL_PARAMETER BUDGET_SIGN; norm_num
     calc (2 : ℝ) ^ COMPRESSION_TAIL_PARAMETER
-        ≤ (((1000003 : ℝ) / 1000000) ^ (32 * 7314)) ^ COMPRESSION_TAIL_PARAMETER :=
+        ≤ (((100000297 : ℝ) / 100000000) ^ (4096 * 57)) ^ COMPRESSION_TAIL_PARAMETER :=
           pow_le_pow_left₀ (by norm_num) hbase _
-      _ = ((1000003 : ℝ) / 1000000) ^ (32 * 7314 * COMPRESSION_TAIL_PARAMETER) := by rw [← pow_mul]
-      _ ≤ ((1000003 : ℝ) / 1000000) ^ BUDGET_SIGN := pow_le_pow_right₀ (by norm_num) hexp
-  have hr : (2 : ℝ) ^ ((COMPRESSION_TAIL_PARAMETER : ℝ) / BUDGET_SIGN) ≤ (1000003 : ℝ) / 1000000 := by
+      _ = ((100000297 : ℝ) / 100000000) ^ (4096 * 57 * COMPRESSION_TAIL_PARAMETER) := by rw [← pow_mul]
+      _ ≤ ((100000297 : ℝ) / 100000000) ^ BUDGET_SIGN := pow_le_pow_right₀ (by norm_num) hexp
+  have hr : (2 : ℝ) ^ ((COMPRESSION_TAIL_PARAMETER : ℝ) / BUDGET_SIGN) ≤ (100000297 : ℝ) / 100000000 := by
     have hBpos : (0 : ℝ) < BUDGET_SIGN := by unfold BUDGET_SIGN; norm_num
     have h1 := Real.rpow_le_rpow (by positivity) hpowB (by positivity : (0 : ℝ) ≤ (BUDGET_SIGN : ℝ)⁻¹)
     rw [← Real.rpow_natCast (2 : ℝ), ← Real.rpow_mul (by norm_num),
-        ← Real.rpow_natCast ((1000003 : ℝ) / 1000000), ← Real.rpow_mul (by norm_num),
+        ← Real.rpow_natCast ((100000297 : ℝ) / 100000000), ← Real.rpow_mul (by norm_num),
         mul_inv_cancel₀ (ne_of_gt hBpos), Real.rpow_one, div_eq_mul_inv] at h1
     exact h1
   have hof := ENNReal.ofReal_le_ofReal hr
   rw [← ENNReal.ofReal_rpow_of_pos (by norm_num), ENNReal.ofReal_div_of_pos (by norm_num)] at hof
   simpa [zSign] using hof
 
-private noncomputable def bFts : ENNReal := (1432 : ENNReal) / 1000
+private noncomputable def bFts : ENNReal := (1426 : ENNReal) / 1000
 
 private noncomputable def bHt : Nat → ENNReal
-  | 3 => (12405 : ENNReal) / 10000
-  | 4 => (12562 : ENNReal) / 10000
-  | _ => (12141 : ENNReal) / 10000
+  | 0 | 3 => (12374 : ENNReal) / 10000
+  | 1 | 4 => (12530 : ENNReal) / 10000
+  | _ => (12115 : ENNReal) / 10000
 
 private theorem one_le_bFts : (1 : ENNReal) ≤ bFts := by
   unfold bFts
@@ -789,29 +861,29 @@ private theorem fts_mgf_step :
         ENNReal.div_self (ENNReal.pow_ne_zero (by norm_num) _) (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
   rw [pow_one, h1sub, failMass_decodeHMsg, bFts]
   refine le_trans (mul_le_mul' zSign_le_ub le_rfl) ?_
-  have hr : ((1000003 : ℝ) / 1000000) *
-      ((((2 ^ 98 - HMSG_GOOD_NUM : Nat) : ℝ) / 2 ^ 98) * (1432 / 1000) + (HMSG_GOOD_NUM : ℝ) / 2 ^ 98) ≤
-      1432 / 1000 := by
+  have hr : ((100000297 : ℝ) / 100000000) *
+      ((((2 ^ 98 - HMSG_GOOD_NUM : Nat) : ℝ) / 2 ^ 98) * (1426 / 1000) + (HMSG_GOOD_NUM : ℝ) / 2 ^ 98) ≤
+      1426 / 1000 := by
     rw [Nat.cast_sub hle]; unfold HMSG_GOOD_NUM G_NUM WCT_M_A WCT_M_B; norm_num
   have hof := ENNReal.ofReal_le_ofReal hr
-  have hlhs : ENNReal.ofReal (((1000003 : ℝ) / 1000000) *
-      ((((2 ^ 98 - HMSG_GOOD_NUM : Nat) : ℝ) / 2 ^ 98) * (1432 / 1000) + (HMSG_GOOD_NUM : ℝ) / 2 ^ 98)) =
-      ((1000003 : ENNReal) / 1000000) *
-      ((((2 ^ 98 - HMSG_GOOD_NUM : Nat) : ENNReal) / 2 ^ 98) * (1432 / 1000) + (HMSG_GOOD_NUM : ENNReal) / 2 ^ 98) := by
+  have hlhs : ENNReal.ofReal (((100000297 : ℝ) / 100000000) *
+      ((((2 ^ 98 - HMSG_GOOD_NUM : Nat) : ℝ) / 2 ^ 98) * (1426 / 1000) + (HMSG_GOOD_NUM : ℝ) / 2 ^ 98)) =
+      ((100000297 : ENNReal) / 100000000) *
+      ((((2 ^ 98 - HMSG_GOOD_NUM : Nat) : ENNReal) / 2 ^ 98) * (1426 / 1000) + (HMSG_GOOD_NUM : ENNReal) / 2 ^ 98) := by
     rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_add (by positivity) (by positivity),
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_div_of_pos (by norm_num),
       ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_div_of_pos (by norm_num),
       ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast,
       ENNReal.ofReal_pow (by norm_num)]
     simp only [ENNReal.ofReal_ofNat]
-  have hrhs : ENNReal.ofReal ((1432 : ℝ) / 1000) = (1432 : ENNReal) / 1000 := by
+  have hrhs : ENNReal.ofReal ((1426 : ℝ) / 1000) = (1426 : ENNReal) / 1000 := by
     rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat]
   rwa [hlhs, hrhs] at hof
 
 private theorem ht_mgf_step_gen (l num : Nat)
     (hbEq : bHt l = (num : ENNReal) / 10000)
     (hle : WOTS_GOOD_NUM l ≤ 2 ^ 256)
-    (hr : ((1000003 : ℝ) / 1000000) *
+    (hr : ((100000297 : ℝ) / 100000000) *
       ((((2 ^ 256 - WOTS_GOOD_NUM l : Nat) : ℝ) / 2 ^ 256) * ((num : ℝ) / 10000) +
         (WOTS_GOOD_NUM l : ℝ) / 2 ^ 256) ≤ (num : ℝ) / 10000) :
     zSign ^ 1 * (failMass (decodeWots l) * bHt l + (1 - failMass (decodeWots l))) ≤ bHt l := by
@@ -825,10 +897,10 @@ private theorem ht_mgf_step_gen (l num : Nat)
   rw [pow_one, h1sub, failMass_decodeWots l, hbEq]
   refine le_trans (mul_le_mul' zSign_le_ub le_rfl) ?_
   have hof := ENNReal.ofReal_le_ofReal hr
-  have hlhs : ENNReal.ofReal (((1000003 : ℝ) / 1000000) *
+  have hlhs : ENNReal.ofReal (((100000297 : ℝ) / 100000000) *
       ((((2 ^ 256 - WOTS_GOOD_NUM l : Nat) : ℝ) / 2 ^ 256) * ((num : ℝ) / 10000) +
         (WOTS_GOOD_NUM l : ℝ) / 2 ^ 256)) =
-      ((1000003 : ENNReal) / 1000000) *
+      ((100000297 : ENNReal) / 100000000) *
       ((((2 ^ 256 - WOTS_GOOD_NUM l : Nat) : ENNReal) / 2 ^ 256) * ((num : ENNReal) / 10000) +
         (WOTS_GOOD_NUM l : ENNReal) / 2 ^ 256) := by
     rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_add (by positivity) (by positivity),
@@ -843,27 +915,47 @@ private theorem ht_mgf_step_gen (l num : Nat)
 
 private theorem ht_mgf_step (l : Nat) :
     zSign ^ 1 * (failMass (decodeWots l) * bHt l + (1 - failMass (decodeWots l))) ≤ bHt l := by
-  have h496 : ∀ k, WOTS_GOOD_NUM k = WOTS_GOOD_NUM 0 → bHt k = (12141 : ENNReal) / 10000 →
-      zSign ^ 1 * (failMass (decodeWots k) * bHt k + (1 - failMass (decodeWots k))) ≤ bHt k := by
-    intro k hk hb
-    have hle : WOTS_GOOD_NUM 0 ≤ 2 ^ 256 := by unfold WOTS_GOOD_NUM nHt N_HT_496; norm_num
-    exact ht_mgf_step_gen k 12141 hb (by rw [hk]; exact hle) (by rw [hk, Nat.cast_sub hle]; unfold WOTS_GOOD_NUM nHt N_HT_496; norm_num)
   match l with
-  | 0 | 1 | 2 | _ + 5 => exact h496 _ (by unfold WOTS_GOOD_NUM nHt; rfl) (by unfold bHt; rfl)
+  | 0 =>
+    apply ht_mgf_step_gen _ 12374 (by rfl) (by unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num)
+    unfold WOTS_GOOD_NUM nHt N_HT_497
+    norm_num
+  | 1 =>
+    apply ht_mgf_step_gen _ 12530 (by rfl) (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
+    unfold WOTS_GOOD_NUM nHt N_HT_495
+    norm_num
+  | 2 =>
+    apply ht_mgf_step_gen _ 12115 (by rfl) (by unfold WOTS_GOOD_NUM nHt N_HT_496; norm_num)
+    unfold WOTS_GOOD_NUM nHt N_HT_496
+    norm_num
   | 3 =>
-    have hle : WOTS_GOOD_NUM 3 ≤ 2 ^ 256 := by unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num
-    exact ht_mgf_step_gen 3 12405 (by rfl) hle (by rw [Nat.cast_sub hle]; unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num)
+    apply ht_mgf_step_gen _ 12374 (by rfl) (by unfold WOTS_GOOD_NUM nHt N_HT_497; norm_num)
+    unfold WOTS_GOOD_NUM nHt N_HT_497
+    norm_num
   | 4 =>
-    have hle : WOTS_GOOD_NUM 4 ≤ 2 ^ 256 := by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num
-    exact ht_mgf_step_gen 4 12562 (by rfl) hle (by rw [Nat.cast_sub hle]; unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
+    apply ht_mgf_step_gen _ 12530 (by rfl) (by unfold WOTS_GOOD_NUM nHt N_HT_495; norm_num)
+    unfold WOTS_GOOD_NUM nHt N_HT_495
+    norm_num
+  | n + 5 =>
+    have hn : WOTS_GOOD_NUM (n+5) = N_HT_496 * (3 * (2^127-1)) := rfl
+    apply ht_mgf_step_gen _ 12115 (by rfl) (by rw [hn]; unfold N_HT_496; norm_num)
+    rw [hn]
+    unfold N_HT_496
+    norm_num
 
-private theorem zSign_fixed_le :
-    zSign ^ SIGN_FIXED_BLOCKS ≤ (2 : ENNReal) ^ 14 := by
+private theorem zSign_fixed_le : zSign ^ SIGN_FIXED_BLOCKS ≤ (15700 : ENNReal) := by
   unfold zSign
-  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, ← ENNReal.rpow_natCast (2 : ENNReal) 14]
-  apply ENNReal.rpow_le_rpow_of_exponent_le (by norm_num)
-  unfold COMPRESSION_TAIL_PARAMETER BUDGET_SIGN SIGN_FIXED_BLOCKS
-  norm_num
+  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  have hb : (COMPRESSION_TAIL_PARAMETER:ℝ)/BUDGET_SIGN * SIGN_FIXED_BLOCKS ≤ (223:ℝ)/16 := by
+    norm_num [COMPRESSION_TAIL_PARAMETER,BUDGET_SIGN,SIGN_FIXED_BLOCKS]
+  refine (ENNReal.rpow_le_rpow_of_exponent_le (by norm_num) hb).trans ?_
+  have hr : (2:ℝ)^((223:ℝ)/16) ≤ 15700 := by
+    rw [div_eq_mul_inv, Real.rpow_mul (by norm_num)]
+    apply (Real.rpow_inv_le_iff_of_pos (by positivity) (by norm_num) (by norm_num)).mpr
+    norm_num
+  have he := ENNReal.ofReal_le_ofReal hr
+  rw [← ENNReal.ofReal_rpow_of_pos (by norm_num : (0:ℝ)<2)] at he
+  simpa only [ENNReal.ofReal_ofNat] using he
 
 private noncomputable def htMgfRem : Nat → ENNReal
   | 0 => 1
@@ -877,26 +969,26 @@ private theorem one_le_htMgfRem (rem : Nat) : (1 : ENNReal) ≤ htMgfRem rem := 
     exact one_le_mul_of_one_le_of_one_le (one_le_bHt _) ih
 
 private theorem mgf_factors_le :
-    bFts * htMgfRem D_LAYERS ≤ (2 : ENNReal) ^ 2 := by
+    bFts * htMgfRem D_LAYERS ≤ (104 : ENNReal) / 25 := by
   have hunfold : bFts * htMgfRem D_LAYERS =
-      ((1432 : ENNReal) / 1000) * (((12141 : ENNReal) / 10000) * (((12141 : ENNReal) / 10000) *
-      (((12141 : ENNReal) / 10000) * (((12405 : ENNReal) / 10000) * (((12562 : ENNReal) / 10000) * 1))))) := rfl
+      ((1426 : ENNReal) / 1000) * (((12374 : ENNReal) / 10000) * (((12530 : ENNReal) / 10000) *
+      (((12115 : ENNReal) / 10000) * (((12374 : ENNReal) / 10000) * (((12530 : ENNReal) / 10000) * 1))))) := rfl
   rw [hunfold]
-  have hr : ((1432 : ℝ) / 1000) * (((12141 : ℝ) / 10000) * (((12141 : ℝ) / 10000) *
-      (((12141 : ℝ) / 10000) * (((12405 : ℝ) / 10000) * (((12562 : ℝ) / 10000) * 1))))) ≤ (2 : ℝ) ^ 2 := by
+  have hr : ((1426 : ℝ) / 1000) * (((12374 : ℝ) / 10000) * (((12530 : ℝ) / 10000) *
+      (((12115 : ℝ) / 10000) * (((12374 : ℝ) / 10000) * (((12530 : ℝ) / 10000) * 1))))) ≤ (104 : ℝ) / 25 := by
     norm_num
   have hof := ENNReal.ofReal_le_ofReal hr
-  have hlhs : ENNReal.ofReal (((1432 : ℝ) / 1000) * (((12141 : ℝ) / 10000) * (((12141 : ℝ) / 10000) *
-      (((12141 : ℝ) / 10000) * (((12405 : ℝ) / 10000) * (((12562 : ℝ) / 10000) * 1)))))) =
-      ((1432 : ENNReal) / 1000) * (((12141 : ENNReal) / 10000) * (((12141 : ENNReal) / 10000) *
-      (((12141 : ENNReal) / 10000) * (((12405 : ENNReal) / 10000) * (((12562 : ENNReal) / 10000) * 1))))) := by
+  have hlhs : ENNReal.ofReal (((1426 : ℝ) / 1000) * (((12374 : ℝ) / 10000) * (((12530 : ℝ) / 10000) *
+      (((12115 : ℝ) / 10000) * (((12374 : ℝ) / 10000) * (((12530 : ℝ) / 10000) * 1)))))) =
+      ((1426 : ENNReal) / 1000) * (((12374 : ENNReal) / 10000) * (((12530 : ENNReal) / 10000) *
+      (((12115 : ENNReal) / 10000) * (((12374 : ENNReal) / 10000) * (((12530 : ENNReal) / 10000) * 1))))) := by
     rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_mul (by norm_num),
       ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_mul (by norm_num),
       ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_div_of_pos (by norm_num),
       ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_div_of_pos (by norm_num),
       ENNReal.ofReal_one]
     simp only [ENNReal.ofReal_ofNat]
-  have hrhs : ENNReal.ofReal ((2 : ℝ) ^ 2) = (2 : ENNReal) ^ 2 := by norm_num
+  have hrhs : ENNReal.ofReal ((104 : ℝ) / 25) = (104 : ENNReal) / 25 := by rw [ENNReal.ofReal_div_of_pos (by norm_num)]; norm_num
   rwa [hlhs, hrhs] at hof
 
 /-! ### 6. Query-Tag Invariants for `Scheme` Primitives -/
@@ -1429,14 +1521,29 @@ private theorem mem_Q_ht (idx : HtPos) {c : Nat} (hc : c < M_WOTS) (cr : BitVec 
 
 attribute [local irreducible] Q_fts Q_ht
 
-private theorem failMass_decodeWots_eq_0 {l : Nat} (hl : l < 3) :
-    failMass (decodeWots l) = failMass (decodeWots 0) := by
-  have hht : htV l = htV 0 := by
-    have hcases : l = 0 ∨ l = 1 ∨ l = 2 := by omega
-    rcases hcases with rfl | rfl | rfl <;> rfl
-  have hdec : decodeWots l = decodeWots 0 := by
-    funext a; unfold decodeWots; rw [hht]
-  rw [hdec]
+theorem bip_raw_sum :
+    (∑ idx : HtPos, failMass (decodeWots idx.1.val) ^ M_WOTS) ≤ (1 : ENNReal) / 2 ^ 131 := by
+  rw [Fintype.sum_sigma]
+  have one (l : Fin 5) :
+      (∑ _ : Fin (htRemPosBound l.val), failMass (decodeWots l.val) ^ M_WOTS) =
+        (htRemPosBound l.val : ENNReal) * failMass (decodeWots l.val) ^ M_WOTS := by
+    simp [Finset.sum_const, nsmul_eq_mul]
+  simp_rw [one]
+  rw [Fin.sum_univ_five]
+  have hs := add_le_add (add_le_add (add_le_add (add_le_add bip_layer0_bound bip_layer1_bound)
+    bip_layer2_bound) bip_layer3_bound) bip_layer4_bound
+  have hcast (n : Nat) : ((2^n : Nat) : ENNReal) = (2:ENNReal)^n := by push_cast; rfl
+  change ((2^43:Nat):ENNReal) * _ + ((2^34:Nat):ENNReal) * _ + ((2^25:Nat):ENNReal) * _ +
+    ((2^16:Nat):ENNReal) * _ + ((2^8:Nat):ENNReal) * _ ≤ _
+  simp only [hcast]
+  refine hs.trans ?_
+  have hr : (1:ℝ)/2^134 + 1/2^134 + 1/2^134 + 1/2^134 + 1/2^134 ≤ 1/2^131 := by norm_num
+  have he := ENNReal.ofReal_le_ofReal hr
+  have ofFrac (n : Nat) : ENNReal.ofReal (1 / (2:ℝ)^n) = 1 / (2:ENNReal)^n := by
+    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one,
+      ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+  repeat rw [ENNReal.ofReal_add (by positivity) (by positivity)] at he
+  simpa only [ofFrac] using he
 
 /-- **Completeness**: over a random oracle, all `2^256` messages succeed with probability
 at least `1 - FAILURE = 1 - 2^-128`, for every secret key. -/
@@ -1685,51 +1792,8 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
         rw [ratio_fun_forall (S_ht idx) (fun u => decodeWots idx.1.val u = none),
           hcard_Sht idx, ← failMass_eq_card_subtype]
       simp_rw [hterm]
-      rw [Fintype.sum_sigma]
-      have hlayer : ∀ l : Fin 5,
-          (∑ _ : Fin (htRemPosBound l.val), failMass (decodeWots l.val) ^ M_WOTS) =
-            (htRemPosBound l.val : ENNReal) * failMass (decodeWots l.val) ^ M_WOTS := by
-        intro l; simp [Finset.sum_const, nsmul_eq_mul]
-      simp_rw [hlayer]
-      rw [Fin.sum_univ_five]
-      change (htRemPosBound 0 : ENNReal) * failMass (decodeWots 0) ^ M_WOTS +
-        (htRemPosBound 1 : ENNReal) * failMass (decodeWots 1) ^ M_WOTS +
-        (htRemPosBound 2 : ENNReal) * failMass (decodeWots 2) ^ M_WOTS +
-        (htRemPosBound 3 : ENNReal) * failMass (decodeWots 3) ^ M_WOTS +
-        (htRemPosBound 4 : ENNReal) * failMass (decodeWots 4) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ 129
-      rw [failMass_decodeWots_eq_0 (by decide : 1 < 3), failMass_decodeWots_eq_0 (by decide : 2 < 3)]
-      have h012 : (htRemPosBound 0 : ENNReal) * failMass (decodeWots 0) ^ M_WOTS +
-          (htRemPosBound 1 : ENNReal) * failMass (decodeWots 0) ^ M_WOTS +
-          (htRemPosBound 2 : ENNReal) * failMass (decodeWots 0) ^ M_WOTS ≤
-          ((2 : ENNReal) ^ 44) * failMass (decodeWots 0) ^ M_WOTS := by
-        rw [← add_mul, ← add_mul]
-        refine mul_le_mul' ?_ le_rfl
-        have hnat : htRemPosBound 0 + htRemPosBound 1 + htRemPosBound 2 ≤ 2 ^ 44 := by
-          unfold htRemPosBound; norm_num
-        exact_mod_cast hnat
-      have h3 : (htRemPosBound 3 : ENNReal) * failMass (decodeWots 3) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ 131 := by
-        rw [show (htRemPosBound 3 : ENNReal) = 2 ^ 16 by unfold htRemPosBound; norm_num]
-        exact ht_fail_bound_497
-      have h4 : (htRemPosBound 4 : ENNReal) * failMass (decodeWots 4) ^ M_WOTS ≤ (1 : ENNReal) / 2 ^ 131 := by
-        rw [show (htRemPosBound 4 : ENNReal) = 2 ^ 8 by unfold htRemPosBound; norm_num]
-        exact ht_fail_bound_495
-      have hcomb : (1 : ENNReal) / 2 ^ 130 + (1 : ENNReal) / 2 ^ 131 + (1 : ENNReal) / 2 ^ 131 =
-          (1 : ENNReal) / 2 ^ 129 := by
-        have h131 : (2 : ENNReal) ^ 131 = 2 * 2 ^ 130 := by rw [pow_succ']
-        have h130 : (2 : ENNReal) ^ 130 = 2 * 2 ^ 129 := by rw [pow_succ']
-        rw [add_assoc, ← ENNReal.add_div, one_add_one_eq_two, h131,
-          show (2 : ENNReal) / (2 * 2 ^ 130) = (2 * 1) / (2 * 2 ^ 130) by rw [mul_one],
-          ENNReal.mul_div_mul_left _ _ (by norm_num) (by norm_num),
-          ← ENNReal.add_div, one_add_one_eq_two, h130,
-          show (2 : ENNReal) / (2 * 2 ^ 129) = (2 * 1) / (2 * 2 ^ 129) by rw [mul_one],
-          ENNReal.mul_div_mul_left _ _ (by norm_num) (by norm_num)]
-      calc _ ≤ ((2 : ENNReal) ^ 44) * failMass (decodeWots 0) ^ M_WOTS +
-              (htRemPosBound 3 : ENNReal) * failMass (decodeWots 3) ^ M_WOTS +
-              (htRemPosBound 4 : ENNReal) * failMass (decodeWots 4) ^ M_WOTS :=
-            add_le_add (add_le_add h012 le_rfl) le_rfl
-        _ ≤ (1 : ENNReal) / 2 ^ 130 + (1 : ENNReal) / 2 ^ 131 + (1 : ENNReal) / 2 ^ 131 :=
-            add_le_add (add_le_add ht_fail_bound_496 h3) h4
-        _ = (1 : ENNReal) / 2 ^ 129 := hcomb
+      refine bip_raw_sum.trans (ENNReal.div_le_div_left ?_ _)
+      exact pow_le_pow_right₀ (by norm_num) (by decide : 129 ≤ 131)
     rw [hsum1]
     calc ((2 : ENNReal) ^ 256) * failMass decodeHMsg ^ M_FTS +
           (∑ idx : HtPos,
@@ -1737,7 +1801,7 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
               ∀ x ∈ S_ht idx, decodeWots idx.1.val (ghi x) = none} : ENNReal) /
             (Fintype.card (D_hi → BitVec 256) : ENNReal))
         ≤ (1 : ENNReal) / 2 ^ 129 + (1 : ENNReal) / 2 ^ 129 :=
-          add_le_add fts_fail_bound hsum2
+          add_le_add (fts_fail_bound.trans (ENNReal.div_le_div_left (pow_le_pow_right₀ (by norm_num) (by decide : 129 ≤ 131)) _)) hsum2
       _ = FAILURE := by
           rw [← ENNReal.add_div, one_add_one_eq_two, FAILURE]
           have h129 : (2 : ENNReal) ^ 129 = 2 * 2 ^ 128 := by rw [pow_succ']
@@ -2088,10 +2152,13 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
     _ = zSign ^ SIGN_FIXED_BLOCKS * (bFts * htMgfRem D_LAYERS) := by
         have hsum : 1 + 3260920 = SIGN_FIXED_BLOCKS := by unfold SIGN_FIXED_BLOCKS; norm_num
         rw [← hsum, pow_add]; ac_rfl
-    _ ≤ (2 : ENNReal) ^ 14 * (2 : ENNReal) ^ 2 :=
-        mul_le_mul' zSign_fixed_le mgf_factors_le
-    _ = (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER := by
-        rw [← pow_add]; rfl
+    _ ≤ (15700 : ENNReal) * (104 / 25) := mul_le_mul' zSign_fixed_le mgf_factors_le
+    _ ≤ (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER := by
+      have hr : (15700:ℝ)*(104/25) ≤ 2^16 := by norm_num
+      have he := ENNReal.ofReal_le_ofReal hr
+      rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_div_of_pos (by norm_num),
+        ENNReal.ofReal_pow (by norm_num)] at he
+      simpa only [COMPRESSION_TAIL_PARAMETER, ENNReal.ofReal_ofNat] using he
 
 private theorem evalWithAnswerFn_honest_keygen_comp_aux (sub : Submission)
     (h : Hash) (sk : SecretKey) (msg : Message) (n : Nat)

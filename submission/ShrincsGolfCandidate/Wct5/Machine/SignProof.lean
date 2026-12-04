@@ -17,6 +17,9 @@ Proves the master lockstep simulation theorem `sign_execSim` relating
 
 namespace ShrincsGolfCandidate.Wct5.Machine.SignProof
 
+set_option maxHeartbeats 1800000
+set_option maxRecDepth 10000
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.Wct5
 open ShrincsGolfCandidate.Wct5.Wire
@@ -145,8 +148,8 @@ def signTopCode : List (BitVec 32) := [
   0x05c33423#32, 0x0403be03#32, 0x05c33823#32, 0x0483be03#32, 0x05c33c23#32, 0x06033023#32,
   0x06033423#32, 0x06033823#32, 0x06033c23#32, 0x00000293#32, 0x00030513#32, 0x08000593#32,
   0x00001637#32, 0x20060613#32, 0x00000073#32, 0x00000b13#32, 0x000a8d93#32, 0x00800993#32,
-  0x00300293#32, 0x005b5463#32, 0x00900993#32, 0x1f000c13#32, 0x00300293#32, 0x005b4863#32,
-  0x1f100c13#32, 0x005b0463#32, 0x1ef00c13#32, 0x00100293#32, 0x013292b3#32, 0xfff28293#32,
+  0x00300293#32, 0x005b5463#32, 0x00900993#32, 0x001b1293#32, 0x09200c13#32, 0x005c5c33#32,
+  0x003c7c13#32, 0x1efc0c13#32, 0x00000013#32, 0x00100293#32, 0x013292b3#32, 0xfff28293#32,
   0x005d7a33#32, 0x013d5933#32, 0x00001337#32, 0x000013b7#32, 0x20038393#32, 0x01233423#32,
   0x0003be03#32, 0x01c33823#32, 0x0083be03#32, 0x01c33c23#32, 0x0103be03#32, 0x03c33023#32,
   0x0183be03#32, 0x03c33423#32, 0x02033823#32, 0x02033c23#32, 0x00400493#32, 0x008b1293#32,
@@ -160,7 +163,7 @@ def signTopCode : List (BitVec 32) := [
   0x008ede93#32, 0x003e4f03#32, 0x01df6f33#32, 0x01ee01a3#32, 0x00000413#32, 0x000b0493#32,
   0x000d8a93#32, 0x000b8893#32, 0x36c000ef#32, 0x014d8d93#32, 0x013d8db3#32, 0x00c00313#32,
   0x00300293#32, 0x005b4463#32, 0x00b00313#32, 0x006b8bb3#32, 0x00090d13#32, 0x001b0b13#32,
-  0x00500293#32, 0xe85b48e3#32, 0x00100293#32, 0x00000513#32, 0x00000073#32
+  0x00500293#32, 0xe85b48e3#32, 0x00100293#32, 0x00000513#32, 0x7100006f#32
 ]
 
 set_option maxRecDepth 8000 in
@@ -3331,50 +3334,24 @@ private theorem signHt_loop (skSeed r : BitVec 128) (ctrFts : Nat)
         s2b.getReg .x24 = BitVec.ofNat 64 (htV l) ∧
         RegsPreserved [.x5, .x24] s2 s2b ∧
         (∀ a, s2b.getMem a = s.getMem a) := by
-      by_cases hl3 : l < 3
-      · have hv496 : htV l = 496 := by interval_cases l <;> rfl
-        have hpc2a : s2a.pc = SG_PC_sht_v_ok := by
-          simp only [s2a, SymState.toState_pc, sgSymHtV0.res, E.eval, CmpOp.eval, hs2_22, hslt3, hl3,
-            decide_true, ↓reduceIte]
-          decide
-        exact ⟨0, s2a, by omega, Steps.refl _, hpc2a,
-          by simp [s2a, sgSymHtV0.res, RegFile.get, E.eval, hv496], hregs2a, hmem2a⟩
-      · have hpc2a : s2a.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 168) := by
-          simp only [s2a, SymState.toState_pc, sgSymHtV0.res, E.eval, CmpOp.eval, hs2_22, hslt3, hl3,
-            decide_false, Bool.false_eq_true, ↓reduceIte]
-          exact bv_reloc_pc0 SG_PC_sht_h_ok 0xc#64
-        have hstV1 : Steps signImage s2a 2 2 _ := symRun_reloc sgSymHtV1 sgIndepHtV1 hsubV1 s2a hpc2a trivial
-        set s2b := sgSymHtV1.res.st.toState s2a
-          (sgSymHtV1.res.pc.eval s2a + (0x1000#64 + BitVec.ofNat 64 (4 * 168) - 0x1000#64))
-        have hregs2b : RegsPreserved [.x24] s2a s2b := SymState.regsPreserved sgPresHtV1 s2a _
-        have hmem2b : ∀ a, s2b.getMem a = s.getMem a := fun a =>
-          (SymState.memEq_of_nil sgMemNilHtV1 s2a _ a).trans (hmem2a a)
-        have hs2a_5 : s2a.getReg .x5 = 3#64 := by simp [s2a, sgSymHtV0.res, RegFile.get, E.eval]
-        have hs2a_22 : s2a.getReg .x22 = BitVec.ofNat 64 l := by rw [hregs2a .x22 (by decide), hs2_22]
-        by_cases hleq3 : l = 3
-        · have hv497 : htV l = 497 := by subst hleq3; rfl
-          have hpc2b : s2b.pc = SG_PC_sht_v_ok := by
-            simp only [s2b, SymState.toState_pc, sgSymHtV1.res, E.eval, CmpOp.eval, hs2a_5, hs2a_22, hleq3,
-              show (BitVec.ofNat 64 3 == 3#64) = true by decide, ↓reduceIte]
-            decide
-          exact ⟨2, s2b, by omega, hstV1, hpc2b,
-            by simp [s2b, sgSymHtV1.res, RegFile.get, E.eval, hv497],
-            hregs2a.trans hregs2b (fun _ h => h) (by decide), hmem2b⟩
-        · have hleq4 : l = 4 := by unfold D_LAYERS at hllt; omega
-          have hv495 : htV l = 495 := by subst hleq4; rfl
-          have hpc2b : s2b.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 170) := by
-            simp only [s2b, SymState.toState_pc, sgSymHtV1.res, E.eval, CmpOp.eval, hs2a_5, hs2a_22, hleq4,
-              show (BitVec.ofNat 64 4 == 3#64) = false by decide, Bool.false_eq_true, ↓reduceIte]
-            exact bv_reloc_pc 0x1000#64 (BitVec.ofNat 64 (4 * 168)) 8#64
-          have hstV2 : Steps signImage s2b 1 1 _ := symRun_reloc sgSymHtV2 sgIndepHtV2 hsubV2 s2b hpc2b trivial
-          set s2c := sgSymHtV2.res.st.toState s2b
-            (sgSymHtV2.res.pc.eval s2b + (0x1000#64 + BitVec.ofNat 64 (4 * 170) - 0x1000#64))
-          refine ⟨3, s2c, le_rfl, Steps.of_eq (hstV1.trans hstV2) rfl rfl, ?_, ?_,
-            (hregs2a.trans hregs2b (fun _ h => h) (by decide)).trans (SymState.regsPreserved sgPresHtV2 s2b _)
-              (fun _ h => h) (by decide),
-            fun a => (SymState.memEq_of_nil sgMemNilHtV2 s2b _ a).trans (hmem2b a)⟩
-          · simp only [s2c, SymState.toState_pc, sgSymHtV2.res, E.eval]; decide
-          · simp [s2c, sgSymHtV2.res, RegFile.get, E.eval, hv495]
+      have hp2a : s2a.pc = 0x12a0#64 := by rfl
+      have hV1 := symRun_reloc sgSymHtV1 sgIndepHtV1 hsubV1 s2a hp2a trivial
+      let s2b := sgSymHtV1.res.st.toState s2a
+        (sgSymHtV1.res.pc.eval s2a + (0x1000#64 + BitVec.ofNat 64 (4 * 168) - 0x1000#64))
+      have hp2b : s2b.pc = 0x12a8#64 := by rfl
+      have hV2 := symRun_reloc sgSymHtV2 sgIndepHtV2 hsubV2 s2b hp2b trivial
+      let s2c := sgSymHtV2.res.st.toState s2b
+        (sgSymHtV2.res.pc.eval s2b + (0x1000#64 + BitVec.ofNat 64 (4 * 170) - 0x1000#64))
+      have hfB : RegsPreserved [.x24] s2a s2b := SymState.regsPreserved sgPresHtV1 s2a _
+      have hfC : RegsPreserved [.x24] s2b s2c := SymState.regsPreserved sgPresHtV2 s2b _
+      refine ⟨3,s2c,by decide,hV1.trans hV2,rfl,?_,
+        hregs2a.trans (hfB.trans hfC (fun _ h => h) (fun _ h => h)) (fun _ h => h) (by decide),
+        fun a => (SymState.memEq_of_nil sgMemNilHtV2 s2b _ a).trans
+          ((SymState.memEq_of_nil sgMemNilHtV1 s2a _ a).trans (hmem2a a))⟩
+      change ((146#64 >>> ((s2.getReg .x22 <<< 1).toNat % 64)) &&& 3#64) + 495#64 = _
+      rw [hs2_22]
+      have hl5 : l < 5 := hllt
+      interval_cases l <;> decide
     obtain ⟨kV, s2b, hkV, hstV1, hpc2b, hs2b_24, hregs2b, hmem2b⟩ := hStepV
     have hregs_s_s2b : RegsPreserved [.x5, .x19, .x24] s s2b := hregs2.trans hregs2b (by decide) (by decide)
     -- 2. sgBlkHtSetup (27 steps): leaf, tree, HBUF[8..64), x9=packHWotsBase, x8=0, x25=M_WOTS
@@ -3768,10 +3745,10 @@ private theorem sign_simRun_aux (sk : SecretKey) (msg : Message) (s₀ : Machine
     (hzero₀ : ∀ a : Word, 80 ≤ a.toNat → s₀.getMem a = 0#64) :
     SimRun signImage s₀ (signIdeal (sk, msg)) SIGN_MAX_STEPS
       (fun t idealOut cost =>
-        fetch signImage t = some (.base .ECALL) ∧
+        (if t.getReg .x10 = 0#64 then t.pc = 0x1400#64 else fetch signImage t = some (.base .ECALL)) ∧
         t.getReg .x5 = 1#64 ∧
         (if t.getReg .x10 = 0#64 then some (readBuffer t LAYOUT_SIG S_BYTES) else none) = idealOut ∧
-        cost.cycles + 1 < CYCLE_LIMIT) := by
+        cost.cycles + 1000 < CYCLE_LIMIT) := by
   have hsubPrfPre : CodeAt signImage 0x1000#64 sgBlkPrfPre := by
     simpa [sgBlkPrfPre] using CodeAt.sub codeAt_signTop 0 21 (by rw [signTopCode_len]; decide)
   have hsubPrfPost : CodeAt signImage (0x1000#64 + BitVec.ofNat 64 (4 * 22)) sgBlkPrfPost :=
@@ -3785,7 +3762,6 @@ private theorem sign_simRun_aux (sk : SecretKey) (msg : Message) (s₀ : Machine
     CodeAt.sub codeAt_signTop 254 2 (by rw [signTopCode_len]; decide)
   have hecallPrf_code : signTopCode[21]? = some 0x00000073#32 := rfl
   have hjal_bwc1_code : signTopCode[62]? = some 0x390000ef#32 := rfl
-  have hecallOk_code  : signTopCode[256]? = some 0x00000073#32 := rfl
   -- ===== Phase 1: PRF_msg(skPrf, msg) -> HOUT =====
   have hstPrfPre : Steps signImage s₀ 21 21 _ :=
     symRun_reloc sgSymPrfPre sgIndepPrfPre hsubPrfPre s₀ hpc₀ trivial
@@ -3856,7 +3832,7 @@ private theorem sign_simRun_aux (sk : SecretKey) (msg : Message) (s₀ : Machine
   refine (SimRun.bind hPrfRun
     (m₂ := 10400000000)
     (P₂ := fun _ _ _ (t : MachineState) (idealOut : Option (Bytes S_BYTES)) (c : ExecCost) =>
-      fetch signImage t = some (.base .ECALL) ∧
+      (if t.getReg .x10 = 0#64 then t.pc = 0x1400#64 else fetch signImage t = some (.base .ECALL)) ∧
       t.getReg .x5 = 1#64 ∧
       (if t.getReg .x10 = 0#64 then some (readBuffer t LAYOUT_SIG S_BYTES) else none) = idealOut ∧
       c.cycles ≤ 26000000000)
@@ -3966,7 +3942,7 @@ private theorem sign_simRun_aux (sk : SecretKey) (msg : Message) (s₀ : Machine
     refine (SimRun.bind hHMsgRun
       (m₂ := 8800000000)
       (P₂ := fun _ _ _ (t : MachineState) (idealOut : Option (Bytes S_BYTES)) (c : ExecCost) =>
-        fetch signImage t = some (.base .ECALL) ∧
+        (if t.getReg .x10 = 0#64 then t.pc = 0x1400#64 else fetch signImage t = some (.base .ECALL)) ∧
         t.getReg .x5 = 1#64 ∧
         (if t.getReg .x10 = 0#64 then some (readBuffer t LAYOUT_SIG S_BYTES) else none) = idealOut ∧
         c.cycles ≤ 20000000000)
@@ -3975,7 +3951,7 @@ private theorem sign_simRun_aux (sk : SecretKey) (msg : Message) (s₀ : Machine
       | none =>
         refine (signFail_simRun s5 hmatch5).conseq (m₂ := 8800000000) (by omega) ?_
         rintro t res c ⟨rfl, hf, hx5, hx10, rfl⟩ _
-        exact ⟨hf, hx5, by simp [hx10], by dsimp; omega⟩
+        exact ⟨by simpa [hx10] using hf, hx5, by simp [hx10], by dsimp; omega⟩
       | some fpair =>
         rcases fpair with ⟨ctrFts, posBv, coords⟩
         rcases hmatch5 with ⟨mAns, hctrFts_lt, hposBv, hcoords, hpc5, hsp5, hs5_8, hlow5, hdig5⟩
@@ -4157,7 +4133,7 @@ private theorem sign_simRun_aux (sk : SecretKey) (msg : Message) (s₀ : Machine
             SimRun.bind hHtRun
               (m₂ := 2)
               (P₂ := fun _ _ _ (t : MachineState) (idealOut : Option (Bytes S_BYTES)) (c : ExecCost) =>
-                fetch signImage t = some (.base .ECALL) ∧
+                (if t.getReg .x10 = 0#64 then t.pc = 0x1400#64 else fetch signImage t = some (.base .ECALL)) ∧
                 t.getReg .x5 = 1#64 ∧
                 (if t.getReg .x10 = 0#64 then some (readBuffer t LAYOUT_SIG S_BYTES) else none) = idealOut ∧
                 c.cycles ≤ 2)
@@ -4166,7 +4142,7 @@ private theorem sign_simRun_aux (sk : SecretKey) (msg : Message) (s₀ : Machine
               | none =>
                 refine (signFail_simRun s11 hmatch11).conseq (m₂ := 2) le_rfl ?_
                 rintro t res c ⟨rfl, hf, hx5, hx10, rfl⟩ _
-                exact ⟨hf, hx5, by simp [hx10], by dsimp; omega⟩
+                exact ⟨by simpa [hx10] using hf, hx5, by simp [hx10], by dsimp; omega⟩
               | some htPair =>
                 rcases htPair with ⟨allNodes, htAuthHi, htChainHi, ctrsHt⟩
                 rcases hmatch11 with ⟨hpc11, hsig11, hlenCtrs, hctrBits11⟩
@@ -4251,7 +4227,7 @@ private theorem sign_simRun_aux (sk : SecretKey) (msg : Message) (s₀ : Machine
                     exact hctrBits11 l b hb
                 refine (SimRun.of_steps_val (some (encodeSig p)) hstOk).conseq le_rfl ?_
                 rintro t res c ⟨rfl, rfl, rfl⟩ _
-                refine ⟨by rw [top_fetch_eq 256 _ hecallOk_code s12 hpc12, decode_ecall],
+                refine ⟨by simpa [s12, sgSymOk.res, RegFile.get, E.eval] using hpc12,
                   by simp [s12, sgSymOk.res, RegFile.get, E.eval],
                   by rw [show s12.getReg .x10 = 0#64 by simp [s12, sgSymOk.res, RegFile.get, E.eval]]; simp [hrb],
                   by dsimp; omega⟩)))).conseq
@@ -4282,104 +4258,18 @@ private theorem sign_simRun_aux (sk : SecretKey) (msg : Message) (s₀ : Machine
   omega
 
 /-- Master `SimRun` for the complete `sign` program from `initialState` to the HALT `ecall`. -/
-private theorem sign_simRun (input : Input submission.sizes .sign) :
+theorem sign_simRun_core (input : Input submission.sizes .sign) :
     SimRun signImage (initialState submission .sign input) (signIdeal input) SIGN_MAX_STEPS
       (fun t idealOut cost =>
-        fetch signImage t = some (.base .ECALL) ∧
+        (if t.getReg .x10 = 0#64 then t.pc = 0x1400#64 else fetch signImage t = some (.base .ECALL)) ∧
         t.getReg .x5 = 1#64 ∧
         (if t.getReg .x10 = 0#64 then some (readBuffer t LAYOUT_SIG S_BYTES) else none) = idealOut ∧
-        cost.cycles + 1 < CYCLE_LIMIT) := by
+        cost.cycles + 1000 < CYCLE_LIMIT) := by
   rcases input with ⟨sk, msg⟩
   exact sign_simRun_aux sk msg (initialState submission .sign (sk, msg))
     (initialState_sign_pc sk msg) (initialState_sign_sp sk msg)
     (initialState_sign_skPrf sk msg) (initialState_sign_skSeed sk msg)
     (initialState_sign_msg sk msg) (initialState_sign_zero sk msg)
 
-/-- Master exact lockstep simulation theorem for `signImage` under `CYCLE_LIMIT` fuel. -/
-theorem sign_execSim (input : Input submission.sizes .sign) :
-    ExecSim (fun e idealOut blks _calls =>
-      (if e.exit = .success then some (readBuffer e.state LAYOUT_SIG S_BYTES) else none) = idealOut ∧
-      e.compressions = blks ∧
-      e.cycles < CYCLE_LIMIT)
-      (Riscv.execute signImage CYCLE_LIMIT (initialState submission .sign input))
-      (signIdeal input) := by
-  refine (sign_simRun input).halt (by unfold SIGN_MAX_STEPS CYCLE_LIMIT; omega) ?_
-  intro t idealOut c ⟨hf, hx5, hout, hcy⟩ _
-  refine ⟨hf, hx5, ?_, rfl, hcy⟩
-  by_cases h0 : t.getReg .x10 = 0#64
-  · simpa [h0] using hout
-  · simpa [h0] using hout
-
-/-! ### Free-Submission `Submission.run` Bridges (Avoids Kernel Unfolding of `CYCLE_LIMIT`) -/
-
-private theorem evalWithAnswerFn_run_sign_output (h : Hash) (sub : Submission)
-    (input : Input sub.sizes .sign) :
-    let e := evalWithAnswerFn h (Riscv.execute (sub.image .sign) CYCLE_LIMIT (initialState sub .sign input))
-    (evalWithAnswerFn h (sub.run .sign input)).output =
-      if e.exit = .success then some (readOutput sub.sizes sub.layout .sign e.state) else none := by
-  unfold Submission.run
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-
-private theorem evalWithAnswerFn_run_sign_compressions (h : Hash) (sub : Submission)
-    (input : Input sub.sizes .sign) :
-    (evalWithAnswerFn h (sub.run .sign input)).compressions =
-      (evalWithAnswerFn h (Riscv.execute (sub.image .sign) CYCLE_LIMIT (initialState sub .sign input))).compressions := by
-  unfold Submission.run
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-
-private theorem evalWithAnswerFn_run_sign_cycles (h : Hash) (sub : Submission)
-    (input : Input sub.sizes .sign) :
-    (evalWithAnswerFn h (sub.run .sign input)).cycles =
-      (evalWithAnswerFn h (Riscv.execute (sub.image .sign) CYCLE_LIMIT (initialState sub .sign input))).cycles := by
-  unfold Submission.run
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-
-private theorem calls_run_sign (h : Hash) (sub : Submission) (input : Input sub.sizes .sign) :
-    calls h (sub.run .sign input) =
-      calls h (Riscv.execute (sub.image .sign) CYCLE_LIMIT (initialState sub .sign input)) := by
-  unfold Submission.run
-  rw [calls_bind, calls_pure, Nat.add_zero]
-
-private theorem calls_eq_hashCalls {α : Type} (h : Hash) (p : OracleComp HashSpec α) :
-    calls h p = hashCalls h p := rfl
-
-private theorem readOutput_sign_eq (s : MachineState) :
-    readOutput submission.sizes submission.layout .sign s = readBuffer s LAYOUT_SIG S_BYTES := rfl
-
-private theorem calls_ideal_sign (h : Hash) (input : Input submission.sizes .sign) :
-    calls h (idealProgram .sign input) = hashCalls h (signIdeal input) :=
-  calls_eq_hashCalls h (signIdeal input)
-
-/-! ### Exported `Certificate` Signing Requirements -/
-
-theorem sign_output (h : Hash) (input : Input submission.sizes .sign) :
-    (evalWithAnswerFn h (submission.run .sign input)).output =
-      evalWithAnswerFn h (signIdeal input) := by
-  obtain ⟨hout, _, _⟩ := (sign_execSim input).eval h
-  have himg : submission.image .sign = signImage := rfl
-  rw [evalWithAnswerFn_run_sign_output h submission input, himg, readOutput_sign_eq]
-  exact hout
-
-theorem sign_compressions (h : Hash) (input : Input submission.sizes .sign) :
-    (evalWithAnswerFn h (submission.run .sign input)).compressions =
-      compBlocks h (signIdeal input) := by
-  obtain ⟨_, hcomp, _⟩ := (sign_execSim input).eval h
-  have himg : submission.image .sign = signImage := rfl
-  rw [evalWithAnswerFn_run_sign_compressions h submission input, himg]
-  exact hcomp
-
-theorem sign_calls (h : Hash) (input : Input submission.sizes .sign) :
-    calls h (idealProgram .sign input) ≤ calls h (submission.run .sign input) := by
-  rw [calls_ideal_sign, calls_run_sign h submission input]
-  have himg : submission.image .sign = signImage := rfl
-  rw [himg, calls_eq_hashCalls]
-  exact le_of_eq ((sign_execSim input).hashCalls_eq h).symm
-
-theorem sign_termination (h : Hash) (input : Input submission.sizes .sign) :
-    (evalWithAnswerFn h (submission.run .sign input)).cycles < CYCLE_LIMIT := by
-  obtain ⟨_, _, hcyc⟩ := (sign_execSim input).eval h
-  have himg : submission.image .sign = signImage := rfl
-  rw [evalWithAnswerFn_run_sign_cycles h submission input, himg]
-  exact hcyc
 
 end ShrincsGolfCandidate.Wct5.Machine.SignProof

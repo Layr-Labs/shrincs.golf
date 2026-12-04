@@ -636,8 +636,8 @@ def N_HT_497 : Nat := 3512227287259390318774421016290220
 def N_HT_495 : Nat := 3337745810764185896478120524915520
 
 def nHt : Nat → Nat
-  | 0 => N_HT_496
-  | 1 => N_HT_496
+  | 0 => N_HT_497
+  | 1 => N_HT_495
   | 2 => N_HT_496
   | 3 => N_HT_497
   | 4 => N_HT_495
@@ -811,8 +811,8 @@ theorem card_validWots (l : Nat) :
     (Finset.univ.filter fun v : WotsDigits => wotsSum v = htV l ∧ wotsOddCount v ≤ WOTS_MAX_OC).card =
       nHt l := by
   match l with
-  | 0 => exact (card_validWots_val 496 (by decide)).trans countValidWotsFast_496
-  | 1 => exact (card_validWots_val 496 (by decide)).trans countValidWotsFast_496
+  | 0 => exact (card_validWots_val 497 (by decide)).trans countValidWotsFast_497
+  | 1 => exact (card_validWots_val 495 (by decide)).trans countValidWotsFast_495
   | 2 => exact (card_validWots_val 496 (by decide)).trans countValidWotsFast_496
   | 3 => exact (card_validWots_val 497 (by decide)).trans countValidWotsFast_497
   | 4 => exact (card_validWots_val 495 (by decide)).trans countValidWotsFast_495

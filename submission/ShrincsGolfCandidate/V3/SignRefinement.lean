@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.V3.Selective2940SignHalt
 import ShrincsGolfCandidate.V3.SignFtsRefinement
 import ShrincsGolfCandidate.V3.SignTailRefinement
 import ShrincsGolfCandidate.V3.SignBgsStage
@@ -33,12 +32,12 @@ private theorem Requirement.of_matches {p : Requirement} {s : MachineState}
 /-- Hash calls require the length loaded two instructions before the ECALL. Halt calls
 require the selector loaded two instructions before their ECALL. -/
 private def requirement (pc : Word) : Requirement :=
-  if pc ∈ ([0x104c, 0x1050, 0x10f0, 0x10f4, 0x1540, 0x1544, 0x161c, 0x1620,
-      0x1698, 0x169c, 0x1844, 0x1848, 0x1900, 0x1904, 0x1a5c, 0x1a60,
-      0x1ce8, 0x1cec, 0x1df8, 0x1dfc, 0x1ebc, 0x1ec0, 0x206c, 0x2070] : List Word)
+  if pc ∈ ([0x105c, 0x1060, 0x111c, 0x1120, 0x1520, 0x1524, 0x1620, 0x1624,
+      0x16bc, 0x16c0, 0x1888, 0x188c, 0x1964, 0x1968, 0x1b24, 0x1b28,
+      0x1ec0, 0x1ec4, 0x2028, 0x202c, 0x2100, 0x2104, 0x22dc, 0x22e0] : List Word)
     then .equals .x11 64
-  else if pc ∈ ([0x1f80, 0x1f84] : List Word) then .equals .x11 384
-  else if pc ∈ ([0x126c, 0x1270, 0x1278, 0x127c] : List Word) then .equals .x5 1
+  else if pc ∈ ([0x21e8, 0x21ec] : List Word) then .equals .x11 384
+  else if pc ∈ ([0x1244, 0x1248, 0x1250, 0x1254] : List Word) then .equals .x5 1
   else .any
 
 private def literalWrite : Micro → Option (Reg × Word)
@@ -294,129 +293,153 @@ structure SignatureNodes (s : MachineState) (sig : Spec.Sig) : Prop where
 
 theorem SignatureNodes.node {s : MachineState} {sig : Spec.Sig}
     (hs : SignatureNodes s sig) (i : Fin 182) :
-    MemNode s (128 + 16 * i.val) (Spec.sigNode sig i) := by
-  unfold Spec.sigNode
-  split
-  · rename_i hz
-    rw [hz]
+    MemNode s (128 + 16 * i.val) (preSigNode sig i) := by
+  have hi := i.isLt
+  have chainSlot {j : Fin 140} (hj : Spec.chainNodeIdx j = i) (n : Node129)
+      (hnd : Spec.sigNode sig (Spec.chainNodeIdx j) = Spec.chainSlotNode sig j n)
+      (hm : MemNode s (128 + 16 * i.val) (node129To128 n)) :
+      MemNode s (128 + 16 * i.val) (preSigNode sig i) := by
+    rw [← hj, preSigNode_chainSlot sig j n hnd, hj]
+    exact hm
+  by_cases hz : i.val = 0
+  · have hp : preSigNode sig i = sig.rand := by
+      simp [preSigNode, Spec.sigNode, hz]
+    rw [hp, hz]
     exact hs.rand
-  · rename_i hz
-    split
-    · rename_i ht
+  · by_cases h1 : i.val < 5
+    · have hp : preSigNode sig i = sig.uPath ⟨i.val - 1, by omega⟩ := by
+        simp [preSigNode, Spec.sigNode, hz, h1]
       let k : Fin 4 := ⟨i.val - 1, by omega⟩
       have ha : 128 + 16 * i.val = 144 + 16 * k.val := by dsimp [k]; omega
-      rw [ha]
+      rw [hp, ha]
       exact hs.top k
-    · rename_i ht
-      split
-      · rename_i hb
-        dsimp only
+    · by_cases h2 : i.val < 54
+      · let j : Fin 140 := ⟨i.val - 5, by omega⟩
+        have hj : Spec.chainNodeIdx j = i := by
+          apply Fin.ext
+          dsimp [Spec.chainNodeIdx, j]
+          split_ifs <;> simp <;> omega
         let ri : Fin 7 := ⟨(i.val - 5) / 7, by omega⟩
-        split
-        · rename_i hg
-          have ha : 128 + 16 * i.val = 208 + 112 * ri.val := by dsimp [ri]; omega
-          rw [ha]
-          exact hs.guard6 ri
-        · rename_i he
-          let j : Fin 6 := ⟨(i.val - 5) % 7 - 1, by omega⟩
-          have ha : 128 + 16 * i.val = 224 + 112 * ri.val + 16 * j.val := by
-            dsimp [ri, j]
-            omega
-          rw [ha]
-          exact hs.edges6 ri j
-      · rename_i hb
-        split
-        · rename_i hb7
-          dsimp only
-          split
-          · rename_i h0
-            rw [show 128 + 16 * i.val = 992 by omega]
-            exact hs.guard5
-          · rename_i hk
-            let j : Fin 5 := ⟨i.val - 54 - 1, by omega⟩
-            rw [show 128 + 16 * i.val = 1008 + 16 * j.val by dsimp [j]; omega]
-            exact hs.edges5 j
-        · rename_i hb7
-          split
-          · rename_i hl
-            dsimp only
-            split
-            · rename_i hw
-              let j : Fin 21 := ⟨i.val - 60, hw⟩
-              have ha : 128 + 16 * i.val = 128 + htSigOff 0 + 16 * j.val := by
-                change 128 + 16 * i.val = 128 + 960 + 16 * (i.val - 60)
-                omega
-              rw [ha]
-              exact hs.wots 0 j
-            · rename_i hauth
-              let j : Fin 9 := ⟨i.val - 60 - 21, by omega⟩
-              have ha : 128 + 16 * i.val = 128 + htSigOff 0 + 16 * htL 0 + 16 * j.val := by
-                change 128 + 16 * i.val = 128 + 960 + 16 * 21 + 16 * (i.val - 60 - 21)
-                omega
-              rw [ha]
-              exact hs.auth 0 j
-          · rename_i hl
-            split
-            · rename_i hl
-              dsimp only
-              split
-              · rename_i hw
-                let j : Fin 22 := ⟨i.val - 90, hw⟩
-                have ha : 128 + 16 * i.val = 128 + htSigOff 1 + 16 * j.val := by
-                  change 128 + 16 * i.val = 128 + 1440 + 16 * (i.val - 90)
-                  omega
-                rw [ha]
-                exact hs.wots 1 j
-              · rename_i hauth
-                let j : Fin 10 := ⟨i.val - 90 - 22, by omega⟩
-                have ha : 128 + 16 * i.val = 128 + htSigOff 1 + 16 * htL 1 + 16 * j.val := by
-                  change 128 + 16 * i.val = 128 + 1440 + 16 * 22 + 16 * (i.val - 90 - 22)
-                  omega
-                rw [ha]
-                exact hs.auth 1 j
-            · rename_i hl
-              split
-              · rename_i hl
-                dsimp only
-                split
-                · rename_i hw
-                  let j : Fin 20 := ⟨i.val - 122, hw⟩
-                  have ha : 128 + 16 * i.val = 128 + htSigOff 2 + 16 * j.val := by
-                    change 128 + 16 * i.val = 128 + 1952 + 16 * (i.val - 122)
-                    omega
-                  rw [ha]
-                  exact hs.wots 2 j
-                · rename_i hauth
-                  let j : Fin 9 := ⟨i.val - 122 - 20, by omega⟩
-                  have ha : 128 + 16 * i.val = 128 + htSigOff 2 + 16 * htL 2 + 16 * j.val := by
-                    change 128 + 16 * i.val = 128 + 1952 + 16 * 20 + 16 * (i.val - 122 - 20)
-                    omega
-                  rw [ha]
-                  exact hs.auth 2 j
-              · rename_i hl
-                have hi := i.isLt
-                dsimp only
-                split
-                · rename_i hw
-                  let j : Fin 22 := ⟨i.val - 151, hw⟩
-                  have ha : 128 + 16 * i.val = 128 + htSigOff 3 + 16 * j.val := by
-                    change 128 + 16 * i.val = 128 + 2416 + 16 * (i.val - 151)
-                    omega
-                  rw [ha]
-                  exact hs.wots 3 j
-                · rename_i hauth
-                  let j : Fin 9 := ⟨i.val - 151 - 22, by omega⟩
-                  have ha : 128 + 16 * i.val = 128 + htSigOff 3 + 16 * htL 3 + 16 * j.val := by
-                    change 128 + 16 * i.val = 128 + 2416 + 16 * 22 + 16 * (i.val - 151 - 22)
-                    omega
-                  rw [ha]
-                  exact hs.auth 3 j
+        let slot := (i.val - 5) % 7
+        let nd := if slot = 0 then (sig.bgs6 ri).guard else (sig.bgs6 ri).edges ⟨slot - 1, by omega⟩
+        have hnd : Spec.sigNode sig (Spec.chainNodeIdx j) = Spec.chainSlotNode sig j nd := by
+          rw [hj]; simp [Spec.sigNode, hz, h1, h2, ri, slot, nd]; rfl
+        refine chainSlot hj nd hnd ?_
+        by_cases hg : slot = 0
+        · have ha : 128 + 16 * i.val = 208 + 112 * ri.val := by dsimp [ri, slot] at *; omega
+          rw [ha]; dsimp [nd]; rw [if_pos hg]; exact hs.guard6 ri
+        · let e : Fin 6 := ⟨slot - 1, by omega⟩
+          have ha : 128 + 16 * i.val = 224 + 112 * ri.val + 16 * e.val := by
+            dsimp [ri, slot, e] at *; omega
+          rw [ha]; dsimp [nd]; rw [if_neg hg]; exact hs.edges6 ri e
+      · by_cases h2b : i.val < 60
+        · let j : Fin 140 := ⟨i.val - 5, by omega⟩
+          have hj : Spec.chainNodeIdx j = i := by
+            apply Fin.ext
+            dsimp [Spec.chainNodeIdx, j]
+            split_ifs <;> simp <;> omega
+          let slot := i.val - 54
+          let nd := if slot = 0 then sig.bgs7.guard else sig.bgs7.edges ⟨slot - 1, by omega⟩
+          have hnd : Spec.sigNode sig (Spec.chainNodeIdx j) = Spec.chainSlotNode sig j nd := by
+            rw [hj]; simp [Spec.sigNode, hz, h1, h2, h2b, slot, nd]; rfl
+          refine chainSlot hj nd hnd ?_
+          by_cases h0 : slot = 0
+          · have ha : 128 + 16 * i.val = 992 := by dsimp [slot] at *; omega
+            rw [ha]; dsimp [nd]; rw [if_pos h0]; exact hs.guard5
+          · let e : Fin 5 := ⟨slot - 1, by omega⟩
+            have ha : 128 + 16 * i.val = 1008 + 16 * e.val := by dsimp [slot, e] at *; omega
+            rw [ha]; dsimp [nd]; rw [if_neg h0]; exact hs.edges5 e
+        · by_cases h3 : i.val < 90
+          · by_cases hw : i.val - 60 < 21
+            · let j : Fin 140 := ⟨i.val - 5, by omega⟩
+              have hj : Spec.chainNodeIdx j = i := by
+                apply Fin.ext
+                dsimp [Spec.chainNodeIdx, j]
+                split_ifs <;> simp <;> omega
+              let k : Fin 21 := ⟨i.val - 60, hw⟩
+              have hnd : Spec.sigNode sig (Spec.chainNodeIdx j) = Spec.chainSlotNode sig j ((sig.ht 0).wots k) := by
+                rw [hj]; simp [Spec.sigNode, hz, h1, h2, h2b, h3, hw, j, k]; rfl
+              refine chainSlot hj ((sig.ht 0).wots k) hnd ?_
+              have ha : 128 + 16 * i.val = 128 + htSigOff 0 + 16 * k.val := by
+                change 128 + 16 * i.val = 128 + 960 + 16 * (i.val - 60); omega
+              rw [ha]; exact hs.wots 0 k
+            · let k : Fin 9 := ⟨i.val - 60 - 21, by omega⟩
+              have hp : preSigNode sig i = (sig.ht 0).auth k := by
+                simp [preSigNode, Spec.sigNode, hz, h1, h2, h2b, h3, hw,
+                  show ¬ (i.val < 81) by omega, k]; rfl
+              have ha : 128 + 16 * i.val = 128 + htSigOff 0 + 16 * htL 0 + 16 * k.val := by
+                change 128 + 16 * i.val = 128 + 960 + 16 * 21 + 16 * (i.val - 60 - 21); omega
+              rw [hp, ha]; exact hs.auth 0 k
+          · by_cases h4 : i.val < 122
+            · by_cases hw : i.val - 90 < 22
+              · let j : Fin 140 := ⟨i.val - 14, by omega⟩
+                have hj : Spec.chainNodeIdx j = i := by
+                  apply Fin.ext
+                  dsimp [Spec.chainNodeIdx, j]
+                  split_ifs <;> simp <;> omega
+                let k : Fin 22 := ⟨i.val - 90, hw⟩
+                have hnd : Spec.sigNode sig (Spec.chainNodeIdx j) = Spec.chainSlotNode sig j ((sig.ht 1).wots k) := by
+                  rw [hj]; simp [Spec.sigNode, hz, h1, h2, h2b, h3, h4, hw, j, k]; rfl
+                refine chainSlot hj ((sig.ht 1).wots k) hnd ?_
+                have ha : 128 + 16 * i.val = 128 + htSigOff 1 + 16 * k.val := by
+                  change 128 + 16 * i.val = 128 + 1440 + 16 * (i.val - 90); omega
+                rw [ha]; exact hs.wots 1 k
+              · let k : Fin 10 := ⟨i.val - 90 - 22, by omega⟩
+                have hp : preSigNode sig i = (sig.ht 1).auth k := by
+                  simp [preSigNode, Spec.sigNode, hz, h1, h2, h2b, h3, h4, hw,
+                    show ¬ (i.val < 81) by omega, show ¬ (i.val < 112) by omega, k]; rfl
+                have ha : 128 + 16 * i.val = 128 + htSigOff 1 + 16 * htL 1 + 16 * k.val := by
+                  change 128 + 16 * i.val = 128 + 1440 + 16 * 22 + 16 * (i.val - 90 - 22); omega
+                rw [hp, ha]; exact hs.auth 1 k
+            · by_cases h5 : i.val < 151
+              · by_cases hw : i.val - 122 < 20
+                · let j : Fin 140 := ⟨i.val - 24, by omega⟩
+                  have hj : Spec.chainNodeIdx j = i := by
+                    apply Fin.ext
+                    dsimp [Spec.chainNodeIdx, j]
+                    split_ifs <;> simp <;> omega
+                  let k : Fin 20 := ⟨i.val - 122, hw⟩
+                  have hnd : Spec.sigNode sig (Spec.chainNodeIdx j) = Spec.chainSlotNode sig j ((sig.ht 2).wots k) := by
+                    rw [hj]; simp [Spec.sigNode, hz, h1, h2, h2b, h3, h4, h5, hw, j, k]; rfl
+                  refine chainSlot hj ((sig.ht 2).wots k) hnd ?_
+                  have ha : 128 + 16 * i.val = 128 + htSigOff 2 + 16 * k.val := by
+                    change 128 + 16 * i.val = 128 + 1952 + 16 * (i.val - 122); omega
+                  rw [ha]; exact hs.wots 2 k
+                · let k : Fin 9 := ⟨i.val - 122 - 20, by omega⟩
+                  have hp : preSigNode sig i = (sig.ht 2).auth k := by
+                    simp [preSigNode, Spec.sigNode, hz, h1, h2, h2b, h3, h4, h5, hw,
+                      show ¬ (i.val < 81) by omega, show ¬ (i.val < 112) by omega,
+                      show ¬ (i.val < 142) by omega, k]; rfl
+                  have ha : 128 + 16 * i.val = 128 + htSigOff 2 + 16 * htL 2 + 16 * k.val := by
+                    change 128 + 16 * i.val = 128 + 1952 + 16 * 20 + 16 * (i.val - 122 - 20); omega
+                  rw [hp, ha]; exact hs.auth 2 k
+              · by_cases hw : i.val - 151 < 22
+                · let j : Fin 140 := ⟨i.val - 33, by omega⟩
+                  have hj : Spec.chainNodeIdx j = i := by
+                    apply Fin.ext
+                    dsimp [Spec.chainNodeIdx, j]
+                    split_ifs <;> simp <;> omega
+                  let k : Fin 22 := ⟨i.val - 151, hw⟩
+                  have hnd : Spec.sigNode sig (Spec.chainNodeIdx j) = Spec.chainSlotNode sig j ((sig.ht 3).wots k) := by
+                    rw [hj]; simp [Spec.sigNode, hz, h1, h2, h2b, h3, h4, h5, hw, j, k]; rfl
+                  refine chainSlot hj ((sig.ht 3).wots k) hnd ?_
+                  have ha : 128 + 16 * i.val = 128 + htSigOff 3 + 16 * k.val := by
+                    change 128 + 16 * i.val = 128 + 2416 + 16 * (i.val - 151); omega
+                  rw [ha]; exact hs.wots 3 k
+                · let k : Fin 9 := ⟨i.val - 151 - 22, by omega⟩
+                  have hp : preSigNode sig i = (sig.ht 3).auth k := by
+                    simp [preSigNode, Spec.sigNode, hz, h1, h2, h2b, h3, h4, h5, hw,
+                      show ¬ (i.val < 81) by omega, show ¬ (i.val < 112) by omega,
+                      show ¬ (i.val < 142) by omega, show ¬ (i.val < 173) by omega, k]; rfl
+                  have ha : 128 + 16 * i.val = 128 + htSigOff 3 + 16 * htL 3 + 16 * k.val := by
+                    change 128 + 16 * i.val = 128 + 2416 + 16 * 22 + 16 * (i.val - 151 - 22); omega
+                  rw [hp, ha]; exact hs.auth 3 k
 
 private def signMachine (sk : SecretKey) (msg : Message) : OracleComp HashSpec Execution :=
   execute Images.signImage CYCLE_LIMIT (initialState Images.submission .sign (sk, msg))
 
-private def signResult (e : Execution) : RunResult (Bytes 2940) :=
-  ⟨if e.exit = .success then some (readBuffer e.state 128 2940) else none, e.cycles, e.compressions⟩
+private def signResult (e : Execution) : RunResult (Bytes 2935) :=
+  ⟨if e.exit = .success then some (readBuffer e.state 128 2935) else none, e.cycles, e.compressions⟩
 
 private theorem signRun_eval (h : Hash) (sk : SecretKey) (msg : Message) :
     evalWithAnswerFn h (Images.submission.run .sign (sk, msg)) =
@@ -432,46 +455,40 @@ private theorem signRun_calls (h : Hash) (sk : SecretKey) (msg : Message) :
   rw [Spec.hashCalls_bind, Spec.hashCalls_pure, Nat.add_zero]
   rfl
 
-/-- Close a certified successful prefix by packing the counters and executing HALT. -/
+/-- Close a certified successful prefix by packing the tail and executing HALT. -/
 theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : Spec.Sig)
     {s : MachineState} {c : Cost}
     (hprefix : Segment h (initialState Images.submission .sign (sk, msg)) s c)
-    (hp : s.pc = 0x1c28) (hn : SignatureNodes s sig) (hc : TailFields s sig)
+    (hp : s.pc = 0x2370) (hout : s.getReg .x3 = 0x2200)
+    (hn : SignatureNodes s sig) (ht : SigTrits s sig) (hc : TailFields s sig)
     (hs : Spec.v3SignStructF h sk msg = some sig)
-    (hfuel : c.steps + 79 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 106 < CYCLE_LIMIT)
+    (hfuel : c.steps + 2957 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 3377 < CYCLE_LIMIT)
     (hcomp : c.blocks ≤ Spec.signCompBoundF h sk msg)
     (hcalls : Spec.signCallsF h sk msg ≤ c.calls) :
     let program := Images.submission.run .sign (sk, msg)
     let result := evalWithAnswerFn h program
-    result.output = (Spec.v3SignStructF h sk msg).map (fun p => Selective2940.compact (Spec.encodeSig p)) ∧
+    result.output = (Spec.v3SignStructF h sk msg).map Spec.encodeSig ∧
       result.compressions ≤ Spec.signCompBoundF h sk msg ∧
       Spec.signCallsF h sk msg ≤ Spec.hashCalls h program ∧ result.cycles < CYCLE_LIMIT := by
   dsimp only
-  obtain ⟨hpack, hp', htail, hframe⟩ := packTail_steps hp hc
-  let t := packTail.res.toState s
-  have hslots (i : Fin 182) : MemNode t (128 + 16 * i.val) (Spec.sigNode sig i) := by
-    have hi := i.isLt
-    have hb : 128 + 16 * i.val + 8 < 3040 := by omega
-    exact hframe.node (hb.trans (by decide)) (by omega) (by omega) (hn.node i)
-  have hsig := SignWire.readShortSignature t sig hslots htail
-  let cost := c.add ⟨73, 100, 0, 0⟩
+  obtain ⟨t, htail, hp', hsig⟩ := signTail_readSignature hp hout hn.node ht hc
+  let cost := c.add ⟨2954, 3374, 0, 0⟩
   have hseg : Segment h (initialState Images.submission .sign (sk, msg)) t cost :=
-    hprefix.trans (Segment.ordinary h hpack)
-  let fuel := CYCLE_LIMIT - (cost.steps + 6)
-  have he : CYCLE_LIMIT = (fuel + 6) + cost.steps := by
+    hprefix.trans (Segment.ordinary h htail)
+  let fuel := CYCLE_LIMIT - (cost.steps + 3)
+  have he : CYCLE_LIMIT = (fuel + 3) + cost.steps := by
     dsimp only [fuel, cost, Cost.add]
     omega
-  have hev := hseg.eval (fuel + 6)
-  have hca := hseg.calls (fuel + 6)
-  rw [← he, Selective2940SignHalt.execute hp' (show t.getReg .x21 = 3040 from rfl) fuel] at hev hca
+  have hev := hseg.eval (fuel + 3)
+  have hca := hseg.calls (fuel + 3)
+  rw [← he, signHalt_exec hp' fuel] at hev hca
   have hresult : evalWithAnswerFn h (signMachine sk msg) =
-      ⟨.success, Selective2940SignHalt.state t, c.cycles + 106, c.blocks⟩ := by
+      ⟨.success, signHalt.res.toState t, c.cycles + 3377, c.blocks⟩ := by
     simpa only [signMachine, evalWithAnswerFn_pure, Execution.charge, cost, Cost.add,
       Nat.add_assoc, Nat.add_zero, Nat.reduceAdd] using hev
   have hcount : Spec.hashCalls h (signMachine sk msg) = c.calls := by
     simpa only [signMachine, Spec.hashCalls_pure, cost, Cost.add, Nat.add_zero] using hca
-  have houtput : readBuffer (Selective2940SignHalt.state t) 128 2940 = Selective2940.compact (Spec.encodeSig sig) :=
-    (Selective2940SignHalt.buffer t).trans (congrArg Selective2940.compact hsig)
+  have houtput : readBuffer (signHalt.res.toState t) 128 2935 = Spec.encodeSig sig := hsig
   rw [signRun_eval, signRun_calls, hresult, hcount, hs]
   exact ⟨congrArg some houtput, hcomp, hcalls, hcycles⟩
 
@@ -494,7 +511,7 @@ theorem sign_refines_of_fts_failure (h : Hash) (sk : SecretKey) (msg : Message)
     (hfail : Spec.findFtsCtrF h (signRand h sk msg) msg = none) :
     let program := Images.submission.run .sign (sk, msg)
     let result := evalWithAnswerFn h program
-    result.output = (Spec.v3SignStructF h sk msg).map (fun p => Selective2940.compact (Spec.encodeSig p)) ∧
+    result.output = (Spec.v3SignStructF h sk msg).map Spec.encodeSig ∧
       result.compressions = Spec.signCompBoundF h sk msg ∧
       Spec.signCallsF h sk msg = Spec.hashCalls h program ∧ result.cycles < CYCLE_LIMIT := by
   dsimp only
@@ -505,9 +522,9 @@ theorem sign_refines_of_fts_failure (h : Hash) (sk : SecretKey) (msg : Message)
   obtain ⟨s, hs, hready, _, _⟩ := signEntry h sk msg
   obtain ⟨t, c, ht, hc, _, hend⟩ := ftsGrind h r msg s hready
   change c.Fits (40 * tries) (169 * tries) tries tries at hc
-  change match Spec.findFtsCtrF h r msg with | none => t.pc = 0x1140 | some _ => _ at hend
+  change match Spec.findFtsCtrF h r msg with | none => t.pc = 0x116c | some _ => _ at hend
   rw [hfail] at hend
-  let cost := (⟨43, 172, 1, 1⟩ : Cost).add c
+  let cost := (⟨53, 182, 1, 1⟩ : Cost).add c
   have hseg : Segment h (initialState Images.submission .sign (sk, msg)) t cost := hs.trans ht
   have hsteps : cost.steps + 4 ≤ CYCLE_LIMIT := by
     have := hc.1
@@ -529,7 +546,7 @@ theorem sign_refines_of_fts_failure (h : Hash) (sk : SecretKey) (msg : Message)
     simpa only [signMachine, evalWithAnswerFn_pure, Execution.charge, Nat.add_zero] using heval
   have hcount : Spec.hashCalls h (signMachine sk msg) = cost.calls := by
     simpa only [signMachine, Spec.hashCalls_pure, Nat.add_zero] using hcalls
-  have hf : Spec.findFtsCtrF h (saltNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))) msg = none := hfail
+  have hf : Spec.findFtsCtrF h (loNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))) msg = none := hfail
   have hspec : Spec.v3SignStructF h sk msg = none := by
     simp only [Spec.v3SignStructF, hf]
     rfl
@@ -552,24 +569,18 @@ attribute [local irreducible] Spec.findCtrAux Spec.findCtrSteps Spec.findFtsCtrF
 private def signature (h : Hash) (seed r : Node) (d : HMsgDecoded) (ctr : Nat)
     (layers : (l : Fin 4) → Spec.HtLayerSig l) : Spec.Sig :=
   ⟨r, Spec.bgsSignUPathF h seed (BitVec.ofNat 64 d.treeIdx.val) d.uIdx.val,
-    signedRound6 h seed d, signedRound5 h seed d, layers, BitVec.ofNat 25 ctr⟩
+    signedRound6 h seed d, signedRound5 h seed d, layers, BitVec.ofNat BGS_CTR_STORED_BITS (ctr / 8), true⟩
 
-private theorem ftsCounterWord (ctr : Nat) (hc : ctr ≤ BGS_GM) :
-    (BitVec.ofNat 25 ctr).setWidth 64 = BitVec.ofNat 64 ctr := by
-  have h : ctr < 2 ^ 25 := hc.trans_lt (by decide)
-  apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
-
-shrincs_block htFailureJump := pathRun {} Images.signImage 0x1274 2 0x1d68 SymState.init
+shrincs_block htFailureJump := pathRun {} Images.signImage 0x124c 2 0x1f6c SymState.init
 
 private theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s : MachineState} {c : Cost}
-    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1d68)
+    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1f6c)
     (hs : Spec.v3SignStructF h sk msg = none) (hcomp : c.blocks ≤ Spec.signCompBoundF h sk msg)
     (hcall : Spec.signCallsF h sk msg ≤ c.calls) (hsteps : c.steps + 4 ≤ CYCLE_LIMIT)
     (hcycle : c.cycles + 4 < CYCLE_LIMIT) :
     let program := Images.submission.run .sign (sk, msg)
     let result := evalWithAnswerFn h program
-    result.output = (Spec.v3SignStructF h sk msg).map (fun p => Selective2940.compact (Spec.encodeSig p)) ∧
+    result.output = (Spec.v3SignStructF h sk msg).map Spec.encodeSig ∧
       result.compressions ≤ Spec.signCompBoundF h sk msg ∧
       Spec.signCallsF h sk msg ≤ Spec.hashCalls h program ∧ result.cycles < CYCLE_LIMIT := by
   let t := htFailureJump.res.toState s
@@ -580,7 +591,7 @@ private theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s :
     omega
   have hev := (hseg.trans hj).eval (fuel + 3)
   have hca := (hseg.trans hj).calls (fuel + 3)
-  rw [← he, signFail_exec (show t.pc = 0x1274 from rfl) fuel] at hev hca
+  rw [← he, signFail_exec (show t.pc = 0x124c from rfl) fuel] at hev hca
   have hresult : evalWithAnswerFn h (signMachine sk msg) =
       ⟨.failure, signFail.res.toState t, c.cycles + 4, c.blocks⟩ := by
     simpa only [signMachine, evalWithAnswerFn_pure, Execution.charge, Cost.add, Nat.add_assoc,
@@ -597,7 +608,7 @@ private theorem deterministicBlocks :
 private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
     let program := Images.submission.run .sign (sk, msg)
     let result := evalWithAnswerFn h program
-    result.output = (Spec.v3SignStructF h sk msg).map (fun p => Selective2940.compact (Spec.encodeSig p)) ∧
+    result.output = (Spec.v3SignStructF h sk msg).map Spec.encodeSig ∧
       result.compressions ≤ Spec.signCompBoundF h sk msg ∧
       Spec.signCallsF h sk msg ≤ Spec.hashCalls h program ∧ result.cycles < CYCLE_LIMIT := by
   let r := signRand h sk msg
@@ -611,26 +622,18 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
     let root := Spec.bgsRootF h seed (BitVec.ofNat 64 d.treeIdx.val)
     let tries := Spec.findCtrSteps (fun ctr => hmsgAccept (h (reqHMsg ctr r msg))) (BGS_GM + 1) 0
     have htry : tries ≤ 33554432 := findCtrSteps_le _ _ _
-    obtain ⟨s0, h0, hready, hR, hK, hM⟩ := signEntry h sk msg
+    obtain ⟨s0, h0, hready, hR, hK, _⟩ := signEntry h sk msg
     obtain ⟨s1, c1, h1, hc1, hf1, he1⟩ := ftsGrind h r msg s0 hready
     rw [hFound] at he1
     have hseed : MemNode s1 0 seed := hf1.node (by decide) (by decide) (by decide) hK
     have hr : MemNode s1 128 r := hf1.node (by decide) (by decide) (by decide) hR
-    have hmask : MemWord s1 0x2408 0 := (hf1 0x2408 (by decide) (by decide)).trans (hM ⟨0, by decide⟩)
-    have hmasks (l : Fin 4) : MemWord s1 (0x2410 + 8 * l.val) 0 := by
-      have hh := l.isLt
-      have ha : 0x2410 + 8 * l.val < 0x2430 := by omega
-      exact (hf1 _ (ha.trans (by decide)) (by omega)).trans (by
-        have hmem := hM ⟨l.val + 1, by omega⟩
-        rw [show 0x2408 + 8 * (l.val + 1) = 0x2410 + 8 * l.val by omega] at hmem
-        exact hmem)
-    obtain ⟨s2, c2, h2, hc2, hbgs⟩ := bgsStage h s1 r seed msg ctr he1 hseed hr hmask hmasks
+    obtain ⟨s2, c2, h2, hc2, hbgs⟩ := bgsStage h s1 r seed msg ctr he1 hseed hr
     have hstart : HtLayerInput 0 (BitVec.ofNat 64 d.treeIdx.val) seed root s2 :=
       ⟨hbgs.pc, hbgs.layer, hbgs.address, hbgs.inputBase, hbgs.outputBase, hbgs.seedMem, hbgs.root⟩
-    obtain ⟨s3, c3, h3, hs3, hy3, hb3, hq3, hf3, he3⟩ := htPath h s2 d.treeIdx seed root hstart hbgs.wotsTop
-    let cost := (((⟨43, 172, 1, 1⟩ : Cost).add c1).add c2).add c3
+    obtain ⟨s3, c3, h3, hs3, hy3, hb3, hq3, hf3, he3⟩ := htPath h s2 d.treeIdx seed root hstart
+    let cost := (((⟨53, 182, 1, 1⟩ : Cost).add c1).add c2).add c3
     have hseg : Segment h (initialState Images.submission .sign (sk, msg)) s3 cost := ((h0.trans h1).trans h2).trans h3
-    have hFound' : Spec.findFtsCtrF h (saltNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))) msg = some ctr := hFound
+    have hFound' : Spec.findFtsCtrF h (loNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))) msg = some ctr := hFound
     have hspec : Spec.v3SignStructF h sk msg =
         (htPathResult h seed root d.treeIdx.val).map (signature h seed r d ctr) := by
       simp only [Spec.v3SignStructF, hFound', Bind.bind, Option.bind]
@@ -657,14 +660,15 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
       have hf : c1.calls = tries := hc1.2.2.2
       have hb : c2.calls = 759551 := hc2.2.2.2
       dsimp only [cost, Cost.add]
-      rw [hf, hb, hq3, signCallsF_of_fts h sk msg ctr hFound'] <;> exact le_rfl
-    have hsteps : cost.steps + 79 ≤ CYCLE_LIMIT := by
+      rw [hf, hb, hq3, signCallsF_of_fts h sk msg ctr hFound']
+      exact le_rfl
+    have hsteps : cost.steps + 2957 ≤ CYCLE_LIMIT := by
       have h1' : c1.steps ≤ 40 * tries := hc1.1
       have h2' := hc2.1
       unfold CYCLE_LIMIT
       dsimp only [cost, Cost.add]
       omega
-    have hcycles : cost.cycles + 106 < CYCLE_LIMIT := by
+    have hcycles : cost.cycles + 3377 < CYCLE_LIMIT := by
       have h1' : c1.cycles ≤ 169 * tries := hc1.2.1
       have h2' := hc2.2.1
       unfold CYCLE_LIMIT
@@ -677,7 +681,7 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
     | some layers =>
       rw [hout] at he3 hspec
       let sig := signature h seed r d ctr layers
-      obtain ⟨hsig, hlayers⟩ := he3
+      obtain ⟨hsig, h3, hlayers⟩ := he3
       have keep {a : Nat} {n : Node} (ha : a + 8 < 1088) (hm : MemNode s2 a n) : MemNode s3 a n :=
         hf3.node (ha.trans (by decide)) (by unfold htPathWrites; omega) (by unfold htPathWrites; omega) hm
       have nodes : SignatureNodes s3 sig := by
@@ -691,20 +695,70 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
           exact keep (by have := i.isLt; have := j.isLt; omega) (hbgs.edges6 i j)
         · intro j
           exact keep (by have := j.isLt; omega) (hbgs.edges5 j)
+      have trits : SigTrits s3 sig := by
+        intro j
+        have hj := j.isLt
+        by_cases h55 : j.val < 55
+        · have hb := (hf3 (tritArrayAddr j.val)
+            (by unfold tritArrayAddr; omega) (by unfold tritArrayAddr htPathWrites; omega)).trans
+            (hbgs.bgsTrits ⟨j.val, h55⟩)
+          have heq := bgsChainTrit_eq_sigChainTrit h seed d sig rfl rfl ⟨j.val, h55⟩
+          change MemTrit s3 j.val (bgsChainTrit h seed d ⟨j.val, h55⟩) at hb
+          rwa [heq] at hb
+        · by_cases h76 : j.val < 76
+          · have hlt : j.val - 55 < htL 0 := by change j.val - 55 < 21; omega
+            have hmem := (hlayers 0).trits (j.val - 55) hlt
+            have hadd : htTritBase 0 + (j.val - 55) = j.val := by change 55 + (j.val - 55) = j.val; omega
+            have htr : Spec.sigChainTrit sig j =
+                ((layers 0).wots ⟨j.val - 55, hlt⟩).2.2 := by
+              unfold Spec.sigChainTrit
+              rw [dif_neg (by omega), dif_neg h55, dif_pos h76]
+              rfl
+            rw [htr]
+            simpa only [hadd, dif_pos hlt] using hmem
+          · by_cases h98 : j.val < 98
+            · have hlt : j.val - 76 < htL 1 := by change j.val - 76 < 22; omega
+              have hmem := (hlayers 1).trits (j.val - 76) hlt
+              have hadd : htTritBase 1 + (j.val - 76) = j.val := by change 76 + (j.val - 76) = j.val; omega
+              have htr : Spec.sigChainTrit sig j =
+                  ((layers 1).wots ⟨j.val - 76, hlt⟩).2.2 := by
+                unfold Spec.sigChainTrit
+                rw [dif_neg (by omega), dif_neg h55, dif_neg h76, dif_pos h98]
+                rfl
+              rw [htr]
+              simpa only [hadd, dif_pos hlt] using hmem
+            · by_cases h118 : j.val < 118
+              · have hlt : j.val - 98 < htL 2 := by change j.val - 98 < 20; omega
+                have hmem := (hlayers 2).trits (j.val - 98) hlt
+                have hadd : htTritBase 2 + (j.val - 98) = j.val := by change 98 + (j.val - 98) = j.val; omega
+                have htr : Spec.sigChainTrit sig j =
+                    ((layers 2).wots ⟨j.val - 98, hlt⟩).2.2 := by
+                  unfold Spec.sigChainTrit
+                  rw [dif_neg (by omega), dif_neg h55, dif_neg h76, dif_neg h98, dif_pos h118]
+                  rfl
+                rw [htr]
+                simpa only [hadd, dif_pos hlt] using hmem
+              · have hlt : j.val - 118 < htL 3 := by change j.val - 118 < 22; omega
+                have hmem := (hlayers 3).trits (j.val - 118) hlt
+                have hadd : htTritBase 3 + (j.val - 118) = j.val := by change 118 + (j.val - 118) = j.val; omega
+                have htr : Spec.sigChainTrit sig j =
+                    ((layers 3).wots ⟨j.val - 118, hlt⟩).2.2 := by
+                  unfold Spec.sigChainTrit
+                  rw [dif_neg (by omega), dif_neg h55, dif_neg h76, dif_neg h98, dif_neg h118]
+                  rfl
+                rw [htr]
+                simpa only [hadd, dif_pos hlt] using hmem
       have fields : TailFields s3 sig := by
-        refine ⟨?_, ?_, fun l => (hlayers l).top, fun l => (hlayers l).counter⟩
-        · have hh := (hf3 0x2400 (by decide) (by decide)).trans hbgs.counter
-          change MemWord s3 0x2400 ((BitVec.ofNat 25 ctr).setWidth 64)
-          rw [ftsCounterWord ctr he1.withinLimit]
-          exact hh
-        · have hh := (hf3 0x2408 (by decide) (by decide)).trans hbgs.mask
-          rw [← bgsRoundsMask_encode h seed d sig rfl rfl]
-          exact hh
-      exact finishSavedSignature h sk msg sig hseg hsig nodes fields hspec (by omega) (by omega) hcomp hcalls
+        refine ⟨?_, fun l => (hlayers l).counter⟩
+        have hh := (hf3 0x2400 (by decide) (by decide)).trans hbgs.counter
+        change MemWord s3 0x2400 ((BitVec.ofNat BGS_CTR_STORED_BITS (ctr / 8)).setWidth 64)
+        rw [grpCounterWord_fts ctr he1.withinLimit]
+        exact hh
+      exact finishSavedSignature h sk msg sig hseg hsig h3 nodes trits fields hspec (by omega) (by omega) hcomp hcalls
 
 theorem sign_output (h : Hash) (sk : SecretKey) (msg : Message) :
     (evalWithAnswerFn h (Images.submission.run .sign (sk, msg))).output =
-      (Spec.v3SignStructF h sk msg).map (fun p => Selective2940.compact (Spec.encodeSig p)) :=
+      (Spec.v3SignStructF h sk msg).map Spec.encodeSig :=
   (signRefines h sk msg).1
 
 theorem sign_compressions (h : Hash) (sk : SecretKey) (msg : Message) :

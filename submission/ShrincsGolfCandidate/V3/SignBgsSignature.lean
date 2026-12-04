@@ -35,16 +35,13 @@ def roundEdge (h : Hash) (seed : Node) (d : HMsgDecoded) (ri : Fin 8) : Nat → 
   let tree := BitVec.ofNat 64 d.treeIdx.val
   bgsSavedEdge h seed tree ri.val (targetOwner d ri) (d.leafAt ri) (Spec.bgsNextRootsF h seed tree ri.val) (roundExponent d ri)
 
-def roundMask (h : Hash) (seed : Node) (d : HMsgDecoded) (ri : Fin 8) (acc : Word) : Word :=
-  edgeMask ri.val (roundEdge h seed d ri) (Spec.bgsDepth ri.val) (guardTop acc ri.val (roundGuard h seed d ri))
-
 structure BgsRoundStored (h : Hash) (seed : Node) (d : HMsgDecoded) (ri : Fin 8) (s : MachineState) : Prop where
   guard : MemNode s (roundSigBase ri) (node129To128 (roundGuard h seed d ri))
-  edges : ∀ j < Spec.bgsDepth ri.val, MemNode s (bgsEdgeDst (roundSigBase ri) ri.val j) (node129To128 (roundEdge h seed d ri j))
-
-def bgsRoundsMask (h : Hash) (seed : Node) (d : HMsgDecoded) : (i : Nat) → i < 8 → Word → Word
-  | 0, hi, acc => roundMask h seed d ⟨0, hi⟩ acc
-  | i + 1, hi, acc => bgsRoundsMask h seed d i (by omega) (roundMask h seed d ⟨i + 1, hi⟩ acc)
+  guardTrit : MemTrit s (7 * ri.val) (roundGuard h seed d ri).2.2
+  edges : ∀ j < Spec.bgsDepth ri.val,
+    MemNode s (bgsEdgeDst (roundSigBase ri) ri.val j) (node129To128 (roundEdge h seed d ri j))
+  edgeTrits : ∀ j < Spec.bgsDepth ri.val,
+    MemTrit s (7 * ri.val + (Spec.bgsDepth ri.val - j)) (roundEdge h seed d ri j).2.2
 
 def signedRound6 (h : Hash) (seed : Node) (d : HMsgDecoded) (ri : Fin 7) : Spec.BgsRound6Sig :=
   let ow := if h0 : ri.val = 0 then d.uIdx.val else (d.leaves6 ⟨ri.val - 1, by omega⟩).val
@@ -86,157 +83,72 @@ theorem round5Edge (h : Hash) (seed : Node) (d : HMsgDecoded) (j : Fin 5) :
     dif_pos hj]
   rfl
 
-private theorem shiftedTop_bit (b : BitVec 1) (p i : Nat) (hi : i < 64) :
-    (topBit64 b <<< p).getLsbD i = if p = i then b.getLsbD 0 else false := by
-  have hw : topBit64 b = b.setWidth 64 := by
-    apply BitVec.eq_of_toNat_eq
-    simp only [topBit64, BitVec.toNat_ofNat, BitVec.toNat_setWidth]
-  rw [hw, BitVec.getLsbD_shiftLeft]
-  by_cases he : p = i
-  · subst p
-    simp [hi]
-  · by_cases hb : i < p
-    · simp [hb, he]
-    · have hge : 1 ≤ i - p := by omega
-      simp [hi, hb, he, BitVec.getLsbD_setWidth, BitVec.getLsbD_of_ge b _ hge]
+/-- The 55 BGS chain trits produced by rounds `0..7` (7 trits per round `0..6`, 6 trits for round `7`). -/
+def bgsChainTrit (h : Hash) (seed : Node) (d : HMsgDecoded) (j : Fin 55) : Fin 3 :=
+  if hj : j.val < 49 then
+    let ri : Fin 7 := ⟨j.val / 7, by omega⟩
+    let slot := j.val % 7
+    if slot = 0 then (signedRound6 h seed d ri).guard.2.2
+    else ((signedRound6 h seed d ri).edges ⟨slot - 1, by omega⟩).2.2
+  else
+    let slot := j.val - 49
+    if slot = 0 then (signedRound5 h seed d).guard.2.2
+    else ((signedRound5 h seed d).edges ⟨slot - 1, by omega⟩).2.2
 
-private theorem packBits_getLsbD {k : Nat} (f : Fin k → BitVec 1) (i : Nat) :
-    (Spec.packBits k f).getLsbD i = if hi : i < k then (f ⟨i, hi⟩).getLsbD 0 else false := by
-  by_cases hi : i < k
-  · have hh := congrArg (fun b : BitVec 1 => b.getLsbD 0) (Spec.extractBit_packBits f ⟨i, hi⟩)
-    simpa only [BitVec.getLsbD_extractLsb', Fin.val_mk, Nat.zero_lt_one, decide_true, Bool.true_and,
-      Nat.add_zero, dif_pos hi] using hh
-  · rw [dif_neg hi]
-    exact BitVec.getLsbD_of_ge _ _ (Nat.le_of_not_gt hi)
+/-- `bgsChainTrit` matches `Spec.sigChainTrit` on the first 55 BGS chains. -/
+theorem bgsChainTrit_eq_sigChainTrit (h : Hash) (seed : Node) (d : HMsgDecoded) (sig : Spec.Sig)
+    (h6 : sig.bgs6 = signedRound6 h seed d) (h5 : sig.bgs7 = signedRound5 h seed d)
+    (j : Fin 55) :
+    bgsChainTrit h seed d j = Spec.sigChainTrit sig ⟨j.val, by omega⟩ := by
+  unfold bgsChainTrit Spec.sigChainTrit
+  by_cases hj : j.val < 49
+  · simp only [hj, ↓reduceDIte, h6]
+  · have hj55 : j.val < 55 := j.isLt
+    simp only [hj, hj55, ↓reduceDIte, h5]
 
-private theorem roundMask_bit (h : Hash) (seed : Node) (d : HMsgDecoded) (r : Fin 8) (acc : Word) (i : Nat)
-    (hi : i < 64) :
-    (roundMask h seed d r acc).getLsbD i =
-      (acc.getLsbD i || if i = 7 * r.val then (roundGuard h seed d r).2.2.getLsbD 0
-        else if 7 * r.val < i ∧ i ≤ 7 * r.val + Spec.bgsDepth r.val then
-          (roundEdge h seed d r (7 * r.val + Spec.bgsDepth r.val - i)).2.2.getLsbD 0 else false) := by
-  let base := 7 * r.val
-  let depth := Spec.bgsDepth r.val
-  let edges := roundEdge h seed d r
-  have hm (n : Nat) (hn : n ≤ depth) (a : Word) :
-      (edgeMask r.val edges n a).getLsbD i =
-        (a.getLsbD i || if base + depth - n < i ∧ i ≤ base + depth then
-          (edges (base + depth - i)).2.2.getLsbD 0 else false) := by
-    induction n generalizing a with
-    | zero => simp [edgeMask]
-    | succ n ih =>
-      rw [edgeMask, ih (by omega), edgeTop, BitVec.getLsbD_or, shiftedTop_bit _ _ _ hi]
-      change ((a.getLsbD i || if base + (depth - n) = i then _ else false) ||
-        (if base + depth - n < i ∧ i ≤ base + depth then _ else false)) = _
-      by_cases hh : base + depth - n = i
-      · have hb : base + (depth - n) = i := by omega
-        have hc : ¬ (base + depth - n < i ∧ i ≤ base + depth) := by omega
-        have hd : base + depth - (n + 1) < i ∧ i ≤ base + depth := by omega
-        have he : base + depth - i = n := by omega
-        simp only [hb, if_true, if_neg hc, if_pos hd, he, Bool.or_false]
-      · have hb : base + (depth - n) ≠ i := by omega
-        have he : (base + depth - n < i ∧ i ≤ base + depth) ↔
-            (base + depth - (n + 1) < i ∧ i ≤ base + depth) := by omega
-        simp only [if_neg hb, Bool.or_false, he]
-  change (edgeMask r.val edges depth (guardTop acc r.val (roundGuard h seed d r))).getLsbD i = _
-  rw [hm depth le_rfl, guardTop, BitVec.getLsbD_or, shiftedTop_bit _ _ _ hi]
-  have hb : base + depth - depth = base := by omega
-  rw [hb]
-  change ((acc.getLsbD i || if base = i then _ else false) || _) = _
-  by_cases he : i = base
-  · subst i
-    simp only [base, depth, Nat.lt_irrefl, false_and, if_false, if_true, Bool.or_false]
-  · simp only [if_neg he, if_neg (Ne.symm he), Bool.or_false, base, depth, edges]
-
-private def roundTopBit (h : Hash) (seed : Node) (d : HMsgDecoded) (r : Fin 8) (i : Nat) : Bool :=
-  if i = 7 * r.val then (roundGuard h seed d r).2.2.getLsbD 0
-  else if 7 * r.val < i ∧ i ≤ 7 * r.val + Spec.bgsDepth r.val then
-    (roundEdge h seed d r (7 * r.val + Spec.bgsDepth r.val - i)).2.2.getLsbD 0 else false
-
-private theorem roundsMask_bit (h : Hash) (seed : Node) (d : HMsgDecoded) (i : Nat) (hi : i < 64) :
-    ∀ n (hn : n < 8) (acc : Word), (bgsRoundsMask h seed d n hn acc).getLsbD i =
-      (acc.getLsbD i || if hri : i / 7 ≤ n then roundTopBit h seed d ⟨i / 7, by omega⟩ i else false) := by
-  have off (r : Fin 8) (hoff : i / 7 ≠ r.val) : roundTopBit h seed d r i = false := by
-    have hd := bgsDepth_le r.val
-    have h1 : i ≠ 7 * r.val := by omega
-    have h2 : ¬ (7 * r.val < i ∧ i ≤ 7 * r.val + Spec.bgsDepth r.val) := by omega
-    simp only [roundTopBit, if_neg h1, if_neg h2]
-  intro n
-  induction n with
-  | zero =>
-    intro hn acc
-    rw [bgsRoundsMask, roundMask_bit _ _ _ _ _ _ hi]
-    change (acc.getLsbD i || roundTopBit h seed d ⟨0, hn⟩ i) = _
-    by_cases he : i / 7 = 0
-    · rw [dif_pos (Nat.le_of_eq he)]
-      exact congrArg (fun r : Fin 8 => acc.getLsbD i || roundTopBit h seed d r i) (Fin.ext he.symm)
-    · rw [dif_neg (by omega : ¬ i / 7 ≤ 0), off ⟨0, hn⟩ he]
-  | succ n ih =>
-    intro hn acc
-    rw [bgsRoundsMask, ih _ _, roundMask_bit _ _ _ _ _ _ hi]
-    change ((acc.getLsbD i || roundTopBit h seed d ⟨n + 1, hn⟩ i) || _) = _
-    by_cases he : i / 7 = n + 1
-    · rw [dif_pos (Nat.le_of_eq he), dif_neg (by omega : ¬ i / 7 ≤ n), Bool.or_false]
-      exact congrArg (fun r : Fin 8 => acc.getLsbD i || roundTopBit h seed d r i) (Fin.ext he.symm)
-    · rw [off ⟨n + 1, hn⟩ he, Bool.or_false]
-      have hiff : i / 7 ≤ n ↔ i / 7 ≤ n + 1 := by omega
-      simp only [hiff]
-
-/-- Relate the accumulated 129th bits to the specification's packed FTS mask. -/
-theorem bgsRoundsMask_encode (h : Hash) (seed : Node) (d : HMsgDecoded) (sig : Spec.Sig)
-    (h6 : sig.bgs6 = signedRound6 h seed d) (h5 : sig.bgs7 = signedRound5 h seed d) :
-    bgsRoundsMask h seed d 7 (by decide) 0 = (Spec.sigFtsTop sig).setWidth 64 := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  rw [roundsMask_bit _ _ _ _ hi, BitVec.getLsbD_setWidth, Spec.sigFtsTop, packBits_getLsbD]
-  have hz : (0 : Word).getLsbD i = false := by
-    change (BitVec.ofNat 64 0).getLsbD i = false
-    simp only [BitVec.getLsbD_ofNat, Nat.zero_testBit, Bool.and_false]
-  simp only [hz, Bool.false_or, hi, decide_true, Bool.true_and, h6, h5]
-  by_cases hb : i < 49
-  · let r : Fin 7 := ⟨i / 7, by omega⟩
-    have hlim : i < 55 := by omega
-    have hri : i / 7 ≤ 7 := by omega
-    have hD : Spec.bgsDepth (i / 7) = 6 := by
-      have hh : i / 7 ≠ 7 := by omega
-      simp only [Spec.bgsDepth, if_neg hh]
-    rw [dif_pos hlim, dif_pos hri]
-    simp only [dif_pos hb, roundTopBit]
-    by_cases he : i % 7 = 0
-    · have hh : i = 7 * (i / 7) := by omega
-      rw [if_pos he, if_pos hh]
-      exact congrArg (fun n : Node129 => n.2.2.getLsbD 0) (round6Guard h seed d r)
-    · have hh : i ≠ 7 * (i / 7) := by omega
-      have hh' : 7 * (i / 7) < i ∧ i ≤ 7 * (i / 7) + Spec.bgsDepth (i / 7) := by omega
-      rw [if_neg he, if_neg hh, if_pos hh']
-      have hj : i % 7 - 1 < 6 := by omega
-      have hn : 7 * (i / 7) + Spec.bgsDepth (i / 7) - i = 5 - (i % 7 - 1) := by omega
-      rw [hn]
-      exact congrArg (fun n : Node129 => n.2.2.getLsbD 0) (round6Edge h seed d r ⟨i % 7 - 1, hj⟩)
-  · by_cases hlim : i < 55
-    · have hri : i / 7 ≤ 7 := by omega
-      rw [dif_pos hlim, dif_pos hri]
-      have hd : i / 7 = 7 := by omega
-      simp only [dif_neg hb, roundTopBit, hd, Nat.reduceMul]
-      by_cases he : i - 49 = 0
-      · have hh : i = 49 := by omega
-        rw [if_pos he, if_pos hh]
-        exact congrArg (fun n : Node129 => n.2.2.getLsbD 0) (round5Guard h seed d)
-      · have hh : i ≠ 49 := by omega
-        have hD : Spec.bgsDepth 7 = 5 := rfl
-        have hh' : 49 < i ∧ i ≤ 49 + Spec.bgsDepth 7 := by omega
-        rw [if_neg he, if_neg hh, if_pos hh']
-        have hj : i - 49 - 1 < 5 := by omega
-        have hn : 49 + Spec.bgsDepth 7 - i = 4 - (i - 49 - 1) := by omega
-        rw [hn]
-        exact congrArg (fun n : Node129 => n.2.2.getLsbD 0) (round5Edge h seed d ⟨i - 49 - 1, hj⟩)
-    · rw [dif_neg hlim]
-      by_cases hr : i / 7 ≤ 7
-      · rw [dif_pos hr]
-        have hd : i / 7 = 7 := by omega
-        have hD : Spec.bgsDepth 7 = 5 := rfl
-        simp only [roundTopBit, hd, Nat.reduceMul, if_neg (by omega : i ≠ 49),
-          if_neg (by omega : ¬ (49 < i ∧ i ≤ 49 + Spec.bgsDepth 7))]
-      · rw [dif_neg hr]
+/-- Recover all 55 BGS chain trits from `BgsRoundStored` across all 8 rounds. -/
+theorem bgsTrits_of_roundsStored (h : Hash) (seed : Node) (d : HMsgDecoded) (s : MachineState)
+    (hs : ∀ ri : Fin 8, BgsRoundStored h seed d ri s) (j : Fin 55) :
+    MemTrit s j.val (bgsChainTrit h seed d j) := by
+  unfold bgsChainTrit
+  by_cases hj : j.val < 49
+  · rw [dif_pos hj]
+    let ri : Fin 7 := ⟨j.val / 7, by omega⟩
+    have hst := hs (widenRound ri)
+    by_cases hs0 : j.val % 7 = 0
+    · rw [if_pos hs0]
+      have hidx : 7 * (widenRound ri).val = j.val := by simp [widenRound, ri]; omega
+      have hg := congrArg (fun n : Node129 => n.2.2) (round6Guard h seed d ri)
+      rw [← hg, ← hidx]
+      exact hst.guardTrit
+    · rw [if_neg hs0]
+      let k : Fin 6 := ⟨j.val % 7 - 1, by omega⟩
+      have hD : Spec.bgsDepth (widenRound ri).val = 6 := by
+        have : ri.val ≠ 7 := by omega
+        simp [widenRound, Spec.bgsDepth, this]
+      have hlt : 5 - k.val < Spec.bgsDepth (widenRound ri).val := by rw [hD]; omega
+      have hidx : 7 * (widenRound ri).val + (Spec.bgsDepth (widenRound ri).val - (5 - k.val)) = j.val := by
+        rw [hD]; simp [widenRound, ri, k]; omega
+      have he := congrArg (fun n : Node129 => n.2.2) (round6Edge h seed d ri k)
+      rw [← he, ← hidx]
+      exact hst.edgeTrits (5 - k.val) hlt
+  · rw [dif_neg hj]
+    have hj55 : j.val < 55 := j.isLt
+    have hst := hs 7
+    by_cases hs0 : j.val - 49 = 0
+    · rw [if_pos hs0]
+      have hidx : 7 * (7 : Fin 8).val = j.val := by change 49 = j.val; omega
+      have hg := congrArg (fun n : Node129 => n.2.2) (round5Guard h seed d)
+      rw [← hg, ← hidx]
+      exact hst.guardTrit
+    · rw [if_neg hs0]
+      let k : Fin 5 := ⟨j.val - 49 - 1, by omega⟩
+      have hD : Spec.bgsDepth (7 : Fin 8).val = 5 := rfl
+      have hlt : 4 - k.val < Spec.bgsDepth (7 : Fin 8).val := by rw [hD]; omega
+      have hidx : 7 * (7 : Fin 8).val + (Spec.bgsDepth (7 : Fin 8).val - (4 - k.val)) = j.val := by
+        rw [hD]; change 49 + (5 - (4 - (j.val - 49 - 1))) = j.val; omega
+      have he := congrArg (fun n : Node129 => n.2.2) (round5Edge h seed d k)
+      rw [← he, ← hidx]
+      exact hst.edgeTrits (4 - k.val) hlt
 
 end ShrincsGolfCandidate.V3.SignBgsSignature

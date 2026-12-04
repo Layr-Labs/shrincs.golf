@@ -39,15 +39,15 @@ theorem htChoice_pair (h : Hash) (seed bgs : Node) (idx : Nat) (l : Fin 4) :
 
 private theorem htLayerChoice_steps (h : Hash) (s : MachineState) (idx : Fin (HT_TOTAL_TREES)) (l : Fin 4)
     (seed bgs : Node) (hs : HtLayerInput l.val (BitVec.ofNat 64 (idx.val / 2 ^ Spec.layerShift l))
-      seed (htChild h seed bgs idx.val l) s) (htop : wotsTopWord s l = 0) :
+      seed (htChild h seed bgs idx.val l) s) :
     let tries := htTrials h idx.val l (htChild h seed bgs idx.val l)
     ∃ t c, Segment h s t c ∧ Frame s t (layerWrites l) ∧
       match htChoice h seed bgs idx.val l with
-      | none => t.pc = 0x1d68 ∧ c.Fits (95 + 228 * tries) (95 + 487 * tries) tries tries
+      | none => t.pc = 0x1f6c ∧ c.Fits (95 + 237 * tries) (95 + 530 * tries) tries tries
       | some ls => HtLayerInput (l.val + 1) (Spec.htTreeAddr idx.val l) seed (htRootAt h seed idx.val l) t ∧
-        HtLayerStored l ls t ∧ c.Fits (95 + 228 * tries + 70000000) (95 + 487 * tries + 250000000)
+        HtLayerStored l ls t ∧ c.Fits (95 + 237 * tries + 70000000) (95 + 530 * tries + 250000000)
           (tries + htDetBlocks l) (tries + htDetCalls l) := by
-  obtain ⟨t, c, ht, hf, he⟩ := htLayer_steps h s idx l seed (htChild h seed bgs idx.val l) hs htop
+  obtain ⟨t, c, ht, hf, he⟩ := htLayer_steps h s idx l seed (htChild h seed bgs idx.val l) hs
   rw [htChoice_pair] at he
   refine ⟨t, c, ht, hf, ?_⟩
   cases hc : htChoice h seed bgs idx.val l <;> rw [hc] at he <;> exact he
@@ -60,14 +60,26 @@ private theorem htSigDisjoint (j i : Fin 4) (hne : j ≠ i) :
     htSignatureBase i + 16 * (htL i + htH i) ≤ htSignatureBase j := by
   fin_cases j <;> fin_cases i <;> first | decide | exact False.elim (hne rfl)
 
+private theorem htTritRange (l : Fin 4) :
+    0x26b8 ≤ tritArrayAddr (htTritBase l) ∧
+    tritArrayAddr (htTritBase l + htL l) ≤ 0x2960 := by
+  fin_cases l <;> decide
+
+private theorem htTritDisjoint (j i : Fin 4) (hne : j ≠ i) :
+    tritArrayAddr (htTritBase j + htL j) ≤ tritArrayAddr (htTritBase i) ∨
+    tritArrayAddr (htTritBase i + htL i) ≤ tritArrayAddr (htTritBase j) := by
+  fin_cases j <;> fin_cases i <;> first | decide | exact False.elim (hne rfl)
+
 private theorem HtLayerStored.preserved {s t : MachineState} {j : Fin 4} {ls : Spec.HtLayerSig j}
     {writes : Nat → Prop} (ht : HtLayerStored j ls s) (hf : Frame s t writes)
     (ho : ∀ a, htSignatureBase j ≤ a → a < htSignatureBase j + 16 * (htL j + htH j) → ¬ writes a)
-    (hc : ¬ writes (0x23e0 + 8 * j.val)) (hm : ¬ writes (0x2410 + 8 * j.val)) : HtLayerStored j ls t := by
+    (hc : ¬ writes (0x23e0 + 8 * j.val))
+    (htr : ∀ a, tritArrayAddr (htTritBase j) ≤ a → a < tritArrayAddr (htTritBase j + htL j) → ¬ writes a) :
+    HtLayerStored j ls t := by
   have hj := j.isLt
   have hb := (htSigRange j).2
-  refine ⟨?_, ?_,
-    (hf _ ((show 0x2410 + 8 * j.val < 0x2430 by omega).trans (by decide)) hm).trans ht.top,
+  have htrR := (htTritRange j).2
+  refine ⟨?_, ?_, ?_,
     (hf _ ((show 0x23e0 + 8 * j.val < 0x2400 by omega).trans (by decide)) hc).trans ht.counter⟩
   · intro i
     have hi := i.isLt
@@ -77,35 +89,45 @@ private theorem HtLayerStored.preserved {s t : MachineState} {j : Fin 4} {ls : S
     have hi := i.isLt
     exact hf.node ((show htSignatureBase j + 16 * htL j + 16 * i.val + 8 < 0xbe0 by omega).trans (by decide))
       (ho _ (by omega) (by omega)) (ho _ (by omega) (by omega)) (ht.auth i)
+  · intro i hi
+    exact hf.trit ((show tritArrayAddr (htTritBase j + i) < 0x2960 by
+        unfold tritArrayAddr at htrR ⊢; omega).trans (by decide))
+      (htr _ (by unfold tritArrayAddr; omega) (by unfold tritArrayAddr; omega)) (ht.trits i hi)
 
 private theorem HtLayerStored.afterLayer {s t : MachineState} {j i : Fin 4} {ls : Spec.HtLayerSig j}
     (hs : HtLayerStored j ls s) (hf : Frame s t (layerWrites i)) (hne : j ≠ i) : HtLayerStored j ls t := by
   have hdisj := htSigDisjoint j i hne
+  have htrd := htTritDisjoint j i hne
   have hri := htSigRange i
   have hrj := htSigRange j
+  have hti := htTritRange i
+  have htj := htTritRange j
   have hi := i.isLt
   have hj := j.isLt
   have hneq : j.val ≠ i.val := fun h => hne (Fin.ext h)
   apply HtLayerStored.preserved hs hf
   · intro a ha hb
-    unfold layerWrites layerBodyWrites
+    unfold layerWrites layerBodyWrites tritArrayAddr at *
     omega
-  · unfold layerWrites layerBodyWrites
+  · unfold layerWrites layerBodyWrites tritArrayAddr at *
     omega
-  · unfold layerWrites layerBodyWrites
+  · intro a ha hb
+    unfold layerWrites layerBodyWrites tritArrayAddr at *
     omega
 
 abbrev htPathWrites (a : Nat) : Prop := 0x440 ≤ a ∧ a < 0xbe0 ∨ 0x2000 ≤ a ∧ a < 0x23d0 ∨
-    0x23e0 ≤ a ∧ a < 0x2400 ∨ 0x2410 ≤ a ∧ a < 0x2430 ∨
-    0x2478 ≤ a ∧ a < 0x24e8 ∨ 0x3800 ≤ a ∧ a < 0x9000
+    0x23e0 ≤ a ∧ a < 0x2400 ∨ 0x2478 ≤ a ∧ a < 0x24e8 ∨
+    0x26b8 ≤ a ∧ a < 0x2960 ∨ 0x3800 ≤ a ∧ a < 0x9000
 
 private theorem layerPathFrame {s t : MachineState} {i : Fin 4} (hf : Frame s t (layerWrites i)) : Frame s t htPathWrites := by
   apply hf.weaken
   intro a ha
   have hi := i.isLt
   have hb := htSigRange i
+  have htr := htTritRange i
   unfold layerWrites layerBodyWrites at ha
   unfold htPathWrites
+  unfold tritArrayAddr at ha htr
   omega
 
 private def combineLayers (a : Spec.HtLayerSig 0) (b : Spec.HtLayerSig 1)
@@ -178,32 +200,23 @@ private theorem htTrials_le (h : Hash) (idx : Nat) (l : Fin 4) (n : Node) : htTr
 
 set_option maxHeartbeats 1500000 in
 private theorem htPathCore (h : Hash) (s : MachineState) (ready : Fin 5 → MachineState → Prop)
-    (hstart : ready 0 s) (htop : ∀ l, wotsTopWord s l = 0) (tcount : Fin 4 → Nat)
+    (hstart : ready 0 s) (tcount : Fin 4 → Nat)
     (chosen : (l : Fin 4) → Option (Spec.HtLayerSig l))
     (stepMax cycleMax : Nat) (detBlocks detCalls : Fin 4 → Nat)
-    (layer : ∀ (u : MachineState) (l : Fin 4), ready l.castSucc u → wotsTopWord u l = 0 →
+    (layer : ∀ (u : MachineState) (l : Fin 4), ready l.castSucc u →
       ∃ v c, Segment h u v c ∧ Frame u v (layerWrites l) ∧ c.steps ≤ stepMax ∧ c.cycles ≤ cycleMax ∧
         match chosen l with
-        | none => v.pc = 0x1d68 ∧ c.blocks = tcount l ∧ c.calls = tcount l
+        | none => v.pc = 0x1f6c ∧ c.blocks = tcount l ∧ c.calls = tcount l
         | some ls => ready l.succ v ∧ HtLayerStored l ls v ∧
             c.blocks = tcount l + detBlocks l ∧ c.calls = tcount l + detCalls l)
-    (done : ∀ u, ready 4 u → ∃ t, Segment h u t ⟨3, 3, 0, 0⟩ ∧ t.pc = 0x1c28 ∧ Frame u t (fun _ => False)) :
+    (done : ∀ u, ready 4 u → ∃ t, Segment h u t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x2370 ∧ t.getReg .x3 = 0x2200 ∧ Frame u t (fun _ => False)) :
     ∃ t c, Segment h s t c ∧ c.steps ≤ 4 * stepMax + 5 ∧ c.cycles ≤ 4 * cycleMax + 5 ∧
       c.blocks ≤ pathBlocks tcount detBlocks ∧ c.calls = pathCalls chosen tcount detCalls ∧
       Frame s t htPathWrites ∧
       match pathResult chosen with
-      | none => t.pc = 0x1d68
-      | some layers => t.pc = 0x1c28 ∧ ∀ l, HtLayerStored l (layers l) t := by
-  have keepMask {u v : MachineState} {i j : Fin 4} (hf : Frame u v (layerWrites i)) (hne : j ≠ i)
-      (hm : wotsTopWord u j = 0) : wotsTopWord v j = 0 := by
-    have hi := i.isLt
-    have hj := j.isLt
-    have hneq : j.val ≠ i.val := fun h => hne (Fin.ext h)
-    exact (hf _ ((show 0x2410 + 8 * j.val < 0x2430 by omega).trans (by decide)) (by
-      have := htSigRange i
-      unfold layerWrites layerBodyWrites
-      omega)).trans hm
-  obtain ⟨s0, c0, h0, hf0, hsa0, hcb0, he0⟩ := layer s 0 hstart (htop 0)
+      | none => t.pc = 0x1f6c
+      | some layers => t.pc = 0x2370 ∧ t.getReg .x3 = 0x2200 ∧ ∀ l, HtLayerStored l (layers l) t := by
+  obtain ⟨s0, c0, h0, hf0, hsa0, hcb0, he0⟩ := layer s 0 hstart
   have hframe0 := layerPathFrame hf0
   cases e0 : chosen 0 with
   | none =>
@@ -221,7 +234,7 @@ private theorem htPathCore (h : Hash) (s : MachineState) (ready : Fin 5 → Mach
   | some ls0 =>
     rw [e0] at he0
     obtain ⟨hs0, hsig0, hblocks0, hcalls0⟩ := he0
-    obtain ⟨s1, c1, h1, hf1, hsa1, hcb1, he1⟩ := layer s0 1 hs0 (keepMask hf0 (by decide) (htop 1))
+    obtain ⟨s1, c1, h1, hf1, hsa1, hcb1, he1⟩ := layer s0 1 hs0
     have hframe1 := hframe0.trans (layerPathFrame hf1)
     cases e1 : chosen 1 with
     | none =>
@@ -240,7 +253,7 @@ private theorem htPathCore (h : Hash) (s : MachineState) (ready : Fin 5 → Mach
       rw [e1] at he1
       obtain ⟨hs1, hsig1, hblocks1, hcalls1⟩ := he1
       have hsig0 := HtLayerStored.afterLayer hsig0 hf1 (by decide)
-      obtain ⟨s2, c2, h2, hf2, hsa2, hcb2, he2⟩ := layer s1 2 hs1 (keepMask hf1 (by decide) (keepMask hf0 (by decide) (htop 2)))
+      obtain ⟨s2, c2, h2, hf2, hsa2, hcb2, he2⟩ := layer s1 2 hs1
       have hframe2 := hframe1.trans (layerPathFrame hf2)
       cases e2 : chosen 2 with
       | none =>
@@ -261,7 +274,6 @@ private theorem htPathCore (h : Hash) (s : MachineState) (ready : Fin 5 → Mach
         have hsig0 := HtLayerStored.afterLayer hsig0 hf2 (by decide)
         have hsig1 := HtLayerStored.afterLayer hsig1 hf2 (by decide)
         obtain ⟨s3, c3, h3, hf3, hsa3, hcb3, he3⟩ := layer s2 3 hs2
-          (keepMask hf2 (by decide) (keepMask hf1 (by decide) (keepMask hf0 (by decide) (htop 3))))
         have hframe3 := hframe2.trans (layerPathFrame hf3)
         cases e3 : chosen 3 with
         | none =>
@@ -282,7 +294,7 @@ private theorem htPathCore (h : Hash) (s : MachineState) (ready : Fin 5 → Mach
           have hsig0 := HtLayerStored.afterLayer hsig0 hf3 (by decide)
           have hsig1 := HtLayerStored.afterLayer hsig1 hf3 (by decide)
           have hsig2 := HtLayerStored.afterLayer hsig2 hf3 (by decide)
-          obtain ⟨t, ht, hp, hf⟩ := done s3 hs3
+          obtain ⟨t, ht, hp, ho, hf⟩ := done s3 hs3
           refine ⟨_, _, (((h0.trans h1).trans h2).trans h3).trans ht, ?_, ?_, ?_, ?_,
             hframe3.trans (hf.weaken (fun _ hw => False.elim hw)), ?_⟩
           · dsimp only [Cost.add]; omega
@@ -293,9 +305,9 @@ private theorem htPathCore (h : Hash) (s : MachineState) (ready : Fin 5 → Mach
           · simp only [Cost.add, Nat.add_zero, hcalls0, hcalls1, hcalls2, hcalls3, pathCalls, e0, e1, e2, e3, Nat.add_assoc]
             try ac_rfl
           · simp only [pathResult, Bind.bind, Option.bind, e0, e1, e2, e3, Pure.pure]
-            refine ⟨hp, ?_⟩
+            refine ⟨hp, ho, ?_⟩
             have finish {j : Fin 4} {ls : Spec.HtLayerSig j} (h : HtLayerStored j ls s3) :
-                HtLayerStored j ls t := HtLayerStored.preserved h hf (fun _ _ _ => by simp) (by simp) (by simp)
+                HtLayerStored j ls t := HtLayerStored.preserved h hf (fun _ _ _ => by simp) (by simp) (fun _ _ _ => by simp)
             exact combineLayers_stored (finish hsig0) (finish hsig1) (finish hsig2) (finish hsig3)
 
 
@@ -308,20 +320,19 @@ private def layerEntry (h : Hash) (seed bgs : Node) (idx : Nat) : Fin 5 → Mach
 
 /-- Run all four hypertree layers, stopping at the first exhausted grind. -/
 theorem htPath (h : Hash) (s : MachineState) (idx : Fin HT_TOTAL_TREES) (seed bgs : Node)
-    (hs : HtLayerInput 0 (BitVec.ofNat 64 idx.val) seed bgs s)
-    (htop : ∀ l, wotsTopWord s l = 0) :
-    ∃ t c, Segment h s t c ∧ c.steps ≤ 8000000000 ∧ c.cycles ≤ 17600000000 ∧
+    (hs : HtLayerInput 0 (BitVec.ofNat 64 idx.val) seed bgs s) :
+    ∃ t c, Segment h s t c ∧ c.steps ≤ 9000000000 ∧ c.cycles ≤ 20000000000 ∧
       c.blocks ≤ htPathBlocks h seed bgs idx.val ∧ c.calls = htPathCalls h seed bgs idx.val ∧
       Frame s t htPathWrites ∧
       match htPathResult h seed bgs idx.val with
-      | none => t.pc = 0x1d68
-      | some layers => t.pc = 0x1c28 ∧ ∀ l, HtLayerStored l (layers l) t := by
+      | none => t.pc = 0x1f6c
+      | some layers => t.pc = 0x2370 ∧ t.getReg .x3 = 0x2200 ∧ ∀ l, HtLayerStored l (layers l) t := by
   let ready := layerEntry h seed bgs idx.val
   let tries := fun l => htTrials h idx.val l (htChild h seed bgs idx.val l)
-  have runLayer (u : MachineState) (l : Fin 4) (hin : ready l.castSucc u) (hmask : wotsTopWord u l = 0) :
-      ∃ v c, Segment h u v c ∧ Frame u v (layerWrites l) ∧ c.steps ≤ 1999999998 ∧ c.cycles ≤ 4399999998 ∧
+  have runLayer (u : MachineState) (l : Fin 4) (hin : ready l.castSucc u) :
+      ∃ v c, Segment h u v c ∧ Frame u v (layerWrites l) ∧ c.steps ≤ 2059999998 ∧ c.cycles ≤ 4699999998 ∧
         match htChoice h seed bgs idx.val l with
-        | none => v.pc = 0x1d68 ∧ c.blocks = tries l ∧ c.calls = tries l
+        | none => v.pc = 0x1f6c ∧ c.blocks = tries l ∧ c.calls = tries l
         | some ls => ready l.succ v ∧ HtLayerStored l ls v ∧
           c.blocks = tries l + htDetBlocks l ∧ c.calls = tries l + htDetCalls l := by
     have hl : HtLayerInput l.val (BitVec.ofNat 64 (idx.val / 2 ^ Spec.layerShift l))
@@ -333,28 +344,28 @@ theorem htPath (h : Hash) (s : MachineState) (idx : Fin HT_TOTAL_TREES) (seed bg
       · exact hin
       · exact hin
       · exact hin
-    obtain ⟨v, c, hv, hf, he⟩ := htLayerChoice_steps h u idx l seed bgs hl hmask
+    obtain ⟨v, c, hv, hf, he⟩ := htLayerChoice_steps h u idx l seed bgs hl
     have hmax : tries l ≤ 8388608 := htTrials_le h idx.val l _
     cases heq : htChoice h seed bgs idx.val l with
     | none =>
       rw [heq] at he
       obtain ⟨hp, hs, hy, hb, hq⟩ := he
-      change c.steps ≤ 95 + 228 * tries l at hs
-      change c.cycles ≤ 95 + 487 * tries l at hy
+      change c.steps ≤ 95 + 237 * tries l at hs
+      change c.cycles ≤ 95 + 530 * tries l at hy
       exact ⟨v, c, hv, hf, by omega, by omega, hp, hb, hq⟩
     | some ls =>
       rw [heq] at he
       obtain ⟨hn, hw, hs, hy, hb, hq⟩ := he
-      change c.steps ≤ 95 + 228 * tries l + 70000000 at hs
-      change c.cycles ≤ 95 + 487 * tries l + 250000000 at hy
+      change c.steps ≤ 95 + 237 * tries l + 70000000 at hs
+      change c.cycles ≤ 95 + 530 * tries l + 250000000 at hy
       exact ⟨v, c, hv, hf, by omega, by omega, by fin_cases l <;> exact hn, hw, hb, hq⟩
   have finish (u : MachineState) (hu : ready 4 u) :
-      ∃ t, Segment h u t ⟨3, 3, 0, 0⟩ ∧ t.pc = 0x1c28 ∧ Frame u t (fun _ => False) := by
+      ∃ t, Segment h u t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x2370 ∧ t.getReg .x3 = 0x2200 ∧ Frame u t (fun _ => False) := by
     have hready : HtLayerInput 4 (Spec.htTreeAddr idx.val 3) seed (htRootAt h seed idx.val 3) u := hu
-    obtain ⟨hq, hp, hf⟩ := htDone_steps h u hready.pc hready.layerMem hready.inputBase hready.outputBase
-    exact ⟨_, hq, hp, hf⟩
+    obtain ⟨hq, hp, hf⟩ := htDone_steps h u hready.pc hready.layerMem
+    exact ⟨_, hq, hp, (by rfl : (htDone.res.toState u).getReg .x3 = u.getReg .x3).trans hready.outputBase, hf⟩
   obtain ⟨t, c, hseg, hs', hy, hb, hq, hf, he⟩ :=
-    htPathCore h s ready hs htop tries (htChoice h seed bgs idx.val) 1999999998 4399999998 htDetBlocks htDetCalls runLayer finish
+    htPathCore h s ready hs tries (htChoice h seed bgs idx.val) 2059999998 4699999998 htDetBlocks htDetCalls runLayer finish
   exact ⟨t, c, hseg, by omega, by omega, hb, hq, hf, he⟩
 
 
@@ -492,13 +503,13 @@ theorem htPathCalls_eq_grind (h : Hash) (seed bgs : Node) (idx : Nat) :
 
 /-- Express the post-FTS portion of the specification's call count using the hypertree path. -/
 theorem signCallsF_of_fts (h : Hash) (sk : SecretKey) (msg : Message) (ctr : Nat)
-    (hfound : Spec.findFtsCtrF h (saltNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))) msg = some ctr) :
-    let r := saltNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))
+    (hfound : Spec.findFtsCtrF h (loNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))) msg = some ctr) :
+    let r := loNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))
     let tries := Spec.findCtrSteps (fun k => hmsgAccept (h (reqHMsg k r msg))) (BGS_GM + 1) 0
     let d := decodeHMsg (h (reqHMsg ctr r msg))
     let root := Spec.bgsRootF h (Spec.skSeedOf sk) (BitVec.ofNat 64 d.treeIdx.val)
     Spec.signCallsF h sk msg = 1 + tries + 759551 + htPathCalls h (Spec.skSeedOf sk) root d.treeIdx.val := by
-  let r := saltNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))
+  let r := loNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))
   let tries := Spec.findCtrSteps (fun k => hmsgAccept (h (reqHMsg k r msg))) (BGS_GM + 1) 0
   let d := decodeHMsg (h (reqHMsg ctr r msg))
   let seed := Spec.skSeedOf sk

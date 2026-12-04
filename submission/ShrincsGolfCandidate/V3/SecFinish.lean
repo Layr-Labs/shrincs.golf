@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.V3.Selective2940History
 import ShrincsGolfCandidate.V3.SecFinishWots
 
 namespace ShrincsGolfCandidate.V3.SecFinish
@@ -39,7 +38,7 @@ private theorem layer_seen_mono (d : HMsgDecoded) (l : Fin 4)
     exact (exposeSites_present _ _ record exposed a).2 (Or.inr kept)
 
 private theorem sign_seen_mono (row : Row) (s : SecBlindGame.State Address)
-    (out : Option (Bytes 2942) × Nat × SecBlindGame.State Address)
+    (out : Option (Bytes 2935) × Nat × SecBlindGame.State Address)
     (ran : out ∈ support (openSign row s)) {a : Address} (seen : s.seen a ≠ none) :
     out.2.2.seen a ≠ none := by
   cases stop : SecAdvance.stop row with
@@ -80,7 +79,7 @@ private def ReadAudit (t : Tables) (s : BlindGameState) : Prop :=
   ∀ q ∈ s.trace,
     (tagOf q = 0 → kindOf q = 9 → s.circuit.cache q ≠ none) ∧
     ∀ f, decode q = some f →
-      SecBlindGame.OutputHit t.low q f.site (SecBlindGame.reference decode t.low t.high t.residual q) →
+      SecBlindGame.OutputHit t.low q f.site (SecBlindGame.reference decode t.low t.residual q) →
       ∀ p ∈ f.inputs, s.circuit.seen p.1 ≠ none
 
 private theorem fixedStep_reads (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
@@ -122,9 +121,9 @@ private theorem fixedStep_reads (t : Tables) (q : GameSpec.Domain) (s : MonitorS
         obtain ⟨x, step, rfl⟩ := ran
         have support := fixedRuns_support t.low t.residual _ _ x step
         obtain ⟨_, reply, _, _, inspect⟩ :=
-          SecBlindGame.request_agrees decode t.low t.high t.residual q s.circuit bad sound x step clear
+          SecBlindGame.request_agrees decode t.low t.residual q s.circuit bad sound x step clear
         have preservedCache : CacheExtends s.circuit x.1.2 := by
-          rcases request_cache_change t.high q s.circuit x.1 support with same | ⟨empty, changeCache⟩
+          rcases request_cache_change q s.circuit x.1 support with same | ⟨empty, changeCache⟩
           · intro p y old
             rwa [same]
           · intro p y old
@@ -136,7 +135,7 @@ private theorem fixedStep_reads (t : Tables) (q : GameSpec.Domain) (s : MonitorS
         · subst p
           constructor
           · intro zero nine
-            rw [run_kindNine t.low t.high t.residual q s.circuit bad zero nine,
+            rw [run_kindNine t.low t.residual q s.circuit bad zero nine,
               mem_support_pure_iff] at step
             subst x
             cases h : s.circuit.cache q with
@@ -145,10 +144,10 @@ private theorem fixedStep_reads (t : Tables) (q : GameSpec.Domain) (s : MonitorS
           · intro f decoded hit a member
             obtain ⟨y, visible, _⟩ := SecBlindGame.inspect_seen
               (inspect f decoded (by rw [reply]; exact hit)) a member
-            exact request_seen_mono t.high q s.circuit x.1 support a.1 (by rw [visible]; exact Option.some_ne_none _)
+            exact request_seen_mono q s.circuit x.1 support a.1 (by rw [visible]; exact Option.some_ne_none _)
         · obtain ⟨cached, exposed⟩ := audit p old
           refine ⟨fun zero nine empty => ?_, fun f decoded hit a member =>
-            request_seen_mono t.high q s.circuit x.1 support a.1 (exposed f decoded hit a member)⟩
+            request_seen_mono q s.circuit x.1 support a.1 (exposed f decoded hit a member)⟩
           cases eq : s.circuit.cache p with
           | none => exact cached zero nine eq
           | some y => exact Option.some_ne_none y ((preservedCache p y eq).symm.trans empty)
@@ -162,7 +161,7 @@ private theorem fixedStep_reads (t : Tables) (q : GameSpec.Domain) (s : MonitorS
       have preservedCache := (openSign_no_new_wots t.low t.residual row.1 s.circuit bad sound step opened).1
       have preserved : ∀ p ∈ s.trace, (tagOf p = 0 → kindOf p = 9 → step.1.2.2.cache p ≠ none) ∧
           ∀ f, decode p = some f →
-            SecBlindGame.OutputHit t.low p f.site (SecBlindGame.reference decode t.low t.high t.residual p) →
+            SecBlindGame.OutputHit t.low p f.site (SecBlindGame.reference decode t.low t.residual p) →
             ∀ a ∈ f.inputs, step.1.2.2.seen a.1 ≠ none := by
         intro p old
         obtain ⟨cached, exposed⟩ := audit p old
@@ -240,6 +239,7 @@ private theorem bgsOpens_closed_bound (d : HMsgDecoded) (q : Query) (f : Frame A
   dsimp only at layout
   split at layout
   all_goals try split at layout
+  all_goals try split at layout
   all_goals try cases layout
   all_goals dsimp only [Layout.frame, Layout.serialize] at serialized valid ⊢
   all_goals dsimp only at shape coarse
@@ -312,6 +312,11 @@ private theorem bgsOpens_closed_bound (d : HMsgDecoded) (q : Query) (f : Frame A
     rw [header]
     simpa only [topAt, if_neg (show ri ≠ 4 by have := admissible.1; omega)] using
       (bgsOpened_top_pair d coarse ri ow tree i 0 admissible.1 admissible.2 rfl).2
+  · have admissible : ri < 4 ∧ ow < 2 ^ ri := by assumption
+    simp only [reqBgsTopMerge, word0Of_qBlock1] at header
+    rw [header]
+    simpa only [topAt, if_neg (show ri ≠ 4 by have := admissible.1; omega)] using
+      (bgsOpened_top_pair d coarse ri ow tree i 0 admissible.1 admissible.2 rfl).2
   all_goals
     exfalso
     first
@@ -347,7 +352,7 @@ private theorem layerOpens_closed_bound (d : HMsgDecoded) (l : Fin 4) (y : BitVe
   clear head active frame
   have leafSmall : htLeafIdx d.treeIdx.val l < 4096 :=
     (htLeafIdx_lt_htN d.treeIdx l).trans (by fin_cases l <;> decide)
-  have width : htW l ≤ 67 := by fin_cases l <;> decide
+  have width : htW l ≤ 66 := by fin_cases l <;> decide
   have layerSmall : l.val < 16 := l.isLt.trans (by decide)
   have cSmall (c : Fin (htL l)) : c.val < 256 :=
     c.isLt.trans_le ((htL_le_22 l).trans (by decide))
@@ -356,6 +361,7 @@ private theorem layerOpens_closed_bound (d : HMsgDecoded) (l : Fin 4) (y : BitVe
   · cases layout
   dsimp only at layout
   split at layout
+  all_goals try split at layout
   all_goals try split at layout
   all_goals try cases layout
   all_goals dsimp only [Layout.frame, Layout.serialize] at serialized needed ⊢
@@ -394,7 +400,7 @@ private theorem layerOpens_closed_bound (d : HMsgDecoded) (l : Fin 4) (y : BitVe
     simpa only [chainAt, if_neg (by omega : slot q 32 8 + 1 ≠ 0), Nat.add_sub_cancel] using shown
   · rename_i hlayer _
     let l' : Fin 4 := ⟨slot q 8 4, hlayer⟩
-    have hwidth (layer : Fin 4) : htW layer ≤ 67 := by fin_cases layer <;> decide
+    have hwidth (layer : Fin 4) : htW layer ≤ 66 := by fin_cases layer <;> decide
     obtain ⟨layer, leaf, _, _, tree⟩ := chainAt_coordinates
       (by have := hwidth l'; omega : htW l' - 1 ≤ 256) (by omega : step ≤ 256) eq
     rw [Nat.mod_eq_of_lt (by exact Nat.mod_lt _ (by decide) : slot q 8 4 < 16),
@@ -463,15 +469,8 @@ private theorem BoundedSite.parent {q : Query} {f : Frame Address}
     {p : Address × BlindCore.Label} (mem : p ∈ f.inputs) : BoundedSite p.1 :=
   ⟨bgsBound_parent decoded valid.1 mem, decoded_parent_wotsBound decoded valid.2 mem⟩
 
-private def FromTape (tape:List Row) (r:Row):Prop :=
-  ∀ d,acceptedField r=some d → d∈signingHistory tape
-
-private theorem effective_fromTape (s:SecAdvance.State) (m:Message) (tape:List Row) (r:Row)
-    (member:r∈tape):FromTape tape (SecAdvance.effective s m r) :=
-  Selective2940.effective_history s m tape r member
-
 private def TapeWithin (tape : List Row) (s : BlindGameState) (ts : SecCoverage.TapeState) : Prop :=
-  ts.2 ⊆ tape ∧ (∀ m r, ts.1.signed m = some r → FromTape tape r) ∧
+  ts.2 ⊆ tape ∧ (∀ m r, ts.1.signed m = some r → r ∈ tape) ∧
   LIFETIME ≤ ts.2.length + s.log.length
 
 private def TapeSites (tape : List Row) (a : Address) : Prop :=
@@ -488,13 +487,13 @@ private theorem tapeSites_closed (tape : List Row) (q : Query) (f : Frame Addres
   · exact Or.inr (Or.inr (Or.inl ⟨d, l, y, layerOpens_closed_bound d l y q f p decoded head needed.2 layer⟩))
   · exact Or.inr (Or.inr (Or.inr ⟨d, hist, bgsOpens_closed_bound d q f p decoded head needed.1 bgs⟩))
 
-private theorem request_tapeSites (tape : List Row) (hi : SecBlindGame.HighTable Address) (q : Query)
+private theorem request_tapeSites (tape : List Row) (q : Query)
     (s : SecBlindGame.State Address)
     (prior : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) s)
     (out : BitVec 256 × SecBlindGame.State Address)
-    (ran : out ∈ support (SecBlindGame.request decode hi q s)) :
+    (ran : out ∈ support (SecBlindGame.request decode q s)) :
     SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) out.2 := by
-  refine SecBlindGame.request_within_from_seen decode hi q s _ prior ?_ out ran
+  refine SecBlindGame.request_within_from_seen decode q s _ prior ?_ out ran
   intro f decoded visible needed
   obtain ⟨p, mem⟩ := frame_has_input decoded
   cases eq : f.inputs with
@@ -531,10 +530,10 @@ private theorem layer_tapeSites (tape : List Row) (d : HMsgDecoded) (l : Fin 4)
     · exact Or.inr (Or.inr (Or.inl ⟨d, l, hit.2, mem⟩))
     · exact opened a old needed
 
-private theorem sign_tapeSites (tape : List Row) (row : Row) (member : FromTape tape row)
+private theorem sign_tapeSites (tape : List Row) (row : Row) (member : row ∈ tape)
     (s : SecBlindGame.State Address)
     (prior : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) s)
-    (out : Option (Bytes 2942) × Nat × SecBlindGame.State Address)
+    (out : Option (Bytes 2935) × Nat × SecBlindGame.State Address)
     (ran : out ∈ support (openSign row s)) :
     SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) out.2.2 := by
   cases stop : SecAdvance.stop row with
@@ -545,7 +544,7 @@ private theorem sign_tapeSites (tape : List Row) (row : Row) (member : FromTape 
   | some ctr =>
     let d := decodeHMsg (row.2 (Fin.ofNat _ ctr))
     have history : d ∈ signingHistory tape :=
-      member d (by simp only [acceptedField, stop, Option.map_some, d])
+      List.mem_filterMap.mpr ⟨row, member, by simp only [acceptedField, stop, Option.map_some, d]⟩
     simp only [openSign, stop, mem_support_bind_iff] at ran
     obtain ⟨⟨first, fee0, s0⟩, run0, rest⟩ := ran
     have h0 := layer_tapeSites tape d 0 s prior _ run0
@@ -580,7 +579,7 @@ private theorem sign_tapeSites (tape : List Row) (row : Row) (member : FromTape 
 private theorem onTape_sign (tape : List Row) (s : BlindGameState) (ts : SecCoverage.TapeState)
     (prior : TapeWithin tape s ts) (room : s.log.length < LIFETIME) (m : Message)
     (step : Row × SecCoverage.TapeState) (ran : step ∈ support (SecAdvance.signFrom ts.1 m ts.2)) :
-    FromTape tape step.1 ∧ ∀ reply : Option (Bytes 2942),
+    step.1 ∈ tape ∧ ∀ reply : Option (Bytes 2935),
       TapeWithin tape {s with log := ⟨m, reply⟩ :: s.log} step.2 := by
   obtain ⟨subset, signed, enough⟩ := prior
   cases known : ts.1.signed m with
@@ -597,14 +596,13 @@ private theorem onTape_sign (tape : List Row) (s : BlindGameState) (ts : SecCove
       simp only [SecAdvance.signFrom, known, remaining, mem_support_pure_iff] at ran
       subst step
       have member : r ∈ tape := subset (by rw [remaining]; exact List.mem_cons_self ..)
-      have stored:=effective_fromTape ts.1 m tape r member
-      refine ⟨stored, fun reply => ⟨fun _ h => subset (by rw [remaining]; exact List.mem_cons_of_mem _ h), ?_, ?_⟩⟩
+      refine ⟨member, fun reply => ⟨fun _ h => subset (by rw [remaining]; exact List.mem_cons_of_mem _ h), ?_, ?_⟩⟩
       · intro n row read
-        change Function.update ts.1.signed m (some (SecAdvance.effective ts.1 m r)) n = some row at read
+        change Function.update ts.1.signed m (some r) n = some row at read
         by_cases eq : n = m
         · subst n
           rw [Function.update_self, Option.some.injEq] at read
-          exact read ▸ stored
+          exact read ▸ member
         · rw [Function.update_of_ne eq] at read
           exact signed n row read
       · change LIFETIME ≤ rs.length + (⟨m, reply⟩ :: s.log).length
@@ -627,12 +625,12 @@ private theorem monitor_runs_support {α : Type} (g : BlindCore.Table Address)
     exact ⟨y.1, by simp, ih y.1 y.2 tail⟩
 
 set_option backward.isDefEq.respectTransparency true in
-private theorem observeStep_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.HighTable Address)
+private theorem observeStep_tapeSites (g : BlindCore.Table Address)
     (tape : List Row) (q : GameSpec.Domain) (s : BlindGameState) (seen : BindingState)
     (ts : SecCoverage.TapeState) (prior : TapeWithin tape s ts)
     (sites : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) s.circuit)
     (out : TapeObservation ((Option (GameSpec.Range q) × BlindGameState) × BindingState))
-    (ran : out ∈ support (tapeObserve (signingHistory tape) (tapeBlindRun g (blindStep hi q s) seen) ts)) :
+    (ran : out ∈ support (tapeObserve (signingHistory tape) (tapeBlindRun g (blindStep q s) seen) ts)) :
     SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) out.coverage.value.1.2.circuit ∧
     (out.coverage.value.1.1.isSome = true → TapeWithin tape out.coverage.value.1.2 out.coverage.state) := by
   let history := signingHistory tape
@@ -669,13 +667,13 @@ private theorem observeStep_tapeSites (g : BlindCore.Table Address) (hi : SecBli
     · let f := fun x : BitVec 256 × SecBlindGame.State Address =>
         (some x.1, {next with circuit := x.2})
       have support : out ∈ support (tapeObserve history
-          (tapeBlindRun g (f <$> liftBlind (SecBlindGame.request decode hi q s.circuit)) seen) ts) := by
+          (tapeBlindRun g (f <$> liftBlind (SecBlindGame.request decode q s.circuit)) seen) ts) := by
         simpa only [blindStep, room, tag, if_false, f, next, map_eq_pure_bind] using ran
       rw [tapeBlindRun_map, tapeBlindRun_liftBlind, tapeObserve_map_value, tapeObserve_coins,
         Functor.map_map, support_map] at support
       obtain ⟨x, xr, rfl⟩ := support
-      have read := monitor_runs_support g (SecBlindGame.request decode hi q s.circuit) seen x xr
-      exact ⟨request_tapeSites tape hi q s.circuit sites x.1 read, fun _ => prior⟩
+      have read := monitor_runs_support g (SecBlindGame.request decode q s.circuit) seen x xr
+      exact ⟨request_tapeSites tape q s.circuit sites x.1 read, fun _ => prior⟩
   · by_cases cap : LIFETIME ≤ s.log.length
     · simp only [blindStep, cap, if_true, tapeBlindRun_pure, tapeObserve_pure, mem_support_pure_iff] at ran
       subst out
@@ -690,7 +688,7 @@ private theorem observeStep_tapeSites (g : BlindCore.Table Address) (hi : SecBli
     obtain ⟨member, tapeStep⟩ := onTape_sign tape s ts prior (Nat.lt_of_not_ge cap) msg step stepped
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
-    let f : Option (Bytes 2942) × Nat × SecBlindGame.State Address →
+    let f : Option (Bytes 2935) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else (some x.1, {s with circuit := x.2.2, remaining := s.remaining - x.2.1, log := ⟨msg, x.1⟩ :: s.log})
@@ -713,16 +711,16 @@ private theorem observeStep_tapeSites (g : BlindCore.Table Address) (hi : SecBli
       · intro _
         simpa only [mergeTapeObservation, f, costly, if_false, headState, TapeWithin] using tapeStep reply
 
-private theorem observeGame_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.HighTable Address)
+private theorem observeGame_tapeSites (g : BlindCore.Table Address)
     (a : V3Adversary) (Q : Nat) (tape : List Row) (length : tape.length = LIFETIME)
     (out : ObservedGame)
-    (ran : out ∈ support (tapeObserve (signingHistory tape) (tapeBlindGame g hi a Q) (SecAdvance.initial, tape))) :
+    (ran : out ∈ support (tapeObserve (signingHistory tape) (tapeBlindGame g a Q) (SecAdvance.initial, tape))) :
     SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) out.coverage.value.1.2.circuit := by
   have traverse {α : Type} (p : OracleComp GameSpec α) (s : BlindGameState) (seen : BindingState)
       (ts : SecCoverage.TapeState) (prior : TapeWithin tape s ts)
       (sites : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) s.circuit)
       (out : TapeObservation ((Option α × BlindGameState) × BindingState))
-      (ran : out ∈ support (tapeObserve (signingHistory tape) (tapeBlindRun g (blindRun hi p s) seen) ts)) :
+      (ran : out ∈ support (tapeObserve (signingHistory tape) (tapeBlindRun g (blindRun p s) seen) ts)) :
       SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) out.coverage.value.1.2.circuit := by
     induction p using OracleComp.inductionOn generalizing s seen ts out with
     | pure x =>
@@ -735,7 +733,7 @@ private theorem observeGame_tapeSites (g : BlindCore.Table Address) (hi : SecBli
       obtain ⟨step, stepRan, ran⟩ := ran
       rw [support_map] at ran
       obtain ⟨tail, tailRan, rfl⟩ := ran
-      obtain ⟨opened, next⟩ := observeStep_tapeSites g hi tape q s seen ts prior sites step stepRan
+      obtain ⟨opened, next⟩ := observeStep_tapeSites g tape q s seen ts prior sites step stepRan
       cases answer : step.coverage.value.1.1 with
       | none =>
         simp only [answer, tapeBlindRun_pure, tapeObserve_pure, mem_support_pure_iff] at tailRan
@@ -812,15 +810,11 @@ private theorem xmss_reads (h : Hash) (sk : Node) (l : Fin 4) (tree : BitVec 64)
 
 private theorem wots_accept_of_path (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (claim root : Node) (ok : v3VerifyHtLayerF h t l s claim = some root) :
-    let dig := wotsDigestNode h l (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim
-    wotsAccept l dig.1 dig.2 = true := by
-  intro dig
-  cases eq : wotsAccept l dig.1 dig.2 with
-  | true => rfl
-  | false =>
-    unfold v3VerifyHtLayerF at ok
-    change (if !wotsAccept l dig.1 dig.2 then none else _) = some root at ok
-    simp [eq] at ok
+    let lf := htLeafIdx t l
+    let tree := htTreeAddr t l
+    let ctr := wotsCtr h l lf tree s claim
+    wotsAcceptAns l (h (reqWotsDigest l.val lf ctr tree claim)) = true :=
+  (verifyHtLayer_wotsCtr h t l s claim root ok).2.2.2
 
 private theorem trace_gather {α : Type} (h : Hash) (n : Nat) (f : Fin n → OracleComp HashSpec α)
     (i : Fin n) (q : Query) (mem : q ∈ queryTrace h (f i)) :
@@ -841,7 +835,8 @@ private theorem layer_reads (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : Ht
     p.1 ∈ queryTrace h (htLayerOracle t l s claim) := by
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
-  let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
+  let ctr := wotsCtr h l lf tree s claim
+  let dig := wotsDigestNode h l lf ctr tree claim
   let steps (c : Fin (htL l)) := extractDigit l dig.1 dig.2 c
   let req := reqWotsCompress (htL l) (htL_le_22 l) l.val lf tree
   let ends := wotsEnds h l lf tree s dig
@@ -852,14 +847,16 @@ private theorem layer_reads (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : Ht
     rw [SecFinalTransfer.eval_gather]
     funext c
     exact (SecFinalTransfer.eval_chainOracle ..).trans (wots_chain ..)
-  rw [htLayerOracle, queryTrace_bind_final, SecFinalTransfer.eval_queryNodeHash]
+  obtain ⟨hgrp, _⟩ := verifyHtLayer_wotsCtr h t l s claim root ok
+  rw [htLayerOracle, queryTrace_bind_final, SecFinalTransfer.eval_groupCtrOracle]
+  have hgrp' : findCtrAux (fun c => wotsAcceptAns l
+      (h (reqWotsDigest l.val lf c tree claim))) 8 (8 * s.ctr.toNat) = some ctr := hgrp
+  rw [hgrp', Option.map_some]
+  dsimp only
   apply List.mem_append_right
-  change p.1 ∈ queryTrace h (if !wotsAccept l dig.1 dig.2 then pure none else
-    gather (htL l) chains >>= fun e => queryNodeHash (req e) >>= fun leaf =>
-      xmssOracle l tree lf leaf s.auth (htH l))
-  rw [wots_accept_of_path h t l s claim root ok]
-  simp only [Bool.not_true, Bool.false_eq_true, if_false, queryTrace_bind_final, he,
-    SecFinalTransfer.eval_queryNodeHash]
+  change p.1 ∈ queryTrace h (gather (htL l) chains >>= fun e =>
+    queryNodeHash (req e) >>= fun leaf => xmssOracle l tree lf leaf s.auth (htH l))
+  simp only [queryTrace_bind_final, he, SecFinalTransfer.eval_queryNodeHash]
   rcases List.mem_cons.mp mem with eq | tail
   · rw [eq]
     exact List.mem_append_right _ (List.mem_append_left _ (List.mem_singleton_self _))
@@ -1006,7 +1003,7 @@ private theorem bgs_reads (h : Hash) (sk : Node) (d : HMsgDecoded) (s : Sig)
     obtain ⟨k, hk, rfl⟩ := List.mem_map.mp top
     have small := List.mem_range.mp hk
     simpa only [dif_pos small] using bgs_top_reads h (bgsTree d) d.uIdx.val s.uPath
-      (node129To128 (bgsVerifyRoundsF h d s.bgs6 s.bgs7 8)) k 4 small small
+      (node129RootTo128 (bgsVerifyRoundsF h d s.bgs6 s.bgs7 8)) k 4 small small
   · apply List.mem_append_left
     rcases List.mem_append.mp rounds with last | earlier
     · exact round5_trace_mono h sk d s 8 (by decide) p last
@@ -1014,7 +1011,7 @@ private theorem bgs_reads (h : Hash) (sk : Node) (d : HMsgDecoded) (s : Sig)
       exact round6_trace_mono h sk d s ri 8 (by omega) p hit
 
 private theorem verifier_reads {h : Hash} {sk : SecretKey} {msg : Message} {s : Sig}
-    (accept : hmsgAccept (h (reqHMsg s.ctrFts.toNat s.rand msg)) = true)
+    (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
     (x y z : Node) (path : VerifyPath h sk (decipher h msg s) s x y z) :
     let d := decipher h msg s
     let claims : Fin 4 → Node := ![bgsVerifyF h d s.uPath s.bgs6 s.bgs7, x, y, z]
@@ -1026,17 +1023,22 @@ private theorem verifier_reads {h : Hash} {sk : SecretKey} {msg : Message} {s : 
   let b := bgsVerifyF h d s.uPath s.bgs6 s.bgs7
   let t := d.treeIdx.val
   let pk := v3KeygenF h sk
+  have hv := verifyStruct_validTrits h msg pk s accept
+  obtain ⟨hgrp, _⟩ := verifyStruct_ftsCtr h msg pk s accept
   intro d' claims
   have appendTrace (q : Query) :
       q ∈ queryTrace h (bgsOracle d s.uPath s.bgs6 s.bgs7) ∨
       q ∈ queryTrace h (SecFinalTransfer.htOracle t s [0, 1, 2, 3] b) →
       q ∈ queryTrace h (SecFinalTransfer.verifyOracle msg pk s) := by
     intro mem
-    change q ∈ reqHMsg s.ctrFts.toNat s.rand msg ::
-      queryTrace h (if !hmsgAccept (h (reqHMsg s.ctrFts.toNat s.rand msg)) then pure false else _)
-    rw [accept]
-    simp only [Bool.not_true, Bool.false_eq_true, if_false]
-    apply List.mem_cons_of_mem
+    rw [SecFinalTransfer.verifyOracle]
+    simp only [hv, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    rw [queryTrace_bind_final, SecFinalTransfer.eval_groupCtrOracle]
+    have hgrp' : findCtrAux (fun c => hmsgAccept (h (reqHMsg c s.rand msg))) 8
+        (8 * s.ctrFts.toNat) = some (ftsCtr h msg s) := hgrp
+    rw [hgrp', Option.map_some]
+    dsimp only
+    apply List.mem_append_right
     change q ∈ queryTrace h (bgsOracle d s.uPath s.bgs6 s.bgs7 >>= fun n =>
       SecFinalTransfer.acceptRoot pk <$> SecFinalTransfer.htOracle t s [0, 1, 2, 3] n)
     rw [queryTrace_bind_final, SecFinalTransfer.eval_bgsOracle, map_eq_pure_bind, queryTrace_bind_final]
@@ -1110,7 +1112,8 @@ private theorem wots_chain_pairs (t : Tables) (words : Words t.queries) (l : Fin
   intro entry within
   rw [List.mem_singleton] at within
   subst entry
-  change t.low a = encodeNode129 (chain h (chainRequest (w0WotsStep l.val lf c.val) tree) seed 0 j)
+  change BlindCore.wideProj (t.low a) =
+    encodeNode129 (chain h (chainRequest (w0WotsStep l.val lf c.val) tree) seed 0 j)
   rw [wots_chain]
   exact (wots_planted t.queries t.all t.key t.seeds t.rows words l lf c.val tree leaf ch j (by omega)).symm
 
@@ -1174,15 +1177,15 @@ private theorem layer_pairs (t : Tables) (words : Words t.queries) (d : HMsgDeco
     refine ⟨_, _, dec _, dec _, rfl, ?_⟩
     intro entry seen
     obtain ⟨c, _, rfl⟩ := List.mem_map.mp seen
-    change t.low (chainAt l.val lf c.val (htW l - 1) tree) = _
-    have width : htW l ≤ 67 := by fin_cases l <;> decide
+    change BlindCore.wideProj (t.low (chainAt l.val lf c.val (htW l - 1) tree)) = _
+    have width : htW l ≤ 66 := by fin_cases l <;> decide
     exact (wots_planted t.queries t.all t.key t.seeds t.rows words l lf c.val tree leaf
       (c.isLt.trans_le ((htL_le_22 l).trans (by decide))) _ (by omega)).symm
   · rcases List.mem_append.mp rest with xmss | chain
     · exact xmss_pairs t words l tree lf within _ s.auth p xmss
     · obtain ⟨c, _, hc⟩ := List.mem_flatMap.mp chain
-      have width : htW l ≤ 67 := by fin_cases l <;> decide
-      let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
+      have width : htW l ≤ 66 := by fin_cases l <;> decide
+      let dig := wotsDigestNode h l lf (wotsCtr h l lf tree s claim) tree claim
       let step := extractDigit l dig.1 dig.2 c
       have bound : step ≤ htW l - 1 := extractDigit_le_w_sub_one l dig.1 dig.2 c
       exact wots_chain_pairs t words l lf leaf tree c _ step (htW l - 1 - step) (by omega) p hc
@@ -1207,7 +1210,7 @@ private theorem guard_chain_pairs (t : Tables) (words : Words t.queries)
   intro entry within
   rw [List.mem_singleton] at within
   subst entry
-  change t.low a = encodeNode129 (chain h req seed 0 j)
+  change BlindCore.wideProj (t.low a) = encodeNode129 (chain h req seed 0 j)
   dsimp only [req]
   rw [guard_chain]
   exact (guard_planted t.queries t.all t.key t.seeds t.rows words ri ow lf tree round owner leaf j (by omega)).symm
@@ -1235,7 +1238,7 @@ private theorem edge_chain_pairs (t : Tables) (words : Words t.queries)
   intro entry within
   rw [List.mem_singleton] at within
   subst entry
-  change t.low a = encodeNode129 (chain h req seed 0 j)
+  change BlindCore.wideProj (t.low a) = encodeNode129 (chain h req seed 0 j)
   dsimp only [req]
   rw [edge_chain]
   exact (edge_planted t.queries t.all t.key t.seeds t.rows words ri ow d i tree round owner (by omega) idx seed
@@ -1264,7 +1267,7 @@ private theorem bgs_merge_pair (t : Tables) (words : Words t.queries)
     decodeMerge ri ow d (i / 2) round owner dep (by omega) tree xy.1 xy.2
   refine ⟨_, _, dec _, dec _, rfl, ?_⟩
   have label (a : Nat) (inside : a < 2 ^ (d + 1)) :
-      t.low (edgeAt ri ow d a (bgsCAt ri d) tree) = encodeNode129 (e a) := by
+      BlindCore.wideProj (t.low (edgeAt ri ow d a (bgsCAt ri d) tree)) = encodeNode129 (e a) := by
     dsimp only [e]
     rw [edge_chain]
     exact (edge_planted t.queries t.all t.key t.seeds t.rows words ri ow d a tree round owner (by omega)
@@ -1280,21 +1283,21 @@ private theorem bgs_merge_pair (t : Tables) (words : Words t.queries)
 open private leafInputs from ShrincsGolfCandidate.V3.SecBlindGame in
 private theorem bgs_leaf_pair (t : Tables) (words : Words t.queries)
     (ri ow lf : Nat) (tree : BitVec 64) (round : ri < 8) (owner : ow < 64) (leaf : lf < 64)
-    (x y : Node129) (last : ri < 7 ∨ y = (0#64, 0#64, 0#1)) :
+    (x y : Node129) (last : ri < 7 ∨ y = (0#64, 0#63, ⟨0, by decide⟩)) :
     let h := plantedHash t words
     let seed := bgsSkLeafF h (skSeedOf t.key) tree ri ow lf
     let e := chain h (chainRequest (w0BgsGuard ri ow lf) tree) seed 0 (bgsCAt ri (bgsDepth ri))
     let next := bgsNextRootsF h (skSeedOf t.key) tree ri lf
     CanonicalPair t.low (reqBgsLeaf ri ow lf tree x y, reqBgsLeaf ri ow lf tree e next) := by
   intro h seed e next
-  have stop : ri < 7 ∨ next = (0#64, 0#64, 0#1) :=
+  have stop : ri < 7 ∨ next = (0#64, 0#63, ⟨0, by decide⟩) :=
     or_iff_not_imp_left.mpr fun no => by simp only [next, bgsNextRootsF, if_neg no]
   refine ⟨_, _, decodeLeaf ri ow lf round owner leaf tree x y last,
     decodeLeaf ri ow lf round owner leaf tree e next stop, rfl, ?_⟩
   intro inp mem
   simp only [leafInputs, List.mem_cons] at mem
   rcases mem with rfl | rest
-  · change t.low (guardAt ri ow lf (bgsCAt ri (bgsDepth ri)) tree) = encodeNode129 e
+  · change BlindCore.wideProj (t.low (guardAt ri ow lf (bgsCAt ri (bgsDepth ri)) tree)) = encodeNode129 e
     dsimp only [e]
     rw [guard_chain]
     exact (guard_planted t.queries t.all t.key t.seeds t.rows words ri ow lf tree round owner leaf
@@ -1302,7 +1305,7 @@ private theorem bgs_leaf_pair (t : Tables) (words : Words t.queries)
   · by_cases earlier : ri < 7
     · rw [if_pos earlier, List.mem_singleton] at rest
       subst inp
-      change t.low (ownerAt (ri + 1) lf 0 0 tree) = encodeNode129 next
+      change BlindCore.wideProj (t.low (ownerAt (ri + 1) lf 0 0 tree)) = encodeNode129 next
       have canon := round_planted t.queries t.all t.key t.seeds t.rows words (ri + 1) lf tree (by omega) leaf
       simpa only [next, bgsNextRootsF, if_pos earlier, h, plantedHash, Tables.low] using canon.symm
     · simp [earlier] at rest
@@ -1320,15 +1323,51 @@ private theorem bgs_top_pair (t : Tables) (words : Words t.queries) (tree : BitV
   have dec (xy : Node × Node) :
       decode (req xy) = some
         ⟨address (w0BgsTopMerge level (i / 2)) tree,
-          [(topAt (level + 1) (2 * (i / 2)) tree, .inl (encodeNode xy.1)),
-            (topAt (level + 1) (2 * (i / 2) + 1) tree, .inl (encodeNode xy.2))]⟩ :=
+          [(topAt (level + 1) (2 * (i / 2)) tree,
+              if level = 3 then .root (encodeNode xy.1) else .inl (encodeNode xy.1)),
+            (topAt (level + 1) (2 * (i / 2) + 1) tree,
+              if level = 3 then .root (encodeNode xy.2) else .inl (encodeNode xy.2))]⟩ :=
     decodeTop level (i / 2) small parent tree xy.1 xy.2
   refine ⟨_, _, dec _, dec _, rfl, ?_⟩
   intro entry hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl
-  · exact (bgs_top_planted t.queries t.all t.key t.seeds t.rows words tree _ _ (by omega) left).symm
-  · exact (bgs_top_planted t.queries t.all t.key t.seeds t.rows words tree _ _ (by omega) right).symm
+  by_cases top : level = 3
+  · have h4 : level + 1 = 4 := by omega
+    rcases hr with rfl | rfl
+    · have planted := (bgs_top_planted t.queries t.all t.key t.seeds t.rows words tree
+        (level + 1) (2 * (i / 2)) (by omega) left).symm
+      rw [if_pos h4] at planted
+      change (if level = 3 then BlindCore.Label.root (encodeNode (canon (2 * (i / 2))))
+        else BlindCore.Label.inl (encodeNode (canon (2 * (i / 2))))).Hit
+        (t.low (topAt (level + 1) (2 * (i / 2)) tree))
+      rw [if_pos top]
+      exact planted
+    · have planted := (bgs_top_planted t.queries t.all t.key t.seeds t.rows words tree
+        (level + 1) (2 * (i / 2) + 1) (by omega) right).symm
+      rw [if_pos h4] at planted
+      change (if level = 3 then BlindCore.Label.root (encodeNode (canon (2 * (i / 2) + 1)))
+        else BlindCore.Label.inl (encodeNode (canon (2 * (i / 2) + 1)))).Hit
+        (t.low (topAt (level + 1) (2 * (i / 2) + 1) tree))
+      rw [if_pos top]
+      exact planted
+  · have h4 : level + 1 ≠ 4 := by omega
+    rcases hr with rfl | rfl
+    · have planted := (bgs_top_planted t.queries t.all t.key t.seeds t.rows words tree
+        (level + 1) (2 * (i / 2)) (by omega) left).symm
+      rw [if_neg h4] at planted
+      change (if level = 3 then BlindCore.Label.root (encodeNode (canon (2 * (i / 2))))
+        else BlindCore.Label.inl (encodeNode (canon (2 * (i / 2))))).Hit
+        (t.low (topAt (level + 1) (2 * (i / 2)) tree))
+      rw [if_neg top]
+      exact planted
+    · have planted := (bgs_top_planted t.queries t.all t.key t.seeds t.rows words tree
+        (level + 1) (2 * (i / 2) + 1) (by omega) right).symm
+      rw [if_neg h4] at planted
+      change (if level = 3 then BlindCore.Label.root (encodeNode (canon (2 * (i / 2) + 1)))
+        else BlindCore.Label.inl (encodeNode (canon (2 * (i / 2) + 1)))).Hit
+        (t.low (topAt (level + 1) (2 * (i / 2) + 1) tree))
+      rw [if_neg top]
+      exact planted
 
 private theorem bgs_top_pairs (t : Tables) (words : Words t.queries) (tree : BitVec 64)
     (idx : Fin 16) (path : Fin 4 → Node) (root : Node) (p : Query × Query)
@@ -1407,7 +1446,7 @@ private theorem bgs_round_pairs6 (t : Tables) (words : Words t.queries) (tree : 
 open private bgsCAt_five from ShrincsGolfCandidate.V3.Extraction in
 private theorem bgs_round_pairs5 (t : Tables) (words : Words t.queries) (tree : BitVec 64)
     (ow lf : Nat) (owner : ow < 64) (leaf : lf < 2 ^ 5) (cw : Fin 3150)
-    (s : BgsRound5Sig) (child : Node129) (last : child = (0#64, 0#64, 0#1)) (p : Query × Query)
+    (s : BgsRound5Sig) (child : Node129) (last : child = (0#64, 0#63, ⟨0, by decide⟩)) (p : Query × Query)
     (mem : p ∈ bgsRoundChecks5 (plantedHash t words) (skSeedOf t.key) tree ow lf cw s child) :
     CanonicalPair t.low p := by
   let h := plantedHash t words
@@ -1502,9 +1541,9 @@ private theorem grindSite_closed (t : Tables) (s : SecBlindGame.State Address) (
 
 private theorem request_grindSites (t : Tables) (q : Query) (s : SecBlindGame.State Address)
     (prior : GrindWithin t s) (out : BitVec 256 × SecBlindGame.State Address)
-    (ran : out ∈ support (SecBlindGame.request decode t.high q s)) : GrindWithin t out.2 := by
+    (ran : out ∈ support (SecBlindGame.request decode q s)) : GrindWithin t out.2 := by
   have cache : CacheExtends s out.2 := by
-    rcases request_cache_change t.high q s out ran with same | ⟨empty, changeCache⟩
+    rcases request_cache_change q s out ran with same | ⟨empty, changeCache⟩
     · intro p y old
       rwa [same]
     · intro p y old
@@ -1512,7 +1551,7 @@ private theorem request_grindSites (t : Tables) (q : Query) (s : SecBlindGame.St
       rw [changeCache, QueryCache.cacheQuery_of_ne _ _ ne]
       exact old
   have source : SecBlindGame.Within (fun a => BoundedSite a → GrindSite t s a) out.2 := by
-    refine SecBlindGame.request_within_from_seen decode t.high q s _ prior ?_ out ran
+    refine SecBlindGame.request_within_from_seen decode q s _ prior ?_ out ran
     intro f decoded visible needed
     obtain ⟨p, mem⟩ := frame_has_input decoded
     cases eq : f.inputs with
@@ -1606,7 +1645,7 @@ private theorem openLayer_grindSites (t : Tables) (d : HMsgDecoded) (l : Fin 4)
 
 private theorem sign_grindSites (t : Tables) (row : Row) (s : SecBlindGame.State Address) (bad : Bool)
     (valid : SecBlindGame.Coherent decode t.low t.residual s) (prior : GrindWithin t s)
-    (out : (Option (Bytes 2942) × Nat × SecBlindGame.State Address) × BindingState)
+    (out : (Option (Bytes 2935) × Nat × SecBlindGame.State Address) × BindingState)
     (ran : out ∈ support ((simulateQ (BlindCore.fixedMonitor t.low t.residual) (openSign row s)).run (s.seen, bad))) :
     GrindWithin t out.1.2.2 := by
   cases stop : SecAdvance.stop row with
@@ -1780,7 +1819,7 @@ private theorem bounded_chain (d : HMsgDecoded) (l : Fin 4) (c : Fin (htL l)) (s
     · simp only [chainAt, zero, if_true, WotsStepBound, field_at, w0PrfWots, BitVec.toNat_ofNat]
       intro h
       omega
-    · have hsmall : htW l ≤ 67 := by fin_cases l <;> decide
+    · have hsmall : htW l ≤ 66 := by fin_cases l <;> decide
       have layerSmall : l.val < 16 := l.isLt.trans (by decide)
       rw [chainAt, if_neg zero]
       obtain ⟨_, layer, st⟩ :=
@@ -1814,7 +1853,7 @@ private theorem wots_opened (t : Tables) (s : SecBlindGame.State Address) (d : H
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at header other
     omega
   · rcases layerOpens_shape e k _ pos with ⟨col, st, lower, upper, eq⟩ | ⟨j, ix, _, _, _, eq⟩
-    · have hmax (l : Fin 4) : htW l ≤ 67 := by fin_cases l <;> decide
+    · have hmax (l : Fin 4) : htW l ≤ 66 := by fin_cases l <;> decide
       have leafSmall (e : HMsgDecoded) (k : Fin 4) : htLeafIdx e.treeIdx.val k < 4096 :=
         (htLeafIdx_lt_htN e.treeIdx k).trans_le (by fin_cases k <;> decide)
       have colSmall (k : Fin 4) (c : Fin (htL k)) : c.val < 256 :=
@@ -1851,11 +1890,9 @@ private theorem matched_read {t : Tables} {s : BlindGameState}
     (audit : ReadAudit t s) {q : Query} (read : q ∈ s.trace) {f : Frame Address}
     (decoded : decode q = some f) (matched : f.Matches t.low)
     (p : Address × BlindCore.Label) (mem : p ∈ f.inputs) : s.circuit.seen p.1 ≠ none := by
-  let ans := SecBlindGame.reference decode t.low t.high t.residual q
-  have label : ans.extractLsb' 0 129 = t.low f.site := by
-    simp only [ans, SecBlindGame.reference, decoded, if_pos matched,
-      BitVec.extractLsb'_append_eq_of_add_le (by decide : 0 + 129 ≤ 129),
-      BitVec.extractLsb'_eq_self]
+  let ans := SecBlindGame.reference decode t.low t.residual q
+  have label : ans = t.low f.site := by
+    simp only [ans, SecBlindGame.reference, decoded, if_pos matched]
   have hit := (outputHit_same_width t.low q f.site ans ans label).mp (by split <;> rfl)
   exact (audit q read).2 f decoded hit p mem
 
@@ -1893,7 +1930,7 @@ private theorem wots_public (t : Tables) (digestState : SecAdvance.State) (l lf 
 open private wots_pos_chain from ShrincsGolfCandidate.V3.Extraction in
 private theorem final_layer_audit (z : ObservedWorld × SecretKey) (t : Tables) (words : Words t.queries)
     (replay : plantedHash t words = signedHash t.base t.key z.1.1.coverage.state.1)
-    (table : t.low = z.1.2.1)
+    (table : t.low = z.1.2)
     (valid : SecBlindGame.Coherent decode t.low t.residual z.1.1.coverage.value.1.2.circuit)
     (noWots : ¬ observedWots z) (readAudit : ReadAudit t z.1.1.coverage.value.1.2)
     (sites : GrindWithin t z.1.1.coverage.value.1.2.circuit)
@@ -1902,7 +1939,8 @@ private theorem final_layer_audit (z : ObservedWorld × SecretKey) (t : Tables) 
       p.1 ∈ observedTrace z)
     (clear : ClearAtWidth (plantedHash t words)
       (htLayerChecks (plantedHash t words) (skSeedOf t.key) d.treeIdx.val l s claim))
-    (digestRead : reqWotsDigest l.val (htLeafIdx d.treeIdx.val l) s.ctr.toNat
+    (digestRead : reqWotsDigest l.val (htLeafIdx d.treeIdx.val l)
+      (wotsCtr (plantedHash t words) l (htLeafIdx d.treeIdx.val l) (htTreeAddr d.treeIdx.val l) s claim)
       (htTreeAddr d.treeIdx.val l) claim ∈ observedTrace z)
     (ok : v3VerifyHtLayerF (plantedHash t words) d.treeIdx.val l s claim =
       some (htRoot (plantedHash t words) (skSeedOf t.key) d l)) :
@@ -1911,7 +1949,8 @@ private theorem final_layer_audit (z : ObservedWorld × SecretKey) (t : Tables) 
   let sk := skSeedOf t.key
   let lf := htLeafIdx d.treeIdx.val l
   let tree := htTreeAddr d.treeIdx.val l
-  let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
+  let ctrClaim := wotsCtr h l lf tree s claim
+  let dig := wotsDigestNode h l lf ctrClaim tree claim
   let canonical := htInput h sk d l
   have sameInput : canonical = nodeAt t.low (htInputSite d l) :=
     htInput_at t.queries t.all t.key t.seeds t.rows words d l
@@ -1936,10 +1975,10 @@ private theorem final_layer_audit (z : ObservedWorld × SecretKey) (t : Tables) 
     have read : q ∈ observedTrace z := by
       rw [show q = p.1 from named.symm]
       exact checks p mem
-    have height : htW l ≤ 67 := by fin_cases l <;> decide
+    have height : htW l ≤ 66 := by fin_cases l <;> decide
     have leaf : lf < 4096 := (htLeafIdx_lt_htN d.treeIdx l).trans_le (by fin_cases l <;> decide)
     have col : c.val < 256 := c.isLt.trans_le ((htL_le_22 l).trans (by decide))
-    let inp : Address × BlindCore.Label := (chainAt l.val lf c.val step tree, Sum.inr (encodeNode129 (s.wots c)))
+    let inp : Address × BlindCore.Label := (chainAt l.val lf c.val step tree, .inr (encodeNode129 (s.wots c)))
     let f : Frame Address := ⟨address (w0WotsStep l.val lf c.val step) tree, [inp]⟩
     have decoded : decode q = some f :=
       decodeWots l.val lf c.val step (l.isLt.trans (by decide)) leaf col (by omega) tree (s.wots c)
@@ -1947,7 +1986,7 @@ private theorem final_layer_audit (z : ObservedWorld × SecretKey) (t : Tables) 
       intro entry mem
       rw [List.mem_singleton] at mem
       subst entry
-      change t.low inp.1 = encodeNode129 (s.wots c)
+      change BlindCore.wideProj (t.low inp.1) = encodeNode129 (s.wots c)
       rw [chains c]
       exact (wots_planted t.queries t.all t.key t.seeds t.rows words l lf c.val tree leaf col step (by omega)).symm
     have seen := matched_read readAudit read decoded matched inp (List.mem_singleton_self _)
@@ -1969,15 +2008,22 @@ private theorem final_layer_audit (z : ObservedWorld × SecretKey) (t : Tables) 
       rw [stop, Option.some.injEq] at found
       subst k
       exact cached
-    let q := reqWotsDigest l.val lf s.ctr.toNat tree claim
+    let q := reqWotsDigest l.val lf ctrClaim tree claim
     have queried := (readAudit q digestRead).1 (tagOf_reqWotsDigest ..) (kindOf_reqWotsDigest ..)
+    have eqComplete : plantedHash t words = t.complete (digestMemoOf t.key z.1.1.coverage.state.1)
+        (fun q => t.base q.val) :=
+      replay.trans (complete_signedHash t z.1.1.coverage.state.1).symm
     change WotsDigestBinding h d.treeIdx.val l s claim canonical
-    rw [sameInput, show h = plantedHash t words from rfl, replay, ← complete_signedHash]
+    rw [eqComplete] at digestRead
+    change z.1.1.coverage.value.1.2.circuit.cache
+      (reqWotsDigest l.val lf (wotsCtr (plantedHash t words) l lf tree s claim) tree claim) ≠ none at queried
+    rw [eqComplete] at queried
+    rw [sameInput, show h = plantedHash t words from rfl, eqComplete]
     exact observedWots_binding z t _ _ d l s claim table.symm valid noWots digestRead queried known
 
 private theorem final_verification_audit (z : ObservedWorld × SecretKey) (t : Tables) (words : Words t.queries)
     (replay : plantedHash t words = signedHash t.base t.key z.1.1.coverage.state.1)
-    (table : t.low = z.1.2.1) (frames : FrameAudit t z.1.1.coverage.value.1.2)
+    (table : t.low = z.1.2) (frames : FrameAudit t z.1.1.coverage.value.1.2)
     (valid : SecBlindGame.Coherent decode t.low t.residual z.1.1.coverage.value.1.2.circuit)
     (noWots : ¬ observedWots z) (readAudit : ReadAudit t z.1.1.coverage.value.1.2)
     (sites : GrindWithin t z.1.1.coverage.value.1.2.circuit)
@@ -1995,20 +2041,20 @@ private theorem final_verification_audit (z : ObservedWorld × SecretKey) (t : T
     rw [show h = plantedHash t words from rfl, replay]
     exact frames.clear z.1.1.coverage.state.1 pairs (fun p mem => ⟨read p mem, paired p mem⟩)
   obtain ⟨accepted, x, y, z', path⟩ := verification_path h t.key msg s accept
-  refine ⟨clear _ (fun p mem => reads ((verifier_reads accepted x y z' path).1 p mem))
+  refine ⟨clear _ (fun p mem => reads ((verifier_reads accept x y z' path).1 p mem))
     (bgs_pairs t words d s), ?_⟩
   intro d' x y z' path
   let claims : Fin 4 → Node := ![b, x, y, z']
   have traced (l : Fin 4) (p : Query × Query)
       (mem : p ∈ htLayerChecks h sk d.treeIdx.val l (s.ht l) (claims l)) :
       p.1 ∈ observedTrace z :=
-    reads ((verifier_reads accepted x y z' path).2 l p mem)
+    reads ((verifier_reads accept x y z' path).2 l p mem)
   have layer (l : Fin 4)
       (ok : v3VerifyHtLayerF h d.treeIdx.val l (s.ht l) (claims l) = some (htRoot h sk d l)) :
       LayerAuditAtWidth h sk d l (s.ht l) (claims l) :=
     final_layer_audit z t words replay table valid noWots readAudit sites d l (s.ht l) (claims l)
       (traced l) (clear _ (traced l) (layer_pairs t words d l (s.ht l) (claims l)))
-      (reads (verifyOracle_wotsReads h t.key msg s accepted x y z' path l)) ok
+      (reads (verifyOracle_wotsReads h t.key msg s accept x y z' path l)) ok
   have root : unpackNode16 (v3KeygenF h t.key) = htRoot h sk d 3 := by
     unfold v3KeygenF htRoot
     rw [unpackNode16_packNode16, ht_top_tree]
@@ -2354,7 +2400,7 @@ private theorem guard_leaf_input {f : Frame Address} (ri ow lf : Nat) (tree : Bi
     obtain ⟨lay, layout, _, rfl⟩ := decodeFrame_some (decode_iff.mp decoded).1
     change publicLayout q = some lay at layout
     have eq : lay = Layout.mk 1 Format.topWords (fun _ => guardAt ri ow lf (bgsCAt ri (bgsDepth ri)) tree)
-        (fun xs => reqBgsLeaf ri ow lf tree (xs 0) (0#64, 0#64, 0#1)) := by
+        (fun xs => reqBgsLeaf ri ow lf tree (xs 0) (0#64, 0#63, ⟨0, by decide⟩)) := by
       apply Option.some.inj
       rw [← layout]
       simp only [publicLayout, show tagOf q = 0 from tagOf_reqBgsLeaf ..,
@@ -2564,7 +2610,7 @@ private theorem chain_diagonal (h : Hash) (req : Nat → Node129 → Query) (x :
     · rfl
     · exact ih _ _ tail
 
-open private bgsVerifyClimbEdge6F_eq from ShrincsGolfCandidate.V3.LongSpec in
+open private bgsVerifyClimbEdge6F_eq from ShrincsGolfCandidate.V3.Spec in
 open private bgsCAt_six bgsDepth_six from ShrincsGolfCandidate.V3.Extraction in
 private theorem round_diagonal6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat) (cw : Fin 7640)
     (p : Query × Query)
@@ -2642,7 +2688,7 @@ private theorem round_diagonal6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : 
           rw [← edgeEq] at rightMem
           exact chain_diagonal h right _ _ _ p rightMem
 
-open private bgsVerifyClimbEdge5F_eq from ShrincsGolfCandidate.V3.LongSpec in
+open private bgsVerifyClimbEdge5F_eq from ShrincsGolfCandidate.V3.Spec in
 open private bgsCAt_five from ShrincsGolfCandidate.V3.Extraction in
 private theorem round_diagonal5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat) (cw : Fin 3150)
     (p : Query × Query)
@@ -2723,7 +2769,7 @@ private theorem honest_rounds (h : Hash) (sk : Node) (d : HMsgDecoded) :
       bgsVerifyRoundsF h d (honestRound6 h sk d) (honestRound5 h sk d) k =
         if positive : 0 < k then
           bgsRoundRootF h sk (bgsTree d) (8 - k) (bgsOwnerOf d ⟨8 - k, by omega⟩).val
-        else (0#64, 0#64, 0#1) := by
+        else (0#64, 0#63, ⟨0, by decide⟩) := by
   intro k
   induction k with
   | zero => intro _; rfl
@@ -2753,7 +2799,7 @@ private theorem honest_rounds (h : Hash) (sk : Node) (d : HMsgDecoded) :
       have index : (⟨8 - (k + 1), by omega⟩ : Fin 8) = ⟨ri.val, by omega⟩ := Fin.ext right
       rw [index, roundOwner_val, right]
 
-open private bgsVerifyTopClimbF_eq from ShrincsGolfCandidate.V3.LongSpec in
+open private bgsVerifyTopClimbF_eq from ShrincsGolfCandidate.V3.Spec in
 private theorem honest_bgs_pairs (h : Hash) (sk : Node) (d : HMsgDecoded) (s : Sig)
     (top : s.uPath = bgsSignUPathF h sk (bgsTree d) d.uIdx.val)
     (early : s.bgs6 = honestRound6 h sk d) (last : s.bgs7 = honestRound5 h sk d)
@@ -2768,7 +2814,7 @@ private theorem honest_bgs_pairs (h : Hash) (sk : Node) (d : HMsgDecoded) (s : S
     let canon := bgsTopNodeF h sk (bgsTree d) (4 - k)
     let req := mergeRequest (w0BgsTopMerge (3 - k) (i / 2)) (bgsTree d)
     change req (ordered i (bgsVerifyTopClimbF h (bgsTree d) d.uIdx.val
-      (bgsSignUPathF h sk (bgsTree d) d.uIdx.val) (node129To128
+      (bgsSignUPathF h sk (bgsTree d) d.uIdx.val) (node129RootTo128
         (bgsVerifyRoundsF h d (honestRound6 h sk d) (honestRound5 h sk d) 8)) k)
       (if hk : k < 4 then bgsSignUPathF h sk (bgsTree d) d.uIdx.val ⟨k, hk⟩ else (0#64, 0#64))) =
       req (ordered i (canon i) (canon (i ^^^ 1)))
@@ -2817,7 +2863,7 @@ private theorem final_bgs_audit (z : ObservedWorld × SecretKey) (t : Tables) (w
     have same : f = fc := Option.some.inj (actual.symm.trans (by rwa [equal]))
     exact ⟨f, actual, same.symm ▸ hit⟩
   have read (p : Query × Query) (mem : p ∈ pairs) : p.1 ∈ observedTrace z :=
-    reads ((verifier_reads accepted x y z' path).1 p mem)
+    reads ((verifier_reads accept x y z' path).1 p mem)
   have guard (p : Query × Query) (mem : p ∈ pairs)
       (ri ow lf step : Nat) (node : Node129)
       (round : ri < 8) (owner : ow < 64) (leaf : lf < 64)
@@ -2896,7 +2942,7 @@ private theorem final_bgs_audit (z : ObservedWorld × SecretKey) (t : Tables) (w
 attribute [local irreducible] tapeObserve observedWithKey in
 private theorem terminal_audit (a : V3Adversary) (Q : Nat)
     (_enough : KEYGEN_CALLS ≤ Q) (_small : Q < 2 ^ 127) : TerminalAudit a Q := by
-  intro z t tape f _ key low _ table drawn online _ run frames coherent
+  intro z t tape f _ key low table drawn online _ run frames coherent
     noKey noAdvance noBinding noWots _ h sig accept reads _
   let out := gameView (advanceView ([], false) z.1.1)
   have clear : ¬ MonitorHit t out.2 := by
@@ -2909,7 +2955,7 @@ private theorem terminal_audit (a : V3Adversary) (Q : Nat)
   obtain ⟨words, replay⟩ := plantedHash_of_run a Q t table out run clear
   change plantedHash t words = h at replay
   rw [← replay] at accept reads ⊢
-  have exposed := observeGame_tapeSites t.low t.high a Q tape (SecAdvance.sample_length drawn) z.1.1 online
+  have exposed := observeGame_tapeSites t.low a Q tape (SecAdvance.sample_length drawn) z.1.1 online
   have readAudit := fixedGame_reads t a Q out run clear
   have grinds := fixedGame_grindSites t a Q out run clear
   have verification := final_verification_audit z t words replay low frames coherent noWots readAudit grinds

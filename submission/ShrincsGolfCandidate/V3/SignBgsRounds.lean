@@ -26,7 +26,7 @@ private theorem roundUnrank (h : Hash) (s : MachineState) (d : HMsgDecoded) (ri 
     (hp : s.pc = roundRankPc ri)
     (ha : s.getReg .x6 = BitVec.ofNat 64 (roundCodeword d ri / roundRankBase ri))
     (hb : s.getReg .x7 = BitVec.ofNat 64 (roundCodeword d ri % roundRankBase ri)) :
-    ∃ t c, Segment h s t c ∧ c.Fits 1040 1040 0 0 ∧ t.pc = 0x14c8 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 1040 1040 0 0 ∧ t.pc = 0x14a4 ∧
       (∀ j ≤ Spec.bgsDepth ri.val, MemWord t (bgsExponentAddr ri.val j) (BitVec.ofNat 64 (roundExponent d ri j))) ∧
       (∀ r ∈ savedDuringUnrank, t.getReg r = s.getReg r) ∧ Frame s t unrankWrites := by
   have bound := ri.isLt
@@ -116,10 +116,13 @@ private theorem targetLeaf_lt (d : HMsgDecoded) (ri : Fin 8) : d.leafAt ri < 2 ^
     rw [if_neg hr, dif_pos hn]
     exact (d.leaves6 _).isLt
 
+private abbrev roundTritWrites (ri : Nat) (a : Nat) : Prop :=
+  0x2500 + 56 * ri ≤ a ∧ a < 0x2500 + 56 * ri + 8 * (Spec.bgsDepth ri + 1)
+
 def roundWrites (ri : Fin 8) (a : Nat) : Prop :=
-  guardScratch a ∨ (0x3800 ≤ a ∧ a < 0x4800) ∨ a = 0x2408 ∨
+  guardScratch a ∨ (0x3800 ≤ a ∧ a < 0x4800) ∨
     (roundSigBase ri ≤ a ∧ a < roundSigBase ri + 16 * (Spec.bgsDepth ri.val + 1)) ∨
-    metadataWrites a ∨ unrankWrites a
+    roundTritWrites ri.val a ∨ metadataWrites a ∨ unrankWrites a
 
 private theorem roundSlot_bounds (ri : Fin 8) :
     roundSigBase ri % 8 = 0 ∧ 208 ≤ roundSigBase ri ∧ roundSigBase ri + 112 ≤ 0x1000 := by
@@ -130,18 +133,17 @@ def bgsRoundCost (ri : Fin 8) : Cost :=
   let n := roundOwnerCount ri
   ⟨c.steps * n + 1090, c.cycles * n + 1110, c.blocks * n, c.calls * n⟩
 
-/-- Build all owner roots for one BGS round and save its selected signature nodes. -/
+/-- Build all owner roots for one BGS round and save its selected signature nodes and trits. -/
 theorem bgsRoundBuild (h : Hash) (s : MachineState) (d : HMsgDecoded) (ri : Fin 8) (seed : Node)
     (hs : BgsRoundInput d ri s) (hseed : MemNode s 0 seed)
     (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200)
     (hnr : NodeRow129 s 0x3000 (2 ^ Spec.bgsDepth ri.val) (Spec.bgsNextRootsF h seed (BitVec.ofNat 64 d.treeIdx.val) ri.val)) :
     let cost := bgsRoundCost ri
     ∃ t c, Segment h s t c ∧ c.Fits cost.steps cost.cycles cost.blocks cost.calls ∧
-      t.pc = 0x1978 ∧ t.getReg .x8 = BitVec.ofNat 64 d.treeIdx.val ∧ t.getReg .x9 = BitVec.ofNat 64 ri.val ∧
+      t.pc = 0x19f8 ∧ t.getReg .x8 = BitVec.ofNat 64 d.treeIdx.val ∧ t.getReg .x9 = BitVec.ofNat 64 ri.val ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       NodeRow129 t 0x3800 (roundOwnerCount ri) (Spec.bgsRoundRootF h seed (BitVec.ofNat 64 d.treeIdx.val) ri.val) ∧
-      BgsRoundStored h seed d ri t ∧ MemWord t 0x2408 (roundMask h seed d ri (s.getMem 0x2408)) ∧
-      Frame s t (roundWrites ri) := by
+      BgsRoundStored h seed d ri t ∧ Frame s t (roundWrites ri) := by
   let tree := BitVec.ofNat 64 d.treeIdx.val
   let sig := roundSigBase ri
   let target := targetOwner d ri
@@ -177,23 +179,25 @@ theorem bgsRoundBuild (h : Hash) (s : MachineState) (d : HMsgDecoded) (ri : Fin 
     ⟨rfl, (hregs .x8 (by decide)).trans hm.treeReg, (hregs .x9 (by decide)).trans hm.roundReg, rfl,
       hi', ho', hc, (hfv 0x24b0 (by decide) (by decide)).trans hm.leafCount,
       (hfv 0x24c0 (by decide) (by decide)).trans hm.guardLimit, hmd,
-      hf.node (by decide) (by unfold roundWrites guardScratch; omega) (by unfold roundWrites guardScratch; omega) hseed,
+      hf.node (by decide) (by unfold roundWrites roundTritWrites guardScratch; omega)
+        (by unfold roundWrites roundTritWrites guardScratch; omega) hseed,
       fun i hii => by
         have hh : 0x3000 + 32 * i + 16 < 0x3800 := by omega
-        exact hf.node129 (hh.trans (by decide)) (by unfold roundWrites guardScratch; omega)
-          (by unfold roundWrites guardScratch; omega) (by unfold roundWrites guardScratch; omega) (hnr i hii)⟩
+        exact hf.node129 (hh.trans (by decide)) (by unfold roundWrites roundTritWrites guardScratch; omega)
+          (by unfold roundWrites roundTritWrites guardScratch; omega)
+          (by unfold roundWrites roundTritWrites guardScratch; omega) (hnr i hii)⟩
   let inv := fun i t =>
     BgsOwnerInput h tree ri.val i count target (d.leafAt ri) sig (roundExponent d ri) seed t ∧
     NodeRow129 t 0x3800 i roots ∧
-    (target < i → BgsRoundStored h seed d ri t ∧ MemWord t 0x2408 (roundMask h seed d ri (s.getMem 0x2408))) ∧
-    (i ≤ target → MemWord t 0x2408 (s.getMem 0x2408)) ∧ Frame s t (roundWrites ri)
+    (target < i → BgsRoundStored h seed d ri t) ∧
+    Frame s t (roundWrites ri)
   have advance (i : Nat) (t : MachineState) (hit : i < count) (ht : inv i t) :
       ∃ q c, Segment h t q c ∧ c.Fits c0.steps c0.cycles c0.blocks c0.calls ∧ inv (i + 1) q := by
     obtain ⟨q, c, hq, hcost, hready, hroot, hsave, hframe⟩ := bgsOwner_steps h t tree ri.val i count target
       (d.leafAt ri) sig (roundExponent d ri) seed ht.1 ri.isLt hit hcount (htarget.trans_le hcount) hleaf
       (roundExponent_le d ri) hB.1 (by omega) hB.2.2
     have hi64 := hit.trans_le hcount
-    refine ⟨q, c, hq, hcost, hready, ?_, ?_, ?_, ht.2.2.2.2.trans (hframe.weaken ?_)⟩
+    refine ⟨q, c, hq, hcost, hready, ?_, ?_, ht.2.2.2.trans (hframe.weaken ?_)⟩
     · intro j hj
       by_cases he : j = i
       · simpa only [he, roots] using hroot
@@ -203,46 +207,53 @@ theorem bgsRoundBuild (h : Hash) (s : MachineState) (d : HMsgDecoded) (ri : Fin 
     · intro hsel
       by_cases he' : i = target
       · have hs' := hsave he'
-        have hmask : t.getMem 0x2408 = s.getMem 0x2408 := ht.2.2.2.1 (by omega)
-        refine ⟨⟨?_, ?_⟩, ?_⟩
+        refine ⟨?_, ?_, ?_, ?_⟩
         · simpa only [he', roundGuard] using hs'.guard
+        · simpa only [he', roundGuard] using hs'.guardTrit
         · intro j hj
           simpa only [he', roundEdge] using hs'.edge j hj
-        · simpa only [he', hmask, roundMask, roundGuard, roundEdge] using hs'.top
-      · obtain ⟨old, htop⟩ := ht.2.2.1 (by omega)
-        refine ⟨⟨?_, ?_⟩, (hframe 0x2408 (by decide) (by unfold bgsOwnerWrites guardScratch; omega)).trans htop⟩
+        · intro j hj
+          simpa only [he', roundEdge] using hs'.edgeTrit j hj
+      · have old := ht.2.2.1 (by omega)
+        refine ⟨?_, ?_, ?_, ?_⟩
         · exact hframe.node ((show sig + 8 < 0x1000 by omega).trans (by decide))
             (by unfold bgsOwnerWrites guardScratch; omega) (by unfold bgsOwnerWrites guardScratch; omega) old.guard
+        · exact hframe.trit (by unfold tritArrayAddr; have := ri.isLt; omega)
+            (by unfold bgsOwnerWrites guardScratch tritArrayAddr; omega) old.guardTrit
         · intro j hj
           have hd : bgsEdgeDst (roundSigBase ri) ri.val j + 8 < 0x1000 := by unfold bgsEdgeDst; omega
           exact hframe.node (hd.trans (by decide)) (by unfold bgsOwnerWrites guardScratch; omega)
             (by unfold bgsOwnerWrites guardScratch; omega) (old.edges j hj)
-    · intro hh
-      exact (hframe 0x2408 (by decide) (by unfold bgsOwnerWrites guardScratch; omega)).trans (ht.2.2.2.1 (by omega))
+        · intro j hj
+          exact hframe.trit (by unfold tritArrayAddr; have := ri.isLt; omega)
+            (by unfold bgsOwnerWrites guardScratch tritArrayAddr; omega) (old.edgeTrits j hj)
     · intro a ha
       unfold bgsOwnerWrites at ha
+      unfold roundWrites roundTritWrites
       rcases ha with hw | hw | ⟨_, hw⟩ | hw | hw | hw
       · exact Or.inl hw
       · exact Or.inr (Or.inl (by omega))
-      · rcases hw with hw | hw
-        · exact Or.inr (Or.inr (Or.inl hw))
-        · exact Or.inr (Or.inr (Or.inr (Or.inl hw)))
+      · rcases hw with hw | hw <;>
+          first
+          | exact Or.inr (Or.inr (Or.inl (by omega)))
+          | exact Or.inr (Or.inr (Or.inr (Or.inl (by omega))))
       all_goals exact Or.inr (Or.inl (by omega))
   have hinit : inv 0 w :=
-    ⟨init, fun _ hj => (Nat.not_lt_zero _ hj).elim, fun hj => (Nat.not_lt_zero _ hj).elim,
-      fun _ => (hfv 0x2408 (by decide) (by decide)).trans (hfu 0x2408 (by decide) (by decide)), hf⟩
+    ⟨init, fun _ hj => (Nat.not_lt_zero _ hj).elim, fun hj => (Nat.not_lt_zero _ hj).elim, hf⟩
   obtain ⟨t, ct, ht, hct, hdone⟩ := countedLoop h inv c0.steps c0.cycles c0.blocks c0.calls advance w hinit
   let q := bgsOwnerBranch.res.toState t
   have hpq := (bgsOwnerBranch_pc t count count hdone.1.ownerReg hdone.1.ownerCount le_rfl hcount).trans
     (if_neg (Nat.lt_irrefl _))
   have hq : Segment h t q ⟨4, 4, 0, 0⟩ := Segment.ordinary h (signBlockSteps bgsOwnerBranch (s := t)
     (signSlice_code (by decide) (by decide) (by decide)) (hdone.1.pc ▸ SymState.init_toState t) trivial)
-  obtain ⟨hs', hm'⟩ := hdone.2.2.1 htarget
+  have hs' := hdone.2.2.1 htarget
   refine ⟨q, _, (((Segment.ordinary h hsu).trans huv).trans hvw).trans (ht.trans hq), ?_, hpq,
     hdone.1.treeReg, hdone.1.roundReg, hdone.1.inputBase, hdone.1.outputBase,
     fun j hj => ⟨(hdone.2.1 j hj).1, (hdone.2.1 j hj).2⟩,
-    ⟨⟨hs'.guard.1, hs'.guard.2⟩, fun j hj => ⟨(hs'.edges j hj).1, (hs'.edges j hj).2⟩⟩,
-    hm', hdone.2.2.2.2⟩
+    ⟨⟨hs'.guard.1, hs'.guard.2⟩, hs'.guardTrit,
+      fun j hj => ⟨(hs'.edges j hj).1, (hs'.edges j hj).2⟩,
+      fun j hj => hs'.edgeTrits j hj⟩,
+    hdone.2.2.2⟩
   have hh := ((show (⟨(bgsMetaResult ri).steps, (bgsMetaResult ri).cycles, 0, 0⟩ : Cost).Fits 40 60 0 0
     from ⟨hc0, hc1, rfl, rfl⟩).add hcv).add (show (⟨1, 1, 0, 0⟩ : Cost).Fits 1 1 0 0 by decide)
   obtain ⟨h0, h1, h2, h3⟩ := hh.add (hct.add (show (⟨4, 4, 0, 0⟩ : Cost).Fits 4 4 0 0 by decide))
@@ -251,21 +262,21 @@ theorem bgsRoundBuild (h : Hash) (s : MachineState) (d : HMsgDecoded) (ri : Fin 
     by dsimp only [bgsRoundCost, Cost.add, c0, count] at *; omega,
     by dsimp only [bgsRoundCost, Cost.add, c0, count] at *; omega⟩
 
-shrincs_block bgsRoundEndBranch := symRunAux {} (signSlice 0x1978 1) 0x1978 1 SymState.init
-shrincs_block bgsCopyStart := pathRun {} Images.signImage 0x198c 5 0x197c SymState.init
-shrincs_block bgsCopyBranch := symRunAux {} (signSlice 0x198c 1) 0x198c 1 SymState.init
-shrincs_block bgsCopyWord := pathRun {noAlias := true} Images.signImage 0x198c 7 0x1990 SymState.init
-shrincs_block bgsRoundDec := pathRun {} Images.signImage 0x12a4 6 0x19a8 SymState.init
+shrincs_block bgsRoundEndBranch := symRunAux {} (signSlice 0x19f8 1) 0x19f8 1 SymState.init
+shrincs_block bgsCopyStart := pathRun {} Images.signImage 0x1a0c 5 0x19fc SymState.init
+shrincs_block bgsCopyBranch := symRunAux {} (signSlice 0x1a0c 1) 0x1a0c 1 SymState.init
+shrincs_block bgsCopyWord := pathRun {noAlias := true} Images.signImage 0x1a0c 7 0x1a10 SymState.init
+shrincs_block bgsRoundDec := pathRun {} Images.signImage 0x127c 6 0x1a28 SymState.init
 
 private structure CopyReady (i : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x198c
+  pc : s.pc = 0x1a0c
   src : s.getReg .x5 = BitVec.ofNat 64 (0x3800 + 8 * i)
   dst : s.getReg .x6 = BitVec.ofNat 64 (0x3000 + 8 * i)
   left : s.getReg .x7 = BitVec.ofNat 64 (256 - i)
 
 private theorem copyBranch_pc (s : MachineState) (i : Nat) (h : CopyReady i s) (hi : i ≤ 256) :
-    (bgsCopyBranch.res.toState s).pc = if i < 256 then 0x1990 else 0x19a8 := by
-  change (if s.getReg .x7 == 0 then (0x19a8 : Word) else 0x1990) = _
+    (bgsCopyBranch.res.toState s).pc = if i < 256 then 0x1a10 else 0x1a28 := by
+  change (if s.getReg .x7 == 0 then (0x1a28 : Word) else 0x1a10) = _
   rw [h.left]
   by_cases hh : i < 256
   · have hn := word_neNat (a := 256 - i) (b := 0)
@@ -319,17 +330,17 @@ private theorem bgsCopyStep (h : Hash) (s : MachineState) (i : Nat) (hi : i < 25
     rw [hword, if_neg (word_neNat hj (ha.trans (by decide)) hn)]
 
 private theorem bgsRoundEnd_pc (s : MachineState) (ri : Fin 8) (hr : s.getReg .x9 = BitVec.ofNat 64 ri.val) :
-    (bgsRoundEndBranch.res.toState s).pc = if ri.val = 0 then 0x19bc else 0x197c := by
-  change (if s.getReg .x9 == 0 then (0x19bc : Word) else 0x197c) = _
+    (bgsRoundEndBranch.res.toState s).pc = if ri.val = 0 then 0x1a3c else 0x19fc := by
+  change (if s.getReg .x9 == 0 then (0x1a3c : Word) else 0x19fc) = _
   rw [hr]
   fin_cases ri <;> rfl
 
 /-- Copy the owner records into the next round's child row and decrement the round index. -/
 theorem bgsRoundCopy (h : Hash) (s : MachineState) (ri : Fin 8) (tree : Word) (roots : Nat → Node129)
-    (hs : s.pc = 0x1978) (hr : s.getReg .x9 = BitVec.ofNat 64 ri.val)
+    (hs : s.pc = 0x19f8) (hr : s.getReg .x9 = BitVec.ofNat 64 ri.val)
     (htree : s.getReg .x8 = tree) (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200)
     (hri : ri.val ≠ 0) (hrow : NodeRow129 s 0x3800 64 roots) :
-    ∃ t c, Segment h s t c ∧ c.Fits 1804 1804 0 0 ∧ t.pc = 0x12a4 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 1804 1804 0 0 ∧ t.pc = 0x127c ∧
       t.getReg .x8 = tree ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       MemWord t 0x2450 (BitVec.ofNat 64 (ri.val - 1)) ∧ NodeRow129 t 0x3000 64 roots ∧
       Frame s t (fun a => zeroWrites a ∨ a = 0x2450) := by
@@ -397,10 +408,16 @@ def roundsCost (n : Nat) (hn : n < 8) : Cost :=
   | i + 1 => ((bgsRoundCost ⟨i + 1, hn⟩).add ⟨1804, 1804, 0, 0⟩).add (roundsCost i (by omega))
 
 abbrev bgsRoundsWrites (n a : Nat) : Prop :=
-  guardScratch a ∨ (0x3000 ≤ a ∧ a < 0x4800) ∨ a = 0x2408 ∨
-    (208 ≤ a ∧ a < min 1088 (208 + 112 * (n + 1))) ∨ (0x2450 ≤ a ∧ a ≤ 0x2470) ∨ (0x24b0 ≤ a ∧ a ≤ 0x24c0) ∨ unrankWrites a
+  guardScratch a ∨ (0x3000 ≤ a ∧ a < 0x4800) ∨
+    (208 ≤ a ∧ a < min 1088 (208 + 112 * (n + 1))) ∨
+    (0x2500 ≤ a ∧ a < min 0x26b8 (0x2500 + 56 * (n + 1))) ∨
+    (0x2450 ≤ a ∧ a ≤ 0x2470) ∨ (0x24b0 ≤ a ∧ a ≤ 0x24c0) ∨ unrankWrites a
 
 private theorem roundSig_end (ri : Fin 8) : roundSigBase ri + 16 * (Spec.bgsDepth ri.val + 1) ≤ 1088 := by
+  fin_cases ri <;> decide
+
+private theorem roundTrit_end (ri : Fin 8) :
+    56 * ri.val + 8 * (Spec.bgsDepth ri.val + 1) ≤ min 440 (56 * (ri.val + 1)) := by
   fin_cases ri <;> decide
 
 private theorem roundFrame {s t : MachineState} {ri : Fin 8} (h : Frame s t (roundWrites ri)) :
@@ -409,58 +426,71 @@ private theorem roundFrame {s t : MachineState} {ri : Fin 8} (h : Frame s t (rou
   intro a ha
   have hr : 208 ≤ roundSigBase ri ∧ roundSigBase ri + 16 * (Spec.bgsDepth ri.val + 1) ≤ 1088 := by
     fin_cases ri <;> decide
+  have ht := roundTrit_end ri
   have hD := bgsDepth_le ri.val
-  unfold roundWrites bgsRoundsWrites metadataWrites at *
+  unfold roundWrites roundTritWrites bgsRoundsWrites metadataWrites at *
   dsimp only [roundSigBase] at *
   omega
 
 private theorem BgsRoundStored.keep {h : Hash} {seed : Node} {d : HMsgDecoded} {ri : Fin 8} {s t : MachineState}
     {writes : Nat → Prop} (hs : BgsRoundStored h seed d ri s) (hf : Frame s t writes)
-    (hout : ∀ a, roundSigBase ri ≤ a → a < roundSigBase ri + 16 * (Spec.bgsDepth ri.val + 1) → ¬ writes a) :
+    (hout : ∀ a, roundSigBase ri ≤ a → a < roundSigBase ri + 16 * (Spec.bgsDepth ri.val + 1) → ¬ writes a)
+    (houtTrit : ∀ a, 0x2500 + 56 * ri.val ≤ a →
+      a < 0x2500 + 56 * ri.val + 8 * (Spec.bgsDepth ri.val + 1) → ¬ writes a) :
     BgsRoundStored h seed d ri t := by
   have hb := (roundSlot_bounds ri).2.2
   have hD := bgsDepth_le ri.val
   refine ⟨hf.node ((show roundSigBase ri + 8 < 0x1000 by omega).trans (by decide)) (hout _ le_rfl (by omega))
-    (hout _ (by omega) (by omega)) hs.guard, ?_⟩
-  intro j hj
-  have hdst : bgsEdgeDst (roundSigBase ri) ri.val j + 8 < roundSigBase ri + 16 * (Spec.bgsDepth ri.val + 1) := by
-    unfold bgsEdgeDst
-    omega
-  have hsmall : bgsEdgeDst (roundSigBase ri) ri.val j + 8 < 0x1000 := by omega
-  exact hf.node (hsmall.trans (by decide))
-    (hout _ (by unfold bgsEdgeDst; omega) (by omega))
-    (hout _ (by unfold bgsEdgeDst; omega) hdst) (hs.edges j hj)
+    (hout _ (by omega) (by omega)) hs.guard,
+    hf.trit (by unfold tritArrayAddr; have := ri.isLt; omega)
+      (houtTrit _ (by unfold tritArrayAddr; omega) (by unfold tritArrayAddr; omega)) hs.guardTrit,
+    ?_, ?_⟩
+  · intro j hj
+    have hdst : bgsEdgeDst (roundSigBase ri) ri.val j + 8 < roundSigBase ri + 16 * (Spec.bgsDepth ri.val + 1) := by
+      unfold bgsEdgeDst
+      omega
+    have hsmall : bgsEdgeDst (roundSigBase ri) ri.val j + 8 < 0x1000 := by omega
+    exact hf.node (hsmall.trans (by decide))
+      (hout _ (by unfold bgsEdgeDst; omega) (by omega))
+      (hout _ (by unfold bgsEdgeDst; omega) hdst) (hs.edges j hj)
+  · intro j hj
+    have htr : tritArrayAddr (7 * ri.val + (Spec.bgsDepth ri.val - j)) < 2 ^ 64 := by
+      unfold tritArrayAddr; have := ri.isLt; omega
+    exact hf.trit htr
+      (houtTrit _ (by unfold tritArrayAddr; omega) (by unfold tritArrayAddr; omega))
+      (hs.edgeTrits j hj)
 
 set_option maxHeartbeats 800000 in
-/-- Process the BGS rounds in descending order, retaining every completed signature row. -/
+/-- Process the BGS rounds in descending order, retaining every completed signature row and trit slice. -/
 theorem bgsAllRounds (h : Hash) (seed : Node) (d : HMsgDecoded) :
     ∀ (n : Nat) (hn : n < 8) (s : MachineState),
     BgsRoundInput d ⟨n, hn⟩ s → MemNode s 0 seed → s.getReg .x31 = 0x2000 → s.getReg .x3 = 0x2200 →
     NodeRow129 s 0x3000 (2 ^ Spec.bgsDepth n) (Spec.bgsNextRootsF h seed (BitVec.ofNat 64 d.treeIdx.val) n) →
     ∃ t c, Segment h s t c ∧ c.Fits (roundsCost n hn).steps (roundsCost n hn).cycles
         (roundsCost n hn).blocks (roundsCost n hn).calls ∧
-      t.pc = 0x19bc ∧ t.getReg .x8 = BitVec.ofNat 64 d.treeIdx.val ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.pc = 0x1a3c ∧ t.getReg .x8 = BitVec.ofNat 64 d.treeIdx.val ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       NodeRow129 t 0x3800 16 (Spec.bgsRoundRootF h seed (BitVec.ofNat 64 d.treeIdx.val) 0) ∧
-      (∀ j : Fin 8, j.val ≤ n → BgsRoundStored h seed d j t) ∧
-      MemWord t 0x2408 (bgsRoundsMask h seed d n hn (s.getMem 0x2408)) ∧ Frame s t (bgsRoundsWrites n) := by
+      (∀ j : Fin 8, j.val ≤ n → BgsRoundStored h seed d j t) ∧ Frame s t (bgsRoundsWrites n) := by
   intro n
   induction n with
   | zero =>
     intro hn s hs hk hi ho hnr
-    obtain ⟨v, c, hv, hc, hp, htree, hr, hvi, hvo, hrow, hstored, hm, hf⟩ :=
+    obtain ⟨v, c, hv, hc, hp, htree, hr, hvi, hvo, hrow, hstored, hf⟩ :=
       bgsRoundBuild h s d ⟨0, hn⟩ seed hs hk hi ho hnr
     let u := bgsRoundEndBranch.res.toState v
     have hu : Segment h v u ⟨1, 1, 0, 0⟩ := Segment.ordinary h (signBlockSteps bgsRoundEndBranch (s := v)
       (signSlice_code (by decide) (by decide) (by decide)) (hp ▸ SymState.init_toState v) trivial)
-    have hpu : u.pc = 0x19bc := bgsRoundEnd_pc v ⟨0, hn⟩ hr
-    refine ⟨u, _, hv.trans hu, ?_, hpu, htree, hvi, hvo, ?_, ?_, hm, roundFrame hf⟩
+    have hpu : u.pc = 0x1a3c := bgsRoundEnd_pc v ⟨0, hn⟩ hr
+    refine ⟨u, _, hv.trans hu, ?_, hpu, htree, hvi, hvo, ?_, ?_, roundFrame hf⟩
     · simpa only [roundsCost, Cost.add, Nat.add_zero] using hc.add (show (⟨1, 1, 0, 0⟩ : Cost).Fits 1 1 0 0 from by decide)
     · intro j hj
       exact ⟨(hrow j hj).1, (hrow j hj).2⟩
     · intro j hj
       have hh : j = ⟨0, hn⟩ := Fin.ext (Nat.eq_zero_of_le_zero hj)
       subst j
-      exact ⟨⟨hstored.guard.1, hstored.guard.2⟩, fun j hj => ⟨(hstored.edges j hj).1, (hstored.edges j hj).2⟩⟩
+      exact ⟨⟨hstored.guard.1, hstored.guard.2⟩, hstored.guardTrit,
+        fun j hj => ⟨(hstored.edges j hj).1, (hstored.edges j hj).2⟩,
+        fun j hj => hstored.edgeTrits j hj⟩
   | succ n ih =>
     intro hn s hs hk hi ho hnr
     let ri : Fin 8 := ⟨n + 1, hn⟩
@@ -469,7 +499,7 @@ theorem bgsAllRounds (h : Hash) (seed : Node) (d : HMsgDecoded) :
     have hpw : Spec.bgsDepth n = 6 := by
       have hh : n ≠ 7 := by omega
       simp only [Spec.bgsDepth, if_neg hh]
-    obtain ⟨v, cv, hv, hcv, hp, htree, hr, hvi, hvo, hrow, hstored, hm, hf⟩ :=
+    obtain ⟨v, cv, hv, hcv, hp, htree, hr, hvi, hvo, hrow, hstored, hf⟩ :=
       bgsRoundBuild h s d ri seed hs hk hi ho hnr
     have hhrow : NodeRow129 v 0x3800 64 (Spec.bgsRoundRootF h seed (BitVec.ofNat 64 d.treeIdx.val) ri.val) := by
       simpa only [roundOwnerCount, if_neg hri] using hrow
@@ -497,26 +527,36 @@ theorem bgsAllRounds (h : Hash) (seed : Node) (d : HMsgDecoded) :
         (Spec.bgsNextRootsF h seed (BitVec.ofNat 64 d.treeIdx.val) n) := by
       rw [hpw, Spec.bgsNextRootsF, if_pos (by omega : n < 7)]
       exact hcopy
-    obtain ⟨t, ct, ht, hct, hpt, httree, hti, hto, hrows, hsig, hmask, hf'⟩ :=
+    obtain ⟨t, ct, ht, hct, hpt, httree, hti, hto, hrows, hsig, hf'⟩ :=
       ih hj u htinput hk' hui huo hrow'
-    have hpre : u.getMem 0x2408 = roundMask h seed d ri (s.getMem 0x2408) := (hfu 0x2408 (by decide) (by decide)).trans hm
-    have hs' := BgsRoundStored.keep hstored hfu (fun a ha hb => by
-      have hB := roundSlot_bounds ri
-      have hD := bgsDepth_le ri.val
-      unfold zeroWrites
-      omega)
-    have hs'' := BgsRoundStored.keep hs' hf' (fun a ha hb => by
-      have hb' : a < 1088 := hb.trans_le (roundSig_end ri)
-      have ha' : 208 + 112 * (n + 1) ≤ a := ha
-      unfold bgsRoundsWrites guardScratch unrankWrites
-      omega)
-    refine ⟨t, _, (hv.trans hu).trans ht, (hcv.add hcu).add hct, hpt, httree, hti, hto, hrows, ?_, ?_, hframeU.trans (hf'.weaken (fun a ha => by unfold bgsRoundsWrites at *; dsimp [ri]; omega))⟩
+    have hs' := BgsRoundStored.keep hstored hfu
+      (fun a ha hb => by
+        have hB := roundSlot_bounds ri
+        have hD := bgsDepth_le ri.val
+        unfold zeroWrites
+        omega)
+      (fun a ha hb => by
+        have ht' := roundTrit_end ri
+        unfold zeroWrites
+        omega)
+    have hs'' := BgsRoundStored.keep hs' hf'
+      (fun a ha hb => by
+        have hb' : a < 1088 := hb.trans_le (roundSig_end ri)
+        have ha' : 208 + 112 * (n + 1) ≤ a := ha
+        unfold bgsRoundsWrites guardScratch unrankWrites
+        omega)
+      (fun a ha hb => by
+        have ht' := roundTrit_end ri
+        have ha' : 0x2500 + 56 * (n + 1) ≤ a := ha
+        have hb' : a < 0x26b8 := by dsimp [ri] at *; omega
+        unfold bgsRoundsWrites guardScratch unrankWrites
+        omega)
+    refine ⟨t, _, (hv.trans hu).trans ht, (hcv.add hcu).add hct, hpt, httree, hti, hto, hrows, ?_,
+      hframeU.trans (hf'.weaken (fun a ha => by unfold bgsRoundsWrites at *; dsimp [ri]; omega))⟩
     · intro j hle
       by_cases hh : j.val = n + 1
       · have heq : j = ri := Fin.ext hh
         exact heq.symm ▸ hs''
       · exact hsig j (by omega)
-    · rw [bgsRoundsMask]
-      rwa [hpre] at hmask
 
 end ShrincsGolfCandidate.V3.SignBgsRounds

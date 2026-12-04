@@ -2266,7 +2266,7 @@ theorem eval_signIdeal_honest {h : Hash} {sk : SecretKey} {msg : Message} {v : C
       sig = encodeSig {
         r := r
         nodes := canonicalSigNodes v gd cws
-        ctrFts := BitVec.ofNat 32 ctrFts
+        ctrFts := BitVec.ofNat 28 ctrFts
         ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
       } := by
   unfold signIdeal at hsg
@@ -2312,9 +2312,9 @@ theorem eval_signIdeal_honest {h : Hash} {sk : SecretKey} {msg : Message} {v : C
             List.getElem?_eq_getElem (by simp only [List.length_map, List.length_finRange]; exact l.isLt),
             Option.getD_some, List.getElem_map, List.getElem_finRange]
         rfl
-      change ({ r := r, nodes := fun k => allNodes.getD k.val 0, ctrFts := BitVec.ofNat 32 ctrFts,
+      change ({ r := r, nodes := fun k => allNodes.getD k.val 0, ctrFts := BitVec.ofNat 28 ctrFts,
                 ctrsHt := fun l => ctrsHt.getD l.val 0 } : ParsedSig) =
-             { r := r, nodes := canonicalSigNodes v (posBv, coords) cws, ctrFts := BitVec.ofNat 32 ctrFts,
+             { r := r, nodes := canonicalSigNodes v (posBv, coords) cws, ctrFts := BitVec.ofNat 28 ctrFts,
                 ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }
       rw [hnodes, hctrs]
       rfl
@@ -3255,7 +3255,7 @@ theorem localize_forgery_eq_honest {h : Hash} {sk : SecretKey} {v : CircuitVals}
   let p' : ParsedSig := {
     r := (h (wirePrfMsg (skPrfOf sk) msg)).extractLsb' 0 128
     nodes := canonicalSigNodes v gd' cws'
-    ctrFts := BitVec.ofNat 32 ctrFts'
+    ctrFts := BitVec.ofNat 28 ctrFts'
     ctrsHt := fun l => BitVec.ofNat 24 (ctrs' l)
   }
   have hdec' : decodeSig sig' = some p' := by rw [hsigEq', decodeSig_encodeSig]

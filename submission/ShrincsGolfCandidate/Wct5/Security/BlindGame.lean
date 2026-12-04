@@ -1124,7 +1124,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
   have hdecMsgReal : decodeHMsg (h_real (wireHMsg p.ctrFts.toNat p.r msg)) = some gd := by
     simpa only [h_ver, hqMsg, ↓reduceIte] using hdecMsg
   have hfrMsg : hMsgFrame (wireHMsg p.ctrFts.toNat p.r msg) = some (p.ctrFts.toNat, p.r, msg) := by
-    rw [hMsgFrame_wireHMsg, Nat.mod_eq_of_lt p.ctrFts.isLt]
+    rw [hMsgFrame_wireHMsg, Nat.mod_eq_of_lt (lt_trans p.ctrFts.isLt (by norm_num))]
   obtain ⟨sig', hLog', hSign', hrEq, gd'', hFts'⟩ :=
     hMsg _ p.ctrFts.toNat p.r msg gd hqMsg hfrMsg hdecMsgReal ((wctDigestCovered_circuit_iff_occ sd gd).mp hcov)
   obtain ⟨ctrFts', gd', ctrs', cws', hf', hS', hsigEq'⟩ := eval_signIdeal_honest hag hSign'
@@ -1151,7 +1151,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
       rw [h1'] at h2; injection h2 with hp; exact Prod.mk.inj hp
     exact ⟨funext fun l => (hpt l).1, funext fun l => (hpt l).2⟩
   rcases hctrsEq with ⟨rfl, rfl⟩
-  have hctrBv : p.ctrFts = BitVec.ofNat 32 ctrFts' := by
+  have hctrBv : p.ctrFts = BitVec.ofNat 28 ctrFts' := by
     apply BitVec.eq_of_toNat_eq
     rw [hctrEq, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hctrFtsLt (by unfold M_FTS; norm_num))]
   have hsigSame : sig = sig' := by
@@ -4304,7 +4304,7 @@ def signFromSecrets {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (msg : Mess
           some (encodeSig {
             r := ω.rLo msg
             nodes := canonicalSigNodes ω.v gd cws
-            ctrFts := BitVec.ofNat 32 ctrFts
+            ctrFts := BitVec.ofNat 28 ctrFts
             ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
           })
       | _, _, _, _, _ => none
@@ -5265,7 +5265,7 @@ def signStepDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState)
           let sig := encodeSig {
             r := ω.rLo msg
             nodes := canonicalSigNodes ω.v gd cws
-            ctrFts := BitVec.ofNat 32 ctrFts
+            ctrFts := BitVec.ofNat 28 ctrFts
             ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
           }
           (some sig, { st with
@@ -7091,7 +7091,7 @@ noncomputable def blindSignFromRaw {mFts mWots : Nat} (st : BlindState mFts mWot
           let sig := encodeSig
             { r := r
               nodes := canonicalSigNodes (partialCircuitVals st6) gd cws
-              ctrFts := BitVec.ofNat 32 ctrFts
+              ctrFts := BitVec.ofNat 28 ctrFts
               ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }
           pure (some sig,
             { st6 with
@@ -9041,7 +9041,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
     let sig := encodeSig
       { r := r
         nodes := canonicalSigNodes (partialCircuitVals st6) gd cws
-        ctrFts := BitVec.ofNat 32 ctrFts
+        ctrFts := BitVec.ofNat 28 ctrFts
         ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }
     set st7 : BlindState mFts mWots :=
       { st6 with
@@ -9114,7 +9114,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
         encodeSig
           { r := (extendSecrets st6 ωR).rLo msg
             nodes := canonicalSigNodes (extendSecrets st6 ωR).v gd cws
-            ctrFts := BitVec.ofNat 32 ctrFts
+            ctrFts := BitVec.ofNat 28 ctrFts
             ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) } = sig := by
       intro ωR
       have hrEq : (extendSecrets st6 ωR).rLo msg = r := by simp [extendSecrets, hr6, hr5]
@@ -9152,7 +9152,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
       change (some (encodeSig
         { r := (extendSecrets st6 ωR).rLo msg
           nodes := canonicalSigNodes (extendSecrets st6 ωR).v gd cws
-          ctrFts := BitVec.ofNat 32 ctrFts
+          ctrFts := BitVec.ofNat 28 ctrFts
           ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }), _) = _
       rw [hsigEq ωR]
     have hExt7 : ∀ ωR, extendSecrets st7 ωR = extendSecrets st6 ωR := fun _ => rfl

@@ -1951,7 +1951,7 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
                   let p : ParsedSig := {
                     r := r
                     nodes := fun k => allNodes.getD k.val 0
-                    ctrFts := BitVec.ofNat 32 ctrFts
+                    ctrFts := BitVec.ofNat 28 ctrFts
                     ctrsHt := fun l => ctrsHt.getD l.val 0
                   }
                   pure (some (encodeSig p))) x.2 ≤

@@ -7,7 +7,7 @@ namespace ShrincsGolf.Challenge
 def submission : ShrincsGolf.Submission :=
   ShrincsGolfCandidate.Wct5.Machine.Images.submission
 
-theorem signature_bytes : submission.sizes.signature = 3583 := by
+theorem signature_bytes : submission.sizes.signature = 3582 := by
   unfold submission
   exact ShrincsGolfCandidate.Wct5.Machine.Images.signature_bytes
 
@@ -22,7 +22,7 @@ theorem algorithm_bytes :
   unfold submission
   exact ShrincsGolfCandidate.Wct5.Machine.Images.algorithm_bytes
 
-theorem certificate : ShrincsGolf.Certificate submission 716600 := by
+theorem certificate : ShrincsGolf.Certificate submission 716400 := by
   unfold submission
   exact ShrincsGolfCandidate.Wct5.Certificate.certificate
 

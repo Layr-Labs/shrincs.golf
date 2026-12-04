@@ -20,8 +20,8 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 10000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 9624 := by
-  change Images.keygenImage.byteSize + Images.signImage.byteSize + Images.verifyImage.byteSize = 9624
+    (submission.image .verify).byteSize = 9592 := by
+  change Images.keygenImage.byteSize + Images.signImage.byteSize + Images.verifyImage.byteSize = 9592
   rw [Images.keygen_bytes, Images.sign_bytes, Images.verify_bytes]
 
 private theorem output_refines : Budgets.V3OutputRefines :=

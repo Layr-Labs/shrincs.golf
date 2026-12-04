@@ -12,7 +12,7 @@ open ShrincsGolfCandidate.V3
 
 def submission : ShrincsGolf.Submission := Images.submission
 
-theorem signature_bytes : submission.sizes.signature = 2935 := rfl
+theorem signature_bytes : submission.sizes.signature = 2933 := rfl
 
 theorem layout_offsets : submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 128 } := rfl
@@ -20,8 +20,8 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 10000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 9680 := by
-  change Images.keygenImage.byteSize + Images.signImage.byteSize + Images.verifyImage.byteSize = 9680
+    (submission.image .verify).byteSize = 10468 := by
+  change Images.keygenImage.byteSize + Images.signImage.byteSize + Images.verifyImage.byteSize = 10468
   rw [Images.keygen_bytes, Images.sign_bytes, Images.verify_bytes]
 
 private theorem output_refines : Budgets.V3OutputRefines :=
@@ -43,7 +43,7 @@ private theorem queries_bounded : Budgets.V3QueriesBounded := by
 private theorem calls_lower_bound : Security.V3CallsLowerBound :=
   ⟨KeygenRefinement.keygen_calls, SignRefinement.sign_calls, VerifyRefinement.verify_calls⟩
 
-theorem certificate : ShrincsGolf.Certificate submission 587000 where
+theorem certificate : ShrincsGolf.Certificate submission 586600 where
   admission := Images.admission
   completeness := Budgets.v3_completeness output_refines queries_bounded
   compressionBudgets := Budgets.v3_compressionBudgets output_refines compression_bounds queries_bounded
@@ -52,7 +52,7 @@ theorem certificate : ShrincsGolf.Certificate submission 587000 where
   verificationCompressionLimit := by
     intro h input
     have hcomp := VerifyRefinement.verify_compressions h input
-    change 5024 * (evalWithAnswerFn h (Images.submission.run .verify input)).compressions ≤ 4121 * 2935
+    change 5024 * (evalWithAnswerFn h (Images.submission.run .verify input)).compressions ≤ 4121 * 2933
     omega
   security := SecFinish.v3_security security_output_refines calls_lower_bound
   termination := by

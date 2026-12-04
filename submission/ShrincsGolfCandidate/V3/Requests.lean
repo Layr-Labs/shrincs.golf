@@ -474,6 +474,10 @@ theorem kindOf_reqPrfWots (ly lf ch : Nat) (ta : BitVec 64) (s : Node) :
 def loNode (ans : BitVec 256) : Node :=
   (ans.extractLsb' 0 64, ans.extractLsb' 64 64)
 
+/-- The public per-message salt keeps the first 112 bits of the independent PRF response. -/
+def saltNode (ans : BitVec 256) : Node :=
+  ((loNode ans).1, ((loNode ans).2 <<< (16 : Nat)) >>> (16 : Nat))
+
 /-- Extract base-3 Fermat trit from the high 128 bits `(w2, w3)` (`2^64 ≡ 1 (mod 3)`). -/
 def tritOf (ans : BitVec 256) : Fin 3 :=
   ⟨((ans.extractLsb' 128 64).toNat % 3 + (ans.extractLsb' 192 64).toNat % 3) % 3,

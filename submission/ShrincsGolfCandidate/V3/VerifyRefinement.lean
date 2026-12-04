@@ -11,23 +11,23 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-theorem verify_output (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
+theorem verify_output (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
-      if Spec.v3VerifyStructF h msg pk (Spec.decodeSig sig) then some () else none :=
+      if Spec.v3VerifyStructF h msg pk (Spec.decodeSig (Selective2933.widen sig)) then some () else none :=
   VerifyRun.output_eq h msg pk sig
 
 theorem verify_cycles (h : Hash) (input : Input Images.submission.sizes .verify) :
-    (evalWithAnswerFn h (Images.submission.run .verify input)).cycles ≤ 587000 := by
+    (evalWithAnswerFn h (Images.submission.run .verify input)).cycles ≤ 586600 := by
   obtain ⟨msg, pk, sig⟩ := input
   exact VerifyRun.cycles_le h msg pk sig
 
 theorem verify_compressions (h : Hash) (input : Input Images.submission.sizes .verify) :
-    (evalWithAnswerFn h (Images.submission.run .verify input)).compressions ≤ 2407 := by
+    (evalWithAnswerFn h (Images.submission.run .verify input)).compressions ≤ 2405 := by
   obtain ⟨msg, pk, sig⟩ := input
   exact VerifyRun.compressions_le h msg pk sig
 
-theorem verify_calls (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
-    Spec.verifyCallsF h msg (Spec.decodeSig sig) ≤
+theorem verify_calls (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
+    Spec.verifyCallsF h msg (Spec.decodeSig (Selective2933.widen sig)) ≤
       Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)) :=
   VerifyRun.calls_le h msg pk sig
 

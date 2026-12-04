@@ -382,8 +382,9 @@ private theorem word_address (a : Nat) (h : a < 0x4000) : (BitVec.ofNat 64 a).to
 set_option linter.constructorNameAsVariable false in
 theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : Bytes 2935) :
     let out := verifyOn answer msg pk (decodeSig bytes)
-    ∃ k c t, k < 150000 ∧ c + 1 ≤ 587000 ∧
-      Trace image answer 0 (loaded msg pk bytes) k c out.comps out.calls t ∧ VerifyEnd t out.accepted := by
+    ∃ k c t, k < 150000 ∧ c + 20 ≤ 586600 ∧
+      Trace image answer 0 (Selective2933Loader.afterLui (loaded msg pk bytes)) k c out.comps out.calls t ∧
+        VerifyEnd t out.accepted := by
   intro out
   let sig := decodeSig bytes
   let search := hmsgSearchOn answer 0 (8 * sig.ctrFts.toNat) sig.rand msg 8 0
@@ -408,7 +409,7 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
       have hf' : (hmsgSearchOn answer 0 (8 * (decodeSig bytes).ctrFts.toNat) (decodeSig bytes).rand msg 8 0).found = none := hfound
       rw [hf'] at nextInput
       have pc0 : t0.pc = 0x20bc := nextInput
-      have pInput' : Trace image answer 0 s ki ci search.calls search.calls t0 := by
+      have pInput' : Trace image answer 0 (Selective2933Loader.afterLui s) ki ci search.calls search.calls t0 := by
         rw [if_pos hvalid] at pInput; exact pInput
       obtain ⟨tail, halt, service, code⟩ := halt_reject t0 pc0
       rw [outValid, hfound]
@@ -426,7 +427,7 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
           (∀ a : Word, a.toNat < 0x2000 → t0.getMem a = s.getMem a) := nextInput
       obtain ⟨pc0, decT, acc, x31_0, x3_0, mht0, mtrits0, flow0⟩ := hdec
       let dec := decodeHMsg digest
-      have pInput' : Trace image answer 0 s ki ci search.calls search.calls t0 := by
+      have pInput' : Trace image answer 0 (Selective2933Loader.afterLui s) ki ci search.calls search.calls t0 := by
         rw [if_pos hvalid] at pInput; exact pInput
       have startRound : RoundsCursor t0 dec 0 (0, 0, 0) :=
         ⟨decT.pc, x31_0, x3_0, decT.tree, decT.owner, decT.roundReg,
@@ -558,7 +559,7 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
     exact ⟨_, _, _, by omega, by omega, pInput.trans (.ofSteps tail), ⟨halt, service, code⟩⟩
 
 private theorem verifyOn_bound (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Sig) :
-    (verifyOn answer msg pk sig).comps ≤ 2407 := by
+    (verifyOn answer msg pk sig).comps ≤ 2405 := by
   let search := hmsgSearchOn answer 0 (8 * sig.ctrFts.toNat) sig.rand msg 8 0
   have hsLe : search.calls ≤ 8 := by
     have gen (fuel off j : Nat) : (hmsgSearchOn answer j (8 * sig.ctrFts.toNat) sig.rand msg fuel off).calls ≤ fuel := by
@@ -585,9 +586,9 @@ private theorem verifyOn_bound (answer : Tape) (msg : Message) (pk : PublicKey) 
         (BitVec.ofNat 64 dec.treeIdx.val) dec.uIdx.val sig.uPath (node129RootTo128 beforeTop) 4
       have bound := htOn_compressions answer sig dec.treeIdx 4 0
         ((hmsgSearchOn answer 0 (8 * sig.ctrFts.toNat) sig.rand msg 8 0).calls + 490) rBgs
-      rw [show htCap 4 0 = 1909 by decide] at bound
+      rw [show htCap 4 0 = 1907 by decide] at bound
       change (hmsgSearchOn answer 0 (8 * sig.ctrFts.toNat) sig.rand msg 8 0).calls + 490 +
-        (htOn answer sig dec.treeIdx.val 4 0 _ rBgs).comps ≤ 2407
+        (htOn answer sig dec.treeIdx.val 4 0 _ rBgs).comps ≤ 2405
       dsimp only [search] at hsLe
       omega
   · have hfalse : sig.validTrits = false := Bool.eq_false_iff.mpr hvalid
@@ -674,13 +675,13 @@ private theorem totalHt_spec (h : Hash) (sig : Sig) (treeIdx : Nat) (root : Node
         | none => 0
         | some r1 => 428 + sCtr 2 r1 + match layer 2 r1 with
           | none => 0
-          | some r2 => 546 + sCtr 3 r2 + match layer 3 r2 with
+          | some r2 => 544 + sCtr 3 r2 + match layer 3 r2 with
             | none => 0
             | some _ => if htLeafIdx treeIdx 3 < 256 then 409 else 408) := by
   intro ht layer sCtr
   have l0 : successfulCalls 0 treeIdx = 474 := rfl
   have l1 : successfulCalls 1 treeIdx = 428 := rfl
-  have l2 : successfulCalls 2 treeIdx = 546 := rfl
+  have l2 : successfulCalls 2 treeIdx = 544 := rfl
   have l3 : successfulCalls 3 treeIdx = if htLeafIdx treeIdx 3 < 256 then 409 else 408 := by
     change 399 + 1 + (9 - if (3 : Nat) = 3 ∧ 256 ≤ htLeafIdx treeIdx 3 then 1 else 0) = _
     by_cases hlt : htLeafIdx treeIdx 3 < 256
@@ -786,30 +787,30 @@ theorem verifyOn_const (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
 
 private theorem image_eq : Images.submission.image .verify = image := rfl
 
-private theorem state_eq (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
-    initialState Images.submission .verify (msg, pk, sig) = loaded msg pk sig := rfl
-
-private theorem verifyRun_output (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
+private theorem verifyRun_output (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
-      if (evalWithAnswerFn h (execute image CYCLE_LIMIT (loaded msg pk sig))).exit = .success
+      if (evalWithAnswerFn h (execute image CYCLE_LIMIT
+        (initialState Images.submission .verify (msg, pk, sig)))).exit = .success
       then some () else none := by
-  unfold Submission.run; rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure, image_eq, state_eq]; rfl
+  unfold Submission.run; rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure, image_eq]; rfl
 
-private theorem verifyRun_cycles (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
+private theorem verifyRun_cycles (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).cycles =
-      (evalWithAnswerFn h (execute image CYCLE_LIMIT (loaded msg pk sig))).cycles := by
-  unfold Submission.run; rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure, image_eq, state_eq]
+      (evalWithAnswerFn h (execute image CYCLE_LIMIT
+        (initialState Images.submission .verify (msg, pk, sig)))).cycles := by
+  unfold Submission.run; rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure, image_eq]
 
-private theorem verifyRun_comps (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
+private theorem verifyRun_comps (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).compressions =
-      (evalWithAnswerFn h (execute image CYCLE_LIMIT (loaded msg pk sig))).compressions := by
-  unfold Submission.run; rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure, image_eq, state_eq]
+      (evalWithAnswerFn h (execute image CYCLE_LIMIT
+        (initialState Images.submission .verify (msg, pk, sig)))).compressions := by
+  unfold Submission.run; rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure, image_eq]
 
-private theorem verifyRun_calls (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
+private theorem verifyRun_calls (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
     Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)) =
-      Spec.hashCalls h (execute image CYCLE_LIMIT (loaded msg pk sig)) := by
+      Spec.hashCalls h (execute image CYCLE_LIMIT (initialState Images.submission .verify (msg, pk, sig))) := by
   unfold Submission.run
-  rw [Spec.hashCalls_bind, Spec.hashCalls_pure, Nat.add_zero, image_eq, state_eq]
+  rw [Spec.hashCalls_bind, Spec.hashCalls_pure, Nat.add_zero, image_eq]
 
 private theorem charge_exit (e : Execution) (c b : Nat) : (e.charge c b).exit = e.exit := rfl
 private theorem charge_cycles (e : Execution) (c b : Nat) : (e.charge c b).cycles = c + e.cycles := rfl
@@ -830,51 +831,57 @@ private theorem trace_halt_eval {img : Image} {h : Hash} {s t : MachineState} {k
   rw [steps, finish, evalWithAnswerFn_pure, Spec.hashCalls_pure, Nat.add_zero] at evaluated
   exact evaluated
 
-private theorem verify_exec_eval (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
-    let out := verifyOn (fun _ => h) msg pk (decodeSig sig)
-    ∃ c t, c + 1 ≤ 587000 ∧
-      evalWithAnswerFn h (execute image CYCLE_LIMIT (loaded msg pk sig)) =
+/-- Run the 2,933-byte public wire: the loader widens it, then the shared verifier runs. -/
+private theorem verify_exec_eval (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
+    let out := verifyOn (fun _ => h) msg pk (decodeSig (Selective2933.widen sig))
+    ∃ c t, c + 1 ≤ 586600 ∧
+      evalWithAnswerFn h (execute image CYCLE_LIMIT (initialState Images.submission .verify (msg, pk, sig))) =
         (⟨if t.getReg .x10 = 0 then Exit.success else .failure, t, 1, 0⟩ : Execution).charge c out.comps ∧
-      Spec.hashCalls h (execute image CYCLE_LIMIT (loaded msg pk sig)) = out.calls ∧
+      Spec.hashCalls h (execute image CYCLE_LIMIT (initialState Images.submission .verify (msg, pk, sig))) =
+        out.calls ∧
       VerifyEnd t out.accepted :=
-  Exists.elim (verify_trace (fun _ => h) msg pk sig) fun k hk0 =>
+  Exists.elim (verify_trace (fun _ => h) msg pk (Selective2933.widen sig)) fun k hk0 =>
   Exists.elim hk0 fun c hc0 =>
   Exists.elim hc0 fun t ⟨hk, hc, path, done⟩ =>
-  have hlt : k < CYCLE_LIMIT := by unfold CYCLE_LIMIT; omega
-  have ev := trace_halt_eval path hlt done.ecall done.service
-  ⟨c, t, hc, ev.1, ev.2, done⟩
+  have full : Trace image (fun _ => h) 0 (initialState Images.submission .verify (msg, pk, sig))
+      (k + 19) (19 + c) _ _ t :=
+    Trace.ordinary (Selective2933Loader.run msg pk sig) path
+  have hlt : k + 19 < CYCLE_LIMIT := by unfold CYCLE_LIMIT; omega
+  have ev := trace_halt_eval full hlt done.ecall done.service
+  ⟨19 + c, t, by omega, ev.1, ev.2, done⟩
 
-theorem output_eq (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
+theorem output_eq (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
-      if v3VerifyStructF h msg pk (decodeSig sig) then some () else none :=
+      if v3VerifyStructF h msg pk (decodeSig (Selective2933.widen sig)) then some () else none :=
   Exists.elim (verify_exec_eval h msg pk sig) fun c hc =>
   Exists.elim hc fun t ⟨_, ev, _, done⟩ => by
-    have model := (verifyOn_const h msg pk (decodeSig sig)).1
+    have model := (verifyOn_const h msg pk (decodeSig (Selective2933.widen sig))).1
     rw [verifyRun_output, ev, charge_exit, done.code]
     dsimp only
     rw [model]
-    generalize v3VerifyStructF h msg pk (decodeSig sig) = res
+    generalize v3VerifyStructF h msg pk (decodeSig (Selective2933.widen sig)) = res
     cases res <;> rfl
 
-theorem cycles_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
-    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).cycles ≤ 587000 :=
+theorem cycles_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
+    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).cycles ≤ 586600 :=
   Exists.elim (verify_exec_eval h msg pk sig) fun c hc =>
   Exists.elim hc fun t ⟨hc', ev, _, _⟩ => by
     rw [verifyRun_cycles, ev, charge_cycles]
     exact hc'
 
-theorem compressions_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
-    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).compressions ≤ 2407 :=
+theorem compressions_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
+    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).compressions ≤ 2405 :=
   Exists.elim (verify_exec_eval h msg pk sig) fun c hc =>
   Exists.elim hc fun t ⟨_, ev, _, _⟩ => by
     rw [verifyRun_comps, ev, charge_comps, Nat.add_zero]
     exact verifyOn_bound _ _ _ _
 
-theorem calls_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
-    verifyCallsF h msg (decodeSig sig) ≤ hashCalls h (Images.submission.run .verify (msg, pk, sig)) :=
+theorem calls_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
+    verifyCallsF h msg (decodeSig (Selective2933.widen sig)) ≤
+      hashCalls h (Images.submission.run .verify (msg, pk, sig)) :=
   Exists.elim (verify_exec_eval h msg pk sig) fun c hc =>
   Exists.elim hc fun t ⟨_, _, calls, _⟩ => by
     rw [verifyRun_calls, calls]
-    exact (verifyOn_const h msg pk (decodeSig sig)).2
+    exact (verifyOn_const h msg pk (decodeSig (Selective2933.widen sig))).2
 
 end ShrincsGolfCandidate.V3.VerifyRun

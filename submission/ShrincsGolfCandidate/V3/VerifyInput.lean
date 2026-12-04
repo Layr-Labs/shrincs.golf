@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.V3.VerifyUnrank
+import ShrincsGolfCandidate.V3.Selective2933Loader
 
 namespace ShrincsGolfCandidate.V3.VerifyInput
 
@@ -12,7 +13,7 @@ set_option backward.isDefEq.respectTransparency false
 private abbrev image := Images.verifyImage
 
 abbrev loaded (msg : Message) (pk : PublicKey) (sig : Bytes 2935) : MachineState :=
-  initialState Images.submission .verify (msg, pk, sig)
+  initialState Images.expandedSubmission .verify (msg, pk, sig)
 
 private def withMessage (msg : Message) : MachineState :=
   initialMachine.writeBytesAsWords 0x30 (bytes msg)
@@ -22,7 +23,7 @@ private def withPublicKey (msg : Message) (pk : PublicKey) : MachineState :=
 
 theorem loaded_pc (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
     (loaded msg pk sig).pc = 0x1000 :=
-  initialState_pc Images.submission .verify (msg, pk, sig)
+  initialState_pc Images.expandedSubmission .verify (msg, pk, sig)
 
 private theorem loaded_memory (msg : Message) (pk : PublicKey) (sig : Bytes 2935) (addr : Word) :
     (loaded msg pk sig).getMem addr =
@@ -175,7 +176,14 @@ private theorem tail2_extract_prefix {a b : Nat} (sig : Bytes 2935) (hab : a + b
 
 /-! ### Phase 1A: `verifySetup` (`0x1000 .. 0x107c`, 23-byte tail unpack) -/
 
-shrincs_block setupBlock := pathRun {} image 0x107c 32 0x1000 SymState.init
+shrincs_block setupBlock := pathRun {} Images.coreVerifyImage 0x107c 32 0x1000 SymState.init
+shrincs_block setupAfter := pathRun {} image 0x107c 32 0x1004 (pin SymState.init .x31 0x2000)
+
+open Selective2933Loader in
+private theorem setupAfter_state (s : MachineState) :
+    setupAfter.res.toState (afterLui s) = setupBlock.res.toState s := by
+  apply MachineState.ext' <;> try rfl
+  · funext r; cases r <;> rfl
 
 private theorem setup_frame (s : MachineState) (a : Word) (ha : a.toNat < 0x23e0 ∨ 0x2428 ≤ a.toNat) :
     (setupBlock.res.toState s).getMem a = s.getMem a :=
@@ -184,7 +192,7 @@ private theorem setup_frame (s : MachineState) (a : Word) (ha : a.toNat < 0x23e0
 private theorem setup_run (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
     let s := loaded msg pk sig
     let t := setupBlock.res.toState s
-    Steps image s 31 31 t ∧ t.pc = 0x107c ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+    Steps image (Selective2933Loader.afterLui s) 30 30 t ∧ t.pc = 0x107c ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       t.getReg .x28 = ((sig.extractLsb' (8 * 2928) 56).extractLsb' 4 52).zeroExtend 64 ∧
       t.getMem 0x2420 = (decodeTw3 sig).zeroExtend 64 ∧
       t.getMem 0x2400 = BitVec.ofNat 64 (decodeSig sig).ctrFts.toNat ∧
@@ -192,7 +200,10 @@ private theorem setup_run (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
         BitVec.ofNat 64 ((decodeSig sig).ht l).ctr.toNat) ∧
       (∀ a : Word, a.toNat < 0x23e0 ∨ 0x2428 ≤ a.toNat → t.getMem a = s.getMem a) := by
   intro s t
-  refine ⟨path_steps setupBlock trivial (init_entry s (loaded_pc msg pk sig)),
+  have pre : Steps image (Selective2933Loader.afterLui s) setupAfter.res.steps setupAfter.res.cycles t := by
+    rw [show t = setupAfter.res.toState (Selective2933Loader.afterLui s) from (setupAfter_state s).symm]
+    exact path_steps setupAfter trivial (pin_entry (init_entry (Selective2933Loader.afterLui s) rfl) rfl)
+  refine ⟨pre,
     rfl, rfl, rfl, ?_, ?_, ?_, ?_, fun a ha => setup_frame s a ha⟩
   · change s.getMem 0xbf0 >>> (4 : Nat) = _
     rw [tail2, sliceWord_shift _ 4 (by decide)]
@@ -1422,7 +1433,7 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
     let dSig := decodeSig sig
     let search := hmsgSearchOn answer 0 (8 * dSig.ctrFts.toNat) dSig.rand msg 8 0
     let calls := if dSig.validTrits then search.calls else 0
-    ∃ k c t, k ≤ 3550 ∧ c ≤ 5500 ∧ Trace image answer 0 (loaded msg pk sig) k c calls calls t ∧
+    ∃ k c t, k ≤ 3550 ∧ c ≤ 5500 ∧ Trace image answer 0 (Selective2933Loader.afterLui (loaded msg pk sig)) k c calls calls t ∧
       (if dSig.validTrits then
         match search.found with
         | none => t.pc = 0x20bc
@@ -1456,7 +1467,7 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
   by_cases hvalid : dSig.validTrits = true
   · have hcalls : calls = search.calls := if_pos hvalid
     rw [hcalls]
-    change ∃ k c t, k ≤ 3550 ∧ c ≤ 5500 ∧ Trace image answer 0 (loaded msg pk sig) k c search.calls search.calls t ∧ _
+    change ∃ k c t, k ≤ 3550 ∧ c ≤ 5500 ∧ Trace image answer 0 (Selective2933Loader.afterLui (loaded msg pk sig)) k c search.calls search.calls t ∧ _
     simp only [hvalid, ↓reduceIte]
     have pc3' : s3.pc = 0x118c := pc3.trans (if_pos hvalid)
     obtain ⟨kt, ct, s4, hkt, hct, pTrit, pc4, x31_4, x3_4, mtrits, fTrit⟩ :=
@@ -1556,7 +1567,7 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
         exact (fAll a (Or.inl ha)).trans (fLow a (by omega))
   · have hcalls : calls = 0 := if_neg hvalid
     rw [hcalls]
-    change ∃ k c t, k ≤ 3550 ∧ c ≤ 5500 ∧ Trace image answer 0 (loaded msg pk sig) k c 0 0 t ∧ _
+    change ∃ k c t, k ≤ 3550 ∧ c ≤ 5500 ∧ Trace image answer 0 (Selective2933Loader.afterLui (loaded msg pk sig)) k c 0 0 t ∧ _
     simp only [hvalid, Bool.false_eq_true, ↓reduceIte]
     have pc3' : s3.pc = 0x20bc := pc3.trans (if_neg hvalid)
     exact ⟨_, _, s3, by omega, by omega, Trace.ofSteps ((pSetup.trans pCarr).trans pCan), pc3'⟩

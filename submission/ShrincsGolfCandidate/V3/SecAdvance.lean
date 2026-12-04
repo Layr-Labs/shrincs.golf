@@ -1,6 +1,4 @@
-import ShrincsGolfCandidate.V3.SecCodec
-import ShrincsGolfCandidate.V3.BlindCore
-
+import ShrincsGolfCandidate.V3.Selective2933Ledger
 namespace ShrincsGolfCandidate.V3.SecAdvance
 
 open ShrincsGolf Requests SecCodec Spec BgsCode OracleComp OracleSpec OracleComp.EvalDist
@@ -11,426 +9,79 @@ set_option maxHeartbeats 850000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 512
 
-theorem pack_loNode (x : BitVec 256) : Spec.packNode16 (loNode x) = x.extractLsb' 0 128 := encodeNode_loNode x
-
-theorem uniform_loNode (target : Node) :
-    Pr[fun x : BitVec 256 => loNode x = target | ($ᵗ BitVec 256)] = BlindCore.risk := by
-  have he (x : BitVec 256) :
-      loNode x = target ↔ x.extractLsb' 0 128 = Spec.packNode16 target := by
-    rw [← pack_loNode]
-    exact ⟨congrArg _, fun h => by
-      simpa only [Spec.unpackNode16_packNode16] using congrArg Spec.unpackNode16 h⟩
-  simp only [he]
-  exact BlindCore.uniform_low_answer _
-
-def Addresses (m : Message) (q : Query) : Prop :=
-  ∃ ctr r, reqHMsg ctr r m = q
-
-def Matches (m : Message) (r : Node) (q : Query) : Prop :=
-  ∃ ctr, reqHMsg ctr r m = q
-
-theorem matches_randomizer {m : Message} {r : Node} {q : Query}
-    (h : Matches m r q) : r = queryNode q 2 := by
-  obtain ⟨c, rfl⟩ := h
-  exact (hMsg_randomizer c r m).symm
-
-theorem matches_message {m m' : Message} {r r' : Node} {q : Query}
-    (h : Matches m r q) (h' : Matches m' r' q) : m = m' := by
-  obtain ⟨c, rfl⟩ := h
-  obtain ⟨c', hc'⟩ := h'
-  exact (hMsg_input_injective hc'.symm).2.2
-
-noncomputable def advanceRate (q : Query) : ENNReal :=
-  if tagOf q = 3 then BlindCore.risk else 0
-
-/-- All counters at a raw H_MSG query share the same randomizer guess. -/
-theorem advance_guess (q : Query) (msg : Message) :
-    Pr[fun x : BitVec 256 => Matches msg (loNode x) q | ($ᵗ BitVec 256)] ≤ advanceRate q := by
-  by_cases h : tagOf q = 3
-  · rw [advanceRate, if_pos h]
-    exact (probEvent_mono (fun x _ hx => matches_randomizer hx)).trans
-      (uniform_loNode (queryNode q 2)).le
-  · have noHit (x : BitVec 256) : ¬ Matches msg (loNode x) q := by
-      rintro ⟨c, rfl⟩
-      exact h (tagOf_reqHMsg _ _ _)
-    simp [advanceRate, h, noHit]
-
-theorem advance_trace (qs : List Query) (msg : Message) :
-    Pr[fun x : BitVec 256 => ∃ q ∈ qs, Matches msg (loNode x) q | ($ᵗ BitVec 256)] ≤
-      (qs.map advanceRate).sum := by
-  induction qs with
-  | nil => simp
-  | cons q qs ih =>
-    simp only [List.mem_cons, exists_eq_or_imp, List.map_cons, List.sum_cons]
-    exact (probEvent_or_le _ _ _).trans (add_le_add (advance_guess q msg) ih)
-
-abbrev Counter := Fin (2 ^ 25)
-
-/-- A tape row contains a full PRF reply and independent H_MSG answers. -/
-abbrev Row := BitVec 256 × (Counter → BitVec 256)
-
-def draw : ProbComp Row := do
-  let r ← $ᵗ BitVec 256
-  let ds ← $ᵗ (Counter → BitVec 256)
-  pure (r, ds)
-
-def sample : Nat → ProbComp (List Row)
-  | 0 => pure []
-  | n + 1 => do
-    let row ← draw
-    let tail ← sample n
-    return row :: tail
-
-theorem sample_length {n : Nat} {t : List Row} (h : t ∈ support (sample n)) :
-    t.length = n := by
-  induction n generalizing t with
-  | zero => simpa [sample] using h
-  | succ n ih =>
-    simp only [sample, mem_support_bind_iff, mem_support_pure_iff] at h
-    obtain ⟨r, _, tail, ht, rfl⟩ := h
-    simp only [List.length_cons, ih ht]
-
-theorem draw_randomizer : 𝒮[Prod.fst <$> draw] = 𝒮[$ᵗ BitVec 256] := by
-  simp only [draw, map_bind, map_pure]
-  apply evalSPMF_ext
-  intro x
-  rw [probOutput_bind_eq_tsum]
-  simp only [probOutput_bind_const, probFailure_eq_zero, tsub_zero, one_mul]
-  simp only [← probOutput_bind_eq_tsum, bind_pure]
-
-
-def stop (r : Row) : Option Nat :=
-  findCtrAux (fun ctr => hmsgAccept (r.2 (Fin.ofNat _ ctr))) (2 ^ 25) 0
-
-def digestQuery (m : Message) (r : Row) (c : Counter) : Query :=
-  reqHMsg c.val (loNode r.1) m
-
-def Active (r : Row) (c : Counter) : Prop :=
-  ∀ n, stop r = some n → c.val ≤ n
-
-theorem digestQuery_injective (m : Message) (r : Row) :
-    Function.Injective (digestQuery m r) := by
-  intro a b eq
-  have hd := (hMsg_input_injective eq).1
-  apply Fin.ext
-  simpa only [Nat.mod_eq_of_lt a.isLt, Nat.mod_eq_of_lt b.isLt] using hd
-
-noncomputable def programmedAnswer (m : Message) (r : Row) (q : Query) : Option (BitVec 256) := by
-  classical
-  exact if he : ∃ c, Active r c ∧ digestQuery m r c = q then some (r.2 (Classical.choose he)) else none
-
-theorem programmedAnswer_at (m : Message) (r : Row) (c : Counter) (hc : Active r c) :
-    programmedAnswer m r (digestQuery m r c) = some (r.2 c) := by
-  classical
-  have he : ∃ j, Active r j ∧ digestQuery m r j = digestQuery m r c := ⟨c, hc, rfl⟩
-  rw [programmedAnswer, dif_pos he, digestQuery_injective m r (Classical.choose_spec he).2]
-
-theorem programmedAnswer_address {m : Message} {r : Row} {q : Query} {x : BitVec 256}
-    (h : programmedAnswer m r q = some x) : Matches m (loNode r.1) q := by
-  unfold programmedAnswer at h
-  split at h
-  next hex => exact ⟨(Classical.choose hex).val, (Classical.choose_spec hex).2⟩
-  next => cases h
-
-attribute [local irreducible] programmedAnswer stop digestQuery
-
-structure State where
-  cache : QueryCache HashSpec
-  signed : Message → Option Row
-
-def initial : State := ⟨∅, fun _ => none⟩
-
-noncomputable def install (s : State) (m : Message) (r : Row) : State where
-  cache := fun q => (programmedAnswer m r q).or (s.cache q)
-  signed := Function.update s.signed m (some r)
-
-theorem install_cache (s : State) (m : Message) (r : Row) (q : Query) :
-    (install s m r).cache q = (programmedAnswer m r q).or (s.cache q) := rfl
-
-noncomputable def signFrom (s : State) (m : Message) (t : List Row) : ProbComp (Row × State × List Row) :=
-  match s.signed m with
-  | some r => pure (r, s, t)
-  | none =>
-    match t with
-    | [] => (fun r => (r, install s m r, [])) <$> draw
-    | r :: ts => pure (r, install s m r, ts)
-
-def advance (s : State) (m : Message) (r : Row) : Prop :=
-  ∃ q, Matches m (loNode r.1) q ∧ (s.cache q).isSome
-
-def Coherent (s : State) : Prop :=
-  ∀ m r, s.signed m = some r →
-    ∀ c, Active r c → s.cache (digestQuery m r c) = some (r.2 c)
-
-theorem initial_coherent : Coherent initial := by simp [Coherent, initial]
-
-theorem install_coherent {s : State} (h : Coherent s) (m : Message) (r : Row) :
-    Coherent (install s m r) := by
-  intro n t he c hc
-  by_cases hn : n = m
-  · subst n
-    have ht : r = t := by
-      change Function.update s.signed m (some r) m = some t at he
-      simpa only [Function.update_self, Option.some.injEq] using he
-    subst t
-    rw [install_cache, programmedAnswer_at m r c hc]
-    rfl
-  · have hs : s.signed n = some t := by
-      simpa only [install, Function.update_of_ne hn] using he
-    have miss : programmedAnswer m r (digestQuery n t c) = none := by
-      cases hq : programmedAnswer m r (digestQuery n t c) with
-      | none => rfl
-      | some x =>
-        have hit := programmedAnswer_address hq
-        have hh : Matches n (loNode t.1) (digestQuery n t c) := ⟨c.val, by unfold digestQuery; rfl⟩
-        exact (hn (matches_message hh hit)).elim
-    rw [install_cache, miss, Option.none_or]
-    exact h n t hs c hc
-
-def raw (q : Query) (s : State) : ProbComp (BitVec 256 × State) :=
-  (fun z => (z.1, {s with cache := z.2})) <$> (HashSpec.randomOracle q).run s.cache
-
-def Extends (before after : State) : Prop :=
-  ∀ q y, before.cache q = some y → after.cache q = some y
-
-theorem Extends.refl (s : State) : Extends s s :=
-  fun _ _ h => h
-
-theorem Extends.trans {a b c : State} (ab : Extends a b) (bc : Extends b c) : Extends a c :=
-  fun q y h => bc q y (ab q y h)
-
-theorem install_extends (s : State) (m : Message) (r : Row) (clear : ¬ advance s m r) :
-    Extends s (install s m r) := by
-  intro q y old
-  rw [install_cache]
-  cases hq : programmedAnswer m r q with
-  | none => exact old
-  | some x =>
-    exact (clear ⟨q, programmedAnswer_address hq, by simp [old]⟩).elim
-
-theorem raw_extends (s : State) (q : Query) (out : BitVec 256 × State)
-    (run : out ∈ support (raw q s)) : Extends s out.2 ∧ out.2.cache q = some out.1 := by
-  rw [raw, support_map] at run
-  obtain ⟨⟨value, cache⟩, h, rfl⟩ := run
-  rw [randomOracle.run_eq] at h
-  cases hc : s.cache q with
-  | some previous =>
-    simp only [hc, mem_support_pure_iff, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨Extends.refl s, hc⟩
-  | none =>
-    simp only [hc, mem_support_bind_iff, mem_support_pure_iff, Prod.mk.injEq] at h
-    obtain ⟨_, _, rfl, rfl⟩ := h
-    refine ⟨?_, QueryCache.cacheQuery_self _ _ _⟩
-    intro r y old
-    have ne : r ≠ q := by
-      rintro rfl
-      rw [hc] at old
-      cases old
-    exact (QueryCache.cacheQuery_of_ne _ _ ne).trans old
-
-theorem first_signing_advance (s : State) (m : Message) (qs : List Query)
-    (prior : ∀ q r, Matches m r q → (s.cache q).isSome → q ∈ qs) :
-    Pr[advance s m | draw] ≤ (qs.map advanceRate).sum := by
-  have sub : ∀ r ∈ support draw, advance s m r → ∃ q ∈ qs, Matches m (loNode r.1) q := by
-    rintro r _ ⟨q, hm, cached⟩
-    exact ⟨q, prior q _ hm cached, hm⟩
-  refine (probEvent_mono sub).trans ?_
-  change Pr[(fun x : BitVec 256 => ∃ q ∈ qs, Matches m (loNode x) q) ∘ Prod.fst | draw] ≤ _
-  rw [← probEvent_map, ← probEvent_evalSPMF, draw_randomizer, probEvent_evalSPMF]
-  exact advance_trace qs m
-
-/-! The advance monitor settles pending calls by message. All H_MSG counters
-    for a message use the same randomizer guess, and a message is settled once. -/
-
-private noncomputable def pending (m : Message) (qs : List Query) : List Query := by
-  classical
-  exact qs.filter fun q => decide (Addresses m q)
-
-private noncomputable def settle (m : Message) (qs : List Query) : List Query := by
-  classical
-  exact qs.filter fun q => !decide (Addresses m q)
-
-private def Covers (s : SecAdvance.State) (qs : List Query) : Prop :=
-  ∀ m, s.signed m = none → ∀ q r, Matches m r q → (s.cache q).isSome → q ∈ qs
-
-private theorem covers_initial : Covers SecAdvance.initial [] := by
-  simp [Covers, SecAdvance.initial]
-
-private theorem pending_covers {s : SecAdvance.State} {qs : List Query} (h : Covers s qs)
-    (m : Message) (fresh : s.signed m = none) (q : Query) (r : Node)
-    (hit : Matches m r q) (cached : (s.cache q).isSome) : q ∈ pending m qs := by
-  obtain ⟨ctr, he⟩ := hit
-  simp only [pending, List.mem_filter, decide_eq_true_eq]
-  exact ⟨h m fresh q r ⟨ctr, he⟩ cached, ⟨ctr, r, he⟩⟩
-
-private theorem ledger_partition {α : Type} [AddCommMonoid α] (cost : Query → α)
-    (m : Message) (qs : List Query) :
-    ((pending m qs).map cost).sum + ((settle m qs).map cost).sum = (qs.map cost).sum := by
-  classical
-  induction qs with
-  | nil => simp [pending, settle]
-  | cons q qs ih =>
-    by_cases h : Addresses m q
-    · simp only [pending, settle, List.filter_cons, h, decide_true, Bool.not_true, if_true,
-        List.map_cons, List.sum_cons, Bool.false_eq_true, if_false] at ih ⊢
-      rw [add_assoc, ih]
-    · simp only [pending, settle, List.filter_cons, h, decide_false, Bool.not_false, if_true,
-        List.map_cons, List.sum_cons, Bool.false_eq_true, if_false] at ih ⊢
-      rw [← add_left_comm, ih]
-
-private theorem install_covers {s : SecAdvance.State} {qs : List Query} (h : Covers s qs)
-    (m : Message) (row : Row) : Covers (SecAdvance.install s m row) (settle m qs) := by
-  intro n fresh q r hit cached
-  have hn : n ≠ m := by
-    rintro rfl
-    simp only [SecAdvance.install, Function.update_self, reduceCtorEq] at fresh
-  have hf : s.signed n = none := by
-    simpa only [SecAdvance.install, Function.update_of_ne hn] using fresh
-  have none : programmedAnswer m row q = none := by
-    cases hq : programmedAnswer m row q with
-    | none => rfl
-    | some x => exact (hn (matches_message hit (programmedAnswer_address hq))).elim
-  rw [install_cache, none, Option.none_or] at cached
-  simp only [settle, List.mem_filter, Bool.not_eq_true', decide_eq_false_iff_not]
-  refine ⟨h n hf q r hit cached, ?_⟩
-  rintro ⟨ctr, r', he⟩
-  exact hn (matches_message hit (show Matches m r' q from ⟨ctr, he⟩))
-
-private theorem raw_covers {s : SecAdvance.State} {qs : List Query} (h : Covers s qs) (q : Query)
-    (out : BitVec 256 × SecAdvance.State) (run : out ∈ support (SecAdvance.raw q s)) :
-    Covers out.2 (q :: qs) := by
-  rw [SecAdvance.raw, support_map] at run
-  obtain ⟨⟨y, c⟩, hc, rfl⟩ := run
-  rw [randomOracle.run_eq] at hc
-  cases hq : s.cache q with
-  | some x =>
-    simp only [hq, mem_support_pure_iff, Prod.mk.injEq] at hc
-    obtain ⟨_, rfl⟩ := hc
-    exact fun m hm p r hp cached => List.mem_cons_of_mem q (h m hm p r hp cached)
-  | none =>
-    simp only [hq, mem_support_bind_iff, mem_support_pure_iff, Prod.mk.injEq] at hc
-    obtain ⟨_, _, rfl, rfl⟩ := hc
-    intro m hm p r hp cached
-    by_cases eq : p = q
-    · exact List.mem_cons.mpr (Or.inl eq)
-    · apply List.mem_cons_of_mem q (h m hm p r hp ?_)
-      change (s.cache.cacheQuery q y p).isSome = true at cached
-      rwa [QueryCache.cacheQuery_of_ne _ _ eq] at cached
-
+open private pending settle from ShrincsGolfCandidate.V3.SecAdvanceBase
 open private expectedValue_bind expectedValue_pure expectedValue_const from ShrincsGolfCandidate.V3.BlindCore
+open private debt mark rate escrow balance from ShrincsGolfCandidate.V3.Selective2933Ledger
 
-abbrev TapeSpec := World + (Message →ₒ Row)
+noncomputable def selectivePort : Selective2933.Ledger.Port State where
+  answer:=programmed
+  freshRaw s q:=(s.cache q).isNone
+  freshSign s m:=(s.signed m).isNone
+  rawLaw:=by
+    intro s q fresh _
+    have empty:s.cache q=none:=Option.isNone_iff_eq_none.mp fresh
+    simp only [programmed,ordinary,StateT.run,raw,randomOracle.run_eq,empty,Functor.map_map,
+      probEvent_map,probEvent_bind_eq_expectedValue,Function.comp_def,probEvent_pure]
+    change Pr[fun z=>hmsgAccept z.1=true | (HashSpec.randomOracle q).run s.cache]≤_
+    rw [randomOracle.run_eq,empty]
+    simp only [probEvent_bind_eq_expectedValue,probEvent_pure,expectedValue_ite_one]
+    exact Selective2933.gate_probability.le
+  signLaw:=by
+    intro s m fresh qs
+    have empty:s.signed m=none:=Option.isNone_iff_eq_none.mp fresh
+    simp only [programmed,StateT.run,signFrom,empty,Functor.map_map,probEvent_map,Function.comp_def,effective_fst]
+    change Pr[(fun x:BitVec 256=>∃q∈qs,Matches m (Selective2933.nodeOfSalt (Selective2933.saltOf x)) q) ∘ Prod.fst | draw]≤_
+    rw [←probEvent_map,←probEvent_evalSPMF,draw_randomizer,probEvent_evalSPMF]
+    exact Selective2933.salt_trace _ _
 
-def ordinary : QueryImpl World (StateT State ProbComp)
-  | .inl n => fun s => (fun x => (x, s)) <$> query (spec := unifSpec) n
-  | .inr q => fun s => raw q s
+private def Covers (s:State) (qs:List Query):Prop :=
+  ∀ m,s.signed m=none→∀ q r a,Matches m r q→s.cache q=some a→hmsgAccept a=true→q∈qs
 
-/-- The signer can request a row; the public side only sees ordinary replies. -/
-noncomputable def programmed : QueryImpl TapeSpec (StateT State ProbComp)
-  | .inl q => ordinary q
-  | .inr m => fun s => (fun z => (z.1, z.2.1)) <$> signFrom s m []
+private theorem covers_initial : Covers initial []:=by simp [Covers,initial]
 
-noncomputable def digestRun {α : Type} (p : OracleComp TapeSpec α) : State → List Row → ProbComp (α × State) :=
-  OracleComp.construct (fun a s _ => pure (a, s)) (fun q _ rec s t =>
-    match q with
-    | .inl q => (ordinary q).run s >>= fun z => rec z.1 z.2 t
-    | .inr m => signFrom s m t >>= fun z => rec z.1 z.2.1 z.2.2) p
+private theorem install_covers {s:State} {qs:List Query} (h:Covers s qs)
+    (m:Message) (r:Row):Covers (install s m r) (settle m qs):=by
+  intro n fresh q v a matched seen good
+  have ne:n≠m:=by rintro rfl;simp [install] at fresh
+  have old:s.signed n=none:=by simpa only [install,Function.update_of_ne ne] using fresh
+  have miss:programmedAnswer m r q=none:=by
+    cases eq:programmedAnswer m r q with
+    | none=>rfl
+    | some _=>exact (ne (matches_message matched (programmedAnswer_address eq))).elim
+  rw [install_cache,miss,Option.none_or] at seen
+  simp only [settle,List.mem_filter,Bool.not_eq_true',decide_eq_false_iff_not]
+  refine ⟨h _ old q v a matched seen good,?_⟩
+  rintro ⟨c,w,whereq⟩
+  exact ne (matches_message matched (show Matches m w q from ⟨c,whereq⟩))
 
-/-- Presampling a tape and discarding its unused suffix has the same law as
-    drawing on each first signing request, including after tape exhaustion. -/
-theorem digest_presample {α : Type} (p : OracleComp TapeSpec α) (s : State) (n : Nat) :
-    𝒮[sample n >>= fun t => digestRun p s t] = 𝒮[(simulateQ programmed p).run s] := by
-  induction p using OracleComp.inductionOn generalizing s n with
-  | pure a =>
-    change 𝒮[sample n >>= fun _ => pure (a, s)] = 𝒮[(pure (a, s) : ProbComp _)]
-    apply evalSPMF_ext
-    intro x
-    rw [probOutput_bind_const, probFailure_eq_zero, tsub_zero, one_mul]
-  | query_bind q k ih =>
-    rw [run_simulateQ_query_bind]
-    cases q with
-    | inl q =>
-      change 𝒮[sample n >>= fun t => (ordinary q).run s >>= fun z => digestRun (k z.1) z.2 t] =
-        𝒮[(ordinary q).run s >>= fun z => (simulateQ programmed (k z.1)).run z.2]
-      rw [evalSPMF_bind_bind_swap]
-      exact evalSPMF_bind_congr' _ fun z => ih z.1 z.2 n
-    | inr m =>
-      change 𝒮[sample n >>= fun t => signFrom s m t >>= fun z => digestRun (k z.1) z.2.1 z.2.2] =
-        𝒮[((fun z => (z.1, z.2.1)) <$> signFrom s m []) >>= fun z => (simulateQ programmed (k z.1)).run z.2]
-      cases hs : s.signed m with
-      | some r =>
-        simpa only [signFrom, hs, pure_bind, map_pure] using ih r s n
-      | none =>
-        simp only [signFrom, hs, Functor.map_map, bind_map_left]
-        cases n with
-        | zero =>
-          simp only [sample, pure_bind, bind_map_left]
-          exact evalSPMF_bind_congr' _ fun r => by
-            simpa only [sample, pure_bind] using ih r (install s m r) 0
-        | succ n =>
-          simp only [sample, bind_assoc, pure_bind]
-          exact evalSPMF_bind_congr' _ fun r => ih r (install s m r) n
-
-/-- Track a deterministic observation alongside the digest oracle, using the
-    same effects and tape consumption as the untracked interpreter. -/
-noncomputable def trackedHandler {σ : Type}
-    (record : (q : TapeSpec.Domain) → TapeSpec.Range q → State → σ → σ) :
-    QueryImpl TapeSpec (StateT (State × σ × List Row) ProbComp) :=
-  fun q st =>
-    let result : ProbComp (TapeSpec.Range q × State × List Row) := match q with
-      | .inl w => (fun x => (x.1, x.2, st.2.2)) <$> (ordinary w).run st.1
-      | .inr m => signFrom st.1 m st.2.2
-    (fun x => (x.1, x.2.1, record q x.1 st.1 st.2.1, x.2.2)) <$> result
-
-theorem tracked_presample {α σ : Type}
-    (record : (q : TapeSpec.Domain) → TapeSpec.Range q → State → σ → σ)
-    (p : OracleComp TapeSpec α) (s : State) (ghost : σ) (n : Nat) :
-    let run (t : List Row) := (fun z : α × (State × σ × List Row) => (z.1, z.2.1, z.2.2.1)) <$>
-      (simulateQ (trackedHandler record) p).run (s, ghost, t)
-    𝒮[sample n >>= run] = 𝒮[run []] := by
-  dsimp only
-  induction p using OracleComp.inductionOn generalizing s ghost n with
-  | pure a =>
-    simp only [simulateQ_pure, StateT.run_pure, map_pure]
-    apply evalSPMF_ext
-    intro x
-    rw [probOutput_bind_const, probFailure_eq_zero, tsub_zero, one_mul]
-  | query_bind q k ih =>
-    have exec (t : List Row) :
-        (simulateQ (trackedHandler record) ((liftM (TapeSpec.query q) : OracleComp TapeSpec _) >>= k)).run
-            (s, ghost, t) =
-          ((trackedHandler record q).run (s, ghost, t) >>= fun z =>
-            (simulateQ (trackedHandler record) (k z.1)).run z.2) := by
-      rw [run_simulateQ_query_bind]
-    simp only [exec, map_bind]
-    simp only [trackedHandler, StateT.run]
-    cases q with
-    | inl w =>
-      simp only [Functor.map_map, bind_map_left]
-      rw [evalSPMF_bind_bind_swap]
-      exact evalSPMF_bind_congr' _ fun x => ih x.1 x.2 (record (.inl w) x.1 s ghost) n
-    | inr m =>
-      simp only [bind_map_left, signFrom]
-      cases hs : s.signed m with
-      | some r =>
-        simp only [pure_bind]
-        exact ih r s (record (.inr m) r s ghost) n
-      | none =>
-        cases n with
-        | zero => rfl
-        | succ n =>
-          simp only [sample, bind_assoc, pure_bind, bind_map_left]
-          exact evalSPMF_bind_congr' _ fun r => ih r (install s m r) (record (.inr m) r s ghost) n
-
-
-private theorem mean_indicator {α : Type} (p : ProbComp α) (e : α → Prop) [DecidablePred e] :
-    expectedValue p (fun x => if e x then 1 else 0) = Pr[e | p] := by
-  classical
-  rw [expectedValue, probEvent_eq_tsum_ite]
-  apply tsum_congr
-  intro x
-  by_cases hx : e x <;> simp [hx]
+private theorem raw_covers {s:State} {qs:List Query} (h:Covers s qs) (q:Query)
+    (out:BitVec 256×State) (run:out∈support (raw q s)):
+    Covers out.2 (debt selectivePort s qs (.inl (.inr q)) out.1):=by
+  rw [raw,support_map] at run
+  obtain ⟨⟨v,c⟩,ran,rfl⟩:=run
+  rw [randomOracle.run_eq] at ran
+  cases memo:s.cache q with
+  | some prev=>
+    simp only [memo,mem_support_pure_iff,Prod.mk.injEq] at ran
+    obtain ⟨rfl,rfl⟩:=ran
+    simpa [debt,selectivePort,memo] using h
+  | none=>
+    simp only [memo,mem_support_bind_iff,mem_support_pure_iff,Prod.mk.injEq] at ran
+    obtain ⟨v,_,rfl,rfl⟩:=ran
+    intro m unsigned qr rr a matched seen good
+    by_cases eq:qr=q
+    · subst qr
+      have va:v=a:=Option.some.inj ((QueryCache.cacheQuery_self s.cache q v).symm.trans seen)
+      have tag:tagOf q=3:=by obtain ⟨ctr,rfl⟩:=matched;apply tagOf_reqHMsg
+      simp [debt,selectivePort,memo,tag,va,good]
+    · have old:s.cache qr=some a:=by
+        change s.cache.cacheQuery q v qr=some a at seen
+        rwa [QueryCache.cacheQuery_of_ne _ _ eq] at seen
+      have member:=h m unsigned qr rr a matched old good
+      change qr ∈ (if selectivePort.freshRaw s q && (tagOf q==3) && hmsgAccept v then q::qs else qs)
+      split
+      · exact List.mem_cons_of_mem _ member
+      · exact member
 
 private def probes : TapeSpec.Domain → List Query
   | .inl (.inr q) => [q]
@@ -441,62 +92,37 @@ private def AdvanceMark (s : SecAdvance.State) :
   | .inr m, r => s.signed m = none ∧ SecAdvance.advance s m r
   | _, _ => False
 
-private noncomputable def ledger (s : SecAdvance.State) (qs : List Query) :
-    TapeSpec.Domain → List Query
-  | .inl (.inr q) => q :: qs
-  | .inr m => if s.signed m = none then settle m qs else qs
-  | _ => qs
-
-private noncomputable def advanceCost (s : SecAdvance.State) (qs : List Query) :
-    TapeSpec.Domain → ENNReal
-  | .inr m => if s.signed m = none then ((pending m qs).map advanceRate).sum else 0
-  | _ => 0
-
-private theorem advance_balance (s : SecAdvance.State) (qs : List Query) (q : TapeSpec.Domain) :
-    advanceCost s qs q + ((ledger s qs q).map advanceRate).sum =
-      ((probes q).map advanceRate).sum + (qs.map advanceRate).sum := by
+private theorem advance_covers (s:State) (qs:List Query) (h:Covers s qs)
+    (q:TapeSpec.Domain) (out:TapeSpec.Range q×State) (run:out∈support ((programmed q).run s)):
+    Covers out.2 (debt selectivePort s qs q out.1):=by
   cases q with
-  | inl w => cases w <;> simp [ledger, advanceCost, probes]
-  | inr m =>
-    by_cases h : s.signed m = none
-    · simpa only [ledger, advanceCost, h, if_true, probes, List.map_nil, List.sum_nil, zero_add]
-        using ledger_partition advanceRate m qs
-    · simp [ledger, advanceCost, probes, h]
+  | inl w=>cases w with
+    | inl n=>
+      simp only [programmed,ordinary,StateT.run,support_map] at run
+      obtain ⟨_,_,rfl⟩:=run;exact h
+    | inr q=>exact raw_covers h _ _ run
+  | inr m=>
+    cases prev:s.signed m with
+    | some r=>
+      simp only [programmed,StateT.run,signFrom,prev,map_pure,mem_support_pure_iff] at run
+      subst out;simpa [debt,selectivePort,prev] using h
+    | none=>
+      simp only [programmed,StateT.run,signFrom,prev,Functor.map_map,support_map] at run
+      obtain ⟨r,_,rfl⟩:=run
+      simpa [debt,selectivePort,prev,Function.comp_def] using install_covers h m (effective s m r)
 
-private theorem advance_step (s : SecAdvance.State) (qs : List Query) (inv : Covers s qs)
-    (q : TapeSpec.Domain) :
-    Pr[fun z => AdvanceMark s q z.1 | (programmed q).run s] ≤ advanceCost s qs q := by
+private theorem mark_le (s:State) (qs:List Query) (h:Covers s qs)
+    (q:TapeSpec.Domain) (v:TapeSpec.Range q) (flag:AdvanceMark s q v):
+    mark selectivePort s qs q v:=by
   cases q with
-  | inl w => cases w <;> simp [AdvanceMark, advanceCost]
-  | inr m =>
-    cases h : s.signed m with
-    | some row => simp [AdvanceMark, h, advanceCost]
-    | none =>
-      simp only [AdvanceMark, advanceCost, h, true_and, if_true, programmed,
-        SecAdvance.signFrom, StateT.run, Functor.map_map, probEvent_map, Function.comp_def]
-      exact first_signing_advance s m (pending m qs) (pending_covers inv m h)
-
-private theorem advance_covers (s : SecAdvance.State) (qs : List Query) (inv : Covers s qs)
-    (q : TapeSpec.Domain) (out : TapeSpec.Range q × SecAdvance.State)
-    (run : out ∈ support ((programmed q).run s)) : Covers out.2 (ledger s qs q) := by
-  cases q with
-  | inl w =>
-    cases w with
-    | inl n =>
-      simp only [programmed, ordinary, StateT.run, support_map] at run
-      obtain ⟨_, _, rfl⟩ := run
-      exact inv
-    | inr q => exact raw_covers inv q out run
-  | inr m =>
-    cases h : s.signed m with
-    | some row =>
-      simp only [programmed, StateT.run, SecAdvance.signFrom, h, map_pure, mem_support_pure_iff] at run
-      subst out
-      simpa only [ledger, h, reduceCtorEq, if_false] using inv
-    | none =>
-      simp only [programmed, StateT.run, SecAdvance.signFrom, h, Functor.map_map, support_map] at run
-      obtain ⟨r, _, rfl⟩ := run
-      simpa only [Function.comp_def, ledger, h, if_true] using install_covers inv m r
+  | inl w=>cases w <;> cases flag
+  | inr m=>
+    obtain ⟨fresh,q,matched,a,seen,good⟩:=flag
+    refine ⟨by change (s.signed m).isNone=true;simp [fresh],q,?_,?_⟩
+    · simp only [pending,List.mem_filter,decide_eq_true_eq]
+      rcases matched with ⟨ctr,atq⟩
+      exact ⟨h m fresh q (saltNode v.1) a ⟨ctr,atq⟩ seen good,ctr,saltNode v.1,atq⟩
+    · rw [←Selective2933.actual_salt];exact matched
 
 structure AdvanceObserved (α : Type) where
   output : α
@@ -513,50 +139,50 @@ noncomputable def advanceObserved {α : Type} (p : OracleComp TapeSpec α) :
       calls := probes q ++ z.calls
       hit := decide (AdvanceMark s q v) || z.hit}) <$> rec v s') p
 
-private theorem advance_charge {α : Type} (p : OracleComp TapeSpec α)
-    (s : SecAdvance.State) (qs : List Query) (inv : Covers s qs) :
-    Pr[fun z => z.hit = true | advanceObserved p s] ≤
-      expectedValue (advanceObserved p s) (fun z => (z.calls.map advanceRate).sum) + (qs.map advanceRate).sum := by
+private theorem advance_charge {α:Type} (p:OracleComp TapeSpec α) (s:State) (qs:List Query) (inv:Covers s qs):
+    Pr[fun z=>z.hit=true | advanceObserved p s] ≤
+      expectedValue (advanceObserved p s) (fun z=>(z.calls.map advanceRate).sum)+ escrow qs := by
   classical
   induction p using OracleComp.inductionOn generalizing s qs with
-  | pure a => simp [advanceObserved, construct_pure]
-  | query_bind q k ih =>
-    simp only [advanceObserved, construct_query_bind]
-    let next := (programmed q).run s
-    let rest (x : TapeSpec.Range q × SecAdvance.State) := advanceObserved (k x.1) x.2
-    let mark (x : TapeSpec.Range q × SecAdvance.State) (z : AdvanceObserved α) :=
-      {z with
-        calls := probes q ++ z.calls
-        hit := decide (AdvanceMark s q x.1) || z.hit}
-    change Pr[fun z => z.hit = true | next >>= fun x => mark x <$> rest x] ≤
-      expectedValue (next >>= fun x => mark x <$> rest x) (fun z => (z.calls.map advanceRate).sum) + (qs.map advanceRate).sum
-    rw [probEvent_bind_eq_expectedValue, expectedValue_bind]
-    simp only [map_eq_pure_bind, expectedValue_bind, expectedValue_pure, mark, List.map_append, List.sum_append,
-      expectedValue_add, expectedValue_const, add_assoc]
-    rw [add_left_comm, ← advance_balance s qs q, ← add_assoc, add_right_comm]
-    let unpaid := ((ledger s qs q).map advanceRate).sum
+  | pure a=>simp [advanceObserved,construct_pure,expectedValue_pure]
+  | query_bind q k ih=>
+    let next:=(programmed q).run s
+    let rest (x:TapeSpec.Range q×State):=advanceObserved (k x.1) x.2
+    let upd (x:TapeSpec.Range q×State) (z:AdvanceObserved α):={z with
+      calls:=probes q++z.calls,hit:=decide (AdvanceMark s q x.1)||z.hit}
+    let bill (z:AdvanceObserved α):=(z.calls.map advanceRate).sum
+    have ident:(probes q|>.map advanceRate).sum=rate q:=by cases q with
+      | inl w=>cases w <;> simp [probes,rate]
+      | inr m=>rfl
+    change Pr[fun z=>z.hit=true | next >>=fun x=>upd x <$>rest x] ≤
+      expectedValue (next >>=fun x=>upd x <$>rest x) bill + escrow qs
+    rw [probEvent_bind_eq_expectedValue,expectedValue_bind]
     calc
-      _ ≤ expectedValue next (fun x =>
-          expectedValue (rest x) (fun z => (z.calls.map advanceRate).sum) + unpaid +
-            if AdvanceMark s q x.1 then 1 else 0) := by
-        apply expectedValue_mono_of_support
-        intro x hx
-        rw [← map_eq_pure_bind, probEvent_map]
-        by_cases hit : AdvanceMark s q x.1
-        · simp only [hit, if_true]
-          exact probEvent_le_one.trans le_add_self
-        · simp only [hit, if_false, decide_false, Bool.false_or, add_zero, Function.comp_def]
-          exact ih x.1 x.2 (ledger s qs q) (advance_covers s qs inv q x hx)
-      _ = _ + unpaid + Pr[fun z => AdvanceMark s q z.1 | next] := by
-        simp only [expectedValue_add, expectedValue_const, mean_indicator]
-      _ ≤ _ := add_le_add le_rfl (advance_step s qs inv q)
+      _ ≤ expectedValue next (fun x=>expectedValue (rest x) bill+escrow (debt selectivePort s qs q x.1)+
+              if mark selectivePort s qs q x.1 then 1 else 0) := by
+        apply expectedValue_mono_of_support;intro x hx
+        rw [probEvent_map]
+        by_cases hit:mark selectivePort s qs q x.1
+        · simp only [hit,if_true];exact probEvent_le_one.trans le_add_self
+        · have no:¬AdvanceMark s q x.1:=fun f=>hit (mark_le s qs inv q x.1 f)
+          simp only [hit,if_false,add_zero,upd,Function.comp_def,no,decide_false,Bool.false_or]
+          exact ih x.1 x.2 _ (advance_covers s qs inv q x hx)
+      _ = expectedValue next (fun x=>expectedValue (rest x) bill)+
+          (Pr[fun x=>mark selectivePort s qs q x.1 | next]+
+            expectedValue next (fun x=>escrow (debt selectivePort s qs q x.1))) := by
+        simp only [expectedValue_add,expectedValue_ite_one];ac_rfl
+      _ ≤ expectedValue next (fun x=>expectedValue (rest x) bill)+(rate q+escrow qs) :=
+        add_le_add le_rfl (balance selectivePort s qs q)
+      _ = _ := by
+        simp only [map_eq_pure_bind,expectedValue_bind,expectedValue_pure,upd,bill,List.map_append,
+          List.sum_append,ident,expectedValue_add,expectedValue_const];ac_rfl
 
 /-- The prior-digest event is paid for by the raw-query transcript. The
     ledger discharges each pending query at the signer's first use of its message. -/
 theorem advance_monitor_bound {α : Type} (p : OracleComp TapeSpec α) :
     Pr[fun z => z.hit = true | advanceObserved p SecAdvance.initial] ≤
       expectedValue (advanceObserved p SecAdvance.initial) (fun z => (z.calls.map advanceRate).sum) := by
-  simpa only [List.map_nil, List.sum_nil, add_zero] using
+  simpa [escrow] using
     advance_charge p SecAdvance.initial [] covers_initial
 
 private theorem advanceObserved_query {α : Type} (q : TapeSpec.Domain)

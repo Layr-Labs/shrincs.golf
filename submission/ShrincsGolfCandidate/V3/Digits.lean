@@ -61,7 +61,7 @@ def htLimHi (layer : Fin 4) : Nat := (htW layer) ^ (htLHi layer)
 def htTargetSum : Fin 4 → Nat
   | ⟨0, _⟩ => 670
   | ⟨1, _⟩ => 507
-  | ⟨2, _⟩ => 764
+  | ⟨2, _⟩ => 766
   | ⟨3, _⟩ => 591
 
 def htCtrBits : Fin 4 → Nat
@@ -278,7 +278,7 @@ theorem wots_incomparable_pair (layer : Fin 4) {lo₁ hi₁ lo₂ hi₂ : BitVec
 def layerCount : Fin 4 → Nat
   | ⟨0, _⟩ => 7188488938322148801297046527292320
   | ⟨1, _⟩ => 4391900675915921943754191796140348
-  | ⟨2, _⟩ => 4759267311979469166466097979440850
+  | ⟨2, _⟩ => 4612610263264329792782169790251480
   | ⟨3, _⟩ => 7530469415916988724409224981711960
 
 section InclExcl

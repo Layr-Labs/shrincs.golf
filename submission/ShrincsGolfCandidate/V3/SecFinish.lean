@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.V3.Selective2933History
 import ShrincsGolfCandidate.V3.SecFinishWots
 
 namespace ShrincsGolfCandidate.V3.SecFinish
@@ -469,8 +470,15 @@ private theorem BoundedSite.parent {q : Query} {f : Frame Address}
     {p : Address × BlindCore.Label} (mem : p ∈ f.inputs) : BoundedSite p.1 :=
   ⟨bgsBound_parent decoded valid.1 mem, decoded_parent_wotsBound decoded valid.2 mem⟩
 
+private def FromTape (tape:List Row) (r:Row):Prop :=
+  ∀ d,acceptedField r=some d → d∈signingHistory tape
+
+private theorem effective_fromTape (s:SecAdvance.State) (m:Message) (tape:List Row) (r:Row)
+    (member:r∈tape):FromTape tape (SecAdvance.effective s m r) :=
+  Selective2933.effective_history s m tape r member
+
 private def TapeWithin (tape : List Row) (s : BlindGameState) (ts : SecCoverage.TapeState) : Prop :=
-  ts.2 ⊆ tape ∧ (∀ m r, ts.1.signed m = some r → r ∈ tape) ∧
+  ts.2 ⊆ tape ∧ (∀ m r, ts.1.signed m = some r → FromTape tape r) ∧
   LIFETIME ≤ ts.2.length + s.log.length
 
 private def TapeSites (tape : List Row) (a : Address) : Prop :=
@@ -530,7 +538,7 @@ private theorem layer_tapeSites (tape : List Row) (d : HMsgDecoded) (l : Fin 4)
     · exact Or.inr (Or.inr (Or.inl ⟨d, l, hit.2, mem⟩))
     · exact opened a old needed
 
-private theorem sign_tapeSites (tape : List Row) (row : Row) (member : row ∈ tape)
+private theorem sign_tapeSites (tape : List Row) (row : Row) (member : FromTape tape row)
     (s : SecBlindGame.State Address)
     (prior : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) s)
     (out : Option (Bytes 2935) × Nat × SecBlindGame.State Address)
@@ -544,7 +552,7 @@ private theorem sign_tapeSites (tape : List Row) (row : Row) (member : row ∈ t
   | some ctr =>
     let d := decodeHMsg (row.2 (Fin.ofNat _ ctr))
     have history : d ∈ signingHistory tape :=
-      List.mem_filterMap.mpr ⟨row, member, by simp only [acceptedField, stop, Option.map_some, d]⟩
+      member d (by simp only [acceptedField, stop, Option.map_some, d])
     simp only [openSign, stop, mem_support_bind_iff] at ran
     obtain ⟨⟨first, fee0, s0⟩, run0, rest⟩ := ran
     have h0 := layer_tapeSites tape d 0 s prior _ run0
@@ -579,7 +587,7 @@ private theorem sign_tapeSites (tape : List Row) (row : Row) (member : row ∈ t
 private theorem onTape_sign (tape : List Row) (s : BlindGameState) (ts : SecCoverage.TapeState)
     (prior : TapeWithin tape s ts) (room : s.log.length < LIFETIME) (m : Message)
     (step : Row × SecCoverage.TapeState) (ran : step ∈ support (SecAdvance.signFrom ts.1 m ts.2)) :
-    step.1 ∈ tape ∧ ∀ reply : Option (Bytes 2935),
+    FromTape tape step.1 ∧ ∀ reply : Option (Bytes 2935),
       TapeWithin tape {s with log := ⟨m, reply⟩ :: s.log} step.2 := by
   obtain ⟨subset, signed, enough⟩ := prior
   cases known : ts.1.signed m with
@@ -596,13 +604,14 @@ private theorem onTape_sign (tape : List Row) (s : BlindGameState) (ts : SecCove
       simp only [SecAdvance.signFrom, known, remaining, mem_support_pure_iff] at ran
       subst step
       have member : r ∈ tape := subset (by rw [remaining]; exact List.mem_cons_self ..)
-      refine ⟨member, fun reply => ⟨fun _ h => subset (by rw [remaining]; exact List.mem_cons_of_mem _ h), ?_, ?_⟩⟩
+      have stored:=effective_fromTape ts.1 m tape r member
+      refine ⟨stored, fun reply => ⟨fun _ h => subset (by rw [remaining]; exact List.mem_cons_of_mem _ h), ?_, ?_⟩⟩
       · intro n row read
-        change Function.update ts.1.signed m (some r) n = some row at read
+        change Function.update ts.1.signed m (some (SecAdvance.effective ts.1 m r)) n = some row at read
         by_cases eq : n = m
         · subst n
           rw [Function.update_self, Option.some.injEq] at read
-          exact read ▸ member
+          exact read ▸ stored
         · rw [Function.update_of_ne eq] at read
           exact signed n row read
       · change LIFETIME ≤ rs.length + (⟨m, reply⟩ :: s.log).length

@@ -390,11 +390,6 @@ theorem hashBasesSteps {cfg : Config} {start stop : Word} {fuel : Nat} {r : Resu
     ((Oblig.all_iff s _).mp hm)).1
   rwa [hashBases_toState s _ hin hout, ← hpc, setPC_self] at hs
 
-theorem hashBases_self (s : MachineState) {pc : Word} (hp : s.pc = pc)
-    (hin : s.getReg .x31 = 0x2000) (hout : s.getReg .x3 = 0x2200) :
-    hashBases.toState s pc = s := by
-  rw [hashBases_toState s pc hin hout, ← hp, setPC_self]
-
 theorem blocks_ecall {cfg : Config} {stop start : Word} {fuel : Nat} {σ : SymState} {r : Result}
     (checked : pathRun cfg Images.signImage stop fuel start σ = some r)
     (s : MachineState) (ho : r.obligs s) (he : r.stop = .ecall) :

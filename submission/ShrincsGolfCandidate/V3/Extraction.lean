@@ -1479,7 +1479,7 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
 theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
     (audit : VerificationAudit h sk msg s)
-    (rand : s.rand = loNode (h (reqPrfMsg (skPrfOf sk) msg)))
+    (rand : s.rand = saltNode (h (reqPrfMsg (skPrfOf sk) msg)))
     (counter : findFtsCtrF h s.rand msg = some (ftsCtr h msg s)) :
     v3SignStructF h sk msg = some s := by
   let d := decipher h msg s

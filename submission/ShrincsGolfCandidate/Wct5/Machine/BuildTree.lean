@@ -34,10 +34,10 @@ open ShrincsGolfCandidate.Wct5.Security.FiniteTable (calls)
 
 /-! ### 1.1 Code Segments and `BuildTreeLayout` -/
 
-def btSeg0 : List (BitVec 32) := (keygenCode.drop 58).take 83
-def btSeg1 : List (BitVec 32) := (keygenCode.drop 142).take 12
-def btSeg2 : List (BitVec 32) := (keygenCode.drop 155).take 4
-def btSeg3 : List (BitVec 32) := (keygenCode.drop 160).take 124
+def btSeg0 : List (BitVec 32) := (keygenCode.drop 55).take 83
+def btSeg1 : List (BitVec 32) := (keygenCode.drop 139).take 12
+def btSeg2 : List (BitVec 32) := (keygenCode.drop 152).take 4
+def btSeg3 : List (BitVec 32) := (keygenCode.drop 157).take 121
 
 set_option maxRecDepth 8000 in
 private theorem btSeg0_len : btSeg0.length = 83 := rfl
@@ -46,7 +46,7 @@ private theorem btSeg1_len : btSeg1.length = 12 := rfl
 set_option maxRecDepth 8000 in
 private theorem btSeg2_len : btSeg2.length = 4 := rfl
 set_option maxRecDepth 8000 in
-private theorem btSeg3_len : btSeg3.length = 124 := rfl
+private theorem btSeg3_len : btSeg3.length = 121 := rfl
 
 /-- PC-independent layout witness for `build_tree`, instantiated once for `keygenImage`
     and once for `signImage`. -/
@@ -82,7 +82,7 @@ theorem Steps.of_jal_ra_at {image : Image} {pc next target : Word} {w : BitVec 3
 
 set_option maxRecDepth 8000 in
 theorem buildTreeLayout_keygen :
-    BuildTreeLayout keygenImage KG_PC_build_tree KG_PC_run_chain KG_PC_write_sig_node where
+    BuildTreeLayout keygenImage KG_PC_bt_vbase KG_PC_run_chain KG_PC_write_sig_node where
   hSeg0 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
   hSeg1 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
   hSeg2 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -102,7 +102,7 @@ theorem buildTreeLayout_keygen :
 
 set_option maxRecDepth 8000 in
 theorem buildTreeLayout_sign :
-    BuildTreeLayout signImage SG_PC_build_tree SG_PC_run_chain SG_PC_write_sig_node where
+    BuildTreeLayout signImage SG_PC_bt_vbase SG_PC_run_chain SG_PC_write_sig_node where
   hSeg0 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
   hSeg1 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
   hSeg2 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -346,7 +346,7 @@ def btInnerMem (h : Nat) : List (Nat × Nat) :=
   [(0x1000, 0x1180), (0x1200, 0x1220), (0x1800, 0x1800 + 32 * h), (0x1A00, 0x1C10)]
 
 /-- Registers clobbered by `build_tree` (`ra`, `sp`, `s0..s11` are ALL preserved). -/
-def buildTreeClob : List Reg := runChainClob
+def buildTreeClob : List Reg := runChainClob ++ [.x23, .x24, .x25]
 
 /-- Byte- and bit-level preservation of low memory (`< 0x1000`) outside signature node indices `[lo, hi)`. -/
 def SigRegionPreserved (lo hi : Nat) (s t : MachineState) : Prop :=
@@ -613,7 +613,7 @@ theorem MemEqOutside.mono_ranges {r₁ r₂ : List (Nat × Nat)} {s t : MachineS
 
 /-! ### 1.5 Symbolic Basic Blocks of `build_tree` -/
 
-private def btBlkPrologue      : List (BitVec 32) := (btSeg0.drop 0).take 11
+private def btBlkPrologue      : List (BitVec 32) := (btSeg0.drop 3).take 8
 private def btBlkLeafInit0     : List (BitVec 32) := (btSeg0.drop 11).take 4
 private def btBlkLeafInit1     : List (BitVec 32) := (btSeg0.drop 15).take 1
 private def btBlkParity        : List (BitVec 32) := (btSeg0.drop 16).take 2
@@ -657,7 +657,7 @@ private def btBlkMergePre1     : List (BitVec 32) := (btSeg3.drop 81).take 1
 private def btBlkMergePre2     : List (BitVec 32) := (btSeg3.drop 82).take 25
 private def btBlkMergePost     : List (BitVec 32) := (btSeg3.drop 108).take 5
 private def btBlkNextLeaf      : List (BitVec 32) := (btSeg3.drop 113).take 2
-private def btBlkEpilogue      : List (BitVec 32) := (btSeg3.drop 115).take 8
+private def btBlkEpilogue      : List (BitVec 32) := (btSeg3.drop 115).take 5
 
 shrincs_block btSymPrologue      := symRun {} btBlkPrologue 0x1000#64 16
 shrincs_block btSymLeafInit0     := symRun {} btBlkLeafInit0 0x1000#64 8
@@ -803,7 +803,7 @@ private theorem btPresMergePre1     : regFilePreserved [.x5] btSymMergePre1.res.
 private theorem btPresMergePre2     : regFilePreserved [.x5, .x6, .x7, .x10, .x11, .x12] btSymMergePre2.res.st.regs = true := rfl
 private theorem btPresMergePost     : regFilePreserved [.x7, .x14, .x15, .x16] btSymMergePost.res.st.regs = true := rfl
 private theorem btPresNextLeaf      : regFilePreserved [.x22] btSymNextLeaf.res.st.regs = true := rfl
-private theorem btPresEpilogue      : regFilePreserved [.x1, .x2, .x22, .x23, .x24, .x25, .x26, .x27] btSymEpilogue.res.st.regs = true := rfl
+private theorem btPresEpilogue      : regFilePreserved [.x1, .x2, .x22, .x26, .x27] btSymEpilogue.res.st.regs = true := rfl
 
 private theorem btMemNilLeafInit0     : btSymLeafInit0.res.st.mem = [] := rfl
 private theorem btMemNilLeafInit1     : btSymLeafInit1.res.st.mem = [] := rfl
@@ -4597,7 +4597,7 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
     (isWct : Bool) (skSeed : BitVec 128) (layer tree height sigBase : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat))
     (hl : layer < 16) (hh : height ≤ 12)
-    (s : MachineState) (hpc : s.pc = base)
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 3))
     (hsp_lo : 0x2000 ≤ (s.getReg .x2).toNat)
     (hsp_hi : (s.getReg .x2).toNat ≤ MEMORY_BYTES)
     (hsp_al : (s.getReg .x2).toNat % 8 = 0)
@@ -4648,13 +4648,13 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
   have hsp1_eq : sp1 = BitVec.ofNat 64 (sp0.toNat - 64) := bv_add_neg64 (by omega)
   have hsp1_tn : sp1.toNat = sp0.toNat - 64 := by
     rw [hsp1_eq, bv_ofNat_toNat_of_lt (by have := sp0.isLt; omega)]
-  have hsubPro : CodeAt image base btBlkPrologue := by
-    simpa [btBlkPrologue] using CodeAt.sub lay.hSeg0 0 11 (by rw [btSeg0_len]; omega)
+  have hsubPro : CodeAt image (base + BitVec.ofNat 64 (4 * 3)) btBlkPrologue :=
+    CodeAt.sub lay.hSeg0 3 8 (by rw [btSeg0_len]; omega)
   have hsubNA0 : CodeAt image (base + BitVec.ofNat 64 (4 * 161)) btBlkNoAuth0 :=
     CodeAt.sub_off lay.hSeg3 59 1 (by rw [btSeg3_len]; omega)
   have hsubEpi : CodeAt image (base + BitVec.ofNat 64 (4 * 217)) btBlkEpilogue :=
-    CodeAt.sub_off lay.hSeg3 115 8 (by rw [btSeg3_len]; omega)
-  have hret_code : btSeg3[123]? = some 0x00008067#32 := rfl
+    CodeAt.sub_off lay.hSeg3 115 5 (by rw [btSeg3_len]; omega)
+  have hret_code : btSeg3[120]? = some 0x00008067#32 := rfl
   -- 1. Prologue (idx 0..10 -> 11)
   have hsp_off_tn : ∀ off : Nat, off ≤ 48 → off % 8 = 0 →
       (sp1 + BitVec.ofNat 64 off).toNat = sp0.toNat - 64 + off := by
@@ -4675,21 +4675,18 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
     have hav : ∀ (c : Word) (k : Nat), c.toNat + k = 18446744073709551616 → k ≤ 64 → k % 8 = 0 →
         accessValid (sp0 + c) 8 = true := fun c k hc hk hmk =>
       accessValid_of_nat _ 8 (by rw [hsp_sub c k hc hk]; omega) (by rw [hsp_sub c k hc hk]; omega)
-    rcases ho with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases ho with rfl | rfl | rfl | rfl <;>
       simp only [Oblig.holds, Addr.eval, E.eval]
     · exact hav 0xfffffffffffffff0#64 16 rfl (by decide) (by decide)
     · exact hav 0xffffffffffffffe8#64 24 rfl (by decide) (by decide)
-    · exact hav 0xffffffffffffffe0#64 32 rfl (by decide) (by decide)
-    · exact hav 0xffffffffffffffd8#64 40 rfl (by decide) (by decide)
-    · exact hav 0xffffffffffffffd0#64 48 rfl (by decide) (by decide)
     · exact hav 0xffffffffffffffc8#64 56 rfl (by decide) (by decide)
     · exact hav 0xffffffffffffffc0#64 64 rfl (by decide) (by decide)
-  have hstPro : Steps image s 11 11 _ := symRun_reloc btSymPrologue btIndepPrologue hsubPro s hpc hoblPro
-  set s1 := btSymPrologue.res.st.toState s (btSymPrologue.res.pc.eval s + (base - 0x1000#64))
+  have hstPro : Steps image s 8 8 _ := symRun_reloc btSymPrologue btIndepPrologue hsubPro s hpc hoblPro
+  set s1 := btSymPrologue.res.st.toState s (btSymPrologue.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 3) - 0x1000#64))
   have hregsPro : RegsPreserved [.x2, .x22, .x23] s s1 := SymState.regsPreserved btPresPrologue s _
   have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 11) := by
     simp only [s1, SymState.toState_pc, btSymPrologue.res, E.eval]
-    exact bv_reloc_pc0 base 0x2c#64
+    exact bv_reloc_idx base 3 8
   have hs1_sp : s1.getReg .x2 = sp1 := by
     simp [s1, btSymPrologue.res, RegFile.get, E.eval, BinOp.eval, sp1, sp0]
   have hs1_s6 : s1.getReg .x22 = BitVec.ofNat 64 (0 * 2 ^ height) := by
@@ -4701,66 +4698,30 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
     apply SymState.memEqOutside; intro kv hkv a ha
     have h1 := ha (sp0.toNat - 64, sp0.toNat) (by simp)
     simp only [btSymPrologue.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-    rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hkv with rfl | rfl | rfl | rfl <;>
       (simp only [Addr.eval, E.eval]; intro heq; rw [show s.getReg .x2 = sp0 from rfl] at heq; rw [heq] at h1)
     · have := hsp_sub 0xfffffffffffffff0#64 16 rfl (by decide); omega
     · have := hsp_sub 0xffffffffffffffe8#64 24 rfl (by decide); omega
-    · have := hsp_sub 0xffffffffffffffe0#64 32 rfl (by decide); omega
-    · have := hsp_sub 0xffffffffffffffd8#64 40 rfl (by decide); omega
-    · have := hsp_sub 0xffffffffffffffd0#64 48 rfl (by decide); omega
     · have := hsp_sub 0xffffffffffffffc8#64 56 rfl (by decide); omega
     · have := hsp_sub 0xffffffffffffffc0#64 64 rfl (by decide); omega
   have hs1_stk : s1.getMem sp1 = s.getReg .x1 ∧
       s1.getMem (sp1 + 8#64) = s.getReg .x22 ∧
-      s1.getMem (sp1 + 16#64) = s.getReg .x23 ∧
-      s1.getMem (sp1 + 24#64) = s.getReg .x24 ∧
-      s1.getMem (sp1 + 32#64) = s.getReg .x25 ∧
       s1.getMem (sp1 + 40#64) = s.getReg .x26 ∧
       s1.getMem (sp1 + 48#64) = s.getReg .x27 := by
     have he8  : sp1 + 8#64  = s.getReg .x2 + 0xffffffffffffffc8#64 := by
       dsimp only [sp1, sp0]; rw [BitVec.add_assoc, show (0xffffffffffffffc0#64 : Word) + 8#64 = 0xffffffffffffffc8#64 by decide]
-    have he16 : sp1 + 16#64 = s.getReg .x2 + 0xffffffffffffffd0#64 := by
-      dsimp only [sp1, sp0]; rw [BitVec.add_assoc, show (0xffffffffffffffc0#64 : Word) + 16#64 = 0xffffffffffffffd0#64 by decide]
-    have he24 : sp1 + 24#64 = s.getReg .x2 + 0xffffffffffffffd8#64 := by
-      dsimp only [sp1, sp0]; rw [BitVec.add_assoc, show (0xffffffffffffffc0#64 : Word) + 24#64 = 0xffffffffffffffd8#64 by decide]
-    have he32 : sp1 + 32#64 = s.getReg .x2 + 0xffffffffffffffe0#64 := by
-      dsimp only [sp1, sp0]; rw [BitVec.add_assoc, show (0xffffffffffffffc0#64 : Word) + 32#64 = 0xffffffffffffffe0#64 by decide]
     have he40 : sp1 + 40#64 = s.getReg .x2 + 0xffffffffffffffe8#64 := by
       dsimp only [sp1, sp0]; rw [BitVec.add_assoc, show (0xffffffffffffffc0#64 : Word) + 40#64 = 0xffffffffffffffe8#64 by decide]
     have he48 : sp1 + 48#64 = s.getReg .x2 + 0xfffffffffffffff0#64 := by
       dsimp only [sp1, sp0]; rw [BitVec.add_assoc, show (0xffffffffffffffc0#64 : Word) + 48#64 = 0xfffffffffffffff0#64 by decide]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
     · dsimp only [sp1, sp0, s1]; rw [SymState.toState_getMem]
       dsimp only [btSymPrologue.res]
       rw [memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
           memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
           memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide))]
       exact memEval_cons_eq _ _ _ _ _ rfl
     · rw [he8]; dsimp only [s1]; rw [SymState.toState_getMem]
-      dsimp only [btSymPrologue.res]
-      rw [memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide))]
-      exact memEval_cons_eq _ _ _ _ _ rfl
-    · rw [he16]; dsimp only [s1]; rw [SymState.toState_getMem]
-      dsimp only [btSymPrologue.res]
-      rw [memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide))]
-      exact memEval_cons_eq _ _ _ _ _ rfl
-    · rw [he24]; dsimp only [s1]; rw [SymState.toState_getMem]
-      dsimp only [btSymPrologue.res]
-      rw [memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
-          memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide))]
-      exact memEval_cons_eq _ _ _ _ _ rfl
-    · rw [he32]; dsimp only [s1]; rw [SymState.toState_getMem]
       dsimp only [btSymPrologue.res]
       rw [memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide)),
           memEval_cons_ne _ _ _ _ _ (hsp_ne _ _ (by decide))]
@@ -4886,38 +4847,34 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
           intro off hoff hmod
           exact accessValid_of_nat _ 8 (by rw [hsp_off_tn off hoff hmod]; omega)
             (by rw [hsp_off_tn off hoff hmod]; omega)
-        rcases ho with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        rcases ho with rfl | rfl | rfl | rfl <;>
           simp only [Oblig.holds, Addr.eval, E.eval, hu2_sp]
         · exact hav 48 (by decide) (by decide)
         · exact hav 40 (by decide) (by decide)
-        · exact hav 32 (by decide) (by decide)
-        · exact hav 24 (by decide) (by decide)
-        · exact hav 16 (by decide) (by decide)
         · exact hav 8 (by decide) (by decide)
         · exact accessValid_of_nat _ 8 (by rw [BitVec.add_zero]; omega) (by rw [BitVec.add_zero]; omega)
-      have hstEpi : Steps image u2 8 8 _ := symRun_reloc btSymEpilogue btIndepEpilogue hsubEpi u2 hu2_pc hoblEpi
+      have hstEpi : Steps image u2 5 5 _ := symRun_reloc btSymEpilogue btIndepEpilogue hsubEpi u2 hu2_pc hoblEpi
       set u3 := btSymEpilogue.res.st.toState u2
         (btSymEpilogue.res.pc.eval u2 + (base + BitVec.ofNat 64 (4 * 217) - 0x1000#64))
-      have hregsEpi : RegsPreserved [.x1, .x2, .x22, .x23, .x24, .x25, .x26, .x27] u2 u3 :=
+      have hregsEpi : RegsPreserved [.x1, .x2, .x22, .x26, .x27] u2 u3 :=
         SymState.regsPreserved btPresEpilogue u2 _
       have hmemEpi : ∀ a, u3.getMem a = u.getMem a := fun a =>
         (SymState.memEq_of_nil btMemNilEpilogue u2 _ a).trans (hmemDone a)
-      have hu3_pc : u3.pc = base + BitVec.ofNat 64 (4 * 225) := by
+      have hu3_pc : u3.pc = base + BitVec.ofNat 64 (4 * 222) := by
         simp only [u3, SymState.toState_pc, btSymEpilogue.res, E.eval]
-        exact bv_reloc_idx base 217 8
+        exact bv_reloc_idx base 217 5
       -- 3e. Return (idx 229)
       have hstRet : Steps image u3 1 1 (u3.setPC (u3.getReg .x1 &&& ~~~1#64)) := by
-        have hpc_off : u3.pc = (base + BitVec.ofNat 64 (4 * 102)) + BitVec.ofNat 64 (4 * 123) := by
+        have hpc_off : u3.pc = (base + BitVec.ofNat 64 (4 * 102)) + BitVec.ofNat 64 (4 * 120) := by
           rw [hu3_pc, BitVec.add_assoc, bv_ofNat_add]
-        exact Steps.of_ret lay.hSeg3 123 hret_code u3 hpc_off
+        exact Steps.of_ret lay.hSeg3 120 hret_code u3 hpc_off
       set t := u3.setPC (u3.getReg .x1 &&& ~~~1#64)
       have hmem_tu : ∀ a, t.getMem a = u.getMem a := fun a => by
         dsimp only [t]; rw [MachineState.getMem_setPC, hmemEpi a]
       have hu3_restored : u3.getReg .x1 = s.getReg .x1 ∧ u3.getReg .x2 = s.getReg .x2 ∧
-          u3.getReg .x22 = s.getReg .x22 ∧ u3.getReg .x23 = s.getReg .x23 ∧
-          u3.getReg .x24 = s.getReg .x24 ∧ u3.getReg .x25 = s.getReg .x25 ∧
+          u3.getReg .x22 = s.getReg .x22 ∧
           u3.getReg .x26 = s.getReg .x26 ∧ u3.getReg .x27 = s.getReg .x27 := by
-        refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        refine ⟨?_, ?_, ?_, ?_, ?_⟩
         · simp only [u3, SymState.toState_getReg, btSymEpilogue.res, RegFile.get, E.eval, hu2_sp]
           have h0 := hstk_u2 0 (by decide) (by decide)
           rw [show sp1 + BitVec.ofNat 64 0 = sp1 from BitVec.add_zero sp1] at h0
@@ -4927,15 +4884,9 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
         · simp only [u3, SymState.toState_getReg, btSymEpilogue.res, RegFile.get, E.eval, hu2_sp]
           exact (hstk_u2 8 (by decide) (by decide)).trans hs1_stk.2.1
         · simp only [u3, SymState.toState_getReg, btSymEpilogue.res, RegFile.get, E.eval, hu2_sp]
-          exact (hstk_u2 16 (by decide) (by decide)).trans hs1_stk.2.2.1
+          exact (hstk_u2 40 (by decide) (by decide)).trans hs1_stk.2.2.1
         · simp only [u3, SymState.toState_getReg, btSymEpilogue.res, RegFile.get, E.eval, hu2_sp]
-          exact (hstk_u2 24 (by decide) (by decide)).trans hs1_stk.2.2.2.1
-        · simp only [u3, SymState.toState_getReg, btSymEpilogue.res, RegFile.get, E.eval, hu2_sp]
-          exact (hstk_u2 32 (by decide) (by decide)).trans hs1_stk.2.2.2.2.1
-        · simp only [u3, SymState.toState_getReg, btSymEpilogue.res, RegFile.get, E.eval, hu2_sp]
-          exact (hstk_u2 40 (by decide) (by decide)).trans hs1_stk.2.2.2.2.2.1
-        · simp only [u3, SymState.toState_getReg, btSymEpilogue.res, RegFile.get, E.eval, hu2_sp]
-          exact (hstk_u2 48 (by decide) (by decide)).trans hs1_stk.2.2.2.2.2.2
+          exact (hstk_u2 48 (by decide) (by decide)).trans hs1_stk.2.2.2
       have hregs_final : RegsPreserved buildTreeClob s t := by
         intro r hr
         dsimp only [t]; rw [MachineState.getReg_setPC]
@@ -4943,16 +4894,14 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
         | x1 => exact hu3_restored.1
         | x2 => exact hu3_restored.2.1
         | x22 => exact hu3_restored.2.2.1
-        | x23 => exact hu3_restored.2.2.2.1
-        | x24 => exact hu3_restored.2.2.2.2.1
-        | x25 => exact hu3_restored.2.2.2.2.2.1
-        | x26 => exact hu3_restored.2.2.2.2.2.2.1
-        | x27 => exact hu3_restored.2.2.2.2.2.2.2
+        | x26 => exact hu3_restored.2.2.2.1
+        | x27 => exact hu3_restored.2.2.2.2
         | x0 | x3 | x4 | x8 | x9 | x17 | x18 | x19 | x20 | x21 =>
           rw [hregsEpi _ (by decide), hregsDone _ (by simp), hregsA _ (by decide), hregs_su _ (by decide)]
-        | x5 | x6 | x7 | x10 | x11 | x12 | x13 | x14 | x15 | x16 | x28 | x29 | x30 | x31 =>
+        | x5 | x6 | x7 | x10 | x11 | x12 | x13 | x14 | x15 | x16 | x28 | x29 | x30 | x31
+        | x23 | x24 | x25 =>
           exfalso; exact hr (by decide)
-      have hTailSteps : Steps image u (ka + 10) (ka + 10) t :=
+      have hTailSteps : Steps image u (ka + 7) (ka + 7) t :=
         Steps.of_eq (((hstA.trans hstDone).trans hstEpi).trans hstRet) (by omega) (by omega)
       refine (SimRun.of_steps_val res hTailSteps).conseq (by omega) ?_
       rintro _ _ _ ⟨rfl, rfl, rfl⟩ _
@@ -5181,7 +5130,8 @@ private theorem keygen_execSim_aux (s0 : MachineState) (sk : SecretKey) (fuel : 
   have hsp2 : (s2.getReg .x2).toNat = MEMORY_BYTES := by
     rw [hregs2 .x2 (by decide), hregs1 .x2 (by decide), hsp0, hmb]
   have hBT := buildTree_spec buildTreeLayout_keygen false (skSeedOf sk) 4 0 (htHeight 4) 0 none none
-    (by decide) (by decide) s2 rfl
+    (by decide) (by decide) s2
+    (by show KG_PC_build_tree = KG_PC_bt_vbase + BitVec.ofNat 64 (4 * 3); decide)
     (by rw [hsp2]; simp only [MEMORY_BYTES]; omega)
     (by rw [hsp2])
     (by rw [hsp2]; simp only [MEMORY_BYTES]; omega)

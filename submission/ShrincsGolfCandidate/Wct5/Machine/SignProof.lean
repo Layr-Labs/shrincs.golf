@@ -1504,7 +1504,7 @@ private theorem signWct_loop (skSeed r : BitVec 128) (ctrFts : Nat) (mAns : BitV
     have hbt := buildTree_spec buildTreeLayout_sign true skSeed j pos WCT_HC (wctSigBase j)
       (some (extractWctCoord mAns ⟨j, hjlt⟩).1.val)
       (some (fun ci => if h : ci < WCT_LC then (wctUnrank (extractWctCoord mAns ⟨j, hjlt⟩).2 ⟨ci, h⟩).val else 0))
-      (by unfold WCT_K at hjlt; omega) (by decide) s7 hpc7
+      (by unfold WCT_K at hjlt; omega) (by decide) s7 (by rw [hpc7]; decide)
       (by rw [hregs_s_s7 .x2 (by decide), hsp]; exact sp_init_lo)
       (by rw [hregs_s_s7 .x2 (by decide), hsp]; exact sp_init_hi)
       (by rw [hregs_s_s7 .x2 (by decide), hsp]; exact sp_init_al)
@@ -2672,7 +2672,7 @@ private theorem signHt_loop (skSeed r : BitVec 128) (ctrFts : Nat) :
         -- 6. Call buildTree_spec!
         have hbt := buildTree_spec buildTreeLayout_sign false skSeed l tree hl (htSigBase l)
           (some leaf) (some (fun ci => if h : ci < HT_L then (vHt ⟨ci, h⟩).val else 0))
-          (by unfold D_LAYERS at hllt; omega) (by omega) s7 hpc7
+          (by unfold D_LAYERS at hllt; omega) (by omega) s7 (by rw [hpc7]; decide)
           (by rw [hregs_s4_s7 .x2 (by decide), hs4_sp]; exact sp_init_lo)
           (by rw [hregs_s4_s7 .x2 (by decide), hs4_sp]; exact sp_init_hi)
           (by rw [hregs_s4_s7 .x2 (by decide), hs4_sp]; exact sp_init_al)

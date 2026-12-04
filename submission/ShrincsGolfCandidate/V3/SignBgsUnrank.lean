@@ -58,8 +58,8 @@ private def checkUnrank (r : Result) (pc : Word) (fuel : Nat)
   mem.all (fun p => decide (readConst r p.1 = some p.2)) &&
   r.st.mem.all (fun p => p.1.base.isNone && mem.any (fun q => p.1.off == q.1))
 
-private def groupAPc (short : Bool) : Word := if short then 0x13e8 else 0x1318
-private def groupBPc (short : Bool) : Word := if short then 0x1444 else 0x1350
+private def groupAPc (short : Bool) : Word := if short then 0x13e8 else 0x1314
+private def groupBPc (short : Bool) : Word := if short then 0x1444 else 0x134c
 
 private def groupABudget (short : Bool) : Nat := if short then 90 else 40
 private def groupBBudget (short : Bool) : Nat := if short then 155 else 1000
@@ -237,10 +237,10 @@ theorem unrankB5_steps (s : MachineState) (i : Fin 90) (hp : s.pc = 0x1444)
     simp only [groupB5Mem, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
     rcases h with ⟨he, _⟩ | ⟨he, _⟩ | ⟨he, _⟩ <;> rw [he] <;> decide
 
-theorem unrankA6_steps (s : MachineState) (i : Fin 20) (hp : s.pc = 0x1318)
+theorem unrankA6_steps (s : MachineState) (i : Fin 20) (hp : s.pc = 0x1314)
     (hi : s.getReg .x6 = BitVec.ofNat 64 i.val) :
     ∃ (t : MachineState) (k : Nat), Steps Images.signImage s k k t ∧ k < 40 ∧
-      t.pc = 0x1350 ∧ t.getReg .x30 = 0x22e0 ∧ t.getReg .x7 = s.getReg .x7 ∧
+      t.pc = 0x134c ∧ t.getReg .x30 = 0x22e0 ∧ t.getReg .x7 = s.getReg .x7 ∧
       (∀ j : Fin 3, MemWord t (0x22e0 + 8 * j.val) (BitVec.ofNat 64 (unrankA6 i j))) ∧
       (∀ r ∈ savedDuringUnrank, t.getReg r = s.getReg r) ∧
       Frame s t (fun a => 0x22e0 ≤ (BitVec.ofNat 64 a).toNat ∧ (BitVec.ofNat 64 a).toNat < 0x22f8) := by
@@ -250,7 +250,7 @@ theorem unrankA6_steps (s : MachineState) (i : Fin 20) (hp : s.pc = 0x1318)
   simp only [groupAMem, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨he, _⟩ | ⟨he, _⟩ | ⟨he, _⟩ <;> rw [he] <;> decide
 
-theorem unrankB6_steps (s : MachineState) (i : Fin 382) (hp : s.pc = 0x1350)
+theorem unrankB6_steps (s : MachineState) (i : Fin 382) (hp : s.pc = 0x134c)
     (hi : s.getReg .x7 = BitVec.ofNat 64 i.val) (hptr : s.getReg .x30 = 0x22e0) :
     ∃ (t : MachineState) (k : Nat), Steps Images.signImage s k k t ∧ k < 1000 ∧
       t.pc = 0x1498 ∧

@@ -1309,13 +1309,13 @@ theorem decodeWots_spec {image : Image} {base : Word}
     ============================================================================ -/
 
 /-- Shared relocatable radix-56 WOTS+C decoder body (37 instructions, identical in sign and verify). -/
-def decodeWots56Code : List (BitVec 32) := (signCode.drop 697).take 37
+def decodeWots56Code : List (BitVec 32) := (signCode.drop 696).take 37
 
 /-- 2-instruction layer dispatcher at `SG_PC_decode_wots_l` (layer in `x3`). -/
-def decodeWotsLSignDisp : List (BitVec 32) := (signCode.drop 695).take 2
+def decodeWotsLSignDisp : List (BitVec 32) := (signCode.drop 694).take 2
 
 /-- 2-instruction layer dispatcher at `VR_PC_vdecode_wots_l` (layer in `x22`). -/
-def decodeWotsLVerifyDisp : List (BitVec 32) := (verifyCode.drop 596).take 2
+def decodeWotsLVerifyDisp : List (BitVec 32) := (verifyCode.drop 595).take 2
 
 set_option maxRecDepth 8000 in
 theorem codeAt_decodeWots56_sign : CodeAt signImage (SG_PC_decode_wots_l + 8#64) decodeWots56Code :=

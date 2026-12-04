@@ -86,7 +86,7 @@ set_option maxRecDepth 8000 in
 private theorem bboCode_take_eq :
     (signImage.code.drop ((SG_PC_bgs_build_owner.toNat - 0x1000) / 4)).take bboCodeLit.length =
       bboCodeLit := by
-  change (signCode.drop 601).take 241 = bboCodeLit
+  change (signCode.drop 610).take 241 = bboCodeLit
   rfl
 
 theorem codeAt_bgsBuildOwner_sign : CodeAt signImage SG_PC_bgs_build_owner bboCodeLit :=
@@ -146,7 +146,7 @@ def bboSubtreeQueries : Nat → Nat
 def bgsBuildOwnerMaxSteps : Nat := 10 + bboSubtreeSteps 5 + 11 + 9
 def bgsBuildOwnerMaxCycles : Nat := 10 + bboSubtreeCycles 5 + 11 + 9
 
-theorem bboSubtreeQueries_five : bboSubtreeQueries 5 = 979 := rfl
+theorem bboSubtreeQueries_five : bboSubtreeQueries 5 = 1007 := rfl
 theorem bgsBuildOwnerMaxSteps_le : bgsBuildOwnerMaxSteps ≤ 60000 := by decide
 theorem bgsBuildOwnerMaxCycles_le : bgsBuildOwnerMaxCycles ≤ 300000 := by decide
 

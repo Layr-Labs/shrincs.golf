@@ -1,18 +1,18 @@
 import ShrincsGolf
 
 /-!
-# Bgs4-S1 (`Bgs4_S1_H37_b0_2998`) Parameters and 129-bit Nodes
+# Bgs4-S1 (`Bgs4_S1_H37_b0_2982`) Parameters and 129-bit Nodes
 
 Mode-0 parameter set for `shrincspl-us`:
-- Signature size `S = 2998` bytes (`184` 129-bit nodes + `16` B `R` + `120`-bit power-of-2 counter tuple, zero pad bits)
-- Verification cycle ceiling `C = 599600 = 200 * S`
+- Signature size `S = 2982` bytes (`183` 129-bit nodes + `16` B `R` + `120`-bit power-of-2 counter tuple, one unused high-node bit)
+- Verification cycle ceiling `C = 596400 = 200 * S`
 - Hypertree: `d = 4`, `H = 37`, heights `[10, 10, 9, 8]` bottom-to-top, heterogeneous Method-B WOTS+C:
   - layers `0, 1`: `(L, w, V) = (23, 37, 379)` (`12 + 11` base-37 digits in two 64-bit words)
   - layer `2`: `(L, w, V) = (20, 67, 607)` (`10 + 10` base-67 digits)
   - layer `3` (top): `(L, w, V) = (19, 80, 684)` (`10 + 9` base-80 digits)
   Constant `6`-block `wireWotsLeaf` across all four layers (`2 + 2·23 = 48 ≤ 48` words).
-- Few-time signature: BGS-CC (`K = 1, L = 6, r = 8, b = 0, u = 6`, caps `c = [2, 4, 4, 4, 4, 4, 5]`,
-  `E = 11`, `N = 4814` codewords, `1`-block `H_msg` with `gate27 < 1384`, `Q64 = 34347`).
+- Few-time signature: BGS-CC (`K = 1, L = 6, r = 8, b = 0, u = 6`, caps `c = [2, 3, 4, 4, 5, 4, 5]`,
+  `E = 11`, `N = 4604` codewords, `1`-block `H_msg` with `gate27 < 2254`, `Q64 = 41056`).
 -/
 
 namespace ShrincsGolfCandidate.Bgs4
@@ -21,8 +21,8 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 2998
-def C_LIMIT : Nat := 599600
+def S_BYTES : Nat := 2982
+def C_LIMIT : Nat := 596400
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -69,22 +69,22 @@ def htLeaf (l : Nat) (pos : Nat) : Nat := (pos / 2 ^ htBitOffset l) % 2 ^ htHeig
 /-- Per-layer WOTS+C parameters:
     layers 0, 1: `(23, 37, 379)`; layer 2: `(20, 67, 607)`; layer 3: `(19, 80, 684)`. -/
 def htL : Nat → Nat
-  | 0 => 23
-  | 1 => 23
+  | 0 => 22
+  | 1 => 22
   | 2 => 20
-  | _ => 19
+  | _ => 20
 
 def htW : Nat → Nat
-  | 0 => 37
-  | 1 => 37
-  | 2 => 67
-  | _ => 80
+  | 0 => 44
+  | 1 => 44
+  | 2 => 66
+  | _ => 68
 
 def htV : Nat → Nat
-  | 0 => 379
-  | 1 => 379
-  | 2 => 607
-  | _ => 684
+  | 0 => 444
+  | 1 => 444
+  | 2 => 588
+  | _ => 578
 
 /-- Number of base-`w` digits unpacked from the first 64-bit word (`⌈L/2⌉`: `12, 12, 10, 10`). -/
 def htL0 (l : Nat) : Nat := (htL l + 1) / 2
@@ -111,13 +111,13 @@ def BGS_B      : Nat := 0
 def BGS_U      : Nat := 6
 def BGS_O      : Nat := 64       -- 2 ^ BGS_U
 def BGS_E      : Nat := 11
-def BGS_N      : Nat := 4814
-def BGS_N4     : Nat := 537061899763216      -- 4814 ^ 4
-def BGS_Q4     : Nat := 34347                -- ⌊2^64 / 4814^4⌋
+def BGS_N      : Nat := 4604
+def BGS_N4     : Nat := 449305008537856      -- 4604 ^ 4
+def BGS_Q4     : Nat := 41056                -- ⌊2^64 / 4604^4⌋
 def BGS_Q64    : Nat := BGS_Q4
-def BGS_LIM4   : Nat := 18446465071167179952 -- BGS_Q4 * BGS_N4
+def BGS_LIM4   : Nat := 18446666430530215936 -- BGS_Q4 * BGS_N4
 def GATE_BITS  : Nat := 27
-def T_GATE     : Nat := 1384                 -- accept iff gate27 < 1384
+def T_GATE     : Nat := 2254                 -- accept iff gate27 < 2254
 def BGS_GATE_B : Nat := GATE_BITS
 def BGS_GATE_T : Nat := T_GATE
 
@@ -125,13 +125,13 @@ def FTS_CTR_BITS : Nat := 26
 def CTR_FTS_BITS : Nat := FTS_CTR_BITS
 def M_FTS        : Nat := 2 ^ FTS_CTR_BITS   -- 67,108,864
 
-/-- Guard chain length cap `c_d` at depth `d ∈ 0..6`: `[2, 4, 4, 4, 4, 4, 5]`. -/
+/-- Guard chain length cap `c_d` at depth `d ∈ 0..6`: `[2, 3, 4, 4, 5, 4, 5]`. -/
 def bgsCap : Nat → Nat
   | 0 => 2
-  | 1 => 4
+  | 1 => 3
   | 2 => 4
   | 3 => 4
-  | 4 => 4
+  | 4 => 5
   | 5 => 4
   | _ => 5
 
@@ -139,33 +139,33 @@ def bgsCap : Nat → Nat
 def FTS_NODES : Nat := 62
 def BGS_NODES : Nat := FTS_NODES
 
-/-! ### Signature layout constants (`S = 2998` B, zero pad bits) -/
+/-! ### Signature layout constants (`S = 2982` B, one unused high-node bit) -/
 
-def TOTAL_NODES : Nat := 184
-def HI_BYTES    : Nat := 23     -- 184 / 8 exact
+def TOTAL_NODES : Nat := 183
+def HI_BYTES    : Nat := 23     -- ceil(183 / 8)
 
 def OFF_R       : Nat := 0
-def OFF_NODES   : Nat := 16     -- 184 * 16 = 2944 B -> [16, 2960)
-def OFF_HI      : Nat := 2960   -- 23 B -> [2960, 2983)
-def OFF_CTR     : Nat := 2983   -- 15 B = 120 bits -> [2983, 2998)
+def OFF_NODES   : Nat := 16     -- 183 * 16 = 2928 B -> [16, 2944)
+def OFF_HI      : Nat := 2944   -- 23 B -> [2944, 2967)
+def OFF_CTR     : Nat := 2967   -- 15 B = 120 bits -> [2967, 2982)
 def OFF_CTRS    : Nat := OFF_CTR
-def BIT_HI      : Nat := 8 * OFF_HI          -- 23680
+def BIT_HI      : Nat := 8 * OFF_HI          -- 23552
 
-/-- Bit offset of each counter inside the 23,984-bit (`2998`-byte) signature:
-    - `ctrFts` (`26` b): `[23864, 23890)`
-    - `ctrHt 0` (`23` b): `[23890, 23913)`
-    - `ctrHt 1` (`23` b): `[23913, 23936)`
-    - `ctrHt 2` (`24` b): `[23936, 23960)` (exact bytes `2992..2994`)
-    - `ctrHt 3` (`24` b): `[23960, 23984)` (exact bytes `2995..2997`) -/
-def BIT_CTR_FTS     : Nat := 23864
+/-- Bit offset of each counter inside the 23,984-bit (`2982`-byte) signature:
+    - `ctrFts` (`26` b): `[23736, 23762)`
+    - `ctrHt 0` (`23` b): `[23762, 23785)`
+    - `ctrHt 1` (`23` b): `[23785, 23808)`
+    - `ctrHt 2` (`24` b): `[23808, 23832)` (exact bytes `2992..2994`)
+    - `ctrHt 3` (`24` b): `[23832, 23856)` (exact bytes `2995..2997`) -/
+def BIT_CTR_FTS     : Nat := 23736
 def OFF_CTR_FTS_BIT : Nat := BIT_CTR_FTS
 
 def htCtrBitOffset : Nat → Nat
-  | 0 => 23890
-  | 1 => 23913
-  | 2 => 23936
-  | 3 => 23960
-  | _ => 23984
+  | 0 => 23762
+  | 1 => 23785
+  | 2 => 23808
+  | 3 => 23832
+  | _ => 23856
 
 /-- Starting node index for BGS layer `s` (`s = BGS_R - 1` down to `0` stored bottom-up,
     so layer `s` sits at `(BGS_R - 1 - s) * (BGS_L + 1)`). -/
@@ -174,14 +174,14 @@ def bgsLayerSigBase (s : Nat) : Nat := (BGS_R - 1 - s) * (BGS_L + 1)
 /-- Starting node index for the `u = 6` layer-0 O-tree auth nodes (`8 * 7 = 56`). -/
 def BGS_OTREE_SIG_BASE : Nat := 56
 
-/-- Starting node index in the 184-node signature array for HT layer `l`
+/-- Starting node index in the 183-node signature array for HT layer `l`
 (`62 + Σ_{i<l} (htL i + htHeight i)`). -/
 def htSigBase : Nat → Nat
   | 0 => 62
-  | 1 => 95
-  | 2 => 128
-  | 3 => 157
-  | _ => 184
+  | 1 => 94
+  | 2 => 126
+  | 3 => 155
+  | _ => 183
 
 /-! ### Wire tags and circuit sub-kinds -/
 
@@ -201,15 +201,15 @@ def KIND_BGS_MERKLE : Nat := 6
 
 /-! ### Compression counts & keygen/verify bounds -/
 
-def BGS_OWNER_BLOCKS  : Nat := 979
-def BGS_GRAPH_BLOCKS  : Nat := 501311
+def BGS_OWNER_BLOCKS  : Nat := 1007
+def BGS_GRAPH_BLOCKS  : Nat := 515647
 def BGS_SIGN_BLOCKS   : Nat := BGS_GRAPH_BLOCKS
 def BGS_VERIFY_BLOCKS : Nat := 326
 def FTS_VERIFY_BLOCKS : Nat := 327   -- 1 (H_msg) + BGS_VERIFY_BLOCKS
 
-def KEYGEN_BLOCKS     : Nat := 388607
-def SIGN_FIXED_BLOCKS : Nat := 3309116
-def VERIFY_MAX_BLOCKS : Nat := 2441
+def KEYGEN_BLOCKS     : Nat := 347391
+def SIGN_FIXED_BLOCKS : Nat := 3511612
+def VERIFY_MAX_BLOCKS : Nat := 2446
 
 theorem keygen_blocks_le : KEYGEN_BLOCKS ≤ BUDGET_KEYGEN := by decide
 theorem verify_blocks_le :

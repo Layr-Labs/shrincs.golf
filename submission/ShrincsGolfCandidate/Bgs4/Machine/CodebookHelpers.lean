@@ -1807,7 +1807,7 @@ private theorem hmsg_gate27_shift (ans : BitVec 256) :
     · simp [h27, show ¬ (37 + i < 64) by omega]
   rw [heq, BitVec.toNat_setWidth, Nat.mod_eq_of_lt (lt_trans (ans.extractLsb' 0 27).isLt (by decide))]
 
-private theorem bgs_lim4_word : (0xffff023fa8920cb0#64 : Word).toNat = BGS_LIM4 := by decide
+private theorem bgs_lim4_word : (0xffffb96249e06000#64 : Word).toNat = BGS_LIM4 := by decide
 
 private theorem decodeHMsg_isSome_iff_bgs (ans : BitVec 256) :
     (decodeHMsg ans).isSome = true ↔
@@ -1870,13 +1870,13 @@ theorem bgsCheckHMsg_spec {image : Image} {base : Word}
   have hm0' : s.getMem 0x1240#64 = hMsgW0 ans := hm0
   have hm2' : s.getMem 0x1250#64 = hMsgW2 ans := hm2
   have hm3' : s.getMem 0x1258#64 = hMsgW3 ans := hm3
-  -- 1. bchBlk0 (7 steps): check gate27 < T_GATE = 1384
+  -- 1. bchBlk0 (7 steps): check gate27 < T_GATE = 2254
   have hobl0 : bchSym0.res.obligs s := by simp [Result.obligs, bchSym0.res, Oblig.all]
   have hst0 := symRun_reloc bchSym0 bchIndep0 hsub0 s hpc hobl0
   set s1 := bchSym0.res.st.toState s (bchSym0.res.pc.eval s + (base - 0x1000#64))
   have hregs1 : RegsPreserved [.x5, .x6, .x7] s s1 := SymState.regsPreserved bchPres0 s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil bchMemNil0 s _
-  have hult0 : BitVec.ult ((hMsgW0 ans <<< ((37#64 : Word).toNat % 64)) >>> ((37#64 : Word).toNat % 64)) 0x568#64 =
+  have hult0 : BitVec.ult ((hMsgW0 ans <<< ((37#64 : Word).toNat % 64)) >>> ((37#64 : Word).toNat % 64)) 0x8ce#64 =
       decide ((ans.extractLsb' 0 27).toNat < T_GATE) := by
     rw [bv_ult_eq, hmsg_gate27_shift]; rfl
   by_cases hg : (ans.extractLsb' 0 27).toNat < T_GATE
@@ -1884,7 +1884,7 @@ theorem bgsCheckHMsg_spec {image : Image} {base : Word}
       simp only [s1, SymState.toState_pc, bchSym0.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, hm0', hult0,
         hg, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
       exact bv_reloc_pc0 base 0x1c#64
-    have hs1_x5 : s1.getReg .x5 = 0x1240#64 := by simp [s1, bchSym0.res, RegFile.get, E.eval, BinOp.eval, CmpOp.eval]
+    have hs1_x5 : s1.getReg .x5 = 0x1000#64 := by simp [s1, bchSym0.res, RegFile.get, E.eval, BinOp.eval, CmpOp.eval]
     -- 2. bchBlk1 (13 steps): check W2 < BGS_LIM4
     have hobl1 : bchSym1.res.obligs s1 := by
       simp only [Result.obligs, bchSym1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, CmpOp.eval, hs1_x5]
@@ -1896,17 +1896,17 @@ theorem bgsCheckHMsg_spec {image : Image} {base : Word}
       hregs1.trans (SymState.regsPreserved bchPres1 s1 _) (fun _ h => h) (by decide)
     have hmem2 : ∀ a, s2.getMem a = s.getMem a := fun a =>
       (SymState.memEq_of_nil bchMemNil1 s1 _ a).trans (hmem1 a)
-    have hult2 : BitVec.ult (hMsgW2 ans) 0xffff023fa8920cb0#64 =
+    have hult2 : BitVec.ult (hMsgW2 ans) 0xffffb96249e06000#64 =
         decide ((hMsgW2 ans).toNat < BGS_LIM4) := by
       rw [bv_ult_eq, bgs_lim4_word]
-    have hs1_m2 : s1.getMem (0x1240#64 + 16#64) = hMsgW2 ans := (hmem1 _).trans hm2'
+    have hs1_m2 : s1.getMem (0x1000#64 + 0x250#64) = hMsgW2 ans := (hmem1 _).trans hm2'
     by_cases hw2 : (hMsgW2 ans).toNat < BGS_LIM4
     · have hs2_pc : s2.pc = base + BitVec.ofNat 64 (4 * 20) := by
         simp only [s2, SymState.toState_pc, bchSym1.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, hs1_x5, hs1_m2,
           hult2, hw2, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
         have hrel := bv_reloc_pc base (BitVec.ofNat 64 (4 * 7)) 0x34#64
         rwa [show BitVec.ofNat 64 (4 * 7) + 0x34#64 = BitVec.ofNat 64 (4 * 20) by decide] at hrel
-      have hs2_x5 : s2.getReg .x5 = 0x1240#64 :=
+      have hs2_x5 : s2.getReg .x5 = 0x1000#64 :=
         (SymState.regsPreserved bchPres1 s1 _ .x5 (by decide)).trans hs1_x5
       -- 3. bchBlk2 (13 steps): check W3 < BGS_LIM4
       have hobl2 : bchSym2.res.obligs s2 := by
@@ -1919,10 +1919,10 @@ theorem bgsCheckHMsg_spec {image : Image} {base : Word}
         hregs2.trans (SymState.regsPreserved bchPres2 s2 _) (fun _ h => h) (by decide)
       have hmem3 : ∀ a, s3.getMem a = s.getMem a := fun a =>
         (SymState.memEq_of_nil bchMemNil2 s2 _ a).trans (hmem2 a)
-      have hult3 : BitVec.ult (hMsgW3 ans) 0xffff023fa8920cb0#64 =
+      have hult3 : BitVec.ult (hMsgW3 ans) 0xffffb96249e06000#64 =
           decide ((hMsgW3 ans).toNat < BGS_LIM4) := by
         rw [bv_ult_eq, bgs_lim4_word]
-      have hs2_m3 : s2.getMem (0x1240#64 + 24#64) = hMsgW3 ans := (hmem2 _).trans hm3'
+      have hs2_m3 : s2.getMem (0x1000#64 + 0x258#64) = hMsgW3 ans := (hmem2 _).trans hm3'
       by_cases hw3 : (hMsgW3 ans).toNat < BGS_LIM4
       · have hs3_pc : s3.pc = base + BitVec.ofNat 64 (4 * 33) := by
           simp only [s3, SymState.toState_pc, bchSym2.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, hs2_x5, hs2_m3,
@@ -2052,8 +2052,8 @@ private theorem setHalfword_ranks_mem (s : MachineState) {idx : Nat} (hidx : idx
       bv_ofNat_toNat_of_lt (by omega)] at h1
   omega
 
-private theorem bgs_n4_word : (537061899763216#64 : Word) = BitVec.ofNat 64 BGS_N4 := rfl
-private theorem bgs_n_word  : (0x12ce#64 : Word) = BitVec.ofNat 64 BGS_N := by decide
+private theorem bgs_n4_word : (449305008537856#64 : Word) = BitVec.ofNat 64 BGS_N4 := rfl
+private theorem bgs_n_word  : (0x11fc#64 : Word) = BitVec.ofNat 64 BGS_N := by decide
 
 /-- Generic 4-iteration base-`BGS_N` rank extraction loop (used identically for loops 0 and 1). -/
 private theorem ber_radix_loop {image : Image} {base : Word}

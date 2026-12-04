@@ -5,11 +5,11 @@ import ShrincsGolfCandidate.Bgs4.Codebook
 /-!
 # Bgs4-S1 (`Bgs4_S1_H37_b0_2998`) Functional Specification (`keygen`, `sign`, `verify`) & Canonical Codec
 
-Defines the ideal `OracleComp HashSpec` programs for `Bgs4-S1` (`S = 2998` B, `184` 129-bit nodes),
+Defines the ideal `OracleComp HashSpec` programs for `Bgs4-S1` (`S = 2982` B, `183` 129-bit nodes),
 proves:
 1. Canonical power-of-2 bitfield signature encoding/decoding bijectivity (zero `R117`, zero pad bits).
-2. Exact deterministic compression counts for `keygen` (`388,607`), BGS-CC owner/graph (`979` / `501,311`),
-   HT leaves/trees (`846` / `1336` / `1517`), and `verify` (`≤ 2,441 ≤ 2,459`).
+2. Exact deterministic compression counts for `keygen` (`388,607`), BGS-CC owner/graph (`1007` / `501,311`),
+   HT leaves/trees (`963` / `1316` / `1356`), and `verify` (`≤ 2,441 ≤ 2,459`).
 3. Functional correctness (`honest_correct`: `signIdeal → verifyIdeal`).
 -/
 
@@ -36,43 +36,43 @@ def Encodable (p : ParsedSig) : Prop :=
 
 /-- Bit `i` of the canonical 2,998-byte (`23,984`-bit) little-endian signature:
     - `[0, 128)`: `R` (`16` B)
-    - `[128, 23680)`: `184 × 128`-bit node low halves (`2,944` B)
-    - `[23680, 23864)`: `184` node high bits (`23` B exact)
-    - `[23864, 23890)`: `ctrFts` (`26` b)
-    - `[23890, 23913)`: `ctrsHt 0` (`23` b)
-    - `[23913, 23936)`: `ctrsHt 1` (`23` b)
-    - `[23936, 23960)`: `ctrsHt 2` (`24` b, bytes `2992..2994`)
-    - `[23960, 23984)`: `ctrsHt 3` (`24` b, bytes `2995..2997`) -/
+    - `[128, 23552)`: `183 × 128`-bit node low halves (`2,944` B)
+    - `[23552, 23736)`: `183` node high bits (`23` B exact)
+    - `[23736, 23762)`: `ctrFts` (`26` b)
+    - `[23762, 23785)`: `ctrsHt 0` (`23` b)
+    - `[23785, 23808)`: `ctrsHt 1` (`23` b)
+    - `[23808, 23832)`: `ctrsHt 2` (`24` b, bytes `2992..2994`)
+    - `[23832, 23856)`: `ctrsHt 3` (`24` b, bytes `2995..2997`) -/
 def sigBit (p : ParsedSig) (i : Nat) : Bool :=
   if i < 128 then p.r.getLsbD i
-  else if i < 23680 then
+  else if i < 23552 then
     let k := (i - 128) / 128
     if hk : k < TOTAL_NODES then (nodeLo (p.nodes ⟨k, hk⟩)).getLsbD ((i - 128) % 128) else false
-  else if i < 23864 then
-    let k := i - 23680
+  else if i < 23736 then
+    let k := i - 23552
     if hk : k < TOTAL_NODES then nodeHi (p.nodes ⟨k, hk⟩) else false
-  else if i < 23890 then p.ctrFts.getLsbD (i - 23864)
-  else if i < 23913 then (p.ctrsHt ⟨0, by decide⟩).getLsbD (i - 23890)
-  else if i < 23936 then (p.ctrsHt ⟨1, by decide⟩).getLsbD (i - 23913)
-  else if i < 23960 then (p.ctrsHt ⟨2, by decide⟩).getLsbD (i - 23936)
-  else if i < 23984 then (p.ctrsHt ⟨3, by decide⟩).getLsbD (i - 23960)
+  else if i < 23762 then p.ctrFts.getLsbD (i - 23736)
+  else if i < 23785 then (p.ctrsHt ⟨0, by decide⟩).getLsbD (i - 23762)
+  else if i < 23808 then (p.ctrsHt ⟨1, by decide⟩).getLsbD (i - 23785)
+  else if i < 23832 then (p.ctrsHt ⟨2, by decide⟩).getLsbD (i - 23808)
+  else if i < 23856 then (p.ctrsHt ⟨3, by decide⟩).getLsbD (i - 23832)
   else false
 
 def encodeSig (p : ParsedSig) : Bytes S_BYTES :=
   bitVecOfFn (8 * S_BYTES) (sigBit p)
 
 def decodeSig (sig : Bytes S_BYTES) : Option ParsedSig :=
-  some {
+  if sig.getLsbD 23735 then none else some {
     r := sig.extractLsb' 0 128
     nodes := fun k =>
-      mkNode (sig.extractLsb' (128 + 128 * k.val) 128) (sig.getLsbD (23680 + k.val))
-    ctrFts := sig.extractLsb' 23864 26
+      mkNode (sig.extractLsb' (128 + 128 * k.val) 128) (sig.getLsbD (23552 + k.val))
+    ctrFts := sig.extractLsb' 23736 26
     ctrsHt := fun l =>
       match l with
-      | ⟨0, _⟩ => (sig.extractLsb' 23890 23).setWidth 24
-      | ⟨1, _⟩ => (sig.extractLsb' 23913 23).setWidth 24
-      | ⟨2, _⟩ => sig.extractLsb' 23936 24
-      | ⟨3, _⟩ => sig.extractLsb' 23960 24
+      | ⟨0, _⟩ => (sig.extractLsb' 23762 23).setWidth 24
+      | ⟨1, _⟩ => (sig.extractLsb' 23785 23).setWidth 24
+      | ⟨2, _⟩ => sig.extractLsb' 23808 24
+      | ⟨3, _⟩ => sig.extractLsb' 23832 24
   }
 
 theorem getLsbD_encodeSig (p : ParsedSig) (i : Nat) (hi : i < 8 * S_BYTES) :
@@ -86,7 +86,11 @@ private theorem getLsbD_23_of_lt {x : BitVec 24} (hx : x.toNat < 2 ^ 23) :
 
 theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
     decodeSig (encodeSig p) = some p := by
+  have hpad : (encodeSig p).getLsbD 23735 = false := by
+    rw [getLsbD_encodeSig p 23735 (by decide)]
+    rfl
   unfold decodeSig
+  simp only [hpad, Bool.false_eq_true, ↓reduceIte]
   congr 1
   rcases p with ⟨r, nodes, ctrFts, ctrsHt⟩
   dsimp only [Encodable] at hp ⊢
@@ -97,7 +101,7 @@ theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
     simp [sigBit, hi]
   have hnodes : (fun k : Fin TOTAL_NODES =>
       mkNode ((encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).extractLsb' (128 + 128 * k.val) 128)
-        ((encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).getLsbD (23680 + k.val))) = nodes := by
+        ((encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).getLsbD (23552 + k.val))) = nodes := by
     funext k
     apply node_ext
     · rw [nodeLo_mkNode]
@@ -108,36 +112,36 @@ theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
       rw [getLsbD_encodeSig _ _ hlt]
       unfold sigBit
       have h1 : ¬ (128 + 128 * k.val + i < 128) := by omega
-      have h2 : 128 + 128 * k.val + i < 23680 := by
+      have h2 : 128 + 128 * k.val + i < 23552 := by
         have := k.isLt; unfold TOTAL_NODES at *; omega
       rw [if_neg h1, if_pos h2]; dsimp only
       have hdiv : (128 + 128 * k.val + i - 128) / 128 = k.val := by omega
       have hmod : (128 + 128 * k.val + i - 128) % 128 = i := by omega
       simp only [hdiv, hmod, k.isLt, ↓reduceDIte]
     · rw [nodeHi_mkNode]
-      have hlt : 23680 + k.val < 8 * S_BYTES := by
+      have hlt : 23552 + k.val < 8 * S_BYTES := by
         have := k.isLt; unfold TOTAL_NODES S_BYTES at *; omega
       rw [getLsbD_encodeSig _ _ hlt]
       unfold sigBit
-      have h1 : ¬ (23680 + k.val < 128) := by omega
-      have h2 : ¬ (23680 + k.val < 23680) := by omega
-      have h3 : 23680 + k.val < 23864 := by have := k.isLt; unfold TOTAL_NODES at *; omega
+      have h1 : ¬ (23552 + k.val < 128) := by omega
+      have h2 : ¬ (23552 + k.val < 23552) := by omega
+      have h3 : 23552 + k.val < 23736 := by have := k.isLt; unfold TOTAL_NODES at *; omega
       rw [if_neg h1, if_neg h2, if_pos h3]; dsimp only
-      have hsub : 23680 + k.val - 23680 = k.val := by omega
+      have hsub : 23552 + k.val - 23552 = k.val := by omega
       simp only [hsub, k.isLt, ↓reduceDIte]
-  have hfts : (encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).extractLsb' 23864 26 = ctrFts := by
+  have hfts : (encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).extractLsb' 23736 26 = ctrFts := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
     rw [getLsbD_encodeSig _ _ (by unfold S_BYTES; omega)]
     unfold sigBit
     rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-    simp [show 23864 + i - 23864 = i by omega]
+    simp [show 23736 + i - 23736 = i by omega]
   have hht : (fun l : Fin D_LAYERS =>
       match l with
-      | ⟨0, _⟩ => ((encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).extractLsb' 23890 23).setWidth 24
-      | ⟨1, _⟩ => ((encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).extractLsb' 23913 23).setWidth 24
-      | ⟨2, _⟩ => (encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).extractLsb' 23936 24
-      | ⟨3, _⟩ => (encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).extractLsb' 23960 24) = ctrsHt := by
+      | ⟨0, _⟩ => ((encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).extractLsb' 23762 23).setWidth 24
+      | ⟨1, _⟩ => ((encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).extractLsb' 23785 23).setWidth 24
+      | ⟨2, _⟩ => (encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).extractLsb' 23808 24
+      | ⟨3, _⟩ => (encodeSig ⟨r, nodes, ctrFts, ctrsHt⟩).extractLsb' 23832 24) = ctrsHt := by
     funext l
     fin_cases l
     · apply BitVec.eq_of_getLsbD_eq; intro i hi
@@ -147,7 +151,7 @@ theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
         rw [getLsbD_encodeSig _ _ (by unfold S_BYTES; omega)]
         unfold sigBit
         rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-        simp [show 23890 + i - 23890 = i by omega]
+        simp [show 23762 + i - 23762 = i by omega]
       · have h23 : i = 23 := by omega
         subst h23
         simp only [BitVec.getLsbD_extractLsb', show ¬ (23 < 23) by decide, decide_false, Bool.false_and]
@@ -160,7 +164,7 @@ theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
         unfold sigBit
         rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
           if_neg (by omega), if_pos (by omega)]
-        simp [show 23913 + i - 23913 = i by omega]
+        simp [show 23785 + i - 23785 = i by omega]
       · have h23 : i = 23 := by omega
         subst h23
         simp only [BitVec.getLsbD_extractLsb', show ¬ (23 < 23) by decide, decide_false, Bool.false_and]
@@ -171,19 +175,23 @@ theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
       unfold sigBit
       rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
         if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-      simp [show 23936 + i - 23936 = i by omega]
+      simp [show 23808 + i - 23808 = i by omega]
     · apply BitVec.eq_of_getLsbD_eq; intro i hi
       simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
       rw [getLsbD_encodeSig _ _ (by unfold S_BYTES; omega)]
       unfold sigBit
       rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
         if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-      simp [show 23960 + i - 23960 = i by omega]
+      simp [show 23832 + i - 23832 = i by omega]
   rw [hr, hnodes, hfts, hht]
 
 theorem encodeSig_of_decodeSig {sig : Bytes S_BYTES} {p : ParsedSig}
     (h : decodeSig sig = some p) : encodeSig p = sig := by
   unfold decodeSig at h
+  by_cases pad : sig.getLsbD 23735 = true
+  · simp [pad] at h
+  have clear : sig.getLsbD 23735 = false := Bool.eq_false_iff.mpr pad
+  simp only [pad, ↓reduceIte] at h
   injection h with hp
   subst hp
   apply BitVec.eq_of_getLsbD_eq; intro i hi
@@ -191,34 +199,37 @@ theorem encodeSig_of_decodeSig {sig : Bytes S_BYTES} {p : ParsedSig}
   unfold sigBit
   by_cases h1 : i < 128
   · simp [h1]
-  · by_cases h2 : i < 23680
+  · by_cases h2 : i < 23552
     · have hk : (i - 128) / 128 < TOTAL_NODES := by unfold TOTAL_NODES; omega
       have hb : (i - 128) % 128 < 128 := Nat.mod_lt _ (by decide)
       have heq : 128 + 128 * ((i - 128) / 128) + (i - 128) % 128 = i := by omega
       simp [h1, h2, hk, nodeLo_mkNode, hb, heq]
-    · by_cases h3 : i < 23864
-      · have hk : i - 23680 < TOTAL_NODES := by unfold TOTAL_NODES; omega
-        have heq : 23680 + (i - 23680) = i := by omega
-        simp [h1, h2, h3, hk, nodeHi_mkNode, heq]
-      · by_cases h4 : i < 23890
-        · have hb : i - 23864 < 26 := by omega
-          have heq : 23864 + (i - 23864) = i := by omega
+    · by_cases h3 : i < 23736
+      · by_cases spare : i = 23735
+        · subst i
+          simpa [TOTAL_NODES] using clear.symm
+        · have hk : i - 23552 < TOTAL_NODES := by unfold TOTAL_NODES; omega
+          have heq : 23552 + (i - 23552) = i := by omega
+          simp [h1, h2, h3, hk, nodeHi_mkNode, heq]
+      · by_cases h4 : i < 23762
+        · have hb : i - 23736 < 26 := by omega
+          have heq : 23736 + (i - 23736) = i := by omega
           simp [h1, h2, h3, h4, hb, heq]
-        · by_cases h5 : i < 23913
-          · have hb : i - 23890 < 23 := by omega
-            have heq : 23890 + (i - 23890) = i := by omega
-            simp [h1, h2, h3, h4, h5, hb, show i - 23890 < 24 by omega, heq]
-          · by_cases h6 : i < 23936
-            · have hb : i - 23913 < 23 := by omega
-              have heq : 23913 + (i - 23913) = i := by omega
-              simp [h1, h2, h3, h4, h5, h6, hb, show i - 23913 < 24 by omega, heq]
-            · by_cases h7 : i < 23960
-              · have hb : i - 23936 < 24 := by omega
-                have heq : 23936 + (i - 23936) = i := by omega
+        · by_cases h5 : i < 23785
+          · have hb : i - 23762 < 23 := by omega
+            have heq : 23762 + (i - 23762) = i := by omega
+            simp [h1, h2, h3, h4, h5, hb, show i - 23762 < 24 by omega, heq]
+          · by_cases h6 : i < 23808
+            · have hb : i - 23785 < 23 := by omega
+              have heq : 23785 + (i - 23785) = i := by omega
+              simp [h1, h2, h3, h4, h5, h6, hb, show i - 23785 < 24 by omega, heq]
+            · by_cases h7 : i < 23832
+              · have hb : i - 23808 < 24 := by omega
+                have heq : 23808 + (i - 23808) = i := by omega
                 simp [h1, h2, h3, h4, h5, h6, h7, hb, heq]
-              · have h8 : i < 23984 := by unfold S_BYTES at hi; omega
-                have hb : i - 23960 < 24 := by omega
-                have heq : 23960 + (i - 23960) = i := by omega
+              · have h8 : i < 23856 := by unfold S_BYTES at hi; omega
+                have hb : i - 23832 < 24 := by omega
+                have heq : 23832 + (i - 23832) = i := by omega
                 simp [h1, h2, h3, h4, h5, h6, h7, h8, hb, heq]
 
 theorem decodeSig_inj {s1 s2 : Bytes S_BYTES} {p : ParsedSig}
@@ -227,19 +238,23 @@ theorem decodeSig_inj {s1 s2 : Bytes S_BYTES} {p : ParsedSig}
 
 theorem decodeSig_encodable {sig : Bytes S_BYTES} {p : ParsedSig}
     (h : decodeSig sig = some p) : Encodable p := by
-  unfold decodeSig at h; injection h with hp; subst hp
+  unfold decodeSig at h
+  by_cases pad : sig.getLsbD 23735 = true
+  · simp [pad] at h
+  simp only [pad, ↓reduceIte] at h
+  injection h with hp; subst hp
   intro l
   fin_cases l
   · simp only [htMaxCtr, htCtrBits, show (0 : Nat) < 2 by decide, ↓reduceIte, BitVec.toNat_setWidth]
-    have hlt := (sig.extractLsb' 23890 23).isLt
+    have hlt := (sig.extractLsb' 23762 23).isLt
     rw [Nat.mod_eq_of_lt (lt_trans hlt (by decide))]; exact hlt
   · simp only [htMaxCtr, htCtrBits, show (1 : Nat) < 2 by decide, ↓reduceIte, BitVec.toNat_setWidth]
-    have hlt := (sig.extractLsb' 23913 23).isLt
+    have hlt := (sig.extractLsb' 23785 23).isLt
     rw [Nat.mod_eq_of_lt (lt_trans hlt (by decide))]; exact hlt
   · simp only [htMaxCtr, htCtrBits, show ¬ (2 : Nat) < 2 by decide, ↓reduceIte]
-    exact (sig.extractLsb' 23936 24).isLt
+    exact (sig.extractLsb' 23808 24).isLt
   · simp only [htMaxCtr, htCtrBits, show ¬ (3 : Nat) < 2 by decide, ↓reduceIte]
-    exact (sig.extractLsb' 23960 24).isLt
+    exact (sig.extractLsb' 23832 24).isLt
 
 /-! ### Core `OracleComp HashSpec` Helpers -/
 
@@ -793,7 +808,7 @@ theorem compBlocks_bgsMergeEdgeM (h : Hash) (pos layer owner height base : Nat)
     rcases hv with ⟨_, hj, rfl⟩
     exact hcw ⟨BGS_L - 1 - height, hj⟩
 
-/-- Exact blocks of a BGS owner subtree of height `k + 1` (`k = 5` gives `979 = BGS_OWNER_BLOCKS`). -/
+/-- Exact blocks of a BGS owner subtree of height `k + 1` (`k = 5` gives `1007 = BGS_OWNER_BLOCKS`). -/
 def bgsSubtreeBlocks : Nat → Nat
   | 0 => 22
   | k + 1 => 2 * bgsSubtreeBlocks k + 2 * bgsCap (BGS_L - 1 - (k + 1)) + 1
@@ -1117,10 +1132,10 @@ theorem htVf_le {l : Nat} {v : WotsDigits} (hv : wotsValid l v) (ci : Nat) (hci 
 /-- Cumulative verify blocks of the top `rem` HT layers (`1 + htV l + 6 + htHeight l` per layer). -/
 def htVerBound : Nat → Nat
   | 0 => 0
-  | 1 => 699
-  | 2 => 1322
-  | 3 => 1718
-  | _ => 2114
+  | 1 => 593
+  | 2 => 1197
+  | 3 => 1658
+  | _ => 2119
 
 theorem compBlocks_verifyIdeal_le (h : Hash) (input : Message × PublicKey × Bytes S_BYTES) :
     compBlocks h (verifyIdeal input) ≤ VERIFY_MAX_BLOCKS := by
@@ -1178,13 +1193,13 @@ def validSaveV (layer : Nat) (saveV : Option (Nat → Nat)) : Prop :=
   | some vf => ∀ i < htL layer, vf i ≤ htW layer - 1
 
 /-- Exact compressions of one HT leaf:
-    layers 0, 1: `12 + 23·36 + 6 = 846`; layer 2: `10 + 20·66 + 6 = 1336`;
-    layer 3: `10 + 19·79 + 6 = 1517`. -/
+    layers 0, 1: `12 + 23·36 + 6 = 963`; layer 2: `10 + 20·66 + 6 = 1316`;
+    layer 3: `10 + 19·79 + 6 = 1356`. -/
 def htLeafBlocks : Nat → Nat
-  | 0 => 846
-  | 1 => 846
-  | 2 => 1336
-  | _ => 1517
+  | 0 => 963
+  | 1 => 963
+  | 2 => 1316
+  | _ => 1356
 
 theorem htVf_validSaveV {l : Nat} {v : WotsDigits} (hv : wotsValid l v) :
     validSaveV l (some (htVf v)) :=

@@ -62,7 +62,7 @@ set_option maxRecDepth 8000 in
 private theorem htVerTreeCode_take_eq :
     (verifyImage.code.drop ((VR_PC_ht_ver_tree.toNat - 0x1000) / 4)).take htVerTreeCode.length =
       htVerTreeCode := by
-  change (verifyCode.drop 646).take 126 = htVerTreeCode
+  change (verifyCode.drop 655).take 126 = htVerTreeCode
   rfl
 
 theorem codeAt_htVerTree_verify : CodeAt verifyImage VR_PC_ht_ver_tree htVerTreeCode :=

@@ -14,7 +14,7 @@ Zero dependency on `Codebook` or `Scheme` — compiles immediately on top of `Pa
 4. Memory-frame, sub-word, `writeHash`, `readBuffer` ↔ `Wire.packWords`/`Wire.mkQuery`,
    `writeBytesAsWords`, `SigNodeAt`, and direct sub-word steppers.
 5. Verified specs for `run_chain` (unified for BOTH HT chains and BGS guard chains),
-   `write_sig_node` (`16` insns, `OFF_HI = 2960`), and `read_sig_node` (`13` insns, `OFF_HI = 2960`).
+   `write_sig_node` (`16` insns, `OFF_HI = 2944`), and `read_sig_node` (`13` insns, `OFF_HI = 2944`).
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.Base
@@ -693,18 +693,18 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 /-! ### Shared Subroutine Code Slices and `CodeAt` Witnesses -/
 
-def initTablesCode       : List (BitVec 32) := (signCode.drop 245).take 84
-def bgsBuildDpCode       : List (BitVec 32) := (signCode.drop 329).take 41
-def bgsUnrankCode        : List (BitVec 32) := (signCode.drop 370).take 31
-def bgsCheckHMsgCode     : List (BitVec 32) := (signCode.drop 401).take 37
-def bgsExtractRanksCode  : List (BitVec 32) := (signCode.drop 438).take 46
-def decodeWotsCode       : List (BitVec 32) := (signCode.drop 484).take 41
+def initTablesCode       : List (BitVec 32) := (signCode.drop 245).take 93
+def bgsBuildDpCode       : List (BitVec 32) := (signCode.drop 338).take 41
+def bgsUnrankCode        : List (BitVec 32) := (signCode.drop 379).take 31
+def bgsCheckHMsgCode     : List (BitVec 32) := (signCode.drop 410).take 37
+def bgsExtractRanksCode  : List (BitVec 32) := (signCode.drop 447).take 46
+def decodeWotsCode       : List (BitVec 32) := (signCode.drop 493).take 41
 def runChainCode         : List (BitVec 32) := (keygenCode.drop 13).take 32
-def writeSigNodeCode     : List (BitVec 32) := [0x00451293#32, 0x06028293#32, 0x00e2b023#32, 0x00f2b423#32, 0x02080663#32, 0x00355293#32, 0x00001337#32, 0xbe030313#32, 0x006282b3#32, 0x0002c383#32, 0x00757313#32, 0x00100e13#32, 0x006e1333#32, 0x0063e3b3#32, 0x00728023#32, 0x00008067#32]
-def bgsEdgeGuardCode     : List (BitVec 32) := (signCode.drop 573).take 28
-def packCtrsCode         : List (BitVec 32) := [0x000012b7#32, 0x35028293#32, 0x00000313#32, 0x00000393#32, 0x0002be03#32, 0x01c36333#32, 0x0082be03#32, 0x01ae1e93#32, 0x01d36333#32, 0x0102be03#32, 0x031e1e93#32, 0x01d36333#32, 0x00fe5e93#32, 0x01d3e3b3#32, 0x0182be03#32, 0x008e1e93#32, 0x01d3e3b3#32, 0x0202be03#32, 0x020e1e93#32, 0x01d3e3b3#32, 0x000012b7#32, 0xbf728293#32, 0x00800e13#32, 0x00628023#32, 0x00835313#32, 0x00128293#32, 0xfffe0e13#32, 0xfe0e18e3#32, 0x00700e13#32, 0x00728023#32, 0x0083d393#32, 0x00128293#32, 0xfffe0e13#32, 0xfe0e18e3#32, 0x00008067#32]
-def readSigNodeCode      : List (BitVec 32) := (verifyCode.drop 633).take 13
-def unpackCtrsCode       : List (BitVec 32) := [0x000012b7#32, 0xbf728293#32, 0x00000313#32, 0x00000e13#32, 0x04000e93#32, 0x0002cf03#32, 0x01cf1f33#32, 0x01e36333#32, 0x00128293#32, 0x008e0e13#32, 0xffde46e3#32, 0x00000393#32, 0x00000e13#32, 0x03800e93#32, 0x0002cf03#32, 0x01cf1f33#32, 0x01e3e3b3#32, 0x00128293#32, 0x008e0e13#32, 0xffde46e3#32, 0x000012b7#32, 0x35028293#32, 0x02631e13#32, 0x026e5e13#32, 0x01c2b023#32, 0x00f31e13#32, 0x029e5e13#32, 0x01c2b423#32, 0x03135e13#32, 0x03839e93#32, 0x038ede93#32, 0x00fe9e93#32, 0x01de6e33#32, 0x01c2b823#32, 0x02039e13#32, 0x028e5e13#32, 0x01c2bc23#32, 0x00839e13#32, 0x028e5e13#32, 0x03c2b023#32, 0x00008067#32]
+def writeSigNodeCode     : List (BitVec 32) := (keygenCode.drop 45).take 16
+def bgsEdgeGuardCode     : List (BitVec 32) := (signCode.drop 582).take 28
+def packCtrsCode         : List (BitVec 32) := (signCode.drop 1054).take 35
+def readSigNodeCode      : List (BitVec 32) := (verifyCode.drop 642).take 13
+def unpackCtrsCode       : List (BitVec 32) := (verifyCode.drop 781).take 41
 
 set_option maxRecDepth 8000 in
 theorem codeAt_initTables_sign : CodeAt signImage SG_PC_init_tables initTablesCode :=
@@ -757,6 +757,8 @@ set_option maxRecDepth 8000 in
 theorem codeAt_runChain_verify : CodeAt verifyImage VR_PC_run_chain runChainCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
+theorem codeAt_writeSigNode_keygen : CodeAt keygenImage KG_PC_write_sig_node writeSigNodeCode :=
+  CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 8000 in
 theorem codeAt_writeSigNode_sign : CodeAt signImage SG_PC_write_sig_node writeSigNodeCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -764,9 +766,15 @@ theorem codeAt_writeSigNode_sign : CodeAt signImage SG_PC_write_sig_node writeSi
 set_option maxRecDepth 8000 in
 theorem codeAt_bgsEdgeGuard_sign : CodeAt signImage SG_PC_bgs_edge_guard bgsEdgeGuardCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
+set_option maxRecDepth 8000 in
+theorem codeAt_packCtrs_sign : CodeAt signImage SG_PC_pack_ctrs packCtrsCode :=
+  CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 8000 in
 theorem codeAt_readSigNode_verify : CodeAt verifyImage VR_PC_read_sig_node readSigNodeCode :=
+  CodeAt.of_take (by decide) (by decide) (by decide) rfl
+set_option maxRecDepth 8000 in
+theorem codeAt_unpackCtrs_verify : CodeAt verifyImage VR_PC_unpack_ctrs unpackCtrsCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 /-! ### Bitwise OR of disjoint fields equals addition -/
@@ -2357,7 +2365,7 @@ theorem runChain_spec {image : Image} {base : Word}
     · simp only [Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte, ExecCost.add]
       congr 1 <;> omega
 
-/-! ### 4.2 `write_sig_node` (`16` insns, `OFF_HI = 2960`, shared across `keygen` and `sign`) -/
+/-! ### 4.2 `write_sig_node` (`16` insns, `OFF_HI = 2944`, shared across `keygen` and `sign`) -/
 
 private def wsnBlk0 : List (BitVec 32) := (writeSigNodeCode.drop 0).take 5
 private def wsnBlk1 : List (BitVec 32) := (writeSigNodeCode.drop 5).take 4
@@ -2458,7 +2466,7 @@ private theorem wsnBlk1_spec {image : Image} {base : Word}
     exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 5)) 0x10#64
   · simp only [SymState.toState_getReg, wsnSym1.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh3]
     rw [bv_ofNat_shr (by simp [TOTAL_NODES] at *; omega),
-        show (0xbe0#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
+        show (0xbd0#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
         bv_ofNat_add, Nat.add_comm]
     rfl
 
@@ -2664,7 +2672,7 @@ theorem writeSigNode_spec {image : Image} {base : Word}
       have hget4 : s4.getByte a = s1.getByte a := by unfold MachineState.getByte; rw [hmem_s4]
       rw [hget4, hs1_byte a ha]
 
-/-! ### 4.3 `read_sig_node` (`13` insns, `OFF_HI = 2960`, in `verify`) -/
+/-! ### 4.3 `read_sig_node` (`13` insns, `OFF_HI = 2944`, in `verify`) -/
 
 private def rsnBlk0 : List (BitVec 32) := (readSigNodeCode.drop 0).take 8
 private def rsnBlk1 : List (BitVec 32) := (readSigNodeCode.drop 9).take 3
@@ -2722,7 +2730,7 @@ private theorem rsnBlk0_spec {image : Image} {base : Word}
   · simp only [SymState.toState_pc, rsnSym0.res, E.eval]; exact bv_reloc_pc0 base 0x20#64
   · simp only [SymState.toState_getReg, rsnSym0.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh3]
     rw [bv_ofNat_shr (by simp [TOTAL_NODES] at *; omega),
-        show (0xbe0#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
+        show (0xbd0#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
         bv_ofNat_add, Nat.add_comm]
     rfl
   · simp only [SymState.toState_getReg, rsnSym0.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh4, haddr0]

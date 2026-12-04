@@ -8,17 +8,17 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 Zero-`sorry`, zero-`bv_decide`, zero-`native_decide` proofs for:
 1. Shared 1D sliding-window convolution `convWin` and bounded-radix cardinality `card_fin_sum_eq`.
 2. Heterogeneous `d = 4` two-word WOTS+C (`WotsDigits := Fin 23 → Fin 80`, non-dependent):
-   - layers `0, 1`: `(23, 37, 379)`, `12 + 11` base-37 digits (`N_HT_0 = 7217079617193183482208132574043570`)
-   - layer `2`: `(20, 67, 607)`, `10 + 10` base-67 digits (`N_HT_2 = 12673824905431224857281805303312040`)
-   - layer `3`: `(19, 80, 684)`, `10 + 9` base-80 digits (`N_HT_3 = 4584621918156887752168067302466970`)
+   - layers `0, 1`: `(23, 37, 379)`, `12 + 11` base-37 digits (`N_HT_0 = 8487625824947340580793880284267128`)
+   - layer `2`: `(20, 67, 607)`, `10 + 10` base-67 digits (`N_HT_2 = 8835292385659146280398297657827250`)
+   - layer `3`: `(19, 80, 684)`, `10 + 9` base-80 digits (`N_HT_3 = 11796103872705834971488519054738590`)
 3. Zero-cross-word 4×64-bit `H_msg` digest (`blocks = 1`):
-   - `W0`: `gate27 < 1384` (`[0..27)`) | `pos` (`[27..64)`, `37b`)
+   - `W0`: `gate27 < 2254` (`[0..27)`) | `pos` (`[27..64)`, `37b`)
    - `W1`: `leaves[0..7]` (`6b` each, `[0..48)`) | `uIdx` (`6b`, `[48..54)`) | unused (`10b`, `[54..64)`)
-   - `W2, W3`: each `< BGS_LIM4 = 34347 * 4814^4`, unpacking `4 + 4` exact uniform base-`4814` ranks
+   - `W2, W3`: each `< BGS_LIM4 = 41056 * 4604^4`, unpacking `4 + 4` exact uniform base-`4604` ranks
    - Exact bijection `decodeHMsgEquiv : {a // (decodeHMsg a).isSome} ≃ GoodDigest × HMsgFiber`
-     with uniform multiplicity `HMSG_MULT = 1384 * 2^10 * 34347^2 = 1671912970297344`.
-4. Variable-capacity BGS-CC suffix DP `bgsDp` (`c = [2, 4, 4, 4, 4, 4, 5], E = 11, N = 4814`) and
-   bijective lexicographic unranking `bgsUnrank : Fin 4814 → BgsDigits` (`bgsUnrankEquiv`).
+     with uniform multiplicity `HMSG_MULT = 2254 * 2^10 * 41056^2 = 3890515391021056`.
+4. Variable-capacity BGS-CC suffix DP `bgsDp` (`c = [2, 3, 4, 4, 5, 4, 5], E = 11, N = 4604`) and
+   bijective lexicographic unranking `bgsUnrank : Fin 4604 → BgsDigits` (`bgsUnrankEquiv`).
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Codebook
@@ -540,9 +540,9 @@ theorem wots_incomparable (l : Nat) {v1 v2 : WotsDigits} (h1 : wotsValid l v1)
   exact Fin.ext (hpt i (Finset.mem_univ i)).symm
 
 /-- Exact per-layer WOTS+C codeword counts. -/
-def N_HT_0 : Nat := 7217079617193183482208132574043570
-def N_HT_2 : Nat := 12673824905431224857281805303312040
-def N_HT_3 : Nat := 4584621918156887752168067302466970
+def N_HT_0 : Nat := 8487625824947340580793880284267128
+def N_HT_2 : Nat := 8835292385659146280398297657827250
+def N_HT_3 : Nat := 11796103872705834971488519054738590
 
 def N_HT (l : Nat) : Nat :=
   if l < 2 then N_HT_0 else if l = 2 then N_HT_2 else N_HT_3
@@ -558,27 +558,27 @@ private theorem dpWotsFast_eq_iter (w V k : Nat) :
   | succ k ih => rw [dpWotsFast, ih, Function.iterate_succ_apply']
 
 set_option maxRecDepth 20000 in
-private theorem dpWotsFast_0 : (dpWotsFast 37 379 23).getD 379 0 = N_HT_0 := rfl
+private theorem dpWotsFast_0 : (dpWotsFast 44 444 22).getD 444 0 = N_HT_0 := rfl
 
 set_option maxRecDepth 25000 in
-private theorem dpWotsFast_2 : (dpWotsFast 67 607 20).getD 607 0 = N_HT_2 := rfl
+private theorem dpWotsFast_2 : (dpWotsFast 66 588 20).getD 588 0 = N_HT_2 := rfl
 
 set_option maxRecDepth 25000 in
-private theorem dpWotsFast_3 : (dpWotsFast 80 684 19).getD 684 0 = N_HT_3 := rfl
+private theorem dpWotsFast_3 : (dpWotsFast 68 578 20).getD 578 0 = N_HT_3 := rfl
 
-theorem dpBounded_0 : dpBounded 37 23 379 = N_HT_0 := by
-  have h := (convWin_iter_spec 37 379 (by decide) 23).2 379 le_rfl
-  rw [← dpWotsFast_eq_iter 37 379 23, dpWotsFast_0] at h
+theorem dpBounded_0 : dpBounded 44 22 444 = N_HT_0 := by
+  have h := (convWin_iter_spec 44 444 (by decide) 22).2 444 le_rfl
+  rw [← dpWotsFast_eq_iter 44 444 22, dpWotsFast_0] at h
   exact h.symm
 
-theorem dpBounded_2 : dpBounded 67 20 607 = N_HT_2 := by
-  have h := (convWin_iter_spec 67 607 (by decide) 20).2 607 le_rfl
-  rw [← dpWotsFast_eq_iter 67 607 20, dpWotsFast_2] at h
+theorem dpBounded_2 : dpBounded 66 20 588 = N_HT_2 := by
+  have h := (convWin_iter_spec 66 588 (by decide) 20).2 588 le_rfl
+  rw [← dpWotsFast_eq_iter 66 588 20, dpWotsFast_2] at h
   exact h.symm
 
-theorem dpBounded_3 : dpBounded 80 19 684 = N_HT_3 := by
-  have h := (convWin_iter_spec 80 684 (by decide) 19).2 684 le_rfl
-  rw [← dpWotsFast_eq_iter 80 684 19, dpWotsFast_3] at h
+theorem dpBounded_3 : dpBounded 68 20 578 = N_HT_3 := by
+  have h := (convWin_iter_spec 68 578 (by decide) 20).2 578 le_rfl
+  rw [← dpWotsFast_eq_iter 68 578 20, dpWotsFast_3] at h
   exact h.symm
 
 private theorem wotsSum_eq_prefix (L : Nat) (hL : L ≤ 23) (v : WotsDigits)
@@ -645,22 +645,22 @@ private theorem card_valid_generic (L w V : Nat) (hL : L ≤ 23) (hw : 0 < w) (h
 theorem card_validWots (l : Nat) : (Finset.univ.filter (wotsValid l)).card = N_HT l := by
   match l with
   | 0 =>
-    have h := card_valid_generic 23 37 379 (by decide) (by decide) (by decide)
+    have h := card_valid_generic 22 44 444 (by decide) (by decide) (by decide)
     rw [dpBounded_0] at h
     refine (congrArg Finset.card (Finset.filter_congr fun v _ => ?_)).trans h
     simp [wotsValid, htW, htL, htV]
   | 1 =>
-    have h := card_valid_generic 23 37 379 (by decide) (by decide) (by decide)
+    have h := card_valid_generic 22 44 444 (by decide) (by decide) (by decide)
     rw [dpBounded_0] at h
     refine (congrArg Finset.card (Finset.filter_congr fun v _ => ?_)).trans h
     simp [wotsValid, htW, htL, htV]
   | 2 =>
-    have h := card_valid_generic 20 67 607 (by decide) (by decide) (by decide)
+    have h := card_valid_generic 20 66 588 (by decide) (by decide) (by decide)
     rw [dpBounded_2] at h
     refine (congrArg Finset.card (Finset.filter_congr fun v _ => ?_)).trans h
     simp [wotsValid, htW, htL, htV]
   | k + 3 =>
-    have h := card_valid_generic 19 80 684 (by decide) (by decide) (by decide)
+    have h := card_valid_generic 20 68 578 (by decide) (by decide) (by decide)
     rw [dpBounded_3] at h
     have hN : N_HT (k + 3) = N_HT_3 := by simp [N_HT]
     rw [hN]
@@ -714,7 +714,7 @@ theorem bgsLim4_eq : BGS_LIM4 = BGS_Q4 * BGS_N4 := by decide
 theorem bgsLim4_lt : BGS_LIM4 < 2 ^ 64 := by decide
 theorem bgsGateT_lt : T_GATE < 2 ^ 27 := by decide
 
-/-- Accepted BGS-CC `H_msg` digest (`|GoodDigest| = 2^91 * 4814^8`). -/
+/-- Accepted BGS-CC `H_msg` digest (`|GoodDigest| = 2^91 * 4604^8`). -/
 structure GoodDigest where
   pos    : BitVec 37
   uIdx   : Fin BGS_O
@@ -1261,7 +1261,7 @@ theorem sum_decodeHMsg_eq {α : Type*} [AddCommMonoid α] (g : GoodDigest → α
   simp only [Finset.sum_const, Finset.card_univ, card_hMsgFiber]
   rw [← Finset.smul_sum]
 
-/-! ### 3. Variable-Capacity BGS-CC Suffix DP & Lexicographic Unranking (`N = 4814`) -/
+/-! ### 3. Variable-Capacity BGS-CC Suffix DP & Lexicographic Unranking (`N = 4604`) -/
 
 abbrev BgsDigits := Fin 7 → Fin 6
 
@@ -1503,7 +1503,7 @@ private theorem bgsUnrankRec_spec : ∀ (m : Nat), m ≤ 7 → ∀ (rem r : Nat)
         simp only [Nat.sub_zero, Nat.zero_add] at hreq
         omega
 
-/-- Lexicographic unranking `Fin 4814 → BgsDigits`. -/
+/-- Lexicographic unranking `Fin 4604 → BgsDigits`. -/
 def bgsUnrank (r : Fin BGS_N) : BgsDigits :=
   fun j =>
     ⟨bgsUnrankRec 7 BGS_E r.val j,
@@ -1534,7 +1534,7 @@ theorem bgsUnrank_inj : Function.Injective bgsUnrank := by
     funext j; exact congrArg Fin.val (congrFun h j)
   rw [← h1, ← h2, hfun]
 
-/-- Bijection between `Fin 4814` and valid BGS-CC codewords `{v : BgsDigits // bgsValid v}`. -/
+/-- Bijection between `Fin 4604` and valid BGS-CC codewords `{v : BgsDigits // bgsValid v}`. -/
 noncomputable def bgsUnrankEquiv : Fin BGS_N ≃ {v : BgsDigits // bgsValid v} :=
   Equiv.ofBijective
     (fun r => ⟨bgsUnrank r, bgsUnrank_valid r⟩)

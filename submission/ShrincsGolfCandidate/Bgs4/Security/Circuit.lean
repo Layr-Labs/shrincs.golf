@@ -1630,27 +1630,27 @@ theorem canonicalSigNodes_eq_of_slices (v : CircuitVals) (gd : GoodDigest) (cws 
         sliceNodes nodes 28 7 ++ sliceNodes nodes 35 7 ++
         sliceNodes nodes 42 7 ++ sliceNodes nodes 49 7 ++
         sliceNodes nodes 56 6 ++
-        (sliceNodes nodes 62 23 ++ sliceNodes nodes 85 10) ++
-        (sliceNodes nodes 95 23 ++ sliceNodes nodes 118 10) ++
-        (sliceNodes nodes 128 20 ++ sliceNodes nodes 148 9) ++
-        (sliceNodes nodes 157 19 ++ sliceNodes nodes 176 8) := by
-      have s0  := sliceNodes_add nodes 0 7 177
-      have s1  := sliceNodes_add nodes 7 7 170
-      have s2  := sliceNodes_add nodes 14 7 163
-      have s3  := sliceNodes_add nodes 21 7 156
-      have s4  := sliceNodes_add nodes 28 7 149
-      have s5  := sliceNodes_add nodes 35 7 142
-      have s6  := sliceNodes_add nodes 42 7 135
-      have s7  := sliceNodes_add nodes 49 7 128
-      have s8  := sliceNodes_add nodes 56 6 122
-      have s9  := sliceNodes_add nodes 62 23 99
-      have s10 := sliceNodes_add nodes 85 10 89
-      have s11 := sliceNodes_add nodes 95 23 66
-      have s12 := sliceNodes_add nodes 118 10 56
-      have s13 := sliceNodes_add nodes 128 20 36
-      have s14 := sliceNodes_add nodes 148 9 27
-      have s15 := sliceNodes_add nodes 157 19 8
-      change sliceNodes nodes 0 (7 + 177) = _
+        (sliceNodes nodes 62 22 ++ sliceNodes nodes 84 10) ++
+        (sliceNodes nodes 94 22 ++ sliceNodes nodes 116 10) ++
+        (sliceNodes nodes 126 20 ++ sliceNodes nodes 146 9) ++
+        (sliceNodes nodes 155 20 ++ sliceNodes nodes 175 8) := by
+      have s0  := sliceNodes_add nodes 0 7 176
+      have s1  := sliceNodes_add nodes 7 7 169
+      have s2  := sliceNodes_add nodes 14 7 162
+      have s3  := sliceNodes_add nodes 21 7 155
+      have s4  := sliceNodes_add nodes 28 7 148
+      have s5  := sliceNodes_add nodes 35 7 141
+      have s6  := sliceNodes_add nodes 42 7 134
+      have s7  := sliceNodes_add nodes 49 7 127
+      have s8  := sliceNodes_add nodes 56 6 121
+      have s9  := sliceNodes_add nodes 62 22 99
+      have s10 := sliceNodes_add nodes 84 10 89
+      have s11 := sliceNodes_add nodes 94 22 67
+      have s12 := sliceNodes_add nodes 116 10 57
+      have s13 := sliceNodes_add nodes 126 20 37
+      have s14 := sliceNodes_add nodes 146 9 28
+      have s15 := sliceNodes_add nodes 155 20 8
+      change sliceNodes nodes 0 (7 + 176) = _
       rw [s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15]
       simp only [List.append_assoc]
     rw [hsplit]
@@ -1675,21 +1675,21 @@ theorem canonicalSigNodes_eq_of_slices (v : CircuitVals) (gd : GoodDigest) (cws 
     have b0 : sliceNodes nodes 49 7 = canonicalBgsLayerNodes v gd ⟨0, by decide⟩ := by
       have h := hbgsLayers ⟨0, by decide⟩; exact h
     have ba : sliceNodes nodes 56 6 = bgsMerkleAuthPath v ⟨gd.pos.toNat, gd.pos.isLt⟩ gd.uIdx := hbgsAuth
-    have h0c : sliceNodes nodes 62 23 = htSavedChains v ⟨0, by decide⟩ (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (cws ⟨0, by decide⟩) := by
+    have h0c : sliceNodes nodes 62 22 = htSavedChains v ⟨0, by decide⟩ (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (cws ⟨0, by decide⟩) := by
       have h := hhtCh ⟨0, by decide⟩; exact h
-    have h0a : sliceNodes nodes 85 10 = htAuthPath v ⟨0, by decide⟩ (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (htHeight 0) le_rfl := by
+    have h0a : sliceNodes nodes 84 10 = htAuthPath v ⟨0, by decide⟩ (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (htHeight 0) le_rfl := by
       have h := hhtAuth ⟨0, by decide⟩; exact h
-    have h1c : sliceNodes nodes 95 23 = htSavedChains v ⟨1, by decide⟩ (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (cws ⟨1, by decide⟩) := by
+    have h1c : sliceNodes nodes 94 22 = htSavedChains v ⟨1, by decide⟩ (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (cws ⟨1, by decide⟩) := by
       have h := hhtCh ⟨1, by decide⟩; exact h
-    have h1a : sliceNodes nodes 118 10 = htAuthPath v ⟨1, by decide⟩ (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (htHeight 1) le_rfl := by
+    have h1a : sliceNodes nodes 116 10 = htAuthPath v ⟨1, by decide⟩ (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (htHeight 1) le_rfl := by
       have h := hhtAuth ⟨1, by decide⟩; exact h
-    have h2c : sliceNodes nodes 128 20 = htSavedChains v ⟨2, by decide⟩ (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (cws ⟨2, by decide⟩) := by
+    have h2c : sliceNodes nodes 126 20 = htSavedChains v ⟨2, by decide⟩ (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (cws ⟨2, by decide⟩) := by
       have h := hhtCh ⟨2, by decide⟩; exact h
-    have h2a : sliceNodes nodes 148 9 = htAuthPath v ⟨2, by decide⟩ (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (htHeight 2) le_rfl := by
+    have h2a : sliceNodes nodes 146 9 = htAuthPath v ⟨2, by decide⟩ (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (htHeight 2) le_rfl := by
       have h := hhtAuth ⟨2, by decide⟩; exact h
-    have h3c : sliceNodes nodes 157 19 = htSavedChains v ⟨3, by decide⟩ (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (cws ⟨3, by decide⟩) := by
+    have h3c : sliceNodes nodes 155 20 = htSavedChains v ⟨3, by decide⟩ (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (cws ⟨3, by decide⟩) := by
       have h := hhtCh ⟨3, by decide⟩; exact h
-    have h3a : sliceNodes nodes 176 8 = htAuthPath v ⟨3, by decide⟩ (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (htHeight 3) le_rfl := by
+    have h3a : sliceNodes nodes 175 8 = htAuthPath v ⟨3, by decide⟩ (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).tree (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩).leaf (htHeight 3) le_rfl := by
       have h := hhtAuth ⟨3, by decide⟩; exact h
     rw [b7, b6, b5, b4, b3, b2, b1, b0, ba, h0c, h0a, h1c, h1a, h2c, h2a, h3c, h3a]
     simp only [List.append_assoc]

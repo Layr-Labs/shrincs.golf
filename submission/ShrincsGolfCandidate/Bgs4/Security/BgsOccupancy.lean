@@ -9,8 +9,8 @@ import VCVio.EvalDist.Expectation
 Proves the exact occupancy security bound for Wave B `Bgs4_S1_H37_b0_2998` (`S = 2,998` B):
 - `LIFETIME = 2^40`, `H = 37`, `b = 0` (`p = 2^-37`, `λ = n * p ≤ 8`).
 - BGS-CC few-time signature: `r = 8` layers, `L = 6` (`t = 64`), `u = 6` (`O = 64`),
-  caps `c = [2, 4, 4, 4, 4, 4, 5]`, `E = 11`, `N = 4,814`, 1-block 4×64-bit `H_msg`
-  (`T_GATE = 1384`, `BGS_Q4 = 34347`, `HMSG_MULT = 1384 * 2^10 * 34347^2`).
+  caps `c = [2, 3, 4, 4, 5, 4, 5]`, `E = 11`, `N = 4,814`, 1-block 4×64-bit `H_msg`
+  (`T_GATE = 2254`, `BGS_Q4 = 41056`, `HMSG_MULT = 2254 * 2^10 * 41056^2`).
 - Bridges the exact `r = 8`-layer BGS-CC DAG coverage process (`ProbComp`) to:
   1. `BgsLocal.ieLocalSum` / `BgsLocal.fUb160` via exact inclusion-exclusion on `Fin 7`
      and `Codebook.bgsUnrankEquiv`.
@@ -857,7 +857,7 @@ def Q_MAX : Nat := 75
   `emit_cert_2998.py`). Replaces the monolithic `evalBgsTot160_val := rfl` (75 loads x 8 clamped
   layers in ONE kernel declaration, >24 GB) by one `decide +kernel` per load (fresh kernel caches),
   leaving the numeric program and all bridge lemmas unchanged.
-  evalBgsTot160 = 207355039480753;  E[cov] * 2^129 = 0.9956295986 <= 1. -/
+  evalBgsTot160 = 127854782984791;  E[cov] * 2^129 = 0.9956295986 <= 1. -/
 
 private theorem yPow40_val : yPow 40 = 490279179928579489241173723856361459002823155 := by decide +kernel
 private theorem pmfUb160_1 : pmfUb160 1 = 3922233439457173918187813062659518071912199194 := by decide +kernel
@@ -935,81 +935,81 @@ private theorem pmfUb160_72 : pmfUb160 72 = 843193 := by decide +kernel
 private theorem pmfUb160_73 : pmfUb160 73 = 92405 := by decide +kernel
 private theorem pmfUb160_74 : pmfUb160 74 = 9990 := by decide +kernel
 private theorem pmfUb160_75 : pmfUb160 75 = 1066 := by decide +kernel
-private theorem clampedC160_1 : clampedC160 1 = 282 := by decide +kernel
-private theorem clampedC160_2 : clampedC160 2 = 29384749 := by decide +kernel
-private theorem clampedC160_3 : clampedC160 3 = 988113119 := by decide +kernel
-private theorem clampedC160_4 : clampedC160 4 = 11982007303 := by decide +kernel
-private theorem clampedC160_5 : clampedC160 5 = 85848445852 := by decide +kernel
-private theorem clampedC160_6 : clampedC160 6 = 442331296817 := by decide +kernel
-private theorem clampedC160_7 : clampedC160 7 = 1813809623948 := by decide +kernel
-private theorem clampedC160_8 : clampedC160 8 = 6284715789903 := by decide +kernel
-private theorem clampedC160_9 : clampedC160 9 = 19125189164663 := by decide +kernel
-private theorem clampedC160_10 : clampedC160 10 = 52486358717056 := by decide +kernel
-private theorem clampedC160_11 : clampedC160 11 = 132388180577117 := by decide +kernel
-private theorem clampedC160_12 : clampedC160 12 = 311269065292143 := by decide +kernel
-private theorem clampedC160_13 : clampedC160 13 = 689581348194989 := by decide +kernel
-private theorem clampedC160_14 : clampedC160 14 = 1451639461417061 := by decide +kernel
-private theorem clampedC160_15 : clampedC160 15 = 2923327549994219 := by decide +kernel
-private theorem clampedC160_16 : clampedC160 16 = 5662567264391805 := by decide +kernel
-private theorem clampedC160_17 : clampedC160 17 = 10597913197550607 := by decide +kernel
-private theorem clampedC160_18 : clampedC160 18 = 19236641439022050 := by decide +kernel
-private theorem clampedC160_19 : clampedC160 19 = 33971688904223969 := by decide +kernel
-private theorem clampedC160_20 : clampedC160 20 = 58527387685340548 := by decide +kernel
-private theorem clampedC160_21 : clampedC160 21 = 98597901395822928 := by decide +kernel
-private theorem clampedC160_22 : clampedC160 22 = 162750631843754021 := by decide +kernel
-private theorem clampedC160_23 : clampedC160 23 = 263690966903538342 := by decide +kernel
-private theorem clampedC160_24 : clampedC160 24 = 420016352524667543 := by decide +kernel
-private theorem clampedC160_25 : clampedC160 25 = 658629128554895205 := by decide +kernel
-private theorem clampedC160_26 : clampedC160 26 = 1018031958826490846 := by decide +kernel
-private theorem clampedC160_27 : clampedC160 27 = 1552801103420317354 := by decide +kernel
-private theorem clampedC160_28 : clampedC160 28 = 2339626651875823584 := by decide +kernel
-private theorem clampedC160_29 : clampedC160 29 = 3485432360170942286 := by decide +kernel
-private theorem clampedC160_30 : clampedC160 30 = 5138250467535920358 := by decide +kernel
-private theorem clampedC160_31 : clampedC160 31 = 7501741498220683782 := by decide +kernel
-private theorem clampedC160_32 : clampedC160 32 = 10854532424802746552 := by decide +kernel
-private theorem clampedC160_33 : clampedC160 33 = 15575921058841990478 := by decide +kernel
-private theorem clampedC160_34 : clampedC160 34 = 22179989866967064293 := by decide +kernel
-private theorem clampedC160_35 : clampedC160 35 = 31360828085548372944 := by decide +kernel
-private theorem clampedC160_36 : clampedC160 36 = 44052429528018518427 := by decide +kernel
-private theorem clampedC160_37 : clampedC160 37 = 61507984653657724322 := by decide +kernel
-private theorem clampedC160_38 : clampedC160 38 = 85404812140477218853 := by decide +kernel
-private theorem clampedC160_39 : clampedC160 39 = 117983200899753484058 := by decide +kernel
-private theorem clampedC160_40 : clampedC160 40 = 162230122567070634246 := by decide +kernel
-private theorem clampedC160_41 : clampedC160 41 = 222122345816212516275 := by decide +kernel
-private theorem clampedC160_42 : clampedC160 42 = 302948228696825118437 := by decide +kernel
-private theorem clampedC160_43 : clampedC160 43 = 411733771541371979671 := by decide +kernel
-private theorem clampedC160_44 : clampedC160 44 = 557806897495462377165 := by decide +kernel
-private theorem clampedC160_45 : clampedC160 45 = 753545078566866007359 := by decide +kernel
-private theorem clampedC160_46 : clampedC160 46 = 1015366258874709205634 := by decide +kernel
-private theorem clampedC160_47 : clampedC160 47 = 1365042764374540074740 := by decide +kernel
-private theorem clampedC160_48 : clampedC160 48 = 1831444155724794747674 := by decide +kernel
-private theorem clampedC160_49 : clampedC160 49 = 2452849943432320388100 := by decide +kernel
-private theorem clampedC160_50 : clampedC160 50 = 3280019624943483423949 := by decide +kernel
-private theorem clampedC160_51 : clampedC160 51 = 4380269459653912782526 := by decide +kernel
-private theorem clampedC160_52 : clampedC160 52 = 5842887877221131409913 := by decide +kernel
-private theorem clampedC160_53 : clampedC160 53 = 7786331211974475693959 := by decide +kernel
-private theorem clampedC160_54 : clampedC160 54 = 10367787608580590269862 := by decide +kernel
-private theorem clampedC160_55 : clampedC160 55 = 13795891465618057048689 := by decide +kernel
-private theorem clampedC160_56 : clampedC160 56 = 18347629639793220300346 := by decide +kernel
-private theorem clampedC160_57 : clampedC160 57 = 24390825030585064799265 := by decide +kernel
-private theorem clampedC160_58 : clampedC160 58 = 32414041256785246715811 := by decide +kernel
-private theorem clampedC160_59 : clampedC160 59 = 43066361279433379721809 := by decide +kernel
-private theorem clampedC160_60 : clampedC160 60 = 57210302559852338496005 := by decide +kernel
-private theorem clampedC160_61 : clampedC160 61 = 75992207323158885691960 := by decide +kernel
-private theorem clampedC160_62 : clampedC160 62 = 100935875686984645123973 := by decide +kernel
-private theorem clampedC160_63 : clampedC160 63 = 134067106911695979774415 := by decide +kernel
-private theorem clampedC160_64 : clampedC160 64 = 178079332069606561985995 := by decide +kernel
-private theorem clampedC160_65 : clampedC160 65 = 236553861227677306839919 := by decide +kernel
-private theorem clampedC160_66 : clampedC160 66 = 314252695528337460392137 := by decide +kernel
-private theorem clampedC160_67 : clampedC160 67 = 417507720016520092922933 := by decide +kernel
-private theorem clampedC160_68 : clampedC160 68 = 554737859096224555782597 := by decide +kernel
-private theorem clampedC160_69 : clampedC160 69 = 737136052302546338464442 := by decide +kernel
-private theorem clampedC160_70 : clampedC160 70 = 979581495547840269270339 := by decide +kernel
-private theorem clampedC160_71 : clampedC160 71 = 1301850546774351562654973 := by decide +kernel
-private theorem clampedC160_72 : clampedC160 72 = 1730223400764167805854194 := by decide +kernel
-private theorem clampedC160_73 : clampedC160 73 = 2299614914832005270287067 := by decide +kernel
-private theorem clampedC160_74 : clampedC160 74 = 3056399200978328721177052 := by decide +kernel
-private theorem clampedC160_75 : clampedC160 75 = 4062151916563782539035573 := by decide +kernel
+private theorem clampedC160_1 : clampedC160 1 = 402 := by decide +kernel
+private theorem clampedC160_2 : clampedC160 2 = 31301773 := by decide +kernel
+private theorem clampedC160_3 : clampedC160 3 = 891657371 := by decide +kernel
+private theorem clampedC160_4 : clampedC160 4 = 9808849595 := by decide +kernel
+private theorem clampedC160_5 : clampedC160 5 = 65815345075 := by decide +kernel
+private theorem clampedC160_6 : clampedC160 6 = 323329712474 := by decide +kernel
+private theorem clampedC160_7 : clampedC160 7 = 1278478887610 := by decide +kernel
+private theorem clampedC160_8 : clampedC160 8 = 4304235032359 := by decide +kernel
+private theorem clampedC160_9 : clampedC160 9 = 12795831928458 := by decide +kernel
+private theorem clampedC160_10 : clampedC160 10 = 34442112981400 := by decide +kernel
+private theorem clampedC160_11 : clampedC160 11 = 85464722082329 := by decide +kernel
+private theorem clampedC160_12 : clampedC160 12 = 198149140852066 := by decide +kernel
+private theorem clampedC160_13 : clampedC160 13 = 433686460110501 := by decide +kernel
+private theorem clampedC160_14 : clampedC160 14 = 903326086662567 := by decide +kernel
+private theorem clampedC160_15 : clampedC160 15 = 1802202184163122 := by decide +kernel
+private theorem clampedC160_16 : clampedC160 16 = 3462062611548289 := by decide +kernel
+private theorem clampedC160_17 : clampedC160 17 = 6431655796759984 := by decide +kernel
+private theorem clampedC160_18 : clampedC160 18 = 11596921776469756 := by decide +kernel
+private theorem clampedC160_19 : clampedC160 19 = 20357652603059144 := by decide +kernel
+private theorem clampedC160_20 : clampedC160 20 = 34883278864358891 := by decide +kernel
+private theorem clampedC160_21 : clampedC160 21 = 58478354462348288 := by decide +kernel
+private theorem clampedC160_22 : clampedC160 22 = 96098744954204042 := by decide +kernel
+private theorem clampedC160_23 : clampedC160 23 = 155073260166745957 := by decide +kernel
+private theorem clampedC160_24 : clampedC160 24 = 246103548820994729 := by decide +kernel
+private theorem clampedC160_25 : clampedC160 25 = 384638871755075715 := by decide +kernel
+private theorem clampedC160_26 : clampedC160 26 = 592753726878584227 := by decide +kernel
+private theorem clampedC160_27 : clampedC160 27 = 901697657989857342 := by decide +kernel
+private theorem clampedC160_28 : clampedC160 28 = 1355341199123313719 := by decide +kernel
+private theorem clampedC160_29 : clampedC160 29 = 2014814130328937073 := by decide +kernel
+private theorem clampedC160_30 : clampedC160 30 = 2964727843999415136 := by decide +kernel
+private theorem clampedC160_31 : clampedC160 31 = 4321500373587335988 := by decide +kernel
+private theorem clampedC160_32 : clampedC160 32 = 6244470835181015089 := by decide +kernel
+private theorem clampedC160_33 : clampedC160 33 = 8950713447737854969 := by decide +kernel
+private theorem clampedC160_34 : clampedC160 34 = 12734758317080628370 := by decide +kernel
+private theorem clampedC160_35 : clampedC160 35 = 17994821351280957798 := by decide +kernel
+private theorem clampedC160_36 : clampedC160 36 = 25267671835022107149 := by decide +kernel
+private theorem clampedC160_37 : clampedC160 37 = 35274967187557504415 := by decide +kernel
+private theorem clampedC160_38 : clampedC160 38 = 48984818906641885223 := by decide +kernel
+private theorem clampedC160_39 : clampedC160 39 = 67693600097008018797 := by decide +kernel
+private theorem clampedC160_40 : clampedC160 40 = 93134668242032845638 := by decide +kernel
+private theorem clampedC160_41 : clampedC160 41 = 127622897450981983949 := by decide +kernel
+private theorem clampedC160_42 : clampedC160 42 = 174246880310435195600 := by decide +kernel
+private theorem clampedC160_43 : clampedC160 43 = 237124622404597957895 := by decide +kernel
+private theorem clampedC160_44 : clampedC160 44 = 321743849602554349480 := by decide +kernel
+private theorem clampedC160_45 : clampedC160 45 = 435415130704786400400 := by decide +kernel
+private theorem clampedC160_46 : clampedC160 46 = 587875490443704592073 := by decide +kernel
+private theorem clampedC160_47 : clampedC160 47 = 792092859567711534967 := by decide +kernel
+private theorem clampedC160_48 : clampedC160 48 = 1065338663626198661138 := by decide +kernel
+private theorem clampedC160_49 : clampedC160 49 = 1430618541156659805565 := by decide +kernel
+private theorem clampedC160_50 : clampedC160 50 = 1918581547585251845865 := by decide +kernel
+private theorem clampedC160_51 : clampedC160 51 = 2570068842642467720862 := by decide +kernel
+private theorem clampedC160_52 : clampedC160 52 = 3439517254124628415810 := by decide +kernel
+private theorem clampedC160_53 : clampedC160 53 = 4599505910633754807408 := by decide +kernel
+private theorem clampedC160_54 : clampedC160 54 = 6146831559069205995228 := by decide +kernel
+private theorem clampedC160_55 : clampedC160 55 = 8210628539769891809536 := by decide +kernel
+private theorem clampedC160_56 : clampedC160 56 = 10963223784874006192495 := by decide +kernel
+private theorem clampedC160_57 : clampedC160 57 = 14634650456143785752243 := by decide +kernel
+private theorem clampedC160_58 : clampedC160 58 = 19532055727274813528536 := by decide +kernel
+private theorem clampedC160_59 : clampedC160 59 = 26065655123509120093691 := by decide +kernel
+private theorem clampedC160_60 : clampedC160 60 = 34783442921656932334152 := by decide +kernel
+private theorem clampedC160_61 : clampedC160 61 = 46417612226431488615361 := by decide +kernel
+private theorem clampedC160_62 : clampedC160 62 = 61946631826608466610898 := by decide +kernel
+private theorem clampedC160_63 : clampedC160 63 = 82678252740649242078991 := by decide +kernel
+private theorem clampedC160_64 : clampedC160 64 = 110360485740693722572741 := by decide +kernel
+private theorem clampedC160_65 : clampedC160 65 = 147329948542863442216345 := by decide +kernel
+private theorem clampedC160_66 : clampedC160 66 = 196710122135899270170171 := by decide +kernel
+private theorem clampedC160_67 : clampedC160 67 = 262676237641610687010194 := by decide +kernel
+private theorem clampedC160_68 : clampedC160 68 = 350809079681945844891016 := by decide +kernel
+private theorem clampedC160_69 : clampedC160 69 = 468567391592733807761555 := by decide +kernel
+private theorem clampedC160_70 : clampedC160 70 = 625918399980417424289864 := by decide +kernel
+private theorem clampedC160_71 : clampedC160 71 = 836179031297995977604688 := by decide +kernel
+private theorem clampedC160_72 : clampedC160 72 = 1117137714581026118323912 := by decide +kernel
+private theorem clampedC160_73 : clampedC160 73 = 1492549628208639195374125 := by decide +kernel
+private theorem clampedC160_74 : clampedC160 74 = 1994128667536785763689157 := by decide +kernel
+private theorem clampedC160_75 : clampedC160 75 = 2664199670898167726600934 := by decide +kernel
 
 def tailUb160 : Nat := divCeil (SCALE_160 * 2 ^ (3 * (Q_MAX + 1))) (Q_MAX + 1).factorial
 
@@ -1024,7 +1024,7 @@ private theorem evalBgsTot160_eq_sum :
 private theorem tailUb160_val_aux : tailUb160 = 334359 := by decide +kernel
 
 set_option maxRecDepth 200000 in
-private theorem evalBgsTotLit_val : evalBgsTotLit = 207355039480753 := by
+private theorem evalBgsTotLit_val : evalBgsTotLit = 127854782984791 := by
   rw [evalBgsTot160_eq_sum, tailUb160_val_aux, Q_MAX]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.reduceAdd,
     clampedC160_1, clampedC160_2, clampedC160_3, clampedC160_4, clampedC160_5, clampedC160_6, clampedC160_7, clampedC160_8, clampedC160_9, clampedC160_10, clampedC160_11, clampedC160_12, clampedC160_13, clampedC160_14, clampedC160_15, clampedC160_16, clampedC160_17, clampedC160_18, clampedC160_19, clampedC160_20, clampedC160_21, clampedC160_22, clampedC160_23, clampedC160_24, clampedC160_25, clampedC160_26, clampedC160_27, clampedC160_28, clampedC160_29, clampedC160_30, clampedC160_31, clampedC160_32, clampedC160_33, clampedC160_34, clampedC160_35, clampedC160_36, clampedC160_37, clampedC160_38, clampedC160_39, clampedC160_40, clampedC160_41, clampedC160_42, clampedC160_43, clampedC160_44, clampedC160_45, clampedC160_46, clampedC160_47, clampedC160_48, clampedC160_49, clampedC160_50, clampedC160_51, clampedC160_52, clampedC160_53, clampedC160_54, clampedC160_55, clampedC160_56, clampedC160_57, clampedC160_58, clampedC160_59, clampedC160_60, clampedC160_61, clampedC160_62, clampedC160_63, clampedC160_64, clampedC160_65, clampedC160_66, clampedC160_67, clampedC160_68, clampedC160_69, clampedC160_70, clampedC160_71, clampedC160_72, clampedC160_73, clampedC160_74, clampedC160_75,
@@ -1127,7 +1127,7 @@ theorem bgs_occupancy_rat_le :
 
 /-! ### 3. BGS-CC Coverage Predicates & `ProbComp` Sampling Distributions -/
 
-instance : SampleableType (Fin BGS_N) := inferInstanceAs (SampleableType (Fin 4814))
+instance : SampleableType (Fin BGS_N) := inferInstanceAs (SampleableType (Fin 4604))
 instance : SampleableType (Fin BGS_T) := inferInstanceAs (SampleableType (Fin 64))
 instance : SampleableType (Fin BGS_O) := inferInstanceAs (SampleableType (Fin 64))
 

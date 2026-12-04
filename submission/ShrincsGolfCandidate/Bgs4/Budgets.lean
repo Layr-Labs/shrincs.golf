@@ -849,15 +849,15 @@ private theorem ofReal_frac (a b : Nat) [a.AtLeastTwo] [b.AtLeastTwo]
   rw [ENNReal.ofReal_div_of_pos hb, ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat]
 
 private theorem fts_mgf_step :
-    zSign ^ 1 * (failMass decodeHMsg * (71 / 50 : ENNReal) + (1 - failMass decodeHMsg)) ≤
-      (71 / 50 : ENNReal) := by
+    zSign ^ 1 * (failMass decodeHMsg * (61 / 50 : ENNReal) + (1 - failMass decodeHMsg)) ≤
+      (61 / 50 : ENNReal) := by
   rw [failMass_decodeHMsg]
-  exact mgf_step_gen 155 HMSG_PASS hmsg_pass_le _ ((71 : ℝ) / 50) (ofReal_frac 71 50 (by norm_num))
+  exact mgf_step_gen 155 HMSG_PASS hmsg_pass_le _ ((61 : ℝ) / 50) (ofReal_frac 61 50 (by norm_num))
     (by norm_num) (by rw [Nat.cast_sub hmsg_pass_le]; unfold HMSG_PASS T_GATE BGS_Q4 BGS_N; norm_num)
 
-/-- Per-layer HT search MGF factor: `117/100` (layers 0, 1), `109/100` (layer 2), `129/100` (layer 3). -/
+/-- Per-layer HT search MGF factor: `114/100` (layers 0, 1), `109/100` (layer 2), `129/100` (layer 3). -/
 private noncomputable def htFac (l : Nat) : ENNReal :=
-  if l < 2 then 117 / 100 else if l = 2 then 109 / 100 else 129 / 100
+  if l < 2 then 114 / 100 else if l = 2 then 1131 / 1000 else 1095 / 1000
 
 /-- Product of the HT search factors over the top `rem` layers. -/
 private noncomputable def htFacProd : Nat → ENNReal
@@ -874,8 +874,8 @@ private theorem one_le_htFacProd : ∀ rem, (1 : ENNReal) ≤ htFacProd rem
   | rem + 1 => one_le_mul_of_one_le_of_one_le (one_le_htFac _) (one_le_htFacProd rem)
 
 private theorem htFacProd_4 : htFacProd D_LAYERS =
-    (117 / 100 : ENNReal) * ((117 / 100 : ENNReal) * ((109 / 100 : ENNReal) *
-      ((129 / 100 : ENNReal) * 1))) := by
+    (114 / 100 : ENNReal) * ((114 / 100 : ENNReal) * ((1131 / 1000 : ENNReal) *
+      ((1095 / 1000 : ENNReal) * 1))) := by
   have h : htFacProd D_LAYERS = htFac 0 * (htFac 1 * (htFac 2 * (htFac 3 * 1))) := rfl
   rw [h]
   simp [htFac]
@@ -887,56 +887,56 @@ private theorem ht_mgf_step (l : Nat) :
   by_cases hl : l < 2
   · rw [if_pos hl, N_HT_lt2 hl]
     have hle : N_HT_0 ≤ 2 ^ 128 := by unfold N_HT_0; norm_num
-    exact mgf_step_gen 128 _ hle _ ((117 : ℝ) / 100) (ofReal_frac 117 100 (by norm_num)) (by norm_num)
+    exact mgf_step_gen 128 _ hle _ ((114 : ℝ) / 100) (ofReal_frac 114 100 (by norm_num)) (by norm_num)
       (by rw [Nat.cast_sub hle]; unfold N_HT_0; norm_num)
   · by_cases h2 : l = 2
     · subst h2
       rw [if_neg hl, if_pos rfl, N_HT_eq2]
       have hle : N_HT_2 ≤ 2 ^ 128 := by unfold N_HT_2; norm_num
-      exact mgf_step_gen 128 _ hle _ ((109 : ℝ) / 100) (ofReal_frac 109 100 (by norm_num)) (by norm_num)
+      exact mgf_step_gen 128 _ hle _ ((1131 : ℝ) / 1000) (ofReal_frac 1131 1000 (by norm_num)) (by norm_num)
         (by rw [Nat.cast_sub hle]; unfold N_HT_2; norm_num)
     · rw [if_neg hl, if_neg h2, N_HT_ge3 (by omega)]
       have hle : N_HT_3 ≤ 2 ^ 128 := by unfold N_HT_3; norm_num
-      exact mgf_step_gen 128 _ hle _ ((129 : ℝ) / 100) (ofReal_frac 129 100 (by norm_num)) (by norm_num)
+      exact mgf_step_gen 128 _ hle _ ((1095 : ℝ) / 1000) (ofReal_frac 1095 1000 (by norm_num)) (by norm_num)
         (by rw [Nat.cast_sub hle]; unfold N_HT_3; norm_num)
 
-/-- Fixed-cost moment: `16·3309116/3744996 ≤ 85/6` (`14 + 1/6`) and `2^(1/6) ≤ 9/8` (`2 ≤ (9/8)^6`). -/
+/-- Fixed-cost moment: `16·3511612/3744996 ≤ 85/6` (`14 + 1/6`) and `2^(1/6) ≤ 9/8` (`2 ≤ (9/8)^6`). -/
 private theorem zSign_fixed_le :
-    zSign ^ SIGN_FIXED_BLOCKS ≤ (2 : ENNReal) ^ 14 * (9 / 8 : ENNReal) := by
-  have hexp : zSign ^ SIGN_FIXED_BLOCKS ≤ (2 : ENNReal) ^ ((85 : ℝ) / 6) := by
+    zSign ^ SIGN_FIXED_BLOCKS ≤ (2 : ENNReal) ^ 15 * (101 / 100 : ENNReal) := by
+  have hexp : zSign ^ SIGN_FIXED_BLOCKS ≤ (2 : ENNReal) ^ ((1501 : ℝ) / 100) := by
     unfold zSign
     rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
     apply ENNReal.rpow_le_rpow_of_exponent_le (by norm_num)
     unfold COMPRESSION_TAIL_PARAMETER BUDGET_SIGN SIGN_FIXED_BLOCKS
     norm_num
-  have hsplit : (2 : ENNReal) ^ ((85 : ℝ) / 6) =
-      (2 : ENNReal) ^ 14 * (2 : ENNReal) ^ ((1 : ℝ) / 6) := by
-    rw [← ENNReal.rpow_natCast (2 : ENNReal) 14, ← ENNReal.rpow_add _ _ (by norm_num) (by norm_num)]
+  have hsplit : (2 : ENNReal) ^ ((1501 : ℝ) / 100) =
+      (2 : ENNReal) ^ 15 * (2 : ENNReal) ^ ((1 : ℝ) / 100) := by
+    rw [← ENNReal.rpow_natCast (2 : ENNReal) 15, ← ENNReal.rpow_add _ _ (by norm_num) (by norm_num)]
     norm_num
-  have hfrac : (2 : ENNReal) ^ ((1 : ℝ) / 6) ≤ (9 / 8 : ENNReal) := by
-    have hr : (2 : ℝ) ≤ ((9 : ℝ) / 8) ^ 6 := by norm_num
+  have hfrac : (2 : ENNReal) ^ ((1 : ℝ) / 100) ≤ (101 / 100 : ENNReal) := by
+    have hr : (2 : ℝ) ≤ ((101 : ℝ) / 100) ^ 100 := by norm_num
     have hof := ENNReal.ofReal_le_ofReal hr
-    rw [ENNReal.ofReal_pow (by norm_num), ← ofReal_frac 9 8 (by norm_num), ENNReal.ofReal_ofNat] at hof
-    rw [← ENNReal.rpow_le_rpow_iff (show (0 : ℝ) < 6 by norm_num), ← ENNReal.rpow_mul,
-      show (1 : ℝ) / 6 * 6 = 1 by norm_num, ENNReal.rpow_one,
-      show (6 : ℝ) = ((6 : Nat) : ℝ) by norm_num, ENNReal.rpow_natCast]
+    rw [ENNReal.ofReal_pow (by norm_num), ← ofReal_frac 101 100 (by norm_num), ENNReal.ofReal_ofNat] at hof
+    rw [← ENNReal.rpow_le_rpow_iff (show (0 : ℝ) < 100 by norm_num), ← ENNReal.rpow_mul,
+      show (1 : ℝ) / 100 * 100 = 1 by norm_num, ENNReal.rpow_one,
+      show (100 : ℝ) = ((100 : Nat) : ℝ) by norm_num, ENNReal.rpow_natCast]
     exact hof
-  calc zSign ^ SIGN_FIXED_BLOCKS ≤ (2 : ENNReal) ^ ((85 : ℝ) / 6) := hexp
-    _ = (2 : ENNReal) ^ 14 * (2 : ENNReal) ^ ((1 : ℝ) / 6) := hsplit
-    _ ≤ (2 : ENNReal) ^ 14 * (9 / 8 : ENNReal) := mul_le_mul' le_rfl hfrac
+  calc zSign ^ SIGN_FIXED_BLOCKS ≤ (2 : ENNReal) ^ ((1501 : ℝ) / 100) := hexp
+    _ = (2 : ENNReal) ^ 15 * (2 : ENNReal) ^ ((1 : ℝ) / 100) := hsplit
+    _ ≤ (2 : ENNReal) ^ 15 * (101 / 100 : ENNReal) := mul_le_mul' le_rfl hfrac
 
 private theorem mgf_factors_le :
-    (9 / 8 : ENNReal) * ((71 / 50 : ENNReal) * htFacProd D_LAYERS) ≤ (2 : ENNReal) ^ 2 := by
+    (101 / 100 : ENNReal) * ((61 / 50 : ENNReal) * htFacProd D_LAYERS) ≤ (2 : ENNReal) ^ 1 := by
   rw [htFacProd_4]
-  have hr : ((9 : ℝ) / 8) * (((71 : ℝ) / 50) * (((117 : ℝ) / 100) * (((117 : ℝ) / 100) *
-      (((109 : ℝ) / 100) * (((129 : ℝ) / 100) * 1))))) ≤ (2 : ℝ) ^ 2 := by
+  have hr : ((101 : ℝ) / 100) * (((61 : ℝ) / 50) * (((114 : ℝ) / 100) * (((114 : ℝ) / 100) *
+      (((1131 : ℝ) / 1000) * (((1095 : ℝ) / 1000) * 1))))) ≤ (2 : ℝ) ^ 1 := by
     norm_num
   have hof := ENNReal.ofReal_le_ofReal hr
   rw [ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat] at hof
   repeat rw [ENNReal.ofReal_mul (by positivity)] at hof
-  rw [ENNReal.ofReal_one, ← ofReal_frac 9 8 (by norm_num), ← ofReal_frac 71 50 (by norm_num),
-    ← ofReal_frac 117 100 (by norm_num), ← ofReal_frac 109 100 (by norm_num),
-    ← ofReal_frac 129 100 (by norm_num)] at hof
+  rw [ENNReal.ofReal_one, ← ofReal_frac 101 100 (by norm_num), ← ofReal_frac 61 50 (by norm_num),
+    ← ofReal_frac 114 100 (by norm_num), ← ofReal_frac 1131 1000 (by norm_num),
+    ← ofReal_frac 1095 1000 (by norm_num)] at hof
   exact hof
 
 /-! ### 6. Query-Tag Invariants for `Scheme` Primitives -/
@@ -1235,22 +1235,22 @@ private theorem ht_fail_bound (l : Fin D_LAYERS) :
   fin_cases l <;> dsimp only <;> simp only [htRemPosBound, Nat.cast_pow, Nat.cast_ofNat]
   · rw [N_HT_lt2 (by decide)]
     exact ht_layer_fail_bound_gen (posBits := 37) (maxCtr := htMaxCtr 0) (N := N_HT_0)
-      (m := 421) (K := 168)
+      (m := 358) (K := 168)
       (by unfold N_HT_0; norm_num) (by unfold N_HT_0; norm_num) (by unfold N_HT_0; norm_num)
       (by unfold N_HT_0; norm_num) (by unfold htMaxCtr htCtrBits; norm_num) rfl
   · rw [N_HT_lt2 (by decide)]
     exact ht_layer_fail_bound_gen (posBits := 27) (maxCtr := htMaxCtr 1) (N := N_HT_0)
-      (m := 421) (K := 158)
+      (m := 358) (K := 158)
       (by unfold N_HT_0; norm_num) (by unfold N_HT_0; norm_num) (by unfold N_HT_0; norm_num)
       (by unfold N_HT_0; norm_num) (by unfold htMaxCtr htCtrBits; norm_num) rfl
   · rw [N_HT_eq2]
     exact ht_layer_fail_bound_gen (posBits := 17) (maxCtr := htMaxCtr 2) (N := N_HT_2)
-      (m := 240) (K := 148)
+      (m := 344) (K := 148)
       (by unfold N_HT_2; norm_num) (by unfold N_HT_2; norm_num) (by unfold N_HT_2; norm_num)
       (by unfold N_HT_2; norm_num) (by unfold htMaxCtr htCtrBits; norm_num) rfl
   · rw [N_HT_ge3 (by decide)]
     exact ht_layer_fail_bound_gen (posBits := 8) (maxCtr := htMaxCtr 3) (N := N_HT_3)
-      (m := 663) (K := 139)
+      (m := 258) (K := 139)
       (by unfold N_HT_3; norm_num) (by unfold N_HT_3; norm_num) (by unfold N_HT_3; norm_num)
       (by unfold N_HT_3; norm_num) (by unfold htMaxCtr htCtrBits; norm_num) rfl
 
@@ -1991,10 +1991,10 @@ private theorem notLayerGe_of_lt {l l0 tr0 lf0 c0 : Nat} {nd0 : Node}
   have hinj := wireHWots_inj hl0 hl' htr0 htr' hlf0 hlf' hc0 hc' heq
   omega
 
-/-- Deterministic compression blocks spent per HT layer (`867327` for `l = 0,1`, `684543` for `l = 2`,
-    `388607` for `l = 3`). -/
+/-- Deterministic compression blocks spent per HT layer (`987135` for `l = 0,1`, `674303` for `l = 2`,
+    `347391` for `l = 3`). -/
 private def htLayerBlocks (l : Nat) : Nat :=
-  if l < 2 then 867327 else if l = 2 then 684543 else 388607
+  if l < 2 then 987135 else if l = 2 then 674303 else 347391
 
 private theorem htLayerBlocks_eq {l : Nat} (hl : l < D_LAYERS) :
     2 ^ htHeight l * htLeafBlocks l + (2 ^ htHeight l - 1) = htLayerBlocks l := by
@@ -2005,9 +2005,9 @@ private def htFixedBlocks : Nat → Nat
   | 0 => 0
   | rem + 1 => htLayerBlocks (D_LAYERS - (rem + 1)) + htFixedBlocks rem
 
-private theorem htFixedBlocks_4 : htFixedBlocks D_LAYERS = 2807804 := by decide
+private theorem htFixedBlocks_4 : htFixedBlocks D_LAYERS = 2995964 := by decide
 
-private theorem one_le_fts_factor : (1 : ENNReal) ≤ (71 : ENNReal) / 50 :=
+private theorem one_le_fts_factor : (1 : ENNReal) ≤ (61 : ENNReal) / 50 :=
   (ENNReal.le_div_iff_mul_le (Or.inl (by norm_num)) (Or.inl (by norm_num))).mpr (by norm_num)
 
 private theorem V_signHtLoop (skSeed : BitVec 128) :
@@ -2160,15 +2160,15 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
                     ctrsHt := fun l => ctrsHt.getD l.val 0
                   }
                   pure (some (encodeSig p))) x.2 ≤
-        ((71 : ENNReal) / 50) * (zSign ^ 3309115 * htFacProd D_LAYERS) := by
+        ((61 : ENNReal) / 50) * (zSign ^ 3511611 * htFacProd D_LAYERS) := by
     intro x hx
     set r := x.1.extractLsb' 0 128
     have hfreshTag : ∀ q, queryTag q ≠ TAG_PRF_MSG → x.2 q = none := by
       intro q hne
       exact roRun_preserves_fresh hprfOnly hne ∅ rfl x hx
     have hftsV : V zSign (searchLoop (fun c => wireHMsg c r msg) decodeHMsg M_FTS 0) x.2 ≤
-        (71 : ENNReal) / 50 := by
-      apply V_searchLoop zSign (71 / 50) 1 one_le_zSign one_le_fts_factor
+        (61 : ENNReal) / 50 := by
+      apply V_searchLoop zSign (61 / 50) 1 one_le_zSign one_le_fts_factor
         (fun c => wireHMsg c r msg) decodeHMsg M_FTS
         (fun c _ => blocks_wireHMsg c r msg)
         (fun s1 s2 hs1 hs2 heq =>
@@ -2181,7 +2181,7 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
         (searchLoop (fun c => wireHMsg c r msg) decodeHMsg M_FTS 0) :=
       onlyQueries_searchLoop (fun c => wireHMsg c r msg) decodeHMsg
         (fun c => queryTag_wireHMsg c r msg) M_FTS 0
-    refine le_trans (V_bind_le zSign _ _ x.2 (zSign ^ 3309115 * htFacProd D_LAYERS) ?_)
+    refine le_trans (V_bind_le zSign _ _ x.2 (zSign ^ 3511611 * htFacProd D_LAYERS) ?_)
       (mul_le_mul' hftsV le_rfl)
     intro y hy
     cases hy1 : y.1 with
@@ -2201,7 +2201,7 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
         exact (compBlocks_bgsSignFtsM h (skSeedOf sk) gd).le
       have hbgsOnly : OnlyQueries (fun q => queryTag q < 2) (bgsSignFtsM (skSeedOf sk) gd) :=
         onlyQueries_bgsSignFtsM (skSeedOf sk) gd
-      refine le_trans (V_bind_le zSign _ _ y.2 (zSign ^ 2807804 * htFacProd D_LAYERS) ?_) ?_
+      refine le_trans (V_bind_le zSign _ _ y.2 (zSign ^ 2995964 * htFacProd D_LAYERS) ?_) ?_
       · intro w hw
         rcases w with ⟨⟨forestRoot, ftsSigNodes⟩, c3⟩
         have hfresh3 : ∀ q, queryTag q = TAG_H_WOTS → c3 q = none := by
@@ -2215,25 +2215,25 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
         rw [htFixedBlocks_4] at hhtV
         exact hhtV
       · calc V zSign (bgsSignFtsM (skSeedOf sk) gd) y.2 *
-                (zSign ^ 2807804 * htFacProd D_LAYERS)
-              ≤ zSign ^ BGS_GRAPH_BLOCKS * (zSign ^ 2807804 * htFacProd D_LAYERS) :=
+                (zSign ^ 2995964 * htFacProd D_LAYERS)
+              ≤ zSign ^ BGS_GRAPH_BLOCKS * (zSign ^ 2995964 * htFacProd D_LAYERS) :=
                 mul_le_mul' hbgsV le_rfl
-            _ = zSign ^ 3309115 * htFacProd D_LAYERS := by
-                have hsum : BGS_GRAPH_BLOCKS + 2807804 = 3309115 := by unfold BGS_GRAPH_BLOCKS; norm_num
+            _ = zSign ^ 3511611 * htFacProd D_LAYERS := by
+                have hsum : BGS_GRAPH_BLOCKS + 2995964 = 3511611 := by unfold BGS_GRAPH_BLOCKS; norm_num
                 rw [← mul_assoc, ← pow_add, hsum]
   refine le_trans (V_bind_le zSign _ _ ∅ _ hcont1) ?_
   calc V zSign (hQuery (wirePrfMsg (skPrfOf sk) msg)) ∅ *
-        (((71 : ENNReal) / 50) * (zSign ^ 3309115 * htFacProd D_LAYERS))
-      ≤ zSign ^ 1 * (((71 : ENNReal) / 50) * (zSign ^ 3309115 * htFacProd D_LAYERS)) :=
+        (((61 : ENNReal) / 50) * (zSign ^ 3511611 * htFacProd D_LAYERS))
+      ≤ zSign ^ 1 * (((61 : ENNReal) / 50) * (zSign ^ 3511611 * htFacProd D_LAYERS)) :=
         mul_le_mul' hprfV le_rfl
-    _ = zSign ^ SIGN_FIXED_BLOCKS * ((71 / 50 : ENNReal) * htFacProd D_LAYERS) := by
-        have hsum : 1 + 3309115 = SIGN_FIXED_BLOCKS := by unfold SIGN_FIXED_BLOCKS; norm_num
+    _ = zSign ^ SIGN_FIXED_BLOCKS * ((61 / 50 : ENNReal) * htFacProd D_LAYERS) := by
+        have hsum : 1 + 3511611 = SIGN_FIXED_BLOCKS := by unfold SIGN_FIXED_BLOCKS; norm_num
         rw [← hsum, pow_add]; ac_rfl
-    _ ≤ ((2 : ENNReal) ^ 14 * (9 / 8 : ENNReal)) * ((71 / 50 : ENNReal) * htFacProd D_LAYERS) :=
+    _ ≤ ((2 : ENNReal) ^ 15 * (101 / 100 : ENNReal)) * ((61 / 50 : ENNReal) * htFacProd D_LAYERS) :=
         mul_le_mul' zSign_fixed_le le_rfl
-    _ = (2 : ENNReal) ^ 14 * ((9 / 8 : ENNReal) * ((71 / 50 : ENNReal) * htFacProd D_LAYERS)) := by
+    _ = (2 : ENNReal) ^ 15 * ((101 / 100 : ENNReal) * ((61 / 50 : ENNReal) * htFacProd D_LAYERS)) := by
         rw [mul_assoc]
-    _ ≤ (2 : ENNReal) ^ 14 * (2 : ENNReal) ^ 2 := mul_le_mul' le_rfl mgf_factors_le
+    _ ≤ (2 : ENNReal) ^ 15 * (2 : ENNReal) ^ 1 := mul_le_mul' le_rfl mgf_factors_le
     _ = (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER := by
         rw [← pow_add]; rfl
 

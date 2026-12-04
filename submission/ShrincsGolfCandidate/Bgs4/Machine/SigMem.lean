@@ -4,12 +4,12 @@ import ShrincsGolfCandidate.Bgs4.Machine.Base
 /-!
 # Signature Memory ↔ `ParsedSig` / `encodeSig` / `decodeSig` Bridges (`Bgs4-S1`, `S = 2,998 B`)
 
-Zero-`sorry` bridges between RV64IM signature memory at `LAYOUT_SIG = 80` (`S_BYTES = 2998`) and
+Zero-`sorry` bridges between RV64IM signature memory at `LAYOUT_SIG = 80` (`S_BYTES = 2982`) and
 `Scheme.{ParsedSig, encodeSig, decodeSig}`:
 1. `sigNodeAt_of_sigBytes`: `decodeSig sig = some p` ⇒ `SigNodeAt s k.val (p.nodes k)` for all `184` nodes.
 2. `sigR_of_sigBytes`: `decodeSig sig = some p` ⇒ words `LAYOUT_SIG` and `LAYOUT_SIG + 8` hold `p.r`.
 3. `sigCtrBytes_of_sigBytes` & `sigCtrFields_of_decodeSig`: connects the 15 packed counter bytes at
-   `LAYOUT_SIG + OFF_CTR` (`2983..2997`) to `unpackCtrs_spec`'s `v120 : BitVec 120` and `ParsedSig`.
+   `LAYOUT_SIG + OFF_CTR` (`2967..2997`) to `unpackCtrs_spec`'s `v120 : BitVec 120` and `ParsedSig`.
 4. `readBuffer_eq_encodeSig` & `readBuffer_eq_encodeSig_packed`: reconstructs `encodeSig p` from
    `R` words, `SigNodeAt` for all `184` nodes, and the 15 packed counter bytes (`packCtrs_spec`).
 -/
@@ -27,6 +27,12 @@ open ShrincsGolfCandidate.Bgs4.Machine.Base
 
 /-- From signature bytes in memory and `decodeSig sig = some p`, every node `k : Fin 184` satisfies
     `SigNodeAt s k.val (p.nodes k)`. -/
+theorem pad_false_of_decode {sig : Bytes S_BYTES} {p : ParsedSig} (h : decodeSig sig = some p) :
+    sig.getLsbD 23735 = false := by
+  cases hs : sig.getLsbD 23735 with
+  | false => rfl
+  | true => simp [decodeSig,hs] at h
+
 theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : ParsedSig)
     (hbytes : ∀ i < S_BYTES, s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + i)) = sig.extractLsb' (8 * i) 8)
     (hdec : decodeSig sig = some p) (k : Fin TOTAL_NODES) :
@@ -38,7 +44,9 @@ theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : Pars
     have hadd : BitVec.ofNat 64 LAYOUT_SIG + BitVec.ofNat 64 i = BitVec.ofNat 64 (LAYOUT_SIG + i) := by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
     rw [hadd]; exact hbytes i hi
+  have clearInput := pad_false_of_decode hdec
   unfold decodeSig at hdec
+  simp only [clearInput, Bool.false_eq_true, ↓reduceIte] at hdec
   injection hdec with hp
   subst hp
   have hk := k.isLt
@@ -95,7 +103,9 @@ theorem sigR_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : ParsedSig
     have hadd : BitVec.ofNat 64 LAYOUT_SIG + BitVec.ofNat 64 i = BitVec.ofNat 64 (LAYOUT_SIG + i) := by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
     rw [hadd]; exact hbytes i hi
+  have clearInput := pad_false_of_decode hdec
   unfold decodeSig at hdec
+  simp only [clearInput, Bool.false_eq_true, ↓reduceIte] at hdec
   injection hdec with hp
   subst hp
   have hm0 := getMem_of_getByte s (BitVec.ofNat 64 LAYOUT_SIG) sig hbase_al
@@ -136,7 +146,9 @@ theorem sigCtrFields_of_decodeSig (sig : Bytes S_BYTES) (p : ParsedSig)
     (v120.extractLsb' 49 23).zeroExtend 64 = BitVec.ofNat 64 (p.ctrsHt ⟨1, by decide⟩).toNat ∧
     (v120.extractLsb' 72 24).zeroExtend 64 = BitVec.ofNat 64 (p.ctrsHt ⟨2, by decide⟩).toNat ∧
     (v120.extractLsb' 96 24).zeroExtend 64 = BitVec.ofNat 64 (p.ctrsHt ⟨3, by decide⟩).toNat := by
+  have clearInput := pad_false_of_decode hdec
   unfold decodeSig at hdec
+  simp only [clearInput, Bool.false_eq_true, ↓reduceIte] at hdec
   injection hdec with hp
   subst hp
   dsimp only
@@ -151,23 +163,23 @@ theorem sigCtrFields_of_decodeSig (sig : Bytes S_BYTES) (p : ParsedSig)
     have hlt24 : x.toNat < 2 ^ 24 := lt_trans x.isLt (by decide)
     have hlt64 : x.toNat < 2 ^ 64 := lt_trans x.isLt (by decide)
     rw [Nat.mod_eq_of_lt hlt24, Nat.mod_eq_of_lt hlt64]
-  have heq0 : (sig.extractLsb' (8 * OFF_CTR) 120).extractLsb' 0 26 = sig.extractLsb' 23864 26 := by
+  have heq0 : (sig.extractLsb' (8 * OFF_CTR) 120).extractLsb' 0 26 = sig.extractLsb' 23736 26 := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and,
       show 0 + i < 120 by omega]; congr 1; unfold OFF_CTR; omega
-  have heq1 : (sig.extractLsb' (8 * OFF_CTR) 120).extractLsb' 26 23 = sig.extractLsb' 23890 23 := by
+  have heq1 : (sig.extractLsb' (8 * OFF_CTR) 120).extractLsb' 26 23 = sig.extractLsb' 23762 23 := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and,
       show 26 + i < 120 by omega]; congr 1; unfold OFF_CTR; omega
-  have heq2 : (sig.extractLsb' (8 * OFF_CTR) 120).extractLsb' 49 23 = sig.extractLsb' 23913 23 := by
+  have heq2 : (sig.extractLsb' (8 * OFF_CTR) 120).extractLsb' 49 23 = sig.extractLsb' 23785 23 := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and,
       show 49 + i < 120 by omega]; congr 1; unfold OFF_CTR; omega
-  have heq3 : (sig.extractLsb' (8 * OFF_CTR) 120).extractLsb' 72 24 = sig.extractLsb' 23936 24 := by
+  have heq3 : (sig.extractLsb' (8 * OFF_CTR) 120).extractLsb' 72 24 = sig.extractLsb' 23808 24 := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and,
       show 72 + i < 120 by omega]; congr 1; unfold OFF_CTR; omega
-  have heq4 : (sig.extractLsb' (8 * OFF_CTR) 120).extractLsb' 96 24 = sig.extractLsb' 23960 24 := by
+  have heq4 : (sig.extractLsb' (8 * OFF_CTR) 120).extractLsb' 96 24 = sig.extractLsb' 23832 24 := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and,
       show 96 + i < 120 by omega]; congr 1; unfold OFF_CTR; omega
@@ -181,6 +193,7 @@ theorem sigCtrFields_of_decodeSig (sig : Bytes S_BYTES) (p : ParsedSig)
 /-- Reconstruct `encodeSig p` from signature memory holding `p.r`, all `184` nodes (`SigNodeAt`),
     and any `v120 : BitVec 120` whose 5 bitfields match `p`'s counters. -/
 theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig) (v120 : BitVec 120)
+    (hpad : (s.getByte 3046#64).getLsbD 7 = false)
     (hr0 : s.getMem (BitVec.ofNat 64 LAYOUT_SIG) = p.r.extractLsb' 0 64)
     (hr1 : s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + 8)) = p.r.extractLsb' 64 64)
     (hnodes : ∀ k : Fin TOTAL_NODES, SigNodeAt s k.val (p.nodes k))
@@ -219,7 +232,7 @@ theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig) (v120 : BitVe
       rw [hgw, hr1, BitVec.getLsbD_extractLsb']
       simp [show (i / 8 - 8) * 8 + i % 8 < 64 by omega, show 64 + ((i / 8 - 8) * 8 + i % 8) = i by omega]
   · rw [if_neg hc1]
-    by_cases hc2 : i < 23680
+    by_cases hc2 : i < 23552
     · rw [if_pos hc2]; dsimp only
       set k := (i - 128) / 128
       set b := (i - 128) % 128
@@ -241,46 +254,48 @@ theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig) (v120 : BitVe
         simp [nodeLo1, nodeLo, show (b - 64) / 8 * 8 + i % 8 < 64 by omega,
           show 64 + ((b - 64) / 8 * 8 + i % 8) = b by omega, show b < 128 by omega]
     · rw [if_neg hc2]
-      by_cases hc3 : i < 23864
+      by_cases hc3 : i < 23736
       · rw [if_pos hc3]; dsimp only
-        set k := i - 23680
-        have hk : k < TOTAL_NODES := by unfold TOTAL_NODES; omega
-        rw [dif_pos hk]
-        obtain ⟨_, _, hhi⟩ := hnodes ⟨k, hk⟩
-        have ha : LAYOUT_SIG + i / 8 = LAYOUT_SIG + OFF_HI + k / 8 := by unfold OFF_HI; omega
-        have hm : i % 8 = k % 8 := by omega
-        rw [ha, hm]; exact hhi
+        by_cases last : i = 23735
+        · subst i; exact hpad
+        · set k := i - 23552
+          have hk : k < TOTAL_NODES := by unfold TOTAL_NODES; omega
+          rw [dif_pos hk]
+          obtain ⟨_, _, hhi⟩ := hnodes ⟨k, hk⟩
+          have ha : LAYOUT_SIG + i / 8 = LAYOUT_SIG + OFF_HI + k / 8 := by unfold OFF_HI; omega
+          have hm : i % 8 = k % 8 := by omega
+          rw [ha, hm]; exact hhi
       · rw [if_neg hc3]
-        have hi_hi : i < 23984 := by unfold S_BYTES at hi; omega
+        have hi_hi : i < 23856 := by unfold S_BYTES at hi; omega
         have hj : i / 8 - OFF_CTR < 15 := by unfold OFF_CTR; omega
         have ha : LAYOUT_SIG + i / 8 = LAYOUT_SIG + OFF_CTR + (i / 8 - OFF_CTR) := by unfold OFF_CTR; omega
         have hbit : (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + i / 8))).getLsbD (i % 8) =
-            v120.getLsbD (i - 23864) := by
+            v120.getLsbD (i - 23736) := by
           rw [ha, hctrs (i / 8 - OFF_CTR) hj, BitVec.getLsbD_extractLsb']
           have hm8 : i % 8 < 8 := Nat.mod_lt _ (by decide)
           simp only [hm8, decide_true, Bool.true_and]
           exact congrArg v120.getLsbD (by unfold OFF_CTR; omega)
         rw [hbit]
-        by_cases hc4 : i < 23890
-        · rw [if_pos hc4]; exact hf (i - 23864) (by omega)
+        by_cases hc4 : i < 23762
+        · rw [if_pos hc4]; exact hf (i - 23736) (by omega)
         · rw [if_neg hc4]
-          by_cases hc5 : i < 23913
+          by_cases hc5 : i < 23785
           · rw [if_pos hc5]
-            rw [show i - 23864 = 26 + (i - 23890) by omega]
-            exact h0 (i - 23890) (by omega)
+            rw [show i - 23736 = 26 + (i - 23762) by omega]
+            exact h0 (i - 23762) (by omega)
           · rw [if_neg hc5]
-            by_cases hc6 : i < 23936
+            by_cases hc6 : i < 23808
             · rw [if_pos hc6]
-              rw [show i - 23864 = 49 + (i - 23913) by omega]
-              exact h1 (i - 23913) (by omega)
+              rw [show i - 23736 = 49 + (i - 23785) by omega]
+              exact h1 (i - 23785) (by omega)
             · rw [if_neg hc6]
-              by_cases hc7 : i < 23960
+              by_cases hc7 : i < 23832
               · rw [if_pos hc7]
-                rw [show i - 23864 = 72 + (i - 23936) by omega]
-                exact h2 (i - 23936) (by omega)
+                rw [show i - 23736 = 72 + (i - 23808) by omega]
+                exact h2 (i - 23808) (by omega)
               · rw [if_neg hc7, if_pos hi_hi]
-                rw [show i - 23864 = 96 + (i - 23960) by omega]
-                exact h3 (i - 23960) (by omega)
+                rw [show i - 23736 = 96 + (i - 23832) by omega]
+                exact h3 (i - 23832) (by omega)
 
 private theorem testBit_add_mul_pow {a b k i : Nat} (ha : a < 2 ^ k) :
     (a + b * 2 ^ k).testBit i = if i < k then a.testBit i else b.testBit (i - k) := by
@@ -306,6 +321,7 @@ private theorem testBit_add_mul_pow {a b k i : Nat} (ha : a < 2 ^ k) :
     (definitionally equal to `packCtrs120`). -/
 theorem readBuffer_eq_encodeSig_packed (s : MachineState) (p : ParsedSig)
     (hp : Scheme.Encodable p)
+    (hpad : (s.getByte 3046#64).getLsbD 7 = false)
     (hr0 : s.getMem (BitVec.ofNat 64 LAYOUT_SIG) = p.r.extractLsb' 0 64)
     (hr1 : s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + 8)) = p.r.extractLsb' 64 64)
     (hnodes : ∀ k : Fin TOTAL_NODES, SigNodeAt s k.val (p.nodes k))
@@ -338,7 +354,7 @@ theorem readBuffer_eq_encodeSig_packed (s : MachineState) (p : ParsedSig)
     intro i hi
     rw [BitVec.getLsbD, BitVec.toNat_ofNat, Nat.testBit_mod_two_pow]
     simp [hi]
-  apply readBuffer_eq_encodeSig s p (BitVec.ofNat 120 n120) hr0 hr1 hnodes hctrs
+  apply readBuffer_eq_encodeSig s p (BitVec.ofNat 120 n120) hpad hr0 hr1 hnodes hctrs
   · intro i hi
     rw [hbitN i (by omega), hnEq, testBit_add_mul_pow hcF, if_pos hi]; rfl
   · intro i hi

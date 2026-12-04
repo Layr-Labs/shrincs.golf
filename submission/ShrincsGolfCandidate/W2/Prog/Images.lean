@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.W2.Spec.Params
 
 Assembles the three clean-room Wave 2 RV64IM program images into `W2_SUBMISSION`:
 * `.keygen` : `Keygen.keygenImage` (`168` insns = `672 B`, `data = []`)
-* `.sign`   : `Sign.signImage` (`623` insns = `2,492 B`, `data = []`)
+* `.sign`   : `Sign.signImage` (`620` insns = `2,480 B`, `data = []`)
 * `.verify` : `verifyImage` (`402` insns = `1,608 B`, `data = []`)
 * Total algorithm bytes `A = 672 + 2,508 + 1,608 = 4,804 B`
 * Signature size `S = 4,243 B`, `layout = W2_LAYOUT` (`{0, 32, 64, 128}`)
@@ -41,9 +41,9 @@ theorem W2_layout_offsets :
 theorem W2_algorithm_bytes :
     (W2_SUBMISSION.image .keygen).byteSize +
     (W2_SUBMISSION.image .sign).byteSize +
-    (W2_SUBMISSION.image .verify).byteSize = 4772 := by
+    (W2_SUBMISSION.image .verify).byteSize = 4760 := by
   have hk : (W2_SUBMISSION.image .keygen).byteSize = 672 := Keygen.keygenImage_byteSize
-  have hs : (W2_SUBMISSION.image .sign).byteSize = 2492 := Sign.signImage_byteSize
+  have hs : (W2_SUBMISSION.image .sign).byteSize = 2480 := Sign.signImage_byteSize
   have hv : (W2_SUBMISSION.image .verify).byteSize = 1608 := verifyImage_byteSize
   rw [hk, hs, hv]
 

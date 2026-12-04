@@ -496,11 +496,11 @@ theorem exec_signHaltOk {α : Type} (s : MachineState) (fuel : Nat) (k : Executi
     k <$> Riscv.execute signImage (fuel + S_HALT_OK) s =
       pure (k { exit := .success, state := blkSignHaltOk.res.toState s,
                 cycles := C_HALT_OK, compressions := 0 }) := by
-  have hblk := (pathRun_sound cfgNA signImage (pcAt 189) s 10 (pcAt IDX_htDone)
+  have hblk := (pathRun_sound cfgNA signImage (pcAt 186) s 10 (pcAt IDX_htDone)
     stGpS11 blkSignHaltOk.res blkSignHaltOk (by intro _ h; cases h)).1
   rw [stGpS11_toState_eq s (pcAt IDX_htDone) hpc hgp hs11] at hblk
   set st1 := blkSignHaltOk.res.toState s
-  have hf : fetch signImage st1 = some (.base .ECALL) := fetch_sign (i := 189) rfl rfl
+  have hf : fetch signImage st1 = some (.base .ECALL) := fetch_sign (i := 186) rfl rfl
   have ht0 : st1.getReg t0 = 1#64 := rfl
   have ha0 : st1.getReg a0 = 0#64 := rfl
   have hfuel : fuel + S_HALT_OK = (fuel + 1) + blkSignHaltOk.res.steps := by
@@ -519,11 +519,11 @@ theorem exec_signHaltFail {α : Type} (s : MachineState) (fuel : Nat) (k : Execu
     k <$> Riscv.execute signImage (fuel + S_HALT_FAIL) s =
       pure (k { exit := .failure, state := blkSignHaltFail.res.toState s,
                 cycles := C_HALT_FAIL, compressions := 0 }) := by
-  have hblk := (pathRun_sound cfgNA signImage (pcAt 192) s 10 (pcAt IDX_haltFail)
+  have hblk := (pathRun_sound cfgNA signImage (pcAt 189) s 10 (pcAt IDX_haltFail)
     stGpS11 blkSignHaltFail.res blkSignHaltFail (by intro _ h; cases h)).1
   rw [stGpS11_toState_eq s (pcAt IDX_haltFail) hpc hgp hs11] at hblk
   set st1 := blkSignHaltFail.res.toState s
-  have hf : fetch signImage st1 = some (.base .ECALL) := fetch_sign (i := 192) rfl rfl
+  have hf : fetch signImage st1 = some (.base .ECALL) := fetch_sign (i := 189) rfl rfl
   have ht0 : st1.getReg t0 = 1#64 := rfl
   have ha0 : st1.getReg a0 ≠ 0#64 := by
     have h1 : st1.getReg a0 = 1#64 := rfl
@@ -720,10 +720,10 @@ theorem exec_powGrindLoop {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toN
     intro ctr s fuel k cont hsum hpc hgp hs11 hs0 hs1 _ _ _ _ _ _ _ _ hcont
     have hctr : ctr = T_POW := by omega
     subst hctr
-    have hf_beq : fetch signImage s = some (.base (.BEQ s0 s1 0x210#13)) := fetch_sign (i := 58) hpc rfl
+    have hf_beq : fetch signImage s = some (.base (.BEQ s0 s1 0x204#13)) := fetch_sign (i := 58) hpc rfl
     have hbeq : Steps signImage s 1 1 (s.setPC (pcAt IDX_haltFail)) :=
       (step_beq_taken hf_beq (by rw [hs0, hs1])).of_state_eq
-        (by rw [hpc, show pcAt IDX_powLoop + signExtend13 0x210#13 = pcAt IDX_haltFail by decide])
+        (by rw [hpc, show pcAt IDX_powLoop + signExtend13 0x204#13 = pcAt IDX_haltFail by decide])
     have hfuel : fuel + S_POW_LOOP_MAX 0 = fuel + 1 := by simp [S_POW_LOOP_MAX]
     rw [hfuel, map_execute_steps hbeq]
     simp only [powGrindLoop, pure_bind]
@@ -735,7 +735,7 @@ theorem exec_powGrindLoop {α : Type} (msg : Message) (r : Bytes 17) (hr : r.toN
     intro ctr s fuel k cont hsum hpc hgp hs11 hs0 hs1 hs2 hw0 hw2 hw3 hm1 hm2 hm3 hm4 hcont
     have hTpow : T_POW = 41026688 := rfl
     have hctr_lt : ctr < T_POW := by omega
-    have hf_beq : fetch signImage s = some (.base (.BEQ s0 s1 0x210#13)) := fetch_sign (i := 58) hpc rfl
+    have hf_beq : fetch signImage s = some (.base (.BEQ s0 s1 0x204#13)) := fetch_sign (i := 58) hpc rfl
     have hne : s.getReg s0 ≠ s.getReg s1 := by
       rw [hs0, hs1]; intro heq; have ht := congrArg BitVec.toNat heq
       simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : ctr < 2 ^ 64),

@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.W2.Sec.Coupling
 
 /-!
-# Wave 2 (`S = 4,228 B`) Adaptive Strong-EUF-CMA Security Proof
+# Wave 2 (`S = 4,227 B`) Adaptive Strong-EUF-CMA Security Proof
 
 Exports the final security theorems for the clean-room Wave 2 SPHINCS+C / FORS+C / WOTS+C
 scheme on the trusted counted game (`ShrincsGolf.Submission.Security`):

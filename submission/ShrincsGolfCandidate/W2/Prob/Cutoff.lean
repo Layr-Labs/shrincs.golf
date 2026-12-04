@@ -6,8 +6,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # Joint Failure-Budget Allocation for Wave 2 Completeness (Astra P0 Catch #2)
 
 Splits `FAILURE = 2^-128` cleanly in half (`≤ 2^-129` each):
-* **`H_msg` PoW (`2^256` messages, `T_POW = 40,400,000`, `p_pow = 150 / 2^24`):**
-  `2^256 · (1 - 150 / 2^24)^40,400,000 ≤ 2^-129`.
+* **`H_msg` PoW (`2^256` messages, `T_POW = 41,026,688`, `p_pow = 149 / 2^24`):**
+  `2^256 · (1 - 149 / 2^24)^41,026,688 ≤ 2^-129`.
 * **5 WOTS+C layers (`|WotsInst| = 2^44 + 2^35 + 2^26 + 2^17 + 2^8 ≤ 2^45`,
   `T_WOTS = 7,000,000`, `p_w ≥ 7 / 400,000`):**
   `2^45 · (1 - 7 / 400,000)^7,000,000 ≤ 2^-129`.
@@ -56,10 +56,10 @@ theorem cutoff_half_generic (k m : ℕ) (p : ℝ) (T : ℕ)
     _ = ((2 : ℝ) ^ k * (2 : ℝ)⁻¹ ^ k) * (2 : ℝ)⁻¹ ^ m := by ring
     _ = (2 : ℝ)⁻¹ ^ m := by rw [inv_pow, mul_inv_cancel₀ (by positivity), one_mul]
 
-/-- Half-budget PoW screen: `2^256 · (1 - 150 / 2^24)^T_POW ≤ 2^-129`. -/
+/-- Half-budget PoW screen: `2^256 · (1 - 149 / 2^24)^T_POW ≤ 2^-129`. -/
 theorem wave2_pow_half_cutoff :
-    (2 : ℝ) ^ (256 : ℕ) * (1 - 150 / 2 ^ 24) ^ T_POW ≤ (2 : ℝ)⁻¹ ^ (129 : ℕ) :=
-  cutoff_half_generic 256 129 (150 / 2 ^ 24) T_POW (by norm_num) (by unfold T_POW; norm_num)
+    (2 : ℝ) ^ (256 : ℕ) * (1 - 149 / 2 ^ 24) ^ T_POW ≤ (2 : ℝ)⁻¹ ^ (129 : ℕ) :=
+  cutoff_half_generic 256 129 (149 / 2 ^ 24) T_POW (by norm_num) (by unfold T_POW; norm_num)
 
 /-- Half-budget WOTS+C screen: `2^45 · (1 - 7 / 400000)^T_WOTS ≤ 2^-129`. -/
 theorem wave2_wots_half_cutoff :
@@ -89,7 +89,7 @@ theorem cutoff_ennreal_of_real {k m T : ℕ} {p : ℝ} {q : ℝ≥0∞}
 /-- **Joint Wave 2 completeness cutoff in `ℝ≥0∞`:**
 `2^256 · q_pow^T_POW + WOTS_INST_COUNT · q_wots^T_WOTS ≤ FAILURE` (`= 1 / 2^128`). -/
 theorem wave2_joint_cutoff_ennreal {q_pow q_wots : ℝ≥0∞}
-    (hq_pow : q_pow ≤ ENNReal.ofReal (1 - 150 / 2 ^ 24))
+    (hq_pow : q_pow ≤ ENNReal.ofReal (1 - 149 / 2 ^ 24))
     (hq_wots : q_wots ≤ ENNReal.ofReal (1 - 7 / 400000)) :
     (2 : ℝ≥0∞) ^ (256 : ℕ) * q_pow ^ T_POW + (WOTS_INST_COUNT : ℝ≥0∞) * q_wots ^ T_WOTS ≤
       FAILURE := by

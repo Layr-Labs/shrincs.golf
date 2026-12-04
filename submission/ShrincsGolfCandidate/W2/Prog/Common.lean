@@ -14,14 +14,14 @@ They are shared by Verify and available for reuse in Keygen and Sign.
    Clobbers `{a0, a1, a2, t0, t1, t2, t3, t4}`.
    Cycles: `2` if `steps = 0`, else `19 + 142 * steps`.
 
-2. `procXmssClimb` (52 insns / 208 B):
+2. `procXmssClimb` (48 insns / 192 B):
    Climbs `a0` XMSS auth-path levels from `CUR_NODE` using `a1 = hdrW0`
    (`TAG_XMSS_NODE || layer<<8 || treeIdx<<16`), `a2 = leafIdx`, and unaligned `a3 = authPtr`,
    updating `CUR_NODE` to the recovered root.
    Clobbers `{a0, a1, a2, a4, t0, t1, t2, t3, t4, t5, t6}`.
    Cycles: `2` if `rem = 0`, else `≤ 9 + 254 * rem`.
 
-3. `procForsClimb` (54 insns / 216 B):
+3. `procForsClimb` (50 insns / 200 B):
    Climbs `a0` FORS auth-path levels from `CUR_NODE` using `a1 = hdrW0`
    (`TAG_FORS_NODE || 0<<8 || pos<<16`), `a2 = leafIdx`, unaligned `a3 = authPtr`,
    and `a5 = forsTree`, updating `CUR_NODE` to the recovered tree root.
@@ -70,9 +70,9 @@ def procWotsChain : List (BitVec 32) :=
     sd   gp t4 0x1A8#12,        -- 30 (+120)
     ret ]                       -- 31 (+124)
 
-/-- `procXmssClimb` (52 insns / 208 B): bottom-to-top XMSS auth-path climb on `CUR_NODE`. -/
+/-- `procXmssClimb` (48 insns / 192 B): bottom-to-top XMSS auth-path climb on `CUR_NODE`. -/
 def procXmssClimb : List (BitVec 32) :=
-  [ beq  a0 zero 204#13,        -- 0  (+0):   if rem == 0, jump to ret (insn 51 = +204)
+  [ beq  a0 zero 188#13,        -- 0  (+0):   if rem == 0, jump to ret (insn 47 = +188)
     mv   t1 a0,                 -- 1  (+4):   t1 := rem
     sd   gp a1 0#12,            -- 2  (+8):   HASH_IN[0] := hdrW0
     sd   gp zero 48#12,         -- 3  (+12):  zero HASH_IN[48..64)
@@ -111,19 +111,15 @@ def procXmssClimb : List (BitVec 32) :=
     sd   gp t6 32#12,           -- 36 (+144)
     ld   t6 gp 0x1A8#12,        -- 37 (+148)
     sd   gp t6 40#12 ] ++       -- 38 (+152)
-  hashScratch 0#12 64#12 0x180#12 ++ -- 39..43 (+156..+172)
-  [ ld   t6 gp 0x180#12,        -- 44 (+176): copy HASH_OUT[0..16) -> CUR_NODE
-    sd   gp t6 0x1A0#12,        -- 45 (+180)
-    ld   t6 gp 0x188#12,        -- 46 (+184)
-    sd   gp t6 0x1A8#12,        -- 47 (+188)
-    addi t2 t2 1#12,            -- 48 (+192): height += 1
-    addi t1 t1 0xFFF#12,        -- 49 (+196): rem -= 1
-    bne  t1 zero 0x1F58#13,     -- 50 (+200): branch -168 -> +32 (insn 8)
-    ret ]                       -- 51 (+204)
+  hashScratch 0#12 64#12 0x1A0#12 ++ -- 39..43 (+156..+172): HASH -> CUR_NODE (32 B)
+  [ addi t2 t2 1#12,            -- 44 (+176): height += 1
+    addi t1 t1 0xFFF#12,        -- 45 (+180): rem -= 1
+    bne  t1 zero 0x1F68#13,     -- 46 (+184): branch -152 -> +32 (insn 8)
+    ret ]                       -- 47 (+188)
 
-/-- `procForsClimb` (54 insns / 216 B): bottom-to-top FORS auth-path climb on `CUR_NODE`. -/
+/-- `procForsClimb` (50 insns / 200 B): bottom-to-top FORS auth-path climb on `CUR_NODE`. -/
 def procForsClimb : List (BitVec 32) :=
-  [ beq  a0 zero 212#13,        -- 0  (+0):   if rem == 0, jump to ret (insn 53 = +212)
+  [ beq  a0 zero 196#13,        -- 0  (+0):   if rem == 0, jump to ret (insn 49 = +196)
     mv   t1 a0,                 -- 1  (+4):   t1 := rem
     sd   gp a1 0#12,            -- 2  (+8):   HASH_IN[0] := hdrW0
     sd   gp zero 48#12,         -- 3  (+12):  zero HASH_IN[48..64)
@@ -164,15 +160,11 @@ def procForsClimb : List (BitVec 32) :=
     sd   gp t6 32#12,           -- 38 (+152)
     ld   t6 gp 0x1A8#12,        -- 39 (+156)
     sd   gp t6 40#12 ] ++       -- 40 (+160)
-  hashScratch 0#12 64#12 0x180#12 ++ -- 41..45 (+164..+180)
-  [ ld   t6 gp 0x180#12,        -- 46 (+184): copy HASH_OUT[0..16) -> CUR_NODE
-    sd   gp t6 0x1A0#12,        -- 47 (+188)
-    ld   t6 gp 0x188#12,        -- 48 (+192)
-    sd   gp t6 0x1A8#12,        -- 49 (+196)
-    addi t2 t2 1#12,            -- 50 (+200): height += 1
-    addi t1 t1 0xFFF#12,        -- 51 (+204): rem -= 1
-    bne  t1 zero 0x1F50#13,     -- 52 (+208): branch -176 -> +32 (insn 8)
-    ret ]                       -- 53 (+212)
+  hashScratch 0#12 64#12 0x1A0#12 ++ -- 41..45 (+164..+180): HASH -> CUR_NODE (32 B)
+  [ addi t2 t2 1#12,            -- 46 (+184): height += 1
+    addi t1 t1 0xFFF#12,        -- 47 (+188): rem -= 1
+    bne  t1 zero 0x1F60#13,     -- 48 (+192): branch -160 -> +32 (insn 8)
+    ret ]                       -- 49 (+196)
 
 /-- `procWotsDigestUnpack` (30 insns / 120 B): check `wotsDigestGood` on `HASH_OUT`
 and unpack the 20 6-bit digits into `WOTS_DIGITS` (`0x400(gp)`). -/
@@ -209,8 +201,8 @@ def procWotsDigestUnpack : List (BitVec 32) :=
     ret ]                       -- 29 (+116)
 
 theorem procWotsChain_length : procWotsChain.length = 32 := rfl
-theorem procXmssClimb_length : procXmssClimb.length = 52 := rfl
-theorem procForsClimb_length : procForsClimb.length = 54 := rfl
+theorem procXmssClimb_length : procXmssClimb.length = 48 := rfl
+theorem procForsClimb_length : procForsClimb.length = 50 := rfl
 theorem procWotsDigestUnpack_length : procWotsDigestUnpack.length = 30 := rfl
 
 end ShrincsGolfCandidate.W2.Prog

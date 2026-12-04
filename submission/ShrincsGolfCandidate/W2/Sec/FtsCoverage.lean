@@ -1,13 +1,13 @@
 import ShrincsGolfCandidate.W2.Sec.Occupancy
 
 /-!
-# Wave 2 FORS (`6` trees of height `14`, `2` trees of height `13`) + PoW (`150 / 2^24`) Coverage Rate
+# Wave 2 FORS (`6` trees of height `14`, `2` trees of height `13`) + PoW (`149 / 2^24`) Coverage Rate
 
 The digest still carries eight 14-bit slices. Trees `0..5` open leaf `slice`, trees `6, 7`
 open leaf `slice / 2` (`leafKey`). Proves that for any fixed signing tape
 `t : List (Pos × ForsIdx)` and any bijective bit-field extraction
 `BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 76`, the probability that a fresh uniform
-256-bit `H_msg` output passes PoW (`< 150`) and has all 8 opened FORS leaves covered by `t`
+256-bit `H_msg` output passes PoW (`< 149`) and has all 8 opened FORS leaves covered by `t`
 is at most `Occupancy.density (t.map Prod.fst)`: at a position visited `v` times at most
 `v` leaves per tree are revealed, i.e. at most `v` slices in a tall tree and `2 v` slices in a
 short tree, hence at most `4 v^8` slice vectors.
@@ -29,8 +29,8 @@ abbrev DigestRow := Pos × ForsIdx
 /-- Full signing digest tape. -/
 abbrev DigestTape := List DigestRow
 
-/-- PoW predicate: 24-bit field `< 150` (acceptance probability `150 / 2^24`). -/
-def powOk (x : BitVec 24) : Bool := decide (x.toNat < 150)
+/-- PoW predicate: 24-bit field `< 149` (acceptance probability `149 / 2^24`). -/
+def powOk (x : BitVec 24) : Bool := decide (x.toNat < 149)
 
 /-- Number of low slice bits ignored by tree `j`: `0` for the six height-14 trees, `1` for the
 two height-13 trees (`j = 6, 7`). -/
@@ -176,9 +176,9 @@ theorem card_revealedLeaves_le_visits (t : DigestTape) (pos : Pos) (j : Fin 8) :
   exact h1.trans_eq (filter_length_eq_visits t pos)
 
 private theorem card_powOk :
-    (Finset.univ.filter (fun x : BitVec 24 => powOk x = true)).card = 150 := by
+    (Finset.univ.filter (fun x : BitVec 24 => powOk x = true)).card = 149 := by
   have hbij : Finset.univ.filter (fun x : BitVec 24 => powOk x = true) =
-      (Finset.range 150).image (fun n => BitVec.ofNat 24 n) := by
+      (Finset.range 149).image (fun n => BitVec.ofNat 24 n) := by
     ext x
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, powOk, decide_eq_true_eq,
       Finset.mem_image, Finset.mem_range]
@@ -190,7 +190,7 @@ private theorem card_powOk :
       rw [BitVec.toNat_ofNat]
       exact (Nat.mod_eq_of_lt (by omega : n < 2 ^ 24)).symm ▸ hn
   rw [hbij, Finset.card_image_of_injOn]
-  · exact Finset.card_range 150
+  · exact Finset.card_range 149
   · intro a ha b hb hab
     simp only [Finset.mem_coe, Finset.mem_range] at ha hb
     have h := congrArg BitVec.toNat hab
@@ -199,7 +199,7 @@ private theorem card_powOk :
 
 theorem prob_powOk :
     Pr[fun x : BitVec 24 => powOk x = true | ($ᵗ BitVec 24 : ProbComp (BitVec 24))] =
-      (150 : ENNReal) / (2 : ENNReal) ^ 24 := by
+      (149 : ENNReal) / (2 : ENNReal) ^ 24 := by
   rw [probEvent_eq_tsum_ite, tsum_fintype]
   have hterm : ∀ x : BitVec 24,
       (if powOk x = true then Pr[= x | ($ᵗ BitVec 24 : ProbComp (BitVec 24))] else 0) =
@@ -296,29 +296,29 @@ theorem fors_coverage_rate_le
       _ ≤ ∑ pos ∈ (Finset.univ : Finset Pos), 4 * (visits (t.map Prod.fst) pos) ^ 8 :=
             Finset.sum_le_sum fun pos _ => card_covered_at_pos t pos
       _ = 4 * sumPow8 (t.map Prod.fst) := by rw [← Finset.mul_sum]; rfl
-  have hcard_P : (Finset.univ.filter P).card ≤ 150 * sumPow8 (t.map Prod.fst) * 2 ^ 78 := by
+  have hcard_P : (Finset.univ.filter P).card ≤ 149 * sumPow8 (t.map Prod.fst) * 2 ^ 78 := by
     calc (Finset.univ.filter P).card
         ≤ box.card := hcard_le
       _ = goodPow.card * (goodPairs.card * (Finset.univ : Finset (BitVec 76)).card) := by
             simp only [box, Finset.card_product]
-      _ = 150 * (goodPairs.card * 2 ^ 76) := by
+      _ = 149 * (goodPairs.card * 2 ^ 76) := by
             rw [card_powOk, Finset.card_univ, card_bitvec_eq]
-      _ ≤ 150 * ((4 * sumPow8 (t.map Prod.fst)) * 2 ^ 76) :=
+      _ ≤ 149 * ((4 * sumPow8 (t.map Prod.fst)) * 2 ^ 76) :=
             Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ hcard_pairs)
-      _ = 150 * sumPow8 (t.map Prod.fst) * 2 ^ 78 := by ring
+      _ = 149 * sumPow8 (t.map Prod.fst) * 2 ^ 78 := by ring
   have hcast : ((Finset.univ.filter P).card : ENNReal) ≤
-      (150 : ENNReal) * (sumPow8 (t.map Prod.fst) : ENNReal) * (2 : ENNReal) ^ 78 := by
+      (149 : ENNReal) * (sumPow8 (t.map Prod.fst) : ENNReal) * (2 : ENNReal) ^ 78 := by
     have h := Nat.cast_le (α := ENNReal).mpr hcard_P
     simpa only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using h
   calc ((Finset.univ.filter P).card : ENNReal) * ((2 : ENNReal) ^ 256)⁻¹
-      ≤ ((150 : ENNReal) * (sumPow8 (t.map Prod.fst) : ENNReal) * (2 : ENNReal) ^ 78) *
+      ≤ ((149 : ENNReal) * (sumPow8 (t.map Prod.fst) : ENNReal) * (2 : ENNReal) ^ 78) *
           ((2 : ENNReal) ^ 256)⁻¹ := mul_le_mul' hcast le_rfl
-    _ = (sumPow8 (t.map Prod.fst) : ENNReal) * (150 : ENNReal) *
+    _ = (sumPow8 (t.map Prod.fst) : ENNReal) * (149 : ENNReal) *
           (((2 : ENNReal) ^ 78 * ((2 : ENNReal) ^ 78)⁻¹) * ((2 : ENNReal) ^ 178)⁻¹) := by
           rw [show (256 : Nat) = 78 + 178 by rfl, pow_add,
             ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by finiteness))]
           ring
-    _ = (sumPow8 (t.map Prod.fst) : ENNReal) * (150 : ENNReal) / (2 : ENNReal) ^ 178 := by
+    _ = (sumPow8 (t.map Prod.fst) : ENNReal) * (149 : ENNReal) / (2 : ENNReal) ^ 178 := by
           rw [ENNReal.mul_inv_cancel (by positivity) (by finiteness), one_mul, div_eq_mul_inv]
 
 end ShrincsGolfCandidate.W2.Sec.FtsCoverage

@@ -91,7 +91,7 @@ theorem zSign_le : zSign ≤ ((1 + 2962 / 10 ^ 9 : ℝ≥0) : ℝ≥0∞) := by
     rw [ENNReal.ofReal_eq_coe_nnreal (by positivity)]; congr 1]
   exact ENNReal.ofReal_le_ofReal z_le_real
 
-noncomputable def G_POW : ℝ≥0∞ := 1 + ((1 / 2 : ℝ≥0) : ℝ≥0∞)
+noncomputable def G_POW : ℝ≥0∞ := 1 + ((51 / 100 : ℝ≥0) : ℝ≥0∞)
 noncomputable def G_WOTS : ℝ≥0∞ := 1 + ((11 / 50 : ℝ≥0) : ℝ≥0∞)
 
 theorem G_POW_ge_one : 1 ≤ G_POW := le_self_add
@@ -100,11 +100,11 @@ theorem G_WOTS_ge_one : 1 ≤ G_WOTS := le_self_add
 theorem wave2_pow_stage_cert :
     goodProb powGood * zSign + badProb powGood * (zSign * G_POW) ≤ G_POW := by
   refine stage_bound_of_cert (goodProb powGood) (badProb powGood) zSign
-    (1 - (150 : ℝ≥0) / 2 ^ 24) (1 + 2962 / 10 ^ 9) (1 / 2)
+    (1 - (149 : ℝ≥0) / 2 ^ 24) (1 + 2962 / 10 ^ 9) (51 / 100)
     (goodProb_add_badProb powGood) badProb_powGood_le_nnreal zSign_le ?_
   rw [← NNReal.coe_le_coe]
   push_cast
-  rw [NNReal.coe_sub (show (150 : ℝ≥0) / 2 ^ 24 ≤ 1 by rw [← NNReal.coe_le_coe]; push_cast; norm_num)]
+  rw [NNReal.coe_sub (show (149 : ℝ≥0) / 2 ^ 24 ≤ 1 by rw [← NNReal.coe_le_coe]; push_cast; norm_num)]
   push_cast
   norm_num
 
@@ -151,7 +151,7 @@ theorem det_factor_le :
 
 /-- **Wave 2A signing budget numeric ceiling:**
 `zSign^SIGN_DET_COMPRESSIONS · G_POW · G_WOTS^5 ≤ 2^16`
-(`2^13 · 7/4 · 3/2 · (61/50)^5 ≈ 58,118 ≤ 65,536`). -/
+(`2^13 · 7/4 · 151/100 · (61/50)^5 ≈ 58,506 ≤ 65,536`). -/
 theorem wave2_sign_budget_numeric :
     zSign ^ SIGN_DET_COMPRESSIONS * G_POW * G_WOTS ^ 5 ≤
       (2 : ℝ≥0∞) ^ COMPRESSION_TAIL_PARAMETER := by
@@ -159,20 +159,20 @@ theorem wave2_sign_budget_numeric :
   have hdet : SIGN_DET_COMPRESSIONS = 3228920 := by decide
   rw [hdet]
   unfold G_POW G_WOTS COMPRESSION_TAIL_PARAMETER BUDGET_SIGN
-  have hnum : (2 ^ 13 * (7 / 4) * (1 + 1 / 2) * (1 + 11 / 50) ^ 5 : ℝ≥0) ≤ 2 ^ 16 := by
+  have hnum : (2 ^ 13 * (7 / 4) * (1 + 51 / 100) * (1 + 11 / 50) ^ 5 : ℝ≥0) ≤ 2 ^ 16 := by
     rw [← NNReal.coe_le_coe]; push_cast; norm_num
-  have hG1 : (1 : ℝ≥0∞) + ((1 / 2 : ℝ≥0) : ℝ≥0∞) = ((1 + 1 / 2 : ℝ≥0) : ℝ≥0∞) := by
+  have hG1 : (1 : ℝ≥0∞) + ((51 / 100 : ℝ≥0) : ℝ≥0∞) = ((1 + 51 / 100 : ℝ≥0) : ℝ≥0∞) := by
     push_cast; rfl
   have hG2 : (1 : ℝ≥0∞) + ((11 / 50 : ℝ≥0) : ℝ≥0∞) = ((1 + 11 / 50 : ℝ≥0) : ℝ≥0∞) := by
     push_cast; rfl
   rw [hG1, hG2]
   calc (2 : ℝ≥0∞) ^ ((16 : ℝ) * (3228920 : ℕ) / 3744996) *
-          ((1 + 1 / 2 : ℝ≥0) : ℝ≥0∞) * ((1 + 11 / 50 : ℝ≥0) : ℝ≥0∞) ^ 5
-      ≤ ((2 ^ 13 * (7 / 4) : ℝ≥0) : ℝ≥0∞) * ((1 + 1 / 2 : ℝ≥0) : ℝ≥0∞) *
+          ((1 + 51 / 100 : ℝ≥0) : ℝ≥0∞) * ((1 + 11 / 50 : ℝ≥0) : ℝ≥0∞) ^ 5
+      ≤ ((2 ^ 13 * (7 / 4) : ℝ≥0) : ℝ≥0∞) * ((1 + 51 / 100 : ℝ≥0) : ℝ≥0∞) *
           ((1 + 11 / 50 : ℝ≥0) : ℝ≥0∞) ^ 5 := by
         gcongr
         exact det_factor_le
-    _ = ((2 ^ 13 * (7 / 4) * (1 + 1 / 2) * (1 + 11 / 50) ^ 5 : ℝ≥0) : ℝ≥0∞) := by push_cast; ring
+    _ = ((2 ^ 13 * (7 / 4) * (1 + 51 / 100) * (1 + 11 / 50) ^ 5 : ℝ≥0) : ℝ≥0∞) := by push_cast; ring
     _ ≤ ((2 ^ 16 : ℝ≥0) : ℝ≥0∞) := by exact_mod_cast hnum
     _ = 2 ^ (16 : ℕ) := by push_cast; ring
 

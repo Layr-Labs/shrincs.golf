@@ -1,7 +1,7 @@
 import ShrincsGolf
 
 /-!
-# Wave 2A (`S = 4,228 B`) Frozen Parameters
+# Wave 2A + packed RC (`S = 4,227 B`) Frozen Parameters
 
 All concrete constants, wire sizes, layer heights, byte offsets, compression counts, and retry
 cutoffs for the clean-room Wave 2 candidate.
@@ -14,6 +14,11 @@ open ShrincsGolf
 
 def R_BYTES : Nat := 17
 def POW_CTR_BYTES : Nat := 4
+/-- Wire bytes of the packed `(powCtr[26 bits] || R[134 bits])` field. -/
+def RC_BYTES : Nat := 20
+/-- Effective counter / randomizer bit widths inside the packed `RC` field. -/
+def POW_CTR_BITS : Nat := 26
+def R_BITS : Nat := 134
 
 def FORS_K : Nat := 8
 /-- Height of the six tall FORS trees (`t = 0..5`). -/
@@ -106,27 +111,26 @@ def layerPosShift : Fin 5 → Nat
 def layerSigBytes (hp : Nat) : Nat :=
   WOTS_CTR_BYTES + WOTS_SIG_BYTES + 16 * hp
 
-/-- Byte offset of each field in the 4,228-byte signature. -/
+/-- Byte offset of each field in the 4,227-byte signature. -/
 def OFF_R : Nat := 0
-def OFF_POW_CTR : Nat := 17
-def OFF_FORS : Nat := 21
-def OFF_HT_L0 : Nat := 1909
-def OFF_HT_L1 : Nat := 2376
-def OFF_HT_L2 : Nat := 2843
-def OFF_HT_L3 : Nat := 3310
-def OFF_HT_L4 : Nat := 3777
+def OFF_FORS : Nat := 20
+def OFF_HT_L0 : Nat := 1908
+def OFF_HT_L1 : Nat := 2375
+def OFF_HT_L2 : Nat := 2842
+def OFF_HT_L3 : Nat := 3309
+def OFF_HT_L4 : Nat := 3776
 
-def SIG_BYTES : Nat := 4228
+def SIG_BYTES : Nat := 4227
 
 def W2_SIZES : Sizes := ⟨SIG_BYTES⟩
 
 /-! ### Grinding thresholds and retry cutoffs -/
 
-/-- `H_msg` PoW acceptance threshold: `powVal < 150` (probability `150 / 2^24`). -/
-def POW_THRESH : Nat := 150
+/-- `H_msg` PoW acceptance threshold: `powVal < 149` (probability `149 / 2^24`). -/
+def POW_THRESH : Nat := 149
 
-/-- PoW retry cutoff `T_pow = 40,400,000 < 2^32` (half failure budget `≤ 2^-129`). -/
-def T_POW : Nat := 40400000
+/-- PoW retry cutoff `T_pow = 41,026,688 = 0x2720480 < 2^26` (half failure budget `≤ 2^-129`). -/
+def T_POW : Nat := 41026688
 
 /-- WOTS+C retry cutoff `T_wots = 7,000,000 < 2^24` (half failure budget `≤ 2^-129`). -/
 def T_WOTS : Nat := 7000000
@@ -177,14 +181,13 @@ theorem w2_sizes_valid : W2_SIZES.Valid := by
   decide
 
 theorem sig_bytes_eq :
-    R_BYTES + POW_CTR_BYTES + FORS_BYTES +
+    RC_BYTES + FORS_BYTES +
       layerSigBytes 9 + layerSigBytes 9 + layerSigBytes 9 +
       layerSigBytes 9 + layerSigBytes 8 = SIG_BYTES := by
   decide
 
 theorem layer_offsets_exact :
-    OFF_R + R_BYTES = OFF_POW_CTR ∧
-    OFF_POW_CTR + POW_CTR_BYTES = OFF_FORS ∧
+    OFF_R + RC_BYTES = OFF_FORS ∧
     OFF_FORS + FORS_BYTES = OFF_HT_L0 ∧
     OFF_HT_L0 + layerSigBytes 9 = OFF_HT_L1 ∧
     OFF_HT_L1 + layerSigBytes 9 = OFF_HT_L2 ∧
@@ -200,6 +203,7 @@ theorem ht_total_height_eq :
   decide
 
 theorem t_pow_lt_u32 : T_POW < 2 ^ 32 := by decide
+theorem t_pow_lt_u26 : T_POW < 2 ^ 26 := by decide
 theorem t_wots_lt_u24 : T_WOTS < 2 ^ 24 := by decide
 
 theorem compression_constants_exact :
@@ -212,7 +216,7 @@ theorem compression_constants_exact :
     SIGN_DET_COMPRESSIONS = 3228920 ∧
     HT_VERIFY_MAX_COMPRESSIONS = 3079 ∧
     VERIFY_MAX_COMPRESSIONS = 3201 ∧
-    VERIFY_MAX_CYCLES = 845600 := by
+    VERIFY_MAX_CYCLES = 845400 := by
   decide
 
 theorem verify_compression_limit_holds :

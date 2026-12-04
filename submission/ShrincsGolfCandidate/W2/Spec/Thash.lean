@@ -14,7 +14,12 @@ open ShrincsGolf OracleComp
 /-! ### Output slicers and address coercions -/
 
 def trunc128 (x : BitVec 256) : Bytes 16 := x.extractLsb' 0 128
-def truncR (x : BitVec 256) : Bytes 17 := x.extractLsb' 0 136
+/-- 134-bit randomizer (bits `0..133` of the `qR` output), zero-extended to `Bytes 17`. -/
+def truncR (x : BitVec 256) : Bytes 17 := (x.extractLsb' 0 134).setWidth 136
+
+theorem truncR_lt (x : BitVec 256) : (truncR x).toNat < 2 ^ 134 := by
+  simp only [truncR, BitVec.toNat_setWidth]
+  exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) (BitVec.isLt _)
 def splitPrf2 (x : BitVec 256) : Bytes 16 × Bytes 16 :=
   (x.extractLsb' 0 128, x.extractLsb' 128 128)
 

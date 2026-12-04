@@ -239,10 +239,19 @@ def qR (sk : SecretKey) (msg : Message) : Query :=
   ⟨1, BitVec.cast (by decide)
     (leCat (leCat TAG_R (0#56)) (leCat sk (leCat msg (0#448))))⟩
 
-/-- `0x02` (1 block): `H_msg(0x02 || 0[3] || powCtr[4] || msg[32] || R[17] || 0[7])`. -/
+/-- Packed 20-byte wire field `RC = powCtr[0,26) || R[0,134)` (little-endian bit order). -/
+def rcEncode (powCtr : Bytes 4) (r : Bytes 17) : Bytes 20 :=
+  BitVec.cast (by decide) (leCat (powCtr.extractLsb' 0 26) (r.extractLsb' 0 134))
+
+/-- `0x02` (1 block):
+`H_msg(0x02 || 0[7] || ctr[0,26) || R[0,134) || ctr[26,32) || R[134,136) || 0[24 bits] || msg[32])`.
+For in-range `ctr < 2^26`, `R < 2^134` this is exactly `0x02 || 0[7] || RC[20] || 0[4] || msg[32]`
+(`qHmsg_eq_wire`), while staying injective in all `32 + 136` bits of `(ctr, R)`. -/
 def qHmsg (powCtr : Bytes 4) (msg : Message) (r : Bytes 17) : Query :=
   ⟨0, BitVec.cast (by decide)
-    (leCat (leCat TAG_HMSG (leCat (0#24) powCtr)) (leCat msg (leCat r (0#56))))⟩
+    (leCat (leCat TAG_HMSG (0#56))
+      (leCat (powCtr.extractLsb' 0 26) (leCat (r.extractLsb' 0 134)
+        (leCat (powCtr.extractLsb' 26 6) (leCat (r.extractLsb' 134 2) (leCat (0#24) msg))))))⟩
 
 /-- `0x03` (1 block): WOTS+C 2-secret PRF `H(hdr(0x03, layer, treeIdx, leafIdx, pairIdx, 0, 0) || sk[32] || 0[16])`. -/
 def qPrf2Wots (layer : Byte) (treeIdx : BitVec 48) (leafIdx pairIdx : BitVec 16)
@@ -360,10 +369,66 @@ theorem qR_inj {sk₁ sk₂ : SecretKey} {m₁ m₂ : Message} :
   simp only [qR, Sigma.mk.inj_iff, heq_eq_eq, true_and, bitVec_cast_inj, leCat_inj,
     and_true]
 
+theorem eq_of_extractLsb'_split {w a b : Nat} (hab : a + b = w) {x y : BitVec w}
+    (h1 : x.extractLsb' 0 a = y.extractLsb' 0 a) (h2 : x.extractLsb' a b = y.extractLsb' a b) :
+    x = y := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  by_cases hia : i < a
+  · have := congrArg (fun z => z.getLsbD i) h1
+    simpa [BitVec.getLsbD_extractLsb', hia] using this
+  · have := congrArg (fun z => z.getLsbD (i - a)) h2
+    simpa [BitVec.getLsbD_extractLsb', show i - a < b by omega,
+      show a + (i - a) = i by omega] using this
+
 theorem qHmsg_inj {c₁ c₂ : Bytes 4} {m₁ m₂ : Message} {r₁ r₂ : Bytes 17} :
     qHmsg c₁ m₁ r₁ = qHmsg c₂ m₂ r₂ ↔ c₁ = c₂ ∧ m₁ = m₂ ∧ r₁ = r₂ := by
-  simp only [qHmsg, Sigma.mk.inj_iff, heq_eq_eq, true_and, bitVec_cast_inj, leCat_inj,
-    and_true]
+  constructor
+  · intro h
+    simp only [qHmsg, Sigma.mk.inj_iff, heq_eq_eq, true_and, bitVec_cast_inj, leCat_inj] at h
+    obtain ⟨hc1, hr1, hc2, hr2, hm⟩ := h
+    exact ⟨eq_of_extractLsb'_split (by decide) hc1 hc2, hm,
+      eq_of_extractLsb'_split (by decide) hr1 hr2⟩
+  · rintro ⟨rfl, rfl, rfl⟩
+    rfl
+
+theorem extractLsb'_hi_zero {w s n : Nat} (x : BitVec w) (hx : x.toNat < 2 ^ s) :
+    x.extractLsb' s n = 0#n := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt hx]
+  simp
+
+/-- In-range `H_msg` frame equals the packed wire layout `0x02 || 0[7] || RC[20] || 0[4] || msg`. -/
+theorem qHmsg_eq_wire {c : Bytes 4} {r : Bytes 17} (msg : Message)
+    (hc : c.toNat < 2 ^ 26) (hr : r.toNat < 2 ^ 134) :
+    qHmsg c msg r = ⟨0, BitVec.cast (by decide)
+      (leCat (leCat TAG_HMSG (0#56)) (leCat (rcEncode c r) (leCat (0#32) msg)))⟩ := by
+  have hcz : ∀ j, 26 ≤ j → c.getLsbD j = false := fun j hj => by
+    unfold BitVec.getLsbD
+    exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hc (Nat.pow_le_pow_right (by omega) hj))
+  have hrz : ∀ j, 134 ≤ j → r.getLsbD j = false := fun j hj => by
+    unfold BitVec.getLsbD
+    exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hr (Nat.pow_le_pow_right (by omega) hj))
+  unfold qHmsg
+  apply congrArg (Sigma.mk 0)
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [getLsbD_leCat, BitVec.getLsbD_cast, rcEncode, BitVec.getLsbD_extractLsb', BitVec.getLsbD_zero]
+  by_cases h1 : i < 64
+  · simp [h1]
+  by_cases h2 : i - 64 < 26
+  · simp [h1, h2, show i - 64 < 160 by omega]
+  by_cases h3 : i - 64 - 26 < 134
+  · simp [h1, h2, h3, show i - 64 < 160 by omega]
+  · simp only [h1, h2, h3, show ¬ i - 64 < 160 by omega, if_false]
+    by_cases h5 : i - 64 - 160 < 32
+    · simp only [h5, if_true]
+      split_ifs with g1 g2 g3
+      · rw [hcz _ (by omega), Bool.and_false]
+      · rw [hrz _ (by omega), Bool.and_false]
+      · rfl
+      · omega
+    · simp only [h5, if_false, show ¬ i - 64 - 26 - 134 < 6 by omega,
+        show ¬ i - 64 - 26 - 134 - 6 < 2 by omega, show ¬ i - 64 - 26 - 134 - 6 - 2 < 24 by omega]
+      rw [show i - 64 - 26 - 134 - 6 - 2 - 24 = i - 64 - 160 - 32 by omega]
 
 theorem qPrf2Wots_inj {l₁ l₂ : Byte} {t₁ t₂ : BitVec 48} {lf₁ lf₂ p₁ p₂ : BitVec 16}
     {sk₁ sk₂ : SecretKey} :

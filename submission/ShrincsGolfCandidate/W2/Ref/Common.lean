@@ -104,6 +104,8 @@ theorem signExtend13_neg24  : signExtend13 0x1FE8#13 = (-24#64) := by decide
 theorem signExtend13_neg48  : signExtend13 0x1FD0#13 = (-48#64) := by decide
 theorem signExtend13_neg168 : signExtend13 0x1F58#13 = (-168#64) := by decide
 theorem signExtend13_neg176 : signExtend13 0x1F50#13 = (-176#64) := by decide
+theorem signExtend13_neg152 : signExtend13 0x1F68#13 = (-152#64) := by decide
+theorem signExtend13_neg160 : signExtend13 0x1F60#13 = (-160#64) := by decide
 
 theorem add_word_sub (b : Word) (m k : Nat) (h : k ≤ m) :
     (b + BitVec.ofNat 64 m) + (-BitVec.ofNat 64 k) = b + BitVec.ofNat 64 (m - k) := by
@@ -820,17 +822,19 @@ theorem hashInput_qWotsPk {s : MachineState} {layer : Byte} {treeIdx : BitVec 48
         apply BitVec.eq_of_getLsbD_eq; intro i hi
         simp [hi, show ¬ 64 * j + i < 128 by omega, show ¬ 64 * j + i - 128 < 2560 by omega]
 
-/-- 1-block `qHmsg` query match from byte-level fields in `HASH_IN`. -/
+/-- 1-block `qHmsg` query match from byte-level fields in `HASH_IN`
+(`0x02 || 0[7] || RC[20] || 0[4] || msg[32]`, in-range `powCtr < 2^26`, `R < 2^134`). -/
 theorem hashInput_qHmsg {s : MachineState} {powCtr : Bytes 4} {msg : Message} {r : Bytes 17}
+    (hc : powCtr.toNat < 2 ^ 26) (hr : r.toNat < 2 ^ 134)
     (h10 : s.getReg a0 = BitVec.ofNat 64 ADDR_HASH_IN)
     (h11 : s.getReg a1 = 64#64)
     (hb0 : s.getByte (BitVec.ofNat 64 ADDR_HASH_IN) = TAG_HMSG)
-    (hz1 : ∀ i, 1 ≤ i → i < 4 → s.getByte (BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i) = 0#8)
-    (hp : BytesAt s (BitVec.ofNat 64 ADDR_HASH_IN + 4#64) powCtr)
-    (hm : BytesAt s (BitVec.ofNat 64 ADDR_HASH_IN + 8#64) msg)
-    (hr : BytesAt s (BitVec.ofNat 64 ADDR_HASH_IN + 40#64) r)
-    (hz2 : ∀ i, 57 ≤ i → i < 64 → s.getByte (BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i) = 0#8) :
+    (hz1 : ∀ i, 1 ≤ i → i < 8 → s.getByte (BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i) = 0#8)
+    (hw : BytesAt s (BitVec.ofNat 64 ADDR_HASH_IN + 8#64) (rcEncode powCtr r))
+    (hz2 : ∀ i, 28 ≤ i → i < 32 → s.getByte (BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i) = 0#8)
+    (hm : BytesAt s (BitVec.ofNat 64 ADDR_HASH_IN + 32#64) msg) :
     hashInput s = qHmsg powCtr msg r := by
+  rw [qHmsg_eq_wire msg hc hr]
   apply hashInput_eq_of_bytesAt (n := 0) h10 h11 (by decide)
   intro i hi
   by_cases h0 : i = 0
@@ -838,46 +842,36 @@ theorem hashInput_qHmsg {s : MachineState} {powCtr : Bytes 4} {msg : Message} {r
     apply BitVec.eq_of_getLsbD_eq; intro b hb
     simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, Nat.mul_zero,
       Nat.zero_add, hb, decide_true, Bool.true_and, show b < 64 by omega, ite_true]
-  · by_cases h4 : i < 4
-    · rw [hz1 i (by omega) h4]; apply BitVec.eq_of_getLsbD_eq; intro b hb
+  · by_cases h8 : i < 8
+    · rw [hz1 i (by omega) h8]; apply BitVec.eq_of_getLsbD_eq; intro b hb
       simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, hb,
         decide_true, Bool.true_and, show 8 * i + b < 64 by omega, ite_true,
-        show ¬ 8 * i + b < 8 by omega, ite_false, show 8 * i + b - 8 < 24 by omega,
-        BitVec.getLsbD_zero]
-    · by_cases h8 : i < 8
+        show ¬ 8 * i + b < 8 by omega, ite_false, BitVec.getLsbD_zero]
+    · by_cases h28 : i < 28
       · have haddr : BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i =
-            (BitVec.ofNat 64 ADDR_HASH_IN + 4#64) + BitVec.ofNat 64 (i - 4) := by
+            (BitVec.ofNat 64 ADDR_HASH_IN + 8#64) + BitVec.ofNat 64 (i - 8) := by
           rw [add_word_const]; congr 1; exact congrArg (BitVec.ofNat 64) (by omega)
-        rw [haddr, hp (i - 4) (by omega)]
+        rw [haddr, hw (i - 8) (by omega)]
         apply BitVec.eq_of_getLsbD_eq; intro b hb
         simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, hb,
-          decide_true, Bool.true_and, show 8 * i + b < 64 by omega, ite_true,
-          show ¬ 8 * i + b < 8 by omega, ite_false, show ¬ 8 * i + b - 8 < 24 by omega]
-        exact getLsbD_eq_of_idx powCtr (by omega)
-      · by_cases h40 : i < 40
+          decide_true, Bool.true_and, show ¬ 8 * i + b < 64 by omega, ite_false,
+          show 8 * i + b - 64 < 160 by omega, ite_true]
+        exact getLsbD_eq_of_idx (rcEncode powCtr r) (by omega)
+      · by_cases h32 : i < 32
+        · rw [hz2 i (by omega) h32]; apply BitVec.eq_of_getLsbD_eq; intro b hb
+          simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, hb,
+            decide_true, Bool.true_and, show ¬ 8 * i + b < 64 by omega, ite_false,
+            show ¬ 8 * i + b - 64 < 160 by omega, show 8 * i + b - 64 - 160 < 32 by omega,
+            ite_true, BitVec.getLsbD_zero]
         · have haddr : BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i =
-              (BitVec.ofNat 64 ADDR_HASH_IN + 8#64) + BitVec.ofNat 64 (i - 8) := by
+              (BitVec.ofNat 64 ADDR_HASH_IN + 32#64) + BitVec.ofNat 64 (i - 32) := by
             rw [add_word_const]; congr 1; exact congrArg (BitVec.ofNat 64) (by omega)
-          rw [haddr, hm (i - 8) (by omega)]
+          rw [haddr, hm (i - 32) (by omega)]
           apply BitVec.eq_of_getLsbD_eq; intro b hb
           simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, hb,
             decide_true, Bool.true_and, show ¬ 8 * i + b < 64 by omega, ite_false,
-            show 8 * i + b - 64 < 256 by omega, ite_true]
+            show ¬ 8 * i + b - 64 < 160 by omega, show ¬ 8 * i + b - 64 - 160 < 32 by omega]
           exact getLsbD_eq_of_idx msg (by omega)
-        · by_cases h57 : i < 57
-          · have haddr : BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i =
-                (BitVec.ofNat 64 ADDR_HASH_IN + 40#64) + BitVec.ofNat 64 (i - 40) := by
-              rw [add_word_const]; congr 1; exact congrArg (BitVec.ofNat 64) (by omega)
-            rw [haddr, hr (i - 40) (by omega)]
-            apply BitVec.eq_of_getLsbD_eq; intro b hb
-            simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, hb,
-              decide_true, Bool.true_and, show ¬ 8 * i + b < 64 by omega, ite_false,
-              show ¬ 8 * i + b - 64 < 256 by omega, show 8 * i + b - 64 - 256 < 136 by omega,
-              ite_true]
-            exact getLsbD_eq_of_idx r (by omega)
-          · rw [hz2 i (by omega) hi]; apply BitVec.eq_of_getLsbD_eq; intro b hb
-            simp [hb, show ¬ 8 * i + b < 64 by omega, show ¬ 8 * i + b - 64 < 256 by omega,
-              show ¬ 8 * i + b - 64 - 256 < 136 by omega]
 
 /-- 1-block `qDigestC` query match from header words, `msgRoot`, `wotsCtr`, and zero tail. -/
 theorem hashInput_qDigestC {s : MachineState} {layer : Byte} {treeIdx : BitVec 48}
@@ -1878,6 +1872,42 @@ theorem getMem_writeHash_hashOut_frame {s : MachineState} {ans : BitVec 256} {wa
   have h3 : wa ≠ s.getReg a2 + 24#64 := by rw [ha2]; exact hne 3 (by omega)
   exact getMem_writeHash_frame s ans wa h0 h1 h2 h3
 
+theorem getMem_writeHash_digest_frame {s : MachineState} {ans : BitVec 256} {wa : Word}
+    (ha2 : s.getReg a2 = BitVec.ofNat 64 ADDR_DIGEST)
+    (hout : wa.toNat < ADDR_DIGEST ∨ ADDR_DIGEST + 32 ≤ wa.toNat) :
+    (writeHash s ans).getMem wa = s.getMem wa := by
+  have hne : ∀ k : Nat, k < 4 → wa ≠ BitVec.ofNat 64 ADDR_DIGEST + BitVec.ofNat 64 (8 * k) := by
+    intro k hk heq
+    have ht := congrArg BitVec.toNat heq
+    have h1 : (BitVec.ofNat 64 ADDR_DIGEST + BitVec.ofNat 64 (8 * k)).toNat = ADDR_DIGEST + 8 * k := by
+      have hA : ADDR_DIGEST = 0x21C0 := rfl
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+        Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+    rw [h1] at ht; omega
+  have h0 : wa ≠ s.getReg a2 := by rw [ha2]; simpa using hne 0 (by omega)
+  have h1 : wa ≠ s.getReg a2 + 8#64 := by rw [ha2]; exact hne 1 (by omega)
+  have h2 : wa ≠ s.getReg a2 + 16#64 := by rw [ha2]; exact hne 2 (by omega)
+  have h3 : wa ≠ s.getReg a2 + 24#64 := by rw [ha2]; exact hne 3 (by omega)
+  exact getMem_writeHash_frame s ans wa h0 h1 h2 h3
+
+theorem getMem_writeHash_curNode_frame {s : MachineState} {ans : BitVec 256} {wa : Word}
+    (ha2 : s.getReg a2 = BitVec.ofNat 64 ADDR_CUR_NODE)
+    (hout : wa.toNat < ADDR_CUR_NODE ∨ ADDR_CUR_NODE + 32 ≤ wa.toNat) :
+    (writeHash s ans).getMem wa = s.getMem wa := by
+  have hne : ∀ k : Nat, k < 4 → wa ≠ BitVec.ofNat 64 ADDR_CUR_NODE + BitVec.ofNat 64 (8 * k) := by
+    intro k hk heq
+    have ht := congrArg BitVec.toNat heq
+    have h1 : (BitVec.ofNat 64 ADDR_CUR_NODE + BitVec.ofNat 64 (8 * k)).toNat = ADDR_CUR_NODE + 8 * k := by
+      have hA : ADDR_CUR_NODE = 0x21A0 := rfl
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+        Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+    rw [h1] at ht; omega
+  have h0 : wa ≠ s.getReg a2 := by rw [ha2]; simpa using hne 0 (by omega)
+  have h1 : wa ≠ s.getReg a2 + 8#64 := by rw [ha2]; exact hne 1 (by omega)
+  have h2 : wa ≠ s.getReg a2 + 16#64 := by rw [ha2]; exact hne 2 (by omega)
+  have h3 : wa ≠ s.getReg a2 + 24#64 := by rw [ha2]; exact hne 3 (by omega)
+  exact getMem_writeHash_frame s ans wa h0 h1 h2 h3
+
 private theorem exec_procWotsChain_loop {image : Image} {base : Word}
     (hcode : CodeAt image base procWotsChain)
     (layer : Fin 5) (treeIdx leafIdx chainIdx : Nat)
@@ -2820,7 +2850,7 @@ def PostClimb (s s' : MachineState) (y : Bytes 16) : Prop :=
     (wa.toNat < ADDR_HASH_IN ∨
      (ADDR_HASH_IN + 64 ≤ wa.toNat ∧ wa.toNat < ADDR_HASH_OUT) ∨
      (ADDR_HASH_OUT + 32 ≤ wa.toNat ∧ wa.toNat < ADDR_CUR_NODE) ∨
-     (ADDR_CUR_NODE + 16 ≤ wa.toNat ∧ wa.toNat < ADDR_AUX_NODE) ∨
+     (ADDR_CUR_NODE + 32 ≤ wa.toNat ∧ wa.toNat < ADDR_AUX_NODE) ∨
      ADDR_AUX_NODE + 16 ≤ wa.toNat) →
     s'.getMem wa = s.getMem wa)
 
@@ -2853,7 +2883,7 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
         (wa.toNat < ADDR_HASH_IN ∨
          (ADDR_HASH_IN + 64 ≤ wa.toNat ∧ wa.toNat < ADDR_HASH_OUT) ∨
          (ADDR_HASH_OUT + 32 ≤ wa.toNat ∧ wa.toNat < ADDR_CUR_NODE) ∨
-         (ADDR_CUR_NODE + 16 ≤ wa.toNat ∧ wa.toNat < ADDR_AUX_NODE) ∨
+         (ADDR_CUR_NODE + 32 ≤ wa.toNat ∧ wa.toNat < ADDR_AUX_NODE) ∨
          ADDR_AUX_NODE + 16 ≤ wa.toNat) →
         s.getMem wa = s0.getMem wa) →
       (∀ s' y fuel', fuel - (1 + 125 * (m + 1)) ≤ fuel' → PostClimb s0 s' y →
@@ -2942,8 +2972,8 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
         Steps.of_eq (Steps.trans hAux (Steps.trans st16 (Steps.trans st17 (Steps.trans st18 (Steps.trans st19 (Steps.trans st20 hArr))))))
           (by omega) (by omega)
       -- insns 39..43: hashScratch 0 64 0x180
-      have hcodeH : CodeAt image (base + 156#64) (hashScratch 0#12 64#12 0x180#12) := by
-        have h := codeAt_slice (pre := procXmssClimb.take 39) (mid := hashScratch 0#12 64#12 0x180#12)
+      have hcodeH : CodeAt image (base + 156#64) (hashScratch 0#12 64#12 0x1A0#12) := by
+        have h := codeAt_slice (pre := procXmssClimb.take 39) (mid := hashScratch 0#12 64#12 0x1A0#12)
           (post := procXmssClimb.drop 44) (by simpa [procXmssClimb, hashScratch] using hcode)
         simpa [procXmssClimb] using h
       have hpc39' : s39.pc = base + 156#64 := by rw [hpc39, add_word_const]
@@ -2968,9 +2998,9 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
       have hOQ : ORACLE_QUERY_RISCV_CYCLES = 130 := rfl
       have hblk : q.blocks = 1 := blocks_qXmssNode ..
       refine ((ExecMatches.of_steps (by omega : 98 + 5 + cArr ≤ fuel) hpre39
-        (maxCyc := 4 + ORACLE_QUERY_RISCV_CYCLES * q.blocks + (8 + maxRestCyc))
+        (maxCyc := 4 + ORACLE_QUERY_RISCV_CYCLES * q.blocks + (4 + maxRestCyc))
         ?_).of_spec_eq hspec_eq.symm).mono_cycles (by rw [hOQ, hblk]; omega)
-      have hq : hashInput (((((s39.setReg a0 (s39.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s39.getReg gp + signExtend12 0x180#12)).setReg t0 0#64).setPC (base + 156#64 + 16#64)) = q := by
+      have hq : hashInput (((((s39.setReg a0 (s39.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s39.getReg gp + signExtend12 0x1A0#12)).setReg t0 0#64).setPC (base + 156#64 + 16#64)) = q := by
         apply hashInput_qXmssNode
         · rw [getReg_setPC, getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
             getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_eq (by decide), hs39_gp]; decide
@@ -2997,9 +3027,9 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
         (by rw [hs39_gp]; decide) (by decide) (by rw [hs39_gp]; decide)
         (by rw [hs39_gp]; decide) (by rw [hs39_gp]; decide) hq ?_
       intro ans
-      set sH4 := ((((s39.setReg a0 (s39.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s39.getReg gp + signExtend12 0x180#12)).setReg t0 0#64).setPC (base + 156#64 + 16#64)
+      set sH4 := ((((s39.setReg a0 (s39.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s39.getReg gp + signExtend12 0x1A0#12)).setReg t0 0#64).setPC (base + 156#64 + 16#64)
       set s44 := writeHash sH4 ans
-      have hsH4_a2 : sH4.getReg a2 = BitVec.ofNat 64 ADDR_HASH_OUT := by
+      have hsH4_a2 : sH4.getReg a2 = BitVec.ofNat 64 ADDR_CUR_NODE := by
         simp only [sH4, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_eq (by decide), hs39_gp]; decide
       have hs44_pc : s44.pc = base + 176#64 := by
         simp only [s44, pc_writeHash, sH4, pc_setPC', add_word_const]
@@ -3007,18 +3037,16 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
         simp only [s44, getReg_writeHash, sH4, getReg_setPC]
         rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
           getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide), hs39_gp]
-      have hs44_out : Words16At s44 (BitVec.ofNat 64 ADDR_HASH_OUT) (trunc128 ans) := by
+      have hs44_out : Words16At s44 (BitVec.ofNat 64 ADDR_CUR_NODE) (trunc128 ans) := by
         have h := words16At_of_writeHash sH4 ans (by rw [hsH4_a2]; decide); rwa [hsH4_a2] at h
-      -- insns 44..47: copy HASH_OUT -> CUR_NODE (r = t6)
-      have hcodeC : CodeAt image (base + 176#64) [ld t6 gp 0x180#12, sd gp t6 0x1A0#12, ld t6 gp 0x188#12, sd gp t6 0x1A8#12] := by
-        have h := codeAt_slice (pre := procXmssClimb.take 44)
-          (mid := [ld t6 gp 0x180#12, sd gp t6 0x1A0#12, ld t6 gp 0x188#12, sd gp t6 0x1A8#12])
-          (post := procXmssClimb.drop 48) (by simpa [procXmssClimb, hashScratch] using hcode)
-        simpa [procXmssClimb, hashScratch] using h
-      obtain ⟨s48, hC, hpc48, hreg48, hm48_0, hm48_1, hmem48⟩ :=
-        steps_copy16_gp (r := t6) (by decide) hcodeC s44 hs44_pc hs44_gp
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hpc48' : s48.pc = base + 192#64 := by rw [hpc48, add_word_const]
+      let s48 := s44
+      have hC : Steps image s44 0 0 s48 := Steps.refl _
+      have hpc48 : s48.pc = base + 176#64 := hs44_pc
+      have hreg48 : ∀ r, r ≠ t6 → s48.getReg r = s44.getReg r := fun _ _ => rfl
+      have hmem48 : ∀ wa : Word, wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 →
+          wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 → s48.getMem wa = s44.getMem wa :=
+        fun _ _ _ => rfl
+      have hpc48' : s48.pc = base + 176#64 := hpc48
       have hs48_keep : ∀ r, r ≠ a0 → r ≠ a1 → r ≠ a2 → r ≠ t0 → r ≠ t6 → s48.getReg r = s39.getReg r := by
         intro r ha0 ha1 ha2 ht0' ht6'
         rw [hreg48 r ht6']; simp only [s44, getReg_writeHash, sH4, getReg_setPC]
@@ -3030,19 +3058,19 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
         rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
           getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide), hs16_t1]
       -- insns 48..51: addi t2 t2 1; addi t1 t1 -1; bne t1 zero -168 (not taken); ret
-      let s49 := (s48.setReg t2 (s48.getReg t2 + 1#64)).setPC (base + 196#64)
+      let s49 := (s48.setReg t2 (s48.getReg t2 + 1#64)).setPC (base + 180#64)
       have st48 : Steps image s48 1 1 s49 :=
-        (step_addi (codeAt_fetch_at hcode (i := 48) (by rfl) (decode_addi ..) (by simpa using hpc48'))).of_state_eq
+        (step_addi (codeAt_fetch_at hcode (i := 44) (by rfl) (decode_addi ..) (by simpa using hpc48'))).of_state_eq
           (by rw [signExtend12_one, hpc48', add_word_const])
-      let s50 := ((s48.setReg t2 (s48.getReg t2 + 1#64)).setReg t1 0#64).setPC (base + 200#64)
+      let s50 := ((s48.setReg t2 (s48.getReg t2 + 1#64)).setReg t1 0#64).setPC (base + 184#64)
       have st49 : Steps image s49 1 1 s50 :=
-        (step_addi (codeAt_fetch_at hcode (i := 49) (by rfl) (decode_addi ..) rfl)).of_state_eq
+        (step_addi (codeAt_fetch_at hcode (i := 45) (by rfl) (decode_addi ..) rfl)).of_state_eq
           (by simp only [s49, s50, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide), hs48_t1,
                 signExtend12_neg1, show (1#64 : Word) + (-1#64) = 0#64 by decide,
                 pc_setPC', setReg_setPC, setPC_setPC, add_word_const])
-      let s51 := ((s48.setReg t2 (s48.getReg t2 + 1#64)).setReg t1 0#64).setPC (base + 204#64)
+      let s51 := ((s48.setReg t2 (s48.getReg t2 + 1#64)).setReg t1 0#64).setPC (base + 188#64)
       have st50 : Steps image s50 1 1 s51 :=
-        (step_bne_not_taken (codeAt_fetch_at hcode (i := 50) (by rfl) (decode_bne _ _ _ (by decide)) rfl)
+        (step_bne_not_taken (codeAt_fetch_at hcode (i := 46) (by rfl) (decode_bne _ _ _ (by decide)) rfl)
           (by simp only [s50, getReg_setPC, getReg_zero]; rw [getReg_setReg_eq (by decide)])).of_state_eq
           (by simp only [s50, s51, pc_setPC', setPC_setPC, add_word_const])
       have hs51_other : ∀ r, r ≠ a0 → r ≠ a1 → r ≠ a2 → r ≠ a4 →
@@ -3057,28 +3085,28 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
           getReg_setReg_ne _ _ _ _ (Ne.symm ht4'), getReg_setReg_ne _ _ _ _ (Ne.symm ht5'),
           hreg16 r ha4 ht3' ht5' ht6', hregs r ha0 ha1 ha2 ha4 ht0' ht1' ht2' ht3' ht4' ht5' ht6']
       have st51 : Steps image s51 1 1 (s51.setPC (s0.getReg ra)) :=
-        (step_jalr (codeAt_fetch_at hcode (i := 51) (by rfl) (decode_jalr ..) rfl)).of_state_eq
+        (step_jalr (codeAt_fetch_at hcode (i := 47) (by rfl) (decode_jalr ..) rfl)).of_state_eq
           (by rw [setReg_zero, hs51_other ra (by decide) (by decide) (by decide) (by decide)
                 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
                 mask_even_word _ hra])
-      have htail : Steps image s44 8 8 (s51.setPC (s0.getReg ra)) :=
+      have htail : Steps image s44 4 4 (s51.setPC (s0.getReg ra)) :=
         Steps.of_eq (Steps.trans hC (Steps.trans st48 (Steps.trans st49 (Steps.trans st50 st51)))) (by omega) (by omega)
-      refine ExecMatches.of_steps (by omega : 8 ≤ fuel - (98 + 5 + cArr) - 5) htail
-        (hcont (s51.setPC (s0.getReg ra)) (trunc128 ans) (fuel - (98 + 5 + cArr) - 5 - 8) (by omega) ?_)
+      refine ExecMatches.of_steps (by omega : 4 ≤ fuel - (98 + 5 + cArr) - 5) htail
+        (hcont (s51.setPC (s0.getReg ra)) (trunc128 ans) (fuel - (98 + 5 + cArr) - 5 - 4) (by omega) ?_)
       refine ⟨rfl, ?_, ?_, ?_⟩
       · intro r ha0 ha1 ha2 ha4 ht0' ht1' ht2' ht3' ht4' ht5' ht6'
         rw [getReg_setPC]; exact hs51_other r ha0 ha1 ha2 ha4 ht0' ht1' ht2' ht3' ht4' ht5' ht6'
       · constructor
         · have hA0 : BitVec.ofNat 64 ADDR_CUR_NODE = BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 := by decide
           have hS0 : BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x180#12 = BitVec.ofNat 64 ADDR_HASH_OUT := by decide
-          simp only [s51, getMem_setPC, getMem_setReg]; rw [hA0, hm48_0, hS0, hs44_out.1]
+          simp only [s51, getMem_setPC, getMem_setReg]; exact hs44_out.1
         · have hA1 : BitVec.ofNat 64 ADDR_CUR_NODE + 8#64 = BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 := by decide
           have hS1 : BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x188#12 = BitVec.ofNat 64 ADDR_HASH_OUT + 8#64 := by decide
-          simp only [s51, getMem_setPC, getMem_setReg]; rw [hA1, hm48_1, hS1, hs44_out.2]
+          simp only [s51, getMem_setPC, getMem_setReg]; exact hs44_out.2
       · intro wa hwa hrng hout
         have hneC0 : wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 := by intro h; subst h; revert hout; decide
         have hneC1 : wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 := by intro h; subst h; revert hout; decide
-        have houtO : wa.toNat < ADDR_HASH_OUT ∨ ADDR_HASH_OUT + 32 ≤ wa.toNat := by
+        have houtO : wa.toNat < ADDR_CUR_NODE ∨ ADDR_CUR_NODE + 32 ≤ wa.toNat := by
           simp only [ADDR_HASH_IN, ADDR_HASH_OUT, ADDR_CUR_NODE, ADDR_AUX_NODE, SCRATCH_BASE, OFF_HASH_IN, OFF_HASH_OUT, OFF_CUR_NODE, OFF_AUX_NODE] at hout ⊢; omega
         have houtA : wa.toNat < ADDR_AUX_NODE ∨ ADDR_AUX_NODE + 16 ≤ wa.toNat := by
           simp only [ADDR_HASH_IN, ADDR_HASH_OUT, ADDR_CUR_NODE, ADDR_AUX_NODE, SCRATCH_BASE, OFF_HASH_IN, OFF_HASH_OUT, OFF_CUR_NODE, OFF_AUX_NODE] at hout ⊢; omega
@@ -3088,7 +3116,7 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
         have hne40 : wa ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 40) := by intro h; subst h; revert hout; decide
         have hne8 : wa ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 8) := by intro h; subst h; revert hout; decide
         simp only [s51, getMem_setPC, getMem_setReg]
-        rw [hmem48 wa hneC0 hneC1]; simp only [s44]; rw [getMem_writeHash_hashOut_frame hsH4_a2 houtO]
+        rw [hmem48 wa hneC0 hneC1]; simp only [s44]; rw [getMem_writeHash_curNode_frame hsH4_a2 houtO]
         simp only [sH4, getMem_setPC, getMem_setReg]
         rw [hmem39 wa hne16 hne24 hne32 hne40]
         simp only [s21, p20, p19, p18, getMem_setPC]; rw [getMem_setMem_ne hne8]
@@ -3168,8 +3196,8 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
       have hpre39 : Steps image s (98 + 5 + cArr) (98 + 5 + cArr) s39 :=
         Steps.of_eq (Steps.trans hAux (Steps.trans st16 (Steps.trans st17 (Steps.trans st18 (Steps.trans st19 (Steps.trans st20 hArr))))))
           (by omega) (by omega)
-      have hcodeH : CodeAt image (base + 156#64) (hashScratch 0#12 64#12 0x180#12) := by
-        have h := codeAt_slice (pre := procXmssClimb.take 39) (mid := hashScratch 0#12 64#12 0x180#12)
+      have hcodeH : CodeAt image (base + 156#64) (hashScratch 0#12 64#12 0x1A0#12) := by
+        have h := codeAt_slice (pre := procXmssClimb.take 39) (mid := hashScratch 0#12 64#12 0x1A0#12)
           (post := procXmssClimb.drop 44) (by simpa [procXmssClimb, hashScratch] using hcode)
         simpa [procXmssClimb] using h
       have hpc39' : s39.pc = base + 156#64 := by rw [hpc39, add_word_const]
@@ -3203,9 +3231,9 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
       have hOQ : ORACLE_QUERY_RISCV_CYCLES = 130 := rfl
       have hblk : q.blocks = 1 := blocks_qXmssNode ..
       refine ((ExecMatches.of_steps (by omega : 98 + 5 + cArr ≤ fuel) hpre39
-        (maxCyc := 4 + ORACLE_QUERY_RISCV_CYCLES * q.blocks + (7 + (1 + 254 * (m' + 1) + maxRestCyc)))
+        (maxCyc := 4 + ORACLE_QUERY_RISCV_CYCLES * q.blocks + (3 + (1 + 254 * (m' + 1) + maxRestCyc)))
         ?_).of_spec_eq hspec_eq.symm).mono_cycles (by rw [hOQ, hblk]; omega)
-      have hq : hashInput (((((s39.setReg a0 (s39.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s39.getReg gp + signExtend12 0x180#12)).setReg t0 0#64).setPC (base + 156#64 + 16#64)) = q := by
+      have hq : hashInput (((((s39.setReg a0 (s39.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s39.getReg gp + signExtend12 0x1A0#12)).setReg t0 0#64).setPC (base + 156#64 + 16#64)) = q := by
         apply hashInput_qXmssNode
         · rw [getReg_setPC, getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
             getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_eq (by decide), hs39_gp]; decide
@@ -3232,9 +3260,9 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
         (by rw [hs39_gp]; decide) (by decide) (by rw [hs39_gp]; decide)
         (by rw [hs39_gp]; decide) (by rw [hs39_gp]; decide) hq ?_
       intro ans
-      set sH4 := ((((s39.setReg a0 (s39.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s39.getReg gp + signExtend12 0x180#12)).setReg t0 0#64).setPC (base + 156#64 + 16#64)
+      set sH4 := ((((s39.setReg a0 (s39.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s39.getReg gp + signExtend12 0x1A0#12)).setReg t0 0#64).setPC (base + 156#64 + 16#64)
       set s44 := writeHash sH4 ans
-      have hsH4_a2 : sH4.getReg a2 = BitVec.ofNat 64 ADDR_HASH_OUT := by
+      have hsH4_a2 : sH4.getReg a2 = BitVec.ofNat 64 ADDR_CUR_NODE := by
         simp only [sH4, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_eq (by decide), hs39_gp]; decide
       have hs44_pc : s44.pc = base + 176#64 := by
         simp only [s44, pc_writeHash, sH4, pc_setPC', add_word_const]
@@ -3242,17 +3270,16 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
         simp only [s44, getReg_writeHash, sH4, getReg_setPC]
         rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
           getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide), hs39_gp]
-      have hs44_out : Words16At s44 (BitVec.ofNat 64 ADDR_HASH_OUT) (trunc128 ans) := by
+      have hs44_out : Words16At s44 (BitVec.ofNat 64 ADDR_CUR_NODE) (trunc128 ans) := by
         have h := words16At_of_writeHash sH4 ans (by rw [hsH4_a2]; decide); rwa [hsH4_a2] at h
-      have hcodeC : CodeAt image (base + 176#64) [ld t6 gp 0x180#12, sd gp t6 0x1A0#12, ld t6 gp 0x188#12, sd gp t6 0x1A8#12] := by
-        have h := codeAt_slice (pre := procXmssClimb.take 44)
-          (mid := [ld t6 gp 0x180#12, sd gp t6 0x1A0#12, ld t6 gp 0x188#12, sd gp t6 0x1A8#12])
-          (post := procXmssClimb.drop 48) (by simpa [procXmssClimb, hashScratch] using hcode)
-        simpa [procXmssClimb, hashScratch] using h
-      obtain ⟨s48, hC, hpc48, hreg48, hm48_0, hm48_1, hmem48⟩ :=
-        steps_copy16_gp (r := t6) (by decide) hcodeC s44 hs44_pc hs44_gp
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hpc48' : s48.pc = base + 192#64 := by rw [hpc48, add_word_const]
+      let s48 := s44
+      have hC : Steps image s44 0 0 s48 := Steps.refl _
+      have hpc48 : s48.pc = base + 176#64 := hs44_pc
+      have hreg48 : ∀ r, r ≠ t6 → s48.getReg r = s44.getReg r := fun _ _ => rfl
+      have hmem48 : ∀ wa : Word, wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 →
+          wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 → s48.getMem wa = s44.getMem wa :=
+        fun _ _ _ => rfl
+      have hpc48' : s48.pc = base + 176#64 := hpc48
       have hs48_keep : ∀ r, r ≠ a0 → r ≠ a1 → r ≠ a2 → r ≠ t0 → r ≠ t6 → s48.getReg r = s39.getReg r := by
         intro r ha0 ha1 ha2 ht0' ht6'
         rw [hreg48 r ht6']; simp only [s44, getReg_writeHash, sH4, getReg_setPC]
@@ -3291,36 +3318,36 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
       have hnz : BitVec.ofNat 64 (m' + 1) ≠ (0#64 : Word) := by
         intro heq; have ht := congrArg BitVec.toNat heq
         simp only [BitVec.toNat_ofNat] at ht; rw [Nat.mod_eq_of_lt (by omega)] at ht; omega
-      let s49 := (s48.setReg t2 (BitVec.ofNat 64 (height + 1))).setPC (base + 196#64)
+      let s49 := (s48.setReg t2 (BitVec.ofNat 64 (height + 1))).setPC (base + 180#64)
       have st48 : Steps image s48 1 1 s49 :=
-        (step_addi (codeAt_fetch_at hcode (i := 48) (by rfl) (decode_addi ..) (by simpa using hpc48'))).of_state_eq
+        (step_addi (codeAt_fetch_at hcode (i := 44) (by rfl) (decode_addi ..) (by simpa using hpc48'))).of_state_eq
           (by rw [hs48_t2, signExtend12_one, hsuccH, hpc48', add_word_const])
-      let s50 := ((s48.setReg t2 (BitVec.ofNat 64 (height + 1))).setReg t1 (BitVec.ofNat 64 (m' + 1))).setPC (base + 200#64)
+      let s50 := ((s48.setReg t2 (BitVec.ofNat 64 (height + 1))).setReg t1 (BitVec.ofNat 64 (m' + 1))).setPC (base + 184#64)
       have st49 : Steps image s49 1 1 s50 :=
-        (step_addi (codeAt_fetch_at hcode (i := 49) (by rfl) (decode_addi ..) rfl)).of_state_eq
+        (step_addi (codeAt_fetch_at hcode (i := 45) (by rfl) (decode_addi ..) rfl)).of_state_eq
           (by simp only [s49, s50, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide), hs48_t1,
                 signExtend12_neg1, hpred, pc_setPC', setReg_setPC, setPC_setPC, add_word_const])
       let sNext := ((s48.setReg t2 (BitVec.ofNat 64 (height + 1))).setReg t1 (BitVec.ofNat 64 (m' + 1))).setPC (base + 32#64)
       have st50 : Steps image s50 1 1 sNext :=
-        (step_bne_taken (codeAt_fetch_at hcode (i := 50) (by rfl) (decode_bne _ _ _ (by decide)) rfl)
+        (step_bne_taken (codeAt_fetch_at hcode (i := 46) (by rfl) (decode_bne _ _ _ (by decide)) rfl)
           (by simp only [s50, getReg_setPC, getReg_zero]; rw [getReg_setReg_eq (by decide)]; exact hnz)).of_state_eq
-          (by simp only [s50, sNext, pc_setPC', setPC_setPC, signExtend13_neg168]
-              have hsub : base + 200#64 + (-168#64) = base + 32#64 := by
-                simpa using add_word_sub base 200 168 (by omega)
+          (by simp only [s50, sNext, pc_setPC', setPC_setPC, signExtend13_neg152]
+              have hsub : base + 184#64 + (-152#64) = base + 32#64 := by
+                simpa using add_word_sub base 184 152 (by omega)
               rw [hsub])
-      have hloopStep : Steps image s44 7 7 sNext :=
+      have hloopStep : Steps image s44 3 3 sNext :=
         Steps.of_eq (Steps.trans hC (Steps.trans st48 (Steps.trans st49 st50))) (by omega) (by omega)
       have hmem_frame : ∀ wa : Word, wa.toNat % 8 = 0 → wa.toNat + 8 ≤ MEMORY_BYTES →
           (wa.toNat < ADDR_HASH_IN ∨
            (ADDR_HASH_IN + 64 ≤ wa.toNat ∧ wa.toNat < ADDR_HASH_OUT) ∨
            (ADDR_HASH_OUT + 32 ≤ wa.toNat ∧ wa.toNat < ADDR_CUR_NODE) ∨
-           (ADDR_CUR_NODE + 16 ≤ wa.toNat ∧ wa.toNat < ADDR_AUX_NODE) ∨
+           (ADDR_CUR_NODE + 32 ≤ wa.toNat ∧ wa.toNat < ADDR_AUX_NODE) ∨
            ADDR_AUX_NODE + 16 ≤ wa.toNat) →
           sNext.getMem wa = s.getMem wa := by
         intro wa hwa hrng hout
         have hneC0 : wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 := by intro h; subst h; revert hout; decide
         have hneC1 : wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 := by intro h; subst h; revert hout; decide
-        have houtO : wa.toNat < ADDR_HASH_OUT ∨ ADDR_HASH_OUT + 32 ≤ wa.toNat := by
+        have houtO : wa.toNat < ADDR_CUR_NODE ∨ ADDR_CUR_NODE + 32 ≤ wa.toNat := by
           simp only [ADDR_HASH_IN, ADDR_HASH_OUT, ADDR_CUR_NODE, ADDR_AUX_NODE, SCRATCH_BASE, OFF_HASH_IN, OFF_HASH_OUT, OFF_CUR_NODE, OFF_AUX_NODE] at hout ⊢; omega
         have houtA : wa.toNat < ADDR_AUX_NODE ∨ ADDR_AUX_NODE + 16 ≤ wa.toNat := by
           simp only [ADDR_HASH_IN, ADDR_HASH_OUT, ADDR_CUR_NODE, ADDR_AUX_NODE, SCRATCH_BASE, OFF_HASH_IN, OFF_HASH_OUT, OFF_CUR_NODE, OFF_AUX_NODE] at hout ⊢; omega
@@ -3330,7 +3357,7 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
         have hne40 : wa ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 40) := by intro h; subst h; revert hout; decide
         have hne8 : wa ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 8) := by intro h; subst h; revert hout; decide
         simp only [sNext, getMem_setPC, getMem_setReg]
-        rw [hmem48 wa hneC0 hneC1]; simp only [s44]; rw [getMem_writeHash_hashOut_frame hsH4_a2 houtO]
+        rw [hmem48 wa hneC0 hneC1]; simp only [s44]; rw [getMem_writeHash_curNode_frame hsH4_a2 houtO]
         simp only [sH4, getMem_setPC, getMem_setReg]
         rw [hmem39 wa hne16 hne24 hne32 hne40]
         simp only [s21, p20, p19, p18, getMem_setPC]; rw [getMem_setMem_ne hne8]
@@ -3340,7 +3367,7 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
         intro off hoff
         have hneC0 : BitVec.ofNat 64 (ADDR_HASH_IN + off) ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 := by rcases hoff with rfl | rfl | rfl <;> decide
         have hneC1 : BitVec.ofNat 64 (ADDR_HASH_IN + off) ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 := by rcases hoff with rfl | rfl | rfl <;> decide
-        have houtO : (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat < ADDR_HASH_OUT ∨ ADDR_HASH_OUT + 32 ≤ (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat := by rcases hoff with rfl | rfl | rfl <;> decide
+        have houtO : (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat < ADDR_CUR_NODE ∨ ADDR_CUR_NODE + 32 ≤ (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat := by rcases hoff with rfl | rfl | rfl <;> decide
         have houtA : (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat < ADDR_AUX_NODE ∨ ADDR_AUX_NODE + 16 ≤ (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat := by rcases hoff with rfl | rfl | rfl <;> decide
         have hwa : (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat % 8 = 0 := by rcases hoff with rfl | rfl | rfl <;> decide
         have hrng : (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat + 8 ≤ MEMORY_BYTES := by rcases hoff with rfl | rfl | rfl <;> decide
@@ -3350,7 +3377,7 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
         have hne40 : BitVec.ofNat 64 (ADDR_HASH_IN + off) ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 40) := by rcases hoff with rfl | rfl | rfl <;> decide
         have hne8 : BitVec.ofNat 64 (ADDR_HASH_IN + off) ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 8) := by rcases hoff with rfl | rfl | rfl <;> decide
         simp only [sNext, getMem_setPC, getMem_setReg]
-        rw [hmem48 _ hneC0 hneC1]; simp only [s44]; rw [getMem_writeHash_hashOut_frame hsH4_a2 houtO]
+        rw [hmem48 _ hneC0 hneC1]; simp only [s44]; rw [getMem_writeHash_curNode_frame hsH4_a2 houtO]
         simp only [sH4, getMem_setPC, getMem_setReg]
         rw [hmem39 _ hne16 hne24 hne32 hne40]
         simp only [s21, p20, p19, p18, getMem_setPC]; rw [getMem_setMem_ne hne8]
@@ -3358,9 +3385,9 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
       have hptr' : (authPtr + 16#64).toNat + 16 * (m' + 1) ≤ ADDR_HASH_IN := by
         have hHI : ADDR_HASH_IN = 0x2000 := rfl
         rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
-      refine ExecMatches.of_steps (by omega : 7 ≤ fuel - (98 + 5 + cArr) - 5) hloopStep ?_
+      refine ExecMatches.of_steps (by omega : 3 ≤ fuel - (98 + 5 + cArr) - 5) hloopStep ?_
       refine ih (height + 1) (idx / 2) (trunc128 ans) (fun j => auth j.succ) (authPtr + 16#64)
-        (fuel - (98 + 5 + cArr) - 5 - 7) sNext (by omega) (by omega) hptr' (by omega) rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+        (fuel - (98 + 5 + cArr) - 5 - 3) sNext (by omega) (by omega) hptr' (by omega) rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · simp only [sNext, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
           hs48_keep gp (by decide) (by decide) (by decide) (by decide) (by decide), hs39_gp]
       · simp only [sNext, getReg_setPC]; rw [getReg_setReg_eq (by decide)]
@@ -3381,10 +3408,10 @@ private theorem exec_procXmssClimb_loop {image : Image} {base : Word}
       · constructor
         · have hA0 : BitVec.ofNat 64 ADDR_CUR_NODE = BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 := by decide
           have hS0 : BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x180#12 = BitVec.ofNat 64 ADDR_HASH_OUT := by decide
-          simp only [sNext, getMem_setPC, getMem_setReg]; rw [hA0, hm48_0, hS0, hs44_out.1]
+          simp only [sNext, getMem_setPC, getMem_setReg]; exact hs44_out.1
         · have hA1 : BitVec.ofNat 64 ADDR_CUR_NODE + 8#64 = BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 := by decide
           have hS1 : BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x188#12 = BitVec.ofNat 64 ADDR_HASH_OUT + 8#64 := by decide
-          simp only [sNext, getMem_setPC, getMem_setReg]; rw [hA1, hm48_1, hS1, hs44_out.2]
+          simp only [sNext, getMem_setPC, getMem_setReg]; exact hs44_out.2
       · intro j i hi
         have haddr : (authPtr + 16#64) + BitVec.ofNat 64 (16 * j.val) + BitVec.ofNat 64 i =
             authPtr + BitVec.ofNat 64 (16 * j.succ.val) + BitVec.ofNat 64 i := by
@@ -3434,12 +3461,12 @@ theorem exec_procXmssClimb {image : Image} {base : Word}
       (9 + 254 * h + maxRestCyc) := by
   cases h with
   | zero =>
-      have hse204 : signExtend13 204#13 = 204#64 := signExtend13_val (by omega)
-      have st0 : Steps image s 1 1 (s.setPC (base + 204#64)) :=
+      have hse204 : signExtend13 188#13 = 188#64 := signExtend13_val (by omega)
+      have st0 : Steps image s 1 1 (s.setPC (base + 188#64)) :=
         (step_beq_taken (codeAt_fetch_at hcode (i := 0) (by rfl) (decode_beq _ _ _ (by decide)) (by simpa using hpc))
           (by rw [ha0, getReg_zero])).of_state_eq (by rw [hpc, hse204])
-      have st51 : Steps image (s.setPC (base + 204#64)) 1 1 (s.setPC (s.getReg ra)) :=
-        (step_jalr (codeAt_fetch_at hcode (i := 51) (by rfl) (decode_jalr ..) rfl)).of_state_eq
+      have st51 : Steps image (s.setPC (base + 188#64)) 1 1 (s.setPC (s.getReg ra)) :=
+        (step_jalr (codeAt_fetch_at hcode (i := 47) (by rfl) (decode_jalr ..) rfl)).of_state_eq
           (by rw [setReg_zero, getReg_setPC, mask_even_word _ hra, setPC_setPC])
       have h2 : Steps image s 2 2 (s.setPC (s.getReg ra)) :=
         Steps.of_eq (Steps.trans st0 st51) (by omega) (by omega)
@@ -3526,7 +3553,7 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         (wa.toNat < ADDR_HASH_IN ∨
          (ADDR_HASH_IN + 64 ≤ wa.toNat ∧ wa.toNat < ADDR_HASH_OUT) ∨
          (ADDR_HASH_OUT + 32 ≤ wa.toNat ∧ wa.toNat < ADDR_CUR_NODE) ∨
-         (ADDR_CUR_NODE + 16 ≤ wa.toNat ∧ wa.toNat < ADDR_AUX_NODE) ∨
+         (ADDR_CUR_NODE + 32 ≤ wa.toNat ∧ wa.toNat < ADDR_AUX_NODE) ∨
          ADDR_AUX_NODE + 16 ≤ wa.toNat) →
         s.getMem wa = s0.getMem wa) →
       (∀ s' y fuel', fuel - (1 + 127 * (m + 1)) ≤ fuel' → PostClimb s0 s' y →
@@ -3635,8 +3662,8 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         Steps.of_eq (Steps.trans hAux (Steps.trans st16 (Steps.trans st17 (Steps.trans st18
           (Steps.trans st19 (Steps.trans st20 (Steps.trans st21 (Steps.trans st22 hArr))))))))
           (by omega) (by omega)
-      have hcodeH : CodeAt image (base + 164#64) (hashScratch 0#12 64#12 0x180#12) := by
-        have h := codeAt_slice (pre := procForsClimb.take 41) (mid := hashScratch 0#12 64#12 0x180#12)
+      have hcodeH : CodeAt image (base + 164#64) (hashScratch 0#12 64#12 0x1A0#12) := by
+        have h := codeAt_slice (pre := procForsClimb.take 41) (mid := hashScratch 0#12 64#12 0x1A0#12)
           (post := procForsClimb.drop 46) (by simpa [procForsClimb, hashScratch] using hcode)
         simpa [procForsClimb] using h
       have hpc41' : s41.pc = base + 164#64 := by rw [hpc41, add_word_const]
@@ -3661,9 +3688,9 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
       have hOQ : ORACLE_QUERY_RISCV_CYCLES = 130 := rfl
       have hblk : q.blocks = 1 := blocks_qForsNode ..
       refine ((ExecMatches.of_steps (by omega : 98 + 7 + cArr ≤ fuel) hpre41
-        (maxCyc := 4 + ORACLE_QUERY_RISCV_CYCLES * q.blocks + (8 + maxRestCyc))
+        (maxCyc := 4 + ORACLE_QUERY_RISCV_CYCLES * q.blocks + (4 + maxRestCyc))
         ?_).of_spec_eq hspec_eq.symm).mono_cycles (by rw [hOQ, hblk]; omega)
-      have hq : hashInput (((((s41.setReg a0 (s41.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s41.getReg gp + signExtend12 0x180#12)).setReg t0 0#64).setPC (base + 164#64 + 16#64)) = q := by
+      have hq : hashInput (((((s41.setReg a0 (s41.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s41.getReg gp + signExtend12 0x1A0#12)).setReg t0 0#64).setPC (base + 164#64 + 16#64)) = q := by
         apply hashInput_qForsNode
         · rw [getReg_setPC, getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
             getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_eq (by decide), hs41_gp]; decide
@@ -3690,9 +3717,9 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         (by rw [hs41_gp]; decide) (by decide) (by rw [hs41_gp]; decide)
         (by rw [hs41_gp]; decide) (by rw [hs41_gp]; decide) hq ?_
       intro ans
-      set sH4 := ((((s41.setReg a0 (s41.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s41.getReg gp + signExtend12 0x180#12)).setReg t0 0#64).setPC (base + 164#64 + 16#64)
+      set sH4 := ((((s41.setReg a0 (s41.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s41.getReg gp + signExtend12 0x1A0#12)).setReg t0 0#64).setPC (base + 164#64 + 16#64)
       set s46 := writeHash sH4 ans
-      have hsH4_a2 : sH4.getReg a2 = BitVec.ofNat 64 ADDR_HASH_OUT := by
+      have hsH4_a2 : sH4.getReg a2 = BitVec.ofNat 64 ADDR_CUR_NODE := by
         simp only [sH4, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_eq (by decide), hs41_gp]; decide
       have hs46_pc : s46.pc = base + 184#64 := by
         simp only [s46, pc_writeHash, sH4, pc_setPC', add_word_const]
@@ -3700,17 +3727,16 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         simp only [s46, getReg_writeHash, sH4, getReg_setPC]
         rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
           getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide), hs41_gp]
-      have hs46_out : Words16At s46 (BitVec.ofNat 64 ADDR_HASH_OUT) (trunc128 ans) := by
+      have hs46_out : Words16At s46 (BitVec.ofNat 64 ADDR_CUR_NODE) (trunc128 ans) := by
         have h := words16At_of_writeHash sH4 ans (by rw [hsH4_a2]; decide); rwa [hsH4_a2] at h
-      have hcodeC : CodeAt image (base + 184#64) [ld t6 gp 0x180#12, sd gp t6 0x1A0#12, ld t6 gp 0x188#12, sd gp t6 0x1A8#12] := by
-        have h := codeAt_slice (pre := procForsClimb.take 46)
-          (mid := [ld t6 gp 0x180#12, sd gp t6 0x1A0#12, ld t6 gp 0x188#12, sd gp t6 0x1A8#12])
-          (post := procForsClimb.drop 50) (by simpa [procForsClimb, hashScratch] using hcode)
-        simpa [procForsClimb, hashScratch] using h
-      obtain ⟨s50, hC, hpc50, hreg50, hm50_0, hm50_1, hmem50⟩ :=
-        steps_copy16_gp (r := t6) (by decide) hcodeC s46 hs46_pc hs46_gp
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hpc50' : s50.pc = base + 200#64 := by rw [hpc50, add_word_const]
+      let s50 := s46
+      have hC : Steps image s46 0 0 s50 := Steps.refl _
+      have hpc50 : s50.pc = base + 184#64 := hs46_pc
+      have hreg50 : ∀ r, r ≠ t6 → s50.getReg r = s46.getReg r := fun _ _ => rfl
+      have hmem50 : ∀ wa : Word, wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 →
+          wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 → s50.getMem wa = s46.getMem wa :=
+        fun _ _ _ => rfl
+      have hpc50' : s50.pc = base + 184#64 := hpc50
       have hs50_keep : ∀ r, r ≠ a0 → r ≠ a1 → r ≠ a2 → r ≠ t0 → r ≠ t6 → s50.getReg r = s41.getReg r := by
         intro r ha0 ha1 ha2 ht0' ht6'
         rw [hreg50 r ht6']; simp only [s46, getReg_writeHash, sH4, getReg_setPC]
@@ -3722,19 +3748,19 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
           getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
           getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide), hs16_t1]
-      let s51 := (s50.setReg t2 (s50.getReg t2 + 1#64)).setPC (base + 204#64)
+      let s51 := (s50.setReg t2 (s50.getReg t2 + 1#64)).setPC (base + 188#64)
       have st50 : Steps image s50 1 1 s51 :=
-        (step_addi (codeAt_fetch_at hcode (i := 50) (by rfl) (decode_addi ..) (by simpa using hpc50'))).of_state_eq
+        (step_addi (codeAt_fetch_at hcode (i := 46) (by rfl) (decode_addi ..) (by simpa using hpc50'))).of_state_eq
           (by rw [signExtend12_one, hpc50', add_word_const])
-      let s52 := ((s50.setReg t2 (s50.getReg t2 + 1#64)).setReg t1 0#64).setPC (base + 208#64)
+      let s52 := ((s50.setReg t2 (s50.getReg t2 + 1#64)).setReg t1 0#64).setPC (base + 192#64)
       have st51 : Steps image s51 1 1 s52 :=
-        (step_addi (codeAt_fetch_at hcode (i := 51) (by rfl) (decode_addi ..) rfl)).of_state_eq
+        (step_addi (codeAt_fetch_at hcode (i := 47) (by rfl) (decode_addi ..) rfl)).of_state_eq
           (by simp only [s51, s52, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide), hs50_t1,
                 signExtend12_neg1, show (1#64 : Word) + (-1#64) = 0#64 by decide,
                 pc_setPC', setReg_setPC, setPC_setPC, add_word_const])
-      let s53 := ((s50.setReg t2 (s50.getReg t2 + 1#64)).setReg t1 0#64).setPC (base + 212#64)
+      let s53 := ((s50.setReg t2 (s50.getReg t2 + 1#64)).setReg t1 0#64).setPC (base + 196#64)
       have st52 : Steps image s52 1 1 s53 :=
-        (step_bne_not_taken (codeAt_fetch_at hcode (i := 52) (by rfl) (decode_bne _ _ _ (by decide)) rfl)
+        (step_bne_not_taken (codeAt_fetch_at hcode (i := 48) (by rfl) (decode_bne _ _ _ (by decide)) rfl)
           (by simp only [s52, getReg_setPC, getReg_zero]; rw [getReg_setReg_eq (by decide)])).of_state_eq
           (by simp only [s52, s53, pc_setPC', setPC_setPC, add_word_const])
       have hs53_other : ∀ r, r ≠ a0 → r ≠ a1 → r ≠ a2 → r ≠ a4 →
@@ -3750,28 +3776,28 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
           getReg_setReg_ne _ _ _ _ (Ne.symm ht4'), getReg_setReg_ne _ _ _ _ (Ne.symm ht5'),
           hreg16 r ha4 ht3' ht5' ht6', hregs r ha0 ha1 ha2 ha4 ht0' ht1' ht2' ht3' ht4' ht5' ht6']
       have st53 : Steps image s53 1 1 (s53.setPC (s0.getReg ra)) :=
-        (step_jalr (codeAt_fetch_at hcode (i := 53) (by rfl) (decode_jalr ..) rfl)).of_state_eq
+        (step_jalr (codeAt_fetch_at hcode (i := 49) (by rfl) (decode_jalr ..) rfl)).of_state_eq
           (by rw [setReg_zero, hs53_other ra (by decide) (by decide) (by decide) (by decide)
                 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
                 mask_even_word _ hra])
-      have htail : Steps image s46 8 8 (s53.setPC (s0.getReg ra)) :=
+      have htail : Steps image s46 4 4 (s53.setPC (s0.getReg ra)) :=
         Steps.of_eq (Steps.trans hC (Steps.trans st50 (Steps.trans st51 (Steps.trans st52 st53)))) (by omega) (by omega)
-      refine ExecMatches.of_steps (by omega : 8 ≤ fuel - (98 + 7 + cArr) - 5) htail
-        (hcont (s53.setPC (s0.getReg ra)) (trunc128 ans) (fuel - (98 + 7 + cArr) - 5 - 8) (by omega) ?_)
+      refine ExecMatches.of_steps (by omega : 4 ≤ fuel - (98 + 7 + cArr) - 5) htail
+        (hcont (s53.setPC (s0.getReg ra)) (trunc128 ans) (fuel - (98 + 7 + cArr) - 5 - 4) (by omega) ?_)
       refine ⟨rfl, ?_, ?_, ?_⟩
       · intro r ha0 ha1 ha2 ha4 ht0' ht1' ht2' ht3' ht4' ht5' ht6'
         rw [getReg_setPC]; exact hs53_other r ha0 ha1 ha2 ha4 ht0' ht1' ht2' ht3' ht4' ht5' ht6'
       · constructor
         · have hA0 : BitVec.ofNat 64 ADDR_CUR_NODE = BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 := by decide
           have hS0 : BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x180#12 = BitVec.ofNat 64 ADDR_HASH_OUT := by decide
-          simp only [s53, getMem_setPC, getMem_setReg]; rw [hA0, hm50_0, hS0, hs46_out.1]
+          simp only [s53, getMem_setPC, getMem_setReg]; exact hs46_out.1
         · have hA1 : BitVec.ofNat 64 ADDR_CUR_NODE + 8#64 = BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 := by decide
           have hS1 : BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x188#12 = BitVec.ofNat 64 ADDR_HASH_OUT + 8#64 := by decide
-          simp only [s53, getMem_setPC, getMem_setReg]; rw [hA1, hm50_1, hS1, hs46_out.2]
+          simp only [s53, getMem_setPC, getMem_setReg]; exact hs46_out.2
       · intro wa hwa hrng hout
         have hneC0 : wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 := by intro h; subst h; revert hout; decide
         have hneC1 : wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 := by intro h; subst h; revert hout; decide
-        have houtO : wa.toNat < ADDR_HASH_OUT ∨ ADDR_HASH_OUT + 32 ≤ wa.toNat := by
+        have houtO : wa.toNat < ADDR_CUR_NODE ∨ ADDR_CUR_NODE + 32 ≤ wa.toNat := by
           simp only [ADDR_HASH_IN, ADDR_HASH_OUT, ADDR_CUR_NODE, ADDR_AUX_NODE, SCRATCH_BASE, OFF_HASH_IN, OFF_HASH_OUT, OFF_CUR_NODE, OFF_AUX_NODE] at hout ⊢; omega
         have houtA : wa.toNat < ADDR_AUX_NODE ∨ ADDR_AUX_NODE + 16 ≤ wa.toNat := by
           simp only [ADDR_HASH_IN, ADDR_HASH_OUT, ADDR_CUR_NODE, ADDR_AUX_NODE, SCRATCH_BASE, OFF_HASH_IN, OFF_HASH_OUT, OFF_CUR_NODE, OFF_AUX_NODE] at hout ⊢; omega
@@ -3781,7 +3807,7 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         have hne40 : wa ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 40) := by intro h; subst h; revert hout; decide
         have hne8 : wa ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 8) := by intro h; subst h; revert hout; decide
         simp only [s53, getMem_setPC, getMem_setReg]
-        rw [hmem50 wa hneC0 hneC1]; simp only [s46]; rw [getMem_writeHash_hashOut_frame hsH4_a2 houtO]
+        rw [hmem50 wa hneC0 hneC1]; simp only [s46]; rw [getMem_writeHash_curNode_frame hsH4_a2 houtO]
         simp only [sH4, getMem_setPC, getMem_setReg]
         rw [hmem41 wa hne16 hne24 hne32 hne40]
         simp only [s23, p22, p21, p20, p19, p18, getMem_setPC]; rw [getMem_setMem_ne hne8]
@@ -3883,8 +3909,8 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         Steps.of_eq (Steps.trans hAux (Steps.trans st16 (Steps.trans st17 (Steps.trans st18
           (Steps.trans st19 (Steps.trans st20 (Steps.trans st21 (Steps.trans st22 hArr))))))))
           (by omega) (by omega)
-      have hcodeH : CodeAt image (base + 164#64) (hashScratch 0#12 64#12 0x180#12) := by
-        have h := codeAt_slice (pre := procForsClimb.take 41) (mid := hashScratch 0#12 64#12 0x180#12)
+      have hcodeH : CodeAt image (base + 164#64) (hashScratch 0#12 64#12 0x1A0#12) := by
+        have h := codeAt_slice (pre := procForsClimb.take 41) (mid := hashScratch 0#12 64#12 0x1A0#12)
           (post := procForsClimb.drop 46) (by simpa [procForsClimb, hashScratch] using hcode)
         simpa [procForsClimb] using h
       have hpc41' : s41.pc = base + 164#64 := by rw [hpc41, add_word_const]
@@ -3918,9 +3944,9 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
       have hOQ : ORACLE_QUERY_RISCV_CYCLES = 130 := rfl
       have hblk : q.blocks = 1 := blocks_qForsNode ..
       refine ((ExecMatches.of_steps (by omega : 98 + 7 + cArr ≤ fuel) hpre41
-        (maxCyc := 4 + ORACLE_QUERY_RISCV_CYCLES * q.blocks + (7 + (1 + 256 * (m' + 1) + maxRestCyc)))
+        (maxCyc := 4 + ORACLE_QUERY_RISCV_CYCLES * q.blocks + (3 + (1 + 256 * (m' + 1) + maxRestCyc)))
         ?_).of_spec_eq hspec_eq.symm).mono_cycles (by rw [hOQ, hblk]; omega)
-      have hq : hashInput (((((s41.setReg a0 (s41.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s41.getReg gp + signExtend12 0x180#12)).setReg t0 0#64).setPC (base + 164#64 + 16#64)) = q := by
+      have hq : hashInput (((((s41.setReg a0 (s41.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s41.getReg gp + signExtend12 0x1A0#12)).setReg t0 0#64).setPC (base + 164#64 + 16#64)) = q := by
         apply hashInput_qForsNode
         · rw [getReg_setPC, getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
             getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_eq (by decide), hs41_gp]; decide
@@ -3947,9 +3973,9 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         (by rw [hs41_gp]; decide) (by decide) (by rw [hs41_gp]; decide)
         (by rw [hs41_gp]; decide) (by rw [hs41_gp]; decide) hq ?_
       intro ans
-      set sH4 := ((((s41.setReg a0 (s41.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s41.getReg gp + signExtend12 0x180#12)).setReg t0 0#64).setPC (base + 164#64 + 16#64)
+      set sH4 := ((((s41.setReg a0 (s41.getReg gp + signExtend12 0#12)).setReg a1 (signExtend12 64#12)).setReg a2 (s41.getReg gp + signExtend12 0x1A0#12)).setReg t0 0#64).setPC (base + 164#64 + 16#64)
       set s46 := writeHash sH4 ans
-      have hsH4_a2 : sH4.getReg a2 = BitVec.ofNat 64 ADDR_HASH_OUT := by
+      have hsH4_a2 : sH4.getReg a2 = BitVec.ofNat 64 ADDR_CUR_NODE := by
         simp only [sH4, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_eq (by decide), hs41_gp]; decide
       have hs46_pc : s46.pc = base + 184#64 := by
         simp only [s46, pc_writeHash, sH4, pc_setPC', add_word_const]
@@ -3957,17 +3983,16 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         simp only [s46, getReg_writeHash, sH4, getReg_setPC]
         rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
           getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide), hs41_gp]
-      have hs46_out : Words16At s46 (BitVec.ofNat 64 ADDR_HASH_OUT) (trunc128 ans) := by
+      have hs46_out : Words16At s46 (BitVec.ofNat 64 ADDR_CUR_NODE) (trunc128 ans) := by
         have h := words16At_of_writeHash sH4 ans (by rw [hsH4_a2]; decide); rwa [hsH4_a2] at h
-      have hcodeC : CodeAt image (base + 184#64) [ld t6 gp 0x180#12, sd gp t6 0x1A0#12, ld t6 gp 0x188#12, sd gp t6 0x1A8#12] := by
-        have h := codeAt_slice (pre := procForsClimb.take 46)
-          (mid := [ld t6 gp 0x180#12, sd gp t6 0x1A0#12, ld t6 gp 0x188#12, sd gp t6 0x1A8#12])
-          (post := procForsClimb.drop 50) (by simpa [procForsClimb, hashScratch] using hcode)
-        simpa [procForsClimb, hashScratch] using h
-      obtain ⟨s50, hC, hpc50, hreg50, hm50_0, hm50_1, hmem50⟩ :=
-        steps_copy16_gp (r := t6) (by decide) hcodeC s46 hs46_pc hs46_gp
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hpc50' : s50.pc = base + 200#64 := by rw [hpc50, add_word_const]
+      let s50 := s46
+      have hC : Steps image s46 0 0 s50 := Steps.refl _
+      have hpc50 : s50.pc = base + 184#64 := hs46_pc
+      have hreg50 : ∀ r, r ≠ t6 → s50.getReg r = s46.getReg r := fun _ _ => rfl
+      have hmem50 : ∀ wa : Word, wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 →
+          wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 → s50.getMem wa = s46.getMem wa :=
+        fun _ _ _ => rfl
+      have hpc50' : s50.pc = base + 184#64 := hpc50
       have hs50_keep : ∀ r, r ≠ a0 → r ≠ a1 → r ≠ a2 → r ≠ t0 → r ≠ t6 → s50.getReg r = s41.getReg r := by
         intro r ha0 ha1 ha2 ht0' ht6'
         rw [hreg50 r ht6']; simp only [s46, getReg_writeHash, sH4, getReg_setPC]
@@ -4016,36 +4041,36 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
       have hnz : BitVec.ofNat 64 (m' + 1) ≠ (0#64 : Word) := by
         intro heq; have ht := congrArg BitVec.toNat heq
         simp only [BitVec.toNat_ofNat] at ht; rw [Nat.mod_eq_of_lt (by omega)] at ht; omega
-      let s51 := (s50.setReg t2 (BitVec.ofNat 64 (height + 1))).setPC (base + 204#64)
+      let s51 := (s50.setReg t2 (BitVec.ofNat 64 (height + 1))).setPC (base + 188#64)
       have st50 : Steps image s50 1 1 s51 :=
-        (step_addi (codeAt_fetch_at hcode (i := 50) (by rfl) (decode_addi ..) (by simpa using hpc50'))).of_state_eq
+        (step_addi (codeAt_fetch_at hcode (i := 46) (by rfl) (decode_addi ..) (by simpa using hpc50'))).of_state_eq
           (by rw [hs50_t2, signExtend12_one, hsuccH, hpc50', add_word_const])
-      let s52 := ((s50.setReg t2 (BitVec.ofNat 64 (height + 1))).setReg t1 (BitVec.ofNat 64 (m' + 1))).setPC (base + 208#64)
+      let s52 := ((s50.setReg t2 (BitVec.ofNat 64 (height + 1))).setReg t1 (BitVec.ofNat 64 (m' + 1))).setPC (base + 192#64)
       have st51 : Steps image s51 1 1 s52 :=
-        (step_addi (codeAt_fetch_at hcode (i := 51) (by rfl) (decode_addi ..) rfl)).of_state_eq
+        (step_addi (codeAt_fetch_at hcode (i := 47) (by rfl) (decode_addi ..) rfl)).of_state_eq
           (by simp only [s51, s52, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide), hs50_t1,
                 signExtend12_neg1, hpred, pc_setPC', setReg_setPC, setPC_setPC, add_word_const])
       let sNext := ((s50.setReg t2 (BitVec.ofNat 64 (height + 1))).setReg t1 (BitVec.ofNat 64 (m' + 1))).setPC (base + 32#64)
       have st52 : Steps image s52 1 1 sNext :=
-        (step_bne_taken (codeAt_fetch_at hcode (i := 52) (by rfl) (decode_bne _ _ _ (by decide)) rfl)
+        (step_bne_taken (codeAt_fetch_at hcode (i := 48) (by rfl) (decode_bne _ _ _ (by decide)) rfl)
           (by simp only [s52, getReg_setPC, getReg_zero]; rw [getReg_setReg_eq (by decide)]; exact hnz)).of_state_eq
-          (by simp only [s52, sNext, pc_setPC', setPC_setPC, signExtend13_neg176]
-              have hsub : base + 208#64 + (-176#64) = base + 32#64 := by
-                simpa using add_word_sub base 208 176 (by omega)
+          (by simp only [s52, sNext, pc_setPC', setPC_setPC, signExtend13_neg160]
+              have hsub : base + 192#64 + (-160#64) = base + 32#64 := by
+                simpa using add_word_sub base 192 160 (by omega)
               rw [hsub])
-      have hloopStep : Steps image s46 7 7 sNext :=
+      have hloopStep : Steps image s46 3 3 sNext :=
         Steps.of_eq (Steps.trans hC (Steps.trans st50 (Steps.trans st51 st52))) (by omega) (by omega)
       have hmem_frame : ∀ wa : Word, wa.toNat % 8 = 0 → wa.toNat + 8 ≤ MEMORY_BYTES →
           (wa.toNat < ADDR_HASH_IN ∨
            (ADDR_HASH_IN + 64 ≤ wa.toNat ∧ wa.toNat < ADDR_HASH_OUT) ∨
            (ADDR_HASH_OUT + 32 ≤ wa.toNat ∧ wa.toNat < ADDR_CUR_NODE) ∨
-           (ADDR_CUR_NODE + 16 ≤ wa.toNat ∧ wa.toNat < ADDR_AUX_NODE) ∨
+           (ADDR_CUR_NODE + 32 ≤ wa.toNat ∧ wa.toNat < ADDR_AUX_NODE) ∨
            ADDR_AUX_NODE + 16 ≤ wa.toNat) →
           sNext.getMem wa = s.getMem wa := by
         intro wa hwa hrng hout
         have hneC0 : wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 := by intro h; subst h; revert hout; decide
         have hneC1 : wa ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 := by intro h; subst h; revert hout; decide
-        have houtO : wa.toNat < ADDR_HASH_OUT ∨ ADDR_HASH_OUT + 32 ≤ wa.toNat := by
+        have houtO : wa.toNat < ADDR_CUR_NODE ∨ ADDR_CUR_NODE + 32 ≤ wa.toNat := by
           simp only [ADDR_HASH_IN, ADDR_HASH_OUT, ADDR_CUR_NODE, ADDR_AUX_NODE, SCRATCH_BASE, OFF_HASH_IN, OFF_HASH_OUT, OFF_CUR_NODE, OFF_AUX_NODE] at hout ⊢; omega
         have houtA : wa.toNat < ADDR_AUX_NODE ∨ ADDR_AUX_NODE + 16 ≤ wa.toNat := by
           simp only [ADDR_HASH_IN, ADDR_HASH_OUT, ADDR_CUR_NODE, ADDR_AUX_NODE, SCRATCH_BASE, OFF_HASH_IN, OFF_HASH_OUT, OFF_CUR_NODE, OFF_AUX_NODE] at hout ⊢; omega
@@ -4055,7 +4080,7 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         have hne40 : wa ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 40) := by intro h; subst h; revert hout; decide
         have hne8 : wa ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 8) := by intro h; subst h; revert hout; decide
         simp only [sNext, getMem_setPC, getMem_setReg]
-        rw [hmem50 wa hneC0 hneC1]; simp only [s46]; rw [getMem_writeHash_hashOut_frame hsH4_a2 houtO]
+        rw [hmem50 wa hneC0 hneC1]; simp only [s46]; rw [getMem_writeHash_curNode_frame hsH4_a2 houtO]
         simp only [sH4, getMem_setPC, getMem_setReg]
         rw [hmem41 wa hne16 hne24 hne32 hne40]
         simp only [s23, p22, p21, p20, p19, p18, getMem_setPC]; rw [getMem_setMem_ne hne8]
@@ -4065,7 +4090,7 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         intro off hoff
         have hneC0 : BitVec.ofNat 64 (ADDR_HASH_IN + off) ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 := by rcases hoff with rfl | rfl | rfl <;> decide
         have hneC1 : BitVec.ofNat 64 (ADDR_HASH_IN + off) ≠ BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 := by rcases hoff with rfl | rfl | rfl <;> decide
-        have houtO : (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat < ADDR_HASH_OUT ∨ ADDR_HASH_OUT + 32 ≤ (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat := by rcases hoff with rfl | rfl | rfl <;> decide
+        have houtO : (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat < ADDR_CUR_NODE ∨ ADDR_CUR_NODE + 32 ≤ (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat := by rcases hoff with rfl | rfl | rfl <;> decide
         have houtA : (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat < ADDR_AUX_NODE ∨ ADDR_AUX_NODE + 16 ≤ (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat := by rcases hoff with rfl | rfl | rfl <;> decide
         have hwa : (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat % 8 = 0 := by rcases hoff with rfl | rfl | rfl <;> decide
         have hrng : (BitVec.ofNat 64 (ADDR_HASH_IN + off)).toNat + 8 ≤ MEMORY_BYTES := by rcases hoff with rfl | rfl | rfl <;> decide
@@ -4075,7 +4100,7 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
         have hne40 : BitVec.ofNat 64 (ADDR_HASH_IN + off) ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 40) := by rcases hoff with rfl | rfl | rfl <;> decide
         have hne8 : BitVec.ofNat 64 (ADDR_HASH_IN + off) ≠ BitVec.ofNat 64 (ADDR_HASH_IN + 8) := by rcases hoff with rfl | rfl | rfl <;> decide
         simp only [sNext, getMem_setPC, getMem_setReg]
-        rw [hmem50 _ hneC0 hneC1]; simp only [s46]; rw [getMem_writeHash_hashOut_frame hsH4_a2 houtO]
+        rw [hmem50 _ hneC0 hneC1]; simp only [s46]; rw [getMem_writeHash_curNode_frame hsH4_a2 houtO]
         simp only [sH4, getMem_setPC, getMem_setReg]
         rw [hmem41 _ hne16 hne24 hne32 hne40]
         simp only [s23, p22, p21, p20, p19, p18, getMem_setPC]; rw [getMem_setMem_ne hne8]
@@ -4083,9 +4108,9 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
       have hptr' : (authPtr + 16#64).toNat + 16 * (m' + 1) ≤ ADDR_HASH_IN := by
         have hHI : ADDR_HASH_IN = 0x2000 := rfl
         rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
-      refine ExecMatches.of_steps (by omega : 7 ≤ fuel - (98 + 7 + cArr) - 5) hloopStep ?_
+      refine ExecMatches.of_steps (by omega : 3 ≤ fuel - (98 + 7 + cArr) - 5) hloopStep ?_
       refine ih (height + 1) (idx / 2) (trunc128 ans) (fun j => auth j.succ) (authPtr + 16#64)
-        (fuel - (98 + 7 + cArr) - 5 - 7) sNext (by omega) (by omega) hptr' (by omega) rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+        (fuel - (98 + 7 + cArr) - 5 - 3) sNext (by omega) (by omega) hptr' (by omega) rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · simp only [sNext, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide),
           hs50_keep gp (by decide) (by decide) (by decide) (by decide) (by decide), hs41_gp]
       · simp only [sNext, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide), getReg_setReg_ne _ _ _ _ (by decide), hs50_a5]
@@ -4108,10 +4133,10 @@ private theorem exec_procForsClimb_loop {image : Image} {base : Word}
       · constructor
         · have hA0 : BitVec.ofNat 64 ADDR_CUR_NODE = BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A0#12 := by decide
           have hS0 : BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x180#12 = BitVec.ofNat 64 ADDR_HASH_OUT := by decide
-          simp only [sNext, getMem_setPC, getMem_setReg]; rw [hA0, hm50_0, hS0, hs46_out.1]
+          simp only [sNext, getMem_setPC, getMem_setReg]; exact hs46_out.1
         · have hA1 : BitVec.ofNat 64 ADDR_CUR_NODE + 8#64 = BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x1A8#12 := by decide
           have hS1 : BitVec.ofNat 64 SCRATCH_BASE + signExtend12 0x188#12 = BitVec.ofNat 64 ADDR_HASH_OUT + 8#64 := by decide
-          simp only [sNext, getMem_setPC, getMem_setReg]; rw [hA1, hm50_1, hS1, hs46_out.2]
+          simp only [sNext, getMem_setPC, getMem_setReg]; exact hs46_out.2
       · intro j i hi
         have haddr : (authPtr + 16#64) + BitVec.ofNat 64 (16 * j.val) + BitVec.ofNat 64 i =
             authPtr + BitVec.ofNat 64 (16 * j.succ.val) + BitVec.ofNat 64 i := by
@@ -4162,12 +4187,12 @@ theorem exec_procForsClimb {image : Image} {base : Word}
       (9 + 256 * h + maxRestCyc) := by
   cases h with
   | zero =>
-      have hse212 : signExtend13 212#13 = 212#64 := signExtend13_val (by omega)
-      have st0 : Steps image s 1 1 (s.setPC (base + 212#64)) :=
+      have hse212 : signExtend13 196#13 = 196#64 := signExtend13_val (by omega)
+      have st0 : Steps image s 1 1 (s.setPC (base + 196#64)) :=
         (step_beq_taken (codeAt_fetch_at hcode (i := 0) (by rfl) (decode_beq _ _ _ (by decide)) (by simpa using hpc))
           (by rw [ha0, getReg_zero])).of_state_eq (by rw [hpc, hse212])
-      have st53 : Steps image (s.setPC (base + 212#64)) 1 1 (s.setPC (s.getReg ra)) :=
-        (step_jalr (codeAt_fetch_at hcode (i := 53) (by rfl) (decode_jalr ..) rfl)).of_state_eq
+      have st53 : Steps image (s.setPC (base + 196#64)) 1 1 (s.setPC (s.getReg ra)) :=
+        (step_jalr (codeAt_fetch_at hcode (i := 49) (by rfl) (decode_jalr ..) rfl)).of_state_eq
           (by rw [setReg_zero, getReg_setPC, mask_even_word _ hra, setPC_setPC])
       have h2 : Steps image s 2 2 (s.setPC (s.getReg ra)) :=
         Steps.of_eq (Steps.trans st0 st53) (by omega) (by omega)

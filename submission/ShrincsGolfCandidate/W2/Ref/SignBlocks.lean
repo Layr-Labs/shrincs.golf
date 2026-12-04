@@ -24,25 +24,19 @@ set_option maxRecDepth 16384
 
 /-! ### Additional `toNat` & `queryOfWords` bridge lemmas -/
 
-theorem toNat_bytes17 (r : Bytes 17) :
-    r.toNat =
-      (r.extractLsb' 0 64).toNat +
-      2 ^ 64 * ((r.extractLsb' 64 64).toNat +
-      2 ^ 64 * (r.extractLsb' 128 8).toNat) := by
-  have h01 : r = BitVec.cast (by decide) (leCat (r.extractLsb' 0 64) (r.extractLsb' 64 72)) := by
+theorem toNat_bytes20 (x : Bytes 20) :
+    x.toNat = (x.extractLsb' 0 64).toNat + 2 ^ 64 * ((x.extractLsb' 64 64).toNat +
+      2 ^ 64 * (x.extractLsb' 128 32).toNat) := by
+  have h01 : x = BitVec.cast (by decide) (leCat (x.extractLsb' 0 64)
+      (leCat (x.extractLsb' 64 64) (x.extractLsb' 128 32))) := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_cast, getLsbD_leCat, BitVec.getLsbD_extractLsb']
-    split_ifs with h
-    · simp [h]
-    · simp [show i - 64 < 72 by omega, show 64 + (i - 64) = i by omega]
-  have h12 : r.extractLsb' 64 72 = BitVec.cast (by decide) (leCat (r.extractLsb' 64 64) (r.extractLsb' 128 8)) := by
-    apply BitVec.eq_of_getLsbD_eq; intro i hi
-    simp only [BitVec.getLsbD_cast, getLsbD_leCat, BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
-    split_ifs with h
-    · simp [h]
-    · simp [show i - 64 < 8 by omega, show 128 + (i - 64) = 64 + i by omega]
+    by_cases h1 : i < 64
+    · simp [h1]
+    · by_cases h2 : i - 64 < 64
+      · simp [h1, h2, show 64 + (i - 64) = i by omega]
+      · simp [h1, h2, show i - 64 - 64 < 32 by omega, show 128 + (i - 64 - 64) = i by omega]
   have hnat := congrArg BitVec.toNat h01
-  rw [h12] at hnat
   simpa only [BitVec.toNat_cast, toNat_leCat] using hnat
 
 theorem toNat_wordsToNat_leCatVec8 (roots : Fin 8 → Bytes 16) :
@@ -76,38 +70,51 @@ theorem queryOfWords_qR (sk : SecretKey) (msg : Message) :
     toNat_bytes32 sk, toNat_bytes32 msg, Nat.zero_mod, Nat.mul_zero, Nat.add_zero]
   ring
 
-theorem queryOfWords_qHmsg (powCtr : Bytes 4) (msg : Message) (r : Bytes 17) :
+/-- Signer's precomputed `H_msg` word-1 base: `R[0,38) << 26`. -/
+def rBase (r : Bytes 17) : BitVec 64 := (r.extractLsb' 0 38).zeroExtend 64 <<< 26
+
+theorem rc_w1 (ctr : Nat) (hc : ctr < 2 ^ 26) (r : Bytes 17) :
+    rBase r ||| BitVec.ofNat 64 ctr = (rcEncode (BitVec.ofNat 32 ctr) r).extractLsb' 0 64 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [rBase, rcEncode, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.zeroExtend_eq_setWidth,
+    BitVec.getLsbD_setWidth, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat,
+    BitVec.getLsbD_ofNat]
+  by_cases h26 : i < 26
+  · simp [h26, hi, show i < 160 by omega, show i < 32 by omega]
+  · have hz : ctr.testBit i = false :=
+      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hc (Nat.pow_le_pow_right (by omega) (by omega)))
+    simp [h26, hi, hz, show i < 160 by omega, show i - 26 < 38 by omega, show i - 26 < 134 by omega]
+    omega
+
+theorem rc_w2 (c : Bytes 4) (r : Bytes 17) :
+    r.extractLsb' 38 64 = (rcEncode c r).extractLsb' 64 64 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp [rcEncode, BitVec.getLsbD_extractLsb', getLsbD_leCat, hi, show ¬ 64 + i < 26 by omega,
+    show 64 + i - 26 < 134 by omega, show 38 + i = 64 + i - 26 by omega]
+
+theorem rc_w3 (c : Bytes 4) (r : Bytes 17) :
+    ((r.extractLsb' 102 32).zeroExtend 64 : BitVec 64).toNat = ((rcEncode c r).extractLsb' 128 32).toNat := by
+  have : r.extractLsb' 102 32 = (rcEncode c r).extractLsb' 128 32 := by
+    apply BitVec.eq_of_getLsbD_eq; intro i hi
+    simp [rcEncode, BitVec.getLsbD_extractLsb', getLsbD_leCat, hi, show ¬ 128 + i < 26 by omega,
+      show 128 + i - 26 < 134 by omega, show 102 + i = 128 + i - 26 by omega]
+  rw [BitVec.zeroExtend_eq_setWidth, BitVec.toNat_setWidth, this,
+    Nat.mod_eq_of_lt (Nat.lt_trans (BitVec.isLt _) (by decide))]
+
+theorem queryOfWords_qHmsg (ctr : Nat) (hc : ctr < 2 ^ 26) (msg : Message) (r : Bytes 17)
+    (hr : r.toNat < 2 ^ 134) :
     queryOfWords 0
-      [ ((powCtr.zeroExtend 64) <<< 32) ||| 2#64,
-        msg.extractLsb' 0 64, msg.extractLsb' 64 64, msg.extractLsb' 128 64, msg.extractLsb' 192 64,
-        r.extractLsb' 0 64, r.extractLsb' 64 64, (r.extractLsb' 128 8).zeroExtend 64 ] =
-      qHmsg powCtr msg r := by
-  have hw0 : (((powCtr.zeroExtend 64) <<< 32) ||| 2#64 : Word).toNat =
-      2 + 2 ^ 32 * powCtr.toNat := by
-    have hbv : ((powCtr.zeroExtend 64) <<< 32) ||| 2#64 =
-        BitVec.cast (by decide) (leCat TAG_HMSG (leCat (0#24) powCtr)) := by
-      apply BitVec.eq_of_getLsbD_eq; intro i hi
-      simp only [BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.zeroExtend_eq_setWidth,
-        BitVec.getLsbD_setWidth, BitVec.getLsbD_cast, getLsbD_leCat, TAG_HMSG]
-      by_cases h8 : i < 8
-      · have hlt32 : i < 32 := by omega
-        simp [h8, hlt32, hi, BitVec.getElem_eq_testBit_toNat]
-      · have h2 : (2#64 : Word)[i] = false := by
-          rw [BitVec.getElem_eq_testBit_toNat]
-          exact Nat.testBit_lt_two_pow (lt_of_lt_of_le (by decide : (2#64 : Word).toNat < 2 ^ 8) (Nat.pow_le_pow_right (by omega) (by omega : 8 ≤ i)))
-        by_cases h32 : i < 32
-        · simp [h8, h32, hi, h2, show i - 8 < 24 by omega]
-        · have hge24 : ¬ (i - 8 < 24) := by omega
-          simp [h8, h32, hge24, hi, h2, show i - 32 < 64 by omega, show i - 8 - 24 = i - 32 by omega]
-    rw [hbv, BitVec.toNat_cast, toNat_leCat, toNat_leCat]
-    simp [TAG_HMSG]; ring
-  have hw7 : ((r.extractLsb' 128 8).zeroExtend 64 : Word).toNat = (r.extractLsb' 128 8).toNat := by
-    rw [BitVec.zeroExtend_eq_setWidth, BitVec.toNat_setWidth,
-      Nat.mod_eq_of_lt (Nat.lt_trans (r.extractLsb' 128 8).isLt (by decide))]
-  unfold qHmsg
+      [ 2#64, rBase r ||| BitVec.ofNat 64 ctr, r.extractLsb' 38 64, (r.extractLsb' 102 32).zeroExtend 64,
+        msg.extractLsb' 0 64, msg.extractLsb' 64 64, msg.extractLsb' 128 64, msg.extractLsb' 192 64 ] =
+      qHmsg (BitVec.ofNat 32 ctr) msg r := by
+  have hc32 : (BitVec.ofNat 32 ctr).toNat < 2 ^ 26 := by
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; exact hc
+  rw [qHmsg_eq_wire msg hc32 hr]
   refine queryOfWords_eq _ _ rfl ?_
+  have h3 := rc_w3 (BitVec.ofNat 32 ctr) r
   simp only [wordsToNat, BitVec.toNat_cast, toNat_leCat, TAG_HMSG, BitVec.toNat_ofNat,
-    hw0, hw7, toNat_bytes32 msg, toNat_bytes17 r, Nat.zero_mod, Nat.mul_zero, Nat.add_zero]
+    rc_w1 ctr hc r, rc_w2 (BitVec.ofNat 32 ctr) r, h3, toNat_bytes32 msg,
+    toNat_bytes20 (rcEncode (BitVec.ofNat 32 ctr) r), Nat.zero_mod, Nat.mul_zero, Nat.add_zero]
   ring
 
 theorem queryOfWords_qDigestC (layer : Byte) (treeIdx : BitVec 48) (leafIdx : BitVec 16)
@@ -217,14 +224,14 @@ private theorem codeAt_sign_self : CodeAt signImage PC_BASE signImage.code := by
 theorem codeAt_sign_memcpyBytes : CodeAt signImage (pcAt IDX_procMemcpyBytes) procMemcpyBytes := by
   have h := codeAt_slice (image := signImage) (base := PC_BASE)
     (pre := mainCode) (mid := memcpyBytesBlock)
-    (post := memcpyWordsBlock ++ forsTreeCode ++ wotsGrindCode ++ xmssTreeSignCode ++ wotsLeafSignCode ++ wotsChainSignCode)
+    (post := memcpyWordsBlock ++ forsTreeCode ++ wotsGrindCode ++ xmssTreeSignCode ++ wotsLeafSignCode ++ wotsChainSignCode ++ hashCode)
     (by simpa [signImage, signCode, List.append_assoc] using codeAt_sign_self)
   simpa [mainCode_length, LEN_mainCode, pcAt, IDX_procMemcpyBytes] using h
 
 theorem codeAt_sign_memcpyWords : CodeAt signImage (pcAt IDX_procMemcpyWords) procMemcpyWords := by
   have h := codeAt_slice (image := signImage) (base := PC_BASE)
     (pre := mainCode ++ memcpyBytesBlock) (mid := memcpyWordsBlock)
-    (post := forsTreeCode ++ wotsGrindCode ++ xmssTreeSignCode ++ wotsLeafSignCode ++ wotsChainSignCode)
+    (post := forsTreeCode ++ wotsGrindCode ++ xmssTreeSignCode ++ wotsLeafSignCode ++ wotsChainSignCode ++ hashCode)
     (by simpa [signImage, signCode, List.append_assoc] using codeAt_sign_self)
   simpa [List.length_append, mainCode_length, memcpyBytesBlock_length, LEN_mainCode,
     LEN_memcpyBytesBlock, pcAt, IDX_procMemcpyWords] using h
@@ -244,6 +251,25 @@ theorem stGpS11_toState_eq (s : MachineState) (pc : Word)
     cases r <;> first | exact hgp.symm | exact hs11.symm | rfl
   · exact hpc.symm
 
+/-- `stGpS11` plus the shared-HASH link register `a5` holding the literal return address `ret`. -/
+def stRet (ret : Word) : SymState :=
+  { stGpS11 with regs := stGpS11.regs.set a5 (E.c ret) }
+
+theorem stRet_toState_eq (s : MachineState) (pc ret : Word)
+    (hpc : s.pc = pc)
+    (hgp : s.getReg gp = BitVec.ofNat 64 SCRATCH_BASE)
+    (hs11 : s.getReg s11 = BitVec.ofNat 64 SIGN_SCRATCH_BASE)
+    (ha5 : s.getReg a5 = ret) :
+    (stRet ret).toState s pc = s := by
+  apply MachineState.ext' <;> try rfl
+  · funext r
+    cases r <;> first | exact hgp.symm | exact hs11.symm | exact ha5.symm | rfl
+  · exact hpc.symm
+
+theorem getReg_a5_writeHash (s : MachineState) (ans : BitVec 256) (ret : Word)
+    (h : s.getReg a5 = ret) : (writeHash s ans).getReg a5 = ret :=
+  (getReg_writeHash s ans a5).trans h
+
 /-! ### Symbolic straight-line blocks (`shrincs_block`) on `signImage` -/
 
 -- 1. Main: entry, qR, PoW grind, FORS loop, qForsRoots, HT init
@@ -251,30 +277,30 @@ shrincs_block blkSignEntry :=
   pathRun cfgNA signImage (pcAt 31) 40 (pcAt 0) stEntry
 
 shrincs_block blkSignPostR :=
-  pathRun cfgNA signImage (pcAt IDX_procMemcpyBytes) 20 (pcAt 32) stGpS11
+  pathRun cfgNA signImage (pcAt 55) 30 (pcAt 32) stGpS11
 
 shrincs_block blkSignPowSetup :=
-  pathRun cfgNA signImage (pcAt IDX_powLoop) 30 (pcAt 43) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_powLoop) 10 (pcAt 55) stGpS11
 
 shrincs_block blkSignPowPreHash :=
-  pathRun cfgNA signImage (pcAt 68) 15 (pcAt 61) stGpS11
+  pathRun cfgNA signImage (pcAt 65) 15 (pcAt 59) stGpS11
 
 shrincs_block blkSignPowCheck :=
-  pathRun cfgNA signImage (pcAt 73) 10 (pcAt 69) stGpS11
+  pathRun cfgNA signImage (pcAt 70) 10 (pcAt 66) stGpS11
 
 shrincs_block blkSignPowNext :=
-  pathRun cfgNA signImage (pcAt IDX_powLoop) 10 (pcAt 74) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_powLoop) 10 (pcAt 71) stGpS11
 
 shrincs_block blkSignPowOk1 :=
   pathRun cfgNA signImage (pcAt IDX_procMemcpyBytes) 10 (pcAt IDX_powOk) stGpS11
 
 shrincs_block blkSignPowOk2 :=
-  pathRun cfgNA signImage (pcAt IDX_forsLoop) 25 (pcAt 81) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_forsLoop) 25 (pcAt 77) stGpS11
 
 -- Wave 2A FORS loop body (branch-free): `98..112` (index-word select, leaf index, call),
 -- `113..123` (store root, per-tree copy length, call), `124..125` (next tree).
 shrincs_block blkSignForsCall :=
-  pathRun cfgNA signImage (pcAt IDX_procForsTree) 20 (pcAt 98) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_procForsTree) 20 (pcAt 94) stGpS11
 
 shrincs_block blkSignForsPostTree :=
   pathRun cfgNA signImage (pcAt IDX_procMemcpyBytes) 15 (pcAt IDX_forsPostTree) stGpS11
@@ -286,189 +312,186 @@ shrincs_block blkSignForsRoots1 :=
   pathRun cfgNA signImage (pcAt IDX_procMemcpyWords) 15 (pcAt IDX_forsDone) stGpS11
 
 shrincs_block blkSignForsRoots2 :=
-  pathRun cfgNA signImage (pcAt 143) 20 (pcAt 133) stGpS11
+  pathRun cfgNA signImage (pcAt 139) 20 (pcAt 129) stGpS11
 
 shrincs_block blkSignHtInit :=
-  pathRun cfgNA signImage (pcAt IDX_htLoop) 15 (pcAt 144) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_htLoop) 15 (pcAt 140) stGpS11
 
 -- 2. Main: HT loop & halts
 shrincs_block blkSignHtPreGrind :=
   pathRun cfgNA signImage (pcAt IDX_procWotsGrind) 20 (pcAt IDX_htHpOk) stGpS11
 
 shrincs_block blkSignHtCallXmss :=
-  pathRun cfgNA signImage (pcAt IDX_procXmssTreeSign) 10 (pcAt 168) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_procXmssTreeSign) 10 (pcAt 164) stGpS11
 
 shrincs_block blkSignHtCopy1 :=
-  pathRun cfgNA signImage (pcAt IDX_procMemcpyBytes) 10 (pcAt 171) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_procMemcpyBytes) 10 (pcAt 167) stGpS11
 
 shrincs_block blkSignHtCopy2 :=
-  pathRun cfgNA signImage (pcAt IDX_procMemcpyBytes) 10 (pcAt 177) stGpS11
-
-shrincs_block blkSignHtCopy3 :=
-  pathRun cfgNA signImage (pcAt IDX_procMemcpyBytes) 10 (pcAt 182) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_procMemcpyBytes) 10 (pcAt 173) stGpS11
 
 shrincs_block blkSignHtNext :=
-  pathRun cfgNA signImage (pcAt IDX_htLoop) 10 (pcAt 187) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_htLoop) 10 (pcAt 179) stGpS11
 
 shrincs_block blkSignHaltOk :=
-  pathRun cfgNA signImage (pcAt 193) 10 (pcAt IDX_htDone) stGpS11
+  pathRun cfgNA signImage (pcAt 186) 10 (pcAt IDX_htDone) stGpS11
 
 shrincs_block blkSignHaltFail :=
-  pathRun cfgNA signImage (pcAt 196) 10 (pcAt IDX_haltFail) stGpS11
+  pathRun cfgNA signImage (pcAt 189) 10 (pcAt IDX_haltFail) stGpS11
 
 -- 3. procForsTree (base + recursive)
 shrincs_block blkForsBasePrf :=
-  pathRun cfgNA signImage (pcAt 234) 30 (pcAt 214) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_hashEcall) 30 (pcAt 207) stGpS11
 
 shrincs_block blkForsBaseL0 :=
-  pathRun cfgNA signImage (pcAt 260) 35 (pcAt 235) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_hashEcall) 35 (pcAt IDX_hashRet) (stRet (pcAt 224))
 
 shrincs_block blkForsBaseL1 :=
-  pathRun cfgNA signImage (pcAt 278) 25 (pcAt 261) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_hashEcall) 25 (pcAt IDX_hashRet) (stRet (pcAt 242))
 
 shrincs_block blkForsBaseChk :=
-  pathRun cfgNA signImage (pcAt 281) 10 (pcAt 279) stGpS11
+  pathRun cfgNA signImage (pcAt 256) 10 (pcAt IDX_hashRet) (stRet (pcAt 254))
 
 shrincs_block blkForsBaseHarvL :=
-  pathRun cfgNA signImage (pcAt IDX_forsBaseHash) 15 (pcAt 284) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_forsBaseHash) 15 (pcAt 259) stGpS11
 
 shrincs_block blkForsBaseHarvR :=
   pathRun cfgNA signImage (pcAt IDX_forsBaseHash) 15 (pcAt IDX_forsBaseRight) stGpS11
 
 shrincs_block blkForsBaseHash :=
-  pathRun cfgNA signImage (pcAt 322) 30 (pcAt IDX_forsBaseHash) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_hashEcall) 30 (pcAt IDX_forsBaseHash) stGpS11
 
 shrincs_block blkForsBaseExit :=
-  pathRun cfgNA signImage (pcAt 325) 10 (pcAt 323) stGpS11
+  pathRun cfgNA signImage (pcAt 294) 10 (pcAt IDX_hashRet) (stRet (pcAt 294))
 
 shrincs_block blkForsRecEnter :=
   pathRun cfgNA signImage (pcAt IDX_procForsTree) 15 (pcAt IDX_forsRec) stGpS11
 
 shrincs_block blkForsRecMid :=
-  pathRun cfgNA signImage (pcAt IDX_procForsTree) 15 (pcAt 334) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_procForsTree) 15 (pcAt 297) stGpS11
 
 shrincs_block blkForsRecChk :=
-  pathRun cfgNA signImage (pcAt 345) 10 (pcAt 341) stGpS11
+  pathRun cfgNA signImage (pcAt 303) 10 (pcAt 299) stGpS11
 
 shrincs_block blkForsRecDir :=
-  pathRun cfgNA signImage (pcAt 350) 10 (pcAt 346) stGpS11
+  pathRun cfgNA signImage (pcAt 308) 10 (pcAt 304) stGpS11
 
 shrincs_block blkForsRecPickR :=
-  pathRun cfgNA signImage (pcAt IDX_forsRecHash) 10 (pcAt 351) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_forsRecHash) 10 (pcAt 309) stGpS11
 
 shrincs_block blkForsRecPickL :=
   pathRun cfgNA signImage (pcAt IDX_forsRecHash) 10 (pcAt IDX_forsRecPickLeft) stGpS11
 
 shrincs_block blkForsRecPreHash :=
-  pathRun cfgNA signImage (pcAt 379) 30 (pcAt IDX_forsRecHash) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_hashEcall) 30 (pcAt IDX_forsRecHash) stGpS11
 
 shrincs_block blkForsRecPostHash :=
-  pathRun cfgNA signImage (pcAt 386) 15 (pcAt 380) stGpS11
+  pathRun cfgNA signImage (pcAt 338) 15 (pcAt IDX_hashRet) (stRet (pcAt 334))
 
 -- 4. procWotsGrind
 shrincs_block blkGrindSetup :=
   pathRun cfgNA signImage (pcAt IDX_grindLoop) 20 (pcAt IDX_procWotsGrind) stGpS11
 
 shrincs_block blkGrindPreHash :=
-  pathRun cfgNA signImage (pcAt 406) 10 (pcAt 401) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_hashEcall) 10 (pcAt 353) stGpS11
 
 shrincs_block blkGrindChk0 :=
-  pathRun cfgNA signImage (pcAt 410) 10 (pcAt 407) stGpS11
+  pathRun cfgNA signImage (pcAt 358) 10 (pcAt IDX_hashRet) (stRet (pcAt 355))
 
 shrincs_block blkGrindChk1 :=
-  pathRun cfgNA signImage (pcAt 412) 10 (pcAt 411) stGpS11
+  pathRun cfgNA signImage (pcAt 360) 10 (pcAt 359) stGpS11
 
 shrincs_block blkGrindUnpackInit :=
-  pathRun cfgNA signImage (pcAt IDX_grindUnpack0) 10 (pcAt 413) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_grindUnpack0) 10 (pcAt 361) stGpS11
 
 shrincs_block blkGrindUnpack0Body :=
-  pathRun cfgNA signImage (pcAt 422) 10 (pcAt IDX_grindUnpack0) stGpS11
+  pathRun cfgNA signImage (pcAt 370) 10 (pcAt IDX_grindUnpack0) stGpS11
 
 shrincs_block blkGrindUnpack1Body :=
-  pathRun cfgNA signImage (pcAt 430) 10 (pcAt IDX_grindUnpack1) stGpS11
+  pathRun cfgNA signImage (pcAt 378) 10 (pcAt IDX_grindUnpack1) stGpS11
 
 shrincs_block blkGrindNext :=
   pathRun cfgNA signImage (pcAt IDX_grindLoop) 10 (pcAt IDX_grindNext) stGpS11
 
 shrincs_block blkGrindOk :=
-  pathRun cfgNA signImage (pcAt 437) 10 (pcAt IDX_grindOk) stGpS11
+  pathRun cfgNA signImage (pcAt 385) 10 (pcAt IDX_grindOk) stGpS11
 
 shrincs_block blkGrindFail :=
-  pathRun cfgNA signImage (pcAt 439) 10 (pcAt IDX_grindFail) stGpS11
+  pathRun cfgNA signImage (pcAt 387) 10 (pcAt IDX_grindFail) stGpS11
 
 -- 5. procXmssTreeSign
 shrincs_block blkXmssSEnter :=
   pathRun cfgNA signImage (pcAt IDX_procXmssTreeSign) 15 (pcAt IDX_xmssRec) stGpS11
 
 shrincs_block blkXmssSMid :=
-  pathRun cfgNA signImage (pcAt IDX_procXmssTreeSign) 15 (pcAt 450) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_procXmssTreeSign) 15 (pcAt 392) stGpS11
 
 shrincs_block blkXmssSChk :=
-  pathRun cfgNA signImage (pcAt 460) 10 (pcAt 457) stGpS11
+  pathRun cfgNA signImage (pcAt 397) 10 (pcAt 394) stGpS11
 
 shrincs_block blkXmssSDir :=
-  pathRun cfgNA signImage (pcAt 466) 10 (pcAt 461) stGpS11
+  pathRun cfgNA signImage (pcAt 403) 10 (pcAt 398) stGpS11
 
 shrincs_block blkXmssSPickR :=
-  pathRun cfgNA signImage (pcAt IDX_xmssRecHash) 10 (pcAt 467) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_xmssRecHash) 10 (pcAt 404) stGpS11
 
 shrincs_block blkXmssSPickL :=
   pathRun cfgNA signImage (pcAt IDX_xmssRecHash) 10 (pcAt IDX_xmssPickLeft) stGpS11
 
 shrincs_block blkXmssSPreHash :=
-  pathRun cfgNA signImage (pcAt 492) 25 (pcAt IDX_xmssRecHash) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_hashEcall) 25 (pcAt IDX_xmssRecHash) stGpS11
 
 shrincs_block blkXmssSPostHash :=
-  pathRun cfgNA signImage (pcAt 499) 15 (pcAt 493) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_forsRecRet) 15 (pcAt IDX_hashRet) (stRet (pcAt 426))
 
 -- 6. procWotsLeafSign
 shrincs_block blkLeafSEnter :=
-  pathRun cfgNA signImage (pcAt 508) 15 (pcAt IDX_procWotsLeafSign) stGpS11
+  pathRun cfgNA signImage (pcAt 435) 15 (pcAt IDX_procWotsLeafSign) stGpS11
 
 shrincs_block blkLeafSHarvInit :=
   pathRun cfgNA signImage (pcAt IDX_leafPairLoop) 10 (pcAt IDX_leafHarvStore) stGpS11
 
 shrincs_block blkLeafSPairPreHash :=
-  pathRun cfgNA signImage (pcAt 533) 25 (pcAt 514) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_hashEcall) 25 (pcAt 441) stGpS11
 
 shrincs_block blkLeafSPairMid0 :=
-  pathRun cfgNA signImage (pcAt IDX_procWotsChainSign) 15 (pcAt 534) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_procWotsChainSign) 15 (pcAt IDX_hashRet) (stRet (pcAt 457))
 
 shrincs_block blkLeafSPairMid1 :=
-  pathRun cfgNA signImage (pcAt IDX_procWotsChainSign) 15 (pcAt 543) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_procWotsChainSign) 15 (pcAt 466) stGpS11
 
 shrincs_block blkLeafSPairEnd :=
-  pathRun cfgNA signImage (pcAt IDX_leafPairLoop) 15 (pcAt 553) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_leafPairLoop) 15 (pcAt 476) stGpS11
 
 shrincs_block blkLeafSPkSetup :=
   pathRun cfgNA signImage (pcAt IDX_procMemcpyWords) 15 (pcAt IDX_leafPairDone) stGpS11
 
 shrincs_block blkLeafSPkTail :=
-  pathRun cfgNA signImage (pcAt 576) 20 (pcAt 566) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_hashEcall) 20 (pcAt 489) stGpS11
 
 shrincs_block blkLeafSPkPostHash :=
-  pathRun cfgNA signImage (pcAt 584) 15 (pcAt 577) stGpS11
+  pathRun cfgNA signImage (pcAt 502) 15 (pcAt IDX_hashRet) (stRet (pcAt 497))
 
 -- 7. procWotsChainSign
 shrincs_block blkChainSSetup :=
-  pathRun cfgNA signImage (pcAt 599) 25 (pcAt IDX_procWotsChainSign) stGpS11
+  pathRun cfgNA signImage (pcAt 517) 25 (pcAt IDX_procWotsChainSign) stGpS11
 
 shrincs_block blkChainSLoadDig :=
-  pathRun cfgNA signImage (pcAt IDX_chainStart) 10 (pcAt 600) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_chainStart) 10 (pcAt 518) stGpS11
 
 shrincs_block blkChainSStart :=
   pathRun cfgNA signImage (pcAt IDX_chainLoop) 10 (pcAt IDX_chainStart) stGpS11
 
 shrincs_block blkChainSHarv :=
-  pathRun cfgNA signImage (pcAt IDX_chainSkipHarv) 10 (pcAt 605) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_chainSkipHarv) 10 (pcAt 523) stGpS11
 
 shrincs_block blkChainSPreHash :=
-  pathRun cfgNA signImage (pcAt 617) 15 (pcAt 610) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_hashEcall) 15 (pcAt 528) stGpS11
 
 shrincs_block blkChainSPostHash :=
-  pathRun cfgNA signImage (pcAt IDX_chainLoop) 15 (pcAt 618) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_chainLoop) 15 (pcAt IDX_hashRet) (stRet (pcAt 532))
 
 shrincs_block blkChainSExit :=
-  pathRun cfgNA signImage (pcAt 626) 10 (pcAt IDX_chainDone) stGpS11
+  pathRun cfgNA signImage (pcAt 540) 10 (pcAt IDX_chainDone) stGpS11
 
 end ShrincsGolfCandidate.W2.Ref.SignBlocks

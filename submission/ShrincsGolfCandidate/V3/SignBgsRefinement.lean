@@ -7,10 +7,10 @@ namespace ShrincsGolfCandidate.V3.SignBgsRefinement
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon
 open Requests BgsCode SignFtsRefinement
 
-shrincs_block unpackFts := pathRun {} Images.signImage 0x1254 120 0x1174 SymState.init
+shrincs_block unpackFts := pathRun {} Images.signImage 0x1250 120 0x1170 SymState.init
 
 structure BgsInputs (dec : HMsgDecoded) (ctr : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x1254
+  pc : s.pc = 0x1250
   tree : MemWord s 0x2440 (BitVec.ofNat 64 dec.treeIdx.val)
   owner : MemWord s 0x2448 (BitVec.ofNat 64 dec.uIdx.val)
   leaves : ∀ i : Fin 8, MemWord s (0x2260 + 8 * i.val) (BitVec.ofNat 64 (dec.leafAt i))
@@ -201,14 +201,14 @@ theorem unpackFts_steps {h : Hash} {r : Node} {msg : Message} {ctr : Nat} {s : M
     rfl, rfl, hs.inputBase, hs.outputBase⟩,
     Frame.of_constant_writes s unpackFts.res _ (by decide +kernel)⟩
 
-shrincs_block zeroBranch := symRunAux {} (signSlice 0x1254 1) 0x1254 1 SymState.init
-shrincs_block zeroWrite := pathRun {} Images.signImage 0x1254 5 0x1258 SymState.init
-shrincs_block bgsInit := pathRun {} Images.signImage 0x1270 5 0x1268 hashBases
+shrincs_block zeroBranch := symRunAux {} (signSlice 0x1250 1) 0x1250 1 SymState.init
+shrincs_block zeroWrite := pathRun {} Images.signImage 0x1250 5 0x1254 SymState.init
+shrincs_block bgsInit := pathRun {} Images.signImage 0x126c 5 0x1264 hashBases
 
 abbrev zeroWrites (a : Nat) : Prop := 0x3000 ≤ a ∧ a < 0x3800
 
 private structure ZeroReady (i : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x1254
+  pc : s.pc = 0x1250
   ptr : s.getReg .x5 = BitVec.ofNat 64 (0x3000 + 8 * i)
   left : s.getReg .x6 = BitVec.ofNat 64 (256 - i)
   inputBase : s.getReg .x31 = 0x2000
@@ -217,8 +217,8 @@ private structure ZeroReady (i : Nat) (s : MachineState) : Prop where
 
 private theorem zeroBranch_pc (i : Nat) (s : MachineState) (hi : i ≤ 256)
     (hs : ZeroReady i s) :
-    (zeroBranch.res.toState s).pc = if i = 256 then 0x1268 else 0x1258 := by
-  change (if s.getReg .x6 == 0#64 then (0x1268 : Word) else 0x1258) = _
+    (zeroBranch.res.toState s).pc = if i = 256 then 0x1264 else 0x1254 := by
+  change (if s.getReg .x6 == 0#64 then (0x1264 : Word) else 0x1254) = _
   rw [hs.left]
   by_cases he : i = 256
   · subst i; rfl
@@ -247,7 +247,7 @@ private theorem zeroStep (h : Hash) (s : MachineState) (i : Nat) (hi : i < 256)
     ∃ t c, Segment h s t c ∧ c.Fits 5 5 0 0 ∧ ZeroReady (i + 1) t ∧ Frame s t zeroWrites := by
   let u := zeroBranch.res.toState s
   let t := zeroWrite.res.toState u
-  have hp : u.pc = 0x1258 := (zeroBranch_pc _ _ (by omega) hs).trans (if_neg (by omega))
+  have hp : u.pc = 0x1254 := (zeroBranch_pc _ _ (by omega) hs).trans (if_neg (by omega))
   have hptr : u.getReg .x5 = BitVec.ofNat 64 (0x3000 + 8 * i) := hs.ptr
   have hleft : u.getReg .x6 = BitVec.ofNat 64 (256 - i) := hs.left
   have hob : zeroWrite.res.obligs u := by
@@ -279,7 +279,7 @@ private theorem zeroStep (h : Hash) (s : MachineState) (i : Nat) (hi : i < 256)
 /-- Zero the 64 bottom-round child records, then initialize the round index. -/
 theorem zeroNextRoots_steps (h : Hash) {s : MachineState} {dec : HMsgDecoded} {ctr : Nat}
     (hs : BgsInputs dec ctr s) :
-    ∃ t c, Segment h s t c ∧ c.Fits 1285 1285 0 0 ∧ t.pc = 0x1270 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 1285 1285 0 0 ∧ t.pc = 0x126c ∧
       MemWord t 0x2450 7 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       NodeRow129 t 0x3000 64 (fun _ => (0, 0, 0)) ∧
       Frame s t (fun a => zeroWrites a ∨ a = 0x2450) := by
@@ -315,18 +315,19 @@ theorem zeroNextRoots_steps (h : Hash) {s : MachineState} {dec : HMsgDecoded} {c
         rw [show 0x3000 + 32 * i + 16 = 0x3000 + 8 * (4 * i + 2) by omega]
         exact hw _ (by omega)⟩
 
-shrincs_block bgsPrfRequest := pathRun {} Images.signImage 0 24 0x148c hashBases
+shrincs_block bgsPrfRequest := pathRun {} Images.signImage 0 24 0x147c hashBases
 
 private def bgsPrfHeader (ri ow leaf : Word) : Word :=
-  1 ||| (ri <<< 8) ||| (ow <<< 12) ||| (leaf <<< 18)
+  (ri <<< 8) ||| 1 ||| (ow <<< 12) ||| (leaf <<< 18)
 
 private theorem bgsPrfHeader_eq (ri ow leaf : Nat) (hr : ri < 8) (ho : ow < 64) (hp : leaf < 64) :
     bgsPrfHeader (BitVec.ofNat 64 ri) (BitVec.ofNat 64 ow) (BitVec.ofNat 64 leaf) = w0PrfBgs ri ow leaf := by
   have ha : 1 + ri * 2 ^ 8 < 2 ^ 12 := by omega
   have hb : 1 + ri * 2 ^ 8 + ow * 2 ^ 12 < 2 ^ 18 := by omega
   have hc : 1 + ri * 2 ^ 8 + ow * 2 ^ 12 + leaf * 2 ^ 18 < 2 ^ 24 := by omega
-  change ((BitVec.ofNat 64 1 ||| (BitVec.ofNat 64 ri <<< 8)) ||| (BitVec.ofNat 64 ow <<< 12)) |||
+  change (((BitVec.ofNat 64 ri <<< 8) ||| BitVec.ofNat 64 1) ||| (BitVec.ofNat 64 ow <<< 12)) |||
     (BitVec.ofNat 64 leaf <<< 18) = _
+  rw [BitVec.or_comm (BitVec.ofNat 64 ri <<< 8) (BitVec.ofNat 64 1)]
   rw [word_or_shift 1 ri 8 (by decide) (ha.trans (by decide)),
     word_or_shift _ ow 12 ha (hb.trans (by decide)),
     word_or_shift _ leaf 18 hb (hc.trans (by decide))]
@@ -354,11 +355,11 @@ private abbrev bgsPrfScratch (a : Nat) :=
 
 /-- Derive the 129-bit secret at the current BGS leaf. -/
 theorem bgsPrf_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow leaf : Nat) (seed : Node)
-    (hp : s.pc = 0x148c) (hs : BgsLeafRegs tree ri ow leaf s)
+    (hp : s.pc = 0x147c) (hs : BgsLeafRegs tree ri ow leaf s)
     (hr : ri < 8) (ho : ow < 64) (hleaf : leaf < 64) (hk : MemNode s 0 seed) :
     let q := reqPrfBgs ri ow leaf tree seed
     let t := writeHash (bgsPrfRequest.res.toState s) (h q)
-    Segment h s t ⟨23, 152, 1, 1⟩ ∧ t.pc = 0x14e8 ∧
+    Segment h s t ⟨22, 151, 1, 1⟩ ∧ t.pc = 0x14d4 ∧
       BgsLeafRegs tree ri ow leaf t ∧
       MemNode t 0x2200 (loNode (h q)) ∧ MemWord t 0x2210 ((h q).extractLsb' 128 64) ∧
       MemWord t 0x2218 ((h q).extractLsb' 192 64) ∧ Frame s t bgsPrfScratch := by
@@ -387,8 +388,8 @@ theorem bgsPrf_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow leaf : N
   exact ⟨hpre.trans he, rfl, ⟨hs.treeReg, hs.roundReg, hs.ownerReg, hs.leafReg, rfl, rfl⟩,
     ⟨rfl, rfl⟩, rfl, rfl, hf₁.trans hf₂⟩
 
-shrincs_block bgsGuardRequest := pathRun {} Images.signImage 0 23 0x1570 hashBases
-shrincs_block bgsGuardReturn := pathRun {} Images.signImage 0x1540 14 0x15c8 hashBases
+shrincs_block bgsGuardRequest := pathRun {} Images.signImage 0 23 0x1558 hashBases
+shrincs_block bgsGuardReturn := pathRun {} Images.signImage 0x1528 14 0x15ac hashBases
 
 structure BgsGuardReady (tree : Word) (ri ow lf step : Nat) (cur : Node129) (s : MachineState) : Prop where
   treeReg : s.getReg .x8 = tree
@@ -403,7 +404,7 @@ structure BgsGuardReady (tree : Word) (ri ow lf step : Nat) (cur : Node129) (s :
   outputBase : s.getReg .x3 = 0x2200
 
 private def bgsGuardHeader (ri ow lf st : Word) : Word :=
-  4 ||| (ri <<< 8) ||| (ow <<< 12) ||| (lf <<< 18) ||| (st <<< 24)
+  (ri <<< 8) ||| 4 ||| (ow <<< 12) ||| (lf <<< 18) ||| (st <<< 24)
 
 private theorem bgsGuardHeader_eq (ri ow lf st : Nat)
     (hr : ri < 8) (ho : ow < 64) (hl : lf < 64) (hs : st < 14) :
@@ -413,8 +414,9 @@ private theorem bgsGuardHeader_eq (ri ow lf st : Nat)
   have hb : 4 + ri * 2 ^ 8 + ow * 2 ^ 12 < 2 ^ 18 := by omega
   have hc : 4 + ri * 2 ^ 8 + ow * 2 ^ 12 + lf * 2 ^ 18 < 2 ^ 24 := by omega
   have hd : 4 + ri * 2 ^ 8 + ow * 2 ^ 12 + lf * 2 ^ 18 + st * 2 ^ 24 < 2 ^ 28 := by omega
-  change (((BitVec.ofNat 64 4 ||| (BitVec.ofNat 64 ri <<< 8)) ||| (BitVec.ofNat 64 ow <<< 12)) |||
+  change ((((BitVec.ofNat 64 ri <<< 8) ||| BitVec.ofNat 64 4) ||| (BitVec.ofNat 64 ow <<< 12)) |||
     (BitVec.ofNat 64 lf <<< 18)) ||| (BitVec.ofNat 64 st <<< 24) = _
+  rw [BitVec.or_comm (BitVec.ofNat 64 ri <<< 8) (BitVec.ofNat 64 4)]
   rw [word_or_shift 4 ri 8 (by decide) (ha.trans (by decide)),
     word_or_shift _ ow 12 ha (hb.trans (by decide)),
     word_or_shift _ lf 18 hb (hc.trans (by decide)),
@@ -434,9 +436,9 @@ abbrev guardScratch (a : Nat) := (0x2000 ≤ a ∧ a < 0x2040) ∨ (0x2200 ≤ a
 
 /-- Hash a BGS guard link, advance its step counter, and return to the capture test. -/
 theorem bgsGuardLink_steps (h : Hash) (tree : Word) (ri ow lf step : Nat) (cur : Node129) (s : MachineState)
-    (hpc : s.pc = 0x1570) (hs : BgsGuardReady tree ri ow lf step cur s)
+    (hpc : s.pc = 0x1558) (hs : BgsGuardReady tree ri ow lf step cur s)
     (hr : ri < 8) (ho : ow < 64) (hl : lf < 64) (hstep : step < 14) :
-    ∃ t c, Segment h s t c ∧ c.Fits 36 174 1 1 ∧ t.pc = 0x1540 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 36 174 1 1 ∧ t.pc = 0x1528 ∧
       BgsGuardReady tree ri ow lf (step + 1) (loNode129 (h (reqBgsGuard ri ow lf step tree cur))) t ∧
       t.getReg .x24 = s.getReg .x24 ∧ t.getReg .x25 = s.getReg .x25 ∧
       t.getReg .x27 = s.getReg .x27 ∧ t.getReg .x19 = s.getReg .x19 ∧
@@ -471,10 +473,10 @@ theorem bgsGuardLink_steps (h : Hash) (tree : Word) (ri ow lf step : Nat) (cur :
   rw [hs.stepReg]
   exact word_addNat step 1
 
-shrincs_block bgsGuardTarget := symRunAux {} (signSlice 0x1540 1) 0x1540 1 SymState.init
-shrincs_block bgsGuardAtCapture := symRunAux {} (signSlice 0x1544 1) 0x1544 1 SymState.init
-shrincs_block bgsGuardCapture := pathRun {noAlias := true} Images.signImage 0x156c 13 0x1548 hashBases
-shrincs_block bgsGuardDone := symRunAux {} (signSlice 0x156c 1) 0x156c 1 SymState.init
+shrincs_block bgsGuardTarget := symRunAux {} (signSlice 0x1528 1) 0x1528 1 SymState.init
+shrincs_block bgsGuardAtCapture := symRunAux {} (signSlice 0x152c 1) 0x152c 1 SymState.init
+shrincs_block bgsGuardCapture := pathRun {noAlias := true} Images.signImage 0x1554 13 0x1530 hashBases
+shrincs_block bgsGuardDone := symRunAux {} (signSlice 0x1554 1) 0x1554 1 SymState.init
 
 structure BgsGuardControl (target : Bool) (capture limit dst : Nat) (s : MachineState) : Prop where
   targetReg : s.getReg .x24 = if target then 1 else 0
@@ -556,8 +558,8 @@ private theorem guardCapture_mem (s : MachineState) (ri dst : Nat) (cur : Node12
 private theorem guardDone_pc (s : MachineState) (step limit : Nat)
     (hs : s.getReg .x26 = BitVec.ofNat 64 step) (hl : s.getReg .x27 = BitVec.ofNat 64 limit)
     (hb : step ≤ limit) (hlimit : limit < 14) :
-    (bgsGuardDone.res.toState s).pc = if step < limit then 0x1570 else 0x15fc := by
-  change (if !BitVec.ult (s.getReg .x26) (s.getReg .x27) then (0x15fc : Word) else 0x1570) = _
+    (bgsGuardDone.res.toState s).pc = if step < limit then 0x1558 else 0x15e0 := by
+  change (if !BitVec.ult (s.getReg .x26) (s.getReg .x27) then (0x15e0 : Word) else 0x1558) = _
   rw [hs, hl]
   have hx : limit < 2 ^ 64 := hlimit.trans (by decide)
   simp only [BitVec.ult, word_toNat_of_lt _ (hb.trans_lt hx), word_toNat_of_lt _ hx]
@@ -565,29 +567,29 @@ private theorem guardDone_pc (s : MachineState) (step limit : Nat)
 
 private theorem guardCaptureStep (h : Hash) (s : MachineState) (tree : Word)
     (ri ow lf step capture limit dst : Nat) (target : Bool) (cur : Node129)
-    (hp : s.pc = 0x1540) (hs : BgsGuardReady tree ri ow lf step cur s)
+    (hp : s.pc = 0x1528) (hs : BgsGuardReady tree ri ow lf step cur s)
     (hc : BgsGuardControl target capture limit dst s)
     (hr : ri < 8) (hstep : step ≤ limit) (hcap : capture ≤ limit) (hlim : limit < 14)
     (ha : dst % 8 = 0) (hd : dst + 16 ≤ 0x1000) :
     ∃ t c, Segment h s t c ∧ c.Fits 15 15 0 0 ∧
-      t.pc = (if step < limit then 0x1570 else 0x15fc) ∧
+      t.pc = (if step < limit then 0x1558 else 0x15e0) ∧
       BgsGuardReady tree ri ow lf step cur t ∧ BgsGuardControl target capture limit dst t ∧
       (if target && decide (step = capture) then GuardSaved t dst ri cur else True) ∧
       Frame s t (fun a => target = true ∧ step = capture ∧ guardWrites ri dst a) := by
   let b := bgsGuardTarget.res.toState s
   have hb := Segment.ordinary h (signBlockSteps bgsGuardTarget (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hp ▸ SymState.init_toState s) trivial)
-  have hpc : b.pc = if target then 0x1544 else 0x156c := by
-    change (if s.getReg .x24 == 0#64 then (0x156c : Word) else 0x1544) = _
+  have hpc : b.pc = if target then 0x152c else 0x1554 := by
+    change (if s.getReg .x24 == 0#64 then (0x1554 : Word) else 0x152c) = _
     rw [hc.targetReg]
     cases target <;> rfl
   have post (u : MachineState) (c : Cost) (hseg : Segment h s u c) (hcost : c.Fits 14 14 0 0)
-      (hpu : u.pc = 0x156c) (hru : BgsGuardReady tree ri ow lf step cur u)
+      (hpu : u.pc = 0x1554) (hru : BgsGuardReady tree ri ow lf step cur u)
       (hcu : BgsGuardControl target capture limit dst u)
       (hm : if target && decide (step = capture) then GuardSaved u dst ri cur else True)
       (hf : Frame s u (fun a => target = true ∧ step = capture ∧ guardWrites ri dst a)) :
       ∃ t c, Segment h s t c ∧ c.Fits 15 15 0 0 ∧
-        t.pc = (if step < limit then 0x1570 else 0x15fc) ∧
+        t.pc = (if step < limit then 0x1558 else 0x15e0) ∧
         BgsGuardReady tree ri ow lf step cur t ∧ BgsGuardControl target capture limit dst t ∧
         (if target && decide (step = capture) then GuardSaved t dst ri cur else True) ∧
         Frame s t (fun a => target = true ∧ step = capture ∧ guardWrites ri dst a) := by
@@ -611,12 +613,12 @@ private theorem guardCaptureStep (h : Hash) (s : MachineState) (tree : Word)
         hs.currentHi, hs.currentTop, (by first | rfl | exact hs.inputBase), (by first | rfl | exact hs.outputBase)⟩
       ⟨hc.targetReg, hc.captureReg, hc.limitReg, hc.sigPtr⟩ trivial (Frame.refl _ _)
   | true =>
-    have hpb : b.pc = 0x1544 := hpc
+    have hpb : b.pc = 0x152c := hpc
     let u := bgsGuardAtCapture.res.toState b
     have hu := Segment.ordinary h (signBlockSteps bgsGuardAtCapture (s := b)
       (signSlice_code (by decide) (by decide) (by decide)) (hpb ▸ SymState.init_toState b) trivial)
-    have hpu : u.pc = if step = capture then 0x1548 else 0x156c := by
-      change (if s.getReg .x26 != s.getReg .x25 then (0x156c : Word) else 0x1548) = _
+    have hpu : u.pc = if step = capture then 0x1530 else 0x1554 := by
+      change (if s.getReg .x26 != s.getReg .x25 then (0x1554 : Word) else 0x1530) = _
       rw [hs.stepReg, hc.captureReg]
       by_cases he : step = capture
       · simp [he]
@@ -645,20 +647,20 @@ private theorem guardCaptureStep (h : Hash) (s : MachineState) (tree : Word)
 
 theorem bgsGuardLoop (h : Hash) (s : MachineState) (tree : Word)
     (ri ow lf capture limit dst : Nat) (target : Bool) (start : Node129)
-    (hp : s.pc = 0x1540) (hs : BgsGuardReady tree ri ow lf 0 start s)
+    (hp : s.pc = 0x1528) (hs : BgsGuardReady tree ri ow lf 0 start s)
     (hctl : BgsGuardControl target capture limit dst s)
     (hr : ri < 8) (ho : ow < 64) (hl : lf < 64) (hcap : capture ≤ limit) (hlim : limit < 14)
     (halign : dst % 8 = 0) (hbound : dst + 16 ≤ 0x1000) :
     let node := Spec.bgsGuardChainF h ri ow lf tree start 0
     ∃ t c, Segment h s t c ∧ c.Fits (51 * limit + 15) (189 * limit + 15) limit limit ∧
-      t.pc = 0x15fc ∧ BgsGuardReady tree ri ow lf limit (node limit) t ∧
+      t.pc = 0x15e0 ∧ BgsGuardReady tree ri ow lf limit (node limit) t ∧
       BgsGuardControl target capture limit dst t ∧
       (target = true → GuardSaved t dst ri (node capture)) ∧
       Frame s t (fun a => guardScratch a ∨ target = true ∧ guardWrites ri dst a) := by
   let node := Spec.bgsGuardChainF h ri ow lf tree start 0
   let written := fun a => guardScratch a ∨ target = true ∧ guardWrites ri dst a
   let inv := fun i t =>
-    t.pc = 0x1540 ∧ BgsGuardReady tree ri ow lf i (node i) t ∧
+    t.pc = 0x1528 ∧ BgsGuardReady tree ri ow lf i (node i) t ∧
     BgsGuardControl target capture limit dst t ∧
     (target = true → capture < i → GuardSaved t dst ri (node capture)) ∧
     Frame s t written
@@ -718,10 +720,10 @@ def roundCodeword (d : HMsgDecoded) (ri : Fin 8) : Nat :=
 
 def roundRankBase (ri : Fin 8) : Nat := if ri.val = 7 then 90 else 382
 
-def roundRankPc (ri : Fin 8) : Word := if ri.val = 7 then 0x13c8 else 0x1300
+def roundRankPc (ri : Fin 8) : Word := if ri.val = 7 then 0x13bc else 0x12f8
 
 structure BgsRoundInput (dec : HMsgDecoded) (ri : Fin 8) (s : MachineState) : Prop where
-  pc : s.pc = 0x1270
+  pc : s.pc = 0x126c
   round : MemWord s 0x2450 (BitVec.ofNat 64 ri.val)
   tree : MemWord s 0x2440 (BitVec.ofNat 64 dec.treeIdx.val)
   owner : MemWord s 0x2448 (BitVec.ofNat 64 dec.uIdx.val)
@@ -732,9 +734,9 @@ private def bgsRoundStart (ri : Fin 8) : SymState :=
   { hashBases with mem := [(⟨none, 0x2450⟩, .c (BitVec.ofNat 64 ri.val))] }
 
 private theorem bgsRoundStart_toState (s : MachineState) (ri : Fin 8)
-    (hp : s.pc = 0x1270) (hr : MemWord s 0x2450 (BitVec.ofNat 64 ri.val))
+    (hp : s.pc = 0x126c) (hr : MemWord s 0x2450 (BitVec.ofNat 64 ri.val))
     (hiB : s.getReg .x31 = 0x2000) (hoB : s.getReg .x3 = 0x2200) :
-    (bgsRoundStart ri).toState s 0x1270 = s := by
+    (bgsRoundStart ri).toState s 0x126c = s := by
   rw [← hp]
   apply MachineState.ext' <;> try rfl
   · funext r
@@ -747,21 +749,21 @@ private theorem bgsRoundStart_toState (s : MachineState) (ri : Fin 8)
       exact hr.symm
     · rfl
 
-shrincs_block bgsMeta0 := pathRun {} Images.signImage 0x1300 65 0x1270 (bgsRoundStart 0)
-shrincs_block bgsMeta1 := pathRun {} Images.signImage 0x1300 65 0x1270 (bgsRoundStart 1)
-shrincs_block bgsMeta2 := pathRun {} Images.signImage 0x1300 65 0x1270 (bgsRoundStart 2)
-shrincs_block bgsMeta3 := pathRun {} Images.signImage 0x1300 65 0x1270 (bgsRoundStart 3)
-shrincs_block bgsMeta4 := pathRun {} Images.signImage 0x1300 65 0x1270 (bgsRoundStart 4)
-shrincs_block bgsMeta5 := pathRun {} Images.signImage 0x1300 65 0x1270 (bgsRoundStart 5)
-shrincs_block bgsMeta6 := pathRun {} Images.signImage 0x1300 65 0x1270 (bgsRoundStart 6)
-shrincs_block bgsMeta7 := pathRun {} Images.signImage 0x13c8 65 0x1270 (bgsRoundStart 7)
+shrincs_block bgsMeta0 := pathRun {} Images.signImage 0x12f8 65 0x126c (bgsRoundStart 0)
+shrincs_block bgsMeta1 := pathRun {} Images.signImage 0x12f8 65 0x126c (bgsRoundStart 1)
+shrincs_block bgsMeta2 := pathRun {} Images.signImage 0x12f8 65 0x126c (bgsRoundStart 2)
+shrincs_block bgsMeta3 := pathRun {} Images.signImage 0x12f8 65 0x126c (bgsRoundStart 3)
+shrincs_block bgsMeta4 := pathRun {} Images.signImage 0x12f8 65 0x126c (bgsRoundStart 4)
+shrincs_block bgsMeta5 := pathRun {} Images.signImage 0x12f8 65 0x126c (bgsRoundStart 5)
+shrincs_block bgsMeta6 := pathRun {} Images.signImage 0x12f8 65 0x126c (bgsRoundStart 6)
+shrincs_block bgsMeta7 := pathRun {} Images.signImage 0x13bc 65 0x126c (bgsRoundStart 7)
 
 def bgsMetaResult (ri : Fin 8) : Result :=
   ![bgsMeta0.res, bgsMeta1.res, bgsMeta2.res, bgsMeta3.res, bgsMeta4.res, bgsMeta5.res,
     bgsMeta6.res, bgsMeta7.res] ri
 
 private theorem bgsMeta_checked (ri : Fin 8) :
-    pathRun {} Images.signImage (roundRankPc ri) 65 0x1270 (bgsRoundStart ri) = some (bgsMetaResult ri) := by
+    pathRun {} Images.signImage (roundRankPc ri) 65 0x126c (bgsRoundStart ri) = some (bgsMetaResult ri) := by
   fin_cases ri
   · exact bgsMeta0
   · exact bgsMeta1
@@ -861,19 +863,20 @@ theorem roundMeta_steps (s : MachineState) (d : HMsgDecoded) (ri : Fin 8) (hs : 
   apply Frame.of_constant_writes
   fin_cases ri <;> decide +kernel
 
-shrincs_block bgsLeafRequest := pathRun {noAlias := true} Images.signImage 0 27 0x15fc hashBases
-shrincs_block bgsLeafStore := pathRun {} Images.signImage 0x1484 20 0x1664 hashBases
+shrincs_block bgsLeafRequest := pathRun {noAlias := true} Images.signImage 0 27 0x15e0 hashBases
+shrincs_block bgsLeafStore := pathRun {} Images.signImage 0x1474 20 0x1644 hashBases
 
 private def bgsLeafHeader (ri ow lf : Word) : Word :=
-  8 ||| (ri <<< 8) ||| (ow <<< 12) ||| (lf <<< 18)
+  (ri <<< 8) ||| 8 ||| (ow <<< 12) ||| (lf <<< 18)
 
 private theorem bgsLeafHeader_eq (ri ow lf : Nat) (hr : ri < 8) (ho : ow < 64) (hl : lf < 64) :
     bgsLeafHeader (BitVec.ofNat 64 ri) (BitVec.ofNat 64 ow) (BitVec.ofNat 64 lf) = w0BgsLeaf ri ow lf := by
   have ha : 8 + ri * 2 ^ 8 < 2 ^ 12 := by omega
   have hb : 8 + ri * 2 ^ 8 + ow * 2 ^ 12 < 2 ^ 18 := by omega
   have hc : 8 + ri * 2 ^ 8 + ow * 2 ^ 12 + lf * 2 ^ 18 < 2 ^ 24 := by omega
-  change ((BitVec.ofNat 64 8 ||| (BitVec.ofNat 64 ri <<< 8)) ||| (BitVec.ofNat 64 ow <<< 12)) |||
+  change (((BitVec.ofNat 64 ri <<< 8) ||| BitVec.ofNat 64 8) ||| (BitVec.ofNat 64 ow <<< 12)) |||
     (BitVec.ofNat 64 lf <<< 18) = _
+  rw [BitVec.or_comm (BitVec.ofNat 64 ri <<< 8) (BitVec.ofNat 64 8)]
   rw [word_or_shift 8 ri 8 (by decide) (ha.trans (by decide)),
     word_or_shift _ ow 12 ha (hb.trans (by decide)),
     word_or_shift _ lf 18 hb (hc.trans (by decide))]
@@ -980,11 +983,11 @@ private theorem bgsLeafStore_frame (s : MachineState) (lf : Nat)
 
 /-- Hash a leaf from its guard endpoint and the associated next-round root. -/
 theorem bgsLeaf_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow lf step : Nat)
-    (guard child : Node129) (hp : s.pc = 0x15fc) (hs : BgsGuardReady tree ri ow lf step guard s)
+    (guard child : Node129) (hp : s.pc = 0x15e0) (hs : BgsGuardReady tree ri ow lf step guard s)
     (hr : ri < 8) (ho : ow < 64) (hl : lf < 64)
     (hc : MemNode129 s (0x3000 + 32 * lf) child) :
     let node := loNode129 (h (reqBgsLeaf ri ow lf tree guard child))
-    ∃ t c, Segment h s t c ∧ c.Fits 46 184 1 1 ∧ t.pc = 0x1484 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 46 184 1 1 ∧ t.pc = 0x1474 ∧
       BgsLeafRegs tree ri ow (lf + 1) t ∧ MemNode129 t (0x4000 + 32 * lf) node ∧
       Frame s t (fun a => guardScratch a ∨ a = 0x4000 + 32 * lf ∨
         a = 0x4000 + 32 * lf + 8 ∨ a = 0x4000 + 32 * lf + 16) := by
@@ -1031,11 +1034,11 @@ theorem bgsLeaf_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow lf step
   rw [hs.leafReg]
   exact word_addNat lf 1
 
-shrincs_block guardLoad := pathRun {} Images.signImage 0x1520 16 0x14e8 hashBases
-shrincs_block guardCheckOwner := symRunAux {} (signSlice 0x1520 1) 0x1520 1 SymState.init
-shrincs_block guardCheckLeaf := symRunAux {} (signSlice 0x1524 2) 0x1524 2 SymState.init
-shrincs_block guardMark := pathRun {} Images.signImage 0x1530 2 0x152c SymState.init
-shrincs_block guardInit := pathRun {} Images.signImage 0x1540 9 0x1530 hashBases
+shrincs_block guardLoad := pathRun {} Images.signImage 0x1508 16 0x14d4 hashBases
+shrincs_block guardCheckOwner := symRunAux {} (signSlice 0x1508 1) 0x1508 1 SymState.init
+shrincs_block guardCheckLeaf := symRunAux {} (signSlice 0x150c 2) 0x150c 2 SymState.init
+shrincs_block guardMark := pathRun {} Images.signImage 0x1518 2 0x1514 SymState.init
+shrincs_block guardInit := pathRun {} Images.signImage 0x1528 9 0x1518 hashBases
 
 structure BgsLeafMeta (owner leaf limit exponent dst : Nat) (s : MachineState) : Prop where
   targetOwner : MemWord s 0x2458 (BitVec.ofNat 64 owner)
@@ -1047,8 +1050,8 @@ structure BgsLeafMeta (owner leaf limit exponent dst : Nat) (s : MachineState) :
 private theorem guardOwner_pc (s : MachineState) (x y : Nat)
     (hx : s.getReg .x18 = BitVec.ofNat 64 x) (hy : s.getReg .x5 = BitVec.ofNat 64 y)
     (hb : x < 64) (hc : y < 64) :
-    (guardCheckOwner.res.toState s).pc = if x = y then 0x1524 else 0x1530 := by
-  change (if s.getReg .x18 != s.getReg .x5 then (0x1530 : Word) else 0x1524) = _
+    (guardCheckOwner.res.toState s).pc = if x = y then 0x150c else 0x1518 := by
+  change (if s.getReg .x18 != s.getReg .x5 then (0x1518 : Word) else 0x150c) = _
   rw [hx, hy]
   by_cases he : x = y
   · simp [he]
@@ -1056,23 +1059,23 @@ private theorem guardOwner_pc (s : MachineState) (x y : Nat)
     simp [he, hn]
 
 private theorem guardLeaf_pc (s : MachineState) (x y : Nat)
-    (hx : s.getReg .x19 = BitVec.ofNat 64 x) (hy : s.getReg .x30 = 0x2458)
+    (hx : s.getReg .x19 = BitVec.ofNat 64 x) (hy : s.getReg .x31 = 0x2000)
     (hym : MemWord s 0x2460 (BitVec.ofNat 64 y))
     (hb : x < 64) (hc : y < 64) :
-    (guardCheckLeaf.res.toState s).pc = if x = y then 0x152c else 0x1530 := by
-  change (if s.getReg .x19 != s.getMem (s.getReg .x30 + 8) then (0x1530 : Word) else 0x152c) = _
-  rw [hx, hy, show (0x2458 : Word) + 8 = 0x2460 from rfl, show s.getMem 0x2460 = _ from hym]
+    (guardCheckLeaf.res.toState s).pc = if x = y then 0x1514 else 0x1518 := by
+  change (if s.getReg .x19 != s.getMem (s.getReg .x31 + 1120) then (0x1518 : Word) else 0x1514) = _
+  rw [hx, hy, show (0x2000 : Word) + 1120 = 0x2460 from rfl, show s.getMem 0x2460 = _ from hym]
   by_cases he : x = y
   · simp [he]
   · have hn := word_neNat (hb.trans (by decide)) (hc.trans (by decide)) he
     simp [he, hn]
 
 private theorem guardTarget_steps (h : Hash) (s : MachineState) (x y u v : Nat)
-    (hp : s.pc = 0x1520) (hx : s.getReg .x18 = BitVec.ofNat 64 x)
+    (hp : s.pc = 0x1508) (hx : s.getReg .x18 = BitVec.ofNat 64 x)
     (hy : s.getReg .x19 = BitVec.ofNat 64 y) (hu : s.getReg .x5 = BitVec.ofNat 64 u)
-    (hv : MemWord s 0x2460 (BitVec.ofNat 64 v)) (ht : s.getReg .x30 = 0x2458) (hz : s.getReg .x24 = 0)
+    (hv : MemWord s 0x2460 (BitVec.ofNat 64 v)) (ht : s.getReg .x31 = 0x2000) (hz : s.getReg .x24 = 0)
     (hxb : x < 64) (hyb : y < 64) (hub : u < 64) (hvb : v < 64) :
-    ∃ t c, Segment h s t c ∧ c.Fits 4 4 0 0 ∧ t.pc = 0x1530 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 4 4 0 0 ∧ t.pc = 0x1518 ∧
       t.getReg .x24 = (if x = u ∧ y = v then 1 else 0) ∧ t.mem = s.mem ∧
       (∀ r ∈ ([.x3, .x8, .x9, .x18, .x19, .x21, .x22, .x23, .x31] : List Reg), t.getReg r = s.getReg r) := by
   let t := guardCheckOwner.res.toState s
@@ -1083,7 +1086,7 @@ private theorem guardTarget_steps (h : Hash) (s : MachineState) (x y u v : Nat)
   · have hpt := hta.trans (if_pos hoa)
     let w := guardCheckLeaf.res.toState t
     have hob : guardCheckLeaf.res.obligs t := by
-      change accessValid (s.getReg .x30 + 8) 8 = true
+      change accessValid (s.getReg .x31 + 1120) 8 = true
       rw [ht]
       decide
     have hb := Segment.ordinary h (signBlockSteps guardCheckLeaf (s := t)
@@ -1113,14 +1116,14 @@ private theorem guardTarget_steps (h : Hash) (s : MachineState) (x y u v : Nat)
 /-- Load the secret digest and initialize the guard loop's target and capture step. -/
 theorem bgsGuardInit_steps (h : Hash) (s : MachineState) (tree : Word)
     (ri ow lf targetOwner targetLeaf limit exponent dst : Nat) (ans : BitVec 256)
-    (hp : s.pc = 0x14e8) (hs : BgsLeafRegs tree ri ow lf s)
+    (hp : s.pc = 0x14d4) (hs : BgsLeafRegs tree ri ow lf s)
     (hm : BgsLeafMeta targetOwner targetLeaf limit exponent dst s)
     (hlo : MemNode s 0x2200 (loNode ans)) (htop2 : MemWord s 0x2210 (ans.extractLsb' 128 64))
     (htop3 : MemWord s 0x2218 (ans.extractLsb' 192 64))
     (how : ow < 64) (hlf : lf < 64) (hto : targetOwner < 64) (htl : targetLeaf < 64)
     (he : exponent ≤ limit) :
     let target := decide (ow = targetOwner ∧ lf = targetLeaf)
-    ∃ t c, Segment h s t c ∧ c.Fits 27 36 0 0 ∧ t.pc = 0x1540 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 27 36 0 0 ∧ t.pc = 0x1528 ∧
       BgsGuardReady tree ri ow lf 0 (loNode129 ans) t ∧
       BgsGuardControl target (limit - exponent) limit dst t ∧ t.mem = s.mem := by
   let u := guardLoad.res.toState s
@@ -1163,11 +1166,11 @@ theorem bgsGuardInit_steps (h : Hash) (s : MachineState) (tree : Word)
     ⟨(hregs .x8 (by decide)).trans hs.treeReg, (hregs .x9 (by decide)).trans hs.roundReg,
       (hregs .x18 (by decide)).trans hs.ownerReg, (hregs .x19 (by decide)).trans hs.leafReg, rfl,
       hlow, hhi, htt, (by first | rfl | exact hregs .x31 (by decide)), (by first | rfl | exact hregs .x3 (by decide))⟩, hctl, hmem⟩
-  exact ((show (⟨14, 23, 0, 0⟩ : Cost).Fits 15 24 0 0 by decide).add hc).add
+  exact ((show (⟨13, 22, 0, 0⟩ : Cost).Fits 15 24 0 0 by decide).add hc).add
     (show (⟨4, 4, 0, 0⟩ : Cost).Fits 8 8 0 0 by decide)
 
-shrincs_block bgsEdgeRequest := pathRun {} Images.signImage 0 25 0x1798 hashBases
-shrincs_block bgsEdgeReturn := pathRun {} Images.signImage 0x1748 14 0x17f8 hashBases
+shrincs_block bgsEdgeRequest := pathRun {} Images.signImage 0 25 0x1778 hashBases
+shrincs_block bgsEdgeReturn := pathRun {} Images.signImage 0x1728 14 0x17d4 hashBases
 
 structure BgsEdgeReady (tree : Word) (ri ow depth idx step : Nat) (cur : Node129) (s : MachineState) : Prop where
   treeReg : s.getReg .x8 = tree
@@ -1183,7 +1186,7 @@ structure BgsEdgeReady (tree : Word) (ri ow depth idx step : Nat) (cur : Node129
   outputBase : s.getReg .x3 = 0x2200
 
 private def bgsEdgeHeader (ri ow d i st : Word) : Word :=
-  12 ||| (ri <<< 8) ||| (ow <<< 12) ||| (d <<< 18) ||| (i <<< 21) ||| (st <<< 28)
+  (ri <<< 8) ||| 12 ||| (ow <<< 12) ||| (d <<< 18) ||| (i <<< 21) ||| (st <<< 28)
 
 private theorem bgsEdgeHeader_eq (ri ow d i st : Nat)
     (hr : ri < 8) (ho : ow < 64) (hd : d < 6) (hi : i < 64) (hs : st < 16) :
@@ -1194,8 +1197,9 @@ private theorem bgsEdgeHeader_eq (ri ow d i st : Nat)
   have hc : 12 + ri * 2 ^ 8 + ow * 2 ^ 12 + d * 2 ^ 18 < 2 ^ 21 := by omega
   have he : 12 + ri * 2 ^ 8 + ow * 2 ^ 12 + d * 2 ^ 18 + i * 2 ^ 21 < 2 ^ 28 := by omega
   have hh : 12 + ri * 2 ^ 8 + ow * 2 ^ 12 + d * 2 ^ 18 + i * 2 ^ 21 + st * 2 ^ 28 < 2 ^ 32 := by omega
-  change ((((BitVec.ofNat 64 12 ||| (BitVec.ofNat 64 ri <<< 8)) ||| (BitVec.ofNat 64 ow <<< 12)) |||
+  change (((((BitVec.ofNat 64 ri <<< 8) ||| BitVec.ofNat 64 12) ||| (BitVec.ofNat 64 ow <<< 12)) |||
     (BitVec.ofNat 64 d <<< 18)) ||| (BitVec.ofNat 64 i <<< 21)) ||| (BitVec.ofNat 64 st <<< 28) = _
+  rw [BitVec.or_comm (BitVec.ofNat 64 ri <<< 8) (BitVec.ofNat 64 12)]
   rw [word_or_shift 12 ri 8 (by decide) (ha.trans (by decide)),
     word_or_shift _ ow 12 ha (hb.trans (by decide)), word_or_shift _ d 18 hb (hc.trans (by decide)),
     word_or_shift _ i 21 hc (he.trans (by decide)), word_or_shift _ st 28 he (hh.trans (by decide))]
@@ -1213,9 +1217,9 @@ private theorem bgsEdgeRequest_words (s : MachineState) (i : Fin 8) :
 
 /-- Hash a BGS edge link and advance its step counter. -/
 theorem bgsEdgeLink_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow d i st : Nat) (cur : Node129)
-    (hp : s.pc = 0x1798) (hs : BgsEdgeReady tree ri ow d i st cur s)
+    (hp : s.pc = 0x1778) (hs : BgsEdgeReady tree ri ow d i st cur s)
     (hr : ri < 8) (ho : ow < 64) (hd : d < 6) (hi : i < 64) (hst : st < 16) :
-    ∃ t c, Segment h s t c ∧ c.Fits 38 176 1 1 ∧ t.pc = 0x1748 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 38 176 1 1 ∧ t.pc = 0x1728 ∧
       BgsEdgeReady tree ri ow d i (st + 1) (loNode129 (h (reqBgsEdge ri ow d i st tree cur))) t ∧
       t.getReg .x20 = s.getReg .x20 ∧ t.getReg .x21 = s.getReg .x21 ∧
       t.getReg .x22 = s.getReg .x22 ∧ t.getReg .x23 = s.getReg .x23 ∧ Frame s t bgsPrfScratch := by
@@ -1249,9 +1253,9 @@ theorem bgsEdgeLink_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow d i
   rw [hs.stepReg]
   exact word_addNat st 1
 
-shrincs_block bgsMergeBranch := symRunAux {} (signSlice 0x1854 1) 0x1854 1 SymState.init
-shrincs_block bgsMergeRequest := pathRun {noAlias := true} Images.signImage 0 32 0x1858 hashBases
-shrincs_block bgsMergeStore := pathRun {} Images.signImage 0x1854 20 0x18d4 hashBases
+shrincs_block bgsMergeBranch := symRunAux {} (signSlice 0x1830 1) 0x1830 1 SymState.init
+shrincs_block bgsMergeRequest := pathRun {noAlias := true} Images.signImage 0 32 0x1834 hashBases
+shrincs_block bgsMergeStore := pathRun {} Images.signImage 0x1830 20 0x18ac hashBases
 
 structure BgsMergeReady (tree : Word) (ri ow d p count : Nat) (s : MachineState) : Prop where
   treeReg : s.getReg .x8 = tree
@@ -1263,7 +1267,7 @@ structure BgsMergeReady (tree : Word) (ri ow d p count : Nat) (s : MachineState)
   inputBase : s.getReg .x31 = 0x2000
   outputBase : s.getReg .x3 = 0x2200
 private def bgsMergeHeader (ri ow d p : Word) : Word :=
-  16 ||| (ri <<< 8) ||| (ow <<< 12) ||| (d <<< 18) ||| (p <<< 21)
+  (ri <<< 8) ||| 16 ||| (ow <<< 12) ||| (d <<< 18) ||| (p <<< 21)
 
 private theorem bgsMergeHeader_eq (ri ow d p : Nat)
     (hr : ri < 8) (ho : ow < 64) (hd : d < 6) (hp : p < 32) :
@@ -1273,8 +1277,9 @@ private theorem bgsMergeHeader_eq (ri ow d p : Nat)
   have hb : 16 + ri * 2 ^ 8 + ow * 2 ^ 12 < 2 ^ 18 := by omega
   have hc : 16 + ri * 2 ^ 8 + ow * 2 ^ 12 + d * 2 ^ 18 < 2 ^ 21 := by omega
   have he : 16 + ri * 2 ^ 8 + ow * 2 ^ 12 + d * 2 ^ 18 + p * 2 ^ 21 < 2 ^ 28 := by omega
-  change (((BitVec.ofNat 64 16 ||| (BitVec.ofNat 64 ri <<< 8)) ||| (BitVec.ofNat 64 ow <<< 12)) |||
+  change ((((BitVec.ofNat 64 ri <<< 8) ||| BitVec.ofNat 64 16) ||| (BitVec.ofNat 64 ow <<< 12)) |||
     (BitVec.ofNat 64 d <<< 18)) ||| (BitVec.ofNat 64 p <<< 21) = _
+  rw [BitVec.or_comm (BitVec.ofNat 64 ri <<< 8) (BitVec.ofNat 64 16)]
   rw [word_or_shift 16 ri 8 (by decide) (ha.trans (by decide)),
     word_or_shift _ ow 12 ha (hb.trans (by decide)), word_or_shift _ d 18 hb (hc.trans (by decide)),
     word_or_shift _ p 21 hc (he.trans (by decide))]
@@ -1294,8 +1299,8 @@ private theorem bgsMergeAddress (s : MachineState) (p shift off : Nat)
 private theorem bgsMergeBranch_pc (s : MachineState) (p count : Nat)
     (hp : s.getReg .x24 = BitVec.ofNat 64 p) (hc : s.getReg .x21 = BitVec.ofNat 64 count)
     (hsmall : p ≤ count) (hcount : count ≤ 32) :
-    (bgsMergeBranch.res.toState s).pc = if p < count then 0x1858 else 0x1920 := by
-  change (if !BitVec.ult (s.getReg .x24) (s.getReg .x21) then (0x1920 : Word) else 0x1858) = _
+    (bgsMergeBranch.res.toState s).pc = if p < count then 0x1834 else 0x18f8 := by
+  change (if !BitVec.ult (s.getReg .x24) (s.getReg .x21) then (0x18f8 : Word) else 0x1834) = _
   have hb : count < 2 ^ 64 := hcount.trans_lt (by decide)
   rw [hp, hc]
   simp only [BitVec.ult, word_toNat_of_lt _ (hsmall.trans_lt hb), word_toNat_of_lt _ hb]
@@ -1485,17 +1490,17 @@ private theorem bgsMergeRequest_hash (h : Hash) (s : MachineState) (tree : Word)
     exact hu
 
 theorem bgsMergeStep (h : Hash) (tree : Word) (ri ow d p count : Nat) (s : MachineState)
-    (hs : BgsMergeReady tree ri ow d p count s) (hentry : s.pc = 0x1854) (hr : ri < 8) (ho : ow < 64) (hd : d < 6)
+    (hs : BgsMergeReady tree ri ow d p count s) (hentry : s.pc = 0x1830) (hr : ri < 8) (ho : ow < 64) (hd : d < 6)
     (hp : p < count) (hc : count ≤ 32) (left right : Node129)
     (hleft : MemNode129 s (0x4000 + 32 * (2 * p)) left)
     (hright : MemNode129 s (0x4000 + 32 * (2 * p + 1)) right) :
     let node := loNode129 (h (reqBgsMerge ri ow d p tree left right))
-    ∃ t c, Segment h s t c ∧ c.Fits 52 190 1 1 ∧ t.pc = 0x1854 ∧ BgsMergeReady tree ri ow d (p + 1) count t ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 52 190 1 1 ∧ t.pc = 0x1830 ∧ BgsMergeReady tree ri ow d (p + 1) count t ∧
       MemNode129 t (0x4000 + 32 * p) node ∧
       Frame s t (fun a => guardScratch a ∨ a = 0x4000 + 32 * p ∨
         a = 0x4000 + 32 * p + 8 ∨ a = 0x4000 + 32 * p + 16) := by
   let b := bgsMergeBranch.res.toState s
-  have hb : b.pc = 0x1858 := (bgsMergeBranch_pc s p count hs.parent hs.countReg hp.le hc).trans (if_pos hp)
+  have hb : b.pc = 0x1834 := (bgsMergeBranch_pc s p count hs.parent hs.countReg hp.le hc).trans (if_pos hp)
   have h₁ := Segment.ordinary h (signBlockSteps bgsMergeBranch (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hentry ▸ SymState.init_toState s) trivial)
   have hsmall := hp.trans_le hc
@@ -1543,19 +1548,19 @@ private theorem BgsFoldRow.next {s t : MachineState} {count pos : Nat} {children
 
 /-- Merge a row of 129-bit BGS children into the first half of the same workspace. -/
 theorem bgsMergeRow (h : Hash) (tree : Word) (ri ow d count : Nat) (s : MachineState)
-    (hs : BgsMergeReady tree ri ow d 0 count s) (hpc : s.pc = 0x1854)
+    (hs : BgsMergeReady tree ri ow d 0 count s) (hpc : s.pc = 0x1830)
     (hr : ri < 8) (ho : ow < 64) (hd : d < 6) (hc : count ≤ 32)
     (children : Nat → Node129) (hm : NodeRow129 s 0x4000 (2 * count) children) :
     let parents := fun i => loNode129 (h (reqBgsMerge ri ow d i tree (children (2 * i)) (children (2 * i + 1))))
     ∃ t c, Segment h s t c ∧ c.Fits (52 * count + 1) (190 * count + 1) count count ∧
-      t.pc = 0x1920 ∧ t.getReg .x8 = tree ∧ t.getReg .x9 = BitVec.ofNat 64 ri ∧
+      t.pc = 0x18f8 ∧ t.getReg .x8 = tree ∧ t.getReg .x9 = BitVec.ofNat 64 ri ∧
       t.getReg .x18 = BitVec.ofNat 64 ow ∧ t.getReg .x19 = BitVec.ofNat 64 d ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       NodeRow129 t 0x4000 count parents ∧
       Frame s t (fun a => guardScratch a ∨ (0x4000 ≤ a ∧ a < 0x4000 + 32 * count)) := by
   let parents := fun i => loNode129 (h (reqBgsMerge ri ow d i tree (children (2 * i)) (children (2 * i + 1))))
   let writes := fun a => guardScratch a ∨ (0x4000 ≤ a ∧ a < 0x4000 + 32 * count)
-  let inv := fun p t => BgsMergeReady tree ri ow d p count t ∧ t.pc = 0x1854 ∧
+  let inv := fun p t => BgsMergeReady tree ri ow d p count t ∧ t.pc = 0x1830 ∧
     BgsFoldRow t count p children parents ∧ Frame s t writes
   have step (i : Nat) (t : MachineState) (hi : i < count) (ht : inv i t) :
       ∃ u c, Segment h t u c ∧ c.Fits 52 190 1 1 ∧ inv (i + 1) u := by
@@ -1575,7 +1580,7 @@ theorem bgsMergeRow (h : Hash) (tree : Word) (ri ow d count : Nat) (s : MachineS
   have init : inv 0 s := ⟨hs, hpc, by intro i hi; simpa using hm i hi, Frame.refl _ _⟩
   obtain ⟨u, c, hu, hcost, hdone⟩ := countedLoop h inv 52 190 1 1 step s init
   let t := bgsMergeBranch.res.toState u
-  have hpt : t.pc = 0x1920 :=
+  have hpt : t.pc = 0x18f8 :=
     (bgsMergeBranch_pc u count count hdone.1.parent hdone.1.countReg le_rfl hc).trans (if_neg (Nat.lt_irrefl _))
   have ht : Segment h u t ⟨1, 1, 0, 0⟩ := Segment.ordinary h (signBlockSteps bgsMergeBranch (s := u)
     (signSlice_code (by decide) (by decide) (by decide)) (hdone.2.1 ▸ SymState.init_toState u) trivial)
@@ -1587,18 +1592,18 @@ theorem bgsMergeRow (h : Hash) (tree : Word) (ri ow d count : Nat) (s : MachineS
     rw [if_pos hj] at hm
     exact ⟨hm.1, hm.2.1, hm.2.2⟩
 
-shrincs_block bgsLeafBranch := symRunAux {} (signSlice 0x1484 2) 0x1484 2 hashBases
+shrincs_block bgsLeafBranch := symRunAux {} (signSlice 0x1474 2) 0x1474 2 hashBases
 
 structure BgsOwnerLeavesReady (tree : Word) (ri ow lf n : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x1484
+  pc : s.pc = 0x1474
   regs : BgsLeafRegs tree ri ow lf s
   leafCount : MemWord s 0x24b0 (BitVec.ofNat 64 n)
 
 private theorem bgsLeafBranch_pc (s : MachineState) (leaf n : Nat)
     (hl : s.getReg .x19 = BitVec.ofNat 64 leaf) (hm : MemWord s 0x24b0 (BitVec.ofNat 64 n))
     (hbound : leaf ≤ n) (hn : n ≤ 64) :
-    (bgsLeafBranch.res.toState s).pc = if leaf < n then 0x148c else 0x16b0 := by
-  change (if !BitVec.ult (s.getReg .x19) (s.getMem 0x24b0) then (0x16b0 : Word) else 0x148c) = _
+    (bgsLeafBranch.res.toState s).pc = if leaf < n then 0x147c else 0x1690 := by
+  change (if !BitVec.ult (s.getReg .x19) (s.getMem 0x24b0) then (0x1690 : Word) else 0x147c) = _
   rw [hl, show s.getMem 0x24b0 = _ from hm]
   have hb : n < 2 ^ 64 := hn.trans_lt (by decide)
   simp only [BitVec.ult, word_toNat_of_lt _ (hbound.trans_lt hb), word_toNat_of_lt _ hb]
@@ -1680,7 +1685,7 @@ theorem bgsBuildLeaf (h : Hash) (s : MachineState) (tree : Word)
     ⟨hpt, htRegs, (hframe 0x24b0 (by decide) (by unfold bgsLeafWrites guardScratch guardWrites tritArrayAddr; omega)).trans hs.leafCount⟩,
     htNode, ?_, hframe⟩
   · have hbC : (⟨4, 4, 0, 0⟩ : Cost).Fits 4 4 0 0 := by decide
-    have huC : (⟨23, 152, 1, 1⟩ : Cost).Fits 23 152 1 1 := by decide
+    have huC : (⟨22, 151, 1, 1⟩ : Cost).Fits 23 152 1 1 := by decide
     obtain ⟨h₀, h₁, h₂, h₃⟩ := ((((hbC.add huC).add hcv).add hcw).add hct)
     exact ⟨by dsimp only [Cost.add] at *; omega, by dsimp only [Cost.add] at *; omega,
       by dsimp only [Cost.add] at *; omega, by dsimp only [Cost.add] at *; omega⟩
@@ -1709,7 +1714,7 @@ theorem bgsOwnerLeaves (h : Hash) (s : MachineState) (tree : Word)
     let guard := Spec.bgsGuardChainF h ri ow idx tree (Spec.bgsSkLeafF h seed tree ri ow idx) 0 (limit - exponent)
     ∃ t c, Segment h s t c ∧ c.Fits ((115 + 51 * limit) * n + 4)
       ((391 + 189 * limit) * n + 4) ((limit + 2) * n) ((limit + 2) * n) ∧
-      t.pc = 0x16b0 ∧ BgsLeafRegs tree ri ow n t ∧
+      t.pc = 0x1690 ∧ BgsLeafRegs tree ri ow n t ∧
       NodeRow129 t 0x4000 n (Spec.bgsOwnerNodeF h seed tree ri ow children (Spec.bgsDepth ri)) ∧
       (ow = target → GuardSaved t dst ri guard) ∧ Frame s t (bgsLeavesWrites ri ow target dst) := by
   let n := 2 ^ Spec.bgsDepth ri
@@ -1788,11 +1793,11 @@ theorem bgsOwnerLeaves (h : Hash) (s : MachineState) (tree : Word)
     have h := hdone.2.2.1 he' htl
     exact ⟨⟨h.node.1, h.node.2⟩, h.trit⟩
 
-shrincs_block bgsEdgeAtCapture := symRunAux {} (signSlice 0x1748 1) 0x1748 1 SymState.init
-shrincs_block bgsEdgeSibling := symRunAux {} (signSlice 0x174c 1) 0x174c 1 SymState.init
-shrincs_block bgsEdgeOwner := symRunAux {} (signSlice 0x1750 2) 0x1750 2 hashBases
-shrincs_block bgsEdgeSave := pathRun {noAlias := true} Images.signImage 0x1794 21 0x1758 hashBases
-shrincs_block bgsEdgeDone := symRunAux {} (signSlice 0x1794 1) 0x1794 1 SymState.init
+shrincs_block bgsEdgeAtCapture := symRunAux {} (signSlice 0x1728 1) 0x1728 1 SymState.init
+shrincs_block bgsEdgeSibling := symRunAux {} (signSlice 0x172c 1) 0x172c 1 SymState.init
+shrincs_block bgsEdgeOwner := symRunAux {} (signSlice 0x1730 2) 0x1730 2 hashBases
+shrincs_block bgsEdgeSave := pathRun {noAlias := true} Images.signImage 0x1774 21 0x1738 hashBases
+shrincs_block bgsEdgeDone := symRunAux {} (signSlice 0x1774 1) 0x1774 1 SymState.init
 
 structure BgsEdgeControl (ri lim count sib capture target sig : Nat) (s : MachineState) : Prop where
   limitReg : s.getReg .x20 = BitVec.ofNat 64 lim
@@ -1913,13 +1918,13 @@ set_option maxRecDepth 8192 in
 /-- Capture the selected sibling at its required chain step and test the edge limit. -/
 theorem bgsEdgeCapture_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow d i step : Nat)
     (lim count sib capture target sig : Nat) (node : Node129)
-    (hp : s.pc = 0x1748) (hs : BgsEdgeReady tree ri ow d i step node s)
+    (hp : s.pc = 0x1728) (hs : BgsEdgeReady tree ri ow d i step node s)
     (hc : BgsEdgeControl ri lim count sib capture target sig s)
     (hlim : lim ≤ 10) (hstep : step ≤ lim) (hcap : capture ≤ lim)
     (hr : ri < 8) (hi : i < 64) (hsib : sib < 64) (ho : ow < 64) (htarget : target < 64) (hd : d < Spec.bgsDepth ri)
     (ha : sig % 8 = 0) (hb : bgsEdgeDst sig ri d + 16 ≤ 0x1000) :
     ∃ t c, Segment h s t c ∧ c.Fits 27 27 0 0 ∧
-      t.pc = (if step < lim then 0x1798 else 0x182c) ∧
+      t.pc = (if step < lim then 0x1778 else 0x1808) ∧
       BgsEdgeReady tree ri ow d i step node t ∧ BgsEdgeControl ri lim count sib capture target sig t ∧
       (edgeSelected ow i step target sib capture → EdgeSaved t (bgsEdgeDst sig ri d) ri d node) ∧
       Frame s t (edgeCaptureWrites ri d ow i step target sib capture (bgsEdgeDst sig ri d)) := by
@@ -1929,22 +1934,22 @@ theorem bgsEdgeCapture_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow 
   let a := bgsEdgeAtCapture.res.toState s
   have hsa := Segment.ordinary h (signBlockSteps bgsEdgeAtCapture (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hp ▸ SymState.init_toState s) trivial)
-  have hpa : a.pc = if step = capture then 0x174c else 0x1794 :=
+  have hpa : a.pc = if step = capture then 0x172c else 0x1774 :=
     branch_neNat _ _ _ _ _ _ hs.stepReg hc.captureReg (by omega) (by omega)
   have finish (u : MachineState) (c : Cost) (hseg : Segment h s u c) (hcost : c.Fits 26 26 0 0)
-      (hpu : u.pc = 0x1794) (hru : BgsEdgeReady tree ri ow d i step node u)
+      (hpu : u.pc = 0x1774) (hru : BgsEdgeReady tree ri ow d i step node u)
       (hcu : BgsEdgeControl ri lim count sib capture target sig u)
       (hmem : edgeSelected ow i step target sib capture → EdgeSaved u (bgsEdgeDst sig ri d) ri d node)
       (hf : Frame s u written) :
-      ∃ t c, Segment h s t c ∧ c.Fits 27 27 0 0 ∧ t.pc = (if step < lim then 0x1798 else 0x182c) ∧
+      ∃ t c, Segment h s t c ∧ c.Fits 27 27 0 0 ∧ t.pc = (if step < lim then 0x1778 else 0x1808) ∧
         BgsEdgeReady tree ri ow d i step node t ∧ BgsEdgeControl ri lim count sib capture target sig t ∧
         (edgeSelected ow i step target sib capture → EdgeSaved t (bgsEdgeDst sig ri d) ri d node) ∧ Frame s t written := by
     let t := bgsEdgeDone.res.toState u
     have hut : Segment h u t ⟨1, 1, 0, 0⟩ := Segment.ordinary h
       (signBlockSteps bgsEdgeDone (s := u) (signSlice_code (by decide) (by decide) (by decide))
         (hpu ▸ SymState.init_toState u) trivial)
-    have hpt : t.pc = if step < lim then 0x1798 else 0x182c := by
-      change (if !BitVec.ult (u.getReg .x27) (u.getReg .x20) then (0x182c : Word) else 0x1798) = _
+    have hpt : t.pc = if step < lim then 0x1778 else 0x1808 := by
+      change (if !BitVec.ult (u.getReg .x27) (u.getReg .x20) then (0x1808 : Word) else 0x1778) = _
       rw [hru.stepReg, hcu.limitReg]
       have hlim64 : lim < 2 ^ 64 := hlim.trans_lt (by decide)
       simp only [BitVec.ult, word_toNat_of_lt step (hstep.trans_lt hlim64), word_toNat_of_lt lim hlim64]
@@ -1960,14 +1965,14 @@ theorem bgsEdgeCapture_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow 
     have hab := Segment.ordinary h (signBlockSteps bgsEdgeSibling (s := a)
       (signSlice_code (by decide) (by decide) (by decide))
       ((hpa.trans (if_pos hst)) ▸ SymState.init_toState a) trivial)
-    have hpb : b.pc = if i = sib then 0x1750 else 0x1794 :=
+    have hpb : b.pc = if i = sib then 0x1730 else 0x1774 :=
       branch_neNat _ _ _ _ _ _ hs.indexReg hc.sibling (hi.trans hsmall) (hsib.trans hsmall)
     by_cases hidx : i = sib
     · let u := bgsEdgeOwner.res.toState b
       have hbu := Segment.ordinary h (signBlockSteps bgsEdgeOwner (s := b)
         (signSlice_code (by decide) (by decide) (by decide))
         (hashBases_self b (hpb.trans (if_pos hidx)) hs.inputBase hs.outputBase) trivial)
-      have hpu : u.pc = if ow = target then 0x1758 else 0x1794 :=
+      have hpu : u.pc = if ow = target then 0x1738 else 0x1774 :=
         branch_neNat _ _ _ _ _ _ hs.ownerReg hc.targetMem (ho.trans hsmall) (htarget.trans hsmall)
       by_cases how : ow = target
       · let v := bgsEdgeSave.res.toState u
@@ -2005,20 +2010,20 @@ theorem bgsEdgeCapture_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow 
 /-- Run one BGS edge chain and retain its selected value. -/
 theorem bgsEdgeLoop (h : Hash) (s : MachineState) (tree : Word) (ri ow d i : Nat)
     (lim count sib capture target sig : Nat) (start : Node129)
-    (hp : s.pc = 0x1748) (hs : BgsEdgeReady tree ri ow d i 0 start s)
+    (hp : s.pc = 0x1728) (hs : BgsEdgeReady tree ri ow d i 0 start s)
     (hc : BgsEdgeControl ri lim count sib capture target sig s)
     (hlim : lim ≤ 10) (hcap : capture ≤ lim) (hr : ri < 8)
     (hi : i < 64) (hsib : sib < 64) (ho : ow < 64) (htarget : target < 64)
     (hd : d < Spec.bgsDepth ri) (ha : sig % 8 = 0) (hb : bgsEdgeDst sig ri d + 16 ≤ 0x1000) :
     let node := Spec.bgsEdgeChainF h ri ow d i tree start 0
-    ∃ t c, Segment h s t c ∧ c.Fits (65 * lim + 27) (203 * lim + 27) lim lim ∧ t.pc = 0x182c ∧
+    ∃ t c, Segment h s t c ∧ c.Fits (65 * lim + 27) (203 * lim + 27) lim lim ∧ t.pc = 0x1808 ∧
       BgsEdgeReady tree ri ow d i lim (node lim) t ∧ BgsEdgeControl ri lim count sib capture target sig t ∧
       (ow = target → i = sib → EdgeSaved t (bgsEdgeDst sig ri d) ri d (node capture)) ∧
       Frame s t (fun a => bgsPrfScratch a ∨ ow = target ∧ i = sib ∧ edgeSlotWrites ri d (bgsEdgeDst sig ri d) a) := by
   let node := Spec.bgsEdgeChainF h ri ow d i tree start 0
   let dst := bgsEdgeDst sig ri d
   let writes := fun a => bgsPrfScratch a ∨ ow = target ∧ i = sib ∧ edgeSlotWrites ri d dst a
-  let inv := fun step t => t.pc = 0x1748 ∧ BgsEdgeReady tree ri ow d i step (node step) t ∧
+  let inv := fun step t => t.pc = 0x1728 ∧ BgsEdgeReady tree ri ow d i step (node step) t ∧
     BgsEdgeControl ri lim count sib capture target sig t ∧
     (ow = target → i = sib → capture < step → EdgeSaved t dst ri d (node capture)) ∧
     Frame s t writes
@@ -2075,14 +2080,14 @@ theorem bgsEdgeLoop (h : Hash) (s : MachineState) (tree : Word) (ri ow d i : Nat
   · intro how hidx
     exact carry lim t u hinv hmem hf how hidx hcap
 
-shrincs_block bgsEdgeIndexBranch := symRunAux {} (signSlice 0x1728 1) 0x1728 1 SymState.init
-shrincs_block bgsEdgeLoad := pathRun {} Images.signImage 0x1748 7 0x172c SymState.init
-shrincs_block bgsEdgeStore := pathRun {} Images.signImage 0x1728 8 0x182c SymState.init
-shrincs_block bgsMergeInit := pathRun {} Images.signImage 0x1854 3 0x184c SymState.init
+shrincs_block bgsEdgeIndexBranch := symRunAux {} (signSlice 0x1708 1) 0x1708 1 SymState.init
+shrincs_block bgsEdgeLoad := pathRun {} Images.signImage 0x1728 7 0x170c SymState.init
+shrincs_block bgsEdgeStore := pathRun {} Images.signImage 0x1708 8 0x1808 SymState.init
+shrincs_block bgsMergeInit := pathRun {} Images.signImage 0x1830 3 0x1828 SymState.init
 
 structure BgsEdgeRowState (tree : Word) (ri ow d i lim count sib capture target sig : Nat)
     (s : MachineState) : Prop where
-  pc : s.pc = 0x1728
+  pc : s.pc = 0x1708
   treeReg : s.getReg .x8 = tree
   roundReg : s.getReg .x9 = BitVec.ofNat 64 ri
   ownerReg : s.getReg .x18 = BitVec.ofNat 64 ow
@@ -2095,8 +2100,8 @@ structure BgsEdgeRowState (tree : Word) (ri ow d i lim count sib capture target 
 private theorem bgsEdgeIndexBranch_pc (s : MachineState) (i count : Nat)
     (hi : s.getReg .x24 = BitVec.ofNat 64 i) (hc : s.getReg .x21 = BitVec.ofNat 64 count)
     (hib : i ≤ count) (hcb : count ≤ 64) :
-    (bgsEdgeIndexBranch.res.toState s).pc = if i < count then 0x172c else 0x184c := by
-  change (if !BitVec.ult (s.getReg .x24) (s.getReg .x21) then (0x184c : Word) else 0x172c) = _
+    (bgsEdgeIndexBranch.res.toState s).pc = if i < count then 0x170c else 0x1828 := by
+  change (if !BitVec.ult (s.getReg .x24) (s.getReg .x21) then (0x1828 : Word) else 0x170c) = _
   have hb : count < 2 ^ 64 := hcb.trans_lt (by decide)
   rw [hi, hc]
   simp only [BitVec.ult, word_toNat_of_lt _ (hib.trans_lt hb), word_toNat_of_lt _ hb]
@@ -2155,7 +2160,7 @@ private theorem bgsEdgeRowStep (h : Hash) (s : MachineState) (tree : Word)
   let u := bgsEdgeLoad.res.toState b
   let edge := Spec.bgsEdgeChainF h ri ow d i tree node 0
   have hsmall := hi.trans_le hcount
-  have hbpc : b.pc = 0x172c := (bgsEdgeIndexBranch_pc s i count hs.indexReg hs.control.countReg hi.le hcount).trans (if_pos hi)
+  have hbpc : b.pc = 0x170c := (bgsEdgeIndexBranch_pc s i count hs.indexReg hs.control.countReg hi.le hcount).trans (if_pos hi)
   have hsb := Segment.ordinary h (signBlockSteps bgsEdgeIndexBranch (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hs.pc ▸ SymState.init_toState s) trivial)
   have ha' (off : Nat) : (b.getReg .x24 <<< 5) + BitVec.ofNat 64 (0x4000 + off) =
@@ -2235,7 +2240,7 @@ theorem bgsEdgeRow (h : Hash) (s : MachineState) (tree : Word)
     let edge := fun i => Spec.bgsEdgeChainF h ri ow d i tree (children i) 0
     ∃ t c, Segment h s t c ∧ c.Fits ((65 * lim + 43) * (2 * count) + 3)
         ((203 * lim + 43) * (2 * count) + 3) (lim * (2 * count)) (lim * (2 * count)) ∧
-      t.pc = 0x1854 ∧ BgsMergeReady tree ri ow d 0 count t ∧ NodeRow129 t 0x4000 (2 * count) (fun i => edge i lim) ∧
+      t.pc = 0x1830 ∧ BgsMergeReady tree ri ow d 0 count t ∧ NodeRow129 t 0x4000 (2 * count) (fun i => edge i lim) ∧
       (ow = target → EdgeSaved t (bgsEdgeDst sig ri d) ri d (edge sib capture)) ∧
       Frame s t (edgeRowWrites ri d ow target (bgsEdgeDst sig ri d)) := by
   let edge := fun i => Spec.bgsEdgeChainF h ri ow d i tree (children i) 0
@@ -2284,7 +2289,7 @@ theorem bgsEdgeRow (h : Hash) (s : MachineState) (tree : Word)
     simpa only [Nat.not_lt_zero, if_false] using hm j hj
   obtain ⟨t, c, ht, hcost, hinv⟩ := countedLoop h ready _ _ _ _ advance s hinit
   let u := bgsEdgeIndexBranch.res.toState t
-  have hupc : u.pc = 0x184c := (bgsEdgeIndexBranch_pc t _ _ hinv.1.indexReg hinv.1.control.countReg le_rfl hc).trans
+  have hupc : u.pc = 0x1828 := (bgsEdgeIndexBranch_pc t _ _ hinv.1.indexReg hinv.1.control.countReg le_rfl hc).trans
     (if_neg (Nat.lt_irrefl _))
   have htu := Segment.ordinary h (signBlockSteps bgsEdgeIndexBranch (s := t)
     (signSlice_code (by decide) (by decide) (by decide)) (hinv.1.pc ▸ SymState.init_toState t) trivial)
@@ -2317,22 +2322,22 @@ theorem bgsEdgeRow (h : Hash) (s : MachineState) (tree : Word)
 private def bgsDepthEntry (d : Fin 6) : SymState :=
   { hashBases with regs := hashBases.regs.set .x19 (.c (BitVec.ofNat 64 d.val)) }
 
-shrincs_block bgsDepthKind := symRunAux {} (signSlice 0x16b4 2) 0x16b4 2 SymState.init
-shrincs_block bgsLong0 := pathRun {} Images.signImage 0x1728 28 0x16d4 (bgsDepthEntry 0)
-shrincs_block bgsLong1 := pathRun {} Images.signImage 0x1728 28 0x16d4 (bgsDepthEntry 1)
-shrincs_block bgsLong2 := pathRun {} Images.signImage 0x1728 28 0x16d4 (bgsDepthEntry 2)
-shrincs_block bgsLong3 := pathRun {} Images.signImage 0x1728 28 0x16d4 (bgsDepthEntry 3)
-shrincs_block bgsLong4 := pathRun {} Images.signImage 0x1728 28 0x16d4 (bgsDepthEntry 4)
-shrincs_block bgsLong5 := pathRun {} Images.signImage 0x1728 28 0x16d4 (bgsDepthEntry 5)
-shrincs_block bgsShort0 := pathRun {} Images.signImage 0x1728 28 0x16bc (bgsDepthEntry 0)
-shrincs_block bgsShort1 := pathRun {} Images.signImage 0x1728 28 0x16bc (bgsDepthEntry 1)
-shrincs_block bgsShort2 := pathRun {} Images.signImage 0x1728 28 0x16bc (bgsDepthEntry 2)
-shrincs_block bgsShort3 := pathRun {} Images.signImage 0x1728 28 0x16bc (bgsDepthEntry 3)
-shrincs_block bgsShort4 := pathRun {} Images.signImage 0x1728 28 0x16bc (bgsDepthEntry 4)
-shrincs_block bgsShort5 := pathRun {} Images.signImage 0x1728 28 0x16bc (bgsDepthEntry 5)
-shrincs_block bgsDepthBranch := symRunAux {} (signSlice 0x1920 1) 0x1920 1 SymState.init
-shrincs_block bgsDepthAdvance := pathRun {} Images.signImage 0x16b4 3 0x1924 SymState.init
-shrincs_block bgsFirstDepth := pathRun {} Images.signImage 0x16b4 4 0x16b0 hashBases
+shrincs_block bgsDepthKind := symRunAux {} (signSlice 0x1694 2) 0x1694 2 SymState.init
+shrincs_block bgsLong0 := pathRun {} Images.signImage 0x1708 28 0x16b4 (bgsDepthEntry 0)
+shrincs_block bgsLong1 := pathRun {} Images.signImage 0x1708 28 0x16b4 (bgsDepthEntry 1)
+shrincs_block bgsLong2 := pathRun {} Images.signImage 0x1708 28 0x16b4 (bgsDepthEntry 2)
+shrincs_block bgsLong3 := pathRun {} Images.signImage 0x1708 28 0x16b4 (bgsDepthEntry 3)
+shrincs_block bgsLong4 := pathRun {} Images.signImage 0x1708 28 0x16b4 (bgsDepthEntry 4)
+shrincs_block bgsLong5 := pathRun {} Images.signImage 0x1708 28 0x16b4 (bgsDepthEntry 5)
+shrincs_block bgsShort0 := pathRun {} Images.signImage 0x1708 28 0x169c (bgsDepthEntry 0)
+shrincs_block bgsShort1 := pathRun {} Images.signImage 0x1708 28 0x169c (bgsDepthEntry 1)
+shrincs_block bgsShort2 := pathRun {} Images.signImage 0x1708 28 0x169c (bgsDepthEntry 2)
+shrincs_block bgsShort3 := pathRun {} Images.signImage 0x1708 28 0x169c (bgsDepthEntry 3)
+shrincs_block bgsShort4 := pathRun {} Images.signImage 0x1708 28 0x169c (bgsDepthEntry 4)
+shrincs_block bgsShort5 := pathRun {} Images.signImage 0x1708 28 0x169c (bgsDepthEntry 5)
+shrincs_block bgsDepthBranch := symRunAux {} (signSlice 0x18f8 1) 0x18f8 1 SymState.init
+shrincs_block bgsDepthAdvance := pathRun {} Images.signImage 0x1694 3 0x18fc SymState.init
+shrincs_block bgsFirstDepth := pathRun {} Images.signImage 0x1694 4 0x1690 hashBases
 
 private def bgsDepthResult (short : Bool) (d : Fin 6) : Result :=
   if short then ![bgsShort0.res, bgsShort1.res, bgsShort2.res, bgsShort3.res, bgsShort4.res, bgsShort5.res] d
@@ -2341,7 +2346,7 @@ private def bgsDepthResult (short : Bool) (d : Fin 6) : Result :=
 set_option maxHeartbeats 600000 in
 set_option maxRecDepth 8192 in
 private theorem bgsDepth_checked (short : Bool) (d : Fin 6) :
-    pathRun {} Images.signImage 0x1728 28 (if short then 0x16bc else 0x16d4) (bgsDepthEntry d) =
+    pathRun {} Images.signImage 0x1708 28 (if short then 0x169c else 0x16b4) (bgsDepthEntry d) =
       some (bgsDepthResult short d) := by
   cases short
   · fin_cases d
@@ -2401,7 +2406,7 @@ theorem BgsOwnerMeta.preserved {s t : MachineState} {ri target leaf sig : Nat} {
   exact (hf _ (hb.2.trans (by decide)) (h4 _ hb.1 hb.2)).trans (hm.exponents d hd)
 
 structure BgsDepthState (tree : Word) (ri ow d : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x16b4
+  pc : s.pc = 0x1694
   treeReg : s.getReg .x8 = tree
   roundReg : s.getReg .x9 = BitVec.ofNat 64 ri
   ownerReg : s.getReg .x18 = BitVec.ofNat 64 ow
@@ -2429,18 +2434,18 @@ private theorem bgsDepth_start (h : Hash) (s : MachineState) (tree : Word) (ri o
   let short := decide (ri = 7)
   let u := bgsDepthKind.res.toState s
   let t := (bgsDepthResult short d).toState u
-  let pc : Word := if short then 0x16bc else 0x16d4
+  let pc : Word := if short then 0x169c else 0x16b4
   have hu : Segment h s u ⟨2, 2, 0, 0⟩ := Segment.ordinary h (signBlockSteps bgsDepthKind (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hs.pc ▸ SymState.init_toState s) trivial)
   have hp : u.pc = pc := by
-    change (if s.getReg .x9 != 7#64 then (0x16d4 : Word) else 0x16bc) = _
+    change (if s.getReg .x9 != 7#64 then (0x16b4 : Word) else 0x169c) = _
     rw [hs.roundReg]
     by_cases h : ri = 7
     · subst ri; rfl
     · have hne := word_neNat (hr.trans (by decide)) (by decide : 7 < 2 ^ 64) h
       simp [pc, short, h, hne]
   have hob : (bgsDepthResult short d).obligs u := by unfold short; generalize decide (ri = 7) = b; cases b <;> fin_cases d <;> trivial
-  have hseg := (pathRun_sound {} Images.signImage 0x1728 u _ _ _ _ (bgsDepth_checked short d)
+  have hseg := (pathRun_sound {} Images.signImage 0x1708 u _ _ _ _ (bgsDepth_checked short d)
     ((Oblig.all_iff u _).mp hob)).1
   rw [bgsDepthEntry_toState u d pc hp hs.depthReg hs.inputBase hs.outputBase] at hseg
   let lim := Spec.bgsCAt ri d.val
@@ -2498,8 +2503,8 @@ private def depthWrites (ow target sig ri d a : Nat) : Prop :=
   guardScratch a ∨ (0x4000 ≤ a ∧ a < 0x4800) ∨ (ow = target ∧ edgeSlotWrites ri d (bgsEdgeDst sig ri d) a)
 
 private theorem bgsDepthBranch_pc (s : MachineState) (d : Fin 6) (hd : s.getReg .x19 = BitVec.ofNat 64 d.val) :
-    (bgsDepthBranch.res.toState s).pc = if d.val = 0 then 0x192c else 0x1924 := by
-  change (if s.getReg .x19 == 0 then (0x192c : Word) else 0x1924) = _
+    (bgsDepthBranch.res.toState s).pc = if d.val = 0 then 0x1904 else 0x18fc := by
+  change (if s.getReg .x19 == 0 then (0x1904 : Word) else 0x18fc) = _
   rw [hd]
   fin_cases d <;> rfl
 
@@ -2521,7 +2526,7 @@ theorem bgsDepth_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow target
     let cost := bgsDepthCost ri d.val
     let saved := bgsSavedEdge h seed tree ri ow leaf children e d.val
     ∃ t c, Segment h s t c ∧ c.Fits cost.steps cost.cycles cost.blocks cost.calls ∧
-      (if d.val = 0 then t.pc = 0x192c else BgsDepthState tree ri ow (d.val - 1) t) ∧
+      (if d.val = 0 then t.pc = 0x1904 else BgsDepthState tree ri ow (d.val - 1) t) ∧
       t.getReg .x8 = tree ∧ t.getReg .x9 = BitVec.ofNat 64 ri ∧ t.getReg .x18 = BitVec.ofNat 64 ow ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       NodeRow129 t 0x4000 (2 ^ d.val) (Spec.bgsOwnerNodeF h seed tree ri ow children d.val) ∧
@@ -2617,7 +2622,7 @@ theorem bgsDepthFold (h : Hash) (tree : Word) (ri ow target leaf sig : Nat) (e :
     NodeRow129 s 0x4000 (2 * 2 ^ d) (Spec.bgsOwnerNodeF h seed tree ri ow children (d + 1)) →
     let cost := bgsFoldCost ri (d + 1)
     let edges := bgsSavedEdge h seed tree ri ow leaf children e
-    ∃ t c, Segment h s t c ∧ c.Fits cost.steps cost.cycles cost.blocks cost.calls ∧ t.pc = 0x192c ∧
+    ∃ t c, Segment h s t c ∧ c.Fits cost.steps cost.cycles cost.blocks cost.calls ∧ t.pc = 0x1904 ∧
       t.getReg .x8 = tree ∧ t.getReg .x9 = BitVec.ofNat 64 ri ∧ t.getReg .x18 = BitVec.ofNat 64 ow ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       MemNode129 t 0x4000 (Spec.bgsOwnerNodeF h seed tree ri ow children 0 0) ∧
@@ -2702,14 +2707,14 @@ theorem bgsDepthFold (h : Hash) (tree : Word) (ri ow target leaf sig : Nat) (e :
         · left; unfold tritArrayAddr at *; omega
         · right; unfold bgsEdgeDst at *; omega
 
-shrincs_block bgsOwnersInit := pathRun {} Images.signImage 0x1478 2 0x1474 SymState.init
-shrincs_block bgsOwnerBranch := symRunAux {} (signSlice 0x1478 2) 0x1478 2 hashBases
-shrincs_block bgsOwnerLeafInit := pathRun {} Images.signImage 0x1484 2 0x1480 SymState.init
-shrincs_block bgsOwnerStore := pathRun {} Images.signImage 0x1478 14 0x192c SymState.init
+shrincs_block bgsOwnersInit := pathRun {} Images.signImage 0x1468 2 0x1464 SymState.init
+shrincs_block bgsOwnerBranch := symRunAux {} (signSlice 0x1468 2) 0x1468 2 hashBases
+shrincs_block bgsOwnerLeafInit := pathRun {} Images.signImage 0x1474 2 0x1470 SymState.init
+shrincs_block bgsOwnerStore := pathRun {} Images.signImage 0x1468 14 0x1904 SymState.init
 
 structure BgsOwnerInput (h : Hash) (tree : Word) (ri ow count target leaf sig : Nat) (e : Nat → Nat)
     (seed : Node) (s : MachineState) : Prop where
-  pc : s.pc = 0x1478
+  pc : s.pc = 0x1468
   treeReg : s.getReg .x8 = tree
   roundReg : s.getReg .x9 = BitVec.ofNat 64 ri
   ownerReg : s.getReg .x18 = BitVec.ofNat 64 ow
@@ -2725,8 +2730,8 @@ structure BgsOwnerInput (h : Hash) (tree : Word) (ri ow count target leaf sig : 
 theorem bgsOwnerBranch_pc (s : MachineState) (ow count : Nat)
     (ho : s.getReg .x18 = BitVec.ofNat 64 ow) (hc : MemWord s 0x2470 (BitVec.ofNat 64 count))
     (hob : ow ≤ count) (hcb : count ≤ 64) :
-    (bgsOwnerBranch.res.toState s).pc = if ow < count then 0x1480 else 0x1960 := by
-  change (if !BitVec.ult (s.getReg .x18) (s.getMem 0x2470) then (0x1960 : Word) else 0x1480) = _
+    (bgsOwnerBranch.res.toState s).pc = if ow < count then 0x1470 else 0x1938 := by
+  change (if !BitVec.ult (s.getReg .x18) (s.getMem 0x2470) then (0x1938 : Word) else 0x1470) = _
   have hb : count < 2 ^ 64 := hcb.trans_lt (by decide)
   rw [ho, show s.getMem 0x2470 = _ from hc]
   simp only [BitVec.ult, word_toNat_of_lt _ (hob.trans_lt hb), word_toNat_of_lt _ hb]

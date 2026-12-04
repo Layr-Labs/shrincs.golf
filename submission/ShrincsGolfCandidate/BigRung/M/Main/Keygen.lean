@@ -1,5 +1,6 @@
 /-
-M.Main.Keygen (KEYGEN-M). Key generation on the frozen keygen image: `_start` (s5 := entry 3; STREE(tau 0,
+M.Main.Keygen (KEYGEN-M). Key generation on the frozen keygen image: `_start` (s5 := sp, keygen's one-entry
+table = fields 0..8 of entry 3; STREE(tau 0,
 sel -1, path 0); PK := LV[0]; HALT(0)). Against STREE's contract taken as the explicit hypothesis
 `STreeHyp` (STREE is MRED's; the statement expected is in `big/PROGRESS-MKEY.md`), for every hash function and
 every secret key the run succeeds with the public key of `Spec.keygenF`, asks exactly its inputs, and stays far
@@ -23,8 +24,7 @@ open ShrincsGolfCandidate.BigRung.Image (keygenImage)
 /-! ### STREE, as keygen uses it (no selected leaf, no path) -/
 
 structure STreePre (i : Fin LAYERS) (s : MachineState) : Prop where
-  s5 : s.getReg .x21 = entryAddr i
-  loaded : Image.Loaded s
+  ent : Tree.OTSKEY.EntryAt i (s.getReg .x21) s
   tau : ((s.getReg .x11).toNat + 1) * 2 ^ (layer i).height ≤ 2 ^ 40
   nosel : s.getReg .x12 = BitVec.ofNat 64 (2 ^ 64 - 1)
   nopath : s.getReg .x13 = 0
@@ -81,10 +81,10 @@ theorem encoded_word {n : Nat} (value : Bytes n) (k : Nat) (hk : 8 * k + 8 ≤ n
   all_goals (congr 1; omega)
 
 theorem s0_eq (sk : SecretKey) : s0 sk =
-    ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 Rv.DATA.base) Image.dataBytes).writeBytesAsWords
-      (BitVec.ofNat 64 32) (bytes sk)).setReg .x2 (BitVec.ofNat 64 Rv.DATA.base) := by
-  have hD : dataBase (Image.submission.image .keygen) = Rv.DATA.base := Image.dataBase_image .keygen
-  have hl : (Image.submission.image .keygen).data = Image.dataBytes := rfl
+    ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 Image.KDATA) Image.keygenData).writeBytesAsWords
+      (BitVec.ofNat 64 32) (bytes sk)).setReg .x2 (BitVec.ofNat 64 Image.KDATA) := by
+  have hD : dataBase (Image.submission.image .keygen) = Image.KDATA := Image.dataBase_keygen
+  have hl : (Image.submission.image .keygen).data = Image.keygenData := rfl
   simp only [s0, initialState, inputBuffers, List.foldl_cons, List.foldl_nil, hD, hl]
   rfl
 
@@ -93,8 +93,8 @@ theorem bytes_len (sk : SecretKey) : (bytes sk).length = 32 := by simp [bytes]
 theorem s0_zero (sk : SecretKey) (a : Word) (ha : a.toNat < 32 ∨ (64 ≤ a.toNat ∧ a.toNat < Rv.DATA.base)) :
     (s0 sk).getMem a = 0 := by
   rw [s0_eq, Image.getMem_setReg, Image.wbw_frame _ _ _ (by rw [bytes_len]; norm_num) _
-    (by rw [bytes_len]; omega), Image.wbw_frame _ _ _ (by rw [Image.dataBytes_length]; simp [Rv.DATA]) _
-    (by left; exact (by rcases ha with h | h <;> simp [Rv.DATA] at h ⊢ <;> omega))]
+    (by rw [bytes_len]; omega), Image.wbw_frame _ _ _ (by rw [Image.keygenData_length]; simp [Image.KDATA]) _
+    (by left; exact (by rcases ha with h | h <;> simp [Rv.DATA, Image.KDATA] at h ⊢ <;> omega))]
   rfl
 
 theorem s0_sk (sk : SecretKey) (j : ℕ) (hj : j < 4) :
@@ -138,16 +138,23 @@ theorem keygen_reaches (hS : STreeHyp keygenImage) (he : hS.entry = kb.streeEntr
     ∃ t, Reaches H keygenImage (s0 sk) t (5 + hS.steps 3 + 7) (5 + hS.cycles 3 + 7) (qtrace H (keygenF sk)) ∧
       fetch keygenImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 0 ∧
       readBuffer t 64 16 = eval H (keygenF sk) := by
-  obtain ⟨hl0, hx2⟩ := Image.initial_loaded .keygen sk
+  obtain ⟨hk0, hx2⟩ := Image.initial_keygen sk
   obtain ⟨t1, st1, pc1, a21, a11, a12, a13, a3, mm1⟩ := kb.call (s0 sk) (s0_pc sk)
   have z : ∀ x, 64 ≤ x → x < Rv.DATA.base → t1.getMem (BitVec.ofNat 64 x) = 0 := fun x h1 h2 => by
     rw [mm1]; exact s0_zero sk _ (Or.inr (by rw [toNat_ofNat_lt (by simp [Rv.DATA] at h2 ⊢; omega)]; omega))
   have pre : STreePre 3 t1 := by
-    refine ⟨?_, fun j hj => by rw [mm1]; exact hl0 j hj, ?_, ?_, a13, z 176 (by norm_num) (by decide),
+    refine ⟨?_, ?_, ?_, a13, z 176 (by norm_num) (by decide),
       z 184 (by norm_num) (by decide), fun j hj => z _ (by omega) (by simp [Rv.DATA]; omega),
       fun j hj => z _ (by omega) (by simp [Rv.DATA]; omega), ?_⟩
-    · rw [a21]; change (s0 sk).getReg .x2 + 288 = _; rw [show s0 sk = initialState Image.submission .keygen sk from rfl,
-        hx2]; rfl
+    · rw [a21, show s0 sk = initialState Image.submission .keygen sk from rfl, hx2]
+      refine ⟨by decide, by decide, by decide, fun k hk => ?_⟩
+      have i3 : ((3 : Fin LAYERS) : ℕ) = 3 := rfl
+      have hd := Image.data_entries 3 ⟨k, by omega⟩
+      simp only [i3] at hd
+      rw [Tree.OTSKEY.add_ofNat _ _ (by simp [Image.KDATA]; omega), mm1,
+        show s0 sk = initialState Image.submission .keygen sk from rfl, Rv.hw, hk0 k hk,
+        show 9 + k / 4 = 3 * 3 + k / 4 by omega, hd]
+      exact Image.hw_ofNat16 _ (Image.fields_lt 3 ⟨k, by omega⟩)
     · rw [a11]; decide
     · rw [a12]; rfl
     · rw [a3]; exact kb.even

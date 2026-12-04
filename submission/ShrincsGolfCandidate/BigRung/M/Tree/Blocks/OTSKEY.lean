@@ -47,7 +47,7 @@ def otskey : M.Tree.OTSKEY.Blocks keygenImage where
         E.eval, BinOp.eval]; rfl⟩
   br1 s hpc := by unfold fetch; rw [hpc]; rfl
   lbu s hpc := by unfold fetch; rw [hpc]; rfl
-  callSteps1 s hpc ho := ⟨_, (block ok_50 s hpc (by simpa [ok_50.res, Oblig.holds, Addr.eval, E.eval] using ho)).1,
+  callSteps1 s hpc ho := ⟨_, (block ok_50 s hpc ((Oblig.all_iff s _).1 ho)).1,
     rfl, rfl, rfl,
     fun r h13 h30 => by cases r <;> first | exact absurd rfl h13 | exact absurd rfl h30 | rfl, fun _ => rfl⟩
   br2 s hpc := by unfold fetch; rw [hpc]; rfl
@@ -62,7 +62,7 @@ def otskey : M.Tree.OTSKEY.Blocks keygenImage where
       simp only [Result.toState, SymState.toState, ok_70.res, MachineState.getMem, memEval, Addr.eval,
         E.eval, BinOp.eval]; rfl⟩
   br3 s hpc := by unfold fetch; rw [hpc]; rfl
-  callHn s hpc ho := ⟨_, (block ok_b4 s hpc (by simpa [ok_b4.res, Oblig.holds, Addr.eval, E.eval] using ho)).1,
+  callHn s hpc ho := ⟨_, (block ok_b4 s hpc ((Oblig.all_iff s _).1 ho)).1,
     rfl, rfl, rfl, rfl,
     fun r h10 h11 h31 => by cases r <;> first | exact absurd rfl h10 | exact absurd rfl h11 | exact absurd rfl h31 | rfl, fun _ => rfl⟩
   ret s hpc := by unfold fetch; rw [hpc]; rfl
@@ -120,7 +120,7 @@ def otskey : M.Tree.OTSKEY.Blocks signImage where
         E.eval, BinOp.eval]; rfl⟩
   br1 s hpc := by unfold fetch; rw [hpc]; rfl
   lbu s hpc := by unfold fetch; rw [hpc]; rfl
-  callSteps1 s hpc ho := ⟨_, (block ok_50 s hpc (by simpa [ok_50.res, Oblig.holds, Addr.eval, E.eval] using ho)).1,
+  callSteps1 s hpc ho := ⟨_, (block ok_50 s hpc ((Oblig.all_iff s _).1 ho)).1,
     rfl, rfl, rfl,
     fun r h13 h30 => by cases r <;> first | exact absurd rfl h13 | exact absurd rfl h30 | rfl, fun _ => rfl⟩
   br2 s hpc := by unfold fetch; rw [hpc]; rfl
@@ -135,7 +135,7 @@ def otskey : M.Tree.OTSKEY.Blocks signImage where
       simp only [Result.toState, SymState.toState, ok_70.res, MachineState.getMem, memEval, Addr.eval,
         E.eval, BinOp.eval]; rfl⟩
   br3 s hpc := by unfold fetch; rw [hpc]; rfl
-  callHn s hpc ho := ⟨_, (block ok_b4 s hpc (by simpa [ok_b4.res, Oblig.holds, Addr.eval, E.eval] using ho)).1,
+  callHn s hpc ho := ⟨_, (block ok_b4 s hpc ((Oblig.all_iff s _).1 ho)).1,
     rfl, rfl, rfl, rfl,
     fun r h10 h11 h31 => by cases r <;> first | exact absurd rfl h10 | exact absurd rfl h11 | exact absurd rfl h31 | rfl, fun _ => rfl⟩
   ret s hpc := by unfold fetch; rw [hpc]; rfl

@@ -168,16 +168,17 @@ theorem pre_hn (H : Hash) (i : Fin LAYERS) (s : MachineState) (hpc : s.pc = B.en
   obtain ⟨hh, hl', hw, ho, hl1, hl24, hh10, hw2, hw37, ho30, ho10, hs1, hs2, hs16, heb, hcb1, hcb2, hop1,
     hop2, hop3, hop4⟩ := consts i
   have hi4 : (i : ℕ) < 4 := i.isLt
-  have hD : DATA.base = 16776288 := rfl
+  have hD : DATA.base = 16776576 := rfl
   have hent : ent s = E i := by
     apply BitVec.eq_of_toNat_eq
     rw [ent, hs.sp, hs.a0, E_toNat]
     simp only [BinOp.eval, BitVec.toNat_add, BitVec.toNat_mul, toNat_ofNat_lt (by simp only [DATA]; omega :
-      DATA.base < 2 ^ 64), toNat_ofNat_lt (by omega : (i : ℕ) < 2 ^ 64), show (96 : Word).toNat = 96 from rfl]
+      DATA.base < 2 ^ 64), toNat_ofNat_lt (by omega : (i : ℕ) < 2 ^ 64), show (24 : Word).toNat = 24 from rfl]
     rw [hD]; omega
-  have fO : s.getMem (E i + 40) = BitVec.ofNat 64 (Spec.offset i) := by
+  have fO : BigRung.Rv.hw (s.getMem (E i + 8)) 1 = BitVec.ofNat 64 (Spec.offset i) := by
     have := entry_word i s hs.loaded 5 (by norm_num); rw [← ho]; exact this
-  have fC : s.getMem (E i + 72) = BitVec.ofNat 64 (le i).counterBit := entry_word i s hs.loaded 9 (by norm_num)
+  have fC : BigRung.Rv.hw (s.getMem (E i + 16)) 1 = BitVec.ofNat 64 (le i).counterBit :=
+    entry_word i s hs.loaded 9 (by norm_num)
   have hq : qW s = BitVec.ofNat 64 (qOf s i) := by
     rw [qW, hent, fO, srl_eq _ _ (by omega)]; rfl
   have hqlt : qOf s i < 2 ^ 39 := lt_of_le_of_lt (Nat.div_le_self _ _) hs.idx
@@ -185,8 +186,8 @@ theorem pre_hn (H : Hash) (i : Fin LAYERS) (s : MachineState) (hpc : s.pc = B.en
   -- A
   obtain ⟨t₁, hst₁, hpc₁, h10₁, h11₁, h12₁, h18₁, h19₁, h20₁, h31₁, hreg₁, hmem₁⟩ := B.start s hpc (by
     rw [OblA, hent]
-    refine ⟨?_, E_valid i 72 (by norm_num) (by norm_num), E_valid i 40 (by norm_num) (by norm_num)⟩
-    rw [show E i + 72 = E i + BitVec.ofNat 64 72 from rfl, E_add i 72 (by norm_num)]
+    refine ⟨?_, E_valid2 i 18 (by norm_num) (by norm_num), E_align i, E_valid2 i 10 (by norm_num) (by norm_num)⟩
+    rw [show E i + 16 = E i + BitVec.ofNat 64 16 from rfl, E_add i 16 (by norm_num)]
     exact CLIMB.ne_lit (n := 320) (by rw [toNat_ofNat_lt (by rw [hD]; omega)]; rw [hD]; omega) (by norm_num))
   have r₁ := Reaches.of_steps (H := H) hst₁
   -- GETBITS
@@ -273,7 +274,7 @@ theorem decode_hash_state (H : Hash) (i : Fin LAYERS) (s t₄ : MachineState) (h
     (hr₄ : RegsPreserved s t₄ [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x18, .x19, .x20, .x28, .x29, .x31])
     (hm₄ : ∀ a, ¬ (NB.sub 8 32).contains a → ¬ (DB.sub 0 32).contains a → ¬ XD.contains a → t₄.getMem a = s.getMem a) :
     ∃ t k c, Reaches H image t₄ t k c [] ∧ k ≤ 186 ∧ c ≤ 330 ∧ AtTest B H i s t counter := by
-  have hD : DATA.base = 16776288 := rfl
+  have hD : DATA.base = 16776576 := rfl
   -- C: DECODE
   obtain ⟨t₅, hst₅, hpc₅, h10₅, h31₅, hreg₅, hmem₅⟩ := B.dec t₄ hpc₄
   have r₅ := Reaches.of_steps (H := H) hst₅
@@ -324,7 +325,7 @@ theorem decode_hash_state (H : Hash) (i : Fin LAYERS) (s t₄ : MachineState) (h
 theorem pre_run (H : Hash) (i : Fin LAYERS) (s : MachineState) (hpc : s.pc = B.entry) (hs : Pre i s) :
     ∃ t k c, Reaches H image s t k c [Spec.layerInput i (qOf s i) (read128 s 0xc8) (ctrOf s i)] ∧
       k ≤ 230 ∧ c ≤ 506 ∧ AtTest B H i s t := by
-  have hD : DATA.base = 16776288 := rfl
+  have hD : DATA.base = 16776576 := rfl
   have hi4 : (i : ℕ) < 4 := i.isLt
   obtain ⟨t₃, t₄, r₄, hb3, hpc₄, h18₄, h19₄, h20₄, w0₄, w1₄, held, hr₄, hm₄⟩ := pre_hn B H i s hpc hs
   obtain ⟨t,k,c,run,hk,hc,ht⟩ := decode_hash_state B H i s t₄ hs _ hpc₄ h18₄ h19₄ h20₄

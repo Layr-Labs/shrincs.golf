@@ -26,7 +26,7 @@ theorem prepare {image : Image} (B : Blocks image) (H : Hash) {sk idx} {i : Fin 
     (inv : Inv B.search.entry sk idx i.val msg s) (found : Found B.search.entry i (keyIndex idx i) n digits s r) :
     ∃ t, Reaches H image r t 30 30 [] ∧ Ready B.search.entry B.tree sk idx i n digits s t := by
   have hrFix := inv.fixed.transfer (fun a ha => found.same a (Or.inl ha))
-  obtain ⟨l,st,pc,link,av,ap,sp,ix,key,ent,mem⟩ := B.putCall r found.pc (by rw [found.entry]; exact (table_access i).2.1)
+  obtain ⟨l,st,pc,link,av,ap,sp,ix,key,ent,mem⟩ := B.putCall r found.pc (put_obl found.entry)
   have preSame := same_trans found.same (show Same r l from fun a _ => mem a)
   have hposReg := ap.trans (counter_pos i hrFix.loaded found.entry)
   have par := layout i
@@ -45,7 +45,7 @@ theorem prepare {image : Image} (B : Blocks image) (H : Hash) {sk idx} {i : Fin 
   have qq := (post.regs .x9 (by decide)).trans (key.trans found.keyReg)
   obtain ⟨tau,sel,path⟩ := tree_args i _ (q_lt fixed.idxBound i) fixed.loaded uentry qq
   obtain ⟨t,st',pc',link',tau',sel',path',sp',ix',ent',mem'⟩ := B.treeCall u (ret.trans link)
-    (by rw [uentry]; exact (table_access i).2.2)
+    (tree_obl uentry)
   have endSame : Same u t := fun a _ => mem' a
   refine ⟨t,(ru.trans (Reaches.of_steps st')).of_eq rfl rfl rfl,pc',link',
     sp'.trans ((post.regs .x2 (by decide)).trans (sp.trans found.sp)),

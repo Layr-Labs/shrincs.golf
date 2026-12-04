@@ -60,7 +60,7 @@ theorem prologue (H : Hash) (sk : SecretKey) (msg : Message) :
   have query := randQuery_setup mem₁ a0 a1 (fun j => Sig.sign_sk sk msg j j.isLt)
     (fun j => Sig.sign_msg sk msg j j.isLt) (fun j => Sig.sign_zero sk msg _
       (by change 64 ≤ (456 + 8*j.val) % 2^64; have := j.isLt; omega)
-      (by change (456 + 8*j.val) % 2^64 < 16776288; have := j.isLt; omega))
+      (by change (456 + 8*j.val) % 2^64 < 16776576; have := j.isLt; omega))
   rw [link] at ret
   rw [query] at post run
   obtain ⟨t, steps₂, pct, ctr, sp₂, mem₂⟩ := B.copyR v ret
@@ -79,7 +79,7 @@ theorem prologue (H : Hash) (sk : SecretKey) (msg : Message) :
   · rw [sp₂, post.regs _ (by decide), sp₁]; exact sp
   · intro j hj; rw [frame]; exact tab j hj
     unfold RandWrites
-    simp only [BitVec.toNat_ofNat, show DATA.base = 16776288 from rfl]; omega
+    simp only [BitVec.toNat_ofNat, show DATA.base = 16776576 from rfl]; omega
   · rw [mem₂]; exact low
   · rw [mem₂]; exact high
   · rw [frame _ (by unfold RandWrites; decide)]; exact Sig.sign_zero sk msg _ (by decide) (by decide)

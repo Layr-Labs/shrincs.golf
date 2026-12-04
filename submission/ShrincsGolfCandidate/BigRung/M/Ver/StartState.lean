@@ -88,7 +88,7 @@ theorem Keep.same (h : Keep v s) (f : Same s t) : Keep v t := h.frame f.1 (fun a
 theorem Keep.pc (h : Keep v s) (pc : Word) : Keep v (s.setPC pc) := h.same ⟨rfl, fun _ => rfl⟩
 
 theorem Keep.loaded (h : Keep v s) : Image.Loaded s := by
-  intro j hj; rw [h.mem _ (by right; right; right; right; right; right; change 2048 ≤ (16776288 + 8*j) % 2^64; omega)]
+  intro j hj; rw [h.mem _ (by right; right; right; right; right; right; change 2048 ≤ (16776576 + 8*j) % 2^64; omega)]
   exact (Image.initial_loaded .verify (v.msg, v.pk, v.sig)).1 j hj
 
 theorem Keep.fields (h : Keep v s) {flat : Spec.SigFlat} (hu : Spec.unpack v.sig = some flat) : Sig.Fields s flat :=

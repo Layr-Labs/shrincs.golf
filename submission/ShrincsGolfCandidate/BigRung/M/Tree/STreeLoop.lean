@@ -61,10 +61,10 @@ theorem runLeaves {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS)
     (p : Pre i ch s) (pc : s.pc = B.entry) : ∃ t,
       Reaches H image s t (5+leafCost i ch (otsK i) (size i)+4) (5+leafCost i ch (otsC i) (size i)+4)
         ((List.range (size i)).flatMap (fun y => qtrace H (leaf i s ch y))) ∧ t.pc = B.entry+0x58 ∧ Inv H i s ch (size i) t := by
-  obtain ⟨t, st, pt, tx18, tx19, tx23, tx22, rg, mm⟩ := B.init s pc (by rw [p.s5]; exact OTSKEY.entry_valid i 8 (by decide) (by decide))
+  obtain ⟨t, st, pt, tx18, tx19, tx23, tx22, rg, mm⟩ := B.init s pc (OTSKEY.entry_obl p.ent 2 (by decide) (by decide))
   have tau := p.tau; rw [Nat.add_mul, Nat.one_mul] at tau
   have g : t.getReg .x23 = WN (base i s) := by
-    rw [tx23, entry_height i s p.s5 p.loaded, toNat_ofNat_lt (by have := (bounds i).1; omega),
+    rw [tx23, entry_height i s rfl p.ent, toNat_ofNat_lt (by have := (bounds i).1; omega),
       Nat.mod_eq_of_lt (by have := (bounds i).1; omega)]
     apply eq_ofNat_of_toNat; rw [shl_toNat]; exact Nat.lt_of_le_of_lt (Nat.le_of_add_right_le tau) (by decide)
   have init : Inv H i s ch 0 t := ⟨tx18.trans p.selected, tx19.trans p.path, tx22, g, OTSKEY.regs_mono rg (by decide),

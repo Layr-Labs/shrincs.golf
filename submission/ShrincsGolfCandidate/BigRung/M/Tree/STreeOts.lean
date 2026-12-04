@@ -60,7 +60,7 @@ theorem callKey {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (
       · have zero : v.getReg .x16 = 0 := not_not.mp (fun ne => eq (nf.mp ne))
         rw [if_pos zero, show specSel (some (n,ds)) = n from rfl, if_neg eq]
   have pre : OTSKEY.Pre i v := by
-    refine ⟨(iv.regs .x21 (by decide)).trans p.s5, iv.loaded p hy.le, qv ▸ qlt, iv.cb48, iv.cb56,
+    refine ⟨by rw [iv.regs .x21 (by decide)]; exact iv.loaded p hy.le, qv ▸ qlt, iv.cb48, iv.cb56,
       fun j hj => (iv.unchangedNat hy.le _ (show 1232+8*j < 128 ∨ _ by right; right; omega)).trans (p.pbz j hj),
       by rw [v4]; exact B.even34, ?_⟩
     intro ne c hc; have eq := nf.mp ne

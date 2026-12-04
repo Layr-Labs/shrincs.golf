@@ -83,7 +83,7 @@ def signTopCode : List (BitVec 32) := [
   0x35028293#32, 0x00118313#32, 0x00331313#32, 0x006282b3#32, 0x0082b023#32, 0x00719293#32,
   0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x0482ba83#32, 0x00018493#32, 0x301000ef#32,
   0x00070b93#32, 0x00078c13#32, 0x00080c93#32, 0x00090213#32, 0x00118193#32, 0x00400293#32,
-  0xee51cee3#32, 0x60d000ef#32, 0x00100293#32, 0x00000513#32, 0x00000073#32
+  0xee51cee3#32, 0x5fd000ef#32, 0x00100293#32, 0x00000513#32, 0x00000073#32
 ]
 
 private theorem signTopCode_len : signTopCode.length = 245 := rfl
@@ -635,7 +635,7 @@ private theorem decode_jal_build_owner : decodeInstruction 0x175000ef#32 = some 
 private theorem decode_jal_wsn_119     : decodeInstruction 0x055000ef#32 = some (.base (.JAL .x1 0x854#21)) := rfl
 private theorem decode_jal_decode_wots : decodeInstruction 0x5ac000ef#32 = some (.base (.JAL .x1 0x5ac#21)) := rfl
 private theorem decode_jal_build_tree  : decodeInstruction 0x301000ef#32 = some (.base (.JAL .x1 0xb00#21)) := rfl
-private theorem decode_jal_pack_ctrs   : decodeInstruction 0x60d000ef#32 = some (.base (.JAL .x1 0xe0c#21)) := rfl
+private theorem decode_jal_pack_ctrs   : decodeInstruction 0x5fd000ef#32 = some (.base (.JAL .x1 0xdfc#21)) := rfl
 
 /-! ============================================================================
     SECTION 3: Memory & Prefix Invariants, `sign_fail` Helper
@@ -4237,7 +4237,7 @@ private theorem sign_simRun_of_specs (specs : SignSubSpecs) (sk : SecretKey) (ms
   have hjal_dp  : signTopCode[1]?   = some 0x69c000ef#32 := rfl
   have hecall23 : signTopCode[23]?  = some 0x00000073#32 := rfl
   have hjal_er  : signTopCode[54]?  = some 0x77c000ef#32 := rfl
-  have hjal_pc  : signTopCode[241]? = some 0x60d000ef#32 := rfl
+  have hjal_pc  : signTopCode[241]? = some 0x5fd000ef#32 := rfl
   have hecall244 : signTopCode[244]? = some 0x00000073#32 := rfl
   have hsh27 : (27#64 : Word).toNat % 64 = 27 := rfl
   set s0 := initialState submission .sign (sk, msg)
@@ -4770,12 +4770,12 @@ private theorem sign_simRun_of_specs (specs : SignSubSpecs) (sk : SecretKey) (ms
                           dsimp only
                           rcases hmatchHt with ⟨hpc13, _, hsig13, hclen, hctrF, hctrHt⟩
                           -- 10. [241] jal pack_ctrs + packCtrs_spec (100) + [242..243] sgBlkOk (2)
-                          have hfJalPc : fetch signImage s13 = some (.base (.JAL .x1 0xe0c#21)) := by
+                          have hfJalPc : fetch signImage s13 = some (.base (.JAL .x1 0xdfc#21)) := by
                             rw [top_fetch_eq 241 _ hjal_pc s13 hpc13, decode_jal_pack_ctrs]
                           have hstJalPc := Steps.of_jal_ra hfJalPc
-                          set s13a := (s13.setReg .x1 (s13.pc + 4#64)).setPC (s13.pc + signExtend21 0xe0c#21)
+                          set s13a := (s13.setReg .x1 (s13.pc + 4#64)).setPC (s13.pc + signExtend21 0xdfc#21)
                           have hpc13a : s13a.pc = SG_PC_pack_ctrs := by
-                            change s13.pc + signExtend21 0xe0c#21 = _; rw [hpc13]; decide
+                            change s13.pc + signExtend21 0xdfc#21 = _; rw [hpc13]; decide
                           have hs13a_ra : s13a.getReg .x1 = 0x1000#64 + BitVec.ofNat 64 (4 * 242) := by
                             dsimp only [s13a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc13]; decide
                           have hs13a_mem : ∀ a, s13a.getMem a = s13.getMem a := fun a => by

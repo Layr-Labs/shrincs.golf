@@ -75,9 +75,9 @@ private theorem not_decide_branch (p : Prop) [Decidable p] (yes no : Word) :
     (if !decide p then no else yes) = (if p then yes else no) := by
   by_cases h : p <;> simp [h]
 
-shrincs_block reject := pathRun {} image 0 3 0x20bc SymState.init
+shrincs_block reject := pathRun {} image 0 3 0x1f5c SymState.init
 
-theorem halt_reject (s : MachineState) (pc : s.pc = 0x20bc) :
+theorem halt_reject (s : MachineState) (pc : s.pc = 0x1f5c) :
     let t := reject.res.toState s
     Steps image s 2 2 t ∧ fetch image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 1 :=
   ⟨path_steps reject trivial (init_entry s pc), path_ecall reject trivial rfl, rfl, rfl⟩
@@ -234,19 +234,19 @@ private theorem setup_run (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
       rw [tail2_extract_prefix sig (by decide)] at heq
       exact heq
 
-/-! ### Phase 1B: `verifyCarrier*` (`0x107c .. 0x112c`, 140 bit-63 carrier extraction) -/
+/-! ### Phase 1B: `verifyCarrier*` (`0x107c .. 0x1120`, 140 bit-63 carrier extraction) -/
 
-shrincs_block carrInit := pathRun {} image 0x1090 6 0x107c (pin SymState.init .x3 0x2200)
-shrincs_block carrOuter0 := pathRun {} image 0x10e0 10 0x1090 (pin (pin SymState.init .x3 0x2200) .x15 0)
-shrincs_block carrOuter1 := pathRun {} image 0x10e0 10 0x1090 (pin (pin SymState.init .x3 0x2200) .x15 1)
-shrincs_block carrOuter2 := pathRun {} image 0x10e0 12 0x1090 (pin (pin SymState.init .x3 0x2200) .x15 2)
-shrincs_block carrOuter3 := pathRun {} image 0x10e0 13 0x1090 (pin (pin SymState.init .x3 0x2200) .x15 3)
-shrincs_block carrOuter4 := pathRun {} image 0x1120 5 0x1090 (pin (pin SymState.init .x3 0x2200) .x15 4)
-shrincs_block carrBranchExit := symRunAux {} (Images.verifyCode.drop 56) 0x10e0 1 SymState.init
-shrincs_block carrStepBody := symRunAux {} (Images.verifyCode.drop 57) 0x10e4 8 SymState.init
-shrincs_block carrWordFlush := pathRun {} image 0x10e0 6 0x1104 SymState.init
-shrincs_block carrExit := pathRun {} image 0x1090 3 0x1118 SymState.init
-shrincs_block carrFinish := pathRun {} image 0x112c 4 0x1120 SymState.init
+shrincs_block carrInit := pathRun {} image 0x1084 3 0x107c (pin SymState.init .x3 0x2200)
+shrincs_block carrOuter0 := pathRun {} image 0x10d4 10 0x1084 (pin (pin SymState.init .x3 0x2200) .x15 0)
+shrincs_block carrOuter1 := pathRun {} image 0x10d4 10 0x1084 (pin (pin SymState.init .x3 0x2200) .x15 1)
+shrincs_block carrOuter2 := pathRun {} image 0x10d4 12 0x1084 (pin (pin SymState.init .x3 0x2200) .x15 2)
+shrincs_block carrOuter3 := pathRun {} image 0x10d4 13 0x1084 (pin (pin SymState.init .x3 0x2200) .x15 3)
+shrincs_block carrOuter4 := pathRun {} image 0x1114 5 0x1084 (pin (pin SymState.init .x3 0x2200) .x15 4)
+shrincs_block carrBranchExit := symRunAux {} (Images.verifyCode.drop 53) 0x10d4 1 SymState.init
+shrincs_block carrStepBody := symRunAux {} (Images.verifyCode.drop 54) 0x10d8 8 SymState.init
+shrincs_block carrWordFlush := pathRun {} image 0x10d4 6 0x10f8 SymState.init
+shrincs_block carrExit := pathRun {} image 0x1084 3 0x110c SymState.init
+shrincs_block carrFinish := pathRun {} image 0x1120 4 0x1114 SymState.init
 
 private def carrierBitAt (sig : Bytes 2935) (j : Nat) : BitVec 1 :=
   if h : j < 140 then sig.extractLsb' (128 * (chainNodeIdx ⟨j, h⟩).val + 127) 1 else 0#1
@@ -262,7 +262,7 @@ private theorem carrierInner_step_oblig (s : MachineState) (slotIdx : Nat) (hs :
 private theorem carr_inner_loop (sig : Bytes 2935) (r : Nat)
     (tw2Hi : Word) (done rem : Nat) (hbound : done + rem ≤ 140)
     (s : MachineState)
-    (hpc : s.pc = 0x10e0)
+    (hpc : s.pc = 0x10d4)
     (hx31 : s.getReg .x31 = 0x2000) (hx3 : s.getReg .x3 = 0x2200)
     (hx16 : s.getReg .x16 = 64) (hx15 : s.getReg .x15 = BitVec.ofNat 64 r)
     (hx28 : s.getReg .x28 = tw2Hi)
@@ -277,7 +277,7 @@ private theorem carr_inner_loop (sig : Bytes 2935) (r : Nat)
     (hstep : ∀ k, k + 1 < rem → (h : done + k + 1 < 140) →
       (chainNodeIdx ⟨done + k + 1, h⟩).val = (chainNodeIdx ⟨done + k, by omega⟩).val + 1) :
     ∃ stps cyc t, stps ≤ 14 * rem + 3 ∧ cyc = stps ∧ Steps image s stps cyc t ∧
-      t.pc = 0x1090 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.pc = 0x1084 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       t.getReg .x16 = 64 ∧ t.getReg .x15 = BitVec.ofNat 64 (r + 1) ∧
       t.getReg .x28 = tw2Hi ∧
       t.getReg .x10 = BitVec.ofNat 64 (0x2408 + 8 * ((done + rem) / 64)) ∧
@@ -295,9 +295,9 @@ private theorem carr_inner_loop (sig : Bytes 2935) (r : Nat)
     let b := carrBranchExit.res.toState s
     let t := carrExit.res.toState b
     have br : Steps image s 1 1 b := block_steps carrBranchExit
-      (codeAt_drop image 0x10e0 56 rfl (by decide)) trivial (init_entry s hpc)
-    have bpc : b.pc = 0x1118 := by
-      change (if s.getReg .x14 == 0#64 then (0x1118 : Word) else 0x10e4) = _
+      (codeAt_drop image 0x10d4 53 rfl (by decide)) trivial (init_entry s hpc)
+    have bpc : b.pc = 0x110c := by
+      change (if s.getReg .x14 == 0#64 then (0x110c : Word) else 0x10d8) = _
       rw [hx14]; rfl
     have ex : Steps image b 2 2 t := path_steps carrExit trivial (init_entry b bpc)
     refine ⟨3, 3, t, by omega, rfl, br.trans ex, rfl, hx31, hx3, hx16, ?_, hx28,
@@ -312,9 +312,9 @@ private theorem carr_inner_loop (sig : Bytes 2935) (r : Nat)
     let b := carrBranchExit.res.toState s
     let m := carrStepBody.res.toState b
     have br : Steps image s 1 1 b := block_steps carrBranchExit
-      (codeAt_drop image 0x10e0 56 rfl (by decide)) trivial (init_entry s hpc)
-    have bpc : b.pc = 0x10e4 := by
-      change (if s.getReg .x14 == 0#64 then (0x1118 : Word) else 0x10e4) = _
+      (codeAt_drop image 0x10d4 53 rfl (by decide)) trivial (init_entry s hpc)
+    have bpc : b.pc = 0x10d8 := by
+      change (if s.getReg .x14 == 0#64 then (0x110c : Word) else 0x10d8) = _
       rw [hx14]
       have ne : BitVec.ofNat 64 (rem + 1) ≠ 0#64 := ofNat64_ne (by omega) (by decide) (by omega)
       simp [ne]
@@ -323,7 +323,7 @@ private theorem carr_inner_loop (sig : Bytes 2935) (r : Nat)
       hx13 hdone (Nat.zero_lt_succ _)
     have obl := carrierInner_step_oblig b slot.val slot.isLt hx13'
     have body : Steps image b 8 8 m := block_steps carrStepBody
-      (codeAt_drop image 0x10e4 57 rfl (by decide)) obl (init_entry b bpc)
+      (codeAt_drop image 0x10d8 54 rfl (by decide)) obl (init_entry b bpc)
     have hload : s.getMem (s.getReg .x13 + 8#64) = sig.extractLsb' (8 * (16 * slot.val + 8)) 64 := by
       rw [hx13', ofNat64_add, show 0x80 + 16 * slot.val + 8 = 0x80 + 16 * slot.val + 8 by rfl]
       exact hsig slot
@@ -375,8 +375,8 @@ private theorem carr_inner_loop (sig : Bytes 2935) (r : Nat)
       exact hs
     have hsum : done + 1 + rem = done + (rem + 1) := by omega
     by_cases hflush : done % 64 + 1 = 64
-    · have mpc : m.pc = 0x1104 := by
-        change (if m.getReg .x12 != m.getReg .x16 then (0x10e0 : Word) else 0x1104) = _
+    · have mpc : m.pc = 0x10f8 := by
+        change (if m.getReg .x12 != m.getReg .x16 then (0x10d4 : Word) else 0x10f8) = _
         rw [hm12, show m.getReg .x16 = 64#64 from hx16, hflush]
         rfl
       have hflushObl : carrWordFlush.res.obligs m := by
@@ -432,8 +432,8 @@ private theorem carr_inner_loop (sig : Bytes 2935) (r : Nat)
           fun w' hw' hlt => ha w' (by omega) (by omega)
         rw [tframe a hnot, huMem, BitVec.add_zero, show m.getReg .x10 = _ from hx10,
           if_neg (ha (done / 64) (le_refl _) (by omega))]
-    · have mpc : m.pc = 0x10e0 := by
-        change (if m.getReg .x12 != m.getReg .x16 then (0x10e0 : Word) else 0x1104) = _
+    · have mpc : m.pc = 0x10d4 := by
+        change (if m.getReg .x12 != m.getReg .x16 then (0x10d4 : Word) else 0x10f8) = _
         rw [hm12, show m.getReg .x16 = 64#64 from hx16]
         have hne : BitVec.ofNat 64 (done % 64 + 1) ≠ 64#64 :=
           ofNat64_ne (by omega) (by decide) hflush
@@ -483,24 +483,42 @@ private theorem chainNodeIdx_step_3 (k : Nat) (hk : k < 21) (h : 118 + k + 1 < 1
     show ¬ (118 + k < 118) by omega, show ¬ (118 + k + 1 < 118) by omega, ↓reduceIte]
   omega
 
+/-- Registers other than `sp` start at zero, and the setup block writes none of `a1`, `a2`, `a5`. -/
+private theorem loaded_zero (msg : Message) (pk : PublicKey) (sig : Bytes 2935) (r : Reg)
+    (hr : r = .x11 ∨ r = .x12 ∨ r = .x15) :
+    (setupBlock.res.toState (loaded msg pk sig)).getReg r = 0 := by
+  have start (r : Reg) (hr : r ≠ .x2) : (loaded msg pk sig).getReg r = 0 := by
+    simp only [loaded, initialState, inputBuffers, List.foldl_cons, List.foldl_nil]
+    rw [MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr)]
+    simp only [MachineState.getReg_writeBytesAsWords]
+    cases r <;> first | exact absurd rfl hr | rfl
+  rcases hr with rfl | rfl | rfl
+  · exact (show _ = (loaded msg pk sig).getReg .x11 from rfl).trans (start _ (by decide))
+  · exact (show _ = (loaded msg pk sig).getReg .x12 from rfl).trans (start _ (by decide))
+  · exact (show _ = (loaded msg pk sig).getReg .x15 from rfl).trans (start _ (by decide))
+
 private theorem carrier_run (sig : Bytes 2935) (s : MachineState)
     (hpc : s.pc = 0x107c) (hx31 : s.getReg .x31 = 0x2000) (hx3 : s.getReg .x3 = 0x2200)
     (hx28 : s.getReg .x28 = ((sig.extractLsb' (8 * 2928) 56).extractLsb' 4 52).zeroExtend 64)
+    (hx11 : s.getReg .x11 = 0) (hx12 : s.getReg .x12 = 0) (hx15 : s.getReg .x15 = 0)
     (hsig : ∀ k : Fin 182, s.getMem (BitVec.ofNat 64 (0x80 + 16 * k.val + 8)) =
       sig.extractLsb' (8 * (16 * k.val + 8)) 64) :
     ∃ stps t, stps ≤ 2030 ∧ Steps image s stps stps t ∧
-      t.pc = 0x112c ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.pc = 0x1120 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       t.getMem 0x2408 = decodeTw0 sig ∧
       t.getMem 0x2410 = decodeTw1 sig ∧
       t.getMem 0x2418 = decodeTw2 sig ∧
       ∀ a : Word, a ≠ 0x2408 → a ≠ 0x2410 → a ≠ 0x2418 → t.getMem a = s.getMem a := by
   let s0 := carrInit.res.toState s
-  have pInit : Steps image s 5 5 s0 := path_steps carrInit trivial (pin_entry (init_entry s hpc) hx3)
+  have pInit : Steps image s 2 2 s0 := path_steps carrInit trivial (pin_entry (init_entry s hpc) hx3)
   let o0 := carrOuter0.res.toState s0
-  have pO0 : Steps image s0 6 6 o0 := path_steps carrOuter0 trivial (pin_entry (pin_entry (init_entry s0 rfl) rfl) rfl)
+  have pO0 : Steps image s0 6 6 o0 := path_steps carrOuter0 trivial
+    (pin_entry (pin_entry (init_entry s0 rfl) rfl) (by change s.getReg .x15 = _; exact hx15))
   obtain ⟨k0, c0, s1, hk0, hc0, p0, pc1, x31_1, x3_1, x16_1, x15_1, x28_1, x10_1, x12_1, x11_1, w0, f0⟩ :=
     carr_inner_loop sig 0 _ 0 76 (by decide) o0 rfl hx31 rfl rfl rfl hx28
-      (by simp only [Nat.zero_div, Nat.mul_zero, Nat.add_zero]; rfl) rfl rfl (fun _ _ => rfl) rfl hsig
+      (by simp only [Nat.zero_div, Nat.mul_zero, Nat.add_zero]; rfl)
+      (by change s.getReg .x12 = _; rw [hx12]; rfl) (by change s.getReg .x11 = _; rw [hx11]; rfl)
+      (fun _ _ => rfl) rfl hsig
       (fun k hk => chainNodeIdx_step_0 k (by omega))
   have hsig1 : ∀ k : Fin 182, s1.getMem (BitVec.ofNat 64 (0x80 + 16 * k.val + 8)) =
       sig.extractLsb' (8 * (16 * k.val + 8)) 64 := by
@@ -566,7 +584,7 @@ private theorem carrier_run (sig : Bytes 2935) (s : MachineState)
   have all := (((((((pInit.trans pO0).trans p0).trans pO1).trans p1).trans pO2).trans p2).trans pO3).trans
     ((p3.trans pO4).trans pFin)
   rw [hc0, hc1, hc2, hc3] at all
-  refine ⟨5 + 6 + k0 + 8 + k1 + 10 + k2 + 11 + (k3 + 2 + 3), t, by omega, all, rfl, x31_4, rfl, ?_, ?_, ?_, ?_⟩
+  refine ⟨2 + 6 + k0 + 8 + k1 + 10 + k2 + 11 + (k3 + 2 + 3), t, by omega, all, rfl, x31_4, rfl, ?_, ?_, ?_, ?_⟩
   · have h2408 : t.getMem 0x2408 = s1.getMem 0x2408 := by
       change (if (0x2408 : Word) = s4.getReg .x10 + 0#64 then _ else s4.getMem 0x2408) = _
       rw [BitVec.add_zero, x10_4, if_neg (by decide),
@@ -599,12 +617,12 @@ private theorem carrier_run (sig : Bytes 2935) (s : MachineState)
     rw [f0 a (fun w hw1 hw2 => by have hw : w = 0 := (by omega); rw [hw]; exact ha0)]
     rfl
 
-/-! ### Phase 1C: `verifyCanonCheck` (`0x112c .. 0x118c`, canonical `< 3^40 / 3^20`) -/
+/-! ### Phase 1C: `verifyCanonCheck` (`0x1120 .. 0x1180`, canonical `< 3^40 / 3^20`) -/
 
-shrincs_block canonCheck0 := symRunAux {} (Images.verifyCode.drop 75) 0x112c 18 (pin SymState.init .x3 0x2200)
-shrincs_block canonCheck1 := symRunAux {} (Images.verifyCode.drop 93) 0x1174 2 (pin SymState.init .x3 0x2200)
-shrincs_block canonCheck2 := symRunAux {} (Images.verifyCode.drop 95) 0x117c 2 (pin SymState.init .x3 0x2200)
-shrincs_block canonCheck3 := symRunAux {} (Images.verifyCode.drop 97) 0x1184 2 (pin SymState.init .x3 0x2200)
+shrincs_block canonCheck0 := symRunAux {} (Images.verifyCode.drop 72) 0x1120 18 (pin SymState.init .x3 0x2200)
+shrincs_block canonCheck1 := symRunAux {} (Images.verifyCode.drop 78) 0x1138 2 (pin SymState.init .x3 0x2200)
+shrincs_block canonCheck2 := symRunAux {} (Images.verifyCode.drop 80) 0x1140 2 (pin SymState.init .x3 0x2200)
+shrincs_block canonCheck3 := symRunAux {} (Images.verifyCode.drop 82) 0x1148 2 (pin SymState.init .x3 0x2200)
 
 private theorem validTrits_iff (sig : Bytes 2935) :
     (decodeSig sig).validTrits = true ↔
@@ -615,65 +633,65 @@ private theorem validTrits_iff (sig : Bytes 2935) :
   exact ⟨fun ⟨a, b, c, d⟩ => ⟨⟨⟨a, b⟩, c⟩, d⟩, fun ⟨⟨⟨a, b⟩, c⟩, d⟩ => ⟨a, b, c, d⟩⟩
 
 private theorem canon_check_run (sig : Bytes 2935) (s : MachineState)
-    (hpc : s.pc = 0x112c) (hx31 : s.getReg .x31 = 0x2000) (hx3 : s.getReg .x3 = 0x2200)
+    (hpc : s.pc = 0x1120) (hx31 : s.getReg .x31 = 0x2000) (hx3 : s.getReg .x3 = 0x2200)
     (htw0 : s.getMem 0x2408 = decodeTw0 sig)
     (htw1 : s.getMem 0x2410 = decodeTw1 sig)
     (htw2 : s.getMem 0x2418 = decodeTw2 sig)
     (htw3 : s.getMem 0x2420 = (decodeTw3 sig).zeroExtend 64) :
-    ∃ k t, k ≤ 24 ∧ Steps image s k k t ∧
-      t.pc = (if (decodeSig sig).validTrits then 0x118c else 0x20bc) ∧
+    ∃ k c t, k ≤ 24 ∧ c ≤ 24 ∧ Steps image s k c t ∧
+      t.pc = (if (decodeSig sig).validTrits then 0x1150 else 0x1f5c) ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       (∀ a : Word, t.getMem a = s.getMem a) := by
   let t0 := canonCheck0.res.toState s
-  have p0 : Steps image s 18 18 t0 := block_steps canonCheck0
-    (codeAt_drop image 0x112c 75 rfl (by decide)) trivial (pin_entry (init_entry s hpc) hx3)
-  have pc0 : t0.pc = if (decodeTw0 sig).toNat < 3 ^ 40 then 0x1174 else 0x20bc := by
-    change (if !BitVec.ult (s.getMem 0x2408) (BitVec.ofNat 64 (3 ^ 40)) then (0x20bc : Word) else 0x1174) = _
+  have p0 : Steps image s 6 15 t0 := block_steps canonCheck0
+    (codeAt_drop image 0x1120 72 rfl (by decide)) trivial (pin_entry (init_entry s hpc) hx3)
+  have pc0 : t0.pc = if (decodeTw0 sig).toNat < 3 ^ 40 then 0x1138 else 0x1f5c := by
+    change (if !BitVec.ult (s.getMem 0x2408) (BitVec.ofNat 64 (3 ^ 40)) then (0x1f5c : Word) else 0x1138) = _
     rw [htw0, BitVec.ult]
     change (if !decide ((decodeTw0 sig).toNat < (BitVec.ofNat 64 (3 ^ 40)).toNat) then _ else _) = _
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt pow3_40_lt, not_decide_branch]
   by_cases h0 : (decodeTw0 sig).toNat < 3 ^ 40
   · let t1 := canonCheck1.res.toState t0
     have p1 : Steps image t0 2 2 t1 := block_steps canonCheck1
-      (codeAt_drop image 0x1174 93 rfl (by decide)) trivial (pin_entry (init_entry t0 (pc0.trans (if_pos h0))) rfl)
-    have pc1 : t1.pc = if (decodeTw1 sig).toNat < 3 ^ 40 then 0x117c else 0x20bc := by
-      change (if !BitVec.ult (s.getMem 0x2410) (BitVec.ofNat 64 (3 ^ 40)) then (0x20bc : Word) else 0x117c) = _
+      (codeAt_drop image 0x1138 78 rfl (by decide)) trivial (pin_entry (init_entry t0 (pc0.trans (if_pos h0))) rfl)
+    have pc1 : t1.pc = if (decodeTw1 sig).toNat < 3 ^ 40 then 0x1140 else 0x1f5c := by
+      change (if !BitVec.ult (s.getMem 0x2410) (BitVec.ofNat 64 (3 ^ 40)) then (0x1f5c : Word) else 0x1140) = _
       rw [htw1, BitVec.ult]
       change (if !decide ((decodeTw1 sig).toNat < (BitVec.ofNat 64 (3 ^ 40)).toNat) then _ else _) = _
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt pow3_40_lt, not_decide_branch]
     by_cases h1 : (decodeTw1 sig).toNat < 3 ^ 40
     · let t2 := canonCheck2.res.toState t1
       have p2 : Steps image t1 2 2 t2 := block_steps canonCheck2
-        (codeAt_drop image 0x117c 95 rfl (by decide)) trivial (pin_entry (init_entry t1 (pc1.trans (if_pos h1))) rfl)
-      have pc2 : t2.pc = if (decodeTw2 sig).toNat < 3 ^ 40 then 0x1184 else 0x20bc := by
-        change (if !BitVec.ult (s.getMem 0x2418) (BitVec.ofNat 64 (3 ^ 40)) then (0x20bc : Word) else 0x1184) = _
+        (codeAt_drop image 0x1140 80 rfl (by decide)) trivial (pin_entry (init_entry t1 (pc1.trans (if_pos h1))) rfl)
+      have pc2 : t2.pc = if (decodeTw2 sig).toNat < 3 ^ 40 then 0x1148 else 0x1f5c := by
+        change (if !BitVec.ult (s.getMem 0x2418) (BitVec.ofNat 64 (3 ^ 40)) then (0x1f5c : Word) else 0x1148) = _
         rw [htw2, BitVec.ult]
         change (if !decide ((decodeTw2 sig).toNat < (BitVec.ofNat 64 (3 ^ 40)).toNat) then _ else _) = _
         rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt pow3_40_lt, not_decide_branch]
       by_cases h2 : (decodeTw2 sig).toNat < 3 ^ 40
       · let t3 := canonCheck3.res.toState t2
         have p3 : Steps image t2 2 2 t3 := block_steps canonCheck3
-          (codeAt_drop image 0x1184 97 rfl (by decide)) trivial (pin_entry (init_entry t2 (pc2.trans (if_pos h2))) rfl)
-        have pc3 : t3.pc = if (decodeTw3 sig).toNat < 3 ^ 20 then 0x118c else 0x20bc := by
-          change (if !BitVec.ult (s.getMem 0x2420) (BitVec.ofNat 64 (3 ^ 20)) then (0x20bc : Word) else 0x118c) = _
+          (codeAt_drop image 0x1148 82 rfl (by decide)) trivial (pin_entry (init_entry t2 (pc2.trans (if_pos h2))) rfl)
+        have pc3 : t3.pc = if (decodeTw3 sig).toNat < 3 ^ 20 then 0x1150 else 0x1f5c := by
+          change (if !BitVec.ult (s.getMem 0x2420) (BitVec.ofNat 64 (3 ^ 20)) then (0x1f5c : Word) else 0x1150) = _
           rw [htw3, BitVec.ult]
           change (if !decide (((decodeTw3 sig).zeroExtend 64).toNat < (BitVec.ofNat 64 (3 ^ 20)).toNat) then _ else _) = _
           rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat,
             Nat.mod_eq_of_lt (lt_trans (decodeTw3 sig).isLt (by decide)),
             Nat.mod_eq_of_lt (lt_trans pow3_20_lt (by decide)), not_decide_branch]
-        refine ⟨24, t3, by decide, ((p0.trans p1).trans p2).trans p3, ?_, hx31, rfl, fun _ => rfl⟩
+        refine ⟨12, 21, t3, by decide, by decide, ((p0.trans p1).trans p2).trans p3, ?_, hx31, rfl, fun _ => rfl⟩
         rw [pc3]
         by_cases h3 : (decodeTw3 sig).toNat < 3 ^ 20
         · rw [if_pos h3, if_pos ((validTrits_iff sig).mpr ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩)]
         · rw [if_neg h3, if_neg (fun hv => h3 ((validTrits_iff sig).mp hv).2)]
-      · refine ⟨22, t2, by decide, (p0.trans p1).trans p2, ?_, hx31, rfl, fun _ => rfl⟩
+      · refine ⟨10, 19, t2, by decide, by decide, (p0.trans p1).trans p2, ?_, hx31, rfl, fun _ => rfl⟩
         rw [pc2, if_neg h2, if_neg (fun hv => h2 ((validTrits_iff sig).mp hv).1.2)]
-    · refine ⟨20, t1, by decide, p0.trans p1, ?_, hx31, rfl, fun _ => rfl⟩
+    · refine ⟨8, 17, t1, by decide, by decide, p0.trans p1, ?_, hx31, rfl, fun _ => rfl⟩
       rw [pc1, if_neg h1, if_neg (fun hv => h1 ((validTrits_iff sig).mp hv).1.1.2)]
-  · refine ⟨18, t0, by decide, p0, ?_, hx31, rfl, fun _ => rfl⟩
+  · refine ⟨6, 15, t0, by decide, by decide, p0, ?_, hx31, rfl, fun _ => rfl⟩
     rw [pc0, if_neg h0, if_neg (fun hv => h0 ((validTrits_iff sig).mp hv).1.1.1)]
 
-/-! ### Phase 1D: `verifyTritUnpack` (`0x118c .. 0x11e4`, base-3 unpack of 140 trits to `0x2500..`) -/
+/-! ### Phase 1D: `verifyTritUnpack` (`0x1180 .. 0x11d8`, base-3 unpack of 140 trits to `0x2500..`) -/
 
 def sigTritAt (sig : Bytes 2935) (j : Nat) : Fin 3 :=
   if j < 40 then ⟨((decodeTw0 sig).toNat / 3 ^ j) % 3, Nat.mod_lt _ (by decide)⟩
@@ -681,27 +699,27 @@ def sigTritAt (sig : Bytes 2935) (j : Nat) : Fin 3 :=
   else if j < 120 then ⟨((decodeTw2 sig).toNat / 3 ^ (j - 80)) % 3, Nat.mod_lt _ (by decide)⟩
   else ⟨((decodeTw3 sig).toNat / 3 ^ (j - 120)) % 3, Nat.mod_lt _ (by decide)⟩
 
-shrincs_block tritInit := pathRun {} image 0x11a0 6 0x118c (pin SymState.init .x3 0x2200)
-shrincs_block tritOuter0 := pathRun {} image 0x11bc 8 0x11a0 (pin SymState.init .x18 0)
-shrincs_block tritOuter1 := pathRun {} image 0x11bc 8 0x11a0 (pin SymState.init .x18 1)
-shrincs_block tritOuter2 := pathRun {} image 0x11bc 8 0x11a0 (pin SymState.init .x18 2)
-shrincs_block tritOuter3 := pathRun {} image 0x11bc 8 0x11a0 (pin SymState.init .x18 3)
-shrincs_block tritOuter4 := pathRun {} image 0x11e4 3 0x11a0 (pin SymState.init .x18 4)
-shrincs_block tritInnerBranch := symRunAux {} (Images.verifyCode.drop 111) 0x11bc 1 SymState.init
-shrincs_block tritInnerStep := pathRun {} image 0x11bc 7 0x11c0 SymState.init
-shrincs_block tritNext := pathRun {} image 0x11a0 3 0x11d8 SymState.init
+shrincs_block tritInit := pathRun {} image 0x1164 6 0x1150 (pin SymState.init .x3 0x2200)
+shrincs_block tritOuter0 := pathRun {} image 0x1180 8 0x1164 (pin SymState.init .x18 0)
+shrincs_block tritOuter1 := pathRun {} image 0x1180 8 0x1164 (pin SymState.init .x18 1)
+shrincs_block tritOuter2 := pathRun {} image 0x1180 8 0x1164 (pin SymState.init .x18 2)
+shrincs_block tritOuter3 := pathRun {} image 0x1180 8 0x1164 (pin SymState.init .x18 3)
+shrincs_block tritOuter4 := pathRun {} image 0x11a8 3 0x1164 (pin SymState.init .x18 4)
+shrincs_block tritInnerBranch := symRunAux {} (Images.verifyCode.drop 96) 0x1180 1 SymState.init
+shrincs_block tritInnerStep := pathRun {} image 0x1180 7 0x1184 SymState.init
+shrincs_block tritNext := pathRun {} image 0x1164 3 0x119c SymState.init
 
 private theorem trit_inner_loop (g : Nat) (tw : Word) (base count done rem : Nat)
     (hcnt : done + rem = count) (hmax : base + count ≤ 140)
     (s : MachineState)
-    (hpc : s.pc = 0x11bc) (hx31 : s.getReg .x31 = 0x2000) (hx3 : s.getReg .x3 = 0x2200)
+    (hpc : s.pc = 0x1180) (hx31 : s.getReg .x31 = 0x2000) (hx3 : s.getReg .x3 = 0x2200)
     (hx19 : s.getReg .x19 = 3) (hx18 : s.getReg .x18 = BitVec.ofNat 64 g)
     (hx21 : s.getReg .x21 = BitVec.ofNat 64 (0x2408 + 8 * g))
     (hx20 : s.getReg .x20 = BitVec.ofNat 64 (0x2500 + 8 * (base + done)))
     (hx22 : s.getReg .x22 = BitVec.ofNat 64 rem)
     (hx6 : s.getReg .x6 = BitVec.ofNat 64 (tw.toNat / 3 ^ done)) :
     ∃ stps cyc t, stps ≤ 7 * rem + 4 ∧ cyc ≤ 13 * rem + 4 ∧ Steps image s stps cyc t ∧
-      t.pc = 0x11a0 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.pc = 0x1164 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       t.getReg .x19 = 3 ∧ t.getReg .x18 = BitVec.ofNat 64 (g + 1) ∧
       t.getReg .x21 = BitVec.ofNat 64 (0x2408 + 8 * (g + 1)) ∧
       t.getReg .x20 = BitVec.ofNat 64 (0x2500 + 8 * (base + count)) ∧
@@ -714,9 +732,9 @@ private theorem trit_inner_loop (g : Nat) (tw : Word) (base count done rem : Nat
     let b := tritInnerBranch.res.toState s
     let t := tritNext.res.toState b
     have br : Steps image s 1 1 b := block_steps tritInnerBranch
-      (codeAt_drop image 0x11bc 111 rfl (by decide)) trivial (init_entry s hpc)
-    have bpc : b.pc = 0x11d8 := by
-      change (if s.getReg .x22 == 0#64 then (0x11d8 : Word) else 0x11c0) = _
+      (codeAt_drop image 0x1180 96 rfl (by decide)) trivial (init_entry s hpc)
+    have bpc : b.pc = 0x119c := by
+      change (if s.getReg .x22 == 0#64 then (0x119c : Word) else 0x1184) = _
       rw [hx22]; rfl
     have nx : Steps image b 3 3 t := path_steps tritNext trivial (init_entry b bpc)
     refine ⟨4, 4, t, by omega, by omega, br.trans nx, rfl, hx31, hx3, hx19, ?_, ?_, ?_,
@@ -731,9 +749,9 @@ private theorem trit_inner_loop (g : Nat) (tw : Word) (base count done rem : Nat
     let b := tritInnerBranch.res.toState s
     let m := tritInnerStep.res.toState b
     have br : Steps image s 1 1 b := block_steps tritInnerBranch
-      (codeAt_drop image 0x11bc 111 rfl (by decide)) trivial (init_entry s hpc)
-    have bpc : b.pc = 0x11c0 := by
-      change (if s.getReg .x22 == 0#64 then (0x11d8 : Word) else 0x11c0) = _
+      (codeAt_drop image 0x1180 96 rfl (by decide)) trivial (init_entry s hpc)
+    have bpc : b.pc = 0x1184 := by
+      change (if s.getReg .x22 == 0#64 then (0x119c : Word) else 0x1184) = _
       rw [hx22]
       have ne : BitVec.ofNat 64 (rem + 1) ≠ 0#64 := ofNat64_ne (by omega) (by decide) (by omega)
       simp [ne]
@@ -791,13 +809,13 @@ private theorem trit_inner_loop (g : Nat) (tw : Word) (base count done rem : Nat
       rw [if_neg hne]
 
 private theorem trit_unpack_run (sig : Bytes 2935) (s : MachineState)
-    (hpc : s.pc = 0x118c) (hx31 : s.getReg .x31 = 0x2000) (hx3 : s.getReg .x3 = 0x2200)
+    (hpc : s.pc = 0x1150) (hx31 : s.getReg .x31 = 0x2000) (hx3 : s.getReg .x3 = 0x2200)
     (htw0 : s.getMem 0x2408 = decodeTw0 sig)
     (htw1 : s.getMem 0x2410 = decodeTw1 sig)
     (htw2 : s.getMem 0x2418 = decodeTw2 sig)
     (htw3 : s.getMem 0x2420 = (decodeTw3 sig).zeroExtend 64) :
     ∃ k c t, k ≤ 1030 ∧ c ≤ 1870 ∧ Steps image s k c t ∧
-      t.pc = 0x11e4 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.pc = 0x11a8 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       (∀ j : Fin 140, t.getMem (BitVec.ofNat 64 (0x2500 + 8 * j.val)) = topBit64 (sigTritAt sig j.val)) ∧
       (∀ a : Word, a.toNat < 0x2500 ∨ 0x2960 ≤ a.toNat → t.getMem a = s.getMem a) := by
   let s0 := tritInit.res.toState s
@@ -901,16 +919,16 @@ private theorem trit_unpack_run (sig : Bytes 2935) (s : MachineState)
     · exact (f3 a (Or.inr (by omega))).trans ((f2 a (Or.inr (by omega))).trans
         ((f1 a (Or.inr (by omega))).trans (f0 a (Or.inr (by omega)))))
 
-/-! ### Phase 2: Grouped `g = 8` `H_MSG` Search (`0x11e4 .. 0x12e0`) -/
+/-! ### Phase 2: Grouped `g = 8` `H_MSG` Search (`0x11d8 .. 0x12d4`) -/
 
-shrincs_block hmsgInitBlock := pathRun {} image 0x123c 23 0x11e4 (pin SymState.init .x3 0x2200)
-shrincs_block messageRequest := pathRun {} image 0 22 0x123c hashBases
-shrincs_block checkWord0 := symRunAux {} (Images.verifyCode.drop 164) 0x1290 4 (pin SymState.init .x3 0x2200)
-shrincs_block checkIndex := symRunAux {} (Images.verifyCode.drop 168) 0x12a0 4 SymState.init
-shrincs_block checkWord2 := symRunAux {} (Images.verifyCode.drop 172) 0x12b0 5 (pin SymState.init .x3 0x2200)
-shrincs_block checkWord3 := symRunAux {} (Images.verifyCode.drop 177) 0x12c4 4 (pin SymState.init .x3 0x2200)
-shrincs_block hmsgRetryBlock := symRunAux {} (Images.verifyCode.drop 181) 0x12d4 2 SymState.init
-shrincs_block hmsgRejectJump := pathRun {} image 0x20bc 2 0x12dc SymState.init
+shrincs_block hmsgInitBlock := pathRun {} image 0x11d8 23 0x11a8 (pin SymState.init .x3 0x2200)
+shrincs_block messageRequest := pathRun {} image 0 22 0x11d8 hashBases
+shrincs_block checkWord0 := symRunAux {} (Images.verifyCode.drop 139) 0x122c 4 (pin SymState.init .x3 0x2200)
+shrincs_block checkIndex := symRunAux {} (Images.verifyCode.drop 143) 0x123c 4 SymState.init
+shrincs_block checkWord2 := symRunAux {} (Images.verifyCode.drop 147) 0x124c 5 (pin SymState.init .x3 0x2200)
+shrincs_block checkWord3 := symRunAux {} (Images.verifyCode.drop 152) 0x1260 4 (pin SymState.init .x3 0x2200)
+shrincs_block hmsgRetryBlock := symRunAux {} (Images.verifyCode.drop 156) 0x1270 2 SymState.init
+shrincs_block hmsgRejectJump := pathRun {} image 0x1f5c 2 0x1278 SymState.init
 
 private theorem extractMasked (w : Word) (k n : Nat) (hn : n ≤ 64) :
     ((w >>> k) &&& BitVec.ofNat 64 (2 ^ n - 1)).toNat = (w.toNat / 2 ^ k) % 2 ^ n := by
@@ -981,12 +999,12 @@ private theorem hmsgHeader (ctr : Nat) (hctr : ctr < 2 ^ 25) :
   rw [Nat.mod_eq_of_lt hctr, Nat.mul_comm ctr]
 
 private theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
-    (pc : s.pc = 0x128c) (target : s.getReg .x12 = 0x2220) (gp : s.getReg .x3 = 0x2200)
+    (pc : s.pc = 0x1228) (target : s.getReg .x12 = 0x2220) (gp : s.getReg .x3 = 0x2200)
     (hx26 : s.getReg .x26 = BitVec.ofNat 64 BGS_DELTA)
     (hx27 : s.getReg .x27 = BitVec.ofNat 64 BGS_N6_4)
     (hx22 : s.getReg .x22 = BitVec.ofNat 64 BGS_N6_3_N5) :
     ∃ k t, k ≤ 17 ∧ Steps image (writeHash s digest) k k t ∧
-      t.pc = (if hmsgAccept digest then 0x12e0 else 0x12d4) ∧
+      t.pc = (if hmsgAccept digest then 0x127c else 0x1270) ∧
       (∀ a : Word, t.getMem a = (writeHash s digest).getMem a) ∧
       t.getReg .x31 = s.getReg .x31 ∧ t.getReg .x3 = s.getReg .x3 ∧
       t.getReg .x22 = s.getReg .x22 ∧ t.getReg .x24 = s.getReg .x24 ∧
@@ -995,9 +1013,9 @@ private theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
       (hmsgAccept digest = true → DigestWords t digest) := by
   let after := writeHash s digest
   let t0 := checkWord0.res.toState after
-  have apc : after.pc = 0x1290 := by change s.pc + 4 = _; rw [pc]; rfl
+  have apc : after.pc = 0x122c := by change s.pc + 4 = _; rw [pc]; rfl
   have b0 : Steps image after 4 4 t0 := block_steps checkWord0
-    (codeAt_drop image 0x1290 164 rfl (by decide)) trivial
+    (codeAt_drop image 0x122c 139 rfl (by decide)) trivial
     (pin_entry (init_entry after apc) ((writeHash_reg s digest .x3).trans gp))
   have ws (a : Word) := writeHash_words s digest 0x2220 target a
   have w0 : after.getMem 0x2220 = digest.extractLsb' 0 64 := by rw [ws]; rfl
@@ -1007,54 +1025,54 @@ private theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
   have rx26 : after.getReg .x26 = BitVec.ofNat 64 BGS_DELTA := (writeHash_reg s digest .x26).trans hx26
   have rx27 : after.getReg .x27 = BitVec.ofNat 64 BGS_N6_4 := (writeHash_reg s digest .x27).trans hx27
   have rx22 : after.getReg .x22 = BitVec.ofNat 64 BGS_N6_3_N5 := (writeHash_reg s digest .x22).trans hx22
-  have a0 : t0.pc = (if (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA then 0x12a0 else 0x12d4) := by
+  have a0 : t0.pc = (if (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA then 0x123c else 0x1270) := by
     change (if !BitVec.ult ((after.getMem 0x2220 <<< (32 : Nat)) >>> (32 : Nat)) (after.getReg .x26)
-      then (0x12d4 : Word) else 0x12a0) = _
+      then (0x1270 : Word) else 0x123c) = _
     rw [w0, rx26, BitVec.ult]
     change (if !decide (((digest.extractLsb' 0 64 <<< (32 : Nat)) >>> (32 : Nat)).toNat <
-        (BitVec.ofNat 64 BGS_DELTA).toNat) then (0x12d4 : Word) else 0x12a0) = _
+        (BitVec.ofNat 64 BGS_DELTA).toNat) then (0x1270 : Word) else 0x123c) = _
     rw [lowBits _ 32 (by decide), BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by decide : BGS_DELTA < 2 ^ 64),
       not_decide_branch]
   by_cases accept0 : (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA
   · let t1 := checkIndex.res.toState t0
     have path1 : Steps image t0 4 4 t1 := block_steps checkIndex
-      (codeAt_drop image 0x12a0 168 rfl (by decide)) trivial (init_entry t0 (a0.trans (if_pos accept0)))
+      (codeAt_drop image 0x123c 143 rfl (by decide)) trivial (init_entry t0 (a0.trans (if_pos accept0)))
     have i3 : (t1.getReg .x12).toNat = ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 := by
       change ((after.getMem 0x2220 >>> (32 : Nat)) &&& BitVec.ofNat 64 (2 ^ 9 - 1)).toNat = _
       rw [w0, extractMasked _ 32 9 (by decide)]
       rfl
-    have a1 : t1.pc = (if ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 384 then 0x12b0 else 0x12d4) := by
-      change (if !decide ((t1.getReg .x12).toNat < 384) then (0x12d4 : Word) else 0x12b0) = _
+    have a1 : t1.pc = (if ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 384 then 0x124c else 0x1270) := by
+      change (if !decide ((t1.getReg .x12).toNat < 384) then (0x1270 : Word) else 0x124c) = _
       rw [i3]
       exact not_decide_branch _ _ _
     by_cases accept1 : ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 384
     · let t2 := checkWord2.res.toState t1
       have path2 : Steps image t1 5 5 t2 := block_steps checkWord2
-        (codeAt_drop image 0x12b0 172 rfl (by decide)) trivial
+        (codeAt_drop image 0x124c 147 rfl (by decide)) trivial
         (pin_entry (init_entry t1 (a1.trans (if_pos accept1))) rfl)
       have rem2 : (t2.getReg .x28).toNat = (digest.extractLsb' 128 64).toNat % 2 ^ 52 := by
         change ((after.getMem 0x2230 <<< (12 : Nat)) >>> (12 : Nat)).toNat = _
         rw [w2, lowBits _ 12 (by decide)]
-      have a2 : t2.pc = (if (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4 then 0x12c4 else 0x12d4) := by
-        change (if !BitVec.ult (t2.getReg .x28) (after.getReg .x27) then (0x12d4 : Word) else 0x12c4) = _
+      have a2 : t2.pc = (if (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4 then 0x1260 else 0x1270) := by
+        change (if !BitVec.ult (t2.getReg .x28) (after.getReg .x27) then (0x1270 : Word) else 0x1260) = _
         rw [rx27, BitVec.ult]
         change (if !decide ((t2.getReg .x28).toNat < (BitVec.ofNat 64 BGS_N6_4).toNat)
-          then (0x12d4 : Word) else 0x12c4) = _
+          then (0x1270 : Word) else 0x1260) = _
         rw [rem2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by decide : BGS_N6_4 < 2 ^ 64), not_decide_branch]
       by_cases accept2 : (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4
       · let t3 := checkWord3.res.toState t2
         have path3 : Steps image t2 4 4 t3 := block_steps checkWord3
-          (codeAt_drop image 0x12c4 177 rfl (by decide)) trivial
+          (codeAt_drop image 0x1260 152 rfl (by decide)) trivial
           (pin_entry (init_entry t2 (a2.trans (if_pos accept2))) rfl)
         have rem3 : (t3.getReg .x29).toNat = (digest.extractLsb' 192 64).toNat % 2 ^ 51 := by
           change ((after.getMem 0x2238 <<< (13 : Nat)) >>> (13 : Nat)).toNat = _
           rw [w3, lowBits _ 13 (by decide)]
         refine ⟨17, t3, by decide, ((b0.trans path1).trans path2).trans path3, ?_, fun _ => rfl,
           rfl, gp.symm, rfl, rfl, rfl, rfl, rfl, fun _ => ⟨w0, w1, rem2, rem3, i3⟩⟩
-        change (if BitVec.ult (t3.getReg .x29) (after.getReg .x22) then (0x12e0 : Word) else 0x12d4) = _
+        change (if BitVec.ult (t3.getReg .x29) (after.getReg .x22) then (0x127c : Word) else 0x1270) = _
         rw [rx22, BitVec.ult]
         change (if decide ((t3.getReg .x29).toNat < (BitVec.ofNat 64 BGS_N6_3_N5).toNat)
-          then (0x12e0 : Word) else 0x12d4) = _
+          then (0x127c : Word) else 0x1270) = _
         rw [rem3, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by decide : BGS_N6_3_N5 < 2 ^ 64)]
         by_cases accept3 : (digest.extractLsb' 192 64).toNat % 2 ^ 51 < BGS_N6_3_N5
         · rw [if_pos (decide_eq_true accept3),
@@ -1076,7 +1094,7 @@ private theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
 
 private theorem hmsg_search_loop (answer : Tape) (i base : Nat) (hb : base < 2 ^ 25 - 7)
     (rand : Node) (msg : Message) (fuel off : Nat) (hsum : off + fuel = 8) (s : MachineState)
-    (hpc : s.pc = 0x123c) (hx31 : s.getReg .x31 = 0x2000) (hx3 : s.getReg .x3 = 0x2200)
+    (hpc : s.pc = 0x11d8) (hx31 : s.getReg .x31 = 0x2000) (hx3 : s.getReg .x3 = 0x2200)
     (hx24 : s.getReg .x24 = BitVec.ofNat 64 (base + off))
     (hx25 : s.getReg .x25 = BitVec.ofNat 64 (base + 8))
     (hx26 : s.getReg .x26 = BitVec.ofNat 64 BGS_DELTA)
@@ -1090,8 +1108,8 @@ private theorem hmsg_search_loop (answer : Tape) (i base : Nat) (hb : base < 2 ^
       Trace image answer i s k c out.calls out.calls t ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       (match out.found with
-       | none => t.pc = 0x20bc
-       | some (_, d) => t.pc = 0x12e0 ∧ DigestWords t d ∧ hmsgAccept d = true) ∧
+       | none => t.pc = 0x1f5c
+       | some (_, d) => t.pc = 0x127c ∧ DigestWords t d ∧ hmsgAccept d = true) ∧
       ∀ a : Word, a.toNat < 0x2000 ∨ (0x2040 ≤ a.toNat ∧ a.toNat < 0x2220) ∨ 0x2240 ≤ a.toNat →
         t.getMem a = s.getMem a := by
   intro out
@@ -1147,13 +1165,13 @@ private theorem hmsg_search_loop (answer : Tape) (i base : Nat) (hb : base < 2 ^
         dsimp only [out]; rw [hmsgSearchOn, if_neg acc]
       let r1 := hmsgRetryBlock.res.toState mid
       have pRetry : Steps image mid 2 2 r1 := block_steps hmsgRetryBlock
-        (codeAt_drop image 0x12d4 181 rfl (by decide)) trivial (init_entry mid (mpc.trans (if_neg acc)))
+        (codeAt_drop image 0x1270 156 rfl (by decide)) trivial (init_entry mid (mpc.trans (if_neg acc)))
       have r1_24 : r1.getReg .x24 = BitVec.ofNat 64 (base + (off + 1)) := by
         change mid.getReg .x24 + 1#64 = _
         rw [mx24, c24, hx24, ofNat64_add]
         rw [Nat.add_assoc]
-      have r1_pc : r1.pc = if base + off + 1 < base + 8 then 0x123c else 0x12dc := by
-        change (if BitVec.ult (r1.getReg .x24) (mid.getReg .x25) then (0x123c : Word) else 0x12dc) = _
+      have r1_pc : r1.pc = if base + off + 1 < base + 8 then 0x11d8 else 0x1278 := by
+        change (if BitVec.ult (r1.getReg .x24) (mid.getReg .x25) then (0x11d8 : Word) else 0x1278) = _
         rw [r1_24, mx25, c25, hx25, wordUlt (by omega) (by omega)]
         by_cases hlt : base + off + 1 < base + 8
         · rw [if_pos (by simp [show base + (off + 1) < base + 8 by omega]), if_pos hlt]
@@ -1161,7 +1179,7 @@ private theorem hmsg_search_loop (answer : Tape) (i base : Nat) (hb : base < 2 ^
       cases fuel with
       | zero =>
         have hoff7 : off = 7 := by omega
-        have r1_end : r1.pc = 0x12dc := r1_pc.trans (if_neg (by omega))
+        have r1_end : r1.pc = 0x1278 := r1_pc.trans (if_neg (by omega))
         let fin := hmsgRejectJump.res.toState r1
         have pRej : Steps image r1 1 1 fin := path_steps hmsgRejectJump trivial (init_entry r1 r1_end)
         have restNone : rest = ⟨none, 0⟩ := rfl
@@ -1170,7 +1188,7 @@ private theorem hmsg_search_loop (answer : Tape) (i base : Nat) (hb : base < 2 ^
           mx31.trans rfl, mx3.trans rfl, rfl, fun a ha => frameStep a ha⟩
       | succ fuel' =>
         have hlt : base + off + 1 < base + 8 := by omega
-        have r1_loop : r1.pc = 0x123c := r1_pc.trans (if_pos hlt)
+        have r1_loop : r1.pc = 0x11d8 := r1_pc.trans (if_pos hlt)
         have r1_rand : nodeAt r1 0x80 = rand := by
           change nodeAt mid 0x80 = rand
           exact Prod.ext ((frameStep 0x80 (Or.inl (by decide))).trans (congrArg Prod.fst hrand))
@@ -1188,12 +1206,12 @@ private theorem hmsg_search_loop (answer : Tape) (i base : Nat) (hb : base < 2 ^
           (stepTrace.trans (.ofSteps pRetry)).trans restTrace,
           tx31, tx3, tfound, fun a ha => (tframe a ha).trans (frameStep a ha)⟩
 
-/-! ### Phase 3: `decodeHMsg` + `bgsVerifyInit` (`0x12e0 .. 0x13dc`) -/
+/-! ### Phase 3: `decodeHMsg` + `bgsVerifyInit` (`0x12d4 .. 0x13d0`) -/
 
-shrincs_block unpackDigest := pathRun {} image 0x13dc 71 0x12e0 (pin SymState.init .x3 0x2200)
+shrincs_block unpackDigest := pathRun {} image 0x1378 71 0x127c (pin SymState.init .x3 0x2200)
 
 structure DigestDecoded (s : MachineState) (digest : BitVec 256) : Prop where
-  pc : s.pc = 0x13dc
+  pc : s.pc = 0x1378
   tree : s.getReg .x8 = BitVec.ofNat 64 (decodeHMsg digest).treeIdx.val
   owner : s.getReg .x9 = BitVec.ofNat 64 (decodeHMsg digest).uIdx.val
   childLo : s.getReg .x18 = 0
@@ -1251,7 +1269,7 @@ private theorem digestTree (s : MachineState) (d : BitVec 256) (words : DigestWo
   change BitVec.ofNat 64 _ = BitVec.ofNat 64 (idx0 + 2 ^ 9 * idx1 + 2 ^ 19 * idx2 + 2 ^ 28 * (if idx3 < 384 then idx3 else 0))
   rw [if_pos h3, Nat.mul_comm (2 ^ 9), Nat.mul_comm (2 ^ 19), Nat.mul_comm (2 ^ 28)]
 
-theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x12e0)
+theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x127c)
     (words : DigestWords s digest) (accept : hmsgAccept digest = true) (gp : s.getReg .x3 = 0x2200) :
     let t := unpackDigest.res.toState s
     Steps image s 63 102 t ∧ DigestDecoded t digest ∧
@@ -1406,7 +1424,7 @@ theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x12e0
         omega
       · exact ne (ea.trans (beq_iff_eq.mp top))
 
-/-! ### Full V4-2935 Input Front-End Theorem (`0x1000 .. 0x13dc` or `0x20bc`) -/
+/-! ### Full V4-2935 Input Front-End Theorem (`0x1000 .. 0x13d0` or `0x20b0`) -/
 
 private theorem hmsgSearchOn_calls_le (answer : Tape) (i base : Nat) (rand : Node) (msg : Message) :
     ∀ fuel off, (hmsgSearchOn answer i base rand msg fuel off).calls ≤ fuel
@@ -1425,16 +1443,16 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
     ∃ k c t, k ≤ 3550 ∧ c ≤ 5500 ∧ Trace image answer 0 (loaded msg pk sig) k c calls calls t ∧
       (if dSig.validTrits then
         match search.found with
-        | none => t.pc = 0x20bc
+        | none => t.pc = 0x1f5c
         | some (_, digest) =>
-          t.pc = 0x13dc ∧ DigestDecoded t digest ∧ hmsgAccept digest = true ∧
+          t.pc = 0x1378 ∧ DigestDecoded t digest ∧ hmsgAccept digest = true ∧
           t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
           (∀ l : Fin 4, t.getMem (BitVec.ofNat 64 (0x23e0 + 8 * l.val)) =
             BitVec.ofNat 64 (dSig.ht l).ctr.toNat) ∧
           (∀ j : Fin 140, t.getMem (BitVec.ofNat 64 (0x2500 + 8 * j.val)) =
             topBit64 (sigTritAt sig j.val)) ∧
           (∀ a : Word, a.toNat < 0x2000 → t.getMem a = (loaded msg pk sig).getMem a)
-       else t.pc = 0x20bc) := by
+       else t.pc = 0x1f5c) := by
   intro dSig search calls
   let s := loaded msg pk sig
   let s1 := setupBlock.res.toState s
@@ -1448,24 +1466,25 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
     rw [fSetup _ (Or.inl hlt)]
     exact signature_word msg pk sig (16 * k.val + 8) (by omega) (by omega)
   obtain ⟨kcarr, s2, hkcarr, pCarr, pc2, x31_2, x3_2, m2408, m2410, m2418, fCarr⟩ :=
-    carrier_run sig s1 pc1 x31_1 x3_1 x28_1 hsig1
+    carrier_run sig s1 pc1 x31_1 x3_1 x28_1 (loaded_zero msg pk sig .x11 (Or.inl rfl))
+      (loaded_zero msg pk sig .x12 (Or.inr (Or.inl rfl))) (loaded_zero msg pk sig .x15 (Or.inr (Or.inr rfl))) hsig1
   have m2420_2 : s2.getMem 0x2420 = (decodeTw3 sig).zeroExtend 64 :=
     (fCarr 0x2420 (by decide) (by decide) (by decide)).trans m2420
-  obtain ⟨kcan, s3, hkcan, pCan, pc3, x31_3, x3_3, fCan⟩ :=
+  obtain ⟨kcan, ccan, s3, hkcan, hccan, pCan, pc3, x31_3, x3_3, fCan⟩ :=
     canon_check_run sig s2 pc2 x31_2 x3_2 m2408 m2410 m2418 m2420_2
   by_cases hvalid : dSig.validTrits = true
   · have hcalls : calls = search.calls := if_pos hvalid
     rw [hcalls]
     change ∃ k c t, k ≤ 3550 ∧ c ≤ 5500 ∧ Trace image answer 0 (loaded msg pk sig) k c search.calls search.calls t ∧ _
     simp only [hvalid, ↓reduceIte]
-    have pc3' : s3.pc = 0x118c := pc3.trans (if_pos hvalid)
+    have pc3' : s3.pc = 0x1150 := pc3.trans (if_pos hvalid)
     obtain ⟨kt, ct, s4, hkt, hct, pTrit, pc4, x31_4, x3_4, mtrits, fTrit⟩ :=
       trit_unpack_run sig s3 pc3' x31_3 x3_3
         ((fCan _).trans m2408) ((fCan _).trans m2410) ((fCan _).trans m2418) ((fCan _).trans m2420_2)
     let s5 := hmsgInitBlock.res.toState s4
     have hinitObl : hmsgInitBlock.res.obligs s4 := by
       simp only [hmsgInitBlock.res, Result.obligs, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]
-    have pHInit : Steps image s4 22 22 s5 := path_steps hmsgInitBlock hinitObl (pin_entry (init_entry s4 pc4) x3_4)
+    have pHInit : Steps image s4 12 21 s5 := path_steps hmsgInitBlock hinitObl (pin_entry (init_entry s4 pc4) x3_4)
     have fLow (a : Word) (ha : a.toNat < 0x23e0) : s5.getMem a = s.getMem a := by
       change s4.getMem a = s.getMem a
       rw [fTrit a (Or.inl (by omega)), fCan a,
@@ -1510,7 +1529,7 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
     cases hf : search.found with
     | none =>
       have hf' : (hmsgSearchOn answer 0 (8 * dSig.ctrFts.toNat) dSig.rand msg 8 0).found = none := hf
-      have pc6 : s6.pc = 0x20bc := by
+      have pc6 : s6.pc = 0x1f5c := by
         rw [hf'] at hfound
         exact hfound
       exact ⟨_, _, s6, by dsimp only [search] at *; omega, by dsimp only [search] at *; omega,
@@ -1518,7 +1537,7 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
     | some pair =>
       rcases pair with ⟨ctr, digest⟩
       have hf' : (hmsgSearchOn answer 0 (8 * dSig.ctrFts.toNat) dSig.rand msg 8 0).found = some (ctr, digest) := hf
-      have hres : s6.pc = 0x12e0 ∧ DigestWords s6 digest ∧ hmsgAccept digest = true := by
+      have hres : s6.pc = 0x127c ∧ DigestWords s6 digest ∧ hmsgAccept digest = true := by
         rw [hf'] at hfound
         exact hfound
       obtain ⟨pc6, words6, acc6⟩ := hres
@@ -1558,7 +1577,7 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
     rw [hcalls]
     change ∃ k c t, k ≤ 3550 ∧ c ≤ 5500 ∧ Trace image answer 0 (loaded msg pk sig) k c 0 0 t ∧ _
     simp only [hvalid, Bool.false_eq_true, ↓reduceIte]
-    have pc3' : s3.pc = 0x20bc := pc3.trans (if_neg hvalid)
+    have pc3' : s3.pc = 0x1f5c := pc3.trans (if_neg hvalid)
     exact ⟨_, _, s3, by omega, by omega, Trace.ofSteps ((pSetup.trans pCarr).trans pCan), pc3'⟩
 
 end ShrincsGolfCandidate.V3.VerifyInput

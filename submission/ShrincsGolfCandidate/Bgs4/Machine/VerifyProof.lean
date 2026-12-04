@@ -213,7 +213,7 @@ private theorem verify_simRun_aux (unpackCtr : CompactContracts.Unpack) (msg : M
   have hal_hbuf : ∀ rng ∈ [((0x1000 : Nat), (0x1040 : Nat))], rng.1 % 8 = 0 ∧ rng.2 % 8 = 0 := by decide
   have hccap4 : CCapTableAt s4 := ccap_of_memEqOutside hccap3 hm4 hal_hbuf (by decide)
   have hdp4 : BgsDpTableAt s4 := dp_of_memEqOutside hdp3 hm4 hal_hbuf (by decide)
-  have hPre : Steps verifyImage s₀ (1 + 93 + 1 + kDp + 1 + 315 + 25) (1 + 138 + 1 + cDp + 1 + 315 + 25) s4 :=
+  have hPre : Steps verifyImage s₀ (1 + 93 + 1 + kDp + 1 + 171 + 25) (1 + 138 + 1 + cDp + 1 + 195 + 25) s4 :=
     Steps.of_eq ((((((hstJIT.trans hst1).trans hstJDp).trans hst2).trans hstJUc).trans hst3).trans hstHM0)
       (by omega) (by omega)
   have hHMsgRun := SimRun.steps_then hPre (SimRun.of_hash hfEcallHM hs4_5 hvalidHM hqueryHM)

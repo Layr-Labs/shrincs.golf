@@ -11,9 +11,7 @@ private theorem initLo (s : MachineState) : (vr0.res.toState s).getReg .x10 = vL
 private theorem initHi (s : MachineState) : (vr0.res.toState s).getReg .x11 = vHi s := rfl
 private theorem initRank (s : MachineState) : (vr0.res.toState s).getReg .x12 =
     (((vHi s >>> 37) <<< 53) >>> 53) := rfl
-private theorem initBar (s : MachineState) : (vr0.res.toState s).getReg .x13=3 := rfl
-private theorem initAmount (s : MachineState) : (vr0.res.toState s).getReg .x30=0 := rfl
-private theorem initAcc (s : MachineState) : (vr0.res.toState s).getReg .x5=0 := rfl
+private theorem initBar (s : MachineState) : (vr0.res.toState s).getReg .x13=16 := rfl
 
 private theorem store (s : MachineState) (i : Fin 5) :
     (vr4.res.toState s).getMem (ADDR_CTRS+BitVec.ofNat 64 (8*i.val)) =
@@ -45,20 +43,19 @@ theorem unpackCtrs_spec : CompactContracts.Unpack := by
   let input := (vRank v).zeroExtend 64
   have inputOk : s0.getReg .x12=input := (initRank s).trans (rank_load v s bytes)
   have q4 : s1.getReg .x12 = step4 input := by
-    rw [vr1_x12,inputOk,initAmount]; rfl
-  have b4 : s1.getReg .x14 = bar4 input 3 := by
+    rw [vr1_x12,inputOk,initBar]; rfl
+  have b4 : s1.getReg .x14 = bar4 input 16 := by
     rw [vr1_x14,inputOk,initBar]
   have q3 : s2.getReg .x12 = step3 (step4 input) := by
-    rw [vr2_x12,q4,vr1_x30]; rfl
-  have b3 : s2.getReg .x14 = bar3 (step4 input) 2 := by
+    rw [vr2_x12,q4,vr1_x13]; rfl
+  have b3 : s2.getReg .x14 = bar3 (step4 input) 15 := by
     rw [vr2_x14,q4,vr1_x13]
-  have acc : s2.getReg .x5 = 0#64 ||| ((bar4 input 3-bar3 (step4 input) 2+18446744073709551615) <<< 12) := by
-    rw [vr2_x5,vr1_x5,initAcc,b4,q4,vr1_x13]
-    exact congrArg (fun x : Word => x ||| _) (show (0:Word) = 0#64 by rfl)
+  have acc : s2.getReg .x5 = ((bar4 input 16-bar3 (step4 input) 15+18446744073709551615) <<< 12) := by
+    rw [vr2_x5,b4,q4,vr1_x13]
   have nibbles : s3.getReg .x5 = hPacked v := by
     calc
       _ = gaps input := by
-        rw [vr3_x5,acc,b3,q3,vr2_x13,vr2_x30]; rfl
+        rw [vr3_x5,acc,b3,q3,vr2_x13]; rfl
       _ = hPacked v := gaps_decode (vRank v)
   have lo : s3.getReg .x10=vLo s := (vr3_keep_x10 s2).trans ((vr2_keep_x10 s1).trans ((vr1_keep_x10 s0).trans (initLo s)))
   have hi : s3.getReg .x11=vHi s := (vr3_keep_x11 s2).trans ((vr2_keep_x11 s1).trans ((vr1_keep_x11 s0).trans (initHi s)))

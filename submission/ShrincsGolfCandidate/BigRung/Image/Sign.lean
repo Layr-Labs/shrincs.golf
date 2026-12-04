@@ -92,6 +92,6 @@ def signImage : Riscv.Image where
 set_option maxRecDepth 10000 in
 theorem signImage_code_length : signImage.code.length = 604 := rfl
 
-theorem signImage_data_length : signImage.data.length = 928 := dataBytes_length
+theorem signImage_data_length : signImage.data.length = 916 := dataBytes_length
 
 end ShrincsGolfCandidate.BigRung.Image

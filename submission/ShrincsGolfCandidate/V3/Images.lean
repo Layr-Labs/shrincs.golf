@@ -1,7 +1,7 @@
 import ShrincsGolf
 
 /-!
-# V3 Compiled RV64IM Images (`S = 2942 B`, `A = 8312 B`)
+# V3 Compiled RV64IM Images (`S = 2942 B`, `A = 8224 B`)
 
 129-bit Chain BGS-CC (`u = 4, r = 8`, rounds `0..6` `L = 6` `20 x 382 = 7640`, round `7` `L = 5` `35 x 90 = 3150`)
 + 4-Layer 2w WOTS+C (`N = [512, 1024, 512, 384]`, `T = 384 * 2^28`, 100% 8-byte aligned!).
@@ -62,11 +62,11 @@ def signCode : List (BitVec 32) := [
   0xfe0396e3#32, 0x01f5ff13#32, 0x01e53023#32, 0x00850513#32, 0xdd830f13#32, 0x00400393#32,
   0x03ee75b3#32, 0x00b53023#32, 0x03ee5e33#32, 0x00850513#32, 0xfff38393#32, 0xfe0396e3#32,
   0x00300393#32, 0x03eef5b3#32, 0x00b53023#32, 0x03eedeb3#32, 0x00850513#32, 0xfff38393#32,
-  0xfe0396e3#32, 0x01d53023#32, 0x000032b7#32, 0x10000313#32, 0x0740006f#32, 0x3e843903#32,
-  0x02c91393#32, 0x00736333#32, 0x01495393#32, 0x3f043e03#32, 0x003e1e13#32, 0x01c3e3b3#32,
-  0x3f843e03#32, 0x01ae1e13#32, 0x01c3e3b3#32, 0x40043983#32, 0x03099e13#32, 0x01c3e3b3#32,
-  0x40843e03#32, 0x0109de93#32, 0x037e9e93#32, 0x01de6e33#32, 0x00001ab7#32, 0xbe5ab023#32,
-  0xbe6ab423#32, 0xbe7ab823#32, 0xbfcabc23#32, 0x00100293#32, 0x00000513#32, 0x00000073#32,
+  0xfe0396e3#32, 0x01d53023#32, 0x000032b7#32, 0x10000313#32, 0x0740006f#32, 0x00f585b3#32,
+  0x01a00293#32, 0x025585b3#32, 0x00f75713#32, 0x00e585b3#32, 0x01b00293#32, 0x025585b3#32,
+  0x00f6d693#32, 0x00d585b3#32, 0x01800293#32, 0x025585b3#32, 0x00f65613#32, 0x00c585b3#32,
+  0x02759313#32, 0x00735313#32, 0x0063e3b3#32, 0xff843e03#32, 0x039e1313#32, 0x0063e3b3#32,
+  0x007ab823#32, 0x007e5e13#32, 0x01cabc23#32, 0x00100293#32, 0x00000513#32, 0x00000073#32,
   0x00100293#32, 0x00100513#32, 0x00000073#32, 0x00030a63#32, 0x0002b023#32, 0x00828293#32,
   0xfff30313#32, 0xff1ff06f#32, 0x00700293#32, 0x00002f37#32, 0x445f3823#32, 0x00002f37#32,
   0x440f0f13#32, 0x000f3403#32, 0x010f3483#32, 0x000022b7#32, 0x26028293#32, 0x00349313#32,
@@ -229,11 +229,7 @@ def signCode : List (BitVec 32) := [
   0x01631313#32, 0x0062e2b3#32, 0x00865313#32, 0x07f37313#32, 0x02c31313#32, 0x0062e2b3#32,
   0x03369313#32, 0x0062e2b3#32, 0x005ab423#32, 0x00d6d393#32, 0x0033f393#32, 0x03171313#32,
   0x02f35313#32, 0x0063e3b3#32, 0x03179313#32, 0x02035313#32, 0x0063e3b3#32, 0x00f5d593#32,
-  0x01100293#32, 0x025585b3#32, 0x00f7d793#32, 0x00f585b3#32, 0x01a00293#32, 0x025585b3#32,
-  0x00f75713#32, 0x00e585b3#32, 0x01b00293#32, 0x025585b3#32, 0x00f6d693#32, 0x00d585b3#32,
-  0x01800293#32, 0x025585b3#32, 0x00f65613#32, 0x00c585b3#32, 0x02759313#32, 0x00735313#32,
-  0x0063e3b3#32, 0xff843e03#32, 0x039e1313#32, 0x0063e3b3#32, 0x007ab823#32, 0x007e5e13#32,
-  0x01cabc23#32, 0x860ff06f#32
+  0x01100293#32, 0x025585b3#32, 0x00f7d793#32, 0x860ff06f#32
 ]
 
 def verifyCode : List (BitVec 32) := [
@@ -383,12 +379,12 @@ def submission : Submission :=
     | .verify => verifyImage⟩
 
 theorem keygen_bytes : keygenImage.byteSize = 576 := by decide +kernel
-theorem sign_bytes : signImage.byteSize = 4664 := by decide +kernel
+theorem sign_bytes : signImage.byteSize = 4576 := by decide +kernel
 theorem verify_bytes : verifyImage.byteSize = 3072 := by decide +kernel
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 8312 := by decide +kernel
+    (submission.image .verify).byteSize = 8224 := by decide +kernel
 
 theorem admission : submission.Admission := by decide +kernel
 

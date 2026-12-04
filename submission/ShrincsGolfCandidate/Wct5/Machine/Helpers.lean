@@ -676,13 +676,13 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 /-! ### Shared Subroutine Code Slices and `CodeAt` Witnesses -/
 
-def runChainCode : List (BitVec 32) := (keygenCode.drop 12).take 32
-def writeSigNodeCode : List (BitVec 32) := (keygenCode.drop 44).take 17
-def buildWctCntCode : List (BitVec 32) := (signCode.drop 241).take 37
-def wctUnrankCode : List (BitVec 32) := (signCode.drop 278).take 26
-def decodeWotsCode : List (BitVec 32) := (signCode.drop 304).take 34
-def checkHMsgCode : List (BitVec 32) := (signCode.drop 338).take 29
-def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 488).take 14
+def runChainCode : List (BitVec 32) := (keygenCode.drop 9).take 32
+def writeSigNodeCode : List (BitVec 32) := (keygenCode.drop 41).take 17
+def buildWctCntCode : List (BitVec 32) := (signCode.drop 218).take 37
+def wctUnrankCode : List (BitVec 32) := (signCode.drop 255).take 26
+def decodeWotsCode : List (BitVec 32) := (signCode.drop 281).take 34
+def checkHMsgCode : List (BitVec 32) := (signCode.drop 315).take 29
+def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 465).take 14
 
 theorem codeAt_runChain_keygen : CodeAt keygenImage KG_PC_run_chain runChainCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl

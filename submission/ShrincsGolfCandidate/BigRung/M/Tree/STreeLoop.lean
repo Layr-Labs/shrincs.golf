@@ -10,12 +10,12 @@ open OTSKEY (nl nw slot0 bit0 entryAddr xd nb)
 open REDUCE (WN lvAddr)
 
 theorem stepLeaf {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice)
-    (p : Pre i ch s) {y : ℕ} (hy : y < size i) (t : MachineState) (pc : t.pc = B.entry+0x14) (inv : Inv H i s ch y t) :
+    (p : Pre i ch s) (hrec : ch.isSome = true → B.ots.recOk) {y : ℕ} (hy : y < size i) (t : MachineState) (pc : t.pc = B.entry+0x14) (inv : Inv H i s ch y t) :
     ∃ z, Reaches H image t z (17+otsK i+bonus i ch y) (17+otsC i+bonus i ch y) (qtrace H (leaf i s ch y)) ∧
       z.pc = B.entry+0x14 ∧ Inv H i s ch (y+1) z := by
   obtain ⟨v, st, pv, iv⟩ := testLeaf B H i s ch p hy.le t pc inv
   rw [if_neg hy.ne] at pv
-  obtain ⟨u, ru, pu, out⟩ := callKey B H i s ch p hy v pv iv
+  obtain ⟨u, ru, pu, out⟩ := callKey B H i s ch p hrec hy v pv iv
   have yb : y < 1024 := lt_of_lt_of_le hy (bounds i).2.1
   obtain ⟨z, stz, pz, zx, rg, written, mem⟩ := saveLeaf B u yb pu ((out.regs _ (by decide)).trans iv.x22)
   have lb := (bounds i).2.2.1; have ub := (bounds i).2.2.2.1; have nl24 := (bounds i).2.2.2.2.2
@@ -58,13 +58,13 @@ theorem leafCost_succ (i : Fin LAYERS) (ch : Choice) (cost y : ℕ) :
     simp [eq,lt,show (machineSel ch < y+1) ↔ machineSel ch < y ∨ y = machineSel ch by omega] <;> omega
 
 theorem runLeaves {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice)
-    (p : Pre i ch s) (pc : s.pc = B.entry) : ∃ t,
+    (p : Pre i ch s) (hrec : ch.isSome = true → B.ots.recOk) (pc : s.pc = B.entry) : ∃ t,
       Reaches H image s t (5+leafCost i ch (otsK i) (size i)+4) (5+leafCost i ch (otsC i) (size i)+4)
         ((List.range (size i)).flatMap (fun y => qtrace H (leaf i s ch y))) ∧ t.pc = B.entry+0x58 ∧ Inv H i s ch (size i) t := by
-  obtain ⟨t, st, pt, tx18, tx19, tx23, tx22, rg, mm⟩ := B.init s pc (by rw [p.s5]; exact OTSKEY.entry_valid i 8 (by decide) (by decide))
+  obtain ⟨t, st, pt, tx18, tx19, tx23, tx22, rg, mm⟩ := B.init s pc (OTSKEY.entry_obl p.ent 2 (by decide) (by decide))
   have tau := p.tau; rw [Nat.add_mul, Nat.one_mul] at tau
   have g : t.getReg .x23 = WN (base i s) := by
-    rw [tx23, entry_height i s p.s5 p.loaded, toNat_ofNat_lt (by have := (bounds i).1; omega),
+    rw [tx23, entry_height i s rfl p.ent, toNat_ofNat_lt (by have := (bounds i).1; omega),
       Nat.mod_eq_of_lt (by have := (bounds i).1; omega)]
     apply eq_ofNat_of_toNat; rw [shl_toNat]; exact Nat.lt_of_le_of_lt (Nat.le_of_add_right_le tau) (by decide)
   have init : Inv H i s ch 0 t := ⟨tx18.trans p.selected, tx19.trans p.path, tx22, g, OTSKEY.regs_mono rg (by decide),
@@ -76,7 +76,7 @@ theorem runLeaves {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS)
     | zero => exact ⟨t, (Reaches.of_steps st).of_eq (by simp [leafCost]) (by simp [leafCost]) rfl, pt, init⟩
     | succ y ih =>
       obtain ⟨v, rv, pv, iv⟩ := ih (by omega)
-      obtain ⟨u, ru, pu, iu⟩ := stepLeaf B H i s ch p (show y < size i by omega) v pv iv
+      obtain ⟨u, ru, pu, iu⟩ := stepLeaf B H i s ch p hrec (show y < size i by omega) v pv iv
       exact ⟨u, (rv.trans ru).of_eq (by rw [Nat.add_assoc, leafCost_succ]) (by rw [Nat.add_assoc, leafCost_succ])
         (by rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]), pu, iu⟩
   obtain ⟨v, rv, pv, iv⟩ := loop _ (Nat.le_refl _)

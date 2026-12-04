@@ -26,7 +26,7 @@ structure LeafOut (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice) (
   record : y = machineSel ch → Recorded i s u (eval H (leaf i s ch y)).2
 
 theorem callKey {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice)
-    (p : Pre i ch s) {y : ℕ} (hy : y < size i) (t : MachineState) (pc : t.pc = B.entry+0x24) (inv : Inv H i s ch y t) :
+    (p : Pre i ch s) (hrec : ch.isSome = true → B.ots.recOk) {y : ℕ} (hy : y < size i) (t : MachineState) (pc : t.pc = B.entry+0x24) (inv : Inv H i s ch y t) :
     ∃ u, Reaches H image t u (4+otsK i+bonus i ch y) (4+otsC i+bonus i ch y) (qtrace H (leaf i s ch y)) ∧
       u.pc = B.entry+0x34 ∧ LeafOut H i s ch y t u := by
   obtain ⟨v, st, pv, v4, v10, v16, rg, mm⟩ := B.callOts t pc
@@ -60,7 +60,7 @@ theorem callKey {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (
       · have zero : v.getReg .x16 = 0 := not_not.mp (fun ne => eq (nf.mp ne))
         rw [if_pos zero, show specSel (some (n,ds)) = n from rfl, if_neg eq]
   have pre : OTSKEY.Pre i v := by
-    refine ⟨(iv.regs .x21 (by decide)).trans p.s5, iv.loaded p hy.le, qv ▸ qlt, iv.cb48, iv.cb56,
+    refine ⟨by rw [iv.regs .x21 (by decide)]; exact iv.loaded p hy.le, qv ▸ qlt, iv.cb48, iv.cb56,
       fun j hj => (iv.unchangedNat hy.le _ (show 1232+8*j < 128 ∨ _ by right; right; omega)).trans (p.pbz j hj),
       by rw [v4]; exact B.even34, ?_⟩
     intro ne c hc; have eq := nf.mp ne
@@ -68,7 +68,12 @@ theorem callKey {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (
     | none => change y = 2^64-1 at eq; omega
     | some pair => obtain ⟨n,ds⟩ := pair; rw [iv.xd hy.le hc]; exact (p.record n ds rfl).2.2 c hc
   have prog_eq : OTSKEY.prog i v = leaf i s ch y := by rw [OTSKEY.prog, leaf, iv.sk hy.le, qv, ds_eq]
-  obtain ⟨u, ru, pu, post⟩ := OTSKEY.contract B.ots H i v pv pre
+  have hokv : v.getReg .x16 ≠ 0 → B.ots.recOk := by
+    intro ne; have eq := nf.mp ne
+    cases ch with
+    | none => change y = 2^64-1 at eq; omega
+    | some _ => exact hrec rfl
+  obtain ⟨u, ru, pu, post⟩ := OTSKEY.contract B.ots H i v pv ⟨pre, hokv⟩
   have costFx : OTSKEY.fx v = if y=machineSel ch then 17 else 0 := by
     unfold OTSKEY.fx; by_cases eq : y = machineSel ch
     · rw [if_neg (nf.mpr eq), if_pos eq]

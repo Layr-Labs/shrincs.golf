@@ -10,11 +10,12 @@ open ShrincsGolfCandidate.BigRung.Rv (Reaches Routine RegsPreserved read128 tail
 open OTSKEY (nl nw slot0 bit0 entryAddr xd nb)
 open REDUCE (WN lvAddr)
 
-theorem contract {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (ch : Choice) :
+theorem contract {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (ch : Choice)
+    (hrec : ch.isSome = true → B.ots.recOk) :
     Routine H image B.entry .x3 (Pre i ch) (fun _ => steps i ch) (fun _ => cycles i ch)
       (fun s => qtrace H (prog i s ch)) (Post H i ch) := by
   intro s pc p
-  obtain ⟨t, rt, pt, inv⟩ := runLeaves B H i s ch p pc
+  obtain ⟨t, rt, pt, inv⟩ := runLeaves B H i s ch p hrec pc
   obtain ⟨v, st, pv, v4, args, pre, vl, rg, mm⟩ := redCall B H i s ch p t pt inv
   obtain ⟨u, ru, pu, post⟩ := REDUCE.contract B.red H (words i s) v pv pre
   rw [v4] at pu

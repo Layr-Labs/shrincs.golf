@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.BigRung.M.Grouped.TailModel
 import ShrincsGolfCandidate.BigRung.Image.GroupedImages
 import ShrincsGolfCandidate.BigRung.M.Lib.Block
+import ShrincsGolfCandidate.BigRung.M.Lib.CntInit
 
 namespace ShrincsGolfCandidate.BigRung.M.Grouped
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -155,8 +156,25 @@ def expandMemory (s : MachineState) (a : Word) : Word :=
   if a = 5328 then expand0 (s.getMem 5328) (s.getMem 5336) (s.getMem 5344) (s.getMem 5352) else
   s.getMem a
 shrincs_block compressRun := pathRun {} signImage 0x11fc 90 0x11e8 SymState.init
-shrincs_block expandRun := pathRun {} verifyImage 0x1008 92 0x1000 SymState.init
+-- CNTINIT (`j` at the entry, the routine, `j` back to the expansion code at +0x750).
+shrincs_block initV := pathRun {} verifyImage 0x1750 1500 0x1000 Lib.CntInit.seed
+shrincs_block expandRun := pathRun {} verifyImage 0x1008 92 0x1750 SymState.init
 
+theorem initV_keys : Lib.CntInit.keysInTab initV.res.st.mem = true := by decide
+
+theorem initV_vals : ∀ j < 64, Lib.CntInit.lookW initV.res.st.mem (Lib.CntInit.tabAddr j) =
+    some (Image.dataDw j) := by decide
+
+/-- **CNTINIT** in the verifier: from the entry, the count tables are built at `DATA.base`, `sp` moves down
+by 512, and no other memory changes. -/
+theorem init_run (s : MachineState) (pc : s.pc = 0x1000)
+    (hz : ∀ j < 64, s.getMem (Lib.CntInit.tabAddr j) = 0) :
+    ∃ u, Steps verifyImage s 1346 1346 u ∧ u.pc = 0x1750 ∧ u.getReg .x2 = s.getReg .x2 + 0xfffffffffffffe00 ∧
+      (∀ j < 64, u.getMem (Lib.CntInit.tabAddr j) = Image.dataDw j) ∧
+      ∀ a, ¬ Lib.CntInit.InTab a → u.getMem a = s.getMem a :=
+  ⟨initV.res.toState s, Lib.CntInit.block_seed initV s pc hz (by simp [initV.res]), rfl, rfl,
+    fun j hj => Lib.CntInit.lookW_sound s _ _ _ (initV_vals j hj),
+    fun a ha => Lib.CntInit.memEval_miss s _ a initV_keys ha⟩
 
 theorem compress_run (s : MachineState) (pc : s.pc = 0x11e8) :
     ∃ t, Steps signImage s 88 115 t ∧ fetch signImage t = some (.base .ECALL) ∧
@@ -164,8 +182,8 @@ theorem compress_run (s : MachineState) (pc : s.pc = 0x11e8) :
   have run := block compressRun s pc (by simp [compressRun.res])
   exact ⟨_, run.1, run.2 rfl, rfl, rfl, fun a => rfl⟩
 
-theorem expand_run (s : MachineState) (pc : s.pc = 0x1000) :
-    ∃ t, Steps verifyImage s 91 130 t ∧ t.pc = 0x1008 ∧ t.getReg .x9 = 5328 ∧
+theorem expand_run (s : MachineState) (pc : s.pc = 0x1750) :
+    ∃ t, Steps verifyImage s 90 129 t ∧ t.pc = 0x1008 ∧ t.getReg .x9 = 5328 ∧
       t.getReg .x2 = s.getReg .x2 ∧ ∀ a, t.getMem a = expandMemory s a := by
   have run := block expandRun s pc (by simp [expandRun.res])
   exact ⟨_, run.1, rfl, rfl, rfl, fun a => rfl⟩

@@ -41,8 +41,8 @@ structure Blocks (image : Image) where
     t.getReg .x31 = entry + 36 ∧ t.getReg .x10 = 0xc8 ∧ t.getReg .x11 = 39 ∧ t.getReg .x12 = 32 ∧
     (∀ r, r ≠ .x10 → r ≠ .x11 → r ≠ .x12 → r ≠ .x31 → t.getReg r = s.getReg r) ∧
     ∀ a, t.getMem a = if a = 1280 then s.getReg .x10 else s.getMem a
-  gate : ∀ s : MachineState, s.pc = entry + 36 → accessValid (s.getReg .x2 + 384) 8 = true →
-    ∃ t, Steps image s 1 1 t ∧ t.pc = entry + 40 ∧ t.getReg .x6 = s.getMem (s.getReg .x2 + 384) ∧
+  gate : ∀ s : MachineState, s.pc = entry + 36 → accessValid (s.getReg .x2 + 608) 8 = true →
+    ∃ t, Steps image s 1 1 t ∧ t.pc = entry + 40 ∧ t.getReg .x6 = s.getMem (s.getReg .x2 + 608) ∧
     (∀ r, r ≠ .x6 → t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
   gateBr : ∀ s : MachineState, s.pc = entry + 40 → fetch image s = some (.base (.BGEU .x10 .x6 84))
   init : ∀ s : MachineState, s.pc = entry + 44 → ∃ t, Steps image s 2 2 t ∧ t.pc = entry + 52 ∧
@@ -59,9 +59,9 @@ structure Blocks (image : Image) where
     (∀ r, r ≠ .x10 → r ≠ .x11 → r ≠ .x12 → r ≠ .x31 → t.getReg r = s.getReg r) ∧
     ∀ a, t.getMem a = if a = s.getReg .x18 + 1288 then s.getReg .x10 else s.getMem a
   tail : ∀ s : MachineState, s.pc = entry + 88 →
-    (s.getReg .x2 + 392 ≠ s.getReg .x18 + 1320 ∧ accessValid (s.getReg .x2 + 392) 8 = true ∧
+    (s.getReg .x2 + 616 ≠ s.getReg .x18 + 1320 ∧ accessValid (s.getReg .x2 + 616) 8 = true ∧
       accessValid (s.getReg .x18 + 1320) 8 = true) →
-    ∃ t, Steps image s 2 2 t ∧ t.pc = entry + 96 ∧ t.getReg .x6 = s.getMem (s.getReg .x2 + 392) ∧
+    ∃ t, Steps image s 2 2 t ∧ t.pc = entry + 96 ∧ t.getReg .x6 = s.getMem (s.getReg .x2 + 616) ∧
     (∀ r, r ≠ .x6 → t.getReg r = s.getReg r) ∧
     ∀ a, t.getMem a = if a = s.getReg .x18 + 1320 then s.getReg .x10 else s.getMem a
   rankBr : ∀ s : MachineState, s.pc = entry + 96 → fetch image s = some (.base (.BGEU .x10 .x6 28))
@@ -318,8 +318,8 @@ theorem iteration {image : Image} (B : Blocks image) (H : Hash) (s : MachineStat
       rg₂ .x19 (by decide), rg₁ .x19 (by decide) (by decide) (by decide) (by decide), hh.s3]
   have hrho : u₄.getReg .x18 + 1320 = BitVec.ofNat 64 (1320 + 8 * i) := by
     rw [h18₄, show (1320 : Word) = BitVec.ofNat 64 1320 from rfl, ofNat_add_lit, Nat.add_comm]
-  have hcwa : u₄.getReg .x2 + 392 = BitVec.ofNat 64 (Rv.DATA.base + 8 * 49) := by rw [hsp4]; rfl
-  have hob : u₄.getReg .x2 + 392 ≠ u₄.getReg .x18 + 1320 ∧ accessValid (u₄.getReg .x2 + 392) 8 = true ∧
+  have hcwa : u₄.getReg .x2 + 616 = BitVec.ofNat 64 (Rv.DATA.base + 8 * 77) := by rw [hsp4]; rfl
+  have hob : u₄.getReg .x2 + 616 ≠ u₄.getReg .x18 + 1320 ∧ accessValid (u₄.getReg .x2 + 616) 8 = true ∧
       accessValid (u₄.getReg .x18 + 1320) 8 = true := by
     rw [hcwa, hrho]
     refine ⟨ofNat_ne (by simp [Rv.DATA]) (by omega) (by simp [Rv.DATA]; omega), ?_, ?_⟩
@@ -328,7 +328,7 @@ theorem iteration {image : Image} (B : Blocks image) (H : Hash) (s : MachineStat
   obtain ⟨u₅, st₅, pc₅, x6₅, rg₅, mm₅⟩ := B.tail u₄ pc₄ hob
   have r₅ := r₄.trans (Reaches.of_steps (H := H) st₅)
   have hcw : u₅.getReg .x6 = BitVec.ofNat 64 CODEWORDS := by
-    rw [x6₅, hcwa, F₄ _ (by simp [OUT, Region.contains, Rv.DATA]), hs.loaded 49 (by norm_num)]
+    rw [x6₅, hcwa, F₄ _ (by simp [OUT, Region.contains, Rv.DATA]), hs.loaded 77 (by norm_num)]
     exact Image.data_codewords
   have hx10₅ : u₅.getReg .x10 = BitVec.ofNat 64 (rankN (digest s) i) := by rw [rg₅ .x10 (by decide), hv4]
   have hmem5 : ∀ a, u₅.getMem a = if a = BitVec.ofNat 64 (1320 + 8 * i) then BitVec.ofNat 64 (rankN (digest s) i)
@@ -463,12 +463,12 @@ theorem contract {image : Image} (B : Blocks image) (H : Hash) :
     rw [rg₄ r (gb_ok h6 h7 h10 h28 h29), rg₃ r h10 h11 h12 h31, rg₂ r (gb_ok h6 h7 h10 h28 h29),
       rg₁ r h10 h11 h12 h31]
   have hsp4 : s₄.getReg .x2 = BitVec.ofNat 64 Rv.DATA.base := by rw [rg04 .x2 (by decide)]; exact hs.sp
-  have htaua : s₄.getReg .x2 + 384 = BitVec.ofNat 64 (Rv.DATA.base + 8 * 48) := by rw [hsp4]; rfl
+  have htaua : s₄.getReg .x2 + 608 = BitVec.ofNat 64 (Rv.DATA.base + 8 * 76) := by rw [hsp4]; rfl
   obtain ⟨s₅, st₅, pc₅, x6₅, rg₅, mm₅⟩ := B.gate s₄ pc₄ (by rw [htaua]; simp [accessValid, rangeValid,
     MEMORY_BYTES, Rv.DATA])
   have r₅ := r₄.trans (Reaches.of_steps (H := H) st₅)
   have htau : s₅.getReg .x6 = BitVec.ofNat 64 Image.TAU := by
-    rw [x6₅, htaua, F₄ _ (by simp [OUT, Region.contains, Rv.DATA]), hs.loaded 48 (by norm_num)]
+    rw [x6₅, htaua, F₄ _ (by simp [OUT, Region.contains, Rv.DATA]), hs.loaded 76 (by norm_num)]
     exact Image.data_tau
   have hg5 : s₅.getReg .x10 = BitVec.ofNat 64 ((d.extractLsb' 39 32).toNat) := by
     rw [rg₅ .x10 (by decide), v₄, digest_congr F₃]

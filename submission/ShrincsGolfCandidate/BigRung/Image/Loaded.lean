@@ -1,6 +1,6 @@
 /-
 Image.Loaded (MLIB). The loader puts the data table in memory: in the initial state of every program of
-the submission (`ShrincsGolf.initialState`), `Image.Loaded` holds (the 116 doublewords at `DATA.base`
+the submission (`ShrincsGolf.initialState`), `Image.Loaded` holds (the 79 doublewords at `DATA.base`
 are `dataDw j`), `sp = DATA.base`, and the inputs are written below 5,360 (they never reach the table).
 -/
 import ShrincsGolfCandidate.BigRung.Image.Admission
@@ -93,24 +93,59 @@ theorem foldl_frame (bufs : List (ℕ × List Byte)) (s : MachineState)
     have := h x (by simp)
     exact wbw_frame s x.1 x.2 (by omega) a (Or.inr (by omega))
 
-/-- **The data table is loaded** in the initial state of every program, and `sp = DATA.base`. -/
-theorem initial_loaded (p : Program) (input : Input submission.sizes p) :
-    Loaded (initialState submission p input) ∧
-      (initialState submission p input).getReg .x2 = BitVec.ofNat 64 Rv.DATA.base := by
-  have hD : Riscv.dataBase (submission.image p) = Rv.DATA.base := dataBase_image p
-  have hlen : (submission.image p).data = dataBytes := by cases p <;> rfl
-  constructor
+set_option maxRecDepth 10000 in
+theorem imageData_dw : ∀ j < 15, bytesToWordLE ((imageData.drop (8 * j)).take 8) = dataDw (64 + j) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+/-- **The loaded part of the table**, in the initial state of sign and verify: the entries and constants
+(table doublewords 64..78) at `DATA.base + 512 = sp`; the count-table area `DATA.base .. + 512` is still zero
+(CNTINIT fills it). -/
+theorem initial_data (p : Program) (input : Input submission.sizes p) (hp : p ≠ .keygen := by decide) :
+    (∀ j < 15, (initialState submission p input).getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * (64 + j))) =
+      dataDw (64 + j)) ∧
+    (∀ j < 64, (initialState submission p input).getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = 0) ∧
+      (initialState submission p input).getReg .x2 = BitVec.ofNat 64 (Rv.DATA.base + 512) := by
+  have hD : Riscv.dataBase (submission.image p) = Rv.DATA.base + 512 := dataBase_image p hp
+  have hlen : (submission.image p).data = imageData := by
+    cases p
+    · exact absurd rfl hp
+    · rfl
+    · rfl
+  have W := wbw_getMem imageData Riscv.initialMachine (Rv.DATA.base + 512)
+    (by rw [imageData_length]; simp only [Rv.DATA]; norm_num)
+  rw [imageData_length] at W
+  refine ⟨?_, ?_, ?_⟩
   · intro j hj
     simp only [initialState]
     rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low p input) _
       (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; simp only [Rv.DATA]; omega),
-      hD, hlen]
-    have := (wbw_getMem dataBytes Riscv.initialMachine Rv.DATA.base
-      (by rw [dataBytes_length]; simp only [Rv.DATA]; norm_num)).1 j (by rw [dataBytes_length]; omega)
-    exact this
+      hD, hlen, show Rv.DATA.base + 8 * (64 + j) = Rv.DATA.base + 512 + 8 * j by omega,
+      W.1 j (by simpa using hj)]
+    exact imageData_dw j hj
+  · intro j hj
+    simp only [initialState]
+    rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low p input) _
+      (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; simp only [Rv.DATA]; omega),
+      hD, hlen, W.2 _ (Or.inl (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; omega))]
+    rfl
   · simp only [initialState, hD]
     exact getReg_setReg_x2 _ _
 
+/-- Keygen's entry-field area is zero when keygen starts. -/
+theorem initial_keygen (sk : Input submission.sizes .keygen) :
+    ∀ k < 3, (initialState submission .keygen sk).getMem (BitVec.ofNat 64 (KDATA + 8 * k)) = 0 := by
+  intro k hk
+  have hD : Riscv.dataBase (submission.image .keygen) = 16777216 := dataBase_keygen
+  have hlen : (submission.image .keygen).data = keygenData := rfl
+  simp only [initialState]
+  rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low .keygen sk) _
+    (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [KDATA]; omega)]; simp only [KDATA]; omega),
+    hD, hlen, show keygenData = [] from rfl]
+  unfold MachineState.writeBytesAsWords
+  rfl
+
 end ShrincsGolfCandidate.BigRung.Image
 
-#print axioms ShrincsGolfCandidate.BigRung.Image.initial_loaded
+#print axioms ShrincsGolfCandidate.BigRung.Image.initial_data
+#print axioms ShrincsGolfCandidate.BigRung.Image.initial_keygen

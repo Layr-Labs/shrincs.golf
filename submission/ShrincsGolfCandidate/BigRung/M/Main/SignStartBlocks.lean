@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.BigRung.M.Main.SignDSearch
 import ShrincsGolfCandidate.BigRung.M.Lib.PUTBITS
+import ShrincsGolfCandidate.BigRung.M.Lib.CntInit
 
 namespace ShrincsGolfCandidate.BigRung.M.Main.SignStart
 
@@ -21,9 +22,12 @@ def copyMem (s : MachineState) (a : Word) : Word :=
 structure Blocks (image : Image) where
   search : DSearch.Blocks image
   put : Lib.PUTBITS.Blocks image
-  setup : ∀ s : MachineState, s.pc = search.entry → ∃ t, Steps image s 25 25 t ∧
+  setup : ∀ s : MachineState, s.pc = search.entry → (∀ j < 64, s.getMem (Lib.CntInit.tabAddr j) = 0) →
+    ∃ t, Steps image s 1371 1371 t ∧
     t.pc = search.hn.entry ∧ t.getReg .x31 = search.entry + 100 ∧ t.getReg .x10 = 384 ∧
-    t.getReg .x11 = 128 ∧ t.getReg .x2 = s.getReg .x2 ∧ ∀ a, t.getMem a = setupMem s a
+    t.getReg .x11 = 128 ∧ t.getReg .x2 = s.getReg .x2 + 0xfffffffffffffe00 ∧
+    (∀ j < 64, t.getMem (Lib.CntInit.tabAddr j) = Image.dataDw j) ∧
+    ∀ a, ¬ Lib.CntInit.InTab a → t.getMem a = setupMem s a
   copyR : ∀ s : MachineState, s.pc = search.entry + 100 → ∃ t, Steps image s 9 9 t ∧
     t.pc = search.entry + 136 ∧ t.getReg .x8 = 0 ∧ t.getReg .x2 = s.getReg .x2 ∧
     ∀ a, t.getMem a = copyMem s a

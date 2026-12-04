@@ -52,7 +52,7 @@ structure Blocks (image : Image) where
   sb1 : ∀ s : MachineState, s.pc = entry + 84 → fetch image s = some (.base (.SB .x6 .x28 0x568))
   sb2 : ∀ s : MachineState, s.pc = entry + 88 → fetch image s = some (.base (.SB .x7 .x28 0x568))
   call1 : ∀ s : MachineState, s.pc = entry + 92 → ∃ t, Steps image s 6 6 t ∧ t.pc = utuple.entry ∧
-    t.getReg .x10 = s.getReg .x19 ∧ t.getReg .x11 = 5 ∧ t.getReg .x12 = s.getReg .x2 + 608 ∧
+    t.getReg .x10 = s.getReg .x19 ∧ t.getReg .x11 = 5 ∧ t.getReg .x12 = s.getReg .x2 + 192 ∧
     t.getReg .x13 = 25 ∧ t.getReg .x14 = 1424 ∧ t.getReg .x31 = entry + 116 ∧
     (∀ r, r ≠ .x10 → r ≠ .x11 → r ≠ .x12 → r ≠ .x13 → r ≠ .x14 → r ≠ .x31 → t.getReg r = s.getReg r) ∧
     ∀ a, t.getMem a = s.getMem a
@@ -63,7 +63,7 @@ structure Blocks (image : Image) where
   gTest : ∀ s : MachineState, s.pc = entry + 128 → fetch image s = some (.base (.BEQ .x6 .x0 0x2c))
   call2 : ∀ s : MachineState, s.pc = entry + 132 → ∃ t, Steps image s 9 15 t ∧ t.pc = utuple.entry ∧
     t.getReg .x6 = 528 ∧ t.getReg .x10 = rv64_remu (s.getReg .x20) 528 ∧ t.getReg .x11 = 3 ∧
-    t.getReg .x12 = s.getReg .x2 + 416 ∧ t.getReg .x13 = 31 ∧
+    t.getReg .x12 = s.getReg .x2 ∧ t.getReg .x13 = 31 ∧
     t.getReg .x14 = (s.getReg .x18 <<< 2) + 1392 ∧ t.getReg .x20 = rv64_divu (s.getReg .x20) 528 ∧
     t.getReg .x31 = entry + 168 ∧
     (∀ r, r ≠ .x6 → r ≠ .x10 → r ≠ .x11 → r ≠ .x12 → r ≠ .x13 → r ≠ .x14 → r ≠ .x20 → r ≠ .x31 →
@@ -213,7 +213,7 @@ theorem extractByte_zero (p : ℕ) : extractByte 0 p = 0 := by
   simp [extractByte]
 
 /-- A halfword of the data table, read through memory. -/
-theorem tableHalf (u : MachineState) (hL : Loaded u) (off : ℕ) (hoff : off < 928) :
+theorem tableHalf (u : MachineState) (hL : Loaded u) (off : ℕ) (hoff : off < 632) :
     u.getHalfword (BitVec.ofNat 64 (DB + off)) = dataHalf off := by
   unfold MachineState.getHalfword dataHalf
   rw [align_eq, ShrincsGolfCandidate.BigRung.M.Lib.byteOffset_eq, toNat_W (by simp [DB, Rv.DATA]; omega)]
@@ -228,13 +228,13 @@ theorem W_add (n m : ℕ) (h : n + m < 2 ^ 64) :
 
 /-- The UTUPLE call of the hidden tuple meets UTUPLE's precondition. -/
 theorem pre_hid (u : MachineState) (hL : Loaded u) (h2 : u.getReg .x2 = BitVec.ofNat 64 DB)
-    (h10 : (u.getReg .x10).toNat < 20176) (h11 : u.getReg .x11 = 5) (h12 : u.getReg .x12 = u.getReg .x2 + 608)
+    (h10 : (u.getReg .x10).toNat < 20176) (h11 : u.getReg .x11 = 5) (h12 : u.getReg .x12 = u.getReg .x2 + 192)
     (h13 : u.getReg .x13 = 25) (h14 : u.getReg .x14 = 1424) (h31 : (u.getReg .x31).toNat % 2 = 0) :
     UTUPLE.Pre 16 u := by
   have hr : UTUPLE.rr u = 5 := by simp [UTUPLE.rr, h11]
   have he : UTUPLE.ee u = 25 := by simp [UTUPLE.ee, h13]
-  have h12' : u.getReg .x12 = BitVec.ofNat 64 (DB + 608) := by
-    rw [h12, h2, show (608 : Word) = BitVec.ofNat 64 608 from rfl, W_add _ _ (by simp [DB, Rv.DATA])]
+  have h12' : u.getReg .x12 = BitVec.ofNat 64 (DB + 192) := by
+    rw [h12, h2, show (192 : Word) = BitVec.ofNat 64 192 from rfl, W_add _ _ (by simp [DB, Rv.DATA])]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, h31⟩
   · rw [hr, he]; show (u.getReg .x10).toNat < cnt 5 16 25
     have : cnt 5 16 25 = 20176 := nh_eq
@@ -254,13 +254,13 @@ theorem pre_hid (u : MachineState) (hL : Loaded u) (h2 : u.getReg .x2 = BitVec.o
 
 /-- The UTUPLE call of a revealed group meets UTUPLE's precondition. -/
 theorem pre_rev (u : MachineState) (hL : Loaded u) (h2 : u.getReg .x2 = BitVec.ofNat 64 DB)
-    (h10 : (u.getReg .x10).toNat < 528) (h11 : u.getReg .x11 = 3) (h12 : u.getReg .x12 = u.getReg .x2 + 416)
+    (h10 : (u.getReg .x10).toNat < 528) (h11 : u.getReg .x11 = 3) (h12 : u.getReg .x12 = u.getReg .x2)
     (h13 : u.getReg .x13 = 31) (h14 : (u.getReg .x14).toNat + 3 ≤ 1424) (h31 : (u.getReg .x31).toNat % 2 = 0) :
     UTUPLE.Pre 32 u := by
   have hr : UTUPLE.rr u = 3 := by simp [UTUPLE.rr, h11]
   have he : UTUPLE.ee u = 31 := by simp [UTUPLE.ee, h13]
-  have h12' : u.getReg .x12 = BitVec.ofNat 64 (DB + 416) := by
-    rw [h12, h2, show (416 : Word) = BitVec.ofNat 64 416 from rfl, W_add _ _ (by simp [DB, Rv.DATA])]
+  have h12' : u.getReg .x12 = BitVec.ofNat 64 (DB + 0) := by
+    rw [h12, h2]; rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, h31⟩
   · rw [hr, he]; show (u.getReg .x10).toNat < cnt 3 32 31
     have : cnt 3 32 31 = 528 := ng_eq

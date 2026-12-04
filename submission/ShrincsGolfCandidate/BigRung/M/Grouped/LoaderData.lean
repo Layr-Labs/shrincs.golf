@@ -41,9 +41,46 @@ theorem short_pc (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :
   rw [short_eq]; simp only [MachineState.pc_setReg,wbw_pc,prior]; rfl
 
 theorem short_sp (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :
-    (shortInit msg pk s).getReg .x2 = Ver.Start.W Rv.DATA.base := by
+    (shortInit msg pk s).getReg .x2 = Ver.Start.W (Rv.DATA.base + 512) := by
   rw [short_eq,Image.getReg_setReg_x2]
   exact congrArg (BitVec.ofNat 64) (Image.dataBase_image .verify)
+
+set_option maxRecDepth 100000 in
+/-- The count-table area is still zero when the verifier starts. -/
+theorem short_zero (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :
+    ∀ j < 64, (shortInit msg pk s).getMem (Lib.CntInit.tabAddr j) = 0 := by
+  intro j hj
+  have ha : (Lib.CntInit.tabAddr j).toNat = Rv.DATA.base + 8 * j := by
+    unfold Lib.CntInit.tabAddr; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]
+  have hD : dataBase Image.verifyImage = Rv.DATA.base + 512 := Image.dataBase_image .verify
+  rw [short_eq, Image.getMem_setReg, Image.wbw_frame _ _ _ (by simp [bytes]) _ (Or.inr (by
+      simp only [bytes, List.length_map, List.length_range, ha, Rv.DATA]; omega))]
+  simp only [prior]
+  rw [show (64 : Word) = BitVec.ofNat 64 64 from rfl, Image.wbw_frame _ _ _ (by simp [bytes]) _ (Or.inr (by
+      simp only [bytes, List.length_map, List.length_range, ha, Rv.DATA]; omega)),
+    show (0 : Word) = BitVec.ofNat 64 0 from rfl, Image.wbw_frame _ _ _ (by simp [bytes]) _ (Or.inr (by
+      simp only [bytes, List.length_map, List.length_range, ha, Rv.DATA]; omega)),
+    Image.wbw_frame _ _ _ (by rw [Image.verifyImage_data_length, hD]; simp only [Rv.DATA]; norm_num) _ (Or.inl (by
+      rw [ha, hD]; omega))]
+  rfl
+
+/-- Reading the public input buffer only depends on memory outside the count tables. -/
+theorem read_congr {u t : MachineState} {n : ℕ} (hn : n ≤ 3312)
+    (h : ∀ a, ¬ Lib.CntInit.InTab a → u.getMem a = t.getMem a) :
+    readBuffer u 2048 n = readBuffer t 2048 n := by
+  have hb : ∀ i ∈ Finset.range n, (u.getByte (BitVec.ofNat 64 (2048 + i))).toNat * 2 ^ (8 * i) =
+      (t.getByte (BitVec.ofNat 64 (2048 + i))).toNat * 2 ^ (8 * i) := by
+    intro i hi
+    simp only [Finset.mem_range] at hi
+    unfold MachineState.getByte
+    rw [h]
+    unfold Lib.CntInit.InTab
+    rw [Lib.align_eq, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := (BitVec.ofNat 64 (2048 + i)).toNat / 8 * 8)
+      (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega), BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (a := 2048 + i) (by omega)]
+    simp only [Rv.DATA]; omega
+  unfold readBuffer
+  rw [Finset.sum_congr rfl hb]
 
 private theorem last_short (s : GroupedWire.Short) :
     bytesToWordLE (((bytes s).drop (8*413)).take 8) = s.extractLsb' (64*413) 64 := by
@@ -110,13 +147,15 @@ private theorem off_sig (m : Message) (pk : PublicKey) (s : GroupedWire.Short) (
     intro k hk; rw [Ver.Input.length_bytes] at hk
     exact (ha k (by omega)) ∘ (fun he => he.trans (BitVec.ofNat_add 2048 (8*k)).symm)
 
-theorem keep_of_expanded (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) (t : MachineState)
-    (sp : t.getReg .x2 = (shortInit msg pk s).getReg .x2)
-    (hm : ∀ a, t.getMem a = expandMemory (shortInit msg pk s) a)
+theorem keep_of_expanded (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) (u t : MachineState)
+    (sp : t.getReg .x2 = Ver.Start.W Rv.DATA.base)
+    (hu : ∀ a, ¬ Lib.CntInit.InTab a → u.getMem a = (shortInit msg pk s).getMem a)
+    (tabu : ∀ j < 64, u.getMem (Lib.CntInit.tabAddr j) = Image.dataDw j)
+    (hm : ∀ a, t.getMem a = expandMemory u a)
     (buf : readBuffer t 2048 3312 = GroupedWire.expand0 s) :
     Start.Keep ⟨msg,pk,GroupedWire.expand0 s⟩ t := by
   let raw := GroupedWire.expand0 s
-  have mem (a : Word) : t.getMem a = (Ver.Input.S0 msg pk raw).getMem a := by
+  have mem (a : Word) (ha : ¬ Lib.CntInit.InTab a) : t.getMem a = (Ver.Input.S0 msg pk raw).getMem a := by
     by_cases hit : ∃ k < 414, a = BitVec.ofNat 64 (2048+8*k)
     · obtain ⟨k,hk,rfl⟩ := hit
       rw [word_of_buffer t k hk,buf]
@@ -129,9 +168,18 @@ theorem keep_of_expanded (msg : Message) (pk : PublicKey) (s : GroupedWire.Short
       have n3 := hit 413 (by decide)
       change a ≠ 5328 at n0; change a ≠ 5336 at n1; change a ≠ 5344 at n2; change a ≠ 5352 at n3
       simp only [n0,n1,n2,n3,if_false]
+      rw [hu a ha]
       exact off_sig _ _ _ _ a hit
-  exact ⟨sp.trans (short_sp ..),fun a _ => mem a,
-    (mem 176).trans (Ver.Input.mem_zero _ _ _ _ (by decide) (by decide)),
-    (mem 184).trans (Ver.Input.mem_zero _ _ _ _ (by decide) (by decide))⟩
+  refine ⟨sp,fun a _ ha => mem a ha,
+    ⟨(mem 176 (by decide)).trans (Ver.Input.mem_zero _ _ _ _ (by decide) (by decide)),
+    (mem 184 (by decide)).trans (Ver.Input.mem_zero _ _ _ _ (by decide) (by decide))⟩, ?_⟩
+  intro j hj
+  have ha : (Lib.CntInit.tabAddr j).toNat = Rv.DATA.base + 8 * j := by
+    unfold Lib.CntInit.tabAddr; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]
+  have ne (c : Word) (hc : c.toNat < 6000) : Lib.CntInit.tabAddr j ≠ c := by
+    intro e; rw [e] at ha; simp only [Rv.DATA] at ha; omega
+  rw [hm, expandMemory, if_neg (ne 5352 (by decide)), if_neg (ne 5344 (by decide)), if_neg (ne 5336 (by decide)),
+    if_neg (ne 5328 (by decide))]
+  exact tabu j hj
 
 end ShrincsGolfCandidate.BigRung.M.Grouped

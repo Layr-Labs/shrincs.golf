@@ -30,7 +30,8 @@ def otskey : M.Tree.OTSKEY.Blocks keygenImage where
   entry := 0x1100
   seed := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Keygen.seed
   steps := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Keygen.steps
-  recb := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Keygen.rec
+  recOk := False
+  recb := fun h => h.elim
   hn := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Keygen.hn
   init s hpc ho := ⟨_, (block ok_0 s hpc ((Oblig.all_iff s _).1 ho)).1, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     fun r h6 h7 h14 h15 h24 h25 => by cases r <;> first | exact absurd rfl h6 | exact absurd rfl h7 | exact absurd rfl h14 | exact absurd rfl h15 | exact absurd rfl h24 | exact absurd rfl h25 | rfl,
@@ -47,12 +48,11 @@ def otskey : M.Tree.OTSKEY.Blocks keygenImage where
         E.eval, BinOp.eval]; rfl⟩
   br1 s hpc := by unfold fetch; rw [hpc]; rfl
   lbu s hpc := by unfold fetch; rw [hpc]; rfl
-  callSteps1 s hpc ho := ⟨_, (block ok_50 s hpc (by simpa [ok_50.res, Oblig.holds, Addr.eval, E.eval] using ho)).1,
+  callSteps1 s hpc ho := ⟨_, (block ok_50 s hpc ((Oblig.all_iff s _).1 ho)).1,
     rfl, rfl, rfl,
     fun r h13 h30 => by cases r <;> first | exact absurd rfl h13 | exact absurd rfl h30 | rfl, fun _ => rfl⟩
   br2 s hpc := by unfold fetch; rw [hpc]; rfl
-  callRec s hpc := ⟨_, (block ok_64 s hpc (by simp [ok_64.res])).1, rfl, rfl,
-    fun r h31 => by cases r <;> first | exact absurd rfl h31 | rfl, fun _ => rfl⟩
+  callRec h := h.elim
   callSteps2 s hpc := ⟨_, (block ok_68 s hpc (by simp [ok_68.res])).1, rfl, rfl, rfl,
     fun r h13 h30 => by cases r <;> first | exact absurd rfl h13 | exact absurd rfl h30 | rfl, fun _ => rfl⟩
   store s hpc ho := ⟨_, (block ok_70 s hpc ((Oblig.all_iff s _).1 ho)).1, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
@@ -62,7 +62,7 @@ def otskey : M.Tree.OTSKEY.Blocks keygenImage where
       simp only [Result.toState, SymState.toState, ok_70.res, MachineState.getMem, memEval, Addr.eval,
         E.eval, BinOp.eval]; rfl⟩
   br3 s hpc := by unfold fetch; rw [hpc]; rfl
-  callHn s hpc ho := ⟨_, (block ok_b4 s hpc (by simpa [ok_b4.res, Oblig.holds, Addr.eval, E.eval] using ho)).1,
+  callHn s hpc ho := ⟨_, (block ok_b4 s hpc ((Oblig.all_iff s _).1 ho)).1,
     rfl, rfl, rfl, rfl,
     fun r h10 h11 h31 => by cases r <;> first | exact absurd rfl h10 | exact absurd rfl h11 | exact absurd rfl h31 | rfl, fun _ => rfl⟩
   ret s hpc := by unfold fetch; rw [hpc]; rfl
@@ -103,7 +103,8 @@ def otskey : M.Tree.OTSKEY.Blocks signImage where
   entry := 0x1558
   seed := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Sign.seed
   steps := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Sign.steps
-  recb := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Sign.rec
+  recOk := True
+  recb := fun _ => ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Sign.rec
   hn := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Sign.hn
   init s hpc ho := ⟨_, (block ok_0 s hpc ((Oblig.all_iff s _).1 ho)).1, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     fun r h6 h7 h14 h15 h24 h25 => by cases r <;> first | exact absurd rfl h6 | exact absurd rfl h7 | exact absurd rfl h14 | exact absurd rfl h15 | exact absurd rfl h24 | exact absurd rfl h25 | rfl,
@@ -120,11 +121,11 @@ def otskey : M.Tree.OTSKEY.Blocks signImage where
         E.eval, BinOp.eval]; rfl⟩
   br1 s hpc := by unfold fetch; rw [hpc]; rfl
   lbu s hpc := by unfold fetch; rw [hpc]; rfl
-  callSteps1 s hpc ho := ⟨_, (block ok_50 s hpc (by simpa [ok_50.res, Oblig.holds, Addr.eval, E.eval] using ho)).1,
+  callSteps1 s hpc ho := ⟨_, (block ok_50 s hpc ((Oblig.all_iff s _).1 ho)).1,
     rfl, rfl, rfl,
     fun r h13 h30 => by cases r <;> first | exact absurd rfl h13 | exact absurd rfl h30 | rfl, fun _ => rfl⟩
   br2 s hpc := by unfold fetch; rw [hpc]; rfl
-  callRec s hpc := ⟨_, (block ok_64 s hpc (by simp [ok_64.res])).1, rfl, rfl,
+  callRec _ s hpc := ⟨_, (block ok_64 s hpc (by simp [ok_64.res])).1, rfl, rfl,
     fun r h31 => by cases r <;> first | exact absurd rfl h31 | rfl, fun _ => rfl⟩
   callSteps2 s hpc := ⟨_, (block ok_68 s hpc (by simp [ok_68.res])).1, rfl, rfl, rfl,
     fun r h13 h30 => by cases r <;> first | exact absurd rfl h13 | exact absurd rfl h30 | rfl, fun _ => rfl⟩
@@ -135,7 +136,7 @@ def otskey : M.Tree.OTSKEY.Blocks signImage where
       simp only [Result.toState, SymState.toState, ok_70.res, MachineState.getMem, memEval, Addr.eval,
         E.eval, BinOp.eval]; rfl⟩
   br3 s hpc := by unfold fetch; rw [hpc]; rfl
-  callHn s hpc ho := ⟨_, (block ok_b4 s hpc (by simpa [ok_b4.res, Oblig.holds, Addr.eval, E.eval] using ho)).1,
+  callHn s hpc ho := ⟨_, (block ok_b4 s hpc ((Oblig.all_iff s _).1 ho)).1,
     rfl, rfl, rfl, rfl,
     fun r h10 h11 h31 => by cases r <;> first | exact absurd rfl h10 | exact absurd rfl h11 | exact absurd rfl h31 | rfl, fun _ => rfl⟩
   ret s hpc := by unfold fetch; rw [hpc]; rfl

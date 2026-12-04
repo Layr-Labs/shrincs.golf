@@ -33,8 +33,8 @@ structure Blocks (image : Image) where
   entry : Word
   hn : M.Lib.HN.Blocks image
   adm : M.Dig.ADMIT.Blocks image
-  head : ∀ s : MachineState, s.pc = entry + 136 → accessValid (s.getReg .x2 + 400) 8 = true →
-    ∃ t, Steps image s 1 1 t ∧ t.pc = entry + 140 ∧ t.getReg .x6 = s.getMem (s.getReg .x2 + 400) ∧
+  head : ∀ s : MachineState, s.pc = entry + 136 → accessValid (s.getReg .x2 + 624) 8 = true →
+    ∃ t, Steps image s 1 1 t ∧ t.pc = entry + 140 ∧ t.getReg .x6 = s.getMem (s.getReg .x2 + 624) ∧
       (∀ r, r ≠ .x6 → t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
   headBr : ∀ s : MachineState, s.pc = entry + 140 → fetch image s = some (.base (.BEQ .x8 .x6 356))
   call : ∀ s : MachineState, s.pc = entry + 144 → ∃ t, Steps image s 6 6 t ∧ t.pc = hn.entry ∧
@@ -78,24 +78,24 @@ theorem nw (a : ℕ) (h : a < 2 ^ 64) (h1 : a ≠ 0x100) (h2 : a < 200 ∨ 232 �
   · omega
   · omega
 
-theorem not_written_data (j : ℕ) (hj : j < 116) :
+theorem not_written_data (j : ℕ) (hj : j < 79) :
     ¬ Written (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) :=
-  nw _ (by simp only [show Rv.DATA.base = 16776288 from rfl]; omega)
-    (by simp only [show Rv.DATA.base = 16776288 from rfl]; omega)
-    (by simp only [show Rv.DATA.base = 16776288 from rfl]; omega)
-    (by simp only [show Rv.DATA.base = 16776288 from rfl]; omega)
+  nw _ (by simp only [show Rv.DATA.base = 16776576 from rfl]; omega)
+    (by simp only [show Rv.DATA.base = 16776576 from rfl]; omega)
+    (by simp only [show Rv.DATA.base = 16776576 from rfl]; omega)
+    (by simp only [show Rv.DATA.base = 16776576 from rfl]; omega)
 
 theorem loaded_of {s u : MachineState} (h : Image.Loaded s) (hm : ∀ a, ¬ Written a → u.getMem a = s.getMem a) :
     Image.Loaded u := fun j hj => by rw [hm _ (not_written_data j hj)]; exact h j hj
 
 /-- The digest cutoff field of the data table. -/
 theorem cutoff_field (s : MachineState) (h : Image.Loaded s) :
-    s.getMem (BitVec.ofNat 64 Rv.DATA.base + 400) = BitVec.ofNat 64 DIGEST_CUTOFF := by
-  rw [show BitVec.ofNat 64 Rv.DATA.base + 400 = BitVec.ofNat 64 (Rv.DATA.base + 8 * 50) from rfl,
-    h 50 (by norm_num)]
+    s.getMem (BitVec.ofNat 64 Rv.DATA.base + 624) = BitVec.ofNat 64 DIGEST_CUTOFF := by
+  rw [show BitVec.ofNat 64 Rv.DATA.base + 624 = BitVec.ofNat 64 (Rv.DATA.base + 8 * 78) from rfl,
+    h 78 (by norm_num)]
   exact Image.data_cutoff
 
-theorem acc400 : accessValid (BitVec.ofNat 64 Rv.DATA.base + 400) 8 = true := by
+theorem acc400 : accessValid (BitVec.ofNat 64 Rv.DATA.base + 624) 8 = true := by
   simp only [accessValid, rangeValid, MEMORY_BYTES, Rv.DATA]; decide
 
 /-- The counter word: `ctr << 8 | 14` is the MDIG word for a counter below `2^56`. -/

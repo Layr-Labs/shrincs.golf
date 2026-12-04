@@ -34,7 +34,7 @@ theorem signature_bytes : submission.sizes.signature = 3307 := rfl
 set_option maxRecDepth 10000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 8664 := Image.algorithm_bytes
+    (submission.image .verify).byteSize = 6364 := Image.algorithm_bytes
 theorem layout_offsets : submission.layout =
     { message := 0, secretKey := 32, publicKey := 64, signature := 2048 } := rfl
 

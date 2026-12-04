@@ -9,10 +9,10 @@ set_option maxHeartbeats 700000
 set_option maxRecDepth 16000
 set_option exponentiation.threshold 24000
 
-shrincs_block finish := pathRun {} Images.signImage 0 7 0x2304 (pin SymState.init .x21 3040)
+shrincs_block finish := pathRun {} Images.signImage 0 7 0x2178 (pin SymState.init .x21 3040)
 def state (s : MachineState) := finish.res.toState s
 
-theorem execute {s : MachineState} (pc : s.pc=0x2304) (buf:s.getReg .x21=3040) (fuel:Nat) :
+theorem execute {s : MachineState} (pc : s.pc=0x2178) (buf:s.getReg .x21=3040) (fuel:Nat) :
     Riscv.execute Images.signImage (fuel+6) s = pure ⟨.success,state s,6,0⟩ := by
   have hs:Steps Images.signImage s 5 5 (state s) := path_steps finish trivial (pin_entry (init_entry s pc) buf)
   rw [show fuel+6=fuel+1+5 by omega,hs.execute]

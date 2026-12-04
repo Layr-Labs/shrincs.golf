@@ -7,7 +7,8 @@ constants, every one of them stated against `Spec.Params` (no numeral of SPEC 9-
   one named constant every machine proof cites (the coordinator may still lower it: then `data.bin` and
   `Spec.GATE_THRESHOLD` change together and `data_tau` re-checks);
 * `CODEWORDS` at `sp + 392`, the digest cutoff at `sp + 400`;
-* the count tables CNTA (`cnt(r, 32, e)`, `sp + 416`) and CNTB (`cnt(r, 16, e)`, `sp + 608`) as halfwords.
+* the count tables CNTA (`cnt(r, 32, e)`, `sp + 416`) and CNTB (`cnt(r, 16, e)`, `sp + 608`) as halfwords
+  (computed at startup by the sign and verify images, `M.Lib.Table`).
 
 Machine view: `dataDw j` is the doubleword the loader writes at `dataBase + 8 j`
 (`MachineState.writeBytesAsWords`, little-endian), `dataHalf off` the halfword `lhu` reads at
@@ -34,15 +35,6 @@ def dataHalf (off : ℕ) : BitVec 16 := extractHalfword (dataDw (off / 8)) ((off
 /-- The table is in memory at `DATA.base`. -/
 def Loaded (s : MachineState) : Prop :=
   ∀ j < 116, s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = dataDw j
-
-/-- Only the fields of layer entry `i` that `OTSKEY`/`STREE` read (0-3, 6-8) are in memory. Keygen,
-which carries no data table, writes exactly these before calling `STREE`. -/
-def ELoaded (i : Fin LAYERS) (s : MachineState) : Prop :=
-  ∀ k < 9, k ≠ 4 → k ≠ 5 →
-    s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * (12 * i.val + k))) = dataDw (12 * i.val + k)
-
-theorem Loaded.eloaded {s : MachineState} (h : Loaded s) (i : Fin LAYERS) : ELoaded i s :=
-  fun k hk _ _ => h _ (by have := i.isLt; simp only [LAYERS] at this; omega)
 
 /-! ### Layer entries -/
 
@@ -149,11 +141,11 @@ theorem data_cnta : ∀ r : Fin 3, ∀ e : Fin 32,
     decide +kernel
   intro r e; rw [h, cntRow_eq _ _ _ _ e.isLt]
 
-/-- CNTB: row `r` (64 bytes) holds `cnt(r, 16, e)` for `e ≤ 25`, zero above. -/
+/-- CNTB: row `r` (64 bytes) holds `cnt(r, 16, e)`, `e = 0..31`. -/
 theorem data_cntb : ∀ r : Fin 5, ∀ e : Fin 32,
-    dataHalf (CNTB_OFFSET + 64 * r + 2 * e) = BitVec.ofNat 16 (if e ≤ 25 then cnt r 16 e else 0) := by
+    dataHalf (CNTB_OFFSET + 64 * r + 2 * e) = BitVec.ofNat 16 (cnt r 16 e) := by
   have h : ∀ r : Fin 5, ∀ e : Fin 32, dataHalf (CNTB_OFFSET + 64 * r + 2 * e) =
-      BitVec.ofNat 16 (if e ≤ 25 then (cntRow 16 32 r).getD e 0 else 0) := by
+      BitVec.ofNat 16 ((cntRow 16 32 r).getD e 0) := by
     decide +kernel
   intro r e; rw [h, cntRow_eq _ _ _ _ e.isLt]
 

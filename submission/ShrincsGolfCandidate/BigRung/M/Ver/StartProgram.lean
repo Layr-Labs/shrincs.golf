@@ -25,9 +25,9 @@ variable {im : Riscv.Image} (B : Blocks im) (htree : TreeHyp im B.vtree) (H : Ha
 include htree
 
 theorem contract (v : Inputs) (entry : v.init.pc = B.entry) :
-    Finish B H v.init 660778 (Spec.verify frozen v.msg v.pk v.sig) := by
-  obtain ⟨p, sp, pp, pad, base, pm⟩ := B.pad v.init entry
-  have kp := (Keep.init v).same pm
+    Finish B H v.init 661761 (Spec.verify frozen v.msg v.pk v.sig) := by
+  obtain ⟨p, sp, pp, pad, base, psp, pm⟩ := B.pad v.init entry
+  have kp : Keep v p := Keep.init v psp pm
   have branch := B.padding p pp
   have valid := (Sig.verify_sigWords v.msg v.pk v.sig).padding_ok
   cases hu : Spec.unpack v.sig with
@@ -35,13 +35,15 @@ theorem contract (v : Inputs) (entry : v.init.pc = B.entry) :
     rw [verify_bad v hu]
     have bad : Rv.tailDw v.init 3 >>> 62 ≠ 0 := by intro hz; have e := valid.mp hz; rw [hu] at e; cases e
     rw [if_pos (show p.getReg .x6 ≠ p.getReg .x0 from fun eq => bad (pad ▸ eq))] at branch
-    exact (Finish.pre (Run.steps (sp.trans branch)) (finish_no B rfl)).le (by decide)
+    exact (Finish.pre (Run.steps_le (b := 988) (sp.trans branch) (by norm_num) (by norm_num)) (finish_no B rfl)).le
+      (by decide)
   | some flat =>
     rw [verify_good v flat hu]
     have ok : Rv.tailDw v.init 3 >>> 62 = 0 := valid.mpr (by rw [hu]; rfl)
     rw [if_neg (not_not_intro (show p.getReg .x6 = p.getReg .x0 from pad.trans ok))] at branch
     obtain ⟨t, run, pt, kt, ret, dt⟩ := digest_run B H flat hu (p.setPC (B.entry + 20)) rfl (kp.pc _) base
-    have front : Run H im v.init t 408 (Spec.qtrace H (Spec.ask (mdigInput v flat))) := (Run.steps (sp.trans branch)).cat run
+    have front : Run H im v.init t 1391 (Spec.qtrace H (Spec.ask (mdigInput v flat))) :=
+      (Run.steps_le (b := 988) (sp.trans branch) (by norm_num) (by norm_num)).cat run
     apply Finish.bind (d := 660370) (p := Spec.ask (mdigInput v flat)) front
     rw [Spec.eval_ask]; unfold afterDigest
     have br := B.parsed t pt

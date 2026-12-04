@@ -43,7 +43,7 @@ theorem digestFailure (H : Hash) (sk : SecretKey) (msg : Message)
     (evalWithAnswerFn H (Skeleton.submission.run .sign (sk,msg))).output = none ∧
     evalWithAnswerFn H (Skeleton.Spec.program .sign (sk,msg)) = none ∧
     Skeleton.queryTrace H (Skeleton.submission.run .sign (sk,msg)) = Skeleton.queryTrace H (Skeleton.Spec.program .sign (sk,msg)) ∧
-    (evalWithAnswerFn H (Skeleton.submission.run .sign (sk,msg))).cycles ≤ 2^34+318 := by
+    (evalWithAnswerFn H (Skeleton.submission.run .sign (sk,msg))).cycles ≤ 2^34+1301 := by
   obtain ⟨t,k,cy,run,ks,cs,h⟩ := signPrefix H sk msg
   rcases h with ⟨_,fail⟩ | ⟨n,_,value,_⟩
   · obtain ⟨out,trace,cost⟩ := boundary H sk msg run (by change k < 2^36; omega) fail.fetch fail.t0

@@ -8,7 +8,7 @@ open Image (verifyImage)
 open Ver.Start (Inputs)
 
 theorem verify_start (H : Hash) (v : Inputs) :
-    Ver.Start.Finish blocks H v.init 660778 (Spec.verify Spec.frozen v.msg v.pk v.sig) :=
+    Ver.Start.Finish blocks H v.init 661761 (Spec.verify Spec.frozen v.msg v.pk v.sig) :=
   Ver.Start.contract blocks Ver.VTREE.verifyTreeCall H v (initial_pc v)
 
 theorem verify_exec (H : Hash) (v : Inputs) : ∃ t c,
@@ -16,7 +16,7 @@ theorem verify_exec (H : Hash) (v : Inputs) : ∃ t c,
       { exit := verdictExit (Spec.eval H (Spec.verifyF v.msg v.pk v.sig)), state := t, cycles := c,
         compressions := Base.traceBlocks (Spec.qtrace H (Spec.verifyF v.msg v.pk v.sig)) } ∧
     Base.queryTrace H (Riscv.execute verifyImage CYCLE_LIMIT v.init) = Spec.qtrace H (Spec.verifyF v.msg v.pk v.sig) ∧
-    c ≤ 660779 := verify_exec_of_tree Ver.VTREE.verifyTreeCall H v
+    c ≤ 661762 := verify_exec_of_tree Ver.VTREE.verifyTreeCall H v
 
 theorem verify_output (H : Hash) (input : Input Skeleton.submission.sizes .verify) :
     (evalWithAnswerFn H (Skeleton.submission.run .verify input)).output = evalWithAnswerFn H (Skeleton.Spec.program .verify input) :=
@@ -27,7 +27,7 @@ theorem verify_trace (H : Hash) (input : Input Skeleton.submission.sizes .verify
   verify_trace_of_tree Ver.VTREE.verifyTreeCall H input
 
 theorem verify_bound (H : Hash) (input : Input Skeleton.submission.sizes .verify) :
-    (evalWithAnswerFn H (Skeleton.submission.run .verify input)).cycles ≤ 660779 :=
+    (evalWithAnswerFn H (Skeleton.submission.run .verify input)).cycles ≤ 661762 :=
   verify_bound_of_tree Ver.VTREE.verifyTreeCall H input
 
 theorem verify_cycles : Skeleton.submission.VerificationCycles Skeleton.CYCLE_CLAIM := verify_cycles_of_tree Ver.VTREE.verifyTreeCall

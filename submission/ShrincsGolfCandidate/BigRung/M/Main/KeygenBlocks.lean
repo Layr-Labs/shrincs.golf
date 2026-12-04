@@ -1,9 +1,9 @@
+import ShrincsGolfCandidate.BigRung.Image.LayerLoaded
 /-
 M.Main.KeygenBlocks (KEYGEN-M). Path blocks of keygen's `_start` (13 instructions) on the keygen image. With the
 generated instances, the only place where keygen code addresses appear.
 
-    _start: j SETUP; li a1,0; li a2,-1; li a3,0; jal gp,STREE
-    SETUP (appended): s5 := 0xFFFD80; store entry-3 fields 0-3, 6-8 at s5; j _start+4
+    _start: jump to the top-layer initializer, then set the tree arguments and call STREE.
             lui t1,LV; ld/sd LV[0] -> PK (two doublewords); li a0,0; li t0,1; ecall (HALT)
 -/
 import ShrincsGolfCandidate.BigRung.Image.Keygen
@@ -19,38 +19,43 @@ open ShrincsGolfCandidate.BigRung.M.Lib (block)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 
-/-- Memory after keygen's setup: the seven layer-3 entry fields `OTSKEY`/`STREE` read, at `entryAddr 3 =
-0xFFFD80` (offsets 0, 8, 16, 24, 48, 56, 64), over the initial memory. -/
-def kmem (s : MachineState) (a : Word) : Word :=
-  if a = 0xFFFDC0 then 448 else if a = 0xFFFDB8 then 230 else if a = 0xFFFDB0 then 4800 else
-  if a = 0xFFFD98 then 31 else if a = 0xFFFD90 then 24 else if a = 0xFFFD88 then 9 else
-  if a = 0xFFFD80 then 3 else s.getMem a
-
-theorem kmem_low (s : MachineState) (a : Word) (h : a.toNat < 16776288) : kmem s a = s.getMem a := by
-  unfold kmem
-  repeat (rw [if_neg (by rintro rfl; exact absurd h (by decide))])
-
 structure Blocks (image : Image) where
   entry : Word
   streeEntry : Word
   call : ∀ s : MachineState, s.pc = entry → ∃ t, Steps image s 23 23 t ∧ t.pc = streeEntry ∧
-    t.getReg .x21 = 0xFFFD80 ∧ t.getReg .x11 = 0 ∧ t.getReg .x12 = 0xffffffffffffffff ∧
-    t.getReg .x13 = 0 ∧ t.getReg .x3 = entry + 0x14 ∧ ∀ a, t.getMem a = kmem s a
+    t.getReg .x21 = 0xfffd80 ∧ t.getReg .x11 = 0 ∧ t.getReg .x12 = 0xffffffffffffffff ∧
+    t.getReg .x13 = 0 ∧ t.getReg .x3 = entry + 0x14 ∧
+    (∀ a : Word, a.toNat < 16776288 → t.getMem a = s.getMem a) ∧
+    ShrincsGolfCandidate.BigRung.Image.LayerLoaded 3 t
   out : ∀ s : MachineState, s.pc = entry + 0x14 → ∃ t, Steps image s 7 7 t ∧
     fetch image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 0 ∧
     ∀ a, t.getMem a = if a = 72 then s.getMem 8200 else if a = 64 then s.getMem 8192 else s.getMem a
   even : (entry + 0x14).toNat % 2 = 0
 
 -- generated-style: addresses of the keygen image
-shrincs_block k0 := pathRun {} keygenImage 0x1290 24 0x1000 SymState.init
+shrincs_block k0 := pathRun {} keygenImage 0x1290 25 0x1000 SymState.init
 shrincs_block k1 := pathRun {} keygenImage 0x1034 9 0x1014 SymState.init
 
 def kb : Blocks keygenImage where
   entry := 0x1000
   streeEntry := 0x1290
-  call s hpc := ⟨_, (block k0 s hpc (by simp [k0.res])).1, rfl, rfl, rfl, rfl, rfl, rfl, fun a => by
-      simp only [Result.toState, SymState.toState, k0.res, MachineState.getMem, memEval, Addr.eval,
-        E.eval, BinOp.eval]; rfl⟩
+  call s hpc := by
+    refine ⟨_, (block k0 s hpc (by simp [k0.res])).1, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+    · intro a ha
+      have hne : ∀ k ∈ ([0xfffd80, 0xfffd88, 0xfffd90, 0xfffd98, 0xfffdb0, 0xfffdb8, 0xfffdc0] : List Word), a ≠ k := by
+        intro k hk heq
+        rw [heq] at ha
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp at ha
+      apply Result.toState_getMem_frame
+      intro pair member
+      simp only [k0.res, List.mem_cons, List.not_mem_nil, or_false] at member
+      rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact hne _ (by simp [Addr.eval])
+    · intro j hj hread
+      rcases hread with ⟨k, heq, hk⟩
+      subst j
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+      rcases hk with h | h | h | h | h | h | h <;> rw [h] <;> rfl
   out s hpc := by
     have h := block k1 s hpc (by simp [k1.res])
     exact ⟨_, h.1, h.2 rfl, rfl, rfl, fun a => by

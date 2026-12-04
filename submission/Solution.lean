@@ -1,29 +1,31 @@
 import ShrincsGolf
-import ShrincsGolfCandidate.Bgs4.Machine.Images
-import ShrincsGolfCandidate.Bgs4.Certificate
+import ShrincsGolfCandidate.BigRung.GroupedCertificate
+import ShrincsGolfCandidate.BigRung.M.Grouped.Verify
 
 namespace ShrincsGolf.Challenge
 
-def submission : ShrincsGolf.Submission :=
-  ShrincsGolfCandidate.Bgs4.Machine.Images.submission
+noncomputable def submission : ShrincsGolf.Submission :=
+  ShrincsGolfCandidate.BigRung.GroupedCertificate.submission
 
-theorem signature_bytes : submission.sizes.signature = 2998 := by
-  unfold submission
-  exact ShrincsGolfCandidate.Bgs4.Machine.Images.signature_bytes
+theorem signature_bytes : submission.sizes.signature = 3307 :=
+  ShrincsGolfCandidate.BigRung.GroupedCertificate.signature_bytes
 
 theorem layout_offsets : submission.layout =
-    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := by
-  unfold submission
-  exact ShrincsGolfCandidate.Bgs4.Machine.Images.layout_offsets
+    { message := 0, secretKey := 32, publicKey := 64, signature := 2048 } :=
+  ShrincsGolfCandidate.BigRung.GroupedCertificate.layout_offsets
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 9388 := by
+      (submission.image .verify).byteSize = 6484 := by
   unfold submission
-  exact ShrincsGolfCandidate.Bgs4.Machine.Images.algorithm_bytes
+  exact ShrincsGolfCandidate.BigRung.GroupedCertificate.algorithm_bytes
 
-theorem certificate : ShrincsGolf.Certificate submission 599600 := by
-  unfold submission
-  exact ShrincsGolfCandidate.Bgs4.Certificate.certificate
+theorem certificate : ShrincsGolf.Certificate submission 661400 :=
+  ShrincsGolfCandidate.BigRung.GroupedCertificate.of_verifier ShrincsGolfCandidate.BigRung.M.Grouped.Verify.facts
 
 end ShrincsGolf.Challenge
+
+#print axioms ShrincsGolf.Challenge.signature_bytes
+#print axioms ShrincsGolf.Challenge.layout_offsets
+#print axioms ShrincsGolf.Challenge.algorithm_bytes
+#print axioms ShrincsGolf.Challenge.certificate

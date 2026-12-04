@@ -8,7 +8,7 @@ Computes `pk = xmssTreeRoot (layer := 4) (treeIdx := 0) sk (h := 8) (startIdx :=
 using a direct left-to-right post-order recursion (`h = 8 .. 0`) with 2-secret PRF2
 WOTS+C leaf generation, matching `W2.Spec.keygenTrace` query-for-query (`326,911` compressions).
 
-All memory accesses are 8-byte aligned; `data = []`; total image size is `672` bytes (`168` RV64IM
+All memory accesses are 8-byte aligned; `data = []`; total image size is `608` bytes (`152` RV64IM
 instructions).
 -/
 
@@ -26,13 +26,13 @@ def rel13 (fromIdx toIdx : Nat) : BitVec 13 :=
 /-! ### Instruction-index and PC layout of `keygenCode` -/
 
 def IDX_ENTRY      : Nat := 0
-def LEN_ENTRY      : Nat := 10
+def LEN_ENTRY      : Nat := 9
 
 def IDX_XMSS       : Nat := IDX_ENTRY + LEN_ENTRY           -- 10
 def LEN_XMSS       : Nat := 43
 
 def IDX_WOTS_LEAF  : Nat := IDX_XMSS + LEN_XMSS             -- 53
-def LEN_WOTS_LEAF  : Nat := 85
+def LEN_WOTS_LEAF  : Nat := 70
 
 def IDX_WOTS_CHAIN : Nat := IDX_WOTS_LEAF + LEN_WOTS_LEAF   -- 138
 def LEN_WOTS_CHAIN : Nat := 30
@@ -51,14 +51,13 @@ stores `pk` at `ADDR_PUBLICKEY = 0x0040`, and halts with status 0. -/
 def entryCode : List (BitVec 32) :=
   [ lui  gp 2#20,                             --  0: gp = 0x2000
     addi s10 zero 0x400#12,                   --  1: s10 = layer 4 << 8
-    addi a0 zero 8#12,                        --  2: h = 8
-    addi a1 zero 0#12,                        --  3: startIdx = 0
-    call (rel21 (IDX_ENTRY + 4) IDX_XMSS),    --  4: (a0, a1) = xmssTree(8, 0)
-    sd   zero a0 0x40#12,                     --  5: mem[0x40] = pk.lo
-    sd   zero a1 0x48#12,                     --  6: mem[0x48] = pk.hi
-    addi t0 zero 1#12,                        --  7: HALT
-    addi a0 zero 0#12,                        --  8: exit 0 (success)
-    ecall ]                                   --  9
+    addi a0 zero 8#12,                        --  2: h = 8 (a1 = startIdx = 0 initially)
+    call (rel21 (IDX_ENTRY + 3) IDX_XMSS),    --  3: (a0, a1) = xmssTree(8, 0)
+    sd   zero a0 0x40#12,                     --  4: mem[0x40] = pk.lo
+    sd   zero a1 0x48#12,                     --  5: mem[0x48] = pk.hi
+    addi t0 zero 1#12,                        --  6: HALT
+    addi a0 zero 0#12,                        --  7: exit 0 (success)
+    ecall ]                                   --  8
 
 /-- Recursive XMSS tree (`IDX_XMSS = 10`, 43 instructions).
 Inputs: `a0 = h`, `a1 = startIdx`; invariants: `gp = 0x2000`, `s10 = (treeIdx << 16) | (layer << 8)`.
@@ -110,7 +109,7 @@ def xmssCode : List (BitVec 32) :=
     addi sp sp 48#12,                         -- 41: free frame
     ret ]                                     -- 42
 
-/-- WOTS+C leaf public-key generation (`IDX_WOTS_LEAF = 53`, 85 instructions).
+/-- WOTS+C leaf public-key generation (`IDX_WOTS_LEAF = 52`, 70 instructions).
 Input: `a1 = leafIdx`; invariants: `gp = 0x2000`, `s10 = (treeIdx << 16) | (layer << 8)`.
 Returns `(a0, a1) = leafPk`; preserves `sp, gp, s0..s11`. -/
 def wotsLeafCode : List (BitVec 32) :=
@@ -174,40 +173,25 @@ def wotsLeafCode : List (BitVec 32) :=
     addi s1 s1 1#12,                          -- 52: pairIdx += 1
     j    (rel21 53 8),                        -- 53: loop back to pairLoop (index 8)
     -- pairDone (index 54):
-    -- qWotsPk (tag = 5, 6 blocks = 384 bytes):
+    -- qWotsPk (tag = 5, 6 blocks = 384 bytes), hashed in place at `gp + 0x270`:
+    -- header words at `0x270/0x278`, `WOTS_PK` at `0x280..0x3C0`, zero tail `0x3C0..0x3F0`
+    -- (never written by keygen, so still zero from the initial state).
     ori  t0 s10 5#12,                         -- 54
-    sd   gp t0 0#12,                          -- 55: HASH_IN[0] = w0
-    sd   gp s0 8#12,                          -- 56: HASH_IN[8] = leafIdx
-    addi t1 gp 0x280#12,                      -- 57: src = WOTS_PK
-    addi t2 gp 0x10#12,                       -- 58: dst = HASH_IN + 16
-    addi t3 zero 40#12,                       -- 59: 40 words (320 B)
-    -- cpLoop (index 60):
-    ld   t0 t1 0#12,                          -- 60
-    sd   t2 t0 0#12,                          -- 61
-    addi t1 t1 8#12,                          -- 62
-    addi t2 t2 8#12,                          -- 63
-    addi t3 t3 (BitVec.ofInt 12 (-1)),        -- 64
-    bne  t3 zero (rel13 65 60),               -- 65: loop back to cpLoop (index 60)
-    -- zero tail 48 bytes (6 words: HASH_IN + 336..376 = 0x150..0x178):
-    sd   gp zero 0x150#12,                    -- 66
-    sd   gp zero 0x158#12,                    -- 67
-    sd   gp zero 0x160#12,                    -- 68
-    sd   gp zero 0x168#12,                    -- 69
-    sd   gp zero 0x170#12,                    -- 70
-    sd   gp zero 0x178#12,                    -- 71
-    addi a0 gp 0#12,                          -- 72
-    addi a1 zero 384#12,                      -- 73: len = 384 (6 blocks)
-    addi a2 gp 0x180#12,                      -- 74
-    addi t0 zero 0#12,                        -- 75
-    ecall,                                    -- 76
-    ld   a0 gp 0x180#12,                      -- 77: leafPk.lo
-    ld   a1 gp 0x188#12,                      -- 78: leafPk.hi
-    ld   ra sp 0#12,                          -- 79
-    ld   s0 sp 8#12,                          -- 80
-    ld   s1 sp 16#12,                         -- 81
-    ld   s2 sp 24#12,                         -- 82
-    addi sp sp 32#12,                         -- 83
-    ret ]                                     -- 84
+    sd   gp t0 0x270#12,                      -- 55: HDR[0] = w0
+    sd   gp s0 0x278#12,                      -- 56: HDR[8] = leafIdx
+    addi a0 gp 0x270#12,                      -- 57: src = HDR
+    addi a1 zero 384#12,                      -- 58: len = 384 (6 blocks)
+    addi a2 gp 0x180#12,                      -- 59
+    addi t0 zero 0#12,                        -- 60
+    ecall,                                    -- 61
+    ld   a0 gp 0x180#12,                      -- 62: leafPk.lo
+    ld   a1 gp 0x188#12,                      -- 63: leafPk.hi
+    ld   ra sp 0#12,                          -- 64
+    ld   s0 sp 8#12,                          -- 65
+    ld   s1 sp 16#12,                         -- 66
+    ld   s2 sp 24#12,                         -- 67
+    addi sp sp 32#12,                         -- 68
+    ret ]                                     -- 69
 
 /-- Leaf 63-step WOTS+C chain (`IDX_WOTS_CHAIN = 138`, 30 instructions).
 Inputs: `a0 = leafIdx`, `a1 = chainIdx`, `a2 = node.lo`, `a3 = node.hi`.
@@ -256,12 +240,12 @@ theorem xmssCode_length : xmssCode.length = LEN_XMSS := rfl
 theorem wotsLeafCode_length : wotsLeafCode.length = LEN_WOTS_LEAF := rfl
 theorem wotsChainCode_length : wotsChainCode.length = LEN_WOTS_CHAIN := rfl
 
-theorem keygenCode_length : keygenCode.length = 168 := by
+theorem keygenCode_length : keygenCode.length = 152 := by
   simp only [keygenCode, List.length_append, entryCode_length, xmssCode_length,
     wotsLeafCode_length, wotsChainCode_length]
   rfl
 
-theorem keygenImage_byteSize : keygenImage.byteSize = 672 := by
+theorem keygenImage_byteSize : keygenImage.byteSize = 608 := by
   simp [Image.byteSize, keygenImage, keygenCode_length]
 
 theorem keygenImage_valid : keygenImage.Valid W2_SIZES W2_LAYOUT :=

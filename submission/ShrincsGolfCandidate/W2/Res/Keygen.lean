@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.W2.Ref.KeygenTop
 
 Plug-and-play top-level theorems for `W2/Cert.lean`, wrapping `W2.Ref.KeygenTop`
 into both parametric and `W2_SUBMISSION`-specialized certificates:
-* `keygen_image_valid` (`168` insns = `672 B`, `data = []`)
+* `keygen_image_valid` (`152` insns = `608 B`, `data = []`)
 * `keygen_refines` (`RefinesKeygen`)
 * `keygen_termination` (`cycles < CYCLE_LIMIT` for all oracles and secret keys)
 * `W2_keygen_refines`, `W2_keygen_termination` specialized to `W2_SUBMISSION`

@@ -347,139 +347,6 @@ theorem exec_wotsChain {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx : N
 
 /-! ### Level 2: 40-word copy loop, 10-pair loop, and `procWotsLeafGen` -/
 
-def S_COPY_ITER : Nat := blkLeafPkCopyBody.res.steps + 1
-def C_COPY_ITER : Nat := blkLeafPkCopyBody.res.cycles + 1
-
-theorem steps_wotsLeafCopy :
-    ∀ (n : Nat) (k : Nat) (s : MachineState),
-      n > 0 → k + n = 40 →
-      s.pc = pcAt (IDX_WOTS_LEAF + 60) →
-      s.getReg gp = BitVec.ofNat 64 SCRATCH_BASE →
-      s.getReg t1 = BitVec.ofNat 64 (0x2280 + 8 * k) →
-      s.getReg t2 = BitVec.ofNat 64 (0x2010 + 8 * k) →
-      s.getReg t3 = BitVec.ofNat 64 n →
-      ∃ s' : MachineState,
-        Steps keygenImage s (n * S_COPY_ITER) (n * C_COPY_ITER) s' ∧
-        s'.pc = pcAt (IDX_WOTS_LEAF + 66) ∧
-        CalleeSavedEq s s' ∧
-        (∀ a : Word, (a.toNat < 0x2010 + 8 * k ∨ 0x2010 + 8 * (k + n) ≤ a.toNat) →
-          s'.getMem a = s.getMem a) ∧
-        (∀ j : Nat, j < n →
-          s'.getMem (BitVec.ofNat 64 (0x2010 + 8 * (k + j))) =
-            s.getMem (BitVec.ofNat 64 (0x2280 + 8 * (k + j))))
-  | 0, _, _, hn, _, _, _, _, _, _ => by omega
-  | 1, k, s, _, hkn, hpc, hgp, ht1, ht2, ht3 => by
-    have hobl : ∀ o ∈ blkLeafPkCopyBody.res.st.obl, o.holds s := by
-      intro o ho
-      simp only [blkLeafPkCopyBody.res, List.mem_cons, List.not_mem_nil, or_false] at ho
-      rcases ho with rfl | rfl
-      · change accessValid (s.getReg t2 + 0#64) 8 = true
-        rw [BitVec.add_zero, ht2]
-        exact accessValid_8_of_bounds (by simp only [BitVec.toNat_ofNat]; omega)
-          (by simp only [BitVec.toNat_ofNat, MEMORY_BYTES]; omega)
-      · change accessValid (s.getReg t1 + 0#64) 8 = true
-        rw [BitVec.add_zero, ht1]
-        exact accessValid_8_of_bounds (by simp only [BitVec.toNat_ofNat]; omega)
-          (by simp only [BitVec.toNat_ofNat, MEMORY_BYTES]; omega)
-    have hblk := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 65)) s 10
-      (pcAt (IDX_WOTS_LEAF + 60)) stGp blkLeafPkCopyBody.res blkLeafPkCopyBody hobl).1
-    rw [stGp_toState_eq s (pcAt (IDX_WOTS_LEAF + 60)) hpc hgp] at hblk
-    set s1 := blkLeafPkCopyBody.res.toState s
-    have ht3_1 : s1.getReg t3 = 0#64 := by change s.getReg t3 + (-1#64) = 0#64; rw [ht3]; decide
-    have hf_bne : fetch keygenImage s1 = some (.base (.BNE t3 zero (rel13 65 60))) :=
-      fetch_keygen (i := IDX_WOTS_LEAF + 65) rfl rfl
-    have hbne : Steps keygenImage s1 1 1 (s1.setPC (pcAt (IDX_WOTS_LEAF + 66))) :=
-      (step_bne_not_taken hf_bne (by rw [ht3_1]; rfl)).of_state_eq rfl
-    set s2 := s1.setPC (pcAt (IDX_WOTS_LEAF + 66))
-    refine ⟨s2, Steps.of_eq (Steps.trans hblk hbne) (by unfold S_COPY_ITER; omega)
-      (by unfold C_COPY_ITER; omega), rfl,
-      ⟨rfl, hgp.symm, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, ?_, ?_⟩
-    · intro a ha
-      change s1.getMem a = s.getMem a
-      refine Result.toState_getMem_frame blkLeafPkCopyBody.res s a ?_
-      intro p hp; simp only [blkLeafPkCopyBody.res, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl; change a ≠ s.getReg t2 + 0#64
-      rw [BitVec.add_zero, ht2]; intro h; subst h; simp only [BitVec.toNat_ofNat] at ha; omega
-    · intro j hj
-      have hj0 : j = 0 := by omega
-      subst hj0
-      change memEval s blkLeafPkCopyBody.res.st.mem _ = _
-      simp only [blkLeafPkCopyBody.res, memEval, Addr.eval, E.eval, BitVec.add_zero, ht2, ht1,
-        Nat.add_zero, ite_true]
-  | n + 2, k, s, _, hkn, hpc, hgp, ht1, ht2, ht3 => by
-    have hobl : ∀ o ∈ blkLeafPkCopyBody.res.st.obl, o.holds s := by
-      intro o ho
-      simp only [blkLeafPkCopyBody.res, List.mem_cons, List.not_mem_nil, or_false] at ho
-      rcases ho with rfl | rfl
-      · change accessValid (s.getReg t2 + 0#64) 8 = true
-        rw [BitVec.add_zero, ht2]
-        exact accessValid_8_of_bounds (by simp only [BitVec.toNat_ofNat]; omega)
-          (by simp only [BitVec.toNat_ofNat, MEMORY_BYTES]; omega)
-      · change accessValid (s.getReg t1 + 0#64) 8 = true
-        rw [BitVec.add_zero, ht1]
-        exact accessValid_8_of_bounds (by simp only [BitVec.toNat_ofNat]; omega)
-          (by simp only [BitVec.toNat_ofNat, MEMORY_BYTES]; omega)
-    have hblk := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 65)) s 10
-      (pcAt (IDX_WOTS_LEAF + 60)) stGp blkLeafPkCopyBody.res blkLeafPkCopyBody hobl).1
-    rw [stGp_toState_eq s (pcAt (IDX_WOTS_LEAF + 60)) hpc hgp] at hblk
-    set s1 := blkLeafPkCopyBody.res.toState s
-    have ht3_1 : s1.getReg t3 = BitVec.ofNat 64 (n + 1) := by
-      change s.getReg t3 + (-1#64) = _; rw [ht3]
-      apply BitVec.eq_of_toNat_eq
-      have hneg : (-1#64 : Word).toNat = 2 ^ 64 - 1 := by decide
-      have h1 : n + 2 < 2 ^ 64 := by omega
-      have h2 : n + 1 < 2 ^ 64 := by omega
-      rw [BitVec.toNat_add, hneg, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
-        Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2]; omega
-    have hne : s1.getReg t3 ≠ 0#64 := by
-      rw [ht3_1]; intro h; have := congrArg BitVec.toNat h; simp at this; omega
-    have hf_bne : fetch keygenImage s1 = some (.base (.BNE t3 zero (rel13 65 60))) :=
-      fetch_keygen (i := IDX_WOTS_LEAF + 65) rfl rfl
-    have hpc_jump : pcAt (IDX_WOTS_LEAF + 65) + signExtend13 (rel13 65 60) = pcAt (IDX_WOTS_LEAF + 60) := by
-      decide
-    have hbne : Steps keygenImage s1 1 1 (s1.setPC (pcAt (IDX_WOTS_LEAF + 60))) :=
-      (step_bne_taken hf_bne hne).of_state_eq (by
-        have hpc1 : s1.pc = pcAt (IDX_WOTS_LEAF + 65) := rfl
-        rw [hpc1, hpc_jump])
-    set s2 := s1.setPC (pcAt (IDX_WOTS_LEAF + 60))
-    have ht1_2 : s2.getReg t1 = BitVec.ofNat 64 (0x2280 + 8 * (k + 1)) := by
-      change s.getReg t1 + 8#64 = _; rw [ht1]
-      apply BitVec.eq_of_toNat_eq; simp [show (8#64 : Word).toNat = 8 from rfl]; omega
-    have ht2_2 : s2.getReg t2 = BitVec.ofNat 64 (0x2010 + 8 * (k + 1)) := by
-      change s.getReg t2 + 8#64 = _; rw [ht2]
-      apply BitVec.eq_of_toNat_eq; simp [show (8#64 : Word).toNat = 8 from rfl]; omega
-    have h1_cs : CalleeSavedEq s s2 :=
-      ⟨rfl, hgp.symm, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    have h2_frame : ∀ a : Word, a ≠ BitVec.ofNat 64 (0x2010 + 8 * k) → s2.getMem a = s.getMem a := by
-      intro a ha
-      change s1.getMem a = s.getMem a
-      refine Result.toState_getMem_frame blkLeafPkCopyBody.res s a ?_
-      intro p hp; simp only [blkLeafPkCopyBody.res, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl; change a ≠ s.getReg t2 + 0#64
-      rw [BitVec.add_zero, ht2]; exact ha
-    have h2_write : s2.getMem (BitVec.ofNat 64 (0x2010 + 8 * k)) =
-        s.getMem (BitVec.ofNat 64 (0x2280 + 8 * k)) := by
-      change memEval s blkLeafPkCopyBody.res.st.mem _ = _
-      simp only [blkLeafPkCopyBody.res, memEval, Addr.eval, E.eval, BitVec.add_zero, ht2, ht1, ite_true]
-    obtain ⟨s', htail, hpc', hcs', hfr', hcp'⟩ :=
-      steps_wotsLeafCopy (n + 1) (k + 1) s2 (by omega) (by omega) rfl rfl ht1_2 ht2_2 ht3_1
-    refine ⟨s', Steps.of_eq (Steps.trans (Steps.trans hblk hbne) htail)
-      (by unfold S_COPY_ITER; ring) (by unfold C_COPY_ITER; ring),
-      hpc', calleeSaved_trans h1_cs hcs', ?_, ?_⟩
-    · intro a ha
-      have hne0 : a ≠ BitVec.ofNat 64 (0x2010 + 8 * k) := by
-        intro h; subst h; simp only [BitVec.toNat_ofNat] at ha; omega
-      rw [hfr' a (by omega), h2_frame a hne0]
-    · intro j hj
-      cases j with
-      | zero =>
-        rw [Nat.add_zero, hfr' _ (by simp only [BitVec.toNat_ofNat]; omega), h2_write]
-      | succ j' =>
-        have hidx : k + (j' + 1) = (k + 1) + j' := by omega
-        rw [hidx, hcp' j' (by omega)]
-        apply h2_frame
-        intro h; have := congrArg BitVec.toNat h; simp only [BitVec.toNat_ofNat] at this; omega
-
 def WotsPkMem (pks : Fin 20 → Bytes 16) (limit : Nat) (s : MachineState) : Prop :=
   ∀ j : Fin 20, j.val < limit →
     s.getMem (BitVec.ofNat 64 (ADDR_WOTS_PK + 16 * j.val)) = lo64 (pks j) ∧
@@ -492,11 +359,9 @@ def C_LEAF_PAIR : Nat :=
   1 + blkLeafPairPreHash.res.cycles + ORACLE_QUERY_RISCV_CYCLES + blkLeafPairMid0.res.cycles + C_CHAIN +
   blkLeafPairMid1.res.cycles + C_CHAIN + blkLeafPairEnd.res.cycles
 def S_LEAF_FINISH : Nat :=
-  1 + blkLeafPkSetup.res.steps + 40 * S_COPY_ITER + blkLeafPkTail.res.steps + 1 +
-  blkLeafPkPostHash.res.steps + 1
+  1 + blkLeafPkPre.res.steps + 1 + blkLeafPkPostHash.res.steps + 1
 def C_LEAF_FINISH : Nat :=
-  1 + blkLeafPkSetup.res.cycles + 40 * C_COPY_ITER + blkLeafPkTail.res.cycles +
-  6 * ORACLE_QUERY_RISCV_CYCLES + blkLeafPkPostHash.res.cycles + 1
+  1 + blkLeafPkPre.res.cycles + 6 * ORACLE_QUERY_RISCV_CYCLES + blkLeafPkPostHash.res.cycles + 1
 def S_LEAF : Nat := blkLeafEnter.res.steps + WOTS_PAIRS * S_LEAF_PAIR + S_LEAF_FINISH
 def C_LEAF : Nat := blkLeafEnter.res.cycles + WOTS_PAIRS * C_LEAF_PAIR + C_LEAF_FINISH
 
@@ -880,6 +745,7 @@ theorem exec_wotsLeafGen {α : Type} (layer : Fin 5) (treeIdx leafIdx : Nat) (sk
     (hsp_al : (s.getReg sp).toNat % 16 = 0)
     (hra : (s.getReg ra).toNat % 2 = 0)
     (hsk : SkLoaded sk s)
+    (hpad : PadZero s)
     (hcont : ∀ (pk : Bytes 16) (s' : MachineState),
       s'.pc = s.getReg ra →
       s'.getReg a0 = lo64 pk →
@@ -939,7 +805,7 @@ theorem exec_wotsLeafGen {α : Type} (layer : Fin 5) (treeIdx leafIdx : Nat) (sk
       _ = _ := by rw [hf]
   rw [hspec, bind_assoc]
   have hfuel : fuel + S_LEAF =
-      ((fuel + (blkLeafPkSetup.res.steps + 40 * S_COPY_ITER + blkLeafPkTail.res.steps + 1 +
+      ((fuel + (blkLeafPkPre.res.steps + 1 +
         blkLeafPkPostHash.res.steps + 1)) + WOTS_PAIRS * S_LEAF_PAIR + 1) + blkLeafEnter.res.steps := by
     unfold S_LEAF S_LEAF_FINISH; ring
   rw [hfuel, map_execute_steps hblkE _ k]
@@ -949,38 +815,25 @@ theorem exec_wotsLeafGen {α : Type} (layer : Fin 5) (treeIdx leafIdx : Nat) (sk
       have h2_gp : st2.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := h2_regs.2.1
       have h2_s0 : st2.getReg s0 = BitVec.ofNat 64 leafIdx := h2_regs.2.2.1
       have h2_s10 : st2.getReg s10 = w0Base layer treeIdx := h2_regs.2.2.2.2.2.2.2.2.2.2.1.trans hs10
-      have hblkSetup := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 60)) st2 15
-        (pcAt (IDX_WOTS_LEAF + 54)) stGp blkLeafPkSetup.res blkLeafPkSetup (by intro _ h; cases h)).1
-      rw [stGp_toState_eq st2 (pcAt (IDX_WOTS_LEAF + 54)) h2_pc h2_gp] at hblkSetup
-      set st3 := blkLeafPkSetup.res.toState st2
-      have h3_frame : ∀ a : Word, (a.toNat < 0x2000 ∨ 0x2010 ≤ a.toNat) → st3.getMem a = st2.getMem a := by
+      have hblkPre := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 61)) st2 15
+        (pcAt (IDX_WOTS_LEAF + 54)) stGp blkLeafPkPre.res blkLeafPkPre (by intro _ h; cases h)).1
+      rw [stGp_toState_eq st2 (pcAt (IDX_WOTS_LEAF + 54)) h2_pc h2_gp] at hblkPre
+      set st5 := blkLeafPkPre.res.toState st2
+      have h5_frame : ∀ a : Word, (a.toNat < 0x2270 ∨ 0x2280 ≤ a.toNat) → st5.getMem a = st2.getMem a := by
         intro a ha
-        refine Result.toState_getMem_frame blkLeafPkSetup.res st2 a ?_
-        intro p hp; simp only [blkLeafPkSetup.res, List.mem_cons, List.not_mem_nil, or_false] at hp
+        refine Result.toState_getMem_frame blkLeafPkPre.res st2 a ?_
+        intro p hp; simp only [blkLeafPkPre.res, List.mem_cons, List.not_mem_nil, or_false] at hp
         rcases hp with rfl | rfl <;> · intro heq; dsimp only [Addr.eval] at heq; subst heq; exact absurd ha (by decide)
-      obtain ⟨st4, hcopy, h4_pc, h4_cs, h4_fr, h4_cp⟩ :=
-        steps_wotsLeafCopy 40 0 st3 (by omega) rfl rfl rfl rfl rfl rfl
-      have hblkTail := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 76)) st4 20
-        (pcAt (IDX_WOTS_LEAF + 66)) stGp blkLeafPkTail.res blkLeafPkTail (by intro _ h; cases h)).1
-      rw [stGp_toState_eq st4 (pcAt (IDX_WOTS_LEAF + 66)) h4_pc h4_cs.2.1] at hblkTail
-      set st5 := blkLeafPkTail.res.toState st4
-      have h5_frame : ∀ a : Word, (a.toNat < 0x2150 ∨ 0x2180 ≤ a.toNat) → st5.getMem a = st4.getMem a := by
-        intro a ha
-        refine Result.toState_getMem_frame blkLeafPkTail.res st4 a ?_
-        intro p hp; simp only [blkLeafPkTail.res, List.mem_cons, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
-        · intro heq; dsimp only [Addr.eval] at heq; subst heq; exact absurd ha (by decide)
-      have hsteps_pre := Steps.trans (Steps.trans hblkSetup hcopy) hblkTail
       have hf_ec : fetch keygenImage st5 = some (.base .ECALL) :=
-        fetch_keygen (i := IDX_WOTS_LEAF + 76) rfl rfl
+        fetch_keygen (i := IDX_WOTS_LEAF + 61) rfl rfl
       have ht0_0 : st5.getReg .x5 = 0 := rfl
       have hv : hashArgumentsValid st5 = true := by
-        simp only [hashArgumentsValid, show st5.getReg .x10 = 0x2000#64 from rfl,
+        simp only [hashArgumentsValid, show st5.getReg .x10 = 0x2270#64 from rfl,
           show st5.getReg .x11 = 384#64 from rfl, show st5.getReg .x12 = 0x2180#64 from rfl]; decide
       have hq_eq : hashInput st5 = qWotsPk (layerByte layer) (addr48 treeIdx) (addr16 leafIdx) pks := by
-        have h10 : (st5.getReg .x10).toNat % 8 = 0 := by rw [show st5.getReg .x10 = 0x2000#64 from rfl]; decide
+        have h10 : (st5.getReg .x10).toNat % 8 = 0 := by rw [show st5.getReg .x10 = 0x2270#64 from rfl]; decide
         rw [hashInput_eq_words st5 5 rfl (by decide) h10]
-        have hsrc : st5.getReg .x10 = 0x2000#64 := rfl
+        have hsrc : st5.getReg .x10 = 0x2270#64 := rfl
         rw [hsrc]
         let ws : List Word :=
           [ hdrW0 TAG_WOTSPK (layerByte layer) (addr48 treeIdx),
@@ -988,32 +841,29 @@ theorem exec_wotsLeafGen {α : Type} (layer : Fin 5) (treeIdx leafIdx : Nat) (sk
           ((List.finRange 20).flatMap fun i => [lo64 (pks i), hi64 (pks i)]) ++
           List.replicate 6 0#64
         have hlen : ws.length = 48 := by simp [ws, List.length_flatMap]
-        have hrw : st5.readWords 0x2000#64 48 = ws := by
+        have hrw : st5.readWords 0x2270#64 48 = ws := by
           rw [← hlen]
-          apply readWords_eq_of_getElem st5 ws 0x2000#64
+          apply readWords_eq_of_getElem st5 ws 0x2270#64
           intro i hi
           have hi48 : i < 48 := by omega
+          have haddrN : (0x2270#64 + BitVec.ofNat 64 (8 * i) : Word).toNat = 0x2270 + 8 * i := by
+            simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
           by_cases h0 : i = 0
           · subst h0
             have hws0 : ws[0]'(by omega) = hdrW0 TAG_WOTSPK (layerByte layer) (addr48 treeIdx) := rfl
-            rw [hws0]
-            rw [show (0x2000#64 + BitVec.ofNat 64 (8 * 0) : Word) = 0x2000#64 by decide,
-              h5_frame _ (by decide), h4_fr _ (by decide)]
+            rw [hws0, show (0x2270#64 + BitVec.ofNat 64 (8 * 0) : Word) = 0x2270#64 by decide]
             change (st2.getReg s10 ||| 5#64) = _; rw [h2_s10]; exact w0Base_or_tag layer treeIdx TAG_WOTSPK
           · by_cases h1 : i = 1
             · subst h1
               have hws1 : ws[1]'(by omega) = hdrW1 (addr16 leafIdx) 0 0 0 := rfl
-              rw [hws1]
-              rw [show (0x2000#64 + BitVec.ofNat 64 (8 * 1) : Word) = 0x2008#64 by decide,
-                h5_frame _ (by decide), h4_fr _ (by decide)]
+              rw [hws1, show (0x2270#64 + BitVec.ofNat 64 (8 * 1) : Word) = 0x2278#64 by decide]
               change st2.getReg s0 = _; rw [h2_s0]; exact w1_1_eq leafIdx hleaf
             · by_cases hmid : i < 42
               · have hj_lt : i - 2 < 40 := by omega
-                have haddr : (0x2000#64 + BitVec.ofNat 64 (8 * i) : Word) =
-                    BitVec.ofNat 64 (0x2010 + 8 * (0 + (i - 2))) := by
+                have haddr : (0x2270#64 + BitVec.ofNat 64 (8 * i) : Word) =
+                    BitVec.ofNat 64 (0x2280 + 8 * (0 + (i - 2))) := by
                   apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-                rw [haddr, h5_frame _ (by simp only [BitVec.toNat_ofNat]; omega),
-                  h4_cp (i - 2) hj_lt, h3_frame _ (by simp only [BitVec.toNat_ofNat]; omega)]
+                rw [haddr, h5_frame _ (by simp only [BitVec.toNat_ofNat]; omega)]
                 have hflat_len : ((List.finRange 20).flatMap fun m => [lo64 (pks m), hi64 (pks m)]).length = 40 := by
                   simp [List.length_flatMap]
                 refine Eq.trans ?_ (getElem_append3_mid
@@ -1061,21 +911,20 @@ theorem exec_wotsLeafGen {α : Type} (layer : Fin 5) (treeIdx leafIdx : Nat) (sk
                     ((List.finRange 20).flatMap fun m => [lo64 (pks m), hi64 (pks m)])
                     (List.replicate 6 0#64) i (by simp [hflat_len]; omega) hi, List.getElem_replicate]
                 refine Eq.trans ?_ hget_ws.symm
-                have hi_cases : i = 42 ∨ i = 43 ∨ i = 44 ∨ i = 45 ∨ i = 46 ∨ i = 47 := by omega
-                rcases hi_cases with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+                rw [h5_frame _ (by rw [haddrN]; omega), h2_mem _ (by rw [haddrN]; omega),
+                  h1_frame _ ⟨Or.inr (by rw [haddrN]; omega), Or.inl (by rw [haddrN]; omega)⟩]
+                exact hpad _ (by rw [haddrN]; omega) (by rw [haddrN]; omega)
         rw [hrw]
         exact queryOfWords_qWotsPk (layerByte layer) (addr48 treeIdx) (addr16 leafIdx) pks
       have hfuel_fin :
-          fuel + (blkLeafPkSetup.res.steps + 40 * S_COPY_ITER + blkLeafPkTail.res.steps + 1 +
-            blkLeafPkPostHash.res.steps + 1) =
-          ((fuel + blkLeafPkPostHash.res.steps + 1) + 1) +
-            (blkLeafPkSetup.res.steps + 40 * S_COPY_ITER + blkLeafPkTail.res.steps) := by ring
-      rw [hfuel_fin, map_execute_steps hsteps_pre, map_execute_hash _ hf_ec ht0_0 hv, hq_eq, blocks_qWotsPk]
+          fuel + (blkLeafPkPre.res.steps + 1 + blkLeafPkPostHash.res.steps + 1) =
+          ((fuel + blkLeafPkPostHash.res.steps + 1) + 1) + blkLeafPkPre.res.steps := by ring
+      rw [hfuel_fin, map_execute_steps hblkPre, map_execute_hash _ hf_ec ht0_0 hv, hq_eq, blocks_qWotsPk]
       conv_rhs => simp only [hashWotsPk, map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
       refine bind_congr fun pkAns => ?_
       set st6 := writeHash st5 pkAns
       have hwh := getMem_writeHash_2180 st5 pkAns rfl
-      have h6_sp_eq : st6.getReg sp = st1.getReg sp := h4_cs.1.trans h2_sp
+      have h6_sp_eq : st6.getReg sp = st1.getReg sp := h2_sp
       have h6_sp_off : ∀ (m : Nat), m < 32 → m % 8 = 0 →
           let a := st6.getReg sp + BitVec.ofNat 64 m
           a = s.getReg sp + BitVec.ofInt 64 (-((32 - m : Nat) : Int)) ∧ accessValid a 8 = true := by
@@ -1096,14 +945,14 @@ theorem exec_wotsLeafGen {α : Type} (layer : Fin 5) (treeIdx leafIdx : Nat) (sk
         · exact (h6_sp_off 16 (by omega) (by omega)).2
         · exact (h6_sp_off 8 (by omega) (by omega)).2
         · exact (h6_sp_off 0 (by omega) (by omega)).2
-      have hblkPost := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 84)) st6 20
-        (pcAt (IDX_WOTS_LEAF + 77)) stGp blkLeafPkPostHash.res blkLeafPkPostHash hoblP).1
-      rw [stGp_toState_eq st6 (pcAt (IDX_WOTS_LEAF + 77)) rfl rfl] at hblkPost
+      have hblkPost := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 69)) st6 20
+        (pcAt (IDX_WOTS_LEAF + 62)) stGp blkLeafPkPostHash.res blkLeafPkPostHash hoblP).1
+      rw [stGp_toState_eq st6 (pcAt (IDX_WOTS_LEAF + 62)) rfl rfl] at hblkPost
       set st7 := blkLeafPkPostHash.res.toState st6
       have h6_stack_eq : ∀ (a : Word), 0xF00000 ≤ a.toNat → st6.getMem a = st1.getMem a := by
         intro a ha
         rw [getMem_writeHash_2180_frame st5 pkAns a rfl (by omega),
-          h5_frame a (by omega), h4_fr a (by omega), h3_frame a (by omega), h2_mem a (by omega)]
+          h5_frame a (by omega), h2_mem a (by omega)]
       have h7_ra : st7.getReg ra = s.getReg ra := by
         change st6.getMem (st6.getReg sp) = _
         rw [← BitVec.add_zero (st6.getReg sp), show (0#64 : Word) = BitVec.ofNat 64 0 from rfl,
@@ -1147,7 +996,7 @@ theorem exec_wotsLeafGen {α : Type} (layer : Fin 5) (treeIdx leafIdx : Nat) (sk
       have h7_a1 : st7.getReg a1 = hi64 (trunc128 pkAns) := by
         change st6.getMem 0x2188#64 = _; rw [hi64_trunc128]; exact hwh.2.1
       have hf_ret : fetch keygenImage st7 = some (.base (.JALR zero ra 0#12)) :=
-        fetch_keygen (i := IDX_WOTS_LEAF + 84) rfl rfl
+        fetch_keygen (i := IDX_WOTS_LEAF + 69) rfl rfl
       have hret : Steps keygenImage st7 1 1 (st7.setPC (s.getReg ra)) :=
         (step_jalr hf_ret).of_state_eq (by simp only [setReg_zero, h7_ra, mask_even_ra _ hra])
       have hpost := Steps.trans hblkPost hret
@@ -1155,26 +1004,25 @@ theorem exec_wotsLeafGen {α : Type} (layer : Fin 5) (treeIdx leafIdx : Nat) (sk
         map_execute_steps hpost fuel]
       have h7_cs : CalleeSavedEq s (st7.setPC (s.getReg ra)) :=
         ⟨h7_sp, hgp.symm, h7_s0, h7_s1, h7_s2,
-         h4_cs.2.2.2.2.2.1.trans h2_regs.2.2.2.1,
-         h4_cs.2.2.2.2.2.2.1.trans h2_regs.2.2.2.2.1,
-         h4_cs.2.2.2.2.2.2.2.1.trans h2_regs.2.2.2.2.2.1,
-         h4_cs.2.2.2.2.2.2.2.2.1.trans h2_regs.2.2.2.2.2.2.1,
-         h4_cs.2.2.2.2.2.2.2.2.2.1.trans h2_regs.2.2.2.2.2.2.2.1,
-         h4_cs.2.2.2.2.2.2.2.2.2.2.1.trans h2_regs.2.2.2.2.2.2.2.2.1,
-         h4_cs.2.2.2.2.2.2.2.2.2.2.2.1.trans h2_regs.2.2.2.2.2.2.2.2.2.1,
-         h4_cs.2.2.2.2.2.2.2.2.2.2.2.2.1.trans h2_regs.2.2.2.2.2.2.2.2.2.2.1,
-         h4_cs.2.2.2.2.2.2.2.2.2.2.2.2.2.trans h2_regs.2.2.2.2.2.2.2.2.2.2.2⟩
+         h2_regs.2.2.2.1,
+         h2_regs.2.2.2.2.1,
+         h2_regs.2.2.2.2.2.1,
+         h2_regs.2.2.2.2.2.2.1,
+         h2_regs.2.2.2.2.2.2.2.1,
+         h2_regs.2.2.2.2.2.2.2.2.1,
+         h2_regs.2.2.2.2.2.2.2.2.2.1,
+         h2_regs.2.2.2.2.2.2.2.2.2.2.1,
+         h2_regs.2.2.2.2.2.2.2.2.2.2.2⟩
       have h7_mem : ∀ a : Word, OutsideScratchAndBelow (s.getReg sp).toNat a →
           (st7.setPC (s.getReg ra)).getMem a = s.getMem a := by
         intro a ha; unfold OutsideScratchAndBelow at ha
         change st6.getMem a = s.getMem a
         rw [getMem_writeHash_2180_frame st5 pkAns a rfl (by omega),
-          h5_frame a (by omega), h4_fr a (by omega), h3_frame a (by omega),
-          h2_mem a (by omega), h1_frame a ha]
+          h5_frame a (by omega), h2_mem a (by omega), h1_frame a ha]
       have hch : (fun r : Execution =>
           k (((((r.charge (blkLeafPkPostHash.res.cycles + 1) 0).charge
             (ORACLE_QUERY_RISCV_CYCLES * 6) 6).charge
-            (blkLeafPkSetup.res.cycles + 40 * C_COPY_ITER + blkLeafPkTail.res.cycles) 0).charge
+            blkLeafPkPre.res.cycles 0).charge
             (WOTS_PAIRS * C_LEAF_PAIR + 1) (WOTS_PAIRS * (1 + 2 * WOTS_MAX_STEP))).charge
             blkLeafEnter.res.cycles 0)) =
           (fun r : Execution => k (r.charge C_LEAF WOTS_LEAF_COMPRESSIONS)) := by
@@ -1293,6 +1141,7 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
       (s.getReg sp).toNat % 16 = 0 →
       (s.getReg ra).toNat % 2 = 0 →
       SkLoaded sk s →
+      PadZero s →
       (∀ (root : Bytes 16) (s' : MachineState),
         s'.pc = s.getReg ra →
         s'.getReg a0 = lo64 root →
@@ -1303,7 +1152,7 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
           Riscv.execute keygenImage fuel s' = cont root) →
       k <$> Riscv.execute keygenImage (fuel + S_XMSS h) s =
         (xmssTreeRoot layer treeIdx sk h startIdx >>= cont)
-  | 0, startIdx, s, fuel, k, cont, _, hst, hpc, hgp, hs10, ha0, ha1, hsp_lo, hsp_hi, hsp_al, hra, hsk, hcont => by
+  | 0, startIdx, s, fuel, k, cont, _, hst, hpc, hgp, hs10, ha0, ha1, hsp_lo, hsp_hi, hsp_al, hra, hsk, hpad, hcont => by
     have hf_bne : fetch keygenImage s = some (.base (.BNE a0 zero 8#13)) :=
       fetch_keygen (i := IDX_XMSS) hpc rfl
     have hbne : Steps keygenImage s 1 1 (s.setPC (pcAt (IDX_XMSS + 1))) :=
@@ -1319,12 +1168,12 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
     set st2 := st1.setPC PC_WOTS_LEAF
     rw [show fuel + S_XMSS 0 = (fuel + S_LEAF) + 2 by unfold S_XMSS; omega, map_execute_steps hpre _ k]
     exact exec_wotsLeafGen layer treeIdx startIdx sk (by omega) st2 fuel _ cont rfl hgp hs10 ha1
-      (by change 0xF00000 + 32 ≤ (s.getReg sp).toNat; omega) hsp_hi hsp_al hra hsk (fun pk s' hpc' ha0' ha1' hcs' hmem' => by
+      (by change 0xF00000 + 32 ≤ (s.getReg sp).toNat; omega) hsp_hi hsp_al hra hsk hpad (fun pk s' hpc' ha0' ha1' hcs' hmem' => by
         have hch : (fun r : Execution => k ((r.charge C_LEAF WOTS_LEAF_COMPRESSIONS).charge 2 0)) =
             (fun r : Execution => k (r.charge (C_XMSS 0) (xmssTreeCompressions 0))) := by
           funext r; simp only [charge_charge]; congr 2
         simpa only [hch] using hcont pk s' hpc' ha0' ha1' hcs' hmem')
-  | h + 1, startIdx, s, fuel, k, cont, hh, hst, hpc, hgp, hs10, ha0, ha1, hsp_lo, hsp_hi, hsp_al, hra, hsk, hcont => by
+  | h + 1, startIdx, s, fuel, k, cont, hh, hst, hpc, hgp, hs10, ha0, ha1, hsp_lo, hsp_hi, hsp_al, hra, hsk, hpad, hcont => by
     have hsp_off : ∀ (m : Nat), m ≤ 48 → m % 8 = 0 → m > 0 →
         let a := s.getReg sp + BitVec.ofInt 64 (-(m : Int))
         a.toNat = (s.getReg sp).toNat - m ∧ accessValid a 8 = true := by
@@ -1387,6 +1236,7 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
       (by omega) (by have := Nat.one_le_two_pow (n := h); rw [hpow2] at hst; omega) rfl rfl hs10 h2_a0 ha1
       (by rw [h2_sp_nat]; omega) (by rw [h2_sp_nat]; omega) (by rw [h2_sp_nat]; omega)
       (by change (pcAt (IDX_XMSS + 10)).toNat % 2 = 0; decide) h2_sk
+      (PadZero.of_frame (by omega) h2_frame hpad)
       (fun leftRoot st3 h3_pc h3_a0 h3_a1 h3_cs h3_mem => by
         have h3_sp_eq : st3.getReg sp = s.getReg sp + BitVec.ofInt 64 (-48) := h3_cs.1
         have h3_sp_nat : (st3.getReg sp).toNat = (s.getReg sp).toNat - 48 := by rw [h3_cs.1]; exact h2_sp_nat
@@ -1458,12 +1308,24 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
               h2_frame a ⟨Or.inl (by omega), Or.inl (by omega)⟩]
           exact ⟨(hne 0x20#64 (by decide)).trans hsk.1, (hne 0x28#64 (by decide)).trans hsk.2.1,
                  (hne 0x30#64 (by decide)).trans hsk.2.2.1, (hne 0x38#64 (by decide)).trans hsk.2.2.2⟩
+        have h4_pad : PadZero st4 := by
+          intro a ha1' ha2'
+          have hne24 : a ≠ st3.getReg sp + 24#64 := by
+            intro h0; have := congrArg BitVec.toNat h0
+            rw [(h3_sp_off 24 (by omega) (by omega)).1, (hsp_off 24 (by omega) (by omega) (by omega)).1] at this; omega
+          have hne32 : a ≠ st3.getReg sp + 32#64 := by
+            intro h0; have := congrArg BitVec.toNat h0
+            rw [(h3_sp_off 32 (by omega) (by omega)).1, (hsp_off 16 (by omega) (by omega) (by omega)).1] at this; omega
+          rw [h4_frame_mid a hne24 hne32,
+            h3_mem a ⟨Or.inr ha1', Or.inl (by omega)⟩,
+            h2_frame a ⟨Or.inr ha1', Or.inl (by omega)⟩]
+          exact hpad a ha1' ha2'
         exact exec_xmssTree layer treeIdx sk h (startIdx + 2 ^ h) st4 _ _ _
           (by omega) (by omega) rfl rfl h3_s10 h4_a0 h4_a1
           (by rw [show st4.getReg sp = st3.getReg sp from rfl, h3_sp_nat]; omega)
           (by rw [show st4.getReg sp = st3.getReg sp from rfl, h3_sp_nat]; omega)
           (by rw [show st4.getReg sp = st3.getReg sp from rfl, h3_sp_nat]; omega)
-          (by change (pcAt (IDX_XMSS + 17)).toNat % 2 = 0; decide) h4_sk (fun rightRoot st5 h5_pc h5_a0 h5_a1 h5_cs h5_mem => by
+          (by change (pcAt (IDX_XMSS + 17)).toNat % 2 = 0; decide) h4_sk h4_pad (fun rightRoot st5 h5_pc h5_a0 h5_a1 h5_cs h5_mem => by
             have h5_sp_eq : st5.getReg sp = st3.getReg sp := h5_cs.1
             have h5_gp : st5.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := h5_cs.2.1
             have h5_s0 : st5.getReg s0 = BitVec.ofNat 64 (h + 1) := h5_cs.2.2.1.trans h3_s0
@@ -1767,6 +1629,45 @@ theorem initialState_skLoaded (sub : Submission) (hl : sub.layout = W2_LAYOUT)
     exact hgb.symm
   exact ⟨hword 0 (by omega), hword 1 (by omega), hword 2 (by omega), hword 3 (by omega)⟩
 
+theorem getMem_writeBytesAsWords_far : ∀ (n : Nat) (s : MachineState) (base : Word)
+    (bs : List (BitVec 8)) (a : Word), bs.length = n → base.toNat + bs.length + 8 ≤ a.toNat →
+    (s.writeBytesAsWords base bs).getMem a = s.getMem a := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro s base bs a hlen hfar
+    match bs with
+    | [] => simp [MachineState.writeBytesAsWords]
+    | b :: rest =>
+      rw [MachineState.writeBytesAsWords]
+      have hne : a ≠ base := by
+        intro h; rw [h] at hfar; omega
+      have hset : ∀ v : Word, (s.setMem base v).getMem a = s.getMem a := by
+        intro v; simp [MachineState.getMem, MachineState.setMem, hne]
+      by_cases hd : (b :: rest).drop 8 = []
+      · rw [hd]; simp only [MachineState.writeBytesAsWords]; exact hset _
+      · have hlen8 : 8 < (b :: rest).length := by
+          by_contra hc; apply hd; exact List.drop_eq_nil_of_le (by omega)
+        have hlt : a.toNat < 2 ^ 64 := a.isLt
+        have hb8 : (base + 8).toNat = base.toNat + 8 := by
+          have h8 : (8 : Word).toNat = 8 := rfl
+          rw [BitVec.toNat_add, h8]; omega
+        rw [ih ((b :: rest).drop 8).length (by simp at hlen ⊢; omega) _ _ _ _ rfl
+          (by rw [hb8]; simp only [List.length_drop] at hfar ⊢; omega)]
+        exact hset _
+
+theorem initialState_padZero (sub : Submission) (hl : sub.layout = W2_LAYOUT)
+    (himg : sub.image .keygen = keygenImage) (sk : SecretKey) :
+    PadZero (initialState sub .keygen sk) := by
+  intro a h1 h2
+  unfold initialState inputBuffers
+  rw [himg, hl]
+  change (((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) []).writeBytesAsWords
+    (BitVec.ofNat 64 0x20) (ShrincsGolf.bytes sk)).setReg .x2 _).getMem a = _
+  have hsr : ∀ (t : MachineState) (v : Word), (t.setReg .x2 v).getMem a = t.getMem a := fun _ _ => rfl
+  rw [hsr, getMem_writeBytesAsWords_far _ _ _ _ _ rfl (by simp [ShrincsGolf.bytes]; omega)]
+  simp only [MachineState.writeBytesAsWords]; rfl
+
 private theorem blkEntry_getMem (s : MachineState) (a : Word) : (blkEntry.res.toState s).getMem a = s.getMem a := rfl
 
 private theorem blkEntry_regs (s : MachineState) :
@@ -1776,14 +1677,32 @@ private theorem blkEntry_regs (s : MachineState) :
     (blkEntry.res.toState s).getReg s10 = w0Base (4 : Fin 5) 0 ∧
     (blkEntry.res.toState s).getReg a0 = BitVec.ofNat 64 8 ∧
     (blkEntry.res.toState s).getReg a1 = BitVec.ofNat 64 0 ∧
-    (blkEntry.res.toState s).getReg ra = pcAt 5 :=
+    (blkEntry.res.toState s).getReg ra = pcAt 4 :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem blkExit_regs (s : MachineState) :
-    (blkExit.res.toState s).pc = pcAt 9 ∧
+    (blkExit.res.toState s).pc = pcAt 8 ∧
     (blkExit.res.toState s).getReg t0 = 1#64 ∧
     (blkExit.res.toState s).getReg a0 = 0#64 :=
   ⟨rfl, rfl, rfl⟩
+
+theorem regs_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec 8)) :
+    (s.writeBytesAsWords base bs).regs = s.regs := by
+  induction h : bs.length using Nat.strong_induction_on generalizing s base bs with
+  | _ n ih =>
+    match bs with
+    | [] => simp [MachineState.writeBytesAsWords]
+    | b :: rest =>
+      rw [MachineState.writeBytesAsWords]
+      rw [ih _ (by simp at h ⊢; omega) _ _ _ rfl]
+      rfl
+
+theorem regs_foldl_writeBytesAsWords (s : MachineState) (l : List (Nat × List (BitVec 8))) :
+    (l.foldl (fun state (od : Nat × List (BitVec 8)) =>
+      state.writeBytesAsWords (BitVec.ofNat 64 od.1) od.2) s).regs = s.regs := by
+  induction l generalizing s with
+  | nil => rfl
+  | cons x xs ih => rw [List.foldl_cons, ih, regs_writeBytesAsWords]
 
 theorem keygen_run_eq (sub : Submission) (hl : sub.layout = W2_LAYOUT)
     (himg : sub.image .keygen = keygenImage) (sk : SecretKey) :
@@ -1795,9 +1714,14 @@ theorem keygen_run_eq (sub : Submission) (hl : sub.layout = W2_LAYOUT)
     unfold st0 initialState inputBuffers; rw [himg, hl]; simp [PC_ENTRY, Riscv.initialMachine]; rfl
   have h0_sp : st0.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := by
     unfold st0 initialState; rw [himg]; simp only [sp, dataBase_of_data_nil keygenImage rfl]; rfl
-  have hblkE := (pathRun_sound cfgNA keygenImage PC_XMSS st0 10 PC_ENTRY stEntry
+  have h0_a1 : st0.getReg a1 = 0#64 := by
+    unfold st0 initialState
+    simp only [MachineState.getReg, MachineState.setReg]
+    simp only [regs_foldl_writeBytesAsWords, regs_writeBytesAsWords]
+    rfl
+  have hblkE := (pathRun_sound cfgNA keygenImage PC_XMSS st0 10 PC_ENTRY stKgEntry
     blkEntry.res blkEntry (by intro _ h; cases h)).1
-  rw [stEntry_toState_eq st0 h0_pc h0_sp] at hblkE
+  rw [stKgEntry_toState_eq st0 h0_pc h0_sp h0_a1] at hblkE
   set st1 := blkEntry.res.toState st0
   have h1_regs := blkEntry_regs st0
   have h1_sp : st1.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := h1_regs.2.1
@@ -1827,14 +1751,15 @@ theorem keygen_run_eq (sub : Submission) (hl : sub.layout = W2_LAYOUT)
     (by rw [h1_sp]; decide)
     (by rw [h1_sp]; decide)
     (by rw [h1_regs.2.2.2.2.2.2]; decide) h1_sk
+    (fun a ha1 ha2 => (h1_mem a).trans (initialState_padZero sub hl himg sk a ha1 ha2))
     (fun pk st2 h2_pc h2_a0 h2_a1 h2_cs _ => by
       have h2_gp : st2.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := h2_cs.2.1.trans h1_regs.2.2.1
-      have hblkX := (pathRun_sound cfgNA keygenImage (pcAt 9) st2 10 (pcAt 5) stGp
+      have hblkX := (pathRun_sound cfgNA keygenImage (pcAt 8) st2 10 (pcAt 4) stGp
         blkExit.res blkExit (by intro _ h; cases h)).1
-      rw [stGp_toState_eq st2 (pcAt 5) (h2_pc.trans h1_regs.2.2.2.2.2.2) h2_gp] at hblkX
+      rw [stGp_toState_eq st2 (pcAt 4) (h2_pc.trans h1_regs.2.2.2.2.2.2) h2_gp] at hblkX
       set st3 := blkExit.res.toState st2
       have h3_regs := blkExit_regs st2
-      have hf_halt : fetch keygenImage st3 = some (.base .ECALL) := fetch_keygen (i := 9) h3_regs.1 rfl
+      have hf_halt : fetch keygenImage st3 = some (.base .ECALL) := fetch_keygen (i := 8) h3_regs.1 rfl
       have hfuel_x : CYCLE_LIMIT - S_KEYGEN_TOTAL + blkExit.res.steps + 1 =
           ((CYCLE_LIMIT - S_KEYGEN_TOTAL) + 1) + blkExit.res.steps := by omega
       rw [hfuel_x, map_execute_steps hblkX, execute_halt (CYCLE_LIMIT - S_KEYGEN_TOTAL) hf_halt h3_regs.2.1]

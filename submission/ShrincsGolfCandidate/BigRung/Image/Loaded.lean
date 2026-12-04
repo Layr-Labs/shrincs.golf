@@ -94,11 +94,11 @@ theorem foldl_frame (bufs : List (ℕ × List Byte)) (s : MachineState)
     exact wbw_frame s x.1 x.2 (by omega) a (Or.inr (by omega))
 
 /-- **The data table is loaded** in the initial state of every program, and `sp = DATA.base`. -/
-theorem initial_loaded (p : Program) (input : Input submission.sizes p) :
+theorem initial_loaded (p : Program) (hp : p ≠ .keygen) (input : Input submission.sizes p) :
     Loaded (initialState submission p input) ∧
       (initialState submission p input).getReg .x2 = BitVec.ofNat 64 Rv.DATA.base := by
-  have hD : Riscv.dataBase (submission.image p) = Rv.DATA.base := dataBase_image p
-  have hlen : (submission.image p).data = dataBytes := by cases p <;> rfl
+  have hD : Riscv.dataBase (submission.image p) = Rv.DATA.base := dataBase_image p hp
+  have hlen : (submission.image p).data = dataBytes := by cases p <;> first | rfl | exact absurd rfl hp
   constructor
   · intro j hj
     simp only [initialState]

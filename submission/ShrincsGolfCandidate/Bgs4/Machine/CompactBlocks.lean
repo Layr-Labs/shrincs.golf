@@ -1,0 +1,26 @@
+import ShrincsGolfCandidate.Bgs4.Machine.Images
+import ShrincsGolfCandidate.Bgs4.Machine.RvTactic
+namespace ShrincsGolfCandidate.Bgs4.Machine.CompactBlocks
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 Rv Images
+set_option maxRecDepth 60000
+set_option maxHeartbeats 3000000
+
+theorem fromBlock {cfg : Config} {image : Image} {stop pc : Word} {fuel : Nat} {res : Result}
+    (h : pathRun cfg image stop fuel pc SymState.init=some res) (s : MachineState) (hp : s.pc=pc)
+    (valid : ∀ o ∈ res.st.obl, o.holds s) : Steps image s res.steps res.cycles (res.toState s) := by
+  have t := (pathRun_sound cfg image stop s fuel pc SymState.init res h valid).1
+  rwa [←hp,SymState.init_toState] at t
+
+shrincs_block sg := pathRun {noAlias:=true} signImage 0x13c8 72 0x2054 SymState.init
+theorem sg_steps (s : MachineState) (pc : s.pc=0x2054) (valid : ∀ o ∈ sg.res.st.obl, o.holds s) : Steps signImage s 71 95 (sg.res.toState s) := (fromBlock sg s pc valid)
+shrincs_block vr0 := pathRun {noAlias:=true} verifyImage 0x1c40 13 0x1c10 SymState.init
+theorem vr0_steps (s : MachineState) (pc : s.pc=0x1c10) (valid : ∀ o ∈ vr0.res.st.obl, o.holds s) : Steps verifyImage s 12 12 (vr0.res.toState s) := (fromBlock vr0 s pc valid)
+shrincs_block vr1 := pathRun {noAlias:=true} verifyImage 0x1c48 181 0x1c40 SymState.init
+theorem vr1_steps (s : MachineState) (pc : s.pc=0x1c40) (valid : ∀ o ∈ vr1.res.st.obl, o.holds s) : Steps verifyImage s 180 258 (vr1.res.toState s) := (fromBlock vr1 s pc valid)
+shrincs_block vr2 := pathRun {noAlias:=true} verifyImage 0x1c54 182 0x1c48 SymState.init
+theorem vr2_steps (s : MachineState) (pc : s.pc=0x1c48) (valid : ∀ o ∈ vr2.res.st.obl, o.holds s) : Steps verifyImage s 181 259 (vr2.res.toState s) := (fromBlock vr2 s pc valid)
+shrincs_block vr3 := pathRun {noAlias:=true} verifyImage 0x1c68 184 0x1c54 SymState.init
+theorem vr3_steps (s : MachineState) (pc : s.pc=0x1c54) (valid : ∀ o ∈ vr3.res.st.obl, o.holds s) : Steps verifyImage s 183 261 (vr3.res.toState s) := (fromBlock vr3 s pc valid)
+shrincs_block vr4 := pathRun {noAlias:=true} verifyImage 0x100c 28 0x1c68 SymState.init
+theorem vr4_steps (s : MachineState) (pc : s.pc=0x1c68) (valid : ∀ o ∈ vr4.res.st.obl, o.holds s) : Steps verifyImage s 27 27 (vr4.res.toState s) := (fromBlock vr4 s pc valid)
+end ShrincsGolfCandidate.Bgs4.Machine.CompactBlocks

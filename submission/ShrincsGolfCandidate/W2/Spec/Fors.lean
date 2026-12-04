@@ -65,6 +65,28 @@ theorem eval_powGrindLoop_some (H : Hash) (msg : Message) (r : Bytes 17) :
       · simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure] at h
         exact eval_powGrindLoop_some H msg r rem (ctr + 1) c d h
 
+theorem eval_powGrindLoop_ctr (H : Hash) (msg : Message) (r : Bytes 17) :
+    ∀ (rem ctr : Nat) (c : Bytes 4) (d : BitVec 256),
+      (evalWithAnswerFn H (powGrindLoop msg r rem ctr)).1 = some (c, d) →
+      ∃ n, n < ctr + rem ∧ c = BitVec.ofNat 32 n
+  | 0, _, _, _, h => by simp [powGrindLoop] at h
+  | rem + 1, ctr, c, d, h => by
+      simp only [powGrindLoop, evalWithAnswerFn_bind] at h
+      split_ifs at h with hg
+      · simp only [evalWithAnswerFn_pure, Option.some.injEq, Prod.mk.injEq] at h
+        exact ⟨ctr, by omega, h.1.symm⟩
+      · simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure] at h
+        obtain ⟨n, hn, hc⟩ := eval_powGrindLoop_ctr H msg r rem (ctr + 1) c d h
+        exact ⟨n, by omega, hc⟩
+
+/-- Every accepted PoW counter is in range `< T_POW < 2^26`. -/
+theorem eval_powGrind_ctr_lt (H : Hash) (msg : Message) (r : Bytes 17) (c : Bytes 4)
+    (d : BitVec 256) (h : (evalWithAnswerFn H (powGrind msg r)).1 = some (c, d)) :
+    c.toNat < 2 ^ 26 := by
+  obtain ⟨n, hn, rfl⟩ := eval_powGrindLoop_ctr H msg r T_POW 0 c d h
+  have hT : T_POW < 2 ^ 26 := t_pow_lt_u26
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega
+
 /-! ### FORS signature structures -/
 
 /-- One FORS tree signature of height `h + 1` (`16 + (h+1)*16` bytes). -/

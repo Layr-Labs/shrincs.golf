@@ -35,29 +35,21 @@ theorem sigPrefixLoaded_to_preSigBytesLoaded
     {r : Bytes R_BYTES} {powCtr : Bytes POW_CTR_BYTES} {fors : ForsSig} {s : MachineState}
     (h : SigPrefixLoaded r powCtr fors s) :
     PreSigBytesLoaded r powCtr fors s := by
-  refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_⟩
+  refine ⟨fun i hi => ?_, fun i hi => ?_⟩
   · have haddr : BitVec.ofNat 64 (ADDR_SIGNATURE + OFF_R + i) = 0x80#64 + BitVec.ofNat 64 i := by
       apply BitVec.eq_of_toNat_eq
-      unfold ADDR_SIGNATURE OFF_R R_BYTES at *
+      unfold ADDR_SIGNATURE OFF_R RC_BYTES at *
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
     rw [haddr]
     exact h.1 i hi
-  · have haddr : BitVec.ofNat 64 (ADDR_SIGNATURE + OFF_POW_CTR + i) = 0x91#64 + BitVec.ofNat 64 i := by
-      apply BitVec.eq_of_toNat_eq
-      unfold ADDR_SIGNATURE OFF_POW_CTR R_BYTES POW_CTR_BYTES at *
-      simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
-      omega
-    rw [haddr]
-    exact h.2.1 i hi
-  · have hi_lt : i < 1888 := by rw [fors_bytes_eq] at hi; exact hi
-    have haddr : BitVec.ofNat 64 (ADDR_SIGNATURE + OFF_FORS + i) = 0x95#64 + BitVec.ofNat 64 i := by
+  · have haddr : BitVec.ofNat 64 (ADDR_SIGNATURE + OFF_FORS + i) = 0x94#64 + BitVec.ofNat 64 i := by
       apply BitVec.eq_of_toNat_eq
       unfold ADDR_SIGNATURE OFF_FORS
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
     rw [haddr]
-    exact h.2.2 i hi
+    exact h.2 i hi
 
 /-! ### 3. Combined refinement & universal cycle bound -/
 
@@ -156,23 +148,18 @@ private theorem sign_run_combined (sub : Submission) (hs : sub.sizes = Spec.W2_S
             unfold readOutput
             dsimp only [W2_LAYOUT, Spec.W2_SIZES]
             have hpreEnd : PreSigBytesLoaded r powCtr forsSig exec.state := by
-              refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_⟩
+              refine ⟨fun i hi => ?_, fun i hi => ?_⟩
               · rw [hpreKeep _ (by
                   rw [BitVec.toNat_ofNat]
-                  unfold ADDR_SIGNATURE OFF_R OFF_HT_L0 R_BYTES at *
+                  unfold ADDR_SIGNATURE OFF_R OFF_HT_L0 RC_BYTES at *
                   rw [Nat.mod_eq_of_lt (by omega)]; omega)]
                 exact hpreBytes.1 i hi
               · rw [hpreKeep _ (by
                   rw [BitVec.toNat_ofNat]
-                  unfold ADDR_SIGNATURE OFF_POW_CTR OFF_HT_L0 POW_CTR_BYTES at *
-                  rw [Nat.mod_eq_of_lt (by omega)]; omega)]
-                exact hpreBytes.2.1 i hi
-              · rw [hpreKeep _ (by
                   have hi' : i < 1888 := by rw [fors_bytes_eq] at hi; exact hi
-                  rw [BitVec.toNat_ofNat]
                   unfold ADDR_SIGNATURE OFF_FORS OFF_HT_L0
                   rw [Nat.mod_eq_of_lt (by omega)]; omega)]
-                exact hpreBytes.2.2 i hi
+                exact hpreBytes.2 i hi
             exact readBuffer_encodeSig r powCtr forsSig htSig exec.state hpreEnd hhtBytes
           rw [hbuf]))
   refine hmain.trans ?_

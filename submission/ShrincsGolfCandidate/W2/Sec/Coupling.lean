@@ -438,10 +438,13 @@ private theorem blindMonitorStep_signR_support {C : BlindConfig} [DecidableEq C.
       mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hvis
     obtain ⟨r, _, hi120, _, rfl⟩ := hvis
     refine ⟨rfl, fun hfalse hmem => ?_⟩
-    have htr : truncR (BitVec.cast (by norm_num) (hi120 ++ r) : BitVec 256) = r := by
+    have htr : truncR (BitVec.cast (by norm_num) (hi120 ++ r) : BitVec 256) = r.setWidth 136 := by
       apply BitVec.eq_of_getLsbD_eq; intro i hi
-      simp only [truncR, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append]
-      simp [hi]
+      simp only [truncR, BitVec.getLsbD_setWidth, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast,
+        BitVec.getLsbD_append]
+      by_cases h134 : i < 134
+      · simp [h134]
+      · simp [h134, BitVec.getLsbD_of_ge r i (by omega)]
     rw [htr] at hmem
     simp [hmem] at hfalse
 

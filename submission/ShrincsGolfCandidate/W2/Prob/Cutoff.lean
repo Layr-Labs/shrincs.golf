@@ -6,8 +6,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # Joint Failure-Budget Allocation for Wave 2 Completeness (Astra P0 Catch #2)
 
 Splits `FAILURE = 2^-128` cleanly in half (`≤ 2^-129` each):
-* **`H_msg` PoW (`2^256` messages, `T_POW = 40,400,000`, `p_pow = 150 / 2^24`):**
-  `2^256 · (1 - 150 / 2^24)^40,400,000 ≤ 2^-129`.
+* **`H_msg` PoW (`2^256` messages, `T_POW = 41,026,688`, `p_pow = 150 / 2^24`):**
+  `2^256 · (1 - 150 / 2^24)^41,026,688 ≤ 2^-129`.
 * **5 WOTS+C layers (`|WotsInst| = 2^44 + 2^35 + 2^26 + 2^17 + 2^8 ≤ 2^45`,
   `T_WOTS = 7,000,000`, `p_w ≥ 7 / 400,000`):**
   `2^45 · (1 - 7 / 400,000)^7,000,000 ≤ 2^-129`.

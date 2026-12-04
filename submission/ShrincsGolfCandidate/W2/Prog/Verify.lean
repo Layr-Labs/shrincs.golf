@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.W2.Prog.Common
 
 /-!
-# Wave 2A (`S = 4,228 B`) Clean-Room RV64IM Verifier Image (`verifyImage`)
+# Wave 2A (`S = 4,227 B`) Clean-Room RV64IM Verifier Image (`verifyImage`)
 
 Compact, stack-free, verified RV64IM verifier (`406` instructions = `1,624 B`, `image.data = []`).
 
@@ -79,18 +79,18 @@ def stageHmsg : List (BitVec 32) :=
     callBack 200 OFF_ZERO_WORDS,            -- 200
     addi t0 zero 2#12,                      -- 201: HASH_IN[0] := TAG_HMSG (0x02)
     sb   gp t0 0#12,                        -- 202
-    addi a0 gp 4#12,                        -- 203: copy powCtr[4] (sig+17 = 0x91 -> HASH_IN+4)
-    addi a1 zero 0x91#12,                   -- 204
-    addi a2 zero 4#12,                      -- 205
+    addi a0 gp 8#12,                        -- 203: copy RC[20] (sig+0 = 0x80 -> HASH_IN+8)
+    addi a1 zero 0x80#12,                   -- 204
+    addi a2 zero 20#12,                     -- 205
     callBack 206 OFF_MEMCPY_BYTES,          -- 206
-    addi a0 gp 8#12,                        -- 207: copy msg[32] (0x00 -> HASH_IN+8, 4 words)
+    addi a0 gp 32#12,                       -- 207: copy msg[32] (0x00 -> HASH_IN+32, 4 words)
     addi a1 zero 0#12,                      -- 208
     addi a2 zero 4#12,                      -- 209
     callBack 210 OFF_MEMCPY_WORDS,          -- 210
-    addi a0 gp 40#12,                       -- 211: copy R[17] (sig+0 = 0x80 -> HASH_IN+40)
-    addi a1 zero 0x80#12,                   -- 212
-    addi a2 zero 17#12,                     -- 213
-    callBack 214 OFF_MEMCPY_BYTES ] ++      -- 214
+    addi t0 t0 0#12,                        -- 211: (padding)
+    addi t0 t0 0#12,                        -- 212
+    addi t0 t0 0#12,                        -- 213
+    addi t0 t0 0#12 ] ++                    -- 214
   hashScratch 0#12 64#12 0x180#12 ++        -- 215..219: qHmsg (1 block)
   [ ld   t0 gp 0x180#12,                    -- 220: w0
     slli t0 t0 40#6,                        -- 221: powVal = low 24 bits of w0
@@ -114,7 +114,7 @@ def stageHmsg : List (BitVec 32) :=
 Trees `0..5` have height `14`, trees `6, 7` have height `13` (leaf index = 14-bit field `>> 1`). -/
 def stageFors : List (BitVec 32) :=
   [ addi s1 zero 0#12,                      -- 237: t := 0
-    addi s2 zero 0x95#12,                   -- 238: sigPtr := ADDR_SIGNATURE + 21 (0x95)
+    addi s2 zero 0x94#12,                   -- 238: sigPtr := ADDR_SIGNATURE + 20 (0x94)
     ld   s3 gp 0x1D0#12,                    -- 239: idxWord := DIGEST.w2
     addi s5 gp 0x200#12,                    -- 240: forsRootDst := FORS_ROOTS
     addi t0 zero 4#12,                      -- 241: FORS loop start

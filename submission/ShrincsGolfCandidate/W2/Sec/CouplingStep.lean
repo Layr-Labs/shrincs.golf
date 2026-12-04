@@ -622,44 +622,44 @@ theorem lifts_of_evalSPMF {S T α : Type} {rel : S → T → Prop} {bad : T → 
     expectedValue_congr (evalSPMF_ext_iff.mp hy) g]
   exact h f g hf hg hcomp
 
-/-- Factor `$ᵗ BitVec 256` into `(r : Bytes 17, hi120 : BitVec 120)` matching `blindStep .honestSignR`. -/
-private def splitREquiv : BitVec 256 ≃ Bytes 17 × BitVec 120 where
-  toFun y := (y.extractLsb' 0 136, y.extractLsb' 136 120)
+/-- Factor `$ᵗ BitVec 256` into `(r : Bytes 17, hi122 : BitVec 122)` matching `blindStep .honestSignR`. -/
+private def splitREquiv : BitVec 256 ≃ BitVec 134 × BitVec 122 where
+  toFun y := (y.extractLsb' 0 134, y.extractLsb' 134 122)
   invFun p := BitVec.cast (by norm_num) (p.2 ++ p.1)
   left_inv y := by
     apply BitVec.eq_of_getLsbD_eq; intro i
     simp only [BitVec.getLsbD_cast, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb']
-    by_cases h1 : i < 136
+    by_cases h1 : i < 134
     · simp [h1]
     · by_cases h2 : i < 256
-      · have hsub : i - 136 < 120 := by omega
-        have hadd : 136 + (i - 136) = i := by omega
+      · have hsub : i - 134 < 122 := by omega
+        have hadd : 134 + (i - 134) = i := by omega
         simp [h1, hsub, hadd]
-      · have hge : ¬ (i - 136 < 120) := by omega
+      · have hge : ¬ (i - 134 < 122) := by omega
         simp [h1, hge, h2]
   right_inv p := by
     apply Prod.ext
     · apply BitVec.eq_of_getLsbD_eq; intro i
       simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append]
-      by_cases h : i < 136 <;> simp [h]
+      by_cases h : i < 134 <;> simp [h]
     · apply BitVec.eq_of_getLsbD_eq; intro i
       simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append]
-      by_cases h : i < 120
-      · have h1 : ¬ (136 + i < 136) := by omega
-        have h2 : 136 + i - 136 = i := by omega
+      by_cases h : i < 122
+      · have h1 : ¬ (134 + i < 134) := by omega
+        have h2 : 134 + i - 134 = i := by omega
         simp [h, h1, h2]
       · simp [h]
 
 private theorem splitR_sample_eq :
-    𝒮[do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
-         let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
+    𝒮[do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
+         let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
          pure (BitVec.cast (by norm_num) (hi120 ++ r) : BitVec 256)] =
     𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
   have hprod :
-      𝒮[do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
-           let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
+      𝒮[do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
+           let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
            pure (r, hi120)] =
-      𝒮[($ᵗ (Bytes 17 × BitVec 120) : ProbComp _)] := by
+      𝒮[($ᵗ (BitVec 134 × BitVec 122) : ProbComp _)] := by
     rw [evalSPMF_ext_iff]; intro ⟨r, hi120⟩
     simp only [probOutput_bind_eq_tsum, probOutput_pure, probOutput_uniformSample,
       Fintype.card_prod, Nat.cast_mul,
@@ -667,20 +667,20 @@ private theorem splitR_sample_eq :
     rw [tsum_eq_single r (fun x hx => by simp [hx.symm])]
     rw [tsum_eq_single hi120 (fun y hy => by simp [hy.symm])]
     simp
-  have hmap : 𝒮[splitREquiv.symm <$> ($ᵗ (Bytes 17 × BitVec 120) : ProbComp _)] =
+  have hmap : 𝒮[splitREquiv.symm <$> ($ᵗ (BitVec 134 × BitVec 122) : ProbComp _)] =
       𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256))] :=
-    evalSPMF_map_bijective_uniform_cross (α := Bytes 17 × BitVec 120)
+    evalSPMF_map_bijective_uniform_cross (α := BitVec 134 × BitVec 122)
       splitREquiv.symm splitREquiv.symm.bijective
   calc
-    𝒮[do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
-         let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
+    𝒮[do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
+         let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
          pure (BitVec.cast (by norm_num) (hi120 ++ r) : BitVec 256)]
         = 𝒮[splitREquiv.symm <$> (do
-            let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
-            let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
+            let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
+            let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
             pure (r, hi120))] := by
           simp [map_bind, splitREquiv]
-    _ = 𝒮[splitREquiv.symm <$> ($ᵗ (Bytes 17 × BitVec 120) : ProbComp _)] := by
+    _ = 𝒮[splitREquiv.symm <$> ($ᵗ (BitVec 134 × BitVec 122) : ProbComp _)] := by
           rw [evalSPMF_map, hprod, ← evalSPMF_map]
     _ = 𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256))] := hmap
 
@@ -1262,10 +1262,10 @@ private theorem blindStep_signR {C : BlindConfig} (env : BlindConfig.AuxEnv C)
       (match st.signedR m with
       | some y => pure (y, { st with rLedger := withdraw m st.rLedger })
       | none => do
-          let r ← C.liftCoins ($ᵗ Bytes 17 : ProbComp (Bytes 17))
-          let hi120 ← C.liftCoins ($ᵗ BitVec 120 : ProbComp (BitVec 120))
+          let r ← C.liftCoins ($ᵗ BitVec 134 : ProbComp (BitVec 134))
+          let hi120 ← C.liftCoins ($ᵗ BitVec 122 : ProbComp (BitVec 122))
           let y : BitVec 256 := BitVec.cast (by norm_num) (hi120 ++ r)
-          let hit := decide (r ∈ targetsFor st.rLedger m)
+          let hit := decide (r.setWidth 136 ∈ targetsFor st.rLedger m)
           pure (y,
             { st with
               signedR := Function.update st.signedR m (some y)
@@ -1498,12 +1498,12 @@ private theorem one_step_lifts_signR (sk : SecretKey) (g : Table w2Config.Source
       exact hrel.rLedger_sound m' ctr' r' hsr' hhm' hne'
   | none =>
       have hcn : c (qR sk m) = none := hrel.signedR_none m hsr
-      have hlc1 : (simulateQ (blindMonitor g) (w2Config.liftCoins ($ᵗ Bytes 17))).run gs =
-          (fun a => (a, gs)) <$> ($ᵗ Bytes 17 : ProbComp (Bytes 17)) :=
-        blindMonitor_liftCoins g ($ᵗ Bytes 17) gs
-      have hlc2 : (simulateQ (blindMonitor g) (w2Config.liftCoins ($ᵗ BitVec 120))).run gs =
-          (fun a => (a, gs)) <$> ($ᵗ BitVec 120 : ProbComp (BitVec 120)) :=
-        blindMonitor_liftCoins g ($ᵗ BitVec 120) gs
+      have hlc1 : (simulateQ (blindMonitor g) (w2Config.liftCoins ($ᵗ BitVec 134))).run gs =
+          (fun a => (a, gs)) <$> ($ᵗ BitVec 134 : ProbComp (BitVec 134)) :=
+        blindMonitor_liftCoins g ($ᵗ BitVec 134) gs
+      have hlc2 : (simulateQ (blindMonitor g) (w2Config.liftCoins ($ᵗ BitVec 122))).run gs =
+          (fun a => (a, gs)) <$> ($ᵗ BitVec 122 : ProbComp (BitVec 122)) :=
+        blindMonitor_liftCoins g ($ᵗ BitVec 122) gs
       rw [hcn]
       simp only [simulateQ_bind, StateT.run_bind, hlc1, hlc2,
         bind_map_left, Function.comp_def, simulateQ_pure, StateT.run_pure, bind_assoc, pure_bind]
@@ -1511,37 +1511,37 @@ private theorem one_step_lifts_signR (sk : SecretKey) (g : Table w2Config.Source
       have hL_eq :
           𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
               pure (y, (c.cacheQuery (qR sk m) y, rem, gh))] =
-          𝒮[(do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
-                let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
+          𝒮[(do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
+                let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
                 let y : BitVec 256 := BitVec.cast (by norm_num) (hi120 ++ r)
                 pure (y, (c.cacheQuery (qR sk m) y, rem, gh)))] := by
         rw [evalSPMF_bind, ← splitR_sample_eq, ← evalSPMF_bind]
         simp [bind_assoc]
       refine lifts_of_evalSPMF hL_eq rfl ?_
       -- Couple `(r, hi120)` identically!
-      let samplePair : ProbComp (Bytes 17 × BitVec 120) := do
-        let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
-        let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
+      let samplePair : ProbComp (BitVec 134 × BitVec 122) := do
+        let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
+        let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
         pure (r, hi120)
-      have hL2 : (do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
-                     let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
+      have hL2 : (do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
+                     let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
                      let y : BitVec 256 := BitVec.cast (by norm_num) (hi120 ++ r)
                      pure (y, (c.cacheQuery (qR sk m) y, rem, gh))) =
-          (fun p : Bytes 17 × BitVec 120 =>
+          (fun p : BitVec 134 × BitVec 122 =>
             let y : BitVec 256 := BitVec.cast (by norm_num) (p.2 ++ p.1)
             (y, (c.cacheQuery (qR sk m) y, rem, gh))) <$> samplePair := by
         simp [samplePair, map_bind]
-      have hR2 : (do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
-                     let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
+      have hR2 : (do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
+                     let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
                      let y : BitVec 256 := BitVec.cast (by norm_num) (hi120 ++ r)
-                     let hit := decide (r ∈ targetsFor st.rLedger m)
+                     let hit := decide (r.setWidth 136 ∈ targetsFor st.rLedger m)
                      pure (y, ({ st with
                        signedR := Function.update st.signedR m (some y)
                        rLedger := withdraw m st.rLedger
                        advanceHit := st.advanceHit || hit }, gs))) =
-          (fun p : Bytes 17 × BitVec 120 =>
+          (fun p : BitVec 134 × BitVec 122 =>
             let y : BitVec 256 := BitVec.cast (by norm_num) (p.2 ++ p.1)
-            let hit := decide (p.1 ∈ targetsFor st.rLedger m)
+            let hit := decide (p.1.setWidth 136 ∈ targetsFor st.rLedger m)
             (y, ({ st with
               signedR := Function.update st.signedR m (some y)
               rLedger := withdraw m st.rLedger

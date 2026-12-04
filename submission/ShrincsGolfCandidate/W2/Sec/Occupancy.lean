@@ -9,7 +9,7 @@ import Mathlib.Data.Nat.Choose.Bounds
 
 Proves exact-bin factorial moments for `2^40` uniform positions in `BitVec 44`,
 concentration of `∑ p, (visits h p)^8` around `T₈(1/16) * 2^44` with threshold
-`C_star = 14982678447827 ≤ 511 * 2^42 / 150`, expected surplus `≤ 2^-254`,
+`C_star = 14894717517605 ≤ 508 * 2^42 / 150`, expected surplus `≤ 2^-254`,
 and the generic adaptive-query accounting theorem `adaptive_transcript_bound`
 bridging history-dependent adversaries (with `< Q` paid probes, `1 ≤ Q ≤ 2^127`)
 to total expected charge `≤ Q / 2^127`.
@@ -497,9 +497,9 @@ def cap : Nat → Nat
   | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 => 1
   | _ => 0
 
-def C_star : Nat := 14982678447827
+def C_star : Nat := 14894717517605
 
-theorem C_star_mul_150 : C_star * 150 ≤ 511 * 2 ^ 42 := by norm_num [C_star]
+theorem C_star_mul_150 : C_star * 150 ≤ 508 * 2 ^ 42 := by norm_num [C_star]
 
 theorem caps_total : ∑ m ∈ Finset.Icc 1 26, m ^ 8 * cap m ≤ C_star := by
   decide +kernel
@@ -631,12 +631,12 @@ def clipped (h : Tape) : Nat := sumPow8 h - C_star
 noncomputable def density (h : Tape) : ENNReal :=
   (sumPow8 h : ENNReal) * (150 : ENNReal) / (2 : ENNReal) ^ 178
 
-/-- Excess coverage density above `2^-127 - 2^-136`. -/
+/-- Excess coverage density above `2^-127 - 2^-134`. -/
 noncomputable def surplus (h : Tape) : ENNReal :=
   (clipped h : ENNReal) * (150 : ENNReal) / (2 : ENNReal) ^ 178
 
 theorem density_add_advance_le (h : Tape) :
-    density h + ((2 : ENNReal) ^ 136)⁻¹ ≤ ((2 : ENNReal) ^ 127)⁻¹ + surplus h := by
+    density h + ((2 : ENNReal) ^ 134)⁻¹ ≤ ((2 : ENNReal) ^ 127)⁻¹ + surplus h := by
   have hle : sumPow8 h ≤ C_star + clipped h := le_add_tsub
   have hcast : (sumPow8 h : ENNReal) ≤ (C_star : ENNReal) + (clipped h : ENNReal) := by
     exact_mod_cast hle
@@ -644,15 +644,15 @@ theorem density_add_advance_le (h : Tape) :
     unfold density surplus
     rw [← ENNReal.add_div, ← add_mul]
     exact mul_le_mul' (mul_le_mul' hcast le_rfl) le_rfl
-  have hconst : (C_star : ENNReal) * 150 / 2 ^ 178 + ((2 : ENNReal) ^ 136)⁻¹ ≤
+  have hconst : (C_star : ENNReal) * 150 / 2 ^ 178 + ((2 : ENNReal) ^ 134)⁻¹ ≤
       ((2 : ENNReal) ^ 127)⁻¹ := by
     apply (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp
     rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
     norm_num [C_star, ENNReal.toReal_div, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_inv]
-  calc density h + ((2 : ENNReal) ^ 136)⁻¹
-      ≤ ((C_star : ENNReal) * 150 / 2 ^ 178 + surplus h) + ((2 : ENNReal) ^ 136)⁻¹ :=
+  calc density h + ((2 : ENNReal) ^ 134)⁻¹
+      ≤ ((C_star : ENNReal) * 150 / 2 ^ 178 + surplus h) + ((2 : ENNReal) ^ 134)⁻¹ :=
           add_le_add h1 le_rfl
-    _ = ((C_star : ENNReal) * 150 / 2 ^ 178 + ((2 : ENNReal) ^ 136)⁻¹) + surplus h := by ac_rfl
+    _ = ((C_star : ENNReal) * 150 / 2 ^ 178 + ((2 : ENNReal) ^ 134)⁻¹) + surplus h := by ac_rfl
     _ ≤ ((2 : ENNReal) ^ 127)⁻¹ + surplus h := add_le_add hconst le_rfl
 
 private theorem sumPow8_decompose {n : Nat} (h : Tape) (hl : h.length ≤ n) :

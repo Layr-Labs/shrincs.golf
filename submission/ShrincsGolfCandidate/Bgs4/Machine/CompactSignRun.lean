@@ -52,7 +52,7 @@ theorem sign_simRun_of_specs (packCtr : CompactContracts.Pack) (specs : SignSubS
   have hjal_dp  : signTopCode[1]?   = some 0x69c000ef#32 := rfl
   have hecall23 : signTopCode[23]?  = some 0x00000073#32 := rfl
   have hjal_er  : signTopCode[54]?  = some 0x77c000ef#32 := rfl
-  have hjal_pc  : signTopCode[241]? = some 0x699000ef#32 := rfl
+  have hjal_pc  : signTopCode[241]? = some 0x689000ef#32 := rfl
   have hecall244 : signTopCode[244]? = some 0x00000073#32 := rfl
   have hsh27 : (27#64 : Word).toNat % 64 = 27 := rfl
   set s0 := initialState submission .sign (sk, msg)
@@ -585,12 +585,12 @@ theorem sign_simRun_of_specs (packCtr : CompactContracts.Pack) (specs : SignSubS
                           dsimp only
                           rcases hmatchHt with ⟨hpc13, _, hsig13, hclen, hctrF, hctrHt⟩
                           -- 10. [241] jal pack_ctrs + packCtrs_spec (100) + [242..243] sgBlkOk (2)
-                          have hfJalPc : fetch signImage s13 = some (.base (.JAL .x1 0xe98#21)) := by
+                          have hfJalPc : fetch signImage s13 = some (.base (.JAL .x1 0xe88#21)) := by
                             rw [top_fetch_eq 241 _ hjal_pc s13 hpc13, decode_jal_pack_ctrs]
                           have hstJalPc := Steps.of_jal_ra hfJalPc
-                          set s13a := (s13.setReg .x1 (s13.pc + 4#64)).setPC (s13.pc + signExtend21 0xe98#21)
-                          have hpc13a : s13a.pc = 0x225c := by
-                            change s13.pc + signExtend21 0xe98#21 = _; rw [hpc13]; decide
+                          set s13a := (s13.setReg .x1 (s13.pc + 4#64)).setPC (s13.pc + signExtend21 0xe88#21)
+                          have hpc13a : s13a.pc = 0x224c := by
+                            change s13.pc + signExtend21 0xe88#21 = _; rw [hpc13]; decide
                           have hs13a_ra : s13a.getReg .x1 = 0x1000#64 + BitVec.ofNat 64 (4 * 242) := by
                             dsimp only [s13a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc13]; decide
                           have hs13a_mem : ∀ a, s13a.getMem a = s13.getMem a := fun a => by

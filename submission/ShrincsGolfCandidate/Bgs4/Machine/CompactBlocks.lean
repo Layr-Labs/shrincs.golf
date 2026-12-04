@@ -11,16 +11,16 @@ theorem fromBlock {cfg : Config} {image : Image} {stop pc : Word} {fuel : Nat} {
   have t := (pathRun_sound cfg image stop s fuel pc SymState.init res h valid).1
   rwa [←hp,SymState.init_toState] at t
 
-shrincs_block sg := pathRun {noAlias:=true} signImage 0x13c8 77 0x225c SymState.init
-theorem sg_steps (s : MachineState) (pc : s.pc=0x225c) (valid : ∀ o ∈ sg.res.st.obl, o.holds s) : Steps signImage s 76 100 (sg.res.toState s) := (fromBlock sg s pc valid)
-shrincs_block vr0 := pathRun {noAlias:=true} verifyImage 0x1e74 18 0x1e30 SymState.init
-theorem vr0_steps (s : MachineState) (pc : s.pc=0x1e30) (valid : ∀ o ∈ vr0.res.st.obl, o.holds s) : Steps verifyImage s 17 17 (vr0.res.toState s) := (fromBlock vr0 s pc valid)
-shrincs_block vr1 := pathRun {noAlias:=true} verifyImage 0x1fbc 83 0x1e74 SymState.init
-theorem vr1_steps (s : MachineState) (pc : s.pc=0x1e74) (valid : ∀ o ∈ vr1.res.st.obl, o.holds s) : Steps verifyImage s 82 82 (vr1.res.toState s) := (fromBlock vr1 s pc valid)
-shrincs_block vr2 := pathRun {noAlias:=true} verifyImage 0x2114 87 0x1fbc SymState.init
-theorem vr2_steps (s : MachineState) (pc : s.pc=0x1fbc) (valid : ∀ o ∈ vr2.res.st.obl, o.holds s) : Steps verifyImage s 86 86 (vr2.res.toState s) := (fromBlock vr2 s pc valid)
-shrincs_block vr3 := pathRun {noAlias:=true} verifyImage 0x2278 90 0x2114 SymState.init
-theorem vr3_steps (s : MachineState) (pc : s.pc=0x2114) (valid : ∀ o ∈ vr3.res.st.obl, o.holds s) : Steps verifyImage s 89 89 (vr3.res.toState s) := (fromBlock vr3 s pc valid)
-shrincs_block vr4 := pathRun {noAlias:=true} verifyImage 0x100c 42 0x2278 SymState.init
-theorem vr4_steps (s : MachineState) (pc : s.pc=0x2278) (valid : ∀ o ∈ vr4.res.st.obl, o.holds s) : Steps verifyImage s 41 41 (vr4.res.toState s) := (fromBlock vr4 s pc valid)
+shrincs_block sg := pathRun {noAlias:=true} signImage 0x13c8 77 0x224c SymState.init
+theorem sg_steps (s : MachineState) (pc : s.pc=0x224c) (valid : ∀ o ∈ sg.res.st.obl, o.holds s) : Steps signImage s 76 100 (sg.res.toState s) := (fromBlock sg s pc valid)
+shrincs_block vr0 := pathRun {noAlias:=true} verifyImage 0x1e54 18 0x1e10 SymState.init
+theorem vr0_steps (s : MachineState) (pc : s.pc=0x1e10) (valid : ∀ o ∈ vr0.res.st.obl, o.holds s) : Steps verifyImage s 17 17 (vr0.res.toState s) := (fromBlock vr0 s pc valid)
+shrincs_block vr1 := pathRun {noAlias:=true} verifyImage 0x1f9c 83 0x1e54 SymState.init
+theorem vr1_steps (s : MachineState) (pc : s.pc=0x1e54) (valid : ∀ o ∈ vr1.res.st.obl, o.holds s) : Steps verifyImage s 82 82 (vr1.res.toState s) := (fromBlock vr1 s pc valid)
+shrincs_block vr2 := pathRun {noAlias:=true} verifyImage 0x20f4 87 0x1f9c SymState.init
+theorem vr2_steps (s : MachineState) (pc : s.pc=0x1f9c) (valid : ∀ o ∈ vr2.res.st.obl, o.holds s) : Steps verifyImage s 86 86 (vr2.res.toState s) := (fromBlock vr2 s pc valid)
+shrincs_block vr3 := pathRun {noAlias:=true} verifyImage 0x2258 90 0x20f4 SymState.init
+theorem vr3_steps (s : MachineState) (pc : s.pc=0x20f4) (valid : ∀ o ∈ vr3.res.st.obl, o.holds s) : Steps verifyImage s 89 89 (vr3.res.toState s) := (fromBlock vr3 s pc valid)
+shrincs_block vr4 := pathRun {noAlias:=true} verifyImage 0x100c 42 0x2258 SymState.init
+theorem vr4_steps (s : MachineState) (pc : s.pc=0x2258) (valid : ∀ o ∈ vr4.res.st.obl, o.holds s) : Steps verifyImage s 41 41 (vr4.res.toState s) := (fromBlock vr4 s pc valid)
 end ShrincsGolfCandidate.Bgs4.Machine.CompactBlocks

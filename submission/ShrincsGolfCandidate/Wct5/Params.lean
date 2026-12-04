@@ -4,8 +4,8 @@ import ShrincsGolf
 # WCT5-H41 Parameters and 129-bit Nodes
 
 Compact, high-margin parameter set for `shrincspl-us`:
-- Signature size `S = 3599` bytes (`221` 129-bit nodes + 16 B `R` + 28 B high-bits + 19 B counters)
-- Verification cycle ceiling `C = 719800 = 200 * S`
+- Signature size `S = 3598` bytes (`221` 129-bit nodes + 16 B `R` + 221 high bits + 27-bit `ctrFts` (62 B packed) + 15 B `ctrsHt`)
+- Verification cycle ceiling `C = 719600 = 200 * S`
 - Hypertree: `d = 5`, `H = 41`, heights `[9, 8, 8, 8, 8]` bottom-to-top, homogeneous Method-B
   WOTS+C (`L = 20`, `w = 64`, `V = 535` verifier steps, `10 × 6 + 4` zero bits per 64-bit word)
 - Few-time signature: WCT-Forest (`k = 5`, `h_c = 11`, `L_c = 5`, `w_c = 12`, `V_c = 21` verifier
@@ -18,8 +18,8 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 3599
-def C_LIMIT : Nat := 719800
+def S_BYTES : Nat := 3598
+def C_LIMIT : Nat := 719600
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -80,7 +80,7 @@ def OFF_R       : Nat := 0
 def OFF_NODES   : Nat := 16
 def OFF_HI      : Nat := 3552
 def OFF_CTR_FTS : Nat := 3580
-def OFF_CTR_HT  : Nat := 3584
+def OFF_CTR_HT  : Nat := 3583
 
 /-- Starting node index in the 221-node signature array for HT layer `l`. -/
 def htSigBase : Nat → Nat

@@ -678,10 +678,10 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 def runChainCode : List (BitVec 32) := (keygenCode.drop 12).take 32
 def writeSigNodeCode : List (BitVec 32) := (keygenCode.drop 44).take 17
-def buildWctCntCode : List (BitVec 32) := (signCode.drop 212).take 37
-def wctUnrankCode : List (BitVec 32) := (signCode.drop 249).take 26
-def decodeWotsCode : List (BitVec 32) := (signCode.drop 275).take 30
-def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 430).take 14
+def buildWctCntCode : List (BitVec 32) := (signCode.drop 239).take 37
+def wctUnrankCode : List (BitVec 32) := (signCode.drop 276).take 26
+def decodeWotsCode : List (BitVec 32) := (signCode.drop 302).take 30
+def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 459).take 14
 
 theorem codeAt_runChain_keygen : CodeAt keygenImage KG_PC_run_chain runChainCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -1458,7 +1458,6 @@ theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : Pars
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
     rw [hadd]; exact hbytes i hi
   unfold decodeSig at hdec
-  split_ifs at hdec with hpad
   injection hdec with hp
   subst hp
   have hk := k.isLt
@@ -1496,12 +1495,16 @@ theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : Pars
     have hlt8 : k.val % 8 < 8 := Nat.mod_lt _ (by decide)
     simp [hlt8, show 8 * (OFF_HI + k.val / 8) + k.val % 8 = 8 * OFF_HI + k.val by omega]
 
+/-- The 27-bit `ctrFts` field stored bitwise right after the 221 high bits. -/
+def CtrFtsAt (s : MachineState) (c : BitVec 27) : Prop :=
+  ∀ j < 27, (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + (8 * OFF_HI + TOTAL_NODES + j) / 8))).getLsbD
+    ((8 * OFF_HI + TOTAL_NODES + j) % 8) = c.getLsbD j
+
 theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
     (hr0 : s.getMem (BitVec.ofNat 64 LAYOUT_SIG) = p.r.extractLsb' 0 64)
     (hr1 : s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + 8)) = p.r.extractLsb' 64 64)
     (hnodes : ∀ k : Fin TOTAL_NODES, SigNodeAt s k.val (p.nodes k))
-    (hpad : ∀ j < 3, (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + 27))).getLsbD (5 + j) = false)
-    (hfts : s.getWord32 (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS)) = p.ctrFts)
+    (hfts : CtrFtsAt s p.ctrFts)
     (hht : ∀ (l : Fin D_LAYERS) (b : Nat), b < 3 →
       s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_HT + 3 * l.val + b)) =
         (p.ctrsHt l).extractLsb' (8 * b) 8) :
@@ -1568,56 +1571,29 @@ theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
         have hm : i % 8 = k % 8 := by omega
         rw [ha, hm]; exact hhi
       · rw [if_neg h3]
-        by_cases h4 : i < 8 * OFF_CTR_FTS
-        · rw [if_pos h4]
-          have ha : LAYOUT_SIG + i / 8 = LAYOUT_SIG + OFF_HI + 27 := by
-            simp [OFF_HI, TOTAL_NODES, OFF_CTR_FTS] at *; omega
-          have hj : i % 8 = 5 + (i - (8 * OFF_HI + TOTAL_NODES)) := by
-            simp [OFF_HI, TOTAL_NODES, OFF_CTR_FTS] at *; omega
-          rw [ha, hj]
-          exact hpad (i - (8 * OFF_HI + TOTAL_NODES)) (by simp [OFF_HI, TOTAL_NODES, OFF_CTR_FTS] at *; omega)
-        · rw [if_neg h4]
-          by_cases h5 : i < 8 * OFF_CTR_HT
-          · rw [if_pos h5]
-            have hi_lo : 28640 ≤ i := by simpa [OFF_CTR_FTS] using h4
-            have hi_hi : i < 28672 := by simpa [OFF_CTR_HT] using h5
-            have hbit := congrArg (fun v : BitVec 32 => v.getLsbD (i - 8 * OFF_CTR_FTS)) hfts
-            have hlt32 : i - 8 * OFF_CTR_FTS < 32 := by simp [OFF_CTR_FTS]; omega
-            rw [← hbit]
-            unfold MachineState.getWord32
-            rw [extractWord32_getLsbD]
-            simp only [hlt32, decide_true, Bool.true_and]
-            have hgw := hgetByte_word 447 (i / 8 - 3576) (i % 8)
-              (by omega) (Nat.mod_lt _ (by decide)) (by simp [S_BYTES]; omega)
-            rw [show 8 * 447 + (i / 8 - 3576) = i / 8 by omega] at hgw
-            rw [hgw]
-            have hal_fts : alignToDword (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS)) =
-                BitVec.ofNat 64 (LAYOUT_SIG + 8 * 447) := by
-              apply BitVec.eq_of_toNat_eq; rw [alignToDword_toNat]
-              simp only [BitVec.toNat_ofNat, LAYOUT_SIG, OFF_CTR_FTS]
-            have hbo_fts : byteOffset (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS)) / 4 = 1 := by
-              rw [byteOffset_eq]; simp only [BitVec.toNat_ofNat, LAYOUT_SIG, OFF_CTR_FTS]
-            rw [hal_fts, hbo_fts]
-            exact congrArg (s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + 8 * 447))).getLsbD
-              (by simp only [OFF_CTR_FTS]; omega)
-          · rw [if_neg h5]; dsimp only
-            have hi_lo : 28672 ≤ i := by simpa [OFF_CTR_HT] using h5
-            have hi_hi : i < 28792 := by simpa [S_BYTES] using hi
-            set l := (i - 8 * OFF_CTR_HT) / 24
-            set b := (i - 8 * OFF_CTR_HT) % 24
-            have hl : l < D_LAYERS := by
-              change (i - 28672) / 24 < 5; omega
-            rw [dif_pos hl]
-            have hb := hht ⟨l, hl⟩ (b / 8) (by change ((i - 28672) % 24) / 8 < 3; omega)
-            have ha : LAYOUT_SIG + i / 8 = LAYOUT_SIG + OFF_CTR_HT + 3 * l + b / 8 := by
-              change LAYOUT_SIG + i / 8 = LAYOUT_SIG + 3584 + 3 * ((i - 28672) / 24) + ((i - 28672) % 24) / 8
-              omega
-            rw [ha, hb, BitVec.getLsbD_extractLsb']
-            have hlt8 : i % 8 < 8 := Nat.mod_lt _ (by decide)
-            have hbm : 8 * (b / 8) + i % 8 = b := by
-              change 8 * (((i - 28672) % 24) / 8) + i % 8 = (i - 28672) % 24
-              omega
-            simp [hlt8, hbm]
+        by_cases h5 : i < 8 * OFF_CTR_HT
+        · rw [if_pos h5]
+          have hj := hfts (i - (8 * OFF_HI + TOTAL_NODES)) (by simp [OFF_HI, TOTAL_NODES, OFF_CTR_HT] at *; omega)
+          rw [show 8 * OFF_HI + TOTAL_NODES + (i - (8 * OFF_HI + TOTAL_NODES)) = i by omega] at hj
+          exact hj
+        · rw [if_neg h5]; dsimp only
+          have hi_lo : 28664 ≤ i := by simpa [OFF_CTR_HT] using h5
+          have hi_hi : i < 28784 := by simpa [S_BYTES] using hi
+          set l := (i - 8 * OFF_CTR_HT) / 24
+          set b := (i - 8 * OFF_CTR_HT) % 24
+          have hl : l < D_LAYERS := by
+            change (i - 28664) / 24 < 5; omega
+          rw [dif_pos hl]
+          have hb := hht ⟨l, hl⟩ (b / 8) (by change ((i - 28664) % 24) / 8 < 3; omega)
+          have ha : LAYOUT_SIG + i / 8 = LAYOUT_SIG + OFF_CTR_HT + 3 * l + b / 8 := by
+            change LAYOUT_SIG + i / 8 = LAYOUT_SIG + 3583 + 3 * ((i - 28664) / 24) + ((i - 28664) % 24) / 8
+            omega
+          rw [ha, hb, BitVec.getLsbD_extractLsb']
+          have hlt8 : i % 8 < 8 := Nat.mod_lt _ (by decide)
+          have hbm : 8 * (b / 8) + i % 8 = b := by
+            change 8 * (((i - 28664) % 24) / 8) + i % 8 = (i - 28664) % 24
+            omega
+          simp [hlt8, hbm]
 
 /-! ### Frame Predicates and Direct Sub-Word Instruction Steppers -/
 

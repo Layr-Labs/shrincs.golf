@@ -1,0 +1,306 @@
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle000
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle000
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle000
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle000
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle001
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle001
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle001
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle001
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle002
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle002
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle002
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle002
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle003
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle003
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle003
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle003
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle004
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle004
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle004
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle004
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle005
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle005
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle005
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle005
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle006
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle006
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle006
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle006
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle007
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle007
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle007
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle007
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle008
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle008
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle008
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle008
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle009
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle009
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle009
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle009
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle010
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle010
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle010
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle010
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle011
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle011
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle011
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle011
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle012
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle012
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle012
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle012
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle013
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle013
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle013
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle013
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle014
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle014
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle014
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle014
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle015
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle015
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle015
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle015
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle016
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle016
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle016
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle016
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle017
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle017
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle017
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle017
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle018
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle018
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle018
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle018
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle019
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle019
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle019
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle019
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle020
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle020
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle020
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle020
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle021
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle021
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle021
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle021
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle022
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle022
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle022
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle022
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle023
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle023
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle023
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle023
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle024
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle024
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle024
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle024
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle025
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle025
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle025
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle025
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle026
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle026
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle026
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle026
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle027
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle027
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle027
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle027
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle028
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle028
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle028
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle028
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle029
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle029
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle029
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle029
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle030
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle030
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle030
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle030
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle031
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle031
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle031
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle031
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle032
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle032
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle032
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle032
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle033
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle033
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle033
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle033
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle034
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle034
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle034
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle034
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle035
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle035
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle035
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle035
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle036
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle036
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle036
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle036
+import ShrincsGolfCandidate.Sparse2928.Proof.BatchMiddle037
+namespace ShrincsGolfCandidate.Sparse2928
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+set_option exponentiation.threshold 100000
+theorem middle_packed_equality : rest middleShape 0=0x4f5552e747804043bc088e6c1c0fff262e1cb07f90000000000000000000000000011e272749937a5acbc8884765a23df1e3e2887000000000000000000000000000000401dcf719121e2693518f8e0d731d93b810000000000000000000000000000000000e36c4273f9fac1acc58be0d99fc1d3000000000000000000000000000000000000031605ee5bc7a5d8e58b18cc1dab00000000000000000000000000000000000000000a3cff0c94e9b0dc7377b47000000000000000000000004938699dd6a85502c7623a799d34eacf3d55c7a12b0000000000000000000000000108713864a24405ae6e5e6b476c6fe16bc98a31000000000000000000000000000003b6a39cc5fc5c3bf9cbccfeb1a9f155606b000000000000000000000000000000000d4070638652aa5e2449ad24253f9b490000000000000000000000000000000000002eaf0ce390ef22f53df696966fd70000000000000000000000000000000000000000a04e7a28a493df48bb94c3430000000000000000000000000000000000000000000207ab26d2b9e2159007860000000000000000000004316c8059b206454e5417575350d5321477d10b14f90000000000000000000000000f265f7cadaef1cc6ae4adf1af38c4ea6218c947000000000000000000000000000036869f4dd3b4f8ebe08cdcb88b4232216c8900000000000000000000000000000000c321b9befd8a2a89b58470ab50a1edd7000000000000000000000000000000000002b408c85b0076e6da69391ce73b9100000000000000000000000000000000000000096f48202de011ac12bad4c6830000000000000000000000000000000000000000001fe1bbd5fbdd757e33290b000000000000000000000000000000000000000000000063fbbf5de0948f7400000000000000000000003cd4ad6fa7ad0536433da5fe86b060d70fa9b3deff8b000000000000000000000000dbb705411babc886238286cd7d7256ee4804eb61000000000000000000000000000316cbe89988cca4014d975d77929bb8e7de1b0000000000000000000000000000000b105f37270967a5816b62e735139fea410000000000000000000000000000000000275811b7b5515b883f9dc58e41871b000000000000000000000000000000000000008a4f808d9a7d24c717ab601459000000000000000000000000000000000000000001dc4b9bd58ecc867ccf16e700000000000000000000000000000000000000000000062400373eff2ae18563000000000000000000000000000000000000000000000000124e46821b4570560000000000000000000363c5b8a1d26cc90f4e62c763bdfa4e8f74a5f022b6c900000000000000000000000c3aa4e0d7692f6a63f132c86c7c3420f1700bc3e7000000000000000000000000002bf7743663b390a4e7a616826b02189ff242b90000000000000000000000000000009d587eabbfc7ccb54e5820d01ad403158700000000000000000000000000000000022f825bd378be2e89ed340b2ff9fd8900000000000000000000000000000000000007b2d176d5fe96ba116501f189d700000000000000000000000000000000000000001ab48ac7e2ea60a4da171311000000000000000000000000000000000000000000005a15ea2540b9535268230000000000000000000000000000000000000000000000011e61bc5a630955fb00000000000000000000000000000000000000000000000000030fe0f88f44900000000000000000002ee5cb46242b03c4d3797362eb2e7f746382db08decf730000000000000000000000a8c7d6362f07ef342d8addb14154e78b4b22f3ed59000000000000000000000000025d35f135f4f1af4ead665b6a26c9f3677393c30000000000000000000000000000086fdeaa28e84f8d140b957dad843168ea59000000000000000000000000000000001deb275cd170b8973b3f3b21a41b94d30000000000000000000000000000000000006926a8f81643b8e947817e458ab900000000000000000000000000000000000000016ca8a8be6c20f70053fe345300000000000000000000000000000000000000000004d53725aafe9e5de192d100000000000000000000000000000000000000000000000fbcedface831fb29f000000000000000000000000000000000000000000000000002ec547cbd835bb0000000000000000000000000000000000000000000000000000006c3e39ed060000000000000000025f58f73d51fe1fc6c3d98232d8caa7de2732fff6aac4a500000000000000000000087f3cc70b2792dd9daae6da59b32aea3da71f55b4030000000000000000000000001e4d580f46420de5d93673188fc4a2e92c1c703500000000000000000000000000006b791fc339ada4e66b199929128ba0f27183000000000000000000000000000000017a732f0132cb7d4f064e1779388a034500000000000000000000000000000000000527bf367facdfe8cbfa4f655cb1430000000000000000000000000000000000000011bb1eea3224e01fac4cd256b50000000000000000000000000000000000000000003bb7494dc3f9273920aff30000000000000000000000000000000000000000000000c220994383066230fd000000000000000000000000000000000000000000000000024cc6535b4f652f000000000000000000000000000000000000000000000000000005e3629185bf0000000000000000000000000000000000000000000000000000000008befd400000000000000000197da147d2d016bf403682884973850f4806a7d53c7fd579000000000000000000005a53b7f736b54a6e8e80647d3c4fb77ad1f86e6dac0f0000000000000000000000013e339c3d12ae2e2ce65e2826b142d4c43903deb9000000000000000000000000000458acb5c9904bff2b73ed3521359ece93c47f0000000000000000000000000000000f0db6b641e77a7120604a1bbca989a5790000000000000000000000000000000000337ac9017504e6cf1c63a17a35666f00000000000000000000000000000000000000acfeb3d25eb18f3f53a28e91f900000000000000000000000000000000000000000236c4aa264223f68ca7eaff0000000000000000000000000000000000000000000006f8580179a3bfed454900000000000000000000000000000000000000000000000014722bf593de94370000000000000000000000000000000000000000000000000000337141ec90bd0000000000000000000000000000000000000000000000000000000050bf5c5500000000000000000000000000000000000000000000000000000000000004a6 := by
+  rw [value_middle0000]
+  rw [value_middle0008]
+  rw [value_middle0016]
+  rw [value_middle0024]
+  rw [value_middle0032]
+  rw [value_middle0040]
+  rw [value_middle0048]
+  rw [value_middle0056]
+  rw [value_middle0064]
+  rw [value_middle0072]
+  rw [value_middle0080]
+  rw [value_middle0088]
+  rw [value_middle0096]
+  rw [value_middle0104]
+  rw [value_middle0112]
+  rw [value_middle0120]
+  rw [value_middle0128]
+  rw [value_middle0136]
+  rw [value_middle0144]
+  rw [value_middle0152]
+  rw [value_middle0160]
+  rw [value_middle0168]
+  rw [value_middle0176]
+  rw [value_middle0184]
+  rw [value_middle0192]
+  rw [value_middle0200]
+  rw [value_middle0208]
+  rw [value_middle0216]
+  rw [value_middle0224]
+  rw [value_middle0232]
+  rw [value_middle0240]
+  rw [value_middle0248]
+  rw [value_middle0256]
+  rw [value_middle0264]
+  rw [value_middle0272]
+  rw [value_middle0280]
+  rw [value_middle0288]
+  rw [value_middle0296]
+  rw [value_middle0304]
+  rw [value_middle0312]
+  rw [value_middle0320]
+  rw [value_middle0328]
+  rw [value_middle0336]
+  rw [value_middle0344]
+  rw [value_middle0352]
+  rw [value_middle0360]
+  rw [value_middle0368]
+  rw [value_middle0376]
+  rw [value_middle0384]
+  rw [value_middle0392]
+  rw [value_middle0400]
+  rw [value_middle0408]
+  rw [value_middle0416]
+  rw [value_middle0424]
+  rw [value_middle0432]
+  rw [value_middle0440]
+  rw [value_middle0448]
+  rw [value_middle0456]
+  rw [value_middle0464]
+  rw [value_middle0472]
+  rw [value_middle0480]
+  rw [value_middle0488]
+  rw [value_middle0496]
+  rw [value_middle0504]
+  rw [value_middle0512]
+  rw [value_middle0520]
+  rw [value_middle0528]
+  rw [value_middle0536]
+  rw [value_middle0544]
+  rw [value_middle0552]
+  rw [value_middle0560]
+  rw [value_middle0568]
+  rw [value_middle0576]
+  rw [value_middle0584]
+  rw [value_middle0592]
+  rw [value_middle0600]
+  rw [value_middle0608]
+  rw [value_middle0616]
+  rw [value_middle0624]
+  rw [value_middle0632]
+  rw [value_middle0640]
+  rw [value_middle0648]
+  rw [value_middle0656]
+  rw [value_middle0664]
+  rw [value_middle0672]
+  rw [value_middle0680]
+  rw [value_middle0688]
+  rw [value_middle0696]
+  rw [value_middle0704]
+  rw [value_middle0712]
+  rw [value_middle0720]
+  rw [value_middle0728]
+  rw [value_middle0736]
+  rw [value_middle0744]
+  rw [value_middle0752]
+  rw [value_middle0760]
+  rw [value_middle0768]
+  rw [value_middle0776]
+  rw [value_middle0784]
+  rw [value_middle0792]
+  rw [value_middle0800]
+  rw [value_middle0808]
+  rw [value_middle0816]
+  rw [value_middle0824]
+  rw [value_middle0832]
+  rw [value_middle0840]
+  rw [value_middle0848]
+  rw [value_middle0856]
+  rw [value_middle0864]
+  rw [value_middle0872]
+  rw [value_middle0880]
+  rw [value_middle0888]
+  rw [value_middle0896]
+  rw [value_middle0904]
+  rw [value_middle0912]
+  rw [value_middle0920]
+  rw [value_middle0928]
+  rw [value_middle0936]
+  rw [value_middle0944]
+  rw [value_middle0952]
+  rw [value_middle0960]
+  rw [value_middle0968]
+  rw [value_middle0976]
+  rw [value_middle0984]
+  rw [value_middle0992]
+  rw [value_middle1000]
+  rw [value_middle1008]
+  rw [value_middle1016]
+  rw [value_middle1024]
+  rw [value_middle1032]
+  rw [value_middle1040]
+  rw [value_middle1048]
+  rw [value_middle1056]
+  rw [value_middle1064]
+  rw [value_middle1072]
+  rw [value_middle1080]
+  rw [value_middle1088]
+  rw [value_middle1096]
+  rw [value_middle1104]
+  rw [value_middle1112]
+  rw [value_middle1120]
+  rw [value_middle1128]
+  rw [value_middle1136]
+  rw [value_middle1144]
+  rw [value_middle1152]
+  rw [value_middle1160]
+  rw [value_middle1168]
+  rw [value_middle1176]
+  rw [value_middle1184]
+  rw [rest_zero middleShape (by exact RankedWords.middleCount.le)]
+  decide +kernel
+end ShrincsGolfCandidate.Sparse2928

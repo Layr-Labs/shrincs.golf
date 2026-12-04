@@ -2,8 +2,17 @@ import ShrincsGolf
 import ShrincsGolfCandidate.V3.BgsCode
 import Mathlib.Data.Rat.Defs
 import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Tactic
-import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import ShrincsGolfCandidate.V3.NumericBounds
 import Mathlib.Analysis.SpecialFunctions.Exp
 
 /-!
@@ -2471,7 +2480,7 @@ private theorem zero_hits : (1 - treeRate) ^ signatures ≤ 2331 / 10 ^ 8 := by
         rw [← Real.exp_nat_mul]
         congr 1
         norm_num [treeRate, HT_TOTAL_TREES]
-      _ ≤ _ := Real.exp_neg_one_lt_d9.le.trans (by norm_num)
+      _ ≤ _ := NumericBounds.exp_neg_one_upper.le.trans (by norm_num)
   have hq : (1 - treeRate) ^ HT_TOTAL_TREES ≤ 36788 / 100000 := by
     apply (Rat.cast_le (K := ℝ)).mp
     push_cast
@@ -4510,7 +4519,7 @@ private theorem numeric_certificate :
     acceptRate * (zeroHitBound * ((∑ q ∈ Finset.range 76,
         poissonTerm q * ((packedNumerator q : ℚ) / scaledDen)) +
           (∑ q ∈ Finset.range 10, poissonTerm (76+q))) + poissonTerm 86) ≤
-      (2 : ℚ) / (3 * 2 ^ 128) := by
+      (1 : ℚ) / 2 ^ 128 := by
   have he : (∑ q ∈ Finset.range 76, poissonTerm q * ((packedNumerator q : ℚ) / scaledDen)) =
       ∑ q ∈ Finset.range 76, poissonTerm q * ((dpCounts.getD q 0 : ℚ) / scaledDen) := by
     refine Finset.sum_congr rfl fun q hq => ?_
@@ -4623,7 +4632,7 @@ private theorem avg_coverage_bound (ht : tablesCorrect) (n : Nat) :
 
 private theorem avg_coverage_lifetime (ht : tablesCorrect) (n : Nat) (hn : n ≤ signatures) :
     acceptRate * avg (fun p : (Fin n → HMsgDecoded) × HMsgDecoded =>
-        indic (bgsCovered (List.ofFn p.1) p.2)) ≤ (2 : ℚ) / (3 * 2 ^ 128) := by
+        indic (bgsCovered (List.ofFn p.1) p.2)) ≤ 1 / 2 ^ 128 := by
   have hac : 0 ≤ acceptRate := by unfold acceptRate; positivity
   have h0 : 0 ≤ zeroHitBound := by unfold zeroHitBound; positivity
   apply le_trans (mul_le_mul_of_nonneg_left (avg_history_mono hn) hac)
@@ -4642,27 +4651,26 @@ private theorem avg_coverage_lifetime (ht : tablesCorrect) (n : Nat) (hn : n ≤
     simpa only [mul_one] using mul_le_mul_of_nonneg_left (treeUpper_le_one (76 + q))
       (show 0 ≤ poissonTerm (76 + q) by unfold poissonTerm; positivity)
 
-/-- Exact unconditional BGS-CC coverage risk bound for V4 (`BGS_DELTA = 103,840`):
+/-- Exact unconditional BGS-CC coverage risk bound:
 for any `n ≤ 2^40` independent uniform `HMsgDecoded` signing histories and an independent
 uniform 256-bit `H_MSG` output `x`, the probability that `x` is accepted AND covered by `hist`
-is at most `2 / (3 * 2^128)`. -/
+is at most `2^-128`. -/
 theorem prob_hmsgAccept_and_bgsCovered_le (n : Nat) (hn : n ≤ 2 ^ 40) :
     Pr[fun p : (Fin n → HMsgDecoded) × BitVec 256 =>
         hmsgAccept p.2 = true ∧ bgsCovered (List.ofFn p.1) (decodeHMsg p.2) |
       do
         let hist ← $ᵗ (Fin n → HMsgDecoded)
         let x ← $ᵗ BitVec 256
-        pure (hist, x)] ≤ (2 : ENNReal) / (3 * (2 : ENNReal) ^ (128 : Nat)) := by
+        pure (hist, x)] ≤ ((2 : ENNReal) ^ (128 : Nat))⁻¹ := by
   rw [avg_acceptance]
   have h := avg_coverage_lifetime tables_valid n hn
   calc
-    _ ≤ ENNReal.ofReal (((2 : ℚ) / (3 * 2 ^ 128) : ℚ) : ℝ) :=
+    _ ≤ ENNReal.ofReal ((1 / 2 ^ 128 : ℚ) : ℝ) :=
       ENNReal.ofReal_le_ofReal (by exact_mod_cast h)
     _ = _ := by
       push_cast
-      rw [ENNReal.ofReal_div_of_pos (by positivity)]
-      simp [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 3),
-        ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 2)]
+      rw [one_div, ENNReal.ofReal_inv_of_pos (by positivity)]
+      simp
 
 /-- Equivalent list-tape version (`List.ofFn <$> $ᵗ (Fin n → HMsgDecoded)`), convenient for VCVio security games. -/
 theorem prob_hmsgAccept_and_bgsCovered_list_le (n : Nat) (hn : n ≤ 2 ^ 40) :
@@ -4671,7 +4679,7 @@ theorem prob_hmsgAccept_and_bgsCovered_list_le (n : Nat) (hn : n ≤ 2 ^ 40) :
       do
         let hist ← List.ofFn <$> ($ᵗ (Fin n → HMsgDecoded))
         let x ← $ᵗ BitVec 256
-        pure (hist, x)] ≤ (2 : ENNReal) / (3 * (2 : ENNReal) ^ (128 : Nat)) := by
+        pure (hist, x)] ≤ ((2 : ENNReal) ^ (128 : Nat))⁻¹ := by
   have h := prob_hmsgAccept_and_bgsCovered_le n hn
   have hmap :
       Pr[fun p : List HMsgDecoded × BitVec 256 =>

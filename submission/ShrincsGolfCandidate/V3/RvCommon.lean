@@ -279,7 +279,7 @@ theorem hashInput_block6 (s : MachineState) (w0 w1 : Word) (l : Nat) (hl : l ≤
       else if h1 : i.val = 1 then w1
       else if h : i.val < 2 + 2 * l then
         let c : Fin l := ⟨(i.val - 2) / 2, by omega⟩
-        if (i.val - 2) % 2 = 0 then (ends c).1 else (ends c).2.1.zeroExtend 64
+        if (i.val - 2) % 2 = 0 then (ends c).1 else (ends c).2.1
       else if i.val = 46 then wotsTopMask ends
       else 0) :
     hashInput s = qBlock6 l hl w0 w1 ends := by
@@ -704,337 +704,43 @@ theorem wordRem_toNat (w : Word) (d : Nat) (hp : 0 < d) (hb : d < 2 ^ 64) :
   have he : BitVec.ofNat 64 d ≠ 0#64 := ofNat64_ne hb (by decide) (Nat.ne_of_gt hp)
   simp [rv64_remu, he, hd]
 
-/-- Mask low 63 bits of a 64-bit word (`lo63` of `M = 3 * 2^127` node). -/
-theorem word_lo63_and (w : Word) :
-    w &&& (0x7fffffffffffffff#64 : Word) = (w.extractLsb' 0 63).zeroExtend 64 := by
-  apply BitVec.eq_of_toNat_eq
-  have hmask : (0x7fffffffffffffff#64 : Word).toNat = 2 ^ 63 - 1 := by decide
-  change (w &&& (0x7fffffffffffffff#64 : Word)).toNat = (BitVec.setWidth 64 (w.extractLsb' 0 63)).toNat
-  rw [BitVec.toNat_and, hmask, Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_setWidth,
-    BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, pow_zero, Nat.div_one,
-    Nat.mod_eq_of_lt (lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide))]
-
-/-- Clear bit 63 via shift-left 1 then logical shift-right 1 (`lo63` of `M = 3 * 2^127` node). -/
-theorem word_lo63_shift (w : Word) :
-    (w <<< (1 : Nat)) >>> (1 : Nat) = (w.extractLsb' 0 63).zeroExtend 64 := by
-  apply BitVec.eq_of_toNat_eq
-  change ((w <<< (1 : Nat)) >>> (1 : Nat)).toNat = (BitVec.setWidth 64 (w.extractLsb' 0 63)).toNat
-  rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftRight_eq_div_pow,
-    Nat.shiftLeft_eq, show (2 : Nat) ^ 64 = 2 ^ 1 * 2 ^ 63 by decide,
-    Nat.mod_mul_right_div_self, pow_one, Nat.mul_div_cancel _ (by decide),
-    BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, pow_zero,
-    Nat.div_one, Nat.mod_eq_of_lt (lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide))]
-
-/-- Extract bit 63 (carrier bit) of a 64-bit word into bit 0. -/
-theorem word_hiBit (w : Word) :
-    w >>> (63 : Nat) = (w.extractLsb' 63 1).zeroExtend 64 := by
-  apply BitVec.eq_of_toNat_eq
-  change (w >>> (63 : Nat)).toNat = (BitVec.setWidth 64 (w.extractLsb' 63 1)).toNat
-  rw [BitVec.toNat_ushiftRight, BitVec.toNat_setWidth, BitVec.extractLsb'_toNat,
-    Nat.shiftRight_eq_div_pow]
-  have hlt : w.toNat / 2 ^ 63 < 2 ^ 1 := by
-    rw [Nat.div_lt_iff_lt_mul (by decide)]
-    exact w.isLt
-  rw [Nat.mod_eq_of_lt hlt, Nat.mod_eq_of_lt (lt_of_lt_of_le hlt (by decide))]
-
-/-- Pack a 63-bit `lo63` value and a 1-bit carrier bit into bit 63 of a 64-bit word. -/
-theorem word_pack_carrier (lo63 : BitVec 63) (bit : BitVec 1) :
-    lo63.zeroExtend 64 ||| (bit.zeroExtend 64 <<< (63 : Nat)) = (bit ++ lo63).cast (by decide) := by
-  apply BitVec.eq_of_toNat_eq
-  have hlo : lo63.zeroExtend 64 = BitVec.ofNat 64 lo63.toNat := (BitVec.ofNat_toNat 64 lo63).symm
-  have hbit : bit.zeroExtend 64 = BitVec.ofNat 64 bit.toNat := (BitVec.ofNat_toNat 64 bit).symm
-  have hfit : lo63.toNat + bit.toNat * 2 ^ 63 < 2 ^ 64 := by
-    have := lo63.isLt
-    have := bit.isLt
-    omega
-  rw [hlo, hbit, word_or_shift _ _ 63 lo63.isLt hfit, BitVec.toNat_cast, BitVec.toNat_append,
-    BitVec.toNat_ofNat, Nat.mod_eq_of_lt hfit, Nat.shiftLeft_eq,
-    Nat.mul_comm bit.toNat, ← Nat.two_pow_add_eq_or_of_lt lo63.isLt, Nat.add_comm]
-
-/-- Masking the second digest word with `0x7fffffffffffffff` recovers `lo63`. -/
-theorem digest_lo63_and (d : BitVec 256) :
-    d.extractLsb' 64 64 &&& (0x7fffffffffffffff#64 : Word) = (loNode129 d).2.1.zeroExtend 64 := by
-  simpa only [loNode129, extract_extract _ 64 0 64 63 (by decide), Nat.add_zero] using
-    word_lo63_and (d.extractLsb' 64 64)
-
-/-- Shifting the second digest word left and right by 1 recovers `lo63`. -/
-theorem digest_lo63_shift (d : BitVec 256) :
-    (d.extractLsb' 64 64 <<< (1 : Nat)) >>> (1 : Nat) = (loNode129 d).2.1.zeroExtend 64 := by
-  simpa only [loNode129, extract_extract _ 64 0 64 63 (by decide), Nat.add_zero] using
-    word_lo63_shift (d.extractLsb' 64 64)
-
-/-- Computing `((w2 % 3) + (w3 % 3)) % 3` with `remu` recovers the Fermat trit of `loNode129`. -/
-theorem digest_trit_remu (d : BitVec 256) :
-    rv64_remu (rv64_remu (d.extractLsb' 128 64) 3#64 + rv64_remu (d.extractLsb' 192 64) 3#64) 3#64 =
-      topBit64 (loNode129 d).2.2 := by
-  apply BitVec.eq_of_toNat_eq
-  rw [wordRem_toNat _ 3 (by decide) (by decide), BitVec.toNat_add,
-    wordRem_toNat _ 3 (by decide) (by decide), wordRem_toNat _ 3 (by decide) (by decide)]
-  have h1 : (d.extractLsb' 128 64).toNat % 3 < 3 := Nat.mod_lt _ (by decide)
-  have h2 : (d.extractLsb' 192 64).toNat % 3 < 3 := Nat.mod_lt _ (by decide)
-  rw [Nat.mod_eq_of_lt (by omega : (d.extractLsb' 128 64).toNat % 3 + (d.extractLsb' 192 64).toNat % 3 < 2 ^ 64)]
-  exact (topBit64_toNat (loNode129 d).2.2).symm
-
-/-- Conditional subtraction mod 3 on `(w2 % 3) + (w3 % 3)` recovers the Fermat trit of `loNode129`. -/
-theorem digest_trit_cond (d : BitVec 256) :
-    let s := rv64_remu (d.extractLsb' 128 64) 3#64 + rv64_remu (d.extractLsb' 192 64) 3#64
-    (if s.toNat < 3 then s else s - 3#64) = topBit64 (loNode129 d).2.2 := by
-  intro s
-  apply BitVec.eq_of_toNat_eq
-  have hs : s.toNat = (d.extractLsb' 128 64).toNat % 3 + (d.extractLsb' 192 64).toNat % 3 := by
-    dsimp only [s]
-    rw [BitVec.toNat_add, wordRem_toNat _ 3 (by decide) (by decide),
-      wordRem_toNat _ 3 (by decide) (by decide)]
-    have h1 : (d.extractLsb' 128 64).toNat % 3 < 3 := Nat.mod_lt _ (by decide)
-    have h2 : (d.extractLsb' 192 64).toNat % 3 < 3 := Nat.mod_lt _ (by decide)
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [topBit64_toNat]
-  change _ = ((d.extractLsb' 128 64).toNat % 3 + (d.extractLsb' 192 64).toNat % 3) % 3
-  rw [← hs]
-  split_ifs with hlt
-  · exact (Nat.mod_eq_of_lt hlt).symm
-  · have hle : s.toNat ≤ 4 := by
-      have h1 : (d.extractLsb' 128 64).toNat % 3 < 3 := Nat.mod_lt _ (by decide)
-      have h2 : (d.extractLsb' 192 64).toNat % 3 < 3 := Nat.mod_lt _ (by decide)
-      omega
-    have hsub : s - 3#64 = BitVec.ofNat 64 (s.toNat - 3) := by
-      have hadd : BitVec.ofNat 64 (s.toNat - 3) + 3#64 = s := by
-        apply BitVec.eq_of_toNat_eq
-        rw [BitVec.toNat_add, BitVec.toNat_ofNat, show (3#64 : Word).toNat = 3 by decide,
-          Nat.mod_eq_of_lt (by omega : s.toNat - 3 < 2 ^ 64),
-          Nat.mod_eq_of_lt (by omega : s.toNat - 3 + 3 < 2 ^ 64)]
-        omega
-      calc s - 3#64 = (BitVec.ofNat 64 (s.toNat - 3) + 3#64) - 3#64 := congrArg (· - 3#64) hadd.symm
-        _ = BitVec.ofNat 64 (s.toNat - 3) := add_sub_cancel_right _ _
-    rw [hsub, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : s.toNat - 3 < 2 ^ 64)]
-    omega
-
-private theorem topSum_lt {k : Nat} (ends : Fin k → Node129) :
-    (∑ c : Fin k, (ends c).2.2.val * 4 ^ c.val) < 4 ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Fin.sum_univ_castSucc, pow_succ]
-    have h1 := ih fun c => ends c.castSucc
-    have h2 : (ends (Fin.last k)).2.2.val ≤ 2 := Nat.lt_succ_iff.mp (ends (Fin.last k)).2.2.isLt
-    have h3 : (ends (Fin.last k)).2.2.val * 4 ^ k ≤ 2 * 4 ^ k := Nat.mul_le_mul_right _ h2
-    simp only [Fin.val_castSucc, Fin.val_last]
-    omega
-
-/-- Appending an endpoint to the packed 2-bit-per-trit mask sets the next 2-bit slot. -/
-theorem wotsTopMask_snoc {k : Nat} (ends : Fin (k + 1) → Node129) (hk : k < 32) :
-    wotsTopMask (fun c : Fin k => ends c.castSucc) |||
-        (topBit64 (ends (Fin.last k)).2.2 <<< (2 * k)) = wotsTopMask ends := by
-  unfold wotsTopMask topBit64
-  have heq : 2 ^ (2 * k) = 4 ^ k := by rw [pow_mul]; rfl
-  have hlt : (∑ c : Fin k, (ends c.castSucc).2.2.val * 4 ^ c.val) < 2 ^ (2 * k) := by
-    rw [heq]
-    exact topSum_lt (fun c : Fin k => ends c.castSucc)
-  have hfit : (∑ c : Fin k, (ends c.castSucc).2.2.val * 4 ^ c.val) +
-      (ends (Fin.last k)).2.2.val * 2 ^ (2 * k) < 2 ^ 64 := by
-    have h := topSum_lt ends
-    rw [Fin.sum_univ_castSucc] at h
-    have hp : 4 ^ (k + 1) ≤ 2 ^ 64 := by
-      calc 4 ^ (k + 1) = 2 ^ (2 * (k + 1)) := by rw [pow_mul]; rfl
-        _ ≤ 2 ^ 64 := Nat.pow_le_pow_right (by decide) (by omega)
-    rw [heq]
-    simpa only [Fin.val_castSucc, Fin.val_last] using lt_of_lt_of_le h hp
-  rw [word_or_shift _ _ (2 * k) hlt hfit, heq, Fin.sum_univ_castSucc]
-  simp only [Fin.val_castSucc, Fin.val_last]
-
-/-- Shifting and masking `wotsTopMask` by `3` recovers the `c`-th 2-bit trit. -/
-theorem wotsTopMask_at {l : Nat} (hl : l ≤ 22) (ends : Fin l → Node129) (c : Fin l) :
-    (wotsTopMask ends >>> (2 * c.val)) &&& 3#64 = topBit64 (ends c).2.2 := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, show (3#64 : Word).toNat = 3 by decide,
-    Nat.shiftRight_eq_div_pow, show (2 : Nat) ^ (2 * c.val) = 4 ^ c.val by rw [pow_mul]; rfl]
-  conv_lhs => rw [show (3 : Nat) = 2 ^ 2 - 1 by decide, Nat.and_two_pow_sub_one_eq_mod]
-  have hmod4 : ((wotsTopMask ends).toNat / 4 ^ c.val) % 4 = (ends c).2.2.val :=
-    wotsTopMask_trit hl ends c
-  change ((wotsTopMask ends).toNat / 4 ^ c.val) % 4 = _
-  rw [hmod4, topBit64_toNat]
-
-/-- Tail extraction beyond the buffer end zero-extends the remaining valid bits (e.g. byte `2935` of `0xbf0`). -/
-theorem extractLsb'_tail_zeroExtend {m : Nat} (b : BitVec m) (start len : Nat)
-    (_hle : m ≤ start + len) :
-    b.extractLsb' start len = (b.extractLsb' start (m - start)).zeroExtend len := by
+/-- The mask applied to the third digest word recovers its 129th bit. -/
+theorem digest_top_word (d : BitVec 256) :
+    d.extractLsb' 128 64 &&& (1 : Word) = topBit64 (loNode129 d).2.2 := by
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
-  change (b.extractLsb' start len).getLsbD i =
-    (BitVec.setWidth len (b.extractLsb' start (m - start))).getLsbD i
-  rw [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_extractLsb']
-  by_cases hm : i < m - start
-  · simp [hi, hm]
-  · have hge : m ≤ start + i := by omega
-    simp [hi, hm, BitVec.getLsbD_of_ge b _ hge]
-
-/-- Shift-and-mask extraction of an `n`-bit field starting at bit `k` of a 64-bit word. -/
-theorem word_extract_mask (w : Word) (k n : Nat) (hn : n ≤ 64) :
-    (w >>> k) &&& BitVec.ofNat 64 (2 ^ n - 1) = (w.extractLsb' k n).zeroExtend 64 := by
-  apply BitVec.eq_of_toNat_eq
-  have mask : 2 ^ n - 1 < 2 ^ 64 :=
-    lt_of_lt_of_le (Nat.sub_lt (Nat.two_pow_pos _) (by decide)) (Nat.pow_le_pow_right (by decide) hn)
-  change ((w >>> k) &&& BitVec.ofNat 64 (2 ^ n - 1)).toNat = (BitVec.setWidth 64 (w.extractLsb' k n)).toNat
-  rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt mask, Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod,
-    BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow,
-    Nat.mod_eq_of_lt (lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos _))
-      (Nat.pow_le_pow_right (by decide) hn))]
-
-/-- Logical right-shift by `k ≤ 64` extracts the upper `64 - k` bits. -/
-theorem word_extract_shift (w : Word) (k : Nat) (hk : k ≤ 64) :
-    w >>> k = (w.extractLsb' k (64 - k)).zeroExtend 64 := by
-  apply BitVec.eq_of_toNat_eq
-  change (w >>> k).toNat = (BitVec.setWidth 64 (w.extractLsb' k (64 - k))).toNat
-  rw [BitVec.toNat_ushiftRight, BitVec.toNat_setWidth, BitVec.extractLsb'_toNat]
-  have b : w.toNat >>> k < 2 ^ (64 - k) := by
-    rw [Nat.shiftRight_eq_div_pow, Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), ← pow_add,
-      show 64 - k + k = 64 by omega]
-    exact w.isLt
-  rw [Nat.mod_eq_of_lt b, Nat.mod_eq_of_lt (lt_of_lt_of_le b (Nat.pow_le_pow_right (by decide) (Nat.sub_le ..)))]
-
-/-- Reassemble `(a ++ b)` zero-extended into a 64-bit word. -/
-theorem word_append_shift {hi lo : Nat} (a : BitVec hi) (b : BitVec lo) (fit : lo + hi ≤ 64) :
-    b.zeroExtend 64 ||| (a.zeroExtend 64 <<< lo) = BitVec.ofNat 64 (a ++ b).toNat := by
-  have ha : a.zeroExtend 64 = BitVec.ofNat 64 a.toNat := (BitVec.ofNat_toNat 64 a).symm
-  have hb : b.zeroExtend 64 = BitVec.ofNat 64 b.toNat := (BitVec.ofNat_toNat 64 b).symm
-  have hlt := (a ++ b).isLt
-  rw [BitVec.toNat_append, Nat.shiftLeft_eq, Nat.mul_comm a.toNat,
-    ← Nat.two_pow_add_eq_or_of_lt b.isLt, Nat.add_comm] at hlt
-  have hfit : b.toNat + a.toNat * 2 ^ lo < 2 ^ 64 := by
-    rw [Nat.mul_comm (2 ^ lo) a.toNat] at hlt
-    exact lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega : hi + lo ≤ 64))
-  rw [ha, hb, word_or_shift _ _ lo b.isLt hfit, BitVec.toNat_append, Nat.shiftLeft_eq,
-    Nat.mul_comm a.toNat, ← Nat.two_pow_add_eq_or_of_lt b.isLt, Nat.add_comm]
-
-/-- Reassemble `(a ++ b)` into a full 64-bit word when `lo + hi = 64`. -/
-theorem word_append_shift64 {hi lo : Nat} (a : BitVec hi) (b : BitVec lo) (hsum : lo + hi = 64) :
-    b.zeroExtend 64 ||| (a.zeroExtend 64 <<< lo) = (a ++ b).cast (by omega) := by
-  rw [word_append_shift a b (by omega)]
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ofNat, BitVec.toNat_cast,
-    Nat.mod_eq_of_lt (lt_of_lt_of_le (a ++ b).isLt (Nat.pow_le_pow_right (by decide) (by omega)))]
-
-private theorem readBuffer_sum_lt (s : MachineState) (base n : Nat) :
-    (∑ i ∈ Finset.range n, (s.getByte (BitVec.ofNat 64 (base + i))).toNat * 2 ^ (8 * i)) < 2 ^ (8 * n) := by
-  induction n with
+  rw [BitVec.getLsbD_and, BitVec.getLsbD_extractLsb']
+  change (_ && (BitVec.ofNat 64 1).getLsbD i) =
+    (BitVec.ofNat 64 (d.extractLsb' 128 1).toNat).getLsbD i
+  rw [BitVec.getLsbD_ofNat, BitVec.getLsbD_ofNat]
+  simp only [hi, decide_true, Bool.true_and]
+  change (d.getLsbD (128 + i) && (1 : Nat).testBit i) = (d.extractLsb' 128 1).getLsbD i
+  rw [BitVec.getLsbD_extractLsb']
+  cases i with
   | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, show 8 * (n + 1) = 8 * n + 8 by omega, pow_add]
-    have hb : (s.getByte (BitVec.ofNat 64 (base + n))).toNat < 2 ^ 8 :=
-      (s.getByte (BitVec.ofNat 64 (base + n))).isLt
-    change _ + (s.getByte (BitVec.ofNat 64 (base + n))).toNat * 2 ^ (8 * n) < _
-    calc
-      _ < 2 ^ (8 * n) + (s.getByte (BitVec.ofNat 64 (base + n))).toNat * 2 ^ (8 * n) :=
-        Nat.add_lt_add_right ih _
-      _ = (1 + (s.getByte (BitVec.ofNat 64 (base + n))).toNat) * 2 ^ (8 * n) := by ring
-      _ ≤ 2 ^ 8 * 2 ^ (8 * n) := Nat.mul_le_mul_right _ (by omega)
-      _ = 2 ^ (8 * n) * 2 ^ 8 := mul_comm _ _
+  | succ i =>
+    rw [Nat.testBit_lt_two_pow (by exact Nat.one_lt_two_pow (by omega))]
+    simp
 
-/-- Truncating a longer `readBuffer` to `n ≤ N` bytes equals `readBuffer s base n`. -/
-theorem readBuffer_extract_prefix (s : MachineState) (base n N : Nat) (hle : n ≤ N) :
-    (readBuffer s base N).extractLsb' 0 (8 * n) = readBuffer s base n := by
-  apply BitVec.eq_of_toNat_eq
-  unfold readBuffer
-  rw [BitVec.extractLsb'_toNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
-    Nat.shiftRight_eq_div_pow, pow_zero, Nat.div_one,
-    Nat.mod_eq_of_lt (readBuffer_sum_lt s base N),
-    Nat.mod_eq_of_lt (readBuffer_sum_lt s base n)]
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hle
-  rw [Finset.sum_range_add]
-  have hhi :
-      ∃ q, (∑ x ∈ Finset.range k, (s.getByte (BitVec.ofNat 64 (base + (n + x)))).toNat * 2 ^ (8 * (n + x))) =
-        q * 2 ^ (8 * n) := by
-    refine ⟨∑ x ∈ Finset.range k, (s.getByte (BitVec.ofNat 64 (base + (n + x)))).toNat * 2 ^ (8 * x), ?_⟩
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [Nat.mul_assoc, ← pow_add, show 8 * x + 8 * n = 8 * (n + x) by omega]
-  obtain ⟨q, hq⟩ := hhi
-  rw [hq, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (readBuffer_sum_lt s base n)]
-
-/-- Reading a byte buffer of length `n ≤ 8 * m` (e.g. `2935 ≤ 2936 = 8 * 367`) as packed words. -/
-theorem readBuffer_packWords_prefix (s : MachineState) (base n m : Nat)
-    (hle : n ≤ 8 * m) (align : base % 8 = 0) (bound : base + 8 * m ≤ 2 ^ 64) :
-    readBuffer s base n =
-      (packWords m (fun j => s.getMem (BitVec.ofNat 64 (base + 8 * j)))).extractLsb' 0 (8 * n) := by
-  rw [← readBuffer_packWords s base m align bound, readBuffer_extract_prefix s base n (8 * m) hle]
-
-private theorem packBits_sum_lt {k : Nat} (f : Fin k → BitVec 1) :
-    (∑ i : Fin k, (f i).toNat * 2 ^ i.val) < 2 ^ k := by
+private theorem topSum_lt {k : Nat} (ends : Fin k → Node129) :
+    (∑ c : Fin k, (ends c).2.2.toNat * 2 ^ c.val) < 2 ^ k := by
   induction k with
   | zero => simp
   | succ k ih =>
     rw [Fin.sum_univ_castSucc, pow_succ, Nat.mul_two]
-    have h1 := ih fun i => f i.castSucc
-    have h2 : (f (Fin.last k)).toNat ≤ 1 := Nat.lt_succ_iff.mp (f (Fin.last k)).isLt
-    have h3 : (f (Fin.last k)).toNat * 2 ^ k ≤ 1 * 2 ^ k := Nat.mul_le_mul_right _ h2
-    simp only [Fin.val_castSucc, Fin.val_last]
-    omega
+    refine Nat.add_lt_add_of_lt_of_le (ih fun c => ends c.castSucc) ?_
+    simpa only [Fin.val_last, Nat.one_mul] using
+      Nat.mul_le_mul_right (2 ^ k) (Nat.le_of_lt_succ (ends (Fin.last k)).2.2.isLt)
 
-/-- Appending the next carrier bit into a packed bitmask word (`tw0`, `tw1`, `tw2Lo`). -/
-theorem packBits_snoc {k : Nat} (f : Fin (k + 1) → BitVec 1) (hk : k < 64) :
-    (Spec.packBits k (fun i => f i.castSucc)).zeroExtend 64 |||
-        ((f (Fin.last k)).zeroExtend 64 <<< k) =
-      (Spec.packBits (k + 1) f).zeroExtend 64 := by
-  unfold Spec.packBits
-  have h1 : (BitVec.ofNat k (∑ i : Fin k, (f i.castSucc).toNat * 2 ^ i.val)).zeroExtend 64 =
-      BitVec.ofNat 64 (∑ i : Fin k, (f i.castSucc).toNat * 2 ^ i.val) := by
-    have h := (BitVec.ofNat_toNat 64 (BitVec.ofNat k (∑ i : Fin k, (f i.castSucc).toNat * 2 ^ i.val))).symm
-    rwa [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (packBits_sum_lt (fun i => f i.castSucc))] at h
-  have h2 : (f (Fin.last k)).zeroExtend 64 = BitVec.ofNat 64 (f (Fin.last k)).toNat :=
-    (BitVec.ofNat_toNat 64 (f (Fin.last k))).symm
-  have h3 : (BitVec.ofNat (k + 1) (∑ i : Fin (k + 1), (f i).toNat * 2 ^ i.val)).zeroExtend 64 =
-      BitVec.ofNat 64 (∑ i : Fin (k + 1), (f i).toNat * 2 ^ i.val) := by
-    have h := (BitVec.ofNat_toNat 64 (BitVec.ofNat (k + 1) (∑ i : Fin (k + 1), (f i).toNat * 2 ^ i.val))).symm
-    rwa [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (packBits_sum_lt f)] at h
-  have hlt : (∑ i : Fin k, (f i.castSucc).toNat * 2 ^ i.val) < 2 ^ k :=
-    packBits_sum_lt (fun i => f i.castSucc)
-  have hfit : (∑ i : Fin k, (f i.castSucc).toNat * 2 ^ i.val) +
-      (f (Fin.last k)).toNat * 2 ^ k < 2 ^ 64 := by
-    have h := packBits_sum_lt f
+/-- Appending an endpoint to the packed mask sets just the next bit. -/
+theorem wotsTopMask_snoc {k : Nat} (ends : Fin (k + 1) → Node129) (hk : k < 64) :
+    wotsTopMask (fun c : Fin k => ends c.castSucc) |||
+        (topBit64 (ends (Fin.last k)).2.2 <<< k) = wotsTopMask ends := by
+  unfold wotsTopMask topBit64
+  rw [word_or_shift _ _ _ (topSum_lt _) ?_, Fin.sum_univ_castSucc]
+  · rfl
+  · have h := topSum_lt ends
     rw [Fin.sum_univ_castSucc] at h
-    have hp : 2 ^ (k + 1) ≤ 2 ^ 64 := Nat.pow_le_pow_right (by decide) hk
-    simpa only [Fin.val_castSucc, Fin.val_last] using lt_of_lt_of_le h hp
-  rw [h1, h2, h3, word_or_shift _ _ k hlt hfit, Fin.sum_univ_castSucc]
-  simp only [Fin.val_castSucc, Fin.val_last]
-
-/-- Bit 63 of slot `nodeIdx`'s second word equals bit `128 * nodeIdx + 127` of the byte buffer. -/
-theorem bytes_slot_hiBit {n : Nat} (b : Bytes n) (nodeIdx : Nat) :
-    (b.extractLsb' (8 * (16 * nodeIdx + 8)) 64).extractLsb' 63 1 =
-      b.extractLsb' (128 * nodeIdx + 127) 1 := by
-  rw [extract_extract _ _ _ _ _ (by decide),
-    show 8 * (16 * nodeIdx + 8) + 63 = 128 * nodeIdx + 127 by omega]
-
-theorem pow3_40_lt : 3 ^ 40 < 2 ^ 64 := by decide
-theorem pow3_20_lt : 3 ^ 20 < 2 ^ 32 := by decide
-
-/-- Advancing a sequential trit-unpacking state by dividing by `3`. -/
-theorem trit_step_div (w : Word) (k : Nat) :
-    (rv64_divu w 3#64).toNat / 3 ^ k = w.toNat / 3 ^ (k + 1) := by
-  rw [wordDiv_toNat w 3 (by decide) (by decide), Nat.div_div_eq_div_mul, ← pow_succ']
-
-/-- Extracting the current trit via `remu w 3#64`. -/
-theorem trit_step_rem (w : Word) :
-    rv64_remu w 3#64 = BitVec.ofNat 64 (w.toNat % 3) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [wordRem_toNat w 3 (by decide) (by decide), BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt _ (by decide)) (by decide))]
-
-theorem packTritsNat_snoc {k : Nat} (f : Fin (k + 1) → Fin 3) :
-    Spec.packTritsNat (k + 1) f =
-      Spec.packTritsNat k (fun i => f i.castSucc) + (f (Fin.last k)).val * 3 ^ k := by
-  unfold Spec.packTritsNat
-  rw [Fin.sum_univ_castSucc]
-  rfl
-
-theorem packTritsNat_cons {k : Nat} (f : Fin (k + 1) → Fin 3) :
-    Spec.packTritsNat (k + 1) f =
-      (f 0).val + 3 * Spec.packTritsNat k (fun i => f i.succ) := by
-  unfold Spec.packTritsNat
-  rw [Fin.sum_univ_succ, Fin.val_zero, pow_zero, Nat.mul_one, Finset.mul_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Fin.val_succ, pow_succ']
-  ring
+    exact lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (Nat.succ_le_of_lt hk))
 
 end ShrincsGolfCandidate.V3.RvCommon

@@ -483,4 +483,8 @@ def tritOf (ans : BitVec 256) : Fin 3 :=
 def loNode129 (ans : BitVec 256) : Node129 :=
   (ans.extractLsb' 0 64, ans.extractLsb' 64 63, tritOf ans)
 
+/-- Extract 112-bit public salt as a 128-bit `Node` with zeroed top 16 bits. -/
+def saltNode (ans : BitVec 256) : Node :=
+  (ans.extractLsb' 0 64, (ans.extractLsb' 64 64 <<< 16) >>> 16)
+
 end ShrincsGolfCandidate.V3.Requests

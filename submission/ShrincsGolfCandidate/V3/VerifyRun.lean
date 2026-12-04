@@ -24,7 +24,7 @@ structure HtData (s : MachineState) (sig : Sig) : Prop where
     nodeAt s (BitVec.ofNat 64 (authBase l + 16 * j.val)) = (sig.ht l).auth j
 
 structure HtCursor (s : MachineState) (treeIdx n : Nat) (cur : Node) : Prop where
-  pc : s.pc = 0x19c8
+  pc : s.pc = 0x1aa0
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 n
@@ -142,7 +142,7 @@ theorem ht_path (answer : Tape) (sig : Sig) (treeIdx : Nat) (ht : treeIdx < 2 ^ 
     (st : HtCursor s treeIdx j cur) (data : HtData s sig) :
     let out := htOn answer sig treeIdx fuel j i cur
     ∃ k c t, k ≤ 25000 * fuel ∧ c ≤ 105000 * fuel ∧ Trace image answer i s k c out.comps out.calls t ∧
-      (match out.node with | none => t.pc = 0x1e8c | some root => HtCursor t treeIdx 4 root) ∧ HtFrame s t := by
+      (match out.node with | none => t.pc = 0x20bc | some root => HtCursor t treeIdx 4 root) ∧ HtFrame s t := by
   intro out
   induction fuel generalizing j i s cur with
   | zero =>
@@ -165,7 +165,7 @@ theorem ht_path (answer : Tape) (sig : Sig) (treeIdx : Nat) (ht : treeIdx < 2 ^ 
       rw [htOn, dif_pos l.isLt]
     change Trace image answer i s k c layer.comps layer.calls u at path
     change (match (generalizing := false) layer.node with
-      | none => u.pc = 0x1e8c
+      | none => u.pc = 0x20bc
       | some r => NextLayer u l treeIdx r) at next
     cases hLayer : layer.node with
     | none =>
@@ -181,10 +181,10 @@ theorem ht_path (answer : Tape) (sig : Sig) (treeIdx : Nat) (ht : treeIdx < 2 ^ 
       exact ⟨kr + k, c + cr, t, by omega, by omega, by simpa only [hLayer] using path.trans rest,
         by simpa only [hLayer] using done, frame.trans more⟩
 
-shrincs_block finalBranch := pathRun {} image 0x1e64 3 0x19c8 (pin SymState.init .x8 4)
-shrincs_block compareLo := symRunAux {} (Images.verifyCode.drop 921) 0x1e64 4 (pin SymState.init .x3 0x2200)
-shrincs_block compareHi := symRunAux {} (Images.verifyCode.drop 925) 0x1e74 3 (pin (pin SymState.init .x3 0x2200) .x6 32)
-shrincs_block acceptHalt := pathRun {} image 0 3 0x1e80 SymState.init
+shrincs_block finalBranch := pathRun {} image 0x2094 3 0x1aa0 (pin SymState.init .x8 4)
+shrincs_block compareLo := symRunAux {} (Images.verifyCode.drop 1061) 0x2094 4 (pin SymState.init .x3 0x2200)
+shrincs_block compareHi := symRunAux {} (Images.verifyCode.drop 1065) 0x20a4 3 (pin (pin SymState.init .x3 0x2200) .x6 32)
+shrincs_block acceptHalt := pathRun {} image 0 3 0x20b0 SymState.init
 
 structure VerifyEnd (s : MachineState) (accepted : Bool) : Prop where
   ecall : fetch image s = some (.base .ECALL)
@@ -200,20 +200,20 @@ theorem final_pk {s : MachineState} {treeIdx : Nat} {root : Node} (st : HtCursor
   have branch : Steps image s 2 2 b := path_steps finalBranch trivial
     (pin_entry (init_entry s st.pc) st.layerReg)
   have read : Steps image b 4 4 m := block_steps compareLo
-    (codeAt_drop image 0x1e64 921 rfl (by decide)) trivial (pin_entry (init_entry b rfl) st.dst)
-  have lo : m.pc = if root.1 = p.1 then 0x1e74 else 0x1e8c := by
-    change (if s.getMem 0x2240 != s.getMem 0x20 then (0x1e8c : Word) else 0x1e74) = _
+    (codeAt_drop image 0x2094 1061 rfl (by decide)) trivial (pin_entry (init_entry b rfl) st.dst)
+  have lo : m.pc = if root.1 = p.1 then 0x20a4 else 0x20bc := by
+    change (if s.getMem 0x2240 != s.getMem 0x20 then (0x20bc : Word) else 0x20a4) = _
     rw [show s.getMem 0x2240 = root.1 from congrArg Prod.fst st.root,
       show s.getMem 0x20 = p.1 from congrArg Prod.fst pub]
     by_cases h : root.1 = p.1 <;> simp [h]
   by_cases loEq : root.1 = p.1
   · let n := compareHi.res.toState m
     have readHi : Steps image m 3 3 n := block_steps compareHi
-      (codeAt_drop image 0x1e74 925 rfl (by decide)) trivial
+      (codeAt_drop image 0x20a4 1065 rfl (by decide)) trivial
       (pin_entry (pin_entry (init_entry m (lo.trans (if_pos loEq))) (show m.getReg .x3 = 0x2200 from rfl))
         (show m.getReg .x6 = 32 from rfl))
-    have hi : n.pc = if root.2 = p.2 then 0x1e80 else 0x1e8c := by
-      change (if s.getMem 0x2248 != s.getMem 0x28 then (0x1e8c : Word) else 0x1e80) = _
+    have hi : n.pc = if root.2 = p.2 then 0x20b0 else 0x20bc := by
+      change (if s.getMem 0x2248 != s.getMem 0x28 then (0x20bc : Word) else 0x20b0) = _
       rw [show s.getMem 0x2248 = root.2 from congrArg Prod.snd st.root,
         show s.getMem 0x28 = p.2 from congrArg Prod.snd pub]
       by_cases h : root.2 = p.2 <;> simp [h]
@@ -382,8 +382,8 @@ private theorem word_address (a : Nat) (h : a < 0x4000) : (BitVec.ofNat 64 a).to
 set_option linter.constructorNameAsVariable false in
 theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : Bytes 2935) :
     let out := verifyOn answer msg pk (decodeSig bytes)
-    ∃ k c t, k < 150000 ∧ c + 1 ≤ 587000 ∧
-      Trace image answer 0 (loaded msg pk bytes) k c out.comps out.calls t ∧ VerifyEnd t out.accepted := by
+    ∃ k c t, k < 150000 ∧ c + 1 ≤ 586587 ∧
+      Trace image answer 0 (Selective2940Loader.afterLui (loaded msg pk bytes)) k c out.comps out.calls t ∧ VerifyEnd t out.accepted := by
   intro out
   let sig := decodeSig bytes
   let search := hmsgSearchOn answer 0 (8 * sig.ctrFts.toNat) sig.rand msg 8 0
@@ -407,8 +407,8 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
     | none =>
       have hf' : (hmsgSearchOn answer 0 (8 * (decodeSig bytes).ctrFts.toNat) (decodeSig bytes).rand msg 8 0).found = none := hfound
       rw [hf'] at nextInput
-      have pc0 : t0.pc = 0x1e8c := nextInput
-      have pInput' : Trace image answer 0 s ki ci search.calls search.calls t0 := by
+      have pc0 : t0.pc = 0x20bc := nextInput
+      have pInput' : Trace image answer 0 (Selective2940Loader.afterLui s) ki ci search.calls search.calls t0 := by
         rw [if_pos hvalid] at pInput; exact pInput
       obtain ⟨tail, halt, service, code⟩ := halt_reject t0 pc0
       rw [outValid, hfound]
@@ -417,7 +417,7 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
       rcases pair with ⟨a, digest⟩
       have hf' : (hmsgSearchOn answer 0 (8 * (decodeSig bytes).ctrFts.toNat) (decodeSig bytes).rand msg 8 0).found = some (a, digest) := hfound
       rw [hf'] at nextInput
-      have hdec : t0.pc = 0x1318 ∧ DigestDecoded t0 digest ∧ hmsgAccept digest = true ∧
+      have hdec : t0.pc = 0x13dc ∧ DigestDecoded t0 digest ∧ hmsgAccept digest = true ∧
           t0.getReg .x31 = 0x2000 ∧ t0.getReg .x3 = 0x2200 ∧
           (∀ l : Fin 4, t0.getMem (BitVec.ofNat 64 (0x23e0 + 8 * l.val)) =
             BitVec.ofNat 64 (sig.ht l).ctr.toNat) ∧
@@ -426,7 +426,7 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
           (∀ a : Word, a.toNat < 0x2000 → t0.getMem a = s.getMem a) := nextInput
       obtain ⟨pc0, decT, acc, x31_0, x3_0, mht0, mtrits0, flow0⟩ := hdec
       let dec := decodeHMsg digest
-      have pInput' : Trace image answer 0 s ki ci search.calls search.calls t0 := by
+      have pInput' : Trace image answer 0 (Selective2940Loader.afterLui s) ki ci search.calls search.calls t0 := by
         rw [if_pos hvalid] at pInput; exact pInput
       have startRound : RoundsCursor t0 dec 0 (0, 0, 0) :=
         ⟨decT.pc, x31_0, x3_0, decT.tree, decT.owner, decT.roundReg,
@@ -519,7 +519,7 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
         ht_path answer sig dec.treeIdx.val htBound 4 0 (search.calls + 490) (by decide) htHead hdata
       let run := htOn answer sig dec.treeIdx.val 4 0 (search.calls + 490) rBgs
       change (match (generalizing := false) run.node with
-        | none => p.pc = 0x1e8c
+        | none => p.pc = 0x20bc
         | some root => HtCursor p dec.treeIdx.val 4 root) at done
       let bgs' : Trace image answer (0 + search.calls) t0 kr cr 486 486 top := by
         simpa only [Nat.zero_add] using bgs
@@ -532,7 +532,7 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
       dsimp only
       cases h : run.node with
       | none =>
-        have failPc : p.pc = 0x1e8c := by simpa only [h] using done
+        have failPc : p.pc = 0x20bc := by simpa only [h] using done
         obtain ⟨tail, halt, service, code⟩ := halt_reject p failPc
         refine ⟨_, _, _, by omega, by omega,
           (all.trans (.ofSteps tail)).costs rfl rfl (by dsimp only [run, dec, rBgs, beforeTop]; omega)
@@ -558,7 +558,7 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (bytes : B
     exact ⟨_, _, _, by omega, by omega, pInput.trans (.ofSteps tail), ⟨halt, service, code⟩⟩
 
 private theorem verifyOn_bound (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Sig) :
-    (verifyOn answer msg pk sig).comps ≤ 2407 := by
+    (verifyOn answer msg pk sig).comps ≤ 2405 := by
   let search := hmsgSearchOn answer 0 (8 * sig.ctrFts.toNat) sig.rand msg 8 0
   have hsLe : search.calls ≤ 8 := by
     have gen (fuel off j : Nat) : (hmsgSearchOn answer j (8 * sig.ctrFts.toNat) sig.rand msg fuel off).calls ≤ fuel := by
@@ -585,9 +585,9 @@ private theorem verifyOn_bound (answer : Tape) (msg : Message) (pk : PublicKey) 
         (BitVec.ofNat 64 dec.treeIdx.val) dec.uIdx.val sig.uPath (node129RootTo128 beforeTop) 4
       have bound := htOn_compressions answer sig dec.treeIdx 4 0
         ((hmsgSearchOn answer 0 (8 * sig.ctrFts.toNat) sig.rand msg 8 0).calls + 490) rBgs
-      rw [show htCap 4 0 = 1909 by decide] at bound
+      rw [show htCap 4 0 = 1907 by decide] at bound
       change (hmsgSearchOn answer 0 (8 * sig.ctrFts.toNat) sig.rand msg 8 0).calls + 490 +
-        (htOn answer sig dec.treeIdx.val 4 0 _ rBgs).comps ≤ 2407
+        (htOn answer sig dec.treeIdx.val 4 0 _ rBgs).comps ≤ 2405
       dsimp only [search] at hsLe
       omega
   · have hfalse : sig.validTrits = false := Bool.eq_false_iff.mpr hvalid
@@ -676,13 +676,13 @@ private theorem totalHt_spec (h : Hash) (sig : Sig) (treeIdx : Nat) (root : Node
           | none => 0
           | some r2 => 546 + sCtr 3 r2 + match layer 3 r2 with
             | none => 0
-            | some _ => if htLeafIdx treeIdx 3 < 256 then 409 else 408) := by
+            | some _ => if htLeafIdx treeIdx 3 < 256 then 407 else 406) := by
   intro ht layer sCtr
   have l0 : successfulCalls 0 treeIdx = 474 := rfl
   have l1 : successfulCalls 1 treeIdx = 428 := rfl
   have l2 : successfulCalls 2 treeIdx = 546 := rfl
-  have l3 : successfulCalls 3 treeIdx = if htLeafIdx treeIdx 3 < 256 then 409 else 408 := by
-    change 399 + 1 + (9 - if (3 : Nat) = 3 ∧ 256 ≤ htLeafIdx treeIdx 3 then 1 else 0) = _
+  have l3 : successfulCalls 3 treeIdx = if htLeafIdx treeIdx 3 < 256 then 407 else 406 := by
+    change 397 + 1 + (9 - if (3 : Nat) = 3 ∧ 256 ≤ htLeafIdx treeIdx 3 then 1 else 0) = _
     by_cases hlt : htLeafIdx treeIdx 3 < 256
     · rw [if_pos hlt, if_neg (by omega)]
     · rw [if_neg hlt, if_pos ⟨rfl, by omega⟩]
@@ -786,28 +786,28 @@ theorem verifyOn_const (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
 
 private theorem image_eq : Images.submission.image .verify = image := rfl
 
-private theorem state_eq (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
-    initialState Images.submission .verify (msg, pk, sig) = loaded msg pk sig := rfl
+private theorem state_eq (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
+    initialState Images.submission .verify (msg, pk, sig) = Selective2940Loader.loaded msg pk sig := rfl
 
-private theorem verifyRun_output (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
+private theorem verifyRun_output (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
-      if (evalWithAnswerFn h (execute image CYCLE_LIMIT (loaded msg pk sig))).exit = .success
+      if (evalWithAnswerFn h (execute image CYCLE_LIMIT (Selective2940Loader.loaded msg pk sig))).exit = .success
       then some () else none := by
   unfold Submission.run; rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure, image_eq, state_eq]; rfl
 
-private theorem verifyRun_cycles (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
+private theorem verifyRun_cycles (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).cycles =
-      (evalWithAnswerFn h (execute image CYCLE_LIMIT (loaded msg pk sig))).cycles := by
+      (evalWithAnswerFn h (execute image CYCLE_LIMIT (Selective2940Loader.loaded msg pk sig))).cycles := by
   unfold Submission.run; rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure, image_eq, state_eq]
 
-private theorem verifyRun_comps (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
+private theorem verifyRun_comps (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).compressions =
-      (evalWithAnswerFn h (execute image CYCLE_LIMIT (loaded msg pk sig))).compressions := by
+      (evalWithAnswerFn h (execute image CYCLE_LIMIT (Selective2940Loader.loaded msg pk sig))).compressions := by
   unfold Submission.run; rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure, image_eq, state_eq]
 
-private theorem verifyRun_calls (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
+private theorem verifyRun_calls (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
     Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)) =
-      Spec.hashCalls h (execute image CYCLE_LIMIT (loaded msg pk sig)) := by
+      Spec.hashCalls h (execute image CYCLE_LIMIT (Selective2940Loader.loaded msg pk sig)) := by
   unfold Submission.run
   rw [Spec.hashCalls_bind, Spec.hashCalls_pure, Nat.add_zero, image_eq, state_eq]
 
@@ -830,51 +830,53 @@ private theorem trace_halt_eval {img : Image} {h : Hash} {s t : MachineState} {k
   rw [steps, finish, evalWithAnswerFn_pure, Spec.hashCalls_pure, Nat.add_zero] at evaluated
   exact evaluated
 
-private theorem verify_exec_eval (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
-    let out := verifyOn (fun _ => h) msg pk (decodeSig sig)
-    ∃ c t, c + 1 ≤ 587000 ∧
-      evalWithAnswerFn h (execute image CYCLE_LIMIT (loaded msg pk sig)) =
+private theorem verify_exec_eval (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
+    let out := verifyOn (fun _ => h) msg pk (decodeSig (Selective2940.widen sig))
+    ∃ c t, c + 1 ≤ 586600 ∧
+      evalWithAnswerFn h (execute image CYCLE_LIMIT (Selective2940Loader.loaded msg pk sig)) =
         (⟨if t.getReg .x10 = 0 then Exit.success else .failure, t, 1, 0⟩ : Execution).charge c out.comps ∧
-      Spec.hashCalls h (execute image CYCLE_LIMIT (loaded msg pk sig)) = out.calls ∧
+      Spec.hashCalls h (execute image CYCLE_LIMIT (Selective2940Loader.loaded msg pk sig)) = out.calls ∧
       VerifyEnd t out.accepted :=
-  Exists.elim (verify_trace (fun _ => h) msg pk sig) fun k hk0 =>
+  Exists.elim (verify_trace (fun _ => h) msg pk (Selective2940.widen sig)) fun k hk0 =>
   Exists.elim hk0 fun c hc0 =>
   Exists.elim hc0 fun t ⟨hk, hc, path, done⟩ =>
-  have hlt : k < CYCLE_LIMIT := by unfold CYCLE_LIMIT; omega
-  have ev := trace_halt_eval path hlt done.ecall done.service
-  ⟨c, t, hc, ev.1, ev.2, done⟩
+  have hload := Selective2940Loader.run msg pk sig
+  have fullPath := Trace.ordinary hload path
+  have hlt : k + 13 < CYCLE_LIMIT := by unfold CYCLE_LIMIT; omega
+  have ev := trace_halt_eval fullPath hlt done.ecall done.service
+  ⟨13 + c, t, by omega, ev.1, ev.2, done⟩
 
-theorem output_eq (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
+theorem output_eq (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
-      if v3VerifyStructF h msg pk (decodeSig sig) then some () else none :=
+      if v3VerifyStructF h msg pk (decodeSig (Selective2940.widen sig)) then some () else none :=
   Exists.elim (verify_exec_eval h msg pk sig) fun c hc =>
   Exists.elim hc fun t ⟨_, ev, _, done⟩ => by
-    have model := (verifyOn_const h msg pk (decodeSig sig)).1
+    have model := (verifyOn_const h msg pk (decodeSig (Selective2940.widen sig))).1
     rw [verifyRun_output, ev, charge_exit, done.code]
     dsimp only
     rw [model]
-    generalize v3VerifyStructF h msg pk (decodeSig sig) = res
+    generalize v3VerifyStructF h msg pk (decodeSig (Selective2940.widen sig)) = res
     cases res <;> rfl
 
-theorem cycles_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
-    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).cycles ≤ 587000 :=
+theorem cycles_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
+    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).cycles ≤ 586600 :=
   Exists.elim (verify_exec_eval h msg pk sig) fun c hc =>
   Exists.elim hc fun t ⟨hc', ev, _, _⟩ => by
     rw [verifyRun_cycles, ev, charge_cycles]
     exact hc'
 
-theorem compressions_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
-    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).compressions ≤ 2407 :=
+theorem compressions_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
+    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).compressions ≤ 2405 :=
   Exists.elim (verify_exec_eval h msg pk sig) fun c hc =>
   Exists.elim hc fun t ⟨_, ev, _, _⟩ => by
     rw [verifyRun_comps, ev, charge_comps, Nat.add_zero]
     exact verifyOn_bound _ _ _ _
 
-theorem calls_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2935) :
-    verifyCallsF h msg (decodeSig sig) ≤ hashCalls h (Images.submission.run .verify (msg, pk, sig)) :=
+theorem calls_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2933) :
+    verifyCallsF h msg (decodeSig (Selective2940.widen sig)) ≤ hashCalls h (Images.submission.run .verify (msg, pk, sig)) :=
   Exists.elim (verify_exec_eval h msg pk sig) fun c hc =>
   Exists.elim hc fun t ⟨_, _, calls, _⟩ => by
     rw [verifyRun_calls, calls]
-    exact (verifyOn_const h msg pk (decodeSig sig)).2
+    exact (verifyOn_const h msg pk (decodeSig (Selective2940.widen sig))).2
 
 end ShrincsGolfCandidate.V3.VerifyRun

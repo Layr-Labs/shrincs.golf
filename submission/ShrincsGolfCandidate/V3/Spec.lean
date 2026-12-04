@@ -1721,7 +1721,7 @@ def v3SignHtLayerF (h : Hash) (skSeed : Node) (treeIdx : Nat) (l : Fin 4) (cur :
 def v3SignStructF (h : Hash) (sk : SecretKey) (msg : Message) : Option Sig := do
   let skSeed := skSeedOf sk
   let skPrf := skPrfOf sk
-  let r := loNode (h (reqPrfMsg skPrf msg))
+  let r := saltNode (h (reqPrfMsg skPrf msg))
   let ctrFts ← findFtsCtrF h r msg
   let dec := decodeHMsg (h (reqHMsg ctrFts r msg))
   let tIdx := BitVec.ofNat 64 dec.treeIdx.val
@@ -1752,11 +1752,11 @@ theorem v3SignStructF_validTrits (h : Hash) (sk : SecretKey) (msg : Message) (si
     (hs : v3SignStructF h sk msg = some sig) : sig.validTrits = true := by
   unfold v3SignStructF at hs
   dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
-  cases hfc : findFtsCtrF h (loNode (h (reqPrfMsg (skPrfOf sk) msg))) msg with
+  cases hfc : findFtsCtrF h (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg with
   | none => rw [hfc] at hs; simp at hs
   | some ctrFts =>
     rw [hfc] at hs; dsimp only at hs
-    set dec := decodeHMsg (h (reqHMsg ctrFts (loNode (h (reqPrfMsg (skPrfOf sk) msg))) msg))
+    set dec := decodeHMsg (h (reqHMsg ctrFts (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg))
     set rBgs := bgsRootF h (skSeedOf sk) (BitVec.ofNat 64 dec.treeIdx.val)
     cases h0 : v3SignHtLayerF h (skSeedOf sk) dec.treeIdx.val ⟨0, by decide⟩ rBgs with
     | none => rw [h0] at hs; simp at hs
@@ -1831,7 +1831,7 @@ def findCtrSteps (pred : Nat → Bool) : (fuel ctr : Nat) → Nat
 def signCompBoundF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
   let skSeed := skSeedOf sk
   let skPrf := skPrfOf sk
-  let r := loNode (h (reqPrfMsg skPrf msg))
+  let r := saltNode (h (reqPrfMsg skPrf msg))
   let sFts := findCtrSteps (fun ctr => hmsgAccept (h (reqHMsg ctr r msg))) (BGS_GM + 1) 0
   match findFtsCtrF h r msg with
   | none => 1 + sFts
@@ -1936,13 +1936,13 @@ def verifyCallsF (h : Hash) (msg : Message) (sig : Sig) : Nat :=
             546 + s3 +
             match v3VerifyHtLayerF h tIdx ⟨3, by decide⟩ (sig.ht ⟨3, by decide⟩) r2 with
             | none => 0
-            | some _ => if htLeafIdx tIdx ⟨3, by decide⟩ < 256 then 409 else 408
+            | some _ => if htLeafIdx tIdx ⟨3, by decide⟩ < 256 then 407 else 406
 
 /-- Exact raw hash call count of `v3SignStructF` (stops on first failed grind loop). -/
 def signCallsF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
   let skSeed := skSeedOf sk
   let skPrf := skPrfOf sk
-  let r := loNode (h (reqPrfMsg skPrf msg))
+  let r := saltNode (h (reqPrfMsg skPrf msg))
   let sFts := findCtrSteps (fun ctr => hmsgAccept (h (reqHMsg ctr r msg))) (BGS_GM + 1) 0
   1 +
   match findFtsCtrF h r msg with
@@ -2391,7 +2391,7 @@ theorem v3_correct_det (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
   dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
   set skSeed := skSeedOf sk
   set skPrf := skPrfOf sk
-  set r := loNode (h (reqPrfMsg skPrf msg))
+  set r := saltNode (h (reqPrfMsg skPrf msg))
   cases hfc : findFtsCtrF h r msg with
   | none => rw [hfc] at hs; simp at hs
   | some ctrFts =>

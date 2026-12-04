@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.V3.SecFinishBase
+import ShrincsGolfCandidate.V3.Selective2940Prefix
 
 namespace ShrincsGolfCandidate.V3.SecFinish
 
@@ -452,154 +453,6 @@ theorem clearAtWidth_request {g : BlindCore.Table Address}
       (decode_iff.mp decoded).1 (decode_iff.mp canonical).1 same matchQuery matchCanon)
     out run clear hit).1
 
-/-! Digest completions distinguish the public H_MSG cache from the signer's
-PRF_MSG values. Both occupy the same completion table at disjoint tags. -/
-
-structure DigestMemo (sk : SecretKey) (memo : QueryCache HashSpec)
-    (state : SecAdvance.State) : Prop where
-  digest : ∀ q, tagOf q = 3 → memo q = state.cache q
-  prf : ∀ m, memo (reqPrfMsg (skPrfOf sk) m) = (state.signed m).map Prod.fst
-
-theorem DigestMemo.initial (sk : SecretKey) :
-    DigestMemo sk ∅ SecAdvance.initial := by
-  constructor <;> simp [SecAdvance.initial]
-
-theorem digest_prf_ne (sk : SecretKey) (m : Message) {q : Query} (tag : tagOf q = 3) :
-    q ≠ reqPrfMsg (skPrfOf sk) m := by
-  intro eq
-  rw [eq, tagOf_reqPrfMsg] at tag
-  contradiction
-
-theorem DigestMemo.raw {sk : SecretKey} {memo : QueryCache HashSpec}
-    {state : SecAdvance.State} (inv : DigestMemo sk memo state)
-    (q : Query) (tag : tagOf q = 3) (y : BitVec 256) :
-    DigestMemo sk (memo.cacheQuery q y) {state with cache := state.cache.cacheQuery q y} := by
-  constructor
-  · intro p pt
-    by_cases same : p = q
-    · subst p
-      simp only [QueryCache.cacheQuery_self]
-    · simpa only [QueryCache.cacheQuery_of_ne _ _ same] using inv.digest p pt
-  · intro m
-    simpa only [QueryCache.cacheQuery_of_ne _ _ (Ne.symm (digest_prf_ne sk m tag))] using inv.prf m
-
-def withPrfMemo (sk : SecretKey) (memo : QueryCache HashSpec)
-    (state : SecAdvance.State) (m : Message) (x : BitVec 256) : SecAdvance.State :=
-  {state with cache := memo.cacheQuery (reqPrfMsg (skPrfOf sk) m) x}
-
-theorem DigestMemo.withPrf_digest {sk : SecretKey} {memo : QueryCache HashSpec}
-    {state : SecAdvance.State} (inv : DigestMemo sk memo state)
-    (m : Message) (x : BitVec 256) {q : Query} (tag : tagOf q = 3) :
-    (withPrfMemo sk memo state m x).cache q = state.cache q := by
-  simpa only [withPrfMemo, QueryCache.cacheQuery_of_ne _ _ (digest_prf_ne sk m tag)] using inv.digest q tag
-
-theorem DigestMemo.withPrf_advance {sk : SecretKey} {memo : QueryCache HashSpec}
-    {state : SecAdvance.State} (inv : DigestMemo sk memo state)
-    (m : Message) (r : Row) :
-    SecAdvance.advance (withPrfMemo sk memo state m r.1) m r ↔ SecAdvance.advance state m r := by
-  unfold SecAdvance.advance
-  apply exists_congr
-  intro q
-  constructor <;> rintro ⟨matched, cached⟩ <;> refine ⟨matched, ?_⟩
-  · obtain ⟨i, rfl⟩ := matched
-    simpa only [inv.withPrf_digest m r.1 (tagOf_reqHMsg ..)] using cached
-  · obtain ⟨i, rfl⟩ := matched
-    simpa only [inv.withPrf_digest m r.1 (tagOf_reqHMsg ..)] using cached
-
-open private prfMsg_injective from ShrincsGolfCandidate.V3.SecPlantedTransfer in
-theorem DigestMemo.installed {sk : SecretKey} {memo : QueryCache HashSpec}
-    {state : SecAdvance.State} (inv : DigestMemo sk memo state) (m : Message) (r : Row) :
-    DigestMemo sk (SecAdvance.install (withPrfMemo sk memo state m r.1) m r).cache
-      (SecAdvance.install state m r) := by
-  constructor
-  · intro p tag
-    simp only [install_cache, inv.withPrf_digest m r.1 tag]
-  · intro n
-    have none : programmedAnswer m r (reqPrfMsg (skPrfOf sk) n) = none := by
-      cases h : programmedAnswer m r (reqPrfMsg (skPrfOf sk) n) with
-      | none => rfl
-      | some v =>
-        obtain ⟨i, eq⟩ := SecAdvance.programmedAnswer_address h
-        have tags := congrArg tagOf eq
-        rw [tagOf_reqHMsg, tagOf_reqPrfMsg] at tags
-        exact ((by decide : (3 : Nat) ≠ 2) tags).elim
-    rw [install_cache, none, Option.none_or]
-    change (memo.cacheQuery (reqPrfMsg (skPrfOf sk) m) r.1) (reqPrfMsg (skPrfOf sk) n) =
-      (Function.update state.signed m (some r) n).map Prod.fst
-    by_cases eq : n = m
-    · subst n
-      simp only [QueryCache.cacheQuery_self, Function.update_self, Option.map_some]
-    · simpa only [Function.update_of_ne eq,
-        QueryCache.cacheQuery_of_ne _ _ (fun h => eq (prfMsg_injective (skPrfOf sk) h))] using inv.prf n
-
-theorem open_fresh_prf {α : Type} (sk : SecretKey) (ordinary : Hash) (E : Finset Query)
-    (memo : QueryCache HashSpec) (m : Message) (inside : reqPrfMsg (skPrfOf sk) m ∈ E)
-    (fresh : memo (reqPrfMsg (skPrfOf sk) m) = none) (run : BitVec 256 → Hash → ProbComp α) :
-    𝒮[($ᵗ Words E) >>= fun words =>
-      let h := digestHash sk ordinary (SecTransfer.extend E memo words)
-      run (h (reqPrfMsg (skPrfOf sk) m)) h] =
-    𝒮[($ᵗ BitVec 256) >>= fun x => ($ᵗ Words E) >>= fun words =>
-      run x (digestHash sk ordinary
-        (SecTransfer.extend E (memo.cacheQuery (reqPrfMsg (skPrfOf sk) m) x) words))] := by
-  let q := reqPrfMsg (skPrfOf sk) m
-  change memo q = none at fresh
-  change 𝒮[($ᵗ Words E) >>= fun words =>
-    let h := digestHash sk ordinary (SecTransfer.extend E memo words)
-    run (h q) h] = _
-  have value (h : Hash) : digestHash sk ordinary h q = h q :=
-    if_pos (show DigestRegion sk q from Or.inr ⟨m, rfl⟩)
-  simpa only [value, randomOracle.run_eq, fresh, bind_assoc, pure_bind] using
-    SecTransfer.extend_sample_query E memo q inside (fun x h => run x (digestHash sk ordinary h))
-
-theorem open_fresh_prefix {α : Type} (sk : SecretKey) (ordinary : Hash) (E : Finset Query)
-    (all : structuredQueries ⊆ E) (memo : QueryCache HashSpec)
-    (state : SecAdvance.State) (inv : DigestMemo sk memo state) (m : Message) (x : BitVec 256)
-    (clear : ¬ SecAdvance.advance state m (x, fun _ => 0))
-    (run : Option Nat → Hash → ProbComp α) :
-    𝒮[($ᵗ Words E) >>= fun words =>
-      let h := digestHash sk ordinary (SecTransfer.extend E (withPrfMemo sk memo state m x).cache words)
-      run (findFtsCtrF h (loNode x) m) h] =
-    𝒮[($ᵗ (SecAdvance.Counter → BitVec 256)) >>= fun tape => ($ᵗ Words E) >>= fun words =>
-      let row : Row := (x, tape)
-      let next := SecAdvance.install (withPrfMemo sk memo state m x) m row
-      run (SecAdvance.stop row) (digestHash sk ordinary (SecTransfer.extend E next.cache words))] := by
-  have eq (h : Hash) :
-      findFtsCtrF (digestHash sk ordinary h) (loNode x) m = findFtsCtrF h (loNode x) m := by
-    unfold findFtsCtrF
-    congr 1
-    funext c
-    rw [digestHash, if_pos (show DigestRegion sk (reqHMsg c (loNode x) m) from
-      Or.inl (tagOf_reqHMsg ..))]
-  simp only [eq]
-  exact openUnadvancedHMsgPrefix E m (withPrfMemo sk memo state m x) (x, fun _ => 0)
-    (fun bad => clear ((inv.withPrf_advance m _).mp bad))
-    (fun i _ => all ((SecPlanting.mem_structuredQueries _).mpr
-      (by rw [reqHMsg, qBlock1]; change 0 < 6; decide)))
-    (fun ctr h => run ctr (digestHash sk ordinary h))
-
-theorem DigestMemo.signedHash {sk : SecretKey} {memo : QueryCache HashSpec}
-    {state : SecAdvance.State} (inv : DigestMemo sk memo state)
-    (ordinary : Hash) (E : Finset Query) (words : Words E) :
-    digestHash sk ordinary (SecTransfer.extend E memo words) =
-      signedHash (digestHash sk ordinary (SecTransfer.extend E ∅ words)) sk state := by
-  classical
-  funext q
-  by_cases tag : tagOf q = 3
-  · have region : DigestRegion sk q := Or.inl tag
-    rw [digestHash, if_pos region, SecPlantedTransfer.signedHash, if_pos tag, digestHash, if_pos region]
-    simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, inv.digest q tag]
-  · by_cases addr : ∃ m, reqPrfMsg (skPrfOf sk) m = q
-    · have region : DigestRegion sk q := Or.inr addr
-      rw [digestHash, if_pos region, SecPlantedTransfer.signedHash, if_neg tag, dif_pos addr,
-        digestHash, if_pos region]
-      have prf : memo q = (state.signed (Classical.choose addr)).map Prod.fst := by
-        conv_lhs => rw [← Classical.choose_spec addr]
-        exact inv.prf _
-      simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, prf]
-    · have outside : ¬ DigestRegion sk q := fun reg => reg.elim tag addr
-      rw [signedHash_outside _ _ _ _ outside]
-      simp only [digestHash, if_neg outside]
-
 theorem extend_completion (E : Finset Query) (memo : QueryCache HashSpec) (words : Words E)
     (inside : ∀ q, q ∉ E → memo q = none) :
     SecTransfer.extend E ∅ (fun q : E => SecTransfer.extend E memo words q.val) =
@@ -1001,7 +854,7 @@ theorem signature_at (E : Finset Query) (all : structuredQueries ⊆ E)
     let h := seededReference E all sk seeds rows base
     let g := labels (lowHalf seeds) rows
     let residual := SecTransfer.extend E ∅ base
-    let randomizer := loNode (h (reqPrfMsg (skPrfOf sk) m))
+    let randomizer := saltNode (h (reqPrfMsg (skPrfOf sk) m))
     v3SignStructF h sk m = (do
       let ctr ← findFtsCtrF h randomizer m
       let d := decodeHMsg (h (reqHMsg ctr randomizer m))
@@ -1430,7 +1283,7 @@ def openSign (r : Row) (s : SecBlindGame.State Address) :
     let charge := charge + 676863 + count
     let some l3 := fourth | pure (none, charge, s')
     let seen ← exposeSites (bgsOpens d) s'.seen
-    let sig := makeReceipt (recordTable seen) d (loNode r.1) ctr l0 l1 l2 l3
+    let sig := makeReceipt (recordTable seen) d (saltNode r.1) ctr l0 l1 l2 l3
     pure (some (encodeSig sig), charge + 389375, {s' with seen := seen})
 
 abbrev BlindGameSpec := SecAdvance.TapeSpec + BlindCore.Blind Address
@@ -1940,19 +1793,19 @@ theorem accepted_fields_atWidth (h : Hash) (sk : SecretKey) (msg : Message) (s :
 theorem signing_of_extracted_fields_atWidth (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
     (audit : VerificationAuditAtWidth h sk msg s)
-    (rand : s.rand = loNode (h (reqPrfMsg (skPrfOf sk) msg)))
+    (rand : s.rand = saltNode (h (reqPrfMsg (skPrfOf sk) msg)))
     (counter : findFtsCtrF h s.rand msg = some (ftsCtr h msg s)) :
     v3SignStructF h sk msg = some s :=
   Extraction.signing_of_extracted_fields h sk msg s accept audit.toExtraction rand counter
 
 theorem fresh_hmsg_unprogrammed_atWidth (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2935)
-    (log : SigningLog Images.submission.sizes)
+    (log : SigningLog Images.expandedSubmission.sizes)
     (accept : v3VerifyStructF h msg (v3KeygenF h sk) (decodeSig wire) = true)
     (audit : VerificationAuditAtWidth h sk msg (decodeSig wire))
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF h sk e.1).map encodeSig) :
     ¬ ∃ e ∈ log, ∃ ctr,
-      let r := loNode (h (reqPrfMsg (skPrfOf sk) e.1))
+      let r := saltNode (h (reqPrfMsg (skPrfOf sk) e.1))
       PrefixContains h r e.1 ctr ∧
         reqHMsg ctr r e.1 = reqHMsg (ftsCtr h msg (decodeSig wire)) (decodeSig wire).rand msg :=
   SecPlantedTransfer.fresh_hmsg_unprogrammed h sk msg wire log accept audit.toExtraction fresh logged
@@ -1988,7 +1841,7 @@ theorem planted_bound_of_monitor {α : Type} (a : V3Adversary) (residual : Finse
     (hb : Pr[binding | p] ≤ expectedValue p (fun z => ((qs z).map Security.bindingRate).sum))
     (hc : Pr[coverage | p] ≤ (Q : ENNReal) * BlindCore.coverageRisk) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-      SecTransfer.idealExperiment Images.submission Security.entries a (addedQueries a residual)] ≤
+      SecTransfer.idealExperiment Images.submission Security.publicEntries a (addedQueries a residual)] ≤
     (Q : ENNReal) / 2 ^ SECURITY_BITS := by
   rw [idealExperiment_planted]
   exact transfer.trans (Security.trace_risk_bound_precise p qs Q enough small bounded

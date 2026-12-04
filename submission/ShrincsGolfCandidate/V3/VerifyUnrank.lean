@@ -14,11 +14,11 @@ private abbrev image := Images.verifyImage
 /-- Cache the decoded instructions so the finite unranking checks do not decode
 and traverse the entire instruction list on every loop iteration. -/
 private def decoded : Array (Option Instruction) :=
-  ((Images.verifyCode.drop 215).take 93).toArray.map decodeInstruction
+  ((Images.verifyCode.drop 264).take 93).toArray.map decodeInstruction
 
 private def cachedFetch (pc : Word) : Option Instruction :=
-  if pc.toNat % 4 = 0 ∧ 0x135c ≤ pc.toNat ∧ pc.toNat < 0x14d0 then
-    (decoded[(pc.toNat - 0x135c) / 4]?).join
+  if pc.toNat % 4 = 0 ∧ 0x1420 ≤ pc.toNat ∧ pc.toNat < 0x1594 then
+    (decoded[(pc.toNat - 0x1420) / 4]?).join
   else fetch image (initialMachine.setPC pc)
 
 private theorem cachedFetch_eq (pc : Word) :
@@ -29,8 +29,8 @@ private theorem cachedFetch_eq (pc : Word) :
     have eq : (initialMachine.setPC pc).pc = pc := rfl
     have codeOk : 0x1000 ≤ pc.toNat ∧ pc.toNat % 4 = 0 := ⟨by omega, h.1⟩
     simp only [eq, if_pos codeOk, decoded, Array.getElem?_map, List.getElem?_toArray]
-    rw [List.getElem?_take, if_pos (by omega : (pc.toNat - 0x135c) / 4 < 93), List.getElem?_drop]
-    rw [show 215 + (pc.toNat - 0x135c) / 4 = (pc.toNat - 0x1000) / 4 by omega]
+    rw [List.getElem?_take, if_pos (by omega : (pc.toNat - 0x1420) / 4 < 93), List.getElem?_drop]
+    rw [show 264 + (pc.toNat - 0x1420) / 4 = (pc.toNat - 0x1000) / 4 by omega]
     change (Images.verifyCode[(pc.toNat - 0x1000) / 4]?.map decodeInstruction).join =
       (match Images.verifyCode[(pc.toNat - 0x1000) / 4]? with
         | some word => decodeInstruction word
@@ -124,10 +124,10 @@ private theorem certResult_sound {r : Result} {stop : Word} {budget low high : N
       ⟨decide_eq_true (of_decide_eq_true bounds).1, decide_eq_true (of_decide_eq_true bounds).2⟩⟩
 
 private def groupACheck (a : Fin 20) : Bool :=
-  match cachedRun 0x1394 40 0x135c (groupAEntry a) with
+  match cachedRun 0x1458 40 0x1420 (groupAEntry a) with
   | none => false
   | some r =>
-    certResult r 0x1394 39 0x22e0 0x22f8 &&
+    certResult r 0x1458 39 0x22e0 0x22f8 &&
     (r.st.regs.get .x30).beq (.c 0x22e0) &&
     (r.st.regs.get .x7).beq (RegFile.init.get .x7) &&
     hasWord r 0x22e0 (BitVec.ofNat 64 (unrankA6 a 0)) &&
@@ -138,8 +138,8 @@ private theorem groupA_verified : ∀ a : Fin 20, groupACheck a = true := by dec
 
 
 theorem groupA_path (s : MachineState) (a : Fin 20)
-    (pc : s.pc = 0x135c) (rankReg : s.getReg .x6 = BitVec.ofNat 64 a.val) :
-    ∃ k c t, c ≤ 39 ∧ Steps image s k c t ∧ t.pc = 0x1394 ∧
+    (pc : s.pc = 0x1420) (rankReg : s.getReg .x6 = BitVec.ofNat 64 a.val) :
+    ∃ k c t, c ≤ 39 ∧ Steps image s k c t ∧ t.pc = 0x1458 ∧
       t.getReg .x30 = 0x22e0 ∧ t.getReg .x7 = s.getReg .x7 ∧
       (∀ j : Fin 3, t.getMem (BitVec.ofNat 64 (0x22e0 + 8 * j.val)) =
         BitVec.ofNat 64 (unrankA6 a j)) ∧
@@ -147,7 +147,7 @@ theorem groupA_path (s : MachineState) (a : Fin 20)
       ∀ addr : Word, addr.toNat < 0x22e0 ∨ 0x22f8 ≤ addr.toNat → t.getMem addr = s.getMem addr := by
   have check := groupA_verified a
   unfold groupACheck at check
-  cases run : cachedRun 0x1394 40 0x135c (groupAEntry a) with
+  cases run : cachedRun 0x1458 40 0x1420 (groupAEntry a) with
   | none => rw [run] at check; cases check
   | some r =>
     rw [run] at check
@@ -177,10 +177,10 @@ private def hiB (e3 e4 : Nat) : Nat :=
   if remB e3 e4 < 7 then remB e3 e4 else 7
 
 private def preludeCheck (e3 : Fin 7) (e4 : Fin 8) : Bool :=
-  match cachedRun 0x13cc 13 0x139c (groupBEntry e3 e4) with
+  match cachedRun 0x1490 13 0x1460 (groupBEntry e3 e4) with
   | none => false
   | some r =>
-    certResult r 0x13cc 12 0 0 &&
+    certResult r 0x1490 12 0 0 &&
     (r.st.regs.get .x7).beq (RegFile.init.get .x7) &&
     (r.st.regs.get .x10).beq (.c (BitVec.ofNat 64 e3.val)) &&
     (r.st.regs.get .x11).beq (.c (BitVec.ofNat 64 e4.val)) &&
@@ -193,14 +193,14 @@ private theorem prelude_verified : ∀ (e3 : Fin 7) (e4 : Fin 8),
     preludeCheck e3 e4 = true := by decide +kernel
 
 structure BHead (s : MachineState) (e3 e4 rank : Nat) : Prop where
-  pc : s.pc = 0x139c
+  pc : s.pc = 0x1460
   row : s.getReg .x10 = BitVec.ofNat 64 e3
   col : s.getReg .x11 = BitVec.ofNat 64 e4
   idx : s.getReg .x7 = BitVec.ofNat 64 rank
   base : s.getReg .x30 = 0x22e0
 
 structure BBranch (s : MachineState) (e3 e4 rank : Nat) : Prop where
-  pc : s.pc = 0x13cc
+  pc : s.pc = 0x1490
   row : s.getReg .x10 = BitVec.ofNat 64 e3
   col : s.getReg .x11 = BitVec.ofNat 64 e4
   idx : s.getReg .x7 = BitVec.ofNat 64 rank
@@ -218,7 +218,7 @@ theorem b_prelude {s : MachineState} {e3 e4 rank : Nat}
   let col : Fin 8 := ⟨e4, hc⟩
   have check := prelude_verified row col
   unfold preludeCheck at check
-  cases run : cachedRun 0x13cc 13 0x139c (groupBEntry row col) with
+  cases run : cachedRun 0x1490 13 0x1460 (groupBEntry row col) with
   | none => rw [run] at check; cases check
   | some r =>
     rw [run] at check
@@ -237,11 +237,11 @@ theorem b_prelude {s : MachineState} {e3 e4 rank : Nat}
     · rw [Result.toState_getReg, E.beq_eq low]; rfl
     · rw [Result.toState_getReg, E.beq_eq cnt]; rfl
 
-shrincs_block bBegin := pathRun {} image 0x139c 3 0x1394 SymState.init
-shrincs_block bBranch := symRunAux {} (Images.verifyCode.drop 243) 0x13cc 1 SymState.init
-shrincs_block bAdvance := symRunAux {} (Images.verifyCode.drop 244) 0x13d0 4 SymState.init
-shrincs_block bNextRow := pathRun {} image 0x139c 4 0x13e0 SymState.init
-shrincs_block bFound := pathRun {} image 0x1400 7 0x13e8 (pin SymState.init .x30 0x22e0)
+shrincs_block bBegin := pathRun {} image 0x1460 3 0x1458 SymState.init
+shrincs_block bBranch := symRunAux {} (Images.verifyCode.drop 292) 0x1490 1 SymState.init
+shrincs_block bAdvance := symRunAux {} (Images.verifyCode.drop 293) 0x1494 4 SymState.init
+shrincs_block bNextRow := pathRun {} image 0x1460 4 0x14a4 SymState.init
+shrincs_block bFound := pathRun {} image 0x14c4 7 0x14ac (pin SymState.init .x30 0x22e0)
 
 private theorem ofNat_sub {x y : Nat} (h : y ≤ x) :
     BitVec.ofNat 64 x - BitVec.ofNat 64 y = BitVec.ofNat 64 (x - y) := by
@@ -258,14 +258,14 @@ private theorem b_values (e3 e4 : Nat) (hr : e3 < 7) (hc : e4 < 8) :
 
 private theorem b_branch_pc {s : MachineState} {row col rank : Nat}
     (st : BBranch s row col rank) (hl : rank < 382) (hr : row < 7) (hc : col < 8) :
-    (bBranch.res.toState s).pc = if rank < blockCntB6 row col then 0x13e8 else 0x13d0 := by
+    (bBranch.res.toState s).pc = if rank < blockCntB6 row col then 0x14ac else 0x1494 := by
   have lim := (b_values row col hr hc).2.2
-  change (if BitVec.ult (s.getReg .x7) (s.getReg .x15) then (0x13e8 : Word) else 0x13d0) = _
+  change (if BitVec.ult (s.getReg .x7) (s.getReg .x15) then (0x14ac : Word) else 0x1494) = _
   rw [st.idx, st.count, wordUlt (by omega) (by omega)]
   by_cases h : rank < blockCntB6 row col <;> simp [h]
 
 private structure BDone (s : MachineState) (quad : Nat × Nat × Nat × Nat) : Prop where
-  pc : s.pc = 0x1400
+  pc : s.pc = 0x14c4
   e3 : s.getMem 0x22f8 = BitVec.ofNat 64 quad.1
   e4 : s.getMem 0x2300 = BitVec.ofNat 64 quad.2.1
   e5 : s.getMem 0x2308 = BitVec.ofNat 64 quad.2.2.1
@@ -287,9 +287,9 @@ private theorem b_found_path {s : MachineState} {row col rank : Nat}
   let b := bBranch.res.toState s
   let t := bFound.res.toState b
   have small := b_values row col hr hc
-  have go : b.pc = 0x13e8 := (b_branch_pc st (by omega) hr hc).trans (if_pos hlt)
+  have go : b.pc = 0x14ac := (b_branch_pc st (by omega) hr hc).trans (if_pos hlt)
   have cond : Steps image s 1 1 b := block_steps bBranch
-    (codeAt_drop image 0x13cc 243 rfl (by decide)) trivial (init_entry s st.pc)
+    (codeAt_drop image 0x1490 292 rfl (by decide)) trivial (init_entry s st.pc)
   have forward : Steps image b 6 6 t := path_steps bFound trivial
     (pin_entry (init_entry b go) st.base)
   have e5 : s.getReg .x13 + s.getReg .x7 = BitVec.ofNat 64 (loB row col + rank) := by
@@ -315,19 +315,19 @@ private theorem b_next_path {s : MachineState} {row col rank : Nat}
        else BHead t (row + 1) 0 (rank - blockCntB6 row col)) ∧ BFrame s t := by
   let b := bBranch.res.toState s
   let m := bAdvance.res.toState b
-  have go : b.pc = 0x13d0 := (b_branch_pc st hb hr hc).trans (if_neg (by omega))
+  have go : b.pc = 0x1494 := (b_branch_pc st hb hr hc).trans (if_neg (by omega))
   have cond : Steps image s 1 1 b := block_steps bBranch
-    (codeAt_drop image 0x13cc 243 rfl (by decide)) trivial (init_entry s st.pc)
+    (codeAt_drop image 0x1490 292 rfl (by decide)) trivial (init_entry s st.pc)
   have next : Steps image b 4 4 m := block_steps bAdvance
-    (codeAt_drop image 0x13d0 244 rfl (by decide)) trivial (init_entry b go)
+    (codeAt_drop image 0x1494 293 rfl (by decide)) trivial (init_entry b go)
   have colReg : m.getReg .x11 = BitVec.ofNat 64 (col + 1) := by
     change s.getReg .x11 + BitVec.ofNat 64 1 = _
     rw [st.col, ofNat64_add]
   have rankReg : m.getReg .x7 = BitVec.ofNat 64 (rank - blockCntB6 row col) := by
     change s.getReg .x7 - s.getReg .x15 = _
     rw [st.idx, st.count, ofNat_sub hge]
-  have pcM : m.pc = if col + 1 < 8 then 0x139c else 0x13e0 := by
-    change (if BitVec.ult (m.getReg .x11) (BitVec.ofNat 64 8) then (0x139c : Word) else 0x13e0) = _
+  have pcM : m.pc = if col + 1 < 8 then 0x1460 else 0x14a4 := by
+    change (if BitVec.ult (m.getReg .x11) (BitVec.ofNat 64 8) then (0x1460 : Word) else 0x14a4) = _
     rw [colReg, wordUlt (by omega) (by decide)]
     by_cases h : col + 1 < 8 <;> simp [h]
   have frameM : BFrame s m := by
@@ -439,9 +439,9 @@ private theorem b_rows (row rank fuel : Nat) {s : MachineState}
         rwa [unrankB6LoopE3, hm]
 
 theorem groupB_path (s : MachineState) (b : Fin 382)
-    (pc : s.pc = 0x1394) (rank : s.getReg .x7 = BitVec.ofNat 64 b.val)
+    (pc : s.pc = 0x1458) (rank : s.getReg .x7 = BitVec.ofNat 64 b.val)
     (base : s.getReg .x30 = 0x22e0) :
-    ∃ k c t, c ≤ 1122 ∧ Steps image s k c t ∧ t.pc = 0x1400 ∧
+    ∃ k c t, c ≤ 1122 ∧ Steps image s k c t ∧ t.pc = 0x14c4 ∧
       (∀ j : Fin 4, t.getMem (BitVec.ofNat 64 (0x22f8 + 8 * j.val)) =
         BitVec.ofNat 64 (unrankB6 b j)) ∧ BFrame s t := by
   let start := bBegin.res.toState s
@@ -478,10 +478,10 @@ def exponentAddr5 (j : Fin 6) : Word :=
 private def groupA5Entry (a : Fin 35) : SymState := pin SymState.init .x6 (BitVec.ofNat 64 a.val)
 
 private def groupA5Check (a : Fin 35) : Bool :=
-  match cachedRun 0x147c 100 0x1420 (groupA5Entry a) with
+  match cachedRun 0x1540 100 0x14e4 (groupA5Entry a) with
   | none => false
   | some r =>
-    certResult r 0x147c 99 0x22e0 0x22f8 &&
+    certResult r 0x1540 99 0x22e0 0x22f8 &&
     (r.st.regs.get .x30).beq (.c 0x22e0) &&
     (r.st.regs.get .x7).beq (RegFile.init.get .x7) &&
     hasWord r 0x22e0 (BitVec.ofNat 64 (unrankA5 a 0)) &&
@@ -515,8 +515,8 @@ private theorem groupA5_verified (c : Fin 35) : groupA5Check c = true := by
 
 
 theorem groupA5_path (s : MachineState) (a : Fin 35)
-    (pc : s.pc = 0x1420) (rankReg : s.getReg .x6 = BitVec.ofNat 64 a.val) :
-    ∃ k c t, c ≤ 99 ∧ Steps image s k c t ∧ t.pc = 0x147c ∧
+    (pc : s.pc = 0x14e4) (rankReg : s.getReg .x6 = BitVec.ofNat 64 a.val) :
+    ∃ k c t, c ≤ 99 ∧ Steps image s k c t ∧ t.pc = 0x1540 ∧
       t.getReg .x30 = 0x22e0 ∧ t.getReg .x7 = s.getReg .x7 ∧
       (∀ j : Fin 3, t.getMem (BitVec.ofNat 64 (0x22e0 + 8 * j.val)) =
         BitVec.ofNat 64 (unrankA5 a j)) ∧
@@ -524,7 +524,7 @@ theorem groupA5_path (s : MachineState) (a : Fin 35)
       ∀ addr : Word, addr.toNat < 0x22e0 ∨ 0x22f8 ≤ addr.toNat → t.getMem addr = s.getMem addr := by
   have check := groupA5_verified a
   unfold groupA5Check at check
-  cases run : cachedRun 0x147c 100 0x1420 (groupA5Entry a) with
+  cases run : cachedRun 0x1540 100 0x14e4 (groupA5Entry a) with
   | none => rw [run] at check; cases check
   | some r =>
     rw [run] at check
@@ -548,10 +548,10 @@ private def groupB5Entry (b : Fin 90) : SymState :=
   pin (pin SymState.init .x7 (BitVec.ofNat 64 b.val)) .x30 0x22e0
 
 private def groupB5Check (b : Fin 90) : Bool :=
-  match cachedRun 0x14d0 150 0x147c (groupB5Entry b) with
+  match cachedRun 0x1594 150 0x1540 (groupB5Entry b) with
   | none => false
   | some r =>
-    certResult r 0x14d0 149 0x22f8 0x2318 &&
+    certResult r 0x1594 149 0x22f8 0x2318 &&
     hasWord r 0x22f8 (BitVec.ofNat 64 (unrankB5 b 0)) &&
     hasWord r 0x2300 (BitVec.ofNat 64 (unrankB5 b 1)) &&
     hasWord r 0x2310 (BitVec.ofNat 64 (unrankB5 b 2))
@@ -613,14 +613,14 @@ private theorem groupB5_verified (c : Fin 90) : groupB5Check c = true := by
 
 
 theorem groupB5_path (s : MachineState) (b : Fin 90)
-    (pc : s.pc = 0x147c) (rank : s.getReg .x7 = BitVec.ofNat 64 b.val)
+    (pc : s.pc = 0x1540) (rank : s.getReg .x7 = BitVec.ofNat 64 b.val)
     (base : s.getReg .x30 = 0x22e0) :
-    ∃ k c t, c ≤ 149 ∧ Steps image s k c t ∧ t.pc = 0x14d0 ∧
+    ∃ k c t, c ≤ 149 ∧ Steps image s k c t ∧ t.pc = 0x1594 ∧
       (∀ j : Fin 3, t.getMem (exponentAddr5 ⟨j.val + 3, by omega⟩) =
         BitVec.ofNat 64 (unrankB5 b j)) ∧ BFrame s t := by
   have check := groupB5_verified b
   unfold groupB5Check at check
-  cases run : cachedRun 0x14d0 150 0x147c (groupB5Entry b) with
+  cases run : cachedRun 0x1594 150 0x1540 (groupB5Entry b) with
   | none => rw [run] at check; cases check
   | some r =>
     rw [run] at check

@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.V3.Security
+import ShrincsGolfCandidate.V3.Selective2940Eager
 import ShrincsGolfCandidate.V3.SecPlantedTransfer
 
 namespace ShrincsGolfCandidate.V3.SecFinish
@@ -25,7 +25,7 @@ theorem v3_security_of_ideal_bound (href : V3OutputRefines) (hcalls : V3CallsLow
     (bound : ∀ (a : Adversary Images.submission.sizes) (Q : Nat), Spec.KEYGEN_CALLS ≤ Q →
       ∃ extra : Finset Query,
         Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-          SecTransfer.idealExperiment Images.submission Security.entries a extra] ≤
+          SecTransfer.idealExperiment Images.submission Security.publicEntries a extra] ≤
         (Q : ENNReal) / 2 ^ SECURITY_BITS) :
     Images.submission.Security := by
   intro a Q _
@@ -41,7 +41,7 @@ theorem v3_security_of_bounded_ideal (href : V3OutputRefines) (hcalls : V3CallsL
       Spec.KEYGEN_CALLS ≤ Q → Q < 2 ^ 127 →
       ∃ extra : Finset Query,
         Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-          SecTransfer.idealExperiment Images.submission Security.entries a extra] ≤
+          SecTransfer.idealExperiment Images.submission Security.publicEntries a extra] ≤
         (Q : ENNReal) / 2 ^ SECURITY_BITS) :
     Images.submission.Security := by
   apply v3_security_of_ideal_bound href hcalls
@@ -1028,8 +1028,8 @@ termination_by 4 - lvl
 
 /-! The ideal interaction with explicit signing log and charged verifier queries. -/
 
-abbrev GameSpec := World + SigningSpec Images.submission.sizes
-abbrev GameLog := SigningLog Images.submission.sizes
+abbrev GameSpec := World + SigningSpec Images.expandedSubmission.sizes
+abbrev GameLog := SigningLog Images.expandedSubmission.sizes
 abbrev V3Adversary := Adversary Images.submission.sizes
 
 def idealAnswer (h : Hash) (sk : SecretKey) :
@@ -1123,7 +1123,7 @@ theorem idealRun_projection {α : Type} (h : Hash) (sk : SecretKey) (p : OracleC
         rw [SecTransfer.fixedRun_query]
         simp only [SecTransfer.fixedRun_pure, StateT.run_pure]
         rfl
-      · change (((QueryImpl.withLogging (spec := SigningSpec Images.submission.sizes)
+      · change (((QueryImpl.withLogging (spec := SigningSpec Images.expandedSubmission.sizes)
           (fun m => SecTransfer.entry (Security.entries h) .sign (sk, m)) msg).run)).run u = _
         rw [logging_run, StateT.run_map, SecTransfer.entry_run, map_pure]
         rfl
@@ -1140,13 +1140,13 @@ theorem idealRun_projection {α : Type} (h : Hash) (sk : SecretKey) (p : OracleC
     simp only [append, List.append_assoc]
 
 noncomputable def queryGame (a : V3Adversary) (pk : PublicKey) :
-    OracleComp GameSpec (Option (Forgery Images.submission.sizes) × Bool) := do
-  let f ← a pk
+    OracleComp GameSpec (Option (Forgery Images.expandedSubmission.sizes) × Bool) := do
+  let f ← Selective2940Game.liftAdversary a pk
   let some f := f | return (none, false)
   let accepted ← liftHash (SecFinalTransfer.verifyOracle f.message pk (decodeSig f.signature))
   return (some f, accepted)
 
-def Won (out : Option (Forgery Images.submission.sizes) × Bool) (log : GameLog) : Prop :=
+def Won (out : Option (Forgery Images.expandedSubmission.sizes) × Bool) (log : GameLog) : Prop :=
   ∃ f, out.1 = some f ∧ out.2 = true ∧ ¬ log.Contains f.message f.signature
 
 theorem idealRun_bind {α β : Type} (h : Hash) (sk : SecretKey) (p : OracleComp GameSpec α)
@@ -1195,7 +1195,7 @@ def CutWin {α : Type} (P : α → GameLog → Prop) (Q : Nat)
     (out : α × Nat × GameLog × List Query) : Prop :=
   out.2.1 ≤ Q ∧ out.2.2.1.WithinLifetime ∧ P out.1 out.2.2.1
 
-abbrev GameOutput := Option (Forgery Images.submission.sizes) × Bool
+abbrev GameOutput := Option (Forgery Images.expandedSubmission.sizes) × Bool
 
 noncomputable def score (z : GameOutput × Nat × GameLog × List Query) : Bool × Nat := by
   classical
@@ -1213,14 +1213,14 @@ section
 attribute [local irreducible] Spec.decodeSig Spec.v3VerifyStructF Spec.verifyCallsF
 
 theorem score_from_spec (h : Hash) (sk : SecretKey) (a : V3Adversary) :
-    winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0 =
+    winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0 =
       (winningScore ∘ score) <$> idealRun h sk (queryGame a (v3KeygenF h sk)) Spec.KEYGEN_CALLS [] [] := by
   classical
   let pk := v3KeygenF h sk
   rw [queryGame, idealRun_bind, map_bind]
   simp only [SecTransfer.specGameWithKey, StateT.run_bind, SecTransfer.entry_run, Security.entries,
     Nat.zero_add, pure_bind, map_bind]
-  have proj := idealRun_projection h sk (a pk) Spec.KEYGEN_CALLS [] []
+  have proj := idealRun_projection h sk (Selective2940Game.liftAdversary a pk) Spec.KEYGEN_CALLS [] []
   simp only [List.reverse_nil, List.nil_append, id_map'] at proj
   rw [← proj, bind_map_left]
   apply bind_congr
@@ -1239,13 +1239,13 @@ theorem score_from_spec (h : Hash) (sk : SecretKey) (a : V3Adversary) :
 end
 
 theorem ideal_event (h : Hash) (sk : SecretKey) (a : V3Adversary) (Q : Nat) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0] =
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0] =
       Pr[CutWin Won Q | idealRun h sk (queryGame a (v3KeygenF h sk)) Spec.KEYGEN_CALLS [] []] := by
   let event (r : Bool × Nat) := r.1 = true ∧ r.2 ≤ Q
   have unchanged (r : Bool × Nat) : event (winningScore r) ↔ event r := by
     rcases r with ⟨_ | _, u⟩ <;> simp [event, winningScore]
-  rw [show Pr[event | (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0] =
-      Pr[event | winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0] by
+  rw [show Pr[event | (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0] =
+      Pr[event | winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0] by
     rw [probEvent_map]
     exact probEvent_ext (fun r _ => (unchanged r).symm)]
   rw [score_from_spec, probEvent_map]
@@ -1898,11 +1898,11 @@ theorem plantedLabels_law {α : Type}
 open private tableDraw from ShrincsGolfCandidate.V3.SecTransfer in
 theorem idealExperiment_planted (a : V3Adversary) (residual : Finset Query) (Q : Nat) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-      SecTransfer.idealExperiment Images.submission Security.entries a (addedQueries a residual)] =
+      SecTransfer.idealExperiment Images.submission Security.publicEntries a (addedQueries a residual)] =
       Pr[CutWin Won Q | plantedRun a residual] := by
   let E := commonQueries a residual
   let run (sk : SecretKey) (h : Hash) :=
-    (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0
+    (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0
   let H (sk : SecretKey) (seeds rows : Words Address) (ordinary digest : Words E) :=
     digestHash sk (seededReference E (structured_in_common a residual) sk seeds rows ordinary)
       (SecTransfer.extend E ∅ digest)
@@ -1913,10 +1913,10 @@ theorem idealExperiment_planted (a : V3Adversary) (residual : Finset Query) (Q :
     let ordinary ← $ᵗ Words E
     let digest ← $ᵗ Words E
     run sk (H sk seeds rows ordinary digest)
-  have law : 𝒮[SecTransfer.idealExperiment Images.submission Security.entries a (addedQueries a residual)]
+  have law : 𝒮[SecTransfer.idealExperiment Images.submission Security.publicEntries a (addedQueries a residual)]
       = 𝒮[fixed] := by
-    unfold SecTransfer.idealExperiment
-    simp only [SecTransfer.specGame_run_key, tableDraw]
+    rw [Selective2940Game.public_eager]
+    simp only [tableDraw]
     change 𝒮[(($ᵗ Words E) >>= fun base => ($ᵗ SecretKey) >>= fun sk =>
       run sk (SecTransfer.extend E ∅ base))] = _
     rw [evalSPMF_bind_bind_swap]

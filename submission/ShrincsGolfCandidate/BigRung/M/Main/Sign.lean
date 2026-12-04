@@ -14,17 +14,17 @@ theorem signFacts (H : Hash) (sk : SecretKey) (msg : Message) : SignFacts H sk m
   signFacts_of_streef H sk msg (Tree.STREEF.signCaller H sk)
 
 theorem sign_output (H : Hash) (sk : SecretKey) (msg : Message) :
-    (evalWithAnswerFn H (Skeleton.submission.run .sign (sk,msg))).output =
-      evalWithAnswerFn H (Skeleton.Spec.program .sign (sk,msg)) :=
+    (evalWithAnswerFn H (Image.groupedSubmission.run .sign (sk,msg))).output =
+      (evalWithAnswerFn H (Skeleton.Spec.program .sign (sk,msg))).map GroupedWire.pack :=
   (signFacts H sk msg).output
 
 theorem sign_trace (H : Hash) (sk : SecretKey) (msg : Message) :
-    Skeleton.queryTrace H (Skeleton.submission.run .sign (sk,msg)) =
+    Skeleton.queryTrace H (Image.groupedSubmission.run .sign (sk,msg)) =
       Skeleton.queryTrace H (Skeleton.Spec.program .sign (sk,msg)) :=
   (signFacts H sk msg).trace
 
 theorem sign_cycles (H : Hash) (sk : SecretKey) (msg : Message) :
-    (evalWithAnswerFn H (Skeleton.submission.run .sign (sk,msg))).cycles < CYCLE_LIMIT :=
+    (evalWithAnswerFn H (Image.groupedSubmission.run .sign (sk,msg))).cycles < CYCLE_LIMIT :=
   (signFacts H sk msg).cycles
 
 end ShrincsGolfCandidate.BigRung.M.Main.SIGN

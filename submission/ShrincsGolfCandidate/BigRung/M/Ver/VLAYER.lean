@@ -118,11 +118,12 @@ theorem high_of_frame (s t : MachineState) (h : ∀ a, ¬ Writes a → t.getMem 
   simp only [Writes, Region.contains, Region.sub, DB, NB, CB, PB, XD]; omega)
 
 /-- From the rejection test (accepted) through the chain loop. -/
-theorem to_loop_end (H : Hash) (i : Fin LAYERS) (s t : MachineState) (hs : Pre i s) (hT : AtTest B H i s t)
+theorem to_loop_end (H : Hash) (i : Fin LAYERS) (s t : MachineState) (hs : Pre i s) {counter : Nat} (hT : AtTest B H i s t counter)
+    {cost : Nat} (hbr : Steps image t cost cost (t.setPC (B.entry + 112)))
     (hacc : Spec.AcceptWords (layer i) (t.getMem 0xc8).toNat (t.getMem 0xd0).toNat) :
-    ∃ t₀ u, Reaches H image t u (11 + loopSteps (Spec.wordDigit (layer i) (t.getMem 0xc8).toNat
+    ∃ t₀ u, Reaches H image t u (cost+10 + loopSteps (Spec.wordDigit (layer i) (t.getMem 0xc8).toNat
           (t.getMem 0xd0).toNat) 0 (layer i).chains)
-        (11 + loopCycles (Spec.wordDigit (layer i) (t.getMem 0xc8).toNat (t.getMem 0xd0).toNat) 0 (layer i).chains)
+        (cost+10 + loopCycles (Spec.wordDigit (layer i) (t.getMem 0xc8).toNat (t.getMem 0xd0).toNat) 0 (layer i).chains)
         ((List.range' 0 (layer i).chains).flatMap fun j => Spec.qtrace H (walkJ i
           (BinOp.eval .or (s4 i (qOf s i)) 2) (Spec.wordDigit (layer i) (t.getMem 0xc8).toNat
             (t.getMem 0xd0).toNat) t₀ j)) ∧
@@ -139,11 +140,6 @@ theorem to_loop_end (H : Hash) (i : Fin LAYERS) (s t : MachineState) (hs : Pre i
   have hD : DATA.base = 16776288 := rfl
   have hi4 : (i : ℕ) < 4 := i.isLt
   have hloadt : Image.Loaded t := loaded_of_frame s t hs.loaded (high_of_frame s t hT.frame)
-  -- the branch: accepted
-  have hbr := ShrincsGolfCandidate.BigRung.Rv.Steps.branch (B.rej t hT.pc)
-    (show classify (.base (.BNE .x10 .x0 0xc4)) = some (.branch .ne .x10 .x0 196) from rfl) rfl
-  rw [hT.res, if_pos hacc, show CmpOp.eval .ne (0 : Word) (t.getReg .x0) = false from rfl, if_neg (by simp),
-    hT.pc, B.pcAcc] at hbr
   set t' := t.setPC (B.entry + 112) with ht'
   have fL : t'.getMem (E i + 16) = BitVec.ofNat 64 (layer i).chains := by
     have := E_word i t hloadt 2 (by norm_num); rw [← hl']; exact this
@@ -243,7 +239,7 @@ theorem s4_mask (i q : ℕ) (hi : i < 4) (hq : q < 2 ^ 39) :
 set_option maxHeartbeats 1000000 in
 /-- From the chain loop's exit through OPK, CLIMB and the return. -/
 theorem from_loop_end (H : Hash) (i : Fin LAYERS) (s t t₀ u : MachineState) (xs : ℕ → ℕ) (w0 : Word)
-    (hs : Pre i s) (hT : AtTest B H i s t)
+    (hs : Pre i s) {counter : Nat} (hT : AtTest B H i s t counter)
     (hpcu : u.pc = B.entry + 256) (hI : LoopInv H i xs w0 t₀ (layer i).chains u)
     (h832 : t₀.getMem 832 = BinOp.eval .or (s4 i (qOf s i)) 3)
     (hfr₀ : ∀ a, ¬ Writes a → t₀.getMem a = s.getMem a)
@@ -448,7 +444,7 @@ variable {image : Image} (B : Blocks image)
 
 /-- **VLAYER**: the inputs of one verifier layer, the next message or a rejection, at most 8,000 steps and
 64,000 cycles. -/
-theorem contract (H : Hash) (i : Fin LAYERS) : ∀ s, s.pc = B.entry → Pre i s →
+theorem contract (legacy : LegacyGuard B) (H : Hash) (i : Fin LAYERS) : ∀ s, s.pc = B.entry → Pre i s →
     ∃ t k c, Reaches H image s t k c (Spec.qtrace H (prog s i)) ∧ k ≤ 8000 ∧ c ≤ 64000 ∧
       t.pc = s.getReg .x1 ∧ Post H i s t := by
   intro s hpc hs
@@ -462,7 +458,11 @@ theorem contract (H : Hash) (i : Fin LAYERS) : ∀ s, s.pc = B.entry → Pre i s
   have hhi : (t.getMem 0xd0).toNat = Spec.highWord (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) (ctrOf s i))) := by
     rw [hT.w1]; rfl
   by_cases hacc : Spec.AcceptWords (layer i) (t.getMem 0xc8).toNat (t.getMem 0xd0).toNat
-  · obtain ⟨t₀, u, ru, hpcu, hIu, hhigh, h832, hfr₀, hc8, hd0, hreg₀, h18₀⟩ := to_loop_end B H i s t hs hT hacc
+  · have hbr := ShrincsGolfCandidate.BigRung.Rv.Steps.branch (legacy t hT.pc)
+      (show classify (.base (.BNE .x10 .x0 0xc4)) = some (.branch .ne .x10 .x0 196) from rfl) rfl
+    rw [hT.res, if_pos hacc, show CmpOp.eval .ne (0 : Word) (t.getReg .x0) = false from rfl, if_neg (by simp),
+      hT.pc, B.pcAcc] at hbr
+    obtain ⟨t₀, u, ru, hpcu, hIu, hhigh, h832, hfr₀, hc8, hd0, hreg₀, h18₀⟩ := to_loop_end B H i s t hs hT hbr hacc
     obtain ⟨v, k', c', rv, hk', hc', hpcv, h10v, hnode, hfrv, hregv, z1, z2⟩ :=
       from_loop_end B H i s t t₀ u _ _ hs hT hpcu hIu h832 hfr₀ hreg₀ h18₀
     have hw0 : (BinOp.eval .or (s4 i (qOf s i)) 2).toNat = Spec.wordAH 2 i 0 (qOf s i) := by
@@ -480,7 +480,7 @@ theorem contract (H : Hash) (i : Fin LAYERS) : ∀ s, s.pc = B.entry → Pre i s
     · rw [loopCycles_eq, hsum]; have := digitSum_le i; omega
     · rw [hev, h10v]; rfl
     · intro n hn; rw [hev] at hn; cases hn; exact hnode
-  · have hbr := ShrincsGolfCandidate.BigRung.Rv.Steps.branch (B.rej t hT.pc)
+  · have hbr := ShrincsGolfCandidate.BigRung.Rv.Steps.branch (legacy t hT.pc)
       (show classify (.base (.BNE .x10 .x0 0xc4)) = some (.branch .ne .x10 .x0 196) from rfl) rfl
     rw [hT.res, if_neg hacc, show CmpOp.eval .ne (1 : Word) (t.getReg .x0) = true from rfl, if_pos rfl,
       hT.pc, B.pcRej] at hbr

@@ -75,7 +75,6 @@ structure Blocks (image : Image) where
   dec : ∀ s : MachineState, s.pc = entry + 100 → ∃ t, Steps image s 2 2 t ∧ t.pc = decode.entry ∧
     t.getReg .x10 = s.getReg .x18 ∧ t.getReg .x31 = entry + 108 ∧ RegsPreserved s t [.x10, .x31] ∧
     ∀ a, t.getMem a = s.getMem a
-  rej : ∀ s : MachineState, s.pc = entry + 108 → fetch image s = some (.base (.BNE .x10 .x0 0xc4))
   setup : ∀ s : MachineState, s.pc = entry + 112 → OblD s → ∃ t, Steps image s 10 10 t ∧ t.pc = entry + 152 ∧
     t.getReg .x14 = s.getMem (s.getReg .x18 + 48) ∧ t.getReg .x15 = s.getMem (s.getReg .x18 + 56) ∧
     t.getReg .x16 = 0 ∧ RegsPreserved s t [.x6, .x14, .x15, .x16] ∧
@@ -123,5 +122,9 @@ structure Blocks (image : Image) where
   even188 : (entry + 188).toNat % 2 = 0
   even268 : (entry + 268).toNat % 2 = 0
   even300 : (entry + 300).toNat % 2 = 0
+
+/-- The single-trial A39 branch, used solely by the legacy abstract contract. -/
+def LegacyGuard {image : Image} (B : Blocks image) : Prop :=
+  ∀ s : MachineState, s.pc = B.entry + 108 → fetch image s = some (.base (.BNE .x10 .x0 0xc4))
 
 end ShrincsGolfCandidate.BigRung.M.Ver.VLAYER

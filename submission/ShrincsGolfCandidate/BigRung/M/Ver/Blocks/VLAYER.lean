@@ -43,7 +43,6 @@ def vlayer : M.Ver.VLAYER.Blocks verifyImage where
     fun r hr => by cases r <;> first | exact absurd (by decide) hr | rfl, fun _ => rfl⟩
   dec s hpc := ⟨_, (block vlayer_64 s hpc (by simp [vlayer_64.res])).1, rfl, rfl, rfl,
     fun r hr => by cases r <;> first | exact absurd (by decide) hr | rfl, fun _ => rfl⟩
-  rej s hpc := by unfold fetch; rw [hpc]; rfl
   setup s hpc ho := ⟨_, (block vlayer_70 s hpc ((Oblig.all_iff s _).1 ho)).1, rfl, rfl, rfl, rfl,
     fun r hr => by cases r <;> first | exact absurd (by decide) hr | rfl, fun _ => rfl⟩
   callLoadv s hpc := ⟨_, (block vlayer_98 s hpc (by simp [vlayer_98.res])).1, rfl, rfl,

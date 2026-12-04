@@ -37,7 +37,7 @@ include htree
 
 theorem forest_iter (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (d : BitVec 256) (hd : Admissible d)
     (s : MachineState) (pc : s.pc = B.entry + 128) (hs : Keep v s) (data : Parsed d s) (ctr : s.getReg .x8 = 0)
-    (n : ℕ) (hn : n ≤ 4) : ∃ t, Run H im s t (101016*n)
+    (n : ℕ) (hn : n ≤ 4) : ∃ t, Run H im s t (20139*n)
         (((List.range n).map (fun i => Spec.qtrace H (treeSpec flat d i))).flatten) ∧
       t.pc = (if n = 4 then B.entry + 180 else B.entry + 128) ∧ t.getReg .x8 = W n ∧ Keep v t ∧ Parsed d t ∧
       Roots (fun i => Spec.eval H (treeSpec flat d i)) n t := by

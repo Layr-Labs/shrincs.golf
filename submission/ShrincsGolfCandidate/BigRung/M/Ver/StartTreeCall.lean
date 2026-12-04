@@ -37,7 +37,7 @@ structure TreePost (s t : MachineState) (node : BitVec 128) : Prop where
 
 def TreeHyp (im : Riscv.Image) (entry : Word) : Prop :=
   ∀ (H : Hash) (i : Fin 4) (rho : ℕ) (s : MachineState), s.pc = entry → TreePre i rho s →
-    ∃ t k c, Reaches H im s t k c (Spec.qtrace H (treeProg s i rho)) ∧ k ≤ 100000 ∧ c ≤ 100000 ∧
+    ∃ t k c, Reaches H im s t k c (Spec.qtrace H (treeProg s i rho)) ∧ k ≤ 2604 ∧ c ≤ 19123 ∧
       t.pc = s.getReg .x1 ∧ TreePost s t (Spec.eval H (treeProg s i rho))
 
 def decodedDigest (d : BitVec 256) : Spec.Gen.DigestFields :=
@@ -80,7 +80,7 @@ include htree
 
 theorem tree_call (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (d : BitVec 256) (hd : Admissible d)
     (i : Fin 4) (s : MachineState) (pc : s.pc = B.entry + 128) (hs : Keep v s) (parsed : Parsed d s)
-    (si : s.getReg .x8 = W i) : ∃ t, Run H im s t 101008 (Spec.qtrace H (treeSpec flat d i)) ∧
+    (si : s.getReg .x8 = W i) : ∃ t, Run H im s t 20131 (Spec.qtrace H (treeSpec flat d i)) ∧
       t.pc = B.entry + 148 ∧ t.getReg .x8 = W i ∧ read128 t 200 = Spec.eval H (treeSpec flat d i) ∧
       Keep v t ∧ ForestFrame s t := by
   obtain ⟨a, sa, pca, ax, al, ai, am⟩ := B.rank i s pc si
@@ -112,7 +112,7 @@ theorem tree_call (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (d : Bit
   have equiv := tree_eq (kb.fields hu) db i
   rw [equiv] at rt pt
   refine ⟨t, ?_, pct.trans bl, pt.counter.trans (bi.trans ui), pt.node_eq, ?_, ?_⟩
-  · exact ((r1.cat (Run.steps sb)).cat (show Run H im b t 100000 _ from ⟨k,c,rt,hk,hc⟩)).le (by decide)
+  · exact ((r1.cat (Run.steps sb)).cat (show Run H im b t 19123 _ from ⟨k,c,rt,by omega,hc⟩)).le (by decide)
   · apply kb.move pt.sp _ pt.cb; intro x hx; apply pt.frame
     change ¬((128 ≤ x.toNat ∧ x.toNat < 192) ∨ (192 ≤ x.toNat ∧ x.toNat < 232) ∨
       (512 ≤ x.toNat ∧ x.toNat < 576) ∨ (576 ≤ x.toNat ∧ x.toNat < 704))

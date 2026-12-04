@@ -33,9 +33,6 @@ structure Blocks (image : Image) where
   firstTree : ∀ s : MachineState, s.pc = search.entry + 196 → ∃ t, Steps image s 1 1 t ∧
     t.pc = search.entry + 200 ∧ t.getReg .x8 = 0 ∧ t.getReg .x2 = s.getReg .x2 ∧
     ∀ a, t.getMem a = s.getMem a
-  success : ∀ s : MachineState, s.pc = search.entry + 488 → ∃ t, Steps image s 3 3 t ∧
-    fetch image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 0 ∧
-    ∀ a, t.getMem a = s.getMem a
   even100 : (search.entry + 100).toNat % 2 = 0
   even196 : (search.entry + 196).toNat % 2 = 0
 

@@ -9,7 +9,7 @@ open Spec (SigFlat Admissible digestIndex digestChild digestRank)
 
 def mdigInput (v : Inputs) (flat : SigFlat) := Spec.digestInput (Spec.randomizer flat) v.msg (Spec.digestCounter flat)
 
-private theorem tag (x : Word) : (x <<< 8) ||| 14 = x.setWidth 56 ++ 14#8 := by
+theorem mdigTag (x : Word) : (x <<< 8) ||| 14 = x.setWidth 56 ++ 14#8 := by
   apply BitVec.eq_of_getLsbD_eq; intro j hj
   simp only [BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_append, BitVec.getLsbD_setWidth]
   interval_cases j <;> simp (config := {decide := true})
@@ -30,7 +30,7 @@ theorem mdig_query {v : Inputs} {s t : MachineState} {flat : SigFlat} (h : Keep 
   rw [Lib.HN.query, bl, a0]; change queryOfWords 0 (t.readWords 256 8) = _
   have m0 := msg 0 (by decide); have m1 := msg 1 (by decide); have m2 := msg 2 (by decide); have m3 := msg 3 (by decide)
   change s.getMem 0 = _ at m0; change s.getMem 8 = _ at m1; change s.getMem 16 = _ at m2; change s.getMem 24 = _ at m3
-  rw [mb, tag, ctr, BitVec.setWidth_ofNat_of_le (by decide : 56 ≤ 64), randLo, randHi, m0, m1, m2, m3,
+  rw [mb, mdigTag, ctr, BitVec.setWidth_ofNat_of_le (by decide : 56 ≤ 64), randLo, randHi, m0, m1, m2, m3,
     h.zero 312 (by decide) (by decide) (by decide)]
   exact Lib.mdig_words _ _ _
 

@@ -27,13 +27,13 @@ theorem forest_eval (flat : SigFlat) (d : BitVec 256) : Spec.eval H (forestProg 
 
 theorem forest_run (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (d : BitVec 256) (hd : Admissible d)
     (s : MachineState) (pc : s.pc = B.entry + 124) (hs : Keep v s) (data : Parsed d s) : ∃ t,
-      Run H im s t 404065 (Spec.qtrace H (forestProg flat d)) ∧ t.pc = B.entry + 180 ∧ Keep v t ∧ Parsed d t ∧
+      Run H im s t 80557 (Spec.qtrace H (forestProg flat d)) ∧ t.pc = B.entry + 180 ∧ Keep v t ∧ Parsed d t ∧
       Roots (fun i => Spec.eval H (treeSpec flat d i)) 4 t := by
   obtain ⟨u, su, pu, ux, um⟩ := B.forest s pc
   obtain ⟨t, rt, pt, _, kt, dt, roots⟩ := forest_iter B htree H flat hu d hd u pu (hs.same um)
     (data.move (fun x _ => um.2 x)) ux 4 le_rfl
   refine ⟨t, ?_, pt, kt, dt, roots⟩
-  exact Eq.subst (motive := Run H im s t 404065) (forest_trace H flat d).symm (pre_steps H su rt)
+  exact Eq.subst (motive := Run H im s t 80557) (forest_trace H flat d).symm (pre_steps H su rt)
 
 end ShrincsGolfCandidate.BigRung.M.Ver.Start
 

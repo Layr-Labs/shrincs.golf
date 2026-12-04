@@ -104,7 +104,7 @@ theorem seg_mid {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (
     (hcb : cbWords t = stepW (S8 i s ||| 2) c 0 (v0 H i s c))
     (h16 : t.getReg .x16 = s.getReg .x16) (h17 : t.getReg .x17 = 0) (h21 : t.getReg .x21 = entryAddr i)
     (h25 : t.getReg .x25 = BitVec.ofNat 64 c) (h14 : t.getReg .x14 = BitVec.ofNat 64 (slot0 i + 16 * c))
-    (h15 : t.getReg .x15 = BitVec.ofNat 64 (bit0 i + c)) (hl : Image.ELoaded i t)
+    (h15 : t.getReg .x15 = BitVec.ofNat 64 (bit0 i + c)) (hl : Image.Loaded t)
     (hxd : t.getByte (BitVec.ofNat 64 (1352 + c)) = s.getByte (BitVec.ofNat 64 (1352 + c))) :
     ∃ u, Reaches H image t u (15 * (nw i - 1) + 16 + fx s) (144 * (nw i - 1) + 16 + fx s)
         (qtrace H (walk (wordAH 2 i 0 (q s)) c 0 (v0 H i s c) (n1 i s c)) ++
@@ -312,7 +312,7 @@ theorem chain_body {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS
   obtain ⟨t3, r3, pc3, cb3, z17, R3, M3⟩ := seg_seed B H i s hpre c hc t hpc I
   have M3' : ∀ a, ¬ Wr i s a → t3.getMem a = s.getMem a := fun a h => by
     rw [M3 a (fun h' => h (Or.inl h')), I.mem a h]
-  have hl3 : Image.ELoaded i t3 := loaded_of (fun a => ¬ Wr i s a) M3'
+  have hl3 : Image.Loaded t3 := loaded_of (fun a => ¬ Wr i s a) M3'
     (fun j hj => by
       simp only [Wr, not_or, not_and]
       refine ⟨data_not _ (by decide) j hj, data_not _ (by simp [PB, Region.sub]; omega) j hj,
@@ -331,7 +331,7 @@ theorem chain_body {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS
     (by rw [R3 .x14 (by decide), I.x14]) (by rw [R3 .x15 (by decide), I.x15]) hl3 hxd
   have g21 : t9.getReg .x21 = entryAddr i := by rw [R9 .x21 (by decide), R3 .x21 (by decide), I.x21]
   have g25 : t9.getReg .x25 = BitVec.ofNat 64 c := by rw [R9 .x25 (by decide), R3 .x25 (by decide), I.x25]
-  have hl9 : Image.ELoaded i t9 := loaded_of (fun a => ¬ CB.contains a ∧ ¬ (s.getReg .x16 ≠ 0 ∧ SIG.contains a))
+  have hl9 : Image.Loaded t9 := loaded_of (fun a => ¬ CB.contains a ∧ ¬ (s.getReg .x16 ≠ 0 ∧ SIG.contains a))
     (fun a h => M9 a h.1 h.2)
     (fun j hj => ⟨data_not _ (by decide) j hj, fun h => data_not _ (by decide) j hj h.2⟩) hl3
   have gl : t9.getMem (t9.getReg .x21 + 16) = BitVec.ofNat 64 (nl i) := entry_l i t9 g21 hl9
@@ -663,7 +663,7 @@ theorem contract {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) 
     by_contra h; rw [if_neg h] at hpcn; exact pc_ne B (hpcn.symm.trans hdone)
   subst hnl
   rw [if_pos rfl] at hpcn
-  have hlt : Image.ELoaded i t := loaded_of (fun a => ¬ Wr i s a) I.mem (fun j hj => by
+  have hlt : Image.Loaded t := loaded_of (fun a => ¬ Wr i s a) I.mem (fun j hj => by
       simp only [Wr, not_or, not_and]
       exact ⟨data_not _ (by decide) j hj, data_not _ (by simp [PB, Region.sub]; omega) j hj,
         fun _ => by

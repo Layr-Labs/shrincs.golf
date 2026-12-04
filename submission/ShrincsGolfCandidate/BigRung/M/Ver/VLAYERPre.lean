@@ -128,14 +128,21 @@ theorem odig_eq (i : Fin LAYERS) (q ctr : ℕ) (hq : q < 2 ^ 39) (m0 m1 : Word) 
 section
 variable {image : Image} (B : Blocks image)
 
+/-- The input retained in the digest buffer for subsequent candidate counters. -/
+structure TrialWords (i : Fin LAYERS) (s t : MachineState) (counter : Nat) : Prop where
+  header : t.getMem 320 = BinOp.eval .or (s4 i (qOf s i)) 5
+  ctr : t.getMem 328 = BitVec.ofNat 64 counter
+  lo : t.getMem 336 = s.getMem 200
+  hi : t.getMem 344 = s.getMem 208
+
 /-- The state at the rejection test (+108). -/
-structure AtTest (H : Hash) (i : Fin LAYERS) (s t : MachineState) : Prop where
+structure AtTest (H : Hash) (i : Fin LAYERS) (s t : MachineState) (counter : Nat := ctrOf s i) : Prop where
   pc : t.pc = B.entry + 108
   x18 : t.getReg .x18 = E i
   x19 : t.getReg .x19 = BitVec.ofNat 64 (qOf s i)
   x20 : t.getReg .x20 = s4 i (qOf s i)
-  w0 : t.getMem 0xc8 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) (ctrOf s i))).extractLsb' 0 64
-  w1 : t.getMem 0xd0 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) (ctrOf s i))).extractLsb' 64 64
+  w0 : t.getMem 0xc8 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) counter)).extractLsb' 0 64
+  w1 : t.getMem 0xd0 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) counter)).extractLsb' 64 64
   res : t.getReg .x10 = if Spec.AcceptWords (layer i) (t.getMem 0xc8).toNat (t.getMem 0xd0).toNat then 0 else 1
   digits : Spec.AcceptWords (layer i) (t.getMem 0xc8).toNat (t.getMem 0xd0).toNat → ∀ c < (layer i).chains,
     t.getByte (Dig.DECODE.xdAddr c) =
@@ -143,6 +150,8 @@ structure AtTest (H : Hash) (i : Fin LAYERS) (s t : MachineState) : Prop where
   frame : ∀ a, ¬ Writes a → t.getMem a = s.getMem a
   nb : ∀ a, ¬ (NB.sub 8 32).contains a → ¬ (DB.sub 0 32).contains a → ¬ XD.contains a → t.getMem a = s.getMem a
   regs : RegsPreserved s t [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x18, .x19, .x20, .x28, .x29, .x31]
+
+  held : TrialWords i s t counter
 
 set_option maxHeartbeats 1000000 in
 theorem pre_hn (H : Hash) (i : Fin LAYERS) (s : MachineState) (hpc : s.pc = B.entry) (hs : Pre i s) :
@@ -152,6 +161,7 @@ theorem pre_hn (H : Hash) (i : Fin LAYERS) (s : MachineState) (hpc : s.pc = B.en
       t₄.getReg .x20 = s4 i (qOf s i) ∧
       t₄.getMem 0xc8 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) (ctrOf s i))).extractLsb' 0 64 ∧
       t₄.getMem 0xd0 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) (ctrOf s i))).extractLsb' 64 64 ∧
+      TrialWords i s t₄ (ctrOf s i) ∧
       (∀ r, r ∉ [.x5, .x6, .x7, .x10, .x11, .x12, .x18, .x19, .x20, .x28, .x29, .x31] →
         t₄.getReg r = s.getReg r) ∧
       (∀ a, ¬ (NB.sub 8 32).contains a → ¬ (DB.sub 0 32).contains a → t₄.getMem a = s.getMem a) := by
@@ -213,20 +223,20 @@ theorem pre_hn (H : Hash) (i : Fin LAYERS) (s : MachineState) (hpc : s.pc = B.en
     ⟨by rw [h11₃]; decide, by rw [h11₃]; decide, by rw [h10₃]; decide, by rw [h10₃, h11₃]; decide,
       by rw [h31₃]; exact B.even100⟩
   rw [h31₃] at hpc₄
+  have e320 : t₃.getMem 320 = BinOp.eval .or (s4 i (qOf s i)) 5 := by
+    rw [hmem₃, if_neg (by decide), if_neg (by decide), if_neg (by decide), hm₂, if_pos rfl]
+  have e328 : t₃.getMem 328 = BitVec.ofNat 64 (ctrOf s i) := by
+    rw [hmem₃, if_neg (by decide), if_neg (by decide), if_pos rfl, hctr]
+  have e336 : t₃.getMem 336 = s.getMem 200 := by
+    rw [hmem₃, if_neg (by decide), if_pos rfl, hm₂, if_neg (by decide)]
+  have e344 : t₃.getMem 344 = s.getMem 208 := by
+    rw [hmem₃, if_pos rfl, hm₂, if_neg (by decide)]
   have hq₄ : Lib.HN.query t₃ = Spec.layerInput i (qOf s i) (read128 s 0xc8) (ctrOf s i) := by
     have hb : Lib.HN.blocks t₃ = 0 := by simp [Lib.HN.blocks, h11₃]
     rw [Lib.HN.query, hb, h10₃]
     change queryOfWords 0 [t₃.getMem 320, t₃.getMem 328, t₃.getMem 336, t₃.getMem 344, t₃.getMem 352,
       t₃.getMem 360, t₃.getMem 368, t₃.getMem 376] = _
     obtain ⟨z1, z2, z3, z4⟩ := hs.zDB
-    have e320 : t₃.getMem 320 = BinOp.eval .or (s4 i (qOf s i)) 5 := by
-      rw [hmem₃, if_neg (by decide), if_neg (by decide), if_neg (by decide), hm₂, if_pos rfl]
-    have e328 : t₃.getMem 328 = BitVec.ofNat 64 (ctrOf s i) := by
-      rw [hmem₃, if_neg (by decide), if_neg (by decide), if_pos rfl, hctr]
-    have e336 : t₃.getMem 336 = s.getMem 200 := by
-      rw [hmem₃, if_neg (by decide), if_pos rfl, hm₂, if_neg (by decide)]
-    have e344 : t₃.getMem 344 = s.getMem 208 := by
-      rw [hmem₃, if_pos rfl, hm₂, if_neg (by decide)]
     have ez : ∀ a : Word, a ≠ 344 → a ≠ 336 → a ≠ 328 → a ≠ 320 → t₃.getMem a = s.getMem a := by
       intro a h1 h2 h3 h4
       rw [hmem₃, if_neg h1, if_neg h2, if_neg h3, hm₂, if_neg h4]
@@ -244,19 +254,26 @@ theorem pre_hn (H : Hash) (i : Fin LAYERS) (s : MachineState) (hpc : s.pc = B.en
       refine ⟨?_, ?_, ?_, ?_⟩ <;> (rintro rfl; exact h2 (by decide))
     rw [hpost₄.frame a h1, hmem₃, if_neg this.2.2.2, if_neg this.2.2.1, if_neg this.2.1, hm₂, if_neg this.1]
   have hb : Lib.HN.blocks t₃ = 0 := by simp [Lib.HN.blocks, h11₃]
-  refine ⟨t₃, t₄, r₄.of_eq rfl rfl (by simp [hq₄]), hb, hpc₄, ?_, ?_, ?_, ?_, ?_, hr₄, hm₄⟩
+  refine ⟨t₃, t₄, r₄.of_eq rfl rfl (by simp [hq₄]), hb, hpc₄, ?_, ?_, ?_, ?_, ?_, ?_, hr₄, hm₄⟩
   · rw [hpost₄.regs .x18 (by decide), hreg₃ .x18 (by decide), hpost₂.regs .x18 (by decide), h18₁, hent]
   · rw [hpost₄.regs .x19 (by decide), hreg₃ .x19 (by decide), hpost₂.regs .x19 (by decide), h19₁, hq]
   · rw [hpost₄.regs .x20 (by decide), hreg₃ .x20 (by decide), hpost₂.regs .x20 (by decide), h20₁, h4]
   · rw [hpost₄.w0, hq₄]
   · rw [hpost₄.w1, hq₄]
 
-theorem pre_run (H : Hash) (i : Fin LAYERS) (s : MachineState) (hpc : s.pc = B.entry) (hs : Pre i s) :
-    ∃ t k c, Reaches H image s t k c [Spec.layerInput i (qOf s i) (read128 s 0xc8) (ctrOf s i)] ∧
-      k ≤ 230 ∧ c ≤ 506 ∧ AtTest B H i s t := by
+  · exact ⟨(hpost₄.frame 320 (by decide)).trans e320, (hpost₄.frame 328 (by decide)).trans e328,
+      (hpost₄.frame 336 (by decide)).trans e336, (hpost₄.frame 344 (by decide)).trans e344⟩
+
+theorem decode_hash_state (H : Hash) (i : Fin LAYERS) (s t₄ : MachineState) (hs : Pre i s)
+    (counter : Nat) (hpc₄ : t₄.pc = B.entry+100) (h18₄ : t₄.getReg .x18 = E i)
+    (h19₄ : t₄.getReg .x19 = BitVec.ofNat 64 (qOf s i)) (h20₄ : t₄.getReg .x20 = s4 i (qOf s i))
+    (w0₄ : t₄.getMem 200 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) counter)).extractLsb' 0 64)
+    (w1₄ : t₄.getMem 208 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) counter)).extractLsb' 64 64)
+    (held : TrialWords i s t₄ counter)
+    (hr₄ : RegsPreserved s t₄ [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x18, .x19, .x20, .x28, .x29, .x31])
+    (hm₄ : ∀ a, ¬ (NB.sub 8 32).contains a → ¬ (DB.sub 0 32).contains a → ¬ XD.contains a → t₄.getMem a = s.getMem a) :
+    ∃ t k c, Reaches H image t₄ t k c [] ∧ k ≤ 186 ∧ c ≤ 330 ∧ AtTest B H i s t counter := by
   have hD : DATA.base = 16776288 := rfl
-  have hi4 : (i : ℕ) < 4 := i.isLt
-  obtain ⟨t₃, t₄, r₄, hb3, hpc₄, h18₄, h19₄, h20₄, w0₄, w1₄, hr₄, hm₄⟩ := pre_hn B H i s hpc hs
   -- C: DECODE
   obtain ⟨t₅, hst₅, hpc₅, h10₅, h31₅, hreg₅, hmem₅⟩ := B.dec t₄ hpc₄
   have r₅ := Reaches.of_steps (H := H) hst₅
@@ -268,24 +285,24 @@ theorem pre_run (H : Hash) (i : Fin LAYERS) (s : MachineState) (hpc : s.pc = B.e
       simp only [Region.contains, Region.sub, NB, hv]; rw [hD]; omega
     have n2 : ¬ (DB.sub 0 32).contains (BitVec.ofNat 64 (DATA.base + 8 * j)) := by
       simp only [Region.contains, Region.sub, DB, hv]; rw [hD]; omega
-    rw [hmem₅, hm₄ _ n1 n2]
+    rw [hmem₅, hm₄ _ n1 n2 (by simp only [Region.contains, XD, hv]; rw [hD]; omega)]
     exact hs.loaded j hj
-  obtain ⟨t₆, r₆, hpc₆, hpost₆⟩ := (Dig.DECODE.contract_layer B.decode H i).call (r₄.trans r₅) hpc₅
+  obtain ⟨t₆, r₆, hpc₆, hpost₆⟩ := (Dig.DECODE.contract_layer B.decode H i).call r₅ hpc₅
     ⟨by rw [h10₅, h18₄]; rfl, hload, by rw [h31₅]; exact B.even108⟩
   rw [h31₅] at hpc₆
   have hcost := decode_steps_le i t₅
   have hm₆ : ∀ a, ¬ XD.contains a → t₆.getMem a = t₄.getMem a := fun a h => by rw [hpost₆.frame a h, hmem₅]
-  have w0₆ : t₆.getMem 0xc8 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) (ctrOf s i))).extractLsb' 0 64 := by
+  have w0₆ : t₆.getMem 0xc8 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) counter)).extractLsb' 0 64 := by
     rw [hm₆ _ (by decide), w0₄]
-  have w1₆ : t₆.getMem 0xd0 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) (ctrOf s i))).extractLsb' 64 64 := by
+  have w1₆ : t₆.getMem 0xd0 = (H (Spec.layerInput i (qOf s i) (read128 s 0xc8) counter)).extractLsb' 64 64 := by
     rw [hm₆ _ (by decide), w1₄]
   have hlo : Dig.DECODE.lo t₅ = (t₆.getMem 0xc8).toNat := by
     rw [Dig.DECODE.lo, hmem₅, ← hm₆ _ (by decide)]
   have hhi : Dig.DECODE.hi t₅ = (t₆.getMem 0xd0).toNat := by
     rw [Dig.DECODE.hi, hmem₅, ← hm₆ _ (by decide)]
-  refine ⟨t₆, _, _, (r₆.of_eq rfl rfl (by simp)), ?_, ?_, ⟨hpc₆, ?_, ?_, ?_, w0₆, w1₆, ?_, ?_, ?_, ?_, ?_⟩⟩
+  refine ⟨t₆, _, _, (r₆.of_eq rfl rfl (by simp)), ?_, ?_, ⟨hpc₆, ?_, ?_, ?_, w0₆, w1₆, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · have := hcost.1; omega
-  · have := hcost.2; rw [hb3]; omega
+  · have := hcost.2; omega
   · rw [hpost₆.regs .x18 (by decide), hreg₅ .x18 (by decide), h18₄]
   · rw [hpost₆.regs .x19 (by decide), hreg₅ .x19 (by decide), h19₄]
   · rw [hpost₆.regs .x20 (by decide), hreg₅ .x20 (by decide), h20₄]
@@ -295,12 +312,25 @@ theorem pre_run (H : Hash) (i : Fin LAYERS) (s : MachineState) (hpc : s.pc = B.e
     exact hpost₆.digits hacc c hc
   · intro a ha
     simp only [Writes, not_or] at ha
-    rw [hm₆ a ha.2.2.2.2, hm₄ a (fun h => ha.2.1 (Region.contains_of_subset (by decide) h)) ha.1]
+    rw [hm₆ a ha.2.2.2.2, hm₄ a (fun h => ha.2.1 (Region.contains_of_subset (by decide) h)) ha.1 ha.2.2.2.2]
   · intro a h1 h2 h3
-    rw [hm₆ a h3, hm₄ a h1 h2]
+    rw [hm₆ a h3, hm₄ a h1 h2 h3]
   · intro r hr
     rw [hpost₆.regs r (fun hm => hr (by simp at hm ⊢; tauto)), hreg₅ r (fun hm => hr (by simp at hm ⊢; tauto)),
       hr₄ r (fun hm => hr (by simp at hm ⊢; tauto))]
+  · exact ⟨(hm₆ 320 (by decide)).trans held.header, (hm₆ 328 (by decide)).trans held.ctr,
+      (hm₆ 336 (by decide)).trans held.lo, (hm₆ 344 (by decide)).trans held.hi⟩
+
+theorem pre_run (H : Hash) (i : Fin LAYERS) (s : MachineState) (hpc : s.pc = B.entry) (hs : Pre i s) :
+    ∃ t k c, Reaches H image s t k c [Spec.layerInput i (qOf s i) (read128 s 0xc8) (ctrOf s i)] ∧
+      k ≤ 230 ∧ c ≤ 506 ∧ AtTest B H i s t := by
+  have hD : DATA.base = 16776288 := rfl
+  have hi4 : (i : ℕ) < 4 := i.isLt
+  obtain ⟨t₃, t₄, r₄, hb3, hpc₄, h18₄, h19₄, h20₄, w0₄, w1₄, held, hr₄, hm₄⟩ := pre_hn B H i s hpc hs
+  obtain ⟨t,k,c,run,hk,hc,ht⟩ := decode_hash_state B H i s t₄ hs _ hpc₄ h18₄ h19₄ h20₄
+    w0₄ w1₄ held (fun r hr => hr₄ r (fun hm => hr (by simp at hm ⊢; tauto))) (fun a h1 h2 _ => hm₄ a h1 h2)
+  refine ⟨t,_,_,(r₄.trans run).of_eq rfl rfl (by simp),by omega,?_,ht⟩
+  rw [hb3]; omega
 
 end
 

@@ -21,6 +21,11 @@ def MdigMem (s t : MachineState) : Prop := ∀ a, t.getMem a =
 def Bne (image : Riscv.Image) (pc : Word) (x y : Reg) (yes no : Word) : Prop :=
   ∀ s : MachineState, s.pc = pc → Steps image s 1 1 (s.setPC (if s.getReg x ≠ s.getReg y then yes else no))
 
+def LegacyPad (image : Riscv.Image) (entry : Word) : Prop := ∀ s : MachineState, s.pc = entry → ∃ t, Steps image s 4 4 t ∧ t.pc = entry + 16 ∧
+    t.getReg .x6 = Rv.tailDw s 3 >>> 62 ∧ t.getReg .x9 = 5328 ∧ Same s t
+
+def LegacyParsed (image : Riscv.Image) (entry : Word) : Prop := Bne image (entry + 120) .x10 .x0 (entry + 268) (entry + 124)
+
 structure Blocks (image : Riscv.Image) where
   entry : Word
   getbits : Lib.GETBITS.Blocks image
@@ -30,8 +35,6 @@ structure Blocks (image : Riscv.Image) where
   vtree : Word
   vlayer : VLAYER.Blocks image
   even : ∀ n ∈ [36,116,120,140,148,208,220], (entry + W n).toNat % 2 = 0
-  pad : ∀ s : MachineState, s.pc = entry → ∃ t, Steps image s 4 4 t ∧ t.pc = entry + 16 ∧
-    t.getReg .x6 = Rv.tailDw s 3 >>> 62 ∧ t.getReg .x9 = 5328 ∧ Same s t
   padding : Bne image (entry + 16) .x6 .x0 (entry + 268) (entry + 20)
   counter : ∀ s : MachineState, s.pc = entry + 20 → ∃ t, Steps image s 4 4 t ∧ t.pc = getbits.entry ∧
     t.getReg .x10 = s.getReg .x9 ∧ t.getReg .x11 = 0 ∧ t.getReg .x12 = 25 ∧ t.getReg .x31 = entry + 36 ∧ Same s t
@@ -39,7 +42,6 @@ structure Blocks (image : Riscv.Image) where
     t.getReg .x10 = 256 ∧ t.getReg .x11 = 64 ∧ t.getReg .x31 = entry + 116 ∧ t.getReg .x2 = s.getReg .x2 ∧ MdigMem s t
   gate : ∀ s : MachineState, s.pc = entry + 116 → ∃ t, Steps image s 1 1 t ∧ t.pc = admitB.entry ∧
     t.getReg .x1 = entry + 120 ∧ Same s t
-  parsed : Bne image (entry + 120) .x10 .x0 (entry + 268) (entry + 124)
   forest : ∀ s : MachineState, s.pc = entry + 124 → ∃ t, Steps image s 1 1 t ∧ t.pc = entry + 128 ∧
     t.getReg .x8 = 0 ∧ Same s t
   rank : ∀ (i : Fin 4) (s : MachineState), s.pc = entry + 128 → s.getReg .x8 = W i →

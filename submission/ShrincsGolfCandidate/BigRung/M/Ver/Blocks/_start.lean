@@ -18,7 +18,6 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 open Start (W)
 
-shrincs_block vsPad := pathRun {} verifyImage 0x1010 5 0x1000 SymState.init
 shrincs_block vsCtr := pathRun {} verifyImage 0x1148 5 0x1014 SymState.init
 shrincs_block vsMdig := pathRun {} verifyImage 0x1138 21 0x1024 SymState.init
 shrincs_block vsGate := pathRun {} verifyImage 0x11e8 2 0x1074 SymState.init
@@ -51,12 +50,10 @@ def start : Start.Blocks verifyImage where
   vtree := 0x148c
   vlayer := vlayer
   even n hn := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hn; rcases hn with h|h|h|h|h|h|h <;> subst n <;> decide
-  pad s pc := ⟨_, (block vsPad s pc (by simp [vsPad.res])).1, rfl, rfl, rfl, rfl, fun _ => rfl⟩
   padding := vsBne 0x1010 .x6 .x0 0xfc rfl
   counter s pc := ⟨_, (block vsCtr s pc (by simp [vsCtr.res])).1, rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl⟩
   mdig s pc := ⟨_, (block vsMdig s pc (by simp [vsMdig.res])).1, rfl, rfl, rfl, rfl, rfl, fun _ => rfl⟩
   gate s pc := ⟨_, (block vsGate s pc (by simp [vsGate.res])).1, rfl, rfl, rfl, fun _ => rfl⟩
-  parsed := vsBne 0x1078 .x10 .x0 0x94 rfl
   forest s pc := ⟨_, (block vsForest s pc (by simp [vsForest.res])).1, rfl, rfl, rfl, fun _ => rfl⟩
   rank i s pc hx := by
     have addr : (s.getReg .x8 <<< 3) + 1320 = W (1320 + 8 * i) := by rw [hx]; fin_cases i <;> rfl

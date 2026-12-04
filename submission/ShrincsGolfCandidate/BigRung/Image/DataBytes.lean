@@ -48,9 +48,9 @@ def dataBytes : List Byte := [
     186, 0, 190, 0, 192, 0, 192, 0, 190, 0, 186, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     1, 0, 4, 0, 10, 0, 20, 0, 35, 0, 56, 0, 84, 0, 120, 0, 165, 0, 220, 0, 30, 1, 108, 1,
     199, 1, 48, 2, 168, 2, 48, 3, 197, 3, 100, 4, 10, 5, 180, 5, 95, 6, 8, 7, 172, 7, 72, 8,
-    217, 8, 92, 9]
+    217, 8, 92, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
 set_option maxRecDepth 10000 in
-theorem dataBytes_length : dataBytes.length = 916 := rfl
+theorem dataBytes_length : dataBytes.length = 928 := rfl
 
 end ShrincsGolfCandidate.BigRung.Image

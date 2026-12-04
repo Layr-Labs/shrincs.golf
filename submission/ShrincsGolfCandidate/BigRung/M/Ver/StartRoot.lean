@@ -43,9 +43,13 @@ def afterForest (v : Inputs) (flat : SigFlat) (idx : ℕ) (roots : List (BitVec 
 
 variable {im : Riscv.Image} (B : Blocks im) (H : Hash) {v : Inputs}
 
-theorem root_layers (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (d : BitVec 256)
-    (r : Fin 4 → BitVec 128) (s : MachineState) (pc : s.pc = B.entry + 180) (hs : Keep v s)
-    (data : Parsed d s) (roots : Roots r 4 s) : Finish B H s 256304 (afterForest v flat (digestIndex d).toNat (List.ofFn r)) := by
+theorem root_prepare (d : BitVec 256) (r : Fin 4 → BitVec 128) (s : MachineState)
+    (pc : s.pc=B.entry+180) (hs : Keep v s) (data : Parsed d s) (roots : Roots r 4 s) :
+    let q := Spec.rootsQuery (Spec.wordAF 12 0 0 (digestIndex d).toNat) (List.ofFn r)
+    ∃ u, Run H im s u 271 (Spec.qtrace H (Spec.ask q)) ∧ u.pc=B.entry+212 ∧
+      Keep v u ∧ (u.getMem 1280).toNat=(digestIndex d).toNat ∧ u.getReg .x8=0 ∧
+      read128 u 200=Spec.T128 (H q) := by
+  dsimp only
   obtain ⟨a, sa, pa, ax, al, link, sp, mem⟩ := B.root s pc
   have ka : Keep v a := by
     apply hs.frame sp; intro x hx; rw [mem, if_neg]; rintro rfl
@@ -70,19 +74,26 @@ theorem root_layers (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (d : B
     unfold read128; rw [um.2, um.2, ← hq]; exact tp.node
   have ix : (u.getMem 1280).toNat = (digestIndex d).toNat := by
     rw [um.2, tp.frame _ (by decide), mem, if_neg (by decide), data.idx]
-  have rest := layers_run B H flat hu _ (digestIndex d).isLt 4 0 rfl u ((ka.hn tp).same um) ix pu ux
+  exact ⟨u,run.cat (.steps su),pu,(ka.hn tp).same um,ix,ux,node⟩
+
+theorem root_layers (legacy : VLAYER.LegacyGuard B.vlayer) (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (d : BitVec 256)
+    (r : Fin 4 → BitVec 128) (s : MachineState) (pc : s.pc = B.entry + 180) (hs : Keep v s)
+    (data : Parsed d s) (roots : Roots r 4 s) : Finish B H s 256304 (afterForest v flat (digestIndex d).toNat (List.ofFn r)) := by
+  obtain ⟨u,run,pu,ku,ix,ux,node⟩ := root_prepare B H d r s pc hs data roots
+  have rest := layers_run B H legacy flat hu _ (digestIndex d).isLt 4 0 rfl u ku ix pu ux
   rw [node] at rest
   unfold afterForest
-  apply Finish.bind (d := 256034) (p := Spec.ask q) run
-  rw [Spec.eval_ask]; exact Finish.pre (Run.steps su) rest
+  apply Finish.bind (d := 256033) run
+  rw [Spec.eval_ask]
+  exact rest
 
-theorem after_admit (htree : TreeHyp im B.vtree) (flat : SigFlat) (hu : Spec.unpack v.sig = some flat)
+theorem after_admit (legacy : VLAYER.LegacyGuard B.vlayer) (htree : TreeHyp im B.vtree) (flat : SigFlat) (hu : Spec.unpack v.sig = some flat)
     (d : BitVec 256) (hd : Admissible d) (s : MachineState) (pc : s.pc = B.entry + 124) (hs : Keep v s) (data : Parsed d s) :
-    Finish B H s 660369 (forestProg flat d >>= afterForest v flat (digestIndex d).toNat) := by
+    Finish B H s 336861 (forestProg flat d >>= afterForest v flat (digestIndex d).toNat) := by
   obtain ⟨t, rt, pt, kt, dt, roots⟩ := forest_run B htree H flat hu d hd s pc hs data
   apply Finish.bind (d := 256304) (p := forestProg flat d) rt
   rw [forest_eval]
-  exact root_layers B H flat hu d _ t pt kt dt roots
+  exact root_layers B H legacy flat hu d _ t pt kt dt roots
 
 end ShrincsGolfCandidate.BigRung.M.Ver.Start
 

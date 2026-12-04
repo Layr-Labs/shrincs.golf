@@ -61,7 +61,7 @@ theorem layerRest_succ (flat : SigFlat) (idx : ℕ) (pk : PublicKey) (i : Fin 4)
   unfold layerRest; rw [VLAYER.verifyLayers_succ, bind_assoc]; congr 1; funext o
   cases o <;> simp [testRoot]
 
-theorem layers_run (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (idx : ℕ) (hi : idx < 2 ^ 39)
+theorem layers_run (legacy : VLAYER.LegacyGuard B.vlayer) (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (idx : ℕ) (hi : idx < 2 ^ 39)
     (n i : ℕ) (sz : i + n = 4) (s : MachineState) (hs : Keep v s) (hidx : (s.getMem 1280).toNat = idx)
     (pc : s.pc = if n = 0 then B.entry + 236 else B.entry + 212) (ix : s.getReg .x8 = W i) :
     Finish B H s (64006 * n + 9) (layerRest flat idx v.pk i (read128 s 200) n) := by
@@ -74,7 +74,7 @@ theorem layers_run (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (idx : 
     have ka := hs.same am
     have ia : (a.getMem 1280).toNat = idx := by rw [am.2, hidx]
     have pre := ka.preLayer j (ax.trans ix) (ia ▸ hi) (by rw [al]; exact B.even 220 (by decide))
-    obtain ⟨u, k, c, r, hk, hc, pcu, post⟩ := VLAYER.contract B.vlayer H j a pca pre
+    obtain ⟨u, k, c, r, hk, hc, pcu, post⟩ := VLAYER.contract B.vlayer legacy H j a pca pre
     have memnode : read128 a 200 = read128 s 200 := by unfold read128; rw [am.2, am.2]
     have equiv := (layer_eq (ka.fields hu) ia j).trans (congrArg (oneLayer flat idx j) memnode)
     have run : Run H im s u 64002 (Spec.qtrace H (oneLayer flat idx j (read128 s 200))) := by

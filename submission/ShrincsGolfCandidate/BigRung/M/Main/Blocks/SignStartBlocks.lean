@@ -19,7 +19,6 @@ shrincs_block start_rand := pathRun {} signImage 0x121c 26 0x1000 SymState.init
 shrincs_block start_r := pathRun {} signImage 0x1088 10 0x1064 SymState.init
 shrincs_block start_counter := pathRun {} signImage 0x1268 4 0x10b8 SymState.init
 shrincs_block start_tree0 := pathRun {} signImage 0x10c8 2 0x10c4 SymState.init
-shrincs_block start_success := pathRun {} signImage 0x11fc 4 0x11e8 SymState.init
 
 def start : M.Main.SignStart.Blocks signImage where
   search := dsearch
@@ -28,8 +27,6 @@ def start : M.Main.SignStart.Blocks signImage where
   copyR s pc := ⟨_, (block start_r s pc (by simp [start_r.res])).1, rfl, rfl, rfl, fun _ => rfl⟩
   callPut s pc := ⟨_, (block start_counter s pc (by simp [start_counter.res])).1, rfl, rfl, rfl, rfl, rfl, fun _ => rfl⟩
   firstTree s pc := ⟨_, (block start_tree0 s pc (by simp [start_tree0.res])).1, rfl, rfl, rfl, fun _ => rfl⟩
-  success s pc := ⟨_, (block start_success s pc (by simp [start_success.res])).1,
-    (block start_success s pc (by simp [start_success.res])).2 rfl, rfl, rfl, fun _ => rfl⟩
   even100 := by decide
   even196 := by decide
 

@@ -1338,7 +1338,7 @@ theorem openLayer_fixed (g : BlindCore.Table Address) (r : Hash)
       Nat.succ_eq_add_one, sites, ans]
 
 def openSign (r : Row) (s : SecBlindGame.State Address) :
-    OracleComp (BlindCore.Blind Address) (Option (Bytes 2943) × Nat × SecBlindGame.State Address) := do
+    OracleComp (BlindCore.Blind Address) (Option (Bytes 2944) × Nat × SecBlindGame.State Address) := do
   match SecAdvance.stop r with
   | none => pure (none, 1 + (BGS_GM + 1), s)
   | some ctr =>
@@ -2295,18 +2295,18 @@ theorem signing_of_extracted_fields_atWidth (h : Hash) (sk : SecretKey) (msg : M
   change some (⟨s.rand, _, _, _, _, _⟩ : Sig) = some s
   rw [← u, ← rounds6, ← round7, htEq, hctr]
 
-theorem fresh_hmsg_unprogrammed_atWidth (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2943)
-    (s : Sig) (rep : encodeSig s = wire)
+theorem fresh_hmsg_unprogrammed_atWidth (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2944)
     (log : SigningLog Images.submission.sizes)
-    (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
-    (audit : VerificationAuditAtWidth h sk msg s)
+    (accept : v3VerifyStructF h msg (v3KeygenF h sk) (decodeSig wire) = true)
+    (audit : VerificationAuditAtWidth h sk msg (decodeSig wire))
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF h sk e.1).map encodeSig) :
     ¬ ∃ e ∈ log, ∃ ctr,
       let r := loNode (h (reqPrfMsg (skPrfOf sk) e.1))
       PrefixContains h r e.1 ctr ∧
-        reqHMsg ctr r e.1 = reqHMsg s.ctrFts.toNat s.rand msg := by
+        reqHMsg ctr r e.1 = reqHMsg (decodeSig wire).ctrFts.toNat (decodeSig wire).rand msg := by
   intro hit
+  let s := decodeSig wire
   obtain ⟨e, he, ctr, within, hq⟩ := hit
   let r := loNode (h (reqPrfMsg (skPrfOf sk) e.1))
   have fields := hMsg_input_injective hq
@@ -2330,30 +2330,32 @@ theorem fresh_hmsg_unprogrammed_atWidth (h : Hash) (sk : SecretKey) (msg : Messa
   have entry := logged e he
   rw [hm, hs] at entry
   have hw : e.2 = some (encodeSig s) := entry
-  exact fresh ⟨e, he, hm, hw.trans (congrArg some rep)⟩
+  exact fresh ⟨e, he, hm, hw.trans (congrArg some (encodeSig_decodeSig wire))⟩
 
 theorem terminal_clear_atWidth (base : Hash) (sk : SecretKey) (msg : Message)
-    (wire : Bytes 2943) (s : Sig) (rep : encodeSig s = wire) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
+    (wire : Bytes 2944) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
     (coherent : SecAdvance.Coherent state) (certified : CertifiedDigestCache history state)
     (accept : v3VerifyStructF (signedHash base sk state) msg
-      (v3KeygenF (signedHash base sk state) sk) s = true)
-    (audit : VerificationAuditAtWidth (signedHash base sk state) sk msg s)
+      (v3KeygenF (signedHash base sk state) sk) (decodeSig wire) = true)
+    (audit : VerificationAuditAtWidth (signedHash base sk state) sk msg (decodeSig wire))
     (exposure : let h := signedHash base sk state
-      Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg s)
-        s)
+      Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg (decodeSig wire))
+        (decodeSig wire))
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF (signedHash base sk state) sk e.1).map encodeSig)
     (attempt : ∀ m r, state.signed m = some r → ∃ e ∈ log, e.1 = m)
-    (cached : let q := reqHMsg s.ctrFts.toNat s.rand msg
+    (cached : let s := decodeSig wire
+      let q := reqHMsg s.ctrFts.toNat s.rand msg
       state.cache q = some ((signedHash base sk state) q)) : False := by
   let h := signedHash base sk state
+  let s := decodeSig wire
   let q := reqHMsg s.ctrFts.toNat s.rand msg
   have covered : CoveredAnswer history (h q) :=
     ⟨(Extraction.verification_path h sk msg s accept).1,
       Extraction.bgs_covered_of_exposures _ _ _ _ _ exposure⟩
   obtain ⟨m, row, assigned, c, active, addr⟩ := certified q (h q) cached covered
   obtain ⟨e, mem, hm⟩ := attempt m row assigned
-  apply fresh_hmsg_unprogrammed_atWidth h sk msg wire s rep log accept audit fresh logged
+  apply fresh_hmsg_unprogrammed_atWidth h sk msg wire log accept audit fresh logged
   refine ⟨e, mem, c.val, ?_⟩
   rw [hm]
   dsimp only [h]

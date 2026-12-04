@@ -197,7 +197,7 @@ theorem htInput_not_input (d : HMsgDecoded) (l : Fin 4)
   · exact xmssRoot_not_input 1 _ frame mem
   · exact xmssRoot_not_input 2 _ frame mem
 
-open private div_pow_lt_xmssLevelCount from ShrincsGolfCandidate.V3.LongSpec in
+open private div_pow_lt_xmssLevelCount from ShrincsGolfCandidate.V3.Spec in
 open private xor_one_div_two from ShrincsGolfCandidate.V3.Extraction in
 theorem layerOpens_shape (d : HMsgDecoded) (l : Fin 4) (y : BitVec 256)
     {a : Address} (opened : a ∈ layerOpens d l y) :
@@ -821,7 +821,7 @@ theorem openLayer_exposure (d : HMsgDecoded) (l : Fin 4)
 theorem openSign_exposure (row : Row) (s : SecBlindGame.State Address)
     (inv : ExposureInvariant s.seen)
     (closed : ∀ d, AnchorClosed (fun a => a ∈ bgsOpens d))
-    (out : Option (Bytes 2943) × Nat × SecBlindGame.State Address)
+    (out : Option (Bytes 2944) × Nat × SecBlindGame.State Address)
     (run : out ∈ support (openSign row s)) : ExposureInvariant out.2.2.seen := by
   cases stop : SecAdvance.stop row with
   | none =>
@@ -958,7 +958,7 @@ def LoggedAttempts (ts : SecAdvance.State) (log : GameLog) : Prop :=
   ∀ m r, ts.signed m = some r → ∃ e ∈ log, e.1 = m
 
 theorem signFrom_logged (ts : SecCoverage.TapeState) (log : GameLog)
-    (prior : LoggedAttempts ts.1 log) (m : Message) (reply : Option (Bytes 2943))
+    (prior : LoggedAttempts ts.1 log) (m : Message) (reply : Option (Bytes 2944))
     (out : Row × SecCoverage.TapeState) (run : out ∈ support (SecAdvance.signFrom ts.1 m ts.2)) :
     LoggedAttempts out.2.1 (⟨m, reply⟩ :: log) := by
   have preserved (state : SecAdvance.State) (same : ∀ n ≠ m, state.signed n = ts.1.signed n) :
@@ -1068,7 +1068,7 @@ theorem observed_blindStep_logged (g : BlindCore.Table Address)
       observeLeft_support g history seen ts (.inr msg) id head (by rw [headMapped]; exact headRun)
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
-    let f : Option (Bytes 2943) × Nat × SecBlindGame.State Address →
+    let f : Option (Bytes 2944) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else

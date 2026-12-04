@@ -2967,14 +2967,14 @@ theorem htLayer_steps (h : Hash) (s : MachineState) (idx : Fin (HT_TOTAL_TREES))
     exact ⟨⟨htpc, htlay, theta, hti, hto, hk, htroot⟩, hstored,
       by simpa only [htTrials, Nat.zero_add] using hcv'.add hct⟩
 
-shrincs_block htDone := pathRun {} Images.signImage 0x1cc0 5 0x1b40
+shrincs_block htDone := pathRun {} Images.signImage 0x21e4 5 0x1b40
   { SymState.init with mem := [(⟨none, 0x2480⟩, .c 4)] }
 
 /-- Exit the hypertree loop after its fourth layer. -/
 theorem htDone_steps (h : Hash) (s : MachineState) (hp : s.pc = 0x1b40)
     (hl : MemWord s 0x2480 4) :
     let t := htDone.res.toState s
-    Segment h s t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x1cc0 ∧ Frame s t (fun _ => False) := by
+    Segment h s t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x21e4 ∧ Frame s t (fun _ => False) := by
   have he : ({ SymState.init with mem := [(⟨none, 0x2480⟩, .c 4)] } : SymState).toState s 0x1b40 = s := by
     rw [← hp]
     apply MachineState.ext' <;> try rfl
@@ -2987,7 +2987,7 @@ theorem htDone_steps (h : Hash) (s : MachineState) (hp : s.pc = 0x1b40)
         rw [h]
         exact hl.symm
       · rfl
-  have hrun := (pathRun_sound {} Images.signImage 0x1cc0 s _ _ _ _ htDone
+  have hrun := (pathRun_sound {} Images.signImage 0x21e4 s _ _ _ _ htDone
     ((Oblig.all_iff s _).mp trivial)).1
   rw [he] at hrun
   refine ⟨Segment.ordinary h hrun, rfl, ?_⟩

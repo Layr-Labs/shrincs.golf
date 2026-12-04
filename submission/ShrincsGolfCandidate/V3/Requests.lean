@@ -1,6 +1,15 @@
 import ShrincsGolf
 import Mathlib.Data.BitVec
-import Mathlib.Tactic
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # V3 64-byte Random Oracle request framing, 129-bit nodes, and domain separation

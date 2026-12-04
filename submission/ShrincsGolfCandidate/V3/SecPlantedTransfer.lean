@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.V3.SecFinalTransfer
-import ShrincsGolfCandidate.V3.ShortWire
 import ShrincsGolfCandidate.V3.Extraction
 import ShrincsGolfCandidate.V3.Images
 import ShrincsGolfCandidate.V3.SecAdvance
@@ -209,18 +208,18 @@ theorem accepted_prefix_counter (h : Hash) (r : Node) (m : Message) (ctr : Nat)
 
 /-- A fresh accepted wire cannot use an H_MSG request installed by a logged signing
     attempt when the verifier trace establishes canonical fields. -/
-theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2943)
-    (s : Sig) (rep : encodeSig s = wire)
+theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2944)
     (log : SigningLog Images.submission.sizes)
-    (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
-    (audit : VerificationAudit h sk msg s)
+    (accept : v3VerifyStructF h msg (v3KeygenF h sk) (decodeSig wire) = true)
+    (audit : VerificationAudit h sk msg (decodeSig wire))
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF h sk e.1).map encodeSig) :
     ¬ ∃ e ∈ log, ∃ ctr,
       let r := loNode (h (reqPrfMsg (skPrfOf sk) e.1))
       PrefixContains h r e.1 ctr ∧
-        reqHMsg ctr r e.1 = reqHMsg s.ctrFts.toNat s.rand msg := by
+        reqHMsg ctr r e.1 = reqHMsg (decodeSig wire).ctrFts.toNat (decodeSig wire).rand msg := by
   intro hit
+  let s := decodeSig wire
   obtain ⟨e, he, ctr, within, hq⟩ := hit
   let r := loNode (h (reqPrfMsg (skPrfOf sk) e.1))
   have fields := hMsg_input_injective hq
@@ -244,7 +243,7 @@ theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wir
   have entry := logged e he
   rw [hm, hs] at entry
   have hw : e.2 = some (encodeSig s) := entry
-  exact fresh ⟨e, he, hm, hw.trans (congrArg some rep)⟩
+  exact fresh ⟨e, he, hm, hw.trans (congrArg some (encodeSig_decodeSig wire))⟩
 
 private theorem commonResidualFootprint {ρ α : Type}
     [SampleableType ρ] (n : Nat) (program : List Row → ρ → OracleComp World α) :

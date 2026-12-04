@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.V3.Images
-import ShrincsGolfCandidate.V3.LongSpec
+import ShrincsGolfCandidate.V3.Spec
 import ShrincsGolfCandidate.V3.RvTactic
 
 namespace ShrincsGolfCandidate.V3.SignCommon
@@ -239,7 +239,7 @@ theorem readBuffer_extract_word (s : MachineState) (a n i : Nat)
 theorem readSignature (s : MachineState) (sig : Spec.Sig)
     (nodes : ∀ i : Fin 182, MemNode s (128 + 16 * i.val) (Spec.sigNode sig i))
     (tail : ∀ i : Fin 4, MemWord s (3040 + 8 * i.val) (Spec.sigTailWord sig i)) :
-    readBuffer s 128 2944 = Spec.encodeSigLong sig := by
+    readBuffer s 128 2944 = Spec.encodeSig sig := by
   apply readBuffer_packWords s 128 (Spec.sigWord sig) (by decide) (by decide)
   intro i
   unfold Spec.sigWord

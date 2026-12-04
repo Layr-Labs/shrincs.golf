@@ -38,7 +38,7 @@ private theorem layer_seen_mono (d : HMsgDecoded) (l : Fin 4)
     exact (exposeSites_present _ _ record exposed a).2 (Or.inr kept)
 
 private theorem sign_seen_mono (row : Row) (s : SecBlindGame.State Address)
-    (out : Option (Bytes 2943) × Nat × SecBlindGame.State Address)
+    (out : Option (Bytes 2944) × Nat × SecBlindGame.State Address)
     (ran : out ∈ support (openSign row s)) {a : Address} (seen : s.seen a ≠ none) :
     out.2.2.seen a ≠ none := by
   cases stop : SecAdvance.stop row with
@@ -526,7 +526,7 @@ private theorem layer_tapeSites (tape : List Row) (d : HMsgDecoded) (l : Fin 4)
 private theorem sign_tapeSites (tape : List Row) (row : Row) (member : row ∈ tape)
     (s : SecBlindGame.State Address)
     (prior : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) s)
-    (out : Option (Bytes 2943) × Nat × SecBlindGame.State Address)
+    (out : Option (Bytes 2944) × Nat × SecBlindGame.State Address)
     (ran : out ∈ support (openSign row s)) :
     SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) out.2.2 := by
   cases stop : SecAdvance.stop row with
@@ -572,7 +572,7 @@ private theorem sign_tapeSites (tape : List Row) (row : Row) (member : row ∈ t
 private theorem onTape_sign (tape : List Row) (s : BlindGameState) (ts : SecCoverage.TapeState)
     (prior : TapeWithin tape s ts) (room : s.log.length < LIFETIME) (m : Message)
     (step : Row × SecCoverage.TapeState) (ran : step ∈ support (SecAdvance.signFrom ts.1 m ts.2)) :
-    step.1 ∈ tape ∧ ∀ reply : Option (Bytes 2943),
+    step.1 ∈ tape ∧ ∀ reply : Option (Bytes 2944),
       TapeWithin tape {s with log := ⟨m, reply⟩ :: s.log} step.2 := by
   obtain ⟨subset, signed, enough⟩ := prior
   cases known : ts.1.signed m with
@@ -681,7 +681,7 @@ private theorem observeStep_tapeSites (g : BlindCore.Table Address) (hi : SecBli
     obtain ⟨member, tapeStep⟩ := onTape_sign tape s ts prior (Nat.lt_of_not_ge cap) msg step stepped
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
-    let f : Option (Bytes 2943) × Nat × SecBlindGame.State Address →
+    let f : Option (Bytes 2944) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else (some x.1, {s with circuit := x.2.2, remaining := s.remaining - x.2.1, log := ⟨msg, x.1⟩ :: s.log})
@@ -1597,7 +1597,7 @@ private theorem openLayer_grindSites (t : Tables) (d : HMsgDecoded) (l : Fin 4)
 
 private theorem sign_grindSites (t : Tables) (row : Row) (s : SecBlindGame.State Address) (bad : Bool)
     (valid : SecBlindGame.Coherent decode t.low t.residual s) (prior : GrindWithin t s)
-    (out : (Option (Bytes 2943) × Nat × SecBlindGame.State Address) × BindingState)
+    (out : (Option (Bytes 2944) × Nat × SecBlindGame.State Address) × BindingState)
     (ran : out ∈ support ((simulateQ (BlindCore.fixedMonitor t.low t.residual) (openSign row s)).run (s.seen, bad))) :
     GrindWithin t out.1.2.2 := by
   cases stop : SecAdvance.stop row with
@@ -2555,7 +2555,7 @@ private theorem chain_diagonal (h : Hash) (req : Nat → Node129 → Query) (x :
     · rfl
     · exact ih _ _ tail
 
-open private bgsVerifyClimbEdge6F_eq from ShrincsGolfCandidate.V3.LongSpec in
+open private bgsVerifyClimbEdge6F_eq from ShrincsGolfCandidate.V3.Spec in
 open private bgsCAt_six bgsDepth_six from ShrincsGolfCandidate.V3.Extraction in
 private theorem round_diagonal6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat) (cw : Fin 7640)
     (p : Query × Query)
@@ -2633,7 +2633,7 @@ private theorem round_diagonal6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : 
           rw [← edgeEq] at rightMem
           exact chain_diagonal h right _ _ _ p rightMem
 
-open private bgsVerifyClimbEdge5F_eq from ShrincsGolfCandidate.V3.LongSpec in
+open private bgsVerifyClimbEdge5F_eq from ShrincsGolfCandidate.V3.Spec in
 open private bgsCAt_five from ShrincsGolfCandidate.V3.Extraction in
 private theorem round_diagonal5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat) (cw : Fin 3150)
     (p : Query × Query)
@@ -2744,7 +2744,7 @@ private theorem honest_rounds (h : Hash) (sk : Node) (d : HMsgDecoded) :
       have index : (⟨8 - (k + 1), by omega⟩ : Fin 8) = ⟨ri.val, by omega⟩ := Fin.ext right
       rw [index, roundOwner_val, right]
 
-open private bgsVerifyTopClimbF_eq from ShrincsGolfCandidate.V3.LongSpec in
+open private bgsVerifyTopClimbF_eq from ShrincsGolfCandidate.V3.Spec in
 private theorem honest_bgs_pairs (h : Hash) (sk : Node) (d : HMsgDecoded) (s : Sig)
     (top : s.uPath = bgsSignUPathF h sk (bgsTree d) d.uIdx.val)
     (early : s.bgs6 = honestRound6 h sk d) (last : s.bgs7 = honestRound5 h sk d)

@@ -95,8 +95,8 @@ theorem bgsStage (h : Hash) (s : MachineState) (r seed : Node) (msg : Message) (
     obtain ⟨hv0, hv1, hv2, hv3⟩ := hcv
     obtain ⟨hw0, hw1, hw2, hw3⟩ := hcw
     obtain ⟨ht0, ht1, ht2, ht3⟩ := hct
-    exact ⟨by change 77 + cv.steps + cw.steps + ct.steps ≤ _; omega,
-      by change 119 + cv.cycles + cw.cycles + ct.cycles ≤ _; omega,
+    exact ⟨by change 115 + cv.steps + cw.steps + ct.steps ≤ _; omega,
+      by change 157 + cv.cycles + cw.cycles + ct.cycles ≤ _; omega,
       by change 0 + cv.blocks + cw.blocks + ct.blocks = _; omega,
       by change 0 + cv.calls + cw.calls + ct.calls = _; omega⟩
   · intro j

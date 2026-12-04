@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.V3.SecFinishTransfer
+import ShrincsGolfCandidate.V3.SecShortTrace
 
 namespace ShrincsGolfCandidate.V3.SecTransfer
 
@@ -377,7 +377,7 @@ theorem openLayer_weak (g : BlindCore.Table Address) (r : Hash) (d : HMsgDecoded
 
 theorem openSign_weak (g : BlindCore.Table Address) (r : Hash) (row : Row)
     (s : SecBlindGame.State Address) (b : BindingState) (agree : CacheAgrees r s.cache)
-    (x : (Option (Bytes 2944) × Nat × SecBlindGame.State Address) × BindingState)
+    (x : (Option (Bytes 2943) × Nat × SecBlindGame.State Address) × BindingState)
     (ran : x ∈ support ((simulateQ (BlindCore.fixedMonitor g r) (openSign row s)).run b)) :
     SigningCacheStep g r s x.1.2.2 := by
   cases stop : SecAdvance.stop row with
@@ -1047,14 +1047,14 @@ theorem fixedGame_verify (t : Tables) (a : V3Adversary) (Q : Nat)
     (returned : out.1 = some (some f, true)) :
     let h := signedHash t.base t.key out.2.2.1
     let pk := (t.low keygenRoot).extractLsb' 0 128
-    let verifier := SecFinalTransfer.verifyOracle f.message pk (decodeSig f.signature)
+    let verifier := SecFinalTransfer.verifyRecOracle f.message pk (decodeSig f.signature)
     evalWithAnswerFn h verifier = true ∧ queryTrace h verifier ⊆ out.2.1.trace := by
   intro h pk verifier
   let s := startState t.low Q
   let start : MonitorState := (s, SecAdvance.initial, (s.circuit.seen, false), false)
   let complete (f : Option (Forgery Images.submission.sizes)) : OracleComp GameSpec GameOutput := do
     let some f := f | return (none, false)
-    let accepted ← liftHash (SecFinalTransfer.verifyOracle f.message pk (decodeSig f.signature))
+    let accepted ← liftHash (SecFinalTransfer.verifyRecOracle f.message pk (decodeSig f.signature))
     return (some f, accepted)
   change out ∈ support (executeRun t (a pk >>= complete) start) at run
   rw [executeRun_bind, mem_support_bind_iff] at run
@@ -1295,7 +1295,7 @@ theorem fixedGame_keygen_logged (t : Tables) (out : MonitorState)
     have valueEq {α : Type} {x y : α} (eq : (pure x : ProbComp α) = pure y) : x = y := by
       have mem : x ∈ support (pure y : ProbComp α) := by rw [← eq, mem_support_pure_iff]
       rwa [mem_support_pure_iff] at mem
-    have eq := congrArg (fun z : (Option (Bytes 2944) × Nat × SecBlindGame.State Address) × BindingState =>
+    have eq := congrArg (fun z : (Option (Bytes 2943) × Nat × SecBlindGame.State Address) × BindingState =>
       z.1.1) (valueEq same)
     rw [receipt, ← complete]
     exact eq
@@ -1425,7 +1425,7 @@ theorem observed_verifier_replay (a : V3Adversary) (Q : Nat)
       FrameAudit t z.1.1.coverage.value.1.2 ∧
       SecBlindGame.Coherent decode t.low t.residual z.1.1.coverage.value.1.2.circuit ∧
       let h := signedHash t.base t.key z.1.1.coverage.state.1
-      let sig := decodeSig f.signature
+      let sig := recoveredSig h f.message (decodeSig f.signature)
       v3VerifyStructF h f.message (v3KeygenF h t.key) sig = true ∧
         queryTrace h (SecFinalTransfer.verifyOracle f.message (v3KeygenF h t.key) sig) ⊆ observedTrace z ∧
         ∀ e ∈ z.1.1.coverage.value.1.2.log, e.2 = (v3SignStructF h t.key e.1).map encodeSig := by
@@ -1457,16 +1457,21 @@ theorem observed_verifier_replay (a : V3Adversary) (Q : Nat)
   obtain ⟨accepted, reads⟩ := fixedGame_verify t a Q out real clear f returned
   let h := signedHash t.base t.key z.1.1.coverage.state.1
   let pk := (t.low keygenRoot).extractLsb' 0 128
-  let sig := decodeSig f.signature
+  let w := decodeSig f.signature
+  have room := (decodeSig_base f.signature).1
   change v3KeygenF h t.key = pk at eq
-  change evalWithAnswerFn h (SecFinalTransfer.verifyOracle f.message pk sig) = true at accepted
-  change queryTrace h (SecFinalTransfer.verifyOracle f.message pk sig) ⊆ observedTrace z at reads
-  rw [← eq, SecFinalTransfer.eval_verifyOracle] at accepted
+  change evalWithAnswerFn h (SecFinalTransfer.verifyRecOracle f.message pk w) = true at accepted
+  change queryTrace h (SecFinalTransfer.verifyRecOracle f.message pk w) ⊆ observedTrace z at reads
+  rw [← eq, SecFinalTransfer.eval_verifyRecOracle _ _ _ _ room] at accepted
   rw [← eq] at reads
+  have reads' : queryTrace h (SecFinalTransfer.verifyOracle f.message (v3KeygenF h t.key)
+      (recoveredSig h f.message w)) ⊆ observedTrace z :=
+    fun q mem => reads (recovered_trace_sub h f.message _ w room accepted q mem)
+  rw [v3VerifyRecF_eq h f.message _ w room] at accepted
   have frames := fixedRun_frames t _ _ ⟨rfl, coherent_reveal
     (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot⟩
     (by intro q mem; cases mem) out real clear
-  exact ⟨t, tape, key, low, high, table, draw, online, eager, real, frames, valid, accepted, reads, logged⟩
+  exact ⟨t, tape, key, low, high, table, draw, online, eager, real, frames, valid, accepted, reads', logged⟩
 
 def TerminalAudit (a : V3Adversary) (Q : Nat) : Prop :=
   ∀ (z : ObservedWorld × SecretKey) (t : Tables) (tape : List Row)
@@ -1485,7 +1490,7 @@ def TerminalAudit (a : V3Adversary) (Q : Nat) : Prop :=
     ¬ observedKey z → ¬ observedAdvance z → ¬ bindingFlag z → ¬ observedWots z →
     ¬ observedCoverage z →
     let h := signedHash t.base t.key z.1.1.coverage.state.1
-    let sig := decodeSig f.signature
+    let sig := recoveredSig h f.message (decodeSig f.signature)
     v3VerifyStructF h f.message (v3KeygenF h t.key) sig = true →
     queryTrace h (SecFinalTransfer.verifyOracle f.message (v3KeygenF h t.key) sig) ⊆ observedTrace z →
     (∀ e ∈ z.1.1.coverage.value.1.2.log, e.2 = (v3SignStructF h t.key e.1).map encodeSig) →
@@ -1515,7 +1520,8 @@ theorem terminal_probability_of_audit (a : V3Adversary) (Q : Nat)
   obtain ⟨verification, exposure⟩ := audit z t tape f run key low high table draw online eager real frames coherent
     noKey noAdvance noBinding noWots noCoverage accept reads logged
   exact audit_terminal_win a Q t.low t.high t.key tape z.1.1 online f returned fresh
-    (Bool.eq_false_iff.mpr noCoverage) (Bool.eq_false_iff.mpr noAdvance) t.base
+    (Bool.eq_false_iff.mpr noCoverage) (Bool.eq_false_iff.mpr noAdvance) t.base _
+    (encodeSig_recovered _ f.message f.signature)
     (reads (verifyOracle_hmsg_read _ _ _ _)) ⟨accept, verification, exposure, logged⟩
 
 theorem security_of_terminal_audit (href : V3OutputRefines) (hcalls : V3CallsLowerBound)

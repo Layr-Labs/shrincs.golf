@@ -3,9 +3,9 @@ import ShrincsGolfCandidate.V3.Images
 import ShrincsGolfCandidate.V3.BgsCode
 import ShrincsGolfCandidate.V3.Digits
 import ShrincsGolfCandidate.V3.Requests
-import ShrincsGolfCandidate.V3.Spec
+import ShrincsGolfCandidate.V3.ShortWireBase
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import ShrincsGolfCandidate.V3.NumericBounds
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 namespace ShrincsGolfCandidate.V3.Budgets
 
@@ -19,7 +19,7 @@ def V3OutputRefines : Prop :=
   (∀ h sk, (evalWithAnswerFn h (Images.submission.run .keygen sk)).output = some (Spec.v3KeygenF h sk)) ∧
   (∀ h sk msg, (evalWithAnswerFn h (Images.submission.run .sign (sk, msg))).output = (Spec.v3SignStructF h sk msg).map Spec.encodeSig) ∧
   (∀ h msg pk sig, (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
-    if Spec.v3VerifyStructF h msg pk (Spec.decodeSig sig) then some () else none)
+    if Spec.v3VerifyRecF h msg pk (Spec.decodeSig sig) then some () else none)
 
 def V3CompressionBounds : Prop :=
   (∀ h sk, (evalWithAnswerFn h (Images.submission.run .keygen sk)).compressions ≤ Spec.KEYGEN_COMPS) ∧
@@ -29,19 +29,19 @@ def V3QueriesBounded : Prop :=
   ∀ (p : Program) (input : Input Images.submission.sizes p),
     Spec.AllQueriesBounded (Images.submission.run p input)
 
-abbrev BoundedQuery := (n : Fin 6) × Bytes (64 * (n.val + 1))
-abbrev FinHash := BoundedQuery → BitVec 256
+private abbrev BoundedQuery := (n : Fin 6) × Bytes (64 * (n.val + 1))
+private abbrev FinHash := BoundedQuery → BitVec 256
 
-@[instance_reducible] noncomputable def tableSampler : SampleableType FinHash := by
+@[instance_reducible] private noncomputable def tableSampler : SampleableType FinHash := by
   classical
   exact inferInstance
 
-noncomputable def drawTable : ProbComp FinHash := @uniformSample _ tableSampler
+private noncomputable def drawTable : ProbComp FinHash := @uniformSample _ tableSampler
 
-def bounded (q : Query) (hq : q.1 < 6) : BoundedQuery :=
+private def bounded (q : Query) (hq : q.1 < 6) : BoundedQuery :=
   ⟨⟨q.1, hq⟩, q.2⟩
 
-def extend (c : QueryCache HashSpec) (f : FinHash) : Hash :=
+private def extend (c : QueryCache HashSpec) (f : FinHash) : Hash :=
   fun q => (c q).getD (if hq : q.1 < 6 then f (bounded q hq) else 0)
 
 private theorem bounded_ne {q r : Query} (hne : q ≠ r) (hq : q.1 < 6) (hr : r.1 < 6) :
@@ -72,11 +72,11 @@ private theorem resample {D : Type} [Fintype D] [DecidableEq D]
 
 attribute [local irreducible] tableSampler drawTable extend
 
-theorem drawTable_no_failure : Pr[⊥ | drawTable] = 0 := by
+private theorem drawTable_no_failure : Pr[⊥ | drawTable] = 0 := by
   unfold drawTable
   exact @probFailure_uniformSample FinHash tableSampler
 
-theorem eager {α : Type} (program : OracleComp HashSpec α)
+private theorem eager {α : Type} (program : OracleComp HashSpec α)
     (all : AllQueriesBounded program) (c : QueryCache HashSpec) :
     𝒮[(simulateQ HashSpec.randomOracle program).run' c] =
       𝒮[drawTable >>= fun f => pure (evalWithAnswerFn (extend c f) program)] := by
@@ -135,7 +135,7 @@ private theorem honest_bounded (hbnd : V3QueriesBounded) (sk : SecretKey) (msg :
     · exact allQueriesBounded_pure _
   · exact allQueriesBounded_pure _
 
-theorem every_message_bounded (hbnd : V3QueriesBounded) (sk : SecretKey) :
+private theorem every_message_bounded (hbnd : V3QueriesBounded) (sk : SecretKey) :
     AllQueriesBounded (Images.submission.everyMessageSucceeds sk) := by
   have loop (messages : List Message) (ok : Bool) :
       AllQueriesBounded (forIn messages ok fun msg yes => do
@@ -149,7 +149,7 @@ theorem every_message_bounded (hbnd : V3QueriesBounded) (sk : SecretKey) :
       exact allQueriesBounded_bind (honest_bounded hbnd sk msg) (fun _ => ih _)
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList true
 
-theorem all_messages_success (sk : SecretKey) (h : Hash)
+private theorem all_messages_success (sk : SecretKey) (h : Hash)
     (honest : ∀ msg, (evalWithAnswerFn h (Images.submission.honest sk msg)).success = true) :
     evalWithAnswerFn h (Images.submission.everyMessageSucceeds sk) = true := by
   have loop (messages : List Message) :
@@ -165,11 +165,11 @@ theorem all_messages_success (sk : SecretKey) (h : Hash)
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList
 
 private theorem honest_success (href : V3OutputRefines) (h : Hash)
-    (sk : SecretKey) (msg : Message) (s : Sig) (hs : v3SignStructF h sk msg = some s) :
+    (sk : SecretKey) (msg : Message) (s : Sig) (hs : v3SignStructF h sk msg = some s) (hr : InRange s) :
     (evalWithAnswerFn h (Images.submission.honest sk msg)).success = true := by
   simp only [Submission.honest, evalWithAnswerFn_bind, href.1 h sk, href.2.1 h sk msg,
     hs, Option.map_some, evalWithAnswerFn_pure]
-  rw [href.2.2, decodeSig_encodeSig, v3_correct_det h sk msg s hs]
+  rw [href.2.2, decodeSig_encodeSig_base s hr, honest_recovers h sk msg s hs hr]
   rfl
 
 private theorem moment_of_bound (budget count : Nat) (positive : 0 < budget)
@@ -193,11 +193,11 @@ private theorem expectation_pure {α : Type} (x : α) (value : α → ENNReal) :
   let _ : DecidableEq α := Classical.decEq α
   simp [expectedValue_def, probOutput_pure, ite_mul]
 
-theorem event_eq_of_law {α : Type} {p q : ProbComp α} (e : 𝒮[p] = 𝒮[q])
+private theorem event_eq_of_law {α : Type} {p q : ProbComp α} (e : 𝒮[p] = 𝒮[q])
     (event : α → Prop) : Pr[event | p] = Pr[event | q] := by
   simp only [probEvent_def, e]
 
-theorem card_bits (n : Nat) : Fintype.card (BitVec n) = 2 ^ n := by
+private theorem card_bits (n : Nat) : Fintype.card (BitVec n) = 2 ^ n := by
   let e : BitVec n ≃ Fin (2 ^ n) := ⟨BitVec.toFin, BitVec.ofFin, by intro x; rfl, by intro x; rfl⟩
   rw [Fintype.card_congr e, Fintype.card_fin]
 
@@ -205,7 +205,7 @@ private theorem cast_div_pow (a b k : Nat) :
     ((a : ENNReal) / (b : ENNReal)) ^ k = (↑(a ^ k) : ENNReal) / ↑(b ^ k) := by
   simp only [div_eq_mul_inv, mul_pow, ENNReal.inv_pow, Nat.cast_pow]
 
-theorem fraction_le (a b c d : Nat) (hb : b ≠ 0) (hd : d ≠ 0)
+private theorem fraction_le (a b c d : Nat) (hb : b ≠ 0) (hd : d ≠ 0)
     (h : a * d ≤ c * b) : (a : ENNReal) / b ≤ (c : ENNReal) / d := by
   have hb' : (b : ENNReal) ≠ 0 := by exact_mod_cast hb
   have hd' : (d : ENNReal) ≠ 0 := by exact_mod_cast hd
@@ -255,9 +255,9 @@ private theorem uniform_pair_equiv {A B C : Type} [Finite A] [Finite B]
       𝒮[e <$> ($ᵗ (A × B))]).trans
     (evalSPMF_map_bijective_uniform_cross _ e e.bijective)
 
-def asQuery (q : BoundedQuery) : Query := ⟨q.1.val, q.2⟩
+private def asQuery (q : BoundedQuery) : Query := ⟨q.1.val, q.2⟩
 
-noncomputable def merge (p : Query → Prop) (f g : FinHash) : FinHash :=
+private noncomputable def merge (p : Query → Prop) (f g : FinHash) : FinHash :=
   fun q => if @decide (p (asQuery q)) (Classical.propDecidable _) then f q else g q
 
 private theorem merge_law (p : Query → Prop) :
@@ -290,7 +290,7 @@ private theorem expectation_merge (p : Query → Prop) (v : FinHash → ENNReal)
   funext f
   simp only [expectation_bind, expectation_pure]
 
-theorem event_merge (p : Query → Prop) (event : FinHash → Prop) (ε : ENNReal)
+private theorem event_merge (p : Query → Prop) (event : FinHash → Prop) (ε : ENNReal)
     (bound : ∀ f, Pr[fun g => event (merge p f g) | drawTable] ≤ ε) :
     Pr[event | drawTable] ≤ ε := by
   rw [← event_eq_of_law (merge_law p) event]
@@ -307,12 +307,12 @@ private theorem answer_merge (p : Query → Prop) (f g : FinHash) (q : Query) :
   · simp [extend, hq, merge, asQuery, bounded]
   · simp [extend, hq]
 
-def nonGrind (q : Query) : Prop :=
+private def nonGrind (q : Query) : Prop :=
   tagOf q ≠ 3 ∧ ¬ (tagOf q = 0 ∧ kindOf q = 9)
 
 private def hmsgDomain (q : Query) : Prop := tagOf q = 3
 
-def wotsDomain (l : Fin 4) (q : Query) : Prop :=
+private def wotsDomain (l : Fin 4) (q : Query) : Prop :=
   tagOf q = 0 ∧ kindOf q = 9 ∧ (word0Of q).toNat / 256 % 16 = l.val
 
 private theorem hmsgDomain_req (ctr : Nat) (r : Node) (msg : Message) :
@@ -362,7 +362,7 @@ private theorem wots_not_hmsg {l : Fin 4} {q : Query} (h : wotsDomain l q) : ¬h
   rw [h.1]
   decide
 
-theorem wots_disjoint {l m : Fin 4} {q : Query} (ne : l ≠ m)
+private theorem wots_disjoint {l m : Fin 4} {q : Query} (ne : l ≠ m)
     (h : wotsDomain l q) : ¬wotsDomain m q :=
   fun hm => ne (Fin.ext (h.2.2.symm.trans hm.2.2))
 
@@ -477,13 +477,13 @@ private theorem xmssNode_congr (sk : Node) (l : Fin 4) (ta : BitVec 64) (height 
 
 end RootCongruence
 
-def wotsAnswer (l : Fin 4) (a : BitVec 256) : Bool :=
+private def wotsAnswer (l : Fin 4) (a : BitVec 256) : Bool :=
   wotsAccept l (a.extractLsb' 0 64) (a.extractLsb' 64 64)
 
 /-- The number of active leaves across all trees of a hypertree layer. -/
-def layerPositions (l : Fin 4) : Nat := 384 * 2 ^ (28 - layerShift l)
+private def layerPositions (l : Fin 4) : Nat := 384 * 2 ^ (28 - layerShift l)
 
-def layerIndex (l : Fin 4) (t : Fin HT_TOTAL_TREES) : Fin (layerPositions l) :=
+private def layerIndex (l : Fin 4) (t : Fin HT_TOTAL_TREES) : Fin (layerPositions l) :=
   ⟨t.val / 2 ^ layerShift l, by
     apply Nat.div_lt_of_lt_mul
     rw [layerPositions, Nat.mul_left_comm, ← pow_add,
@@ -493,14 +493,14 @@ def layerIndex (l : Fin 4) (t : Fin HT_TOTAL_TREES) : Fin (layerPositions l) :=
 private def layerLeaf (l : Fin 4) (t : Nat) : Nat := t % 2 ^ htH l
 private def layerAddr (l : Fin 4) (t : Nat) : BitVec 64 := BitVec.ofNat 64 (t / 2 ^ htH l)
 
-def childRoot (h : Hash) (sk : Node) (l : Fin 4) (t : Nat) : Node :=
+private def childRoot (h : Hash) (sk : Node) (l : Fin 4) (t : Nat) : Node :=
   match l with
   | ⟨0, _⟩ => bgsRootF h sk (BitVec.ofNat 64 t)
   | ⟨1, _⟩ => xmssRootF h sk 0 (BitVec.ofNat 64 t)
   | ⟨2, _⟩ => xmssRootF h sk 1 (BitVec.ofNat 64 t)
   | ⟨3, _⟩ => xmssRootF h sk 2 (BitVec.ofNat 64 t)
 
-theorem childRoot_congr {h g : Hash} (agree : Agrees h g) (sk : Node) (l : Fin 4) (t : Nat) :
+private theorem childRoot_congr {h g : Hash} (agree : Agrees h g) (sk : Node) (l : Fin 4) (t : Nat) :
     childRoot h sk l t = childRoot g sk l t := by
   fin_cases l
   · exact bgsTop_congr agree sk _ _ _
@@ -516,15 +516,15 @@ private theorem layer_addr_eq (l : Fin 4) (t : Fin HT_TOTAL_TREES) :
 
 attribute [local irreducible] bgsRootF xmssRootF
 
-def trialCount : Option (Fin 4) → Nat
+private def trialCount : Option (Fin 4) → Nat
   | none => BGS_GM + 1
   | some l => htGm l + 1
 
-def accepts : Option (Fin 4) → BitVec 256 → Bool
+private def accepts : Option (Fin 4) → BitVec 256 → Bool
   | none => hmsgAccept
   | some l => wotsAnswer l
 
-def grindDomain : Option (Fin 4) → Query → Prop
+private def grindDomain : Option (Fin 4) → Query → Prop
   | none => hmsgDomain
   | some l => wotsDomain l
 
@@ -534,7 +534,7 @@ private theorem grindDomain_not_nonGrind {k : Option (Fin 4)} {q : Query}
   | none => exact fun hn => hn.1 h
   | some l => exact fun hn => hn.2 ⟨h.1, h.2.1⟩
 
-structure Search (k : Option (Fin 4)) where
+private structure Search (k : Option (Fin 4)) where
   query : Nat → Query
   bounded : ∀ i, (query i).1 < 6
   injective : Function.Injective (fun i : Fin (trialCount k) => query i.val)
@@ -552,30 +552,30 @@ private def wotsSearch (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : Node) : Se
   injective := wots_ctr_injective l lf ta cur
   domain i := wotsDomain_req l lf i ta cur
 
-def ftsFor (h : Hash) (sk : SecretKey) (msg : Message) : Search none :=
+private def ftsFor (h : Hash) (sk : SecretKey) (msg : Message) : Search none :=
   ftsSearch (loNode (h (reqPrfMsg (skPrfOf sk) msg))) msg
 
-def wotsFor (h : Hash) (sk : SecretKey) (l : Fin 4) (t : Fin (layerPositions l)) :
+private def wotsFor (h : Hash) (sk : SecretKey) (l : Fin 4) (t : Fin (layerPositions l)) :
     Search (some l) :=
   wotsSearch l (layerLeaf l t.val) (layerAddr l t.val) (childRoot h (skSeedOf sk) l t.val)
 
-def Search.pred {k : Option (Fin 4)} (s : Search k) (h : Hash) (i : Nat) : Bool :=
+private def Search.pred {k : Option (Fin 4)} (s : Search k) (h : Hash) (i : Nat) : Bool :=
   accepts k (h (s.query i))
 
-def Search.ctr {k : Option (Fin 4)} (s : Search k) (h : Hash) : Option Nat :=
+private def Search.ctr {k : Option (Fin 4)} (s : Search k) (h : Hash) : Option Nat :=
   findCtrAux (s.pred h) (trialCount k) 0
 
 private def Search.steps {k : Option (Fin 4)} (s : Search k) (h : Hash) : Nat :=
   findCtrSteps (s.pred h) (trialCount k) 0
 
-def Search.coord {k : Option (Fin 4)} (s : Search k) (i : Fin (trialCount k)) : BoundedQuery :=
+private def Search.coord {k : Option (Fin 4)} (s : Search k) (i : Fin (trialCount k)) : BoundedQuery :=
   Budgets.bounded (s.query i.val) (s.bounded i.val)
 
-theorem Search.coord_injective {k : Option (Fin 4)} (s : Search k) :
+private theorem Search.coord_injective {k : Option (Fin 4)} (s : Search k) :
     Function.Injective s.coord :=
   fun _ _ he => s.injective (congrArg asQuery he)
 
-theorem Search.answer_eq {k : Option (Fin 4)} (s : Search k) (f : FinHash)
+private theorem Search.answer_eq {k : Option (Fin 4)} (s : Search k) (f : FinHash)
     (i : Fin (trialCount k)) : extend ∅ f (s.query i.val) = f (s.coord i) := by
   simp [extend, s.bounded, Search.coord]
 
@@ -584,7 +584,7 @@ private theorem Search.pred_congr {k : Option (Fin 4)} (s : Search k) {h g : Has
   funext i
   simp only [Search.pred, he _ (s.domain i)]
 
-theorem Search.pred_merge_nonGrind {k : Option (Fin 4)} (s : Search k) (f g : FinHash) :
+private theorem Search.pred_merge_nonGrind {k : Option (Fin 4)} (s : Search k) (f g : FinHash) :
     s.pred (extend ∅ (merge nonGrind f g)) = s.pred (extend ∅ g) := by
   apply s.pred_congr
   intro q hq
@@ -595,7 +595,7 @@ private theorem ftsFor_merge (f g : FinHash) (sk : SecretKey) (msg : Message) :
   unfold ftsFor
   rw [rand_congr (agrees_merge _ _) sk msg]
 
-theorem wotsFor_merge (f g : FinHash) (sk : SecretKey) (l : Fin 4)
+private theorem wotsFor_merge (f g : FinHash) (sk : SecretKey) (l : Fin 4)
     (t : Fin (layerPositions l)) :
     wotsFor (extend ∅ (merge nonGrind f g)) sk l t = wotsFor (extend ∅ f) sk l t := by
   unfold wotsFor
@@ -609,7 +609,57 @@ private theorem Search.uniform_trials {k : Option (Fin 4)} (s : Search k) :
   exact @evalSPMF_uniformSample_map_comp_injective (Fin (trialCount k)) BoundedQuery (BitVec 256)
     _ _ _ _ _ _ tableSampler _ s.coord_injective
 
-theorem findCtr_none (p : Nat → Bool) (n start : Nat) :
+/-- The signer keeps its full grind. These shorter windows suffice for the wire. -/
+private def capCount : Option (Fin 4) → Nat
+  | none => ftsCap
+  | some l => htCap l
+
+private theorem cap_le (k : Option (Fin 4)) : capCount k ≤ trialCount k := by
+  cases k with
+  | none => decide
+  | some l => fin_cases l <;> decide
+
+private def Search.capped {k : Option (Fin 4)} (s : Search k) (h : Hash) : Option Nat :=
+  findCtrAux (s.pred h) (capCount k) 0
+
+private def Search.capCoord {k : Option (Fin 4)} (s : Search k) (i : Fin (capCount k)) : BoundedQuery :=
+  s.coord ⟨i.val, i.isLt.trans_le (cap_le k)⟩
+
+private theorem Search.cap_injective {k : Option (Fin 4)} (s : Search k) : Function.Injective s.capCoord := by
+  intro i j h
+  exact Fin.ext (congrArg (fun x : Fin (trialCount k) => x.val) (s.coord_injective h))
+
+private theorem Search.uniform_cap {k : Option (Fin 4)} (s : Search k) :
+    𝒮[(fun f => f ∘ s.capCoord) <$> drawTable] = 𝒮[$ᵗ (Fin (capCount k) → BitVec 256)] := by
+  classical
+  rw [map_eq_bind_pure_comp]
+  unfold drawTable
+  exact @evalSPMF_uniformSample_map_comp_injective (Fin (capCount k)) BoundedQuery (BitVec 256)
+    _ _ _ _ _ _ tableSampler _ s.cap_injective
+
+private theorem find_more (p : Nat → Bool) {n m start c : Nat} (bound : n ≤ m)
+    (found : findCtrAux p n start = some c) : findCtrAux p m start = some c := by
+  induction n generalizing m start with
+  | zero => simp [findCtrAux] at found
+  | succ n ih =>
+    cases m with
+    | zero => omega
+    | succ m =>
+      rw [findCtrAux] at found ⊢
+      by_cases accept : p start = true
+      · simpa only [if_pos accept] using found
+      · rw [if_neg accept] at found ⊢
+        exact ih (by omega) found
+
+private theorem Search.capped_success {k : Option (Fin 4)} (s : Search k) (h : Hash)
+    (ok : s.capped h ≠ none) : ∃ c, s.ctr h = some c ∧ c < capCount k := by
+  cases e : s.capped h with
+  | none => exact (ok e).elim
+  | some c =>
+    have bounds := findCtrAux_spec' (s.pred h) (capCount k) 0 c e
+    exact ⟨c, find_more _ (cap_le k) e, by omega⟩
+
+private theorem findCtr_none (p : Nat → Bool) (n start : Nat) :
     findCtrAux p n start = none ↔ ∀ i : Fin n, p (start + i.val) = false := by
   induction n generalizing start with
   | zero => simp [findCtrAux]
@@ -624,14 +674,22 @@ private theorem Search.ctr_none {k : Option (Fin 4)} (s : Search k) (f : FinHash
   simp only [Nat.zero_add]
   simp only [Search.pred, s.answer_eq, Bool.not_eq_true]
 
+private theorem Search.capped_none {k : Option (Fin 4)} (s : Search k) (f : FinHash) :
+    s.capped (extend ∅ f) = none ↔ ∀ i, accepts k (f (s.capCoord i)) ≠ true := by
+  rw [Search.capped, findCtr_none]
+  simp only [Nat.zero_add]
+  have atCap (i : Fin (capCount k)) : extend ∅ f (s.query i.val) = f (s.capCoord i) :=
+    s.answer_eq f ⟨i.val, i.isLt.trans_le (cap_le k)⟩
+  simp only [Search.pred, atCap, Bool.not_eq_true]
+
 /-- Lower bounds on acceptance probabilities in units of one billionth. -/
-def minAccept : Option (Fin 4) → Nat
+private def minAccept : Option (Fin 4) → Nat
   | none => 12526
   | some l => ![20375, 16766, 18074, 28546] l
 
 private def failExponent : Option (Fin 4) → Nat
-  | none => 606
-  | some l => ![246, 202, 218, 172] l
+  | none => 387
+  | some l => ![168, 159, 149, 140] l
 
 private def acceptCount : Option (Fin 4) → Nat
   | none => HMSG_ACCEPT_COUNT
@@ -643,10 +701,10 @@ private theorem card_accepts (k : Option (Fin 4)) :
   | none => exact card_hmsgAccept
   | some l => exact card_wotsAccept_bv256 l
 
-noncomputable def badRate (k : Option (Fin 4)) : ℝ :=
+private noncomputable def badRate (k : Option (Fin 4)) : ℝ :=
   (↑(10 ^ 9 - minAccept k : Nat) : ℝ) / 10 ^ 9
 
-theorem badRate_nonneg (k : Option (Fin 4)) : 0 ≤ badRate k := by
+private theorem badRate_nonneg (k : Option (Fin 4)) : 0 ≤ badRate k := by
   unfold badRate
   positivity
 
@@ -657,7 +715,7 @@ private theorem card_filter_not {α : Type} [Fintype α] (p : α → Prop) [Deci
   rw [Finset.card_univ, htotal, hgood] at h
   omega
 
-theorem badProbability_le (k : Option (Fin 4)) :
+private theorem badProbability_le (k : Option (Fin 4)) :
     Pr[fun a => accepts k a ≠ true | ($ᵗ BitVec 256)] ≤ ENNReal.ofReal (badRate k) := by
   have hc := card_filter_not (fun a => accepts k a = true) (card_bits 256) (card_accepts k)
   rw [probEvent_uniformSample, hc, card_bits, badRate, ENNReal.ofReal_div_of_pos (by positivity)]
@@ -671,7 +729,7 @@ theorem badProbability_le (k : Option (Fin 4)) :
     fraction_le (2 ^ 256 - acceptCount k) (2 ^ 256) (10 ^ 9 - minAccept k) (10 ^ 9)
       (by decide) (by decide) h
 
-theorem uniform_all_bad (k : Option (Fin 4)) (n : Nat) :
+private theorem uniform_all_bad (k : Option (Fin 4)) (n : Nat) :
     Pr[fun f : Fin n → BitVec 256 => ∀ i, accepts k (f i) ≠ true | ($ᵗ (Fin n → BitVec 256))] =
       Pr[fun a => accepts k a ≠ true | ($ᵗ BitVec 256)] ^ n := by
   classical
@@ -683,20 +741,20 @@ theorem uniform_all_bad (k : Option (Fin 4)) (n : Nat) :
   rw [Fintype.card_congr e, Fintype.card_pi_const, Fintype.card_pi_const, cast_div_pow]
 
 private theorem bad_tail_real (k : Option (Fin 4)) :
-    badRate k ^ trialCount k ≤ 1 / (2 : ℝ) ^ failExponent k := by
+    badRate k ^ capCount k ≤ 1 / (2 : ℝ) ^ failExponent k := by
   have hnum : (failExponent k : ℝ) * 0.6931471808 ≤
-      (trialCount k : ℝ) * (1 - badRate k) := by
+      (capCount k : ℝ) * (1 - badRate k) := by
     cases k with
-    | none => norm_num [failExponent, trialCount, BGS_GM, badRate, minAccept]
+    | none => norm_num [failExponent, capCount, ftsCap, htCap, BGS_GM, badRate, minAccept]
     | some l =>
-      fin_cases l <;> norm_num [failExponent, trialCount, htGm, htCtrBits, badRate, minAccept]
-  have hlog := (mul_le_mul_of_nonneg_left NumericBounds.log_two_upper.le
+      fin_cases l <;> norm_num [failExponent, capCount, ftsCap, htCap, htGm, htCtrBits, badRate, minAccept]
+  have hlog := (mul_le_mul_of_nonneg_left Real.log_two_lt_d9.le
     (Nat.cast_nonneg (failExponent k))).trans hnum
   calc
-    _ ≤ Real.exp (badRate k - 1) ^ trialCount k := by
+    _ ≤ Real.exp (badRate k - 1) ^ capCount k := by
       apply pow_le_pow_left₀ (badRate_nonneg k) _ _
       linarith [Real.add_one_le_exp (badRate k - 1)]
-    _ = Real.exp ((trialCount k : ℝ) * (badRate k - 1)) := (Real.exp_nat_mul _ _).symm
+    _ = Real.exp ((capCount k : ℝ) * (badRate k - 1)) := (Real.exp_nat_mul _ _).symm
     _ ≤ Real.exp (-(failExponent k : ℝ) * Real.log 2) := by
       apply Real.exp_le_exp.mpr
       linarith
@@ -704,29 +762,29 @@ private theorem bad_tail_real (k : Option (Fin 4)) :
       rw [neg_mul, Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num), one_div]
 
 private theorem search_tail {k : Option (Fin 4)} (s : Search k) :
-    Pr[fun f => s.ctr (extend ∅ f) = none | drawTable] ≤ 1 / (2 : ENNReal) ^ failExponent k := by
-  simp_rw [s.ctr_none]
-  change Pr[(fun g : Fin (trialCount k) → BitVec 256 => ∀ i, accepts k (g i) ≠ true) ∘
-    (fun f => f ∘ s.coord) | drawTable] ≤ _
-  rw [← probEvent_map, event_eq_of_law s.uniform_trials, uniform_all_bad]
+    Pr[fun f => s.capped (extend ∅ f) = none | drawTable] ≤ 1 / (2 : ENNReal) ^ failExponent k := by
+  simp_rw [s.capped_none]
+  change Pr[(fun g : Fin (capCount k) → BitVec 256 => ∀ i, accepts k (g i) ≠ true) ∘
+    (fun f => f ∘ s.capCoord) | drawTable] ≤ _
+  rw [← probEvent_map, event_eq_of_law s.uniform_cap, uniform_all_bad]
   apply (pow_le_pow_left' (badProbability_le k) _).trans
   simpa only [ENNReal.ofReal_pow (badRate_nonneg k), ENNReal.ofReal_div_of_pos (by positivity :
     (0 : ℝ) < 2 ^ failExponent k), ENNReal.ofReal_one, ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 2),
     ENNReal.ofReal_ofNat] using ENNReal.ofReal_le_ofReal (bad_tail_real k)
 
 
-def signingFailure (h : Hash) (sk : SecretKey) : Prop :=
-  (∃ msg, (ftsFor h sk msg).ctr h = none) ∨
-    (∃ (l : Fin 4) (t : Fin (layerPositions l)), (wotsFor h sk l t).ctr h = none)
+private def signingFailure (h : Hash) (sk : SecretKey) : Prop :=
+  (∃ msg, (ftsFor h sk msg).capped h = none) ∨
+    (∃ (l : Fin 4) (t : Fin (layerPositions l)), (wotsFor h sk l t).capped h = none)
 
-theorem dyadic_union (positions trials bits : Nat) (hle : positions + bits ≤ trials) :
+private theorem dyadic_union (positions trials bits : Nat) (hle : positions + bits ≤ trials) :
     (2 : ENNReal) ^ positions * (1 / (2 : ENNReal) ^ trials) ≤ 1 / (2 : ENNReal) ^ bits := by
   rw [← mul_div_assoc, mul_one, ENNReal.div_le_iff (by positivity) (by finiteness),
     ← ENNReal.mul_div_right_comm,
     ENNReal.le_div_iff_mul_le (.inl (by positivity)) (.inl (by finiteness)), one_mul, ← pow_add]
   exact pow_right_mono₀ (by norm_num) hle
 
-theorem finite_union {A : Type} [Fintype A] (event : A → FinHash → Prop)
+private theorem finite_union {A : Type} [Fintype A] (event : A → FinHash → Prop)
     (bound : FinHash → Prop) (hbound : ∀ f, bound f ↔ ∃ a, event a f) (ε : ENNReal)
     (h : ∀ a, Pr[event a | drawTable] ≤ ε) :
     Pr[bound | drawTable] ≤ (Fintype.card A : ENNReal) * ε := by
@@ -744,43 +802,43 @@ theorem finite_union {A : Type} [Fintype A] (event : A → FinHash → Prop)
 private theorem fixed_search_union {A : Type} [Fintype A] {k : Option (Fin 4)}
     (s : A → Search k) (positionBits boundBits : Nat) (hc : Fintype.card A ≤ 2 ^ positionBits)
     (ht : positionBits + boundBits ≤ failExponent k) :
-    Pr[fun f => ∃ a, (s a).ctr (extend ∅ f) = none | drawTable] ≤ 1 / (2 : ENNReal) ^ boundBits := by
-  refine (finite_union (fun a f => (s a).ctr (extend ∅ f) = none) _ (fun _ => Iff.rfl) _
+    Pr[fun f => ∃ a, (s a).capped (extend ∅ f) = none | drawTable] ≤ 1 / (2 : ENNReal) ^ boundBits := by
+  refine (finite_union (fun a f => (s a).capped (extend ∅ f) = none) _ (fun _ => Iff.rfl) _
     (fun a => search_tail (s a))).trans ?_
   have hc' : (Fintype.card A : ENNReal) ≤ 2 ^ positionBits := by exact_mod_cast hc
   exact (mul_le_mul' hc' le_rfl).trans (dyadic_union _ _ _ ht)
 
-theorem conditional_failure (sk : SecretKey) (f : FinHash) :
+private theorem conditional_failure (sk : SecretKey) (f : FinHash) :
     Pr[fun g => signingFailure (extend ∅ (merge nonGrind f g)) sk | drawTable] ≤
-      1 / (2 : ENNReal) ^ (160 : Nat) := by
-  let fts : FinHash → Prop := fun g => ∃ msg, (ftsFor (extend ∅ f) sk msg).ctr (extend ∅ g) = none
+      1 / (2 : ENNReal) ^ (128 : Nat) := by
+  let fts : FinHash → Prop := fun g => ∃ msg, (ftsFor (extend ∅ f) sk msg).capped (extend ∅ g) = none
   let wots : Fin 4 → FinHash → Prop := fun l g =>
-    ∃ t, (wotsFor (extend ∅ f) sk l t).ctr (extend ∅ g) = none
+    ∃ t, (wotsFor (extend ∅ f) sk l t).capped (extend ∅ g) = none
   have he : (fun g => signingFailure (extend ∅ (merge nonGrind f g)) sk) =
       fun g => fts g ∨ ∃ l, wots l g := by
     funext g
-    simp only [signingFailure, fts, wots, ftsFor_merge, wotsFor_merge, Search.ctr,
+    simp only [signingFailure, fts, wots, ftsFor_merge, wotsFor_merge, Search.capped,
       Search.pred_merge_nonGrind]
   rw [he]
-  have hfts : Pr[fts | drawTable] ≤ 1 / (2 : ENNReal) ^ (161 : Nat) :=
-    fixed_search_union (ftsFor (extend ∅ f) sk) 256 161 (card_bits 256).le (by decide)
+  have hfts : Pr[fts | drawTable] ≤ 1 / (2 : ENNReal) ^ (129 : Nat) :=
+    fixed_search_union (ftsFor (extend ∅ f) sk) 256 129 (card_bits 256).le (by decide)
   let positionBits (l : Fin 4) : Nat := ![37, 28, 18, 9] l
-  have hwots (l : Fin 4) : Pr[wots l | drawTable] ≤ 1 / (2 : ENNReal) ^ (163 : Nat) :=
-    fixed_search_union (wotsFor (extend ∅ f) sk l) (positionBits l) 163
+  have hwots (l : Fin 4) : Pr[wots l | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
+    fixed_search_union (wotsFor (extend ∅ f) sk l) (positionBits l) 131
       (by rw [Fintype.card_fin]; fin_cases l <;> decide) (by fin_cases l <;> decide)
   have hu := finite_union wots _ (fun _ => Iff.rfl) _ hwots
   rw [Fintype.card_fin, show (↑(4 : Nat) : ENNReal) = 2 ^ (2 : Nat) by norm_num] at hu
-  have hall := hu.trans (dyadic_union 2 163 161 (by decide))
+  have hall := hu.trans (dyadic_union 2 131 129 (by decide))
   refine (probEvent_or_le drawTable fts _).trans ((add_le_add hfts hall).trans ?_)
   rw [← two_mul]
-  simpa only [pow_one] using dyadic_union 1 161 160 (by decide)
+  simpa only [pow_one] using dyadic_union 1 129 128 (by decide)
 
 private theorem any_signing_failure (sk : SecretKey) :
     Pr[fun f => signingFailure (extend ∅ f) sk | drawTable] ≤ FAILURE := by
   refine (event_merge nonGrind _ _ (conditional_failure sk)).trans ?_
-  simpa only [pow_zero, one_mul, FAILURE] using dyadic_union 0 160 128 (by decide)
+  simpa only [pow_zero, one_mul, FAILURE] using dyadic_union 0 128 128 (by decide)
 
-theorem findWotsCtr_eq (h : Hash) (sk : SecretKey) (t : Fin HT_TOTAL_TREES) (l : Fin 4) :
+private theorem findWotsCtr_eq (h : Hash) (sk : SecretKey) (t : Fin HT_TOTAL_TREES) (l : Fin 4) :
     findWotsCtrF h l (htLeafIdx t.val l) (htTreeAddr t.val l)
         (childRoot h (skSeedOf sk) l (layerIndex l t).val) =
       (wotsFor h sk l (layerIndex l t)).ctr h := by
@@ -788,47 +846,51 @@ theorem findWotsCtr_eq (h : Hash) (sk : SecretKey) (t : Fin HT_TOTAL_TREES) (l :
   rfl
 
 private theorem sign_layer_succeeds (h : Hash) (sk : SecretKey) (t : Fin HT_TOTAL_TREES) (l : Fin 4)
-    (ok : (wotsFor h sk l (layerIndex l t)).ctr h ≠ none) :
+    (ok : (wotsFor h sk l (layerIndex l t)).capped h ≠ none) :
     ∃ sig, v3SignHtLayerF h (skSeedOf sk) t.val l
         (childRoot h (skSeedOf sk) l (layerIndex l t).val) =
-      some (sig, xmssRootF h (skSeedOf sk) l (htTreeAddr t.val l)) := by
+      some (sig, xmssRootF h (skSeedOf sk) l (htTreeAddr t.val l)) ∧ sig.ctr.toNat < htCap l := by
+  obtain ⟨c, whole, hc⟩ := (wotsFor h sk l (layerIndex l t)).capped_success h ok
   unfold v3SignHtLayerF
   dsimp only [Bind.bind, Option.bind, Pure.pure]
-  cases hc : findWotsCtrF h l (htLeafIdx t.val l) (htTreeAddr t.val l)
-      (childRoot h (skSeedOf sk) l (layerIndex l t).val) with
-  | none => exact (ok ((findWotsCtr_eq h sk t l).symm.trans hc)).elim
-  | some ctr => exact ⟨_, rfl⟩
+  rw [(findWotsCtr_eq h sk t l).trans whole]
+  exact ⟨_, rfl, (Nat.mod_le _ _).trans_lt hc⟩
 
-theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
-    (ok : ¬signingFailure h sk) : ∃ s, v3SignStructF h sk msg = some s := by
+private theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
+    (ok : ¬signingFailure h sk) : ∃ s, v3SignStructF h sk msg = some s ∧ InRange s := by
   let r := loNode (h (reqPrfMsg (skPrfOf sk) msg))
-  have hfts : findFtsCtrF h r msg ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
-  cases hc : findFtsCtrF h r msg with
-  | none => exact (hfts hc).elim
-  | some ctr =>
-    let t := (decodeHMsg (h (reqHMsg ctr r msg))).treeIdx
-    have good (l : Fin 4) : (wotsFor h sk l (layerIndex l t)).ctr h ≠ none :=
-      fun hn => ok (Or.inr ⟨l, layerIndex l t, hn⟩)
-    obtain ⟨s0, h0⟩ := sign_layer_succeeds h sk t ⟨0, by decide⟩ (good _)
-    obtain ⟨s1, h1⟩ := sign_layer_succeeds h sk t ⟨1, by decide⟩ (good _)
-    obtain ⟨s2, h2⟩ := sign_layer_succeeds h sk t ⟨2, by decide⟩ (good _)
-    obtain ⟨s3, h3⟩ := sign_layer_succeeds h sk t ⟨3, by decide⟩ (good _)
-    have h0' : v3SignHtLayerF h (skSeedOf sk) t.val ⟨0, by decide⟩ (bgsRootF h (skSeedOf sk) (BitVec.ofNat 64 t.val)) =
-        some (s0, xmssRootF h (skSeedOf sk) ⟨0, by decide⟩ (htTreeAddr t.val ⟨0, by decide⟩)) := by
-      simpa only [childRoot, layerIndex, layerShift, pow_zero, Nat.div_one] using h0
-    have h1' : v3SignHtLayerF h (skSeedOf sk) t.val ⟨1, by decide⟩ (xmssRootF h (skSeedOf sk) ⟨0, by decide⟩ (htTreeAddr t.val ⟨0, by decide⟩)) =
-        some (s1, xmssRootF h (skSeedOf sk) ⟨1, by decide⟩ (htTreeAddr t.val ⟨1, by decide⟩)) := h1
-    have h2' : v3SignHtLayerF h (skSeedOf sk) t.val ⟨2, by decide⟩ (xmssRootF h (skSeedOf sk) ⟨1, by decide⟩ (htTreeAddr t.val ⟨1, by decide⟩)) =
-        some (s2, xmssRootF h (skSeedOf sk) ⟨2, by decide⟩ (htTreeAddr t.val ⟨2, by decide⟩)) := h2
-    have h3' : v3SignHtLayerF h (skSeedOf sk) t.val ⟨3, by decide⟩ (xmssRootF h (skSeedOf sk) ⟨2, by decide⟩ (htTreeAddr t.val ⟨2, by decide⟩)) =
-        some (s3, xmssRootF h (skSeedOf sk) ⟨3, by decide⟩ (htTreeAddr t.val ⟨3, by decide⟩)) := h3
-    unfold v3SignStructF
-    dsimp only [Bind.bind, Option.bind, Pure.pure]
-    rw [show findFtsCtrF h (loNode (h (reqPrfMsg (skPrfOf sk) msg))) msg = some ctr from hc]
-    simp only
-    dsimp only [t, r] at h0' h1' h2' h3'
-    simp only [h0', h1', h2', h3']
-    exact ⟨_, rfl⟩
+  have allowed : (ftsFor h sk msg).capped h ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
+  obtain ⟨ctr, hc, bound⟩ := (ftsFor h sk msg).capped_success h allowed
+  change findFtsCtrF h r msg = some ctr at hc
+  let t := (decodeHMsg (h (reqHMsg ctr r msg))).treeIdx
+  have good (l : Fin 4) : (wotsFor h sk l (layerIndex l t)).capped h ≠ none :=
+    fun hn => ok (Or.inr ⟨l, layerIndex l t, hn⟩)
+  obtain ⟨s0, h0, c0⟩ := sign_layer_succeeds h sk t ⟨0, by decide⟩ (good _)
+  obtain ⟨s1, h1, c1⟩ := sign_layer_succeeds h sk t ⟨1, by decide⟩ (good _)
+  obtain ⟨s2, h2, c2⟩ := sign_layer_succeeds h sk t ⟨2, by decide⟩ (good _)
+  obtain ⟨s3, h3, c3⟩ := sign_layer_succeeds h sk t ⟨3, by decide⟩ (good _)
+  have h0' : v3SignHtLayerF h (skSeedOf sk) t.val ⟨0, by decide⟩ (bgsRootF h (skSeedOf sk) (BitVec.ofNat 64 t.val)) =
+      some (s0, xmssRootF h (skSeedOf sk) ⟨0, by decide⟩ (htTreeAddr t.val ⟨0, by decide⟩)) := by
+    simpa only [childRoot, layerIndex, layerShift, pow_zero, Nat.div_one] using h0
+  have h1' : v3SignHtLayerF h (skSeedOf sk) t.val ⟨1, by decide⟩ (xmssRootF h (skSeedOf sk) ⟨0, by decide⟩ (htTreeAddr t.val ⟨0, by decide⟩)) =
+      some (s1, xmssRootF h (skSeedOf sk) ⟨1, by decide⟩ (htTreeAddr t.val ⟨1, by decide⟩)) := h1
+  have h2' : v3SignHtLayerF h (skSeedOf sk) t.val ⟨2, by decide⟩ (xmssRootF h (skSeedOf sk) ⟨1, by decide⟩ (htTreeAddr t.val ⟨1, by decide⟩)) =
+      some (s2, xmssRootF h (skSeedOf sk) ⟨2, by decide⟩ (htTreeAddr t.val ⟨2, by decide⟩)) := h2
+  have h3' : v3SignHtLayerF h (skSeedOf sk) t.val ⟨3, by decide⟩ (xmssRootF h (skSeedOf sk) ⟨2, by decide⟩ (htTreeAddr t.val ⟨2, by decide⟩)) =
+      some (s3, xmssRootF h (skSeedOf sk) ⟨3, by decide⟩ (htTreeAddr t.val ⟨3, by decide⟩)) := h3
+  unfold v3SignStructF
+  dsimp only [Bind.bind, Option.bind, Pure.pure]
+  rw [show findFtsCtrF h (loNode (h (reqPrfMsg (skPrfOf sk) msg))) msg = some ctr from hc]
+  simp only
+  dsimp only [t, r] at h0' h1' h2' h3'
+  simp only [h0', h1', h2', h3']
+  refine ⟨_, rfl, (Nat.mod_le _ _).trans_lt bound, ?_⟩
+  intro l
+  fin_cases l
+  · exact c0
+  · exact c1
+  · exact c2
+  · exact c3
 
 theorem v3_completeness (href : V3OutputRefines) (hbnd : V3QueriesBounded) :
     Images.submission.Completeness := by
@@ -847,8 +909,8 @@ theorem v3_completeness (href : V3OutputRefines) (hbnd : V3QueriesBounded) :
   apply hfail
   apply all_messages_success sk
   intro msg
-  obtain ⟨s, hs⟩ := sign_succeeds (extend ∅ f) sk msg hn
-  exact honest_success href _ sk msg s hs
+  obtain ⟨s, hs, hr⟩ := sign_succeeds (extend ∅ f) sk msg hn
+  exact honest_success href _ sk msg s hs hr
 
 
 private theorem expectation_map {A B : Type} (p : ProbComp A) (f : A → B) (v : B → ENNReal) :
@@ -991,7 +1053,7 @@ private theorem step_rpow_le : (2 : ENNReal) ^ signExponent 1 ≤ stepBase := by
     rw [Real.rpow_def_of_pos (by norm_num)]
     calc
       _ ≤ Real.exp (0.6931471808 * (16 / 3744996)) :=
-        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right NumericBounds.log_two_upper.le (by norm_num))
+        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right Real.log_two_lt_d9.le (by norm_num))
       _ ≤ 1 / (1 - 0.6931471808 * (16 / 3744996)) :=
         Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)
       _ ≤ _ := by norm_num
@@ -1026,7 +1088,7 @@ private theorem detMoment_bound : detMoment ≤ ENNReal.ofReal ((2 : ℝ) ^ (14 
     refine (Real.exp_bound' (x := 41/100) (by norm_num) (by norm_num) (n := 3) (by decide)).trans ?_
     norm_num [Finset.sum_range_succ, Nat.factorial]
   have hfrac : Real.log 2 * ((16 : ℝ) * 3412860 / 3744996 - 14) ≤ 41 / 100 := by
-    refine (mul_le_mul_of_nonneg_right NumericBounds.log_two_upper.le (by norm_num)).trans ?_
+    refine (mul_le_mul_of_nonneg_right Real.log_two_lt_d9.le (by norm_num)).trans ?_
     norm_num
   have he : (2 : ℝ) ^ ((16 : ℝ) * 3412860 / 3744996) ≤ (2 : ℝ) ^ (14 : Nat) * (152 / 100) := by
     have hs : (16 : ℝ) * 3412860 / 3744996 = (14 : ℝ) + ((16 : ℝ) * 3412860 / 3744996 - 14) := by ring
@@ -1280,69 +1342,5 @@ theorem v3_compressionBudgets (href : V3OutputRefines) (hcomp : V3CompressionBou
     intro f
     exact ENNReal.rpow_le_rpow_of_exponent_le (by norm_num)
       (signExponent_mono (honest_sign_compressions href hcomp (extend ∅ f) sk msg))
-
-private theorem compact_honest_bounded (sub : Submission) (hbnd : ∀ p (i : Input sub.sizes p), AllQueriesBounded (sub.run p i)) (sk : SecretKey) (msg : Message) :
-    AllQueriesBounded (sub.honest sk msg) := by
-  unfold Submission.honest
-  apply allQueriesBounded_bind (hbnd .keygen sk)
-  intro kg
-  split
-  · apply allQueriesBounded_bind (hbnd .sign (sk, msg))
-    intro sg
-    split
-    · apply allQueriesBounded_bind (hbnd .verify _)
-      intro vr
-      exact allQueriesBounded_pure _
-    · exact allQueriesBounded_pure _
-  · exact allQueriesBounded_pure _
-
-private theorem compact_keygen_work (sub : Submission)
-    (kg : ∀ h sk, (evalWithAnswerFn h (sub.run .keygen sk)).output = some (v3KeygenF h sk))
-    (kgCost : ∀ h sk, (evalWithAnswerFn h (sub.run .keygen sk)).compressions ≤ KEYGEN_COMPS)
-    (h : Hash) (sk : SecretKey) (msg : Message) :
-    (evalWithAnswerFn h (sub.honest sk msg)).compressions .keygen ≤ BUDGET_KEYGEN := by
-  simp only [Submission.honest, evalWithAnswerFn_bind, kg h sk]
-  split <;> simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure,
-    Function.update_apply, reduceCtorEq, ↓reduceIte]
-  all_goals exact (kgCost h sk).trans (by decide)
-
-private theorem compact_sign_work (sub : Submission)
-    (kg : ∀ h sk, (evalWithAnswerFn h (sub.run .keygen sk)).output = some (v3KeygenF h sk))
-    (signCost : ∀ h sk m, (evalWithAnswerFn h (sub.run .sign (sk,m))).compressions ≤ signCompBoundF h sk m)
-    (h : Hash) (sk : SecretKey) (msg : Message) :
-    (evalWithAnswerFn h (sub.honest sk msg)).compressions .sign ≤ signCompBoundF h sk msg := by
-  simp only [Submission.honest, evalWithAnswerFn_bind, kg h sk]
-  split <;> simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure,
-    Function.update_apply, reduceCtorEq, ↓reduceIte]
-  all_goals exact signCost h sk msg
-
-private theorem compact_expectation (sub : Submission) (hbnd : ∀ p (i : Input sub.sizes p), AllQueriesBounded (sub.run p i)) (sk : SecretKey) (msg : Message)
-    (value : HonestResult → ENNReal) :
-    expectedValue (withRandomOracle (sub.honest sk msg)) value =
-      expectedValue drawTable (fun f => value (evalWithAnswerFn (extend ∅ f) (sub.honest sk msg))) := by
-  rw [withRandomOracle, expectation_eq_of_law (eager _ (compact_honest_bounded sub hbnd sk msg) ∅),
-    expectation_bind]
-  simp only [expectation_pure]
-
-theorem compact_compressionBudgets (sub : Submission)
-    (kg : ∀ h sk, (evalWithAnswerFn h (sub.run .keygen sk)).output = some (v3KeygenF h sk))
-    (kgCost : ∀ h sk, (evalWithAnswerFn h (sub.run .keygen sk)).compressions ≤ KEYGEN_COMPS)
-    (signCost : ∀ h sk m, (evalWithAnswerFn h (sub.run .sign (sk,m))).compressions ≤ signCompBoundF h sk m)
-    (hbnd : ∀ p (i : Input sub.sizes p), AllQueriesBounded (sub.run p i)) : sub.CompressionBudgets := by
-  intro sk program budget hb
-  rw [expectation_bind]
-  apply expectedValue_le_of_le
-  intro msg
-  rw [compact_expectation sub hbnd]
-  cases program <;> simp only [Program.budget, Option.some.injEq, reduceCtorEq] at hb
-  · subst budget
-    apply expectedValue_le_of_le
-    intro f
-    exact moment_of_bound _ _ (by decide) (compact_keygen_work sub kg kgCost (extend ∅ f) sk msg)
-  · subst budget
-    refine (expectedValue_mono drawTable ?_).trans (signing_moment sk msg)
-    intro f
-    exact ENNReal.rpow_le_rpow_of_exponent_le (by norm_num)
-      (signExponent_mono (compact_sign_work sub kg signCost (extend ∅ f) sk msg))
 
 end ShrincsGolfCandidate.V3.Budgets

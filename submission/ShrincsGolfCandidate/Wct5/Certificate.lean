@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.Wct5.Machine.VerifyProof
 import ShrincsGolfCandidate.Wct5.Machine.SignProof
 
 /-!
-# WCT5-H43 (`M2-3424`) Final Certificate Assembly (`S = 3424` B, `A = 6520` B, `C = 684800`)
+# WCT5-H43 (`M2-3424`) Final Certificate Assembly (`S = 3424` B, `A = 6512` B, `C = 684800`)
 
 Combines:
 - `Images.admission`

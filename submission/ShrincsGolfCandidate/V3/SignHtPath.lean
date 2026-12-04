@@ -43,7 +43,7 @@ private theorem htLayerChoice_steps (h : Hash) (s : MachineState) (idx : Fin (HT
     let tries := htTrials h idx.val l (htChild h seed bgs idx.val l)
     ∃ t c, Segment h s t c ∧ Frame s t (layerWrites l) ∧
       match htChoice h seed bgs idx.val l with
-      | none => t.pc = 0x1e5c ∧ c.Fits (95 + 237 * tries) (95 + 530 * tries) tries tries
+      | none => t.pc = 0x1d20 ∧ c.Fits (95 + 237 * tries) (95 + 530 * tries) tries tries
       | some ls => HtLayerInput (l.val + 1) (Spec.htTreeAddr idx.val l) seed (htRootAt h seed idx.val l) t ∧
         HtLayerStored l ls t ∧ c.Fits (95 + 237 * tries + 70000000) (95 + 530 * tries + 250000000)
           (tries + htDetBlocks l) (tries + htDetCalls l) := by
@@ -206,16 +206,16 @@ private theorem htPathCore (h : Hash) (s : MachineState) (ready : Fin 5 → Mach
     (layer : ∀ (u : MachineState) (l : Fin 4), ready l.castSucc u →
       ∃ v c, Segment h u v c ∧ Frame u v (layerWrites l) ∧ c.steps ≤ stepMax ∧ c.cycles ≤ cycleMax ∧
         match chosen l with
-        | none => v.pc = 0x1e5c ∧ c.blocks = tcount l ∧ c.calls = tcount l
+        | none => v.pc = 0x1d20 ∧ c.blocks = tcount l ∧ c.calls = tcount l
         | some ls => ready l.succ v ∧ HtLayerStored l ls v ∧
             c.blocks = tcount l + detBlocks l ∧ c.calls = tcount l + detCalls l)
-    (done : ∀ u, ready 4 u → ∃ t, Segment h u t ⟨3, 3, 0, 0⟩ ∧ t.pc = 0x2220 ∧ t.getReg .x3 = 0x2200 ∧ Frame u t (fun _ => False)) :
+    (done : ∀ u, ready 4 u → ∃ t, Segment h u t ⟨3, 3, 0, 0⟩ ∧ t.pc = 0x2104 ∧ t.getReg .x3 = 0x2200 ∧ Frame u t (fun _ => False)) :
     ∃ t c, Segment h s t c ∧ c.steps ≤ 4 * stepMax + 5 ∧ c.cycles ≤ 4 * cycleMax + 5 ∧
       c.blocks ≤ pathBlocks tcount detBlocks ∧ c.calls = pathCalls chosen tcount detCalls ∧
       Frame s t htPathWrites ∧
       match pathResult chosen with
-      | none => t.pc = 0x1e5c
-      | some layers => t.pc = 0x2220 ∧ t.getReg .x3 = 0x2200 ∧ ∀ l, HtLayerStored l (layers l) t := by
+      | none => t.pc = 0x1d20
+      | some layers => t.pc = 0x2104 ∧ t.getReg .x3 = 0x2200 ∧ ∀ l, HtLayerStored l (layers l) t := by
   obtain ⟨s0, c0, h0, hf0, hsa0, hcb0, he0⟩ := layer s 0 hstart
   have hframe0 := layerPathFrame hf0
   cases e0 : chosen 0 with
@@ -325,14 +325,14 @@ theorem htPath (h : Hash) (s : MachineState) (idx : Fin HT_TOTAL_TREES) (seed bg
       c.blocks ≤ htPathBlocks h seed bgs idx.val ∧ c.calls = htPathCalls h seed bgs idx.val ∧
       Frame s t htPathWrites ∧
       match htPathResult h seed bgs idx.val with
-      | none => t.pc = 0x1e5c
-      | some layers => t.pc = 0x2220 ∧ t.getReg .x3 = 0x2200 ∧ ∀ l, HtLayerStored l (layers l) t := by
+      | none => t.pc = 0x1d20
+      | some layers => t.pc = 0x2104 ∧ t.getReg .x3 = 0x2200 ∧ ∀ l, HtLayerStored l (layers l) t := by
   let ready := layerEntry h seed bgs idx.val
   let tries := fun l => htTrials h idx.val l (htChild h seed bgs idx.val l)
   have runLayer (u : MachineState) (l : Fin 4) (hin : ready l.castSucc u) :
       ∃ v c, Segment h u v c ∧ Frame u v (layerWrites l) ∧ c.steps ≤ 2059999998 ∧ c.cycles ≤ 4699999998 ∧
         match htChoice h seed bgs idx.val l with
-        | none => v.pc = 0x1e5c ∧ c.blocks = tries l ∧ c.calls = tries l
+        | none => v.pc = 0x1d20 ∧ c.blocks = tries l ∧ c.calls = tries l
         | some ls => ready l.succ v ∧ HtLayerStored l ls v ∧
           c.blocks = tries l + htDetBlocks l ∧ c.calls = tries l + htDetCalls l := by
     have hl : HtLayerInput l.val (BitVec.ofNat 64 (idx.val / 2 ^ Spec.layerShift l))
@@ -360,10 +360,10 @@ theorem htPath (h : Hash) (s : MachineState) (idx : Fin HT_TOTAL_TREES) (seed bg
       change c.cycles ≤ 95 + 530 * tries l + 250000000 at hy
       exact ⟨v, c, hv, hf, by omega, by omega, by fin_cases l <;> exact hn, hw, hb, hq⟩
   have finish (u : MachineState) (hu : ready 4 u) :
-      ∃ t, Segment h u t ⟨3, 3, 0, 0⟩ ∧ t.pc = 0x2220 ∧ t.getReg .x3 = 0x2200 ∧ Frame u t (fun _ => False) := by
+      ∃ t, Segment h u t ⟨3, 3, 0, 0⟩ ∧ t.pc = 0x2104 ∧ t.getReg .x3 = 0x2200 ∧ Frame u t (fun _ => False) := by
     have hready : HtLayerInput 4 (Spec.htTreeAddr idx.val 3) seed (htRootAt h seed idx.val 3) u := hu
-    obtain ⟨hq, hp, hf⟩ := htDone_steps h u hready.pc hready.layerMem hready.inputBase
-    exact ⟨_, hq, hp, (by rfl : (htDone.res.toState u).getReg .x3 = u.getReg .x3).trans hready.outputBase, hf⟩
+    obtain ⟨hq, hp, hf⟩ := htDone_steps h u hready.pc hready.outputBase hready.layerMem
+    exact ⟨_, hq, hp, (by rfl : (htDone.res.toState u).getReg .x3 = 0x2200), hf⟩
   obtain ⟨t, c, hseg, hs', hy, hb, hq, hf, he⟩ :=
     htPathCore h s ready hs tries (htChoice h seed bgs idx.val) 2059999998 4699999998 htDetBlocks htDetCalls runLayer finish
   exact ⟨t, c, hseg, by omega, by omega, hb, hq, hf, he⟩

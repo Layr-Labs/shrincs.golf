@@ -189,19 +189,19 @@ theorem htBuildTreeLayout_sign :
   hRunChain := codeAt_runChain_sign
   hWriteSig := codeAt_writeSigNode_sign
   hCallRC1 := fun s hpc => jal_step_of_word (w := 0x9fdff0ef#32) (off := 0x1ff9fc#21)
-    (fetch_at_word (idx := 919) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 1005) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallWSN1 := fun s hpc => jal_step_of_word (w := 0xa75ff0ef#32) (off := 0x1ffa74#21)
-    (fetch_at_word (idx := 921) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 1007) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallRC2 := fun s hpc => jal_step_of_word (w := 0x9d5ff0ef#32) (off := 0x1ff9d4#21)
-    (fetch_at_word (idx := 929) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 1015) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallRC3 := fun s hpc => jal_step_of_word (w := 0x9c5ff0ef#32) (off := 0x1ff9c4#21)
-    (fetch_at_word (idx := 933) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 1019) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallWSN2 := fun s hpc => jal_step_of_word (w := 0x95dff0ef#32) (off := 0x1ff95c#21)
-    (fetch_at_word (idx := 991) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 1077) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
 
 /-! ### 1.2 Clobber, Memory Footprint, and Signature Preservation Predicates -/

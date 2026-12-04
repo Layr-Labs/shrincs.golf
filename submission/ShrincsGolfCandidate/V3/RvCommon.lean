@@ -590,6 +590,35 @@ theorem initialState_pc (submission : Submission) (program : Program)
   unfold initialState
   exact (bufferPc _ _).trans (writeBytes_pc initialMachine _ _)
 
+theorem writeBytes_regs (s : MachineState) (addr : Word) (data : List Byte) :
+    (s.writeBytesAsWords addr data).regs = s.regs := by
+  cases data with
+  | nil => rw [MachineState.writeBytesAsWords_nil]
+  | cons b bs =>
+    rw [MachineState.writeBytesAsWords.eq_2, writeBytes_regs]
+    rfl
+termination_by data.length
+decreasing_by simp only [List.length_drop, List.length_cons]; omega
+
+private theorem bufferRegs (buffers : List (Nat × List Byte)) (s : MachineState) :
+    (buffers.foldl (fun t (addr, data) =>
+      t.writeBytesAsWords (BitVec.ofNat 64 addr) data) s).regs = s.regs := by
+  induction buffers generalizing s with
+  | nil => rfl
+  | cons buffer buffers ih =>
+      exact (ih _).trans (writeBytes_regs s _ _)
+
+/-- Every register other than `sp` starts at zero. -/
+theorem initialState_getReg (submission : Submission) (program : Program)
+    (input : Input submission.sizes program) (r : Reg) (hr : r ≠ .x2) :
+    (initialState submission program input).getReg r = 0 := by
+  unfold initialState
+  cases r <;> first | exact absurd rfl hr | rfl | skip
+  all_goals
+    simp only [MachineState.getReg, MachineState.setReg]
+    rw [bufferRegs, writeBytes_regs]
+    rfl
+
 theorem block_steps {cfg : Config} {image : Image} {start : Word} {fuel : Nat}
     {σ : SymState} {r : Result} {s : MachineState}
     {code : List (BitVec 32)} (run : symRunAux cfg code start fuel σ = some r)

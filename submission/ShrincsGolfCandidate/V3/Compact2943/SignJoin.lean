@@ -10,7 +10,7 @@ def Saved : Prop := ∀ (s : MachineState) (sig : Spec.Sig), s.pc = 0x2254 →
     SignTailRefinement.TailFields s sig → SignRefinement.SignatureNodes s sig →
     ∃ k cy t, k ≤ 1000 ∧ cy ≤ 2000 ∧ Steps SignImage.image s k cy t ∧
       match Wire.pack (Spec.encodeSig sig) with
-      | some b => t.pc = 0x22f4 ∧ readBuffer t 128 2943 = b
+      | some b => t.pc = 0x23fc ∧ readBuffer t 128 2943 = b
       | none => t.pc = 0x2300
 
 
@@ -19,7 +19,7 @@ private def Done (s : MachineState) (v : Option Wire.Short) : Prop :=
 
 private theorem packed_exit (s t : MachineState) (k cy : Nat) (v : Option Wire.Short)
     (pc : s.pc=0x2254) (nk : k≤1000) (ny : cy≤2000) (go : Steps SignImage.image s k cy t)
-    (atPc : match v with | some b => t.pc=0x22f4 ∧ readBuffer t 128 2943=b | none => t.pc=0x2300) :
+    (atPc : match v with | some b => t.pc=0x23fc ∧ readBuffer t 128 2943=b | none => t.pc=0x2300) :
     Done s v := by
   refine ⟨Or.inl pc,?_⟩
   cases v with
@@ -36,7 +36,7 @@ private def Inputs (s : MachineState) (w : Spec.Sig) : Prop :=
   s.pc = 0x2254 ∧ SignRefinement.SignatureNodes s w ∧ SignTailRefinement.TailFields s w
 
 private def PackedAt (t : MachineState) : Option Wire.Short → Prop
-  | some b => t.pc=0x22f4 ∧ readBuffer t 128 2943=b
+  | some b => t.pc=0x23fc ∧ readBuffer t 128 2943=b
   | none => t.pc=0x2300
 
 private theorem given_packed (s : MachineState) (v : Option Wire.Short) (pc : s.pc=0x2254)

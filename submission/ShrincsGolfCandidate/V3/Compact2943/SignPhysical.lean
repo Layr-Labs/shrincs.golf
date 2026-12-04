@@ -37,7 +37,7 @@ theorem saveParts (s : MachineState) (p : Wire.Parts) (pc : s.pc=0x2254)
     (fields : Fields s p) (prefixMem : readBuffer s 128 2912=p.lowNodes) :
     ∃ k cy t, k≤1000 ∧ cy≤2000 ∧ Steps SignImage.image s k cy t ∧
     match (if Counters.packable p.raw then some (Wire.compactView.symm (Wire.packed p)) else none) with
-    | some b => t.pc=0x22f4 ∧ readBuffer t 128 2943=b
+    | some b => t.pc=0x23fc ∧ readBuffer t 128 2943=b
     | none => t.pc=0x2300 := by
   by_cases ok : Counters.packable p.raw
   · have no : decide (¬Counters.packable p.raw) = false := decide_eq_false (fun h => h ok)
@@ -57,7 +57,7 @@ theorem saveWire (s : MachineState) (w : Wire.Long) (pc : s.pc=0x2254)
     (fields : Fields s (Wire.longView w)) (prefixMem : readBuffer s 128 2912=(Wire.longView w).lowNodes) :
     ∃ k cy t, k≤1000 ∧ cy≤2000 ∧ Steps SignImage.image s k cy t ∧
     match Wire.pack w with
-    | some b => t.pc=0x22f4 ∧ readBuffer t 128 2943=b
+    | some b => t.pc=0x23fc ∧ readBuffer t 128 2943=b
     | none => t.pc=0x2300 :=
   saveParts s (Wire.longView w) pc fields prefixMem
 
@@ -66,7 +66,7 @@ theorem savedFields (s : MachineState) (sig : Spec.Sig) (pc : s.pc=0x2254)
     (nodes : ∀ i : Fin 182, MemNode s (128+16*i.val) (Spec.sigNode sig i)) :
     ∃ k cy t, k≤1000 ∧ cy≤2000 ∧ Steps SignImage.image s k cy t ∧
     match Wire.pack (Spec.encodeSig sig) with
-    | some b => t.pc=0x22f4 ∧ readBuffer t 128 2943=b
+    | some b => t.pc=0x23fc ∧ readBuffer t 128 2943=b
     | none => t.pc=0x2300 :=
   saveWire s (Spec.encodeSig sig) pc fields (raw_prefix s sig nodes)
 end ShrincsGolfCandidate.V3.Compact2943.SignMachine

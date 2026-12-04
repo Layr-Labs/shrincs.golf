@@ -36,7 +36,7 @@ private def requirement (pc : Word) : Requirement :=
       0x1dd4, 0x1dd8, 0x1f14, 0x1f18, 0x1fe0, 0x1fe4, 0x21b8, 0x21bc] : List Word)
     then .equals .x11 64
   else if pc ∈ ([0x20b8, 0x20bc] : List Word) then .equals .x11 384
-  else if pc ∈ ([0x22f8, 0x22fc, 0x2304, 0x2308] : List Word) then .equals .x5 1
+  else if pc ∈ ([0x2400, 0x2404, 0x2304, 0x2308] : List Word) then .equals .x5 1
   else .any
 
 private def literalWrite : Micro → Option (Reg × Word)

@@ -7,23 +7,25 @@ set_option maxRecDepth 20000
 set_option maxHeartbeats 1200000
 set_option Elab.async false
 
-shrincs_block dispatch := pathRun {} SignImage.image 0x230c 2 0x2254 SymState.init
-shrincs_block guard := symRunAux {} (SignImage.code.drop 1219) 0x230c 36 SymState.init
-shrincs_block accept := symRunAux {} (SignImage.code.drop 1254) 0x2398 69 guard.res.st
-shrincs_block refuse := symRunAux {} (SignImage.code.drop 1323) 0x24ac 1 guard.res.st
+shrincs_block dispatch := pathRun {} SignImage.image 0x2254 1 0x2254 SymState.init
+shrincs_block guard := symRunAux {} (SignImage.code.drop 1173) 0x2254 44 SymState.init
+shrincs_block accept := symRunAux {} (SignImage.code.drop 1219) 0x230c 60 guard.res.st
+shrincs_block refuse := symRunAux {} (SignImage.code.drop 1216) 0x2300 0 guard.res.st
 
 def guardValue (s : MachineState) := sum (s.getMem 0x23e0) (s.getMem 0x23e8) (s.getMem 0x23f0) (s.getMem 0x23f8)
 def rankValue (s : MachineState) := mixed (s.getMem 0x23e0) (s.getMem 0x23e8) (s.getMem 0x23f0) (s.getMem 0x23f8)
 
 theorem branchPc (s : MachineState) : (guard.res.toState s).pc =
-    if BitVec.ult 15 (guardValue s) then 0x24ac else 0x2398 := rfl
+    if BitVec.ult 15 (guardValue s) then 0x2300 else 0x230c := by
+  change (if !(BitVec.ult 15 (guardValue s)) then 0x230c else 0x2300) = _
+  cases BitVec.ult 15 (guardValue s) <;> rfl
 
 theorem before (s : MachineState) (pc : s.pc=0x2254) :
     Steps SignImage.image s (dispatch.res.steps + guard.res.steps)
       (dispatch.res.cycles + guard.res.cycles) (guard.res.toState s) := by
   have d := path_steps dispatch (s:=s) trivial (init_entry s pc)
   have g := (symRunAux_sound {} SignImage.image s _ _ _ _ _ guard
-    (codeAt_drop SignImage.image 0x230c 1219 rfl (by decide)) (by simp [guard.res])).1
+    (codeAt_drop SignImage.image 0x2254 1173 rfl (by decide)) (by simp [guard.res])).1
   exact d.trans g
 
 theorem success (s : MachineState) (pc : s.pc=0x2254)
@@ -32,9 +34,9 @@ theorem success (s : MachineState) (pc : s.pc=0x2254)
       (dispatch.res.cycles+guard.res.cycles+accept.res.cycles) (accept.res.toState s) := by
   have g := before s pc
   have a := (symRunAux_sound {} SignImage.image s _ _ _ _ _ accept
-    (codeAt_drop SignImage.image 0x2398 1254 rfl (by decide))
+    (codeAt_drop SignImage.image 0x230c 1219 rfl (by decide))
     (by simp [accept.res])).1
-  have eq : guard.res.toState s = guard.res.st.toState s 0x2398 := by
+  have eq : guard.res.toState s = guard.res.st.toState s 0x230c := by
     change guard.res.st.toState s (guard.res.toState s).pc = _
     rw [branchPc,ok]; rfl
   rw [eq] at g
@@ -46,9 +48,9 @@ theorem failure (s : MachineState) (pc : s.pc=0x2254)
       (dispatch.res.cycles+guard.res.cycles+refuse.res.cycles) (refuse.res.toState s) := by
   have g := before s pc
   have a := (symRunAux_sound {} SignImage.image s _ _ _ _ _ refuse
-    (codeAt_drop SignImage.image 0x24ac 1323 rfl (by decide))
+    (codeAt_drop SignImage.image 0x2300 1216 rfl (by decide))
     (by simp [refuse.res])).1
-  have eq : guard.res.toState s = guard.res.st.toState s 0x24ac := by
+  have eq : guard.res.toState s = guard.res.st.toState s 0x2300 := by
     change guard.res.st.toState s (guard.res.toState s).pc = _
     rw [branchPc,bad]; rfl
   rw [eq] at g

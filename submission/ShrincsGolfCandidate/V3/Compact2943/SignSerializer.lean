@@ -7,7 +7,7 @@ theorem saved (s : MachineState) (sig : Spec.Sig) (pc : s.pc=0x2254)
     (hs : SignTailRefinement.TailFields s sig) (hn : SignRefinement.SignatureNodes s sig) :
     ∃ k cy t, k≤1000 ∧ cy≤2000 ∧ Steps SignImage.image s k cy t ∧
     match Wire.pack (Spec.encodeSig sig) with
-    | some b => t.pc=0x22f4 ∧ readBuffer t 128 2943=b
+    | some b => t.pc=0x23fc ∧ readBuffer t 128 2943=b
     | none => t.pc=0x2300 :=
   savedWords s sig pc hs.ftsCounter hs.ftsTop hs.wotsTop hs.wotsCounter hn.node
 end ShrincsGolfCandidate.V3.Compact2943.SignSerializer

@@ -5,7 +5,7 @@ namespace ShrincsGolfCandidate.V3.Compact2943.SignExit
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv RvCommon
 set_option maxRecDepth 4096
 
-shrincs_block success := pathRun {} SignImage.image 0 3 0x22f4 SymState.init
+shrincs_block success := pathRun {} SignImage.image 0 3 0x23fc SymState.init
 shrincs_block reject := pathRun {} SignImage.image 0 3 0x2300 SymState.init
 shrincs_block fts := pathRun {} SignImage.image 0 4 0x1170 SymState.init
 shrincs_block ht := pathRun {} SignImage.image 0 4 0x1e54 SymState.init
@@ -14,7 +14,7 @@ def terminal (s : MachineState) (result : Option (Bytes 2943)) : Prop :=
   fetch SignImage.image s = some (.base .ECALL) ∧ s.getReg .x5 = 1 ∧
   (if s.getReg .x10 = 0 then some (readBuffer s 128 2943) else none) = result
 
-theorem give (s : MachineState) (pc : s.pc = 0x22f4) :
+theorem give (s : MachineState) (pc : s.pc = 0x23fc) :
     ∃ t, Steps SignImage.image s 2 2 t ∧ terminal t (some (readBuffer s 128 2943)) :=
   ⟨_, path_steps success trivial (init_entry s pc), path_ecall success trivial rfl, rfl, rfl⟩
 

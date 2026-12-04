@@ -69,7 +69,7 @@ shrincs_block forsLeaf7 := pathRun {} image 0 32 0x107c (forsEntry 7)
 shrincs_block forsLeaf8 := pathRun {} image 0 32 0x107c (forsEntry 8)
 
 
-private abbrev loaded (msg : Message) (pk : PublicKey) (sig : Bytes 4874) : MachineState :=
+private abbrev loaded (msg : Message) (pk : PublicKey) (sig : Bytes 4794) : MachineState :=
   initialState Images.submission .verify (msg, pk, sig)
 
 private def withMessage (msg : Message) : MachineState :=
@@ -78,11 +78,11 @@ private def withMessage (msg : Message) : MachineState :=
 private def withPublicKey (msg : Message) (pk : PublicKey) : MachineState :=
   (withMessage msg).writeBytesAsWords 0x20 (bytes pk)
 
-theorem loaded_pc (msg : Message) (pk : PublicKey) (sig : Bytes 4874) :
+theorem loaded_pc (msg : Message) (pk : PublicKey) (sig : Bytes 4794) :
     (loaded msg pk sig).pc = 0x1000 :=
   initialState_pc Images.submission .verify (msg, pk, sig)
 
-private theorem loaded_memory (msg : Message) (pk : PublicKey) (sig : Bytes 4874) (addr : Word) :
+private theorem loaded_memory (msg : Message) (pk : PublicKey) (sig : Bytes 4794) (addr : Word) :
     (loaded msg pk sig).getMem addr =
       ((withPublicKey msg pk).writeBytesAsWords 0x80 (bytes sig)).getMem addr := by
   simp only [loaded, initialState, inputBuffers, List.foldl_cons, List.foldl_nil,
@@ -94,13 +94,13 @@ private theorem loaded_memory (msg : Message) (pk : PublicKey) (sig : Bytes 4874
   rw [MachineState.writeBytesAsWords_nil]
   rfl
 
-theorem signature_word (msg : Message) (pk : PublicKey) (sig : Bytes 4874) (off : Nat)
-    (align : off % 8 = 0) (inside : off < 4874) :
+theorem signature_word (msg : Message) (pk : PublicKey) (sig : Bytes 4794) (off : Nat)
+    (align : off % 8 = 0) (inside : off < 4794) :
     (loaded msg pk sig).getMem (BitVec.ofNat 64 (0x80 + off)) = sig.extractLsb' (8 * off) 64 := by
   rw [loaded_memory]
-  exact written_value 4874 sig 0x80 off _ (by decide) align inside
+  exact written_value 4794 sig 0x80 off _ (by decide) align inside
 
-theorem message_word (msg : Message) (pk : PublicKey) (sig : Bytes 4874) (i : Fin 4) :
+theorem message_word (msg : Message) (pk : PublicKey) (sig : Bytes 4794) (i : Fin 4) :
     (loaded msg pk sig).getMem (BitVec.ofNat 64 (0x30 + 8 * i.val)) =
       msg.extractLsb' (64 * i.val) 64 := by
   have hi := i.isLt
@@ -117,7 +117,7 @@ theorem message_word (msg : Message) (pk : PublicKey) (sig : Bytes 4874) (i : Fi
   rw [show 64 * i.val = 8 * (8 * i.val) by omega]
   exact written_value 32 msg 0x30 (8 * i.val) initialMachine (by decide) (by omega) (by omega)
 
-theorem publicKey_word (msg : Message) (pk : PublicKey) (sig : Bytes 4874) (i : Fin 2) :
+theorem publicKey_word (msg : Message) (pk : PublicKey) (sig : Bytes 4794) (i : Fin 2) :
     (loaded msg pk sig).getMem (BitVec.ofNat 64 (0x20 + 8 * i.val)) =
       pk.extractLsb' (64 * i.val) 64 := by
   have hi := i.isLt
@@ -129,7 +129,7 @@ theorem publicKey_word (msg : Message) (pk : PublicKey) (sig : Bytes 4874) (i : 
   rw [show 64 * i.val = 8 * (8 * i.val) by omega]
   exact written_value 16 pk 0x20 (8 * i.val) (withMessage msg) (by decide) (by omega) (by omega)
 
-theorem messageRequest_query (msg : Message) (pk : PublicKey) (sig : Bytes 4874) :
+theorem messageRequest_query (msg : Message) (pk : PublicKey) (sig : Bytes 4794) :
     hashInput (messageRequest.res.toState (loaded msg pk sig)) =
       reqHMsg (decodeSig sig).rand msg := by
   obtain ⟨_, src, len, _⟩ := messageRequest_arguments (loaded msg pk sig)
@@ -150,7 +150,7 @@ theorem messageRequest_query (msg : Message) (pk : PublicKey) (sig : Bytes 4874)
   rw [hr0, hr1, hm0, hm1, hm2, hm3]
   rfl
 
-theorem messageRequest_trace (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Bytes 4874) :
+theorem messageRequest_trace (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Bytes 4794) :
     let t := messageRequest.res.toState (loaded msg pk sig)
     let digest := answer 0 (reqHMsg (decodeSig sig).rand msg)
     Trace image answer 0 (loaded msg pk sig) 24 153 1 1 (writeHash t digest) := by
@@ -164,7 +164,7 @@ theorem messageRequest_trace (answer : Tape) (msg : Message) (pk : PublicKey) (s
 
 
 /-- The state after loading the digest and setting up the first FORS tree. -/
-theorem message_to_fors (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Bytes 4874) :
+theorem message_to_fors (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Bytes 4794) :
     let s := loaded msg pk sig
     let digest := answer 0 (reqHMsg (decodeSig sig).rand msg)
     ∃ t, Trace image answer 0 s 31 160 1 1 t ∧
@@ -380,6 +380,24 @@ private theorem shiftRight_add (word : Word) (a b : Nat) :
 private theorem word_of_toNat (w : Word) : BitVec.ofNat 64 w.toNat = w :=
   BitVec.eq_of_toNat_eq (Nat.mod_eq_of_lt w.isLt)
 
+private theorem d20_or_add (lo hi : Word) :
+    lo >>> 60 <<< 3 ||| hi >>> 61 = lo >>> 60 <<< 3 + (hi >>> 61 &&& 63#64) := by
+  have hand : hi >>> 61 &&& 63#64 = hi >>> 61 := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, show (63#64).toNat = 2^6 - 1 by rfl,
+      Nat.and_two_pow_sub_one_eq_mod]
+    apply Nat.mod_eq_of_lt
+    rw [Nat.shiftRight_eq_div_pow]
+    have := hi.isLt
+    omega
+  rw [hand, BitVec.add_eq_or_of_and_eq_zero]
+  ext i hi'
+  simp only [BitVec.getElem_and, BitVec.getElem_shiftLeft, BitVec.getElem_ushiftRight, BitVec.getElem_zero]
+  by_cases h : i < 3
+  · simp [h]
+  · simp only [h, decide_false, Bool.not_false, Bool.true_and]
+    rw [BitVec.getLsbD_of_ge hi (61 + i) (by omega), Bool.and_false]
+
 theorem sumDigits_value (s : MachineState) :
     let lo := s.getMem 0x2200
     let hi := s.getMem 0x2208
@@ -393,10 +411,9 @@ theorem sumDigits_value (s : MachineState) :
   norm_num1
   simp only [if_true, if_false, ← ofNat64_add, word_of_toNat, BitVec.ushiftRight_zero, shiftRight_add,
     show (6#64).toNat % 64 = 6 by decide,
-    show (4#64).toNat % 64 = 4 by decide,
-    show (60#64).toNat % 64 = 60 by decide,
-    show (62#64).toNat % 64 = 62 by decide, Nat.reduceAdd, BitVec.add_zero]
-  rw [BitVec.or_comm ((hi >>> 60 &&& 3#64) <<< 4) (lo >>> 60)]
+    show (3#64).toNat % 64 = 3 by decide,
+    show (7#64).toNat % 64 = 7 by decide, Nat.reduceAdd, BitVec.add_zero]
+  rw [d20_or_add]
   let _ : Std.Associative (fun a b : Word => a + b) := ⟨BitVec.add_assoc⟩
   let _ : Std.Commutative (fun a b : Word => a + b) := ⟨BitVec.add_comm⟩
   ac_rfl
@@ -614,17 +631,17 @@ theorem digit_gate (s : MachineState) (pc : s.pc = 0x1250)
   let mid := sumDigits.res.toState s
   let d := digitSum (s.getMem 0x2200) (s.getMem 0x2208)
   have computed : mid.getReg .x23 = BitVec.ofNat 64 d := sumDigits_value s
-  have bound : d ≤ 1326 := by
-    calc d = ∑ c : Fin 22, extractDigit (s.getMem 0x2200) (s.getMem 0x2208) c := rfl
-        _ ≤ ∑ c : Fin 22, digitMax c := Finset.sum_le_sum (fun c _ => extractDigit_le_max _ _ c)
-        _ = 1326 := sum_digitMax
-  have eq : ((BitVec.ofNat 64 d) == 663#64) = decide (d = TARGET_SUM) := by
+  have bound : d ≤ 1451 := by
+    calc d = ∑ c : Fin 21, extractDigit (s.getMem 0x2200) (s.getMem 0x2208) c := rfl
+        _ ≤ ∑ c : Fin 21, digitMax c := Finset.sum_le_sum (fun c _ => extractDigit_le_max _ _ c)
+        _ = 1451 := sum_digitMax
+  have eq : ((BitVec.ofNat 64 d) == 726#64) = decide (d = TARGET_SUM) := by
     apply Bool.eq_iff_iff.mpr
     rw [beq_iff_eq, decide_eq_true_eq, ← BitVec.toNat_inj, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (by omega)]
     rfl
   refine ⟨(sumDigits_steps s pc src dst).trans (checkDigits_steps mid rfl rfl rfl), ?_⟩
-  change (if mid.getReg .x23 != 663#64 then (0x14d0 : Word) else 0x12a8) =
+  change (if mid.getReg .x23 != 726#64 then (0x14d0 : Word) else 0x12a8) =
     if d = TARGET_SUM then 0x12a8 else 0x14d0
   rw [computed]
   simp only [bne, eq]
@@ -650,7 +667,7 @@ private theorem grind_run (l : Fin 5) :
   · exact grind4
 
 private def grindCtr (s : MachineState) (l : Fin 5) : BitVec 16 :=
-  (s.getMem (BitVec.ofNat 64 (0x1380 + 8 * (l.val / 4)))).extractLsb' (16 * (l.val % 4)) 16
+  (s.getMem (BitVec.ofNat 64 (0x1330 + 8 * (l.val / 4)))).extractLsb' (16 * (l.val % 4)) 16
 
 private theorem grind_header (l : Fin 5) (leaf : Word) (ctr : BitVec 16)
     (bound : leaf.toNat < 256) :
@@ -897,14 +914,14 @@ private theorem signature_node {n : Nat} {s : MachineState} {sig : Bytes n}
     rw [ofNat64_add, Nat.add_assoc]
     exact h (off + 8) (by omega) inside
 
-private theorem signature_ctr_value (s : MachineState) (sig : Bytes 4874)
+private theorem signature_ctr_value (s : MachineState) (sig : Bytes 4794)
     (mem : SignatureMemory s sig) (l : Fin 5) : grindCtr s l = ctrOfBytes sig l := by
   have hl := l.isLt
-  have word := mem (4864 + 8 * (l.val / 4)) (by omega) (by omega)
-  change _ = sig.extractLsb' (8 * (4864 + 2 * l.val)) 16
-  rw [show 0x80 + (4864 + 8 * (l.val / 4)) = 0x1380 + 8 * (l.val / 4) by omega] at word
+  have word := mem (4784 + 8 * (l.val / 4)) (by omega) (by omega)
+  change _ = sig.extractLsb' (8 * (4784 + 2 * l.val)) 16
+  rw [show 0x80 + (4784 + 8 * (l.val / 4)) = 0x1330 + 8 * (l.val / 4) by omega] at word
   rw [grindCtr, word, extract_extract _ _ _ _ _ (by omega)]
-  rw [show 8 * (4864 + 8 * (l.val / 4)) + 16 * (l.val % 4) = 8 * (4864 + 2 * l.val) by omega]
+  rw [show 8 * (4784 + 8 * (l.val / 4)) + 16 * (l.val % 4) = 8 * (4784 + 2 * l.val) by omega]
 
 private def specForsRoots (h : Hash) (dig : BitVec 256) (sig : Sig) (k : Fin 9) : Node :=
   let tree := (parseDigest dig).1
@@ -917,7 +934,7 @@ private def specForsRoot (h : Hash) (dig : BitVec 256) (s : Sig) : Node :=
   loNode (h (reqForsCompress (parseDigest dig).1 (specForsRoots h dig s)))
 
 private theorem forsRootOn_const (h : Hash) (i : Nat) (s : MachineState)
-    (dig : BitVec 256) (sig : Bytes 4874) (k : Fin 9)
+    (dig : BitVec 256) (sig : Bytes 4794) (k : Fin 9)
     (mem : SignatureMemory s sig)
     (words : ∀ j : Fin 4, s.getMem (BitVec.ofNat 64 (0x2220 + 8 * j.val)) =
       dig.extractLsb' (64 * j.val) 64) :
@@ -949,11 +966,11 @@ structure LayerCursor (s : MachineState) (l : Nat) (tree : Word) (root : Node) :
   dest : s.getReg .x9 = 0x2200
   layer : s.getReg .x19 = BitVec.ofNat 64 l
   treeReg : s.getReg .x18 = tree
-  signature : s.getReg .x20 = BitVec.ofNat 64 (0xa20 + 480 * l)
+  signature : s.getReg .x20 = BitVec.ofNat 64 (0xa20 + 464 * l)
   rootLo : s.getReg .x14 = root.1
   rootHi : s.getReg .x15 = root.2
 
-private theorem verifyFORS (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Bytes 4874) :
+private theorem verifyFORS (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Bytes 4794) :
     let s := loaded msg pk sig
     let digest := answer 0 (reqHMsg (decodeSig sig).rand msg)
     ∃ k t root, k ≤ 4504 ∧ Trace image answer 0 s k (k + (130 * 157 - 155)) 157 155 t ∧
@@ -1022,7 +1039,7 @@ private def layerTopF (h : Hash) (sig : Sig) (l : Fin 5) (tree : Word)
   let leaf := (tree &&& 255#64).toNat
   let addr := tree >>> 8
   let ls := sig.layers l
-  let ends : Fin 22 → Node := fun c =>
+  let ends : Fin 21 → Node := fun c =>
     let step := extractDigit digest.1 digest.2 c
     wotsChainF h l.val leaf c.val addr (ls.wots c) step (digitMax c - step)
   let leafPk := loNode (h (reqWotsCompress l.val leaf addr ends))
@@ -1040,20 +1057,20 @@ private theorem verifyLayerStepF_digest (h : Hash) (sig : Sig) (l : Fin 5)
 
 private theorem verifyLayerTrace (answer : Tape) (i : Nat) (s : MachineState) (l : Fin 5)
     (tree : Word) (root : Node) (head : LayerCursor s l.val tree root) :
-    ∃ (k c b q : Nat) (t : MachineState) (outcome : Option (Word × Node)), k ≤ 12000 ∧ c ≤ 100000 ∧
+    ∃ (k c b q : Nat) (t : MachineState) (outcome : Option (Word × Node)), k ≤ 13000 ∧ c ≤ 110000 ∧
       Trace image answer i s k c b q t ∧
       (match outcome with
       | none => t.pc = 0x14d0 ∧ b = 1 ∧ q = 1
       | some (newTree, newRoot) =>
-          LayerCursor t (l.val + 1) newTree newRoot ∧ b = 678 ∧ q = 673) ∧
+          LayerCursor t (l.val + 1) newTree newRoot ∧ b = 740 ∧ q = 735) ∧
       (∀ a : Word, a.toNat < 0x2000 → t.getMem a = s.getMem a) ∧
-      (∀ (h : Hash) (sig : Bytes 4874), answer = (fun _ => h) → SignatureMemory s sig →
+      (∀ (h : Hash) (sig : Bytes 4794), answer = (fun _ => h) → SignatureMemory s sig →
         outcome = verifyLayerStepF h (decodeSig sig) l tree root) := by
   have hl := l.isLt
   have layerBound : l.val < 256 := by omega
   let leaf := (tree &&& 255#64).toNat
   let newTree := tree >>> 8
-  let p := 0xa20 + 480 * l.val
+  let p := 0xa20 + 464 * l.val
   have leafBound : leaf < 256 := layer_leaf_bound tree
   obtain ⟨after, hashed, pc, svc, src, dst, addr, leafReg, mem, layer, ptr, before⟩ :=
     grind_trace answer i s l (head.pc.trans (if_pos hl)) head.service head.source head.dest head.layer
@@ -1074,27 +1091,27 @@ private theorem verifyLayerTrace (answer : Tape) (i : Nat) (s : MachineState) (l
       ⟨rfl, svc, rfl, rfl, addr, layer, leafReg.trans (word_of_toNat _).symm,
         rfl, ptr.trans head.signature, digestLo, digestHi, rfl, addr, rfl, rfl, rfl, rfl⟩
     obtain ⟨k, mid, stepBound, digits, endWots, sigMem, ends⟩ :=
-      Wots.digit_loop answer (i + 1) begin l.val leaf p 22 newTree digest first
+      Wots.digit_loop answer (i + 1) begin l.val leaf p 21 newTree digest first
         layerBound leafBound (by dsimp [p]; omega) (by decide) (by dsimp [p]; omega)
     rw [Wots.roundsBefore_full digest accept] at stepBound digits
     obtain ⟨xmss, comp, xmssPc, xs, xa, xb, xTree, xLayer, xPtr, xLeaf, xLvl, xNode,
       w1, w6, w7, xMem⟩ :=
-      RvCommon.VerifyCopy.compressTrace answer (i + 664) mid l.val leaf endWots.pc
+      RvCommon.VerifyCopy.compressTrace answer (i + 726) mid l.val leaf endWots.pc
         endWots.service endWots.source endWots.dest endWots.layerReg endWots.leafReg layerBound leafBound
     let leafPk := (xmss.getReg .x14, xmss.getReg .x15)
-    have climbHead : Head .xmss xmss l.val 1 leaf (p + 352) newTree leafPk :=
+    have climbHead : Head .xmss xmss l.val 1 leaf (p + 336) newTree leafPk :=
       ⟨xmssPc, xs, xa, xb, xLayer, xLvl, xLeaf, xPtr.trans endWots.ptrReg,
         xTree.trans endWots.address, rfl, rfl, w1.trans endWots.address, w6, w7⟩
     obtain ⟨k', v, hc, climbed, veryEnd, frame⟩ :=
-      climb_loop .xmss answer (i + 665) xmss l.val leaf (p + 352) newTree leafPk 8 climbHead
+      climb_loop .xmss answer (i + 727) xmss l.val leaf (p + 336) newTree leafPk 8 climbHead
         layerBound leafBound (by dsimp [p]; omega) (by decide) (by dsimp [p]; omega)
     let t := advanceLayer.res.toState v
     let top := (t.getReg .x14, t.getReg .x15)
     have finish := advanceLayer_steps v (veryEnd.pc.trans (if_neg (by decide)))
     have all := hashed.trans (Trace.ordinary gate (Trace.ordinary prep
       ((digits.trans comp).trans (climbed.trans (Trace.ordinary finish
-        (Trace.empty (image := image) (answer := answer) (i + 673) t))))))
-    refine ⟨_, _, 678, 673, t, some (newTree, top), ?_, ?_, all,
+        (Trace.empty (image := image) (answer := answer) (i + 735) t))))))
+    refine ⟨_, _, 740, 735, t, some (newTree, top), ?_, ?_, all,
       ⟨⟨?_, veryEnd.svc, veryEnd.src, veryEnd.dst, ?_, veryEnd.treeReg, ?_, rfl, rfl⟩, rfl, rfl⟩, ?_, ?_⟩
     · omega
     · omega
@@ -1123,7 +1140,7 @@ private theorem verifyLayerTrace (answer : Tape) (i : Nat) (s : MachineState) (l
       have beginSig := signature_preserved (by decide) beginMem sigMemory
       have xmssSig := signature_preserved (by decide)
         (fun a ha => (xMem a ha).trans ((sigMem a ha).trans (beginMem a ha))) sigMemory
-      let specEnds : Fin 22 → Node := fun j =>
+      let specEnds : Fin 21 → Node := fun j =>
         let start := extractDigit digest.1 digest.2 j
         wotsChainF h l.val leaf j.val newTree (((decodeSig sig).layers l).wots j) start
           (digitMax j - start)
@@ -1134,23 +1151,23 @@ private theorem verifyLayerTrace (answer : Tape) (i : Nat) (s : MachineState) (l
         rw [ends j hj]
         unfold Wots.endOn specEnds
         rw [answers, Wots.chainOn_const]
-        have w := signature_node beginSig (2464 + 480 * l.val + 16 * j.val) (by omega) (by omega)
-        rw [show 0x80 + (2464 + 480 * l.val + 16 * j.val) = p + 16 * j.val by dsimp [p]; omega] at w
+        have w := signature_node beginSig (2464 + 464 * l.val + 16 * j.val) (by omega) (by omega)
+        rw [show 0x80 + (2464 + 464 * l.val + 16 * j.val) = p + 16 * j.val by dsimp [p]; omega] at w
         have actual : nodeAt begin (BitVec.ofNat 64 (p + 16 * j.val)) =
             ((decodeSig sig).layers l).wots j := w
         rw [actual]
         rfl
       have leaf_eq : leafPk = loNode (h (reqWotsCompress l.val leaf newTree specEnds)) := by
         rw [show leafPk = _ from xNode, answers, endWots.address, tab]
-      have pathNode : top = climbOn .xmss answer (i + 665) l.val leaf newTree leafPk
-          (fun j => nodeAt xmss (BitVec.ofNat 64 (p + 352 + 16 * j))) 8 :=
+      have pathNode : top = climbOn .xmss answer (i + 727) l.val leaf newTree leafPk
+          (fun j => nodeAt xmss (BitVec.ofNat 64 (p + 336 + 16 * j))) 8 :=
         Prod.ext veryEnd.nodeLo veryEnd.nodeHi
       have auth (j : Fin 8) :
-          nodeAt xmss (BitVec.ofNat 64 (p + 352 + 16 * j.val)) = ((decodeSig sig).layers l).auth j := by
+          nodeAt xmss (BitVec.ofNat 64 (p + 336 + 16 * j.val)) = ((decodeSig sig).layers l).auth j := by
         have hj := j.isLt
-        have w := signature_node xmssSig (2464 + 480 * l.val + 352 + 16 * j.val) (by omega) (by omega)
-        rw [show 0x80 + (2464 + 480 * l.val + 352 + 16 * j.val) =
-            p + 352 + 16 * j.val by dsimp [p]; omega] at w
+        have w := signature_node xmssSig (2464 + 464 * l.val + 336 + 16 * j.val) (by omega) (by omega)
+        rw [show 0x80 + (2464 + 464 * l.val + 336 + 16 * j.val) =
+            p + 336 + 16 * j.val by dsimp [p]; omega] at w
         exact w
       have root_eq : top = merkleClimbF (xmssCombineF h l.val newTree) leaf
           (loNode (h (reqWotsCompress l.val leaf newTree specEnds))) 8 ((decodeSig sig).layers l).auth := by
@@ -1179,7 +1196,7 @@ private def layerResult (tail : Word → Node → Option Node × Nat) :
   | none => (none, 1)
   | some (t, r) =>
     let next := tail t r
-    (next.1, 673 + next.2)
+    (next.1, 735 + next.2)
 
 private def layerOutcome (h : Hash) (sig : Sig) :
     Nat → Nat → Word → Node → Option Node × Nat
@@ -1201,7 +1218,7 @@ private theorem layerOutcome_some (h : Hash) (sig : Sig) (left : Nat) (l : Fin 5
     (step : verifyLayerStepF h sig l tree root = some (nextTree, nextRoot)) :
     layerOutcome h sig (left + 1) l.val tree root =
       let tail := layerOutcome h sig left (l.val + 1) nextTree nextRoot
-      (tail.1, 673 + tail.2) := by
+      (tail.1, 735 + tail.2) := by
   change (if p : l.val < 5 then layerResult (layerOutcome h sig left (l.val + 1))
     (verifyLayerStepF h sig ⟨l.val, p⟩ tree root) else (none, 0)) = _
   exact (dif_pos l.isLt).trans (congrArg (layerResult (layerOutcome h sig left (l.val + 1))) step)
@@ -1217,7 +1234,7 @@ private theorem layerOutcome_spec (h : Hash) (sig : Sig) (tree : Word) (root : N
   | some pair0 =>
     obtain ⟨tree1, root1⟩ := pair0
     rw [show layerOutcome h sig 5 0 tree root =
-        (let tail := layerOutcome h sig 4 1 tree1 root1; (tail.1, 673 + tail.2)) from
+        (let tail := layerOutcome h sig 4 1 tree1 root1; (tail.1, 735 + tail.2)) from
         layerOutcome_some h sig 4 (0 : Fin 5) tree root tree1 root1 h0]
     cases h1 : verifyLayerStepF h sig 1 tree1 root1 with
     | none =>
@@ -1227,7 +1244,7 @@ private theorem layerOutcome_spec (h : Hash) (sig : Sig) (tree : Word) (root : N
     | some pair1 =>
       obtain ⟨tree2, root2⟩ := pair1
       rw [show layerOutcome h sig 4 1 tree1 root1 =
-          (let tail := layerOutcome h sig 3 2 tree2 root2; (tail.1, 673 + tail.2)) from
+          (let tail := layerOutcome h sig 3 2 tree2 root2; (tail.1, 735 + tail.2)) from
           layerOutcome_some h sig 3 (1 : Fin 5) tree1 root1 tree2 root2 h1]
       cases h2 : verifyLayerStepF h sig 2 tree2 root2 with
       | none =>
@@ -1237,7 +1254,7 @@ private theorem layerOutcome_spec (h : Hash) (sig : Sig) (tree : Word) (root : N
       | some pair2 =>
         obtain ⟨tree3, root3⟩ := pair2
         rw [show layerOutcome h sig 3 2 tree2 root2 =
-            (let tail := layerOutcome h sig 2 3 tree3 root3; (tail.1, 673 + tail.2)) from
+            (let tail := layerOutcome h sig 2 3 tree3 root3; (tail.1, 735 + tail.2)) from
             layerOutcome_some h sig 2 (2 : Fin 5) tree2 root2 tree3 root3 h2]
         cases h3 : verifyLayerStepF h sig 3 tree3 root3 with
         | none =>
@@ -1247,7 +1264,7 @@ private theorem layerOutcome_spec (h : Hash) (sig : Sig) (tree : Word) (root : N
         | some pair3 =>
           obtain ⟨tree4, root4⟩ := pair3
           rw [show layerOutcome h sig 2 3 tree3 root3 =
-              (let tail := layerOutcome h sig 1 4 tree4 root4; (tail.1, 673 + tail.2)) from
+              (let tail := layerOutcome h sig 1 4 tree4 root4; (tail.1, 735 + tail.2)) from
               layerOutcome_some h sig 1 (3 : Fin 5) tree3 root3 tree4 root4 h3]
           cases h4 : verifyLayerStepF h sig 4 tree4 root4 with
           | none =>
@@ -1257,11 +1274,11 @@ private theorem layerOutcome_spec (h : Hash) (sig : Sig) (tree : Word) (root : N
           | some pair4 =>
             obtain ⟨tree5, root5⟩ := pair4
             rw [show layerOutcome h sig 1 4 tree4 root4 =
-                (let tail := layerOutcome h sig 0 5 tree5 root5; (tail.1, 673 + tail.2)) from
+                (let tail := layerOutcome h sig 0 5 tree5 root5; (tail.1, 735 + tail.2)) from
                 layerOutcome_some h sig 0 (4 : Fin 5) tree4 root4 tree5 root5 h4]
             simp only [layerOutcome, verifyAllLayersF, verifyLayersCallsF, h0, h1, h2, h3, h4, Nat.add_zero]
 
-private theorem raw_pk (msg : Message) (pk : PublicKey) (sig : Bytes 4874) :
+private theorem raw_pk (msg : Message) (pk : PublicKey) (sig : Bytes 4794) :
     nodeAt (loaded msg pk sig) 0x20 = unpackNode pk := by
   exact Prod.ext (publicKey_word msg pk sig ⟨0, by decide⟩)
     (publicKey_word msg pk sig ⟨1, by decide⟩)
@@ -1281,10 +1298,10 @@ private theorem compareRoot_exitCode (s : MachineState) (pk : PublicKey) (root :
 
 private theorem verifyLayersTrace (answer : Tape) (i l left : Nat) (count : l + left = 5)
     (s : MachineState) (tree : Word) (root : Node) (head : LayerCursor s l tree root) :
-    ∃ k c b q t, k ≤ 12000 * left + 6 ∧ c ≤ 100000 * left + 6 ∧ b ≤ 678 * left ∧
+    ∃ k c b q t, k ≤ 13000 * left + 6 ∧ c ≤ 110000 * left + 6 ∧ b ≤ 740 * left ∧
       Trace image answer i s k c b q t ∧
       fetch image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧
-      (∀ (h : Hash) (sig : Bytes 4874) (pk : PublicKey), answer = (fun _ => h) →
+      (∀ (h : Hash) (sig : Bytes 4794) (pk : PublicKey), answer = (fun _ => h) →
         SignatureMemory s sig → nodeAt s 0x20 = unpackNode pk →
         q = (layerOutcome h (decodeSig sig) left l tree root).2 ∧
         (t.getReg .x10 = 0 ↔ (layerOutcome h (decodeSig sig) left l tree root).1 = some (unpackNode pk))) := by
@@ -1325,14 +1342,14 @@ private theorem verifyLayersTrace (answer : Tape) (i l left : Nat) (count : l + 
           obtain ⟨newTree, newRoot⟩ := state
           obtain ⟨advanced, rfl, rfl⟩ := next
           obtain ⟨k', c', b', q', t, hk', hc', hb', suffix, ecall, halt, tail⟩ :=
-            ih (i + 673) (l + 1) (by omega) mid newTree newRoot advanced
+            ih (i + 735) (l + 1) (by omega) mid newTree newRoot advanced
           refine ⟨_, _, _, _, t, by omega, by omega, by omega, path.trans suffix, ecall, halt, ?_⟩
           intro h sig pk ha hsig hpk
           obtain ⟨ct, accepted⟩ := tail h sig pk ha (signature_preserved (by decide) mem hsig)
             (publicKey_preserved mem hpk)
           have eq := correct h sig ha hsig
           have outcome := layerOutcome_some h (decodeSig sig) left ix tree root newTree newRoot eq.symm
-          refine ⟨(congrArg (673 + ·) ct).trans (congrArg Prod.snd outcome).symm, ?_⟩
+          refine ⟨(congrArg (735 + ·) ct).trans (congrArg Prod.snd outcome).symm, ?_⟩
           exact accepted.trans (Iff.of_eq
             (congrArg (fun p : Option Node × Nat => p.1 = some (unpackNode pk)) outcome).symm)
 
@@ -1395,8 +1412,8 @@ private theorem finish_spec (answer : Tape) (h : Hash) (msg : Message) (pk : Pub
 
 end
 
-private theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Bytes 4874) :
-    ∃ k c b q t, k < 65000 ∧ c < 650000 ∧ b ≤ 3547 ∧
+private theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Bytes 4794) :
+    ∃ k c b q t, k < 80000 ∧ c < 650000 ∧ b ≤ 3857 ∧
       Trace image answer 0 (loaded msg pk sig) k c b q t ∧
       fetch image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧
       (∀ h : Hash, answer = (fun _ => h) →
@@ -1412,12 +1429,12 @@ private theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (s
   obtain ⟨calls, code⟩ := spec h sig pk ha sigMemory (publicKey_preserved preserved (raw_pk msg pk sig))
   exact finish_spec answer h msg pk (decodeSig sig) root (t.getReg .x10) q' ha (rootSpec h ha) calls code
 
-private theorem verify_summary (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 4874) :
+private theorem verify_summary (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 4794) :
     let p := Images.submission.run .verify (msg, pk, sig)
     (evalWithAnswerFn h p).output =
       (if v1VerifyStructF h msg pk (decodeSig sig) then some () else none) ∧
     Spec.hashCalls h p = verifyCallsF h msg (decodeSig sig) ∧
-    (evalWithAnswerFn h p).cycles ≤ 650000 ∧ (evalWithAnswerFn h p).compressions ≤ 3547 := by
+    (evalWithAnswerFn h p).cycles ≤ 650000 ∧ (evalWithAnswerFn h p).compressions ≤ 3857 := by
   obtain ⟨k, c, b, q, t, hk, hc, hb, path, ecall, halt, spec⟩ := verify_trace (fun _ => h) msg pk sig
   obtain ⟨count, valid⟩ := spec h rfl
   let fuel := CYCLE_LIMIT - k - 1
@@ -1432,7 +1449,7 @@ private theorem verify_summary (h : Hash) (msg : Message) (pk : PublicKey) (sig 
     Spec.hashCalls h (execute (Images.submission.image .verify) CYCLE_LIMIT
       (initialState Images.submission .verify (msg, pk, sig))) = _ at ev
   rw [ev.1, ev.2]
-  refine ⟨?_, ?_, by change c + 1 ≤ 650000; omega, by change b + 0 ≤ 3547; omega⟩
+  refine ⟨?_, ?_, by change c + 1 ≤ 650000; omega, by change b + 0 ≤ 3857; omega⟩
   · change (if (if t.getReg .x10 = 0 then Exit.success else Exit.failure) = Exit.success
       then some () else none) = _
     by_cases htrue : v1VerifyStructF h msg pk (decodeSig sig) = true
@@ -1441,7 +1458,7 @@ private theorem verify_summary (h : Hash) (msg : Message) (pk : PublicKey) (sig 
         if_neg htrue]
   · simp only [Spec.hashCalls_pure, Nat.add_zero, count]
 
-theorem verify_output (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 4874) :
+theorem verify_output (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 4794) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
       if Spec.v1VerifyStructF h msg pk (Spec.decodeSig sig) then some () else none :=
   (verify_summary h msg pk sig).1
@@ -1452,11 +1469,11 @@ theorem verify_cycles (h : Hash) (input : Input Images.submission.sizes .verify)
   exact (verify_summary h msg pk sig).2.2.1
 
 theorem verify_compressions (h : Hash) (input : Input Images.submission.sizes .verify) :
-    (evalWithAnswerFn h (Images.submission.run .verify input)).compressions ≤ 3547 := by
+    (evalWithAnswerFn h (Images.submission.run .verify input)).compressions ≤ 3857 := by
   rcases input with ⟨msg, pk, sig⟩
   exact (verify_summary h msg pk sig).2.2.2
 
-theorem verify_calls (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 4874) :
+theorem verify_calls (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 4794) :
     Spec.verifyCallsF h msg (Spec.decodeSig sig) ≤
       Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)) :=
   (verify_summary h msg pk sig).2.1.ge

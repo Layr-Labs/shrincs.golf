@@ -7,33 +7,33 @@ import Mathlib.Tactic
 /-!
 # V1 WOTS+C digit extraction, incomparability, and exact target-sum count
 
-128-bit digest `(d_lo, d_hi : BitVec 64)` bijectively encodes 22 digits:
+128-bit digest `(d_lo, d_hi : BitVec 64)` bijectively encodes 21 digits:
 - `c = 0..9`: 6-bit slices of `d_lo` at bits `6*c .. 6*c+5`
-- `c = 10..19`: 6-bit slices of `d_hi` at bits `6*(c-10) .. 6*(c-10)+5`
-- `c = 20`: 6-bit digit `(d_lo >>> 60) ||| ((d_hi >>> 60 &&& 3) <<< 4)`
-- `c = 21`: 2-bit digit `d_hi >>> 62`
+- `c = 10..18`: 6-bit slices of `d_hi` at bits `6*(c-10)+7 .. 6*(c-10)+12`
+- `c = 19`: 7-bit digit `d_hi &&& 127` (bits `0..6` of `d_hi`)
+- `c = 20`: 7-bit digit `((d_lo >>> 60) <<< 3) ||| (d_hi >>> 61)`
 -/
 
 namespace ShrincsGolfCandidate.V1.Digits
 set_option linter.constructorNameAsVariable false
 
-def TARGET_SUM : Nat := 663
+def TARGET_SUM : Nat := 726
 
-def digitMax (c : Fin 22) : Nat :=
-  if c.val < 21 then 63 else 3
+def digitMax (c : Fin 21) : Nat :=
+  if c.val < 19 then 63 else 127
 
-def extractDigit (d_lo d_hi : BitVec 64) (c : Fin 22) : Nat :=
+def extractDigit (d_lo d_hi : BitVec 64) (c : Fin 21) : Nat :=
   if c.val < 10 then
     ((d_lo >>> (6 * c.val)) &&& 63#64).toNat
-  else if c.val < 20 then
-    ((d_hi >>> (6 * (c.val - 10))) &&& 63#64).toNat
-  else if c.val = 20 then
-    ((d_lo >>> 60) ||| (((d_hi >>> 60) &&& 3#64) <<< 4)).toNat
+  else if c.val < 19 then
+    ((d_hi >>> (6 * (c.val - 10) + 7)) &&& 63#64).toNat
+  else if c.val = 19 then
+    (d_hi &&& 127#64).toNat
   else
-    (d_hi >>> 62).toNat
+    (((d_lo >>> 60) <<< 3) ||| (d_hi >>> 61)).toNat
 
 def digitSum (d_lo d_hi : BitVec 64) : Nat :=
-  ∑ c : Fin 22, extractDigit d_lo d_hi c
+  ∑ c : Fin 21, extractDigit d_lo d_hi c
 
 private theorem bv_and_63_le (x : BitVec 64) : (x &&& 63#64).toNat ≤ 63 := by
   have h : (x &&& 63#64).toNat < 2 ^ 6 := by
@@ -41,43 +41,46 @@ private theorem bv_and_63_le (x : BitVec 64) : (x &&& 63#64).toNat ≤ 63 := by
     exact Nat.and_lt_two_pow x.toNat (by decide : (63#64).toNat < 2 ^ 6)
   omega
 
-private theorem bv_d20_le (a b : BitVec 64) :
-    ((a >>> 60) ||| (((b >>> 60) &&& 3#64) <<< 4)).toNat ≤ 63 := by
-  have ha : (a >>> 60).toNat < 2 ^ 4 := by
-    rw [BitVec.toNat_ushiftRight]; have := a.isLt; omega
-  have hb : ((b >>> 60) &&& 3#64).toNat < 2 ^ 2 := by
+private theorem bv_and_127_le (x : BitVec 64) : (x &&& 127#64).toNat ≤ 127 := by
+  have h : (x &&& 127#64).toNat < 2 ^ 7 := by
     rw [BitVec.toNat_and]
-    exact Nat.and_lt_two_pow _ (by decide : (3#64).toNat < 2 ^ 2)
-  have hsh : (((b >>> 60) &&& 3#64) <<< 4).toNat < 2 ^ 6 := by
-    rw [BitVec.toNat_shiftLeft]; omega
-  have hor : ((a >>> 60) ||| (((b >>> 60) &&& 3#64) <<< 4)).toNat < 2 ^ 6 := by
-    rw [BitVec.toNat_or]
-    exact Nat.or_lt_two_pow (by omega) hsh
+    exact Nat.and_lt_two_pow x.toNat (by decide : (127#64).toNat < 2 ^ 7)
   omega
 
-private theorem bv_d21_le (b : BitVec 64) : (b >>> 62).toNat ≤ 3 := by
-  rw [BitVec.toNat_ushiftRight]; have := b.isLt; omega
+private theorem bv_d20_le (a b : BitVec 64) :
+    (((a >>> 60) <<< 3) ||| (b >>> 61)).toNat ≤ 127 := by
+  have ha : (a >>> 60).toNat < 2 ^ 4 := by
+    rw [BitVec.toNat_ushiftRight]; have := a.isLt; omega
+  have hb : (b >>> 61).toNat < 2 ^ 3 := by
+    rw [BitVec.toNat_ushiftRight]; have := b.isLt; omega
+  have hsh : ((a >>> 60) <<< 3).toNat < 2 ^ 7 := by
+    rw [BitVec.toNat_shiftLeft]; omega
+  have hor : (((a >>> 60) <<< 3) ||| (b >>> 61)).toNat < 2 ^ 7 := by
+    rw [BitVec.toNat_or]
+    exact Nat.or_lt_two_pow hsh (by omega)
+  omega
 
-theorem extractDigit_le_max (d_lo d_hi : BitVec 64) (c : Fin 22) :
+theorem extractDigit_le_max (d_lo d_hi : BitVec 64) (c : Fin 21) :
     extractDigit d_lo d_hi c ≤ digitMax c := by
   fin_cases c <;> simp only [extractDigit, digitMax]
-  all_goals first | exact bv_and_63_le _ | exact bv_d20_le _ _ | exact bv_d21_le _
+  all_goals first | exact bv_and_63_le _ | exact bv_and_127_le _ | exact bv_d20_le _ _ |
+    (norm_num; first | exact bv_and_63_le _ | exact bv_and_127_le _ | exact bv_d20_le _ _)
 
-theorem sum_digitMax : (∑ c : Fin 22, digitMax c) = 1326 := by
+theorem sum_digitMax : (∑ c : Fin 21, digitMax c) = 1451 := by
   decide
 
 theorem verify_steps_sum (d_lo d_hi : BitVec 64) (h : digitSum d_lo d_hi = TARGET_SUM) :
-    (∑ c : Fin 22, (digitMax c - extractDigit d_lo d_hi c)) = 663 := by
-  have hle : ∀ c : Fin 22, extractDigit d_lo d_hi c ≤ digitMax c :=
+    (∑ c : Fin 21, (digitMax c - extractDigit d_lo d_hi c)) = 725 := by
+  have hle : ∀ c : Fin 21, extractDigit d_lo d_hi c ≤ digitMax c :=
     extractDigit_le_max d_lo d_hi
   have hadd :
-      (∑ c : Fin 22, (digitMax c - extractDigit d_lo d_hi c)) +
-      (∑ c : Fin 22, extractDigit d_lo d_hi c) =
-      ∑ c : Fin 22, digitMax c := by
+      (∑ c : Fin 21, (digitMax c - extractDigit d_lo d_hi c)) +
+      (∑ c : Fin 21, extractDigit d_lo d_hi c) =
+      ∑ c : Fin 21, digitMax c := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun c _ => Nat.sub_add_cancel (hle c)
   rw [sum_digitMax] at hadd
-  change _ + digitSum d_lo d_hi = 1326 at hadd
+  change _ + digitSum d_lo d_hi = 1451 at hadd
   rw [h, TARGET_SUM] at hadd
   omega
 
@@ -90,19 +93,35 @@ private theorem slice6_bit {x y : BitVec 64} {sh : Nat}
   have h63 : (63#64).getLsbD j = true := by interval_cases j <;> decide
   simpa [h63, hsh, Nat.add_comm] using hb
 
+private theorem high_bit_false (x : BitVec 64) {k : Nat} (hk : 64 ≤ k) : x.getLsbD k = false := by
+  rw [← BitVec.testBit_toNat]
+  exact Nat.testBit_lt_two_pow (lt_of_lt_of_le x.isLt (Nat.pow_le_pow_right (by omega) hk))
+
+private theorem d20_bit (a b : BitVec 64) (j : Nat) (hj : j < 7) :
+    (((a >>> 60) <<< 3) ||| (b >>> 61)).toNat.testBit j =
+      ((decide (3 ≤ j) && a.getLsbD (57 + j)) || b.getLsbD (61 + j)) := by
+  simp only [BitVec.testBit_toNat, BitVec.getLsbD_or, BitVec.getLsbD_ushiftRight,
+    BitVec.getLsbD_shiftLeft]
+  by_cases h3 : j < 3
+  · have : ¬ (3 ≤ j) := by omega
+    simp [h3, this]
+  · have : 3 ≤ j := by omega
+    have e : 60 + (j - 3) = 57 + j := by omega
+    simp [h3, this, e, show j < 64 by omega]
+
 theorem extractDigit_injective {a b a' b' : BitVec 64}
-    (h : ∀ c : Fin 22, extractDigit a b c = extractDigit a' b' c) :
+    (h : ∀ c : Fin 21, extractDigit a b c = extractDigit a' b' c) :
     a = a' ∧ b = b' := by
-  have h20 : ((a >>> 60) ||| (((b >>> 60) &&& 3#64) <<< 4)).toNat =
-      ((a' >>> 60) ||| (((b' >>> 60) &&& 3#64) <<< 4)).toNat := by
+  have h19 : (b &&& 127#64).toNat = (b' &&& 127#64).toNat := by
+    simpa [extractDigit] using h ⟨19, by decide⟩
+  have h20 : (((a >>> 60) <<< 3) ||| (b >>> 61)).toNat =
+      (((a' >>> 60) <<< 3) ||| (b' >>> 61)).toNat := by
     simpa [extractDigit] using h ⟨20, by decide⟩
-  have h21 : (b >>> 62).toNat = (b' >>> 62).toNat := by
-    simpa [extractDigit] using h ⟨21, by decide⟩
   constructor
   · apply BitVec.eq_of_getLsbD_eq
     intro k hk
     by_cases hlt : k < 60
-    · let c : Fin 22 := ⟨k / 6, by omega⟩
+    · let c : Fin 21 := ⟨k / 6, by omega⟩
       have hc : ((a >>> (6 * (k / 6))) &&& 63#64).toNat = ((a' >>> (6 * (k / 6))) &&& 63#64).toNat := by
         have := h c
         simp only [extractDigit, c] at this
@@ -111,57 +130,49 @@ theorem extractDigit_injective {a b a' b' : BitVec 64}
       have hbit := slice6_bit hc (j := k % 6) (by omega) (by omega)
       have heq : 6 * (k / 6) + k % 6 = k := by omega
       simpa [heq] using hbit
-    · have hb := congrArg (fun n => n.testBit (k - 60)) h20
-      simp only [BitVec.testBit_toNat, BitVec.getLsbD_or, BitVec.getLsbD_ushiftRight,
-        BitVec.getLsbD_shiftLeft] at hb
-      have hlt4 : k - 60 < 4 := by omega
-      have heq : 60 + (k - 60) = k := by omega
-      simpa [hlt4, heq, hk] using hb
+    · have hb := congrArg (fun n => n.testBit (k - 57)) h20
+
+      rw [d20_bit _ _ _ (by omega), d20_bit _ _ _ (by omega)] at hb
+      have e1 : 57 + (k - 57) = k := by omega
+      have e2 : 64 ≤ 61 + (k - 57) := by omega
+      have h3 : 3 ≤ k - 57 := by omega
+      simpa [e1, high_bit_false b e2, high_bit_false b' e2, h3] using hb
   · apply BitVec.eq_of_getLsbD_eq
     intro k hk
-    by_cases hlt : k < 60
-    · let c : Fin 22 := ⟨k / 6 + 10, by omega⟩
-      have hc : ((b >>> (6 * (k / 6))) &&& 63#64).toNat = ((b' >>> (6 * (k / 6))) &&& 63#64).toNat := by
-        have := h c
-        simp only [extractDigit, c] at this
-        have h1 : ¬ (k / 6 + 10 < 10) := by omega
-        have h2 : k / 6 + 10 < 20 := by omega
-        have h3 : k / 6 + 10 - 10 = k / 6 := by omega
-        simpa [h1, h2, h3] using this
-      have hbit := slice6_bit hc (j := k % 6) (by omega) (by omega)
-      have heq : 6 * (k / 6) + k % 6 = k := by omega
-      simpa [heq] using hbit
-    · by_cases hlt2 : k < 62
-      · have hb := congrArg (fun n => n.testBit (k - 56)) h20
-        simp only [BitVec.testBit_toNat, BitVec.getLsbD_or, BitVec.getLsbD_ushiftRight,
-          BitVec.getLsbD_shiftLeft, BitVec.getLsbD_and] at hb
-        have ha0 : a.getLsbD (60 + (k - 56)) = false := by
-          rw [← BitVec.testBit_toNat]
-          exact Nat.testBit_lt_two_pow (lt_of_lt_of_le a.isLt (Nat.pow_le_pow_right (by omega) (by omega)))
-        have ha0' : a'.getLsbD (60 + (k - 56)) = false := by
-          rw [← BitVec.testBit_toNat]
-          exact Nat.testBit_lt_two_pow (lt_of_lt_of_le a'.isLt (Nat.pow_le_pow_right (by omega) (by omega)))
-        have hge4 : ¬ (k - 56 < 4) := by omega
-        have h3mask : (3#64).getLsbD (k - 56 - 4) = true := by
-          have : k - 56 - 4 = 0 ∨ k - 56 - 4 = 1 := by omega
-          rcases this with h0 | h0 <;> rw [h0] <;> decide
-        have heq : 60 + (k - 56 - 4) = k := by omega
-        have hlt64 : k - 56 < 64 := by omega
-        simpa [ha0, ha0', hge4, h3mask, heq, hlt64, hk] using hb
-      · have hb := congrArg (fun n => n.testBit (k - 62)) h21
-        simp only [BitVec.testBit_toNat, BitVec.getLsbD_ushiftRight] at hb
-        have heq : 62 + (k - 62) = k := by omega
-        simpa [heq, hk] using hb
+    by_cases hlt7 : k < 7
+    · have hb := congrArg (fun n => n.testBit k) h19
+      simp only [BitVec.testBit_toNat, BitVec.getLsbD_and] at hb
+      have h127 : (127#64).getLsbD k = true := by interval_cases k <;> decide
+      simpa [h127] using hb
+    · by_cases hlt : k < 61
+      · let c : Fin 21 := ⟨(k - 7) / 6 + 10, by omega⟩
+        have hc : ((b >>> (6 * ((k - 7) / 6) + 7)) &&& 63#64).toNat =
+            ((b' >>> (6 * ((k - 7) / 6) + 7)) &&& 63#64).toNat := by
+          have := h c
+          simp only [extractDigit, c] at this
+          have h1 : ¬ ((k - 7) / 6 + 10 < 10) := by omega
+          have h2 : (k - 7) / 6 + 10 < 19 := by omega
+          have h3 : (k - 7) / 6 + 10 - 10 = (k - 7) / 6 := by omega
+          simpa [h1, h2, h3] using this
+        have hbit := slice6_bit hc (j := (k - 7) % 6) (by omega) (by omega)
+        have heq : 6 * ((k - 7) / 6) + 7 + (k - 7) % 6 = k := by omega
+        simpa [heq] using hbit
+      · have hb := congrArg (fun n => n.testBit (k - 61)) h20
 
-/-- WOTS+C incomparability: two distinct 128-bit digests with equal sum 663
+        rw [d20_bit _ _ _ (by omega), d20_bit _ _ _ (by omega)] at hb
+        have e1 : 61 + (k - 61) = k := by omega
+        have h3 : ¬ (3 ≤ k - 61) := by omega
+        simpa [e1, h3] using hb
+
+/-- WOTS+C incomparability: two distinct 128-bit digests with equal sum 726
 must differ with at least one strictly smaller digit in the first digest. -/
 theorem wotsC_incomparable {a b a' b' : BitVec 64}
     (h1 : digitSum a b = TARGET_SUM) (h2 : digitSum a' b' = TARGET_SUM)
     (hne : (a, b) ≠ (a', b')) :
-    ∃ c : Fin 22, extractDigit a b c < extractDigit a' b' c := by
+    ∃ c : Fin 21, extractDigit a b c < extractDigit a' b' c := by
   by_contra hall
   push Not at hall
-  have heq : ∀ c : Fin 22, extractDigit a b c = extractDigit a' b' c := by
+  have heq : ∀ c : Fin 21, extractDigit a b c = extractDigit a' b' c := by
     intro c
     by_contra hc
     have hgt : extractDigit a' b' c < extractDigit a b c := lt_of_le_of_ne (hall c) (Ne.symm hc)
@@ -171,7 +182,7 @@ theorem wotsC_incomparable {a b a' b' : BitVec 64}
   obtain ⟨ha, hb⟩ := extractDigit_injective heq
   exact hne (Prod.ext ha hb)
 
-/-! ### Exact count of 128-bit digests with `digitSum = 663` via O(n*s) sliding-window DP -/
+/-! ### Exact count of 128-bit digests with `digitSum = 726` via O(n*s) sliding-window DP -/
 
 /-- Exact value of `f` padded with 0 outside `xs`. -/
 def getZ (xs : List Nat) (i : Nat) : Nat := xs[i]?.getD 0
@@ -191,13 +202,16 @@ def sumCount64 : Nat → List Nat
   | 0 => [1]
   | n + 1 => windowStep 64 (sumCount64 n)
 
+def sumCount128 : List Nat :=
+  windowStep 128 (sumCount64 19)
+
 def sumCountFinal : List Nat :=
-  windowStep 4 (sumCount64 21)
+  windowStep 128 sumCount128
 
-def GOOD_DIGEST_COUNT : Nat := 1591992105836265294693198257018172416
+def GOOD_DIGEST_COUNT : Nat := 1398649954056958761055170255204794880
 
-theorem sumCountFinal_663 :
-    getZ sumCountFinal 663 = GOOD_DIGEST_COUNT := by
+theorem sumCountFinal_726 :
+    getZ sumCountFinal 726 = GOOD_DIGEST_COUNT := by
   decide +kernel
 
 /-- Prefix sum `prefSum xs k = ∑ i ∈ range k, getZ xs i`. -/
@@ -324,28 +338,38 @@ theorem windowStep_getZ (m : Nat) (hm : 0 < m) (xs : List Nat) (s : Nat) :
       simp [getZ, List.getElem?_eq_none hge]
     · rfl
 
-def toTuple (p : BitVec 64 × BitVec 64) : (Fin 21 → Fin 64) × Fin 4 :=
+def toTuple (p : BitVec 64 × BitVec 64) : (Fin 19 → Fin 64) × Fin 128 × Fin 128 :=
   (fun i => ⟨extractDigit p.1 p.2 ⟨i.val, by omega⟩, by
       have h := extractDigit_le_max p.1 p.2 ⟨i.val, by omega⟩
       simp only [digitMax, i.isLt, reduceIte] at h; omega⟩,
-   ⟨extractDigit p.1 p.2 ⟨21, by decide⟩, by
-      have h := extractDigit_le_max p.1 p.2 ⟨21, by decide⟩
+   ⟨extractDigit p.1 p.2 ⟨19, by decide⟩, by
+      have h := extractDigit_le_max p.1 p.2 ⟨19, by decide⟩
       simp only [digitMax, lt_self_iff_false, reduceIte] at h
+      omega⟩,
+   ⟨extractDigit p.1 p.2 ⟨20, by decide⟩, by
+      have h := extractDigit_le_max p.1 p.2 ⟨20, by decide⟩
+      simp only [digitMax] at h
+      norm_num at h
       omega⟩)
 
 theorem toTuple_injective : Function.Injective toTuple := by
   intro ⟨a, b⟩ ⟨a', b'⟩ h
-  have h1 : ∀ i : Fin 21, extractDigit a b ⟨i.val, by omega⟩ = extractDigit a' b' ⟨i.val, by omega⟩ := by
+  have h1 : ∀ i : Fin 19, extractDigit a b ⟨i.val, by omega⟩ = extractDigit a' b' ⟨i.val, by omega⟩ := by
     intro i; exact congrArg (fun x => (x.1 i).val) h
-  have h21 : extractDigit a b ⟨21, by decide⟩ = extractDigit a' b' ⟨21, by decide⟩ :=
-    congrArg (fun x => x.2.val) h
-  have hall : ∀ c : Fin 22, extractDigit a b c = extractDigit a' b' c := by
+  have h19 : extractDigit a b ⟨19, by decide⟩ = extractDigit a' b' ⟨19, by decide⟩ :=
+    congrArg (fun x => x.2.1.val) h
+  have h20 : extractDigit a b ⟨20, by decide⟩ = extractDigit a' b' ⟨20, by decide⟩ :=
+    congrArg (fun x => x.2.2.val) h
+  have hall : ∀ c : Fin 21, extractDigit a b c = extractDigit a' b' c := by
     intro c
-    by_cases hc : c.val < 21
+    by_cases hc : c.val < 19
     · exact h1 ⟨c.val, hc⟩
-    · have hcv : c.val = 21 := by have := c.isLt; omega
-      have heq : c = ⟨21, by decide⟩ := Fin.ext hcv
-      subst heq; exact h21
+    · by_cases hc' : c.val = 19
+      · have heq : c = ⟨19, by decide⟩ := Fin.ext hc'
+        subst heq; exact h19
+      · have hcv : c.val = 20 := by have := c.isLt; omega
+        have heq : c = ⟨20, by decide⟩ := Fin.ext hcv
+        subst heq; exact h20
   obtain ⟨ha, hb⟩ := extractDigit_injective hall
   exact Prod.ext ha hb
 
@@ -353,13 +377,17 @@ theorem toTuple_bijective : Function.Bijective toTuple := by
   refine (Fintype.bijective_iff_injective_and_card toTuple).mpr ⟨toTuple_injective, ?_⟩
   simp [Fintype.card_prod, Fintype.card_pi]
 
-def tupleSum (t : (Fin 21 → Fin 64) × Fin 4) : Nat :=
-  (∑ i : Fin 21, (t.1 i).val) + t.2.val
+def tupleSum (t : (Fin 19 → Fin 64) × Fin 128 × Fin 128) : Nat :=
+  (∑ i : Fin 19, (t.1 i).val) + t.2.1.val + t.2.2.val
 
 theorem digitSum_eq_tupleSum (p : BitVec 64 × BitVec 64) :
     digitSum p.1 p.2 = tupleSum (toTuple p) := by
-  simp only [digitSum, tupleSum, toTuple, Fin.sum_univ_castSucc]
-  rfl
+  have e1 : ∀ i : Fin 19, ((toTuple p).1 i).val =
+      extractDigit p.1 p.2 (Fin.castSucc (Fin.castSucc i)) := fun i => rfl
+  have e2 : (toTuple p).2.1.val = extractDigit p.1 p.2 (Fin.castSucc (Fin.last 19)) := rfl
+  have e3 : (toTuple p).2.2.val = extractDigit p.1 p.2 (Fin.last 20) := rfl
+  rw [tupleSum, e2, e3, Finset.sum_congr rfl (fun i _ => e1 i), digitSum, Fin.sum_univ_castSucc,
+    Fin.sum_univ_castSucc]
 
 theorem card_fin64_sum (n s : Nat) :
     (Finset.univ.filter (fun t : Fin n → Fin 64 => (∑ i : Fin n, (t i).val) = s)).card =
@@ -403,12 +431,32 @@ theorem card_fin64_sum (n s : Nat) :
       dsimp only
       rw [if_neg (by omega)]
 
+private theorem card_prod128 (n s : Nat) :
+    (Finset.univ.filter (fun t : (Fin n → Fin 64) × Fin 128 =>
+        (∑ i : Fin n, (t.1 i).val) + t.2.val = s)).card =
+      getZ (windowStep 128 (sumCount64 n)) s := by
+  rw [windowStep_getZ 128 (by decide)]
+  rw [Finset.card_filter, Fintype.sum_prod_type_right]
+  refine Finset.sum_congr rfl fun d _ => ?_
+  by_cases hd : d.val ≤ s
+  · rw [if_pos hd, ← card_fin64_sum n (s - d.val), Finset.card_filter]
+    refine Finset.sum_congr rfl fun f _ => ?_
+    dsimp only
+    by_cases h : (∑ i, (f i).val) + d.val = s
+    · rw [if_pos h, if_pos (by omega)]
+    · rw [if_neg h, if_neg (by omega)]
+  · rw [if_neg hd]
+    refine Finset.sum_eq_zero fun f _ => ?_
+    dsimp only
+    rw [if_neg (by omega)]
+
 theorem card_good_digests :
     (Finset.univ.filter (fun p : BitVec 64 × BitVec 64 => digitSum p.1 p.2 = TARGET_SUM)).card =
       GOOD_DIGEST_COUNT := by
   have hbij :
       (Finset.univ.filter (fun p : BitVec 64 × BitVec 64 => digitSum p.1 p.2 = TARGET_SUM)).card =
-      (Finset.univ.filter (fun t : (Fin 21 → Fin 64) × Fin 4 => tupleSum t = TARGET_SUM)).card := by
+      (Finset.univ.filter (fun t : (Fin 19 → Fin 64) × Fin 128 × Fin 128 =>
+        tupleSum t = TARGET_SUM)).card := by
     refine Finset.card_bij (fun p _ => toTuple p) ?_ ?_ ?_
     · intro p hp
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
@@ -419,18 +467,34 @@ theorem card_good_digests :
       refine ⟨p, ?_, rfl⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
       rwa [digitSum_eq_tupleSum]
-  rw [hbij, ← sumCountFinal_663, sumCountFinal, windowStep_getZ 4 (by decide)]
+  let assoc : (Fin 19 → Fin 64) × Fin 128 × Fin 128 ≃ ((Fin 19 → Fin 64) × Fin 128) × Fin 128 :=
+    (Equiv.prodAssoc _ _ _).symm
+  have hassoc :
+      (Finset.univ.filter (fun t : (Fin 19 → Fin 64) × Fin 128 × Fin 128 =>
+        tupleSum t = TARGET_SUM)).card =
+      (Finset.univ.filter (fun t : ((Fin 19 → Fin 64) × Fin 128) × Fin 128 =>
+        (∑ i : Fin 19, (t.1.1 i).val) + t.1.2.val + t.2.val = TARGET_SUM)).card := by
+    refine Finset.card_bij (fun t _ => assoc t) ?_ ?_ ?_
+    · intro t ht
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
+      exact ht
+    · intro t₁ _ t₂ _ h; exact assoc.injective h
+    · intro t ht
+      refine ⟨assoc.symm t, ?_, assoc.apply_symm_apply t⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
+      exact ht
+  rw [hbij, hassoc, ← sumCountFinal_726, sumCountFinal, windowStep_getZ 128 (by decide)]
   rw [Finset.card_filter, Fintype.sum_prod_type_right]
   refine Finset.sum_congr rfl fun d _ => ?_
-  have hd : d.val ≤ 663 := by have := d.isLt; omega
-  rw [if_pos hd, ← card_fin64_sum 21 (663 - d.val), Finset.card_filter]
+  have hd : d.val ≤ 726 := by have := d.isLt; omega
+  rw [if_pos hd, sumCount128, ← card_prod128 19 (726 - d.val), Finset.card_filter]
   refine Finset.sum_congr rfl fun f _ => ?_
-  simp only [tupleSum, TARGET_SUM]
-  by_cases h : (∑ i, (f i).val) + d.val = 663
+  simp only [TARGET_SUM]
+  by_cases h : (∑ i, (f.1 i).val) + f.2.val + d.val = 726
   · rw [if_pos h, if_pos (by omega)]
   · rw [if_neg h, if_neg (by omega)]
 
-theorem good_digest_count_gt : 46 * 2 ^ 128 ≤ 10000 * GOOD_DIGEST_COUNT := by
+theorem good_digest_count_gt : 41 * 2 ^ 128 ≤ 10000 * GOOD_DIGEST_COUNT := by
   decide
 
 end ShrincsGolfCandidate.V1.Digits

@@ -66,7 +66,7 @@ theorem fixed_digest_disagreement (low : BlindCore.Table Address) (residual h : 
     (sk : SecretKey) (m : Message) :
     let q := reqHMsg (0, 0) m
     let tape := List.replicate LIFETIME ((0, 2) : SecAdvance.Row)
-    let s := initialBlind tape 342784
+    let s := initialBlind tape 374784
     let params : BlindParameters := ⟨high, grinds, SecCoverage.history tape⟩
     tape ∈ support (SecAdvance.sample LIFETIME) ∧
     ∃ z ∈ support (monitoredRun low residual (blindHash params q s) s.circuit.seen false),
@@ -75,7 +75,7 @@ theorem fixed_digest_disagreement (low : BlindCore.Table Address) (residual h : 
   dsimp only
   let q := reqHMsg (0, 0) m
   let tape := List.replicate LIFETIME ((0, 2) : SecAdvance.Row)
-  let s := initialBlind tape 342784
+  let s := initialBlind tape 374784
   let params : BlindParameters := ⟨high, grinds, SecCoverage.history tape⟩
   let y : BitVec 256 := h q
   let x : BitVec 256 := if y = 0 then 1 else 0
@@ -640,7 +640,7 @@ structure Coupled (t : Tables) (original : List SecAdvance.Row) (Q used : Nat)
   forsExposed : ∀ tree (k : Fin 9) i, i < 65536 →
     seen (SecBlindGame.forsSecretAt k.val i tree) ≠ none →
     ∃ d ∈ original.map Prod.snd, (Spec.parseDigest d).1 = tree ∧ (Spec.parseDigest d).2 k = i
-  wotsExposed : ∀ (tree : BitVec 64) (l : Fin 5) (c : Fin 22) i, i < Digits.digitMax c →
+  wotsExposed : ∀ (tree : BitVec 64) (l : Fin 5) (c : Fin 21) i, i < Digits.digitMax c →
     seen (SecBlindGame.chainAt l.val (Extraction.leafAt tree l.val) c.val i
       (Extraction.treeAt tree (l.val + 1))) ≠ none →
     ∃ g, Spec.grindCtrF (t.hash s.digests) l.val (Extraction.leafAt tree l.val)
@@ -673,7 +673,7 @@ private theorem grind_reads_signed (t : Tables) (s : BlindState) (reads : Public
 /-- An accepted fresh verification transcript that satisfies the coupling
     invariant forces one of the monitored bad events. -/
 theorem terminal_win_implies_bad (t : Tables) (a : V1Adversary) (original : List SecAdvance.Row)
-    (Q used : Nat) (log : SigningLog Images.submission.sizes) (msg : Message) (wire : Bytes 4874)
+    (Q used : Nat) (log : SigningLog Images.submission.sizes) (msg : Message) (wire : Bytes 4794)
     (x : (Bool × BlindState) × MonitorState)
     (run : x ∈ support (monitoredRun t.low t.residual
       (blindExperiment a (t.params (SecCoverage.history original)) original Q) (fun _ => none) false))
@@ -719,7 +719,7 @@ theorem terminal_win_implies_bad (t : Tables) (a : V1Adversary) (original : List
 /-- The terminal contradiction applies directly to the result of a successful
     blind verifier replay once the disclosure and signing invariants hold. -/
 theorem terminal_verifier_implies_bad (t : Tables) (a : V1Adversary) (original : List SecAdvance.Row)
-    (Q used : Nat) (log : SigningLog Images.submission.sizes) (msg : Message) (wire : Bytes 4874)
+    (Q used : Nat) (log : SigningLog Images.submission.sizes) (msg : Message) (wire : Bytes 4794)
     (before : BlindState) (seen : BlindCore.Record Address) (flagged : Bool)
     (after : (Option Bool × BlindState) × MonitorState) (accepted : after.1.1 = some true)
     (pk : PublicKey) (key : pk = Spec.v1KeygenF (t.hash after.1.2.digests) t.sk)
@@ -1316,7 +1316,7 @@ private theorem wots_components {l f c j l' f' c' j' : Nat} {tree tree' : BitVec
     Nat.mod_eq_of_lt hc', Nat.mod_eq_of_lt hj'] at hn
   exact ⟨by omega, by omega, by omega, by omega, ht⟩
 
-private theorem max_digit (c : Fin 22) : digitMax c ≤ 63 := by
+private theorem max_digit (c : Fin 21) : digitMax c ≤ 127 := by
   unfold digitMax
   split <;> omega
 
@@ -1340,7 +1340,7 @@ private theorem fors_address_components {k k' : Fin 9} {i i' : Nat} {tree tree' 
 private def Exposure (t : Tables) (history : List (BitVec 256)) (a : Address) : Prop :=
   (∀ tree (k : Fin 9) i, i < 65536 → a = SecBlindGame.forsSecretAt k.val i tree →
     ∃ d ∈ history, (parseDigest d).1 = tree ∧ (parseDigest d).2 k = i) ∧
-  (∀ tree (l : Fin 5) (c : Fin 22) i, i < digitMax c →
+  (∀ tree (l : Fin 5) (c : Fin 21) i, i < digitMax c →
     a = SecBlindGame.chainAt l.val (leafAt tree l.val) c.val i (treeAt tree (l.val + 1)) →
     ∃ g, Security.signingGrindResult (t.params []) tree l = some g ∧
       extractDigit g.2.1 g.2.2 c ≤ i)
@@ -1377,8 +1377,8 @@ private theorem chain_tag (l lf c i : Nat) (tree : BitVec 64) :
   · exact public_tag 1 l lf c (i - 1) tree
 
 private theorem chain_components {l f c i l' f' c' i' : Nat} {tree tree' : BitVec 64}
-    (hl : l < 256) (hf : f < 256) (hc : c < 22) (hi : i ≤ 63)
-    (hl' : l' < 256) (hf' : f' < 256) (hc' : c' < 22) (hi' : i' ≤ 63)
+    (hl : l < 256) (hf : f < 256) (hc : c < 21) (hi : i ≤ 127)
+    (hl' : l' < 256) (hf' : f' < 256) (hc' : c' < 21) (hi' : i' ≤ 127)
     (eq : SecBlindGame.chainAt l f c i tree = SecBlindGame.chainAt l' f' c' i' tree') :
     l = l' ∧ f = f' ∧ c = c' ∧ i = i' ∧ tree = tree' := by
   have tags := congrArg (fun a : Address => (a.extractLsb' 0 2).toNat) eq
@@ -1400,7 +1400,7 @@ private theorem chain_components {l f c i l' f' c' i' : Nat} {tree tree' : BitVe
 
 private theorem chain_ne_fors (l f c i : Nat) (tree : BitVec 64)
     (k : Fin 9) (j : Nat) (tree' : BitVec 64)
-    (hl : l < 256) (hf : f < 256) (hc : c < 22) (hj : j < 65536) :
+    (hl : l < 256) (hf : f < 256) (hc : c < 21) (hj : j < 65536) :
     SecBlindGame.chainAt l f c i tree ≠ SecBlindGame.forsSecretAt k.val j tree' := by
   intro eq
   by_cases hz : i = 0
@@ -1484,7 +1484,7 @@ attribute [local irreducible] SecFinalTransfer.selectPrefix SecFinalTransfer.pla
 
 private theorem chain_receipt_exposure (t : Tables) (history : List (BitVec 256))
     (tree : BitVec 64) (l : Fin 5) (g : BitVec 16 × Node)
-    (found : Security.signingGrindResult (t.params []) tree l = some g) (c : Fin 22) :
+    (found : Security.signingGrindResult (t.params []) tree l = some g) (c : Fin 21) :
     Exposure t history (SecBlindGame.chainAt l.val (leafAt tree l.val) c.val
       (extractDigit g.2.1 g.2.2 c) (treeAt tree (l.val + 1))) := by
   constructor
@@ -2093,7 +2093,7 @@ private theorem hash_transition (t : Tables) (history : List (BitVec 256)) (fiel
       exact reply.trans (ref.ordinary q ordinary).symm
 
 private theorem sign_transition (t : Tables) (history : List (BitVec 256)) (fields : List SecCoverage.Fields)
-    (s : BlindState) (valid : Valid t history s) (m : Message) (x : Option (Bytes 4874))
+    (s : BlindState) (valid : Valid t history s) (m : Message) (x : Option (Bytes 4794))
     (next : BlindState) (seen : BlindCore.Record Address)
     (ran : ((some x, next), seen, false) ∈ support
       (monitor t (Security.blindSign (t.params fields) m s) (s.circuit.seen, false)))
@@ -2368,7 +2368,7 @@ private theorem logged_signature (t : Tables) (history : List (BitVec 256)) (s :
   exact ⟨(congrArg loNode prf).symm, e, he, same, wire.trans reply.symm⟩
 
 private theorem accepted_clear_contra (t : Tables) (tape : List SecAdvance.Row) (s : BlindState)
-    (valid : Valid t (tape.map Prod.snd) s) (m : Message) (wire : Bytes 4874)
+    (valid : Valid t (tape.map Prod.snd) s) (m : Message) (wire : Bytes 4794)
     (verified : v1VerifyStructF (t.hash s.digests) m (v1KeygenF (t.hash s.digests) t.key) (decodeSig wire) = true)
     (fresh : ¬ s.log.Contains m wire)
     (queried : ∀ q ∈ SecBlindGame.queryTrace (t.hash s.digests)
@@ -2397,7 +2397,7 @@ private theorem accepted_clear_contra (t : Tables) (tape : List SecAdvance.Row) 
     exact ⟨g, result.trans found, le⟩
 
 theorem terminal_win_implies_bad (t : Tables) (a : Security.V1Adversary) (tape : List SecAdvance.Row)
-    (Q : Nat) (enough : 342783 ≤ Q) (len : tape.length = LIFETIME)
+    (Q : Nat) (enough : 374783 ≤ Q) (len : tape.length = LIFETIME)
     (out : (Bool × BlindState) × (BlindCore.Record Address × Bool))
     (run : out ∈ support (monitor t (Security.blindExperiment a (t.params (SecCoverage.history tape)) tape Q)
       (fun _ => none, false))) (win : out.1.1 = true) :
@@ -2652,7 +2652,7 @@ private theorem idealRun_monotone {α : Type} (h : Hash) (sk : SecretKey) (p : O
     exact ⟨(Nat.le_add_right _ _).trans hu, Nat.le_trans (by cases q <;> simp [addLog]) hl⟩
 
 private theorem terminal_probability (t : Tables) (a : Security.V1Adversary)
-    (tape : List SecAdvance.Row) (Q : Nat) (enough : 342783 ≤ Q) (len : tape.length = LIFETIME) :
+    (tape : List SecAdvance.Row) (Q : Nat) (enough : 374783 ≤ Q) (len : tape.length = LIFETIME) :
     let p := monitor t (Security.blindExperiment a (t.params (SecCoverage.history tape)) tape Q)
       (fun _ => none, false)
     Pr[fun out => out.1.1 = true ∨
@@ -2758,7 +2758,7 @@ private theorem blindRun_bind {α β : Type} (params : BlindParameters) (p : Ora
     · exact ih v st
 
 private theorem blindGame_eq {α : Type} (t : Tables) (fields : List SecCoverage.Fields)
-    (a : Security.V1Adversary) (tape : List SecAdvance.Row) (Q : Nat) (enough : 342783 ≤ Q)
+    (a : Security.V1Adversary) (tape : List SecAdvance.Row) (Q : Nat) (enough : 374783 ≤ Q)
     (P : (Bool × BlindState) × (BlindCore.Record Address × Bool) → α) :
     P <$> monitor t (Security.blindExperiment a (t.params fields) tape Q) (fun _ => none, false) =
       monitor t (Security.disclose SecBlindGame.keygenReceipt (Security.initialBlind tape Q)) (fun _ => none, false) >>=
@@ -3245,7 +3245,7 @@ private theorem hash_budget_empty {α : Type} (t : Tables) (P : α → GameLog �
 
 private theorem sign_compare_after {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u : Nat)
     (s : BlindState) (memo : QueryCache HashSpec)
-    (m : Message) (r : SecAdvance.Row) (k : Option (Bytes 4874) → OracleComp GameSpec α)
+    (m : Message) (r : SecAdvance.Row) (k : Option (Bytes 4794) → OracleComp GameSpec α)
     (valid : CacheValid t s.circuit) (inv : MemoAgrees t memo s.digests)
     (coherent : SecAdvance.Coherent s.digests) (tape : s.tape = [])
     (total : u + s.remaining = Q) (assigned : s.digests.signed m = some r)
@@ -3379,7 +3379,7 @@ private theorem hash_compare_ordinary {α : Type} (t : Tables) (P : α → GameL
 
 private theorem finish_preserves_advance (t : Tables) (s : BlindState)
     (m : Message) (r : SecAdvance.Row)
-    (x : Option (Option (Bytes 4874)) × BlindState)
+    (x : Option (Option (Bytes 4794)) × BlindState)
     (ran : x ∈ support (Security.finishSign (t.params []) m r s)) :
     x.2.advanced = s.advanced := by
   by_cases large : 1474554 + Security.signingCost (t.params []) (parseDigest r.2).1 > s.remaining
@@ -3392,7 +3392,7 @@ private theorem finish_preserves_advance (t : Tables) (s : BlindState)
     rfl
 
 private theorem advance_finish_one {α : Type} (t : Tables) (P : α → GameLog → Prop)
-    (s : BlindState) (m : Message) (r : SecAdvance.Row) (k : Option (Bytes 4874) → OracleComp GameSpec α)
+    (s : BlindState) (m : Message) (r : SecAdvance.Row) (k : Option (Bytes 4794) → OracleComp GameSpec α)
     (marked : s.advanced = true) :
     Pr[BlindWin t P | monitor t (Security.finishSign (t.params []) m r s) (s.circuit.seen, false) >>=
       afterStep t (.inr m) k] = 1 := by
@@ -3407,7 +3407,7 @@ set_option maxHeartbeats 130000
 set_option maxRecDepth 1000
 
 private noncomputable def signContinuation {α : Type} (t : Tables) (u : Nat) (s : BlindState)
-    (m : Message) (k : Option (Bytes 4874) → OracleComp GameSpec α) (h : Hash) :
+    (m : Message) (k : Option (Bytes 4794) → OracleComp GameSpec α) (h : Hash) :
     ProbComp (α × Nat × GameLog × List Query) :=
   let entry := Security.entries h .sign (t.key, m)
   idealRun h t.key (k entry.1) (u + entry.2) (addLog (.inr m) entry.1 s.log) s.trace
@@ -3420,7 +3420,7 @@ private noncomputable def freshSignState (s : BlindState) (m : Message) (r : Sec
     advanced := s.advanced || decide (SecAdvance.advance s.digests m r)}
 
 private theorem cached_sign_event_one {α : Type} (t : Tables) (P : α → GameLog → Prop)
-    (s : BlindState) (m : Message) (k : Option (Bytes 4874) → OracleComp GameSpec α)
+    (s : BlindState) (m : Message) (k : Option (Bytes 4794) → OracleComp GameSpec α)
     (y digest : BitVec 256) (stored : s.digests.cache (reqHMsg (loNode y) m) = some digest) :
     Pr[BlindWin t P | ($ᵗ BitVec 256) >>= fun v =>
       monitor t (Security.finishSign (t.params []) m (y, v) (freshSignState s m (y, v)))
@@ -3443,7 +3443,7 @@ private theorem oracle_run_fresh (memo : QueryCache HashSpec) (q : Query) (fresh
 set_option maxHeartbeats 36000 in
 set_option backward.isDefEq.respectTransparency true in
 private theorem sign_compare_after_prf_fresh {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u : Nat)
-    (s : BlindState) (memo : QueryCache HashSpec) (m : Message) (k : Option (Bytes 4874) → OracleComp GameSpec α)
+    (s : BlindState) (memo : QueryCache HashSpec) (m : Message) (k : Option (Bytes 4794) → OracleComp GameSpec α)
     (inv : MemoAgrees t memo s.digests) (coherent : SecAdvance.Coherent s.digests)
     (valid : CacheValid t s.circuit) (total : u + s.remaining = Q)
     (ih : ∀ x, Comparison t P Q (k x)) (y : BitVec 256) (stored : s.digests.cache (reqHMsg (loNode y) m) = none) :
@@ -3483,7 +3483,7 @@ private theorem sign_compare_after_prf_fresh {α : Type} (t : Tables) (P : α �
 
 set_option backward.isDefEq.respectTransparency true in
 private theorem sign_compare_after_prf {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u : Nat)
-    (s : BlindState) (memo : QueryCache HashSpec) (m : Message) (k : Option (Bytes 4874) → OracleComp GameSpec α)
+    (s : BlindState) (memo : QueryCache HashSpec) (m : Message) (k : Option (Bytes 4794) → OracleComp GameSpec α)
     (inv : MemoAgrees t memo s.digests) (coherent : SecAdvance.Coherent s.digests)
     (valid : CacheValid t s.circuit) (total : u + s.remaining = Q)
     (ih : ∀ x, Comparison t P Q (k x)) (y : BitVec 256) :
@@ -3502,7 +3502,7 @@ private theorem sign_compare_after_prf {α : Type} (t : Tables) (P : α → Game
   | none => exact sign_compare_after_prf_fresh t P Q u s memo m k inv coherent valid total ih y stored
 
 private theorem sign_compare_fresh {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u : Nat)
-    (s : BlindState) (memo : QueryCache HashSpec) (m : Message) (k : Option (Bytes 4874) → OracleComp GameSpec α)
+    (s : BlindState) (memo : QueryCache HashSpec) (m : Message) (k : Option (Bytes 4794) → OracleComp GameSpec α)
     (inv : MemoAgrees t memo s.digests) (coherent : SecAdvance.Coherent s.digests)
     (valid : CacheValid t s.circuit) (total : u + s.remaining = Q)
     (unassigned : s.digests.signed m = none) (ih : ∀ x, Comparison t P Q (k x)) :
@@ -3522,7 +3522,7 @@ private theorem sign_compare_fresh {α : Type} (t : Tables) (P : α → GameLog 
   exact sign_compare_after_prf t P Q u s memo m k inv coherent valid total ih y
 
 private theorem sign_compare {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u : Nat)
-    (s : BlindState) (memo : QueryCache HashSpec) (m : Message) (k : Option (Bytes 4874) → OracleComp GameSpec α)
+    (s : BlindState) (memo : QueryCache HashSpec) (m : Message) (k : Option (Bytes 4794) → OracleComp GameSpec α)
     (inv : MemoAgrees t memo s.digests) (coherent : SecAdvance.Coherent s.digests)
     (valid : CacheValid t s.circuit) (tape : s.tape = []) (total : u + s.remaining = Q)
     (ih : ∀ x, Comparison t P Q (k x)) :
@@ -3609,13 +3609,13 @@ private theorem score_event (Q : Nat) (z : GameOutput × Nat × GameLog × List 
 
 private theorem score_from_spec (h : Hash) (sk : SecretKey) (a : Security.V1Adversary) :
     (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0 =
-      score <$> idealRun h sk (queryGame a (v1KeygenF h sk)) 342783 [] [] := by
+      score <$> idealRun h sk (queryGame a (v1KeygenF h sk)) 374783 [] [] := by
   classical
   let pk := v1KeygenF h sk
   rw [queryGame, idealRun_bind, map_bind]
   simp only [SecTransfer.specGameWithKey, StateT.run_bind, SecTransfer.entry_run, Security.entries,
     Nat.zero_add, pure_bind]
-  have proj := idealRun_projection h sk (a pk) 342783 [] []
+  have proj := idealRun_projection h sk (a pk) 374783 [] []
   simp only [List.reverse_nil, List.nil_append, id_map'] at proj
   rw [← proj, bind_map_left]
   apply bind_congr
@@ -3630,7 +3630,7 @@ private theorem score_from_spec (h : Hash) (sk : SecretKey) (a : Security.V1Adve
 
 private theorem ideal_event (h : Hash) (sk : SecretKey) (a : Security.V1Adversary) (Q : Nat) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0] =
-      Pr[CutWin Won Q | idealRun h sk (queryGame a (v1KeygenF h sk)) 342783 [] []] := by
+      Pr[CutWin Won Q | idealRun h sk (queryGame a (v1KeygenF h sk)) 374783 [] []] := by
   rw [score_from_spec, probEvent_map]
   apply probEvent_ext
   intro z _
@@ -3666,7 +3666,7 @@ private def BlindGameWin (t : Tables) (out : BlindOutput) : Prop :=
 
 private theorem blind_game_event (t : Tables) (a : Security.V1Adversary)
     (fields : List SecCoverage.Fields) (tape : List SecAdvance.Row)
-    (Q : Nat) (enough : 342783 ≤ Q) (c : SecBlindGame.State Address)
+    (Q : Nat) (enough : 374783 ≤ Q) (c : SecBlindGame.State Address)
     (effect : monitor t (Security.disclose SecBlindGame.keygenReceipt (Security.initialBlind tape Q))
       (fun _ => none, false) =
         pure ((evalWithAnswerFn t.low SecBlindGame.keygenReceipt,
@@ -3696,7 +3696,7 @@ private theorem blindWin_tape (t : Tables) (r : (Option GameOutput × BlindState
   rfl
 
 private theorem fixed_tables_transfer (t : Tables) (a : Security.V1Adversary) (Q : Nat)
-    (enough : 342783 ≤ Q)
+    (enough : 374783 ≤ Q)
     (cover : QueryCover t.queries (queryGame a (evalWithAnswerFn t.low SecBlindGame.keygenReceipt))) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
       ($ᵗ SecPlanting.Words t.queries) >>= fun w =>
@@ -3714,8 +3714,8 @@ private theorem fixed_tables_transfer (t : Tables) (a : Security.V1Adversary) (Q
     let h := SecFinalTransfer.plantedReference t.queries t.all t.key t.seeds t.rows
       (SecFinalTransfer.restrictGrinds t.grinds) w
     (SecTransfer.specGameWithKey h (Security.entries h) a t.key).run 0
-  have blindBound := run_compare t Won Q p cover ∅ 342783 s (MemoAgrees.initial t)
-    SecAdvance.initial_coherent cache rfl (by change 342783 + (Q - 342783) = Q; omega)
+  have blindBound := run_compare t Won Q p cover ∅ 374783 s (MemoAgrees.initial t)
+    SecAdvance.initial_coherent cache rfl (by change 374783 + (Q - 374783) = Q; omega)
   -- The residual table will be averaged together with the digest table.
   have digestBound :
       Pr[fun r => r.1 = true ∧ r.2 ≤ Q | ($ᵗ SecPlanting.Words t.queries) >>= fun w =>
@@ -3953,7 +3953,7 @@ private theorem monitored_event (a : Security.V1Adversary) (Q : Nat) :
   exact eval_law_event _ _ (monitored_law_fixed_tape a Q tape draw) _
 
 /-- The expanded footprint covers the ideal interaction and every supported blind tape. -/
-theorem transfer_with_extra_queries (a : Security.V1Adversary) (Q : Nat) (enough : 342783 ≤ Q) :
+theorem transfer_with_extra_queries (a : Security.V1Adversary) (Q : Nat) (enough : 374783 ≤ Q) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
       SecTransfer.idealExperiment Images.submission Security.entries a (addedQueries a Q)] ≤
     Pr[Security.blindBad | Security.withSigningTape LIFETIME (Security.blindLaw a Q)] := by
@@ -3969,7 +3969,7 @@ theorem v1_security (href : Security.V1OutputRefines) (hcalls : Security.V1Calls
     Images.submission.Security := by
   intro a Q _
   change Pr[fun r => r.1 = true ∧ r.2 ≤ Q | Images.submission.securityExperiment a] ≤ _
-  by_cases enough : 342783 ≤ Q
+  by_cases enough : 374783 ≤ Q
   · exact (Security.experiment_dom href hcalls a (addedQueries a Q) Q).trans
       ((transfer_with_extra_queries a Q enough).trans (Security.blindLaw_risk a Q enough))
   · rw [Security.security_below_keygen href hcalls a Q (Nat.lt_of_not_ge enough)]

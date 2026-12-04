@@ -12,7 +12,7 @@ private def forsFields : ForsTreeSig ≃ Node × (Fin 16 → Node) where
   left_inv := by intro x; cases x; rfl
   right_inv := by intro x; cases x; rfl
 
-private def layerFields : LayerSig ≃ (Fin 22 → Node) × (Fin 8 → Node) × BitVec 16 where
+private def layerFields : LayerSig ≃ (Fin 21 → Node) × (Fin 8 → Node) × BitVec 16 where
   toFun s := (s.wots, s.auth, s.ctr)
   invFun x := ⟨x.1, x.2.1, x.2.2⟩
   left_inv := by intro x; cases x; rfl
@@ -20,7 +20,7 @@ private def layerFields : LayerSig ≃ (Fin 22 → Node) × (Fin 8 → Node) × 
 
 private def signatureFields :
     Sig ≃ Node × (Fin 9 → Node × (Fin 16 → Node)) ×
-      (Fin 5 → (Fin 22 → Node) × (Fin 8 → Node) × BitVec 16) where
+      (Fin 5 → (Fin 21 → Node) × (Fin 8 → Node) × BitVec 16) where
   toFun s := (s.rand, fun k => forsFields (s.fors k), fun l => layerFields (s.layers l))
   invFun x := ⟨x.1, fun k => forsFields.symm (x.2.1 k), fun l => layerFields.symm (x.2.2 l)⟩
   left_inv := by
@@ -45,9 +45,9 @@ private theorem bitvec_card (width : Nat) : Fintype.card (BitVec width) = 2 ^ wi
     ⟨BitVec.toFin, BitVec.ofFin, by intro x; cases x; rfl, by intro x; rfl⟩
   rw [Fintype.card_congr e, Fintype.card_fin]
 
-theorem encodeSig_decodeSig (wire : Bytes 4874) : encodeSig (decodeSig wire) = wire := by
+theorem encodeSig_decodeSig (wire : Bytes 4794) : encodeSig (decodeSig wire) = wire := by
   letI : Fintype Sig := Fintype.ofEquiv _ signatureFields.symm
-  have card : Fintype.card Sig = Fintype.card (Bytes 4874) := by
+  have card : Fintype.card Sig = Fintype.card (Bytes 4794) := by
     rw [Fintype.card_congr signatureFields]
     simp only [Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, bitvec_card,
       ← pow_add, ← pow_mul]
@@ -81,13 +81,13 @@ private theorem compressionNode_qBlock3 (w0 w1 : BitVec 64) (xs : Fin 9 → Node
   simp only [words, a0, a1, alt, ap, b0, b1, blt, bp, heA, heB, if_true, if_false,
     dite_true]
 
-private theorem compressionNode_qBlock6 (w0 w1 : BitVec 64) (xs : Fin 22 → Node)
-    (j : Fin 22) : compressionNode (qBlock6 w0 w1 xs) j.val = xs j := by
+private theorem compressionNode_qBlock6 (w0 w1 : BitVec 64) (xs : Fin 21 → Node)
+    (j : Fin 21) : compressionNode (qBlock6 w0 w1 xs) j.val = xs j := by
   let words (i : Fin 48) : BitVec 64 :=
     if i.val = 0 then w0
     else if i.val = 1 then w1
-    else if hj : i.val < 46 then
-      let k : Fin 22 := ⟨(i.val - 2) / 2, by omega⟩
+    else if hj : i.val < 44 then
+      let k : Fin 21 := ⟨(i.val - 2) / 2, by omega⟩
       if (i.val - 2) % 2 = 0 then (xs k).1 else (xs k).2
     else 0#64
   have hj := j.isLt
@@ -95,14 +95,14 @@ private theorem compressionNode_qBlock6 (w0 w1 : BitVec 64) (xs : Fin 22 → Nod
   let b : Fin 48 := ⟨3 + 2 * j.val, by omega⟩
   change (unpackWord (packWords 48 words) a, unpackWord (packWords 48 words) b) = xs j
   rw [unpackWord_packWords, unpackWord_packWords]
-  have aa : a.val ≠ 0 ∧ a.val ≠ 1 ∧ a.val < 46 ∧ (a.val - 2) % 2 = 0 ∧
+  have aa : a.val ≠ 0 ∧ a.val ≠ 1 ∧ a.val < 44 ∧ (a.val - 2) % 2 = 0 ∧
       (a.val - 2) / 2 = j.val := by dsimp [a]; omega
-  have bb : b.val ≠ 0 ∧ b.val ≠ 1 ∧ b.val < 46 ∧ (b.val - 2) % 2 ≠ 0 ∧
+  have bb : b.val ≠ 0 ∧ b.val ≠ 1 ∧ b.val < 44 ∧ (b.val - 2) % 2 ≠ 0 ∧
       (b.val - 2) / 2 = j.val := by dsimp [b]; omega
   obtain ⟨a0, a1, alt, ap, ai⟩ := aa
   obtain ⟨b0, b1, blt, bp, bi⟩ := bb
-  have heA : (⟨(a.val - 2) / 2, by omega⟩ : Fin 22) = j := Fin.ext ai
-  have heB : (⟨(b.val - 2) / 2, by omega⟩ : Fin 22) = j := Fin.ext bi
+  have heA : (⟨(a.val - 2) / 2, by omega⟩ : Fin 21) = j := Fin.ext ai
+  have heB : (⟨(b.val - 2) / 2, by omega⟩ : Fin 21) = j := Fin.ext bi
   simp only [words, a0, a1, alt, ap, b0, b1, blt, bp, heA, heB, if_true, if_false,
     dite_true]
 

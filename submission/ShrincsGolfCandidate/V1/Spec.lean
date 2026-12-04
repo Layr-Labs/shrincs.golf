@@ -3,24 +3,24 @@ import ShrincsGolfCandidate.V1.Digits
 import ShrincsGolfCandidate.V1.Requests
 
 /-!
-# V1 Functional Specification (`S = 4,874 B`)
+# V1 Functional Specification (`S = 4,794 B`)
 
 Clean `OracleComp HashSpec` implementation of V1 (`v1Keygen`, `v1Sign`, `v1Verify`),
-exact signature wire codec (`SigStruct ≃ Bytes 4874`), and deterministic correctness.
+exact signature wire codec (`SigStruct ≃ Bytes 4794`), and deterministic correctness.
 -/
 
 namespace ShrincsGolfCandidate.V1.Spec
 
 open ShrincsGolf OracleComp ShrincsGolfCandidate.V1.Digits ShrincsGolfCandidate.V1.Requests
 
-/-- Structured representation of a 4,874-byte V1 signature. -/
+/-- Structured representation of a 4,794-byte V1 signature. -/
 structure ForsTreeSig where
   skLeaf : Node
   auth   : Fin 16 → Node
   deriving DecidableEq
 
 structure LayerSig where
-  wots : Fin 22 → Node
+  wots : Fin 21 → Node
   auth : Fin 8 → Node
   ctr  : BitVec 16
   deriving DecidableEq
@@ -31,28 +31,28 @@ structure Sig where
   layers : Fin 5 → LayerSig
   deriving DecidableEq
 
-/-! ### Exact 4,874-byte wire codec (bijection `Sig ≃ Bytes 4874`) -/
+/-! ### Exact 4,794-byte wire codec (bijection `Sig ≃ Bytes 4794`) -/
 
-def nodeOfBytes (b : Bytes 4874) (byteOff : Nat) : Node :=
+def nodeOfBytes (b : Bytes 4794) (byteOff : Nat) : Node :=
   (b.extractLsb' (8 * byteOff) 64, b.extractLsb' (8 * (byteOff + 8)) 64)
 
-def ctrOfBytes (b : Bytes 4874) (layer : Fin 5) : BitVec 16 :=
-  b.extractLsb' (8 * (4864 + 2 * layer.val)) 16
+def ctrOfBytes (b : Bytes 4794) (layer : Fin 5) : BitVec 16 :=
+  b.extractLsb' (8 * (4784 + 2 * layer.val)) 16
 
-def decodeSig (b : Bytes 4874) : Sig where
+def decodeSig (b : Bytes 4794) : Sig where
   rand := nodeOfBytes b 0
   fors := fun k =>
     let base := 16 + 272 * k.val
     { skLeaf := nodeOfBytes b base
       auth := fun lvl => nodeOfBytes b (base + 16 + 16 * lvl.val) }
   layers := fun l =>
-    let base := 2464 + 480 * l.val
+    let base := 2464 + 464 * l.val
     { wots := fun c => nodeOfBytes b (base + 16 * c.val)
-      auth := fun lvl => nodeOfBytes b (base + 352 + 16 * lvl.val)
+      auth := fun lvl => nodeOfBytes b (base + 336 + 16 * lvl.val)
       ctr := ctrOfBytes b l }
 
-/-- Node `nodeIdx` (`0..303`) of the 4864-byte node prefix of a signature. -/
-def sigNode (s : Sig) (nodeIdx : Fin 304) : Node :=
+/-- Node `nodeIdx` (`0..298`) of the 4784-byte node prefix of a signature. -/
+def sigNode (s : Sig) (nodeIdx : Fin 299) : Node :=
   if nodeIdx.val = 0 then s.rand
   else if h1 : nodeIdx.val < 154 then
     let fIdx := nodeIdx.val - 1
@@ -62,20 +62,20 @@ def sigNode (s : Sig) (nodeIdx : Fin 304) : Node :=
     else (s.fors k).auth ⟨j - 1, by omega⟩
   else
     let htIdx := nodeIdx.val - 154
-    let l : Fin 5 := ⟨htIdx / 30, by omega⟩
-    let j := htIdx % 30
-    if hj : j < 22 then (s.layers l).wots ⟨j, hj⟩
-    else (s.layers l).auth ⟨j - 22, by omega⟩
+    let l : Fin 5 := ⟨htIdx / 29, by omega⟩
+    let j := htIdx % 29
+    if hj : j < 21 then (s.layers l).wots ⟨j, hj⟩
+    else (s.layers l).auth ⟨j - 21, by omega⟩
 
-/-- Word `i` (`0..607`) of the 4864-byte node prefix of a signature. -/
-def sigWord (s : Sig) (i : Fin 608) : BitVec 64 :=
+/-- Word `i` (`0..597`) of the 4784-byte node prefix of a signature. -/
+def sigWord (s : Sig) (i : Fin 598) : BitVec 64 :=
   let node := sigNode s ⟨i.val / 2, by omega⟩
   if i.val % 2 = 1 then node.2 else node.1
 
-def encodeSig (s : Sig) : Bytes 4874 :=
-  let prefixNat : Nat := ∑ i : Fin 608, (sigWord s i).toNat * 2 ^ (64 * i.val)
+def encodeSig (s : Sig) : Bytes 4794 :=
+  let prefixNat : Nat := ∑ i : Fin 598, (sigWord s i).toNat * 2 ^ (64 * i.val)
   let ctrsNat : Nat := ∑ l : Fin 5, ((s.layers l).ctr).toNat * 2 ^ (16 * l.val)
-  BitVec.ofNat (8 * 4874) (prefixNat + ctrsNat * 2 ^ (64 * 608))
+  BitVec.ofNat (8 * 4794) (prefixNat + ctrsNat * 2 ^ (64 * 598))
 
 /-! ### Oracle helper operations -/
 
@@ -230,12 +230,12 @@ def unpackNode (pk : PublicKey) : Node :=
   (pk.extractLsb' 0 64, pk.extractLsb' 64 64)
 
 def wotsSecretF (h : Hash) (sk : SecretKey) (layer : Nat) (treeAddr : BitVec 64)
-    (leaf : Nat) (c : Fin 22) : Node :=
+    (leaf : Nat) (c : Fin 21) : Node :=
   let out := h (reqPrfSecret 0 layer (leaf * 16 + c.val / 2) treeAddr (skSeed sk))
   if c.val % 2 = 0 then loNode out else hiNode out
 
 def wotsLeafPkF (h : Hash) (sk : SecretKey) (layer : Nat) (treeAddr : BitVec 64) (leaf : Nat) : Node :=
-  let ends : Fin 22 → Node := fun c =>
+  let ends : Fin 21 → Node := fun c =>
     wotsChainF h layer leaf c.val treeAddr (wotsSecretF h sk layer treeAddr leaf c) 0 (digitMax c)
   loNode (h (reqWotsCompress layer leaf treeAddr ends))
 
@@ -269,7 +269,7 @@ def grindCtrAux (h : Hash) (layer leaf : Nat) (treeAddr : BitVec 64) (childRoot 
     if digitSum d.1 d.2 = TARGET_SUM then some (BitVec.ofNat 16 ctr, d)
     else grindCtrAux h layer leaf treeAddr childRoot (ctr + 1) fuel
 
-/-- Find minimal `ctr < 65536` with `digitSum = 663` on `WOTS_GRIND`. -/
+/-- Find minimal `ctr < 65536` with `digitSum = 726` on `WOTS_GRIND`. -/
 def grindCtrF (h : Hash) (layer leaf : Nat) (treeAddr : BitVec 64) (childRoot : Node) :
     Option (BitVec 16 × Node) :=
   grindCtrAux h layer leaf treeAddr childRoot 0 65536
@@ -319,7 +319,7 @@ def verifyLayerStepF (h : Hash) (s : Sig) (l : Fin 5) (curTree : BitVec 64) (cur
   let ls := s.layers l
   let d := loNode (h (reqWotsGrind l.val leaf ls.ctr.toNat taddr curRoot))
   if digitSum d.1 d.2 = TARGET_SUM then
-    let ends : Fin 22 → Node := fun c =>
+    let ends : Fin 21 → Node := fun c =>
       let dc := extractDigit d.1 d.2 c
       wotsChainF h l.val leaf c.val taddr (ls.wots c) dc (digitMax c - dc)
     let leafPk := loNode (h (reqWotsCompress l.val leaf taddr ends))
@@ -508,29 +508,29 @@ private theorem bitvec_extract_high {N a b w P C : Nat} (k : Nat)
   rw [BitVec.extractLsb'_toNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
   exact concat_high_extract k hP hC
 
-theorem extract_encodeSig_word (s : Sig) (j : Fin 608) :
+theorem extract_encodeSig_word (s : Sig) (j : Fin 598) :
     (encodeSig s).extractLsb' (64 * j.val) 64 = sigWord s j := by
   apply BitVec.eq_of_toNat_eq
   unfold encodeSig
   dsimp only
-  rw [bitvec_extract_low (w := 64) (m := 608) (b := 16 * 5) j (by decide)
-    (sum_limbs_lt 64 608 (sigWord s))
+  rw [bitvec_extract_low (w := 64) (m := 598) (b := 16 * 5) j (by decide)
+    (sum_limbs_lt 64 598 (sigWord s))
     (sum_limbs_lt 16 5 (fun l => (s.layers l).ctr))]
-  exact extract_limb_sum 64 608 (sigWord s) j
+  exact extract_limb_sum 64 598 (sigWord s) j
 
 theorem extract_encodeSig_ctr (s : Sig) (l : Fin 5) :
     ctrOfBytes (encodeSig s) l = (s.layers l).ctr := by
   apply BitVec.eq_of_toNat_eq
   unfold ctrOfBytes encodeSig
   dsimp only
-  have h3 : 8 * (4864 + 2 * l.val) = 64 * 608 + 16 * l.val := by omega
+  have h3 : 8 * (4784 + 2 * l.val) = 64 * 598 + 16 * l.val := by omega
   rw [h3]
-  rw [bitvec_extract_high (a := 64 * 608) (b := 16 * 5) (w := 16) (16 * l.val) (by decide)
-    (sum_limbs_lt 64 608 (sigWord s))
+  rw [bitvec_extract_high (a := 64 * 598) (b := 16 * 5) (w := 16) (16 * l.val) (by decide)
+    (sum_limbs_lt 64 598 (sigWord s))
     (sum_limbs_lt 16 5 (fun j => (s.layers j).ctr))]
   exact extract_limb_sum 16 5 (fun j => (s.layers j).ctr) l
 
-theorem nodeOfBytes_encodeSig (s : Sig) (nodeIdx : Nat) (hn : nodeIdx < 304) :
+theorem nodeOfBytes_encodeSig (s : Sig) (nodeIdx : Nat) (hn : nodeIdx < 299) :
     nodeOfBytes (encodeSig s) (16 * nodeIdx) = sigNode s ⟨nodeIdx, hn⟩ := by
   have h0 := extract_encodeSig_word s ⟨2 * nodeIdx, by omega⟩
   have h1 := extract_encodeSig_word s ⟨2 * nodeIdx + 1, by omega⟩
@@ -542,8 +542,8 @@ theorem nodeOfBytes_encodeSig (s : Sig) (nodeIdx : Nat) (hn : nodeIdx < 304) :
   have hdiv1 : (2 * nodeIdx + 1) / 2 = nodeIdx := by omega
   have hm0 : ¬ ((2 * nodeIdx) % 2 = 1) := by omega
   have hm1 : (2 * nodeIdx + 1) % 2 = 1 := by omega
-  have hfin0 : (⟨(2 * nodeIdx) / 2, by omega⟩ : Fin 304) = ⟨nodeIdx, hn⟩ := Fin.ext hdiv0
-  have hfin1 : (⟨(2 * nodeIdx + 1) / 2, by omega⟩ : Fin 304) = ⟨nodeIdx, hn⟩ := Fin.ext hdiv1
+  have hfin0 : (⟨(2 * nodeIdx) / 2, by omega⟩ : Fin 299) = ⟨nodeIdx, hn⟩ := Fin.ext hdiv0
+  have hfin1 : (⟨(2 * nodeIdx + 1) / 2, by omega⟩ : Fin 299) = ⟨nodeIdx, hn⟩ := Fin.ext hdiv1
   apply Prod.ext
   · change (encodeSig s).extractLsb' (8 * (16 * nodeIdx)) 64 = (sigNode s ⟨nodeIdx, hn⟩).1
     rw [h0]
@@ -595,27 +595,27 @@ theorem decodeSig_encodeSig (s : Sig) : decodeSig (encodeSig s) = s := by
         simp only [LayerSig.mk.injEq]
         refine ⟨?_, ?_, ?_⟩
         · funext c
-          have hc : c.val < 22 := c.isLt
-          have h := nodeOfBytes_encodeSig ⟨rand, fors, layers⟩ (154 + 30 * l.val + c.val) (by omega)
-          have heq : 16 * (154 + 30 * l.val + c.val) = 2464 + 480 * l.val + 16 * c.val := by omega
+          have hc : c.val < 21 := c.isLt
+          have h := nodeOfBytes_encodeSig ⟨rand, fors, layers⟩ (154 + 29 * l.val + c.val) (by omega)
+          have heq : 16 * (154 + 29 * l.val + c.val) = 2464 + 464 * l.val + 16 * c.val := by omega
           rw [heq] at h; rw [h]
-          have hne0 : 154 + 30 * l.val + c.val ≠ 0 := by omega
-          have hge : ¬ (154 + 30 * l.val + c.val < 154) := by omega
-          have hj : (154 + 30 * l.val + c.val - 154) % 30 < 22 := by omega
-          have hl' : (⟨(154 + 30 * l.val + c.val - 154) / 30, by omega⟩ : Fin 5) = l := Fin.ext (by dsimp; omega)
-          have hc' : (⟨(154 + 30 * l.val + c.val - 154) % 30, hj⟩ : Fin 22) = c := Fin.ext (by dsimp; omega)
+          have hne0 : 154 + 29 * l.val + c.val ≠ 0 := by omega
+          have hge : ¬ (154 + 29 * l.val + c.val < 154) := by omega
+          have hj : (154 + 29 * l.val + c.val - 154) % 29 < 21 := by omega
+          have hl' : (⟨(154 + 29 * l.val + c.val - 154) / 29, by omega⟩ : Fin 5) = l := Fin.ext (by dsimp; omega)
+          have hc' : (⟨(154 + 29 * l.val + c.val - 154) % 29, hj⟩ : Fin 21) = c := Fin.ext (by dsimp; omega)
           unfold sigNode; dsimp only
           rw [if_neg hne0, dif_neg hge, dif_pos hj, hl', hc', hll]
         · funext lvl
           have hlvl : lvl.val < 8 := lvl.isLt
-          have h := nodeOfBytes_encodeSig ⟨rand, fors, layers⟩ (176 + 30 * l.val + lvl.val) (by omega)
-          have heq : 16 * (176 + 30 * l.val + lvl.val) = 2464 + 480 * l.val + 352 + 16 * lvl.val := by omega
+          have h := nodeOfBytes_encodeSig ⟨rand, fors, layers⟩ (175 + 29 * l.val + lvl.val) (by omega)
+          have heq : 16 * (175 + 29 * l.val + lvl.val) = 2464 + 464 * l.val + 336 + 16 * lvl.val := by omega
           rw [heq] at h; rw [h]
-          have hne0 : 176 + 30 * l.val + lvl.val ≠ 0 := by omega
-          have hge : ¬ (176 + 30 * l.val + lvl.val < 154) := by omega
-          have hj : ¬ ((176 + 30 * l.val + lvl.val - 154) % 30 < 22) := by omega
-          have hl' : (⟨(176 + 30 * l.val + lvl.val - 154) / 30, by omega⟩ : Fin 5) = l := Fin.ext (by dsimp; omega)
-          have hlvl' : (⟨(176 + 30 * l.val + lvl.val - 154) % 30 - 22, by omega⟩ : Fin 8) = lvl := Fin.ext (by dsimp; omega)
+          have hne0 : 175 + 29 * l.val + lvl.val ≠ 0 := by omega
+          have hge : ¬ (175 + 29 * l.val + lvl.val < 154) := by omega
+          have hj : ¬ ((175 + 29 * l.val + lvl.val - 154) % 29 < 21) := by omega
+          have hl' : (⟨(175 + 29 * l.val + lvl.val - 154) / 29, by omega⟩ : Fin 5) = l := Fin.ext (by dsimp; omega)
+          have hlvl' : (⟨(175 + 29 * l.val + lvl.val - 154) % 29 - 21, by omega⟩ : Fin 8) = lvl := Fin.ext (by dsimp; omega)
           unfold sigNode; dsimp only
           rw [if_neg hne0, dif_neg hge, dif_neg hj, hl', hlvl', hll]
         · have h := extract_encodeSig_ctr ⟨rand, fors, layers⟩ l
@@ -817,14 +817,14 @@ theorem v1VerifyStructF_v1SignStructF (h : Hash) (sk : SecretKey) (msg : Message
     intro l g hgl
     obtain ⟨hd, hds, _⟩ := grindCtrF_spec hgl
     refine ⟨by simpa [hd] using hds, ?_⟩
-    have hends : (fun c : Fin 22 =>
+    have hends : (fun c : Fin 21 =>
         let dc := extractDigit (loNode (h (reqWotsGrind l.val (layerLeaf l) g.1.toNat (layerTree l) (childOf l)))).1
           (loNode (h (reqWotsGrind l.val (layerLeaf l) g.1.toNat (layerTree l) (childOf l)))).2 c
         wotsChainF h l.val (layerLeaf l) c.val (layerTree l)
           (wotsChainF h l.val (layerLeaf l) c.val (layerTree l)
             (wotsSecretF h sk l.val (layerTree l) (layerLeaf l) c) 0 (extractDigit g.2.1 g.2.2 c))
           dc (digitMax c - dc)) =
-        (fun c : Fin 22 =>
+        (fun c : Fin 21 =>
           wotsChainF h l.val (layerLeaf l) c.val (layerTree l)
             (wotsSecretF h sk l.val (layerTree l) (layerLeaf l) c) 0 (digitMax c)) := by
       funext c
@@ -936,27 +936,28 @@ theorem v1VerifyStructF_v1SignStructF (h : Hash) (sk : SecretKey) (msg : Message
 `(root, authFor targetLeaf, wotsSigFor targetLeaf)` where `wotsSig` records the node at step
 `digits c` when `recSig = true`. -/
 def buildXmssM (sk : SecretKey) (layer : Nat) (treeAddr : BitVec 64)
-    (targetLeaf : Nat) (digits : Fin 22 → Nat) :
-    OracleComp HashSpec (Node × (Fin 8 → Node) × (Fin 22 → Node)) := do
+    (targetLeaf : Nat) (digits : Fin 21 → Nat) :
+    OracleComp HashSpec (Node × (Fin 8 → Node) × (Fin 21 → Node)) := do
   let mut tree : Fin 256 → Node := fun _ => (0#64, 0#64)
-  let mut wotsSig : Fin 22 → Node := fun _ => (0#64, 0#64)
+  let mut wotsSig : Fin 21 → Node := fun _ => (0#64, 0#64)
   for leaf in List.finRange 256 do
-    let mut ends : Fin 22 → Node := fun _ => (0#64, 0#64)
+    let mut ends : Fin 21 → Node := fun _ => (0#64, 0#64)
     for pair in List.finRange 11 do
       let prfOut ← queryH (reqPrfSecret 0 layer (leaf.val * 16 + pair.val) treeAddr (skSeed sk))
       for half in List.finRange 2 do
-        let c : Fin 22 := ⟨2 * pair.val + half.val, by omega⟩
-        let initNode := if half.val = 0 then loNode prfOut else hiNode prfOut
-        let d := digits c
-        let m := digitMax c
-        if leaf.val = targetLeaf ∧ d ≤ m then
-          let mid ← wotsChainM layer leaf.val c.val treeAddr initNode 0 d
-          wotsSig := Function.update wotsSig c mid
-          let endN ← wotsChainM layer leaf.val c.val treeAddr mid d (m - d)
-          ends := Function.update ends c endN
-        else
-          let endN ← wotsChainM layer leaf.val c.val treeAddr initNode 0 m
-          ends := Function.update ends c endN
+        if hc : 2 * pair.val + half.val < 21 then
+          let c : Fin 21 := ⟨2 * pair.val + half.val, hc⟩
+          let initNode := if half.val = 0 then loNode prfOut else hiNode prfOut
+          let d := digits c
+          let m := digitMax c
+          if leaf.val = targetLeaf ∧ d ≤ m then
+            let mid ← wotsChainM layer leaf.val c.val treeAddr initNode 0 d
+            wotsSig := Function.update wotsSig c mid
+            let endN ← wotsChainM layer leaf.val c.val treeAddr mid d (m - d)
+            ends := Function.update ends c endN
+          else
+            let endN ← wotsChainM layer leaf.val c.val treeAddr initNode 0 m
+            ends := Function.update ends c endN
     let leafPk := loNode (← queryH (reqWotsCompress layer leaf.val treeAddr ends))
     tree := Function.update tree leaf leafPk
   -- Fold 8 levels, capturing auth path
@@ -1016,7 +1017,7 @@ def v1KeygenM (sk : SecretKey) : OracleComp HashSpec (Option PublicKey) := do
   let (root, _, _) ← buildXmssM sk 4 0#64 256 (fun _ => 0)
   return some (packNode root)
 
-def v1VerifyM (msg : Message) (pk : PublicKey) (sigBytes : Bytes 4874) :
+def v1VerifyM (msg : Message) (pk : PublicKey) (sigBytes : Bytes 4794) :
     OracleComp HashSpec (Option Unit) := do
   let s := decodeSig sigBytes
   let dig ← queryH (reqHMsg s.rand msg)
@@ -1042,8 +1043,8 @@ def v1VerifyM (msg : Message) (pk : PublicKey) (sigBytes : Bytes 4874) :
       let ls := s.layers l
       let d := loNode (← queryH (reqWotsGrind l.val leaf ls.ctr.toNat taddr curRoot))
       if digitSum d.1 d.2 = TARGET_SUM then
-        let mut ends : Fin 22 → Node := fun _ => (0#64, 0#64)
-        for c in List.finRange 22 do
+        let mut ends : Fin 21 → Node := fun _ => (0#64, 0#64)
+        for c in List.finRange 21 do
           let dc := extractDigit d.1 d.2 c
           let e ← wotsChainM l.val leaf c.val taddr (ls.wots c) dc (digitMax c - dc)
           ends := Function.update ends c e
@@ -1100,23 +1101,23 @@ theorem allQueriesBounded_bind {α β : Type} {p : OracleComp HashSpec α}
     rw [bind_assoc]
     exact ⟨hp.1, fun y => ih y (hp.2 y)⟩
 
-/-- Exact hash call count of `v1VerifyStructF` (stops at first layer with `digitSum ≠ 663`). -/
+/-- Exact hash call count of `v1VerifyStructF` (stops at first layer with `digitSum ≠ 726`). -/
 def verifyLayersCallsF (h : Hash) (s : Sig) (treeIdx : BitVec 64) (r0 : Node) : Nat :=
   match verifyLayerStepF h s 0 treeIdx r0 with
   | none => 1
-  | some (t1, r1) => 673 +
+  | some (t1, r1) => 735 +
   match verifyLayerStepF h s 1 t1 r1 with
   | none => 1
-  | some (t2, r2) => 673 +
+  | some (t2, r2) => 735 +
   match verifyLayerStepF h s 2 t2 r2 with
   | none => 1
-  | some (t3, r3) => 673 +
+  | some (t3, r3) => 735 +
   match verifyLayerStepF h s 3 t3 r3 with
   | none => 1
-  | some (t4, r4) => 673 +
+  | some (t4, r4) => 735 +
   match verifyLayerStepF h s 4 t4 r4 with
   | none => 1
-  | some _ => 673
+  | some _ => 735
 
 def verifyCallsF (h : Hash) (msg : Message) (s : Sig) : Nat :=
   let dig := h (reqHMsg s.rand msg)
@@ -1142,19 +1143,19 @@ def signCallsF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
   1474554 +
   match grindCtrF h 0 (layerLeaf 0) (layerTree 0) (childOf 0) with
   | none => 65536
-  | some _ => g 0 + 342783 +
+  | some _ => g 0 + 374783 +
   match grindCtrF h 1 (layerLeaf 1) (layerTree 1) (childOf 1) with
   | none => 65536
-  | some _ => g 1 + 342783 +
+  | some _ => g 1 + 374783 +
   match grindCtrF h 2 (layerLeaf 2) (layerTree 2) (childOf 2) with
   | none => 65536
-  | some _ => g 2 + 342783 +
+  | some _ => g 2 + 374783 +
   match grindCtrF h 3 (layerLeaf 3) (layerTree 3) (childOf 3) with
   | none => 65536
-  | some _ => g 3 + 342783 +
+  | some _ => g 3 + 374783 +
   match grindCtrF h 4 (layerLeaf 4) (layerTree 4) (childOf 4) with
   | none => 65536
-  | some _ => g 4 + 342783
+  | some _ => g 4 + 374783
 
 /-- Exact `sign` compression bound used by `Budgets.lean` and proved by `SignRefinement.lean`. -/
 def signCompBoundF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
@@ -1166,6 +1167,6 @@ def signCompBoundF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
   let layerLeaf : Fin 5 → Nat := fun l => ((treeIdx >>> (8 * l.val)) &&& 255#64).toNat
   let childOf : Fin 5 → Node := fun l =>
     if l.val = 0 then r0 else xmssRootF h sk (l.val - 1) (treeIdx >>> (8 * l.val))
-  3194871 + ∑ l : Fin 5, grindStepsF h l.val (layerLeaf l) (layerTree l) (childOf l)
+  3354871 + ∑ l : Fin 5, grindStepsF h l.val (layerLeaf l) (layerTree l) (childOf l)
 
 end ShrincsGolfCandidate.V1.Spec

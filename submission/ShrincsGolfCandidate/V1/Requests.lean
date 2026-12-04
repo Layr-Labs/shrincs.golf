@@ -137,12 +137,12 @@ def qBlock3 (w0 w1 : BitVec 64) (roots : Fin 9 → Node) : Query :=
     else 0#64⟩
 
 /-- Construct a 6-block (384-byte) `Query` for `WOTS_COMPRESS`. -/
-def qBlock6 (w0 w1 : BitVec 64) (ends : Fin 22 → Node) : Query :=
+def qBlock6 (w0 w1 : BitVec 64) (ends : Fin 21 → Node) : Query :=
   ⟨5, packWords 48 fun i =>
     if i.val = 0 then w0
     else if i.val = 1 then w1
-    else if h : i.val < 46 then
-      let c : Fin 22 := ⟨(i.val - 2) / 2, by omega⟩
+    else if h : i.val < 44 then
+      let c : Fin 21 := ⟨(i.val - 2) / 2, by omega⟩
       if (i.val - 2) % 2 = 0 then (ends c).1 else (ends c).2
     else 0#64⟩
 
@@ -171,12 +171,12 @@ theorem word0Of_qBlock3 (w0 w1 : BitVec 64) (roots : Fin 9 → Node) :
     else 0#64) ⟨0, by decide⟩
   simpa [word0Of, qBlock3, unpackWord] using h
 
-theorem word0Of_qBlock6 (w0 w1 : BitVec 64) (ends : Fin 22 → Node) :
+theorem word0Of_qBlock6 (w0 w1 : BitVec 64) (ends : Fin 21 → Node) :
     word0Of (qBlock6 w0 w1 ends) = w0 := by
   have h := unpackWord_packWords (m := 48) (fun i =>
     if i.val = 0 then w0 else if i.val = 1 then w1
-    else if h : i.val < 46 then
-      let c : Fin 22 := ⟨(i.val - 2) / 2, by omega⟩
+    else if h : i.val < 44 then
+      let c : Fin 21 := ⟨(i.val - 2) / 2, by omega⟩
       if (i.val - 2) % 2 = 0 then (ends c).1 else (ends c).2
     else 0#64) ⟨0, by decide⟩
   simpa [word0Of, qBlock6, unpackWord] using h
@@ -214,7 +214,7 @@ def reqHMsg (r : Node) (msg : Message) : Query :=
 def reqWotsChain (layer leaf chain step : Nat) (treeAddr : BitVec 64) (node : Node) : Query :=
   qBlock1 (w0Hdr 0 1 layer leaf chain step) treeAddr node.1 node.2 0#64 0#64 0#64 0#64
 
-def reqWotsCompress (layer leaf : Nat) (treeAddr : BitVec 64) (ends : Fin 22 → Node) : Query :=
+def reqWotsCompress (layer leaf : Nat) (treeAddr : BitVec 64) (ends : Fin 21 → Node) : Query :=
   qBlock6 (w0Hdr 0 2 layer leaf 0 0) treeAddr ends
 
 def reqWotsGrind (layer leaf ctr : Nat) (treeAddr : BitVec 64) (childRoot : Node) : Query :=
@@ -249,7 +249,7 @@ theorem tagOf_reqWotsChain (l lf c st : Nat) (ta : BitVec 64) (n : Node) :
     tagOf (reqWotsChain l lf c st ta n) = 0 := by
   simp only [tagOf, reqWotsChain, word0Of_qBlock1, w0Hdr, BitVec.toNat_ofNat]; omega
 
-theorem tagOf_reqWotsCompress (l lf : Nat) (ta : BitVec 64) (e : Fin 22 → Node) :
+theorem tagOf_reqWotsCompress (l lf : Nat) (ta : BitVec 64) (e : Fin 21 → Node) :
     tagOf (reqWotsCompress l lf ta e) = 0 := by
   simp only [tagOf, reqWotsCompress, word0Of_qBlock6, w0Hdr, BitVec.toNat_ofNat]; omega
 
@@ -277,7 +277,7 @@ theorem kindOf_reqWotsChain (l lf c st : Nat) (ta : BitVec 64) (n : Node) :
     kindOf (reqWotsChain l lf c st ta n) = 1 := by
   simp only [kindOf, reqWotsChain, word0Of_qBlock1, w0Hdr, BitVec.toNat_ofNat]; omega
 
-theorem kindOf_reqWotsCompress (l lf : Nat) (ta : BitVec 64) (e : Fin 22 → Node) :
+theorem kindOf_reqWotsCompress (l lf : Nat) (ta : BitVec 64) (e : Fin 21 → Node) :
     kindOf (reqWotsCompress l lf ta e) = 2 := by
   simp only [kindOf, reqWotsCompress, word0Of_qBlock6, w0Hdr, BitVec.toNat_ofNat]; omega
 

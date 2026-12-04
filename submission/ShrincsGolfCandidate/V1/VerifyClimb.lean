@@ -491,7 +491,7 @@ namespace Wots
 shrincs_block chainRequest := pathRun {} image 0 10 0x1368 hashBases
 shrincs_block chainAnswer := symRunAux {} (Images.verifyCode.drop 227) 0x138c 4 hashBases
 
-structure ChainHead (s : MachineState) (layer leaf : Nat) (tree : Word) (chain : Fin 22)
+structure ChainHead (s : MachineState) (layer leaf : Nat) (tree : Word) (chain : Fin 21)
     (step : Nat) (value : Node) : Prop where
   pc : s.pc = if step < digitMax chain then 0x1368 else 0x139c
   service : s.getReg .x5 = 0
@@ -509,7 +509,7 @@ structure ChainHead (s : MachineState) (layer leaf : Nat) (tree : Word) (chain :
   word6 : s.getMem 0x2030 = 0
   word7 : s.getMem 0x2038 = 0
 
-private theorem chain_header (layer leaf : Nat) (chain : Fin 22) (step : Nat)
+private theorem chain_header (layer leaf : Nat) (chain : Fin 21) (step : Nat)
     (bound : step < 65536) :
     w0Hdr 0 1 layer leaf chain 0 ||| (BitVec.ofNat 64 step <<< 32) =
       w0Hdr 0 1 layer leaf chain step := by
@@ -539,7 +539,7 @@ private theorem chain_header (layer leaf : Nat) (chain : Fin 22) (step : Nat)
     _ = BitVec.ofNat 64 (low.toNat + step * 2 ^ 32) := word_or_shift _ _ _ hlo hi'
     _ = _ := by rw [← ofNat64_add, lo', ← sh]
 
-private theorem digitMax_le (chain : Fin 22) : digitMax chain ≤ 63 := by
+private theorem digitMax_le (chain : Fin 21) : digitMax chain ≤ 127 := by
   unfold digitMax
   split <;> decide
 
@@ -556,7 +556,7 @@ private theorem chainAnswer_steps (s : MachineState) (pc : s.pc = 0x138c)
     (symRunAux_sound {} image s _ _ _ _ _ chainAnswer chainAnswer_code
       ((Oblig.all_iff s _).mp (show chainAnswer.res.obligs s from trivial))).1
 
-private theorem chainHash_input {s : MachineState} {layer leaf : Nat} {tree : Word} {chain : Fin 22}
+private theorem chainHash_input {s : MachineState} {layer leaf : Nat} {tree : Word} {chain : Fin 21}
     {step : Nat} {node : Node} (state : ChainHead s layer leaf tree chain step node)
     (lt : step < digitMax chain) :
     hashInput (chainRequest.res.toState s) = reqWotsChain layer leaf chain step tree node := by
@@ -575,7 +575,7 @@ private theorem chainHash_input {s : MachineState} {layer leaf : Nat} {tree : Wo
     chain_header _ _ _ _ (by have := digitMax_le chain; omega)]
   rfl
 
-private theorem chain_nextPc (step : Nat) (chain : Fin 22) (lt : step < digitMax chain) :
+private theorem chain_nextPc (step : Nat) (chain : Fin 21) (lt : step < digitMax chain) :
     (if BitVec.ult (BitVec.ofNat 64 step + 1) (BitVec.ofNat 64 (digitMax chain))
       then (0x1368 : Word) else 0x139c) =
     if step + 1 < digitMax chain then 0x1368 else 0x139c := by
@@ -598,7 +598,7 @@ theorem ChainFrame.trans {s t u : MachineState} (first : ChainFrame s t) (last :
   ⟨fun r hr => (last.regs r hr).trans (first.regs r hr),
     fun a ha => (last.mem a ha).trans (first.mem a ha)⟩
 
-theorem chain_step {answer : Tape} {i : Nat} {s : MachineState} {layer leaf : Nat} {tree : Word} {chain : Fin 22}
+theorem chain_step {answer : Tape} {i : Nat} {s : MachineState} {layer leaf : Nat} {tree : Word} {chain : Fin 21}
     {step : Nat} {node : Node} (state : ChainHead s layer leaf tree chain step node)
     (lt : step < digitMax chain) :
     ∃ t, Trace image answer i s 13 142 1 1 t ∧
@@ -668,14 +668,14 @@ theorem chain_step {answer : Tape} {i : Nat} {s : MachineState} {layer leaf : Na
 
 /-- Chain iteration with the same query order as `wotsChainF`, also defined for
     arbitrary answer tapes so that the trace accounts for every possible reply. -/
-def chainOn (answer : Tape) (layer leaf : Nat) (tree : Word) (chain : Fin 22) :
+def chainOn (answer : Tape) (layer leaf : Nat) (tree : Word) (chain : Fin 21) :
     Nat → Nat → Node → Nat → Node
   | _, _, node, 0 => node
   | i, step, node, n + 1 =>
       chainOn answer layer leaf tree chain (i + 1) (step + 1)
         (loNode (answer i (reqWotsChain layer leaf chain step tree node))) n
 
-theorem chainOn_const (h : Hash) (layer leaf : Nat) (tree : Word) (chain : Fin 22)
+theorem chainOn_const (h : Hash) (layer leaf : Nat) (tree : Word) (chain : Fin 21)
     (i step n : Nat) (node : Node) :
     chainOn (fun _ => h) layer leaf tree chain i step node n = wotsChainF h layer leaf chain tree node step n := by
   induction n generalizing i step node with
@@ -684,7 +684,7 @@ theorem chainOn_const (h : Hash) (layer leaf : Nat) (tree : Word) (chain : Fin 2
       simp only [chainOn, wotsChainF]
       apply ih
 
-theorem chain_loop (answer : Tape) (layer leaf : Nat) (tree : Word) (chain : Fin 22)
+theorem chain_loop (answer : Tape) (layer leaf : Nat) (tree : Word) (chain : Fin 21)
     (remaining i step : Nat) (s : MachineState) (node : Node)
     (state : ChainHead s layer leaf tree chain step node) (count : step + remaining = digitMax chain) :
     ∃ t, Trace image answer i s (13 * remaining) (142 * remaining) remaining remaining t ∧
@@ -726,17 +726,16 @@ shrincs_block wotsDigit17 := pathRun {} image 0x1364 32 0x12c8 (digitEntry 17)
 shrincs_block wotsDigit18 := pathRun {} image 0x1364 32 0x12c8 (digitEntry 18)
 shrincs_block wotsDigit19 := pathRun {} image 0x1364 32 0x12c8 (digitEntry 19)
 shrincs_block wotsDigit20 := pathRun {} image 0x1364 32 0x12c8 (digitEntry 20)
-shrincs_block wotsDigit21 := pathRun {} image 0x1364 32 0x12c8 (digitEntry 21)
 
-private def digitResult (c : Fin 22) : Result :=
+private def digitResult (c : Fin 21) : Result :=
   ![wotsDigit0.res, wotsDigit1.res, wotsDigit2.res, wotsDigit3.res,
     wotsDigit4.res, wotsDigit5.res, wotsDigit6.res, wotsDigit7.res,
     wotsDigit8.res, wotsDigit9.res, wotsDigit10.res, wotsDigit11.res,
     wotsDigit12.res, wotsDigit13.res, wotsDigit14.res, wotsDigit15.res,
     wotsDigit16.res, wotsDigit17.res, wotsDigit18.res, wotsDigit19.res,
-    wotsDigit20.res, wotsDigit21.res] c
+    wotsDigit20.res] c
 
-private theorem digit_run (c : Fin 22) :
+private theorem digit_run (c : Fin 21) :
     pathRun {} image 0x1364 32 0x12c8 (digitEntry c.val) = some (digitResult c) := by
   fin_cases c
   · exact wotsDigit0
@@ -760,11 +759,10 @@ private theorem digit_run (c : Fin 22) :
   · exact wotsDigit18
   · exact wotsDigit19
   · exact wotsDigit20
-  · exact wotsDigit21
 
 shrincs_block skipChain := symRunAux {} (Images.verifyCode.drop 217) 0x1364 1 hashBases
 
-private theorem wots_baseHeader (layer leaf : Nat) (chain : Fin 22) (hl : layer < 256)
+private theorem wots_baseHeader (layer leaf : Nat) (chain : Fin 21) (hl : layer < 256)
     (hf : leaf < 256) :
     4#64 ||| (BitVec.ofNat 64 layer <<< 8) ||| (BitVec.ofNat 64 leaf <<< 16) |||
       (BitVec.ofNat 64 chain.val <<< 24) = w0Hdr 0 1 layer leaf chain.val 0 := by
@@ -779,7 +777,7 @@ private theorem wots_baseHeader (layer leaf : Nat) (chain : Fin 22) (hl : layer 
   omega
 
 structure DigitHead (s : MachineState) (layer leaf ptr : Nat) (tree : Word)
-    (digest : Node) (chain : Fin 22) : Prop where
+    (digest : Node) (chain : Fin 21) : Prop where
   pc : s.pc = 0x12c8
   service : s.getReg .x5 = 0
   source : s.getReg .x8 = 0x2000
@@ -796,14 +794,14 @@ structure DigitHead (s : MachineState) (layer leaf ptr : Nat) (tree : Word)
   word6 : s.getMem 0x2030 = 0
   word7 : s.getMem 0x2038 = 0
 
-private theorem extracted (s : MachineState) (c : Fin 22) :
+private theorem extracted (s : MachineState) (c : Fin 21) :
     ((digitResult c).toState s).getReg .x23 =
       BitVec.ofNat 64 (extractDigit (s.getReg .x26) (s.getReg .x27) c) := by
   have roundtrip (w : Word) : w = BitVec.ofNat 64 w.toNat := by simp
   fin_cases c <;> exact roundtrip _
 
 private theorem digit_prefix (s : MachineState) (layer leaf ptr : Nat) (tree : Word)
-    (digest : Node) (c : Fin 22) (head : DigitHead s layer leaf ptr tree digest c)
+    (digest : Node) (c : Fin 21) (head : DigitHead s layer leaf ptr tree digest c)
     (align : ptr % 8 = 0) (bound : ptr + 16 ≤ 0x2000) :
     Steps image s (digitResult c).steps (digitResult c).cycles ((digitResult c).toState s) := by
   have entry := pin_entry (hashBases_entry s 0x12c8 head.pc head.source head.dest) head.chainReg
@@ -827,7 +825,7 @@ private theorem skip_chain_steps (s : MachineState) (pc : s.pc = 0x1364)
 
 private def preservedDigitRegs : List Reg := [.x18, .x19, .x21, .x26, .x27, .x31]
 
-private theorem digit_path_frame (s : MachineState) (c : Fin 22) :
+private theorem digit_path_frame (s : MachineState) (c : Fin 21) :
     let t := skipChain.res.toState ((digitResult c).toState s)
     (∀ r ∈ preservedDigitRegs, t.getReg r = s.getReg r) ∧
     (∀ a, t.getMem a = s.getMem a) ∧
@@ -840,7 +838,7 @@ private theorem digit_path_frame (s : MachineState) (c : Fin 22) :
   · fin_cases c <;> rfl
 
 theorem digit_to_chain (s : MachineState) (layer leaf ptr : Nat) (tree : Word)
-    (digest : Node) (c : Fin 22) (head : DigitHead s layer leaf ptr tree digest c)
+    (digest : Node) (c : Fin 21) (head : DigitHead s layer leaf ptr tree digest c)
     (hl : layer < 256) (hf : leaf < 256) (align : ptr % 8 = 0) (bound : ptr + 16 ≤ 0x2000) :
     let mid := (digitResult c).toState s
     let t := skipChain.res.toState mid
@@ -890,13 +888,13 @@ shrincs_block storeEnd := symRunAux {} (Images.verifyCode.drop 231) 0x139c 6 Sym
 
 def endPtr (c : Nat) : Word := BitVec.ofNat 64 (0x2300 + 16 * c)
 
-def endNode (s : MachineState) (c : Fin 22) : Node :=
+def endNode (s : MachineState) (c : Fin 21) : Node :=
   nodeAt s (endPtr c.val)
 
-private def endUpdate (s : MachineState) (c : Fin 22) (n : Node) (a : Word) : Word :=
+private def endUpdate (s : MachineState) (c : Fin 21) (n : Node) (a : Word) : Word :=
   if a = endPtr c.val + 8 then n.2 else if a = endPtr c.val then n.1 else s.getMem a
 
-private theorem store_end_steps (s : MachineState) (c : Fin 22)
+private theorem store_end_steps (s : MachineState) (c : Fin 21)
     (pc : s.pc = 0x139c) (ptr : s.getReg .x31 = endPtr c.val) :
     Steps image s 6 6 (storeEnd.res.toState s) := by
   have hc := c.isLt
@@ -913,7 +911,7 @@ private theorem store_end_steps (s : MachineState) (c : Fin 22)
 
 structure DigitCursor (s : MachineState) (layer leaf ptr : Nat) (tree : Word)
     (digest : Node) (c : Nat) : Prop where
-  pc : s.pc = if c < 22 then 0x12c8 else 0x13b4
+  pc : s.pc = if c < 21 then 0x12c8 else 0x13b4
   service : s.getReg .x5 = 0
   source : s.getReg .x8 = 0x2000
   dest : s.getReg .x9 = 0x2200
@@ -931,16 +929,16 @@ structure DigitCursor (s : MachineState) (layer leaf ptr : Nat) (tree : Word)
   word6 : s.getMem 0x2030 = 0
   word7 : s.getMem 0x2038 = 0
 
-def remainingSteps (digest : Node) (c : Fin 22) :=
+def remainingSteps (digest : Node) (c : Fin 21) :=
   digitMax c - extractDigit digest.1 digest.2 c
 
 def endOn (answer : Tape) (i : Nat) (s : MachineState) (layer leaf ptr : Nat)
-    (tree : Word) (digest : Node) (c : Fin 22) : Node :=
+    (tree : Word) (digest : Node) (c : Fin 21) : Node :=
   chainOn answer layer leaf tree c i (extractDigit digest.1 digest.2 c)
     (nodeAt s (BitVec.ofNat 64 ptr)) (remainingSteps digest c)
 
 theorem digit_trace (answer : Tape) (i : Nat) (s : MachineState) (layer leaf ptr : Nat)
-    (tree : Word) (digest : Node) (c : Fin 22) (cursor : DigitCursor s layer leaf ptr tree digest c.val)
+    (tree : Word) (digest : Node) (c : Fin 21) (cursor : DigitCursor s layer leaf ptr tree digest c.val)
     (hl : layer < 256) (hf : leaf < 256) (align : ptr % 8 = 0) (bound : ptr + 16 ≤ 0x2000) :
     let rounds := remainingSteps digest c
     ∃ k t, k ≤ 34 + 13 * rounds ∧ Trace image answer i s k (k + 129 * rounds) rounds rounds t ∧
@@ -976,9 +974,9 @@ theorem digit_trace (answer : Tape) (i : Nat) (s : MachineState) (layer leaf ptr
         else if a = v.getReg .x31 then v.getReg .x14 else v.getMem a := by
     simp only [t, storeEnd.res, Result.toState_getMem, memEval_cons, memEval_nil, Addr.eval,
       E.eval, BitVec.add_zero]
-  have pcCase (j : Fin 22) :
-      (if BitVec.ult (BitVec.ofNat 64 j.val + 1#64) 22#64 then (0x12c8 : Word) else 0x13b4) =
-      if j.val + 1 < 22 then 0x12c8 else 0x13b4 := by fin_cases j <;> rfl
+  have pcCase (j : Fin 21) :
+      (if BitVec.ult (BitVec.ofNat 64 j.val + 1#64) 21#64 then (0x12c8 : Word) else 0x13b4) =
+      if j.val + 1 < 21 then 0x12c8 else 0x13b4 := by fin_cases j <;> rfl
   have constWord (a : Word) (ha : a.toNat < 0x2300) : t.getMem a = v.getMem a := by
     have hc := c.isLt
     have loc (b : Nat) (hb : b ≤ 8) :
@@ -1012,7 +1010,7 @@ theorem digit_trace (answer : Tape) (i : Nat) (s : MachineState) (layer leaf ptr
       (constWord _ (by decide)).trans final.word1, (constWord _ (by decide)).trans final.word4,
       (constWord _ (by decide)).trans final.word5, (constWord _ (by decide)).trans final.word6,
       (constWord _ (by decide)).trans final.word7⟩
-    · change (if BitVec.ult (v.getReg .x22 + 1#64) 22#64 then (0x12c8 : Word) else 0x13b4) = _
+    · change (if BitVec.ult (v.getReg .x22 + 1#64) 21#64 then (0x12c8 : Word) else 0x13b4) = _
       rw [final.number, pcCase]
     · change v.getReg .x22 + 1#64 = _
       rw [final.number, ofNat64_add]
@@ -1029,32 +1027,32 @@ theorem digit_trace (answer : Tape) (i : Nat) (s : MachineState) (layer leaf ptr
 
 
 private def digitRounds (digest : Node) (j : Nat) : Nat :=
-  if h : j < 22 then remainingSteps digest ⟨j, h⟩ else 0
+  if h : j < 21 then remainingSteps digest ⟨j, h⟩ else 0
 
 def roundsBefore (digest : Node) (c : Nat) : Nat :=
   ∑ j ∈ Finset.range c, digitRounds digest j
 
 theorem roundsBefore_full (digest : Node) (accept : digitSum digest.1 digest.2 = TARGET_SUM) :
-    roundsBefore digest 22 = 663 := by
+    roundsBefore digest 21 = 725 := by
   unfold roundsBefore
   rw [← Fin.sum_univ_eq_sum_range]
-  have sumEq : (∑ j : Fin 22, digitRounds digest j.val) =
-      ∑ j : Fin 22, remainingSteps digest j :=
+  have sumEq : (∑ j : Fin 21, digitRounds digest j.val) =
+      ∑ j : Fin 21, remainingSteps digest j :=
     Finset.sum_congr rfl fun j _ => dif_pos j.isLt
   rw [sumEq]
   exact verify_steps_sum _ _ accept
 
-private theorem nextCount (digest : Node) (c : Fin 22) :
+private theorem nextCount (digest : Node) (c : Fin 21) :
     roundsBefore digest (c.val + 1) = roundsBefore digest c.val + remainingSteps digest c := by
   unfold roundsBefore
   rw [Finset.sum_range_succ]
   exact congrArg (fun n => (∑ j ∈ Finset.range c.val, digitRounds digest j) + n)
     (dif_pos c.isLt)
 
-private def endW (c : Fin 22) (b : Bool) : Word :=
+private def endW (c : Fin 21) (b : Bool) : Word :=
   if b then endPtr c.val + 8 else endPtr c.val
 
-private theorem endW_nat (c : Fin 22) (b : Bool) :
+private theorem endW_nat (c : Fin 21) (b : Bool) :
     (endW c b).toNat = 0x2300 + 16 * c.val + (if b then 8 else 0) := by
   have hc := c.isLt
   cases b
@@ -1063,7 +1061,7 @@ private theorem endW_nat (c : Fin 22) (b : Bool) :
     rw [ofNat64_add]
     exact Nat.mod_eq_of_lt (by omega)
 
-private theorem endW_ne (j c : Fin 22) (b d : Bool)
+private theorem endW_ne (j c : Fin 21) (b d : Bool)
     (h : j.val ≠ c.val ∨ b ≠ d) : endW j b ≠ endW c d := by
   intro eq
   have z := congrArg BitVec.toNat eq
@@ -1085,12 +1083,12 @@ private theorem preservedNode (s t : MachineState) (p : Nat) (bound : p + 16 ≤
 theorem digit_loop (answer : Tape) (i : Nat) (s : MachineState) (layer leaf ptr p : Nat)
     (tree : Word) (digest : Node) (entry : DigitCursor s layer leaf ptr tree digest 0)
     (hl : layer < 256) (hf : leaf < 256) (align : ptr % 8 = 0)
-    (hp : p ≤ 22) (bound : ptr + 16 * p ≤ 0x2000) :
+    (hp : p ≤ 21) (bound : ptr + 16 * p ≤ 0x2000) :
     let n := roundsBefore digest p
     ∃ k t, k ≤ 34 * p + 13 * n ∧ Trace image answer i s k (k + 129 * n) n n t ∧
       DigitCursor t layer leaf (ptr + 16 * p) tree digest p ∧
       (∀ a : Word, a.toNat < 0x2000 → t.getMem a = s.getMem a) ∧
-      (∀ j : Fin 22, j.val < p →
+      (∀ j : Fin 21, j.val < p →
         endNode t j = endOn answer (i + roundsBefore digest j.val) s layer leaf
           (ptr + 16 * j.val) tree digest j) := by
   induction p with
@@ -1100,7 +1098,7 @@ theorem digit_loop (answer : Tape) (i : Nat) (s : MachineState) (layer leaf ptr 
       exact ⟨0, s, by decide, .empty _ _, entry, fun _ _ => rfl,
         fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
   | succ p ih =>
-      let ix : Fin 22 := ⟨p, by omega⟩
+      let ix : Fin 21 := ⟨p, by omega⟩
       obtain ⟨k, mid, stepBound, path, cursor, original, table⟩ := ih (by omega) (by omega)
       obtain ⟨k', t, hc, seg, next, mem⟩ := digit_trace answer (i + roundsBefore digest p) mid
         layer leaf (ptr + 16 * p) tree digest ix cursor hl hf (by omega) (by omega)

@@ -95,7 +95,7 @@ private theorem single_input (g : BlindCore.Table Address) (site input : Address
   rw [good, packNode_unpackNode]
 
 theorem installed_chain {h sk g hi} (installed : InstalledCircuit h sk g hi)
-    (l leaf : Nat) (hl : l < 256) (hf : leaf < 256) (tree : BitVec 64) (c : Fin 22)
+    (l leaf : Nat) (hl : l < 256) (hf : leaf < 256) (tree : BitVec 64) (c : Fin 21)
     (s : Nat) (hs : s ≤ digitMax c) :
     Extraction.chainNode h sk l leaf tree c s = unpackNode (g (SecBlindGame.chainAt l leaf c.val s tree)) := by
   induction s with
@@ -108,7 +108,7 @@ theorem installed_chain {h sk g hi} (installed : InstalledCircuit h sk g hi)
     · have hp : c.val % 2 = 1 := by omega
       simp [hp]
   | succ s ih =>
-    have hd : digitMax c ≤ 63 := by unfold digitMax; split <;> decide
+    have hd : digitMax c ≤ 127 := by unfold digitMax; split <;> decide
     have hc : c.val < 256 := c.isLt.trans (by decide)
     have ht : s < 65536 := by omega
     let node := Extraction.chainNode h sk l leaf tree c s
@@ -134,7 +134,7 @@ theorem installed_forsSecret {h sk g hi} (installed : InstalledCircuit h sk g hi
 theorem installed_wotsLeaf {h sk g hi} (installed : InstalledCircuit h sk g hi)
     (l leaf : Nat) (hl : l < 256) (hf : leaf < 256) (tree : BitVec 64) :
     wotsLeafPkF h sk l tree leaf = unpackNode (g (SecBlindGame.xmssLeafAt l leaf tree)) := by
-  let ends := fun c : Fin 22 => Extraction.chainNode h sk l leaf tree c (digitMax c)
+  let ends := fun c : Fin 21 => Extraction.chainNode h sk l leaf tree c (digitMax c)
   have decoded := SecBlindGame.decode_wotsCompress l leaf hl hf tree ends
   change loNode (h (reqWotsCompress l leaf tree ends)) = _
   apply installed.node decoded

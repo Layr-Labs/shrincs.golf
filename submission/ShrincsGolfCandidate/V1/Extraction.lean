@@ -125,11 +125,11 @@ theorem qBlock1_words {a b c d e f g h a' b' c' d' e' f' g' h' : BitVec 64}
 
 /-- The canonical node at each step of an addressed WOTS chain. -/
 def chainNode (h : Hash) (sk : SecretKey) (layer leaf : Nat)
-    (tree : BitVec 64) (chain : Fin 22) (step : Nat) : Node :=
+    (tree : BitVec 64) (chain : Fin 21) (step : Nat) : Node :=
   wotsChainF h layer leaf chain.val tree (wotsSecretF h sk layer tree leaf chain) 0 step
 
 theorem chainNode_succ (h : Hash) (sk : SecretKey) (layer leaf : Nat)
-    (tree : BitVec 64) (chain : Fin 22) (step : Nat) :
+    (tree : BitVec 64) (chain : Fin 21) (step : Nat) :
     chainNode h sk layer leaf tree chain (step + 1) =
       loNode (h (reqWotsChain layer leaf chain.val step tree
         (chainNode h sk layer leaf tree chain step))) := by
@@ -141,7 +141,7 @@ theorem chainNode_succ (h : Hash) (sk : SecretKey) (layer leaf : Nat)
 /-- At each step used by the verifier, a query matching the canonical output
     either uses the canonical input or provides a WOTS chain collision. -/
 theorem chain_extract (h : Hash) (sk : SecretKey) (layer leaf : Nat)
-    (tree : BitVec 64) (chain : Fin 22) (step len : Nat) (value : Node)
+    (tree : BitVec 64) (chain : Fin 21) (step len : Nat) (value : Node)
     (endpoint : wotsChainF h layer leaf chain.val tree value step len =
       chainNode h sk layer leaf tree chain (step + len)) :
     value = chainNode h sk layer leaf tree chain step ∨
@@ -185,15 +185,15 @@ theorem input_eq_of_noCollision {α : Type} (h : Hash) (req : α → Query)
   exact clear ⟨ne, eq⟩
 
 private theorem has_chain_query (d : Node) (valid : digitSum d.1 d.2 = TARGET_SUM) :
-    ∃ c : Fin 22, extractDigit d.1 d.2 c < digitMax c := by
+    ∃ c : Fin 21, extractDigit d.1 d.2 c < digitMax c := by
   classical
-  by_cases h : ∃ c : Fin 22, extractDigit d.1 d.2 c < digitMax c
+  by_cases h : ∃ c : Fin 21, extractDigit d.1 d.2 c < digitMax c
   · exact h
-  · have heq : ∀ c : Fin 22, digitMax c - extractDigit d.1 d.2 c = 0 :=
+  · have heq : ∀ c : Fin 21, digitMax c - extractDigit d.1 d.2 c = 0 :=
       fun c => Nat.sub_eq_zero_of_le (Nat.le_of_not_gt (fun hc => h ⟨c, hc⟩))
     have hz := verify_steps_sum d.1 d.2 valid
     simp only [heq, Finset.sum_const_zero] at hz
-    exact False.elim ((by decide : (0 : Nat) ≠ 663) hz)
+    exact False.elim ((by decide : (0 : Nat) ≠ 725) hz)
 
 /-- Each layer has a single canonical WOTS signature for its child, selected by
     the first successful grind at its addressed position. -/
@@ -208,7 +208,7 @@ def layerDigest (h : Hash) (l : Fin 5) (tree : BitVec 64) (leaf : Nat)
   loNode (h (reqWotsGrind l.val leaf ctr.toNat tree child))
 
 def layerEnds (h : Hash) (s : LayerSig) (l : Fin 5) (tree : BitVec 64) (leaf : Nat)
-    (child : Node) (c : Fin 22) : Node :=
+    (child : Node) (c : Fin 21) : Node :=
   let d := layerDigest h l tree leaf s.ctr child
   let i := extractDigit d.1 d.2 c
   wotsChainF h l.val leaf c.val tree (s.wots c) i (digitMax c - i)
@@ -256,8 +256,8 @@ theorem layer_extract (h : Hash) (sk : SecretKey) (s : Sig) (l : Fin 5)
   let tree := curTree >>> 8
   let ls := s.layers l
   let d := layerDigest h l tree leaf ls.ctr child
-  let start (c : Fin 22) := extractDigit d.1 d.2 c
-  let ends (c : Fin 22) := wotsChainF h l.val leaf c.val tree
+  let start (c : Fin 21) := extractDigit d.1 d.2 c
+  let ends (c : Fin 21) := wotsChainF h l.val leaf c.val tree
     (ls.wots c) (start c) (digitMax c - start c)
   change (if digitSum d.1 d.2 = TARGET_SUM then
       some (tree, merkleClimbF (xmssCombineF h l.val tree) leaf
@@ -280,7 +280,7 @@ theorem layer_extract (h : Hash) (sk : SecretKey) (s : Sig) (l : Fin 5)
     exact top
   obtain ⟨hleafPk, hauth⟩ := merkle_extract _ _ _ _ _ _ checks.merkle top'
   have hend := checks.compress hleafPk
-  have hwots (c : Fin 22) : ls.wots c = chainNode h sk l.val leaf tree c (start c) := by
+  have hwots (c : Fin 21) : ls.wots c = chainNode h sk l.val leaf tree c (start c) := by
     have hc : ends c = chainNode h sk l.val leaf tree c (digitMax c) := congrFun hend c
     have hmax := extractDigit_le_max d.1 d.2 c
     have hindex : start c + (digitMax c - start c) = digitMax c := Nat.add_sub_of_le hmax

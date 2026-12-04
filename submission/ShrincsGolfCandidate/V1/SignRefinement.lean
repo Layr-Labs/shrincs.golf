@@ -226,7 +226,7 @@ private def layerCallsF (h : Hash) (sk : SecretKey) (tree : Word) : Nat → Nat 
   | l, rem+1 =>
     match htGrind h sk tree l with
     | none => 65536
-    | some _ => htGrindCount h sk tree l + 342783 + layerCallsF h sk tree (l+1) rem
+    | some _ => htGrindCount h sk tree l + 374783 + layerCallsF h sk tree (l+1) rem
 
 private theorem plan_calls (h : Hash) (sk : SecretKey) (tree : Word) (l rem : Nat) :
     (htPlan h sk tree l rem).1.calls = layerCallsF h sk tree l rem := by
@@ -254,7 +254,7 @@ private theorem blocks_spec (h : Hash) (sk : SecretKey) (msg : Message) :
   let tree := signTree h sk msg
   obtain ⟨_, _, hb⟩ := htPlan_bound h sk tree 0 5
   change 1474556 + (htPlan h sk tree 0 5).1.blocks ≤
-    3194871 + ∑ l : Fin 5, Spec.grindStepsF h l.val (htLeaf tree l.val) (htLayerTree tree l.val) (htChild h sk tree l.val)
+    3354871 + ∑ l : Fin 5, Spec.grindStepsF h l.val (htLeaf tree l.val) (htLayerTree tree l.val) (htChild h sk tree l.val)
   simp only [← htGrindCount_eq, Fin.sum_univ_eq_sum_range] 
   have hh := Nat.add_le_add_left hb 1474556
   rw [← Nat.add_assoc] at hh
@@ -266,9 +266,9 @@ private theorem fullyWritten (h : Hash) (sk : SecretKey) (msg : Message) (s : Ma
     (forsLeaf : ∀ i : Fin 9, MemNode s (144+272*i.val) ((signatureF h sk msg).fors i).skLeaf)
     (forsAuth : ∀ (i : Fin 9) (j : Fin 16), MemNode s (144+272*i.val+16+16*j.val) (((signatureF h sk msg).fors i).auth j))
     (ht : HtSaved h sk (signTree h sk msg) 5 s) :
-    readBuffer s 128 4874 = Spec.encodeSig (signatureF h sk msg) := by
+    readBuffer s 128 4794 = Spec.encodeSig (signatureF h sk msg) := by
   let sig := signatureF h sk msg
-  have hn (i : Fin 304) : MemNode s (128+16*i.val) (Spec.sigNode sig i) := by
+  have hn (i : Fin 299) : MemNode s (128+16*i.val) (Spec.sigNode sig i) := by
     unfold Spec.sigNode
     split
     · rename_i hz
@@ -293,21 +293,21 @@ private theorem fullyWritten (h : Hash) (sk : SecretKey) (msg : Message) (s : Ma
       · rename_i hf
         dsimp only
         have hi := i.isLt
-        let k : Fin 5 := ⟨(i.val-154)/30, by omega⟩
+        let k : Fin 5 := ⟨(i.val-154)/29, by omega⟩
         split
         · rename_i hw
-          let j : Fin 22 := ⟨(i.val-154)%30, hw⟩
-          have he : 128+16*i.val = 2592+480*k.val+16*j.val := by dsimp [k,j]; omega
+          let j : Fin 21 := ⟨(i.val-154)%29, hw⟩
+          have he : 128+16*i.val = 2592+464*k.val+16*j.val := by dsimp [k,j]; omega
           rw [he]
           exact ht.wots k k.isLt j
         · rename_i hw
-          let j : Fin 8 := ⟨(i.val-154)%30-22, by omega⟩
-          have he : 128+16*i.val = 2592+480*k.val+352+16*j.val := by dsimp [k,j]; omega
+          let j : Fin 8 := ⟨(i.val-154)%29-21, by omega⟩
+          have he : 128+16*i.val = 2592+464*k.val+336+16*j.val := by dsimp [k,j]; omega
           rw [he]
           exact ht.auth k k.isLt j
   apply readSignature s sig
   · intro j
-    let i : Fin 304 := ⟨j.val/2, by have := j.isLt; omega⟩
+    let i : Fin 299 := ⟨j.val/2, by have := j.isLt; omega⟩
     unfold Spec.sigWord
     split
     · rename_i hodd
@@ -324,8 +324,8 @@ private theorem fullyWritten (h : Hash) (sk : SecretKey) (msg : Message) (s : Ma
 private def signMachine (sk : SecretKey) (msg : Message) : OracleComp HashSpec Execution :=
   execute Images.signImage CYCLE_LIMIT (initialState Images.submission .sign (sk, msg))
 
-private def signResult (e : Execution) : RunResult (Bytes 4874) :=
-  ⟨if e.exit = .success then some (readBuffer e.state 128 4874) else none, e.cycles, e.compressions⟩
+private def signResult (e : Execution) : RunResult (Bytes 4794) :=
+  ⟨if e.exit = .success then some (readBuffer e.state 128 4794) else none, e.cycles, e.compressions⟩
 
 private theorem signRun_eval (h : Hash) (sk : SecretKey) (msg : Message) :
     evalWithAnswerFn h (Images.submission.run .sign (sk, msg)) =
@@ -362,8 +362,8 @@ private theorem signComplete (h : Hash) (sk : SecretKey) (msg : Message) :
   let c := ((⟨45, 303, 2, 2⟩ : Cost).add cf).add ch
   have seg : Segment h s t c := (entry.trans hf).trans hh
   have hbound := htPlan_bound h sk tree 0 5
-  change plan.1.steps ≤ 15000000*5 ∧ plan.1.cycles ≤ 71000000*5 ∧ _ at hbound
-  have hcost : c.Fits (45+36000126+15000000*5) (303+234000515+71000000*5)
+  change plan.1.steps ≤ 22000000*5 ∧ plan.1.cycles ≤ 126000000*5 ∧ _ at hbound
+  have hcost : c.Fits (45+36000126+22000000*5) (303+234000515+126000000*5)
       (1474556+plan.1.blocks) (1474554+plan.1.calls) := by
     obtain ⟨hc₁, hc₂, hc₃, hc₄⟩ := hcf
     obtain ⟨hh₁, hh₂, hh₃, hh₄⟩ := hch
@@ -415,7 +415,7 @@ private theorem signComplete (h : Hash) (sk : SecretKey) (msg : Message) :
       (signResult (evalWithAnswerFn h p)).cycles < _
     rw [heval, hcall, ← hspec]
     refine ⟨?_, hmcomp, hmcalls, hmcyc⟩
-    change some (readBuffer t 128 4874) = some (Spec.encodeSig (signatureF h sk msg))
+    change some (readBuffer t 128 4794) = some (Spec.encodeSig (signatureF h sk msg))
     rw [hsig]
 
 theorem sign_output (h : Hash) (sk : SecretKey) (msg : Message) :

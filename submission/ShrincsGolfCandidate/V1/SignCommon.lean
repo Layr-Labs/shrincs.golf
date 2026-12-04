@@ -233,24 +233,24 @@ theorem readBuffer_extract_word (s : MachineState) (a n i : Nat)
 
 /-- Connect the signature wire format to word-sized and halfword-sized buffer reads. -/
 theorem readSignature (s : MachineState) (sig : Spec.Sig)
-    (hw : ∀ i : Fin 608, MemWord s (128 + 8 * i.val) (Spec.sigWord sig i))
-    (hc : ∀ l : Fin 5, readBuffer s (4992 + 2 * l.val) 2 = (sig.layers l).ctr) :
-    readBuffer s 128 4874 = Spec.encodeSig sig := by
-  refine wordCounter_ext (p := 608) (q := 5) (by decide) ?_ ?_
+    (hw : ∀ i : Fin 598, MemWord s (128 + 8 * i.val) (Spec.sigWord sig i))
+    (hc : ∀ l : Fin 5, readBuffer s (4912 + 2 * l.val) 2 = (sig.layers l).ctr) :
+    readBuffer s 128 4794 = Spec.encodeSig sig := by
+  refine wordCounter_ext (p := 598) (q := 5) (by decide) ?_ ?_
   · intro j hj
-    let j' : Fin 608 := ⟨j, hj⟩
-    have hbound : 8 * j + 8 ≤ 4874 := by omega
+    let j' : Fin 598 := ⟨j, hj⟩
+    have hbound : 8 * j + 8 ≤ 4794 := by omega
     have ha : (128 + 8 * j) % 8 = 0 := by omega
     have hb : 128 + 8 * j + 8 ≤ 2 ^ 64 := by omega
-    rw [readBuffer_extract_word s 128 4874 j hbound, readBuffer_word s _ ha hb]
+    rw [readBuffer_extract_word s 128 4794 j hbound, readBuffer_word s _ ha hb]
     have h := hw j'
     have h' := Spec.extract_encodeSig_word sig j'
     exact h.trans h'.symm
   · intro l hl
     let l' : Fin 5 := ⟨l, hl⟩
-    have hbound : 4864 + 2 * l + 2 ≤ 4874 := by omega
-    have ha : 128 + (4864 + 2 * l) = 4992 + 2 * l := by omega
-    rw [readBuffer_extract s 128 4874 (4864 + 2 * l) 2 hbound, ha]
+    have hbound : 4784 + 2 * l + 2 ≤ 4794 := by omega
+    have ha : 128 + (4784 + 2 * l) = 4912 + 2 * l := by omega
+    rw [readBuffer_extract s 128 4794 (4784 + 2 * l) 2 hbound, ha]
     exact (hc l').trans (Spec.extract_encodeSig_ctr sig l').symm
 
 theorem hashInput_one {s : MachineState} {a : Nat}

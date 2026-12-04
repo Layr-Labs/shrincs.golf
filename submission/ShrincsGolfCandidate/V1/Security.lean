@@ -23,13 +23,13 @@ def V1OutputRefines : Prop :=
     if Spec.v1VerifyStructF h msg pk (Spec.decodeSig sig) then some () else none)
 
 def V1CallsLowerBound : Prop :=
-  (∀ h sk, 342783 ≤ Spec.hashCalls h (Images.submission.run .keygen sk)) ∧
+  (∀ h sk, 374783 ≤ Spec.hashCalls h (Images.submission.run .keygen sk)) ∧
   (∀ h sk msg, Spec.signCallsF h sk msg ≤ Spec.hashCalls h (Images.submission.run .sign (sk, msg))) ∧
   (∀ h msg pk sig, Spec.verifyCallsF h msg (Spec.decodeSig sig) ≤ Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)))
 
 /-- The fixed-oracle V1 functions, with the costs used by the reduction. -/
 def entries (h : Hash) : SecTransfer.Entries Images.submission.sizes
-  | .keygen, sk => (some (Spec.v1KeygenF h sk), 342783)
+  | .keygen, sk => (some (Spec.v1KeygenF h sk), 374783)
   | .sign, (sk, msg) => ((Spec.v1SignStructF h sk msg).map Spec.encodeSig,
       Spec.signCallsF h sk msg)
   | .verify, (msg, pk, sig) =>
@@ -115,7 +115,7 @@ theorem planted_experiment_dom (href : V1OutputRefines) (hcalls : V1CallsLowerBo
 
 /-- A call budget below the key-generation charge leaves no winning runs. -/
 theorem security_below_keygen (href : V1OutputRefines) (hcalls : V1CallsLowerBound)
-    (a : Adversary Images.submission.sizes) (Q : Nat) (small : Q < 342783) :
+    (a : Adversary Images.submission.sizes) (Q : Nat) (small : Q < 374783) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | Images.submission.securityExperiment a] = 0 := by
   apply le_antisymm _ zero_le
   refine (experiment_dom href hcalls a ∅ Q).trans ?_
@@ -123,11 +123,11 @@ theorem security_below_keygen (href : V1OutputRefines) (hcalls : V1CallsLowerBou
   refine (expectedValue_mono _ (fun g => le_of_eq (probEvent_eq_zero_iff.mpr ?_))).trans_eq
     (SecCoverage.mean_const _ _)
   intro r hr hrWin
-  exact (not_le_of_gt small) ((SecTransfer.specGame_keygen_cost _ _ a 342783 (fun _ => le_rfl) r hr).trans hrWin.2)
+  exact (not_le_of_gt small) ((SecTransfer.specGame_keygen_cost _ _ a 374783 (fun _ => le_rfl) r hr).trans hrWin.2)
 
 /-- The measured ideal verification entry can be run as the explicit public
     verifier trace, with the same result and number of hash calls. -/
-theorem ideal_verify_run (h : Hash) (msg : Message) (pk : PublicKey) (wire : Bytes 4874) (used : Nat) :
+theorem ideal_verify_run (h : Hash) (msg : Message) (pk : PublicKey) (wire : Bytes 4794) (used : Nat) :
     (SecTransfer.fixedRun h (liftM (SecBlindGame.verifyOracle msg pk (Spec.decodeSig wire)))).run used =
       pure ((entries h .verify (msg, pk, wire)).1.isSome,
         used + (entries h .verify (msg, pk, wire)).2) := by
@@ -138,7 +138,7 @@ theorem ideal_verify_run (h : Hash) (msg : Message) (pk : PublicKey) (wire : Byt
 
 /-- If the extracted structured signature is the signer's result, its wire
     representation is exactly the one returned by signing. -/
-theorem signing_wire (h : Hash) (sk : SecretKey) (msg : Message) (sig : Bytes 4874)
+theorem signing_wire (h : Hash) (sk : SecretKey) (msg : Message) (sig : Bytes 4794)
     (hs : Spec.v1SignStructF h sk msg = some (Spec.decodeSig sig)) :
     (Spec.v1SignStructF h sk msg).map Spec.encodeSig = some sig := by
   rw [hs, Option.map_some, SecCodec.encodeSig_decodeSig]
@@ -286,7 +286,7 @@ structure VerificationChecks (h : Hash) (sk : SecretKey) (msg : Message) (sig : 
 /-- Without a local binding failure, a fresh accepted signature must use
     exposed FORS leaves if its digest query was never programmed by signing. -/
 theorem terminal_coverage (h : Hash) (sk : SecretKey) (msg : Message)
-    (wire : Bytes 4874) (log : SigningLog Images.submission.sizes)
+    (wire : Bytes 4794) (log : SigningLog Images.submission.sizes)
     (exposed : BitVec 64 → Fin 9 → Nat → Prop)
     (accepted : Spec.v1VerifyStructF h msg (Spec.v1KeygenF h sk) (Spec.decodeSig wire) = true)
     (fresh : ¬ log.Contains msg wire)
@@ -578,7 +578,7 @@ end AdvanceMonitor
 /-- A fresh accepted signature on a clear path is covered by the signing tape
     if each of its exposed FORS leaves comes from a row already on that tape. -/
 theorem terminal_tape_coverage (h : Hash) (sk : SecretKey) (msg : Message)
-    (wire : Bytes 4874) (log : SigningLog Images.submission.sizes) (history : List (BitVec 256))
+    (wire : Bytes 4794) (log : SigningLog Images.submission.sizes) (history : List (BitVec 256))
     (accepted : Spec.v1VerifyStructF h msg (Spec.v1KeygenF h sk) (Spec.decodeSig wire) = true)
     (fresh : ¬ log.Contains msg wire)
     (checks : VerificationChecks h sk msg (Spec.decodeSig wire))
@@ -601,7 +601,7 @@ theorem terminal_tape_coverage (h : Hash) (sk : SecretKey) (msg : Message)
     lack a covered combination of exposed FORS leaves. Both cases exclude a
     fresh accepted signature when the binding checks hold. -/
 theorem terminal_clear (h : Hash) (sk : SecretKey) (msg : Message)
-    (wire : Bytes 4874) (log : SigningLog Images.submission.sizes)
+    (wire : Bytes 4794) (log : SigningLog Images.submission.sizes)
     (state : SecAdvance.State) (history : List (BitVec 256))
     (accepted : Spec.v1VerifyStructF h msg (Spec.v1KeygenF h sk) (Spec.decodeSig wire) = true)
     (fresh : ¬ log.Contains msg wire) (checks : VerificationChecks h sk msg (Spec.decodeSig wire))
@@ -709,19 +709,19 @@ def signingCharges (grind : Fin 5 → Option (BitVec 16 × Node)) : Nat :=
     | none => 65536
   match grind 0 with
   | none => 65536
-  | some _ => steps 0 + 342783 +
+  | some _ => steps 0 + 374783 +
   match grind 1 with
   | none => 65536
-  | some _ => steps 1 + 342783 +
+  | some _ => steps 1 + 374783 +
   match grind 2 with
   | none => 65536
-  | some _ => steps 2 + 342783 +
+  | some _ => steps 2 + 374783 +
   match grind 3 with
   | none => 65536
-  | some _ => steps 3 + 342783 +
+  | some _ => steps 3 + 374783 +
   match grind 4 with
   | none => 65536
-  | some _ => steps 4 + 342783
+  | some _ => steps 4 + 374783
 
 def signingGrindResult (params : BlindParameters) (tree : BitVec 64) (l : Fin 5) :
     Option (BitVec 16 × Node) :=
@@ -732,7 +732,7 @@ def signingCost (params : BlindParameters) (tree : BitVec 64) : Nat :=
   signingCharges (signingGrindResult params tree)
 
 noncomputable def blindReply (params : BlindParameters) (row : SecAdvance.Row) :
-    OracleComp SecBlindGame.ReceiptSpec (Option (Bytes 4874)) := by
+    OracleComp SecBlindGame.ReceiptSpec (Option (Bytes 4794)) := by
   classical
   let tree := (Spec.parseDigest row.2).1
   exact if ∀ l, grindSuccess (signingGrind params tree l) then
@@ -907,7 +907,7 @@ theorem fixed_sign_entry (base : Hash) (sk : SecretKey) (msg : Message)
 
 noncomputable def finishSign (params : BlindParameters) (msg : Message)
     (row : SecAdvance.Row) (s : BlindState) :
-    BlindProgram (Option (Option (Bytes 4874)) × BlindState) := do
+    BlindProgram (Option (Option (Bytes 4794)) × BlindState) := do
   let cost := 1474554 + signingCost params (Spec.parseDigest row.2).1
   if cost > s.remaining then return (none, s)
   let (sig, state) ← disclose (blindReply params row) {s with remaining := s.remaining - cost}
@@ -964,7 +964,7 @@ theorem finishSign_fixed (h residual : Hash) (sk : SecretKey) (msg : Message)
   rw [effect, pure_bind, result, simulateQ_pure, StateT.run_pure, charged]
 
 noncomputable def blindSign (params : BlindParameters) (msg : Message) (s : BlindState) :
-    BlindProgram (Option (Option (Bytes 4874)) × BlindState) := by
+    BlindProgram (Option (Option (Bytes 4794)) × BlindState) := by
   classical
   exact if s.log.length ≥ LIFETIME then pure (none, s) else do
     let (row, digests, tape) ← coins (SecAdvance.signFrom s.digests msg s.tape)
@@ -986,7 +986,7 @@ noncomputable def blindRun {α : Type} (params : BlindParameters)
     match x with | none => pure (none, s') | some v => rec v s') p
 
 def initialBlind (tape : List SecAdvance.Row) (Q : Nat) : BlindState :=
-  {tape, remaining := Q - 342783}
+  {tape, remaining := Q - 374783}
 
 attribute [local irreducible] initialBlind
 
@@ -998,7 +998,7 @@ noncomputable def blindExperiment (a : V1Adversary) (params : BlindParameters)
   classical
   exact do
     let start := initialBlind tape Q
-    if Q < 342783 then return (false, start)
+    if Q < 374783 then return (false, start)
     let (pk, s) ← disclose SecBlindGame.keygenReceipt start
     let (final, s) ← blindRun params (a pk) s
     let some (some f) := final | return (false, s)
@@ -1068,7 +1068,7 @@ theorem blindHash_coverage_charge (g : BlindCore.Table Address) (params : BlindP
       simp [clear]
 
 theorem blindSign_tally (params : BlindParameters) (msg : Message) (s : BlindState)
-    (out : Option (Option (Bytes 4874)) × BlindState) (run : out ∈ support (blindSign params msg s)) :
+    (out : Option (Option (Bytes 4794)) × BlindState) (run : out ∈ support (blindSign params msg s)) :
     tally out.2 ≤ tally s := by
   classical
   by_cases lifetime : s.log.length ≥ LIFETIME
@@ -1137,11 +1137,11 @@ theorem blindRun_tally {α : Type} (params : BlindParameters)
     final verification and runs that are cut off. -/
 theorem blindExperiment_public_budget (a : V1Adversary) (params : BlindParameters) (tape : List SecAdvance.Row)
     (Q : Nat) (out : Bool × BlindState) (run : out ∈ support (blindExperiment a params tape Q)) :
-    out.2.trace.length ≤ Q - 342783 := by
+    out.2.trace.length ≤ Q - 374783 := by
   let start := initialBlind tape Q
-  have hstart : tally start ≤ Q - 342783 := by
+  have hstart : tally start ≤ Q - 374783 := by
     simp only [start, initialBlind, tally, List.length_nil, zero_add, le_refl]
-  by_cases small : Q < 342783
+  by_cases small : Q < 374783
   · simp only [blindExperiment, small, if_true, mem_support_pure_iff] at run
     subst out
     simp only [initialBlind, List.length_nil, Nat.zero_le]
@@ -1165,7 +1165,7 @@ theorem blindExperiment_public_budget (a : V1Adversary) (params : BlindParameter
 theorem blindExperiment_trace (a : V1Adversary) (params : BlindParameters) (tape : List SecAdvance.Row)
     (Q : Nat) (out : Bool × BlindState) (run : out ∈ support (blindExperiment a params tape Q)) :
     out.2.trace.length ≤ Q :=
-  (blindExperiment_public_budget a params tape Q out run).trans (Nat.sub_le Q 342783)
+  (blindExperiment_public_budget a params tape Q out run).trans (Nat.sub_le Q 374783)
 
 private noncomputable def coverageFee (params : BlindParameters) (s : BlindState) : ENNReal :=
   (s.trace.map (SecCoverage.rate params.history)).sum
@@ -1216,7 +1216,7 @@ private theorem disclose_unchanged {α : Type} (p : OracleComp SecBlindGame.Rece
   exact ⟨rfl, rfl⟩
 
 private theorem sign_unchanged (params : BlindParameters) (msg : Message) (s : BlindState)
-    (z : Option (Option (Bytes 4874)) × BlindState) (hz : z ∈ support (blindSign params msg s)) :
+    (z : Option (Option (Bytes 4794)) × BlindState) (hz : z ∈ support (blindSign params msg s)) :
     z.2.trace = s.trace ∧ z.2.covered = s.covered := by
   classical
   by_cases lifetime : s.log.length ≥ LIFETIME
@@ -1300,7 +1300,7 @@ theorem blindExperiment_coverage (g : BlindCore.Table Address) (a : V1Adversary)
   have hfee : coverageFee params s = 0 := by simp [s, initialBlind, coverageFee]
   suffices covers : CoverageRun g params s (blindExperiment a params tape Q) by
     simpa only [hs, Bool.false_eq_true, not_false_eq_true, hfee, add_zero] using covers.bound (by simp [hs])
-  by_cases hQ : Q < 342783
+  by_cases hQ : Q < 374783
   · simpa only [CoverageRun, blindExperiment, hQ, if_true, simulateQ_pure] using
       SecReuseRisk.CoverageCharge.pure false s (coverageFee params) (fun s => s.covered = true)
   · unfold CoverageRun
@@ -1442,7 +1442,7 @@ private theorem blindExperiment_fresh (a : V1Adversary) (params : BlindParameter
   apply tracks_mono _ RememberState _ ∅ (fun _ _ _ => True.intro)
   let start := initialBlind tape Q
   have empty : Remembers ∅ start.circuit.cache := fun _ _ => rfl
-  by_cases small : Q < 342783
+  by_cases small : Q < 374783
   · simp only [blindExperiment, small, if_true]
     exact runTracks_pure _ start ∅ empty
   · simp only [blindExperiment, small, if_false]
@@ -1591,7 +1591,7 @@ theorem blindExperiment_digest_cache (g : BlindCore.Table Address) (a : V1Advers
   have init : ClearDigestCache params start := fun _ => by
     simpa only [start, initialBlind] using SecCoverage.initial_goodCache params.history
   suffices ClearDigestCache params z.2 from this clear
-  by_cases small : Q < 342783
+  by_cases small : Q < 374783
   · simp only [blindExperiment, small, if_true, simulateQ_pure, mem_support_pure_iff] at hz
     subst z
     exact init
@@ -1779,7 +1779,7 @@ def monitoredTrace (z : MonitoredOutput) : List Query := z.1.1.2.trace
 
 theorem blindLaw_trace (a : V1Adversary) (Q : Nat) (tape : List SecAdvance.Row)
     (z : MonitoredOutput) (hz : z ∈ support (blindLaw a Q tape)) :
-    (monitoredTrace z).length ≤ Q - 342783 := by
+    (monitoredTrace z).length ≤ Q - 374783 := by
   rw [blindLaw, mem_support_bind_iff] at hz
   obtain ⟨out, hout, hkey⟩ := hz
   rw [support_map] at hkey
@@ -1991,7 +1991,7 @@ private theorem sign_binding (g : BlindCore.Table Address) (params : BlindParame
   classical
   by_cases lifetime : s.log.length ≥ LIFETIME
   · simpa only [blindSign, lifetime, if_true] using
-      binding_pure g s (none : Option (Option (Bytes 4874)))
+      binding_pure g s (none : Option (Option (Bytes 4794)))
   simp only [blindSign, lifetime, if_false]
   let next (x : SecAdvance.Row × SecAdvance.State × List SecAdvance.Row) : BlindState :=
     {s with digests := x.2.1, tape := x.2.2, advanced := s.advanced ||
@@ -2056,7 +2056,7 @@ private theorem experiment_binding (g : BlindCore.Table Address) (a : V1Adversar
     BindingRun g (initialBlind tape Q) (blindExperiment a params tape Q) := by
   classical
   let s := initialBlind tape Q
-  by_cases hQ : Q < 342783
+  by_cases hQ : Q < 374783
   · simpa only [blindExperiment, hQ, if_true] using binding_pure g s false
   · simp only [blindExperiment, hQ, if_false]
     apply binding_bind g s _ _ (disclose_binding g SecBlindGame.keygenReceipt s)
@@ -2282,7 +2282,7 @@ private noncomputable def advanceExperiment (g : BlindCore.Table Address) (a : V
   classical
   exact do
     let start := eraseAdvance (initialBlind [] Q)
-    if Q < 342783 then return (false, start)
+    if Q < 374783 then return (false, start)
     let (pk, s) ← advanceCoins (simulateQ (BlindCore.answer g) (disclose SecBlindGame.keygenReceipt start))
     let (final, s) ← advanceRun g params (a pk) s
     let some (some f) := final | return (false, s)
@@ -2300,7 +2300,7 @@ private theorem advance_experiment_agrees (g : BlindCore.Table Address) (a : V1A
   classical
   have zeroTape : eraseAdvance (initialBlind [] Q) = eraseAdvance (initialBlind tape Q) := by
     simp only [initialBlind, eraseAdvance]
-  by_cases small : Q < 342783
+  by_cases small : Q < 374783
   · simp only [advanceExperiment, blindExperiment, small, if_true, simulateQ_pure, StateT.run_pure,
       map_pure, advancePack, zeroTape]
   · simp only [advanceExperiment, blindExperiment, small, if_false, zeroTape, simulateQ_bind,
@@ -2477,10 +2477,10 @@ private theorem bounded_tape_charge {α : Type} (n : Nat)
 
 /-- Sum the four charges on a single adaptive trace. The work already paid
     for key generation covers the probability of irregular signing tapes. -/
-theorem adaptive_tape_risk {α : Type} (n Q : Nat) (hn : n ≤ LIFETIME) (start : 342783 ≤ Q)
+theorem adaptive_tape_risk {α : Type} (n Q : Nat) (hn : n ≤ LIFETIME) (start : 374783 ≤ Q)
     (run : List SecAdvance.Row → ProbComp α) (qs : α → List Query)
     (key advance binding : List SecAdvance.Row × α → Prop) (reuse : α → Prop)
-    (bounded : ∀ z ∈ support (withSigningTape n run), (qs z.2).length ≤ Q - 342783)
+    (bounded : ∀ z ∈ support (withSigningTape n run), (qs z.2).length ≤ Q - 374783)
     (hk : Pr[key | withSigningTape n run] ≤
       expectedValue (withSigningTape n run) (fun z => ((qs z.2).map keyRate).sum))
     (ha : Pr[advance | withSigningTape n run] ≤
@@ -2496,8 +2496,8 @@ theorem adaptive_tape_risk {α : Type} (n Q : Nat) (hn : n ≤ LIFETIME) (start 
   let regularReuse (z : List SecAdvance.Row × α) := reuse z.2 ∧ SecReuseRisk.Regular (SecCoverage.history z.1)
   let regularBad (z : List SecAdvance.Row × α) := ((key z ∨ advance z) ∨ regularReuse z) ∨ binding z
   let irregular (z : List SecAdvance.Row × α) := ¬ SecReuseRisk.Regular (SecCoverage.history z.1)
-  have regs : Pr[regularBad | law] ≤ ((Q - 342783 : Nat) : ENNReal) / 2 ^ SECURITY_BITS :=
-    trace_risk_bound_with_reuse law (fun z => qs z.2) (Q - 342783) bounded
+  have regs : Pr[regularBad | law] ≤ ((Q - 374783 : Nat) : ENNReal) / 2 ^ SECURITY_BITS :=
+    trace_risk_bound_with_reuse law (fun z => qs z.2) (Q - 374783) bounded
       key advance regularReuse binding reuseCap (fun _ => le_rfl) hk ha
       (bounded_tape_charge n run qs reuse hr) hb
   have badTape :
@@ -2510,10 +2510,10 @@ theorem adaptive_tape_risk {α : Type} (n Q : Nat) (hn : n ≤ LIFETIME) (start 
     funext t
     rw [probEvent_map]
     by_cases h : SecReuseRisk.Regular (SecCoverage.history t) <;> simp [Function.comp_def, irregular, h]
-  have cost : ((2 : ENNReal) ^ (118 : Nat))⁻¹ ≤ (342783 : ENNReal) / 2 ^ SECURITY_BITS := by
+  have cost : ((2 : ENNReal) ^ (118 : Nat))⁻¹ ≤ (374783 : ENNReal) / 2 ^ SECURITY_BITS := by
     have h : (2 : ENNReal) ^ SECURITY_BITS = 2 ^ 9 * 2 ^ 118 := by rw [← pow_add]; rfl
     rw [h, div_eq_mul_inv, ENNReal.mul_inv (Or.inl (by positivity)) (Or.inr (by positivity)), ← mul_assoc]
-    suffices coef : (1 : ENNReal) ≤ 342783 * ((2 : ENNReal) ^ (9 : Nat))⁻¹ by
+    suffices coef : (1 : ENNReal) ≤ 374783 * ((2 : ENNReal) ^ (9 : Nat))⁻¹ by
       simpa only [one_mul] using mul_le_mul' coef (le_rfl : ((2 : ENNReal) ^ (118 : Nat))⁻¹ ≤ _)
     calc
       (1 : ENNReal) = ((2 : ENNReal) ^ (9 : Nat)) * ((2 : ENNReal) ^ (9 : Nat))⁻¹ :=
@@ -2527,13 +2527,13 @@ theorem adaptive_tape_risk {α : Type} (n Q : Nat) (hn : n ≤ LIFETIME) (start 
   calc
     _ ≤ Pr[fun z => regularBad z ∨ irregular z | law] := probEvent_mono (fun z _ => mono z)
     _ ≤ Pr[regularBad | law] + Pr[irregular | law] := probEvent_or_le _ _ _
-    _ ≤ ((Q - 342783 : Nat) : ENNReal) / 2 ^ SECURITY_BITS +
-        (342783 : ENNReal) / 2 ^ SECURITY_BITS := by
+    _ ≤ ((Q - 374783 : Nat) : ENNReal) / 2 ^ SECURITY_BITS +
+        (374783 : ENNReal) / 2 ^ SECURITY_BITS := by
       rw [badTape]
       exact add_le_add regs ((SecReuseRisk.irregular_tape n hn).trans cost)
     _ = _ := by
       simp only [div_eq_mul_inv, ← add_mul]
-      have h : ((Q - 342783 : Nat) : ENNReal) + 342783 = (Q : ENNReal) := by
+      have h : ((Q - 374783 : Nat) : ENNReal) + 374783 = (Q : ENNReal) := by
         exact_mod_cast Nat.sub_add_cancel start
       rw [h]
 
@@ -2639,10 +2639,10 @@ def blindBad (z : List SecAdvance.Row × MonitoredOutput) : Prop :=
 
 set_option maxRecDepth 8192 in
 /-- All four risk allowances use the trace of the same adaptive blind execution. -/
-theorem blindLaw_risk (a : V1Adversary) (Q : Nat) (start : 342783 ≤ Q) :
+theorem blindLaw_risk (a : V1Adversary) (Q : Nat) (start : 374783 ≤ Q) :
     Pr[blindBad | withSigningTape LIFETIME (blindLaw a Q)] ≤ (Q : ENNReal) / 2 ^ SECURITY_BITS := by
   have traces (z) (hz : z ∈ support (withSigningTape LIFETIME (blindLaw a Q))) :
-      (monitoredTrace z.2).length ≤ Q - 342783 := by
+      (monitoredTrace z.2).length ≤ Q - 374783 := by
     rw [withSigningTape, mem_support_bind_iff] at hz
     obtain ⟨tape, _, ht⟩ := hz
     rw [support_map] at ht
@@ -2676,7 +2676,7 @@ set_option maxRecDepth 8192
 /-- A clear verifier trace exposes the precise FORS and WOTS inputs required
     by extraction. A covered digest already installed by signing can only
     reproduce the logged signature. -/
-theorem terminal_clear_of_reads (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 4874)
+theorem terminal_clear_of_reads (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 4794)
     (log : SigningLog Images.submission.sizes) (digests : SecAdvance.State) (history : List (BitVec 256))
     (low high : BlindCore.Table Address) (grindTable : Address → BlindCore.GrindPrefix)
     (seen : BlindCore.Record Address) (trace : List Query)
@@ -2699,7 +2699,7 @@ theorem terminal_clear_of_reads (h : Hash) (sk : SecretKey) (msg : Message) (wir
     (forsExposed : ∀ tree (k : Fin 9) i, i < 65536 →
       seen (SecBlindGame.forsSecretAt k.val i tree) ≠ none →
       ∃ d ∈ history, (parseDigest d).1 = tree ∧ (parseDigest d).2 k = i)
-    (wotsExposed : ∀ (tree : BitVec 64) (l : Fin 5) (c : Fin 22) i, i < digitMax c →
+    (wotsExposed : ∀ (tree : BitVec 64) (l : Fin 5) (c : Fin 21) i, i < digitMax c →
       seen (SecBlindGame.chainAt l.val (leafAt tree l.val) c.val i (treeAt tree (l.val + 1))) ≠ none →
       ∃ g, grindCtrF h l.val (leafAt tree l.val) (treeAt tree (l.val + 1)) (childAt h sk tree l.val) = some g ∧
         extractDigit g.2.1 g.2.2 c ≤ i) : False := by
@@ -2754,13 +2754,13 @@ set_option maxRecDepth 8192 in
 /-- The measured security bound follows from a transfer of the planted
     experiment's wins to the monitored events. -/
 theorem security_of_planted_transfer (href : V1OutputRefines) (hcalls : V1CallsLowerBound)
-    (transfer : ∀ (a : V1Adversary) (Q : Nat), 342783 ≤ Q →
+    (transfer : ∀ (a : V1Adversary) (Q : Nat), 374783 ≤ Q →
       Pr[fun r => r.1 = true ∧ r.2 ≤ Q | plantedExperiment a] ≤
         Pr[blindBad | withSigningTape LIFETIME (blindLaw a Q)]) :
     Images.submission.Security := by
   intro a Q _
   change Pr[fun r => r.1 = true ∧ r.2 ≤ Q | Images.submission.securityExperiment a] ≤ _
-  by_cases enough : 342783 ≤ Q
+  by_cases enough : 374783 ≤ Q
   · exact (planted_experiment_dom href hcalls a Q).trans
       ((transfer a Q enough).trans (blindLaw_risk a Q enough))
   · rw [security_below_keygen href hcalls a Q (Nat.lt_of_not_ge enough)]

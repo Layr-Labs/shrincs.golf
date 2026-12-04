@@ -474,12 +474,12 @@ theorem fors_checks {h : Hash} {sk : SecretKey} {low high : BlindCore.Table Addr
 
 open Digits
 
-private theorem max_digit_le (c : Fin 22) : digitMax c ≤ 63 := by
+private theorem max_digit_le (c : Fin 21) : digitMax c ≤ 127 := by
   unfold digitMax
   split <;> decide
 
 private theorem chain_frame (l leaf : Nat) (hl : l < 256) (hb : leaf < 256)
-    (c : Fin 22) (j : Nat) (hj : j ≤ digitMax c) (tree : BitVec 64) (x : Node) :
+    (c : Fin 21) (j : Nat) (hj : j ≤ digitMax c) (tree : BitVec 64) (x : Node) :
     SecBlindGame.decodeFrame (reqWotsChain l leaf c.val j tree x) = some
       ⟨SecBlindGame.wotsAt l leaf c.val j tree,
         [(SecBlindGame.chainAt l leaf c.val j tree, packNode x)]⟩ :=
@@ -488,7 +488,7 @@ private theorem chain_frame (l leaf : Nat) (hl : l < 256) (hb : leaf < 256)
 
 private theorem chain_input {h : Hash} {sk : SecretKey} {low high : BlindCore.Table Address}
     (installed : SecFinalTransfer.InstalledCircuit h sk low high)
-    (l leaf : Nat) (hl : l < 256) (hb : leaf < 256) (c : Fin 22) (j : Nat)
+    (l leaf : Nat) (hl : l < 256) (hb : leaf < 256) (c : Fin 21) (j : Nat)
     (hj : j ≤ digitMax c) (tree : BitVec 64) :
     (Frame.mk (SecBlindGame.wotsAt l leaf c.val j tree)
       [(SecBlindGame.chainAt l leaf c.val j tree, packNode (chainNode h sk l leaf tree c j))]).Matches low := by
@@ -515,11 +515,11 @@ theorem layer_checks {h : Hash} {sk : SecretKey} {low high : BlindCore.Table Add
     LayerChecks h sk s l tree leaf child honestChild := by
   have hl : l.val < 256 := l.isLt.trans (by decide)
   let ends := layerEnds h s l tree leaf child
-  let canonical (c : Fin 22) := chainNode h sk l.val leaf tree c (digitMax c)
+  let canonical (c : Fin 21) := chainNode h sk l.val leaf tree c (digitMax c)
   let q := reqWotsCompress l.val leaf tree ends
   let d := layerDigest h l tree leaf s.ctr child
-  let step (c : Fin 22) := extractDigit d.1 d.2 c
-  have chain_read (c : Fin 22) (offset : Nat) (bound : offset < digitMax c - step c) :
+  let step (c : Fin 21) := extractDigit d.1 d.2 c
+  have chain_read (c : Fin 21) (offset : Nat) (bound : offset < digitMax c - step c) :
       reqWotsChain l.val leaf c.val (step c + offset) tree
         (wotsChainF h l.val leaf c.val tree (s.wots c) (step c) offset) ∈ trace := by
     apply queried
@@ -545,8 +545,8 @@ theorem layer_checks {h : Hash} {sk : SecretKey} {low high : BlindCore.Table Add
         if_false, show dep + 1 = 1 ↔ dep = 0 by omega, Nat.add_sub_cancel] using frames dep pos hd hp x y
     · intro pair mem
       exact queried pair (List.mem_append_right _ (List.mem_reverse.mpr mem))
-  · let frame (xs : Fin 22 → Node) : Frame Address := ⟨SecBlindGame.xmssLeafAt l.val leaf tree,
-      (List.finRange 22).map fun c =>
+  · let frame (xs : Fin 21 → Node) : Frame Address := ⟨SecBlindGame.xmssLeafAt l.val leaf tree,
+      (List.finRange 21).map fun c =>
         (SecBlindGame.wotsAt l.val leaf c.val (digitMax c - 1) tree, packNode (xs c))⟩
     have matched : (frame canonical).Matches low := by
       intro p hp

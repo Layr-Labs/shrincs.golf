@@ -19,7 +19,7 @@ def V1OutputRefines : Prop :=
     if Spec.v1VerifyStructF h msg pk (Spec.decodeSig sig) then some () else none)
 
 def V1CompressionBounds : Prop :=
-  (∀ h sk, (evalWithAnswerFn h (Images.submission.run .keygen sk)).compressions ≤ 344063) ∧
+  (∀ h sk, (evalWithAnswerFn h (Images.submission.run .keygen sk)).compressions ≤ 376063) ∧
   (∀ h sk msg, (evalWithAnswerFn h (Images.submission.run .sign (sk, msg))).compressions ≤ Spec.signCompBoundF h sk msg)
 
 def V1QueriesBounded : Prop :=
@@ -322,12 +322,12 @@ private theorem card_filter_not {α : Type} [Fintype α] (p : α → Prop) [Deci
   omega
 
 private theorem bad_rate :
-    Pr[badAnswer | ($ᵗ BitVec 256)] ≤ (9954 : ENNReal) / 10000 := by
+    Pr[badAnswer | ($ᵗ BitVec 256)] ≤ (9959 : ENNReal) / 10000 := by
   have hc : Fintype.card Node = 2 ^ 128 := by rw [Fintype.card_prod, card_bits]; decide
   have hb := card_filter_not (fun d : Node => digitSum d.1 d.2 = TARGET_SUM) hc card_good_digests
   change Pr[badNode ∘ loNode | ($ᵗ BitVec 256)] ≤ _
   rw [← probEvent_map, event_eq_of_law uniform_low_node, probEvent_uniformSample, hb, hc]
-  exact fraction_le (2 ^ 128 - GOOD_DIGEST_COUNT) (2 ^ 128) 9954 10000
+  exact fraction_le (2 ^ 128 - GOOD_DIGEST_COUNT) (2 ^ 128) 9959 10000
     (by decide) (by decide) (by decide)
 
 private theorem uniform_all_bad (n : Nat) :
@@ -384,17 +384,17 @@ private theorem grindFails_iff (f : FinHash) (p : GrindPosition) :
     exact ht
 
 private theorem grind_tail :
-    ((9954 : ENNReal) / 10000) ^ (65536 : Nat) ≤ 1 / (2 : ENNReal) ^ (384 : Nat) := by
-  have h₁ : ((9954 : ENNReal) / 10000) ^ (16 : Nat) ≤ 93 / 100 := by
-    rw [show ((9954 : ENNReal) / 10000) ^ (16 : Nat) =
-        (↑(9954 ^ 16 : Nat) : ENNReal) / ↑(10000 ^ 16 : Nat) from cast_div_pow 9954 10000 16]
-    exact fraction_le (9954 ^ 16) (10000 ^ 16) 93 100 (by decide) (by decide) (by decide)
-  have h₂ : ((93 : ENNReal) / 100) ^ (32 : Nat) ≤ 1 / 8 := by
-    rw [show ((93 : ENNReal) / 100) ^ (32 : Nat) =
-        (↑(93 ^ 32 : Nat) : ENNReal) / ↑(100 ^ 32 : Nat) from cast_div_pow 93 100 32]
+    ((9959 : ENNReal) / 10000) ^ (65536 : Nat) ≤ 1 / (2 : ENNReal) ^ (384 : Nat) := by
+  have h₁ : ((9959 : ENNReal) / 10000) ^ (16 : Nat) ≤ 937 / 1000 := by
+    rw [show ((9959 : ENNReal) / 10000) ^ (16 : Nat) =
+        (↑(9959 ^ 16 : Nat) : ENNReal) / ↑(10000 ^ 16 : Nat) from cast_div_pow 9959 10000 16]
+    exact fraction_le (9959 ^ 16) (10000 ^ 16) 937 1000 (by decide) (by decide) (by decide)
+  have h₂ : ((937 : ENNReal) / 1000) ^ (32 : Nat) ≤ 1 / 8 := by
+    rw [show ((937 : ENNReal) / 1000) ^ (32 : Nat) =
+        (↑(937 ^ 32 : Nat) : ENNReal) / ↑(1000 ^ 32 : Nat) from cast_div_pow 937 1000 32]
     simpa only [Nat.cast_one, Nat.cast_ofNat] using
-      fraction_le (93 ^ 32) (100 ^ 32) 1 8 (by decide) (by decide) (by decide)
-  have h₃ : ((9954 : ENNReal) / 10000) ^ (512 : Nat) ≤ 1 / 8 := by
+      fraction_le (937 ^ 32) (1000 ^ 32) 1 8 (by decide) (by decide) (by decide)
+  have h₃ : ((9959 : ENNReal) / 10000) ^ (512 : Nat) ≤ 1 / 8 := by
     rw [show (512 : Nat) = 16 * 32 by decide, pow_mul]
     exact (pow_le_pow_left' h₁ 32).trans h₂
   rw [show (65536 : Nat) = 512 * 128 by decide, pow_mul]

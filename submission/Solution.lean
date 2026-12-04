@@ -12,7 +12,7 @@ open ShrincsGolfCandidate.V1
 
 def submission : ShrincsGolf.Submission := Images.submission
 
-theorem signature_bytes : submission.sizes.signature = 4874 := rfl
+theorem signature_bytes : submission.sizes.signature = 4794 := rfl
 
 theorem layout_offsets : submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 128 } := rfl
@@ -52,7 +52,7 @@ theorem certificate : ShrincsGolf.Certificate submission 650000 where
   verificationCompressionLimit := by
     intro h input
     have hcomp := VerifyRefinement.verify_compressions h input
-    change 5024 * (evalWithAnswerFn h (Images.submission.run .verify input)).compressions ≤ 4121 * 4874
+    change 5024 * (evalWithAnswerFn h (Images.submission.run .verify input)).compressions ≤ 4121 * 4794
     omega
   security := SecFinish.v1_security security_output_refines calls_lower_bound
   termination := by

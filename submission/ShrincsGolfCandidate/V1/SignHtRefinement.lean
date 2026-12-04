@@ -11,8 +11,8 @@ private def sumEntry : SymState :=
 
 shrincs_block grindSetup := pathRun {} Images.signImage 0x134c 13 0x131c hashBases
 shrincs_block grindRequest := pathRun {} Images.signImage 0 12 0x134c hashBases
-shrincs_block grindSumSetup := pathRun {} Images.signImage 0x13ac 13 0x137c hashBases
-shrincs_block grindSumLoop := pathRun {} Images.signImage 0x13cc 81 0x13ac sumEntry
+shrincs_block grindSumSetup := pathRun {} Images.signImage 0x13a0 10 0x137c hashBases
+shrincs_block grindSumLoop := pathRun {} Images.signImage 0x13cc 84 0x13a0 sumEntry
 shrincs_block grindFail := pathRun {} Images.signImage 0 3 0x13e0 SymState.init
 shrincs_block signHalt := pathRun {} Images.signImage 0 3 0x170c SymState.init
 
@@ -54,12 +54,12 @@ private theorem sumEntry_toState (s : MachineState) (pc : Word)
 
 theorem grindSumSetup_steps {s : MachineState} (hp : s.pc = 0x137c)
     (h₈ : s.getReg .x8 = 0x2000) (h₉ : s.getReg .x9 = 0x2200) :
-    Steps Images.signImage s 12 12 (grindSumSetup.res.toState s) :=
+    Steps Images.signImage s 9 9 (grindSumSetup.res.toState s) :=
   hashBasesSteps grindSumSetup hp h₈ h₉ trivial
 
-theorem grindSumLoop_steps {s : MachineState} (hp : s.pc = 0x13ac)
+theorem grindSumLoop_steps {s : MachineState} (hp : s.pc = 0x13a0)
     (h₈ : s.getReg .x8 = 0x2000) (h₉ : s.getReg .x9 = 0x2200) (h₃₀ : s.getReg .x30 = 10) :
-    Steps Images.signImage s 80 80 (grindSumLoop.res.toState s) := by
+    Steps Images.signImage s 83 83 (grindSumLoop.res.toState s) := by
   have hh := (pathRun_sound {} Images.signImage 0x13cc s _ _ _ _ grindSumLoop
     (by simp [grindSumLoop.res])).1
   rwa [sumEntry_toState s _ h₈ h₉ h₃₀, ← hp, SignCommon.setPC_self] at hh
@@ -80,6 +80,25 @@ private theorem setWidth_word (w : Word) : w.setWidth 64 = w := by
   rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt w.isLt]
 private theorem ushift_zero (w : Word) : w >>> 0 = w := by simp
 
+private theorem d20_or_add (lo hi : Word) :
+    lo >>> 60 <<< 3 ||| hi >>> 61 = lo >>> 60 <<< 3 + (hi >>> 61 &&& 63#64) := by
+  have hand : hi >>> 61 &&& 63#64 = hi >>> 61 := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, show (63#64).toNat = 2^6 - 1 by rfl,
+      Nat.and_two_pow_sub_one_eq_mod]
+    apply Nat.mod_eq_of_lt
+    rw [Nat.shiftRight_eq_div_pow]
+    have := hi.isLt
+    omega
+  rw [hand, BitVec.add_eq_or_of_and_eq_zero]
+  ext i hi'
+  simp only [BitVec.getElem_and, BitVec.getElem_shiftLeft, BitVec.getElem_ushiftRight, BitVec.getElem_zero]
+  by_cases h : i < 3
+  · simp [h]
+  · simp only [h, decide_false, Bool.not_false, Bool.true_and]
+    rw [BitVec.getLsbD_of_ge hi (61 + i) (by omega), Bool.and_false]
+
+set_option maxHeartbeats 1600000 in
 theorem grindSum_exact (s : MachineState) :
     (grindSumLoop.res.toState (grindSumSetup.res.toState s)).getReg .x23 =
       BitVec.ofNat 64 (Digits.digitSum (s.getMem 0x2200#64) (s.getMem 0x2208#64)) := by
@@ -88,10 +107,12 @@ theorem grindSum_exact (s : MachineState) :
     Fin.sum_univ_succ, Fin.sum_univ_zero, Digits.extractDigit]
   simp only [Fin.val_succ, Fin.val_zero, BitVec.toNat_ofNat, BitVec.ofNat_toNat,
     Nat.reduceAdd, Nat.reduceMul, Nat.reduceSub, Nat.reduceMod, Nat.reducePow,
-    Nat.reduceLT, if_true, if_false, show (21 : Nat) ≠ 20 by decide,
+    Nat.reduceLT, if_true, if_false, show ((20 : Nat) = 19) = False by decide,
     ushift_add, setWidth_word, ushift_zero]
-  rw [BitVec.or_comm ((s.getMem 0x2208#64 >>> 60 &&& 3#64) <<< 4)]
-  abel
+  rw [d20_or_add]
+  let _ : Std.Associative (fun a b : Word => a + b) := ⟨BitVec.add_assoc⟩
+  let _ : Std.Commutative (fun a b : Word => a + b) := ⟨BitVec.add_comm⟩
+  ac_rfl
 
 private def grindHeader (l f c : Word) : Word :=
   12#64 ||| (l <<< 8) ||| (f <<< 16) ||| (c <<< 32)
@@ -209,11 +230,11 @@ theorem chainRequest_hash (h : Hash) (s : MachineState) (l f c : Nat) (tree : Wo
     rw [hh₀, htree, hz₀, hz₁, hz₂, hz₃] at hh
     exact hh
 
-shrincs_block grindDecide := symRun {} [0x29700313#32, 0x006b8e63#32] 0x13cc 2
+shrincs_block grindDecide := symRun {} [0x2d600313#32, 0x006b8e63#32] 0x13cc 2
 shrincs_block grindAdvance := symRun {} [0x001b0b13#32, 0x00010337#32, 0xf66b68e3#32] 0x13d4 3
 
 private theorem grindDecide_code :
-    CodeAt Images.signImage 0x13cc [0x29700313#32, 0x006b8e63#32] := by
+    CodeAt Images.signImage 0x13cc [0x2d600313#32, 0x006b8e63#32] := by
   unfold CodeAt
   decide +kernel
 
@@ -231,7 +252,7 @@ theorem grindAdvance_steps {s : MachineState} (hp : s.pc = 0x13d4) :
   symRun_sound grindAdvance grindAdvance_code s hp trivial
 
 theorem grindDecide_pc (s : MachineState) :
-    (grindDecide.res.toState s).pc = if s.getReg .x23 = 663#64 then 0x13ec else 0x13d4 := by
+    (grindDecide.res.toState s).pc = if s.getReg .x23 = 726#64 then 0x13ec else 0x13d4 := by
   simp [grindDecide.res, E.eval, CmpOp.eval]
 
 theorem grindAdvance_pc (s : MachineState) :
@@ -248,13 +269,13 @@ theorem grindPostHash_steps {s : MachineState} (hp : s.pc = 0x137c)
     Steps Images.signImage s 94 94 (grindPostHash s) := by
   let a := grindSumSetup.res.toState s
   let b := grindSumLoop.res.toState a
-  have hh₁ : Steps Images.signImage s 12 12 a := grindSumSetup_steps hp h₈ h₉
-  have hh₂ : Steps Images.signImage a 80 80 b :=
+  have hh₁ : Steps Images.signImage s 9 9 a := grindSumSetup_steps hp h₈ h₉
+  have hh₂ : Steps Images.signImage a 83 83 b :=
     grindSumLoop_steps (by rfl) (by rfl) (by rfl) (by rfl)
   have hh₃ : Steps Images.signImage b 2 2 (grindPostHash s) := grindDecide_steps (by rfl)
   exact (hh₁.trans hh₂).trans hh₃
 
-private theorem digitSum_bound (lo hi : Word) : Digits.digitSum lo hi ≤ 1326 := by
+private theorem digitSum_bound (lo hi : Word) : Digits.digitSum lo hi ≤ 1451 := by
   unfold Digits.digitSum
   rw [← Digits.sum_digitMax]
   exact Finset.sum_le_sum (fun i _ => Digits.extractDigit_le_max lo hi i)
@@ -265,7 +286,7 @@ theorem grindPostHash_pc (s : MachineState) :
       then 0x13ec else 0x13d4 := by
   rw [grindPostHash, grindDecide_pc, grindSum_exact]
   have hsum := digitSum_bound (s.getMem 0x2200#64) (s.getMem 0x2208#64)
-  have hh : BitVec.ofNat 64 (Digits.digitSum (s.getMem 0x2200#64) (s.getMem 0x2208#64)) = 663#64 ↔
+  have hh : BitVec.ofNat 64 (Digits.digitSum (s.getMem 0x2200#64) (s.getMem 0x2208#64)) = 726#64 ↔
       Digits.digitSum (s.getMem 0x2200#64) (s.getMem 0x2208#64) = Digits.TARGET_SUM := by
     rw [← BitVec.toNat_inj, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     rfl
@@ -809,7 +830,7 @@ private theorem recordNode_mem (s : MachineState) (j r sig c : Nat)
 
 private theorem recordNode (h : Hash) (s : MachineState) (l f c goal sig j last r : Nat)
     (tree : Word) (digest node : Node) (head : ChainHead s l f c goal sig j last r tree digest node)
-    (hj : j ≤ 63) (hlast : last ≤ 63) (hr : r ≤ 255)
+    (hj : j ≤ 127) (hlast : last ≤ 127) (hr : r ≤ 255)
     (ha : sig % 8 = 0) (hb : sig+16*c+16 ≤ 0x2000) :
     let t := recordNodeState s j r
     ∃ cost, Segment h s t cost ∧ cost.Fits 6 6 0 0 ∧
@@ -921,7 +942,7 @@ private theorem recordNode (h : Hash) (s : MachineState) (l f c goal sig j last 
 
 private theorem chainHashStep (h : Hash) (s : MachineState) (l f c goal sig j last r : Nat)
     (tree : Word) (digest node : Node) (env : ChainEnv s l f c goal sig tree digest last)
-    (hp : s.pc = 0x1550) (hj : rn s .x4 j) (hb : j ≤ 63)
+    (hp : s.pc = 0x1550) (hj : rn s .x4 j) (hb : j ≤ 127)
     (hr : rn s .x1 r) (hlo : s.getReg .x14 = node.1) (hhi : s.getReg .x15 = node.2) :
     let out := h (reqWotsChain l f c j tree node)
     ∃ t, Segment h s t ⟨13, 142, 1, 1⟩ ∧
@@ -979,7 +1000,7 @@ private theorem chainHashStep (h : Hash) (s : MachineState) (l f c goal sig j la
 
 private theorem chainLoop (h : Hash) (l f c goal sig r : Nat) (tree : Word) (digest : Node)
     (hr : r ≤ 255) (ha : sig % 8 = 0) (hsig : sig+16*c+16 ≤ 0x2000) :
-    ∀ (remain j : Nat) (s : MachineState) (node : Node), j+remain ≤ 63 →
+    ∀ (remain j : Nat) (s : MachineState) (node : Node), j+remain ≤ 127 →
       ChainHead s l f c goal sig j (j+remain) r tree digest node →
     ∃ t cost, Segment h s t cost ∧ cost.Fits (19*remain+6) (148*remain+6) remain remain ∧
       t.pc = 0x1584 ∧ ChainEnv t l f c goal sig tree digest (j+remain) ∧
@@ -1073,52 +1094,50 @@ shrincs_block wotsHalf0 := pathRun {} Images.signImage 0x1488 4 0x1474 (withRegL
 shrincs_block wotsHalf1 := pathRun {} Images.signImage 0x1488 6 0x1474 (withRegLit SymState.init .x24 1)
 shrincs_block wotsTargetBranch := symRun {} (signSlice 0x1488 2) 0x1488 2
 
-shrincs_block wotsDigit0Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 0)
-shrincs_block wotsDigit0Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 0)
-shrincs_block wotsDigit1Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 1)
-shrincs_block wotsDigit1Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 1)
-shrincs_block wotsDigit2Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 2)
-shrincs_block wotsDigit2Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 2)
-shrincs_block wotsDigit3Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 3)
-shrincs_block wotsDigit3Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 3)
-shrincs_block wotsDigit4Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 4)
-shrincs_block wotsDigit4Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 4)
-shrincs_block wotsDigit5Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 5)
-shrincs_block wotsDigit5Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 5)
-shrincs_block wotsDigit6Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 6)
-shrincs_block wotsDigit6Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 6)
-shrincs_block wotsDigit7Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 7)
-shrincs_block wotsDigit7Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 7)
-shrincs_block wotsDigit8Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 8)
-shrincs_block wotsDigit8Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 8)
-shrincs_block wotsDigit9Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 9)
-shrincs_block wotsDigit9Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 9)
-shrincs_block wotsDigit10Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 10)
-shrincs_block wotsDigit10Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 10)
-shrincs_block wotsDigit11Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 11)
-shrincs_block wotsDigit11Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 11)
-shrincs_block wotsDigit12Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 12)
-shrincs_block wotsDigit12Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 12)
-shrincs_block wotsDigit13Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 13)
-shrincs_block wotsDigit13Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 13)
-shrincs_block wotsDigit14Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 14)
-shrincs_block wotsDigit14Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 14)
-shrincs_block wotsDigit15Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 15)
-shrincs_block wotsDigit15Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 15)
-shrincs_block wotsDigit16Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 16)
-shrincs_block wotsDigit16Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 16)
-shrincs_block wotsDigit17Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 17)
-shrincs_block wotsDigit17Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 17)
-shrincs_block wotsDigit18Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 18)
-shrincs_block wotsDigit18Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 18)
-shrincs_block wotsDigit19Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 19)
-shrincs_block wotsDigit19Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 19)
-shrincs_block wotsDigit20Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 20)
-shrincs_block wotsDigit20Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 20)
-shrincs_block wotsDigit21Hit := pathRun {} Images.signImage 0x1538 27 0x1490 (withRegLit hashBases .x30 21)
-shrincs_block wotsDigit21Skip := pathRun {} Images.signImage 0x1538 27 0x14f4 (withRegLit hashBases .x30 21)
+shrincs_block wotsDigit0Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 0)
+shrincs_block wotsDigit0Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 0)
+shrincs_block wotsDigit1Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 1)
+shrincs_block wotsDigit1Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 1)
+shrincs_block wotsDigit2Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 2)
+shrincs_block wotsDigit2Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 2)
+shrincs_block wotsDigit3Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 3)
+shrincs_block wotsDigit3Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 3)
+shrincs_block wotsDigit4Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 4)
+shrincs_block wotsDigit4Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 4)
+shrincs_block wotsDigit5Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 5)
+shrincs_block wotsDigit5Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 5)
+shrincs_block wotsDigit6Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 6)
+shrincs_block wotsDigit6Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 6)
+shrincs_block wotsDigit7Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 7)
+shrincs_block wotsDigit7Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 7)
+shrincs_block wotsDigit8Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 8)
+shrincs_block wotsDigit8Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 8)
+shrincs_block wotsDigit9Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 9)
+shrincs_block wotsDigit9Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 9)
+shrincs_block wotsDigit10Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 10)
+shrincs_block wotsDigit10Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 10)
+shrincs_block wotsDigit11Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 11)
+shrincs_block wotsDigit11Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 11)
+shrincs_block wotsDigit12Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 12)
+shrincs_block wotsDigit12Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 12)
+shrincs_block wotsDigit13Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 13)
+shrincs_block wotsDigit13Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 13)
+shrincs_block wotsDigit14Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 14)
+shrincs_block wotsDigit14Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 14)
+shrincs_block wotsDigit15Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 15)
+shrincs_block wotsDigit15Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 15)
+shrincs_block wotsDigit16Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 16)
+shrincs_block wotsDigit16Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 16)
+shrincs_block wotsDigit17Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 17)
+shrincs_block wotsDigit17Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 17)
+shrincs_block wotsDigit18Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 18)
+shrincs_block wotsDigit18Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 18)
+shrincs_block wotsDigit19Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 19)
+shrincs_block wotsDigit19Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 19)
+shrincs_block wotsDigit20Hit := pathRun {} Images.signImage 0x1538 32 0x1490 (withRegLit hashBases .x30 20)
+shrincs_block wotsDigit20Skip := pathRun {} Images.signImage 0x1538 32 0x14f4 (withRegLit hashBases .x30 20)
 
-private def wotsDigitResult (c : Fin 22) (sign : Bool) : Result :=
+private def wotsDigitResult (c : Fin 21) (sign : Bool) : Result :=
   if sign then
     ![
       wotsDigit0Hit.res, wotsDigit1Hit.res, wotsDigit2Hit.res, wotsDigit3Hit.res,
@@ -1126,7 +1145,7 @@ private def wotsDigitResult (c : Fin 22) (sign : Bool) : Result :=
       wotsDigit8Hit.res, wotsDigit9Hit.res, wotsDigit10Hit.res, wotsDigit11Hit.res,
       wotsDigit12Hit.res, wotsDigit13Hit.res, wotsDigit14Hit.res, wotsDigit15Hit.res,
       wotsDigit16Hit.res, wotsDigit17Hit.res, wotsDigit18Hit.res, wotsDigit19Hit.res,
-      wotsDigit20Hit.res, wotsDigit21Hit.res] c
+      wotsDigit20Hit.res] c
   else
     ![
       wotsDigit0Skip.res, wotsDigit1Skip.res, wotsDigit2Skip.res, wotsDigit3Skip.res,
@@ -1134,10 +1153,10 @@ private def wotsDigitResult (c : Fin 22) (sign : Bool) : Result :=
       wotsDigit8Skip.res, wotsDigit9Skip.res, wotsDigit10Skip.res, wotsDigit11Skip.res,
       wotsDigit12Skip.res, wotsDigit13Skip.res, wotsDigit14Skip.res, wotsDigit15Skip.res,
       wotsDigit16Skip.res, wotsDigit17Skip.res, wotsDigit18Skip.res, wotsDigit19Skip.res,
-      wotsDigit20Skip.res, wotsDigit21Skip.res] c
+      wotsDigit20Skip.res] c
 
-private theorem wotsDigitChecked (c : Fin 22) (sign : Bool) :
-    pathRun {} Images.signImage 0x1538 27 (if sign then 0x1490#64 else 0x14f4#64)
+private theorem wotsDigitChecked (c : Fin 21) (sign : Bool) :
+    pathRun {} Images.signImage 0x1538 32 (if sign then 0x1490#64 else 0x14f4#64)
       (withRegLit hashBases .x30 c.val) = some (wotsDigitResult c sign) := by
   cases sign
   · fin_cases c
@@ -1162,7 +1181,6 @@ private theorem wotsDigitChecked (c : Fin 22) (sign : Bool) :
     · exact wotsDigit18Skip
     · exact wotsDigit19Skip
     · exact wotsDigit20Skip
-    · exact wotsDigit21Skip
   · fin_cases c
     · exact wotsDigit0Hit
     · exact wotsDigit1Hit
@@ -1185,7 +1203,6 @@ private theorem wotsDigitChecked (c : Fin 22) (sign : Bool) :
     · exact wotsDigit18Hit
     · exact wotsDigit19Hit
     · exact wotsDigit20Hit
-    · exact wotsDigit21Hit
 
 private structure WotsRegs (s : MachineState) (l f goal sig : Nat) (tree : Word) (digest : Node) : Prop where
   x5 : s.getReg .x5 = 0
@@ -1200,7 +1217,7 @@ private structure WotsRegs (s : MachineState) (l f goal sig : Nat) (tree : Word)
   x26 : s.getReg .x26 = digest.1
   x27 : s.getReg .x27 = digest.2
 
-private theorem wotsHeader_eq (l f : Nat) (c : Fin 22) (hl : l < 5) (hf : f < 256) :
+private theorem wotsHeader_eq (l f : Nat) (c : Fin 21) (hl : l < 5) (hf : f < 256) :
     4#64 ||| (BitVec.ofNat 64 l <<< 8) ||| (BitVec.ofNat 64 f <<< 16) ||| (BitVec.ofNat 64 c.val <<< 24)
       = w0Hdr 0 1 l f c.val 0 := by
   have hc := c.isLt
@@ -1223,7 +1240,7 @@ private theorem wotsHeader_eq (l f : Nat) (c : Fin 22) (hl : l < 5) (hf : f < 25
 private theorem wordOfToNat (x : Word) : BitVec.ofNat 64 x.toNat = x :=
   BitVec.eq_of_toNat_eq (word_toNat_of_lt _ x.isLt)
 
-private theorem wotsDigit_regs (s : MachineState) (c : Fin 22) (sign : Bool)
+private theorem wotsDigit_regs (s : MachineState) (c : Fin 21) (sign : Bool)
     (digest : Node) (h26 : s.getReg .x26 = digest.1) (h27 : s.getReg .x27 = digest.2)
     (hskip : sign = false → s.getReg .x1 = 255) :
     let t := (wotsDigitResult c sign).toState s
@@ -1245,11 +1262,11 @@ private def wotsUnchangedRegs : List Reg :=
   [.x5, .x14, .x15, .x16, .x17, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x31]
 
 private theorem wotsUnchanged_checked :
-    (List.finRange 22).all (fun c => [false, true].all (fun sign =>
+    (List.finRange 21).all (fun c => [false, true].all (fun sign =>
       wotsUnchangedRegs.all (fun r => ((wotsDigitResult c sign).st.regs.get r).beq (.reg r)))) = true := by
   decide +kernel
 
-private theorem wotsUnchanged (s : MachineState) (c : Fin 22) (sign : Bool) (r : Reg)
+private theorem wotsUnchanged (s : MachineState) (c : Fin 21) (sign : Bool) (r : Reg)
     (hr : r ∈ wotsUnchangedRegs) : ((wotsDigitResult c sign).toState s).getReg r = s.getReg r := by
   have hc := List.all_eq_true.mp wotsUnchanged_checked c (by simp)
   have hs := List.all_eq_true.mp hc sign (by cases sign <;> simp)
@@ -1258,11 +1275,11 @@ private theorem wotsUnchanged (s : MachineState) (c : Fin 22) (sign : Bool) (r :
 
 set_option maxHeartbeats 600000 in
 private theorem wotsDigit (h : Hash) (s : MachineState) (l f goal sig : Nat)
-    (c : Fin 22) (tree : Word) (digest : Node) (hl : l < 5) (hf : f < 256) (hg : goal < 256)
+    (c : Fin 21) (tree : Word) (digest : Node) (hl : l < 5) (hf : f < 256) (hg : goal < 256)
     (regs : WotsRegs s l f goal sig tree digest) (hc : rn s .x30 c.val) (hp : s.pc = 0x1488)
     (node : Node) (h₀ : s.getReg .x14 = node.1) (h₁ : s.getReg .x15 = node.2) :
     let d := if f = goal then Digits.extractDigit digest.1 digest.2 c else 255
-    ∃ t cost, Segment h s t cost ∧ cost.Fits 29 29 0 0 ∧
+    ∃ t cost, Segment h s t cost ∧ cost.Fits 31 31 0 0 ∧
       ChainHead t l f c.val goal sig 0 (Digits.digitMax c) d tree digest node ∧
       t.getReg .x23 = s.getReg .x23 ∧ t.getReg .x24 = s.getReg .x24 ∧
       t.getReg .x31 = s.getReg .x31 ∧ t.getReg .x16 = s.getReg .x16 ∧ t.getReg .x17 = s.getReg .x17 ∧
@@ -1281,13 +1298,13 @@ private theorem wotsDigit (h : Hash) (s : MachineState) (l f goal sig : Nat)
       simp [sign, E.eval]
     · have hne := word_neNat (by omega : f < 2 ^ 64) (by omega : goal < 2 ^ 64) he
       simp [sign, E.eval, he, hne]
-  have noOb (c : Fin 22) (sign : Bool) : (wotsDigitResult c sign).st.obl = [] := by
+  have noOb (c : Fin 21) (sign : Bool) : (wotsDigitResult c sign).st.obl = [] := by
     cases sign <;> fin_cases c <;> rfl
   have hb := (pathRun_sound {} Images.signImage 0x1538 a _ _ _ _ (wotsDigitChecked c sign)
     (by simp only [noOb, List.not_mem_nil, false_implies, implies_true])).1
   rw [withChainLit_state a _ _ regs.x8 regs.x9 hc, ← hpc, SignCommon.setPC_self] at hb
   obtain ⟨hd, hmax, hzero, htpc⟩ := wotsDigit_regs a c sign digest regs.x26 regs.x27 (fun _ => rfl)
-  have hhead (c : Fin 22) (sign : Bool) :
+  have hhead (c : Fin 21) (sign : Bool) :
       ((wotsDigitResult c sign).toState a).getReg .x28 =
         (4#64 ||| (a.getReg .x19 <<< 8) ||| (a.getReg .x22 <<< 16) ||| (BitVec.ofNat 64 c.val <<< 24)) := by
     cases sign <;> fin_cases c <;> rfl
@@ -1296,10 +1313,10 @@ private theorem wotsDigit (h : Hash) (s : MachineState) (l f goal sig : Nat)
     have hf' : a.getReg .x22 = BitVec.ofNat 64 f := regs.x22
     change ((wotsDigitResult c sign).toState a).getReg .x28 = _
     rw [hhead, hl', hf', wotsHeader_eq _ _ _ hl hf]
-  have cost (c : Fin 22) (sign : Bool) :
+  have cost (c : Fin 21) (sign : Bool) :
       (⟨2+(wotsDigitResult c sign).steps, 2+(wotsDigitResult c sign).cycles, 0, 0⟩ : Cost).Fits
-        29 29 0 0 := by cases sign <;> fin_cases c <;> decide
-  have memory (c : Fin 22) (sign : Bool) (addr : Word) :
+        31 31 0 0 := by cases sign <;> fin_cases c <;> decide
+  have memory (c : Fin 21) (sign : Bool) (addr : Word) :
       ((wotsDigitResult c sign).toState a).getMem addr =
         if addr = 0x2038#64 then 0 else
         if addr = 0x2030#64 then 0 else
@@ -1307,7 +1324,7 @@ private theorem wotsDigit (h : Hash) (s : MachineState) (l f goal sig : Nat)
         if addr = 0x2020#64 then 0 else
         if addr = 0x2008#64 then s.getReg .x18 else s.getMem addr := by
     cases sign <;> fin_cases c <;> rfl
-  have fixed (c : Fin 22) (sign : Bool) :
+  have fixed (c : Fin 21) (sign : Bool) :
       ((wotsDigitResult c sign).toState a).getReg .x8 = 0x2000 ∧
       ((wotsDigitResult c sign).toState a).getReg .x9 = 0x2200 ∧
       rn ((wotsDigitResult c sign).toState a) .x30 c.val := by
@@ -1484,12 +1501,12 @@ private theorem wotsHalfPick (h : Hash) (s : MachineState) (l f goal sig p : Nat
       rfl
 
 private theorem wotsEndpoint (h : Hash) (s : MachineState) (l f goal sig p : Nat) (half : Bool)
-    (c : Fin 22) (tree : Word) (digest node : Node)
-    (regs : WotsRegs s l f goal sig tree digest) (hp : s.pc = 0x1584)
+    (c : Fin 21) (tree : Word) (digest node : Node)
+    (regs : WotsRegs s l f goal sig tree digest) (hp : s.pc = 0x1584) (hp11 : p < 11)
     (hpair : rn s .x23 p) (hhalf : rn s .x24 (if half then 1 else 0))
     (hpnt : rn s .x31 (endAddr c.val)) (hn : (s.getReg .x14, s.getReg .x15) = node) :
     let t := wotsEndSave.res.toState s
-    Segment h s t ⟨6, 6, 0, 0⟩ ∧ t.pc = (if half then 0x159c#64 else 0x1474#64) ∧
+    Segment h s t ⟨6, 6, 0, 0⟩ ∧ t.pc = (if half = false ∧ p < 10 then 0x1474#64 else 0x159c#64) ∧
       WotsRegs t l f goal sig tree digest ∧ rn t .x31 (endAddr (c.val+1)) ∧
       rn t .x23 p ∧ rn t .x24 (if half then 2 else 1) ∧
       t.getReg .x16 = s.getReg .x16 ∧ t.getReg .x17 = s.getReg .x17 ∧
@@ -1523,10 +1540,13 @@ private theorem wotsEndpoint (h : Hash) (s : MachineState) (l f goal sig p : Nat
       hhi, hpnt, h₀, h₁]
     change (if addr = BitVec.ofNat 64 base + BitVec.ofNat 64 8 then _ else _) = _
     rw [word_addNat]
-  have hpc : t.pc = (if half then 0x159c#64 else 0x1474#64) := by
-    change (if BitVec.ult (s.getReg .x24 + 1#64) 2#64 then E.eval s (.c 0x1474) else E.eval s (.c 0x159c)) = _
-    rw [hhalf]
-    cases half <;> rfl
+  have hpc : t.pc = (if half = false ∧ p < 10 then 0x1474#64 else 0x159c#64) := by
+    have h23 : s.getReg .x23 = BitVec.ofNat 64 p := hpair
+    have h24 : s.getReg .x24 = BitVec.ofNat 64 (if half then 1 else 0) := hhalf
+    change E.eval s (E.ite CmpOp.geu (E.bin BinOp.sltu (E.reg Reg.x23) (E.c 10#64))
+      (E.bin BinOp.add (E.reg Reg.x24) (E.c 1#64)) (E.c 0x1474#64) (E.c 0x159c#64)) = _
+    simp only [E.eval, CmpOp.eval, BinOp.eval, h23, h24]
+    interval_cases p <;> cases half <;> decide
   have hptr : rn t .x31 (endAddr (c.val+1)) := by
     change s.getReg .x31 + BitVec.ofNat 64 16 = _
     rw [hpnt, word_addNat]
@@ -1545,15 +1565,24 @@ private theorem wotsEndpoint (h : Hash) (s : MachineState) (l f goal sig p : Nat
     rw [hw, if_neg (word_neNat ha hb₁ (fun he => hx (Or.inr he))),
       if_neg (word_neNat ha hb₀ (fun he => hx (Or.inl he)))]
 
-private def wotsEndF (h : Hash) (sk : SecretKey) (l f : Nat) (tree : Word) (c : Fin 22) : Node :=
+private def wotsEndF (h : Hash) (sk : SecretKey) (l f : Nat) (tree : Word) (c : Fin 21) : Node :=
   Spec.wotsChainF h l f c.val tree (Spec.wotsSecretF h sk l tree f c) 0 (Digits.digitMax c)
 
-def wotsSigF (h : Hash) (sk : SecretKey) (l f : Nat) (tree : Word) (digest : Node) (c : Fin 22) : Node :=
+def wotsSigF (h : Hash) (sk : SecretKey) (l f : Nat) (tree : Word) (digest : Node) (c : Fin 21) : Node :=
   Spec.wotsChainF h l f c.val tree (Spec.wotsSecretF h sk l tree f c) 0 (Digits.extractDigit digest.1 digest.2 c)
+
+private theorem halfChain_lt (p : Nat) (half : Bool) (hp : p < 11) (hv : half = true → p < 10) :
+    2*p + (if half then 1 else 0) < 21 := by
+  cases half
+  · simp only [Bool.false_eq_true, if_false]
+    omega
+  · have := hv rfl
+    simp only [if_true]
+    omega
 
 private theorem wotsHalf (h : Hash) (sk : SecretKey) (s : MachineState) (l f goal sig p : Nat)
     (half : Bool) (tree : Word) (digest : Node) (hl : l < 5) (hf : f < 256) (hg : goal < 256)
-    (hp : p < 11) (ha : sig % 8 = 0) (hSig : sig+352 ≤ 0x2000)
+    (hp : p < 11) (hvalid : half = true → p < 10) (ha : sig % 8 = 0) (hSig : sig+336 ≤ 0x2000)
     (regs : WotsRegs s l f goal sig tree digest) (hpc : s.pc = 0x1474)
     (rp : rn s .x23 p) (rb : rn s .x24 (if half then 1 else 0))
     (hptr : rn s .x31 (endAddr (2*p+if half then 1 else 0)))
@@ -1563,16 +1592,16 @@ private theorem wotsHalf (h : Hash) (sk : SecretKey) (s : MachineState) (l f goa
     (hn₁ : (if half then s.getReg .x17 else s.getReg .x15) =
       (if half then hiNode (h (reqPrfSecret 0 l (16*f+p) tree (Spec.skSeed sk)))
         else loNode (h (reqPrfSecret 0 l (16*f+p) tree (Spec.skSeed sk)))).2) :
-    let c : Fin 22 := ⟨2*p+if half then 1 else 0, by cases half <;> simp <;> omega⟩
-    ∃ t cost, Segment h s t cost ∧ cost.Fits 1250 9500 (Digits.digitMax c) (Digits.digitMax c) ∧
-      t.pc = (if half then 0x159c#64 else 0x1474#64) ∧ WotsRegs t l f goal sig tree digest ∧
+    let c : Fin 21 := ⟨2*p+if half then 1 else 0, halfChain_lt p half hp hvalid⟩
+    ∃ t cost, Segment h s t cost ∧ cost.Fits 2500 19000 (Digits.digitMax c) (Digits.digitMax c) ∧
+      t.pc = (if half = false ∧ p < 10 then 0x1474#64 else 0x159c#64) ∧ WotsRegs t l f goal sig tree digest ∧
       rn t .x23 p ∧ rn t .x24 (if half then 2 else 1) ∧ rn t .x31 (endAddr (c.val+1)) ∧
       t.getReg .x16 = s.getReg .x16 ∧ t.getReg .x17 = s.getReg .x17 ∧
       MemNode t (endAddr c.val) (wotsEndF h sk l f tree c) ∧
       (f = goal → MemNode t (sig+16*c.val) (wotsSigF h sk l f tree digest c)) ∧
       Frame s t (fun a => hashScratch a ∨ slot (endAddr c.val) a ∨ f = goal ∧ slot (sig+16*c.val) a) := by
   dsimp only
-  let c : Fin 22 := ⟨2*p+if half then 1 else 0, by cases half <;> simp <;> omega⟩
+  let c : Fin 21 := ⟨2*p+if half then 1 else 0, halfChain_lt p half hp hvalid⟩
   let node := Spec.wotsSecretF h sk l tree f c
   have hn : node = if half then hiNode (h (reqPrfSecret 0 l (16*f+p) tree (Spec.skSeed sk)))
       else loNode (h (reqPrfSecret 0 l (16*f+p) tree (Spec.skSeed sk))) := by
@@ -1594,7 +1623,7 @@ private theorem wotsHalf (h : Hash) (sk : SecretKey) (s : MachineState) (l f goa
   obtain ⟨b, cb, hsb, hcb, hbH, hb23, hb24, hb31, hb16, hb17, hbf⟩ :=
     wotsDigit h a l f goal sig c tree digest hl hf hg har hac hap node halo hahi
   let d := if f = goal then Digits.extractDigit digest.1 digest.2 c else 255
-  have hm : Digits.digitMax c ≤ 63 := by unfold Digits.digitMax; split <;> decide
+  have hm : Digits.digitMax c ≤ 127 := by unfold Digits.digitMax; split <;> decide
   have hd : d ≤ 255 := by
     unfold d
     split
@@ -1608,9 +1637,9 @@ private theorem wotsHalf (h : Hash) (sk : SecretKey) (s : MachineState) (l f goa
   have heR : WotsRegs e l f goal sig tree digest :=
     ⟨heE.x5, heE.x8, heE.x9, heE.x18, heE.x19, heE.x20, heE.x21, heE.x22, heE.x25, heE.x26, heE.x27⟩
   obtain ⟨hst, htp, htR, htptr, ht23, ht24, ht16, ht17, htEnd, htf⟩ :=
-    wotsEndpoint h e l f goal sig p half c tree digest _ heR hep
+    wotsEndpoint h e l f goal sig p half c tree digest _ heR hep hp
       (he23.trans (hb23.trans hapair)) (he24.trans (hb24.trans hahalf)) (he31.trans (hb31.trans (haptr.trans hptr))) hnode
-  change ∃ (t : MachineState) (cost : Cost), _ ∧ cost.Fits 1250 9500 (Digits.digitMax c) (Digits.digitMax c) ∧ _
+  change ∃ (t : MachineState) (cost : Cost), _ ∧ cost.Fits 2500 19000 (Digits.digitMax c) (Digits.digitMax c) ∧ _
   refine ⟨_, _, ((hsa.trans hsb).trans hse).trans hst, ?_, htp, htR, ht23, ht24, htptr,
      ht16.trans (he16.trans (hb16.trans ha₁₆)), ht17.trans (he17.trans (hb17.trans ha₁₇)), htEnd, ?_, ?_⟩
   · obtain ⟨h₁, h₂, h₃, h₄⟩ := hca
@@ -1638,89 +1667,136 @@ private theorem wotsHalf (h : Hash) (sk : SecretKey) (s : MachineState) (l f goa
         omega
       exact Or.inr (Or.inr ⟨hfg, h₂⟩)
 
-private def wotsPairCost (p : Nat) : Nat := if p < 10 then 127 else 67
+private def wotsPairCost (p : Nat) : Nat := if p < 9 then 127 else if p = 9 then 191 else 128
 
 private theorem wotsPair_exec (h : Hash) (sk : SecretKey) (s : MachineState) (l f goal sig p : Nat)
     (tree : Word) (digest : Node) (hl : l < 5) (hf : f < 256) (hg : goal < 256)
-    (hp : p < 11) (ha : sig % 8 = 0) (hSig : sig+352 ≤ 0x2000)
+    (hp : p < 11) (ha : sig % 8 = 0) (hSig : sig+336 ≤ 0x2000)
     (regs : WotsRegs s l f goal sig tree digest) (hpc : s.pc = 0x1410)
     (rp : rn s .x23 p) (hptr : rn s .x31 (endAddr (2*p))) (hm : MemNode s 0 (Spec.skSeed sk)) :
-    ∃ t cost, Segment h s t cost ∧ cost.Fits 2530 19200 (wotsPairCost p) (wotsPairCost p) ∧
+    ∃ t cost, Segment h s t cost ∧ cost.Fits 5100 38500 (wotsPairCost p) (wotsPairCost p) ∧
       t.pc = (if p+1 < 11 then 0x1410#64 else 0x15a8#64) ∧
-      WotsRegs t l f goal sig tree digest ∧ rn t .x23 (p+1) ∧ rn t .x31 (endAddr (2*(p+1))) ∧
-      (∀ c : Fin 22, c.val/2 = p → MemNode t (endAddr c.val) (wotsEndF h sk l f tree c)) ∧
-      (f = goal → ∀ c : Fin 22, c.val/2 = p →
+      WotsRegs t l f goal sig tree digest ∧ rn t .x23 (p+1) ∧ rn t .x31 (endAddr (min (2*(p+1)) 21)) ∧
+      (∀ c : Fin 21, c.val/2 = p → MemNode t (endAddr c.val) (wotsEndF h sk l f tree c)) ∧
+      (f = goal → ∀ c : Fin 21, c.val/2 = p →
         MemNode t (sig+16*c.val) (wotsSigF h sk l f tree digest c)) ∧
       Frame s t (fun a => hashScratch a ∨ (endAddr (2*p) ≤ a ∧ a < endAddr (2*(p+1))) ∨
-        (f = goal ∧ sig+32*p ≤ a ∧ a < sig+32*(p+1))) := by
-  let v : Fin 22 := ⟨2*p, by omega⟩
-  let w : Fin 22 := ⟨2*p+1, by omega⟩
+        (f = goal ∧ sig+32*p ≤ a ∧ a < sig+16*(min (2*p+2) 21))) := by
+  let v : Fin 21 := ⟨2*p, by omega⟩
   obtain ⟨a, hsa, hapc, haR, ha23, ha24, ha31, haLo, haHi, haf⟩ :=
     wotsPairLoad_exec h s l f goal sig p tree (Spec.skSeed sk) digest hl hf hp rp hpc regs hm
   obtain ⟨b, cb, hsb, hcb, hbpc, hbR, hb23, hb24, hb31, hb16, hb17, hbEnd, hbSig, hbf⟩ :=
-    wotsHalf h sk a l f goal sig p false tree digest hl hf hg hp ha hSig haR hapc ha23 ha24
-      (ha31.trans hptr) (congrArg Prod.fst haLo) (congrArg Prod.snd haLo)
-  obtain ⟨e, ce, hse, hce, hepc, heR, he23, he24, he31, _, _, heEnd, heSig, hef⟩ :=
-    wotsHalf h sk b l f goal sig p true tree digest hl hf hg hp ha hSig hbR hbpc hb23 hb24
-      hb31 (hb16.trans (congrArg Prod.fst haHi)) (hb17.trans (congrArg Prod.snd haHi))
-  simp only [Bool.false_eq_true, if_false, if_true, Nat.add_zero] at hbf hef hbEnd heEnd hbSig heSig
-  let t := wotsPairAdvance.res.toState e
-  have step : Segment h e t ⟨3, 3, 0, 0⟩ := Segment.ordinary h
-    (symRun_sound wotsPairAdvance (signSlice_code (by decide) (by decide) (by decide)) e hepc trivial)
-  have htpc : t.pc = (if p+1 < 11 then 0x1410#64 else 0x15a8#64) := by
-    change (if BitVec.ult (e.getReg .x23 + BitVec.ofNat 64 1) 11#64 then
-      E.eval e (.c 0x1410) else E.eval e (.c 0x15a8)) = _
-    rw [he23, word_addNat]
-    simp only [BitVec.ult_iff_lt, word_ltNat (by omega : p+1 < 2 ^ 64) (by decide : 11 < 2 ^ 64), E.eval]
-    split <;> rfl
-  have htp : rn t .x23 (p+1) := by
-    change e.getReg .x23 + BitVec.ofNat 64 1 = _
-    rw [he23, word_addNat]
-  have htf : Frame e t (fun _ => False) := fun _ _ _ => rfl
-  have hsums : 1 + Digits.digitMax v + Digits.digitMax w = wotsPairCost p := by
-    unfold wotsPairCost Digits.digitMax
-    dsimp [v, w]
-    by_cases hlt : p < 10
-    · simp [hlt, show 2*p < 21 by omega, show 2*p+1 < 21 by omega]
-    · simp [hlt, show 2*p < 21 by omega, show ¬2*p+1 < 21 by omega]
+    wotsHalf h sk a l f goal sig p false tree digest hl hf hg hp (fun hh => Bool.noConfusion hh) ha hSig
+      haR hapc ha23 ha24 (ha31.trans hptr) (congrArg Prod.fst haLo) (congrArg Prod.snd haLo)
+  simp only [Bool.false_eq_true, if_false, Nat.add_zero, true_and] at hbf hbEnd hbSig hbpc
   have hvat : v.val = 2*p := rfl
-  have hwat : w.val = 2*p+1 := rfl
-  have hPtr : rn t .x31 (endAddr (2*(p+1))) := by
-    have heq : 2*p+1+1 = 2*(p+1) := by omega
-    rw [← heq]
-    exact he31
-  refine ⟨t, _, ((hsa.trans hsb).trans hse).trans step, ?_, htpc,
-    ⟨heR.x5, heR.x8, heR.x9, heR.x18, heR.x19, heR.x20, heR.x21, heR.x22,
-      heR.x25, heR.x26, heR.x27⟩, htp, hPtr, ?_, ?_, ?_⟩
-  · change cb.Fits 1250 9500 (Digits.digitMax v) (Digits.digitMax v) at hcb
-    change ce.Fits 1250 9500 (Digits.digitMax w) (Digits.digitMax w) at hce
-    obtain ⟨h₁, h₂, h₃, h₄⟩ := hcb
-    obtain ⟨g₁, g₂, g₃, g₄⟩ := hce
-    exact ⟨by dsimp [Cost.add]; omega, by dsimp [Cost.add]; omega,
-      by dsimp [Cost.add]; omega, by dsimp [Cost.add]; omega⟩
-  · intro c hc
-    by_cases he : c.val = 2*p
-    · have hv : c = v := Fin.ext he
+  by_cases hlast : p < 10
+  · let w : Fin 21 := ⟨2*p+1, by omega⟩
+    rw [if_pos hlast] at hbpc
+    obtain ⟨e, ce, hse, hce, hepc, heR, he23, he24, he31, _, _, heEnd, heSig, hef⟩ :=
+      wotsHalf h sk b l f goal sig p true tree digest hl hf hg hp (fun _ => hlast) ha hSig hbR hbpc hb23 hb24
+        hb31 (hb16.trans (congrArg Prod.fst haHi)) (hb17.trans (congrArg Prod.snd haHi))
+    simp only [Bool.false_eq_true, if_false, if_true, Nat.add_zero, false_and] at hef heEnd heSig hepc
+    let t := wotsPairAdvance.res.toState e
+    have step : Segment h e t ⟨3, 3, 0, 0⟩ := Segment.ordinary h
+      (symRun_sound wotsPairAdvance (signSlice_code (by decide) (by decide) (by decide)) e hepc trivial)
+    have htpc : t.pc = (if p+1 < 11 then 0x1410#64 else 0x15a8#64) := by
+      change (if BitVec.ult (e.getReg .x23 + BitVec.ofNat 64 1) 11#64 then
+        E.eval e (.c 0x1410) else E.eval e (.c 0x15a8)) = _
+      rw [he23, word_addNat]
+      simp only [BitVec.ult_iff_lt, word_ltNat (by omega : p+1 < 2 ^ 64) (by decide : 11 < 2 ^ 64), E.eval]
+      split <;> rfl
+    have htp : rn t .x23 (p+1) := by
+      change e.getReg .x23 + BitVec.ofNat 64 1 = _
+      rw [he23, word_addNat]
+    have htf : Frame e t (fun _ => False) := fun _ _ _ => rfl
+    have hsums : 1 + Digits.digitMax v + Digits.digitMax w = wotsPairCost p := by
+      unfold wotsPairCost Digits.digitMax
+      dsimp [v, w]
+      by_cases hlt : p < 9
+      · simp [hlt, show 2*p < 19 by omega, show 2*p+1 < 19 by omega]
+      · have h9 : p = 9 := by omega
+        subst h9
+        simp
+    have hwat : w.val = 2*p+1 := rfl
+    have hPtr : rn t .x31 (endAddr (min (2*(p+1)) 21)) := by
+      have heq : 2*p+1+1 = min (2*(p+1)) 21 := by omega
+      rw [← heq]
+      exact he31
+    refine ⟨t, _, ((hsa.trans hsb).trans hse).trans step, ?_, htpc,
+      ⟨heR.x5, heR.x8, heR.x9, heR.x18, heR.x19, heR.x20, heR.x21, heR.x22,
+        heR.x25, heR.x26, heR.x27⟩, htp, hPtr, ?_, ?_, ?_⟩
+    · change cb.Fits 2500 19000 (Digits.digitMax v) (Digits.digitMax v) at hcb
+      change ce.Fits 2500 19000 (Digits.digitMax w) (Digits.digitMax w) at hce
+      obtain ⟨h₁, h₂, h₃, h₄⟩ := hcb
+      obtain ⟨g₁, g₂, g₃, g₄⟩ := hce
+      exact ⟨by dsimp [Cost.add]; omega, by dsimp [Cost.add]; omega,
+        by dsimp [Cost.add]; omega, by dsimp [Cost.add]; omega⟩
+    · intro c hc
+      by_cases he : c.val = 2*p
+      · have hv : c = v := Fin.ext he
+        subst c
+        have hh := hef.node (a := endAddr v.val) (by dsimp only [endAddr, v]; omega)
+          (by dsimp only [slot, endAddr, v]; omega) (by dsimp only [slot, endAddr, v]; omega) hbEnd
+        exact htf.node (by dsimp only [endAddr, v]; omega) id id hh
+      · have hw : c = w := Fin.ext (by dsimp [w]; omega)
+        subst c
+        exact htf.node (by dsimp only [endAddr, w]; omega) id id heEnd
+    · intro heq c hc
+      by_cases he : c.val = 2*p
+      · have hv : c = v := Fin.ext he
+        subst c
+        have hh := hef.node (a := sig+16*v.val) (by dsimp only [v]; omega)
+          (by dsimp only [slot, endAddr, v]; omega) (by dsimp only [slot, endAddr, v]; omega) (hbSig heq)
+        exact htf.node (by dsimp only [v]; omega) id id hh
+      · have hw : c = w := Fin.ext (by dsimp [w]; omega)
+        subst c
+        exact htf.node (by dsimp only [w]; omega) id id (heSig heq)
+    · refine (haf.weaken (fun _ hw => Or.inl hw)).trans
+        ((hbf.weaken ?_).trans ((hef.weaken ?_).trans (htf.weaken (fun _ hw => hw.elim))))
+      all_goals
+        intro addr hw
+        dsimp only [slot, endAddr] at *
+        omega
+  · have h10 : p = 10 := by omega
+    rw [if_neg hlast] at hbpc
+    let t := wotsPairAdvance.res.toState b
+    have step : Segment h b t ⟨3, 3, 0, 0⟩ := Segment.ordinary h
+      (symRun_sound wotsPairAdvance (signSlice_code (by decide) (by decide) (by decide)) b hbpc trivial)
+    have htpc : t.pc = (if p+1 < 11 then 0x1410#64 else 0x15a8#64) := by
+      change (if BitVec.ult (b.getReg .x23 + BitVec.ofNat 64 1) 11#64 then
+        E.eval b (.c 0x1410) else E.eval b (.c 0x15a8)) = _
+      rw [hb23, word_addNat]
+      simp only [BitVec.ult_iff_lt, word_ltNat (by omega : p+1 < 2 ^ 64) (by decide : 11 < 2 ^ 64), E.eval]
+      split <;> rfl
+    have htp : rn t .x23 (p+1) := by
+      change b.getReg .x23 + BitVec.ofNat 64 1 = _
+      rw [hb23, word_addNat]
+    have htf : Frame b t (fun _ => False) := fun _ _ _ => rfl
+    have hPtr : rn t .x31 (endAddr (min (2*(p+1)) 21)) := by
+      have heq : 2*p+1 = min (2*(p+1)) 21 := by omega
+      rw [← heq]
+      exact hb31
+    have hcost : 1 + Digits.digitMax v = wotsPairCost p := by
+      subst h10
+      simp [wotsPairCost, Digits.digitMax, v]
+    refine ⟨t, _, (hsa.trans hsb).trans step, ?_, htpc,
+      ⟨hbR.x5, hbR.x8, hbR.x9, hbR.x18, hbR.x19, hbR.x20, hbR.x21, hbR.x22,
+        hbR.x25, hbR.x26, hbR.x27⟩, htp, hPtr, ?_, ?_, ?_⟩
+    · change cb.Fits 2500 19000 (Digits.digitMax v) (Digits.digitMax v) at hcb
+      obtain ⟨h₁, h₂, h₃, h₄⟩ := hcb
+      exact ⟨by dsimp [Cost.add]; omega, by dsimp [Cost.add]; omega,
+        by dsimp [Cost.add]; omega, by dsimp [Cost.add]; omega⟩
+    · intro c hc
+      have hv : c = v := Fin.ext (by have := c.isLt; dsimp [v]; omega)
       subst c
-      have hh := hef.node (a := endAddr v.val) (by dsimp only [endAddr, v]; omega)
-        (by dsimp only [slot, endAddr, v]; omega) (by dsimp only [slot, endAddr, v]; omega) hbEnd
-      exact htf.node (by dsimp only [endAddr, v]; omega) id id hh
-    · have hw : c = w := Fin.ext (by dsimp [w]; omega)
+      exact htf.node (by dsimp only [endAddr, v]; omega) id id hbEnd
+    · intro heq c hc
+      have hv : c = v := Fin.ext (by have := c.isLt; dsimp [v]; omega)
       subst c
-      exact htf.node (by dsimp only [endAddr, w]; omega) id id heEnd
-  · intro heq c hc
-    by_cases he : c.val = 2*p
-    · have hv : c = v := Fin.ext he
-      subst c
-      have hh := hef.node (a := sig+16*v.val) (by dsimp only [v]; omega)
-        (by dsimp only [slot, endAddr, v]; omega) (by dsimp only [slot, endAddr, v]; omega) (hbSig heq)
-      exact htf.node (by dsimp only [v]; omega) id id hh
-    · have hw : c = w := Fin.ext (by dsimp [w]; omega)
-      subst c
-      exact htf.node (by dsimp only [w]; omega) id id (heSig heq)
-  · refine (haf.weaken (fun _ hw => Or.inl hw)).trans
-      ((hbf.weaken ?_).trans ((hef.weaken ?_).trans (htf.weaken (fun _ hw => hw.elim))))
-    all_goals
+      exact htf.node (by dsimp only [v]; omega) id id (hbSig heq)
+    · refine (haf.weaken (fun _ hw => Or.inl hw)).trans
+        ((hbf.weaken ?_).trans (htf.weaken (fun _ hw => hw.elim)))
       intro addr hw
       dsimp only [slot, endAddr] at *
       omega
@@ -1730,24 +1806,29 @@ private structure PairsInv (h : Hash) (sk : SecretKey) (l f goal sig : Nat)
   regs : WotsRegs s l f goal sig tree digest
   pc : s.pc = if p < 11 then 0x1410#64 else 0x15a8#64
   pair : rn s .x23 p
-  ptr : rn s .x31 (endAddr (2*p))
-  ends : ∀ c : Fin 22, c.val/2 < p → MemNode s (endAddr c.val) (wotsEndF h sk l f tree c)
-  saved : f = goal → ∀ c : Fin 22, c.val/2 < p →
+  ptr : rn s .x31 (endAddr (min (2*p) 21))
+  ends : ∀ c : Fin 21, c.val/2 < p → MemNode s (endAddr c.val) (wotsEndF h sk l f tree c)
+  saved : f = goal → ∀ c : Fin 21, c.val/2 < p →
     MemNode s (sig+16*c.val) (wotsSigF h sk l f tree digest c)
-  frame : Frame start s (fun a => xmssScratch a ∨ f = goal ∧ sig ≤ a ∧ a < sig+352)
+  frame : Frame start s (fun a => xmssScratch a ∨ f = goal ∧ sig ≤ a ∧ a < sig+336)
 
 private theorem pairsAdvance (h : Hash) (sk : SecretKey) (l f goal sig : Nat)
     (tree : Word) (digest : Node) (start s : MachineState) (p : Nat) (hp : p < 11)
-    (hl : l < 5) (hf : f < 256) (hg : goal < 256) (ha : sig % 8 = 0) (hSig : sig+352 ≤ 0x2000) (hsigLo : 128 ≤ sig)
+    (hl : l < 5) (hf : f < 256) (hg : goal < 256) (ha : sig % 8 = 0) (hSig : sig+336 ≤ 0x2000) (hsigLo : 128 ≤ sig)
     (hm : MemNode start 0 (Spec.skSeed sk)) (hA : PairsInv h sk l f goal sig tree digest start p s) :
-    ∃ t c, Segment h s t c ∧ c.Fits 2530 19200 (wotsPairCost p) (wotsPairCost p) ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 5100 38500 (wotsPairCost p) (wotsPairCost p) ∧
       PairsInv h sk l f goal sig tree digest start (p+1) t := by
   have seed := hA.frame.node (a := 0) (by decide) (by omega) (by omega) hm
   have hpc := hA.pc
   rw [if_pos hp] at hpc
-  obtain ⟨t, c, ht, hc, hp', hr, hpR, hptr, hends, hsig, hframe⟩ :=
-    wotsPair_exec h sk s l f goal sig p tree digest hl hf hg hp ha hSig hA.regs hpc hA.pair hA.ptr seed
-  refine ⟨t, c, ht, hc, hr, hp', hpR, hptr, ?_, ?_, ?_⟩
+  have hptr : rn s .x31 (endAddr (2*p)) := by
+    have hq : min (2*p) 21 = 2*p := by omega
+    have := hA.ptr
+    rw [hq] at this
+    exact this
+  obtain ⟨t, c, ht, hc, hp', hr, hpR, hptr', hends, hsig, hframe⟩ :=
+    wotsPair_exec h sk s l f goal sig p tree digest hl hf hg hp ha hSig hA.regs hpc hA.pair hptr seed
+  refine ⟨t, c, ht, hc, hr, hp', hpR, hptr', ?_, ?_, ?_⟩
   · intro j hj
     have := j.isLt
     by_cases he : j.val/2 = p
@@ -1764,22 +1845,24 @@ private theorem pairsAdvance (h : Hash) (sk : SecretKey) (l f goal sig : Nat)
 
 private theorem wotsPairs (h : Hash) (sk : SecretKey) (s : MachineState) (l f goal sig : Nat)
     (tree : Word) (digest : Node) (hl : l < 5) (hf : f < 256) (hg : goal < 256)
-    (ha : sig % 8 = 0) (hSig : sig+352 ≤ 0x2000) (hsigLo : 128 ≤ sig) (hm : MemNode s 0 (Spec.skSeed sk))
+    (ha : sig % 8 = 0) (hSig : sig+336 ≤ 0x2000) (hsigLo : 128 ≤ sig) (hm : MemNode s 0 (Spec.skSeed sk))
     (hr : WotsRegs s l f goal sig tree digest) (hpc : s.pc = 0x1410)
     (hp : rn s .x23 0) (hptr : rn s .x31 (endAddr 0)) :
-    ∃ t c, Segment h s t c ∧ c.Fits 27830 211200 1337 1337 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 56100 423500 1462 1462 ∧
       PairsInv h sk l f goal sig tree digest s 11 t := by
   have init : PairsInv h sk l f goal sig tree digest s 0 s :=
     ⟨hr, hpc, hp, hptr, fun i hi => by omega, fun _ i hi => by omega, Frame.refl s _⟩
-  have step (p : Nat) (a : MachineState) (hp : p < 10) (hA : PairsInv h sk l f goal sig tree digest s p a) :
-      ∃ t c, Segment h a t c ∧ c.Fits 2530 19200 127 127 ∧ PairsInv h sk l f goal sig tree digest s (p+1) t := by
+  have step (p : Nat) (a : MachineState) (hp : p < 9) (hA : PairsInv h sk l f goal sig tree digest s p a) :
+      ∃ t c, Segment h a t c ∧ c.Fits 5100 38500 127 127 ∧ PairsInv h sk l f goal sig tree digest s (p+1) t := by
     obtain ⟨t, c, ht, hc, hh⟩ := pairsAdvance h sk l f goal sig tree digest s a p (by omega)
       hl hf hg ha hSig hsigLo hm hA
     exact ⟨t, c, ht, by simpa only [wotsPairCost, if_pos hp] using hc, hh⟩
-  obtain ⟨a, ca, hsa, hca, hai⟩ := countedLoop h _ 2530 19200 127 127 step s init
-  obtain ⟨t, ct, hta, hct, ht⟩ := pairsAdvance h sk l f goal sig tree digest s a 10 (by decide)
+  obtain ⟨a, ca, hsa, hca, hai⟩ := countedLoop h _ 5100 38500 127 127 step s init
+  obtain ⟨b, cb, hba, hcb, hb⟩ := pairsAdvance h sk l f goal sig tree digest s a 9 (by decide)
     hl hf hg ha hSig hsigLo hm hai
-  exact ⟨t, _, hsa.trans hta, hca.add hct, ht⟩
+  obtain ⟨t, ct, htb, hct, ht⟩ := pairsAdvance h sk l f goal sig tree digest s b 10 (by decide)
+    hl hf hg ha hSig hsigLo hm hb
+  exact ⟨t, _, (hsa.trans hba).trans htb, (hca.add hcb).add hct, ht⟩
 
 private def xmssBase : SymState := withRegLit hashBases .x25 0x10000
 
@@ -1810,15 +1893,15 @@ private theorem wotsCompressHeader (l f : Nat) (hl : l < 5) (hf : f < 256) :
 private def wotsCompressWords (s : MachineState) (i : Fin 48) : Word :=
   if i.val = 0 then 8#64 ||| (s.getReg .x19 <<< 8) ||| (s.getReg .x22 <<< 16)
   else if i.val = 1 then s.getReg .x18
-  else if i.val < 46 then s.getMem (BitVec.ofNat 64 (0x2300+8*(i.val-2)))
+  else if i.val < 44 then s.getMem (BitVec.ofNat 64 (0x2300+8*(i.val-2)))
   else 0
 
 private theorem wotsCompress (h : Hash) (s : MachineState) (l f goal sig : Nat) (tree : Word)
-    (digest : Node) (ends : Fin 22 → Node) (hl : l < 5) (hf : f < 256)
+    (digest : Node) (ends : Fin 21 → Node) (hl : l < 5) (hf : f < 256)
     (hr : WotsRegs s l f goal sig tree digest) (hp : s.pc = 0x15a8)
     (hm : ∀ i, MemNode s (endAddr i.val) (ends i)) :
     let ans := h (reqWotsCompress l f tree ends)
-    ∃ t, Segment h s t ⟨281, 1060, 6, 1⟩ ∧ t.pc = 0x1604 ∧ WotsRegs t l f goal sig tree digest ∧
+    ∃ t, Segment h s t ⟨187, 966, 6, 1⟩ ∧ t.pc = 0x1604 ∧ WotsRegs t l f goal sig tree digest ∧
       MemNode t 0x2200 (loNode ans) ∧ Frame s t hashScratch := by
   dsimp only
   let a := wotsCompressSetup.res.toState s
@@ -1835,9 +1918,9 @@ private theorem wotsCompress (h : Hash) (s : MachineState) (l f goal sig : Nat) 
     · simp [wotsCompressWords, h₀, hr.x19, hr.x22, wotsCompressHeader _ _ hl hf]
     by_cases h₁ : i.val = 1
     · simp [wotsCompressWords, h₀, h₁, hr.x18]
-    by_cases h₂ : i.val < 46
+    by_cases h₂ : i.val < 44
     · simp only [wotsCompressWords, h₀, h₁, h₂, ite_false, ite_true, dite_true]
-      let j : Fin 22 := ⟨(i.val-2)/2, by omega⟩
+      let j : Fin 21 := ⟨(i.val-2)/2, by omega⟩
       obtain ⟨hm₀, hm₁⟩ := hm j
       split
       · rename_i heven
@@ -1852,7 +1935,7 @@ private theorem wotsCompress (h : Hash) (s : MachineState) (l f goal sig : Nat) 
   have h₁₀ : a.getReg .x10 = 0x2000 := rfl
   have h₁₁ : a.getReg .x11 = 384 := rfl
   have h₁₂ : a.getReg .x12 = 0x2200 := rfl
-  have step : Segment h s a ⟨280, 280, 0, 0⟩ :=
+  have step : Segment h s a ⟨186, 186, 0, 0⟩ :=
     Segment.ordinary h (hashBasesSteps wotsCompressSetup hp hr.x8 hr.x9 trivial)
   have hash : Segment h a t ⟨1, 780, 6, 1⟩ := by
     apply Segment.hash h (blocks_ecall wotsCompressSetup s trivial rfl) hr.x5
@@ -1938,13 +2021,13 @@ private theorem xmssLeafCommit (h : Hash) (s : MachineState) (l f goal sig : Nat
 
 private theorem xmssLeaf (h : Hash) (sk : SecretKey) (s : MachineState) (l f goal sig : Nat)
     (tree : Word) (digest : Node) (hl : l < 5) (hf : f < 256) (hg : goal < 256)
-    (ha : sig % 8 = 0) (hSig : sig+352 ≤ 0x2000) (hsigLo : 128 ≤ sig) (hm : MemNode s 0 (Spec.skSeed sk))
+    (ha : sig % 8 = 0) (hSig : sig+336 ≤ 0x2000) (hsigLo : 128 ≤ sig) (hm : MemNode s 0 (Spec.skSeed sk))
     (hr : WotsRegs s l f goal sig tree digest) (hpc : s.pc = 0x1404) :
-    ∃ t c, Segment h s t c ∧ c.Fits 28123 212272 1343 1338 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 56299 424478 1468 1463 ∧
       t.pc = (if f+1 < 256 then 0x1404#64 else 0x1628#64) ∧ WotsRegs t l (f+1) goal sig tree digest ∧
       MemNode t (xmssAddr f) (Spec.wotsLeafPkF h sk l tree f) ∧
-      (f = goal → ∀ i : Fin 22, MemNode t (sig+16*i.val) (wotsSigF h sk l f tree digest i)) ∧
-      Frame s t (fun a => xmssScratch a ∨ slot (xmssAddr f) a ∨ f = goal ∧ sig ≤ a ∧ a < sig+352) := by
+      (f = goal → ∀ i : Fin 21, MemNode t (sig+16*i.val) (wotsSigF h sk l f tree digest i)) ∧
+      Frame s t (fun a => xmssScratch a ∨ slot (xmssAddr f) a ∨ f = goal ∧ sig ≤ a ∧ a < sig+336) := by
   let a := wotsLeafInit.res.toState s
   have hsa : Segment h s a ⟨3, 3, 0, 0⟩ :=
     Segment.ordinary h (blockSteps wotsLeafInit hpc trivial)
@@ -1983,16 +2066,16 @@ private structure XmssLeaves (h : Hash) (sk : SecretKey) (l goal sig : Nat) (tre
   regs : WotsRegs s l f goal sig tree digest
   pc : s.pc = if f < 256 then 0x1404#64 else 0x1628#64
   leaves : NodeRow s 0x10000 f (Spec.wotsLeafPkF h sk l tree)
-  saved : goal < f → ∀ i : Fin 22, MemNode s (sig+16*i.val) (wotsSigF h sk l goal tree digest i)
-  frame : Frame start s (fun a => xmssScratch a ∨ (0x10000 ≤ a ∧ a < 0x11000) ∨ (sig ≤ a ∧ a < sig+352))
+  saved : goal < f → ∀ i : Fin 21, MemNode s (sig+16*i.val) (wotsSigF h sk l goal tree digest i)
+  frame : Frame start s (fun a => xmssScratch a ∨ (0x10000 ≤ a ∧ a < 0x11000) ∨ (sig ≤ a ∧ a < sig+336))
 
 private theorem xmssLeaves_exec (h : Hash) (sk : SecretKey) (s : MachineState) (l goal sig : Nat)
     (tree : Word) (digest : Node) (hl : l < 5) (hg : goal < 256)
-    (ha : sig % 8 = 0) (hSig : sig+352 ≤ 0x2000) (hsigLo : 128 ≤ sig) (hm : MemNode s 0 (Spec.skSeed sk))
+    (ha : sig % 8 = 0) (hSig : sig+336 ≤ 0x2000) (hsigLo : 128 ≤ sig) (hm : MemNode s 0 (Spec.skSeed sk))
     (hr : WotsRegs s l 0 goal sig tree digest) (hpc : s.pc = 0x1404) :
-    ∃ t c, Segment h s t c ∧ c.Fits (28123*256) (212272*256) (1343*256) (1338*256) ∧
+    ∃ t c, Segment h s t c ∧ c.Fits (56299*256) (424478*256) (1468*256) (1463*256) ∧
       XmssLeaves h sk l goal sig tree digest s 256 t := by
-  refine countedLoop h (XmssLeaves h sk l goal sig tree digest s) 28123 212272 1343 1338 ?_ s ?_
+  refine countedLoop h (XmssLeaves h sk l goal sig tree digest s) 56299 424478 1468 1463 ?_ s ?_
   · intro f a hf hA
     have hseed := hA.frame.node (a := 0) (by decide) (by omega) (by omega) hm
     have hp := hA.pc
@@ -2608,18 +2691,18 @@ private theorem xmssLevels (h : Hash) (sk : SecretKey) (tree : Word) (k : Fin 5)
 
 
 
-private abbrev htSigAddr (l : Nat) := 0xa20 + 480*l
-private abbrev ctrWord (l : Nat) := if l < 4 then 4992 else 5000
+private abbrev htSigAddr (l : Nat) := 0xa20 + 464*l
+private abbrev ctrWord (l : Nat) := if l < 4 then 4912 else 4920
 private abbrev ctrOffset (l : Nat) := if l < 4 then 2*l else 0
 
 def HtCounter (s : MachineState) (l : Fin 5) (counter : BitVec 16) : Prop :=
-  readBuffer s (4992+2*l.val) 2 = counter
+  readBuffer s (4912+2*l.val) 2 = counter
 
 private theorem readCounter_word (s : MachineState) (l : Fin 5) :
-    readBuffer s (4992 + 2*l.val) 2 =
+    readBuffer s (4912 + 2*l.val) 2 =
       (s.getMem (BitVec.ofNat 64 (ctrWord l.val))).extractLsb' (8*ctrOffset l.val) 16 := by
   have h := l.isLt
-  have hsum : ctrWord l.val + ctrOffset l.val = 4992+2*l.val := by
+  have hsum : ctrWord l.val + ctrOffset l.val = 4912+2*l.val := by
     dsimp only [ctrWord, ctrOffset]
     split <;> simp_all <;> omega
   have hs : ctrOffset l.val + 2 ≤ 8 := by dsimp only [ctrOffset]; split <;> omega
@@ -2771,10 +2854,10 @@ private theorem xmssLevelsStart (h : Hash) (s : MachineState) (tree : Word)
     (l sig idx : Nat) (digest : Node) (hr : WotsRegs s l 256 idx sig tree digest) (hp : s.pc = 0x1628) :
     let t := xmssLevelsInit.res.toState s
     Segment h s t ⟨6, 6, 0, 0⟩ ∧ t.pc = 0x1640 ∧
-      XmssLevelRegs t tree l (sig+352) 1 128 idx ∧ Frame s t hashScratch := by
+      XmssLevelRegs t tree l (sig+336) 1 128 idx ∧ Frame s t hashScratch := by
   dsimp only
-  have hsig : rn (xmssLevelsInit.res.toState s) .x20 (sig+352) := by
-    change s.getReg .x20 + BitVec.ofNat 64 352 = _
+  have hsig : rn (xmssLevelsInit.res.toState s) .x20 (sig+336) := by
+    change s.getReg .x20 + BitVec.ofNat 64 336 = _
     rw [hr.x20, word_addNat]
   refine ⟨Segment.ordinary h (hashBasesSteps xmssLevelsInit hp hr.x8 hr.x9 trivial), rfl,
     ⟨⟨hr.x5, rfl, rfl, hr.x18, hr.x19, hsig, hr.x25⟩, rfl, rfl, hr.x21, hr.x18, rfl, rfl⟩, ?_⟩
@@ -2866,12 +2949,12 @@ private theorem builtLayer (h : Hash) (sk : SecretKey) (tree : Word) (l : Fin 5)
     (rD : (s.getReg .x26, s.getReg .x27) = g.2) (hp : s.pc = 0x13ec)
     (hseed : MemNode s 0 (Spec.skSeed sk)) :
     let want := layerSigF h sk tree l g
-    ∃ t c, Segment h s t c ∧ c.Fits 7300000 55000000 344063 342783 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 14600000 109400000 376063 374783 ∧
       t.pc = (if l.val+1 < 5 then 0x131c#64 else 0x170c#64) ∧
       XmssTreeRegs t (tree >>> (8*(l.val+1))) (l.val+1) (htSigAddr (l.val+1)) ∧
       MemNode t 0x2240 (htChild h sk tree (l.val+1)) ∧
-      (∀ i : Fin 22, MemNode t (htSigAddr l.val + 16*i.val) (want.wots i)) ∧
-      (∀ i : Fin 8, MemNode t (htSigAddr l.val + 352 + 16*i.val) (want.auth i)) ∧
+      (∀ i : Fin 21, MemNode t (htSigAddr l.val + 16*i.val) (want.wots i)) ∧
+      (∀ i : Fin 8, MemNode t (htSigAddr l.val + 336 + 16*i.val) (want.auth i)) ∧
       HtCounter t l want.ctr ∧
       (∀ i : Fin 5, i ≠ l → ∀ c, HtCounter s i c → HtCounter t i c) ∧
       Frame s t (layerChanges l.val) := by
@@ -2884,7 +2967,7 @@ private theorem builtLayer (h : Hash) (sk : SecretKey) (tree : Word) (l : Fin 5)
     change ((tree >>> (8*l.val)) &&& 255#64).toNat < 2 ^ 8
     rw [BitVec.toNat_and]
     exact Nat.and_lt_two_pow _ (by decide : (255#64).toNat < 2^8)
-  have hSig : sig+480 ≤ 4992 := by dsimp [sig, htSigAddr]; omega
+  have hSig : sig+464 ≤ 4912 := by dsimp [sig, htSigAddr]; omega
   have hAlign : sig % 8 = 0 := by dsimp [sig, htSigAddr]; omega
   obtain ⟨ha, hapc, haR, hctr, hother, haf⟩ :=
     saveCounter h s l target sig gtree g.1 g.2 r₅ r₈ r₉ r₁₈ r₁₉ r₂₀ r₂₁ r₂₂ r₂₅ rD hp
@@ -2900,33 +2983,33 @@ private theorem builtLayer (h : Hash) (sk : SecretKey) (tree : Word) (l : Fin 5)
     intro i hi
     exact hef.node (by omega) (by omega) (by omega) (hbi.leaves i hi)
   obtain ⟨u, cu, hu, hcu, hup, huR, huRoot, huAuth, huf⟩ :=
-    xmssLevels h sk gtree l (sig+352) target hg (by omega) (by omega) 8 0 e rfl hepc
+    xmssLevels h sk gtree l (sig+336) target hg (by omega) (by omega) 8 0 e rfl hepc
       (by simpa only [Nat.mul_zero, Nat.add_zero, Nat.zero_add, pow_zero, Nat.div_one,
         show 2^8/2 = 128 by decide] using heR) hnodes
   obtain ⟨ht, htR, htp, hroot, htf⟩ :=
-    xmssRootCommit h u gtree l (sig+352+128) hup huR _ huRoot
+    xmssRootCommit h u gtree l (sig+336+128) hup huR _ huRoot
   let t := xmssRootSave.res.toState u
-  have hsig : sig+352+128 = htSigAddr (l.val+1) := by dsimp [sig, htSigAddr]; omega
+  have hsig : sig+336+128 = htSigAddr (l.val+1) := by dsimp [sig, htSigAddr]; omega
   rw [hsig] at htR
   have hchild : MemNode t 0x2240 (htChild h sk tree (l.val+1)) := by
     unfold htChild
     rw [if_neg (by omega)]
     exact hroot
-  have wots : ∀ i : Fin 22, MemNode t (sig + 16*i.val) (wotsSigF h sk l.val target gtree g.2 i) := by
+  have wots : ∀ i : Fin 21, MemNode t (sig + 16*i.val) (wotsSigF h sk l.val target gtree g.2 i) := by
     intro i
     have := i.isLt
     have ha := hbi.saved hg i
     have hb := hef.node (by omega) (by omega) (by omega) ha
     have hc := huf.node (by omega) (by omega) (by omega) hb
     exact htf.node (by omega) (by dsimp only [slot]; omega) (by dsimp only [slot]; omega) hc
-  have auth : ∀ i : Fin 8, MemNode t (sig+352+16*i.val)
+  have auth : ∀ i : Fin 8, MemNode t (sig+336+16*i.val)
       (xmssMerkle h sk gtree l i.val ((target / 2^i.val) ^^^ 1)) := by
     intro i
     have := i.isLt
     exact htf.node (by omega) (by dsimp only [slot]; omega) (by dsimp only [slot]; omega)
       (huAuth i (by omega))
   have ct (i : Fin 5) (k : BitVec 16) (mem : HtCounter a i k) : HtCounter t i k := by
-    have hLow : 4992 ≤ ctrWord i.val := by dsimp only [ctrWord]; split <;> decide
+    have hLow : 4912 ≤ ctrWord i.val := by dsimp only [ctrWord]; split <;> decide
     have hHigh : ctrWord i.val ≤ 5000 := by dsimp only [ctrWord]; split <;> decide
     exact counter_frame htf i (by dsimp only [slot]; omega) k
       (counter_frame huf i (by omega) k
@@ -3007,7 +3090,7 @@ def htPlan (h : Hash) (sk : SecretKey) (tree : Word) : Nat → Nat → Cost × B
     | none => (grind, false)
     | some _ =>
       let tail := htPlan h sk tree (l+1) rem
-      ((grind.add ⟨7300000, 55000000, 344063, 342783⟩).add tail.1, tail.2)
+      ((grind.add ⟨14600000, 109400000, 376063, 374783⟩).add tail.1, tail.2)
 
 private abbrev htWrites (a : Nat) : Prop :=
   xmssScratch a ∨ (0x10000 ≤ a ∧ a < 0x11000) ∨ (0xa20 ≤ a ∧ a < 5008)
@@ -3019,10 +3102,10 @@ structure HtReady (h : Hash) (sk : SecretKey) (tree : Word) (l : Nat) (s : Machi
   child : MemNode s 0x2240 (htChild h sk tree l)
 
 structure HtSaved (h : Hash) (sk : SecretKey) (tree : Word) (l : Nat) (s : MachineState) : Prop where
-  wots : ∀ i : Fin 5, i.val < l → ∀ j : Fin 22,
+  wots : ∀ i : Fin 5, i.val < l → ∀ j : Fin 21,
     MemNode s (htSigAddr i.val + 16*j.val) ((htLayerSig h sk tree i).wots j)
   auth : ∀ i : Fin 5, i.val < l → ∀ j : Fin 8,
-    MemNode s (htSigAddr i.val + 352 + 16*j.val) ((htLayerSig h sk tree i).auth j)
+    MemNode s (htSigAddr i.val + 336 + 16*j.val) ((htLayerSig h sk tree i).auth j)
   ctr : ∀ i : Fin 5, i.val < l → HtCounter s i (htLayerSig h sk tree i).ctr
 
 theorem htReady_init (h : Hash) (sk : SecretKey) (tree : Word) (s : MachineState)
@@ -3043,7 +3126,7 @@ private theorem htOne (h : Hash) (sk : SecretKey) (tree : Word) (l : Fin 5) (s :
       match htGrind h sk tree l.val with
       | none => t.pc = 0x13e0 ∧ c.Fits base.steps base.cycles base.blocks base.calls
       | some _ =>
-        let bound := base.add ⟨7300000, 55000000, 344063, 342783⟩
+        let bound := base.add ⟨14600000, 109400000, 376063, 374783⟩
         c.Fits bound.steps bound.cycles bound.blocks bound.calls ∧
           HtReady h sk tree (l.val+1) t ∧ HtSaved h sk tree (l.val+1) t := by
   dsimp only
@@ -3072,7 +3155,7 @@ private theorem htOne (h : Hash) (sk : SecretKey) (tree : Word) (l : Fin 5) (s :
     have hsig : htLayerSig h sk tree l = layerSigF h sk tree l g := by rw [htLayerSig, he]; rfl
     have keep {addr : Nat} {n : Node} (hb : addr+8 < htSigAddr l.val)
         (ha : addr+8 < 2 ^ 64) (hm : MemNode s addr n) : MemNode t addr n := by
-      have hfloor (c : Nat) : 4992 ≤ ctrWord c := by dsimp only [ctrWord]; split <;> decide
+      have hfloor (c : Nat) : 4912 ≤ ctrWord c := by dsimp only [ctrWord]; split <;> decide
       have hflo := hfloor l.val
       dsimp only [htSigAddr] at hb
       exact htf.node ha
@@ -3157,8 +3240,8 @@ theorem htGrindCount_eq (h : Hash) (sk : SecretKey) (tree : Word) (l : Nat) :
 
 theorem htPlan_bound (h : Hash) (sk : SecretKey) (tree : Word) (l rem : Nat) :
     let c := (htPlan h sk tree l rem).1
-    c.steps ≤ 15000000*rem ∧ c.cycles ≤ 71000000*rem ∧
-    c.blocks ≤ 344063*rem + ∑ j ∈ Finset.range rem, htGrindCount h sk tree (l+j) := by
+    c.steps ≤ 22000000*rem ∧ c.cycles ≤ 126000000*rem ∧
+    c.blocks ≤ 376063*rem + ∑ j ∈ Finset.range rem, htGrindCount h sk tree (l+j) := by
   induction rem generalizing l with
   | zero => simp [htPlan]
   | succ rem ih =>

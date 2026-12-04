@@ -629,8 +629,8 @@ def decodeFrame (q : Query) : Option (Frame Address) :=
         else wotsAt a b c (d - 1) tree
       framed q (reqWotsChain a b c d tree x) [(parent, Spec.packNode x)]
     | 2 =>
-      let ends : Fin 22 → Node := fun i => node q (2 + 2 * i.val)
-      framed q (reqWotsCompress a b tree ends) ((List.finRange 22).map fun i =>
+      let ends : Fin 21 → Node := fun i => node q (2 + 2 * i.val)
+      framed q (reqWotsCompress a b tree ends) ((List.finRange 21).map fun i =>
         (wotsAt a b i.val (digitMax i - 1) tree, Spec.packNode (ends i)))
     | 4 =>
       let left := node q 2
@@ -790,13 +790,13 @@ private theorem compress_inputs {m n : Nat} {q : Query} (hm : 2 + 2 * n ≤ m) (
       omega))
 
 theorem decode_wotsCompress (l leaf : Nat) (hl : l < 256) (hf : leaf < 256)
-    (tree : BitVec 64) (ends : Fin 22 → Node) :
+    (tree : BitVec 64) (ends : Fin 21 → Node) :
     decodeFrame (reqWotsCompress l leaf tree ends) = some
-      ⟨xmssLeafAt l leaf tree, (List.finRange 22).map fun i =>
+      ⟨xmssLeafAt l leaf tree, (List.finRange 21).map fun i =>
         (wotsAt l leaf i.val (digitMax i - 1) tree, Spec.packNode (ends i))⟩ := by
   let q := reqWotsCompress l leaf tree ends
   let h := w0Hdr 0 2 l leaf 0 0
-  have words (i : Fin 48) : word q i.val = compressWords 48 22 (by decide) h tree ends i :=
+  have words (i : Fin 48) : word q i.val = compressWords 48 21 (by decide) h tree ends i :=
     unpackWord_packWords _ i
   have tree_word : word q 1 = tree := words 1
   have endpoints := compress_inputs (m := 48) (by decide) (by decide) h tree ends words
@@ -1052,7 +1052,7 @@ def forsReceipt (tree : BitVec 64) (k : Fin 9) (i : Nat) : OracleComp ReceiptSpe
 def layerReceipt (tree : BitVec 64) (l : Fin 5) (g : BitVec 16 × Node) : OracleComp ReceiptSpec Spec.LayerSig := do
   let leaf := Extraction.leafAt tree l.val
   let taddr := Extraction.treeAt tree (l.val + 1)
-  let wots ← gather 22 fun c => readNode
+  let wots ← gather 21 fun c => readNode
     (chainAt l.val leaf c.val (extractDigit g.2.1 g.2.2 c) taddr)
   let auth ← gather 8 fun height => readNode (xmssAuthAt l.val leaf height.val taddr)
   return ⟨wots, auth, g.1⟩
@@ -1140,7 +1140,7 @@ theorem signReceipt_within (allowed : Address → Prop) (randomizer : Node) (dig
     (forsSecret : ∀ k : Fin 9, allowed (forsSecretAt k.val ((Spec.parseDigest digest).2 k) (Spec.parseDigest digest).1))
     (forsAuth : ∀ (k : Fin 9) (j : Fin 16), allowed
       (forsAuthAt k.val ((Spec.parseDigest digest).2 k) j.val (Spec.parseDigest digest).1))
-    (wots : ∀ (l : Fin 5) (c : Fin 22), allowed (chainAt l.val (Extraction.leafAt (Spec.parseDigest digest).1 l.val)
+    (wots : ∀ (l : Fin 5) (c : Fin 21), allowed (chainAt l.val (Extraction.leafAt (Spec.parseDigest digest).1 l.val)
       c.val (extractDigit (grinds l).2.1 (grinds l).2.2 c)
       (Extraction.treeAt (Spec.parseDigest digest).1 (l.val + 1))))
     (xmssAuth : ∀ (l : Fin 5) (j : Fin 8), allowed
@@ -1268,7 +1268,7 @@ private def layerVerify (s : Sig) (l : Fin 5) (tree : BitVec 64) (root : Node) :
   let ls := s.layers l
   let d := loNode (← queryH (reqWotsGrind l.val leaf ls.ctr.toNat taddr root))
   if digitSum d.1 d.2 = TARGET_SUM then
-    let ends ← gather 22 fun c =>
+    let ends ← gather 21 fun c =>
       let j := extractDigit d.1 d.2 c
       wotsChainM l.val leaf c.val taddr (ls.wots c) j (digitMax c - j)
     let y ← queryH (reqWotsCompress l.val leaf taddr ends)
@@ -1284,7 +1284,7 @@ private theorem eval_layerVerify (h : Hash) (s : Sig) (l : Fin 5) (tree : BitVec
   rfl
 
 private theorem calls_layerVerify (h : Hash) (s : Sig) (l : Fin 5) (tree : BitVec 64) (root : Node) :
-    hashCalls h (layerVerify s l tree root) = if (verifyLayerStepF h s l tree root).isSome then 673 else 1 := by
+    hashCalls h (layerVerify s l tree root) = if (verifyLayerStepF h s l tree root).isSome then 735 else 1 := by
   simp only [layerVerify, verifyLayerStepF, hashCalls_bind, hashCalls_queryH, evalWithAnswerFn_queryH]
   split
   · rename_i valid
@@ -1323,7 +1323,7 @@ private def layersCost (h : Hash) (s : Sig) : List (Fin 5) → BitVec 64 → Nod
   | l :: ls, tree, root =>
     match verifyLayerStepF h s l tree root with
     | none => 1
-    | some (taddr, child) => 673 + layersCost h s ls taddr child
+    | some (taddr, child) => 735 + layersCost h s ls taddr child
 
 private theorem calls_layersVerify (h : Hash) (s : Sig) (ls : List (Fin 5)) (tree : BitVec 64) (root : Node) :
     hashCalls h (layersVerify s ls tree root) = layersCost h s ls tree root := by
@@ -1401,7 +1401,7 @@ def forsPairs (h : Hash) (sk : SecretKey) (s : Sig) (tree : BitVec 64)
 /-- Every chain query in a verifier layer, including the first query
 that reads the signature's claimed chain node. -/
 def chainPairs (h : Hash) (sk : SecretKey) (s : LayerSig) (l : Fin 5)
-    (tree : BitVec 64) (leaf : Nat) (child : Node) (c : Fin 22) : List (Query × Query) :=
+    (tree : BitVec 64) (leaf : Nat) (child : Node) (c : Fin 21) : List (Query × Query) :=
   let d := layerDigest h l tree leaf s.ctr child
   let start := extractDigit d.1 d.2 c
   (List.range (digitMax c - start)).map fun offset =>
@@ -1414,7 +1414,7 @@ def layerPairs (h : Hash) (sk : SecretKey) (s : LayerSig) (l : Fin 5)
     (tree : BitVec 64) (leaf : Nat) (child : Node) : List (Query × Query) :=
   let ends := layerEnds h s l tree leaf child
   let q := reqWotsCompress l.val leaf tree ends
-  (List.finRange 22).flatMap (chainPairs h sk s l tree leaf child) ++
+  (List.finRange 21).flatMap (chainPairs h sk s l tree leaf child) ++
     [(q, reqWotsCompress l.val leaf tree (fun c => chainNode h sk l.val leaf tree c (digitMax c)))] ++
     (merkleTrace h (fun level pos p => reqXmssNode l.val level pos tree p.1 p.2)
       (wotsLeafPkF h sk l.val tree) leaf (loNode (h q)) 8 s.auth).reverse
@@ -1591,7 +1591,7 @@ private theorem queryTrace_wots (h : Hash) (l leaf c : Nat) (t : BitVec 64)
     rw [show start + 1 + i = start + i.succ by omega, wotsChainF]
 
 private theorem queryTrace_chain (h : Hash) (sk : SecretKey) (s : LayerSig) (l : Fin 5)
-    (tree : BitVec 64) (leaf : Nat) (child : Node) (c : Fin 22) :
+    (tree : BitVec 64) (leaf : Nat) (child : Node) (c : Fin 21) :
     let d := layerDigest h l tree leaf s.ctr child
     let i := extractDigit d.1 d.2 c
     queryTrace h (wotsChainM l.val leaf c.val tree (s.wots c) i (digitMax c - i)) =
@@ -1611,21 +1611,21 @@ private theorem queryTrace_layerVerify (h : Hash) (sk : SecretKey) (s : Sig) (l 
   let leaf := (tree &&& 255#64).toNat
   let sig := s.layers l
   let d := layerDigest h l t leaf sig.ctr child
-  let f := fun c : Fin 22 =>
+  let f := fun c : Fin 21 =>
     let dc := extractDigit d.1 d.2 c
     wotsChainM l.val leaf c.val t (sig.wots c) dc (digitMax c - dc)
-  have he : evalWithAnswerFn h (gather 22 f) =
+  have he : evalWithAnswerFn h (gather 21 f) =
       layerEnds h sig l t leaf child := by
     simp only [eval_gather, f, eval_wotsChainM, d]
     rfl
-  have hc (c : Fin 22) : queryTrace h (f c) =
+  have hc (c : Fin 21) : queryTrace h (f c) =
       (chainPairs h sk sig l t leaf child c).map Prod.fst :=
     queryTrace_chain h sk sig l t leaf child c
   simp only [layerVerify, queryTrace_bind, queryTrace_queryH, eval_queryH, List.singleton_append]
   change _ :: queryTrace h (if digitSum d.1 d.2 = TARGET_SUM then _ else _) = _
   rw [if_pos valid]
   simp only [queryTrace_bind, queryTrace_queryH, eval_queryH, queryTrace_pure, List.append_nil]
-  change _ :: (queryTrace h (gather 22 f) ++ _) = _
+  change _ :: (queryTrace h (gather 21 f) ++ _) = _
   rw [queryTrace_gather]
   simp only [hc, layerPairs, List.map_append, List.map_flatMap, List.map_singleton,
     List.singleton_append]
@@ -1711,7 +1711,7 @@ private def publicLayout (hdr tree : BitVec 64) : Option Layout :=
       let parent := if d = 0 then secretAddress 0 a (16 * b + c / 2) tree (c % 2 == 1)
         else wotsAt a b c (d - 1) tree
       some ⟨1, fun _ => parent, fun xs => reqWotsChain a b c d tree (xs 0)⟩
-    | 2 => some ⟨22, fun i => wotsAt a b i.val (digitMax i - 1) tree, reqWotsCompress a b tree⟩
+    | 2 => some ⟨21, fun i => wotsAt a b i.val (digitMax i - 1) tree, reqWotsCompress a b tree⟩
     | 4 =>
       let parent (i : Nat) := if b = 1 then xmssLeafAt a i tree else xmssAt a (b - 1) i tree
       if b = 0 then none else

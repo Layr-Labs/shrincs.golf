@@ -287,13 +287,13 @@ theorem hashInput_block3 (s : MachineState) (w0 w1 : Word) (roots : Fin 9 → No
   refine congrArg (fun sum => (⟨2, BitVec.ofNat 1536 sum⟩ : Query)) ?_
   exact Finset.sum_congr rfl fun i _ => congrArg (fun w : Word => w.toNat * 2 ^ (64 * i.val)) (words i)
 
-theorem hashInput_block6 (s : MachineState) (w0 w1 : Word) (ends : Fin 22 → Node)
+theorem hashInput_block6 (s : MachineState) (w0 w1 : Word) (ends : Fin 21 → Node)
     (source : s.getReg .x10 = 0x2000) (len : s.getReg .x11 = 384)
     (words : ∀ i : Fin 48, s.getMem (BitVec.ofNat 64 (0x2000 + 8 * i.val)) =
       if i.val = 0 then w0
       else if i.val = 1 then w1
-      else if h : i.val < 46 then
-        let c : Fin 22 := ⟨(i.val - 2) / 2, by omega⟩
+      else if h : i.val < 44 then
+        let c : Fin 21 := ⟨(i.val - 2) / 2, by omega⟩
         if (i.val - 2) % 2 = 0 then (ends c).1 else (ends c).2
       else 0) :
     hashInput s = qBlock6 w0 w1 ends := by
@@ -613,7 +613,7 @@ private abbrev image := Images.keygenImage
 set_option maxHeartbeats 1200000 in
 shrincs_block compress := pathRun {} image 0 280 0x1130 hashBases
 
-def endpointAt (s : MachineState) (c : Fin 22) : Node :=
+def endpointAt (s : MachineState) (c : Fin 21) : Node :=
   nodeAt s (BitVec.ofNat 64 (0x2300 + 16 * c.val))
 
 private theorem compressHeader (leaf : Fin 256) :
@@ -645,9 +645,9 @@ theorem compress_trace (answer : Tape) (i : Nat) (s : MachineState) (leaf : Fin 
     (src : s.getReg .x8 = 0x2000) (dst : s.getReg .x9 = 0x2200)
     (index : s.getReg .x19 = BitVec.ofNat 64 leaf.val) :
     let q := reqWotsCompress 4 leaf 0 (endpointAt s)
-    Trace image answer i s 279 1058 6 1 (writeHash (compress.res.toState s) (answer i q)) := by
+    Trace image answer i s 185 964 6 1 (writeHash (compress.res.toState s) (answer i q)) := by
   let t := compress.res.toState s
-  have steps : Steps image s 278 278 t :=
+  have steps : Steps image s 184 184 t :=
     path_steps compress trivial (hashBases_entry s 0x1130 pc src dst)
   have valid : hashArgumentsValid t = true := by
     unfold hashArgumentsValid
@@ -840,7 +840,7 @@ theorem compressTrace (answer : Tape) (i : Nat) (s : MachineState) (layer leaf :
     (leafReg : s.getReg .x21 = BitVec.ofNat 64 leaf)
     (layerBound : layer < 256) (leafBound : leaf < 256) :
     let q := reqWotsCompress layer leaf (s.getReg .x18) (KeygenCopy.endpointAt s)
-    ∃ t, Trace image answer i s 287 1066 6 1 t ∧
+    ∃ t, Trace image answer i s 193 972 6 1 t ∧
       t.pc = 0x1428 ∧ t.getReg .x5 = 0 ∧ t.getReg .x8 = 0x2000 ∧ t.getReg .x9 = 0x2200 ∧
       t.getReg .x18 = s.getReg .x18 ∧ t.getReg .x19 = BitVec.ofNat 64 layer ∧
       t.getReg .x20 = s.getReg .x20 ∧ t.getReg .x21 = BitVec.ofNat 64 leaf ∧ t.getReg .x23 = 1 ∧
@@ -851,7 +851,7 @@ theorem compressTrace (answer : Tape) (i : Nat) (s : MachineState) (layer leaf :
   let call := compress.res.toState s
   let after := writeHash call (answer i q)
   let t := compressAnswer.res.toState after
-  have setup : Steps image s 280 280 call :=
+  have setup : Steps image s 186 186 call :=
     path_steps compress trivial (hashBases_entry s 0x13b4 pc src dst)
   have valid : hashArgumentsValid call = true := by
     unfold hashArgumentsValid

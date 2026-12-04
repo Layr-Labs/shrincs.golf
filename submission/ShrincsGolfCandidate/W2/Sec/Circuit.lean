@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.W2.Sec.Events
-import ShrincsGolfCandidate.W2.Sec.Trace
+import ShrincsGolfCandidate.W2.Sec.FtsCoverage
+import ShrincsGolfCandidate.W2.Sec.WotsC
 
 /-!
 # Adaptive Lazy-RO DAG Pre-Planting, PoW Tape Coupling, and Trace Risk Bounds
@@ -153,48 +154,48 @@ theorem preplant_plan_eq {α : Type} (p : OracleComp World α) :
 /-- Factoring a uniform `BitVec 256` draw into independent `(powBits, (pos, idx), rest)` draws
 for PoW tape pre-sampling. -/
 theorem splitHmsg_sample_eq
-    (split : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 77) :
+    (split : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 76) :
     𝒮[do let b ← ($ᵗ BitVec 24 : ProbComp (BitVec 24))
          let row ← ($ᵗ DigestRow : ProbComp DigestRow)
-         let r ← ($ᵗ BitVec 77 : ProbComp (BitVec 77))
+         let r ← ($ᵗ BitVec 76 : ProbComp (BitVec 76))
          pure (split.symm (b, row.1, row.2, r))] =
     𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
-  let reorg : BitVec 24 × DigestRow × BitVec 77 ≃ BitVec 24 × Pos × ForsIdx × BitVec 77 :=
+  let reorg : BitVec 24 × DigestRow × BitVec 76 ≃ BitVec 24 × Pos × ForsIdx × BitVec 76 :=
     { toFun := fun (b, (p, idx), r) => (b, p, idx, r)
       invFun := fun (b, p, idx, r) => (b, (p, idx), r)
       left_inv := fun ⟨_, ⟨_, _⟩, _⟩ => rfl
       right_inv := fun ⟨_, _, _, _⟩ => rfl }
-  let equiv : BitVec 24 × DigestRow × BitVec 77 ≃ BitVec 256 := reorg.trans split.symm
+  let equiv : BitVec 24 × DigestRow × BitVec 76 ≃ BitVec 256 := reorg.trans split.symm
   have hprod :
       𝒮[do let b ← ($ᵗ BitVec 24 : ProbComp (BitVec 24))
            let row ← ($ᵗ DigestRow : ProbComp DigestRow)
-           let r ← ($ᵗ BitVec 77 : ProbComp (BitVec 77))
+           let r ← ($ᵗ BitVec 76 : ProbComp (BitVec 76))
            pure (b, row, r)] =
-      𝒮[($ᵗ (BitVec 24 × DigestRow × BitVec 77) : ProbComp _)] := by
+      𝒮[($ᵗ (BitVec 24 × DigestRow × BitVec 76) : ProbComp _)] := by
     rw [evalSPMF_ext_iff]
     intro ⟨b, row, r⟩
     simp only [probOutput_bind_eq_tsum, probOutput_pure]
     have hcard_bv (n : Nat) : Fintype.card (BitVec n) = 2 ^ n := by simp
-    have hcard_row : Fintype.card DigestRow = 2 ^ 155 := by
-      change Fintype.card (BitVec 43 × (Fin 8 → BitVec 14)) = 2 ^ 155
+    have hcard_row : Fintype.card DigestRow = 2 ^ 156 := by
+      change Fintype.card (BitVec 44 × (Fin 8 → BitVec 14)) = 2 ^ 156
       rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, hcard_bv, hcard_bv, ← pow_mul, ← pow_add]
-    have hcard_all : Fintype.card (BitVec 24 × DigestRow × BitVec 77) = 2 ^ 256 := by
+    have hcard_all : Fintype.card (BitVec 24 × DigestRow × BitVec 76) = 2 ^ 256 := by
       rw [Fintype.card_prod, Fintype.card_prod, hcard_bv, hcard_row, hcard_bv, ← pow_add, ← pow_add]
     rw [probOutput_uniformSample, hcard_all, Nat.cast_pow, Nat.cast_ofNat]
     -- Collapse the 3 nested tsums at the unique point `(b, row, r)`.
     have h1 : ∀ b' : BitVec 24,
         (∑' row' : DigestRow, Pr[= row' | $ᵗ DigestRow] *
-          ∑' r' : BitVec 77, Pr[= r' | $ᵗ BitVec 77] *
+          ∑' r' : BitVec 76, Pr[= r' | $ᵗ BitVec 76] *
             (if (b, row, r) = (b', row', r') then (1 : ENNReal) else 0)) =
-        if b = b' then ((2 : ENNReal) ^ 155)⁻¹ * ((2 : ENNReal) ^ 77)⁻¹ else 0 := by
+        if b = b' then ((2 : ENNReal) ^ 156)⁻¹ * ((2 : ENNReal) ^ 76)⁻¹ else 0 := by
       intro b'
       by_cases hb : b = b'
       · subst hb
         simp only [if_true, Prod.mk.injEq, true_and]
         have h2 : ∀ row' : DigestRow,
-            (∑' r' : BitVec 77, Pr[= r' | $ᵗ BitVec 77] *
+            (∑' r' : BitVec 76, Pr[= r' | $ᵗ BitVec 76] *
               (if row = row' ∧ r = r' then (1 : ENNReal) else 0)) =
-            if row = row' then ((2 : ENNReal) ^ 77)⁻¹ else 0 := by
+            if row = row' then ((2 : ENNReal) ^ 76)⁻¹ else 0 := by
           intro row'
           by_cases hrw : row = row'
           · subst hrw
@@ -211,22 +212,22 @@ theorem splitHmsg_sample_eq
     simp_rw [h1]
     rw [tsum_eq_single b]
     · simp only [if_true, probOutput_uniformSample, hcard_bv, Nat.cast_pow, Nat.cast_ofNat]
-      rw [show (256 : Nat) = 24 + (155 + 77) by rfl, pow_add, pow_add,
+      rw [show (256 : Nat) = 24 + (156 + 76) by rfl, pow_add, pow_add,
         ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by finiteness)),
         ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by finiteness))]
     · intro b' hb; simp [Ne.symm hb]
   have hmap :
       𝒮[do let b ← ($ᵗ BitVec 24 : ProbComp (BitVec 24))
            let row ← ($ᵗ DigestRow : ProbComp DigestRow)
-           let r ← ($ᵗ BitVec 77 : ProbComp (BitVec 77))
+           let r ← ($ᵗ BitVec 76 : ProbComp (BitVec 76))
            pure (split.symm (b, row.1, row.2, r))] =
       𝒮[equiv <$> (do let b ← ($ᵗ BitVec 24 : ProbComp (BitVec 24))
                       let row ← ($ᵗ DigestRow : ProbComp DigestRow)
-                      let r ← ($ᵗ BitVec 77 : ProbComp (BitVec 77))
+                      let r ← ($ᵗ BitVec 76 : ProbComp (BitVec 76))
                       pure (b, row, r))] := by
     simp [map_bind, equiv, reorg]
   rw [hmap, evalSPMF_map, hprod, ← evalSPMF_map]
-  exact evalSPMF_map_bijective_uniform_cross (α := BitVec 24 × DigestRow × BitVec 77) equiv equiv.bijective
+  exact evalSPMF_map_bijective_uniform_cross (α := BitVec 24 × DigestRow × BitVec 76) equiv equiv.bijective
 
 /-! ### 3. Generic Zero-Potential Adaptive Flag Bounds (for `Coverage` and `KeyHit`) -/
 

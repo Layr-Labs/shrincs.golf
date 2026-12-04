@@ -2,18 +2,19 @@ import ShrincsGolfCandidate.W2.Spec.Fors
 import ShrincsGolfCandidate.W2.Spec.Hypertree
 
 /-!
-# Wave 2 (`S = 4,243 B`) Frozen Specification, Wire Codec, and Trace Interface
+# Wave 2A (`S = 4,228 B`) Frozen Specification, Wire Codec, and Trace Interface
 
 This is the single frozen interface consumed by all Wave 2 lanes:
-* **Wire codec (`encodeSig` / `decodeSig`):** exact bijective little-endian codec for
-  `RC[20] || FORS[1920] || 5 × (wotsCtr[3] || WOTS[320] || auth[16*hp])`
-  with both round-trip proofs (`decodeSig_encodeSig` and `encodeSig_decodeSig`, proving zero
-  malleable bits) and explicit byte-offset extraction lemmas.
+* **Wire codec (`encodeSig` / `decodeSig`):** exact little-endian codec for
+  `R[17] || powCtr[4] || FORS[1888] || 5 × (wotsCtr[3] || WOTS[320] || auth[16*hp])`
+  (FORS = six `240 B` tall trees then two `224 B` short trees) with the byte round trip
+  `encodeSig_decodeSig` (zero malleable bits), the parsed round trip on canonical signatures
+  `decodeSig_encodeSig_of_canon`, and explicit byte-offset extraction lemmas.
 * **Trace interface (`TraceResult`, `projectRun`, `trace`, `Refines`):** machine run equals
   `Spec.trace` as `OracleComp HashSpec` after projecting `(output, compressions)` preserving
   query order and repeats.
 * **Immediate scheme-level theorems:**
-  - `verifyTrace_compressions_le` (`≤ 3,202`) & `verificationCompressionLimit_of_refines`
+  - `verifyTrace_compressions_le` (`≤ 3,201`) & `verificationCompressionLimit_of_refines`
   - `honest_eq_specHonest` & `everyMessageSucceeds_eq_spec`
   - `verifyTrace_honest_of_sign_some` (full functional completeness for any fixed `H : Hash`)
 -/
@@ -23,7 +24,7 @@ open ShrincsGolf OracleComp
 
 /-! ### Parsed signature and bijective little-endian wire codec -/
 
-/-- Decoded Wave 2 signature (`S = 4,243 B`). -/
+/-- Decoded Wave 2A signature (`S = 4,228 B`). -/
 structure ParsedSig where
   r : Bytes R_BYTES
   powCtr : Bytes POW_CTR_BYTES
@@ -52,23 +53,89 @@ theorem encodeForsTreeSig_decode (b : Bytes FORS_TREE_BYTES) :
   simp only [encodeForsTreeSig, decodeForsTreeSig, leCatVec_extractLsb', leCat_extractLsb',
     BitVec.cast_cast, BitVec.cast_eq]
 
-/-- Encode all 8 FORS tree signatures (`1,920 B`). -/
+/-- Encode one short FORS tree signature (`224 B`): `skVal[16] || auth[13 × 16]`.
+The unused slot `auth ⟨13, _⟩` is not carried on the wire. -/
+def encodeForsShortTreeSig (s : ForsTreeSig) : Bytes FORS_SHORT_TREE_BYTES :=
+  BitVec.cast (by decide) (leCat s.skVal (leCatVec (cutAuth 13 (by omega) s.auth)))
+
+/-- Decode one short FORS tree signature (`224 B`); the unused auth slot is filled with zero. -/
+def decodeForsShortTreeSig (b : Bytes FORS_SHORT_TREE_BYTES) : ForsTreeSig :=
+  let raw : BitVec (128 + 13 * 128) := BitVec.cast (by decide) b
+  let skVal : Bytes 16 := raw.extractLsb' 0 128
+  let authRaw : BitVec (13 * 128) := raw.extractLsb' 128 (13 * 128)
+  ⟨skVal, padAuth (h := 12) (fun j : Fin 13 => authRaw.extractLsb' (j.val * 128) 128)⟩
+
+theorem encodeForsShortTreeSig_decode (b : Bytes FORS_SHORT_TREE_BYTES) :
+    encodeForsShortTreeSig (decodeForsShortTreeSig b) = b := by
+  simp only [encodeForsShortTreeSig, decodeForsShortTreeSig]
+  rw [cutAuth_padAuth (h := 12) (by omega)]
+  simp only [leCatVec_extractLsb', leCat_extractLsb', BitVec.cast_cast, BitVec.cast_eq]
+
+theorem decodeForsShortTreeSig_encode (s : ForsTreeSig)
+    (h13 : s.auth ⟨13, by omega⟩ = 0#128) :
+    decodeForsShortTreeSig (encodeForsShortTreeSig s) = s := by
+  rcases s with ⟨skVal, auth⟩
+  simp only [decodeForsShortTreeSig, encodeForsShortTreeSig, BitVec.cast_cast, BitVec.cast_eq,
+    extractLsb'_leCat_left, extractLsb'_leCat_right, extractLsb'_leCatVec]
+  congr 1
+  funext j
+  by_cases hj : j.val < 12 + 1
+  · rw [padAuth_of_lt _ j hj]; rfl
+  · rw [padAuth_of_ge _ j (by omega)]
+    have hj13 : j = ⟨13, by omega⟩ := Fin.ext (by have := j.isLt; show j.val = 13; omega)
+    rw [hj13]; exact h13.symm
+
+/-- Encode all 8 FORS tree signatures (`1,888 B`): six tall trees then two short trees. -/
 def encodeForsSig (f : ForsSig) : Bytes FORS_BYTES :=
-  BitVec.cast (by decide) (leCatVec (fun t : Fin 8 => encodeForsTreeSig (f t)))
+  BitVec.cast (by decide)
+    (leCat (leCatVec (fun t : Fin 6 => encodeForsTreeSig (f (⟨t.val, by omega⟩ : Fin 8))))
+      (leCatVec (fun t : Fin 2 => encodeForsShortTreeSig (f (⟨6 + t.val, by omega⟩ : Fin 8)))))
 
-/-- Decode all 8 FORS tree signatures (`1,920 B`). -/
+/-- Decode all 8 FORS tree signatures (`1,888 B`). -/
 def decodeForsSig (b : Bytes FORS_BYTES) : ForsSig :=
-  let raw : BitVec (8 * (8 * FORS_TREE_BYTES)) := BitVec.cast (by decide) b
-  fun t : Fin 8 => decodeForsTreeSig (raw.extractLsb' (t.val * (8 * FORS_TREE_BYTES)) (8 * FORS_TREE_BYTES))
+  let wt := 6 * (8 * FORS_TREE_BYTES)
+  let ws := 2 * (8 * FORS_SHORT_TREE_BYTES)
+  let raw : BitVec (wt + ws) := BitVec.cast (by decide) b
+  let tall : BitVec wt := raw.extractLsb' 0 wt
+  let short : BitVec ws := raw.extractLsb' wt ws
+  fun t : Fin 8 =>
+    if t.val < 6 then
+      decodeForsTreeSig (tall.extractLsb' (t.val * (8 * FORS_TREE_BYTES)) (8 * FORS_TREE_BYTES))
+    else
+      decodeForsShortTreeSig
+        (short.extractLsb' ((t.val - 6) * (8 * FORS_SHORT_TREE_BYTES)) (8 * FORS_SHORT_TREE_BYTES))
 
-theorem decodeForsSig_encode (f : ForsSig) : decodeForsSig (encodeForsSig f) = f := by
+theorem decodeForsSig_encode_of_canon (f : ForsSig) (hf : ForsCanon f) :
+    decodeForsSig (encodeForsSig f) = f := by
   funext t
+  have ht8 : t.val < 8 := t.isLt
   simp only [decodeForsSig, encodeForsSig, BitVec.cast_cast, BitVec.cast_eq,
-    extractLsb'_leCatVec, decodeForsTreeSig_encode]
+    extractLsb'_leCat_left, extractLsb'_leCat_right]
+  by_cases h : t.val < 6
+  · rw [if_pos h]
+    have hx := extractLsb'_leCatVec
+      (fun t : Fin 6 => encodeForsTreeSig (f (⟨t.val, by omega⟩ : Fin 8))) ⟨t.val, h⟩
+    rw [hx, decodeForsTreeSig_encode]
+    rfl
+  · rw [if_neg h]
+    have hlt : t.val - 6 < 2 := by omega
+    have hx := extractLsb'_leCatVec
+      (fun t : Fin 2 => encodeForsShortTreeSig (f (⟨6 + t.val, by omega⟩ : Fin 8)))
+      ⟨t.val - 6, hlt⟩
+    rw [hx]
+    have ht : (⟨6 + (t.val - 6), by omega⟩ : Fin 8) = t := Fin.ext (by show 6 + (t.val - 6) = t.val; omega)
+    rw [ht]
+    exact decodeForsShortTreeSig_encode (f t)
+      (hf t ⟨13, by omega⟩ (by rw [forsHm1_of_ge h]))
 
 theorem encodeForsSig_decode (b : Bytes FORS_BYTES) : encodeForsSig (decodeForsSig b) = b := by
-  simp only [encodeForsSig, decodeForsSig, encodeForsTreeSig_decode, leCatVec_extractLsb',
-    BitVec.cast_cast, BitVec.cast_eq]
+  simp only [encodeForsSig, decodeForsSig]
+  have h1 : ∀ t : Fin 6, ((⟨t.val, by omega⟩ : Fin 8).val < 6) = True := fun t => eq_true t.isLt
+  have h2 : ∀ t : Fin 2, ((⟨6 + t.val, by omega⟩ : Fin 8).val < 6) = False := fun t =>
+    eq_false (by show ¬ (6 + t.val < 6); omega)
+  simp only [h1, h2, if_true, if_false, Nat.add_sub_cancel_left, encodeForsTreeSig_decode,
+    encodeForsShortTreeSig_decode, leCatVec_extractLsb', leCat_extractLsb', BitVec.cast_cast,
+    BitVec.cast_eq]
 
 /-- Encode one hypertree layer (`wotsCtr[3] || wotsSig[320] || xmssAuth[16 * hp]`). -/
 def encodeLayerSig {hp : Nat} (s : LayerSig hp) : Bytes (layerSigBytes hp) :=
@@ -97,8 +164,8 @@ theorem encodeLayerSig_decode {hp : Nat} (b : Bytes (layerSigBytes hp)) :
   simp only [encodeLayerSig, decodeLayerSig, leCatVec_extractLsb', leCat_extractLsb',
     BitVec.cast_cast, BitVec.cast_eq]
 
-/-- Total byte length of the 5-layer hypertree signature (`3*467 + 2*451 = 2,303 B`). -/
-def HT_SIG_BYTES : Nat := 2303
+/-- Total byte length of the 5-layer hypertree signature (`4*467 + 451 = 2,319 B`). -/
+def HT_SIG_BYTES : Nat := 2319
 
 /-- Encode the 5-layer hypertree signature bottom-to-top (`l0 || l1 || l2 || l3 || l4`). -/
 def encodeHtSig (ht : HtSig) : Bytes HT_SIG_BYTES :=
@@ -112,15 +179,15 @@ def encodeHtSig (ht : HtSig) : Bytes HT_SIG_BYTES :=
 def decodeHtSig (b : Bytes HT_SIG_BYTES) : HtSig :=
   let w9 := 8 * layerSigBytes 9
   let w8 := 8 * layerSigBytes 8
-  let raw : BitVec (w9 + (w9 + (w9 + (w8 + w8)))) := BitVec.cast (by decide) b
+  let raw : BitVec (w9 + (w9 + (w9 + (w9 + w8)))) := BitVec.cast (by decide) b
   let b0 : BitVec w9 := raw.extractLsb' 0 w9
-  let r1 : BitVec (w9 + (w9 + (w8 + w8))) := raw.extractLsb' w9 (w9 + (w9 + (w8 + w8)))
+  let r1 : BitVec (w9 + (w9 + (w9 + w8))) := raw.extractLsb' w9 (w9 + (w9 + (w9 + w8)))
   let b1 : BitVec w9 := r1.extractLsb' 0 w9
-  let r2 : BitVec (w9 + (w8 + w8)) := r1.extractLsb' w9 (w9 + (w8 + w8))
+  let r2 : BitVec (w9 + (w9 + w8)) := r1.extractLsb' w9 (w9 + (w9 + w8))
   let b2 : BitVec w9 := r2.extractLsb' 0 w9
-  let r3 : BitVec (w8 + w8) := r2.extractLsb' w9 (w8 + w8)
-  let b3 : BitVec w8 := r3.extractLsb' 0 w8
-  let b4 : BitVec w8 := r3.extractLsb' w8 w8
+  let r3 : BitVec (w9 + w8) := r2.extractLsb' w9 (w9 + w8)
+  let b3 : BitVec w9 := r3.extractLsb' 0 w9
+  let b4 : BitVec w8 := r3.extractLsb' w9 w8
   ⟨decodeLayerSig b0, decodeLayerSig b1, decodeLayerSig b2, decodeLayerSig b3, decodeLayerSig b4⟩
 
 theorem decodeHtSig_encode (ht : HtSig) : decodeHtSig (encodeHtSig ht) = ht := by
@@ -132,92 +199,37 @@ theorem encodeHtSig_decode (b : Bytes HT_SIG_BYTES) : encodeHtSig (decodeHtSig b
   simp only [encodeHtSig, decodeHtSig, encodeLayerSig_decode, leCat_extractLsb',
     BitVec.cast_cast, BitVec.cast_eq]
 
-/-! ### Packed `RC = powCtr[0,26) || R[0,134)` field round trips -/
-
-theorem getLsbD_hi_false {w s : Nat} (x : BitVec w) (hx : x.toNat < 2 ^ s) :
-    ∀ j, s ≤ j → x.getLsbD j = false := fun j hj => by
-  unfold BitVec.getLsbD
-  exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (by omega) hj))
-
-/-- Decoded 32-bit PoW counter of a packed `RC` field. -/
-def rcCtr (rc : Bytes 20) : Bytes 4 := (rc.extractLsb' 0 26).setWidth 32
-
-/-- Decoded 134-bit randomizer of a packed `RC` field (zero-extended to `Bytes 17`). -/
-def rcR (rc : Bytes 20) : Bytes 17 := (rc.extractLsb' 26 134).setWidth 136
-
-theorem rcCtr_lt (rc : Bytes 20) : (rcCtr rc).toNat < 2 ^ 26 := by
-  simp only [rcCtr, BitVec.toNat_setWidth]
-  exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) (BitVec.isLt _)
-
-theorem rcR_lt (rc : Bytes 20) : (rcR rc).toNat < 2 ^ 134 := by
-  simp only [rcR, BitVec.toNat_setWidth]
-  exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) (BitVec.isLt _)
-
-theorem rcEncode_decode (rc : Bytes 20) : rcEncode (rcCtr rc) (rcR rc) = rc := by
-  apply BitVec.eq_of_getLsbD_eq; intro i hi
-  simp only [rcEncode, rcCtr, rcR, BitVec.getLsbD_cast, getLsbD_leCat, BitVec.getLsbD_extractLsb',
-    BitVec.getLsbD_setWidth]
-  by_cases h : i < 26
-  · simp [h, show i < 32 by omega]
-  · simp [h, show i - 26 < 134 by omega, show i - 26 < 136 by omega, show 26 + (i - 26) = i by omega]
-
-theorem rcCtr_encode (c : Bytes 4) (r : Bytes 17) (hc : c.toNat < 2 ^ 26) :
-    rcCtr (rcEncode c r) = c := by
-  apply BitVec.eq_of_getLsbD_eq; intro i hi
-  simp only [rcEncode, rcCtr, BitVec.getLsbD_cast, getLsbD_leCat, BitVec.getLsbD_extractLsb',
-    BitVec.getLsbD_setWidth]
-  by_cases h : i < 26
-  · simp [h, hi]
-  · have hz := getLsbD_hi_false c hc i (by omega)
-    simp [h, hi]; simpa [hi] using hz
-
-theorem rcR_encode (c : Bytes 4) (r : Bytes 17) (hr : r.toNat < 2 ^ 134) :
-    rcR (rcEncode c r) = r := by
-  apply BitVec.eq_of_getLsbD_eq; intro i hi
-  simp only [rcEncode, rcR, BitVec.getLsbD_cast, getLsbD_leCat, BitVec.getLsbD_extractLsb',
-    BitVec.getLsbD_setWidth]
-  by_cases h : i < 134
-  · simp [h, hi, show 26 + i < 160 by omega, show ¬ 26 + i < 26 by omega, show 26 + i - 26 = i by omega]
-  · have hz := getLsbD_hi_false r hr i (by omega)
-    simp [h, hi]; simpa [hi] using hz
-
-/-- Frozen wire encoder (`S = 4,243 B`): `RC[20] || FORS[1920] || HT[2303]` with
-`RC = powCtr[0,26) || R[0,134)` (only in-range `powCtr < 2^26`, `R < 2^134` round-trip). -/
+/-- Frozen wire encoder (`S = 4,228 B`): `R[17] || powCtr[4] || FORS[1888] || HT[2319]`. -/
 def encodeSig (s : ParsedSig) : Bytes SIG_BYTES :=
   BitVec.cast (by decide)
-    (leCat (rcEncode s.powCtr s.r) (leCat (encodeForsSig s.fors) (encodeHtSig s.ht)))
+    (leCat s.r (leCat s.powCtr (leCat (encodeForsSig s.fors) (encodeHtSig s.ht))))
 
-/-- Frozen wire decoder (`S = 4,243 B`). Always produces in-range `powCtr`, `R`. -/
+/-- Frozen wire decoder (`S = 4,228 B`). -/
 def decodeSig (b : Bytes SIG_BYTES) : ParsedSig :=
-  let wc := 8 * 20
+  let wr := 8 * R_BYTES
+  let wp := 8 * POW_CTR_BYTES
   let wf := 8 * FORS_BYTES
   let wh := 8 * HT_SIG_BYTES
-  let raw : BitVec (wc + (wf + wh)) := BitVec.cast (by decide) b
-  let rc : BitVec wc := raw.extractLsb' 0 wc
-  let rest : BitVec (wf + wh) := raw.extractLsb' wc (wf + wh)
-  let forsRaw : BitVec wf := rest.extractLsb' 0 wf
-  let htRaw : BitVec wh := rest.extractLsb' wf wh
-  ⟨rcR rc, rcCtr rc, decodeForsSig forsRaw, decodeHtSig htRaw⟩
+  let raw : BitVec (wr + (wp + (wf + wh))) := BitVec.cast (by decide) b
+  let r : BitVec wr := raw.extractLsb' 0 wr
+  let rest1 : BitVec (wp + (wf + wh)) := raw.extractLsb' wr (wp + (wf + wh))
+  let powCtr : BitVec wp := rest1.extractLsb' 0 wp
+  let rest2 : BitVec (wf + wh) := rest1.extractLsb' wp (wf + wh)
+  let forsRaw : BitVec wf := rest2.extractLsb' 0 wf
+  let htRaw : BitVec wh := rest2.extractLsb' wf wh
+  ⟨r, powCtr, decodeForsSig forsRaw, decodeHtSig htRaw⟩
 
-/-- In-range parsed signature (`powCtr < 2^26`, `R < 2^134`). -/
-def ParsedSig.InRange (s : ParsedSig) : Prop := s.powCtr.toNat < 2 ^ 26 ∧ s.r.toNat < 2 ^ 134
-
-theorem decodeSig_inRange (b : Bytes SIG_BYTES) : (decodeSig b).InRange :=
-  ⟨rcCtr_lt _, rcR_lt _⟩
-
-theorem decodeSig_encodeSig (s : ParsedSig) (hs : s.InRange) : decodeSig (encodeSig s) = s := by
+/-- Parsed round trip on canonical signatures (every unused short-tree auth slot is zero). -/
+theorem decodeSig_encodeSig_of_canon (s : ParsedSig) (hs : ForsCanon s.fors) :
+    decodeSig (encodeSig s) = s := by
   rcases s with ⟨r, powCtr, fors, ht⟩
-  rcases hs with ⟨hc, hr⟩
-  dsimp only at hc hr
   simp only [decodeSig, encodeSig, BitVec.cast_cast, BitVec.cast_eq,
-    extractLsb'_leCat_left, extractLsb'_leCat_right, decodeForsSig_encode, decodeHtSig_encode]
-  congr 1
-  · exact rcR_encode _ _ hr
-  · exact rcCtr_encode _ _ hc
+    extractLsb'_leCat_left, extractLsb'_leCat_right, decodeForsSig_encode_of_canon fors hs,
+    decodeHtSig_encode]
 
 theorem encodeSig_decodeSig (b : Bytes SIG_BYTES) : encodeSig (decodeSig b) = b := by
-  simp only [encodeSig, decodeSig, encodeForsSig_decode, encodeHtSig_decode, rcEncode_decode,
-    leCat_extractLsb', BitVec.cast_cast, BitVec.cast_eq]
+  simp only [encodeSig, decodeSig, encodeForsSig_decode, encodeHtSig_decode, leCat_extractLsb',
+    BitVec.cast_cast, BitVec.cast_eq]
 
 theorem decodeSig_inj : Function.Injective decodeSig := fun a b h => by
   have := congrArg encodeSig h
@@ -225,25 +237,36 @@ theorem decodeSig_inj : Function.Injective decodeSig := fun a b h => by
 
 /-! ### Explicit wire byte-offset slice theorems (for RV64IM verifier refinement) -/
 
-theorem extractLsb'_encodeSig_rc (s : ParsedSig) :
-    (encodeSig s).extractLsb' (8 * OFF_R) (8 * RC_BYTES) = rcEncode s.powCtr s.r := by
+theorem extractLsb'_encodeSig_r (s : ParsedSig) :
+    (encodeSig s).extractLsb' (8 * OFF_R) (8 * R_BYTES) = s.r := by
   simp only [encodeSig, OFF_R, Nat.mul_zero, BitVec.extractLsb'_cast]
+  exact extractLsb'_leCat_left _ _
+
+theorem extractLsb'_encodeSig_powCtr (s : ParsedSig) :
+    (encodeSig s).extractLsb' (8 * OFF_POW_CTR) (8 * POW_CTR_BYTES) = s.powCtr := by
+  simp only [encodeSig, BitVec.extractLsb'_cast]
+  rw [extractLsb'_leCat_of_ge _ _ (by unfold OFF_POW_CTR R_BYTES; omega)]
+  have hsub : 8 * OFF_POW_CTR - 8 * R_BYTES = 0 := by unfold OFF_POW_CTR R_BYTES; omega
+  rw [hsub]
   exact extractLsb'_leCat_left _ _
 
 theorem extractLsb'_encodeSig_fors (s : ParsedSig) :
     (encodeSig s).extractLsb' (8 * OFF_FORS) (8 * FORS_BYTES) = encodeForsSig s.fors := by
   simp only [encodeSig, BitVec.extractLsb'_cast]
-  rw [extractLsb'_leCat_of_ge _ _ (by unfold OFF_FORS; omega)]
-  have hsub : 8 * OFF_FORS - 8 * 20 = 0 := by unfold OFF_FORS; omega
+  rw [extractLsb'_leCat_of_ge _ _ (by unfold OFF_FORS R_BYTES; omega)]
+  rw [extractLsb'_leCat_of_ge _ _ (by unfold OFF_FORS R_BYTES POW_CTR_BYTES; omega)]
+  have hsub : 8 * OFF_FORS - 8 * R_BYTES - 8 * POW_CTR_BYTES = 0 := by
+    unfold OFF_FORS R_BYTES POW_CTR_BYTES; omega
   rw [hsub]
   exact extractLsb'_leCat_left _ _
 
 theorem extractLsb'_encodeSig_ht (s : ParsedSig) :
     (encodeSig s).extractLsb' (8 * OFF_HT_L0) (8 * HT_SIG_BYTES) = encodeHtSig s.ht := by
   simp only [encodeSig, BitVec.extractLsb'_cast]
-  rw [extractLsb'_leCat_of_ge _ _ (by unfold OFF_HT_L0; omega)]
-  have hsub : 8 * OFF_HT_L0 - 8 * 20 = 8 * FORS_BYTES := by
-    unfold OFF_HT_L0 FORS_BYTES FORS_K FORS_TREE_BYTES FORS_A; omega
+  rw [extractLsb'_leCat_of_ge _ _ (by unfold OFF_HT_L0 R_BYTES; omega)]
+  rw [extractLsb'_leCat_of_ge _ _ (by unfold OFF_HT_L0 R_BYTES POW_CTR_BYTES; omega)]
+  have hsub : 8 * OFF_HT_L0 - 8 * R_BYTES - 8 * POW_CTR_BYTES = 8 * FORS_BYTES := by
+    decide
   rw [hsub]
   exact extractLsb'_leCat_right _ _
 
@@ -463,7 +486,7 @@ theorem everyMessageSucceeds_eq_spec {submission : Submission} (href : Refines s
 
 /-! ### Universal verification compression bound & full functional completeness -/
 
-/-- Universal verification compression ceiling: `≤ 3,202` for every oracle, message, pk, and sig. -/
+/-- Universal verification compression ceiling: `≤ 3,201` for every oracle, message, pk, and sig. -/
 theorem verifyTrace_compressions_le (H : Hash) (msg : Message) (pk : PublicKey)
     (sig : Bytes SIG_BYTES) :
     (evalWithAnswerFn H (verifyTrace msg pk sig)).compressions ≤ VERIFY_MAX_COMPRESSIONS := by
@@ -504,22 +527,18 @@ theorem verificationCompressionLimit_of_refines {submission : Submission}
         Nat.mul_le_mul_left _ hle
     _ ≤ VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * SIG_BYTES := hlim
 
-theorem hashR_lt (H : Hash) (sk : SecretKey) (msg : Message) :
-    (evalWithAnswerFn H (hashR sk msg)).toNat < 2 ^ 134 := by
-  simp only [hashR, evalWithAnswerFn_map]
-  exact truncR_lt _
-
 private theorem verifyTrace_honest_core (H : Hash) (pk : PublicKey) (msg : Message)
     (r : Bytes R_BYTES) (powCtr : Bytes POW_CTR_BYTES) (hmsgDig : BitVec 256)
     (forsRoot : Bytes 16) (forsSig : ForsSig) (htSig : HtSig)
     (hhmsg : evalWithAnswerFn H (hashHmsg powCtr msg r) = hmsgDig)
     (hpowGood : powGood hmsgDig = true)
+    (hcanon : ForsCanon forsSig)
     (hfors : evalWithAnswerFn H (forsVerify (hmsgPos hmsgDig) (hmsgForsIdx hmsgDig) forsSig) = forsRoot)
-    (hht : (evalWithAnswerFn H (htVerify (hmsgPos hmsgDig) forsRoot htSig)).1 = some pk)
-    (hin : (⟨r, powCtr, forsSig, htSig⟩ : ParsedSig).InRange) :
+    (hht : (evalWithAnswerFn H (htVerify (hmsgPos hmsgDig) forsRoot htSig)).1 = some pk) :
     (evalWithAnswerFn H (verifyTrace msg pk (encodeSig ⟨r, powCtr, forsSig, htSig⟩))).output =
       some () := by
-  simp only [verifyTrace, decodeSig_encodeSig _ hin, evalWithAnswerFn_bind, hhmsg, hpowGood,
+  simp only [verifyTrace, decodeSig_encodeSig_of_canon ⟨r, powCtr, forsSig, htSig⟩ hcanon,
+    evalWithAnswerFn_bind, hhmsg, hpowGood,
     Bool.not_true, Bool.false_eq_true, ite_false]
   rw [hfors, hht]
   simp only [evalWithAnswerFn_pure, beq_self_eq_true, ite_true]
@@ -552,9 +571,9 @@ theorem verifyTrace_honest_of_sign_some (H : Hash) (sk : SecretKey) (msg : Messa
             (evalWithAnswerFn H (forsSign (hmsgPos hmsgDig) (hmsgForsIdx hmsgDig) sk)).1
             (evalWithAnswerFn H (forsSign (hmsgPos hmsgDig) (hmsgForsIdx hmsgDig) sk)).2
             htSig hhmsg hpowGood
+            (forsSign_canonical H (hmsgPos hmsgDig) (hmsgForsIdx hmsgDig) sk)
             (forsVerify_honest H (hmsgPos hmsgDig) (hmsgForsIdx hmsgDig) sk)
             (htVerify_honest H sk (hmsgPos hmsgDig) _ htSig hht)
-            ⟨eval_powGrind_ctr_lt H msg r powCtr hmsgDig hpow, hashR_lt H sk msg⟩
 
 
 /-! ### Specification-level security experiment and exact bridge to `Submission.securityExperiment` -/

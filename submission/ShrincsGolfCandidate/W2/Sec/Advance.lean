@@ -5,10 +5,10 @@ import VCVio.EvalDist.Expectation
 # Wave 2 Pre-Signing `R`-Prediction (`Advance`) Amortized Accounting
 
 Proves:
-1. `prob_mem_list_bv134`: a fresh uniform `134`-bit randomizer `R` (zero-extended to 17 bytes)
-   hits a list `rs` with probability at most `rs.length * 2^-134`.
+1. `prob_mem_list_bv136`: a fresh uniform 17-byte (`136`-bit) randomizer `R` hits a list `rs`
+   with probability at most `rs.length * 2^-136`.
 2. `RLedger` (`List (Message × BitVec 136)`): exact deposit/withdraw potential accounting
-   (`deposit` charges `2^-134` per pre-signing `H_msg` query; `withdraw` pays all prior
+   (`deposit` charges `2^-136` per pre-signing `H_msg` query; `withdraw` pays all prior
    queries on `m` out of the potential at cost `0`).
 3. `amortized_flag_le`: generic VCVio induction proving that for any adaptive `OracleComp`,
    if each step's flag-raising probability is covered by `paid q + pending l - pending (next q l)`,
@@ -20,50 +20,40 @@ namespace ShrincsGolfCandidate.W2.Sec.Advance
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open scoped ENNReal
 
-/-- Per-`H_msg`-query `R` prediction fee: `2^-134` (`R` carries `134` uniform bits). -/
-noncomputable abbrev advanceFee : ENNReal := ((2 : ENNReal) ^ 134)⁻¹
+/-- Per-`H_msg`-query 17-byte `R` prediction fee: `2^-136`. -/
+noncomputable abbrev advanceFee : ENNReal := ((2 : ENNReal) ^ 136)⁻¹
 
-private theorem card_bv134 : Fintype.card (BitVec 134) = 2 ^ 134 := by simp
+private theorem card_bv136 : Fintype.card (BitVec 136) = 2 ^ 136 := by simp
 
-/-- A uniform 134-bit randomizer (zero-extended to 136 bits) equals any fixed target with
-probability at most `2^-134`. -/
-theorem prob_eq_bv134 (target : BitVec 136) :
-    Pr[fun r : BitVec 134 => r.setWidth 136 = target | ($ᵗ BitVec 134 : ProbComp (BitVec 134))] ≤
-      advanceFee := by
-  calc Pr[fun r : BitVec 134 => r.setWidth 136 = target | ($ᵗ BitVec 134 : ProbComp (BitVec 134))]
-      ≤ Pr[fun r : BitVec 134 => r = target.setWidth 134 | ($ᵗ BitVec 134 : ProbComp (BitVec 134))] := by
-        refine probEvent_mono'' fun r hr => ?_
-        rw [← hr]
-        apply BitVec.eq_of_getLsbD_eq; intro i hi
-        simp [BitVec.getLsbD_setWidth, hi, show i < 136 by omega]
-    _ = advanceFee := by
-        rw [probEvent_eq_eq_probOutput, probOutput_uniformSample, card_bv134, advanceFee]
-        norm_num
+/-- A uniform 136-bit randomizer equals any fixed target with probability `2^-136`. -/
+theorem prob_eq_bv136 (target : BitVec 136) :
+    Pr[fun r : BitVec 136 => r = target | ($ᵗ BitVec 136 : ProbComp (BitVec 136))] = advanceFee := by
+  rw [probEvent_eq_eq_probOutput, probOutput_uniformSample, card_bv136, advanceFee]
+  norm_num
 
-/-- A uniform 134-bit randomizer (zero-extended) hits a list `rs` with probability at most
-`rs.length * 2^-134`. -/
-theorem prob_mem_list_bv134 (rs : List (BitVec 136)) :
-    Pr[fun r : BitVec 134 => r.setWidth 136 ∈ rs | ($ᵗ BitVec 134 : ProbComp (BitVec 134))] ≤
+/-- A uniform 136-bit randomizer hits a list `rs` with probability at most `rs.length * 2^-136`. -/
+theorem prob_mem_list_bv136 (rs : List (BitVec 136)) :
+    Pr[fun r : BitVec 136 => r ∈ rs | ($ᵗ BitVec 136 : ProbComp (BitVec 136))] ≤
       (rs.length : ENNReal) * advanceFee := by
   induction rs with
   | nil =>
       rw [probEvent_eq_zero (fun _ _ h => by simp at h)]
       exact zero_le
   | cons x xs ih =>
-      have hsub : Pr[fun r : BitVec 134 => r.setWidth 136 ∈ x :: xs | ($ᵗ BitVec 134 : ProbComp (BitVec 134))] ≤
-          Pr[fun r : BitVec 134 => r.setWidth 136 = x | ($ᵗ BitVec 134 : ProbComp (BitVec 134))] +
-          Pr[fun r : BitVec 134 => r.setWidth 136 ∈ xs | ($ᵗ BitVec 134 : ProbComp (BitVec 134))] := by
-        simpa only [List.mem_cons] using probEvent_or_le ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-          (fun r => r.setWidth 136 = x) (fun r => r.setWidth 136 ∈ xs)
+      have hsub : Pr[fun r : BitVec 136 => r ∈ x :: xs | ($ᵗ BitVec 136 : ProbComp (BitVec 136))] ≤
+          Pr[fun r : BitVec 136 => r = x | ($ᵗ BitVec 136 : ProbComp (BitVec 136))] +
+          Pr[fun r : BitVec 136 => r ∈ xs | ($ᵗ BitVec 136 : ProbComp (BitVec 136))] := by
+        simpa only [List.mem_cons] using probEvent_or_le ($ᵗ BitVec 136 : ProbComp (BitVec 136))
+          (fun r => r = x) (fun r => r ∈ xs)
       refine hsub.trans ?_
-      rw [List.length_cons, Nat.cast_add_one, add_mul, one_mul]
-      exact (add_le_add (prob_eq_bv134 x) ih).trans_eq (add_comm _ _)
+      rw [prob_eq_bv136, List.length_cons, Nat.cast_add_one, add_mul, one_mul]
+      exact (add_le_add le_rfl ih).trans_eq (add_comm _ _)
 
 /-! ### Message-keyed `R` prediction ledger -/
 
 abbrev RLedger := List (Message × BitVec 136)
 
-/-- Stored credit: `2^-134` per unconsumed pre-signing `(m, R*)` query. -/
+/-- Stored credit: `2^-136` per unconsumed pre-signing `(m, R*)` query. -/
 noncomputable def pending (l : RLedger) : ENNReal := (l.length : ENNReal) * advanceFee
 
 /-- Candidate `R*` values previously queried for message `m`. -/
@@ -202,6 +192,6 @@ end Generic
 
 end ShrincsGolfCandidate.W2.Sec.Advance
 
-#print axioms ShrincsGolfCandidate.W2.Sec.Advance.prob_mem_list_bv134
+#print axioms ShrincsGolfCandidate.W2.Sec.Advance.prob_mem_list_bv136
 #print axioms ShrincsGolfCandidate.W2.Sec.Advance.credit_withdraw
 #print axioms ShrincsGolfCandidate.W2.Sec.Advance.amortized_flag_le

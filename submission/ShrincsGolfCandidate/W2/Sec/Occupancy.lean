@@ -5,11 +5,11 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Data.Nat.Choose.Bounds
 
 /-!
-# Wave 2 Adaptive Occupancy Concentration (`H = 2^43`, `r = 2^40`, FORS `(8, 14)`)
+# Wave 2 Adaptive Occupancy Concentration (`H = 2^44`, `r = 2^40`, FORS `6 x 14 + 2 x 13`)
 
-Proves exact-bin factorial moments for `2^40` uniform positions in `BitVec 43`,
-concentration of `∑ p, (visits h p)^8` around `T₈(1/8) * 2^43` with threshold
-`C_star = 40493725534669 ≤ 508 * 2^43 / 110`, expected surplus `≤ 2^-254`,
+Proves exact-bin factorial moments for `2^40` uniform positions in `BitVec 44`,
+concentration of `∑ p, (visits h p)^8` around `T₈(1/16) * 2^44` with threshold
+`C_star = 14982678447827 ≤ 511 * 2^42 / 150`, expected surplus `≤ 2^-254`,
 and the generic adaptive-query accounting theorem `adaptive_transcript_bound`
 bridging history-dependent adversaries (with `< Q` paid probes, `1 ≤ Q ≤ 2^127`)
 to total expected charge `≤ Q / 2^127`.
@@ -20,8 +20,8 @@ namespace ShrincsGolfCandidate.W2.Sec.Occupancy
 open OracleComp OracleSpec OracleComp.EvalDist
 open scoped ENNReal
 
-/-- FORS instance position: 43 bits (`H = 2^43` instances). -/
-abbrev Pos := BitVec 43
+/-- FORS instance position: 44 bits (`H = 2^44` instances). -/
+abbrev Pos := BitVec 44
 
 /-- Signing tape of `n` i.i.d. uniform positions. -/
 abbrev Tape := List Pos
@@ -82,28 +82,28 @@ def exactBins (m : Nat) (h : Tape) : Finset Pos :=
 
 /-! ### Exact-bin simultaneous probability and factorial moments -/
 
-private theorem card_pos : Fintype.card Pos = 2 ^ 43 := by
+private theorem card_pos : Fintype.card Pos = 2 ^ 44 := by
   simp [Pos]
 
 private theorem prob_eq_pos (p : Pos) :
-    Pr[fun x : Pos => x = p | ($ᵗ Pos : ProbComp Pos)] = ((2 : ENNReal) ^ 43)⁻¹ := by
+    Pr[fun x : Pos => x = p | ($ᵗ Pos : ProbComp Pos)] = ((2 : ENNReal) ^ 44)⁻¹ := by
   rw [probEvent_eq_eq_probOutput, probOutput_uniformSample, card_pos]
   norm_num
 
 private theorem prob_notMem_pos (s : Finset Pos) :
     Pr[fun x : Pos => x ∉ s | ($ᵗ Pos : ProbComp Pos)] =
-      ((2 ^ 43 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 43)⁻¹ := by
+      ((2 ^ 44 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 44)⁻¹ := by
   rw [probEvent_eq_tsum_ite, tsum_fintype]
   have hterm : ∀ x : Pos,
       (if x ∉ s then Pr[= x | ($ᵗ Pos : ProbComp Pos)] else 0) =
-      if x ∉ s then ((2 : ENNReal) ^ 43)⁻¹ else 0 := by
+      if x ∉ s then ((2 : ENNReal) ^ 44)⁻¹ else 0 := by
     intro x
     split
     · rw [probOutput_uniformSample, card_pos]; norm_num
     · rfl
   simp_rw [hterm]
   rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const_zero, add_zero, nsmul_eq_mul]
-  have hcard : (Finset.univ.filter (fun x : Pos => x ∉ s)).card = 2 ^ 43 - s.card := by
+  have hcard : (Finset.univ.filter (fun x : Pos => x ∉ s)).card = 2 ^ 44 - s.card := by
     have h1 : Finset.univ.filter (fun x : Pos => x ∉ s) = Finset.univ \ s := by
       ext x; simp
     rw [h1, Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, card_pos]
@@ -112,14 +112,14 @@ private theorem prob_notMem_pos (s : Finset Pos) :
 private theorem forced_exact {n : Nat} (ix : Finset (Fin n)) (atIx : Fin n → Pos)
     (s : Finset Pos) :
     Pr[fun v : Fin n → Pos => ∀ i : Fin n, if i ∈ ix then v i = atIx i else v i ∉ s | vecTape n] =
-      (((2 : ENNReal) ^ 43)⁻¹) ^ ix.card *
-        (((2 ^ 43 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 43)⁻¹) ^ (n - ix.card) := by
+      (((2 : ENNReal) ^ 44)⁻¹) ^ ix.card *
+        (((2 ^ 44 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 44)⁻¹) ^ (n - ix.card) := by
   rw [probEvent_forall_coord_mOfFn n (fun _ => ($ᵗ Pos : ProbComp Pos))
     (fun i x => if i ∈ ix then x = atIx i else x ∉ s)]
   have hsplit : ∀ i : Fin n,
       Pr[fun x : Pos => if i ∈ ix then x = atIx i else x ∉ s | ($ᵗ Pos : ProbComp Pos)] =
-      if i ∈ ix then ((2 : ENNReal) ^ 43)⁻¹
-      else ((2 ^ 43 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 43)⁻¹ := by
+      if i ∈ ix then ((2 : ENNReal) ^ 44)⁻¹
+      else ((2 ^ 44 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 44)⁻¹ := by
     intro i
     by_cases hi : i ∈ ix
     · simp only [hi, if_true, prob_eq_pos]
@@ -140,8 +140,8 @@ private def exactAssigned {n : Nat} {s : Finset Pos} (w : s → Finset (Fin n))
 private theorem exact_witness {n m : Nat} {s : Finset Pos} (w : s → Finset (Fin n))
     (sizes : ∀ p, (w p).card = m) :
     Pr[exactAssigned w | vecTape n] ≤
-      (((2 : ENNReal) ^ 43)⁻¹) ^ (s.card * m) *
-        (((2 ^ 43 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 43)⁻¹) ^ (n - s.card * m) := by
+      (((2 : ENNReal) ^ 44)⁻¹) ^ (s.card * m) *
+        (((2 ^ 44 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 44)⁻¹) ^ (n - s.card * m) := by
   classical
   let ids : Finset (Fin n) := Finset.univ.biUnion w
   by_cases disj : ((Finset.univ : Finset s) : Set s).PairwiseDisjoint w
@@ -173,8 +173,8 @@ private theorem exact_witness {n m : Nat} {s : Finset Pos} (w : s → Finset (Fi
 theorem simultaneous_exact {n m : Nat} (s : Finset Pos) :
     Pr[fun v : Fin n → Pos => ∀ p : s, (vecVisits v p.val).card = m | vecTape n] ≤
       (n.choose m : ENNReal) ^ s.card *
-        (((2 : ENNReal) ^ 43)⁻¹) ^ (s.card * m) *
-        (((2 ^ 43 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 43)⁻¹) ^ (n - s.card * m) := by
+        (((2 : ENNReal) ^ 44)⁻¹) ^ (s.card * m) *
+        (((2 ^ 44 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 44)⁻¹) ^ (n - s.card * m) := by
   classical
   let witnesses := Fintype.piFinset fun _ : s => (Finset.univ : Finset (Fin n)).powersetCard m
   refine (probEvent_mono'' (q := fun v => ∃ w ∈ witnesses, exactAssigned w v) ?_).trans ?_
@@ -188,8 +188,8 @@ theorem simultaneous_exact {n m : Nat} (s : Finset Pos) :
       exact hi ⟨v i, hmem⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩)
   · refine (probEvent_exists_finset_le_sum witnesses _ exactAssigned).trans ?_
     refine (Finset.sum_le_sum (g := fun _ =>
-      (((2 : ENNReal) ^ 43)⁻¹) ^ (s.card * m) *
-        (((2 ^ 43 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 43)⁻¹) ^ (n - s.card * m)) ?_).trans_eq ?_
+      (((2 : ENNReal) ^ 44)⁻¹) ^ (s.card * m) *
+        (((2 ^ 44 - s.card : Nat) : ENNReal) * ((2 : ENNReal) ^ 44)⁻¹) ^ (n - s.card * m)) ?_).trans_eq ?_
     · intro w hw
       exact exact_witness w fun p => (Finset.mem_powersetCard.mp (Fintype.mem_piFinset.mp hw p)).2
     · simp [witnesses, Fintype.card_piFinset, Finset.card_powersetCard, nsmul_eq_mul, mul_assoc]
@@ -212,9 +212,9 @@ private theorem count_choose_sets {α : Type} [Fintype α] [DecidableEq α]
 
 theorem exact_bin_factorial_moment (n m k : Nat) :
     expectedValue (sampleTape n) (fun h => ((exactBins m h).card.choose k : ENNReal)) ≤
-      ((2 ^ 43 : Nat).choose k : ENNReal) * (n.choose m : ENNReal) ^ k *
-        (((2 : ENNReal) ^ 43)⁻¹) ^ (k * m) *
-        (((2 ^ 43 - k : Nat) : ENNReal) * ((2 : ENNReal) ^ 43)⁻¹) ^ (n - k * m) := by
+      ((2 ^ 44 : Nat).choose k : ENNReal) * (n.choose m : ENNReal) ^ k *
+        (((2 : ENNReal) ^ 44)⁻¹) ^ (k * m) *
+        (((2 ^ 44 - k : Nat) : ENNReal) * ((2 : ENNReal) ^ 44)⁻¹) ^ (n - k * m) := by
   let sets := (Finset.univ : Finset Pos).powersetCard k
   have hcount (h : Tape) : ((exactBins m h).card.choose k : ENNReal) =
       ∑ s ∈ sets, if (∀ p : s, visits h p.val = m) then 1 else 0 :=
@@ -224,8 +224,8 @@ theorem exact_bin_factorial_moment (n m k : Nat) :
   simp_rw [expectedValue_ite_one]
   refine (Finset.sum_le_sum (s := sets) (g := fun _ =>
       (n.choose m : ENNReal) ^ k *
-        (((2 : ENNReal) ^ 43)⁻¹) ^ (k * m) *
-        (((2 ^ 43 - k : Nat) : ENNReal) * ((2 : ENNReal) ^ 43)⁻¹) ^ (n - k * m)) ?_).trans_eq ?_
+        (((2 : ENNReal) ^ 44)⁻¹) ^ (k * m) *
+        (((2 ^ 44 - k : Nat) : ENNReal) * ((2 : ENNReal) ^ 44)⁻¹) ^ (n - k * m)) ?_).trans_eq ?_
   · intro s hs
     rw [sampleTape_eq_map_vec, probEvent_map]
     simp only [Function.comp_def, visits_ofFn]
@@ -236,14 +236,14 @@ theorem exact_bin_factorial_moment (n m k : Nat) :
 /-! ### Real-valued bounds on factorial moments and positive excess -/
 
 abbrev asE (r : ℝ) : ENNReal := ENNReal.ofReal r
-abbrev H : ℝ := (2 : ℝ) ^ 43
+abbrev H : ℝ := (2 : ℝ) ^ 44
 abbrev N_LIFE : Nat := 2 ^ 40
 
-/-- Raw upper mean `H * (1/8)^m / m!`. -/
-noncomputable def muRaw (m : Nat) : ℝ := H * ((1 / 8 : ℝ) ^ m) / (m.factorial : ℝ)
+/-- Raw upper mean `H * (1/16)^m / m!`. -/
+noncomputable def muRaw (m : Nat) : ℝ := H * ((1 / 16 : ℝ) ^ m) / (m.factorial : ℝ)
 
-/-- Tightened upper mean `H * (1/8)^m / m! * (353 / 400)` valid when `k * m ≤ 150000`. -/
-noncomputable def muTight (m : Nat) : ℝ := muRaw m * (353 / 400 : ℝ)
+/-- Tightened upper mean `H * (1/16)^m / m! * (46971 / 50000)` valid when `k * m ≤ 150000`. -/
+noncomputable def muTight (m : Nat) : ℝ := muRaw m * (46971 / 50000 : ℝ)
 
 theorem one_sub_pow_le_exp_real (p : ℝ) (hp1 : p ≤ 1) (T : Nat) :
     (1 - p) ^ T ≤ Real.exp (-(p * T)) := by
@@ -254,32 +254,32 @@ theorem one_sub_pow_le_exp_real (p : ℝ) (hp1 : p ≤ 1) (T : Nat) :
     _ = Real.exp (-(p * T)) := by rw [← Real.exp_nat_mul]; ring_nf
 
 private theorem exp_neg_tight (km : Nat) (hkm : km ≤ 150000) :
-    Real.exp (-(((N_LIFE - km : Nat) : ℝ) / H)) ≤ 353 / 400 := by
+    Real.exp (-(((N_LIFE - km : Nat) : ℝ) / H)) ≤ 46971 / 50000 := by
   have hkm_le : km ≤ N_LIFE := by unfold N_LIFE; omega
-  have hx0 : (124999 / 1000000 : ℝ) ≤ ((N_LIFE - km : Nat) : ℝ) / H := by
+  have hx0 : (62499 / 1000000 : ℝ) ≤ ((N_LIFE - km : Nat) : ℝ) / H := by
     rw [Nat.cast_sub hkm_le]
     have hkm' : (km : ℝ) ≤ 150000 := by exact_mod_cast hkm
     unfold N_LIFE H
     norm_num
     linarith
-  have hsum : (400 / 353 : ℝ) ≤ Real.exp (124999 / 1000000 : ℝ) := by
-    have h4 := Real.sum_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 124999 / 1000000) 5
+  have hsum : (50000 / 46971 : ℝ) ≤ Real.exp (62499 / 1000000 : ℝ) := by
+    have h4 := Real.sum_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 62499 / 1000000) 5
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at h4
     norm_num at h4 ⊢
     linarith
-  have hpos : (0 : ℝ) < 400 / 353 := by norm_num
+  have hpos : (0 : ℝ) < 50000 / 46971 := by norm_num
   calc Real.exp (-(((N_LIFE - km : Nat) : ℝ) / H))
-      ≤ Real.exp (-(124999 / 1000000 : ℝ)) := Real.exp_le_exp.mpr (by linarith)
-    _ = (Real.exp (124999 / 1000000 : ℝ))⁻¹ := Real.exp_neg _
-    _ ≤ (400 / 353 : ℝ)⁻¹ := inv_anti₀ hpos hsum
-    _ = 353 / 400 := by norm_num
+      ≤ Real.exp (-(62499 / 1000000 : ℝ)) := Real.exp_le_exp.mpr (by linarith)
+    _ = (Real.exp (62499 / 1000000 : ℝ))⁻¹ := Real.exp_neg _
+    _ ≤ (50000 / 46971 : ℝ)⁻¹ := inv_anti₀ hpos hsum
+    _ = 46971 / 50000 := by norm_num
 
 private theorem raw_moment_real (m k : Nat) :
-    (((2 ^ 43 : Nat).choose k : ℝ)) * ((N_LIFE.choose m : ℝ)) ^ k * (H⁻¹) ^ (k * m) ≤
+    (((2 ^ 44 : Nat).choose k : ℝ)) * ((N_LIFE.choose m : ℝ)) ^ k * (H⁻¹) ^ (k * m) ≤
       (muRaw m) ^ k / (k.factorial : ℝ) := by
-  have h1 : (((2 ^ 43 : Nat).choose k : ℝ)) ≤ H ^ k / (k.factorial : ℝ) := by
-    have he : ((2 ^ 43 : Nat) : ℝ) = H := by unfold H; norm_num
-    exact he ▸ (Nat.choose_le_pow_div (α := ℝ) k (2 ^ 43))
+  have h1 : (((2 ^ 44 : Nat).choose k : ℝ)) ≤ H ^ k / (k.factorial : ℝ) := by
+    have he : ((2 ^ 44 : Nat) : ℝ) = H := by unfold H; norm_num
+    exact he ▸ (Nat.choose_le_pow_div (α := ℝ) k (2 ^ 44))
   have h2 : ((N_LIFE.choose m : ℝ)) ≤ ((N_LIFE : ℝ) ^ m) / (m.factorial : ℝ) :=
     Nat.choose_le_pow_div (α := ℝ) m N_LIFE
   calc _ ≤ (H ^ k / (k.factorial : ℝ)) * (((N_LIFE : ℝ) ^ m) / (m.factorial : ℝ)) ^ k *
@@ -289,15 +289,15 @@ private theorem raw_moment_real (m k : Nat) :
           simp only [div_eq_mul_inv, mul_pow]
           ring
     _ = (muRaw m) ^ k / (k.factorial : ℝ) := by
-          rw [show (N_LIFE : ℝ) / H = 1 / 8 by unfold N_LIFE H; norm_num]
+          rw [show (N_LIFE : ℝ) / H = 1 / 16 by unfold N_LIFE H; norm_num]
           rfl
 
 private theorem factor_le_one (k : Nat) (e : Nat) :
-    (((2 ^ 43 - k : Nat) : ENNReal) * ((2 : ENNReal) ^ 43)⁻¹) ^ e ≤ 1 := by
-  have h1 : (((2 ^ 43 - k : Nat) : ENNReal) * ((2 : ENNReal) ^ 43)⁻¹) ≤ 1 := by
-    have hle : ((2 ^ 43 - k : Nat) : ENNReal) ≤ (2 : ENNReal) ^ 43 := by
-      exact_mod_cast Nat.sub_le (2 ^ 43) k
-    calc _ ≤ (2 : ENNReal) ^ 43 * ((2 : ENNReal) ^ 43)⁻¹ := mul_le_mul' hle le_rfl
+    (((2 ^ 44 - k : Nat) : ENNReal) * ((2 : ENNReal) ^ 44)⁻¹) ^ e ≤ 1 := by
+  have h1 : (((2 ^ 44 - k : Nat) : ENNReal) * ((2 : ENNReal) ^ 44)⁻¹) ≤ 1 := by
+    have hle : ((2 ^ 44 - k : Nat) : ENNReal) ≤ (2 : ENNReal) ^ 44 := by
+      exact_mod_cast Nat.sub_le (2 ^ 44) k
+    calc _ ≤ (2 : ENNReal) ^ 44 * ((2 : ENNReal) ^ 44)⁻¹ := mul_le_mul' hle le_rfl
       _ = 1 := ENNReal.mul_inv_cancel (by positivity) (by finiteness)
   calc _ ≤ (1 : ENNReal) ^ e := pow_le_pow_left' h1 e
     _ = 1 := one_pow e
@@ -307,34 +307,34 @@ theorem moment_raw (m k : Nat) :
       asE ((muRaw m) ^ k / (k.factorial : ℝ)) := by
   refine (exact_bin_factorial_moment N_LIFE m k).trans ?_
   have hdrop :
-      ((2 ^ 43 : Nat).choose k : ENNReal) * (N_LIFE.choose m : ENNReal) ^ k *
-        (((2 : ENNReal) ^ 43)⁻¹) ^ (k * m) *
-        (((2 ^ 43 - k : Nat) : ENNReal) * ((2 : ENNReal) ^ 43)⁻¹) ^ (N_LIFE - k * m) ≤
-      ((2 ^ 43 : Nat).choose k : ENNReal) * (N_LIFE.choose m : ENNReal) ^ k *
-        (((2 : ENNReal) ^ 43)⁻¹) ^ (k * m) := by
+      ((2 ^ 44 : Nat).choose k : ENNReal) * (N_LIFE.choose m : ENNReal) ^ k *
+        (((2 : ENNReal) ^ 44)⁻¹) ^ (k * m) *
+        (((2 ^ 44 - k : Nat) : ENNReal) * ((2 : ENNReal) ^ 44)⁻¹) ^ (N_LIFE - k * m) ≤
+      ((2 ^ 44 : Nat).choose k : ENNReal) * (N_LIFE.choose m : ENNReal) ^ k *
+        (((2 : ENNReal) ^ 44)⁻¹) ^ (k * m) := by
     simpa using mul_le_mul' le_rfl (factor_le_one k (N_LIFE - k * m))
   refine hdrop.trans ?_
   have conv := ENNReal.ofReal_le_ofReal (raw_moment_real m k)
-  simp only [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ ((2 ^ 43 : Nat).choose k : ℝ) * (N_LIFE.choose m : ℝ) ^ k),
-    ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ ((2 ^ 43 : Nat).choose k : ℝ)),
+  simp only [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ ((2 ^ 44 : Nat).choose k : ℝ) * (N_LIFE.choose m : ℝ) ^ k),
+    ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ ((2 ^ 44 : Nat).choose k : ℝ)),
     ENNReal.ofReal_pow (by positivity : (0 : ℝ) ≤ (N_LIFE.choose m : ℝ)),
     ENNReal.ofReal_pow (by positivity : (0 : ℝ) ≤ H⁻¹),
     ENNReal.ofReal_inv_of_pos (by unfold H; positivity : 0 < H),
     ENNReal.ofReal_natCast] at conv
   simpa only [H, ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 2), ENNReal.ofReal_ofNat] using conv
 
-theorem moment_tight (m k : Nat) (hkm : k * m ≤ 150000) (hk : k ≤ 2 ^ 43) :
+theorem moment_tight (m k : Nat) (hkm : k * m ≤ 150000) (hk : k ≤ 2 ^ 44) :
     expectedValue (sampleTape N_LIFE) (fun h => ((exactBins m h).card.choose k : ENNReal)) ≤
       asE ((muTight m) ^ k / (k.factorial : ℝ)) := by
   refine (exact_bin_factorial_moment N_LIFE m k).trans ?_
   have hreal :
-      (((2 ^ 43 : Nat).choose k : ℝ)) * ((N_LIFE.choose m : ℝ)) ^ k * (H⁻¹) ^ (k * m) *
-        ((((2 ^ 43 - k : Nat) : ℝ) * H⁻¹) ^ (N_LIFE - k * m)) ≤
+      (((2 ^ 44 : Nat).choose k : ℝ)) * ((N_LIFE.choose m : ℝ)) ^ k * (H⁻¹) ^ (k * m) *
+        ((((2 ^ 44 - k : Nat) : ℝ) * H⁻¹) ^ (N_LIFE - k * m)) ≤
       (muTight m) ^ k / (k.factorial : ℝ) := by
-    have hfac : (((2 ^ 43 - k : Nat) : ℝ) * H⁻¹) ^ (N_LIFE - k * m) ≤ (353 / 400 : ℝ) ^ k := by
-      have heq : (((2 ^ 43 - k : Nat) : ℝ) * H⁻¹) = 1 - (k : ℝ) / H := by
+    have hfac : (((2 ^ 44 - k : Nat) : ℝ) * H⁻¹) ^ (N_LIFE - k * m) ≤ (46971 / 50000 : ℝ) ^ k := by
+      have heq : (((2 ^ 44 - k : Nat) : ℝ) * H⁻¹) = 1 - (k : ℝ) / H := by
         rw [Nat.cast_sub hk]
-        have hH : ((2 ^ 43 : Nat) : ℝ) = H := by unfold H; norm_num
+        have hH : ((2 ^ 44 : Nat) : ℝ) = H := by unfold H; norm_num
         rw [hH]
         have hne : H ≠ 0 := by unfold H; positivity
         field_simp
@@ -343,7 +343,7 @@ theorem moment_tight (m k : Nat) (hkm : k * m ≤ 150000) (hk : k ≤ 2 ^ 43) :
           Real.exp (-((k : ℝ) / H * ((N_LIFE - k * m : Nat) : ℝ))) :=
         one_sub_pow_le_exp_real ((k : ℝ) / H) (by
           rw [div_le_one (by unfold H; positivity)]
-          have hle : (k : ℝ) ≤ ((2 ^ 43 : Nat) : ℝ) := Nat.cast_le.mpr hk
+          have hle : (k : ℝ) ≤ ((2 ^ 44 : Nat) : ℝ) := Nat.cast_le.mpr hk
           rw [Nat.cast_pow, Nat.cast_ofNat] at hle
           exact hle) (N_LIFE - k * m)
       have h2 : Real.exp (-((k : ℝ) / H * ((N_LIFE - k * m : Nat) : ℝ))) =
@@ -352,21 +352,21 @@ theorem moment_tight (m k : Nat) (hkm : k * m ≤ 150000) (hk : k ≤ 2 ^ 43) :
         congr 1; ring
       rw [h2] at h1
       exact h1.trans (pow_le_pow_left₀ (Real.exp_nonneg _) (exp_neg_tight (k * m) hkm) k)
-    calc _ ≤ ((muRaw m) ^ k / (k.factorial : ℝ)) * (353 / 400 : ℝ) ^ k := by
+    calc _ ≤ ((muRaw m) ^ k / (k.factorial : ℝ)) * (46971 / 50000 : ℝ) ^ k := by
               exact mul_le_mul (raw_moment_real m k) hfac (by positivity) (by unfold muRaw H; positivity)
       _ = (muTight m) ^ k / (k.factorial : ℝ) := by
             unfold muTight; rw [mul_pow]; ring
   have conv := ENNReal.ofReal_le_ofReal hreal
-  have hnn1 : (0 : ℝ) ≤ ((2 ^ 43 : Nat).choose k : ℝ) * (N_LIFE.choose m : ℝ) ^ k * (H⁻¹) ^ (k * m) := by
+  have hnn1 : (0 : ℝ) ≤ ((2 ^ 44 : Nat).choose k : ℝ) * (N_LIFE.choose m : ℝ) ^ k * (H⁻¹) ^ (k * m) := by
     unfold H; positivity
-  have hnn2 : (0 : ℝ) ≤ ((2 ^ 43 : Nat).choose k : ℝ) * (N_LIFE.choose m : ℝ) ^ k := by positivity
-  have hnn3 : (0 : ℝ) ≤ ((2 ^ 43 - k : Nat) : ℝ) * H⁻¹ := by unfold H; positivity
+  have hnn2 : (0 : ℝ) ≤ ((2 ^ 44 : Nat).choose k : ℝ) * (N_LIFE.choose m : ℝ) ^ k := by positivity
+  have hnn3 : (0 : ℝ) ≤ ((2 ^ 44 - k : Nat) : ℝ) * H⁻¹ := by unfold H; positivity
   simp only [ENNReal.ofReal_mul hnn1, ENNReal.ofReal_mul hnn2,
-    ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ ((2 ^ 43 : Nat).choose k : ℝ)),
+    ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ ((2 ^ 44 : Nat).choose k : ℝ)),
     ENNReal.ofReal_pow (by positivity : (0 : ℝ) ≤ (N_LIFE.choose m : ℝ)),
     ENNReal.ofReal_pow (by positivity : (0 : ℝ) ≤ H⁻¹),
     ENNReal.ofReal_pow hnn3,
-    ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ ((2 ^ 43 - k : Nat) : ℝ)),
+    ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ ((2 ^ 44 - k : Nat) : ℝ)),
     ENNReal.ofReal_inv_of_pos (by unfold H; positivity : 0 < H),
     ENNReal.ofReal_natCast] at conv
   simpa only [H, ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 2), ENNReal.ofReal_ofNat] using conv
@@ -406,7 +406,7 @@ theorem excess_of_moment (m t k : Nat) (M : ℝ) (hk : k ≤ t)
 
 /-- Symbolic exponential excess bound (avoids computing huge powers in `norm_num`). -/
 theorem excess_exp_bound (m t k : Nat) (hk : k ≤ t) (hkm : (k + 1) * m ≤ 150000)
-    (hkH : k + 1 ≤ 2 ^ 43)
+    (hkH : k + 1 ≤ 2 ^ 44)
     (_hden_pos : muTight m ≤ ((t + 1 - k : Nat) : ℝ))
     (hkd : (105 : ℝ) ≤ (k : ℝ) * ((((t + 1 - k : Nat) : ℝ) - muTight m) / ((t + 1 - k : Nat) : ℝ)))
     (hpref : ((m : ℝ) ^ 8) * (muTight m / (k + 1 : ℝ)) ≤ H * (2 : ℝ) ^ 18) :
@@ -479,29 +479,27 @@ theorem excess_medium_bound (m t : Nat)
 /-! ### Concrete caps for `m = 1..26` and geometric tail for `m ≥ 27` -/
 
 def cap : Nat → Nat
-  | 1 => 975440091890
-  | 2 => 60965024494
-  | 3 => 2540228521
-  | 4 => 79401517
-  | 5 => 2005068
-  | 6 => 45407
-  | 7 => 1396
-  | 8 => 200
-  | 9 => 20
-  | 10 => 10
-  | 11 => 6
-  | 12 => 5
-  | 13 => 3
-  | 14 => 3
+  | 1 => 1033626906917
+  | 2 => 32323553890
+  | 3 => 673928201
+  | 4 => 10573770
+  | 5 => 138875
+  | 6 => 2247
+  | 7 => 84
+  | 8 => 18
+  | 9 => 9
+  | 10 => 5
+  | 11 => 4
+  | 12 => 3
+  | 13 => 2
+  | 14 => 2
   | 15 => 2
-  | 16 => 2
-  | 17 => 2
-  | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 => 1
+  | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 => 1
   | _ => 0
 
-def C_star : Nat := 40493725534669
+def C_star : Nat := 14982678447827
 
-theorem C_star_mul_110 : C_star * 110 ≤ 508 * 2 ^ 43 := by norm_num [C_star]
+theorem C_star_mul_150 : C_star * 150 ≤ 511 * 2 ^ 42 := by norm_num [C_star]
 
 theorem caps_total : ∑ m ∈ Finset.Icc 1 26, m ^ 8 * cap m ≤ C_star := by
   decide +kernel
@@ -511,38 +509,32 @@ theorem finite_level_rate (m : Nat) (hlo : 1 ≤ m) (hhi : m ≤ 26) :
       expectedValue (sampleTape N_LIFE) (fun h => ((exactBins m h).card - cap m : Nat)) ≤
       asE (H / (2 : ℝ) ^ 132) := by
   interval_cases m
-  · exact excess_exp_bound 1 (cap 1) 20000 (by norm_num [cap]) (by norm_num) (by norm_num)
+  · exact excess_exp_bound 1 (cap 1) 149999 (by norm_num [cap]) (by norm_num) (by norm_num)
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
-  · exact excess_exp_bound 2 (cap 2) 20000 (by norm_num [cap]) (by norm_num) (by norm_num)
+  · exact excess_exp_bound 2 (cap 2) 74999 (by norm_num [cap]) (by norm_num) (by norm_num)
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
-  · exact excess_exp_bound 3 (cap 3) 20000 (by norm_num [cap]) (by norm_num) (by norm_num)
+  · exact excess_exp_bound 3 (cap 3) 49999 (by norm_num [cap]) (by norm_num) (by norm_num)
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
-  · exact excess_exp_bound 4 (cap 4) 20000 (by norm_num [cap]) (by norm_num) (by norm_num)
+  · exact excess_exp_bound 4 (cap 4) 33216 (by norm_num [cap]) (by norm_num) (by norm_num)
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
-  · exact excess_exp_bound 5 (cap 5) 10000 (by norm_num [cap]) (by norm_num) (by norm_num)
+  · exact excess_exp_bound 5 (cap 5) 3714 (by norm_num [cap]) (by norm_num) (by norm_num)
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
-  · exact excess_exp_bound 6 (cap 6) 2000 (by norm_num [cap]) (by norm_num) (by norm_num)
+  · exact excess_exp_bound 6 (cap 6) 570 (by norm_num [cap]) (by norm_num) (by norm_num)
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
       (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
-  · exact excess_exp_bound 7 (cap 7) 400 (by norm_num [cap]) (by norm_num) (by norm_num)
-      (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
-      (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
-      (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
-  · exact excess_exp_bound 8 (cap 8) 150 (by norm_num [cap]) (by norm_num) (by norm_num)
-      (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
-      (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
-      (by norm_num [cap, muTight, muRaw, H, Nat.factorial])
+  · exact excess_medium_bound 7 (cap 7) (by norm_num [cap, muRaw, H, Nat.factorial])
+  · exact excess_medium_bound 8 (cap 8) (by norm_num [cap, muRaw, H, Nat.factorial])
   · exact excess_medium_bound 9 (cap 9) (by norm_num [cap, muRaw, H, Nat.factorial])
   · exact excess_medium_bound 10 (cap 10) (by norm_num [cap, muRaw, H, Nat.factorial])
   · exact excess_medium_bound 11 (cap 11) (by norm_num [cap, muRaw, H, Nat.factorial])
@@ -573,12 +565,12 @@ private theorem tail_step (m : Nat) (hm : 27 ≤ m) : tailTerm (m + 1) ≤ tailT
     rw [mul_pow] at hp
     rw [Nat.cast_add_one]
     exact hp.trans (mul_le_mul_of_nonneg_right (by norm_num : (28 / 27 : ℝ) ^ 8 ≤ 2) (by positivity))
-  have h2 : muRaw (m + 1) ≤ muRaw m / 8 := by
+  have h2 : muRaw (m + 1) ≤ muRaw m / 16 := by
     rw [muRaw, muRaw, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add_one, pow_succ]
     have hf : (0 : ℝ) < (m.factorial : ℝ) := by positivity
     have hc : (1 : ℝ) ≤ (m : ℝ) + 1 := by linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
     have hcast : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-    calc _ = (H * (1 / 8 : ℝ) ^ m / (m.factorial : ℝ) / 8) / ((m : ℝ) + 1) := by field_simp
+    calc _ = (H * (1 / 16 : ℝ) ^ m / (m.factorial : ℝ) / 16) / ((m : ℝ) + 1) := by field_simp
       _ ≤ _ := div_le_self (by unfold H; positivity) hc
   have hm0 : 0 ≤ muRaw m := by unfold muRaw H; positivity
   have hn0 : 0 ≤ muRaw (m + 1) := by unfold muRaw H; positivity
@@ -637,30 +629,30 @@ def clipped (h : Tape) : Nat := sumPow8 h - C_star
 
 /-- Wave 2 empirical `H_msg` FORS+PoW coverage density on tape `h`. -/
 noncomputable def density (h : Tape) : ENNReal :=
-  (sumPow8 h : ENNReal) * (110 : ENNReal) / (2 : ENNReal) ^ 179
+  (sumPow8 h : ENNReal) * (150 : ENNReal) / (2 : ENNReal) ^ 178
 
-/-- Excess coverage density above `2^-127 - 2^-134`. -/
+/-- Excess coverage density above `2^-127 - 2^-136`. -/
 noncomputable def surplus (h : Tape) : ENNReal :=
-  (clipped h : ENNReal) * (110 : ENNReal) / (2 : ENNReal) ^ 179
+  (clipped h : ENNReal) * (150 : ENNReal) / (2 : ENNReal) ^ 178
 
 theorem density_add_advance_le (h : Tape) :
-    density h + ((2 : ENNReal) ^ 134)⁻¹ ≤ ((2 : ENNReal) ^ 127)⁻¹ + surplus h := by
+    density h + ((2 : ENNReal) ^ 136)⁻¹ ≤ ((2 : ENNReal) ^ 127)⁻¹ + surplus h := by
   have hle : sumPow8 h ≤ C_star + clipped h := le_add_tsub
   have hcast : (sumPow8 h : ENNReal) ≤ (C_star : ENNReal) + (clipped h : ENNReal) := by
     exact_mod_cast hle
-  have h1 : density h ≤ (C_star : ENNReal) * 110 / 2 ^ 179 + surplus h := by
+  have h1 : density h ≤ (C_star : ENNReal) * 150 / 2 ^ 178 + surplus h := by
     unfold density surplus
     rw [← ENNReal.add_div, ← add_mul]
     exact mul_le_mul' (mul_le_mul' hcast le_rfl) le_rfl
-  have hconst : (C_star : ENNReal) * 110 / 2 ^ 179 + ((2 : ENNReal) ^ 134)⁻¹ ≤
+  have hconst : (C_star : ENNReal) * 150 / 2 ^ 178 + ((2 : ENNReal) ^ 136)⁻¹ ≤
       ((2 : ENNReal) ^ 127)⁻¹ := by
     apply (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp
     rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
     norm_num [C_star, ENNReal.toReal_div, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_inv]
-  calc density h + ((2 : ENNReal) ^ 134)⁻¹
-      ≤ ((C_star : ENNReal) * 110 / 2 ^ 179 + surplus h) + ((2 : ENNReal) ^ 134)⁻¹ :=
+  calc density h + ((2 : ENNReal) ^ 136)⁻¹
+      ≤ ((C_star : ENNReal) * 150 / 2 ^ 178 + surplus h) + ((2 : ENNReal) ^ 136)⁻¹ :=
           add_le_add h1 le_rfl
-    _ = ((C_star : ENNReal) * 110 / 2 ^ 179 + ((2 : ENNReal) ^ 134)⁻¹) + surplus h := by ac_rfl
+    _ = ((C_star : ENNReal) * 150 / 2 ^ 178 + ((2 : ENNReal) ^ 136)⁻¹) + surplus h := by ac_rfl
     _ ≤ ((2 : ENNReal) ^ 127)⁻¹ + surplus h := add_le_add hconst le_rfl
 
 private theorem sumPow8_decompose {n : Nat} (h : Tape) (hl : h.length ≤ n) :
@@ -773,11 +765,11 @@ theorem expected_clipped_le :
 is at most `2^-254`. -/
 theorem expected_surplus_le :
     expectedValue (sampleTape N_LIFE) surplus ≤ ((2 : ENNReal) ^ 254)⁻¹ := by
-  have hrew : surplus = fun h => (clipped h : ENNReal) * ((110 : ENNReal) / (2 : ENNReal) ^ 179) := by
+  have hrew : surplus = fun h => (clipped h : ENNReal) * ((150 : ENNReal) / (2 : ENNReal) ^ 178) := by
     funext h; unfold surplus; rw [mul_div_assoc]
   rw [hrew, expectedValue_mul_const]
   refine (mul_le_mul' expected_clipped_le le_rfl).trans ?_
-  have hcast : ((110 : ENNReal) / (2 : ENNReal) ^ 179) = asE ((110 : ℝ) / (2 : ℝ) ^ 179) := by
+  have hcast : ((150 : ENNReal) / (2 : ENNReal) ^ 178) = asE ((150 : ℝ) / (2 : ℝ) ^ 178) := by
     rw [asE, ENNReal.ofReal_div_of_pos (by positivity)]
     norm_num
   rw [hcast, ← ENNReal.ofReal_mul (by unfold H; positivity)]

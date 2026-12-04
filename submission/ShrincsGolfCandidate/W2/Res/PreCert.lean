@@ -5,10 +5,10 @@ import ShrincsGolfCandidate.W2.Res.Verify
 import ShrincsGolfCandidate.W2.Res.Honest
 
 /-!
-# Wave 2 Pre-Certificate Assembly (7 / 8 `ShrincsGolf.Certificate` Fields)
+# Wave 2A Pre-Certificate Assembly (7 / 8 `ShrincsGolf.Certificate` Fields)
 
 Assembles all non-security components of `ShrincsGolf.Certificate W2_SUBMISSION 508712`
-(`S = 4,244 B`, `C = 508,712`, `A = 4,804 B`, `layout = {0, 32, 64, 128}`):
+(`S = 4,228 B`, `C = 508,712`, `A = 4,804 B`, `layout = {0, 32, 64, 128}`):
 * `W2_refines : Refines W2_SUBMISSION` (all 3 RV64IM programs refined to `W2.Spec`)
 * `W2_admission`, `W2_completeness`, `W2_compressionBudgets`, `W2_verificationCycles`,
   `W2_verificationCycleLimit`, `W2_verificationCompressionLimit`, `W2_termination`
@@ -42,7 +42,7 @@ theorem W2_compressionBudgets : W2_SUBMISSION.CompressionBudgets :=
 theorem W2_verificationCycles : W2_SUBMISSION.VerificationCycles 508712 :=
   verify_cycles_tight W2_SUBMISSION rfl rfl rfl
 
-/-- Wave 2 verification cycle allowance (`508,712 ≤ 4,244 * 200 = 848,800`). -/
+/-- Wave 2 verification cycle allowance (`508,712 ≤ 4,228 * 200 = 845,600`). -/
 theorem W2_verificationCycleLimit :
     508712 ≤ W2_SUBMISSION.sizes.signature * VERIFICATION_CYCLES_PER_BYTE := by
   decide

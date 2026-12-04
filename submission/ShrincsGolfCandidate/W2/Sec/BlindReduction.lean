@@ -212,15 +212,11 @@ theorem probEvent_indep_swap {A B : Type} (ma : ProbComp A) (mb : ProbComp B) (P
     by_cases h : P a b <;> simp [h]
   rw [h1, h2, probEvent_bind_bind_swap]
 
-private theorem extractLsb134_combine (hi : BitVec 122) (lo : BitVec 134) :
-    ((BitVec.cast (by norm_num) (hi ++ lo) : BitVec 256).extractLsb' 0 134).setWidth 136 =
-      lo.setWidth 136 := by
+private theorem extractLsb136_combine (hi : BitVec 120) (lo : Bytes 17) :
+    (BitVec.cast (by norm_num) (hi ++ lo) : BitVec 256).extractLsb' 0 136 = lo := by
   apply BitVec.eq_of_getLsbD_eq; intro i
-  simp only [BitVec.getLsbD_setWidth, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast,
-    BitVec.getLsbD_append]
-  by_cases hi134 : i < 134
-  · simp [hi134]
-  · simp [hi134, BitVec.getLsbD_of_ge lo i (by omega)]
+  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append]
+  by_cases hi136 : i < 136 <;> simp [hi136]
 
 /-! ### 3. Unified Selective-Disclosure Blind Interpreter -/
 
@@ -240,11 +236,11 @@ structure BlindConfig where
   pkSource : (SecretPair × Bool) ⊕ PublicSite
   /-- Given `wotsPrefix`, returns `none` if any of the 5 WOTS+C layers fails grinding, or
   `some (disclosedSources, buildSig)` disclosing ONLY the returned wire signature's exact sources! -/
-  signBodyPlan : (WotsId → List (BitVec 256)) → BitVec 43 → (Fin 8 → BitVec 14) →
+  signBodyPlan : (WotsId → List (BitVec 256)) → BitVec 44 → (Fin 8 → BitVec 14) →
     Bytes 17 → Bytes 4 →
     Option (List ((SecretPair × Bool) ⊕ PublicSite) ×
       (((SecretPair × Bool) ⊕ PublicSite → BitVec 128) → Sig))
-  splitHmsg : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 77
+  splitHmsg : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 76
   splitDigestC : BitVec 256 ≃ BitVec 8 × (Fin 20 → BitVec 6) × BitVec 128
   qHmsg : Bytes 4 → Message → Bytes 17 → Query
   domainOf : Query → DomainTag
@@ -497,10 +493,10 @@ noncomputable def blindStep (env : AuxEnv C) :
       | some y =>
           pure (y, { st with rLedger := withdraw m st.rLedger })
       | none => do
-          let r ← C.liftCoins ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-          let hi120 ← C.liftCoins ($ᵗ BitVec 122 : ProbComp (BitVec 122))
+          let r ← C.liftCoins ($ᵗ Bytes 17 : ProbComp (Bytes 17))
+          let hi120 ← C.liftCoins ($ᵗ BitVec 120 : ProbComp (BitVec 120))
           let y : BitVec 256 := BitVec.cast (by norm_num) (hi120 ++ r)
-          let hit := decide (r.setWidth 136 ∈ targetsFor st.rLedger m)
+          let hit := decide (r ∈ targetsFor st.rLedger m)
           pure (y,
             { st with
               signedR := Function.update st.signedR m (some y)
@@ -512,7 +508,7 @@ noncomputable def blindStep (env : AuxEnv C) :
       | some y => pure (y, st)
       | none => do
           let powBits ← C.liftCoins ($ᵗ BitVec 24 : ProbComp (BitVec 24))
-          let restBits ← C.liftCoins ($ᵗ BitVec 77 : ProbComp (BitVec 77))
+          let restBits ← C.liftCoins ($ᵗ BitVec 76 : ProbComp (BitVec 76))
           if powOk powBits then
             match st.tapeRem with
             | row :: rem =>
@@ -1058,7 +1054,7 @@ private def advanceLedgerNext (C : BlindConfig) : MarkedDomain C.Sig → RLedger
 private def advanceStepHit (C : BlindConfig) :
     (q : MarkedDomain C.Sig) → State C → (MarkedSpec C.Sig).Range q → Bool
   | .honestSignR m => fun st out =>
-      if (st.signedR m).isNone then decide ((out.extractLsb' 0 134).setWidth 136 ∈ targetsFor st.rLedger m) else false
+      if (st.signedR m).isNone then decide (out.extractLsb' 0 136 ∈ targetsFor st.rLedger m) else false
   | _ => fun _ _ => false
 
 private noncomputable def advanceStepRisk {Sig : Type} : MarkedDomain Sig → RLedger → ENNReal
@@ -1086,38 +1082,38 @@ theorem visible_advance_le_fee {α : Type} (env : AuxEnv C) (g : Table C.Source)
         · simp only [Option.isNone_none, ↓reduceIte, simulateQ_bind, blindAnswer_liftCoins,
             simulateQ_pure]
           rw [probEvent_bind_eq_expectedValue]
-          have hinner : ∀ r : BitVec 134,
-              Pr[fun x : BitVec 256 × State C => decide ((x.1.extractLsb' 0 134).setWidth 136 ∈ targetsFor st.rLedger m) = true |
-                ($ᵗ BitVec 122 : ProbComp (BitVec 122)) >>= fun hi120 =>
+          have hinner : ∀ r : Bytes 17,
+              Pr[fun x : BitVec 256 × State C => decide (x.1.extractLsb' 0 136 ∈ targetsFor st.rLedger m) = true |
+                ($ᵗ BitVec 120 : ProbComp (BitVec 120)) >>= fun hi120 =>
                   pure (BitVec.cast (by norm_num) (hi120 ++ r),
                     { st with
                       signedR := Function.update st.signedR m (some (BitVec.cast (by norm_num) (hi120 ++ r)))
                       rLedger := withdraw m st.rLedger
-                      advanceHit := st.advanceHit || decide (r.setWidth 136 ∈ targetsFor st.rLedger m) })] =
-              if r.setWidth 136 ∈ targetsFor l m then 1 else 0 := by
+                      advanceHit := st.advanceHit || decide (r ∈ targetsFor st.rLedger m) })] =
+              if r ∈ targetsFor l m then 1 else 0 := by
             intro r
             rw [probEvent_bind_eq_expectedValue]
-            have hconst : ∀ hi120 : BitVec 122,
-                Pr[fun x : BitVec 256 × State C => decide ((x.1.extractLsb' 0 134).setWidth 136 ∈ targetsFor st.rLedger m) = true |
+            have hconst : ∀ hi120 : BitVec 120,
+                Pr[fun x : BitVec 256 × State C => decide (x.1.extractLsb' 0 136 ∈ targetsFor st.rLedger m) = true |
                   (pure (BitVec.cast (by norm_num) (hi120 ++ r),
                     { st with
                       signedR := Function.update st.signedR m (some (BitVec.cast (by norm_num) (hi120 ++ r)))
                       rLedger := withdraw m st.rLedger
-                      advanceHit := st.advanceHit || decide (r.setWidth 136 ∈ targetsFor st.rLedger m) }) : ProbComp _)] =
-                if r.setWidth 136 ∈ targetsFor l m then 1 else 0 := by
+                      advanceHit := st.advanceHit || decide (r ∈ targetsFor st.rLedger m) }) : ProbComp _)] =
+                if r ∈ targetsFor l m then 1 else 0 := by
               intro hi120
-              rw [probEvent_pure, extractLsb134_combine, hinv]
-              by_cases hr : r.setWidth 136 ∈ targetsFor l m <;> simp [hr]
+              rw [probEvent_pure, extractLsb136_combine, hinv]
+              by_cases hr : r ∈ targetsFor l m <;> simp [hr]
             simp_rw [hconst]
             exact expectedValue_const probFailure_eq_zero _
           simp_rw [hinner]
-          have hconv : expectedValue ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-              (fun r => if r.setWidth 136 ∈ targetsFor l m then (1 : ENNReal) else 0) =
-              Pr[fun r : BitVec 134 => r.setWidth 136 ∈ targetsFor l m | ($ᵗ BitVec 134 : ProbComp (BitVec 134))] := by
+          have hconv : expectedValue ($ᵗ Bytes 17 : ProbComp (Bytes 17))
+              (fun r => if r ∈ targetsFor l m then (1 : ENNReal) else 0) =
+              Pr[fun r => r ∈ targetsFor l m | ($ᵗ Bytes 17 : ProbComp (Bytes 17))] := by
             rw [expectedValue_def, probEvent_eq_tsum_ite]
-            congr 1; funext r; by_cases hr : r.setWidth 136 ∈ targetsFor l m <;> simp [hr]
+            congr 1; funext r; by_cases hr : r ∈ targetsFor l m <;> simp [hr]
           rw [hconv]
-          exact prob_mem_list_bv134 (targetsFor l m)
+          exact prob_mem_list_bv136 (targetsFor l m)
         · simp only [Option.isNone_some, Bool.false_eq_true, ↓reduceIte]
           rw [probEvent_eq_zero (fun _ _ h => by simp at h)]
           exact zero_le
@@ -1146,7 +1142,7 @@ theorem visible_advance_le_fee {α : Type} (env : AuxEnv C) (g : Table C.Source)
           obtain ⟨r', _, hi120, _, rfl⟩ := hz
           refine ⟨by simp [advanceLedgerNext, hinv], ?_⟩
           dsimp only [advanceStepHit]
-          rw [hsr, extractLsb134_combine]
+          rw [hsr, extractLsb136_combine]
           simp
         · rw [hsr] at hz
           simp only [simulateQ_pure, support_pure, Set.mem_singleton_iff] at hz

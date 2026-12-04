@@ -1,15 +1,15 @@
 import ShrincsGolfCandidate.W2.Ref.VerifyTop
 
 /-!
-# Wave 2 Verifier Resource & Refinement Certificates
+# Wave 2A Verifier Resource & Refinement Certificates
 
 Plug-and-play top-level theorems for `W2/Cert.lean`, parametric in any `Submission`
 mounting `W2.Prog.verifyImage` under `W2.Spec.W2_SIZES` and `W2.Asm.W2_LAYOUT`:
 * `verify_image_valid` (`406` instructions = `1,624 B`, `data = []`)
 * `verify_refines` (`RefinesVerify`)
-* `verify_compression_limit` (`Submission.VerificationCompressionLimit`, universal `≤ 3,202`)
+* `verify_compression_limit` (`Submission.VerificationCompressionLimit`, universal `≤ 3,201`)
 * `verify_cycles_tight` (`Submission.VerificationCycles 508712`)
-* `verify_cycles` (`Submission.VerificationCycles VERIFY_MAX_CYCLES`, `848,800`)
+* `verify_cycles` (`Submission.VerificationCycles VERIFY_MAX_CYCLES`, `845,600`)
 * `verify_termination` (`cycles < CYCLE_LIMIT` for all oracles and arbitrary `.verify` inputs)
 -/
 

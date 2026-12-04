@@ -266,18 +266,13 @@ def stGp : SymState :=
 def stEntry : SymState :=
   { SymState.init with regs := SymState.init.regs.set .x2 (.c (BitVec.ofNat 64 MEMORY_BYTES)) }
 
-/-- Keygen reset state: `sp = dataBase` and `a1 = 0` (every register other than `sp` starts at zero). -/
-def stEntryK : SymState :=
-  { SymState.init with regs :=
-      (SymState.init.regs.set .x2 (.c (BitVec.ofNat 64 MEMORY_BYTES))).set .x11 (.c 0#64) }
-
 -- 1. Entry (0..4 -> PC_XMSS)
 shrincs_block blkEntry :=
-  pathRun cfgNA keygenImage PC_XMSS 10 PC_ENTRY stEntryK
+  pathRun cfgNA keygenImage PC_XMSS 10 PC_ENTRY stEntry
 
 -- 2. Exit after xmssTree returns (5..9 -> ECALL HALT at idx 9)
 shrincs_block blkExit :=
-  pathRun cfgNA keygenImage (pcAt 8) 10 (pcAt 4) stGp
+  pathRun cfgNA keygenImage (pcAt 9) 10 (pcAt 5) stGp
 
 -- 3. XMSS recursive entry (idx 12..19 -> calls PC_XMSS)
 shrincs_block blkXmssEnter :=
@@ -289,11 +284,11 @@ shrincs_block blkXmssMid :=
 
 -- 5. XMSS pre-hash (idx 27..45 -> ECALL at idx 45)
 shrincs_block blkXmssPreHash :=
-  pathRun cfgNA keygenImage (pcAt (IDX_XMSS + 34)) 30 (pcAt (IDX_XMSS + 17)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_XMSS + 35)) 30 (pcAt (IDX_XMSS + 17)) stGp
 
 -- 6. XMSS post-hash (idx 46..51 -> stops before ret at idx 52)
 shrincs_block blkXmssPostHash :=
-  pathRun cfgNA keygenImage (pcAt (IDX_XMSS + 41)) 20 (pcAt (IDX_XMSS + 35)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_XMSS + 42)) 20 (pcAt (IDX_XMSS + 36)) stGp
 
 -- 7. WOTS leaf entry (idx 53..60 -> pairLoop at idx 61)
 shrincs_block blkLeafEnter :=
@@ -301,35 +296,35 @@ shrincs_block blkLeafEnter :=
 
 -- 8. WOTS leaf pair pre-hash (idx 62..81 -> ECALL qPrf2Wots at idx 81)
 shrincs_block blkLeafPairPreHash :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 27)) 30 (pcAt (IDX_WOTS_LEAF + 9)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 28)) 30 (pcAt (IDX_WOTS_LEAF + 9)) stGp
 
 -- 9. WOTS leaf pair mid 0 (idx 82..90 -> calls PC_WOTS_CHAIN for c0)
 shrincs_block blkLeafPairMid0 :=
-  pathRun cfgNA keygenImage PC_WOTS_CHAIN 20 (pcAt (IDX_WOTS_LEAF + 28)) stGp
+  pathRun cfgNA keygenImage PC_WOTS_CHAIN 20 (pcAt (IDX_WOTS_LEAF + 29)) stGp
 
 -- 10. WOTS leaf pair mid 1 (idx 91..100 -> calls PC_WOTS_CHAIN for c1)
 shrincs_block blkLeafPairMid1 :=
-  pathRun cfgNA keygenImage PC_WOTS_CHAIN 20 (pcAt (IDX_WOTS_LEAF + 37)) stGp
+  pathRun cfgNA keygenImage PC_WOTS_CHAIN 20 (pcAt (IDX_WOTS_LEAF + 38)) stGp
 
 -- 11. WOTS leaf pair end (idx 101..106 -> loops back to pairLoop at idx 61)
 shrincs_block blkLeafPairEnd :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 8)) 20 (pcAt (IDX_WOTS_LEAF + 47)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 8)) 20 (pcAt (IDX_WOTS_LEAF + 48)) stGp
 
 -- 12a. WOTS leaf pk setup (idx 107..112 -> cpLoop at idx 113)
 shrincs_block blkLeafPkSetup :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 59)) 15 (pcAt (IDX_WOTS_LEAF + 53)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 60)) 15 (pcAt (IDX_WOTS_LEAF + 54)) stGp
 
 -- 12b. WOTS leaf pk copy loop body (idx 113..117 -> stops before bne at idx 118)
 shrincs_block blkLeafPkCopyBody :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 64)) 10 (pcAt (IDX_WOTS_LEAF + 59)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 65)) 10 (pcAt (IDX_WOTS_LEAF + 60)) stGp
 
 -- 12c. WOTS leaf pk zero tail & hash setup (idx 119..129 -> ECALL qWotsPk at idx 129)
 shrincs_block blkLeafPkTail :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 74)) 20 (pcAt (IDX_WOTS_LEAF + 65)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 76)) 20 (pcAt (IDX_WOTS_LEAF + 66)) stGp
 
 -- 13. WOTS leaf pk post-hash (idx 130..136 -> stops before ret at idx 137)
 shrincs_block blkLeafPkPostHash :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 82)) 20 (pcAt (IDX_WOTS_LEAF + 75)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_LEAF + 84)) 20 (pcAt (IDX_WOTS_LEAF + 77)) stGp
 
 -- 14. WOTS chain setup (idx 138..149 -> chainLoop at idx 150)
 shrincs_block blkChainSetup :=
@@ -337,15 +332,15 @@ shrincs_block blkChainSetup :=
 
 -- 15. WOTS chain pre-hash (idx 151..158 -> ECALL qChain at idx 158)
 shrincs_block blkChainPreHash :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 19)) 20 (pcAt (IDX_WOTS_CHAIN + 13)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 20)) 20 (pcAt (IDX_WOTS_CHAIN + 13)) stGp
 
 -- 16. WOTS chain post-hash (idx 159..164 -> loops back to chainLoop at idx 150)
 shrincs_block blkChainPostHash :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 12)) 20 (pcAt (IDX_WOTS_CHAIN + 20)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 12)) 20 (pcAt (IDX_WOTS_CHAIN + 21)) stGp
 
 -- 17. WOTS chain exit (idx 165..166 -> stops before ret at idx 167)
 shrincs_block blkChainExit :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 28)) 10 (pcAt (IDX_WOTS_CHAIN + 26)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 29)) 10 (pcAt (IDX_WOTS_CHAIN + 27)) stGp
 
 
 /-! ### Machine-state bridge & `pathRun` driver lemmas -/
@@ -364,15 +359,6 @@ theorem stEntry_toState_eq (s : MachineState)
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hsp.symm | rfl
-  · exact hpc.symm
-
-theorem stEntryK_toState_eq (s : MachineState)
-    (hpc : s.pc = PC_ENTRY) (hsp : s.getReg sp = BitVec.ofNat 64 MEMORY_BYTES)
-    (ha1 : s.getReg a1 = 0#64) :
-    stEntryK.toState s PC_ENTRY = s := by
-  apply MachineState.ext' <;> try rfl
-  · funext r
-    cases r <;> first | exact hsp.symm | exact ha1.symm | rfl
   · exact hpc.symm
 
 theorem fetch_keygen {s : MachineState} {i : Nat} {insn : Instruction}

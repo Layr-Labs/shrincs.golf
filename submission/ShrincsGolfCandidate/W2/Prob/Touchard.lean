@@ -122,12 +122,13 @@ theorem binomial_pow8_moment_le (r : ℕ) (q : ℝ) (hq0 : 0 ≤ q) (_hq1 : q �
     mul_le_mul_of_nonneg_left h6 (by norm_num : (0:ℝ) ≤ 266),
     mul_le_mul_of_nonneg_left h7 (by norm_num : (0:ℝ) ≤ 28)]
 
-/-- **Wave 2 `H_msg` rate:** `2^-112 · T₈(1/8) · 110/2^24 + 2^-134 ≤ 2^-127`. -/
+/-- **Wave 2A `H_msg` rate** (FORS index bits `6 · 14 + 2 · 13 = 110`, occupancy `1/16`, PoW
+`150 / 2^24`): `2^-110 · T₈(1/16) · 150/2^24 + 2^-136 ≤ 2^-127`. -/
 theorem wave2_hmsg_rate :
-    (2 : ℝ)⁻¹ ^ 112 * touchard8 (1 / 8) * (110 / 2 ^ 24) + (2 : ℝ)⁻¹ ^ 134 ≤ (2 : ℝ)⁻¹ ^ 127 := by
+    (2 : ℝ)⁻¹ ^ 110 * touchard8 (1 / 16) * (150 / 2 ^ 24) + (2 : ℝ)⁻¹ ^ 136 ≤ (2 : ℝ)⁻¹ ^ 127 := by
   unfold touchard8; norm_num
 
-/-- Wave 2 per-instance occupancy: `2^40 / 2^43 = 1/8`. -/
-theorem wave2_occupancy : ((2 : ℕ) ^ 40 : ℝ) * (2 : ℝ)⁻¹ ^ 43 = 1 / 8 := by norm_num
+/-- Wave 2A per-instance occupancy: `2^40 / 2^44 = 1/16`. -/
+theorem wave2_occupancy : ((2 : ℕ) ^ 40 : ℝ) * (2 : ℝ)⁻¹ ^ 44 = 1 / 16 := by norm_num
 
 end ShrincsGolfCandidate.W2.Prob

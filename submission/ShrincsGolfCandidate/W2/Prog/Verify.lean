@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.W2.Prog.Common
 
 /-!
-# Wave 2 (`S = 4,243 B`) Clean-Room RV64IM Verifier Image (`verifyImage`)
+# Wave 2A (`S = 4,228 B`) Clean-Room RV64IM Verifier Image (`verifyImage`)
 
 Compact, stack-free, verified RV64IM verifier (`406` instructions = `1,624 B`, `image.data = []`).
 
@@ -17,9 +17,9 @@ Compact, stack-free, verified RV64IM verifier (`406` instructions = `1,624 B`, `
 - `idx 191` (`0x1300`): `haltFail` (3 insns)
 - `idx 194` (`0x130C`): `haltOk` (3 insns)
 - `idx 197` (`0x1314`): `verifyMain` (`209` insns):
-  - `stageHmsg`    (`197..236`, 40 insns): `qHmsg`, PoW `< 111` early reject, `DIGEST` & `pos`
-  - `stageFors`    (`237..306`, 70 insns): 8 FORS trees (`qForsLeaf` + `procForsClimb`) + `qForsRoots`
-  - `stageHt`      (`307..397`, 91 insns): 5 HT layers `(9,9,9,8,8)` (`qDigestC` + early reject + 20 chains + `qWotsPk` + `procXmssClimb`)
+  - `stageHmsg`    (`197..236`, 40 insns): `qHmsg`, PoW `< 150` early reject, `DIGEST` & `pos`
+  - `stageFors`    (`237..306`, 70 insns): 8 FORS trees of height `14×6, 13×2` (`qForsLeaf` + `procForsClimb`) + `qForsRoots`
+  - `stageHt`      (`307..397`, 91 insns): 5 HT layers `(9,9,9,9,8)` (`qDigestC` + early reject + 20 chains + `qWotsPk` + `procXmssClimb`)
   - `stagePkCheck` (`398..405`,  8 insns): 16B `CUR_NODE == publicKey` check -> `haltOk`/`haltFail`
 -/
 
@@ -71,7 +71,7 @@ def verifyHelpers : List (BitVec 32) :=
   haltFail ++
   haltOk
 
-/-- Stage 1 (`idx 197..236`, 40 insns): init `gp`, compute `qHmsg`, PoW `< 111` early reject, save `DIGEST` & `pos`. -/
+/-- Stage 1 (`idx 197..236`, 40 insns): init `gp`, compute `qHmsg`, PoW `< 150` early reject, save `DIGEST` & `pos`. -/
 def stageHmsg : List (BitVec 32) :=
   [ lui  gp 2#20,                           -- 197: gp := 0x2000
     addi a0 gp 0#12,                        -- 198: zero 8 words of HASH_IN
@@ -79,24 +79,24 @@ def stageHmsg : List (BitVec 32) :=
     callBack 200 OFF_ZERO_WORDS,            -- 200
     addi t0 zero 2#12,                      -- 201: HASH_IN[0] := TAG_HMSG (0x02)
     sb   gp t0 0#12,                        -- 202
-    addi a0 gp 8#12,                        -- 203: copy RC[20] (sig+0 = 0x80 -> HASH_IN+8)
-    addi a1 zero 0x80#12,                   -- 204
-    addi a2 zero 20#12,                     -- 205
+    addi a0 gp 4#12,                        -- 203: copy powCtr[4] (sig+17 = 0x91 -> HASH_IN+4)
+    addi a1 zero 0x91#12,                   -- 204
+    addi a2 zero 4#12,                      -- 205
     callBack 206 OFF_MEMCPY_BYTES,          -- 206
-    addi a0 gp 32#12,                       -- 207: copy msg[32] (0x00 -> HASH_IN+32, 4 words)
+    addi a0 gp 8#12,                        -- 207: copy msg[32] (0x00 -> HASH_IN+8, 4 words)
     addi a1 zero 0#12,                      -- 208
     addi a2 zero 4#12,                      -- 209
     callBack 210 OFF_MEMCPY_WORDS,          -- 210
-    addi t0 t0 0#12,                        -- 211: (padding)
-    addi t0 t0 0#12,                        -- 212
-    addi t0 t0 0#12,                        -- 213
-    addi t0 t0 0#12 ] ++                    -- 214
+    addi a0 gp 40#12,                       -- 211: copy R[17] (sig+0 = 0x80 -> HASH_IN+40)
+    addi a1 zero 0x80#12,                   -- 212
+    addi a2 zero 17#12,                     -- 213
+    callBack 214 OFF_MEMCPY_BYTES ] ++      -- 214
   hashScratch 0#12 64#12 0x180#12 ++        -- 215..219: qHmsg (1 block)
   [ ld   t0 gp 0x180#12,                    -- 220: w0
     slli t0 t0 40#6,                        -- 221: powVal = low 24 bits of w0
     srli t0 t0 40#6,                        -- 222
-    addi t1 zero 110#12,                    -- 223: POW_THRESH = 110
-    bltu t0 t1 8#13,                        -- 224: if powVal < 110, continue (-> 226)
+    addi t1 zero 150#12,                    -- 223: POW_THRESH = 150
+    bltu t0 t1 8#13,                        -- 224: if powVal < 150, continue (-> 226)
     j    (back21 225 OFF_HALT_FAIL),        -- 225: early reject!
     ld   t0 gp 0x180#12,                    -- 226: save HASH_OUT[0..32) -> DIGEST
     sd   gp t0 0x1C0#12,                    -- 227
@@ -107,49 +107,50 @@ def stageHmsg : List (BitVec 32) :=
     ld   t0 gp 0x198#12,                    -- 232
     sd   gp t0 0x1D8#12,                    -- 233
     ld   s0 gp 0x1C8#12,                    -- 234: w1
-    slli s0 s0 21#6,                        -- 235: pos = low 43 bits of w1
-    srli s0 s0 21#6 ]                       -- 236: s0 := pos
+    slli s0 s0 20#6,                        -- 235: pos = low 44 bits of w1
+    srli s0 s0 20#6 ]                       -- 236: s0 := pos
 
-/-- Stage 2 (`idx 237..306`, 70 insns): 8 FORS trees (`qForsLeaf` + `procForsClimb`) + `qForsRoots`. -/
+/-- Stage 2 (`idx 237..306`, 70 insns): 8 FORS trees (`qForsLeaf` + `procForsClimb`) + `qForsRoots`.
+Trees `0..5` have height `14`, trees `6, 7` have height `13` (leaf index = 14-bit field `>> 1`). -/
 def stageFors : List (BitVec 32) :=
   [ addi s1 zero 0#12,                      -- 237: t := 0
-    addi s2 zero 0x94#12,                   -- 238: sigPtr := ADDR_SIGNATURE + 20 (0x94)
+    addi s2 zero 0x95#12,                   -- 238: sigPtr := ADDR_SIGNATURE + 21 (0x95)
     ld   s3 gp 0x1D0#12,                    -- 239: idxWord := DIGEST.w2
     addi s5 gp 0x200#12,                    -- 240: forsRootDst := FORS_ROOTS
     addi t0 zero 4#12,                      -- 241: FORS loop start
     bne  s1 t0 8#13,                        -- 242: if t != 4, skip reload (-> 244)
     ld   s3 gp 0x1D8#12,                    -- 243: idxWord := DIGEST.w3
-    slli s4 s3 50#6,                        -- 244: leafIdx := low 14 bits of idxWord
-    srli s4 s4 50#6,                        -- 245
-    srli s3 s3 14#6,                        -- 246: idxWord >>= 14
-    slli t0 s0 16#6,                        -- 247: qForsLeaf hdrW0 := 0x09 | (pos << 16)
-    ori  t0 t0 9#12,                        -- 248
-    sd   gp t0 0#12,                        -- 249
-    slli t0 s4 16#6,                        -- 250: qForsLeaf hdrW1 := t | (leafIdx << 16)
-    or   t0 s1 t0,                          -- 251
-    sd   gp t0 8#12,                        -- 252
-    addi a0 gp 16#12,                       -- 253: copy skVal[16] (sigPtr -> HASH_IN+16)
-    mv   a1 s2,                             -- 254
-    addi a2 zero 16#12,                     -- 255
-    callBack 256 OFF_MEMCPY_BYTES,          -- 256
-    addi s2 s2 16#12,                       -- 257: sigPtr += 16
-    sd   gp zero 32#12,                     -- 258: zero HASH_IN[32..64)
-    sd   gp zero 40#12,                     -- 259
-    sd   gp zero 48#12,                     -- 260
-    sd   gp zero 56#12 ] ++                 -- 261
-  hashScratch 0#12 64#12 0x180#12 ++        -- 262..266: qForsLeaf (1 block)
-  [ ld   t0 gp 0x180#12,                    -- 267: copy HASH_OUT[0..16) -> CUR_NODE
-    sd   gp t0 0x1A0#12,                    -- 268
-    ld   t0 gp 0x188#12,                    -- 269
-    sd   gp t0 0x1A8#12,                    -- 270
-    addi a0 zero 14#12,                     -- 271: procForsClimb(14, 0x0A|(pos<<16), leafIdx, sigPtr, t)
-    slli a1 s0 16#6,                        -- 272
-    ori  a1 a1 10#12,                       -- 273
-    mv   a2 s4,                             -- 274
-    mv   a3 s2,                             -- 275
-    mv   a5 s1,                             -- 276
-    callBack 277 OFF_FORS_CLIMB,            -- 277
-    addi s2 s2 224#12,                      -- 278: sigPtr += 14 * 16 = 224
+    sltiu s6 s1 6#12,                       -- 244: tall := (t < 6)
+    addi s6 s6 13#12,                       -- 245: h := 13 + tall (tree height: 14 or 13)
+    sub  t0 zero s6,                        -- 246: t0 := -h (low 6 bits = 64 - h)
+    slli s4 s3 50#6,                        -- 247: leafIdx := (low 14 bits of idxWord) >> (14 - h)
+    srl  s4 s4 t0,                          -- 248
+    srli s3 s3 14#6,                        -- 249: idxWord >>= 14
+    slli t0 s0 16#6,                        -- 250: qForsLeaf hdrW0 := 0x09 | (pos << 16)
+    ori  t0 t0 9#12,                        -- 251
+    sd   gp t0 0#12,                        -- 252
+    slli t0 s4 16#6,                        -- 253: qForsLeaf hdrW1 := t | (leafIdx << 16)
+    or   t0 s1 t0,                          -- 254
+    sd   gp t0 8#12,                        -- 255
+    addi a0 gp 16#12,                       -- 256: copy skVal[16] (sigPtr -> HASH_IN+16)
+    mv   a1 s2,                             -- 257
+    addi a2 zero 16#12,                     -- 258
+    callBack 259 OFF_MEMCPY_BYTES,          -- 259
+    addi s2 s2 16#12,                       -- 260: sigPtr += 16
+    sd   gp zero 32#12,                     -- 261: zero HASH_IN[32..64)
+    sd   gp zero 40#12,                     -- 262
+    sd   gp zero 48#12,                     -- 263
+    sd   gp zero 56#12 ] ++                 -- 264
+  hashScratch 0#12 64#12 0x1A0#12 ++        -- 265..269: qForsLeaf (1 block), digest straight into CUR_NODE
+  [ mv   a0 s6,                             -- 270: procForsClimb(h, 0x0A|(pos<<16), leafIdx, sigPtr, t)
+    slli a1 s0 16#6,                        -- 271
+    ori  a1 a1 10#12,                       -- 272
+    mv   a2 s4,                             -- 273
+    mv   a3 s2,                             -- 274
+    mv   a5 s1,                             -- 275
+    callBack 276 OFF_FORS_CLIMB,            -- 276
+    slli t0 s6 4#6,                         -- 277: sigPtr += 16 * h
+    add  s2 s2 t0,                          -- 278
     ld   t0 gp 0x1A0#12,                    -- 279: store CUR_NODE -> FORS_ROOTS[t]
     sd   s5 t0 0#12,                        -- 280
     ld   t0 gp 0x1A8#12,                    -- 281
@@ -175,11 +176,11 @@ def stageFors : List (BitVec 32) :=
     ld   t0 gp 0x188#12,                    -- 305
     sd   gp t0 0x1A8#12 ]                   -- 306
 
-/-- Stage 3 (`idx 307..397`, 91 insns): 5 hypertree layers `(9,9,9,8,8)` with early reject on bad `digestC`. -/
+/-- Stage 3 (`idx 307..397`, 91 insns): 5 hypertree layers `(9,9,9,9,8)` with early reject on bad `digestC`. -/
 def stageHt : List (BitVec 32) :=
   [ addi s1 zero 0#12,                      -- 307: layer := 0
-    addi t0 zero 3#12,                      -- 308: HT layer loop start
-    bgeu s1 t0 (fwd13 309 314),             -- 309: if layer >= 3, hp := 8 (-> 314)
+    addi t0 zero 4#12,                      -- 308: HT layer loop start
+    bgeu s1 t0 (fwd13 309 314),             -- 309: if layer >= 4, hp := 8 (-> 314)
     addi s3 zero 9#12,                      -- 310: hp := 9
     andi s4 s0 0x1FF#12,                    -- 311: leafIdx := remPos & 511
     srli s0 s0 9#6,                         -- 312: remPos := remPos >> 9 (treeIdx)
@@ -278,7 +279,7 @@ def verifyMain : List (BitVec 32) :=
 def verifyCode : List (BitVec 32) :=
   [j (fwd21 0 OFF_VERIFY_MAIN)] ++ verifyHelpers ++ verifyMain
 
-/-- Clean-room Wave 2 RV64IM verifier image (`406` insns = `1,624 B`, `data = []`). -/
+/-- Clean-room Wave 2A RV64IM verifier image (`406` insns = `1,624 B`, `data = []`). -/
 def verifyImage : Image :=
   { code := verifyCode, data := [] }
 

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.W2.Prob.Rates
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Compression Budgets: Stage Certificates, MGF Composition, and Wave 2 Numerics
@@ -90,7 +91,7 @@ theorem zSign_le : zSign ≤ ((1 + 2962 / 10 ^ 9 : ℝ≥0) : ℝ≥0∞) := by
     rw [ENNReal.ofReal_eq_coe_nnreal (by positivity)]; congr 1]
   exact ENNReal.ofReal_le_ofReal z_le_real
 
-noncomputable def G_POW : ℝ≥0∞ := 1 + ((17 / 20 : ℝ≥0) : ℝ≥0∞)
+noncomputable def G_POW : ℝ≥0∞ := 1 + ((1 / 2 : ℝ≥0) : ℝ≥0∞)
 noncomputable def G_WOTS : ℝ≥0∞ := 1 + ((11 / 50 : ℝ≥0) : ℝ≥0∞)
 
 theorem G_POW_ge_one : 1 ≤ G_POW := le_self_add
@@ -99,11 +100,11 @@ theorem G_WOTS_ge_one : 1 ≤ G_WOTS := le_self_add
 theorem wave2_pow_stage_cert :
     goodProb powGood * zSign + badProb powGood * (zSign * G_POW) ≤ G_POW := by
   refine stage_bound_of_cert (goodProb powGood) (badProb powGood) zSign
-    (1 - (110 : ℝ≥0) / 2 ^ 24) (1 + 2962 / 10 ^ 9) (17 / 20)
+    (1 - (150 : ℝ≥0) / 2 ^ 24) (1 + 2962 / 10 ^ 9) (1 / 2)
     (goodProb_add_badProb powGood) badProb_powGood_le_nnreal zSign_le ?_
   rw [← NNReal.coe_le_coe]
   push_cast
-  rw [NNReal.coe_sub (show (110 : ℝ≥0) / 2 ^ 24 ≤ 1 by rw [← NNReal.coe_le_coe]; push_cast; norm_num)]
+  rw [NNReal.coe_sub (show (150 : ℝ≥0) / 2 ^ 24 ≤ 1 by rw [← NNReal.coe_le_coe]; push_cast; norm_num)]
   push_cast
   norm_num
 
@@ -118,30 +119,60 @@ theorem wave2_wots_stage_cert :
   push_cast
   norm_num
 
-/-- **Wave 2 signing budget numeric ceiling:**
-`zSign^SIGN_DET_COMPRESSIONS · G_POW · G_WOTS^5 ≤ 2^16`. -/
+/-- `2^(4/5) ≤ 7/4` because `2^4 = 16 ≤ (7/4)^5 = 16807/1024`. -/
+theorem two_rpow_four_fifths_le : (2 : ℝ) ^ ((4 : ℝ) / 5) ≤ 7 / 4 := by
+  have h0 : (0 : ℝ) ≤ (2 : ℝ) ^ ((4 : ℝ) / 5) := Real.rpow_nonneg (by norm_num) _
+  have h : ((2 : ℝ) ^ ((4 : ℝ) / 5)) ^ (5 : ℕ) ≤ (7 / 4 : ℝ) ^ (5 : ℕ) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
+    have he : (4 : ℝ) / 5 * ((5 : ℕ) : ℝ) = ((4 : ℕ) : ℝ) := by norm_num
+    rw [he, Real.rpow_natCast]
+    norm_num
+  exact (pow_le_pow_iff_left₀ h0 (by norm_num) (by norm_num)).mp h
+
+/-- Deterministic signing factor: `2^(16 * 3228920 / 3744996) = 2^13.795… ≤ 2^13 * 7/4`. -/
+theorem two_rpow_det_le_real :
+    (2 : ℝ) ^ ((16 : ℝ) * (3228920 : ℕ) / 3744996) ≤ 2 ^ (13 : ℕ) * (7 / 4) := by
+  have hexp : (16 : ℝ) * (3228920 : ℕ) / 3744996 ≤ ((13 : ℕ) : ℝ) + (4 : ℝ) / 5 := by norm_num
+  calc (2 : ℝ) ^ ((16 : ℝ) * (3228920 : ℕ) / 3744996)
+      ≤ (2 : ℝ) ^ (((13 : ℕ) : ℝ) + (4 : ℝ) / 5) :=
+        Real.rpow_le_rpow_of_exponent_le (by norm_num) hexp
+    _ = (2 : ℝ) ^ (13 : ℕ) * (2 : ℝ) ^ ((4 : ℝ) / 5) := by
+        rw [Real.rpow_add (by norm_num : (0 : ℝ) < 2), Real.rpow_natCast]
+    _ ≤ 2 ^ (13 : ℕ) * (7 / 4) :=
+        mul_le_mul_of_nonneg_left two_rpow_four_fifths_le (by positivity)
+
+theorem det_factor_le :
+    (2 : ℝ≥0∞) ^ ((16 : ℝ) * (3228920 : ℕ) / 3744996) ≤ ((2 ^ 13 * (7 / 4) : ℝ≥0) : ℝ≥0∞) := by
+  rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by simp,
+    ENNReal.ofReal_rpow_of_pos (by norm_num : (0 : ℝ) < 2)]
+  rw [show ((2 ^ 13 * (7 / 4) : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal (2 ^ (13 : ℕ) * (7 / 4)) by
+    rw [ENNReal.ofReal_eq_coe_nnreal (by positivity)]; congr 1]
+  exact ENNReal.ofReal_le_ofReal two_rpow_det_le_real
+
+/-- **Wave 2A signing budget numeric ceiling:**
+`zSign^SIGN_DET_COMPRESSIONS · G_POW · G_WOTS^5 ≤ 2^16`
+(`2^13 · 7/4 · 3/2 · (61/50)^5 ≈ 58,118 ≤ 65,536`). -/
 theorem wave2_sign_budget_numeric :
     zSign ^ SIGN_DET_COMPRESSIONS * G_POW * G_WOTS ^ 5 ≤
       (2 : ℝ≥0∞) ^ COMPRESSION_TAIL_PARAMETER := by
   rw [zSign_pow_eq]
-  have hdet : SIGN_DET_COMPRESSIONS = 2942968 := compression_constants_exact.2.2.2.2.2.2.1
+  have hdet : SIGN_DET_COMPRESSIONS = 3228920 := by decide
   rw [hdet]
   unfold G_POW G_WOTS COMPRESSION_TAIL_PARAMETER BUDGET_SIGN
-  have h13 : (2 : ℝ≥0∞) ^ ((16 : ℝ) * (2942968 : ℕ) / 3744996) ≤ 2 ^ (13 : ℕ) := by
-    rw [← ENNReal.rpow_natCast]
-    exact ENNReal.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
-  have hnum : (2 ^ 13 * (1 + 17 / 20) * (1 + 11 / 50) ^ 5 : ℝ≥0) ≤ 2 ^ 16 := by
+  have hnum : (2 ^ 13 * (7 / 4) * (1 + 1 / 2) * (1 + 11 / 50) ^ 5 : ℝ≥0) ≤ 2 ^ 16 := by
     rw [← NNReal.coe_le_coe]; push_cast; norm_num
-  have hG1 : (1 : ℝ≥0∞) + ((17 / 20 : ℝ≥0) : ℝ≥0∞) = ((1 + 17 / 20 : ℝ≥0) : ℝ≥0∞) := by
+  have hG1 : (1 : ℝ≥0∞) + ((1 / 2 : ℝ≥0) : ℝ≥0∞) = ((1 + 1 / 2 : ℝ≥0) : ℝ≥0∞) := by
     push_cast; rfl
   have hG2 : (1 : ℝ≥0∞) + ((11 / 50 : ℝ≥0) : ℝ≥0∞) = ((1 + 11 / 50 : ℝ≥0) : ℝ≥0∞) := by
     push_cast; rfl
   rw [hG1, hG2]
-  calc (2 : ℝ≥0∞) ^ ((16 : ℝ) * (2942968 : ℕ) / 3744996) *
-          ((1 + 17 / 20 : ℝ≥0) : ℝ≥0∞) * ((1 + 11 / 50 : ℝ≥0) : ℝ≥0∞) ^ 5
-      ≤ 2 ^ (13 : ℕ) * ((1 + 17 / 20 : ℝ≥0) : ℝ≥0∞) * ((1 + 11 / 50 : ℝ≥0) : ℝ≥0∞) ^ 5 := by
+  calc (2 : ℝ≥0∞) ^ ((16 : ℝ) * (3228920 : ℕ) / 3744996) *
+          ((1 + 1 / 2 : ℝ≥0) : ℝ≥0∞) * ((1 + 11 / 50 : ℝ≥0) : ℝ≥0∞) ^ 5
+      ≤ ((2 ^ 13 * (7 / 4) : ℝ≥0) : ℝ≥0∞) * ((1 + 1 / 2 : ℝ≥0) : ℝ≥0∞) *
+          ((1 + 11 / 50 : ℝ≥0) : ℝ≥0∞) ^ 5 := by
         gcongr
-    _ = ((2 ^ 13 * (1 + 17 / 20) * (1 + 11 / 50) ^ 5 : ℝ≥0) : ℝ≥0∞) := by push_cast; ring
+        exact det_factor_le
+    _ = ((2 ^ 13 * (7 / 4) * (1 + 1 / 2) * (1 + 11 / 50) ^ 5 : ℝ≥0) : ℝ≥0∞) := by push_cast; ring
     _ ≤ ((2 ^ 16 : ℝ≥0) : ℝ≥0∞) := by exact_mod_cast hnum
     _ = 2 ^ (16 : ℕ) := by push_cast; ring
 
@@ -152,7 +183,7 @@ theorem wave2_keygen_budget_numeric :
   rw [← ENNReal.rpow_natCast]
   refine ENNReal.rpow_le_rpow_of_exponent_le (by norm_num) ?_
   unfold COMPRESSION_TAIL_PARAMETER BUDGET_KEYGEN
-  have hk : KEYGEN_COMPRESSIONS = 326911 := compression_constants_exact.2.2.2.2.1
+  have hk : KEYGEN_COMPRESSIONS = 326911 := by decide
   rw [hk]
   norm_num
 

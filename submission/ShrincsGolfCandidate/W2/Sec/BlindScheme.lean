@@ -295,7 +295,7 @@ inductive MarkedDomain (Sig : Type) where
   | honestKeygen
   | honestSignR (m : Message)
   | honestSignPow (m : Message) (r : Bytes 17) (ctr : Bytes 4)
-  | honestSignBody (pos : BitVec 43) (idxs : Fin 8 → BitVec 14) (r : Bytes 17) (powCtr : Bytes 4)
+  | honestSignBody (pos : BitVec 44) (idxs : Fin 8 → BitVec 14) (r : Bytes 17) (powCtr : Bytes 4)
   | pub (q : Query)
 
 abbrev MarkedSpec (Sig : Type) : OracleSpec (MarkedDomain Sig)

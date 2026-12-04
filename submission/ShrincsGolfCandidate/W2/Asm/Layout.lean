@@ -4,14 +4,14 @@ import ShrincsGolf.Parameters
 /-!
 # Wave 2 Frozen Memory Map, Buffer Layout, and Calling Convention
 
-Shared layout contract for Wave 2 (`S = 4,243 B`) across Owners A (`Keygen`, `Sign`),
+Shared layout contract for Wave 2A (`S = 4,228 B`) across Owners A (`Keygen`, `Sign`),
 B (`Spec`, `Honest`), and C (`Common`, `Verify`).
 
 ## Address Space (`0x000000 .. 0x1000000`, 16 MiB, `image.data = []`)
 - `[0x000000 .. 0x000020)` : `message` (32 B, 16-byte aligned)
 - `[0x000020 .. 0x000040)` : `secretKey` (32 B, 16-byte aligned)
 - `[0x000040 .. 0x000050)` : `publicKey` (16 B, 16-byte aligned)
-- `[0x000080 .. 0x001114)` : `signature` (4,243 B, 16-byte aligned; word-padded to `0x001118`)
+- `[0x000080 .. 0x001104)` : `signature` (4,228 B, 16-byte aligned; word-padded to `0x001108`)
 - `[0x002000 .. 0x002800)` : `SCRATCH` (`gp = 0x2000`, all slots reachable via 12-bit offset `off(gp)`)
   - `gp + 0x000` (`0x2000`, 384 B): `HASH_IN` (6 × 64B blocks, 64-byte aligned)
   - `gp + 0x180` (`0x2180`,  32 B): `HASH_OUT` (32-byte aligned)
@@ -41,7 +41,7 @@ open ShrincsGolf ShrincsGolf.Riscv
 
 /-! ### Wave 2 sizes and I/O layout -/
 
-def W2_SIG_BYTES : Nat := 4243
+def W2_SIG_BYTES : Nat := 4228
 
 def W2_SIZES : Sizes := ⟨W2_SIG_BYTES⟩
 

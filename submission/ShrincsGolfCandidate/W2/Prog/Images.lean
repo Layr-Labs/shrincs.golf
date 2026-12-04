@@ -4,14 +4,14 @@ import ShrincsGolfCandidate.W2.Prog.Verify
 import ShrincsGolfCandidate.W2.Spec.Params
 
 /-!
-# Wave 2 Assembled Submission (`S = 4,243 B`, `A = 4,804 B`)
+# Wave 2A Assembled Submission (`S = 4,228 B`, `A = 4,804 B`)
 
 Assembles the three clean-room Wave 2 RV64IM program images into `W2_SUBMISSION`:
 * `.keygen` : `Keygen.keygenImage` (`168` insns = `672 B`, `data = []`)
 * `.sign`   : `Sign.signImage` (`627` insns = `2,508 B`, `data = []`)
 * `.verify` : `verifyImage` (`406` insns = `1,624 B`, `data = []`)
 * Total algorithm bytes `A = 672 + 2,508 + 1,624 = 4,804 B`
-* Signature size `S = 4,243 B`, `layout = W2_LAYOUT` (`{0, 32, 64, 128}`)
+* Signature size `S = 4,228 B`, `layout = W2_LAYOUT` (`{0, 32, 64, 128}`)
 -/
 
 namespace ShrincsGolfCandidate.W2.Prog
@@ -23,7 +23,7 @@ open ShrincsGolfCandidate.W2.Spec
 theorem verifyImage_byteSize : verifyImage.byteSize = 1624 := by
   simp [Image.byteSize, verifyImage, verifyCode_length]
 
-/-- Clean-room Wave 2 `Submission` (`S = 4,243 B`, `A = 4,804 B`). -/
+/-- Clean-room Wave 2A `Submission` (`S = 4,228 B`, `A = 4,804 B`). -/
 def W2_SUBMISSION : Submission where
   sizes  := Spec.W2_SIZES
   layout := W2_LAYOUT
@@ -32,7 +32,7 @@ def W2_SUBMISSION : Submission where
     | .sign   => Sign.signImage
     | .verify => verifyImage
 
-theorem W2_signature_bytes : W2_SUBMISSION.sizes.signature = 4243 := rfl
+theorem W2_signature_bytes : W2_SUBMISSION.sizes.signature = 4228 := rfl
 
 theorem W2_layout_offsets :
     W2_SUBMISSION.layout =
@@ -41,9 +41,9 @@ theorem W2_layout_offsets :
 theorem W2_algorithm_bytes :
     (W2_SUBMISSION.image .keygen).byteSize +
     (W2_SUBMISSION.image .sign).byteSize +
-    (W2_SUBMISSION.image .verify).byteSize = 4560 := by
-  have hk : (W2_SUBMISSION.image .keygen).byteSize = 652 := Keygen.keygenImage_byteSize
-  have hs : (W2_SUBMISSION.image .sign).byteSize = 2284 := Sign.signImage_byteSize
+    (W2_SUBMISSION.image .verify).byteSize = 4804 := by
+  have hk : (W2_SUBMISSION.image .keygen).byteSize = 672 := Keygen.keygenImage_byteSize
+  have hs : (W2_SUBMISSION.image .sign).byteSize = 2508 := Sign.signImage_byteSize
   have hv : (W2_SUBMISSION.image .verify).byteSize = 1624 := verifyImage_byteSize
   rw [hk, hs, hv]
 

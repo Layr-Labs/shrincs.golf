@@ -69,7 +69,7 @@ theorem probOutput_true_ge_of_false_le (mx : ProbComp Bool) {ε : ℝ≥0∞}
 
 /-! ### 2. Finite WOTS+C instance index `WotsInst` and deterministic message roots -/
 
-/-- The `2^43 + 2^34 + 2^25 + 2^16 + 2^8` WOTS+C keypair instances across all 5 hypertree layers. -/
+/-- The `2^44 + 2^35 + 2^26 + 2^17 + 2^8` WOTS+C keypair instances across all 5 hypertree layers. -/
 abbrev WotsInst := (l : Fin 5) × Fin (2 ^ layerTreeBits l) × Fin (2 ^ layerHeight l)
 
 theorem card_wotsInst : Fintype.card WotsInst = WOTS_INST_COUNT := by
@@ -86,8 +86,8 @@ theorem card_wotsInst : Fintype.card WotsInst = WOTS_INST_COUNT := by
   simp only [layerTreeBits, layerHeight, WOTS_INST_COUNT]
   norm_num
 
-/-- WOTS+C instance visited at layer `l` for hypertree leaf position `pos : BitVec 43`. -/
-def posInst (pos : BitVec 43) (l : Fin 5) : WotsInst :=
+/-- WOTS+C instance visited at layer `l` for hypertree leaf position `pos : BitVec 44`. -/
+def posInst (pos : BitVec 44) (l : Fin 5) : WotsInst :=
   ⟨l, ⟨layerTreeIdx pos l, layerTreeIdx_lt pos l⟩, ⟨layerLeafIdx pos l, layerLeafIdx_lt pos l⟩⟩
 
 theorem qDigestC_ne_of_inst_ne {inst₁ inst₂ : WotsInst} (hne : inst₁ ≠ inst₂)
@@ -121,13 +121,13 @@ theorem qDigestC_ne_of_inst_ne {inst₁ inst₂ : WotsInst} (hne : inst₁ ≠ i
 
 /-- Deterministic `msgRoot` signed by WOTS+C instance `inst`. -/
 def instMsgRoot (sk : SecretKey) : WotsInst → OracleComp HashSpec (Bytes 16)
-  | ⟨⟨0, _⟩, tr, lf⟩ => forsRootPure (BitVec.ofNat 43 (tr.val * 2 ^ 9 + lf.val)) sk
+  | ⟨⟨0, _⟩, tr, lf⟩ => forsRootPure (BitVec.ofNat 44 (tr.val * 2 ^ 9 + lf.val)) sk
   | ⟨⟨1, _⟩, tr, lf⟩ => xmssTreeRoot (0 : Fin 5) (tr.val * 2 ^ 9 + lf.val) sk 9 0
   | ⟨⟨2, _⟩, tr, lf⟩ => xmssTreeRoot (1 : Fin 5) (tr.val * 2 ^ 9 + lf.val) sk 9 0
-  | ⟨⟨3, _⟩, tr, lf⟩ => xmssTreeRoot (2 : Fin 5) (tr.val * 2 ^ 8 + lf.val) sk 9 0
-  | ⟨⟨4, _⟩, tr, lf⟩ => xmssTreeRoot (3 : Fin 5) (tr.val * 2 ^ 8 + lf.val) sk 8 0
+  | ⟨⟨3, _⟩, tr, lf⟩ => xmssTreeRoot (2 : Fin 5) (tr.val * 2 ^ 9 + lf.val) sk 9 0
+  | ⟨⟨4, _⟩, tr, lf⟩ => xmssTreeRoot (3 : Fin 5) (tr.val * 2 ^ 8 + lf.val) sk 9 0
 
-theorem instMsgRoot_posInst_0 (sk : SecretKey) (pos : BitVec 43) :
+theorem instMsgRoot_posInst_0 (sk : SecretKey) (pos : BitVec 44) :
     instMsgRoot sk (posInst pos 0) = forsRootPure pos sk := by
   dsimp only [instMsgRoot, posInst]
   refine congrArg (fun p => forsRootPure p sk) ?_
@@ -139,7 +139,7 @@ theorem instMsgRoot_posInst_0 (sk : SecretKey) (pos : BitVec 43) :
     omega
   rw [heq, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
 
-theorem instMsgRoot_posInst_1 (sk : SecretKey) (pos : BitVec 43) :
+theorem instMsgRoot_posInst_1 (sk : SecretKey) (pos : BitVec 44) :
     instMsgRoot sk (posInst pos 1) = xmssTreeRoot 0 (layerTreeIdx pos 0) sk 9 0 := by
   dsimp only [instMsgRoot, posInst]
   refine congrArg (fun t => xmssTreeRoot 0 t sk 9 0) ?_
@@ -147,7 +147,7 @@ theorem instMsgRoot_posInst_1 (sk : SecretKey) (pos : BitVec 43) :
     Nat.pow_zero, Nat.div_one]
   omega
 
-theorem instMsgRoot_posInst_2 (sk : SecretKey) (pos : BitVec 43) :
+theorem instMsgRoot_posInst_2 (sk : SecretKey) (pos : BitVec 44) :
     instMsgRoot sk (posInst pos 2) = xmssTreeRoot 1 (layerTreeIdx pos 1) sk 9 0 := by
   dsimp only [instMsgRoot, posInst]
   refine congrArg (fun t => xmssTreeRoot 1 t sk 9 0) ?_
@@ -157,7 +157,7 @@ theorem instMsgRoot_posInst_2 (sk : SecretKey) (pos : BitVec 43) :
   rw [h18]
   omega
 
-theorem instMsgRoot_posInst_3 (sk : SecretKey) (pos : BitVec 43) :
+theorem instMsgRoot_posInst_3 (sk : SecretKey) (pos : BitVec 44) :
     instMsgRoot sk (posInst pos 3) = xmssTreeRoot 2 (layerTreeIdx pos 2) sk 9 0 := by
   dsimp only [instMsgRoot, posInst]
   refine congrArg (fun t => xmssTreeRoot 2 t sk 9 0) ?_
@@ -167,14 +167,14 @@ theorem instMsgRoot_posInst_3 (sk : SecretKey) (pos : BitVec 43) :
   rw [h27]
   omega
 
-theorem instMsgRoot_posInst_4 (sk : SecretKey) (pos : BitVec 43) :
-    instMsgRoot sk (posInst pos 4) = xmssTreeRoot 3 (layerTreeIdx pos 3) sk 8 0 := by
+theorem instMsgRoot_posInst_4 (sk : SecretKey) (pos : BitVec 44) :
+    instMsgRoot sk (posInst pos 4) = xmssTreeRoot 3 (layerTreeIdx pos 3) sk 9 0 := by
   dsimp only [instMsgRoot, posInst]
-  refine congrArg (fun t => xmssTreeRoot 3 t sk 8 0) ?_
+  refine congrArg (fun t => xmssTreeRoot 3 t sk 9 0) ?_
   simp only [layerTreeIdx, layerLeafIdx, layerPos, layerPosShift, layerHeight,
     Nat.div_div_eq_div_mul]
-  have h35 : 2 ^ 27 * 2 ^ 8 = 2 ^ 35 := by norm_num
-  rw [h35]
+  have h36 : 2 ^ 27 * 2 ^ 9 = 2 ^ 36 := by norm_num
+  rw [h36]
   omega
 
 /-! ### 3. Potential-function cache invariant `CacheInv` -/
@@ -427,17 +427,17 @@ theorem htLayerSign_potential_step {β : Type}
 
 /-! ### 5. Full 5-layer `htSign` potential step -/
 
-def erasePos (U : Finset WotsInst) (pos : BitVec 43) : Finset WotsInst :=
+def erasePos (U : Finset WotsInst) (pos : BitVec 44) : Finset WotsInst :=
   ((((U.erase (posInst pos 0)).erase (posInst pos 1)).erase (posInst pos 2)).erase
     (posInst pos 3)).erase (posInst pos 4)
 
-theorem posInst_not_mem_erasePos (U : Finset WotsInst) (pos : BitVec 43) (l : Fin 5) :
+theorem posInst_not_mem_erasePos (U : Finset WotsInst) (pos : BitVec 44) (l : Fin 5) :
     posInst pos l ∉ erasePos U pos := by
   unfold erasePos
   fin_cases l <;> simp
 
 theorem htSign_potential_step {β : Type}
-    (sk : SecretKey) (ms : List Message) (pos : BitVec 43) (forsRoot : Bytes 16)
+    (sk : SecretKey) (ms : List Message) (pos : BitVec 44) (forsRoot : Bytes 16)
     (U : Finset WotsInst) (σ : QueryCache HashSpec)
     (cont : (Option HtSig × Nat) × QueryCache HashSpec → ProbComp β)
     (bad : β → Prop) [DecidablePred bad] (B : ℝ≥0∞)
@@ -479,7 +479,7 @@ theorem htSign_potential_step {β : Type}
       exact (congrArg (fun c => (simulateQ HashSpec.randomOracle c).run σ') hEq).trans (hrep1 σ' h')) ?_
   intro root2 s2 c2 σ2 hmem2 hext2 hinv2 hrep2
   simp only [simulateQ_bind, StateT.run_bind, bind_assoc]
-  refine htLayerSign_potential_step sk ms 3 8
+  refine htLayerSign_potential_step sk ms 3 9
     (layerTreeIdx pos 3) (layerLeafIdx pos 3) (layerTreeIdx_lt pos 3) (layerLeafIdx_lt pos 3)
     root2 _ σ2 _ bad B hinv2
     (fun σ' h' => by
@@ -649,13 +649,6 @@ theorem verify_post_step
   have hext_v : CacheExtends σ_ht σ_v := hr_v.extends
   have hext_kg_v : CacheExtends σ_kg σ_v :=
     (((hext_R.trans hext_pow).trans hext_f).trans hext_ht).trans hext_v
-  have hin : (⟨r, powCtr, forsSig, htSig⟩ : ParsedSig).InRange := by
-    let H : Hash := fun q => (σ_v q).getD 0#256
-    have hR_H : evalWithAnswerFn H (hashR sk m) = r :=
-      hr_R.evalWithAnswerFn (((hext_pow.trans hext_f).trans hext_ht).trans hext_v)
-    have hpow_H : evalWithAnswerFn H (powGrind m r) = (some (powCtr, hmsgDig), powTrials) :=
-      hp.evalWithAnswerFn ((hext_f.trans hext_ht).trans hext_v)
-    exact ⟨eval_powGrind_ctr_lt H m r powCtr hmsgDig (by rw [hpow_H]), hR_H ▸ hashR_lt H sk m⟩
   have hv_some : v.output = some () := by
     let H : Hash := fun q => (σ_v q).getD 0#256
     have hpk_H : evalWithAnswerFn H (keygenCore sk) = pk := hr_kg.evalWithAnswerFn hext_kg_v
@@ -684,10 +677,16 @@ theorem verify_post_step
     exact hhon
   have hσ_ht_hmsg : σ_ht (qHmsg powCtr m r) = some hmsgDig :=
     (hext_f.trans hext_ht) _ _ hpow_cached.1
+  have hcanon : ForsCanon forsSig := by
+    have hfors_H := hr_f.evalWithAnswerFn (hext_ht.trans hext_v)
+    have h := forsSign_canonical (fun q => (σ_v q).getD 0#256) (hmsgPos hmsgDig)
+      (hmsgForsIdx hmsgDig) sk
+    rw [hfors_H] at h
+    exact h
   have hinv_v : CacheInv sk ms (erasePos U (hmsgPos hmsgDig)) σ_v := by
     have hr_v' := hr_v.mem
     unfold verifyTrace at hr_v'
-    simp only [decodeSig_encodeSig _ hin] at hr_v'
+    simp only [decodeSig_encodeSig_of_canon ⟨r, powCtr, forsSig, htSig⟩ hcanon] at hr_v'
     rw [simulateQ_bind, StateT.run_bind] at hr_v'
     have hhmsg_run :
         (simulateQ HashSpec.randomOracle (hashHmsg powCtr m r)).run σ_ht =

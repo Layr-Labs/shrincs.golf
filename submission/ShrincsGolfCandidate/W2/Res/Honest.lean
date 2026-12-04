@@ -8,7 +8,7 @@ Proves directly from `Spec.Refines submission`:
 * `compressionBudgets_of_refines : Refines submission → submission.CompressionBudgets`
   - `.keygen`: deterministic `KEYGEN_COMPRESSIONS = 326,911 ≤ BUDGET_KEYGEN = 395,263`.
   - `.sign`: 6-stage MGF composition (`powGrind` + 5 `htLayerSign` layers) with early-abort
-    monotonicity, giving `E[zSign ^ N_sign] ≤ zSign ^ 2,942,968 · G_POW · G_WOTS^5 ≤ 2^16`.
+    monotonicity, giving `E[zSign ^ N_sign] ≤ zSign ^ 3,228,920 · G_POW · G_WOTS^5 ≤ 2^16`.
 * `completeness_of_refines : Refines submission → submission.Completeness`
   - Direct bridge via `everyMessageSucceeds_eq_spec` + `specEveryMessageSucceeds_completeness`.
 -/
@@ -192,14 +192,14 @@ private theorem htLayerSign_mgf_step {β : Type}
   · ring_nf; exact le_rfl
 
 /-- Full 5-layer hypertree signing MGF bound starting from any layer-fresh cache `σ`. -/
-private theorem htSign_mgf_le (sk : SecretKey) (pos : BitVec 43) (forsRoot : Bytes 16)
+private theorem htSign_mgf_le (sk : SecretKey) (pos : BitVec 44) (forsRoot : Bytes 16)
     (acc : Nat) (σ : QueryCache HashSpec) (hfresh : ∀ l : Fin 5, LayerFresh l σ) :
     expectedValue ((simulateQ HashSpec.randomOracle (htSign sk pos forsRoot)).run σ)
       (fun p => zSign ^ (acc + p.1.2)) ≤
       zSign ^ (acc + HT_SIGN_DET_COMPRESSIONS) * G_WOTS ^ 5 := by
   have hht_eq : HT_SIGN_DET_COMPRESSIONS =
       xmssTreeCompressions 9 + xmssTreeCompressions 9 + xmssTreeCompressions 9 +
-        xmssTreeCompressions 8 + xmssTreeCompressions 8 := by
+        xmssTreeCompressions 9 + xmssTreeCompressions 8 := by
     unfold HT_SIGN_DET_COMPRESSIONS; ring
   have hbind :
       (simulateQ HashSpec.randomOracle (htSign sk pos forsRoot)).run σ =
@@ -212,7 +212,7 @@ private theorem htSign_mgf_le (sk : SecretKey) (pos : BitVec 43) (forsRoot : Byt
   refine le_trans (htLayerSign_mgf_step sk 0 9 (layerTreeIdx pos 0) (layerLeafIdx pos 0) acc forsRoot σ
     _ (fun p : (Option HtSig × Nat) × QueryCache HashSpec => zSign ^ (acc + p.1.2))
     (zSign ^ (xmssTreeCompressions 9 + xmssTreeCompressions 9 +
-        xmssTreeCompressions 8 + xmssTreeCompressions 8) * G_WOTS ^ 4)
+        xmssTreeCompressions 9 + xmssTreeCompressions 8) * G_WOTS ^ 4)
     (one_le_mul_of_one_le (one_le_zSign_pow _) (one_le_G_WOTS_pow 4))
     (fun l' _ => hfresh l')
     (fun c0 σ0 => by simp [simulateQ_pure, StateT.run_pure, expectedValue_pure]) ?_) ?_
@@ -223,7 +223,7 @@ private theorem htSign_mgf_le (sk : SecretKey) (pos : BitVec 43) (forsRoot : Byt
     refine le_trans (htLayerSign_mgf_step sk 1 9 (layerTreeIdx pos 1) (layerLeafIdx pos 1)
       (acc + (t0 + xmssTreeCompressions 9)) root0 σ0
       _ (fun p : (Option HtSig × Nat) × QueryCache HashSpec => zSign ^ (acc + p.1.2))
-      (zSign ^ (xmssTreeCompressions 9 + xmssTreeCompressions 8 + xmssTreeCompressions 8) *
+      (zSign ^ (xmssTreeCompressions 9 + xmssTreeCompressions 9 + xmssTreeCompressions 8) *
         G_WOTS ^ 3)
       (one_le_mul_of_one_le (one_le_zSign_pow _) (one_le_G_WOTS_pow 3))
       (fun l' hl' => hfresh0 l' (by omega))
@@ -238,7 +238,7 @@ private theorem htSign_mgf_le (sk : SecretKey) (pos : BitVec 43) (forsRoot : Byt
       refine le_trans (htLayerSign_mgf_step sk 2 9 (layerTreeIdx pos 2) (layerLeafIdx pos 2)
         (acc + (t0 + xmssTreeCompressions 9) + (t1 + xmssTreeCompressions 9)) root1 σ1
         _ (fun p : (Option HtSig × Nat) × QueryCache HashSpec => zSign ^ (acc + p.1.2))
-        (zSign ^ (xmssTreeCompressions 8 + xmssTreeCompressions 8) * G_WOTS ^ 2)
+        (zSign ^ (xmssTreeCompressions 9 + xmssTreeCompressions 8) * G_WOTS ^ 2)
         (one_le_mul_of_one_le (one_le_zSign_pow _) (one_le_G_WOTS_pow 2))
         (fun l' hl' => hfresh1 l' (by omega))
         (fun c2 σ2 => by
@@ -248,8 +248,8 @@ private theorem htSign_mgf_le (sk : SecretKey) (pos : BitVec 43) (forsRoot : Byt
       · intro root2 s2 t2 σ2 hfresh2
         dsimp only
         rw [simulateQ_bind, StateT.run_bind, bind_assoc]
-        -- Layer 3 (height 8)
-        refine le_trans (htLayerSign_mgf_step sk 3 8 (layerTreeIdx pos 3) (layerLeafIdx pos 3)
+        -- Layer 3 (height 9)
+        refine le_trans (htLayerSign_mgf_step sk 3 9 (layerTreeIdx pos 3) (layerLeafIdx pos 3)
           (acc + (t0 + xmssTreeCompressions 9) + (t1 + xmssTreeCompressions 9) +
             (t2 + xmssTreeCompressions 9)) root2 σ2
           _ (fun p : (Option HtSig × Nat) × QueryCache HashSpec => zSign ^ (acc + p.1.2))
@@ -268,35 +268,35 @@ private theorem htSign_mgf_le (sk : SecretKey) (pos : BitVec 43) (forsRoot : Byt
           -- Layer 4 (height 8)
           refine le_trans (htLayerSign_mgf_step sk 4 8 (layerTreeIdx pos 4) (layerLeafIdx pos 4)
             (acc + (t0 + xmssTreeCompressions 9) + (t1 + xmssTreeCompressions 9) +
-              (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 8)) root3 σ3
+              (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 9)) root3 σ3
             _ (fun p : (Option HtSig × Nat) × QueryCache HashSpec => zSign ^ (acc + p.1.2))
             1 le_rfl
             (fun l' hl' => hfresh3 l' (by omega))
             (fun c4 σ4 => by
               simp only [simulateQ_pure, StateT.run_pure, pure_bind, expectedValue_pure]
               rw [show acc + (t0 + xmssTreeCompressions 9 + (t1 + xmssTreeCompressions 9) +
-                  (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 8) + c4) =
+                  (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 9) + c4) =
                 acc + (t0 + xmssTreeCompressions 9) + (t1 + xmssTreeCompressions 9) +
-                  (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 8) + c4 by omega])
+                  (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 9) + c4 by omega])
             (fun _ s4 t4 σ4 _ => by
               simp only [simulateQ_pure, StateT.run_pure, pure_bind, expectedValue_pure, mul_one]
               rw [show acc + (t0 + xmssTreeCompressions 9 + (t1 + xmssTreeCompressions 9) +
-                  (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 8) +
+                  (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 9) +
                   (t4 + xmssTreeCompressions 8)) =
                 acc + (t0 + xmssTreeCompressions 9) + (t1 + xmssTreeCompressions 9) +
-                  (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 8) +
+                  (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 9) +
                   t4 + xmssTreeCompressions 8 by omega])) ?_
           rw [show acc + (t0 + xmssTreeCompressions 9) + (t1 + xmssTreeCompressions 9) +
-              (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 8) +
+              (t2 + xmssTreeCompressions 9) + (t3 + xmssTreeCompressions 9) +
               xmssTreeCompressions 8 =
             (acc + (t0 + xmssTreeCompressions 9) + (t1 + xmssTreeCompressions 9) +
-              (t2 + xmssTreeCompressions 9) + t3 + xmssTreeCompressions 8) +
+              (t2 + xmssTreeCompressions 9) + t3 + xmssTreeCompressions 9) +
               xmssTreeCompressions 8 by omega, pow_add]
           ring_nf; exact le_rfl
         · rw [show acc + (t0 + xmssTreeCompressions 9) + (t1 + xmssTreeCompressions 9) +
-              (t2 + xmssTreeCompressions 9) + xmssTreeCompressions 8 =
+              (t2 + xmssTreeCompressions 9) + xmssTreeCompressions 9 =
             (acc + (t0 + xmssTreeCompressions 9) + (t1 + xmssTreeCompressions 9) +
-              t2 + xmssTreeCompressions 9) + xmssTreeCompressions 8 by omega,
+              t2 + xmssTreeCompressions 9) + xmssTreeCompressions 9 by omega,
             pow_add, pow_add]
           ring_nf; exact le_rfl
       · rw [show acc + (t0 + xmssTreeCompressions 9) + (t1 + xmssTreeCompressions 9) +
@@ -310,9 +310,9 @@ private theorem htSign_mgf_le (sk : SecretKey) (pos : BitVec 43) (forsRoot : Byt
         pow_add, pow_add, pow_add, pow_add]
       ring_nf; exact le_rfl
   · rw [hht_eq, show acc + (xmssTreeCompressions 9 + xmssTreeCompressions 9 +
-        xmssTreeCompressions 9 + xmssTreeCompressions 8 + xmssTreeCompressions 8) =
+        xmssTreeCompressions 9 + xmssTreeCompressions 9 + xmssTreeCompressions 8) =
       (acc + xmssTreeCompressions 9) + (xmssTreeCompressions 9 + xmssTreeCompressions 9 +
-        xmssTreeCompressions 8 + xmssTreeCompressions 8) by omega, pow_add]
+        xmssTreeCompressions 9 + xmssTreeCompressions 8) by omega, pow_add]
     ring_nf; exact le_rfl
 
 /-- Full `signTrace` MGF bound from any PoW-fresh and layer-fresh cache `σ`. -/

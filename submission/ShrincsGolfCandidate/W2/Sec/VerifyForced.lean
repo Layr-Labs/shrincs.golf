@@ -12,8 +12,9 @@ hash query executed by `verifyTrace` cached in `c` and marked in `gh.pubQueried`
    `ht.lL` equals the exact honest layer signature for `wp (layerWotsId pos L)` and
    `forsRoot = g (.inr (.forsRoots pos))`.
 2. Top-down across all 8 FORS trees (`hashForsRoots` → `forsClimb` → `hashForsLeaf`), every
-   `fors t` equals the exact honest FORS tree signature and `∀ t : Fin 8, ∃ row ∈ gh.signedBodies,
-   row.1 = pos ∧ row.2 t = idxs t`.
+   `fors t` agrees with the exact honest FORS tree signature on every auth slot the verifier reads
+   (`14` slots for trees `0..5`, `13` for trees `6, 7`) and `∀ t : Fin 8, ∃ row ∈ gh.signedBodies,
+   row.1 = pos ∧ leafKey t (row.2 t) = leafKey t (idxs t)`.
 3. Under `gh.signedBodies ⊆ tape` (`log.WithinLifetime`) and the Phase-2 honest-signing log
    invariant (`hhm_log`), the `H_msg` query contradicts either `no_pub_cov` (if public) or
    `¬ log.Contains mStar sigBytes` (if honest, by `encodeSig_decodeSig`).
@@ -99,7 +100,8 @@ structure ForcedView (sk : SecretKey) (g : Table W2Source)
     stCache (qHmsg ctr m r) = some y → gh.honestHmsg (qHmsg ctr m r) = false →
     ¬ (powGood y = true ∧ covered tape (hmsgPos y) (hmsgForsIdx y))
   sec_fors : ∀ pos t pr b, seen (.inl (.fors pos t pr, b)) ≠ none →
-    ∃ row ∈ gh.signedBodies, row.1 = pos ∧ (row.2 t).toNat = 2 * pr.val + (if b then 1 else 0)
+    ∃ row ∈ gh.signedBodies, row.1 = pos ∧
+      forsLeafIdx t (row.2 t) = 2 * pr.val + (if b then 1 else 0)
   sec_wots : ∀ wid pr b, seen (.inl (.wots wid pr, b)) ≠ none →
     ∃ row ∈ gh.signedBodies, ∃ c' dig,
       layerWotsId row.1 wid.1 = wid ∧ wotsAcceptOfPrefix (wp wid) = some (c', dig) ∧
@@ -700,7 +702,7 @@ theorem htLayerVerify_forced {sk : SecretKey} {g : Table W2Source}
 
 /-! ### 5. FORS Verification Forcing -/
 
-private def forsNode_target_source (pos : BitVec 43) (t : Fin 8)
+private def forsNode_target_source (pos : BitVec 44) (t : Fin 8)
     (h idx : Nat) (hh : h ≤ 14) (hidx : idx < 2 ^ (14 - h)) :
     W2Source :=
   if h0 : h = 0 then
@@ -710,7 +712,7 @@ private def forsNode_target_source (pos : BitVec 43) (t : Fin 8)
       have : 13 - (h - 1) = 14 - h := by omega
       rwa [this]⟩)
 
-private theorem forsNode_target_source_congr (pos : BitVec 43) (t : Fin 8)
+private theorem forsNode_target_source_congr (pos : BitVec 44) (t : Fin 8)
     {h₁ h₂ idx₁ idx₂ : Nat} {hh₁ : h₁ ≤ 14} {hh₂ : h₂ ≤ 14}
     {hi₁ : idx₁ < 2 ^ (14 - h₁)} {hi₂ : idx₂ < 2 ^ (14 - h₂)}
     (heqh : h₁ = h₂) (heqi : idx₁ = idx₂) :
@@ -721,7 +723,7 @@ private theorem forsClimbAux_forced {sk : SecretKey} {g : Table W2Source}
     {hi : W2PublicSite → BitVec 128} {wp : W2WotsId → List (BitVec 256)}
     {tape : DigestTape} {c : QueryCache HashSpec} {gh : GhostTrace}
     (fv : ForcedView sk g hi wp tape c gh)
-    (pos : BitVec 43) (t : Fin 8) :
+    (pos : BitVec 44) (t : Fin 8) :
     ∀ (rem height idx : Nat) (hsum : height + rem ≤ 14)
       (hidx : idx < 2 ^ (14 - height))
       (node : Bytes 16) (auth : Fin rem → Bytes 16),
@@ -868,18 +870,22 @@ private theorem forsClimbAux_forced {sk : SecretKey} {g : Table W2Source}
             rw [Nat.div_div_eq_div_mul, Nat.mul_comm, ← pow_succ]
           exact forsNode_target_source_congr pos t (by simp only [Fin.val_succ]; omega) (by simp only [Fin.val_succ, hdiv])
 
-private theorem forsVerifyTreesGen_spec (H : Hash) (P : Query → Prop)
-    (pos : BitVec 43) (idxs : Fin 8 → Nat) (sig : ForsSig) :
+private theorem forsVerifyTreesGen_spec (hf : Fin 8 → Nat) (hle : ∀ t, hf t + 1 ≤ 14)
+    (H : Hash) (P : Query → Prop)
+    (pos : BitVec 44) (idxs : Fin 8 → Nat) (sig : ForsSig) :
     ∀ (rem idx : Nat) (acc : Fin 8 → Bytes 16),
-      AllQueriesSat H P (forsVerifyTreesGen 13 pos idxs sig rem idx acc) →
+      AllQueriesSat H P (forsVerifyTreesGen hf hle pos idxs sig rem idx acc) →
       ∀ (t : Fin 8),
-        (t.val < idx → evalWithAnswerFn H (forsVerifyTreesGen 13 pos idxs sig rem idx acc) t = acc t) ∧
+        (t.val < idx →
+          evalWithAnswerFn H (forsVerifyTreesGen hf hle pos idxs sig rem idx acc) t = acc t) ∧
         (idx ≤ t.val → t.val < idx + rem →
           let leaf := evalWithAnswerFn H (hashForsLeaf pos t (idxs t) (sig t).skVal)
-          evalWithAnswerFn H (forsVerifyTreesGen 13 pos idxs sig rem idx acc) t =
-            evalWithAnswerFn H (forsClimb pos t 14 (idxs t) leaf (sig t).auth) ∧
+          evalWithAnswerFn H (forsVerifyTreesGen hf hle pos idxs sig rem idx acc) t =
+            evalWithAnswerFn H (forsClimb pos t (hf t + 1) (idxs t) leaf
+              (cutAuth (hf t + 1) (hle t) (sig t).auth)) ∧
           AllQueriesSat H P (hashForsLeaf pos t (idxs t) (sig t).skVal) ∧
-          AllQueriesSat H P (forsClimb pos t 14 (idxs t) leaf (sig t).auth))
+          AllQueriesSat H P (forsClimb pos t (hf t + 1) (idxs t) leaf
+            (cutAuth (hf t + 1) (hle t) (sig t).auth)))
   | 0, idx, acc, _, t => ⟨fun _ => by simp [forsVerifyTreesGen], fun h1 h2 => by omega⟩
   | rem + 1, idx, acc, hsat, t => by
       simp only [forsVerifyTreesGen] at hsat ⊢
@@ -888,7 +894,7 @@ private theorem forsVerifyTreesGen_spec (H : Hash) (P : Query → Prop)
         rw [allQueriesSat_bind] at hsat
         rw [allQueriesSat_bind] at hsat
         rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind]
-        have ih := forsVerifyTreesGen_spec H P pos idxs sig rem (idx + 1) _ hsat.2.2 t
+        have ih := forsVerifyTreesGen_spec hf hle H P pos idxs sig rem (idx + 1) _ hsat.2.2 t
         constructor
         · intro ht
           have hkeep := ih.1 (by omega)
@@ -903,26 +909,36 @@ private theorem forsVerifyTreesGen_spec (H : Hash) (P : Query → Prop)
             exact ⟨hkeep, hsat.1, hsat.2.1⟩
           · exact ih.2 (by omega) (by omega)
       · simp only [h8, ↓reduceDIte] at hsat ⊢
-        have ih := forsVerifyTreesGen_spec H P pos idxs sig rem (idx + 1) acc hsat t
+        have ih := forsVerifyTreesGen_spec hf hle H P pos idxs sig rem (idx + 1) acc hsat t
         constructor
         · intro ht; exact ih.1 (by omega)
         · intro _ _; have := t.isLt; omega
 
-/-- Full FORS verification forcing. -/
+/-- The honest FORS signature shape of `w2SignBodyPlan`: revealed secret leaf, the auth slots the
+verifier reads, and zero in the unused slot of each short tree. -/
+def honestForsSig (g : Table W2Source) (pos : BitVec 44) (idxs : ForsIdx) : ForsSig :=
+  fun t => ⟨g (forsSkSource pos t (idxs t)),
+    fun j => if j.val < forsHm1 t + 1 then g (forsAuthSource pos t (idxs t) j) else 0#128⟩
+
+/-- Full FORS verification forcing (per-tree heights): the secret leaf and every auth slot that the
+verifier reads are forced, and every opened leaf was opened by an honest signature at `pos`. -/
 theorem forsVerify_forced {sk : SecretKey} {g : Table W2Source}
     {hi : W2PublicSite → BitVec 128} {wp : W2WotsId → List (BitVec 256)}
     {tape : DigestTape} {c : QueryCache HashSpec} {gh : GhostTrace}
     (fv : ForcedView sk g hi wp tape c gh)
-    (pos : BitVec 43) (idxs : ForsIdx) (fsig : ForsSig)
+    (pos : BitVec 44) (idxs : ForsIdx) (fsig : ForsSig)
     (hsat : AllQueriesSat (cacheHash c) (PubCached c gh) (forsVerify pos idxs fsig))
     (heval : evalWithAnswerFn (cacheHash c) (forsVerify pos idxs fsig) = g (.inr (.forsRoots pos))) :
-    fsig = (fun t => ⟨g (forsSkSource pos t (idxs t)), fun j => g (forsAuthSource pos t (idxs t) j)⟩) ∧
-    ∀ t : Fin 8, ∃ row ∈ gh.signedBodies, row.1 = pos ∧ row.2 t = idxs t := by
-  simp only [forsVerify, forsVerifyGen] at hsat heval
+    (∀ t : Fin 8, (fsig t).skVal = g (forsSkSource pos t (idxs t)) ∧
+      ∀ j : Fin 14, j.val < forsHm1 t + 1 →
+        (fsig t).auth j = g (forsAuthSource pos t (idxs t) j)) ∧
+    ∀ t : Fin 8, ∃ row ∈ gh.signedBodies, row.1 = pos ∧
+      leafKey t (row.2 t) = leafKey t (idxs t) := by
+  unfold forsVerify forsVerifyGen at hsat heval
   rw [allQueriesSat_bind] at hsat
   rw [evalWithAnswerFn_bind] at heval
   set roots := evalWithAnswerFn (cacheHash c)
-    (forsVerifyTreesGen 13 pos (fun t => (idxs t).toNat) fsig FORS_K 0 (fun _ => 0#128))
+    (forsVerifyTreesGen forsHm1 forsA_le14 pos (forsLeafIdxs idxs) fsig FORS_K 0 (fun _ => 0#128))
   have hroots_forced : (List.finRange 8).map roots = (w2Parents (.forsRoots pos)).map g := by
     have hq : w2QSite (.forsRoots pos) ((List.finRange 8).map roots) =
         qForsRoots (pos48 pos) roots := by
@@ -937,33 +953,52 @@ theorem forsVerify_forced {sk : SecretKey} {g : Table W2Source}
       rw [hq]; unfold hashForsRoots at heval
       simpa only [evalWithAnswerFn_map, eval_hashQuery] using heval
     exact (site_forced fv (.forsRoots pos) ((List.finRange 8).map roots) hlen hpub htr).1
+  have hnode_eq : ∀ (t : Fin 8) {lvl₁ lvl₂ : Fin 14}
+      {i₁ : Fin (2 ^ (13 - lvl₁.val))}
+      {i₂ : Fin (2 ^ (13 - lvl₂.val))},
+      lvl₁ = lvl₂ → i₁.val = i₂.val →
+      (Sum.inr (.forsNode pos t lvl₁ i₁) : W2Source) = .inr (.forsNode pos t lvl₂ i₂) := by
+    rintro t lvl₁ lvl₂ i₁ i₂ rfl hi; congr 2; exact Fin.ext hi
   have htree : ∀ t : Fin 8,
-      fsig t = ⟨g (forsSkSource pos t (idxs t)), fun j => g (forsAuthSource pos t (idxs t) j)⟩ ∧
-      ∃ row ∈ gh.signedBodies, row.1 = pos ∧ row.2 t = idxs t := by
+      ((fsig t).skVal = g (forsSkSource pos t (idxs t)) ∧
+        ∀ j : Fin 14, j.val < forsHm1 t + 1 →
+          (fsig t).auth j = g (forsAuthSource pos t (idxs t) j)) ∧
+      ∃ row ∈ gh.signedBodies, row.1 = pos ∧ leafKey t (row.2 t) = leafKey t (idxs t) := by
     intro t
-    have ⟨hrt, hsat_lf, hsat_cl⟩ := (forsVerifyTreesGen_spec (cacheHash c) (PubCached c gh)
-      pos (fun k => (idxs k).toNat) fsig FORS_K 0 (fun _ => 0#128) hsat.1 t).2
+    have hH13 : forsHm1 t ≤ 13 := forsHm1_le t
+    have hLlt : forsLeafIdx t (idxs t) < 2 * 2 ^ forsHm1 t := forsLeafIdx_lt t (idxs t)
+    have hL14 : forsLeafIdx t (idxs t) < 2 ^ (14 - 0) := by
+      have : 2 ^ forsHm1 t ≤ 2 ^ 13 := Nat.pow_le_pow_right (by omega) hH13
+      omega
+    have hLn : forsLeafIdx t (idxs t) < 2 ^ (forsHm1 t + 1) := by rw [pow_succ]; omega
+    have ⟨hrt, hsat_lf, hsat_cl⟩ := (forsVerifyTreesGen_spec forsHm1 forsA_le14 (cacheHash c)
+      (PubCached c gh) pos (forsLeafIdxs idxs) fsig FORS_K 0 (fun _ => 0#128) hsat.1 t).2
       (Nat.zero_le _) (by simp [FORS_K])
-    have hroot_t : roots t = g (.inr (.forsNode pos t ⟨13, by omega⟩ ⟨0, Nat.two_pow_pos _⟩)) := by
+    dsimp only [forsLeafIdxs] at hrt hsat_lf hsat_cl
+    have hroot_t : roots t =
+        g (.inr (.forsNode pos t ⟨forsHm1 t, by omega⟩ ⟨0, Nat.two_pow_pos _⟩)) := by
       have hget := congrArg (fun xs => xs[t.val]?) hroots_forced
       simp [w2Parents] at hget
       exact hget
-    have hdiv_lt : (idxs t).toNat / 2 ^ 14 < 2 ^ (14 - (0 + 14)) := by
-      rw [Nat.div_eq_of_lt (idxs t).isLt]; exact Nat.two_pow_pos _
-    have htarget : forsNode_target_source pos t (0 + 14) ((idxs t).toNat / 2 ^ 14) (by omega) hdiv_lt =
-        .inr (.forsNode pos t ⟨13, by omega⟩ ⟨0, Nat.two_pow_pos _⟩) := by
-      have h1 := forsNode_target_source_congr pos t (h₁ := 0 + 14) (h₂ := 14)
-        (idx₁ := (idxs t).toNat / 2 ^ 14) (idx₂ := 0) (hh₁ := by omega) (hh₂ := le_refl _)
-        (hi₁ := hdiv_lt) (hi₂ := Nat.two_pow_pos _) rfl (Nat.div_eq_of_lt (idxs t).isLt)
-      rw [h1]; rfl
-    have hcl := forsClimbAux_forced fv pos t 14 0 (idxs t).toNat (by omega) (idxs t).isLt
-      _ (fsig t).auth hsat_cl (by rw [htarget, ← hroot_t]; exact hrt.symm)
-    set vlf : W2PublicSite := .forsLeaf pos t ⟨(idxs t).toNat, (idxs t).isLt⟩
-    have hlf_eq : evalWithAnswerFn (cacheHash c) (hashForsLeaf pos t (idxs t).toNat (fsig t).skVal) =
-        g (.inr vlf) := by
+    have hdiv_lt : forsLeafIdx t (idxs t) / 2 ^ (forsHm1 t + 1) <
+        2 ^ (14 - (0 + (forsHm1 t + 1))) := by
+      rw [Nat.div_eq_of_lt hLn]; exact Nat.two_pow_pos _
+    have htarget : forsNode_target_source pos t (0 + (forsHm1 t + 1))
+        (forsLeafIdx t (idxs t) / 2 ^ (forsHm1 t + 1)) (by omega) hdiv_lt =
+        .inr (.forsNode pos t ⟨forsHm1 t, by omega⟩ ⟨0, Nat.two_pow_pos _⟩) := by
+      unfold forsNode_target_source
+      have hne : 0 + (forsHm1 t + 1) ≠ 0 := by omega
+      rw [dif_neg hne]
+      exact hnode_eq t (Fin.ext (by dsimp only; omega)) (Nat.div_eq_of_lt hLn)
+    have hcl := forsClimbAux_forced fv pos t (forsHm1 t + 1) 0 (forsLeafIdx t (idxs t)) (by omega)
+      hL14 _ (cutAuth (forsHm1 t + 1) (forsA_le14 t) (fsig t).auth) hsat_cl
+      (by rw [htarget, ← hroot_t]; exact hrt.symm)
+    set vlf : W2PublicSite := .forsLeaf pos t ⟨forsLeafIdx t (idxs t), hL14⟩
+    have hlf_eq : evalWithAnswerFn (cacheHash c)
+        (hashForsLeaf pos t (forsLeafIdx t (idxs t)) (fsig t).skVal) = g (.inr vlf) := by
       simpa [forsNode_target_source, vlf] using hcl.1
     have hq_lf : w2QSite vlf [(fsig t).skVal] =
-        qForsLeaf (pos48 pos) (addr16 t.val) (addr16 (idxs t).toNat) (fsig t).skVal := rfl
+        qForsLeaf (pos48 pos) (addr16 t.val) (addr16 (forsLeafIdx t (idxs t))) (fsig t).skVal := rfl
     have hpub_lf : PubCached c gh (w2QSite vlf [(fsig t).skVal]) := by
       rw [hq_lf]; unfold hashForsLeaf at hsat_lf
       rwa [allQueriesSat_map, allQueriesSat_query] at hsat_lf
@@ -975,32 +1010,36 @@ theorem forsVerify_forced {sk : SecretKey} {g : Table W2Source}
     rw [hpar_lf] at hxs_lf hseen_lf
     simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true] at hxs_lf
     have hseen_sk : fv.seen (forsSkSource pos t (idxs t)) ≠ none := hseen_lf _ (List.mem_cons_self ..)
-    obtain ⟨row, hrow, hpos_eq, hidx_eq⟩ := fv.sec_fors pos t ⟨(idxs t).toNat / 2, by
-      have := (idxs t).isLt; omega⟩ ((idxs t).toNat % 2 == 1) hseen_sk
-    have hidx_bv : row.2 t = idxs t := by
-      apply BitVec.eq_of_toNat_eq
-      rw [hidx_eq]
-      by_cases hm : (idxs t).toNat % 2 = 1
+    obtain ⟨row, hrow, hpos_eq, hidx_eq⟩ := fv.sec_fors pos t ⟨forsLeafIdx t (idxs t) / 2, by
+      have : 2 ^ forsHm1 t ≤ 2 ^ 13 := Nat.pow_le_pow_right (by omega) hH13
+      omega⟩ (forsLeafIdx t (idxs t) % 2 == 1) hseen_sk
+    have hidx_key : leafKey t (row.2 t) = leafKey t (idxs t) := by
+      rw [leafKey_eq_forsLeafIdx, leafKey_eq_forsLeafIdx, hidx_eq]
+      by_cases hm : forsLeafIdx t (idxs t) % 2 = 1
       · simp [hm]; omega
-      · have hm0 : ((idxs t).toNat % 2 == 1) = false := beq_false_of_ne hm
+      · have hm0 : (forsLeafIdx t (idxs t) % 2 == 1) = false := beq_false_of_ne hm
         simp [hm0]; omega
-    refine ⟨?_, row, hrow, hpos_eq, hidx_bv⟩
-    refine forsTreeSig_ext hxs_lf (fun j => ?_)
-    rw [hcl.2 j]
+    refine ⟨⟨hxs_lf, fun j hj => ?_⟩, row, hrow, hpos_eq, hidx_key⟩
+    have hcut : (fsig t).auth j =
+        cutAuth (forsHm1 t + 1) (forsA_le14 t) (fsig t).auth ⟨j.val, hj⟩ := rfl
+    rw [hcut, hcl.2 ⟨j.val, hj⟩]
     congr 1
     unfold forsAuthSource forsNode_target_source
     by_cases h0 : j.val = 0
     · simp only [h0, ↓reduceDIte, Nat.add_zero, Nat.pow_zero, Nat.div_one]
     · have hne : 0 + j.val ≠ 0 := by omega
       simp only [h0, hne, ↓reduceDIte]
-      have hnode_eq : ∀ {lvl₁ lvl₂ : Fin 14}
-          {i₁ : Fin (2 ^ (13 - lvl₁.val))}
-          {i₂ : Fin (2 ^ (13 - lvl₂.val))},
-          lvl₁ = lvl₂ → i₁.val = i₂.val →
-          (Sum.inr (.forsNode pos t lvl₁ i₁) : W2Source) = .inr (.forsNode pos t lvl₂ i₂) := by
-        rintro lvl₁ lvl₂ i₁ i₂ rfl hi; congr 2; exact Fin.ext hi
-      exact hnode_eq (Fin.ext (by dsimp only; omega)) rfl
-  exact ⟨funext fun t => (htree t).1, fun t => (htree t).2⟩
+      exact hnode_eq t (Fin.ext (by dsimp only; omega)) rfl
+  exact ⟨fun t => (htree t).1, fun t => (htree t).2⟩
+
+/-- Decoded signatures are canonical: `decodeSig` fills the unused short-tree auth slot with zero. -/
+theorem forsCanon_decodeSig (b : Bytes SIG_BYTES) : ForsCanon (decodeSig b).fors := by
+  intro t j hj
+  by_cases h : t.val < 6
+  · rw [forsHm1_of_lt h] at hj; have := j.isLt; omega
+  · rw [forsHm1_of_ge h] at hj
+    simp only [decodeSig, decodeForsSig, if_neg h, decodeForsShortTreeSig]
+    exact padAuth_of_ge _ j hj
 
 /-! ### 6. Terminal Deterministic Forgery Contradiction -/
 
@@ -1074,7 +1113,7 @@ theorem terminal_forgery_false {sk : SecretKey} {g : Table w2Config.Source}
       | some root2 =>
         rw [hr2] at hht_sat hht_out; dsimp only at hht_sat hht_out
         rw [allQueriesSat_bind] at hht_sat; rw [evalWithAnswerFn_bind] at hht_out
-        cases hr3 : (evalWithAnswerFn (cacheHash c) (htLayerVerify 3 8 (layerTreeIdx pos 3) (layerLeafIdx pos 3) root2 parsed.ht.l3)).1 with
+        cases hr3 : (evalWithAnswerFn (cacheHash c) (htLayerVerify 3 9 (layerTreeIdx pos 3) (layerLeafIdx pos 3) root2 parsed.ht.l3)).1 with
         | none => rw [hr3] at hht_out; simp at hht_out
         | some root3 =>
           rw [hr3] at hht_sat hht_out; dsimp only at hht_sat hht_out
@@ -1164,11 +1203,20 @@ theorem terminal_forgery_false {sk : SecretKey} {g : Table w2Config.Source}
                   refine ⟨_, _, rfl, ?_⟩
                   dsimp only
                   have henc : encodeSig parsed = sigBytes := encodeSig_decodeSig sigBytes
+                  have hcanon : ForsCanon parsed.fors := forsCanon_decodeSig sigBytes
                   rw [← henc]
                   apply congrArg encodeSig
+                  have hfors_all : parsed.fors = honestForsSig gW pos idxs := by
+                    funext t
+                    refine forsTreeSig_ext (hfors_eq t).1 (fun j => ?_)
+                    by_cases hj : j.val < forsHm1 t + 1
+                    · rw [(hfors_eq t).2 j hj]
+                      simp only [honestForsSig, hj, ↓reduceIte]
+                    · rw [hcanon t j (by omega)]
+                      simp only [honestForsSig, hj, ↓reduceIte]
                   rcases parsed with ⟨rP, pcP, fP, ⟨l0P, l1P, l2P, l3P, l4P⟩⟩
-                  dsimp only at hfors_eq hl0_eq hl1_eq hl2_eq hl3_eq hl4_eq
-                  rw [hfors_eq, hl0_eq, hl1_eq, hl2_eq, hl3_eq, hl4_eq]
+                  dsimp only at hfors_all hl0_eq hl1_eq hl2_eq hl3_eq hl4_eq
+                  rw [hfors_all, hl0_eq, hl1_eq, hl2_eq, hl3_eq, hl4_eq]
                   rfl
                 obtain ⟨us, buildSig, hpl_eq, hsig_eq⟩ := hplan
                 have hlogged := hhm_log parsed.powCtr mStar parsed.r hmsgDig us buildSig

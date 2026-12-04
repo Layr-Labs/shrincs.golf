@@ -99,11 +99,11 @@ theorem G_WOTS_ge_one : 1 ≤ G_WOTS := le_self_add
 theorem wave2_pow_stage_cert :
     goodProb powGood * zSign + badProb powGood * (zSign * G_POW) ≤ G_POW := by
   refine stage_bound_of_cert (goodProb powGood) (badProb powGood) zSign
-    (1 - (111 : ℝ≥0) / 2 ^ 24) (1 + 2962 / 10 ^ 9) (17 / 20)
+    (1 - (110 : ℝ≥0) / 2 ^ 24) (1 + 2962 / 10 ^ 9) (17 / 20)
     (goodProb_add_badProb powGood) badProb_powGood_le_nnreal zSign_le ?_
   rw [← NNReal.coe_le_coe]
   push_cast
-  rw [NNReal.coe_sub (show (111 : ℝ≥0) / 2 ^ 24 ≤ 1 by rw [← NNReal.coe_le_coe]; push_cast; norm_num)]
+  rw [NNReal.coe_sub (show (110 : ℝ≥0) / 2 ^ 24 ≤ 1 by rw [← NNReal.coe_le_coe]; push_cast; norm_num)]
   push_cast
   norm_num
 

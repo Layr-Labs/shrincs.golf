@@ -122,9 +122,9 @@ theorem binomial_pow8_moment_le (r : ℕ) (q : ℝ) (hq0 : 0 ≤ q) (_hq1 : q �
     mul_le_mul_of_nonneg_left h6 (by norm_num : (0:ℝ) ≤ 266),
     mul_le_mul_of_nonneg_left h7 (by norm_num : (0:ℝ) ≤ 28)]
 
-/-- **Wave 2 `H_msg` rate:** `2^-112 · T₈(1/8) · 111/2^24 + 2^-136 ≤ 2^-127`. -/
+/-- **Wave 2 `H_msg` rate:** `2^-112 · T₈(1/8) · 110/2^24 + 2^-134 ≤ 2^-127`. -/
 theorem wave2_hmsg_rate :
-    (2 : ℝ)⁻¹ ^ 112 * touchard8 (1 / 8) * (111 / 2 ^ 24) + (2 : ℝ)⁻¹ ^ 136 ≤ (2 : ℝ)⁻¹ ^ 127 := by
+    (2 : ℝ)⁻¹ ^ 112 * touchard8 (1 / 8) * (110 / 2 ^ 24) + (2 : ℝ)⁻¹ ^ 134 ≤ (2 : ℝ)⁻¹ ^ 127 := by
   unfold touchard8; norm_num
 
 /-- Wave 2 per-instance occupancy: `2^40 / 2^43 = 1/8`. -/

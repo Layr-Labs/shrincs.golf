@@ -820,17 +820,19 @@ theorem hashInput_qWotsPk {s : MachineState} {layer : Byte} {treeIdx : BitVec 48
         apply BitVec.eq_of_getLsbD_eq; intro i hi
         simp [hi, show ¬ 64 * j + i < 128 by omega, show ¬ 64 * j + i - 128 < 2560 by omega]
 
-/-- 1-block `qHmsg` query match from byte-level fields in `HASH_IN`. -/
+/-- 1-block `qHmsg` query match from byte-level fields in `HASH_IN`
+(`0x02 || 0[7] || RC[20] || 0[4] || msg[32]`, in-range `powCtr < 2^26`, `R < 2^134`). -/
 theorem hashInput_qHmsg {s : MachineState} {powCtr : Bytes 4} {msg : Message} {r : Bytes 17}
+    (hc : powCtr.toNat < 2 ^ 26) (hr : r.toNat < 2 ^ 134)
     (h10 : s.getReg a0 = BitVec.ofNat 64 ADDR_HASH_IN)
     (h11 : s.getReg a1 = 64#64)
     (hb0 : s.getByte (BitVec.ofNat 64 ADDR_HASH_IN) = TAG_HMSG)
-    (hz1 : ∀ i, 1 ≤ i → i < 4 → s.getByte (BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i) = 0#8)
-    (hp : BytesAt s (BitVec.ofNat 64 ADDR_HASH_IN + 4#64) powCtr)
-    (hm : BytesAt s (BitVec.ofNat 64 ADDR_HASH_IN + 8#64) msg)
-    (hr : BytesAt s (BitVec.ofNat 64 ADDR_HASH_IN + 40#64) r)
-    (hz2 : ∀ i, 57 ≤ i → i < 64 → s.getByte (BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i) = 0#8) :
+    (hz1 : ∀ i, 1 ≤ i → i < 8 → s.getByte (BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i) = 0#8)
+    (hw : BytesAt s (BitVec.ofNat 64 ADDR_HASH_IN + 8#64) (rcEncode powCtr r))
+    (hz2 : ∀ i, 28 ≤ i → i < 32 → s.getByte (BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i) = 0#8)
+    (hm : BytesAt s (BitVec.ofNat 64 ADDR_HASH_IN + 32#64) msg) :
     hashInput s = qHmsg powCtr msg r := by
+  rw [qHmsg_eq_wire msg hc hr]
   apply hashInput_eq_of_bytesAt (n := 0) h10 h11 (by decide)
   intro i hi
   by_cases h0 : i = 0
@@ -838,46 +840,36 @@ theorem hashInput_qHmsg {s : MachineState} {powCtr : Bytes 4} {msg : Message} {r
     apply BitVec.eq_of_getLsbD_eq; intro b hb
     simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, Nat.mul_zero,
       Nat.zero_add, hb, decide_true, Bool.true_and, show b < 64 by omega, ite_true]
-  · by_cases h4 : i < 4
-    · rw [hz1 i (by omega) h4]; apply BitVec.eq_of_getLsbD_eq; intro b hb
+  · by_cases h8 : i < 8
+    · rw [hz1 i (by omega) h8]; apply BitVec.eq_of_getLsbD_eq; intro b hb
       simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, hb,
         decide_true, Bool.true_and, show 8 * i + b < 64 by omega, ite_true,
-        show ¬ 8 * i + b < 8 by omega, ite_false, show 8 * i + b - 8 < 24 by omega,
-        BitVec.getLsbD_zero]
-    · by_cases h8 : i < 8
+        show ¬ 8 * i + b < 8 by omega, ite_false, BitVec.getLsbD_zero]
+    · by_cases h28 : i < 28
       · have haddr : BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i =
-            (BitVec.ofNat 64 ADDR_HASH_IN + 4#64) + BitVec.ofNat 64 (i - 4) := by
+            (BitVec.ofNat 64 ADDR_HASH_IN + 8#64) + BitVec.ofNat 64 (i - 8) := by
           rw [add_word_const]; congr 1; exact congrArg (BitVec.ofNat 64) (by omega)
-        rw [haddr, hp (i - 4) (by omega)]
+        rw [haddr, hw (i - 8) (by omega)]
         apply BitVec.eq_of_getLsbD_eq; intro b hb
         simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, hb,
-          decide_true, Bool.true_and, show 8 * i + b < 64 by omega, ite_true,
-          show ¬ 8 * i + b < 8 by omega, ite_false, show ¬ 8 * i + b - 8 < 24 by omega]
-        exact getLsbD_eq_of_idx powCtr (by omega)
-      · by_cases h40 : i < 40
+          decide_true, Bool.true_and, show ¬ 8 * i + b < 64 by omega, ite_false,
+          show 8 * i + b - 64 < 160 by omega, ite_true]
+        exact getLsbD_eq_of_idx (rcEncode powCtr r) (by omega)
+      · by_cases h32 : i < 32
+        · rw [hz2 i (by omega) h32]; apply BitVec.eq_of_getLsbD_eq; intro b hb
+          simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, hb,
+            decide_true, Bool.true_and, show ¬ 8 * i + b < 64 by omega, ite_false,
+            show ¬ 8 * i + b - 64 < 160 by omega, show 8 * i + b - 64 - 160 < 32 by omega,
+            ite_true, BitVec.getLsbD_zero]
         · have haddr : BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i =
-              (BitVec.ofNat 64 ADDR_HASH_IN + 8#64) + BitVec.ofNat 64 (i - 8) := by
+              (BitVec.ofNat 64 ADDR_HASH_IN + 32#64) + BitVec.ofNat 64 (i - 32) := by
             rw [add_word_const]; congr 1; exact congrArg (BitVec.ofNat 64) (by omega)
-          rw [haddr, hm (i - 8) (by omega)]
+          rw [haddr, hm (i - 32) (by omega)]
           apply BitVec.eq_of_getLsbD_eq; intro b hb
           simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, hb,
             decide_true, Bool.true_and, show ¬ 8 * i + b < 64 by omega, ite_false,
-            show 8 * i + b - 64 < 256 by omega, ite_true]
+            show ¬ 8 * i + b - 64 < 160 by omega, show ¬ 8 * i + b - 64 - 160 < 32 by omega]
           exact getLsbD_eq_of_idx msg (by omega)
-        · by_cases h57 : i < 57
-          · have haddr : BitVec.ofNat 64 ADDR_HASH_IN + BitVec.ofNat 64 i =
-                (BitVec.ofNat 64 ADDR_HASH_IN + 40#64) + BitVec.ofNat 64 (i - 40) := by
-              rw [add_word_const]; congr 1; exact congrArg (BitVec.ofNat 64) (by omega)
-            rw [haddr, hr (i - 40) (by omega)]
-            apply BitVec.eq_of_getLsbD_eq; intro b hb
-            simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat, hb,
-              decide_true, Bool.true_and, show ¬ 8 * i + b < 64 by omega, ite_false,
-              show ¬ 8 * i + b - 64 < 256 by omega, show 8 * i + b - 64 - 256 < 136 by omega,
-              ite_true]
-            exact getLsbD_eq_of_idx r (by omega)
-          · rw [hz2 i (by omega) hi]; apply BitVec.eq_of_getLsbD_eq; intro b hb
-            simp [hb, show ¬ 8 * i + b < 64 by omega, show ¬ 8 * i + b - 64 < 256 by omega,
-              show ¬ 8 * i + b - 64 - 256 < 136 by omega]
 
 /-- 1-block `qDigestC` query match from header words, `msgRoot`, `wotsCtr`, and zero tail. -/
 theorem hashInput_qDigestC {s : MachineState} {layer : Byte} {treeIdx : BitVec 48}

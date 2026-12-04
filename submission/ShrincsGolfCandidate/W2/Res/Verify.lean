@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.W2.Ref.VerifyTop
 
 Plug-and-play top-level theorems for `W2/Cert.lean`, parametric in any `Submission`
 mounting `W2.Prog.verifyImage` under `W2.Spec.W2_SIZES` and `W2.Asm.W2_LAYOUT`:
-* `verify_image_valid` (`405` instructions = `1,620 B`, `data = []`)
+* `verify_image_valid` (`406` instructions = `1,624 B`, `data = []`)
 * `verify_refines` (`RefinesVerify`)
 * `verify_compression_limit` (`Submission.VerificationCompressionLimit`, universal `≤ 3,202`)
 * `verify_cycles_tight` (`Submission.VerificationCycles 508712`)

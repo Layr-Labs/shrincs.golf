@@ -24,25 +24,19 @@ set_option maxRecDepth 16384
 
 /-! ### Additional `toNat` & `queryOfWords` bridge lemmas -/
 
-theorem toNat_bytes17 (r : Bytes 17) :
-    r.toNat =
-      (r.extractLsb' 0 64).toNat +
-      2 ^ 64 * ((r.extractLsb' 64 64).toNat +
-      2 ^ 64 * (r.extractLsb' 128 8).toNat) := by
-  have h01 : r = BitVec.cast (by decide) (leCat (r.extractLsb' 0 64) (r.extractLsb' 64 72)) := by
+theorem toNat_bytes20 (x : Bytes 20) :
+    x.toNat = (x.extractLsb' 0 64).toNat + 2 ^ 64 * ((x.extractLsb' 64 64).toNat +
+      2 ^ 64 * (x.extractLsb' 128 32).toNat) := by
+  have h01 : x = BitVec.cast (by decide) (leCat (x.extractLsb' 0 64)
+      (leCat (x.extractLsb' 64 64) (x.extractLsb' 128 32))) := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_cast, getLsbD_leCat, BitVec.getLsbD_extractLsb']
-    split_ifs with h
-    · simp [h]
-    · simp [show i - 64 < 72 by omega, show 64 + (i - 64) = i by omega]
-  have h12 : r.extractLsb' 64 72 = BitVec.cast (by decide) (leCat (r.extractLsb' 64 64) (r.extractLsb' 128 8)) := by
-    apply BitVec.eq_of_getLsbD_eq; intro i hi
-    simp only [BitVec.getLsbD_cast, getLsbD_leCat, BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
-    split_ifs with h
-    · simp [h]
-    · simp [show i - 64 < 8 by omega, show 128 + (i - 64) = 64 + i by omega]
+    by_cases h1 : i < 64
+    · simp [h1]
+    · by_cases h2 : i - 64 < 64
+      · simp [h1, h2, show 64 + (i - 64) = i by omega]
+      · simp [h1, h2, show i - 64 - 64 < 32 by omega, show 128 + (i - 64 - 64) = i by omega]
   have hnat := congrArg BitVec.toNat h01
-  rw [h12] at hnat
   simpa only [BitVec.toNat_cast, toNat_leCat] using hnat
 
 theorem toNat_wordsToNat_leCatVec8 (roots : Fin 8 → Bytes 16) :
@@ -76,38 +70,51 @@ theorem queryOfWords_qR (sk : SecretKey) (msg : Message) :
     toNat_bytes32 sk, toNat_bytes32 msg, Nat.zero_mod, Nat.mul_zero, Nat.add_zero]
   ring
 
-theorem queryOfWords_qHmsg (powCtr : Bytes 4) (msg : Message) (r : Bytes 17) :
+/-- Signer's precomputed `H_msg` word-1 base: `R[0,38) << 26`. -/
+def rBase (r : Bytes 17) : BitVec 64 := (r.extractLsb' 0 38).zeroExtend 64 <<< 26
+
+theorem rc_w1 (ctr : Nat) (hc : ctr < 2 ^ 26) (r : Bytes 17) :
+    rBase r ||| BitVec.ofNat 64 ctr = (rcEncode (BitVec.ofNat 32 ctr) r).extractLsb' 0 64 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [rBase, rcEncode, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.zeroExtend_eq_setWidth,
+    BitVec.getLsbD_setWidth, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat,
+    BitVec.getLsbD_ofNat]
+  by_cases h26 : i < 26
+  · simp [h26, hi, show i < 160 by omega, show i < 32 by omega]
+  · have hz : ctr.testBit i = false :=
+      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hc (Nat.pow_le_pow_right (by omega) (by omega)))
+    simp [h26, hi, hz, show i < 160 by omega, show i - 26 < 38 by omega, show i - 26 < 134 by omega]
+    omega
+
+theorem rc_w2 (c : Bytes 4) (r : Bytes 17) :
+    r.extractLsb' 38 64 = (rcEncode c r).extractLsb' 64 64 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp [rcEncode, BitVec.getLsbD_extractLsb', getLsbD_leCat, hi, show ¬ 64 + i < 26 by omega,
+    show 64 + i - 26 < 134 by omega, show 38 + i = 64 + i - 26 by omega]
+
+theorem rc_w3 (c : Bytes 4) (r : Bytes 17) :
+    ((r.extractLsb' 102 32).zeroExtend 64 : BitVec 64).toNat = ((rcEncode c r).extractLsb' 128 32).toNat := by
+  have : r.extractLsb' 102 32 = (rcEncode c r).extractLsb' 128 32 := by
+    apply BitVec.eq_of_getLsbD_eq; intro i hi
+    simp [rcEncode, BitVec.getLsbD_extractLsb', getLsbD_leCat, hi, show ¬ 128 + i < 26 by omega,
+      show 128 + i - 26 < 134 by omega, show 102 + i = 128 + i - 26 by omega]
+  rw [BitVec.zeroExtend_eq_setWidth, BitVec.toNat_setWidth, this,
+    Nat.mod_eq_of_lt (Nat.lt_trans (BitVec.isLt _) (by decide))]
+
+theorem queryOfWords_qHmsg (ctr : Nat) (hc : ctr < 2 ^ 26) (msg : Message) (r : Bytes 17)
+    (hr : r.toNat < 2 ^ 134) :
     queryOfWords 0
-      [ ((powCtr.zeroExtend 64) <<< 32) ||| 2#64,
-        msg.extractLsb' 0 64, msg.extractLsb' 64 64, msg.extractLsb' 128 64, msg.extractLsb' 192 64,
-        r.extractLsb' 0 64, r.extractLsb' 64 64, (r.extractLsb' 128 8).zeroExtend 64 ] =
-      qHmsg powCtr msg r := by
-  have hw0 : (((powCtr.zeroExtend 64) <<< 32) ||| 2#64 : Word).toNat =
-      2 + 2 ^ 32 * powCtr.toNat := by
-    have hbv : ((powCtr.zeroExtend 64) <<< 32) ||| 2#64 =
-        BitVec.cast (by decide) (leCat TAG_HMSG (leCat (0#24) powCtr)) := by
-      apply BitVec.eq_of_getLsbD_eq; intro i hi
-      simp only [BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.zeroExtend_eq_setWidth,
-        BitVec.getLsbD_setWidth, BitVec.getLsbD_cast, getLsbD_leCat, TAG_HMSG]
-      by_cases h8 : i < 8
-      · have hlt32 : i < 32 := by omega
-        simp [h8, hlt32, hi, BitVec.getElem_eq_testBit_toNat]
-      · have h2 : (2#64 : Word)[i] = false := by
-          rw [BitVec.getElem_eq_testBit_toNat]
-          exact Nat.testBit_lt_two_pow (lt_of_lt_of_le (by decide : (2#64 : Word).toNat < 2 ^ 8) (Nat.pow_le_pow_right (by omega) (by omega : 8 ≤ i)))
-        by_cases h32 : i < 32
-        · simp [h8, h32, hi, h2, show i - 8 < 24 by omega]
-        · have hge24 : ¬ (i - 8 < 24) := by omega
-          simp [h8, h32, hge24, hi, h2, show i - 32 < 64 by omega, show i - 8 - 24 = i - 32 by omega]
-    rw [hbv, BitVec.toNat_cast, toNat_leCat, toNat_leCat]
-    simp [TAG_HMSG]; ring
-  have hw7 : ((r.extractLsb' 128 8).zeroExtend 64 : Word).toNat = (r.extractLsb' 128 8).toNat := by
-    rw [BitVec.zeroExtend_eq_setWidth, BitVec.toNat_setWidth,
-      Nat.mod_eq_of_lt (Nat.lt_trans (r.extractLsb' 128 8).isLt (by decide))]
-  unfold qHmsg
+      [ 2#64, rBase r ||| BitVec.ofNat 64 ctr, r.extractLsb' 38 64, (r.extractLsb' 102 32).zeroExtend 64,
+        msg.extractLsb' 0 64, msg.extractLsb' 64 64, msg.extractLsb' 128 64, msg.extractLsb' 192 64 ] =
+      qHmsg (BitVec.ofNat 32 ctr) msg r := by
+  have hc32 : (BitVec.ofNat 32 ctr).toNat < 2 ^ 26 := by
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; exact hc
+  rw [qHmsg_eq_wire msg hc32 hr]
   refine queryOfWords_eq _ _ rfl ?_
+  have h3 := rc_w3 (BitVec.ofNat 32 ctr) r
   simp only [wordsToNat, BitVec.toNat_cast, toNat_leCat, TAG_HMSG, BitVec.toNat_ofNat,
-    hw0, hw7, toNat_bytes32 msg, toNat_bytes17 r, Nat.zero_mod, Nat.mul_zero, Nat.add_zero]
+    rc_w1 ctr hc r, rc_w2 (BitVec.ofNat 32 ctr) r, h3, toNat_bytes32 msg,
+    toNat_bytes20 (rcEncode (BitVec.ofNat 32 ctr) r), Nat.zero_mod, Nat.mul_zero, Nat.add_zero]
   ring
 
 theorem queryOfWords_qDigestC (layer : Byte) (treeIdx : BitVec 48) (leafIdx : BitVec 16)
@@ -251,10 +258,10 @@ shrincs_block blkSignEntry :=
   pathRun cfgNA signImage (pcAt 31) 40 (pcAt 0) stEntry
 
 shrincs_block blkSignPostR :=
-  pathRun cfgNA signImage (pcAt IDX_procMemcpyBytes) 20 (pcAt 32) stGpS11
+  pathRun cfgNA signImage (pcAt 57) 30 (pcAt 32) stGpS11
 
 shrincs_block blkSignPowSetup :=
-  pathRun cfgNA signImage (pcAt IDX_powLoop) 30 (pcAt 43) stGpS11
+  pathRun cfgNA signImage (pcAt IDX_powLoop) 10 (pcAt 57) stGpS11
 
 shrincs_block blkSignPowPreHash :=
   pathRun cfgNA signImage (pcAt 68) 15 (pcAt 61) stGpS11

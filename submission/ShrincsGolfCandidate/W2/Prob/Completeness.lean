@@ -649,6 +649,13 @@ theorem verify_post_step
   have hext_v : CacheExtends σ_ht σ_v := hr_v.extends
   have hext_kg_v : CacheExtends σ_kg σ_v :=
     (((hext_R.trans hext_pow).trans hext_f).trans hext_ht).trans hext_v
+  have hin : (⟨r, powCtr, forsSig, htSig⟩ : ParsedSig).InRange := by
+    let H : Hash := fun q => (σ_v q).getD 0#256
+    have hR_H : evalWithAnswerFn H (hashR sk m) = r :=
+      hr_R.evalWithAnswerFn (((hext_pow.trans hext_f).trans hext_ht).trans hext_v)
+    have hpow_H : evalWithAnswerFn H (powGrind m r) = (some (powCtr, hmsgDig), powTrials) :=
+      hp.evalWithAnswerFn ((hext_f.trans hext_ht).trans hext_v)
+    exact ⟨eval_powGrind_ctr_lt H m r powCtr hmsgDig (by rw [hpow_H]), hR_H ▸ hashR_lt H sk m⟩
   have hv_some : v.output = some () := by
     let H : Hash := fun q => (σ_v q).getD 0#256
     have hpk_H : evalWithAnswerFn H (keygenCore sk) = pk := hr_kg.evalWithAnswerFn hext_kg_v
@@ -680,7 +687,7 @@ theorem verify_post_step
   have hinv_v : CacheInv sk ms (erasePos U (hmsgPos hmsgDig)) σ_v := by
     have hr_v' := hr_v.mem
     unfold verifyTrace at hr_v'
-    simp only [decodeSig_encodeSig] at hr_v'
+    simp only [decodeSig_encodeSig _ hin] at hr_v'
     rw [simulateQ_bind, StateT.run_bind] at hr_v'
     have hhmsg_run :
         (simulateQ HashSpec.randomOracle (hashHmsg powCtr m r)).run σ_ht =

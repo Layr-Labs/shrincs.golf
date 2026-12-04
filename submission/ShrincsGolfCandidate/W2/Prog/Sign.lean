@@ -104,56 +104,56 @@ def mainCode : List (BitVec 32) :=
     addi a2 gp 0x180#12, -- 29
     addi t0 zero 0x0#12, -- 30
     ecall, -- 31
-    ld   t0 gp 0x180#12, -- 32
-    sd s11 t0 0x300#12, -- 33
-    ld   t0 gp 0x188#12, -- 34
-    sd s11 t0 0x308#12, -- 35
-    ld   t0 gp 0x190#12, -- 36
-    andi t0 t0 0xFF#12, -- 37
-    sd s11 t0 0x310#12, -- 38
-    addi a0 zero 0x80#12, -- 39
-    addi a1 s11 0x300#12, -- 40
-    addi a2 zero 17#12, -- 41
-    call 0x26C#21, -- 42 -> procMemcpyBytes (197)
-    ld   t0 zero 0x0#12, -- 43
-    sd gp t0 0x8#12, -- 44
-    ld   t0 zero 0x8#12, -- 45
-    sd gp t0 0x10#12, -- 46
-    ld   t0 zero 0x10#12, -- 47
-    sd gp t0 0x18#12, -- 48
-    ld   t0 zero 0x18#12, -- 49
-    sd gp t0 0x20#12, -- 50
-    ld   t0 s11 0x300#12, -- 51
-    sd gp t0 0x28#12, -- 52
-    ld   t0 s11 0x308#12, -- 53
-    sd gp t0 0x30#12, -- 54
-    ld   t0 s11 0x310#12, -- 55
-    sd gp t0 0x38#12, -- 56
+    ld   t1 gp 0x180#12, -- 32
+    slli s2 t1 26#6, -- 33
+    srli t1 t1 38#6, -- 34
+    ld   t2 gp 0x188#12, -- 35
+    slli t0 t2 26#6, -- 36
+    or   t0 t0 t1, -- 37
+    sd gp t0 0x10#12, -- 38
+    srli t2 t2 38#6, -- 39
+    ld   t0 gp 0x190#12, -- 40
+    slli t0 t0 58#6, -- 41
+    srli t0 t0 32#6, -- 42
+    or   t0 t0 t2, -- 43
+    sd gp t0 0x18#12, -- 44
+    addi t0 zero 0x2#12, -- 45
+    sd gp t0 0x0#12, -- 46
+    ld   t0 zero 0x0#12, -- 47
+    sd gp t0 0x20#12, -- 48
+    ld   t0 zero 0x8#12, -- 49
+    sd gp t0 0x28#12, -- 50
+    ld   t0 zero 0x10#12, -- 51
+    sd gp t0 0x30#12, -- 52
+    ld   t0 zero 0x18#12, -- 53
+    sd gp t0 0x38#12, -- 54
+    addi t0 t0 0x0#12, -- 55
+    addi t0 t0 0x0#12, -- 56
     addi s0 zero 0x0#12, -- 57
-    lui  s1 0x2687#20, -- 58
+    lui  s1 0x2720#20, -- 58
     addi s1 s1 0x480#12, -- 59
     -- powLoop (global idx 60)
     beq s0 s1 0x218#13, -- 60 -> haltFail (194)
-    slli t0 s0 32#6, -- 61
-    ori  t0 t0 0x2#12, -- 62
-    sd   gp t0 0x0#12, -- 63
-    addi a0 gp 0x0#12, -- 64
-    addi a1 zero 64#12, -- 65
-    addi a2 gp 0x180#12, -- 66
+    or   t0 s2 s0, -- 61
+    sd   gp t0 0x8#12, -- 62
+    addi a0 gp 0x0#12, -- 63
+    addi a1 zero 64#12, -- 64
+    addi a2 gp 0x180#12, -- 65
+    addi t0 zero 0x0#12, -- 66
     addi t0 zero 0x0#12, -- 67
     ecall, -- 68
     ld   t0 gp 0x180#12, -- 69
     slli t0 t0 40#6, -- 70
     srli t0 t0 40#6, -- 71
-    addi t1 zero 111#12, -- 72
+    addi t1 zero 110#12, -- 72
     bltu t0 t1 0xC#13, -- 73 -> powOk (76)
     addi s0 s0 0x1#12, -- 74
     j 0x1FFFC4#21, -- 75 -> powLoop (60)
     -- powOk (global idx 76)
-    sd   s11 s0 0x350#12, -- 76
-    addi a0 zero 0x91#12, -- 77
-    addi a1 s11 0x350#12, -- 78
-    addi a2 zero 4#12, -- 79
+    addi t0 t0 0x0#12, -- 76
+    addi a0 zero 0x80#12, -- 77
+    addi a1 gp 0x8#12, -- 78
+    addi a2 zero 20#12, -- 79
     call 0x1D4#21, -- 80 -> procMemcpyBytes (197)
     ld   t0 gp 0x180#12, -- 81
     sd s11 t0 0x320#12, -- 82
@@ -169,7 +169,7 @@ def mainCode : List (BitVec 32) :=
     sd   s11 t0 0x360#12, -- 92
     slli s10 t0 16#6, -- 93
     addi s9 zero 0x0#12, -- 94
-    addi s8 zero 0x95#12, -- 95
+    addi s8 zero 0x94#12, -- 95
     addi s7 zero 8#12, -- 96
     -- forsLoop (global idx 97)
     beq s9 s7 0x74#13, -- 97 -> forsDone (126)

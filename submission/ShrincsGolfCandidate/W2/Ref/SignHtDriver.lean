@@ -209,10 +209,8 @@ def HtSigBytesLoaded (ht : HtSig) (s : MachineState) : Prop :=
 
 def PreSigBytesLoaded (r : Bytes R_BYTES) (powCtr : Bytes POW_CTR_BYTES) (fors : ForsSig)
     (s : MachineState) : Prop :=
-  (∀ i < R_BYTES,
-    s.getByte (BitVec.ofNat 64 (ADDR_SIGNATURE + OFF_R + i)) = r.extractLsb' (8 * i) 8) ∧
-  (∀ i < POW_CTR_BYTES,
-    s.getByte (BitVec.ofNat 64 (ADDR_SIGNATURE + OFF_POW_CTR + i)) = powCtr.extractLsb' (8 * i) 8) ∧
+  (∀ i < RC_BYTES,
+    s.getByte (BitVec.ofNat 64 (ADDR_SIGNATURE + OFF_R + i)) = (rcEncode powCtr r).extractLsb' (8 * i) 8) ∧
   (∀ i < FORS_BYTES,
     s.getByte (BitVec.ofNat 64 (ADDR_SIGNATURE + OFF_FORS + i)) =
       (encodeForsSig fors).extractLsb' (8 * i) 8)
@@ -316,35 +314,22 @@ theorem readBuffer_encodeSig (r : Bytes R_BYTES) (powCtr : Bytes POW_CTR_BYTES)
     readBuffer s ADDR_SIGNATURE SIG_BYTES = encodeSig ⟨r, powCtr, fors, ht⟩ := by
   apply readBuffer_eq_of_bytes
   intro i hi
-  by_cases c0 : i < R_BYTES
+  by_cases c0 : i < RC_BYTES
   · have h := hpre.1 i c0
     simp only [OFF_R, Nat.add_zero] at h
-    have hr := extractLsb'_encodeSig_r ⟨r, powCtr, fors, ht⟩
+    have hr := extractLsb'_encodeSig_rc ⟨r, powCtr, fors, ht⟩
     dsimp only at hr
     calc s.getByte (BitVec.ofNat 64 (ADDR_SIGNATURE + i))
-        = r.extractLsb' (8 * i) 8 := h
-      _ = ((encodeSig ⟨r, powCtr, fors, ht⟩).extractLsb' (8 * OFF_R) (8 * R_BYTES)).extractLsb'
-            (8 * (i - OFF_R)) 8 := by rw [hr]; simp only [OFF_R, Nat.sub_zero]
+        = (rcEncode powCtr r).extractLsb' (8 * i) 8 := h
+      _ = ((encodeSig ⟨r, powCtr, fors, ht⟩).extractLsb' (8 * OFF_R) (8 * RC_BYTES)).extractLsb'
+            (8 * (i - OFF_R)) 8 := by rw [hr]; simp only [OFF_R, Nat.sub_zero]; try rfl
       _ = (encodeSig ⟨r, powCtr, fors, ht⟩).extractLsb' (8 * i) 8 :=
-          extractLsb'_slice_byte (off := OFF_R) (len := R_BYTES) (i := i) _
-            (by decide) (by unfold OFF_R; omega) (by unfold OFF_R R_BYTES at *; omega)
+          extractLsb'_slice_byte (off := OFF_R) (len := RC_BYTES) (i := i) _
+            (by decide) (by unfold OFF_R; omega) (by unfold OFF_R RC_BYTES at *; omega)
   · by_cases c1 : i < OFF_FORS
-    · have h := hpre.2.1 (i - OFF_POW_CTR)
-        (by unfold OFF_FORS OFF_POW_CTR R_BYTES POW_CTR_BYTES at *; omega)
-      rw [show ADDR_SIGNATURE + OFF_POW_CTR + (i - OFF_POW_CTR) = ADDR_SIGNATURE + i by
-        unfold OFF_POW_CTR R_BYTES at *; omega] at h
-      have hp := extractLsb'_encodeSig_powCtr ⟨r, powCtr, fors, ht⟩
-      dsimp only at hp
-      calc s.getByte (BitVec.ofNat 64 (ADDR_SIGNATURE + i))
-          = powCtr.extractLsb' (8 * (i - OFF_POW_CTR)) 8 := h
-        _ = ((encodeSig ⟨r, powCtr, fors, ht⟩).extractLsb' (8 * OFF_POW_CTR)
-              (8 * POW_CTR_BYTES)).extractLsb' (8 * (i - OFF_POW_CTR)) 8 := by rw [hp]
-        _ = (encodeSig ⟨r, powCtr, fors, ht⟩).extractLsb' (8 * i) 8 :=
-            extractLsb'_slice_byte (off := OFF_POW_CTR) (len := POW_CTR_BYTES) (i := i) _
-              (by decide) (by unfold OFF_POW_CTR R_BYTES at *; omega)
-              (by unfold OFF_FORS OFF_POW_CTR POW_CTR_BYTES at *; omega)
+    · exact absurd c1 (by unfold OFF_FORS; unfold RC_BYTES at c0; omega)
     · by_cases c2 : i < OFF_HT_L0
-      · have h := hpre.2.2 (i - OFF_FORS)
+      · have h := hpre.2 (i - OFF_FORS)
           (by unfold OFF_HT_L0 OFF_FORS FORS_BYTES FORS_K FORS_TREE_BYTES FORS_A at *; omega)
         rw [show ADDR_SIGNATURE + OFF_FORS + (i - OFF_FORS) = ADDR_SIGNATURE + i by omega] at h
         have hf := extractLsb'_encodeSig_fors ⟨r, powCtr, fors, ht⟩
@@ -789,7 +774,7 @@ private theorem steps_htLayerCopy (l : Fin 5) (treeIdx dst : Nat)
     (sk : SecretKey) (root : Bytes 16) (wotsCtr : Bytes 3)
     (wsig : Fin 20 → Bytes 16) (auth : Fin (layerHeight l) → Bytes 16)
     (hdst_lo : ADDR_SIGNATURE + OFF_HT_L0 ≤ dst)
-    (hdst_hi : dst + layerSigBytes (layerHeight l) ≤ 0x1114)
+    (hdst_hi : dst + layerSigBytes (layerHeight l) ≤ 0x1113)
     (s : MachineState)
     (hpc : s.pc = pcAt 171)
     (hgp : s.getReg gp = BitVec.ofNat 64 SCRATCH_BASE)
@@ -824,7 +809,7 @@ private theorem steps_htLayerCopy (l : Fin 5) (treeIdx dst : Nat)
   have hhp_le : hp ≤ 9 := by dsimp only [hp]; fin_cases l <;> decide
   have hlen_eq : layerSigBytes hp = 3 + 320 + 16 * hp := by
     unfold layerSigBytes WOTS_CTR_BYTES WOTS_SIG_BYTES WOTS_ELL; ring
-  have hdst_ge : 0x815 ≤ dst := by unfold ADDR_SIGNATURE OFF_HT_L0 at hdst_lo; omega
+  have hdst_ge : 0x814 ≤ dst := by unfold ADDR_SIGNATURE OFF_HT_L0 at hdst_lo; omega
   have hdst_toNat : (BitVec.ofNat 64 dst).toNat = dst := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
   -- Block Copy1 (idx 171..176): write root -> 0x3340..0x3348, call procMemcpyBytes(dst, 0x3358, 3)
@@ -847,7 +832,7 @@ private theorem steps_htLayerCopy (l : Fin 5) (treeIdx dst : Nat)
     getMem_eq_of_getByte_eq hal hlt fun pos hpos => h2_out _ (Or.inr (by
       rw [h1_a0, hdst_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]
       rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega))
-  have h2_mem_lo : ∀ wa : Word, wa.toNat % 8 = 0 → wa.toNat + 8 ≤ 0x815 →
+  have h2_mem_lo : ∀ wa : Word, wa.toNat % 8 = 0 → wa.toNat + 8 ≤ 0x814 →
       st2.getMem wa = st1.getMem wa := fun wa hal hlt =>
     getMem_eq_of_getByte_eq hal (by omega) fun pos hpos => h2_out _ (Or.inl (by
       rw [h1_a0, hdst_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]
@@ -883,7 +868,7 @@ private theorem steps_htLayerCopy (l : Fin 5) (treeIdx dst : Nat)
     getMem_eq_of_getByte_eq hal hlt fun pos hpos => h4_out _ (Or.inr (by
       rw [h3_a0, hdst3_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]
       rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega))
-  have h4_mem_lo : ∀ wa : Word, wa.toNat % 8 = 0 → wa.toNat + 8 ≤ 0x815 →
+  have h4_mem_lo : ∀ wa : Word, wa.toNat % 8 = 0 → wa.toNat + 8 ≤ 0x814 →
       st4.getMem wa = st3.getMem wa := fun wa hal hlt =>
     getMem_eq_of_getByte_eq hal (by omega) fun pos hpos => h4_out _ (Or.inl (by
       rw [h3_a0, hdst3_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]
@@ -927,7 +912,7 @@ private theorem steps_htLayerCopy (l : Fin 5) (treeIdx dst : Nat)
     getMem_eq_of_getByte_eq hal hlt fun pos hpos => h6_out _ (Or.inr (by
       rw [h5_a0, hdst323_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]
       rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega))
-  have h6_mem_lo : ∀ wa : Word, wa.toNat % 8 = 0 → wa.toNat + 8 ≤ 0x815 →
+  have h6_mem_lo : ∀ wa : Word, wa.toNat % 8 = 0 → wa.toNat + 8 ≤ 0x814 →
       st6.getMem wa = st5.getMem wa := fun wa hal hlt =>
     getMem_eq_of_getByte_eq hal (by omega) fun pos hpos => h6_out _ (Or.inl (by
       rw [h5_a0, hdst323_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]
@@ -972,7 +957,7 @@ private theorem steps_htLayerCopy (l : Fin 5) (treeIdx dst : Nat)
       st7.getMem wa = st1.getMem wa := fun wa hal hge hlt =>
     (h7_mem wa).trans ((h6_mem_hi wa hal hge hlt).trans (hmem_hi_5 wa hal hge hlt))
   -- Helper: low memory preservation across copy chain (for SkLoaded at 0x20..0x3F)
-  have hmem_lo_7 : ∀ wa : Word, wa.toNat % 8 = 0 → wa.toNat + 8 ≤ 0x815 →
+  have hmem_lo_7 : ∀ wa : Word, wa.toNat % 8 = 0 → wa.toNat + 8 ≤ 0x814 →
       st7.getMem wa = s.getMem wa := fun wa hal hlt => by
     have hne0 : wa ≠ 0x3340#64 := by intro he; subst he; simp at hlt
     have hne1 : wa ≠ 0x3348#64 := by intro he; subst he; simp at hlt
@@ -1129,7 +1114,7 @@ theorem exec_htLayerSign {α : Type} (l : Fin 5) (posRem dst : Nat)
     (sk : SecretKey) (msgRoot : Bytes 16)
     (hpos : posRem < 2 ^ 43)
     (hdst_lo : ADDR_SIGNATURE + OFF_HT_L0 ≤ dst)
-    (hdst_hi : dst + layerSigBytes (layerHeight l) ≤ 0x1114)
+    (hdst_hi : dst + layerSigBytes (layerHeight l) ≤ 0x1113)
     (s : MachineState) (fuel : Nat)
     (k : Execution → α)
     (cont : Option (Bytes 16 × LayerSig (layerHeight l)) × Nat → OracleComp HashSpec α)
@@ -1470,7 +1455,7 @@ theorem exec_htSign_and_halt {α : Type} (sk : SecretKey) (pos : BitVec 43) (for
   have hoff2 : ADDR_SIGNATURE + OFF_HT_L1 + layerSigBytes 9 = ADDR_SIGNATURE + OFF_HT_L2 := by decide
   have hoff3 : ADDR_SIGNATURE + OFF_HT_L2 + layerSigBytes 9 = ADDR_SIGNATURE + OFF_HT_L3 := by decide
   have hoff4 : ADDR_SIGNATURE + OFF_HT_L3 + layerSigBytes 8 = ADDR_SIGNATURE + OFF_HT_L4 := by decide
-  have hdst_end : ADDR_SIGNATURE + OFF_HT_L4 + layerSigBytes 8 = 0x1114 := by decide
+  have hdst_end : ADDR_SIGNATURE + OFF_HT_L4 + layerSigBytes 8 = 0x1113 := by decide
   have hmap_rhs : f <$> htSign sk pos forsRoot = htSign sk pos forsRoot >>= (fun x => pure (f x)) := by
     rw [map_eq_bind_pure_comp]; rfl
   rw [hmap_rhs]

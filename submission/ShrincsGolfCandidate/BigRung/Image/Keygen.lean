@@ -41,6 +41,6 @@ def keygenImage : Riscv.Image where
 set_option maxRecDepth 10000 in
 theorem keygenImage_code_length : keygenImage.code.length = 197 := rfl
 
-theorem keygenImage_data_length : keygenImage.data.length = 928 := dataBytes_length
+theorem keygenImage_data_length : keygenImage.data.length = 916 := dataBytes_length
 
 end ShrincsGolfCandidate.BigRung.Image

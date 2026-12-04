@@ -93,6 +93,9 @@ theorem foldl_frame (bufs : List (ℕ × List Byte)) (s : MachineState)
     have := h x (by simp)
     exact wbw_frame s x.1 x.2 (by omega) a (Or.inr (by omega))
 
+set_option maxRecDepth 10000 in
+private theorem final_table_word : dataDw 115 = 0 := by decide +kernel
+
 /-- **The data table is loaded** in the initial state of every program, and `sp = DATA.base`. -/
 theorem initial_loaded (p : Program) (input : Input submission.sizes p) :
     Loaded (initialState submission p input) ∧
@@ -105,9 +108,14 @@ theorem initial_loaded (p : Program) (input : Input submission.sizes p) :
     rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low p input) _
       (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; simp only [Rv.DATA]; omega),
       hD, hlen]
-    have := (wbw_getMem dataBytes Riscv.initialMachine Rv.DATA.base
-      (by rw [dataBytes_length]; simp only [Rv.DATA]; norm_num)).1 j (by rw [dataBytes_length]; omega)
-    exact this
+    have hmem := wbw_getMem dataBytes Riscv.initialMachine Rv.DATA.base
+      (by rw [dataBytes_length]; simp only [Rv.DATA]; norm_num)
+    by_cases inside : j < (dataBytes.length + 7) / 8
+    · exact hmem.1 j inside
+    · have hlast : j = 115 := by rw [dataBytes_length] at inside; omega
+      subst j
+      rw [hmem.2 _ (Or.inr (by rw [dataBytes_length]; decide))]
+      exact final_table_word.symm
   · simp only [initialState, hD]
     exact getReg_setReg_x2 _ _
 

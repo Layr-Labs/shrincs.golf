@@ -26,21 +26,21 @@ theorem vr1_keep_x11 (s : MachineState) : (vr1.res.toState s).getReg .x11=s.getR
 theorem vr1_mem (s : MachineState) (a : Word) : (vr1.res.toState s).getMem a=s.getMem a := rfl
 theorem vr1_valid (s : MachineState) : ∀ o ∈ vr1.res.st.obl, o.holds s := by
   simp [vr1.res,Oblig.holds,Addr.eval]
-theorem vr1_pc (s : MachineState) : (vr1.res.toState s).pc = 0x1dc0 := rfl
+theorem vr1_pc (s : MachineState) : (vr1.res.toState s).pc = 0x1c90 := rfl
 theorem vr2_keep_x2 (s : MachineState) : (vr2.res.toState s).getReg .x2=s.getReg .x2 := by rfl
 theorem vr2_keep_x10 (s : MachineState) : (vr2.res.toState s).getReg .x10=s.getReg .x10 := by rfl
 theorem vr2_keep_x11 (s : MachineState) : (vr2.res.toState s).getReg .x11=s.getReg .x11 := by rfl
 theorem vr2_mem (s : MachineState) (a : Word) : (vr2.res.toState s).getMem a=s.getMem a := rfl
 theorem vr2_valid (s : MachineState) : ∀ o ∈ vr2.res.st.obl, o.holds s := by
   simp [vr2.res,Oblig.holds,Addr.eval]
-theorem vr2_pc (s : MachineState) : (vr2.res.toState s).pc = 0x1f18 := rfl
+theorem vr2_pc (s : MachineState) : (vr2.res.toState s).pc = 0x1cb8 := rfl
 theorem vr3_keep_x2 (s : MachineState) : (vr3.res.toState s).getReg .x2=s.getReg .x2 := by rfl
 theorem vr3_keep_x10 (s : MachineState) : (vr3.res.toState s).getReg .x10=s.getReg .x10 := by rfl
 theorem vr3_keep_x11 (s : MachineState) : (vr3.res.toState s).getReg .x11=s.getReg .x11 := by rfl
 theorem vr3_mem (s : MachineState) (a : Word) : (vr3.res.toState s).getMem a=s.getMem a := rfl
 theorem vr3_valid (s : MachineState) : ∀ o ∈ vr3.res.st.obl, o.holds s := by
   simp [vr3.res,Oblig.holds,Addr.eval]
-theorem vr3_pc (s : MachineState) : (vr3.res.toState s).pc = 0x207c := rfl
+theorem vr3_pc (s : MachineState) : (vr3.res.toState s).pc = 0x1cec := rfl
 theorem vr4_keep_x2 (s : MachineState) : (vr4.res.toState s).getReg .x2=s.getReg .x2 := by rfl
 theorem vr4_valid (s : MachineState) : ∀ o ∈ vr4.res.st.obl, o.holds s := by
   simp [vr4.res,Oblig.holds,Addr.eval]

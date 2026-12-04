@@ -89,11 +89,11 @@ theorem mixTables_uniform (sk : SecretKey) (E : Finset Query) {α : Type}
   exact law
 
 theorem reference_mix (sk : SecretKey) (E : Finset Query)
-    (low : BlindCore.Table SecBlindGame.Address)
+    (low : BlindCore.Table SecBlindGame.Address) (high : SecBlindGame.HighTable SecBlindGame.Address)
     (ordinary digest : SecPlanting.Words E) :
-    SecBlindGame.reference SecBlindGame.decodeFrame low
+    SecBlindGame.reference SecBlindGame.decodeFrame low high
       (SecTransfer.extend E ∅ (mixTables sk E ordinary digest)) =
-    digestHash sk (SecBlindGame.reference SecBlindGame.decodeFrame low
+    digestHash sk (SecBlindGame.reference SecBlindGame.decodeFrame low high
       (SecTransfer.extend E ∅ ordinary)) (SecTransfer.extend E ∅ digest) := by
   classical
   funext q
@@ -183,7 +183,7 @@ theorem signedHash_stop (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
         ∀ out, SecAdvance.stop r = some out → k ≤ out := by
       intro out eq
       exact (Option.some.inj (halt.symm.trans eq)) ▸ le
-    refine Extraction.findCtrAux_eq_some _ _ _ j start within ?_ ?_
+    refine findCtrAux_eq_some _ _ _ j start within ?_ ?_
     · rw [replay j within (active j le_rfl), accept]
     · intro k low high
       rw [replay k (by omega) (active k (Nat.le_of_lt high)), before k low high]
@@ -208,7 +208,7 @@ theorem accepted_prefix_counter (h : Hash) (r : Node) (m : Message) (ctr : Nat)
 
 /-- A fresh accepted wire cannot use an H_MSG request installed by a logged signing
     attempt when the verifier trace establishes canonical fields. -/
-theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2935)
+theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2944)
     (log : SigningLog Images.submission.sizes)
     (accept : v3VerifyStructF h msg (v3KeygenF h sk) (decodeSig wire) = true)
     (audit : VerificationAudit h sk msg (decodeSig wire))
@@ -217,25 +217,25 @@ theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wir
     ¬ ∃ e ∈ log, ∃ ctr,
       let r := loNode (h (reqPrfMsg (skPrfOf sk) e.1))
       PrefixContains h r e.1 ctr ∧
-        reqHMsg ctr r e.1 = reqHMsg (ftsCtr h msg (decodeSig wire)) (decodeSig wire).rand msg := by
+        reqHMsg ctr r e.1 = reqHMsg (decodeSig wire).ctrFts.toNat (decodeSig wire).rand msg := by
   intro hit
   let s := decodeSig wire
-  have hvt := verifyStruct_validTrits h msg (v3KeygenF h sk) s accept
-  obtain ⟨_, _, hctrLt, haccept⟩ := verifyStruct_ftsCtr h msg (v3KeygenF h sk) s accept
   obtain ⟨e, he, ctr, within, hq⟩ := hit
   let r := loNode (h (reqPrfMsg (skPrfOf sk) e.1))
   have fields := hMsg_input_injective hq
   have hm : e.1 = msg := fields.2.2
   have hr : r = s.rand := fields.2.1
-  have hc : ctr = ftsCtr h msg s := by
+  have hc : ctr = s.ctrFts.toNat := by
     have counters := fields.1
-    change ctr % 2 ^ 25 = ftsCtr h msg s % 2 ^ 25 at counters
-    rw [Nat.mod_eq_of_lt within.1, Nat.mod_eq_of_lt hctrLt] at counters
+    change ctr % 2 ^ 25 = s.ctrFts.toNat % 2 ^ 25 at counters
+    have small : s.ctrFts.toNat < 2 ^ 25 := s.ctrFts.isLt
+    rw [Nat.mod_eq_of_lt within.1, Nat.mod_eq_of_lt small] at counters
     exact counters
-  have hp : PrefixContains h s.rand msg (ftsCtr h msg s) := by
+  have hp : PrefixContains h s.rand msg s.ctrFts.toNat := by
     rw [← hc, ← hm, ← hr]
     exact within
-  have cr := accepted_prefix_counter h s.rand msg (ftsCtr h msg s) hp haccept
+  have cr := accepted_prefix_counter h s.rand msg s.ctrFts.toNat hp
+    (verification_path h sk msg s accept).1
   have rand : s.rand = loNode (h (reqPrfMsg (skPrfOf sk) msg)) := by
     rw [← hm]
     exact hr.symm
@@ -243,7 +243,7 @@ theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wir
   have entry := logged e he
   rw [hm, hs] at entry
   have hw : e.2 = some (encodeSig s) := entry
-  exact fresh ⟨e, he, hm, hw.trans (congrArg some (encodeSig_decodeSig wire hvt))⟩
+  exact fresh ⟨e, he, hm, hw.trans (congrArg some (encodeSig_decodeSig wire))⟩
 
 private theorem commonResidualFootprint {ρ α : Type}
     [SampleableType ρ] (n : Nat) (program : List Row → ρ → OracleComp World α) :
@@ -500,7 +500,8 @@ theorem wots_digest_collision (h : Hash) (l : Fin 4) (lf : Nat)
         loNode ans = loNode (h (reqWotsDigest l.val lf c tree canonical)) |
       ($ᵗ BitVec 256)] ≤ BlindCore.risk := by
   let wire := fun c => reqWotsDigest l.val lf c tree canonical
-  let passes := fun ans : BitVec 256 => wotsAcceptAns l ans
+  let passes := fun ans : BitVec 256 =>
+    wotsAccept l (ans.extractLsb' 0 64) (ans.extractLsb' 64 64)
   let omitQuery := fun c => if wire c = q then false else passes (h (wire c))
   have without (ans : BitVec 256) (c : Nat)
       (found : findWotsCtrF (Function.update h q ans) l lf tree canonical = some c)
@@ -509,7 +510,7 @@ theorem wots_digest_collision (h : Hash) (l : Fin 4) (lf : Nat)
     let updated := fun j => passes (Function.update h q ans (wire j))
     change findCtrAux updated (htGm l + 1) 0 = some c at found
     obtain ⟨start, bound, good, earlier⟩ := findCtrAux_some _ _ _ _ found
-    apply Extraction.findCtrAux_eq_some _ _ _ _ start bound
+    apply findCtrAux_eq_some _ _ _ _ start bound
     · simpa only [updated, Function.update_of_ne ne, omitQuery, if_neg ne] using good
     · intro j low high
       by_cases eq : wire j = q
@@ -528,77 +529,6 @@ theorem wots_digest_collision (h : Hash) (l : Fin 4) (lf : Nat)
     have same := Option.some.inj (target.symm.trans (without ans c found ne))
     subst c
     exact eq
-
-theorem wots_digest_target_collision (h : Hash) (l : Fin 4) (lf : Nat)
-    (tree : BitVec 64) (canonical : Node) (q : Query) :
-    Pr[fun ans : BitVec 256 => ∃ c,
-        findWotsCtrF (Function.update h q ans) l lf tree canonical = some c ∧
-        reqWotsDigest l.val lf c tree canonical ≠ q ∧
-        wotsAcceptAns l ans = true ∧
-        (ans.extractLsb' 0 64).toNat % htLimLo l =
-          ((h (reqWotsDigest l.val lf c tree canonical)).extractLsb' 0 64).toNat % htLimLo l ∧
-        ans.extractLsb' 64 64 = (h (reqWotsDigest l.val lf c tree canonical)).extractLsb' 64 64 |
-      ($ᵗ BitVec 256)] ≤ BlindCore.wotsRisk := by
-  let wire := fun c => reqWotsDigest l.val lf c tree canonical
-  let passes := fun ans : BitVec 256 => wotsAcceptAns l ans
-  let omitQuery := fun c => if wire c = q then false else passes (h (wire c))
-  have without (ans : BitVec 256) (c : Nat)
-      (found : findWotsCtrF (Function.update h q ans) l lf tree canonical = some c)
-      (ne : wire c ≠ q) :
-      findCtrAux omitQuery (htGm l + 1) 0 = some c := by
-    let updated := fun j => passes (Function.update h q ans (wire j))
-    change findCtrAux updated (htGm l + 1) 0 = some c at found
-    obtain ⟨start, bound, good, earlier⟩ := findCtrAux_some _ _ _ _ found
-    apply Extraction.findCtrAux_eq_some _ _ _ _ start bound
-    · simpa only [updated, Function.update_of_ne ne, omitQuery, if_neg ne] using good
-    · intro j low high
-      by_cases eq : wire j = q
-      · simp only [omitQuery, if_pos eq]
-      · simpa only [updated, Function.update_of_ne eq, omitQuery, if_neg eq] using earlier j low high
-  cases target : findCtrAux omitQuery (htGm l + 1) 0 with
-  | none =>
-    refine (le_of_eq (probEvent_eq_zero_iff.mpr (fun ans _ hit => ?_))).trans zero_le
-    obtain ⟨c, found, ne, _⟩ := hit
-    have bad := without ans c found ne
-    rw [target] at bad
-    cases bad
-  | some ctr =>
-    classical
-    let tgt := h (wire ctr)
-    let r0 := (tgt.extractLsb' 0 64).toNat % htLimLo l
-    let hi0 := tgt.extractLsb' 64 64
-    have hr0 : r0 < htLimLo l := Nat.mod_lt _ (htLimLo_pos l)
-    have hsub : Pr[fun ans : BitVec 256 => ∃ c,
-        findWotsCtrF (Function.update h q ans) l lf tree canonical = some c ∧
-        reqWotsDigest l.val lf c tree canonical ≠ q ∧
-        wotsAcceptAns l ans = true ∧
-        (ans.extractLsb' 0 64).toNat % htLimLo l =
-          ((h (reqWotsDigest l.val lf c tree canonical)).extractLsb' 0 64).toNat % htLimLo l ∧
-        ans.extractLsb' 64 64 = (h (reqWotsDigest l.val lf c tree canonical)).extractLsb' 64 64 |
-        ($ᵗ BitVec 256)] ≤
-      Pr[fun ans : BitVec 256 =>
-        (ans.extractLsb' 0 64).toNat < 4 * htLimLo l ∧
-        (ans.extractLsb' 0 64).toNat % htLimLo l = r0 ∧
-        ans.extractLsb' 64 64 = hi0 ∧
-        wotsTritOk (ans.extractLsb' 128 64) (ans.extractLsb' 192 64) = true |
-        ($ᵗ BitVec 256)] := by
-      apply probEvent_mono
-      intro ans _ hit
-      obtain ⟨c, found, ne, hacc, hmod, hhi⟩ := hit
-      have same := Option.some.inj (target.symm.trans (without ans c found ne))
-      subst c
-      simp only [wotsAcceptAns, wotsAccept, wotsAccept4Pair, Bool.and_eq_true, decide_eq_true_eq] at hacc
-      exact ⟨hacc.1.1.1, hmod, hhi, hacc.2⟩
-    refine hsub.trans ?_
-    rw [BlindCore.probEvent_uniform_bv256, Digits.card_wotsTarget_bv256 l r0 hr0 hi0,
-      BlindCore.wotsRisk, ← BlindCore.three_mul_baseUnit, ← mul_assoc,
-      ← Nat.cast_ofNat (n := 3), ← Nat.cast_mul]
-    refine mul_le_mul' ?_ le_rfl
-    have hdiv : 3 * ((2 ^ 128 - 1) / 3) ≤ 2 ^ 128 - 1 := Nat.mul_div_le _ 3
-    have hle : (4 * WOTS_TRIT1_COUNT) * 3 ≤ 4 * 2 ^ 128 - 4 := by
-      rw [WOTS_TRIT1_COUNT]
-      omega
-    exact_mod_cast hle
 
 /-- After opening the private PRF reply, all unqueried digest counters
     for its message can be represented by one independent signing tape row. -/

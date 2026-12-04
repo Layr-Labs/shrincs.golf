@@ -102,7 +102,7 @@ noncomputable def keyRate (q : Query) : ENNReal :=
   if tagOf q = 1 ∨ tagOf q = 2 then BlindCore.risk else 0
 
 noncomputable def bindingRate (q : Query) : ENNReal :=
-  if tagOf q = 0 then BlindCore.bindingRisk else 0
+  if tagOf q = 0 then BlindCore.risk + BlindCore.unitRisk else 0
 
 private theorem seed_request_tag {sk : SecretKey} {q : Query}
     (h : SeedRequest sk q) : tagOf q = 1 := by
@@ -138,57 +138,41 @@ theorem key_guess (q : Query) :
         · exact h2 (tagOf_reqPrfMsg _ _)
       simp [keyRate, h1, h2, h]
 
-private theorem twice_risk : 2 * BlindCore.risk = ((2 : ENNReal) ^ (127 : Nat))⁻¹ := by
-  have hn : (2 : ENNReal) ≠ 0 := by norm_num
-  have ht : (2 : ENNReal) ≠ ⊤ := by norm_num
-  have hp : (2 : ENNReal) ^ (127 : Nat) ≠ 0 := pow_ne_zero _ hn
-  change (2 : ENNReal) * ((2 : ENNReal) ^ (127 + 1 : Nat))⁻¹ = _
-  rw [pow_succ, ENNReal.mul_inv (Or.inl hp) (Or.inr hn)]
-  rw [mul_left_comm, ENNReal.mul_inv_cancel hn ht, mul_one]
-
 theorem one_call_rates (q : Query) :
     keyRate q + advanceRate q + coverageRate q + bindingRate q ≤ 2 * BlindCore.risk := by
   by_cases h0 : tagOf q = 0
-  · have hb : BlindCore.bindingRisk ≤ 2 * BlindCore.risk := by
-      rw [BlindCore.bindingRisk, twice_risk, ← BlindCore.six_pow128_baseUnit]
-      refine mul_le_mul' ?_ le_rfl
-      have h5 : 5 ≤ 2 ^ 128 :=
-        (by decide : 5 ≤ 2 ^ 3).trans (Nat.pow_le_pow_right (by decide) (by decide))
-      exact_mod_cast (show 4 * 2 ^ 128 + 10 ≤ 6 * 2 ^ 128 by omega)
-    simpa [keyRate, advanceRate, coverageRate, bindingRate, h0] using hb
+  · have hu : BlindCore.unitRisk ≤ BlindCore.risk := by
+      rw [← BlindCore.risk_mul_risk]
+      exact mul_le_of_le_one_right zero_le (by norm_num [BlindCore.risk])
+    simpa [keyRate, advanceRate, coverageRate, bindingRate, h0, two_mul] using
+      (add_le_add (le_refl BlindCore.risk) hu)
   · by_cases h1 : tagOf q = 1
     · simp [keyRate, advanceRate, coverageRate, bindingRate, h1, two_mul]
     · by_cases h2 : tagOf q = 2
       · simp [keyRate, advanceRate, coverageRate, bindingRate, h2, two_mul]
-      · by_cases h3 : tagOf q = 3
-        · have hc : coverageRate q ≤ BlindCore.risk := by
-            rw [coverageRate, if_pos h3, BlindCore.coverageRisk, BlindCore.risk_eq_baseUnit]
-            exact mul_le_mul' (by exact_mod_cast (show 2 * 2 ^ 128 ≤ 3 * 2 ^ 128 by omega)) le_rfl
-          simpa [keyRate, advanceRate, bindingRate, h3, two_mul] using
-            add_le_add (le_refl BlindCore.risk) hc
-        · simp [keyRate, advanceRate, coverageRate, bindingRate, h0, h1, h2, h3, two_mul]
+      · by_cases h3 : tagOf q = 3 <;>
+          simp [keyRate, advanceRate, coverageRate, bindingRate, h0, h1, h2, h3, two_mul]
 
 theorem one_call_precise_rates (q : Query) :
-    keyRate q + advanceRate q + bindingRate q ≤ BlindCore.bindingRisk := by
+    keyRate q + advanceRate q + bindingRate q ≤ BlindCore.risk + BlindCore.unitRisk := by
   by_cases h0 : tagOf q = 0
   · simp [keyRate, advanceRate, bindingRate, h0]
   · by_cases h1 : tagOf q = 1
-    · simpa [keyRate, advanceRate, bindingRate, h1] using BlindCore.risk_le_bindingRisk
+    · simp [keyRate, advanceRate, bindingRate, h1]
     · by_cases h2 : tagOf q = 2
-      · simpa [keyRate, advanceRate, bindingRate, h2] using BlindCore.risk_le_bindingRisk
-      · by_cases h3 : tagOf q = 3
-        · simpa [keyRate, advanceRate, bindingRate, h3] using BlindCore.risk_le_bindingRisk
-        · simp [keyRate, advanceRate, bindingRate, h0, h1, h2, h3]
+      · simp [keyRate, advanceRate, bindingRate, h2]
+      · by_cases h3 : tagOf q = 3 <;>
+          simp [keyRate, advanceRate, bindingRate, h0, h1, h2, h3]
 
 theorem precise_trace_rates (qs : List Query) :
     (qs.map keyRate).sum + (qs.map advanceRate).sum + (qs.map bindingRate).sum ≤
-      (qs.length : ENNReal) * BlindCore.bindingRisk := by
+      (qs.length : ENNReal) * (BlindCore.risk + BlindCore.unitRisk) := by
   simp only [← List.sum_map_add]
   induction qs with
   | nil => simp
   | cons q qs ih =>
     simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.cast_succ, add_mul, one_mul]
-    rw [add_comm ((qs.length : ENNReal) * BlindCore.bindingRisk)]
+    rw [add_comm ((qs.length : ENNReal) * (BlindCore.risk + BlindCore.unitRisk))]
     exact add_le_add (one_call_precise_rates q) ih
 
 /-- A fixed transcript independent of the key can be checked against the key
@@ -214,49 +198,49 @@ theorem key_trace_bound {α : Type} (p : ProbComp α) (qs : α → List Query) :
   rw [probEvent_map]
   exact key_trace (qs z)
 
+private theorem twice_risk : 2 * BlindCore.risk = ((2 : ENNReal) ^ (127 : Nat))⁻¹ := by
+  have hn : (2 : ENNReal) ≠ 0 := by norm_num
+  have ht : (2 : ENNReal) ≠ ⊤ := by norm_num
+  have hp : (2 : ENNReal) ^ (127 : Nat) ≠ 0 := pow_ne_zero _ hn
+  change (2 : ENNReal) * ((2 : ENNReal) ^ (127 + 1 : Nat))⁻¹ = _
+  rw [pow_succ, ENNReal.mul_inv (Or.inl hp) (Or.inr hn)]
+  rw [mul_left_comm, ENNReal.mul_inv_cancel hn ht, mul_one]
+
 /-- In the nontrivial budget range, the key-generation charge absorbs the
-    residual binding allowance in the uniform per-query bound. -/
+    pair-test term in the uniform per-query bound. -/
 theorem precise_budget (Q : Nat) (enough : Spec.KEYGEN_CALLS ≤ Q) (small : Q < 2 ^ 127) :
-    ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) * BlindCore.bindingRisk ≤
-      (Q : ENNReal) * (((4 * 2 ^ 128 : Nat) : ENNReal) * BlindCore.baseUnit) := by
-  have h10 : (Q - Spec.KEYGEN_CALLS) * 10 ≤ Spec.KEYGEN_CALLS * (4 * 2 ^ 128) := by
-    have hq : Q - Spec.KEYGEN_CALLS ≤ 2 ^ 127 := (Nat.sub_le _ _).trans small.le
-    have h2 : (2 : Nat) ^ 128 = 2 * 2 ^ 127 := by rw [pow_succ, mul_comm]
-    have hk : 2 ≤ Spec.KEYGEN_CALLS := by decide
-    calc
-      (Q - Spec.KEYGEN_CALLS) * 10 ≤ 2 ^ 127 * 10 := Nat.mul_le_mul_right 10 hq
-      _ ≤ 2 * (4 * (2 * 2 ^ 127)) := by omega
-      _ = 2 * (4 * 2 ^ 128) := by rw [← h2]
-      _ ≤ Spec.KEYGEN_CALLS * (4 * 2 ^ 128) := Nat.mul_le_mul_right _ hk
-  have allowance :
-      ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) * ((10 : ENNReal) * BlindCore.baseUnit) ≤
-        (Spec.KEYGEN_CALLS : ENNReal) * (((4 * 2 ^ 128 : Nat) : ENNReal) * BlindCore.baseUnit) := by
-    rw [← mul_assoc, ← mul_assoc]
-    exact mul_le_mul' (by exact_mod_cast h10) le_rfl
-  have hsplit : BlindCore.bindingRisk =
-      ((4 * 2 ^ 128 : Nat) : ENNReal) * BlindCore.baseUnit + (10 : ENNReal) * BlindCore.baseUnit := by
-    rw [BlindCore.bindingRisk, Nat.cast_add, Nat.cast_ofNat, add_mul]
-  rw [hsplit, mul_add]
+    ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) * (BlindCore.risk + BlindCore.unitRisk) ≤
+      (Q : ENNReal) * BlindCore.risk := by
+  have hn : (2 : ENNReal) ^ (128 : Nat) ≠ 0 := pow_ne_zero _ (by norm_num)
+  have ht : (2 : ENNReal) ^ (128 : Nat) ≠ ⊤ := ENNReal.pow_ne_top (by norm_num)
+  have scale : (2 : ENNReal) ^ (128 : Nat) * BlindCore.unitRisk = BlindCore.risk := by
+    rw [← BlindCore.risk_mul_risk, ← mul_assoc, ENNReal.mul_inv_cancel hn ht, one_mul]
+  have steps : ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) ≤ (2 : ENNReal) ^ (128 : Nat) := by
+    have h : Q - Spec.KEYGEN_CALLS ≤ 2 ^ 128 :=
+      (Nat.sub_le _ _).trans (small.le.trans (Nat.pow_le_pow_right (by decide) (by decide)))
+    exact_mod_cast h
+  have charged : (1 : ENNReal) ≤ (Spec.KEYGEN_CALLS : ENNReal) := by norm_num [Spec.KEYGEN_CALLS]
+  have allowance : ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) * BlindCore.unitRisk ≤
+      (Spec.KEYGEN_CALLS : ENNReal) * BlindCore.risk :=
+    ((mul_le_mul' steps le_rfl).trans_eq scale).trans
+      (by simpa only [one_mul] using mul_le_mul' charged (le_refl BlindCore.risk))
+  rw [mul_add]
   calc
-    _ ≤ ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) * (((4 * 2 ^ 128 : Nat) : ENNReal) * BlindCore.baseUnit) +
-        (Spec.KEYGEN_CALLS : ENNReal) * (((4 * 2 ^ 128 : Nat) : ENNReal) * BlindCore.baseUnit) :=
-      add_le_add le_rfl allowance
+    _ ≤ ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) * BlindCore.risk +
+        (Spec.KEYGEN_CALLS : ENNReal) * BlindCore.risk := add_le_add le_rfl allowance
     _ = _ := by rw [← add_mul, ← Nat.cast_add, Nat.sub_add_cancel enough]
 
 theorem combine_precise_budget (Q : Nat) (enough : Spec.KEYGEN_CALLS ≤ Q) (small : Q < 2 ^ 127)
     {keyAdvanceBinding coverage : ENNReal}
-    (first : keyAdvanceBinding ≤ ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) * BlindCore.bindingRisk)
-    (second : coverage ≤ (Q : ENNReal) * BlindCore.coverageRisk) :
+    (first : keyAdvanceBinding ≤ ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) *
+      (BlindCore.risk + BlindCore.unitRisk))
+    (second : coverage ≤ (Q : ENNReal) * BlindCore.risk) :
     keyAdvanceBinding + coverage ≤ (Q : ENNReal) / 2 ^ SECURITY_BITS := by
   calc
-    _ ≤ (Q : ENNReal) * (((4 * 2 ^ 128 : Nat) : ENNReal) * BlindCore.baseUnit) +
-        (Q : ENNReal) * BlindCore.coverageRisk :=
+    _ ≤ (Q : ENNReal) * BlindCore.risk + (Q : ENNReal) * BlindCore.risk :=
       add_le_add (first.trans (precise_budget Q enough small)) second
-    _ = (Q : ENNReal) * (((6 * 2 ^ 128 : Nat) : ENNReal) * BlindCore.baseUnit) := by
-      rw [← mul_add, BlindCore.coverageRisk, ← add_mul, ← Nat.cast_add,
-        show 4 * 2 ^ 128 + 2 * 2 ^ 128 = 6 * 2 ^ 128 by omega]
-    _ = (Q : ENNReal) / 2 ^ SECURITY_BITS := by
-      rw [BlindCore.six_pow128_baseUnit, div_eq_mul_inv, SECURITY_BITS]
+    _ = _ := by
+      rw [← mul_add, ← two_mul, twice_risk, div_eq_mul_inv, SECURITY_BITS]
 
 /-- Sum the deterministic rates on the bounded adaptive trace and use
     the separate mean coverage bound for the signing tape. -/
@@ -267,11 +251,11 @@ theorem trace_risk_bound_precise {α : Type} (p : ProbComp α) (qs : α → List
     (hk : Pr[key | p] ≤ expectedValue p (fun z => ((qs z).map keyRate).sum))
     (ha : Pr[advance | p] ≤ expectedValue p (fun z => ((qs z).map advanceRate).sum))
     (hb : Pr[binding | p] ≤ expectedValue p (fun z => ((qs z).map bindingRate).sum))
-    (hc : Pr[coverage | p] ≤ (Q : ENNReal) * BlindCore.coverageRisk) :
+    (hc : Pr[coverage | p] ≤ (Q : ENNReal) * BlindCore.risk) :
     Pr[fun z => ((key z ∨ advance z) ∨ binding z) ∨ coverage z | p] ≤
       (Q : ENNReal) / 2 ^ SECURITY_BITS := by
   have charged : Pr[key | p] + Pr[advance | p] + Pr[binding | p] ≤
-      ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) * BlindCore.bindingRisk := by
+      ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) * (BlindCore.risk + BlindCore.unitRisk) := by
     refine (add_le_add (add_le_add hk ha) hb).trans ?_
     simp only [← expectedValue_add]
     refine (expectedValue_mono_of_support (fun z hz => (precise_trace_rates (qs z)).trans ?_)).trans_eq
@@ -289,7 +273,7 @@ theorem coverage_tape_bound {α : Type} (n Q : Nat) (lifetime : n ≤ LIFETIME)
     (run : List BgsCode.HMsgDecoded → ProbComp α) (covered : α → Prop)
     (charge : ∀ history, Pr[covered | run history] ≤ (Q : ENNReal) * density history) :
     Pr[covered | (List.ofFn <$> ($ᵗ (Fin n → BgsCode.HMsgDecoded))) >>= run] ≤
-      (Q : ENNReal) * BlindCore.coverageRisk := by
+      (Q : ENNReal) * BlindCore.risk := by
   let histories := List.ofFn <$> ($ᵗ (Fin n → BgsCode.HMsgDecoded))
   rw [probEvent_bind_eq_expectedValue]
   refine (expectedValue_mono _ charge).trans ?_

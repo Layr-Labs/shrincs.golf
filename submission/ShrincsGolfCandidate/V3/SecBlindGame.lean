@@ -7,6 +7,8 @@ namespace ShrincsGolfCandidate.V3.SecBlindGame
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open BlindCore (Blind Table Record Label)
 
+abbrev HighTable (D : Type) := D → BitVec 127
+
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 850000
 set_option maxRecDepth 8192
@@ -91,21 +93,16 @@ private theorem inspect_guess {seen : Record D} {xs : List (D × Label)}
         exact ⟨(ih h).1, List.mem_cons_of_mem _ (ih h).2⟩
       · simp [inspect, hs, he] at h
 
-/-- Output width for an addressed public query:
-`wide` (`M = 3 * 2^127`) for kinds `1, 2, 3, 6` and non-root kind `4`;
-`root` (`node129RootTo128`) for kind `4` at `r = 0, d = 0, p = 0`;
-`narrow` (128-bit) for kinds `5, 7, 8`. -/
-def outputWidth (q : Query) : BlindCore.Width :=
+/-- The round-zero root crosses a 128-bit wire into the BGS top tree. -/
+def wideOutput (q : Query) : Bool :=
   let kind := Requests.kindOf q
   let header := (Requests.word0Of q).toNat
   let roundZeroRoot := header / 2 ^ 8 % 16 = 0 ∧ header / 2 ^ 18 % 8 = 0 ∧
     header / 2 ^ 21 % 64 = 0
-  if [1, 2, 3, 6].contains kind then .wide
-  else if kind == 4 then if decide roundZeroRoot then .root else .wide
-  else .narrow
+  [1, 2, 3, 6].contains kind || (kind == 4 && !decide roundZeroRoot)
 
 private def outputTarget (q : Query) (d : D) : BlindCore.Target D :=
-  .inl (d, outputWidth q)
+  .inl (d, wideOutput q)
 
 def OutputHit (g : Table D) (q : Query) (d : D) (y : BitVec 256) : Prop :=
   (BlindCore.resolveTarget g (outputTarget q d)).Hit y
@@ -115,94 +112,89 @@ instance (g : Table D) (q : Query) (d : D) (y : BitVec 256) :
   unfold OutputHit
   infer_instance
 
+private def lowLabel : Label → BitVec 128
+  | .inl x => x
+  | .inr x => x.extractLsb' 0 128
+
+private theorem lowLabel_matches {x : Label} {v : BitVec 129} (h : x.Matches v) :
+    v.extractLsb' 0 128 = lowLabel x := by
+  cases x with
+  | inl x => exact h
+  | inr x => exact congrArg (fun w : BitVec 129 => w.extractLsb' 0 128) h
+
 /-- Two distinct hidden sites appearing in the input frame. -/
 def HiddenPair (seen : Record D) (inputs : List (D × Label)) : Prop :=
   ∃ a b, a ∈ inputs ∧ b ∈ inputs ∧ a.1 ≠ b.1 ∧ seen a.1 = none ∧ seen b.1 = none
 
-private noncomputable def bindingProbe (width : BlindCore.Width) (seen : Record D)
-    (inputs : List (D × Label)) (d : D) (x : Label) : BlindCore.Test D := by
+private noncomputable def bindingProbe (wide : Bool) (seen : Record D) (inputs : List (D × Label))
+    (d : D) (x : Label) : BlindCore.Test D := by
   classical
-  exact match width with
-    | .wide => BlindCore.labelTest d x
-    | .narrow | .root =>
-      if h : HiddenPair seen inputs then
-        .pair h.choose.1 h.choose_spec.choose.1 h.choose_spec.choose_spec.2.2.1
-          h.choose.2 h.choose_spec.choose.2
-      else BlindCore.labelTest d x
+  exact if wide then BlindCore.labelTest d x
+    else if h : HiddenPair seen inputs then
+      .pair128 h.choose.1 h.choose_spec.choose.1 h.choose_spec.choose_spec.2.2.1
+        (lowLabel h.choose.2) (lowLabel h.choose_spec.choose.2)
+    else BlindCore.labelTest d x
 
-private theorem matching_probe (g : Table D) (seen : Record D) (f : Frame D)
-    (width : BlindCore.Width) (d : D) (x : Label)
-    (hd : seen d = none) (hx : (d, x) ∈ f.inputs) (matched : f.Matches g) :
-    (bindingProbe width seen f.inputs d x).Hit seen g := by
+private theorem matching_probe (g : Table D) (seen : Record D) (f : Frame D) (wide : Bool)
+    (d : D) (x : Label) (hd : seen d = none) (hx : (d, x) ∈ f.inputs) (matched : f.Matches g) :
+    (bindingProbe wide seen f.inputs d x).Hit seen g := by
   classical
   have one : (BlindCore.labelTest d x).Hit seen g :=
     (BlindCore.labelTest_hit d x seen g).mpr ⟨by simp [hd], matched _ hx⟩
   unfold bindingProbe
-  cases width with
-  | narrow =>
-    dsimp only
-    split
+  split
+  · exact one
+  · split
     · rename_i h
       obtain ⟨ha, hb, _, hs₁, hs₂⟩ := h.choose_spec.choose_spec
-      exact ⟨hs₁, hs₂, matched _ ha, matched _ hb⟩
-    · exact one
-  | wide =>
-    exact one
-  | root =>
-    dsimp only
-    split
-    · rename_i h
-      obtain ⟨ha, hb, _, hs₁, hs₂⟩ := h.choose_spec.choose_spec
-      exact ⟨hs₁, hs₂, matched _ ha, matched _ hb⟩
+      exact ⟨hs₁, hs₂, lowLabel_matches (matched _ ha), lowLabel_matches (matched _ hb)⟩
     · exact one
 
 private theorem bindingProbe_weight_wide (seen : Record D) (inputs : List (D × Label))
-    (d : D) (x : BlindCore.NodeM) :
-    (bindingProbe .wide seen inputs d (.inr x)).weight = 2 * 2 ^ 128 + 4 := by
-  simp [bindingProbe, BlindCore.labelTest, BlindCore.Test.weight, BlindCore.Label.weight]
+    (d : D) (x : BitVec 129) :
+    (bindingProbe true seen inputs d (.inr x)).weight = 2 ^ 127 := by
+  simp [bindingProbe, BlindCore.labelTest, BlindCore.Test.weight]
 
-private theorem bindingProbe_weight_pair (width : BlindCore.Width) (hne : width ≠ .wide)
-    (seen : Record D) (inputs : List (D × Label))
+private theorem bindingProbe_weight_pair (seen : Record D) (inputs : List (D × Label))
     (d : D) (x : Label) (pair : HiddenPair seen inputs) :
-    (bindingProbe width seen inputs d x).weight = 6 := by
-  cases width with
-  | wide => exact (hne rfl).elim
-  | narrow | root => simp [bindingProbe, pair, BlindCore.Test.weight]
+    (bindingProbe false seen inputs d x).weight = 1 := by
+  simp [bindingProbe, pair, BlindCore.Test.weight]
 
 def BindingReady (q : Query) (seen : Record D) (f : Frame D) : Prop :=
   ∀ d x, inspect seen f.inputs = .guess d x →
-    if outputWidth q = .wide then ∃ v, x = .inr v else HiddenPair seen f.inputs
+    if wideOutput q then ∃ v, x = .inr v else HiddenPair seen f.inputs
 
 theorem BindingReady.of_wide {q : Query} {seen : Record D} {f : Frame D}
-    (wide : outputWidth q = .wide)
+    (wide : wideOutput q = true)
     (inputs : ∀ p ∈ f.inputs, ∃ v, p.2 = .inr v) : BindingReady q seen f := by
   intro d x guessed
   simpa only [wide, if_true] using inputs (d, x) (inspect_guess guessed).2
 
 theorem BindingReady.of_symmetric {q : Query} {seen : Record D} {f : Frame D}
-    (nonwide : outputWidth q ≠ .wide) {a b : D × Label}
+    (narrow : wideOutput q = false) {a b : D × Label}
     (ha : a ∈ f.inputs) (hb : b ∈ f.inputs) (distinct : a.1 ≠ b.1)
     (visible : ∀ p ∈ f.inputs, (seen p.1 = none ↔ seen a.1 = none) ∧
       (seen p.1 = none ↔ seen b.1 = none)) : BindingReady q seen f := by
   intro d x guessed
   obtain ⟨hidden, mem⟩ := inspect_guess guessed
   obtain ⟨left, right⟩ := visible (d, x) mem
-  simpa only [if_neg nonwide] using
+  simpa only [narrow, Bool.false_eq_true, if_false] using
     (show HiddenPair seen f.inputs from ⟨a, b, ha, hb, distinct, left.mp hidden, right.mp hidden⟩)
 
-/-- Only residual answers are cached here; planted answers come directly from the 256-bit table. -/
+/-- Only residual answers are cached here. A planted answer is assembled from
+its disclosed 129-bit label and its independent upper 127 bits. -/
 structure State (D : Type) where
   seen : Record D
   cache : QueryCache HashSpec
 
 def initial : State D := ⟨fun _ => none, ∅⟩
 
-noncomputable def reference (decode : Query → Option (Frame D)) (g : Table D)
+noncomputable def reference (decode : Query → Option (Frame D)) (g : Table D) (hi : HighTable D)
     (residual : Hash) (q : Query) : BitVec 256 := by
   classical
   exact match decode q with
     | none => residual q
-    | some f => if f.Matches g then g f.site else residual q
+    | some f => if f.Matches g then hi f.site ++ g f.site else residual q
 
 structure Coherent (decode : Query → Option (Frame D)) (g : Table D)
     (residual : Hash) (s : State D) : Prop where
@@ -217,7 +209,7 @@ theorem initial_coherent (decode : Query → Option (Frame D)) (g : Table D) (re
 
 variable [DecidableEq D]
 
-def disclose (d : D) : OracleComp (Blind D) (BitVec 256) :=
+def disclose (d : D) : OracleComp (Blind D) (BitVec 129) :=
   (Blind D).query (.inl (.inr (.inl d)))
 
 def raw (q : Query) : OracleComp (Blind D) (BitVec 256) :=
@@ -232,7 +224,7 @@ def readResidual (q : Query) (target : Option D) (s : State D) :
 
 /-- Probe a hidden input claim, then check a fresh residual answer at the
     width used by the verifier. Both flags are private to the monitor. -/
-noncomputable def request (decode : Query → Option (Frame D)) (q : Query) (s : State D) :
+noncomputable def request (decode : Query → Option (Frame D)) (hi : HighTable D) (q : Query) (s : State D) :
     OracleComp (Blind D) (BitVec 256 × State D) :=
   match s.cache q with
   | some y => pure (y, s)
@@ -243,10 +235,10 @@ noncomputable def request (decode : Query → Option (Frame D)) (q : Query) (s :
       match inspect s.seen f.inputs with
       | .known => do
         let y ← disclose f.site
-        return (y, {s with seen := Function.update s.seen f.site (some y)})
+        return (hi f.site ++ y, {s with seen := Function.update s.seen f.site (some y)})
       | .different => readResidual q (some f.site) s
       | .guess d x => do
-        BlindCore.probe (bindingProbe (outputWidth q) s.seen f.inputs d x)
+        BlindCore.probe (bindingProbe (wideOutput q) s.seen f.inputs d x)
         readResidual q (some f.site) s
 
 private theorem coherent_reveal {decode : Query → Option (Frame D)} {g : Table D}
@@ -293,13 +285,13 @@ private theorem readResidual_fixed (g : Table D) (residual : Hash) (q : Query)
 
 /-- With clear flags, a raw step returns the same full answer as the planted oracle.
 A matching output label at an addressed site requires every input to have been seen. -/
-theorem request_agrees (decode : Query → Option (Frame D)) (g : Table D)
+theorem request_agrees (decode : Query → Option (Frame D)) (g : Table D) (hi : HighTable D)
     (residual : Hash) (q : Query) (s : State D) (bad : Bool)
     (valid : Coherent decode g residual s)
     (out : (BitVec 256 × State D) × (Record D × Bool))
     (run : out ∈ support ((simulateQ (BlindCore.fixedMonitor g residual)
-      (request decode q s)).run (s.seen, bad))) (clear : out.2.2 = false) :
-    bad = false ∧ out.1.1 = reference decode g residual q ∧
+      (request decode hi q s)).run (s.seen, bad))) (clear : out.2.2 = false) :
+    bad = false ∧ out.1.1 = reference decode g hi residual q ∧
       out.2.1 = out.1.2.seen ∧ Coherent decode g residual out.1.2 ∧
       ∀ f, decode q = some f → OutputHit g q f.site out.1.1 →
         inspect s.seen f.inputs = .known := by
@@ -310,7 +302,7 @@ theorem request_agrees (decode : Query → Option (Frame D)) (g : Table D)
       (b : Bool) (hb : b = false → bad = false)
       (hr : out ∈ support ((simulateQ (BlindCore.fixedMonitor g residual)
         (readResidual q target s)).run (s.seen, b))) :
-      bad = false ∧ out.1.1 = reference decode g residual q ∧
+      bad = false ∧ out.1.1 = reference decode g hi residual q ∧
         out.2.1 = out.1.2.seen ∧ Coherent decode g residual out.1.2 ∧
         ∀ f, decode q = some f → OutputHit g q f.site out.1.1 →
           inspect s.seen f.inputs = .known := by
@@ -361,7 +353,7 @@ theorem request_agrees (decode : Query → Option (Frame D)) (g : Table D)
           (by intro f' he; cases hf.symm.trans he; exact inspect_different valid.seen hs) bad id run
       | guess d x =>
         obtain ⟨hd, hin⟩ := inspect_guess hs
-        let hit := (bindingProbe (outputWidth q) s.seen f.inputs d x).Hit s.seen g
+        let hit := (bindingProbe (wideOutput q) s.seen f.inputs d x).Hit s.seen g
         have ran : out ∈ support ((simulateQ (BlindCore.fixedMonitor g residual)
             (readResidual q (some f.site) s)).run (s.seen, bad || decide hit)) := by
           simp only [request, hc, hf, hs, BlindCore.probe, simulateQ_bind, simulateQ_spec_query,
@@ -377,7 +369,7 @@ theorem request_agrees (decode : Query → Option (Frame D)) (g : Table D)
             intro f' he hm
             cases hf.symm.trans he
             exact (of_decide_eq_false (Bool.or_eq_false_iff.mp hc').2)
-              (matching_probe g s.seen f (outputWidth q) d x hd hin hm))
+              (matching_probe g s.seen f (wideOutput q) d x hd hin hm))
           _ (fun h => (Bool.or_eq_false_iff.mp h).1) ran
 
 omit [DecidableEq D] in
@@ -391,11 +383,11 @@ private theorem billed_residual (g : Table D) (q : Query) (target : Option D) (s
       Option.getD_none, Option.getD_some, Nat.zero_add]
   rfl
 
-theorem request_bill (decode : Query → Option (Frame D)) (g : Table D)
+theorem request_bill (decode : Query → Option (Frame D)) (g : Table D) (hi : HighTable D)
     (q : Query) (s : State D) (out : (BitVec 256 × State D) × Nat)
     (ready : ∀ f, decode q = some f → BindingReady q s.seen f)
-    (run : out ∈ support (BlindCore.billed g (request decode q s))) :
-    out.2 ≤ if (decode q).isSome then 4 * 2 ^ 128 + 10 else 0 := by
+    (run : out ∈ support (BlindCore.billed g (request decode hi q s))) :
+    out.2 ≤ if (decode q).isSome then 2 ^ 128 + 1 else 0 := by
   cases hc : s.cache q with
   | some y =>
     simp only [request, hc, BlindCore.billed, construct_pure, mem_support_pure_iff] at run
@@ -417,40 +409,41 @@ theorem request_bill (decode : Query → Option (Frame D)) (g : Table D)
       | different =>
         simp only [request, hc, hf, hs, billed_residual, Option.map_some, Option.getD_some, support_map] at run
         obtain ⟨_, _, rfl⟩ := run
-        cases hw : outputWidth q <;> simp only [outputTarget, hw, BlindCore.Target.weight,
+        cases hw : wideOutput q <;> simp only [outputTarget, hw, BlindCore.Target.weight,
           Option.isSome_some, if_true] <;> omega
       | guess d x =>
         have hg (p : OracleComp (Blind D) (BitVec 256 × State D)) :
-            BlindCore.billed g (BlindCore.probe (bindingProbe (outputWidth q) s.seen f.inputs d x) >>= fun _ => p) =
-              (fun z => (z.1, z.2 + (bindingProbe (outputWidth q) s.seen f.inputs d x).weight)) <$>
+            BlindCore.billed g (BlindCore.probe (bindingProbe (wideOutput q) s.seen f.inputs d x) >>= fun _ => p) =
+              (fun z => (z.1, z.2 + (bindingProbe (wideOutput q) s.seen f.inputs d x).weight)) <$>
                 BlindCore.billed g p := rfl
         simp only [request, hc, hf, hs, hg, billed_residual, Option.map_some, Option.getD_some,
           Functor.map_map, support_map] at run
         obtain ⟨_, _, rfl⟩ := run
         have h := ready f hf d x hs
-        cases hw : outputWidth q
-        · simp only [hw, reduceCtorEq, if_false] at h
+        cases hw : wideOutput q
+        · simp only [hw, Bool.false_eq_true, if_false] at h
           simp only [outputTarget, hw, BlindCore.Target.weight, Option.isSome_some, if_true,
-            bindingProbe_weight_pair .narrow (by decide) _ _ _ _ h]
-          omega
+            bindingProbe_weight_pair _ _ _ _ h]
+          exact le_rfl
         · simp only [hw, if_true] at h
           obtain ⟨v, rfl⟩ := h
           simp only [outputTarget, hw, BlindCore.Target.weight, Option.isSome_some, if_true,
             bindingProbe_weight_wide]
-          omega
-        · simp only [hw, reduceCtorEq, if_false] at h
-          simp only [outputTarget, hw, BlindCore.Target.weight, Option.isSome_some, if_true,
-            bindingProbe_weight_pair .root (by decide) _ _ _ _ h]
-          omega
+          have sum : (2 : Nat)^127 + 2^127 = 2^128 := by
+            calc
+              _ = 2 * 2^127 := (Nat.two_mul _).symm
+              _ = 2^127 * 2 := Nat.mul_comm _ _
+              _ = 2^128 := (pow_succ 2 127).symm
+          exact sum.le.trans (Nat.le_succ _)
 
-theorem request_risk (decode : Query → Option (Frame D)) (g : Table D)
+theorem request_risk (decode : Query → Option (Frame D)) (g : Table D) (hi : HighTable D)
     (q : Query) (s : State D) (out : (BitVec 256 × State D) × Nat)
     (tag_zero : (decode q).isSome → Requests.tagOf q = 0)
     (ready : ∀ f, decode q = some f → BindingReady q s.seen f)
-    (run : out ∈ support (BlindCore.billed g (request decode q s))) :
+    (run : out ∈ support (BlindCore.billed g (request decode hi q s))) :
     BlindCore.invoice out ≤
-      if Requests.tagOf q = 0 then BlindCore.bindingRisk else 0 := by
-  have bill := request_bill decode g q s out ready run
+      if Requests.tagOf q = 0 then BlindCore.risk + BlindCore.unitRisk else 0 := by
+  have bill := request_bill decode g hi q s out ready run
   cases h : decode q with
   | none =>
     simp only [h, Option.isSome_none, Bool.false_eq_true, if_false, Nat.le_zero] at bill
@@ -459,8 +452,12 @@ theorem request_risk (decode : Query → Option (Frame D)) (g : Table D)
   | some f =>
     rw [if_pos (tag_zero (by simp [h]))]
     simp only [h, Option.isSome_some, if_true] at bill
-    rw [BlindCore.invoice, BlindCore.bindingRisk]
-    exact mul_le_mul' (by exact_mod_cast bill) le_rfl
+    have scale : (((2 ^ 128 : Nat) : ENNReal) * BlindCore.unitRisk) = BlindCore.risk :=
+      BlindCore.Target.weight_rate g (.inr 0)
+    calc
+      _ ≤ ((2 ^ 128 + 1 : Nat) : ENNReal) * BlindCore.unitRisk :=
+        mul_le_mul' (by exact_mod_cast bill) le_rfl
+      _ = _ := by rw [Nat.cast_add, add_mul, Nat.cast_one, one_mul, scale]
 
 /-- Abstract disclosure invariant. Only an explicit reveal or a query with
     all its input labels already known can extend the visible record. -/
@@ -481,10 +478,10 @@ private theorem residual_within (allowed : D → Prop) (q : Query) (target : Opt
     simp only [readResidual, mem_support_bind_iff, mem_support_pure_iff] at run <;>
     obtain ⟨_, _, rfl⟩ := run <;> exact h
 
-theorem request_within_from_seen (decode : Query → Option (Frame D)) (q : Query)
+theorem request_within_from_seen (decode : Query → Option (Frame D)) (hi : HighTable D) (q : Query)
     (s : State D) (allowed : D → Prop) (h : Within allowed s)
     (closed : ∀ f, decode q = some f → (∀ p ∈ f.inputs, Visible s.seen p) → allowed f.site)
-    (out : BitVec 256 × State D) (run : out ∈ support (request decode q s)) : Within allowed out.2 := by
+    (out : BitVec 256 × State D) (run : out ∈ support (request decode hi q s)) : Within allowed out.2 := by
   cases hc : s.cache q with
   | some y =>
     simp only [request, hc, mem_support_pure_iff] at run
@@ -510,32 +507,32 @@ theorem request_within_from_seen (decode : Query → Option (Frame D)) (q : Quer
         obtain ⟨_, _, run⟩ := run
         exact residual_within allowed q (some f.site) s h out run
 
-theorem request_within (decode : Query → Option (Frame D)) (q : Query)
+theorem request_within (decode : Query → Option (Frame D)) (hi : HighTable D) (q : Query)
     (s : State D) (allowed : D → Prop) (h : Within allowed s)
     (closed : ∀ f, decode q = some f → (∀ p ∈ f.inputs, allowed p.1) → allowed f.site)
-    (out : BitVec 256 × State D) (run : out ∈ support (request decode q s)) : Within allowed out.2 :=
-  request_within_from_seen decode q s allowed h
+    (out : BitVec 256 × State D) (run : out ∈ support (request decode hi q s)) : Within allowed out.2 :=
+  request_within_from_seen decode hi q s allowed h
     (fun f hf inputs => closed f hf fun p hp => h p.1 (by obtain ⟨x, hx, _⟩ := inputs p hp; rw [hx]; simp)) out run
 
 /-- A residual response cannot be a second preimage of a planted response at
     the decoded site on a run whose binding flag is clear. -/
-theorem request_no_collision (decode : Query → Option (Frame D)) (g : Table D)
+theorem request_no_collision (decode : Query → Option (Frame D)) (g : Table D) (hi : HighTable D)
     (residual : Hash) (q canonical : Query) (s : State D) (bad : Bool)
     (valid : Coherent decode g residual s) (f : Frame D)
     (frame : decode q = some f) (unique : f.Matches g → q = canonical)
     (out : (BitVec 256 × State D) × (Record D × Bool))
     (run : out ∈ support ((simulateQ (BlindCore.fixedMonitor g residual)
-      (request decode q s)).run (s.seen, bad))) (clear : out.2.2 = false)
-    (hit : OutputHit g q f.site (reference decode g residual q)) :
+      (request decode hi q s)).run (s.seen, bad))) (clear : out.2.2 = false)
+    (hit : OutputHit g q f.site (reference decode g hi residual q)) :
     q = canonical ∧ ∀ p ∈ f.inputs, Visible s.seen p := by
-  obtain ⟨_, value, _, _, exposed⟩ := request_agrees decode g residual q s bad valid out run clear
+  obtain ⟨_, value, _, _, exposed⟩ := request_agrees decode g hi residual q s bad valid out run clear
   rw [← value] at hit
   have seen := inspect_known valid.seen (exposed f frame hit)
   exact ⟨unique (fun p hp => (seen p hp).2), fun p hp => (seen p hp).1⟩
 
 /-- Compile a public computation by disclosing planted labels selectively and
     memoizing residual answers. The program itself sees only ordinary replies. -/
-noncomputable def compile {α : Type} (decode : Query → Option (Frame D))
+noncomputable def compile {α : Type} (decode : Query → Option (Frame D)) (hi : HighTable D)
     (p : OracleComp World α) : State D → OracleComp (Blind D) (α × State D) :=
   OracleComp.construct (fun x s => pure (x, s)) (fun q _ rec s =>
     match q with
@@ -543,13 +540,13 @@ noncomputable def compile {α : Type} (decode : Query → Option (Frame D))
       let y ← (Blind D).query (.inl (.inl (.inl n)))
       rec y s
     | .inr q => do
-      let (y, s') ← request decode q s
+      let (y, s') ← request decode hi q s
       rec y s') p
 
 
-private theorem request_fixed (decode : Query → Option (Frame D)) (g : Table D)
+private theorem request_fixed (decode : Query → Option (Frame D)) (g : Table D) (hi : HighTable D)
     (residual : Hash) (q : Query) (s : State D) (bad : Bool) :
-    ∃ out, ((simulateQ (BlindCore.fixedMonitor g residual) (request decode q s)).run
+    ∃ out, ((simulateQ (BlindCore.fixedMonitor g residual) (request decode hi q s)).run
       (s.seen, bad)) = pure out := by
   cases hc : s.cache q with
   | some y => exact ⟨((y, s), s.seen, bad), by simp only [request, hc, simulateQ_pure, StateT.run_pure]⟩
@@ -563,7 +560,7 @@ private theorem request_fixed (decode : Query → Option (Frame D)) (g : Table D
             simulateQ_pure, BlindCore.fixedMonitor, BlindCore.records]; rfl⟩
       | different => exact ⟨_, by simp only [request, hc, hf, hs, readResidual_fixed]; rfl⟩
       | guess d x =>
-        let flag := bad || decide ((bindingProbe (outputWidth q) s.seen f.inputs d x).Hit s.seen g)
+        let flag := bad || decide ((bindingProbe (wideOutput q) s.seen f.inputs d x).Hit s.seen g)
         refine ⟨((residual q, {s with cache := s.cache.cacheQuery q (residual q)}), s.seen,
           flag || decide (OutputHit g q f.site (residual q))), ?_⟩
         simp only [request, hc, hf, hs, BlindCore.probe, simulateQ_bind, simulateQ_spec_query,
@@ -605,12 +602,12 @@ private theorem sticky {α : Type} (g : Table D) (residual : Hash)
 
 /-- On fixed planted and residual tables, a public computation either agrees
     with its blind interpretation or trips a silent binding flag. -/
-theorem public_transfer {α : Type} (decode : Query → Option (Frame D)) (g : Table D)
+theorem public_transfer {α : Type} (decode : Query → Option (Frame D)) (g : Table D) (hi : HighTable D)
     (residual : Hash) (p : OracleComp World α) (event : α → Prop)
     (s : State D) (valid : Coherent decode g residual s) :
-    Pr[event | simulateQ (SecTransfer.fixed (reference decode g residual)) p] ≤
+    Pr[event | simulateQ (SecTransfer.fixed (reference decode g hi residual)) p] ≤
       Pr[fun z => event z.1.1 ∨ z.2.2 = true |
-        (simulateQ (BlindCore.fixedMonitor g residual) (compile decode p s)).run (s.seen, false)] := by
+        (simulateQ (BlindCore.fixedMonitor g residual) (compile decode hi p s)).run (s.seen, false)] := by
   classical
   induction p using OracleComp.inductionOn generalizing s with
   | pure x => simp [compile]
@@ -621,21 +618,21 @@ theorem public_transfer {α : Type} (decode : Query → Option (Frame D)) (g : T
       simp only [compile, construct_query_bind, SecTransfer.fixed, simulateQ_bind, simulateQ_spec_query,
         StateT.run_bind, BlindCore.fixedMonitor, BlindCore.records, BlindCore.observe]
       change Pr[event | query (spec := unifSpec) n >>= fun x =>
-        simulateQ (SecTransfer.fixed (reference decode g residual)) (k x)] ≤
+        simulateQ (SecTransfer.fixed (reference decode g hi residual)) (k x)] ≤
         Pr[fun z => event z.1.1 ∨ z.2.2 = true |
           ((fun x => (x, s.seen, false)) <$> query (spec := unifSpec) n) >>= fun z =>
-            (simulateQ (BlindCore.fixedMonitor g residual) (compile decode (k z.1) s)).run z.2]
+            (simulateQ (BlindCore.fixedMonitor g residual) (compile decode hi (k z.1) s)).run z.2]
       rw [bind_map_left, probEvent_bind_eq_expectedValue, probEvent_bind_eq_expectedValue]
       exact expectedValue_mono _ (fun x => ih x s valid)
     | inr q =>
-      obtain ⟨out, step⟩ := request_fixed decode g residual q s false
+      obtain ⟨out, step⟩ := request_fixed decode g hi residual q s false
       simp only [compile, construct_query_bind, SecTransfer.fixed, pure_bind, simulateQ_bind, StateT.run_bind]
       rw [step, pure_bind]
       cases hb : out.2.2 with
       | false =>
         have hit : out ∈ support ((simulateQ (BlindCore.fixedMonitor g residual)
-            (request decode q s)).run (s.seen, false)) := by rw [step]; simp
-        obtain ⟨_, hy, hh, hv, _⟩ := request_agrees decode g residual q s false valid out hit hb
+            (request decode hi q s)).run (s.seen, false)) := by rw [step]; simp
+        obtain ⟨_, hy, hh, hv, _⟩ := request_agrees decode g hi residual q s false valid out hit hb
         have hs : out.2 = (out.1.2.seen, false) := Prod.ext hh hb
         rw [← hy, hs]
         exact ih out.1.1 out.1.2 hv
@@ -644,7 +641,7 @@ theorem public_transfer {α : Type} (decode : Query → Option (Frame D)) (g : T
         have hs : out.2 = (out.2.1, true) := Prod.ext rfl hb
         rw [hs]
         have he : Pr[fun _ => True | (simulateQ (BlindCore.fixedMonitor g residual)
-            (compile decode (k out.1.1) out.1.2)).run (out.2.1, true)] = 1 := by simp
+            (compile decode hi (k out.1.1) out.1.2)).run (out.2.1, true)] = 1 := by simp
         rw [← he]
         exact probEvent_mono (fun z hz _ => Or.inr (sticky g residual _ _ z hz))
 
@@ -738,33 +735,29 @@ private def slot (q : Query) (start width : Nat) : Nat :=
 
 private inductive Format where
   | narrow
-  | rootNode
   | topWords
   | topMask
 
 private def Format.Payload : Format → Type
-  | .narrow | .rootNode => Node
+  | .narrow => Node
   | .topWords | .topMask => Node129
 
 private def Format.read (format : Format) (q : Query) (i : Nat) : format.Payload :=
   let n := queryNode q (2 + 2 * i)
   match format with
-  | .narrow | .rootNode => n
-  | .topWords => (n.1, n.2.extractLsb' 0 63, ⟨(word q (6 + i)).toNat % 3, Nat.mod_lt _ (by decide)⟩)
-  | .topMask => (n.1, n.2.extractLsb' 0 63, ⟨(((word q 46).toNat / 4 ^ i) % 4) % 3, Nat.mod_lt _ (by decide)⟩)
+  | .narrow => n
+  | .topWords => (n.1, n.2, (word q (6 + i)).extractLsb' 0 1)
+  | .topMask => (n.1, n.2, (word q 46).extractLsb' i 1)
 
 private def Format.label (format : Format) : format.Payload → Label :=
   match format with
   | .narrow => fun n => .inl (encodeNode n)
-  | .rootNode => fun n => .root (encodeNode n)
   | .topWords | .topMask => fun n => .inr (encodeNode129 n)
 
-private theorem Format.same {format : Format} (x y : format.Payload) (v : BitVec 256)
+private theorem Format.same {format : Format} (x y : format.Payload) (v : BitVec 129)
     (hx : (format.label x).Matches v) (hy : (format.label y).Matches v) : x = y := by
   cases format with
   | narrow =>
-    exact Function.LeftInverse.injective unpackNode16_packNode16 (hx.symm.trans hy)
-  | rootNode =>
     exact Function.LeftInverse.injective unpackNode16_packNode16 (hx.symm.trans hy)
   | topWords | topMask =>
     exact encodeNode129_injective (hx.symm.trans hy)
@@ -806,7 +799,7 @@ private def layoutAt (tag kind : Nat) (field : Nat → Nat → Nat) (tree : BitV
       if a < 7 then
         some ⟨2, .topWords, fun i => if i.val = 0 then guard else ownerAt (a + 1) b 0 0 tree,
           fun xs => reqBgsLeaf a ow b tree (xs 0) (xs 1)⟩
-      else some ⟨1, .topWords, fun _ => guard, fun xs => reqBgsLeaf a ow b tree (xs 0) (0#64, 0#63, ⟨0, by decide⟩)⟩
+      else some ⟨1, .topWords, fun _ => guard, fun xs => reqBgsLeaf a ow b tree (xs 0) (0#64, 0#64, 0#1)⟩
     | 3 =>
       let st := field 28 4
       some ⟨1, .topWords, fun _ => edgeAt a ow d idx st tree, fun xs => reqBgsEdge a ow d idx st tree (xs 0)⟩
@@ -819,12 +812,8 @@ private def layoutAt (tag kind : Nat) (field : Nat → Nat → Nat) (tree : BitV
       else none
     | 5 =>
       if a < 4 ∧ ow < 2 ^ a then
-        if a = 3 then
-          some ⟨2, .rootNode, fun i => topAt (a + 1) (2 * ow + i.val) tree,
-            fun xs => reqBgsTopMerge a ow tree (xs 0) (xs 1)⟩
-        else
-          some ⟨2, .narrow, fun i => topAt (a + 1) (2 * ow + i.val) tree,
-            fun xs => reqBgsTopMerge a ow tree (xs 0) (xs 1)⟩
+        some ⟨2, .narrow, fun i => topAt (a + 1) (2 * ow + i.val) tree,
+          fun xs => reqBgsTopMerge a ow tree (xs 0) (xs 1)⟩
       else none
     | 6 =>
       let c := field 24 8
@@ -876,10 +865,10 @@ private theorem decodeFrame_some {q : Query} {frame : Frame Address}
     · cases read
 
 theorem decodeFrame_wide_ready {q : Query} {f : Frame Address} (seen : Record Address)
-    (decoded : decodeFrame q = some f) (wide : outputWidth q = .wide) :
+    (decoded : decodeFrame q = some f) (wide : wideOutput q = true) :
     BindingReady q seen f := by
   obtain ⟨lay, read, _, rfl⟩ := decodeFrame_some decoded
-  have fmt : lay.format = .topWords ∨ lay.format = .topMask := by
+  have fmt : lay.format ≠ .narrow := by
     unfold publicLayout layoutAt at read
     split at read
     · cases read
@@ -889,16 +878,21 @@ theorem decodeFrame_wide_ready {q : Query} {f : Frame Address} (seen : Record Ad
       all_goals
         first
         | contradiction
-        | (cases read; exact Or.inl rfl)
-        | (cases read; exact Or.inr rfl)
-        | (have kind : kindOf q = 5 := by assumption
-           simp [outputWidth, kind] at wide)
-        | (have kind : kindOf q = 8 := by assumption
-           simp [outputWidth, kind] at wide)
+        | cases read
+          intro eq
+          cases eq
+          done
+        | have kind : kindOf q = 5 := by assumption
+          simp [wideOutput, kind] at wide
+        | have kind : kindOf q = 8 := by assumption
+          simp [wideOutput, kind] at wide
   apply BindingReady.of_wide wide
   intro p hp
   obtain ⟨i, _, rfl⟩ := List.mem_map.mp hp
-  rcases fmt with h | h <;> rw [h] <;> simp [Format.label]
+  cases h : lay.format with
+  | narrow => exact (fmt h).elim
+  | topWords => simp [Format.label]
+  | topMask => simp [Format.label]
 
 private theorem address_injective {a b a' b' : BitVec 64} (eq : address a b = address a' b') :
     a = a' ∧ b = b' := by
@@ -996,8 +990,8 @@ private theorem node_four (hdr tree : BitVec 64) (x y z : Node) :
 private theorem header_nat (n : Nat) (h : n < 2 ^ 48) : (BitVec.ofNat 64 n).toNat = n := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (h.trans (Nat.pow_lt_pow_right (by decide) (by decide)))]
 
-theorem bgs_round_zero_root (ow : Nat) (tree : BitVec 64) (x y : Node129) :
-    outputWidth (reqBgsMerge 0 ow 0 0 tree x y) = .root := by
+theorem bgs_round_zero_root_narrow (ow : Nat) (tree : BitVec 64) (x y : Node129) :
+    wideOutput (reqBgsMerge 0 ow 0 0 tree x y) = false := by
   have ho : ow % 64 < 64 := Nat.mod_lt _ (by decide)
   have header : (w0BgsMerge 0 ow 0 0).toNat = 16 + 2 ^ 12 * (ow % 64) := by
     simp only [w0BgsMerge, Nat.zero_mod, mul_zero, Nat.add_zero]
@@ -1005,42 +999,35 @@ theorem bgs_round_zero_root (ow : Nat) (tree : BitVec 64) (x y : Node129) :
   have root : (16 + 2 ^ 12 * (ow % 64)) / 2 ^ 8 % 16 = 0 ∧
       (16 + 2 ^ 12 * (ow % 64)) / 2 ^ 18 % 8 = 0 ∧
       (16 + 2 ^ 12 * (ow % 64)) / 2 ^ 21 % 64 = 0 := by omega
-  rw [outputWidth, kindOf_reqBgsMerge, reqBgsMerge, word0Of_qBlock1, header]
+  rw [wideOutput, kindOf_reqBgsMerge, reqBgsMerge, word0Of_qBlock1, header]
   simp only [root]
   rfl
 
-private theorem extractLsb'_zeroExtend_63 (v : BitVec 63) :
-    (v.zeroExtend 64).extractLsb' 0 63 = v := by
+private theorem readBlock1Top (b : BitVec 1) : (topBit64 b).extractLsb' 0 1 = b := by
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
-  simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, Nat.zero_add,
-    BitVec.zeroExtend, BitVec.getLsbD_setWidth, show i < 64 by omega]
-
-private theorem readBlock1Top (b : Fin 3) :
-    (⟨(topBit64 b).toNat % 3, Nat.mod_lt _ (by decide)⟩ : Fin 3) = b := by
-  apply Fin.ext
-  dsimp only
-  rw [topBit64_toNat, Nat.mod_eq_of_lt b.isLt]
+  have zero : i = 0 := by omega
+  subst i
+  simp only [BitVec.getLsbD_extractLsb', Nat.zero_lt_one, decide_true, Bool.true_and,
+    Nat.zero_add]
+  rw [BitVec.getLsbD_eq_getElem (by decide), BitVec.getElem_eq_testBit_toNat, topBit64_toNat,
+    BitVec.getLsbD_eq_getElem (by decide), BitVec.getElem_eq_testBit_toNat]
 
 private theorem readTopWords_left (h t : BitVec 64) (x y : Node129) :
-    Format.read .topWords (qBlock1 h t x.1 (x.2.1.zeroExtend 64) y.1 (y.2.1.zeroExtend 64)
+    Format.read .topWords (qBlock1 h t x.1 x.2.1 y.1 y.2.1
       (topBit64 x.2.2) (topBit64 y.2.2)) 0 = x := by
-  change (firstBlockWord _ 2, (firstBlockWord _ 3).extractLsb' 0 63,
-    ⟨(firstBlockWord _ 6).toNat % 3, Nat.mod_lt _ (by decide)⟩) = x
+  change (firstBlockWord _ 2, firstBlockWord _ 3, (firstBlockWord _ 6).extractLsb' 0 1) = x
   rw [firstBlockWord_qBlock1, firstBlockWord_qBlock1, firstBlockWord_qBlock1]
-  change (x.1, (x.2.1.zeroExtend 64).extractLsb' 0 63,
-    ⟨(topBit64 x.2.2).toNat % 3, Nat.mod_lt _ (by decide)⟩) = x
-  rw [extractLsb'_zeroExtend_63, readBlock1Top]
+  change (x.1, x.2.1, (topBit64 x.2.2).extractLsb' 0 1) = x
+  rw [readBlock1Top]
 
 private theorem readTopWords_right (h t : BitVec 64) (x y : Node129) :
-    Format.read .topWords (qBlock1 h t x.1 (x.2.1.zeroExtend 64) y.1 (y.2.1.zeroExtend 64)
+    Format.read .topWords (qBlock1 h t x.1 x.2.1 y.1 y.2.1
       (topBit64 x.2.2) (topBit64 y.2.2)) 1 = y := by
-  change (firstBlockWord _ 4, (firstBlockWord _ 5).extractLsb' 0 63,
-    ⟨(firstBlockWord _ 7).toNat % 3, Nat.mod_lt _ (by decide)⟩) = y
+  change (firstBlockWord _ 4, firstBlockWord _ 5, (firstBlockWord _ 7).extractLsb' 0 1) = y
   rw [firstBlockWord_qBlock1, firstBlockWord_qBlock1, firstBlockWord_qBlock1]
-  change (y.1, (y.2.1.zeroExtend 64).extractLsb' 0 63,
-    ⟨(topBit64 y.2.2).toNat % 3, Nat.mod_lt _ (by decide)⟩) = y
-  rw [extractLsb'_zeroExtend_63, readBlock1Top]
+  change (y.1, y.2.1, (topBit64 y.2.2).extractLsb' 0 1) = y
+  rw [readBlock1Top]
 
 private theorem decode_result {q : Query} {lay : Layout} {hv tv : BitVec 64}
     (layout : publicLayout q = some lay) (head : word0Of q = hv) (tree : word q 1 = tv)
@@ -1088,10 +1075,8 @@ theorem decode_bgsGuard (ri ow lf st : Nat) (hri : ri < 16) (how : ow < 64) (hlf
     rw [firstBlockWord_qBlock1]
     rfl
   have node_x : Format.read .topWords q 0 = x := by
-    have hz : (0#63 : BitVec 63).zeroExtend 64 = 0#64 := by decide
-    have ht0 : topBit64 (0 : Fin 3) = 0#64 := by decide
-    convert readTopWords_left h tree x (0#64, 0#63, 0) using 1
-    simp [q, reqBgsGuard, h, hz, ht0]
+    convert readTopWords_left h tree x (0#64, 0#64, 0#1) using 1
+    simp [q, reqBgsGuard, h, topBit64]
   have header : word0Of q = h := word0Of_qBlock1 ..
   have range : 4 + 2 ^ 8 * ri + 2 ^ 12 * ow + 2 ^ 18 * lf + 2 ^ 24 * st < 2 ^ 48 := by omega
   have sri : slot q 8 4 = ri := by
@@ -1118,7 +1103,7 @@ theorem decode_bgsGuard (ri ow lf st : Nat) (hri : ri < 16) (how : ow < 64) (hlf
   exact unary_result layout node_x (show q = reqBgsGuard ri ow lf st tree x from rfl) header tree_word
 
 private theorem leaf_result (q : Query) (ri ow lf : Nat) (tree : BitVec 64) (x y : Node129)
-    (valid : ri < 7 ∨ y = (0#64, 0#63, ⟨0, by decide⟩)) (eq : q = reqBgsLeaf ri ow lf tree x y)
+    (valid : ri < 7 ∨ y = (0#64, 0#64, 0#1)) (eq : q = reqBgsLeaf ri ow lf tree x y)
     (tag : tagOf q = 0) (kind : kindOf q = 2) (sri : slot q 8 4 = ri)
     (sow : slot q 12 6 = ow) (slf : slot q 18 6 = lf)
     (tree_word : word q 1 = tree) (header : word0Of q = w0BgsLeaf ri ow lf)
@@ -1136,17 +1121,17 @@ private theorem leaf_result (q : Query) (ri ow lf : Nat) (tree : BitVec 64) (x y
       if_neg (show (1 : Fin 2).val ≠ 0 by decide)] using output
   · have zero := valid.resolve_left first
     have layout : publicLayout q = some ⟨1, .topWords, fun _ => guardAt ri ow lf (bgsCAt ri (bgsDepth ri)) tree,
-        fun xs => reqBgsLeaf ri ow lf tree (xs 0) (0#64, 0#63, ⟨0, by decide⟩)⟩ := by
+        fun xs => reqBgsLeaf ri ow lf tree (xs 0) (0#64, 0#64, 0#1)⟩ := by
       rw [publicLayout, tag, kind, tree_word]
       simp only [layoutAt, ne_eq, not_true_eq_false, if_false, sri, sow, slf, if_neg first]
     have wire := eq.trans (congrArg (reqBgsLeaf ri ow lf tree x) zero)
-    have output := unary_result (fmt := .topWords) (wire := fun z => reqBgsLeaf ri ow lf tree z (0#64, 0#63, ⟨0, by decide⟩))
+    have output := unary_result (fmt := .topWords) (wire := fun z => reqBgsLeaf ri ow lf tree z (0#64, 0#64, 0#1))
       layout node_x wire header tree_word
     simpa only [leafInputs, Format.label, if_neg first] using output
 
 theorem decode_bgsLeaf (ri ow lf : Nat) (hri : ri < 16) (how : ow < 64) (hlf : lf < 64)
     (tree : BitVec 64) (x : Node129) (y : Node129)
-    (valid : ri < 7 ∨ y = (0#64, 0#63, ⟨0, by decide⟩)) :
+    (valid : ri < 7 ∨ y = (0#64, 0#64, 0#1)) :
     decodeFrame (reqBgsLeaf ri ow lf tree x y) = some
       ⟨address (w0BgsLeaf ri ow lf) tree, leafInputs ri ow lf tree x y⟩ := by
   let q := reqBgsLeaf ri ow lf tree x y
@@ -1187,10 +1172,8 @@ theorem decode_bgsEdge (ri ow d idx st : Nat) (hri : ri < 16) (how : ow < 64) (h
     rw [firstBlockWord_qBlock1]
     rfl
   have node_x : Format.read .topWords q 0 = x := by
-    have hz : (0#63 : BitVec 63).zeroExtend 64 = 0#64 := by decide
-    have ht0 : topBit64 (0 : Fin 3) = 0#64 := by decide
-    convert readTopWords_left h tree x (0#64, 0#63, 0) using 1
-    simp [q, reqBgsEdge, h, hz, ht0]
+    convert readTopWords_left h tree x (0#64, 0#64, 0#1) using 1
+    simp [q, reqBgsEdge, h, topBit64]
   have header : word0Of q = h := word0Of_qBlock1 ..
   have range : 12 + 2 ^ 8 * ri + 2 ^ 12 * ow + 2 ^ 18 * d + 2 ^ 21 * idx + 2 ^ 28 * st < 2 ^ 48 := by omega
   have sri : slot q 8 4 = ri := by
@@ -1261,9 +1244,8 @@ theorem decode_bgsMerge (ri ow d p : Nat) (hri : ri < 16) (how : ow < 64) (hd : 
 theorem decode_bgsTopMerge (lvl p : Nat) (hlvl : lvl < 4) (hp : p < 2 ^ lvl)
     (tree : BitVec 64) (x : Node) (y : Node) :
     decodeFrame (reqBgsTopMerge lvl p tree x y) = some
-      ⟨address (w0BgsTopMerge lvl p) tree,
-        [(topAt (lvl + 1) (2 * p) tree, if lvl = 3 then .root (encodeNode x) else .inl (encodeNode x)),
-         (topAt (lvl + 1) (2 * p + 1) tree, if lvl = 3 then .root (encodeNode y) else .inl (encodeNode y))]⟩ := by
+      ⟨address (w0BgsTopMerge lvl p) tree, [(topAt (lvl + 1) (2 * p) tree, .inl (encodeNode x)),
+        (topAt (lvl + 1) (2 * p + 1) tree, .inl (encodeNode y))]⟩ := by
   let q := reqBgsTopMerge lvl p tree x y
   let h := w0BgsTopMerge lvl p
   have tree_word : word q 1 = tree := word_one h tree x y (0#64, 0#64)
@@ -1284,23 +1266,12 @@ theorem decode_bgsTopMerge (lvl p : Nat) (hlvl : lvl < 4) (hp : p < 2 ^ lvl)
     rw [header, show h = w0BgsTopMerge lvl p from rfl, w0BgsTopMerge, Nat.mod_eq_of_lt (show lvl < 16 by omega),
       Nat.mod_eq_of_lt hpSmall, header_nat _ range]
     omega
-  by_cases h3 : lvl = 3
-  · have layout : publicLayout q = some ⟨2, .rootNode, fun i => topAt (lvl + 1) (2 * p + i.val) tree,
-        fun xs => reqBgsTopMerge lvl p tree (xs 0) (xs 1)⟩ := by
-      simp only [publicLayout, show tagOf q = 0 from tagOf_reqBgsTopMerge ..,
-        show kindOf q = 5 from kindOf_reqBgsTopMerge .., tree_word]
-      simp only [layoutAt, ne_eq, not_true_eq_false, if_false, slvl, sp, if_pos valid, if_pos h3]
-    simp only [if_pos h3]
-    exact binary_result (fmt := .rootNode) (wire := reqBgsTopMerge lvl p tree)
-      layout node_x node_y (show q = reqBgsTopMerge lvl p tree x y from rfl) header tree_word
-  · have layout : publicLayout q = some ⟨2, .narrow, fun i => topAt (lvl + 1) (2 * p + i.val) tree,
-        fun xs => reqBgsTopMerge lvl p tree (xs 0) (xs 1)⟩ := by
-      simp only [publicLayout, show tagOf q = 0 from tagOf_reqBgsTopMerge ..,
-        show kindOf q = 5 from kindOf_reqBgsTopMerge .., tree_word]
-      simp only [layoutAt, ne_eq, not_true_eq_false, if_false, slvl, sp, if_pos valid, if_neg h3]
-    simp only [if_neg h3]
-    exact binary_result (fmt := .narrow) (wire := reqBgsTopMerge lvl p tree)
-      layout node_x node_y (show q = reqBgsTopMerge lvl p tree x y from rfl) header tree_word
+  have layout : publicLayout q = some ⟨2, .narrow, fun i => topAt (lvl + 1) (2 * p + i.val) tree,
+      fun xs => reqBgsTopMerge lvl p tree (xs 0) (xs 1)⟩ := by
+    simp only [publicLayout, show tagOf q = 0 from tagOf_reqBgsTopMerge ..,
+      show kindOf q = 5 from kindOf_reqBgsTopMerge .., tree_word]
+    simp only [layoutAt, ne_eq, not_true_eq_false, if_false, slvl, sp, if_pos valid]
+  exact binary_result layout node_x node_y (show q = reqBgsTopMerge lvl p tree x y from rfl) header tree_word
 
 theorem decode_wotsStep (l lf c st : Nat) (hl : l < 16) (hlf : lf < 4096) (hc : c < 256) (hst : st < 256)
     (tree : BitVec 64) (x : Node129) :
@@ -1314,10 +1285,8 @@ theorem decode_wotsStep (l lf c st : Nat) (hl : l < 16) (hlf : lf < 4096) (hc : 
     rw [firstBlockWord_qBlock1]
     rfl
   have node_x : Format.read .topWords q 0 = x := by
-    have hz : (0#63 : BitVec 63).zeroExtend 64 = 0#64 := by decide
-    have ht0 : topBit64 (0 : Fin 3) = 0#64 := by decide
-    convert readTopWords_left h tree x (0#64, 0#63, 0) using 1
-    simp [q, reqWotsStep, h, hz, ht0]
+    convert readTopWords_left h tree x (0#64, 0#64, 0#1) using 1
+    simp [q, reqWotsStep, h, topBit64]
   have header : word0Of q = h := word0Of_qBlock1 ..
   have range : 24 + 2 ^ 8 * l + 2 ^ 12 * lf + 2 ^ 24 * c + 2 ^ 32 * st < 2 ^ 48 := by omega
   have sl : slot q 8 4 = l := by
@@ -1389,18 +1358,22 @@ private theorem top_word_block6 (l : Nat) (hl : l ≤ 22) (hdr tree : BitVec 64)
   have bound : ¬46 < 2 + 2 * l := by omega
   simp [bound]
 
-attribute [local irreducible] reqWotsCompress packWords qBlock6
-
 private theorem readBlock6 (l : Nat) (hl : l ≤ 22) (hdr tree : BitVec 64)
     (ends : Fin l → Node129) (i : Fin l) :
     Format.read .topMask (qBlock6 l hl hdr tree ends) i.val = ends i := by
   unfold Format.read
-  have hq := qBlock6_nodes l hl hdr tree ends i
-  have hw := top_word_block6 l hl hdr tree ends
-  rw [hq]
-  refine Prod.ext rfl (Prod.ext (extractLsb'_zeroExtend_63 _) (Fin.ext ?_))
-  dsimp only
-  rw [hw, wotsTopMask_trit hl ends i, Nat.mod_eq_of_lt (ends i).2.2.isLt]
+  rw [qBlock6_nodes, top_word_block6]
+  have top : (wotsTopMask ends).extractLsb' i.val 1 = (ends i).2.2 := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro k hk
+    have zero : k = 0 := by omega
+    subst k
+    simp only [BitVec.getLsbD_extractLsb', Nat.zero_lt_one, decide_true, Bool.true_and,
+      Nat.add_zero, wotsTopMask_getLsbD hl]
+  rw [top]
+  rfl
+
+attribute [local irreducible] reqWotsCompress packWords qBlock6
 
 theorem decode_wotsCompress (l : Fin 4) (lf : Nat) (hlf : lf < 4096) (tree : BitVec 64)
     (ends : Fin (htL l) → Node129) :

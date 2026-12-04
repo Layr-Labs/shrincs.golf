@@ -1,0 +1,34 @@
+import ShrincsGolfCandidate.Sparse2928.Proof.SparseVerifyWotsDecode
+namespace ShrincsGolfCandidate.Sparse2928.VerifyWotsWord
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.V3 Rv RvCommon Requests
+open _root_.Sparse2928.Digits VerifyWotsDigitStep VerifyWotsBodies VerifyWotsLoops VerifyWotsExit
+set_option maxHeartbeats 550000
+set_option maxRecDepth 15000
+
+theorem run (answer:Tape) (i:Nat) (s:MachineState) (l:Fin 4) (lf:BitVec 12) (ctr:BitVec 24)
+    (tree:Word) (root:Node129) (input:VerifyWotsRequest.Input s l lf ctr tree root)
+    (ra:s.getReg .x1=0x2180) (tab:VerifyDecodeData.Present s) :
+    let q:=_root_.Sparse2928.wordQ l lf.toNat ctr.toNat tree (PublicVerify.flatten root)
+    let a:=answer i q
+    let lo:=a.extractLsb' 0 64
+    let hi:=a.extractLsb' 64 64
+    ∃ k c t, Trace Images.verifyImage answer i s k c 1 1 t ∧ k≤355 ∧ c≤604 ∧
+      t.pc=0x2180 ∧ t.getReg .x2=VerifyWotsBlocks.caller ∧ t.getReg .x10=(if wotsAccept l lo hi then 1 else 0) ∧
+      Saved s t ∧ (∀ ad:Word, ad.toNat<0xffea10 ∨ 0xffeae8≤ad.toNat → t.getMem ad=s.getMem ad) ∧
+      (wotsAccept l lo hi=true → ∀ j:Fin (htL l),
+        VerifyDecodeReadback.read32 t.mem (slot j.val)=(W (extractDigit l lo hi j)).truncate 32) := by
+  intro q a lo hi
+  let u:=writeHash (VerifyWotsBlocks.request.res.toState s) a
+  obtain ⟨event,pc,sp,ptr,layer⟩ := VerifyWotsRequest.query input answer i
+  obtain ⟨saved,ura,loRead,hiRead,frame⟩ := VerifyWotsFrame.request s a
+  have utab:VerifyDecodeData.Present u := fun ad bounds =>
+    (frame ad (Or.inr (by omega))).trans (tab ad bounds)
+  have layer':u.getReg .x17=W l.val:=layer.trans (input.layer.trans ((by decide +kernel : ∀ a:Fin 4, (BitVec.ofNat 4 a.val).setWidth 64=W a.val) l))
+  obtain ⟨k,c,t,p,kb,cb,done⟩:=VerifyWotsDecode.run u l lo hi pc sp layer' ptr (ura.trans ra) utab loRead hiRead
+  have tr:=event.trans (Trace.ofSteps p)
+  refine ⟨_,_,t,tr,by omega,by omega,done.pc,done.sp,done.output,VerifyWotsFrame.trans saved done.saved,?_,done.result⟩
+  intro ad h
+  exact (done.frame ad (by unfold VerifyWotsDecode.Outside;omega)).trans (frame ad (by omega))
+
+end ShrincsGolfCandidate.Sparse2928.VerifyWotsWord
+#print axioms ShrincsGolfCandidate.Sparse2928.VerifyWotsWord.run

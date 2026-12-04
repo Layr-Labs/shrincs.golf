@@ -65,13 +65,13 @@ variable {D : Type}
 to the hash obtained by programming the circuit's canonical requests. -/
 theorem referenceHash_eq_programmed {S : Type} (E : Finset Query) (C : SecPlanting.Circuit S E)
     (words : SecPlanting.Words S) (base : SecPlanting.Words E)
-    (low : BlindCore.Table D) (decode : Query → Option (Frame D))
+    (low : BlindCore.Table D) (high : SecBlindGame.HighTable D) (decode : Query → Option (Frame D))
     (outside : ∀ q, q ∉ E → decode q = none)
     (lookup : ∀ q : E, (∃ i, C.request words i = some q) ↔
       ∃ frame, decode q.val = some frame ∧ frame.Matches low)
     (labels : ∀ (q : E) i frame, C.request words i = some q → decode q.val = some frame →
-      words i = low frame.site) :
-    SecBlindGame.reference decode low (SecTransfer.extend E ∅ base) =
+      words i = high frame.site ++ low frame.site) :
+    SecBlindGame.reference decode low high (SecTransfer.extend E ∅ base) =
       SecTransfer.extend E ∅ (C.overlay words base) := by
   classical
   let residual := SecTransfer.extend E ∅ base
@@ -82,7 +82,7 @@ theorem referenceHash_eq_programmed {S : Type} (E : Finset Query) (C : SecPlanti
       simp only [residual, SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_pos mem, r]
     have ho : SecTransfer.extend E ∅ (C.overlay words base) q = C.overlay words base r := by
       simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_pos mem, r]
-    change SecBlindGame.reference decode low residual q = _
+    change SecBlindGame.reference decode low high residual q = _
     rw [ho, SecBlindGame.reference]
     cases hd : decode q with
     | none =>
@@ -95,7 +95,7 @@ theorem referenceHash_eq_programmed {S : Type} (E : Finset Query) (C : SecPlanti
       rw [show r.val = q by rfl, hd] at hf
       cases hf
     | some frame =>
-      change (if frame.Matches low then low frame.site else residual q) =
+      change (if frame.Matches low then high frame.site ++ low frame.site else residual q) =
         C.overlay words base r
       by_cases hit : frame.Matches low
       · obtain ⟨i, hi⟩ := (lookup r).mpr ⟨frame, hd, hit⟩
@@ -270,58 +270,31 @@ theorem eval_xmssOracle (h : Hash) (l : Fin 4) (tree : BitVec 64) (lf : Nat)
         · simp only [if_neg present, evalWithAnswerFn_pure]
       · rw [dif_neg hk, dif_neg hk, evalWithAnswerFn_pure]
 
-def groupCtrOracle (req : Nat → Query) (accept : BitVec 256 → Bool) :
-    (fuel ctr : Nat) → OracleComp HashSpec (Option (Nat × BitVec 256))
-  | 0, _ => pure none
-  | fuel + 1, ctr => do
-    let ans ← queryH (req ctr)
-    if accept ans then pure (some (ctr, ans))
-    else groupCtrOracle req accept fuel (ctr + 1)
-
-theorem eval_groupCtrOracle (h : Hash) (req : Nat → Query) (accept : BitVec 256 → Bool)
-    (fuel ctr : Nat) :
-    evalWithAnswerFn h (groupCtrOracle req accept fuel ctr) =
-      (findCtrAux (fun c => accept (h (req c))) fuel ctr).map (fun c => (c, h (req c))) := by
-  induction fuel generalizing ctr with
-  | zero => rfl
-  | succ fuel ih =>
-    rw [groupCtrOracle, evalWithAnswerFn_bind, eval_queryH, findCtrAux]
-    split
-    · rfl
-    · exact ih (ctr + 1)
-
 def htLayerOracle (t : Nat) (l : Fin 4) (s : HtLayerSig l) (cur : Node) :
     OracleComp HashSpec (Option Node) := do
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
-  let some (_, ans) ← groupCtrOracle (fun c => reqWotsDigest l.val lf c tree cur)
-      (wotsAcceptAns l) 8 (8 * s.ctr.toNat) | return none
-  let lo := ans.extractLsb' 0 64
-  let hi := ans.extractLsb' 64 64
-  let ends ← gather (htL l) fun c =>
-    let st := extractDigit l lo hi c
-    chainOracle (chainRequest (w0WotsStep l.val lf c.val) tree) (s.wots c) st (htW l - 1 - st)
-  let leaf ← queryNodeHash (reqWotsCompress (htL l) (htL_le_22 l) l.val lf tree ends)
-  xmssOracle l tree lf leaf s.auth (htH l)
+  let d ← queryNodeHash (reqWotsDigest l.val lf s.ctr.toNat tree cur)
+  if !wotsAccept l d.1 d.2 then pure none
+  else
+    let ends ← gather (htL l) fun c =>
+      let st := extractDigit l d.1 d.2 c
+      chainOracle (chainRequest (w0WotsStep l.val lf c.val) tree) (s.wots c) st (htW l - 1 - st)
+    let leaf ← queryNodeHash (reqWotsCompress (htL l) (htL_le_22 l) l.val lf tree ends)
+    xmssOracle l tree lf leaf s.auth (htH l)
 
 theorem eval_htLayerOracle (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l) (cur : Node) :
     evalWithAnswerFn h (htLayerOracle t l s cur) = v3VerifyHtLayerF h t l s cur := by
   unfold htLayerOracle v3VerifyHtLayerF
-  rw [evalWithAnswerFn_bind, eval_groupCtrOracle]
-  cases hc : findCtrAux (fun c => wotsAcceptAns l
-      (h (reqWotsDigest l.val (htLeafIdx t l) c (htTreeAddr t l) cur))) 8 (8 * s.ctr.toNat) with
-  | none =>
-    simp [findGroupCtr, hc]
-  | some ctr =>
-    simp only [Option.map_some]
-    rw [show findGroupCtr (fun c => wotsAcceptAns l
-      (h (reqWotsDigest l.val (htLeafIdx t l) c (htTreeAddr t l) cur))) s.ctr.toNat = some ctr
-      from hc]
-    rw [evalWithAnswerFn_bind, eval_gather, evalWithAnswerFn_bind, eval_queryNodeHash,
+  rw [evalWithAnswerFn_bind, eval_queryNodeHash]
+  dsimp only [loNode]
+  split
+  · rfl
+  · rw [evalWithAnswerFn_bind, eval_gather, evalWithAnswerFn_bind, eval_queryNodeHash,
       eval_xmssOracle]
     let lf := htLeafIdx t l
     let tree := htTreeAddr t l
-    let answer := h (reqWotsDigest l.val lf ctr tree cur)
+    let answer := h (reqWotsDigest l.val lf s.ctr.toNat tree cur)
     let digit (c : Fin (htL l)) :=
       extractDigit l (answer.extractLsb' 0 64) (answer.extractLsb' 64 64) c
     have endpoints :
@@ -436,7 +409,7 @@ theorem eval_bgsRoundOracle5 (h : Hash) (tree : BitVec 64) (ow lf : Nat) (cw : F
 
 def bgsRoundsOracle (d : HMsgDecoded) (rounds : Fin 7 → BgsRound6Sig) (last : BgsRound5Sig) :
     Nat → OracleComp HashSpec Node129
-  | 0 => pure (0#64, 0#63, ⟨0, by decide⟩)
+  | 0 => pure (0#64, 0#64, 0#1)
   | k + 1 => do
     let child ← bgsRoundsOracle d rounds last k
     if hz : k = 0 then
@@ -489,7 +462,7 @@ theorem eval_bgsTopOracle (h : Hash) (tree : BitVec 64) (u : Nat) (uPath : Fin 4
 def bgsOracle (d : HMsgDecoded) (uPath : Fin 4 → Node) (rounds : Fin 7 → BgsRound6Sig) (last : BgsRound5Sig) :
     OracleComp HashSpec Node := do
   let r0 ← bgsRoundsOracle d rounds last 8
-  bgsTopOracle (bgsTree d) d.uIdx.val uPath (node129RootTo128 r0) 4
+  bgsTopOracle (bgsTree d) d.uIdx.val uPath (node129To128 r0) 4
 
 theorem eval_bgsOracle (h : Hash) (d : HMsgDecoded) (uPath : Fin 4 → Node)
     (rounds : Fin 7 → BgsRound6Sig) (last : BgsRound5Sig) :
@@ -525,9 +498,8 @@ def acceptRoot (pk : PublicKey) (r : Option Node) : Bool :=
   | some node => decide (node = unpackNode16 pk)
 
 def verifyOracle (msg : Message) (pk : PublicKey) (s : Sig) : OracleComp HashSpec Bool := do
-  if !s.validTrits then return false
-  let some (_, ans) ← groupCtrOracle (fun c => reqHMsg c s.rand msg) hmsgAccept 8 (8 * s.ctrFts.toNat)
-    | return false
+  let ans ← queryH (reqHMsg s.ctrFts.toNat s.rand msg)
+  if !hmsgAccept ans then return false
   let d := decodeHMsg ans
   let b ← bgsOracle d s.uPath s.bgs6 s.bgs7
   acceptRoot pk <$> htOracle d.treeIdx.val s [0, 1, 2, 3] b
@@ -563,17 +535,12 @@ private theorem htVerify_match (h : Hash) (t : Nat) (s : Sig) (p : PublicKey) (b
 theorem eval_verifyOracle (h : Hash) (msg : Message) (pk : PublicKey) (s : Sig) :
     evalWithAnswerFn h (verifyOracle msg pk s) = v3VerifyStructF h msg pk s := by
   unfold verifyOracle v3VerifyStructF
+  rw [evalWithAnswerFn_bind, eval_queryH]
   dsimp only
   split
   · rfl
-  · rw [evalWithAnswerFn_bind, eval_groupCtrOracle]
-    dsimp only [findGroupCtr]
-    cases hc : findCtrAux (fun c => hmsgAccept (h (reqHMsg c s.rand msg))) 8 (8 * s.ctrFts.toNat) with
-    | none => rfl
-    | some ctrFts =>
-      simp only [Option.map_some]
-      rw [evalWithAnswerFn_bind, eval_bgsOracle, evalWithAnswerFn_map, eval_htOracle, htVerify_match]
-      rfl
+  · rw [evalWithAnswerFn_bind, eval_bgsOracle, evalWithAnswerFn_map, eval_htOracle, htVerify_match]
+    rfl
 
 private theorem hashCalls_map {α β : Type} (h : Hash) (p : OracleComp HashSpec α) (f : α → β) :
     hashCalls h (f <$> p) = hashCalls h p := by
@@ -671,52 +638,32 @@ private theorem xmssHashes_actual (t : Fin HT_TOTAL_TREES) (l : Fin 4) :
     · rw [if_pos (test.mpr small), if_neg (fun hs => hs.2 small)]
     · rw [if_neg (fun present => small (test.mp present)), if_pos ⟨rfl, small⟩]
 
-theorem hashCalls_groupCtrOracle (h : Hash) (req : Nat → Query) (accept : BitVec 256 → Bool)
-    (fuel ctr : Nat) :
-    hashCalls h (groupCtrOracle req accept fuel ctr) =
-      findCtrSteps (fun c => accept (h (req c))) fuel ctr := by
-  induction fuel generalizing ctr with
-  | zero => rfl
-  | succ fuel ih =>
-    rw [groupCtrOracle, hashCalls_bind, hashCalls_queryH, eval_queryH, findCtrSteps]
-    split
-    · rw [hashCalls_pure, Nat.add_zero]
-    · rw [ih (ctr + 1)]
-
 private def layerCost (t : Nat) (l : Fin 4) : Nat :=
-  htL l * (htW l - 1) - htTargetSum l + 1 +
+  htL l * (htW l - 1) - htTargetSum l + 2 +
     if l = 3 ∧ ¬htLeafIdx t l < 256 then 8 else htH l
 
 theorem hashCalls_htLayerOracle_of_some (h : Hash) (t : Fin HT_TOTAL_TREES) (l : Fin 4)
     (s : HtLayerSig l) (child root : Node)
     (ok : v3VerifyHtLayerF h t.val l s child = some root) :
-    hashCalls h (htLayerOracle t.val l s child) =
-      findCtrSteps (fun c => wotsAcceptAns l
-        (h (reqWotsDigest l.val (htLeafIdx t.val l) c (htTreeAddr t.val l) child)))
-        8 (8 * s.ctr.toNat) + layerCost t.val l := by
+    hashCalls h (htLayerOracle t.val l s child) = layerCost t.val l := by
   rw [← eval_htLayerOracle] at ok
   unfold htLayerOracle at ok ⊢
-  rw [evalWithAnswerFn_bind, eval_groupCtrOracle] at ok
-  rw [hashCalls_bind, hashCalls_groupCtrOracle, eval_groupCtrOracle]
-  cases hc : findCtrAux (fun c => wotsAcceptAns l
-      (h (reqWotsDigest l.val (htLeafIdx t.val l) c (htTreeAddr t.val l) child))) 8 (8 * s.ctr.toNat) with
-  | none =>
-    rw [hc] at ok
-    cases ok
-  | some ctr =>
-    have spec := findCtrAux_some _ _ _ _ hc
-    have ha : wotsAcceptAns l
-        (h (reqWotsDigest l.val (htLeafIdx t.val l) ctr (htTreeAddr t.val l) child)) = true :=
-      spec.2.2.1
-    rw [hc] at ok
-    simp only [Option.map_some] at ok ⊢
+  rw [evalWithAnswerFn_bind, eval_queryNodeHash] at ok
+  rw [hashCalls_bind, hashCalls_node, eval_queryNodeHash]
+  let d := loNode (h (reqWotsDigest l.val (htLeafIdx t.val l) s.ctr.toNat (htTreeAddr t.val l) child))
+  by_cases ha : wotsAccept l d.1 d.2 = true
+  · have no : ¬(!wotsAccept l d.1 d.2) = true := by simp [ha]
+    rw [if_neg no] at ok ⊢
     rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, eval_xmssOracle] at ok
     rw [hashCalls_bind, hashCalls_gather, hashCalls_bind, hashCalls_node,
       hashCalls_xmss_of_some _ _ _ _ _ _ _ le_rfl _ ok, xmssHashes_actual]
-    simp only [wotsAcceptAns, wotsAccept, wotsAccept4Pair, Bool.and_eq_true, decide_eq_true_eq] at ha
+    simp only [wotsAccept, Bool.and_eq_true, decide_eq_true_eq] at ha
     simp only [hashCalls_chain, layerCost]
-    rw [verify_steps_sum _ _ _ ha.1.2]
+    rw [verify_steps_sum _ _ _ ha.2]
     omega
+  · have no : (!wotsAccept l d.1 d.2) = true := by simpa using ha
+    rw [if_pos no] at ok
+    cases ok
 
 private def edgeCost6 (e : Fin 7 → Nat) : (k : Nat) → Nat
   | 0 => 0
@@ -819,105 +766,56 @@ theorem hashCalls_bgsOracle (h : Hash) (d : HMsgDecoded) (uPath : Fin 4 → Node
     hashCalls_bgsTop _ _ _ _ _ _ le_rfl]
   decide
 
-private def htLayerSteps (h : Hash) (t : Nat) (s : Sig) (l : Fin 4) (cur : Node) : Nat :=
-  findCtrSteps (fun c => wotsAcceptAns l
-    (h (reqWotsDigest l.val (htLeafIdx t l) c (htTreeAddr t l) cur))) 8 (8 * (s.ht l).ctr.toNat)
-
 private theorem hashCalls_htOracle_of_some (h : Hash) (t : Fin HT_TOTAL_TREES) (s : Sig)
-    (rb r0 r1 r2 root : Node)
-    (h0 : v3VerifyHtLayerF h t.val 0 (s.ht 0) rb = some r0)
-    (h1 : v3VerifyHtLayerF h t.val 1 (s.ht 1) r0 = some r1)
-    (h2 : v3VerifyHtLayerF h t.val 2 (s.ht 2) r1 = some r2)
-    (h3 : v3VerifyHtLayerF h t.val 3 (s.ht 3) r2 = some root) :
-    hashCalls h (htOracle t.val s [0, 1, 2, 3] rb) =
-      (htLayerSteps h t.val s 0 rb + layerCost t.val 0) +
-      (htLayerSteps h t.val s 1 r0 + layerCost t.val 1) +
-      (htLayerSteps h t.val s 2 r1 + layerCost t.val 2) +
-      (htLayerSteps h t.val s 3 r2 + layerCost t.val 3) := by
-  have step (l : Fin 4) (ls : List (Fin 4)) (cur nxt : Node)
-      (hl : v3VerifyHtLayerF h t.val l (s.ht l) cur = some nxt) :
-      hashCalls h (htOracle t.val s (l :: ls) cur) =
-        htLayerSteps h t.val s l cur + layerCost t.val l + hashCalls h (htOracle t.val s ls nxt) := by
-    rw [htOracle, hashCalls_bind, eval_htLayerOracle, hl]
-    dsimp only
-    rw [hashCalls_htLayerOracle_of_some h t l (s.ht l) cur nxt hl]
-    rfl
-  rw [step 0 [1, 2, 3] rb r0 h0, step 1 [2, 3] r0 r1 h1,
-    step 2 [3] r1 r2 h2, step 3 [] r2 root h3]
-  have hnil : hashCalls h (htOracle t.val s [] root) = 0 := rfl
-  rw [hnil]
-  ac_rfl
+    (layers : List (Fin 4)) (x root : Node) (ok : htVerify h t.val s layers x = some root) :
+    hashCalls h (htOracle t.val s layers x) = (layers.map (layerCost t.val)).sum := by
+  induction layers generalizing x with
+  | nil => rfl
+  | cons l ls ih =>
+    rw [htOracle, hashCalls_bind, eval_htLayerOracle]
+    cases hs : v3VerifyHtLayerF h t.val l (s.ht l) x with
+    | none =>
+      rw [htVerify, hs] at ok
+      cases ok
+    | some r =>
+      rw [htVerify, hs] at ok
+      rw [hashCalls_htLayerOracle_of_some h t l (s.ht l) x r hs]
+      exact congrArg (layerCost t.val l + ·) (ih r ok)
 
 theorem hashCalls_verifyOracle_of_accept (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (ok : v3VerifyStructF h msg (v3KeygenF h sk) s = true) :
     hashCalls h (verifyOracle msg (v3KeygenF h sk) s) = verifyCallsF h msg s := by
-  unfold v3VerifyStructF at ok
-  dsimp only at ok
-  cases hvt : s.validTrits with
-  | false =>
-    simp [hvt] at ok
-  | true =>
-    simp only [hvt, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at ok
-    cases hfts : findGroupCtr (fun c => hmsgAccept (h (reqHMsg c s.rand msg))) s.ctrFts.toNat with
-    | none =>
-      simp [hfts] at ok
-    | some ctrFts =>
-      rw [hfts] at ok
-      dsimp only at ok
-      let d := decodeHMsg (h (reqHMsg ctrFts s.rand msg))
-      let rb := bgsVerifyF h d s.uPath s.bgs6 s.bgs7
-      let root := unpackNode16 (v3KeygenF h sk)
-      let t := d.treeIdx
-      change (match v3VerifyHtLayerF h t.val 0 (s.ht 0) rb with
-        | none => false
-        | some a =>
-          match v3VerifyHtLayerF h t.val 1 (s.ht 1) a with
-          | none => false
-          | some b =>
-            match v3VerifyHtLayerF h t.val 2 (s.ht 2) b with
-            | none => false
-            | some c =>
-              match v3VerifyHtLayerF h t.val 3 (s.ht 3) c with
-              | none => false
-              | some e => decide (e = root)) = true at ok
-      split at ok
-      · cases ok
-      next r0 h0 =>
-        split at ok
-        · cases ok
-        next r1 h1 =>
-          split at ok
-          · cases ok
-          next r2 h2 =>
-            split at ok
-            · cases ok
-            next r3 h3 =>
-              have eqRoot : r3 = root := of_decide_eq_true ok
-              subst r3
-              unfold verifyOracle verifyCallsF
-              simp only [hvt, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-              rw [hashCalls_bind, hashCalls_groupCtrOracle, eval_groupCtrOracle]
-              have hfts' : findCtrAux (fun c => hmsgAccept (h (reqHMsg c s.rand msg))) 8
-                  (8 * s.ctrFts.toNat) = some ctrFts := hfts
-              rw [hfts', Option.map_some]
-              dsimp only
-              rw [hfts, hashCalls_bind, hashCalls_bgsOracle, eval_bgsOracle, hashCalls_map]
-              rw [show decodeHMsg (h (reqHMsg ctrFts s.rand msg)) = d from rfl]
-              rw [hashCalls_htOracle_of_some h t s rb r0 r1 r2 root h0 h1 h2 h3]
-              dsimp only
-              erw [h0]; dsimp only
-              erw [h1]; dsimp only
-              erw [h2]; dsimp only
-              erw [h3]; dsimp only
-              dsimp only [htLayerSteps]
-              have f0 (p : 0 < 4) : (⟨0, p⟩ : Fin 4) = 0 := rfl
-              have f1 (p : 1 < 4) : (⟨1, p⟩ : Fin 4) = 1 := rfl
-              have f2 (p : 2 < 4) : (⟨2, p⟩ : Fin 4) = 2 := rfl
-              have f3 (p : 3 < 4) : (⟨3, p⟩ : Fin 4) = 3 := rfl
-              simp only [f0, f1, f2, f3]
-              dsimp only [t, d, rb]
-              by_cases small : htLeafIdx (decodeHMsg (h (reqHMsg ctrFts s.rand msg))).treeIdx.val 3 < 256 <;>
-                simp [layerCost, small, htL, htLLo, htLHi, htW, htTargetSum, htH] <;> ring
+  obtain ⟨accept, r0, r1, r2, path⟩ := verification_path h sk msg s ok
+  let d := decipher h msg s
+  let rb := bgsVerifyF h d s.uPath s.bgs6 s.bgs7
+  let root := unpackNode16 (v3KeygenF h sk)
+  let t := d.treeIdx
+  obtain ⟨h0, h1, h2, h3⟩ := path
+  change v3VerifyHtLayerF h t.val 0 (s.ht 0) rb = some r0 at h0
+  change v3VerifyHtLayerF h t.val 1 (s.ht 1) r0 = some r1 at h1
+  change v3VerifyHtLayerF h t.val 2 (s.ht 2) r1 = some r2 at h2
+  change v3VerifyHtLayerF h t.val 3 (s.ht 3) r2 = some root at h3
+  have layers : htVerify h t.val s [0, 1, 2, 3] rb = some root := by
+    simp only [htVerify, h0, h1, h2, h3, Option.bind]
+  have no : ¬(!hmsgAccept (h (reqHMsg s.ctrFts.toNat s.rand msg))) = true := by simp [accept]
+  unfold verifyOracle verifyCallsF
+  rw [hashCalls_bind, hashCalls_queryH, eval_queryH]
+  dsimp only
+  rw [if_neg no, if_neg no, hashCalls_bind, hashCalls_bgsOracle, eval_bgsOracle, hashCalls_map]
+  rw [show decodeHMsg (h (reqHMsg s.ctrFts.toNat s.rand msg)) = d from rfl]
+  rw [hashCalls_htOracle_of_some h t s _ rb root layers]
+  change _ = 491 + (match v3VerifyHtLayerF h t.val 0 (s.ht 0) rb with
+    | none => 1
+    | some a => 485 + match v3VerifyHtLayerF h t.val 1 (s.ht 1) a with
+      | none => 1
+      | some b => 424 + match v3VerifyHtLayerF h t.val 2 (s.ht 2) b with
+        | none => 1
+        | some c => 565 + match v3VerifyHtLayerF h t.val 3 (s.ht 3) c with
+          | none => 1
+          | some _ => if htLeafIdx t.val 3 < 256 then 421 else 420)
+  simp only [h0, h1, h2, h3]
+  by_cases small : htLeafIdx t.val 3 < 256 <;> simp [layerCost, small, htL, htLLo,
+    htLHi, htW, htTargetSum, htH]
 
 section ResidualMonitor
 

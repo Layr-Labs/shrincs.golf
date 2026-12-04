@@ -16,14 +16,14 @@ theorem density_mono {a b : List HMsgDecoded} (sub : a ⊆ b) :
   probEvent_mono (fun _ _ h => ⟨h.1, bgsCovered_mono sub h.2⟩)
 
 noncomputable def coverageRate (q : Query) : ENNReal :=
-  if tagOf q = 3 then BlindCore.coverageRisk else 0
+  if tagOf q = 3 then BlindCore.risk else 0
 
 /-- Under a fixed independent sampling schedule, the occupancy bound is the
     mean conditional density of the whole signing tape. -/
 theorem mean_density (n : Nat) (hn : n ≤ LIFETIME) :
-    expectedValue (List.ofFn <$> ($ᵗ (Fin n → HMsgDecoded))) density ≤ BlindCore.coverageRisk := by
+    expectedValue (List.ofFn <$> ($ᵗ (Fin n → HMsgDecoded))) density ≤ BlindCore.risk := by
   have ht := prob_hmsgAccept_and_bgsCovered_list_le n hn
-  rw [← BlindCore.coverageRisk_eq, probEvent_bind_eq_expectedValue] at ht
+  rw [probEvent_bind_eq_expectedValue] at ht
   apply le_trans _ ht
   apply expectedValue_mono
   intro history
@@ -68,7 +68,7 @@ theorem coverage_fixed_query (n : Nat) (hn : n ≤ LIFETIME) (q : Query) :
         let ans ← $ᵗ BitVec 256
         pure (history, ans)] ≤ coverageRate q := by
   by_cases h : tagOf q = 3
-  · simpa only [coverageRate, h, if_true, true_and, BlindCore.coverageRisk_eq] using
+  · simpa only [coverageRate, h, if_true, true_and, BlindCore.risk] using
       prob_hmsgAccept_and_bgsCovered_list_le n hn
   · simp [coverageRate, h]
 

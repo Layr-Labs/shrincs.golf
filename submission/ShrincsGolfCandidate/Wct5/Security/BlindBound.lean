@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Wct5.Security.BlindGame
 # Final Probability Bound for the Online Blind Simulator (`BlindBound.lean`)
 
 Proves the online potential bound on `runBlindGame` and exports the top-level ideal
-strong-unforgeability theorem for `WCT5-H41`:
+strong-unforgeability theorem for `WCT5-H43`:
   `ideal_secure : IdealSecure (sizes := wct5Sizes) idealProgram`.
 
 Proof architecture:
@@ -1089,7 +1089,7 @@ private theorem disclosed_of_updateSw5 {sd : List GoodDigest}
     (hagree : ∀ l : Fin 5, ∀ p, sw (wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩) = some p → p = (ctrs l, cws l))
     {u : Label} (hu : Disclosed sd sw u ∨ u ∈ sigDisclosedLabels gd cws) :
     Disclosed (gd :: sd) (updateSw5 sw ⟨gd.1.toNat, gd.1.isLt⟩ ctrs cws) u := by
-  let pos : Fin (2 ^ 40) := ⟨gd.1.toNat, gd.1.isLt⟩
+  let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
   have hswIsSome : ∀ w, (sw w).isSome = true ∨ w = wotsLeafOfPos w.l pos →
       (updateSw5 sw pos ctrs cws w).isSome = true := by
     intro w hw
@@ -1173,7 +1173,7 @@ private theorem signedConsistent_updateSw5 {sd : List GoodDigest}
     (gd : GoodDigest) (ctrs : Fin 5 → Nat) (cws : Fin 5 → WotsDigits)
     (hvalid : ∀ l : Fin 5, wotsSum (cws l) = HT_V) :
     SignedConsistent (gd :: sd) (updateSw5 sw ⟨gd.1.toNat, gd.1.isLt⟩ ctrs cws) := by
-  let pos : Fin (2 ^ 40) := ⟨gd.1.toNat, gd.1.isLt⟩
+  let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
   refine ⟨?_, ?_, ?_⟩
   · intro gd' hgd' l
     unfold updateSw5
@@ -1220,7 +1220,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {tape : List GoodDigest
   | some pair =>
     rcases pair with ⟨ctrFts, gd⟩
     have hgdTape : gd ∈ tape := hraw ctrFts gd hfs
-    let pos : Fin (2 ^ 40) := ⟨gd.1.toNat, gd.1.isLt⟩
+    let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
     constructor
     · intro p hp
       simp only [mem_support_bind_iff] at hp
@@ -2256,7 +2256,7 @@ theorem blind_bound {mFts mWots : Nat} (adv : Adversary wct5Sizes) (Q : Nat) :
     _ = (Q : ENNReal) / 2 ^ SECURITY_BITS := by
         rw [four_mul_inv_pow129_eq_inv_securityBits, div_eq_mul_inv]
 
-/-- **Main Ideal Strong-Unforgeability Theorem for WCT5-H41**:
+/-- **Main Ideal Strong-Unforgeability Theorem for WCT5-H43**:
     Any adaptive adversary making at most `Q ≥ 1` total hash calls (honest signing/verification
     calls included) succeeds in forging with probability at most `Q / 2 ^ 127`. -/
 theorem ideal_secure : IdealSecure (sizes := wct5Sizes) idealProgram := by

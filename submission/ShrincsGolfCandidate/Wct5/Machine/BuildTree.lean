@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.Wct5.Machine.Helpers
 import ShrincsGolfCandidate.Wct5.Security.FiniteTable
 
 /-!
-# WCT5-H41 `build_tree` Shared Subroutine and Complete `keygen` Verification
+# WCT5-H43 `build_tree` Shared Subroutine and Complete `keygen` Verification
 
 Proves:
 1. `buildTree_spec`: the shared `build_tree` RV64IM subroutine (identical in `keygenImage` at
@@ -508,9 +508,9 @@ theorem MemAlignedEqOutside.of_writeSigNode {idx : Nat} (hidx : idx < TOTAL_NODE
       (a.toNat < LAYOUT_SIG + OFF_NODES + 16 * idx ∨ LAYOUT_SIG + OFF_NODES + 16 * idx + 16 ≤ a.toNat) →
       a ≠ BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + idx / 8) →
       t.getByte a = s.getByte a) :
-    MemAlignedEqOutside [(0x0060, 0x0E40)] s t := by
+    MemAlignedEqOutside [(0x0060, 0x0E20)] s t := by
   intro a hal ha
-  have h1 := ha (0x0060, 0x0E40) (by simp)
+  have h1 := ha (0x0060, 0x0E20) (by simp)
   have ha_lt := a.isLt
   apply getMem_eq_of_getByte_8 a hal
   intro j hj
@@ -598,7 +598,7 @@ theorem SigRegionPreserved.preserves_getWord32_ctrFts {lo hi : Nat} {s t : Machi
   have hb : b < 4 := by omega
   have hr : r < 8 := Nat.mod_lt _ (by decide)
   have hbase_al : (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS - 4)).toNat % 8 = 0 := by decide
-  have hbase_toNat : (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS - 4)).toNat = 0xe38 := by decide
+  have hbase_toNat : (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS - 4)).toNat = 0xe18 := by decide
   have h1 := getByte_aligned_eq t (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS - 4)) hbase_al 0 (4 + b) (by omega)
     (by rw [hbase_toNat]; omega)
   have h2 := getByte_aligned_eq s (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS - 4)) hbase_al 0 (4 + b) (by omega)
@@ -608,7 +608,7 @@ theorem SigRegionPreserved.preserves_getWord32_ctrFts {lo hi : Nat} {s t : Machi
     exact hp.1 _
       (by rw [bv_ofNat_toNat_of_lt (by simp [LAYOUT_SIG, OFF_CTR_FTS]; omega)]; simp [LAYOUT_SIG, OFF_CTR_FTS]; omega)
       (by right; rw [bv_ofNat_toNat_of_lt (by simp [LAYOUT_SIG, OFF_CTR_FTS]; omega)]
-          simp [LAYOUT_SIG, OFF_NODES, OFF_CTR_FTS, TOTAL_NODES] at * <;> omega)
+          simp [LAYOUT_SIG, OFF_NODES, OFF_CTR_FTS, TOTAL_NODES] at *; omega)
       (by right; rw [bv_ofNat_toNat_of_lt (by simp [LAYOUT_SIG, OFF_CTR_FTS]; omega)]
           simp [LAYOUT_SIG, OFF_HI, HI_BYTES, OFF_CTR_FTS])
   have ha_eq : (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS - 4)).toNat + (8 * 0 + (4 + b)) =
@@ -617,9 +617,9 @@ theorem SigRegionPreserved.preserves_getWord32_ctrFts {lo hi : Nat} {s t : Machi
   rw [ha_eq] at h1 h2
   have hbit := congrArg (fun x : BitVec 8 => x.getLsbD r) (h1.symm.trans (hbyte.trans h2))
   simp only [extractByte_getLsbD, hr, decide_true, Bool.true_and,
-    show BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS - 4) + BitVec.ofNat 64 (8 * 0) = 0xe38#64 by decide] at hbit
+    show BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS - 4) + BitVec.ofNat 64 (8 * 0) = 0xe18#64 by decide] at hbit
   unfold MachineState.getWord32
-  rw [show alignToDword (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS)) = 0xe38#64 by decide,
+  rw [show alignToDword (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS)) = 0xe18#64 by decide,
       show byteOffset (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS)) / 4 = 1 by decide,
       extractWord32_getLsbD, extractWord32_getLsbD]
   simp only [hi32, decide_true, Bool.true_and]
@@ -1232,7 +1232,7 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word}
               ∃ mid, res.2 = some mid ∧
               SigNodeAt t (sigBase + ci) mid ∧
               SigRegionPreserved (sigBase + ci) (sigBase + ci + 1) s t ∧
-              MemAlignedEqOutside ((0x0060, 0x0E40) :: runChainMem) s t) ∧
+              MemAlignedEqOutside ((0x0060, 0x0E20) :: runChainMem) s t) ∧
         RegsPreserved (.x1 :: runChainClob) s t ∧
         cost.cycles ≤ 70 + 147 * (if isWct then WCT_WC - 1 else HT_W - 1)) := by
   set maxStep := if isWct then WCT_WC - 1 else HT_W - 1
@@ -1406,7 +1406,7 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word}
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
         SigNodeAt t (sigBase + ci) mid ∧
         SigRegionPreserved (sigBase + ci) (sigBase + ci + 1) s t ∧
-        MemAlignedEqOutside ((0x0060, 0x0E40) :: runChainMem) s t ∧
+        MemAlignedEqOutside ((0x0060, 0x0E20) :: runChainMem) s t ∧
         RegsPreserved (.x1 :: runChainClob) s t ∧
         c₂.cycles ≤ 46 + 147 * vf ci)
       hPart1 (fun u1 mid c₁ ⟨c1', ⟨hu1_pc, hu1_14, hu1_15, hu1_16, hregsRC1, hmemRC1, _⟩, _, _⟩ _ => by
@@ -1472,13 +1472,13 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word}
                simp [LAYOUT_SIG, OFF_HI, TOTAL_NODES] at *; omega))]
             exact hhi_zero (sigBase + ci) le_rfl (by omega)
           rw [hz_u3, Bool.false_or]
-        have hmem_u4 : MemAlignedEqOutside ((0x0060, 0x0E40) :: runChainMem) s u4 := by
-          have hm1 : MemAlignedEqOutside ((0x0060, 0x0E40) :: runChainMem) s u3 :=
+        have hmem_u4 : MemAlignedEqOutside ((0x0060, 0x0E20) :: runChainMem) s u4 := by
+          have hm1 : MemAlignedEqOutside ((0x0060, 0x0E20) :: runChainMem) s u3 :=
             (MemAlignedEqOutside.of_memEqOutside hmem_u1).mono_ranges
               (fun r hr a ha => ha r (by simp [hr])) |>.trans (MemAlignedEqOutside.of_all hmem_u3)
-          have hm2 : MemAlignedEqOutside ((0x0060, 0x0E40) :: runChainMem) u3 u4 :=
+          have hm2 : MemAlignedEqOutside ((0x0060, 0x0E20) :: runChainMem) u3 u4 :=
             (MemAlignedEqOutside.of_writeSigNode hsig_lt hu4_out).mono_ranges
-              (fun r hr a ha => by simp at hr; subst hr; exact ha (0x0060, 0x0E40) (by simp))
+              (fun r hr a ha => by simp at hr; subst hr; exact ha (0x0060, 0x0E20) (by simp))
           exact hm1.trans hm2
         -- idx 86..88 (SplitPost1) + idx 89 (lbu a3) + idx 90..92 (maxStep) + idx 93..95 (SplitPost3) + idx 96 (call run_chain)
         have hsubP1 : CodeAt image (base + BitVec.ofNat 64 (4 * 86)) btBlkSplitPost1 := CodeAt.sub_off lay.hSeg1 2 3 (by decide)
@@ -1638,7 +1638,7 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word}
             (by intro r hr; simp [runChainMem] at hr; rcases hr with rfl | rfl <;> omega)
         have hsig_rc2 : SigRegionPreserved (sigBase + ci) (sigBase + ci + 1) u4 (btSymSplitDone.res.st.toState v pcD) :=
           hsig_rc2_empty.mono (fun _ h1 h2 => by omega)
-        have hmem_rc2 : MemAlignedEqOutside ((0x0060, 0x0E40) :: runChainMem) u4 (btSymSplitDone.res.st.toState v pcD) :=
+        have hmem_rc2 : MemAlignedEqOutside ((0x0060, 0x0E20) :: runChainMem) u4 (btSymSplitDone.res.st.toState v pcD) :=
           (MemAlignedEqOutside.of_all hmem_u9).trans
             ((MemAlignedEqOutside.of_memEqOutside hmemRC2).mono_ranges (fun r hr a ha => ha r (by simp [hr])))
             |>.trans (MemAlignedEqOutside.of_all hmemD)
@@ -1772,7 +1772,7 @@ def AuthHolds (s : MachineState) (sigBase L : Nat) (xs : List Node) : Prop :=
 
 /-- Memory ranges touched by one chain step (excludes `ODD_SEED`, `TSTACK`, `DIGITS`, stack). -/
 private def btChainStepMem : List (Nat × Nat) :=
-  [(0x0060, 0x0E40), (0x1000, 0x1040), (0x1200, 0x1220), (0x1A00, 0x1B40)]
+  [(0x0060, 0x0E20), (0x1000, 0x1040), (0x1200, 0x1220), (0x1A00, 0x1B40)]
 
 private def btChainStepMemNoSig : List (Nat × Nat) :=
   [(0x1000, 0x1040), (0x1200, 0x1220), (0x1A00, 0x1B40)]
@@ -1991,7 +1991,7 @@ private theorem btChainStep_spec {image : Image} {base rcBase wsnBase : Word}
 
 /-- Memory ranges touched by `goPairs` when saving signature nodes (`TSTACK`, `DIGITS`, stack untouched!). -/
 private def btGoPairsMem : List (Nat × Nat) :=
-  [(0x0060, 0x0E40), (0x1000, 0x1040), (0x1200, 0x1220), (0x1A00, 0x1C10)]
+  [(0x0060, 0x0E20), (0x1000, 0x1040), (0x1200, 0x1220), (0x1A00, 0x1C10)]
 
 private def btGoPairsMemNoSig : List (Nat × Nat) :=
   [(0x1000, 0x1040), (0x1200, 0x1220), (0x1A00, 0x1C10)]
@@ -2236,7 +2236,7 @@ private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word}
                     have hma_su1 : MemAlignedEqOutside btGoPairsMem s u1 :=
                       hma0.trans (hma1.mono_ranges (fun r hr a ha => by
                         simp [btChainStepMem] at hr; rcases hr with rfl | rfl | rfl | rfl
-                        · exact ha (0x0060, 0x0E40) (by simp [btGoPairsMem])
+                        · exact ha (0x0060, 0x0E20) (by simp [btGoPairsMem])
                         · exact ha (0x1000, 0x1040) (by simp [btGoPairsMem])
                         · exact ha (0x1200, 0x1220) (by simp [btGoPairsMem])
                         · have := ha (0x1A00, 0x1C10) (by simp [btGoPairsMem]); omega))
@@ -2299,14 +2299,14 @@ private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word}
                 have hma1' : MemAlignedEqOutside btGoPairsMem u0 u1 :=
                   hma1.mono_ranges (fun r hr a ha => by
                     simp [btChainStepMem] at hr; rcases hr with rfl | rfl | rfl | rfl
-                    · exact ha (0x0060, 0x0E40) (by simp [btGoPairsMem])
+                    · exact ha (0x0060, 0x0E20) (by simp [btGoPairsMem])
                     · exact ha (0x1000, 0x1040) (by simp [btGoPairsMem])
                     · exact ha (0x1200, 0x1220) (by simp [btGoPairsMem])
                     · have := ha (0x1A00, 0x1C10) (by simp [btGoPairsMem]); omega)
                 have hma3' : MemAlignedEqOutside btGoPairsMem u2 t :=
                   hma3.mono_ranges (fun r hr a ha => by
                     simp [btChainStepMem] at hr; rcases hr with rfl | rfl | rfl | rfl
-                    · exact ha (0x0060, 0x0E40) (by simp [btGoPairsMem])
+                    · exact ha (0x0060, 0x0E20) (by simp [btGoPairsMem])
                     · exact ha (0x1000, 0x1040) (by simp [btGoPairsMem])
                     · exact ha (0x1200, 0x1220) (by simp [btGoPairsMem])
                     · have := ha (0x1A00, 0x1C10) (by simp [btGoPairsMem]); omega)
@@ -2341,7 +2341,7 @@ private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word}
               have hma1' : MemAlignedEqOutside btGoPairsMem u0 t' :=
                 hma1.mono_ranges (fun r hr a ha => by
                   simp [btChainStepMem] at hr; rcases hr with rfl | rfl | rfl | rfl
-                  · exact ha (0x0060, 0x0E40) (by simp [btGoPairsMem])
+                  · exact ha (0x0060, 0x0E20) (by simp [btGoPairsMem])
                   · exact ha (0x1000, 0x1040) (by simp [btGoPairsMem])
                   · exact ha (0x1200, 0x1220) (by simp [btGoPairsMem])
                   · have := ha (0x1A00, 0x1C10) (by simp [btGoPairsMem]); omega)
@@ -3088,7 +3088,7 @@ private theorem btLeaf_spec {image : Image} {base rcBase wsnBase : Word}
               res.2.length = (if isWct then WCT_LC else HT_L) ∧
               SavedHolds t sigBase res.2 ∧
               SigRegionPreserved sigBase (sigBase + (if isWct then WCT_LC else HT_L)) s t ∧
-              MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem 0) s t) ∧
+              MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem 0) s t) ∧
         RegsPreserved btLeafClob s t ∧
         cost.cycles ≤ leafMaxCycles isWct) := by
   set L := if isWct then WCT_LC else HT_L
@@ -3182,7 +3182,7 @@ private theorem btLeaf_spec {image : Image} {base rcBase wsnBase : Word}
             res.2.length = L ∧
             SavedHolds t sigBase res.2 ∧
             SigRegionPreserved sigBase (sigBase + L) s t ∧
-            MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem 0) s t) ∧
+            MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem 0) s t) ∧
       RegsPreserved btLeafClob s t ∧
       c₂.cycles ≤ (if isWct then 370 else 1100))
     hStep12 (fun u p _ ⟨_, ⟨hupc, hplen1, hu25, hebuf_u, husv, hregs_gp, _⟩, _, _⟩ _ => by
@@ -3231,15 +3231,15 @@ private theorem btLeaf_spec {image : Image} {base rcBase wsnBase : Word}
           (SigRegionPreserved.of_memEqOutside (ranges := []) (fun a _ => hmem1 a) (by intro r hr; cases hr)).trans hsr_gp
         have hsr_ut : SigRegionPreserved sigBase (sigBase + L) u t :=
           hsig_lh_empty.mono (fun _ h1 h2 => by omega)
-        have hma_su : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem 0) s u :=
+        have hma_su : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem 0) s u :=
           (MemAlignedEqOutside.of_all hmem1).trans
             (hma_gp.mono_ranges (fun r hr a ha => by
               simp [btGoPairsMem] at hr; rcases hr with rfl | rfl | rfl | rfl
-              · exact ha (0x0060, 0x0E40) (by simp [btInnerMem])
+              · exact ha (0x0060, 0x0E20) (by simp [btInnerMem])
               · have := ha (0x1000, 0x1180) (by simp [btInnerMem]); omega
               · exact ha (0x1200, 0x1220) (by simp [btInnerMem])
               · exact ha (0x1A00, 0x1C10) (by simp [btInnerMem])))
-        have hma_ut : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem 0) u t :=
+        have hma_ut : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem 0) u t :=
           (MemAlignedEqOutside.of_memEqOutside hmem_lh).mono_ranges (fun r hr a ha => by
             simp at hr; rcases hr with rfl | rfl
             · exact ha (0x1000, 0x1180) (by simp [btInnerMem])
@@ -3340,7 +3340,7 @@ private theorem btClimbAuth_spec {image : Image} {base rcBase wsnBase : Word}
             if lvl < height ∧ nodeIdx = (tl / 2 ^ lvl) ^^^ 1 then
               SigNodeAt t (sigBase + L + lvl) cur ∧
               SigRegionPreserved (sigBase + L + lvl) (sigBase + L + lvl + 1) s t ∧
-              MemAlignedEqOutside [(0x0060, 0x0E40)] s t
+              MemAlignedEqOutside [(0x0060, 0x0E20)] s t
             else
               ∀ a, t.getMem a = s.getMem a) := by
   have hsubA0 : CodeAt image (base + BitVec.ofNat 64 (4 * 155)) btBlkClimbAuth0 :=
@@ -3959,12 +3959,12 @@ private theorem btInnerMem_mono {h₁ h₂ : Nat} (hle : h₁ ≤ h₂) {s t : M
     · exact ha (0x1A00, 0x1C10) (by simp [btInnerMem]))
 
 private theorem btInnerMemSig_mono {h₁ h₂ : Nat} (hle : h₁ ≤ h₂) {s t : MachineState}
-    (hm : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem h₁) s t) :
-    MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem h₂) s t :=
+    (hm : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem h₁) s t) :
+    MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem h₂) s t :=
   hm.mono_ranges (fun r hr a ha => by
     simp [btInnerMem] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
-    · exact ha (0x0060, 0x0E40) (by simp [btInnerMem])
+    · exact ha (0x0060, 0x0E20) (by simp [btInnerMem])
     · exact ha (0x1000, 0x1180) (by simp [btInnerMem])
     · exact ha (0x1200, 0x1220) (by simp [btInnerMem])
     · have := ha (0x1800, 0x1800 + 32 * h₂) (by simp [btInnerMem]); omega
@@ -3972,7 +3972,7 @@ private theorem btInnerMemSig_mono {h₁ h₂ : Nat} (hle : h₁ ≤ h₂) {s t 
 
 private theorem btInnerMem_to_sig {h : Nat} {s t : MachineState}
     (hm : MemAlignedEqOutside (btInnerMem h) s t) :
-    MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem h) s t :=
+    MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem h) s t :=
   hm.mono_ranges (fun r hr a ha => ha r (by simp [hr]))
 
 private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word}
@@ -4026,7 +4026,7 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word}
                   res.2.2.length = (if isWct then WCT_LC else HT_L) ∧
                   SavedHolds t sigBase res.2.2 ∧
                   SigRegionPreserved sigBase (sigBase + (if isWct then WCT_LC else HT_L) + h) s t ∧
-                  MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem h) s t
+                  MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem h) s t
                 else
                   res.2.1 = [] ∧ res.2.2 = [] ∧
                   SigRegionPreserved sigBase sigBase s t ∧
@@ -4168,7 +4168,7 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word}
                 res.2.2.length = L ∧
                 SavedHolds t sigBase res.2.2 ∧
                 SigRegionPreserved sigBase (sigBase + L + (h' + 1)) s t ∧
-                MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem (h' + 1)) s t
+                MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem (h' + 1)) s t
               else
                 res.2.1 = [] ∧ res.2.2 = [] ∧
                 SigRegionPreserved sigBase sigBase s t ∧
@@ -4226,21 +4226,21 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word}
           (MemAlignedEqOutside.of_memEqOutside hmemP).mono_ranges (fun r hr a ha => by
             simp at hr; subst hr
             have := ha (0x1800, 0x1800 + 32 * (h' + 1)) (by simp [btInnerMem]); omega)
-        -- Helper: s -> u3 memory preservation outside ((0x0060, 0x0E40) :: btInnerMem (h' + 1))
-        have hma_su3_sig : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem (h' + 1)) s u3 := by
+        -- Helper: s -> u3 memory preservation outside ((0x0060, 0x0E20) :: btInnerMem (h' + 1))
+        have hma_su3_sig : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem (h' + 1)) s u3 := by
           cases targetLeaf with
           | none =>
-            have hma1 : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem (h' + 1)) s u1 :=
+            have hma1 : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem (h' + 1)) s u1 :=
               btInnerMem_to_sig (btInnerMem_mono (by omega) hu1_sig.2.2.2)
             exact (hma1.trans (MemAlignedEqOutside.of_all hu2_mem)).trans (btInnerMem_to_sig hma_u23)
           | some tl =>
-            have hma1 : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem (h' + 1)) s u1 := by
+            have hma1 : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem (h' + 1)) s u1 := by
               by_cases hL : tl / 2 ^ h' = 2 * b
               · simp only [hL, ↓reduceIte] at hu1_sig
                 exact btInnerMemSig_mono (by omega) hu1_sig.2.2.2.2.2
               · simp only [hL, ↓reduceIte] at hu1_sig
                 exact btInnerMem_to_sig (btInnerMem_mono (by omega) hu1_sig.2.2.2)
-            have hma2 : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem (h' + 1)) u1 u2 := by
+            have hma2 : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem (h' + 1)) u1 u2 := by
               by_cases hA : h' < height ∧ 2 * b = (tl / 2 ^ h') ^^^ 1
               · simp only [hA] at hu2_mem
                 exact hu2_mem.2.2.mono_ranges (fun r hr a ha => by simp at hr; subst hr; exact ha _ (by simp))
@@ -4318,7 +4318,7 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word}
                     res.2.2.length = L ∧
                     SavedHolds t sigBase res.2.2 ∧
                     SigRegionPreserved sigBase (sigBase + L + (h' + 1)) s t ∧
-                    MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem (h' + 1)) s t
+                    MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem (h' + 1)) s t
                   else
                     res.2.1 = [] ∧ res.2.2 = [] ∧
                     SigRegionPreserved sigBase sigBase s t ∧
@@ -4363,15 +4363,15 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word}
             have hstk_u5 : u5.getMem (ADDR_TSTACK + BitVec.ofNat 64 (32 * h')) = nodeLo0 resL.1 ∧
                 u5.getMem (ADDR_TSTACK + BitVec.ofNat 64 (32 * h' + 8)) = nodeLo1 resL.1 ∧
                 u5.getMem (ADDR_TSTACK + BitVec.ofNat 64 (32 * h' + 16)) = BitVec.ofNat 64 (nodeHiBit resL.1) := by
-              have hma_u35 : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem h') u3 u5 := by
-                have hma_u34 : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem h') u3 u4 := by
+              have hma_u35 : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem h') u3 u5 := by
+                have hma_u34 : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem h') u3 u4 := by
                   cases targetLeaf with
                   | none => exact btInnerMem_to_sig hu4_sig.2.2.2
                   | some tl =>
                     by_cases hR : tl / 2 ^ h' = 2 * b + 1
                     · simp only [hR, ↓reduceIte] at hu4_sig; exact hu4_sig.2.2.2.2.2
                     · simp only [hR, ↓reduceIte] at hu4_sig; exact btInnerMem_to_sig hu4_sig.2.2.2
-                have hma_u45 : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem h') u4 u5 := by
+                have hma_u45 : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem h') u4 u5 := by
                   cases targetLeaf with
                   | none => exact MemAlignedEqOutside.of_all hu5_mem
                   | some tl =>
@@ -4495,7 +4495,7 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word}
                     (hsr_u5t_empty.mono (fun _ h1 h2 => by omega))
                 have hsr_st : SigRegionPreserved sigBase (sigBase + L + (h' + 1)) s t :=
                   (hsr1.mono (fun _ h1 h2 => by omega)).trans (hsr_u1t_hi.mono (fun _ h1 h2 => by omega))
-                have hma_st : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem (h' + 1)) s t :=
+                have hma_st : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem (h' + 1)) s t :=
                   ((hma_su3_sig.trans (btInnerMem_to_sig (btInnerMem_mono (by omega) hma4))).trans
                     (hma5.mono_ranges (fun r hr a ha => by simp at hr; subst hr; exact ha _ (by simp)))).trans
                     (btInnerMem_to_sig hma_u5t)
@@ -4541,7 +4541,7 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word}
                   have hsr_st : SigRegionPreserved sigBase (sigBase + L + (h' + 1)) s t :=
                     ((hsr1.mono (fun _ h1 h2 => by omega)).trans (hsr2.mono (fun _ h1 h2 => by omega))).trans
                       (hsr_u2t.mono (fun _ h1 h2 => by omega))
-                  have hma_st : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem (h' + 1)) s t :=
+                  have hma_st : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem (h' + 1)) s t :=
                     ((hma_su3_sig.trans (btInnerMemSig_mono (by omega) hma4)).trans
                       (MemAlignedEqOutside.of_all hu5_mem)).trans (btInnerMem_to_sig hma_u5t)
                   have hsig_le : sigBase + L + height ≤ TOTAL_NODES := by
@@ -4654,7 +4654,7 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
               res.2.2.length = (if isWct then WCT_LC else HT_L) ∧
               SavedHolds t sigBase res.2.2 ∧
               SigRegionPreserved sigBase (sigBase + (if isWct then WCT_LC else HT_L) + height) s t ∧
-              MemAlignedEqOutside ((0x0060, 0x0E40) ::
+              MemAlignedEqOutside ((0x0060, 0x0E20) ::
                 ((s.getReg .x2).toNat - 64, (s.getReg .x2).toNat) :: btScratchMem) s t) ∧
         cost.cycles ≤ 46 + subtreeMaxCycles isWct height) := by
   let L := if isWct then WCT_LC else HT_L
@@ -4836,7 +4836,7 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
             res.2.2.length = L ∧
             SavedHolds t sigBase res.2.2 ∧
             SigRegionPreserved sigBase (sigBase + L + height) s t ∧
-            MemAlignedEqOutside ((0x0060, 0x0E40) :: (sp0.toNat - 64, sp0.toNat) :: btScratchMem) s t) ∧
+            MemAlignedEqOutside ((0x0060, 0x0E20) :: (sp0.toNat - 64, sp0.toNat) :: btScratchMem) s t) ∧
       c₂.cycles ≤ 35)
     hPart1 (fun u res _ ⟨_, ⟨hupc, hu14, hu15, hu16, _, hu24, hu25, hu26, husig, hregsS, _⟩, _, _⟩ _ => by
       have hregs_su : RegsPreserved (.x2 :: .x23 :: btSubtreeClob) s u :=
@@ -4880,7 +4880,7 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
         intro off hoff hmod
         rw [hmemDone]
         have htn := hsp_off_tn off hoff hmod
-        have hma_u : MemAlignedEqOutside ((0x0060, 0x0E40) :: btInnerMem height) s1 u := by
+        have hma_u : MemAlignedEqOutside ((0x0060, 0x0E20) :: btInnerMem height) s1 u := by
           cases targetLeaf with
           | none => exact btInnerMem_to_sig husig.2.2.2
           | some tl =>
@@ -5005,14 +5005,14 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
           cases saveV with | none => cases htgt | some _ => exact Nat.div_eq_of_lt htgt.1
         simp only [hdiv0, ↓reduceIte] at husig
         rcases husig with ⟨hlenA, hauth_u, hlenS, hsaved_u, hsr_u, hma_u⟩
-        have hma_pro : MemAlignedEqOutside ((0x0060, 0x0E40) :: (sp0.toNat - 64, sp0.toNat) :: btScratchMem) s s1 :=
+        have hma_pro : MemAlignedEqOutside ((0x0060, 0x0E20) :: (sp0.toNat - 64, sp0.toNat) :: btScratchMem) s s1 :=
           (MemAlignedEqOutside.of_memEqOutside hmemPro_out).mono_ranges
             (fun r hr a ha => by simp at hr; subst hr; exact ha _ (by simp))
-        have hma_sub : MemAlignedEqOutside ((0x0060, 0x0E40) :: (sp0.toNat - 64, sp0.toNat) :: btScratchMem) s1 u :=
+        have hma_sub : MemAlignedEqOutside ((0x0060, 0x0E20) :: (sp0.toNat - 64, sp0.toNat) :: btScratchMem) s1 u :=
           hma_u.mono_ranges (fun r hr a ha => by
             simp [btInnerMem] at hr
             rcases hr with rfl | rfl | rfl | rfl | rfl
-            · exact ha (0x0060, 0x0E40) (by simp [btScratchMem])
+            · exact ha (0x0060, 0x0E20) (by simp [btScratchMem])
             · exact ha (0x1000, 0x1180) (by simp [btScratchMem])
             · exact ha (0x1200, 0x1220) (by simp [btScratchMem])
             · have := ha (0x1800, 0x1C10) (by simp [btScratchMem]); omega

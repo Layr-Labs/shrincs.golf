@@ -1,15 +1,15 @@
 import ShrincsGolf
 
 /-!
-# WCT5-H41 Parameters and 129-bit Nodes
+# WCT5-H43 Parameters and 129-bit Nodes
 
 Compact, high-margin parameter set for `shrincspl-us`:
-- Signature size `S = 3582` bytes (`220` 129-bit nodes + 16 B `R` + 28 B high-bits (4 spare bits carry ctrFts[0..4)) + 18 B counters)
-- Verification cycle ceiling `C = 716400 = 200 * S`
-- Hypertree: `d = 5`, `H = 40`, heights `[8, 8, 8, 8, 8]` bottom-to-top, homogeneous Method-B
-  WOTS+C (`L = 20`, `w = 64`, `V = 535` verifier steps, `10 × 6 + 4` zero bits per 64-bit word)
-- Few-time signature: WCT-Forest (`k = 5`, `h_c = 11`, `L_c = 5`, `w_c = 12`, `V_c = 21` verifier
-  steps, `M = 8192 = 2^13` lex codewords, `g_v = 18` zero gate bits)
+- Signature size `S = 3551` bytes (`218` 129-bit nodes + 16 B `R` + 28 B high-bits + 19 B counters)
+- Verification cycle ceiling `C = 710200 = 200 * S`
+- Hypertree: `d = 5`, `H = 43`, heights `[9, 9, 9, 8, 8]` bottom-to-top, homogeneous Method-B
+  WOTS+C (`L = 20`, `w = 64`, `V = 533` verifier steps, `10 × 6 + 4` zero bits per 64-bit word)
+- Few-time signature: WCT-Forest (`k = 5`, `h_c = 10`, `L_c = 5`, `w_c = 12`, `V_c = 21` verifier
+  steps, `M = 8192 = 2^13` lex codewords, `g_v = 16` zero gate bits)
 -/
 
 namespace ShrincsGolfCandidate.Wct5
@@ -18,8 +18,8 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 3582
-def C_LIMIT : Nat := 716400
+def S_BYTES : Nat := 3551
+def C_LIMIT : Nat := 710200
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -33,67 +33,66 @@ def wct5Layout : Layout :=
 /-! ### Hypertree & WOTS+C parameters -/
 
 def D_LAYERS : Nat := 5
-def H_TOTAL  : Nat := 40
+def H_TOTAL  : Nat := 43
 
-/-- Height of hypertree layer `l`: every layer has height 8. The `if` keeps the definition
-    opaque to definitional unfolding at a variable layer index. -/
-def htHeight (l : Nat) : Nat := if l = 0 then 8 else 8
+/-- Height of hypertree layer `l` (bottom-to-top: `l = 0..2` have height 9, `l = 3, 4` have height 8). -/
+def htHeight (l : Nat) : Nat := if l < 3 then 9 else 8
 
-/-- Cumulative bit offset of layer `l` inside the 40-bit leaf position `pos`. -/
+/-- Cumulative bit offset of layer `l` inside the 43-bit leaf position `pos`. -/
 def htBitOffset : Nat → Nat
   | 0 => 0
-  | 1 => 8
-  | 2 => 16
-  | 3 => 24
-  | 4 => 32
-  | _ => 40
+  | 1 => 9
+  | 2 => 18
+  | 3 => 27
+  | 4 => 35
+  | _ => 43
 
-/-- Tree index at layer `l` for a 40-bit global position `pos`. -/
+/-- Tree index at layer `l` for a 43-bit global position `pos`. -/
 def htTree (l : Nat) (pos : Nat) : Nat := pos / 2 ^ (htBitOffset l + htHeight l)
 
-/-- Leaf index within layer `l`'s tree for a 40-bit global position `pos`. -/
+/-- Leaf index within layer `l`'s tree for a 43-bit global position `pos`. -/
 def htLeaf (l : Nat) (pos : Nat) : Nat := (pos / 2 ^ htBitOffset l) % 2 ^ htHeight l
 
 def HT_L   : Nat := 20
 def HT_W   : Nat := 64
-def HT_V   : Nat := 535
+def HT_V   : Nat := 533
 def M_WOTS : Nat := 16000000
 
 /-! ### WCT-Forest parameters -/
 
 def WCT_K  : Nat := 5
-def WCT_HC : Nat := 11
-def WCT_C  : Nat := 2048
+def WCT_HC : Nat := 10
+def WCT_C  : Nat := 1024
 def WCT_LC : Nat := 5
 def WCT_WC : Nat := 12
 def WCT_VC : Nat := 21
 def WCT_RB : Nat := 13
 def WCT_M  : Nat := 8192
-def G_V    : Nat := 18
-def M_FTS  : Nat := 80000000
+def G_V    : Nat := 16
+def M_FTS  : Nat := 20000000
 
 /-! ### Signature layout constants -/
 
-def TOTAL_NODES : Nat := 220
+def TOTAL_NODES : Nat := 218
 def HI_BYTES    : Nat := 28
 
 def OFF_R       : Nat := 0
 def OFF_NODES   : Nat := 16
-def OFF_HI      : Nat := 3536
-def OFF_CTR_FTS : Nat := 3564
-def OFF_CTR_HT  : Nat := 3567
+def OFF_HI      : Nat := 3504
+def OFF_CTR_FTS : Nat := 3532
+def OFF_CTR_HT  : Nat := 3536
 
-/-- Starting node index in the 220-node signature array for HT layer `l`. -/
+/-- Starting node index in the 218-node signature array for HT layer `l`. -/
 def htSigBase : Nat → Nat
-  | 0 => 80
-  | 1 => 108
-  | 2 => 136
-  | 3 => 164
-  | 4 => 192
-  | _ => 220
+  | 0 => 75
+  | 1 => 104
+  | 2 => 133
+  | 3 => 162
+  | 4 => 190
+  | _ => 218
 
-/-- Starting node index in the 220-node signature array for WCT tree `j`. -/
-def wctSigBase (j : Nat) : Nat := 16 * j
+/-- Starting node index in the 218-node signature array for WCT tree `j`. -/
+def wctSigBase (j : Nat) : Nat := 15 * j
 
 /-! ### Wire tags and circuit sub-kinds -/
 
@@ -114,8 +113,8 @@ def KIND_FOREST_ROOT : Nat := 6
 /-! ### Compression counts & keygen/verify bounds -/
 
 def KEYGEN_BLOCKS      : Nat := 326911
-def SIGN_FIXED_BLOCKS  : Nat := 2259193
-def VERIFY_MAX_BLOCKS  : Nat := 2924
+def SIGN_FIXED_BLOCKS  : Nat := 2927609
+def VERIFY_MAX_BLOCKS  : Nat := 2911
 
 theorem keygen_blocks_le : KEYGEN_BLOCKS ≤ BUDGET_KEYGEN := by decide
 theorem verify_blocks_le :

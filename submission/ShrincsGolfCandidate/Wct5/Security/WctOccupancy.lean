@@ -4,19 +4,19 @@ import Mathlib.RingTheory.Polynomial.Pochhammer
 import VCVio.EvalDist.Expectation
 
 /-!
-# Exact WCT5-H41 Occupancy Bound (`E_h[coverageDensity(h)] ≤ 1 / 2^129`)
+# Exact WCT5-H43 Occupancy Bound (`E_h[coverageDensity(h)] ≤ 1 / 2^129`)
 
-Proves the exact rational binomial occupancy bound for `WCT5-H41`:
-- `LIFETIME = 2^40`, `H = 40` (`p = 2^-40`, `λ = n * p ≤ 1`).
-- `k = 5` independent WCT trees (`C = 2048 = 2^11`, `M = 8192 = 2^13`), `18`-bit zero gate.
+Proves the exact rational binomial occupancy bound for `WCT5-H43`:
+- `LIFETIME = 2^40`, `H = 43` (`p = 2^-43`, `λ = n * p ≤ 1/8`).
+- `k = 5` independent WCT trees (`C = 1024 = 2^10`, `M = 8192 = 2^13`), `16`-bit zero gate.
 - Using `WctTriples.card_wctUnrankDomTriples_le` (`WCT_TRIPLES = 42,783,978,615`, satisfying
   `12 * WCT_TRIPLES ≤ 8192^3`), each single WCT tree after `r` hits at a hypertree leaf has
   expected coverage probability bounded by
-    `(3072 * falling r 1 + 512 * falling r 2 + falling r 3) / (3 * 2^34)`.
+    `(768 * falling r 1 + 256 * falling r 2 + falling r 3) / (3 * 2^31)`.
 - Expanding the 5th power in the falling-factorial basis with nonnegative integer coefficients
   and evaluating via `average_falling` yields:
     `expectedValue (sampleTape n) coverageDensity ≤ 1 / 2^129`
-  (in fact `≈ 0.9082 / 2^129`, with zero floating-point approximations).
+  (in fact `≈ 0.5751 / 2^129`, with zero floating-point approximations).
 -/
 
 namespace ShrincsGolfCandidate.Wct5.Security.WctOccupancy
@@ -180,12 +180,12 @@ private theorem evalFallingIdx_addAt (r : Nat) :
       rw [ih (base + 1) idx v, show base + 1 + idx = base + (idx + 1) by omega]
       ring
 
-/-- Multiply a falling-factorial polynomial by `3072 * falling r 1 + 512 * falling r 2 + falling r 3`. -/
+/-- Multiply a falling-factorial polynomial by `768 * falling r 1 + 256 * falling r 2 + falling r 3`. -/
 def stepWctPolyAux (j : Nat) : List Nat → List Nat → List Nat
   | [], acc => acc
   | c :: cs, acc =>
-    let acc1 := addAt (addAt acc (j + 1) (3072 * c)) j (3072 * c * j)
-    let acc2 := addAt (addAt (addAt acc1 (j + 2) (512 * c)) (j + 1) (512 * c * (2 * j))) j (512 * c * (j * (j - 1)))
+    let acc1 := addAt (addAt acc (j + 1) (768 * c)) j (768 * c * j)
+    let acc2 := addAt (addAt (addAt acc1 (j + 2) (256 * c)) (j + 1) (256 * c * (2 * j))) j (256 * c * (j * (j - 1)))
     let acc3 := addAt (addAt (addAt (addAt acc2 (j + 3) c) (j + 2) (c * (3 * j))) (j + 1) (c * (3 * j * (j - 1)))) j (c * (j * (j - 1) * (j - 2)))
     stepWctPolyAux (j + 1) cs acc3
 
@@ -197,7 +197,7 @@ private theorem stepWctPolyAux_spec (r : Nat) :
     ∀ (cs : List Nat) (j : Nat) (acc : List Nat),
       evalFallingIdx r 0 (stepWctPolyAux j cs acc) =
         evalFallingIdx r 0 acc +
-          (3072 * falling r 1 + 512 * falling r 2 + falling r 3) * evalFallingIdx r j cs := by
+          (768 * falling r 1 + 256 * falling r 2 + falling r 3) * evalFallingIdx r j cs := by
   intro cs
   induction cs with
   | nil => intro j acc; simp [stepWctPolyAux, evalFallingIdx]
@@ -210,17 +210,17 @@ private theorem stepWctPolyAux_spec (r : Nat) :
     have h2 := falling_mul_2 r j
     have h3 := falling_mul_3 r j
     push_cast at h1 h2 h3 ⊢
-    linear_combination -(3072 * (c : ℚ)) * h1 - (512 * (c : ℚ)) * h2 - (c : ℚ) * h3
+    linear_combination -(768 * (c : ℚ)) * h1 - (256 * (c : ℚ)) * h2 - (c : ℚ) * h3
 
 private theorem stepWctPoly_spec (r : Nat) (cs : List Nat) :
     evalFallingIdx r 0 (stepWctPoly cs) =
-      (3072 * falling r 1 + 512 * falling r 2 + falling r 3) * evalFallingIdx r 0 cs := by
+      (768 * falling r 1 + 256 * falling r 2 + falling r 3) * evalFallingIdx r 0 cs := by
   unfold stepWctPoly
   rw [stepWctPolyAux_spec]
   simp [evalFallingIdx]
 
 theorem wctPoly5_spec (r : Nat) :
-    (3072 * falling r 1 + 512 * falling r 2 + falling r 3) ^ 5 = evalFallingIdx r 0 wctPoly5 := by
+    (768 * falling r 1 + 256 * falling r 2 + falling r 3) ^ 5 = evalFallingIdx r 0 wctPoly5 := by
   unfold wctPoly5
   simp only [Nat.iterate, stepWctPoly_spec, evalFallingIdx, Nat.cast_one, falling_zero_right,
     mul_one, add_zero]
@@ -254,14 +254,14 @@ theorem evalPowIdx_mono {x y : ℚ} (hx : 0 ≤ x) (hxy : x ≤ y) :
       (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hx hxy j) (Nat.cast_nonneg c))
       (ih (j + 1))
 
-/-- Integer numerator `2^15 * evalPowIdx (1/2) 0 cs` for fast kernel verification. -/
+/-- Integer numerator `8^15 * evalPowIdx (1/8) 0 cs` for fast kernel verification. -/
 def scaledHalfSum : Nat → List Nat → Nat
   | _, [] => 0
-  | j, c :: cs => c * 2 ^ (15 - j) + scaledHalfSum (j + 1) cs
+  | j, c :: cs => c * 8 ^ (15 - j) + scaledHalfSum (j + 1) cs
 
 private theorem evalPowIdx_half_eq :
     ∀ (cs : List Nat) (j : Nat), j + cs.length ≤ 16 →
-      evalPowIdx (1 / 2) j cs = (scaledHalfSum j cs : ℚ) / 2 ^ 15 := by
+      evalPowIdx (1 / 8) j cs = (scaledHalfSum j cs : ℚ) / 8 ^ 15 := by
   intro cs
   induction cs with
   | nil => intro j _; simp [evalPowIdx, scaledHalfSum]
@@ -271,73 +271,62 @@ private theorem evalPowIdx_half_eq :
     simp only [evalPowIdx, scaledHalfSum, Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
     rw [ih (j + 1) (by omega), add_div]
     congr 1
-    have hpow : (2 : ℚ) ^ (15 - j) * (2 : ℚ) ^ j = 2 ^ 15 := by
+    have hpow : (8 : ℚ) ^ (15 - j) * (8 : ℚ) ^ j = 8 ^ 15 := by
       rw [← pow_add, show 15 - j + j = 15 by omega]
     rw [one_div, inv_pow, div_eq_mul_inv, ← hpow, mul_inv]
-    have h2 : (2 : ℚ) ^ (15 - j) ≠ 0 := by positivity
+    have h2 : (8 : ℚ) ^ (15 - j) ≠ 0 := by positivity
     field_simp
 
 private theorem wctPoly5_len : wctPoly5.length = 16 := rfl
 
 private theorem scaledHalfSum_wctPoly5_le :
-    scaledHalfSum 0 wctPoly5 ≤ 243 * 2 ^ 72 := by decide
+    scaledHalfSum 0 wctPoly5 ≤ 243 * 2 ^ 87 := by decide
 
 /-- Rational per-tree upper bound function for `r` hits at a hypertree leaf. -/
 def wctTreeBound (r : Nat) : ℚ :=
-  (3072 * falling r 1 + 512 * falling r 2 + falling r 3) / (3 * 2 ^ 34)
+  (768 * falling r 1 + 256 * falling r 2 + falling r 3) / (3 * 2 ^ 31)
 
 theorem wctTreeBound_nonneg (r : Nat) : 0 ≤ wctTreeBound r := by
   unfold wctTreeBound falling; positivity
 
-private theorem evalPowIdx_one :
-    ∀ (cs : List Nat) (j : Nat), evalPowIdx 1 j cs = (cs.sum : ℚ) := by
-  intro cs
-  induction cs with
-  | nil => intro j; simp [evalPowIdx]
-  | cons c cs ih =>
-    intro j
-    simp only [evalPowIdx, one_pow, mul_one, List.sum_cons, Nat.cast_add, ih (j + 1)]
-
-private theorem sum_wctPoly5_le : wctPoly5.sum ≤ 243 * 2 ^ 59 := by decide
-
-/-- Core rational occupancy bound: `2^-18 * E_{R ~ Bin(n, 2^-40)}[(wctTreeBound R)^5] ≤ 2^-129`. -/
+/-- Core rational occupancy bound: `2^-16 * E_{R ~ Bin(n, 2^-43)}[(wctTreeBound R)^5] ≤ 2^-129`. -/
 theorem wct_occupancy_rat_le (n : Nat) (hn : n ≤ LIFETIME) :
-    (1 / 2 ^ 18 : ℚ) * average (1 / 2 ^ 40) n (fun r => (wctTreeBound r) ^ 5) ≤ 1 / 2 ^ 129 := by
-  have h5 : ∀ r, (wctTreeBound r) ^ 5 = evalFallingIdx r 0 wctPoly5 / (3 * 2 ^ 34) ^ 5 := by
+    (1 / 2 ^ 16 : ℚ) * average (1 / 2 ^ 43) n (fun r => (wctTreeBound r) ^ 5) ≤ 1 / 2 ^ 129 := by
+  have h5 : ∀ r, (wctTreeBound r) ^ 5 = evalFallingIdx r 0 wctPoly5 / (3 * 2 ^ 31) ^ 5 := by
     intro r; unfold wctTreeBound; rw [div_pow, wctPoly5_spec]
   rw [average_congr _ n h5]
-  have hdiv : average (1 / 2 ^ 40) n (fun r => evalFallingIdx r 0 wctPoly5 / (3 * 2 ^ 34) ^ 5) =
-      ((3 * 2 ^ 34 : ℚ) ^ 5)⁻¹ * average (1 / 2 ^ 40) n (fun r => evalFallingIdx r 0 wctPoly5) := by
+  have hdiv : average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5 / (3 * 2 ^ 31) ^ 5) =
+      ((3 * 2 ^ 31 : ℚ) ^ 5)⁻¹ * average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5) := by
     rw [← average_mul]
     exact average_congr _ n (fun r => by ring)
   rw [hdiv]
-  have h1 : average (1 / 2 ^ 40) n (fun r => evalFallingIdx r 0 wctPoly5) ≤
-      evalPowIdx ((n : ℚ) * (1 / 2 ^ 40)) 0 wctPoly5 :=
+  have h1 : average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5) ≤
+      evalPowIdx ((n : ℚ) * (1 / 2 ^ 43)) 0 wctPoly5 :=
     average_evalFallingIdx_le (by norm_num) n wctPoly5 0
-  have hnp : (n : ℚ) * (1 / 2 ^ 40) ≤ 1 := by
+  have hnp : (n : ℚ) * (1 / 2 ^ 43) ≤ 1 / 8 := by
     have hn' : (n : ℚ) ≤ 2 ^ 40 := by exact_mod_cast hn
-    have h40 : (0 : ℚ) < 2 ^ 40 := by positivity
-    rw [mul_one_div, div_le_one h40]; exact hn'
-  have h2 : evalPowIdx ((n : ℚ) * (1 / 2 ^ 40)) 0 wctPoly5 ≤ evalPowIdx 1 0 wctPoly5 :=
+    linarith
+  have h2 : evalPowIdx ((n : ℚ) * (1 / 2 ^ 43)) 0 wctPoly5 ≤ evalPowIdx (1 / 8) 0 wctPoly5 :=
     evalPowIdx_mono (by positivity) hnp wctPoly5 0
-  have h3 : evalPowIdx 1 0 wctPoly5 = (wctPoly5.sum : ℚ) := evalPowIdx_one wctPoly5 0
-  have h4 : (wctPoly5.sum : ℚ) ≤ (243 * 2 ^ 59 : ℚ) := by
-    exact_mod_cast sum_wctPoly5_le
-  have hbound : average (1 / 2 ^ 40) n (fun r => evalFallingIdx r 0 wctPoly5) ≤
-      (243 * 2 ^ 59 : ℚ) := by
-    calc average (1 / 2 ^ 40) n (fun r => evalFallingIdx r 0 wctPoly5)
-        ≤ evalPowIdx 1 0 wctPoly5 := h1.trans h2
-      _ = (wctPoly5.sum : ℚ) := h3
-      _ ≤ (243 * 2 ^ 59 : ℚ) := h4
-  have hmul := mul_le_mul_of_nonneg_left hbound (by positivity : (0 : ℚ) ≤ (1 / 2 ^ 18) * ((3 * 2 ^ 34) ^ 5)⁻¹)
-  calc (1 / 2 ^ 18 : ℚ) * (((3 * 2 ^ 34 : ℚ) ^ 5)⁻¹ * average (1 / 2 ^ 40) n (fun r => evalFallingIdx r 0 wctPoly5))
-      = (1 / 2 ^ 18 : ℚ) * ((3 * 2 ^ 34 : ℚ) ^ 5)⁻¹ * average (1 / 2 ^ 40) n (fun r => evalFallingIdx r 0 wctPoly5) := by ring
-    _ ≤ (1 / 2 ^ 18 : ℚ) * ((3 * 2 ^ 34 : ℚ) ^ 5)⁻¹ * (243 * 2 ^ 59 : ℚ) := hmul
+  have h3 : evalPowIdx (1 / 8) 0 wctPoly5 = (scaledHalfSum 0 wctPoly5 : ℚ) / 8 ^ 15 :=
+    evalPowIdx_half_eq wctPoly5 0 (by rw [wctPoly5_len])
+  have h4 : (scaledHalfSum 0 wctPoly5 : ℚ) ≤ (243 * 2 ^ 87 : ℚ) := by
+    exact_mod_cast scaledHalfSum_wctPoly5_le
+  have hbound : average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5) ≤
+      (243 * 2 ^ 87 : ℚ) / 8 ^ 15 := by
+    calc average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5)
+        ≤ evalPowIdx (1 / 8) 0 wctPoly5 := h1.trans h2
+      _ = (scaledHalfSum 0 wctPoly5 : ℚ) / 8 ^ 15 := h3
+      _ ≤ (243 * 2 ^ 87 : ℚ) / 8 ^ 15 := div_le_div_of_nonneg_right h4 (by positivity)
+  have hmul := mul_le_mul_of_nonneg_left hbound (by positivity : (0 : ℚ) ≤ (1 / 2 ^ 16) * ((3 * 2 ^ 31) ^ 5)⁻¹)
+  calc (1 / 2 ^ 16 : ℚ) * (((3 * 2 ^ 31 : ℚ) ^ 5)⁻¹ * average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5))
+      = (1 / 2 ^ 16 : ℚ) * ((3 * 2 ^ 31 : ℚ) ^ 5)⁻¹ * average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5) := by ring
+    _ ≤ (1 / 2 ^ 16 : ℚ) * ((3 * 2 ^ 31 : ℚ) ^ 5)⁻¹ * ((243 * 2 ^ 87 : ℚ) / 8 ^ 15) := hmul
     _ = 1 / 2 ^ 129 := by norm_num
 
 /-! ### 3. Coverage Events and Sampling Distributions -/
 
-abbrev Coord := Fin 2048 × Fin 8192
+abbrev Coord := Fin 1024 × Fin 8192
 
 /-- Target `(child, rank)` in one WCT tree is covered by `seq` iff every chain `i ∈ Fin 5`
     is dominated by some revealed leaf in `seq` at the same `child`. -/
@@ -355,7 +344,7 @@ def wctDigestCovered (history : List GoodDigest) (gd : GoodDigest) : Prop :=
 instance (history : List GoodDigest) (gd : GoodDigest) : Decidable (wctDigestCovered history gd) := by
   unfold wctDigestCovered; infer_instance
 
-/-- Fresh 256-bit `H_msg` answer decodes (passes 18-bit zero gate) AND is covered by `history`. -/
+/-- Fresh 256-bit `H_msg` answer decodes (passes 16-bit zero gate) AND is covered by `history`. -/
 def hMsgCovered (history : List GoodDigest) (ans : BitVec 256) : Prop :=
   match decodeHMsg ans with
   | none => False
@@ -366,7 +355,7 @@ instance (history : List GoodDigest) (ans : BitVec 256) : Decidable (hMsgCovered
   cases decodeHMsg ans <;> infer_instance
 
 noncomputable def sampleCoord : ProbComp Coord := do
-  let c ← ($ᵗ Fin 2048 : ProbComp (Fin 2048))
+  let c ← ($ᵗ Fin 1024 : ProbComp (Fin 1024))
   let r ← ($ᵗ Fin 8192 : ProbComp (Fin 8192))
   pure (c, r)
 
@@ -379,7 +368,7 @@ noncomputable def sampleCoords5 : ProbComp (Fin 5 → Coord) := do
   pure ![c0, c1, c2, c3, c4]
 
 noncomputable def sampleGoodDigest : ProbComp GoodDigest := do
-  let pos ← ($ᵗ BitVec 40 : ProbComp (BitVec 40))
+  let pos ← ($ᵗ BitVec 43 : ProbComp (BitVec 43))
   let cs ← sampleCoords5
   pure (pos, cs)
 
@@ -529,47 +518,47 @@ private theorem expectedValue_const_mul {α : Type} (p : ProbComp α) (c : ENNRe
     expectedValue p (fun x => c * f x) = c * expectedValue p f := by
   simp_rw [mul_comm c, expectedValue_mul_const]
 
-private theorem expectedValue_bitVec41_ite (pos : BitVec 40) (A B : ENNReal) :
-    expectedValue ($ᵗ BitVec 40 : ProbComp (BitVec 40)) (fun p => if p = pos then A else B) =
-      (2 ^ 40 : ENNReal)⁻¹ * A + ((2 ^ 40 - 1 : Nat) : ENNReal) * (2 ^ 40 : ENNReal)⁻¹ * B := by
+private theorem expectedValue_bitVec41_ite (pos : BitVec 43) (A B : ENNReal) :
+    expectedValue ($ᵗ BitVec 43 : ProbComp (BitVec 43)) (fun p => if p = pos then A else B) =
+      (2 ^ 43 : ENNReal)⁻¹ * A + ((2 ^ 43 - 1 : Nat) : ENNReal) * (2 ^ 43 : ENNReal)⁻¹ * B := by
   rw [expectedValue_def]
-  have hite : ∀ p : BitVec 40, Pr[= p | ($ᵗ BitVec 40 : ProbComp (BitVec 40))] * (if p = pos then A else B) =
-      (if p = pos then (2 ^ 40 : ENNReal)⁻¹ * A else 0) + (if p ≠ pos then (2 ^ 40 : ENNReal)⁻¹ * B else 0) := by
+  have hite : ∀ p : BitVec 43, Pr[= p | ($ᵗ BitVec 43 : ProbComp (BitVec 43))] * (if p = pos then A else B) =
+      (if p = pos then (2 ^ 43 : ENNReal)⁻¹ * A else 0) + (if p ≠ pos then (2 ^ 43 : ENNReal)⁻¹ * B else 0) := by
     intro p
-    rw [probOutput_uniformSample, card_bitVec_any 40, Nat.cast_pow, Nat.cast_ofNat]
+    rw [probOutput_uniformSample, card_bitVec_any 43, Nat.cast_pow, Nat.cast_ofNat]
     by_cases hp : p = pos <;> simp [hp]
   simp_rw [hite, ENNReal.tsum_add]
   congr 1
   · rw [tsum_eq_single pos (fun p hp => if_neg hp), if_pos rfl]
-  · have hsub : (∑' p : BitVec 40, if p ≠ pos then (2 ^ 40 : ENNReal)⁻¹ * B else 0) =
-        ∑' _ : ({p : BitVec 40 | p ≠ pos} : Set (BitVec 40)), ((2 ^ 40 : ENNReal)⁻¹ * B) := by
-      rw [tsum_subtype ({p : BitVec 40 | p ≠ pos}) (fun _ => (2 ^ 40 : ENNReal)⁻¹ * B)]
+  · have hsub : (∑' p : BitVec 43, if p ≠ pos then (2 ^ 43 : ENNReal)⁻¹ * B else 0) =
+        ∑' _ : ({p : BitVec 43 | p ≠ pos} : Set (BitVec 43)), ((2 ^ 43 : ENNReal)⁻¹ * B) := by
+      rw [tsum_subtype ({p : BitVec 43 | p ≠ pos}) (fun _ => (2 ^ 43 : ENNReal)⁻¹ * B)]
       apply tsum_congr; intro p
       by_cases hp : p ≠ pos
       · simp [hp]
       · simp [hp]
     rw [hsub, tsum_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc]
-    apply congrArg (· * (2 ^ 40 : ENNReal)⁻¹ * B)
+    apply congrArg (· * (2 ^ 43 : ENNReal)⁻¹ * B)
     apply congrArg (Nat.cast (R := ENNReal))
-    have hne : Fintype.card ({p : BitVec 40 | p ≠ pos} : Set (BitVec 40)) =
-        Fintype.card (BitVec 40) - Fintype.card {p : BitVec 40 // p = pos} :=
+    have hne : Fintype.card ({p : BitVec 43 | p ≠ pos} : Set (BitVec 43)) =
+        Fintype.card (BitVec 43) - Fintype.card {p : BitVec 43 // p = pos} :=
       Fintype.card_subtype_compl (fun p => p = pos)
-    rw [hne, card_bitVec_any 40, Fintype.card_unique]
+    rw [hne, card_bitVec_any 43, Fintype.card_unique]
 
 private theorem expectedValue_sampleCoord (f : Coord → ENNReal) :
     expectedValue sampleCoord f =
-      ((2048 : ENNReal) * 8192)⁻¹ * ∑ c : Fin 2048, ∑ r : Fin 8192, f (c, r) := by
+      ((1024 : ENNReal) * 8192)⁻¹ * ∑ c : Fin 1024, ∑ r : Fin 8192, f (c, r) := by
   unfold sampleCoord
   simp only [expectedValue_bind, expectedValue_pure, expectedValue_uniformSample, Fintype.card_fin, Nat.cast_ofNat]
-  rw [ENNReal.mul_inv (Or.inl (by norm_num : (2048 : ENNReal) ≠ 0)) (Or.inl (by finiteness : (2048 : ENNReal) ≠ ⊤))]
+  rw [ENNReal.mul_inv (Or.inl (by norm_num : (1024 : ENNReal) ≠ 0)) (Or.inl (by finiteness : (1024 : ENNReal) ≠ ⊤))]
   simp only [Finset.mul_sum]
   refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun r _ => ?_
   ring
 
 private theorem prob_eq_coord (x : Coord) :
-    Pr[fun t => x = t | sampleCoord] = ((2048 : ENNReal) * 8192)⁻¹ := by
+    Pr[fun t => x = t | sampleCoord] = ((1024 : ENNReal) * 8192)⁻¹ := by
   rw [probEvent_eq_expectedValue_indicator, expectedValue_sampleCoord]
-  have hsum : (∑ c : Fin 2048, ∑ r : Fin 8192, Set.indicator {t | x = t} (fun _ => (1 : ENNReal)) (c, r)) = 1 := by
+  have hsum : (∑ c : Fin 1024, ∑ r : Fin 8192, Set.indicator {t | x = t} (fun _ => (1 : ENNReal)) (c, r)) = 1 := by
     rw [Finset.sum_eq_single x.1]
     · rw [Finset.sum_eq_single x.2]
       · simp
@@ -585,15 +574,15 @@ private theorem prob_same_child3 :
     expectedValue sampleCoord (fun x => expectedValue sampleCoord (fun y =>
       expectedValue sampleCoord (fun z =>
         Pr[fun t => x.1 = t.1 ∧ y.1 = t.1 ∧ z.1 = t.1 | sampleCoord]))) =
-      ((2048 : ENNReal) ^ 3)⁻¹ := by
+      ((1024 : ENNReal) ^ 3)⁻¹ := by
   have hinner : ∀ x y z : Coord,
       Pr[fun t => x.1 = t.1 ∧ y.1 = t.1 ∧ z.1 = t.1 | sampleCoord] =
-        if x.1 = y.1 ∧ y.1 = z.1 then (2048 : ENNReal)⁻¹ else 0 := by
+        if x.1 = y.1 ∧ y.1 = z.1 then (1024 : ENNReal)⁻¹ else 0 := by
     intro x y z
     rw [probEvent_eq_expectedValue_indicator, expectedValue_sampleCoord]
     by_cases hxy : x.1 = y.1 ∧ y.1 = z.1
     · rw [if_pos hxy]
-      have hsum : (∑ c : Fin 2048, ∑ r : Fin 8192,
+      have hsum : (∑ c : Fin 1024, ∑ r : Fin 8192,
           Set.indicator {t : Coord | x.1 = t.1 ∧ y.1 = t.1 ∧ z.1 = t.1} (fun _ => (1 : ENNReal)) (c, r)) = 8192 := by
         rw [Finset.sum_eq_single x.1]
         · have h1 : ∀ r : Fin 8192, Set.indicator {t : Coord | x.1 = t.1 ∧ y.1 = t.1 ∧ z.1 = t.1}
@@ -606,7 +595,7 @@ private theorem prob_same_child3 :
       rw [hsum, ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num)), mul_assoc,
           ENNReal.inv_mul_cancel (by norm_num) (by norm_num), mul_one]
     · rw [if_neg hxy]
-      have hsum : (∑ c : Fin 2048, ∑ r : Fin 8192,
+      have hsum : (∑ c : Fin 1024, ∑ r : Fin 8192,
           Set.indicator {t : Coord | x.1 = t.1 ∧ y.1 = t.1 ∧ z.1 = t.1} (fun _ => (1 : ENNReal)) (c, r)) = 0 := by
         apply Finset.sum_eq_zero; intro c _; apply Finset.sum_eq_zero; intro r _
         have hfalse : ¬ (x.1 = c ∧ y.1 = c ∧ z.1 = c) := by
@@ -614,9 +603,9 @@ private theorem prob_same_child3 :
         simp [Set.indicator, hfalse]
       rw [hsum, mul_zero]
   simp_rw [hinner, expectedValue_sampleCoord]
-  have hsumZ : ∀ (cx cy : Fin 2048),
-      (∑ c : Fin 2048, ∑ _ : Fin 8192, if cx = cy ∧ cy = c then (2048 : ENNReal)⁻¹ else 0) =
-        if cx = cy then 8192 * (2048 : ENNReal)⁻¹ else 0 := by
+  have hsumZ : ∀ (cx cy : Fin 1024),
+      (∑ c : Fin 1024, ∑ _ : Fin 8192, if cx = cy ∧ cy = c then (1024 : ENNReal)⁻¹ else 0) =
+        if cx = cy then 8192 * (1024 : ENNReal)⁻¹ else 0 := by
     intro cx cy
     by_cases hxy : cx = cy
     · rw [if_pos hxy, Finset.sum_eq_single cy]
@@ -627,10 +616,10 @@ private theorem prob_same_child3 :
       apply Finset.sum_eq_zero; intro c _; apply Finset.sum_eq_zero; intro r _
       simp only [hxy, false_and, ↓reduceIte]
   simp_rw [hsumZ]
-  have hsumY : ∀ (cx : Fin 2048),
-      (∑ cy : Fin 2048, ∑ _ : Fin 8192,
-        ((2048 : ENNReal) * 8192)⁻¹ * if cx = cy then 8192 * (2048 : ENNReal)⁻¹ else 0) =
-        8192 * ((2048 : ENNReal) * 8192)⁻¹ * (8192 * (2048 : ENNReal)⁻¹) := by
+  have hsumY : ∀ (cx : Fin 1024),
+      (∑ cy : Fin 1024, ∑ _ : Fin 8192,
+        ((1024 : ENNReal) * 8192)⁻¹ * if cx = cy then 8192 * (1024 : ENNReal)⁻¹ else 0) =
+        8192 * ((1024 : ENNReal) * 8192)⁻¹ * (8192 * (1024 : ENNReal)⁻¹) := by
     intro cx
     rw [Finset.sum_eq_single cx]
     · simp [mul_assoc]
@@ -638,21 +627,21 @@ private theorem prob_same_child3 :
     · intro h; exact absurd (Finset.mem_univ _) h
   simp_rw [hsumY]
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat]
-  rw [ENNReal.mul_inv (Or.inl (by norm_num : (2048 : ENNReal) ≠ 0)) (Or.inl (by finiteness : (2048 : ENNReal) ≠ ⊤))]
-  have h2048 : (2048 : ENNReal) * (2048 : ENNReal)⁻¹ = 1 :=
+  rw [ENNReal.mul_inv (Or.inl (by norm_num : (1024 : ENNReal) ≠ 0)) (Or.inl (by finiteness : (1024 : ENNReal) ≠ ⊤))]
+  have h2048 : (1024 : ENNReal) * (1024 : ENNReal)⁻¹ = 1 :=
     ENNReal.mul_inv_cancel (by norm_num) (by norm_num)
   have h8192 : (8192 : ENNReal) * (8192 : ENNReal)⁻¹ = 1 :=
     ENNReal.mul_inv_cancel (by norm_num) (by norm_num)
   calc
-    (2048 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹ *
-      (2048 * (8192 * ((2048 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹ *
-        (8192 * ((2048 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹) * (8192 * (2048 : ENNReal)⁻¹)))))
-      = ((2048 : ENNReal) * (2048 : ENNReal)⁻¹) *
+    (1024 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹ *
+      (1024 * (8192 * ((1024 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹ *
+        (8192 * ((1024 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹) * (8192 * (1024 : ENNReal)⁻¹)))))
+      = ((1024 : ENNReal) * (1024 : ENNReal)⁻¹) *
         ((8192 : ENNReal) * (8192 : ENNReal)⁻¹) *
         ((8192 : ENNReal) * (8192 : ENNReal)⁻¹) *
         ((8192 : ENNReal) * (8192 : ENNReal)⁻¹) *
-        ((2048 : ENNReal)⁻¹ * (2048 : ENNReal)⁻¹ * (2048 : ENNReal)⁻¹) := by ring
-    _ = ((2048 : ENNReal) ^ 3)⁻¹ := by
+        ((1024 : ENNReal)⁻¹ * (1024 : ENNReal)⁻¹ * (1024 : ENNReal)⁻¹) := by ring
+    _ = ((1024 : ENNReal) ^ 3)⁻¹ := by
         rw [h2048, h8192, one_mul, one_mul, one_mul, one_mul, pow_three,
             ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num)),
             ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num))]
@@ -661,12 +650,12 @@ private theorem prob_same_child3 :
 private theorem prob_triple_dom_inner (x y : Coord) (P : Fin 8192 → Prop) [DecidablePred P] :
     Pr[fun t : Coord => x.1 = t.1 ∧ y.1 = t.1 ∧ P t.2 | sampleCoord] =
       if x.1 = y.1 then
-        ((2048 : ENNReal) * 8192)⁻¹ * ((Finset.univ.filter P).card : ENNReal)
+        ((1024 : ENNReal) * 8192)⁻¹ * ((Finset.univ.filter P).card : ENNReal)
       else 0 := by
   rw [probEvent_eq_expectedValue_indicator, expectedValue_sampleCoord]
   by_cases hxy : x.1 = y.1
   · rw [if_pos hxy]
-    apply congrArg (((2048 : ENNReal) * 8192)⁻¹ * ·)
+    apply congrArg (((1024 : ENNReal) * 8192)⁻¹ * ·)
     rw [Finset.sum_eq_single x.1]
     · rw [Finset.card_filter, Nat.cast_sum]
       apply Finset.sum_congr rfl; intro r3 _
@@ -677,7 +666,7 @@ private theorem prob_triple_dom_inner (x y : Coord) (P : Fin 8192 → Prop) [Dec
       exact Set.indicator_of_notMem (show (c, r3) ∉ {t : Coord | x.1 = t.1 ∧ y.1 = t.1 ∧ P t.2} from fun h => hne h.1.symm) _
     · intro h; exact absurd (Finset.mem_univ _) h
   · rw [if_neg hxy]
-    have h0 : (∑ c : Fin 2048, ∑ r3 : Fin 8192,
+    have h0 : (∑ c : Fin 1024, ∑ r3 : Fin 8192,
         Set.indicator {t : Coord | x.1 = t.1 ∧ y.1 = t.1 ∧ P t.2} (fun _ => (1 : ENNReal)) (c, r3)) = 0 := by
       apply Finset.sum_eq_zero; intro c _; apply Finset.sum_eq_zero; intro r3 _
       exact Set.indicator_of_notMem (show (c, r3) ∉ {t : Coord | x.1 = t.1 ∧ y.1 = t.1 ∧ P t.2} from
@@ -689,26 +678,26 @@ private theorem prob_triple_dom_le :
       Pr[fun t => x.1 = t.1 ∧ y.1 = t.1 ∧
         ∀ i : Fin 5, (wctUnrank t.2 i).val ≤ max (wctUnrank x.2 i).val (wctUnrank y.2 i).val
         | sampleCoord])) ≤
-      (WCT_TRIPLES : ENNReal) / (2048 ^ 2 * 8192 ^ 3) := by
+      (WCT_TRIPLES : ENNReal) / (1024 ^ 2 * 8192 ^ 3) := by
   have hinner : ∀ x y : Coord,
       Pr[fun t => x.1 = t.1 ∧ y.1 = t.1 ∧
           ∀ i : Fin 5, (wctUnrank t.2 i).val ≤ max (wctUnrank x.2 i).val (wctUnrank y.2 i).val
         | sampleCoord] =
         if x.1 = y.1 then
-          ((2048 : ENNReal) * 8192)⁻¹ *
+          ((1024 : ENNReal) * 8192)⁻¹ *
             ((Finset.univ.filter fun r3 : Fin 8192 =>
               ∀ i : Fin 5, (wctUnrank r3 i).val ≤ max (wctUnrank x.2 i).val (wctUnrank y.2 i).val).card : ENNReal)
         else 0 := fun x y =>
     prob_triple_dom_inner x y (fun r3 => ∀ i : Fin 5, (wctUnrank r3 i).val ≤ max (wctUnrank x.2 i).val (wctUnrank y.2 i).val)
   simp_rw [hinner, expectedValue_sampleCoord]
-  have hsumY : ∀ (cx : Fin 2048) (rx : Fin 8192),
-      (∑ cy : Fin 2048, ∑ ry : Fin 8192,
+  have hsumY : ∀ (cx : Fin 1024) (rx : Fin 8192),
+      (∑ cy : Fin 1024, ∑ ry : Fin 8192,
         if cx = cy then
-          ((2048 : ENNReal) * 8192)⁻¹ *
+          ((1024 : ENNReal) * 8192)⁻¹ *
             ((Finset.univ.filter fun r3 : Fin 8192 =>
               ∀ i : Fin 5, (wctUnrank r3 i).val ≤ max (wctUnrank rx i).val (wctUnrank ry i).val).card : ENNReal)
         else 0) =
-      ((2048 : ENNReal) * 8192)⁻¹ *
+      ((1024 : ENNReal) * 8192)⁻¹ *
         ∑ ry : Fin 8192,
           ((Finset.univ.filter fun r3 : Fin 8192 =>
             ∀ i : Fin 5, (wctUnrank r3 i).val ≤ max (wctUnrank rx i).val (wctUnrank ry i).val).card : ENNReal) := by
@@ -719,12 +708,12 @@ private theorem prob_triple_dom_le :
     · intro h; exact absurd (Finset.mem_univ _) h
   simp_rw [hsumY]
   have hconstC :
-      (∑ _ : Fin 2048, ∑ rx : Fin 8192,
-        ((2048 : ENNReal) * 8192)⁻¹ * (((2048 : ENNReal) * 8192)⁻¹ *
+      (∑ _ : Fin 1024, ∑ rx : Fin 8192,
+        ((1024 : ENNReal) * 8192)⁻¹ * (((1024 : ENNReal) * 8192)⁻¹ *
           ∑ ry : Fin 8192,
             ((Finset.univ.filter fun r3 : Fin 8192 =>
               ∀ i : Fin 5, (wctUnrank r3 i).val ≤ max (wctUnrank rx i).val (wctUnrank ry i).val).card : ENNReal))) =
-      2048 * (((2048 : ENNReal) * 8192)⁻¹ * (((2048 : ENNReal) * 8192)⁻¹ *
+      1024 * (((1024 : ENNReal) * 8192)⁻¹ * (((1024 : ENNReal) * 8192)⁻¹ *
         ((∑ r1 : Fin 8192, ∑ r2 : Fin 8192,
           (Finset.univ.filter fun r3 : Fin 8192 =>
             ∀ i : Fin 5, (wctUnrank r3 i).val ≤ max (wctUnrank r1 i).val (wctUnrank r2 i).val).card : Nat) : ENNReal))) := by
@@ -735,26 +724,26 @@ private theorem prob_triple_dom_le :
       (Finset.univ.filter fun r3 : Fin 8192 =>
         ∀ i : Fin 5, (wctUnrank r3 i).val ≤ max (wctUnrank r1 i).val (wctUnrank r2 i).val).card : Nat) : ENNReal) ≤
       (WCT_TRIPLES : ENNReal) := by exact_mod_cast card_wctUnrankDomTriples_le
-  have h2048 : (2048 : ENNReal) * (2048 : ENNReal)⁻¹ = 1 :=
+  have h2048 : (1024 : ENNReal) * (1024 : ENNReal)⁻¹ = 1 :=
     ENNReal.mul_inv_cancel (by norm_num) (by norm_num)
   calc
-    ((2048 : ENNReal) * 8192)⁻¹ * (2048 * (((2048 : ENNReal) * 8192)⁻¹ * (((2048 : ENNReal) * 8192)⁻¹ *
+    ((1024 : ENNReal) * 8192)⁻¹ * (1024 * (((1024 : ENNReal) * 8192)⁻¹ * (((1024 : ENNReal) * 8192)⁻¹ *
         ((∑ r1 : Fin 8192, ∑ r2 : Fin 8192,
           (Finset.univ.filter fun r3 : Fin 8192 =>
             ∀ i : Fin 5, (wctUnrank r3 i).val ≤ max (wctUnrank r1 i).val (wctUnrank r2 i).val).card : Nat) : ENNReal))))
-      ≤ ((2048 : ENNReal) * 8192)⁻¹ * (2048 * (((2048 : ENNReal) * 8192)⁻¹ *
-          (((2048 : ENNReal) * 8192)⁻¹ * (WCT_TRIPLES : ENNReal)))) := by gcongr
-    _ = (WCT_TRIPLES : ENNReal) / (2048 ^ 2 * 8192 ^ 3) := by
+      ≤ ((1024 : ENNReal) * 8192)⁻¹ * (1024 * (((1024 : ENNReal) * 8192)⁻¹ *
+          (((1024 : ENNReal) * 8192)⁻¹ * (WCT_TRIPLES : ENNReal)))) := by gcongr
+    _ = (WCT_TRIPLES : ENNReal) / (1024 ^ 2 * 8192 ^ 3) := by
         rw [div_eq_mul_inv, ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num)),
             ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num)),
             ENNReal.inv_pow, ENNReal.inv_pow]
         calc
-          ((2048 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹) *
-            (2048 * (((2048 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹) *
-              (((2048 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹) * (WCT_TRIPLES : ENNReal))))
-            = (WCT_TRIPLES : ENNReal) * ((2048 : ENNReal) * (2048 : ENNReal)⁻¹) *
-              (((2048 : ENNReal)⁻¹) ^ 2 * ((8192 : ENNReal)⁻¹) ^ 3) := by ring
-          _ = (WCT_TRIPLES : ENNReal) * (((2048 : ENNReal)⁻¹) ^ 2 * ((8192 : ENNReal)⁻¹) ^ 3) := by
+          ((1024 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹) *
+            (1024 * (((1024 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹) *
+              (((1024 : ENNReal)⁻¹ * (8192 : ENNReal)⁻¹) * (WCT_TRIPLES : ENNReal))))
+            = (WCT_TRIPLES : ENNReal) * ((1024 : ENNReal) * (1024 : ENNReal)⁻¹) *
+              (((1024 : ENNReal)⁻¹) ^ 2 * ((8192 : ENNReal)⁻¹) ^ 3) := by ring
+          _ = (WCT_TRIPLES : ENNReal) * (((1024 : ENNReal)⁻¹) ^ 2 * ((8192 : ENNReal)⁻¹) ^ 3) := by
               rw [h2048, mul_one]
 
 /-- Support length lemma for `sampleCoordList r`. -/
@@ -1053,9 +1042,9 @@ theorem expected_one_tree_le (r : Nat) :
       ratToENNReal (wctTreeBound r) := by
   have hstep1 :
       expectedValue (sampleCoordList r) (fun seq => Pr[wctCoordCovered seq | sampleCoord]) ≤
-      (r : ENNReal) * ((2048 : ENNReal) * 8192)⁻¹ +
-      (r.choose 2 : ENNReal) * ((WCT_TRIPLES : ENNReal) / (2048 ^ 2 * 8192 ^ 3)) +
-      (r.choose 3 : ENNReal) * ((2048 : ENNReal) ^ 3)⁻¹ := by
+      (r : ENNReal) * ((1024 : ENNReal) * 8192)⁻¹ +
+      (r.choose 2 : ENNReal) * ((WCT_TRIPLES : ENNReal) / (1024 ^ 2 * 8192 ^ 3)) +
+      (r.choose 3 : ENNReal) * ((1024 : ENNReal) ^ 3)⁻¹ := by
     calc
       expectedValue (sampleCoordList r) (fun seq => Pr[wctCoordCovered seq | sampleCoord])
         ≤ expectedValue (sampleCoordList r) (fun seq =>
@@ -1073,15 +1062,15 @@ theorem expected_one_tree_le (r : Nat) :
               else 0)) := by
             apply expectedValue_mono_of_support; intro seq hseq
             exact prob_covered_le_sum r seq (sampleCoordList_length hseq)
-      _ ≤ (r : ENNReal) * ((2048 : ENNReal) * 8192)⁻¹ +
-          (r.choose 2 : ENNReal) * ((WCT_TRIPLES : ENNReal) / (2048 ^ 2 * 8192 ^ 3)) +
-          (r.choose 3 : ENNReal) * ((2048 : ENNReal) ^ 3)⁻¹ := by
+      _ ≤ (r : ENNReal) * ((1024 : ENNReal) * 8192)⁻¹ +
+          (r.choose 2 : ENNReal) * ((WCT_TRIPLES : ENNReal) / (1024 ^ 2 * 8192 ^ 3)) +
+          (r.choose 3 : ENNReal) * ((1024 : ENNReal) ^ 3)⁻¹ := by
             rw [expectedValue_add, expectedValue_add]
             refine add_le_add (add_le_add ?_ ?_) ?_
             · rw [expectedValue_finset_sum]
               have hterm : ∀ a ∈ Finset.range r,
                   expectedValue (sampleCoordList r) (fun seq => if h : a < seq.length then Pr[fun t => seq[a] = t | sampleCoord] else 0) =
-                    ((2048 : ENNReal) * 8192)⁻¹ := by
+                    ((1024 : ENNReal) * 8192)⁻¹ := by
                 intro a ha
                 rw [expectedValue_sampleCoordList_get (fun x => Pr[fun t => x = t | sampleCoord]) r a (Finset.mem_range.mp ha)]
                 simp_rw [prob_eq_coord]; exact expectedValue_const' _ _
@@ -1095,7 +1084,7 @@ theorem expected_one_tree_le (r : Nat) :
                         | sampleCoord]
                     else 0)) ≤
                   ∑ a ∈ Finset.range r, ∑ _ ∈ (Finset.range r |>.filter (fun b => a < b)),
-                    ((WCT_TRIPLES : ENNReal) / (2048 ^ 2 * 8192 ^ 3)) := by
+                    ((WCT_TRIPLES : ENNReal) / (1024 ^ 2 * 8192 ^ 3)) := by
                 apply Finset.sum_le_sum; intro a ha
                 rw [expectedValue_finset_sum]
                 apply Finset.sum_le_sum; intro b hb
@@ -1116,7 +1105,7 @@ theorem expected_one_tree_le (r : Nat) :
                       else 0)) =
                   ∑ a ∈ Finset.range r, ∑ b ∈ (Finset.range r |>.filter (fun b => a < b)),
                     ∑ _ ∈ (Finset.range r |>.filter (fun c => b < c)),
-                      ((2048 : ENNReal) ^ 3)⁻¹ := by
+                      ((1024 : ENNReal) ^ 3)⁻¹ := by
                 apply Finset.sum_congr rfl; intro a ha
                 rw [expectedValue_finset_sum]
                 apply Finset.sum_congr rfl; intro b hb
@@ -1131,12 +1120,12 @@ theorem expected_one_tree_le (r : Nat) :
               simp only [Finset.sum_const, nsmul_eq_mul, ← Finset.sum_mul, ← Nat.cast_sum, card_triples_lt]
               exact le_rfl
   refine hstep1.trans ?_
-  have h12 : (WCT_TRIPLES : ℚ) / (2048 ^ 2 * 8192 ^ 3) ≤ 1 / (12 * 2048 ^ 2) := by
+  have h12 : (WCT_TRIPLES : ℚ) / (1024 ^ 2 * 8192 ^ 3) ≤ 1 / (12 * 1024 ^ 2) := by
     unfold WCT_TRIPLES; norm_num
   have hrat :
-      (r : ℚ) / (2048 * 8192) +
-      (r.choose 2 : ℚ) * ((WCT_TRIPLES : ℚ) / (2048 ^ 2 * 8192 ^ 3)) +
-      (r.choose 3 : ℚ) / (2048 ^ 3) ≤ wctTreeBound r := by
+      (r : ℚ) / (1024 * 8192) +
+      (r.choose 2 : ℚ) * ((WCT_TRIPLES : ℚ) / (1024 ^ 2 * 8192 ^ 3)) +
+      (r.choose 3 : ℚ) / (1024 ^ 3) ≤ wctTreeBound r := by
     have hc1 : falling r 1 = (r : ℚ) := by simp [falling]
     have hc2 : (r.choose 2 : ℚ) = falling r 2 / 2 := by
       unfold falling; rw [Nat.choose_eq_descFactorial_div_factorial]
@@ -1150,30 +1139,30 @@ theorem expected_one_tree_le (r : Nat) :
       have hcast : ((r.descFactorial 3 / 6 : Nat) : ℚ) * 6 = (r.descFactorial 3 : ℚ) := by
         exact_mod_cast Nat.div_mul_cancel hdvd
       linarith
-    have hmul2 : (r.choose 2 : ℚ) * ((WCT_TRIPLES : ℚ) / (2048 ^ 2 * 8192 ^ 3)) ≤
-        (r.choose 2 : ℚ) * (1 / (12 * 2048 ^ 2)) :=
+    have hmul2 : (r.choose 2 : ℚ) * ((WCT_TRIPLES : ℚ) / (1024 ^ 2 * 8192 ^ 3)) ≤
+        (r.choose 2 : ℚ) * (1 / (12 * 1024 ^ 2)) :=
       mul_le_mul_of_nonneg_left h12 (Nat.cast_nonneg _)
     unfold wctTreeBound
     rw [hc1]
     linarith [hc2, hc3, hmul2]
   have heq :
-      (r : ENNReal) * ((2048 : ENNReal) * 8192)⁻¹ +
-      (r.choose 2 : ENNReal) * ((WCT_TRIPLES : ENNReal) / (2048 ^ 2 * 8192 ^ 3)) +
-      (r.choose 3 : ENNReal) * ((2048 : ENNReal) ^ 3)⁻¹ =
-      ratToENNReal ((r : ℚ) / (2048 * 8192) +
-        (r.choose 2 : ℚ) * ((WCT_TRIPLES : ℚ) / (2048 ^ 2 * 8192 ^ 3)) +
-        (r.choose 3 : ℚ) / (2048 ^ 3)) := by
+      (r : ENNReal) * ((1024 : ENNReal) * 8192)⁻¹ +
+      (r.choose 2 : ENNReal) * ((WCT_TRIPLES : ENNReal) / (1024 ^ 2 * 8192 ^ 3)) +
+      (r.choose 3 : ENNReal) * ((1024 : ENNReal) ^ 3)⁻¹ =
+      ratToENNReal ((r : ℚ) / (1024 * 8192) +
+        (r.choose 2 : ℚ) * ((WCT_TRIPLES : ℚ) / (1024 ^ 2 * 8192 ^ 3)) +
+        (r.choose 3 : ℚ) / (1024 ^ 3)) := by
     rw [ratToENNReal_add (by positivity) (by positivity),
         ratToENNReal_add (by positivity) (by positivity),
         ratToENNReal_mul (by positivity)]
     congr 1
     · congr 1
-      · rw [show (2048 * 8192 : ℚ) = ((2048 * 8192 : Nat) : ℚ) by norm_num, ratToENNReal_div_nat _ _ (by decide)]
+      · rw [show (1024 * 8192 : ℚ) = ((1024 * 8192 : Nat) : ℚ) by norm_num, ratToENNReal_div_nat _ _ (by decide)]
         rw [div_eq_mul_inv]; congr 1; congr 1; norm_num
-      · rw [ratToENNReal_nat, show (2048 ^ 2 * 8192 ^ 3 : ℚ) = ((2048 ^ 2 * 8192 ^ 3 : Nat) : ℚ) by norm_num,
+      · rw [ratToENNReal_nat, show (1024 ^ 2 * 8192 ^ 3 : ℚ) = ((1024 ^ 2 * 8192 ^ 3 : Nat) : ℚ) by norm_num,
             ratToENNReal_div_nat _ _ (by decide)]
         congr 1; congr 1; norm_num
-    · rw [show (2048 ^ 3 : ℚ) = ((2048 ^ 3 : Nat) : ℚ) by norm_num, ratToENNReal_div_nat _ _ (by decide)]
+    · rw [show (1024 ^ 3 : ℚ) = ((1024 ^ 3 : Nat) : ℚ) by norm_num, ratToENNReal_div_nat _ _ (by decide)]
       rw [div_eq_mul_inv]; congr 1; congr 1; norm_num
   rw [heq]
   exact ratToENNReal_mono hrat
@@ -1352,14 +1341,14 @@ theorem exactTree5_le (r : Nat) :
   rw [hfac, ← hpow, ratToENNReal_pow (wctTreeBound_nonneg r) 5]
   exact pow_le_pow_left' (expected_one_tree_le r) 5
 
-private theorem expected_tape_with_prefix (pos : BitVec 40) :
+private theorem expected_tape_with_prefix (pos : BitVec 43) :
     ∀ (n k : Nat),
       expectedValue (sampleCoords5List k) (fun pref =>
         expectedValue (sampleTape n) (fun history =>
           Pr[fun t : Fin 5 → Coord =>
             ∀ j : Fin 5, wctCoordCovered ((pref ++ (history.filter (fun h => h.1 = pos)).map Prod.snd).map (· j)) (t j)
             | sampleCoords5])) ≤
-      ratToENNReal (average (1 / 2 ^ 40) n (fun r => (wctTreeBound (k + r)) ^ 5)) := by
+      ratToENNReal (average (1 / 2 ^ 43) n (fun r => (wctTreeBound (k + r)) ^ 5)) := by
   intro n
   induction n with
   | zero =>
@@ -1375,13 +1364,13 @@ private theorem expected_tape_with_prefix (pos : BitVec 40) :
             Pr[fun t : Fin 5 → Coord =>
               ∀ j : Fin 5, wctCoordCovered ((pref ++ (history.filter (fun h => h.1 = pos)).map Prod.snd).map (· j)) (t j)
               | sampleCoords5])) =
-        ratToENNReal (1 - 1 / 2 ^ 40) *
+        ratToENNReal (1 - 1 / 2 ^ 43) *
           expectedValue (sampleCoords5List k) (fun pref =>
             expectedValue (sampleTape n) (fun history =>
               Pr[fun t : Fin 5 → Coord =>
                 ∀ j : Fin 5, wctCoordCovered ((pref ++ (history.filter (fun h => h.1 = pos)).map Prod.snd).map (· j)) (t j)
                 | sampleCoords5])) +
-        ratToENNReal (1 / 2 ^ 40) *
+        ratToENNReal (1 / 2 ^ 43) *
           expectedValue (sampleCoords5List (k + 1)) (fun pref =>
             expectedValue (sampleTape n) (fun history =>
               Pr[fun t : Fin 5 → Coord =>
@@ -1406,25 +1395,25 @@ private theorem expected_tape_with_prefix (pos : BitVec 40) :
             · exact ⟨y, Or.inl hy, rfl⟩
             · exact ⟨y, Or.inr (Or.inr hy), rfl⟩
         rw [hmem]
-      have hp1 : ratToENNReal (1 / 2 ^ 40) = (2 ^ 40 : ENNReal)⁻¹ := by
-        rw [show (1 / 2 ^ 40 : ℚ) = ((1 : Nat) : ℚ) / ((2 ^ 40 : Nat) : ℚ) by push_cast; norm_num,
+      have hp1 : ratToENNReal (1 / 2 ^ 43) = (2 ^ 43 : ENNReal)⁻¹ := by
+        rw [show (1 / 2 ^ 43 : ℚ) = ((1 : Nat) : ℚ) / ((2 ^ 43 : Nat) : ℚ) by push_cast; norm_num,
             ratToENNReal_div_nat _ _ (by positivity)]
         rw [div_eq_mul_inv, Nat.cast_one, one_mul, Nat.cast_pow, Nat.cast_ofNat]
-      have hp0 : ratToENNReal (1 - 1 / 2 ^ 40) = ((2 ^ 40 - 1 : Nat) : ENNReal) * (2 ^ 40 : ENNReal)⁻¹ := by
-        have hq : (1 - 1 / 2 ^ 40 : ℚ) = ((2 ^ 40 - 1 : Nat) : ℚ) / ((2 ^ 40 : Nat) : ℚ) := by
-          rw [Nat.cast_sub (by norm_num : 1 ≤ 2 ^ 40)]; push_cast; ring
+      have hp0 : ratToENNReal (1 - 1 / 2 ^ 43) = ((2 ^ 43 - 1 : Nat) : ENNReal) * (2 ^ 43 : ENNReal)⁻¹ := by
+        have hq : (1 - 1 / 2 ^ 43 : ℚ) = ((2 ^ 43 - 1 : Nat) : ℚ) / ((2 ^ 43 : Nat) : ℚ) := by
+          rw [Nat.cast_sub (by norm_num : 1 ≤ 2 ^ 43)]; push_cast; ring
         rw [hq, ratToENNReal_div_nat _ _ (by positivity), div_eq_mul_inv, Nat.cast_pow, Nat.cast_ofNat]
       have hinner : ∀ pref : List (Fin 5 → Coord),
           expectedValue (sampleTape (n + 1)) (fun history =>
             Pr[fun t : Fin 5 → Coord =>
               ∀ j : Fin 5, wctCoordCovered ((pref ++ (history.filter (fun h => h.1 = pos)).map Prod.snd).map (· j)) (t j)
               | sampleCoords5]) =
-          ((2 ^ 40 - 1 : Nat) : ENNReal) * (2 ^ 40 : ENNReal)⁻¹ *
+          ((2 ^ 43 - 1 : Nat) : ENNReal) * (2 ^ 43 : ENNReal)⁻¹ *
             expectedValue (sampleTape n) (fun history =>
               Pr[fun t : Fin 5 → Coord =>
                 ∀ j : Fin 5, wctCoordCovered ((pref ++ (history.filter (fun h => h.1 = pos)).map Prod.snd).map (· j)) (t j)
                 | sampleCoords5]) +
-          (2 ^ 40 : ENNReal)⁻¹ *
+          (2 ^ 43 : ENNReal)⁻¹ *
             expectedValue sampleCoords5 (fun c =>
               expectedValue (sampleTape n) (fun history =>
                 Pr[fun t : Fin 5 → Coord =>
@@ -1432,7 +1421,7 @@ private theorem expected_tape_with_prefix (pos : BitVec 40) :
                   | sampleCoords5])) := by
         intro pref
         simp only [sampleTape, sampleGoodDigest, expectedValue_bind, expectedValue_pure]
-        have hite : ∀ p' : BitVec 40,
+        have hite : ∀ p' : BitVec 43,
             expectedValue sampleCoords5 (fun c =>
               expectedValue (sampleTape n) (fun history =>
                 Pr[fun t : Fin 5 → Coord =>
@@ -1477,11 +1466,11 @@ private theorem expected_tape_with_prefix (pos : BitVec 40) :
       simp_rw [expectedValue_bind, expectedValue_pure]
       exact expectedValue_comm' _ _ _
     rw [hstep, average, ratToENNReal_add (by
-          have : 0 ≤ average (1 / 2 ^ 40) n (fun r => (wctTreeBound (k + r)) ^ 5) :=
+          have : 0 ≤ average (1 / 2 ^ 43) n (fun r => (wctTreeBound (k + r)) ^ 5) :=
             le_trans (by rw [average_const]) (average_mono (by norm_num) (by norm_num) n (fun _ => pow_nonneg (wctTreeBound_nonneg _) 5))
           exact mul_nonneg (by norm_num) this)
         (by
-          have : 0 ≤ average (1 / 2 ^ 40) n (fun r => (wctTreeBound (k + (r + 1))) ^ 5) :=
+          have : 0 ≤ average (1 / 2 ^ 43) n (fun r => (wctTreeBound (k + (r + 1))) ^ 5) :=
             le_trans (by rw [average_const]) (average_mono (by norm_num) (by norm_num) n (fun _ => pow_nonneg (wctTreeBound_nonneg _) 5))
           exact mul_nonneg (by norm_num) this),
         ratToENNReal_mul (by norm_num), ratToENNReal_mul (by norm_num)]
@@ -1493,11 +1482,11 @@ private theorem expected_tape_with_prefix (pos : BitVec 40) :
 
 /-- Link `coverageDensity` (over `$ᵗ BitVec 256`) to `sampleGoodDigest` via the exact bijection `splitHMsg`. -/
 theorem coverageDensity_eq_div_gate (history : List GoodDigest) :
-    coverageDensity history = (2 ^ 18 : ENNReal)⁻¹ * Pr[wctDigestCovered history | sampleGoodDigest] := by
-  have hsample : ∀ gd : GoodDigest, probOutput sampleGoodDigest gd = ((2 ^ 40 : ENNReal) * (2048 * 8192) ^ 5)⁻¹ := by
+    coverageDensity history = (2 ^ 16 : ENNReal)⁻¹ * Pr[wctDigestCovered history | sampleGoodDigest] := by
+  have hsample : ∀ gd : GoodDigest, probOutput sampleGoodDigest gd = ((2 ^ 43 : ENNReal) * (1024 * 8192) ^ 5)⁻¹ := by
     intro ⟨pos, cs⟩
-    have hcs : probOutput sampleCoords5 cs = ((2048 * 8192 : ENNReal) ^ 5)⁻¹ := by
-      have hc : ∀ x : Coord, probOutput sampleCoord x = ((2048 * 8192 : ENNReal))⁻¹ := by
+    have hcs : probOutput sampleCoords5 cs = ((1024 * 8192 : ENNReal) ^ 5)⁻¹ := by
+      have hc : ∀ x : Coord, probOutput sampleCoord x = ((1024 * 8192 : ENNReal))⁻¹ := by
         intro ⟨c, r⟩
         unfold sampleCoord
         simp only [probOutput_bind_eq_tsum, probOutput_uniformSample, Fintype.card_fin, Nat.cast_ofNat, probOutput_pure]
@@ -1507,7 +1496,7 @@ theorem coverageDensity_eq_div_gate (history : List GoodDigest) :
           rw [h0, mul_zero])]
         rw [tsum_eq_single r (fun r' hr' => by simp [Prod.ext_iff, Ne.symm hr'])]
         simp only [↓reduceIte, mul_one]
-        rw [ENNReal.mul_inv (Or.inl (by norm_num : (2048 : ENNReal) ≠ 0)) (Or.inl (by finiteness : (2048 : ENNReal) ≠ ⊤))]
+        rw [ENNReal.mul_inv (Or.inl (by norm_num : (1024 : ENNReal) ≠ 0)) (Or.inl (by finiteness : (1024 : ENNReal) ≠ ⊤))]
       unfold sampleCoords5
       simp only [probOutput_bind_eq_tsum, probOutput_pure]
       have hvec : ∀ c0 c1 c2 c3 c4 : Coord, (cs = ![c0, c1, c2, c3, c4]) ↔
@@ -1526,52 +1515,52 @@ theorem coverageDensity_eq_div_gate (history : List GoodDigest) :
       simp only [hc, true_and, ↓reduceIte, mul_one, ENNReal.inv_pow]
       ring
     unfold sampleGoodDigest
-    simp only [probOutput_bind_eq_tsum, probOutput_uniformSample, card_bitVec_any 40, probOutput_pure]
+    simp only [probOutput_bind_eq_tsum, probOutput_uniformSample, card_bitVec_any 43, probOutput_pure]
     rw [tsum_eq_single pos (fun p' hp' => by
       have h0 : (∑' cs' : Fin 5 → Coord, Pr[= cs' | sampleCoords5] * (if (pos, cs) = (p', cs') then (1 : ENNReal) else 0)) = 0 :=
         ENNReal.tsum_eq_zero.mpr fun cs' => by simp [Prod.ext_iff, Ne.symm hp']
       rw [h0, mul_zero])]
     rw [tsum_eq_single cs (fun cs' hcs' => by simp [Prod.ext_iff, Ne.symm hcs'])]
     simp only [hcs, ↓reduceIte, mul_one, Nat.cast_pow, Nat.cast_ofNat]
-    rw [ENNReal.mul_inv (Or.inl (by positivity : (2 ^ 40 : ENNReal) ≠ 0)) (Or.inl (by finiteness : (2 ^ 40 : ENNReal) ≠ ⊤))]
+    rw [ENNReal.mul_inv (Or.inl (by positivity : (2 ^ 43 : ENNReal) ≠ 0)) (Or.inl (by finiteness : (2 ^ 43 : ENNReal) ≠ ⊤))]
   unfold coverageDensity
   rw [probEvent_eq_tsum_indicator, probEvent_eq_tsum_indicator]
   have hu256 : ∀ a : BitVec 256, Pr[= a | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = ((2 ^ 256 : Nat) : ENNReal)⁻¹ := by
     intro a; rw [probOutput_uniformSample, card_bitVec_any 256]
   simp_rw [hu256, hsample]
   rw [← Equiv.tsum_eq splitHMsg.symm]
-  have hiff : ∀ x : BitVec 18 × GoodDigest × BitVec 78,
+  have hiff : ∀ x : BitVec 16 × GoodDigest × BitVec 82,
       hMsgCovered history (splitHMsg.symm x) ↔ x.1 = 0 ∧ wctDigestCovered history x.2.1 := by
     intro ⟨g, gd, rest⟩
     unfold hMsgCovered
     rw [decodeHMsg_eq_split, splitHMsg.apply_symm_apply]
     by_cases hg : g = 0
     · simp [hg]
-    · have hg' : g ≠ 0#18 := hg
+    · have hg' : g ≠ 0#16 := hg
       simp [hg']
-  have htsum1 : (∑' x : BitVec 18 × GoodDigest × BitVec 78,
+  have htsum1 : (∑' x : BitVec 16 × GoodDigest × BitVec 82,
       Set.indicator {a | hMsgCovered history a} (fun _ => ((2 ^ 256 : Nat) : ENNReal)⁻¹) (splitHMsg.symm x)) =
       ∑' gd : GoodDigest,
-        Set.indicator {gd | wctDigestCovered history gd} (fun _ => (2 ^ 78 : ENNReal) * ((2 ^ 256 : Nat) : ENNReal)⁻¹) gd := by
-    rw [ENNReal.tsum_prod', tsum_eq_single (0 : BitVec 18)]
+        Set.indicator {gd | wctDigestCovered history gd} (fun _ => (2 ^ 82 : ENNReal) * ((2 ^ 256 : Nat) : ENNReal)⁻¹) gd := by
+    rw [ENNReal.tsum_prod', tsum_eq_single (0 : BitVec 16)]
     · rw [ENNReal.tsum_prod']
       apply tsum_congr; intro gd
       by_cases hcov : wctDigestCovered history gd
       · rw [Set.indicator_of_mem (show gd ∈ {gd | wctDigestCovered history gd} from hcov)]
-        have hall : ∀ rest : BitVec 78,
+        have hall : ∀ rest : BitVec 82,
             Set.indicator {a | hMsgCovered history a} (fun _ => ((2 ^ 256 : Nat) : ENNReal)⁻¹) (splitHMsg.symm (0, gd, rest)) =
               ((2 ^ 256 : Nat) : ENNReal)⁻¹ := fun rest =>
           Set.indicator_of_mem (s := {a | hMsgCovered history a}) ((hiff (0, gd, rest)).mpr ⟨rfl, hcov⟩) _
         simp_rw [hall]
-        rw [tsum_fintype, Finset.sum_const, Finset.card_univ, card_bitVec_any 78, nsmul_eq_mul]
+        rw [tsum_fintype, Finset.sum_const, Finset.card_univ, card_bitVec_any 82, nsmul_eq_mul]
         congr 1; norm_num
       · rw [Set.indicator_of_notMem (show gd ∉ {gd | wctDigestCovered history gd} from hcov)]
-        have hnone : ∀ rest : BitVec 78,
+        have hnone : ∀ rest : BitVec 82,
             Set.indicator {a | hMsgCovered history a} (fun _ => ((2 ^ 256 : Nat) : ENNReal)⁻¹) (splitHMsg.symm (0, gd, rest)) = 0 :=
           fun rest => Set.indicator_of_notMem (s := {a | hMsgCovered history a}) (fun hm => hcov ((hiff (0, gd, rest)).mp hm).2) _
         simp_rw [hnone, tsum_zero]
     · intro g hg
-      have h0 : ∀ p : GoodDigest × BitVec 78,
+      have h0 : ∀ p : GoodDigest × BitVec 82,
           Set.indicator {a | hMsgCovered history a} (fun _ => ((2 ^ 256 : Nat) : ENNReal)⁻¹) (splitHMsg.symm (g, p)) = 0 :=
         fun p => Set.indicator_of_notMem (s := {a | hMsgCovered history a}) (fun hm => hg ((hiff (g, p)).mp hm).1) _
       simp_rw [h0, tsum_zero]
@@ -1580,7 +1569,7 @@ theorem coverageDensity_eq_div_gate (history : List GoodDigest) :
   by_cases hcov : wctDigestCovered history gd
   · rw [Set.indicator_of_mem (show gd ∈ {gd | wctDigestCovered history gd} from hcov),
         Set.indicator_of_mem (show gd ∈ {gd | wctDigestCovered history gd} from hcov)]
-    have hpow : ((2 ^ 256 : Nat) : ENNReal) = (2 ^ 78 : ENNReal) * ((2 ^ 18 : ENNReal) * ((2 ^ 40 : ENNReal) * (2048 * 8192) ^ 5)) := by
+    have hpow : ((2 ^ 256 : Nat) : ENNReal) = (2 ^ 82 : ENNReal) * ((2 ^ 16 : ENNReal) * ((2 ^ 43 : ENNReal) * (1024 * 8192) ^ 5)) := by
       push_cast; norm_num
     rw [hpow, ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num)),
         ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num)), ← mul_assoc,
@@ -1592,21 +1581,21 @@ theorem coverageDensity_eq_div_gate (history : List GoodDigest) :
     per-query coverage probability of a fresh uniform 256-bit `H_msg` answer is at most `1 / 2^129`. -/
 theorem expected_coverageDensity_le (n : Nat) (hn : n ≤ LIFETIME) :
     expectedValue (sampleTape n) coverageDensity ≤ (1 : ENNReal) / 2 ^ 129 := by
-  rw [show coverageDensity = fun h => (2 ^ 18 : ENNReal)⁻¹ * Pr[wctDigestCovered h | sampleGoodDigest] from
+  rw [show coverageDensity = fun h => (2 ^ 16 : ENNReal)⁻¹ * Pr[wctDigestCovered h | sampleGoodDigest] from
         funext coverageDensity_eq_div_gate,
       expectedValue_const_mul]
   have hgd :
       expectedValue (sampleTape n) (fun history => Pr[wctDigestCovered history | sampleGoodDigest]) ≤
-      ratToENNReal (average (1 / 2 ^ 40) n (fun r => (wctTreeBound r) ^ 5)) := by
+      ratToENNReal (average (1 / 2 ^ 43) n (fun r => (wctTreeBound r) ^ 5)) := by
     have hrewrite :
         expectedValue (sampleTape n) (fun history => Pr[wctDigestCovered history | sampleGoodDigest]) =
-        expectedValue ($ᵗ BitVec 40 : ProbComp (BitVec 40)) (fun pos =>
+        expectedValue ($ᵗ BitVec 43 : ProbComp (BitVec 43)) (fun pos =>
           expectedValue (sampleTape n) (fun history =>
             Pr[fun t : Fin 5 → Coord =>
               ∀ j : Fin 5, wctCoordCovered ((history.filter (fun h => h.1 = pos)).map (fun h => h.2 j)) (t j)
               | sampleCoords5])) := by
       have h1 : ∀ history, Pr[wctDigestCovered history | sampleGoodDigest] =
-          expectedValue ($ᵗ BitVec 40 : ProbComp (BitVec 40)) (fun pos =>
+          expectedValue ($ᵗ BitVec 43 : ProbComp (BitVec 43)) (fun pos =>
             Pr[fun t : Fin 5 → Coord =>
               ∀ j : Fin 5, wctCoordCovered ((history.filter (fun h => h.1 = pos)).map (fun h => h.2 j)) (t j)
               | sampleCoords5]) := by
@@ -1623,27 +1612,27 @@ theorem expected_coverageDensity_le (n : Nat) (hn : n ≤ LIFETIME) :
       exact expectedValue_comm' _ _ _
     rw [hrewrite]
     calc
-      expectedValue ($ᵗ BitVec 40 : ProbComp (BitVec 40)) (fun pos =>
+      expectedValue ($ᵗ BitVec 43 : ProbComp (BitVec 43)) (fun pos =>
           expectedValue (sampleTape n) (fun history =>
             Pr[fun t : Fin 5 → Coord =>
               ∀ j : Fin 5, wctCoordCovered ((history.filter (fun h => h.1 = pos)).map (fun h => h.2 j)) (t j)
               | sampleCoords5]))
-        ≤ expectedValue ($ᵗ BitVec 40 : ProbComp (BitVec 40)) (fun _ =>
-            ratToENNReal (average (1 / 2 ^ 40) n (fun r => (wctTreeBound r) ^ 5))) := by
+        ≤ expectedValue ($ᵗ BitVec 43 : ProbComp (BitVec 43)) (fun _ =>
+            ratToENNReal (average (1 / 2 ^ 43) n (fun r => (wctTreeBound r) ^ 5))) := by
           apply expectedValue_mono; intro pos
           have h0 := expected_tape_with_prefix pos n 0
           simp only [sampleCoords5List, expectedValue_pure, List.nil_append, List.map_map, Nat.zero_add] at h0
           exact h0
-      _ = ratToENNReal (average (1 / 2 ^ 40) n (fun r => (wctTreeBound r) ^ 5)) :=
+      _ = ratToENNReal (average (1 / 2 ^ 43) n (fun r => (wctTreeBound r) ^ 5)) :=
           expectedValue_const' _ _
   calc
-    (2 ^ 18 : ENNReal)⁻¹ * expectedValue (sampleTape n) (fun history => Pr[wctDigestCovered history | sampleGoodDigest])
-      ≤ (2 ^ 18 : ENNReal)⁻¹ * ratToENNReal (average (1 / 2 ^ 40) n (fun r => (wctTreeBound r) ^ 5)) :=
+    (2 ^ 16 : ENNReal)⁻¹ * expectedValue (sampleTape n) (fun history => Pr[wctDigestCovered history | sampleGoodDigest])
+      ≤ (2 ^ 16 : ENNReal)⁻¹ * ratToENNReal (average (1 / 2 ^ 43) n (fun r => (wctTreeBound r) ^ 5)) :=
         mul_le_mul' le_rfl hgd
-    _ = ratToENNReal ((1 / 2 ^ 18 : ℚ) * average (1 / 2 ^ 40) n (fun r => (wctTreeBound r) ^ 5)) := by
+    _ = ratToENNReal ((1 / 2 ^ 16 : ℚ) * average (1 / 2 ^ 43) n (fun r => (wctTreeBound r) ^ 5)) := by
         rw [ratToENNReal_mul (by norm_num)]
         congr 1
-        rw [show (1 / 2 ^ 18 : ℚ) = ((1 : Nat) : ℚ) / ((2 ^ 18 : Nat) : ℚ) by push_cast; norm_num,
+        rw [show (1 / 2 ^ 16 : ℚ) = ((1 : Nat) : ℚ) / ((2 ^ 16 : Nat) : ℚ) by push_cast; norm_num,
             ratToENNReal_div_nat _ _ (by positivity)]
         rw [div_eq_mul_inv, Nat.cast_one, one_mul, Nat.cast_pow, Nat.cast_ofNat]
     _ ≤ ratToENNReal (1 / 2 ^ 129) := ratToENNReal_mono (wct_occupancy_rat_le n hn)

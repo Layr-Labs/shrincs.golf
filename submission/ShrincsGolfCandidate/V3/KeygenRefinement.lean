@@ -43,9 +43,9 @@ shrincs_block stepAnswer := pathRun {} image 0x10a4 15 0x10f0 (pin SymState.init
 shrincs_block saveEnd := pathRun {} image 0x102c 12 0x1124 SymState.init
 
 private theorem codeAt_drop (pc : Word) (i : Nat)
-    (base : pc.toNat = 0x1000 + 4 * i) (small : i ≤ 172) :
+    (base : pc.toNat = 0x1000 + 4 * i) (small : i ≤ 171) :
     CodeAt image pc (Images.keygenCode.drop i) := by
-  have len : Images.keygenCode.length = 172 := rfl
+  have len : Images.keygenCode.length = 171 := rfl
   change _ ∧ _ ∧ _ ∧ Images.keygenCode.drop i <+: Images.keygenCode.drop _
   rw [base, show (0x1000 + 4 * i - 0x1000) / 4 = i by omega]
   exact ⟨by omega, by omega, by rw [List.length_drop, len]; omega, List.prefix_rfl⟩
@@ -705,7 +705,8 @@ shrincs_block oddBranch := symRunAux {} (Images.keygenCode.drop 151) 0x125c 1 Sy
 private def oddEntry : SymState := pin (pin (pin SymState.init .x8 0x5000) .x18 3) .x22 1
 shrincs_block promoteOdd := pathRun {} image 0x1284 10 0x1260 oddEntry
 shrincs_block advanceLevel := pathRun {} image 0x11cc 5 0x1284 SymState.init
-shrincs_block returnRoot := pathRun {} image 0 8 0x1294 (pin SymState.init .x8 0x5000)
+-- The level test leaves the HALT service number in x5.
+shrincs_block returnRoot := pathRun {} image 0 7 0x1294 (pin (pin SymState.init .x8 0x5000) .x5 1)
 
 private structure TreeRegs (s : MachineState) (height count : Nat) : Prop where
   bases : Bases s
@@ -1162,8 +1163,9 @@ private theorem keygen_trace (answer : Tape) (sk : SecretKey) :
     rw [finished.countReg]
     rfl
   let t := returnRoot.res.toState b
-  have finish : Steps image b 6 6 t :=
-    path_steps returnRoot trivial (pin_entry (entry _ go) finished.base)
+  have finish : Steps image b 5 5 t :=
+    path_steps returnRoot trivial
+      (pin_entry (pin_entry (entry _ go) finished.base) (show b.getReg .x5 = 1 from rfl))
   have path := Trace.ordinary (setup_path sk)
     ((trace.trans (Trace.ordinary prep merkle)).trans
       (Trace.ofSteps (i := 389375) (answer := answer) (pre.trans (branch.trans finish))))

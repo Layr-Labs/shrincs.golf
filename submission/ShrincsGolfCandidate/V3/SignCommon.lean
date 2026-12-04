@@ -91,6 +91,10 @@ theorem hashBases_toState (s : MachineState) (pc : Word)
 
 theorem setPC_self (s : MachineState) : s.setPC s.pc = s := by cases s; rfl
 
+theorem hashBases_toState_self (s : MachineState) {pc : Word} (hp : s.pc = pc)
+    (hin : s.getReg .x31 = 0x2000) (hout : s.getReg .x3 = 0x2200) : hashBases.toState s pc = s := by
+  rw [hashBases_toState s pc hin hout, ← hp, setPC_self]
+
 /-- Use a checked block from a state whose PC is its entry address. -/
 theorem blockSteps {cfg : Config} {start stop : Word} {fuel : Nat} {r : Result}
     (checked : pathRun cfg Images.signImage stop fuel start SymState.init = some r)

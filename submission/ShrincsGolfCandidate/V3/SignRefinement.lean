@@ -32,12 +32,12 @@ private theorem Requirement.of_matches {p : Requirement} {s : MachineState}
 /-- Hash calls require the length loaded two instructions before the ECALL. Halt calls
 require the selector loaded two instructions before their ECALL. -/
 private def requirement (pc : Word) : Requirement :=
-  if pc ∈ ([0x105c, 0x1060, 0x111c, 0x1120, 0x1514, 0x1518, 0x15f4, 0x15f8,
-      0x1690, 0x1694, 0x183c, 0x1840, 0x1918, 0x191c, 0x1ac8, 0x1acc,
-      0x1e2c, 0x1e30, 0x1f8c, 0x1f90, 0x205c, 0x2060, 0x2230, 0x2234] : List Word)
+  if pc ∈ ([0x105c, 0x1060, 0x111c, 0x1120, 0x14e8, 0x14ec, 0x15c8, 0x15cc,
+      0x1660, 0x1664, 0x17f0, 0x17f4, 0x18c8, 0x18cc, 0x1a74, 0x1a78,
+      0x1dc8, 0x1dcc, 0x1f1c, 0x1f20, 0x1fe8, 0x1fec, 0x21b8, 0x21bc] : List Word)
     then .equals .x11 64
-  else if pc ∈ ([0x2144, 0x2148] : List Word) then .equals .x11 384
-  else if pc ∈ ([0x1240, 0x1244, 0x124c, 0x1250] : List Word) then .equals .x5 1
+  else if pc ∈ ([0x20cc, 0x20d0] : List Word) then .equals .x11 384
+  else if pc ∈ ([0x1244, 0x1248, 0x1250, 0x1254] : List Word) then .equals .x5 1
   else .any
 
 private def literalWrite : Micro → Option (Reg × Word)
@@ -459,7 +459,7 @@ private theorem signRun_calls (h : Hash) (sk : SecretKey) (msg : Message) :
 theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : Spec.Sig)
     {s : MachineState} {c : Cost}
     (hprefix : Segment h (initialState Images.submission .sign (sk, msg)) s c)
-    (hp : s.pc = 0x22bc) (hout : s.getReg .x3 = 0x2200)
+    (hp : s.pc = 0x2244) (hout : s.getReg .x3 = 0x2200)
     (hn : SignatureNodes s sig) (ht : SigTrits s sig) (hc : TailFields s sig)
     (hs : Spec.v3SignStructF h sk msg = some sig)
     (hfuel : c.steps + 2957 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 3377 < CYCLE_LIMIT)
@@ -490,8 +490,7 @@ theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : 
     simpa only [signMachine, Spec.hashCalls_pure, cost, Cost.add, Nat.add_zero] using hca
   have houtput : readBuffer (signHalt.res.toState t) 128 2935 = Spec.encodeSig sig := hsig
   rw [signRun_eval, signRun_calls, hresult, hcount, hs]
-  exact ⟨congrArg some houtput, hcomp, hcalls,
-    Nat.lt_of_le_of_lt (Nat.add_le_add_left (by decide : 3376 ≤ 3377) c.cycles) hcycles⟩
+  exact ⟨congrArg some houtput, hcomp, hcalls, by change c.cycles + 3376 < _; omega⟩
 
 private theorem findCtrSteps_le (p : Nat → Bool) (fuel i : Nat) :
     Spec.findCtrSteps p fuel i ≤ fuel := by
@@ -572,10 +571,10 @@ private def signature (h : Hash) (seed r : Node) (d : HMsgDecoded) (ctr : Nat)
   ⟨r, Spec.bgsSignUPathF h seed (BitVec.ofNat 64 d.treeIdx.val) d.uIdx.val,
     signedRound6 h seed d, signedRound5 h seed d, layers, BitVec.ofNat BGS_CTR_STORED_BITS (ctr / 8), true⟩
 
-shrincs_block htFailureJump := pathRun {} Images.signImage 0x1248 2 0x1ed8 SymState.init
+shrincs_block htFailureJump := pathRun {} Images.signImage 0x124c 2 0x1e74 SymState.init
 
 private theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s : MachineState} {c : Cost}
-    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1ed8)
+    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1e74)
     (hs : Spec.v3SignStructF h sk msg = none) (hcomp : c.blocks ≤ Spec.signCompBoundF h sk msg)
     (hcall : Spec.signCallsF h sk msg ≤ c.calls) (hsteps : c.steps + 4 ≤ CYCLE_LIMIT)
     (hcycle : c.cycles + 4 < CYCLE_LIMIT) :
@@ -592,7 +591,7 @@ private theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s :
     omega
   have hev := (hseg.trans hj).eval (fuel + 3)
   have hca := (hseg.trans hj).calls (fuel + 3)
-  rw [← he, signFail_exec (show t.pc = 0x1248 from rfl) fuel] at hev hca
+  rw [← he, signFail_exec (show t.pc = 0x124c from rfl) fuel] at hev hca
   have hresult : evalWithAnswerFn h (signMachine sk msg) =
       ⟨.failure, signFail.res.toState t, c.cycles + 4, c.blocks⟩ := by
     simpa only [signMachine, evalWithAnswerFn_pure, Execution.charge, Cost.add, Nat.add_assoc,

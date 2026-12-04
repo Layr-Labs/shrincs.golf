@@ -21,7 +21,7 @@ private theorem post_frame (s : MachineState) : RegsPreserved [.x5,.x22,.x23] s 
   SymState.regsPreserved (st := postSym.res.st) (by decide) s _
 
 /-- Rank five high bytes in low-to-high order, exiting early if the total exceeds the simplex. -/
-theorem loop_spec (s : MachineState) (seen todo : List Nat) (hp : s.pc = 0x19e4#64)
+theorem loop_spec (s : MachineState) (seen todo : List Nat) (hp : s.pc = 0x1944#64)
     (hne : todo ≠ []) (hlen : seen.length + todo.length = 5) (hsum : seen.sum ≤ 104)
     (hsmall : ∀ a ∈ todo, a < 256) (hgaps : GapsInWord (s.getReg .x20) todo)
     (h21 : s.getReg .x21 = BitVec.ofNat 64 (seen.sum+seen.length) - 1#64)
@@ -31,8 +31,8 @@ theorem loop_spec (s : MachineState) (seen todo : List Nat) (hp : s.pc = 0x19e4#
       steps ≤ 100*todo.length ∧ cycles ≤ 100*todo.length ∧ RegsPreserved clob s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧
       (if seen.sum + todo.sum ≤ 100 then
-        t.pc=0x1a10#64 ∧ t.getReg .x23 = BitVec.ofNat 64 (rank (todo.reverse ++ seen))
-      else t.pc=0x1aa0#64) := by
+        t.pc=0x1970#64 ∧ t.getReg .x23 = BitVec.ofNat 64 (rank (todo.reverse ++ seen))
+      else t.pc=0x1a00#64) := by
   induction todo generalizing s seen with
   | nil => contradiction
   | cons d ds ih =>
@@ -50,7 +50,7 @@ theorem loop_spec (s : MachineState) (seen todo : List Nat) (hp : s.pc = 0x19e4#
         rw [BitVec.add_assoc,BitVec.add_comm b,← BitVec.add_assoc,BitVec.sub_add_cancel], bv_ofNat_add]
       congr 1; dsimp [n]; omega
     have hpre : (preState s).getReg .x21 = BitVec.ofNat 64 n := hv
-    have hprepc : (preState s).pc = if n<105 then 0x19fc#64 else 0x1aa0#64 := by
+    have hprepc : (preState s).pc = if n<105 then 0x195c#64 else 0x1a00#64 := by
       change (if !(BitVec.ult (s.getReg .x21 + (s.getReg .x20 &&& 255#64) + 1#64) 105#64) then _ else _) = _
       rw [hv]
       change n < 18446744073709551616 at hn64
@@ -65,7 +65,7 @@ theorem loop_spec (s : MachineState) (seen todo : List Nat) (hp : s.pc = 0x19e4#
         GridChoose.choose_spec GridChoose.signCodeAt v rfl n (seen.length+1) hn hk0 hk5
           ((hcf .x21 (by decide)).trans hpre)
           ((hcf .x22 (by decide)).trans ((hpf .x22 (by decide)).trans h22))
-      have hret : w.pc=0x1a00#64 := hpcw.trans (by change (6656#64 &&& ~~~1#64) = _; decide)
+      have hret : w.pc=0x1960#64 := hpcw.trans (by change (6496#64 &&& ~~~1#64) = _; decide)
       let u := postState w
       have hpost := post_frame w
       have h10 : w.getReg .x10 = BitVec.ofNat 64 (n.choose (seen.length+1)) := hval
@@ -89,7 +89,7 @@ theorem loop_spec (s : MachineState) (seen todo : List Nat) (hp : s.pc = 0x19e4#
         rw [hw23,h10,bv_ofNat_add,Nat.add_comm]; rfl
       have hu20 : u.getReg .x20 = s.getReg .x20 >>> 8 :=
         (hpost .x20 (by decide)).trans ((hfr .x20 (by decide)).trans ((hcf .x20 (by decide)).trans rfl))
-      have hpcu : u.pc = if ds=[] then 0x1a10#64 else 0x19e4#64 := by
+      have hpcu : u.pc = if ds=[] then 0x1970#64 else 0x1944#64 := by
         change (if w.getReg .x22 + 1#64 != 6#64 then _ else _) = _
         rw [hw22,show (1#64 : Word)=BitVec.ofNat 64 1 by rfl,bv_ofNat_add]
         by_cases he : ds=[]

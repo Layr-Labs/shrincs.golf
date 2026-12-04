@@ -26,7 +26,7 @@ theorem gap_word (t : MachineState) :
   rw [BitVec.sub_eq_add_neg _ 0x0101010100#64]
   simp
 
-theorem outSteps {s t : MachineState} (ht : t.pc = 0x1858#64) (h : Loaded s t) :
+theorem outSteps {s t : MachineState} (ht : t.pc = 0x179c#64) (h : Loaded s t) :
     Steps verifyImage t (gapsSym.res.steps+writeSym.res.steps) (gapsSym.res.cycles+writeSym.res.cycles)
       (outState t) :=
   (gapsSteps t ht).trans (writeSteps _ rfl h.base)

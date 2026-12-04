@@ -19,7 +19,7 @@ private theorem start_gaps (s : MachineState) :
 
 /-- Until ECALL the appended packer only performs ordinary instructions.
 Its status distinguishes the canonical simplex domain from rejected counters. -/
-theorem pack_halt (s : MachineState) (hp : s.pc = 0x1340#64) :
+theorem pack_halt (s : MachineState) (hp : s.pc = 0x12c0#64) :
     ∃ (t : MachineState) (n c : Nat), Steps signImage s n c t ∧ n ≤ 600 ∧ c ≤ 600 ∧
       fetch signImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧
       (if R117CounterCodec.Fits (GridWords.oldF (s.getMem 0xdb8#64))

@@ -693,17 +693,17 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 /-! ### Shared Subroutine Code Slices and `CodeAt` Witnesses -/
 
-def initTablesCode       : List (BitVec 32) := (signCode.drop 245).take 84
-def bgsBuildDpCode       : List (BitVec 32) := (signCode.drop 329).take 41
-def bgsUnrankCode        : List (BitVec 32) := (signCode.drop 370).take 31
-def bgsCheckHMsgCode     : List (BitVec 32) := (signCode.drop 401).take 37
-def bgsExtractRanksCode  : List (BitVec 32) := (signCode.drop 438).take 46
-def decodeWotsCode       : List (BitVec 32) := (signCode.drop 484).take 41
+def initTablesCode       : List (BitVec 32) := (signCode.drop 245).take 85
+def bgsBuildDpCode       : List (BitVec 32) := (signCode.drop 330).take 40
+def bgsUnrankCode        : List (BitVec 32) := (signCode.drop 370).take 27
+def bgsCheckHMsgCode     : List (BitVec 32) := (signCode.drop 397).take 37
+def bgsExtractRanksCode  : List (BitVec 32) := (signCode.drop 434).take 46
+def decodeWotsCode       : List (BitVec 32) := (signCode.drop 480).take 41
 def runChainCode         : List (BitVec 32) := (keygenCode.drop 13).take 32
 def writeSigNodeCode     : List (BitVec 32) := [0x00451293#32, 0x06028293#32, 0x00e2b023#32, 0x00f2b423#32, 0x02080663#32, 0x00355293#32, 0x00001337#32, 0xbe030313#32, 0x006282b3#32, 0x0002c383#32, 0x00757313#32, 0x00100e13#32, 0x006e1333#32, 0x0063e3b3#32, 0x00728023#32, 0x00008067#32]
-def bgsEdgeGuardCode     : List (BitVec 32) := (signCode.drop 573).take 28
+def bgsEdgeGuardCode     : List (BitVec 32) := (signCode.drop 569).take 28
 def packCtrsCode         : List (BitVec 32) := [0x000012b7#32, 0x35028293#32, 0x00000313#32, 0x00000393#32, 0x0002be03#32, 0x01c36333#32, 0x0082be03#32, 0x01ae1e93#32, 0x01d36333#32, 0x0102be03#32, 0x031e1e93#32, 0x01d36333#32, 0x00fe5e93#32, 0x01d3e3b3#32, 0x0182be03#32, 0x008e1e93#32, 0x01d3e3b3#32, 0x0202be03#32, 0x020e1e93#32, 0x01d3e3b3#32, 0x000012b7#32, 0xbf728293#32, 0x00800e13#32, 0x00628023#32, 0x00835313#32, 0x00128293#32, 0xfffe0e13#32, 0xfe0e18e3#32, 0x00700e13#32, 0x00728023#32, 0x0083d393#32, 0x00128293#32, 0xfffe0e13#32, 0xfe0e18e3#32, 0x00008067#32]
-def readSigNodeCode      : List (BitVec 32) := (verifyCode.drop 633).take 13
+def readSigNodeCode      : List (BitVec 32) := (verifyCode.drop 629).take 13
 def unpackCtrsCode       : List (BitVec 32) := [0x000012b7#32, 0xbf728293#32, 0x00000313#32, 0x00000e13#32, 0x04000e93#32, 0x0002cf03#32, 0x01cf1f33#32, 0x01e36333#32, 0x00128293#32, 0x008e0e13#32, 0xffde46e3#32, 0x00000393#32, 0x00000e13#32, 0x03800e93#32, 0x0002cf03#32, 0x01cf1f33#32, 0x01e3e3b3#32, 0x00128293#32, 0x008e0e13#32, 0xffde46e3#32, 0x000012b7#32, 0x35028293#32, 0x02631e13#32, 0x026e5e13#32, 0x01c2b023#32, 0x00f31e13#32, 0x029e5e13#32, 0x01c2b423#32, 0x03135e13#32, 0x03839e93#32, 0x038ede93#32, 0x00fe9e93#32, 0x01de6e33#32, 0x01c2b823#32, 0x02039e13#32, 0x028e5e13#32, 0x01c2bc23#32, 0x00839e13#32, 0x028e5e13#32, 0x03c2b023#32, 0x00008067#32]
 
 set_option maxRecDepth 8000 in

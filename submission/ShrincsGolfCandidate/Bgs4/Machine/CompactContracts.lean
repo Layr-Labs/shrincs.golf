@@ -15,7 +15,7 @@ abbrev Pack := ∀ (f a b c d : Nat), f<2^26 → a<2^23 → b<2^23 → c<2^24 �
       (∀ j<14, t.getByte (BitVec.ofNat 64 (LAYOUT_SIG+OFF_CTR+j))=(CompactWire.tail f a b c d).extractLsb' (8*j) 8) ∧
       (∀ u : Word, u.toNat<LAYOUT_SIG+OFF_CTR → t.getByte u=s.getByte u)
 
-abbrev Unpack := ∀ (v : BitVec 112) (s : MachineState), s.pc=0x1c34 →
+abbrev Unpack := ∀ (v : BitVec 112) (s : MachineState), s.pc=0x1c20 →
     (∀ j<14, s.getByte (BitVec.ofNat 64 (LAYOUT_SIG+OFF_CTR+j))=v.extractLsb' (8*j) 8) →
     ∃ t, Steps verifyImage s 315 315 t ∧ t.pc=0x100c ∧ t.getReg .x2=s.getReg .x2 ∧
       t.getMem ADDR_CTRS=BitVec.ofNat 64 (CompactWire.decoded v).1 ∧

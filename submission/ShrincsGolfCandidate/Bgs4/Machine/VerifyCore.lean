@@ -44,7 +44,7 @@ set_option maxRecDepth 2000
 
 /-- The 321 top-level RV64IM instructions of `verifyImage` (`0x1000..0x1500`). -/
 def verifyTopCode : List (BitVec 32) := [
-  0x504000ef#32, 0x674000ef#32, 0x42d000ef#32, 0x00001337#32, 0x000012b7#32, 0x35028293#32,
+  0x504000ef#32, 0x674000ef#32, 0x419000ef#32, 0x00001337#32, 0x000012b7#32, 0x35028293#32,
   0x0002b383#32, 0x02039393#32, 0x0033e393#32, 0x00733023#32, 0x05003383#32, 0x05803e03#32,
   0x00733423#32, 0x01c33823#32, 0x03003383#32, 0x00733c23#32, 0x03803383#32, 0x02733023#32,
   0x04003383#32, 0x02733423#32, 0x04803383#32, 0x02733823#32, 0x02033c23#32, 0x00000293#32,
@@ -837,7 +837,7 @@ theorem decode_lhu_x10_x5_0 : decodeInstruction 0x0002d503#32 = some (.base (.LH
 theorem decode_lbu_x6_x5_0  : decodeInstruction 0x0002c303#32 = some (.base (.LBU .x6 .x5 0#12)) := rfl
 theorem decode_jal_init_tables : decodeInstruction 0x504000ef#32 = some (.base (.JAL .x1 0x504#21)) := rfl
 theorem decode_jal_bgs_build_dp : decodeInstruction 0x674000ef#32 = some (.base (.JAL .x1 0x674#21)) := rfl
-theorem decode_jal_unpack_ctrs : decodeInstruction 0x42d000ef#32 = some (.base (.JAL .x1 0xc2c#21)) := rfl
+theorem decode_jal_unpack_ctrs : decodeInstruction 0x419000ef#32 = some (.base (.JAL .x1 0xc18#21)) := rfl
 theorem decode_jal_bgs_chk : decodeInstruction 0x724000ef#32 = some (.base (.JAL .x1 0x724#21)) := rfl
 theorem decode_jal_bgs_er : decodeInstruction 0x7b0000ef#32 = some (.base (.JAL .x1 0x7b0#21)) := rfl
 theorem decode_jal_bgs_ur : decodeInstruction 0x66c000ef#32 = some (.base (.JAL .x1 0x66c#21)) := rfl

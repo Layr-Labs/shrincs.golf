@@ -1,6 +1,6 @@
-import ShrincsGolfCandidate.BigRung.M.Lib.Table
 import ShrincsGolfCandidate.BigRung.Image.GroupedImages
 import ShrincsGolfCandidate.BigRung.M.Lib.Block
+import ShrincsGolfCandidate.BigRung.M.Lib.Table
 
 namespace ShrincsGolfCandidate.BigRung.M.Grouped
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -51,8 +51,8 @@ def expandMemory (s : MachineState) (a : Word) : Word :=
   s.getMem a
 
 shrincs_block compressRun := pathRun {} signImage 0x11fc 59 0x11e8 SymState.init
-shrincs_block expandRun := pathRun {} verifyImage 0x187c 59 0x1000 SymState.init
-shrincs_block groupedTableRun := pathRun {} verifyImage 0x1008 900 0x187c SymState.init
+shrincs_block tableRun := pathRun {} verifyImage 0x1750 900 0x1000 Lib.ZeroReset.state
+shrincs_block expandRun := pathRun {} verifyImage 0x1008 59 0x1750 SymState.init
 
 theorem compress_run (s : MachineState) (pc : s.pc = 0x11e8) :
     ∃ t, Steps signImage s 58 58 t ∧ fetch signImage t = some (.base .ECALL) ∧
@@ -60,24 +60,17 @@ theorem compress_run (s : MachineState) (pc : s.pc = 0x11e8) :
   have run := block compressRun s pc (by simp [compressRun.res])
   exact ⟨_, run.1, run.2 rfl, rfl, rfl, fun a => rfl⟩
 
-theorem expand_run (s : MachineState) (pc : s.pc = 0x1000) :
-    ∃ t, Steps verifyImage s 57 57 t ∧ t.pc = 0x187c ∧ t.getReg .x9 = 5328 ∧
+/-- The verifier's startup code (word 0 jumps to it): the data table, `sp = DATA.base`, then the expansion. -/
+theorem table_run (s : MachineState) (pc : s.pc = 0x1000) (reset : Lib.ZeroReset.cleared s) :
+    ∃ t, Steps verifyImage s 631 778 t ∧ t.pc = 0x1750 ∧ t.getReg .x2 = BitVec.ofNat 64 Rv.DATA.base ∧
+      ∀ a, t.getMem a = Lib.Table.mem s a := by
+  have run := Lib.ZeroReset.block tableRun s pc reset (by simp [tableRun.res])
+  exact ⟨_, run, rfl, rfl, fun a => rfl⟩
+
+theorem expand_run (s : MachineState) (pc : s.pc = 0x1750) :
+    ∃ t, Steps verifyImage s 56 56 t ∧ t.pc = 0x1008 ∧ t.getReg .x9 = 5328 ∧
       t.getReg .x2 = s.getReg .x2 ∧ ∀ a, t.getMem a = expandMemory s a := by
   have run := block expandRun s pc (by simp [expandRun.res])
   exact ⟨_, run.1, rfl, rfl, rfl, fun a => rfl⟩
-
-/-- The suffix reconstructs the count tables after the public tail has been expanded. -/
-theorem grouped_table_run (s : MachineState) (pc : s.pc = 0x187c) :
-    ∃ t, Steps verifyImage s 835 982 t ∧ t.pc = 0x1008 ∧
-      t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x2 = BitVec.ofNat 64 Rv.DATA.base ∧
-      ∀ a, t.getMem a = Lib.Table.mem s a := by
-  have run := block groupedTableRun s pc (by simp [groupedTableRun.res])
-  exact ⟨_, run.1, rfl, rfl, rfl, fun _ => rfl⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3200000 in
-theorem grouped_table_mem_congr (s t : MachineState) (hm : ∀ a, s.getMem a = t.getMem a) (a : Word) :
-    Lib.Table.mem s a = Lib.Table.mem t a := by
-  simp only [Lib.Table.mem, Lib.Table.tableList, Lib.Table.tableRef.res, memEval, Addr.eval, E.eval, hm]
 
 end ShrincsGolfCandidate.BigRung.M.Grouped

@@ -22,7 +22,7 @@ def copyMem (s : MachineState) (a : Word) : Word :=
 structure Blocks (image : Image) where
   search : DSearch.Blocks image
   put : Lib.PUTBITS.Blocks image
-  setup : ∀ s : MachineState, s.pc = search.entry → ∃ t, Steps image s 861 1008 t ∧
+  setup : ∀ s : MachineState, s.pc = search.entry → Lib.ZeroReset.cleared s → ∃ t, Steps image s 656 803 t ∧
     t.pc = search.hn.entry ∧ t.getReg .x31 = search.entry + 100 ∧ t.getReg .x10 = 384 ∧
     t.getReg .x11 = 128 ∧ t.getReg .x2 = BitVec.ofNat 64 Rv.DATA.base ∧ ∀ a, t.getMem a = setupMem s a
   copyR : ∀ s : MachineState, s.pc = search.entry + 100 → ∃ t, Steps image s 9 9 t ∧

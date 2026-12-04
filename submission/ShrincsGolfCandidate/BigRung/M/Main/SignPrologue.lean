@@ -44,7 +44,7 @@ private theorem randQuery_setup {s t : MachineState} {sk : SecretKey} {msg : Mes
 abbrev randomizer (H : Hash) (sk : SecretKey) (msg : Message) := T128 (H (randQuery sk msg))
 
 theorem prologue (H : Hash) (sk : SecretKey) (msg : Message) :
-    ∃ t, Reaches H Image.signImage (Sig.signInitial sk msg) t 874 1280 [randQuery sk msg] ∧
+    ∃ t, Reaches H Image.signImage (Sig.signInitial sk msg) t 669 1075 [randQuery sk msg] ∧
       t.pc = Blocks.Sign.start.search.entry + 136 ∧ t.getReg .x8 = 0 ∧
       DSearch.Pre (randomizer H sk msg) msg t ∧ read128 t 2048 = randomizer H sk msg ∧
       ∀ a, ¬ RandWrites a → t.getMem a = Lib.Table.mem (Sig.signInitial sk msg) a := by
@@ -53,8 +53,9 @@ theorem prologue (H : Hash) (sk : SecretKey) (msg : Message) :
   have pc : s.pc = B.search.entry := by
     simp only [s, Sig.signInitial, initialState, inputBuffers, List.foldl_cons, List.foldl_nil,
       MachineState.pc_setReg, MachineState.pc_writeBytesAsWords, initialMachine]; rfl
-  have stored := (Image.initial_stored .sign (sk,msg) (by decide)).1
-  obtain ⟨u, steps₁, pc₁, link, a0, a1, sp₁, mem₁⟩ := B.setup s pc
+  have reset : Lib.ZeroReset.cleared s :=
+    Lib.ZeroReset.of_initial Image.submission .sign (sk,msg) (by rfl) (Image.inputBuffers_low .sign (sk,msg))
+  obtain ⟨u, steps₁, pc₁, link, a0, a1, sp₁, mem₁⟩ := B.setup s pc reset
   have pre : Lib.HN.Pre u := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [a0, a1, link]
     all_goals decide
@@ -82,7 +83,7 @@ theorem prologue (H : Hash) (sk : SecretKey) (msg : Message) :
   refine ⟨t, (run.trans (Reaches.of_steps steps₂)).of_eq rfl (by rw [hb]) rfl, pct, ctr,
     ⟨?_, ?_, ?_, ?_, mb 0, mb 1, mb 2, mb 3, ?_⟩, ?_, frame⟩
   · rw [sp₂, post.regs _ (by decide), sp₁]
-  · refine Lib.Table.loaded s t stored (fun j hj => frame _ ?_)
+  · refine Lib.Table.loaded s t (fun j hj => frame _ ?_)
     unfold RandWrites
     simp only [BitVec.toNat_ofNat, show DATA.base = 16776288 from rfl]; omega
   · rw [mem₂]; exact low

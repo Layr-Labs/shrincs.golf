@@ -10,7 +10,7 @@ open Ver.Start (Inputs Keep Finish Blocks TreeHyp)
 open Image (verifyImage groupedSubmission)
 set_option backward.isDefEq.respectTransparency false
 
-def Loader : Prop := ∀ msg pk short, ∃ t, Steps verifyImage (shortInit msg pk short) 895 1042 t ∧
+def Loader : Prop := ∀ msg pk short, ∃ t, Steps verifyImage (shortInit msg pk short) 690 837 t ∧
   t.pc=0x1014 ∧ t.getReg .x9=5328 ∧ Keep (VerifyCore.input msg pk short) t
 
 def ExitOf (b : Bool) : Exit := if b then .success else .failure

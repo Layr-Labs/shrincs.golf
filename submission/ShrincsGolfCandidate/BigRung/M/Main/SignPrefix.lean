@@ -49,7 +49,7 @@ private theorem acceptedState {H sk msg n s v t} (hn : n < DIGEST_CUTOFF)
     · rw [Nat.div_eq_of_lt small,Nat.mod_eq_of_lt small,low,BitVec.getLsbD_ofNat]; simp [small]
     · rw [ztail _ (by omega) (by omega),highCounterBit hn (by omega)]; exact BitVec.getLsbD_zero
   · rw [store _ (by decide)]; exact ix
-  · refine Lib.Table.loaded _ t (Image.initial_stored .sign (sk,msg) (by decide)).1 (fun j hj => original _ ?_)
+  · refine Lib.Table.loaded _ t (fun j hj => original _ ?_)
     simp only [Quiet,BitVec.toNat_ofNat,show Rv.DATA.base = 16776288 from rfl]; omega
   · intro j; rw [original, Lib.Table.frame]; exact Sig.sign_sk sk msg j j.isLt
     · have := j.isLt; simp only [BitVec.toNat_ofNat]; omega

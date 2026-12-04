@@ -1,8 +1,7 @@
 /-
 The 928-byte data table behind `Image.Loaded` (CONTRACTS.md 3, "Data table"): layer entries, TAU, CODEWORDS,
 the digest cutoff and the count tables CNTA/CNTB. CNTB holds `cnt(r, 16, e)` for every `e < 32`.
-The sign and verify images store only its first 404 bytes (`tableData`, everything before the count tables);
-their startup code (`M.Lib.Table`) copies them to `DATA.base` and computes the count tables. Keygen stores no data.
+No image stores it: the startup code of the sign and verify images (`M.Lib.Table`) writes it to `DATA.base`.
 -/
 import ShrincsGolf
 
@@ -52,33 +51,7 @@ def dataBytes : List Byte := [
     199, 1, 48, 2, 168, 2, 48, 3, 197, 3, 100, 4, 10, 5, 180, 5, 95, 6, 8, 7, 172, 7, 72, 8,
     217, 8, 92, 9, 206, 9, 44, 10, 115, 10, 160, 10, 176, 10, 160, 10]
 
-/-- The stored part of the table: the sign and verify images' data. -/
-def tableData : List Byte := [
-    0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 23, 0, 0, 0, 0, 0, 0, 0,
-    37, 0, 0, 0, 0, 0, 0, 0, 158, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    144, 12, 0, 0, 0, 0, 0, 0, 161, 0, 0, 0, 0, 0, 0, 0, 128, 1, 0, 0, 0, 0, 0, 0,
-    25, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0,
-    1, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 23, 0, 0, 0, 0, 0, 0, 0,
-    37, 0, 0, 0, 0, 0, 0, 0, 158, 1, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0,
-    160, 14, 0, 0, 0, 0, 0, 0, 184, 0, 0, 0, 0, 0, 0, 0, 128, 1, 0, 0, 0, 0, 0, 0,
-    48, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0,
-    2, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 23, 0, 0, 0, 0, 0, 0, 0,
-    37, 0, 0, 0, 0, 0, 0, 0, 158, 1, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0,
-    176, 16, 0, 0, 0, 0, 0, 0, 207, 0, 0, 0, 0, 0, 0, 0, 128, 1, 0, 0, 0, 0, 0, 0,
-    71, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0,
-    3, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0,
-    31, 0, 0, 0, 0, 0, 0, 0, 104, 1, 0, 0, 0, 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0,
-    192, 18, 0, 0, 0, 0, 0, 0, 230, 0, 0, 0, 0, 0, 0, 0, 192, 1, 0, 0, 0, 0, 0, 0,
-    94, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0,
-    224, 208, 1, 0, 0, 0, 0, 0, 0, 16, 123, 128, 27, 0, 0, 0, 0, 0, 0, 2]
-
 set_option maxRecDepth 10000 in
 theorem dataBytes_length : dataBytes.length = 928 := rfl
-
-set_option maxRecDepth 10000 in
-theorem tableData_length : tableData.length = 404 := rfl
-
-set_option maxRecDepth 10000 in
-theorem tableData_eq : tableData = dataBytes.take 404 := by decide
 
 end ShrincsGolfCandidate.BigRung.Image

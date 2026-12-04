@@ -7,23 +7,25 @@ namespace ShrincsGolfCandidate.BigRung.M.Grouped
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.ShrincsRv
 
-/-- The actual verifier initializes its logical long input in 895 deterministic instructions.
-    The retained frame includes the full public inputs, data table and cleared work memory. -/
+/-- The actual verifier writes its data table (startup code, 631 instructions) and then initializes its
+    logical long input in 59 deterministic instructions. The retained frame includes the full public inputs,
+    data table and cleared work memory. -/
 theorem load_grouped (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :
-    ∃ t, Steps Image.verifyImage (shortInit msg pk s) 895 1042 t ∧ t.pc = 0x1014 ∧
+    ∃ t, Steps Image.verifyImage (shortInit msg pk s) 690 837 t ∧ t.pc = 0x1014 ∧
       t.getReg .x9 = 5328 ∧ Ver.Start.Keep ⟨msg,pk,GroupedWire.expand0 s⟩ t := by
-  obtain ⟨p,st,pc,x9,sp,mem⟩ := expand_run (shortInit msg pk s) (short_pc ..)
+  have low : ∀ x ∈ inputBuffers Image.groupedSubmission.sizes Image.groupedSubmission.layout .verify (msg,pk,s),
+      x.1 + 8 * ((x.2.length + 7)/8) ≤ 5360 := by
+    intro x hx
+    change x ∈ [(0,bytes msg),(64,bytes pk),(2048,bytes s)] at hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl <;> simp [bytes] <;> decide
+  have reset := Lib.ZeroReset.of_initial Image.groupedSubmission .verify (msg,pk,s) (by rfl) low
+  obtain ⟨q,sq,pq,spq,mq⟩ := table_run (shortInit msg pk s) (short_pc ..) reset
+  obtain ⟨p,st,pc,x9,sp,mem⟩ := expand_run q pq
   have buf := expand_buffer mem
-  rw [short_read] at buf
-  have raw := memory_of_expanded msg pk s p mem buf
-  obtain ⟨q,table,pcq,rg9,spq,mt⟩ := grouped_table_run p pc
-  let v : Ver.Start.Inputs := ⟨msg,pk,GroupedWire.expand0 s⟩
-  have same : ∀ a, q.getMem a = Lib.Table.mem v.init a :=
-    fun a => (mt a).trans (grouped_table_mem_congr p v.init raw a)
-  have keep : Ver.Start.Keep v q := Ver.Start.Keep.init v spq same
-  have low : q.getMem 5352 = expandMemory (shortInit msg pk s) 5352 :=
-    (mt 5352).trans ((Lib.Table.frame p 5352 (by decide)).trans (mem 5352))
-  obtain ⟨t,done,pt,x9t,spt,mt'⟩ := pad_after _ _ pcq (rg9.trans x9) low
-  exact ⟨t,(st.trans table).trans done,pt,x9t,keep.same ⟨spt,mt'⟩⟩
+  rw [table_read msg pk s q mq] at buf
+  have keep := keep_of_expanded msg pk s q p (sp.trans spq) mq mem buf
+  obtain ⟨t,done,pt,x9t,spt,mt⟩ := pad_after _ _ pc x9 mem
+  exact ⟨t,(sq.trans st).trans done,pt,x9t,keep.same ⟨spt,mt⟩⟩
 
 end ShrincsGolfCandidate.BigRung.M.Grouped

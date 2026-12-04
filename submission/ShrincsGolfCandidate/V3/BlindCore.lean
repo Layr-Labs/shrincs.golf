@@ -1,4 +1,6 @@
 import ShrincsGolf
+import ShrincsGolfCandidate.V3.Requests
+import ShrincsGolfCandidate.V3.Digits
 
 namespace ShrincsGolfCandidate.V3.BlindCore
 
@@ -9,6 +11,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 900000
 set_option maxRecDepth 8192
 set_option linter.style.haveILetI false
+set_option linter.constructorNameAsVariable false
 
 def splitWord (low high : Nat) : BitVec (high + low) ≃ BitVec low × BitVec high where
   toFun value := (value.extractLsb' 0 low, value.extractLsb' low high)
@@ -29,8 +32,8 @@ def splitWord (low high : Nat) : BitVec (high + low) ≃ BitVec low × BitVec hi
       rw [BitVec.extractLsb'_append_eq_of_le (by omega), Nat.sub_self]
       exact BitVec.extractLsb'_eq_self
 
-/-- Preserve both the circuit label and the remaining answer bits. -/
-def splitAnswer : BitVec 256 ≃ BitVec 129 × BitVec 127 := splitWord 129 127
+/-- Keep the full 256-bit planted answer in the table (`BitVec 0` residual high part). -/
+def splitAnswer : BitVec 256 ≃ BitVec 256 × BitVec 0 := splitWord 256 0
 
 theorem uniform_split_low (low high : Nat) :
     𝒮[(fun value : BitVec (high + low) => value.extractLsb' 0 low) <$>
@@ -45,22 +48,85 @@ theorem uniform_split_low (low high : Nat) :
       simpa only [evalSPMF_map] using projected
     _ = _ := evalSPMF_map_fst_uniformSample_prod
 
-noncomputable abbrev risk : ENNReal := ((2 : ENNReal)^128)⁻¹
-noncomputable abbrev risk129 : ENNReal := ((2 : ENNReal)^129)⁻¹
-noncomputable abbrev unitRisk : ENNReal := ((2 : ENNReal)^256)⁻¹
+noncomputable abbrev risk : ENNReal := ((2 : ENNReal) ^ 128)⁻¹
+noncomputable abbrev unitRisk : ENNReal := ((2 : ENNReal) ^ 256)⁻¹
+noncomputable abbrev baseUnit : ENNReal := (3 * (2 : ENNReal) ^ 256)⁻¹
+
+/-- Exact per-query binding budget `(4 * 2^128 + 10) / (3 * 2^256)` (`tag = 0`). -/
+noncomputable abbrev bindingRisk : ENNReal := ((4 * 2 ^ 128 + 10 : Nat) : ENNReal) * baseUnit
+
+/-- Exact per-query BGS coverage budget `2 / (3 * 2^128) = (2 * 2^128) / (3 * 2^256)`. -/
+noncomputable abbrev coverageRisk : ENNReal := ((2 * 2 ^ 128 : Nat) : ENNReal) * baseUnit
+
+/-- Exact per-query WOTS-digest target collision bound `(4 * 2^128 - 4) / (3 * 2^256)`. -/
+noncomputable abbrev wotsRisk : ENNReal := ((4 * 2 ^ 128 - 4 : Nat) : ENNReal) * baseUnit
+
+theorem baseUnit_ne_zero : baseUnit ≠ 0 := by
+  rw [baseUnit, ne_eq, ENNReal.inv_eq_zero]
+  exact ENNReal.mul_ne_top (by norm_num) (ENNReal.pow_ne_top (by norm_num))
+
+theorem baseUnit_ne_top : baseUnit ≠ ⊤ := by
+  rw [baseUnit, ne_eq, ENNReal.inv_eq_top]
+  exact mul_ne_zero (by norm_num) (pow_ne_zero _ (by norm_num))
+
+theorem three_mul_baseUnit : (3 : ENNReal) * baseUnit = unitRisk := by
+  have h3 : (3 : ENNReal) ≠ 0 := by norm_num
+  have h3t : (3 : ENNReal) ≠ ⊤ := by norm_num
+  have hp : (2 : ENNReal) ^ 256 ≠ 0 := pow_ne_zero _ (by norm_num)
+  rw [baseUnit, unitRisk, ENNReal.mul_inv (Or.inl h3) (Or.inr hp), ← mul_assoc,
+    ENNReal.mul_inv_cancel h3 h3t, one_mul]
 
 theorem risk_mul_risk : risk * risk = unitRisk := by
-  have hn : (2 : ENNReal)^128 ≠ 0 := pow_ne_zero _ (by norm_num)
-  change _ = ((2 : ENNReal)^(128 + 128 : Nat))⁻¹
+  have hn : (2 : ENNReal) ^ 128 ≠ 0 := pow_ne_zero _ (by norm_num)
+  change _ = ((2 : ENNReal) ^ (128 + 128 : Nat))⁻¹
   rw [pow_add, ENNReal.mul_inv (Or.inl hn) (Or.inr hn)]
 
-theorem risk129_add_risk129 : risk129 + risk129 = risk := by
-  have hn : (2 : ENNReal) ≠ 0 := by norm_num
-  have ht : (2 : ENNReal) ≠ ⊤ := by norm_num
-  have hp : (2 : ENNReal)^128 ≠ 0 := pow_ne_zero _ hn
-  change ((2 : ENNReal)^(128 + 1 : Nat))⁻¹ + ((2 : ENNReal)^129)⁻¹ = _
-  rw [← two_mul, pow_succ, ENNReal.mul_inv (Or.inl hp) (Or.inr hn)]
-  rw [mul_left_comm, ENNReal.mul_inv_cancel hn ht, mul_one]
+theorem nat_mul_baseUnit_eq_div (n : Nat) :
+    (n : ENNReal) * baseUnit = (n : ENNReal) / (3 * (2 : ENNReal) ^ 256) := by
+  rw [baseUnit, div_eq_mul_inv]
+
+theorem risk_eq_baseUnit : risk = ((3 * 2 ^ 128 : Nat) : ENNReal) * baseUnit := by
+  have h3 : (3 : ENNReal) ≠ 0 := by norm_num
+  have h3t : (3 : ENNReal) ≠ ⊤ := by norm_num
+  have h128 : (2 : ENNReal) ^ 128 ≠ 0 := pow_ne_zero _ (by norm_num)
+  have h128t : (2 : ENNReal) ^ 128 ≠ ⊤ := ENNReal.pow_ne_top (by norm_num)
+  rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_ofNat, mul_assoc,
+    show (3 : ENNReal) * ((2 : ENNReal) ^ 128 * baseUnit) =
+      (2 : ENNReal) ^ 128 * ((3 : ENNReal) * baseUnit) by ring,
+    three_mul_baseUnit, ← risk_mul_risk, ← mul_assoc, ENNReal.mul_inv_cancel h128 h128t, one_mul]
+
+theorem risk_le_bindingRisk : risk ≤ bindingRisk := by
+  rw [risk_eq_baseUnit, bindingRisk]
+  exact mul_le_mul' (by exact_mod_cast (show 3 * 2 ^ 128 ≤ 4 * 2 ^ 128 + 10 by omega)) le_rfl
+
+theorem wotsRisk_le_bindingRisk : wotsRisk ≤ bindingRisk := by
+  rw [wotsRisk, bindingRisk]
+  exact mul_le_mul' (by exact_mod_cast (show 4 * 2 ^ 128 - 4 ≤ 4 * 2 ^ 128 + 10 by omega)) le_rfl
+
+theorem coverageRisk_eq : coverageRisk = (2 : ENNReal) / (3 * (2 : ENNReal) ^ 128) := by
+  have h3 : (3 : ENNReal) ≠ 0 := by norm_num
+  have h128 : (2 : ENNReal) ^ 128 ≠ 0 := pow_ne_zero _ (by norm_num)
+  have h128t : (2 : ENNReal) ^ 128 ≠ ⊤ := ENNReal.pow_ne_top (by norm_num)
+  rw [coverageRisk, baseUnit, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+  rw [show (2 : ENNReal) ^ 256 = (2 : ENNReal) ^ 128 * (2 : ENNReal) ^ 128 by
+    rw [← pow_add]]
+  rw [show (3 : ENNReal) * ((2 : ENNReal) ^ 128 * (2 : ENNReal) ^ 128) =
+      (3 * (2 : ENNReal) ^ 128) * (2 : ENNReal) ^ 128 by ring]
+  rw [ENNReal.mul_inv (Or.inl (mul_ne_zero h3 h128)) (Or.inr h128)]
+  rw [show (2 : ENNReal) * (2 : ENNReal) ^ 128 * ((3 * (2 : ENNReal) ^ 128)⁻¹ * ((2 : ENNReal) ^ 128)⁻¹) =
+      2 * (3 * (2 : ENNReal) ^ 128)⁻¹ * ((2 : ENNReal) ^ 128 * ((2 : ENNReal) ^ 128)⁻¹) by ring]
+  rw [ENNReal.mul_inv_cancel h128 h128t, mul_one, div_eq_mul_inv]
+
+theorem six_pow128_baseUnit :
+    ((6 * 2 ^ 128 : Nat) : ENNReal) * baseUnit = ((2 : ENNReal) ^ 127)⁻¹ := by
+  have h2 : (2 : ENNReal) ≠ 0 := by norm_num
+  have h2t : (2 : ENNReal) ≠ ⊤ := by norm_num
+  have h127 : (2 : ENNReal) ^ 127 ≠ 0 := pow_ne_zero _ h2
+  have h6 : ((6 * 2 ^ 128 : Nat) : ENNReal) = 2 * ((3 * 2 ^ 128 : Nat) : ENNReal) := by
+    push_cast; ring
+  rw [h6, mul_assoc, ← risk_eq_baseUnit, risk]
+  rw [show (128 : Nat) = 127 + 1 by decide, pow_succ, ENNReal.mul_inv (Or.inl h127) (Or.inr h2)]
+  rw [mul_left_comm, ENNReal.mul_inv_cancel h2 h2t, mul_one]
 
 theorem uniform_low_answer (target : BitVec 128) :
     Pr[fun value : BitVec 256 => value.extractLsb' 0 128 = target |
@@ -68,13 +134,6 @@ theorem uniform_low_answer (target : BitVec 128) :
   rw [← probOutput_map, probOutput_def, uniform_split_low 128 128]
   change Pr[= target | ($ᵗ BitVec 128)] = risk
   norm_num [probOutput_uniformSample, risk]
-
-theorem uniform_low129_answer (target : BitVec 129) :
-    Pr[fun value : BitVec 256 => value.extractLsb' 0 129 = target |
-      ($ᵗ BitVec 256)] = ((2 : ENNReal)^129)⁻¹ := by
-  rw [← probOutput_map, probOutput_def, uniform_split_low 129 127]
-  change Pr[= target | ($ᵗ BitVec 129)] = _
-  norm_num [probOutput_uniformSample]
 
 theorem uniform_high_answer (target : BitVec 128) :
     Pr[fun value : BitVec 256 => value.extractLsb' 128 128 = target |
@@ -96,94 +155,313 @@ theorem uniform_high_answer (target : BitVec 128) :
   change Pr[= target | ($ᵗ BitVec 128)] = risk
   norm_num [probOutput_uniformSample, risk]
 
-abbrev Label := Sum (BitVec 128) (BitVec 129)
+/-! ### Fermat-modulus chain labels (`M = 3 * 2^127`) and root projections -/
 
-def Label.Matches (x : Label) (value : BitVec 129) : Prop :=
-  match x with
-  | .inl v => value.extractLsb' 0 128 = v
-  | .inr v => value = v
+abbrev NodeM := BitVec 127 × Fin 3
 
-instance (x : Label) (v : BitVec 129) : Decidable (x.Matches v) := by
-  cases x <;> unfold Label.Matches <;> infer_instance
+/-- Extract `(lo127, trit)` from a 256-bit oracle answer. -/
+def wideProj (y : BitVec 256) : NodeM :=
+  (y.extractLsb' 0 127, Requests.tritOf y)
+
+/-- Extract the 128-bit round-0 root projection (`bit 127 := trit % 2`, `bits 0..126 := lo127`). -/
+def rootProj (y : BitVec 256) : BitVec 128 :=
+  BitVec.ofNat 1 ((Requests.tritOf y).val % 2) ++ y.extractLsb' 0 127
+
+private def splitWide256 : BitVec 256 ≃ (BitVec 127 × BitVec 1) × (BitVec 64 × BitVec 64) where
+  toFun y := ((y.extractLsb' 0 127, y.extractLsb' 127 1),
+    (y.extractLsb' 128 64, y.extractLsb' 192 64))
+  invFun p := (p.2.2 ++ p.2.1) ++ (p.1.2 ++ p.1.1)
+  left_inv y := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    rw [BitVec.getLsbD_append]
+    by_cases h1 : i < 128
+    · rw [if_pos h1, BitVec.getLsbD_append]
+      by_cases h2 : i < 127
+      · rw [if_pos h2, BitVec.getLsbD_extractLsb']; simp [h2]
+      · rw [if_neg h2, BitVec.getLsbD_extractLsb']
+        have h3 : i - 127 < 1 := by omega
+        have h4 : 127 + (i - 127) = i := by omega
+        simp [h3, h4]
+    · rw [if_neg h1, BitVec.getLsbD_append]
+      by_cases h2 : i - 128 < 64
+      · rw [if_pos h2, BitVec.getLsbD_extractLsb']
+        have h4 : 128 + (i - 128) = i := by omega
+        simp [h2, h4]
+      · rw [if_neg h2, BitVec.getLsbD_extractLsb']
+        have h3 : i - 128 - 64 < 64 := by omega
+        have h4 : 192 + (i - 128 - 64) = i := by omega
+        simp [h3, h4]
+  right_inv p := by
+    rcases p with ⟨⟨a, b⟩, ⟨c, d⟩⟩
+    refine Prod.ext (Prod.ext ?_ ?_) (Prod.ext ?_ ?_)
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, Nat.zero_add]
+      rw [BitVec.getLsbD_append, if_pos (by omega : i < 128),
+          BitVec.getLsbD_append, if_pos hi]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+      rw [BitVec.getLsbD_append, if_pos (by omega : 127 + i < 128),
+          BitVec.getLsbD_append, if_neg (by omega : ¬ (127 + i < 127)),
+          Nat.add_sub_cancel_left]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+      rw [BitVec.getLsbD_append, if_neg (by omega : ¬ (128 + i < 128)),
+          Nat.add_sub_cancel_left, BitVec.getLsbD_append, if_pos hi]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+      rw [BitVec.getLsbD_append, if_neg (by omega : ¬ (192 + i < 128)),
+          BitVec.getLsbD_append, if_neg (by omega : ¬ (192 + i - 128 < 64))]
+      have : 192 + i - 128 - 64 = i := by omega
+      rw [this]
+
+private theorem card_bv (n : Nat) : Fintype.card (BitVec n) = 2 ^ n := by
+  let e : BitVec n ≃ Fin (2 ^ n) := ⟨BitVec.toFin, BitVec.ofFin, fun _ => rfl, fun _ => rfl⟩
+  rw [Fintype.card_congr e, Fintype.card_fin]
+
+theorem probEvent_uniform_bv256 (P : BitVec 256 → Prop) [DecidablePred P] :
+    Pr[P | ($ᵗ BitVec 256)] = ((Finset.univ.filter P).card : ENNReal) * unitRisk := by
+  rw [probEvent_uniformSample, card_bv 256, div_eq_mul_inv, unitRisk, Nat.cast_pow, Nat.cast_ofNat]
+
+private theorem card_mul_unitRisk_le_baseUnit (c n : Nat) (h : 3 * c ≤ n) :
+    (c : ENNReal) * unitRisk ≤ (n : ENNReal) * baseUnit := by
+  rw [← three_mul_baseUnit, ← mul_assoc, ← Nat.cast_ofNat (n := 3), ← Nat.cast_mul, mul_comm c 3]
+  exact mul_le_mul' (by exact_mod_cast h) le_rfl
+
+theorem uniform_wideProj_le (target : NodeM) :
+    Pr[fun y : BitVec 256 => wideProj y = target | ($ᵗ BitVec 256)] ≤
+      ((2 * 2 ^ 128 + 4 : Nat) : ENNReal) * baseUnit := by
+  rw [probEvent_uniform_bv256]
+  apply card_mul_unitRisk_le_baseUnit
+  have hbij :
+      (Finset.univ.filter (fun y : BitVec 256 => wideProj y = target)).card =
+      ((Finset.univ.filter (fun p : BitVec 127 × BitVec 1 => p.1 = target.1)) ×ˢ
+       (Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
+         (q.1.toNat % 3 + q.2.toNat % 3) % 3 = target.2.val))).card := by
+    refine Finset.card_bij (fun y _ => splitWide256 y)
+      (fun y hy => by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product,
+          wideProj, Requests.tritOf, splitWide256, Prod.ext_iff, Fin.ext_iff] at hy ⊢
+        exact hy)
+      (fun _ _ _ _ h => splitWide256.injective h)
+      (fun z hz => ⟨splitWide256.symm z, by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product] at hz ⊢
+        have hs := splitWide256.apply_symm_apply z
+        have h1 : (splitWide256.symm z).extractLsb' 0 127 = z.1.1 := congrArg (fun u => u.1.1) hs
+        have h2 : (splitWide256.symm z).extractLsb' 128 64 = z.2.1 := congrArg (fun u => u.2.1) hs
+        have h3 : (splitWide256.symm z).extractLsb' 192 64 = z.2.2 := congrArg (fun u => u.2.2) hs
+        simp only [wideProj, Requests.tritOf, h1, h2, h3, Prod.ext_iff, Fin.ext_iff]
+        exact hz, splitWide256.apply_symm_apply z⟩)
+  rw [hbij, Finset.card_product, Digits.card_bv64_pair_trit target.2]
+  have hlow : (Finset.univ.filter (fun p : BitVec 127 × BitVec 1 => p.1 = target.1)).card = 2 := by
+    rw [show Finset.univ.filter (fun p : BitVec 127 × BitVec 1 => p.1 = target.1) =
+        ({target.1} : Finset (BitVec 127)) ×ˢ (Finset.univ : Finset (BitVec 1)) by
+      ext ⟨a, b⟩; simp [eq_comm]]
+    rw [Finset.card_product, Finset.card_singleton, one_mul, Finset.card_univ, card_bv 1]; rfl
+  rw [hlow]
+  split_ifs <;> omega
+
+theorem uniform_rootProj_le (target : BitVec 128) :
+    Pr[fun y : BitVec 256 => rootProj y = target | ($ᵗ BitVec 256)] ≤
+      ((4 * 2 ^ 128 + 4 : Nat) : ENNReal) * baseUnit := by
+  rw [probEvent_uniform_bv256]
+  apply card_mul_unitRisk_le_baseUnit
+  let lo0 : BitVec 127 := target.extractLsb' 0 127
+  let bit0 : BitVec 1 := target.extractLsb' 127 1
+  have hiff (y : BitVec 256) :
+      rootProj y = target ↔
+        y.extractLsb' 0 127 = lo0 ∧ BitVec.ofNat 1 ((Requests.tritOf y).val % 2) = bit0 := by
+    constructor
+    · intro h
+      refine ⟨?_, ?_⟩
+      · have := congrArg (fun v : BitVec 128 => v.extractLsb' 0 127) h
+        simpa only [rootProj, lo0, BitVec.extractLsb'_append_eq_of_add_le (by omega : 0 + 127 ≤ 127),
+          BitVec.extractLsb'_eq_self] using this
+      · have := congrArg (fun v : BitVec 128 => v.extractLsb' 127 1) h
+        simpa only [rootProj, bit0, BitVec.extractLsb'_append_eq_of_le (by omega : 127 ≤ 127),
+          Nat.sub_self, BitVec.extractLsb'_eq_self] using this
+    · rintro ⟨h1, h2⟩
+      apply BitVec.eq_of_getLsbD_eq
+      intro i hi
+      rw [rootProj, BitVec.getLsbD_append]
+      by_cases hlt : i < 127
+      · rw [if_pos hlt, h1]
+        simp only [lo0, BitVec.getLsbD_extractLsb', hlt, decide_true, Bool.true_and, Nat.zero_add]
+      · rw [if_neg hlt, h2]
+        have hi0 : i - 127 < 1 := by omega
+        have hi1 : 127 + (i - 127) = i := by omega
+        simp only [bit0, BitVec.getLsbD_extractLsb', hi0, hi1, decide_true, Bool.true_and]
+  have hbij :
+      (Finset.univ.filter (fun y : BitVec 256 => rootProj y = target)).card =
+      ((Finset.univ.filter (fun p : BitVec 127 × BitVec 1 => p.1 = lo0)) ×ˢ
+       (Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
+         BitVec.ofNat 1 (((q.1.toNat % 3 + q.2.toNat % 3) % 3) % 2) = bit0))).card := by
+    refine Finset.card_bij (fun y _ => splitWide256 y)
+      (fun y hy => by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product,
+          hiff, Requests.tritOf, splitWide256] at hy ⊢
+        exact hy)
+      (fun _ _ _ _ h => splitWide256.injective h)
+      (fun z hz => ⟨splitWide256.symm z, by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product] at hz ⊢
+        have hs := splitWide256.apply_symm_apply z
+        have h1 : (splitWide256.symm z).extractLsb' 0 127 = z.1.1 := congrArg (fun u => u.1.1) hs
+        have h2 : (splitWide256.symm z).extractLsb' 128 64 = z.2.1 := congrArg (fun u => u.2.1) hs
+        have h3 : (splitWide256.symm z).extractLsb' 192 64 = z.2.2 := congrArg (fun u => u.2.2) hs
+        rw [hiff]
+        simp only [Requests.tritOf, h1, h2, h3]
+        exact hz, splitWide256.apply_symm_apply z⟩)
+  rw [hbij, Finset.card_product]
+  have hlow : (Finset.univ.filter (fun p : BitVec 127 × BitVec 1 => p.1 = lo0)).card = 2 := by
+    rw [show Finset.univ.filter (fun p : BitVec 127 × BitVec 1 => p.1 = lo0) =
+        ({lo0} : Finset (BitVec 127)) ×ˢ (Finset.univ : Finset (BitVec 1)) by
+      ext ⟨a, b⟩; simp [eq_comm]]
+    rw [Finset.card_product, Finset.card_singleton, one_mul, Finset.card_univ, card_bv 1]; rfl
+  rw [hlow]
+  have htrit0 := Digits.card_bv64_pair_trit ⟨0, by decide⟩
+  have htrit1 := Digits.card_bv64_pair_trit ⟨1, by decide⟩
+  have htrit2 := Digits.card_bv64_pair_trit ⟨2, by decide⟩
+  have hbit_le :
+      (Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
+        BitVec.ofNat 1 (((q.1.toNat % 3 + q.2.toNat % 3) % 3) % 2) = bit0)).card ≤
+        (2 ^ 128 + 2) / 3 + (2 ^ 128 - 1) / 3 := by
+    have hcases : bit0 = 0#1 ∨ bit0 = 1#1 := by
+      have hlt : bit0.toNat < 2 := bit0.isLt
+      rcases (show bit0.toNat = 0 ∨ bit0.toNat = 1 by omega) with h | h
+      · exact Or.inl (BitVec.eq_of_toNat_eq h)
+      · exact Or.inr (BitVec.eq_of_toNat_eq h)
+    rcases hcases with hbit | hbit
+    · rw [hbit]
+      have hsub :
+          Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
+            BitVec.ofNat 1 (((q.1.toNat % 3 + q.2.toNat % 3) % 3) % 2) = 0#1) ⊆
+          Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
+            (q.1.toNat % 3 + q.2.toNat % 3) % 3 = 0) ∪
+          Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
+            (q.1.toNat % 3 + q.2.toNat % 3) % 3 = 2) := by
+        intro q hq
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union] at hq ⊢
+        have hq' := congrArg BitVec.toNat hq
+        simp only [BitVec.toNat_ofNat] at hq'
+        omega
+      refine (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans ?_)
+      simp only [↓reduceIte, OfNat.ofNat_ne_zero] at htrit0 htrit2
+      rw [htrit0, htrit2]
+    · rw [hbit]
+      have hsub :
+          Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
+            BitVec.ofNat 1 (((q.1.toNat % 3 + q.2.toNat % 3) % 3) % 2) = 1#1) ⊆
+          Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
+            (q.1.toNat % 3 + q.2.toNat % 3) % 3 = 1) := by
+        intro q hq
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
+        have hq' := congrArg BitVec.toNat hq
+        simp only [BitVec.toNat_ofNat] at hq'
+        omega
+      refine (Finset.card_le_card hsub).trans ?_
+      simp only [one_ne_zero, ↓reduceIte] at htrit1
+      rw [htrit1]
+      omega
+  omega
+
+/-- Target labels for blind verification: narrow 128-bit, Fermat chain `3 * 2^127`, or round-0 root. -/
+inductive Label where
+  | inl (v : BitVec 128)
+  | inr (v : NodeM)
+  | root (v : BitVec 128)
+  deriving DecidableEq
 
 def Label.Hit (x : Label) (value : BitVec 256) : Prop :=
   match x with
   | .inl v => value.extractLsb' 0 128 = v
-  | .inr v => value.extractLsb' 0 129 = v
+  | .inr v => wideProj value = v
+  | .root v => rootProj value = v
+
+abbrev Label.Matches (x : Label) (value : BitVec 256) : Prop := x.Hit value
 
 instance (x : Label) (v : BitVec 256) : Decidable (x.Hit v) := by
   cases x <;> unfold Label.Hit <;> infer_instance
 
-noncomputable def Label.hitRisk : Label → ENNReal
-  | .inl _ => risk
-  | .inr _ => risk129
+def Label.weight : Label → Nat
+  | .inl _ => 3 * 2 ^ 128
+  | .inr _ => 2 * 2 ^ 128 + 4
+  | .root _ => 4 * 2 ^ 128 + 4
 
-theorem uniform_hit_exact (x : Label) :
-    Pr[x.Hit | ($ᵗ BitVec 256)] = x.hitRisk := by
+noncomputable def Label.hitRisk (x : Label) : ENNReal :=
+  (x.weight : ENNReal) * baseUnit
+
+theorem uniform_hit_le (x : Label) :
+    Pr[x.Hit | ($ᵗ BitVec 256)] ≤ x.hitRisk := by
   cases x with
-  | inl v => exact uniform_low_answer v
-  | inr v => exact uniform_low129_answer v
+  | inl v =>
+    rw [Label.hitRisk, Label.weight, ← risk_eq_baseUnit]
+    exact (uniform_low_answer v).le
+  | inr v =>
+    exact uniform_wideProj_le v
+  | root v =>
+    exact uniform_rootProj_le v
 
-private theorem inv_pow129_le : ((2 : ENNReal)^129)⁻¹ ≤ risk := by
-  rw [risk, ENNReal.inv_le_inv]
-  rw [show (129 : Nat) = 128 + 1 by decide, pow_succ]
-  exact le_mul_of_one_le_right' (by norm_num : (1 : ENNReal) ≤ 2)
+theorem Label.weight_le_root (x : Label) : x.weight ≤ 4 * 2 ^ 128 + 4 := by
+  cases x <;> simp only [Label.weight] <;> omega
 
-theorem uniform_hit (x : Label) :
-    Pr[x.Hit | ($ᵗ BitVec 256)] ≤ risk := by
-  cases x with
-  | inl v => exact (uniform_low_answer v).le
-  | inr v => exact (uniform_low129_answer v).le.trans inv_pow129_le
+private theorem pair_risk_le (x₁ x₂ : Label) :
+    x₁.hitRisk * x₂.hitRisk ≤ ((6 : Nat) : ENNReal) * baseUnit := by
+  have hmul : x₁.hitRisk * x₂.hitRisk =
+      ((x₁.weight * x₂.weight : Nat) : ENNReal) * (baseUnit * baseUnit) := by
+    simp only [Label.hitRisk, Nat.cast_mul]; ring
+  rw [hmul]
+  have h1 := x₁.weight_le_root
+  have h2 := x₂.weight_le_root
+  have hnat : x₁.weight * x₂.weight ≤ 6 * (3 * 2 ^ 256) := by
+    have hprod : x₁.weight * x₂.weight ≤ (4 * 2 ^ 128 + 4) * (4 * 2 ^ 128 + 4) :=
+      Nat.mul_le_mul h1 h2
+    have hconst : (4 * 2 ^ 128 + 4) * (4 * 2 ^ 128 + 4) ≤ 6 * (3 * 2 ^ 256) := by
+      have h256 : (2 : Nat) ^ 256 = 2 ^ 128 * 2 ^ 128 := by rw [← pow_add]
+      have hge : 16 ≤ (2 : Nat) ^ 128 := by decide
+      nlinarith
+    exact hprod.trans hconst
+  have hcancel : ((3 * 2 ^ 256 : Nat) : ENNReal) * baseUnit = 1 := by
+    rw [baseUnit, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_ofNat]
+    exact ENNReal.mul_inv_cancel
+      (mul_ne_zero (by norm_num) (pow_ne_zero _ (by norm_num)))
+      (ENNReal.mul_ne_top (by norm_num) (ENNReal.pow_ne_top (by norm_num)))
+  calc
+    ((x₁.weight * x₂.weight : Nat) : ENNReal) * (baseUnit * baseUnit)
+        ≤ ((6 * (3 * 2 ^ 256) : Nat) : ENNReal) * (baseUnit * baseUnit) :=
+      mul_le_mul' (by exact_mod_cast hnat) le_rfl
+    _ = ((6 : Nat) : ENNReal) * (((3 * 2 ^ 256 : Nat) : ENNReal) * baseUnit) * baseUnit := by
+      rw [Nat.cast_mul]; ring
+    _ = ((6 : Nat) : ENNReal) * baseUnit := by rw [hcancel, mul_one]
 
 variable (D : Type)
-abbrev Table := D → BitVec 129
-abbrev Record := D → Option (BitVec 129)
+abbrev Table := D → BitVec 256
+abbrev Record := D → Option (BitVec 256)
 variable {D}
 
-/-- Silent probes of one full label or two distinct low halves. -/
+/-- Silent probes of one planted label or two distinct planted labels. -/
 inductive Test (D : Type) where
-  | single128 (d : D) (x : BitVec 128)
-  | single129 (d : D) (x : BitVec 129)
-  | pair128 (d₁ d₂ : D) (distinct : d₁ ≠ d₂) (x₁ x₂ : BitVec 128)
+  | single (d : D) (x : Label)
+  | pair (d₁ d₂ : D) (distinct : d₁ ≠ d₂) (x₁ x₂ : Label)
 
 def Test.Hit (t : Test D) (st : Record D) (g : Table D) : Prop :=
   match t with
-  | .single128 d x => st d = none ∧ (g d).extractLsb' 0 128 = x
-  | .single129 d x => st d = none ∧ g d = x
-  | .pair128 d₁ d₂ _ x₁ x₂ =>
-    st d₁ = none ∧ st d₂ = none ∧
-      (g d₁).extractLsb' 0 128 = x₁ ∧ (g d₂).extractLsb' 0 128 = x₂
-
-noncomputable def Test.rate : Test D → ENNReal
-  | .single128 .. => risk
-  | .single129 .. => risk129
-  | .pair128 .. => unitRisk
+  | .single d x => st d = none ∧ x.Matches (g d)
+  | .pair d₁ d₂ _ x₁ x₂ =>
+    st d₁ = none ∧ st d₂ = none ∧ x₁.Matches (g d₁) ∧ x₂.Matches (g d₂)
 
 def Test.weight : Test D → Nat
-  | .single128 .. => 2 ^ 128
-  | .single129 .. => 2 ^ 127
-  | .pair128 .. => 1
+  | .single _ x => x.weight
+  | .pair .. => 6
 
-private theorem scale_unit (n m : Nat) (h : n + m = 256) :
-    ((2 ^ n : Nat) : ENNReal) * unitRisk = ((2 : ENNReal)^m)⁻¹ := by
-  have hn : (2 : ENNReal) ≠ 0 := by norm_num
-  have ht : (2 : ENNReal) ≠ ⊤ := by norm_num
-  have he : (2 : ENNReal)^n ≠ ⊤ := ENNReal.pow_ne_top ht
-  change _ * ((2 : ENNReal)^256)⁻¹ = _
-  rw [← h, pow_add, Nat.cast_pow, Nat.cast_ofNat,
-    ENNReal.mul_inv (Or.inl (pow_ne_zero _ hn)) (Or.inr (pow_ne_zero _ hn)),
-    ← mul_assoc, ENNReal.mul_inv_cancel (pow_ne_zero _ hn) he, one_mul]
+noncomputable def Test.rate (t : Test D) : ENNReal :=
+  (t.weight : ENNReal) * baseUnit
 
-theorem Test.weight_rate (t : Test D) : (t.weight : ENNReal) * unitRisk = t.rate := by
-  cases t with
-  | single128 => exact scale_unit 128 128 rfl
-  | single129 => exact scale_unit 127 129 rfl
-  | pair128 => simp only [Test.weight, Test.rate, Nat.cast_one, one_mul]
+theorem Test.weight_rate (t : Test D) : (t.weight : ENNReal) * baseUnit = t.rate := rfl
 
 instance (t : Test D) (st : Record D) (g : Table D) : Decidable (t.Hit st g) := by
   cases t <;> unfold Test.Hit <;> infer_instance
 
-abbrev Interaction (D : Type) := World + ((D →ₒ BitVec 129) + (Test D →ₒ Unit))
+abbrev Interaction (D : Type) := World + ((D →ₒ BitVec 256) + (Test D →ₒ Unit))
 variable [Fintype D] [DecidableEq D] [SampleableType (Table D)]
 
 def cost : (Interaction D).Domain → Nat
@@ -196,59 +474,28 @@ def observe : (q : World.Domain) → ProbComp (World.Range q)
   | .inr _ => ($ᵗ BitVec 256)
 
 def records (table : Table D) : QueryImpl (Interaction D) (StateT (Record D × Bool) ProbComp)
-  | .inl q => fun (st,bad) => (fun y => (y,st,bad)) <$> observe q
-  | .inr (.inl d) => fun (st,bad) => pure (table d,Function.update st d (some (table d)),bad)
-  | .inr (.inr t) => fun (st,bad) => pure ((),st,bad || decide (t.Hit st table))
+  | .inl q => fun (st, bad) => (fun y => (y, st, bad)) <$> observe q
+  | .inr (.inl d) => fun (st, bad) => pure (table d, Function.update st d (some (table d)), bad)
+  | .inr (.inr t) => fun (st, bad) => pure ((), st, bad || decide (t.Hit st table))
 
 /-- In a speculative table, the seen entries are fixed; still-hidden
 coordinates are atomically resampled without informing the program. -/
-def table (seen : D → Option (BitVec 129)) (raw : Table D) : Table D := fun d => (seen d).getD (raw d)
+def table (seen : D → Option (BitVec 256)) (raw : Table D) : Table D := fun d => (seen d).getD (raw d)
 
 theorem resample {α : Type} (d : D) (k : Table D → ProbComp α) :
-    𝒮[do let v ← $ᵗ BitVec 129; let g ← $ᵗ Table D; k (Function.update g d v)] =
+    𝒮[do let v ← $ᵗ BitVec 256; let g ← $ᵗ Table D; k (Function.update g d v)] =
       𝒮[($ᵗ Table D) >>= k] := by
-  have h := evalSPMF_uniformSample_bind_update (R := BitVec 129) d
+  have h := evalSPMF_uniformSample_bind_update (R := BitVec 256) d
   have he := congrArg (fun m => m >>= fun t => 𝒮[k t]) h
   simpa only [evalSPMF_bind, evalSPMF_pure, bind_assoc, pure_bind] using he
 
 omit [Fintype D] [SampleableType (Table D)] in
-theorem seen_update (seen : D → Option (BitVec 129)) (g : Table D) (d : D) (v : BitVec 129)
+theorem seen_update (seen : D → Option (BitVec 256)) (g : Table D) (d : D) (v : BitVec 256)
     (fresh : seen d = none) : table seen (Function.update g d v) = table (Function.update seen d (some v)) g := by
   funext e
   by_cases h : e = d
-  · subst e; simp [table,fresh]
+  · subst e; simp [table, fresh]
   · simp [table, Function.update_of_ne h]
-
-theorem coordinate (d : D) (x : Label) :
-    Pr[fun g : Table D => x.Matches (g d) | ($ᵗ Table D)] ≤ risk := by
-  have he := resample d (fun g : Table D => pure (g d))
-  simp only [Function.update_self] at he
-  have law : 𝒮[(($ᵗ Table D) >>= fun g => pure (g d))] = 𝒮[$ᵗ BitVec 129] := by
-    apply evalSPMF_ext_iff.mpr
-    intro v
-    rw [probOutput_def, ← he, ← probOutput_def, probOutput_bind_bind_swap]
-    simp only [bind_pure, probOutput_bind_const, probFailure_eq_zero, tsub_zero, one_mul]
-  change Pr[x.Matches ∘ (fun g : Table D => g d) | ($ᵗ Table D)] ≤ risk
-  rw [← probEvent_map, map_eq_bind_pure_comp]
-  simp only [Function.comp_def]
-  rw [probEvent_def, law, ← probEvent_def]
-  cases x with
-  | inl v =>
-    change Pr[fun z : BitVec 129 => z.extractLsb' 0 128 = v | ($ᵗ BitVec 129)] ≤ risk
-    rw [← probOutput_map, probOutput_def, uniform_split_low 128 1]
-    change Pr[= v | ($ᵗ BitVec 128)] ≤ risk
-    norm_num [probOutput_uniformSample, risk]
-  | inr v =>
-    change Pr[fun z : BitVec 129 => z = v | ($ᵗ BitVec 129)] ≤ risk
-    rw [probEvent_eq_tsum_ite, tsum_ite_eq]
-    exact (by norm_num [probOutput_uniformSample] :
-      Pr[= v | ($ᵗ BitVec 129)] = ((2 : ENNReal)^129)⁻¹).le.trans inv_pow129_le
-
-private theorem uniform_low_label (x : BitVec 128) :
-    Pr[fun v : BitVec 129 => v.extractLsb' 0 128 = x | ($ᵗ BitVec 129)] = risk := by
-  rw [← probOutput_map, probOutput_def, uniform_split_low 128 1]
-  change Pr[= x | ($ᵗ BitVec 128)] = risk
-  norm_num [probOutput_uniformSample, risk]
 
 omit [Fintype D] [DecidableEq D] in
 private theorem discard_table {α : Type} (x : α) :
@@ -258,15 +505,21 @@ private theorem discard_table {α : Type} (x : α) :
   rw [probOutput_bind_const, probFailure_eq_zero, tsub_zero, one_mul]
 
 private theorem coordinate_law (d : D) :
-    𝒮[(fun g : Table D => g d) <$> ($ᵗ Table D)] = 𝒮[$ᵗ BitVec 129] := by
+    𝒮[(fun g : Table D => g d) <$> ($ᵗ Table D)] = 𝒮[$ᵗ BitVec 256] := by
   rw [map_eq_bind_pure_comp, ← resample d]
   simp only [Function.comp_def, Function.update_self]
   exact (evalSPMF_bind_congr' _ discard_table).trans (by rw [bind_pure])
 
+theorem coordinate_hit (d : D) (x : Label) :
+    Pr[fun g : Table D => x.Matches (g d) | ($ᵗ Table D)] ≤ x.hitRisk := by
+  change Pr[x.Hit ∘ (fun g : Table D => g d) | ($ᵗ Table D)] ≤ x.hitRisk
+  rw [← probEvent_map, probEvent_def, coordinate_law d, ← probEvent_def]
+  exact uniform_hit_le x
+
 theorem coordinate_pair_law (d₁ d₂ : D) (hne : d₁ ≠ d₂) :
     𝒮[(fun g : Table D => (g d₁, g d₂)) <$> ($ᵗ Table D)] =
-      𝒮[(do let v ← $ᵗ BitVec 129
-            let w ← $ᵗ BitVec 129
+      𝒮[(do let v ← $ᵗ BitVec 256
+            let w ← $ᵗ BitVec 256
             pure (v, w))] := by
   rw [map_eq_bind_pure_comp, ← resample d₁]
   simp only [Function.comp_def, Function.update_self, Function.update_of_ne hne.symm]
@@ -276,76 +529,79 @@ theorem coordinate_pair_law (d₁ d₂ : D) (hne : d₁ ≠ d₂) :
   simp only [Function.update_self]
   exact evalSPMF_bind_congr' _ (fun w => discard_table (v, w))
 
-theorem coordinate_pair128 (d₁ d₂ : D) (hne : d₁ ≠ d₂) (x₁ x₂ : BitVec 128) :
-    Pr[fun g : Table D => (g d₁).extractLsb' 0 128 = x₁ ∧
-      (g d₂).extractLsb' 0 128 = x₂ | ($ᵗ Table D)] = unitRisk := by
+theorem coordinate_pair (d₁ d₂ : D) (hne : d₁ ≠ d₂) (x₁ x₂ : Label) :
+    Pr[fun g : Table D => x₁.Matches (g d₁) ∧ x₂.Matches (g d₂) | ($ᵗ Table D)] ≤
+      ((6 : Nat) : ENNReal) * baseUnit := by
   classical
-  let event := fun z : BitVec 129 × BitVec 129 =>
-    z.1.extractLsb' 0 128 = x₁ ∧ z.2.extractLsb' 0 128 = x₂
-  change Pr[event ∘ (fun g : Table D => (g d₁, g d₂)) | ($ᵗ Table D)] = _
+  let event := fun z : BitVec 256 × BitVec 256 => x₁.Hit z.1 ∧ x₂.Hit z.2
+  change Pr[event ∘ (fun g : Table D => (g d₁, g d₂)) | ($ᵗ Table D)] ≤ _
   rw [← probEvent_map, probEvent_def, coordinate_pair_law d₁ d₂ hne, ← probEvent_def,
     probEvent_bind_eq_expectedValue]
-  have step (v : BitVec 129) :
-      Pr[event | (($ᵗ BitVec 129) >>= fun w => pure (v, w))] =
-        if v.extractLsb' 0 128 = x₁ then risk else 0 := by
-    rw [← show (fun w : BitVec 129 => (v, w)) <$> ($ᵗ BitVec 129) =
-        (($ᵗ BitVec 129) >>= fun w => pure (v, w)) by simp only [map_eq_bind_pure_comp, Function.comp_def],
+  have step (v : BitVec 256) :
+      Pr[event | (($ᵗ BitVec 256) >>= fun w => pure (v, w))] =
+        if x₁.Hit v then Pr[x₂.Hit | ($ᵗ BitVec 256)] else 0 := by
+    rw [← show (fun w : BitVec 256 => (v, w)) <$> ($ᵗ BitVec 256) =
+        (($ᵗ BitVec 256) >>= fun w => pure (v, w)) by simp only [map_eq_bind_pure_comp, Function.comp_def],
       probEvent_map]
-    by_cases h : v.extractLsb' 0 128 = x₁
-    · simpa only [event, Function.comp_def, h, true_and, if_true] using uniform_low_label x₂
+    by_cases h : x₁.Hit v
+    · simp only [event, Function.comp_def, h, true_and, if_true]
     · simp [event, h, Function.comp_def]
   calc
-    _ = Pr[fun v : BitVec 129 => v.extractLsb' 0 128 = x₁ |
-        ($ᵗ BitVec 129)] * risk := by
+    _ = Pr[x₁.Hit | ($ᵗ BitVec 256)] * Pr[x₂.Hit | ($ᵗ BitVec 256)] := by
       simp only [step, expectedValue, probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       apply tsum_congr
       intro v
-      by_cases hv : v.extractLsb' 0 128 = x₁ <;> simp [hv]
-    _ = unitRisk := by rw [uniform_low_label, risk_mul_risk]
+      by_cases hv : x₁.Hit v
+      · simp only [hv, if_true]
+      · simp only [hv, if_false, mul_zero, zero_mul]
+    _ ≤ x₁.hitRisk * x₂.hitRisk := mul_le_mul' (uniform_hit_le x₁) (uniform_hit_le x₂)
+    _ ≤ ((6 : Nat) : ENNReal) * baseUnit := pair_risk_le x₁ x₂
 
 theorem Test.charge (t : Test D) (st : Record D) :
     Pr[fun g : Table D => t.Hit st (table st g) | ($ᵗ Table D)] ≤ t.rate := by
   cases t with
-  | single128 d x =>
+  | single d x =>
     cases hd : st d with
     | none =>
-      simpa only [Test.Hit, Test.rate, hd, table, Option.getD_none, true_and, Label.Matches] using
-        coordinate d (.inl x)
+      simpa only [Test.Hit, Test.rate, Test.weight, Label.hitRisk, hd, table, Option.getD_none,
+        true_and] using coordinate_hit d x
     | some v => simp [Test.Hit, Test.rate, hd]
-  | single129 d x =>
-    cases hd : st d with
-    | none =>
-      simp only [Test.Hit, Test.rate, hd, table, Option.getD_none, true_and]
-      change Pr[(· = x) ∘ (fun g : Table D => g d) | ($ᵗ Table D)] ≤ risk129
-      rw [← probEvent_map, probEvent_def, coordinate_law, ← probEvent_def]
-      rw [probEvent_eq_tsum_ite, tsum_ite_eq]
-      norm_num [probOutput_uniformSample, risk129]
-    | some v => simp [Test.Hit, Test.rate, hd]
-  | pair128 d₁ d₂ hne x₁ x₂ =>
-    cases h₁ : st d₁ <;> cases h₂ : st d₂ <;>
-      simp [Test.Hit, Test.rate, h₁, h₂, table, coordinate_pair128 d₁ d₂ hne]
+  | pair d₁ d₂ hne x₁ x₂ =>
+    cases h₁ : st d₁ <;> cases h₂ : st d₂
+    · simpa only [Test.Hit, Test.rate, Test.weight, h₁, h₂, table, Option.getD_none,
+        true_and] using coordinate_pair d₁ d₂ hne x₁ x₂
+    · simp [Test.Hit, Test.rate, h₁, h₂]
+    · simp [Test.Hit, Test.rate, h₁, h₂]
+    · simp [Test.Hit, Test.rate, h₁, h₂]
 
-/-- A target can be an undisclosed label or a fixed value, such as a
-    canonical grind digest whose distribution need not be uniform. -/
-abbrev Target (D : Type) := (D × Bool) ⊕ BitVec 128
+/-- Output projection width for an addressed site. -/
+inductive Width where
+  | narrow
+  | wide
+  | root
+  deriving DecidableEq
+
+/-- A target can be an undisclosed label (at narrow/wide/root width) or a fixed 128-bit value. -/
+abbrev Target (D : Type) := (D × Width) ⊕ BitVec 128
 
 def resolveTarget {D : Type} (g : Table D) : Target D → Label
-  | .inl (d, true) => .inr (g d)
-  | .inl (d, false) => .inl ((g d).extractLsb' 0 128)
+  | .inl (d, .narrow) => .inl ((g d).extractLsb' 0 128)
+  | .inl (d, .wide) => .inr (wideProj (g d))
+  | .inl (d, .root) => .root (rootProj (g d))
   | .inr v => .inl v
 
 def Target.weight : Target D → Nat
-  | .inl (_, true) => 2 ^ 127
-  | .inl (_, false) | .inr _ => 2 ^ 128
+  | .inl (_, .narrow) => 3 * 2 ^ 128
+  | .inl (_, .wide) => 2 * 2 ^ 128 + 4
+  | .inl (_, .root) => 4 * 2 ^ 128 + 4
+  | .inr _ => 3 * 2 ^ 128
 
 omit [Fintype D] [DecidableEq D] [SampleableType (Table D)] in
 theorem Target.weight_rate (g : Table D) (t : Target D) :
-    (t.weight : ENNReal) * unitRisk = (resolveTarget g t).hitRisk := by
-  rcases t with ⟨d, b⟩ | x
-  · cases b
-    · exact scale_unit 128 128 rfl
-    · exact scale_unit 127 129 rfl
-  · exact scale_unit 128 128 rfl
+    (t.weight : ENNReal) * baseUnit = (resolveTarget g t).hitRisk := by
+  rcases t with ⟨d, w⟩ | x
+  · cases w <;> rfl
+  · rfl
 
 abbrev Blind (D : Type) := Interaction D + ((Query × Target D) →ₒ BitVec 256)
 
@@ -353,18 +609,18 @@ abbrev Blind (D : Type) := Interaction D + ((Query × Target D) →ₒ BitVec 25
 planted label at the target width. The observer receives the full answer. -/
 def monitor (g : Table D) : QueryImpl (Blind D) (StateT (Record D × Bool) ProbComp)
   | .inl q => records g q
-  | .inr (_,d) => fun (st,bad) => (fun y : BitVec 256 => (y,st,bad || decide ((resolveTarget g d).Hit y))) <$> ($ᵗ BitVec 256)
+  | .inr (_, d) => fun (st, bad) => (fun y : BitVec 256 => (y, st, bad || decide ((resolveTarget g d).Hit y))) <$> ($ᵗ BitVec 256)
 
 /-- Sum the probe weights along the execution that produces the returned value. -/
 def billed {α : Type} (g : Table D) (p : OracleComp (Blind D) α) : ProbComp (α × Nat) :=
-  OracleComp.construct (fun a => pure (a,0)) (fun q _ tail =>
+  OracleComp.construct (fun a => pure (a, 0)) (fun q _ tail =>
     match q with
     | .inl (.inl q) => observe q >>= tail
     | .inl (.inr (.inl d)) => tail (g d)
-    | .inl (.inr (.inr t)) => (fun z => (z.1,z.2+t.weight)) <$> tail ()
+    | .inl (.inr (.inr t)) => (fun z => (z.1, z.2 + t.weight)) <$> tail ()
     | .inr (_, t) => do
         let y ← $ᵗ BitVec 256
-        (fun z => (z.1,z.2+t.weight)) <$> tail y) p
+        (fun z => (z.1, z.2 + t.weight)) <$> tail y) p
 
 /-- The answers visible to the program when the binding observer is erased. -/
 def answer (g : Table D) : QueryImpl (Blind D) ProbComp
@@ -458,10 +714,10 @@ theorem billed_bind {α β : Type} (g : Table D) (p : OracleComp (Blind D) α)
     · simp only [ih, map_bind, bind_map_left, Functor.map_map, Nat.add_assoc]
     · simp only [ih, bind_assoc, map_bind, bind_map_left, Functor.map_map, Nat.add_assoc]
 
-noncomputable def invoice {α : Type} (out : α × Nat) : ENNReal := (out.2 : ENNReal) * unitRisk
+noncomputable def invoice {α : Type} (out : α × Nat) : ENNReal := (out.2 : ENNReal) * baseUnit
 
 theorem invoice_add {α : Type} (out : α × Nat) (weight : Nat) :
-    invoice (out.1, out.2 + weight) = (weight : ENNReal) * unitRisk + invoice out := by
+    invoice (out.1, out.2 + weight) = (weight : ENNReal) * baseUnit + invoice out := by
   simp only [invoice, Nat.cast_add, add_mul, add_comm]
 
 omit [Fintype D] [DecidableEq D] [SampleableType (Table D)] in
@@ -511,24 +767,24 @@ private theorem fresh_step {α : Type} (target : Label) (k : BitVec 256 → Bool
     Pr[ev | (($ᵗ BitVec 256) >>= fun y => k y (decide (target.Hit y)))] ≤
       target.hitRisk + Pr[ev | (($ᵗ BitVec 256) >>= fun y => k y false)] := by
   classical
-  rw [← uniform_hit_exact target]
-  rw [probEvent_bind_eq_tsum,probEvent_bind_eq_tsum, probEvent_eq_tsum_ite,←ENNReal.tsum_add]
+  refine le_trans ?_ (add_le_add (uniform_hit_le target) le_rfl)
+  rw [probEvent_bind_eq_tsum, probEvent_bind_eq_tsum, probEvent_eq_tsum_ite, ← ENNReal.tsum_add]
   apply ENNReal.tsum_le_tsum
   intro y
   by_cases hit : target.Hit y
-  · simp only [hit,if_true,decide_true]
+  · simp only [hit, if_true, decide_true]
     exact (mul_le_of_le_one_right zero_le probEvent_le_one).trans le_self_add
-  · simp only [hit,if_false,decide_false,zero_add]; exact le_rfl
+  · simp only [hit, if_false, decide_false, zero_add]; exact le_rfl
 
 /-- Bound the probability of any successful hidden guess by the expected number
-of hidden-input probes and fresh public output tests on this blind run. Reveals and repetitions may depend on previous answers. -/
+of hidden-input probes and fresh public output tests on this blind run. -/
 theorem charged {α : Type} (p : OracleComp (Blind D) α) (st : Record D) :
-    Pr[fun z => z.2.2 = true | (($ᵗ Table D) >>= fun g => (simulateQ (monitor (table st g)) p).run (st,false))] ≤
+    Pr[fun z => z.2.2 = true | (($ᵗ Table D) >>= fun g => (simulateQ (monitor (table st g)) p).run (st, false))] ≤
       expectedValue (($ᵗ Table D) >>= fun g => billed (table st g) p) invoice := by
   classical
   induction p using OracleComp.inductionOn generalizing st with
   | pure a =>
-    change _ ≤ expectedValue (($ᵗ Table D) >>= fun _ => pure (a,0)) invoice
+    change _ ≤ expectedValue (($ᵗ Table D) >>= fun _ => pure (a, 0)) invoice
     simp
   | query_bind q k ih =>
     simp only [simulateQ_query_bind, StateT.run_bind]
@@ -537,7 +793,7 @@ theorem charged {α : Type} (p : OracleComp (Blind D) α) (st : Record D) :
       cases op with
       | inl q =>
         change Pr[(fun z : α × Record D × Bool => z.2.2 = true) | (($ᵗ Table D) >>= fun g =>
-          ((fun y => (y,st,false)) <$> observe q) >>= fun s => (simulateQ (monitor (table st g)) (k s.1)).run s.2)] ≤
+          ((fun y => (y, st, false)) <$> observe q) >>= fun s => (simulateQ (monitor (table st g)) (k s.1)).run s.2)] ≤
           expectedValue (($ᵗ Table D) >>= fun g => observe q >>= fun y => billed (table st g) (k y)) invoice
         simp only [bind_map_left]
         rw [probEvent_bind_bind_swap, probEvent_bind_eq_expectedValue,
@@ -547,61 +803,61 @@ theorem charged {α : Type} (p : OracleComp (Blind D) α) (st : Record D) :
         cases q with
         | inl d =>
           change Pr[(fun z : α × Record D × Bool => z.2.2 = true) | (($ᵗ Table D) >>= fun g =>
-            pure (table st g d,Function.update st d (some (table st g d)),false) >>=
+            pure (table st g d, Function.update st d (some (table st g d)), false) >>=
               fun s => (simulateQ (monitor (table st g)) (k s.1)).run s.2)] ≤
             expectedValue (($ᵗ Table D) >>= fun g => billed (table st g) (k (table st g d))) invoice
           simp only [pure_bind]
           cases hd : st d with
           | some v =>
             have hv (g : Table D) : table st g d = v := by simp [table, hd]
-            have hu : Function.update st d (some v) = st := by funext e; by_cases he : e=d <;> simp [he,hd,Function.update_of_ne]
-            simp only [hv,hu]
+            have hu : Function.update st d (some v) = st := by funext e; by_cases he : e = d <;> simp [he, hd, Function.update_of_ne]
+            simp only [hv, hu]
             exact ih v st
           | none =>
             let K := fun g : Table D => (simulateQ (monitor (table st g)) (k (table st g d))).run
-              (Function.update st d (some (table st g d)),false)
+              (Function.update st d (some (table st g d)), false)
             let L := fun g : Table D => billed (table st g) (k (table st g d))
             change Pr[(fun z => z.2.2 = true) | (($ᵗ Table D) >>= K)] ≤ expectedValue (($ᵗ Table D) >>= L) invoice
             rw [probEvent_def, ← resample d K, ← probEvent_def, ← same_mean (resample d L) invoice,
               probEvent_bind_eq_expectedValue, expectedValue_bind]
             apply expectedValue_mono
             intro v
-            have hv (g : Table D) : table st (Function.update g d v) d = v := by simp [table,hd]
-            simp only [K,L,hv,seen_update _ _ _ _ hd]
+            have hv (g : Table D) : table st (Function.update g d v) d = v := by simp [table, hd]
+            simp only [K, L, hv, seen_update _ _ _ _ hd]
             exact ih v (Function.update st d (some v))
         | inr probe =>
-          let miss (g : Table D) := (simulateQ (monitor (table st g)) (k ())).run (st,false)
+          let miss (g : Table D) := (simulateQ (monitor (table st g)) (k ())).run (st, false)
           change Pr[(fun z : α × Record D × Bool => z.2.2 = true) | (($ᵗ Table D) >>= fun g =>
-            pure ((),st,false || decide (probe.Hit st (table st g))) >>=
+            pure ((), st, false || decide (probe.Hit st (table st g))) >>=
               fun s => (simulateQ (monitor (table st g)) (k s.1)).run s.2)] ≤
-            expectedValue (($ᵗ Table D) >>= fun g => (fun z : α × Nat => (z.1,z.2+probe.weight)) <$> billed (table st g) (k ())) invoice
+            expectedValue (($ᵗ Table D) >>= fun g => (fun z : α × Nat => (z.1, z.2 + probe.weight)) <$> billed (table st g) (k ())) invoice
           simp only [pure_bind, Bool.false_or]
-          rw [← map_bind,expectedValue_map]
+          rw [← map_bind, expectedValue_map]
           simp only [invoice_add, Test.weight_rate, expectedValue_add, expectedValue_const]
           calc
             _ ≤ Pr[fun g : Table D => probe.Hit st (table st g) | ($ᵗ Table D)] +
                 Pr[(fun z => z.2.2 = true) | (($ᵗ Table D) >>= miss)] := by
-              rw [probEvent_bind_eq_tsum,probEvent_bind_eq_tsum,probEvent_eq_tsum_ite,←ENNReal.tsum_add]
+              rw [probEvent_bind_eq_tsum, probEvent_bind_eq_tsum, probEvent_eq_tsum_ite, ← ENNReal.tsum_add]
               apply ENNReal.tsum_le_tsum
               intro g
               by_cases hit : probe.Hit st (table st g)
-              · simp only [hit,if_true,decide_true]
+              · simp only [hit, if_true, decide_true]
                 exact (mul_le_of_le_one_right zero_le probEvent_le_one).trans le_self_add
-              · simp only [hit,if_false,decide_false,zero_add,miss]
+              · simp only [hit, if_false, decide_false, zero_add, miss]
                 exact le_rfl
             _ ≤ _ := add_le_add (Test.charge probe st) (ih () st)
     | inr test =>
-      obtain ⟨request,d⟩ := test
-      let rest (g : Table D) (y : BitVec 256) (b : Bool) := (simulateQ (monitor (table st g)) (k y)).run (st,b)
-      let rate := (d.weight : ENNReal) * unitRisk
+      obtain ⟨request, d⟩ := test
+      let rest (g : Table D) (y : BitVec 256) (b : Bool) := (simulateQ (monitor (table st g)) (k y)).run (st, b)
+      let rate := (d.weight : ENNReal) * baseUnit
       let ev := fun z : α × Record D × Bool => z.2.2 = true
       change Pr[ev | (($ᵗ Table D) >>= fun g =>
-        ((fun y : BitVec 256 => (y,st,false || decide ((resolveTarget (table st g) d).Hit y))) <$> ($ᵗ BitVec 256)) >>=
+        ((fun y : BitVec 256 => (y, st, false || decide ((resolveTarget (table st g) d).Hit y))) <$> ($ᵗ BitVec 256)) >>=
           fun s => (simulateQ (monitor (table st g)) (k s.1)).run s.2)] ≤
         expectedValue (($ᵗ Table D) >>= fun g => ($ᵗ BitVec 256) >>= fun y =>
-          (fun z : α × Nat => (z.1,z.2+d.weight)) <$> billed (table st g) (k y)) invoice
-      simp only [bind_map_left,Bool.false_or]
-      rw [probEvent_bind_eq_expectedValue, same_mean (evalSPMF_bind_bind_swap _ _ _) invoice,expectedValue_bind]
+          (fun z : α × Nat => (z.1, z.2 + d.weight)) <$> billed (table st g) (k y)) invoice
+      simp only [bind_map_left, Bool.false_or]
+      rw [probEvent_bind_eq_expectedValue, same_mean (evalSPMF_bind_bind_swap _ _ _) invoice, expectedValue_bind]
       calc
         _ ≤ expectedValue ($ᵗ Table D) (fun g => rate + Pr[ev | (($ᵗ BitVec 256) >>= fun y => rest g y false)]) := by
           apply expectedValue_mono
@@ -609,90 +865,32 @@ theorem charged {α : Type} (p : OracleComp (Blind D) α) (st : Record D) :
           rw [show rate = (resolveTarget (table st g) d).hitRisk from d.weight_rate _]
           exact fresh_step (resolveTarget (table st g) d) (rest g) ev
         _ = rate + expectedValue ($ᵗ BitVec 256) (fun y => Pr[ev | (($ᵗ Table D) >>= fun g => rest g y false)]) := by
-          rw [expectedValue_add,expectedValue_const,←probEvent_bind_eq_expectedValue,
-            probEvent_bind_bind_swap,probEvent_bind_eq_expectedValue]
+          rw [expectedValue_add, expectedValue_const, ← probEvent_bind_eq_expectedValue,
+            probEvent_bind_bind_swap, probEvent_bind_eq_expectedValue]
         _ ≤ rate + expectedValue ($ᵗ BitVec 256) (fun y => expectedValue (($ᵗ Table D) >>= fun g => billed (table st g) (k y)) invoice) :=
           add_le_add le_rfl (expectedValue_mono _ (fun y => ih y st))
         _ = _ := by
-          conv_rhs => arg 2; ext y; rw [←map_bind,expectedValue_map]; simp only [invoice_add,expectedValue_add,expectedValue_const]
-          rw [expectedValue_add,expectedValue_const]
+          conv_rhs => arg 2; ext y; rw [← map_bind, expectedValue_map]; simp only [invoice_add, expectedValue_add, expectedValue_const]
+          rw [expectedValue_add, expectedValue_const]
 
 theorem from_empty {α : Type} (p : OracleComp (Blind D) α) :
-    Pr[fun z => z.2.2 = true | (($ᵗ Table D) >>= fun g => (simulateQ (monitor g) p).run (fun _ => none,false))] ≤
+    Pr[fun z => z.2.2 = true | (($ᵗ Table D) >>= fun g => (simulateQ (monitor g) p).run (fun _ => none, false))] ≤
       expectedValue (($ᵗ Table D) >>= fun g => billed g p) invoice := charged p (fun _ => none)
-
-/-- The first-success prefix of the pre-sampled grind answers at one position.
-    When grinding fails, `last` is the final counter and the target is unused
-    by extraction. -/
-structure GrindPrefix where
-  answer : BitVec 24 → BitVec 256
-  last : BitVec 24
-  target : BitVec 128
 
 def probe {D : Type} (t : Test D) : OracleComp (Blind D) Unit :=
   (Blind D).query (.inl (.inr (.inr t)))
 
-def labelTest {D : Type} (d : D) : Label → Test D
-  | .inl x => .single128 d x
-  | .inr x => .single129 d x
+def labelTest {D : Type} (d : D) (x : Label) : Test D := .single d x
 
 def guess {D : Type} (d : D) (value : Label) : OracleComp (Blind D) Unit :=
   probe (labelTest d value)
 
 theorem labelTest_hit {D : Type} (d : D) (x : Label) (st : Record D) (g : Table D) :
     (labelTest d x).Hit st g ↔ (st d).isNone = true ∧ x.Matches (g d) := by
-  cases x <;> cases hs : st d <;> simp [labelTest, Test.Hit, Label.Matches, hs]
+  cases hs : st d <;> simp [labelTest, Test.Hit, hs]
 
 def test {D : Type} (q : Query) (target : Target D) : OracleComp (Blind D) (BitVec 256) :=
   (Blind D).query (.inr (q, target))
-
-/-- A cached residual query reuses its full answer. On a fresh query the
-    canonical prefix can only be used when the child root is already visible.
-    A possible match to a hidden root is recorded by a silent guess. -/
-def grindQuery {D : Type} (seen : Record D) (honest : GrindPrefix) (child : D)
-    (q : Query) (node : BitVec 128) (ctr : BitVec 24) (cached : Option (BitVec 256)) :
-    OracleComp (Blind D) (BitVec 256) :=
-  match cached with
-  | some answer => pure answer
-  | none =>
-    match seen child with
-    | none => guess child (.inl node) >>= fun _ => test q (.inr honest.target)
-    | some known =>
-      if known.extractLsb' 0 128 = node ∧ ctr.toNat ≤ honest.last.toNat then pure (honest.answer ctr)
-      else test q (.inr honest.target)
-
-private theorem billed_test {D : Type} (g : Table D) (q : Query) (target : Target D) :
-    billed g (test q target) = (fun y => (y, target.weight)) <$> ($ᵗ BitVec 256) := by
-  nth_rewrite 1 [← bind_pure (test q target)]
-  simp only [test, billed, construct_query_bind, construct_pure, map_eq_pure_bind,
-    pure_bind, Nat.zero_add]
-
-private theorem billed_guess_bind {D α : Type} (g : Table D) (d : D) (value : Label)
-    (k : Unit → OracleComp (Blind D) α) :
-    billed g (guess d value >>= k) = (fun z => (z.1, z.2 + (labelTest d value).weight)) <$> billed g (k ()) := rfl
-
-theorem grindQuery_fee {D : Type} (g : Table D) (seen : Record D) (honest : GrindPrefix)
-    (child : D) (q : Query) (node : BitVec 128) (ctr : BitVec 24) (cached : Option (BitVec 256)) :
-    expectedValue (billed g (grindQuery seen honest child q node ctr cached)) invoice ≤
-      2 * risk := by
-  cases cached with
-  | some answer =>
-    simp [grindQuery, billed, invoice, expectedValue_pure]
-  | none =>
-    cases hseen : seen child with
-    | none =>
-      simp only [grindQuery, hseen, billed_guess_bind, billed_test, expectedValue_map]
-      change expectedValue ($ᵗ BitVec 256) (fun _ =>
-        (((2 ^ 128 + 2 ^ 128 : Nat) : ENNReal) * unitRisk)) ≤ _
-      rw [expectedValue_const, Nat.cast_add, add_mul, scale_unit 128 128 rfl, two_mul]
-    | some known =>
-      by_cases good : known.extractLsb' 0 128 = node ∧ ctr.toNat ≤ honest.last.toNat
-      · simp [grindQuery, hseen, good, billed, invoice, expectedValue_pure]
-      · simp only [grindQuery, hseen, if_neg good, billed_test, expectedValue_map, invoice,
-          expectedValue_const, two_mul]
-        change (((2 ^ 128 : Nat) : ENNReal) * unitRisk) ≤ _
-        rw [scale_unit 128 128 rfl]
-        exact le_self_add
 
 /-- Use a fixed residual hash for reasoning about agreement before a flag is set. -/
 def fixedMonitor {D : Type} [DecidableEq D] (g : Table D) (residual : Hash) :
@@ -702,80 +900,5 @@ def fixedMonitor {D : Type} [DecidableEq D] (g : Table D) (residual : Hash) :
   | .inr (q, target) => fun (st, bad) =>
     let y := residual q
     pure (y, st, bad || decide ((resolveTarget g target).Hit y))
-
-def referenceGrind {D : Type} (g : Table D) (residual : Hash) (honest : GrindPrefix)
-    (child : D) (q : Query) (node : BitVec 128) (ctr : BitVec 24) (cached : Option (BitVec 256)) :
-    BitVec 256 :=
-  cached.getD (if (g child).extractLsb' 0 128 = node ∧ ctr.toNat ≤ honest.last.toNat then honest.answer ctr else residual q)
-
-/-- A miss on the silent guess gives the same answer as the reference grind
-    lookup. For a residual test, the untouched high bits are also returned. -/
-theorem grindQuery_agrees {D : Type} [DecidableEq D] (g : Table D) (residual : Hash)
-    (seen : Record D) (honest : GrindPrefix) (child : D) (q : Query) (node : BitVec 128)
-    (ctr : BitVec 24) (cached : Option (BitVec 256))
-    (seen_correct : ∀ x, seen child = some x → x = g child)
-    (result : BitVec 256 × Record D × Bool)
-    (run : result ∈ support ((simulateQ (fixedMonitor g residual)
-      (grindQuery seen honest child q node ctr cached)).run (seen, false)))
-    (clear : result.2.2 = false) :
-    result.1 = referenceGrind g residual honest child q node ctr cached := by
-  cases cached with
-  | some answer =>
-    simp only [grindQuery, simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at run
-    subst result
-    rfl
-  | none =>
-    rcases hc : seen child with _ | known
-    · simp only [grindQuery, hc, guess, probe, labelTest, test, simulateQ_bind, simulateQ_spec_query,
-        StateT.run_bind, fixedMonitor, records] at run
-      subst result
-      have hne : (g child).extractLsb' 0 128 ≠ node := by
-        intro he
-        simp [Test.Hit, he, hc] at clear
-      simp only [referenceGrind, Option.getD_none, hne, false_and, if_false]
-    · have he := seen_correct known hc
-      subst known
-      by_cases good : (g child).extractLsb' 0 128 = node ∧ ctr.toNat ≤ honest.last.toNat
-      · simp only [grindQuery, hc, good] at run
-        subst result
-        simp only [referenceGrind, Option.getD_none, if_pos good]
-      · simp only [grindQuery, hc, if_neg good, test, simulateQ_spec_query, fixedMonitor] at run
-        subst result
-        simp only [referenceGrind, Option.getD_none, if_neg good]
-
-/-- On a clear path, the canonical grind target can only come from a
-    planted counter whose child label was already visible. -/
-theorem grindQuery_clear_target {D : Type} [DecidableEq D] (g : Table D) (residual : Hash)
-    (seen : Record D) (honest : GrindPrefix) (child : D) (q : Query) (node : BitVec 128)
-    (ctr : BitVec 24) (cached : Option (BitVec 256)) (bad : Bool)
-    (cacheClear : ∀ y, cached = some y → y.extractLsb' 0 128 ≠ honest.target)
-    (result : BitVec 256 × Record D × Bool)
-    (run : result ∈ support ((simulateQ (fixedMonitor g residual)
-      (grindQuery seen honest child q node ctr cached)).run (seen, bad)))
-    (clear : result.2.2 = false) (hit : result.1.extractLsb' 0 128 = honest.target) :
-    (seen child).map (fun v => v.extractLsb' 0 128) = some node ∧ ctr.toNat ≤ honest.last.toNat ∧ result.1 = honest.answer ctr := by
-  cases cached with
-  | some value =>
-    simp only [grindQuery, simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at run
-    subst result
-    exact (cacheClear value rfl hit).elim
-  | none =>
-    cases visible : seen child with
-    | none =>
-      simp only [grindQuery, visible, guess, probe, labelTest, test, simulateQ_bind, simulateQ_spec_query,
-        fixedMonitor, records, StateT.run] at run
-      subst result
-      have clean := (Bool.or_eq_false_iff.mp clear).2
-      exact (of_decide_eq_false clean hit).elim
-    | some value =>
-      by_cases good : value.extractLsb' 0 128 = node ∧ ctr.toNat ≤ honest.last.toNat
-      · simp only [grindQuery, visible, good] at run
-        subst result
-        exact ⟨congrArg some good.1, good.2, rfl⟩
-      · simp only [grindQuery, visible, good, if_false, test, simulateQ_spec_query, fixedMonitor,
-          StateT.run, mem_support_pure_iff] at run
-        subst result
-        have clean := (Bool.or_eq_false_iff.mp clear).2
-        exact (of_decide_eq_false clean hit).elim
 
 end ShrincsGolfCandidate.V3.BlindCore

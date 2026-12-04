@@ -69,7 +69,7 @@ def MemNode (s : MachineState) (addr : Nat) (n : Requests.Node) : Prop :=
   MemWord s addr n.1 ∧ MemWord s (addr + 8) n.2
 
 def MemNode129 (s : MachineState) (a : Nat) (n : Requests.Node129) : Prop :=
-  MemWord s a n.1 ∧ MemWord s (a + 8) n.2.1 ∧ MemWord s (a + 16) (Requests.topBit64 n.2.2)
+  MemWord s a n.1 ∧ MemWord s (a + 8) (n.2.1.zeroExtend 64) ∧ MemWord s (a + 16) (Requests.topBit64 n.2.2)
 
 def NodeRow129 (s : MachineState) (base count : Nat) (nodes : Nat → Requests.Node129) : Prop :=
   ∀ i < count, MemNode129 s (base + 32 * i) (nodes i)
@@ -90,6 +90,10 @@ theorem hashBases_toState (s : MachineState) (pc : Word)
   all_goals first | rfl | exact hin.symm | exact hout.symm
 
 theorem setPC_self (s : MachineState) : s.setPC s.pc = s := by cases s; rfl
+
+theorem hashBases_toState_self (s : MachineState) {pc : Word} (hp : s.pc = pc)
+    (hin : s.getReg .x31 = 0x2000) (hout : s.getReg .x3 = 0x2200) : hashBases.toState s pc = s := by
+  rw [hashBases_toState s pc hin hout, ← hp, setPC_self]
 
 /-- Use a checked block from a state whose PC is its entry address. -/
 theorem blockSteps {cfg : Config} {start stop : Word} {fuel : Nat} {r : Result}
@@ -235,31 +239,85 @@ theorem readBuffer_extract_word (s : MachineState) (a n i : Nat)
   rw [show 64 * i = 8 * (8 * i) by omega]
   exact readBuffer_extract s a n (8 * i) 8 hi
 
-/-- The stored nodes and the four packed tail words determine the signature bytes. -/
+/-- The stored nodes and the three packed tail words determine the 2,935 signature bytes. -/
+theorem readSignature_tail56 (s : MachineState) (sig : Spec.Sig)
+    (nodes : ∀ i : Fin 182, MemNode s (128 + 16 * i.val) (Spec.sigNode sig i))
+    (tail0 : MemWord s 3040 (Spec.sigTailWord sig ⟨0, by decide⟩))
+    (tail1 : MemWord s 3048 (Spec.sigTailWord sig ⟨1, by decide⟩))
+    (tail2 : (s.getMem (BitVec.ofNat 64 3056)).extractLsb' 0 56 =
+      (Spec.sigTailWord sig ⟨2, by decide⟩).extractLsb' 0 56) :
+    readBuffer s 128 2935 = Spec.encodeSig sig := by
+  apply buffer_ext
+  intro i hi
+  by_cases hlow : i < 2928
+  · have hw : readBuffer s 128 (8 * 366) =
+        Requests.packWords 366 (fun j : Fin 366 => Spec.sigWord sig ⟨j.val, by omega⟩) := by
+      apply readBuffer_packWords s 128 _ (by decide) (by decide)
+      intro j
+      unfold Spec.sigWord
+      dsimp only
+      split
+      · rename_i hlt
+        let k : Fin 182 := ⟨j.val / 2, by omega⟩
+        change MemWord s _ (if j.val % 2 = 1 then (Spec.sigNode sig k).2 else (Spec.sigNode sig k).1)
+        split
+        · rw [show 128 + 8 * j.val = 128 + 16 * k.val + 8 by dsimp [k]; omega]
+          exact (nodes k).2
+        · rw [show 128 + 8 * j.val = 128 + 16 * k.val by dsimp [k]; omega]
+          exact (nodes k).1
+      · rename_i hge
+        have hj : j.val = 364 ∨ j.val = 365 := by omega
+        rcases hj with hj | hj
+        · simpa only [hj] using tail0
+        · simpa only [hj] using tail1
+    have hbyte := readBuffer_byte s 128 2935 i hi
+    have hbyte' := readBuffer_byte s 128 (8 * 366) i hlow
+    have hspec : (Spec.encodeSig sig).extractLsb' (8 * i) 8 =
+        ((Requests.packWords 367 (Spec.sigWord sig)).extractLsb' (64 * (i / 8)) 64).extractLsb'
+          (8 * (i % 8)) 8 := by
+      rw [extract_nested _ _ _ _ _ (by omega), show 64 * (i / 8) + 8 * (i % 8) = 8 * i by omega]
+      apply BitVec.eq_of_getLsbD_eq
+      intro b hb
+      simp only [Spec.encodeSig, BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and,
+        Nat.zero_add, show 8 * i + b < 8 * 2935 by omega]
+    have hpack : ((Requests.packWords 366 (fun j : Fin 366 => Spec.sigWord sig ⟨j.val, by omega⟩)).extractLsb'
+          (64 * (i / 8)) 64).extractLsb' (8 * (i % 8)) 8 =
+        ((Requests.packWords 367 (Spec.sigWord sig)).extractLsb' (64 * (i / 8)) 64).extractLsb'
+          (8 * (i % 8)) 8 := by
+      have hu1 := Requests.unpackWord_packWords (fun j : Fin 366 => Spec.sigWord sig ⟨j.val, by omega⟩) ⟨i / 8, by omega⟩
+      have hu2 := Requests.unpackWord_packWords (Spec.sigWord sig) ⟨i / 8, by omega⟩
+      unfold Requests.unpackWord at hu1 hu2
+      rw [hu1, hu2]
+    rw [hbyte, ← hbyte', hw, hspec, ← hpack, extract_nested _ _ _ _ _ (by omega),
+      show 64 * (i / 8) + 8 * (i % 8) = 8 * i by omega]
+  · have hrem : i - 2928 < 7 := by omega
+    have hbyte := readBuffer_byte s 128 2935 i hi
+    rw [show 128 + i = 3056 + (i - 2928) by omega,
+      getByte_at_word s 3056 (i - 2928) (by decide) (by omega) (by decide)] at hbyte
+    have htail := congrArg (fun w : BitVec 56 => w.extractLsb' (8 * (i - 2928)) 8) tail2
+    rw [extract_nested _ _ _ _ _ (by omega), extract_nested _ _ _ _ _ (by omega), Nat.zero_add] at htail
+    have hspec : (Spec.encodeSig sig).extractLsb' (8 * i) 8 =
+        (Spec.sigTailWord sig ⟨2, by decide⟩).extractLsb' (8 * (i - 2928)) 8 := by
+      have hu := Requests.unpackWord_packWords (Spec.sigWord sig) ⟨366, by decide⟩
+      unfold Requests.unpackWord at hu
+      have h366 : Spec.sigWord sig ⟨366, by decide⟩ = Spec.sigTailWord sig ⟨2, by decide⟩ := by
+        simp [Spec.sigWord]
+      rw [h366] at hu
+      rw [← hu, extract_nested _ _ _ _ _ (by omega),
+        show 64 * 366 + 8 * (i - 2928) = 8 * i by omega]
+      apply BitVec.eq_of_getLsbD_eq
+      intro b hb
+      simp only [Spec.encodeSig, BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and,
+        Nat.zero_add, show 8 * i + b < 8 * 2935 by omega]
+    rw [hbyte, htail, hspec]
+
+/-- The stored nodes and the three packed tail words determine the 2,935 signature bytes. -/
 theorem readSignature (s : MachineState) (sig : Spec.Sig)
     (nodes : ∀ i : Fin 182, MemNode s (128 + 16 * i.val) (Spec.sigNode sig i))
-    (tail : ∀ i : Fin 4, MemWord s (3040 + 8 * i.val) (Spec.sigTailWord sig i)) :
-    readBuffer s 128 2944 = Spec.encodeSig sig := by
-  apply readBuffer_packWords s 128 (Spec.sigWord sig) (by decide) (by decide)
-  intro i
-  unfold Spec.sigWord
-  split
-  · rename_i hi
-    let j : Fin 182 := ⟨i.val / 2, by omega⟩
-    change MemWord s _ (if i.val % 2 = 1 then (Spec.sigNode sig j).2 else (Spec.sigNode sig j).1)
-    split
-    · have he : 128 + 8 * i.val = 128 + 16 * j.val + 8 := by dsimp [j]; omega
-      rw [he]
-      exact (nodes j).2
-    · have he : 128 + 8 * i.val = 128 + 16 * j.val := by dsimp [j]; omega
-      rw [he]
-      exact (nodes j).1
-  · rename_i hi
-    let j : Fin 4 := ⟨i.val - 364, by have := i.isLt; omega⟩
-    change MemWord s _ (Spec.sigTailWord sig j)
-    have he : 128 + 8 * i.val = 3040 + 8 * j.val := by dsimp [j]; omega
-    rw [he]
-    exact tail j
+    (tail : ∀ i : Fin 3, MemWord s (3040 + 8 * i.val) (Spec.sigTailWord sig i)) :
+    readBuffer s 128 2935 = Spec.encodeSig sig :=
+  readSignature_tail56 s sig nodes (tail ⟨0, by decide⟩) (tail ⟨1, by decide⟩)
+    (congrArg (fun w : Word => w.extractLsb' 0 56) (tail ⟨2, by decide⟩))
 
 theorem hashInput_one {s : MachineState} {a : Nat}
     (h₁₀ : s.getReg .x10 = BitVec.ofNat 64 a) (h₁₁ : s.getReg .x11 = 64)
@@ -489,7 +547,7 @@ theorem nodeStore129 {s t : MachineState} {dst : Nat} {n : Requests.Node129}
     (hb : dst + 16 < 2 ^ 64)
     (h : ∀ a : Word, t.getMem a =
       if a = BitVec.ofNat 64 (dst + 16) then Requests.topBit64 n.2.2
-      else if a = BitVec.ofNat 64 (dst + 8) then n.2.1
+      else if a = BitVec.ofNat 64 (dst + 8) then n.2.1.zeroExtend 64
       else if a = BitVec.ofNat 64 dst then n.1 else s.getMem a) :
     MemNode129 t dst n ∧ Frame s t (fun a => a = dst ∨ a = dst + 8 ∨ a = dst + 16) := by
   have h0 : dst < 2 ^ 64 := (Nat.le_add_right _ _).trans_lt hb
@@ -500,7 +558,7 @@ theorem nodeStore129 {s t : MachineState} {dst : Nat} {n : Requests.Node129}
   refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
   · change t.getMem (BitVec.ofNat 64 dst) = n.1
     rw [h, if_neg (word_neNat h0 hb neq₀₂), if_neg (word_neNat h0 h1 neq₀₁), if_pos rfl]
-  · change t.getMem (BitVec.ofNat 64 (dst + 8)) = n.2.1
+  · change t.getMem (BitVec.ofNat 64 (dst + 8)) = n.2.1.zeroExtend 64
     rw [h, if_neg (word_neNat h1 hb neq₁₂), if_pos rfl]
   · change t.getMem (BitVec.ofNat 64 (dst + 16)) = Requests.topBit64 n.2.2
     rw [h, if_pos rfl]
@@ -762,23 +820,178 @@ theorem word_ushift_ofNat (a i : Nat) (ha : a < 2 ^ 64) :
   rw [BitVec.toNat_ushiftRight, word_toNat_of_lt _ ha,
     word_toNat_of_lt _ (lt_of_le_of_lt (Nat.div_le_self _ _) ha), Nat.shiftRight_eq_div_pow]
 
-/-- The mask on the third hash output word recovers the node's 129th bit. -/
-theorem hashTopWord (d : BitVec 256) :
-    d.extractLsb' 128 64 &&& (1 : Word) = Requests.topBit64 (Requests.loNode129 d).2.2 := by
+/-- Clearing bit 63 of the second hash output word recovers the 63-bit middle component of `loNode129`. -/
+theorem hashMidWord_shift (d : BitVec 256) :
+    ((d.extractLsb' 64 64) <<< 1) >>> 1 = (Requests.loNode129 d).2.1.zeroExtend 64 := by
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
-  rw [BitVec.getLsbD_and, BitVec.getLsbD_extractLsb']
-  change (_ && (BitVec.ofNat 64 1).getLsbD i) =
-    (BitVec.ofNat 64 (d.extractLsb' 128 1).toNat).getLsbD i
-  rw [BitVec.getLsbD_ofNat, BitVec.getLsbD_ofNat]
-  simp only [hi, decide_true, Bool.true_and]
-  change (d.getLsbD (128 + i) && (1 : Nat).testBit i) = (d.extractLsb' 128 1).getLsbD i
-  rw [BitVec.getLsbD_extractLsb']
-  cases i with
-  | zero => simp
-  | succ i =>
-    rw [Nat.testBit_lt_two_pow (by exact Nat.one_lt_two_pow (by omega))]
+  simp only [Requests.loNode129, BitVec.zeroExtend, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_shiftLeft,
+    BitVec.getLsbD_setWidth, BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+  by_cases h63 : i < 63
+  · simp [h63, hi, show 1 + i < 64 by omega]
+  · have hi63 : i = 63 := by omega
+    subst hi63
     simp
+
+/-- Masking the second hash output word with `2^63 - 1` recovers the 63-bit middle component of `loNode129`. -/
+theorem hashMidWord_mask (d : BitVec 256) :
+    (d.extractLsb' 64 64) &&& 0x7fffffffffffffff#64 = (Requests.loNode129 d).2.1.zeroExtend 64 := by
+  have hmask : (0x7fffffffffffffff#64 : BitVec 64) = (BitVec.allOnes 63).zeroExtend 64 := by decide
+  rw [hmask]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [Requests.loNode129, BitVec.zeroExtend, BitVec.getLsbD_and, BitVec.getLsbD_setWidth,
+    BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+  by_cases h63 : i < 63
+  · simp [h63]
+    intro _
+    exact BitVec.getElem_allOnes i h63
+  · have hi63 : i = 63 := by omega
+    subst hi63
+    simp
+
+/-- Fermat trit extraction via `remu 3` on the high two hash output words matches `loNode129`. -/
+theorem hashTopWord (d : BitVec 256) :
+    rv64_remu (rv64_remu (d.extractLsb' 128 64) 3#64 + rv64_remu (d.extractLsb' 192 64) 3#64) 3#64 =
+      Requests.topBit64 (Requests.loNode129 d).2.2 := by
+  apply BitVec.eq_of_toNat_eq
+  have h3nat : (3#64 : Word).toNat = 3 := by decide
+  have h3ne : ((3#64 : Word) == 0#64) = false := by decide
+  have hr2 : (rv64_remu (d.extractLsb' 128 64) 3#64).toNat = (d.extractLsb' 128 64).toNat % 3 := by
+    simp [rv64_remu, h3nat]
+  have hr3 : (rv64_remu (d.extractLsb' 192 64) 3#64).toNat = (d.extractLsb' 192 64).toNat % 3 := by
+    simp [rv64_remu, h3nat]
+  have hsum : ((rv64_remu (d.extractLsb' 128 64) 3#64 +
+      rv64_remu (d.extractLsb' 192 64) 3#64 : Word)).toNat =
+      (d.extractLsb' 128 64).toNat % 3 + (d.extractLsb' 192 64).toNat % 3 := by
+    rw [BitVec.toNat_add, hr2, hr3, Nat.mod_eq_of_lt]
+    omega
+  rw [rv64_remu, if_neg (by simp [h3ne]), BitVec.toNat_umod, h3nat, hsum,
+    Requests.loNode129, Requests.tritOf, Requests.topBit64_toNat]
+
+/-- Fermat trit extraction via `remu 3` and conditional `- 3` matches `loNode129`. -/
+theorem hashTopWord_sub (d : BitVec 256) :
+    let sum := rv64_remu (d.extractLsb' 128 64) 3#64 + rv64_remu (d.extractLsb' 192 64) 3#64
+    (if sum < 3#64 then sum else sum - 3#64) = Requests.topBit64 (Requests.loNode129 d).2.2 := by
+  dsimp only
+  have h3nat : (3#64 : Word).toNat = 3 := by decide
+  have hr2 : (rv64_remu (d.extractLsb' 128 64) 3#64).toNat = (d.extractLsb' 128 64).toNat % 3 := by
+    simp [rv64_remu, h3nat]
+  have hr3 : (rv64_remu (d.extractLsb' 192 64) 3#64).toNat = (d.extractLsb' 192 64).toNat % 3 := by
+    simp [rv64_remu, h3nat]
+  have hsum : (rv64_remu (d.extractLsb' 128 64) 3#64 + rv64_remu (d.extractLsb' 192 64) 3#64).toNat =
+      (d.extractLsb' 128 64).toNat % 3 + (d.extractLsb' 192 64).toNat % 3 := by
+    rw [BitVec.toNat_add, hr2, hr3, Nat.mod_eq_of_lt]
+    omega
+  apply BitVec.eq_of_toNat_eq
+  rw [Requests.loNode129, Requests.topBit64_toNat]
+  dsimp only [Requests.tritOf]
+  split_ifs with hlt
+  · have hlt' : (rv64_remu (d.extractLsb' 128 64) 3#64 +
+        rv64_remu (d.extractLsb' 192 64) 3#64).toNat < 3 := by
+      simpa [BitVec.lt_def, h3nat] using hlt
+    rw [hsum] at hlt' ⊢
+    exact (Nat.mod_eq_of_lt hlt').symm
+  · have hge : 3 ≤ (rv64_remu (d.extractLsb' 128 64) 3#64 +
+        rv64_remu (d.extractLsb' 192 64) 3#64).toNat := by
+      rw [BitVec.lt_def, h3nat] at hlt
+      omega
+    have hle : (3#64 : Word) ≤ rv64_remu (d.extractLsb' 128 64) 3#64 + rv64_remu (d.extractLsb' 192 64) 3#64 :=
+      BitVec.le_def.mpr (by rw [h3nat]; exact hge)
+    rw [BitVec.toNat_sub_of_le hle, hsum, h3nat]
+    omega
+
+/-- `wotsTritOk` on `(w2, w3)` checks whether the Fermat trit of `d` equals `1`. -/
+theorem wotsTritOk_eq_tritOf (d : BitVec 256) :
+    Digits.wotsTritOk (d.extractLsb' 128 64) (d.extractLsb' 192 64) =
+      decide (Requests.tritOf d = ⟨1, by decide⟩) := by
+  simp [Digits.wotsTritOk, Requests.tritOf, Fin.ext_iff]
+
+/-- `wotsTritOk` on `(w2, w3)` checks whether `topBit64 (loNode129 d).2.2 = 1#64`. -/
+theorem wotsTritOk_eq_topBit (d : BitVec 256) :
+    Digits.wotsTritOk (d.extractLsb' 128 64) (d.extractLsb' 192 64) =
+      decide (Requests.topBit64 (Requests.loNode129 d).2.2 = 1#64) := by
+  rw [wotsTritOk_eq_tritOf]
+  simp only [decide_eq_decide]
+  constructor
+  · intro h
+    change Requests.topBit64 (Requests.tritOf d) = 1#64
+    rw [h]
+    rfl
+  · intro h
+    apply Requests.topBit64_injective
+    exact h
+
+/-- Address of chain `j`'s trit word in the flat 140-trit scratch array (`0x2500 + 8 * j`). -/
+def tritArrayAddr (j : Nat) : Nat := 0x2500 + 8 * j
+
+/-- Chain `j` stores `Requests.topBit64 t` at `0x2500 + 8 * j`. -/
+def MemTrit (s : MachineState) (j : Nat) (t : Fin 3) : Prop :=
+  MemWord s (tritArrayAddr j) (Requests.topBit64 t)
+
+/-- Contiguous slice of `count` trits stored at `0x2500 + 8 * (start + i)`. -/
+def TritSlice (s : MachineState) (start count : Nat) (trits : Nat → Fin 3) : Prop :=
+  ∀ i < count, MemTrit s (start + i) (trits i)
+
+/-- All 140 signature chain trits stored in `0x2500 + 8 * j`. -/
+def SigTrits (s : MachineState) (sig : Spec.Sig) : Prop :=
+  ∀ j : Fin 140, MemTrit s j.val (Spec.sigChainTrit sig j)
+
+theorem Frame.trit {s t : MachineState} {p : Nat → Prop} {j : Nat} {tr : Fin 3}
+    (h : Frame s t p) (hj : tritArrayAddr j < 2 ^ 64) (hnp : ¬ p (tritArrayAddr j))
+    (ht : MemTrit s j tr) : MemTrit t j tr :=
+  (h (tritArrayAddr j) hj hnp).trans ht
+
+theorem Frame.tritSlice {s t : MachineState} {p : Nat → Prop} {start count : Nat}
+    {trits : Nat → Fin 3} (h : Frame s t p) (hb : tritArrayAddr (start + count) < 2 ^ 64)
+    (hdisj : ∀ i < count, ¬ p (tritArrayAddr (start + i)))
+    (hs : TritSlice s start count trits) : TritSlice t start count trits :=
+  fun i hi => h.trit (lt_trans (by unfold tritArrayAddr; omega) hb) (hdisj i hi) (hs i hi)
+
+theorem Frame.sigTrits {s t : MachineState} {p : Nat → Prop} {sig : Spec.Sig}
+    (h : Frame s t p) (hdisj : ∀ j : Fin 140, ¬ p (tritArrayAddr j.val))
+    (hs : SigTrits s sig) : SigTrits t sig :=
+  fun j => h.trit (by unfold tritArrayAddr; have := j.isLt; omega) (hdisj j) (hs j)
+
+/-- High word of `Spec.chainSlotNode` places `carrierBit` in bit 63 above `n.2.1`. -/
+theorem chainSlotNode_hi (sig : Spec.Sig) (j : Fin 140) (n : Requests.Node129) :
+    (Spec.chainSlotNode sig j n).2 =
+      n.2.1.zeroExtend 64 ||| ((Spec.carrierBit sig j).zeroExtend 64 <<< 63) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [Spec.chainSlotNode, BitVec.zeroExtend, BitVec.getLsbD_cast, BitVec.getLsbD_append,
+    BitVec.getLsbD_or, BitVec.getLsbD_setWidth, BitVec.getLsbD_shiftLeft,
+    hi, decide_true, Bool.true_and]
+  by_cases h63 : i < 63
+  · simp [h63]
+  · have hi63 : i = 63 := by omega
+    subst hi63
+    simp
+
+/-- Grouped FTS counter (`g = 8`, `BGS_CTR_STORED_BITS = 22`) matches `ctr >>> 3`. -/
+theorem grpCounterWord_fts (ctr : Nat) (hc : ctr ≤ BgsCode.BGS_GM) :
+    (BitVec.ofNat BgsCode.BGS_CTR_STORED_BITS (ctr / 8)).setWidth 64 =
+      BitVec.ofNat 64 (ctr / 8) := by
+  have hlt : ctr / 8 < 2 ^ BgsCode.BGS_CTR_STORED_BITS := by
+    unfold BgsCode.BGS_GM BgsCode.BGS_CTR_STORED_BITS at *
+    omega
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt, BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt (lt_trans hlt (by unfold BgsCode.BGS_CTR_STORED_BITS; decide))]
+
+/-- Grouped HT counter (`g = 8`, `htCtrStoredBits l`) matches `ctr / 8`. -/
+theorem grpCounterWord_ht (l : Fin 4) (ctr : Nat) (hc : ctr ≤ Digits.htGm l) :
+    (BitVec.ofNat (Digits.htCtrStoredBits l) (ctr / 8)).setWidth 64 =
+      BitVec.ofNat 64 (ctr / 8) := by
+  have hlt : ctr / 8 < 2 ^ Digits.htCtrStoredBits l := by
+    fin_cases l <;>
+      simp [Digits.htGm, Digits.htCtrStoredBits, Digits.htCtrBits, Digits.htGrpShift] at hc ⊢ <;>
+      omega
+  have hlt64 : 2 ^ Digits.htCtrStoredBits l ≤ 2 ^ 64 := by
+    fin_cases l <;> decide
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt, BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt (lt_of_lt_of_le hlt hlt64)]
 
 theorem hashOutputFrame (s : MachineState) (answer : BitVec 256) (hout : s.getReg .x12 = 0x2200) :
     Frame s (writeHash s answer) (fun a => 0x2200 ≤ a ∧ a < 0x2220) := by

@@ -1,15 +1,6 @@
 import ShrincsGolf
 import Mathlib.Data.BitVec
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Fintype.Powerset
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic
 
 /-!
 # V3 64-byte Random Oracle request framing, 129-bit nodes, and domain separation
@@ -40,55 +31,60 @@ open ShrincsGolf BigOperators
 /-- A 16-byte (128-bit) node represented as two 64-bit little-endian words `(lo, hi)`. -/
 abbrev Node := BitVec 64 × BitVec 64
 
-/-- A 129-bit chain node represented as `(lo64, hi64, top1)`. -/
-abbrev Node129 := BitVec 64 × BitVec 64 × BitVec 1
+/-- A Fermat-modulus chain node (`M = 3 * 2^127`) represented as `(lo64, lo63, trit)`. -/
+abbrev Node129 := BitVec 64 × BitVec 63 × Fin 3
 
-/-- Project a 129-bit node to its low 128 bits. -/
-def node129To128 (n : Node129) : Node := (n.1, n.2.1)
+/-- Zero-extended 16-byte representation of a chain node's low 127 bits (bit 127 = 0). -/
+def node129To128 (n : Node129) : Node := (n.1, n.2.1.zeroExtend 64)
 
-/-- Embed a 1-bit top flag as a 64-bit little-endian word (`0#64` or `1#64`). -/
-def topBit64 (b : BitVec 1) : BitVec 64 := BitVec.ofNat 64 b.toNat
+/-- 128-bit root projection of a chain node (`bit 127 := trit % 2`), max preimage 2 out of 3*2^127. -/
+def node129RootTo128 (n : Node129) : Node :=
+  (n.1, n.2.1.zeroExtend 64 ||| (BitVec.ofNat 64 (n.2.2.val % 2) <<< 63))
 
-theorem topBit64_toNat (b : BitVec 1) : (topBit64 b).toNat = b.toNat := by
+/-- Embed a base-3 trit as a 64-bit little-endian word (`0#64`, `1#64`, or `2#64`). -/
+def topBit64 (b : Fin 3) : BitVec 64 := BitVec.ofNat 64 b.val
+
+theorem topBit64_toNat (b : Fin 3) : (topBit64 b).toNat = b.val := by
   simp only [topBit64, BitVec.toNat_ofNat]
-  have hb : b.toNat < 2 := b.isLt
+  have hb : b.val < 3 := b.isLt
   omega
 
 theorem topBit64_injective : Function.Injective topBit64 := by
   intro a b h
-  apply BitVec.eq_of_toNat_eq
+  apply Fin.ext
   have := congrArg BitVec.toNat h
   simpa only [topBit64_toNat] using this
 
-/-- Pack `l ≤ 22` 1-bit top flags into a 64-bit bitmask word (`w46` of `WOTS_COMPRESS`). -/
+/-- Pack `l ≤ 22` base-3 trits (2 bits per slot, `< 4^22 = 2^44 < 2^64`) into `w46` of `WOTS_COMPRESS`. -/
 def wotsTopMask {l : Nat} (ends : Fin l → Node129) : BitVec 64 :=
-  BitVec.ofNat 64 (∑ c : Fin l, (ends c).2.2.toNat * 2 ^ c.val)
+  BitVec.ofNat 64 (∑ c : Fin l, (ends c).2.2.val * 4 ^ c.val)
 
-private theorem sum_bits_lt (k : Nat) (f : Fin k → Nat) (hf : ∀ i, f i < 2) :
-    (∑ i : Fin k, f i * 2 ^ i.val) < 2 ^ k := by
+private theorem sum_trits4_lt (k : Nat) (f : Fin k → Nat) (hf : ∀ i, f i < 4) :
+    (∑ i : Fin k, f i * 4 ^ i.val) < 4 ^ k := by
   induction k with
   | zero => simp
   | succ k ih =>
     rw [Fin.sum_univ_castSucc]
     simp only [Fin.val_castSucc, Fin.val_last]
     have h1 := ih (fun i => f i.castSucc) (fun i => hf i.castSucc)
-    have h2 : f (Fin.last k) ≤ 1 := Nat.lt_succ_iff.mp (hf (Fin.last k))
-    have h3 : f (Fin.last k) * 2 ^ k ≤ 1 * 2 ^ k := Nat.mul_le_mul_right _ h2
-    have hpow : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
+    have h2 : f (Fin.last k) ≤ 3 := Nat.lt_succ_iff.mp (hf (Fin.last k))
+    have h3 : f (Fin.last k) * 4 ^ k ≤ 3 * 4 ^ k := Nat.mul_le_mul_right _ h2
+    have hpow : 4 ^ (k + 1) = 4 ^ k + 3 * 4 ^ k := by ring
     omega
 
-theorem wotsTopMask_getLsbD {l : Nat} (hl : l ≤ 22) (ends : Fin l → Node129) (c : Fin l) :
-    (wotsTopMask ends).getLsbD c.val = (ends c).2.2.getLsbD 0 := by
-  have hc64 : c.val < 64 := by omega
-  have hlt : (∑ i : Fin l, (ends i).2.2.toNat * 2 ^ i.val) < 2 ^ l :=
-    sum_bits_lt l (fun i => (ends i).2.2.toNat) (fun i => (ends i).2.2.isLt)
-  have hlt64 : (∑ i : Fin l, (ends i).2.2.toNat * 2 ^ i.val) < 2 ^ 64 :=
-    lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega))
+theorem wotsTopMask_trit {l : Nat} (hl : l ≤ 22) (ends : Fin l → Node129) (c : Fin l) :
+    ((wotsTopMask ends).toNat / 4 ^ c.val) % 4 = (ends c).2.2.val := by
+  have hlt : (∑ i : Fin l, (ends i).2.2.val * 4 ^ i.val) < 4 ^ l :=
+    sum_trits4_lt l (fun i => (ends i).2.2.val) (fun i => by have := (ends i).2.2.isLt; omega)
+  have h4pow : 4 ^ l ≤ 2 ^ 64 := by
+    calc 4 ^ l ≤ 4 ^ 22 := Nat.pow_le_pow_right (by decide) hl
+      _ ≤ 2 ^ 64 := by decide
+  have hlt64 : (∑ i : Fin l, (ends i).2.2.val * 4 ^ i.val) < 2 ^ 64 := lt_of_lt_of_le hlt h4pow
   have hsplit :
-      (∑ i : Fin l, (ends i).2.2.toNat * 2 ^ i.val) =
-      (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val), (ends i).2.2.toNat * 2 ^ i.val) +
-      (ends c).2.2.toNat * 2 ^ c.val +
-      (∑ i ∈ Finset.univ.filter (fun i : Fin l => c.val < i.val), (ends i).2.2.toNat * 2 ^ i.val) := by
+      (∑ i : Fin l, (ends i).2.2.val * 4 ^ i.val) =
+      (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val), (ends i).2.2.val * 4 ^ i.val) +
+      (ends c).2.2.val * 4 ^ c.val +
+      (∑ i ∈ Finset.univ.filter (fun i : Fin l => c.val < i.val), (ends i).2.2.val * 4 ^ i.val) := by
     have hdisj1 : Disjoint (Finset.univ.filter (fun i : Fin l => i.val < c.val)) {c} := by
       simp [Finset.disjoint_singleton_right]
     have hdisj2 : Disjoint ((Finset.univ.filter (fun i : Fin l => i.val < c.val)) ∪ {c})
@@ -111,11 +107,11 @@ theorem wotsTopMask_getLsbD {l : Nat} (hl : l ≤ 22) (ends : Fin l → Node129)
     conv_lhs => rw [← hunion]
     rw [Finset.sum_union hdisj2, Finset.sum_union hdisj1, Finset.sum_singleton]
   have hlow :
-      (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val), (ends i).2.2.toNat * 2 ^ i.val) <
-      2 ^ c.val := by
+      (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val), (ends i).2.2.val * 4 ^ i.val) <
+      4 ^ c.val := by
     have hbij :
-        (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val), (ends i).2.2.toNat * 2 ^ i.val) =
-        ∑ i : Fin c.val, (ends ⟨i.val, by omega⟩).2.2.toNat * 2 ^ i.val := by
+        (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val), (ends i).2.2.val * 4 ^ i.val) =
+        ∑ i : Fin c.val, (ends ⟨i.val, by omega⟩).2.2.val * 4 ^ i.val := by
       refine Finset.sum_bij (fun i hi => ⟨i.val, (Finset.mem_filter.mp hi).2⟩) ?_ ?_ ?_ ?_
       · intro _ _; exact Finset.mem_univ _
       · intro a _ b _ h; exact Fin.ext (congrArg (fun x : Fin c.val => x.val) h)
@@ -123,37 +119,34 @@ theorem wotsTopMask_getLsbD {l : Nat} (hl : l ≤ 22) (ends : Fin l → Node129)
         exact ⟨⟨i.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩
       · intro _ _; rfl
     rw [hbij]
-    exact sum_bits_lt c.val (fun i => (ends ⟨i.val, by omega⟩).2.2.toNat) (fun i => (ends _).2.2.isLt)
+    exact sum_trits4_lt c.val (fun i => (ends ⟨i.val, by omega⟩).2.2.val)
+      (fun i => by have := (ends ⟨i.val, by omega⟩).2.2.isLt; omega)
   have hhigh :
-      ∃ q, (∑ i ∈ Finset.univ.filter (fun i : Fin l => c.val < i.val), (ends i).2.2.toNat * 2 ^ i.val) =
-        q * 2 ^ (c.val + 1) := by
+      ∃ q, (∑ i ∈ Finset.univ.filter (fun i : Fin l => c.val < i.val), (ends i).2.2.val * 4 ^ i.val) =
+        q * 4 ^ (c.val + 1) := by
     refine ⟨∑ i ∈ Finset.univ.filter (fun i : Fin l => c.val < i.val),
-      (ends i).2.2.toNat * 2 ^ (i.val - (c.val + 1)), ?_⟩
+      (ends i).2.2.val * 4 ^ (i.val - (c.val + 1)), ?_⟩
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun i hi => ?_
     have hij : c.val + 1 ≤ i.val := (Finset.mem_filter.mp hi).2
     rw [mul_assoc, ← pow_add]
     congr 2; omega
   obtain ⟨q, hq⟩ := hhigh
-  rw [wotsTopMask, BitVec.getLsbD_ofNat, decide_eq_true hc64, Bool.true_and, Nat.testBit, Nat.shiftRight_eq_div_pow]
-  rw [hsplit, hq]
-  set lo := ∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val), (ends i).2.2.toNat * 2 ^ i.val
-  have hpow1 : 2 ^ (c.val + 1) = 2 * 2 ^ c.val := by rw [pow_succ, mul_comm]
+  rw [wotsTopMask, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt64, hsplit, hq]
+  set lo := ∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val), (ends i).2.2.val * 4 ^ i.val
+  have hpow1 : 4 ^ (c.val + 1) = 4 * 4 ^ c.val := by rw [pow_succ, mul_comm]
   rw [hpow1]
-  have hrew : lo + (ends c).2.2.toNat * 2 ^ c.val + q * (2 * 2 ^ c.val) =
-      lo + ((ends c).2.2.toNat + q * 2) * 2 ^ c.val := by ring
-  rw [hrew, Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hlow, Nat.zero_add]
-  have hmod : ((ends c).2.2.toNat + q * 2) % 2 = (ends c).2.2.toNat % 2 := Nat.add_mul_mod_self_right _ _ _
-  have hmod2 : (ends c).2.2.toNat % 2 = (ends c).2.2.toNat := Nat.mod_eq_of_lt (ends c).2.2.isLt
-  have hbit : (ends c).2.2.getLsbD 0 = decide ((ends c).2.2.toNat = 1) := by
-    rw [BitVec.getLsbD_eq_getElem (by decide), BitVec.getElem_eq_testBit_toNat, Nat.testBit_zero]
-    have hlt2 := (ends c).2.2.isLt
-    have h01 : (ends c).2.2.toNat = 0 ∨ (ends c).2.2.toNat = 1 := by omega
-    rcases h01 with h | h <;> simp [h]
-  rw [hbit, Nat.and_comm, Nat.and_one_is_mod, hmod, hmod2]
-  have hlt2 := (ends c).2.2.isLt
-  have h01 : (ends c).2.2.toNat = 0 ∨ (ends c).2.2.toNat = 1 := by omega
-  rcases h01 with h | h <;> simp [h]
+  have hrew : lo + (ends c).2.2.val * 4 ^ c.val + q * (4 * 4 ^ c.val) =
+      lo + ((ends c).2.2.val + q * 4) * 4 ^ c.val := by ring
+  rw [hrew, Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hlow, Nat.zero_add,
+    Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by have := (ends c).2.2.isLt; omega)]
+
+theorem wotsTopMask_extractLsb' {l : Nat} (hl : l ≤ 22) (ends : Fin l → Node129) (c : Fin l) :
+    ((wotsTopMask ends).extractLsb' (2 * c.val) 2).toNat = (ends c).2.2.val := by
+  rw [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
+  have hpow : 2 ^ (2 * c.val) = 4 ^ c.val := by rw [pow_mul]; rfl
+  rw [hpow]
+  exact wotsTopMask_trit hl ends c
 
 /-- Pack a sequence of `m` 64-bit words into a `Bytes (8 * m)` little-endian bitvector. -/
 def packWords (m : Nat) (f : Fin m → BitVec 64) : Bytes (8 * m) :=
@@ -259,14 +252,14 @@ theorem packWords_injective {m : Nat} {f g : Fin m → BitVec 64}
 def qBlock1 (w0 w1 w2 w3 w4 w5 w6 w7 : BitVec 64) : Query :=
   ⟨0, packWords 8 ![w0, w1, w2, w3, w4, w5, w6, w7]⟩
 
-/-- Construct a 6-block (384-byte) `Query` for `WOTS_COMPRESS` with `l ≤ 22` 129-bit endpoints (`w46 = topMask`). -/
+/-- Construct a 6-block (384-byte) `Query` for `WOTS_COMPRESS` with `l ≤ 22` chain endpoints (`w46 = topMask`). -/
 def qBlock6 (l : Nat) (_hl : l ≤ 22) (w0 w1 : BitVec 64) (ends : Fin l → Node129) : Query :=
   ⟨5, packWords 48 fun i =>
     if _h0 : i.val = 0 then w0
     else if _h1 : i.val = 1 then w1
     else if h : i.val < 2 + 2 * l then
       let c : Fin l := ⟨(i.val - 2) / 2, by omega⟩
-      if (i.val - 2) % 2 = 0 then (ends c).1 else (ends c).2.1
+      if (i.val - 2) % 2 = 0 then (ends c).1 else (ends c).2.1.zeroExtend 64
     else if i.val = 46 then wotsTopMask ends
     else 0#64⟩
 
@@ -291,7 +284,7 @@ theorem word0Of_qBlock6 (l : Nat) (hl : l ≤ 22) (w0 w1 : BitVec 64) (ends : Fi
     if _h0 : i.val = 0 then w0 else if _h1 : i.val = 1 then w1
     else if h : i.val < 2 + 2 * l then
       let c : Fin l := ⟨(i.val - 2) / 2, by omega⟩
-      if (i.val - 2) % 2 = 0 then (ends c).1 else (ends c).2.1
+      if (i.val - 2) % 2 = 0 then (ends c).1 else (ends c).2.1.zeroExtend 64
     else if i.val = 46 then wotsTopMask ends
     else 0#64) ⟨0, by decide⟩
   simpa [word0Of, qBlock6, unpackWord] using h
@@ -335,24 +328,24 @@ def w0HMsg (ctrFts : Nat) : BitVec 64 :=
   BitVec.ofNat 64 (3 + 2 ^ 8 * (ctrFts % 2 ^ 25))
 
 def reqBgsGuard (ri ow lf st : Nat) (treeIdx : BitVec 64) (node : Node129) : Query :=
-  qBlock1 (w0BgsGuard ri ow lf st) treeIdx node.1 node.2.1 0#64 0#64 (topBit64 node.2.2) 0#64
+  qBlock1 (w0BgsGuard ri ow lf st) treeIdx node.1 (node.2.1.zeroExtend 64) 0#64 0#64 (topBit64 node.2.2) 0#64
 
 def reqBgsLeaf (ri ow lf : Nat) (treeIdx : BitVec 64) (guard child : Node129) : Query :=
-  qBlock1 (w0BgsLeaf ri ow lf) treeIdx guard.1 guard.2.1 child.1 child.2.1
+  qBlock1 (w0BgsLeaf ri ow lf) treeIdx guard.1 (guard.2.1.zeroExtend 64) child.1 (child.2.1.zeroExtend 64)
     (topBit64 guard.2.2) (topBit64 child.2.2)
 
 def reqBgsEdge (ri ow d idx st : Nat) (treeIdx : BitVec 64) (node : Node129) : Query :=
-  qBlock1 (w0BgsEdge ri ow d idx st) treeIdx node.1 node.2.1 0#64 0#64 (topBit64 node.2.2) 0#64
+  qBlock1 (w0BgsEdge ri ow d idx st) treeIdx node.1 (node.2.1.zeroExtend 64) 0#64 0#64 (topBit64 node.2.2) 0#64
 
 def reqBgsMerge (ri ow d p : Nat) (treeIdx : BitVec 64) (left right : Node129) : Query :=
-  qBlock1 (w0BgsMerge ri ow d p) treeIdx left.1 left.2.1 right.1 right.2.1
+  qBlock1 (w0BgsMerge ri ow d p) treeIdx left.1 (left.2.1.zeroExtend 64) right.1 (right.2.1.zeroExtend 64)
     (topBit64 left.2.2) (topBit64 right.2.2)
 
 def reqBgsTopMerge (lvl p : Nat) (treeIdx : BitVec 64) (left right : Node) : Query :=
   qBlock1 (w0BgsTopMerge lvl p) treeIdx left.1 left.2 right.1 right.2 0#64 0#64
 
 def reqWotsStep (layer lf ch st : Nat) (htTree : BitVec 64) (node : Node129) : Query :=
-  qBlock1 (w0WotsStep layer lf ch st) htTree node.1 node.2.1 0#64 0#64 (topBit64 node.2.2) 0#64
+  qBlock1 (w0WotsStep layer lf ch st) htTree node.1 (node.2.1.zeroExtend 64) 0#64 0#64 (topBit64 node.2.2) 0#64
 
 def reqWotsCompress (l : Nat) (hl : l ≤ 22) (layer lf : Nat) (htTree : BitVec 64) (ends : Fin l → Node129) : Query :=
   qBlock6 l hl (w0WotsCompress layer lf) htTree ends
@@ -481,8 +474,17 @@ theorem kindOf_reqPrfWots (ly lf ch : Nat) (ta : BitVec 64) (s : Node) :
 def loNode (ans : BitVec 256) : Node :=
   (ans.extractLsb' 0 64, ans.extractLsb' 64 64)
 
-/-- Extract low 129-bit `Node129` from a 256-bit oracle answer. -/
+/-- Extract base-3 Fermat trit from the high 128 bits `(w2, w3)` (`2^64 ≡ 1 (mod 3)`). -/
+def tritOf (ans : BitVec 256) : Fin 3 :=
+  ⟨((ans.extractLsb' 128 64).toNat % 3 + (ans.extractLsb' 192 64).toNat % 3) % 3,
+    Nat.mod_lt _ (by decide)⟩
+
+/-- Extract `M = 3 * 2^127` chain node `(lo64, lo63, trit)` from a 256-bit oracle answer. -/
 def loNode129 (ans : BitVec 256) : Node129 :=
-  (ans.extractLsb' 0 64, ans.extractLsb' 64 64, ans.extractLsb' 128 1)
+  (ans.extractLsb' 0 64, ans.extractLsb' 64 63, tritOf ans)
+
+/-- Extract 112-bit public salt as a 128-bit `Node` with zeroed top 16 bits. -/
+def saltNode (ans : BitVec 256) : Node :=
+  (ans.extractLsb' 0 64, (ans.extractLsb' 64 64 <<< 16) >>> 16)
 
 end ShrincsGolfCandidate.V3.Requests

@@ -10,9 +10,25 @@ set_option maxRecDepth 8192
 set_option backward.isDefEq.respectTransparency false
 attribute [local irreducible] qBlock1 qBlock6
 
+/-- Output-width-aware collision equality matching `SecBlindGame.outputWidth`:
+`loNode129` for wide 129-bit queries (`kinds 1, 2, 3, 6` and non-root `kind 4`),
+`node129RootTo128 ∘ loNode129` for `kind 4` at `(r=0, d=0, p=0)`,
+and `loNode` for narrow 128-bit queries (`kinds 5, 7, 8`). -/
+def queryEq (h : Hash) (q₁ q₂ : Query) : Prop :=
+  let kind := kindOf q₁
+  let header := (word0Of q₁).toNat
+  let roundZeroRoot := header / 2 ^ 8 % 16 = 0 ∧ header / 2 ^ 18 % 8 = 0 ∧
+    header / 2 ^ 21 % 64 = 0
+  if [1, 2, 3, 6].contains kind then loNode129 (h q₁) = loNode129 (h q₂)
+  else if kind == 4 then
+    if roundZeroRoot then
+      node129RootTo128 (loNode129 (h q₁)) = node129RootTo128 (loNode129 (h q₂))
+    else loNode129 (h q₁) = loNode129 (h q₂)
+  else loNode (h q₁) = loNode (h q₂)
+
 /-- Each pair records a verifier query and the canonical query at its address. -/
 def Clear (h : Hash) (checks : List (Query × Query)) : Prop :=
-  ∀ p ∈ checks, loNode (h p.1) = loNode (h p.2) → p.1 = p.2
+  ∀ p ∈ checks, queryEq h p.1 p.2 → p.1 = p.2
 
 theorem Clear.mono {h : Hash} {a b : List (Query × Query)} (clear : Clear h b)
     (sub : a ⊆ b) : Clear h a :=
@@ -25,7 +41,7 @@ theorem Clear.append {h : Hash} {a b : List (Query × Query)} (clear : Clear h (
 
 theorem Clear.cons {h : Hash} {p : Query × Query} {ps : List (Query × Query)}
     (clear : Clear h (p :: ps)) :
-    (loNode (h p.1) = loNode (h p.2) → p.1 = p.2) ∧ Clear h ps :=
+    (queryEq h p.1 p.2 → p.1 = p.2) ∧ Clear h ps :=
   ⟨clear p (List.mem_cons_self ..), clear.mono (fun _ h => List.mem_cons_of_mem _ h)⟩
 
 private theorem nodes_of_qBlock1_eq {hdr addr : BitVec 64} {x y z x' y' z' : Node}
@@ -47,9 +63,17 @@ def chainChecks (h : Hash) (req : Nat → Node129 → Query) (x y : Node129) (s 
   | n + 1 => (req s x, req s y) ::
       chainChecks h req (loNode129 (h (req s x))) (loNode129 (h (req s y))) (s + 1) n
 
+private theorem zeroExtend64_injective :
+    Function.Injective (fun v : BitVec 63 => v.zeroExtend 64) := by
+  intro a b h
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  have := congrArg (fun w : BitVec 64 => w.getLsbD i) h
+  simpa [BitVec.zeroExtend, BitVec.getLsbD_setWidth, hi, show i < 64 by omega] using this
+
 def chainRequest (header : Nat → BitVec 64) (addr : BitVec 64) (s : Nat) (x : Node129) :
     Query :=
-  qBlock1 (header s) addr x.1 x.2.1 0#64 0#64 (topBit64 x.2.2) 0#64
+  qBlock1 (header s) addr x.1 (x.2.1.zeroExtend 64) 0#64 0#64 (topBit64 x.2.2) 0#64
 
 theorem chain_add (h : Hash) (req : Nat → Node129 → Query) (x : Node129) (s m n : Nat) :
     chain h req (chain h req x s m) (s + m) n = chain h req x s (m + n) := by
@@ -61,6 +85,7 @@ theorem chain_add (h : Hash) (req : Nat → Node129 → Query) (x : Node129) (s 
 
 theorem chain_extract (h : Hash) (header : Nat → BitVec 64) (address : BitVec 64)
     (x y : Node129) (s n : Nat)
+    (wide : ∀ i z, [1, 2, 3, 6].contains (kindOf (chainRequest header address i z)) = true)
     (clear : Clear h (chainChecks h (chainRequest header address) x y s n))
     (eq : chain h (chainRequest header address) x s n =
       chain h (chainRequest header address) y s n) : x = y := by
@@ -69,9 +94,27 @@ theorem chain_extract (h : Hash) (header : Nat → BitVec 64) (address : BitVec 
   | succ n ih =>
     obtain ⟨head, tail⟩ := Clear.cons clear
     have hn := ih _ _ _ tail (by simpa only [chain] using eq)
-    have words := qBlock1_words (head (congrArg node129To128 hn))
-    exact Prod.ext words.2.2.1 (Prod.ext words.2.2.2.1
+    have hq : queryEq h (chainRequest header address s x) (chainRequest header address s y) := by
+      simp only [queryEq, wide s x, ↓reduceIte]
+      exact hn
+    have words := qBlock1_words (head hq)
+    exact Prod.ext words.2.2.1 (Prod.ext (zeroExtend64_injective words.2.2.2.1)
       (topBit64_injective words.2.2.2.2.2.2.1))
+
+private theorem kindOf_guardChain (r o f : Nat) (t : BitVec 64) (s : Nat) (x : Node129) :
+    [1, 2, 3, 6].contains (kindOf (chainRequest (w0BgsGuard r o f) t s x)) = true := by
+  change [1, 2, 3, 6].contains (kindOf (reqBgsGuard r o f s t x)) = true
+  rw [kindOf_reqBgsGuard]; decide
+
+private theorem kindOf_edgeChain (r o d idx : Nat) (t : BitVec 64) (s : Nat) (x : Node129) :
+    [1, 2, 3, 6].contains (kindOf (chainRequest (w0BgsEdge r o d idx) t s x)) = true := by
+  change [1, 2, 3, 6].contains (kindOf (reqBgsEdge r o d idx s t x)) = true
+  rw [kindOf_reqBgsEdge]; decide
+
+private theorem kindOf_wotsChain (l : Fin 4) (f c : Nat) (t : BitVec 64) (s : Nat) (x : Node129) :
+    [1, 2, 3, 6].contains (kindOf (chainRequest (w0WotsStep l.val f c) t s x)) = true := by
+  change [1, 2, 3, 6].contains (kindOf (reqWotsStep l.val f c s t x)) = true
+  rw [kindOf_reqWotsStep]; decide
 
 theorem chainChecks_first (h : Hash) (req : Nat → Node129 → Query) (x y : Node129) (s n : Nat)
     (hn : 0 < n) : (req s x, req s y) ∈ chainChecks h req x y s n := by
@@ -151,7 +194,14 @@ theorem hMsg_accepted_of_signed_counter (h : Hash) (r : Node) (m : Message) (c :
     c < 2 ^ 25 ∧ hmsgAccept (h (reqHMsg c r m)) = true ∧
       ∀ j < c, hmsgAccept (h (reqHMsg j r m)) = false := by
   obtain ⟨_, hb, ha, hf⟩ := findCtrAux_some _ _ _ _ hc
-  exact ⟨hb, ha, fun j hj => hf j (Nat.zero_le _) hj⟩
+  exact ⟨lt_of_lt_of_le hb (by unfold BGS_GM; decide), ha, fun j hj => hf j (Nat.zero_le _) hj⟩
+
+theorem findGroupCtr_some (pred : Nat → Bool) (grp c : Nat)
+    (h : findGroupCtr pred grp = some c) :
+    8 * grp ≤ c ∧ c < 8 * grp + 8 ∧ c / 8 = grp ∧ pred c = true ∧
+      ∀ j, 8 * grp ≤ j → j < c → pred j = false := by
+  obtain ⟨h1, h2, h3, h4⟩ := findCtrAux_some pred 8 (8 * grp) c h
+  exact ⟨h1, h2, by omega, h3, h4⟩
 
 theorem hMsg_after_rejected_prefix (h : Hash) (r : Node) (m : Message) (c : Nat)
     (hc : findFtsCtrF h r m = some c) (j : Nat)
@@ -187,11 +237,17 @@ theorem ordered_nodes {α : Type} (i : Nat) (node : Nat → α) :
 
 theorem merge_extract (h : Hash) (header : BitVec 64) (tree : BitVec 64) (i : Nat)
     (a b u v : Node)
+    (narrow : [1, 2, 3, 6].contains (kindOf (mergeRequest header tree (ordered i a b))) = false ∧
+      kindOf (mergeRequest header tree (ordered i a b)) ≠ 4)
     (clear : Clear h [(mergeRequest header tree (ordered i a b),
         mergeRequest header tree (ordered i u v))])
     (eq : loNode (h (mergeRequest header tree (ordered i a b))) =
       loNode (h (mergeRequest header tree (ordered i u v)))) : a = u ∧ b = v := by
-  have hp := clear _ (List.mem_cons_self ..) eq
+  have hq : queryEq h (mergeRequest header tree (ordered i a b))
+      (mergeRequest header tree (ordered i u v)) := by
+    simp only [queryEq, narrow.1, Bool.false_eq_true, ↓reduceIte, beq_iff_eq, narrow.2]
+    exact eq
+  have hp := clear _ (List.mem_cons_self ..) hq
   have hn := nodes_of_qBlock1_eq
     (x := (ordered i a b).1) (y := (ordered i a b).2) (z := (0#64, 0#64))
     (x' := (ordered i u v).1) (y' := (ordered i u v).2) (z' := (0#64, 0#64)) hp
@@ -212,6 +268,9 @@ def pathChecks (header : Nat → Nat → BitVec 64) (tree : BitVec 64) (idx : Na
 
 theorem path_extract (h : Hash) (header : Nat → Nat → BitVec 64) (tree : BitVec 64) (idx : Nat)
     (actual sib : Nat → Node) (honest : Nat → Nat → Node) (height : Nat)
+    (narrow : ∀ k < height, ∀ p,
+      [1, 2, 3, 6].contains (kindOf (mergeRequest (header k (idx / 2 ^ k / 2)) tree p)) = false ∧
+      kindOf (mergeRequest (header k (idx / 2 ^ k / 2)) tree p) ≠ 4)
     (actualStep : ∀ k < height, actual (k + 1) =
       let i := idx / 2 ^ k
       loNode (h (mergeRequest (header k (i / 2)) tree (ordered i (actual k) (sib k)))))
@@ -247,7 +306,7 @@ theorem path_extract (h : Hash) (header : Nat → Nat → BitVec 64) (tree : Bit
           intro p hp
           rw [List.mem_singleton] at hp
           exact hp ▸ List.mem_map.mpr ⟨k, List.mem_range.mpr (Nat.lt_succ_self _), rfl⟩)
-      obtain ⟨hp, hs⟩ := merge_extract h _ tree i _ _ _ _ pairClear he
+      obtain ⟨hp, hs⟩ := merge_extract h _ tree i _ _ _ _ (narrow k hk' _) pairClear he
       obtain ⟨h0, hall⟩ := ih (by omega) hp
       refine ⟨h0, fun j hj => ?_⟩
       by_cases hjk : j = k
@@ -266,10 +325,17 @@ theorem top_extract (h : Hash) (sk : Node) (tree : BitVec 64) (idx : Nat)
     (uPath : Fin 4 → Node) (r0 : Node) (hi : idx < 16)
     (clear : Clear h (topChecks h sk tree idx uPath r0))
     (root : bgsVerifyTopClimbF h tree idx uPath r0 4 = bgsRootF h sk tree) :
-    r0 = node129To128 (bgsRoundRootF h sk tree 0 idx) ∧ uPath = bgsSignUPathF h sk tree idx := by
+    r0 = node129RootTo128 (bgsRoundRootF h sk tree 0 idx) ∧ uPath = bgsSignUPathF h sk tree idx := by
   let a := bgsVerifyTopClimbF h tree idx uPath r0
   let s := fun k => if hk : k < 4 then uPath ⟨k, hk⟩ else (0#64, 0#64)
   let c := fun k => bgsTopNodeF h sk tree (4 - k)
+  have narrow (k : Nat) (_ : k < 4) (p : Node × Node) :
+      [1, 2, 3, 6].contains (kindOf (mergeRequest (w0BgsTopMerge (3 - k) (idx / 2 ^ k / 2)) tree p)) = false ∧
+      kindOf (mergeRequest (w0BgsTopMerge (3 - k) (idx / 2 ^ k / 2)) tree p) ≠ 4 := by
+    have hk : kindOf (mergeRequest (w0BgsTopMerge (3 - k) (idx / 2 ^ k / 2)) tree p) = 5 := by
+      change kindOf (reqBgsTopMerge (3 - k) (idx / 2 ^ k / 2) tree p.1 p.2) = 5
+      exact kindOf_reqBgsTopMerge _ _ _ _ _
+    rw [hk]; decide
   have stA (k : Nat) (hk : k < 4) : a (k + 1) =
       let i := idx / 2 ^ k
       loNode (h (mergeRequest (w0BgsTopMerge (3 - k) (i / 2)) tree (ordered i (a k) (s k)))) := by
@@ -298,7 +364,7 @@ theorem top_extract (h : Hash) (sk : Node) (tree : BitVec 64) (idx : Nat)
     rw [Nat.div_eq_of_lt (by exact hi : idx < 2 ^ 4)]
     exact root
   obtain ⟨hr, hu⟩ := path_extract h (fun k => w0BgsTopMerge (3 - k)) tree idx a s c 4
-    stA stC clear he
+    narrow stA stC clear he
   refine ⟨?_, funext fun k => ?_⟩
   · simpa only [a, c, bgsVerifyTopClimbF, Nat.sub_zero, bgsTopNodeF] using hr
   · simpa only [s, k.isLt, ↓reduceDIte, c, bgsSignUPathF, show 3 - k.val + 1 = 4 - k.val by omega]
@@ -390,7 +456,13 @@ theorem xmss_extract (h : Hash) (sk : Node) (l : Fin 4) (tree : BitVec 64) (idx 
               have children : 2 * (i / 2) + 1 < xmssLevelCount (htN l) k := pair
               simp only [c, xmssNodeF, if_pos children, req, mergeRequest, reqXmssNode]
             exact (Option.some.inj (by simpa only [sib, if_pos] using step)).trans canon
-          have out := merge_extract h _ tree i x (auth j) (c k i) (c k (i ^^^ 1))
+          have narrow : [1, 2, 3, 6].contains (kindOf (req (ordered i x (auth j)))) = false ∧
+              kindOf (req (ordered i x (auth j))) ≠ 4 := by
+            have hk : kindOf (req (ordered i x (auth j))) = 8 := by
+              change kindOf (reqXmssNode l.val (k + 1) (i / 2) tree _ _) = 8
+              exact kindOf_reqXmssNode _ _ _ _ _ _
+            rw [hk]; decide
+          have out := merge_extract h _ tree i x (auth j) (c k i) (c k (i ^^^ 1)) narrow
             (fun p hp => (List.mem_singleton.mp hp) ▸ clear _ mem) eqResult
           refine ⟨out.1, ?_⟩
           change auth j = if i ^^^ 1 < cnt then c k (i ^^^ 1) else _
@@ -432,24 +504,66 @@ theorem xmss_extract (h : Hash) (sk : Node) (l : Fin 4) (tree : BitVec 64) (idx 
 
 def mergeRequest129 (header : BitVec 64) (tree : BitVec 64)
     (p : Node129 × Node129) : Query :=
-  qBlock1 header tree p.1.1 p.1.2.1 p.2.1 p.2.2.1
+  qBlock1 header tree p.1.1 (p.1.2.1.zeroExtend 64) p.2.1 (p.2.2.1.zeroExtend 64)
     (topBit64 p.1.2.2) (topBit64 p.2.2.2)
 
 private theorem pairs129_eq {hdr tree : BitVec 64} {p q : Node129 × Node129}
     (eq : mergeRequest129 hdr tree p = mergeRequest129 hdr tree q) : p = q := by
   have words := qBlock1_words eq
-  exact Prod.ext (Prod.ext words.2.2.1 (Prod.ext words.2.2.2.1
+  exact Prod.ext (Prod.ext words.2.2.1 (Prod.ext (zeroExtend64_injective words.2.2.2.1)
       (topBit64_injective words.2.2.2.2.2.2.1)))
-    (Prod.ext words.2.2.2.2.1 (Prod.ext words.2.2.2.2.2.1
+    (Prod.ext words.2.2.2.2.1 (Prod.ext (zeroExtend64_injective words.2.2.2.2.2.1)
       (topBit64_injective words.2.2.2.2.2.2.2)))
 
-private theorem merge_extract129 (h : Hash) (header : BitVec 64) (tree : BitVec 64) (i : Nat)
+def BgsMergeEq (ri d p : Nat) (x y : Node129) : Prop :=
+  if ri % 16 = 0 ∧ d % 8 = 0 ∧ p % 64 = 0 then node129RootTo128 x = node129RootTo128 y
+  else x = y
+
+theorem BgsMergeEq.of_eq (ri d p : Nat) {x y : Node129} (eq : x = y) :
+    BgsMergeEq ri d p x y := by
+  subst y
+  unfold BgsMergeEq
+  split <;> rfl
+
+private theorem queryEq_reqBgsMerge (h : Hash) (ri ow d p i : Nat) (tree : BitVec 64)
+    (a b u v : Node129) :
+    queryEq h (mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i a b))
+      (mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i u v)) ↔
+    BgsMergeEq ri d p
+      (loNode129 (h (mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i a b))))
+      (loNode129 (h (mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i u v)))) := by
+  have hk : kindOf (mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i a b)) = 4 := by
+    change kindOf (reqBgsMerge ri ow d p tree (ordered i a b).1 (ordered i a b).2) = 4
+    exact kindOf_reqBgsMerge ri ow d p tree _ _
+  have hw0 : (word0Of (mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i a b))).toNat =
+      16 + 2 ^ 8 * (ri % 16) + 2 ^ 12 * (ow % 64) + 2 ^ 18 * (d % 8) + 2 ^ 21 * (p % 64) := by
+    change (word0Of (reqBgsMerge ri ow d p tree (ordered i a b).1 (ordered i a b).2)).toNat = _
+    rw [reqBgsMerge, word0Of_qBlock1, w0BgsMerge, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
+    have h1 := Nat.mod_lt ri (by decide : 0 < 16)
+    have h2 := Nat.mod_lt ow (by decide : 0 < 64)
+    have h3 := Nat.mod_lt d (by decide : 0 < 8)
+    have h4 := Nat.mod_lt p (by decide : 0 < 64)
+    omega
+  have hroot :
+      ((word0Of (mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i a b))).toNat / 2 ^ 8 % 16 = 0 ∧
+       (word0Of (mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i a b))).toNat / 2 ^ 18 % 8 = 0 ∧
+       (word0Of (mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i a b))).toNat / 2 ^ 21 % 64 = 0) ↔
+      (ri % 16 = 0 ∧ d % 8 = 0 ∧ p % 64 = 0) := by
+    rw [hw0]; omega
+  unfold queryEq BgsMergeEq
+  simp only [hk, show ([1, 2, 3, 6].contains 4) = false by decide,
+    show (4 == 4) = true by decide, ↓reduceIte, Bool.false_eq_true, hroot]
+
+private theorem merge_extract129 (h : Hash) (ri ow d p : Nat) (tree : BitVec 64) (i : Nat)
     (a b u v : Node129)
-    (clear : Clear h [(mergeRequest129 header tree (ordered i a b),
-        mergeRequest129 header tree (ordered i u v))])
-    (eq : loNode (h (mergeRequest129 header tree (ordered i a b))) =
-      loNode (h (mergeRequest129 header tree (ordered i u v)))) : a = u ∧ b = v :=
-  ordered_injective i (pairs129_eq (clear _ (List.mem_cons_self ..) eq))
+    (clear : Clear h [(mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i a b),
+        mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i u v))])
+    (eq : BgsMergeEq ri d p
+      (loNode129 (h (mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i a b))))
+      (loNode129 (h (mergeRequest129 (w0BgsMerge ri ow d p) tree (ordered i u v))))) :
+    a = u ∧ b = v :=
+  ordered_injective i (pairs129_eq (clear _ (List.mem_cons_self ..)
+    ((queryEq_reqBgsMerge h ri ow d p i tree a b u v).mpr eq)))
 
 private theorem owner_branch (h : Hash) (sk : Node) (tree : BitVec 64)
     (ri ow : Nat) (nr : Nat → Node129) (d i : Nat) (hd : d < bgsDepth ri) :
@@ -510,8 +624,9 @@ theorem bgs_level_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7
     (cw : Fin 7640) (sg : BgsRound6Sig) (leaf : Node129) (k : Fin 6)
     (clear : Clear h (bgsLevelChecks6 h sk tree ri ow lf cw sg
       (bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg leaf k.val) k))
-    (eq : node129To128 (bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg leaf (k.val + 1)) =
-      node129To128 (bgsOwnerNodeF h sk tree ri.val ow (bgsNextRootsF h sk tree ri.val) (6 - (k.val + 1))
+    (eq : BgsMergeEq ri.val (6 - (k.val + 1)) (lf / 2 ^ (k.val + 1))
+      (bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg leaf (k.val + 1))
+      (bgsOwnerNodeF h sk tree ri.val ow (bgsNextRootsF h sk tree ri.val) (6 - (k.val + 1))
         (lf / 2 ^ (k.val + 1)))) :
     bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg leaf k.val =
       bgsOwnerNodeF h sk tree ri.val ow (bgsNextRootsF h sk tree ri.val) (6 - k.val) (lf / 2 ^ k.val) ∧
@@ -529,10 +644,11 @@ theorem bgs_level_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7
   let hdr := w0BgsMerge ri.val ow d (i / 2)
   have hec : e ≤ c := unrankCw6_bounds _ _
   have hk := k.isLt
-  have hc : loNode (h (mergeRequest129 hdr tree
-      (ordered i (chain h pathReq cur 0 c) (chain h sibReq (sg.edges k) (c - e) e)))) =
-      loNode (h (mergeRequest129 hdr tree
-        (ordered i (chain h pathReq (raw i) 0 c) (chain h sibReq (raw sib) 0 c)))) := by
+  have hc : BgsMergeEq ri.val d (i / 2)
+      (loNode129 (h (mergeRequest129 hdr tree
+        (ordered i (chain h pathReq cur 0 c) (chain h sibReq (sg.edges k) (c - e) e)))))
+      (loNode129 (h (mergeRequest129 hdr tree
+        (ordered i (chain h pathReq (raw i) 0 c) (chain h sibReq (raw sib) 0 c))))) := by
     have left : bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg leaf (k.val + 1) =
         loNode129 (h (mergeRequest129 hdr tree
           (ordered i (chain h pathReq cur 0 c) (chain h sibReq (sg.edges k) (c - e) e)))) := by
@@ -554,21 +670,23 @@ theorem bgs_level_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7
       have cap : bgsCAt ri.val d = c := bgsCAt_six ri ⟨d, by dsimp [d]; omega⟩
       rw [cap] at branch
       exact branch
-    exact (congrArg node129To128 left).symm.trans (eq.trans (congrArg node129To128 right))
+    rw [left, right, show 6 - (k.val + 1) = d by dsimp [d]; omega, div_pow_succ] at eq
+    exact eq
   have stepClear : Clear h [(mergeRequest129 hdr tree
         (ordered i (chain h pathReq cur 0 c) (chain h sibReq (sg.edges k) (c - e) e)),
       mergeRequest129 hdr tree
         (ordered i (chain h pathReq (raw i) 0 c) (chain h sibReq (raw sib) 0 c)))] :=
     clear.mono (by intro p hp; rw [List.mem_singleton] at hp; subst p; exact List.mem_cons_self ..)
-  obtain ⟨pathEq, sibEq⟩ := merge_extract129 h hdr tree i _ _ _ _ stepClear hc
+  obtain ⟨pathEq, sibEq⟩ := merge_extract129 h ri.val ow d (i / 2) tree i _ _ _ _ stepClear hc
   have tail : Clear h (chainChecks h pathReq cur (raw i) 0 c ++
       chainChecks h sibReq (sg.edges k) sibStart (c - e) e) := (Clear.cons clear).2
-  have pathNode := chain_extract h _ tree cur (raw i) 0 c tail.append.1 pathEq
+  have pathNode := chain_extract h _ tree cur (raw i) 0 c (kindOf_edgeChain ri.val ow d i tree)
+    tail.append.1 pathEq
   have sibFull : chain h sibReq sibStart (c - e) e = chain h sibReq (raw sib) 0 c := by
     simpa only [sibStart, Nat.zero_add, Nat.sub_add_cancel hec] using
       chain_add h sibReq (raw sib) 0 (c - e) e
-  have sibNode := chain_extract h _ tree (sg.edges k) sibStart (c - e) e tail.append.2
-    (sibEq.trans sibFull.symm)
+  have sibNode := chain_extract h _ tree (sg.edges k) sibStart (c - e) e
+    (kindOf_edgeChain ri.val ow d sib tree) tail.append.2 (sibEq.trans sibFull.symm)
   constructor
   · simpa only [raw, d, show 5 - k.val + 1 = 6 - k.val by omega] using pathNode
   · unfold sibStart sibReq at sibNode
@@ -591,7 +709,8 @@ def bgsRoundChecks6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow l
 theorem bgs_round_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat)
     (cw : Fin 7640) (sg : BgsRound6Sig) (child : Node129) (hf : lf < 64)
     (clear : Clear h (bgsRoundChecks6 h sk tree ri ow lf cw sg child))
-    (eq : node129To128 (bgsVerifyRound6F h tree ri ow lf cw sg child) = node129To128 (bgsRoundRootF h sk tree ri.val ow)) :
+    (eq : BgsMergeEq ri.val 0 0 (bgsVerifyRound6F h tree ri ow lf cw sg child)
+      (bgsRoundRootF h sk tree ri.val ow)) :
     sg = bgsSignRound6F h sk tree ri ow lf cw ∧ child = bgsNextRootsF h sk tree ri.val lf := by
   let e := unrankCw6 cw ⟨6, by decide⟩
   let req := chainRequest (w0BgsGuard ri.val ow lf) tree
@@ -601,14 +720,15 @@ theorem bgs_round_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7
   let leaf' := reqBgsLeaf ri.val ow lf tree (chain h req start 0 11) (bgsNextRootsF h sk tree ri.val lf)
   let climb := bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg (loNode129 (h leaf))
   let raw := bgsOwnerNodeF h sk tree ri.val ow (bgsNextRootsF h sk tree ri.val)
-  have descent : ∀ k ≤ 6, node129To128 (climb k) = node129To128 (raw (6 - k) (lf / 2 ^ k)) →
-      loNode (h leaf) = node129To128 (raw 6 lf) ∧
+  have descent : ∀ k ≤ 6, BgsMergeEq ri.val (6 - k) (lf / 2 ^ k) (climb k) (raw (6 - k) (lf / 2 ^ k)) →
+      loNode129 (h leaf) = raw 6 lf ∧
         ∀ j : Fin 6, j.val < k → sg.edges j = (bgsSignRound6F h sk tree ri ow lf cw).edges j := by
     intro k
     induction k with
     | zero =>
       intro _ he
-      simp only [climb, bgsVerifyClimbEdge6F, Nat.sub_zero, pow_zero, Nat.div_one] at he
+      simp only [climb, bgsVerifyClimbEdge6F, BgsMergeEq, Nat.sub_zero, pow_zero, Nat.div_one,
+        show 6 % 8 = 6 by decide, show (6 : Nat) ≠ 0 by decide, false_and, and_false, if_false] at he
       exact ⟨he, fun j hj => (Nat.not_lt_zero j.val hj).elim⟩
     | succ k ih =>
       intro hk he
@@ -620,20 +740,20 @@ theorem bgs_round_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7
             (List.mem_flatMap.mpr ⟨j, List.mem_finRange j, hp⟩)))
       obtain ⟨prev, sibling⟩ := bgs_level_extract6 h sk tree ri ow lf cw sg
         (loNode129 (h leaf)) j level he
-      obtain ⟨h0, ha⟩ := ih (by omega) (congrArg node129To128 prev)
+      obtain ⟨h0, ha⟩ := ih (by omega) (BgsMergeEq.of_eq _ _ _ prev)
       refine ⟨h0, fun u hu => ?_⟩
       by_cases hh : u = j
       · subst u; exact sibling
       · exact ha u (by have hn : u.val ≠ k := fun he => hh (Fin.ext he); omega)
   have hf' : lf / 2 ^ 6 = 0 := Nat.div_eq_of_lt hf
-  have root : node129To128 (climb 6) = node129To128 (raw (6 - 6) (lf / 2 ^ 6)) := by
+  have root : BgsMergeEq ri.val (6 - 6) (lf / 2 ^ 6) (climb 6) (raw (6 - 6) (lf / 2 ^ 6)) := by
     rw [hf', Nat.sub_self]
     rw [bgsRoundRootF_eq] at eq
     unfold climb leaf req
     rw [guard_chain]
     exact eq
   obtain ⟨bottom, edgeEq⟩ := descent 6 le_rfl root
-  have leafEq : loNode (h leaf) = loNode (h leaf') := by
+  have leafEq : loNode129 (h leaf) = loNode129 (h leaf') := by
     unfold leaf' req
     rw [guard_chain]
     have dep : bgsDepth ri.val = 6 := bgsDepth_six ri
@@ -642,11 +762,12 @@ theorem bgs_round_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7
       exact bgsCAt_six ri ⟨6, by decide⟩
     have canonical := owner_leaf h sk tree ri.val ow lf (bgsNextRootsF h sk tree ri.val)
     rw [cap, dep] at canonical
-    change loNode (h leaf) = node129To128
-      (bgsOwnerNodeF h sk tree ri.val ow (bgsNextRootsF h sk tree ri.val) 6 lf) at bottom
-    rw [canonical] at bottom
-    exact bottom
-  have leafReq : leaf = leaf' := clear _ (List.mem_cons_self ..) leafEq
+    exact bottom.trans canonical
+  have leafQ : queryEq h leaf leaf' := by
+    have hk : kindOf leaf = 2 := kindOf_reqBgsLeaf ..
+    simp only [queryEq, hk, show ([1, 2, 3, 6].contains 2) = true by decide, ↓reduceIte]
+    exact leafEq
+  have leafReq : leaf = leaf' := clear _ (List.mem_cons_self ..) leafQ
   have hp := pairs129_eq (p := (_, child)) (q := (_, bgsNextRootsF h sk tree ri.val lf))
     (hdr := w0BgsLeaf ri.val ow lf) (tree := tree) leafReq
   have he : e ≤ 11 := unrankCw6_bounds cw ⟨6, by decide⟩
@@ -654,7 +775,8 @@ theorem bgs_round_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7
     simpa only [honest, Nat.zero_add, Nat.sub_add_cancel he] using chain_add h req start 0 (11 - e) e
   have guardClear : Clear h (chainChecks h req sg.guard honest (11 - e) e) :=
     clear.mono (fun _ hm => List.mem_cons_of_mem _ (List.mem_append_left _ hm))
-  have hg := chain_extract h _ tree sg.guard honest (11 - e) e guardClear ((congrArg Prod.fst hp).trans hfull.symm)
+  have hg := chain_extract h _ tree sg.guard honest (11 - e) e (kindOf_guardChain ri.val ow lf tree)
+    guardClear ((congrArg Prod.fst hp).trans hfull.symm)
   refine ⟨?_, congrArg Prod.snd hp⟩
   cases sg
   congr
@@ -687,8 +809,9 @@ theorem bgs_level_extract5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Na
     (cw : Fin 3150) (sg : BgsRound5Sig) (leaf : Node129) (k : Fin 5)
     (clear : Clear h (bgsLevelChecks5 h sk tree ow lf cw sg
       (bgsVerifyClimbEdge5F h tree ow lf (unrankCw5 cw) sg leaf k.val) k))
-    (eq : node129To128 (bgsVerifyClimbEdge5F h tree ow lf (unrankCw5 cw) sg leaf (k.val + 1)) =
-      node129To128 (bgsOwnerNodeF h sk tree 7 ow (bgsNextRootsF h sk tree 7) (5 - (k.val + 1))
+    (eq : BgsMergeEq 7 (5 - (k.val + 1)) (lf / 2 ^ (k.val + 1))
+      (bgsVerifyClimbEdge5F h tree ow lf (unrankCw5 cw) sg leaf (k.val + 1))
+      (bgsOwnerNodeF h sk tree 7 ow (bgsNextRootsF h sk tree 7) (5 - (k.val + 1))
         (lf / 2 ^ (k.val + 1)))) :
     bgsVerifyClimbEdge5F h tree ow lf (unrankCw5 cw) sg leaf k.val =
       bgsOwnerNodeF h sk tree 7 ow (bgsNextRootsF h sk tree 7) (5 - k.val) (lf / 2 ^ k.val) ∧
@@ -706,10 +829,11 @@ theorem bgs_level_extract5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Na
   let hdr := w0BgsMerge 7 ow d (i / 2)
   have hec : e ≤ c := unrankCw5_bounds _ _
   have hk := k.isLt
-  have hc : loNode (h (mergeRequest129 hdr tree
-      (ordered i (chain h pathReq cur 0 c) (chain h sibReq (sg.edges k) (c - e) e)))) =
-      loNode (h (mergeRequest129 hdr tree
-        (ordered i (chain h pathReq (raw i) 0 c) (chain h sibReq (raw sib) 0 c)))) := by
+  have hc : BgsMergeEq 7 d (i / 2)
+      (loNode129 (h (mergeRequest129 hdr tree
+        (ordered i (chain h pathReq cur 0 c) (chain h sibReq (sg.edges k) (c - e) e)))))
+      (loNode129 (h (mergeRequest129 hdr tree
+        (ordered i (chain h pathReq (raw i) 0 c) (chain h sibReq (raw sib) 0 c))))) := by
     have left : bgsVerifyClimbEdge5F h tree ow lf (unrankCw5 cw) sg leaf (k.val + 1) =
         loNode129 (h (mergeRequest129 hdr tree
           (ordered i (chain h pathReq cur 0 c) (chain h sibReq (sg.edges k) (c - e) e)))) := by
@@ -731,21 +855,23 @@ theorem bgs_level_extract5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Na
       have cap : bgsCAt 7 d = c := bgsCAt_five ⟨d, by dsimp [d]; omega⟩
       rw [cap] at branch
       exact branch
-    exact (congrArg node129To128 left).symm.trans (eq.trans (congrArg node129To128 right))
+    rw [left, right, show 5 - (k.val + 1) = d by dsimp [d]; omega, div_pow_succ] at eq
+    exact eq
   have stepClear : Clear h [(mergeRequest129 hdr tree
         (ordered i (chain h pathReq cur 0 c) (chain h sibReq (sg.edges k) (c - e) e)),
       mergeRequest129 hdr tree
         (ordered i (chain h pathReq (raw i) 0 c) (chain h sibReq (raw sib) 0 c)))] :=
     clear.mono (by intro p hp; rw [List.mem_singleton] at hp; subst p; exact List.mem_cons_self ..)
-  obtain ⟨pathEq, sibEq⟩ := merge_extract129 h hdr tree i _ _ _ _ stepClear hc
+  obtain ⟨pathEq, sibEq⟩ := merge_extract129 h 7 ow d (i / 2) tree i _ _ _ _ stepClear hc
   have tail : Clear h (chainChecks h pathReq cur (raw i) 0 c ++
       chainChecks h sibReq (sg.edges k) sibStart (c - e) e) := (Clear.cons clear).2
-  have pathNode := chain_extract h _ tree cur (raw i) 0 c tail.append.1 pathEq
+  have pathNode := chain_extract h _ tree cur (raw i) 0 c (kindOf_edgeChain 7 ow d i tree)
+    tail.append.1 pathEq
   have sibFull : chain h sibReq sibStart (c - e) e = chain h sibReq (raw sib) 0 c := by
     simpa only [sibStart, Nat.zero_add, Nat.sub_add_cancel hec] using
       chain_add h sibReq (raw sib) 0 (c - e) e
-  have sibNode := chain_extract h _ tree (sg.edges k) sibStart (c - e) e tail.append.2
-    (sibEq.trans sibFull.symm)
+  have sibNode := chain_extract h _ tree (sg.edges k) sibStart (c - e) e
+    (kindOf_edgeChain 7 ow d sib tree) tail.append.2 (sibEq.trans sibFull.symm)
   constructor
   · simpa only [raw, d, show 4 - k.val + 1 = 5 - k.val by omega] using pathNode
   · unfold sibStart sibReq at sibNode
@@ -768,7 +894,8 @@ def bgsRoundChecks5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
 theorem bgs_round_extract5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
     (cw : Fin 3150) (sg : BgsRound5Sig) (child : Node129) (hf : lf < 32)
     (clear : Clear h (bgsRoundChecks5 h sk tree ow lf cw sg child))
-    (eq : node129To128 (bgsVerifyRound5F h tree ow lf cw sg child) = node129To128 (bgsRoundRootF h sk tree 7 ow)) :
+    (eq : BgsMergeEq 7 0 0 (bgsVerifyRound5F h tree ow lf cw sg child)
+      (bgsRoundRootF h sk tree 7 ow)) :
     sg = bgsSignRound5F h sk tree ow lf cw ∧ child = bgsNextRootsF h sk tree 7 lf := by
   let e := unrankCw5 cw ⟨5, by decide⟩
   let req := chainRequest (w0BgsGuard 7 ow lf) tree
@@ -778,14 +905,15 @@ theorem bgs_round_extract5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Na
   let leaf' := reqBgsLeaf 7 ow lf tree (chain h req start 0 13) (bgsNextRootsF h sk tree 7 lf)
   let climb := bgsVerifyClimbEdge5F h tree ow lf (unrankCw5 cw) sg (loNode129 (h leaf))
   let raw := bgsOwnerNodeF h sk tree 7 ow (bgsNextRootsF h sk tree 7)
-  have descent : ∀ k ≤ 5, node129To128 (climb k) = node129To128 (raw (5 - k) (lf / 2 ^ k)) →
-      loNode (h leaf) = node129To128 (raw 5 lf) ∧
+  have descent : ∀ k ≤ 5, BgsMergeEq 7 (5 - k) (lf / 2 ^ k) (climb k) (raw (5 - k) (lf / 2 ^ k)) →
+      loNode129 (h leaf) = raw 5 lf ∧
         ∀ j : Fin 5, j.val < k → sg.edges j = (bgsSignRound5F h sk tree ow lf cw).edges j := by
     intro k
     induction k with
     | zero =>
       intro _ he
-      simp only [climb, bgsVerifyClimbEdge5F, Nat.sub_zero, pow_zero, Nat.div_one] at he
+      simp only [climb, bgsVerifyClimbEdge5F, BgsMergeEq, Nat.sub_zero, pow_zero, Nat.div_one,
+        show (7 : Nat) % 16 = 7 by decide, show (7 : Nat) ≠ 0 by decide, false_and, if_false] at he
       exact ⟨he, fun j hj => (Nat.not_lt_zero j.val hj).elim⟩
     | succ k ih =>
       intro hk he
@@ -797,20 +925,20 @@ theorem bgs_round_extract5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Na
             (List.mem_flatMap.mpr ⟨j, List.mem_finRange j, hp⟩)))
       obtain ⟨prev, sibling⟩ := bgs_level_extract5 h sk tree ow lf cw sg
         (loNode129 (h leaf)) j level he
-      obtain ⟨h0, ha⟩ := ih (by omega) (congrArg node129To128 prev)
+      obtain ⟨h0, ha⟩ := ih (by omega) (BgsMergeEq.of_eq _ _ _ prev)
       refine ⟨h0, fun u hu => ?_⟩
       by_cases hh : u = j
       · subst u; exact sibling
       · exact ha u (by have hn : u.val ≠ k := fun he => hh (Fin.ext he); omega)
   have hf' : lf / 2 ^ 5 = 0 := Nat.div_eq_of_lt hf
-  have root : node129To128 (climb 5) = node129To128 (raw (5 - 5) (lf / 2 ^ 5)) := by
+  have root : BgsMergeEq 7 (5 - 5) (lf / 2 ^ 5) (climb 5) (raw (5 - 5) (lf / 2 ^ 5)) := by
     rw [hf', Nat.sub_self]
     rw [bgsRoundRootF_eq] at eq
     unfold climb leaf req
     rw [guard_chain]
     exact eq
   obtain ⟨bottom, edgeEq⟩ := descent 5 le_rfl root
-  have leafEq : loNode (h leaf) = loNode (h leaf') := by
+  have leafEq : loNode129 (h leaf) = loNode129 (h leaf') := by
     unfold leaf' req
     rw [guard_chain]
     have dep : bgsDepth 7 = 5 := bgsDepth_five
@@ -819,11 +947,12 @@ theorem bgs_round_extract5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Na
       exact bgsCAt_five ⟨5, by decide⟩
     have canonical := owner_leaf h sk tree 7 ow lf (bgsNextRootsF h sk tree 7)
     rw [cap, dep] at canonical
-    change loNode (h leaf) = node129To128
-      (bgsOwnerNodeF h sk tree 7 ow (bgsNextRootsF h sk tree 7) 5 lf) at bottom
-    rw [canonical] at bottom
-    exact bottom
-  have leafReq : leaf = leaf' := clear _ (List.mem_cons_self ..) leafEq
+    exact bottom.trans canonical
+  have leafQ : queryEq h leaf leaf' := by
+    have hk : kindOf leaf = 2 := kindOf_reqBgsLeaf ..
+    simp only [queryEq, hk, show ([1, 2, 3, 6].contains 2) = true by decide, ↓reduceIte]
+    exact leafEq
+  have leafReq : leaf = leaf' := clear _ (List.mem_cons_self ..) leafQ
   have hp := pairs129_eq (p := (_, child)) (q := (_, bgsNextRootsF h sk tree 7 lf))
     (hdr := w0BgsLeaf 7 ow lf) (tree := tree) leafReq
   have he : e ≤ 13 := unrankCw5_bounds cw ⟨5, by decide⟩
@@ -831,7 +960,8 @@ theorem bgs_round_extract5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Na
     simpa only [honest, Nat.zero_add, Nat.sub_add_cancel he] using chain_add h req start 0 (13 - e) e
   have guardClear : Clear h (chainChecks h req sg.guard honest (13 - e) e) :=
     clear.mono (fun _ hm => List.mem_cons_of_mem _ (List.mem_append_left _ hm))
-  have hg := chain_extract h _ tree sg.guard honest (13 - e) e guardClear ((congrArg Prod.fst hp).trans hfull.symm)
+  have hg := chain_extract h _ tree sg.guard honest (13 - e) e (kindOf_guardChain 7 ow lf tree)
+    guardClear ((congrArg Prod.fst hp).trans hfull.symm)
   refine ⟨?_, congrArg Prod.snd hp⟩
   cases sg
   congr
@@ -854,7 +984,7 @@ def honestRound5 (h : Hash) (sk : Node) (d : HMsgDecoded) : BgsRound5Sig :=
 def bgsChecks (h : Hash) (sk : Node) (d : HMsgDecoded) (uPath : Fin 4 → Node)
     (bgs6 : Fin 7 → BgsRound6Sig) (bgs7 : BgsRound5Sig) : List (Query × Query) :=
   let v := bgsVerifyRoundsF h d bgs6 bgs7
-  topChecks h sk (bgsTree d) d.uIdx.val uPath (node129To128 (v 8)) ++
+  topChecks h sk (bgsTree d) d.uIdx.val uPath (node129RootTo128 (v 8)) ++
     (bgsRoundChecks5 h sk (bgsTree d) (d.leaves6 6).val d.leaf7.val d.cw7 bgs7 (v 0) ++
       (List.finRange 7).flatMap fun ri =>
         bgsRoundChecks6 h sk (bgsTree d) ri (roundOwner d ri) (d.leaves6 ri).val (d.cws6 ri)
@@ -877,19 +1007,19 @@ theorem bgs_extract (h : Hash) (sk : Node) (d : HMsgDecoded) (uPath : Fin 4 → 
       bgs6 = honestRound6 h sk d ∧ bgs7 = honestRound5 h sk d := by
   let tree := bgsTree d
   let v := bgsVerifyRoundsF h d bgs6 bgs7
-  obtain ⟨first, hu⟩ := top_extract h sk tree d.uIdx.val uPath (node129To128 (v 8))
+  obtain ⟨first, hu⟩ := top_extract h sk tree d.uIdx.val uPath (node129RootTo128 (v 8))
     d.uIdx.isLt clear.append.1 eq
   have descend (k : Nat) (hk : k < 8) :
-      node129To128 (v (k + 1)) = node129To128 (bgsRoundRootF h sk tree (7 - k)
+      BgsMergeEq (7 - k) 0 0 (v (k + 1)) (bgsRoundRootF h sk tree (7 - k)
         (if hp : 0 < k then roundOwner d ⟨7 - k, by omega⟩ else (d.leaves6 6).val)) →
       (∀ j : Fin 7, 7 - k ≤ j.val → bgs6 j = honestRound6 h sk d j) ∧
         bgs7 = honestRound5 h sk d := by
     induction k with
     | zero =>
       intro he
-      have root : node129To128 (bgsVerifyRound5F h tree (d.leaves6 6).val
-          d.leaf7.val d.cw7 bgs7 (v 0)) =
-          node129To128 (bgsRoundRootF h sk tree 7 (d.leaves6 6).val) := he
+      have root : BgsMergeEq 7 0 0 (bgsVerifyRound5F h tree (d.leaves6 6).val
+          d.leaf7.val d.cw7 bgs7 (v 0))
+          (bgsRoundRootF h sk tree 7 (d.leaves6 6).val) := he
       exact ⟨fun j hj => (Nat.not_le_of_lt j.isLt hj).elim,
         (bgs_round_extract5 h sk tree (d.leaves6 6).val d.leaf7.val d.cw7 bgs7 (v 0)
           d.leaf7.isLt clear.append.2.append.1 root).1⟩
@@ -902,7 +1032,7 @@ theorem bgs_extract (h : Hash) (sk : Node) (d : HMsgDecoded) (uPath : Fin 4 → 
         clear.append.2.append.2.mono (by
           intro p hp
           exact List.mem_flatMap.mpr ⟨i, List.mem_finRange i, by rw [back]; exact hp⟩)
-      change node129To128 (bgsVerifyRoundsF h d bgs6 bgs7 (k + 1 + 1)) = _ at he
+      change BgsMergeEq i.val 0 0 (bgsVerifyRoundsF h d bgs6 bgs7 (k + 1 + 1)) _ at he
       rw [bgs_rounds_step6 h d bgs6 bgs7 _ (by omega) hk, dif_pos (by omega : 0 < k + 1)] at he
       obtain ⟨sg, child⟩ := bgs_round_extract6 h sk tree i (roundOwner d i)
         (d.leaves6 i).val (d.cws6 i) (bgs6 i) (v (k + 1)) (d.leaves6 i).isLt cs he
@@ -917,7 +1047,7 @@ theorem bgs_extract (h : Hash) (sk : Node) (d : HMsgDecoded) (uPath : Fin 4 → 
           subst k
           rfl
       rw [bgsNextRootsF, if_pos i.isLt, next, ← owner] at child
-      obtain ⟨rest, last⟩ := ih (by omega) (congrArg node129To128 child)
+      obtain ⟨rest, last⟩ := ih (by omega) (BgsMergeEq.of_eq _ _ _ child)
       refine ⟨fun j hj => ?_, last⟩
       by_cases same : j = i
       · exact same ▸ sg
@@ -925,14 +1055,56 @@ theorem bgs_extract (h : Hash) (sk : Node) (d : HMsgDecoded) (uPath : Fin 4 → 
         have different : j.val ≠ i.val := fun e => same (Fin.ext e)
         dsimp only [i] at different
         omega
-  have root : node129To128 (v (7 + 1)) =
-      node129To128 (bgsRoundRootF h sk tree (7 - 7)
-        (if hp : 0 < 7 then roundOwner d ⟨7 - 7, by decide⟩ else (d.leaves6 6).val)) := first
+  have root : BgsMergeEq (7 - 7) 0 0 (v (7 + 1)) (bgsRoundRootF h sk tree (7 - 7)
+        (if hp : 0 < 7 then roundOwner d ⟨7 - 7, by decide⟩ else (d.leaves6 6).val)) :=
+    first
   obtain ⟨all, last⟩ := descend 7 (by decide) root
   exact ⟨hu, funext fun j => all j (Nat.zero_le _), last⟩
 
 def wotsDigestNode (h : Hash) (l : Fin 4) (lf ctr : Nat) (tree : BitVec 64) (child : Node) : Node :=
   loNode (h (reqWotsDigest l.val lf ctr tree child))
+
+def wotsCtr (h : Hash) (l : Fin 4) (lf : Nat) (tree : BitVec 64)
+    (s : HtLayerSig l) (child : Node) : Nat :=
+  (findGroupCtr (fun c => wotsAcceptAns l (h (reqWotsDigest l.val lf c tree child)))
+    s.ctr.toNat).getD (8 * s.ctr.toNat)
+
+theorem wotsAccept4Pair_of_wotsAcceptAns (l : Fin 4) (ans : BitVec 256)
+    (ok : wotsAcceptAns l ans = true) :
+    wotsAccept4Pair l (ans.extractLsb' 0 64) (ans.extractLsb' 64 64) = true := by
+  unfold wotsAcceptAns wotsAccept at ok
+  exact (Bool.and_eq_true _ _ |>.mp ok).1
+
+theorem verifyHtLayer_wotsCtr (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
+    (child root : Node) (ok : v3VerifyHtLayerF h t l s child = some root) :
+    let lf := htLeafIdx t l
+    let tree := htTreeAddr t l
+    let ctr := wotsCtr h l lf tree s child
+    findGroupCtr (fun c => wotsAcceptAns l (h (reqWotsDigest l.val lf c tree child)))
+      s.ctr.toNat = some ctr ∧
+    ctr / 8 = s.ctr.toNat ∧
+    ctr < 2 ^ htCtrBits l ∧
+    wotsAcceptAns l (h (reqWotsDigest l.val lf ctr tree child)) = true := by
+  let lf := htLeafIdx t l
+  let tree := htTreeAddr t l
+  unfold v3VerifyHtLayerF at ok
+  dsimp only [Bind.bind, Option.bind, Pure.pure] at ok
+  by_cases hnone :
+      findGroupCtr (fun c => wotsAcceptAns l (h (reqWotsDigest l.val lf c tree child)))
+        s.ctr.toNat = none
+  · rw [hnone] at ok; simp at ok
+  · obtain ⟨c, hfc⟩ := Option.ne_none_iff_exists'.mp hnone
+    have hctr : wotsCtr h l lf tree s child = c := by
+      simp [wotsCtr, lf, tree, hfc]
+    obtain ⟨_, hc_lt, hdiv, hacc, _⟩ := findGroupCtr_some _ s.ctr.toNat c hfc
+    have hs_lt : s.ctr.toNat < 2 ^ htCtrStoredBits l := s.ctr.isLt
+    have hc_bits : c < 2 ^ htCtrBits l := by
+      have hpow : 8 * 2 ^ htCtrStoredBits l = 2 ^ htCtrBits l := by
+        fin_cases l <;> decide
+      omega
+    dsimp only
+    rw [hctr]
+    exact ⟨hfc, hdiv, hc_bits, hacc⟩
 
 def chainNode (h : Hash) (sk : Node) (l : Fin 4) (lf : Nat) (tree : BitVec 64)
     (c : Fin (htL l)) (step : Nat) : Node129 :=
@@ -947,7 +1119,8 @@ def htLayerChecks (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l
     (child : Node) : List (Query × Query) :=
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
-  let dig := wotsDigestNode h l lf s.ctr.toNat tree child
+  let ctr := wotsCtr h l lf tree s child
+  let dig := wotsDigestNode h l lf ctr tree child
   let comp := reqWotsCompress (htL l) (htL_le_22 l) l.val lf tree
   let read := comp (wotsEnds h l lf tree s dig)
   let canon := comp (fun c => chainNode h sk l lf tree c (htW l - 1))
@@ -963,55 +1136,59 @@ theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLa
     (ok : v3VerifyHtLayerF h t l s child = some (xmssRootF h sk l (htTreeAddr t l))) :
     let lf := htLeafIdx t l
     let tree := htTreeAddr t l
-    let dig := wotsDigestNode h l lf s.ctr.toNat tree child
-    wotsAccept l dig.1 dig.2 = true ∧ s.auth = xmssAuthF h sk l tree lf ∧
+    let dig := wotsDigestNode h l lf (wotsCtr h l lf tree s child) tree child
+    wotsAccept4Pair l dig.1 dig.2 = true ∧ s.auth = xmssAuthF h sk l tree lf ∧
       ∀ c, s.wots c = chainNode h sk l lf tree c (extractDigit l dig.1 dig.2 c) := by
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
-  let dig := wotsDigestNode h l lf s.ctr.toNat tree child
+  let ctr := wotsCtr h l lf tree s child
+  let dig := wotsDigestNode h l lf ctr tree child
   let comp := reqWotsCompress (htL l) (htL_le_22 l) l.val lf tree
   let read := comp (wotsEnds h l lf tree s dig)
   let canonEnds := fun c => chainNode h sk l lf tree c (htW l - 1)
-  have he : v3VerifyHtLayerF h t l s child =
-      if wotsAccept l dig.1 dig.2 then
-        xmssClimbOptF h l tree lf (loNode (h read)) s.auth (htH l)
-      else none := by
-    unfold v3VerifyHtLayerF
-    dsimp only [Bind.bind, Option.bind, Pure.pure]
-    change (if !wotsAccept l dig.1 dig.2 then none
-      else xmssClimbOptF h l tree lf (loNode (h read)) s.auth (htH l)) = _
-    cases wotsAccept l dig.1 dig.2 <;> rfl
-  rw [he] at ok
-  split at ok
-  next accept =>
-    have hc : lf < htN l := htLeafIdx_lt_htN ⟨t, within⟩ l
-    have ta : Clear h (xmssChecks h sk l tree lf (loNode (h read)) s.auth) :=
-      (Clear.cons clear).2.append.1
-    obtain ⟨hl, ha⟩ := xmss_extract h sk l tree lf _ _ hc ta ok
-    have leafEq : loNode (h read) = loNode (h (comp canonEnds)) := hl
-    have ends := wotsCompress_payload_injective _ _ _ _ _ ((Clear.cons clear).1 leafEq)
-    refine ⟨accept, ha, fun c => ?_⟩
-    let d := extractDigit l dig.1 dig.2 c
-    let req := chainRequest (w0WotsStep l.val lf c.val) tree
-    let x := chainNode h sk l lf tree c d
-    let n := htW l - 1 - d
-    have hd : d ≤ htW l - 1 := extractDigit_le_w_sub_one l dig.1 dig.2 c
-    have ep : chain h req x d n = canonEnds c := by
-      unfold req
-      rw [wots_chain]
-      unfold x canonEnds chainNode
-      simpa only [Nat.zero_add, n, Nat.add_sub_cancel' hd] using
-        wotsChainF_add h l lf c.val tree (wotsSkF h sk l tree lf c.val) 0 d n
-    have eq : chain h req (s.wots c) d n = canonEnds c := by
-      unfold req
-      rw [wots_chain]
-      exact congrFun ends c
-    have cb : Clear h (chainChecks h req (s.wots c) x d n) :=
-      (Clear.cons clear).2.append.2.mono
-        (fun p hp => List.mem_flatMap.mpr ⟨c, List.mem_finRange c, hp⟩)
-    exact chain_extract h _ tree (s.wots c) x d n cb (eq.trans ep.symm)
-  next =>
-    cases ok
+  obtain ⟨hgrp, _, _, hacc⟩ := verifyHtLayer_wotsCtr h t l s child (xmssRootF h sk l tree) ok
+  have accept : wotsAccept4Pair l dig.1 dig.2 = true :=
+    wotsAccept4Pair_of_wotsAcceptAns l _ hacc
+  have okXmss : xmssClimbOptF h l tree lf (loNode (h read)) s.auth (htH l) =
+      some (xmssRootF h sk l tree) := by
+    have ok' := ok
+    unfold v3VerifyHtLayerF at ok'
+    dsimp only [Bind.bind, Option.bind, Pure.pure] at ok'
+    change (findGroupCtr (fun c => wotsAcceptAns l (h (reqWotsDigest l.val lf c tree child)))
+      s.ctr.toNat >>= _) = _ at ok'
+    rw [hgrp] at ok'
+    exact ok'
+  have hc : lf < htN l := htLeafIdx_lt_htN ⟨t, within⟩ l
+  have ta : Clear h (xmssChecks h sk l tree lf (loNode (h read)) s.auth) :=
+    (Clear.cons clear).2.append.1
+  obtain ⟨hl, ha⟩ := xmss_extract h sk l tree lf _ _ hc ta okXmss
+  have leafEq : loNode (h read) = loNode (h (comp canonEnds)) := hl
+  have leafQ : queryEq h read (comp canonEnds) := by
+    have hk : kindOf read = 7 := kindOf_reqWotsCompress ..
+    simp only [queryEq, hk, show ([1, 2, 3, 6].contains 7) = false by decide,
+      show (7 == 4) = false by decide, ↓reduceIte, Bool.false_eq_true]
+    exact leafEq
+  have ends := wotsCompress_payload_injective _ _ _ _ _ ((Clear.cons clear).1 leafQ)
+  refine ⟨accept, ha, fun c => ?_⟩
+  let d := extractDigit l dig.1 dig.2 c
+  let req := chainRequest (w0WotsStep l.val lf c.val) tree
+  let x := chainNode h sk l lf tree c d
+  let n := htW l - 1 - d
+  have hd : d ≤ htW l - 1 := extractDigit_le_w_sub_one l dig.1 dig.2 c
+  have ep : chain h req x d n = canonEnds c := by
+    unfold req
+    rw [wots_chain]
+    unfold x canonEnds chainNode
+    simpa only [Nat.zero_add, n, Nat.add_sub_cancel' hd] using
+      wotsChainF_add h l lf c.val tree (wotsSkF h sk l tree lf c.val) 0 d n
+  have eq : chain h req (s.wots c) d n = canonEnds c := by
+    unfold req
+    rw [wots_chain]
+    exact congrFun ends c
+  have cb : Clear h (chainChecks h req (s.wots c) x d n) :=
+    (Clear.cons clear).2.append.2.mono
+      (fun p hp => List.mem_flatMap.mpr ⟨c, List.mem_finRange c, hp⟩)
+  exact chain_extract h _ tree (s.wots c) x d n (kindOf_wotsChain l lf c.val tree) cb (eq.trans ep.symm)
 
 private theorem wots_digest_input {l : Fin 4} {lf a b : Nat} {tree : BitVec 64} {x y : Node}
     (h : reqWotsDigest l.val lf a tree x = reqWotsDigest l.val lf b tree y)
@@ -1033,10 +1210,10 @@ private theorem wots_digest_input {l : Fin 4} {lf a b : Nat} {tree : BitVec 64} 
     Nat.mod_eq_of_lt (bound a ha), Nat.mod_eq_of_lt (bound b hb)] at header
   exact ⟨by omega, Prod.ext hw.2.2.1 hw.2.2.2.1⟩
 
-private theorem wots_pos_chain (l : Fin 4) (dig : Node) (ok : wotsAccept l dig.1 dig.2 = true) :
+private theorem wots_pos_chain (l : Fin 4) (dig : Node) (ok : wotsAccept4Pair l dig.1 dig.2 = true) :
     ∃ c, extractDigit l dig.1 dig.2 c < htW l - 1 := by
   have hs : digitSum l dig.1 dig.2 = htTargetSum l := by
-    simp only [wotsAccept, Bool.and_eq_true, decide_eq_true_eq] at ok
+    simp only [wotsAccept4Pair, Bool.and_eq_true, decide_eq_true_eq] at ok
     exact ok.2
   have sum := verify_steps_sum l dig.1 dig.2 hs
   by_contra hn
@@ -1053,7 +1230,7 @@ def WotsExposed (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (claim canonical : Node) : Prop :=
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
-  let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
+  let dig := wotsDigestNode h l lf (wotsCtr h l lf tree s claim) tree claim
   ∀ c, extractDigit l dig.1 dig.2 c < htW l - 1 →
     ∃ ctr, findWotsCtrF h l lf tree canonical = some ctr ∧
       let g := wotsDigestNode h l lf ctr tree canonical
@@ -1063,9 +1240,15 @@ def WotsDigestBinding (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (claim canonical : Node) : Prop :=
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
+  let ctrClaim := wotsCtr h l lf tree s claim
+  let claimAns := h (reqWotsDigest l.val lf ctrClaim tree claim)
   ∀ ctr, findWotsCtrF h l lf tree canonical = some ctr →
-    wotsDigestNode h l lf s.ctr.toNat tree claim = wotsDigestNode h l lf ctr tree canonical →
-    reqWotsDigest l.val lf s.ctr.toNat tree claim = reqWotsDigest l.val lf ctr tree canonical
+    let honestAns := h (reqWotsDigest l.val lf ctr tree canonical)
+    wotsAcceptAns l claimAns = true →
+    (claimAns.extractLsb' 0 64).toNat % htLimLo l =
+      (honestAns.extractLsb' 0 64).toNat % htLimLo l →
+    claimAns.extractLsb' 64 64 = honestAns.extractLsb' 64 64 →
+    reqWotsDigest l.val lf ctrClaim tree claim = reqWotsDigest l.val lf ctr tree canonical
 
 theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (claim canonical : Node) (within : t < HT_TOTAL_TREES)
@@ -1077,13 +1260,20 @@ theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLay
       v3SignHtLayerF h sk t l canonical = some (s, xmssRootF h sk l (htTreeAddr t l)) := by
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
-  let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
+  let ctrClaim := wotsCtr h l lf tree s claim
+  let claimAns := h (reqWotsDigest l.val lf ctrClaim tree claim)
+  let dig := wotsDigestNode h l lf ctrClaim tree claim
+  obtain ⟨_, hdiv, hctrClaim_lt, haccClaim⟩ :=
+    verifyHtLayer_wotsCtr h t l s claim (xmssRootF h sk l tree) ok
   obtain ⟨accept, auth, chains⟩ := wots_chain_fields h sk t l s claim within clear ok
   obtain ⟨c, hc⟩ := wots_pos_chain l dig accept
   obtain ⟨ctr, found, _⟩ := exposed c hc
+  let honestAns := h (reqWotsDigest l.val lf ctr tree canonical)
   let honest := wotsDigestNode h l lf ctr tree canonical
   have fo := findCtrAux_some _ _ _ _ found
-  have accepted : wotsAccept l honest.1 honest.2 = true := fo.2.2.1
+  have acceptedAns : wotsAcceptAns l honestAns = true := fo.2.2.1
+  have accepted : wotsAccept4Pair l honest.1 honest.2 = true :=
+    wotsAccept4Pair_of_wotsAcceptAns l _ acceptedAns
   have hle (j : Fin (htL l)) :
       extractDigit l honest.1 honest.2 j ≤ extractDigit l dig.1 dig.2 j := by
     by_cases hj : extractDigit l dig.1 dig.2 j < htW l - 1
@@ -1092,38 +1282,78 @@ theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLay
       subst ctr'
       exact h
     · exact (extractDigit_le_w_sub_one l honest.1 honest.2 j).trans (Nat.le_of_not_gt hj)
-  have hw : honest = dig := by
-    obtain ⟨lo, hi⟩ := wots_incomparable l accepted accept hle
-    exact Prod.ext lo hi
+  obtain ⟨hmod, hhi⟩ := wots_incomparable_mod l accepted accept hle
   have hctr : ctr < 2 ^ 24 := Nat.lt_of_lt_of_le fo.2.1 (by fin_cases l <;> decide : 0 + (htGm l + 1) ≤ 2 ^ 24)
-  have shr : 2 ^ htCtrBits l ≤ 2 ^ 24 := by fin_cases l <;> decide
-  have ⟨hc', hclaim⟩ := wots_digest_input (binding ctr found hw.symm)
-    (s.ctr.isLt.trans_le shr) hctr
+  have hctrClaim_24 : ctrClaim < 2 ^ 24 :=
+    lt_of_lt_of_le hctrClaim_lt (by fin_cases l <;> decide : 2 ^ htCtrBits l ≤ 2 ^ 24)
+  have hreqEq : reqWotsDigest l.val lf ctrClaim tree claim =
+      reqWotsDigest l.val lf ctr tree canonical :=
+    binding ctr found haccClaim hmod.symm hhi.symm
+  have ⟨hc', hclaim⟩ := wots_digest_input hreqEq hctrClaim_24 hctr
+  have hw : honest = dig := by
+    change loNode (h (reqWotsDigest l.val lf ctr tree canonical)) =
+      loNode (h (reqWotsDigest l.val lf ctrClaim tree claim))
+    rw [hreqEq]
   refine ⟨hclaim, ?_⟩
   unfold v3SignHtLayerF
   dsimp only [Bind.bind, Option.bind, Pure.pure]
   change (findWotsCtrF h l lf tree canonical >>= _) = _
   rw [found]
-  have hctrEq : BitVec.ofNat (htCtrBits l) ctr = s.ctr := by
-    rw [← hc']
+  have hctrEq : BitVec.ofNat (htCtrStoredBits l) (ctr / 8) = s.ctr := by
+    rw [← hc', hdiv]
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt s.ctr.isLt]
   change some ((⟨fun j => chainNode h sk l lf tree j (extractDigit l honest.1 honest.2 j),
-    xmssAuthF h sk l tree lf, BitVec.ofNat (htCtrBits l) ctr⟩ : HtLayerSig l),
+    xmssAuthF h sk l tree lf, BitVec.ofNat (htCtrStoredBits l) (ctr / 8)⟩ : HtLayerSig l),
     xmssRootF h sk l tree) = some (s, xmssRootF h sk l tree)
   have fields : (⟨fun j => chainNode h sk l lf tree j (extractDigit l honest.1 honest.2 j),
-      xmssAuthF h sk l tree lf, BitVec.ofNat (htCtrBits l) ctr⟩ : HtLayerSig l) = s := by
+      xmssAuthF h sk l tree lf, BitVec.ofNat (htCtrStoredBits l) (ctr / 8)⟩ : HtLayerSig l) = s := by
     have hwots : (fun j => chainNode h sk l lf tree j (extractDigit l honest.1 honest.2 j)) =
         s.wots := by
       rw [hw]
       exact funext fun j => (chains j).symm
-    cases s
-    congr
-    exact auth.symm
+    rw [hwots, ← auth, hctrEq]
   rw [fields]
 
+def ftsCtr (h : Hash) (msg : Message) (sig : Sig) : Nat :=
+  (findGroupCtr (fun c => hmsgAccept (h (reqHMsg c sig.rand msg))) sig.ctrFts.toNat).getD
+    (8 * sig.ctrFts.toNat)
+
 def decipher (h : Hash) (msg : Message) (sig : Sig) : HMsgDecoded :=
-  decodeHMsg (h (reqHMsg sig.ctrFts.toNat sig.rand msg))
+  decodeHMsg (h (reqHMsg (ftsCtr h msg sig) sig.rand msg))
+
+theorem verifyStruct_validTrits (h : Hash) (msg : Message) (pk : PublicKey) (s : Sig)
+    (accepted : v3VerifyStructF h msg pk s = true) :
+    s.validTrits = true := by
+  by_contra hn
+  have hfalse : s.validTrits = false := Bool.eq_false_of_not_eq_true hn
+  unfold v3VerifyStructF at accepted
+  rw [hfalse] at accepted
+  simp at accepted
+
+theorem verifyStruct_ftsCtr (h : Hash) (msg : Message) (pk : PublicKey) (s : Sig)
+    (accepted : v3VerifyStructF h msg pk s = true) :
+    findGroupCtr (fun c => hmsgAccept (h (reqHMsg c s.rand msg))) s.ctrFts.toNat =
+      some (ftsCtr h msg s) ∧
+    ftsCtr h msg s / 8 = s.ctrFts.toNat ∧
+    ftsCtr h msg s < 2 ^ 25 ∧
+    hmsgAccept (h (reqHMsg (ftsCtr h msg s) s.rand msg)) = true := by
+  have hv := verifyStruct_validTrits h msg pk s accepted
+  unfold v3VerifyStructF at accepted
+  rw [hv] at accepted
+  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at accepted
+  by_cases hnone :
+      findGroupCtr (fun c => hmsgAccept (h (reqHMsg c s.rand msg))) s.ctrFts.toNat = none
+  · rw [hnone] at accepted; simp at accepted
+  · obtain ⟨c, hfc⟩ := Option.ne_none_iff_exists'.mp hnone
+    have hctr : ftsCtr h msg s = c := by simp [ftsCtr, hfc]
+    obtain ⟨_, hc_lt, hdiv, hacc, _⟩ := findGroupCtr_some _ s.ctrFts.toNat c hfc
+    have hs_lt : s.ctrFts.toNat < 2 ^ BGS_CTR_STORED_BITS := s.ctrFts.isLt
+    have hc_25 : c < 2 ^ 25 := by
+      unfold BGS_CTR_STORED_BITS at hs_lt
+      omega
+    rw [hctr]
+    exact ⟨hfc, hdiv, hc_25, hacc⟩
 
 def htRoot (h : Hash) (sk : Node) (d : HMsgDecoded) (l : Fin 4) : Node :=
   xmssRootF h sk l (htTreeAddr d.treeIdx.val l)
@@ -1142,23 +1372,17 @@ def VerifyPath (h : Hash) (sk : SecretKey) (d : HMsgDecoded) (s : Sig) (r0 r1 r2
 
 theorem verification_path (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accepted : v3VerifyStructF h msg (v3KeygenF h sk) s = true) :
-    hmsgAccept (h (reqHMsg s.ctrFts.toNat s.rand msg)) = true ∧
+    hmsgAccept (h (reqHMsg (ftsCtr h msg s) s.rand msg)) = true ∧
       ∃ r0 r1 r2, VerifyPath h sk (decipher h msg s) s r0 r1 r2 := by
-  let ans := h (reqHMsg s.ctrFts.toNat s.rand msg)
+  have hv := verifyStruct_validTrits h msg (v3KeygenF h sk) s accepted
+  obtain ⟨hgrp, _, _, ha⟩ := verifyStruct_ftsCtr h msg (v3KeygenF h sk) s accepted
+  refine ⟨ha, ?_⟩
   let d := decipher h msg s
   let rb := bgsVerifyF h d s.uPath s.bgs6 s.bgs7
-  have ha : hmsgAccept ans = true := by
-    by_contra hn
-    have hn' : hmsgAccept ans = false := Bool.eq_false_of_not_eq_true hn
-    unfold v3VerifyStructF at accepted
-    change (if !hmsgAccept ans then false else _) = true at accepted
-    rw [hn'] at accepted
-    cases accepted
-  refine ⟨ha, ?_⟩
   unfold v3VerifyStructF at accepted
-  change (if !hmsgAccept ans then false else _) = true at accepted
-  rw [ha] at accepted
+  rw [hv] at accepted
   simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at accepted
+  rw [hgrp] at accepted
   change (match v3VerifyHtLayerF h d.treeIdx.val 0 (s.ht 0) rb with
     | none => false
     | some a =>
@@ -1255,13 +1479,15 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
 theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
     (audit : VerificationAudit h sk msg s)
-    (rand : s.rand = loNode (h (reqPrfMsg (skPrfOf sk) msg)))
-    (counter : findFtsCtrF h s.rand msg = some s.ctrFts.toNat) :
+    (rand : s.rand = saltNode (h (reqPrfMsg (skPrfOf sk) msg)))
+    (counter : findFtsCtrF h s.rand msg = some (ftsCtr h msg s)) :
     v3SignStructF h sk msg = some s := by
   let d := decipher h msg s
   let ss := skSeedOf sk
   let root := htRoot h ss d
   let input := htInput h ss d
+  have hv := verifyStruct_validTrits h msg (v3KeygenF h sk) s accept
+  obtain ⟨_, hdiv, _, _⟩ := verifyStruct_ftsCtr h msg (v3KeygenF h sk) s accept
   obtain ⟨u, rounds6, round7, layers⟩ := accepted_fields h sk msg s accept audit
   unfold v3SignStructF
   dsimp only [Bind.bind, Option.bind, Pure.pure]
@@ -1281,7 +1507,8 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
                 | ⟨1, _⟩ => l1
                 | ⟨2, _⟩ => l2
                 | ⟨3, _⟩ => l3
-              ctrFts := BitVec.ofNat 25 s.ctrFts.toNat } : Sig)) = some s
+              ctrFts := BitVec.ofNat BGS_CTR_STORED_BITS (ftsCtr h msg s / 8)
+              validTrits := true } : Sig)) = some s
   have l0 := layers 0
   have l1 := layers 1
   have l2 := layers 2
@@ -1298,7 +1525,8 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
   simp only
   rw [l3]
   simp only
-  have hctr : BitVec.ofNat 25 s.ctrFts.toNat = s.ctrFts := by
+  have hctr : BitVec.ofNat BGS_CTR_STORED_BITS (ftsCtr h msg s / 8) = s.ctrFts := by
+    rw [hdiv]
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt s.ctrFts.isLt]
   have htEq : (fun l : Fin 4 => match l with
@@ -1308,8 +1536,8 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
     | ⟨3, _⟩ => s.ht 3) = s.ht := by
     funext l
     fin_cases l <;> rfl
-  change some (⟨s.rand, _, _, _, _, _⟩ : Sig) = some s
-  rw [← u, ← rounds6, ← round7, htEq, hctr]
+  change some (⟨s.rand, _, _, _, _, _, true⟩ : Sig) = some s
+  rw [← u, ← rounds6, ← round7, htEq, hctr, ← hv]
 
 /-- The guard is used as the first chain input, or as the leaf input at its terminal step. -/
 def GuardUse (tree : BitVec 64) (ri ow lf step : Nat) (x : Node129) (q : Query) : Prop :=
@@ -1466,17 +1694,20 @@ theorem bgs_round_edge_use5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : N
 
 theorem wots_chain_use (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (claim : Node) (c : Fin (htL l))
-    (short : let dig := wotsDigestNode h l (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim
+    (short :
+      let lf := htLeafIdx t l
+      let tree := htTreeAddr t l
+      let dig := wotsDigestNode h l lf (wotsCtr h l lf tree s claim) tree claim
       extractDigit l dig.1 dig.2 c < htW l - 1) :
     let lf := htLeafIdx t l
     let tree := htTreeAddr t l
-    let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
+    let dig := wotsDigestNode h l lf (wotsCtr h l lf tree s claim) tree claim
     let step := extractDigit l dig.1 dig.2 c
     ∃ p ∈ htLayerChecks h sk t l s claim,
       p.1 = reqWotsStep l.val lf c.val step tree (s.wots c) := by
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
-  let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
+  let dig := wotsDigestNode h l lf (wotsCtr h l lf tree s claim) tree claim
   let step := extractDigit l dig.1 dig.2 c
   let req := chainRequest (w0WotsStep l.val lf c.val) tree
   let canon := chainNode h sk l lf tree c step

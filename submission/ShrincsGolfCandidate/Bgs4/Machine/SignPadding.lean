@@ -62,7 +62,7 @@ theorem encoded (s : MachineState) (p : ParsedSig) (hp : Encodable p)
       omega
 
 set_option maxRecDepth 16000
-shrincs_block finalWrites := pathRun {noAlias:=true} signImage 0x2114 6 0x13d0 SymState.init
+shrincs_block finalWrites := pathRun {noAlias:=true} signImage 0x2104 6 0x13d0 SymState.init
 
 theorem finish (s : MachineState) (pc : s.pc = 0x13d0) :
     ∃ t, Steps signImage s 5 5 t ∧ fetch signImage t = some (.base .ECALL) ∧
@@ -73,8 +73,8 @@ theorem finish (s : MachineState) (pc : s.pc = 0x13d0) :
   have hs := (pathRun_sound _ _ _ s _ _ _ _ finalWrites valid).1
   rw [←pc,SymState.init_toState] at hs
   let t := finalWrites.res.toState s
-  have ht : t.pc = 0x2114#64 := rfl
-  have code : CodeAt signImage 0x2114#64 [0x73#32] :=
+  have ht : t.pc = 0x2104#64 := rfl
+  have code : CodeAt signImage 0x2104#64 [0x73#32] :=
     CodeAt.of_take (by decide) (by decide) (by decide) rfl
   refine ⟨t,?_,?_,rfl,rfl,?_⟩
   · exact hs

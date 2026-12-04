@@ -182,7 +182,7 @@ theorem codeAt_signWct : CodeAt signImage SG_PC_sign_wct_new signWctCode :=
 
 /-- The 4 RV64IM instructions of the HT `build_tree` dispatcher `ht_bt_l` (`0x1b78..0x1b88`). -/
 def htBtLCode : List (BitVec 32) := [
-  0x00200293#32, 0xa854f2e3#32, 0x00188893#32, 0x0480006f#32
+  0x00200293#32, 0xa854f2e3#32, 0x00188893#32, 0x0040006f#32
 ]
 
 set_option maxRecDepth 8000 in

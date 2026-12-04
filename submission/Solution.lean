@@ -18,7 +18,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 7508 := by
+    (submission.image .verify).byteSize = 7440 := by
   unfold submission
   exact ShrincsGolfCandidate.Wct5.Machine.Images.algorithm_bytes
 

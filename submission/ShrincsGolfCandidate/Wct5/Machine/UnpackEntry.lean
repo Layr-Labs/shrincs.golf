@@ -9,7 +9,7 @@ open ShrincsGolfCandidate.Wct5.Machine.Helpers
 open ShrincsGolfCandidate.Wct5.Machine.Unpack
 
 def post (s : MachineState) : MachineState :=
-  (unpacked (s.setPC 0x177c#64) 0x177c#64).setPC 0x1004#64
+  (unpacked (s.setPC 0x173c#64) 0x173c#64).setPC 0x1004#64
 
 theorem pc (s : MachineState) : (post s).pc = 0x1004#64 := rfl
 
@@ -28,14 +28,14 @@ private theorem jump {img : Image} {a t : Word} {w : BitVec 32} {off : BitVec 21
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, hp, ht]
   exact Steps.step hf hs (Steps.refl _)
 
-theorem run {img : Image} (hs : CodeAt img 0x1000#64 [0x77c0006f#32])
-    (hc : CodeAt img 0x177c#64 unpackCode) (he : CodeAt img 0x185c#64 [0xfa8ff06f#32])
+theorem run {img : Image} (hs : CodeAt img 0x1000#64 [0x73c0006f#32])
+    (hc : CodeAt img 0x173c#64 unpackCode) (he : CodeAt img 0x181c#64 [0xfe8ff06f#32])
     (s : MachineState) (hp : s.pc = 0x1000#64) :
     Steps img s 58 88 (post s) := by
-  have h1 := jump hs (off := 1916#21) rfl (t := 0x177c#64) (by decide) s hp
-  have h2 := steps hc (s.setPC 0x177c#64) rfl
-  have h3 := jump he (off := 2095016#21) rfl (t := 0x1004#64) (by decide)
-    (unpacked (s.setPC 0x177c#64) 0x177c#64) ((pc_eq _ _).trans (by decide))
+  have h1 := jump hs (off := 1852#21) rfl (t := 0x173c#64) (by decide) s hp
+  have h2 := steps hc (s.setPC 0x173c#64) rfl
+  have h3 := jump he (off := 2095080#21) rfl (t := 0x1004#64) (by decide)
+    (unpacked (s.setPC 0x173c#64) 0x173c#64) ((pc_eq _ _).trans (by decide))
   exact Steps.of_eq ((h1.trans h2).trans h3) rfl rfl
 
 theorem mem (s : MachineState) (u : Word) : (post s).getMem u =

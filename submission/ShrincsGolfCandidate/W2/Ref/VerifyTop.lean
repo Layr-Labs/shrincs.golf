@@ -61,7 +61,7 @@ private theorem fetch_stage_at {baseIdx off : Nat} {stage : List (BitVec 32)} {w
 private theorem codeAt_entry : CodeAt verifyImage (pcOf 0) [j (fwd21 0 OFF_VERIFY_MAIN)] := by
   have h : CodeAt verifyImage 0x1000#64 ([j (fwd21 0 OFF_VERIFY_MAIN)] ++ (verifyHelpers ++ verifyMain)) := by
     refine ⟨by decide, by decide, ?_, ?_⟩
-    · have : ([j (fwd21 0 OFF_VERIFY_MAIN)] ++ (verifyHelpers ++ verifyMain)).length = 406 := by
+    · have : ([j (fwd21 0 OFF_VERIFY_MAIN)] ++ (verifyHelpers ++ verifyMain)).length = 405 := by
         simp only [List.length_append, List.length_singleton, verifyHelpers_length, verifyMain_length]
       rw [this]; decide
     · change ([j (fwd21 0 OFF_VERIFY_MAIN)] ++ (verifyHelpers ++ verifyMain)) <+: verifyCode.drop 0
@@ -377,7 +377,7 @@ theorem bytesAt_sig_htLayers {s : MachineState} {p : ParsedSig}
         BitVec.ofNat 64 (ADDR_SIGNATURE + OFF_HT_L4) := by decide
     rwa [ha, hextr] at h
 
-/-! ### 3. Stage 4 (`stagePkCheck`, `idx 398..405`, `≤ 10` cycles) -/
+/-! ### 3. Stage 4 (`stagePkCheck`, `idx 398..404`, `≤ 10` cycles) -/
 
 theorem exec_stagePkCheck {fuel : Nat} {s : MachineState} {candPk pk : PublicKey}
     (hfuel : 10 ≤ fuel)
@@ -402,10 +402,9 @@ theorem exec_stagePkCheck {fuel : Nat} {s : MachineState} {candPk pk : PublicKey
   have hpc3 : pcOf (IDX_PK + 3) + 4#64 = pcOf (IDX_PK + 4) := by decide
   have hpc4 : pcOf (IDX_PK + 4) + 4#64 = pcOf (IDX_PK + 5) := by decide
   have hpc5 : pcOf (IDX_PK + 5) + 4#64 = pcOf (IDX_PK + 6) := by decide
-  have hpc_b1 : pcOf (IDX_PK + 2) + signExtend13 20#13 = pcOf (IDX_PK + 7) := by decide
-  have hpc_b2 : pcOf (IDX_PK + 5) + signExtend13 8#13 = pcOf (IDX_PK + 7) := by decide
+  have hpc_b1 : pcOf (IDX_PK + 2) + signExtend13 (back13 400 OFF_HALT_FAIL) = pcOf OFF_HALT_FAIL := by decide
+  have hpc_b2 : pcOf (IDX_PK + 5) + signExtend13 (back13 403 OFF_HALT_FAIL) = pcOf OFF_HALT_FAIL := by decide
   have hpc_ok : pcOf (IDX_PK + 6) + signExtend21 (back21 404 OFF_HALT_OK) = pcOf OFF_HALT_OK := by decide
-  have hpc_fail : pcOf (IDX_PK + 7) + signExtend21 (back21 405 OFF_HALT_FAIL) = pcOf OFF_HALT_FAIL := by decide
   -- insns 0..1: ld t0 gp 0x1A0; ld t1 zero 0x40
   let s1 := (s.setReg t0 cw0).setPC (pcOf (IDX_PK + 1))
   have st0 : Steps verifyImage s 1 1 s1 :=
@@ -431,7 +430,7 @@ theorem exec_stagePkCheck {fuel : Nat} {s : MachineState} {candPk pk : PublicKey
         have hadd : 64 + (i - 64) = i := by omega
         simpa [cw1, pw1, hlt, hadd] using hb
   by_cases h0 : cw0 = pw0
-  · -- insn 2: bne t0 t1 20 (not taken)
+  · -- insn 2: bne t0 t1 (not taken)
     let s3 := ((s.setReg t0 cw0).setReg t1 pw0).setPC (pcOf (IDX_PK + 3))
     have st2 : Steps verifyImage s2 1 1 s3 :=
       (step_bne_not_taken (fetch_stage_at hcode (off := 2) (by rfl) (decode_bne _ _ _ (by decide)) rfl)
@@ -474,37 +473,29 @@ theorem exec_stagePkCheck {fuel : Nat} {s : MachineState} {candPk pk : PublicKey
       exact (ExecMatches.of_steps (by omega : 7 ≤ fuel) hsteps
         (ExecMatches.of_haltOk (by omega) codeAt_verify_haltOk rfl)).mono_cycles (by omega)
     · have hbad : (candPk == pk) = false := Bool.eq_false_iff.mpr (fun ht => h1 (heq_iff.mp ht).2)
-      let s7 := ((p3.setReg t0 cw1).setReg t1 pw1).setPC (pcOf (IDX_PK + 7))
-      have st5 : Steps verifyImage s5 1 1 s7 :=
+      let sFail := ((p3.setReg t0 cw1).setReg t1 pw1).setPC (pcOf OFF_HALT_FAIL)
+      have st5 : Steps verifyImage s5 1 1 sFail :=
         (step_bne_taken (fetch_stage_at hcode (off := 5) (by rfl) (decode_bne _ _ _ (by decide)) rfl)
           (by simp only [s5, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide),
                 getReg_setReg_eq (by decide), getReg_setReg_eq (by decide)]; exact h1)).of_state_eq
-          (by simp only [s5, s7, pc_setPC', setPC_setPC, hpc_b2])
-      let sFail := ((p3.setReg t0 cw1).setReg t1 pw1).setPC (pcOf OFF_HALT_FAIL)
-      have st7 : Steps verifyImage s7 1 1 sFail :=
-        (step_jal (fetch_stage_at hcode (off := 7) (by rfl) (decode_jal _ _ (by decide)) rfl)).of_state_eq
-          (by simp only [s7, sFail, setReg_zero, pc_setPC', setPC_setPC, hpc_fail])
-      have hsteps : Steps verifyImage s 7 7 sFail :=
-        Steps.of_eq (Steps.trans st0 (Steps.trans st1 (Steps.trans st2 (Steps.trans st3 (Steps.trans st4 (Steps.trans st5 st7))))))
+          (by simp only [s5, sFail, pc_setPC', setPC_setPC, hpc_b2])
+      have hsteps : Steps verifyImage s 6 6 sFail :=
+        Steps.of_eq (Steps.trans st0 (Steps.trans st1 (Steps.trans st2 (Steps.trans st3 (Steps.trans st4 st5)))))
           (by omega) (by omega)
       rw [hbad]; simp only [Bool.false_eq_true, ite_false]
-      exact (ExecMatches.of_steps (by omega : 7 ≤ fuel) hsteps
+      exact (ExecMatches.of_steps (by omega : 6 ≤ fuel) hsteps
         (ExecMatches.of_haltFail (by omega) codeAt_verify_haltFail rfl)).mono_cycles (by omega)
   · have hbad : (candPk == pk) = false := Bool.eq_false_iff.mpr (fun ht => h0 (heq_iff.mp ht).1)
-    let s7 := ((s.setReg t0 cw0).setReg t1 pw0).setPC (pcOf (IDX_PK + 7))
-    have st2 : Steps verifyImage s2 1 1 s7 :=
+    let sFail := ((s.setReg t0 cw0).setReg t1 pw0).setPC (pcOf OFF_HALT_FAIL)
+    have st2 : Steps verifyImage s2 1 1 sFail :=
       (step_bne_taken (fetch_stage_at hcode (off := 2) (by rfl) (decode_bne _ _ _ (by decide)) rfl)
         (by simp only [s2, getReg_setPC]; rw [getReg_setReg_ne _ _ _ _ (by decide),
               getReg_setReg_eq (by decide), getReg_setReg_eq (by decide)]; exact h0)).of_state_eq
-        (by simp only [s2, s7, pc_setPC', setPC_setPC, hpc_b1])
-    let sFail := ((s.setReg t0 cw0).setReg t1 pw0).setPC (pcOf OFF_HALT_FAIL)
-    have st7 : Steps verifyImage s7 1 1 sFail :=
-      (step_jal (fetch_stage_at hcode (off := 7) (by rfl) (decode_jal _ _ (by decide)) rfl)).of_state_eq
-        (by simp only [s7, sFail, setReg_zero, pc_setPC', setPC_setPC, hpc_fail])
-    have hsteps : Steps verifyImage s 4 4 sFail :=
-      Steps.of_eq (Steps.trans st0 (Steps.trans st1 (Steps.trans st2 st7))) (by omega) (by omega)
+        (by simp only [s2, sFail, pc_setPC', setPC_setPC, hpc_b1])
+    have hsteps : Steps verifyImage s 3 3 sFail :=
+      Steps.of_eq (Steps.trans st0 (Steps.trans st1 st2)) (by omega) (by omega)
     rw [hbad]; simp only [Bool.false_eq_true, ite_false]
-    exact (ExecMatches.of_steps (by omega : 4 ≤ fuel) hsteps
+    exact (ExecMatches.of_steps (by omega : 3 ≤ fuel) hsteps
       (ExecMatches.of_haltFail (by omega) codeAt_verify_haltFail rfl)).mono_cycles (by omega)
 
 

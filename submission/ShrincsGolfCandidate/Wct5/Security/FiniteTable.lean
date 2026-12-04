@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Wct5.Scheme
+import ShrincsGolfCandidate.Wct5.Machine.Images
 import VCVio.OracleComp.QueryTracking.QueryBound
 
 /-!
@@ -26,6 +27,7 @@ namespace ShrincsGolfCandidate.Wct5.Security.FiniteTable
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.Wct5
 open ShrincsGolfCandidate.Wct5.Scheme
+open ShrincsGolfCandidate.Wct5.Machine.Images
 open scoped ENNReal
 
 set_option backward.isDefEq.respectTransparency false
@@ -789,5 +791,17 @@ theorem security_of_ideal {sub : Submission} {ideal : Programs sub.sizes}
     exact hout h p input
   · rw [machinePrograms, calls_map]
     exact hcalls h p input
+
+/-- Main WCT5-H41 security transfer theorem from `idealProgram` to the compiled RV64IM
+`submission`. -/
+theorem submission_security_of_ideal
+    (hsec : IdealSecure (sizes := wct5Sizes) idealProgram)
+    (hout : ∀ (h : Hash) (p : Program) (input : Input submission.sizes p),
+      (evalWithAnswerFn h (submission.run p input)).output =
+        evalWithAnswerFn h (idealProgram p input))
+    (hcalls : ∀ (h : Hash) (p : Program) (input : Input submission.sizes p),
+      calls h (idealProgram p input) ≤ calls h (submission.run p input)) :
+    submission.Security :=
+  security_of_ideal (sub := submission) (ideal := idealProgram) hsec hout hcalls
 
 end ShrincsGolfCandidate.Wct5.Security.FiniteTable

@@ -63,7 +63,7 @@ theorem totalHt_spec (h : Hash) (sig : Sig) (treeIdx : Nat) (root : Node) (pk : 
           | some r2 => acceptRoot (layer 3 r2) pk) ∧
     (ht.2 = match layer 0 root with
       | none => 1
-      | some r0 => (recoveredOffset h treeIdx 0 (sig.ht 0) root + 476) + match layer 1 r0 with
+      | some r0 => (recoveredOffset h treeIdx 0 (sig.ht 0) root + 474) + match layer 1 r0 with
         | none => 1
         | some r1 => (recoveredOffset h treeIdx 1 (sig.ht 1) r0 + 428) + match layer 2 r1 with
           | none => 1
@@ -71,7 +71,7 @@ theorem totalHt_spec (h : Hash) (sig : Sig) (treeIdx : Nat) (root : Node) (pk : 
             | none => 1
             | some _ => recoveredOffset h treeIdx 3 (sig.ht 3) r2 + (if htLeafIdx treeIdx (3 : Fin 4) < 256 then 415 else 414)) := by
   intro ht layer
-  have l0 : successfulCalls 0 treeIdx = 476 := rfl
+  have l0 : successfulCalls 0 treeIdx = 474 := rfl
   have l1 : successfulCalls 1 treeIdx = 428 := rfl
   have l2 : successfulCalls 2 treeIdx = 553 := rfl
   have l3 : successfulCalls 3 treeIdx = if htLeafIdx treeIdx (3 : Fin 4) < 256 then 415 else 414 := by

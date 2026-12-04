@@ -70,7 +70,7 @@ theorem layer_rec_run (h : Hash) (i0 : Nat) {s : MachineState} {l : Fin 4} {tree
     (sigAuth : ∀ j : Fin (htH l), nodeAt s (BitVec.ofNat 64 (authBase l + 16 * j.val)) = sig.auth j) :
     let out := layerRecOn h i0 treeIdx l sig cur
     ∃ k c t, k ≤ 27000 ∧ c ≤ 110000 ∧ Trace image (fun _ => h) i0 s k c out.comps out.calls t ∧
-      (match out.node with | none => t.pc = 0x1afc | some root => NextLayer t l treeIdx root) ∧ HtFrame s t := by
+      (match out.node with | none => t.pc = 0x1f60 | some root => NextLayer t l treeIdx root) ∧ HtFrame s t := by
   intro out
   obtain ⟨kb, cb, checked, kbmax, cbmax, firstPart, done⟩ := VerifyLayerRetry.search h i0 l treeIdx sig cur s head ht bound
   cases found : layerRecCtr h treeIdx l sig cur with
@@ -176,11 +176,11 @@ theorem layer_rec_run (h : Hash) (i0 : Nat) {s : MachineState} {l : Fin 4} {tree
       obtain ⟨finish, fpc, src, dst, layerReg, treeReg, nd', same⟩ := xmss_finish xmssHead
       let m := xmssExit.res.toState (xmssBranch.res.toState rootState)
       let t := commitLayer.res.toState m
-      have save : Steps image m 4 4 t := path_steps commitLayer trivial (pin_entry (init_entry m fpc) (show m.getReg .x3 = 0x2200 from dst))
+      have save : Steps image m 6 6 t := path_steps commitLayer trivial (init_entry m fpc)
       have doneFrame : HtFrame s t := mem.trans (fun a ha =>
         (result_frame_outside_constants commitLayer.res m 0x2240 0x2250 a (by omega) (by decide)).trans (same a))
       refine ⟨_, _, t, ?_, ?_, (path.trans (.ofSteps (finish.trans save))).costs rfl rfl ?_ ?_,
-        ⟨rfl, src, rfl, ?_, treeReg, nd'⟩, doneFrame⟩
+        ⟨rfl, src, dst, ?_, treeReg, nd'⟩, doneFrame⟩
       · omega
       · omega
       · dsimp only; omega

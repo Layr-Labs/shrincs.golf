@@ -11,12 +11,24 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-/-- Every write to `a1` stores an admissible HASH length (0, 64 or 384 bytes), so every
-HASH request has at most six blocks. The check does not depend on the program counter, so
-it also covers the shared HASH tail that is entered with `jal` and left with `jalr`. -/
-private def lenOk (w : Word) : Bool := w == 0 || w == 64 || w == 384
+/-- At each hash call the byte count was set two instructions before the call.
+The two halt calls instead require the service register to have been set to 1.
+The predecessor entries carry each value through the intervening instruction. -/
+private def requirement (pc : Word) : Option (Reg × Word) :=
+  if pc == 0x112c || pc == 0x1130 || pc == 0x1568 || pc == 0x156c ||
+      pc == 0x15f4 || pc == 0x15f8 || pc == 0x16e4 || pc == 0x16e8 ||
+      pc == 0x1804 || pc == 0x1808 || pc == 0x18cc || pc == 0x18d0 ||
+      pc == 0x197c || pc == 0x1980 || pc == 0x1c10 || pc == 0x1c14 ||
+      pc == 0x1d4c || pc == 0x1d50 || pc == 0x1ef0 || pc == 0x1ef4 then some (.x11, 64)
+  else if pc == 0x1e3c || pc == 0x1e40 then some (.x11, 384)
+  else if pc == 0x1f58 || pc == 0x1f5c || pc == 0x1f64 || pc == 0x1f68 then some (.x5, 1)
+  else none
 
-private def Invariant (s : MachineState) : Prop := lenOk (s.getReg .x11) = true
+private def Holds (s : MachineState) : Option (Reg × Word) → Prop
+  | none => True
+  | some (r, value) => s.getReg r = value
+
+private def Invariant (s : MachineState) : Prop := Holds s (requirement s.pc)
 
 private def knownSrc (pc : Word) : Src → Option Word
   | .imm v => some v
@@ -33,6 +45,13 @@ private theorem knownSrc_sound {s : MachineState} {op : Src} {v : Word}
     cases r <;> simp only [knownSrc, reduceCtorEq, Option.some.injEq] at h
     exact h
 
+private def writeCheck (before after : Option (Reg × Word)) (rd : Reg)
+    (value : Option Word) : Bool :=
+  match after with
+  | none => true
+  | some (r, w) =>
+    if rd = r ∧ r ≠ .x0 then value == some w else decide (before = after)
+
 private theorem getReg_write (s : MachineState) (rd r : Reg) (v : Word)
     (h : ¬ (rd = r ∧ r ≠ .x0)) :
     (s.setReg rd v).getReg r = s.getReg r := by
@@ -43,37 +62,34 @@ private theorem getReg_write (s : MachineState) (rd r : Reg) (v : Word)
     rw [setReg_of_ne s v z]
     cases r <;> simp_all [MachineState.getReg]
 
-private def writeOk (rd : Reg) (value : Option Word) : Bool :=
-  if rd = .x11 then value.elim false lenOk else true
+private theorem writeCheck_sound {s : MachineState} {before after : Option (Reg × Word)}
+    {rd : Reg} {v : Word} {w : Option Word}
+    (initial : Holds s before) (known : ∀ a, w = some a → v = a)
+    (cert : writeCheck before after rd w = true) :
+    Holds (s.setReg rd v) after := by
+  rcases after with _ | ⟨r, expect⟩
+  · trivial
+  · unfold writeCheck at cert
+    by_cases h : rd = r ∧ r ≠ .x0
+    · have eq : w = some expect := by simpa [h] using cert
+      change (s.setReg rd v).getReg r = expect
+      rw [h.1, known _ eq, setReg_of_ne s expect h.2]
+      cases r <;> simp_all [MachineState.getReg]
+    · have eq : before = some (r, expect) := by simpa [h] using cert
+      rw [eq] at initial
+      change (s.setReg rd v).getReg r = expect
+      rw [getReg_write _ _ _ _ h]
+      exact initial
 
-private theorem setReg_x11 (s : MachineState) (v : Word) : (s.setReg .x11 v).getReg .x11 = v := by
-  rw [setReg_of_ne s v (by decide)]
-  simp [MachineState.getReg]
+private theorem holds_pc (s : MachineState) (pc : Word) (req : Option (Reg × Word)) :
+    Holds (s.setPC pc) req ↔ Holds s req := by
+  rcases req with _ | ⟨r, w⟩ <;> rfl
 
-private theorem writeOk_sound {s : MachineState} {rd : Reg} {v : Word} {w : Option Word}
-    (initial : Invariant s) (known : ∀ a, w = some a → v = a)
-    (cert : writeOk rd w = true) : Invariant (s.setReg rd v) := by
-  unfold writeOk at cert
-  by_cases h : rd = .x11
-  · subst h
-    rw [if_pos rfl] at cert
-    cases hw : w with
-    | none => rw [hw] at cert; cases cert
-    | some a =>
-      rw [hw] at cert
-      unfold Invariant
-      rw [setReg_x11, known a hw]
-      exact cert
-  · unfold Invariant
-    rw [getReg_write _ _ _ _ (fun hh => h hh.1)]
-    exact initial
-
-private theorem inv_pc (s : MachineState) (pc : Word) : Invariant (s.setPC pc) ↔ Invariant s :=
-  Iff.rfl
-
-private theorem inv_store (s : MachineState) (k : StoreKind) (addr val : Word) :
-    Invariant (k.write s addr val) ↔ Invariant s := by
-  cases k <;> exact Iff.rfl
+private theorem holds_store (s : MachineState) (k : StoreKind) (addr val : Word)
+    (req : Option (Reg × Word)) : Holds (k.write s addr val) req ↔ Holds s req := by
+  rcases req with _ | ⟨r, w⟩
+  · rfl
+  · cases k <;> rfl
 
 private def aluValue (pc : Word) (op : BinOp) (a b : Src) : Option Word := do
   let x ← knownSrc pc a
@@ -88,13 +104,24 @@ private theorem aluValue_sound {s : MachineState} {op : BinOp} {a b : Src} {v : 
   rwa [knownSrc_sound ha, knownSrc_sound hb]
 
 private def microCheck (pc : Word) (m : Micro) : Bool :=
+  let here := requirement pc
+  let next := requirement (pc + 4)
   match m with
-  | .alu r op a b => writeOk r (aluValue pc op a b)
-  | .load _ r _ _ => writeOk r none
-  | .store .. => true
-  | .branch .. => true
-  | .jal r _ => writeOk r (some (pc + 4))
-  | .jalr r _ _ => writeOk r (some (pc + 4))
+  | .alu r op a b => writeCheck here next r (aluValue pc op a b)
+  | .load _ r _ _ => writeCheck here next r none
+  | .store .. => decide (here = next ∨ next = none)
+  | .branch _ _ _ off =>
+    let jump := requirement (pc + off)
+    decide ((here = next ∨ next = none) ∧ (here = jump ∨ jump = none))
+  | .jal r off => writeCheck here (requirement (pc + off)) r (some (pc + 4))
+  | .jalr .. => false
+
+private theorem holds_forward {s : MachineState} {here next : Option (Reg × Word)}
+    (initial : Holds s here) (h : here = next ∨ next = none) : Holds s next := by
+  rcases h with h | h
+  · rwa [← h]
+  · rw [h]
+    trivial
 
 private theorem microCheck_sound {s t : MachineState} {m : Micro}
     (initial : Invariant s) (cert : microCheck s.pc m = true)
@@ -103,41 +130,50 @@ private theorem microCheck_sound {s t : MachineState} {m : Micro}
   | alu rd op a b =>
     simp only [Micro.exec, Option.some.injEq] at step
     subst t
-    apply (inv_pc _ _).mpr
-    exact writeOk_sound initial (fun _ => aluValue_sound) cert
+    apply (holds_pc _ _ _).mpr
+    exact writeCheck_sound initial (fun _ => aluValue_sound) cert
   | load k rd rs off =>
     simp only [Micro.exec] at step
     split at step
     · simp only [Option.some.injEq] at step
       subst t
-      apply (inv_pc _ _).mpr
-      exact writeOk_sound initial (by simp) cert
+      apply (holds_pc _ _ _).mpr
+      exact writeCheck_sound initial (by simp) cert
     · cases step
   | store k r v off =>
     simp only [Micro.exec] at step
     split at step
     · simp only [Option.some.injEq] at step
       subst t
-      apply (inv_pc _ _).mpr
-      exact (inv_store _ _ _ _).mpr initial
+      apply (holds_pc _ _ _).mpr
+      apply (holds_store _ _ _ _ _).mpr
+      exact holds_forward initial (of_decide_eq_true cert)
     · cases step
   | branch op a b off =>
     simp only [Micro.exec, Option.some.injEq] at step
     subst t
-    exact (inv_pc _ _).mpr initial
+    have hc : (requirement s.pc = requirement (s.pc + 4) ∨ requirement (s.pc + 4) = none) ∧
+        (requirement s.pc = requirement (s.pc + off) ∨ requirement (s.pc + off) = none) :=
+      of_decide_eq_true cert
+    unfold Invariant
+    rw [show (s.setPC _).pc = _ from rfl, holds_pc]
+    split
+    · exact holds_forward initial hc.2
+    · exact holds_forward initial hc.1
   | jal rd off =>
     simp only [Micro.exec, Option.some.injEq] at step
     subst t
-    apply (inv_pc _ _).mpr
-    exact writeOk_sound initial (fun _ => Option.some.inj) cert
-  | jalr rd rs off =>
-    simp only [Micro.exec, Option.some.injEq] at step
-    subst t
-    apply (inv_pc _ _).mpr
-    exact writeOk_sound initial (fun _ => Option.some.inj) cert
+    apply (holds_pc _ _ _).mpr
+    exact writeCheck_sound initial (fun _ => Option.some.inj) cert
+  | jalr => cases cert
+
+private def ecallCheck (pc : Word) : Bool :=
+  decide (requirement pc = some (.x5, 1) ∨
+    ((requirement pc = some (.x11, 64) ∨ requirement pc = some (.x11, 384)) ∧
+      requirement (pc + 4) = none))
 
 private def instructionCheck (pc : Word) (inst : Instruction) : Bool :=
-  if isEcall inst then true
+  if isEcall inst then ecallCheck pc
   else (classify inst).elim false (microCheck pc)
 
 private def checkCode (pc : Word) : List (BitVec 32) → Bool
@@ -209,16 +245,32 @@ private theorem ordinary_preserves {s t : MachineState} {inst : Instruction}
       exact microCheck_sound before check ((classify_sound hm s).symm ▸ step)
 
 private theorem ecall_bounded {s : MachineState} (invariant : Invariant s)
-    (_hf : fetch image s = some (.base .ECALL)) (_service : s.getReg .x5 = 0) :
+    (hf : fetch image s = some (.base .ECALL)) (service : s.getReg .x5 = 0) :
     (hashInput s).1 < 6 ∧ ∀ answer, Invariant (writeHash s answer) := by
-  refine ⟨?_, fun answer => ?_⟩
-  · change (s.getReg .x11).toNat / 64 - 1 < 6
-    unfold Invariant lenOk at invariant
-    simp only [Bool.or_eq_true, beq_iff_eq] at invariant
-    rcases invariant with (h | h) | h <;> rw [h] <;> decide
-  · unfold Invariant
-    rw [writeHash_reg]
-    exact invariant
+  have e : ecallCheck s.pc = true := fetchCheck hf
+  have cert := of_decide_eq_true e
+  rcases cert with halt | ⟨len, next⟩
+  · unfold Invariant at invariant
+    rw [halt] at invariant
+    have impossible : (0 : Word) = 1 := service.symm.trans invariant
+    exact False.elim ((by decide : (0 : Word) ≠ 1) impossible)
+  · refine ⟨?_, ?_⟩
+    · unfold Invariant at invariant
+      rcases len with small | large
+      · rw [small] at invariant
+        change s.getReg .x11 = 64 at invariant
+        change (s.getReg .x11).toNat / 64 - 1 < 6
+        rw [invariant]
+        decide
+      · rw [large] at invariant
+        change s.getReg .x11 = 384 at invariant
+        change (s.getReg .x11).toNat / 64 - 1 < 6
+        rw [invariant]
+        decide
+    · intro answer
+      unfold Invariant
+      rw [writeHash_pc, next]
+      trivial
 
 private theorem bounded_execute (answer : Tape) (fuel i : Nat) (s : MachineState)
     (invariant : Invariant s) : boundedOn (execute image fuel s) answer i = true := by
@@ -255,29 +307,17 @@ private theorem bounded_execute (answer : Tape) (fuel i : Nat) (s : MachineState
           | word => simp only [execute, hf, hs]; rfl
           | sraiw => simp only [execute, hf, hs]; rfl
 
-private theorem buffers_x11 (buffers : List (Nat × List Byte)) (s : MachineState) :
-    (buffers.foldl (fun t (addr, data) =>
-      t.writeBytesAsWords (BitVec.ofNat 64 addr) data) s).getReg .x11 = s.getReg .x11 := by
-  induction buffers generalizing s with
-  | nil => rfl
-  | cons buffer buffers ih =>
-      exact (ih _).trans MachineState.getReg_writeBytesAsWords
-
-private theorem initial_x11 (input : Input Images.submission.sizes .verify) :
-    (initialState Images.submission .verify input).getReg .x11 = 0 := by
-  dsimp only [initialState]
-  rw [getReg_write _ _ _ _ (by decide), buffers_x11, MachineState.getReg_writeBytesAsWords]
-  rfl
-
 theorem verify_queries_bounded (input : Input Images.submission.sizes .verify) :
     Spec.AllQueriesBounded (Images.submission.run .verify input) := by
   unfold Submission.run
   apply Spec.allQueriesBounded_bind _ (fun _ => Spec.allQueriesBounded_pure _)
   apply allQueriesBounded_of_tapes _ 0
   intro answer
+  let s := initialState Images.submission .verify input
+  have entry : s.pc = 0x1000 := initialState_pc _ _ _
   apply bounded_execute
-  show lenOk ((initialState Images.submission .verify input).getReg .x11) = true
-  rw [initial_x11]
-  rfl
+  show Holds s (requirement s.pc)
+  rw [entry]
+  trivial
 
 end ShrincsGolfCandidate.V3.VerifyQueries

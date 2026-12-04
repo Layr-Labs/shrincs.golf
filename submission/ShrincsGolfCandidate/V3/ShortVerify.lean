@@ -94,7 +94,7 @@ def verifyRecCallsF (h : Hash) (msg : Message) (sig : Sig) : Nat :=
     | some c0 =>
       match v3VerifyHtLayerF h t ⟨0, by decide⟩ (withCtr (sig.ht ⟨0, by decide⟩) c0) rBgs with
       | none => 1
-      | some r0 => (c0 - (sig.ht ⟨0, by decide⟩).ctr.toNat) + 476 +
+      | some r0 => (c0 - (sig.ht ⟨0, by decide⟩).ctr.toNat) + 474 +
         match layerRecCtr h t ⟨1, by decide⟩ (sig.ht ⟨1, by decide⟩) r0 with
         | none => 1
         | some c1 =>
@@ -306,7 +306,7 @@ theorem sign_layer_ctr (h : Hash) (skSeed : Node) (t : Nat) (l : Fin 4) (cur : N
 /-- The honest signer's counters are first-passing searches along the verifier's own path. -/
 theorem v3_sign_path (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
     (hs : v3SignStructF h sk msg = some sig) :
-    sig.rand = loNode (h (reqPrfMsg (skPrfOf sk) msg)) ∧
+    sig.rand = saltNode (h (reqPrfMsg (skPrfOf sk) msg)) ∧
     findFtsCtrF h sig.rand msg = some sig.ctrFts.toNat ∧
     ∃ r0 r1 r2 : Node,
       let dec := decodeHMsg (h (reqHMsg sig.ctrFts.toNat sig.rand msg))
@@ -328,7 +328,7 @@ theorem v3_sign_path (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
   dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
   set skSeed := skSeedOf sk
   set skPrf := skPrfOf sk
-  set r := loNode (h (reqPrfMsg skPrf msg))
+  set r := saltNode (h (reqPrfMsg skPrf msg))
   cases hfc : findFtsCtrF h r msg with
   | none => rw [hfc] at hs; simp at hs
   | some ctrFts =>
@@ -452,7 +452,7 @@ theorem v3_sign_path (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
 def ftsCap : Nat := 7 * 94 * 2^15
 
 def htCap : Fin 4 → Nat
-  | ⟨0, _⟩ => 7 * 24 * 2^15
+  | ⟨0, _⟩ => 7 * 25 * 2^15
   | ⟨1, _⟩ => 7 * 27 * 2^15
   | ⟨2, _⟩ => 7 * 26 * 2^15
   | ⟨3, _⟩ => 7 * 17 * 2^15

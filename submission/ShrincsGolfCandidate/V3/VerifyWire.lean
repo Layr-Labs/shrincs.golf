@@ -26,12 +26,12 @@ def rankWord (c : Word) : Word := (c <<< (7 : Nat)) >>> (39 : Nat)
 
 def counterWord (a b c _d : Word) (i : Fin 5) : Word :=
   let r := rankWord c
-  let q1 := rv64_divu r 24
+  let q1 := rv64_divu r 25
   let q2 := rv64_divu q1 27
   let q3 := rv64_divu q2 26
   match i with
   | 0 => ((rv64_divu q3 17 <<< (15 : Nat)) ||| ((a <<< (8 : Nat)) >>> (49 : Nat)))*7
-  | 1 => ((a >>> (56 : Nat)) ||| (((b >>> (44 : Nat)) &&& 127) <<< (8 : Nat)) ||| (rv64_remu r 24 <<< (15 : Nat)))*7
+  | 1 => ((a >>> (56 : Nat)) ||| (((b >>> (44 : Nat)) &&& 127) <<< (8 : Nat)) ||| (rv64_remu r 25 <<< (15 : Nat)))*7
   | 2 => ((b >>> (51 : Nat)) ||| ((c &&& 3) <<< (13 : Nat)) ||| (rv64_remu q1 27 <<< (15 : Nat)))*7
   | 3 => (((c <<< (47 : Nat)) >>> (49 : Nat)) ||| (rv64_remu q2 26 <<< (15 : Nat)))*7
   | 4 => (((c <<< (32 : Nat)) >>> (49 : Nat)) ||| (rv64_remu q3 17 <<< (15 : Nat)))*7
@@ -169,7 +169,7 @@ theorem counter_value (a b c d : Word) (i : Fin 5) :
     counterWord a b c d i = BitVec.ofNat 64 (groupSize i * index (fields a b c) i) := by
   let g := fields a b c
   let r := rankWord c
-  let v1 := rv64_divu r 24
+  let v1 := rv64_divu r 25
   let v2 := rv64_divu v1 27
   let v3 := rv64_divu v2 26
   have rr : r.toNat = g.rank.toNat := by
@@ -177,21 +177,21 @@ theorem counter_value (a b c d : Word) (i : Fin 5) :
     rw [rankSlice, BitVec.toNat_setWidth]
     exact Nat.mod_eq_of_lt (g.rank.isLt.trans (by decide : 2^25<2^64))
   have hr : g.rank.toNat < 33554432 := g.rank.isLt
-  have d1 : (rv64_divu r 24).toNat = g.rank.toNat/24 :=
-    (wordDiv_toNat r 24 (by decide) (by decide)).trans (congrArg (· / 24) rr)
-  have m1 : (rv64_remu r 24).toNat = g.rank.toNat%24 :=
-    (wordRem_toNat r 24 (by decide) (by decide)).trans (congrArg (· % 24) rr)
-  have d2 : (rv64_divu v1 27).toNat = g.rank.toNat/24/27 :=
+  have d1 : (rv64_divu r 25).toNat = g.rank.toNat/25 :=
+    (wordDiv_toNat r 25 (by decide) (by decide)).trans (congrArg (· / 25) rr)
+  have m1 : (rv64_remu r 25).toNat = g.rank.toNat%25 :=
+    (wordRem_toNat r 25 (by decide) (by decide)).trans (congrArg (· % 25) rr)
+  have d2 : (rv64_divu v1 27).toNat = g.rank.toNat/25/27 :=
     (wordDiv_toNat v1 27 (by decide) (by decide)).trans (congrArg (· / 27) d1)
-  have m2 : (rv64_remu v1 27).toNat = g.rank.toNat/24%27 :=
+  have m2 : (rv64_remu v1 27).toNat = g.rank.toNat/25%27 :=
     (wordRem_toNat v1 27 (by decide) (by decide)).trans (congrArg (· % 27) d1)
-  have d3 : (rv64_divu v2 26).toNat = g.rank.toNat/24/27/26 :=
+  have d3 : (rv64_divu v2 26).toNat = g.rank.toNat/25/27/26 :=
     (wordDiv_toNat v2 26 (by decide) (by decide)).trans (congrArg (· / 26) d2)
-  have m3 : (rv64_remu v2 26).toNat = g.rank.toNat/24/27%26 :=
+  have m3 : (rv64_remu v2 26).toNat = g.rank.toNat/25/27%26 :=
     (wordRem_toNat v2 26 (by decide) (by decide)).trans (congrArg (· % 26) d2)
-  have d4 : (rv64_divu v3 17).toNat = g.rank.toNat/24/27/26/17 :=
+  have d4 : (rv64_divu v3 17).toNat = g.rank.toNat/25/27/26/17 :=
     (wordDiv_toNat v3 17 (by decide) (by decide)).trans (congrArg (· / 17) d3)
-  have m4 : (rv64_remu v3 17).toNat = g.rank.toNat/24/27/26%17 :=
+  have m4 : (rv64_remu v3 17).toNat = g.rank.toNat/25/27/26%17 :=
     (wordRem_toNat v3 17 (by decide) (by decide)).trans (congrArg (· % 17) d3)
   fin_cases i
   · simp only [counterWord, fSlice]
@@ -199,8 +199,8 @@ theorem counter_value (a b c d : Word) (i : Fin 5) :
     have bound : (rv64_divu v3 17).toNat < 128 := by rw [d4]; omega
     exact (gather g.loF (rv64_divu v3 17) bound).trans (by rw [d4]; rfl)
   · simp only [counterWord, zeroSlice]
-    have bound : (rv64_remu r 24).toNat < 128 := by rw [m1]; omega
-    exact (gather g.lo0 (rv64_remu r 24) bound).trans (by rw [m1]; rfl)
+    have bound : (rv64_remu r 25).toNat < 128 := by rw [m1]; omega
+    exact (gather g.lo0 (rv64_remu r 25) bound).trans (by rw [m1]; rfl)
   · simp only [counterWord, oneSlice]
     have bound : (rv64_remu v1 27).toNat < 128 := by rw [m2]; omega
     exact (gather g.lo1 (rv64_remu v1 27) bound).trans (by rw [m2]; rfl)

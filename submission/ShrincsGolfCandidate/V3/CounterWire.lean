@@ -91,15 +91,15 @@ def readShort (b : Bytes 2942) : Payload × Groups :=
   simp only [writeShort, readShort, split_join, join_split]
 
 def groupSize (_i : Fin 5) : Nat := 7
-def capGroups : Fin 5 → Nat := ![94*2^15,24*2^15,27*2^15,26*2^15,17*2^15]
+def capGroups : Fin 5 → Nat := ![94*2^15,25*2^15,27*2^15,26*2^15,17*2^15]
 
 def raw (c : Raw) : Fin 5 → Nat :=
   ![c.fts.toNat, c.ht0.toNat, c.ht1.toNat, c.ht2.toNat, c.ht3.toNat]
 
-def mixedRank (f a b c d : Nat) : Nat := a + 24*(b + 27*(c + 26*(d + 17*f)))
+def mixedRank (f a b c d : Nat) : Nat := a + 25*(b + 27*(c + 26*(d + 17*f)))
 
 def highDigit (r : Nat) : Fin 5 → Nat :=
-  ![r/24/27/26/17, r%24, r/24%27, r/24/27%26, r/24/27/26%17]
+  ![r/25/27/26/17, r%25, r/25%27, r/25/27%26, r/25/27/26%17]
 
 def lowDigit (c : Groups) : Fin 5 → Nat := ![c.loF.toNat,c.lo0.toNat,c.lo1.toNat,c.lo2.toNat,c.lo3.toNat]
 

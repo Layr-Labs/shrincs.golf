@@ -55,7 +55,7 @@ structure Head (start : MachineState) (l : Fin 4) (tree : Nat) (cur : Node)
   preserves : HtFrame start s
 
 structure Accepted (start : MachineState) (l : Fin 4) (tree : Nat) (d : Node) (s : MachineState) : Prop where
-  pc : s.pc = 0x18bc
+  pc : s.pc = 0x1c88
   regs : ChainRegs s l tree
   digits : ∀ j : Fin (htL l), s.getMem (Half.addr j.val) = BitVec.ofNat 64 (extractDigit l d.1 d.2 j)
   passed : wotsAccept l d.1 d.2 = true
@@ -76,10 +76,10 @@ private theorem inFrame (r : Reg) (hr : r ∈ keepRegs) : r ∈ Half.frameRegs :
 
 private theorem trial (h : Hash) (start : MachineState) (l : Fin 4) (tree : Nat) (cur : Node)
     (i c n : Nat) (s : MachineState) (st : Head start l tree cur c n s) :
-    ∃ k cy t, k ≤ 207 ∧ cy ≤ 470 ∧ Trace Images.verifyImage (fun _ => h) i s k cy 1 1 t ∧
+    ∃ k cy t, k ≤ 204 ∧ cy ≤ 467 ∧ Trace Images.verifyImage (fun _ => h) i s k cy 1 1 t ∧
       (if wotsPass h tree l cur c then
           Accepted start l tree (loNode (h (reqWotsDigest l.val (htLeafIdx tree l) c (htTreeAddr tree l) cur))) t
-       else if n = 0 then t.pc = 0x1afc ∧ HtFrame start t else Head start l tree cur (c+1) (n-1) t) := by
+       else if n = 0 then t.pc = 0x1f60 ∧ HtFrame start t else Head start l tree cur (c+1) (n-1) t) := by
   let q := reqWotsDigest l.val (htLeafIdx tree l) c (htTreeAddr tree l) cur
   let d := loNode (h q)
   let after := writeHash s (h q)
@@ -90,10 +90,9 @@ private theorem trial (h : Hash) (start : MachineState) (l : Fin 4) (tree : Nat)
   have one : Trace Images.verifyImage (fun _ => h) i s 1 130 1 1 after :=
     Trace.oneHash (call_fetch .wots s st.call.pc) st.call.selector (call_valid .wots s n st.call) query (by change 0 < 6; decide)
   let b := loadDigest.res.toState after
-  have read : Steps Images.verifyImage after 5 5 b :=
-    path_steps loadDigest trivial (pin_entry (pin_entry (init_entry after (by change s.pc + 4 = _; rw [st.call.pc]; rfl))
+  have read : Steps Images.verifyImage after 2 2 b :=
+    path_steps loadDigest trivial (pin_entry (init_entry after (by change s.pc + 4 = _; rw [st.call.pc]; rfl))
       ((writeHash_reg s _ .x3).trans st.call.dst))
-      ((writeHash_reg s _ .x1).trans (st.call.link.resolve_left (by decide))))
   have afterReg (r : Reg) : after.getReg r = s.getReg r := writeHash_reg s (h q) r
   have loadedReg (r : Reg) (hr : r ∈ keepRegs) : b.getReg r = s.getReg r := by
     simp only [keepRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -137,8 +136,8 @@ private theorem trial (h : Hash) (start : MachineState) (l : Fin 4) (tree : Nat)
     exact ⟨_, _, checked, by omega, by omega, pre, by rw [if_pos ok]; exact
       ⟨pc.trans (if_pos yes), state.toChainRegs, digits yes, yes, preserves⟩⟩
   · have no : ¬ wotsAccept l d.1 d.2 = true := ok
-    have rr : checked.getReg .x16 = BitVec.ofNat 64 n :=
-      (frame.1 _ (by decide)).trans ((show b.getReg .x16 = after.getReg .x16 by rfl).trans ((afterReg .x16).trans st.call.retry))
+    have rr : checked.getReg .x1 = BitVec.ofNat 64 n :=
+      (frame.1 _ (by decide)).trans ((show b.getReg .x1 = after.getReg .x1 by rfl).trans ((afterReg .x1).trans st.call.retry))
     obtain ⟨kr, cr, u, hkr, hcr, more, outside, keep, dest⟩ :=
       advance .wots checked n (pc.trans (if_neg no)) st.left rr state.src state.dst
     have hframe : HtFrame start u := by
@@ -183,7 +182,7 @@ private theorem initial (l : Fin 4) (tree ctr : Nat) (cur : Node) (s : MachineSt
   have p : Params t l tree := by
     refine ⟨⟨?_, ?_, ?_, hidx.2, ?_, ?_, ?_, hidx.1, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩ <;> fin_cases l <;> rfl
   refine ⟨?_, ?_, by omega, p, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, Or.inr ?_⟩ <;> fin_cases l <;> rfl
+  · constructor <;> fin_cases l <;> rfl
   · fin_cases l <;> decide
   · have firstPart : t.getMem 0x2000 = ((36 : Word) ||| (BitVec.ofNat 64 l.val <<< 8) ||| (t.getReg .x26 <<< 12) |||
         (s.getMem (BitVec.ofNat 64 (0x23e0 + 8*l.val)) <<< 24)) := by fin_cases l <;> rfl
@@ -215,9 +214,9 @@ theorem search (h : Hash) (i : Nat) (l : Fin 4) (tree : Nat) (sig : HtLayerSig l
     (cur : Node) (s : MachineState) (head : LayerHead s l tree sig.ctr.toNat cur) (ht : tree < 2^37)
     (bound : sig.ctr.toNat + kHt l ≤ 2^htCtrBits l) :
     let tries := findCtrSteps (wotsPass h tree l cur) (kHt l) sig.ctr.toNat
-    ∃ k cy t, k ≤ 1700 ∧ cy ≤ 3600 ∧ Trace Images.verifyImage (fun _ => h) i s k cy tries tries t ∧
+    ∃ k cy t, k ≤ 1600 ∧ cy ≤ 3500 ∧ Trace Images.verifyImage (fun _ => h) i s k cy tries tries t ∧
       (match layerRecCtr h tree l sig cur with
-      | none => t.pc = 0x1afc ∧ HtFrame s t
+      | none => t.pc = 0x1f60 ∧ HtFrame s t
       | some c => Accepted s l tree (loNode (h (reqWotsDigest l.val (htLeafIdx tree l) c (htTreeAddr tree l) cur))) t) := by
   intro tries
   let t := (layerResult l).toState s

@@ -1209,7 +1209,7 @@ def v3SignHtLayerF (h : Hash) (skSeed : Node) (treeIdx : Nat) (l : Fin 4) (cur :
 def v3SignStructF (h : Hash) (sk : SecretKey) (msg : Message) : Option Sig := do
   let skSeed := skSeedOf sk
   let skPrf := skPrfOf sk
-  let r := loNode (h (reqPrfMsg skPrf msg))
+  let r := saltNode (h (reqPrfMsg skPrf msg))
   let ctrFts ← findFtsCtrF h r msg
   let dec := decodeHMsg (h (reqHMsg ctrFts r msg))
   let tIdx := BitVec.ofNat 64 dec.treeIdx.val
@@ -1288,7 +1288,7 @@ def findCtrSteps (pred : Nat → Bool) : (fuel ctr : Nat) → Nat
 def signCompBoundF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
   let skSeed := skSeedOf sk
   let skPrf := skPrfOf sk
-  let r := loNode (h (reqPrfMsg skPrf msg))
+  let r := saltNode (h (reqPrfMsg skPrf msg))
   let sFts := findCtrSteps (fun ctr => hmsgAccept (h (reqHMsg ctr r msg))) (BGS_GM + 1) 0
   match findFtsCtrF h r msg with
   | none => 1 + sFts
@@ -1365,7 +1365,7 @@ def verifyCallsF (h : Hash) (msg : Message) (sig : Sig) : Nat :=
     491 +
     match v3VerifyHtLayerF h dec.treeIdx.val ⟨0, by decide⟩ (sig.ht ⟨0, by decide⟩) rBgs with
     | none => 1
-    | some r0 => 476 +
+    | some r0 => 474 +
       match v3VerifyHtLayerF h dec.treeIdx.val ⟨1, by decide⟩ (sig.ht ⟨1, by decide⟩) r0 with
       | none => 1
       | some r1 => 428 +
@@ -1380,7 +1380,7 @@ def verifyCallsF (h : Hash) (msg : Message) (sig : Sig) : Nat :=
 def signCallsF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
   let skSeed := skSeedOf sk
   let skPrf := skPrfOf sk
-  let r := loNode (h (reqPrfMsg skPrf msg))
+  let r := saltNode (h (reqPrfMsg skPrf msg))
   let sFts := findCtrSteps (fun ctr => hmsgAccept (h (reqHMsg ctr r msg))) (BGS_GM + 1) 0
   1 +
   match findFtsCtrF h r msg with
@@ -1800,7 +1800,7 @@ theorem v3_correct_det (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
   dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
   set skSeed := skSeedOf sk
   set skPrf := skPrfOf sk
-  set r := loNode (h (reqPrfMsg skPrf msg))
+  set r := saltNode (h (reqPrfMsg skPrf msg))
   cases hfc : findFtsCtrF h r msg with
   | none => rw [hfc] at hs; simp at hs
   | some ctrFts =>

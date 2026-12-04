@@ -1,6 +1,11 @@
 import ShrincsGolf
 import Mathlib.Data.BitVec
-import Mathlib.Tactic
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # V3 64-byte Random Oracle request framing, 129-bit nodes, and domain separation
@@ -471,6 +476,10 @@ theorem kindOf_reqPrfWots (ly lf ch : Nat) (ta : BitVec 64) (s : Node) :
 /-- Extract low 128-bit `Node` from a 256-bit oracle answer. -/
 def loNode (ans : BitVec 256) : Node :=
   (ans.extractLsb' 0 64, ans.extractLsb' 64 64)
+
+/-- The public per-message salt keeps the first 112 bits of the independent PRF response. -/
+def saltNode (ans : BitVec 256) : Node :=
+  ((loNode ans).1, ((loNode ans).2 <<< (16 : Nat)) >>> (16 : Nat))
 
 /-- Extract low 129-bit `Node129` from a 256-bit oracle answer. -/
 def loNode129 (ans : BitVec 256) : Node129 :=

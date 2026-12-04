@@ -9,9 +9,9 @@ namespace ShrincsGolfCandidate.V3.SignTailRefinement
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon
 
-shrincs_block packTail := pathRun {} Images.signImage 0x1294 100 0x1c48 SymState.init
-shrincs_block signHalt := pathRun {} Images.signImage 0 3 0x1294 SymState.init
-shrincs_block signFail := pathRun {} Images.signImage 0 3 0x12a0 SymState.init
+shrincs_block packTail := pathRun {} Images.signImage 0x2304 100 0x1cc0 SymState.init
+shrincs_block signHalt := pathRun {} Images.signImage 0 3 0x1298 SymState.init
+shrincs_block signFail := pathRun {} Images.signImage 0 3 0x12a4 SymState.init
 
 structure TailFields (s : MachineState) (sig : Spec.Sig) : Prop where
   ftsCounter : MemWord s 0x2400 (sig.ctrFts.setWidth 64)
@@ -26,7 +26,7 @@ open Spec CounterWire SignWire
 private def seventh {n : Nat} (x : BitVec n) : Word := rv64_divu (x.setWidth 64) 7
 
 private def rankWord (f a b c d : Word) : Word :=
-  (((((f >>> (15 : Nat))*17 + (d >>> (15 : Nat)))*26 + (c >>> (15 : Nat)))*27 + (b >>> (15 : Nat)))*24 +
+  (((((f >>> (15 : Nat))*17 + (d >>> (15 : Nat)))*26 + (c >>> (15 : Nat)))*27 + (b >>> (15 : Nat)))*25 +
     (a >>> (15 : Nat)))
 
 private def machineGroups (r : Raw) : Groups :=
@@ -54,7 +54,7 @@ private theorem machine_groups (r : Raw) : machineGroups r = compress r := by
     simp (discharger := decide) only [rankWord, mixedRank, BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ushiftRight,
       Nat.shiftRight_eq_div_pow, seventh_nat, Nat.reducePow,
       show (17 : Word).toNat = 17 by decide, show (26 : Word).toNat = 26 by decide,
-      show (27 : Word).toNat = 27 by decide, show (24 : Word).toNat = 24 by decide]
+      show (27 : Word).toNat = 27 by decide, show (25 : Word).toNat = 25 by decide]
     omega
   apply Groups.ext <;> apply BitVec.eq_of_toNat_eq <;>
     simp (discharger := decide) only [machineGroups, compress, BitVec.toNat_setWidth, BitVec.toNat_ofNat, seventh_nat, rank]
@@ -206,16 +206,16 @@ private theorem tail_frame (s : MachineState) :
     Frame s (packTail.res.toState s) (fun a => 3040 ≤ a ∧ a < 3072) :=
   Frame.of_constant_writes s packTail.res _ (by decide +kernel)
 
-theorem packTail_steps {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x1c48)
+theorem packTail_steps {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x1cc0)
     (hs : TailFields s sig) :
     let t := packTail.res.toState s
-    Steps Images.signImage s 74 101 t ∧ t.pc = 0x1294 ∧
+    Steps Images.signImage s 73 100 t ∧ t.pc = 0x2304 ∧
       (∀ i : Fin 4, MemWord t (3040 + 8 * i.val)
         (shortWord (sigPayload sig) (compress (sigRaw sig)) i)) ∧
       Frame s t (fun a => 3040 ≤ a ∧ a < 3072) :=
   ⟨blockSteps packTail hp trivial, rfl, tail_correct s sig hs, tail_frame s⟩
 
-theorem signHalt_exec {s : MachineState} (hp : s.pc = 0x1294) (fuel : Nat) :
+theorem signHalt_exec {s : MachineState} (hp : s.pc = 0x1298) (fuel : Nat) :
     execute Images.signImage (fuel + 3) s =
       pure ⟨.success, signHalt.res.toState s, 3, 0⟩ := by
   have hs : Steps Images.signImage s 2 2 (signHalt.res.toState s) := blockSteps signHalt hp trivial
@@ -224,7 +224,7 @@ theorem signHalt_exec {s : MachineState} (hp : s.pc = 0x1294) (fuel : Nat) :
   have he : (signHalt.res.toState s).getReg .x10 = 0 := rfl
   simp [Execution.charge, -Result.toState_getReg, he]
 
-theorem signFail_exec {s : MachineState} (hp : s.pc = 0x12a0) (fuel : Nat) :
+theorem signFail_exec {s : MachineState} (hp : s.pc = 0x12a4) (fuel : Nat) :
     execute Images.signImage (fuel + 3) s =
       pure ⟨.failure, signFail.res.toState s, 3, 0⟩ := by
   have hs : Steps Images.signImage s 2 2 (signFail.res.toState s) := blockSteps signFail hp trivial

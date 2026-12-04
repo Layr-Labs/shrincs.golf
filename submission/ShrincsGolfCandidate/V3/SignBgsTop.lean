@@ -12,12 +12,12 @@ abbrev topScratch (a : Nat) := (0x2000 ≤ a ∧ a < 0x2040) ∨ (0x2200 ≤ a �
 def TopRow (s : MachineState) (base count : Nat) (nodes : Nat → Node) : Prop :=
   ∀ i < count, MemNode s (base + 32 * i) (nodes i)
 
-shrincs_block bgsTopBranch := symRunAux {} (signSlice 0x1a08 1) 0x1a08 1 SymState.init
-shrincs_block bgsTopRequest := pathRun {noAlias := true} Images.signImage 0 26 0x1a0c hashBases
-shrincs_block bgsTopStore := pathRun {} Images.signImage 0x1a08 11 0x1a74 hashBases
+shrincs_block bgsTopBranch := symRunAux {} (signSlice 0x1a58 1) 0x1a58 1 SymState.init
+shrincs_block bgsTopRequest := pathRun {noAlias := true} Images.signImage 0 26 0x1a5c hashBases
+shrincs_block bgsTopStore := pathRun {} Images.signImage 0x1a58 11 0x1ac4 hashBases
 
 structure BgsTopReady (tree : Word) (d p count : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x1a08
+  pc : s.pc = 0x1a58
   treeReg : s.getReg .x8 = tree
   depthReg : s.getReg .x9 = BitVec.ofNat 64 d
   parent : s.getReg .x21 = BitVec.ofNat 64 p
@@ -131,8 +131,8 @@ private theorem bgsTopRequest_hash (h : Hash) (tree : Word) (d p : Nat)
 private theorem bgsTopBranch_pc (s : MachineState) (p count : Nat)
     (hp : s.getReg .x21 = BitVec.ofNat 64 p) (hc : s.getReg .x18 = BitVec.ofNat 64 count)
     (hsmall : p ≤ count) (hcount : count ≤ 8) :
-    (bgsTopBranch.res.toState s).pc = if p < count then 0x1a0c else 0x1a9c := by
-  change (if !BitVec.ult (s.getReg .x21) (s.getReg .x18) then (0x1a9c : Word) else 0x1a0c) = _
+    (bgsTopBranch.res.toState s).pc = if p < count then 0x1a5c else 0x1aec := by
+  change (if !BitVec.ult (s.getReg .x21) (s.getReg .x18) then (0x1aec : Word) else 0x1a5c) = _
   have hb : count < 2 ^ 64 := hcount.trans_lt (by decide)
   rw [hp, hc]
   simp only [BitVec.ult, word_toNat_of_lt _ (hsmall.trans_lt hb), word_toNat_of_lt _ hb]
@@ -190,7 +190,7 @@ private theorem bgsTopStep (h : Hash) (tree : Word) (d p count : Nat) (s : Machi
       t.getReg .x19 = s.getReg .x19 ∧ t.getReg .x20 = s.getReg .x20 ∧
       Frame s t (fun a => topScratch a ∨ a = 0x3800 + 32 * p ∨ a = 0x3800 + 32 * p + 8) := by
   let b := bgsTopBranch.res.toState s
-  have hbranch : b.pc = 0x1a0c := (bgsTopBranch_pc s p count hs.parent hs.countReg hp.le hc).trans (if_pos hp)
+  have hbranch : b.pc = 0x1a5c := (bgsTopBranch_pc s p count hs.parent hs.countReg hp.le hc).trans (if_pos hp)
   have h₁ := Segment.ordinary h (signBlockSteps bgsTopBranch (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hs.pc ▸ SymState.init_toState s) trivial)
   have hsmall := hp.trans_le hc
@@ -224,7 +224,7 @@ private theorem bgsTopRow (h : Hash) (tree : Word) (d count : Nat) (s : MachineS
     (hs : BgsTopReady tree d 0 count s) (hd : d < 4) (hc : count ≤ 8)
     (children : Nat → Node) (hm : TopRow s 0x3800 (2 * count) children) :
     ∃ t c, Segment h s t c ∧ c.Fits (37 * count + 1) (166 * count + 1) count count ∧
-      t.pc = 0x1a9c ∧ t.getReg .x8 = tree ∧
+      t.pc = 0x1aec ∧ t.getReg .x8 = tree ∧
       t.getReg .x9 = BitVec.ofNat 64 d ∧ t.getReg .x18 = BitVec.ofNat 64 count ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       t.getReg .x19 = s.getReg .x19 ∧ t.getReg .x20 = s.getReg .x20 ∧
@@ -275,20 +275,20 @@ private theorem bgsTopRow (h : Hash) (tree : Word) (d count : Nat) (s : MachineS
   · intro j hj
     exact ⟨(hrow' j hj).1, (hrow' j hj).2⟩
 
-shrincs_block bgsTopInitial := pathRun {} Images.signImage 0x19d8 7 0x19c4 SymState.init
-shrincs_block bgsTopCapture := pathRun {noAlias := true} Images.signImage 0x1a08 13 0x19d8 SymState.init
-shrincs_block bgsTopDoneBranch := symRunAux {} (signSlice 0x1a9c 1) 0x1a9c 1 SymState.init
-shrincs_block bgsTopAdvance := pathRun {} Images.signImage 0x19d8 4 0x1aa0 SymState.init
-shrincs_block bgsHtInit := pathRun {} Images.signImage 0x1ad4 18 0x1aac SymState.init
+shrincs_block bgsTopInitial := pathRun {} Images.signImage 0x1a28 7 0x1a10 SymState.init
+shrincs_block bgsTopCapture := pathRun {noAlias := true} Images.signImage 0x1a58 13 0x1a28 SymState.init
+shrincs_block bgsTopDoneBranch := symRunAux {} (signSlice 0x1aec 1) 0x1aec 1 SymState.init
+shrincs_block bgsTopAdvance := pathRun {} Images.signImage 0x1a28 4 0x1af0 SymState.init
+shrincs_block bgsHtInit := pathRun {} Images.signImage 0x1b40 18 0x1afc SymState.init
 
 /-- Save the sibling for this BGS owner-tree level and initialize the parent index. -/
 theorem bgsTopCapture_steps (s : MachineState) (idx dst : Nat) (node : Node)
-    (hp : s.pc = 0x19d8) (hi : s.getReg .x19 = BitVec.ofNat 64 idx)
+    (hp : s.pc = 0x1a28) (hi : s.getReg .x19 = BitVec.ofNat 64 idx)
     (hd : s.getReg .x20 = BitVec.ofNat 64 dst) (hidx : idx < 16)
     (halign : dst % 8 = 0) (hbound : dst + 16 ≤ 208)
     (hm : MemNode s (0x3800 + 32 * (idx ^^^ 1)) node) :
     let t := bgsTopCapture.res.toState s
-    Steps Images.signImage s 12 12 t ∧ t.pc = 0x1a08 ∧
+    Steps Images.signImage s 12 12 t ∧ t.pc = 0x1a58 ∧
       t.getReg .x19 = BitVec.ofNat 64 (idx / 2) ∧
       t.getReg .x20 = BitVec.ofNat 64 (dst + 16) ∧
       t.getReg .x21 = 0 ∧ MemNode t dst node ∧
@@ -369,7 +369,7 @@ theorem bgsTopCapture_steps (s : MachineState) (idx dst : Nat) (node : Node)
       if_neg (word_neNat hj hd0 (fun h => hnot (Or.inl h)))]
 
 structure BgsTopState (tree : Word) (d count idx dst : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x19d8
+  pc : s.pc = 0x1a28
   treeReg : s.getReg .x8 = tree
   depthReg : s.getReg .x9 = BitVec.ofNat 64 d
   countReg : s.getReg .x18 = BitVec.ofNat 64 count
@@ -379,8 +379,8 @@ structure BgsTopState (tree : Word) (d count idx dst : Nat) (s : MachineState) :
   outputBase : s.getReg .x3 = 0x2200
 
 private theorem bgsTopDoneBranch_pc (s : MachineState) (d : Fin 4) (hd : s.getReg .x9 = BitVec.ofNat 64 d.val) :
-    (bgsTopDoneBranch.res.toState s).pc = if d.val = 0 then 0x1aac else 0x1aa0 := by
-  change (if s.getReg .x9 == 0 then (0x1aac : Word) else 0x1aa0) = _
+    (bgsTopDoneBranch.res.toState s).pc = if d.val = 0 then 0x1afc else 0x1af0 := by
+  change (if s.getReg .x9 == 0 then (0x1afc : Word) else 0x1af0) = _
   rw [hd]
   fin_cases d <;> rfl
 
@@ -394,7 +394,7 @@ private theorem bgsTopLevel (h : Hash) (s : MachineState) (seed : Node) (tree : 
     (ha : dst % 8 = 0) (hb : dst + 16 ≤ 208)
     (hrow : TopRow s 0x3800 (2 * count) (Spec.bgsTopNodeF h seed tree (d.val + 1))) :
     ∃ t c, Segment h s t c ∧ c.Fits (37 * count + 17) (166 * count + 17) count count ∧
-      (if d.val = 0 then t.pc = 0x1aac else BgsTopState tree (d.val - 1) (count / 2) (idx / 2) (dst + 16) t) ∧
+      (if d.val = 0 then t.pc = 0x1afc else BgsTopState tree (d.val - 1) (count / 2) (idx / 2) (dst + 16) t) ∧
       t.getReg .x8 = tree ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       TopRow t 0x3800 count (Spec.bgsTopNodeF h seed tree d.val) ∧
       MemNode t dst (Spec.bgsTopNodeF h seed tree (d.val + 1) (idx ^^^ 1)) ∧
@@ -464,7 +464,7 @@ theorem bgsTopFold (h : Hash) (seed : Node) (tree : Word) (target : Fin 16) :
     TopRow s 0x3800 (2 * 2 ^ d) (Spec.bgsTopNodeF h seed tree (d + 1)) →
     let n := 2 ^ (d + 1) - 1
     ∃ t c, Segment h s t c ∧ c.Fits (37 * n + 17 * (d + 1)) (166 * n + 17 * (d + 1)) n n ∧
-      t.pc = 0x1aac ∧ t.getReg .x8 = tree ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.pc = 0x1afc ∧ t.getReg .x8 = tree ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       MemNode t 0x3800 (Spec.bgsRootF h seed tree) ∧
       (∀ j : Fin 4, 3 - j.val ≤ d → MemNode t (144 + 16 * j.val) (Spec.bgsSignUPathF h seed tree target.val j)) ∧
       Frame s t (topFoldWrites d) := by
@@ -537,12 +537,12 @@ abbrev bgsTopStageWrites (a : Nat) : Prop :=
     a = 0x2240 ∨ a = 0x2248 ∨ a = 0x2478 ∨ a = 0x2480
 
 theorem bgsTopStage (h : Hash) (s : MachineState) (seed : Node) (dec : HMsgDecoded)
-    (hs : s.pc = 0x19c4) (htree : s.getReg .x8 = BitVec.ofNat 64 dec.treeIdx.val)
+    (hs : s.pc = 0x1a10) (htree : s.getReg .x8 = BitVec.ofNat 64 dec.treeIdx.val)
     (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200)
     (htr : MemWord s 0x2440 (BitVec.ofNat 64 dec.treeIdx.val))
     (hix : MemWord s 0x2448 (BitVec.ofNat 64 dec.uIdx.val))
     (hrow : NodeRow129 s 0x3800 16 (Spec.bgsRoundRootF h seed (BitVec.ofNat 64 dec.treeIdx.val) 0)) :
-    ∃ t c, Segment h s t c ∧ c.Fits 700 2700 15 15 ∧ t.pc = 0x1ad4 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 700 2700 15 15 ∧ t.pc = 0x1b40 ∧
       MemWord t 0x2480 0 ∧ MemWord t 0x2478 (BitVec.ofNat 64 dec.treeIdx.val) ∧
       MemNode t 0x2240 (Spec.bgsRootF h seed (BitVec.ofNat 64 dec.treeIdx.val)) ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
@@ -550,7 +550,7 @@ theorem bgsTopStage (h : Hash) (s : MachineState) (seed : Node) (dec : HMsgDecod
         (Spec.bgsSignUPathF h seed (BitVec.ofNat 64 dec.treeIdx.val) dec.uIdx.val j)) ∧ Frame s t bgsTopStageWrites := by
   let tree := BitVec.ofNat 64 dec.treeIdx.val
   let u := bgsTopInitial.res.toState s
-  have hu : Segment h s u ⟨5, 5, 0, 0⟩ := Segment.ordinary h (blockSteps bgsTopInitial hs trivial)
+  have hu : Segment h s u ⟨6, 6, 0, 0⟩ := Segment.ordinary h (blockSteps bgsTopInitial hs trivial)
   have hready : BgsTopState tree 3 8 dec.uIdx.val 144 u := ⟨rfl, htree, rfl, rfl, hix, rfl, hi, ho⟩
   have hstart : TopRow u 0x3800 16 (Spec.bgsTopNodeF h seed tree 4) := by
     intro i hii
@@ -559,7 +559,7 @@ theorem bgsTopStage (h : Hash) (s : MachineState) (seed : Node) (dec : HMsgDecod
   obtain ⟨v, cv, huv, hc, hp, _, hvi, hvo, hroot, hpath, hf⟩ :=
     bgsTopFold h seed tree dec.uIdx 3 (by decide) u (by simpa only [Nat.reducePow, Nat.reduceSub, Nat.div_one, Nat.mul_zero, Nat.add_zero] using hready) hstart
   let t := bgsHtInit.res.toState v
-  have ht : Segment h v t ⟨10, 10, 0, 0⟩ := Segment.ordinary h (blockSteps bgsHtInit hp trivial)
+  have ht : Segment h v t ⟨17, 17, 0, 0⟩ := Segment.ordinary h (blockSteps bgsHtInit hp trivial)
   have hft : Frame v t (fun a => a = 0x2240 ∨ a = 0x2248 ∨ a = 0x2478 ∨ a = 0x2480) :=
     Frame.of_constant_writes v _ _ (by decide +kernel)
   have hframe : Frame s t bgsTopStageWrites :=
@@ -569,7 +569,7 @@ theorem bgsTopStage (h : Hash) (s : MachineState) (seed : Node) (dec : HMsgDecod
     (hf 0x2440 (by decide) (by unfold topFoldWrites; decide)).trans htr
   refine ⟨t, _, (hu.trans huv).trans ht, ?_, rfl, rfl, hpt, ⟨hroot.1, hroot.2⟩, hvi, hvo, ?_, hframe⟩
   · obtain ⟨h0, h1, h2, h3⟩ := hc
-    exact ⟨by change 5 + cv.steps + 10 ≤ _; omega, by change 5 + cv.cycles + 10 ≤ _; omega,
+    exact ⟨by change 6 + cv.steps + 17 ≤ _; omega, by change 6 + cv.cycles + 17 ≤ _; omega,
       by simpa only [Cost.add, Nat.zero_add, Nat.add_zero, Nat.reduceAdd, Nat.reducePow, Nat.reduceSub] using h2,
       by simpa only [Cost.add, Nat.zero_add, Nat.add_zero, Nat.reduceAdd, Nat.reducePow, Nat.reduceSub] using h3⟩
   · intro j

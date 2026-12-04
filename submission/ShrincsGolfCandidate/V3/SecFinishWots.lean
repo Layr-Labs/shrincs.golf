@@ -1043,7 +1043,7 @@ theorem executeRun_bind {α β : Type} (t : Tables) (p : OracleComp GameSpec α)
 open private coherent_reveal from ShrincsGolfCandidate.V3.SecBlindGame in
 theorem fixedGame_verify (t : Tables) (a : V3Adversary) (Q : Nat)
     (out : Option GameOutput × MonitorState) (run : out ∈ support (executeGame t a Q))
-    (clear : ¬ MonitorHit t out.2) (f : Forgery Images.submission.sizes)
+    (clear : ¬ MonitorHit t out.2) (f : Forgery Images.expandedSubmission.sizes)
     (returned : out.1 = some (some f, true)) :
     let h := signedHash t.base t.key out.2.2.1
     let pk := (t.low keygenRoot).extractLsb' 0 128
@@ -1052,11 +1052,11 @@ theorem fixedGame_verify (t : Tables) (a : V3Adversary) (Q : Nat)
   intro h pk verifier
   let s := startState t.low Q
   let start : MonitorState := (s, SecAdvance.initial, (s.circuit.seen, false), false)
-  let complete (f : Option (Forgery Images.submission.sizes)) : OracleComp GameSpec GameOutput := do
+  let complete (f : Option (Forgery Images.expandedSubmission.sizes)) : OracleComp GameSpec GameOutput := do
     let some f := f | return (none, false)
     let accepted ← liftHash (SecFinalTransfer.verifyRecOracle f.message pk (decodeSig f.signature))
     return (some f, accepted)
-  change out ∈ support (executeRun t (a pk >>= complete) start) at run
+  change out ∈ support (executeRun t (Selective2940Game.liftAdversary a pk >>= complete) start) at run
   rw [executeRun_bind, mem_support_bind_iff] at run
   obtain ⟨⟨value, next⟩, adv, tail⟩ := run
   cases value with
@@ -1085,7 +1085,7 @@ theorem fixedGame_verify (t : Tables) (a : V3Adversary) (Q : Nat)
         obtain ⟨same, accepted⟩ := returned
         cases same
         subst accepted
-        have valid : CircuitValid t next := fixedRun_circuit t (a pk) start
+        have valid : CircuitValid t next := fixedRun_circuit t (Selective2940Game.liftAdversary a pk) start
           ⟨rfl, coherent_reveal (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot⟩
           _ adv (fun marked => clear (executeRun_hit t (liftHash verifier) next marked _ read))
         obtain ⟨trace, yes, _⟩ := fixedRun_hash t verifier next valid _ read clear true rfl
@@ -1134,7 +1134,7 @@ def DigestValid (t : Tables) (s : MonitorState) : Prop :=
     ∀ e ∈ s.1.log, ∃ row, s.2.1.signed e.1 = some row ∧
       e.2 = (SecAdvance.stop row).bind (fun c =>
         (signatureReceipt t.low t.residual (decodeHMsg (row.2 (Fin.ofNat _ c)))
-          (loNode row.1) c).map encodeSig)
+          (saltNode row.1) c).map encodeSig)
 
 theorem fixedStep_digest (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
     (valid : CircuitValid t s) (digests : DigestValid t s)
@@ -1202,10 +1202,10 @@ theorem fixedStep_digest (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
         | none =>
           simp only [SecAdvance.signFrom, old, support_map] at drawn
           obtain ⟨r, _, rfl⟩ := drawn
-          refine ⟨SecAdvance.install_coherent dsound msg r, ?_, ?_, ?_⟩
+          refine ⟨SecAdvance.install_coherent dsound msg (SecAdvance.effective d msg r), ?_, ?_, ?_⟩
           · intro p outside
             rw [install_cache, dcover p outside, Option.or_none]
-            cases assigned : programmedAnswer msg r p with
+            cases assigned : programmedAnswer msg (SecAdvance.effective d msg r) p with
             | none => rfl
             | some y =>
               obtain ⟨c, read⟩ := SecAdvance.programmedAnswer_address assigned
@@ -1410,7 +1410,7 @@ open private coherent_reveal from ShrincsGolfCandidate.V3.SecBlindGame in
 theorem observed_verifier_replay (a : V3Adversary) (Q : Nat)
     (z : ObservedWorld × SecretKey) (run : z ∈ support (observedWithKey a Q))
     (noKey : ¬ observedKey z) (noAdvance : ¬ observedAdvance z) (noBinding : ¬ bindingFlag z)
-    (f : Forgery Images.submission.sizes)
+    (f : Forgery Images.expandedSubmission.sizes)
     (returned : z.1.1.coverage.value.1.1 = some (some f, true)) :
     ∃ (t : Tables) (tape : List Row),
       t.key = z.2 ∧ t.low = z.1.2.1 ∧ t.high = z.1.2.2 ∧
@@ -1475,7 +1475,7 @@ theorem observed_verifier_replay (a : V3Adversary) (Q : Nat)
 
 def TerminalAudit (a : V3Adversary) (Q : Nat) : Prop :=
   ∀ (z : ObservedWorld × SecretKey) (t : Tables) (tape : List Row)
-    (f : Forgery Images.submission.sizes),
+    (f : Forgery Images.expandedSubmission.sizes),
     z ∈ support (observedWithKey a Q) → t.key = z.2 → t.low = z.1.2.1 → t.high = z.1.2.2 →
     t.queries = commonQueries a (residualFootprint a Q) →
     tape ∈ support (SecAdvance.sample LIFETIME) →

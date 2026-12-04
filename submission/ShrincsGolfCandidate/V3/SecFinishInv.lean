@@ -981,11 +981,11 @@ theorem signFrom_logged (ts : SecCoverage.TapeState) (log : GameLog)
     | nil =>
       simp only [SecAdvance.signFrom, assigned, tape, support_map] at run
       obtain ⟨row, _, rfl⟩ := run
-      exact installed row
+      exact installed (SecAdvance.effective ts.1 m row)
     | cons row rest =>
       simp only [SecAdvance.signFrom, assigned, tape, mem_support_pure_iff] at run
       subst out
-      exact installed row
+      exact installed (SecAdvance.effective ts.1 m row)
 
 theorem observeLeft_support {α : Type} (g : BlindCore.Table Address)
     (history : List HMsgDecoded) (seen : BindingState) (ts : SecCoverage.TapeState)

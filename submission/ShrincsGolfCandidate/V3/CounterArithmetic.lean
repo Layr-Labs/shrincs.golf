@@ -14,33 +14,33 @@ theorem low_lt (c : Groups) (i : Fin 5) : lowDigit c i < 32768 := by
 
 theorem rank_digits (r : Nat) :
     mixedRank (highDigit r 0) (highDigit r 1) (highDigit r 2) (highDigit r 3) (highDigit r 4) = r := by
-  have a := Nat.div_add_mod r 24
-  have b := Nat.div_add_mod (r/24) 27
-  have c := Nat.div_add_mod (r/24/27) 26
-  have d := Nat.div_add_mod (r/24/27/26) 17
-  change r%24 + 24*(r/24%27 + 27*(r/24/27%26 + 26*(r/24/27/26%17 + 17*(r/24/27/26/17)))) = r
+  have a := Nat.div_add_mod r 25
+  have b := Nat.div_add_mod (r/25) 27
+  have c := Nat.div_add_mod (r/25/27) 26
+  have d := Nat.div_add_mod (r/25/27/26) 17
+  change r%25 + 25*(r/25%27 + 27*(r/25/27%26 + 26*(r/25/27/26%17 + 17*(r/25/27/26/17)))) = r
   omega
 
-private theorem digits_rank (f a b c d : Nat) (ha : a<24) (hb : b<27) (hc : c<26) (hd : d<17) :
+private theorem digits_rank (f a b c d : Nat) (ha : a<25) (hb : b<27) (hc : c<26) (hd : d<17) :
     highDigit (mixedRank f a b c d) = ![f,a,b,c,d] := by
   let r := mixedRank f a b c d
-  have q1 : r/24 = b+27*(c+26*(d+17*f)) := by
-    change (a+24*_)/24 = _
-    rw [Nat.add_mul_div_left _ _ (by decide : 0<24), Nat.div_eq_of_lt ha, Nat.zero_add]
-  have q2 : r/24/27 = c+26*(d+17*f) := by
+  have q1 : r/25 = b+27*(c+26*(d+17*f)) := by
+    change (a+25*_)/25 = _
+    rw [Nat.add_mul_div_left _ _ (by decide : 0<25), Nat.div_eq_of_lt ha, Nat.zero_add]
+  have q2 : r/25/27 = c+26*(d+17*f) := by
     rw [q1, Nat.add_mul_div_left _ _ (by decide : 0<27), Nat.div_eq_of_lt hb, Nat.zero_add]
-  have q3 : r/24/27/26 = d+17*f := by
+  have q3 : r/25/27/26 = d+17*f := by
     rw [q2, Nat.add_mul_div_left _ _ (by decide : 0<26), Nat.div_eq_of_lt hc, Nat.zero_add]
   funext i; fin_cases i
-  · change r/24/27/26/17 = f
+  · change r/25/27/26/17 = f
     rw [q3, Nat.add_mul_div_left _ _ (by decide : 0<17), Nat.div_eq_of_lt hd, Nat.zero_add]
-  · change (a+24*_ )%24 = a
+  · change (a+25*_ )%25 = a
     rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ha]
-  · change r/24%27 = b
+  · change r/25%27 = b
     rw [q1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hb]
-  · change r/24/27%26 = c
+  · change r/25/27%26 = c
     rw [q2, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hc]
-  · change r/24/27/26%17 = d
+  · change r/25/27/26%17 = d
     rw [q3, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hd]
 
 theorem raw_expand (c : Groups) (j : Fin 5 → Nat) (i : Fin 5) :
@@ -48,23 +48,23 @@ theorem raw_expand (c : Groups) (j : Fin 5 → Nat) (i : Fin 5) :
   have hr : c.rank.toNat < 33554432 := c.rank.isLt
   have hl := low_lt c i
   fin_cases i
-  · change (7*(c.loF.toNat + 32768*(c.rank.toNat/24/27/26/17)) + j 0%7) % 33554432 = 7*(c.loF.toNat + 32768*(c.rank.toNat/24/27/26/17)) + j 0%7
+  · change (7*(c.loF.toNat + 32768*(c.rank.toNat/25/27/26/17)) + j 0%7) % 33554432 = 7*(c.loF.toNat + 32768*(c.rank.toNat/25/27/26/17)) + j 0%7
     change c.loF.toNat<32768 at hl
     apply Nat.mod_eq_of_lt
     omega
-  · change (7*(c.lo0.toNat + 32768*(c.rank.toNat%24)) + j 1%7) % 8388608 = 7*(c.lo0.toNat + 32768*(c.rank.toNat%24)) + j 1%7
+  · change (7*(c.lo0.toNat + 32768*(c.rank.toNat%25)) + j 1%7) % 8388608 = 7*(c.lo0.toNat + 32768*(c.rank.toNat%25)) + j 1%7
     change c.lo0.toNat<32768 at hl
     apply Nat.mod_eq_of_lt
     omega
-  · change (7*(c.lo1.toNat + 32768*(c.rank.toNat/24%27)) + j 2%7) % 8388608 = 7*(c.lo1.toNat + 32768*(c.rank.toNat/24%27)) + j 2%7
+  · change (7*(c.lo1.toNat + 32768*(c.rank.toNat/25%27)) + j 2%7) % 8388608 = 7*(c.lo1.toNat + 32768*(c.rank.toNat/25%27)) + j 2%7
     change c.lo1.toNat<32768 at hl
     apply Nat.mod_eq_of_lt
     omega
-  · change (7*(c.lo2.toNat + 32768*(c.rank.toNat/24/27%26)) + j 3%7) % 8388608 = 7*(c.lo2.toNat + 32768*(c.rank.toNat/24/27%26)) + j 3%7
+  · change (7*(c.lo2.toNat + 32768*(c.rank.toNat/25/27%26)) + j 3%7) % 8388608 = 7*(c.lo2.toNat + 32768*(c.rank.toNat/25/27%26)) + j 3%7
     change c.lo2.toNat<32768 at hl
     apply Nat.mod_eq_of_lt
     omega
-  · change (7*(c.lo3.toNat + 32768*(c.rank.toNat/24/27/26%17)) + j 4%7) % 4194304 = 7*(c.lo3.toNat + 32768*(c.rank.toNat/24/27/26%17)) + j 4%7
+  · change (7*(c.lo3.toNat + 32768*(c.rank.toNat/25/27/26%17)) + j 4%7) % 4194304 = 7*(c.lo3.toNat + 32768*(c.rank.toNat/25/27/26%17)) + j 4%7
     change c.lo3.toNat<32768 at hl
     apply Nat.mod_eq_of_lt
     omega
@@ -99,8 +99,8 @@ theorem index_compress (c : Raw) (bound : ∀ i, raw c i < groupSize i * capGrou
   have h0 : h 0 < 94 := by
     have v := bound 0; change raw c 0 < 21561344 at v
     dsimp only [h]; omega
-  have h1 : h 1 < 24 := by
-    have v := bound 1; change raw c 1 < 5505024 at v
+  have h1 : h 1 < 25 := by
+    have v := bound 1; change raw c 1 < 5734400 at v
     dsimp only [h]; omega
   have h2 : h 2 < 27 := by
     have v := bound 2; change raw c 2 < 6193152 at v

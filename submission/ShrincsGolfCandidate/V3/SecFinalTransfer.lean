@@ -806,7 +806,7 @@ theorem hashCalls_verifyOracle_of_accept (h : Hash) (sk : SecretKey) (msg : Mess
   rw [hashCalls_htOracle_of_some h t s _ rb root layers]
   change _ = 491 + (match v3VerifyHtLayerF h t.val 0 (s.ht 0) rb with
     | none => 1
-    | some a => 476 + match v3VerifyHtLayerF h t.val 1 (s.ht 1) a with
+    | some a => 474 + match v3VerifyHtLayerF h t.val 1 (s.ht 1) a with
       | none => 1
       | some b => 428 + match v3VerifyHtLayerF h t.val 2 (s.ht 2) b with
         | none => 1

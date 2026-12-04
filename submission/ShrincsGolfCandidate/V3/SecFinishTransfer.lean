@@ -319,7 +319,7 @@ theorem compare_sign_row {α : Type} (t : Tables) (P : α → GameLog → Prop) 
       Pr[MonitorWin t P | signBlind t s d m k row false] := by
   obtain ⟨next, invariant, step⟩ := openSign_fixed t.low t.residual row s.circuit false valid
   let reply := (SecAdvance.stop row).bind (fun c =>
-    (signatureReceipt t.low t.residual (decodeHMsg (row.2 (Fin.ofNat _ c))) (loNode row.1) c).map encodeSig)
+    (signatureReceipt t.low t.residual (decodeHMsg (row.2 (Fin.ofNat _ c))) (saltNode row.1) c).map encodeSig)
   let cost := receiptCost (SecAdvance.stop row) t.low t.residual
     (fun c => decodeHMsg (row.2 (Fin.ofNat _ c)))
   change _ = pure ((reply, cost, next), next.seen, false) at step
@@ -391,7 +391,7 @@ theorem compare_sign {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u
     let blind (row : Row) := signBlind t s (SecAdvance.install d m row) m k row
       (decide (SecAdvance.advance d m row))
     have rhs : executeRun t (GameSpec.query (.inr m) >>= k) (s, d, (s.circuit.seen, false), false) =
-        SecAdvance.draw >>= blind := by
+        SecAdvance.draw >>= fun raw => blind (SecAdvance.effective d m raw) := by
       simp only [executeRun, construct_query_bind, executeStep, cap, if_false, SecAdvance.signFrom,
         assigned, bind_map_left, true_and, Bool.false_or, bind_assoc, blind, signBlind]
       apply bind_congr
@@ -1760,7 +1760,7 @@ theorem audit_terminal_win (a : V3Adversary) (Q : Nat)
     (tape : List Row) (out : ObservedGame)
     (ran : out ∈ support (tapeObserve (signingHistory tape) (tapeBlindGame g hi a Q)
       (SecAdvance.initial, tape)))
-    (f : Forgery Images.submission.sizes)
+    (f : Forgery Images.expandedSubmission.sizes)
     (returned : out.coverage.value.1.1 = some (some f, true))
     (fresh : ¬ out.coverage.value.1.2.log.Contains f.message f.signature)
     (noCoverage : out.coverage.hit = false) (noAdvance : out.advanced = false)

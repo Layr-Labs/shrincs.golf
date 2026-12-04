@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.V3.Selective2940Loader
 import ShrincsGolfCandidate.V3.VerifyLayerTotals
 import ShrincsGolfCandidate.V3.VerifyTrace
 
@@ -70,7 +71,7 @@ theorem verifyOn_const (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
       unfold verifyRecCallsF
       rw [found]
       apply Nat.add_le_add_left
-      apply countedLayer h dec.treeIdx.val 0 (sig.ht 0) root 476
+      apply countedLayer h dec.treeIdx.val 0 (sig.ht 0) root 474
       intro r0
       apply countedLayer h dec.treeIdx.val 1 (sig.ht 1) r0 428
       intro r1
@@ -78,19 +79,25 @@ theorem verifyOn_const (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
       intro r2
       exact countedLast h dec.treeIdx.val 3 (sig.ht 3) r2 (if htLeafIdx dec.treeIdx.val 3 < 256 then 415 else 414)
 
-private theorem verify_run_summary (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
+private theorem verify_run_summary (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2940) :
     let p := Images.submission.run .verify (msg, pk, sig)
     (evalWithAnswerFn h p).output =
-      (if v3VerifyRecF h msg pk (decodeSig sig) then some () else none) ∧
-    (evalWithAnswerFn h p).cycles ≤ 588400 ∧
-    (evalWithAnswerFn h p).compressions ≤ 2413 ∧
-    verifyRecCallsF h msg (decodeSig sig) ≤ hashCalls h p := by
+      (if v3VerifyRecF h msg pk (decodeSig (Selective2940.widen sig)) then some () else none) ∧
+    (evalWithAnswerFn h p).cycles ≤ 588000 ∧
+    (evalWithAnswerFn h p).compressions ≤ 2411 ∧
+    verifyRecCallsF h msg (decodeSig (Selective2940.widen sig)) ≤ hashCalls h p := by
   intro p
-  let out := verifyOn h msg pk (decodeSig sig)
-  obtain ⟨k, c, t, hk, hc, path, done⟩ := verify_trace h msg pk sig
-  have model : out.accepted = v3VerifyRecF h msg pk (decodeSig sig) ∧
-      verifyRecCallsF h msg (decodeSig sig) ≤ out.calls := verifyOn_const h msg pk (decodeSig sig)
-  have hb : out.comps ≤ 2413 := verifyOn_bound _ _ _ _
+  let out := verifyOn h msg pk (decodeSig (Selective2940.widen sig))
+  obtain ⟨steps, cost, t, hsteps, hcost, suffix, done⟩ := verify_trace h msg pk (Selective2940.widen sig)
+  let k := steps + 9
+  let c := 9 + cost
+  have hk : k < 150009 := Nat.add_lt_add_right hsteps 9
+  have hc : c+1 ≤ 588000 := by dsimp [c];omega
+  have path : Trace Images.verifyImage (fun _=>h) 0 (initialState Images.submission .verify (msg,pk,sig)) k c out.comps out.calls t :=
+    Trace.ordinary (Selective2940Loader.run msg pk sig) suffix
+  have model : out.accepted = v3VerifyRecF h msg pk (decodeSig (Selective2940.widen sig)) ∧
+      verifyRecCallsF h msg (decodeSig (Selective2940.widen sig)) ≤ out.calls := verifyOn_const h msg pk (decodeSig (Selective2940.widen sig))
+  have hb : out.comps ≤ 2411 := verifyOn_bound _ _ _ _
   let fuel := CYCLE_LIMIT - k - 1
   have steps : fuel + 1 + k = CYCLE_LIMIT := by unfold fuel CYCLE_LIMIT; omega
   have finish := execute_halt fuel done.ecall done.service
@@ -106,25 +113,25 @@ private theorem verify_run_summary (h : Hash) (msg : Message) (pk : PublicKey) (
   refine ⟨?_, hc, ?_, ?_⟩
   · rw [← model.1, done.code]
     cases out.accepted <;> rfl
-  · change out.comps + 0 ≤ 2413
+  · change out.comps + 0 ≤ 2411
     simpa only [Nat.add_zero] using hb
   · simpa only [hashCalls_pure, Nat.add_zero] using model.2
 
-theorem output_eq (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
+theorem output_eq (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2940) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
-      if v3VerifyRecF h msg pk (decodeSig sig) then some () else none :=
+      if v3VerifyRecF h msg pk (decodeSig (Selective2940.widen sig)) then some () else none :=
   (verify_run_summary h msg pk sig).1
 
-theorem cycles_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
-    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).cycles ≤ 588400 :=
+theorem cycles_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2940) :
+    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).cycles ≤ 588000 :=
   (verify_run_summary h msg pk sig).2.1
 
-theorem compressions_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
-    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).compressions ≤ 2413 :=
+theorem compressions_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2940) :
+    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).compressions ≤ 2411 :=
   (verify_run_summary h msg pk sig).2.2.1
 
-theorem calls_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
-    verifyRecCallsF h msg (decodeSig sig) ≤ hashCalls h (Images.submission.run .verify (msg, pk, sig)) :=
+theorem calls_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2940) :
+    verifyRecCallsF h msg (decodeSig (Selective2940.widen sig)) ≤ hashCalls h (Images.submission.run .verify (msg, pk, sig)) :=
   (verify_run_summary h msg pk sig).2.2.2
 
 end ShrincsGolfCandidate.V3.VerifyRun

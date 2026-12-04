@@ -5,12 +5,13 @@ import ShrincsGolfCandidate.V3.KeygenRefinement
 import ShrincsGolfCandidate.V3.SignRefinement
 import ShrincsGolfCandidate.V3.VerifyRefinement
 import ShrincsGolfCandidate.V3.SecFinish
+import ShrincsGolfCandidate.V3.CompactCertificate
 
 namespace ShrincsGolf.Challenge
 
 open ShrincsGolfCandidate.V3
 
-def submission : ShrincsGolf.Submission := Images.submission
+def submission : ShrincsGolf.Submission := CompactImages.submission
 
 theorem signature_bytes : submission.sizes.signature = 2942 := rfl
 
@@ -20,9 +21,9 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 10000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 8312 := by
-  change Images.keygenImage.byteSize + Images.signImage.byteSize + Images.verifyImage.byteSize = 8312
-  rw [Images.keygen_bytes, Images.sign_bytes, Images.verify_bytes]
+    (submission.image .verify).byteSize = 8160 := by
+  change CompactImages.keygenImage.byteSize + Images.signImage.byteSize + Images.verifyImage.byteSize = 8160
+  rw [CompactImages.keygen_bytes, Images.sign_bytes, Images.verify_bytes]
 
 private theorem output_refines : Budgets.V3OutputRefines :=
   ⟨KeygenRefinement.keygen_output, SignRefinement.sign_output, VerifyRefinement.verify_output⟩
@@ -43,7 +44,7 @@ private theorem queries_bounded : Budgets.V3QueriesBounded := by
 private theorem calls_lower_bound : Security.V3CallsLowerBound :=
   ⟨KeygenRefinement.keygen_calls, SignRefinement.sign_calls, VerifyRefinement.verify_calls⟩
 
-theorem certificate : ShrincsGolf.Certificate submission 588400 where
+private theorem baseCertificate : ShrincsGolf.Certificate Images.submission 588400 where
   admission := Images.admission
   completeness := Budgets.v3_completeness output_refines queries_bounded
   compressionBudgets := Budgets.v3_compressionBudgets output_refines compression_bounds queries_bounded
@@ -61,6 +62,9 @@ theorem certificate : ShrincsGolf.Certificate submission 588400 where
     | keygen => exact KeygenRefinement.keygen_cycles h input
     | sign => exact SignRefinement.sign_cycles h input.1 input.2
     | verify => exact Nat.lt_of_le_of_lt (VerifyRefinement.verify_cycles h input) (by decide)
+
+theorem certificate : ShrincsGolf.Certificate submission 588400 :=
+  CompactCertificate.certificate baseCertificate
 
 end ShrincsGolf.Challenge
 

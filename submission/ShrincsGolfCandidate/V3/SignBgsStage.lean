@@ -9,7 +9,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon
 open Requests BgsCode SignFtsRefinement SignBgsRefinement SignBgsSignature SignBgsRounds SignBgsTop
 
 structure BgsStageResult (h : Hash) (seed rand : Node) (d : HMsgDecoded) (ctr : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x1ad4
+  pc : s.pc = 0x1a74
   layer : MemWord s 0x2480 0
   address : MemWord s 0x2478 (BitVec.ofNat 64 d.treeIdx.val)
   root : MemNode s 0x2240 (Spec.bgsRootF h seed (BitVec.ofNat 64 d.treeIdx.val))

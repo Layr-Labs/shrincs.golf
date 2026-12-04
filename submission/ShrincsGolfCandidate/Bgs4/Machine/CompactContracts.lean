@@ -17,7 +17,7 @@ abbrev Pack := ∀ (f a b c d : Nat), f<2^26 → a<2^23 → b<2^23 → c<2^24 �
 
 abbrev Unpack := ∀ (v : BitVec 112) (s : MachineState), s.pc=0x1c34 →
     (∀ j<14, s.getByte (BitVec.ofNat 64 (LAYOUT_SIG+OFF_CTR+j))=v.extractLsb' (8*j) 8) →
-    ∃ t, Steps verifyImage s 315 315 t ∧ t.pc=0x100c ∧ t.getReg .x2=s.getReg .x2 ∧
+    ∃ t, Steps verifyImage s 276 276 t ∧ t.pc=0x100c ∧ t.getReg .x2=s.getReg .x2 ∧
       t.getMem ADDR_CTRS=BitVec.ofNat 64 (CompactWire.decoded v).1 ∧
       t.getMem (ADDR_CTRS+8#64)=BitVec.ofNat 64 (CompactWire.decoded v).2.1 ∧
       t.getMem (ADDR_CTRS+16#64)=BitVec.ofNat 64 (CompactWire.decoded v).2.2.1 ∧

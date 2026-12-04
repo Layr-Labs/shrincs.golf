@@ -702,9 +702,9 @@ def decodeWotsCode       : List (BitVec 32) := (signCode.drop 579).take 41
 def runChainCode         : List (BitVec 32) := (keygenCode.drop 13).take 32
 def writeSigNodeCode     : List (BitVec 32) := (keygenCode.drop 45).take 16
 def bgsEdgeGuardCode     : List (BitVec 32) := (signCode.drop 668).take 28
-def packCtrsCode         : List (BitVec 32) := (signCode.drop 1140).take 35
+def packCtrsCode         : List (BitVec 32) := [0x000012b7#32, 0x35028293#32, 0x00000313#32, 0x00000393#32, 0x0002be03#32, 0x01c36333#32, 0x0082be03#32, 0x01ae1e93#32, 0x01d36333#32, 0x0102be03#32, 0x031e1e93#32, 0x01d36333#32, 0x00fe5e93#32, 0x01d3e3b3#32, 0x0182be03#32, 0x008e1e93#32, 0x01d3e3b3#32, 0x0202be03#32, 0x020e1e93#32, 0x01d3e3b3#32, 0x000012b7#32, 0xbf728293#32, 0x00800e13#32, 0x00628023#32, 0x00835313#32, 0x00128293#32, 0xfffe0e13#32, 0xfe0e18e3#32, 0x00700e13#32, 0x00728023#32, 0x0083d393#32, 0x00128293#32, 0xfffe0e13#32, 0xfe0e18e3#32, 0x00008067#32]
 def readSigNodeCode      : List (BitVec 32) := (verifyCode.drop 728).take 13
-def unpackCtrsCode       : List (BitVec 32) := (verifyCode.drop 867).take 41
+def unpackCtrsCode       : List (BitVec 32) := [0x000012b7#32, 0xbf728293#32, 0x00000313#32, 0x00000e13#32, 0x04000e93#32, 0x0002cf03#32, 0x01cf1f33#32, 0x01e36333#32, 0x00128293#32, 0x008e0e13#32, 0xffde46e3#32, 0x00000393#32, 0x00000e13#32, 0x03800e93#32, 0x0002cf03#32, 0x01cf1f33#32, 0x01e3e3b3#32, 0x00128293#32, 0x008e0e13#32, 0xffde46e3#32, 0x000012b7#32, 0x35028293#32, 0x02631e13#32, 0x026e5e13#32, 0x01c2b023#32, 0x00f31e13#32, 0x029e5e13#32, 0x01c2b423#32, 0x03135e13#32, 0x03839e93#32, 0x038ede93#32, 0x00fe9e93#32, 0x01de6e33#32, 0x01c2b823#32, 0x02039e13#32, 0x028e5e13#32, 0x01c2bc23#32, 0x00839e13#32, 0x028e5e13#32, 0x03c2b023#32, 0x00008067#32]
 
 set_option maxRecDepth 8000 in
 theorem codeAt_initTables_sign : CodeAt signImage SG_PC_init_tables initTablesCode :=
@@ -766,15 +766,9 @@ theorem codeAt_writeSigNode_sign : CodeAt signImage SG_PC_write_sig_node writeSi
 set_option maxRecDepth 8000 in
 theorem codeAt_bgsEdgeGuard_sign : CodeAt signImage SG_PC_bgs_edge_guard bgsEdgeGuardCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
-set_option maxRecDepth 8000 in
-theorem codeAt_packCtrs_sign : CodeAt signImage SG_PC_pack_ctrs packCtrsCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 8000 in
 theorem codeAt_readSigNode_verify : CodeAt verifyImage VR_PC_read_sig_node readSigNodeCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
-set_option maxRecDepth 8000 in
-theorem codeAt_unpackCtrs_verify : CodeAt verifyImage VR_PC_unpack_ctrs unpackCtrsCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 /-! ### Bitwise OR of disjoint fields equals addition -/

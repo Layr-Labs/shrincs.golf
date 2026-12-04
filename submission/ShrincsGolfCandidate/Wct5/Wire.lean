@@ -7,7 +7,7 @@ All oracle queries are constructed from 64-bit little-endian words via `packWord
 Every tag (`0..4`) occupies byte 0 (`bits 0..7` of word 0), every payload field is 8-byte
 aligned, and every 129-bit node's high bit is packed into word 0 at bits `[42..61]`.
 `idx2` occupies `[28..34]` (`% 128`) and `step` occupies `[35..41]` (`% 128`) to accommodate
-`HT_W = 72` (`step ∈ 0..70`) without shifting `hiMask`.
+`HT_W = 76` (`step ∈ 0..74`) without shifting `hiMask`.
 -/
 
 namespace ShrincsGolfCandidate.Wct5.Wire
@@ -109,7 +109,7 @@ theorem queryTag_mkQuery (b : Nat) (hb : 1 ≤ b) (w : Nat → BitVec 64) :
 /-! ### Bit-field packing for headers -/
 
 /-- Pack circuit/PRF header word 0:
-    `tag[0..7] | kind[8..11] | layer[12..15] | idx1[16..27] | idx2[28..34] | step[35..41] | hiMask[42..63]`. -/
+    `tag[0..7] | kind[8..11] | layer[12..15] | idx1[16..27] | idx2[28..34] | step[35..41] | hiMask[42..61]`. -/
 def packHdr0 (tag kind layer idx1 idx2 step hiMask : Nat) : BitVec 64 :=
   BitVec.ofNat 64 (
     (tag % 256) +
@@ -118,7 +118,7 @@ def packHdr0 (tag kind layer idx1 idx2 step hiMask : Nat) : BitVec 64 :=
     (idx1 % 4096) * 2 ^ 16 +
     (idx2 % 128) * 2 ^ 28 +
     (step % 128) * 2 ^ 35 +
-    (hiMask % 2 ^ 22) * 2 ^ 42)
+    (hiMask % 2 ^ 20) * 2 ^ 42)
 
 /-- High-bit mask of a list of nodes (`bit i = nodeHi (nodes[i])`). -/
 def hiMaskOf (nodes : List Node) : Nat :=
@@ -288,17 +288,17 @@ def wireHWots (layer tree leaf ctrL : Nat) (childRoot : Node) : Query :=
 
 private theorem packHdr0_sum_lt (t k l i j s h : Nat) :
     (t % 256) + (k % 16) * 2 ^ 8 + (l % 16) * 2 ^ 12 + (i % 4096) * 2 ^ 16 +
-      (j % 128) * 2 ^ 28 + (s % 128) * 2 ^ 35 + (h % 2 ^ 22) * 2 ^ 42 < 2 ^ 64 := by
+      (j % 128) * 2 ^ 28 + (s % 128) * 2 ^ 35 + (h % 2 ^ 20) * 2 ^ 42 < 2 ^ 64 := by
   have h1 : t % 256 ≤ 255 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
   have h2 : k % 16 ≤ 15 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
   have h3 : l % 16 ≤ 15 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
   have h4 : i % 4096 ≤ 4095 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
   have h5 : j % 128 ≤ 127 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
   have h6 : s % 128 ≤ 127 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
-  have h7 : h % 2 ^ 22 ≤ 2 ^ 22 - 1 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
+  have h7 : h % 2 ^ 20 ≤ 2 ^ 20 - 1 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
   have hle : (t % 256) + (k % 16) * 2 ^ 8 + (l % 16) * 2 ^ 12 + (i % 4096) * 2 ^ 16 +
-      (j % 128) * 2 ^ 28 + (s % 128) * 2 ^ 35 + (h % 2 ^ 22) * 2 ^ 42 ≤
-      255 + 15 * 2 ^ 8 + 15 * 2 ^ 12 + 4095 * 2 ^ 16 + 127 * 2 ^ 28 + 127 * 2 ^ 35 + (2 ^ 22 - 1) * 2 ^ 42 := by
+      (j % 128) * 2 ^ 28 + (s % 128) * 2 ^ 35 + (h % 2 ^ 20) * 2 ^ 42 ≤
+      255 + 15 * 2 ^ 8 + 15 * 2 ^ 12 + 4095 * 2 ^ 16 + 127 * 2 ^ 28 + 127 * 2 ^ 35 + (2 ^ 20 - 1) * 2 ^ 42 := by
     gcongr
   exact lt_of_le_of_lt hle (by norm_num)
 
@@ -307,9 +307,9 @@ private theorem packHdr0_mod256 (t k l i j s h : Nat) :
   simp only [packHdr0, BitVec.toNat_ofNat]
   rw [Nat.mod_eq_of_lt (packHdr0_sum_lt t k l i j s h)]
   have hre : (t % 256) + (k % 16) * 2 ^ 8 + (l % 16) * 2 ^ 12 + (i % 4096) * 2 ^ 16 +
-      (j % 128) * 2 ^ 28 + (s % 128) * 2 ^ 35 + (h % 2 ^ 22) * 2 ^ 42 =
+      (j % 128) * 2 ^ 28 + (s % 128) * 2 ^ 35 + (h % 2 ^ 20) * 2 ^ 42 =
       (t % 256) + ((k % 16) + (l % 16) * 16 + (i % 4096) * 256 + (j % 128) * 2 ^ 20 +
-        (s % 128) * 2 ^ 27 + (h % 2 ^ 22) * 2 ^ 34) * 256 := by ring
+        (s % 128) * 2 ^ 27 + (h % 2 ^ 20) * 2 ^ 34) * 256 := by ring
   rw [hre, Nat.add_mul_mod_self_right, Nat.mod_mod]
 
 theorem queryTag_wireCircuit (b : Nat) (hb : 1 ≤ b) (kind layer tree idx1 idx2 step : Nat) (ns : List Node) :
@@ -368,9 +368,9 @@ theorem radix_inj {B a1 b1 a2 b2 : Nat} (ha1 : a1 < B) (ha2 : a2 < B)
 
 theorem packHdr0_fields {t1 k1 l1 i1 j1 s1 h1 t2 k2 l2 i2 j2 s2 h2 : Nat}
     (ht1 : t1 < 256) (hk1 : k1 < 16) (hl1 : l1 < 16) (hi1 : i1 < 4096)
-    (hj1 : j1 < 128) (hs1 : s1 < 128) (hh1 : h1 < 2 ^ 22)
+    (hj1 : j1 < 128) (hs1 : s1 < 128) (hh1 : h1 < 2 ^ 20)
     (ht2 : t2 < 256) (hk2 : k2 < 16) (hl2 : l2 < 16) (hi2 : i2 < 4096)
-    (hj2 : j2 < 128) (hs2 : s2 < 128) (hh2 : h2 < 2 ^ 22)
+    (hj2 : j2 < 128) (hs2 : s2 < 128) (hh2 : h2 < 2 ^ 20)
     (heq : packHdr0 t1 k1 l1 i1 j1 s1 h1 = packHdr0 t2 k2 l2 i2 j2 s2 h2) :
     t1 = t2 ∧ k1 = k2 ∧ l1 = l2 ∧ i1 = i2 ∧ j1 = j2 ∧ s1 = s2 ∧ h1 = h2 := by
   have h := congrArg BitVec.toNat heq
@@ -381,12 +381,12 @@ theorem packHdr0_fields {t1 k1 l1 i1 j1 s1 h1 t2 k2 l2 i2 j2 s2 h2 : Nat}
     Nat.mod_eq_of_lt hi2, Nat.mod_eq_of_lt hj2, Nat.mod_eq_of_lt hs2, Nat.mod_eq_of_lt hh2] at h
   have hlt1 : t1 + k1 * 2 ^ 8 + l1 * 2 ^ 12 + i1 * 2 ^ 16 + j1 * 2 ^ 28 + s1 * 2 ^ 35 + h1 * 2 ^ 42 < 2 ^ 64 := by
     have : t1 + k1 * 2 ^ 8 + l1 * 2 ^ 12 + i1 * 2 ^ 16 + j1 * 2 ^ 28 + s1 * 2 ^ 35 + h1 * 2 ^ 42 ≤
-        255 + 15 * 2 ^ 8 + 15 * 2 ^ 12 + 4095 * 2 ^ 16 + 127 * 2 ^ 28 + 127 * 2 ^ 35 + (2 ^ 22 - 1) * 2 ^ 42 := by
+        255 + 15 * 2 ^ 8 + 15 * 2 ^ 12 + 4095 * 2 ^ 16 + 127 * 2 ^ 28 + 127 * 2 ^ 35 + (2 ^ 20 - 1) * 2 ^ 42 := by
       gcongr <;> omega
     exact lt_of_le_of_lt this (by norm_num)
   have hlt2 : t2 + k2 * 2 ^ 8 + l2 * 2 ^ 12 + i2 * 2 ^ 16 + j2 * 2 ^ 28 + s2 * 2 ^ 35 + h2 * 2 ^ 42 < 2 ^ 64 := by
     have : t2 + k2 * 2 ^ 8 + l2 * 2 ^ 12 + i2 * 2 ^ 16 + j2 * 2 ^ 28 + s2 * 2 ^ 35 + h2 * 2 ^ 42 ≤
-        255 + 15 * 2 ^ 8 + 15 * 2 ^ 12 + 4095 * 2 ^ 16 + 127 * 2 ^ 28 + 127 * 2 ^ 35 + (2 ^ 22 - 1) * 2 ^ 42 := by
+        255 + 15 * 2 ^ 8 + 15 * 2 ^ 12 + 4095 * 2 ^ 16 + 127 * 2 ^ 28 + 127 * 2 ^ 35 + (2 ^ 20 - 1) * 2 ^ 42 := by
       gcongr <;> omega
     exact lt_of_le_of_lt this (by norm_num)
   rw [Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2] at h
@@ -537,7 +537,7 @@ theorem wireCircuit_inj {b1 b2 : Nat} {hb1 : 1 ≤ b1} {hb2 : 1 ≤ b2}
     (ht1 : t1 < 2 ^ 64) (ht2 : t2 < 2 ^ 64)
     (hi1 : i1 < 4096) (hi2 : i2 < 4096) (hj1 : j1 < 128) (hj2 : j2 < 128)
     (hs1 : s1 < 128) (hs2 : s2 < 128)
-    (hnl : ns1.length = ns2.length) (hn20 : ns1.length ≤ 22) (hnb : 2 + 2 * ns1.length ≤ 8 * b1)
+    (hnl : ns1.length = ns2.length) (hn20 : ns1.length ≤ 20) (hnb : 2 + 2 * ns1.length ≤ 8 * b1)
     (h : wireCircuit b1 hb1 k1 l1 t1 i1 j1 s1 ns1 = wireCircuit b2 hb2 k2 l2 t2 i2 j2 s2 ns2) :
     b1 = b2 ∧ k1 = k2 ∧ l1 = l2 ∧ t1 = t2 ∧ i1 = i2 ∧ j1 = j2 ∧ s1 = s2 ∧ ns1 = ns2 := by
   have hb_eq : b1 = b2 := by
@@ -547,9 +547,9 @@ theorem wireCircuit_inj {b1 b2 : Nat} {hb1 : 1 ≤ b1} {hb2 : 1 ≤ b2}
   have hw := fun w (hwl : w < 8 * b1) => by
     have := congrArg (fun q : Query => unpackWord q.2 w) h
     simpa only [wireCircuit, query_word b1 hb1 _ hwl] using this
-  have hhm1 : hiMaskOf ns1 < 2 ^ 22 :=
+  have hhm1 : hiMaskOf ns1 < 2 ^ 20 :=
     (hiMaskOf_lt ns1).trans_le (Nat.pow_le_pow_right (by decide) hn20)
-  have hhm2 : hiMaskOf ns2 < 2 ^ 22 :=
+  have hhm2 : hiMaskOf ns2 < 2 ^ 20 :=
     (hiMaskOf_lt ns2).trans_le (Nat.pow_le_pow_right (by decide) (hnl ▸ hn20))
   have h0 : packHdr0 TAG_CIRCUIT k1 l1 i1 j1 s1 (hiMaskOf ns1) =
             packHdr0 TAG_CIRCUIT k2 l2 i2 j2 s2 (hiMaskOf ns2) := by

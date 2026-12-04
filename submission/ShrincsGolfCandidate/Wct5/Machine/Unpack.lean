@@ -1,57 +1,64 @@
-import ShrincsGolfCandidate.Wct5.Machine.UnpackWords
-import ShrincsGolfCandidate.Wct5.Machine.Helpers
+import ShrincsGolfCandidate.Wct5.Machine.GridVerifyFrame
 
 namespace ShrincsGolfCandidate.Wct5.Machine.Unpack
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-open ShrincsGolfCandidate.Wct5.Machine.Rv ShrincsGolfCandidate.Wct5.Machine.Helpers
+open ShrincsGolfCandidate.Wct5.Machine.Rv ShrincsGolfCandidate.Wct5.Machine.Images
+open ShrincsGolfCandidate.Wct5.Machine.Helpers ShrincsGolfCandidate.Wct5.Machine.GridVerifyBlocks
+open ShrincsGolfCandidate.Wct5.Machine.GridVerifyFrame
+
 set_option maxRecDepth 16000
 
-def unpackCode : List (BitVec 32) := [
-  0x000012b7#32, 0xda82b403#32, 0xdb02b483#32, 0xdb82b903#32, 0x01345993#32, 0x07800a13#32,
-  0x0349fab3#32, 0x0349d9b3#32, 0x0349fb33#32, 0x0349d9b3#32, 0x0349fbb3#32, 0x0349d9b3#32,
-  0x0349fc33#32, 0x0349d9b3#32, 0x0349fcb3#32, 0x0349d9b3#32, 0x02d41d13#32, 0x02dd5d13#32,
-  0x03049313#32, 0x03035313#32, 0x01331313#32, 0x006d6d33#32, 0x02399313#32, 0x006d6d33#32,
-  0x0104d313#32, 0x03031313#32, 0x006d6d33#32, 0x0204d313#32, 0x03031313#32, 0x03035313#32,
-  0x00831313#32, 0x006aedb3#32, 0x018b1313#32, 0x006dedb3#32, 0x0304d313#32, 0x02031313#32,
-  0x006dedb3#32, 0x030b9313#32, 0x006dedb3#32, 0x03891313#32, 0x006dedb3#32, 0x00895313#32,
-  0x03831313#32, 0x03835313#32, 0x008c1393#32, 0x00736e33#32, 0x01095313#32, 0x03031313#32,
-  0x03035313#32, 0x01031313#32, 0x006e6e33#32, 0x020c9313#32, 0x006e6e33#32, 0xdba2b423#32,
-  0xdbb2b823#32, 0xdbc2bc23#32
-]
+abbrev unpackClobbers : List Reg := [.x7,.x10,.x11,.x12,.x20,.x21,.x22,.x23]
 
-shrincs_block unpackSym := symRun {} unpackCode 0x1000#64 58
+theorem keep_loaded {s u t : MachineState} (h : Loaded s u) (regs : RegsPreserved unpackClobbers u t)
+    (mem : ∀ a,t.getMem a = u.getMem a) : Loaded s t :=
+  ⟨(regs .x2 (by decide)).trans h.sp, fun a => (mem a).trans (h.mem a), (regs .x8 (by decide)).trans h.a,
+    (regs .x9 (by decide)).trans h.b, (regs .x18 (by decide)).trans h.c, (regs .x19 (by decide)).trans h.f,
+    (regs .x24 (by decide)).trans h.initialWord, (regs .x25 (by decide)).trans h.zero1,
+    (regs .x26 (by decide)).trans h.zero2, (regs .x27 (by decide)).trans h.base⟩
 
-theorem independent : allPcIndep unpackCode = true := rfl
+abbrev outState (t : MachineState) := writeState (gapsState t)
 
-def unpacked (s : MachineState) (pc : Word) : MachineState :=
-  unpackSym.res.st.toState s (unpackSym.res.pc.eval s + (pc - 0x1000#64))
+theorem gap_word (t : MachineState) :
+    (gapsState t).getReg .x20 = t.getReg .x20 - (t.getReg .x20 <<< 8) - 0x0101010100#64 := by
+  simp only [gapsState, Result.toState_getReg, gapsSym.res, RegFile.get, E.eval, BinOp.eval]
+  rw [BitVec.sub_eq_add_neg _ 0x0101010100#64]
+  simp
 
-theorem steps {image : Image} {pc : Word} (hc : CodeAt image pc unpackCode)
-    (s : MachineState) (hpc : s.pc = pc) :
-    Steps image s 56 86 (unpacked s pc) := by
-  have ho : unpackSym.res.obligs s := by
-    simp [Result.obligs, unpackSym.res, Oblig.all]
-  exact symRun_reloc unpackSym independent hc s hpc ho
+theorem outSteps {s t : MachineState} (ht : t.pc = 0x1858#64) (h : Loaded s t) :
+    Steps verifyImage t (gapsSym.res.steps+writeSym.res.steps) (gapsSym.res.cycles+writeSym.res.cycles)
+      (outState t) :=
+  (gapsSteps t ht).trans (writeSteps _ rfl h.base)
 
-theorem pc_eq (s : MachineState) (pc : Word) :
-    (unpacked s pc).pc = pc + 224#64 := by
-  simp only [unpacked, SymState.toState_pc, unpackSym.res, E.eval]
-  rw [BitVec.add_comm 4320#64, show 4320#64 = 4096#64 + 224#64 by decide,
-    ← BitVec.add_assoc, BitVec.sub_add_cancel]
+theorem out_control {s t : MachineState} (h : Loaded s t) :
+    (outState t).pc = 0x1004#64 ∧ (outState t).getReg .x5 = 0x1000#64 ∧
+      (outState t).getReg .x2 = s.getReg .x2 :=
+  ⟨rfl,rfl,h.sp⟩
 
-theorem base_eq (s : MachineState) (pc : Word) : (unpacked s pc).getReg .x5 = 0x1000#64 := by
-  simp [unpacked, unpackSym.res, RegFile.get, E.eval]
-theorem sp_eq (s : MachineState) (pc : Word) : (unpacked s pc).getReg .x2 = s.getReg .x2 := by
-  simp [unpacked, unpackSym.res, RegFile.get, E.eval]
-
-theorem mem_eq (s : MachineState) (pc u : Word) :
-    (unpacked s pc).getMem u =
-      if u = 0xdb8#64 then legacy2 (s.getMem 0xda8#64) (s.getMem 0xdb8#64)
-      else if u = 0xdb0#64 then legacy1 (s.getMem 0xda8#64) (s.getMem 0xdb0#64) (s.getMem 0xdb8#64)
-      else if u = 0xda8#64 then legacy0 (s.getMem 0xda8#64) (s.getMem 0xdb0#64)
-      else s.getMem u := by
-  simp only [unpacked, SymState.toState_getMem, unpackSym.res, memEval, Addr.eval, E.eval, BinOp.eval,
-    legacy0, legacy1, legacy2, lowBits, hiDigit, hiQuot]
-  rfl
+theorem out_mem {s t : MachineState} (h : Loaded s t) (u : Word) :
+    let a := s.getMem 0xdb8#64
+    let b := s.getMem 0xdc0#64
+    let c := s.getMem 0xdc8#64
+    let f := GridWords.fhiWord (publicHigh s)
+    let g := (gapsState t).getReg .x20
+    (outState t).getMem u =
+      if u = 0xdc8#64 then GridWords.verify2 a b c f g
+      else if u = 0xdc0#64 then GridWords.verify1 a b c f g
+      else if u = 0xdb8#64 then GridWords.verify0 a b c f g else s.getMem u := by
+  dsimp only
+  let v := gapsState t
+  have hbase : v.getReg .x27 = 4096#64 := h.base
+  have ha : v.getReg .x8 = s.getMem 0xdb8#64 := h.a
+  have hb : v.getReg .x9 = s.getMem 0xdc0#64 := h.b
+  have hp : v.getReg .x24 = GridWords.take (s.getMem 0xdb8#64) 0 20 := h.initialWord
+  have hz1 : v.getReg .x25 = 0#64 := h.zero1
+  have hz2 : v.getReg .x26 = 0#64 := h.zero2
+  have hf : v.getReg .x19 = GridWords.fhiWord (publicHigh s) := h.f
+  have hm : v.getMem u = s.getMem u := h.mem u
+  change (writeState v).getMem u = _
+  simp only [writeState, Result.toState_getMem, writeSym.res, memEval, Addr.eval, E.eval, BinOp.eval,
+    hbase,ha,hb,hp,hz1,hz2,hf,hm, BitVec.zero_or]
+  simp [v, GridWords.verify0, GridWords.verify1, GridWords.verify2, GridWords.field, GridWords.take]
 
 end ShrincsGolfCandidate.Wct5.Machine.Unpack

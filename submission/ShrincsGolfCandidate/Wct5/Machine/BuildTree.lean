@@ -48,80 +48,15 @@ private theorem btSeg2_len : btSeg2.length = 4 := rfl
 set_option maxRecDepth 8000 in
 private theorem btSeg3_len : btSeg3.length = 121 := rfl
 
-/-- `L = 21` variant of the body (sign `build_tree21`): only the three HT immediates differ,
-    body idx 13 `addi s10, zero, 21`, idx 71 `addi a3, zero, 55` (seg0) and idx 90 `addi t1, zero, 55`
-    (seg1 idx 6). -/
-def btSeg0_21 : List (BitVec 32) := (btSeg0.set 13 0x01500d13#32).set 71 0x03700693#32
-def btSeg1_21 : List (BitVec 32) := btSeg1.set 6 0x03700313#32
-
-def btSeg0v (v21 : Bool) : List (BitVec 32) := if v21 then btSeg0_21 else btSeg0
-def btSeg1v (v21 : Bool) : List (BitVec 32) := if v21 then btSeg1_21 else btSeg1
-
-set_option maxRecDepth 8000 in
-private theorem btSeg0v_len (v21 : Bool) : (btSeg0v v21).length = 83 := by cases v21 <;> rfl
-set_option maxRecDepth 8000 in
-private theorem btSeg1v_len (v21 : Bool) : (btSeg1v v21).length = 12 := by cases v21 <;> rfl
-
-/-- HT chain count of the tree variant: `21` for `build_tree21`, `20` for the shared tree. -/
-def btHtL (v21 : Bool) : Nat := if v21 then 21 else 20
-/-- HT max chain step of the tree variant: `55` for `build_tree21`, `71` for the shared tree. -/
-def btHtMax (v21 : Bool) : Nat := if v21 then 55 else 71
-
-/-- The variant/layer agreement: on HT trees the copy matches the layer's `htL`. -/
-def VariantOk (v21 isWct : Bool) (layer : Nat) : Prop := isWct = false → (v21 = true ↔ layer < 2)
-
-theorem leafL_variant {v21 isWct : Bool} {layer : Nat} (hv : VariantOk v21 isWct layer) :
-    leafL isWct layer = if isWct then 4 else btHtL v21 := by
-  cases isWct
-  · have h := hv rfl
-    unfold leafL htL btHtL
-    cases v21 <;> by_cases hl : layer < 2 <;> simp_all
-  · rfl
-
-theorem leafMaxStep_variant {v21 isWct : Bool} {layer : Nat} (hv : VariantOk v21 isWct layer) :
-    leafMaxStep isWct layer = if isWct then 42 else btHtMax v21 := by
-  cases isWct
-  · have h := hv rfl
-    unfold leafMaxStep htW btHtMax
-    cases v21 <;> by_cases hl : layer < 2 <;> simp_all
-  · rfl
-
-theorem leafL_le21 (isWct : Bool) (layer : Nat) : leafL isWct layer ≤ 21 := by
-  unfold leafL htL WCT_LC
-  cases isWct
-  · simp; split_ifs <;> omega
-  · simp
-
-theorem leafL_pos (isWct : Bool) (layer : Nat) : 1 ≤ leafL isWct layer := by
-  unfold leafL htL WCT_LC
-  cases isWct
-  · simp; split_ifs <;> omega
-  · simp
-
-theorem leafMaxStep_le71 (isWct : Bool) (layer : Nat) : leafMaxStep isWct layer ≤ 71 := by
-  unfold leafMaxStep htW WCT_WC
-  cases isWct
-  · simp; split_ifs <;> omega
-  · simp
-
-theorem leafL_cases (isWct : Bool) (layer : Nat) :
-    (leafL isWct layer = 4 ∧ leafMaxStep isWct layer = 42) ∨
-    (leafL isWct layer = 20 ∧ leafMaxStep isWct layer = 71) ∨
-    (leafL isWct layer = 21 ∧ leafMaxStep isWct layer = 55) := by
-  unfold leafL leafMaxStep htL htW WCT_LC WCT_WC
-  cases isWct
-  · by_cases hl : layer < 2 <;> simp [hl]
-  · simp
-
 /-- The seven words before the shared tree entry belong to the preceding image-specific routine. -/
 def btCodeHead (image : Image) (base : Word) : List (BitVec 32) :=
   (image.code.drop ((base.toNat-0x1000)/4)).take 7
 
 /-- Relocatable shared tree body with separate call targets for each image. -/
-structure BuildTreeLayout (image : Image) (base rcBase wsnBase : Word) (v21 : Bool) : Prop where
+structure BuildTreeLayout (image : Image) (base rcBase wsnBase : Word) : Prop where
   hHeadLen : (btCodeHead image base).length = 7
-  hSeg0 : CodeAt image base (btCodeHead image base ++ (btSeg0v v21).drop 7)
-  hSeg1 : CodeAt image (base + BitVec.ofNat 64 (4 * 84)) (btSeg1v v21)
+  hSeg0 : CodeAt image base (btCodeHead image base ++ btSeg0.drop 7)
+  hSeg1 : CodeAt image (base + BitVec.ofNat 64 (4 * 84)) btSeg1
   hSeg2 : CodeAt image (base + BitVec.ofNat 64 (4 * 97)) btSeg2
   hSeg3 : CodeAt image (base + BitVec.ofNat 64 (4 * 102)) btSeg3
   hRunChain : CodeAt image rcBase runChainCode
@@ -142,70 +77,23 @@ def WriterFor {α : Type} (image : Image) (base : Word) (request : Option α) : 
   | none => True
   | some _ => CodeAt image base writeSigNodeCode
 
-private theorem BuildTreeLayout.seg0_subv {image : Image} {base rc ws : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rc ws v21) (i l : Nat) (hi : 7 ≤ i) (hl : i+l ≤ 83) :
-    CodeAt image (base + BitVec.ofNat 64 (4*i)) (((btSeg0v v21).drop i).take l) := by
+private theorem BuildTreeLayout.seg0_sub {image : Image} {base rc ws : Word}
+    (lay : BuildTreeLayout image base rc ws) (i l : Nat) (hi : 7 ≤ i) (hl : i+l ≤ btSeg0.length) :
+    CodeAt image (base + BitVec.ofNat 64 (4*i)) ((btSeg0.drop i).take l) := by
   have hv := CodeAt.sub lay.hSeg0 i l (by
-    simp only [List.length_append, List.length_drop, lay.hHeadLen, btSeg0v_len]
-    omega)
+    simp only [List.length_append, List.length_drop, lay.hHeadLen, btSeg0_len]
+    simpa only [btSeg0_len] using hl)
   rw [List.drop_append, List.drop_eq_nil_of_le (by rw [lay.hHeadLen]; exact hi), List.nil_append,
     lay.hHeadLen, List.drop_drop, show 7+(i-7) = i by omega] at hv
   exact hv
 
-/-- Variant-independent slice of seg0 (every block except `LeafInit0` and `HdrF0`). -/
-private theorem BuildTreeLayout.seg0_sub {image : Image} {base rc ws : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rc ws v21) (i l : Nat) (hi : 7 ≤ i) (hl : i+l ≤ btSeg0.length)
-    (hsame : (btSeg0_21.drop i).take l = (btSeg0.drop i).take l := by rfl) :
-    CodeAt image (base + BitVec.ofNat 64 (4*i)) ((btSeg0.drop i).take l) := by
-  have hv := lay.seg0_subv i l hi (by rw [btSeg0_len] at hl; exact hl)
-  cases v21
-  · exact hv
-  · rw [← hsame]; exact hv
-
-private theorem BuildTreeLayout.seg1_subv {image : Image} {base rc ws : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rc ws v21) (i l : Nat) (hl : i+l ≤ 12) :
-    CodeAt image (base + BitVec.ofNat 64 (4 * (84 + i))) (((btSeg1v v21).drop i).take l) := by
-  have hv := CodeAt.sub lay.hSeg1 i l (by rw [btSeg1v_len]; exact hl)
-  have heq : (base + BitVec.ofNat 64 (4 * 84)) + BitVec.ofNat 64 (4 * i) =
-      base + BitVec.ofNat 64 (4 * (84 + i)) := by
-    rw [BitVec.add_assoc, bv_ofNat_add]; congr 2; omega
-  rwa [heq] at hv
-
-/-- Variant-independent slice of seg1 (every block except `SplitPost2a`). -/
-private theorem BuildTreeLayout.seg1_sub {image : Image} {base rc ws : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rc ws v21) (i l : Nat) (hl : i+l ≤ 12)
-    (hsame : (btSeg1_21.drop i).take l = (btSeg1.drop i).take l := by rfl) :
-    CodeAt image (base + BitVec.ofNat 64 (4 * (84 + i))) ((btSeg1.drop i).take l) := by
-  have hv := lay.seg1_subv i l hl
-  cases v21
-  · exact hv
-  · rw [← hsame]; exact hv
-
-private theorem BuildTreeLayout.seg0_fetch {image : Image} {base rc ws : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rc ws v21) (i : Nat) (hi : 7 ≤ i) (w : BitVec 32)
-    (hw : btSeg0[i]? = some w) (s : MachineState) (hp : s.pc = base + BitVec.ofNat 64 (4*i))
-    (hsame : btSeg0_21[i]? = btSeg0[i]? := by rfl) :
+private theorem BuildTreeLayout.seg0_fetch {image : Image} {base rc ws : Word}
+    (lay : BuildTreeLayout image base rc ws) (i : Nat) (hi : 7 ≤ i) (w : BitVec 32)
+    (hw : btSeg0[i]? = some w) (s : MachineState) (hp : s.pc = base + BitVec.ofNat 64 (4*i)) :
     fetch image s = decodeInstruction w := by
   apply CodeAt.fetch_at lay.hSeg0 i w _ s hp
   rw [List.getElem?_append_right (by rw [lay.hHeadLen]; exact hi), lay.hHeadLen, List.getElem?_drop]
-  have hwv : (btSeg0v v21)[i]? = some w := by
-    cases v21
-    · exact hw
-    · simpa [btSeg0v, hsame] using hw
-  simpa only [show 7+(i-7) = i by omega] using hwv
-
-private theorem BuildTreeLayout.seg1_fetch {image : Image} {base rc ws : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rc ws v21) (i : Nat) (w : BitVec 32)
-    (hw : btSeg1[i]? = some w) (s : MachineState) (hp : s.pc = base + BitVec.ofNat 64 (4 * (84 + i)))
-    (hsame : btSeg1_21[i]? = btSeg1[i]? := by rfl) :
-    fetch image s = decodeInstruction w := by
-  have hpc_off : s.pc = (base + BitVec.ofNat 64 (4 * 84)) + BitVec.ofNat 64 (4 * i) := by
-    rw [hp, BitVec.add_assoc, bv_ofNat_add]; congr 2; omega
-  have hwv : (btSeg1v v21)[i]? = some w := by
-    cases v21
-    · exact hw
-    · simpa [btSeg1v, hsame] using hw
-  exact CodeAt.fetch_at lay.hSeg1 i w hwv s hpc_off
+  simpa only [show 7+(i-7) = i by omega] using hw
 
 theorem Steps.of_jal_ra_at {image : Image} {pc next target : Word} {w : BitVec 32} {off : BitVec 21}
     (hcode : CodeAt image pc [w])
@@ -221,7 +109,7 @@ theorem Steps.of_jal_ra_at {image : Image} {pc next target : Word} {w : BitVec 3
 
 set_option maxRecDepth 8000 in
 theorem buildTreeLayout_keygen :
-    BuildTreeLayout keygenImage KG_PC_bt_vbase KG_PC_run_chain KG_PC_unused_write_target false where
+    BuildTreeLayout keygenImage KG_PC_bt_vbase KG_PC_run_chain KG_PC_unused_write_target where
   hHeadLen := by decide
   hSeg0 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
   hSeg1 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -241,7 +129,7 @@ theorem buildTreeLayout_keygen :
 
 set_option maxRecDepth 8000 in
 theorem buildTreeLayout_sign :
-    BuildTreeLayout signImage SG_PC_bt_vbase SG_PC_run_chain SG_PC_write_sig_node false where
+    BuildTreeLayout signImage SG_PC_bt_vbase SG_PC_run_chain SG_PC_write_sig_node where
   hHeadLen := by decide
   hSeg0 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
   hSeg1 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -258,31 +146,6 @@ theorem buildTreeLayout_sign :
     (CodeAt.of_take (by decide) (by decide) (by decide) rfl) rfl rfl (by decide)
   hCallWSN2 := Steps.of_jal_ra_at
     (CodeAt.of_take (by decide) (by decide) (by decide) rfl) rfl rfl (by decide)
-
-set_option maxRecDepth 16000 in
-/-- The `L = 21` tree copy `build_tree21` (sign only), preceded by its own `write_sig_node21`. -/
-theorem buildTreeLayout_sign21 :
-    BuildTreeLayout signImage SG_PC_bt21_vbase SG_PC_run_chain SG_PC_write_sig_node21 true where
-  hHeadLen := by decide
-  hSeg0 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-  hSeg1 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-  hSeg2 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-  hSeg3 := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-  hRunChain := codeAt_runChain_sign
-  hCallRC1 := Steps.of_jal_ra_at
-    (CodeAt.of_take (by decide) (by decide) (by decide) rfl) rfl rfl (by decide)
-  hCallRC2 := Steps.of_jal_ra_at
-    (CodeAt.of_take (by decide) (by decide) (by decide) rfl) rfl rfl (by decide)
-  hCallRC3 := Steps.of_jal_ra_at
-    (CodeAt.of_take (by decide) (by decide) (by decide) rfl) rfl rfl (by decide)
-  hCallWSN1 := Steps.of_jal_ra_at
-    (CodeAt.of_take (by decide) (by decide) (by decide) rfl) rfl rfl (by decide)
-  hCallWSN2 := Steps.of_jal_ra_at
-    (CodeAt.of_take (by decide) (by decide) (by decide) rfl) rfl rfl (by decide)
-
-/-- `write_sig_node21` is a verbatim copy of `write_sig_node` (used by `build_tree21`). -/
-theorem codeAt_writeSigNode_sign21 : CodeAt signImage SG_PC_write_sig_node21 writeSigNodeCode :=
-  codeAt_writeSigNode21_sign
 
 /-! ### 1.2 Bit-Vector, Wire, and Relocation Helpers -/
 
@@ -457,7 +320,7 @@ private theorem packHdr0_F_base_or (isWct : Bool) (layer leaf ci : Nat)
   simp [Nat.mod_eq_of_lt hk, Nat.mod_eq_of_lt hl, Nat.mod_eq_of_lt hlf, Nat.mod_eq_of_lt hc]
 
 private theorem packHdr0_leaf_or (isWct : Bool) (layer leaf hm : Nat)
-    (hl : layer < 16) (hlf : leaf < 4096) (hhm : hm < 2 ^ 22) :
+    (hl : layer < 16) (hlf : leaf < 4096) (hhm : hm < 2 ^ 20) :
     ((((BitVec.ofNat 64 (if isWct then KIND_WCT_LEAF else KIND_WOTS_LEAF) <<< 8) |||
       (BitVec.ofNat 64 layer <<< 12)) |||
       (BitVec.ofNat 64 leaf <<< 16)) |||
@@ -496,7 +359,7 @@ private theorem packHdr0_H_or (isWct : Bool) (layer nodeIdx lvl : Nat) (left rig
       (by decide) (by omega)]
   unfold packHdr0 TAG_CIRCUIT
   rw [hiMaskOf_pair, Nat.mod_eq_of_lt hk, Nat.mod_eq_of_lt hl, Nat.mod_eq_of_lt hni,
-    Nat.mod_eq_of_lt hlvl, Nat.mod_eq_of_lt (by omega : nodeHiBit left + nodeHiBit right * 2 < 2 ^ 22)]
+    Nat.mod_eq_of_lt hlvl, Nat.mod_eq_of_lt (by omega : nodeHiBit left + nodeHiBit right * 2 < 2 ^ 20)]
   congr 1; ring
 
 /-! ### 1.4 Frame Predicates (`btScratchMem`, `btInnerMem`, `SigRegionPreserved`, `SigHiZero`) -/
@@ -754,11 +617,11 @@ theorem SigRegionPreserved.preserves_getMem_below60 {lo hi : Nat} {s t : Machine
 
 theorem SigRegionPreserved.preserves_ctrFts {lo hi : Nat} {s t : MachineState}
     (hp : SigRegionPreserved lo hi s t) (hhi : hi ≤ TOTAL_NODES) :
-    (∀ k < 5, (t.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + 26))).getLsbD (3 + k) =
-      (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + 26))).getLsbD (3 + k)) ∧
+    (∀ k < 4, (t.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + 26))).getLsbD (4 + k) =
+      (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + 26))).getLsbD (4 + k)) ∧
     (∀ b < 3, t.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + 27 + b)) =
       s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + 27 + b))) := by
-  refine ⟨fun k hk => hp.2 26 (by decide) (3 + k) (by omega) (by right; simp [TOTAL_NODES] at hhi; omega), ?_⟩
+  refine ⟨fun k hk => hp.2 26 (by decide) (4 + k) (by omega) (by right; simp [TOTAL_NODES] at hhi; omega), ?_⟩
   intro b hb
   exact hp.1 _
     (by rw [bv_ofNat_toNat_of_lt (by simp [LAYOUT_SIG, OFF_HI]; omega)]; simp [LAYOUT_SIG, OFF_HI]; omega)
@@ -777,7 +640,6 @@ theorem MemEqOutside.mono_ranges {r₁ r₂ : List (Nat × Nat)} {s t : MachineS
 
 private def btBlkPrologue      : List (BitVec 32) := (btSeg0.drop 7).take 4
 private def btBlkLeafInit0     : List (BitVec 32) := (btSeg0.drop 11).take 4
-private def btBlkLeafInit0_21  : List (BitVec 32) := (btSeg0_21.drop 11).take 4
 private def btBlkLeafInit1     : List (BitVec 32) := (btSeg0.drop 15).take 1
 private def btBlkParity        : List (BitVec 32) := (btSeg0.drop 16).take 2
 private def btBlkPrfPre        : List (BitVec 32) := (btSeg0.drop 18).take 26
@@ -786,7 +648,6 @@ private def btBlkSeedOdd       : List (BitVec 32) := (btSeg0.drop 56).take 4
 private def btBlkSeedReady0    : List (BitVec 32) := (btSeg0.drop 60).take 3
 private def btBlkSeedReady1    : List (BitVec 32) := (btSeg0.drop 63).take 1
 private def btBlkHdrF0         : List (BitVec 32) := (btSeg0.drop 64).take 9
-private def btBlkHdrF0_21      : List (BitVec 32) := (btSeg0_21.drop 64).take 9
 private def btBlkHdrF1         : List (BitVec 32) := (btSeg0.drop 73).take 1
 private def btBlkTgtBranch     : List (BitVec 32) := (btSeg0.drop 74).take 1
 private def btBlkSplitPre1     : List (BitVec 32) := (btSeg0.drop 75).take 3
@@ -794,7 +655,6 @@ private def btBlkSplitPre2     : List (BitVec 32) := (btSeg0.drop 79).take 4
 private def btBlkSplitMid      : List (BitVec 32) := (btSeg1.drop 0).take 1
 private def btBlkSplitPost1    : List (BitVec 32) := (btSeg1.drop 2).take 3
 private def btBlkSplitPost2a   : List (BitVec 32) := (btSeg1.drop 6).take 2
-private def btBlkSplitPost2a_21 : List (BitVec 32) := (btSeg1_21.drop 6).take 2
 private def btBlkSplitPost2b   : List (BitVec 32) := (btSeg1.drop 8).take 1
 private def btBlkSplitPost3    : List (BitVec 32) := (btSeg1.drop 9).take 3
 private def btBlkSplitDone     : List (BitVec 32) := (btSeg2.drop 0).take 1
@@ -826,7 +686,6 @@ private def btBlkEpilogue      : List (BitVec 32) := (btSeg3.drop 119).take 1
 
 shrincs_block btSymPrologue      := symRun {} btBlkPrologue 0x1000#64 16
 shrincs_block btSymLeafInit0     := symRun {} btBlkLeafInit0 0x1000#64 8
-shrincs_block btSymLeafInit0_21  := symRun {} btBlkLeafInit0_21 0x1000#64 8
 shrincs_block btSymLeafInit1     := symRun {} btBlkLeafInit1 0x1000#64 8
 shrincs_block btSymParity        := symRun {} btBlkParity 0x1000#64 8
 shrincs_block btSymPrfPre        := symRun {} btBlkPrfPre 0x1000#64 32
@@ -835,7 +694,6 @@ shrincs_block btSymSeedOdd       := symRun {} btBlkSeedOdd 0x1000#64 8
 shrincs_block btSymSeedReady0    := symRun {} btBlkSeedReady0 0x1000#64 8
 shrincs_block btSymSeedReady1    := symRun {} btBlkSeedReady1 0x1000#64 8
 shrincs_block btSymHdrF0         := symRun {} btBlkHdrF0 0x1000#64 16
-shrincs_block btSymHdrF0_21      := symRun {} btBlkHdrF0_21 0x1000#64 16
 shrincs_block btSymHdrF1         := symRun {} btBlkHdrF1 0x1000#64 8
 shrincs_block btSymTgtBranch     := symRun {} btBlkTgtBranch 0x1000#64 8
 shrincs_block btSymSplitPre1     := symRun {} btBlkSplitPre1 0x1000#64 8
@@ -843,7 +701,6 @@ shrincs_block btSymSplitPre2     := symRun {} btBlkSplitPre2 0x1000#64 8
 shrincs_block btSymSplitMid      := symRun {} btBlkSplitMid 0x1000#64 8
 shrincs_block btSymSplitPost1    := symRun {} btBlkSplitPost1 0x1000#64 8
 shrincs_block btSymSplitPost2a   := symRun {} btBlkSplitPost2a 0x1000#64 8
-shrincs_block btSymSplitPost2a_21 := symRun {} btBlkSplitPost2a_21 0x1000#64 8
 shrincs_block btSymSplitPost2b   := symRun {} btBlkSplitPost2b 0x1000#64 8
 shrincs_block btSymSplitPost3    := symRun {} btBlkSplitPost3 0x1000#64 8
 shrincs_block btSymSplitDone     := symRun {} btBlkSplitDone 0x1000#64 8
@@ -875,7 +732,6 @@ shrincs_block btSymEpilogue      := symRun {} btBlkEpilogue 0x1000#64 16
 
 private theorem btIndepPrologue      : allPcIndep btBlkPrologue = true := rfl
 private theorem btIndepLeafInit0     : allPcIndep btBlkLeafInit0 = true := rfl
-private theorem btIndepLeafInit0_21  : allPcIndep btBlkLeafInit0_21 = true := rfl
 private theorem btIndepLeafInit1     : allPcIndep btBlkLeafInit1 = true := rfl
 private theorem btIndepParity        : allPcIndep btBlkParity = true := rfl
 private theorem btIndepPrfPre        : allPcIndep btBlkPrfPre = true := rfl
@@ -884,7 +740,6 @@ private theorem btIndepSeedOdd       : allPcIndep btBlkSeedOdd = true := rfl
 private theorem btIndepSeedReady0    : allPcIndep btBlkSeedReady0 = true := rfl
 private theorem btIndepSeedReady1    : allPcIndep btBlkSeedReady1 = true := rfl
 private theorem btIndepHdrF0         : allPcIndep btBlkHdrF0 = true := rfl
-private theorem btIndepHdrF0_21      : allPcIndep btBlkHdrF0_21 = true := rfl
 private theorem btIndepHdrF1         : allPcIndep btBlkHdrF1 = true := rfl
 private theorem btIndepTgtBranch     : allPcIndep btBlkTgtBranch = true := rfl
 private theorem btIndepSplitPre1     : allPcIndep btBlkSplitPre1 = true := rfl
@@ -892,7 +747,6 @@ private theorem btIndepSplitPre2     : allPcIndep btBlkSplitPre2 = true := rfl
 private theorem btIndepSplitMid      : allPcIndep btBlkSplitMid = true := rfl
 private theorem btIndepSplitPost1    : allPcIndep btBlkSplitPost1 = true := rfl
 private theorem btIndepSplitPost2a   : allPcIndep btBlkSplitPost2a = true := rfl
-private theorem btIndepSplitPost2a_21 : allPcIndep btBlkSplitPost2a_21 = true := rfl
 private theorem btIndepSplitPost2b   : allPcIndep btBlkSplitPost2b = true := rfl
 private theorem btIndepSplitPost3    : allPcIndep btBlkSplitPost3 = true := rfl
 private theorem btIndepSplitDone     : allPcIndep btBlkSplitDone = true := rfl
@@ -932,7 +786,6 @@ private theorem decode_lbu_x13_x5_0 :
 
 private theorem btPresPrologue      : regFilePreserved [.x22, .x23] btSymPrologue.res.st.regs = true := rfl
 private theorem btPresLeafInit0     : regFilePreserved [.x24, .x25, .x26] btSymLeafInit0.res.st.regs = true := rfl
-private theorem btPresLeafInit0_21  : regFilePreserved [.x24, .x25, .x26] btSymLeafInit0_21.res.st.regs = true := rfl
 private theorem btPresLeafInit1     : regFilePreserved [.x26] btSymLeafInit1.res.st.regs = true := rfl
 private theorem btPresParity        : regFilePreserved [.x5] btSymParity.res.st.regs = true := rfl
 private theorem btPresPrfPre        : regFilePreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28] btSymPrfPre.res.st.regs = true := rfl
@@ -941,7 +794,6 @@ private theorem btPresSeedOdd       : regFilePreserved [.x7, .x14, .x15] btSymSe
 private theorem btPresSeedReady0    : regFilePreserved [.x16, .x27] btSymSeedReady0.res.st.regs = true := rfl
 private theorem btPresSeedReady1    : regFilePreserved [.x27] btSymSeedReady1.res.st.regs = true := rfl
 private theorem btPresHdrF0         : regFilePreserved [.x5, .x13, .x27] btSymHdrF0.res.st.regs = true := rfl
-private theorem btPresHdrF0_21      : regFilePreserved [.x5, .x13, .x27] btSymHdrF0_21.res.st.regs = true := rfl
 private theorem btPresHdrF1         : regFilePreserved [.x13] btSymHdrF1.res.st.regs = true := rfl
 private theorem btPresTgtBranch     : regFilePreserved [] btSymTgtBranch.res.st.regs = true := rfl
 private theorem btPresSplitPre1     : regFilePreserved [.x5] btSymSplitPre1.res.st.regs = true := rfl
@@ -949,7 +801,6 @@ private theorem btPresSplitPre2     : regFilePreserved [.x10, .x11, .x12, .x13] 
 private theorem btPresSplitMid      : regFilePreserved [.x10] btSymSplitMid.res.st.regs = true := rfl
 private theorem btPresSplitPost1    : regFilePreserved [.x5] btSymSplitPost1.res.st.regs = true := rfl
 private theorem btPresSplitPost2a   : regFilePreserved [.x6] btSymSplitPost2a.res.st.regs = true := rfl
-private theorem btPresSplitPost2a_21 : regFilePreserved [.x6] btSymSplitPost2a_21.res.st.regs = true := rfl
 private theorem btPresSplitPost2b   : regFilePreserved [.x6] btSymSplitPost2b.res.st.regs = true := rfl
 private theorem btPresSplitPost3    : regFilePreserved [.x10, .x11, .x12] btSymSplitPost3.res.st.regs = true := rfl
 private theorem btPresSplitDone     : regFilePreserved [] btSymSplitDone.res.st.regs = true := rfl
@@ -980,14 +831,12 @@ private theorem btPresNextLeaf      : regFilePreserved [.x22] btSymNextLeaf.res.
 private theorem btPresEpilogue      : regFilePreserved [.x1] btSymEpilogue.res.st.regs = true := rfl
 
 private theorem btMemNilLeafInit0     : btSymLeafInit0.res.st.mem = [] := rfl
-private theorem btMemNilLeafInit0_21  : btSymLeafInit0_21.res.st.mem = [] := rfl
 private theorem btMemNilLeafInit1     : btSymLeafInit1.res.st.mem = [] := rfl
 private theorem btMemNilParity        : btSymParity.res.st.mem = [] := rfl
 private theorem btMemNilSeedOdd       : btSymSeedOdd.res.st.mem = [] := rfl
 private theorem btMemNilSeedReady0    : btSymSeedReady0.res.st.mem = [] := rfl
 private theorem btMemNilSeedReady1    : btSymSeedReady1.res.st.mem = [] := rfl
 private theorem btMemNilHdrF0         : btSymHdrF0.res.st.mem = [] := rfl
-private theorem btMemNilHdrF0_21      : btSymHdrF0_21.res.st.mem = [] := rfl
 private theorem btMemNilHdrF1         : btSymHdrF1.res.st.mem = [] := rfl
 private theorem btMemNilTgtBranch     : btSymTgtBranch.res.st.mem = [] := rfl
 private theorem btMemNilSplitPre1     : btSymSplitPre1.res.st.mem = [] := rfl
@@ -995,7 +844,6 @@ private theorem btMemNilSplitPre2     : btSymSplitPre2.res.st.mem = [] := rfl
 private theorem btMemNilSplitMid      : btSymSplitMid.res.st.mem = [] := rfl
 private theorem btMemNilSplitPost1    : btSymSplitPost1.res.st.mem = [] := rfl
 private theorem btMemNilSplitPost2a   : btSymSplitPost2a.res.st.mem = [] := rfl
-private theorem btMemNilSplitPost2a_21 : btSymSplitPost2a_21.res.st.mem = [] := rfl
 private theorem btMemNilSplitPost2b   : btSymSplitPost2b.res.st.mem = [] := rfl
 private theorem btMemNilSplitPost3    : btSymSplitPost3.res.st.mem = [] := rfl
 private theorem btMemNilSplitDone     : btSymSplitDone.res.st.mem = [] := rfl
@@ -1035,8 +883,8 @@ private def btSubtreeClob : List Reg := .x22 :: btLeafClob
 
 /-! ### 2.1 Seed Generation (Even: PRF `ecall` + store `ODD_SEED`; Odd: load `ODD_SEED`) -/
 
-private theorem btChainSeedEven_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btChainSeedEven_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (isWct : Bool) (skSeed : BitVec 128) (layer tree leaf pair : Nat)
     (hl : layer < 16) (hlf : leaf < 4096) (hp : pair < 128)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 16))
@@ -1207,8 +1055,8 @@ private theorem btChainSeedEven_spec {image : Image} {base rcBase wsnBase : Word
   exact ⟨hpc', h14, h15, ho0, ho1, hregs, hmem,
     by simp [ExecCost.add, blocks_wirePrf, ORACLE_QUERY_RISCV_CYCLES]⟩
 
-private theorem btChainSeedOdd_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btChainSeedOdd_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (pair : Nat) (hp : pair < 128)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 16))
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 (2 * pair + 1)) :
@@ -1249,73 +1097,9 @@ private theorem btChainSeedOdd_spec {image : Image} {base rcBase wsnBase : Word}
 
 /-! ### 2.2 Chain Prep (`idx 60..73`) -/
 
-private theorem btHdrF0_step {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btChainPrep_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (isWct : Bool) (layer leaf ci : Nat)
-    (hl : layer < 16) (hlf : leaf < 4096) (hc : ci < 128)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 64))
-    (hs0 : s.getReg .x8 = BitVec.ofNat 64 (if isWct then 1 else 0))
-    (hs1 : s.getReg .x9 = BitVec.ofNat 64 layer)
-    (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf)
-    (hs8 : s.getReg .x24 = BitVec.ofNat 64 ci)
-    (hx27 : s.getReg .x27 = if isWct then 3#64 else 0#64) :
-    ∃ t : MachineState,
-      Steps image s 9 9 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (if isWct then 73 else 74)) ∧
-      t.getReg .x27 = packHdr0 TAG_CIRCUIT (if isWct then KIND_F_WCT else KIND_F_HT) layer leaf ci 0 0 ∧
-      t.getReg .x13 = BitVec.ofNat 64 (btHtMax v21) ∧
-      RegsPreserved [.x5, .x13, .x27] s t ∧
-      (∀ a, t.getMem a = s.getMem a) := by
-  have hsh8  : ((8#64 : Word).toNat % 64) = 8 := rfl
-  have hsh12 : ((12#64 : Word).toNat % 64) = 12 := rfl
-  have hsh16 : ((16#64 : Word).toNat % 64) = 16 := rfl
-  have hsh28 : ((28#64 : Word).toNat % 64) = 28 := rfl
-  cases v21 with
-  | false =>
-    have hsubF0 : CodeAt image (base + BitVec.ofNat 64 (4 * 64)) btBlkHdrF0 :=
-      lay.seg0_subv 64 9 (by decide) (by decide)
-    have hstF0 : Steps image s 9 9 _ := symRun_reloc btSymHdrF0 btIndepHdrF0 hsubF0 s hpc trivial
-    set t := btSymHdrF0.res.st.toState s
-      (btSymHdrF0.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 64) - 0x1000#64))
-    refine ⟨t, hstF0, ?_, ?_, by simp [t, btSymHdrF0.res, RegFile.get, E.eval, btHtMax],
-      SymState.regsPreserved btPresHdrF0 s _, SymState.memEq_of_nil btMemNilHdrF0 s _⟩
-    · cases isWct
-      · simp only [t, SymState.toState_pc, btSymHdrF0.res, E.eval, CmpOp.eval, hs0]
-        exact bv_reloc_idx base 64 10
-      · simp only [t, SymState.toState_pc, btSymHdrF0.res, E.eval, CmpOp.eval, hs0]
-        exact bv_reloc_idx base 64 9
-    · cases isWct
-      · simp only [t, SymState.toState_getReg, btSymHdrF0.res, RegFile.get, E.eval, BinOp.eval,
-          hx27, hs1, hs6, hs8, hsh8, hsh12, hsh16, hsh28]
-        exact packHdr0_F_base_or false layer leaf ci hl hlf hc
-      · simp only [t, SymState.toState_getReg, btSymHdrF0.res, RegFile.get, E.eval, BinOp.eval,
-          hx27, hs1, hs6, hs8, hsh8, hsh12, hsh16, hsh28]
-        exact packHdr0_F_base_or true layer leaf ci hl hlf hc
-  | true =>
-    have hsubF0 : CodeAt image (base + BitVec.ofNat 64 (4 * 64)) btBlkHdrF0_21 :=
-      lay.seg0_subv 64 9 (by decide) (by decide)
-    have hstF0 : Steps image s 9 9 _ := symRun_reloc btSymHdrF0_21 btIndepHdrF0_21 hsubF0 s hpc trivial
-    set t := btSymHdrF0_21.res.st.toState s
-      (btSymHdrF0_21.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 64) - 0x1000#64))
-    refine ⟨t, hstF0, ?_, ?_, by simp [t, btSymHdrF0_21.res, RegFile.get, E.eval, btHtMax],
-      SymState.regsPreserved btPresHdrF0_21 s _, SymState.memEq_of_nil btMemNilHdrF0_21 s _⟩
-    · cases isWct
-      · simp only [t, SymState.toState_pc, btSymHdrF0_21.res, E.eval, CmpOp.eval, hs0]
-        exact bv_reloc_idx base 64 10
-      · simp only [t, SymState.toState_pc, btSymHdrF0_21.res, E.eval, CmpOp.eval, hs0]
-        exact bv_reloc_idx base 64 9
-    · cases isWct
-      · simp only [t, SymState.toState_getReg, btSymHdrF0_21.res, RegFile.get, E.eval, BinOp.eval,
-          hx27, hs1, hs6, hs8, hsh8, hsh12, hsh16, hsh28]
-        exact packHdr0_F_base_or false layer leaf ci hl hlf hc
-      · simp only [t, SymState.toState_getReg, btSymHdrF0_21.res, RegFile.get, E.eval, BinOp.eval,
-          hx27, hs1, hs6, hs8, hsh8, hsh12, hsh16, hsh28]
-        exact packHdr0_F_base_or true layer leaf ci hl hlf hc
-
-private theorem btChainPrep_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
-    (isWct : Bool) (layer leaf ci : Nat)
-    (hv : VariantOk v21 isWct layer)
     (hl : layer < 16) (hlf : leaf < 4096) (hc : ci < 128)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 60))
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 (if isWct then 1 else 0))
@@ -1327,11 +1111,12 @@ private theorem btChainPrep_spec {image : Image} {base rcBase wsnBase : Word} {v
       t.pc = base + BitVec.ofNat 64 (4 * 74) ∧
       t.getReg .x16 = 0#64 ∧
       t.getReg .x27 = packHdr0 TAG_CIRCUIT (if isWct then KIND_F_WCT else KIND_F_HT) layer leaf ci 0 0 ∧
-      t.getReg .x13 = BitVec.ofNat 64 (leafMaxStep isWct layer) ∧
+      t.getReg .x13 = BitVec.ofNat 64 (if isWct then WCT_WC - 1 else HT_W - 1) ∧
       RegsPreserved [.x5, .x13, .x16, .x27] s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hsubR0 : CodeAt image (base + BitVec.ofNat 64 (4 * 60)) btBlkSeedReady0 := lay.seg0_sub 60 3 (by decide) (by decide)
   have hsubR1 : CodeAt image (base + BitVec.ofNat 64 (4 * 63)) btBlkSeedReady1 := lay.seg0_sub 63 1 (by decide) (by decide)
+  have hsubF0 : CodeAt image (base + BitVec.ofNat 64 (4 * 64)) btBlkHdrF0 := lay.seg0_sub 64 9 (by decide) (by decide)
   have hsubF1 : CodeAt image (base + BitVec.ofNat 64 (4 * 73)) btBlkHdrF1 := lay.seg0_sub 73 1 (by decide) (by decide)
   have hstR0 := symRun_reloc btSymSeedReady0 btIndepSeedReady0 hsubR0 s hpc trivial
   set s1 := btSymSeedReady0.res.st.toState s
@@ -1340,20 +1125,31 @@ private theorem btChainPrep_spec {image : Image} {base rcBase wsnBase : Word} {v
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil btMemNilSeedReady0 s _
   have hs1_x16 : s1.getReg .x16 = 0#64 := by simp [s1, btSymSeedReady0.res, RegFile.get, E.eval]
   have hs1_x27 : s1.getReg .x27 = 0#64 := by simp [s1, btSymSeedReady0.res, RegFile.get, E.eval]
+  have hsh8  : ((8#64 : Word).toNat % 64) = 8 := rfl
+  have hsh12 : ((12#64 : Word).toNat % 64) = 12 := rfl
+  have hsh16 : ((16#64 : Word).toNat % 64) = 16 := rfl
+  have hsh28 : ((28#64 : Word).toNat % 64) = 28 := rfl
   cases isWct with
   | false =>
     have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 64) := by
       simp only [s1, SymState.toState_pc, btSymSeedReady0.res, E.eval, CmpOp.eval, hs0]
       exact bv_reloc_idx base 60 4
-    obtain ⟨s2, hstF0, hpc2, hs2_x27, hs2_x13, hregs2, hmem2⟩ :=
-      btHdrF0_step lay false layer leaf ci hl hlf hc s1 hpc1
-        (by rw [hregs1 .x8 (by decide), hs0]) (by rw [hregs1 .x9 (by decide), hs1])
-        (by rw [hregs1 .x22 (by decide), hs6]) (by rw [hregs1 .x24 (by decide), hs8]) hs1_x27
-    refine ⟨12, s2, by omega, Steps.of_eq (hstR0.trans hstF0) rfl rfl, hpc2,
-      by rw [hregs2 .x16 (by decide), hs1_x16], hs2_x27,
-      by rw [leafMaxStep_variant hv]; exact hs2_x13,
+    have hstF0 := symRun_reloc btSymHdrF0 btIndepHdrF0 hsubF0 s1 hpc1 trivial
+    set s2 := btSymHdrF0.res.st.toState s1
+      (btSymHdrF0.res.pc.eval s1 + (base + BitVec.ofNat 64 (4 * 64) - 0x1000#64))
+    have hregs2 : RegsPreserved [.x5, .x13, .x27] s1 s2 := SymState.regsPreserved btPresHdrF0 s1 _
+    refine ⟨12, s2, by omega, Steps.of_eq (hstR0.trans hstF0) rfl rfl, ?_,
+      by rw [hregs2 .x16 (by decide), hs1_x16], ?_, ?_,
       hregs1.trans hregs2 (by decide) (by decide),
-      fun a => (hmem2 a).trans (hmem1 a)⟩
+      fun a => (SymState.memEq_of_nil btMemNilHdrF0 s1 _ a).trans (hmem1 a)⟩
+    · simp only [s2, SymState.toState_pc, btSymHdrF0.res, E.eval, CmpOp.eval,
+        hregs1 .x8 (by decide), hs0]
+      exact bv_reloc_idx base 64 10
+    · simp only [s2, SymState.toState_getReg, btSymHdrF0.res, RegFile.get, E.eval, BinOp.eval,
+        hs1_x27, hregs1 .x9 (by decide), hregs1 .x22 (by decide), hregs1 .x24 (by decide),
+        hs1, hs6, hs8, hsh8, hsh12, hsh16, hsh28]
+      exact packHdr0_F_base_or false layer leaf ci hl hlf hc
+    · simp [s2, btSymHdrF0.res, RegFile.get, E.eval, HT_W]
   | true =>
     have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 63) := by
       simp only [s1, SymState.toState_pc, btSymSeedReady0.res, E.eval, CmpOp.eval, hs0]
@@ -1368,12 +1164,22 @@ private theorem btChainPrep_spec {image : Image} {base rcBase wsnBase : Word} {v
       simp only [s2, SymState.toState_pc, btSymSeedReady1.res, E.eval]
       exact bv_reloc_idx base 63 1
     have hs2_x27 : s2.getReg .x27 = 3#64 := by simp [s2, btSymSeedReady1.res, RegFile.get, E.eval]
-    obtain ⟨s3, hstF0, hpc3, hs3_x27, _, hregs3, hmem3⟩ :=
-      btHdrF0_step lay true layer leaf ci hl hlf hc s2 hpc2
-        (by rw [hregs2 .x8 (by decide), hregs1 .x8 (by decide), hs0])
-        (by rw [hregs2 .x9 (by decide), hregs1 .x9 (by decide), hs1])
-        (by rw [hregs2 .x22 (by decide), hregs1 .x22 (by decide), hs6])
-        (by rw [hregs2 .x24 (by decide), hregs1 .x24 (by decide), hs8]) hs2_x27
+    have hstF0 := symRun_reloc btSymHdrF0 btIndepHdrF0 hsubF0 s2 hpc2 trivial
+    set s3 := btSymHdrF0.res.st.toState s2
+      (btSymHdrF0.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * 64) - 0x1000#64))
+    have hregs3 : RegsPreserved [.x5, .x13, .x27] s2 s3 := SymState.regsPreserved btPresHdrF0 s2 _
+    have hmem3 : ∀ a, s3.getMem a = s.getMem a := fun a =>
+      (SymState.memEq_of_nil btMemNilHdrF0 s2 _ a).trans (hmem2 a)
+    have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 73) := by
+      simp only [s3, SymState.toState_pc, btSymHdrF0.res, E.eval, CmpOp.eval,
+        hregs2 .x8 (by decide), hregs1 .x8 (by decide), hs0]
+      exact bv_reloc_idx base 64 9
+    have hs3_x27 : s3.getReg .x27 = packHdr0 TAG_CIRCUIT KIND_F_WCT layer leaf ci 0 0 := by
+      simp only [s3, SymState.toState_getReg, btSymHdrF0.res, RegFile.get, E.eval, BinOp.eval,
+        hs2_x27, hregs2 .x9 (by decide), hregs2 .x22 (by decide), hregs2 .x24 (by decide),
+        hregs1 .x9 (by decide), hregs1 .x22 (by decide), hregs1 .x24 (by decide),
+        hs1, hs6, hs8, hsh8, hsh12, hsh16, hsh28]
+      exact packHdr0_F_base_or true layer leaf ci hl hlf hc
     have hstF1 := symRun_reloc btSymHdrF1 btIndepHdrF1 hsubF1 s3 hpc3 trivial
     set s4 := btSymHdrF1.res.st.toState s3
       (btSymHdrF1.res.pc.eval s3 + (base + BitVec.ofNat 64 (4 * 73) - 0x1000#64))
@@ -1382,79 +1188,20 @@ private theorem btChainPrep_spec {image : Image} {base rcBase wsnBase : Word} {v
     have hregs13 : RegsPreserved [.x5, .x13, .x16, .x27] s s3 := hregs12.trans hregs3 (by decide) (by decide)
     refine ⟨14, s4, le_rfl, Steps.of_eq (((hstR0.trans hstR1).trans hstF0).trans hstF1) rfl rfl, ?_,
       by rw [hregs4 .x16 (by decide), hregs3 .x16 (by decide), hregs2 .x16 (by decide), hs1_x16],
-      by rw [hregs4 .x27 (by decide), hs3_x27],
-      by simp [s4, btSymHdrF1.res, RegFile.get, E.eval, leafMaxStep, WCT_WC],
+      by rw [hregs4 .x27 (by decide), hs3_x27]; rfl,
+      by simp [s4, btSymHdrF1.res, RegFile.get, E.eval, WCT_WC],
       hregs13.trans hregs4 (fun _ h => h) (by decide),
-      fun a => (SymState.memEq_of_nil btMemNilHdrF1 s3 _ a).trans ((hmem3 a).trans (hmem2 a))⟩
+      fun a => (SymState.memEq_of_nil btMemNilHdrF1 s3 _ a).trans (hmem3 a)⟩
     simp only [s4, SymState.toState_pc, btSymHdrF1.res, E.eval]
     exact bv_reloc_idx base 73 1
 
 /-! ### 2.3 Chain Body (`idx 74..101` ↔ `chainWithSave`) -/
 
-private theorem btSplitMax_step {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
-    (isWct : Bool) (layer : Nat) (hv : VariantOk v21 isWct layer)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 90))
-    (hs0 : s.getReg .x8 = BitVec.ofNat 64 (if isWct then 1 else 0)) :
-    ∃ (km : Nat) (t : MachineState), km ≤ 3 ∧ Steps image s km km t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * 93) ∧
-      t.getReg .x6 = BitVec.ofNat 64 (leafMaxStep isWct layer) ∧
-      RegsPreserved [.x6] s t ∧
-      (∀ a, t.getMem a = s.getMem a) := by
-  have hsubP2b : CodeAt image (base + BitVec.ofNat 64 (4 * 92)) btBlkSplitPost2b :=
-    lay.seg1_sub 8 1 (by decide)
-  have h2a : ∃ u : MachineState, Steps image s 2 2 u ∧
-      u.pc = base + BitVec.ofNat 64 (4 * (if isWct then 92 else 93)) ∧
-      u.getReg .x6 = BitVec.ofNat 64 (btHtMax v21) ∧
-      RegsPreserved [.x6] s u ∧ (∀ a, u.getMem a = s.getMem a) := by
-    cases v21 with
-    | false =>
-      have hsub : CodeAt image (base + BitVec.ofNat 64 (4 * 90)) btBlkSplitPost2a :=
-        lay.seg1_subv 6 2 (by decide)
-      have hst : Steps image s 2 2 _ := symRun_reloc btSymSplitPost2a btIndepSplitPost2a hsub s hpc trivial
-      set u := btSymSplitPost2a.res.st.toState s
-        (btSymSplitPost2a.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 90) - 0x1000#64))
-      refine ⟨u, hst, ?_, by simp [u, btSymSplitPost2a.res, RegFile.get, E.eval, btHtMax],
-        SymState.regsPreserved btPresSplitPost2a s _, SymState.memEq_of_nil btMemNilSplitPost2a s _⟩
-      cases isWct
-      · simp only [u, SymState.toState_pc, btSymSplitPost2a.res, E.eval, CmpOp.eval, hs0]
-        exact bv_reloc_idx base 90 3
-      · simp only [u, SymState.toState_pc, btSymSplitPost2a.res, E.eval, CmpOp.eval, hs0]
-        exact bv_reloc_idx base 90 2
-    | true =>
-      have hsub : CodeAt image (base + BitVec.ofNat 64 (4 * 90)) btBlkSplitPost2a_21 :=
-        lay.seg1_subv 6 2 (by decide)
-      have hst : Steps image s 2 2 _ := symRun_reloc btSymSplitPost2a_21 btIndepSplitPost2a_21 hsub s hpc trivial
-      set u := btSymSplitPost2a_21.res.st.toState s
-        (btSymSplitPost2a_21.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 90) - 0x1000#64))
-      refine ⟨u, hst, ?_, by simp [u, btSymSplitPost2a_21.res, RegFile.get, E.eval, btHtMax],
-        SymState.regsPreserved btPresSplitPost2a_21 s _, SymState.memEq_of_nil btMemNilSplitPost2a_21 s _⟩
-      cases isWct
-      · simp only [u, SymState.toState_pc, btSymSplitPost2a_21.res, E.eval, CmpOp.eval, hs0]
-        exact bv_reloc_idx base 90 3
-      · simp only [u, SymState.toState_pc, btSymSplitPost2a_21.res, E.eval, CmpOp.eval, hs0]
-        exact bv_reloc_idx base 90 2
-  obtain ⟨u, hst2a, hpcu, hux6, hregsu, hmemu⟩ := h2a
-  cases isWct with
-  | false =>
-    exact ⟨2, u, by omega, hst2a, hpcu, by rw [leafMaxStep_variant hv]; exact hux6, hregsu, hmemu⟩
-  | true =>
-    have hst2b : Steps image u 1 1 _ := symRun_reloc btSymSplitPost2b btIndepSplitPost2b hsubP2b u hpcu trivial
-    set u' := btSymSplitPost2b.res.st.toState u
-      (btSymSplitPost2b.res.pc.eval u + (base + BitVec.ofNat 64 (4 * 92) - 0x1000#64))
-    refine ⟨3, u', le_rfl, Steps.of_eq (hst2a.trans hst2b) rfl rfl, ?_,
-      by simp [u', btSymSplitPost2b.res, RegFile.get, E.eval, leafMaxStep, WCT_WC],
-      hregsu.trans (SymState.regsPreserved btPresSplitPost2b u _) (fun _ h => h) (fun _ h => h),
-      fun a => (SymState.memEq_of_nil btMemNilSplitPost2b u _ a).trans (hmemu a)⟩
-    simp only [u', SymState.toState_pc, btSymSplitPost2b.res, E.eval]
-    exact bv_reloc_idx base 92 1
-
-private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (isWct : Bool) (layer tree leaf ci sigBase : Nat)
     (sv : Option (Nat → Nat)) (hWriter : WriterFor image wsnBase sv) (seed : Node)
-    (hv : VariantOk v21 isWct layer)
-    (hl : layer < 16) (hlf : leaf < 4096) (hc : ci < leafL isWct layer)
+    (hl : layer < 16) (hlf : leaf < 4096) (hc : ci < (if isWct then WCT_LC else HT_L))
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 74))
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 (if isWct then 1 else 0))
     (hs2 : s.getReg .x18 = BitVec.ofNat 64 tree)
@@ -1462,7 +1209,7 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word} {v
     (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf)
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 ci)
     (hs11 : s.getReg .x27 = packHdr0 TAG_CIRCUIT (if isWct then KIND_F_WCT else KIND_F_HT) layer leaf ci 0 0)
-    (ha3 : s.getReg .x13 = BitVec.ofNat 64 (leafMaxStep isWct layer))
+    (ha3 : s.getReg .x13 = BitVec.ofNat 64 (if isWct then WCT_WC - 1 else HT_W - 1))
     (ha4 : s.getReg .x14 = nodeLo0 seed)
     (ha5 : s.getReg .x15 = nodeLo1 seed)
     (ha6 : s.getReg .x16 = BitVec.ofNat 64 (nodeHiBit seed))
@@ -1470,12 +1217,12 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word} {v
       | none => s.getReg .x20 ≠ BitVec.ofNat 64 leaf
       | some vf =>
           s.getReg .x20 = BitVec.ofNat 64 leaf ∧
-          vf ci ≤ leafMaxStep isWct layer ∧
+          vf ci ≤ (if isWct then WCT_WC - 1 else HT_W - 1) ∧
           (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = vf ci ∧
           sigBase + ci < TOTAL_NODES ∧
           SigHiZero s (sigBase + ci) (sigBase + ci + 1)) :
-    SimRun image s (chainWithSave isWct layer tree leaf ci (leafMaxStep isWct layer) sv seed)
-      (70 + 18 * leafMaxStep isWct layer)
+    SimRun image s (chainWithSave isWct layer tree leaf ci (if isWct then WCT_WC - 1 else HT_W - 1) sv seed)
+      (70 + 18 * (if isWct then WCT_WC - 1 else HT_W - 1))
       (fun t res cost =>
         t.pc = base + BitVec.ofNat 64 (4 * 102) ∧
         t.getReg .x14 = nodeLo0 res.1 ∧
@@ -1492,10 +1239,10 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word} {v
               SigRegionPreserved (sigBase + ci) (sigBase + ci + 1) s t ∧
               MemAlignedEqOutside ((0x0060, 0x0E50) :: runChainMem) s t) ∧
         RegsPreserved (.x1 :: runChainClob) s t ∧
-        cost.cycles ≤ 70 + 147 * leafMaxStep isWct layer) := by
-  set maxStep := leafMaxStep isWct layer
-  have hmax_le : maxStep ≤ 71 := leafMaxStep_le71 isWct layer
-  have hc_lt256 : ci < 128 := by have := leafL_le21 isWct layer; omega
+        cost.cycles ≤ 70 + 147 * (if isWct then WCT_WC - 1 else HT_W - 1)) := by
+  set maxStep := if isWct then WCT_WC - 1 else HT_W - 1
+  have hmax_le : maxStep ≤ 75 := by cases isWct <;> decide
+  have hc_lt256 : ci < 128 := by cases isWct <;> simp [WCT_LC, HT_L] at hc <;> omega
   have hsubTgt : CodeAt image (base + BitVec.ofNat 64 (4 * 74)) btBlkTgtBranch :=
     lay.seg0_sub 74 1 (by decide) (by decide)
   have hstTgt : Steps image s 1 1 _ :=
@@ -1677,7 +1424,7 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word} {v
         have hmem_u1 : MemEqOutside runChainMem s u1 := fun a ha => (hmemRC1 a ha).trans (hmem5 a)
         -- idx 84 (a0 := s5 + s8) + idx 85 (call write_sig_node)
         have hsubMid : CodeAt image (base + BitVec.ofNat 64 (4 * 84)) btBlkSplitMid :=
-          lay.seg1_sub 0 1 (by decide)
+          CodeAt.sub_off lay.hSeg1 0 1 (by decide)
         have hstMid : Steps image u1 1 1 _ := symRun_reloc btSymSplitMid btIndepSplitMid hsubMid u1 hu1_pc' trivial
         set u2 := btSymSplitMid.res.st.toState u1
           (btSymSplitMid.res.pc.eval u1 + (base + BitVec.ofNat 64 (4 * 84) - 0x1000#64))
@@ -1739,8 +1486,10 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word} {v
               (fun r hr a ha => by simp at hr; subst hr; exact ha (0x0060, 0x0E50) (by simp))
           exact hm1.trans hm2
         -- idx 86..88 (SplitPost1) + idx 89 (lbu a3) + idx 90..92 (maxStep) + idx 93..95 (SplitPost3) + idx 96 (call run_chain)
-        have hsubP1 : CodeAt image (base + BitVec.ofNat 64 (4 * 86)) btBlkSplitPost1 := lay.seg1_sub 2 3 (by decide)
-        have hsubP3 : CodeAt image (base + BitVec.ofNat 64 (4 * 93)) btBlkSplitPost3 := lay.seg1_sub 9 3 (by decide)
+        have hsubP1 : CodeAt image (base + BitVec.ofNat 64 (4 * 86)) btBlkSplitPost1 := CodeAt.sub_off lay.hSeg1 2 3 (by decide)
+        have hsubP2a : CodeAt image (base + BitVec.ofNat 64 (4 * 90)) btBlkSplitPost2a := CodeAt.sub_off lay.hSeg1 6 2 (by decide)
+        have hsubP2b : CodeAt image (base + BitVec.ofNat 64 (4 * 92)) btBlkSplitPost2b := CodeAt.sub_off lay.hSeg1 8 1 (by decide)
+        have hsubP3 : CodeAt image (base + BitVec.ofNat 64 (4 * 93)) btBlkSplitPost3 := CodeAt.sub_off lay.hSeg1 9 3 (by decide)
         have hlbu2_code : btSeg1[5]? = some 0x0002c683#32 := rfl
         have hstP1 : Steps image u4 3 3 _ := symRun_reloc btSymSplitPost1 btIndepSplitPost1 hsubP1 u4 hu4_pc' trivial
         set u5 := btSymSplitPost1.res.st.toState u4
@@ -1755,7 +1504,9 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word} {v
             hregs_u4 .x24 (by decide), hs8, ADDR_DIGITS]
           rw [BitVec.add_comm]
         have hflbu2 : fetch image u5 = some (.base (.LBU .x13 .x5 0#12)) := by
-          rw [lay.seg1_fetch 5 _ hlbu2_code u5 hpc_u5, decode_lbu_x13_x5_0]
+          have hpc_off : u5.pc = (base + BitVec.ofNat 64 (4 * 84)) + BitVec.ofNat 64 (4 * 5) := by
+            rw [hpc_u5, BitVec.add_assoc, bv_ofNat_add]
+          rw [CodeAt.fetch_at lay.hSeg1 5 _ hlbu2_code u5 hpc_off, decode_lbu_x13_x5_0]
         have haddr_dig2 : u5.getReg .x5 + signExtend12 0#12 = ADDR_DIGITS + BitVec.ofNat 64 ci := by
           rw [hu5_x5]; simp [signExtend12]
         have hv_dig2 : accessValid (u5.getReg .x5 + signExtend12 0#12) 1 = true := by
@@ -1784,10 +1535,39 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word} {v
           apply BitVec.eq_of_toNat_eq
           rw [bv_zeroExtend8_toNat, hdig, bv_ofNat_toNat_of_lt (by omega)]
         -- idx 90..92 -> sets t1 = maxStep, pc = 93
-        obtain ⟨km, u7, hkm, hstM, hpc_u7, hu7_x6, hregs_u7, hmem_u7'⟩ :=
-          btSplitMax_step lay isWct layer hv u6 hpc_u6
-            (by rw [hregs_u6 .x8 (by decide), hregs_u5 .x8 (by decide), hregs_u4 .x8 (by decide), hs0])
-        have hmem_u7 : ∀ a, u7.getMem a = u4.getMem a := fun a => (hmem_u7' a).trans (hmem_u6 a)
+        have hstMax : ∃ (km : Nat) (u7 : MachineState), km ≤ 3 ∧ Steps image u6 km km u7 ∧
+            u7.pc = base + BitVec.ofNat 64 (4 * 93) ∧
+            u7.getReg .x6 = BitVec.ofNat 64 maxStep ∧
+            RegsPreserved [.x6] u6 u7 ∧
+            (∀ a, u7.getMem a = u4.getMem a) := by
+          have hst2a : Steps image u6 2 2 _ := symRun_reloc btSymSplitPost2a btIndepSplitPost2a hsubP2a u6 hpc_u6 trivial
+          set u6a := btSymSplitPost2a.res.st.toState u6
+            (btSymSplitPost2a.res.pc.eval u6 + (base + BitVec.ofNat 64 (4 * 90) - 0x1000#64))
+          have hregs6a : RegsPreserved [.x6] u6 u6a := SymState.regsPreserved btPresSplitPost2a u6 _
+          have hmem6a : ∀ a, u6a.getMem a = u4.getMem a := fun a =>
+            (SymState.memEq_of_nil btMemNilSplitPost2a u6 _ a).trans (hmem_u6 a)
+          have hu6_s0 : u6.getReg .x8 = BitVec.ofNat 64 (if isWct then 1 else 0) := by
+            rw [hregs_u6 .x8 (by decide), hregs_u5 .x8 (by decide), hregs_u4 .x8 (by decide), hs0]
+          cases isWct with
+          | false =>
+            refine ⟨2, u6a, by omega, hst2a, ?_, ?_, hregs6a, hmem6a⟩
+            · simp only [u6a, SymState.toState_pc, btSymSplitPost2a.res, E.eval, CmpOp.eval, hu6_s0]
+              exact bv_reloc_idx base 90 3
+            · simp [u6a, btSymSplitPost2a.res, RegFile.get, E.eval, maxStep, HT_W]
+          | true =>
+            have hpc6a : u6a.pc = base + BitVec.ofNat 64 (4 * 92) := by
+              simp only [u6a, SymState.toState_pc, btSymSplitPost2a.res, E.eval, CmpOp.eval, hu6_s0]
+              exact bv_reloc_idx base 90 2
+            have hst2b : Steps image u6a 1 1 _ := symRun_reloc btSymSplitPost2b btIndepSplitPost2b hsubP2b u6a hpc6a trivial
+            set u6b := btSymSplitPost2b.res.st.toState u6a
+              (btSymSplitPost2b.res.pc.eval u6a + (base + BitVec.ofNat 64 (4 * 92) - 0x1000#64))
+            refine ⟨3, u6b, le_rfl, Steps.of_eq (hst2a.trans hst2b) rfl rfl, ?_, ?_,
+              hregs6a.trans (SymState.regsPreserved btPresSplitPost2b u6a _) (fun _ h => h) (fun _ h => h),
+              fun a => (SymState.memEq_of_nil btMemNilSplitPost2b u6a _ a).trans (hmem6a a)⟩
+            · simp only [u6b, SymState.toState_pc, btSymSplitPost2b.res, E.eval]
+              exact bv_reloc_idx base 92 1
+            · simp [u6b, btSymSplitPost2b.res, RegFile.get, E.eval, maxStep, WCT_WC]
+        obtain ⟨km, u7, hkm, hstM, hpc_u7, hu7_x6, hregs_u7, hmem_u7⟩ := hstMax
         have hstP3 : Steps image u7 3 3 _ := symRun_reloc btSymSplitPost3 btIndepSplitPost3 hsubP3 u7 hpc_u7 trivial
         set u8 := btSymSplitPost3.res.st.toState u7
           (btSymSplitPost3.res.pc.eval u7 + (base + BitVec.ofNat 64 (4 * 93) - 0x1000#64))
@@ -1886,10 +1666,10 @@ private theorem btChainBody_spec {image : Image} {base rcBase wsnBase : Word} {v
 
 /-! ### 2.4 Chain Store (`idx 102..111`) -/
 
-private theorem btChainStore_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btChainStore_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (L ci : Nat) (ends : List Node) (e : Node)
-    (hL : L ≤ 21) (hci : ci < L) (hlen : ends.length = ci)
+    (hL : L ≤ 20) (hci : ci < L) (hlen : ends.length = ci)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 102))
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 ci)
     (hs9 : s.getReg .x25 = BitVec.ofNat 64 (hiMaskOf ends.reverse))
@@ -1907,7 +1687,7 @@ private theorem btChainStore_spec {image : Image} {base rcBase wsnBase : Word} {
       (∀ a : Word, a ≠ ADDR_EBUF + BitVec.ofNat 64 (16 * ci) →
         a ≠ ADDR_EBUF + BitVec.ofNat 64 (16 * ci + 8) → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x5, .x6, .x24, .x25] s t ∧
-      MemEqOutside [(0x1A00, 0x1B50)] s t := by
+      MemEqOutside [(0x1A00, 0x1B40)] s t := by
   have hsubCD : CodeAt image (base + BitVec.ofNat 64 (4 * 102)) btBlkChainDone :=
     CodeAt.sub_off lay.hSeg3 0 10 (by rw [btSeg3_len]; omega)
   have hsh4 : ((4#64 : Word).toNat % 64) = 4 := rfl
@@ -1963,9 +1743,9 @@ private theorem btChainStore_spec {image : Image} {base rcBase wsnBase : Word} {
     have hlt_hm : hiMaskOf ends.reverse < 2 ^ ci := by
       have := hiMaskOf_lt ends.reverse; rwa [List.length_reverse, hlen] at this
     have hbit2 := nodeHiBit_lt2 e
-    have hpow21 : 2 ^ ci ≤ 2 ^ 21 := Nat.pow_le_pow_right (by decide) (by omega)
+    have hpow20 : 2 ^ ci ≤ 2 ^ 20 := Nat.pow_le_pow_right (by decide) (by omega)
     have hmul_lt : nodeHiBit e * 2 ^ ci < 2 ^ 64 := by
-      have := Nat.mul_le_mul (by omega : nodeHiBit e ≤ 1) hpow21; omega
+      have := Nat.mul_le_mul (by omega : nodeHiBit e ≤ 1) hpow20; omega
     rw [bv_or_shift_eq_add hlt_hm (by omega) hmul_lt, List.reverse_cons, hiMaskOf_append_singleton,
       List.length_reverse, hlen]
   · simp only [t, SymState.toState_getMem, btSymChainDone.res, memEval, Addr.eval, E.eval, BinOp.eval, hs8, hsh4, ha4]
@@ -1975,7 +1755,7 @@ private theorem btChainStore_spec {image : Image} {base rcBase wsnBase : Word} {
   · simp only [t, SymState.toState_getMem, btSymChainDone.res, memEval, Addr.eval, E.eval, BinOp.eval, hs8, hsh4, ha5]
     rw [if_pos haddr8'.symm]
   · intro a ha
-    have h1 := ha (0x1A00, 0x1B50) (by simp)
+    have h1 := ha (0x1A00, 0x1B40) (by simp)
     apply hne_mem a
     · intro heq; rw [heq, show ADDR_EBUF = BitVec.ofNat 64 0x1a00 from rfl, bv_ofNat_add,
         bv_ofNat_toNat_of_lt (by omega)] at h1; omega
@@ -1997,18 +1777,17 @@ def AuthHolds (s : MachineState) (sigBase L : Nat) (xs : List Node) : Prop :=
 
 /-- Memory ranges touched by one chain step (excludes `ODD_SEED`, `TSTACK`, `DIGITS`, stack). -/
 private def btChainStepMem : List (Nat × Nat) :=
-  [(0x0060, 0x0E50), (0x1000, 0x1040), (0x1200, 0x1220), (0x1A00, 0x1B50)]
+  [(0x0060, 0x0E50), (0x1000, 0x1040), (0x1200, 0x1220), (0x1A00, 0x1B40)]
 
 private def btChainStepMemNoSig : List (Nat × Nat) :=
-  [(0x1000, 0x1040), (0x1200, 0x1220), (0x1A00, 0x1B50)]
+  [(0x1000, 0x1040), (0x1200, 0x1220), (0x1A00, 0x1B40)]
 
-private theorem btChainStep_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btChainStep_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (isWct : Bool) (layer tree leaf ci sigBase : Nat)
     (sv : Option (Nat → Nat)) (hWriter : WriterFor image wsnBase sv) (seed : Node) (ends saved : List Node)
-    (hv : VariantOk v21 isWct layer)
     (hl : layer < 16) (hlf : leaf < 4096)
-    (hci : ci < leafL isWct layer)
+    (hci : ci < (if isWct then WCT_LC else HT_L))
     (hends_len : ends.length = ci)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 60))
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 (if isWct then 1 else 0))
@@ -2018,7 +1797,7 @@ private theorem btChainStep_spec {image : Image} {base rcBase wsnBase : Word} {v
     (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf)
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 ci)
     (hs9 : s.getReg .x25 = BitVec.ofNat 64 (hiMaskOf ends.reverse))
-    (hs10 : s.getReg .x26 = BitVec.ofNat 64 (leafL isWct layer))
+    (hs10 : s.getReg .x26 = BitVec.ofNat 64 (if isWct then WCT_LC else HT_L))
     (ha4 : s.getReg .x14 = nodeLo0 seed)
     (ha5 : s.getReg .x15 = nodeLo1 seed)
     (hseed_hi : nodeHiBit seed = 0)
@@ -2027,16 +1806,16 @@ private theorem btChainStep_spec {image : Image} {base rcBase wsnBase : Word} {v
       | none => s.getReg .x20 ≠ BitVec.ofNat 64 leaf
       | some vf =>
           s.getReg .x20 = BitVec.ofNat 64 leaf ∧
-          vf ci ≤ leafMaxStep isWct layer ∧
+          vf ci ≤ (if isWct then WCT_WC - 1 else HT_W - 1) ∧
           (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = vf ci ∧
-          sigBase + leafL isWct layer ≤ TOTAL_NODES ∧
+          sigBase + (if isWct then WCT_LC else HT_L) ≤ TOTAL_NODES ∧
           saved.length = ci ∧
           SavedHolds s sigBase saved.reverse ∧
-          SigHiZero s (sigBase + ci) (sigBase + leafL isWct layer)) :
-    SimRun image s (chainWithSave isWct layer tree leaf ci (leafMaxStep isWct layer) sv seed)
-      (94 + 18 * leafMaxStep isWct layer)
+          SigHiZero s (sigBase + ci) (sigBase + (if isWct then WCT_LC else HT_L))) :
+    SimRun image s (chainWithSave isWct layer tree leaf ci (if isWct then WCT_WC - 1 else HT_W - 1) sv seed)
+      (94 + 18 * (if isWct then WCT_WC - 1 else HT_W - 1))
       (fun t res cost =>
-        t.pc = (if ci + 1 < leafL isWct layer
+        t.pc = (if ci + 1 < (if isWct then WCT_LC else HT_L)
           then base + BitVec.ofNat 64 (4 * 16) else base + BitVec.ofNat 64 (4 * 112)) ∧
         t.getReg .x24 = BitVec.ofNat 64 (ci + 1) ∧
         t.getReg .x25 = BitVec.ofNat 64 (hiMaskOf (res.1 :: ends).reverse) ∧
@@ -2049,18 +1828,18 @@ private theorem btChainStep_spec {image : Image} {base rcBase wsnBase : Word} {v
           | some _ =>
               ∃ mid, res.2 = some mid ∧
               SavedHolds t sigBase (mid :: saved).reverse ∧
-              SigHiZero t (sigBase + ci + 1) (sigBase + leafL isWct layer) ∧
+              SigHiZero t (sigBase + ci + 1) (sigBase + (if isWct then WCT_LC else HT_L)) ∧
               SigRegionPreserved (sigBase + ci) (sigBase + ci + 1) s t ∧
               MemAlignedEqOutside btChainStepMem s t) ∧
         RegsPreserved btLoopClob s t ∧
-        cost.cycles ≤ 94 + 147 * leafMaxStep isWct layer) := by
-  set L := leafL isWct layer
-  set maxStep := leafMaxStep isWct layer
-  have hL_le21 : L ≤ 21 := leafL_le21 isWct layer
+        cost.cycles ≤ 94 + 147 * (if isWct then WCT_WC - 1 else HT_W - 1)) := by
+  set L := if isWct then WCT_LC else HT_L
+  set maxStep := if isWct then WCT_WC - 1 else HT_W - 1
+  have hL_le20 : L ≤ 20 := by cases isWct <;> decide
   have hci_256 : ci < 128 := by omega
   obtain ⟨kp, s1, hkp, hstP, hpc1, hs1_16, hs1_27, hs1_13, hregs1, hmem1⟩ :=
-    btChainPrep_spec lay isWct layer leaf ci hv hl hlf hci_256 s hpc hs0 hs1 hs6 hs8
-  have hbody := btChainBody_spec lay isWct layer tree leaf ci sigBase sv hWriter seed hv hl hlf hci s1 hpc1
+    btChainPrep_spec lay isWct layer leaf ci hl hlf hci_256 s hpc hs0 hs1 hs6 hs8
+  have hbody := btChainBody_spec lay isWct layer tree leaf ci sigBase sv hWriter seed hl hlf hci s1 hpc1
     (by rw [hregs1 .x8 (by decide), hs0])
     (by rw [hregs1 .x18 (by decide), hs2])
     (by rw [hregs1 .x21 (by decide), hs5])
@@ -2103,7 +1882,7 @@ private theorem btChainStep_spec {image : Image} {base rcBase wsnBase : Word} {v
       have hregs_su : RegsPreserved (.x1 :: .x27 :: runChainClob) s u :=
         hregs1.trans hregsB (by decide) (by decide)
       obtain ⟨t, hstSt, htpc, ht24, ht25, hte0, hte1, htne, hregsSt, hmemSt⟩ :=
-        btChainStore_spec lay L ci ends res.1 hL_le21 hci hends_len u hupc
+        btChainStore_spec lay L ci ends res.1 hL_le20 hci hends_len u hupc
           (by rw [hregs_su .x24 (by decide), hs8])
           (by rw [hregs_su .x25 (by decide), hs9])
           (by rw [hregs_su .x26 (by decide), hs10])
@@ -2111,7 +1890,7 @@ private theorem btChainStep_spec {image : Image} {base rcBase wsnBase : Word} {v
       have hebuf_u : EbufHolds u ends.reverse := by
         intro i hi
         have hi_lt : i < ci := by rw [List.length_reverse, hends_len] at hi; exact hi
-        have hmem_ebuf : ∀ a : Word, a.toNat % 8 = 0 → 0x1a00 ≤ a.toNat → a.toNat < 0x1b50 →
+        have hmem_ebuf : ∀ a : Word, a.toNat % 8 = 0 → 0x1a00 ≤ a.toNat → a.toNat < 0x1b40 →
             u.getMem a = s.getMem a := by
           intro a hal hlo hhi
           cases sv with
@@ -2175,7 +1954,7 @@ private theorem btChainStep_spec {image : Image} {base rcBase wsnBase : Word} {v
               simp [runChainMem] at hr; rcases hr with rfl | rfl <;> exact ha _ (by simp [btChainStepMemNoSig])))
         have hma_ut : MemAlignedEqOutside btChainStepMemNoSig u t' :=
           (MemAlignedEqOutside.of_memEqOutside hmemSt).mono_ranges
-            (fun r hr a ha => by simp at hr; subst hr; exact ha (0x1A00, 0x1B50) (by simp [btChainStepMemNoSig]))
+            (fun r hr a ha => by simp at hr; subst hr; exact ha (0x1A00, 0x1B40) (by simp [btChainStepMemNoSig]))
         exact ⟨hres2, hsr_su.trans hsr_ut, hma_su.trans hma_ut⟩
       | some vf =>
         rcases hsv with ⟨_, _, _, hsig_le, hsaved_len, hsaved_holds, hhz⟩
@@ -2191,7 +1970,7 @@ private theorem btChainStep_spec {image : Image} {base rcBase wsnBase : Word} {v
               simp [runChainMem] at hr; rcases hr with rfl | rfl | rfl <;> exact ha _ (by simp [btChainStepMem])))
         have hma_ut : MemAlignedEqOutside btChainStepMem u t' :=
           (MemAlignedEqOutside.of_memEqOutside hmemSt).mono_ranges
-            (fun r hr a ha => by simp at hr; subst hr; exact ha (0x1A00, 0x1B50) (by simp [btChainStepMem]))
+            (fun r hr a ha => by simp at hr; subst hr; exact ha (0x1A00, 0x1B40) (by simp [btChainStepMem]))
         refine ⟨mid, hres2, ?_, ?_, hsr_st, hma_su.trans hma_ut⟩
         · intro i hi
           simp only [List.reverse_cons, List.length_append, List.length_reverse, List.length_singleton, hsaved_len] at hi
@@ -2250,13 +2029,12 @@ private theorem goPairs_succ_eq (isWct : Bool) (skSeed : BitVec 128) (layer tree
   congr 1; funext r0
   split_ifs <;> simp only [bind_assoc, pure_bind] <;> rfl
 
-private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (isWct : Bool) (skSeed : BitVec 128) (layer tree leaf pair sigBase : Nat)
     (sv : Option (Nat → Nat)) (hWriter : WriterFor image wsnBase sv) (ends saved : List Node)
-    (hv : VariantOk v21 isWct layer)
     (hl : layer < 16) (hlf : leaf < 4096)
-    (h2p : 2 * pair < leafL isWct layer)
+    (h2p : 2 * pair < (if isWct then WCT_LC else HT_L))
     (hends_len : ends.length = 2 * pair)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 16))
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 (if isWct then 1 else 0))
@@ -2266,7 +2044,7 @@ private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word} {v
     (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf)
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 (2 * pair))
     (hs9 : s.getReg .x25 = BitVec.ofNat 64 (hiMaskOf ends.reverse))
-    (hs10 : s.getReg .x26 = BitVec.ofNat 64 (leafL isWct layer))
+    (hs10 : s.getReg .x26 = BitVec.ofNat 64 (if isWct then WCT_LC else HT_L))
     (hsk0 : s.getMem 16#64 = skSeed.extractLsb' 0 64)
     (hsk1 : s.getMem 24#64 = skSeed.extractLsb' 64 64)
     (hebuf : EbufHolds s ends.reverse)
@@ -2274,20 +2052,20 @@ private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word} {v
       | none => s.getReg .x20 ≠ BitVec.ofNat 64 leaf ∧ saved = []
       | some vf =>
           s.getReg .x20 = BitVec.ofNat 64 leaf ∧
-          (∀ ci < leafL isWct layer, vf ci ≤ leafMaxStep isWct layer) ∧
-          (∀ ci < leafL isWct layer,
+          (∀ ci < (if isWct then WCT_LC else HT_L), vf ci ≤ (if isWct then WCT_WC - 1 else HT_W - 1)) ∧
+          (∀ ci < (if isWct then WCT_LC else HT_L),
             (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = vf ci) ∧
-          sigBase + leafL isWct layer ≤ TOTAL_NODES ∧
+          sigBase + (if isWct then WCT_LC else HT_L) ≤ TOTAL_NODES ∧
           saved.length = 2 * pair ∧
           SavedHolds s sigBase saved.reverse ∧
-          SigHiZero s (sigBase + 2 * pair) (sigBase + leafL isWct layer)) :
+          SigHiZero s (sigBase + 2 * pair) (sigBase + (if isWct then WCT_LC else HT_L))) :
     SimRun image s
       (goPairOneM isWct skSeed layer tree leaf sv
-        (leafL isWct layer) (leafMaxStep isWct layer) pair ends saved)
-      (240 + 36 * leafMaxStep isWct layer)
+        (if isWct then WCT_LC else HT_L) (if isWct then WCT_WC - 1 else HT_W - 1) pair ends saved)
+      (240 + 36 * (if isWct then WCT_WC - 1 else HT_W - 1))
       (fun t res cost =>
-        let nextCnt := if 2 * pair + 1 < leafL isWct layer then 2 * pair + 2 else 2 * pair + 1
-        t.pc = (if nextCnt < leafL isWct layer
+        let nextCnt := if 2 * pair + 1 < (if isWct then WCT_LC else HT_L) then 2 * pair + 2 else 2 * pair + 1
+        t.pc = (if nextCnt < (if isWct then WCT_LC else HT_L)
           then base + BitVec.ofNat 64 (4 * 16) else base + BitVec.ofNat 64 (4 * 112)) ∧
         t.getReg .x24 = BitVec.ofNat 64 nextCnt ∧
         res.1.length = nextCnt ∧
@@ -2301,14 +2079,14 @@ private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word} {v
           | some _ =>
               res.2.length = nextCnt ∧
               SavedHolds t sigBase res.2.reverse ∧
-              SigHiZero t (sigBase + nextCnt) (sigBase + leafL isWct layer) ∧
-              SigRegionPreserved sigBase (sigBase + leafL isWct layer) s t ∧
+              SigHiZero t (sigBase + nextCnt) (sigBase + (if isWct then WCT_LC else HT_L)) ∧
+              SigRegionPreserved sigBase (sigBase + (if isWct then WCT_LC else HT_L)) s t ∧
               MemAlignedEqOutside btGoPairsMem s t) ∧
         RegsPreserved btLoopClob s t ∧
-        cost.cycles ≤ 370 + 294 * leafMaxStep isWct layer) := by
-  set L := leafL isWct layer
-  set maxStep := leafMaxStep isWct layer
-  have hL_le21 : L ≤ 21 := leafL_le21 isWct layer
+        cost.cycles ≤ 370 + 294 * (if isWct then WCT_WC - 1 else HT_W - 1)) := by
+  set L := if isWct then WCT_LC else HT_L
+  set maxStep := if isWct then WCT_WC - 1 else HT_W - 1
+  have hL_le20 : L ≤ 20 := by cases isWct <;> decide
   unfold goPairOneM
   have hSeed0 := btChainSeedEven_spec lay isWct skSeed layer tree leaf pair hl hlf (by omega)
     s hpc hs0 hs1 hs2 hs6 hs8 hsk0 hsk1
@@ -2365,7 +2143,7 @@ private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word} {v
             hmem0 _ (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> omega)]
         exact hebuf i hi
       have hEven := btChainStep_spec lay isWct layer tree leaf (2 * pair) sigBase sv hWriter
-        (seedNode (ans.extractLsb' 0 128)) ends saved hv hl hlf h2p hends_len u0 hu0_pc
+        (seedNode (ans.extractLsb' 0 128)) ends saved hl hlf h2p hends_len u0 hu0_pc
         (by rw [hregs0 .x8 (by decide), hs0]) (by rw [hregs0 .x9 (by decide), hs1])
         (by rw [hregs0 .x18 (by decide), hs2]) (by rw [hregs0 .x21 (by decide), hs5])
         (by rw [hregs0 .x22 (by decide), hs6]) (by rw [hregs0 .x24 (by decide), hs8])
@@ -2417,7 +2195,7 @@ private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word} {v
           RegsPreserved btLoopClob s t ∧
           c2'.cycles ≤ 100 + 147 * maxStep)
         hEven (fun u1 r0 ce ⟨hu1_pc, hu1_24, hu1_25, hebuf_u1, husv1, hregs1, _⟩ _ => by
-          have hL_eq : leafL isWct layer = L := rfl
+          have hL_eq : (if isWct then WCT_LC else HT_L) = L := rfl
           rw [hL_eq] at hu1_pc
           have hregs_su1 : RegsPreserved btLoopClob s u1 :=
             hregs0.trans hregs1 (by decide) (fun _ h => h)
@@ -2440,7 +2218,7 @@ private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word} {v
             have hOdd := btChainStep_spec lay isWct layer tree leaf (2 * pair + 1) sigBase sv hWriter
               (seedNode (ans.extractLsb' 128 128)) (r0.1 :: ends)
               (match r0.2 with | some nd => nd :: saved | none => saved)
-              hv hl hlf hodd_lt (by simp [hends_len]) u2 hu2_pc
+              hl hlf hodd_lt (by simp [hends_len]) u2 hu2_pc
               (by rw [hregs_su2 .x8 (by decide), hs0]) (by rw [hregs_su2 .x9 (by decide), hs1])
               (by rw [hregs_su2 .x18 (by decide), hs2]) (by rw [hregs_su2 .x21 (by decide), hs5])
               (by rw [hregs_su2 .x22 (by decide), hs6])
@@ -2587,17 +2365,16 @@ private theorem btGoPairOne_spec {image : Image} {base rcBase wsnBase : Word} {v
   change (ExecCost.mk 40 169 1 1 |>.add c₂).cycles ≤ 370 + 294 * maxStep
   simp only [ExecCost.add]; omega
 
-private theorem btGoPairs_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btGoPairs_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (isWct : Bool) (skSeed : BitVec 128) (layer tree leaf sigBase : Nat)
     (sv : Option (Nat → Nat)) (hWriter : WriterFor image wsnBase sv)
-    (hv : VariantOk v21 isWct layer)
     (hl : layer < 16) (hlf : leaf < 4096) :
     ∀ (rem pair : Nat) (ends saved : List Node) (s : MachineState),
-      leafL isWct layer ≤ 2 * (pair + rem) →
-      2 * (pair + rem) ≤ leafL isWct layer + 1 →
-      (rem ≠ 0 → 2 * pair < leafL isWct layer) →
-      ends.length = (if rem = 0 then leafL isWct layer else 2 * pair) →
+      (if isWct then WCT_LC else HT_L) ≤ 2 * (pair + rem) →
+      2 * (pair + rem) ≤ (if isWct then WCT_LC else HT_L) + 1 →
+      (rem ≠ 0 → 2 * pair < (if isWct then WCT_LC else HT_L)) →
+      ends.length = (if rem = 0 then (if isWct then WCT_LC else HT_L) else 2 * pair) →
       s.pc = (if rem = 0 then base + BitVec.ofNat 64 (4 * 112) else base + BitVec.ofNat 64 (4 * 16)) →
       s.getReg .x8 = BitVec.ofNat 64 (if isWct then 1 else 0) →
       s.getReg .x9 = BitVec.ofNat 64 layer →
@@ -2606,7 +2383,7 @@ private theorem btGoPairs_spec {image : Image} {base rcBase wsnBase : Word} {v21
       s.getReg .x22 = BitVec.ofNat 64 leaf →
       (rem ≠ 0 → s.getReg .x24 = BitVec.ofNat 64 (2 * pair)) →
       s.getReg .x25 = BitVec.ofNat 64 (hiMaskOf ends.reverse) →
-      s.getReg .x26 = BitVec.ofNat 64 (leafL isWct layer) →
+      s.getReg .x26 = BitVec.ofNat 64 (if isWct then WCT_LC else HT_L) →
       s.getMem 16#64 = skSeed.extractLsb' 0 64 →
       s.getMem 24#64 = skSeed.extractLsb' 64 64 →
       EbufHolds s ends.reverse →
@@ -2614,21 +2391,21 @@ private theorem btGoPairs_spec {image : Image} {base rcBase wsnBase : Word} {v21
         | none => s.getReg .x20 ≠ BitVec.ofNat 64 leaf ∧ saved = []
         | some vf =>
             s.getReg .x20 = BitVec.ofNat 64 leaf ∧
-            (∀ ci < leafL isWct layer, vf ci ≤ leafMaxStep isWct layer) ∧
-            (∀ ci < leafL isWct layer,
+            (∀ ci < (if isWct then WCT_LC else HT_L), vf ci ≤ (if isWct then WCT_WC - 1 else HT_W - 1)) ∧
+            (∀ ci < (if isWct then WCT_LC else HT_L),
               (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = vf ci) ∧
-            sigBase + leafL isWct layer ≤ TOTAL_NODES ∧
-            saved.length = (if rem = 0 then leafL isWct layer else 2 * pair) ∧
+            sigBase + (if isWct then WCT_LC else HT_L) ≤ TOTAL_NODES ∧
+            saved.length = (if rem = 0 then (if isWct then WCT_LC else HT_L) else 2 * pair) ∧
             SavedHolds s sigBase saved.reverse ∧
-            SigHiZero s (sigBase + (if rem = 0 then leafL isWct layer else 2 * pair))
-              (sigBase + leafL isWct layer)) →
+            SigHiZero s (sigBase + (if rem = 0 then (if isWct then WCT_LC else HT_L) else 2 * pair))
+              (sigBase + (if isWct then WCT_LC else HT_L))) →
       SimRun image s
         (leafM.goPairs isWct skSeed layer tree leaf sv
-          (leafL isWct layer) (leafMaxStep isWct layer) pair rem ends saved)
-        (rem * (240 + 36 * leafMaxStep isWct layer))
+          (if isWct then WCT_LC else HT_L) (if isWct then WCT_WC - 1 else HT_W - 1) pair rem ends saved)
+        (rem * (240 + 36 * (if isWct then WCT_WC - 1 else HT_W - 1)))
         (fun t res cost =>
           t.pc = base + BitVec.ofNat 64 (4 * 112) ∧
-          res.1.length = leafL isWct layer ∧
+          res.1.length = (if isWct then WCT_LC else HT_L) ∧
           t.getReg .x25 = BitVec.ofNat 64 (hiMaskOf res.1) ∧
           EbufHolds t res.1 ∧
           (match sv with
@@ -2637,15 +2414,15 @@ private theorem btGoPairs_spec {image : Image} {base rcBase wsnBase : Word} {v21
                 SigRegionPreserved sigBase sigBase s t ∧
                 MemAlignedEqOutside btGoPairsMemNoSig s t
             | some _ =>
-                res.2.length = leafL isWct layer ∧
+                res.2.length = (if isWct then WCT_LC else HT_L) ∧
                 SavedHolds t sigBase res.2 ∧
-                SigRegionPreserved sigBase (sigBase + leafL isWct layer) s t ∧
+                SigRegionPreserved sigBase (sigBase + (if isWct then WCT_LC else HT_L)) s t ∧
                 MemAlignedEqOutside btGoPairsMem s t) ∧
           RegsPreserved btLoopClob s t ∧
-          cost.cycles ≤ rem * (370 + 294 * leafMaxStep isWct layer)) := by
-  set L := leafL isWct layer
-  set maxStep := leafMaxStep isWct layer
-  have hL_le21 : L ≤ 21 := leafL_le21 isWct layer
+          cost.cycles ≤ rem * (370 + 294 * (if isWct then WCT_WC - 1 else HT_W - 1))) := by
+  set L := if isWct then WCT_LC else HT_L
+  set maxStep := if isWct then WCT_WC - 1 else HT_W - 1
+  have hL_le20 : L ≤ 20 := by cases isWct <;> decide
   intro rem
   induction rem with
   | zero =>
@@ -2668,7 +2445,7 @@ private theorem btGoPairs_spec {image : Image} {base rcBase wsnBase : Word} {v21
     simp only [Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte] at hends_len hpc
     have hs8' : s.getReg .x24 = BitVec.ofNat 64 (2 * pair) := hs8 (Nat.succ_ne_zero _)
     rw [goPairs_succ_eq]
-    have hOne := btGoPairOne_spec lay isWct skSeed layer tree leaf pair sigBase sv hWriter ends saved hv hl hlf h2p'
+    have hOne := btGoPairOne_spec lay isWct skSeed layer tree leaf pair sigBase sv hWriter ends saved hl hlf h2p'
       hends_len s hpc hs0 hs1 hs2 hs5 hs6 hs8' hs9 hs10 hsk0 hsk1 hebuf
       (by cases sv with
           | none => exact hsv
@@ -2698,7 +2475,7 @@ private theorem btGoPairs_spec {image : Image} {base rcBase wsnBase : Word} {v21
         c₂.cycles ≤ rem' * (370 + 294 * maxStep))
       hOne (fun u p _ ⟨hupc, hu24, hplen1, hu25, hebuf_u, husv, hregs1, _⟩ _ => by
         dsimp only at hupc hu24 hplen1 hu25 hebuf_u husv
-        have hL_eq : leafL isWct layer = L := rfl
+        have hL_eq : (if isWct then WCT_LC else HT_L) = L := rfl
         rw [hL_eq] at hupc hu24 hplen1
         have hnext_eq : (if 2 * pair + 1 < L then 2 * pair + 2 else 2 * pair + 1) =
             (if rem' = 0 then L else 2 * (pair + 1)) := by
@@ -2750,7 +2527,7 @@ private theorem btGoPairs_spec {image : Image} {base rcBase wsnBase : Word} {v21
     rintro t res cost ⟨u, p, c₁, c₂, ⟨_, _, _, _, _, _, _, hcyc1⟩, _,
       ⟨htpc, hlen1, ht25, hebuf_t, htsig, hregs_all, hcyc2⟩, _, rfl⟩ _
     refine ⟨htpc, hlen1, ht25, hebuf_t, by cases sv <;> exact htsig, hregs_all, ?_⟩
-    have hms : leafMaxStep isWct layer = maxStep := rfl
+    have hms : (if isWct then WCT_WC - 1 else HT_W - 1) = maxStep := rfl
     rw [hms] at hcyc1
     simp only [ExecCost.add]; rw [Nat.succ_mul rem']; omega
 
@@ -2760,10 +2537,10 @@ private theorem btGoPairs_spec {image : Image} {base rcBase wsnBase : Word} {v21
 
 /-! ### 3.1 `bt_cp` Copy Loop (`idx 129..134`) and `bt_zp` Zero-Pad Loop (`idx 139..141`) -/
 
-private theorem btCopyLoop_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21) :
+private theorem btCopyLoop_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase) :
     ∀ (k off : Nat) (s : MachineState),
-      1 ≤ k → off + k ≤ 42 →
+      1 ≤ k → off + k ≤ 40 →
       s.pc = base + BitVec.ofNat 64 (4 * 129) →
       s.getReg .x7 = ADDR_EBUF + BitVec.ofNat 64 (8 * off) →
       s.getReg .x28 = ADDR_HBUF + BitVec.ofNat 64 (16 + 8 * off) →
@@ -2853,8 +2630,8 @@ private theorem btCopyLoop_spec {image : Image} {base rcBase wsnBase : Word} {v2
         rw [houtRest a (by omega)]
         exact hs1_ne a (by intro heq; rw [heq, hdst_toNat] at ha; omega)
 
-private theorem btZeroPadLoop_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21) :
+private theorem btZeroPadLoop_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase) :
     ∀ (k start : Nat) (s : MachineState),
       1 ≤ k → start + k ≤ 48 →
       s.pc = base + BitVec.ofNat 64 (4 * 139) →
@@ -2933,18 +2710,18 @@ private theorem btZeroPadLoop_spec {image : Image} {base rcBase wsnBase : Word} 
 
 /-! ### 3.2 Leaf Hash (`idx 112..154`) and Full Leaf Spec (`idx 11..154` ↔ `leafM`) -/
 
-private theorem btLeafHash_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btLeafHash_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (isWct : Bool) (layer tree leaf : Nat) (endpoints : List Node)
     (hl : layer < 16) (hlf : leaf < 4096)
-    (hlen : endpoints.length = leafL isWct layer)
+    (hlen : endpoints.length = if isWct then WCT_LC else HT_L)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 112))
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 (if isWct then 1 else 0))
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 layer)
     (hs2 : s.getReg .x18 = BitVec.ofNat 64 tree)
     (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf)
     (hs9 : s.getReg .x25 = BitVec.ofNat 64 (hiMaskOf endpoints))
-    (hs10 : s.getReg .x26 = BitVec.ofNat 64 (leafL isWct layer))
+    (hs10 : s.getReg .x26 = BitVec.ofNat 64 (if isWct then WCT_LC else HT_L))
     (hebuf : EbufHolds s endpoints) :
     SimRun image s
       (hQuery (if isWct then wireWctLeaf layer tree leaf endpoints
@@ -2960,7 +2737,7 @@ private theorem btLeafHash_spec {image : Image} {base rcBase wsnBase : Word} {v2
         RegsPreserved btLoopClob s t ∧
         MemEqOutside [(0x1000, 0x1180), (0x1200, 0x1220)] s t ∧
         cost.cycles ≤ (if isWct then 370 else 1100)) := by
-  set L := leafL isWct layer
+  set L := if isWct then WCT_LC else HT_L
   set nBlocks := if isWct then 2 else 6
   have hsubH0 : CodeAt image (base + BitVec.ofNat 64 (4 * 112)) btBlkLeafHdr0 := CodeAt.sub_off lay.hSeg3 10 3 (by rw [btSeg3_len]; omega)
   have hsubH1 : CodeAt image (base + BitVec.ofNat 64 (4 * 115)) btBlkLeafHdr1 := CodeAt.sub_off lay.hSeg3 13 1 (by rw [btSeg3_len]; omega)
@@ -3025,10 +2802,9 @@ private theorem btLeafHash_spec {image : Image} {base rcBase wsnBase : Word} {v2
     simp only [s2, SymState.toState_getMem, btSymLeafHdr2.res, memEval, Addr.eval, E.eval, BinOp.eval,
       hs1_x6, hs1_x5, hregs1 .x9 (by decide), hregs1 .x22 (by decide), hregs1 .x25 (by decide),
       hs1, hs6, hs9, hsh8, hsh12, hsh16, hsh42, hne, ↓reduceIte]
-    have hhm_lt : hiMaskOf endpoints < 2 ^ 22 := by
+    have hhm_lt : hiMaskOf endpoints < 2 ^ 20 := by
       have h1 := hiMaskOf_lt endpoints
-      have h2 : 2 ^ endpoints.length ≤ 2 ^ 22 := Nat.pow_le_pow_right (by decide)
-        (by rw [hlen]; have := leafL_le21 isWct layer; omega)
+      have h2 : 2 ^ endpoints.length ≤ 2 ^ 20 := Nat.pow_le_pow_right (by decide) (by rw [hlen]; cases isWct <;> decide)
       omega
     exact packHdr0_leaf_or isWct layer leaf (hiMaskOf endpoints) hl hlf hhm_lt
   have hs2_w1 : s2.getMem (ADDR_HBUF + 8#64) = BitVec.ofNat 64 tree := by
@@ -3041,8 +2817,7 @@ private theorem btLeafHash_spec {image : Image} {base rcBase wsnBase : Word} {v2
   -- 3. Copy loop (2*L doublewords from EBUF to HBUF+16)
   have hsh4 : ((4#64 : Word).toNat % 64) = 4 := rfl
   obtain ⟨s3, hst3, hpc3, hs3_x28, hregs3, hcopy3, hout3⟩ :=
-    btCopyLoop_spec lay (2 * L) 0 s2
-      (by have := leafL_pos isWct layer; omega) (by have := leafL_le21 isWct layer; omega) hpc2
+    btCopyLoop_spec lay (2 * L) 0 s2 (by cases isWct <;> decide) (by cases isWct <;> decide) hpc2
       (by simp [s2, btSymLeafHdr2.res, RegFile.get, E.eval, ADDR_EBUF])
       (by simp only [s2, SymState.toState_getReg, btSymLeafHdr2.res, RegFile.get, E.eval, BinOp.eval, hs1_x6])
       (by simp only [s2, SymState.toState_getReg, btSymLeafHdr2.res, RegFile.get, E.eval, BinOp.eval,
@@ -3117,12 +2892,9 @@ private theorem btLeafHash_spec {image : Image} {base rcBase wsnBase : Word} {v2
   -- 5. Zero-pad loop (from word 2 + 2*L to word 8*nBlocks)
   set zpStart := 2 + 2 * L
   set zpCount := 8 * nBlocks - zpStart
-  have hzp_eq : zpStart + zpCount = 8 * nBlocks := by
-    cases isWct <;> simp only [zpStart, zpCount, nBlocks, L, leafL, htL, WCT_LC] <;> (try split_ifs) <;> omega
+  have hzp_eq : zpStart + zpCount = 8 * nBlocks := by cases isWct <;> decide
   obtain ⟨s5, hst5, hpc5, hregs5, hzero5, hout5⟩ :=
-    btZeroPadLoop_spec lay zpCount zpStart s4
-      (by cases isWct <;> simp only [zpStart, zpCount, nBlocks, L, leafL, htL, WCT_LC] <;> (try split_ifs) <;> omega)
-      (by cases isWct <;> simp only [zpStart, zpCount, nBlocks, L, leafL, htL, WCT_LC] <;> (try split_ifs) <;> omega) hpc4
+    btZeroPadLoop_spec lay zpCount zpStart s4 (by cases isWct <;> decide) (by cases isWct <;> decide) hpc4
       (by rw [hregs4 .x28 (by decide), hs3_x28]; congr 2; omega)
       (by rw [hs4_x29]; congr 2; omega)
   -- 6. Pre-ecall setup (142..145)
@@ -3145,7 +2917,7 @@ private theorem btLeafHash_spec {image : Image} {base rcBase wsnBase : Word} {v2
     intro a ha
     have h1 := ha (0x1000, 0x1180) (by simp)
     have hnb_le : nBlocks ≤ 6 := by cases isWct <;> decide
-    have hL_le : L ≤ 21 := leafL_le21 isWct layer
+    have hL_le : L ≤ 20 := by cases isWct <;> decide
     rw [hmem6 a, hout5 a (by omega), hmem4 a, hout3 a (by omega),
       hmem2_out a (by intro r hr; simp at hr; subst hr; omega), hmem1 a]
   -- 7. Verify hashInput s6 = wireWctLeaf / wireWotsLeaf
@@ -3159,7 +2931,7 @@ private theorem btLeafHash_spec {image : Image} {base rcBase wsnBase : Word} {v2
   have hquery : hashInput s6 =
       (if isWct then wireWctLeaf layer tree leaf endpoints else wireWotsLeaf layer tree leaf endpoints) := by
     have hnb_le : nBlocks ≤ 6 := by cases isWct <;> decide
-    have hL_le : L ≤ 21 := leafL_le21 isWct layer
+    have hL_le : L ≤ 20 := by cases isWct <;> decide
     rw [hashInput_eq_mkQuery s6 ADDR_HBUF nBlocks (by cases isWct <;> decide) hs6_x10 hs6_x11
       (by decide) (by cases isWct <;> decide)]
     have hEqQ : (if isWct then wireWctLeaf layer tree leaf endpoints else wireWotsLeaf layer tree leaf endpoints) =
@@ -3270,64 +3042,21 @@ private theorem btLeafHash_spec {image : Image} {base rcBase wsnBase : Word} {v2
           (by rw [hs6_x12]; intro h; rw [h] at h2; simp [ADDR_HOUT] at h2),
           hmem_s6_out a (by intro r hr; simp at hr; subst hr; exact h1)])).conseq
     (m₂ := if isWct then 110 else 300)
-    (by cases isWct <;> simp only [L, leafL, htL, WCT_LC, zpCount, zpStart, nBlocks] at * <;> (try split_ifs at *) <;> omega) ?_
+    (by cases isWct <;> simp [L, zpCount, zpStart, nBlocks, WCT_LC, HT_L] at * <;> omega) ?_
   rintro t ans cost ⟨_, _, _, _, ⟨_, ⟨rfl, rfl⟩, _, rfl⟩, _,
     ⟨rfl, htpc, ht14, ht15, ht16, ht24, ht25, hregs, hmem, rfl⟩, _, rfl⟩ _
   refine ⟨htpc, ht14, ht15, ht16, ht24, ht25, hregs, hmem, ?_⟩
   simp only [ExecCost.add, ORACLE_QUERY_RISCV_CYCLES]
-  cases isWct <;> simp [L, leafL, htL, WCT_LC, zpCount, zpStart, nBlocks] at * <;> (try split_ifs at *) <;> omega
+  cases isWct <;> simp [L, zpCount, zpStart, nBlocks, WCT_LC, HT_L] at * <;> omega
 
 /-- Per-leaf step and cycle bounds exported to subtree induction. -/
-def leafMaxSteps (isWct : Bool) : Nat := if isWct then 4200 else 28300
-def leafMaxCycles (isWct : Bool) : Nat := if isWct then 29000 else 214000
+def leafMaxSteps (isWct : Bool) : Nat := if isWct then 4200 else 30000
+def leafMaxCycles (isWct : Bool) : Nat := if isWct then 29000 else 226000
 
-private theorem btLeafInit0_step {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
-    (isWct : Bool) (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 11))
-    (hs0 : s.getReg .x8 = BitVec.ofNat 64 (if isWct then 1 else 0)) :
-    ∃ t : MachineState,
-      Steps image s 4 4 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (if isWct then 15 else 16)) ∧
-      t.getReg .x24 = 0#64 ∧ t.getReg .x25 = 0#64 ∧
-      t.getReg .x26 = BitVec.ofNat 64 (btHtL v21) ∧
-      RegsPreserved [.x24, .x25, .x26] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
-  cases v21 with
-  | false =>
-    have hsub : CodeAt image (base + BitVec.ofNat 64 (4 * 11)) btBlkLeafInit0 :=
-      lay.seg0_subv 11 4 (by decide) (by decide)
-    have hst : Steps image s 4 4 _ := symRun_reloc btSymLeafInit0 btIndepLeafInit0 hsub s hpc trivial
-    set t := btSymLeafInit0.res.st.toState s
-      (btSymLeafInit0.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 11) - 0x1000#64))
-    refine ⟨t, hst, ?_, by simp [t, btSymLeafInit0.res, RegFile.get, E.eval],
-      by simp [t, btSymLeafInit0.res, RegFile.get, E.eval],
-      by simp [t, btSymLeafInit0.res, RegFile.get, E.eval, btHtL],
-      SymState.regsPreserved btPresLeafInit0 s _, SymState.memEq_of_nil btMemNilLeafInit0 s _⟩
-    cases isWct
-    · simp only [t, SymState.toState_pc, btSymLeafInit0.res, E.eval, CmpOp.eval, hs0]
-      exact bv_reloc_idx base 11 5
-    · simp only [t, SymState.toState_pc, btSymLeafInit0.res, E.eval, CmpOp.eval, hs0]
-      exact bv_reloc_idx base 11 4
-  | true =>
-    have hsub : CodeAt image (base + BitVec.ofNat 64 (4 * 11)) btBlkLeafInit0_21 :=
-      lay.seg0_subv 11 4 (by decide) (by decide)
-    have hst : Steps image s 4 4 _ := symRun_reloc btSymLeafInit0_21 btIndepLeafInit0_21 hsub s hpc trivial
-    set t := btSymLeafInit0_21.res.st.toState s
-      (btSymLeafInit0_21.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 11) - 0x1000#64))
-    refine ⟨t, hst, ?_, by simp [t, btSymLeafInit0_21.res, RegFile.get, E.eval],
-      by simp [t, btSymLeafInit0_21.res, RegFile.get, E.eval],
-      by simp [t, btSymLeafInit0_21.res, RegFile.get, E.eval, btHtL],
-      SymState.regsPreserved btPresLeafInit0_21 s _, SymState.memEq_of_nil btMemNilLeafInit0_21 s _⟩
-    cases isWct
-    · simp only [t, SymState.toState_pc, btSymLeafInit0_21.res, E.eval, CmpOp.eval, hs0]
-      exact bv_reloc_idx base 11 5
-    · simp only [t, SymState.toState_pc, btSymLeafInit0_21.res, E.eval, CmpOp.eval, hs0]
-      exact bv_reloc_idx base 11 4
-
-private theorem btLeaf_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btLeaf_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (isWct : Bool) (skSeed : BitVec 128) (layer tree leaf sigBase : Nat)
     (sv : Option (Nat → Nat)) (hWriter : WriterFor image wsnBase sv)
-    (hv : VariantOk v21 isWct layer)
     (hl : layer < 16) (hlf : leaf < 4096)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 11))
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 (if isWct then 1 else 0))
@@ -3341,11 +3070,11 @@ private theorem btLeaf_spec {image : Image} {base rcBase wsnBase : Word} {v21 : 
       | none => s.getReg .x20 ≠ BitVec.ofNat 64 leaf
       | some vf =>
           s.getReg .x20 = BitVec.ofNat 64 leaf ∧
-          (∀ ci < leafL isWct layer, vf ci ≤ leafMaxStep isWct layer) ∧
-          (∀ ci < leafL isWct layer,
+          (∀ ci < (if isWct then WCT_LC else HT_L), vf ci ≤ (if isWct then WCT_WC - 1 else HT_W - 1)) ∧
+          (∀ ci < (if isWct then WCT_LC else HT_L),
             (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = vf ci) ∧
-          sigBase + leafL isWct layer ≤ TOTAL_NODES ∧
-          SigHiZero s sigBase (sigBase + leafL isWct layer)) :
+          sigBase + (if isWct then WCT_LC else HT_L) ≤ TOTAL_NODES ∧
+          SigHiZero s sigBase (sigBase + (if isWct then WCT_LC else HT_L))) :
     SimRun image s (leafM isWct skSeed layer tree leaf sv) (leafMaxSteps isWct)
       (fun t res cost =>
         t.pc = base + BitVec.ofNat 64 (4 * 155) ∧
@@ -3354,43 +3083,54 @@ private theorem btLeaf_spec {image : Image} {base rcBase wsnBase : Word} {v21 : 
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
         t.getReg .x24 = 0#64 ∧
         t.getReg .x25 = BitVec.ofNat 64 leaf ∧
-        t.getReg .x26 = BitVec.ofNat 64 (leafL isWct layer) ∧
+        t.getReg .x26 = BitVec.ofNat 64 (if isWct then WCT_LC else HT_L) ∧
         (match sv with
           | none =>
               res.2 = [] ∧
               SigRegionPreserved sigBase sigBase s t ∧
               MemAlignedEqOutside (btInnerMem 0) s t
           | some _ =>
-              res.2.length = leafL isWct layer ∧
+              res.2.length = (if isWct then WCT_LC else HT_L) ∧
               SavedHolds t sigBase res.2 ∧
-              SigRegionPreserved sigBase (sigBase + leafL isWct layer) s t ∧
+              SigRegionPreserved sigBase (sigBase + (if isWct then WCT_LC else HT_L)) s t ∧
               MemAlignedEqOutside ((0x0060, 0x0E50) :: btInnerMem 0) s t) ∧
         RegsPreserved btLeafClob s t ∧
         cost.cycles ≤ leafMaxCycles isWct) := by
-  set L := leafL isWct layer
-  set maxStep := leafMaxStep isWct layer
+  set L := if isWct then WCT_LC else HT_L
+  set maxStep := if isWct then WCT_WC - 1 else HT_W - 1
   set numPairs := (L + 1) / 2
+  have hsubI0 : CodeAt image (base + BitVec.ofNat 64 (4 * 11)) btBlkLeafInit0 := lay.seg0_sub 11 4 (by decide) (by decide)
   have hsubI1 : CodeAt image (base + BitVec.ofNat 64 (4 * 15)) btBlkLeafInit1 := lay.seg0_sub 15 1 (by decide) (by decide)
   -- 1. Init s8 = 0, s9 = 0, s10 = L (idx 11..15)
   have hInit : ∃ (ki : Nat) (s1 : MachineState), ki ≤ 5 ∧ Steps image s ki ki s1 ∧
       s1.pc = base + BitVec.ofNat 64 (4 * 16) ∧
       s1.getReg .x24 = 0#64 ∧ s1.getReg .x25 = 0#64 ∧ s1.getReg .x26 = BitVec.ofNat 64 L ∧
       RegsPreserved [.x24, .x25, .x26] s s1 ∧ (∀ a, s1.getMem a = s.getMem a) := by
-    obtain ⟨s0a, hst0, hpc0a, hs0a_24, hs0a_25, hs0a_26, hregs0a, hmem0a⟩ :=
-      btLeafInit0_step lay isWct s hpc hs0
+    have hst0 : Steps image s 4 4 _ := symRun_reloc btSymLeafInit0 btIndepLeafInit0 hsubI0 s hpc trivial
+    set s0a := btSymLeafInit0.res.st.toState s
+      (btSymLeafInit0.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 11) - 0x1000#64))
+    have hregs0a : RegsPreserved [.x24, .x25, .x26] s s0a := SymState.regsPreserved btPresLeafInit0 s _
+    have hmem0a : ∀ a, s0a.getMem a = s.getMem a := SymState.memEq_of_nil btMemNilLeafInit0 s _
     cases isWct with
     | false =>
-      refine ⟨4, s0a, by omega, hst0, hpc0a, hs0a_24, hs0a_25,
-        by rw [show L = btHtL v21 from leafL_variant hv]; exact hs0a_26, hregs0a, hmem0a⟩
+      refine ⟨4, s0a, by omega, hst0, ?_,
+        by simp [s0a, btSymLeafInit0.res, RegFile.get, E.eval],
+        by simp [s0a, btSymLeafInit0.res, RegFile.get, E.eval],
+        by simp [s0a, btSymLeafInit0.res, RegFile.get, E.eval, L, HT_L], hregs0a, hmem0a⟩
+      simp only [s0a, SymState.toState_pc, btSymLeafInit0.res, E.eval, CmpOp.eval, hs0]
+      exact bv_reloc_idx base 11 5
     | true =>
+      have hpc0a : s0a.pc = base + BitVec.ofNat 64 (4 * 15) := by
+        simp only [s0a, SymState.toState_pc, btSymLeafInit0.res, E.eval, CmpOp.eval, hs0]
+        exact bv_reloc_idx base 11 4
       have hst1 : Steps image s0a 1 1 _ := symRun_reloc btSymLeafInit1 btIndepLeafInit1 hsubI1 s0a hpc0a trivial
       set s0b := btSymLeafInit1.res.st.toState s0a
         (btSymLeafInit1.res.pc.eval s0a + (base + BitVec.ofNat 64 (4 * 15) - 0x1000#64))
       have hregs0b : RegsPreserved [.x26] s0a s0b := SymState.regsPreserved btPresLeafInit1 s0a _
       refine ⟨5, s0b, le_rfl, Steps.of_eq (hst0.trans hst1) rfl rfl, ?_,
-        by rw [hregs0b .x24 (by decide), hs0a_24],
-        by rw [hregs0b .x25 (by decide), hs0a_25],
-        by simp [s0b, btSymLeafInit1.res, RegFile.get, E.eval, L, leafL, WCT_LC],
+        by rw [hregs0b .x24 (by decide)]; simp [s0a, btSymLeafInit0.res, RegFile.get, E.eval],
+        by rw [hregs0b .x25 (by decide)]; simp [s0a, btSymLeafInit0.res, RegFile.get, E.eval],
+        by simp [s0b, btSymLeafInit1.res, RegFile.get, E.eval, L, WCT_LC],
         hregs0a.trans hregs0b (fun _ h => h) (by decide),
         fun a => (SymState.memEq_of_nil btMemNilLeafInit1 s0a _ a).trans (hmem0a a)⟩
       simp only [s0b, SymState.toState_pc, btSymLeafInit1.res, E.eval]
@@ -3399,12 +3139,10 @@ private theorem btLeaf_spec {image : Image} {base rcBase wsnBase : Word} {v21 : 
   -- 2. Run goPairs 0 numPairs [] []
   unfold leafM
   dsimp only
-  have hL_pos : 1 ≤ L := leafL_pos isWct layer
-  have hgp := btGoPairs_spec lay isWct skSeed layer tree leaf sigBase sv hWriter hv hl hlf numPairs 0 [] [] s1
-    (by omega) (by omega) (by intro _; omega)
-    (by have hne : numPairs ≠ 0 := by omega
-        simp [hne])
-    (by have hne : numPairs ≠ 0 := by omega
+  have hgp := btGoPairs_spec lay isWct skSeed layer tree leaf sigBase sv hWriter hl hlf numPairs 0 [] [] s1
+    (by cases isWct <;> decide) (by cases isWct <;> decide) (by intro _; cases isWct <;> decide)
+    (by cases isWct <;> decide)
+    (by have hne : numPairs ≠ 0 := by cases isWct <;> decide
         rw [if_neg hne]; exact hpc1)
     (by rw [hregs1 .x8 (by decide), hs0]) (by rw [hregs1 .x9 (by decide), hs1])
     (by rw [hregs1 .x18 (by decide), hs2]) (by rw [hregs1 .x21 (by decide), hs5])
@@ -3417,7 +3155,7 @@ private theorem btLeaf_spec {image : Image} {base rcBase wsnBase : Word} {v21 : 
         | none => exact ⟨by rw [hregs1 .x20 (by decide)]; exact hsv, rfl⟩
         | some vf =>
           rcases hsv with ⟨hs4, hvf_le, hdig, hsig_le, hhz⟩
-          have hne : numPairs ≠ 0 := by omega
+          have hne : numPairs ≠ 0 := by cases isWct <;> decide
           refine ⟨by rw [hregs1 .x20 (by decide), hs4], hvf_le,
             fun ci hci => by unfold MachineState.getByte; rw [hmem1]; exact hdig ci hci,
             hsig_le, by simp [hne], fun i hi => by simp at hi,
@@ -3516,16 +3254,12 @@ private theorem btLeaf_spec {image : Image} {base rcBase wsnBase : Word} {v21 : 
               omega) (by omega) (hsh_u i hi),
           hsr_su.trans hsr_ut, hma_su.trans hma_ut⟩)
   refine hFull.conseq (m₂ := leafMaxSteps isWct)
-    (by cases isWct <;>
-        simp [leafMaxSteps, numPairs, L, leafL, leafMaxStep, htL, htW, WCT_LC, WCT_WC] at * <;>
-        (try split_ifs at *) <;> omega) ?_
+    (by cases isWct <;> simp [leafMaxSteps, numPairs, L, WCT_LC, WCT_WC, HT_L, HT_W] at * <;> omega) ?_
   rintro t res cost ⟨u, p, c₁, c₂, ⟨c1', ⟨_, _, _, _, _, _, hcyc1⟩, _, rfl⟩, _,
     ⟨htpc, ht14, ht15, ht16, ht24, ht25, ht26, htsig, hregs, hcyc2⟩, _, rfl⟩ _
   refine ⟨htpc, ht14, ht15, ht16, ht24, ht25, ht26, by cases sv <;> exact htsig, hregs, ?_⟩
   simp only [ExecCost.add]
-  cases isWct <;>
-    simp [leafMaxCycles, numPairs, L, leafL, leafMaxStep, htL, htW, WCT_LC, WCT_WC] at hcyc1 hcyc2 ⊢ <;>
-    (try split_ifs at hcyc1 ⊢) <;> omega
+  cases isWct <;> simp [leafMaxCycles, numPairs, L, WCT_LC, WCT_WC, HT_L, HT_W] at hcyc1 hcyc2 ⊢ <;> omega
 
 /-! ============================================================================
     SECTION 4: Climb Loop (`idx 155..229`), Subtree Induction (`treehashM`), and `buildTree_spec`
@@ -3579,10 +3313,10 @@ private theorem bv_neg64_add64 (w : Word) :
 
 /-! ### 4.2 Auth-Path Sibling Check (`idx 155..162` → `163`) -/
 
-private theorem btClimbAuth_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btClimbAuth_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (height lvl nodeIdx sigBase L : Nat) (cur : Node) (targetLeaf : Option Nat) (hWriter : WriterFor image wsnBase targetLeaf)
-    (hh : height ≤ 12) (hlvl : lvl ≤ height) (hni : nodeIdx < 4096) (_hL : L ≤ 21)
+    (hh : height ≤ 12) (hlvl : lvl ≤ height) (hni : nodeIdx < 4096) (_hL : L ≤ 20)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 155))
     (hs3 : s.getReg .x19 = BitVec.ofNat 64 height)
     (hs5 : s.getReg .x21 = BitVec.ofNat 64 sigBase)
@@ -3765,8 +3499,8 @@ private theorem btClimbAuth_spec {image : Image} {base rcBase wsnBase : Word} {v
 
 /-! ### 4.3 Push Left Child to `TSTACK[lvl]` and Advance Leaf (`idx 163..173`, `219..220` → `11`) -/
 
-private theorem btClimbPush_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btClimbPush_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (height lvl b leaf : Nat) (cur : Node)
     (hh : height ≤ 12) (hlvl : lvl < height) (hleaf : leaf + 1 < 2 ^ height)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 163))
@@ -3910,8 +3644,8 @@ private theorem btClimbPush_spec {image : Image} {base rcBase wsnBase : Word} {v
 
 /-! ### 4.4 Pop Left Child and Merge (`idx 163..165`, `174..218` → `155`) -/
 
-private theorem btClimbMerge_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btClimbMerge_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (isWct : Bool) (layer tree height lvl b : Nat) (left right : Node)
     (hl : layer < 16) (hh : height ≤ 12) (hlvl : lvl < height) (hb : b < 4096)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 163))
@@ -4246,11 +3980,10 @@ private theorem btInnerMem_to_sig {h : Nat} {s t : MachineState}
     MemAlignedEqOutside ((0x0060, 0x0E50) :: btInnerMem h) s t :=
   hm.mono_ranges (fun r hr a ha => ha r (by simp [hr]))
 
-private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (isWct : Bool) (skSeed : BitVec 128) (layer tree height sigBase : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat)) (hWriter : WriterFor image wsnBase targetLeaf)
-    (hv : VariantOk v21 isWct layer)
     (hl : layer < 16) (hh : height ≤ 12) :
     ∀ (h b : Nat) (s : MachineState),
       h ≤ height → (b + 1) * 2 ^ h ≤ 2 ^ height →
@@ -4269,11 +4002,11 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word} {v21
         | some tl, some vf =>
             tl < 2 ^ height ∧
             s.getReg .x20 = BitVec.ofNat 64 tl ∧
-            (∀ ci < leafL isWct layer, vf ci ≤ leafMaxStep isWct layer) ∧
-            (∀ ci < leafL isWct layer,
+            (∀ ci < (if isWct then WCT_LC else HT_L), vf ci ≤ (if isWct then WCT_WC - 1 else HT_W - 1)) ∧
+            (∀ ci < (if isWct then WCT_LC else HT_L),
               (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = vf ci) ∧
-            sigBase + leafL isWct layer + height ≤ TOTAL_NODES ∧
-            (tl / 2 ^ h = b → SigHiZero s sigBase (sigBase + leafL isWct layer + h))
+            sigBase + (if isWct then WCT_LC else HT_L) + height ≤ TOTAL_NODES ∧
+            (tl / 2 ^ h = b → SigHiZero s sigBase (sigBase + (if isWct then WCT_LC else HT_L) + h))
         | _, _ => False) →
       SimRun image s (treehashM isWct skSeed layer tree targetLeaf saveV h b)
         (subtreeMaxSteps isWct h)
@@ -4285,7 +4018,7 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word} {v21
           t.getReg .x22 = BitVec.ofNat 64 ((b + 1) * 2 ^ h - 1) ∧
           t.getReg .x24 = BitVec.ofNat 64 h ∧
           t.getReg .x25 = BitVec.ofNat 64 b ∧
-          t.getReg .x26 = BitVec.ofNat 64 (leafL isWct layer) ∧
+          t.getReg .x26 = BitVec.ofNat 64 (if isWct then WCT_LC else HT_L) ∧
           (match targetLeaf with
             | none =>
                 res.2.1 = [] ∧ res.2.2 = [] ∧
@@ -4294,10 +4027,10 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word} {v21
             | some tl =>
                 if tl / 2 ^ h = b then
                   res.2.1.length = h ∧
-                  AuthHolds t sigBase (leafL isWct layer) res.2.1 ∧
-                  res.2.2.length = leafL isWct layer ∧
+                  AuthHolds t sigBase (if isWct then WCT_LC else HT_L) res.2.1 ∧
+                  res.2.2.length = (if isWct then WCT_LC else HT_L) ∧
                   SavedHolds t sigBase res.2.2 ∧
-                  SigRegionPreserved sigBase (sigBase + leafL isWct layer + h) s t ∧
+                  SigRegionPreserved sigBase (sigBase + (if isWct then WCT_LC else HT_L) + h) s t ∧
                   MemAlignedEqOutside ((0x0060, 0x0E50) :: btInnerMem h) s t
                 else
                   res.2.1 = [] ∧ res.2.2 = [] ∧
@@ -4305,8 +4038,8 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word} {v21
                   MemAlignedEqOutside (btInnerMem h) s t) ∧
           RegsPreserved btSubtreeClob s t ∧
           cost.cycles ≤ subtreeMaxCycles isWct h) := by
-  let L := leafL isWct layer
-  have hL_le21 : L ≤ 21 := leafL_le21 isWct layer
+  let L := if isWct then WCT_LC else HT_L
+  have hL_le20 : L ≤ 20 := by cases isWct <;> decide
   have hpow12 : 2 ^ height ≤ 2 ^ 12 := Nat.pow_le_pow_right (by decide) hh
   intro h
   induction h with
@@ -4325,7 +4058,7 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word} {v21
           have h1 : (0xffffffffffffffff#64 : Word).toNat = 18446744073709551615 := rfl
           rw [h1, bv_ofNat_toNat_of_lt (by omega)] at h2
           omega
-        have hLf := btLeaf_spec lay isWct skSeed layer tree b sigBase none trivial hv hl hb_lt s hpc
+        have hLf := btLeaf_spec lay isWct skSeed layer tree b sigBase none trivial hl hb_lt s hpc
           hs0 hs1 hs2 hs5 hs6' hsk0 hsk1 hne
         have hMap := SimRun.map (fun p : Node × List Node => (p.1, ([] : List Node), p.2)) hLf
         rw [show (do let p ← leafM isWct skSeed layer tree b none; pure (p.1, [], p.2)) =
@@ -4344,7 +4077,7 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word} {v21
         rcases htgt with ⟨htl_lt, hs4, hvf, hdig, hsig_le, hhz⟩
         by_cases heq : tl = b
         · simp only [heq, ↓reduceIte, pow_zero, Nat.div_one]
-          have hLf := btLeaf_spec lay isWct skSeed layer tree b sigBase (some vf) hWriter hv hl hb_lt s hpc
+          have hLf := btLeaf_spec lay isWct skSeed layer tree b sigBase (some vf) hWriter hl hb_lt s hpc
             hs0 hs1 hs2 hs5 hs6' hsk0 hsk1 ⟨by rw [hs4, heq], hvf, hdig, by omega, by
               have h1 := hhz (by simp [heq]); simpa using h1⟩
           have hMap := SimRun.map (fun p : Node × List Node => (p.1, ([] : List Node), p.2)) hLf
@@ -4363,7 +4096,7 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word} {v21
             rw [hs4]; intro h; have h2 := congrArg BitVec.toNat h
             rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)] at h2
             exact heq h2
-          have hLf := btLeaf_spec lay isWct skSeed layer tree b sigBase none trivial hv hl hb_lt s hpc
+          have hLf := btLeaf_spec lay isWct skSeed layer tree b sigBase none trivial hl hb_lt s hpc
             hs0 hs1 hs2 hs5 hs6' hsk0 hsk1 hne
           have hMap := SimRun.map (fun p : Node × List Node => (p.1, ([] : List Node), p.2)) hLf
           rw [show (do let p ← leafM isWct skSeed layer tree b none; pure (p.1, [], p.2)) =
@@ -4450,7 +4183,7 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word} {v21
       hLeft (fun u1 resL _ ⟨hu1_pc, hu1_14, hu1_15, hu1_16, hu1_22, hu1_24, hu1_25, hu1_26, hu1_sig, hregsL, _⟩ _ => by
         -- 2. Auth check on left child (lvl = h', nodeIdx = 2*b)
         obtain ⟨ka1, u2, hka1, hstA1, hu2_pc, hregsA1, hu2_mem⟩ :=
-          btClimbAuth_spec lay height h' (2 * b) sigBase L resL.1 targetLeaf hWriter hh (by omega) h2b_lt hL_le21
+          btClimbAuth_spec lay height h' (2 * b) sigBase L resL.1 targetLeaf hWriter hh (by omega) h2b_lt hL_le20
             u1 hu1_pc
             (by rw [hregsL .x19 (by decide), hs3])
             (by rw [hregsL .x21 (by decide), hs5])
@@ -4602,7 +4335,7 @@ private theorem btSubtree_spec {image : Image} {base rcBase wsnBase : Word} {v21
               hregs_u13.trans hregsR (fun _ h => h) (fun _ h => h)
             -- 6. Auth check on right child (lvl = h', nodeIdx = 2*b + 1)
             obtain ⟨ka2, u5, hka2, hstA2, hu5_pc, hregsA2, hu5_mem⟩ :=
-              btClimbAuth_spec lay height h' (2 * b + 1) sigBase L resR.1 targetLeaf hWriter hh (by omega) h2b1_lt hL_le21
+              btClimbAuth_spec lay height h' (2 * b + 1) sigBase L resR.1 targetLeaf hWriter hh (by omega) h2b1_lt hL_le20
                 u4 hu4_pc
                 (by rw [hregs_su4 .x19 (by decide), hs3])
                 (by rw [hregs_su4 .x21 (by decide), hs5])
@@ -4880,11 +4613,10 @@ private theorem memEval_cons_eq (s : MachineState) (a : Addr) (v : E) (rest : Li
 
 /-- Complete verified specification of the shared `build_tree` RV64IM subroutine (for both
     `keygenImage` via `buildTreeLayout_keygen` and `signImage` via `buildTreeLayout_sign`). -/
-theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
-    (lay : BuildTreeLayout image base rcBase wsnBase v21)
+theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
+    (lay : BuildTreeLayout image base rcBase wsnBase)
     (isWct : Bool) (skSeed : BitVec 128) (layer tree height sigBase : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat)) (hWriter : WriterFor image wsnBase targetLeaf)
-    (hv : VariantOk v21 isWct layer)
     (hl : layer < 16) (hh : height ≤ 12)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 7))
     (hsp_lo : 0x2000 ≤ (s.getReg .x2).toNat)
@@ -4902,11 +4634,11 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
       | some tl, some vf =>
           tl < 2 ^ height ∧
           s.getReg .x20 = BitVec.ofNat 64 tl ∧
-          (∀ ci < leafL isWct layer, vf ci ≤ leafMaxStep isWct layer) ∧
-          (∀ ci < leafL isWct layer,
+          (∀ ci < (if isWct then WCT_LC else HT_L), vf ci ≤ (if isWct then WCT_WC - 1 else HT_W - 1)) ∧
+          (∀ ci < (if isWct then WCT_LC else HT_L),
             (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = vf ci) ∧
-          sigBase + leafL isWct layer + height ≤ TOTAL_NODES ∧
-          SigHiZero s sigBase (sigBase + leafL isWct layer + height)
+          sigBase + (if isWct then WCT_LC else HT_L) + height ≤ TOTAL_NODES ∧
+          SigHiZero s sigBase (sigBase + (if isWct then WCT_LC else HT_L) + height)
       | _, _ => False) :
     SimRun image s (treehashM isWct skSeed layer tree targetLeaf saveV height 0)
       (46 + subtreeMaxSteps isWct height)
@@ -4923,15 +4655,15 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
               MemAlignedEqOutside (((s.getReg .x2).toNat - 64, (s.getReg .x2).toNat) :: btScratchMem) s t
           | some _ =>
               res.2.1.length = height ∧
-              AuthHolds t sigBase (leafL isWct layer) res.2.1 ∧
-              res.2.2.length = leafL isWct layer ∧
+              AuthHolds t sigBase (if isWct then WCT_LC else HT_L) res.2.1 ∧
+              res.2.2.length = (if isWct then WCT_LC else HT_L) ∧
               SavedHolds t sigBase res.2.2 ∧
-              SigRegionPreserved sigBase (sigBase + leafL isWct layer + height) s t ∧
+              SigRegionPreserved sigBase (sigBase + (if isWct then WCT_LC else HT_L) + height) s t ∧
               MemAlignedEqOutside ((0x0060, 0x0E50) ::
                 ((s.getReg .x2).toNat - 64, (s.getReg .x2).toNat) :: btScratchMem) s t) ∧
         cost.cycles ≤ 46 + subtreeMaxCycles isWct height) := by
-  let L := leafL isWct layer
-  have hL_le21 : L ≤ 21 := leafL_le21 isWct layer
+  let L := if isWct then WCT_LC else HT_L
+  have hL_le20 : L ≤ 20 := by cases isWct <;> decide
   set sp0 := s.getReg .x2
   set sp1 := sp0 + 0xffffffffffffffc0#64
   have hsp1_eq : sp1 = BitVec.ofNat 64 (sp0.toNat - 64) := bv_add_neg64 (by omega)
@@ -4964,8 +4696,8 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
     have hav : ∀ (c : Word) (k : Nat), c.toNat + k = 18446744073709551616 → k ≤ 64 → k % 8 = 0 →
         accessValid (sp0 + c) 8 = true := fun c k hc hk hmk =>
       accessValid_of_nat _ 8 (by rw [hsp_sub c k hc hk]; omega) (by rw [hsp_sub c k hc hk]; omega)
-    rcases ho with rfl
-    simp only [Oblig.holds, Addr.eval, E.eval]
+    rcases ho with rfl <;>
+      simp only [Oblig.holds, Addr.eval, E.eval]
     exact hav 0xfffffffffffffff8#64 8 rfl (by decide) (by decide)
   have hstPro : Steps image s 4 4 _ := symRun_reloc btSymPrologue btIndepPrologue hsubPro s hpc hoblPro
   set s1 := btSymPrologue.res.st.toState s (btSymPrologue.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 7) - 0x1000#64))
@@ -4985,8 +4717,8 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
     apply SymState.memEqOutside; intro kv hkv a ha
     have h1 := ha (sp0.toNat - 64, sp0.toNat) (by simp)
     simp only [btSymPrologue.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-    rcases hkv with rfl
-    simp only [Addr.eval, E.eval]; intro heq; rw [show s.getReg .x2 = sp0 from rfl] at heq; rw [heq] at h1
+    rcases hkv with rfl <;>
+      (simp only [Addr.eval, E.eval]; intro heq; rw [show s.getReg .x2 = sp0 from rfl] at heq; rw [heq] at h1)
     have := hsp_sub 0xfffffffffffffff8#64 8 rfl (by decide); omega
   have he56 : sp1 + BitVec.ofNat 64 56 = s.getReg .x2 + 0xfffffffffffffff8#64 := by
     dsimp only [sp1, sp0]; rw [BitVec.add_assoc]; rfl
@@ -4997,7 +4729,7 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
   have hsr_pro_empty : SigRegionPreserved 0 0 s s1 :=
     SigRegionPreserved.of_memEqOutside hmemPro_out (by intro r hr; simp at hr; subst hr; omega)
   -- 2. Full subtree treehashM height 0
-  have hSub := btSubtree_spec lay isWct skSeed layer tree height sigBase targetLeaf saveV hWriter hv hl hh
+  have hSub := btSubtree_spec lay isWct skSeed layer tree height sigBase targetLeaf saveV hWriter hl hh
     height 0 s1 le_rfl (by simp) hpc1
     (by rw [hregsPro .x8 (by decide), hs0]) (by rw [hregsPro .x9 (by decide), hs1])
     (by rw [hregsPro .x18 (by decide), hs2]) (by rw [hregsPro .x19 (by decide), hs3])
@@ -5049,7 +4781,7 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word} {v21 : Bool}
         hregsPro.trans hregsS (by decide) (by decide)
       -- 3a. Auth check at root (lvl = height -> no write, ≤ 25 steps, jumps to 163)
       obtain ⟨ka, u1, hka, hstA, hu1_pc, hregsA, hu1_mem⟩ :=
-        btClimbAuth_spec lay height height 0 sigBase L res.1 targetLeaf hWriter hh le_rfl (by decide) hL_le21
+        btClimbAuth_spec lay height height 0 sigBase L res.1 targetLeaf hWriter hh le_rfl (by decide) hL_le20
           u hupc
           (by rw [hregs_su .x19 (by decide), hs3])
           (by rw [hregs_su .x21 (by decide), hs5])
@@ -5332,7 +5064,7 @@ private theorem readBuffer_pk_eq_nodeLo (s : MachineState) (nd : Node)
 
 private theorem keygen_cycle_bound (n : Nat) (h : n ≤ 46 + subtreeMaxCycles false (htHeight 4)) :
     3 + 1 + n + 4 + 1 < CYCLE_LIMIT := by
-  have h1 : 46 + subtreeMaxCycles false (htHeight 4) = 54847796 := rfl
+  have h1 : 46 + subtreeMaxCycles false (htHeight 4) = 57919796 := rfl
   have h2 : CYCLE_LIMIT = 68719476736 := rfl
   rw [h1] at h
   rw [h2]
@@ -5374,7 +5106,7 @@ private theorem keygen_execSim_aux (s0 : MachineState) (sk : SecretKey) (fuel : 
   have hsp2 : (s2.getReg .x2).toNat = MEMORY_BYTES := by
     rw [hregs2 .x2 (by decide), hregs1 .x2 (by decide), hsp0, hmb]
   have hBT := buildTree_spec buildTreeLayout_keygen false (skSeedOf sk) 4 0 (htHeight 4) 0 none none trivial
-    (by intro _; decide) (by decide) (by decide) s2
+    (by decide) (by decide) s2
     (by show KG_PC_build_tree = KG_PC_bt_vbase + BitVec.ofNat 64 (4 * 7); decide)
     (by rw [hsp2]; simp only [MEMORY_BYTES]; omega)
     (by rw [hsp2])
@@ -5437,7 +5169,7 @@ theorem keygen_execSim (sk : SecretKey) :
   obtain ⟨hpc0, hsp0, hsk0, hsk1⟩ := initialState_keygen_props sk
   exact keygen_execSim_aux (initialState submission .keygen sk) sk CYCLE_LIMIT
     (by
-      have h1 : 3 + 1 + (46 + subtreeMaxSteps false 8) + 4 + 1 = 7275455 := rfl
+      have h1 : 3 + 1 + (46 + subtreeMaxSteps false 8) + 4 + 1 = 7710655 := rfl
       have h2 : CYCLE_LIMIT = 68719476736 := rfl
       rw [h1, h2]; omega)
     hpc0 hsp0 (keygen_reset_reg sk .x8 (by decide))

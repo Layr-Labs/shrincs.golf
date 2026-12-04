@@ -4,11 +4,11 @@ namespace ShrincsGolfCandidate.V3.Compact2943.SignOldExit
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 Rv RvCommon OracleComp SignCommon
 set_option maxRecDepth 8192
 
-shrincs_block stored := pathRun {} Images.signImage 0 43 0x2254 SymState.init
-shrincs_block digest := pathRun {} Images.signImage 0 4 0x1170 SymState.init
-shrincs_block layer := pathRun {} Images.signImage 0 4 0x1e54 SymState.init
+shrincs_block stored := pathRun {} Images.signImage 0 43 0x2168 SymState.init
+shrincs_block digest := pathRun {} Images.signImage 0 4 0x116c SymState.init
+shrincs_block layer := pathRun {} Images.signImage 0 4 0x1da8 SymState.init
 
-def expected (s : MachineState) : Prop := s.pc = 0x2254 ∨ s.pc = 0x1170 ∨ s.pc = 0x1e54
+def expected (s : MachineState) : Prop := s.pc = 0x2168 ∨ s.pc = 0x116c ∨ s.pc = 0x1da8
 
 theorem prefix_only (h : Hash) (sk : SecretKey) (msg : Message) {s : MachineState} {c : Cost}
     (path : Segment h (initialState Images.submission .sign (sk,msg)) s c) (pc : expected s)

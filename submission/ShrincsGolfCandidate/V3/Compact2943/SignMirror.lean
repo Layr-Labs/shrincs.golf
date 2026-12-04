@@ -27,40 +27,40 @@ private def tailWord (w : BitVec 32) : Bool :=
   | some i => isEcall i || (classify i).any straight
   | none => false
 
-private theorem tail_words : (Images.signImage.code.drop 1173).all tailWord = true := by decide +kernel
-private theorem code_length : Images.signImage.code.length = 1219 := by decide +kernel
-private theorem prefix_words : Images.signImage.code.take 1173 = SignImage.image.code.take 1173 := by
+private theorem tail_words : (Images.signImage.code.drop 1114).all tailWord = true := by decide +kernel
+private theorem code_length : Images.signImage.code.length = 1160 := by decide +kernel
+private theorem prefix_words : Images.signImage.code.take 1114 = SignImage.image.code.take 1114 := by
   decide +kernel
 
-private theorem sharedFetch {s : MachineState} {i : Instruction} (pc : s.pc.toNat < 0x2254)
+private theorem sharedFetch {s : MachineState} {i : Instruction} (pc : s.pc.toNat < 0x2168)
     (hf : fetch Images.signImage s = some i) : fetch SignImage.image s = some i := by
   unfold fetch at hf ⊢
   split at hf
   · rename_i ha
     rw [if_pos ha]
     let j := (s.pc.toNat-0x1000)/4
-    have hj : j < 1173 := by dsimp [j]; omega
+    have hj : j < 1114 := by dsimp [j]; omega
     have eq := congrArg (fun xs : List (BitVec 32) => xs[j]?) prefix_words
     simp only [List.getElem?_take_of_lt hj] at eq
     rw [← eq]
     exact hf
   · contradiction
 
-private theorem tail_fetch {s : MachineState} {i : Instruction} (pc : 0x2254 ≤ s.pc.toNat)
+private theorem tail_fetch {s : MachineState} {i : Instruction} (pc : 0x2168 ≤ s.pc.toNat)
     (hf : fetch Images.signImage s = some i) :
-    s.pc.toNat < 0x230c ∧ (i = .base .ECALL ∨ ∃ m, classify i = some m ∧ straight m = true) := by
+    s.pc.toNat < 0x2220 ∧ (i = .base .ECALL ∨ ∃ m, classify i = some m ∧ straight m = true) := by
   unfold fetch at hf
   split at hf
   · rename_i ha
     split at hf
     · rename_i w hw
       let j := (s.pc.toNat - 0x1000) / 4
-      have hj : 1173 ≤ j := by dsimp [j]; omega
-      have high : j < 1219 := by
+      have hj : 1114 ≤ j := by dsimp [j]; omega
+      have high : j < 1160 := by
         rw [← code_length]
         exact (List.getElem?_eq_some_iff.mp hw).1
-      have mem : w ∈ Images.signImage.code.drop 1173 := by
-        apply List.mem_of_getElem? (i := j-1173)
+      have mem : w ∈ Images.signImage.code.drop 1114 := by
+        apply List.mem_of_getElem? (i := j-1114)
         rw [List.getElem?_drop, Nat.add_sub_of_le hj]
         exact hw
       have te := List.all_eq_true.mp tail_words w mem
@@ -73,10 +73,10 @@ private theorem tail_fetch {s : MachineState} {i : Instruction} (pc : 0x2254 ≤
   · contradiction
 
 private theorem forward {h : Hash} {s t : MachineState} {cy bl ca}
-    (go : Next Images.signImage h s t cy bl ca) (pc : 0x2254 ≤ s.pc.toNat) : 0x2254 < t.pc.toNat := by
-  have nextpc (ub : s.pc.toNat < 0x230c) : 0x2254 < (s.pc+4).toNat := by
+    (go : Next Images.signImage h s t cy bl ca) (pc : 0x2168 ≤ s.pc.toNat) : 0x2168 < t.pc.toNat := by
+  have nextpc (ub : s.pc.toNat < 0x2220) : 0x2168 < (s.pc+4).toNat := by
     rw [BitVec.toNat_add, Nat.mod_eq_of_lt (by change s.pc.toNat+4 < 2^64; omega)]
-    change 0x2254 < s.pc.toNat+4
+    change 0x2168 < s.pc.toNat+4
     omega
   cases go with
   | ordinary hf hs =>
@@ -89,7 +89,7 @@ private theorem forward {h : Hash} {s t : MachineState} {cy bl ca}
   | hash hf _ _ => exact nextpc (tail_fetch pc hf).1
 
 theorem segment {h : Hash} {s t : MachineState} {c : Cost} (donor : Segment h s t c)
-    (pc : t.pc.toNat ≤ 0x2254) (fuel : Nat) :
+    (pc : t.pc.toNat ≤ 0x2168) (fuel : Nat) :
     evalWithAnswerFn h (execute SignImage.image (fuel+c.steps) s) =
       (evalWithAnswerFn h (execute SignImage.image fuel t)).charge c.cycles c.blocks ∧
     Spec.hashCalls h (execute SignImage.image (fuel+c.steps) s) =
@@ -107,5 +107,5 @@ theorem segment {h : Hash} {s t : MachineState} {c : Cost} (donor : Segment h s 
     Execution.mk.injEq, true_and] at charges
   obtain ⟨⟨cc,bc⟩,qc⟩ := charges
   rw [cc,bc,qc]
-  exact (trace.lift 0x2254 forward sharedFetch pc).evaluate fuel
+  exact (trace.lift 0x2168 forward sharedFetch pc).evaluate fuel
 end ShrincsGolfCandidate.V3.Compact2943.SignMirror

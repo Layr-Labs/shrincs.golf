@@ -43,7 +43,7 @@ theorem of_trace {h : Hash} {sk : SecretKey} {msg : Message} {s t : MachineState
     (suffix : Steps SignImage.image s k cy t) (halt : SignExit.terminal t (output h sk msg)) :
     Good h sk msg := by
   have old := SignOldExit.prefix_only h sk msg donor pc room
-  have head : s.pc.toNat ≤ 0x2254 := by rcases pc with eq|eq|eq <;> rw [eq] <;> decide
+  have head : s.pc.toNat ≤ 0x2168 := by rcases pc with eq|eq|eq <;> rw [eq] <;> decide
   obtain ⟨hf,hs,value⟩ := halt
   let extra := CYCLE_LIMIT - (c.steps+k+1)
   have total : CYCLE_LIMIT = (extra+1+k)+c.steps := by dsimp only [extra]; omega

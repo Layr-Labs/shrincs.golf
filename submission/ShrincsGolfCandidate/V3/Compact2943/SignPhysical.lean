@@ -33,12 +33,12 @@ theorem emitTail (s : MachineState) (p : Wire.Parts) (fields : Fields s p)
     a,b,c,d,extractNat,fields.c0,fields.c1,fields.c2,fields.c3]
   rfl
 
-theorem saveParts (s : MachineState) (p : Wire.Parts) (pc : s.pc=0x2254)
+theorem saveParts (s : MachineState) (p : Wire.Parts) (pc : s.pc=0x2168)
     (fields : Fields s p) (prefixMem : readBuffer s 128 2912=p.lowNodes) :
     ∃ k cy t, k≤1000 ∧ cy≤2000 ∧ Steps SignImage.image s k cy t ∧
     match (if Counters.packable p.raw then some (Wire.compactView.symm (Wire.packed p)) else none) with
-    | some b => t.pc=0x22f4 ∧ readBuffer t 128 2943=b
-    | none => t.pc=0x2300 := by
+    | some b => t.pc=0x2208 ∧ readBuffer t 128 2943=b
+    | none => t.pc=0x2214 := by
   by_cases ok : Counters.packable p.raw
   · have no : decide (¬Counters.packable p.raw) = false := decide_eq_false (fun h => h ok)
     have path := success s pc (fields.guard.trans no)
@@ -53,20 +53,20 @@ theorem saveParts (s : MachineState) (p : Wire.Parts) (pc : s.pc=0x2254)
     rw [if_neg ok]
     exact ⟨_,_,_,by decide,by decide,path,rfl⟩
 
-theorem saveWire (s : MachineState) (w : Wire.Long) (pc : s.pc=0x2254)
+theorem saveWire (s : MachineState) (w : Wire.Long) (pc : s.pc=0x2168)
     (fields : Fields s (Wire.longView w)) (prefixMem : readBuffer s 128 2912=(Wire.longView w).lowNodes) :
     ∃ k cy t, k≤1000 ∧ cy≤2000 ∧ Steps SignImage.image s k cy t ∧
     match Wire.pack w with
-    | some b => t.pc=0x22f4 ∧ readBuffer t 128 2943=b
-    | none => t.pc=0x2300 :=
+    | some b => t.pc=0x2208 ∧ readBuffer t 128 2943=b
+    | none => t.pc=0x2214 :=
   saveParts s (Wire.longView w) pc fields prefixMem
 
-theorem savedFields (s : MachineState) (sig : Spec.Sig) (pc : s.pc=0x2254)
+theorem savedFields (s : MachineState) (sig : Spec.Sig) (pc : s.pc=0x2168)
     (fields : Fields s (Wire.longView (Spec.encodeSig sig)))
     (nodes : ∀ i : Fin 182, MemNode s (128+16*i.val) (Spec.sigNode sig i)) :
     ∃ k cy t, k≤1000 ∧ cy≤2000 ∧ Steps SignImage.image s k cy t ∧
     match Wire.pack (Spec.encodeSig sig) with
-    | some b => t.pc=0x22f4 ∧ readBuffer t 128 2943=b
-    | none => t.pc=0x2300 :=
+    | some b => t.pc=0x2208 ∧ readBuffer t 128 2943=b
+    | none => t.pc=0x2214 :=
   saveWire s (Spec.encodeSig sig) pc fields (raw_prefix s sig nodes)
 end ShrincsGolfCandidate.V3.Compact2943.SignMachine

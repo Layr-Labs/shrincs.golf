@@ -11,8 +11,8 @@ def Ready (h : Hash) (sk : SecretKey) (msg : Message) : Prop :=
     c.steps + 1003 ≤ CYCLE_LIMIT ∧ c.cycles + 2003 < CYCLE_LIMIT ∧
     c.blocks ≤ Spec.signCompBoundF h sk msg ∧ Spec.signCallsF h sk msg ≤ c.calls ∧
     match Spec.v3SignStructF h sk msg with
-    | none => s.pc = 0x1170 ∨ s.pc = 0x1e54
-    | some sig => s.pc = 0x2254 ∧ SignatureNodes s sig ∧ TailFields s sig
+    | none => s.pc = 0x116c ∨ s.pc = 0x1da8
+    | some sig => s.pc = 0x2168 ∧ SignatureNodes s sig ∧ TailFields s sig
 
 private theorem findCtrSteps_le (p : Nat → Bool) (fuel i : Nat) :
     Spec.findCtrSteps p fuel i ≤ fuel := by
@@ -36,9 +36,9 @@ private theorem ftsFailure (h : Hash) (sk : SecretKey) (msg : Message)
   obtain ⟨s, hs, hready, _, _⟩ := signEntry h sk msg
   obtain ⟨t, c, ht, hc, _, hend⟩ := ftsGrind h r msg s hready
   change c.Fits (40 * tries) (169 * tries) tries tries at hc
-  change match Spec.findFtsCtrF h r msg with | none => t.pc = 0x1170 | some _ => _ at hend
+  change match Spec.findFtsCtrF h r msg with | none => t.pc = 0x116c | some _ => _ at hend
   rw [hfail] at hend
-  let cost := (⟨54, 183, 1, 1⟩ : Cost).add c
+  let cost := (⟨53, 182, 1, 1⟩ : Cost).add c
   have hseg : Segment h (initialState Images.submission .sign (sk, msg)) t cost := hs.trans ht
   have hsteps : cost.steps + 1003 ≤ CYCLE_LIMIT := by
     have := hc.1
@@ -119,7 +119,7 @@ theorem reached (h : Hash) (sk : SecretKey) (msg : Message) : Ready h sk msg := 
     have hstart : HtLayerInput 0 (BitVec.ofNat 64 d.treeIdx.val) seed root s2 :=
       ⟨hbgs.pc, hbgs.layer, hbgs.address, hbgs.inputBase, hbgs.outputBase, hbgs.seedMem, hbgs.root⟩
     obtain ⟨s3, c3, h3, hs3, hy3, hb3, hq3, hf3, he3⟩ := htPath h s2 d.treeIdx seed root hstart hbgs.wotsTop
-    let cost := (((⟨54, 183, 1, 1⟩ : Cost).add c1).add c2).add c3
+    let cost := (((⟨53, 182, 1, 1⟩ : Cost).add c1).add c2).add c3
     have hseg : Segment h (initialState Images.submission .sign (sk, msg)) s3 cost := ((h0.trans h1).trans h2).trans h3
     have hFound' : Spec.findFtsCtrF h (loNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))) msg = some ctr := hFound
     have hspec : Spec.v3SignStructF h sk msg =

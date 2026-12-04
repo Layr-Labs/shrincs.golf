@@ -3,13 +3,13 @@ M.Dig.DECODE (MLIB). The layer-digest decoder DECODE (CONTRACTS.md 5, leaves; 29
 sign and verify): `DECODE_i` of SPEC 5.3 on the node NB[8..23], against `Spec.LayerCodec`
 (`AcceptWords`, `wordDigit`). Code (offsets from the entry):
 
-    +0  ld t1, 16(a0) (l)   +4 ld t2, 24(a0) (w)   +8 ld t3, 80(a0) (split)   +12 ld t4, NB+8 (lo)
+    +0  lhu t1, 4(a0) (l)   +4 lhu t2, 6(a0) (w)   +8 lhu t3, 20(a0) (split)   +12 ld t4, NB+8 (lo)
     +16 li a1, 0            +20 li a2, 0
     +24 lo: beq a1, t3, +52 ; remu a3, t4, t2 ; divu t4, t4, t2 ; sb a3, XD(a1) ; add a2, a2, a3 ;
             addi a1, a1, 1 ; j lo
     +52 bne t4, zero, no    +56 ld t4, NB+16 (hi)
     +60 hi: (the same loop, bound t1)
-    +88 bne t4, zero, no    +92 ld t3, 32(a0) (V)   +96 bne a2, t3, no
+    +88 bne t4, zero, no    +92 lhu t3, 8(a0) (V)   +96 bne a2, t3, no
     +100 li a0, 0 ; j ret   +108 no: li a0, 1       +112 ret: jalr zero, 0(t6)
 
 Contract (`contract`, for any layer `L` whose entry is at `a0`; `contract_layer` for the data table's
@@ -47,15 +47,15 @@ structure Loop (image : Image) (h : Word) (R : Reg) : Prop where
 
 /-- The obligations of the first block. -/
 def InitObl (s : MachineState) : Prop :=
-  accessValid (s.getReg .x10 + 80) 8 = true ∧ accessValid (s.getReg .x10 + 24) 8 = true ∧
-    accessValid (s.getReg .x10 + 16) 8 = true
+  Oblig.all s [.valid ⟨some (.reg .x10), 20⟩ 2, .valid ⟨some (.reg .x10), 6⟩ 2, .align8 (.reg .x10),
+    .valid ⟨some (.reg .x10), 4⟩ 2]
 
 /-- The path equations of one instance of DECODE (generated per image). -/
 structure Blocks (image : Image) where
   entry : Word
   init : ∀ s : MachineState, s.pc = entry → InitObl s → ∃ t, Steps image s 6 6 t ∧ t.pc = entry + 24 ∧
-    t.getReg .x6 = s.getMem (s.getReg .x10 + 16) ∧ t.getReg .x7 = s.getMem (s.getReg .x10 + 24) ∧
-    t.getReg .x28 = s.getMem (s.getReg .x10 + 80) ∧ t.getReg .x29 = s.getMem 0xc8 ∧
+    t.getReg .x6 = Rv.hw (s.getMem (s.getReg .x10)) 2 ∧ t.getReg .x7 = Rv.hw (s.getMem (s.getReg .x10)) 3 ∧
+    t.getReg .x28 = Rv.hw (s.getMem (s.getReg .x10 + 16)) 2 ∧ t.getReg .x29 = s.getMem 0xc8 ∧
     t.getReg .x11 = 0 ∧ t.getReg .x12 = 0 ∧
     (∀ r, r ≠ .x6 → r ≠ .x7 → r ≠ .x11 → r ≠ .x12 → r ≠ .x28 → r ≠ .x29 → t.getReg r = s.getReg r) ∧
     ∀ a, t.getMem a = s.getMem a
@@ -65,8 +65,9 @@ structure Blocks (image : Image) where
     t.getReg .x29 = s.getMem 0xd0 ∧ (∀ r, r ≠ .x29 → t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
   hi : Loop image (entry + 60) .x6
   hiEnd : ∀ s : MachineState, s.pc = entry + 88 → fetch image s = some (.base (.BNE .x29 .x0 0x14))
-  sumLoad : ∀ s : MachineState, s.pc = entry + 92 → accessValid (s.getReg .x10 + 32) 8 = true →
-    ∃ t, Steps image s 1 1 t ∧ t.pc = entry + 96 ∧ t.getReg .x28 = s.getMem (s.getReg .x10 + 32) ∧
+  sumLoad : ∀ s : MachineState, s.pc = entry + 92 →
+    Oblig.all s [.align8 (.reg .x10), .valid ⟨some (.reg .x10), 8⟩ 2] →
+    ∃ t, Steps image s 1 1 t ∧ t.pc = entry + 96 ∧ t.getReg .x28 = Rv.hw (s.getMem (s.getReg .x10 + 8)) 0 ∧
     (∀ r, r ≠ .x28 → t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
   sumTest : ∀ s : MachineState, s.pc = entry + 96 → fetch image s = some (.base (.BNE .x12 .x28 0xc))
   yes : ∀ s : MachineState, s.pc = entry + 100 → ∃ t, Steps image s 2 2 t ∧ t.pc = entry + 112 ∧
@@ -304,13 +305,13 @@ instance (L : Layer) (x y : ℕ) : Decidable (AcceptWords L x y) := by
 outside XD; even return address. -/
 structure Pre (L : Layer) (s : MachineState) : Prop where
   ok : LayerOk L
-  chains : s.getMem (s.getReg .x10 + 16) = BitVec.ofNat 64 L.chains
-  radix : s.getMem (s.getReg .x10 + 24) = BitVec.ofNat 64 L.radix
-  digitSum : s.getMem (s.getReg .x10 + 32) = BitVec.ofNat 64 L.digitSum
-  split : s.getMem (s.getReg .x10 + 80) = BitVec.ofNat 64 L.split
+  chains : Rv.hw (s.getMem (s.getReg .x10)) 2 = BitVec.ofNat 64 L.chains
+  radix : Rv.hw (s.getMem (s.getReg .x10)) 3 = BitVec.ofNat 64 L.radix
+  digitSum : Rv.hw (s.getMem (s.getReg .x10 + 8)) 0 = BitVec.ofNat 64 L.digitSum
+  split : Rv.hw (s.getMem (s.getReg .x10 + 16)) 2 = BitVec.ofNat 64 L.split
   a0_align : (s.getReg .x10).toNat % 8 = 0
   a0_lo : 1384 ≤ (s.getReg .x10).toNat
-  a0_hi : (s.getReg .x10).toNat + 88 ≤ MEMORY_BYTES
+  a0_hi : (s.getReg .x10).toNat + 24 ≤ MEMORY_BYTES
   link : (s.getReg .x31).toNat % 2 = 0
 
 /-- What DECODE leaves. -/
@@ -410,13 +411,13 @@ theorem contract (L : Layer) :
   have hok := hp.ok
   have ha := hp.a0_hi; have hal := hp.a0_align; have hlo' := hp.a0_lo
   simp only [MEMORY_BYTES] at ha
-  have hval : ∀ k : ℕ, k ≤ 80 → k % 8 = 0 →
-      accessValid (s.getReg .x10 + BitVec.ofNat 64 k) 8 = true := by
-    intro k hk hk8
+  have hval2 : ∀ k : ℕ, k ≤ 22 → k % 2 = 0 →
+      accessValid (s.getReg .x10 + BitVec.ofNat 64 k) 2 = true := by
+    intro k hk hk2
     simp only [accessValid, rangeValid, MEMORY_BYTES, toNat_add_small (s.getReg .x10) k (by omega)]
     simp; omega
   obtain ⟨s₁, hst₁, hpc₁, h6, h7, h28, h29, h11, h12, hreg₁, hmem₁⟩ :=
-    B.init s hpc ⟨hval 80 (by omega) rfl, hval 24 (by omega) rfl, hval 16 (by omega) rfl⟩
+    B.init s hpc ⟨hval2 20 (by omega) rfl, hval2 6 (by omega) rfl, hal, hval2 4 (by omega) rfl⟩
   have hw : (s₁.getReg .x7).toNat = L.radix := by
     rw [h7, hp.radix, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := hok.radix_lt; omega)]
   have hwpos : 0 < (s₁.getReg .x7).toNat := by rw [hw]; exact hok.radix_pos
@@ -549,20 +550,23 @@ theorem contract (L : Layer) :
     exact hhi
   rw [if_neg heq0', show (v₂.setPC (B.entry + 88)).pc = B.entry + 88 from rfl,
     pc_add _ 88 4 92 rfl] at hbr₂
-  have hv32 : accessValid (((v₂.setPC (B.entry + 88)).setPC (B.entry + 92)).getReg .x10 + 32) 8 = true := by
+  have hv32 : Oblig.all ((v₂.setPC (B.entry + 88)).setPC (B.entry + 92))
+      [.align8 (.reg .x10), .valid ⟨some (.reg .x10), 8⟩ 2] := by
+    show (((v₂.setPC (B.entry + 88)).setPC (B.entry + 92)).getReg .x10).toNat % 8 = 0 ∧
+      accessValid (((v₂.setPC (B.entry + 88)).setPC (B.entry + 92)).getReg .x10 + 8) 2 = true
     rw [ShrincsGolfCandidate.BigRung.Rv.getReg_setPC, ShrincsGolfCandidate.BigRung.Rv.getReg_setPC, hv₂10]
-    exact hval 32 (by omega) rfl
+    exact ⟨hal, hval2 8 (by omega) rfl⟩
   obtain ⟨s₃, hst₃, hpc₃, h28₃, hreg₃, hmem₃⟩ :=
     B.sumLoad ((v₂.setPC (B.entry + 88)).setPC (B.entry + 92)) rfl hv32
   have r₄ := Reaches.of_steps (H := H) hst₃
   have hx28₃ : s₃.getReg .x28 = BitVec.ofNat 64 L.digitSum := by
-    rw [h28₃, show ((v₂.setPC (B.entry + 88)).setPC (B.entry + 92)).getMem
-      (((v₂.setPC (B.entry + 88)).setPC (B.entry + 92)).getReg .x10 + 32) = v₂.getMem (v₂.getReg .x10 + 32)
+    rw [h28₃, show Rv.hw (((v₂.setPC (B.entry + 88)).setPC (B.entry + 92)).getMem
+      (((v₂.setPC (B.entry + 88)).setPC (B.entry + 92)).getReg .x10 + 8)) 0 = Rv.hw (v₂.getMem (v₂.getReg .x10 + 8)) 0
       from rfl, hv₂10, hv₂mem _ ?_, hp.digitSum]
     intro hc
-    have e := toNat_add_small (s.getReg .x10) 32 (by omega)
+    have e := toNat_add_small (s.getReg .x10) 8 (by omega)
     simp only [Region.contains, XD] at hc
-    rw [show (s.getReg .x10 + 32) = s.getReg .x10 + BitVec.ofNat 64 32 from rfl, e] at hc
+    rw [show (s.getReg .x10 + 8) = s.getReg .x10 + BitVec.ofNat 64 8 from rfl, e] at hc
     omega
   have hsumv : ∑ c ∈ Finset.range L.chains, wordDigit L (lo s) (hi s) c =
       digitSum (s₁.getReg .x7).toNat (lo s) L.split + digitSum (s₂.getReg .x7).toNat (hi s) (L.chains - L.split) := by
@@ -648,31 +652,30 @@ structure PreLayer (i : Fin LAYERS) (s : MachineState) : Prop where
   loaded : Image.Loaded s
   link : (s.getReg .x31).toNat % 2 = 0
 
-theorem entry_field (i : Fin LAYERS) (s : MachineState) (h : PreLayer i s) (k : Fin 12) :
-    s.getMem (s.getReg .x10 + BitVec.ofNat 64 (8 * k)) =
+theorem entry_field (i : Fin LAYERS) (s : MachineState) (h : PreLayer i s) (k : ℕ) (hk : k < 11) :
+    Rv.hw (s.getMem (s.getReg .x10 + BitVec.ofNat 64 (8 * (k / 4)))) (k % 4) =
       BitVec.ofNat 64 ((Image.layerEntry i).fields.getD k 0) := by
-  have hi : (i : ℕ) < 4 := i.isLt; have hk := k.isLt
-  rw [h.a0, ← Image.data_entries i k]
-  have e : BitVec.ofNat 64 (Rv.DATA.base + Image.entryOffset i) + BitVec.ofNat 64 (8 * k) =
-      BitVec.ofNat 64 (Rv.DATA.base + 8 * (12 * i + k)) := by
+  have hi : (i : ℕ) < 4 := i.isLt
+  have e : BitVec.ofNat 64 (Rv.DATA.base + Image.entryOffset i) + BitVec.ofNat 64 (8 * (k / 4)) =
+      BitVec.ofNat 64 (Rv.DATA.base + 8 * (64 + 3 * i + k / 4)) := by
     apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_add, BitVec.toNat_ofNat, show Rv.DATA.base = 16776288 from rfl,
+    simp only [BitVec.toNat_add, BitVec.toNat_ofNat, show Rv.DATA.base = 16776576 from rfl,
       Image.entryOffset]
     omega
-  rw [e]
-  exact h.loaded _ (by omega)
+  rw [h.a0, e, h.loaded _ (by omega), Rv.hw, Image.data_entries i ⟨k, hk⟩]
+  exact Image.hw_ofNat16 _ (Image.fields_lt i ⟨k, hk⟩)
 
 theorem pre_of_layer (i : Fin LAYERS) (s : MachineState) (h : PreLayer i s) : Pre (layer i) s := by
   have hi : (i : ℕ) < 4 := i.isLt
   have f := entry_field i s h
-  have hD : Rv.DATA.base = 16776288 := rfl
-  have hbase : (s.getReg .x10).toNat = Rv.DATA.base + 96 * i := by
-    rw [h.a0, BitVec.toNat_ofNat, Image.entryOffset, hD, Nat.mod_eq_of_lt (by omega)]
+  have hD : Rv.DATA.base = 16776576 := rfl
+  have hbase : (s.getReg .x10).toNat = Rv.DATA.base + 512 + 24 * i := by
+    rw [h.a0, BitVec.toNat_ofNat, Image.entryOffset, hD, Nat.mod_eq_of_lt (by omega)]; omega
   refine ⟨layerOk i, ?_, ?_, ?_, ?_, ?_, ?_, ?_, h.link⟩
-  · have := f ⟨2, by omega⟩; simpa [Image.LayerEntry.fields, Image.layerEntry] using this
-  · have := f ⟨3, by omega⟩; simpa [Image.LayerEntry.fields, Image.layerEntry] using this
-  · have := f ⟨4, by omega⟩; simpa [Image.LayerEntry.fields, Image.layerEntry] using this
-  · have := f ⟨10, by omega⟩; simpa [Image.LayerEntry.fields, Image.layerEntry] using this
+  · have := f 2 (by omega); simpa [Image.LayerEntry.fields, Image.layerEntry] using this
+  · have := f 3 (by omega); simpa [Image.LayerEntry.fields, Image.layerEntry] using this
+  · exact f 4 (by omega)
+  · exact f 10 (by omega)
   · rw [hbase, hD]; omega
   · rw [hbase, hD]; omega
   · rw [hbase, hD]; simp only [MEMORY_BYTES]; omega

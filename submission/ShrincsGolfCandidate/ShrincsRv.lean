@@ -1,4 +1,4 @@
-import ShrincsGolf
+import ShrincsGolfCandidate.LegacyGolf
 import Mathlib.Data.BitVec
 import Lean
 
@@ -8,13 +8,13 @@ import Lean
 The expression, memory and block executor below adapts the existing checked
 `Rv_Expr`, `Rv_Micro`, `Rv_Exec` and `Rv_Sound` sections of `Merge028.lean`.
 It imports no legacy contract. Its soundness theorems are checked against
-`ShrincsGolf.Riscv.ordinaryStep`, including the current memory-access checks.
+`LegacyGolf.Riscv.ordinaryStep`, including the current memory-access checks.
 `Steps.execute` connects every proved block to the current interpreter;
 HASH uses the contract's `ORACLE_QUERY_RISCV_CYCLES` charge.
 -/
 
 namespace ShrincsGolfCandidate.ShrincsRv
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 
 inductive Steps (image : Image) : MachineState → Nat → Nat → MachineState → Prop where
   | refl (s : MachineState) : Steps image s 0 0 s
@@ -81,7 +81,7 @@ end ShrincsGolfCandidate.ShrincsRv
 section
 
 namespace ShrincsGolfCandidate.ShrincsRv
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 deriving instance Lean.ToExpr for Reg
 deriving instance Repr, Lean.ToExpr for WordOp
 inductive LoadKind where
@@ -390,7 +390,7 @@ end
 section
 
 namespace ShrincsGolfCandidate.ShrincsRv
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 inductive Src where
   | reg (r : Reg)
   | imm (v : Word)
@@ -546,7 +546,7 @@ end
 section
 
 namespace ShrincsGolfCandidate.ShrincsRv
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 structure RegFile where
   r1 : E
   r2 : E
@@ -803,7 +803,7 @@ end
 section
 
 namespace ShrincsGolfCandidate.ShrincsRv
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64
 @[simp] theorem RegFile.get_x0 (rf : RegFile) : rf.get .x0 = .c 0 := rfl
 @[simp] theorem RegFile.set_x0 (rf : RegFile) (e : E) : rf.set .x0 e = rf := rfl
 theorem RegFile.get_set_self (rf : RegFile) {r : Reg} (e : E) (h : r ≠ .x0) :

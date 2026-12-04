@@ -1,0 +1,86 @@
+import ShrincsGolfCandidate.ShrincsSignTreeEntry
+
+/-! Execution and exact resource counts for recursive signing XMSS trees. -/
+namespace ShrincsGolfCandidate.ShrincsSignTreeExecution
+open LegacyGolf LegacyGolf.Riscv RiscvZkvm.Rv64 ShrincsRv
+open ShrincsSignTreeCaller (nodeStack childDepth run restores)
+open ShrincsSignTreeEntry (entry_eq)
+set_option backward.isDefEq.respectTransparency false
+set_option maxRecDepth 65536
+set_option maxHeartbeats 4000000
+
+def steps : Nat → Nat | 0 => 460098 | n+1 => 2*steps n+1012
+def cycles : Nat → Nat | 0 => 630537 | n+1 => 2*cycles n+1311
+def blocks : Nat → Nat | 0 => 570 | n+1 => 2*blocks n+1
+
+theorem execute_tree (hash : Hash) (n : Nat) (depth : Fin 10) (hn : depth.val+n ≤ 9)
+    (s : MachineState) (hp : s.pc = 6648)
+    (hsp : s.getReg .x2 = BitVec.ofNat 64 (nodeStack depth))
+    (hh : s.getReg .x12 = BitVec.ofNat 64 n) (fuel : Nat) :
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+steps n) s) =
+      (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (run hash n depth s))).charge (cycles n) (blocks n) := by
+  induction n generalizing depth s fuel with
+  | zero =>
+    have h := ShrincsSignLeafExecution.execute_leaf hash depth s fuel
+    rw [entry_eq s depth 0 hp hsp hh] at h
+    exact h
+  | succ n ih =>
+    have h : n < 9 ∧ depth.val < 9 := by omega
+    let height : Fin 9 := ⟨n,h.1⟩
+    let child := childDepth depth h.2
+    have hcBound : child.val+n ≤ 9 := by dsimp [child, childDepth]; omega
+    let startLeft := (ShrincsSignXmssDescent.left depth height).toState s
+    let left := run hash n child startLeft
+    let startRight := ShrincsSignXmssRightCall.callRight.res.toState left
+    let right := run hash n child startRight
+    have hl := restores hash n child hcBound startLeft
+    have hr := restores hash n child hcBound startRight
+    have lsp : startLeft.getReg .x2 = BitVec.ofNat 64 (nodeStack child) :=
+      ShrincsSignTreeEntry.left_stack depth height h.2 s
+    have rsp : startRight.getReg .x2 = BitVec.ofNat 64 (nodeStack child) :=
+      (ShrincsSignXmssRightCall.child_arguments left).2.2.2.2.2.2.trans hl.sp
+    have lp : left.pc = 6744 := by
+      rw [hl.pc, (ShrincsSignXmssDescent.child_arguments s depth height).2.2.2.2.2]
+      rfl
+    have lh : left.getReg .x20 = BitVec.ofNat 64 n := by
+      have hr := hl.registers ⟨4,by decide⟩
+      change left.getReg .x20 = startLeft.getReg .x20 at hr
+      exact hr.trans (ShrincsSignTreeEntry.left_facts depth height s).2
+    have rp : right.pc = 6776 := by
+      rw [hr.pc, (ShrincsSignXmssRightCall.child_arguments left).2.2.2.2.2.1]
+      rfl
+    have psp : right.getReg .x2 = BitVec.ofNat 64 (ShrincsSignPairHelper.stack depth) := by
+      rw [hr.sp, ShrincsSignTreeCaller.child_stack]
+      rfl
+    have hd := (ShrincsSignXmssDescent.descent_steps s depth height).execute
+      (fuel+980+steps n+8+steps n)
+    rw [entry_eq s depth ⟨n+1,by omega⟩ hp hsp hh] at hd
+    have hc := (ShrincsSignXmssRightCall.call_steps left lp).execute (fuel+980+steps n)
+    have hleft := ih child hcBound startLeft (ShrincsSignTreeEntry.left_facts depth height s).1 lsp
+      (ShrincsSignXmssDescent.child_arguments s depth height).2.2.1 (fuel+980+steps n+8)
+    have hright := ih child hcBound startRight (ShrincsSignXmssRightCall.child_arguments left).1 rsp
+      ((ShrincsSignXmssRightCall.child_arguments left).2.2.2.1.trans lh) (fuel+980)
+    have hpair := ShrincsSignPairExecution.execute_pair hash depth right rp psp fuel
+    rw [show fuel+steps (n+1) = (fuel+980+steps n+8+steps n)+24 by simp only [steps]; omega,
+      hd, evalWithAnswerFn_map]
+    change (evalWithAnswerFn hash (execute ShrincsMachine.signImage
+      (fuel+980+steps n+8+steps n) startLeft)).charge 24 0 = _
+    rw [hleft]
+    change ((evalWithAnswerFn hash (execute ShrincsMachine.signImage
+      (fuel+980+steps n+8) left)).charge (cycles n) (blocks n)).charge 24 0 = _
+    rw [hc, evalWithAnswerFn_map]
+    change (((evalWithAnswerFn hash (execute ShrincsMachine.signImage
+      (fuel+980+steps n) startRight)).charge 8 0).charge (cycles n) (blocks n)).charge 24 0 = _
+    rw [hright]
+    change ((((evalWithAnswerFn hash (execute ShrincsMachine.signImage
+      (fuel+980) right)).charge (cycles n) (blocks n)).charge 8 0).charge (cycles n) (blocks n)).charge 24 0 = _
+    rw [hpair]
+    simp only [charge_charge, run, dif_pos h, cycles, blocks]
+    rw [show 24 + (cycles n + (8 + (cycles n + 1279))) = 2*cycles n+1311 by omega,
+      show 0 + (blocks n + (0 + (blocks n + 1))) = 2*blocks n+1 by omega]
+
+theorem root_costs : steps 9 = 236087308 ∧ cycles 9 = 323504865 ∧ blocks 9 = 292351 := by
+  decide
+
+end ShrincsGolfCandidate.ShrincsSignTreeExecution
+#print axioms ShrincsGolfCandidate.ShrincsSignTreeExecution.execute_tree

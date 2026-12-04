@@ -41,8 +41,8 @@ theorem W2_layout_offsets :
 theorem W2_algorithm_bytes :
     (W2_SUBMISSION.image .keygen).byteSize +
     (W2_SUBMISSION.image .sign).byteSize +
-    (W2_SUBMISSION.image .verify).byteSize = 4804 := by
-  have hk : (W2_SUBMISSION.image .keygen).byteSize = 672 := Keygen.keygenImage_byteSize
+    (W2_SUBMISSION.image .verify).byteSize = 4800 := by
+  have hk : (W2_SUBMISSION.image .keygen).byteSize = 668 := Keygen.keygenImage_byteSize
   have hs : (W2_SUBMISSION.image .sign).byteSize = 2508 := Sign.signImage_byteSize
   have hv : (W2_SUBMISSION.image .verify).byteSize = 1624 := verifyImage_byteSize
   rw [hk, hs, hv]

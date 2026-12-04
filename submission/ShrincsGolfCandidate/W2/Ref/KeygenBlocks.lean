@@ -266,13 +266,18 @@ def stGp : SymState :=
 def stEntry : SymState :=
   { SymState.init with regs := SymState.init.regs.set .x2 (.c (BitVec.ofNat 64 MEMORY_BYTES)) }
 
+/-- Keygen reset state: `sp = dataBase` and `a1 = 0` (every register other than `sp` starts at zero). -/
+def stEntryK : SymState :=
+  { SymState.init with regs :=
+      (SymState.init.regs.set .x2 (.c (BitVec.ofNat 64 MEMORY_BYTES))).set .x11 (.c 0#64) }
+
 -- 1. Entry (0..4 -> PC_XMSS)
 shrincs_block blkEntry :=
-  pathRun cfgNA keygenImage PC_XMSS 10 PC_ENTRY stEntry
+  pathRun cfgNA keygenImage PC_XMSS 10 PC_ENTRY stEntryK
 
 -- 2. Exit after xmssTree returns (5..9 -> ECALL HALT at idx 9)
 shrincs_block blkExit :=
-  pathRun cfgNA keygenImage (pcAt 9) 10 (pcAt 5) stGp
+  pathRun cfgNA keygenImage (pcAt 8) 10 (pcAt 4) stGp
 
 -- 3. XMSS recursive entry (idx 12..19 -> calls PC_XMSS)
 shrincs_block blkXmssEnter :=
@@ -359,6 +364,15 @@ theorem stEntry_toState_eq (s : MachineState)
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hsp.symm | rfl
+  · exact hpc.symm
+
+theorem stEntryK_toState_eq (s : MachineState)
+    (hpc : s.pc = PC_ENTRY) (hsp : s.getReg sp = BitVec.ofNat 64 MEMORY_BYTES)
+    (ha1 : s.getReg a1 = 0#64) :
+    stEntryK.toState s PC_ENTRY = s := by
+  apply MachineState.ext' <;> try rfl
+  · funext r
+    cases r <;> first | exact hsp.symm | exact ha1.symm | rfl
   · exact hpc.symm
 
 theorem fetch_keygen {s : MachineState} {i : Nat} {insn : Instruction}

@@ -1776,11 +1776,11 @@ private theorem blkEntry_regs (s : MachineState) :
     (blkEntry.res.toState s).getReg s10 = w0Base (4 : Fin 5) 0 ∧
     (blkEntry.res.toState s).getReg a0 = BitVec.ofNat 64 8 ∧
     (blkEntry.res.toState s).getReg a1 = BitVec.ofNat 64 0 ∧
-    (blkEntry.res.toState s).getReg ra = pcAt 5 :=
+    (blkEntry.res.toState s).getReg ra = pcAt 4 :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem blkExit_regs (s : MachineState) :
-    (blkExit.res.toState s).pc = pcAt 9 ∧
+    (blkExit.res.toState s).pc = pcAt 8 ∧
     (blkExit.res.toState s).getReg t0 = 1#64 ∧
     (blkExit.res.toState s).getReg a0 = 0#64 :=
   ⟨rfl, rfl, rfl⟩
@@ -1795,9 +1795,17 @@ theorem keygen_run_eq (sub : Submission) (hl : sub.layout = W2_LAYOUT)
     unfold st0 initialState inputBuffers; rw [himg, hl]; simp [PC_ENTRY, Riscv.initialMachine]; rfl
   have h0_sp : st0.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := by
     unfold st0 initialState; rw [himg]; simp only [sp, dataBase_of_data_nil keygenImage rfl]; rfl
-  have hblkE := (pathRun_sound cfgNA keygenImage PC_XMSS st0 10 PC_ENTRY stEntry
+  have hblkE := (pathRun_sound cfgNA keygenImage PC_XMSS st0 10 PC_ENTRY stEntryK
     blkEntry.res blkEntry (by intro _ h; cases h)).1
-  rw [stEntry_toState_eq st0 h0_pc h0_sp] at hblkE
+  have h0_a1 : st0.getReg a1 = 0#64 := by
+    unfold st0 initialState inputBuffers
+    rw [himg, hl]
+    change (((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) []).writeBytesAsWords
+      (BitVec.ofNat 64 0x20) (ShrincsGolf.bytes sk)).setReg .x2 _).getReg .x11 = 0#64
+    rw [MachineState.getReg_setReg_ne _ _ _ _ (by decide), MachineState.getReg_writeBytesAsWords,
+      MachineState.getReg_writeBytesAsWords]
+    rfl
+  rw [stEntryK_toState_eq st0 h0_pc h0_sp h0_a1] at hblkE
   set st1 := blkEntry.res.toState st0
   have h1_regs := blkEntry_regs st0
   have h1_sp : st1.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := h1_regs.2.1
@@ -1829,12 +1837,12 @@ theorem keygen_run_eq (sub : Submission) (hl : sub.layout = W2_LAYOUT)
     (by rw [h1_regs.2.2.2.2.2.2]; decide) h1_sk
     (fun pk st2 h2_pc h2_a0 h2_a1 h2_cs _ => by
       have h2_gp : st2.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := h2_cs.2.1.trans h1_regs.2.2.1
-      have hblkX := (pathRun_sound cfgNA keygenImage (pcAt 9) st2 10 (pcAt 5) stGp
+      have hblkX := (pathRun_sound cfgNA keygenImage (pcAt 8) st2 10 (pcAt 4) stGp
         blkExit.res blkExit (by intro _ h; cases h)).1
-      rw [stGp_toState_eq st2 (pcAt 5) (h2_pc.trans h1_regs.2.2.2.2.2.2) h2_gp] at hblkX
+      rw [stGp_toState_eq st2 (pcAt 4) (h2_pc.trans h1_regs.2.2.2.2.2.2) h2_gp] at hblkX
       set st3 := blkExit.res.toState st2
       have h3_regs := blkExit_regs st2
-      have hf_halt : fetch keygenImage st3 = some (.base .ECALL) := fetch_keygen (i := 9) h3_regs.1 rfl
+      have hf_halt : fetch keygenImage st3 = some (.base .ECALL) := fetch_keygen (i := 8) h3_regs.1 rfl
       have hfuel_x : CYCLE_LIMIT - S_KEYGEN_TOTAL + blkExit.res.steps + 1 =
           ((CYCLE_LIMIT - S_KEYGEN_TOTAL) + 1) + blkExit.res.steps := by omega
       rw [hfuel_x, map_execute_steps hblkX, execute_halt (CYCLE_LIMIT - S_KEYGEN_TOTAL) hf_halt h3_regs.2.1]

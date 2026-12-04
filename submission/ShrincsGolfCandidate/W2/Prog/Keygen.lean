@@ -26,7 +26,7 @@ def rel13 (fromIdx toIdx : Nat) : BitVec 13 :=
 /-! ### Instruction-index and PC layout of `keygenCode` -/
 
 def IDX_ENTRY      : Nat := 0
-def LEN_ENTRY      : Nat := 10
+def LEN_ENTRY      : Nat := 9
 
 def IDX_XMSS       : Nat := IDX_ENTRY + LEN_ENTRY           -- 10
 def LEN_XMSS       : Nat := 43
@@ -52,8 +52,7 @@ def entryCode : List (BitVec 32) :=
   [ lui  gp 2#20,                             --  0: gp = 0x2000
     addi s10 zero 0x400#12,                   --  1: s10 = layer 4 << 8
     addi a0 zero 8#12,                        --  2: h = 8
-    addi a1 zero 0#12,                        --  3: startIdx = 0
-    call (rel21 (IDX_ENTRY + 4) IDX_XMSS),    --  4: (a0, a1) = xmssTree(8, 0)
+    call (rel21 (IDX_ENTRY + 3) IDX_XMSS),    --  3: (a0, a1) = xmssTree(8, 0); a1 = startIdx = 0 from reset
     sd   zero a0 0x40#12,                     --  5: mem[0x40] = pk.lo
     sd   zero a1 0x48#12,                     --  6: mem[0x48] = pk.hi
     addi t0 zero 1#12,                        --  7: HALT
@@ -256,12 +255,12 @@ theorem xmssCode_length : xmssCode.length = LEN_XMSS := rfl
 theorem wotsLeafCode_length : wotsLeafCode.length = LEN_WOTS_LEAF := rfl
 theorem wotsChainCode_length : wotsChainCode.length = LEN_WOTS_CHAIN := rfl
 
-theorem keygenCode_length : keygenCode.length = 168 := by
+theorem keygenCode_length : keygenCode.length = 167 := by
   simp only [keygenCode, List.length_append, entryCode_length, xmssCode_length,
     wotsLeafCode_length, wotsChainCode_length]
   rfl
 
-theorem keygenImage_byteSize : keygenImage.byteSize = 672 := by
+theorem keygenImage_byteSize : keygenImage.byteSize = 668 := by
   simp [Image.byteSize, keygenImage, keygenCode_length]
 
 theorem keygenImage_valid : keygenImage.Valid W2_SIZES W2_LAYOUT :=

@@ -4769,7 +4769,7 @@ private theorem sign_simRun_of_specs (specs : SignSubSpecs) (sk : SecretKey) (ms
                           rcases pairHt with ⟨allNodes, ctrsHt⟩
                           dsimp only
                           rcases hmatchHt with ⟨hpc13, _, hsig13, hclen, hctrF, hctrHt⟩
-                          -- 10. [241] jal pack_ctrs + packCtrs_spec (100) + [242..243] sgBlkOk (2)
+                          -- 10. [241] jal pack_ctrs + packCtrs_spec (21) + [242..243] sgBlkOk (2)
                           have hfJalPc : fetch signImage s13 = some (.base (.JAL .x1 0xcb4#21)) := by
                             rw [top_fetch_eq 241 _ hjal_pc s13 hpc13, decode_jal_pack_ctrs]
                           have hstJalPc := Steps.of_jal_ra hfJalPc
@@ -4812,7 +4812,7 @@ private theorem sign_simRun_of_specs (specs : SignSubSpecs) (sk : SecretKey) (ms
                           have hmem15 : ∀ a, s15.getMem a = s14.getMem a := SymState.memEq_of_nil sgMemNilOk s14 _
                           have hbyte15 : ∀ a, s15.getByte a = s14.getByte a := fun a => by
                             unfold MachineState.getByte; rw [hmem15]
-                          have hStepFin : Steps signImage s13 103 103 s15 :=
+                          have hStepFin : Steps signImage s13 24 24 s15 :=
                             Steps.of_eq ((hstJalPc.trans hstPc).trans hstOk) rfl rfl
                           set p : ParsedSig := {
                             r := r

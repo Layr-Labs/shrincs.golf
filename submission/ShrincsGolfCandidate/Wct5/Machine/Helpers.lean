@@ -676,13 +676,13 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 /-! ### Shared Subroutine Code Slices and `CodeAt` Witnesses -/
 
-def runChainCode : List (BitVec 32) := (keygenCode.drop 9).take 32
-def writeSigNodeCode : List (BitVec 32) := (signCode.drop 343).take 17
-def buildWctCntCode : List (BitVec 32) := (signCode.drop 218).take 36
-def wctUnrankCode : List (BitVec 32) := (signCode.drop 254).take 26
-def decodeWotsCode : List (BitVec 32) := (signCode.drop 280).take 34
-def checkHMsgCode : List (BitVec 32) := (signCode.drop 314).take 29
-def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 464).take 14
+def runChainCode : List (BitVec 32) := (keygenCode.drop 9).take 29
+def writeSigNodeCode : List (BitVec 32) := (signCode.drop 331).take 17
+def buildWctCntCode : List (BitVec 32) := (signCode.drop 206).take 36
+def wctUnrankCode : List (BitVec 32) := (signCode.drop 242).take 26
+def decodeWotsCode : List (BitVec 32) := (signCode.drop 268).take 34
+def checkHMsgCode : List (BitVec 32) := (signCode.drop 302).take 29
+def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 453).take 14
 
 theorem codeAt_runChain_keygen : CodeAt keygenImage KG_PC_run_chain runChainCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -1853,9 +1853,9 @@ theorem Steps.of_sw {image : Image} {s : MachineState} {rs1 rs2 : Reg} {off : Bi
 /-! ### 4.1 `run_chain` (shared across `keygen`, `sign`, `verify`) -/
 
 private def rcBlk0 : List (BitVec 32) := (runChainCode.drop 0).take 1
-private def rcBlkSetup : List (BitVec 32) := (runChainCode.drop 1).take 12
-private def rcBlkPreHash : List (BitVec 32) := (runChainCode.drop 13).take 10
-private def rcBlkPostHash : List (BitVec 32) := (runChainCode.drop 24).take 7
+private def rcBlkSetup : List (BitVec 32) := (runChainCode.drop 1).take 11
+private def rcBlkPreHash : List (BitVec 32) := (runChainCode.drop 12).take 8
+private def rcBlkPostHash : List (BitVec 32) := (runChainCode.drop 21).take 7
 
 shrincs_block rcSym0 := symRun {} rcBlk0 0x1000#64 8
 shrincs_block rcSymSetup := symRun {} rcBlkSetup 0x1000#64 16
@@ -2018,15 +2018,15 @@ theorem mkQuery_congr {b : Nat} {hb : 1 ≤ b} {w₁ w₂ : Nat → BitVec 64}
 private theorem rcPres0 : regFilePreserved [] rcSym0.res.st.regs = true := rfl
 private theorem rcMemNil0 : rcSym0.res.st.mem = [] := rfl
 private theorem rcPresSetup : regFilePreserved runChainClob rcSymSetup.res.st.regs = true := rfl
-private theorem rcPresPre : regFilePreserved [.x5, .x10, .x12, .x31] rcSymPreHash.res.st.regs = true := rfl
-private theorem rcPresPost : regFilePreserved [.x14, .x15, .x16, .x29, .x30] rcSymPostHash.res.st.regs = true := rfl
+private theorem rcPresPre : regFilePreserved [.x5, .x31] rcSymPreHash.res.st.regs = true := rfl
+private theorem rcPresPost : regFilePreserved [.x13, .x14, .x15, .x16, .x29] rcSymPostHash.res.st.regs = true := rfl
 private theorem rcMemNilPost : rcSymPostHash.res.st.mem = [] := rfl
 
 private theorem rcBlk0_spec {image : Image} {base : Word}
     (hsub : CodeAt image base rcBlk0) (s : MachineState) (hpc : s.pc = base) :
     ∃ t : MachineState,
       Steps image s 1 1 t ∧
-      t.pc = (if s.getReg .x13 = 0#64 then base + BitVec.ofNat 64 (4 * 31) else base + 4#64) ∧
+      t.pc = (if s.getReg .x13 = 0#64 then base + BitVec.ofNat 64 (4 * 28) else base + 4#64) ∧
       RegsPreserved [] s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hst := symRun_reloc rcSym0 rcIndep0 hsub s hpc trivial
@@ -2034,7 +2034,7 @@ private theorem rcBlk0_spec {image : Image} {base : Word}
   simp only [SymState.toState_pc, rcSym0.res, E.eval, CmpOp.eval]
   by_cases h0 : s.getReg .x13 = 0#64
   · simp only [h0, beq_self_eq_true, ↓reduceIte]
-    exact bv_reloc_pc0 base 0x7c#64
+    exact bv_reloc_pc0 base 0x70#64
   · have hbeq : (s.getReg .x13 == 0#64) = false := beq_false_of_ne h0
     simp only [h0, hbeq, Bool.false_eq_true, ↓reduceIte]
     exact bv_reloc_pc0 base 4#64
@@ -2042,14 +2042,14 @@ private theorem rcBlk0_spec {image : Image} {base : Word}
 private theorem rcBlkSetup_spec {image : Image} {base : Word}
     (hsub : CodeAt image (base + 4#64) rcBlkSetup) (s : MachineState) (hpc : s.pc = base + 4#64) :
     ∃ t : MachineState,
-      Steps image s 12 12 t ∧
-      t.pc = base + 0x34#64 ∧
-      t.getReg .x6 = ADDR_HBUF ∧
-      t.getReg .x7 = ADDR_HOUT ∧
+      Steps image s 11 11 t ∧
+      t.pc = base + 0x30#64 ∧
+      t.getReg .x10 = ADDR_HBUF ∧
+      t.getReg .x12 = ADDR_HOUT ∧
       t.getReg .x11 = 64#64 ∧
       t.getReg .x28 = s.getReg .x10 ∧
       t.getReg .x29 = s.getReg .x12 ∧
-      t.getReg .x30 = s.getReg .x13 ∧
+      t.getReg .x13 = s.getReg .x13 ∧
       t.getReg .x14 = s.getReg .x14 ∧
       t.getReg .x15 = s.getReg .x15 ∧
       t.getReg .x16 = s.getReg .x16 ∧
@@ -2063,7 +2063,7 @@ private theorem rcBlkSetup_spec {image : Image} {base : Word}
   have hst := symRun_reloc rcSymSetup rcIndepSetup hsub s hpc trivial
   refine ⟨_, hst, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     SymState.regsPreserved rcPresSetup s _, ?_⟩
-  · simp only [SymState.toState_pc, rcSymSetup.res, E.eval]; exact bv_reloc_pc base 4#64 0x30#64
+  · simp only [SymState.toState_pc, rcSymSetup.res, E.eval]; exact bv_reloc_pc base 4#64 0x2c#64
   · simp [rcSymSetup.res, RegFile.get, E.eval, ADDR_HBUF]
   · simp [rcSymSetup.res, RegFile.get, E.eval, ADDR_HOUT]
   · simp [rcSymSetup.res, RegFile.get, E.eval]
@@ -2093,16 +2093,16 @@ private theorem rcBlkSetup_spec {image : Image} {base : Word}
     simp [h8, h32, h40, h48, h56]
 
 private theorem rcBlkPreHash_spec {image : Image} {base : Word}
-    (hsub : CodeAt image (base + 0x34#64) rcBlkPreHash)
-    (u : MachineState) (hupc : u.pc = base + 0x34#64)
-    (hu6 : u.getReg .x6 = ADDR_HBUF) (hu7 : u.getReg .x7 = ADDR_HOUT) :
+    (hsub : CodeAt image (base + 0x30#64) rcBlkPreHash)
+    (u : MachineState) (hupc : u.pc = base + 0x30#64)
+    (hu6 : u.getReg .x10 = ADDR_HBUF) (hu7 : u.getReg .x12 = ADDR_HOUT) :
     ∃ uPre : MachineState,
-      Steps image u 10 10 uPre ∧
-      uPre.pc = base + BitVec.ofNat 64 (4 * 23) ∧
+      Steps image u 8 8 uPre ∧
+      uPre.pc = base + BitVec.ofNat 64 (4 * 20) ∧
       uPre.getReg .x5 = 0#64 ∧
       uPre.getReg .x10 = ADDR_HBUF ∧
       uPre.getReg .x12 = ADDR_HOUT ∧
-      RegsPreserved [.x5, .x10, .x12, .x31] u uPre ∧
+      RegsPreserved [.x5, .x31] u uPre ∧
       uPre.getMem ADDR_HBUF = ((u.getReg .x28 ||| (u.getReg .x29 <<< 35)) ||| (u.getReg .x16 <<< 42)) ∧
       uPre.getMem (ADDR_HBUF + 16#64) = u.getReg .x14 ∧
       uPre.getMem (ADDR_HBUF + 24#64) = u.getReg .x15 ∧
@@ -2113,7 +2113,7 @@ private theorem rcBlkPreHash_spec {image : Image} {base : Word}
     decide
   have hst := symRun_reloc rcSymPreHash rcIndepPreHash hsub u hupc hobl
   refine ⟨_, hst, ?_, ?_, ?_, ?_, SymState.regsPreserved rcPresPre u _, ?_, ?_, ?_, ?_⟩
-  · simp only [SymState.toState_pc, rcSymPreHash.res, E.eval]; exact bv_reloc_pc base 0x34#64 0x28#64
+  · simp only [SymState.toState_pc, rcSymPreHash.res, E.eval]; exact bv_reloc_pc base 0x30#64 0x20#64
   · simp [rcSymPreHash.res, RegFile.get, E.eval]
   · simp [rcSymPreHash.res, RegFile.get, E.eval, hu6]
   · simp [rcSymPreHash.res, RegFile.get, E.eval, hu7]
@@ -2130,18 +2130,18 @@ private theorem rcBlkPreHash_spec {image : Image} {base : Word}
     simp [h0, h16, h24]
 
 private theorem rcBlkPostHash_spec {image : Image} {base : Word}
-    (hsub : CodeAt image (base + 0x60#64) rcBlkPostHash)
-    (v : MachineState) (hvpc : v.pc = base + 0x60#64) (hv7 : v.getReg .x7 = ADDR_HOUT) :
+    (hsub : CodeAt image (base + 0x54#64) rcBlkPostHash)
+    (v : MachineState) (hvpc : v.pc = base + 0x54#64) (hv7 : v.getReg .x12 = ADDR_HOUT) :
     ∃ vNext : MachineState,
       Steps image v 7 7 vNext ∧
-      vNext.pc = (if v.getReg .x30 + 0xffffffffffffffff#64 = 0#64
-        then base + BitVec.ofNat 64 (4 * 31) else base + 0x34#64) ∧
+      vNext.pc = (if v.getReg .x13 + 0xffffffffffffffff#64 = 0#64
+        then base + BitVec.ofNat 64 (4 * 28) else base + 0x30#64) ∧
       vNext.getReg .x14 = v.getMem ADDR_HOUT ∧
       vNext.getReg .x15 = v.getMem (ADDR_HOUT + 8#64) ∧
       vNext.getReg .x16 = (v.getMem (ADDR_HOUT + 16#64) &&& 1#64) ∧
       vNext.getReg .x29 = v.getReg .x29 + 1#64 ∧
-      vNext.getReg .x30 = v.getReg .x30 + 0xffffffffffffffff#64 ∧
-      RegsPreserved [.x14, .x15, .x16, .x29, .x30] v vNext ∧
+      vNext.getReg .x13 = v.getReg .x13 + 0xffffffffffffffff#64 ∧
+      RegsPreserved [.x13, .x14, .x15, .x16, .x29] v vNext ∧
       (∀ addr, vNext.getMem addr = v.getMem addr) := by
   have hobl : rcSymPostHash.res.obligs v := by
     simp [Result.obligs, rcSymPostHash.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hv7, ADDR_HOUT]
@@ -2150,12 +2150,12 @@ private theorem rcBlkPostHash_spec {image : Image} {base : Word}
   refine ⟨_, hst, ?_, ?_, ?_, ?_, ?_, ?_, SymState.regsPreserved rcPresPost v _,
     SymState.memEq_of_nil rcMemNilPost v _⟩
   · simp only [SymState.toState_pc, rcSymPostHash.res, E.eval, CmpOp.eval, BinOp.eval]
-    by_cases h0 : v.getReg .x30 + 0xffffffffffffffff#64 = 0#64
+    by_cases h0 : v.getReg .x13 + 0xffffffffffffffff#64 = 0#64
     · simp only [h0, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
-      exact bv_reloc_pc base 0x60#64 0x1c#64
-    · have hbne : (v.getReg .x30 + 0xffffffffffffffff#64 != 0#64) = true := bne_iff_ne.mpr h0
+      exact bv_reloc_pc base 0x54#64 0x1c#64
+    · have hbne : (v.getReg .x13 + 0xffffffffffffffff#64 != 0#64) = true := bne_iff_ne.mpr h0
       simp only [h0, hbne, ↓reduceIte]
-      simpa using bv_reloc_pc base 0x60#64 (0xffffffffffffffd4#64)
+      simpa using bv_reloc_pc base 0x54#64 (0xffffffffffffffdc#64)
   · simp [rcSymPostHash.res, RegFile.get, E.eval, hv7]
   · simp [rcSymPostHash.res, RegFile.get, E.eval, BinOp.eval, hv7]
   · simp [rcSymPostHash.res, RegFile.get, E.eval, BinOp.eval, hv7]
@@ -2164,17 +2164,17 @@ private theorem rcBlkPostHash_spec {image : Image} {base : Word}
 
 private theorem runChain_iter {image : Image} {base : Word}
     (hcode : CodeAt image base runChainCode)
-    (hsubPre : CodeAt image (base + 0x34#64) rcBlkPreHash)
-    (hsubPost : CodeAt image (base + 0x60#64) rcBlkPostHash)
-    (hecall_code : runChainCode[23]? = some 0x00000073#32)
+    (hsubPre : CodeAt image (base + 0x30#64) rcBlkPreHash)
+    (hsubPost : CodeAt image (base + 0x54#64) rcBlkPostHash)
+    (hecall_code : runChainCode[20]? = some 0x00000073#32)
     (isWct : Bool) (layer tree leaf chain curStep rem' : Nat) (curNd : Node)
     (hl : layer < 16) (hlf : leaf < 4096) (hc : chain < 128) (hcs : curStep + (rem' + 1) ≤ 128)
-    (u : MachineState) (hupc : u.pc = base + 0x34#64)
-    (hu6 : u.getReg .x6 = ADDR_HBUF) (hu7 : u.getReg .x7 = ADDR_HOUT)
+    (u : MachineState) (hupc : u.pc = base + 0x30#64)
+    (hu6 : u.getReg .x10 = ADDR_HBUF) (hu7 : u.getReg .x12 = ADDR_HOUT)
     (hu11 : u.getReg .x11 = 64#64)
     (hu28 : u.getReg .x28 = packHdr0 TAG_CIRCUIT (if isWct then KIND_F_WCT else KIND_F_HT) layer leaf chain 0 0)
     (hu29 : u.getReg .x29 = BitVec.ofNat 64 curStep)
-    (hu30 : u.getReg .x30 = BitVec.ofNat 64 (rem' + 1))
+    (hu30 : u.getReg .x13 = BitVec.ofNat 64 (rem' + 1))
     (hu14 : u.getReg .x14 = nodeLo0 curNd) (hu15 : u.getReg .x15 = nodeLo1 curNd)
     (hu16 : u.getReg .x16 = BitVec.ofNat 64 (nodeHiBit curNd))
     (hm8 : u.getMem (ADDR_HBUF + 8#64) = BitVec.ofNat 64 tree)
@@ -2182,15 +2182,15 @@ private theorem runChain_iter {image : Image} {base : Word}
     (hm40 : u.getMem (ADDR_HBUF + 40#64) = 0#64)
     (hm48 : u.getMem (ADDR_HBUF + 48#64) = 0#64)
     (hm56 : u.getMem (ADDR_HBUF + 56#64) = 0#64) :
-    SimRun image u (hQuery (wireF isWct layer tree leaf chain curStep curNd)) 18
+    SimRun image u (hQuery (wireF isWct layer tree leaf chain curStep curNd)) 16
       (fun uNext a cost =>
-        uNext.pc = (if rem' = 0 then base + BitVec.ofNat 64 (4 * 31) else base + 0x34#64) ∧
-        uNext.getReg .x6 = ADDR_HBUF ∧
-        uNext.getReg .x7 = ADDR_HOUT ∧
+        uNext.pc = (if rem' = 0 then base + BitVec.ofNat 64 (4 * 28) else base + 0x30#64) ∧
+        uNext.getReg .x10 = ADDR_HBUF ∧
+        uNext.getReg .x12 = ADDR_HOUT ∧
         uNext.getReg .x11 = 64#64 ∧
         uNext.getReg .x28 = packHdr0 TAG_CIRCUIT (if isWct then KIND_F_WCT else KIND_F_HT) layer leaf chain 0 0 ∧
         uNext.getReg .x29 = BitVec.ofNat 64 (curStep + 1) ∧
-        uNext.getReg .x30 = BitVec.ofNat 64 rem' ∧
+        uNext.getReg .x13 = BitVec.ofNat 64 rem' ∧
         uNext.getReg .x14 = nodeLo0 (ansNode a) ∧
         uNext.getReg .x15 = nodeLo1 (ansNode a) ∧
         uNext.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ansNode a)) ∧
@@ -2201,12 +2201,12 @@ private theorem runChain_iter {image : Image} {base : Word}
         uNext.getMem (ADDR_HBUF + 56#64) = 0#64 ∧
         RegsPreserved runChainClob u uNext ∧
         MemEqOutside runChainMem u uNext ∧
-        cost = ⟨18, 147, 1, 1⟩) := by
+        cost = ⟨16, 145, 1, 1⟩) := by
   obtain ⟨uPre, hstPre, huPre_pc, huPre_x5, huPre_x10, huPre_x12, hregsPre,
     huPre_mem0, huPre_mem16, huPre_mem24, huPre_mem_ne⟩ :=
     rcBlkPreHash_spec hsubPre u hupc hu6 hu7
   have hfEcall : fetch image uPre = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at hcode 23 _ hecall_code uPre huPre_pc, decode_ecall]
+    rw [CodeAt.fetch_at hcode 20 _ hecall_code uPre huPre_pc, decode_ecall]
   have huPre_x11 : uPre.getReg .x11 = BitVec.ofNat 64 (64 * 1) := by
     rw [hregsPre .x11 (by decide), hu11]
   have hvalid : hashArgumentsValid uPre = true :=
@@ -2235,13 +2235,13 @@ private theorem runChain_iter {image : Image} {base : Word}
     (m₂ := 7)
     (P₂ := fun _ a _ uNext a' c₂ =>
       a' = a ∧
-      uNext.pc = (if rem' = 0 then base + BitVec.ofNat 64 (4 * 31) else base + 0x34#64) ∧
-      uNext.getReg .x6 = ADDR_HBUF ∧
-      uNext.getReg .x7 = ADDR_HOUT ∧
+      uNext.pc = (if rem' = 0 then base + BitVec.ofNat 64 (4 * 28) else base + 0x30#64) ∧
+      uNext.getReg .x10 = ADDR_HBUF ∧
+      uNext.getReg .x12 = ADDR_HOUT ∧
       uNext.getReg .x11 = 64#64 ∧
       uNext.getReg .x28 = packHdr0 TAG_CIRCUIT (if isWct then KIND_F_WCT else KIND_F_HT) layer leaf chain 0 0 ∧
       uNext.getReg .x29 = BitVec.ofNat 64 (curStep + 1) ∧
-      uNext.getReg .x30 = BitVec.ofNat 64 rem' ∧
+      uNext.getReg .x13 = BitVec.ofNat 64 rem' ∧
       uNext.getReg .x14 = nodeLo0 (ansNode a) ∧
       uNext.getReg .x15 = nodeLo1 (ansNode a) ∧
       uNext.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ansNode a)) ∧
@@ -2255,18 +2255,18 @@ private theorem runChain_iter {image : Image} {base : Word}
       c₂ = ⟨7, 7, 0, 0⟩)
     hPreHash (fun uHash a c₁ ⟨_, ⟨huHash_eq, _⟩, _, _⟩ _ => by
       subst huHash_eq
-      have hvpc : (writeHash uPre a).pc = base + 0x60#64 := by
+      have hvpc : (writeHash uPre a).pc = base + 0x54#64 := by
         rw [writeHash_pc, huPre_pc, BitVec.add_assoc]; rfl
-      have hv7 : (writeHash uPre a).getReg .x7 = ADDR_HOUT := by
-        rw [writeHash_getReg, hregsPre .x7 (by decide), hu7]
-      obtain ⟨vNext, hstPost, hvN_pc, hvN_14, hvN_15, hvN_16, hvN_29, hvN_30, hregsPost, hmemPost⟩ :=
+      have hv7 : (writeHash uPre a).getReg .x12 = ADDR_HOUT := by
+        rw [writeHash_getReg, hregsPre .x12 (by decide), hu7]
+      obtain ⟨vNext, hstPost, hvN_pc, hvN_14, hvN_15, hvN_16, hvN_29, hvN_13, hregsPost, hmemPost⟩ :=
         rcBlkPostHash_spec hsubPost (writeHash uPre a) hvpc hv7
       have hwWords := writeHash_getMem_words uPre a
       rw [huPre_x12] at hwWords
-      have hrem_eq : (writeHash uPre a).getReg .x30 + 0xffffffffffffffff#64 = BitVec.ofNat 64 rem' := by
-        rw [writeHash_getReg, hregsPre .x30 (by decide), hu30]
+      have hrem_eq : (writeHash uPre a).getReg .x13 + 0xffffffffffffffff#64 = BitVec.ofNat 64 rem' := by
+        rw [writeHash_getReg, hregsPre .x13 (by decide), hu30]
         exact bv_ofNat_add_neg1 (by omega)
-      have hpc_eq : vNext.pc = (if rem' = 0 then base + BitVec.ofNat 64 (4 * 31) else base + 0x34#64) := by
+      have hpc_eq : vNext.pc = (if rem' = 0 then base + BitVec.ofNat 64 (4 * 28) else base + 0x30#64) := by
         rw [hvN_pc, hrem_eq]
         cases rem' with
         | zero => simp
@@ -2287,12 +2287,12 @@ private theorem runChain_iter {image : Image} {base : Word}
       refine (SimRun.of_steps_val a hstPost).conseq le_rfl ?_
       rintro t _ c₂ ⟨rfl, ha', rfl⟩ _
       refine ⟨ha', hpc_eq,
-        by rw [hregsPost .x6 (by decide), writeHash_getReg, hregsPre .x6 (by decide), hu6],
-        by rw [hregsPost .x7 (by decide), hv7],
+        by rw [hregsPost .x10 (by decide), writeHash_getReg, hregsPre .x10 (by decide), hu6],
+        by rw [hregsPost .x12 (by decide), hv7],
         by rw [hregsPost .x11 (by decide), writeHash_getReg, hregsPre .x11 (by decide), hu11],
         by rw [hregsPost .x28 (by decide), writeHash_getReg, hregsPre .x28 (by decide), hu28],
         by rw [hvN_29, writeHash_getReg, hregsPre .x29 (by decide), hu29]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add, BitVec.toNat_ofNat],
-        by rw [hvN_30, hrem_eq],
+        by rw [hvN_13, hrem_eq],
         by rw [hvN_14, hwWords.1, nodeLo0_ansNode],
         by rw [hvN_15, hwWords.2.1, nodeLo1_ansNode],
         by rw [hvN_16, hwWords.2.2.1, nodeHiBit_eq_and1],
@@ -2315,7 +2315,7 @@ private theorem runChain_iter {image : Image} {base : Word}
       exact huPre_mem_ne addr
         (by intro h; rw [h] at h1; simp [ADDR_HBUF] at h1)
         (by intro h; rw [h] at h1; simp [ADDR_HBUF] at h1)
-        (by intro h; rw [h] at h1; simp [ADDR_HBUF] at h1))).conseq (m₂ := 18) (by omega) ?_
+        (by intro h; rw [h] at h1; simp [ADDR_HBUF] at h1))).conseq (m₂ := 16) (by omega) ?_
   rintro uNext a cost ⟨uHash, a0, c₁, c₂, ⟨cHash, ⟨rfl, rfl⟩, _, rfl⟩, _,
     ⟨rfl, hpcN, h6, h7, h11, h28, h29, h30, h14, h15, h16, hm8', hm32', hm40', hm48', hm56', hregs, hmem, rfl⟩, _, rfl⟩ _
   exact ⟨hpcN, h6, h7, h11, h28, h29, h30, h14, h15, h16, hm8', hm32', hm40', hm48', hm56', hregs, hmem,
@@ -2323,20 +2323,20 @@ private theorem runChain_iter {image : Image} {base : Word}
 
 private theorem runChain_loop {image : Image} {base : Word}
     (hcode : CodeAt image base runChainCode)
-    (hsubPre : CodeAt image (base + 0x34#64) rcBlkPreHash)
-    (hsubPost : CodeAt image (base + 0x60#64) rcBlkPostHash)
-    (hecall_code : runChainCode[23]? = some 0x00000073#32)
+    (hsubPre : CodeAt image (base + 0x30#64) rcBlkPreHash)
+    (hsubPost : CodeAt image (base + 0x54#64) rcBlkPostHash)
+    (hecall_code : runChainCode[20]? = some 0x00000073#32)
     (isWct : Bool) (layer tree leaf chain : Nat)
     (hl : layer < 16) (hlf : leaf < 4096) (hc : chain < 128) :
     ∀ (rem : Nat) (curStep : Nat) (curNd : Node) (u : MachineState),
       1 ≤ rem → curStep + rem ≤ 128 →
-      u.pc = base + 0x34#64 →
-      u.getReg .x6 = ADDR_HBUF →
-      u.getReg .x7 = ADDR_HOUT →
+      u.pc = base + 0x30#64 →
+      u.getReg .x10 = ADDR_HBUF →
+      u.getReg .x12 = ADDR_HOUT →
       u.getReg .x11 = 64#64 →
       u.getReg .x28 = packHdr0 TAG_CIRCUIT (if isWct then KIND_F_WCT else KIND_F_HT) layer leaf chain 0 0 →
       u.getReg .x29 = BitVec.ofNat 64 curStep →
-      u.getReg .x30 = BitVec.ofNat 64 rem →
+      u.getReg .x13 = BitVec.ofNat 64 rem →
       u.getReg .x14 = nodeLo0 curNd →
       u.getReg .x15 = nodeLo1 curNd →
       u.getReg .x16 = BitVec.ofNat 64 (nodeHiBit curNd) →
@@ -2345,15 +2345,15 @@ private theorem runChain_loop {image : Image} {base : Word}
       u.getMem (ADDR_HBUF + 40#64) = 0#64 →
       u.getMem (ADDR_HBUF + 48#64) = 0#64 →
       u.getMem (ADDR_HBUF + 56#64) = 0#64 →
-      SimRun image u (chainM isWct layer tree leaf chain curStep rem curNd) (18 * rem)
+      SimRun image u (chainM isWct layer tree leaf chain curStep rem curNd) (16 * rem)
         (fun t res cost =>
-          t.pc = base + BitVec.ofNat 64 (4 * 31) ∧
+          t.pc = base + BitVec.ofNat 64 (4 * 28) ∧
           t.getReg .x14 = nodeLo0 res ∧
           t.getReg .x15 = nodeLo1 res ∧
           t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit res) ∧
           RegsPreserved runChainClob u t ∧
           MemEqOutside runChainMem u t ∧
-          cost = ⟨18 * rem, 147 * rem, rem, rem⟩) := by
+          cost = ⟨16 * rem, 145 * rem, rem, rem⟩) := by
   intro rem
   induction rem with
   | zero => intro _ _ _ h1; omega
@@ -2372,29 +2372,29 @@ private theorem runChain_loop {image : Image} {base : Word}
         (m₂ := 0)
         (P₂ := fun uNext a _ t res c₂ => t = uNext ∧ res = ansNode a ∧ c₂ = ⟨0, 0, 0, 0⟩)
         hiter (fun uNext a _ _ _ => SimRun.of_steps_val (ansNode a) (Steps.refl uNext))).conseq
-        (m₂ := 18 * 1) (by omega) ?_
+        (m₂ := 16 * 1) (by omega) ?_
       rintro t res cost ⟨uNext, a, c₁, c₂, ⟨hpcN, _, _, _, _, _, _, h14, h15, h16, _, _, _, _, _, hregs, hmem, rfl⟩,
         _, ⟨rfl, rfl, rfl⟩, _, rfl⟩ _
       exact ⟨by simpa using hpcN, h14, h15, h16, hregs, hmem, rfl⟩
     | succ rem'' =>
       have hcomb := SimRun.bind
         (ideal₂ := fun a => chainM isWct layer tree leaf chain (curStep + 1) (rem'' + 1) (ansNode a))
-        (m₂ := 18 * (rem'' + 1))
+        (m₂ := 16 * (rem'' + 1))
         (P₂ := fun uNext _ _ t res c₂ =>
-          t.pc = base + BitVec.ofNat 64 (4 * 31) ∧
+          t.pc = base + BitVec.ofNat 64 (4 * 28) ∧
           t.getReg .x14 = nodeLo0 res ∧
           t.getReg .x15 = nodeLo1 res ∧
           t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit res) ∧
           RegsPreserved runChainClob uNext t ∧
           MemEqOutside runChainMem uNext t ∧
-          c₂ = ⟨18 * (rem'' + 1), 147 * (rem'' + 1), rem'' + 1, rem'' + 1⟩)
+          c₂ = ⟨16 * (rem'' + 1), 145 * (rem'' + 1), rem'' + 1, rem'' + 1⟩)
         hiter (fun uNext a _ hpost _ => by
           rcases hpost with ⟨hpcN, h6, h7, h11, h28, h29, h30, h14, h15, h16,
             hm8', hm32', hm40', hm48', hm56', _, _, _⟩
-          have hpc' : uNext.pc = base + 0x34#64 := by simpa using hpcN
+          have hpc' : uNext.pc = base + 0x30#64 := by simpa using hpcN
           exact ih (curStep + 1) (ansNode a) uNext (by omega) (by omega) hpc'
             h6 h7 h11 h28 h29 h30 h14 h15 h16 hm8' hm32' hm40' hm48' hm56')
-      refine hcomb.conseq (m₂ := 18 * (rem'' + 1 + 1)) (by omega) ?_
+      refine hcomb.conseq (m₂ := 16 * (rem'' + 1 + 1)) (by omega) ?_
       rintro t res cost ⟨uNext, a, c₁, c₂, ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hregs1, hmem1, rfl⟩,
         _, ⟨htpc, h14, h15, h16, hregs2, hmem2, rfl⟩, _, rfl⟩ _
       refine ⟨htpc, h14, h15, h16, hregs1.trans hregs2 (fun _ h => h) (fun _ h => h),
@@ -2414,7 +2414,7 @@ theorem runChain_spec {image : Image} {base : Word}
     (ha4 : s.getReg .x14 = nodeLo0 nd)
     (ha5 : s.getReg .x15 = nodeLo1 nd)
     (ha6 : s.getReg .x16 = BitVec.ofNat 64 (nodeHiBit nd)) :
-    SimRun image s (chainM isWct layer tree leaf chain start n nd) (14 + 18 * n)
+    SimRun image s (chainM isWct layer tree leaf chain start n nd) (13 + 16 * n)
       (fun t res cost =>
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧
         t.getReg .x14 = nodeLo0 res ∧
@@ -2422,24 +2422,24 @@ theorem runChain_spec {image : Image} {base : Word}
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit res) ∧
         RegsPreserved runChainClob s t ∧
         MemEqOutside runChainMem s t ∧
-        cost = if n = 0 then ⟨2, 2, 0, 0⟩ else ⟨14 + 18 * n, 14 + 147 * n, n, n⟩) := by
-  have hret_code : runChainCode[31]? = some 0x00008067#32 := rfl
-  have hecall_code : runChainCode[23]? = some 0x00000073#32 := rfl
+        cost = if n = 0 then ⟨2, 2, 0, 0⟩ else ⟨13 + 16 * n, 13 + 145 * n, n, n⟩) := by
+  have hret_code : runChainCode[28]? = some 0x00008067#32 := rfl
+  have hecall_code : runChainCode[20]? = some 0x00000073#32 := rfl
   have hsub0 : CodeAt image base rcBlk0 := by
     have := CodeAt.sub hcode 0 1 (by decide)
     simpa [rcBlk0] using this
-  have hsubSetup : CodeAt image (base + 4#64) rcBlkSetup := CodeAt.sub hcode 1 12 (by decide)
-  have hsubPre : CodeAt image (base + 0x34#64) rcBlkPreHash := CodeAt.sub hcode 13 10 (by decide)
-  have hsubPost : CodeAt image (base + 0x60#64) rcBlkPostHash := CodeAt.sub hcode 24 7 (by decide)
+  have hsubSetup : CodeAt image (base + 4#64) rcBlkSetup := CodeAt.sub hcode 1 11 (by decide)
+  have hsubPre : CodeAt image (base + 0x30#64) rcBlkPreHash := CodeAt.sub hcode 12 8 (by decide)
+  have hsubPost : CodeAt image (base + 0x54#64) rcBlkPostHash := CodeAt.sub hcode 21 7 (by decide)
   obtain ⟨s1, hst0, hpc1, hregs0, hmem0⟩ := rcBlk0_spec hsub0 s hpc
   cases n with
   | zero =>
     simp only [chainM]
-    have hpc0 : s1.pc = base + BitVec.ofNat 64 (4 * 31) := by simpa [ha3] using hpc1
-    have hstRet := Steps.of_ret hcode 31 hret_code s1 hpc0
+    have hpc0 : s1.pc = base + BitVec.ofNat 64 (4 * 28) := by simpa [ha3] using hpc1
+    have hstRet := Steps.of_ret hcode 28 hret_code s1 hpc0
     have htot : Steps image s 2 2 (s1.setPC (s1.getReg .x1 &&& ~~~1#64)) :=
       Steps.of_eq (hst0.trans hstRet) (by rfl) (by rfl)
-    refine (SimRun.of_steps_val nd htot).conseq (m₂ := 14 + 18 * 0) (by omega) ?_
+    refine (SimRun.of_steps_val nd htot).conseq (m₂ := 13 + 16 * 0) (by omega) ?_
     rintro t _ cost ⟨rfl, rfl, rfl⟩ _
     have hregs_fin : RegsPreserved [] s (s1.setPC (s1.getReg .x1 &&& ~~~1#64)) :=
       hregs0.trans (setPC_regsPreserved [] s1 _) (fun _ h => h) (fun _ h => h)
@@ -2457,7 +2457,7 @@ theorem runChain_spec {image : Image} {base : Word}
     have hpc0 : s1.pc = base + 4#64 := by simpa [ha3, hm1_ne] using hpc1
     obtain ⟨sLoop, hstSetup, hpcLoop, h6, h7, h11, h28, h29, h30, h14, h15, h16,
       hm8, hm32, hm40, hm48, hm56, hregsSetup, hmemSetup⟩ := rcBlkSetup_spec hsubSetup s1 hpc0
-    have hInitSteps : Steps image s 13 13 sLoop :=
+    have hInitSteps : Steps image s 12 12 sLoop :=
       Steps.of_eq (hst0.trans hstSetup) (by rfl) (by rfl)
     have hregs_init : RegsPreserved runChainClob s sLoop :=
       hregs0.trans hregsSetup (by simp) (fun _ h => h)
@@ -2476,8 +2476,8 @@ theorem runChain_spec {image : Image} {base : Word}
       hm32 hm40 hm48 hm56
     have hInitLoop := SimRun.steps_then hInitSteps hloop_call
     have hFinal := SimRun.then_steps hInitLoop (fun t res cost ⟨c', ⟨htpc, _⟩, _, _⟩ _ =>
-      Steps.of_ret hcode 31 hret_code t htpc)
-    refine hFinal.conseq (m₂ := 14 + 18 * (m + 1)) (by omega) ?_
+      Steps.of_ret hcode 28 hret_code t htpc)
+    refine hFinal.conseq (m₂ := 13 + 16 * (m + 1)) (by omega) ?_
     rintro u res cost ⟨t, c₁, ⟨c', ⟨htpc, h14', h15', h16', hregs_l, hmem_l, rfl⟩, _, rfl⟩, _, rfl, rfl⟩ _
     have hra : t.getReg .x1 = s.getReg .x1 := (hregs_init.trans hregs_l (fun _ h => h) (fun _ h => h)) .x1 (by decide)
     refine ⟨by rw [hra]; rfl, by simpa using h14', by simpa using h15', by simpa using h16', ?_, ?_, ?_⟩

@@ -7,8 +7,7 @@ constants, every one of them stated against `Spec.Params` (no numeral of SPEC 9-
   one named constant every machine proof cites (the coordinator may still lower it: then `data.bin` and
   `Spec.GATE_THRESHOLD` change together and `data_tau` re-checks);
 * `CODEWORDS` at `sp + 392`, the digest cutoff at `sp + 400`;
-* the count tables CNTA (`cnt(r, 32, e)`, `sp + 416`) and CNTB (`cnt(r, 16, e)`, `sp + 608`) as halfwords
-  (computed at startup by the sign and verify images, `M.Lib.Table`).
+* the count tables CNTA (`cnt(r, 32, e)`, `sp + 416`) and CNTB (`cnt(r, 16, e)`, `sp + 608`) as halfwords.
 
 Machine view: `dataDw j` is the doubleword the loader writes at `dataBase + 8 j`
 (`MachineState.writeBytesAsWords`, little-endian), `dataHalf off` the halfword `lhu` reads at
@@ -35,6 +34,15 @@ def dataHalf (off : ℕ) : BitVec 16 := extractHalfword (dataDw (off / 8)) ((off
 /-- The table is in memory at `DATA.base`. -/
 def Loaded (s : MachineState) : Prop :=
   ∀ j < 116, s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = dataDw j
+
+/-- Only the fields of layer entry `i` that `OTSKEY`/`STREE` read (0-3, 6-8) are in memory. Keygen,
+which carries no data table, writes exactly these before calling `STREE`. -/
+def ELoaded (i : Fin LAYERS) (s : MachineState) : Prop :=
+  ∀ k < 9, k ≠ 4 → k ≠ 5 →
+    s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * (12 * i.val + k))) = dataDw (12 * i.val + k)
+
+theorem Loaded.eloaded {s : MachineState} (h : Loaded s) (i : Fin LAYERS) : ELoaded i s :=
+  fun k hk _ _ => h _ (by have := i.isLt; simp only [LAYERS] at this; omega)
 
 /-! ### Layer entries -/
 
@@ -141,11 +149,11 @@ theorem data_cnta : ∀ r : Fin 3, ∀ e : Fin 32,
     decide +kernel
   intro r e; rw [h, cntRow_eq _ _ _ _ e.isLt]
 
-/-- CNTB: row `r` (64 bytes) holds `cnt(r, 16, e)`, `e = 0..31`. -/
+/-- CNTB: row `r` (64 bytes) holds `cnt(r, 16, e)` for `e ≤ 25`, zero above. -/
 theorem data_cntb : ∀ r : Fin 5, ∀ e : Fin 32,
-    dataHalf (CNTB_OFFSET + 64 * r + 2 * e) = BitVec.ofNat 16 (cnt r 16 e) := by
+    dataHalf (CNTB_OFFSET + 64 * r + 2 * e) = BitVec.ofNat 16 (if e ≤ 25 then cnt r 16 e else 0) := by
   have h : ∀ r : Fin 5, ∀ e : Fin 32, dataHalf (CNTB_OFFSET + 64 * r + 2 * e) =
-      BitVec.ofNat 16 ((cntRow 16 32 r).getD e 0) := by
+      BitVec.ofNat 16 (if e ≤ 25 then (cntRow 16 32 r).getD e 0 else 0) := by
     decide +kernel
   intro r e; rw [h, cntRow_eq _ _ _ _ e.isLt]
 
@@ -157,9 +165,10 @@ theorem cnt_fits : (∀ r : Fin 3, ∀ e : Fin 32, cnt r 32 e < 2 ^ 16) ∧
   exact ⟨fun r e => cntRow_eq _ _ _ _ e.isLt ▸ h.1 r e,
     fun r e => cntRow_eq 16 32 r e (by omega) ▸ h.2 r e⟩
 
-/-- Layout check: the entries, the three constants and the two tables tile the 928 bytes. -/
+/-- Layout check: the entries, the three constants and the two tables tile the 928 bytes (the last 12, zero,
+are not embedded: the loader leaves them zero). -/
 theorem data_layout : entryOffset 3 + 96 = TAU_OFFSET ∧ CUTOFF_OFFSET + 16 = CNTA_OFFSET ∧
-    CNTA_OFFSET + 3 * 64 = CNTB_OFFSET ∧ CNTB_OFFSET + 5 * 64 = dataBytes.length := by
+    CNTA_OFFSET + 3 * 64 = CNTB_OFFSET ∧ CNTB_OFFSET + 5 * 64 = dataBytes.length + 12 := by
   refine ⟨rfl, rfl, rfl, ?_⟩; rw [dataBytes_length]; rfl
 
 end ShrincsGolfCandidate.BigRung.Image

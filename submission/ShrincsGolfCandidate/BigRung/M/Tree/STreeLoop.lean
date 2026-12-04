@@ -9,13 +9,13 @@ open ShrincsGolfCandidate.BigRung.Rv (Reaches RegsPreserved read128 tailBit)
 open OTSKEY (nl nw slot0 bit0 entryAddr xd nb)
 open REDUCE (WN lvAddr)
 
-theorem stepLeaf {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice) (hRecord : machineSel ch < size i → OTSKEY.HasRecorder B.ots)
+theorem stepLeaf {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice)
     (p : Pre i ch s) {y : ℕ} (hy : y < size i) (t : MachineState) (pc : t.pc = B.entry+0x14) (inv : Inv H i s ch y t) :
     ∃ z, Reaches H image t z (17+otsK i+bonus i ch y) (17+otsC i+bonus i ch y) (qtrace H (leaf i s ch y)) ∧
       z.pc = B.entry+0x14 ∧ Inv H i s ch (y+1) z := by
   obtain ⟨v, st, pv, iv⟩ := testLeaf B H i s ch p hy.le t pc inv
   rw [if_neg hy.ne] at pv
-  obtain ⟨u, ru, pu, out⟩ := callKey B H i s ch hRecord p hy v pv iv
+  obtain ⟨u, ru, pu, out⟩ := callKey B H i s ch p hy v pv iv
   have yb : y < 1024 := lt_of_lt_of_le hy (bounds i).2.1
   obtain ⟨z, stz, pz, zx, rg, written, mem⟩ := saveLeaf B u yb pu ((out.regs _ (by decide)).trans iv.x22)
   have lb := (bounds i).2.2.1; have ub := (bounds i).2.2.2.1; have nl24 := (bounds i).2.2.2.2.2
@@ -57,7 +57,7 @@ theorem leafCost_succ (i : Fin LAYERS) (ch : Choice) (cost y : ℕ) :
   by_cases eq : y = machineSel ch <;> by_cases lt : machineSel ch < y <;>
     simp [eq,lt,show (machineSel ch < y+1) ↔ machineSel ch < y ∨ y = machineSel ch by omega] <;> omega
 
-theorem runLeaves {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice) (hRecord : machineSel ch < size i → OTSKEY.HasRecorder B.ots)
+theorem runLeaves {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice)
     (p : Pre i ch s) (pc : s.pc = B.entry) : ∃ t,
       Reaches H image s t (5+leafCost i ch (otsK i) (size i)+4) (5+leafCost i ch (otsC i) (size i)+4)
         ((List.range (size i)).flatMap (fun y => qtrace H (leaf i s ch y))) ∧ t.pc = B.entry+0x58 ∧ Inv H i s ch (size i) t := by
@@ -76,7 +76,7 @@ theorem runLeaves {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS)
     | zero => exact ⟨t, (Reaches.of_steps st).of_eq (by simp [leafCost]) (by simp [leafCost]) rfl, pt, init⟩
     | succ y ih =>
       obtain ⟨v, rv, pv, iv⟩ := ih (by omega)
-      obtain ⟨u, ru, pu, iu⟩ := stepLeaf B H i s ch hRecord p (show y < size i by omega) v pv iv
+      obtain ⟨u, ru, pu, iu⟩ := stepLeaf B H i s ch p (show y < size i by omega) v pv iv
       exact ⟨u, (rv.trans ru).of_eq (by rw [Nat.add_assoc, leafCost_succ]) (by rw [Nat.add_assoc, leafCost_succ])
         (by rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]), pu, iu⟩
   obtain ⟨v, rv, pv, iv⟩ := loop _ (Nat.le_refl _)

@@ -1,15 +1,15 @@
-/-
-The sign image: the instructions of `big/rv/build/sign.code.bin` (604 words), except that word 0 jumps to the
-startup code appended after them (38 words, `M.Lib.Table`), which runs the displaced word 0 and returns to
-0x1004. Data: the stored part of the table (`Image.tableData`, 404 bytes).
--/
+/- A39 public counter rescanning: 660 instructions and the shared 928-byte table.
+Patched further: instruction 0 jumps to a 95-instruction setup routine appended at the end (755
+instructions in all) that sets `sp = DATA.base`, writes the first 800 table bytes (layer entries, `TAU`,
+`CODEWORDS`, digest cutoff, CNTA, CNTB rows 0-2; see `M.Lib.Table`) and then runs the original instruction 0.
+The image embeds only `tailBytes` (table bytes 800..915, loaded at `DATA.base + 800`). -/
 import ShrincsGolfCandidate.BigRung.Image.DataBytes
 
 namespace ShrincsGolfCandidate.BigRung.Image
 
 open ShrincsGolf
 
-/-- The sign image. -/
+/-- The sign image (`big/rv/build/sign.code.bin`, data `big/rv/build/data.bin`). -/
 def signImage : Riscv.Image where
   code := [
     0x2510006f, 0x18603023, 0x02003303, 0x18603423, 0x02803303, 0x18603823, 0x03003303, 0x18603c23,
@@ -94,17 +94,25 @@ def signImage : Riscv.Image where
     0x02259313, 0x03a35313, 0x0062e2b3, 0x00059313, 0x02435313, 0x00631313, 0x0062e2b3, 0x02261313,
     0x02235313, 0x02231313, 0x0062e2b3, 0x0054b423, 0x00000293, 0x00061313, 0x01e35313, 0x0062e2b3,
     0x02269313, 0x02235313, 0x02231313, 0x0062e2b3, 0x0054b823, 0x00000293, 0x00269313, 0x02035313,
-    0x0062e2b3, 0x0054bc23, 0x00000513, 0xfa8ff06f, 0x010002b7, 0xe0028513, 0x00053303, 0xe0653023,
-    0x00053023, 0x00850513, 0xfe5518e3, 0xc6028113, 0x00100313, 0x1a613023, 0x26613023, 0xfff00393,
-    0x0303de13, 0x03c3d3b3, 0x1e010513, 0x00600693, 0x00000793, 0x00000e93, 0x00800f13, 0xfc053303,
-    0x01e7e663, 0xfa053e03, 0x41c30333, 0x01d30333, 0x02730333, 0x00653023, 0x03035e93, 0x00850513,
-    0xffff0f13, 0xfc0f1ce3, 0xfff68693, 0x00400e13, 0x01c69663, 0x04050513, 0x00400793, 0xfa069ce3,
-    0x00d00313, 0xd20ff06f]
-  data := tableData
+    0x0062e2b3, 0x0054bc23, 0x00000513, 0xfa8ff06f, 0x01000137, 0xc6010113, 0x00010293, 0x00a00513,
+    0x01700593, 0x02500613, 0x19e00693, 0x18000713, 0x00c00793, 0x00800837, 0x00000313, 0x00000393,
+    0x00001e37, 0xc90e0e13, 0x0a100e93, 0x01900f13, 0x00300f93, 0x0062b023, 0x00a2b423, 0x00b2b823,
+    0x00c2bc23, 0x02d2b023, 0x0272b423, 0x03c2b823, 0x03d2bc23, 0x04e2b023, 0x05e2b423, 0x04f2b823,
+    0x0502bc23, 0x00130313, 0x00a38393, 0x210e0e13, 0x00be8eb3, 0x00bf0f33, 0x06028293, 0xfbf31ce3,
+    0x0062b023, 0x00900513, 0x00a2b423, 0x01800513, 0x00a2b823, 0x01f00513, 0x00a2bc23, 0x16800513,
+    0x02a2b023, 0x0272b423, 0x03c2b823, 0x03d2bc23, 0x1c000513, 0x04a2b023, 0x05e2b423, 0x04f2b823,
+    0x0502bc23, 0x0001d537, 0x0e050513, 0x18a13023, 0x01b80537, 0x7b150513, 0x00c51513, 0x18a13423,
+    0x02000537, 0x18a13823, 0x00100513, 0x1aa13023, 0x26a13023, 0x00010537, 0x00150513, 0x02051593,
+    0x00b50533, 0x00251613, 0x02a506b3, 0x00261713, 0x40d707b3, 0x00d70733, 0x1e010293, 0x20010313,
+    0x00a2b023, 0x02a2b023, 0x04d2b023, 0x06e2b023, 0x0ca2b023, 0x10d2b023, 0x00c686b3, 0x00c70733,
+    0x00828293, 0xfc629ee3, 0x30f13023, 0x40c787b3, 0x30f13423, 0x40c787b3, 0x02079793, 0x0207d793,
+    0x30f13823, 0x00d00313, 0xc3cff06f]
+  data := tailBytes
 
 set_option maxRecDepth 10000 in
-theorem signImage_code_length : signImage.code.length = 698 := rfl
+theorem signImage_code_length : signImage.code.length = 755 := rfl
 
-theorem signImage_data_length : signImage.data.length = 404 := tableData_length
+set_option maxRecDepth 10000 in
+theorem signImage_data_length : signImage.data.length = 116 := tailBytes_length
 
 end ShrincsGolfCandidate.BigRung.Image

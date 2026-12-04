@@ -247,7 +247,7 @@ theorem pre_hid (u : MachineState) (hL : Loaded u) (h2 : u.getReg .x2 = BitVec.o
     rw [h12', W_add _ _ (by simp [DB, Rv.DATA]; omega), Nat.add_assoc, tableHalf u hL _ (by omega)]
     have := data_cntb ⟨r', hr'⟩ ⟨e', by omega⟩
     simp only [ShrincsGolfCandidate.BigRung.Image.CNTB_OFFSET, Nat.add_assoc] at this
-    exact this
+    rw [this, if_pos (by rw [Fin.le_def]; simp; omega)]
   · intro r' hr' e' he'
     rw [hr] at hr'; rw [he] at he'
     exact cnt_fits.2 ⟨r', hr'⟩ ⟨e', by omega⟩

@@ -26,6 +26,7 @@ private theorem expand_pre {s t : MachineState} (h : ∀ a, t.getMem a = expandM
   intro a ha
   obtain ⟨w,z,y,x⟩ := lt_tail ha
   simp only [h,expandMemory,if_neg w,if_neg z,if_neg y,if_neg x]
+  exact (Lib.tabMem_low s a (by simp only [Rv.DATA]; omega)).symm
 
 private theorem compact_bound (i : Nat) (hi:i<224) : i+GroupedWire.tailOffset i < 256 := by
   unfold GroupedWire.tailOffset

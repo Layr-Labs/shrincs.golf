@@ -54,7 +54,7 @@ structure Blocks (image : Image) where
   entry : Word
   seed : M.Lib.SEED.Blocks image
   steps : M.Lib.STEPS.Blocks image
-  recEntry : Word
+  recb : M.Lib.REC.Blocks image
   hn : M.Lib.HN.Blocks image
   init : ∀ s : MachineState, s.pc = entry → Oblig.all s obl0 → ∃ t, Steps image s 12 12 t ∧
     t.pc = entry + 0x30 ∧
@@ -80,7 +80,7 @@ structure Blocks (image : Image) where
     t.getReg .x30 = entry + 0x60 ∧
     (∀ r, r ≠ .x13 → r ≠ .x30 → t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
   br2 : ∀ s : MachineState, s.pc = entry + 0x60 → fetch image s = some (.base (.BEQ .x16 .x0 8))
-  callRec : ∀ s : MachineState, s.pc = entry + 0x64 → ∃ t, Steps image s 1 1 t ∧ t.pc = recEntry ∧
+  callRec : ∀ s : MachineState, s.pc = entry + 0x64 → ∃ t, Steps image s 1 1 t ∧ t.pc = recb.entry ∧
     t.getReg .x31 = entry + 0x68 ∧ (∀ r, r ≠ .x31 → t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
   callSteps2 : ∀ s : MachineState, s.pc = entry + 0x68 → ∃ t, Steps image s 2 2 t ∧ t.pc = steps.entry ∧
     t.getReg .x13 = s.getReg .x17 ∧ t.getReg .x30 = entry + 0x70 ∧
@@ -116,9 +116,5 @@ structure Blocks (image : Image) where
   even68 : (entry + 0x68).toNat % 2 = 0
   even70 : (entry + 0x70).toNat % 2 = 0
   evenc0 : (entry + 0xc0).toNat % 2 = 0
-
-/-- The signer has a recorder at this call target whenever a selected leaf is requested. -/
-def HasRecorder {image : Image} (B : Blocks image) : Prop :=
-  ∃ rec : M.Lib.REC.Blocks image, rec.entry = B.recEntry
 
 end ShrincsGolfCandidate.BigRung.M.Tree.OTSKEY

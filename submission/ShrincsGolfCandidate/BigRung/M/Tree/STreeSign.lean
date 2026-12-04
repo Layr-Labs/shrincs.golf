@@ -54,14 +54,14 @@ theorem signSpec (H : Hash) (sk : SecretKey) : StreeSpec H M.Tree.Blocks.Sign.st
       rw [List.getElem_map,List.getElem_range,digit j hj',List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hj]; rfl
   let ch : Choice := some (sel,digits)
   have pre : Pre i ch s := by
-    refine ⟨entry,Image.Loaded.layer loaded i,?_,regSel,ptr,cb 0 (by decide),cb 1 (by decide),pb,nb,?_,link⟩
+    refine ⟨entry,Image.Loaded.eloaded loaded i,?_,regSel,ptr,cb 0 (by decide),cb 1 (by decide),pb,nb,?_,link⟩
     · rw [htau]; exact (Nat.mul_le_mul_right _ (show tau+1 ≤ 2^(HYPERTREE_BITS-offset i-ht i) from tauBound)).trans sizes.2.1
     · intro n ds eq; change some (sel,digits) = some (n,ds) at eq; cases eq
       exact ⟨selBound,digits_eq,fun c hc => (digit c hc).symm ▸ dbd c hc⟩
   have ps : prog i s ch = layerProg sk i tau sel digits := by
     change otsTree _ (skOf s) _ (s.getReg .x11).toNat sel (some digits) = otsTree _ sk _ tau sel (some digits)
     rw [keyWords s sk skw, htau]
-  obtain ⟨u,run,ret,post⟩ := contract M.Tree.Blocks.Sign.stree H i ch (fun _ => ⟨M.Lib.Blocks.Sign.rec, rfl⟩) s pc pre
+  obtain ⟨u,run,ret,post⟩ := contract M.Tree.Blocks.Sign.stree H i ch s pc pre
   have rr := post.records (by rfl : ch.isSome = true)
   have path := post.path (by rfl : ch.isSome = true)
   have root := post.root; simp only [ps] at run rr path root

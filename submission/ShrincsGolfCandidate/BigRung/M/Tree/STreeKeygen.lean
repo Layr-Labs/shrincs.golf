@@ -16,8 +16,7 @@ def keygenHyp : M.Main.KEYGEN.STreeHyp Image.keygenImage where
   contract H i s pc p := by
     have pre : Pre i none s := ⟨p.s5,p.loaded,p.tau,p.nosel,p.nopath,p.cb48,p.cb56,p.pbz,p.nbz,
       (fun _ _ h => by cases h),p.link⟩
-    obtain ⟨t,run,ret,post⟩ := contract M.Tree.Blocks.Keygen.stree H i none
-      (fun h => False.elim (by change 2^64-1 < size i at h; have lim := (bounds i).2.1; omega)) s pc pre
+    obtain ⟨t,run,ret,post⟩ := contract M.Tree.Blocks.Keygen.stree H i none s pc pre
     exact ⟨t,run,ret,post.root⟩
 
 theorem keygenEntry : keygenHyp.entry = M.Main.KEYGEN.kb.streeEntry := rfl

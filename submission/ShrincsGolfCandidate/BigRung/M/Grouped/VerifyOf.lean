@@ -10,7 +10,7 @@ open Ver.Start (Inputs Keep Finish Blocks TreeHyp)
 open Image (verifyImage groupedSubmission)
 set_option backward.isDefEq.respectTransparency false
 
-def Loader : Prop := ∀ msg pk short, ∃ t, Steps verifyImage (shortInit msg pk short) 895 1042 t ∧
+def Loader : Prop := ∀ msg pk short, ∃ t, Steps verifyImage (shortInit msg pk short) 225 225 t ∧
   t.pc=0x1014 ∧ t.getReg .x9=5328 ∧ Keep (VerifyCore.input msg pk short) t
 
 def ExitOf (b : Bool) : Exit := if b then .success else .failure
@@ -27,11 +27,11 @@ theorem run (B : Blocks verifyImage) (entry : B.entry=0x1000) (hashEntry : B.hn.
       { exit := ExitOf (Spec.eval H (GroupedSpec.fast m pk short)), state := t, cycles := c,
         compressions := Base.traceBlocks (Spec.qtrace H (GroupedSpec.fast m pk short)) } ∧
     Base.queryTrace H (Riscv.execute verifyImage CYCLE_LIMIT (shortInit m pk short)) =
-      Spec.qtrace H (GroupedSpec.fast m pk short) ∧ c ≤ 494007 := by
+      Spec.qtrace H (GroupedSpec.fast m pk short) ∧ c ≤ 493190 := by
   obtain ⟨flat,hu⟩ := VerifyCore.logical_input m pk short
   obtain ⟨s,rs,ps,reg,keep⟩ := load m pk short
   have done := VerifyCore.finish B H entry hashEntry inner tree m pk short flat hu _ s rs ps reg keep
-  have finished : Finish B H (shortInit m pk short) 494006 (GroupedSpec.fast m pk short) := by
+  have finished : Finish B H (shortInit m pk short) 493189 (GroupedSpec.fast m pk short) := by
     rw [FastJoin.fast_eq m pk short flat hu]
     exact done
   obtain ⟨t,⟨k,c,r,hk,hc⟩,pc,x5,x10⟩ := finished

@@ -1,143 +1,87 @@
 /-
-M.Lib.Table (MLIB). The startup code of the sign and verify images. Word 0 of each image jumps to it; it sits
-after the image's routines, runs the displaced word 0 and jumps back to 0x1004:
-
-    lui t0, 0x1000; addi a0, t0, -512
-    CP: ld t1, 0(a0); sd t1, -512(a0); sd zero, 0(a0); addi a0, a0, 8; bne a0, t0, CP
-    addi sp, t0, -928                                   sp = DATA.base
-    addi t1, zero, 1; sd t1, 416(sp); sd t1, 608(sp)    CNTA and CNTB row 0
-    addi t2, zero, -1; srli t3, t2, 48; divu t2, t2, t3  t2 = K = 0x0001000100010001
-    addi a0, sp, 480; addi a3, zero, 6; addi a5, zero, 0
-    ROW: addi t4, zero, 0; addi t5, zero, 8
-    DW:  ld t1, -64(a0); bltu a5, t5, NS; ld t3, -96(a0); sub t1, t1, t3
-    NS:  add t1, t1, t4; mul t1, t1, t2; sd t1, 0(a0); srli t4, t1, 48
-         addi a0, a0, 8; addi t5, t5, -1; bne t5, zero, DW
-         addi a3, a3, -1; addi t3, zero, 4; bne a3, t3, NX; addi a0, a0, 64; addi a5, zero, 4
-    NX:  bne a3, zero, ROW
-         <word 0>; jal zero, 0x1004
-
-The copy loop moves the stored table (`Image.tableData`, at the data base 0xFFFE60) down to `DATA.base` and clears
-0xFFFE00..2^24. Each count-table row is then a packed prefix sum of the row above, one doubleword (four
-halfwords) at a time: `cur = (prev - prev[e - 16] + carry) * K`, where the carry is the top halfword of the
-previous doubleword of the row; CNTB (`a5 = 4`) subtracts `prev[e - 16]` from its fifth doubleword on.
-
-Every address is a constant, so the symbolic executor runs the whole code (`tableRef`, through the sign image):
-it writes 128 doublewords (`tableList`). `mem s` is memory after it, from memory `s` before.
-`frame`: below 0xFFFC00 nothing changes. `loaded`: if `s` holds the stored table at 0xFFFE60, then `Image.Loaded`.
+M.Lib.Table. The sign and verify images embed only rows 3-4 of the count table CNTB (from
+`DATA.base + 800` on). Their first instruction jumps to an appended setup routine that sets `sp = DATA.base`
+and writes the four layer entries, `TAU`, `CODEWORDS`, the digest cutoff, the count table CNTA
+(`cnt(r, 32, e)`: rows `δ`, `1`, `e + 1`) and rows 0-2 of CNTB (`cnt(r, 16, e)`, `e ≤ 25`: `δ`, `[e < 16]`,
+`min(e + 1, 31 - e)`) -- 80 doublewords; the zero doublewords are left as the loader's zeros -- before running
+the original first instruction and jumping back. `tabMem s` is the memory after that routine, run from `s`.
 -/
-import ShrincsGolfCandidate.BigRung.Image.Sign
-import ShrincsGolfCandidate.BigRung.Image.Data
-import ShrincsGolfCandidate.BigRung.M.Lib.Block
+import ShrincsGolfCandidate.BigRung.Image.Loaded
 
-namespace ShrincsGolfCandidate.BigRung.M.Lib.Table
+namespace ShrincsGolfCandidate.BigRung.M.Lib
 
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-open ShrincsGolfCandidate.ShrincsRv
+open ShrincsGolf RiscvZkvm.Rv64
 
-set_option backward.isDefEq.respectTransparency false
-set_option maxRecDepth 16384
+/-- Memory after the table setup routine (stores in reverse order: the last store is outermost). -/
+def tabMem (s : MachineState) (a : Word) : Word :=
+  if a = 16777072 then 393223 else if a = 16777064 then 2251838469046283 else if a = 16777056 then 3377755556020239 else
+  if a = 16777048 then 4503664052797453 else if a = 16776984 then 281479271743489 else if a = 16776888 then 9007332400693277 else
+  if a = 16776856 then 4503664052797453 else if a = 16776824 then 281479271743489 else if a = 16776792 then 281479271743489 else
+  if a = 16777040 then 3377746965823497 else if a = 16776976 then 281479271743489 else if a = 16776880 then 7881415313719321 else
+  if a = 16776848 then 3377746965823497 else if a = 16776816 then 281479271743489 else if a = 16776784 then 281479271743489 else
+  if a = 16777032 then 2251829878849541 else if a = 16776968 then 281479271743489 else if a = 16776872 then 6755498226745365 else
+  if a = 16776840 then 2251829878849541 else if a = 16776808 then 281479271743489 else if a = 16776776 then 281479271743489 else
+  if a = 16777024 then 1125912791875585 else if a = 16776960 then 281479271743489 else if a = 16776864 then 5629581139771409 else
+  if a = 16776832 then 1125912791875585 else if a = 16776800 then 281479271743489 else if a = 16776768 then 281479271743489 else
+  if a = 16776896 then 1 else if a = 16776704 then 1 else if a = 16776688 then 33554432 else
+  if a = 16776680 then 118119665664 else if a = 16776672 then 119008 else if a = 16776664 then 8388608 else
+  if a = 16776656 then 12 else if a = 16776648 then 94 else if a = 16776640 then 448 else
+  if a = 16776632 then 230 else if a = 16776624 then 4800 else if a = 16776616 then 30 else
+  if a = 16776608 then 360 else if a = 16776600 then 31 else if a = 16776592 then 24 else
+  if a = 16776584 then 9 else if a = 16776576 then 3 else if a = 16776568 then 8388608 else
+  if a = 16776560 then 12 else if a = 16776552 then 71 else if a = 16776544 then 384 else
+  if a = 16776536 then 207 else if a = 16776528 then 4272 else if a = 16776520 then 20 else
+  if a = 16776512 then 414 else if a = 16776504 then 37 else if a = 16776496 then 23 else
+  if a = 16776488 then 10 else if a = 16776480 then 2 else if a = 16776472 then 8388608 else
+  if a = 16776464 then 12 else if a = 16776456 then 48 else if a = 16776448 then 384 else
+  if a = 16776440 then 184 else if a = 16776432 then 3744 else if a = 16776424 then 10 else
+  if a = 16776416 then 414 else if a = 16776408 then 37 else if a = 16776400 then 23 else
+  if a = 16776392 then 10 else if a = 16776384 then 1 else if a = 16776376 then 8388608 else
+  if a = 16776368 then 12 else if a = 16776360 then 25 else if a = 16776352 then 384 else
+  if a = 16776344 then 161 else if a = 16776336 then 3216 else if a = 16776328 then 0 else
+  if a = 16776320 then 414 else if a = 16776312 then 37 else if a = 16776304 then 23 else
+  if a = 16776296 then 10 else if a = 16776288 then 0 else
+  s.getMem a
 
-shrincs_block tableRef := pathRun {} Image.signImage 0x1004 900 0x1000 SymState.init
+/-- The setup routine writes only inside `[DATA.base, DATA.base + 800)`. -/
+theorem tabMem_out (s : MachineState) (a : Word)
+    (ha : a.toNat < Rv.DATA.base ∨ Rv.DATA.base + 800 ≤ a.toNat) : tabMem s a = s.getMem a := by
+  have ne (c : Word) (hc : Rv.DATA.base ≤ c.toNat ∧ c.toNat < Rv.DATA.base + 800) : a ≠ c := by
+    rintro rfl; omega
+  simp (disch := apply ne; decide) only [tabMem, if_neg]
 
-/-- The doublewords the startup code writes, as its symbolic run records them. -/
-def tableList : SymMem := tableRef.res.st.mem
+/-- `tabMem` only reads the underlying memory at the address itself. -/
+theorem tabMem_congr (s t : MachineState) (a : Word) (h : s.getMem a = t.getMem a) : tabMem s a = tabMem t a := by
+  unfold tabMem; rw [h]
 
-/-- Memory after the startup code, from memory `s` before. -/
-def mem (s : MachineState) (a : Word) : Word := memEval s tableList a
+theorem tabMem_low (s : MachineState) (a : Word) (ha : a.toNat < Rv.DATA.base) : tabMem s a = s.getMem a :=
+  tabMem_out s a (.inl ha)
 
-/-- Every written address is a constant at or above 0xFFFC00. -/
-theorem keys_high : ∀ p ∈ tableList, p.1.base.isNone = true ∧ 16776192 ≤ p.1.off.toNat := by
-  decide +kernel
-
-/-- Below 0xFFFC00 the startup code changes nothing. -/
-theorem frame (s : MachineState) (a : Word) (ha : a.toNat < 16776192) : mem s a = s.getMem a := by
-  apply memEval_frame
-  intro p hp heq
-  obtain ⟨hb, hk⟩ := keys_high p hp
-  rcases p with ⟨⟨b, off⟩, v⟩
-  cases b with
-  | some _ => simp at hb
-  | none =>
-    have e : a = off := heq
-    subst e
-    simp only at hk
-    omega
-
-/-- The constant a recorded run leaves at a constant address. -/
-def constAt : SymMem → Word → Option Word
-  | [], _ => none
-  | (k, v) :: ws, a =>
-    match k.base with
-    | some _ => none
-    | none => if a = k.off then (match v with | .c x => some x | _ => none) else constAt ws a
-
-/-- The constant address a recorded run copied to a constant address. -/
-def ldAt : SymMem → Word → Option Word
-  | [], _ => none
-  | (k, v) :: ws, a =>
-    match k.base with
-    | some _ => none
-    | none => if a = k.off then (match v with | .ld (.c b) => some b | _ => none) else ldAt ws a
-
-theorem constAt_eval (s : MachineState) : ∀ (ws : SymMem) (a x : Word), constAt ws a = some x →
-    memEval s ws a = x
-  | [], a, x, h => by simp [constAt] at h
-  | (⟨b, off⟩, v) :: ws, a, x, h => by
-    cases b with
-    | some _ => simp [constAt] at h
-    | none =>
-      rw [memEval_cons]
-      by_cases e : a = off
-      · simp only [constAt, if_pos e] at h
-        rw [if_pos (by rw [e]; rfl)]
-        cases v <;> simp at h
-        subst h; rfl
-      · simp only [constAt, if_neg e] at h
-        rw [if_neg (by exact e)]
-        exact constAt_eval s ws a x h
-
-theorem ldAt_eval (s : MachineState) : ∀ (ws : SymMem) (a b : Word), ldAt ws a = some b →
-    memEval s ws a = s.getMem b
-  | [], a, b, h => by simp [ldAt] at h
-  | (⟨k, off⟩, v) :: ws, a, b, h => by
-    cases k with
-    | some _ => simp [ldAt] at h
-    | none =>
-      rw [memEval_cons]
-      by_cases e : a = off
-      · simp only [ldAt, if_pos e] at h
-        rw [if_pos (by rw [e]; rfl)]
-        rcases v with _ | _ | ⟨_ | _ | _ | _ | _ | _⟩ | _ | _ | _ <;> simp at h
-        subst h; rfl
-      · simp only [ldAt, if_neg e] at h
-        rw [if_neg (by exact e)]
-        exact ldAt_eval s ws a b h
-
-set_option maxRecDepth 100000 in
-/-- The upper 64 doublewords of the table (the count tables) are written as constants. -/
-theorem consts : ∀ j < 116, 52 ≤ j →
-    constAt tableList (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = some (Image.dataDw j) := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-/-- The lower 52 doublewords are copied from 512 bytes higher. -/
-theorem moved : ∀ j < 52,
-    ldAt tableList (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = some (BitVec.ofNat 64 (16776800 + 8 * j)) := by
-  decide +kernel
-
-/-- **The table is loaded** after the startup code, if the stored table was at 0xFFFE60. -/
-theorem loaded (s t : MachineState)
-    (stored : ∀ j < 52, s.getMem (BitVec.ofNat 64 (16776800 + 8 * j)) = Image.dataDw j)
-    (ht : ∀ j < 116, t.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) =
-      mem s (BitVec.ofNat 64 (Rv.DATA.base + 8 * j))) : Image.Loaded t := by
+set_option maxRecDepth 10000 in
+/-- After the setup routine the whole table is in memory, given the embedded tail and a zero padding word. -/
+theorem tabMem_loaded (s : MachineState)
+    (tail : ∀ j, 100 ≤ j → j < 116 → s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = Image.dataDw j)
+    (zero : ∀ a : Word, Rv.DATA.base ≤ a.toNat → a.toNat < Rv.DATA.base + 800 → s.getMem a = 0) :
+    ∀ j < 116, tabMem s (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = Image.dataDw j := by
   intro j hj
-  rw [ht j hj]
-  by_cases hlo : j < 52
-  · rw [mem, ldAt_eval s _ _ _ (moved j hlo)]
-    exact stored j hlo
-  · exact constAt_eval s _ _ _ (consts j hj (by omega))
+  have hz (k : ℕ) (hk : k < 100) (hs : tabMem s (BitVec.ofNat 64 (Rv.DATA.base + 8 * k)) =
+      s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * k))) (hd : Image.dataDw k = 0) :
+      tabMem s (BitVec.ofNat 64 (Rv.DATA.base + 8 * k)) = Image.dataDw k := by
+    rw [hs, hd, zero _ (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; omega)
+      (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; simp only [Rv.DATA]; omega)]
+  rcases Nat.lt_or_ge j 100 with h' | h'
+  · interval_cases j <;> first | exact hz _ (by decide) rfl (by unfold Image.dataDw; rfl) | rfl
+  · rw [tabMem_out _ _ (.inr (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; omega))]
+    exact tail j h' hj
 
-end ShrincsGolfCandidate.BigRung.M.Lib.Table
+theorem tabMem_loaded' {s t : MachineState}
+    (tail : ∀ j, 100 ≤ j → j < 116 → s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = Image.dataDw j)
+    (zero : ∀ a : Word, Rv.DATA.base ≤ a.toNat → a.toNat < Rv.DATA.base + 800 → s.getMem a = 0)
+    (mem : ∀ a, Rv.DATA.base ≤ a.toNat → t.getMem a = tabMem s a) : Image.Loaded t := by
+  intro j hj
+  rw [mem _ (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; omega)]
+  exact tabMem_loaded s tail zero j hj
 
-#print axioms ShrincsGolfCandidate.BigRung.M.Lib.Table.frame
-#print axioms ShrincsGolfCandidate.BigRung.M.Lib.Table.loaded
+end ShrincsGolfCandidate.BigRung.M.Lib
+
+#print axioms ShrincsGolfCandidate.BigRung.M.Lib.tabMem_loaded

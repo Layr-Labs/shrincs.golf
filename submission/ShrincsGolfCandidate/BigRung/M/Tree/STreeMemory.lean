@@ -46,10 +46,12 @@ theorem Inv.copy {H : Hash} {i : Fin LAYERS} {s t u : MachineState} {ch : Choice
   recorded seen := (p.recorded seen).move (sigEqOf (fun a _ => mm a))
 
 theorem Inv.loaded {H : Hash} {i : Fin LAYERS} {s t : MachineState} {ch : Choice} {y : ℕ} (inv : Inv H i s ch y t)
-    (p : Pre i ch s) (hy : y ≤ size i) : Image.LayerLoaded i t := by
-  intro j hj hread; rw [inv.frame _ (outside_leaf i ch y hy _ (Or.inr (Or.inr (Or.inr (by
-    rw [toNat_ofNat_lt (show Rv.DATA.base+8*j < 2^64 by simp [Rv.DATA]; omega)]; change 24576 ≤ 16776288+8*j; omega)))))]
-  exact p.loaded j hj hread
+    (p : Pre i ch s) (hy : y ≤ size i) : Image.ELoaded i t := by
+  intro k hk h4 h5; rw [inv.frame _ (outside_leaf i ch y hy _ (Or.inr (Or.inr (Or.inr (by
+    rw [toNat_ofNat_lt (show Rv.DATA.base+8*(12*i.val+k) < 2^64 by
+      have := i.isLt; simp only [LAYERS] at this; simp [Rv.DATA]; omega)]
+    change 24576 ≤ 16776288+8*(12*i.val+k); omega)))))]
+  exact p.loaded k hk h4 h5
 
 theorem Inv.unchangedNat {H : Hash} {i : Fin LAYERS} {s t : MachineState} {ch : Choice} {y : ℕ} (inv : Inv H i s ch y t)
     (hy : y ≤ size i) (a : ℕ) (ha : a < 128 ∨ (232 ≤ a ∧ a < 832) ∨ (1232 ≤ a ∧ a < 2048)) :

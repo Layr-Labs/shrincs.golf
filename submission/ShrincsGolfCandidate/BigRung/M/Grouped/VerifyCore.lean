@@ -25,10 +25,10 @@ theorem finish (B : Blocks verifyImage) (H : Hash) (entry : B.entry=0x1000) (has
     (inner : Layers.LayerStep B H) (tree : TreeHyp verifyImage B.vtree)
     (m : Message) (pk : PublicKey) (short : GroupedWire.Short)
     (flat : SigFlat) (hu : Spec.unpack (input m pk short).sig=some flat)
-    (initial t : MachineState) (load : Steps verifyImage initial 895 1042 t)
+    (initial t : MachineState) (load : Steps verifyImage initial 225 225 t)
     (pc : t.pc=0x1014) (reg : t.getReg .x9=5328) (keep : Keep (input m pk short) t) :
     let v := input m pk short
-    Finish B H initial 494006 (DigestRun.groupSearch v (randomizer flat) (digestCounter flat) 64 >>=
+    Finish B H initial 493189 (DigestRun.groupSearch v (randomizer flat) (digestCounter flat) 64 >>=
       ForestJoin.afterSearch v flat) := by
   let v := input m pk short
   have decoded : Spec.decodeSig Spec.frozen (GroupedWire.expand0 short) = some (partsOf flat) := by
@@ -46,8 +46,8 @@ theorem finish (B : Blocks verifyImage) (H : Hash) (entry : B.entry=0x1000) (has
   obtain ⟨u,ru,post⟩ := DigestRun.trials B H entry hashEntry (n:=digestCounter flat) 64
     (by decide) (by decide) (by omega) (by omega) ready
   let g := DigestRun.groupSearch v (randomizer flat) (digestCounter flat) 64
-  have front : Run H verifyImage initial u 25145 (Spec.qtrace H g) :=
-    ((Run.steps_le (b := 1042) load (by decide) le_rfl).cat ra).cat ru
+  have front : Run H verifyImage initial u 24328 (Spec.qtrace H g) :=
+    ((Run.steps load).cat ra).cat ru
   apply Finish.bind (d:=468861) front
   change Finish B H u 468861 (ForestJoin.afterSearch v flat (Spec.eval H g))
   change DigestRun.SearchEnd B v H (randomizer flat) (Spec.eval H g) u at post

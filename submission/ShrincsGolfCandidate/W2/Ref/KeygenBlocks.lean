@@ -266,13 +266,17 @@ def stGp : SymState :=
 def stEntry : SymState :=
   { SymState.init with regs := SymState.init.regs.set .x2 (.c (BitVec.ofNat 64 MEMORY_BYTES)) }
 
+/-- Keygen entry state: also `a1 = 0`, as every register but `sp` is zero at reset. -/
+def stEntryK : SymState :=
+  { SymState.init with regs := (SymState.init.regs.set .x2 (.c (BitVec.ofNat 64 MEMORY_BYTES))).set .x11 (.c 0#64) }
+
 -- 1. Entry (0..4 -> PC_XMSS)
 shrincs_block blkEntry :=
-  pathRun cfgNA keygenImage PC_XMSS 10 PC_ENTRY stEntry
+  pathRun cfgNA keygenImage PC_XMSS 10 PC_ENTRY stEntryK
 
 -- 2. Exit after xmssTree returns (5..9 -> ECALL HALT at idx 9)
 shrincs_block blkExit :=
-  pathRun cfgNA keygenImage (pcAt 9) 10 (pcAt 5) stGp
+  pathRun cfgNA keygenImage (pcAt 8) 10 (pcAt 4) stGp
 
 -- 3. XMSS recursive entry (idx 12..19 -> calls PC_XMSS)
 shrincs_block blkXmssEnter :=
@@ -330,17 +334,13 @@ shrincs_block blkLeafPkPostHash :=
 shrincs_block blkChainSetup :=
   pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 12)) 20 PC_WOTS_CHAIN stGp
 
--- 15. WOTS chain pre-hash (idx 151..158 -> ECALL qChain at idx 158)
+-- 15. WOTS chain pre-hash (loop body idx 12..18 -> ECALL qChain at idx 19)
 shrincs_block blkChainPreHash :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 20)) 20 (pcAt (IDX_WOTS_CHAIN + 13)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 19)) 20 (pcAt (IDX_WOTS_CHAIN + 12)) stGp
 
--- 16. WOTS chain post-hash (idx 159..164 -> loops back to chainLoop at idx 150)
+-- 16. WOTS chain post-hash (idx 20..24 -> stops before the loop-closing bne at idx 25)
 shrincs_block blkChainPostHash :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 12)) 20 (pcAt (IDX_WOTS_CHAIN + 21)) stGp
-
--- 17. WOTS chain exit (idx 165..166 -> stops before ret at idx 167)
-shrincs_block blkChainExit :=
-  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 29)) 10 (pcAt (IDX_WOTS_CHAIN + 27)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 25)) 20 (pcAt (IDX_WOTS_CHAIN + 20)) stGp
 
 
 /-! ### Machine-state bridge & `pathRun` driver lemmas -/
@@ -359,6 +359,15 @@ theorem stEntry_toState_eq (s : MachineState)
   apply MachineState.ext' <;> try rfl
   · funext r
     cases r <;> first | exact hsp.symm | rfl
+  · exact hpc.symm
+
+theorem stEntryK_toState_eq (s : MachineState)
+    (hpc : s.pc = PC_ENTRY) (hsp : s.getReg sp = BitVec.ofNat 64 MEMORY_BYTES)
+    (ha1 : s.getReg a1 = 0#64) :
+    stEntryK.toState s PC_ENTRY = s := by
+  apply MachineState.ext' <;> try rfl
+  · funext r
+    cases r <;> first | exact hsp.symm | exact ha1.symm | rfl
   · exact hpc.symm
 
 theorem fetch_keygen {s : MachineState} {i : Nat} {insn : Instruction}
@@ -494,8 +503,8 @@ def SkLoaded (sk : SecretKey) (s : MachineState) : Prop :=
 
 def S_CHAIN_ITER : Nat := 1 + blkChainPreHash.res.steps + 1 + blkChainPostHash.res.steps
 def C_CHAIN_ITER : Nat := 1 + blkChainPreHash.res.cycles + ORACLE_QUERY_RISCV_CYCLES + blkChainPostHash.res.cycles
-def S_CHAIN_EXIT : Nat := 1 + blkChainExit.res.steps + 1
-def C_CHAIN_EXIT : Nat := 1 + blkChainExit.res.cycles + 1
+def S_CHAIN_EXIT : Nat := 1
+def C_CHAIN_EXIT : Nat := 1
 def S_CHAIN : Nat := blkChainSetup.res.steps + WOTS_MAX_STEP * S_CHAIN_ITER + S_CHAIN_EXIT
 def C_CHAIN : Nat := blkChainSetup.res.cycles + WOTS_MAX_STEP * C_CHAIN_ITER + C_CHAIN_EXIT
 

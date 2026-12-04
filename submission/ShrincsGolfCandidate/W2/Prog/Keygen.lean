@@ -8,7 +8,7 @@ Computes `pk = xmssTreeRoot (layer := 4) (treeIdx := 0) sk (h := 8) (startIdx :=
 using a direct left-to-right post-order recursion (`h = 8 .. 0`) with 2-secret PRF2
 WOTS+C leaf generation, matching `W2.Spec.keygenTrace` query-for-query (`326,911` compressions).
 
-All memory accesses are 8-byte aligned; `data = []`; total image size is `672` bytes (`168` RV64IM
+All memory accesses are 8-byte aligned; `data = []`; total image size is `656` bytes (`164` RV64IM
 instructions).
 -/
 
@@ -26,7 +26,7 @@ def rel13 (fromIdx toIdx : Nat) : BitVec 13 :=
 /-! ### Instruction-index and PC layout of `keygenCode` -/
 
 def IDX_ENTRY      : Nat := 0
-def LEN_ENTRY      : Nat := 10
+def LEN_ENTRY      : Nat := 9
 
 def IDX_XMSS       : Nat := IDX_ENTRY + LEN_ENTRY           -- 10
 def LEN_XMSS       : Nat := 43
@@ -35,7 +35,7 @@ def IDX_WOTS_LEAF  : Nat := IDX_XMSS + LEN_XMSS             -- 53
 def LEN_WOTS_LEAF  : Nat := 85
 
 def IDX_WOTS_CHAIN : Nat := IDX_WOTS_LEAF + LEN_WOTS_LEAF   -- 138
-def LEN_WOTS_CHAIN : Nat := 30
+def LEN_WOTS_CHAIN : Nat := 27
 
 def PC_BASE        : Word := 0x1000#64
 def pcAt (idx : Nat) : Word := PC_BASE + BitVec.ofNat 64 (4 * idx)
@@ -51,14 +51,13 @@ stores `pk` at `ADDR_PUBLICKEY = 0x0040`, and halts with status 0. -/
 def entryCode : List (BitVec 32) :=
   [ lui  gp 2#20,                             --  0: gp = 0x2000
     addi s10 zero 0x400#12,                   --  1: s10 = layer 4 << 8
-    addi a0 zero 8#12,                        --  2: h = 8
-    addi a1 zero 0#12,                        --  3: startIdx = 0
-    call (rel21 (IDX_ENTRY + 4) IDX_XMSS),    --  4: (a0, a1) = xmssTree(8, 0)
-    sd   zero a0 0x40#12,                     --  5: mem[0x40] = pk.lo
-    sd   zero a1 0x48#12,                     --  6: mem[0x48] = pk.hi
-    addi t0 zero 1#12,                        --  7: HALT
-    addi a0 zero 0#12,                        --  8: exit 0 (success)
-    ecall ]                                   --  9
+    addi a0 zero 8#12,                        --  2: h = 8 (a1 = startIdx = 0 from reset)
+    call (rel21 (IDX_ENTRY + 3) IDX_XMSS),    --  3: (a0, a1) = xmssTree(8, 0)
+    sd   zero a0 0x40#12,                     --  4: mem[0x40] = pk.lo
+    sd   zero a1 0x48#12,                     --  5: mem[0x48] = pk.hi
+    addi t0 zero 1#12,                        --  6: HALT
+    addi a0 zero 0#12,                        --  7: exit 0 (success)
+    ecall ]                                   --  8
 
 /-- Recursive XMSS tree (`IDX_XMSS = 10`, 43 instructions).
 Inputs: `a0 = h`, `a1 = startIdx`; invariants: `gp = 0x2000`, `s10 = (treeIdx << 16) | (layer << 8)`.
@@ -209,9 +208,11 @@ def wotsLeafCode : List (BitVec 32) :=
     addi sp sp 32#12,                         -- 83
     ret ]                                     -- 84
 
-/-- Leaf 63-step WOTS+C chain (`IDX_WOTS_CHAIN = 138`, 30 instructions).
+/-- Leaf 63-step WOTS+C chain (`IDX_WOTS_CHAIN = 135`, 27 instructions).
 Inputs: `a0 = leafIdx`, `a1 = chainIdx`, `a2 = node.lo`, `a3 = node.hi`.
-Returns `(a0, a1) = endpoint`; preserves `sp, gp, s0..s11`. -/
+Returns `(a0, a1) = endpoint`; preserves `sp, gp, s0..s11`.
+The loop is bottom-tested (it always runs `63 ≥ 1` times) and keeps each hash output in
+`(a0, a1)`, so after the last iteration the endpoint is already in the return registers. -/
 def wotsChainCode : List (BitVec 32) :=
   [ ori  t0 s10 4#12,                         --  0: w0 = s10 | 4
     sd   gp t0 0#12,                          --  1: HASH_IN[0] = w0
@@ -226,25 +227,21 @@ def wotsChainCode : List (BitVec 32) :=
     addi t2 zero 0#12,                        -- 10: step = 0
     addi t3 zero 63#12,                       -- 11: limit = 63
     -- chainLoop (index 12):
-    beq  t2 t3 (rel13 12 27),                 -- 12: if step == 63 goto chainDone (index 27)
-    slli t4 t2 32#6,                          -- 13
-    or   t4 t4 t1,                            -- 14: w1 = leafIdx | (chainIdx << 16) | (step << 32)
-    sd   gp t4 8#12,                          -- 15: HASH_IN[8] = w1
-    addi a0 gp 0#12,                          -- 16
-    addi a1 zero 64#12,                       -- 17
-    addi a2 gp 0x180#12,                      -- 18
-    addi t0 zero 0#12,                        -- 19
-    ecall,                                    -- 20: HASH
-    ld   t4 gp 0x180#12,                      -- 21
-    ld   t5 gp 0x188#12,                      -- 22
-    sd   gp t4 16#12,                         -- 23
-    sd   gp t5 24#12,                         -- 24
-    addi t2 t2 1#12,                          -- 25: step += 1
-    j    (rel21 26 12),                       -- 26: loop back to chainLoop (index 12)
-    -- chainDone (index 27):
-    ld   a0 gp 16#12,                         -- 27
-    ld   a1 gp 24#12,                         -- 28
-    ret ]                                     -- 29
+    slli t4 t2 32#6,                          -- 12
+    or   t4 t4 t1,                            -- 13: w1 = leafIdx | (chainIdx << 16) | (step << 32)
+    sd   gp t4 8#12,                          -- 14: HASH_IN[8] = w1
+    addi a0 gp 0#12,                          -- 15
+    addi a1 zero 64#12,                       -- 16
+    addi a2 gp 0x180#12,                      -- 17
+    addi t0 zero 0#12,                        -- 18
+    ecall,                                    -- 19: HASH
+    ld   a0 gp 0x180#12,                      -- 20: node.lo (also the return value)
+    ld   a1 gp 0x188#12,                      -- 21: node.hi
+    sd   gp a0 16#12,                         -- 22
+    sd   gp a1 24#12,                         -- 23
+    addi t2 t2 1#12,                          -- 24: step += 1
+    bne  t2 t3 (rel13 25 12),                 -- 25: loop back to chainLoop (index 12)
+    ret ]                                     -- 26
 
 def keygenCode : List (BitVec 32) :=
   entryCode ++ xmssCode ++ wotsLeafCode ++ wotsChainCode
@@ -256,12 +253,12 @@ theorem xmssCode_length : xmssCode.length = LEN_XMSS := rfl
 theorem wotsLeafCode_length : wotsLeafCode.length = LEN_WOTS_LEAF := rfl
 theorem wotsChainCode_length : wotsChainCode.length = LEN_WOTS_CHAIN := rfl
 
-theorem keygenCode_length : keygenCode.length = 168 := by
+theorem keygenCode_length : keygenCode.length = 164 := by
   simp only [keygenCode, List.length_append, entryCode_length, xmssCode_length,
     wotsLeafCode_length, wotsChainCode_length]
   rfl
 
-theorem keygenImage_byteSize : keygenImage.byteSize = 672 := by
+theorem keygenImage_byteSize : keygenImage.byteSize = 656 := by
   simp [Image.byteSize, keygenImage, keygenCode_length]
 
 theorem keygenImage_valid : keygenImage.Valid W2_SIZES W2_LAYOUT :=

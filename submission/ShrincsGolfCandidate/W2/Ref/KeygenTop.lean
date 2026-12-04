@@ -141,7 +141,7 @@ theorem exec_wotsChainLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
     (rem : Nat) :
     ∀ (step : Nat) (node : Bytes 16) (s : MachineState) (fuel : Nat)
       (k : Execution → α) (cont : Bytes 16 → OracleComp HashSpec α),
-      step + rem = WOTS_MAX_STEP →
+      step + rem = WOTS_MAX_STEP → 0 < rem →
       s.pc = pcAt (IDX_WOTS_CHAIN + 12) →
       s.getReg gp = BitVec.ofNat 64 SCRATCH_BASE →
       s.getReg t1 = ((BitVec.ofNat 64 chainIdx <<< 16) ||| BitVec.ofNat 64 leafIdx) →
@@ -166,48 +166,16 @@ theorem exec_wotsChainLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
       k <$> Riscv.execute keygenImage (fuel + rem * S_CHAIN_ITER + S_CHAIN_EXIT) s =
         (wotsChain layer treeIdx leafIdx chainIdx step rem node >>= cont) := by
   induction rem with
-  | zero =>
-    intro step node s fuel k cont hsum hpc hgp ht1 ht2 ht3 hra hm0 hm2 hm3 hm4 hm5 hm6 hm7 hcont
-    have hstep : step = 63 := by unfold WOTS_MAX_STEP at hsum; omega
-    subst hstep
-    have hf_beq : fetch keygenImage s = some (.base (.BEQ t2 t3 (rel13 12 27))) :=
-      fetch_keygen (i := IDX_WOTS_CHAIN + 12) hpc rfl
-    have hbeq : Steps keygenImage s 1 1 (s.setPC (pcAt (IDX_WOTS_CHAIN + 27))) :=
-      (step_beq_taken hf_beq (by rw [ht2, ht3])).of_state_eq (by rw [hpc]; rfl)
-    set s1 := s.setPC (pcAt (IDX_WOTS_CHAIN + 27))
-    have hblk := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 29)) s1 10
-      (pcAt (IDX_WOTS_CHAIN + 27)) stGp blkChainExit.res blkChainExit (by intro _ h; cases h)).1
-    rw [stGp_toState_eq s1 (pcAt (IDX_WOTS_CHAIN + 27)) rfl hgp] at hblk
-    set s2 := blkChainExit.res.toState s1
-    have hf_ret : fetch keygenImage s2 = some (.base (.JALR zero ra 0#12)) :=
-      fetch_keygen (i := IDX_WOTS_CHAIN + 29) rfl rfl
-    have hret : Steps keygenImage s2 1 1 (s2.setPC (s.getReg ra)) :=
-      (step_jalr hf_ret).of_state_eq (by
-        have hra2 : s2.getReg ra = s.getReg ra := rfl
-        simp only [setReg_zero, hra2, mask_even_ra _ hra])
-    have hall : Steps keygenImage s S_CHAIN_EXIT C_CHAIN_EXIT (s2.setPC (s.getReg ra)) :=
-      Steps.of_eq (Steps.trans hbeq (Steps.trans hblk hret)) (by rfl) (by rfl)
-    simp only [Nat.zero_mul, Nat.add_zero, wotsChain, pure_bind]
-    rw [map_execute_steps hall fuel k]
-    exact hcont node (s2.setPC (s.getReg ra)) rfl hm2 hm3
-      ⟨rfl, hgp.symm, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      (fun _ _ => rfl)
+  | zero => intro _ _ _ _ _ _ _ h0; exact absurd h0 (Nat.lt_irrefl 0)
   | succ rem ih =>
-    intro step node s fuel k cont hsum hpc hgp ht1 ht2 ht3 hra hm0 hm2 hm3 hm4 hm5 hm6 hm7 hcont
+    intro step node s fuel k cont hsum _ hpc hgp ht1 ht2 ht3 hra hm0 hm2 hm3 hm4 hm5 hm6 hm7 hcont
     have hstep_lt : step < 63 := by unfold WOTS_MAX_STEP at hsum; omega
-    have hf_beq : fetch keygenImage s = some (.base (.BEQ t2 t3 (rel13 12 27))) :=
-      fetch_keygen (i := IDX_WOTS_CHAIN + 12) hpc rfl
-    have hne : s.getReg t2 ≠ s.getReg t3 := by
-      rw [ht2, ht3]; intro h; have := congrArg BitVec.toNat h; simp at this; omega
-    have hbeq : Steps keygenImage s 1 1 (s.setPC (pcAt (IDX_WOTS_CHAIN + 13))) :=
-      (step_beq_not_taken hf_beq hne).of_state_eq (by rw [hpc]; rfl)
-    set s1 := s.setPC (pcAt (IDX_WOTS_CHAIN + 13))
-    have hblk1 := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 20)) s1 20
-      (pcAt (IDX_WOTS_CHAIN + 13)) stGp blkChainPreHash.res blkChainPreHash (by intro _ h; cases h)).1
-    rw [stGp_toState_eq s1 (pcAt (IDX_WOTS_CHAIN + 13)) rfl hgp] at hblk1
-    set s2 := blkChainPreHash.res.toState s1
+    have hblk1 := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 19)) s 20
+      (pcAt (IDX_WOTS_CHAIN + 12)) stGp blkChainPreHash.res blkChainPreHash (by intro _ h; cases h)).1
+    rw [stGp_toState_eq s (pcAt (IDX_WOTS_CHAIN + 12)) hpc hgp] at hblk1
+    set s2 := blkChainPreHash.res.toState s
     have hf_ecall : fetch keygenImage s2 = some (.base .ECALL) :=
-      fetch_keygen (i := IDX_WOTS_CHAIN + 20) rfl rfl
+      fetch_keygen (i := IDX_WOTS_CHAIN + 19) rfl rfl
     have ht0_0 : s2.getReg .x5 = 0 := rfl
     have hv : hashArgumentsValid s2 = true := by
       simp only [hashArgumentsValid, show s2.getReg .x10 = 0x2000#64 from rfl,
@@ -237,26 +205,31 @@ theorem exec_wotsChainLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
       rw [hrw]
       exact queryOfWords_qChain (layerByte layer) (addr48 treeIdx) (addr16 leafIdx)
         (addr16 chainIdx) (addr16 step) node
-    have hpre := Steps.trans hbeq hblk1
     have hfuel_split :
         fuel + (rem + 1) * S_CHAIN_ITER + S_CHAIN_EXIT =
-          ((fuel + rem * S_CHAIN_ITER + S_CHAIN_EXIT + blkChainPostHash.res.steps) + 1) +
-            (1 + blkChainPreHash.res.steps) := by
+          (((fuel + rem * S_CHAIN_ITER + S_CHAIN_EXIT) + (blkChainPostHash.res.steps + 1)) + 1) +
+            blkChainPreHash.res.steps := by
       unfold S_CHAIN_ITER; ring
-    rw [hfuel_split, map_execute_steps hpre _ k, map_execute_hash _ hf_ecall ht0_0 hv,
+    rw [hfuel_split, map_execute_steps hblk1 _ k, map_execute_hash _ hf_ecall ht0_0 hv,
       hq_eq, blocks_qChain, Nat.mul_one]
     conv_rhs => simp only [wotsChain, hashChain, map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
     refine bind_congr fun ans => ?_
     set s3 := writeHash s2 ans
-    have hblk2 := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 12)) s3 20
-      (pcAt (IDX_WOTS_CHAIN + 21)) stGp blkChainPostHash.res blkChainPostHash (by intro _ h; cases h)).1
-    rw [stGp_toState_eq s3 (pcAt (IDX_WOTS_CHAIN + 21)) rfl rfl] at hblk2
+    have hblk2 := (pathRun_sound cfgNA keygenImage (pcAt (IDX_WOTS_CHAIN + 25)) s3 20
+      (pcAt (IDX_WOTS_CHAIN + 20)) stGp blkChainPostHash.res blkChainPostHash (by intro _ h; cases h)).1
+    rw [stGp_toState_eq s3 (pcAt (IDX_WOTS_CHAIN + 20)) rfl rfl] at hblk2
     set s4 := blkChainPostHash.res.toState s3
-    rw [map_execute_steps hblk2 (fuel + rem * S_CHAIN_ITER + S_CHAIN_EXIT)]
     have hwh := getMem_writeHash_2180 s2 ans rfl
+    have h4_pc : s4.pc = pcAt (IDX_WOTS_CHAIN + 25) := rfl
+    have h4_gp : s4.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := rfl
     have h4_t2 : s4.getReg t2 = BitVec.ofNat 64 (step + 1) := by
       change s.getReg t2 + 1#64 = _; rw [ht2]
       apply BitVec.eq_of_toNat_eq; simp
+    have h4_t3 : s4.getReg t3 = 63#64 := ht3
+    have h4_a0 : s4.getReg a0 = lo64 (trunc128 ans) := by
+      change s3.getMem 0x2180#64 = _; rw [lo64_trunc128]; exact hwh.1
+    have h4_a1 : s4.getReg a1 = hi64 (trunc128 ans) := by
+      change s3.getMem 0x2188#64 = _; rw [hi64_trunc128]; exact hwh.2.1
     have h4_m0 : s4.getMem 0x2000#64 = hdrW0 TAG_CHAIN (layerByte layer) (addr48 treeIdx) := by
       change s3.getMem 0x2000#64 = _; rw [getMem_writeHash_2180_frame s2 ans _ rfl (by decide)]; exact hm0
     have h4_m2 : s4.getMem 0x2010#64 = lo64 (trunc128 ans) := by
@@ -279,22 +252,67 @@ theorem exec_wotsChainLoop {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx
           intro p hp; simp only [blkChainPostHash.res, List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl <;> · intro heq; dsimp only [Addr.eval] at heq; subst heq; exact absurd ha (by unfold OutsideChainScratch; decide))
       have h2_eq : s2.getMem a = s.getMem a :=
-        Result.toState_getMem_frame blkChainPreHash.res s1 a (by
+        Result.toState_getMem_frame blkChainPreHash.res s a (by
           intro p hp; simp only [blkChainPreHash.res, List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl; intro heq; dsimp only [Addr.eval] at heq; subst heq; exact absurd ha (by unfold OutsideChainScratch; decide))
       rw [h4_eq, hnw, h2_eq]
     have h4_cs : CalleeSavedEq s s4 :=
       ⟨rfl, hgp.symm, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    exact ih (step + 1) (trunc128 ans) s4 fuel _ cont (by omega) rfl rfl ht1 h4_t2 ht3 hra
-      h4_m0 h4_m2 h4_m3 h4_m4 h4_m5 h4_m6 h4_m7 (fun ep s' hpc' ha0' ha1' hcs' hmem' => by
-        have hch : (fun r : Execution =>
-            k ((((r.charge (rem * C_CHAIN_ITER + C_CHAIN_EXIT) rem).charge blkChainPostHash.res.cycles 0).charge
-              ORACLE_QUERY_RISCV_CYCLES 1).charge (1 + blkChainPreHash.res.cycles) 0)) =
-            (fun r : Execution => k (r.charge ((rem + 1) * C_CHAIN_ITER + C_CHAIN_EXIT) (rem + 1))) := by
-          funext r; simp only [charge_charge]
-          congr 2 <;> [unfold C_CHAIN_ITER; skip] <;> ring
-        simpa only [hch] using hcont ep s' hpc' ha0' ha1' (calleeSaved_trans h4_cs hcs')
-          (fun a ha => (hmem' a ha).trans (h4_frame a ha)))
+    have hf_bne : fetch keygenImage s4 = some (.base (.BNE t2 t3 (rel13 25 12))) :=
+      fetch_keygen (i := IDX_WOTS_CHAIN + 25) h4_pc rfl
+    rcases Nat.eq_zero_or_pos rem with hr | hr
+    · -- last iteration: `bne` falls through to `ret`
+      subst hr
+      have hstep : step = 62 := by unfold WOTS_MAX_STEP at hsum; omega
+      subst hstep
+      have hbne : Steps keygenImage s4 1 1 (s4.setPC (pcAt (IDX_WOTS_CHAIN + 26))) :=
+        (step_bne_not_taken hf_bne (by rw [h4_t2, h4_t3])).of_state_eq (by rw [h4_pc]; rfl)
+      set s5 := s4.setPC (pcAt (IDX_WOTS_CHAIN + 26))
+      have hf_ret : fetch keygenImage s5 = some (.base (.JALR zero ra 0#12)) :=
+        fetch_keygen (i := IDX_WOTS_CHAIN + 26) rfl rfl
+      have hret : Steps keygenImage s5 1 1 (s5.setPC (s.getReg ra)) :=
+        (step_jalr hf_ret).of_state_eq (by
+          have hra5 : s5.getReg ra = s.getReg ra := rfl
+          simp only [setReg_zero, hra5, mask_even_ra _ hra])
+      have hall := Steps.trans hblk2 (Steps.trans hbne hret)
+      rw [show fuel + 0 * S_CHAIN_ITER + S_CHAIN_EXIT + (blkChainPostHash.res.steps + 1) =
+        fuel + (blkChainPostHash.res.steps + (1 + 1)) by unfold S_CHAIN_EXIT; ring,
+        map_execute_steps hall fuel]
+      simp only [wotsChain, pure_bind]
+      have hch : (fun r : Execution =>
+          k (((r.charge (blkChainPostHash.res.cycles + (1 + 1)) 0).charge
+            ORACLE_QUERY_RISCV_CYCLES 1).charge blkChainPreHash.res.cycles 0)) =
+          (fun r : Execution => k (r.charge ((0 + 1) * C_CHAIN_ITER + C_CHAIN_EXIT) (0 + 1))) := by
+        funext r; simp only [charge_charge]
+        unfold C_CHAIN_ITER C_CHAIN_EXIT
+        congr 2 <;> omega
+      rw [hch]
+      exact hcont (trunc128 ans) (s5.setPC (s.getReg ra)) rfl h4_a0 h4_a1
+        (calleeSaved_trans h4_cs ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+        (fun a ha => h4_frame a ha)
+    · -- more iterations: `bne` jumps back to the loop head
+      have hne : s4.getReg t2 ≠ s4.getReg t3 := by
+        rw [h4_t2, h4_t3]; intro h; have := congrArg BitVec.toNat h; simp at this
+        unfold WOTS_MAX_STEP at hsum; omega
+      have hbne : Steps keygenImage s4 1 1 (s4.setPC (pcAt (IDX_WOTS_CHAIN + 12))) :=
+        (step_bne_taken hf_bne hne).of_state_eq (by rw [h4_pc]; rfl)
+      set s5 := s4.setPC (pcAt (IDX_WOTS_CHAIN + 12))
+      have hall := Steps.trans hblk2 hbne
+      rw [show fuel + rem * S_CHAIN_ITER + S_CHAIN_EXIT + (blkChainPostHash.res.steps + 1) =
+        (fuel + rem * S_CHAIN_ITER + S_CHAIN_EXIT) + (blkChainPostHash.res.steps + 1) from rfl,
+        map_execute_steps hall]
+      exact ih (step + 1) (trunc128 ans) s5 fuel _ cont (by omega) hr rfl h4_gp ht1 h4_t2 h4_t3 hra
+        h4_m0 h4_m2 h4_m3 h4_m4 h4_m5 h4_m6 h4_m7 (fun ep s' hpc' ha0' ha1' hcs' hmem' => by
+          have hch : (fun r : Execution =>
+              k ((((r.charge (rem * C_CHAIN_ITER + C_CHAIN_EXIT) rem).charge
+                (blkChainPostHash.res.cycles + 1) 0).charge
+                ORACLE_QUERY_RISCV_CYCLES 1).charge blkChainPreHash.res.cycles 0)) =
+              (fun r : Execution => k (r.charge ((rem + 1) * C_CHAIN_ITER + C_CHAIN_EXIT) (rem + 1))) := by
+            funext r; simp only [charge_charge]
+            congr 2 <;> [unfold C_CHAIN_ITER; skip] <;> ring
+          simpa only [hch] using hcont ep s' hpc' ha0' ha1'
+            (calleeSaved_trans h4_cs (calleeSaved_trans ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ hcs'))
+            (fun a ha => (hmem' a ha).trans (h4_frame a ha)))
 
 theorem exec_wotsChain {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx : Nat)
     (hleaf : leafIdx < 2 ^ 16) (hchain : chainIdx < 2 ^ 16)
@@ -337,7 +355,7 @@ theorem exec_wotsChain {α : Type} (layer : Fin 5) (treeIdx leafIdx chainIdx : N
   have h1_cs : CalleeSavedEq s s1 :=
     ⟨rfl, hgp.symm, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   exact exec_wotsChainLoop layer treeIdx leafIdx chainIdx hleaf hchain WOTS_MAX_STEP 0 node s1 fuel _ cont
-    (by simp) rfl rfl ht1 rfl rfl hra hm0 ha2 ha3 rfl rfl rfl rfl (fun ep s' hpc' ha0' ha1' hcs' hmem' => by
+    (by simp) (by decide) rfl rfl ht1 rfl rfl hra hm0 ha2 ha3 rfl rfl rfl rfl (fun ep s' hpc' ha0' ha1' hcs' hmem' => by
       have hch : (fun r : Execution =>
           k ((r.charge (WOTS_MAX_STEP * C_CHAIN_ITER + C_CHAIN_EXIT) WOTS_MAX_STEP).charge blkChainSetup.res.cycles 0)) =
           (fun r : Execution => k (r.charge C_CHAIN WOTS_MAX_STEP)) := by
@@ -1776,14 +1794,32 @@ private theorem blkEntry_regs (s : MachineState) :
     (blkEntry.res.toState s).getReg s10 = w0Base (4 : Fin 5) 0 ∧
     (blkEntry.res.toState s).getReg a0 = BitVec.ofNat 64 8 ∧
     (blkEntry.res.toState s).getReg a1 = BitVec.ofNat 64 0 ∧
-    (blkEntry.res.toState s).getReg ra = pcAt 5 :=
+    (blkEntry.res.toState s).getReg ra = pcAt 4 :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem blkExit_regs (s : MachineState) :
-    (blkExit.res.toState s).pc = pcAt 9 ∧
+    (blkExit.res.toState s).pc = pcAt 8 ∧
     (blkExit.res.toState s).getReg t0 = 1#64 ∧
     (blkExit.res.toState s).getReg a0 = 0#64 :=
   ⟨rfl, rfl, rfl⟩
+
+private theorem getReg_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec 8))
+    (r : Reg) : (s.writeBytesAsWords base bs).getReg r = s.getReg r := by
+  induction h : bs.length using Nat.strong_induction_on generalizing s base bs with
+  | _ n ih =>
+    match bs with
+    | [] => rw [MachineState.writeBytesAsWords]
+    | b :: bs' =>
+      rw [MachineState.writeBytesAsWords]
+      rw [ih _ (by simp at h ⊢; omega) _ _ _ rfl]
+      cases r <;> rfl
+
+private theorem getReg_foldl_writeBytesAsWords (s : MachineState) (l : List (Nat × List (BitVec 8)))
+    (r : Reg) : (l.foldl (fun st (o, d) => st.writeBytesAsWords (BitVec.ofNat 64 o) d) s).getReg r =
+      s.getReg r := by
+  induction l generalizing s with
+  | nil => rfl
+  | cons x xs ih => rw [List.foldl_cons, ih, getReg_writeBytesAsWords]
 
 theorem keygen_run_eq (sub : Submission) (hl : sub.layout = W2_LAYOUT)
     (himg : sub.image .keygen = keygenImage) (sk : SecretKey) :
@@ -1795,9 +1831,15 @@ theorem keygen_run_eq (sub : Submission) (hl : sub.layout = W2_LAYOUT)
     unfold st0 initialState inputBuffers; rw [himg, hl]; simp [PC_ENTRY, Riscv.initialMachine]; rfl
   have h0_sp : st0.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := by
     unfold st0 initialState; rw [himg]; simp only [sp, dataBase_of_data_nil keygenImage rfl]; rfl
-  have hblkE := (pathRun_sound cfgNA keygenImage PC_XMSS st0 10 PC_ENTRY stEntry
+  have hblkE := (pathRun_sound cfgNA keygenImage PC_XMSS st0 10 PC_ENTRY stEntryK
     blkEntry.res blkEntry (by intro _ h; cases h)).1
-  rw [stEntry_toState_eq st0 h0_pc h0_sp] at hblkE
+  have h0_a1 : st0.getReg a1 = 0#64 := by
+    unfold st0 initialState
+    dsimp only
+    rw [MachineState.getReg_setReg_ne _ _ _ _ (by decide), getReg_foldl_writeBytesAsWords,
+      getReg_writeBytesAsWords]
+    rfl
+  rw [stEntryK_toState_eq st0 h0_pc h0_sp h0_a1] at hblkE
   set st1 := blkEntry.res.toState st0
   have h1_regs := blkEntry_regs st0
   have h1_sp : st1.getReg sp = BitVec.ofNat 64 MEMORY_BYTES := h1_regs.2.1
@@ -1829,12 +1871,12 @@ theorem keygen_run_eq (sub : Submission) (hl : sub.layout = W2_LAYOUT)
     (by rw [h1_regs.2.2.2.2.2.2]; decide) h1_sk
     (fun pk st2 h2_pc h2_a0 h2_a1 h2_cs _ => by
       have h2_gp : st2.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := h2_cs.2.1.trans h1_regs.2.2.1
-      have hblkX := (pathRun_sound cfgNA keygenImage (pcAt 9) st2 10 (pcAt 5) stGp
+      have hblkX := (pathRun_sound cfgNA keygenImage (pcAt 8) st2 10 (pcAt 4) stGp
         blkExit.res blkExit (by intro _ h; cases h)).1
-      rw [stGp_toState_eq st2 (pcAt 5) (h2_pc.trans h1_regs.2.2.2.2.2.2) h2_gp] at hblkX
+      rw [stGp_toState_eq st2 (pcAt 4) (h2_pc.trans h1_regs.2.2.2.2.2.2) h2_gp] at hblkX
       set st3 := blkExit.res.toState st2
       have h3_regs := blkExit_regs st2
-      have hf_halt : fetch keygenImage st3 = some (.base .ECALL) := fetch_keygen (i := 9) h3_regs.1 rfl
+      have hf_halt : fetch keygenImage st3 = some (.base .ECALL) := fetch_keygen (i := 8) h3_regs.1 rfl
       have hfuel_x : CYCLE_LIMIT - S_KEYGEN_TOTAL + blkExit.res.steps + 1 =
           ((CYCLE_LIMIT - S_KEYGEN_TOTAL) + 1) + blkExit.res.steps := by omega
       rw [hfuel_x, map_execute_steps hblkX, execute_halt (CYCLE_LIMIT - S_KEYGEN_TOTAL) hf_halt h3_regs.2.1]

@@ -93,21 +93,61 @@ theorem foldl_frame (bufs : List (ℕ × List Byte)) (s : MachineState)
     have := h x (by simp)
     exact wbw_frame s x.1 x.2 (by omega) a (Or.inr (by omega))
 
+set_option maxRecDepth 10000 in
+theorem imageData_dw : ∀ j < 115, bytesToWordLE ((imageData.drop (8 * j)).take 8) = dataDw j := by
+  decide +kernel
+
+set_option maxRecDepth 10000 in
+theorem dataDw_115 : dataDw 115 = 0 := by decide +kernel
+
 /-- **The data table is loaded** in the initial state of every program, and `sp = DATA.base`. -/
-theorem initial_loaded (p : Program) (hp : p ≠ .keygen) (input : Input submission.sizes p) :
+theorem initial_loaded (p : Program) (input : Input submission.sizes p) (hp : p ≠ .keygen := by decide) :
     Loaded (initialState submission p input) ∧
       (initialState submission p input).getReg .x2 = BitVec.ofNat 64 Rv.DATA.base := by
   have hD : Riscv.dataBase (submission.image p) = Rv.DATA.base := dataBase_image p hp
-  have hlen : (submission.image p).data = dataBytes := by cases p <;> first | rfl | exact absurd rfl hp
+  have hlen : (submission.image p).data = imageData := by
+    cases p
+    · exact absurd rfl hp
+    · rfl
+    · rfl
   constructor
   · intro j hj
     simp only [initialState]
     rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low p input) _
       (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; simp only [Rv.DATA]; omega),
       hD, hlen]
-    have := (wbw_getMem dataBytes Riscv.initialMachine Rv.DATA.base
-      (by rw [dataBytes_length]; simp only [Rv.DATA]; norm_num)).1 j (by rw [dataBytes_length]; omega)
-    exact this
+    have W := wbw_getMem imageData Riscv.initialMachine Rv.DATA.base
+      (by rw [imageData_length]; simp only [Rv.DATA]; norm_num)
+    rw [imageData_length] at W
+    by_cases hj' : j < 115
+    · rw [W.1 j hj']; exact imageData_dw j hj'
+    · have e : j = 115 := by omega
+      subst e
+      rw [W.2 _ (Or.inr (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]))]
+      exact dataDw_115.symm
+  · simp only [initialState, hD]
+    exact getReg_setReg_x2 _ _
+
+theorem keygenData_dw (k : ℕ) (hk : k < 9) :
+    bytesToWordLE ((keygenData.drop (8 * k)).take 8) = dataDw (36 + k) := by
+  unfold dataDw keygenData
+  interval_cases k <;> rfl
+
+/-- **Keygen's table is loaded**: the nine doublewords at `KDATA` are `dataDw 36 .. dataDw 44`, `sp = KDATA`. -/
+theorem initial_keygen (sk : Input submission.sizes .keygen) :
+    (∀ k < 9, (initialState submission .keygen sk).getMem (BitVec.ofNat 64 (KDATA + 8 * k)) = dataDw (36 + k)) ∧
+      (initialState submission .keygen sk).getReg .x2 = BitVec.ofNat 64 KDATA := by
+  have hD : Riscv.dataBase (submission.image .keygen) = KDATA := dataBase_keygen
+  have hlen : (submission.image .keygen).data = keygenData := rfl
+  constructor
+  · intro k hk
+    simp only [initialState]
+    rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low .keygen sk) _
+      (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [KDATA]; omega)]; simp only [KDATA]; omega),
+      hD, hlen]
+    have := (wbw_getMem keygenData Riscv.initialMachine KDATA
+      (by rw [keygenData_length]; simp only [KDATA]; norm_num)).1 k (by rw [keygenData_length]; omega)
+    rw [this, keygenData_dw k hk]
   · simp only [initialState, hD]
     exact getReg_setReg_x2 _ _
 

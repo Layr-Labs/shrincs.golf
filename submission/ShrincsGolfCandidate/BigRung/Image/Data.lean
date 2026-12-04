@@ -35,15 +35,6 @@ def dataHalf (off : ℕ) : BitVec 16 := extractHalfword (dataDw (off / 8)) ((off
 def Loaded (s : MachineState) : Prop :=
   ∀ j < 116, s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = dataDw j
 
-/-- Only the fields of layer entry `i` that `OTSKEY`/`STREE` read (0-3, 6-8) are in memory. Keygen,
-which carries no data table, writes exactly these before calling `STREE`. -/
-def ELoaded (i : Fin LAYERS) (s : MachineState) : Prop :=
-  ∀ k < 9, k ≠ 4 → k ≠ 5 →
-    s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * (12 * i.val + k))) = dataDw (12 * i.val + k)
-
-theorem Loaded.eloaded {s : MachineState} (h : Loaded s) (i : Fin LAYERS) : ELoaded i s :=
-  fun k hk _ _ => h _ (by have := i.isLt; simp only [LAYERS] at this; omega)
-
 /-! ### Layer entries -/
 
 /-- The twelve fields of a layer entry (CONTRACTS.md 3). -/

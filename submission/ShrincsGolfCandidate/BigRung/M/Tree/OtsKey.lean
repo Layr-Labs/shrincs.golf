@@ -46,50 +46,18 @@ theorem layer_facts : ∀ i : Fin LAYERS, 1 ≤ nl i ∧ nl i ≤ 24 ∧ 2 ≤ n
     (Image.layerEntry i).opkLength = 64 * nb i ∧ 1 ≤ nb i ∧
     nb i = blocksFor (8 + 16 * nl i + (nl i + 7) / 8) := by decide
 
-theorem entry_mem (i : Fin LAYERS) (t : MachineState) (hx : t.getReg .x21 = entryAddr i)
-    (hl : Image.ELoaded i t) (k : Fin 12) (hkk : k.val < 9 ∧ k.val ≠ 4 ∧ k.val ≠ 5) :
-    t.getMem (t.getReg .x21 + BitVec.ofNat 64 (8 * k)) =
+theorem entry_mem_loaded (i : Fin LAYERS) (t : MachineState) (hl : Image.Loaded t) (k : Fin 12) :
+    t.getMem (entryAddr i + BitVec.ofNat 64 (8 * k)) =
       BitVec.ofNat 64 ((Image.layerEntry i).fields.getD k 0) := by
   have hi : (i : ℕ) < 4 := i.isLt; have hk := k.isLt
-  rw [hx, ← Image.data_entries i k]
+  rw [← Image.data_entries i k]
   have e : entryAddr i + BitVec.ofNat 64 (8 * k) = BitVec.ofNat 64 (Rv.DATA.base + 8 * (12 * i + k)) := by
     apply BitVec.eq_of_toNat_eq
     simp only [entryAddr, BitVec.toNat_add, BitVec.toNat_ofNat, show Rv.DATA.base = 16776288 from rfl,
       Image.entryOffset]
     omega
   rw [e]
-  exact hl k.val hkk.1 hkk.2.1 hkk.2.2
-
-theorem entry_i (i : Fin LAYERS) (t : MachineState) (hx : t.getReg .x21 = entryAddr i) (hl : Image.ELoaded i t) :
-    t.getMem (t.getReg .x21) = BitVec.ofNat 64 i := by
-  have := entry_mem i t hx hl 0 (by decide)
-  simpa [Image.LayerEntry.fields, Image.layerEntry] using this
-
-theorem entry_l (i : Fin LAYERS) (t : MachineState) (hx : t.getReg .x21 = entryAddr i) (hl : Image.ELoaded i t) :
-    t.getMem (t.getReg .x21 + 16) = BitVec.ofNat 64 (nl i) := by
-  have := entry_mem i t hx hl 2 (by decide)
-  simpa [Image.LayerEntry.fields, Image.layerEntry] using this
-
-theorem entry_w (i : Fin LAYERS) (t : MachineState) (hx : t.getReg .x21 = entryAddr i) (hl : Image.ELoaded i t) :
-    t.getMem (t.getReg .x21 + 24) = BitVec.ofNat 64 (nw i) := by
-  have := entry_mem i t hx hl 3 (by decide)
-  simpa [Image.LayerEntry.fields, Image.layerEntry] using this
-
-theorem entry_slot (i : Fin LAYERS) (t : MachineState) (hx : t.getReg .x21 = entryAddr i)
-    (hl : Image.ELoaded i t) : t.getMem (t.getReg .x21 + 48) = BitVec.ofNat 64 (slot0 i) := by
-  have := entry_mem i t hx hl 6 (by decide)
-  simpa [Image.LayerEntry.fields] using this
-
-theorem entry_bit (i : Fin LAYERS) (t : MachineState) (hx : t.getReg .x21 = entryAddr i)
-    (hl : Image.ELoaded i t) : t.getMem (t.getReg .x21 + 56) = BitVec.ofNat 64 (bit0 i) := by
-  have := entry_mem i t hx hl 7 (by decide)
-  simpa [Image.LayerEntry.fields] using this
-
-theorem entry_opk (i : Fin LAYERS) (t : MachineState) (hx : t.getReg .x21 = entryAddr i)
-    (hl : Image.ELoaded i t) : t.getMem (t.getReg .x21 + 64) = BitVec.ofNat 64 (64 * nb i) := by
-  have := entry_mem i t hx hl 8 (by decide)
-  rw [← (layer_facts i).2.2.2.2.2.2.2.2.2.2.2.1]
-  simpa [Image.LayerEntry.fields] using this
+  exact hl _ (by omega)
 
 theorem fin4 (i : Fin LAYERS) : (i : ℕ) < 4 := by have := i.isLt; simpa [LAYERS] using this
 
@@ -98,12 +66,75 @@ theorem entryAddr_toNat (i : Fin LAYERS) : (entryAddr i).toNat = 16776288 + 96 *
   simp only [entryAddr, BitVec.toNat_ofNat, show Rv.DATA.base = 16776288 from rfl, Image.entryOffset]
   omega
 
-theorem entry_valid (i : Fin LAYERS) (k : ℕ) (hk : k ≤ 88) (h8 : k % 8 = 0) :
-    accessValid (entryAddr i + BitVec.ofNat 64 k) 8 = true := by
-  have := fin4 i; have e := entryAddr_toNat i
-  simp only [accessValid, rangeValid, MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat, e]
+/-- The first nine fields of layer entry `i` are in memory at `e`, an address in the top 928 bytes of
+memory (above every region the routines write). Sign: `e = entryAddr i` in the loaded table
+(`EntryAt.of_loaded`); keygen: its own one-entry table. -/
+structure EntryAt (i : Fin LAYERS) (e : Word) (t : MachineState) : Prop where
+  lo : 16776288 ≤ e.toNat
+  hi : e.toNat + 72 ≤ 16777216
+  al : e.toNat % 8 = 0
+  mem : ∀ k < 9, t.getMem (e + BitVec.ofNat 64 (8 * k)) =
+    BitVec.ofNat 64 ((Image.layerEntry i).fields.getD k 0)
+
+theorem EntryAt.of_loaded (i : Fin LAYERS) (t : MachineState) (hl : Image.Loaded t) :
+    EntryAt i (entryAddr i) t :=
+  ⟨by rw [entryAddr_toNat]; omega, by rw [entryAddr_toNat]; have := fin4 i; omega,
+    by rw [entryAddr_toNat]; omega, fun k hk => entry_mem_loaded i t hl ⟨k, by omega⟩⟩
+
+theorem EntryAt.add_toNat {i : Fin LAYERS} {e : Word} {t : MachineState} (h : EntryAt i e t) (k : ℕ)
+    (hk : k ≤ 72) : (e + BitVec.ofNat 64 k).toNat = e.toNat + k := by
+  have := h.hi
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := k) (by omega)]
+  exact Nat.mod_eq_of_lt (by omega)
+
+theorem EntryAt.frame {i : Fin LAYERS} {e : Word} {s t : MachineState} (P : Word → Prop)
+    (hm : ∀ a, P a → t.getMem a = s.getMem a) (hP : ∀ a : Word, 16776288 ≤ a.toNat → P a)
+    (h : EntryAt i e s) : EntryAt i e t :=
+  ⟨h.lo, h.hi, h.al, fun k hk => by
+    rw [hm _ (hP _ (by rw [h.add_toNat _ (by omega)]; have := h.lo; omega))]; exact h.mem k hk⟩
+
+theorem entry_mem (i : Fin LAYERS) (t : MachineState) {e : Word} (hx : t.getReg .x21 = e)
+    (hl : EntryAt i e t) (k : Fin 9) :
+    t.getMem (t.getReg .x21 + BitVec.ofNat 64 (8 * k)) =
+      BitVec.ofNat 64 ((Image.layerEntry i).fields.getD k 0) := by
+  rw [hx]; exact hl.mem k k.isLt
+
+theorem entry_i (i : Fin LAYERS) (t : MachineState) {e : Word} (hx : t.getReg .x21 = e) (hl : EntryAt i e t) :
+    t.getMem (t.getReg .x21) = BitVec.ofNat 64 i := by
+  have := entry_mem i t hx hl 0
+  simpa [Image.LayerEntry.fields, Image.layerEntry] using this
+
+theorem entry_l (i : Fin LAYERS) (t : MachineState) {e : Word} (hx : t.getReg .x21 = e) (hl : EntryAt i e t) :
+    t.getMem (t.getReg .x21 + 16) = BitVec.ofNat 64 (nl i) := by
+  have := entry_mem i t hx hl 2
+  simpa [Image.LayerEntry.fields, Image.layerEntry] using this
+
+theorem entry_w (i : Fin LAYERS) (t : MachineState) {e : Word} (hx : t.getReg .x21 = e) (hl : EntryAt i e t) :
+    t.getMem (t.getReg .x21 + 24) = BitVec.ofNat 64 (nw i) := by
+  have := entry_mem i t hx hl 3
+  simpa [Image.LayerEntry.fields, Image.layerEntry] using this
+
+theorem entry_slot (i : Fin LAYERS) (t : MachineState) {e : Word} (hx : t.getReg .x21 = e)
+    (hl : EntryAt i e t) : t.getMem (t.getReg .x21 + 48) = BitVec.ofNat 64 (slot0 i) := by
+  have := entry_mem i t hx hl 6
+  simpa [Image.LayerEntry.fields] using this
+
+theorem entry_bit (i : Fin LAYERS) (t : MachineState) {e : Word} (hx : t.getReg .x21 = e)
+    (hl : EntryAt i e t) : t.getMem (t.getReg .x21 + 56) = BitVec.ofNat 64 (bit0 i) := by
+  have := entry_mem i t hx hl 7
+  simpa [Image.LayerEntry.fields] using this
+
+theorem entry_opk (i : Fin LAYERS) (t : MachineState) {e : Word} (hx : t.getReg .x21 = e)
+    (hl : EntryAt i e t) : t.getMem (t.getReg .x21 + 64) = BitVec.ofNat 64 (64 * nb i) := by
+  have := entry_mem i t hx hl 8
+  rw [← (layer_facts i).2.2.2.2.2.2.2.2.2.2.2.1]
+  simpa [Image.LayerEntry.fields] using this
+
+theorem entry_valid {i : Fin LAYERS} {e : Word} {t : MachineState} (hl : EntryAt i e t) (k : ℕ) (hk : k ≤ 64)
+    (h8 : k % 8 = 0) : accessValid (e + BitVec.ofNat 64 k) 8 = true := by
+  have e1 := hl.add_toNat k (by omega); have := hl.hi; have := hl.al
+  simp only [accessValid, rangeValid, MEMORY_BYTES, e1]
   simp only [decide_eq_true_eq, Bool.and_eq_true]
-  rw [Nat.mod_eq_of_lt (a := k) (by omega), Nat.mod_eq_of_lt (a := 16776288 + 96 * (i : ℕ) + k) (by omega)]
   omega
 
 /-! ### Spec side: the layer as SPEC-B's `LayerP` -/
@@ -187,8 +218,7 @@ def Wr (i : Fin LAYERS) (s : MachineState) (a : Word) : Prop :=
     (s.getReg .x16 ≠ 0 ∧ ((slot0 i ≤ a.toNat ∧ a.toNat < slot0 i + 16 * nl i) ∨ TAIL.contains a))
 
 structure Pre (i : Fin LAYERS) (s : MachineState) : Prop where
-  s5 : s.getReg .x21 = entryAddr i
-  loaded : Image.ELoaded i s
+  ent : EntryAt i (s.getReg .x21) s
   q : q s < 2 ^ 40
   cb48 : s.getMem 0xb0 = 0
   cb56 : s.getMem 0xb8 = 0
@@ -341,9 +371,9 @@ theorem xbit_toNat (v : BitVec 129) : (xbit v).toNat = v.toNat / 2 ^ 128 := by
 theorem regs_mono {s t : MachineState} {L L' : List Reg} (h : RegsPreserved s t L) (hL : ∀ r ∈ L, r ∈ L') :
     RegsPreserved s t L' := fun r hr => h r (fun m => hr (hL r m))
 
-theorem loaded_of {i : Fin LAYERS} {s t : MachineState} (P : Word → Prop) (hm : ∀ a, P a → t.getMem a = s.getMem a)
-    (hP : ∀ j < 116, P (BitVec.ofNat 64 (Rv.DATA.base + 8 * j))) (hl : Image.ELoaded i s) : Image.ELoaded i t :=
-  fun k hk h4 h5 => by rw [hm _ (hP _ (by have := fin4 i; omega))]; exact hl k hk h4 h5
+theorem data_not' (r : Region) (hr : r.base + r.size ≤ 16776288) (a : Word) (ha : 16776288 ≤ a.toNat) :
+    ¬ r.contains a := by
+  simp only [Region.contains]; omega
 
 theorem data_not (r : Region) (hr : r.base + r.size ≤ 16776288) (j : ℕ) (hj : j < 116) :
     ¬ r.contains (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) := by
@@ -352,7 +382,7 @@ theorem data_not (r : Region) (hr : r.base + r.size ≤ 16776288) (j : ℕ) (hj 
 /-! ### The loop invariant at the head (after `c` chains) -/
 
 structure Inv (H : Hash) (i : Fin LAYERS) (s : MachineState) (c : ℕ) (t : MachineState) : Prop where
-  x21 : t.getReg .x21 = entryAddr i
+  x21 : t.getReg .x21 = s.getReg .x21
   x24 : t.getReg .x24 = S8 i s
   x25 : t.getReg .x25 = BitVec.ofNat 64 c
   x14 : t.getReg .x14 = BitVec.ofNat 64 (slot0 i + 16 * c)

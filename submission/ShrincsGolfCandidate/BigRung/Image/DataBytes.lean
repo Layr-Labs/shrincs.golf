@@ -53,4 +53,10 @@ def dataBytes : List Byte := [
 set_option maxRecDepth 10000 in
 theorem dataBytes_length : dataBytes.length = 928 := rfl
 
+/-- The table as sign and verify load it: without its 12 trailing zero bytes. The loader leaves that memory
+zero, and `dataBase` (rounded down to 16) is the same for 916 and 928 bytes, so memory is unchanged. -/
+def imageData : List Byte := dataBytes.take 916
+
+theorem imageData_length : imageData.length = 916 := by simp [imageData, dataBytes_length]
+
 end ShrincsGolfCandidate.BigRung.Image

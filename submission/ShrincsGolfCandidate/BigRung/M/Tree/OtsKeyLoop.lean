@@ -102,9 +102,9 @@ theorem tailBit_rec (t u : MachineState) (b : ℕ) (hb : b < 256) (x : Bool)
 theorem seg_mid {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState)
     (hpre : Pre i s) (c : ℕ) (hc : c < nl i) (t : MachineState) (hpc : t.pc = B.entry + 0x48)
     (hcb : cbWords t = stepW (S8 i s ||| 2) c 0 (v0 H i s c))
-    (h16 : t.getReg .x16 = s.getReg .x16) (h17 : t.getReg .x17 = 0) (h21 : t.getReg .x21 = entryAddr i)
+    (h16 : t.getReg .x16 = s.getReg .x16) (h17 : t.getReg .x17 = 0) (h21 : t.getReg .x21 = s.getReg .x21)
     (h25 : t.getReg .x25 = BitVec.ofNat 64 c) (h14 : t.getReg .x14 = BitVec.ofNat 64 (slot0 i + 16 * c))
-    (h15 : t.getReg .x15 = BitVec.ofNat 64 (bit0 i + c)) (hl : Image.ELoaded i t)
+    (h15 : t.getReg .x15 = BitVec.ofNat 64 (bit0 i + c)) (hl : EntryAt i (s.getReg .x21) t)
     (hxd : t.getByte (BitVec.ofNat 64 (1352 + c)) = s.getByte (BitVec.ofNat 64 (1352 + c))) :
     ∃ u, Reaches H image t u (15 * (nw i - 1) + 16 + fx s) (144 * (nw i - 1) + 16 + fx s)
         (qtrace H (walk (wordAH 2 i 0 (q s)) c 0 (v0 H i s c) (n1 i s c)) ++
@@ -136,7 +136,7 @@ theorem seg_mid {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (
     · apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_setWidth]
   -- STEPS (w - 1 - x)
   obtain ⟨t5, st5, pc5, c13, c30, rg5, mm5⟩ := B.callSteps1 t4 pc4 (by
-    rw [rg4 _ (by decide), h21]; exact entry_valid i 24 (by omega) (by omega))
+    rw [rg4 _ (by decide), h21]; exact entry_valid hl 24 (by omega) (by omega))
   have hw : t4.getMem (t4.getReg .x21 + 24) = BitVec.ofNat 64 (nw i) := by
     rw [rg4 _ (by decide), mm4]; exact entry_w i t h21 hl
   obtain ⟨t6, r6, pc6, P6⟩ := (M.Lib.STEPS.contract B.steps H).call (r4.trans (Reaches.of_steps st5)) pc5
@@ -272,11 +272,11 @@ theorem seg_mid {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (
 
 theorem shl4_eq (x : Word) : x <<< ((4 : Word).toNat % 64) = x <<< 4 := rfl
 
-theorem obl70_of (i : Fin LAYERS) (t : MachineState) (c : ℕ) (hc : c < nl i) (h21 : t.getReg .x21 = entryAddr i)
+theorem obl70_of (i : Fin LAYERS) (t : MachineState) (c : ℕ) (hc : c < nl i) (hE : EntryAt i (t.getReg .x21) t)
     (hl : t.getMem (t.getReg .x21 + 16) = BitVec.ofNat 64 (nl i)) (h25 : t.getReg .x25 = BitVec.ofNat 64 c) :
     Oblig.all t obl70 := by
   have hl24 := (layer_facts i).2.1
-  have e := entryAddr_toNat i; have := fin4 i
+  have elo := hE.lo; have ehi := hE.hi; have eal := hE.al; have := fin4 i
   simp only [obl70, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, L4, S4, shl4_eq, hl, h25]
   have p1 : (BitVec.ofNat 64 c <<< 4 + 840 : Word).toNat = 840 + 16 * c := by
     rw [show (840 : Word) = BitVec.ofNat 64 840 from rfl, shl4_add _ _ (by omega) (by norm_num),
@@ -287,9 +287,7 @@ theorem obl70_of (i : Fin LAYERS) (t : MachineState) (c : ℕ) (hc : c < nl i) (
   have p3 : (BitVec.ofNat 64 (nl i) <<< 4 + 840 : Word).toNat = 840 + 16 * nl i := by
     rw [show (840 : Word) = BitVec.ofNat 64 840 from rfl, shl4_add _ _ (by omega) (by norm_num),
       toNat_ofNat_lt (by omega)]
-  have p4 : (t.getReg .x21 + 16 : Word).toNat = 16776304 + 96 * i := by
-    rw [h21, show (16 : Word) = BitVec.ofNat 64 16 from rfl, BitVec.toNat_add, e, toNat_ofNat_lt (by norm_num)]
-    omega
+  have p4 : (t.getReg .x21 + 16 : Word).toNat = (t.getReg .x21).toNat + 16 := hE.add_toNat 16 (by norm_num)
   have p5 : (160 : Word).toNat = 160 := rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
@@ -312,14 +310,12 @@ theorem chain_body {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS
   obtain ⟨t3, r3, pc3, cb3, z17, R3, M3⟩ := seg_seed B H i s hpre c hc t hpc I
   have M3' : ∀ a, ¬ Wr i s a → t3.getMem a = s.getMem a := fun a h => by
     rw [M3 a (fun h' => h (Or.inl h')), I.mem a h]
-  have hl3 : Image.ELoaded i t3 := loaded_of (fun a => ¬ Wr i s a) M3'
-    (fun j hj => by
+  have hl3 : EntryAt i (s.getReg .x21) t3 := EntryAt.frame (fun a => ¬ Wr i s a) M3'
+    (fun a ha => by
       simp only [Wr, not_or, not_and]
-      refine ⟨data_not _ (by decide) j hj, data_not _ (by simp [PB, Region.sub]; omega) j hj,
-        fun _ => by
-          rw [toNat_ofNat_lt (by simp [Rv.DATA]; omega)]
-          refine ⟨fun h1 h2 => ?_, data_not TAIL (by decide) j hj⟩
-          have := (layer_facts i).2.2.2.2.2.1; simp [Rv.DATA] at h2; omega⟩) hpre.loaded
+      refine ⟨data_not' _ (by decide) a ha, data_not' _ (by simp [PB, Region.sub]; omega) a ha,
+        fun _ => ⟨fun h1 h2 => ?_, data_not' TAIL (by decide) a ha⟩⟩
+      have := (layer_facts i).2.2.2.2.2.1; omega) hpre.ent
   have hxd : t3.getByte (BitVec.ofNat 64 (1352 + c)) = s.getByte (BitVec.ofNat 64 (1352 + c)) := by
     unfold MachineState.getByte
     have ex : (BitVec.ofNat 64 (1352 + c)).toNat = 1352 + c := toNat_ofNat_lt (by omega)
@@ -329,14 +325,15 @@ theorem chain_body {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS
   obtain ⟨t9, r9, pc9, cb9, R9, M9, M9', rec9⟩ := seg_mid B H i s hpre c hc t3 pc3 cb3 hf3 z17
     (by rw [R3 .x21 (by decide), I.x21]) (by rw [R3 .x25 (by decide), I.x25])
     (by rw [R3 .x14 (by decide), I.x14]) (by rw [R3 .x15 (by decide), I.x15]) hl3 hxd
-  have g21 : t9.getReg .x21 = entryAddr i := by rw [R9 .x21 (by decide), R3 .x21 (by decide), I.x21]
+  have g21 : t9.getReg .x21 = s.getReg .x21 := by rw [R9 .x21 (by decide), R3 .x21 (by decide), I.x21]
   have g25 : t9.getReg .x25 = BitVec.ofNat 64 c := by rw [R9 .x25 (by decide), R3 .x25 (by decide), I.x25]
-  have hl9 : Image.ELoaded i t9 := loaded_of (fun a => ¬ CB.contains a ∧ ¬ (s.getReg .x16 ≠ 0 ∧ SIG.contains a))
+  have hl9 : EntryAt i (s.getReg .x21) t9 :=
+    EntryAt.frame (fun a => ¬ CB.contains a ∧ ¬ (s.getReg .x16 ≠ 0 ∧ SIG.contains a))
     (fun a h => M9 a h.1 h.2)
-    (fun j hj => ⟨data_not _ (by decide) j hj, fun h => data_not _ (by decide) j hj h.2⟩) hl3
+    (fun a ha => ⟨data_not' _ (by decide) a ha, fun h => data_not' _ (by decide) a ha h.2⟩) hl3
   have gl : t9.getMem (t9.getReg .x21 + 16) = BitVec.ofNat 64 (nl i) := entry_l i t9 g21 hl9
   obtain ⟨u, stu, pcu, u6, u7, u14, u15, u25, u28, u29, rgu, mmu⟩ :=
-    B.store t9 pc9 (obl70_of i t9 c hc g21 gl g25)
+    B.store t9 pc9 (obl70_of i t9 c hc (by rw [g21]; exact hl9) gl g25)
   have q1 : (t9.getReg .x25 <<< 4 + 840 : Word) = BitVec.ofNat 64 (840 + 16 * c) := by
     rw [g25, show (840 : Word) = BitVec.ofNat 64 840 from rfl, shl4_add _ _ (by omega) (by norm_num)]
   have q2 : (t9.getReg .x25 <<< 4 + 848 : Word) = BitVec.ofNat 64 (848 + 16 * c) := by
@@ -568,20 +565,18 @@ theorem readWords_zero (t : MachineState) : ∀ (z base : ℕ), base + 8 * z < 2
 
 /-! ### The contract -/
 
-theorem obl0_of (i : Fin LAYERS) (s : MachineState) (h21 : s.getReg .x21 = entryAddr i)
+theorem obl0_of (i : Fin LAYERS) (s : MachineState) (hE : EntryAt i (s.getReg .x21) s)
     (hl : s.getMem (s.getReg .x21 + 16) = BitVec.ofNat 64 (nl i)) : Oblig.all s obl0 := by
   have hl24 := (layer_facts i).2.1
-  have e := entryAddr_toNat i; have := fin4 i
+  have elo := hE.lo; have ehi := hE.hi; have eal := hE.al; have := fin4 i
   simp only [obl0, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, L4, shl4_eq, hl]
   have p3 : (BitVec.ofNat 64 (nl i) <<< 4 + 840 : Word).toNat = 840 + 16 * nl i := by
     rw [show (840 : Word) = BitVec.ofNat 64 840 from rfl, shl4_add _ _ (by omega) (by norm_num),
       toNat_ofNat_lt (by omega)]
-  have pk : ∀ k : ℕ, k < 100 → (s.getReg .x21 + BitVec.ofNat 64 k : Word).toNat = 16776288 + 96 * i + k := by
-    intro k hk
-    rw [h21, BitVec.toNat_add, e, toNat_ofNat_lt (by omega)]; omega
+  have pk : ∀ k : ℕ, k ≤ 72 → (s.getReg .x21 + BitVec.ofNat 64 k : Word).toNat = (s.getReg .x21).toNat + k :=
+    fun k hk => hE.add_toNat k hk
   have p16 := pk 16 (by norm_num); have p48 := pk 48 (by norm_num); have p56 := pk 56 (by norm_num)
-  have p0 : (s.getReg .x21 + 0 : Word).toNat = 16776288 + 96 * i := by
-    rw [BitVec.toNat_add, h21, e]; simp; omega
+  have p0 : (s.getReg .x21 + 0 : Word).toNat = (s.getReg .x21).toNat := by simp
   have p832 : (832 : Word).toNat = 832 := rfl
   simp only [show (16 : Word) = BitVec.ofNat 64 16 from rfl, show (48 : Word) = BitVec.ofNat 64 48 from rfl,
     show (56 : Word) = BitVec.ofNat 64 56 from rfl]
@@ -608,14 +603,14 @@ theorem contract {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) 
   intro s hpc hpre
   obtain ⟨hl1, hl24, hw2, hw255, hs0, hs1, hs8, hb0, hi256, hnb1, hnb2, hopk, hnb3, hnb4⟩ := layer_facts i
   have e0 := entryAddr_toNat i; have h4 := fin4 i
-  have gl : s.getMem (s.getReg .x21 + 16) = BitVec.ofNat 64 (nl i) := entry_l i s hpre.s5 hpre.loaded
-  obtain ⟨t0, st0, pc0, i6, i7, i14, i15, i24, i25, rg0, mm0⟩ := B.init s hpc (obl0_of i s hpre.s5 gl)
+  have gl : s.getMem (s.getReg .x21 + 16) = BitVec.ofNat 64 (nl i) := entry_l i s rfl hpre.ent
+  obtain ⟨t0, st0, pc0, i6, i7, i14, i15, i24, i25, rg0, mm0⟩ := B.init s hpc (obl0_of i s hpre.ent gl)
   have q3 : (s.getMem (s.getReg .x21 + 16) <<< 4 + 840 : Word) = BitVec.ofNat 64 (840 + 16 * nl i) := by
     rw [gl, show (840 : Word) = BitVec.ofNat 64 840 from rfl, shl4_add _ _ (by omega) (by norm_num)]
-  rw [q3, entry_i i s hpre.s5 hpre.loaded] at mm0
+  rw [q3, entry_i i s rfl hpre.ent] at mm0
   have hS8 : (BitVec.ofNat 64 i <<< 8) ||| (s.getReg .x10 <<< 24) = S8 i s := rfl
   rw [hS8] at mm0
-  rw [entry_i i s hpre.s5 hpre.loaded, hS8] at i24
+  rw [entry_i i s rfl hpre.ent, hS8] at i24
   have R0 : RegsPreserved s t0 [.x6, .x7, .x14, .x15, .x24, .x25] := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     exact rg0 r hr.1 hr.2.1 hr.2.2.1 hr.2.2.2.1 hr.2.2.2.2.1 hr.2.2.2.2.2
@@ -623,11 +618,11 @@ theorem contract {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) 
     rw [mm0, if_neg (fun e => by rw [e, toNat_ofNat_lt (by omega)] at h; omega),
       if_neg (fun e => by rw [e] at h; simp at h; omega)]
   have I0 : Inv H i s 0 t0 := by
-    refine ⟨by rw [R0 .x21 (by decide), hpre.s5], i24, i25, ?_, ?_, regs_mono R0 (by decide),
+    refine ⟨by rw [R0 .x21 (by decide)], i24, i25, ?_, ?_, regs_mono R0 (by decide),
       fun a h => ?_, ?_, ?_, ?_, fun j hj => absurd hj (Nat.not_lt_zero _), ?_,
       fun _ j hj => absurd hj (Nat.not_lt_zero _), fun _ b hb => ?_⟩
-    · rw [i14, entry_slot i s hpre.s5 hpre.loaded]; simp
-    · rw [i15, entry_bit i s hpre.s5 hpre.loaded]; simp
+    · rw [i14, entry_slot i s rfl hpre.ent]; simp
+    · rw [i15, entry_bit i s rfl hpre.ent]; simp
     · have c1 : Wr i s (BitVec.ofNat 64 (840 + 16 * nl i)) := by
         right; left; rw [contains_ofNat _ (by omega)]; simp only [PB, Region.sub]; omega
       have c2 : Wr i s 832 := by right; left; simp [Region.contains, PB, Region.sub]
@@ -663,15 +658,13 @@ theorem contract {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) 
     by_contra h; rw [if_neg h] at hpcn; exact pc_ne B (hpcn.symm.trans hdone)
   subst hnl
   rw [if_pos rfl] at hpcn
-  have hlt : Image.ELoaded i t := loaded_of (fun a => ¬ Wr i s a) I.mem (fun j hj => by
+  have hlt : EntryAt i (s.getReg .x21) t := EntryAt.frame (fun a => ¬ Wr i s a) I.mem (fun a ha => by
       simp only [Wr, not_or, not_and]
-      exact ⟨data_not _ (by decide) j hj, data_not _ (by simp [PB, Region.sub]; omega) j hj,
-        fun _ => by
-          rw [toNat_ofNat_lt (by simp [Rv.DATA]; omega)]
-          refine ⟨fun h1 h2 => ?_, data_not TAIL (by decide) j hj⟩
-          have := (layer_facts i).2.2.2.2.2.1; simp [Rv.DATA] at h2; omega⟩) hpre.loaded
+      refine ⟨data_not' _ (by decide) a ha, data_not' _ (by simp [PB, Region.sub]; omega) a ha,
+        fun _ => ⟨fun h1 h2 => ?_, data_not' TAIL (by decide) a ha⟩⟩
+      have := (layer_facts i).2.2.2.2.2.1; omega) hpre.ent
   obtain ⟨t1, st1, pc1, j10, j11, j31, rg1, mm1⟩ := B.callHn t hpcn (by
-    rw [I.x21]; exact entry_valid i 64 (by norm_num) (by norm_num))
+    rw [I.x21]; exact entry_valid hpre.ent 64 (by norm_num) (by norm_num))
   have j11' : t1.getReg .x11 = BitVec.ofNat 64 (64 * nb i) := by rw [j11, entry_opk i t I.x21 hlt]
   have hpreN : M.Lib.HN.Pre t1 := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩

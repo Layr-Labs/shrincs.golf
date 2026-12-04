@@ -70,11 +70,11 @@ def verifyImage : Riscv.Image where
     0x0063e3b3, 0x347eb423, 0x01070713, 0x00178793, 0x00180813, 0x01093303, 0xf8681ee3, 0x34000513,
     0x04093583, 0xa15fffef, 0x7ffa7513, 0x00456513, 0x00098593, 0x00893603, 0x01000693, 0x00070793,
     0x01800713, 0xcb9ff1ef, 0x00000513, 0x00008067]
-  data := dataBytes
+  data := imageData
 
 set_option maxRecDepth 10000 in
 theorem verifyImage_code_length : verifyImage.code.length = 468 := rfl
 
-theorem verifyImage_data_length : verifyImage.data.length = 928 := dataBytes_length
+theorem verifyImage_data_length : verifyImage.data.length = 916 := imageData_length
 
 end ShrincsGolfCandidate.BigRung.Image

@@ -87,11 +87,11 @@ def signImage : Riscv.Image where
     0x004a9313, 0x00730333, 0x0c803383, 0x00733023, 0x0d003383, 0x00733423, 0x001a8a93, 0x08000313,
     0xfc6a92e3, 0x00700c13, 0x00098d93, 0x0b0b0693, 0x000a0713, 0x50003303, 0x01831313, 0x00b36793,
     0x01400813, 0x00800893, 0xcb5ff26f, 0x00008067]
-  data := dataBytes
+  data := imageData
 
 set_option maxRecDepth 10000 in
 theorem signImage_code_length : signImage.code.length = 604 := rfl
 
-theorem signImage_data_length : signImage.data.length = 928 := dataBytes_length
+theorem signImage_data_length : signImage.data.length = 916 := imageData_length
 
 end ShrincsGolfCandidate.BigRung.Image

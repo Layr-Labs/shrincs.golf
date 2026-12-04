@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Wct5.Security.FiniteTable
 
 Proves:
 1. `buildTree_spec`: the shared `build_tree` RV64IM subroutine (identical in `keygenImage` at
-   `KG_PC_build_tree = 0x10f4#64` and `signImage` at `SG_PC_build_tree = 0x1574#64`, modulo the
+   `KG_PC_build_tree = 0x10e8#64` and `signImage` at `SG_PC_build_tree = 0x1570#64`, modulo the
    3 PC-relative `jal ra, run_chain` calls) simulates `Scheme.treehashM` in exact `SimRun` lockstep
    for BOTH `targetLeaf = none` (`keygen`) and `targetLeaf = some tl` (`sign`, writing `L` chain
    nodes + `height` auth-path sibling nodes into signature memory via `write_sig_node`).
@@ -34,10 +34,10 @@ open ShrincsGolfCandidate.Wct5.Security.FiniteTable (calls)
 
 /-! ### 1.1 Code Segments and `BuildTreeLayout` -/
 
-def btSeg0 : List (BitVec 32) := (keygenCode.drop 61).take 83
-def btSeg1 : List (BitVec 32) := (keygenCode.drop 145).take 12
-def btSeg2 : List (BitVec 32) := (keygenCode.drop 158).take 4
-def btSeg3 : List (BitVec 32) := (keygenCode.drop 163).take 128
+def btSeg0 : List (BitVec 32) := (keygenCode.drop 58).take 83
+def btSeg1 : List (BitVec 32) := (keygenCode.drop 142).take 12
+def btSeg2 : List (BitVec 32) := (keygenCode.drop 155).take 4
+def btSeg3 : List (BitVec 32) := (keygenCode.drop 160).take 128
 
 set_option maxRecDepth 8000 in
 private theorem btSeg0_len : btSeg0.length = 83 := rfl
@@ -5038,8 +5038,8 @@ theorem buildTree_spec {image : Image} {base rcBase wsnBase : Word}
     SECTION 5: Complete `keygen` Verification (`keygen_output/compressions/calls/termination`)
     ============================================================================ -/
 
-private def kgBlkPre  : List (BitVec 32) := (keygenCode.drop 0).take 6
-private def kgBlkPost : List (BitVec 32) := (keygenCode.drop 7).take 4
+private def kgBlkPre  : List (BitVec 32) := (keygenCode.drop 0).take 3
+private def kgBlkPost : List (BitVec 32) := (keygenCode.drop 4).take 4
 
 shrincs_block kgSymPre  := symRun {} kgBlkPre 0x1000#64 8
 shrincs_block kgSymPost := symRun {} kgBlkPost 0x1000#64 8
@@ -5052,16 +5052,16 @@ private theorem kgMemNilPre : kgSymPre.res.st.mem = [] := rfl
 private theorem kgCodeAt_pre : CodeAt keygenImage 0x1000#64 kgBlkPre :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
-private theorem kgCodeAt_post : CodeAt keygenImage 0x101c#64 kgBlkPost :=
+private theorem kgCodeAt_post : CodeAt keygenImage 0x1010#64 kgBlkPost :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
-private theorem kgCallBT (s : MachineState) (hpc : s.pc = 0x1018#64) :
-    Steps keygenImage s 1 1 ((s.setReg .x1 0x101c#64).setPC KG_PC_build_tree) :=
+private theorem kgCallBT (s : MachineState) (hpc : s.pc = 0x100c#64) :
+    Steps keygenImage s 1 1 ((s.setReg .x1 0x1010#64).setPC KG_PC_build_tree) :=
   Steps.of_jal_ra_at (CodeAt.of_take (by decide) (by decide) (by decide) rfl) rfl rfl (by decide) s hpc
 
-private theorem kgFetchHalt (s : MachineState) (hpc : s.pc = 0x102c#64) :
+private theorem kgFetchHalt (s : MachineState) (hpc : s.pc = 0x1020#64) :
     fetch keygenImage s = some (.base .ECALL) := by
-  have hcode : CodeAt keygenImage 0x102c#64 [0x00000073#32] :=
+  have hcode : CodeAt keygenImage 0x1020#64 [0x00000073#32] :=
     CodeAt.of_take (by decide) (by decide) (by decide) rfl
   rw [CodeAt.fetch hcode s hpc, decode_ecall]
 
@@ -5075,6 +5075,24 @@ private theorem pc_writeBytesAsWords (s : MachineState) (base : Word) (bs : List
       rw [MachineState.writeBytesAsWords,
           ih _ (by change (List.drop 7 bs').length < (b :: bs').length; simp)]
       rfl
+
+private theorem getReg_writeBytesAsWords (s : MachineState) (base : Word)
+    (bs : List (BitVec 8)) (r : Reg) :
+    (s.writeBytesAsWords base bs).getReg r = s.getReg r := by
+  induction bs using WellFounded.induction (measure List.length).wf generalizing s base with
+  | h bs ih =>
+    cases bs with
+    | nil => rw [MachineState.writeBytesAsWords]
+    | cons b bs' =>
+      rw [MachineState.writeBytesAsWords]
+      exact ih _ (by change (List.drop 7 bs').length < (b :: bs').length; simp) _ _
+
+private theorem initialState_keygen_zero (sk : SecretKey) (r : Reg) (hr : r ≠ .x2) :
+    (initialState submission .keygen sk).getReg r = 0#64 := by
+  dsimp only [initialState, submission, wct5Layout, inputBuffers, keygenImage, List.foldl]
+  rw [MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr)]
+  simp only [getReg_writeBytesAsWords]
+  cases r <;> rfl
 
 private theorem initialState_keygen_props (sk : SecretKey) :
     let s0 := initialState submission .keygen sk
@@ -5137,7 +5155,7 @@ private theorem readBuffer_pk_eq_nodeLo (s : MachineState) (nd : Node)
       hi, decide_true, Bool.true_and, show 64 + ((b - 8) * 8 + r) = i by omega, Nat.zero_add]
 
 private theorem keygen_cycle_bound (n : Nat) (h : n ≤ 46 + subtreeMaxCycles false (htHeight 4)) :
-    6 + 1 + n + 4 + 1 < CYCLE_LIMIT := by
+    3 + 1 + n + 4 + 1 < CYCLE_LIMIT := by
   have h1 : 46 + subtreeMaxCycles false (htHeight 4) = 49983796 := rfl
   have h2 : CYCLE_LIMIT = 68719476736 := rfl
   rw [h1] at h
@@ -5145,9 +5163,12 @@ private theorem keygen_cycle_bound (n : Nat) (h : n ≤ 46 + subtreeMaxCycles fa
   omega
 
 private theorem keygen_execSim_aux (s0 : MachineState) (sk : SecretKey) (fuel : Nat)
-    (hfuel : 6 + 1 + (46 + subtreeMaxSteps false 8) + 4 + 1 ≤ fuel)
+    (hfuel : 3 + 1 + (46 + subtreeMaxSteps false 8) + 4 + 1 ≤ fuel)
     (hpc0 : s0.pc = 0x1000#64)
     (hsp0 : s0.getReg .x2 = BitVec.ofNat 64 MEMORY_BYTES)
+    (hz8 : s0.getReg .x8 = 0#64)
+    (hz18 : s0.getReg .x18 = 0#64)
+    (hz21 : s0.getReg .x21 = 0#64)
     (hsk0 : s0.getMem 16#64 = (skSeedOf sk).extractLsb' 0 64)
     (hsk1 : s0.getMem 24#64 = (skSeedOf sk).extractLsb' 64 64) :
     ExecSim
@@ -5158,17 +5179,17 @@ private theorem keygen_execSim_aux (s0 : MachineState) (sk : SecretKey) (fuel : 
         e.cycles < CYCLE_LIMIT)
       (Riscv.execute keygenImage fuel s0)
       (keygenIdeal sk) := by
-  -- 1. Pre-call setup (idx 0..5 -> 0x1018)
-  have hstPre : Steps keygenImage s0 6 6 _ :=
+  -- 1. Pre-call setup (idx 0..2 -> 0x100c)
+  have hstPre : Steps keygenImage s0 3 3 _ :=
     symRun_reloc kgSymPre kgIndepPre kgCodeAt_pre s0 hpc0 trivial
   set s1 := kgSymPre.res.st.toState s0 (kgSymPre.res.pc.eval s0 + (0x1000#64 - 0x1000#64))
   have hregs1 : RegsPreserved [.x8, .x9, .x18, .x19, .x20, .x21] s0 s1 :=
     SymState.regsPreserved kgPresPre s0 _
   have hmem1 : ∀ a, s1.getMem a = s0.getMem a := SymState.memEq_of_nil kgMemNilPre s0 _
-  have hpc1 : s1.pc = 0x1018#64 := by simp [s1, kgSymPre.res, E.eval]
-  -- 2. Call build_tree (idx 6 -> KG_PC_build_tree)
+  have hpc1 : s1.pc = 0x100c#64 := by simp [s1, kgSymPre.res, E.eval]
+  -- 2. Call build_tree (idx 3 -> KG_PC_build_tree)
   have hstCall := kgCallBT s1 hpc1
-  set s2 := (s1.setReg .x1 0x101c#64).setPC KG_PC_build_tree
+  set s2 := (s1.setReg .x1 0x1010#64).setPC KG_PC_build_tree
   have hregs2 : RegsPreserved [.x1] s1 s2 :=
     (setReg_regsPreserved (by decide) s1 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
   have hmem2 : ∀ a, s2.getMem a = s0.getMem a := fun a => by
@@ -5182,20 +5203,20 @@ private theorem keygen_execSim_aux (s0 : MachineState) (sk : SecretKey) (fuel : 
     (by rw [hsp2]; simp only [MEMORY_BYTES]; omega)
     (by rw [hsp2])
     (by rw [hsp2]; simp only [MEMORY_BYTES]; omega)
-    (by rw [hregs2 .x8 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval])
+    (by rw [hregs2 .x8 (by decide)]; simpa [s1, kgSymPre.res, RegFile.get, E.eval] using hz8)
     (by rw [hregs2 .x9 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval])
-    (by rw [hregs2 .x18 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval])
+    (by rw [hregs2 .x18 (by decide)]; simpa [s1, kgSymPre.res, RegFile.get, E.eval] using hz18)
     (by rw [hregs2 .x19 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval, htHeight])
-    (by rw [hregs2 .x21 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval])
+    (by rw [hregs2 .x21 (by decide)]; simpa [s1, kgSymPre.res, RegFile.get, E.eval] using hz21)
     (by rw [hmem2, hsk0])
     (by rw [hmem2, hsk1])
     (by rw [hregs2 .x20 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval])
   have hStep13 := SimRun.steps_then (hstPre.trans hstCall) hBT
-  -- 4. Post-call store pk + halt setup (idx 7..10 -> 0x102c)
+  -- 4. Post-call store pk + halt setup (idx 4..7 -> 0x1020)
   have hPost := SimRun.then_steps hStep13
-    (f := fun u => kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x101c#64 - 0x1000#64)))
+    (f := fun u => kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x1010#64 - 0x1000#64)))
     (fun u _ _ ⟨_, ⟨hupc, _⟩, _, _⟩ _ => by
-      have hupc' : u.pc = 0x101c#64 := by
+      have hupc' : u.pc = 0x1010#64 := by
         rw [hupc]; dsimp only [s2]
         rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; decide
       have hoblPost : kgSymPost.res.obligs u := by
@@ -5212,15 +5233,15 @@ private theorem keygen_execSim_aux (s0 : MachineState) (sk : SecretKey) (fuel : 
   have hht4 : htHeight 4 = 8 := rfl
   refine SimRun.halt hMap (hfuel := by rw [hht4, hstepsP]; exact hfuel) ?_
   rintro t out c ⟨res, ⟨u, c1, ⟨c1', ⟨_, hu14, hu15, _, _, _, hcyc1⟩, _, rfl⟩, _, rfl, rfl⟩, rfl⟩ _
-  have ht_pc : (kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x101c#64 - 0x1000#64))).pc = 0x102c#64 := by
+  have ht_pc : (kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x1010#64 - 0x1000#64))).pc = 0x1020#64 := by
     simp [kgSymPost.res, E.eval]
-  have ht_x5 : (kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x101c#64 - 0x1000#64))).getReg .x5 = 1#64 := by
+  have ht_x5 : (kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x1010#64 - 0x1000#64))).getReg .x5 = 1#64 := by
     simp [kgSymPost.res, RegFile.get, E.eval]
-  have ht_x10 : (kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x101c#64 - 0x1000#64))).getReg .x10 = 0#64 := by
+  have ht_x10 : (kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x1010#64 - 0x1000#64))).getReg .x10 = 0#64 := by
     simp [kgSymPost.res, RegFile.get, E.eval]
-  have ht_m32 : (kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x101c#64 - 0x1000#64))).getMem 32#64 = nodeLo0 res.1 := by
+  have ht_m32 : (kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x1010#64 - 0x1000#64))).getMem 32#64 = nodeLo0 res.1 := by
     simp [kgSymPost.res, memEval, Addr.eval, E.eval, hu14]
-  have ht_m40 : (kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x101c#64 - 0x1000#64))).getMem 40#64 = nodeLo1 res.1 := by
+  have ht_m40 : (kgSymPost.res.st.toState u (kgSymPost.res.pc.eval u + (0x1010#64 - 0x1000#64))).getMem 40#64 = nodeLo1 res.1 := by
     simp [kgSymPost.res, memEval, Addr.eval, E.eval, hu15]
   refine ⟨kgFetchHalt _ ht_pc, ht_x5, by rw [ht_x10]; rfl,
     congrArg some (readBuffer_pk_eq_nodeLo _ res.1 ht_m32 ht_m40), rfl, ?_⟩
@@ -5240,10 +5261,12 @@ theorem keygen_execSim (sk : SecretKey) :
   obtain ⟨hpc0, hsp0, hsk0, hsk1⟩ := initialState_keygen_props sk
   exact keygen_execSim_aux (initialState submission .keygen sk) sk CYCLE_LIMIT
     (by
-      have h1 : 6 + 1 + (46 + subtreeMaxSteps false 8) + 4 + 1 = 6686658 := rfl
+      have h1 : 3 + 1 + (46 + subtreeMaxSteps false 8) + 4 + 1 = 6686655 := rfl
       have h2 : CYCLE_LIMIT = 68719476736 := rfl
       rw [h1, h2]; omega)
-    hpc0 hsp0 hsk0 hsk1
+    hpc0 hsp0 (initialState_keygen_zero sk .x8 (by decide))
+    (initialState_keygen_zero sk .x18 (by decide))
+    (initialState_keygen_zero sk .x21 (by decide)) hsk0 hsk1
 
 private theorem evalWithAnswerFn_run_keygen_output (h : Hash) (sub : Submission) (sk : SecretKey) :
     let e := evalWithAnswerFn h (Riscv.execute (sub.image .keygen) CYCLE_LIMIT (initialState sub .keygen sk))

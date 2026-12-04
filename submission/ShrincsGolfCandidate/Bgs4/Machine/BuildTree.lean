@@ -40,12 +40,12 @@ set_option maxRecDepth 4000
 
 /-- The 6 contiguous code segments of `ht_build_tree` separated by its 5 `call` instructions
     at relative word indices `68, 70, 78, 82, 140` (total `203` instructions). -/
-def hbtSeg0 : List (BitVec 32) := (keygenCode.drop 45).take 68
-def hbtSeg1 : List (BitVec 32) := (keygenCode.drop 114).take 1
-def hbtSeg2 : List (BitVec 32) := (keygenCode.drop 116).take 7
-def hbtSeg3 : List (BitVec 32) := (keygenCode.drop 124).take 3
-def hbtSeg4 : List (BitVec 32) := (keygenCode.drop 128).take 57
-def hbtSeg5 : List (BitVec 32) := (keygenCode.drop 186).take 62
+def hbtSeg0 : List (BitVec 32) := (keygenCode.drop 43).take 68
+def hbtSeg1 : List (BitVec 32) := (keygenCode.drop 112).take 1
+def hbtSeg2 : List (BitVec 32) := (keygenCode.drop 114).take 7
+def hbtSeg3 : List (BitVec 32) := (keygenCode.drop 122).take 3
+def hbtSeg4 : List (BitVec 32) := (keygenCode.drop 126).take 57
+def hbtSeg5 : List (BitVec 32) := (keygenCode.drop 184).take 62
 
 set_option maxRecDepth 8000 in
 private theorem hbtSeg0_len : hbtSeg0.length = 68 := rfl
@@ -159,19 +159,19 @@ theorem htBuildTreeLayout_keygen :
   hSeg5 := CodeAt.of_take (by decide) (by decide) (by rw [hbtSeg5_len]; decide) rfl
   hRunChain := codeAt_runChain_keygen
   hCallRC1 := fun s hpc => jal_step_of_word (w := 0xe71ff0ef#32) (off := 0x1ffe70#21)
-    (fetch_at_word (idx := 113) rfl s (by simpa [KG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 111) rfl s (by simpa [KG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallWSN1 := fun s hpc => jal_step_of_word (w := 0xea9ff0ef#32) (off := 0x1ffea8#21)
-    (fetch_at_word (idx := 115) rfl s (by simpa [KG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 113) rfl s (by simpa [KG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallRC2 := fun s hpc => jal_step_of_word (w := 0xe49ff0ef#32) (off := 0x1ffe48#21)
-    (fetch_at_word (idx := 123) rfl s (by simpa [KG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 121) rfl s (by simpa [KG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallRC3 := fun s hpc => jal_step_of_word (w := 0xe39ff0ef#32) (off := 0x1ffe38#21)
-    (fetch_at_word (idx := 127) rfl s (by simpa [KG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 125) rfl s (by simpa [KG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallWSN2 := fun s hpc => jal_step_of_word (w := 0xd91ff0ef#32) (off := 0x1ffd90#21)
-    (fetch_at_word (idx := 185) rfl s (by simpa [KG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 183) rfl s (by simpa [KG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
 
 set_option maxRecDepth 16000 in
@@ -186,19 +186,19 @@ theorem htBuildTreeLayout_sign :
   hSeg5 := CodeAt.of_take (by decide) (by decide) (by rw [hbtSeg5_len]; decide) rfl
   hRunChain := codeAt_runChain_sign
   hCallRC1 := fun s hpc => jal_step_of_word (w := 0x9fdff0ef#32) (off := 0x1ff9fc#21)
-    (fetch_at_word (idx := 910) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 919) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallWSN1 := fun s hpc => jal_step_of_word (w := 0xa75ff0ef#32) (off := 0x1ffa74#21)
-    (fetch_at_word (idx := 912) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 921) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallRC2 := fun s hpc => jal_step_of_word (w := 0x9d5ff0ef#32) (off := 0x1ff9d4#21)
-    (fetch_at_word (idx := 920) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 929) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallRC3 := fun s hpc => jal_step_of_word (w := 0x9c5ff0ef#32) (off := 0x1ff9c4#21)
-    (fetch_at_word (idx := 924) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 933) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
   hCallWSN2 := fun s hpc => jal_step_of_word (w := 0x95dff0ef#32) (off := 0x1ff95c#21)
-    (fetch_at_word (idx := 982) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
+    (fetch_at_word (idx := 991) rfl s (by simpa [SG_PC_ht_build_tree] using hpc) (by decide))
     rfl hpc (by decide) (by decide)
 
 /-! ### 1.2 Clobber, Memory Footprint, and Signature Preservation Predicates -/
@@ -755,8 +755,8 @@ private def hbtBlkMergePre    : List (BitVec 32) := (hbtSeg5.drop 11).take 33
 private def hbtBlkMergePost   : List (BitVec 32) := (hbtSeg5.drop 45).take 8
 private def hbtBlkNextLeaf    : List (BitVec 32) := (hbtSeg5.drop 53).take 2
 private def hbtBlkEpilogue    : List (BitVec 32) := (hbtSeg5.drop 55).take 6
-private def kgBlkPre          : List (BitVec 32) := (keygenCode.drop 0).take 7
-private def kgBlkPost         : List (BitVec 32) := (keygenCode.drop 8).take 4
+private def kgBlkPre          : List (BitVec 32) := (keygenCode.drop 0).take 5
+private def kgBlkPost         : List (BitVec 32) := (keygenCode.drop 6).take 4
 
 shrincs_block hbtSymPrologue   := symRun {} hbtBlkPrologue   0x1000#64 16
 shrincs_block hbtSymLeafInit   := symRun {} hbtBlkLeafInit   0x1000#64 8
@@ -4242,6 +4242,16 @@ private theorem readBuffer_pk_eq_nodeLo (s : MachineState) (root : Node)
       show 64 * 1 + (i - 64) = i by omega, show (32#64 + BitVec.ofNat 64 (8 * 1) : Word) = 40#64 by decide, h1] at hb
     rw [hb]; simp [nodeLo1, nodeLo, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega, hi]
 
+/-- Registers other than `sp` start at zero: `initialState` only sets `x2`. -/
+private theorem initialState_keygen_reg_zero (sk : SecretKey) (r : Reg) (hr : Reg.x2 ≠ r) :
+    (initialState submission .keygen sk).getReg r = 0#64 := by
+  unfold initialState inputBuffers
+  simp only [submission, bgs4Layout, LAYOUT_SK, List.foldl_cons, List.foldl_nil,
+    show keygenImage.data = [] from rfl]
+  rw [MachineState.getReg_setReg_ne _ _ _ _ hr]
+  simp only [MachineState.getReg_writeBytesAsWords]
+  cases r <;> rfl
+
 theorem keygen_execSim (sk : SecretKey) :
     ExecSim
       (fun exec out blks _ =>
@@ -4252,22 +4262,25 @@ theorem keygen_execSim (sk : SecretKey) :
       (Riscv.execute keygenImage CYCLE_LIMIT (initialState submission .keygen sk))
       (keygenIdeal sk) := by
   obtain ⟨hpc0, hsp0, hsk0, hsk1⟩ := initialState_keygen_props sk
+  -- s2/s5 (x18/x21) are no longer zeroed by the prologue: they are still zero from reset.
+  have hx18 := initialState_keygen_reg_zero sk .x18 (by decide)
+  have hx21 := initialState_keygen_reg_zero sk .x21 (by decide)
   set s0 := initialState submission .keygen sk
   have hsubPre : CodeAt keygenImage 0x1000#64 kgBlkPre :=
     CodeAt.of_take (by decide) (by decide) (by decide) rfl
-  have hsubPost : CodeAt keygenImage 0x1020#64 kgBlkPost :=
+  have hsubPost : CodeAt keygenImage 0x1018#64 kgBlkPost :=
     CodeAt.of_take (by decide) (by decide) (by decide) rfl
   have hstPre := symRun_reloc kgSymPre kgIndepPre hsubPre s0 hpc0 trivial
   set s1 := kgSymPre.res.st.toState s0 (kgSymPre.res.pc.eval s0 + (0x1000#64 - 0x1000#64))
-  have hpc1 : s1.pc = 0x101c#64 := by simp [s1, kgSymPre.res, E.eval]
+  have hpc1 : s1.pc = 0x1014#64 := by simp [s1, kgSymPre.res, E.eval]
   have hregsPre : RegsPreserved [.x9, .x18, .x19, .x20, .x21, .x26, .x27] s0 s1 :=
     SymState.regsPreserved kgPresPre s0 _
   have hmemPre : ∀ a, s1.getMem a = s0.getMem a := SymState.memEq_of_nil kgMemNilPre s0 _
-  have hstCall : Steps keygenImage s1 1 1 ((s1.setReg .x1 0x1020#64).setPC KG_PC_ht_build_tree) :=
+  have hstCall : Steps keygenImage s1 1 1 ((s1.setReg .x1 0x1018#64).setPC KG_PC_ht_build_tree) :=
     jal_step_of_word (w := 0x098000ef#32) (off := 0x98#21)
-      (fetch_at_word (idx := 7) rfl s1 (by simpa using hpc1) (by decide))
+      (fetch_at_word (idx := 5) rfl s1 (by simpa using hpc1) (by decide))
       rfl hpc1 (by decide) (by decide)
-  set s2 := (s1.setReg .x1 0x1020#64).setPC KG_PC_ht_build_tree
+  set s2 := (s1.setReg .x1 0x1018#64).setPC KG_PC_ht_build_tree
   have hregs_1_2 : RegsPreserved [.x1] s1 s2 :=
     (setReg_regsPreserved (by decide) s1 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
   have hhbt := htBuildTree_spec htBuildTreeLayout_keygen (skSeedOf sk) 3 0 (htHeight 3) 0 none (fun _ h => nomatch h) none
@@ -4276,22 +4289,22 @@ theorem keygen_execSim (sk : SecretKey) :
     (by rw [hregs_1_2 .x2 (by decide), hregsPre .x2 (by decide), hsp0, bv_ofNat_toNat_small (by unfold MEMORY_BYTES; omega)]; unfold MEMORY_BYTES; omega)
     (by rw [hregs_1_2 .x2 (by decide), hregsPre .x2 (by decide), hsp0, bv_ofNat_toNat_small (by unfold MEMORY_BYTES; omega)])
     (by rw [hregs_1_2 .x9 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval])
-    (by rw [hregs_1_2 .x18 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval])
+    (by rw [hregs_1_2 .x18 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval, hx18])
     (by rw [hregs_1_2 .x19 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval, htHeight])
     (by rw [hregs_1_2 .x20 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval, targetLeafWord])
-    (by rw [hregs_1_2 .x21 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval])
+    (by rw [hregs_1_2 .x21 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval, hx21])
     (by rw [hregs_1_2 .x26 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval, htL])
     (by rw [hregs_1_2 .x27 (by decide)]; simp [s1, kgSymPre.res, RegFile.get, E.eval, htW])
     (by change s1.getMem 16#64 = _; rw [hmemPre, hsk0])
     (by change s1.getMem 24#64 = _; rw [hmemPre, hsk1])
     (fun _ h => nomatch h)
-  have hpre_hbt := SimRun.steps_then (Steps.of_eq (hstPre.trans hstCall) rfl rfl : Steps keygenImage s0 8 8 s2) hhbt
+  have hpre_hbt := SimRun.steps_then (Steps.of_eq (hstPre.trans hstCall) rfl rfl : Steps keygenImage s0 6 6 s2) hhbt
   have hpost := SimRun.then_steps hpre_hbt
-    (f := fun s3 => kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1020#64 - 0x1000#64)))
+    (f := fun s3 => kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1018#64 - 0x1000#64)))
     (k := 4) (cyc := 4)
     (fun s3 _ _ ⟨_, ⟨hs3_pc, _, _, _, _, _, _, _, _⟩, _, _⟩ _ => by
-      have hs3_pc' : s3.pc = 0x1020#64 := by
-        rw [hs3_pc]; change ((s1.setReg .x1 0x1020#64).setPC _).getReg .x1 &&& ~~~1#64 = _
+      have hs3_pc' : s3.pc = 0x1018#64 := by
+        rw [hs3_pc]; change ((s1.setReg .x1 0x1018#64).setPC _).getReg .x1 &&& ~~~1#64 = _
         rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; decide
       have hoblPost : kgSymPost.res.obligs s3 := by
         simp [Result.obligs, kgSymPost.res, Oblig.all]
@@ -4303,23 +4316,23 @@ theorem keygen_execSim (sk : SecretKey) :
     rw [map_eq_bind_pure_comp]
     congr 1
   rw [hideal_eq] at hkg
-  have hstep_lim : 8 + htBuildTreeMaxSteps (htHeight 3) + 4 + 1 ≤ CYCLE_LIMIT := by
+  have hstep_lim : 6 + htBuildTreeMaxSteps (htHeight 3) + 4 + 1 ≤ CYCLE_LIMIT := by
     rw [show htHeight 3 = 8 from rfl]
     simp only [htBuildTreeMaxSteps, subtreeMaxSteps, CYCLE_LIMIT]; omega
   refine hkg.halt (fuel := CYCLE_LIMIT) hstep_lim ?_
   rintro t out c ⟨r, ⟨s3, c1, ⟨cHbt, ⟨_, hs3_14, hs3_15, _, _, _, _, _, hcyHbt⟩, _, rfl⟩, _, rfl, rfl⟩, rfl⟩ _
-  have ht_pc : (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1020#64 - 0x1000#64))).pc = 0x1030#64 := by
+  have ht_pc : (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1018#64 - 0x1000#64))).pc = 0x1028#64 := by
     simp [kgSymPost.res, E.eval]
-  have hfHalt : fetch keygenImage (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1020#64 - 0x1000#64))) =
+  have hfHalt : fetch keygenImage (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1018#64 - 0x1000#64))) =
       some (.base .ECALL) := by
-    rw [fetch_at_word (idx := 12) rfl _ (by simpa using ht_pc) (by decide), decode_ecall]
-  have ht_t0 : (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1020#64 - 0x1000#64))).getReg .x5 = 1#64 := by
+    rw [fetch_at_word (idx := 10) rfl _ (by simpa using ht_pc) (by decide), decode_ecall]
+  have ht_t0 : (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1018#64 - 0x1000#64))).getReg .x5 = 1#64 := by
     simp [kgSymPost.res, RegFile.get, E.eval]
-  have ht_a0 : (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1020#64 - 0x1000#64))).getReg .x10 = 0#64 := by
+  have ht_a0 : (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1018#64 - 0x1000#64))).getReg .x10 = 0#64 := by
     simp [kgSymPost.res, RegFile.get, E.eval]
-  have ht_pk0 : (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1020#64 - 0x1000#64))).getMem 32#64 = nodeLo0 r.1 := by
+  have ht_pk0 : (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1018#64 - 0x1000#64))).getMem 32#64 = nodeLo0 r.1 := by
     simp [kgSymPost.res, memEval, Addr.eval, E.eval, hs3_14]
-  have ht_pk1 : (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1020#64 - 0x1000#64))).getMem 40#64 = nodeLo1 r.1 := by
+  have ht_pk1 : (kgSymPost.res.st.toState s3 (kgSymPost.res.pc.eval s3 + (0x1018#64 - 0x1000#64))).getMem 40#64 = nodeLo1 r.1 := by
     simp [kgSymPost.res, memEval, Addr.eval, E.eval, hs3_15]
   refine ⟨hfHalt, ht_t0, ?_, ?_, rfl, ?_⟩
   · dsimp only

@@ -13,7 +13,7 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 8000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 8988 := by
+    (submission.image .verify).byteSize = 9052 := by
   unfold submission ShrincsGolfCandidate.Bgs4.Machine.Images.shortSubmission
   exact ShrincsGolfCandidate.Bgs4.Machine.Images.algorithm_bytes
 

@@ -1,129 +1,127 @@
-import ShrincsGolfCandidate.Wct5.CounterGrid
-import ShrincsGolf
+import Std
 
 namespace ShrincsGolfCandidate.Wct5.R117CounterCodec
-open CounterGrid
 
-private def asList (g : Fin 5 → Nat) : List Nat := [g 4,g 3,g 2,g 1,g 0]
-private def fromList (xs : List Nat) (i : Fin 5) : Nat := xs.getD (4-i.val) 0
+private def packHi : (k : Nat) → (Fin k → Nat) → Nat → Nat
+  | 0, _, tail => tail
+  | k+1, digits, tail => digits 0 + 120 * packHi k (fun i => digits i.succ) tail
 
-private theorem fromList_asList (g : Fin 5 → Nat) (i : Fin 5) : fromList (asList g) i = g i := by
-  fin_cases i <;> rfl
+private def digit : (k : Nat) → Nat → Fin k → Nat
+  | 0, _ => Fin.elim0
+  | k+1, n => Fin.cases (n % 120) (digit k (n / 120))
 
-private theorem asList_fromList (xs : List Nat) (hx : xs.length = 5) : asList (fromList xs) = xs := by
-  match xs, hx with
-  | [a,b,c,d,e], _ => rfl
+private def tail : Nat → Nat → Nat
+  | 0, n => n
+  | k+1, n => tail k (n / 120)
 
-private theorem fromList_le (xs : List Nat) (i : Fin 5) : fromList xs i ≤ xs.sum := by
-  unfold fromList
-  rw [List.getD_eq_getElem?_getD]
-  cases h : xs[4-i.val]? with
-  | none => simp
-  | some v =>
-    have hm : v ∈ xs := List.mem_of_getElem? h
-    simpa using List.single_le_sum (fun n _ => Nat.zero_le n) v hm
+private theorem digit_lt (k n : Nat) (i : Fin k) : digit k n i < 120 := by
+  induction k generalizing n with
+  | zero => exact Fin.elim0 i
+  | succ k ih => exact Fin.cases (Nat.mod_lt n (by decide)) (ih (n/120)) i
 
-def highGaps (ht : Fin 5 → BitVec 24) : List Nat := asList fun i => (ht i).toNat / 65536
+private theorem packHi_split (k n : Nat) : packHi k (digit k n) (tail k n) = n := by
+  induction k generalizing n with
+  | zero => rfl
+  | succ k ih => simp only [packHi, digit, tail, Fin.cases_zero, Fin.cases_succ, ih, Nat.mod_add_div]
+
+private theorem digit_packHi (k : Nat) (d : Fin k → Nat) (t : Nat) (hd : ∀ i, d i < 120) :
+    digit k (packHi k d t) = d := by
+  induction k with
+  | zero => funext i; exact Fin.elim0 i
+  | succ k ih =>
+    funext i; refine Fin.cases ?_ (fun j => ?_) i
+    · exact (Nat.add_mul_mod_self_left _ _ _).trans (Nat.mod_eq_of_lt (hd 0))
+    · simp only [packHi, digit, Fin.cases_succ, Nat.add_mul_div_left _ _ (by decide : 0 < 120),
+        Nat.div_eq_of_lt (hd 0), Nat.zero_add, ih _ (fun j => hd j.succ)]
+
+private theorem tail_packHi (k : Nat) (d : Fin k → Nat) (t : Nat) (hd : ∀ i, d i < 120) :
+    tail k (packHi k d t) = t := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp only [packHi, tail, Nat.add_mul_div_left _ _ (by decide : 0 < 120),
+      Nat.div_eq_of_lt (hd 0), Nat.zero_add, ih _ (fun j => hd j.succ)]
+
+private theorem packHi_lt (k : Nat) (d : Fin k → Nat) {t tmax : Nat}
+    (hd : ∀ i, d i < 120) (ht : t < tmax) : packHi k d t < tmax * 120^k := by
+  induction k with
+  | zero => simpa [packHi] using ht
+  | succ k ih =>
+    have h := ih (fun i => d i.succ) (fun i => hd i.succ)
+    have e : tmax * 120^(k+1) = (tmax * 120^k) * 120 := by rw [Nat.pow_succ, Nat.mul_assoc]
+    rw [packHi, e]; have := hd 0; omega
+
+/-- Upper digits, least-significant radix-120 digit first (HT0 to HT4). -/
+def high (f : BitVec 28) (ht : Fin 5 → BitVec 24) : Nat :=
+  packHi 5 (fun i => (ht i).toNat / 65536) (f.toNat / 65536)
 
 def Fits (f : BitVec 28) (ht : Fin 5 → BitVec 24) : Prop :=
-  f.toNat < 696*65536 ∧ (∑ i, (ht i).toNat / 65536) ≤ 100
+  f.toNat < 702 * 65536 ∧ ∀ i, (ht i).toNat < 120 * 65536
 
-instance (f : BitVec 28) (ht : Fin 5 → BitVec 24) : Decidable (Fits f ht) := by unfold Fits; infer_instance
+theorem high_lt {f : BitVec 28} {ht : Fin 5 → BitVec 24} (fits : Fits f ht) : high f ht < 2^45 := by
+  have h := packHi_lt 5 (fun i => (ht i).toNat / 65536) (t := f.toNat / 65536) (tmax := 702)
+    (fun i => Nat.div_lt_of_lt_mul (by simpa [Nat.mul_comm] using fits.2 i))
+    (Nat.div_lt_of_lt_mul (by simpa [Nat.mul_comm] using fits.1))
+  exact Nat.lt_of_lt_of_le h (by decide)
 
-def high (f : BitVec 28) (ht : Fin 5 → BitVec 24) : Nat := f.toNat / 65536 + 696 * rank (highGaps ht)
-
-def validHigh (hi : BitVec 36) : Prop := hi.toNat < 67206209616
-instance (hi : BitVec 36) : Decidable (validHigh hi) := by unfold validHigh; infer_instance
-
-private theorem highGaps_sum {f : BitVec 28} {ht : Fin 5 → BitVec 24} (fits : Fits f ht) :
-    (highGaps ht).sum ≤ 100 := by
-  have hh := fits.2
-  simp only [highGaps,asList,List.sum_cons,List.sum_nil]
-  simp only [Fin.sum_univ_succ, Fin.succ_zero_eq_one] at hh
-  change (ht 0).toNat / 65536 + ((ht 1).toNat / 65536 + ((ht 2).toNat / 65536 +
-    ((ht 3).toNat / 65536 + ((ht 4).toNat / 65536 + 0)))) ≤ 100 at hh
-  omega
-
-private theorem choose105 : Nat.choose 105 5 = 96560646 := by rw [Nat.choose_eq_fast_choose]; decide
-
-private theorem high_limit {f : BitVec 28} {ht : Fin 5 → BitVec 24} (fit : Fits f ht) :
-    high f ht < 67206209616 := by
-  have hf := fit.1
-  have h := rank_lt (highGaps ht)
-  have hs := highGaps_sum fit
-  have hm := Nat.choose_le_choose 5 (show (highGaps ht).sum+5 ≤ 105 by omega)
-  change rank (highGaps ht) < ((highGaps ht).sum+5).choose 5 at h
-  rw [choose105] at hm
-  unfold high; omega
-
-theorem high_lt {f : BitVec 28} {ht : Fin 5 → BitVec 24} (fit : Fits f ht) : high f ht < 2^36 :=
-  (high_limit fit).trans_le (by decide)
-
-theorem validHigh_high {f : BitVec 28} {ht : Fin 5 → BitVec 24} (fit : Fits f ht) :
-    validHigh (BitVec.ofNat 36 (high f ht)) := by
-  unfold validHigh; rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (high_lt fit)]; exact high_limit fit
-
+/-- Relative offset within the public 141-bit counter field (45-bit mixed-radix high part). -/
 def counterBit (f : BitVec 28) (ht : Fin 5 → BitVec 24) (i : Nat) : Bool :=
-  if i < 16 then f.getLsbD i
-  else if i < 96 then
-    if h : (i-16)/16 < 5 then (ht ⟨(i-16)/16,h⟩).getLsbD ((i-16)%16) else false
-  else (BitVec.ofNat 36 (high f ht)).getLsbD (i-96)
+  if i < 45 then (BitVec.ofNat 45 (high f ht)).getLsbD i
+  else if i < 61 then f.getLsbD (i-45)
+  else if h : (i-61)/16 < 5 then (ht ⟨(i-61)/16,h⟩).getLsbD ((i-61)%16) else false
 
-def unpackGaps (hi : BitVec 36) := unrank 5 100 (hi.toNat / 696)
+private def fromParts (width high low : Nat) : BitVec width := BitVec.ofNat width (low + 65536 * high)
 
-def ftsFrom (hi : BitVec 36) (lo : BitVec 16) : BitVec 28 :=
-  BitVec.ofNat 28 (lo.toNat + 65536 * (hi.toNat % 696))
+def ftsFrom (hi : BitVec 45) (lo : BitVec 16) : BitVec 28 := fromParts 28 (tail 5 hi.toNat) lo.toNat
 
-def htFrom (hi : BitVec 36) (lo : Fin 5 → BitVec 16) (i : Fin 5) : BitVec 24 :=
-  BitVec.ofNat 24 ((lo i).toNat + 65536 * fromList (unpackGaps hi) i)
+def htFrom (hi : BitVec 45) (lo : Fin 5 → BitVec 16) (i : Fin 5) : BitVec 24 :=
+  fromParts 24 (digit 5 hi.toNat i) (lo i).toNat
 
-theorem ftsFrom_toNat (hi : BitVec 36) (lo : BitVec 16) :
-    (ftsFrom hi lo).toNat = lo.toNat + 65536 * (hi.toNat % 696) := by
-  rw [ftsFrom,BitVec.toNat_ofNat,Nat.mod_eq_of_lt]; have := lo.isLt; omega
+private theorem tail_lt_4096 (hi : BitVec 45) : tail 5 hi.toNat < 4096 := by
+  have := hi.isLt; simp only [tail]; omega
 
-theorem htFrom_toNat (hi : BitVec 36) (lo : Fin 5 → BitVec 16) (i : Fin 5) :
-    (htFrom hi lo i).toNat = (lo i).toNat + 65536 * fromList (unpackGaps hi) i := by
-  have hsum : (unpackGaps hi).sum ≤ 100 := unrank_sum_le _ _ _
-  have h := fromList_le (unpackGaps hi) i
-  rw [htFrom,BitVec.toNat_ofNat,Nat.mod_eq_of_lt]; have := (lo i).isLt; omega
+private theorem ftsFrom_toNat (hi : BitVec 45) (lo : BitVec 16) :
+    (ftsFrom hi lo).toNat = lo.toNat + 65536 * tail 5 hi.toNat := by
+  rw [ftsFrom, fromParts, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
+  have := lo.isLt; have := tail_lt_4096 hi; omega
 
-theorem low_ftsFrom (hi : BitVec 36) (lo : BitVec 16) : (ftsFrom hi lo).extractLsb' 0 16 = lo := by
+private theorem htFrom_toNat (hi : BitVec 45) (lo : Fin 5 → BitVec 16) (i : Fin 5) :
+    (htFrom hi lo i).toNat = (lo i).toNat + 65536 * digit 5 hi.toNat i := by
+  rw [htFrom, fromParts, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
+  have := (lo i).isLt; have := digit_lt 5 hi.toNat i; omega
+
+theorem high_from (hi : BitVec 45) (loF : BitVec 16) (loH : Fin 5 → BitVec 16) :
+    high (ftsFrom hi loF) (htFrom hi loH) = hi.toNat := by
+  have hf : (ftsFrom hi loF).toNat / 65536 = tail 5 hi.toNat := by
+    rw [ftsFrom_toNat]; have := loF.isLt; omega
+  have hh : (fun i => (htFrom hi loH i).toNat / 65536) = digit 5 hi.toNat := by
+    funext i; rw [htFrom_toNat]; have := (loH i).isLt; omega
+  rw [high, hf, hh, packHi_split]
+
+theorem low_ftsFrom (hi : BitVec 45) (lo : BitVec 16) : (ftsFrom hi lo).extractLsb' 0 16 = lo := by
   apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.extractLsb'_toNat,Nat.shiftRight_zero,ftsFrom_toNat]; have := lo.isLt; omega
+  simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_zero, ftsFrom_toNat]
+  have := lo.isLt; omega
 
-theorem low_htFrom (hi : BitVec 36) (lo : Fin 5 → BitVec 16) (i : Fin 5) :
+theorem low_htFrom (hi : BitVec 45) (lo : Fin 5 → BitVec 16) (i : Fin 5) :
     (htFrom hi lo i).extractLsb' 0 16 = lo i := by
   apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.extractLsb'_toNat,Nat.shiftRight_zero,htFrom_toNat]; have := (lo i).isLt; omega
+  simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_zero, htFrom_toNat]
+  have := (lo i).isLt; omega
 
-private theorem unpack_high {f : BitVec 28} {ht : Fin 5 → BitVec 24} (fit : Fits f ht) :
-    unpackGaps (BitVec.ofNat 36 (high f ht)) = highGaps ht := by
-  rw [unpackGaps,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (high_lt fit)]
-  have hf := fit.1
-  have hh : high f ht / 696 = rank (highGaps ht) := by unfold high; omega
-  rw [hh]; exact unrank_rank (highGaps ht) 100 (highGaps_sum fit)
-
-theorem ftsFrom_high {f : BitVec 28} {ht : Fin 5 → BitVec 24} (fit : Fits f ht) :
-    ftsFrom (BitVec.ofNat 36 (high f ht)) (f.extractLsb' 0 16) = f := by
+theorem ftsFrom_high {f : BitVec 28} {ht : Fin 5 → BitVec 24} (fits : Fits f ht) :
+    ftsFrom (BitVec.ofNat 45 (high f ht)) (f.extractLsb' 0 16) = f := by
   apply BitVec.eq_of_toNat_eq
-  rw [ftsFrom_toNat,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (high_lt fit)]
-  simp only [BitVec.extractLsb'_toNat,Nat.shiftRight_zero,high]; have hf := fit.1; omega
+  rw [ftsFrom_toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (high_lt fits)]
+  simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_zero, high]
+  rw [tail_packHi _ _ _ (fun i => Nat.div_lt_of_lt_mul (by simpa [Nat.mul_comm] using fits.2 i))]
+  exact Nat.mod_add_div _ _
 
-theorem htFrom_high {f : BitVec 28} {ht : Fin 5 → BitVec 24} (fit : Fits f ht) (i : Fin 5) :
-    htFrom (BitVec.ofNat 36 (high f ht)) (fun j => (ht j).extractLsb' 0 16) i = ht i := by
+theorem htFrom_high {f : BitVec 28} {ht : Fin 5 → BitVec 24} (fits : Fits f ht) (i : Fin 5) :
+    htFrom (BitVec.ofNat 45 (high f ht)) (fun j => (ht j).extractLsb' 0 16) i = ht i := by
   apply BitVec.eq_of_toNat_eq
-  rw [htFrom_toNat,unpack_high fit,highGaps,fromList_asList]
-  simp only [BitVec.extractLsb'_toNat,Nat.shiftRight_zero]; exact Nat.mod_add_div _ _
-
-theorem high_from (hi : BitVec 36) (loF : BitVec 16) (loH : Fin 5 → BitVec 16) (valid : validHigh hi) :
-    high (ftsFrom hi loF) (htFrom hi loH) = hi.toNat := by
-  have hr : hi.toNat / 696 < (100+5).choose 5 := by rw [choose105]; unfold validHigh at valid; omega
-  obtain ⟨hl,_,he⟩ := unrank_spec 5 100 (hi.toNat / 696) hr
-  have fe : ∀ j, (htFrom hi loH j).toNat / 65536 = fromList (unpackGaps hi) j := by
-    intro j; rw [htFrom_toNat]; have := (loH j).isLt; omega
-  have hn : highGaps (htFrom hi loH) = unpackGaps hi := by
-    unfold highGaps; simp only [fe]; exact asList_fromList _ hl
-  rw [high,hn,ftsFrom_toNat,show rank (unpackGaps hi) = hi.toNat/696 from he]
-  have := loF.isLt; omega
+  rw [htFrom_toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (high_lt fits)]
+  simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_zero, high]
+  rw [digit_packHi _ _ _ (fun j => Nat.div_lt_of_lt_mul (by simpa [Nat.mul_comm] using fits.2 j))]
+  exact Nat.mod_add_div _ _
 
 end ShrincsGolfCandidate.Wct5.R117CounterCodec

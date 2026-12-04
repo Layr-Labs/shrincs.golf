@@ -227,15 +227,15 @@ private theorem probEvent_uniform_nodeLo_ansNode_eq (v : BitVec 128) :
   simp_rw [nodeLo_ansNode_eq]
   exact probEvent_uniform_extractLo128_eq v
 
-private theorem probEvent_uniform_decodeWots_eq (tgt : ValidWots) :
-    Pr[fun y : BitVec 256 => decodeWots y = some tgt.1 | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+private theorem probEvent_uniform_decodeWots_eq {l : Nat} (tgt : ValidWots l) :
+    Pr[fun y : BitVec 256 => decodeWots l y = some tgt.1 | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
       ((2 ^ 128 : ENNReal))⁻¹ := by
-  have hiff : ∀ y : BitVec 256, decodeWots y = some tgt.1 ↔ y.extractLsb' 0 128 = encodeWots tgt.1 := by
+  have hiff : ∀ y : BitVec 256, decodeWots l y = some tgt.1 ↔ y.extractLsb' 0 128 = encodeWots l tgt.1 := by
     intro y
     rw [decodeWots_some_iff]
     exact ⟨fun h => h.1, fun h => ⟨h, tgt.2⟩⟩
   simp_rw [hiff]
-  exact probEvent_uniform_extractLo128_eq (encodeWots tgt.1)
+  exact probEvent_uniform_extractLo128_eq (encodeWots l tgt.1)
 
 private theorem probEvent_sampleFn_apply_le {α β : Type} [DecidableEq α]
     (L : List α) (hnd : L.Nodup) (dflt : β) (m : ProbComp β)
@@ -403,7 +403,7 @@ structure BoundInv {mFts mWots : Nat} (tape : List GoodDigest) (st : BlindState 
   hnv : ∀ s, (st.nvMap s).isSome = true → Disclosed st.sd st.sw (.inr s)
   hrLo : ∀ m, (st.rLoMap m).isSome = true → m ∈ st.signedMsgs
   hwotsSigned : ∀ w ctr0 cw0, st.sw w = some (ctr0, cw0) →
-    ∃ raw, st.wotsRawMap w = some raw ∧ firstSome decodeWots mWots raw = some (ctr0, cw0)
+    ∃ raw, st.wotsRawMap w = some raw ∧ firstSome (decodeWots w.l.val) mWots raw = some (ctr0, cw0)
   hpending : ∀ g ∈ st.pending, PendingUnsampled st g
   htapeRest : ∀ gd ∈ st.tapeRest, gd ∈ tape
   hftsTape : ∀ m raw ctr gd, st.ftsMap m = some raw →
@@ -965,7 +965,7 @@ private theorem ensureNh_support {mFts mWots : Nat} {tape : List GoodDigest}
     exact ⟨boundInv_of_fields hinv rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl, rfl⟩
 
 private theorem ensureWotsTgt_support {mFts mWots : Nat} {tape : List GoodDigest}
-    {st : BlindState mFts mWots} {w : WotsLeaf} {res : ValidWots × BlindState mFts mWots}
+    {st : BlindState mFts mWots} {w : WotsLeaf} {res : ValidWots w.l.val × BlindState mFts mWots}
     (hinv : BoundInv tape st) (hmem : res ∈ support (ensureWotsTgt st w)) :
     BoundInv tape res.2 ∧ res.2.tapeRest = st.tapeRest ∧ phi tape res.2 = phi tape st := by
   unfold ensureWotsTgt at hmem
@@ -1010,7 +1010,7 @@ private theorem ensureWotsRaw_support {mFts mWots : Nat} {tape : List GoodDigest
         simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at h1
         rcases h1 with ⟨_, _, h1eq⟩; cases h1eq; rfl
     have hmono : ∀ w' raw', st.wotsRawMap w' = some raw' →
-        Function.update st1.wotsRawMap w (some (patchAt decodeValidWots reencodeWots mWots raw0 tgt)) w' =
+        Function.update st1.wotsRawMap w (some (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt)) w' =
           some raw' := by
       intro w' raw' hw'
       by_cases he : w' = w
@@ -1018,7 +1018,7 @@ private theorem ensureWotsRaw_support {mFts mWots : Nat} {tape : List GoodDigest
       · rw [Function.update_of_ne he, hw1]; exact hw'
     have hinv2 : BoundInv tape { st1 with
         wotsRawMap := Function.update st1.wotsRawMap w
-          (some (patchAt decodeValidWots reencodeWots mWots raw0 tgt)) } := by
+          (some (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt)) } := by
       refine ⟨hinv1.hcons, hinv1.hsv, hinv1.hnv, hinv1.hrLo, ?_,
         fun g hg => pendingUnsampled_congr rfl rfl rfl (hinv1.hpending g hg),
         hinv1.htapeRest, hinv1.hftsTape, hinv1.hsdTape⟩
@@ -1089,7 +1089,7 @@ private theorem disclosed_of_updateSw5 {sd : List GoodDigest}
     (hagree : ∀ l : Fin 5, ∀ p, sw (wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩) = some p → p = (ctrs l, cws l))
     {u : Label} (hu : Disclosed sd sw u ∨ u ∈ sigDisclosedLabels gd cws) :
     Disclosed (gd :: sd) (updateSw5 sw ⟨gd.1.toNat, gd.1.isLt⟩ ctrs cws) u := by
-  let pos : Fin (2 ^ 42) := ⟨gd.1.toNat, gd.1.isLt⟩
+  let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
   have hswIsSome : ∀ w, (sw w).isSome = true ∨ w = wotsLeafOfPos w.l pos →
       (updateSw5 sw pos ctrs cws w).isSome = true := by
     intro w hw
@@ -1171,9 +1171,9 @@ private theorem disclosed_of_updateSw5 {sd : List GoodDigest}
 private theorem signedConsistent_updateSw5 {sd : List GoodDigest}
     {sw : WotsLeaf → Option (Nat × WotsDigits)} (hcons : SignedConsistent sd sw)
     (gd : GoodDigest) (ctrs : Fin 5 → Nat) (cws : Fin 5 → WotsDigits)
-    (hvalid : ∀ l : Fin 5, wotsSum (cws l) = HT_V) :
+    (hvalid : ∀ l : Fin 5, wotsValid l.val (cws l)) :
     SignedConsistent (gd :: sd) (updateSw5 sw ⟨gd.1.toNat, gd.1.isLt⟩ ctrs cws) := by
-  let pos : Fin (2 ^ 42) := ⟨gd.1.toNat, gd.1.isLt⟩
+  let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
   refine ⟨?_, ?_, ?_⟩
   · intro gd' hgd' l
     unfold updateSw5
@@ -1220,7 +1220,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {tape : List GoodDigest
   | some pair =>
     rcases pair with ⟨ctrFts, gd⟩
     have hgdTape : gd ∈ tape := hraw ctrFts gd hfs
-    let pos : Fin (2 ^ 42) := ⟨gd.1.toNat, gd.1.isLt⟩
+    let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
     constructor
     · intro p hp
       simp only [mem_support_bind_iff] at hp
@@ -1241,27 +1241,27 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {tape : List GoodDigest
         · exact hr4_4
       have hfailInv : BoundInv tape { st4 with log := st4.log ++ [⟨msg, none⟩] } :=
         boundInv_of_fields hinv4 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
-      cases hf0 : firstSome decodeWots mWots r0 with
+      cases hf0 : firstSome (decodeWots 0) mWots r0 with
       | none =>
         simp only [hf0, support_pure, Set.mem_singleton_iff] at hrest
         subst hrest; exact ⟨hfailInv, ht4eq⟩
       | some p0 =>
-      cases hf1 : firstSome decodeWots mWots r1 with
+      cases hf1 : firstSome (decodeWots 1) mWots r1 with
       | none =>
         simp only [hf0, hf1, support_pure, Set.mem_singleton_iff] at hrest
         subst hrest; exact ⟨hfailInv, ht4eq⟩
       | some p1 =>
-      cases hf2 : firstSome decodeWots mWots r2 with
+      cases hf2 : firstSome (decodeWots 2) mWots r2 with
       | none =>
         simp only [hf0, hf1, hf2, support_pure, Set.mem_singleton_iff] at hrest
         subst hrest; exact ⟨hfailInv, ht4eq⟩
       | some p2 =>
-      cases hf3 : firstSome decodeWots mWots r3 with
+      cases hf3 : firstSome (decodeWots 3) mWots r3 with
       | none =>
         simp only [hf0, hf1, hf2, hf3, support_pure, Set.mem_singleton_iff] at hrest
         subst hrest; exact ⟨hfailInv, ht4eq⟩
       | some p3 =>
-      cases hf4 : firstSome decodeWots mWots r4 with
+      cases hf4 : firstSome (decodeWots 4) mWots r4 with
       | none =>
         simp only [hf0, hf1, hf2, hf3, hf4, support_pure, Set.mem_singleton_iff] at hrest
         subst hrest; exact ⟨hfailInv, ht4eq⟩
@@ -1269,28 +1269,25 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {tape : List GoodDigest
       simp only [hf0, hf1, hf2, hf3, hf4] at hrest
       rcases p0 with ⟨c0, cw0⟩; rcases p1 with ⟨c1, cw1⟩; rcases p2 with ⟨c2, cw2⟩
       rcases p3 with ⟨c3, cw3⟩; rcases p4 with ⟨c4, cw4⟩
-      by_cases hgrid : gridFits ctrFts ![c0,c1,c2,c3,c4]
-      case neg =>
-        simp only [if_neg hgrid, support_pure, Set.mem_singleton_iff] at hrest
-        subst hrest; exact ⟨hfailInv, ht4eq⟩
-      rw [if_pos hgrid] at hrest
       simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hrest
       rcases hrest with ⟨⟨r, st5⟩, h5, st6, h6, rfl⟩
       let ctrs : Fin 5 → Nat := ![c0, c1, c2, c3, c4]
       let cws : Fin 5 → WotsDigits := ![cw0, cw1, cw2, cw3, cw4]
       have hfsAll : ∀ l : Fin 5,
-          firstSome decodeWots mWots (![r0, r1, r2, r3, r4] l) = some (ctrs l, cws l) := by
+          firstSome (decodeWots l.val) mWots (![r0, r1, r2, r3, r4] l) = some (ctrs l, cws l) := by
         intro l; fin_cases l <;> assumption
-      have hvalid : ∀ l : Fin 5, wotsSum (cws l) = HT_V := by
+      have hvalid : ∀ l : Fin 5, wotsValid l.val (cws l) := by
         intro l
-        obtain ⟨_, hdec, _⟩ := firstSome_some_spec decodeWots mWots _ _ _ (hfsAll l)
-        exact ((decodeWots_some_iff _ _).mp hdec).2
+        obtain ⟨_, hdec, _⟩ := firstSome_some_spec (decodeWots l.val) mWots _ _ _ (hfsAll l)
+        exact ((decodeWots_some_iff l.val _ _).mp hdec).2
       have hagree : ∀ l : Fin 5, ∀ q, st4.sw (wotsLeafOfPos l pos) = some q → q = (ctrs l, cws l) := by
         intro l ⟨ctrOld, cwOld⟩ hswOld
         obtain ⟨rawOld, hrawOld, hfsOld⟩ := hinv4.hwotsSigned _ ctrOld cwOld hswOld
         rw [hwRaw l] at hrawOld
         injection hrawOld with hrawEq
-        rw [← hrawEq, hfsAll l] at hfsOld
+        rw [← hrawEq] at hfsOld
+        change firstSome (decodeWots l.val) mWots (![r0, r1, r2, r3, r4] l) = some (ctrOld, cwOld) at hfsOld
+        rw [hfsAll l] at hfsOld
         injection hfsOld with hpEq
         exact hpEq.symm
       obtain ⟨hp5, hrLo5, hsv5, hnv5, hfts5, hw5, hsd5, hsw5, hsm5, ht5⟩ :=
@@ -1366,27 +1363,25 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {tape : List GoodDigest
       have hinv3 := (ensureWotsRaw_support hinv2 h3).1
       rw [expectedValue_bind]; apply hrawBound hinv3; intro ⟨r4, st4⟩ h4
       dsimp only
-      cases hf0 : firstSome decodeWots mWots r0 with
+      cases hf0 : firstSome (decodeWots 0) mWots r0 with
       | none => simp [phi]
       | some p0 =>
-      cases hf1 : firstSome decodeWots mWots r1 with
+      cases hf1 : firstSome (decodeWots 1) mWots r1 with
       | none => simp [phi]
       | some p1 =>
-      cases hf2 : firstSome decodeWots mWots r2 with
+      cases hf2 : firstSome (decodeWots 2) mWots r2 with
       | none => simp [phi]
       | some p2 =>
-      cases hf3 : firstSome decodeWots mWots r3 with
+      cases hf3 : firstSome (decodeWots 3) mWots r3 with
       | none => simp [phi]
       | some p3 =>
-      cases hf4 : firstSome decodeWots mWots r4 with
+      cases hf4 : firstSome (decodeWots 4) mWots r4 with
       | none => simp [phi]
       | some p4 =>
       rcases p0 with ⟨c0, cw0⟩; rcases p1 with ⟨c1, cw1⟩; rcases p2 with ⟨c2, cw2⟩
       rcases p3 with ⟨c3, cw3⟩; rcases p4 with ⟨c4, cw4⟩
       dsimp only
-      by_cases hgrid : gridFits ctrFts ![c0,c1,c2,c3,c4]
-      case neg => simp [hgrid, phi]
-      rw [if_pos hgrid, expectedValue_bind]
+      rw [expectedValue_bind]
       calc
         expectedValue (revealRLo st4 msg) _
           = expectedValue (revealRLo st4 msg) (fun p =>
@@ -1866,7 +1861,7 @@ private theorem blindRecordBad_expected_phi_le {mFts mWots : Nat} (tape : List G
               · simp only [hsw, ↓reduceIte]; exact le_self_add
             let hit4 : BitVec 256 → Bool := fun y =>
               match st.wotsTgtMap w with
-              | some tgt => decide (decodeWots y = some tgt.1)
+              | some tgt => decide (decodeWots w.l.val y = some tgt.1)
               | none => false
             have hhit4Exp : expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256))
                 (fun y => if hit4 y = true then (1 : ENNReal) else 0) ≤ ((2 ^ 128 : ENNReal))⁻¹ := by
@@ -1876,7 +1871,7 @@ private theorem blindRecordBad_expected_phi_le {mFts mWots : Nat} (tape : List G
                 have h0 : ∀ y : BitVec 256, ¬ (hit4 y = true) := fun y => by simp [hit4, htgt]
                 simp [probEvent_eq_tsum_ite, h0]
               | some tgt =>
-                have heq : (fun y : BitVec 256 => hit4 y = true) = (fun y => decodeWots y = some tgt.1) := by
+                have heq : (fun y : BitVec 256 => hit4 y = true) = (fun y => decodeWots w.l.val y = some tgt.1) := by
                   funext y; simp [hit4, htgt]
                 rw [heq, probEvent_uniform_decodeWots_eq tgt]
             have hpt : ∀ y : BitVec 256,

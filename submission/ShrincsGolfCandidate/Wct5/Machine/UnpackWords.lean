@@ -5,12 +5,12 @@ open RiscvZkvm.Rv64
 
 def lowBits (x : Word) (n : Nat) : Word := (x <<< (64-n)) >>> (64-n)
 def hiQuot (x : Word) : Nat → Word
-  | 0 => x >>> 20
+  | 0 => x >>> 19
   | n+1 => rv64_divu (hiQuot x n) 120#64
 def hiDigit (x : Word) (n : Nat) : Word := rv64_remu (hiQuot x n) 120#64
 
 def legacy0 (a m : Word) : Word :=
-  lowBits a 20 ||| ((lowBits m 16) <<< 20) ||| ((hiQuot a 5) <<< 36) ||| ((m >>> 16) <<< 48)
+  lowBits a 19 ||| ((lowBits m 16) <<< 19) ||| ((hiQuot a 5) <<< 35) ||| ((m >>> 16) <<< 48)
 def legacy1 (a m n : Word) : Word :=
   hiDigit a 0 ||| (lowBits (m >>> 32) 16 <<< 8) ||| (hiDigit a 1 <<< 24) |||
     ((m >>> 48) <<< 32) ||| (hiDigit a 2 <<< 48) ||| (n <<< 56)

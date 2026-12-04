@@ -63,19 +63,19 @@ theorem totalHt_spec (h : Hash) (sig : Sig) (treeIdx : Nat) (root : Node) (pk : 
           | some r2 => acceptRoot (layer 3 r2) pk) ∧
     (ht.2 = match layer 0 root with
       | none => 1
-      | some r0 => (recoveredOffset h treeIdx 0 (sig.ht 0) root + 474) + match layer 1 r0 with
+      | some r0 => (recoveredOffset h treeIdx 0 (sig.ht 0) root + 479) + match layer 1 r0 with
         | none => 1
-        | some r1 => (recoveredOffset h treeIdx 1 (sig.ht 1) r0 + 428) + match layer 2 r1 with
+        | some r1 => (recoveredOffset h treeIdx 1 (sig.ht 1) r0 + 424) + match layer 2 r1 with
           | none => 1
-          | some r2 => (recoveredOffset h treeIdx 2 (sig.ht 2) r1 + 553) + match layer 3 r2 with
+          | some r2 => (recoveredOffset h treeIdx 2 (sig.ht 2) r1 + 555) + match layer 3 r2 with
             | none => 1
-            | some _ => recoveredOffset h treeIdx 3 (sig.ht 3) r2 + (if htLeafIdx treeIdx (3 : Fin 4) < 256 then 415 else 414)) := by
+            | some _ => recoveredOffset h treeIdx 3 (sig.ht 3) r2 + (if htLeafIdx treeIdx (3 : Fin 4) < 256 then 413 else 412)) := by
   intro ht layer
-  have l0 : successfulCalls 0 treeIdx = 474 := rfl
-  have l1 : successfulCalls 1 treeIdx = 428 := rfl
-  have l2 : successfulCalls 2 treeIdx = 553 := rfl
-  have l3 : successfulCalls 3 treeIdx = if htLeafIdx treeIdx (3 : Fin 4) < 256 then 415 else 414 := by
-    change 415 - (if (3 : Nat) = 3 ∧ 256 ≤ htLeafIdx treeIdx (3 : Fin 4) then 1 else 0) = _
+  have l0 : successfulCalls 0 treeIdx = 479 := rfl
+  have l1 : successfulCalls 1 treeIdx = 424 := rfl
+  have l2 : successfulCalls 2 treeIdx = 555 := rfl
+  have l3 : successfulCalls 3 treeIdx = if htLeafIdx treeIdx (3 : Fin 4) < 256 then 413 else 412 := by
+    change 413 - (if (3 : Nat) = 3 ∧ 256 ≤ htLeafIdx treeIdx (3 : Fin 4) then 1 else 0) = _
     by_cases h : htLeafIdx treeIdx (3 : Fin 4) < 256
     · rw [if_pos h, if_neg (by omega : ¬ ((3 : Nat) = 3 ∧ 256 ≤ htLeafIdx treeIdx (3 : Fin 4)))]
     · rw [if_neg h, if_pos ⟨rfl, by omega⟩]

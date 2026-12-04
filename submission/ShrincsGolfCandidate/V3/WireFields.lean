@@ -53,7 +53,7 @@ private theorem eq_node129 (w : Short) (j k : Fin 5 → Nat) (off : Nat) (fit : 
 
 theorem restore_sameBody (w : Short) (j k : Fin 5 → Nat) : SameBody (restore w j) (restore w k) := by
   have f (r : Fin 5 → Nat) :
-      ((unpack w r).extractLsb' 23488 64).extractLsb' 0 55 = w.extractLsb' 23481 55 :=
+      ((unpack w r).extractLsb' 23488 64).extractLsb' 0 55 = w.extractLsb' 23424 55 :=
     (extract_inside _ 23488 64 0 55 (by decide)).trans (unpack_bgs w r)
   have fts := (f j).trans (f k).symm
   have ots0 (r : Fin 5 → Nat) (off n : Nat) (fit : off + n ≤ 41) :

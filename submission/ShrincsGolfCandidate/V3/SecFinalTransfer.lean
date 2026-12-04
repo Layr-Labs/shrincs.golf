@@ -806,13 +806,13 @@ theorem hashCalls_verifyOracle_of_accept (h : Hash) (sk : SecretKey) (msg : Mess
   rw [hashCalls_htOracle_of_some h t s _ rb root layers]
   change _ = 491 + (match v3VerifyHtLayerF h t.val 0 (s.ht 0) rb with
     | none => 1
-    | some a => 474 + match v3VerifyHtLayerF h t.val 1 (s.ht 1) a with
+    | some a => 479 + match v3VerifyHtLayerF h t.val 1 (s.ht 1) a with
       | none => 1
-      | some b => 428 + match v3VerifyHtLayerF h t.val 2 (s.ht 2) b with
+      | some b => 424 + match v3VerifyHtLayerF h t.val 2 (s.ht 2) b with
         | none => 1
-        | some c => 553 + match v3VerifyHtLayerF h t.val 3 (s.ht 3) c with
+        | some c => 555 + match v3VerifyHtLayerF h t.val 3 (s.ht 3) c with
           | none => 1
-          | some _ => if htLeafIdx t.val 3 < 256 then 415 else 414)
+          | some _ => if htLeafIdx t.val 3 < 256 then 413 else 412)
   simp only [h0, h1, h2, h3]
   by_cases small : htLeafIdx t.val 3 < 256 <;> simp [layerCost, small, htL, htLLo,
     htLHi, htW, htTargetSum, htH]

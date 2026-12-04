@@ -22,7 +22,7 @@ structure HtData (s : MachineState) (sig : Sig) : Prop where
     nodeAt s (BitVec.ofNat 64 (authBase l + 16 * j.val)) = (sig.ht l).auth j
 
 structure HtCursor (s : MachineState) (treeIdx n : Nat) (cur : Node) : Prop where
-  pc : s.pc = 0x19b8
+  pc : s.pc = 0x17f0
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 n
@@ -128,8 +128,8 @@ theorem ht_path (h : Hash) (sig : Sig) (treeIdx : Nat) (ht : treeIdx < 2 ^ 37) (
     (fuel j i : Nat) (hn : j + fuel = 4) {s : MachineState} {cur : Node}
     (st : HtCursor s treeIdx j cur) (data : HtData s sig) :
     let out := htOn h sig treeIdx fuel j i cur
-    ∃ k c t, k ≤ 27000 * fuel ∧ c ≤ 110000 * fuel ∧ Trace image (fun _ => h) i s k c out.comps out.calls t ∧
-      (match out.node with | none => t.pc = 0x1f60 | some root => HtCursor t treeIdx 4 root) ∧ HtFrame s t := by
+    ∃ k c t, k ≤ 26000 * fuel ∧ c ≤ 109400 * fuel ∧ Trace image (fun _ => h) i s k c out.comps out.calls t ∧
+      (match out.node with | none => t.pc = 0x1c18 | some root => HtCursor t treeIdx 4 root) ∧ HtFrame s t := by
   intro out
   induction fuel generalizing j i s cur with
   | zero =>
@@ -152,7 +152,7 @@ theorem ht_path (h : Hash) (sig : Sig) (treeIdx : Nat) (ht : treeIdx < 2 ^ 37) (
       rw [htOn, dif_pos l.isLt]
     change Trace image (fun _ => h) i s k c (layer.comps) (layer.calls) u at path
     change (match (generalizing := false) layer.node with
-      | none => u.pc = 0x1f60
+      | none => u.pc = 0x1c18
       | some r => NextLayer u l treeIdx r) at next
     cases hLayer : layer.node with
     | none =>

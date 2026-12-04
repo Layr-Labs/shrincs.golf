@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.V3.Selective2940HonestWire
 import ShrincsGolf
 import ShrincsGolfCandidate.V3.Images
 import ShrincsGolfCandidate.V3.BgsCode
@@ -6,7 +5,7 @@ import ShrincsGolfCandidate.V3.Digits
 import ShrincsGolfCandidate.V3.Requests
 import ShrincsGolfCandidate.V3.ShortWireBase
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import ShrincsGolfCandidate.V3.NumericBounds
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 namespace ShrincsGolfCandidate.V3.Budgets
 
@@ -18,9 +17,9 @@ set_option backward.isDefEq.respectTransparency false
 
 def V3OutputRefines : Prop :=
   (∀ h sk, (evalWithAnswerFn h (Images.submission.run .keygen sk)).output = some (Spec.v3KeygenF h sk)) ∧
-  (∀ h sk msg, (evalWithAnswerFn h (Images.submission.run .sign (sk, msg))).output = (Spec.v3SignStructF h sk msg).map (fun p => Selective2940.compact (Spec.encodeSig p))) ∧
+  (∀ h sk msg, (evalWithAnswerFn h (Images.submission.run .sign (sk, msg))).output = (Spec.v3SignStructF h sk msg).map Spec.encodeSig) ∧
   (∀ h msg pk sig, (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
-    if Spec.v3VerifyRecF h msg pk (Spec.decodeSig (Selective2940.widen sig)) then some () else none)
+    if Spec.v3VerifyRecF h msg pk (Spec.decodeSig sig) then some () else none)
 
 def V3CompressionBounds : Prop :=
   (∀ h sk, (evalWithAnswerFn h (Images.submission.run .keygen sk)).compressions ≤ Spec.KEYGEN_COMPS) ∧
@@ -170,7 +169,7 @@ private theorem honest_success (href : V3OutputRefines) (h : Hash)
     (evalWithAnswerFn h (Images.submission.honest sk msg)).success = true := by
   simp only [Submission.honest, evalWithAnswerFn_bind, href.1 h sk, href.2.1 h sk msg,
     hs, Option.map_some, evalWithAnswerFn_pure]
-  rw [href.2.2, Selective2940.widen_compact (Selective2940HonestWire.normalized_of_sign h sk msg s hs), decodeSig_encodeSig_base s hr, honest_recovers h sk msg s hs hr]
+  rw [href.2.2, decodeSig_encodeSig_base s hr, honest_recovers h sk msg s hs hr]
   rfl
 
 private theorem moment_of_bound (budget count : Nat) (positive : 0 < budget)
@@ -374,7 +373,7 @@ private theorem agrees_merge (f g : FinHash) : Agrees (extend ∅ (merge nonGrin
   simp [answer_merge, hq]
 
 private theorem rand_congr {h g : Hash} (agree : Agrees h g) (sk : SecretKey) (msg : Message) :
-    saltNode (h (reqPrfMsg (skPrfOf sk) msg)) = saltNode (g (reqPrfMsg (skPrfOf sk) msg)) := by
+    loNode (h (reqPrfMsg (skPrfOf sk) msg)) = loNode (g (reqPrfMsg (skPrfOf sk) msg)) := by
   rw [agree _ (by simp [nonGrind, tagOf_reqPrfMsg])]
 
 section RootCongruence
@@ -554,7 +553,7 @@ private def wotsSearch (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : Node) : Se
   domain i := wotsDomain_req l lf i ta cur
 
 private def ftsFor (h : Hash) (sk : SecretKey) (msg : Message) : Search none :=
-  ftsSearch (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg
+  ftsSearch (loNode (h (reqPrfMsg (skPrfOf sk) msg))) msg
 
 private def wotsFor (h : Hash) (sk : SecretKey) (l : Fin 4) (t : Fin (layerPositions l)) :
     Search (some l) :=
@@ -686,7 +685,7 @@ private theorem Search.capped_none {k : Option (Fin 4)} (s : Search k) (f : FinH
 /-- Lower bounds on acceptance probabilities in units of one billionth. -/
 private def minAccept : Option (Fin 4) → Nat
   | none => 12526
-  | some l => ![20719, 17898, 17970, 24944] l
+  | some l => ![18454, 16766, 15762, 23796] l
 
 private def failExponent : Option (Fin 4) → Nat
   | none => 387
@@ -749,7 +748,7 @@ private theorem bad_tail_real (k : Option (Fin 4)) :
     | none => norm_num [failExponent, capCount, ftsCap, htCap, BGS_GM, badRate, minAccept]
     | some l =>
       fin_cases l <;> norm_num [failExponent, capCount, ftsCap, htCap, htGm, htCtrBits, badRate, minAccept]
-  have hlog := (mul_le_mul_of_nonneg_left NumericBounds.log_two_upper.le
+  have hlog := (mul_le_mul_of_nonneg_left Real.log_two_lt_d9.le
     (Nat.cast_nonneg (failExponent k))).trans hnum
   calc
     _ ≤ Real.exp (badRate k - 1) ^ capCount k := by
@@ -859,7 +858,7 @@ private theorem sign_layer_succeeds (h : Hash) (sk : SecretKey) (t : Fin HT_TOTA
 
 private theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
     (ok : ¬signingFailure h sk) : ∃ s, v3SignStructF h sk msg = some s ∧ InRange s := by
-  let r := saltNode (h (reqPrfMsg (skPrfOf sk) msg))
+  let r := loNode (h (reqPrfMsg (skPrfOf sk) msg))
   have allowed : (ftsFor h sk msg).capped h ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
   obtain ⟨ctr, hc, bound⟩ := (ftsFor h sk msg).capped_success h allowed
   change findFtsCtrF h r msg = some ctr at hc
@@ -881,7 +880,7 @@ private theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
       some (s3, xmssRootF h (skSeedOf sk) ⟨3, by decide⟩ (htTreeAddr t.val ⟨3, by decide⟩)) := h3
   unfold v3SignStructF
   dsimp only [Bind.bind, Option.bind, Pure.pure]
-  rw [show findFtsCtrF h (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg = some ctr from hc]
+  rw [show findFtsCtrF h (loNode (h (reqPrfMsg (skPrfOf sk) msg))) msg = some ctr from hc]
   simp only
   dsimp only [t, r] at h0' h1' h2' h3'
   simp only [h0', h1', h2', h3']
@@ -965,11 +964,11 @@ private noncomputable def stepBase : ENNReal :=
   ENNReal.ofReal (100000296145 / 100000000000)
 
 private def momentExtra : Option (Fin 4) → Nat
-  | none => 310
-  | some l => ![167, 199, 198, 135] l
+  | none => 3097
+  | some l => ![1912, 2146, 2314, 1422] l
 
 private noncomputable def extraCap (k : Option (Fin 4)) : ENNReal :=
-  ENNReal.ofReal ((momentExtra k : ℝ) / 1000)
+  ENNReal.ofReal ((momentExtra k : ℝ) / 10000)
 
 private noncomputable def momentCap (k : Option (Fin 4)) : ENNReal := 1 + extraCap k
 
@@ -1054,7 +1053,7 @@ private theorem step_rpow_le : (2 : ENNReal) ^ signExponent 1 ≤ stepBase := by
     rw [Real.rpow_def_of_pos (by norm_num)]
     calc
       _ ≤ Real.exp (0.6931471808 * (16 / 3744996)) :=
-        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right NumericBounds.log_two_upper.le (by norm_num))
+        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right Real.log_two_lt_d9.le (by norm_num))
       _ ≤ 1 / (1 - 0.6931471808 * (16 / 3744996)) :=
         Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)
       _ ≤ _ := by norm_num
@@ -1084,15 +1083,15 @@ private theorem sign_moment_pointwise (det steps count : Nat) (h : count ≤ det
         ENNReal.rpow_mul, ENNReal.rpow_natCast]
     _ ≤ _ := mul_le_mul_right (pow_le_pow_left' step_rpow_le _) _
 
-private theorem detMoment_bound : detMoment ≤ ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (160 / 100)) := by
-  have hsmall : Real.exp (466 / 1000) ≤ 160 / 100 := by
-    refine (Real.exp_bound' (x := 466/1000) (by norm_num) (by norm_num) (n := 5) (by decide)).trans ?_
+private theorem detMoment_bound : detMoment ≤ ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (150 / 100)) := by
+  have hsmall : Real.exp (403 / 1000) ≤ 150 / 100 := by
+    refine (Real.exp_bound' (x := 403/1000) (by norm_num) (by norm_num) (n := 3) (by decide)).trans ?_
     norm_num [Finset.sum_range_succ, Nat.factorial]
-  have hfrac : Real.log 2 * ((16 : ℝ) * 3433852 / 3744996 - 14) ≤ 466 / 1000 := by
-    refine (mul_le_mul_of_nonneg_right NumericBounds.log_two_upper.le (by norm_num)).trans ?_
+  have hfrac : Real.log 2 * ((16 : ℝ) * 3412860 / 3744996 - 14) ≤ 403 / 1000 := by
+    refine (mul_le_mul_of_nonneg_right Real.log_two_lt_d9.le (by norm_num)).trans ?_
     norm_num
-  have he : (2 : ℝ) ^ ((16 : ℝ) * 3433852 / 3744996) ≤ (2 : ℝ) ^ (14 : Nat) * (160 / 100) := by
-    have hs : (16 : ℝ) * 3433852 / 3744996 = (14 : ℝ) + ((16 : ℝ) * 3433852 / 3744996 - 14) := by ring
+  have he : (2 : ℝ) ^ ((16 : ℝ) * 3412860 / 3744996) ≤ (2 : ℝ) ^ (14 : Nat) * (150 / 100) := by
+    have hs : (16 : ℝ) * 3412860 / 3744996 = (14 : ℝ) + ((16 : ℝ) * 3412860 / 3744996 - 14) := by ring
     rw [hs, Real.rpow_add (by norm_num : (0 : ℝ) < 2),
       show (2 : ℝ) ^ (14 : ℝ) = (2 : ℝ) ^ (14 : Nat) from Real.rpow_natCast _ _,
       Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]
@@ -1136,14 +1135,14 @@ private theorem signCompBound_le_searches (h : Hash) (sk : SecretKey) (msg : Mes
     (s.steps h + ∑ l : Fin 4, (wotsFor h sk l (layerIndex l (ftsTree s h))).steps h)
   unfold signCompBoundF
   dsimp only
-  rw [show findFtsCtrF h (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg = s.ctr h from rfl]
+  rw [show findFtsCtrF h (loNode (h (reqPrfMsg (skPrfOf sk) msg))) msg = s.ctr h from rfl]
   cases hc : s.ctr h with
   | none =>
     change 1 + s.steps h ≤ _
     exact (Nat.add_le_add_right (by decide : 1 ≤ SIGN_DET_COMPS) _).trans
       (Nat.add_le_add_left (Nat.le_add_right _ _) _)
   | some ctr =>
-    let t := (decodeHMsg (h (reqHMsg ctr (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg))).treeIdx
+    let t := (decodeHMsg (h (reqHMsg ctr (loNode (h (reqPrfMsg (skPrfOf sk) msg))) msg))).treeIdx
     have ht : ftsTree s h = t := by rw [ftsTree, hc]; rfl
     rw [ht, Fin.sum_univ_four]
     let steps (l : Fin 4) := (wotsFor h sk l (layerIndex l t)).steps h
@@ -1162,7 +1161,7 @@ private theorem signCompBound_le_searches (h : Hash) (sk : SecretKey) (msg : Mes
     have h3 : childRoot h (skSeedOf sk) ⟨3, by decide⟩ (layerIndex ⟨3, by decide⟩ t).val =
         xmssRootF h (skSeedOf sk) ⟨2, by decide⟩ (htTreeAddr t.val ⟨2, by decide⟩) := rfl
     have hs : s.steps h =
-        findCtrSteps (fun ctr => hmsgAccept (h (reqHMsg ctr (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg)))
+        findCtrSteps (fun ctr => hmsgAccept (h (reqHMsg ctr (loNode (h (reqPrfMsg (skPrfOf sk) msg))) msg)))
           (BGS_GM + 1) 0 := rfl
     dsimp only
     rw [h0, h1, h2, h3, hs]
@@ -1243,8 +1242,8 @@ private theorem totalMoment_bound :
       (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER := by
   refine (mul_le_mul_right detMoment_bound _).trans ?_
   have hreal :
-      ((1 + 310 / 1000 : ℝ) * ((1 + 167 / 1000) * (1 + 199 / 1000) *
-        (1 + 198 / 1000) * (1 + 135 / 1000))) * (2 ^ (14 : Nat) * (160 / 100)) ≤ 2 ^ (16 : Nat) := by
+      ((1 + 3097 / 10000 : ℝ) * ((1 + 1912 / 10000) * (1 + 2146 / 10000) *
+        (1 + 2314 / 10000) * (1 + 1422 / 10000))) * (2 ^ (14 : Nat) * (150 / 100)) ≤ 2 ^ (16 : Nat) := by
     norm_num
   have hr := ENNReal.ofReal_le_ofReal hreal
   simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_add, ENNReal.ofReal_one,

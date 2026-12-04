@@ -39,7 +39,7 @@ theorem readShort_w13 (b : Bytes 2942) :
   simp (discharger := decide) only [readShort, splitAt, BitVec.extractLsb'_extractLsb'_of_le]
 
 theorem readShort_bgs (b : Bytes 2942) :
-    (readShort b).1.bgs = b.extractLsb' 23481 55 := by
+    (readShort b).1.bgs = b.extractLsb' 23424 55 := by
   simp (discharger := decide) only [readShort, splitAt, BitVec.extractLsb'_extractLsb'_of_le]
 
 theorem unpack_nodes (w : Bytes 2942) (j : Fin 5 → Nat) :
@@ -58,7 +58,7 @@ theorem unpack_w13 (w : Bytes 2942) (j : Fin 5 → Nat) :
   simp only [unpack, read_writeLong]
 
 theorem unpack_bgs (w : Bytes 2942) (j : Fin 5 → Nat) :
-    (unpack w j).extractLsb' 23488 55 = w.extractLsb' 23481 55 := by
+    (unpack w j).extractLsb' 23488 55 = w.extractLsb' 23424 55 := by
   rw [← readLong_bgs, ← readShort_bgs]
   simp only [unpack, read_writeLong]
 
@@ -69,11 +69,16 @@ theorem unpack_low (w : Bytes 2942) (j : Fin 5 → Nat) (a n : Nat) (h : a + n �
     BitVec.extractLsb'_extractLsb'_of_le h]
 
 /-- Trailer word values, with zero padding on the last external word. -/
-def shortWord (p : Payload) (g : Groups) : Fin 4 → BitVec 64
-  | 0 => g.lo0.extractLsb' 0 8 ++ (g.loF ++ p.w02)
-  | 1 => g.lo1.extractLsb' 0 13 ++ (g.lo0.extractLsb' 8 7 ++ p.w13)
-  | 2 => p.bgs.extractLsb' 0 7 ++ (g.rank ++ (g.lo3 ++ (g.lo2 ++ g.lo1.extractLsb' 13 2)))
-  | 3 => (p.bgs.extractLsb' 7 48).setWidth 64
+def shortWord (p : Payload) (g : Groups) : Fin 4 → BitVec 64 :=
+  let v := Compact2942.CounterGroups.wire.symm g
+  let a := splitAt 77 23 v
+  let b := splitAt 57 20 a.1
+  let d := splitAt 48 9 b.1
+  fun i => match i with
+  | 0 => a.2 ++ p.w02
+  | 1 => b.2 ++ p.w13
+  | 2 => d.2 ++ p.bgs
+  | 3 => d.1.setWidth 64
 
 private theorem appendNat {a b : Nat} (x : BitVec a) (y : BitVec b) :
     (x ++ y).toNat = x.toNat * 2^b + y.toNat := by
@@ -81,20 +86,14 @@ private theorem appendNat {a b : Nat} (x : BitVec a) (y : BitVec b) :
 
 set_option exponentiation.threshold 30000 in
 set_option maxRecDepth 8192 in
-/-- The trailing six bytes fit an aligned word in the machine. -/
 theorem short_words (p : Payload) (g : Groups) :
     writeShort p g =
       (shortWord p g 3).extractLsb' 0 48 ++
       (shortWord p g 2 ++ (shortWord p g 1 ++ (shortWord p g 0 ++ p.nodes))) := by
-  unfold writeShort shortWord splitAt
+  unfold writeShort shortWord
   dsimp only
-  conv_lhs => rw [show g.lo1 = g.lo1.extractLsb' 13 2 ++ g.lo1.extractLsb' 0 13 from
-    (BitVec.extractLsb'_append_extractLsb' (x := g.lo1) (w := 2) (len := 13)).symm,
-    show p.bgs = p.bgs.extractLsb' 7 48 ++ p.bgs.extractLsb' 0 7 from
-    (BitVec.extractLsb'_append_extractLsb' (x := p.bgs) (w := 48) (len := 7)).symm]
   apply BitVec.eq_of_toNat_eq
-  simp (discharger := decide) only [BitVec.extractLsb'_setWidth_of_le, BitVec.extractLsb'_eq_self,
-    appendNat, pow_add]
+  simp (discharger := decide) only [BitVec.extractLsb'_setWidth_of_le, BitVec.extractLsb'_eq_self, appendNat]
   ring
 
 end ShrincsGolfCandidate.V3.CounterWire

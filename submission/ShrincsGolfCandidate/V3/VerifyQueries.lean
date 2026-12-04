@@ -15,13 +15,13 @@ private abbrev image := Images.verifyImage
 The two halt calls instead require the service register to have been set to 1.
 The predecessor entries carry each value through the intervening instruction. -/
 private def requirement (pc : Word) : Option (Reg × Word) :=
-  if pc == 0x112c || pc == 0x1130 || pc == 0x1568 || pc == 0x156c ||
-      pc == 0x15f4 || pc == 0x15f8 || pc == 0x16e4 || pc == 0x16e8 ||
-      pc == 0x1804 || pc == 0x1808 || pc == 0x18cc || pc == 0x18d0 ||
-      pc == 0x197c || pc == 0x1980 || pc == 0x1c10 || pc == 0x1c14 ||
-      pc == 0x1d4c || pc == 0x1d50 || pc == 0x1ef0 || pc == 0x1ef4 then some (.x11, 64)
-  else if pc == 0x1e3c || pc == 0x1e40 then some (.x11, 384)
-  else if pc == 0x1f58 || pc == 0x1f5c || pc == 0x1f64 || pc == 0x1f68 then some (.x5, 1)
+  if pc == 0x10b8 || pc == 0x10bc || pc == 0x1438 || pc == 0x143c ||
+      pc == 0x14ac || pc == 0x14b0 || pc == 0x1584 || pc == 0x1588 ||
+      pc == 0x1664 || pc == 0x1668 || pc == 0x1714 || pc == 0x1718 ||
+      pc == 0x17bc || pc == 0x17c0 || pc == 0x1920 || pc == 0x1924 ||
+      pc == 0x1a3c || pc == 0x1a40 || pc == 0x1bb8 || pc == 0x1bbc then some (.x11, 64)
+  else if pc == 0x1b0c || pc == 0x1b10 then some (.x11, 384)
+  else if pc == 0x1c10 || pc == 0x1c14 || pc == 0x1c1c || pc == 0x1c20 then some (.x5, 1)
   else none
 
 private def Holds (s : MachineState) : Option (Reg × Word) → Prop

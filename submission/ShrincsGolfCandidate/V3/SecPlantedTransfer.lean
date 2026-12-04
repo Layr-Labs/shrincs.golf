@@ -158,9 +158,9 @@ theorem signedHash_row (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
 theorem signedHash_stop (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
     (coherent : SecAdvance.Coherent s) (m : Message) (r : SecAdvance.Row)
     (entry : s.signed m = some r) :
-    findFtsCtrF (signedHash base sk s) (saltNode r.1) m = SecAdvance.stop r := by
+    findFtsCtrF (signedHash base sk s) (loNode r.1) m = SecAdvance.stop r := by
   let recorded (j : Nat) := hmsgAccept (r.2 (Fin.ofNat _ j))
-  let replayed (j : Nat) := hmsgAccept (signedHash base sk s (reqHMsg j (saltNode r.1) m))
+  let replayed (j : Nat) := hmsgAccept (signedHash base sk s (reqHMsg j (loNode r.1) m))
   have replay (j : Nat) (within : j < 2 ^ 25)
       (active : ∀ k, SecAdvance.stop r = some k → j ≤ k) : replayed j = recorded j := by
     let c : SecAdvance.Counter := ⟨j, within⟩
@@ -209,20 +209,20 @@ theorem accepted_prefix_counter (h : Hash) (r : Node) (m : Message) (ctr : Nat)
 
 /-- A fresh accepted wire cannot use an H_MSG request installed by a logged signing
     attempt when the verifier trace establishes canonical fields. -/
-theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2942)
+theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wire : Spec.Short)
     (s : Sig) (rep : encodeSig s = wire)
-    (log : SigningLog Images.expandedSubmission.sizes)
+    (log : SigningLog Images.submission.sizes)
     (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
     (audit : VerificationAudit h sk msg s)
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF h sk e.1).map encodeSig) :
     ¬ ∃ e ∈ log, ∃ ctr,
-      let r := saltNode (h (reqPrfMsg (skPrfOf sk) e.1))
+      let r := loNode (h (reqPrfMsg (skPrfOf sk) e.1))
       PrefixContains h r e.1 ctr ∧
         reqHMsg ctr r e.1 = reqHMsg s.ctrFts.toNat s.rand msg := by
   intro hit
   obtain ⟨e, he, ctr, within, hq⟩ := hit
-  let r := saltNode (h (reqPrfMsg (skPrfOf sk) e.1))
+  let r := loNode (h (reqPrfMsg (skPrfOf sk) e.1))
   have fields := hMsg_input_injective hq
   have hm : e.1 = msg := fields.2.2
   have hr : r = s.rand := fields.2.1
@@ -237,7 +237,7 @@ theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wir
     exact within
   have cr := accepted_prefix_counter h s.rand msg s.ctrFts.toNat hp
     (verification_path h sk msg s accept).1
-  have rand : s.rand = saltNode (h (reqPrfMsg (skPrfOf sk) msg)) := by
+  have rand : s.rand = loNode (h (reqPrfMsg (skPrfOf sk) msg)) := by
     rw [← hm]
     exact hr.symm
   have hs := signing_of_extracted_fields h sk msg s accept audit rand cr
@@ -362,11 +362,11 @@ private theorem replayPrefix_cache (wire : Nat → Query) (passes : BitVec 256 �
 
 attribute [local irreducible] replayPrefix SecAdvance.install SecAdvance.stop in
 theorem replayHMsg_install (s : SecAdvance.State) (m : Message) (r : Row) :
-    replayPrefix (fun i => reqHMsg i (saltNode r.1) m) hmsgAccept
+    replayPrefix (fun i => reqHMsg i (loNode r.1) m) hmsgAccept
         (fun i => r.2 (Fin.ofNat _ i)) (2 ^ 25) 0 s.cache =
       (SecAdvance.stop r, (SecAdvance.install s m r).cache) := by
   classical
-  let wire := fun i => reqHMsg i (saltNode r.1) m
+  let wire := fun i => reqHMsg i (loNode r.1) m
   let answer := fun i => r.2 (Fin.ofNat _ i)
   let out := replayPrefix wire hmsgAccept answer (2 ^ 25) 0 s.cache
   have stop : out.1 = SecAdvance.stop r := by
@@ -531,99 +531,27 @@ theorem wots_digest_collision (h : Hash) (l : Fin 4) (lf : Nat)
     subst c
     exact eq
 
-section
-open Selective2940 (Answer)
-
-private theorem unchanged_cache (c:ResidualCache) (q:Query) (a:Answer) (seen:c q=some a):
-    c.cacheQuery q a=c := by
-  funext t
-  by_cases eq:t=q
-  · subst t;exact (QueryCache.cacheQuery_self ..).trans seen.symm
-  · exact QueryCache.cacheQuery_of_ne _ _ eq
-
-/-- Independent row coordinates can replay arbitrarily many prior positive or negative responses.
-    Only the previously invisible coordinates are sampled by a genuine lazy random oracle. -/
-theorem read_cached {ι:Type} [Fintype ι] [DecidableEq ι] [SampleableType (ι→Answer)]
-    (wire:Nat→Query) (site:Nat→ι) (test:Answer→Bool)
-    (fuel start:Nat) (cache:ResidualCache)
-    (wi:∀ (i j : Nat), start ≤ i → j < start + fuel → i < j → wire i ≠ wire j)
-    (si:∀ (i j : Nat), start ≤ i → j < start + fuel → i < j → site i ≠ site j):
-    𝒮[readPrefix wire test fuel start cache]=
-      𝒮[(fun tape:ι→Answer=>replayPrefix wire test (fun i=>(cache (wire i)).getD (tape (site i)))
-        fuel start cache) <$> ($ᵗ (ι→Answer))] := by
-  induction fuel generalizing start cache with
-  | zero=>
-    simp only [readPrefix,replayPrefix,map_eq_bind_pure_comp,Function.comp_def]
-    apply evalSPMF_ext;intro x
-    rw [probOutput_bind_const,probFailure_eq_zero,tsub_zero,one_mul]
-  | succ n ih=>
-    let wtail:=fun (i j : Nat) (hi : start + 1 ≤ i) (hj : j < start + 1 + n) (ij : i < j) => wi i j (by omega) (by omega) ij
-    let stail:=fun (i j : Nat) (hi : start + 1 ≤ i) (hj : j < start + 1 + n) (ij : i < j) => si i j (by omega) (by omega) ij
-    cases memo:cache (wire start) with
-    | some a=>
-      have untouched:=unchanged_cache _ _ _ memo
-      rw [readPrefix,randomOracle.run_eq,memo,pure_bind]
-      simp only [replayPrefix,memo,Option.getD_some,untouched]
-      by_cases accept:test a=true
-      · simp only [accept,if_true,map_eq_bind_pure_comp,Function.comp_def]
-        apply evalSPMF_ext;intro x
-        rw [probOutput_bind_const,probFailure_eq_zero,tsub_zero,one_mul]
-      · simp only [if_neg accept];exact ih _ _ wtail stail
-    | none=>
-      rw [readPrefix,randomOracle.run_eq,memo]
-      simp only [bind_assoc,pure_bind,map_eq_bind_pure_comp,Function.comp_def]
-      let f:=fun tape:ι→Answer=> (pure (replayPrefix wire test
-        (fun i=>(cache (wire i)).getD (tape (site i))) (n+1) start cache):ProbComp _)
-      have split:=congrArg (fun d=>d >>= fun tape=>𝒮[f tape])
-        (evalSPMF_uniformSample_bind_update (R:=Answer) (site start))
-      have law:𝒮[(do let a←$ᵗ Answer;let tape←$ᵗ (ι→Answer); f (Function.update tape (site start) a))]=
-          𝒮[($ᵗ (ι→Answer)) >>= f]:=by
-        simpa only [evalSPMF_bind,evalSPMF_pure,bind_assoc,pure_bind] using split
-      refine Eq.trans ?_ law
-      apply evalSPMF_bind_congr' _;intro a
-      let after:=cache.cacheQuery (wire start) a
-      have step (t:ι→Answer) : f (Function.update t (site start) a)=
-          pure (if test a then (some start,after) else replayPrefix wire test
-            (fun i=>(after (wire i)).getD (t (site i))) n (start+1) after) := by
-        unfold f
-        rw [replayPrefix]
-        simp only [memo,Option.getD_none,Function.update_self,after]
-        split
-        · rfl
-        · apply congrArg pure;apply replayPrefix_congr
-          intro i lo hi
-          rw [Function.update_of_ne (si start i le_rfl (by omega) (by omega)).symm,
-            QueryCache.cacheQuery_of_ne _ _ (wi start i le_rfl (by omega) (by omega)).symm]
-      simp only [step]
-      by_cases accept:test a=true
-      · simp only [accept,if_true];apply evalSPMF_ext;intro x
-        rw [probOutput_bind_const,probFailure_eq_zero,tsub_zero,one_mul]
-      · simp only [if_neg accept]
-        simpa only [map_eq_bind_pure_comp,Function.comp_def] using ih (start+1) after wtail stail
-
-
-end
-
 /-- After opening the private PRF reply, all unqueried digest counters
     for its message can be represented by one independent signing tape row. -/
 theorem openFreshHMsgPrefix {α : Type} (E : Finset Query) (m : Message) (x : BitVec 256)
     (cache : ResidualCache)
-    (inside : ∀ i < 2 ^ 25, reqHMsg i (saltNode x) m ∈ E)
+    (inside : ∀ i < 2 ^ 25, reqHMsg i (loNode x) m ∈ E)
+    (fresh : ∀ i < 2 ^ 25, cache (reqHMsg i (loNode x) m) = none)
     (run : Option Nat → Hash → ProbComp α) :
-    let wire := fun i => reqHMsg i (saltNode x) m
+    let wire := fun i => reqHMsg i (loNode x) m
     𝒮[($ᵗ Words E) >>= fun words =>
       let h := SecTransfer.extend E cache words
       run (findCtrAux (fun i => hmsgAccept (h (wire i))) (2 ^ 25) 0) h] =
       𝒮[(do
         let tape ← $ᵗ (SecAdvance.Counter → BitVec 256)
-        let out := replayPrefix wire hmsgAccept (fun i => (cache (wire i)).getD (tape (Fin.ofNat _ i))) (2 ^ 25) 0 cache
+        let out := replayPrefix wire hmsgAccept (fun i => tape (Fin.ofNat _ i)) (2 ^ 25) 0 cache
         let words ← $ᵗ Words E
         run out.1 (SecTransfer.extend E out.2 words))] := by
   intro wire
   rw [openPrefix E wire hmsgAccept _ 0 cache (fun i _ hi => inside i (by simpa using hi))]
   have wires (i j : Nat) (_ : 0 ≤ i) (hj : j < 0 + 2 ^ 25) (hij : i < j) : wire i ≠ wire j := by
     intro eq
-    change reqHMsg i (saltNode x) m = reqHMsg j (saltNode x) m at eq
+    change reqHMsg i (loNode x) m = reqHMsg j (loNode x) m at eq
     have h := (hMsg_input_injective eq).1
     rw [Nat.mod_eq_of_lt (by omega : i < 2 ^ 25), Nat.mod_eq_of_lt (by omega : j < 2 ^ 25)] at h
     omega
@@ -634,8 +562,35 @@ theorem openFreshHMsgPrefix {α : Type} (E : Finset Query) (m : Message) (x : Bi
     change i % 2 ^ 25 = j % 2 ^ 25 at h
     rw [Nat.mod_eq_of_lt (by omega : i < 2 ^ 25), Nat.mod_eq_of_lt (by omega : j < 2 ^ 25)] at h
     omega
-  have law := read_cached wire (Fin.ofNat (2 ^ 25)) hmsgAccept (2 ^ 25) 0 cache wires sites
+  have law := readPrefix_replay wire (Fin.ofNat (2 ^ 25)) hmsgAccept (2 ^ 25) 0 cache
+    (fun i _ hi => fresh i (by simpa using hi)) wires sites
   simp only [evalSPMF_bind, law, evalSPMF_map, bind_map_left, Function.comp_def]
 
+theorem openUnadvancedHMsgPrefix {α : Type} (E : Finset Query) (m : Message)
+    (s : SecAdvance.State) (r : Row) (clear : ¬ SecAdvance.advance s m r)
+    (inside : ∀ i < 2 ^ 25, reqHMsg i (loNode r.1) m ∈ E)
+    (run : Option Nat → Hash → ProbComp α) :
+    𝒮[($ᵗ Words E) >>= fun words =>
+      let h := SecTransfer.extend E s.cache words
+      run (findFtsCtrF h (loNode r.1) m) h] =
+      𝒮[(do
+        let tape ← $ᵗ (SecAdvance.Counter → BitVec 256)
+        let row : Row := (r.1, tape)
+        let words ← $ᵗ Words E
+        run (SecAdvance.stop row) (SecTransfer.extend E (SecAdvance.install s m row).cache words))] := by
+  have fresh (i : Nat) (_ : i < 2 ^ 25) : s.cache (reqHMsg i (loNode r.1) m) = none := by
+    cases hs : s.cache (reqHMsg i (loNode r.1) m) with
+    | none => rfl
+    | some x =>
+      exact (clear ⟨_, ⟨i, rfl⟩, by simp only [hs, Option.isSome_some]⟩).elim
+  have law := openFreshHMsgPrefix E m r.1 s.cache inside fresh run
+  dsimp only at law
+  have install (tape : SecAdvance.Counter → BitVec 256) :
+      replayPrefix (fun i => reqHMsg i (loNode r.1) m) hmsgAccept
+        (fun i => tape (Fin.ofNat _ i)) (2 ^ 25) 0 s.cache =
+        (SecAdvance.stop (r.1, tape), (SecAdvance.install s m (r.1, tape)).cache) :=
+    replayHMsg_install s m (r.1, tape)
+  have size : BGS_GM + 1 = 2 ^ 25 := rfl
+  simpa only [install, findFtsCtrF, size] using law
 
 end ShrincsGolfCandidate.V3.SecPlantedTransfer

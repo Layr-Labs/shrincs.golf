@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Wct5.Machine.Helpers
 /-!
 # RV64IM Verification of `ver_tree` (`verifyImage`)
 
-Proves `verTree_spec`: starting at `VR_PC_ver_tree = 0x127c#64` in `verifyImage`,
+Proves `verTree_spec`: starting at `VR_PC_ver_tree = 0x12d8#64` in `verifyImage`,
 `ver_tree` lockstep-simulates `Scheme.verifyTreeM` (recomputing all `L` chain
 endpoints via `read_sig_node` + `run_chain`, hashing the leaf via `wireWctLeaf`
 or `wireWotsLeaf`, and climbing `height` authentication path nodes via `wireH`),
@@ -63,7 +63,7 @@ private theorem verTreeCode_len : verTreeCode.length = 148 := rfl
 set_option maxRecDepth 8000 in
 private theorem verTreeCode_take_eq :
     (verifyImage.code.drop ((VR_PC_ver_tree.toNat - 0x1000) / 4)).take verTreeCode.length = verTreeCode := by
-  change (verifyCode.drop 159).take 148 = verTreeCode
+  change (verifyCode.drop 182).take 148 = verTreeCode
   rfl
 
 theorem codeAt_verTree_verify : CodeAt verifyImage VR_PC_ver_tree verTreeCode :=

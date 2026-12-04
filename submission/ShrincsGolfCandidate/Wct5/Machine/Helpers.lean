@@ -677,12 +677,12 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 /-! ### Shared Subroutine Code Slices and `CodeAt` Witnesses -/
 
 def runChainCode : List (BitVec 32) := (keygenCode.drop 9).take 32
-def writeSigNodeCode : List (BitVec 32) := (keygenCode.drop 41).take 17
-def buildWctCntCode : List (BitVec 32) := (signCode.drop 218).take 37
-def wctUnrankCode : List (BitVec 32) := (signCode.drop 255).take 26
-def decodeWotsCode : List (BitVec 32) := (signCode.drop 281).take 34
-def checkHMsgCode : List (BitVec 32) := (signCode.drop 315).take 29
-def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 465).take 14
+def writeSigNodeCode : List (BitVec 32) := (signCode.drop 367).take 17
+def buildWctCntCode : List (BitVec 32) := (signCode.drop 241).take 37
+def wctUnrankCode : List (BitVec 32) := (signCode.drop 278).take 26
+def decodeWotsCode : List (BitVec 32) := (signCode.drop 304).take 34
+def checkHMsgCode : List (BitVec 32) := (signCode.drop 338).take 29
+def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 488).take 14
 
 theorem codeAt_runChain_keygen : CodeAt keygenImage KG_PC_run_chain runChainCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -691,9 +691,6 @@ theorem codeAt_runChain_sign : CodeAt signImage SG_PC_run_chain runChainCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem codeAt_runChain_verify : CodeAt verifyImage VR_PC_run_chain runChainCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
-
-theorem codeAt_writeSigNode_keygen : CodeAt keygenImage KG_PC_write_sig_node writeSigNodeCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem codeAt_writeSigNode_sign : CodeAt signImage SG_PC_write_sig_node writeSigNodeCode :=
@@ -1459,26 +1456,26 @@ def SigNodeAt (s : MachineState) (idx : Nat) (nd : Node) : Prop :=
   s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * idx + 8)) = nodeLo1 nd ∧
   (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + idx / 8))).getLsbD (idx % 8) = nodeHi nd
 
-theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : ParsedSig)
-    (hbytes : ∀ i < S_BYTES, s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + i)) = sig.extractLsb' (8 * i) 8)
-    (hdec : decodeSig sig = some p) (k : Fin TOTAL_NODES) :
+theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes LEGACY_S_BYTES) (p : ParsedSig)
+    (hbytes : ∀ i < LEGACY_S_BYTES, s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + i)) = sig.extractLsb' (8 * i) 8)
+    (hdec : legacyDecodeSig sig = some p) (k : Fin TOTAL_NODES) :
     SigNodeAt s k.val (p.nodes k) := by
   have hbase_al : (BitVec.ofNat 64 LAYOUT_SIG).toNat % 8 = 0 := by decide
-  have hbytes' : ∀ i < S_BYTES, s.getByte (BitVec.ofNat 64 LAYOUT_SIG + BitVec.ofNat 64 i) =
+  have hbytes' : ∀ i < LEGACY_S_BYTES, s.getByte (BitVec.ofNat 64 LAYOUT_SIG + BitVec.ofNat 64 i) =
       sig.extractLsb' (8 * i) 8 := by
     intro i hi
     have hadd : BitVec.ofNat 64 LAYOUT_SIG + BitVec.ofNat 64 i = BitVec.ofNat 64 (LAYOUT_SIG + i) := by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
     rw [hadd]; exact hbytes i hi
-  unfold decodeSig at hdec
+  unfold legacyDecodeSig at hdec
   injection hdec with hp
   subst hp
   have hk := k.isLt
   have hlo0 : s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * k.val)) =
       sig.extractLsb' (8 * (OFF_NODES + 16 * k.val)) 64 := by
     have hm := getMem_of_getByte s (BitVec.ofNat 64 LAYOUT_SIG) sig hbase_al
-      (by simp [LAYOUT_SIG, S_BYTES]) hbytes' (2 + 2 * k.val)
-      (by simp [TOTAL_NODES, S_BYTES] at *; omega)
+      (by simp [LAYOUT_SIG, LEGACY_S_BYTES]) hbytes' (2 + 2 * k.val)
+      (by simp [TOTAL_NODES, LEGACY_S_BYTES] at *; omega)
     have ha : BitVec.ofNat 64 LAYOUT_SIG + BitVec.ofNat 64 (8 * (2 + 2 * k.val)) =
         BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * k.val) := by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add, LAYOUT_SIG, OFF_NODES]; omega
@@ -1487,8 +1484,8 @@ theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : Pars
   have hlo1 : s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * k.val + 8)) =
       sig.extractLsb' (8 * (OFF_NODES + 16 * k.val) + 64) 64 := by
     have hm := getMem_of_getByte s (BitVec.ofNat 64 LAYOUT_SIG) sig hbase_al
-      (by simp [LAYOUT_SIG, S_BYTES]) hbytes' (2 + 2 * k.val + 1)
-      (by simp [TOTAL_NODES, S_BYTES] at *; omega)
+      (by simp [LAYOUT_SIG, LEGACY_S_BYTES]) hbytes' (2 + 2 * k.val + 1)
+      (by simp [TOTAL_NODES, LEGACY_S_BYTES] at *; omega)
     have ha : BitVec.ofNat 64 LAYOUT_SIG + BitVec.ofNat 64 (8 * (2 + 2 * k.val + 1)) =
         BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * k.val + 8) := by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add, LAYOUT_SIG, OFF_NODES]; omega
@@ -1502,13 +1499,13 @@ theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : Pars
     simp only [nodeLo1, mkNode, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append,
       hi, decide_true, Bool.true_and, show 64 + i < 128 by omega, ↓reduceIte, Nat.add_assoc]
   · rw [nodeHi_mkNode]
-    have hb := hbytes (OFF_HI + k.val / 8) (by simp [OFF_HI, TOTAL_NODES, S_BYTES] at *; omega)
+    have hb := hbytes (OFF_HI + k.val / 8) (by simp [OFF_HI, TOTAL_NODES, LEGACY_S_BYTES] at *; omega)
     rw [show LAYOUT_SIG + (OFF_HI + k.val / 8) = LAYOUT_SIG + OFF_HI + k.val / 8 by omega] at hb
     rw [hb, BitVec.getLsbD_extractLsb']
     have hlt8 : k.val % 8 < 8 := Nat.mod_lt _ (by decide)
     simp [hlt8, show 8 * (OFF_HI + k.val / 8) + k.val % 8 = 8 * OFF_HI + k.val by omega]
 
-theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
+theorem readBuffer_eq_legacyEncodeSig (s : MachineState) (p : ParsedSig)
     (hr0 : s.getMem (BitVec.ofNat 64 LAYOUT_SIG) = p.r.extractLsb' 0 64)
     (hr1 : s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + 8)) = p.r.extractLsb' 64 64)
     (hnodes : ∀ k : Fin TOTAL_NODES, SigNodeAt s k.val (p.nodes k))
@@ -1516,14 +1513,14 @@ theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
     (hht : ∀ (l : Fin D_LAYERS) (b : Nat), b < 3 →
       s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_HT + 3 * l.val + b)) =
         (p.ctrsHt l).extractLsb' (8 * b) 8) :
-    readBuffer s LAYOUT_SIG S_BYTES = encodeSig p := by
+    readBuffer s LAYOUT_SIG LEGACY_S_BYTES = legacyEncodeSig p := by
   have hsig_al : (BitVec.ofNat 64 LAYOUT_SIG).toNat % 8 = 0 := by decide
-  have hgetByte_word : ∀ (wIdx b r : Nat), b < 8 → r < 8 → 8 * wIdx + b < S_BYTES →
+  have hgetByte_word : ∀ (wIdx b r : Nat), b < 8 → r < 8 → 8 * wIdx + b < LEGACY_S_BYTES →
       (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + (8 * wIdx + b)))).getLsbD r =
         (s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + 8 * wIdx))).getLsbD (b * 8 + r) := by
     intro wIdx b r hb hr hlt
     have h1 := getByte_aligned_eq s (BitVec.ofNat 64 LAYOUT_SIG) hsig_al wIdx b hb
-      (by simp [LAYOUT_SIG, S_BYTES] at *; omega)
+      (by simp [LAYOUT_SIG, LEGACY_S_BYTES] at *; omega)
     have ha1 : (BitVec.ofNat 64 LAYOUT_SIG).toNat + (8 * wIdx + b) = LAYOUT_SIG + (8 * wIdx + b) := rfl
     have ha2 : BitVec.ofNat 64 LAYOUT_SIG + BitVec.ofNat 64 (8 * wIdx) =
         BitVec.ofNat 64 (LAYOUT_SIG + 8 * wIdx) := by
@@ -1531,18 +1528,18 @@ theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
     rw [ha1, ha2] at h1
     rw [h1, extractByte_getLsbD]; simp [hr]
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  rw [readBuffer_getLsbD s LAYOUT_SIG S_BYTES i hi]
-  unfold encodeSig
-  rw [getLsbD_bitVecOfFn (8 * S_BYTES) (sigBit p) i hi]
-  unfold sigBit
+  rw [readBuffer_getLsbD s LAYOUT_SIG LEGACY_S_BYTES i hi]
+  unfold legacyEncodeSig
+  rw [getLsbD_bitVecOfFn (8 * LEGACY_S_BYTES) (legacySigBit p) i hi]
+  unfold legacySigBit
   by_cases h1 : i < 128
   · simp only [h1, ↓reduceIte]
     by_cases h64 : i < 64
-    · have hgw := hgetByte_word 0 (i / 8) (i % 8) (by omega) (Nat.mod_lt _ (by decide)) (by simp [S_BYTES]; omega)
+    · have hgw := hgetByte_word 0 (i / 8) (i % 8) (by omega) (Nat.mod_lt _ (by decide)) (by simp [LEGACY_S_BYTES]; omega)
       simp only [Nat.mul_zero, Nat.zero_add, Nat.add_zero] at hgw
       rw [hgw, hr0, BitVec.getLsbD_extractLsb']
       simp [show i / 8 * 8 + i % 8 = i by omega, h64]
-    · have hgw := hgetByte_word 1 (i / 8 - 8) (i % 8) (by omega) (Nat.mod_lt _ (by decide)) (by simp [S_BYTES]; omega)
+    · have hgw := hgetByte_word 1 (i / 8 - 8) (i % 8) (by omega) (Nat.mod_lt _ (by decide)) (by simp [LEGACY_S_BYTES]; omega)
       rw [show 8 * 1 + (i / 8 - 8) = i / 8 by omega, show 8 * 1 = 8 by rfl] at hgw
       rw [hgw, hr1, BitVec.getLsbD_extractLsb']
       simp [show (i / 8 - 8) * 8 + i % 8 < 64 by omega, show 64 + ((i / 8 - 8) * 8 + i % 8) = i by omega]
@@ -1556,13 +1553,13 @@ theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
       obtain ⟨hlo0, hlo1, _⟩ := hnodes ⟨k, hk⟩
       by_cases hb64 : b < 64
       · have hgw := hgetByte_word (2 + 2 * k) (b / 8) (i % 8) (by omega) (Nat.mod_lt _ (by decide))
-          (by simp [OFF_HI, S_BYTES] at *; omega)
+          (by simp [OFF_HI, LEGACY_S_BYTES] at *; omega)
         rw [show 8 * (2 + 2 * k) + b / 8 = i / 8 by omega,
           show LAYOUT_SIG + 8 * (2 + 2 * k) = LAYOUT_SIG + OFF_NODES + 16 * k by simp [OFF_NODES]; omega] at hgw
         rw [hgw, hlo0]
         simp [nodeLo0, nodeLo, show b / 8 * 8 + i % 8 = b by omega, hb64, show b < 128 by omega]
       · have hgw := hgetByte_word (2 + 2 * k + 1) ((b - 64) / 8) (i % 8) (by omega) (Nat.mod_lt _ (by decide))
-          (by simp [OFF_HI, S_BYTES] at *; omega)
+          (by simp [OFF_HI, LEGACY_S_BYTES] at *; omega)
         rw [show 8 * (2 + 2 * k + 1) + (b - 64) / 8 = i / 8 by omega,
           show LAYOUT_SIG + 8 * (2 + 2 * k + 1) = LAYOUT_SIG + OFF_NODES + 16 * k + 8 by simp [OFF_NODES]; omega] at hgw
         rw [hgw, hlo1]
@@ -1589,14 +1586,14 @@ theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
           simp only [hlt28, decide_true, Bool.true_and] at hbit
           rw [← hbit]
           have hgw := hgetByte_word 429 (i / 8 - 3432) (i % 8)
-            (by omega) (Nat.mod_lt _ (by decide)) (by simp [S_BYTES]; omega)
+            (by omega) (Nat.mod_lt _ (by decide)) (by simp [LEGACY_S_BYTES]; omega)
           rw [show 8 * 429 + (i / 8 - 3432) = i / 8 by omega] at hgw
           rw [hgw, show LAYOUT_SIG + 8 * 429 = LAYOUT_SIG + OFF_CTR_FTS_ALIGN by rfl]
           exact congrArg (s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS_ALIGN))).getLsbD
             (by simp only [OFF_CTR_FTS_BIT, OFF_HI, TOTAL_NODES]; omega)
         · rw [if_neg h4]; dsimp only
           have hi_lo : 27504 ≤ i := by simpa [OFF_CTR_HT] using h4
-          have hi_hi : i < 27624 := by simpa [S_BYTES] using hi
+          have hi_hi : i < 27624 := by simpa [LEGACY_S_BYTES] using hi
           set l := (i - 8 * OFF_CTR_HT) / 24
           set b := (i - 8 * OFF_CTR_HT) % 24
           have hl : l < D_LAYERS := by

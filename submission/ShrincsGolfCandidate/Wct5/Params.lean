@@ -4,8 +4,8 @@ import ShrincsGolf
 # WCT5-H42 (`W4A-Sweet-M0`) Parameters and 129-bit Nodes
 
 Compact, Mode-0, high-margin parameter set for `shrincspl-us`:
-- Signature size `S = 3453` bytes (`212` 129-bit nodes + 16 B `R` + 212 high bits + 28-bit packed `ctr_fts` + 15 B `ctr_ht`, zero wasted bits)
-- Verification cycle ceiling `C = 690600 = 200 * S`
+- Signature size `S = 3452` bytes (`212` 129-bit nodes + 16 B `R` + a packed 140-bit counter tuple)
+- Verification cycle ceiling `C = 690400 = 200 * S`
 - Hypertree: `d = 5`, `H = 42`, heights `[9, 9, 8, 8, 8]` bottom-to-top, homogeneous Method-B
   WOTS+C (`L = 20`, `w = 72`, `V = 504` verifier steps, `10` base-72 digits per 64-bit word with `w0, w1 < 72^10`)
 - Few-time signature: WCT-Forest (`k = 5`, `h_c = 9`, `L_c = 5`, `w_c = 32`, `V_c = 35` verifier
@@ -18,8 +18,9 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 3453
-def C_LIMIT : Nat := 690600
+def LEGACY_S_BYTES : Nat := 3453
+def S_BYTES : Nat := 3452
+def C_LIMIT : Nat := 690400
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -56,7 +57,7 @@ def htLeaf (l : Nat) (pos : Nat) : Nat := (pos / 2 ^ htBitOffset l) % 2 ^ htHeig
 def HT_L   : Nat := 20
 def HT_W   : Nat := 72
 def HT_V   : Nat := 504
-def M_WOTS : Nat := 10000000
+def M_WOTS : Nat := 7864320
 
 /-! ### WCT-Forest parameters -/
 
@@ -69,7 +70,7 @@ def WCT_VC : Nat := 35
 def WCT_RB : Nat := 17
 def WCT_M  : Nat := 82076
 def G_V    : Nat := 14
-def M_FTS  : Nat := 55000000
+def M_FTS  : Nat := 46006272
 
 /-! ### Signature layout constants -/
 

@@ -3260,9 +3260,17 @@ theorem localize_forgery_eq_honest {h : Hash} {sk : SecretKey} {v : CircuitVals}
     ctrFts := BitVec.ofNat 28 ctrFts'
     ctrsHt := fun l => BitVec.ofNat 24 (ctrs' l)
   }
-  have hdec' : decodeSig sig' = some p' := by rw [hsigEq', decodeSig_encodeSig]
-  obtain ⟨hrEq, hctrFtsEq⟩ := hmatch p p' hdec hdec'
   obtain ⟨_, hctrFtsLt, hmsg'⟩ := evalWithAnswerFn_searchLoop_some h _ _ M_FTS 0 ctrFts' gd' hf'
+  have hfits : Encodable p' := by
+    constructor
+    · exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) hctrFtsLt
+    · intro l
+      have hs := hS' l
+      dsimp only at hs
+      obtain ⟨_, hct, _⟩ := evalWithAnswerFn_searchLoop_some h _ _ M_WOTS 0 (ctrs' l) (cws' l) hs
+      exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) hct
+  have hdec' : decodeSig sig' = some p' := by rw [hsigEq']; exact decodeSig_encodeSig p' hfits
+  obtain ⟨hrEq, hctrFtsEq⟩ := hmatch p p' hdec hdec'
   have hctrFtsNat : p.ctrFts.toNat = ctrFts' := by
     rw [hctrFtsEq]
     simp only [p', BitVec.toNat_ofNat]

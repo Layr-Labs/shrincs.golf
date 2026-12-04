@@ -20,12 +20,14 @@ open ShrincsGolfCandidate.Wct5.Wire
 open ShrincsGolfCandidate.Wct5.Codebook
 open ShrincsGolfCandidate.Wct5.Scheme
 
+attribute [local irreducible] wctUnrank
+
 /-! ### 1. Hypertree Bit-Layout Arithmetic and Circuit Address Types -/
 
 /-- Number of tree-index bits at hypertree layer `l` (`0..4`). -/
 def htTreeBits : Nat → Nat
-  | 0 => 34
-  | 1 => 25
+  | 0 => 33
+  | 1 => 24
   | 2 => 16
   | 3 => 8
   | _ => 0
@@ -36,7 +38,7 @@ theorem htHeight_pos (l : Nat) : 0 < htHeight l := by
 theorem htHeight_le_nine (l : Nat) : htHeight l ≤ 9 := by
   unfold htHeight; split_ifs <;> omega
 
-theorem htTreeBits_le_34 (l : Nat) : htTreeBits l ≤ 34 := by
+theorem htTreeBits_le_33 (l : Nat) : htTreeBits l ≤ 33 := by
   cases l with
   | zero => decide
   | succ l => cases l with
@@ -48,7 +50,7 @@ theorem htTreeBits_le_34 (l : Nat) : htTreeBits l ≤ 34 := by
         | succ l => simp [htTreeBits]
 
 theorem htBitOffset_add_height_add_treeBits (l : Nat) (hl : l < 5) :
-    htBitOffset l + htHeight l + htTreeBits l = 43 := by
+    htBitOffset l + htHeight l + htTreeBits l = 42 := by
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 ∨ l = 4 := by omega
   rcases hcases with rfl | rfl | rfl | rfl | rfl <;> decide
 
@@ -62,7 +64,7 @@ theorem htTreeBits_eq_add (l : Nat) (hl : l < 4) :
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by omega
   rcases hcases with rfl | rfl | rfl | rfl <;> decide
 
-theorem htTree_lt (l : Nat) (hl : l < 5) {pos : Nat} (hpos : pos < 2 ^ 43) :
+theorem htTree_lt (l : Nat) (hl : l < 5) {pos : Nat} (hpos : pos < 2 ^ 42) :
     htTree l pos < 2 ^ htTreeBits l := by
   unfold htTree
   apply Nat.div_lt_of_lt_mul
@@ -97,7 +99,7 @@ theorem htTree_succ_mul_add_leaf (l : Nat) (hl : l < 4) (pos : Nat) :
     htTree (l + 1) pos * 2 ^ htHeight (l + 1) + htLeaf (l + 1) pos = htTree l pos := by
   rw [htTree_mul_add_leaf_eq_div, ht_remPos_next l hl]
 
-theorem htTree_four_eq_zero {pos : Nat} (hpos : pos < 2 ^ 43) : htTree 4 pos = 0 := by
+theorem htTree_four_eq_zero {pos : Nat} (hpos : pos < 2 ^ 42) : htTree 4 pos = 0 := by
   have h := htTree_lt 4 (by decide) hpos
   simp [htTreeBits] at h
   exact h
@@ -128,17 +130,17 @@ theorem siblingIdx_div_pow_lt {leaf h lvl : Nat} (hlf : leaf < 2 ^ h) (hlvl : lv
 
 /-- Step-0 chain seed addresses (PRF outputs). -/
 inductive Seed where
-  | wct (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (chain : Fin 5)
+  | wct (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (chain : Fin 5)
   | ht (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (leaf : Fin (2 ^ htHeight l.val)) (chain : Fin 20)
   deriving DecidableEq
 
 /-- Internal circuit hash sites (`TAG_CIRCUIT`). -/
 inductive Site where
-  | wctF (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (chain : Fin 5) (step : Fin 11)
-  | wctLeaf (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024)
-  | wctH (j : Fin 5) (pos : Fin (2 ^ 43)) (h : Fin 10) (idx : Fin (2 ^ (9 - h.val)))
-  | forestRoot (pos : Fin (2 ^ 43))
-  | htF (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (leaf : Fin (2 ^ htHeight l.val)) (chain : Fin 20) (step : Fin 63)
+  | wctF (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (chain : Fin 5) (step : Fin 31)
+  | wctLeaf (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512)
+  | wctH (j : Fin 5) (pos : Fin (2 ^ 42)) (h : Fin 9) (idx : Fin (2 ^ (8 - h.val)))
+  | forestRoot (pos : Fin (2 ^ 42))
+  | htF (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (leaf : Fin (2 ^ htHeight l.val)) (chain : Fin 20) (step : Fin 71)
   | htLeaf (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (leaf : Fin (2 ^ htHeight l.val))
   | htH (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (h : Fin (htHeight l.val)) (idx : Fin (2 ^ (htHeight l.val - 1 - h.val)))
   deriving DecidableEq
@@ -157,8 +159,8 @@ structure WotsLeaf where
   leaf : Fin (2 ^ htHeight l.val)
   deriving DecidableEq
 
-/-- The WOTS+C leaf visited at layer `l` along global 43-bit position `pos`. -/
-def wotsLeafOfPos (l : Fin 5) (pos : Fin (2 ^ 43)) : WotsLeaf :=
+/-- The WOTS+C leaf visited at layer `l` along global 41-bit position `pos`. -/
+def wotsLeafOfPos (l : Fin 5) (pos : Fin (2 ^ 42)) : WotsLeaf :=
   { l := l
     tree := ⟨htTree l.val pos.val, htTree_lt l.val l.isLt pos.isLt⟩
     leaf := ⟨htLeaf l.val pos.val, htLeaf_lt l.val pos.val⟩ }
@@ -167,7 +169,7 @@ def wotsLeafOfPos (l : Fin 5) (pos : Fin (2 ^ 43)) : WotsLeaf :=
 def honestMsgSite (w : WotsLeaf) : Site :=
   if h0 : w.l.val = 0 then
     .forestRoot ⟨w.tree.val * 512 + w.leaf.val, by
-      have htr : w.tree.val < 2 ^ 34 := by simpa [h0, htTreeBits] using w.tree.isLt
+      have htr : w.tree.val < 2 ^ 33 := by simpa [h0, htTreeBits] using w.tree.isLt
       have hlf : w.leaf.val < 512 := by simpa [h0, htHeight] using w.leaf.isLt
       omega⟩
   else
@@ -190,7 +192,7 @@ def honestMsgSite (w : WotsLeaf) : Site :=
     .htH prevL childTree ⟨htHeight prevL.val - 1, by have := htHeight_pos prevL.val; omega⟩
       ⟨0, by simp⟩
 
-theorem honestMsgSite_wotsLeafOfPos_zero (pos : Fin (2 ^ 43)) :
+theorem honestMsgSite_wotsLeafOfPos_zero (pos : Fin (2 ^ 42)) :
     honestMsgSite (wotsLeafOfPos ⟨0, by decide⟩ pos) = .forestRoot pos := by
   unfold honestMsgSite wotsLeafOfPos
   simp only [↓reduceDIte]
@@ -198,7 +200,7 @@ theorem honestMsgSite_wotsLeafOfPos_zero (pos : Fin (2 ^ 43)) :
   apply Fin.ext
   exact htTree_zero_mul_add_leaf pos.val
 
-theorem honestMsgSite_wotsLeafOfPos_succ (l : Nat) (hl : l < 4) (pos : Fin (2 ^ 43)) :
+theorem honestMsgSite_wotsLeafOfPos_succ (l : Nat) (hl : l < 4) (pos : Fin (2 ^ 42)) :
     honestMsgSite (wotsLeafOfPos ⟨l + 1, by omega⟩ pos) =
       .htH ⟨l, by omega⟩ ⟨htTree l pos.val, htTree_lt l (by omega) pos.isLt⟩
         ⟨htHeight l - 1, by dsimp only; have := htHeight_pos l; omega⟩ ⟨0, by simp⟩ := by
@@ -209,27 +211,27 @@ theorem honestMsgSite_wotsLeafOfPos_succ (l : Nat) (hl : l < 4) (pos : Fin (2 ^ 
   exact htTree_succ_mul_add_leaf l hl pos.val
 
 /-- Label at step `st` (`0..11`) along a WCT hash chain. -/
-def wctChainLabel (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (chain : Fin 5)
-    (st : Nat) (h : st ≤ 11) : Label :=
+def wctChainLabel (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (chain : Fin 5)
+    (st : Nat) (h : st ≤ 31) : Label :=
   match st with
   | 0 => .inl (.wct j pos child chain)
   | k + 1 => .inr (.wctF j pos child chain ⟨k, by omega⟩)
 
-/-- Label at step `st` (`0..63`) along an HT WOTS+C hash chain. -/
+/-- Label at step `st` (`0..71`) along an HT WOTS+C hash chain. -/
 def htChainLabel (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (leaf : Fin (2 ^ htHeight l.val))
-    (chain : Fin 20) (st : Nat) (h : st ≤ 63) : Label :=
+    (chain : Fin 20) (st : Nat) (h : st ≤ 71) : Label :=
   match st with
   | 0 => .inl (.ht l tree leaf chain)
   | k + 1 => .inr (.htF l tree leaf chain ⟨k, by omega⟩)
 
-/-- Site at level `lvl` (`0..10`) and index `idx` inside a WCT Merkle tree. -/
-def wctTreeLabel (j : Fin 5) (pos : Fin (2 ^ 43)) (lvl idx : Nat)
-    (hl : lvl ≤ 10) (hi : idx < 2 ^ (10 - lvl)) : Site :=
+/-- Site at level `lvl` (`0..9`) and index `idx` inside a WCT Merkle tree. -/
+def wctTreeLabel (j : Fin 5) (pos : Fin (2 ^ 42)) (lvl idx : Nat)
+    (hl : lvl ≤ 9) (hi : idx < 2 ^ (9 - lvl)) : Site :=
   match lvl with
   | 0 => .wctLeaf j pos ⟨idx, by simpa using hi⟩
   | h + 1 =>
     .wctH j pos ⟨h, by omega⟩
-      ⟨idx, by rwa [show 9 - h = 10 - (h + 1) by omega]⟩
+      ⟨idx, by rwa [show 8 - h = 9 - (h + 1) by omega]⟩
 
 /-- Site at level `lvl` (`0..htHeight l`) and index `idx` inside an HT Merkle tree. -/
 def htTreeLabel (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (lvl idx : Nat)
@@ -264,18 +266,18 @@ def parents (s : Site) : List Label :=
   | .wctF j pos child chain step =>
     [wctChainLabel j pos child chain step.val (by omega)]
   | .wctLeaf j pos child =>
-    (List.finRange 5).map fun c => wctChainLabel j pos child c 11 le_rfl
+    (List.finRange 5).map fun c => wctChainLabel j pos child c 31 le_rfl
   | .wctH j pos h idx =>
     [.inr (wctTreeLabel j pos h.val (2 * idx.val) (by omega)
         (Nat.lt_of_succ_lt (two_mul_add_one_lt_pow idx.isLt (by omega)))),
      .inr (wctTreeLabel j pos h.val (2 * idx.val + 1) (by omega)
         (two_mul_add_one_lt_pow idx.isLt (by omega)))]
   | .forestRoot pos =>
-    (List.finRange 5).map fun j => .inr (.wctH j pos ⟨9, by decide⟩ ⟨0, by decide⟩)
+    (List.finRange 5).map fun j => .inr (.wctH j pos ⟨8, by decide⟩ ⟨0, by decide⟩)
   | .htF l tree leaf chain step =>
     [htChainLabel l tree leaf chain step.val (by omega)]
   | .htLeaf l tree leaf =>
-    (List.finRange 20).map fun c => htChainLabel l tree leaf c 63 le_rfl
+    (List.finRange 20).map fun c => htChainLabel l tree leaf c 71 le_rfl
   | .htH l tree h idx =>
     [.inr (htTreeLabel l tree h.val (2 * idx.val) (by omega)
         (Nat.lt_of_succ_lt (two_mul_add_one_lt_pow idx.isLt (by omega)))),
@@ -304,12 +306,12 @@ theorem parents_length_le_20 (s : Site) : (parents s).length ≤ 20 := by
 def labelDepth : Label → Nat
   | .inl _ => 0
   | .inr (.wctF _ _ _ _ step) => step.val + 1
-  | .inr (.wctLeaf _ _ _) => 12
-  | .inr (.wctH _ _ h _) => 13 + h.val
-  | .inr (.forestRoot _) => 24
+  | .inr (.wctLeaf _ _ _) => 32
+  | .inr (.wctH _ _ h _) => 33 + h.val
+  | .inr (.forestRoot _) => 42
   | .inr (.htF _ _ _ _ step) => step.val + 1
-  | .inr (.htLeaf _ _ _) => 64
-  | .inr (.htH _ _ h _) => 65 + h.val
+  | .inr (.htLeaf _ _ _) => 72
+  | .inr (.htH _ _ h _) => 73 + h.val
 
 theorem labelDepth_wctChainLabel (j pos child chain st h) :
     labelDepth (wctChainLabel j pos child chain st h) = st := by
@@ -320,13 +322,13 @@ theorem labelDepth_htChainLabel (l tree leaf chain st h) :
   cases st <;> rfl
 
 theorem labelDepth_wctTreeLabel (j pos lvl idx hl hi) :
-    labelDepth (.inr (wctTreeLabel j pos lvl idx hl hi)) = 12 + lvl := by
+    labelDepth (.inr (wctTreeLabel j pos lvl idx hl hi)) = 32 + lvl := by
   cases lvl with
   | zero => rfl
   | succ k => simp [wctTreeLabel, labelDepth]; omega
 
 theorem labelDepth_htTreeLabel (l tree lvl idx hl hi) :
-    labelDepth (.inr (htTreeLabel l tree lvl idx hl hi)) = 64 + lvl := by
+    labelDepth (.inr (htTreeLabel l tree lvl idx hl hi)) = 72 + lvl := by
   cases lvl with
   | zero => rfl
   | succ k => simp [htTreeLabel, labelDepth]; omega
@@ -403,7 +405,7 @@ def frameFromFields (q : Query) (kind layer tree idx1 idx2 step hiMask : Nat) :
         if htr : tree < 2 ^ htTreeBits layer then
           if hlf : idx1 < 2 ^ htHeight layer then
             if hch : idx2 < 20 then
-              if hst : step < 63 then
+              if hst : step < 71 then
                 some (.htF ⟨layer, hl⟩ ⟨tree, htr⟩ ⟨idx1, hlf⟩ ⟨idx2, hch⟩ ⟨step, hst⟩,
                       extractNodes q hiMask 1)
               else none
@@ -432,10 +434,10 @@ def frameFromFields (q : Query) (kind layer tree idx1 idx2 step hiMask : Nat) :
       else none
     else if kind = KIND_F_WCT then
       if hj : layer < 5 then
-        if hpos : tree < 2 ^ 43 then
-          if hch : idx1 < 1024 then
+        if hpos : tree < 2 ^ 42 then
+          if hch : idx1 < 512 then
             if hci : idx2 < 5 then
-              if hst : step < 11 then
+              if hst : step < 31 then
                 some (.wctF ⟨layer, hj⟩ ⟨tree, hpos⟩ ⟨idx1, hch⟩ ⟨idx2, hci⟩ ⟨step, hst⟩,
                       extractNodes q hiMask 1)
               else none
@@ -445,17 +447,17 @@ def frameFromFields (q : Query) (kind layer tree idx1 idx2 step hiMask : Nat) :
       else none
     else if kind = KIND_WCT_LEAF then
       if hj : layer < 5 then
-        if hpos : tree < 2 ^ 43 then
-          if hch : idx1 < 1024 then
+        if hpos : tree < 2 ^ 42 then
+          if hch : idx1 < 512 then
             some (.wctLeaf ⟨layer, hj⟩ ⟨tree, hpos⟩ ⟨idx1, hch⟩, extractNodes q hiMask 5)
           else none
         else none
       else none
     else if kind = KIND_H_WCT then
       if hj : layer < 5 then
-        if hpos : tree < 2 ^ 43 then
-          if hh : 1 ≤ idx2 ∧ idx2 ≤ 10 then
-            if hidx : idx1 < 2 ^ (9 - (idx2 - 1)) then
+        if hpos : tree < 2 ^ 42 then
+          if hh : 1 ≤ idx2 ∧ idx2 ≤ 9 then
+            if hidx : idx1 < 2 ^ (8 - (idx2 - 1)) then
               some (.wctH ⟨layer, hj⟩ ⟨tree, hpos⟩ ⟨idx2 - 1, by omega⟩ ⟨idx1, hidx⟩,
                     extractNodes q hiMask 2)
             else none
@@ -463,7 +465,7 @@ def frameFromFields (q : Query) (kind layer tree idx1 idx2 step hiMask : Nat) :
         else none
       else none
     else if kind = KIND_FOREST_ROOT then
-      if hpos : tree < 2 ^ 43 then
+      if hpos : tree < 2 ^ 42 then
         some (.forestRoot ⟨tree, hpos⟩, extractNodes q hiMask 5)
       else none
     else none
@@ -477,7 +479,7 @@ def frame (q : Query) : Option (Site × List Node) :=
   let w0 := (unpackWord q.2 0).toNat
   let tree := (unpackWord q.2 1).toNat
   frameFromFields q ((w0 / 2 ^ 8) % 16) ((w0 / 2 ^ 12) % 16) tree
-    ((w0 / 2 ^ 16) % 4096) ((w0 / 2 ^ 28) % 256) ((w0 / 2 ^ 36) % 64) ((w0 / 2 ^ 42) % 2 ^ 20)
+    ((w0 / 2 ^ 16) % 4096) ((w0 / 2 ^ 28) % 128) ((w0 / 2 ^ 35) % 128) ((w0 / 2 ^ 42) % 2 ^ 20)
 
 theorem siteQuery_of_frame {q : Query} {s : Site} {xs : List Node}
     (hf : frame q = some (s, xs)) :
@@ -507,23 +509,23 @@ private theorem wireCircuit_word1 (b : Nat) (hb : 1 ≤ b) (k l t i j s : Nat) (
 
 private theorem packHdr0_fields_extract (t k l i j s h : Nat)
     (ht : t < 256) (hk : k < 16) (hl : l < 16) (hi : i < 4096)
-    (hj : j < 256) (hs : s < 64) (hh : h < 2 ^ 20) :
+    (hj : j < 128) (hs : s < 128) (hh : h < 2 ^ 20) :
     let w := (packHdr0 t k l i j s h).toNat
     (w / 2 ^ 8) % 16 = k ∧
     (w / 2 ^ 12) % 16 = l ∧
     (w / 2 ^ 16) % 4096 = i ∧
-    (w / 2 ^ 28) % 256 = j ∧
-    (w / 2 ^ 36) % 64 = s ∧
+    (w / 2 ^ 28) % 128 = j ∧
+    (w / 2 ^ 35) % 128 = s ∧
     (w / 2 ^ 42) % 2 ^ 20 = h := by
   dsimp only
   have hw : (packHdr0 t k l i j s h).toNat =
-      t + k * 2 ^ 8 + l * 2 ^ 12 + i * 2 ^ 16 + j * 2 ^ 28 + s * 2 ^ 36 + h * 2 ^ 42 := by
+      t + k * 2 ^ 8 + l * 2 ^ 12 + i * 2 ^ 16 + j * 2 ^ 28 + s * 2 ^ 35 + h * 2 ^ 42 := by
     simp only [packHdr0, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt ht, Nat.mod_eq_of_lt hk, Nat.mod_eq_of_lt hl,
       Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj, Nat.mod_eq_of_lt hs, Nat.mod_eq_of_lt hh]
-    have hlt : t + k * 2 ^ 8 + l * 2 ^ 12 + i * 2 ^ 16 + j * 2 ^ 28 + s * 2 ^ 36 + h * 2 ^ 42 < 2 ^ 64 := by
-      have hle : t + k * 2 ^ 8 + l * 2 ^ 12 + i * 2 ^ 16 + j * 2 ^ 28 + s * 2 ^ 36 + h * 2 ^ 42 ≤
-          255 + 15 * 2 ^ 8 + 15 * 2 ^ 12 + 4095 * 2 ^ 16 + 255 * 2 ^ 28 + 63 * 2 ^ 36 + (2 ^ 20 - 1) * 2 ^ 42 := by
+    have hlt : t + k * 2 ^ 8 + l * 2 ^ 12 + i * 2 ^ 16 + j * 2 ^ 28 + s * 2 ^ 35 + h * 2 ^ 42 < 2 ^ 64 := by
+      have hle : t + k * 2 ^ 8 + l * 2 ^ 12 + i * 2 ^ 16 + j * 2 ^ 28 + s * 2 ^ 35 + h * 2 ^ 42 ≤
+          255 + 15 * 2 ^ 8 + 15 * 2 ^ 12 + 4095 * 2 ^ 16 + 127 * 2 ^ 28 + 127 * 2 ^ 35 + (2 ^ 20 - 1) * 2 ^ 42 := by
         gcongr <;> omega
       exact lt_of_le_of_lt hle (by norm_num)
     exact Nat.mod_eq_of_lt hlt
@@ -637,7 +639,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
       rw [hsq, wireCircuit_word1, BitVec.toNat_ofNat]
       exact Nat.mod_eq_of_lt (lt_trans pos.isLt (by norm_num))
     have hidx4096 : idx.val < 4096 :=
-      lt_of_lt_of_le idx.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 9 - h.val ≤ 9)) (by decide))
+      lt_of_lt_of_le idx.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 8 - h.val ≤ 8)) (by decide))
     have hf := packHdr0_fields_extract TAG_CIRCUIT KIND_H_WCT j.val idx.val (h.val + 1) 0 (hiMaskOf [x0, x1])
       (by decide) (by decide) (by omega) hidx4096 (by omega) (by decide) (hiMaskOf_lt_20 (ns := [x0, x1]) (by simp))
     have hns : extractNodes q (hiMaskOf [x0, x1]) 2 = [x0, x1] := by
@@ -646,7 +648,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
     dsimp only at hf ⊢
     rw [hw0, hw1, hf.1, hf.2.1, hf.2.2.1, hf.2.2.2.1, hf.2.2.2.2.1, hf.2.2.2.2.2]
     unfold frameFromFields
-    have hhRange : 1 ≤ h.val + 1 ∧ h.val + 1 ≤ 10 := by omega
+    have hhRange : 1 ≤ h.val + 1 ∧ h.val + 1 ≤ 9 := by omega
     simp only [hns, KIND_H_WCT, KIND_F_HT, KIND_WOTS_LEAF, KIND_H_HT, KIND_F_WCT, KIND_WCT_LEAF,
       show ¬ (5 = 0) by decide, show ¬ (5 = 1) by decide, show ¬ (5 = 2) by decide,
       show ¬ (5 = 3) by decide, show ¬ (5 = 4) by decide,
@@ -687,7 +689,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
         packHdr0 TAG_CIRCUIT KIND_F_HT l.val leaf.val chain.val step.val (hiMaskOf [x]) := by
       rw [hsq]; exact wireCircuit_word0 1 (by decide) _ _ _ _ _ _ _
     have htr64 : tree.val < 2 ^ 64 :=
-      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
+      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_33 l.val) (by decide)))
     have hw1 : (unpackWord q.2 1).toNat = tree.val := by
       rw [hsq, wireCircuit_word1, BitVec.toNat_ofNat]
       exact Nat.mod_eq_of_lt htr64
@@ -712,7 +714,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
         packHdr0 TAG_CIRCUIT KIND_WOTS_LEAF l.val leaf.val 0 0 (hiMaskOf xs) := by
       rw [hsq]; exact wireCircuit_word0 6 (by decide) _ _ _ _ _ _ _
     have htr64 : tree.val < 2 ^ 64 :=
-      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
+      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_33 l.val) (by decide)))
     have hw1 : (unpackWord q.2 1).toNat = tree.val := by
       rw [hsq, wireCircuit_word1, BitVec.toNat_ofNat]
       exact Nat.mod_eq_of_lt htr64
@@ -740,7 +742,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
         packHdr0 TAG_CIRCUIT KIND_H_HT l.val idx.val (h.val + 1) 0 (hiMaskOf [x0, x1]) := by
       rw [hsq]; exact wireCircuit_word0 1 (by decide) _ _ _ _ _ _ _
     have htr64 : tree.val < 2 ^ 64 :=
-      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
+      lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_33 l.val) (by decide)))
     have hw1 : (unpackWord q.2 1).toNat = tree.val := by
       rw [hsq, wireCircuit_word1, BitVec.toNat_ofNat]
       exact Nat.mod_eq_of_lt htr64
@@ -749,9 +751,9 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
       have h2 := htHeight_le_nine l.val
       have h3 : htHeight l.val - 1 - h.val ≤ 9 := by omega
       exact lt_of_lt_of_le h1 (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) h3) (by decide))
-    have hh256 : h.val + 1 < 256 := by have := h.isLt; have := htHeight_le_nine l.val; omega
+    have hh128 : h.val + 1 < 128 := by have := h.isLt; have := htHeight_le_nine l.val; omega
     have hf := packHdr0_fields_extract TAG_CIRCUIT KIND_H_HT l.val idx.val (h.val + 1) 0 (hiMaskOf [x0, x1])
-      (by decide) (by decide) (by omega) hidx4096 hh256 (by decide) (hiMaskOf_lt_20 (ns := [x0, x1]) (by simp))
+      (by decide) (by decide) (by omega) hidx4096 hh128 (by decide) (hiMaskOf_lt_20 (ns := [x0, x1]) (by simp))
     have hns : extractNodes q (hiMaskOf [x0, x1]) 2 = [x0, x1] := by
       rw [hsq]; exact extractNodes_wireCircuit 1 (by decide) _ _ _ _ _ _ [x0, x1] (by simp)
     unfold frame
@@ -834,8 +836,8 @@ def prfFrameFromFields (skSeed : BitVec 128) (q : Query) (kind layer tree leaf p
     Option (Seed × Option Seed) :=
   if kind = 1 then
     if hj : layer < 5 then
-      if hpos : tree < 2 ^ 43 then
-        if hch : leaf < 1024 then
+      if hpos : tree < 2 ^ 42 then
+        if hch : leaf < 512 then
           if hp : pair < 3 then
             if q = wirePrf true layer tree leaf pair skSeed then
               let s0 : Seed := .wct ⟨layer, hj⟩ ⟨tree, hpos⟩ ⟨leaf, hch⟩ ⟨2 * pair, by omega⟩
@@ -870,7 +872,7 @@ def prfFrame (skSeed : BitVec 128) (q : Query) : Option (Seed × Option Seed) :=
   let w0 := (unpackWord q.2 0).toNat
   let tree := (unpackWord q.2 1).toNat
   prfFrameFromFields skSeed q ((w0 / 2 ^ 8) % 16) ((w0 / 2 ^ 12) % 16) tree
-    ((w0 / 2 ^ 16) % 4096) ((w0 / 2 ^ 28) % 256)
+    ((w0 / 2 ^ 16) % 4096) ((w0 / 2 ^ 28) % 128)
 
 private theorem wirePrf_word0 (isWct : Bool) (l tr lf p : Nat) (skSeed : BitVec 128) :
     unpackWord (wirePrf isWct l tr lf p skSeed).2 0 =
@@ -882,7 +884,7 @@ private theorem wirePrf_word1 (isWct : Bool) (l tr lf p : Nat) (skSeed : BitVec 
   rw [wirePrf, query_word 1 (by decide) _ (by decide)]; rfl
 
 theorem prfFrame_wirePrf_wct (skSeed : BitVec 128)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (pair : Fin 3) :
+    (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (pair : Fin 3) :
     prfFrame skSeed (wirePrf true j.val pos.val child.val pair.val skSeed) =
       some (.wct j pos child ⟨2 * pair.val, by omega⟩,
             if h1 : 2 * pair.val + 1 < 5 then some (.wct j pos child ⟨2 * pair.val + 1, h1⟩) else none) := by
@@ -912,7 +914,7 @@ theorem prfFrame_wirePrf_ht (skSeed : BitVec 128)
       packHdr0 TAG_PRF 0 l.val leaf.val pair.val 0 0 := by
     rw [← hq_def]; exact wirePrf_word0 false _ _ _ _ _
   have htr64 : tree.val < 2 ^ 64 :=
-    lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
+    lt_of_lt_of_le tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_33 l.val) (by decide)))
   have hw1 : (unpackWord q.2 1).toNat = tree.val := by
     rw [← hq_def, wirePrf_word1, BitVec.toNat_ofNat]
     exact Nat.mod_eq_of_lt htr64
@@ -938,14 +940,14 @@ theorem wirePrf_of_prfFrame {skSeed : BitVec 128} {q : Query} {s0 : Seed} {os1 :
   set kind := (w0 / 2 ^ 8) % 16
   set layer := (w0 / 2 ^ 12) % 16
   set leaf := (w0 / 2 ^ 16) % 4096
-  set pair := (w0 / 2 ^ 28) % 256
+  set pair := (w0 / 2 ^ 28) % 128
   by_cases hk1 : kind = 1
   · rw [if_pos hk1] at hf
     by_cases hj : layer < 5
     · rw [dif_pos hj] at hf
-      by_cases hpos : tree < 2 ^ 43
+      by_cases hpos : tree < 2 ^ 42
       · rw [dif_pos hpos] at hf
-        by_cases hch : leaf < 1024
+        by_cases hch : leaf < 512
         · rw [dif_pos hch] at hf
           by_cases hp : pair < 3
           · rw [dif_pos hp] at hf
@@ -1074,7 +1076,7 @@ theorem circuitOverlay_of_frame_canonical {base : Hash} {skSeed : BitVec 128} {v
   unfold circuitOverlay; rw [hprf, hfr]; dsimp only; rw [if_pos rfl]
 
 theorem circuitOverlay_prf_wct_lo (base : Hash) (skSeed : BitVec 128) (v : CircuitVals)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (pair : Fin 3) :
+    (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (pair : Fin 3) :
     (circuitOverlay base skSeed v (wirePrf true j.val pos.val child.val pair.val skSeed)).extractLsb' 0 128 =
       v.sv (.wct j pos child ⟨2 * pair.val, by omega⟩) := by
   have hpf := prfFrame_wirePrf_wct skSeed j pos child pair
@@ -1085,7 +1087,7 @@ theorem circuitOverlay_prf_wct_lo (base : Hash) (skSeed : BitVec 128) (v : Circu
     rw [circuitOverlay_of_prfFrame_none hpf, extractLo_combinePrfAns]
 
 theorem circuitOverlay_prf_wct_hi (base : Hash) (skSeed : BitVec 128) (v : CircuitVals)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (pair : Fin 3)
+    (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (pair : Fin 3)
     (h1 : 2 * pair.val + 1 < 5) :
     (circuitOverlay base skSeed v (wirePrf true j.val pos.val child.val pair.val skSeed)).extractLsb' 128 128 =
       v.sv (.wct j pos child ⟨2 * pair.val + 1, h1⟩) := by
@@ -1129,10 +1131,10 @@ theorem circuitOverlay_other_tag (base : Hash) (skSeed : BitVec 128) (v : Circui
 /-- Predicate asserting that oracle `h` agrees with planted circuit values `(skSeed, v)`
     on all canonical PRF and circuit queries. -/
 structure AgreesOnCircuit (h : Hash) (skSeed : BitVec 128) (v : CircuitVals) : Prop where
-  prfWctLo : ∀ (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (pair : Fin 3),
+  prfWctLo : ∀ (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (pair : Fin 3),
     (h (wirePrf true j.val pos.val child.val pair.val skSeed)).extractLsb' 0 128 =
       v.sv (.wct j pos child ⟨2 * pair.val, by omega⟩)
-  prfWctHi : ∀ (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (pair : Fin 3) (h1 : 2 * pair.val + 1 < 5),
+  prfWctHi : ∀ (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (pair : Fin 3) (h1 : 2 * pair.val + 1 < 5),
     (h (wirePrf true j.val pos.val child.val pair.val skSeed)).extractLsb' 128 128 =
       v.sv (.wct j pos child ⟨2 * pair.val + 1, h1⟩)
   prfHtLo : ∀ (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (leaf : Fin (2 ^ htHeight l.val)) (pair : Fin 10),
@@ -1192,20 +1194,20 @@ private theorem map_finRange_congr {α : Type} {m n : Nat} (hmn : m = n)
   intro i _; exact hfg i.val i.isLt
 
 /-- Canonical 5 saved WCT chain nodes for a step function `vf`. -/
-def wctSavedChainsOfFn (v : CircuitVals) (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024)
+def wctSavedChainsOfFn (v : CircuitVals) (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512)
     (vf : Nat → Nat) : List Node :=
   (List.finRange 5).map fun ci =>
-    labelNode v (wctChainLabel j pos child ci (11 - vf ci.val) (Nat.sub_le _ _))
+    labelNode v (wctChainLabel j pos child ci (31 - vf ci.val) (Nat.sub_le _ _))
 
 /-- Canonical 5 saved WCT chain nodes for codeword rank `rank`. -/
-def wctSavedChains (v : CircuitVals) (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024)
-    (rank : Fin 8192) : List Node :=
+def wctSavedChains (v : CircuitVals) (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512)
+    (rank : Fin WCT_M) : List Node :=
   (List.finRange 5).map fun ci =>
-    labelNode v (wctChainLabel j pos child ci (11 - (wctUnrank rank ci).val) (Nat.sub_le _ _))
+    labelNode v (wctChainLabel j pos child ci (31 - (wctUnrank rank ci).val) (Nat.sub_le _ _))
 
-/-- Canonical WCT authentication path of length `height` (`≤ 10`) for leaf `child`. -/
-def wctAuthPath (v : CircuitVals) (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024)
-    (height : Nat) (hh : height ≤ 10) : List Node :=
+/-- Canonical WCT authentication path of length `height` (`≤ 9`) for leaf `child`. -/
+def wctAuthPath (v : CircuitVals) (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512)
+    (height : Nat) (hh : height ≤ 9) : List Node :=
   (List.finRange height).map fun lvl =>
     v.nv (wctTreeLabel j pos lvl.val (siblingIdx (child.val / 2 ^ lvl.val))
       (by omega) (siblingIdx_div_pow_lt child.isLt (by omega)))
@@ -1214,13 +1216,13 @@ def wctAuthPath (v : CircuitVals) (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 
 def htSavedChainsOfFn (v : CircuitVals) (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val))
     (leaf : Fin (2 ^ htHeight l.val)) (vf : Nat → Nat) : List Node :=
   (List.finRange 20).map fun ci =>
-    labelNode v (htChainLabel l tree leaf ci (63 - vf ci.val) (Nat.sub_le _ _))
+    labelNode v (htChainLabel l tree leaf ci (71 - vf ci.val) (Nat.sub_le _ _))
 
 /-- Canonical 20 saved HT WOTS+C chain nodes for codeword `vHt`. -/
 def htSavedChains (v : CircuitVals) (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val))
     (leaf : Fin (2 ^ htHeight l.val)) (vHt : WotsDigits) : List Node :=
   (List.finRange 20).map fun ci =>
-    labelNode v (htChainLabel l tree leaf ci (63 - (vHt ci).val) (Nat.sub_le _ _))
+    labelNode v (htChainLabel l tree leaf ci (71 - (vHt ci).val) (Nat.sub_le _ _))
 
 /-- Canonical HT authentication path of length `height` (`≤ htHeight l`) for leaf `leaf`. -/
 def htAuthPath (v : CircuitVals) (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val))
@@ -1230,17 +1232,17 @@ def htAuthPath (v : CircuitVals) (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val))
       (by omega) (siblingIdx_div_pow_lt leaf.isLt (by omega)))
 
 /-- Canonical 5 WCT tree roots feeding into `forestRoot pos`. -/
-def canonicalWctRoots (v : CircuitVals) (pos : Fin (2 ^ 43)) : List Node :=
-  (List.finRange 5).map fun j => v.nv (.wctH j pos ⟨9, by decide⟩ ⟨0, by decide⟩)
+def canonicalWctRoots (v : CircuitVals) (pos : Fin (2 ^ 42)) : List Node :=
+  (List.finRange 5).map fun j => v.nv (.wctH j pos ⟨8, by decide⟩ ⟨0, by decide⟩)
 
-/-- Canonical 16 signature nodes (5 chain + 10 auth) for WCT tree `j`. -/
-def canonicalWctTreeNodes (v : CircuitVals) (j : Fin 5) (pos : Fin (2 ^ 43))
-    (coord : Fin 1024 × Fin 8192) : List Node :=
-  wctSavedChains v j pos coord.1 coord.2 ++ wctAuthPath v j pos coord.1 10 le_rfl
+/-- Canonical 14 signature nodes (5 chain + 9 auth) for WCT tree `j`. -/
+def canonicalWctTreeNodes (v : CircuitVals) (j : Fin 5) (pos : Fin (2 ^ 42))
+    (coord : Fin 512 × Fin WCT_M) : List Node :=
+  wctSavedChains v j pos coord.1 coord.2 ++ wctAuthPath v j pos coord.1 9 le_rfl
 
 /-- Canonical 80 WCT signature nodes across all 5 trees. -/
-def canonicalWctNodes (v : CircuitVals) (pos : Fin (2 ^ 43))
-    (coords : Fin 5 → Fin 1024 × Fin 8192) : List Node :=
+def canonicalWctNodes (v : CircuitVals) (pos : Fin (2 ^ 42))
+    (coords : Fin 5 → Fin 512 × Fin WCT_M) : List Node :=
   (List.finRange 5).flatMap fun j => canonicalWctTreeNodes v j pos (coords j)
 
 /-- Canonical HT signature nodes (20 chain + `htHeight l` auth) for layer `l`. -/
@@ -1250,7 +1252,7 @@ def canonicalHtLayerNodes (v : CircuitVals) (l : Fin 5) (tree : Fin (2 ^ htTreeB
 
 /-- Canonical 221-node signature payload list determined by `(v, gd, cws)`. -/
 def canonicalSigNodesList (v : CircuitVals) (gd : GoodDigest) (cws : Fin 5 → WotsDigits) : List Node :=
-  let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
+  let pos : Fin (2 ^ 42) := ⟨gd.1.toNat, gd.1.isLt⟩
   canonicalWctNodes v pos gd.2 ++
     (List.finRange 5).flatMap fun l =>
       let w := wotsLeafOfPos l pos
@@ -1281,7 +1283,7 @@ theorem canonicalSigNodes_eq_of_slices (v : CircuitVals) (gd : GoodDigest) (cws 
         wctSavedChains v j ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 j).1 (gd.2 j).2)
     (hwctAuth : ∀ j : Fin 5,
       sliceNodes nodes (wctSigBase j.val + WCT_LC) WCT_HC =
-        wctAuthPath v j ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 j).1 10 le_rfl)
+        wctAuthPath v j ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 j).1 9 le_rfl)
     (hhtCh : ∀ l : Fin 5,
       let w := wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩
       sliceNodes nodes (htSigBase l.val) HT_L = htSavedChains v l w.tree w.leaf (cws l))
@@ -1294,36 +1296,36 @@ theorem canonicalSigNodes_eq_of_slices (v : CircuitVals) (gd : GoodDigest) (cws 
     have hfin5 : List.finRange 5 = [⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩,
         ⟨3, by decide⟩, ⟨4, by decide⟩] := by decide
     have hsplit : sliceNodes nodes 0 TOTAL_NODES =
-        (sliceNodes nodes 0 5 ++ sliceNodes nodes 5 10) ++
-        (sliceNodes nodes 15 5 ++ sliceNodes nodes 20 10) ++
-        (sliceNodes nodes 30 5 ++ sliceNodes nodes 35 10) ++
-        (sliceNodes nodes 45 5 ++ sliceNodes nodes 50 10) ++
-        (sliceNodes nodes 60 5 ++ sliceNodes nodes 65 10) ++
-        (sliceNodes nodes 75 20 ++ sliceNodes nodes 95 9) ++
-        (sliceNodes nodes 104 20 ++ sliceNodes nodes 124 9) ++
-        (sliceNodes nodes 133 20 ++ sliceNodes nodes 153 9) ++
-        (sliceNodes nodes 162 20 ++ sliceNodes nodes 182 8) ++
-        (sliceNodes nodes 190 20 ++ sliceNodes nodes 210 8) := by
-      have s0 := sliceNodes_add nodes 0 5 213
-      have s1 := sliceNodes_add nodes 5 10 203
-      have s2 := sliceNodes_add nodes 15 5 198
-      have s3 := sliceNodes_add nodes 20 10 188
-      have s4 := sliceNodes_add nodes 30 5 183
-      have s5 := sliceNodes_add nodes 35 10 173
-      have s6 := sliceNodes_add nodes 45 5 168
-      have s7 := sliceNodes_add nodes 50 10 158
-      have s8 := sliceNodes_add nodes 60 5 153
-      have s9 := sliceNodes_add nodes 65 10 143
-      have s10 := sliceNodes_add nodes 75 20 123
-      have s11 := sliceNodes_add nodes 95 9 114
-      have s12 := sliceNodes_add nodes 104 20 94
-      have s13 := sliceNodes_add nodes 124 9 85
-      have s14 := sliceNodes_add nodes 133 20 65
-      have s15 := sliceNodes_add nodes 153 9 56
-      have s16 := sliceNodes_add nodes 162 20 36
-      have s17 := sliceNodes_add nodes 182 8 28
-      have s18 := sliceNodes_add nodes 190 20 8
-      change sliceNodes nodes 0 (5 + 213) = _
+        (sliceNodes nodes 0 5 ++ sliceNodes nodes 5 9) ++
+        (sliceNodes nodes 14 5 ++ sliceNodes nodes 19 9) ++
+        (sliceNodes nodes 28 5 ++ sliceNodes nodes 33 9) ++
+        (sliceNodes nodes 42 5 ++ sliceNodes nodes 47 9) ++
+        (sliceNodes nodes 56 5 ++ sliceNodes nodes 61 9) ++
+        (sliceNodes nodes 70 20 ++ sliceNodes nodes 90 9) ++
+        (sliceNodes nodes 99 20 ++ sliceNodes nodes 119 9) ++
+        (sliceNodes nodes 128 20 ++ sliceNodes nodes 148 8) ++
+        (sliceNodes nodes 156 20 ++ sliceNodes nodes 176 8) ++
+        (sliceNodes nodes 184 20 ++ sliceNodes nodes 204 8) := by
+      have s0 := sliceNodes_add nodes 0 5 207
+      have s1 := sliceNodes_add nodes 5 9 198
+      have s2 := sliceNodes_add nodes 14 5 193
+      have s3 := sliceNodes_add nodes 19 9 184
+      have s4 := sliceNodes_add nodes 28 5 179
+      have s5 := sliceNodes_add nodes 33 9 170
+      have s6 := sliceNodes_add nodes 42 5 165
+      have s7 := sliceNodes_add nodes 47 9 156
+      have s8 := sliceNodes_add nodes 56 5 151
+      have s9 := sliceNodes_add nodes 61 9 142
+      have s10 := sliceNodes_add nodes 70 20 122
+      have s11 := sliceNodes_add nodes 90 9 113
+      have s12 := sliceNodes_add nodes 99 20 93
+      have s13 := sliceNodes_add nodes 119 9 84
+      have s14 := sliceNodes_add nodes 128 20 64
+      have s15 := sliceNodes_add nodes 148 8 56
+      have s16 := sliceNodes_add nodes 156 20 36
+      have s17 := sliceNodes_add nodes 176 8 28
+      have s18 := sliceNodes_add nodes 184 20 8
+      change sliceNodes nodes 0 (5 + 207) = _
       rw [s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18]
       simp only [List.append_assoc]
     rw [hsplit]
@@ -1332,34 +1334,34 @@ theorem canonicalSigNodes_eq_of_slices (v : CircuitVals) (gd : GoodDigest) (cws 
     rw [hfin5]
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
     have w0c : sliceNodes nodes 0 5 = wctSavedChains v ⟨0, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨0, by decide⟩).1 (gd.2 ⟨0, by decide⟩).2 := hwctCh ⟨0, by decide⟩
-    have w0a : sliceNodes nodes 5 10 = wctAuthPath v ⟨0, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨0, by decide⟩).1 10 le_rfl := hwctAuth ⟨0, by decide⟩
-    have w1c : sliceNodes nodes 15 5 = wctSavedChains v ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨1, by decide⟩).1 (gd.2 ⟨1, by decide⟩).2 := hwctCh ⟨1, by decide⟩
-    have w1a : sliceNodes nodes 20 10 = wctAuthPath v ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨1, by decide⟩).1 10 le_rfl := hwctAuth ⟨1, by decide⟩
-    have w2c : sliceNodes nodes 30 5 = wctSavedChains v ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨2, by decide⟩).1 (gd.2 ⟨2, by decide⟩).2 := hwctCh ⟨2, by decide⟩
-    have w2a : sliceNodes nodes 35 10 = wctAuthPath v ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨2, by decide⟩).1 10 le_rfl := hwctAuth ⟨2, by decide⟩
-    have w3c : sliceNodes nodes 45 5 = wctSavedChains v ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨3, by decide⟩).1 (gd.2 ⟨3, by decide⟩).2 := hwctCh ⟨3, by decide⟩
-    have w3a : sliceNodes nodes 50 10 = wctAuthPath v ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨3, by decide⟩).1 10 le_rfl := hwctAuth ⟨3, by decide⟩
-    have w4c : sliceNodes nodes 60 5 = wctSavedChains v ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨4, by decide⟩).1 (gd.2 ⟨4, by decide⟩).2 := hwctCh ⟨4, by decide⟩
-    have w4a : sliceNodes nodes 65 10 = wctAuthPath v ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨4, by decide⟩).1 10 le_rfl := hwctAuth ⟨4, by decide⟩
-    have h0c : sliceNodes nodes 75 20 = htSavedChains v ⟨0, by decide⟩ (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (cws ⟨0, by decide⟩) := by
+    have w0a : sliceNodes nodes 5 9 = wctAuthPath v ⟨0, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨0, by decide⟩).1 9 le_rfl := hwctAuth ⟨0, by decide⟩
+    have w1c : sliceNodes nodes 14 5 = wctSavedChains v ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨1, by decide⟩).1 (gd.2 ⟨1, by decide⟩).2 := hwctCh ⟨1, by decide⟩
+    have w1a : sliceNodes nodes 19 9 = wctAuthPath v ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨1, by decide⟩).1 9 le_rfl := hwctAuth ⟨1, by decide⟩
+    have w2c : sliceNodes nodes 28 5 = wctSavedChains v ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨2, by decide⟩).1 (gd.2 ⟨2, by decide⟩).2 := hwctCh ⟨2, by decide⟩
+    have w2a : sliceNodes nodes 33 9 = wctAuthPath v ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨2, by decide⟩).1 9 le_rfl := hwctAuth ⟨2, by decide⟩
+    have w3c : sliceNodes nodes 42 5 = wctSavedChains v ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨3, by decide⟩).1 (gd.2 ⟨3, by decide⟩).2 := hwctCh ⟨3, by decide⟩
+    have w3a : sliceNodes nodes 47 9 = wctAuthPath v ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨3, by decide⟩).1 9 le_rfl := hwctAuth ⟨3, by decide⟩
+    have w4c : sliceNodes nodes 56 5 = wctSavedChains v ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨4, by decide⟩).1 (gd.2 ⟨4, by decide⟩).2 := hwctCh ⟨4, by decide⟩
+    have w4a : sliceNodes nodes 61 9 = wctAuthPath v ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 ⟨4, by decide⟩).1 9 le_rfl := hwctAuth ⟨4, by decide⟩
+    have h0c : sliceNodes nodes 70 20 = htSavedChains v ⟨0, by decide⟩ (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (cws ⟨0, by decide⟩) := by
       have h := hhtCh ⟨0, by decide⟩; exact h
-    have h0a : sliceNodes nodes 95 9 = htAuthPath v ⟨0, by decide⟩ (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (htHeight 0) le_rfl := by
+    have h0a : sliceNodes nodes 90 9 = htAuthPath v ⟨0, by decide⟩ (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨0, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (htHeight 0) le_rfl := by
       have h := hhtAuth ⟨0, by decide⟩; exact h
-    have h1c : sliceNodes nodes 104 20 = htSavedChains v ⟨1, by decide⟩ (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (cws ⟨1, by decide⟩) := by
+    have h1c : sliceNodes nodes 99 20 = htSavedChains v ⟨1, by decide⟩ (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (cws ⟨1, by decide⟩) := by
       have h := hhtCh ⟨1, by decide⟩; exact h
-    have h1a : sliceNodes nodes 124 9 = htAuthPath v ⟨1, by decide⟩ (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (htHeight 1) le_rfl := by
+    have h1a : sliceNodes nodes 119 9 = htAuthPath v ⟨1, by decide⟩ (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨1, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (htHeight 1) le_rfl := by
       have h := hhtAuth ⟨1, by decide⟩; exact h
-    have h2c : sliceNodes nodes 133 20 = htSavedChains v ⟨2, by decide⟩ (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (cws ⟨2, by decide⟩) := by
+    have h2c : sliceNodes nodes 128 20 = htSavedChains v ⟨2, by decide⟩ (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (cws ⟨2, by decide⟩) := by
       have h := hhtCh ⟨2, by decide⟩; exact h
-    have h2a : sliceNodes nodes 153 9 = htAuthPath v ⟨2, by decide⟩ (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (htHeight 2) le_rfl := by
+    have h2a : sliceNodes nodes 148 8 = htAuthPath v ⟨2, by decide⟩ (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨2, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (htHeight 2) le_rfl := by
       have h := hhtAuth ⟨2, by decide⟩; exact h
-    have h3c : sliceNodes nodes 162 20 = htSavedChains v ⟨3, by decide⟩ (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (cws ⟨3, by decide⟩) := by
+    have h3c : sliceNodes nodes 156 20 = htSavedChains v ⟨3, by decide⟩ (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (cws ⟨3, by decide⟩) := by
       have h := hhtCh ⟨3, by decide⟩; exact h
-    have h3a : sliceNodes nodes 182 8 = htAuthPath v ⟨3, by decide⟩ (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (htHeight 3) le_rfl := by
+    have h3a : sliceNodes nodes 176 8 = htAuthPath v ⟨3, by decide⟩ (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨3, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (htHeight 3) le_rfl := by
       have h := hhtAuth ⟨3, by decide⟩; exact h
-    have h4c : sliceNodes nodes 190 20 = htSavedChains v ⟨4, by decide⟩ (wotsLeafOfPos ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (cws ⟨4, by decide⟩) := by
+    have h4c : sliceNodes nodes 184 20 = htSavedChains v ⟨4, by decide⟩ (wotsLeafOfPos ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (cws ⟨4, by decide⟩) := by
       have h := hhtCh ⟨4, by decide⟩; exact h
-    have h4a : sliceNodes nodes 210 8 = htAuthPath v ⟨4, by decide⟩ (wotsLeafOfPos ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (htHeight 4) le_rfl := by
+    have h4a : sliceNodes nodes 204 8 = htAuthPath v ⟨4, by decide⟩ (wotsLeafOfPos ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).tree (wotsLeafOfPos ⟨4, by decide⟩ ⟨gd.1.toNat, gd.1.isLt⟩).leaf (htHeight 4) le_rfl := by
       have h := hhtAuth ⟨4, by decide⟩; exact h
     rw [w0c, w0a, w1c, w1a, w2c, w2a, w3c, w3a, w4c, w4a,
         h0c, h0a, h1c, h1a, h2c, h2a, h3c, h3a, h4c, h4a]
@@ -1373,7 +1375,7 @@ theorem canonicalSigNodes_eq_of_slices (v : CircuitVals) (gd : GoodDigest) (cws 
 /-! ### Canonical Query Expansion Lemmas (opaque to `packWords`) -/
 
 private theorem canonicalQuery_wctF (v : CircuitVals)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (ci : Fin 5) (step : Fin 11) :
+    (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (ci : Fin 5) (step : Fin 31) :
     canonicalQuery v (.wctF j pos child ci step) =
       wireF true j.val pos.val child.val ci.val step.val
         (labelNode v (wctChainLabel j pos child ci step.val (by omega))) := by
@@ -1381,14 +1383,14 @@ private theorem canonicalQuery_wctF (v : CircuitVals)
 
 private theorem canonicalQuery_htF (v : CircuitVals)
     (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (leaf : Fin (2 ^ htHeight l.val))
-    (ci : Fin 20) (step : Fin 63) :
+    (ci : Fin 20) (step : Fin 71) :
     canonicalQuery v (.htF l tree leaf ci step) =
       wireF false l.val tree.val leaf.val ci.val step.val
         (labelNode v (htChainLabel l tree leaf ci step.val (by omega))) := by
   simp only [canonicalQuery, siteQuery, parents, List.map_cons, List.map_nil, List.getD_cons_zero]
 
 private theorem canonicalQuery_wctH (v : CircuitVals)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (h : Fin 10) (idx : Fin (2 ^ (9 - h.val))) :
+    (j : Fin 5) (pos : Fin (2 ^ 42)) (h : Fin 9) (idx : Fin (2 ^ (8 - h.val))) :
     canonicalQuery v (.wctH j pos h idx) =
       wireH true j.val pos.val idx.val (h.val + 1)
         (v.nv (wctTreeLabel j pos h.val (2 * idx.val) (by omega)
@@ -1414,8 +1416,8 @@ private theorem canonicalQuery_htH (v : CircuitVals)
 
 theorem eval_chainM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (ci : Fin 5) :
-    ∀ steps start (hle : start + steps ≤ 11),
+    (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (ci : Fin 5) :
+    ∀ steps start (hle : start + steps ≤ 31),
       evalWithAnswerFn h (chainM true j.val pos.val child.val ci.val start steps
         (labelNode v (wctChainLabel j pos child ci start (by omega)))) =
       labelNode v (wctChainLabel j pos child ci (start + steps) hle) := by
@@ -1438,7 +1440,7 @@ theorem eval_chainM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals
 theorem eval_chainM_ht_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v)
     (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (leaf : Fin (2 ^ htHeight l.val)) (ci : Fin 20) :
-    ∀ steps start (hle : start + steps ≤ 63),
+    ∀ steps start (hle : start + steps ≤ 71),
       evalWithAnswerFn h (chainM false l.val tree.val leaf.val ci.val start steps
         (labelNode v (htChainLabel l tree leaf ci start (by omega)))) =
       labelNode v (htChainLabel l tree leaf ci (start + steps) hle) := by
@@ -1460,35 +1462,35 @@ theorem eval_chainM_ht_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
 
 private theorem eval_chainWithSave_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (ci : Fin 5)
+    (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (ci : Fin 5)
     (saveV : Option (Nat → Nat)) (hsv : validSaveV true saveV) :
-    evalWithAnswerFn h (chainWithSave true j.val pos.val child.val ci.val 11 saveV
+    evalWithAnswerFn h (chainWithSave true j.val pos.val child.val ci.val 31 saveV
       (seedNode (v.sv (.wct j pos child ci)))) =
-    (labelNode v (wctChainLabel j pos child ci 11 le_rfl),
+    (labelNode v (wctChainLabel j pos child ci 31 le_rfl),
      match saveV with
      | none => none
-     | some vf => some (labelNode v (wctChainLabel j pos child ci (11 - vf ci.val) (Nat.sub_le _ _)))) := by
+     | some vf => some (labelNode v (wctChainLabel j pos child ci (31 - vf ci.val) (Nat.sub_le _ _)))) := by
   cases saveV with
   | none =>
     simp only [chainWithSave, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-    have hc := eval_chainM_wct_honest hag j pos child ci 11 0 (by decide)
+    have hc := eval_chainM_wct_honest hag j pos child ci 31 0 (by decide)
     simpa [wctChainLabel, labelNode] using hc
   | some vf =>
-    have hle : vf ci.val ≤ 11 := by
+    have hle : vf ci.val ≤ 31 := by
       have := hsv ci.val (by simp [WCT_LC, ci.isLt])
       simpa [WCT_WC] using this
     simp only [chainWithSave, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-    have h1 : evalWithAnswerFn h (chainM true j.val pos.val child.val ci.val 0 (11 - vf ci.val)
+    have h1 : evalWithAnswerFn h (chainM true j.val pos.val child.val ci.val 0 (31 - vf ci.val)
         (seedNode (v.sv (.wct j pos child ci)))) =
-        labelNode v (wctChainLabel j pos child ci (11 - vf ci.val) (Nat.sub_le _ _)) := by
-      have hc := eval_chainM_wct_honest hag j pos child ci (11 - vf ci.val) 0 (by omega)
+        labelNode v (wctChainLabel j pos child ci (31 - vf ci.val) (Nat.sub_le _ _)) := by
+      have hc := eval_chainM_wct_honest hag j pos child ci (31 - vf ci.val) 0 (by omega)
       simp only [Nat.zero_add] at hc
       exact hc
-    have h2 : evalWithAnswerFn h (chainM true j.val pos.val child.val ci.val (11 - vf ci.val) (vf ci.val)
-        (labelNode v (wctChainLabel j pos child ci (11 - vf ci.val) (Nat.sub_le _ _)))) =
-        labelNode v (wctChainLabel j pos child ci 11 le_rfl) := by
-      have hc := eval_chainM_wct_honest hag j pos child ci (vf ci.val) (11 - vf ci.val) (by omega)
-      simp only [show 11 - vf ci.val + vf ci.val = 11 by omega] at hc
+    have h2 : evalWithAnswerFn h (chainM true j.val pos.val child.val ci.val (31 - vf ci.val) (vf ci.val)
+        (labelNode v (wctChainLabel j pos child ci (31 - vf ci.val) (Nat.sub_le _ _)))) =
+        labelNode v (wctChainLabel j pos child ci 31 le_rfl) := by
+      have hc := eval_chainM_wct_honest hag j pos child ci (vf ci.val) (31 - vf ci.val) (by omega)
+      simp only [show 31 - vf ci.val + vf ci.val = 31 by omega] at hc
       exact hc
     rw [h1, h2]
 
@@ -1496,51 +1498,51 @@ private theorem eval_chainWithSave_ht_honest {h : Hash} {skSeed : BitVec 128} {v
     (hag : AgreesOnCircuit h skSeed v)
     (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (leaf : Fin (2 ^ htHeight l.val)) (ci : Fin 20)
     (saveV : Option (Nat → Nat)) (hsv : validSaveV false saveV) :
-    evalWithAnswerFn h (chainWithSave false l.val tree.val leaf.val ci.val 63 saveV
+    evalWithAnswerFn h (chainWithSave false l.val tree.val leaf.val ci.val 71 saveV
       (seedNode (v.sv (.ht l tree leaf ci)))) =
-    (labelNode v (htChainLabel l tree leaf ci 63 le_rfl),
+    (labelNode v (htChainLabel l tree leaf ci 71 le_rfl),
      match saveV with
      | none => none
-     | some vf => some (labelNode v (htChainLabel l tree leaf ci (63 - vf ci.val) (Nat.sub_le _ _)))) := by
+     | some vf => some (labelNode v (htChainLabel l tree leaf ci (71 - vf ci.val) (Nat.sub_le _ _)))) := by
   cases saveV with
   | none =>
     simp only [chainWithSave, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-    have hc := eval_chainM_ht_honest hag l tree leaf ci 63 0 (by decide)
+    have hc := eval_chainM_ht_honest hag l tree leaf ci 71 0 (by decide)
     simpa [htChainLabel, labelNode] using hc
   | some vf =>
-    have hle : vf ci.val ≤ 63 := by
+    have hle : vf ci.val ≤ 71 := by
       have := hsv ci.val (by simp [HT_L, ci.isLt])
       simpa [HT_W] using this
     simp only [chainWithSave, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-    have h1 : evalWithAnswerFn h (chainM false l.val tree.val leaf.val ci.val 0 (63 - vf ci.val)
+    have h1 : evalWithAnswerFn h (chainM false l.val tree.val leaf.val ci.val 0 (71 - vf ci.val)
         (seedNode (v.sv (.ht l tree leaf ci)))) =
-        labelNode v (htChainLabel l tree leaf ci (63 - vf ci.val) (Nat.sub_le _ _)) := by
-      have hc := eval_chainM_ht_honest hag l tree leaf ci (63 - vf ci.val) 0 (by omega)
+        labelNode v (htChainLabel l tree leaf ci (71 - vf ci.val) (Nat.sub_le _ _)) := by
+      have hc := eval_chainM_ht_honest hag l tree leaf ci (71 - vf ci.val) 0 (by omega)
       simp only [Nat.zero_add] at hc
       exact hc
-    have h2 : evalWithAnswerFn h (chainM false l.val tree.val leaf.val ci.val (63 - vf ci.val) (vf ci.val)
-        (labelNode v (htChainLabel l tree leaf ci (63 - vf ci.val) (Nat.sub_le _ _)))) =
-        labelNode v (htChainLabel l tree leaf ci 63 le_rfl) := by
-      have hc := eval_chainM_ht_honest hag l tree leaf ci (vf ci.val) (63 - vf ci.val) (by omega)
-      simp only [show 63 - vf ci.val + vf ci.val = 63 by omega] at hc
+    have h2 : evalWithAnswerFn h (chainM false l.val tree.val leaf.val ci.val (71 - vf ci.val) (vf ci.val)
+        (labelNode v (htChainLabel l tree leaf ci (71 - vf ci.val) (Nat.sub_le _ _)))) =
+        labelNode v (htChainLabel l tree leaf ci 71 le_rfl) := by
+      have hc := eval_chainM_ht_honest hag l tree leaf ci (vf ci.val) (71 - vf ci.val) (by omega)
+      simp only [show 71 - vf ci.val + vf ci.val = 71 by omega] at hc
       exact hc
     rw [h1, h2]
 
 theorem eval_leafM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024)
+    (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512)
     (saveV : Option (Nat → Nat)) (hsv : validSaveV true saveV) :
     evalWithAnswerFn h (leafM true skSeed j.val pos.val child.val saveV) =
       (v.nv (.wctLeaf j pos child),
        saveV.elim [] (wctSavedChainsOfFn v j pos child)) := by
   have hgo : ∀ (rem pair : Nat) (hpr : pair + rem = 3) (ends saved : List Node),
       ends = ((List.finRange (min 5 (2 * pair))).map fun ci =>
-        labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl)).reverse →
+        labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl)).reverse →
       saved = (match saveV with
         | none => []
         | some vf => ((List.finRange (min 5 (2 * pair))).map fun ci =>
-            labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _))).reverse) →
-      evalWithAnswerFn h (leafM.goPairs true skSeed j.val pos.val child.val saveV 5 11 pair rem ends saved) =
+            labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _))).reverse) →
+      evalWithAnswerFn h (leafM.goPairs true skSeed j.val pos.val child.val saveV 5 31 pair rem ends saved) =
         ((parents (.wctLeaf j pos child)).map (labelNode v),
          saveV.elim [] (wctSavedChainsOfFn v j pos child)) := by
     intro rem
@@ -1580,18 +1582,18 @@ theorem eval_leafM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
         apply ih (pair + 1) (by omega)
         · rw [hends]
           have hStep : (List.finRange (min 5 (2 * (pair + 1)))).map
-              (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl)) =
+              (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl)) =
               (List.finRange (min 5 (2 * pair))).map
-                (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl)) ++
-              [labelNode v (wctChainLabel j pos child ⟨2 * pair, by omega⟩ 11 le_rfl),
-               labelNode v (wctChainLabel j pos child ⟨2 * pair + 1, hci1⟩ 11 le_rfl)] := by
+                (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl)) ++
+              [labelNode v (wctChainLabel j pos child ⟨2 * pair, by omega⟩ 31 le_rfl),
+               labelNode v (wctChainLabel j pos child ⟨2 * pair + 1, hci1⟩ 31 le_rfl)] := by
             have hA := map_finRange_congr (by omega : min 5 (2 * (pair + 1)) = (2 * pair + 1) + 1)
-              (fun ci : Fin (min 5 (2 * (pair + 1))) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl))
-              (fun ci : Fin ((2 * pair + 1) + 1) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl))
+              (fun ci : Fin (min 5 (2 * (pair + 1))) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl))
+              (fun ci : Fin ((2 * pair + 1) + 1) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl))
               (fun _ _ => rfl)
             have hB := map_finRange_congr (by omega : min 5 (2 * pair) = 2 * pair)
-              (fun ci : Fin (min 5 (2 * pair)) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl))
-              (fun ci : Fin (2 * pair) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl))
+              (fun ci : Fin (min 5 (2 * pair)) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl))
+              (fun ci : Fin (2 * pair) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl))
               (fun _ _ => rfl)
             rw [hA, hB, map_finRange_succ, map_finRange_succ, List.append_assoc]; rfl
           rw [hStep, List.reverse_append]; rfl
@@ -1601,18 +1603,18 @@ theorem eval_leafM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
             dsimp only at hsaved ⊢
             rw [hsaved]
             have hStep : (List.finRange (min 5 (2 * (pair + 1)))).map
-                (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _))) =
+                (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _))) =
                 (List.finRange (min 5 (2 * pair))).map
-                  (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _))) ++
-                [labelNode v (wctChainLabel j pos child ⟨2 * pair, by omega⟩ (11 - vf (2 * pair)) (Nat.sub_le _ _)),
-                 labelNode v (wctChainLabel j pos child ⟨2 * pair + 1, hci1⟩ (11 - vf (2 * pair + 1)) (Nat.sub_le _ _))] := by
+                  (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _))) ++
+                [labelNode v (wctChainLabel j pos child ⟨2 * pair, by omega⟩ (31 - vf (2 * pair)) (Nat.sub_le _ _)),
+                 labelNode v (wctChainLabel j pos child ⟨2 * pair + 1, hci1⟩ (31 - vf (2 * pair + 1)) (Nat.sub_le _ _))] := by
               have hA := map_finRange_congr (by omega : min 5 (2 * (pair + 1)) = (2 * pair + 1) + 1)
-                (fun ci : Fin (min 5 (2 * (pair + 1))) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _)))
-                (fun ci : Fin ((2 * pair + 1) + 1) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _)))
+                (fun ci : Fin (min 5 (2 * (pair + 1))) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _)))
+                (fun ci : Fin ((2 * pair + 1) + 1) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _)))
                 (fun _ _ => rfl)
               have hB := map_finRange_congr (by omega : min 5 (2 * pair) = 2 * pair)
-                (fun ci : Fin (min 5 (2 * pair)) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _)))
-                (fun ci : Fin (2 * pair) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _)))
+                (fun ci : Fin (min 5 (2 * pair)) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _)))
+                (fun ci : Fin (2 * pair) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _)))
                 (fun _ _ => rfl)
               rw [hA, hB, map_finRange_succ, map_finRange_succ, List.append_assoc]; rfl
             rw [hStep, List.reverse_append]; rfl
@@ -1620,17 +1622,17 @@ theorem eval_leafM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
         apply ih (pair + 1) (by omega)
         · rw [hends]
           have hStep : (List.finRange (min 5 (2 * (pair + 1)))).map
-              (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl)) =
+              (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl)) =
               (List.finRange (min 5 (2 * pair))).map
-                (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl)) ++
-              [labelNode v (wctChainLabel j pos child ⟨2 * pair, by omega⟩ 11 le_rfl)] := by
+                (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl)) ++
+              [labelNode v (wctChainLabel j pos child ⟨2 * pair, by omega⟩ 31 le_rfl)] := by
             have hA := map_finRange_congr (by omega : min 5 (2 * (pair + 1)) = 2 * pair + 1)
-              (fun ci : Fin (min 5 (2 * (pair + 1))) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl))
-              (fun ci : Fin (2 * pair + 1) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl))
+              (fun ci : Fin (min 5 (2 * (pair + 1))) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl))
+              (fun ci : Fin (2 * pair + 1) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl))
               (fun _ _ => rfl)
             have hB := map_finRange_congr (by omega : min 5 (2 * pair) = 2 * pair)
-              (fun ci : Fin (min 5 (2 * pair)) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl))
-              (fun ci : Fin (2 * pair) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 11 le_rfl))
+              (fun ci : Fin (min 5 (2 * pair)) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl))
+              (fun ci : Fin (2 * pair) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ 31 le_rfl))
               (fun _ _ => rfl)
             rw [hA, hB, map_finRange_succ]
           rw [hStep, List.reverse_append]; rfl
@@ -1640,17 +1642,17 @@ theorem eval_leafM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
             dsimp only at hsaved ⊢
             rw [hsaved]
             have hStep : (List.finRange (min 5 (2 * (pair + 1)))).map
-                (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _))) =
+                (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _))) =
                 (List.finRange (min 5 (2 * pair))).map
-                  (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _))) ++
-                [labelNode v (wctChainLabel j pos child ⟨2 * pair, by omega⟩ (11 - vf (2 * pair)) (Nat.sub_le _ _))] := by
+                  (fun ci => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _))) ++
+                [labelNode v (wctChainLabel j pos child ⟨2 * pair, by omega⟩ (31 - vf (2 * pair)) (Nat.sub_le _ _))] := by
               have hA := map_finRange_congr (by omega : min 5 (2 * (pair + 1)) = 2 * pair + 1)
-                (fun ci : Fin (min 5 (2 * (pair + 1))) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _)))
-                (fun ci : Fin (2 * pair + 1) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _)))
+                (fun ci : Fin (min 5 (2 * (pair + 1))) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _)))
+                (fun ci : Fin (2 * pair + 1) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _)))
                 (fun _ _ => rfl)
               have hB := map_finRange_congr (by omega : min 5 (2 * pair) = 2 * pair)
-                (fun ci : Fin (min 5 (2 * pair)) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _)))
-                (fun ci : Fin (2 * pair) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (11 - vf ci.val) (Nat.sub_le _ _)))
+                (fun ci : Fin (min 5 (2 * pair)) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _)))
+                (fun ci : Fin (2 * pair) => labelNode v (wctChainLabel j pos child ⟨ci.val, by omega⟩ (31 - vf ci.val) (Nat.sub_le _ _)))
                 (fun _ _ => rfl)
               rw [hA, hB, map_finRange_succ]
             rw [hStep, List.reverse_append]; rfl
@@ -1659,7 +1661,7 @@ theorem eval_leafM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
   simp only [↓reduceIte, WCT_LC, WCT_WC, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery,
     evalWithAnswerFn_pure]
   have hgo0 := hgo 3 0 (by decide) [] [] (by simp) (by cases saveV <;> simp)
-  generalize hgoEq : evalWithAnswerFn h (leafM.goPairs true skSeed j.val pos.val child.val saveV 5 11 0 3 [] []) = goRes
+  generalize hgoEq : evalWithAnswerFn h (leafM.goPairs true skSeed j.val pos.val child.val saveV 5 31 0 3 [] []) = goRes
   rw [hgoEq] at hgo0
   rcases goRes with ⟨ends, saved⟩
   injection hgo0 with hends hsaved
@@ -1678,12 +1680,12 @@ theorem eval_leafM_ht_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
        saveV.elim [] (htSavedChainsOfFn v l tree leaf)) := by
   have hgo : ∀ (rem pair : Nat) (hpr : pair + rem = 10) (ends saved : List Node),
       ends = ((List.finRange (2 * pair)).map fun ci =>
-        labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ 63 le_rfl)).reverse →
+        labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ 71 le_rfl)).reverse →
       saved = (match saveV with
         | none => []
         | some vf => ((List.finRange (2 * pair)).map fun ci =>
-            labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ (63 - vf ci.val) (Nat.sub_le _ _))).reverse) →
-      evalWithAnswerFn h (leafM.goPairs false skSeed l.val tree.val leaf.val saveV 20 63 pair rem ends saved) =
+            labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ (71 - vf ci.val) (Nat.sub_le _ _))).reverse) →
+      evalWithAnswerFn h (leafM.goPairs false skSeed l.val tree.val leaf.val saveV 20 71 pair rem ends saved) =
         ((parents (.htLeaf l tree leaf)).map (labelNode v),
          saveV.elim [] (htSavedChainsOfFn v l tree leaf)) := by
     intro rem
@@ -1715,14 +1717,14 @@ theorem eval_leafM_ht_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
       apply ih (pair + 1) (by omega)
       · rw [hends]
         have hStep : (List.finRange (2 * (pair + 1))).map
-            (fun ci => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ 63 le_rfl)) =
+            (fun ci => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ 71 le_rfl)) =
             (List.finRange (2 * pair)).map
-              (fun ci => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ 63 le_rfl)) ++
-            [labelNode v (htChainLabel l tree leaf ⟨2 * pair, by omega⟩ 63 le_rfl),
-             labelNode v (htChainLabel l tree leaf ⟨2 * pair + 1, hci1⟩ 63 le_rfl)] := by
+              (fun ci => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ 71 le_rfl)) ++
+            [labelNode v (htChainLabel l tree leaf ⟨2 * pair, by omega⟩ 71 le_rfl),
+             labelNode v (htChainLabel l tree leaf ⟨2 * pair + 1, hci1⟩ 71 le_rfl)] := by
           have hA := map_finRange_congr (by omega : 2 * (pair + 1) = (2 * pair + 1) + 1)
-            (fun ci : Fin (2 * (pair + 1)) => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ 63 le_rfl))
-            (fun ci : Fin ((2 * pair + 1) + 1) => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ 63 le_rfl))
+            (fun ci : Fin (2 * (pair + 1)) => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ 71 le_rfl))
+            (fun ci : Fin ((2 * pair + 1) + 1) => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ 71 le_rfl))
             (fun _ _ => rfl)
           rw [hA, map_finRange_succ, map_finRange_succ, List.append_assoc]; rfl
         rw [hStep, List.reverse_append]; rfl
@@ -1732,14 +1734,14 @@ theorem eval_leafM_ht_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
           dsimp only at hsaved ⊢
           rw [hsaved]
           have hStep : (List.finRange (2 * (pair + 1))).map
-              (fun ci => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ (63 - vf ci.val) (Nat.sub_le _ _))) =
+              (fun ci => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ (71 - vf ci.val) (Nat.sub_le _ _))) =
               (List.finRange (2 * pair)).map
-                (fun ci => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ (63 - vf ci.val) (Nat.sub_le _ _))) ++
-              [labelNode v (htChainLabel l tree leaf ⟨2 * pair, by omega⟩ (63 - vf (2 * pair)) (Nat.sub_le _ _)),
-               labelNode v (htChainLabel l tree leaf ⟨2 * pair + 1, hci1⟩ (63 - vf (2 * pair + 1)) (Nat.sub_le _ _))] := by
+                (fun ci => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ (71 - vf ci.val) (Nat.sub_le _ _))) ++
+              [labelNode v (htChainLabel l tree leaf ⟨2 * pair, by omega⟩ (71 - vf (2 * pair)) (Nat.sub_le _ _)),
+               labelNode v (htChainLabel l tree leaf ⟨2 * pair + 1, hci1⟩ (71 - vf (2 * pair + 1)) (Nat.sub_le _ _))] := by
             have hA := map_finRange_congr (by omega : 2 * (pair + 1) = (2 * pair + 1) + 1)
-              (fun ci : Fin (2 * (pair + 1)) => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ (63 - vf ci.val) (Nat.sub_le _ _)))
-              (fun ci : Fin ((2 * pair + 1) + 1) => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ (63 - vf ci.val) (Nat.sub_le _ _)))
+              (fun ci : Fin (2 * (pair + 1)) => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ (71 - vf ci.val) (Nat.sub_le _ _)))
+              (fun ci : Fin ((2 * pair + 1) + 1) => labelNode v (htChainLabel l tree leaf ⟨ci.val, by omega⟩ (71 - vf ci.val) (Nat.sub_le _ _)))
               (fun _ _ => rfl)
             rw [hA, map_finRange_succ, map_finRange_succ, List.append_assoc]; rfl
           rw [hStep, List.reverse_append]; rfl
@@ -1748,7 +1750,7 @@ theorem eval_leafM_ht_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
   simp only [Bool.false_eq_true, ↓reduceIte, HT_L, HT_W, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery,
     evalWithAnswerFn_pure]
   have hgo0 := hgo 10 0 (by decide) [] [] (by simp) (by cases saveV <;> simp)
-  generalize hgoEq : evalWithAnswerFn h (leafM.goPairs false skSeed l.val tree.val leaf.val saveV 20 63 0 10 [] []) = goRes
+  generalize hgoEq : evalWithAnswerFn h (leafM.goPairs false skSeed l.val tree.val leaf.val saveV 20 71 0 10 [] []) = goRes
   rw [hgoEq] at hgo0
   rcases goRes with ⟨ends, saved⟩
   injection hgo0 with hends hsaved
@@ -1760,12 +1762,12 @@ theorem eval_leafM_ht_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
 
 theorem eval_treehashM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (targetLeaf : Option Nat)
+    (j : Fin 5) (pos : Fin (2 ^ 42)) (targetLeaf : Option Nat)
     (saveV : Option (Nat → Nat)) (hsv : validSaveV true saveV) :
-    ∀ (height : Nat) (hh : height ≤ 10) (base : Nat) (hb : base < 2 ^ (10 - height)),
+    ∀ (height : Nat) (hh : height ≤ 9) (base : Nat) (hb : base < 2 ^ (9 - height)),
       let res := evalWithAnswerFn h (treehashM true skSeed j.val pos.val targetLeaf saveV height base)
       res.1 = v.nv (wctTreeLabel j pos height base hh hb) ∧
-      (∀ (child : Fin 1024) (vf : Nat → Nat),
+      (∀ (child : Fin 512) (vf : Nat → Nat),
         targetLeaf = some child.val → saveV = some vf → child.val / 2 ^ height = base →
         res.2.1 = wctAuthPath v j pos child height hh ∧
         res.2.2 = wctSavedChainsOfFn v j pos child vf) := by
@@ -1784,8 +1786,8 @@ theorem eval_treehashM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitV
         by_cases heq : tl = base
         · rw [if_pos heq]; exact hsv
         · rw [if_neg heq]; trivial
-    have hbase1024 : base < 1024 := by simpa using hb
-    have hlf := eval_leafM_wct_honest hag j pos ⟨base, hbase1024⟩ sv hsv'
+    have hbase512 : base < 512 := by simpa using hb
+    have hlf := eval_leafM_wct_honest hag j pos ⟨base, hbase512⟩ sv hsv'
     change evalWithAnswerFn h (leafM true skSeed j.val pos.val base sv) = _ at hlf
     generalize hth : evalWithAnswerFn h (leafM true skSeed j.val pos.val base sv) = lr
     rw [hth] at hlf
@@ -1794,7 +1796,7 @@ theorem eval_treehashM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitV
     refine ⟨hnd, fun child vf htl hvf hdiv => ?_⟩
     subst htl hvf
     simp only [pow_zero, Nat.div_one] at hdiv
-    have hce : child = ⟨base, hbase1024⟩ := Fin.ext hdiv
+    have hce : child = ⟨base, hbase512⟩ := Fin.ext hdiv
     subst hce
     have hEqSv : sv = some vf := by simp [sv]
     rw [hEqSv] at hsvd
@@ -1803,9 +1805,9 @@ theorem eval_treehashM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitV
     intro hh base hb
     unfold treehashM
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
-    have hbL : 2 * base < 2 ^ (10 - height) :=
+    have hbL : 2 * base < 2 ^ (9 - height) :=
       Nat.lt_of_succ_lt (two_mul_add_one_lt_pow hb (by omega))
-    have hbR : 2 * base + 1 < 2 ^ (10 - height) :=
+    have hbR : 2 * base + 1 < 2 ^ (9 - height) :=
       two_mul_add_one_lt_pow hb (by omega)
     have ihL := ih (by omega) (2 * base) hbL
     have ihR := ih (by omega) (2 * base + 1) hbR
@@ -1820,7 +1822,7 @@ theorem eval_treehashM_wct_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitV
         v.nv (wctTreeLabel j pos (height + 1) base hh hb) := by
       rw [ihL.1, ihR.1]
       have hq := canonicalQuery_wctH v j pos ⟨height, by omega⟩
-        ⟨base, by rwa [show 9 - height = 10 - (height + 1) by omega]⟩
+        ⟨base, by rwa [show 8 - height = 9 - (height + 1) by omega]⟩
       dsimp only [wctTreeLabel] at hq ⊢
       rw [← hq, hag.site]
     have hfst : (evalWithAnswerFn h (match targetLeaf with
@@ -1978,13 +1980,13 @@ theorem eval_keygenIdeal_honest {h : Hash} {sk : SecretKey} {v : CircuitVals}
 
 theorem eval_signWctLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v)
-    (pos : Fin (2 ^ 43)) (coords : Fin 5 → Fin 1024 × Fin 8192) :
+    (pos : Fin (2 ^ 42)) (coords : Fin 5 → Fin 512 × Fin WCT_M) :
     evalWithAnswerFn h (signWctLoop skSeed pos.val coords WCT_K [] []) =
       (canonicalWctRoots v pos, canonicalWctNodes v pos coords) := by
   have hloop : ∀ (rem : Nat) (hrem : rem ≤ WCT_K) (roots accNodes : List Node),
       evalWithAnswerFn h (signWctLoop skSeed pos.val coords rem roots accNodes) =
         (roots.reverse ++ (List.finRange rem).map (fun i =>
-            v.nv (.wctH ⟨WCT_K - rem + i.val, by unfold WCT_K at *; omega⟩ pos ⟨9, by decide⟩ ⟨0, by decide⟩)),
+            v.nv (.wctH ⟨WCT_K - rem + i.val, by unfold WCT_K at *; omega⟩ pos ⟨8, by decide⟩ ⟨0, by decide⟩)),
          accNodes ++ (List.finRange rem).flatMap (fun i =>
             let j : Fin 5 := ⟨WCT_K - rem + i.val, by unfold WCT_K at *; omega⟩
             canonicalWctTreeNodes v j pos (coords j))) := by
@@ -2014,7 +2016,7 @@ theorem eval_signWctLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVal
       rcases th with ⟨rootJ, authJ, chainsJ⟩
       dsimp only at hth
       obtain ⟨hauthJ, hchainsJ⟩ := hth.2 child vf rfl rfl hdiv
-      have hrootJ : rootJ = v.nv (.wctH j pos ⟨9, by decide⟩ ⟨0, by decide⟩) := hth.1
+      have hrootJ : rootJ = v.nv (.wctH j pos ⟨8, by decide⟩ ⟨0, by decide⟩) := hth.1
       have hchEq : chainsJ = wctSavedChains v j pos child rank := by
         rw [hchainsJ]
         unfold wctSavedChainsOfFn wctSavedChains
@@ -2070,7 +2072,7 @@ theorem eval_signWctLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVal
 
 theorem eval_signHtLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v)
-    (pos : Fin (2 ^ 43)) (accNodes allNodes : List Node) (ctrsHt : List (BitVec 24))
+    (pos : Fin (2 ^ 42)) (accNodes allNodes : List Node) (ctrsHt : List (BitVec 24))
     (hsg : evalWithAnswerFn h (signHtLoop skSeed D_LAYERS pos.val (v.nv (.forestRoot pos)) accNodes []) =
       some (allNodes, ctrsHt)) :
     ∃ (ctrs : Fin 5 → Nat) (cws : Fin 5 → WotsDigits),
@@ -2266,7 +2268,7 @@ theorem eval_signIdeal_honest {h : Hash} {sk : SecretKey} {msg : Message} {v : C
       sig = encodeSig {
         r := r
         nodes := canonicalSigNodes v gd cws
-        ctrFts := BitVec.ofNat 30 ctrFts
+        ctrFts := BitVec.ofNat 28 ctrFts
         ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
       } := by
   unfold signIdeal at hsg
@@ -2280,7 +2282,7 @@ theorem eval_signIdeal_honest {h : Hash} {sk : SecretKey} {msg : Message} {v : C
     rcases pFts with ⟨ctrFts, posBv, coords⟩
     dsimp only at hsg
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hsg
-    let pos : Fin (2 ^ 43) := ⟨posBv.toNat, posBv.isLt⟩
+    let pos : Fin (2 ^ 42) := ⟨posBv.toNat, posBv.isLt⟩
     have hwct := eval_signWctLoop_honest hag pos coords
     rw [hwct] at hsg
     dsimp only at hsg
@@ -2312,9 +2314,9 @@ theorem eval_signIdeal_honest {h : Hash} {sk : SecretKey} {msg : Message} {v : C
             List.getElem?_eq_getElem (by simp only [List.length_map, List.length_finRange]; exact l.isLt),
             Option.getD_some, List.getElem_map, List.getElem_finRange]
         rfl
-      change ({ r := r, nodes := fun k => allNodes.getD k.val 0, ctrFts := BitVec.ofNat 30 ctrFts,
+      change ({ r := r, nodes := fun k => allNodes.getD k.val 0, ctrFts := BitVec.ofNat 28 ctrFts,
                 ctrsHt := fun l => ctrsHt.getD l.val 0 } : ParsedSig) =
-             { r := r, nodes := canonicalSigNodes v (posBv, coords) cws, ctrFts := BitVec.ofNat 30 ctrFts,
+             { r := r, nodes := canonicalSigNodes v (posBv, coords) cws, ctrFts := BitVec.ofNat 28 ctrFts,
                 ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }
       rw [hnodes, hctrs]
       rfl
@@ -2323,7 +2325,7 @@ theorem eval_signIdeal_honest {h : Hash} {sk : SecretKey} {msg : Message} {v : C
 
 /-- WCT single-tree covering: every chain coordinate `i ∈ 0..4` of `target` is dominated by
     some previously signed `(child, rank)` pair at the same child leaf. -/
-def wctCoordCovered (seq : List (Fin 1024 × Fin 8192)) (target : Fin 1024 × Fin 8192) : Prop :=
+def wctCoordCovered (seq : List (Fin 512 × Fin WCT_M)) (target : Fin 512 × Fin WCT_M) : Prop :=
   ∀ i : Fin 5, ∃ x ∈ seq, x.1 = target.1 ∧ (wctUnrank target.2 i).val ≤ (wctUnrank x.2 i).val
 
 /-- WCT forest covering: all 5 trees of `gd` are covered by previously signed digests at `gd.1`. -/
@@ -2360,29 +2362,29 @@ structure GoodVerificationRun (h : Hash) (v : CircuitVals) (disclosed : Label �
     ∀ (w : WotsLeaf) (ctr0 : Nat) (cw0 : WotsDigits),
       signedWots w = some (ctr0, cw0) → wotsSum cw0 = HT_V
   htDisclosed :
-    ∀ (w : WotsLeaf) (ci : Fin 20) (st : Nat) (hst : st ≤ 63),
+    ∀ (w : WotsLeaf) (ci : Fin 20) (st : Nat) (hst : st ≤ 71),
       disclosed (htChainLabel w.l w.tree w.leaf ci st hst) →
-      ∃ ctr0 cw0, signedWots w = some (ctr0, cw0) ∧ 63 - (cw0 ci).val ≤ st
+      ∃ ctr0 cw0, signedWots w = some (ctr0, cw0) ∧ 71 - (cw0 ci).val ≤ st
   wctDisclosed :
-    ∀ (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (ci : Fin 5) (st : Nat) (hst : st ≤ 11),
+    ∀ (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (ci : Fin 5) (st : Nat) (hst : st ≤ 31),
       disclosed (wctChainLabel j pos child ci st hst) →
       ∃ gd ∈ signedDigests, gd.1.toNat = pos.val ∧ (gd.2 j).1 = child ∧
-        11 - (wctUnrank (gd.2 j).2 ci).val ≤ st
+        31 - (wctUnrank (gd.2 j).2 ci).val ≤ st
 
-private theorem siteQuery_wctF (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024)
-    (ci : Fin 5) (step : Fin 11) (nd : Node) :
+private theorem siteQuery_wctF (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512)
+    (ci : Fin 5) (step : Fin 31) (nd : Node) :
     siteQuery (.wctF j pos child ci step) [nd] =
       wireF true j.val pos.val child.val ci.val step.val nd := by
   simp only [siteQuery, List.getD_cons_zero]
 
 private theorem siteQuery_htF (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val))
-    (leaf : Fin (2 ^ htHeight l.val)) (ci : Fin 20) (step : Fin 63) (nd : Node) :
+    (leaf : Fin (2 ^ htHeight l.val)) (ci : Fin 20) (step : Fin 71) (nd : Node) :
     siteQuery (.htF l tree leaf ci step) [nd] =
       wireF false l.val tree.val leaf.val ci.val step.val nd := by
   simp only [siteQuery, List.getD_cons_zero]
 
-private theorem siteQuery_wctH (j : Fin 5) (pos : Fin (2 ^ 43))
-    (h : Fin 10) (idx : Fin (2 ^ (9 - h.val))) (left right : Node) :
+private theorem siteQuery_wctH (j : Fin 5) (pos : Fin (2 ^ 42))
+    (h : Fin 9) (idx : Fin (2 ^ (8 - h.val))) (left right : Node) :
     siteQuery (.wctH j pos h idx) [left, right] =
       wireH true j.val pos.val idx.val (h.val + 1) left right := by
   simp only [siteQuery, List.getD_cons_zero, List.getD_cons_succ]
@@ -2396,8 +2398,8 @@ private theorem siteQuery_htH (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val))
 theorem chainM_wct_backward {h : Hash} {v : CircuitVals} {disclosed : Label → Prop}
     {signedWots : WotsLeaf → Option (Nat × WotsDigits)} {signedDigests : List GoodDigest}
     (hrun : GoodVerificationRun h v disclosed signedWots signedDigests)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (ci : Fin 5) :
-    ∀ steps start (hst : start + steps ≤ 11) (nd : Node),
+    (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (ci : Fin 5) :
+    ∀ steps start (hst : start + steps ≤ 31) (nd : Node),
       evalWithAnswerFn h (chainM true j.val pos.val child.val ci.val start steps nd) =
         labelNode v (wctChainLabel j pos child ci (start + steps) hst) →
       disclosed (wctChainLabel j pos child ci (start + steps) hst) →
@@ -2438,7 +2440,7 @@ theorem chainM_ht_backward {h : Hash} {v : CircuitVals} {disclosed : Label → P
     {signedWots : WotsLeaf → Option (Nat × WotsDigits)} {signedDigests : List GoodDigest}
     (hrun : GoodVerificationRun h v disclosed signedWots signedDigests)
     (l : Fin 5) (tree : Fin (2 ^ htTreeBits l.val)) (leaf : Fin (2 ^ htHeight l.val)) (ci : Fin 20) :
-    ∀ steps start (hst : start + steps ≤ 63) (nd : Node),
+    ∀ steps start (hst : start + steps ≤ 71) (nd : Node),
       evalWithAnswerFn h (chainM false l.val tree.val leaf.val ci.val start steps nd) =
         labelNode v (htChainLabel l tree leaf ci (start + steps) hst) →
       disclosed (htChainLabel l tree leaf ci (start + steps) hst) →
@@ -2512,18 +2514,18 @@ private theorem eval_goChains_spec (h : Hash) (isWct : Bool) (layer tree leaf ma
 theorem authClimbM_wct_backward {h : Hash} {v : CircuitVals} {disclosed : Label → Prop}
     {signedWots : WotsLeaf → Option (Nat × WotsDigits)} {signedDigests : List GoodDigest}
     (hrun : GoodVerificationRun h v disclosed signedWots signedDigests)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) :
-    ∀ (auth : List Node) (lvl nidx : Nat) (hl : lvl + auth.length ≤ 10)
-      (hn : nidx < 2 ^ (10 - lvl)) (cur : Node),
+    (j : Fin 5) (pos : Fin (2 ^ 42)) :
+    ∀ (auth : List Node) (lvl nidx : Nat) (hl : lvl + auth.length ≤ 9)
+      (hn : nidx < 2 ^ (9 - lvl)) (cur : Node),
       evalWithAnswerFn h (authClimbM true j.val pos.val lvl nidx cur auth) =
         v.nv (wctTreeLabel j pos (lvl + auth.length) (nidx / 2 ^ auth.length) hl
-          (by have := div_pow_lt hn (by omega : auth.length ≤ 10 - lvl)
-              rwa [show 10 - lvl - auth.length = 10 - (lvl + auth.length) by omega] at this)) →
+          (by have := div_pow_lt hn (by omega : auth.length ≤ 9 - lvl)
+              rwa [show 9 - lvl - auth.length = 9 - (lvl + auth.length) by omega] at this)) →
       cur = v.nv (wctTreeLabel j pos lvl nidx (by omega) hn) ∧
       auth = (List.finRange auth.length).map fun i =>
         v.nv (wctTreeLabel j pos (lvl + i.val) (siblingIdx (nidx / 2 ^ i.val)) (by omega)
-          (by have := siblingIdx_div_pow_lt hn (by omega : i.val < 10 - lvl)
-              rwa [show 10 - lvl - i.val = 10 - (lvl + i.val) by omega] at this)) := by
+          (by have := siblingIdx_div_pow_lt hn (by omega : i.val < 9 - lvl)
+              rwa [show 9 - lvl - i.val = 9 - (lvl + i.val) by omega] at this)) := by
   intro auth
   induction auth with
   | nil =>
@@ -2533,11 +2535,11 @@ theorem authClimbM_wct_backward {h : Hash} {v : CircuitVals} {disclosed : Label 
     exact ⟨heq, rfl⟩
   | cons sib rest ih =>
     intro lvl nidx hl hn cur heq
-    have hl' : lvl + rest.length + 1 ≤ 10 := by simp only [List.length_cons] at hl; omega
+    have hl' : lvl + rest.length + 1 ≤ 9 := by simp only [List.length_cons] at hl; omega
     simp only [authClimbM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at heq
-    have hn2 : nidx / 2 < 2 ^ (10 - (lvl + 1)) := by
-      have := div_pow_lt hn (by omega : 1 ≤ 10 - lvl)
-      rw [show 10 - (lvl + 1) = 10 - lvl - 1 by omega]
+    have hn2 : nidx / 2 < 2 ^ (9 - (lvl + 1)) := by
+      have := div_pow_lt hn (by omega : 1 ≤ 9 - lvl)
+      rw [show 9 - (lvl + 1) = 9 - lvl - 1 by omega]
       exact this
     set left := if nidx % 2 = 0 then cur else sib
     set right := if nidx % 2 = 0 then sib else cur
@@ -2551,21 +2553,21 @@ theorem authClimbM_wct_backward {h : Hash} {v : CircuitVals} {disclosed : Label 
         evalWithAnswerFn h (authClimbM true j.val pos.val (lvl + 1) (nidx / 2)
           (ansNode (h (wireH true j.val pos.val (nidx / 2) (lvl + 1) left right))) rest) =
         v.nv (wctTreeLabel j pos (lvl + 1 + rest.length) ((nidx / 2) / 2 ^ rest.length) (by omega)
-          (by have := div_pow_lt hn2 (by omega : rest.length ≤ 10 - (lvl + 1))
-              rwa [show 10 - (lvl + 1) - rest.length = 10 - (lvl + 1 + rest.length) by omega] at this)) := by
+          (by have := div_pow_lt hn2 (by omega : rest.length ≤ 9 - (lvl + 1))
+              rwa [show 9 - (lvl + 1) - rest.length = 9 - (lvl + 1 + rest.length) by omega] at this)) := by
       have h1 : lvl + (sib :: rest).length = lvl + 1 + rest.length := by simp; omega
       have h2 : nidx / 2 ^ (sib :: rest).length = (nidx / 2) / 2 ^ rest.length := by
         rw [Nat.div_div_eq_div_mul, List.length_cons, pow_succ']
-      have hfn : ∀ (a1 a2 b1 b2 : Nat) (ha1 : a1 ≤ 10) (ha2 : a2 ≤ 10)
-          (hb1 : b1 < 2 ^ (10 - a1)) (hb2 : b2 < 2 ^ (10 - a2)),
+      have hfn : ∀ (a1 a2 b1 b2 : Nat) (ha1 : a1 ≤ 9) (ha2 : a2 ≤ 9)
+          (hb1 : b1 < 2 ^ (9 - a1)) (hb2 : b2 < 2 ^ (9 - a2)),
           a1 = a2 → b1 = b2 →
           wctTreeLabel j pos a1 b1 ha1 hb1 = wctTreeLabel j pos a2 b2 ha2 hb2 := by
         rintro a1 _ b1 _ _ _ _ _ rfl rfl; rfl
       exact heq.trans (congrArg v.nv (hfn _ _ _ _ _ _ _ _ h1 h2))
     obtain ⟨hmid, hrest⟩ := ih (lvl + 1) (nidx / 2) (by omega) hn2 _ hEqNext
-    let hFin : Fin 10 := ⟨lvl, by omega⟩
-    let idxFin : Fin (2 ^ (9 - hFin.val)) :=
-      ⟨nidx / 2, by rw [show 9 - hFin.val = 10 - (lvl + 1) by dsimp only [hFin]; omega]; exact hn2⟩
+    let hFin : Fin 9 := ⟨lvl, by omega⟩
+    let idxFin : Fin (2 ^ (8 - hFin.val)) :=
+      ⟨nidx / 2, by rw [show 8 - hFin.val = 9 - (lvl + 1) by dsimp only [hFin]; omega]; exact hn2⟩
     let s : Site := .wctH j pos hFin idxFin
     have hfr : frame (wireH true j.val pos.val (nidx / 2) (lvl + 1) left right) = some (s, [left, right]) := by
       have hsq : siteQuery s [left, right] = wireH true j.val pos.val (nidx / 2) (lvl + 1) left right :=
@@ -2582,7 +2584,7 @@ theorem authClimbM_wct_backward {h : Hash} {v : CircuitVals} {disclosed : Label 
     have hcur_sib : cur = v.nv (wctTreeLabel j pos lvl nidx (by omega) hn) ∧
         sib = v.nv (wctTreeLabel j pos lvl (siblingIdx nidx) (by omega)
           (siblingIdx_lt_pow (by omega) hn)) := by
-      have hfn : ∀ (b1 b2 : Nat) (hb1 : b1 < 2 ^ (10 - lvl)) (hb2 : b2 < 2 ^ (10 - lvl)),
+      have hfn : ∀ (b1 b2 : Nat) (hb1 : b1 < 2 ^ (9 - lvl)) (hb2 : b2 < 2 ^ (9 - lvl)),
           b1 = b2 → wctTreeLabel j pos lvl b1 (by omega) hb1 = wctTreeLabel j pos lvl b2 (by omega) hb2 := by
         rintro b1 _ _ _ rfl; rfl
       by_cases hmod : nidx % 2 = 0
@@ -2603,8 +2605,8 @@ theorem authClimbM_wct_backward {h : Hash} {v : CircuitVals} {disclosed : Label 
       have h1 : lvl + 1 + i.val = lvl + (i.val + 1) := by omega
       have h2 : siblingIdx ((nidx / 2) / 2 ^ i.val) = siblingIdx (nidx / 2 ^ (i.val + 1)) := by
         rw [Nat.div_div_eq_div_mul, pow_succ']
-      have hfn : ∀ (a1 a2 b1 b2 : Nat) (ha1 : a1 ≤ 10) (ha2 : a2 ≤ 10)
-          (hb1 : b1 < 2 ^ (10 - a1)) (hb2 : b2 < 2 ^ (10 - a2)),
+      have hfn : ∀ (a1 a2 b1 b2 : Nat) (ha1 : a1 ≤ 9) (ha2 : a2 ≤ 9)
+          (hb1 : b1 < 2 ^ (9 - a1)) (hb2 : b2 < 2 ^ (9 - a2)),
           a1 = a2 → b1 = b2 →
           wctTreeLabel j pos a1 b1 ha1 hb1 = wctTreeLabel j pos a2 b2 ha2 hb2 := by
         rintro a1 _ b1 _ _ _ _ _ rfl rfl; rfl
@@ -2711,33 +2713,33 @@ theorem authClimbM_ht_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
 theorem verifyTreeM_wct_backward {h : Hash} {v : CircuitVals} {disclosed : Label → Prop}
     {signedWots : WotsLeaf → Option (Nat × WotsDigits)} {signedDigests : List GoodDigest}
     (hrun : GoodVerificationRun h v disclosed signedWots signedDigests)
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 1024) (rank : Fin 8192)
-    (chains auth : List Node) (hchLen : chains.length = 5) (hauthLen : auth.length = 10)
+    (j : Fin 5) (pos : Fin (2 ^ 42)) (child : Fin 512) (rank : Fin WCT_M)
+    (chains auth : List Node) (hchLen : chains.length = 5) (hauthLen : auth.length = 9)
     (hroot : evalWithAnswerFn h (verifyTreeM true j.val pos.val child.val WCT_HC
         (fun ci => if hi : ci < WCT_LC then (wctUnrank rank ⟨ci, hi⟩).val else 0) chains auth) =
-        v.nv (.wctH j pos ⟨9, by decide⟩ ⟨0, by decide⟩)) :
-    auth = wctAuthPath v j pos child 10 le_rfl ∧
+        v.nv (.wctH j pos ⟨8, by decide⟩ ⟨0, by decide⟩)) :
+    auth = wctAuthPath v j pos child 9 le_rfl ∧
     chains = wctSavedChains v j pos child rank ∧
-    ∀ ci : Fin 5, disclosed (wctChainLabel j pos child ci (11 - (wctUnrank rank ci).val) (Nat.sub_le _ _)) := by
+    ∀ ci : Fin 5, disclosed (wctChainLabel j pos child ci (31 - (wctUnrank rank ci).val) (Nat.sub_le _ _)) := by
   set vf : Nat → Nat := fun ci => if hi : ci < WCT_LC then (wctUnrank rank ⟨ci, hi⟩).val else 0
   unfold verifyTreeM at hroot
   simp only [↓reduceIte, WCT_WC, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hroot
-  set endpoints := evalWithAnswerFn h (verifyTreeM.goChains true j.val pos.val child.val vf 11 0 chains []) with hend_def
+  set endpoints := evalWithAnswerFn h (verifyTreeM.goChains true j.val pos.val child.val vf 31 0 chains []) with hend_def
   have hclimb : evalWithAnswerFn h (authClimbM true j.val pos.val 0 child.val
       (ansNode (h (wireWctLeaf j.val pos.val child.val endpoints))) auth) =
       v.nv (wctTreeLabel j pos (0 + auth.length) (child.val / 2 ^ auth.length) (by omega)
         (by rw [hauthLen, Nat.zero_add, Nat.sub_self, pow_zero]; exact Nat.div_lt_of_lt_mul (by rw [mul_one]; exact child.isLt))) := by
     have hdiv : child.val / 2 ^ auth.length = 0 := Nat.div_eq_of_lt (by rw [hauthLen]; exact child.isLt)
-    have hfn : ∀ (a1 a2 b1 b2 : Nat) (ha1 : a1 ≤ 10) (ha2 : a2 ≤ 10)
-        (hb1 : b1 < 2 ^ (10 - a1)) (hb2 : b2 < 2 ^ (10 - a2)),
+    have hfn : ∀ (a1 a2 b1 b2 : Nat) (ha1 : a1 ≤ 9) (ha2 : a2 ≤ 9)
+        (hb1 : b1 < 2 ^ (9 - a1)) (hb2 : b2 < 2 ^ (9 - a2)),
         a1 = a2 → b1 = b2 →
         wctTreeLabel j pos a1 b1 ha1 hb1 = wctTreeLabel j pos a2 b2 ha2 hb2 := by
       rintro a1 _ b1 _ _ _ _ _ rfl rfl; rfl
-    rw [hfn _ 10 _ 0 _ le_rfl _ (by decide) (by omega) hdiv]
+    rw [hfn _ 9 _ 0 _ le_rfl _ (by decide) (by omega) hdiv]
     exact hroot
   obtain ⟨hleafNode, hauthEq⟩ := authClimbM_wct_backward hrun j pos auth 0 child.val (by omega)
     (by simp only [Nat.sub_zero]; exact child.isLt) _ hclimb
-  have hendSpec := eval_goChains_spec h true j.val pos.val child.val 11 vf chains 0 []
+  have hendSpec := eval_goChains_spec h true j.val pos.val child.val 31 vf chains 0 []
   simp only [List.reverse_nil, List.nil_append, Nat.zero_add] at hendSpec
   rw [← hend_def] at hendSpec
   have hendLen : endpoints.length = 5 := by rw [hendSpec]; simp [hchLen]
@@ -2750,11 +2752,11 @@ theorem verifyTreeM_wct_backward {h : Hash} {v : CircuitVals} {disclosed : Label
     rw [if_neg hneLeaf]; exact hleafNode
   obtain ⟨hendEq, hendDisc⟩ := hrun.circuitBind _ sLeaf endpoints hfrLeaf hmatchLeaf
   have hchainsStep : ∀ ci : Fin 5,
-      chains[ci.val]'(by omega) = labelNode v (wctChainLabel j pos child ci (11 - (wctUnrank rank ci).val) (Nat.sub_le _ _)) ∧
-      disclosed (wctChainLabel j pos child ci (11 - (wctUnrank rank ci).val) (Nat.sub_le _ _)) := by
+      chains[ci.val]'(by omega) = labelNode v (wctChainLabel j pos child ci (31 - (wctUnrank rank ci).val) (Nat.sub_le _ _)) ∧
+      disclosed (wctChainLabel j pos child ci (31 - (wctUnrank rank ci).val) (Nat.sub_le _ _)) := by
     intro ci
     have hciLen : ci.val < endpoints.length := by omega
-    have hget : endpoints[ci.val]'hciLen = labelNode v (wctChainLabel j pos child ci 11 le_rfl) := by
+    have hget : endpoints[ci.val]'hciLen = labelNode v (wctChainLabel j pos child ci 31 le_rfl) := by
       have hg := congrArg (fun l : List Node => l[ci.val]?) hendEq
       simp only [List.getElem?_eq_getElem hciLen, sLeaf, parents, List.getElem?_map,
         List.getElem?_eq_getElem (by simp : ci.val < (List.finRange 5).length),
@@ -2762,7 +2764,7 @@ theorem verifyTreeM_wct_backward {h : Hash} {v : CircuitVals} {disclosed : Label
       exact hg
     have hget2 : endpoints[ci.val]'hciLen =
         evalWithAnswerFn h (chainM true j.val pos.val child.val ci.val
-          (11 - (wctUnrank rank ci).val) (wctUnrank rank ci).val (chains[ci.val]'(by omega))) := by
+          (31 - (wctUnrank rank ci).val) (wctUnrank rank ci).val (chains[ci.val]'(by omega))) := by
       have hg := congrArg (fun l : List Node => l[ci.val]?) hendSpec
       have hfinLen : ci.val < (List.finRange chains.length).length := by simp [hchLen]
       rw [List.getElem?_eq_getElem hciLen, List.getElem?_map, List.getElem?_eq_getElem hfinLen,
@@ -2770,18 +2772,18 @@ theorem verifyTreeM_wct_backward {h : Hash} {v : CircuitVals} {disclosed : Label
       injection hg with hg'
       simp only [Fin.val_cast, vf, WCT_LC, ci.isLt, ↓reduceDIte] at hg'
       exact hg'
-    have hvLe : (wctUnrank rank ci).val ≤ 11 := by have := (wctUnrank rank ci).isLt; omega
-    have hadd11 : 11 - (wctUnrank rank ci).val + (wctUnrank rank ci).val = 11 := by omega
+    have hvLe : (wctUnrank rank ci).val ≤ 31 := by have := (wctUnrank rank ci).isLt; omega
+    have hadd11 : 31 - (wctUnrank rank ci).val + (wctUnrank rank ci).val = 31 := by omega
     have hchEq : evalWithAnswerFn h (chainM true j.val pos.val child.val ci.val
-        (11 - (wctUnrank rank ci).val) (wctUnrank rank ci).val (chains[ci.val]'(by omega))) =
-        labelNode v (wctChainLabel j pos child ci (11 - (wctUnrank rank ci).val + (wctUnrank rank ci).val) (by omega)) := by
+        (31 - (wctUnrank rank ci).val) (wctUnrank rank ci).val (chains[ci.val]'(by omega))) =
+        labelNode v (wctChainLabel j pos child ci (31 - (wctUnrank rank ci).val + (wctUnrank rank ci).val) (by omega)) := by
       rw [← hget2, hget]; simp only [hadd11]
-    have hdisc11 : disclosed (wctChainLabel j pos child ci (11 - (wctUnrank rank ci).val + (wctUnrank rank ci).val) (by omega)) := by
-      have hm : wctChainLabel j pos child ci 11 le_rfl ∈ parents sLeaf := by
+    have hdisc11 : disclosed (wctChainLabel j pos child ci (31 - (wctUnrank rank ci).val + (wctUnrank rank ci).val) (by omega)) := by
+      have hm : wctChainLabel j pos child ci 31 le_rfl ∈ parents sLeaf := by
         simp only [sLeaf, parents, List.mem_map]
         exact ⟨ci, List.mem_finRange ci, rfl⟩
       simpa only [hadd11] using hendDisc _ hm
-    exact chainM_wct_backward hrun j pos child ci (wctUnrank rank ci).val (11 - (wctUnrank rank ci).val) (by omega) _ hchEq hdisc11
+    exact chainM_wct_backward hrun j pos child ci (wctUnrank rank ci).val (31 - (wctUnrank rank ci).val) (by omega) _ hchEq hdisc11
   refine ⟨?_, ?_, fun ci => (hchainsStep ci).2⟩
   · rw [hauthEq]; unfold wctAuthPath
     apply map_finRange_congr hauthLen
@@ -2803,11 +2805,11 @@ theorem verifyTreeM_ht_backward {h : Hash} {v : CircuitVals} {disclosed : Label 
           (fun ci => if hi : ci < HT_L then (vHt ⟨ci, hi⟩).val else 0) chains auth))) :
     auth = htAuthPath v l tree leaf (htHeight l.val) le_rfl ∧
     chains = htSavedChains v l tree leaf vHt ∧
-    ∀ ci : Fin 20, disclosed (htChainLabel l tree leaf ci (63 - (vHt ci).val) (Nat.sub_le _ _)) := by
+    ∀ ci : Fin 20, disclosed (htChainLabel l tree leaf ci (71 - (vHt ci).val) (Nat.sub_le _ _)) := by
   set vf : Nat → Nat := fun ci => if hi : ci < HT_L then (vHt ⟨ci, hi⟩).val else 0
   unfold verifyTreeM at hroot
   simp only [Bool.false_eq_true, ↓reduceIte, HT_W, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hroot
-  set endpoints := evalWithAnswerFn h (verifyTreeM.goChains false l.val tree.val leaf.val vf 63 0 chains []) with hend_def
+  set endpoints := evalWithAnswerFn h (verifyTreeM.goChains false l.val tree.val leaf.val vf 71 0 chains []) with hend_def
   have hclimb : matchesSite v (htTreeLabel l tree (0 + auth.length) (leaf.val / 2 ^ auth.length) (by omega)
         (by rw [hauthLen, Nat.zero_add, Nat.sub_self, pow_zero]; exact Nat.div_lt_of_lt_mul (by rw [mul_one]; exact leaf.isLt)))
       (evalWithAnswerFn h (authClimbM false l.val tree.val 0 leaf.val
@@ -2822,7 +2824,7 @@ theorem verifyTreeM_ht_backward {h : Hash} {v : CircuitVals} {disclosed : Label 
     exact hroot
   obtain ⟨hleafMatch, hauthEq⟩ := authClimbM_ht_backward hrun l tree auth 0 leaf.val (by omega)
     (by simp only [Nat.sub_zero]; exact leaf.isLt) _ hclimb
-  have hendSpec := eval_goChains_spec h false l.val tree.val leaf.val 63 vf chains 0 []
+  have hendSpec := eval_goChains_spec h false l.val tree.val leaf.val 71 vf chains 0 []
   simp only [List.reverse_nil, List.nil_append, Nat.zero_add] at hendSpec
   rw [← hend_def] at hendSpec
   have hendLen : endpoints.length = 20 := by rw [hendSpec]; simp [hchLen]
@@ -2831,11 +2833,11 @@ theorem verifyTreeM_ht_backward {h : Hash} {v : CircuitVals} {disclosed : Label 
     frame_siteQuery sLeaf endpoints (by simp [sLeaf, hendLen])
   obtain ⟨hendEq, hendDisc⟩ := hrun.circuitBind _ sLeaf endpoints hfrLeaf hleafMatch
   have hchainsStep : ∀ ci : Fin 20,
-      chains[ci.val]'(by omega) = labelNode v (htChainLabel l tree leaf ci (63 - (vHt ci).val) (Nat.sub_le _ _)) ∧
-      disclosed (htChainLabel l tree leaf ci (63 - (vHt ci).val) (Nat.sub_le _ _)) := by
+      chains[ci.val]'(by omega) = labelNode v (htChainLabel l tree leaf ci (71 - (vHt ci).val) (Nat.sub_le _ _)) ∧
+      disclosed (htChainLabel l tree leaf ci (71 - (vHt ci).val) (Nat.sub_le _ _)) := by
     intro ci
     have hciLen : ci.val < endpoints.length := by omega
-    have hget : endpoints[ci.val]'hciLen = labelNode v (htChainLabel l tree leaf ci 63 le_rfl) := by
+    have hget : endpoints[ci.val]'hciLen = labelNode v (htChainLabel l tree leaf ci 71 le_rfl) := by
       have hg := congrArg (fun l : List Node => l[ci.val]?) hendEq
       simp only [List.getElem?_eq_getElem hciLen, sLeaf, parents, List.getElem?_map,
         List.getElem?_eq_getElem (by simp : ci.val < (List.finRange 20).length),
@@ -2843,7 +2845,7 @@ theorem verifyTreeM_ht_backward {h : Hash} {v : CircuitVals} {disclosed : Label 
       exact hg
     have hget2 : endpoints[ci.val]'hciLen =
         evalWithAnswerFn h (chainM false l.val tree.val leaf.val ci.val
-          (63 - (vHt ci).val) (vHt ci).val (chains[ci.val]'(by omega))) := by
+          (71 - (vHt ci).val) (vHt ci).val (chains[ci.val]'(by omega))) := by
       have hg := congrArg (fun l : List Node => l[ci.val]?) hendSpec
       have hfinLen : ci.val < (List.finRange chains.length).length := by simp [hchLen]
       rw [List.getElem?_eq_getElem hciLen, List.getElem?_map, List.getElem?_eq_getElem hfinLen,
@@ -2851,18 +2853,18 @@ theorem verifyTreeM_ht_backward {h : Hash} {v : CircuitVals} {disclosed : Label 
       injection hg with hg'
       simp only [Fin.val_cast, vf, HT_L, ci.isLt, ↓reduceDIte] at hg'
       exact hg'
-    have hvLe : (vHt ci).val ≤ 63 := by have := (vHt ci).isLt; omega
-    have hadd63 : 63 - (vHt ci).val + (vHt ci).val = 63 := by omega
+    have hvLe : (vHt ci).val ≤ 71 := by have := (vHt ci).isLt; omega
+    have hadd63 : 71 - (vHt ci).val + (vHt ci).val = 71 := by omega
     have hchEq : evalWithAnswerFn h (chainM false l.val tree.val leaf.val ci.val
-        (63 - (vHt ci).val) (vHt ci).val (chains[ci.val]'(by omega))) =
-        labelNode v (htChainLabel l tree leaf ci (63 - (vHt ci).val + (vHt ci).val) (by omega)) := by
+        (71 - (vHt ci).val) (vHt ci).val (chains[ci.val]'(by omega))) =
+        labelNode v (htChainLabel l tree leaf ci (71 - (vHt ci).val + (vHt ci).val) (by omega)) := by
       rw [← hget2, hget]; simp only [hadd63]
-    have hdisc63 : disclosed (htChainLabel l tree leaf ci (63 - (vHt ci).val + (vHt ci).val) (by omega)) := by
-      have hm : htChainLabel l tree leaf ci 63 le_rfl ∈ parents sLeaf := by
+    have hdisc63 : disclosed (htChainLabel l tree leaf ci (71 - (vHt ci).val + (vHt ci).val) (by omega)) := by
+      have hm : htChainLabel l tree leaf ci 71 le_rfl ∈ parents sLeaf := by
         simp only [sLeaf, parents, List.mem_map]
         exact ⟨ci, List.mem_finRange ci, rfl⟩
       simpa only [hadd63] using hendDisc _ hm
-    exact chainM_ht_backward hrun l tree leaf ci (vHt ci).val (63 - (vHt ci).val) (by omega) _ hchEq hdisc63
+    exact chainM_ht_backward hrun l tree leaf ci (vHt ci).val (71 - (vHt ci).val) (by omega) _ hchEq hdisc63
   refine ⟨?_, ?_, fun ci => (hchainsStep ci).2⟩
   · rw [hauthEq]; unfold htAuthPath
     apply map_finRange_congr hauthLen
@@ -2874,7 +2876,7 @@ theorem verifyTreeM_ht_backward {h : Hash} {v : CircuitVals} {disclosed : Label 
       simp only [htSavedChains, List.getElem_map, List.getElem_finRange]
       exact (hchainsStep ⟨i, by omega⟩).1
 
-theorem eval_verifyWctLoop_spec (h : Hash) (pos : Nat) (coords : Fin 5 → Fin 1024 × Fin 8192)
+theorem eval_verifyWctLoop_spec (h : Hash) (pos : Nat) (coords : Fin 5 → Fin 512 × Fin WCT_M)
     (nodes : Fin TOTAL_NODES → Node) :
     ∀ (rem : Nat) (hrem : rem ≤ WCT_K) (roots : List Node),
       evalWithAnswerFn h (verifyWctLoop pos coords nodes rem roots) =
@@ -2929,7 +2931,7 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
     {signedWots : WotsLeaf → Option (Nat × WotsDigits)} {signedDigests : List GoodDigest}
     (hrun : GoodVerificationRun h v disclosed signedWots signedDigests)
     (nodes : Fin TOTAL_NODES → Node) (ctrsHt : Fin D_LAYERS → BitVec 24)
-    (pos : Fin (2 ^ 43)) (frRoot topRoot : Node)
+    (pos : Fin (2 ^ 42)) (frRoot topRoot : Node)
     (hver : evalWithAnswerFn h (verifyHtLoop nodes ctrsHt D_LAYERS pos.val frRoot) = some topRoot)
     (htop : nodeLo topRoot = nodeLo (v.nv topRootSite)) :
     frRoot = v.nv (.forestRoot pos) ∧
@@ -3128,7 +3130,7 @@ theorem localize_forgery {h : Hash} {v : CircuitVals} {disclosed : Label → Pro
   rcases gd with ⟨posBv, coords⟩
   dsimp only at hver
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind] at hver
-  let pos : Fin (2 ^ 43) := ⟨posBv.toNat, posBv.isLt⟩
+  let pos : Fin (2 ^ 42) := ⟨posBv.toNat, posBv.isLt⟩
   set treeRoots := evalWithAnswerFn h (verifyWctLoop pos.val coords p.nodes WCT_K []) with htr_def
   set frRoot := ansNode (h (wireForestRoot pos.val treeRoots))
   cases hht : evalWithAnswerFn h (verifyHtLoop p.nodes p.ctrsHt D_LAYERS pos.val frRoot) with
@@ -3151,13 +3153,13 @@ theorem localize_forgery {h : Hash} {v : CircuitVals} {disclosed : Label → Pro
       obtain ⟨hrootsEq, _⟩ := hrun.circuitBind _ sFr treeRoots hfrFrame hfrMatch
       have hwctPerTree : ∀ j : Fin 5,
           sliceNodes p.nodes (wctSigBase j.val + WCT_LC) WCT_HC =
-            wctAuthPath v j pos (coords j).1 10 le_rfl ∧
+            wctAuthPath v j pos (coords j).1 9 le_rfl ∧
           sliceNodes p.nodes (wctSigBase j.val) WCT_LC =
             wctSavedChains v j pos (coords j).1 (coords j).2 ∧
           wctCoordCovered ((signedDigests.filter (fun d => d.1 = posBv)).map (fun d => d.2 j)) (coords j) := by
         intro j
         have hjLen : j.val < treeRoots.length := by omega
-        have hget1 : treeRoots[j.val]'hjLen = v.nv (.wctH j pos ⟨9, by decide⟩ ⟨0, by decide⟩) := by
+        have hget1 : treeRoots[j.val]'hjLen = v.nv (.wctH j pos ⟨8, by decide⟩ ⟨0, by decide⟩) := by
           have hg := congrArg (fun l : List Node => l[j.val]?) hrootsEq
           simp only [List.getElem?_eq_getElem hjLen, sFr, parents, List.getElem?_map,
             List.getElem?_eq_getElem (by simp : j.val < (List.finRange 5).length),
@@ -3188,7 +3190,7 @@ theorem localize_forgery {h : Hash} {v : CircuitVals} {disclosed : Label → Pro
             rintro j1 _ rfl; rfl
           exact hg'.trans (hfn _ _ hjEq)
         have hchLen : (sliceNodes p.nodes (wctSigBase j.val) WCT_LC).length = 5 := by simp [sliceNodes, WCT_LC]
-        have hauthLen : (sliceNodes p.nodes (wctSigBase j.val + WCT_LC) WCT_HC).length = 10 := by simp [sliceNodes, WCT_HC]
+        have hauthLen : (sliceNodes p.nodes (wctSigBase j.val + WCT_LC) WCT_HC).length = 9 := by simp [sliceNodes, WCT_HC]
         obtain ⟨hauthEq, hchEq, hdiscAll⟩ :=
           verifyTreeM_wct_backward hrun j pos (coords j).1 (coords j).2 _ _ hchLen hauthLen (hget2.symm.trans hget1)
         refine ⟨hauthEq, hchEq, fun ci => ?_⟩
@@ -3255,7 +3257,7 @@ theorem localize_forgery_eq_honest {h : Hash} {sk : SecretKey} {v : CircuitVals}
   let p' : ParsedSig := {
     r := (h (wirePrfMsg (skPrfOf sk) msg)).extractLsb' 0 128
     nodes := canonicalSigNodes v gd' cws'
-    ctrFts := BitVec.ofNat 30 ctrFts'
+    ctrFts := BitVec.ofNat 28 ctrFts'
     ctrsHt := fun l => BitVec.ofNat 24 (ctrs' l)
   }
   have hdec' : decodeSig sig' = some p' := by rw [hsigEq', decodeSig_encodeSig]

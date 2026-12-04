@@ -85,13 +85,13 @@ private theorem verify_simRun_aux (unpackCtr : CompactContracts.Unpack) (msg : M
     bgsBuildDp_spec codeAt_bgsBuildDp_verify sB hpcB hccapB
   have hpc2' : s2.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 2) := by rw [hpc2, hraB]; decide
   -- (c) jal unpack_ctrs + unpack_ctrs (119 steps)
-  have hjalUc : verifyTopCode[2]? = some 0x629000ef#32 := rfl
-  have hfUc : fetch verifyImage s2 = some (.base (.JAL .x1 0xe28#21)) := by
+  have hjalUc : verifyTopCode[2]? = some 0x585000ef#32 := rfl
+  have hfUc : fetch verifyImage s2 = some (.base (.JAL .x1 0xd84#21)) := by
     rw [top_fetch_eq 2 _ hjalUc s2 hpc2', decode_jal_unpack_ctrs]
   have hstJUc := Steps.of_jal_ra hfUc
-  set sC := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0xe28#21) with hsC_def
-  have hpcC : sC.pc = 0x1e30 := by
-    change s2.pc + signExtend21 0xe28#21 = _; rw [hpc2']; decide
+  set sC := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0xd84#21) with hsC_def
+  have hpcC : sC.pc = 0x1d8c := by
+    change s2.pc + signExtend21 0xd84#21 = _; rw [hpc2']; decide
   have hraC : sC.getReg .x1 = 0x1000#64 + BitVec.ofNat 64 (4 * 3) := by
     rw [hsC_def, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc2']; decide
   have hinp1 : InputsIntact s₀ s1 :=

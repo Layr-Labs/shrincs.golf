@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Wct5.Machine.Helpers
 
 /-!
-# WCT5-H41 Verified RV64IM Specs for Shared Codebook Subroutines (`wct_unrank`, `decode_wots`)
+# WCT5-H40 Verified RV64IM Specs for Shared Codebook Subroutines (`wct_unrank`, `decode_wots`)
 
 Relocatable RV64IM specifications shared between `signImage` and `verifyImage`:
 1. `wctUnrank_spec`: `wct_unrank` (`wctUnrankCode`, 26 instructions, `≤ 240` cycles), reading the

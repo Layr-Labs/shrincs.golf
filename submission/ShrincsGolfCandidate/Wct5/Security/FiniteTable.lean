@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Wct5.Machine.Images
 import VCVio.OracleComp.QueryTracking.QueryBound
 
 /-!
-# Finite-Table Equivalence and Fixed-Cost Security Transfer for WCT5-H41
+# Finite-Table Equivalence and Fixed-Cost Security Transfer for WCT5-H40
 
 Ports the lazy-to-eager finite-table equivalence, exact query counting, query cutoff,
 and fixed-oracle cost-domination transfer directly onto `ShrincsGolf`, specialized to
@@ -792,7 +792,7 @@ theorem security_of_ideal {sub : Submission} {ideal : Programs sub.sizes}
   · rw [machinePrograms, calls_map]
     exact hcalls h p input
 
-/-- Main WCT5-H41 security transfer theorem from `idealProgram` to the compiled RV64IM
+/-- Main WCT5-H40 security transfer theorem from `idealProgram` to the compiled RV64IM
 `submission`. -/
 theorem submission_security_of_ideal
     (hsec : IdealSecure (sizes := wct5Sizes) idealProgram)

@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Wct5.Params
 
 /-!
-# WCT5-H41 Wire Framing and Domain Separation
+# WCT5-H40 Wire Framing and Domain Separation
 
 All oracle queries are constructed from 64-bit little-endian words via `packWords`.
 Every tag (`0..4`) occupies byte 0 (`bits 0..7` of word 0), every payload field is 8-byte
@@ -191,7 +191,7 @@ def nodesPayloadWord (nodes : List Node) (j : Nat) : BitVec 64 :=
   | none => 0
   | some nd => if j % 2 = 0 then nodeLo0 nd else nodeLo1 nd
 
-/-! ### The 5 WCT5-H41 query constructors -/
+/-! ### The 5 WCT5-H40 query constructors -/
 
 /-- Tag 0: Circuit hash (`F`, `H`, `WctLeaf`, `ForestRoot`, `WotsLeaf`). -/
 def wireCircuit (blocks : Nat) (hb : 1 ≤ blocks)

@@ -3,7 +3,7 @@ import Mathlib.Data.Fintype.Perm
 import Mathlib.Data.Nat.Choose.Sum
 
 /-!
-# Exact Dominated-Triple Count for WCT5-H41 (`WCT_TRIPLES = 42,783,978,615`)
+# Exact Dominated-Triple Count for WCT5-H40 (`WCT_TRIPLES = 42,783,978,615`)
 
 Proves `card_wctDomTriples` and `card_wctUnrankDomTriples_le` with zero `sorry`
 and zero `native_decide`, via inclusion-exclusion on `Fin 5` and kernel-reduced

@@ -33,10 +33,10 @@ private theorem Requirement.of_matches {p : Requirement} {s : MachineState}
 require the selector loaded two instructions before their ECALL. -/
 private def requirement (pc : Word) : Requirement :=
   if pc ∈ ([0x105c, 0x1060, 0x111c, 0x1120, 0x150c, 0x1510, 0x15fc, 0x1600,
-      0x1694, 0x1698, 0x1824, 0x1828, 0x18fc, 0x1900, 0x1ab8, 0x1abc,
-      0x1e48, 0x1e4c, 0x1fac, 0x1fb0, 0x2078, 0x207c, 0x224c, 0x2250] : List Word)
+      0x1698, 0x169c, 0x184c, 0x1850, 0x1928, 0x192c, 0x1ae0, 0x1ae4,
+      0x1e3c, 0x1e40, 0x1f8c, 0x1f90, 0x2060, 0x2064, 0x2238, 0x223c] : List Word)
     then .equals .x11 64
-  else if pc ∈ ([0x215c, 0x2160] : List Word) then .equals .x11 384
+  else if pc ∈ ([0x2148, 0x214c] : List Word) then .equals .x11 384
   else if pc ∈ ([0x1244, 0x1248, 0x1250, 0x1254] : List Word) then .equals .x5 1
   else .any
 
@@ -459,7 +459,7 @@ private theorem signRun_calls (h : Hash) (sk : SecretKey) (msg : Message) :
 theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : Spec.Sig)
     {s : MachineState} {c : Cost}
     (hprefix : Segment h (initialState Images.submission .sign (sk, msg)) s c)
-    (hp : s.pc = 0x22d8) (hout : s.getReg .x3 = 0x2200)
+    (hp : s.pc = 0x22c8) (hout : s.getReg .x3 = 0x2200)
     (hn : SignatureNodes s sig) (ht : SigTrits s sig) (hc : TailFields s sig)
     (hs : Spec.v3SignStructF h sk msg = some sig)
     (hfuel : c.steps + 2957 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 3377 < CYCLE_LIMIT)
@@ -571,10 +571,10 @@ private def signature (h : Hash) (seed r : Node) (d : HMsgDecoded) (ctr : Nat)
   ⟨r, Spec.bgsSignUPathF h seed (BitVec.ofNat 64 d.treeIdx.val) d.uIdx.val,
     signedRound6 h seed d, signedRound5 h seed d, layers, BitVec.ofNat BGS_CTR_STORED_BITS (ctr / 8), true⟩
 
-shrincs_block htFailureJump := pathRun {} Images.signImage 0x124c 2 0x1ef4 SymState.init
+shrincs_block htFailureJump := pathRun {} Images.signImage 0x124c 2 0x1ee8 SymState.init
 
 private theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s : MachineState} {c : Cost}
-    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1ef4)
+    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1ee8)
     (hs : Spec.v3SignStructF h sk msg = none) (hcomp : c.blocks ≤ Spec.signCompBoundF h sk msg)
     (hcall : Spec.signCallsF h sk msg ≤ c.calls) (hsteps : c.steps + 4 ≤ CYCLE_LIMIT)
     (hcycle : c.cycles + 4 < CYCLE_LIMIT) :

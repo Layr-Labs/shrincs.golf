@@ -678,10 +678,10 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 def runChainCode : List (BitVec 32) := (keygenCode.drop 12).take 32
 def writeSigNodeCode : List (BitVec 32) := (keygenCode.drop 44).take 17
-def buildWctCntCode : List (BitVec 32) := (signCode.drop 239).take 37
-def wctUnrankCode : List (BitVec 32) := (signCode.drop 276).take 26
-def decodeWotsCode : List (BitVec 32) := (signCode.drop 302).take 30
-def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 459).take 14
+def buildWctCntCode : List (BitVec 32) := (signCode.drop 212).take 37
+def wctUnrankCode : List (BitVec 32) := (signCode.drop 249).take 26
+def decodeWotsCode : List (BitVec 32) := (signCode.drop 275).take 30
+def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 430).take 14
 
 theorem codeAt_runChain_keygen : CodeAt keygenImage KG_PC_run_chain runChainCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl

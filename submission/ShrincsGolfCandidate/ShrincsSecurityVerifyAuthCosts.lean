@@ -29,42 +29,42 @@ section
 open ShrincsForsAuthInvariant
 open ShrincsForsAuthCost (walk_invariant execute_thirteen_trace thirteen_bounds)
 theorem fors (h : Hash) (fuel base : Nat) (s : MachineState)
-    (hpc : s.pc = 5248) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 16)
+    (hpc : s.pc = 5072) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 16)
     (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hsize : base+256 ≤ 6000) (halign : base % 8 = 0) :
     let t := evalWithAnswerFn h (walk 16 (ShrincsForsAuthSetup.setup.res.toState s))
-    calls h (execute ShrincsMachine.verifyImage (fuel+17578) s) = 16+calls h (execute ShrincsMachine.verifyImage (fuel+17536-t.steps) (epilogue.res.toState t.state)) := by
+    calls h (execute ShrincsMachine.verifyImage (fuel+17562) s) = 16+calls h (execute ShrincsMachine.verifyImage (fuel+17536-t.steps) (epilogue.res.toState t.state)) := by
   let start := ShrincsForsAuthSetup.setup.res.toState s
   let t := evalWithAnswerFn h (walk 16 start)
-  change calls h (execute ShrincsMachine.verifyImage (fuel+17578) s) = 16+calls h (execute ShrincsMachine.verifyImage (fuel+17536-t.steps) (epilogue.res.toState t.state))
+  change calls h (execute ShrincsMachine.verifyImage (fuel+17562) s) = 16+calls h (execute ShrincsMachine.verifyImage (fuel+17536-t.steps) (epilogue.res.toState t.state))
   have hs := setup_invariant base s hptr
   have hi : Invariant base 16 t.state := walk_invariant h 16 base 0 start (by decide) hs
   have hb : t.steps ≤ 17536 := (thirteen_bounds h start).1
   have he := execute_exit t.state (finished base t.state hi).1 hi.stack (fuel+17536-t.steps)
-  rw [show fuel+17578=(fuel+17551)+27 by omega,ShrincsForsAuthSetup.execute_setup s hpc hsp hlevels,calls_map,
-    execute_thirteen_trace (fuel+17551) base start (by omega) hsize halign hs,calls_bind,walk_calls,calls_map]
-  change 16+calls h (execute ShrincsMachine.verifyImage (fuel+17551-t.steps) t.state) = _
-  rw [show fuel+17551-t.steps = fuel+17536-t.steps+15 by omega,he,calls_map]
+  rw [show fuel+17562=(fuel+17543)+19 by omega,ShrincsForsAuthSetup.execute_setup s hpc hsp hlevels,calls_map,
+    execute_thirteen_trace (fuel+17543) base start (by omega) hsize halign hs,calls_bind,walk_calls,calls_map]
+  change 16+calls h (execute ShrincsMachine.verifyImage (fuel+17543-t.steps) t.state) = _
+  rw [show fuel+17543-t.steps = fuel+17536-t.steps+7 by omega,he,calls_map]
 end
 
 section
 open ShrincsXmssAuthInvariant
 open ShrincsXmssAuthRoutine (walk_invariant nine_bounds execute_nine_trace)
 theorem xmss (h : Hash) (fuel base : Nat) (s : MachineState)
-    (hpc : s.pc = 5248) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 9)
+    (hpc : s.pc = 5072) (hsp : s.getReg .x2 = 16776288) (hlevels : s.getReg .x13 = 9)
     (hptr : s.getReg .x12 = BitVec.ofNat 64 base) (hsize : base+144 ≤ 6000) (halign : base % 8 = 0) :
     let t := evalWithAnswerFn h (walk 9 (ShrincsXmssAuthSetup.setup.res.toState s))
-    calls h (execute ShrincsMachine.verifyImage (fuel+9906) s) = 9+calls h (execute ShrincsMachine.verifyImage (fuel+9864-t.steps) (epilogue.res.toState t.state)) := by
+    calls h (execute ShrincsMachine.verifyImage (fuel+9890) s) = 9+calls h (execute ShrincsMachine.verifyImage (fuel+9864-t.steps) (epilogue.res.toState t.state)) := by
   let start := ShrincsXmssAuthSetup.setup.res.toState s
   let t := evalWithAnswerFn h (walk 9 start)
-  change calls h (execute ShrincsMachine.verifyImage (fuel+9906) s) = 9+calls h (execute ShrincsMachine.verifyImage (fuel+9864-t.steps) (epilogue.res.toState t.state))
+  change calls h (execute ShrincsMachine.verifyImage (fuel+9890) s) = 9+calls h (execute ShrincsMachine.verifyImage (fuel+9864-t.steps) (epilogue.res.toState t.state))
   have hs := setup_invariant base s hptr
   have hi : Invariant base 9 t.state := walk_invariant h 9 base 0 start (by decide) hs
   have hb : t.steps ≤ 9864 := (nine_bounds h start).1
   have he := execute_exit t.state (finished base t.state hi).1 hi.stack (fuel+9864-t.steps)
-  rw [show fuel+9906=(fuel+9879)+27 by omega,ShrincsXmssAuthSetup.execute_setup s hpc hsp hlevels,calls_map,
-    execute_nine_trace (fuel+9879) base start (by omega) hsize halign hs,calls_bind,walk_calls,calls_map]
-  change 9+calls h (execute ShrincsMachine.verifyImage (fuel+9879-t.steps) t.state) = _
-  rw [show fuel+9879-t.steps = fuel+9864-t.steps+15 by omega,he,calls_map]
+  rw [show fuel+9890=(fuel+9871)+19 by omega,ShrincsXmssAuthSetup.execute_setup s hpc hsp hlevels,calls_map,
+    execute_nine_trace (fuel+9871) base start (by omega) hsize halign hs,calls_bind,walk_calls,calls_map]
+  change 9+calls h (execute ShrincsMachine.verifyImage (fuel+9871-t.steps) t.state) = _
+  rw [show fuel+9871-t.steps = fuel+9864-t.steps+7 by omega,he,calls_map]
 end
 
 end ShrincsGolfCandidate.ShrincsSecurityVerifyAuthCosts

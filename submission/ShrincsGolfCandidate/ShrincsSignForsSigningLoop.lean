@@ -42,7 +42,7 @@ theorem execute_loop (hash : Hash) (n i : Nat) (s : MachineState)
     rfl
 
 theorem exit_pc (hash : Hash) (n i : Nat) (s : MachineState) (hn : 0 < n) (h : i+n = 8) :
-    (run hash n i s).pc = 4960 := by
+    (run hash n i s).pc = 4852 := by
   induction n generalizing i s with
   | zero => omega
   | succ n ih =>

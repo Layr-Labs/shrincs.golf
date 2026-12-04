@@ -41,10 +41,10 @@ private theorem prepared_word (s : MachineState) (i : Fin 2) :
 private theorem after_word (s : MachineState) (a : BitVec 256) (i : Fin 2) :
     (ShrincsVerifyDigest.afterDigest s a).getMem (BitVec.ofNat 64 (240 + 8*i.val)) =
       s.getMem (BitVec.ofNat 64 (240 + 8*i.val)) := by
-  change ((((ShrincsVerifyEntry.prepare.res.toState s).setMem 16776304#64
-    (a.extractLsb' 0 64)).setMem 16776312#64 (a.extractLsb' 64 64)).setMem
-    16776320#64 (a.extractLsb' 128 64) |>.setMem
-    16776328#64 (a.extractLsb' 192 64)).getMem _ = _
+  change ((((ShrincsVerifyEntry.prepare.res.toState s).setMem 16777064#64
+    (a.extractLsb' 0 64)).setMem 16777072#64 (a.extractLsb' 64 64)).setMem
+    16777080#64 (a.extractLsb' 128 64) |>.setMem
+    16777088#64 (a.extractLsb' 192 64)).getMem _ = _
   have hp := prepared_word s i
   fin_cases i <;> simpa (disch := decide) only [MachineState.getMem_setMem_ne] using hp
 

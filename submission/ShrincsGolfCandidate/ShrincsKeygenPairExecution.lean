@@ -8,9 +8,9 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-private theorem call_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4260)
+private theorem call_entry_eq (s : MachineState) (height : Fin 9) (hp : s.pc = 4236)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack height)) :
-    (ShrincsKeygenPairCall.entry height).toState s 4260 = s := by
+    (ShrincsKeygenPairCall.entry height).toState s 4236 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
@@ -23,7 +23,7 @@ def answer (hash : Hash) (height : Fin 9) (s : MachineState) : BitVec 256 :=
 def hashed (hash : Hash) (height : Fin 9) (s : MachineState) : MachineState :=
   ShrincsKeygenPairHelper.returned height (called height s) (answer hash height s)
 
-theorem execute_hash (hash : Hash) (height : Fin 9) (s : MachineState) (hp : s.pc = 4260)
+theorem execute_hash (hash : Hash) (height : Fin 9) (s : MachineState) (hp : s.pc = 4236)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack height)) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+259) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (hashed hash height s))).charge 558 1 := by
@@ -37,16 +37,16 @@ theorem execute_hash (hash : Hash) (height : Fin 9) (s : MachineState) (hp : s.p
   rfl
 
 theorem hashed_pc (hash : Hash) (height : Fin 9) (s : MachineState) :
-    (hashed hash height s).pc = 4544 := by fin_cases height <;> rfl
+    (hashed hash height s).pc = 4520 := by fin_cases height <;> rfl
 
 theorem hashed_stack (hash : Hash) (height : Fin 9) (s : MachineState) :
     (hashed hash height s).getReg .x2 = BitVec.ofNat 64 (stack height) := by fin_cases height <;> rfl
 
-private theorem epilogue_code : CodeAt ShrincsMachine.keygenImage 4544 ShrincsKeygenLeafExecution.epilogueCode := by
+private theorem epilogue_code : CodeAt ShrincsMachine.keygenImage 4520 ShrincsKeygenLeafExecution.epilogueCode := by
   unfold CodeAt ShrincsKeygenLeafExecution.epilogueCode
   decide
 
-theorem epilogue_steps (s : MachineState) (height : Fin 9) (hp : s.pc = 4544)
+theorem epilogue_steps (s : MachineState) (height : Fin 9) (hp : s.pc = 4520)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack height)) :
     Steps ShrincsMachine.keygenImage s 11 11 (ShrincsKeygenLeafExecution.epilogue.res.toState s) := by
   apply symRun_sound ShrincsKeygenLeafExecution.epilogue epilogue_code s hp
@@ -57,7 +57,7 @@ theorem epilogue_steps (s : MachineState) (height : Fin 9) (hp : s.pc = 4544)
 def result (hash : Hash) (height : Fin 9) (s : MachineState) : MachineState :=
   ShrincsKeygenLeafExecution.epilogue.res.toState (hashed hash height s)
 
-theorem execute_pair (hash : Hash) (height : Fin 9) (s : MachineState) (hp : s.pc = 4260)
+theorem execute_pair (hash : Hash) (height : Fin 9) (s : MachineState) (hp : s.pc = 4236)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (stack height)) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.keygenImage (fuel+270) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.keygenImage fuel (result hash height s))).charge 569 1 := by

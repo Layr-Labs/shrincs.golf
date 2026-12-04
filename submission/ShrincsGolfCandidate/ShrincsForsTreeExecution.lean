@@ -26,15 +26,15 @@ theorem start_pointer (hash : Hash) (s : MachineState) (i : Fin 8) :
   fin_cases i <;> rfl
 
 theorem execute_tree (hash : Hash) (s : MachineState) (i : Fin 8) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+17761)
-      ((ShrincsForsLeafCall.entry i).toState s 4620)) =
+    evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+17745)
+      ((ShrincsForsLeafCall.entry i).toState s 4496)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
         (fuel+17536-(trace hash s i).steps)
         (epilogue.res.toState (trace hash s i).state))).charge
-        ((trace hash s i).cycles+524) 17 := by
-  rw [show fuel+17761 = (fuel+17578)+183 by omega, execute_to_auth]
+        ((trace hash s i).cycles+508) 17 := by
+  rw [show fuel+17745 = (fuel+17562)+183 by omega, execute_to_auth]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_map]
-  change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+17578)
+  change (evalWithAnswerFn hash (execute ShrincsMachine.verifyImage (fuel+17562)
     (start hash s i))).charge 482 1 = _
   have hb : 256+272*i.val+256 ≤ 6000 := by have hi := i.isLt; omega
   have ha : (256+272*i.val) % 8 = 0 := by fin_cases i <;> decide
@@ -43,14 +43,14 @@ theorem execute_tree (hash : Hash) (s : MachineState) (i : Fin 8) (fuel : Nat) :
   change ((evalWithAnswerFn hash (execute ShrincsMachine.verifyImage
     (fuel+17536-(trace hash s i).steps)
     (epilogue.res.toState (trace hash s i).state))).charge
-    ((trace hash s i).cycles+42) 16).charge 482 1 = _
+    ((trace hash s i).cycles+26) 16).charge 482 1 = _
   rw [charge_charge]
-  rw [show 482 + ((trace hash s i).cycles + 42) =
-    (trace hash s i).cycles + 524 by omega]
+  rw [show 482 + ((trace hash s i).cycles + 26) =
+    (trace hash s i).cycles + 508 by omega]
 
 theorem tree_bounds (hash : Hash) (s : MachineState) (i : Fin 8) :
-    (trace hash s i).steps+225 ≤ 17761 ∧
-    (trace hash s i).cycles+524 ≤ 22844 := by
+    (trace hash s i).steps+209 ≤ 17745 ∧
+    (trace hash s i).cycles+508 ≤ 22828 := by
   have h := thirteen_bounds hash (ShrincsForsAuthSetup.setup.res.toState (start hash s i))
   change (trace hash s i).steps ≤ 17536 ∧ (trace hash s i).cycles ≤ 22320 at h
   exact ⟨by omega, by omega⟩

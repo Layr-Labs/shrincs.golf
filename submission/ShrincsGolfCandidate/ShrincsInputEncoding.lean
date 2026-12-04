@@ -113,13 +113,13 @@ open LegacyGolf LegacyGolf.Riscv
 The remaining machine execution is retained without assumptions on the answer. -/
 theorem execute_first_query (message : Message) (pk : PublicKey)
     (sig : Bytes 5712) (fuel : Nat) :
-    execute ShrincsMachine.verifyImage (fuel + 998)
+    execute ShrincsMachine.verifyImage (fuel + 596)
       (ShrincsLoadedInputs.loaded message pk sig) = (do
       let answer ← OracleSpec.query (spec := HashSpec)
         (ShrincsRawOracle.request (.publicHash (.hmsg
           (ShrincsCompact.signatureWire.symm sig).randomness ShrincsMachine.publicSeed
           (ShrincsBytes.unpack pk) (ShrincsBytes.unpack message).toList)))
-      (fun r : Execution => r.charge 1597 2) <$>
+      (fun r : Execution => r.charge 1195 2) <$>
         execute ShrincsMachine.verifyImage fuel
           (writeHash (ShrincsVerifyEntry.prepare.res.toState
             (ShrincsLoadedInputs.loaded message pk sig)) answer)) := by

@@ -10,10 +10,10 @@ set_option maxHeartbeats 2000000
 
 theorem packed_address (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
     (height : BitVec 6) (index : BitVec 19)
-    (hz : s.getMem 16776016#64 = 0)
-    (ht : s.getMem 16776024#64 = tree.setWidth 64)
-    (hy : s.getMem 16776032#64 = 3)
-    (hl : s.getMem 16776040#64 = leaf.setWidth 64)
+    (hz : s.getMem 16776120#64 = 0)
+    (ht : s.getMem 16776128#64 = tree.setWidth 64)
+    (hy : ((s.getMem 16776136#64).setWidth 32).setWidth 64 = 3)
+    (hl : (s.getMem 16776136#64 >>> 32) = leaf.setWidth 64)
     (hh : s.getReg .x23 = height.setWidth 64)
     (hi : s.getMem 16776112#64 = index.setWidth 64) :
     packedAddress s = addressBits tree leaf height index := by
@@ -27,10 +27,10 @@ theorem packed_address (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
 
 theorem typed_query (s : MachineState) (tree : BitVec 36) (leaf : BitVec 9)
     (height : BitVec 6) (index : BitVec 19) (left right : Bytes 16)
-    (hz : s.getMem 16776016#64 = 0)
-    (ht : s.getMem 16776024#64 = tree.setWidth 64)
-    (hy : s.getMem 16776032#64 = 3)
-    (hl : s.getMem 16776040#64 = leaf.setWidth 64)
+    (hz : s.getMem 16776120#64 = 0)
+    (ht : s.getMem 16776128#64 = tree.setWidth 64)
+    (hy : ((s.getMem 16776136#64).setWidth 32).setWidth 64 = 3)
+    (hl : (s.getMem 16776136#64 >>> 32) = leaf.setWidth 64)
     (hh : s.getReg .x23 = height.setWidth 64)
     (hi : s.getMem 16776112#64 = index.setWidth 64)
     (hp : ShrincsForsAuthSelect.pairBytes s = right ++ left) :

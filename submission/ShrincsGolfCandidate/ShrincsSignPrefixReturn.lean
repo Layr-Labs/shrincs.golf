@@ -27,17 +27,9 @@ theorem randomizer (hash : Hash) (s : MachineState) :
 
 theorem digest (hash : Hash) (s : MachineState) :
     (ShrincsSignDigestFrame.result hash s).getMem 16777208 = s.getMem 16777208 :=
-  (hash_memory (ShrincsSignDigestFrame.prepare.res.toState s) _ 16776208 rfl
+  (hash_memory (ShrincsSignDigestFrame.prepare.res.toState s) _ 16777064 rfl
     (by decide) (by decide) (by decide) (by decide)).trans
     (frame ShrincsSignDigestFrame.prepare.res (by rfl) s)
-
-theorem message (hash : Hash) (s : MachineState) :
-    (ShrincsSignMessageHashExecution.result hash s).getMem 16777208 = 4104 :=
-  (digest hash _).trans ((randomizer hash _).trans (ShrincsSignRootExecution.saved_return hash s))
-
-theorem fors_entry (hash : Hash) (s : MachineState) :
-    (ShrincsSignForsEntry.result hash s).getMem 16777208 = 4104 :=
-  (frame ShrincsSignForsEntry.prepare.res (by rfl) _).trans (message hash s)
 
 theorem sibling_store (tree : Fin 8) (height : Fin 16) (s : MachineState) :
     ((ShrincsSignForsSiblingStore.frame tree height).toState s).getMem 16777208 = s.getMem 16777208 := by
@@ -87,9 +79,5 @@ theorem loop (hash : Hash) (n i : Nat) (s : MachineState) :
       exact (ih (i+1) _).trans (iteration hash ⟨i,hi⟩ s)
     · rfl
 
-theorem generated (hash : Hash) (s : MachineState) :
-    (ShrincsSignForsGeneration.result hash s).getMem 16777208 = 4104 :=
-  (loop hash 8 0 _).trans (fors_entry hash s)
-
 end ShrincsGolfCandidate.ShrincsSignPrefixReturn
-#print axioms ShrincsGolfCandidate.ShrincsSignPrefixReturn.generated
+#print axioms ShrincsGolfCandidate.ShrincsSignPrefixReturn.loop

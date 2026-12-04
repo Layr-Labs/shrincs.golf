@@ -13,11 +13,11 @@ set_option maxHeartbeats 2000000
 def entry : SymState :=
   { SymState.init with regs := RegFile.init.set .x2 (.c 16776128) }
 
-shrincs_block prepare := pathRun {} ShrincsMachine.signImage 4992 10 4960 entry
+shrincs_block prepare := pathRun {} ShrincsMachine.signImage 4884 10 4852 entry
 
 theorem prepare_steps (s : MachineState) :
-    Steps ShrincsMachine.signImage (entry.toState s 4960) 8 8 (prepare.res.toState s) :=
-  (pathRun_sound {} ShrincsMachine.signImage 4992 s _ _ _ _ prepare
+    Steps ShrincsMachine.signImage (entry.toState s 4852) 8 8 (prepare.res.toState s) :=
+  (pathRun_sound {} ShrincsMachine.signImage 4884 s _ _ _ _ prepare
     (by simp [prepare.res, Oblig.holds])).1
 
 theorem initialized (s : MachineState) : Invariant 0 (prepare.res.toState s) :=
@@ -26,13 +26,13 @@ theorem initialized (s : MachineState) : Invariant 0 (prepare.res.toState s) :=
 def recovery (hash : Hash) (s : MachineState) : ShrincsSignAuthCost.Trace :=
   ShrincsSignForsRecoveryLoop.run hash 8 0 (prepare.res.toState s)
 
-private theorem entry_eq (s : MachineState) (hp : s.pc = 4960)
-    (hsp : s.getReg .x2 = 16776128) : entry.toState s 4960 = s := by
+private theorem entry_eq (s : MachineState) (hp : s.pc = 4852)
+    (hsp : s.getReg .x2 = 16776128) : entry.toState s 4852 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
-theorem execute_recovery (hash : Hash) (s : MachineState) (hp : s.pc = 4960)
+theorem execute_recovery (hash : Hash) (s : MachineState) (hp : s.pc = 4852)
     (hsp : s.getReg .x2 = 16776128) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+147336) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
@@ -48,7 +48,7 @@ theorem execute_recovery (hash : Hash) (s : MachineState) (hp : s.pc = 4960)
 
 private theorem loop_exit_pc (hash : Hash) (n i : Nat) (s : MachineState)
     (hn : 0 < n) (h : i+n = 8) :
-    (ShrincsSignForsRecoveryLoop.run hash n i s).state.pc = 5116 := by
+    (ShrincsSignForsRecoveryLoop.run hash n i s).state.pc = 5008 := by
   induction n generalizing i s with
   | zero => omega
   | succ n ih =>
@@ -60,7 +60,7 @@ private theorem loop_exit_pc (hash : Hash) (n i : Nat) (s : MachineState)
       rw [ShrincsSignForsRecoveryIteration.next_pc, if_pos (by dsimp; omega)]
     | succ n => exact ih (i+1) _ (by omega) (by omega)
 
-theorem recovery_pc (hash : Hash) (s : MachineState) : (recovery hash s).state.pc = 5116 :=
+theorem recovery_pc (hash : Hash) (s : MachineState) : (recovery hash s).state.pc = 5008 :=
   loop_exit_pc hash 8 0 _ (by decide) (by decide)
 
 theorem recovery_stack (hash : Hash) (s : MachineState) :
@@ -80,13 +80,13 @@ def completed (hash : Hash) (s : MachineState) : MachineState :=
 def result (hash : Hash) (s : MachineState) : MachineState :=
   completed hash (afterGeneration hash s)
 
-private theorem compression_entry_eq (s : MachineState) (hp : s.pc = 5116)
-    (hsp : s.getReg .x2 = 16776128) : ShrincsSignForsRootCompression.entry.toState s 5116 = s := by
+private theorem compression_entry_eq (s : MachineState) (hp : s.pc = 5008)
+    (hsp : s.getReg .x2 = 16776128) : ShrincsSignForsRootCompression.entry.toState s 5008 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r; cases r <;> first | exact hsp.symm | rfl
   · exact hp.symm
 
-theorem execute_completed (hash : Hash) (s : MachineState) (hp : s.pc = 4960)
+theorem execute_completed (hash : Hash) (s : MachineState) (hp : s.pc = 4852)
     (hsp : s.getReg .x2 = 16776128) (fuel : Nat) :
     evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+149666) s) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
@@ -108,25 +108,25 @@ theorem execute_completed (hash : Hash) (s : MachineState) (hp : s.pc = 4960)
   rw [show (recovery hash s).cycles+8+3229 = (recovery hash s).cycles+3237 by omega]
 
 private theorem combine_charge (r : Execution) (c : Nat) :
-    (r.charge (c+3237) 139).charge 2180876670 1865075 =
-      r.charge (c+2180879907) 1865214 := by
+    (r.charge (c+3237) 139).charge 2180876490 1865075 =
+      r.charge (c+2180879727) 1865214 := by
   rw [charge_charge]
-  rw [show 2180876670+(c+3237) = c+2180879907 by omega]
+  rw [show 2180876490+(c+3237) = c+2180879727 by omega]
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1623364253)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1623364073)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage
         (fuel+147328-(recovery hash (afterGeneration hash s)).steps) (result hash s))).charge
-        ((recovery hash (afterGeneration hash s)).cycles+2180879907) 1865214 := by
+        ((recovery hash (afterGeneration hash s)).cycles+2180879727) 1865214 := by
   have hg := ShrincsSignForsGeneration.execute_entry hash s (fuel+149666)
-  rw [show fuel+149666+1623214587 = fuel+1623364253 by omega] at hg
+  rw [show fuel+149666+1623214407 = fuel+1623364073 by omega] at hg
   have hr := execute_completed hash (afterGeneration hash s)
     (ShrincsSignForsGeneration.result_pc hash s) (ShrincsSignForsGeneration.result_stack hash s) fuel
-  exact hg.trans ((congrArg (fun r : Execution => r.charge 2180876670 1865075) hr).trans
+  exact hg.trans ((congrArg (fun r : Execution => r.charge 2180876490 1865075) hr).trans
     (combine_charge _ _))
 
-theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 6648 :=
+theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 6488 :=
   ShrincsSignForsRootCompression.returned_pc _ _
 
 theorem result_stack (hash : Hash) (s : MachineState) : (result hash s).getReg .x2 = 16776128 :=

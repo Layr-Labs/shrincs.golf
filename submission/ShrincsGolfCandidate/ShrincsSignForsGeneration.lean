@@ -16,16 +16,16 @@ def result (hash : Hash) (s : MachineState) : MachineState :=
   ShrincsSignForsSigningLoop.run hash 8 0 (ShrincsSignForsEntry.result hash s)
 
 theorem execute_entry (hash : Hash) (s : MachineState) (fuel : Nat) :
-    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1623214587)
+    evalWithAnswerFn hash (execute ShrincsMachine.signImage (fuel+1623214407)
       (ShrincsSignEntry.entry.toState s 4096)) =
       (evalWithAnswerFn hash (execute ShrincsMachine.signImage fuel (result hash s))).charge
-        2180876670 1865075 := by
+        2180876490 1865075 := by
   have h := ShrincsSignForsSigningLoop.execute_ten hash (ShrincsSignForsEntry.result hash s) (initialized _) fuel
-  rw [show fuel+1623214587 = (fuel+1387123528)+236091059 by omega,
+  rw [show fuel+1623214407 = (fuel+1387123528)+236090879 by omega,
     ShrincsSignForsEntry.execute_entry, h, charge_charge]
   rfl
 
-theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 4960 :=
+theorem result_pc (hash : Hash) (s : MachineState) : (result hash s).pc = 4852 :=
   ShrincsSignForsSigningLoop.exit_pc hash 8 0 _ (by decide) (by decide)
 
 theorem result_stack (hash : Hash) (s : MachineState) : (result hash s).getReg .x2 = 16776128 :=

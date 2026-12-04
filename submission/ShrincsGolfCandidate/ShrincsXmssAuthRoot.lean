@@ -100,7 +100,7 @@ theorem prepared_parameters (s : MachineState) (layer : BitVec 3) (tree : BitVec
     (hl : s.getReg .x18 = layer.setWidth 64) (ht : s.getReg .x8 = tree.setWidth 64) :
     Parameters (prepared s) layer tree 2 0 := by
   have h := ShrincsXmssAuthSetup.saved_arguments (ShrincsXmssAuthExecution.called s)
-  exact ⟨h.2.1.trans hl, h.2.2.1.trans ht, h.2.2.2.1, h.2.2.2.2⟩
+  exact ⟨h.2.1.trans hl, h.2.2.1.trans ht, h.2.2.2.1.trans rfl, h.2.2.2.2.trans rfl⟩
 
 theorem prepared_node (s : MachineState) : currentNode (prepared s) = currentNode s := rfl
 

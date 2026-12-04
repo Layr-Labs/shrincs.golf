@@ -81,13 +81,13 @@ private theorem not_decide_branch (p : Prop) [Decidable p] (yes no : Word) :
   by_cases h : p <;> simp [h]
 
 shrincs_block messageRequest := pathRun {} image 0 180 0x1000 SymState.init
-shrincs_block reject := pathRun {} image 0 3 0x1f60 SymState.init
+shrincs_block reject := pathRun {} image 0 3 0x1f38 SymState.init
 
 theorem message_input_frame (s : MachineState) (a : Word) (ha : a.toNat < 0x2000) :
     (messageRequest.res.toState s).getMem a = s.getMem a :=
   result_frame_outside_constants messageRequest.res s 0x2000 0x2430 a (Or.inl ha) (by decide)
 
-theorem halt_reject (s : MachineState) (pc : s.pc = 0x1f60) :
+theorem halt_reject (s : MachineState) (pc : s.pc = 0x1f38) :
     let t := reject.res.toState s
     Steps image s 2 2 t ∧ fetch image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 1 :=
   ⟨path_steps reject trivial (init_entry s pc), path_ecall reject trivial rfl, rfl, rfl⟩
@@ -298,7 +298,7 @@ structure DigestWords (s : MachineState) (digest : BitVec 256) : Prop where
 theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
     (pc : s.pc = 0x1130) (target : s.getReg .x12 = 0x2220) :
     ∃ k t, k ≤ 32 ∧ Steps image (writeHash s digest) k k t ∧
-      t.pc = (if hmsgAccept digest then 0x11b4 else 0x1f6c) ∧
+      t.pc = (if hmsgAccept digest then 0x11b4 else 0x1f44) ∧
       (∀ a : Word, t.getMem a = (writeHash s digest).getMem a) ∧
       t.getReg .x31 = s.getReg .x31 ∧ t.getReg .x3 = s.getReg .x3 ∧ t.getReg .x1 = s.getReg .x1 ∧
       (hmsgAccept digest = true → DigestWords t digest) := by
@@ -312,9 +312,9 @@ theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
   have w1 : after.getMem 0x2228 = digest.extractLsb' 64 64 := by rw [ws]; rfl
   have w2 : after.getMem 0x2230 = digest.extractLsb' 128 64 := by rw [ws]; rfl
   have w3 : after.getMem 0x2238 = digest.extractLsb' 192 64 := by rw [ws]; rfl
-  have a0 : t0.pc = (if (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA then 0x1154 else 0x1f6c) := by
+  have a0 : t0.pc = (if (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA then 0x1154 else 0x1f44) := by
     change (if !decide (((after.getMem 0x2220 <<< (32 : Nat)) >>> (32 : Nat)).toNat < BGS_DELTA)
-      then (0x1f6c : Word) else 0x1154) = _
+      then (0x1f44 : Word) else 0x1154) = _
     rw [w0, lowBits _ 32 (by decide)]
     exact not_decide_branch _ _ _
   by_cases accept0 : (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA
@@ -325,8 +325,8 @@ theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
       change ((after.getMem 0x2220 >>> (32 : Nat)) &&& BitVec.ofNat 64 (2 ^ 9 - 1)).toNat = _
       rw [w0, extractMasked _ 32 9 (by decide)]
       rfl
-    have a1 : t1.pc = (if ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 384 then 0x1164 else 0x1f6c) := by
-      change (if !decide ((t1.getReg .x12).toNat < 384) then (0x1f6c : Word) else 0x1164) = _
+    have a1 : t1.pc = (if ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 384 then 0x1164 else 0x1f44) := by
+      change (if !decide ((t1.getReg .x12).toNat < 384) then (0x1f44 : Word) else 0x1164) = _
       rw [i3]
       exact not_decide_branch _ _ _
     by_cases accept1 : ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 384
@@ -337,8 +337,8 @@ theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
       have rem2 : (t2.getReg .x28).toNat = (digest.extractLsb' 128 64).toNat % 2 ^ 52 := by
         change ((after.getMem 0x2230 <<< (12 : Nat)) >>> (12 : Nat)).toNat = _
         rw [w2, lowBits _ 12 (by decide)]
-      have a2 : t2.pc = (if (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4 then 0x118c else 0x1f6c) := by
-        change (if !decide ((t2.getReg .x28).toNat < BGS_N6_4) then (0x1f6c : Word) else 0x118c) = _
+      have a2 : t2.pc = (if (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4 then 0x118c else 0x1f44) := by
+        change (if !decide ((t2.getReg .x28).toNat < BGS_N6_4) then (0x1f44 : Word) else 0x118c) = _
         rw [rem2]
         exact not_decide_branch _ _ _
       by_cases accept2 : (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4
@@ -351,7 +351,7 @@ theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
           rw [w3, lowBits _ 13 (by decide)]
         refine ⟨32, t3, by decide, ((b0.trans path1).trans path2).trans path3, ?_, fun _ => rfl,
           rfl, rfl, rfl, fun _ => ⟨w0, w1, rem2, rem3, i3⟩⟩
-        change (if !decide ((t3.getReg .x29).toNat < BGS_N6_3_N5) then (0x1f6c : Word) else 0x11b4) = _
+        change (if !decide ((t3.getReg .x29).toNat < BGS_N6_3_N5) then (0x1f44 : Word) else 0x11b4) = _
         rw [rem3, not_decide_branch]
         by_cases accept3 : (digest.extractLsb' 192 64).toNat % 2 ^ 51 < BGS_N6_3_N5
         · rw [if_pos accept3, if_pos ((hmsgAccept_iff digest).mpr ⟨⟨⟨accept0, accept1⟩, accept2⟩, accept3⟩)]

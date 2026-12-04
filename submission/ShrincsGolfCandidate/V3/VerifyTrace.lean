@@ -14,10 +14,10 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-shrincs_block finalBranch := pathRun {} image 0x1f30 3 0x19b8 (pin SymState.init .x8 4)
-shrincs_block compareLo := symRunAux {} (Images.verifyCode.drop 972) 0x1f30 7 SymState.init
-shrincs_block compareHi := symRunAux {} (Images.verifyCode.drop 978) 0x1f48 3 (pin (pin SymState.init .x5 0x2240) .x6 32)
-shrincs_block acceptHalt := pathRun {} image 0 3 0x1f54 SymState.init
+shrincs_block finalBranch := pathRun {} image 0x1f08 3 0x19a0 (pin SymState.init .x8 4)
+shrincs_block compareLo := symRunAux {} (Images.verifyCode.drop 962) 0x1f08 7 SymState.init
+shrincs_block compareHi := symRunAux {} (Images.verifyCode.drop 968) 0x1f20 3 (pin (pin SymState.init .x5 0x2240) .x6 32)
+shrincs_block acceptHalt := pathRun {} image 0 3 0x1f2c SymState.init
 
 structure VerifyEnd (s : MachineState) (accepted : Bool) : Prop where
   ecall : fetch image s = some (.base .ECALL)
@@ -33,20 +33,20 @@ theorem final_pk {s : MachineState} {treeIdx : Nat} {root : Node} (st : HtCursor
   have branch : Steps image s 2 2 b := path_steps finalBranch trivial
     (pin_entry (init_entry s st.pc) st.layerReg)
   have read : Steps image b 6 6 m := block_steps compareLo
-    (codeAt_drop image 0x1f30 972 rfl (by decide)) trivial (init_entry b rfl)
-  have lo : m.pc = if root.1 = p.1 then 0x1f48 else 0x1f60 := by
-    change (if s.getMem 0x2240 != s.getMem 0x20 then (0x1f60 : Word) else 0x1f48) = _
+    (codeAt_drop image 0x1f08 962 rfl (by decide)) trivial (init_entry b rfl)
+  have lo : m.pc = if root.1 = p.1 then 0x1f20 else 0x1f38 := by
+    change (if s.getMem 0x2240 != s.getMem 0x20 then (0x1f38 : Word) else 0x1f20) = _
     rw [show s.getMem 0x2240 = root.1 from congrArg Prod.fst st.root,
       show s.getMem 0x20 = p.1 from congrArg Prod.fst pub]
     by_cases h : root.1 = p.1 <;> simp [h]
   by_cases loEq : root.1 = p.1
   · let n := compareHi.res.toState m
     have readHi : Steps image m 3 3 n := block_steps compareHi
-      (codeAt_drop image 0x1f48 978 rfl (by decide)) trivial
+      (codeAt_drop image 0x1f20 968 rfl (by decide)) trivial
       (pin_entry (pin_entry (init_entry m (lo.trans (if_pos loEq))) (show m.getReg .x5 = 0x2240 from rfl))
         (show m.getReg .x6 = 32 from rfl))
-    have hi : n.pc = if root.2 = p.2 then 0x1f54 else 0x1f60 := by
-      change (if s.getMem 0x2248 != s.getMem 0x28 then (0x1f60 : Word) else 0x1f54) = _
+    have hi : n.pc = if root.2 = p.2 then 0x1f2c else 0x1f38 := by
+      change (if s.getMem 0x2248 != s.getMem 0x28 then (0x1f38 : Word) else 0x1f2c) = _
       rw [show s.getMem 0x2248 = root.2 from congrArg Prod.snd st.root,
         show s.getMem 0x28 = p.2 from congrArg Prod.snd pub]
       by_cases h : root.2 = p.2 <;> simp [h]
@@ -268,11 +268,11 @@ theorem verify_trace (h : Hash) (msg : Message) (pk : PublicKey) (bytes : Short)
   obtain ⟨km, cm, a, kmb, cmb, before, finished⟩ := VerifyMessageRetry.message_trace h msg pk bytes
   change Trace image answer 0 s km cm n n a at before
   change (match ftsRecCtr h msg sig with
-    | none => a.pc = 0x1f60
+    | none => a.pc = 0x1f38
     | some c => VerifyMessageRetry.Accepted call (h (reqHMsg c sig.rand msg)) a) at finished
   cases found : ftsRecCtr h msg sig with
   | none =>
-    have pc : a.pc = 0x1f60 := by simpa only [found] using finished
+    have pc : a.pc = 0x1f38 := by simpa only [found] using finished
     have outEq : out = ⟨false, n, n⟩ := by dsimp only [out, verifyOn]; rw [found]
     obtain ⟨tail, halt, service, code⟩ := halt_reject a pc
     rw [outEq]
@@ -350,7 +350,7 @@ theorem verify_trace (h : Hash) (msg : Message) (pk : PublicKey) (bytes : Short)
       ht_path h sig dec.treeIdx.val htBound (base_valid bytes) 4 0 (n+490) (by decide) htHead hdata
     let run := htOn h sig dec.treeIdx.val 4 0 (n+490) rBgs
     change (match (generalizing := false) run.node with
-      | none => p.pc = 0x1f60
+      | none => p.pc = 0x1f38
       | some root => HtCursor p dec.treeIdx.val 4 root) at done
     have ready := (before.trans (Trace.ofSteps decomp)).costs rfl rfl (Nat.add_zero n) (Nat.add_zero n)
     rw [show roundsCalls 8 = 486 by decide] at bgs
@@ -375,7 +375,7 @@ theorem verify_trace (h : Hash) (msg : Message) (pk : PublicKey) (bytes : Short)
     rw [outEq]
     cases h : run.node with
     | none =>
-      have failPc : p.pc = 0x1f60 := by simpa only [h] using done
+      have failPc : p.pc = 0x1f38 := by simpa only [h] using done
       obtain ⟨tail, halt, service, code⟩ := halt_reject p failPc
       refine ⟨_, _, _, by omega, by omega, all.trans (.ofSteps tail), ?_⟩
       exact ⟨halt, service, by simpa [h, acceptRoot] using code⟩

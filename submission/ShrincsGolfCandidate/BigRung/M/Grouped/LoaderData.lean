@@ -43,7 +43,7 @@ theorem short_pc (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :
 theorem short_sp (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :
     (shortInit msg pk s).getReg .x2 = Ver.Start.W Rv.DATA.base := by
   rw [short_eq,Image.getReg_setReg_x2]
-  exact congrArg (BitVec.ofNat 64) (Image.dataBase_image .verify)
+  exact congrArg (BitVec.ofNat 64) (Image.dataBase_image .verify (by decide))
 
 private theorem last_short (s : GroupedWire.Short) :
     bytesToWordLE (((bytes s).drop (8*413)).take 8) = s.extractLsb' (64*413) 64 := by

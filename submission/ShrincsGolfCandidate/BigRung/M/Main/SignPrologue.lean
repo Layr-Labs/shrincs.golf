@@ -50,7 +50,7 @@ theorem prologue (H : Hash) (sk : SecretKey) (msg : Message) :
   have pc : s.pc = B.search.entry := by
     simp only [s, Sig.signInitial, initialState, inputBuffers, List.foldl_cons, List.foldl_nil,
       MachineState.pc_setReg, MachineState.pc_writeBytesAsWords, initialMachine]; rfl
-  obtain ⟨tab, sp⟩ := Image.initial_loaded .sign (sk,msg)
+  obtain ⟨tab, sp⟩ := Image.initial_loaded .sign (by decide) (sk,msg)
   obtain ⟨u, steps₁, pc₁, link, a0, a1, sp₁, mem₁⟩ := B.setup s pc
   have pre : Lib.HN.Pre u := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [a0, a1, link]

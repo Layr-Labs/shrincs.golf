@@ -30,7 +30,7 @@ theorem sign_sk (sk : SecretKey) (msg : Message) (j : ℕ) (hj : j < 4) :
 theorem sign_zero (sk : SecretKey) (msg : Message) (a : Word) (ha : 64 ≤ a.toNat) (hd : a.toNat < DATA.base) :
     (signInitial sk msg).getMem a = 0 := by
   rw [sign_mem, writeInput_frame _ 0 msg a (by decide) (Or.inr (by change 32 ≤ a.toNat; omega)),
-    writeInput_frame _ 32 sk a (by decide) (Or.inr ha), data_zero _ _ hd]
+    writeInput_frame _ 32 sk a (by decide) (Or.inr ha), data_zero _ (by decide) _ hd]
 
 theorem sign_sig_zero (sk : SecretKey) (msg : Message) (a : Word) (ha : SIG.contains a) :
     (signInitial sk msg).getMem a = 0 := by

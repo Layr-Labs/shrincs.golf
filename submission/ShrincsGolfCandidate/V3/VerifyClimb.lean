@@ -11,13 +11,13 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-shrincs_block wotsBranch := symRunAux {} (Images.verifyCode.drop 922) 0x1e68 1 SymState.init
-shrincs_block wotsRequest := pathRun {} image 0 25 0x1e6c hashBases
-shrincs_block wotsAnswer := pathRun {} image 0x1e68 16 0x1ec8 (pin SymState.init .x3 0x2200)
+shrincs_block wotsBranch := symRunAux {} (Images.verifyCode.drop 892) 0x1df0 1 SymState.init
+shrincs_block wotsRequest := pathRun {} image 0 25 0x1df4 hashBases
+shrincs_block wotsAnswer := pathRun {} image 0x1df0 16 0x1e50 (pin SymState.init .x3 0x2200)
 
 structure WotsHead (s : MachineState) (layer : Fin 4) (leaf chain step : Nat)
     (tree : Word) (node : Node129) : Prop where
-  pc : s.pc = 0x1e68
+  pc : s.pc = 0x1df0
   source : s.getReg .x31 = 0x2000
   dest : s.getReg .x3 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 layer.val
@@ -58,16 +58,16 @@ private theorem wots_header (layer leaf chain step : Nat)
   congr 1
   simp only [Nat.mul_comm, Nat.reducePow]
 
-private theorem wotsBranch_path (s : MachineState) (pc : s.pc = 0x1e68) :
+private theorem wotsBranch_path (s : MachineState) (pc : s.pc = 0x1df0) :
     Steps image s 1 1 (wotsBranch.res.toState s) :=
-  block_steps wotsBranch (codeAt_drop image 0x1e68 922 rfl (by decide)) trivial (init_entry s pc)
+  block_steps wotsBranch (codeAt_drop image 0x1df0 892 rfl (by decide)) trivial (init_entry s pc)
 
 private theorem wotsBranch_pc {s : MachineState} {layer : Fin 4} {leaf chain step : Nat}
     {tree : Word} {node : Node129} (head : WotsHead s layer leaf chain step tree node)
     (small : step ≤ htW layer - 1) :
-    (wotsBranch.res.toState s).pc = if step < htW layer - 1 then 0x1e6c else 0x1f00 := by
+    (wotsBranch.res.toState s).pc = if step < htW layer - 1 then 0x1df4 else 0x1e88 := by
   have hw := width_small layer
-  change (if !BitVec.ult (s.getReg .x25) (s.getReg .x22) then (0x1f00 : Word) else 0x1e6c) = _
+  change (if !BitVec.ult (s.getReg .x25) (s.getReg .x22) then (0x1e88 : Word) else 0x1df4) = _
   rw [head.stepReg, head.limitReg, wordUlt (by omega) (by omega)]
   split <;> simp_all
 
@@ -98,7 +98,7 @@ theorem wots_step (answer : Tape) (i : Nat) {s : MachineState} {layer : Fin 4}
   let after := writeHash call (answer i q)
   let t := wotsAnswer.res.toState after
   have hwidth := width_small layer
-  have go : b.pc = 0x1e6c := (wotsBranch_pc state (by omega)).trans (if_pos hs)
+  have go : b.pc = 0x1df4 := (wotsBranch_pc state (by omega)).trans (if_pos hs)
   have request : Steps image b 22 22 call :=
     path_steps wotsRequest trivial (hashBases_entry b _ go state.source state.dest)
   have hashCall : Trace image answer i call 1 130 1 1 after :=
@@ -153,7 +153,7 @@ theorem wots_loop (answer : Tape) (layer : Fin 4) (leaf chain : Nat) (tree : Wor
     (hl : leaf < 1024) (hc : chain < 22) (n i step : Nat) (limit : step + n = htW layer - 1)
     (s : MachineState) (node : Node129) (head : WotsHead s layer leaf chain step tree node) :
     ∃ t, Trace image answer i s (38 * n + 1) (176 * n + 1) n n t ∧
-      t.pc = 0x1f00 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.pc = 0x1e88 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       t.getReg .x8 = BitVec.ofNat 64 layer.val ∧ t.getReg .x26 = BitVec.ofNat 64 leaf ∧
       t.getReg .x21 = BitVec.ofNat 64 chain ∧ t.getReg .x22 = BitVec.ofNat 64 (htW layer - 1) ∧
       t.getReg .x9 = tree ∧

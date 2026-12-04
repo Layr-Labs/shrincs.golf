@@ -75,9 +75,9 @@ private theorem not_decide_branch (p : Prop) [Decidable p] (yes no : Word) :
     (if !decide p then no else yes) = (if p then yes else no) := by
   by_cases h : p <;> simp [h]
 
-shrincs_block reject := pathRun {} image 0 3 0x20bc SymState.init
+shrincs_block reject := pathRun {} image 0 3 0x2044 SymState.init
 
-theorem halt_reject (s : MachineState) (pc : s.pc = 0x20bc) :
+theorem halt_reject (s : MachineState) (pc : s.pc = 0x2044) :
     let t := reject.res.toState s
     Steps image s 2 2 t ∧ fetch image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 1 :=
   ⟨path_steps reject trivial (init_entry s pc), path_ecall reject trivial rfl, rfl, rfl⟩
@@ -621,14 +621,14 @@ private theorem canon_check_run (sig : Bytes 2935) (s : MachineState)
     (htw2 : s.getMem 0x2418 = decodeTw2 sig)
     (htw3 : s.getMem 0x2420 = (decodeTw3 sig).zeroExtend 64) :
     ∃ k t, k ≤ 24 ∧ Steps image s k k t ∧
-      t.pc = (if (decodeSig sig).validTrits then 0x118c else 0x20bc) ∧
+      t.pc = (if (decodeSig sig).validTrits then 0x118c else 0x2044) ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       (∀ a : Word, t.getMem a = s.getMem a) := by
   let t0 := canonCheck0.res.toState s
   have p0 : Steps image s 18 18 t0 := block_steps canonCheck0
     (codeAt_drop image 0x112c 75 rfl (by decide)) trivial (pin_entry (init_entry s hpc) hx3)
-  have pc0 : t0.pc = if (decodeTw0 sig).toNat < 3 ^ 40 then 0x1174 else 0x20bc := by
-    change (if !BitVec.ult (s.getMem 0x2408) (BitVec.ofNat 64 (3 ^ 40)) then (0x20bc : Word) else 0x1174) = _
+  have pc0 : t0.pc = if (decodeTw0 sig).toNat < 3 ^ 40 then 0x1174 else 0x2044 := by
+    change (if !BitVec.ult (s.getMem 0x2408) (BitVec.ofNat 64 (3 ^ 40)) then (0x2044 : Word) else 0x1174) = _
     rw [htw0, BitVec.ult]
     change (if !decide ((decodeTw0 sig).toNat < (BitVec.ofNat 64 (3 ^ 40)).toNat) then _ else _) = _
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt pow3_40_lt, not_decide_branch]
@@ -636,8 +636,8 @@ private theorem canon_check_run (sig : Bytes 2935) (s : MachineState)
   · let t1 := canonCheck1.res.toState t0
     have p1 : Steps image t0 2 2 t1 := block_steps canonCheck1
       (codeAt_drop image 0x1174 93 rfl (by decide)) trivial (pin_entry (init_entry t0 (pc0.trans (if_pos h0))) rfl)
-    have pc1 : t1.pc = if (decodeTw1 sig).toNat < 3 ^ 40 then 0x117c else 0x20bc := by
-      change (if !BitVec.ult (s.getMem 0x2410) (BitVec.ofNat 64 (3 ^ 40)) then (0x20bc : Word) else 0x117c) = _
+    have pc1 : t1.pc = if (decodeTw1 sig).toNat < 3 ^ 40 then 0x117c else 0x2044 := by
+      change (if !BitVec.ult (s.getMem 0x2410) (BitVec.ofNat 64 (3 ^ 40)) then (0x2044 : Word) else 0x117c) = _
       rw [htw1, BitVec.ult]
       change (if !decide ((decodeTw1 sig).toNat < (BitVec.ofNat 64 (3 ^ 40)).toNat) then _ else _) = _
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt pow3_40_lt, not_decide_branch]
@@ -645,8 +645,8 @@ private theorem canon_check_run (sig : Bytes 2935) (s : MachineState)
     · let t2 := canonCheck2.res.toState t1
       have p2 : Steps image t1 2 2 t2 := block_steps canonCheck2
         (codeAt_drop image 0x117c 95 rfl (by decide)) trivial (pin_entry (init_entry t1 (pc1.trans (if_pos h1))) rfl)
-      have pc2 : t2.pc = if (decodeTw2 sig).toNat < 3 ^ 40 then 0x1184 else 0x20bc := by
-        change (if !BitVec.ult (s.getMem 0x2418) (BitVec.ofNat 64 (3 ^ 40)) then (0x20bc : Word) else 0x1184) = _
+      have pc2 : t2.pc = if (decodeTw2 sig).toNat < 3 ^ 40 then 0x1184 else 0x2044 := by
+        change (if !BitVec.ult (s.getMem 0x2418) (BitVec.ofNat 64 (3 ^ 40)) then (0x2044 : Word) else 0x1184) = _
         rw [htw2, BitVec.ult]
         change (if !decide ((decodeTw2 sig).toNat < (BitVec.ofNat 64 (3 ^ 40)).toNat) then _ else _) = _
         rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt pow3_40_lt, not_decide_branch]
@@ -654,8 +654,8 @@ private theorem canon_check_run (sig : Bytes 2935) (s : MachineState)
       · let t3 := canonCheck3.res.toState t2
         have p3 : Steps image t2 2 2 t3 := block_steps canonCheck3
           (codeAt_drop image 0x1184 97 rfl (by decide)) trivial (pin_entry (init_entry t2 (pc2.trans (if_pos h2))) rfl)
-        have pc3 : t3.pc = if (decodeTw3 sig).toNat < 3 ^ 20 then 0x118c else 0x20bc := by
-          change (if !BitVec.ult (s.getMem 0x2420) (BitVec.ofNat 64 (3 ^ 20)) then (0x20bc : Word) else 0x118c) = _
+        have pc3 : t3.pc = if (decodeTw3 sig).toNat < 3 ^ 20 then 0x118c else 0x2044 := by
+          change (if !BitVec.ult (s.getMem 0x2420) (BitVec.ofNat 64 (3 ^ 20)) then (0x2044 : Word) else 0x118c) = _
           rw [htw3, BitVec.ult]
           change (if !decide (((decodeTw3 sig).zeroExtend 64).toNat < (BitVec.ofNat 64 (3 ^ 20)).toNat) then _ else _) = _
           rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat,
@@ -910,7 +910,7 @@ shrincs_block checkIndex := symRunAux {} (Images.verifyCode.drop 168) 0x12a0 4 S
 shrincs_block checkWord2 := symRunAux {} (Images.verifyCode.drop 172) 0x12b0 5 (pin SymState.init .x3 0x2200)
 shrincs_block checkWord3 := symRunAux {} (Images.verifyCode.drop 177) 0x12c4 4 (pin SymState.init .x3 0x2200)
 shrincs_block hmsgRetryBlock := symRunAux {} (Images.verifyCode.drop 181) 0x12d4 2 SymState.init
-shrincs_block hmsgRejectJump := pathRun {} image 0x20bc 2 0x12dc SymState.init
+shrincs_block hmsgRejectJump := pathRun {} image 0x2044 2 0x12dc SymState.init
 
 private theorem extractMasked (w : Word) (k n : Nat) (hn : n ≤ 64) :
     ((w >>> k) &&& BitVec.ofNat 64 (2 ^ n - 1)).toNat = (w.toNat / 2 ^ k) % 2 ^ n := by
@@ -1090,7 +1090,7 @@ private theorem hmsg_search_loop (answer : Tape) (i base : Nat) (hb : base < 2 ^
       Trace image answer i s k c out.calls out.calls t ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       (match out.found with
-       | none => t.pc = 0x20bc
+       | none => t.pc = 0x2044
        | some (_, d) => t.pc = 0x12e0 ∧ DigestWords t d ∧ hmsgAccept d = true) ∧
       ∀ a : Word, a.toNat < 0x2000 ∨ (0x2040 ≤ a.toNat ∧ a.toNat < 0x2220) ∨ 0x2240 ≤ a.toNat →
         t.getMem a = s.getMem a := by
@@ -1406,7 +1406,7 @@ theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x12e0
         omega
       · exact ne (ea.trans (beq_iff_eq.mp top))
 
-/-! ### Full V4-2935 Input Front-End Theorem (`0x1000 .. 0x13dc` or `0x20bc`) -/
+/-! ### Full V4-2935 Input Front-End Theorem (`0x1000 .. 0x13dc` or `0x2044`) -/
 
 private theorem hmsgSearchOn_calls_le (answer : Tape) (i base : Nat) (rand : Node) (msg : Message) :
     ∀ fuel off, (hmsgSearchOn answer i base rand msg fuel off).calls ≤ fuel
@@ -1425,7 +1425,7 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
     ∃ k c t, k ≤ 3550 ∧ c ≤ 5500 ∧ Trace image answer 0 (loaded msg pk sig) k c calls calls t ∧
       (if dSig.validTrits then
         match search.found with
-        | none => t.pc = 0x20bc
+        | none => t.pc = 0x2044
         | some (_, digest) =>
           t.pc = 0x13dc ∧ DigestDecoded t digest ∧ hmsgAccept digest = true ∧
           t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
@@ -1434,7 +1434,7 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
           (∀ j : Fin 140, t.getMem (BitVec.ofNat 64 (0x2500 + 8 * j.val)) =
             topBit64 (sigTritAt sig j.val)) ∧
           (∀ a : Word, a.toNat < 0x2000 → t.getMem a = (loaded msg pk sig).getMem a)
-       else t.pc = 0x20bc) := by
+       else t.pc = 0x2044) := by
   intro dSig search calls
   let s := loaded msg pk sig
   let s1 := setupBlock.res.toState s
@@ -1510,7 +1510,7 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
     cases hf : search.found with
     | none =>
       have hf' : (hmsgSearchOn answer 0 (8 * dSig.ctrFts.toNat) dSig.rand msg 8 0).found = none := hf
-      have pc6 : s6.pc = 0x20bc := by
+      have pc6 : s6.pc = 0x2044 := by
         rw [hf'] at hfound
         exact hfound
       exact ⟨_, _, s6, by dsimp only [search] at *; omega, by dsimp only [search] at *; omega,
@@ -1558,7 +1558,7 @@ theorem verify_input_run (answer : Tape) (msg : Message) (pk : PublicKey) (sig :
     rw [hcalls]
     change ∃ k c t, k ≤ 3550 ∧ c ≤ 5500 ∧ Trace image answer 0 (loaded msg pk sig) k c 0 0 t ∧ _
     simp only [hvalid, Bool.false_eq_true, ↓reduceIte]
-    have pc3' : s3.pc = 0x20bc := pc3.trans (if_neg hvalid)
+    have pc3' : s3.pc = 0x2044 := pc3.trans (if_neg hvalid)
     exact ⟨_, _, s3, by omega, by omega, Trace.ofSteps ((pSetup.trans pCarr).trans pCan), pc3'⟩
 
 end ShrincsGolfCandidate.V3.VerifyInput

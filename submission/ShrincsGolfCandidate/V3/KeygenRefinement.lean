@@ -24,9 +24,9 @@ shrincs_block stepAnswer := pathRun {} image 0x1098 7 0x10ec (pin SymState.init 
 shrincs_block saveEnd := pathRun {} image 0x1034 11 0x1104 SymState.init
 
 private theorem codeAt_drop (pc : Word) (i : Nat)
-    (base : pc.toNat = 0x1000 + 4 * i) (small : i ≤ 168) :
+    (base : pc.toNat = 0x1000 + 4 * i) (small : i ≤ 167) :
     CodeAt image pc (Images.keygenCode.drop i) := by
-  have len : Images.keygenCode.length = 168 := rfl
+  have len : Images.keygenCode.length = 167 := rfl
   change _ ∧ _ ∧ _ ∧ Images.keygenCode.drop i <+: Images.keygenCode.drop _
   rw [base, show (0x1000 + 4 * i - 0x1000) / 4 = i by omega]
   exact ⟨by omega, by omega, by rw [List.length_drop, len]; omega, List.prefix_rfl⟩
@@ -675,7 +675,7 @@ shrincs_block oddBranch := symRunAux {} (Images.keygenCode.drop 146) 0x1248 1 Sy
 private def oddEntry : SymState := pin (pin (pin SymState.init .x8 0x5000) .x18 3) .x22 1
 shrincs_block promoteOdd := pathRun {} image 0x1270 10 0x124c oddEntry
 shrincs_block advanceLevel := pathRun {} image 0x11b0 5 0x1270 SymState.init
-shrincs_block returnRoot := pathRun {} image 0 8 0x1280 (pin SymState.init .x8 0x5000)
+shrincs_block returnRoot := pathRun {} image 0 7 0x1280 (pin SymState.init .x8 0x5000)
 
 private structure TreeRegs (s : MachineState) (height count : Nat) : Prop where
   bases : Bases s
@@ -1132,7 +1132,7 @@ private theorem keygen_trace (answer : Tape) (sk : SecretKey) :
     rw [finished.countReg]
     rfl
   let t := returnRoot.res.toState b
-  have finish : Steps image b 7 7 t :=
+  have finish : Steps image b 6 6 t :=
     path_steps returnRoot trivial (pin_entry (entry _ go) finished.base)
   have path := Trace.ordinary (setup_path sk)
     ((trace.trans (Trace.ordinary prep merkle)).trans

@@ -1,7 +1,7 @@
 import ShrincsGolf
 
 /-!
-# V3 Compiled RV64IM Images (`S = 2944 B`, `A = 9496 B`)
+# V3 Compiled RV64IM Images (`S = 2944 B`, `A = 9492 B`)
 
 129-bit Chain BGS-CC (`u = 4, r = 8`, rounds `0..6` `L = 6` `20 x 382 = 7640`, round `7` `L = 5` `35 x 90 = 3150`)
 + 4-Layer 2w WOTS+C (`N = [512, 1024, 512, 384]`, `T = 384 * 2^28`, 100% 8-byte aligned!).
@@ -39,7 +39,7 @@ def keygenCode : List (BitVec 32) := [
   0xf81ff06f#32, 0x00197293#32, 0x02028463#32, 0xfff90313#32, 0x00431313#32, 0x00640333#32,
   0x00033383#32, 0x00833e03#32, 0x004b1e93#32, 0x01d40eb3#32, 0x007eb023#32, 0x01ceb423#32,
   0x00148493#32, 0x00190913#32, 0x00195913#32, 0xf35ff06f#32, 0x00043283#32, 0x00843303#32,
-  0x02000393#32, 0x0053b023#32, 0x0063b423#32, 0x00100293#32, 0x00000513#32, 0x00000073#32
+  0x02503023#32, 0x02603423#32, 0x00100293#32, 0x00000513#32, 0x00000073#32
 ]
 
 def signCode : List (BitVec 32) := [
@@ -432,13 +432,13 @@ def submission : Submission :=
     | .sign => signImage
     | .verify => verifyImage⟩
 
-theorem keygen_bytes : keygenImage.byteSize = 672 := by decide +kernel
+theorem keygen_bytes : keygenImage.byteSize = 668 := by decide +kernel
 theorem sign_bytes : signImage.byteSize = 4876 := by decide +kernel
 theorem verify_bytes : verifyImage.byteSize = 3948 := by decide +kernel
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 9496 := by decide +kernel
+    (submission.image .verify).byteSize = 9492 := by decide +kernel
 
 theorem admission : submission.Admission := by decide +kernel
 

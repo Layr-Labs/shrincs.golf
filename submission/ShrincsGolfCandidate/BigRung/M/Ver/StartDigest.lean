@@ -20,7 +20,8 @@ theorem mdig_query {v : Inputs} {s t : MachineState} {flat : SigFlat} (h : Keep 
   obtain ⟨randLo, randHi⟩ := Sig.words_of_read128 ((h.fields hu).rand)
   change s.getMem 2056 = _ at randHi
   have msg (i : ℕ) (hi : i < 4) : s.getMem (W (8*i)) = Lib.word256 v.msg i := by
-    rw [h.mem _ (by left; change (8*i)%2^64 < 128; omega)]; exact Input.mem_msg _ _ _ i hi
+    rw [h.low _ (by left; change (8*i)%2^64 < 128; omega) (by change (8*i)%2^64 < 16776288; omega)]
+    exact Input.mem_msg _ _ _ i hi
   have mb : t.readWords 256 8 = [(s.getReg .x10 <<< 8) ||| 14, s.getMem 2048, s.getMem 2056,
       s.getMem 0, s.getMem 8, s.getMem 16, s.getMem 24, s.getMem 312] := by
     change [t.getMem 256,t.getMem 264,t.getMem 272,t.getMem 280,t.getMem 288,t.getMem 296,t.getMem 304,t.getMem 312] = _

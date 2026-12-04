@@ -15,7 +15,7 @@ open ShrincsGolfCandidate.BigRung.M.Lib (block)
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 -- routine: _start
-shrincs_block start_rand := pathRun {} signImage 0x121c 26 0x1000 SymState.init
+shrincs_block start_rand := pathRun {} signImage 0x121c 128 0x1000 SymState.init
 shrincs_block start_r := pathRun {} signImage 0x1088 10 0x1064 SymState.init
 shrincs_block start_counter := pathRun {} signImage 0x1268 4 0x10b8 SymState.init
 shrincs_block start_tree0 := pathRun {} signImage 0x10c8 2 0x10c4 SymState.init

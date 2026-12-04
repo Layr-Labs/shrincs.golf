@@ -105,7 +105,7 @@ theorem TAIL_subset_SIG : TAIL.Subset SIG := by decide
 
 theorem memoryMap_below : ∀ r ∈ memoryMap, r.base + r.size ≤ MEMORY_BYTES := by decide
 
-theorem dataBase_928 (image : Image) (h : image.data.length = 916) : dataBase image = DATA.base := by
+theorem dataBase_928 (image : Image) (h : image.data.length = 500) : dataBase image = DATA.base + 416 := by
   simp [dataBase, h, DATA, MEMORY_BYTES]
 
 /-! ### Frames -/

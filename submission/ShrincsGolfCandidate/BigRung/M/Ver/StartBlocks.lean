@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.BigRung.M.Dig.ADMIT
 import ShrincsGolfCandidate.BigRung.M.Dig.UNRANK
 import ShrincsGolfCandidate.BigRung.M.Ver.VLAYER
+import ShrincsGolfCandidate.BigRung.M.Lib.Table
 
 namespace ShrincsGolfCandidate.BigRung.M.Ver.Start
 
@@ -30,8 +31,9 @@ structure Blocks (image : Riscv.Image) where
   vtree : Word
   vlayer : VLAYER.Blocks image
   even : ∀ n ∈ [36,116,120,140,148,208,220], (entry + W n).toNat % 2 = 0
-  pad : ∀ s : MachineState, s.pc = entry → ∃ t, Steps image s 4 4 t ∧ t.pc = entry + 16 ∧
-    t.getReg .x6 = Rv.tailDw s 3 >>> 62 ∧ t.getReg .x9 = 5328 ∧ Same s t
+  pad : ∀ s : MachineState, s.pc = entry → ∃ t, Steps image s 106 106 t ∧ t.pc = entry + 16 ∧
+    t.getReg .x6 = Rv.tailDw s 3 >>> 62 ∧ t.getReg .x9 = 5328 ∧ t.getReg .x2 = W Rv.DATA.base ∧
+    ∀ a, t.getMem a = Lib.tabMem s a
   padding : Bne image (entry + 16) .x6 .x0 (entry + 268) (entry + 20)
   counter : ∀ s : MachineState, s.pc = entry + 20 → ∃ t, Steps image s 4 4 t ∧ t.pc = getbits.entry ∧
     t.getReg .x10 = s.getReg .x9 ∧ t.getReg .x11 = 0 ∧ t.getReg .x12 = 25 ∧ t.getReg .x31 = entry + 36 ∧ Same s t

@@ -22,7 +22,7 @@ theorem verify_exec_of_tree (tree : TreeContract) (H : Hash) (v : Inputs) : ∃ 
       { exit := verdictExit (Spec.eval H (Spec.verifyF v.msg v.pk v.sig)), state := t, cycles := c,
         compressions := Base.traceBlocks (Spec.qtrace H (Spec.verifyF v.msg v.pk v.sig)) } ∧
     Base.queryTrace H (Riscv.execute verifyImage CYCLE_LIMIT v.init) = Spec.qtrace H (Spec.verifyF v.msg v.pk v.sig) ∧
-    c ≤ 660779 := by
+    c ≤ 660881 := by
   obtain ⟨t, ⟨k,c,r,hk,hc⟩, pc,x5,x10⟩ := Ver.Start.contract blocks tree H v (initial_pc v)
   have f := blocks.halt t pc
   let rest := CYCLE_LIMIT - (1+k)
@@ -59,7 +59,7 @@ theorem verify_trace_of_tree (tree : TreeContract) (H : Hash) (input : Input Ske
   exact trace
 
 theorem verify_bound_of_tree (tree : TreeContract) (H : Hash) (input : Input Skeleton.submission.sizes .verify) :
-    (evalWithAnswerFn H (Skeleton.submission.run .verify input)).cycles ≤ 660779 := by
+    (evalWithAnswerFn H (Skeleton.submission.run .verify input)).cycles ≤ 660881 := by
   rcases input with ⟨msg,pk,sig⟩; let v : Inputs := ⟨msg,pk,sig⟩
   obtain ⟨_,_,run,_,hc⟩ := verify_exec_of_tree tree H v
   rw [run_unfold v, evalWithAnswerFn_bind, run, evalWithAnswerFn_pure]; exact hc

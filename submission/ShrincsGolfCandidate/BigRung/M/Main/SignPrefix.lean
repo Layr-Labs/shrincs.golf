@@ -22,15 +22,15 @@ private theorem quiet_safe {a : Word} (h : Quiet a) : ¬ RandWrites a ∧ ¬ DSe
 
 private theorem acceptedState {H sk msg n s v t} (hn : n < DIGEST_CUTOFF)
     (pre : DSearch.Pre (randomizer H sk msg) msg s) (rand : read128 s 2048 = randomizer H sk msg)
-    (before : ∀ a, ¬ RandWrites a → s.getMem a = (Sig.signInitial sk msg).getMem a)
+    (before : ∀ a, ¬ RandWrites a → s.getMem a = Lib.tabMem (Sig.signInitial sk msg) a)
     (ok : DSearch.Ok Blocks.Sign.start.search H (randomizer H sk msg) msg s n v)
     (sp : t.getReg .x2 = v.getReg .x2) (low : tailDw t 0 = BitVec.ofNat 64 n)
     (store : ∀ a, a ≠ 5328 → t.getMem a = v.getMem a) :
     ForestInv H sk (randomizer H sk msg) n (H (digestInput (randomizer H sk msg) msg n)) 0 t := by
-  have original (a : Word) (ha : Quiet a) : t.getMem a = (Sig.signInitial sk msg).getMem a := by
+  have original (a : Word) (ha : Quiet a) : t.getMem a = Lib.tabMem (Sig.signInitial sk msg) a := by
     obtain ⟨hr,hd,hs⟩ := quiet_safe ha; rw [store _ hs,ok.mem _ hd,before _ hr]
   have clean (a : Word) (hq : Quiet a) (ha : 64 ≤ a.toNat) (hb : a.toNat < Rv.DATA.base) : t.getMem a = 0 :=
-    (original a hq).trans (Sig.sign_zero sk msg a ha hb)
+    (original a hq).trans ((Lib.tabMem_low _ a hb).trans (Sig.sign_zero sk msg a ha hb))
   have ztail (j : ℕ) (hl : 1 ≤ j) (hh : j < 4) : tailDw t j = 0 := by
     apply clean <;> simp only [Quiet, BitVec.toNat_ofNat, show Rv.TAIL.base = 5328 from rfl,
       show Rv.DATA.base = 16776288 from rfl] <;> omega
@@ -46,9 +46,12 @@ private theorem acceptedState {H sk msg n s v t} (hn : n < DIGEST_CUTOFF)
     · rw [Nat.div_eq_of_lt small,Nat.mod_eq_of_lt small,low,BitVec.getLsbD_ofNat]; simp [small]
     · rw [ztail _ (by omega) (by omega),highCounterBit hn (by omega)]; exact BitVec.getLsbD_zero
   · rw [store _ (by decide)]; exact ix
-  · intro j hj; rw [original]; exact (Image.initial_loaded .sign (by decide) (sk,msg)).1 j hj
+  · intro j hj; rw [original]
+    · obtain ⟨tail, zero, _⟩ := Image.initial_tail .sign (by decide) (sk,msg)
+      exact Lib.tabMem_loaded _ tail zero j hj
     simp only [Quiet,BitVec.toNat_ofNat,show Rv.DATA.base = 16776288 from rfl]; omega
-  · intro j; rw [original]; exact Sig.sign_sk sk msg j j.isLt
+  · intro j; rw [original, Lib.tabMem_low]; exact Sig.sign_sk sk msg j j.isLt
+    · have := j.isLt; simp only [BitVec.toNat_ofNat, show Rv.DATA.base = 16776288 from rfl]; omega
     have := j.isLt; simp only [Quiet,BitVec.toNat_ofNat]; omega
   any_goals solve | intro j hj; apply clean <;> simp only [Quiet,BitVec.toNat_ofNat,show Rv.DATA.base = 16776288 from rfl] <;> omega
   · intro j; rw [store]; exact ok.ct j
@@ -61,7 +64,7 @@ private theorem acceptedState {H sk msg n s v t} (hn : n < DIGEST_CUTOFF)
 theorem signPrefix (H : Hash) (sk : SecretKey) (msg : Message) :
     let R := randomizer H sk msg
     ∃ t k cy, Reaches H Image.signImage (Sig.signInitial sk msg) t k cy
-        (randQuery sk msg :: qtrace H (digestProg R msg)) ∧ k ≤ 2^33 + 58 ∧ cy ≤ 2^34 + 317 ∧
+        (randQuery sk msg :: qtrace H (digestProg R msg)) ∧ k ≤ 2^33 + 160 ∧ cy ≤ 2^34 + 419 ∧
       ((eval H (digestProg R msg) = none ∧ LSearch.Fail (image := Image.signImage) t) ∨
        ∃ n < DIGEST_CUTOFF, let d := H (digestInput R msg n)
          eval H (digestProg R msg) = some (n, fieldsOf d) ∧ Admissible d ∧
@@ -73,7 +76,8 @@ theorem signPrefix (H : Hash) (sk : SecretKey) (msg : Message) :
   · exact ⟨_,_,_,(r.trans searchRun).of_eq rfl rfl rfl,by omega,by omega,.inl fail⟩
   · have zero : tailDw v 0 = 0 := by
       change v.getMem 5328 = 0
-      rw [ok.mem _ (by unfold DSearch.Written; decide),before _ (by unfold RandWrites; decide)]
+      rw [ok.mem _ (by unfold DSearch.Written; decide),before _ (by unfold RandWrites; decide),
+        Lib.tabMem_low _ _ (by decide)]
       exact Sig.sign_tail_zero sk msg 0 (by decide)
     obtain ⟨t,put,pc',ix,sp,low,mem⟩ := storeCounter Blocks.Sign.start H v n ok.pc ok.ctr zero
     exact ⟨_,_,_,((r.trans searchRun).trans put).of_eq rfl rfl (by simp),by omega,by omega,

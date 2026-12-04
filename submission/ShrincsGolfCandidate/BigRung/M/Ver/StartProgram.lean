@@ -25,9 +25,9 @@ variable {im : Riscv.Image} (B : Blocks im) (htree : TreeHyp im B.vtree) (H : Ha
 include htree
 
 theorem contract (v : Inputs) (entry : v.init.pc = B.entry) :
-    Finish B H v.init 660778 (Spec.verify frozen v.msg v.pk v.sig) := by
-  obtain ⟨p, sp, pp, pad, base, pm⟩ := B.pad v.init entry
-  have kp := (Keep.init v).same pm
+    Finish B H v.init 660880 (Spec.verify frozen v.msg v.pk v.sig) := by
+  obtain ⟨p, sp, pp, pad, base, x2, pm⟩ := B.pad v.init entry
+  have kp := Keep.start v x2 pm
   have branch := B.padding p pp
   have valid := (Sig.verify_sigWords v.msg v.pk v.sig).padding_ok
   cases hu : Spec.unpack v.sig with
@@ -41,7 +41,7 @@ theorem contract (v : Inputs) (entry : v.init.pc = B.entry) :
     have ok : Rv.tailDw v.init 3 >>> 62 = 0 := valid.mpr (by rw [hu]; rfl)
     rw [if_neg (not_not_intro (show p.getReg .x6 = p.getReg .x0 from pad.trans ok))] at branch
     obtain ⟨t, run, pt, kt, ret, dt⟩ := digest_run B H flat hu (p.setPC (B.entry + 20)) rfl (kp.pc _) base
-    have front : Run H im v.init t 408 (Spec.qtrace H (Spec.ask (mdigInput v flat))) := (Run.steps (sp.trans branch)).cat run
+    have front : Run H im v.init t 510 (Spec.qtrace H (Spec.ask (mdigInput v flat))) := (Run.steps (sp.trans branch)).cat run
     apply Finish.bind (d := 660370) (p := Spec.ask (mdigInput v flat)) front
     rw [Spec.eval_ask]; unfold afterDigest
     have br := B.parsed t pt

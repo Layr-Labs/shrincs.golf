@@ -12,7 +12,7 @@ def RandWrites (a : Word) : Prop := (200 ≤ a.toNat ∧ a.toNat < 232) ∨
   (264 ≤ a.toNat ∧ a.toNat < 312) ∨ (384 ≤ a.toNat ∧ a.toNat < 456) ∨
   (2048 ≤ a.toNat ∧ a.toNat < 2064)
 
-private theorem setup_out (s : MachineState) (a : Word) (ha : ¬ RandWrites a) : setupMem s a = s.getMem a := by
+private theorem setup_out (s : MachineState) (a : Word) (ha : ¬ RandWrites a) : setupMem s a = Lib.tabMem s a := by
   have ne (b : Word) (hb : RandWrites b) : a ≠ b := fun e => ha (e ▸ hb)
   simp (disch := apply ne; unfold RandWrites; decide) only [setupMem, if_neg]
 
@@ -41,16 +41,16 @@ private theorem randQuery_setup {s t : MachineState} {sk : SecretKey} {msg : Mes
 abbrev randomizer (H : Hash) (sk : SecretKey) (msg : Message) := T128 (H (randQuery sk msg))
 
 theorem prologue (H : Hash) (sk : SecretKey) (msg : Message) :
-    ∃ t, Reaches H Image.signImage (Sig.signInitial sk msg) t 38 297 [randQuery sk msg] ∧
+    ∃ t, Reaches H Image.signImage (Sig.signInitial sk msg) t 140 399 [randQuery sk msg] ∧
       t.pc = Blocks.Sign.start.search.entry + 136 ∧ t.getReg .x8 = 0 ∧
       DSearch.Pre (randomizer H sk msg) msg t ∧ read128 t 2048 = randomizer H sk msg ∧
-      ∀ a, ¬ RandWrites a → t.getMem a = (Sig.signInitial sk msg).getMem a := by
+      ∀ a, ¬ RandWrites a → t.getMem a = Lib.tabMem (Sig.signInitial sk msg) a := by
   let s := Sig.signInitial sk msg
   let B := Blocks.Sign.start
   have pc : s.pc = B.search.entry := by
     simp only [s, Sig.signInitial, initialState, inputBuffers, List.foldl_cons, List.foldl_nil,
       MachineState.pc_setReg, MachineState.pc_writeBytesAsWords, initialMachine]; rfl
-  obtain ⟨tab, sp⟩ := Image.initial_loaded .sign (by decide) (sk,msg)
+  obtain ⟨tail, zero, _⟩ := Image.initial_tail .sign (by decide) (sk,msg)
   obtain ⟨u, steps₁, pc₁, link, a0, a1, sp₁, mem₁⟩ := B.setup s pc
   have pre : Lib.HN.Pre u := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [a0, a1, link]
@@ -64,7 +64,7 @@ theorem prologue (H : Hash) (sk : SecretKey) (msg : Message) :
   rw [link] at ret
   rw [query] at post run
   obtain ⟨t, steps₂, pct, ctr, sp₂, mem₂⟩ := B.copyR v ret
-  have frame : ∀ a, ¬ RandWrites a → t.getMem a = s.getMem a := by
+  have frame : ∀ a, ¬ RandWrites a → t.getMem a = Lib.tabMem s a := by
     intro a ha
     rw [mem₂, copy_out _ _ ha, post.frame, mem₁, setup_out _ _ ha]
     exact fun h => ha (.inl h)
@@ -76,13 +76,14 @@ theorem prologue (H : Hash) (sk : SecretKey) (msg : Message) :
     fin_cases j <;> rw [mem₂] <;> change v.getMem _ = _ <;> rw [post.frame _ (by decide), mem₁] <;> exact orig
   refine ⟨t, (run.trans (Reaches.of_steps steps₂)).of_eq rfl (by rw [hb]) rfl, pct, ctr,
     ⟨?_, ?_, ?_, ?_, mb 0, mb 1, mb 2, mb 3, ?_⟩, ?_, frame⟩
-  · rw [sp₂, post.regs _ (by decide), sp₁]; exact sp
-  · intro j hj; rw [frame]; exact tab j hj
+  · rw [sp₂, post.regs _ (by decide)]; exact sp₁
+  · intro j hj; rw [frame]; exact Lib.tabMem_loaded s tail zero j hj
     unfold RandWrites
     simp only [BitVec.toNat_ofNat, show DATA.base = 16776288 from rfl]; omega
   · rw [mem₂]; exact low
   · rw [mem₂]; exact high
-  · rw [frame _ (by unfold RandWrites; decide)]; exact Sig.sign_zero sk msg _ (by decide) (by decide)
+  · rw [frame _ (by unfold RandWrites; decide), Lib.tabMem_low _ _ (by decide)]
+    exact Sig.sign_zero sk msg _ (by decide) (by decide)
   · change t.getMem 2056 ++ t.getMem 2048 = randomizer H sk msg; rw [mem₂, mem₂]; exact hnode
 
 end ShrincsGolfCandidate.BigRung.M.Main.SignStart

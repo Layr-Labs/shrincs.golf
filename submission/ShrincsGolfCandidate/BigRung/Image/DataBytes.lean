@@ -53,4 +53,11 @@ def dataBytes : List Byte := [
 set_option maxRecDepth 10000 in
 theorem dataBytes_length : dataBytes.length = 916 := rfl
 
+/-- The part of the table that sign and verify embed: the count tables CNTA and CNTB (from byte 416 on).
+The layer entries and the three constants before them are written by the images' setup code. -/
+@[irreducible] def tailBytes : List Byte := dataBytes.drop 416
+
+theorem tailBytes_length : tailBytes.length = 500 := by
+  unfold tailBytes; rw [List.length_drop, dataBytes_length]
+
 end ShrincsGolfCandidate.BigRung.Image

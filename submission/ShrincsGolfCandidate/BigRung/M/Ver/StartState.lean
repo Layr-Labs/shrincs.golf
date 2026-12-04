@@ -64,16 +64,19 @@ instance (a : Word) : Decidable (Static a) := by unfold Static; infer_instance
 
 def Live (a : Word) : Prop := Static a ∨ a = 176 ∨ a = 184
 
+/-- `mem`: the static memory is the initial memory with the table setup routine's writes (`Lib.tabMem`). -/
 structure Keep (v : Inputs) (t : MachineState) : Prop where
   sp : t.getReg .x2 = W Rv.DATA.base
-  mem : ∀ a, Static a → t.getMem a = v.init.getMem a
+  mem : ∀ a, Static a → t.getMem a = Lib.tabMem v.init a
   cb : t.getMem 176 = 0 ∧ t.getMem 184 = 0
 
 variable {v : Inputs}
 
-theorem Keep.init (v : Inputs) : Keep v v.init :=
-  ⟨(Image.initial_loaded .verify (by decide) (v.msg, v.pk, v.sig)).2, fun _ _ => rfl,
-    Input.mem_zero _ _ _ _ (by decide) (by decide), Input.mem_zero _ _ _ _ (by decide) (by decide)⟩
+theorem Keep.start (v : Inputs) {t : MachineState} (sp : t.getReg .x2 = W Rv.DATA.base)
+    (mem : ∀ a, t.getMem a = Lib.tabMem v.init a) : Keep v t :=
+  ⟨sp, fun a _ => mem a,
+    by rw [mem, Lib.tabMem_low _ _ (by decide)]; exact Input.mem_zero _ _ _ _ (by decide) (by decide),
+    by rw [mem, Lib.tabMem_low _ _ (by decide)]; exact Input.mem_zero _ _ _ _ (by decide) (by decide)⟩
 
 theorem Keep.move (h : Keep v s) (sp : t.getReg .x2 = s.getReg .x2)
     (mem : ∀ a, Static a → t.getMem a = s.getMem a) (cb : t.getMem 176 = 0 ∧ t.getMem 184 = 0) : Keep v t :=
@@ -89,16 +92,23 @@ theorem Keep.pc (h : Keep v s) (pc : Word) : Keep v (s.setPC pc) := h.same ⟨rf
 
 theorem Keep.loaded (h : Keep v s) : Image.Loaded s := by
   intro j hj; rw [h.mem _ (by right; right; right; right; right; right; change 2048 ≤ (16776288 + 8*j) % 2^64; omega)]
-  exact (Image.initial_loaded .verify (by decide) (v.msg, v.pk, v.sig)).1 j hj
+  obtain ⟨tail, zero, _⟩ := Image.initial_tail .verify (by decide) (v.msg, v.pk, v.sig)
+  exact Lib.tabMem_loaded _ tail zero j hj
+
+/-- Below the table the static memory is the initial memory. -/
+theorem Keep.low (h : Keep v s) (a : Word) (ha : Static a) (hb : a.toNat < Rv.DATA.base) :
+    s.getMem a = v.init.getMem a := (h.mem a ha).trans (Lib.tabMem_low _ a hb)
 
 theorem Keep.fields (h : Keep v s) {flat : Spec.SigFlat} (hu : Spec.unpack v.sig = some flat) : Sig.Fields s flat :=
-  ((Sig.verify_sigWords v.msg v.pk v.sig).congr (fun a ha => h.mem a (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ha.1)))))))).fields hu
+  ((Sig.verify_sigWords v.msg v.pk v.sig).congr (fun a ha => h.low a (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ha.1))))))
+    (by have := ha.2; simp only [Rv.SIG, Rv.DATA] at this ⊢; omega))).fields hu
 
 theorem Keep.pk (h : Keep v s) : read128 s 64 = v.pk := by
-  rw [← Sig.verify_pk128 v.msg v.pk v.sig]; unfold read128; rw [h.mem _ (by decide), h.mem _ (by decide)]
+  rw [← Sig.verify_pk128 v.msg v.pk v.sig]; unfold read128
+  rw [h.low _ (by decide) (by decide), h.low _ (by decide) (by decide)]
 
 theorem Keep.zero (h : Keep v s) (a : Word) (ha : Static a) (lo : 80 ≤ a.toNat) (hi : a.toNat < 2048) :
-    s.getMem a = 0 := (h.mem a ha).trans (Input.mem_zero _ _ _ a lo hi)
+    s.getMem a = 0 := (h.low a ha (by simp only [Rv.DATA]; omega)).trans (Input.mem_zero _ _ _ a lo hi)
 
 theorem Keep.nb (h : Keep v s) : s.getMem 232 = 0 ∧ s.getMem 240 = 0 ∧ s.getMem 248 = 0 :=
   ⟨h.zero _ (by decide) (by decide) (by decide), h.zero _ (by decide) (by decide) (by decide), h.zero _ (by decide) (by decide) (by decide)⟩

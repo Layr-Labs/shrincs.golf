@@ -18,7 +18,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 open Start (W)
 
-shrincs_block vsPad := pathRun {} verifyImage 0x1010 5 0x1000 SymState.init
+shrincs_block vsPad := pathRun {} verifyImage 0x1010 107 0x1000 SymState.init
 shrincs_block vsCtr := pathRun {} verifyImage 0x1148 5 0x1014 SymState.init
 shrincs_block vsMdig := pathRun {} verifyImage 0x1138 21 0x1024 SymState.init
 shrincs_block vsGate := pathRun {} verifyImage 0x11e8 2 0x1074 SymState.init

@@ -93,31 +93,47 @@ theorem foldl_frame (bufs : List (ℕ × List Byte)) (s : MachineState)
     have := h x (by simp)
     exact wbw_frame s x.1 x.2 (by omega) a (Or.inr (by omega))
 
-/-- **The data table is loaded** in the initial state of every program, and `sp = DATA.base`. -/
-theorem initial_loaded (p : Program) (hp : p ≠ .keygen) (input : Input submission.sizes p) :
-    Loaded (initialState submission p input) ∧
-      (initialState submission p input).getReg .x2 = BitVec.ofNat 64 Rv.DATA.base := by
-  have hD : Riscv.dataBase (submission.image p) = Rv.DATA.base := dataBase_image p hp
-  have hlen : (submission.image p).data = dataBytes := by cases p <;> first | rfl | exact absurd rfl hp
-  constructor
-  · intro j hj
+/-- **The embedded tail of the table is loaded** in the initial state of sign and verify: the doublewords
+`52 ≤ j < 116` (the count tables, from `DATA.base + 416` on) are `dataDw j`, the 416 bytes below them (the layer
+entries and constants, which the setup code of both images writes) are zero, and `sp = DATA.base + 416`. -/
+theorem initial_tail (p : Program) (hp : p ≠ .keygen) (input : Input submission.sizes p) :
+    (∀ j, 52 ≤ j → j < 116 →
+      (initialState submission p input).getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = dataDw j) ∧
+    (∀ a : Word, Rv.DATA.base ≤ a.toNat → a.toNat < Rv.DATA.base + 416 →
+      (initialState submission p input).getMem a = 0) ∧
+    (initialState submission p input).getReg .x2 = BitVec.ofNat 64 (Rv.DATA.base + 416) := by
+  have hD : Riscv.dataBase (submission.image p) = Rv.DATA.base + 416 := dataBase_image p hp
+  have hlen : (submission.image p).data = tailBytes := image_data p hp
+  have hl : tailBytes.length = 500 := tailBytes_length
+  refine ⟨?_, ?_, ?_⟩
+  · intro j hj0 hj
     simp only [initialState]
     rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low p input) _
       (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; simp only [Rv.DATA]; omega),
       hD, hlen]
     rcases Nat.lt_or_ge j 115 with hj' | hj'
-    · exact (wbw_getMem dataBytes Riscv.initialMachine Rv.DATA.base
-        (by rw [dataBytes_length]; simp only [Rv.DATA]; norm_num)).1 j (by rw [dataBytes_length]; omega)
-    · -- the last doubleword is not embedded (its bytes are zero): the loader leaves it zero
-      obtain rfl : j = 115 := by omega
-      rw [wbw_frame _ _ _ (by rw [dataBytes_length]; simp only [Rv.DATA]; norm_num) _
-        (Or.inr (by rw [dataBytes_length, BitVec.toNat_ofNat]; simp only [Rv.DATA]; norm_num))]
+    · have e : Rv.DATA.base + 8 * j = (Rv.DATA.base + 416) + 8 * (j - 52) := by omega
+      rw [e, (wbw_getMem tailBytes Riscv.initialMachine (Rv.DATA.base + 416)
+        (by rw [hl]; simp only [Rv.DATA]; norm_num)).1 (j - 52) (by rw [hl]; omega)]
+      have e2 : List.drop (8 * (j - 52)) tailBytes = List.drop (8 * j) dataBytes := by
+        unfold tailBytes; rw [List.drop_drop]
+        first | rw [show 416 + 8 * (j - 52) = 8 * j by omega] | rw [show 8 * (j - 52) + 416 = 8 * j by omega]
+      rw [e2]; rfl
+    · obtain rfl : j = 115 := by omega
+      rw [wbw_frame _ _ _ (by rw [hl]; simp only [Rv.DATA]; norm_num) _
+        (Or.inr (by rw [hl, BitVec.toNat_ofNat]; simp only [Rv.DATA]; norm_num))]
       have h0 : dataDw 115 = 0 := by
         unfold dataDw; rw [List.drop_eq_nil_of_le (by rw [dataBytes_length]; norm_num)]; rfl
       rw [h0]; rfl
+  · intro a ha hb
+    simp only [initialState]
+    rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low p input) _ (by simp only [Rv.DATA] at ha; omega),
+      hD, hlen, wbw_frame _ _ _ (by rw [hl]; simp only [Rv.DATA]; norm_num) _
+        (Or.inl (by simp only [Rv.DATA] at hb ⊢; omega))]
+    rfl
   · simp only [initialState, hD]
     exact getReg_setReg_x2 _ _
 
 end ShrincsGolfCandidate.BigRung.Image
 
-#print axioms ShrincsGolfCandidate.BigRung.Image.initial_loaded
+#print axioms ShrincsGolfCandidate.BigRung.Image.initial_tail

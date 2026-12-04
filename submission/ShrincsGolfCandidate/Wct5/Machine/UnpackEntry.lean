@@ -29,7 +29,7 @@ theorem run_bad (s : MachineState) (hp : s.pc = 0x1000#64)
       steps ≤ 50000 ∧ cycles ≤ 100000 ∧ fetch verifyImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 1#64 := by
   have hw : highRaw s = (publicHigh s).setWidth 64 := (UnpackFields.wireHigh_word _ _).symm
-  have hf : (front s).pc = 0x1944#64 := by rw [front_pc s hw, if_neg bad]
+  have hf : (front s).pc = 0x1940#64 := by rw [front_pc s hw, if_neg bad]
   exact ⟨_, _, _, (front_steps s hp).trans (rejectSteps _ hf), by decide, by decide, reject_result _⟩
 
 theorem run_good (s : MachineState) (hp : s.pc = 0x1000#64)
@@ -37,7 +37,7 @@ theorem run_good (s : MachineState) (hp : s.pc = 0x1000#64)
     ∃ (t : MachineState) (steps cycles : Nat), Steps verifyImage s steps cycles t ∧
       steps ≤ 50000 ∧ cycles ≤ 100000 ∧ Done s t := by
   have hw : highRaw s = (publicHigh s).setWidth 64 := (UnpackFields.wireHigh_word _ _).symm
-  have hf : (front s).pc = 0x1824#64 := by rw [front_pc s hw, if_pos valid]
+  have hf : (front s).pc = 0x1820#64 := by rw [front_pc s hw, if_pos valid]
   obtain ⟨hd,hip,h21,h22,h20,h23⟩ := startup_words s hw
   obtain ⟨t,k,c,hst,hk,hc,htpc,ht20,htregs,htmem⟩ :=
     GridVerifyLoop.loop_spec (startup s) (rankOf s) hip ((rank_test _).2 valid) h21 h22 h20 h23

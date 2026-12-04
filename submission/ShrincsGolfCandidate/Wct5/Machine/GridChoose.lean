@@ -86,11 +86,11 @@ theorem choose_spec {image : Image} {pc : Word} (hcode : CodeAt image pc chooseC
   exact spec_of_checked hcode s hpc n k hs21 hs22 h
 
 set_option maxRecDepth 8000 in
-theorem signCodeAt : CodeAt Images.signImage 0x1aac#64 chooseCode :=
+theorem signCodeAt : CodeAt Images.signImage 0x1aa8#64 chooseCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 8000 in
-theorem verifyCodeAt : CodeAt Images.verifyImage 0x1950#64 chooseCode :=
+theorem verifyCodeAt : CodeAt Images.verifyImage 0x194c#64 chooseCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 end ShrincsGolfCandidate.Wct5.Machine.GridChoose

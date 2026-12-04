@@ -65,17 +65,17 @@ private theorem found_frame (s : MachineState) : RegsPreserved clob s (foundStat
   SymState.regsPreserved (st := foundSym.res.st) (by decide) s _
 
 private theorem compare_spec (s : MachineState) (a b k r : Nat)
-    (hp : s.pc=0x1830#64) (hd : Data s a b k r) (hb : b ≤ 104)
+    (hp : s.pc=0x182c#64) (hd : Data s a b k r) (hb : b ≤ 104)
     (hk : 0 < k) (hk5 : k ≤ 5) (hr : r < 2^64) :
     ∃ t, Run s t 63 ∧ Data t a b k r ∧ t.getReg .x10 = BitVec.ofNat 64 (b.choose k) ∧
-      t.pc = if b.choose k ≤ r then 0x1840#64 else 0x1838#64 := by
+      t.pc = if b.choose k ≤ r then 0x183c#64 else 0x1834#64 := by
   have hf := call_frame s
   obtain ⟨v,n,c,hstep,hn,hc,hvp,hval,hregs,hmem⟩ := GridChoose.choose_spec GridChoose.verifyCodeAt
     (callState s) rfl b k (by omega) hk hk5
     ((hf .x21 (by decide)).trans hd.bar) ((hf .x22 (by decide)).trans hd.index)
-  have link : (callState s).getReg .x7 = 0x1834#64 := by
+  have link : (callState s).getReg .x7 = 0x1830#64 := by
     simp only [callState,Result.toState_getReg,callSym.res,RegFile.get,E.eval]
-  have hpc : v.pc = 0x1834#64 := by rw [hvp,link]; decide
+  have hpc : v.pc = 0x1830#64 := by rw [hvp,link]; decide
   have htest := test_frame v
   have hmain : RegsPreserved [.x7,.x10,.x11,.x12] s (testState v) := by
     intro q hq
@@ -97,9 +97,9 @@ private theorem compare_spec (s : MachineState) (a b k r : Nat)
     · simp [hh,Nat.not_lt.mpr hh]
     · simp [hh,Nat.lt_of_not_ge hh]
 
-private theorem miss_spec (s : MachineState) (a b k r : Nat) (hp : s.pc=0x1838#64)
+private theorem miss_spec (s : MachineState) (a b k r : Nat) (hp : s.pc=0x1834#64)
     (hd : Data s a b k r) (hb : 0 < b) :
-    Run s (missState s) 2 ∧ (missState s).pc = 0x1830#64 ∧ Data (missState s) a (b-1) k r := by
+    Run s (missState s) 2 ∧ (missState s).pc = 0x182c#64 ∧ Data (missState s) a (b-1) k r := by
   have hf := miss_frame s
   refine ⟨⟨⟨2,2,missSteps s hp,le_rfl,le_rfl⟩,hf.mono (by decide),fun _ => rfl⟩,rfl,
     ⟨(hf .x20 (by decide)).trans hd.acc,?_,(hf .x22 (by decide)).trans hd.index,
@@ -111,8 +111,8 @@ private theorem miss_spec (s : MachineState) (a b k r : Nat) (hp : s.pc=0x1838#6
 private theorem scan_spec (a k bound r : Nat) (hk5 : k+1 ≤ 5)
     (hr : r < (bound+(k+1)).choose (k+1)) (hr64 : r < 2^64) :
     ∀ b (s : MachineState), bar k bound r ≤ b → b ≤ bound+k → b ≤ 104 →
-      s.pc = 0x1830#64 → Data s a b (k+1) r →
-      ∃ t, Run s t (65*(b+1-bar k bound r)) ∧ t.pc = 0x1840#64 ∧ Data t a (bar k bound r) (k+1) r ∧
+      s.pc = 0x182c#64 → Data s a b (k+1) r →
+      ∃ t, Run s t (65*(b+1-bar k bound r)) ∧ t.pc = 0x183c#64 ∧ Data t a (bar k bound r) (k+1) r ∧
         t.getReg .x10 = BitVec.ofNat 64 ((bar k bound r).choose (k+1)) := by
   intro b
   induction b with
@@ -134,10 +134,10 @@ private theorem scan_spec (a k bound r : Nat) (hk5 : k+1 ≤ 5)
       exact ⟨u,((hh.trans hmiss).trans hu).mono (by omega),hpu,hdu,hlu⟩
 
 private theorem found_spec (s : MachineState) (a b k r v : Nat)
-    (hp : s.pc = 0x1840#64) (hd : Data s a b (k+1) r) (h10 : s.getReg .x10 = BitVec.ofNat 64 v)
+    (hp : s.pc = 0x183c#64) (hd : Data s a b (k+1) r) (h10 : s.getReg .x10 = BitVec.ofNat 64 v)
     (hb : b ≤ 104) (hk : k < 5) (hv : v ≤ r) :
     Run s (foundState s) 6 ∧
-    (foundState s).pc = (if k = 0 then 0x1858#64 else 0x1830#64) ∧
+    (foundState s).pc = (if k = 0 then 0x1854#64 else 0x182c#64) ∧
     (foundState s).getReg .x20 = BitVec.ofNat 64 (a*256+b) ∧
     (0 < b → (foundState s).getReg .x21 = BitVec.ofNat 64 (b-1)) ∧
     (foundState s).getReg .x22 = BitVec.ofNat 64 k ∧
@@ -165,8 +165,8 @@ private theorem found_spec (s : MachineState) (a b k r v : Nat)
     Charging to the decreasing upper candidate accounts for all calls across all five stages. -/
 private theorem stages (k : Nat) :
     ∀ (a bound r : Nat) (s : MachineState), 0 < k → k ≤ 5 → bound+k ≤ 105 →
-      r < (bound+k).choose k → r < 2^64 → s.pc = 0x1830#64 → Data s a (bound+k-1) k r →
-      ∃ t, Run s t (72*(bound+k)) ∧ t.pc = 0x1858#64 ∧
+      r < (bound+k).choose k → r < 2^64 → s.pc = 0x182c#64 → Data s a (bound+k-1) k r →
+      ∃ t, Run s t (72*(bound+k)) ∧ t.pc = 0x1854#64 ∧
         t.getReg .x20 = BitVec.ofNat 64 (appendBars a (bars k bound r)) := by
   induction k with
   | zero => intro a bound r s hk; omega
@@ -193,11 +193,11 @@ private theorem stages (k : Nat) :
       exact ⟨u,((hscan.trans hf).trans hu).mono (by omega),hpu,hau⟩
 
 /-- Exact RV64 simulation of all five iterations, preserving memory and non-clobbered registers. -/
-theorem loop_spec (s : MachineState) (r : Nat) (hp : s.pc = 0x1830#64) (hr : r < 96560646)
+theorem loop_spec (s : MachineState) (r : Nat) (hp : s.pc = 0x182c#64) (hr : r < 96560646)
     (h21 : s.getReg .x21 = 104#64) (h22 : s.getReg .x22 = 5#64) (h20 : s.getReg .x20 = 0#64)
     (h23 : s.getReg .x23 = BitVec.ofNat 64 r) :
     ∃ (t : MachineState) (steps cycles : Nat), Steps verifyImage s steps cycles t ∧ steps ≤ 7560 ∧
-      cycles ≤ 7560 ∧ t.pc = 0x1858#64 ∧ t.getReg .x20 = BitVec.ofNat 64 (appendBars 0 (bars 5 100 r)) ∧
+      cycles ≤ 7560 ∧ t.pc = 0x1854#64 ∧ t.getReg .x20 = BitVec.ofNat 64 (appendBars 0 (bars 5 100 r)) ∧
       RegsPreserved clob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨t,ht,hpc,hreg⟩ := stages 5 0 100 r s (by decide) (by decide) (by decide)
     (by simpa only [show (100+5).choose 5 = 96560646 by decide] using hr)

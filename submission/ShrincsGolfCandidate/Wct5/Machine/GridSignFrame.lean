@@ -23,8 +23,8 @@ theorem front_steps (s : MachineState) (hp : s.pc = 0x1340#64) :
       (front s) := (entrySteps s hp).trans (frontSteps (entryState s) rfl)
 
 theorem front_pc (s : MachineState) :
-    (front s).pc = if fhi s < 696 then 0x1990#64 else 0x1aa0#64 := by
-  change (if !(BitVec.ult (GridWords.take (A s) 36 12) 696#64) then 0x1aa0#64 else 0x1990#64) = _
+    (front s).pc = if fhi s < 696 then 0x198c#64 else 0x1a9c#64 := by
+  change (if !(BitVec.ult (GridWords.take (A s) 36 12) 696#64) then 0x1a9c#64 else 0x198c#64) = _
   rw [GridSignInputs.fhi_word]
   simp [BitVec.ult_eq_decide, BitVec.toNat_ofNat,Nat.mod_eq_of_lt (GridSignInputs.fhi_bound _)]
   have h : GridSignInputs.fhi (A s) < 18446744073709551616 := GridSignInputs.fhi_bound _
@@ -42,7 +42,7 @@ structure Loaded (s t : MachineState) : Prop where
   base : t.getReg .x27 = 4096#64
 
 theorem startup_words (s : MachineState) :
-    Loaded s (startup s) ∧ (startup s).pc = 0x19e4#64 ∧
+    Loaded s (startup s) ∧ (startup s).pc = 0x19e0#64 ∧
     (startup s).getReg .x20 = GridSignInputs.packed (B s) (C s) ∧
     (startup s).getReg .x21 = (0:Word)-1 ∧ (startup s).getReg .x22 = 1 ∧
     (startup s).getReg .x23 = 0 := by
@@ -61,8 +61,8 @@ theorem keep_loaded {s t u : MachineState} (l : Loaded s t)
 theorem reject_result (s : MachineState) :
     fetch signImage (rejectState s) = some (.base .ECALL) ∧
     (rejectState s).getReg .x5 = 1#64 ∧ (rejectState s).getReg .x10 = 1#64 := by
-  have hp : (rejectState s).pc = 0x1aa8#64 := rfl
-  have h : CodeAt signImage 0x1aa8#64 [0x00000073#32] :=
+  have hp : (rejectState s).pc = 0x1aa4#64 := rfl
+  have h : CodeAt signImage 0x1aa4#64 [0x00000073#32] :=
     Helpers.CodeAt.of_take (by decide) (by decide) (by decide) rfl
   exact ⟨(CodeAt.fetch h _ hp).trans rfl,rfl,rfl⟩
 
@@ -71,8 +71,8 @@ theorem write_result (s t : MachineState) (l : Loaded s t)
     fetch signImage (writeState t) = some (.base .ECALL) ∧
     (writeState t).getReg .x5 = 1#64 ∧ (writeState t).getReg .x10 = 0#64 ∧
     PackBuffer.PackedMemory s (writeState t) := by
-  have hp : (writeState t).pc = 0x1a9c#64 := rfl
-  have h : CodeAt signImage 0x1a9c#64 [0x00000073#32] :=
+  have hp : (writeState t).pc = 0x1a98#64 := rfl
+  have h : CodeAt signImage 0x1a98#64 [0x00000073#32] :=
     Helpers.CodeAt.of_take (by decide) (by decide) (by decide) rfl
   refine ⟨(CodeAt.fetch h _ hp).trans rfl,rfl,rfl,?_⟩
   intro addr

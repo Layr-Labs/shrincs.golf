@@ -38,7 +38,7 @@ private theorem layer_seen_mono (d : HMsgDecoded) (l : Fin 4)
     exact (exposeSites_present _ _ record exposed a).2 (Or.inr kept)
 
 private theorem sign_seen_mono (row : Row) (s : SecBlindGame.State Address)
-    (out : Option (Bytes 2943) × Nat × SecBlindGame.State Address)
+    (out : Option (Bytes 2942) × Nat × SecBlindGame.State Address)
     (ran : out ∈ support (openSign row s)) {a : Address} (seen : s.seen a ≠ none) :
     out.2.2.seen a ≠ none := by
   cases stop : SecAdvance.stop row with
@@ -346,7 +346,7 @@ private theorem layerOpens_closed_bound (d : HMsgDecoded) (l : Fin 4) (y : BitVe
   clear head active frame
   have leafSmall : htLeafIdx d.treeIdx.val l < 4096 :=
     (htLeafIdx_lt_htN d.treeIdx l).trans (by fin_cases l <;> decide)
-  have width : htW l ≤ 66 := by fin_cases l <;> decide
+  have width : htW l ≤ 67 := by fin_cases l <;> decide
   have layerSmall : l.val < 16 := l.isLt.trans (by decide)
   have cSmall (c : Fin (htL l)) : c.val < 256 :=
     c.isLt.trans_le ((htL_le_22 l).trans (by decide))
@@ -393,7 +393,7 @@ private theorem layerOpens_closed_bound (d : HMsgDecoded) (l : Fin 4) (y : BitVe
     simpa only [chainAt, if_neg (by omega : slot q 32 8 + 1 ≠ 0), Nat.add_sub_cancel] using shown
   · rename_i hlayer _
     let l' : Fin 4 := ⟨slot q 8 4, hlayer⟩
-    have hwidth (layer : Fin 4) : htW layer ≤ 66 := by fin_cases layer <;> decide
+    have hwidth (layer : Fin 4) : htW layer ≤ 67 := by fin_cases layer <;> decide
     obtain ⟨layer, leaf, _, _, tree⟩ := chainAt_coordinates
       (by have := hwidth l'; omega : htW l' - 1 ≤ 256) (by omega : step ≤ 256) eq
     rw [Nat.mod_eq_of_lt (by exact Nat.mod_lt _ (by decide) : slot q 8 4 < 16),
@@ -526,7 +526,7 @@ private theorem layer_tapeSites (tape : List Row) (d : HMsgDecoded) (l : Fin 4)
 private theorem sign_tapeSites (tape : List Row) (row : Row) (member : row ∈ tape)
     (s : SecBlindGame.State Address)
     (prior : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) s)
-    (out : Option (Bytes 2943) × Nat × SecBlindGame.State Address)
+    (out : Option (Bytes 2942) × Nat × SecBlindGame.State Address)
     (ran : out ∈ support (openSign row s)) :
     SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) out.2.2 := by
   cases stop : SecAdvance.stop row with
@@ -572,7 +572,7 @@ private theorem sign_tapeSites (tape : List Row) (row : Row) (member : row ∈ t
 private theorem onTape_sign (tape : List Row) (s : BlindGameState) (ts : SecCoverage.TapeState)
     (prior : TapeWithin tape s ts) (room : s.log.length < LIFETIME) (m : Message)
     (step : Row × SecCoverage.TapeState) (ran : step ∈ support (SecAdvance.signFrom ts.1 m ts.2)) :
-    step.1 ∈ tape ∧ ∀ reply : Option (Bytes 2943),
+    step.1 ∈ tape ∧ ∀ reply : Option (Bytes 2942),
       TapeWithin tape {s with log := ⟨m, reply⟩ :: s.log} step.2 := by
   obtain ⟨subset, signed, enough⟩ := prior
   cases known : ts.1.signed m with
@@ -681,7 +681,7 @@ private theorem observeStep_tapeSites (g : BlindCore.Table Address) (hi : SecBli
     obtain ⟨member, tapeStep⟩ := onTape_sign tape s ts prior (Nat.lt_of_not_ge cap) msg step stepped
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
-    let f : Option (Bytes 2943) × Nat × SecBlindGame.State Address →
+    let f : Option (Bytes 2942) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else (some x.1, {s with circuit := x.2.2, remaining := s.remaining - x.2.1, log := ⟨msg, x.1⟩ :: s.log})
@@ -1166,13 +1166,13 @@ private theorem layer_pairs (t : Tables) (words : Words t.queries) (d : HMsgDeco
     intro entry seen
     obtain ⟨c, _, rfl⟩ := List.mem_map.mp seen
     change t.low (chainAt l.val lf c.val (htW l - 1) tree) = _
-    have width : htW l ≤ 66 := by fin_cases l <;> decide
+    have width : htW l ≤ 67 := by fin_cases l <;> decide
     exact (wots_planted t.queries t.all t.key t.seeds t.rows words l lf c.val tree leaf
       (c.isLt.trans_le ((htL_le_22 l).trans (by decide))) _ (by omega)).symm
   · rcases List.mem_append.mp rest with xmss | chain
     · exact xmss_pairs t words l tree lf within _ s.auth p xmss
     · obtain ⟨c, _, hc⟩ := List.mem_flatMap.mp chain
-      have width : htW l ≤ 66 := by fin_cases l <;> decide
+      have width : htW l ≤ 67 := by fin_cases l <;> decide
       let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
       let step := extractDigit l dig.1 dig.2 c
       have bound : step ≤ htW l - 1 := extractDigit_le_w_sub_one l dig.1 dig.2 c
@@ -1597,7 +1597,7 @@ private theorem openLayer_grindSites (t : Tables) (d : HMsgDecoded) (l : Fin 4)
 
 private theorem sign_grindSites (t : Tables) (row : Row) (s : SecBlindGame.State Address) (bad : Bool)
     (valid : SecBlindGame.Coherent decode t.low t.residual s) (prior : GrindWithin t s)
-    (out : (Option (Bytes 2943) × Nat × SecBlindGame.State Address) × BindingState)
+    (out : (Option (Bytes 2942) × Nat × SecBlindGame.State Address) × BindingState)
     (ran : out ∈ support ((simulateQ (BlindCore.fixedMonitor t.low t.residual) (openSign row s)).run (s.seen, bad))) :
     GrindWithin t out.1.2.2 := by
   cases stop : SecAdvance.stop row with
@@ -1771,7 +1771,7 @@ private theorem bounded_chain (d : HMsgDecoded) (l : Fin 4) (c : Fin (htL l)) (s
     · simp only [chainAt, zero, if_true, WotsStepBound, field_at, w0PrfWots, BitVec.toNat_ofNat]
       intro h
       omega
-    · have hsmall : htW l ≤ 66 := by fin_cases l <;> decide
+    · have hsmall : htW l ≤ 67 := by fin_cases l <;> decide
       have layerSmall : l.val < 16 := l.isLt.trans (by decide)
       rw [chainAt, if_neg zero]
       obtain ⟨_, layer, st⟩ :=
@@ -1805,7 +1805,7 @@ private theorem wots_opened (t : Tables) (s : SecBlindGame.State Address) (d : H
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at header other
     omega
   · rcases layerOpens_shape e k _ pos with ⟨col, st, lower, upper, eq⟩ | ⟨j, ix, _, _, _, eq⟩
-    · have hmax (l : Fin 4) : htW l ≤ 66 := by fin_cases l <;> decide
+    · have hmax (l : Fin 4) : htW l ≤ 67 := by fin_cases l <;> decide
       have leafSmall (e : HMsgDecoded) (k : Fin 4) : htLeafIdx e.treeIdx.val k < 4096 :=
         (htLeafIdx_lt_htN e.treeIdx k).trans_le (by fin_cases k <;> decide)
       have colSmall (k : Fin 4) (c : Fin (htL k)) : c.val < 256 :=
@@ -1927,7 +1927,7 @@ private theorem final_layer_audit (z : ObservedWorld × SecretKey) (t : Tables) 
     have read : q ∈ observedTrace z := by
       rw [show q = p.1 from named.symm]
       exact checks p mem
-    have height : htW l ≤ 66 := by fin_cases l <;> decide
+    have height : htW l ≤ 67 := by fin_cases l <;> decide
     have leaf : lf < 4096 := (htLeafIdx_lt_htN d.treeIdx l).trans_le (by fin_cases l <;> decide)
     have col : c.val < 256 := c.isLt.trans_le ((htL_le_22 l).trans (by decide))
     let inp : Address × BlindCore.Label := (chainAt l.val lf c.val step tree, Sum.inr (encodeNode129 (s.wots c)))

@@ -33,16 +33,16 @@ theorem readShortSignature (s : MachineState) (sig : Sig)
     (nodes : ∀ i : Fin 182, MemNode s (128 + 16 * i.val) (sigNode sig i))
     (words : ∀ i : Fin 4, MemWord s (3040 + 8*i.val)
       (shortWord (sigPayload sig) (compress (sigRaw sig)) i)) :
-    readBuffer s 128 2943 = encodeSig sig := by
+    readBuffer s 128 2942 = encodeSig sig := by
   rw [encoded, short_words, ← readPrefix s sig nodes]
   have w (i : Fin 4) : readBuffer s (3040 + 8*i.val) 8 =
       shortWord (sigPayload sig) (compress (sigRaw sig)) i :=
     (readBuffer_word _ _ (by omega) (by have := i.isLt; omega)).trans (words i)
-  have last : readBuffer s 3064 7 = ((shortWord (sigPayload sig) (compress (sigRaw sig)) 3).extractLsb' 0 56) := by
-    have q := readBuffer_extract s 3064 8 0 7 (by decide)
-    change (readBuffer s 3064 8).extractLsb' 0 56 = readBuffer s 3064 7 at q
-    exact q.symm.trans (congrArg (fun x : Word => x.extractLsb' 0 56) (w 3))
-  rw [readBuffer_append s 128 2936 7, readBuffer_append s 128 2928 8,
+  have last : readBuffer s 3064 6 = ((shortWord (sigPayload sig) (compress (sigRaw sig)) 3).extractLsb' 0 48) := by
+    have q := readBuffer_extract s 3064 8 0 6 (by decide)
+    change (readBuffer s 3064 8).extractLsb' 0 48 = readBuffer s 3064 6 at q
+    exact q.symm.trans (congrArg (fun x : Word => x.extractLsb' 0 48) (w 3))
+  rw [readBuffer_append s 128 2936 6, readBuffer_append s 128 2928 8,
     readBuffer_append s 128 2920 8, readBuffer_append s 128 2912 8]
   exact congrArg₂ HAppend.hAppend last (congrArg₂ HAppend.hAppend (w 2)
     (congrArg₂ HAppend.hAppend (w 1) (congrArg (fun x : Word => x ++ readBuffer s 128 2912) (w 0))))

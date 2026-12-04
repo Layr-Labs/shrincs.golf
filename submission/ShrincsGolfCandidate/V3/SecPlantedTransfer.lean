@@ -209,7 +209,7 @@ theorem accepted_prefix_counter (h : Hash) (r : Node) (m : Message) (ctr : Nat)
 
 /-- A fresh accepted wire cannot use an H_MSG request installed by a logged signing
     attempt when the verifier trace establishes canonical fields. -/
-theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2943)
+theorem fresh_hmsg_unprogrammed (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2942)
     (s : Sig) (rep : encodeSig s = wire)
     (log : SigningLog Images.submission.sizes)
     (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)

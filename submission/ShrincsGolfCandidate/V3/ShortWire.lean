@@ -28,19 +28,19 @@ theorem encodeSig_congr (s t : Sig) (r : s.rand = t.rand) (u : s.uPath = t.uPath
   have payload : SignWire.sigPayload s = SignWire.sigPayload t := by
     simp only [SignWire.sigPayload, low, sigWotsTop, sigFtsTop, ww, b6, b7]
   have rawEq : compress (SignWire.sigRaw s) = compress (SignWire.sigRaw t) := by
-    have c0 : (s.ht 0).ctr.toNat / 3 = (t.ht 0).ctr.toNat / 3 := cc 0
-    have c1 : (s.ht 1).ctr.toNat / 2 = (t.ht 1).ctr.toNat / 2 := cc 1
-    have c2 : (s.ht 2).ctr.toNat / 2 = (t.ht 2).ctr.toNat / 2 := cc 2
-    have c3 : (s.ht 3).ctr.toNat / 2 = (t.ht 3).ctr.toNat / 2 := cc 3
-    change s.ctrFts.toNat / 3 = t.ctrFts.toNat / 3 at f
+    have c0 : (s.ht 0).ctr.toNat / 7 = (t.ht 0).ctr.toNat / 7 := cc 0
+    have c1 : (s.ht 1).ctr.toNat / 7 = (t.ht 1).ctr.toNat / 7 := cc 1
+    have c2 : (s.ht 2).ctr.toNat / 7 = (t.ht 2).ctr.toNat / 7 := cc 2
+    have c3 : (s.ht 3).ctr.toNat / 7 = (t.ht 3).ctr.toNat / 7 := cc 3
+    change s.ctrFts.toNat / 7 = t.ctrFts.toNat / 7 at f
     let make (d z a b e : Nat) : Groups :=
-      ⟨BitVec.ofNat 23 d, BitVec.ofNat 21 z, BitVec.ofNat 18 a, BitVec.ofNat 20 b, BitVec.ofNat 17 e,
-       BitVec.ofNat 9 (a/2^18 + 13*(b/2^20 + 3*(e/2^17)))⟩
-    change make (s.ctrFts.toNat/3) ((s.ht 0).ctr.toNat/3) ((s.ht 1).ctr.toNat/2)
-      ((s.ht 2).ctr.toNat/2) ((s.ht 3).ctr.toNat/2) =
-      make (t.ctrFts.toNat/3) ((t.ht 0).ctr.toNat/3) ((t.ht 1).ctr.toNat/2)
-        ((t.ht 2).ctr.toNat/2) ((t.ht 3).ctr.toNat/2)
-    rw [f, c0, c1, c2, c3]
+      ⟨BitVec.ofNat 15 d, BitVec.ofNat 15 z, BitVec.ofNat 15 a, BitVec.ofNat 15 b, BitVec.ofNat 15 e,
+       BitVec.ofNat 25 (mixedRank (d/32768) (z/32768) (a/32768) (b/32768) (e/32768))⟩
+    change make (s.ctrFts.toNat/7) ((s.ht 0).ctr.toNat/7) ((s.ht 1).ctr.toNat/7)
+      ((s.ht 2).ctr.toNat/7) ((s.ht 3).ctr.toNat/7) =
+      make (t.ctrFts.toNat/7) ((t.ht 0).ctr.toNat/7) ((t.ht 1).ctr.toNat/7)
+        ((t.ht 2).ctr.toNat/7) ((t.ht 3).ctr.toNat/7)
+    rw [f,c0,c1,c2,c3]
   rw [SignWire.encoded, SignWire.encoded, payload, rawEq]
 
 end ShrincsGolfCandidate.V3.Spec

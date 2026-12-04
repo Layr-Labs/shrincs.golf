@@ -188,7 +188,7 @@ theorem recovered_trace_sub (h : Hash) (msg : Message) (pk : PublicKey) (s : Sig
     simp [queryTrace] at after3
 
 /-- The recovered structured signature packs back to the received wire. -/
-theorem encodeSig_recovered (h : Hash) (msg : Message) (w : Bytes 2943) :
+theorem encodeSig_recovered (h : Hash) (msg : Message) (w : Bytes 2942) :
     encodeSig (recoveredSig h msg (decodeSig w)) = w := by
   obtain ⟨room, mF, mL⟩ := decodeSig_base w
   obtain ⟨hr, hu, h6, h7, hf, hl⟩ := recovered_fields h msg (decodeSig w) room mF mL

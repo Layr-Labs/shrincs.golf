@@ -1019,7 +1019,7 @@ def wotsFees (fts : Nat) (stop : Fin 4 → Option Nat) (cost : Fin 4 → Nat) : 
   match stop 0 with
   | none => 0
   | some _ =>
-    581631 + cost 1 +
+    592383 + cost 1 +
     match stop 1 with
     | none => 0
     | some _ =>
@@ -1027,7 +1027,7 @@ def wotsFees (fts : Nat) (stop : Fin 4 → Option Nat) (cost : Fin 4 → Nat) : 
       match stop 2 with
       | none => 0
       | some _ =>
-        676863 + cost 3 +
+        687103 + cost 3 +
         match stop 3 with
         | none => 0
         | some _ => 389375
@@ -1338,7 +1338,7 @@ theorem openLayer_fixed (g : BlindCore.Table Address) (r : Hash)
       Nat.succ_eq_add_one, sites, ans]
 
 def openSign (r : Row) (s : SecBlindGame.State Address) :
-    OracleComp (BlindCore.Blind Address) (Option (Bytes 2943) × Nat × SecBlindGame.State Address) := do
+    OracleComp (BlindCore.Blind Address) (Option (Bytes 2942) × Nat × SecBlindGame.State Address) := do
   match SecAdvance.stop r with
   | none => pure (none, 1 + (BGS_GM + 1), s)
   | some ctr =>
@@ -1348,13 +1348,13 @@ def openSign (r : Row) (s : SecBlindGame.State Address) :
     let charge := charge + count
     let some l0 := first | pure (none, charge, s')
     let (second, count, s') ← openLayer d 1 s'
-    let charge := charge + 581631 + count
+    let charge := charge + 592383 + count
     let some l1 := second | pure (none, charge, s')
     let (third, count, s') ← openLayer d 2 s'
     let charge := charge + 993279 + count
     let some l2 := third | pure (none, charge, s')
     let (fourth, count, s') ← openLayer d 3 s'
-    let charge := charge + 676863 + count
+    let charge := charge + 687103 + count
     let some l3 := fourth | pure (none, charge, s')
     let seen ← exposeSites (bgsOpens d) s'.seen
     let sig := makeReceipt (recordTable seen) d (loNode r.1) ctr l0 l1 l2 l3
@@ -2295,7 +2295,7 @@ theorem signing_of_extracted_fields_atWidth (h : Hash) (sk : SecretKey) (msg : M
   change some (⟨s.rand, _, _, _, _, _⟩ : Sig) = some s
   rw [← u, ← rounds6, ← round7, htEq, hctr]
 
-theorem fresh_hmsg_unprogrammed_atWidth (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2943)
+theorem fresh_hmsg_unprogrammed_atWidth (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2942)
     (s : Sig) (rep : encodeSig s = wire)
     (log : SigningLog Images.submission.sizes)
     (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
@@ -2333,7 +2333,7 @@ theorem fresh_hmsg_unprogrammed_atWidth (h : Hash) (sk : SecretKey) (msg : Messa
   exact fresh ⟨e, he, hm, hw.trans (congrArg some rep)⟩
 
 theorem terminal_clear_atWidth (base : Hash) (sk : SecretKey) (msg : Message)
-    (wire : Bytes 2943) (s : Sig) (rep : encodeSig s = wire) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
+    (wire : Bytes 2942) (s : Sig) (rep : encodeSig s = wire) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
     (coherent : SecAdvance.Coherent state) (certified : CertifiedDigestCache history state)
     (accept : v3VerifyStructF (signedHash base sk state) msg
       (v3KeygenF (signedHash base sk state) sk) s = true)

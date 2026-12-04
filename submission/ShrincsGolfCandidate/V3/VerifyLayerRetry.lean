@@ -48,7 +48,7 @@ private theorem Params.copy {s t : MachineState} {l : Fin 4} {tree : Nat} (p : P
 structure Head (start : MachineState) (l : Fin 4) (tree : Nat) (cur : Node)
     (c n : Nat) (s : MachineState) : Prop where
   call : Call .wots s n
-  left : n < 3
+  left : n < 7
   bound : c + n < 2 ^ 24
   params : Params s l tree
   packet : Packet s l tree cur c
@@ -214,7 +214,7 @@ theorem search (h : Hash) (i : Nat) (l : Fin 4) (tree : Nat) (sig : HtLayerSig l
     (cur : Node) (s : MachineState) (head : LayerHead s l tree sig.ctr.toNat cur) (ht : tree < 2^37)
     (bound : sig.ctr.toNat + kHt l ≤ 2^htCtrBits l) :
     let tries := findCtrSteps (wotsPass h tree l cur) (kHt l) sig.ctr.toNat
-    ∃ k cy t, k ≤ 800 ∧ cy ≤ 1620 ∧ Trace Images.verifyImage (fun _ => h) i s k cy tries tries t ∧
+    ∃ k cy t, k ≤ 1600 ∧ cy ≤ 3500 ∧ Trace Images.verifyImage (fun _ => h) i s k cy tries tries t ∧
       (match layerRecCtr h tree l sig cur with
       | none => t.pc = 0x1f60 ∧ HtFrame s t
       | some c => Accepted s l tree (loNode (h (reqWotsDigest l.val (htLeafIdx tree l) c (htTreeAddr tree l) cur))) t) := by
@@ -228,7 +228,7 @@ theorem search (h : Hash) (i : Nat) (l : Fin 4) (tree : Nat) (sig : HtLayerSig l
     · exact path_steps layer2 trivial entry
     · exact path_steps layer3 trivial entry
   let n := kHt l - 1
-  have lim : kHt l ≤ 3 := by fin_cases l <;> decide
+  have lim : kHt l ≤ 7 := by fin_cases l <;> decide
   have split : n + 1 = kHt l := Nat.sub_add_cancel (kHt_pos l)
   have st := initial l tree sig.ctr.toNat cur s head ht bound
   obtain ⟨k, cy, u, hk, hc, path, out⟩ := RetryTrace.firstPassing (trial h s l tree cur) n i _ t st

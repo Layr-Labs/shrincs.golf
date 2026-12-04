@@ -2745,8 +2745,8 @@ structure HtLayerStored (l : Fin 4) (sig : Spec.HtLayerSig l) (s : MachineState)
   top : MemWord s (0x2410 + 8 * l.val) ((Spec.packBits (htL l) (fun i => (sig.wots i).2.2)).setWidth 64)
   counter : MemWord s (0x23e0 + 8 * l.val) (sig.ctr.setWidth 64)
 
-def htDetBlocks (l : Fin 4) : Nat := ![584191, 998399, 679423, 391295] l
-def htDetCalls (l : Fin 4) : Nat := ![581631, 993279, 676863, 389375] l
+def htDetBlocks (l : Fin 4) : Nat := ![594943, 998399, 689663, 391295] l
+def htDetCalls (l : Fin 4) : Nat := ![592383, 993279, 687103, 389375] l
 
 private theorem htBodyCost (l : Fin 4) :
     (xmssLeafCost l).steps * htN l + 10 + (33 * htH l + 39 * (htN l - 1) + 2) + 30 ≤ 70000000 ∧

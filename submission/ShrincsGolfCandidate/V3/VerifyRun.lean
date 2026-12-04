@@ -46,7 +46,7 @@ theorem verifyOn_const (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
   cases found : ftsRecCtr h msg sig with
   | none =>
     have lo : 1 ≤ n := by
-      change 1 ≤ findCtrSteps _ (2+1) _
+      change 1 ≤ findCtrSteps _ (6+1) _
       rw [findCtrSteps]; split <;> omega
     simpa only [verifyOn, v3VerifyRecF, verifyRecCallsF, found, true_and] using lo
   | some c =>
@@ -70,19 +70,19 @@ theorem verifyOn_const (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
       unfold verifyRecCallsF
       rw [found]
       apply Nat.add_le_add_left
-      apply countedLayer h dec.treeIdx.val 0 (sig.ht 0) root 485
+      apply countedLayer h dec.treeIdx.val 0 (sig.ht 0) root 476
       intro r0
-      apply countedLayer h dec.treeIdx.val 1 (sig.ht 1) r0 424
+      apply countedLayer h dec.treeIdx.val 1 (sig.ht 1) r0 428
       intro r1
-      apply countedLayer h dec.treeIdx.val 2 (sig.ht 2) r1 565
+      apply countedLayer h dec.treeIdx.val 2 (sig.ht 2) r1 553
       intro r2
-      exact countedLast h dec.treeIdx.val 3 (sig.ht 3) r2 (if htLeafIdx dec.treeIdx.val 3 < 256 then 421 else 420)
+      exact countedLast h dec.treeIdx.val 3 (sig.ht 3) r2 (if htLeafIdx dec.treeIdx.val 3 < 256 then 415 else 414)
 
-private theorem verify_run_summary (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
+private theorem verify_run_summary (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     let p := Images.submission.run .verify (msg, pk, sig)
     (evalWithAnswerFn h p).output =
       (if v3VerifyRecF h msg pk (decodeSig sig) then some () else none) ∧
-    (evalWithAnswerFn h p).cycles ≤ 588600 ∧
+    (evalWithAnswerFn h p).cycles ≤ 588400 ∧
     (evalWithAnswerFn h p).compressions ≤ 2413 ∧
     verifyRecCallsF h msg (decodeSig sig) ≤ hashCalls h p := by
   intro p
@@ -110,20 +110,20 @@ private theorem verify_run_summary (h : Hash) (msg : Message) (pk : PublicKey) (
     simpa only [Nat.add_zero] using hb
   · simpa only [hashCalls_pure, Nat.add_zero] using model.2
 
-theorem output_eq (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
+theorem output_eq (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
       if v3VerifyRecF h msg pk (decodeSig sig) then some () else none :=
   (verify_run_summary h msg pk sig).1
 
-theorem cycles_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
-    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).cycles ≤ 588600 :=
+theorem cycles_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
+    (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).cycles ≤ 588400 :=
   (verify_run_summary h msg pk sig).2.1
 
-theorem compressions_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
+theorem compressions_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).compressions ≤ 2413 :=
   (verify_run_summary h msg pk sig).2.2.1
 
-theorem calls_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
+theorem calls_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     verifyRecCallsF h msg (decodeSig sig) ≤ hashCalls h (Images.submission.run .verify (msg, pk, sig)) :=
   (verify_run_summary h msg pk sig).2.2.2
 

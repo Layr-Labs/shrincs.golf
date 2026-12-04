@@ -55,7 +55,7 @@ private theorem guard_path (p : Site) (s : MachineState) (hp : s.pc = retryPc p)
   | message => exact block_steps msgGuard (codeAt_drop image 0x1f6c 987 rfl (by decide)) trivial (init_entry s hp)
   | wots => exact block_steps wotsGuard (codeAt_drop image 0x1f84 993 rfl (by decide)) trivial (init_entry s hp)
 
-private theorem guard_target (p : Site) (s : MachineState) (n : Nat) (hn : n < 3)
+private theorem guard_target (p : Site) (s : MachineState) (n : Nat) (hn : n < 7)
     (rem : s.getReg .x1 = BitVec.ofNat 64 n) :
     ((guard p).toState s).pc = (if n = 0 then 0x1f60 else bodyPc p) := by
   have eq (z : Word) (q : Word) :
@@ -84,7 +84,7 @@ private theorem subOne (n : Nat) (hn : 0 < n) :
 def WordFrame (s t : MachineState) : Prop := ∀ a : Word, a ≠ 0x2000 → t.getMem a = s.getMem a
 
 theorem advance (p : Site) (s : MachineState) (n : Nat)
-    (hp : s.pc = retryPc p) (hn : n < 3) (rem : s.getReg .x1 = BitVec.ofNat 64 n)
+    (hp : s.pc = retryPc p) (hn : n < 7) (rem : s.getReg .x1 = BitVec.ofNat 64 n)
     (src : s.getReg .x31 = 0x2000) (dst : s.getReg .x3 = 0x2200) :
     ∃ k cy t, k ≤ 12 ∧ cy ≤ 12 ∧ Steps image s k cy t ∧ WordFrame s t ∧
       (∀ r ∈ keepRegs, t.getReg r = s.getReg r) ∧

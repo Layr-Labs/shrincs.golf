@@ -8,7 +8,7 @@ namespace ShrincsGolfCandidate.V3.Spec
 
 open ShrincsGolf Requests Digits BgsCode
 
-abbrev Short := Bytes 2943
+abbrev Short := Bytes 2942
 abbrev groupSize := CounterWire.groupSize
 abbrev capGroups := CounterWire.capGroups
 abbrev pack := CounterWire.pack

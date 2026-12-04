@@ -685,7 +685,7 @@ private theorem Search.capped_none {k : Option (Fin 4)} (s : Search k) (f : FinH
 /-- Lower bounds on acceptance probabilities in units of one billionth. -/
 private def minAccept : Option (Fin 4) → Nat
   | none => 12526
-  | some l => ![20375, 16766, 18074, 28546] l
+  | some l => ![21534, 17898, 17970, 24944] l
 
 private def failExponent : Option (Fin 4) → Nat
   | none => 387
@@ -965,7 +965,7 @@ private noncomputable def stepBase : ENNReal :=
 
 private def momentExtra : Option (Fin 4) → Nat
   | none => 310
-  | some l => ![171, 215, 196, 116] l
+  | some l => ![160, 199, 198, 135] l
 
 private noncomputable def extraCap (k : Option (Fin 4)) : ENNReal :=
   ENNReal.ofReal ((momentExtra k : ℝ) / 1000)
@@ -1083,15 +1083,15 @@ private theorem sign_moment_pointwise (det steps count : Nat) (h : count ≤ det
         ENNReal.rpow_mul, ENNReal.rpow_natCast]
     _ ≤ _ := mul_le_mul_right (pow_le_pow_left' step_rpow_le _) _
 
-private theorem detMoment_bound : detMoment ≤ ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (152 / 100)) := by
-  have hsmall : Real.exp (41 / 100) ≤ 152 / 100 := by
-    refine (Real.exp_bound' (x := 41/100) (by norm_num) (by norm_num) (n := 3) (by decide)).trans ?_
+private theorem detMoment_bound : detMoment ≤ ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (160 / 100)) := by
+  have hsmall : Real.exp (466 / 1000) ≤ 160 / 100 := by
+    refine (Real.exp_bound' (x := 466/1000) (by norm_num) (by norm_num) (n := 5) (by decide)).trans ?_
     norm_num [Finset.sum_range_succ, Nat.factorial]
-  have hfrac : Real.log 2 * ((16 : ℝ) * 3412860 / 3744996 - 14) ≤ 41 / 100 := by
+  have hfrac : Real.log 2 * ((16 : ℝ) * 3433852 / 3744996 - 14) ≤ 466 / 1000 := by
     refine (mul_le_mul_of_nonneg_right Real.log_two_lt_d9.le (by norm_num)).trans ?_
     norm_num
-  have he : (2 : ℝ) ^ ((16 : ℝ) * 3412860 / 3744996) ≤ (2 : ℝ) ^ (14 : Nat) * (152 / 100) := by
-    have hs : (16 : ℝ) * 3412860 / 3744996 = (14 : ℝ) + ((16 : ℝ) * 3412860 / 3744996 - 14) := by ring
+  have he : (2 : ℝ) ^ ((16 : ℝ) * 3433852 / 3744996) ≤ (2 : ℝ) ^ (14 : Nat) * (160 / 100) := by
+    have hs : (16 : ℝ) * 3433852 / 3744996 = (14 : ℝ) + ((16 : ℝ) * 3433852 / 3744996 - 14) := by ring
     rw [hs, Real.rpow_add (by norm_num : (0 : ℝ) < 2),
       show (2 : ℝ) ^ (14 : ℝ) = (2 : ℝ) ^ (14 : Nat) from Real.rpow_natCast _ _,
       Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]
@@ -1242,8 +1242,8 @@ private theorem totalMoment_bound :
       (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER := by
   refine (mul_le_mul_right detMoment_bound _).trans ?_
   have hreal :
-      ((1 + 310 / 1000 : ℝ) * ((1 + 171 / 1000) * (1 + 215 / 1000) *
-        (1 + 196 / 1000) * (1 + 116 / 1000))) * (2 ^ (14 : Nat) * (152 / 100)) ≤ 2 ^ (16 : Nat) := by
+      ((1 + 310 / 1000 : ℝ) * ((1 + 160 / 1000) * (1 + 199 / 1000) *
+        (1 + 198 / 1000) * (1 + 135 / 1000))) * (2 ^ (14 : Nat) * (160 / 100)) ≤ 2 ^ (16 : Nat) := by
     norm_num
   have hr := ENNReal.ofReal_le_ofReal hreal
   simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_add, ENNReal.ofReal_one,

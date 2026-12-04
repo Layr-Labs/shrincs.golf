@@ -128,7 +128,7 @@ theorem ht_path (h : Hash) (sig : Sig) (treeIdx : Nat) (ht : treeIdx < 2 ^ 37) (
     (fuel j i : Nat) (hn : j + fuel = 4) {s : MachineState} {cur : Node}
     (st : HtCursor s treeIdx j cur) (data : HtData s sig) :
     let out := htOn h sig treeIdx fuel j i cur
-    ∃ k c t, k ≤ 25000 * fuel ∧ c ≤ 107000 * fuel ∧ Trace image (fun _ => h) i s k c out.comps out.calls t ∧
+    ∃ k c t, k ≤ 27000 * fuel ∧ c ≤ 110000 * fuel ∧ Trace image (fun _ => h) i s k c out.comps out.calls t ∧
       (match out.node with | none => t.pc = 0x1f60 | some root => HtCursor t treeIdx 4 root) ∧ HtFrame s t := by
   intro out
   induction fuel generalizing j i s cur with

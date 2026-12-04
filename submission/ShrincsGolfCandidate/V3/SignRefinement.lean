@@ -414,8 +414,8 @@ theorem SignatureNodes.node {s : MachineState} {sig : Spec.Sig}
 private def signMachine (sk : SecretKey) (msg : Message) : OracleComp HashSpec Execution :=
   execute Images.signImage CYCLE_LIMIT (initialState Images.submission .sign (sk, msg))
 
-private def signResult (e : Execution) : RunResult (Bytes 2943) :=
-  ⟨if e.exit = .success then some (readBuffer e.state 128 2943) else none, e.cycles, e.compressions⟩
+private def signResult (e : Execution) : RunResult (Bytes 2942) :=
+  ⟨if e.exit = .success then some (readBuffer e.state 128 2942) else none, e.cycles, e.compressions⟩
 
 private theorem signRun_eval (h : Hash) (sk : SecretKey) (msg : Message) :
     evalWithAnswerFn h (Images.submission.run .sign (sk, msg)) =
@@ -437,7 +437,7 @@ theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : 
     (hprefix : Segment h (initialState Images.submission .sign (sk, msg)) s c)
     (hp : s.pc = 0x1cc0) (hn : SignatureNodes s sig) (hc : TailFields s sig)
     (hs : Spec.v3SignStructF h sk msg = some sig)
-    (hfuel : c.steps + 64 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 76 < CYCLE_LIMIT)
+    (hfuel : c.steps + 77 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 104 < CYCLE_LIMIT)
     (hcomp : c.blocks ≤ Spec.signCompBoundF h sk msg)
     (hcalls : Spec.signCallsF h sk msg ≤ c.calls) :
     let program := Images.submission.run .sign (sk, msg)
@@ -453,7 +453,7 @@ theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : 
     have hb : 128 + 16 * i.val + 8 < 3040 := by omega
     exact hframe.node (hb.trans (by decide)) (by omega) (by omega) (hn.node i)
   have hsig := SignWire.readShortSignature t sig hslots htail
-  let cost := c.add ⟨61, 73, 0, 0⟩
+  let cost := c.add ⟨74, 101, 0, 0⟩
   have hseg : Segment h (initialState Images.submission .sign (sk, msg)) t cost :=
     hprefix.trans (Segment.ordinary h hpack)
   let fuel := CYCLE_LIMIT - (cost.steps + 3)
@@ -464,12 +464,12 @@ theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : 
   have hca := hseg.calls (fuel + 3)
   rw [← he, signHalt_exec hp' fuel] at hev hca
   have hresult : evalWithAnswerFn h (signMachine sk msg) =
-      ⟨.success, signHalt.res.toState t, c.cycles + 76, c.blocks⟩ := by
+      ⟨.success, signHalt.res.toState t, c.cycles + 104, c.blocks⟩ := by
     simpa only [signMachine, evalWithAnswerFn_pure, Execution.charge, cost, Cost.add,
       Nat.add_assoc, Nat.add_zero, Nat.reduceAdd] using hev
   have hcount : Spec.hashCalls h (signMachine sk msg) = c.calls := by
     simpa only [signMachine, Spec.hashCalls_pure, cost, Cost.add, Nat.add_zero] using hca
-  have houtput : readBuffer (signHalt.res.toState t) 128 2943 = Spec.encodeSig sig := hsig
+  have houtput : readBuffer (signHalt.res.toState t) 128 2942 = Spec.encodeSig sig := hsig
   rw [signRun_eval, signRun_calls, hresult, hcount, hs]
   exact ⟨congrArg some houtput, hcomp, hcalls, hcycles⟩
 
@@ -656,13 +656,13 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
       have hb : c2.calls = 759551 := hc2.2.2.2
       dsimp only [cost, Cost.add]
       rw [hf, hb, hq3, signCallsF_of_fts h sk msg ctr hFound'] <;> exact le_rfl
-    have hsteps : cost.steps + 64 ≤ CYCLE_LIMIT := by
+    have hsteps : cost.steps + 77 ≤ CYCLE_LIMIT := by
       have h1' : c1.steps ≤ 40 * tries := hc1.1
       have h2' := hc2.1
       unfold CYCLE_LIMIT
       dsimp only [cost, Cost.add]
       omega
-    have hcycles : cost.cycles + 76 < CYCLE_LIMIT := by
+    have hcycles : cost.cycles + 104 < CYCLE_LIMIT := by
       have h1' : c1.cycles ≤ 169 * tries := hc1.2.1
       have h2' := hc2.2.1
       unfold CYCLE_LIMIT

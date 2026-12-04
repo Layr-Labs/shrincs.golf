@@ -16,7 +16,7 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-abbrev loaded (msg : Message) (pk : PublicKey) (sig : Bytes 2943) : MachineState :=
+abbrev loaded (msg : Message) (pk : PublicKey) (sig : Bytes 2942) : MachineState :=
   initialState Images.submission .verify (msg, pk, sig)
 
 private def withMessage (msg : Message) : MachineState :=
@@ -25,11 +25,11 @@ private def withMessage (msg : Message) : MachineState :=
 private def withPublicKey (msg : Message) (pk : PublicKey) : MachineState :=
   (withMessage msg).writeBytesAsWords 0x20 (bytes pk)
 
-theorem loaded_pc (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
+theorem loaded_pc (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     (loaded msg pk sig).pc = 0x1000 :=
   initialState_pc Images.submission .verify (msg, pk, sig)
 
-private theorem loaded_memory (msg : Message) (pk : PublicKey) (sig : Bytes 2943) (addr : Word) :
+private theorem loaded_memory (msg : Message) (pk : PublicKey) (sig : Bytes 2942) (addr : Word) :
     (loaded msg pk sig).getMem addr =
       ((withPublicKey msg pk).writeBytesAsWords 0x80 (bytes sig)).getMem addr := by
   simp only [loaded, initialState, inputBuffers, List.foldl_cons, List.foldl_nil,
@@ -41,13 +41,13 @@ private theorem loaded_memory (msg : Message) (pk : PublicKey) (sig : Bytes 2943
   rw [MachineState.writeBytesAsWords_nil]
   rfl
 
-theorem signature_word (msg : Message) (pk : PublicKey) (sig : Bytes 2943) (off : Nat)
-    (align : off % 8 = 0) (inside : off < 2943) :
+theorem signature_word (msg : Message) (pk : PublicKey) (sig : Bytes 2942) (off : Nat)
+    (align : off % 8 = 0) (inside : off < 2942) :
     (loaded msg pk sig).getMem (BitVec.ofNat 64 (0x80 + off)) = sig.extractLsb' (8 * off) 64 := by
   rw [loaded_memory]
-  exact written_value 2943 sig 0x80 off _ (by decide) align inside
+  exact written_value 2942 sig 0x80 off _ (by decide) align inside
 
-theorem message_word (msg : Message) (pk : PublicKey) (sig : Bytes 2943) (i : Fin 4) :
+theorem message_word (msg : Message) (pk : PublicKey) (sig : Bytes 2942) (i : Fin 4) :
     (loaded msg pk sig).getMem (BitVec.ofNat 64 (0x30 + 8 * i.val)) =
       msg.extractLsb' (64 * i.val) 64 := by
   have hi := i.isLt
@@ -64,7 +64,7 @@ theorem message_word (msg : Message) (pk : PublicKey) (sig : Bytes 2943) (i : Fi
   rw [show 64 * i.val = 8 * (8 * i.val) by omega]
   exact written_value 32 msg 0x30 (8 * i.val) initialMachine (by decide) (by omega) (by omega)
 
-theorem publicKey_word (msg : Message) (pk : PublicKey) (sig : Bytes 2943) (i : Fin 2) :
+theorem publicKey_word (msg : Message) (pk : PublicKey) (sig : Bytes 2942) (i : Fin 2) :
     (loaded msg pk sig).getMem (BitVec.ofNat 64 (0x20 + 8 * i.val)) =
       pk.extractLsb' (64 * i.val) 64 := by
   have hi := i.isLt
@@ -80,7 +80,7 @@ private theorem not_decide_branch (p : Prop) [Decidable p] (yes no : Word) :
     (if !decide p then no else yes) = (if p then yes else no) := by
   by_cases h : p <;> simp [h]
 
-shrincs_block messageRequest := pathRun {} image 0 125 0x1000 SymState.init
+shrincs_block messageRequest := pathRun {} image 0 180 0x1000 SymState.init
 shrincs_block reject := pathRun {} image 0 3 0x1f60 SymState.init
 
 theorem message_input_frame (s : MachineState) (a : Word) (ha : a.toNat < 0x2000) :
@@ -151,19 +151,19 @@ private theorem appendWords {hi lo : Nat} (a : BitVec hi) (b : BitVec lo) (fit :
     rw [Nat.mul_comm (2 ^ lo) a.toNat] at h
     exact lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (by omega : hi + lo ≤ 64))
 
-private theorem tail0 (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
+private theorem tail0 (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     (loaded msg pk sig).getMem 0xbe0 = sig.extractLsb' (8 * 2912) 64 :=
   signature_word msg pk sig 2912 (by decide) (by decide)
 
-private theorem tail1 (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
+private theorem tail1 (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     (loaded msg pk sig).getMem 0xbe8 = sig.extractLsb' (8 * 2920) 64 :=
   signature_word msg pk sig 2920 (by decide) (by decide)
 
-private theorem tail2 (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
+private theorem tail2 (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     (loaded msg pk sig).getMem 0xbf0 = sig.extractLsb' (8 * 2928) 64 :=
   signature_word msg pk sig 2928 (by decide) (by decide)
 
-private theorem tail3 (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
+private theorem tail3 (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     (loaded msg pk sig).getMem 0xbf8 = sig.extractLsb' (8 * 2936) 64 :=
   signature_word msg pk sig 2936 (by decide) (by decide)
 
@@ -178,7 +178,7 @@ private theorem counter_actual (msg : Message) (pk : PublicKey) (w : Short) (i :
   rw [decodeSig, restore_counter, Nat.zero_mod, Nat.add_zero]
 
 def fullCtr (s : MachineState) : Word :=
-  (s.getMem 0xbe0 >>> (41 : Nat)) * 3
+  VerifyWire.counterWord (s.getMem 0xbe0) (s.getMem 0xbe8) (s.getMem 0xbf0) (s.getMem 0xbf8) 0
 
 theorem fullCtr_value (msg : Message) (pk : PublicKey) (sig : Short) :
     fullCtr (loaded msg pk sig) = BitVec.ofNat 64 (decodeSig sig).ctrFts.toNat :=
@@ -204,7 +204,7 @@ private theorem message_words (s : MachineState) :
   rw [hashInput_block1 _ rfl rfl]
   rfl
 
-theorem message_packet (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
+theorem message_packet (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     hashInput (messageRequest.res.toState (loaded msg pk sig)) =
       reqHMsg (decodeSig sig).ctrFts.toNat (decodeSig sig).rand msg := by
   let s := loaded msg pk sig
@@ -218,18 +218,6 @@ theorem message_packet (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
   refine (message_words s).trans (qBlock1_congr ?_ rfl sr0 sr1 wm0 wm1 wm2 wm3)
   exact (congrArg (fun w : Word => (w <<< (8 : Nat)) ||| 3) (fullCtr_value msg pk sig)).trans (hmsgHeader _)
 
-/-- The verifier loads four aligned signature words before issuing H_MSG. -/
-theorem hmsg_trace (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
-    let q := reqHMsg (decodeSig sig).ctrFts.toNat (decodeSig sig).rand msg
-    let s := loaded msg pk sig
-    let t := messageRequest.res.toState s
-    Trace image answer 0 s 98 245 1 1 (writeHash t (answer 0 q)) := by
-  intro q s t
-  have path : Steps image s 97 115 t := path_steps messageRequest trivial (init_entry s (loaded_pc msg pk sig))
-  exact Trace.ordinary path
-    (Trace.oneHash (path_ecall messageRequest trivial rfl) rfl
-      (hashArguments_digest _ rfl rfl rfl) (message_packet msg pk sig) (by change 0 < 6; decide))
-
 /-- The WOTS top-bit masks retain exactly the fields of the signature tail. -/
 def signatureWotsMask {n : Nat} (sig : Bytes n) (l : Fin 4) : Word :=
   if l.val = 0 then sliceWord (sig.extractLsb' (8 * 2912) 64) 0 21
@@ -239,15 +227,18 @@ def signatureWotsMask {n : Nat} (sig : Bytes n) (l : Fin 4) : Word :=
 
 def signatureFtsMask {n : Nat} (sig : Bytes n) : Word := sliceWord (sig.extractLsb' (8 * 2936) 64) 0 55
 
-theorem message_masks (msg : Message) (pk : PublicKey) (sig : Bytes 2943) :
+def shortFtsMask (w : Short) : Word := (w.extractLsb' 23481 55).setWidth 64
+
+theorem message_masks (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     let t := messageRequest.res.toState (loaded msg pk sig)
-    t.getMem 0x2408 = signatureFtsMask sig ∧
+    t.getMem 0x2408 = shortFtsMask sig ∧
     ∀ l : Fin 4, t.getMem (BitVec.ofNat 64 (0x2410 + 8 * l.val)) = signatureWotsMask sig l := by
   intro t
   refine ⟨?_, ?_⟩
-  · change ((loaded msg pk sig).getMem 0xbf8 <<< (9 : Nat)) >>> (9 : Nat) = _
-    rw [tail3, lowBits_slice _ 9 (by decide)]
-    rfl
+  · change ((loaded msg pk sig).getMem 0xbf0 >>> (57 : Nat)) |||
+          ((loaded msg pk sig).getMem 0xbf8 <<< (7 : Nat)) = shortFtsMask sig
+    rw [tail2, tail3]
+    exact VerifyWire.forest_value sig
   · intro l
     fin_cases l
     · change (loaded msg pk sig).getMem 0xbe0 &&& BitVec.ofNat 64 (2 ^ 21 - 1) = _

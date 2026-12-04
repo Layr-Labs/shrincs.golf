@@ -90,20 +90,20 @@ theorem addr_injective_small {i j : Nat} (hi : i ≤ 22) (hj : j ≤ 22)
 def frameRegs : List Reg := [.x1, .x3, .x8, .x9, .x14, .x15, .x18, .x19, .x20, .x21, .x22,
     .x23, .x24, .x25, .x26, .x27, .x31]
 
-private theorem amount {w : Nat} (hw : 0 < w) (hb : w ≤ 66) (v : Word) :
+private theorem amount {w : Nat} (hw : 0 < w) (hb : w ≤ 67) (v : Word) :
     rv64_remu v (BitVec.ofNat 64 w) = BitVec.ofNat 64 (v.toNat % w) := by
   have fit : v.toNat % w < 2 ^ 64 := (Nat.mod_lt v.toNat hw).trans (by omega)
   apply BitVec.eq_of_toNat_eq
   rw [wordRem_toNat _ _ hw (by omega), BitVec.toNat_ofNat, Nat.mod_eq_of_lt fit]
 
-private theorem quotient {w : Nat} (hw : 0 < w) (hb : w ≤ 66) (v : Word) :
+private theorem quotient {w : Nat} (hw : 0 < w) (hb : w ≤ 67) (v : Word) :
     rv64_divu v (BitVec.ofNat 64 w) = BitVec.ofNat 64 (v.toNat / w) := by
   apply BitVec.eq_of_toNat_eq
   rw [wordDiv_toNat _ _ hw (by omega), BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt ((Nat.div_le_self _ _).trans_lt v.isLt)]
 
 private theorem digit_step (m : Half) {s : MachineState} {w count j pos sum : Nat} {value : Word}
-    (st : m.Head s w count j pos sum value) (hw : 0 < w) (hb : w ≤ 66)
+    (st : m.Head s w count j pos sum value) (hw : 0 < w) (hb : w ≤ 67)
     (hc : count ≤ 11) (hj : j < count) (hp : pos < 22) :
     ∃ t, Steps image s 8 14 t ∧
       m.Head t w count (j + 1) (pos + 1) (sum + value.toNat % w) (BitVec.ofNat 64 (value.toNat / w)) ∧
@@ -155,7 +155,7 @@ private theorem digit_step (m : Half) {s : MachineState} {w count j pos sum : Na
 /-- A base-w decoding loop writes consecutive digits and adds their sum to the
 incoming accumulator. The two halves have identical arithmetic. -/
 theorem digits_path (m : Half) (s : MachineState) (w count pos sum : Nat) (value : Word)
-    (st : m.Head s w count 0 pos sum value) (hw : 0 < w) (hb : w ≤ 66)
+    (st : m.Head s w count 0 pos sum value) (hw : 0 < w) (hb : w ≤ 67)
     (hc : count ≤ 11) (hpos : pos + count ≤ 22) :
     ∃ t, Steps image s (8 * count + 1) (14 * count + 1) t ∧ t.pc = m.donePc ∧
       t.getReg .x28 = addr (pos + count) ∧
@@ -245,7 +245,7 @@ structure DigitCheckHead (s : MachineState) (layer : Fin 4) (lo hi : Word) : Pro
 
 private theorem lowCount_le (l : Fin 4) : htLLo l ≤ 11 := by fin_cases l <;> decide
 private theorem highCount_le (l : Fin 4) : htLHi l ≤ 11 := by fin_cases l <;> decide
-private theorem radix_le (l : Fin 4) : htW l ≤ 66 := by fin_cases l <;> decide
+private theorem radix_le (l : Fin 4) : htW l ≤ 67 := by fin_cases l <;> decide
 
 private theorem wotsAccept_iff (layer : Fin 4) (lo hi : Word) :
     wotsAccept layer lo hi = true ↔
@@ -272,14 +272,14 @@ private theorem digitSum_parts (layer : Fin 4) (lo hi : Word) :
     rw [if_neg (by omega), Nat.add_sub_cancel_left]
 
 private theorem digitSum_small (layer : Fin 4) (lo hi : Word) :
-    digitSum layer lo hi ≤ 22 * 66 := by
+    digitSum layer lo hi ≤ 22 * 67 := by
   unfold digitSum
-  have bound : (∑ _ : Fin (htL layer), (66 : Nat)) = htL layer * 66 := by simp
+  have bound : (∑ _ : Fin (htL layer), (67 : Nat)) = htL layer * 67 := by simp
   calc
-    _ ≤ ∑ _ : Fin (htL layer), (66 : Nat) := by
+    _ ≤ ∑ _ : Fin (htL layer), (67 : Nat) := by
       exact Finset.sum_le_sum (fun j _ => (extractDigit_lt_w layer lo hi j).le.trans (radix_le layer))
-    _ = htL layer * 66 := bound
-    _ ≤ 22 * 66 := by have := htL_le_22 layer; omega
+    _ = htL layer * 67 := bound
+    _ ≤ 22 * 67 := by have := htL_le_22 layer; omega
 
 private theorem target_small (layer : Fin 4) : htTargetSum layer < 2 ^ 64 := by fin_cases layer <;> decide
 

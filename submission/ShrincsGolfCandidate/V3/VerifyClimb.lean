@@ -42,10 +42,10 @@ private theorem wotsFrame_trans {s t u : MachineState} (first : WotsFrame s t)
   ⟨fun r hr => (last.regs r hr).trans (first.regs r hr),
     fun a ha hb ht => (last.mem a ha hb ht).trans (first.mem a ha hb ht)⟩
 
-private theorem width_small (layer : Fin 4) : htW layer ≤ 66 := by fin_cases layer <;> decide
+private theorem width_small (layer : Fin 4) : htW layer ≤ 67 := by fin_cases layer <;> decide
 
 private theorem wots_header (layer leaf chain step : Nat)
-    (hl : layer < 4) (hf : leaf < 1024) (hc : chain < 22) (hs : step < 66) :
+    (hl : layer < 4) (hf : leaf < 1024) (hc : chain < 22) (hs : step < 67) :
     (24 : Word) ||| (BitVec.ofNat 64 layer <<< 8) ||| (BitVec.ofNat 64 leaf <<< 12) |||
         (BitVec.ofNat 64 chain <<< 24) ||| (BitVec.ofNat 64 step <<< 32) =
       w0WotsStep layer leaf chain step := by
@@ -73,7 +73,7 @@ private theorem wotsBranch_pc {s : MachineState} {layer : Fin 4} {leaf chain ste
 
 private theorem wots_packet {s : MachineState} {layer : Fin 4} {leaf chain step : Nat}
     {tree : Word} {node : Node129} (state : WotsHead s layer leaf chain step tree node)
-    (hl : leaf < 1024) (hc : chain < 22) (hs : step < 66) :
+    (hl : leaf < 1024) (hc : chain < 22) (hs : step < 67) :
     hashInput (wotsRequest.res.toState (wotsBranch.res.toState s)) =
       reqWotsStep layer.val leaf chain step tree node := by
   let t := wotsRequest.res.toState (wotsBranch.res.toState s)

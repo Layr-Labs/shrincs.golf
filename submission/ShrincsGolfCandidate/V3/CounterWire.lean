@@ -30,12 +30,12 @@ structure Payload where
   ht3 : BitVec 22
 
 @[ext] structure Groups where
-  fts : BitVec 23
-  ht0 : BitVec 21
-  lo1 : BitVec 18
-  lo2 : BitVec 20
-  lo3 : BitVec 17
-  rank : BitVec 9
+  loF : BitVec 15
+  lo0 : BitVec 15
+  lo1 : BitVec 15
+  lo2 : BitVec 15
+  lo3 : BitVec 15
+  rank : BitVec 25
 
 def writeLong (p : Payload) (c : Raw) : Bytes 2944 :=
   let pieces := splitAt 9 16 c.fts
@@ -64,66 +64,66 @@ def readLong (bits : Bytes 2944) : Payload × Raw :=
     writeLong (readLong b).1 (readLong b).2 = b := by
   simp only [writeLong, readLong, split_join, join_split]
 
-def writeShort (p : Payload) (c : Groups) : Bytes 2943 :=
-  let pieces := splitAt 1 8 c.rank
-  pieces.1 ++ (p.bgs ++ (pieces.2 ++ (c.lo3 ++ (c.lo2 ++ (c.lo1 ++ (c.ht0 ++ (p.w13 ++ (c.fts ++ (p.w02 ++ (p.nodes))))))))))
+def writeShort (p : Payload) (c : Groups) : Bytes 2942 :=
+  let parts := splitAt 7 8 c.lo0
+  p.bgs ++ (c.rank ++ (c.lo3 ++ (c.lo2 ++ (c.lo1 ++ (parts.1 ++ (p.w13 ++ (parts.2 ++ (c.loF ++ (p.w02 ++ (p.nodes))))))))))
 
-def readShort (bits : Bytes 2943) : Payload × Groups :=
-  let part0 := splitAt 1 23543 bits
-  let part1 := splitAt 55 23488 part0.2
-  let part2 := splitAt 8 23480 part1.2
-  let part3 := splitAt 17 23463 part2.2
-  let part4 := splitAt 20 23443 part3.2
-  let part5 := splitAt 18 23425 part4.2
-  let part6 := splitAt 21 23404 part5.2
-  let part7 := splitAt 44 23360 part6.2
-  let part8 := splitAt 23 23337 part7.2
+def readShort (b : Bytes 2942) : Payload × Groups :=
+  let part0 := splitAt 55 23481 b
+  let part1 := splitAt 25 23456 part0.2
+  let part2 := splitAt 15 23441 part1.2
+  let part3 := splitAt 15 23426 part2.2
+  let part4 := splitAt 15 23411 part3.2
+  let part5 := splitAt 7 23404 part4.2
+  let part6 := splitAt 44 23360 part5.2
+  let part7 := splitAt 8 23352 part6.2
+  let part8 := splitAt 15 23337 part7.2
   let part9 := splitAt 41 23296 part8.2
-  (⟨part9.2, part9.1, part7.1, part1.1⟩,
-    ⟨part8.1, part6.1, part5.1, part4.1, part3.1, part0.1 ++ part2.1⟩)
+  (⟨part9.2, part9.1, part6.1, part0.1⟩,
+    ⟨part8.1, part5.1 ++ part7.1, part4.1, part3.1, part2.1, part1.1⟩)
 
-@[simp] theorem read_writeShort (p : Payload) (c : Groups) :
-    readShort (writeShort p c) = (p, c) := by
-  cases p
-  cases c
+
+@[simp] theorem read_writeShort (p : Payload) (c : Groups) : readShort (writeShort p c) = (p,c) := by
+  cases p; cases c
   simp only [readShort, writeShort, split_join, join_split]
 
-@[simp] theorem write_readShort (b : Bytes 2943) :
-    writeShort (readShort b).1 (readShort b).2 = b := by
+@[simp] theorem write_readShort (b : Bytes 2942) : writeShort (readShort b).1 (readShort b).2 = b := by
   simp only [writeShort, readShort, split_join, join_split]
 
-
-def groupSize : Fin 5 → Nat := ![3, 3, 2, 2, 2]
-
-def capGroups : Fin 5 → Nat := ![2^23, 2^21, 13 * 2^18, 3 * 2^20, 13 * 2^17]
+def groupSize (_i : Fin 5) : Nat := 7
+def capGroups : Fin 5 → Nat := ![94*2^15,24*2^15,27*2^15,26*2^15,17*2^15]
 
 def raw (c : Raw) : Fin 5 → Nat :=
   ![c.fts.toNat, c.ht0.toNat, c.ht1.toNat, c.ht2.toNat, c.ht3.toNat]
 
-def index (c : Groups) : Fin 5 → Nat :=
-  ![c.fts.toNat, c.ht0.toNat,
-    c.lo1.toNat + 2^18 * (c.rank.toNat % 13),
-    c.lo2.toNat + 2^20 * (c.rank.toNat / 13 % 3),
-    c.lo3.toNat + 2^17 * (c.rank.toNat / 39)]
+def mixedRank (f a b c d : Nat) : Nat := a + 24*(b + 27*(c + 26*(d + 17*f)))
+
+def highDigit (r : Nat) : Fin 5 → Nat :=
+  ![r/24/27/26/17, r%24, r/24%27, r/24/27%26, r/24/27/26%17]
+
+def lowDigit (c : Groups) : Fin 5 → Nat := ![c.loF.toNat,c.lo0.toNat,c.lo1.toNat,c.lo2.toNat,c.lo3.toNat]
+
+def index (c : Groups) (i : Fin 5) : Nat := lowDigit c i + 32768 * highDigit c.rank.toNat i
 
 def compress (c : Raw) : Groups :=
-  let g1 := c.ht1.toNat / 2
-  let g2 := c.ht2.toNat / 2
-  let g3 := c.ht3.toNat / 2
-  ⟨BitVec.ofNat 23 (c.fts.toNat / 3), BitVec.ofNat 21 (c.ht0.toNat / 3),
-   BitVec.ofNat 18 g1, BitVec.ofNat 20 g2, BitVec.ofNat 17 g3,
-   BitVec.ofNat 9 (g1 / 2^18 + 13 * (g2 / 2^20 + 3 * (g3 / 2^17)))⟩
+  let f := c.fts.toNat/7
+  let a := c.ht0.toNat/7
+  let b := c.ht1.toNat/7
+  let d := c.ht2.toNat/7
+  let e := c.ht3.toNat/7
+  ⟨BitVec.ofNat 15 f, BitVec.ofNat 15 a, BitVec.ofNat 15 b, BitVec.ofNat 15 d, BitVec.ofNat 15 e,
+   BitVec.ofNat 25 (mixedRank (f/32768) (a/32768) (b/32768) (d/32768) (e/32768))⟩
 
 def expand (c : Groups) (j : Fin 5 → Nat) : Raw :=
-  let n (i : Fin 5) := groupSize i * index c i + j i % groupSize i
+  let n (i : Fin 5) := 7 * index c i + j i % 7
   ⟨BitVec.ofNat 25 (n 0), BitVec.ofNat 23 (n 1), BitVec.ofNat 23 (n 2),
    BitVec.ofNat 23 (n 3), BitVec.ofNat 22 (n 4)⟩
 
-def pack (w : Bytes 2944) : Bytes 2943 :=
+def pack (w : Bytes 2944) : Bytes 2942 :=
   let (p, c) := readLong w
   writeShort p (compress c)
 
-def unpack (w : Bytes 2943) (j : Fin 5 → Nat) : Bytes 2944 :=
+def unpack (w : Bytes 2942) (j : Fin 5 → Nat) : Bytes 2944 :=
   let (p, c) := readShort w
   writeLong p (expand c j)
 

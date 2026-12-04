@@ -199,7 +199,7 @@ structure ChainsHead (s : MachineState) (layer : Fin 4) (treeIdx chain : Nat) : 
   chainReg : s.getReg .x21 = BitVec.ofNat 64 chain
   stepLimit : s.getReg .x22 = BitVec.ofNat 64 (htW layer - 1)
 
-private theorem wSmall (layer : Fin 4) : htW layer < 67 := by fin_cases layer <;> decide
+private theorem wSmall (layer : Fin 4) : htW layer < 68 := by fin_cases layer <;> decide
 
 private theorem w_minus_one (layer : Fin 4) :
     BitVec.ofNat 64 (htW layer) + 0xffffffffffffffff#64 = BitVec.ofNat 64 (htW layer - 1) := by

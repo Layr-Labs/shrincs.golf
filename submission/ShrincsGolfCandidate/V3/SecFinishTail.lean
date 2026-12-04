@@ -1189,7 +1189,7 @@ theorem observe_blindStep_trace (g : BlindCore.Table Address)
     obtain ⟨_, fees, _⟩ := observeLeft (.inr msg) id head (by rw [headMapped]; exact headRun)
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
-    let f : Option (Bytes 2943) × Nat × SecBlindGame.State Address →
+    let f : Option (Bytes 2942) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else
@@ -1354,7 +1354,7 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
     (p : OracleComp SecAdvance.TapeSpec α) (digest : DigestOnly p) (tape : List Row)
     (out : TapeObservation α) (run : out ∈ support (tapeObserve history p (SecAdvance.initial, tape)))
     (noCoverage : out.coverage.hit = false) (noAdvance : out.advanced = false)
-    (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2943) (s : Sig) (rep : encodeSig s = wire) (log : GameLog)
+    (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2942) (s : Sig) (rep : encodeSig s = wire) (log : GameLog)
     (read : reqHMsg s.ctrFts.toNat s.rand msg ∈ out.coverage.calls)
     (fresh : ¬ log.Contains msg wire)
     (attempt : ∀ m r, out.coverage.state.1.signed m = some r → ∃ e ∈ log, e.1 = m)

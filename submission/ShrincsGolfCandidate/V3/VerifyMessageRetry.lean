@@ -42,7 +42,7 @@ private theorem packet_of_query {s : MachineState} {r : Node} {m : Message} {c n
 
 structure Head (start : MachineState) (r : Node) (m : Message) (c n : Nat) (s : MachineState) : Prop where
   call : Call .message s n
-  left : n < 3
+  left : n < 7
   bound : c + n < 2^25
   packet : Packet s r m c
   preserves : Protected start s
@@ -116,17 +116,17 @@ private theorem trial (h : Hash) (start : MachineState) (r : Node) (m : Message)
         have ne : x ≠ 0x2000 := by intro eq; rw [eq] at hx; revert hx; decide
         exact (frame x ne).trans (preserves x hx)
 
-private theorem startup_call (s : MachineState) : Call .message (messageRequest.res.toState s) 2 :=
+private theorem startup_call (s : MachineState) : Call .message (messageRequest.res.toState s) 6 :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem initial_head (msg : Message) (pk : PublicKey) (w : Short) :
     let source := loaded msg pk w
     let call := messageRequest.res.toState source
     let sig := decodeSig w
-    Head call sig.rand msg sig.ctrFts.toNat 2 call := by
+    Head call sig.rand msg sig.ctrFts.toNat 6 call := by
   intro source call sig
   have limit := decoded_headroom w 0
-  change sig.ctrFts.toNat + 3 ≤ 2^25 at limit
+  change sig.ctrFts.toNat + 7 ≤ 2^25 at limit
   have callOK := startup_call source
   exact ⟨callOK, by decide, by omega, packet_of_query callOK (message_packet msg pk w), fun _ _ => rfl⟩
 
@@ -135,16 +135,18 @@ theorem message_trace (h : Hash) (msg : Message) (pk : PublicKey) (w : Short) :
     let source := loaded msg pk w
     let call := messageRequest.res.toState source
     let tries := findCtrSteps (ftsPass h sig.rand msg) kFts sig.ctrFts.toNat
-    ∃ k cy t, k ≤ 240 ∧ cy ≤ 640 ∧
+    ∃ k cy t, k ≤ 500 ∧ cy ≤ 1450 ∧
       Trace Images.verifyImage (fun _ => h) 0 source k cy tries tries t ∧
       (match ftsRecCtr h msg sig with
        | none => t.pc = 0x1f60
        | some c => Accepted call (h (reqHMsg c sig.rand msg)) t) := by
   intro sig source call tries
-  have pre : Steps Images.verifyImage source 97 115 call :=
+  have pre : Steps Images.verifyImage source messageRequest.res.steps messageRequest.res.cycles call :=
     path_steps messageRequest trivial (init_entry source (loaded_pc msg pk w))
   obtain ⟨k, cy, t, hk, hc, path, out⟩ :=
-    RetryTrace.firstPassing (trial h call sig.rand msg) 2 0 sig.ctrFts.toNat call (initial_head msg pk w)
+    RetryTrace.firstPassing (trial h call sig.rand msg) 6 0 sig.ctrFts.toNat call (initial_head msg pk w)
+  have pkSteps : messageRequest.res.steps ≤ 155 := by decide
+  have pkCycles : messageRequest.res.cycles ≤ 200 := by decide
   exact ⟨_, _, t, by omega, by omega, Trace.ordinary pre path, out⟩
 
 end ShrincsGolfCandidate.V3.VerifyMessageRetry

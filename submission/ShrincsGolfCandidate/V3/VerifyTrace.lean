@@ -234,10 +234,9 @@ private theorem ht_flag (bytes : Bytes 2944) (l : Fin 4) (j : Fin (htL l)) :
 private theorem word_address (a : Nat) (h : a < 0x4000) : (BitVec.ofNat 64 a).toNat = a :=
   Nat.mod_eq_of_lt (lt_trans h (by decide))
 
-private theorem flags_fts (w : Short) : signatureFtsMask w = signatureFtsMask (longBytes w) := by
+private theorem flags_fts (w : Short) : shortFtsMask w = signatureFtsMask (longBytes w) := by
   apply congrArg (fun x : BitVec 55 => x.zeroExtend 64)
-  exact (CounterWire.extract_inside _ 23488 64 0 55 (by decide)).trans
-    ((CounterWire.unpack_bgs w _).symm.trans (CounterWire.extract_inside _ 23488 64 0 55 (by decide)).symm)
+  exact (CounterWire.unpack_bgs w _).symm.trans (CounterWire.extract_inside _ 23488 64 0 55 (by decide)).symm
 
 private theorem flags_wots (w : Short) (l : Fin 4) :
     signatureWotsMask w l = signatureWotsMask (longBytes w) l := by
@@ -258,7 +257,7 @@ private theorem flags_wots (w : Short) (l : Fin 4) :
 
 theorem verify_trace (h : Hash) (msg : Message) (pk : PublicKey) (bytes : Short) :
     let out := verifyOn h msg pk (decodeSig bytes)
-    ∃ k c t, k < 150000 ∧ c + 1 ≤ 588600 ∧
+    ∃ k c t, k < 150000 ∧ c + 1 ≤ 588400 ∧
       Trace image (fun _ => h) 0 (loaded msg pk bytes) k c out.comps out.calls t ∧ VerifyEnd t out.accepted := by
   intro out
   let answer : Tape := fun _ => h
@@ -390,7 +389,7 @@ theorem verify_trace (h : Hash) (msg : Message) (pk : PublicKey) (bytes : Short)
 theorem verifyOn_bound (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
     (verifyOn h msg pk sig).comps ≤ 2413 := by
   let n := findCtrSteps (ftsPass h sig.rand msg) kFts sig.ctrFts.toNat
-  have cap : n ≤ 3 := RetryTrace.steps_le _ kFts _
+  have cap : n ≤ 7 := RetryTrace.steps_le _ kFts _
   unfold verifyOn
   cases ftsRecCtr h msg sig with
   | none => exact cap.trans (by decide)
@@ -399,7 +398,7 @@ theorem verifyOn_bound (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
     let r := bgsVerifyF h d sig.uPath sig.bgs6 sig.bgs7
     change n+490+(htOn h sig d.treeIdx.val 4 0 (n+490) r).comps ≤ 2413
     have ub := htOn_compressions h sig d.treeIdx 4 0 (n+490) r
-    change (htOn h sig d.treeIdx.val 4 0 (n+490) r).comps ≤ 1920 at ub
+    change (htOn h sig d.treeIdx.val 4 0 (n+490) r).comps ≤ 1916 at ub
     omega
 
 

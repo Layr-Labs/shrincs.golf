@@ -3,7 +3,12 @@ import Mathlib.Data.BitVec
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.Tactic
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # V3 4-Layer WOTS+C digit extraction, incomparability, and exact target-sum counts

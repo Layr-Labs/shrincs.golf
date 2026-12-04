@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.V3.Digits
 import ShrincsGolfCandidate.V3.Requests
 import ShrincsGolfCandidate.V3.ShortWireBase
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.Complex.ExponentialBounds
+import ShrincsGolfCandidate.V3.NumericBounds
 
 namespace ShrincsGolfCandidate.V3.Budgets
 
@@ -748,7 +748,7 @@ private theorem bad_tail_real (k : Option (Fin 4)) :
     | none => norm_num [failExponent, capCount, ftsCap, htCap, BGS_GM, badRate, minAccept]
     | some l =>
       fin_cases l <;> norm_num [failExponent, capCount, ftsCap, htCap, htGm, htCtrBits, badRate, minAccept]
-  have hlog := (mul_le_mul_of_nonneg_left Real.log_two_lt_d9.le
+  have hlog := (mul_le_mul_of_nonneg_left NumericBounds.log_two_upper.le
     (Nat.cast_nonneg (failExponent k))).trans hnum
   calc
     _ ≤ Real.exp (badRate k - 1) ^ capCount k := by
@@ -1053,7 +1053,7 @@ private theorem step_rpow_le : (2 : ENNReal) ^ signExponent 1 ≤ stepBase := by
     rw [Real.rpow_def_of_pos (by norm_num)]
     calc
       _ ≤ Real.exp (0.6931471808 * (16 / 3744996)) :=
-        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right Real.log_two_lt_d9.le (by norm_num))
+        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right NumericBounds.log_two_upper.le (by norm_num))
       _ ≤ 1 / (1 - 0.6931471808 * (16 / 3744996)) :=
         Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)
       _ ≤ _ := by norm_num
@@ -1088,7 +1088,7 @@ private theorem detMoment_bound : detMoment ≤ ENNReal.ofReal ((2 : ℝ) ^ (14 
     refine (Real.exp_bound' (x := 466/1000) (by norm_num) (by norm_num) (n := 5) (by decide)).trans ?_
     norm_num [Finset.sum_range_succ, Nat.factorial]
   have hfrac : Real.log 2 * ((16 : ℝ) * 3433852 / 3744996 - 14) ≤ 466 / 1000 := by
-    refine (mul_le_mul_of_nonneg_right Real.log_two_lt_d9.le (by norm_num)).trans ?_
+    refine (mul_le_mul_of_nonneg_right NumericBounds.log_two_upper.le (by norm_num)).trans ?_
     norm_num
   have he : (2 : ℝ) ^ ((16 : ℝ) * 3433852 / 3744996) ≤ (2 : ℝ) ^ (14 : Nat) * (160 / 100) := by
     have hs : (16 : ℝ) * 3433852 / 3744996 = (14 : ℝ) + ((16 : ℝ) * 3433852 / 3744996 - 14) := by ring

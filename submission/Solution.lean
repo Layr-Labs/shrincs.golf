@@ -1,29 +1,33 @@
 import ShrincsGolf
-import ShrincsGolfCandidate.Wct5.Machine.Images
-import ShrincsGolfCandidate.Wct5.Certificate
+import ShrincsGolfCandidate.W2.Res.PreCert
+import ShrincsGolfCandidate.W2.Sec.Proof
 
 namespace ShrincsGolf.Challenge
 
-def submission : ShrincsGolf.Submission :=
-  ShrincsGolfCandidate.Wct5.Machine.Images.submission
+def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.W2.Prog.W2_SUBMISSION
 
-theorem signature_bytes : submission.sizes.signature = 3451 := by
-  unfold submission
-  exact ShrincsGolfCandidate.Wct5.Machine.Images.signature_bytes
+theorem signature_bytes : submission.sizes.signature = 3987 :=
+  ShrincsGolfCandidate.W2.Prog.W2_signature_bytes
 
 theorem layout_offsets : submission.layout =
-    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := by
-  unfold submission
-  exact ShrincsGolfCandidate.Wct5.Machine.Images.layout_offsets
+  { message := 0, secretKey := 32, publicKey := 64, signature := 128 } :=
+  ShrincsGolfCandidate.W2.Prog.W2_layout_offsets
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 6232 := by
+    (submission.image .verify).byteSize = 4976 := by
   unfold submission
-  exact ShrincsGolfCandidate.Wct5.Machine.Images.algorithm_bytes
+  exact ShrincsGolfCandidate.W2.Prog.W2_algorithm_bytes
 
-theorem certificate : ShrincsGolf.Certificate submission 690200 := by
+theorem certificate : ShrincsGolf.Certificate submission 522362 := by
   unfold submission
-  exact ShrincsGolfCandidate.Wct5.Certificate.certificate
+  exact ShrincsGolfCandidate.W2.Res.W2_certificate_of_spec_security
+    ShrincsGolfCandidate.W2.Sec.Proof.spec_security
 
 end ShrincsGolf.Challenge
+
+#print axioms ShrincsGolf.Challenge.submission
+#print axioms ShrincsGolf.Challenge.signature_bytes
+#print axioms ShrincsGolf.Challenge.layout_offsets
+#print axioms ShrincsGolf.Challenge.algorithm_bytes
+#print axioms ShrincsGolf.Challenge.certificate

@@ -35,13 +35,13 @@ theorem verify_calls (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 29
 The two halt calls instead require the service register to have been set to 1.
 The predecessor entries carry each value through the intervening instruction. -/
 private def requirement (pc : Word) : Option (Reg × Word) :=
-  if pc == 0x1288 || pc == 0x128c || pc == 0x1638 || pc == 0x163c ||
-      pc == 0x16c8 || pc == 0x16cc || pc == 0x17b8 || pc == 0x17bc ||
-      pc == 0x18c4 || pc == 0x18c8 || pc == 0x1990 || pc == 0x1994 ||
-      pc == 0x1a6c || pc == 0x1a70 || pc == 0x1d58 || pc == 0x1d5c ||
-      pc == 0x1ec0 || pc == 0x1ec4 || pc == 0x205c || pc == 0x2060 then some (.x11, 64)
-  else if pc == 0x1fb0 || pc == 0x1fb4 then some (.x11, 384)
-  else if pc == 0x20b4 || pc == 0x20b8 || pc == 0x20c0 || pc == 0x20c4 then some (.x5, 1)
+  if pc == 0x1224 || pc == 0x1228 || pc == 0x15d4 || pc == 0x15d8 ||
+      pc == 0x1664 || pc == 0x1668 || pc == 0x1750 || pc == 0x1754 ||
+      pc == 0x185c || pc == 0x1860 || pc == 0x1928 || pc == 0x192c ||
+      pc == 0x1a04 || pc == 0x1a08 || pc == 0x1bf8 || pc == 0x1bfc ||
+      pc == 0x1d60 || pc == 0x1d64 || pc == 0x1efc || pc == 0x1f00 then some (.x11, 64)
+  else if pc == 0x1e50 || pc == 0x1e54 then some (.x11, 384)
+  else if pc == 0x1f54 || pc == 0x1f58 || pc == 0x1f60 || pc == 0x1f64 then some (.x5, 1)
   else none
 
 private def Holds (s : MachineState) : Option (Reg × Word) → Prop

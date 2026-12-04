@@ -12,21 +12,21 @@ private abbrev image := Images.keygenImage
 private abbrev loaded (sk : SecretKey) := initialState Images.submission .keygen sk
 private abbrev layer : Fin 4 := 3
 
-shrincs_block setup := pathRun {} image 0x1024 10 0x1000 SymState.init
-shrincs_block leafBranch := symRunAux {} (Images.keygenCode.drop 9) 0x1024 1 SymState.init
-shrincs_block startLeaf := pathRun {} image 0x1034 4 0x1028 SymState.init
-shrincs_block chainBranch := symRunAux {} (Images.keygenCode.drop 13) 0x1034 1 SymState.init
-shrincs_block prfRequest := pathRun {} image 0 18 0x1038 hashBases
-shrincs_block prfAnswer := pathRun {} image 0x1098 7 0x1080 (pin SymState.init .x3 0x2200)
-shrincs_block stepBranch := symRunAux {} (Images.keygenCode.drop 38) 0x1098 1 SymState.init
-shrincs_block stepRequest := pathRun {} image 0 20 0x109c hashBases
-shrincs_block stepAnswer := pathRun {} image 0x1098 7 0x10ec (pin SymState.init .x3 0x2200)
-shrincs_block saveEnd := pathRun {} image 0x1034 11 0x1104 SymState.init
+shrincs_block setup := pathRun {} image 0x101c 10 0x1000 SymState.init
+shrincs_block leafBranch := symRunAux {} (Images.keygenCode.drop 7) 0x101c 1 SymState.init
+shrincs_block startLeaf := pathRun {} image 0x102c 4 0x1020 SymState.init
+shrincs_block chainBranch := symRunAux {} (Images.keygenCode.drop 11) 0x102c 1 SymState.init
+shrincs_block prfRequest := pathRun {} image 0 18 0x1030 hashBases
+shrincs_block prfAnswer := pathRun {} image 0x1090 7 0x1078 (pin SymState.init .x3 0x2200)
+shrincs_block stepBranch := symRunAux {} (Images.keygenCode.drop 36) 0x1090 1 SymState.init
+shrincs_block stepRequest := pathRun {} image 0 20 0x1094 hashBases
+shrincs_block stepAnswer := pathRun {} image 0x1090 7 0x10e4 (pin SymState.init .x3 0x2200)
+shrincs_block saveEnd := pathRun {} image 0x102c 11 0x10fc SymState.init
 
 private theorem codeAt_drop (pc : Word) (i : Nat)
-    (base : pc.toNat = 0x1000 + 4 * i) (small : i ≤ 168) :
+    (base : pc.toNat = 0x1000 + 4 * i) (small : i ≤ 166) :
     CodeAt image pc (Images.keygenCode.drop i) := by
-  have len : Images.keygenCode.length = 168 := rfl
+  have len : Images.keygenCode.length = 166 := rfl
   change _ ∧ _ ∧ _ ∧ Images.keygenCode.drop i <+: Images.keygenCode.drop _
   rw [base, show (0x1000 + 4 * i - 0x1000) / 4 = i by omega]
   exact ⟨by omega, by omega, by rw [List.length_drop, len]; omega, List.prefix_rfl⟩
@@ -45,8 +45,21 @@ private theorem setup_seed (sk : SecretKey) :
   exact Prod.ext (written_value 32 sk 0 0 _ (by decide) (by decide) (by decide))
     (written_value 32 sk 0 8 _ (by decide) (by decide) (by decide))
 
+/-- Registers other than `sp` start at zero: `initialState` only sets `x2`. -/
+private theorem loaded_reg_zero (sk : SecretKey) (r : Reg) (hr : Reg.x2 ≠ r) :
+    (loaded sk).getReg r = 0 := by
+  simp only [loaded, initialState, inputBuffers, List.foldl_cons, List.foldl_nil]
+  rw [MachineState.getReg_setReg_ne _ _ _ _ hr]
+  simp only [MachineState.getReg_writeBytesAsWords]
+  cases r <;> rfl
+
+private theorem setup_leafReg (sk : SecretKey) :
+    (setup.res.toState (loaded sk)).getReg .x9 = BitVec.ofNat 64 0 := by
+  have h := loaded_reg_zero sk .x9 (by decide)
+  simpa [setup.res, SymState.toState, RegFile.get, E.eval] using h
+
 private theorem setup_path (sk : SecretKey) :
-    Steps image (loaded sk) 9 9 (setup.res.toState (loaded sk)) :=
+    Steps image (loaded sk) 7 7 (setup.res.toState (loaded sk)) :=
   path_steps setup trivial (entry _ (initialState_pc _ _ _))
 
 /-- The two fixed scratch-buffer registers are live across every leaf. -/
@@ -201,7 +214,7 @@ private structure ChainRegs (s : MachineState) (leaf ch : Nat) (seed : Node) (ma
   maskReg : s.getReg .x24 = mask
 
 private structure ChainHead (s : MachineState) (leaf ch : Nat) (seed : Node) (mask : Word) : Prop where
-  pc : s.pc = 0x1034
+  pc : s.pc = 0x102c
   regs : ChainRegs s leaf ch seed mask
 
 private def stepNode (s : MachineState) (node : Node129) : Prop :=
@@ -209,7 +222,7 @@ private def stepNode (s : MachineState) (node : Node129) : Prop :=
 
 private structure StepHead (s : MachineState) (leaf ch step : Nat) (seed : Node)
     (mask : Word) (node : Node129) : Prop where
-  pc : s.pc = 0x1098
+  pc : s.pc = 0x1090
   regs : ChainRegs s leaf ch seed mask
   stepReg : s.getReg .x28 = BitVec.ofNat 64 step
   limit : s.getReg .x29 = 45
@@ -227,11 +240,11 @@ private theorem prf_run (answer : Tape) (i : Nat) {s : MachineState} {leaf ch : 
   let after := writeHash call (answer i q)
   let t := prfAnswer.res.toState after
   have branch : Steps image s 1 1 b :=
-    block_steps chainBranch (codeAt_drop 0x1034 13 rfl (by decide)) trivial (entry _ head.pc)
-  have go : b.pc = 0x1038 := by
-    change (if !BitVec.ult (s.getReg .x22) (s.getReg .x23) then (0x112c : Word) else 0x1038) = _
+    block_steps chainBranch (codeAt_drop 0x102c 11 rfl (by decide)) trivial (entry _ head.pc)
+  have go : b.pc = 0x1030 := by
+    change (if !BitVec.ult (s.getReg .x22) (s.getReg .x23) then (0x1124 : Word) else 0x1030) = _
     rw [head.regs.chain, head.regs.chainLimit]
-    change (if !BitVec.ult (BitVec.ofNat 64 ch) (BitVec.ofNat 64 22) then (0x112c : Word) else 0x1038) = _
+    change (if !BitVec.ult (BitVec.ofNat 64 ch) (BitVec.ofNat 64 22) then (0x1124 : Word) else 0x1030) = _
     rw [wordUlt (lt_trans hc (by decide)) (by decide)]
     simp [hc]
   have pre : Steps image b 17 17 call := path_steps prfRequest trivial
@@ -274,11 +287,11 @@ private theorem chain_step (answer : Tape) (i : Nat) {s : MachineState} {leaf ch
   let after := writeHash call (answer i q)
   let t := stepAnswer.res.toState after
   have branch : Steps image s 1 1 b :=
-    block_steps stepBranch (codeAt_drop 0x1098 38 rfl (by decide)) trivial (entry _ head.pc)
-  have go : b.pc = 0x109c := by
-    change (if !BitVec.ult (s.getReg .x28) (s.getReg .x29) then (0x1104 : Word) else 0x109c) = _
+    block_steps stepBranch (codeAt_drop 0x1090 36 rfl (by decide)) trivial (entry _ head.pc)
+  have go : b.pc = 0x1094 := by
+    change (if !BitVec.ult (s.getReg .x28) (s.getReg .x29) then (0x10fc : Word) else 0x1094) = _
     rw [head.stepReg, head.limit]
-    change (if !BitVec.ult (BitVec.ofNat 64 step) (BitVec.ofNat 64 45) then (0x1104 : Word) else 0x109c) = _
+    change (if !BitVec.ult (BitVec.ofNat 64 step) (BitVec.ofNat 64 45) then (0x10fc : Word) else 0x1094) = _
     rw [wordUlt (lt_trans hs (by decide)) (by decide)]
     simp [hs]
   have pre : Steps image b 19 19 call := path_steps stepRequest trivial
@@ -364,9 +377,9 @@ private theorem chain_save (answer : Tape) (i : Nat) {s : MachineState} {leaf c 
   let b := stepBranch.res.toState done
   let t := saveEnd.res.toState b
   have br : Steps image done 1 1 b :=
-    block_steps stepBranch (codeAt_drop 0x1098 38 rfl (by decide)) trivial (entry _ finish.pc)
-  have go : b.pc = 0x1104 := by
-    change (if !BitVec.ult (done.getReg .x28) (done.getReg .x29) then (0x1104 : Word) else 0x109c) = _
+    block_steps stepBranch (codeAt_drop 0x1090 36 rfl (by decide)) trivial (entry _ finish.pc)
+  have go : b.pc = 0x10fc := by
+    change (if !BitVec.ult (done.getReg .x28) (done.getReg .x29) then (0x10fc : Word) else 0x1094) = _
     rw [finish.stepReg, finish.limit]
     rfl
   have reg : b.getReg .x22 = BitVec.ofNat 64 c := finish.regs.chain
@@ -453,12 +466,12 @@ private theorem leafOn_const (h : Hash) (i leaf : Nat) (seed : Node) :
   rw [eqEnds]
   rfl
 
-shrincs_block copyInit := pathRun {} image 0x1150 10 0x112c hashBases
+shrincs_block copyInit := pathRun {} image 0x1148 10 0x1124 hashBases
 private def copyEntry : SymState :=
   pin (pin (pin hashBases .x6 0x3800) .x7 0x2010) .x28 44
 set_option maxHeartbeats 0 in
-shrincs_block copyWords := pathRun {} image 0 316 0x1150 copyEntry
-shrincs_block saveLeaf := pathRun {} image 0x1024 9 0x1188 (pin (pin SymState.init .x8 0x5000) .x3 0x2200)
+shrincs_block copyWords := pathRun {} image 0 316 0x1148 copyEntry
+shrincs_block saveLeaf := pathRun {} image 0x101c 9 0x1180 (pin (pin SymState.init .x8 0x5000) .x3 0x2200)
 
 private theorem compress_header (leaf : Nat) (hl : leaf < 384) :
     (0x31c : Word) ||| (BitVec.ofNat 64 leaf <<< 12) = w0WotsCompress 3 leaf := by
@@ -469,12 +482,12 @@ private theorem compress_header (leaf : Nat) (hl : leaf < 384) :
   congr 1
   simp only [Nat.mul_comm, Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
 
-private theorem copy_steps (s : MachineState) (pc : s.pc = 0x112c) (base : Bases s) :
+private theorem copy_steps (s : MachineState) (pc : s.pc = 0x1124) (base : Bases s) :
     Steps image s 324 324 (copyWords.res.toState (copyInit.res.toState s)) := by
   let m := copyInit.res.toState s
   have start : Steps image s 9 9 m :=
     path_steps copyInit trivial (hashBases_entry _ _ pc base.src base.dst)
-  have he : copyEntry.toState m 0x1150 = m :=
+  have he : copyEntry.toState m 0x1148 = m :=
     pin_entry (pin_entry (pin_entry (hashBases_entry m _ rfl rfl rfl) rfl) rfl) rfl
   have rest : Steps image m 315 315 (copyWords.res.toState m) := path_steps copyWords trivial he
   exact start.trans rest
@@ -559,7 +572,7 @@ private theorem saveLeaf_write (s : MachineState) (leaf : Nat) (a : Word)
   rfl
 
 private structure LeafHead (s : MachineState) (leaf : Nat) (seed : Node) : Prop where
-  pc : s.pc = 0x1024
+  pc : s.pc = 0x101c
   regs : LeafRegs s leaf seed
 
 private theorem leaf_run (answer : Tape) (i : Nat) {s : MachineState} {leaf : Nat}
@@ -569,11 +582,11 @@ private theorem leaf_run (answer : Tape) (i : Nat) {s : MachineState} {leaf : Na
         if j = leaf then leafOn answer i leaf seed else arrayNode s 0x5000 j := by
   let next := leafBranch.res.toState s
   have check : Steps image s 1 1 next :=
-    block_steps leafBranch (codeAt_drop 0x1024 9 rfl (by decide)) trivial (entry _ state.pc)
-  have go : next.pc = 0x1028 := by
-    change (if !BitVec.ult (s.getReg .x9) (s.getReg .x18) then (0x11a8 : Word) else 0x1028) = _
+    block_steps leafBranch (codeAt_drop 0x101c 7 rfl (by decide)) trivial (entry _ state.pc)
+  have go : next.pc = 0x1020 := by
+    change (if !BitVec.ult (s.getReg .x9) (s.getReg .x18) then (0x11a0 : Word) else 0x1020) = _
     rw [state.regs.leafReg, state.regs.leafLimit]
-    change (if !BitVec.ult (BitVec.ofNat 64 leaf) (BitVec.ofNat 64 384) then (0x11a8 : Word) else 0x1028) = _
+    change (if !BitVec.ult (BitVec.ofNat 64 leaf) (BitVec.ofNat 64 384) then (0x11a0 : Word) else 0x1020) = _
     rw [wordUlt (lt_trans hl (by decide)) (by decide)]
     simp [hl]
   let first := startLeaf.res.toState next
@@ -584,9 +597,9 @@ private theorem leaf_run (answer : Tape) (i : Nat) {s : MachineState} {leaf : Na
   obtain ⟨ends, chains, done, endTable, treeFrame⟩ := chain_batch answer i leaf seed hl first head 22 (by decide)
   let b := chainBranch.res.toState ends
   have endBranch : Steps image ends 1 1 b :=
-    block_steps chainBranch (codeAt_drop 0x1034 13 rfl (by decide)) trivial (entry _ done.pc)
-  have takeBranch : b.pc = 0x112c := by
-    change (if !BitVec.ult (ends.getReg .x22) (ends.getReg .x23) then (0x112c : Word) else 0x1038) = _
+    block_steps chainBranch (codeAt_drop 0x102c 11 rfl (by decide)) trivial (entry _ done.pc)
+  have takeBranch : b.pc = 0x1124 := by
+    change (if !BitVec.ult (ends.getReg .x22) (ends.getReg .x23) then (0x1124 : Word) else 0x1030) = _
     rw [done.regs.chain, done.regs.chainLimit]
     rfl
   let call := copyWords.res.toState (copyInit.res.toState b)
@@ -661,21 +674,21 @@ private theorem leaf_loop (answer : Tape) (seed : Node) (n leaf : Nat)
         · rw [if_neg same, if_neg (by omega)]
 
 
-shrincs_block beginTree := pathRun {} image 0x11b0 4 0x1024 (pin (pin SymState.init .x9 384) .x18 384)
-shrincs_block levelTest := pathRun {} image 0x11b4 2 0x11b0 SymState.init
-shrincs_block levelBranch := symRunAux {} (Images.keygenCode.drop 109) 0x11b4 1 SymState.init
-shrincs_block beginLevel := pathRun {} image 0x11c0 3 0x11b8 SymState.init
-shrincs_block parentBranch := symRunAux {} (Images.keygenCode.drop 112) 0x11c0 1 SymState.init
+shrincs_block beginTree := pathRun {} image 0x11a8 4 0x101c (pin (pin SymState.init .x9 384) .x18 384)
+shrincs_block levelTest := pathRun {} image 0x11ac 2 0x11a8 SymState.init
+shrincs_block levelBranch := symRunAux {} (Images.keygenCode.drop 107) 0x11ac 1 SymState.init
+shrincs_block beginLevel := pathRun {} image 0x11b8 3 0x11b0 SymState.init
+shrincs_block parentBranch := symRunAux {} (Images.keygenCode.drop 110) 0x11b8 1 SymState.init
 
 private def treeEntry : SymState := pin hashBases .x8 0x5000
-shrincs_block treeRequest := pathRun {noAlias := true} image 0 24 0x11c4 treeEntry
-shrincs_block treeAnswer := pathRun {} image 0x11c0 9 0x1224 (pin (pin SymState.init .x8 0x5000) .x3 0x2200)
-shrincs_block oddTest := pathRun {} image 0x1248 2 0x1244 SymState.init
-shrincs_block oddBranch := symRunAux {} (Images.keygenCode.drop 146) 0x1248 1 SymState.init
+shrincs_block treeRequest := pathRun {noAlias := true} image 0 24 0x11bc treeEntry
+shrincs_block treeAnswer := pathRun {} image 0x11b8 9 0x121c (pin (pin SymState.init .x8 0x5000) .x3 0x2200)
+shrincs_block oddTest := pathRun {} image 0x1240 2 0x123c SymState.init
+shrincs_block oddBranch := symRunAux {} (Images.keygenCode.drop 144) 0x1240 1 SymState.init
 private def oddEntry : SymState := pin (pin (pin SymState.init .x8 0x5000) .x18 3) .x22 1
-shrincs_block promoteOdd := pathRun {} image 0x1270 10 0x124c oddEntry
-shrincs_block advanceLevel := pathRun {} image 0x11b0 5 0x1270 SymState.init
-shrincs_block returnRoot := pathRun {} image 0 8 0x1280 (pin SymState.init .x8 0x5000)
+shrincs_block promoteOdd := pathRun {} image 0x1268 10 0x1244 oddEntry
+shrincs_block advanceLevel := pathRun {} image 0x11a8 5 0x1268 SymState.init
+shrincs_block returnRoot := pathRun {} image 0 8 0x1278 (pin SymState.init .x8 0x5000)
 
 private structure TreeRegs (s : MachineState) (height count : Nat) : Prop where
   bases : Bases s
@@ -685,7 +698,7 @@ private structure TreeRegs (s : MachineState) (height count : Nat) : Prop where
   fullCount : s.getReg .x18 = BitVec.ofNat 64 count
 
 private structure TreeHead (s : MachineState) (height j count : Nat) : Prop where
-  pc : s.pc = 0x11c0
+  pc : s.pc = 0x11b8
   regs : TreeRegs s height count
   parentReg : s.getReg .x19 = BitVec.ofNat 64 j
 
@@ -826,8 +839,8 @@ private theorem tree_step (answer : Tape) (i : Nat)
       ∀ k, k < 384 → arrayNode t 0x5000 k =
         if k = j then foldValue answer i height s j else arrayNode s 0x5000 k := by
   let b := parentBranch.res.toState s
-  have go : b.pc = 0x11c4 := by
-    change (if !BitVec.ult (s.getReg .x19) (s.getReg .x22) then (0x1244 : Word) else 0x11c4) = _
+  have go : b.pc = 0x11bc := by
+    change (if !BitVec.ult (s.getReg .x19) (s.getReg .x22) then (0x123c : Word) else 0x11bc) = _
     rw [state.parentReg, state.regs.countReg, wordUlt (by omega) (by omega)]
     simp [hj]
   have bregs : TreeRegs b height count :=
@@ -840,7 +853,7 @@ private theorem tree_step (answer : Tape) (i : Nat)
   let after := writeHash call (answer (i + j) q)
   let t := treeAnswer.res.toState after
   have branch : Steps image s 1 1 b :=
-    block_steps parentBranch (codeAt_drop 0x11c0 112 rfl (by decide)) trivial (entry _ state.pc)
+    block_steps parentBranch (codeAt_drop 0x11b8 110 rfl (by decide)) trivial (entry _ state.pc)
   have requestPath : Steps image b 23 23 call := path_steps treeRequest (treeRequest_obligs bparent (by omega))
     (pin_entry (hashBases_entry b _ go bregs.bases.src bregs.bases.dst) bregs.base)
   have packet : hashInput call = q := tree_packet bregs bparent hh (by omega)
@@ -901,7 +914,7 @@ private theorem tree_node_loop (answer : Tape) (i height count p : Nat) (s : Mac
       simp only [eq]
 
 private structure LevelHead (s : MachineState) (height cnt : Nat) : Prop where
-  pc : s.pc = 0x11b0
+  pc : s.pc = 0x11a8
   bases : Bases s
   base : s.getReg .x8 = 0x5000
   heightReg : s.getReg .x9 = BitVec.ofNat 64 height
@@ -931,9 +944,9 @@ private theorem begin_level (s : MachineState) (height cnt : Nat) (hc : 1 < cnt)
   let t := beginLevel.res.toState b
   have pre : Steps image s 1 1 a := path_steps levelTest trivial (entry _ cursor.pc)
   have br : Steps image a 1 1 b :=
-    block_steps levelBranch (codeAt_drop 0x11b4 109 rfl (by decide)) trivial (entry _ rfl)
-  have go : b.pc = 0x11b8 := by
-    change (if !BitVec.ult (BitVec.ofNat 64 1) (s.getReg .x18) then (0x1280 : Word) else 0x11b8) = _
+    block_steps levelBranch (codeAt_drop 0x11ac 107 rfl (by decide)) trivial (entry _ rfl)
+  have go : b.pc = 0x11b0 := by
+    change (if !BitVec.ult (BitVec.ofNat 64 1) (s.getReg .x18) then (0x1278 : Word) else 0x11b0) = _
     rw [cursor.countReg, wordUlt (by decide) (lt_of_le_of_lt hb (by decide))]
     simp [hc]
   have post : Steps image b 2 2 t := path_steps beginLevel trivial (entry _ go)
@@ -962,22 +975,22 @@ private theorem advance_level (s : MachineState) (height cnt : Nat) (hc : 1 < cn
   let b := oddTest.res.toState a
   let m := oddBranch.res.toState b
   have br : Steps image s 1 1 a :=
-    block_steps parentBranch (codeAt_drop 0x11c0 112 rfl (by decide)) trivial (entry _ cursor.pc)
-  have go : a.pc = 0x1244 := by
-    change (if !BitVec.ult (s.getReg .x19) (s.getReg .x22) then (0x1244 : Word) else 0x11c4) = _
+    block_steps parentBranch (codeAt_drop 0x11b8 110 rfl (by decide)) trivial (entry _ cursor.pc)
+  have go : a.pc = 0x123c := by
+    change (if !BitVec.ult (s.getReg .x19) (s.getReg .x22) then (0x123c : Word) else 0x11bc) = _
     rw [cursor.parentReg, cursor.regs.countReg]
     simp [BitVec.ult]
   have tst : Steps image a 1 1 b := path_steps oddTest trivial (entry _ go)
   have chk : Steps image b 1 1 m :=
-    block_steps oddBranch (codeAt_drop 0x1248 146 rfl (by decide)) trivial (entry _ rfl)
-  have test : m.pc = if cnt % 2 = 0 then 0x1270 else 0x124c := by
-    change (if (s.getReg .x18 &&& (1 : Word)) == 0 then (0x1270 : Word) else 0x124c) = _
+    block_steps oddBranch (codeAt_drop 0x1240 144 rfl (by decide)) trivial (entry _ rfl)
+  have test : m.pc = if cnt % 2 = 0 then 0x1268 else 0x1244 := by
+    change (if (s.getReg .x18 &&& (1 : Word)) == 0 then (0x1268 : Word) else 0x1244) = _
     rw [cursor.regs.fullCount, parity_word _ hb]
     by_cases h : cnt % 2 = 0
     · rw [h]; rfl
     · have h₁ : cnt % 2 = 1 := by omega
       rw [h₁]; rfl
-  have next (z : MachineState) (hpc : z.pc = 0x1270) (bases : Bases z)
+  have next (z : MachineState) (hpc : z.pc = 0x1268) (bases : Bases z)
       (base : z.getReg .x8 = 0x5000) (heightReg : z.getReg .x9 = BitVec.ofNat 64 height)
       (countReg : z.getReg .x18 = BitVec.ofNat 64 cnt) :
       Steps image z 4 4 (advanceLevel.res.toState z) ∧
@@ -1111,7 +1124,7 @@ private theorem keygen_trace (answer : Tape) (sk : SecretKey) :
         readOutput Images.submission.sizes Images.submission.layout .keygen t = v3KeygenF h sk) := by
   let seed := skSeedOf sk
   let s := setup.res.toState (loaded sk)
-  have head : LeafHead s 0 seed := ⟨rfl, ⟨⟨rfl, rfl⟩, rfl, rfl, rfl, setup_seed sk⟩⟩
+  have head : LeafHead s 0 seed := ⟨rfl, ⟨⟨rfl, rfl⟩, setup_leafReg sk, rfl, rfl, setup_seed sk⟩⟩
   obtain ⟨leaves, trace, done, table⟩ := leaf_loop answer seed 384 0 (by decide) s head
   obtain ⟨prep, cursor, keep⟩ := begin_tree leaves seed done
   let first := beginTree.res.toState leaves
@@ -1126,9 +1139,9 @@ private theorem keygen_trace (answer : Tape) (sk : SecretKey) :
   let b := levelBranch.res.toState a
   have pre : Steps image rootState 1 1 a := path_steps levelTest trivial (entry _ finished.pc)
   have branch : Steps image a 1 1 b :=
-    block_steps levelBranch (codeAt_drop 0x11b4 109 rfl (by decide)) trivial (entry _ rfl)
-  have go : b.pc = 0x1280 := by
-    change (if !BitVec.ult (1 : Word) (rootState.getReg .x18) then (0x1280 : Word) else 0x11b8) = _
+    block_steps levelBranch (codeAt_drop 0x11ac 107 rfl (by decide)) trivial (entry _ rfl)
+  have go : b.pc = 0x1278 := by
+    change (if !BitVec.ult (1 : Word) (rootState.getReg .x18) then (0x1278 : Word) else 0x11b0) = _
     rw [finished.countReg]
     rfl
   let t := returnRoot.res.toState b

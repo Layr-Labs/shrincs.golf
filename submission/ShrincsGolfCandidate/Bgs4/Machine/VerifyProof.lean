@@ -45,7 +45,7 @@ set_option maxRecDepth 2000
 
 /-- The 321 top-level RV64IM instructions of `verifyImage` (`0x1000..0x1500`). -/
 def verifyTopCode : List (BitVec 32) := [
-  0x4d9000ef#32, 0x674000ef#32, 0x42d000ef#32, 0x00001337#32, 0x000012b7#32, 0x35028293#32,
+  0x4d1000ef#32, 0x674000ef#32, 0x42d000ef#32, 0x00001337#32, 0x000012b7#32, 0x35028293#32,
   0x0002b383#32, 0x02039393#32, 0x0033e393#32, 0x00733023#32, 0x05003383#32, 0x05803e03#32,
   0x00733423#32, 0x01c33823#32, 0x03003383#32, 0x00733c23#32, 0x03803383#32, 0x02733023#32,
   0x04003383#32, 0x02733423#32, 0x04803383#32, 0x02733823#32, 0x02033c23#32, 0x00000293#32,
@@ -863,7 +863,7 @@ private theorem vrPresVblRank0 : regFilePreserved [.x5, .x6] vrSymVblRank0.res.s
 private theorem vrMemNilVblRank0 : vrSymVblRank0.res.st.mem = [] := rfl
 private theorem decode_lhu_x10_x5_0 : decodeInstruction 0x0002d503#32 = some (.base (.LHU .x10 .x5 0#12)) := rfl
 private theorem decode_lbu_x6_x5_0  : decodeInstruction 0x0002c303#32 = some (.base (.LBU .x6 .x5 0#12)) := rfl
-private theorem decode_jal_init_tables : decodeInstruction 0x4d9000ef#32 = some (.base (.JAL .x1 0xcd8#21)) := rfl
+private theorem decode_jal_init_tables : decodeInstruction 0x4d1000ef#32 = some (.base (.JAL .x1 0xcd0#21)) := rfl
 private theorem decode_jal_bgs_build_dp : decodeInstruction 0x674000ef#32 = some (.base (.JAL .x1 0x674#21)) := rfl
 private theorem decode_jal_unpack_ctrs : decodeInstruction 0x42d000ef#32 = some (.base (.JAL .x1 0xc2c#21)) := rfl
 private theorem decode_jal_bgs_chk : decodeInstruction 0x724000ef#32 = some (.base (.JAL .x1 0x724#21)) := rfl
@@ -4419,13 +4419,13 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (p : ParsedSi
         (if t.getReg .x10 = 0#64 then some () else none) = idealOut ∧
         cost.cycles + 1 ≤ C_LIMIT) := by
   -- (a) jal init_tables + init_tables (93 steps)
-  have hjalIT : verifyTopCode[0]? = some 0x4d9000ef#32 := rfl
-  have hfIT : fetch verifyImage s₀ = some (.base (.JAL .x1 0xcd8#21)) := by
+  have hjalIT : verifyTopCode[0]? = some 0x4d1000ef#32 := rfl
+  have hfIT : fetch verifyImage s₀ = some (.base (.JAL .x1 0xcd0#21)) := by
     rw [top_fetch_eq 0 _ hjalIT s₀ (by rw [hpc₀]; decide), decode_jal_init_tables]
   have hstJIT := Steps.of_jal_ra hfIT
-  set sA := (s₀.setReg .x1 (s₀.pc + 4#64)).setPC (s₀.pc + signExtend21 0xcd8#21) with hsA_def
-  have hpcA : sA.pc = 0x1cd8#64 := by
-    change s₀.pc + signExtend21 0xcd8#21 = _; rw [hpc₀]; decide
+  set sA := (s₀.setReg .x1 (s₀.pc + 4#64)).setPC (s₀.pc + signExtend21 0xcd0#21) with hsA_def
+  have hpcA : sA.pc = 0x1cd0#64 := by
+    change s₀.pc + signExtend21 0xcd0#21 = _; rw [hpc₀]; decide
   have hraA : sA.getReg .x1 = 0x1000#64 + BitVec.ofNat 64 (4 * 1) := by
     rw [hsA_def, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc₀]
   obtain ⟨s1, hst1, hpc1, hccap1, hpar1, hregs1, hmem1⟩ :=
@@ -4573,7 +4573,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (p : ParsedSi
   have hal_hbuf : ∀ rng ∈ [((0x1000 : Nat), (0x1040 : Nat))], rng.1 % 8 = 0 ∧ rng.2 % 8 = 0 := by decide
   have hccap4 : CCapTableAt s4 := ccap_of_memEqOutside hccap3 hm4 hal_hbuf (by decide)
   have hdp4 : BgsDpTableAt s4 := dp_of_memEqOutside hdp3 hm4 hal_hbuf (by decide)
-  have hPre : Steps verifyImage s₀ (1 + 97 + 1 + kDp + 1 + 119 + 25) (1 + 142 + 1 + cDp + 1 + 119 + 25) s4 :=
+  have hPre : Steps verifyImage s₀ (1 + 97 + 1 + kDp + 1 + 117 + 25) (1 + 142 + 1 + cDp + 1 + 117 + 25) s4 :=
     Steps.of_eq ((((((hstJIT.trans hst1).trans hstJDp).trans hst2).trans hstJUc).trans hst3).trans hstHM0)
       (by omega) (by omega)
   have hHMsgRun := SimRun.steps_then hPre (SimRun.of_hash hfEcallHM hs4_5 hvalidHM hqueryHM)
@@ -4656,12 +4656,12 @@ private theorem verify_simRun (msg : Message) (pk : PublicKey) (sig : Bytes S_BY
       cases h : sig.getLsbD 23735 <;> simp [decodeSig,h] at hdec ⊢
     let s0 := initialState submission .verify (msg,pk,sig)
     have pc := initialState_verify_pc msg pk sig
-    have hj : verifyTopCode[0]? = some 0x4d9000ef#32 := rfl
-    have hf : fetch verifyImage s0 = some (.base (.JAL .x1 0xcd8#21)) := by
+    have hj : verifyTopCode[0]? = some 0x4d1000ef#32 := rfl
+    have hf : fetch verifyImage s0 = some (.base (.JAL .x1 0xcd0#21)) := by
       rw [top_fetch_eq 0 _ hj s0 (by simpa [s0] using pc),decode_jal_init_tables]
     have hs := Steps.of_jal_ra hf
-    let s1 := (s0.setReg .x1 (s0.pc+4#64)).setPC (s0.pc + signExtend21 0xcd8#21)
-    have hpc1 : s1.pc=0x1cd8#64 := by change s0.pc + signExtend21 0xcd8#21 = _; dsimp only [s0]; rw [pc]; decide
+    let s1 := (s0.setReg .x1 (s0.pc+4#64)).setPC (s0.pc + signExtend21 0xcd0#21)
+    have hpc1 : s1.pc=0x1cd0#64 := by change s0.pc + signExtend21 0xcd0#21 = _; dsimp only [s0]; rw [pc]; decide
     obtain ⟨u,hg,hgu,_,_⟩ := VerifyPadding.dispatch s1 hpc1
     have hbit : (s1.getByte 3046#64).getLsbD 7 = true := by
       simpa [s0,s1,MachineState.getByte] using padRead.trans bad

@@ -84,7 +84,7 @@ def signTopCode : List (BitVec 32) := [
   0x35028293#32, 0x00118313#32, 0x00331313#32, 0x006282b3#32, 0x0082b023#32, 0x00719293#32,
   0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x0482ba83#32, 0x00018493#32, 0x1a9000ef#32,
   0x00070b93#32, 0x00078c13#32, 0x00080c93#32, 0x00090213#32, 0x00118193#32, 0x00400293#32,
-  0xee51cee3#32, 0x4b5000ef#32, 0x00100293#32, 0x00000513#32, 0x5350006f#32
+  0xee51cee3#32, 0x4b5000ef#32, 0x00100293#32, 0x00000513#32, 0x51d0006f#32
 ]
 
 private theorem signTopCode_len : signTopCode.length = 245 := rfl
@@ -4812,7 +4812,7 @@ private theorem sign_simRun_of_specs (specs : SignSubSpecs) (sk : SecretKey) (ms
                           have hmem15 : ∀ a, s15.getMem a = s14.getMem a := SymState.memEq_of_nil sgMemNilOk s14 _
                           have hbyte15 : ∀ a, s15.getByte a = s14.getByte a := fun a => by
                             unfold MachineState.getByte; rw [hmem15]
-                          have hStepFin : Steps signImage s13 103 103 s15 :=
+                          have hStepFin : Steps signImage s13 97 97 s15 :=
                             Steps.of_eq ((hstJalPc.trans hstPc).trans hstOk) rfl rfl
                           set p : ParsedSig := {
                             r := r

@@ -276,19 +276,19 @@ shrincs_block blkExit :=
 
 -- 3. XMSS recursive entry (idx 12..19 -> calls PC_XMSS)
 shrincs_block blkXmssEnter :=
-  pathRun cfgNA keygenImage PC_XMSS 20 (pcAt (IDX_XMSS + 2)) stGp
+  pathRun cfgNA keygenImage PC_XMSS 20 (pcAt (IDX_XMSS + 1)) stGp
 
 -- 4. XMSS between left & right child (idx 20..26 -> calls PC_XMSS)
 shrincs_block blkXmssMid :=
-  pathRun cfgNA keygenImage PC_XMSS 20 (pcAt (IDX_XMSS + 10)) stGp
+  pathRun cfgNA keygenImage PC_XMSS 20 (pcAt (IDX_XMSS + 9)) stGp
 
 -- 5. XMSS pre-hash (idx 27..45 -> ECALL at idx 45)
 shrincs_block blkXmssPreHash :=
-  pathRun cfgNA keygenImage (pcAt (IDX_XMSS + 35)) 30 (pcAt (IDX_XMSS + 17)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_XMSS + 34)) 30 (pcAt (IDX_XMSS + 16)) stGp
 
 -- 6. XMSS post-hash (idx 46..51 -> stops before ret at idx 52)
 shrincs_block blkXmssPostHash :=
-  pathRun cfgNA keygenImage (pcAt (IDX_XMSS + 42)) 20 (pcAt (IDX_XMSS + 36)) stGp
+  pathRun cfgNA keygenImage (pcAt (IDX_XMSS + 41)) 20 (pcAt (IDX_XMSS + 35)) stGp
 
 -- 7. WOTS leaf entry (idx 53..60 -> pairLoop at idx 61)
 shrincs_block blkLeafEnter :=

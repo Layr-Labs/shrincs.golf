@@ -1271,11 +1271,11 @@ def C_XMSS_NODE : Nat :=
   ORACLE_QUERY_RISCV_CYCLES + blkXmssPostHash.res.cycles + 1
 
 def S_XMSS : Nat → Nat
-  | 0 => 2 + S_LEAF
+  | 0 => 1 + S_LEAF
   | h + 1 => S_XMSS_NODE + 2 * S_XMSS h
 
 def C_XMSS : Nat → Nat
-  | 0 => 2 + C_LEAF
+  | 0 => 1 + C_LEAF
   | h + 1 => C_XMSS_NODE + 2 * C_XMSS h
 
 theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKey) :
@@ -1304,23 +1304,17 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
       k <$> Riscv.execute keygenImage (fuel + S_XMSS h) s =
         (xmssTreeRoot layer treeIdx sk h startIdx >>= cont)
   | 0, startIdx, s, fuel, k, cont, _, hst, hpc, hgp, hs10, ha0, ha1, hsp_lo, hsp_hi, hsp_al, hra, hsk, hcont => by
-    have hf_bne : fetch keygenImage s = some (.base (.BNE a0 zero 8#13)) :=
+    have hf_beq : fetch keygenImage s = some (.base (.BEQ a0 zero (rel13 IDX_XMSS IDX_WOTS_LEAF))) :=
       fetch_keygen (i := IDX_XMSS) hpc rfl
-    have hbne : Steps keygenImage s 1 1 (s.setPC (pcAt (IDX_XMSS + 1))) :=
-      (step_bne_not_taken hf_bne (by rw [ha0]; rfl)).of_state_eq (by rw [hpc]; rfl)
-    set st1 := s.setPC (pcAt (IDX_XMSS + 1))
-    have hf_j : fetch keygenImage st1 = some (.base (.JAL zero (rel21 (IDX_XMSS + 1) IDX_WOTS_LEAF))) :=
-      fetch_keygen (i := IDX_XMSS + 1) rfl rfl
-    have hpc_j : pcAt (IDX_XMSS + 1) + signExtend21 (rel21 (IDX_XMSS + 1) IDX_WOTS_LEAF) = PC_WOTS_LEAF := by
+    have hpc_j : PC_XMSS + signExtend13 (rel13 IDX_XMSS IDX_WOTS_LEAF) = PC_WOTS_LEAF := by
       decide
-    have hj : Steps keygenImage st1 1 1 (st1.setPC PC_WOTS_LEAF) :=
-      (step_jal hf_j).of_state_eq (by simp only [st1, setReg_zero, pc_setPC', setPC_setPC, hpc_j])
-    have hpre := Steps.trans hbne hj
-    set st2 := st1.setPC PC_WOTS_LEAF
-    rw [show fuel + S_XMSS 0 = (fuel + S_LEAF) + 2 by unfold S_XMSS; omega, map_execute_steps hpre _ k]
+    have hpre : Steps keygenImage s 1 1 (s.setPC PC_WOTS_LEAF) :=
+      (step_beq_taken hf_beq (by rw [ha0]; rfl)).of_state_eq (by rw [hpc, hpc_j])
+    set st2 := s.setPC PC_WOTS_LEAF
+    rw [show fuel + S_XMSS 0 = (fuel + S_LEAF) + 1 by unfold S_XMSS; omega, map_execute_steps hpre _ k]
     exact exec_wotsLeafGen layer treeIdx startIdx sk (by omega) st2 fuel _ cont rfl hgp hs10 ha1
       (by change 0xF00000 + 32 ≤ (s.getReg sp).toNat; omega) hsp_hi hsp_al hra hsk (fun pk s' hpc' ha0' ha1' hcs' hmem' => by
-        have hch : (fun r : Execution => k ((r.charge C_LEAF WOTS_LEAF_COMPRESSIONS).charge 2 0)) =
+        have hch : (fun r : Execution => k ((r.charge C_LEAF WOTS_LEAF_COMPRESSIONS).charge 1 0)) =
             (fun r : Execution => k (r.charge (C_XMSS 0) (xmssTreeCompressions 0))) := by
           funext r; simp only [charge_charge]; congr 2
         simpa only [hch] using hcont pk s' hpc' ha0' ha1' hcs' hmem')
@@ -1336,13 +1330,13 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
         have hsp_lt : (s.getReg sp).toNat < 2 ^ 64 := (s.getReg sp).isLt
         omega
       exact ⟨hnat, accessValid_8_of_bounds (by rw [hnat]; omega) (by rw [hnat]; omega)⟩
-    have hf_bne : fetch keygenImage s = some (.base (.BNE a0 zero 8#13)) :=
+    have hf_bne : fetch keygenImage s = some (.base (.BEQ a0 zero (rel13 IDX_XMSS IDX_WOTS_LEAF))) :=
       fetch_keygen (i := IDX_XMSS) hpc rfl
     have hne : s.getReg a0 ≠ 0#64 := by
       rw [ha0]; intro h0; have := congrArg BitVec.toNat h0; simp at this; omega
-    have hbne : Steps keygenImage s 1 1 (s.setPC (pcAt (IDX_XMSS + 2))) :=
-      (step_bne_taken hf_bne hne).of_state_eq (by rw [hpc]; rfl)
-    set st1 := s.setPC (pcAt (IDX_XMSS + 2))
+    have hbne : Steps keygenImage s 1 1 (s.setPC (pcAt (IDX_XMSS + 1))) :=
+      (step_beq_not_taken hf_bne hne).of_state_eq (by rw [hpc]; rfl)
+    set st1 := s.setPC (pcAt (IDX_XMSS + 1))
     have hoblE : ∀ o ∈ blkXmssEnter.res.st.obl, o.holds st1 := by
       intro o ho; simp only [blkXmssEnter.res, List.mem_cons, List.not_mem_nil, or_false] at ho
       rcases ho with rfl | rfl | rfl
@@ -1350,8 +1344,8 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
       · exact (hsp_off 40 (by omega) (by omega) (by omega)).2
       · exact (hsp_off 48 (by omega) (by omega) (by omega)).2
     have hblkE := (pathRun_sound cfgNA keygenImage PC_XMSS st1 20
-      (pcAt (IDX_XMSS + 2)) stGp blkXmssEnter.res blkXmssEnter hoblE).1
-    rw [stGp_toState_eq st1 (pcAt (IDX_XMSS + 2)) rfl hgp] at hblkE
+      (pcAt (IDX_XMSS + 1)) stGp blkXmssEnter.res blkXmssEnter hoblE).1
+    rw [stGp_toState_eq st1 (pcAt (IDX_XMSS + 1)) rfl hgp] at hblkE
     set st2 := blkXmssEnter.res.toState st1
     have h2_sp_eq : st2.getReg sp = s.getReg sp + BitVec.ofInt 64 (-48) := rfl
     have h2_sp_nat : (st2.getReg sp).toNat = (s.getReg sp).toNat - 48 :=
@@ -1386,7 +1380,7 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
     exact exec_xmssTree layer treeIdx sk h startIdx st2 _ _ _
       (by omega) (by have := Nat.one_le_two_pow (n := h); rw [hpow2] at hst; omega) rfl rfl hs10 h2_a0 ha1
       (by rw [h2_sp_nat]; omega) (by rw [h2_sp_nat]; omega) (by rw [h2_sp_nat]; omega)
-      (by change (pcAt (IDX_XMSS + 10)).toNat % 2 = 0; decide) h2_sk
+      (by change (pcAt (IDX_XMSS + 9)).toNat % 2 = 0; decide) h2_sk
       (fun leftRoot st3 h3_pc h3_a0 h3_a1 h3_cs h3_mem => by
         have h3_sp_eq : st3.getReg sp = s.getReg sp + BitVec.ofInt 64 (-48) := h3_cs.1
         have h3_sp_nat : (st3.getReg sp).toNat = (s.getReg sp).toNat - 48 := by rw [h3_cs.1]; exact h2_sp_nat
@@ -1412,8 +1406,8 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
           · exact (h3_sp_off 32 (by omega) (by omega)).2
           · exact (h3_sp_off 24 (by omega) (by omega)).2
         have hblkM := (pathRun_sound cfgNA keygenImage PC_XMSS st3 20
-          (pcAt (IDX_XMSS + 10)) stGp blkXmssMid.res blkXmssMid hoblM).1
-        rw [stGp_toState_eq st3 (pcAt (IDX_XMSS + 10)) h3_pc h3_gp] at hblkM
+          (pcAt (IDX_XMSS + 9)) stGp blkXmssMid.res blkXmssMid hoblM).1
+        rw [stGp_toState_eq st3 (pcAt (IDX_XMSS + 9)) h3_pc h3_gp] at hblkM
         set st4 := blkXmssMid.res.toState st3
         have hfuel2 :
             fuel + blkXmssMid.res.steps + S_XMSS h + blkXmssPreHash.res.steps + 1 + blkXmssPostHash.res.steps + 1 =
@@ -1463,7 +1457,7 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
           (by rw [show st4.getReg sp = st3.getReg sp from rfl, h3_sp_nat]; omega)
           (by rw [show st4.getReg sp = st3.getReg sp from rfl, h3_sp_nat]; omega)
           (by rw [show st4.getReg sp = st3.getReg sp from rfl, h3_sp_nat]; omega)
-          (by change (pcAt (IDX_XMSS + 17)).toNat % 2 = 0; decide) h4_sk (fun rightRoot st5 h5_pc h5_a0 h5_a1 h5_cs h5_mem => by
+          (by change (pcAt (IDX_XMSS + 16)).toNat % 2 = 0; decide) h4_sk (fun rightRoot st5 h5_pc h5_a0 h5_a1 h5_cs h5_mem => by
             have h5_sp_eq : st5.getReg sp = st3.getReg sp := h5_cs.1
             have h5_gp : st5.getReg gp = BitVec.ofNat 64 SCRATCH_BASE := h5_cs.2.1
             have h5_s0 : st5.getReg s0 = BitVec.ofNat 64 (h + 1) := h5_cs.2.2.1.trans h3_s0
@@ -1488,12 +1482,12 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
                 intro h0; have := congrArg BitVec.toNat h0; rw [(hsp_off 24 (by omega) (by omega) (by omega)).1] at this; simp only [BitVec.toNat_ofNat] at this; omega
               · change accessValid (st5.getReg sp + 24#64) 8 = true
                 rw [h5_sp_eq]; exact (h3_sp_off 24 (by omega) (by omega)).2
-            have hblkPre := (pathRun_sound cfgNA keygenImage (pcAt (IDX_XMSS + 35)) st5 30
-              (pcAt (IDX_XMSS + 17)) stGp blkXmssPreHash.res blkXmssPreHash hoblH).1
-            rw [stGp_toState_eq st5 (pcAt (IDX_XMSS + 17)) h5_pc h5_gp] at hblkPre
+            have hblkPre := (pathRun_sound cfgNA keygenImage (pcAt (IDX_XMSS + 34)) st5 30
+              (pcAt (IDX_XMSS + 16)) stGp blkXmssPreHash.res blkXmssPreHash hoblH).1
+            rw [stGp_toState_eq st5 (pcAt (IDX_XMSS + 16)) h5_pc h5_gp] at hblkPre
             set st6 := blkXmssPreHash.res.toState st5
             have hf_ec : fetch keygenImage st6 = some (.base .ECALL) :=
-              fetch_keygen (i := IDX_XMSS + 35) rfl rfl
+              fetch_keygen (i := IDX_XMSS + 34) rfl rfl
             have ht0_0 : st6.getReg .x5 = 0 := rfl
             have hv : hashArgumentsValid st6 = true := by
               simp only [hashArgumentsValid, show st6.getReg .x10 = 0x2000#64 from rfl,
@@ -1586,9 +1580,9 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
                 rw [h7_sp_eq]; exact (h3_sp_off 8 (by omega) (by omega)).2
               · change accessValid (st7.getReg sp + 0#64) 8 = true
                 rw [h7_sp_eq]; exact (h3_sp_off 0 (by omega) (by omega)).2
-            have hblkPost := (pathRun_sound cfgNA keygenImage (pcAt (IDX_XMSS + 42)) st7 20
-              (pcAt (IDX_XMSS + 36)) stGp blkXmssPostHash.res blkXmssPostHash hoblP).1
-            rw [stGp_toState_eq st7 (pcAt (IDX_XMSS + 36)) (by rw [show st7 = writeHash st6 nodeAns from rfl, pc_writeHash]; rfl) (by rw [show st7 = writeHash st6 nodeAns from rfl, getReg_writeHash]; exact (blkXmssPreHash_regs st5).2.1)] at hblkPost
+            have hblkPost := (pathRun_sound cfgNA keygenImage (pcAt (IDX_XMSS + 41)) st7 20
+              (pcAt (IDX_XMSS + 35)) stGp blkXmssPostHash.res blkXmssPostHash hoblP).1
+            rw [stGp_toState_eq st7 (pcAt (IDX_XMSS + 35)) (by rw [show st7 = writeHash st6 nodeAns from rfl, pc_writeHash]; rfl) (by rw [show st7 = writeHash st6 nodeAns from rfl, getReg_writeHash]; exact (blkXmssPreHash_regs st5).2.1)] at hblkPost
             set st8 := blkXmssPostHash.res.toState st7
             have h6_frame_out : ∀ a : Word, (a.toNat < 0x2000 ∨ 0x2040 ≤ a.toNat) → st6.getMem a = st5.getMem a := by
               intro a ha
@@ -1645,7 +1639,7 @@ theorem exec_xmssTree {α : Type} (layer : Fin 5) (treeIdx : Nat) (sk : SecretKe
             have h8_a1 : st8.getReg a1 = hi64 (trunc128 nodeAns) := by
               change st7.getMem 0x2188#64 = _; rw [hi64_trunc128]; exact hwh.2.1
             have hf_ret : fetch keygenImage st8 = some (.base (.JALR zero ra 0#12)) :=
-              fetch_keygen (i := IDX_XMSS + 42) rfl rfl
+              fetch_keygen (i := IDX_XMSS + 41) rfl rfl
             have hret : Steps keygenImage st8 1 1 (st8.setPC (s.getReg ra)) :=
               (step_jalr hf_ret).of_state_eq (by simp only [setReg_zero, h8_ra, mask_even_ra _ hra])
             have hpost := Steps.trans hblkPost hret

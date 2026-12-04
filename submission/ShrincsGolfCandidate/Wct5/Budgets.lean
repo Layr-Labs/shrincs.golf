@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Wct5.Scheme
-import ShrincsGolfCandidate.Wct5.Machine.Images
 
 /-!
 # WCT5-H42 Completeness and Compression-Budget Certificates
@@ -17,7 +16,6 @@ open ShrincsGolfCandidate.Wct5
 open ShrincsGolfCandidate.Wct5.Wire
 open ShrincsGolfCandidate.Wct5.Codebook
 open ShrincsGolfCandidate.Wct5.Scheme
-open ShrincsGolfCandidate.Wct5.Machine.Images (submission)
 open scoped BigOperators ENNReal
 
 set_option maxHeartbeats 800000
@@ -45,20 +43,6 @@ private theorem expectedValue_congr {mx my : ProbComp α} (h : ∀ x, Pr[= x | m
   tsum_congr fun x => by rw [h x]
 
 end ExpectedValueHelpers
-
-/-! ### 1. Machine Refinement Contracts -/
-
-/-- The compiled RV64IM images return the same `Option` outputs as `idealProgram` on every oracle. -/
-def OutputRefines : Prop :=
-  ∀ (h : Hash) (p : Program) (input : Input submission.sizes p),
-    (evalWithAnswerFn h (submission.run p input)).output =
-      evalWithAnswerFn h (idealProgram p input)
-
-/-- The compiled RV64IM images spend the exact same compression blocks as `idealProgram`. -/
-def CompRefines : Prop :=
-  ∀ (h : Hash) (p : Program) (input : Input submission.sizes p),
-    (evalWithAnswerFn h (submission.run p input)).compressions =
-      compBlocks h (idealProgram p input)
 
 /-! ### 2. `OnlyQueries`, Block-Counting, `roRun`, and Exponential Moment `V` -/
 
@@ -1373,26 +1357,10 @@ private theorem evalWithAnswerFn_signIdeal_isSome_of_good (h : Hash) (sk : Secre
       le_rfl hposB0 (fun _ => by simp)
     exact isSome_evalWithAnswerFn_bind_option hhtSome (fun _ => rfl)
 
-private theorem evalWithAnswerFn_honest_success_of_sign (href : OutputRefines)
-    (h : Hash) (sk : SecretKey) (msg : Message)
-    (hsign : (evalWithAnswerFn h (signIdeal (sk, msg))).isSome) :
-    (evalWithAnswerFn h (submission.honest sk msg)).success = true := by
-  have hkg : (evalWithAnswerFn h (submission.run .keygen sk)).output =
-      evalWithAnswerFn h (keygenIdeal sk) := href h .keygen sk
-  rcases evalWithAnswerFn_keygenIdeal_exists h sk with ⟨pk, hpk⟩
-  have hsg : (evalWithAnswerFn h (submission.run .sign (sk, msg))).output =
-      evalWithAnswerFn h (signIdeal (sk, msg)) := href h .sign (sk, msg)
-  cases hsig : evalWithAnswerFn h (signIdeal (sk, msg)) with
-  | none => simp [hsig] at hsign
-  | some sig =>
-    simp only [Submission.honest, evalWithAnswerFn_bind, hkg, hpk, hsg, hsig, evalWithAnswerFn_pure]
-    change (evalWithAnswerFn h (submission.run .verify (msg, pk, sig))).output.isSome = true
-    rw [href h .verify (msg, pk, sig)]
-    change (evalWithAnswerFn h (verifyIdeal (msg, pk, sig))).isSome = true
-    rw [Scheme.honest_correct h sk msg pk sig hpk hsig]
-    rfl
-
-private theorem evalWithAnswerFn_everyMessageSucceeds_of_good (href : OutputRefines)
+private theorem evalWithAnswerFn_everyMessageSucceeds_of_good (sub : Submission)
+    (honestOK : ∀ (h : Hash) (sk : SecretKey) (msg : Message),
+      (evalWithAnswerFn h (signIdeal (sk, msg))).isSome →
+        (evalWithAnswerFn h (sub.honest sk msg)).success = true)
     (h : Hash) (sk : SecretKey)
     (hfts : ∀ msg : Message, ∃ c < M_FTS,
       (decodeHMsg (h (wireHMsg c ((h (wirePrfMsg (skPrfOf sk) msg)).extractLsb' 0 128) msg))).isSome)
@@ -1400,14 +1368,14 @@ private theorem evalWithAnswerFn_everyMessageSucceeds_of_good (href : OutputRefi
       (decodeWots idx.1.val (h (wireHWots idx.1.val (idx.2.val / 2 ^ htHeight idx.1.val)
         (idx.2.val % 2 ^ htHeight idx.1.val) c
         (canonHtCurRoot h (skSeedOf sk) idx.1.val idx.2.val)))).isSome) :
-    evalWithAnswerFn h (submission.everyMessageSucceeds sk) = true := by
-  have hhon : ∀ msg : Message, (evalWithAnswerFn h (submission.honest sk msg)).success = true :=
-    fun msg => evalWithAnswerFn_honest_success_of_sign href h sk msg
+    evalWithAnswerFn h (sub.everyMessageSucceeds sk) = true := by
+  have hhon : ∀ msg : Message, (evalWithAnswerFn h (sub.honest sk msg)).success = true :=
+    fun msg => honestOK h sk msg
       (evalWithAnswerFn_signIdeal_isSome_of_good h sk msg (hfts msg) hht)
   have loop : ∀ (messages : List Message),
       evalWithAnswerFn h
         (forIn messages true fun msg ok => do
-          let result ← submission.honest sk msg
+          let result ← sub.honest sk msg
           pure (ForInStep.yield (ok && result.success))) = true := by
     intro messages
     induction messages with
@@ -1486,39 +1454,42 @@ attribute [local irreducible] Q_fts Q_ht
 
 /-- **Completeness**: over a random oracle, all `2^256` messages succeed with probability
 at least `1 - FAILURE = 1 - 2^-128`, for every secret key. -/
-theorem submission_completeness (href : OutputRefines) : submission.Completeness := by
+theorem completeness_of_honest_success (sub : Submission)
+    (honestOK : ∀ (h : Hash) (sk : SecretKey) (msg : Message),
+      (evalWithAnswerFn h (signIdeal (sk, msg))).isSome →
+        (evalWithAnswerFn h (sub.honest sk msg)).success = true) : sub.Completeness := by
   classical
   intro sk
   -- Step 1: reduce `1 - FAILURE ≤ Pr[= true | c]` to `Pr[= false | c] ≤ FAILURE`
-  have hsum : Pr[= true | withRandomOracle (submission.everyMessageSucceeds sk)] +
-      Pr[= false | withRandomOracle (submission.everyMessageSucceeds sk)] = 1 := by
-    have hc := probEvent_compl (withRandomOracle (submission.everyMessageSucceeds sk))
+  have hsum : Pr[= true | withRandomOracle (sub.everyMessageSucceeds sk)] +
+      Pr[= false | withRandomOracle (sub.everyMessageSucceeds sk)] = 1 := by
+    have hc := probEvent_compl (withRandomOracle (sub.everyMessageSucceeds sk))
       (fun b : Bool => b = true)
-    have hfail : Pr[⊥ | withRandomOracle (submission.everyMessageSucceeds sk)] = 0 := by simp
+    have hfail : Pr[⊥ | withRandomOracle (sub.everyMessageSucceeds sk)] = 0 := by simp
     have hne : (fun b : Bool => ¬ (b = true)) = (fun b : Bool => b = false) := by
       funext b; cases b <;> simp
     rw [hfail, tsub_zero, hne, probEvent_eq_eq_probOutput, probEvent_eq_eq_probOutput] at hc
     exact hc
-  suffices hfailBound : Pr[= false | withRandomOracle (submission.everyMessageSucceeds sk)] ≤ FAILURE by
+  suffices hfailBound : Pr[= false | withRandomOracle (sub.everyMessageSucceeds sk)] ≤ FAILURE by
     exact tsub_le_iff_right.mpr (by rw [← hsum]; exact add_le_add le_rfl hfailBound)
   -- Step 2: pass to eager finite table on D = footprint ∪ Q_fts ∪ Q_ht
-  let D : Finset Query := footprint (submission.everyMessageSucceeds sk) ∪ Q_fts ∪ Q_ht
-  have hfoot : footprint (submission.everyMessageSucceeds sk) ⊆ D :=
+  let D : Finset Query := footprint (sub.everyMessageSucceeds sk) ∪ Q_fts ∪ Q_ht
+  have hfoot : footprint (sub.everyMessageSucceeds sk) ⊆ D :=
     Finset.subset_union_left.trans Finset.subset_union_left
   have hQfts : Q_fts ⊆ D := Finset.subset_union_right.trans Finset.subset_union_left
   have hQht : Q_ht ⊆ D := Finset.subset_union_right
-  have heager := hashEager (submission.everyMessageSucceeds sk) D hfoot ∅
-  have hprobEq : Pr[= false | withRandomOracle (submission.everyMessageSucceeds sk)] =
+  have heager := hashEager (sub.everyMessageSucceeds sk) D hfoot ∅
+  have hprobEq : Pr[= false | withRandomOracle (sub.everyMessageSucceeds sk)] =
       ((Fintype.card {g : D → BitVec 256 //
-          evalWithAnswerFn (extend D ∅ g) (submission.everyMessageSucceeds sk) = false} : ENNReal) /
+          evalWithAnswerFn (extend D ∅ g) (sub.everyMessageSucceeds sk) = false} : ENNReal) /
         (Fintype.card (D → BitVec 256) : ENNReal)) := by
     rw [probOutput_def, withRandomOracle, heager, ← probOutput_def,
       ← probEvent_eq_eq_probOutput, probEvent_bind_eq_tsum]
     have hstep : ∀ g : D → BitVec 256,
         Pr[fun b => b = false | (pure (evalWithAnswerFn (extend D ∅ g)
-            (submission.everyMessageSucceeds sk)) : ProbComp Bool)] =
-          if evalWithAnswerFn (extend D ∅ g) (submission.everyMessageSucceeds sk) = false then 1 else 0 := by
-      intro g; by_cases hb : evalWithAnswerFn (extend D ∅ g) (submission.everyMessageSucceeds sk) = false
+            (sub.everyMessageSucceeds sk)) : ProbComp Bool)] =
+          if evalWithAnswerFn (extend D ∅ g) (sub.everyMessageSucceeds sk) = false then 1 else 0 := by
+      intro g; by_cases hb : evalWithAnswerFn (extend D ∅ g) (sub.everyMessageSucceeds sk) = false
       · simp [hb]
       · simp [hb]
     simp_rw [hstep]
@@ -1554,7 +1525,7 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
   have hfiber : ∀ glo : D_lo → BitVec 256,
       (Fintype.card {ghi : D_hi → BitVec 256 //
           evalWithAnswerFn (extend D ∅ (splitD.symm (glo, ghi)))
-            (submission.everyMessageSucceeds sk) = false} : ENNReal) /
+            (sub.everyMessageSucceeds sk) = false} : ENNReal) /
         (Fintype.card (D_hi → BitVec 256) : ENNReal) ≤ FAILURE := by
     intro glo
     let hLo : Hash := fun q => if h : q ∈ D_lo then glo ⟨q, h⟩ else 0
@@ -1629,7 +1600,7 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
     have hsubFail :
         (Finset.univ.filter fun ghi : D_hi → BitVec 256 =>
             evalWithAnswerFn (extend D ∅ (splitD.symm (glo, ghi)))
-              (submission.everyMessageSucceeds sk) = false) ⊆
+              (sub.everyMessageSucceeds sk) = false) ⊆
         ((Finset.univ : Finset Message).biUnion fun msg =>
             Finset.univ.filter fun ghi : D_hi → BitVec 256 => ∀ x ∈ S_fts msg, decodeHMsg (ghi x) = none) ∪
         ((Finset.univ : Finset HtPos).biUnion fun idx =>
@@ -1640,7 +1611,7 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
       simp only [Finset.mem_union, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ,
         true_and, not_or, not_exists, not_forall] at hnot
       rcases hnot with ⟨hgoodFts, hgoodHt⟩
-      have htrue := evalWithAnswerFn_everyMessageSucceeds_of_good href
+      have htrue := evalWithAnswerFn_everyMessageSucceeds_of_good sub honestOK
         (extend D ∅ (splitD.symm (glo, ghi))) sk
         (fun msg => by
           rcases hgoodFts msg with ⟨x, hx, hne⟩
@@ -1678,7 +1649,7 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
     have hcardLe :
         Fintype.card {ghi : D_hi → BitVec 256 //
           evalWithAnswerFn (extend D ∅ (splitD.symm (glo, ghi)))
-            (submission.everyMessageSucceeds sk) = false} ≤
+            (sub.everyMessageSucceeds sk) = false} ≤
         (∑ msg : Message, Fintype.card {ghi : D_hi → BitVec 256 //
           ∀ x ∈ S_fts msg, decodeHMsg (ghi x) = none}) +
         (∑ idx : HtPos, Fintype.card {ghi : D_hi → BitVec 256 //
@@ -1692,7 +1663,7 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
     have hcast :
         (Fintype.card {ghi : D_hi → BitVec 256 //
             evalWithAnswerFn (extend D ∅ (splitD.symm (glo, ghi)))
-              (submission.everyMessageSucceeds sk) = false} : ENNReal) /
+              (sub.everyMessageSucceeds sk) = false} : ENNReal) /
           (Fintype.card (D_hi → BitVec 256) : ENNReal) ≤
         (∑ msg : Message,
           (Fintype.card {ghi : D_hi → BitVec 256 //
@@ -1762,10 +1733,10 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
             ENNReal.mul_div_mul_left _ _ (by norm_num) (by norm_num)]
   -- Step 4: average fiber-wise bound over glo : D_lo → BitVec 256
   let eAll : {g : D → BitVec 256 //
-      evalWithAnswerFn (extend D ∅ g) (submission.everyMessageSucceeds sk) = false} ≃
+      evalWithAnswerFn (extend D ∅ g) (sub.everyMessageSucceeds sk) = false} ≃
       (glo : D_lo → BitVec 256) × {ghi : D_hi → BitVec 256 //
         evalWithAnswerFn (extend D ∅ (splitD.symm (glo, ghi)))
-          (submission.everyMessageSucceeds sk) = false} := {
+          (sub.everyMessageSucceeds sk) = false} := {
     toFun := fun ⟨g, hg⟩ =>
       ⟨(splitD g).1, ⟨(splitD g).2, by simpa [splitD.symm_apply_apply] using hg⟩⟩
     invFun := fun ⟨glo, ⟨ghi, hgh⟩⟩ => ⟨splitD.symm (glo, ghi), hgh⟩
@@ -1779,11 +1750,11 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
   }
   have hcardAll :
       (Fintype.card {g : D → BitVec 256 //
-          evalWithAnswerFn (extend D ∅ g) (submission.everyMessageSucceeds sk) = false} : ENNReal) =
+          evalWithAnswerFn (extend D ∅ g) (sub.everyMessageSucceeds sk) = false} : ENNReal) =
       ∑ glo : D_lo → BitVec 256,
         (Fintype.card {ghi : D_hi → BitVec 256 //
           evalWithAnswerFn (extend D ∅ (splitD.symm (glo, ghi)))
-            (submission.everyMessageSucceeds sk) = false} : ENNReal) := by
+            (sub.everyMessageSucceeds sk) = false} : ENNReal) := by
     rw [Fintype.card_congr eAll, Fintype.card_sigma, Nat.cast_sum]
   have hcardDenom :
       (Fintype.card (D → BitVec 256) : ENNReal) =
@@ -1802,13 +1773,13 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
   have hsumDiv : (∑ glo : D_lo → BitVec 256,
         (Fintype.card {ghi : D_hi → BitVec 256 //
           evalWithAnswerFn (extend D ∅ (splitD.symm (glo, ghi)))
-            (submission.everyMessageSucceeds sk) = false} : ENNReal)) /
+            (sub.everyMessageSucceeds sk) = false} : ENNReal)) /
         ((Fintype.card (D_lo → BitVec 256) : ENNReal) *
           (Fintype.card (D_hi → BitVec 256) : ENNReal)) =
       ∑ glo : D_lo → BitVec 256,
         (Fintype.card {ghi : D_hi → BitVec 256 //
           evalWithAnswerFn (extend D ∅ (splitD.symm (glo, ghi)))
-            (submission.everyMessageSucceeds sk) = false} : ENNReal) /
+            (sub.everyMessageSucceeds sk) = false} : ENNReal) /
         ((Fintype.card (D_lo → BitVec 256) : ENNReal) *
           (Fintype.card (D_hi → BitVec 256) : ENNReal)) := by
     rw [ENNReal.div_eq_inv_mul, Finset.mul_sum]
@@ -1817,13 +1788,13 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
   calc ∑ glo : D_lo → BitVec 256,
         (Fintype.card {ghi : D_hi → BitVec 256 //
           evalWithAnswerFn (extend D ∅ (splitD.symm (glo, ghi)))
-            (submission.everyMessageSucceeds sk) = false} : ENNReal) /
+            (sub.everyMessageSucceeds sk) = false} : ENNReal) /
         ((Fintype.card (D_lo → BitVec 256) : ENNReal) *
           (Fintype.card (D_hi → BitVec 256) : ENNReal))
       = ∑ glo : D_lo → BitVec 256,
         ((Fintype.card {ghi : D_hi → BitVec 256 //
           evalWithAnswerFn (extend D ∅ (splitD.symm (glo, ghi)))
-            (submission.everyMessageSucceeds sk) = false} : ENNReal) /
+            (sub.everyMessageSucceeds sk) = false} : ENNReal) /
           (Fintype.card (D_hi → BitVec 256) : ENNReal)) /
         (Fintype.card (D_lo → BitVec 256) : ENNReal) := by
           apply Finset.sum_congr rfl; intro glo _
@@ -2151,12 +2122,6 @@ private theorem evalWithAnswerFn_honest_keygen_comp_aux (sub : Submission)
       generalize evalWithAnswerFn h (sub.run .verify (msg, pk, sig)) = vrRes
       simp only [evalWithAnswerFn_pure, Function.update_apply, reduceCtorEq, ↓reduceIte, hk]
 
-private theorem evalWithAnswerFn_honest_keygen_comp (hcomp : CompRefines)
-    (h : Hash) (sk : SecretKey) (msg : Message) :
-    (evalWithAnswerFn h (submission.honest sk msg)).compressions .keygen = KEYGEN_BLOCKS :=
-  evalWithAnswerFn_honest_keygen_comp_aux submission h sk msg KEYGEN_BLOCKS
-    ((hcomp h .keygen sk).trans (compBlocks_keygenIdeal h sk))
-
 private theorem evalWithAnswerFn_honest_sign_comp_aux (sub : Submission)
     (h : Hash) (sk : SecretKey) (msg : Message) (n : Nat)
     (hkg : (evalWithAnswerFn h (sub.run .keygen sk)).output.isSome)
@@ -2182,17 +2147,6 @@ private theorem evalWithAnswerFn_honest_sign_comp_aux (sub : Submission)
       generalize evalWithAnswerFn h (sub.run .verify (msg, pk, sig)) = vrRes
       simp only [evalWithAnswerFn_pure, Function.update_apply, reduceCtorEq, ↓reduceIte, hsg]
 
-private theorem evalWithAnswerFn_honest_sign_comp (href : OutputRefines) (hcomp : CompRefines)
-    (h : Hash) (sk : SecretKey) (msg : Message) :
-    (evalWithAnswerFn h (submission.honest sk msg)).compressions .sign =
-      compBlocks h (signIdeal (sk, msg)) := by
-  have hkg : (evalWithAnswerFn h (submission.run .keygen sk)).output.isSome := by
-    rw [href h .keygen sk]
-    change (evalWithAnswerFn h (keygenIdeal sk)).isSome = true
-    rcases evalWithAnswerFn_keygenIdeal_exists h sk with ⟨pk, hpk⟩
-    rw [hpk]; rfl
-  exact evalWithAnswerFn_honest_sign_comp_aux submission h sk msg _ hkg (hcomp h .sign (sk, msg))
-
 private theorem withRandomOracle_map {α β : Type} (f : α → β) (oa : OracleComp HashSpec α) :
     withRandomOracle (f <$> oa) = f <$> withRandomOracle oa := by
   simp only [withRandomOracle, simulateQ_map, StateT.run'_eq, StateT.run_map, Functor.map_map]
@@ -2207,8 +2161,12 @@ private theorem moment_of_bound (lambda budget count : Nat) (hpos : 0 < budget)
 
 /-- **Compression budgets**: `E[2^(16 * N_P / B_P)] ≤ 2^16` for `.keygen` and `.sign`,
 separately for every secret key. -/
-theorem submission_compressionBudgets (href : OutputRefines) (hcomp : CompRefines) :
-    submission.CompressionBudgets := by
+theorem compressionBudgets_of_honest_counts (sub : Submission)
+    (keyBlocks : ∀ (h : Hash) (sk : SecretKey) (msg : Message),
+      (evalWithAnswerFn h (sub.honest sk msg)).compressions .keygen = KEYGEN_BLOCKS)
+    (signBlocks : ∀ (h : Hash) (sk : SecretKey) (msg : Message),
+      (evalWithAnswerFn h (sub.honest sk msg)).compressions .sign = compBlocks h (signIdeal (sk, msg))) :
+    sub.CompressionBudgets := by
   intro sk program budget hbudget
   rw [expectedValue_bind]
   apply expectedValue_le_of_le
@@ -2225,8 +2183,8 @@ theorem submission_compressionBudgets (href : OutputRefines) (hcomp : CompRefine
     dsimp only at heq; subst heq
     obtain ⟨h, _, hh⟩ :=
       (exists_agreesWithFn_evalWithAnswerFn_eq_iff_mem_support
-        (submission.honest sk msg) ∅ value).mpr ⟨cache, hc⟩
-    rw [← hh, evalWithAnswerFn_honest_keygen_comp hcomp h sk msg]
+        (sub.honest sk msg) ∅ value).mpr ⟨cache, hc⟩
+    rw [← hh, keyBlocks h sk msg]
     exact moment_of_bound COMPRESSION_TAIL_PARAMETER BUDGET_KEYGEN KEYGEN_BLOCKS
       (by unfold BUDGET_KEYGEN; norm_num) keygen_blocks_le
   | sign =>
@@ -2239,18 +2197,18 @@ theorem submission_compressionBudgets (href : OutputRefines) (hcomp : CompRefine
       unfold zSign
       rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, div_mul_eq_mul_div]
     simp_rw [hpowEq]
-    have hmap1 : expectedValue (withRandomOracle (submission.honest sk msg))
+    have hmap1 : expectedValue (withRandomOracle (sub.honest sk msg))
           (fun r => zSign ^ (r.compressions .sign)) =
-        expectedValue (withRandomOracle ((fun r => r.compressions .sign) <$> submission.honest sk msg))
+        expectedValue (withRandomOracle ((fun r => r.compressions .sign) <$> sub.honest sk msg))
           (fun n => zSign ^ n) := by
       rw [withRandomOracle_map, expectedValue_map]
     rw [hmap1]
     rw [expectedValue_withRandomOracle_congr
-      ((fun r => r.compressions .sign) <$> submission.honest sk msg)
+      ((fun r => r.compressions .sign) <$> sub.honest sk msg)
       (Prod.snd <$> countBlocks (signIdeal (sk, msg)))
       (fun h => by
         rw [evalWithAnswerFn_map, evalWithAnswerFn_map, evalWithAnswerFn_countBlocks]
-        exact evalWithAnswerFn_honest_sign_comp href hcomp h sk msg)]
+        exact signBlocks h sk msg)]
     have hmap2 : expectedValue (withRandomOracle (Prod.snd <$> countBlocks (signIdeal (sk, msg))))
           (fun n => zSign ^ n) = V zSign (signIdeal (sk, msg)) ∅ := by
       rw [withRandomOracle_map, expectedValue_map, withRandomOracle, StateT.run'_eq,
@@ -2258,5 +2216,18 @@ theorem submission_compressionBudgets (href : OutputRefines) (hcomp : CompRefine
       rfl
     rw [hmap2]
     exact V_signIdeal sk msg
+
+/-- Transfer the two cost laws to any serialization whose keygen succeeds and whose
+keygen and signing program runs have the underlying construction's compression counts. -/
+theorem compressionBudgets_of_run_counts (sub : Submission)
+    (keyOK : ∀ (h : Hash) (sk : SecretKey), (evalWithAnswerFn h (sub.run .keygen sk)).output.isSome)
+    (keyBlocks : ∀ (h : Hash) (sk : SecretKey),
+      (evalWithAnswerFn h (sub.run .keygen sk)).compressions = KEYGEN_BLOCKS)
+    (signBlocks : ∀ (h : Hash) (sk : SecretKey) (msg : Message),
+      (evalWithAnswerFn h (sub.run .sign (sk, msg))).compressions = compBlocks h (signIdeal (sk, msg))) :
+    sub.CompressionBudgets :=
+  compressionBudgets_of_honest_counts sub
+    (fun h sk msg => evalWithAnswerFn_honest_keygen_comp_aux sub h sk msg _ (keyBlocks h sk))
+    (fun h sk msg => evalWithAnswerFn_honest_sign_comp_aux sub h sk msg _ (keyOK h sk) (signBlocks h sk msg))
 
 end ShrincsGolfCandidate.Wct5.Budgets

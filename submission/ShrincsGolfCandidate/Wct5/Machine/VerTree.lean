@@ -7,7 +7,7 @@ Proves:
 1. `verTree_spec`: starting at `VR_PC_ver_tree = 0x12d8#64` in `verifyImage`,
    `ver_tree` lockstep-simulates `Scheme.verifyTreeM` for WCT trees (`isWct = true`, `L_c = 4`,
    `w_c - 1 = 42`) and HT layers `2 ≤ layer` (`L = 20`, `w - 1 = 71`).
-2. `verTreeL_spec`: starting at `VR_PC_ver_tree_l = 0x19e8#64` in `verifyImage`,
+2. `verTreeL_spec`: starting at `VR_PC_ver_tree_l = 0x19ec#64` in `verifyImage`,
    `ver_tree_l` dispatches on `layer` (`≥ 2` tail-branches to `ver_tree`; `< 2` uses a
    replicated prologue with `L = 21`, `w - 1 = 55` and jumps to `vt_chain_loop`), lockstep-
    simulating `Scheme.verifyTreeM false layer ...` for all `layer < 16`.
@@ -36,7 +36,7 @@ set_option maxRecDepth 2000
 def verTreeCode : List (BitVec 32) := [
   0xfd010113#32, 0x00113023#32, 0x01613423#32, 0x01713823#32, 0x01813c23#32, 0x03913023#32,
   0x03a13423#32, 0x00000b13#32, 0x00000b93#32, 0x01400c13#32, 0x04700c93#32, 0x00040663#32,
-  0x00400c13#32, 0x02a00c93#32, 0x000a8513#32, 0x488000ef#32, 0x001a8a93#32, 0x00000513#32,
+  0x00400c13#32, 0x02a00c93#32, 0x000a8513#32, 0x48c000ef#32, 0x001a8a93#32, 0x00000513#32,
   0x00040463#32, 0x00300513#32, 0x00851513#32, 0x00c49293#32, 0x00556533#32, 0x010a1293#32,
   0x00556533#32, 0x01cb1293#32, 0x00556533#32, 0x00090593#32, 0x000012b7#32, 0x30028293#32,
   0x016282b3#32, 0x0002c683#32, 0x40dc8633#32, 0x1cc000ef#32, 0x000022b7#32, 0xa0028293#32,
@@ -48,7 +48,7 @@ def verTreeCode : List (BitVec 32) := [
   0xfe0e96e3#32, 0x18000593#32, 0x00040463#32, 0x08000593#32, 0x00b30eb3#32, 0x000e3023#32,
   0x008e0e13#32, 0xffde4ce3#32, 0x00000293#32, 0x00030513#32, 0x00001637#32, 0x20060613#32,
   0x00000073#32, 0x000013b7#32, 0x20038393#32, 0x0003bb83#32, 0x0083bc03#32, 0x0103bc83#32,
-  0x001cfc93#32, 0x000a0d13#32, 0x00000b13#32, 0x000a8513#32, 0x364000ef#32, 0x001a8a93#32,
+  0x001cfc93#32, 0x000a0d13#32, 0x00000b13#32, 0x000a8513#32, 0x368000ef#32, 0x001a8a93#32,
   0x00001337#32, 0x001d7e13#32, 0x001d5d13#32, 0x001b0b13#32, 0x020e1063#32, 0x01733823#32,
   0x01833c23#32, 0x02e33023#32, 0x02f33423#32, 0x02ac9e93#32, 0x02b81f13#32, 0x01c0006f#32,
   0x00e33823#32, 0x00f33c23#32, 0x03733023#32, 0x03833423#32, 0x02a81e93#32, 0x02bc9f13#32,
@@ -66,17 +66,17 @@ private theorem verTreeCode_len : verTreeCode.length = 148 := rfl
 set_option maxRecDepth 8000 in
 private theorem verTreeCode_take_eq :
     (verifyImage.code.drop ((VR_PC_ver_tree.toNat - 0x1000) / 4)).take verTreeCode.length = verTreeCode := by
-  change (verifyCode.drop 159).take 148 = verTreeCode
+  change (verifyCode.drop 182).take 148 = verTreeCode
   rfl
 
 theorem codeAt_verTree_verify : CodeAt verifyImage VR_PC_ver_tree verTreeCode :=
   CodeAt.of_take (by decide) (by decide) (by rw [verTreeCode_len]; decide) verTreeCode_take_eq
 
-/-- The 14 RV64IM instructions of `ver_tree_l` in `verifyImage` (`0x19e8..0x1a1c`). -/
+/-- The 14 RV64IM instructions of `ver_tree_l` in `verifyImage` (`0x19ec..0x1a20`). -/
 def verTreeLCode : List (BitVec 32) := [
-  0x00200293#32, 0x8e54f6e3#32, 0xfd010113#32, 0x00113023#32, 0x01613423#32, 0x01713823#32,
+  0x00200293#32, 0x8e54f4e3#32, 0xfd010113#32, 0x00113023#32, 0x01613423#32, 0x01713823#32,
   0x01813c23#32, 0x03913023#32, 0x03a13423#32, 0x00000b13#32, 0x00000b93#32, 0x01500c13#32,
-  0x03700c93#32, 0x8f5ff06f#32
+  0x03700c93#32, 0x8f1ff06f#32
 ]
 
 private theorem verTreeLCode_len : verTreeLCode.length = 14 := rfl
@@ -84,7 +84,7 @@ private theorem verTreeLCode_len : verTreeLCode.length = 14 := rfl
 set_option maxRecDepth 8000 in
 private theorem verTreeLCode_take_eq :
     (verifyImage.code.drop ((VR_PC_ver_tree_l.toNat - 0x1000) / 4)).take verTreeLCode.length = verTreeLCode := by
-  change (verifyCode.drop 611).take 14 = verTreeLCode
+  change (verifyCode.drop 635).take 14 = verTreeLCode
   rfl
 
 theorem codeAt_verTreeL_verify : CodeAt verifyImage VR_PC_ver_tree_l verTreeLCode :=
@@ -551,15 +551,15 @@ private theorem vtMemNilEpilogue    : vtSymEpilogue.res.st.mem = [] := rfl
 private theorem vtlMemNilTest       : vtlSymTest.res.st.mem = [] := rfl
 
 private theorem decode_jal_ch_rsn :
-    decodeInstruction 0x488000ef#32 = some (.base (.JAL .x1 0x488#21)) := rfl
+    decodeInstruction 0x48c000ef#32 = some (.base (.JAL .x1 0x48c#21)) := rfl
 private theorem decode_jal_ch_rc :
     decodeInstruction 0x1cc000ef#32 = some (.base (.JAL .x1 0x1cc#21)) := rfl
 private theorem decode_jal_auth_rsn :
-    decodeInstruction 0x364000ef#32 = some (.base (.JAL .x1 0x364#21)) := rfl
+    decodeInstruction 0x368000ef#32 = some (.base (.JAL .x1 0x368#21)) := rfl
 private theorem decode_lbu_x13_x5_0 :
     decodeInstruction 0x0002c683#32 = some (.base (.LBU .x13 .x5 0#12)) := rfl
 private theorem decode_jal_vtl :
-    decodeInstruction 0x8f5ff06f#32 = some (.base (.JAL .x0 0x1ff8f4#21)) := rfl
+    decodeInstruction 0x8f1ff06f#32 = some (.base (.JAL .x0 0x1ff8f0#21)) := rfl
 
 private theorem Steps.of_jal_zero_at {image : Image} {pc target : Word} {w : BitVec 32} {off : BitVec 21}
     (hcode : CodeAt image pc [w])
@@ -767,7 +767,7 @@ private theorem vtlPrologue_spec (layer : Nat) (hl : layer < 16) (s : MachineSta
     simpa [vtlBlkTest] using CodeAt.sub codeAt_verTreeL_verify 0 2 (by rw [verTreeLCode_len]; decide)
   have hsubP21 : CodeAt verifyImage (VR_PC_ver_tree_l + BitVec.ofNat 64 (4 * 2)) vtlBlkPrologue21 :=
     CodeAt.sub codeAt_verTreeL_verify 2 11 (by rw [verTreeLCode_len]; decide)
-  have hsubJmp : CodeAt verifyImage (VR_PC_ver_tree_l + BitVec.ofNat 64 (4 * 13)) [0x8f5ff06f#32] :=
+  have hsubJmp : CodeAt verifyImage (VR_PC_ver_tree_l + BitVec.ofNat 64 (4 * 13)) [0x8f1ff06f#32] :=
     CodeAt.sub codeAt_verTreeL_verify 13 1 (by rw [verTreeLCode_len])
   have hstTest : Steps verifyImage s 2 2 _ := symRun_reloc vtlSymTest vtlIndepTest hsubTest s hpc trivial
   set s1 := vtlSymTest.res.st.toState s (vtlSymTest.res.pc.eval s + (VR_PC_ver_tree_l - 0x1000#64))
@@ -1047,7 +1047,7 @@ private theorem vtChain_iter (isWct : Bool) (layer tree leaf sigNodeIdx ci hiMas
     CodeAt.sub codeAt_verTree_verify 32 1 (by rw [verTreeCode_len]; decide)
   have hsubCh4 : CodeAt verifyImage (VR_PC_ver_tree + BitVec.ofNat 64 (4 * 34)) vtBlkCh4 :=
     CodeAt.sub codeAt_verTree_verify 34 10 (by rw [verTreeCode_len]; decide)
-  have hjal_rsn : verTreeCode[15]? = some 0x488000ef#32 := rfl
+  have hjal_rsn : verTreeCode[15]? = some 0x48c000ef#32 := rfl
   have hlbu_dig : verTreeCode[31]? = some 0x0002c683#32 := rfl
   have hjal_rc  : verTreeCode[33]? = some 0x1cc000ef#32 := rfl
   -- Step 1: [14] mv a0, s5; [15] jal ra, read_sig_node; read_sig_node
@@ -1059,12 +1059,12 @@ private theorem vtChain_iter (isWct : Bool) (layer tree leaf sigNodeIdx ci hiMas
     exact bv_reloc_pc VR_PC_ver_tree (BitVec.ofNat 64 (4 * 14)) 4#64
   have hregs1 : RegsPreserved [.x10] s s1 := SymState.regsPreserved vtPresCh0 s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil vtMemNilCh0 s _
-  have hfJalRsn : fetch verifyImage s1 = some (.base (.JAL .x1 0x488#21)) := by
+  have hfJalRsn : fetch verifyImage s1 = some (.base (.JAL .x1 0x48c#21)) := by
     rw [CodeAt.fetch_at codeAt_verTree_verify 15 _ hjal_rsn s1 hpc1, decode_jal_ch_rsn]
   have hstJalRsn := Steps.of_jal_ra hfJalRsn
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x488#21)
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x48c#21)
   have hpc2 : s2.pc = VR_PC_read_sig_node := by
-    change s1.pc + signExtend21 0x488#21 = _; rw [hpc1]; decide
+    change s1.pc + signExtend21 0x48c#21 = _; rw [hpc1]; decide
   have hs2_a0 : s2.getReg .x10 = BitVec.ofNat 64 (sigNodeIdx + ci) := by
     dsimp only [s2]
     rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne s1 .x1 .x10 _ (by decide)]
@@ -2210,7 +2210,7 @@ private theorem vtAuth_iter (isWct : Bool) (layer tree height authBase lvl nidx 
     CodeAt.sub codeAt_verTree_verify 111 18 (by rw [verTreeCode_len]; decide)
   have hsubPost : CodeAt verifyImage (VR_PC_ver_tree + BitVec.ofNat 64 (4 * 130)) vtBlkAuthPost :=
     CodeAt.sub codeAt_verTree_verify 130 7 (by rw [verTreeCode_len]; decide)
-  have hjal_rsn : verTreeCode[88]? = some 0x364000ef#32 := rfl
+  have hjal_rsn : verTreeCode[88]? = some 0x368000ef#32 := rfl
   have hecall_code : verTreeCode[129]? = some 0x00000073#32 := rfl
   -- 1. [87] mv a0, s5; [88] jal ra, read_sig_node; read_sig_node
   have hstA0 : Steps verifyImage s 1 1 _ := symRun_reloc vtSymAuth0 vtIndepAuth0 hsubA0 s hpc trivial
@@ -2221,12 +2221,12 @@ private theorem vtAuth_iter (isWct : Bool) (layer tree height authBase lvl nidx 
     exact bv_reloc_pc VR_PC_ver_tree (BitVec.ofNat 64 (4 * 87)) 4#64
   have hregs1 : RegsPreserved [.x10] s s1 := SymState.regsPreserved vtPresAuth0 s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil vtMemNilAuth0 s _
-  have hfJal : fetch verifyImage s1 = some (.base (.JAL .x1 0x364#21)) := by
+  have hfJal : fetch verifyImage s1 = some (.base (.JAL .x1 0x368#21)) := by
     rw [CodeAt.fetch_at codeAt_verTree_verify 88 _ hjal_rsn s1 hpc1, decode_jal_auth_rsn]
   have hstJal := Steps.of_jal_ra hfJal
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x364#21)
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x368#21)
   have hpc2 : s2.pc = VR_PC_read_sig_node := by
-    change s1.pc + signExtend21 0x364#21 = _; rw [hpc1]; decide
+    change s1.pc + signExtend21 0x368#21 = _; rw [hpc1]; decide
   have hs2_a0 : s2.getReg .x10 = BitVec.ofNat 64 (authBase + lvl) := by
     dsimp only [s2]
     rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne s1 .x1 .x10 _ (by decide)]

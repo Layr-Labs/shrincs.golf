@@ -351,6 +351,72 @@ theorem wct_occupancy_rat_le (n : Nat) (hn : n ≤ LIFETIME) :
     _ ≤ ((WCT_M : ℚ) ^ 5 / 2 ^ 90) * ((wctDen 10 : ℚ) * (wctDen 9 : ℚ) ^ 4)⁻¹ * ((6 ^ 5 * 2 ^ 144 * (WCT_M : ℚ) ^ 10) / 8 ^ 15) := hmul
     _ = 1 / 2 ^ 129 := by unfold wctDen WCT_M; norm_num
 
+def scaledSixteenthSum : Nat → List Nat → Nat
+  | _, [] => 0
+  | j, c :: cs => c * 16 ^ (15 - j) + scaledSixteenthSum (j + 1) cs
+
+private theorem evalPowIdx_sixteenth_eq :
+    ∀ (cs : List Nat) (j : Nat), j + cs.length ≤ 16 →
+      evalPowIdx (1 / 16) j cs = (scaledSixteenthSum j cs : ℚ) / 16 ^ 15 := by
+  intro cs
+  induction cs with
+  | nil => intro j _; simp [evalPowIdx, scaledSixteenthSum]
+  | cons c cs ih =>
+    intro j hj
+    simp only [List.length_cons] at hj
+    simp only [evalPowIdx, scaledSixteenthSum, Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+    rw [ih (j + 1) (by omega), add_div]
+    congr 1
+    have hpow : (16 : ℚ) ^ (15 - j) * (16 : ℚ) ^ j = 16 ^ 15 := by
+      rw [← pow_add, show 15 - j + j = 15 by omega]
+    rw [one_div, inv_pow, div_eq_mul_inv, ← hpow, mul_inv]
+    have h16 : (16 : ℚ) ^ (15 - j) ≠ 0 := by positivity
+    field_simp
+
+theorem occupancy_scaled (n rateLimit coeff : Nat)
+    (hn : (n : ℚ) * (1 / 2^43) ≤ 1 / rateLimit)
+    (numeric : ((WCT_M : ℚ)^5/2^90) * ((wctDen 10 : ℚ) * (wctDen 9 : ℚ)^4)⁻¹ *
+      evalPowIdx (1 / rateLimit) 0 wctPoly5 ≤ (coeff:ℚ)/2^142) :
+    ((WCT_M : ℚ)^5/2^90) * average (1/2^43) n wctTreeProd5 ≤ (coeff:ℚ)/2^142 := by
+  have h5 : ∀ r, wctTreeProd5 r = evalFallingIdx r 0 wctPoly5 / ((wctDen 10 : ℚ) * (wctDen 9 : ℚ) ^ 4) := by
+    intro r
+    unfold wctTreeProd5 wctTreeBound
+    rw [div_pow, div_mul_div_comm, wctPoly5_spec]
+  rw [average_congr _ n h5]
+  have hdiv : average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5 / ((wctDen 10 : ℚ) * (wctDen 9 : ℚ) ^ 4)) =
+      ((wctDen 10 : ℚ) * (wctDen 9 : ℚ) ^ 4)⁻¹ * average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5) := by
+    rw [← average_mul]
+    exact average_congr _ n (fun r => by ring)
+  rw [hdiv]
+  have h1 : average (1 / 2 ^ 43) n (fun r => evalFallingIdx r 0 wctPoly5) ≤
+      evalPowIdx ((n : ℚ) * (1 / 2 ^ 43)) 0 wctPoly5 :=
+    average_evalFallingIdx_le (by norm_num) n wctPoly5 0
+  have h2 := evalPowIdx_mono (by positivity : (0:ℚ) ≤ (n : ℚ) * (1 / 2^43)) hn wctPoly5 0
+  rw [← mul_assoc]
+  exact (mul_le_mul_of_nonneg_left (h1.trans h2) (by unfold wctDen WCT_M; positivity)).trans numeric
+
+theorem occupancy_small (n : Nat) (hn : n ≤ 2^39) :
+    ((WCT_M : ℚ)^5/2^90) * average (1/2^43) n wctTreeProd5 ≤ (4096:ℚ)/2^142 := by
+  apply occupancy_scaled n 16 4096
+  · have hc : (n:ℚ) ≤ 2^39 := by exact_mod_cast hn
+    linarith
+  · norm_cast
+    rw [evalPowIdx_sixteenth_eq wctPoly5 0 (by rw [wctPoly5_len] <;> decide)]
+    have val : scaledSixteenthSum 0 wctPoly5 = 47082562647130336024256622295997047122029061056425222389371189546532052940160058737717625749504 := by decide
+    rw [val]
+    norm_num [wctDen,WCT_M]
+
+theorem occupancy_large (n : Nat) (hn : n ≤ LIFETIME) :
+    ((WCT_M : ℚ)^5/2^90) * average (1/2^43) n wctTreeProd5 ≤ (8190:ℚ)/2^142 := by
+  apply occupancy_scaled n 8 8190
+  · have hc : (n:ℚ) ≤ 2^40 := by exact_mod_cast hn
+    linarith
+  · norm_cast
+    rw [evalPowIdx_eighth_eq wctPoly5 0 (by rw [wctPoly5_len] <;> decide)]
+    have val : scaledEighthSum 0 wctPoly5 = 11661437187469490414312615995574365921284391386720874364250646442136701049040999426050490368 := by decide
+    rw [val]
+    norm_num [wctDen,WCT_M]
+
 /-! ### 3. Mixed-Height Coverage Events and Sampling Distributions -/
 
 instance : SampleableType (Fin WCT_M) := inferInstanceAs (SampleableType (Fin 24144))
@@ -1840,6 +1906,69 @@ theorem expected_coverageDensity_le (n : Nat) (hn : n ≤ LIFETIME) :
         rw [show (1 / 2 ^ 129 : ℚ) = ((1 : Nat) : ℚ) / ((2 ^ 129 : Nat) : ℚ) by push_cast; norm_num,
             ratToENNReal_div_nat _ _ (by positivity)]
         rw [Nat.cast_one, Nat.cast_pow, Nat.cast_ofNat]
+
+theorem expected_coverage_scaled (n coeff : Nat)
+    (hr : ((WCT_M : ℚ)^5/2^90) * average (1/2^43) n wctTreeProd5 ≤ (coeff:ℚ)/2^142) :
+    expectedValue (sampleTape n) coverageDensity ≤ (coeff:ENNReal)/2^142 := by
+  rw [show coverageDensity = fun h => ((WCT_M : ENNReal) ^ 5 / 2 ^ 90) * Pr[wctDigestCovered h | sampleGoodDigest] from
+        funext coverageDensity_eq_div_gate,
+      expectedValue_const_mul]
+  have hgd :
+      expectedValue (sampleTape n) (fun history => Pr[wctDigestCovered history | sampleGoodDigest]) ≤
+      ratToENNReal (average (1 / 2 ^ 43) n wctTreeProd5) := by
+    have hrewrite :
+        expectedValue (sampleTape n) (fun history => Pr[wctDigestCovered history | sampleGoodDigest]) =
+        expectedValue ($ᵗ BitVec 43 : ProbComp (BitVec 43)) (fun pos =>
+          expectedValue (sampleTape n) (fun history =>
+            Pr[fun t : WctCoords =>
+              ∀ j : Fin 5, wctCoordCovered ((history.filter (fun h => h.1 = pos)).map (fun h => h.2 j)) (t j)
+              | sampleCoords5])) := by
+      have h1 : ∀ history, Pr[wctDigestCovered history | sampleGoodDigest] =
+          expectedValue ($ᵗ BitVec 43 : ProbComp (BitVec 43)) (fun pos =>
+            Pr[fun t : WctCoords =>
+              ∀ j : Fin 5, wctCoordCovered ((history.filter (fun h => h.1 = pos)).map (fun h => h.2 j)) (t j)
+              | sampleCoords5]) := by
+        intro history
+        unfold sampleGoodDigest wctDigestCovered
+        rw [probEvent_bind_eq_expectedValue]
+        apply expectedValue_congr_fun; intro pos
+        simp only [probEvent_bind_eq_expectedValue, probEvent_pure]
+        rw [probEvent_eq_expectedValue_indicator]
+        apply expectedValue_congr_fun; intro t
+        by_cases h : ∀ j : Fin 5, wctCoordCovered ((history.filter (fun h => h.1 = pos)).map (fun h => h.2 j)) (t j) <;>
+          simp [Set.indicator, h]
+      simp_rw [h1]
+      exact expectedValue_comm' _ _ _
+    rw [hrewrite]
+    calc
+      expectedValue ($ᵗ BitVec 43 : ProbComp (BitVec 43)) (fun pos =>
+          expectedValue (sampleTape n) (fun history =>
+            Pr[fun t : WctCoords =>
+              ∀ j : Fin 5, wctCoordCovered ((history.filter (fun h => h.1 = pos)).map (fun h => h.2 j)) (t j)
+              | sampleCoords5]))
+        ≤ expectedValue ($ᵗ BitVec 43 : ProbComp (BitVec 43)) (fun _ =>
+            ratToENNReal (average (1 / 2 ^ 43) n wctTreeProd5)) := by
+          apply expectedValue_mono; intro pos
+          have h0 := expected_tape_with_prefix pos n 0
+          simp only [sampleCoords5List, expectedValue_pure, List.nil_append, List.map_map, Nat.zero_add] at h0
+          exact h0
+      _ = ratToENNReal (average (1 / 2 ^ 43) n wctTreeProd5) :=
+          expectedValue_const' _ _
+  calc
+    ((WCT_M : ENNReal) ^ 5 / 2 ^ 90) * expectedValue (sampleTape n) (fun history => Pr[wctDigestCovered history | sampleGoodDigest])
+      ≤ ((WCT_M : ENNReal) ^ 5 / 2 ^ 90) * ratToENNReal (average (1 / 2 ^ 43) n wctTreeProd5) :=
+        mul_le_mul' le_rfl hgd
+    _ = ratToENNReal (((WCT_M : ℚ) ^ 5 / 2 ^ 90) * average (1 / 2 ^ 43) n wctTreeProd5) := by
+        rw [ratToENNReal_mul (by unfold WCT_M; positivity)]
+        congr 1
+        rw [show ((WCT_M : ℚ) ^ 5 / 2 ^ 90) = ((WCT_M ^ 5 : Nat) : ℚ) / ((2 ^ 90 : Nat) : ℚ) by push_cast; rfl,
+            ratToENNReal_div_nat _ _ (by positivity)]
+        push_cast; norm_num
+    _ ≤ ratToENNReal ((coeff:ℚ) / 2^142) := ratToENNReal_mono hr
+    _ = (coeff:ENNReal) / 2^142 := by
+        rw [show (coeff:ℚ) / 2^142 = (coeff:ℚ) / ((2^142 : Nat):ℚ) by push_cast; rfl,
+          ratToENNReal_div_nat _ _ (by positivity)]
+        norm_num
 
 end ShrincsGolfCandidate.Wct5.Security.WctOccupancy
 

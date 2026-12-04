@@ -64,10 +64,10 @@ theorem pack_spec {image : Image} {base : Word} (hcode : CodeAt image base packC
 
 set_option maxRecDepth 8000 in
 theorem pack_halt {image : Image} (s : MachineState)
-    (hpc : s.pc = 0x12e4#64)
-    (hfj : fetch image s = some (.base (.JAL .x0 0x61c#21)))
-    (hcode : CodeAt image 0x1900#64 packCode)
-    (hhalt : CodeAt image 0x19dc#64 [0x00000073#32]) :
+    (hpc : s.pc = 0x1340#64)
+    (hfj : fetch image s = some (.base (.JAL .x0 0x620#21)))
+    (hcode : CodeAt image 0x1960#64 packCode)
+    (hhalt : CodeAt image 0x1a3c#64 [0x00000073#32]) :
     ∃ t : MachineState, Steps image s 56 71 t ∧ fetch image t = some (.base .ECALL) ∧
       t.getReg .x5 = s.getReg .x5 ∧ t.getReg .x10 = s.getReg .x10 ∧
       ∀ a, t.getMem a =
@@ -75,12 +75,12 @@ theorem pack_halt {image : Image} (s : MachineState)
          else if a = 0xdb0#64 then word1 (s.getMem 0xda8#64) (s.getMem 0xdb0#64)
          else if a = 0xda8#64 then word0 (s.getMem 0xda8#64) (s.getMem 0xdb0#64) (s.getMem 0xdb8#64)
          else s.getMem a) := by
-  set sj := s.setPC (s.pc + signExtend21 0x61c#21)
+  set sj := s.setPC (s.pc + signExtend21 0x620#21)
   have hstJ : Steps image s 1 1 sj := by
     apply Steps.step hfj _ (Steps.refl _)
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, sj]
-  have hpcJ : sj.pc = 0x1900#64 := by
-    change s.pc + signExtend21 0x61c#21 = _; rw [hpc]; decide
+  have hpcJ : sj.pc = 0x1960#64 := by
+    change s.pc + signExtend21 0x620#21 = _; rw [hpc]; decide
   obtain ⟨t, hpack, htpc, ht5, ht10, htmem⟩ := pack_spec hcode sj hpcJ
   refine ⟨t, Steps.of_eq (hstJ.trans hpack) rfl rfl, ?_, ?_, ?_, ?_⟩
   · exact (CodeAt.fetch hhalt t htpc).trans decode_ecall

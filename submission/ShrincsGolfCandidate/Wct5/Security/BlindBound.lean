@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Wct5.Security.H43Arithmetic
 import ShrincsGolfCandidate.Wct5.Security.BlindGame
 
 /-!
@@ -2257,6 +2258,55 @@ theorem blind_bound {mFts mWots : Nat} (adv : Adversary wct5Sizes) (Q : Nat) :
         ring
     _ = (Q : ENNReal) / 2 ^ SECURITY_BITS := by
         rw [four_mul_inv_pow129_eq_inv_securityBits, div_eq_mul_inv]
+
+theorem blind_bound_scaled {mFts mWots : Nat} (adv : Adversary wct5Sizes) (Q coeff : Nat)
+    (cov : expectedValue (WctOccupancy.sampleTape (min Q LIFETIME)) coverageDensity ≤ (coeff:ENNReal)/2^142) :
+    Pr[= true | WctOccupancy.sampleTape (min Q LIFETIME) >>= fun tape =>
+      runBlindGame mFts mWots Q adv tape >>= fun st =>
+      sampleFullSecrets mFts mWots (allDomain Q adv) >>= fun ωRest =>
+        pure (blindBad st (extendSecrets st ωRest))] ≤
+    (Q : ENNReal) * (((24576+coeff : Nat):ENNReal) / 2^142) := by
+  have hD : FullDomain (allDomain Q adv) := fullDomain_allDomain Q adv
+  rw [probOutput_bind_eq_expectedValue]
+  have hinner : ∀ tape ∈ support (WctOccupancy.sampleTape (min Q LIFETIME)),
+      Pr[= true | runBlindGame mFts mWots Q adv tape >>= fun st =>
+        sampleFullSecrets mFts mWots (allDomain Q adv) >>= fun ωRest =>
+          pure (blindBad st (extendSecrets st ωRest))] ≤
+      (Q : ENNReal) * stepCost tape := by
+    intro tape htape
+    have htlen : tape.length = min Q LIFETIME := mem_support_sampleTape_length htape
+    obtain ⟨hsup, hexp⟩ := runBlindGame_step (mFts := mFts) (mWots := mWots) Q adv htlen
+    rw [probOutput_bind_eq_expectedValue]
+    exact (expectedValue_mono_of_support fun st hst =>
+      terminal_blindBad_le hD (hsup st hst)).trans hexp
+  calc
+    expectedValue (WctOccupancy.sampleTape (min Q LIFETIME)) _
+      ≤ expectedValue (WctOccupancy.sampleTape (min Q LIFETIME))
+          (fun tape => (Q : ENNReal) * stepCost tape) :=
+        expectedValue_mono_of_support hinner
+    _ = (Q : ENNReal) * expectedValue (WctOccupancy.sampleTape (min Q LIFETIME)) stepCost :=
+        expectedValue_const_mul _ _ _
+    _ = (Q : ENNReal) *
+          (expectedValue (WctOccupancy.sampleTape (min Q LIFETIME))
+              (fun _ => (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹) +
+           expectedValue (WctOccupancy.sampleTape (min Q LIFETIME)) coverageDensity) := by
+        unfold stepCost
+        rw [expectedValue_add]
+    _ ≤ (Q : ENNReal) *
+          ((3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ + (coeff:ENNReal) / 2^142) := by
+        apply mul_le_mul' le_rfl
+        exact add_le_add
+          (expectedValue_le_of_le _ fun _ => le_rfl)
+          cov
+    _ = (Q:ENNReal) * (((24576+coeff : Nat):ENNReal) / 2^142) := by
+      exact congrArg (fun x : ENNReal => (Q:ENNReal)*x) (GroupedTransfer.H43Arithmetic.base_add coeff)
+
+theorem ideal_scaled (adv : Adversary wct5Sizes) (Q coeff : Nat)
+    (cov : expectedValue (WctOccupancy.sampleTape (min Q LIFETIME)) coverageDensity ≤ (coeff:ENNReal)/2^142) :
+    Pr[fun r : Bool × Nat => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
+      (Q : ENNReal) * (((24576+coeff : Nat):ENNReal)/2^142) :=
+  (real_le_trimmed adv Q).trans ((trimmed_le_detached_shared adv Q).trans
+    ((detached_le_blind adv Q).trans (blind_bound_scaled adv Q coeff cov)))
 
 /-- **Main Ideal Strong-Unforgeability Theorem for WCT5-H42**:
     Any adaptive adversary making at most `Q ≥ 1` total hash calls (honest signing/verification

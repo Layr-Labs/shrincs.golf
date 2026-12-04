@@ -89,7 +89,7 @@ def ghostTapeStep (sk : SecretKey) : QueryImpl W2Marked (StateT RealState ProbCo
       | some y => pure (y, (c, rem, gh))
       | none => do
           let powBits ← ($ᵗ BitVec 24 : ProbComp (BitVec 24))
-          let restBits ← ($ᵗ BitVec 77 : ProbComp (BitVec 77))
+          let restBits ← ($ᵗ BitVec 76 : ProbComp (BitVec 76))
           let gh0 := { gh with honestHmsg := Function.update gh.honestHmsg q true }
           if powOk powBits then
             let gh1 := { gh0 with tapePops := gh0.tapePops + 1 }
@@ -525,7 +525,7 @@ structure CoupleRel (sk : SecretKey) (g : Table w2Config.Source)
     bs.1.cache (qHmsg ctr m r) = some y → rs.2.2.honestHmsg (qHmsg ctr m r) = false →
     ¬ (powGood y = true ∧ covered tape (hmsgPos y) (hmsgForsIdx y))
   sec_fors : ∀ pos t pr b, bs.1.seen (.inl (.fors pos t pr, b)) ≠ none →
-    ∃ row ∈ rs.2.2.signedBodies, row.1 = pos ∧ (row.2 t).toNat = 2 * pr.val + (if b then 1 else 0)
+    ∃ row ∈ rs.2.2.signedBodies, row.1 = pos ∧ effIdx t (row.2 t) = 2 * pr.val + (if b then 1 else 0)
   sec_wots : ∀ wid pr b, bs.1.seen (.inl (.wots wid pr, b)) ≠ none →
     ∃ row ∈ rs.2.2.signedBodies, ∃ c dig,
       layerWotsId row.1 wid.1 = wid ∧ wotsAcceptOfPrefix (wp wid) = some (c, dig) ∧
@@ -621,44 +621,44 @@ theorem lifts_of_evalSPMF {S T α : Type} {rel : S → T → Prop} {bad : T → 
     expectedValue_congr (evalSPMF_ext_iff.mp hy) g]
   exact h f g hf hg hcomp
 
-/-- Factor `$ᵗ BitVec 256` into `(r : Bytes 17, hi122 : BitVec 122)` matching `blindStep .honestSignR`. -/
-private def splitREquiv : BitVec 256 ≃ BitVec 134 × BitVec 122 where
-  toFun y := (y.extractLsb' 0 134, y.extractLsb' 134 122)
+/-- Factor `$ᵗ BitVec 256` into `(r : Bytes 17, hi120 : BitVec 120)` matching `blindStep .honestSignR`. -/
+private def splitREquiv : BitVec 256 ≃ Bytes 17 × BitVec 120 where
+  toFun y := (y.extractLsb' 0 136, y.extractLsb' 136 120)
   invFun p := BitVec.cast (by norm_num) (p.2 ++ p.1)
   left_inv y := by
     apply BitVec.eq_of_getLsbD_eq; intro i
     simp only [BitVec.getLsbD_cast, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb']
-    by_cases h1 : i < 134
+    by_cases h1 : i < 136
     · simp [h1]
     · by_cases h2 : i < 256
-      · have hsub : i - 134 < 122 := by omega
-        have hadd : 134 + (i - 134) = i := by omega
+      · have hsub : i - 136 < 120 := by omega
+        have hadd : 136 + (i - 136) = i := by omega
         simp [h1, hsub, hadd]
-      · have hge : ¬ (i - 134 < 122) := by omega
+      · have hge : ¬ (i - 136 < 120) := by omega
         simp [h1, hge, h2]
   right_inv p := by
     apply Prod.ext
     · apply BitVec.eq_of_getLsbD_eq; intro i
       simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append]
-      by_cases h : i < 134 <;> simp [h]
+      by_cases h : i < 136 <;> simp [h]
     · apply BitVec.eq_of_getLsbD_eq; intro i
       simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append]
-      by_cases h : i < 122
-      · have h1 : ¬ (134 + i < 134) := by omega
-        have h2 : 134 + i - 134 = i := by omega
+      by_cases h : i < 120
+      · have h1 : ¬ (136 + i < 136) := by omega
+        have h2 : 136 + i - 136 = i := by omega
         simp [h, h1, h2]
       · simp [h]
 
 private theorem splitR_sample_eq :
-    𝒮[do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-         let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
+    𝒮[do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
+         let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
          pure (BitVec.cast (by norm_num) (hi120 ++ r) : BitVec 256)] =
     𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
   have hprod :
-      𝒮[do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-           let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
+      𝒮[do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
+           let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
            pure (r, hi120)] =
-      𝒮[($ᵗ (BitVec 134 × BitVec 122) : ProbComp _)] := by
+      𝒮[($ᵗ (Bytes 17 × BitVec 120) : ProbComp _)] := by
     rw [evalSPMF_ext_iff]; intro ⟨r, hi120⟩
     simp only [probOutput_bind_eq_tsum, probOutput_pure, probOutput_uniformSample,
       Fintype.card_prod, Nat.cast_mul,
@@ -666,20 +666,20 @@ private theorem splitR_sample_eq :
     rw [tsum_eq_single r (fun x hx => by simp [hx.symm])]
     rw [tsum_eq_single hi120 (fun y hy => by simp [hy.symm])]
     simp
-  have hmap : 𝒮[splitREquiv.symm <$> ($ᵗ (BitVec 134 × BitVec 122) : ProbComp _)] =
+  have hmap : 𝒮[splitREquiv.symm <$> ($ᵗ (Bytes 17 × BitVec 120) : ProbComp _)] =
       𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256))] :=
-    evalSPMF_map_bijective_uniform_cross (α := BitVec 134 × BitVec 122)
+    evalSPMF_map_bijective_uniform_cross (α := Bytes 17 × BitVec 120)
       splitREquiv.symm splitREquiv.symm.bijective
   calc
-    𝒮[do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-         let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
+    𝒮[do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
+         let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
          pure (BitVec.cast (by norm_num) (hi120 ++ r) : BitVec 256)]
         = 𝒮[splitREquiv.symm <$> (do
-            let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-            let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
+            let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
+            let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
             pure (r, hi120))] := by
           simp [map_bind, splitREquiv]
-    _ = 𝒮[splitREquiv.symm <$> ($ᵗ (BitVec 134 × BitVec 122) : ProbComp _)] := by
+    _ = 𝒮[splitREquiv.symm <$> ($ᵗ (Bytes 17 × BitVec 120) : ProbComp _)] := by
           rw [evalSPMF_map, hprod, ← evalSPMF_map]
     _ = 𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256))] := hmap
 
@@ -728,7 +728,7 @@ private theorem recordList_agree (g : Table w2Config.Source) (us : List w2Config
     exact hrec u y hy
 
 private theorem buildSig_eq_of_recordList (g : Table w2Config.Source) (wp : W2WotsId → List (BitVec 256))
-    (pos : BitVec 43) (idxs : ForsIdx) (r : Bytes 17) (powCtr : Bytes 4)
+    (pos : BitVec 44) (idxs : ForsIdx) (r : Bytes 17) (powCtr : Bytes 4)
     (us : List W2Source) (buildSig : (W2Source → BitVec 128) → Bytes SIG_BYTES)
     (hplan : w2SignBodyPlan wp pos idxs r powCtr = some (us, buildSig))
     (rec : Record w2Config.Source) :
@@ -769,19 +769,32 @@ private theorem buildSig_eq_of_recordList (g : Table w2Config.Source) (wp : W2Wo
             apply congrArg encodeSig
             congr 1
             · funext t
-              have hsk : forsSkSource pos t (idxs t) ∈ us := by
+              have hsk : forsSkSource pos t (forsEffIdx t (idxs t)) ∈ us := by
                 rw [← hus]
                 simp only [List.mem_append, List.mem_flatten, List.mem_map, List.mem_finRange, true_and]
                 left; left; left; left; left
                 exact ⟨_, ⟨t, rfl⟩, List.mem_cons_self ..⟩
-              have hauth : ∀ j : Fin 14, forsAuthSource pos t (idxs t) j ∈ us := fun j => by
+              have hauth : ∀ j : Fin 14, j.val < forsAuthLen t →
+                  forsAuthSource pos t (forsEffIdx t (idxs t)) j ∈ us := fun j hj => by
                 rw [← hus]
                 simp only [List.mem_append, List.mem_flatten, List.mem_map, List.mem_finRange, true_and]
                 left; left; left; left; left
-                exact ⟨_, ⟨t, rfl⟩, List.mem_cons_of_mem _ (List.mem_map.mpr ⟨j, List.mem_finRange j, rfl⟩)⟩
-              congr 1
-              · exact heval _ hsk
-              · funext j; exact heval _ (hauth j)
+                exact ⟨_, ⟨t, rfl⟩, List.mem_cons_of_mem _
+                  (List.mem_map.mpr ⟨⟨j.val, hj⟩, List.mem_finRange _, rfl⟩)⟩
+              simp only [forsMergeSig, forsMergeSigGen]
+              split_ifs with ht
+              · have ht6 : t.val < 6 := by unfold FORS_K_LONG at ht; exact ht
+                have he : forsEffIdx t (idxs t) = idxs t := forsEffIdx_long ht6 (idxs t)
+                rw [he] at hsk hauth
+                congr 1
+                · exact heval _ hsk
+                · funext j; exact heval _ (hauth j (by unfold forsAuthLen; simp [ht6]))
+              · have ht6 : ¬ t.val < 6 := by unfold FORS_K_LONG at ht; exact ht
+                congr 2
+                · exact heval _ hsk
+                · funext j
+                  exact heval _ (hauth j.castSucc (by
+                    unfold forsAuthLen; simp only [ht6, if_false, Fin.coe_castSucc]; exact j.isLt))
             · have hw0 : ∀ j, wotsSigSource (layerWotsId pos 0) d0 j ∈ us := fun j => by
                 rw [← hus]; simp only [List.mem_append, List.mem_map, List.mem_finRange, true_and]
                 left; left; left; left; right; left; exact ⟨j, rfl⟩
@@ -1202,7 +1215,7 @@ private theorem ghostTapeStep_honestSignPow_run (sk : SecretKey) (m : Message) (
        | some y => pure (y, (c, rem, gh))
        | none => do
            let powBits ← ($ᵗ BitVec 24 : ProbComp (BitVec 24))
-           let restBits ← ($ᵗ BitVec 77 : ProbComp (BitVec 77))
+           let restBits ← ($ᵗ BitVec 76 : ProbComp (BitVec 76))
            let gh0 := { gh with honestHmsg := Function.update gh.honestHmsg q true }
            if powOk powBits then
              let gh1 := { gh0 with tapePops := gh0.tapePops + 1 }
@@ -1256,10 +1269,10 @@ private theorem blindStep_signR {C : BlindConfig} (env : BlindConfig.AuxEnv C)
       (match st.signedR m with
       | some y => pure (y, { st with rLedger := withdraw m st.rLedger })
       | none => do
-          let r ← C.liftCoins ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-          let hi120 ← C.liftCoins ($ᵗ BitVec 122 : ProbComp (BitVec 122))
+          let r ← C.liftCoins ($ᵗ Bytes 17 : ProbComp (Bytes 17))
+          let hi120 ← C.liftCoins ($ᵗ BitVec 120 : ProbComp (BitVec 120))
           let y : BitVec 256 := BitVec.cast (by norm_num) (hi120 ++ r)
-          let hit := decide (r.setWidth 136 ∈ targetsFor st.rLedger m)
+          let hit := decide (r ∈ targetsFor st.rLedger m)
           pure (y,
             { st with
               signedR := Function.update st.signedR m (some y)
@@ -1274,7 +1287,7 @@ private theorem blindStep_signPow {C : BlindConfig} (env : BlindConfig.AuxEnv C)
       | some y => pure (y, st)
       | none => do
           let powBits ← C.liftCoins ($ᵗ BitVec 24 : ProbComp (BitVec 24))
-          let restBits ← C.liftCoins ($ᵗ BitVec 77 : ProbComp (BitVec 77))
+          let restBits ← C.liftCoins ($ᵗ BitVec 76 : ProbComp (BitVec 76))
           if powOk powBits then
             match st.tapeRem with
             | row :: rem =>
@@ -1492,12 +1505,12 @@ private theorem one_step_lifts_signR (sk : SecretKey) (g : Table w2Config.Source
       exact hrel.rLedger_sound m' ctr' r' hsr' hhm' hne'
   | none =>
       have hcn : c (qR sk m) = none := hrel.signedR_none m hsr
-      have hlc1 : (simulateQ (blindMonitor g) (w2Config.liftCoins ($ᵗ BitVec 134))).run gs =
-          (fun a => (a, gs)) <$> ($ᵗ BitVec 134 : ProbComp (BitVec 134)) :=
-        blindMonitor_liftCoins g ($ᵗ BitVec 134) gs
-      have hlc2 : (simulateQ (blindMonitor g) (w2Config.liftCoins ($ᵗ BitVec 122))).run gs =
-          (fun a => (a, gs)) <$> ($ᵗ BitVec 122 : ProbComp (BitVec 122)) :=
-        blindMonitor_liftCoins g ($ᵗ BitVec 122) gs
+      have hlc1 : (simulateQ (blindMonitor g) (w2Config.liftCoins ($ᵗ Bytes 17))).run gs =
+          (fun a => (a, gs)) <$> ($ᵗ Bytes 17 : ProbComp (Bytes 17)) :=
+        blindMonitor_liftCoins g ($ᵗ Bytes 17) gs
+      have hlc2 : (simulateQ (blindMonitor g) (w2Config.liftCoins ($ᵗ BitVec 120))).run gs =
+          (fun a => (a, gs)) <$> ($ᵗ BitVec 120 : ProbComp (BitVec 120)) :=
+        blindMonitor_liftCoins g ($ᵗ BitVec 120) gs
       rw [hcn]
       simp only [simulateQ_bind, StateT.run_bind, hlc1, hlc2,
         bind_map_left, Function.comp_def, simulateQ_pure, StateT.run_pure, bind_assoc, pure_bind]
@@ -1505,37 +1518,37 @@ private theorem one_step_lifts_signR (sk : SecretKey) (g : Table w2Config.Source
       have hL_eq :
           𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
               pure (y, (c.cacheQuery (qR sk m) y, rem, gh))] =
-          𝒮[(do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-                let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
+          𝒮[(do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
+                let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
                 let y : BitVec 256 := BitVec.cast (by norm_num) (hi120 ++ r)
                 pure (y, (c.cacheQuery (qR sk m) y, rem, gh)))] := by
         rw [evalSPMF_bind, ← splitR_sample_eq, ← evalSPMF_bind]
         simp [bind_assoc]
       refine lifts_of_evalSPMF hL_eq rfl ?_
       -- Couple `(r, hi120)` identically!
-      let samplePair : ProbComp (BitVec 134 × BitVec 122) := do
-        let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-        let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
+      let samplePair : ProbComp (Bytes 17 × BitVec 120) := do
+        let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
+        let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
         pure (r, hi120)
-      have hL2 : (do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-                     let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
+      have hL2 : (do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
+                     let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
                      let y : BitVec 256 := BitVec.cast (by norm_num) (hi120 ++ r)
                      pure (y, (c.cacheQuery (qR sk m) y, rem, gh))) =
-          (fun p : BitVec 134 × BitVec 122 =>
+          (fun p : Bytes 17 × BitVec 120 =>
             let y : BitVec 256 := BitVec.cast (by norm_num) (p.2 ++ p.1)
             (y, (c.cacheQuery (qR sk m) y, rem, gh))) <$> samplePair := by
         simp [samplePair, map_bind]
-      have hR2 : (do let r ← ($ᵗ BitVec 134 : ProbComp (BitVec 134))
-                     let hi120 ← ($ᵗ BitVec 122 : ProbComp (BitVec 122))
+      have hR2 : (do let r ← ($ᵗ Bytes 17 : ProbComp (Bytes 17))
+                     let hi120 ← ($ᵗ BitVec 120 : ProbComp (BitVec 120))
                      let y : BitVec 256 := BitVec.cast (by norm_num) (hi120 ++ r)
-                     let hit := decide (r.setWidth 136 ∈ targetsFor st.rLedger m)
+                     let hit := decide (r ∈ targetsFor st.rLedger m)
                      pure (y, ({ st with
                        signedR := Function.update st.signedR m (some y)
                        rLedger := withdraw m st.rLedger
                        advanceHit := st.advanceHit || hit }, gs))) =
-          (fun p : BitVec 134 × BitVec 122 =>
+          (fun p : Bytes 17 × BitVec 120 =>
             let y : BitVec 256 := BitVec.cast (by norm_num) (p.2 ++ p.1)
-            let hit := decide (p.1.setWidth 136 ∈ targetsFor st.rLedger m)
+            let hit := decide (p.1 ∈ targetsFor st.rLedger m)
             (y, ({ st with
               signedR := Function.update st.signedR m (some y)
               rLedger := withdraw m st.rLedger
@@ -1612,7 +1625,7 @@ private theorem one_step_lifts_signPow (sk : SecretKey) (g : Table w2Config.Sour
         Function.comp_def, bind_assoc]
       -- Couple `(powBits, restBits)` identically!
       refine lifts_bind_same ($ᵗ BitVec 24) _ _ fun powBits =>
-        lifts_bind_same ($ᵗ BitVec 77) _ _ fun restBits => ?_
+        lifts_bind_same ($ᵗ BitVec 76) _ _ fun restBits => ?_
       have hpreserve : ∀ (y : BitVec 256) (rem' : DigestTape) (gh' : GhostTrace),
           gh'.signedBodies = gh.signedBodies →
           gh'.honestHmsg = Function.update gh.honestHmsg qh true →
@@ -1719,7 +1732,7 @@ private theorem one_step_lifts_signPow (sk : SecretKey) (g : Table w2Config.Sour
 private theorem one_step_lifts_signBody (sk : SecretKey) (g : Table w2Config.Source)
     (hi : W2PublicSite → BitVec 128) (wp : W2WotsId → List (BitVec 256))
     (hwp : ∀ w, ValidWotsPrefix (wp w)) (tape : DigestTape)
-    (pos : BitVec 43) (idxs : ForsIdx) (r : Bytes 17) (powCtr : Bytes 4) (c : QueryCache HashSpec) (rem : DigestTape) (gh : GhostTrace)
+    (pos : BitVec 44) (idxs : ForsIdx) (r : Bytes 17) (powCtr : Bytes 4) (c : QueryCache HashSpec) (rem : DigestTape) (gh : GhostTrace)
     (st : BlindConfig.State w2Config) (gs : Record w2Config.Source × Bool)
     (hrel : CoupleRel sk g hi wp tape (c, rem, gh) (st, gs)) :
     Lifts (CoupleRel sk g hi wp tape) (IsBad sk)
@@ -1765,7 +1778,7 @@ private theorem one_step_lifts_signBody (sk : SecretKey) (g : Table w2Config.Sou
         intro L; fin_cases L <;> simp [h0, h1, h2, h3, h4]
       have hus_mem : ∀ u ∈ us,
           (∀ pos' t pr b, u = .inl (.fors pos' t pr, b) →
-            pos' = pos ∧ (idxs t).toNat = 2 * pr.val + (if b then 1 else 0)) ∧
+            pos' = pos ∧ effIdx t (idxs t) = 2 * pr.val + (if b then 1 else 0)) ∧
           (∀ wid pr b, u = .inl (.wots wid pr, b) →
             ∃ c dig, layerWotsId pos wid.1 = wid ∧ wotsAcceptOfPrefix (wp wid) = some (c, dig) ∧
               (wotsDigit dig ⟨2 * pr.val + (if b then 1 else 0),
@@ -1860,12 +1873,13 @@ private theorem one_step_lifts_signBody (sk : SecretKey) (g : Table w2Config.Sou
                       intro pos' t' pr b heq
                       simp only [Sum.inl.injEq, Prod.mk.injEq, W2SecretPair.fors.injEq] at heq
                       rcases heq with ⟨⟨rfl, rfl, hpr⟩, hb⟩
-                      have hpr_v : (idxs t).toNat / 2 = pr.val := congrArg Fin.val hpr
+                      have hpr_v : (forsEffIdx t (idxs t)).toNat / 2 = pr.val := congrArg Fin.val hpr
                       refine ⟨rfl, ?_⟩
+                      rw [← forsEffIdx_toNat]
                       cases b
-                      · have hm : (idxs t).toNat % 2 ≠ 1 := by intro h1; simp [h1] at hb
+                      · have hm : (forsEffIdx t (idxs t)).toNat % 2 ≠ 1 := by intro h1; simp [h1] at hb
                         simp only [Bool.false_eq_true, ↓reduceIte]; omega
-                      · have hm : (idxs t).toNat % 2 = 1 := beq_iff_eq.mp hb
+                      · have hm : (forsEffIdx t (idxs t)).toNat % 2 = 1 := beq_iff_eq.mp hb
                         simp only [↓reduceIte]; omega
                     · dsimp only [forsAuthSource]
                       by_cases h0 : j.val = 0

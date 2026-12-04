@@ -4,14 +4,14 @@ import ShrincsGolfCandidate.W2.Prog.Verify
 import ShrincsGolfCandidate.W2.Spec.Params
 
 /-!
-# Wave 2 Assembled Submission (`S = 4,243 B`, `A = 4,804 B`)
+# Wave 2 Assembled Submission (`S = 4,228 B`, `A = 5,208 B`)
 
 Assembles the three clean-room Wave 2 RV64IM program images into `W2_SUBMISSION`:
 * `.keygen` : `Keygen.keygenImage` (`168` insns = `672 B`, `data = []`)
-* `.sign`   : `Sign.signImage` (`623` insns = `2,492 B`, `data = []`)
-* `.verify` : `verifyImage` (`402` insns = `1,608 B`, `data = []`)
-* Total algorithm bytes `A = 672 + 2,508 + 1,608 = 4,804 B`
-* Signature size `S = 4,243 B`, `layout = W2_LAYOUT` (`{0, 32, 64, 128}`)
+* `.sign`   : `Sign.signImage` (`657` insns = `2,628 B`, `data = []`)
+* `.verify` : `verifyImage` (`477` insns = `1,908 B`, `data = []`)
+* Total algorithm bytes `A = 672 + 2,628 + 1,908 = 5,208 B`
+* Signature size `S = 4,228 B`, `layout = W2_LAYOUT` (`{0, 32, 64, 128}`)
 -/
 
 namespace ShrincsGolfCandidate.W2.Prog
@@ -19,11 +19,11 @@ open ShrincsGolf ShrincsGolf.Riscv
 open ShrincsGolfCandidate.W2.Asm
 open ShrincsGolfCandidate.W2.Spec
 
-/-- Exact byte size of `verifyImage` (`402` insns × 4 B = `1,608 B`). -/
-theorem verifyImage_byteSize : verifyImage.byteSize = 1608 := by
+/-- Exact byte size of `verifyImage` (`477` insns × 4 B = `1,908 B`). -/
+theorem verifyImage_byteSize : verifyImage.byteSize = 1908 := by
   simp [Image.byteSize, verifyImage, verifyCode_length]
 
-/-- Clean-room Wave 2 `Submission` (`S = 4,243 B`, `A = 4,804 B`). -/
+/-- Clean-room Wave 2 `Submission` (`S = 4,228 B`, `A = 5,208 B`). -/
 def W2_SUBMISSION : Submission where
   sizes  := Spec.W2_SIZES
   layout := W2_LAYOUT
@@ -32,7 +32,7 @@ def W2_SUBMISSION : Submission where
     | .sign   => Sign.signImage
     | .verify => verifyImage
 
-theorem W2_signature_bytes : W2_SUBMISSION.sizes.signature = 4243 := rfl
+theorem W2_signature_bytes : W2_SUBMISSION.sizes.signature = 4228 := rfl
 
 theorem W2_layout_offsets :
     W2_SUBMISSION.layout =
@@ -41,10 +41,10 @@ theorem W2_layout_offsets :
 theorem W2_algorithm_bytes :
     (W2_SUBMISSION.image .keygen).byteSize +
     (W2_SUBMISSION.image .sign).byteSize +
-    (W2_SUBMISSION.image .verify).byteSize = 4772 := by
+    (W2_SUBMISSION.image .verify).byteSize = 5208 := by
   have hk : (W2_SUBMISSION.image .keygen).byteSize = 672 := Keygen.keygenImage_byteSize
-  have hs : (W2_SUBMISSION.image .sign).byteSize = 2492 := Sign.signImage_byteSize
-  have hv : (W2_SUBMISSION.image .verify).byteSize = 1608 := verifyImage_byteSize
+  have hs : (W2_SUBMISSION.image .sign).byteSize = 2628 := Sign.signImage_byteSize
+  have hv : (W2_SUBMISSION.image .verify).byteSize = 1908 := verifyImage_byteSize
   rw [hk, hs, hv]
 
 /-- All three mounted Wave 2 images satisfy `Image.Valid`. -/

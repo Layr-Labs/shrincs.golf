@@ -8,7 +8,7 @@ import Mathlib.Algebra.BigOperators.Intervals
 
 Proves against uniform `BitVec 256`:
 * **`powGood` (`H_msg` PoW):**
-  `goodProb powGood = 110 / 2^24`, `badProb powGood = 1 - 110 / 2^24`.
+  `goodProb powGood = 128 / 2^24`, `badProb powGood = 1 - 128 / 2^24`.
 * **`wotsDigestGood` (WOTS+C `w = 64, ℓ = 20, b₀ = 8, S_t = 660`):**
   Exact count `|A(20, 64, 660)| = 5,975,499,113,246,168,898,441,896,884,886,260` via the 11-term
   inclusion-exclusion identity (zero DP tables, zero kernel recursion), giving
@@ -46,7 +46,7 @@ theorem badProb_le_ofReal_of_nnreal {good : BitVec 256 → Bool} {p : ℝ≥0} (
     simp [NNReal.coe_sub hp1]
   rwa [heq]
 
-/-! ### 1. Exact `H_msg` PoW acceptance probability (`110 / 2^24`) -/
+/-! ### 1. Exact `H_msg` PoW acceptance probability (`128 / 2^24`) -/
 
 private def equivPow : BitVec 256 ≃ BitVec 24 × BitVec 232 where
   toFun d := (d.extractLsb' 0 24, d.extractLsb' 24 232)
@@ -99,7 +99,7 @@ theorem card_powGood :
   }
   rw [Fintype.card_congr e, Fintype.card_prod, Fintype.card_fin]; simp
 
-theorem goodProb_powGood : goodProb powGood = (110 : ℝ≥0∞) / 2 ^ 24 := by
+theorem goodProb_powGood : goodProb powGood = (128 : ℝ≥0∞) / 2 ^ 24 := by
   unfold goodProb
   rw [probEvent_uniformSample]
   have hcard : Fintype.card (BitVec 256) = 2 ^ 256 := by simp
@@ -110,18 +110,18 @@ theorem goodProb_powGood : goodProb powGood = (110 : ℝ≥0∞) / 2 ^ 24 := by
   simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
   rw [h256, ENNReal.mul_div_mul_right _ _ (by norm_num) (by norm_num)]
 
-private theorem pow_rate_le_one : ((110 : ℝ≥0) / 2 ^ 24 : ℝ≥0) ≤ 1 := by
+private theorem pow_rate_le_one : ((128 : ℝ≥0) / 2 ^ 24 : ℝ≥0) ≤ 1 := by
   rw [← NNReal.coe_le_coe]; push_cast; norm_num
 
 theorem badProb_powGood_le_nnreal :
-    badProb powGood ≤ ((1 - (110 : ℝ≥0) / 2 ^ 24 : ℝ≥0) : ℝ≥0∞) := by
+    badProb powGood ≤ ((1 - (128 : ℝ≥0) / 2 ^ 24 : ℝ≥0) : ℝ≥0∞) := by
   refine badProb_le_of_goodProb_ge pow_rate_le_one ?_
   rw [goodProb_powGood]
   rw [ENNReal.coe_div (by norm_num)]
   simp
 
 theorem badProb_powGood_le_ofReal :
-    badProb powGood ≤ ENNReal.ofReal (1 - 110 / 2 ^ 24) := by
+    badProb powGood ≤ ENNReal.ofReal (1 - 128 / 2 ^ 24) := by
   have h := badProb_le_ofReal_of_nnreal pow_rate_le_one badProb_powGood_le_nnreal
   simpa using h
 

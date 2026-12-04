@@ -930,7 +930,7 @@ def tapeWorldStep (sk : SecretKey) :
       | some y => pure (y, (c, rem))
       | none => do
           let powBits ← ($ᵗ BitVec 24 : ProbComp (BitVec 24))
-          let restBits ← ($ᵗ BitVec 77 : ProbComp (BitVec 77))
+          let restBits ← ($ᵗ BitVec 76 : ProbComp (BitVec 76))
           if powOk powBits then
             match rem with
             | row :: rem' =>
@@ -1059,7 +1059,7 @@ theorem evalSPMF_tapeWorld_eq_world {α : Type} (sk : SecretKey) (p : OracleComp
                       (c.cacheQuery qh y)] =
                 𝒮[do
                     let powBits ← ($ᵗ BitVec 24 : ProbComp (BitVec 24))
-                    let restBits ← ($ᵗ BitVec 77 : ProbComp (BitVec 77))
+                    let restBits ← ($ᵗ BitVec 76 : ProbComp (BitVec 76))
                     let row ← ($ᵗ DigestRow : ProbComp DigestRow)
                     let y := w2SplitHmsg.symm (powBits, row.1, row.2, restBits)
                     Prod.fst <$> (simulateQ worldOracle (simulateQ (w2Expand sk) (k y))).run
@@ -1075,7 +1075,7 @@ theorem evalSPMF_tapeWorld_eq_world {α : Type} (sk : SecretKey) (p : OracleComp
                   Prod.fst <$> (simulateQ (tapeWorldStep sk) (k res.1)).run res.2) =
                 (do
                   let powBits ← ($ᵗ BitVec 24 : ProbComp (BitVec 24))
-                  let restBits ← ($ᵗ BitVec 77 : ProbComp (BitVec 77))
+                  let restBits ← ($ᵗ BitVec 76 : ProbComp (BitVec 76))
                   if powOk powBits then
                     match tape with
                     | row :: rem' =>
@@ -1233,7 +1233,7 @@ private theorem run_world_map {α β : Type} (f : α → β) {p : OracleComp Has
 /-! #### 4a. Planted Evaluation of FORS -/
 
 private theorem eval_forsTree_planted {sk g hi wp c} (hpl : ExtendsPlanted sk g hi wp c)
-    (pos : BitVec 43) (t : Fin 8) (targetLeaf : Nat) :
+    (pos : BitVec 44) (t : Fin 8) (targetLeaf : Nat) :
     ∀ (h : Nat) (hh : h ≤ 13) (startPair : Nat)
       (hdvd : 2 ^ h ∣ startPair) (hbound : startPair + 2 ^ h ≤ 2 ^ 13),
       ∃ (auth : Fin (h + 1) → Bytes 16) (skVal : Bytes 16),
@@ -1468,67 +1468,134 @@ private theorem eval_forsTree_planted {sk g hi wp c} (hpl : ExtendsPlanted sk g 
             dsimp only; rw [hj_eq, htoNat, hodd]
             simp only [Bool.false_eq_true, ↓reduceIte, hnode_eq, hdivR, hdivL, Nat.add_sub_cancel]
 
-private theorem eval_forsSign_planted {sk g hi wp c} (hpl : ExtendsPlanted sk g hi wp c)
-    (pos : BitVec 43) (idxs : ForsIdx) :
-    (simulateQ worldOracle (liftM (forsSign pos idxs sk) : OracleComp World _)).run c =
-      pure ((g (.inr (.forsRoots pos)), fun t : Fin 8 =>
-        ⟨g (forsSkSource pos t (idxs t)), fun j => g (forsAuthSource pos t (idxs t) j)⟩), c) := by
-  have hloop : ∀ (rem idx : Nat), idx + rem = 8 →
-      ∀ (roots : Fin 8 → Bytes 16) (sigs : ForsSig),
-        (∀ j : Fin 8, j.val < idx →
-          roots j = g (.inr (.forsNode pos j ⟨13, by omega⟩ ⟨0, by simp⟩)) ∧
-          sigs j = ⟨g (forsSkSource pos j (idxs j)), fun k => g (forsAuthSource pos j (idxs j) k)⟩) →
-        (simulateQ worldOracle (liftM (forsSignTreesGen 13 pos (fun t => (idxs t).toNat) sk
-            rem idx roots sigs) : OracleComp World _)).run c =
-          pure ((fun j : Fin 8 => g (.inr (.forsNode pos j ⟨13, by omega⟩ ⟨0, by simp⟩)),
-                 fun j : Fin 8 => ⟨g (forsSkSource pos j (idxs j)),
-                   fun k => g (forsAuthSource pos j (idxs j) k)⟩), c) := by
-    intro rem
-    induction rem with
-    | zero =>
-        intro idx hsum roots sigs hinv
-        simp only [forsSignTreesGen, liftM_pure, simulateQ_pure, StateT.run_pure]
-        refine congrArg pure (Prod.ext (Prod.ext ?_ ?_) rfl)
-        · funext j; exact (hinv j (by omega)).1
-        · funext j; exact (hinv j (by omega)).2
-    | succ rem ih =>
-        intro idx hsum roots sigs hinv
-        have h8 : idx < 8 := by omega
-        let t : Fin 8 := ⟨idx, h8⟩
-        obtain ⟨auth, skVal, htree, hprop⟩ := eval_forsTree_planted hpl pos t (idxs t).toNat 13
-          (le_refl 13) 0 (dvd_zero _) (by decide)
-        have ⟨hsk, hauth⟩ := hprop (Nat.zero_le _) (by simpa using (idxs t).isLt)
-        have hbv : BitVec.ofNat 14 (idxs t).toNat = idxs t := by apply BitVec.eq_of_toNat_eq; simp
-        rw [hbv] at hsk hauth
-        simp only [forsSignTreesGen, h8, ↓reduceDIte]
+private theorem eval_forsSignTrees_planted {sk g hi wp c} (hpl : ExtendsPlanted sk g hi wp c)
+    (pos : BitVec 44) (h : Nat) (hh : h ≤ 13) (L : Fin 8 → Nat) (hL : ∀ t, L t < 2 * 2 ^ h) :
+    ∀ (rem idx : Nat), idx + rem ≤ 8 →
+      ∀ (roots : Fin 8 → Bytes 16) (sigs : ForsSigGen h),
+        ∃ (roots' : Fin 8 → Bytes 16) (sigs' : ForsSigGen h),
+          (simulateQ worldOracle (liftM (forsSignTreesGen h pos L sk rem idx roots sigs) :
+            OracleComp World _)).run c = pure ((roots', sigs'), c) ∧
+          (∀ j : Fin 8, j.val < idx → roots' j = roots j ∧ sigs' j = sigs j) ∧
+          (∀ j : Fin 8, idx ≤ j.val → j.val < idx + rem →
+            roots' j = g (.inr (.forsNode pos j ⟨h, by omega⟩ ⟨0, Nat.two_pow_pos _⟩)) ∧
+            sigs' j = ⟨g (forsSkSource pos j (BitVec.ofNat 14 (L j))),
+              fun k => g (forsAuthSource pos j (BitVec.ofNat 14 (L j)) ⟨k.val, by omega⟩)⟩) := by
+  intro rem
+  induction rem with
+  | zero =>
+      intro idx _ roots sigs
+      refine ⟨roots, sigs, ?_, fun _ _ => ⟨rfl, rfl⟩, fun j h1 h2 => by omega⟩
+      simp only [forsSignTreesGen, liftM_pure, simulateQ_pure, StateT.run_pure]
+  | succ rem ih =>
+      intro idx hsum roots sigs
+      have h8 : idx < 8 := by omega
+      let t : Fin 8 := ⟨idx, h8⟩
+      have hL' : L t < 2 ^ 14 := Nat.lt_of_lt_of_le (hL t)
+        (by rw [show 2 * 2 ^ h = 2 ^ (h + 1) by rw [pow_succ]; ring]
+            exact Nat.pow_le_pow_right (by omega) (by omega))
+      obtain ⟨auth, skVal, htree, hprop⟩ := eval_forsTree_planted hpl pos t (L t) h hh 0
+        (dvd_zero _) (by rw [Nat.zero_add]; exact Nat.pow_le_pow_right (by omega) hh)
+      have ⟨hsk, hauth⟩ := hprop (Nat.zero_le _) (by simpa using hL t)
+      obtain ⟨roots', sigs', hrun, hkeep, hset⟩ := ih (idx + 1) (by omega)
+        (fun k => if k.val == idx then
+          g (.inr (.forsNode pos t ⟨h, by omega⟩ ⟨0 / 2 ^ h, by simp⟩)) else roots k)
+        (fun k => if k.val == idx then ⟨skVal, auth⟩ else sigs k)
+      refine ⟨roots', sigs', ?_, fun j hj => ?_, fun j hj1 hj2 => ?_⟩
+      · simp only [forsSignTreesGen, h8, ↓reduceDIte]
         refine run_world_bind htree ?_
-        refine ih (idx + 1) (by omega) _ _ fun j hj => ?_
-        by_cases heq : j.val = idx
-        · have hjt : j = t := Fin.ext heq
+        exact hrun
+      · have hk := hkeep j (by omega)
+        have hne : (j.val == idx) = false := beq_false_of_ne (by omega)
+        simp only [hne, Bool.false_eq_true, ↓reduceIte] at hk
+        exact hk
+      · by_cases heq : j.val = idx
+        · have hk := hkeep j (by omega)
+          have hjt : j = t := Fin.ext heq
           subst hjt
-          dsimp only [t]
-          simp only [beq_self_eq_true, ↓reduceIte]
-          refine ⟨by simp, ?_⟩
-          cases hsk; congr 1; funext k; exact hauth k
-        · have hne : (j.val == idx) = false := beq_false_of_ne heq
-          simp only [hne, Bool.false_eq_true, ↓reduceIte]
-          exact hinv j (by omega)
-  unfold forsSign forsSignGen
-  refine run_world_bind (hloop 8 0 rfl _ _ (fun _ h => by omega)) ?_
-  have hroots : (simulateQ worldOracle (liftM (hashForsRoots pos
-      (fun j : Fin 8 => g (.inr (.forsNode pos j ⟨13, by omega⟩ ⟨0, by simp⟩)))) :
+          have hti : (t.val == idx) = true := beq_iff_eq.mpr rfl
+          simp only [hti, ↓reduceIte] at hk
+          refine ⟨hk.1.trans (by simp), hk.2.trans ?_⟩
+          rw [hsk]
+          congr 1
+          funext k
+          exact hauth k
+        · exact hset j (by omega) (by omega)
+
+private theorem eval_forsSign_planted {sk g hi wp c} (hpl : ExtendsPlanted sk g hi wp c)
+    (pos : BitVec 44) (idxs : ForsIdx) :
+    (simulateQ worldOracle (liftM (forsSign pos idxs sk) : OracleComp World _)).run c =
+      pure ((g (.inr (.forsRoots pos)), forsMergeSig
+        (fun t => ⟨g (forsSkSource pos t (idxs t)), fun j => g (forsAuthSource pos t (idxs t) j)⟩)
+        (fun t => ⟨g (forsSkSource pos t (forsEffIdx t (idxs t))),
+          fun j => g (forsAuthSource pos t (forsEffIdx t (idxs t)) j.castSucc)⟩)), c) := by
+  have hK : FORS_K_LONG = 6 := rfl
+  have hKS : FORS_K_SHORT = 2 := rfl
+  obtain ⟨roots1, sigs1, hrun1, -, hset1⟩ := eval_forsSignTrees_planted hpl pos 13 (by omega)
+    (forsIdxLong idxs) (fun t => by show (idxs t).toNat < 2 * 2 ^ 13; have := (idxs t).isLt; omega)
+    FORS_K_LONG 0 (by rw [hK]; omega) (fun _ => 0#128) (fun _ => ⟨0#128, fun _ => 0#128⟩)
+  obtain ⟨roots2, sigs2, hrun2, hkeep2, hset2⟩ := eval_forsSignTrees_planted hpl pos 12 (by omega)
+    (forsIdxShort idxs)
+    (fun t => by
+      show (idxs t).toNat % 2 ^ 13 < 2 * 2 ^ 12
+      have := Nat.mod_lt (idxs t).toNat (show 0 < 2 ^ 13 by decide); omega)
+    FORS_K_SHORT FORS_K_LONG (by rw [hK, hKS]) roots1 (fun _ => ⟨0#128, fun _ => 0#128⟩)
+  unfold forsSign
+  refine run_world_bind hrun1 ?_
+  refine run_world_bind hrun2 ?_
+  have hnode : ∀ (j : Fin 8) (a b : Fin 14) (x : Fin (2 ^ (13 - a.val))) (y : Fin (2 ^ (13 - b.val))),
+      a.val = b.val → x.val = y.val →
+        (Sum.inr (W2PublicSite.forsNode pos j a x) : W2Source) = .inr (.forsNode pos j b y) := by
+    rintro j a b x y hab hxy
+    obtain rfl : a = b := Fin.ext hab
+    obtain rfl : x = y := Fin.ext hxy
+    rfl
+  have hroots2 : roots2 = fun j : Fin 8 =>
+      g (.inr (.forsNode pos j ⟨if j.val < 6 then 13 else 12, by split <;> omega⟩
+        ⟨0, Nat.two_pow_pos _⟩)) := by
+    funext j
+    by_cases hj : j.val < 6
+    · rw [(hkeep2 j (by rw [hK]; exact hj)).1, (hset1 j (Nat.zero_le _) (by rw [hK]; omega)).1]
+      exact congrArg g (hnode j _ _ _ _ (by simp [hj]) rfl)
+    · rw [(hset2 j (by rw [hK]; omega) (by rw [hK, hKS]; have := j.isLt; omega)).1]
+      exact congrArg g (hnode j _ _ _ _ (by simp [hj]) rfl)
+  have hroots : (simulateQ worldOracle (liftM (hashForsRoots pos roots2) :
       OracleComp World _)).run c = pure (g (.inr (.forsRoots pos)), c) := by
+    rw [hroots2]
     unfold hashForsRoots
     have hq := hpl.site (.forsRoots pos)
     have hpar : w2QSite (.forsRoots pos) ((w2Parents (.forsRoots pos)).map g) =
-        qForsRoots (pos48 pos) (fun j : Fin 8 => g (.inr (.forsNode pos j ⟨13, by omega⟩ ⟨0, by simp⟩))) := by
-      simp only [w2QSite, w2Parents, List.map_map]
-      congr 1; funext j
+        qForsRoots (pos48 pos) (fun j : Fin 8 => g (.inr (.forsNode pos j
+          ⟨if j.val < 6 then 13 else 12, by split <;> omega⟩ ⟨0, Nat.two_pow_pos _⟩))) := by
+      show qForsRoots (pos48 pos)
+        (fun t : Fin 8 => ((w2Parents (.forsRoots pos)).map g).getD t.val 0#128) = _
+      refine congrArg (qForsRoots (pos48 pos)) (funext fun j => ?_)
+      unfold w2Parents
+      rw [List.map_map]
       exact getD_map_finRange _ 0#128 j
     rw [hpar] at hq
     exact run_world_map trunc128 (run_world_hashQuery hq) (trunc128_combine128 _ _)
   refine run_world_bind hroots ?_
-  simp only [liftM_pure, simulateQ_pure, StateT.run_pure]; rfl
+  have hsig : forsMergeSig sigs1 sigs2 = forsMergeSig
+      (fun t => ⟨g (forsSkSource pos t (idxs t)), fun j => g (forsAuthSource pos t (idxs t) j)⟩)
+      (fun t => ⟨g (forsSkSource pos t (forsEffIdx t (idxs t))),
+        fun j => g (forsAuthSource pos t (forsEffIdx t (idxs t)) j.castSucc)⟩) := by
+    funext j
+    simp only [forsMergeSig, forsMergeSigGen]
+    by_cases hj : j.val < 6
+    · have hj' : j.val < FORS_K_LONG := by rw [hK]; exact hj
+      rw [if_pos hj', if_pos hj', (hset1 j (Nat.zero_le _) (by rw [hK]; omega)).2]
+      have hbv : BitVec.ofNat 14 (forsIdxLong idxs j) = idxs j := by
+        apply BitVec.eq_of_toNat_eq; simp [forsIdxLong]
+      simp only [hbv]
+    · have hj' : ¬ j.val < FORS_K_LONG := by rw [hK]; exact hj
+      rw [if_neg hj', if_neg hj',
+        (hset2 j (by rw [hK]; omega) (by rw [hK, hKS]; have : j.val < 8 := j.isLt; omega)).2]
+      have hbv : BitVec.ofNat 14 (forsIdxShort idxs j) = forsEffIdx j (idxs j) := by
+        simp [forsIdxShort, forsEffIdx, hj]
+      simp only [hbv]
+      rfl
+  simp only [liftM_pure, simulateQ_pure, StateT.run_pure]
+  rw [hsig]
 
 /-! #### 4b. Planted Evaluation of WOTS+C Chains, Leaves, XMSS Trees & Grinding -/
 
@@ -2056,7 +2123,7 @@ private theorem eval_wotsGrindLoop_planted {c : QueryCache HashSpec} (wid : W2Wo
                 simp only [hctr_eq, List.length_cons, liftM_pure, simulateQ_pure, StateT.run_pure]
 
 private theorem eval_htLayerSign_planted {sk g hi wp c} (hpl : ExtendsPlanted sk g hi wp c)
-    (hwp : ∀ w, ValidWotsPrefix (wp w)) (pos : BitVec 43) (l : Fin 5) :
+    (hwp : ∀ w, ValidWotsPrefix (wp w)) (pos : BitVec 44) (l : Fin 5) :
     ∃ n : Nat,
       (simulateQ worldOracle (liftM (htLayerSign l (layerHeight l) (layerTreeIdx pos l)
           (layerLeafIdx pos l) sk (g (w2ChildRoot (layerWotsId pos l)))) : OracleComp World _)).run c =
@@ -2107,33 +2174,33 @@ private theorem eval_htLayerSign_planted {sk g hi wp c} (hpl : ExtendsPlanted sk
       have hauth_eq : auth = fun j => g (xmssAuthSource l tr lf j) := funext fun j => hauth j
       rw [hroot, hauth_eq]; rfl
 
-private theorem childRoot_layer0 (pos : BitVec 43) :
+private theorem childRoot_layer0 (pos : BitVec 44) :
     w2ChildRoot (layerWotsId pos (0 : Fin 5)) = .inr (.forsRoots pos) := by
   dsimp only [layerWotsId, w2ChildRoot]
   exact congrArg (fun x => Sum.inr (W2PublicSite.forsRoots x)) (w2PosOfWots0_pos pos)
 
-private theorem childRoot_layer1 (pos : BitVec 43) :
+private theorem childRoot_layer1 (pos : BitVec 44) :
     w2ChildRoot (layerWotsId pos (1 : Fin 5)) =
       .inr (.xmssNode (0 : Fin 5) ⟨layerTreeIdx pos (0 : Fin 5), layerTreeIdx_lt pos (0 : Fin 5)⟩
         ⟨layerHeight (0 : Fin 5) - 1, by decide⟩ ⟨0, by simp⟩) := by
   dsimp only [layerWotsId, w2ChildRoot]; congr 1; congr 1
   exact Fin.ext (w2ChildTreeIdx_pos pos ⟨0, by omega⟩)
 
-private theorem childRoot_layer2 (pos : BitVec 43) :
+private theorem childRoot_layer2 (pos : BitVec 44) :
     w2ChildRoot (layerWotsId pos (2 : Fin 5)) =
       .inr (.xmssNode (1 : Fin 5) ⟨layerTreeIdx pos (1 : Fin 5), layerTreeIdx_lt pos (1 : Fin 5)⟩
         ⟨layerHeight (1 : Fin 5) - 1, by decide⟩ ⟨0, by simp⟩) := by
   dsimp only [layerWotsId, w2ChildRoot]; congr 1; congr 1
   exact Fin.ext (w2ChildTreeIdx_pos pos ⟨1, by omega⟩)
 
-private theorem childRoot_layer3 (pos : BitVec 43) :
+private theorem childRoot_layer3 (pos : BitVec 44) :
     w2ChildRoot (layerWotsId pos (3 : Fin 5)) =
       .inr (.xmssNode (2 : Fin 5) ⟨layerTreeIdx pos (2 : Fin 5), layerTreeIdx_lt pos (2 : Fin 5)⟩
         ⟨layerHeight (2 : Fin 5) - 1, by decide⟩ ⟨0, by simp⟩) := by
   dsimp only [layerWotsId, w2ChildRoot]; congr 1; congr 1
   exact Fin.ext (w2ChildTreeIdx_pos pos ⟨2, by omega⟩)
 
-private theorem childRoot_layer4 (pos : BitVec 43) :
+private theorem childRoot_layer4 (pos : BitVec 44) :
     w2ChildRoot (layerWotsId pos (4 : Fin 5)) =
       .inr (.xmssNode (3 : Fin 5) ⟨layerTreeIdx pos (3 : Fin 5), layerTreeIdx_lt pos (3 : Fin 5)⟩
         ⟨layerHeight (3 : Fin 5) - 1, by decide⟩ ⟨0, by simp⟩) := by
@@ -2143,7 +2210,7 @@ private theorem childRoot_layer4 (pos : BitVec 43) :
 /-- `signBodyCore` deterministically evaluates to `(w2SignBodyPlan wp pos idxs r powCtr).map (·.2 g)`
 on any planted cache, without touching or mutating the cache! -/
 theorem eval_signBodyCore_planted {sk g hi wp c} (hpl : ExtendsPlanted sk g hi wp c)
-    (hwp : ∀ w, ValidWotsPrefix (wp w)) (pos : BitVec 43) (idxs : ForsIdx)
+    (hwp : ∀ w, ValidWotsPrefix (wp w)) (pos : BitVec 44) (idxs : ForsIdx)
     (r : Bytes 17) (powCtr : Bytes 4) :
     (simulateQ worldOracle (liftM (signBodyCore sk pos idxs r powCtr) :
       OracleComp World (Option (Bytes SIG_BYTES)))).run c =

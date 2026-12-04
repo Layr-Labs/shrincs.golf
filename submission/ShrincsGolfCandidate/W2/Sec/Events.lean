@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.W2.Sec.BlindCore
 
 Classifies every `HashSpec` query into one of 5 security-rate domains:
 - `skKeyed` (`tag_R`, `tag_PRF2`): `keyRate = 2^-256`
-- `hmsg` (`tag_hmsg`): `advanceRate = 2^-134`, `coverageRate t = density (t.map Prod.fst)`
+- `hmsg` (`tag_hmsg`): `advanceRate = 2^-136`, `coverageRate t = density (t.map Prod.fst)`
 - `digestC` (`tag_digestC`): `bindingRate = 2 * 2^-128 = 2^-127`
   (`1` hidden child-root guess + `1` exact-digit target hit)
 - `circuit` (`tag_chain`, `tag_leaf`, `tag_node`, `tag_wotsPk`, `tag_forsRoot`):

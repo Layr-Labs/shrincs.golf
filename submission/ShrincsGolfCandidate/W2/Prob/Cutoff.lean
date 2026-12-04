@@ -6,8 +6,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # Joint Failure-Budget Allocation for Wave 2 Completeness (Astra P0 Catch #2)
 
 Splits `FAILURE = 2^-128` cleanly in half (`≤ 2^-129` each):
-* **`H_msg` PoW (`2^256` messages, `T_POW = 41,026,688`, `p_pow = 110 / 2^24`):**
-  `2^256 · (1 - 110 / 2^24)^41,026,688 ≤ 2^-129`.
+* **`H_msg` PoW (`2^256` messages, `T_POW = 40,400,000`, `p_pow = 128 / 2^24`):**
+  `2^256 · (1 - 128 / 2^24)^40,400,000 ≤ 2^-129`.
 * **5 WOTS+C layers (`|WotsInst| = 2^43 + 2^34 + 2^25 + 2^16 + 2^8 ≤ 2^44`,
   `T_WOTS = 7,000,000`, `p_w ≥ 7 / 400,000`):**
   `2^44 · (1 - 7 / 400,000)^7,000,000 ≤ 2^-129`.
@@ -23,9 +23,9 @@ open ShrincsGolf ShrincsGolfCandidate.W2.Spec
 open scoped ENNReal
 
 /-- Total distinct WOTS+C leaf instances across all 5 hypertree layers. -/
-def WOTS_INST_COUNT : ℕ := 2 ^ 43 + 2 ^ 34 + 2 ^ 25 + 2 ^ 16 + 2 ^ 8
+def WOTS_INST_COUNT : ℕ := 2 ^ 44 + 2 ^ 35 + 2 ^ 26 + 2 ^ 17 + 2 ^ 8
 
-theorem wots_inst_count_le : WOTS_INST_COUNT ≤ 2 ^ 44 := by decide
+theorem wots_inst_count_le : WOTS_INST_COUNT ≤ 2 ^ 45 := by decide
 
 theorem one_sub_pow_le_exp (p : ℝ) (hp1 : p ≤ 1) (T : ℕ) :
     (1 - p) ^ T ≤ Real.exp (-(p * T)) := by
@@ -56,15 +56,15 @@ theorem cutoff_half_generic (k m : ℕ) (p : ℝ) (T : ℕ)
     _ = ((2 : ℝ) ^ k * (2 : ℝ)⁻¹ ^ k) * (2 : ℝ)⁻¹ ^ m := by ring
     _ = (2 : ℝ)⁻¹ ^ m := by rw [inv_pow, mul_inv_cancel₀ (by positivity), one_mul]
 
-/-- Half-budget PoW screen: `2^256 · (1 - 110 / 2^24)^T_POW ≤ 2^-129`. -/
+/-- Half-budget PoW screen: `2^256 · (1 - 128 / 2^24)^T_POW ≤ 2^-129`. -/
 theorem wave2_pow_half_cutoff :
-    (2 : ℝ) ^ (256 : ℕ) * (1 - 110 / 2 ^ 24) ^ T_POW ≤ (2 : ℝ)⁻¹ ^ (129 : ℕ) :=
-  cutoff_half_generic 256 129 (110 / 2 ^ 24) T_POW (by norm_num) (by unfold T_POW; norm_num)
+    (2 : ℝ) ^ (256 : ℕ) * (1 - 128 / 2 ^ 24) ^ T_POW ≤ (2 : ℝ)⁻¹ ^ (129 : ℕ) :=
+  cutoff_half_generic 256 129 (128 / 2 ^ 24) T_POW (by norm_num) (by unfold T_POW; norm_num)
 
-/-- Half-budget WOTS+C screen: `2^44 · (1 - 7 / 400000)^T_WOTS ≤ 2^-129`. -/
+/-- Half-budget WOTS+C screen: `2^45 · (1 - 7 / 400000)^T_WOTS ≤ 2^-129`. -/
 theorem wave2_wots_half_cutoff :
-    (2 : ℝ) ^ (44 : ℕ) * (1 - 7 / 400000) ^ T_WOTS ≤ (2 : ℝ)⁻¹ ^ (129 : ℕ) :=
-  cutoff_half_generic 44 129 (7 / 400000) T_WOTS (by norm_num) (by unfold T_WOTS; norm_num)
+    (2 : ℝ) ^ (45 : ℕ) * (1 - 7 / 400000) ^ T_WOTS ≤ (2 : ℝ)⁻¹ ^ (129 : ℕ) :=
+  cutoff_half_generic 45 129 (7 / 400000) T_WOTS (by norm_num) (by unfold T_WOTS; norm_num)
 
 /-- Lift a real cutoff inequality `2^k · (1 - p)^T ≤ 2^-m` to `ℝ≥0∞` for any `q ≤ ofReal (1 - p)`. -/
 theorem cutoff_ennreal_of_real {k m T : ℕ} {p : ℝ} {q : ℝ≥0∞}
@@ -89,17 +89,17 @@ theorem cutoff_ennreal_of_real {k m T : ℕ} {p : ℝ} {q : ℝ≥0∞}
 /-- **Joint Wave 2 completeness cutoff in `ℝ≥0∞`:**
 `2^256 · q_pow^T_POW + WOTS_INST_COUNT · q_wots^T_WOTS ≤ FAILURE` (`= 1 / 2^128`). -/
 theorem wave2_joint_cutoff_ennreal {q_pow q_wots : ℝ≥0∞}
-    (hq_pow : q_pow ≤ ENNReal.ofReal (1 - 110 / 2 ^ 24))
+    (hq_pow : q_pow ≤ ENNReal.ofReal (1 - 128 / 2 ^ 24))
     (hq_wots : q_wots ≤ ENNReal.ofReal (1 - 7 / 400000)) :
     (2 : ℝ≥0∞) ^ (256 : ℕ) * q_pow ^ T_POW + (WOTS_INST_COUNT : ℝ≥0∞) * q_wots ^ T_WOTS ≤
       FAILURE := by
   have h1 : (2 : ℝ≥0∞) ^ (256 : ℕ) * q_pow ^ T_POW ≤ ((2 : ℝ≥0∞) ^ (129 : ℕ))⁻¹ :=
     cutoff_ennreal_of_real (by norm_num) hq_pow wave2_pow_half_cutoff
   have h2 : (WOTS_INST_COUNT : ℝ≥0∞) * q_wots ^ T_WOTS ≤ ((2 : ℝ≥0∞) ^ (129 : ℕ))⁻¹ := by
-    have hle : (WOTS_INST_COUNT : ℝ≥0∞) ≤ (2 : ℝ≥0∞) ^ (44 : ℕ) := by
+    have hle : (WOTS_INST_COUNT : ℝ≥0∞) ≤ (2 : ℝ≥0∞) ^ (45 : ℕ) := by
       exact_mod_cast wots_inst_count_le
     calc (WOTS_INST_COUNT : ℝ≥0∞) * q_wots ^ T_WOTS
-        ≤ (2 : ℝ≥0∞) ^ (44 : ℕ) * q_wots ^ T_WOTS := by gcongr
+        ≤ (2 : ℝ≥0∞) ^ (45 : ℕ) * q_wots ^ T_WOTS := by gcongr
       _ ≤ ((2 : ℝ≥0∞) ^ (129 : ℕ))⁻¹ :=
           cutoff_ennreal_of_real (by norm_num) hq_wots wave2_wots_half_cutoff
   have hsum : ((2 : ℝ≥0∞) ^ (129 : ℕ))⁻¹ + ((2 : ℝ≥0∞) ^ (129 : ℕ))⁻¹ = FAILURE := by

@@ -31,19 +31,19 @@ set_option linter.constructorNameAsVariable false
 
 /-! ### 1. Exact Wave 2 Digest Bijections (`H_msg` and `digestC`) -/
 
-def w2SplitHmsg : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 77 where
+def w2SplitHmsg : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 76 where
   toFun y :=
     let r0 : BitVec 40 := y.extractLsb' 24 40
-    let r1 : BitVec 21 := y.extractLsb' 107 21
+    let r1 : BitVec 20 := y.extractLsb' 108 20
     let r2 : BitVec 8 := y.extractLsb' 184 8
     let r3 : BitVec 8 := y.extractLsb' 248 8
-    let rest : BitVec 77 := BitVec.cast (by decide) (leCat r0 (leCat r1 (leCat r2 r3)))
+    let rest : BitVec 76 := BitVec.cast (by decide) (leCat r0 (leCat r1 (leCat r2 r3)))
     (powVal y, hmsgPos y, hmsgForsIdx y, rest)
   invFun := fun (p, pos, idxs, rest) =>
     let r0 : BitVec 40 := rest.extractLsb' 0 40
-    let r1 : BitVec 21 := rest.extractLsb' 40 21
-    let r2 : BitVec 8 := rest.extractLsb' 61 8
-    let r3 : BitVec 8 := rest.extractLsb' 69 8
+    let r1 : BitVec 20 := rest.extractLsb' 40 20
+    let r2 : BitVec 8 := rest.extractLsb' 60 8
+    let r3 : BitVec 8 := rest.extractLsb' 68 8
     let w0 : BitVec 64 := leCat p r0
     let w1 : BitVec 64 := leCat pos r1
     let w2 : BitVec 64 := leCat (leCatVec (fun j : Fin 4 => idxs ⟨j.val, by omega⟩)) r2
@@ -59,14 +59,14 @@ def w2SplitHmsg : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 77 where
         · have hsub : i - 24 < 40 := by omega
           have hadd : 24 + (i - 24) = i := by omega
           simp [h128, h64, h24, hsub, hadd]
-      · by_cases h107 : i - 64 < 43
+      · by_cases h108 : i - 64 < 44
         · have hadd : 64 + (i - 64) = i := by omega
-          simp [h128, h64, h107, hadd]
-        · have hlt21 : i - 64 - 43 < 21 := by omega
-          have hge40 : ¬ (40 + (i - 64 - 43) < 40) := by omega
-          have hsub40 : 40 + (i - 64 - 43) - 40 = i - 64 - 43 := by omega
-          have hadd : 107 + (i - 64 - 43) = i := by omega
-          simp [h128, h64, h107, hlt21, hge40, hsub40, hadd]
+          simp [h128, h64, h108, hadd]
+        · have hlt21 : i - 64 - 44 < 20 := by omega
+          have hge40 : ¬ (40 + (i - 64 - 44) < 40) := by omega
+          have hsub40 : 40 + (i - 64 - 44) - 40 = i - 64 - 44 := by omega
+          have hadd : 108 + (i - 64 - 44) = i := by omega
+          simp [h128, h64, h108, hlt21, hge40, hsub40, hadd]
     · by_cases h256 : i < 256
       · by_cases h192 : i - 128 < 64
         · by_cases h184 : i - 128 < 4 * 14
@@ -77,10 +77,10 @@ def w2SplitHmsg : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 77 where
               hj, BitVec.getLsbD_extractLsb', hmod, decide_true, Bool.true_and, hadd]
             exact fun _ => trivial
           · have hlt8 : i - 128 - 4 * 14 < 8 := by omega
-            have hge40 : ¬ (61 + (i - 128 - 4 * 14) < 40) := by omega
-            have hge21 : ¬ (61 + (i - 128 - 4 * 14) - 40 < 21) := by omega
-            have hlt8' : 61 + (i - 128 - 4 * 14) - 40 - 21 < 8 := by omega
-            have hadd : 184 + (61 + (i - 128 - 4 * 14) - 40 - 21) = i := by omega
+            have hge40 : ¬ (60 + (i - 128 - 4 * 14) < 40) := by omega
+            have hge21 : ¬ (60 + (i - 128 - 4 * 14) - 40 < 20) := by omega
+            have hlt8' : 60 + (i - 128 - 4 * 14) - 40 - 20 < 8 := by omega
+            have hadd : 184 + (60 + (i - 128 - 4 * 14) - 40 - 20) = i := by omega
             simp [h128, h192, h184, hlt8, hge40, hge21, hlt8', hadd]
         · by_cases h248 : i - 128 - 64 < 4 * 14
           · have hj : ¬ ((i - 128 - 64) / 14 + 4 < 4) := by omega
@@ -91,11 +91,11 @@ def w2SplitHmsg : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 77 where
               hj, hsub4, BitVec.getLsbD_extractLsb', hmod, decide_true, Bool.true_and, hadd]
             exact fun _ => trivial
           · have hlt8 : i - 128 - 64 - 4 * 14 < 8 := by omega
-            have hge40 : ¬ (69 + (i - 128 - 64 - 4 * 14) < 40) := by omega
-            have hge21 : ¬ (69 + (i - 128 - 64 - 4 * 14) - 40 < 21) := by omega
-            have hge8 : ¬ (69 + (i - 128 - 64 - 4 * 14) - 40 - 21 < 8) := by omega
-            have hlt8' : 69 + (i - 128 - 64 - 4 * 14) - 40 - 21 - 8 < 8 := by omega
-            have hadd : 248 + (69 + (i - 128 - 64 - 4 * 14) - 40 - 21 - 8) = i := by omega
+            have hge40 : ¬ (68 + (i - 128 - 64 - 4 * 14) < 40) := by omega
+            have hge21 : ¬ (68 + (i - 128 - 64 - 4 * 14) - 40 < 20) := by omega
+            have hge8 : ¬ (68 + (i - 128 - 64 - 4 * 14) - 40 - 20 < 8) := by omega
+            have hlt8' : 68 + (i - 128 - 64 - 4 * 14) - 40 - 20 - 8 < 8 := by omega
+            have hadd : 248 + (68 + (i - 128 - 64 - 4 * 14) - 40 - 20 - 8) = i := by omega
             simp [h128, h192, h248, hlt8, hge40, hge21, hge8, hlt8', hadd]
       · have hge64 : ¬ (i - 128 < 64) := by omega
         have hge56 : ¬ (i - 128 - 64 < 4 * 14) := by omega
@@ -108,7 +108,7 @@ def w2SplitHmsg : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 77 where
       by_cases hi : i < 24 <;> simp [hi, show i < 24 → i < 128 by omega, show i < 24 → i < 64 by omega]
     · apply BitVec.eq_of_getLsbD_eq; intro i
       simp only [hmsgPos, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, getLsbD_leCat]
-      by_cases hi : i < 43
+      by_cases hi : i < 44
       · have h1 : 64 + i < 128 := by omega
         have h2 : ¬ (64 + i < 64) := by omega
         have h3 : 64 + i - 64 = i := by omega
@@ -150,30 +150,30 @@ def w2SplitHmsg : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 77 where
         have h3 : ¬ (24 + i < 24) := by omega
         have hsub : 24 + i - 24 = i := by omega
         simp [h40, h1, h2, h3, hsub]
-      · by_cases h61 : i - 40 < 21
-        · have h1 : 107 + (i - 40) < 128 := by omega
-          have h2 : ¬ (107 + (i - 40) < 64) := by omega
-          have h3 : ¬ (107 + (i - 40) - 64 < 43) := by omega
-          have hsub : 107 + (i - 40) - 64 - 43 = i - 40 := by omega
+      · by_cases h61 : i - 40 < 20
+        · have h1 : 108 + (i - 40) < 128 := by omega
+          have h2 : ¬ (108 + (i - 40) < 64) := by omega
+          have h3 : ¬ (108 + (i - 40) - 64 < 44) := by omega
+          have hsub : 108 + (i - 40) - 64 - 44 = i - 40 := by omega
           have hrec : 40 + (i - 40) = i := by omega
           simp [h40, h61, h1, h2, h3, hsub, hrec]
-        · by_cases h69 : i - 40 - 21 < 8
-          · have h1 : ¬ (184 + (i - 40 - 21) < 128) := by omega
-            have h2 : 184 + (i - 40 - 21) - 128 < 64 := by omega
-            have h3 : ¬ (184 + (i - 40 - 21) - 128 < 4 * 14) := by omega
-            have hsub : 184 + (i - 40 - 21) - 128 - 4 * 14 = i - 40 - 21 := by omega
-            have hrec : 61 + (i - 40 - 21) = i := by omega
+        · by_cases h69 : i - 40 - 20 < 8
+          · have h1 : ¬ (184 + (i - 40 - 20) < 128) := by omega
+            have h2 : 184 + (i - 40 - 20) - 128 < 64 := by omega
+            have h3 : ¬ (184 + (i - 40 - 20) - 128 < 4 * 14) := by omega
+            have hsub : 184 + (i - 40 - 20) - 128 - 4 * 14 = i - 40 - 20 := by omega
+            have hrec : 60 + (i - 40 - 20) = i := by omega
             simp [h40, h61, h69, h1, h2, h3, hsub, hrec]
-          · by_cases h77 : i < 77
-            · have hlt8 : i - 40 - 21 - 8 < 8 := by omega
-              have h1 : ¬ (248 + (i - 40 - 21 - 8) < 128) := by omega
-              have h2 : ¬ (248 + (i - 40 - 21 - 8) - 128 < 64) := by omega
-              have h3 : ¬ (248 + (i - 40 - 21 - 8) - 128 - 64 < 4 * 14) := by omega
-              have hsub : 248 + (i - 40 - 21 - 8) - 128 - 64 - 4 * 14 = i - 40 - 21 - 8 := by omega
-              have hrec : 69 + (i - 40 - 21 - 8) = i := by omega
+          · by_cases h77 : i < 76
+            · have hlt8 : i - 40 - 20 - 8 < 8 := by omega
+              have h1 : ¬ (248 + (i - 40 - 20 - 8) < 128) := by omega
+              have h2 : ¬ (248 + (i - 40 - 20 - 8) - 128 < 64) := by omega
+              have h3 : ¬ (248 + (i - 40 - 20 - 8) - 128 - 64 < 4 * 14) := by omega
+              have hsub : 248 + (i - 40 - 20 - 8) - 128 - 64 - 4 * 14 = i - 40 - 20 - 8 := by omega
+              have hrec : 68 + (i - 40 - 20 - 8) = i := by omega
               simp [h40, h61, h69, hlt8, h1, h2, h3, hsub, hrec]
-            · have hge8 : ¬ (i - 40 - 21 - 8 < 8) := by omega
-              simp [h40, h61, h69, hge8, show ¬ (i < 77) from h77]
+            · have hge8 : ¬ (i - 40 - 20 - 8 < 8) := by omega
+              simp [h40, h61, h69, hge8, show ¬ (i < 76) from h77]
 
 @[simp] theorem w2SplitHmsg_pow (y : BitVec 256) : (w2SplitHmsg y).1 = powVal y := rfl
 @[simp] theorem w2SplitHmsg_pos (y : BitVec 256) : (w2SplitHmsg y).2.1 = hmsgPos y := rfl
@@ -312,13 +312,13 @@ abbrev W2WotsId := (l : Fin 5) × W2TreeIdx l × W2LeafIdx l
 
 inductive W2SecretPair where
   | wots (wid : W2WotsId) (pairIdx : Fin 10)
-  | fors (pos : BitVec 43) (t : Fin 8) (pairIdx : Fin 8192)
+  | fors (pos : BitVec 44) (t : Fin 8) (pairIdx : Fin 8192)
   deriving DecidableEq
 
 inductive W2PublicSite where
-  | forsLeaf (pos : BitVec 43) (t : Fin 8) (leafIdx : Fin 16384)
-  | forsNode (pos : BitVec 43) (t : Fin 8) (lvl : Fin 14) (nodeIdx : Fin (2 ^ (13 - lvl.val)))
-  | forsRoots (pos : BitVec 43)
+  | forsLeaf (pos : BitVec 44) (t : Fin 8) (leafIdx : Fin 16384)
+  | forsNode (pos : BitVec 44) (t : Fin 8) (lvl : Fin 14) (nodeIdx : Fin (2 ^ (13 - lvl.val)))
+  | forsRoots (pos : BitVec 44)
   | chain (wid : W2WotsId) (chainIdx : Fin 20) (step : Fin 63)
   | wotsPk (wid : W2WotsId)
   | xmssNode (l : Fin 5) (treeIdx : W2TreeIdx l) (lvl : Fin (layerHeight l))
@@ -328,7 +328,7 @@ inductive W2PublicSite where
 abbrev W2Source := (W2SecretPair × Bool) ⊕ W2PublicSite
 
 private def w2SecretPairEquiv :
-    W2SecretPair ≃ (W2WotsId × Fin 10) ⊕ (BitVec 43 × Fin 8 × Fin 8192) where
+    W2SecretPair ≃ (W2WotsId × Fin 10) ⊕ (BitVec 44 × Fin 8 × Fin 8192) where
   toFun
     | .wots wid pr => .inl (wid, pr)
     | .fors pos t pr => .inr (pos, t, pr)
@@ -342,9 +342,9 @@ instance : Fintype W2SecretPair := Fintype.ofEquiv _ w2SecretPairEquiv.symm
 
 private def w2PublicSiteEquiv :
     W2PublicSite ≃
-      (((BitVec 43 × Fin 8 × Fin 16384) ⊕
-        (BitVec 43 × Fin 8 × (lvl : Fin 14) × Fin (2 ^ (13 - lvl.val)))) ⊕
-       (BitVec 43 ⊕ (W2WotsId × Fin 20 × Fin 63))) ⊕
+      (((BitVec 44 × Fin 8 × Fin 16384) ⊕
+        (BitVec 44 × Fin 8 × (lvl : Fin 14) × Fin (2 ^ (13 - lvl.val)))) ⊕
+       (BitVec 44 ⊕ (W2WotsId × Fin 20 × Fin 63))) ⊕
       (W2WotsId ⊕
         ((l : Fin 5) × W2TreeIdx l × (lvl : Fin (layerHeight l)) ×
           Fin (2 ^ (layerHeight l - 1 - lvl.val)))) where
@@ -368,27 +368,27 @@ private def w2PublicSiteEquiv :
 
 instance : Fintype W2PublicSite := Fintype.ofEquiv _ w2PublicSiteEquiv.symm
 
-def w2PosOfWots0 (tr : W2TreeIdx ⟨0, by omega⟩) (lf : W2LeafIdx ⟨0, by omega⟩) : BitVec 43 :=
-  BitVec.ofNat 43 (tr.val * 2 ^ 9 + lf.val)
+def w2PosOfWots0 (tr : W2TreeIdx ⟨0, by omega⟩) (lf : W2LeafIdx ⟨0, by omega⟩) : BitVec 44 :=
+  BitVec.ofNat 44 (tr.val * 2 ^ 9 + lf.val)
 
 def w2ChildTreeIdx (l : Fin 4) (tr : W2TreeIdx l.succ) (lf : W2LeafIdx l.succ) :
     W2TreeIdx l.castSucc :=
   ⟨tr.val * 2 ^ layerHeight l.succ + lf.val, by
     fin_cases l
     · have h1 := tr.isLt; have h2 := lf.isLt
-      change tr.val < 2 ^ 25 at h1; change lf.val < 2 ^ 9 at h2
-      change tr.val * 2 ^ 9 + lf.val < 2 ^ 34; omega
+      change tr.val < 2 ^ 26 at h1; change lf.val < 2 ^ 9 at h2
+      change tr.val * 2 ^ 9 + lf.val < 2 ^ 35; omega
     · have h1 := tr.isLt; have h2 := lf.isLt
-      change tr.val < 2 ^ 16 at h1; change lf.val < 2 ^ 9 at h2
-      change tr.val * 2 ^ 9 + lf.val < 2 ^ 25; omega
+      change tr.val < 2 ^ 17 at h1; change lf.val < 2 ^ 9 at h2
+      change tr.val * 2 ^ 9 + lf.val < 2 ^ 26; omega
     · have h1 := tr.isLt; have h2 := lf.isLt
-      change tr.val < 2 ^ 8 at h1; change lf.val < 2 ^ 8 at h2
-      change tr.val * 2 ^ 8 + lf.val < 2 ^ 16; omega
+      change tr.val < 2 ^ 8 at h1; change lf.val < 2 ^ 9 at h2
+      change tr.val * 2 ^ 9 + lf.val < 2 ^ 17; omega
     · have h1 := tr.isLt; have h2 := lf.isLt
       change tr.val < 2 ^ 0 at h1; change lf.val < 2 ^ 8 at h2
       change tr.val * 2 ^ 8 + lf.val < 2 ^ 8; omega⟩
 
-theorem w2PosOfWots0_pos (pos : BitVec 43) :
+theorem w2PosOfWots0_pos (pos : BitVec 44) :
     w2PosOfWots0
       ⟨layerTreeIdx pos ⟨0, by omega⟩, layerTreeIdx_lt pos ⟨0, by omega⟩⟩
       ⟨layerLeafIdx pos ⟨0, by omega⟩, layerLeafIdx_lt pos ⟨0, by omega⟩⟩ = pos := by
@@ -399,7 +399,7 @@ theorem w2PosOfWots0_pos (pos : BitVec 43) :
     rw [Nat.mul_comm]; exact Nat.div_add_mod pos.toNat (2 ^ 9)
   rw [hdiv, Nat.mod_eq_of_lt pos.isLt]
 
-theorem w2ChildTreeIdx_pos (pos : BitVec 43) (l : Fin 4) :
+theorem w2ChildTreeIdx_pos (pos : BitVec 44) (l : Fin 4) :
     (w2ChildTreeIdx l
       ⟨layerTreeIdx pos l.succ, layerTreeIdx_lt pos l.succ⟩
       ⟨layerLeafIdx pos l.succ, layerLeafIdx_lt pos l.succ⟩).val =
@@ -431,7 +431,9 @@ def w2Parents : W2PublicSite → List W2Source
         [.inr (.forsNode pos t lvl' ⟨2 * idx.val, by have := idx.isLt; omega⟩),
          .inr (.forsNode pos t lvl' ⟨2 * idx.val + 1, by have := idx.isLt; omega⟩)]
   | .forsRoots pos =>
-      (List.finRange 8).map fun t => .inr (.forsNode pos t ⟨13, by omega⟩ ⟨0, by simp⟩)
+      (List.finRange 8).map fun t =>
+        .inr (.forsNode pos t ⟨if t.val < 6 then 13 else 12, by split <;> omega⟩
+          ⟨0, Nat.two_pow_pos _⟩)
   | .chain wid ch st =>
       if h0 : st.val = 0 then
         [.inl (.wots wid ⟨ch.val / 2, by omega⟩, ch.val % 2 == 1)]
@@ -491,7 +493,7 @@ theorem siteRank_lt_of_parent {v u : W2PublicSite} (hu : Sum.inr u ∈ w2Parents
         rcases hu with rfl | rfl <;> simp [siteRank] <;> omega
   | forsRoots pos =>
       simp only [w2Parents, List.mem_map, Sum.inr.injEq] at hu
-      obtain ⟨_, _, rfl⟩ := hu; simp [siteRank]
+      obtain ⟨_, _, rfl⟩ := hu; simp [siteRank]; split <;> omega
   | chain wid ch st =>
       dsimp only [w2Parents] at hu
       split_ifs at hu with h0
@@ -804,7 +806,7 @@ theorem w2QSite_inj {v₁ v₂ : W2PublicSite} {xs₁ xs₂ : List (Bytes 16)}
       · exact h.2.2.2.2.1
       · exact h.2.2.2.2.2
 
-/-! ### 4. Selective-Disclosure Wire Plan (263 Sources) & `w2Config : BlindConfig` -/
+/-! ### 4. Selective-Disclosure Wire Plan (262 Sources) & `w2Config : BlindConfig` -/
 
 /-- Extract the unique accepting `(wotsCtr, dig)` from a WOTS+C stopping prefix (if it accepted). -/
 def wotsAcceptOfPrefix (xs : List (BitVec 256)) : Option (Bytes 3 × BitVec 256) :=
@@ -813,19 +815,39 @@ def wotsAcceptOfPrefix (xs : List (BitVec 256)) : Option (Bytes 3 × BitVec 256)
   | none => none
 
 /-- WOTS instance ID at hypertree layer `l` along position `pos`. -/
-def layerWotsId (pos : BitVec 43) (l : Fin 5) : W2WotsId :=
+def layerWotsId (pos : BitVec 44) (l : Fin 5) : W2WotsId :=
   ⟨l, ⟨layerTreeIdx pos l, layerTreeIdx_lt pos l⟩, ⟨layerLeafIdx pos l, layerLeafIdx_lt pos l⟩⟩
 
 /-- Top XMSS root source (`pk`). -/
 def w2PkSource : W2Source :=
   .inr (.xmssNode ⟨4, by omega⟩ ⟨0, by decide⟩ ⟨7, by decide⟩ ⟨0, by decide⟩)
 
+/-- Effective 14-bit FORS leaf index of tree `t` (low 13 bits for the short trees `t ≥ 6`). -/
+def forsEffIdx (t : Fin 8) (x : BitVec 14) : BitVec 14 :=
+  if t.val < 6 then x else BitVec.ofNat 14 (x.toNat % 2 ^ 13)
+
+theorem forsEffIdx_toNat (t : Fin 8) (x : BitVec 14) : (forsEffIdx t x).toNat = effIdx t x := by
+  unfold forsEffIdx effIdx
+  split
+  · rfl
+  · rw [BitVec.toNat_ofNat]
+    have : x.toNat % 2 ^ 13 < 2 ^ 14 := by have := Nat.mod_lt x.toNat (show 0 < 2 ^ 13 by decide); omega
+    omega
+
+theorem forsEffIdx_long {t : Fin 8} (ht : t.val < 6) (x : BitVec 14) : forsEffIdx t x = x := by
+  simp [forsEffIdx, ht]
+
+/-- Number of encoded auth nodes of tree `t` (`14` for long trees, `13` for the short trees). -/
+def forsAuthLen (t : Fin 8) : Nat := if t.val < 6 then 14 else 13
+
+theorem forsAuthLen_le (t : Fin 8) : forsAuthLen t ≤ 14 := by unfold forsAuthLen; split <;> omega
+
 /-- FORS secret leaf source revealed for tree `t` at leaf `idx`. -/
-def forsSkSource (pos : BitVec 43) (t : Fin 8) (idx : BitVec 14) : W2Source :=
+def forsSkSource (pos : BitVec 44) (t : Fin 8) (idx : BitVec 14) : W2Source :=
   .inl (.fors pos t ⟨idx.toNat / 2, by have := idx.isLt; omega⟩, idx.toNat % 2 == 1)
 
 /-- FORS authentication-path sibling source at level `j ∈ Fin 14` for tree `t` at leaf `idx`. -/
-def forsAuthSource (pos : BitVec 43) (t : Fin 8) (idx : BitVec 14) (j : Fin 14) : W2Source :=
+def forsAuthSource (pos : BitVec 44) (t : Fin 8) (idx : BitVec 14) (j : Fin 14) : W2Source :=
   let leaf := idx.toNat
   if h0 : j.val = 0 then
     let sib := if leaf % 2 == 0 then leaf + 1 else leaf - 1
@@ -906,7 +928,7 @@ def xmssAuthSource (l : Fin 5) (tr : W2TreeIdx l) (lf : W2LeafIdx l) (j : Fin (l
 
 /-- Selective-disclosure plan for `.honestSignBody`: returns `none` if any of the 5 hypertree
 WOTS+C layers failed grinding; otherwise discloses ONLY the 263 wire sources of `encodeSig`! -/
-def w2SignBodyPlan (wp : W2WotsId → List (BitVec 256)) (pos : BitVec 43) (idxs : ForsIdx)
+def w2SignBodyPlan (wp : W2WotsId → List (BitVec 256)) (pos : BitVec 44) (idxs : ForsIdx)
     (r : Bytes 17) (powCtr : Bytes 4) :
     Option (List W2Source × ((W2Source → BitVec 128) → Bytes SIG_BYTES)) := do
   let (c0, d0) ← wotsAcceptOfPrefix (wp (layerWotsId pos 0))
@@ -916,7 +938,9 @@ def w2SignBodyPlan (wp : W2WotsId → List (BitVec 256)) (pos : BitVec 43) (idxs
   let (c4, d4) ← wotsAcceptOfPrefix (wp (layerWotsId pos 4))
   let forsSrcs : List W2Source :=
     ((List.finRange 8).map fun t =>
-      forsSkSource pos t (idxs t) :: (List.finRange 14).map (forsAuthSource pos t (idxs t))).flatten
+      forsSkSource pos t (forsEffIdx t (idxs t)) ::
+        (List.finRange (forsAuthLen t)).map (fun j =>
+          forsAuthSource pos t (forsEffIdx t (idxs t)) ⟨j.val, by have := forsAuthLen_le t; omega⟩)).flatten
   let layerSrcs (l : Fin 5) (dig : BitVec 256) : List W2Source :=
     let wid := layerWotsId pos l
     (List.finRange 20).map (wotsSigSource wid dig) ++
@@ -924,8 +948,10 @@ def w2SignBodyPlan (wp : W2WotsId → List (BitVec 256)) (pos : BitVec 43) (idxs
   let us : List W2Source :=
     forsSrcs ++ layerSrcs 0 d0 ++ layerSrcs 1 d1 ++ layerSrcs 2 d2 ++ layerSrcs 3 d3 ++ layerSrcs 4 d4
   let buildSig (val : W2Source → BitVec 128) : Bytes SIG_BYTES :=
-    let forsSig : ForsSig := fun t =>
-      ⟨val (forsSkSource pos t (idxs t)), fun j => val (forsAuthSource pos t (idxs t) j)⟩
+    let forsSig : ForsSig := forsMergeSig
+      (fun t => ⟨val (forsSkSource pos t (idxs t)), fun j => val (forsAuthSource pos t (idxs t) j)⟩)
+      (fun t => ⟨val (forsSkSource pos t (forsEffIdx t (idxs t))),
+        fun j => val (forsAuthSource pos t (forsEffIdx t (idxs t)) j.castSucc)⟩)
     let mkLayer (l : Fin 5) (ctr : Bytes 3) (dig : BitVec 256) : LayerSig (layerHeight l) :=
       let wid := layerWotsId pos l
       ⟨ctr, fun j => val (wotsSigSource wid dig j), fun j => val (xmssAuthSource l wid.2.1 wid.2.2 j)⟩
@@ -1107,7 +1133,7 @@ theorem hasReservedHonest_exposedGame (adversary : Adversary W2_SIZES) :
   trivial
 
 /-- Exact spec computation expanded by `.honestSignBody`. -/
-def signBodyCore (sk : SecretKey) (pos : BitVec 43) (idxs : ForsIdx) (r : Bytes 17)
+def signBodyCore (sk : SecretKey) (pos : BitVec 44) (idxs : ForsIdx) (r : Bytes 17)
     (powCtr : Bytes 4) : OracleComp HashSpec (Option (Bytes SIG_BYTES)) := do
   let (forsRoot, forsSig) ← forsSign pos idxs sk
   let (htOpt, _) ← htSign sk pos forsRoot

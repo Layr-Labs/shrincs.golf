@@ -1,14 +1,15 @@
 import ShrincsGolfCandidate.W2.Spec.Thash
 
 /-!
-# Wave 2 `H_msg` PoW Grinding and FORS (`k = 8, a = 14`)
+# Wave 2 `H_msg` PoW Grinding and FORS (`k = 8`, heights `6 × 14 + 2 × 13`)
 
-* 64-bit word-aligned `H_msg` digest unpacking (`w0`: 24-bit PoW, `w1`: 43-bit `pos`,
+* 64-bit word-aligned `H_msg` digest unpacking (`w0`: 24-bit PoW, `w1`: 44-bit `pos`,
   `w2`: `forsIdx 0..3`, `w3`: `forsIdx 4..7`): zero cross-word bit splits.
 * `powGrind`: bounded retry over `0 .. T_POW - 1`.
-* `forsTree`, `forsSign`, `forsVerify`: 2-secrets-per-PRF pair-based FORS trees of height `14`,
-  trace-invariance of `forsRoot` (`forsSign_fst_eq_pure`), and kernel-fast symbolic functional
-  completeness (`forsVerify_honest`).
+* `forsTree`, `forsSign`, `forsVerify`: 2-secrets-per-PRF pair-based FORS trees; trees `0..5` have
+  height `14` (leaf index = the 14-bit field), trees `6, 7` have height `13` (leaf index = the low
+  13 bits of the field). Trace-invariance of `forsRoot` (`forsSign_fst_eq_pure`) and symbolic
+  functional completeness (`forsVerify_honest`).
 -/
 
 namespace ShrincsGolfCandidate.W2.Spec
@@ -19,11 +20,11 @@ open ShrincsGolf OracleComp
 /-- 24-bit PoW field (bits `0..23` of word 0). -/
 def powVal (d : BitVec 256) : BitVec 24 := d.extractLsb' 0 24
 
-/-- PoW acceptance predicate: `powVal < 111` (probability `111 / 2^24`). -/
+/-- PoW acceptance predicate: `powVal < 128` (probability `128 / 2^24`). -/
 def powGood (d : BitVec 256) : Bool := (powVal d).toNat < POW_THRESH
 
-/-- 43-bit hypertree/FORS position (bits `0..42` of word 1). -/
-def hmsgPos (d : BitVec 256) : BitVec 43 := d.extractLsb' 64 43
+/-- 44-bit hypertree/FORS position (bits `0..43` of word 1). -/
+def hmsgPos (d : BitVec 256) : BitVec 44 := d.extractLsb' 64 44
 
 /-- 14-bit FORS leaf index for tree `t ∈ Fin 8`:
 `t < 4` sits in word 2 (`bits 128..183`), `t ≥ 4` sits in word 3 (`bits 192..247`). -/
@@ -65,28 +66,6 @@ theorem eval_powGrindLoop_some (H : Hash) (msg : Message) (r : Bytes 17) :
       · simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure] at h
         exact eval_powGrindLoop_some H msg r rem (ctr + 1) c d h
 
-theorem eval_powGrindLoop_ctr (H : Hash) (msg : Message) (r : Bytes 17) :
-    ∀ (rem ctr : Nat) (c : Bytes 4) (d : BitVec 256),
-      (evalWithAnswerFn H (powGrindLoop msg r rem ctr)).1 = some (c, d) →
-      ∃ n, n < ctr + rem ∧ c = BitVec.ofNat 32 n
-  | 0, _, _, _, h => by simp [powGrindLoop] at h
-  | rem + 1, ctr, c, d, h => by
-      simp only [powGrindLoop, evalWithAnswerFn_bind] at h
-      split_ifs at h with hg
-      · simp only [evalWithAnswerFn_pure, Option.some.injEq, Prod.mk.injEq] at h
-        exact ⟨ctr, by omega, h.1.symm⟩
-      · simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure] at h
-        obtain ⟨n, hn, hc⟩ := eval_powGrindLoop_ctr H msg r rem (ctr + 1) c d h
-        exact ⟨n, by omega, hc⟩
-
-/-- Every accepted PoW counter is in range `< T_POW < 2^26`. -/
-theorem eval_powGrind_ctr_lt (H : Hash) (msg : Message) (r : Bytes 17) (c : Bytes 4)
-    (d : BitVec 256) (h : (evalWithAnswerFn H (powGrind msg r)).1 = some (c, d)) :
-    c.toNat < 2 ^ 26 := by
-  obtain ⟨n, hn, rfl⟩ := eval_powGrindLoop_ctr H msg r T_POW 0 c d h
-  have hT : T_POW < 2 ^ 26 := t_pow_lt_u26
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega
-
 /-! ### FORS signature structures -/
 
 /-- One FORS tree signature of height `h + 1` (`16 + (h+1)*16` bytes). -/
@@ -106,7 +85,7 @@ abbrev ForsSig := ForsSigGen 13
 /-- Build a FORS subtree of height `h + 1` spanning leaf pairs `startPair .. startPair + 2^h - 1`
 (leaves `2 * startPair .. 2 * (startPair + 2^h) - 1`), harvesting `(auth, skVal)` for
 `targetLeaf`. -/
-def forsTree (pos : BitVec 43) (t : Fin 8) (sk : SecretKey) (targetLeaf : Nat) :
+def forsTree (pos : BitVec 44) (t : Fin 8) (sk : SecretKey) (targetLeaf : Nat) :
     (h : Nat) → (startPair : Nat) →
     OracleComp HashSpec (Bytes 16 × (Fin (h + 1) → Bytes 16) × Bytes 16)
   | 0, startPair => do
@@ -132,7 +111,7 @@ def forsTree (pos : BitVec 43) (t : Fin 8) (sk : SecretKey) (targetLeaf : Nat) :
       pure (parent, auth, skVal)
 
 /-- Pure root-only FORS subtree (independent of `targetLeaf`), for trace-invariance proofs. -/
-def forsTreeRoot (pos : BitVec 43) (t : Fin 8) (sk : SecretKey) :
+def forsTreeRoot (pos : BitVec 44) (t : Fin 8) (sk : SecretKey) :
     (h : Nat) → (startPair : Nat) → OracleComp HashSpec (Bytes 16)
   | 0, startPair => do
       let (s0, s1) ← hashPrf2Fors pos t startPair sk
@@ -149,7 +128,7 @@ private theorem bind_map_fst_f {α β γ : Type} (c : OracleComp HashSpec (α ×
     (c >>= fun p => f p.1) = (Prod.fst <$> c) >>= f := by
   rw [map_eq_bind_pure_comp, bind_assoc]; simp only [Function.comp_def, pure_bind]
 
-theorem forsTree_fst_eq_root (pos : BitVec 43) (t : Fin 8) (sk : SecretKey) (targetLeaf : Nat)
+theorem forsTree_fst_eq_root (pos : BitVec 44) (t : Fin 8) (sk : SecretKey) (targetLeaf : Nat)
     (h : Nat) :
     ∀ (startPair : Nat),
       Prod.fst <$> forsTree pos t sk targetLeaf h startPair =
@@ -176,7 +155,7 @@ theorem forsTree_fst_eq_root (pos : BitVec 43) (t : Fin 8) (sk : SecretKey) (tar
 
 /-! ### FORS sign & verify across all 8 trees (parameterized by symbolic `h`) -/
 
-def forsSignTreesGen (h : Nat) (pos : BitVec 43) (idxs : Fin 8 → Nat) (sk : SecretKey) :
+def forsSignTreesGen (h : Nat) (pos : BitVec 44) (idxs : Fin 8 → Nat) (sk : SecretKey) :
     (rem idx : Nat) → (Fin 8 → Bytes 16) → ForsSigGen h →
     OracleComp HashSpec ((Fin 8 → Bytes 16) × ForsSigGen h)
   | 0, _, roots, sigs => pure (roots, sigs)
@@ -191,7 +170,7 @@ def forsSignTreesGen (h : Nat) (pos : BitVec 43) (idxs : Fin 8 → Nat) (sk : Se
         forsSignTreesGen h pos idxs sk rem (idx + 1) roots sigs
 
 /-- Pure root-only FORS tree loop across `rem` trees (independent of `idxs`). -/
-def forsSignRootsPureGen (h : Nat) (pos : BitVec 43) (sk : SecretKey) :
+def forsSignRootsPureGen (h : Nat) (pos : BitVec 44) (sk : SecretKey) :
     (rem idx : Nat) → (Fin 8 → Bytes 16) → OracleComp HashSpec (Fin 8 → Bytes 16)
   | 0, _, roots => pure roots
   | rem + 1, idx, roots =>
@@ -203,7 +182,7 @@ def forsSignRootsPureGen (h : Nat) (pos : BitVec 43) (sk : SecretKey) :
       else
         forsSignRootsPureGen h pos sk rem (idx + 1) roots
 
-theorem forsSignTreesGen_fst_eq_pure (h : Nat) (pos : BitVec 43) (idxs : Fin 8 → Nat)
+theorem forsSignTreesGen_fst_eq_pure (h : Nat) (pos : BitVec 44) (idxs : Fin 8 → Nat)
     (sk : SecretKey) (rem : Nat) :
     ∀ (idx : Nat) (roots : Fin 8 → Bytes 16) (sigs : ForsSigGen h),
       Prod.fst <$> forsSignTreesGen h pos idxs sk rem idx roots sigs =
@@ -227,39 +206,96 @@ theorem forsSignTreesGen_fst_eq_pure (h : Nat) (pos : BitVec 43) (idxs : Fin 8 �
           _ = _ := by rw [forsTree_fst_eq_root]
       · exact ih (idx + 1) roots sigs
 
-def forsSignGen (h : Nat) (pos : BitVec 43) (idxs : Fin 8 → Nat) (sk : SecretKey) :
+def forsSignGen (h : Nat) (pos : BitVec 44) (idxs : Fin 8 → Nat) (sk : SecretKey) :
     OracleComp HashSpec (Bytes 16 × ForsSigGen h) := do
   let (roots, sigs) ← forsSignTreesGen h pos idxs sk FORS_K 0
     (fun _ => 0#128) (fun _ => ⟨0#128, fun _ => 0#128⟩)
   let forsRoot ← hashForsRoots pos roots
   pure (forsRoot, sigs)
 
-def forsRootPureGen (h : Nat) (pos : BitVec 43) (sk : SecretKey) :
+def forsRootPureGen (h : Nat) (pos : BitVec 44) (sk : SecretKey) :
     OracleComp HashSpec (Bytes 16) := do
   let roots ← forsSignRootsPureGen h pos sk FORS_K 0 (fun _ => 0#128)
   hashForsRoots pos roots
 
-/-- FORS signing (`327,675` compressions): builds all 8 trees of height `14`, harvests `ForsSig`,
-and compresses the 8 tree roots into `forsRoot`. -/
-def forsSign (pos : BitVec 43) (idxs : Fin 8 → BitVec 14) (sk : SecretKey) :
-    OracleComp HashSpec (Bytes 16 × ForsSig) :=
-  forsSignGen 13 pos (fun t => (idxs t).toNat) sk
+/-- Pad a height-`h + 1` tree signature to height `h + 2` with a zero top auth node. -/
+def forsPadTreeSigGen (h : Nat) (s : ForsTreeSigGen h) : ForsTreeSigGen (h + 1) :=
+  ⟨s.skVal, fun j => if hj : j.val < h + 1 then s.auth ⟨j.val, hj⟩ else 0#128⟩
+
+/-- Drop the top auth node of a height-`h + 2` tree signature. -/
+def forsTruncTreeSigGen (h : Nat) (s : ForsTreeSigGen (h + 1)) : ForsTreeSigGen h :=
+  ⟨s.skVal, fun j => s.auth j.castSucc⟩
+
+/-- Merge `a` (trees `t < k`) with the padded `b` (trees `t ≥ k`). -/
+def forsMergeSigGen (h k : Nat) (a : ForsSigGen (h + 1)) (b : ForsSigGen h) : ForsSigGen (h + 1) :=
+  fun t => if t.val < k then a t else forsPadTreeSigGen h (b t)
+
+theorem forsTruncTreeSigGen_pad (h : Nat) (s : ForsTreeSigGen h) :
+    forsTruncTreeSigGen h (forsPadTreeSigGen h s) = s := by
+  rcases s with ⟨sk, auth⟩
+  simp only [forsTruncTreeSigGen, forsPadTreeSigGen, Fin.coe_castSucc, Fin.is_lt, dite_true]
+
+/-- Pad a height-`13` tree signature (`13` auth nodes) to the common `ForsTreeSig` shape with a
+zero 14th auth node (never encoded on the wire, never read by the verifier). -/
+abbrev forsPadTreeSig (s : ForsTreeSigGen 12) : ForsTreeSig := forsPadTreeSigGen 12 s
+
+/-- Truncate a tree signature to its first `13` auth nodes (height-`13` view). -/
+abbrev forsTruncTreeSig (s : ForsTreeSig) : ForsTreeSigGen 12 := forsTruncTreeSigGen 12 s
+
+/-- Height-`13` view of all 8 tree signatures (only trees `6, 7` are read through it). -/
+def forsTruncSig (sig : ForsSig) : ForsSigGen 12 := fun t => forsTruncTreeSig (sig t)
+
+/-- Merge the long-tree signatures (`t < 6`) with the padded short-tree signatures (`t ≥ 6`). -/
+abbrev forsMergeSig (a : ForsSigGen 13) (b : ForsSigGen 12) : ForsSig :=
+  forsMergeSigGen 12 FORS_K_LONG a b
+
+theorem forsTruncTreeSig_pad (s : ForsTreeSigGen 12) : forsTruncTreeSig (forsPadTreeSig s) = s :=
+  forsTruncTreeSigGen_pad 12 s
+
+/-- Leaf indices of the long trees (`t < 6`): the 14-bit fields. -/
+abbrev forsIdxLong (idxs : Fin 8 → BitVec 14) : Fin 8 → Nat := fun t => (idxs t).toNat
+
+/-- Leaf indices of the short trees (`t ≥ 6`): the low 13 bits of the 14-bit fields. -/
+abbrev forsIdxShort (idxs : Fin 8 → BitVec 14) : Fin 8 → Nat := fun t => (idxs t).toNat % 2 ^ 13
+
+/-- FORS signing (`286,715` compressions): builds trees `0..5` of height `14` and trees `6, 7` of
+height `13`, harvests `ForsSig`, and compresses the 8 tree roots into `forsRoot`. -/
+def forsSign (pos : BitVec 44) (idxs : Fin 8 → BitVec 14) (sk : SecretKey) :
+    OracleComp HashSpec (Bytes 16 × ForsSig) := do
+  let res1 ← forsSignTreesGen 13 pos (forsIdxLong idxs) sk FORS_K_LONG 0
+    (fun _ => 0#128) (fun _ => ⟨0#128, fun _ => 0#128⟩)
+  let res2 ← forsSignTreesGen 12 pos (forsIdxShort idxs) sk FORS_K_SHORT FORS_K_LONG
+    res1.1 (fun _ => ⟨0#128, fun _ => 0#128⟩)
+  let forsRoot ← hashForsRoots pos res2.1
+  pure (forsRoot, forsMergeSig res1.2 res2.2)
 
 /-- Pure `forsRoot` computation depending only on `(pos, sk)` (and NOT on `idxs` or `msg`). -/
-def forsRootPure (pos : BitVec 43) (sk : SecretKey) : OracleComp HashSpec (Bytes 16) :=
-  forsRootPureGen 13 pos sk
+def forsRootPure (pos : BitVec 44) (sk : SecretKey) : OracleComp HashSpec (Bytes 16) := do
+  let roots1 ← forsSignRootsPureGen 13 pos sk FORS_K_LONG 0 (fun _ => 0#128)
+  let roots2 ← forsSignRootsPureGen 12 pos sk FORS_K_SHORT FORS_K_LONG roots1
+  hashForsRoots pos roots2
 
-theorem forsSignGen_fst_eq_pure (h : Nat) (pos : BitVec 43) (idxs : Fin 8 → Nat) (sk : SecretKey) :
+theorem forsSignGen_fst_eq_pure (h : Nat) (pos : BitVec 44) (idxs : Fin 8 → Nat) (sk : SecretKey) :
     Prod.fst <$> forsSignGen h pos idxs sk = forsRootPureGen h pos sk := by
   simp only [forsSignGen, forsRootPureGen, map_bind, map_pure, bind_pure]
   rw [bind_map_fst_f _ (hashForsRoots pos), forsSignTreesGen_fst_eq_pure]
 
-theorem forsSign_fst_eq_pure (pos : BitVec 43) (idxs : Fin 8 → BitVec 14) (sk : SecretKey) :
-    Prod.fst <$> forsSign pos idxs sk = forsRootPure pos sk :=
-  forsSignGen_fst_eq_pure 13 pos (fun t => (idxs t).toNat) sk
+theorem forsSign_fst_eq_pure (pos : BitVec 44) (idxs : Fin 8 → BitVec 14) (sk : SecretKey) :
+    Prod.fst <$> forsSign pos idxs sk = forsRootPure pos sk := by
+  simp only [forsSign, forsRootPure, map_bind, map_pure, bind_pure]
+  have hin : ∀ roots1 : Fin 8 → Bytes 16,
+      (forsSignTreesGen 12 pos (forsIdxShort idxs) sk FORS_K_SHORT FORS_K_LONG roots1
+          (fun _ => ⟨0#128, fun _ => 0#128⟩) >>= fun y => hashForsRoots pos y.1) =
+        forsSignRootsPureGen 12 pos sk FORS_K_SHORT FORS_K_LONG roots1 >>= hashForsRoots pos := by
+    intro roots1
+    rw [bind_map_fst_f _ (hashForsRoots pos), forsSignTreesGen_fst_eq_pure]
+  simp only [hin]
+  rw [bind_map_fst_f _ (fun roots1 =>
+      forsSignRootsPureGen 12 pos sk FORS_K_SHORT FORS_K_LONG roots1 >>= hashForsRoots pos),
+    forsSignTreesGen_fst_eq_pure]
 
 /-- Bottom-to-top FORS auth-path climb. -/
-def forsClimbAux (pos : BitVec 43) (t : Fin 8) :
+def forsClimbAux (pos : BitVec 44) (t : Fin 8) :
     (rem : Nat) → (height idx : Nat) → Bytes 16 → (Fin rem → Bytes 16) →
     OracleComp HashSpec (Bytes 16)
   | 0, _, _, node, _ => pure node
@@ -272,11 +308,11 @@ def forsClimbAux (pos : BitVec 43) (t : Fin 8) :
           hashForsNode pos t height (idx / 2) sib node
       forsClimbAux pos t rem (height + 1) (idx / 2) parent (fun j => auth j.succ)
 
-def forsClimb (pos : BitVec 43) (t : Fin 8) (h leafIdx : Nat) (leaf : Bytes 16)
+def forsClimb (pos : BitVec 44) (t : Fin 8) (h leafIdx : Nat) (leaf : Bytes 16)
     (auth : Fin h → Bytes 16) : OracleComp HashSpec (Bytes 16) :=
   forsClimbAux pos t h 1 leafIdx leaf auth
 
-def forsVerifyTreesGen (h : Nat) (pos : BitVec 43) (idxs : Fin 8 → Nat) (sig : ForsSigGen h) :
+def forsVerifyTreesGen (h : Nat) (pos : BitVec 44) (idxs : Fin 8 → Nat) (sig : ForsSigGen h) :
     (rem idx : Nat) → (Fin 8 → Bytes 16) → OracleComp HashSpec (Fin 8 → Bytes 16)
   | 0, _, acc => pure acc
   | rem + 1, idx, acc =>
@@ -290,19 +326,23 @@ def forsVerifyTreesGen (h : Nat) (pos : BitVec 43) (idxs : Fin 8 → Nat) (sig :
       else
         forsVerifyTreesGen h pos idxs sig rem (idx + 1) acc
 
-def forsVerifyGen (h : Nat) (pos : BitVec 43) (idxs : Fin 8 → Nat) (sig : ForsSigGen h) :
+def forsVerifyGen (h : Nat) (pos : BitVec 44) (idxs : Fin 8 → Nat) (sig : ForsSigGen h) :
     OracleComp HashSpec (Bytes 16) := do
   let roots ← forsVerifyTreesGen h pos idxs sig FORS_K 0 (fun _ => 0#128)
   hashForsRoots pos roots
 
-/-- FORS verification (`123` compressions): recovers each of the 8 tree roots and compresses them. -/
-def forsVerify (pos : BitVec 43) (idxs : Fin 8 → BitVec 14) (sig : ForsSig) :
-    OracleComp HashSpec (Bytes 16) :=
-  forsVerifyGen 13 pos (fun t => (idxs t).toNat) sig
+/-- FORS verification (`121` compressions): recovers each of the 8 tree roots (trees `0..5` climb
+`14` levels, trees `6, 7` climb `13` levels) and compresses them. -/
+def forsVerify (pos : BitVec 44) (idxs : Fin 8 → BitVec 14) (sig : ForsSig) :
+    OracleComp HashSpec (Bytes 16) := do
+  let roots1 ← forsVerifyTreesGen 13 pos (forsIdxLong idxs) sig FORS_K_LONG 0 (fun _ => 0#128)
+  let roots2 ← forsVerifyTreesGen 12 pos (forsIdxShort idxs) (forsTruncSig sig) FORS_K_SHORT
+    FORS_K_LONG roots1
+  hashForsRoots pos roots2
 
 /-! ### FORS functional completeness (proved symbolically in `h` — zero tree unfolding!) -/
 
-theorem forsClimbAux_snoc (pos : BitVec 43) (t : Fin 8) (h : Nat) :
+theorem forsClimbAux_snoc (pos : BitVec 44) (t : Fin 8) (h : Nat) :
     ∀ (height idx : Nat) (leaf : Bytes 16) (auth : Fin (h + 1) → Bytes 16),
       forsClimbAux pos t (h + 1) height idx leaf auth =
         (forsClimbAux pos t h height idx leaf (fun j => auth j.castSucc) >>= fun sub =>
@@ -331,7 +371,7 @@ theorem forsClimbAux_snoc (pos : BitVec 43) (t : Fin 8) (h : Nat) :
         rw [ih (height + 1) (idx / 2) parent (fun j => auth j.succ), h1, h2]
         rfl
 
-theorem forsTree_climb_honest (H : Hash) (pos : BitVec 43) (t : Fin 8) (sk : SecretKey)
+theorem forsTree_climb_honest (H : Hash) (pos : BitVec 44) (t : Fin 8) (sk : SecretKey)
     (targetLeaf : Nat) (h : Nat) :
     ∀ (k : Nat),
       2 * (k * 2 ^ h) ≤ targetLeaf → targetLeaf < 2 * (k * 2 ^ h + 2 ^ h) →
@@ -425,7 +465,7 @@ theorem forsTree_climb_honest (H : Hash) (pos : BitVec 43) (t : Fin 8) (sk : Sec
         simp only [Bool.false_eq_true, ite_false]
 
 /-- Corollary at `startPair = 0` without unfolding `forsTree`. -/
-theorem forsTree_climb_honest_zero (H : Hash) (pos : BitVec 43) (t : Fin 8) (sk : SecretKey)
+theorem forsTree_climb_honest_zero (H : Hash) (pos : BitVec 44) (t : Fin 8) (sk : SecretKey)
     (targetLeaf : Nat) (h : Nat) (hlt : targetLeaf < 2 * 2 ^ h) :
     let res := evalWithAnswerFn H (forsTree pos t sk targetLeaf h 0)
     let leaf := evalWithAnswerFn H (hashForsLeaf pos t targetLeaf res.2.2)
@@ -435,7 +475,18 @@ theorem forsTree_climb_honest_zero (H : Hash) (pos : BitVec 43) (t : Fin 8) (sk 
   rw [Nat.zero_mul] at h0
   exact h0
 
-private theorem eval_forsSignTreesGen_spec (h : Nat) (H : Hash) (pos : BitVec 43)
+/-- `forsTree_climb_honest_zero` stated for any tree signature equal to the harvested one. -/
+theorem forsTree_climb_honest_sig (H : Hash) (pos : BitVec 44) (t : Fin 8) (sk : SecretKey)
+    (targetLeaf : Nat) (h : Nat) (hlt : targetLeaf < 2 * 2 ^ h) (s : ForsTreeSigGen h)
+    (hs : s = ⟨(evalWithAnswerFn H (forsTree pos t sk targetLeaf h 0)).2.2,
+      (evalWithAnswerFn H (forsTree pos t sk targetLeaf h 0)).2.1⟩) :
+    evalWithAnswerFn H (forsClimb pos t (h + 1) targetLeaf
+        (evalWithAnswerFn H (hashForsLeaf pos t targetLeaf s.skVal)) s.auth) =
+      (evalWithAnswerFn H (forsTree pos t sk targetLeaf h 0)).1 := by
+  subst hs
+  exact forsTree_climb_honest_zero H pos t sk targetLeaf h hlt
+
+theorem eval_forsSignTreesGen_spec (h : Nat) (H : Hash) (pos : BitVec 44)
     (idxs : Fin 8 → Nat) (sk : SecretKey) :
     ∀ (rem idx : Nat) (roots : Fin 8 → Bytes 16) (sigs : ForsSigGen h) (j : Fin 8),
       (j.val < idx →
@@ -476,7 +527,7 @@ private theorem eval_forsSignTreesGen_spec (h : Nat) (H : Hash) (pos : BitVec 43
         · intro hj; exact (ih roots sigs j).1 (by omega)
         · intro hge hlt; have := j.isLt; omega
 
-private theorem eval_forsVerifyTreesGen_spec (h : Nat) (H : Hash) (pos : BitVec 43)
+theorem eval_forsVerifyTreesGen_spec (h : Nat) (H : Hash) (pos : BitVec 44)
     (idxs : Fin 8 → Nat) (sig : ForsSigGen h) :
     ∀ (rem idx : Nat) (acc : Fin 8 → Bytes 16) (j : Fin 8),
       (j.val < idx →
@@ -517,7 +568,7 @@ private theorem eval_forsVerifyTreesGen_spec (h : Nat) (H : Hash) (pos : BitVec 
         · intro hge hlt; have := j.isLt; omega
 
 /-- Symbolic FORS functional completeness for any height `h + 1` (zero concrete tree unfolding). -/
-theorem forsVerifyGen_honest (h : Nat) (H : Hash) (pos : BitVec 43) (idxs : Fin 8 → Nat)
+theorem forsVerifyGen_honest (h : Nat) (H : Hash) (pos : BitVec 44) (idxs : Fin 8 → Nat)
     (sk : SecretKey) (hbound : ∀ j : Fin 8, idxs j < 2 * 2 ^ h) :
     let res := evalWithAnswerFn H (forsSignGen h pos idxs sk)
     evalWithAnswerFn H (forsVerifyGen h pos idxs res.2) = res.1 := by
@@ -534,11 +585,58 @@ theorem forsVerifyGen_honest (h : Nat) (H : Hash) (pos : BitVec 43) (idxs : Fin 
   rw [hvs, hss.2, hss.1]
   exact forsTree_climb_honest_zero H pos j sk (idxs j) h (hbound j)
 
+/-- Two-phase FORS functional completeness, symbolic in the heights (`h + 2` for trees `t < k₁`,
+`h + 1` for trees `k₁ ≤ t < k₁ + k₂`). -/
+theorem forsVerify2Gen_honest (h k₁ k₂ : Nat) (hk : k₁ + k₂ = 8) (H : Hash) (pos : BitVec 44)
+    (idxs₁ idxs₂ : Fin 8 → Nat) (sk : SecretKey)
+    (hb₁ : ∀ j : Fin 8, idxs₁ j < 2 * 2 ^ (h + 1)) (hb₂ : ∀ j : Fin 8, idxs₂ j < 2 * 2 ^ h) :
+    let S₁ := evalWithAnswerFn H (forsSignTreesGen (h + 1) pos idxs₁ sk k₁ 0
+      (fun _ => 0#128) (fun _ => ⟨0#128, fun _ => 0#128⟩))
+    let S₂ := evalWithAnswerFn H (forsSignTreesGen h pos idxs₂ sk k₂ k₁ S₁.1
+      (fun _ => ⟨0#128, fun _ => 0#128⟩))
+    let sig := forsMergeSigGen h k₁ S₁.2 S₂.2
+    evalWithAnswerFn H (forsVerifyTreesGen h pos idxs₂ (fun t => forsTruncTreeSigGen h (sig t)) k₂ k₁
+      (evalWithAnswerFn H (forsVerifyTreesGen (h + 1) pos idxs₁ sig k₁ 0 (fun _ => 0#128)))) =
+      S₂.1 := by
+  intro S₁ S₂ sig
+  funext j
+  by_cases hj : j.val < k₁
+  · rw [(eval_forsVerifyTreesGen_spec h H pos idxs₂ (fun t => forsTruncTreeSigGen h (sig t)) k₂ k₁
+        _ j).1 hj]
+    have hs₂ := (eval_forsSignTreesGen_spec h H pos idxs₂ sk k₂ k₁ S₁.1
+      (fun _ => ⟨0#128, fun _ => 0#128⟩) j).1 hj
+    rw [hs₂.1]
+    have hv := (eval_forsVerifyTreesGen_spec (h + 1) H pos idxs₁ sig k₁ 0 (fun _ => 0#128) j).2
+      (Nat.zero_le _) (by omega)
+    have hs := (eval_forsSignTreesGen_spec (h + 1) H pos idxs₁ sk k₁ 0 (fun _ => 0#128)
+      (fun _ => ⟨0#128, fun _ => 0#128⟩) j).2 (Nat.zero_le _) (by omega)
+    rw [hv, hs.1]
+    have hsig : sig j = S₁.2 j := by
+      simp only [sig, forsMergeSigGen, hj, ite_true]
+    exact forsTree_climb_honest_sig H pos j sk (idxs₁ j) (h + 1) (hb₁ j) (sig j) (hsig.trans hs.2)
+  · have hv := (eval_forsVerifyTreesGen_spec h H pos idxs₂ (fun t => forsTruncTreeSigGen h (sig t))
+      k₂ k₁ (evalWithAnswerFn H (forsVerifyTreesGen (h + 1) pos idxs₁ sig k₁ 0 (fun _ => 0#128)))
+      j).2 (by omega) (by have := j.isLt; omega)
+    have hs := (eval_forsSignTreesGen_spec h H pos idxs₂ sk k₂ k₁ S₁.1
+      (fun _ => ⟨0#128, fun _ => 0#128⟩) j).2 (by omega) (by have := j.isLt; omega)
+    rw [hv, hs.1]
+    have hsig : forsTruncTreeSigGen h (sig j) = S₂.2 j := by
+      simp only [sig, forsMergeSigGen, hj, ite_false, forsTruncTreeSigGen_pad]
+    exact forsTree_climb_honest_sig H pos j sk (idxs₂ j) h (hb₂ j) _ (hsig.trans hs.2)
+
 /-- **FORS functional completeness:** for any fixed oracle `H`, `forsVerify` recovers the exact
-`forsRoot` produced by `forsSign`. -/
-theorem forsVerify_honest (H : Hash) (pos : BitVec 43) (idxs : Fin 8 → BitVec 14) (sk : SecretKey) :
+`forsRoot` produced by `forsSign` (long trees `0..5` of height `14`, short trees `6, 7` of
+height `13`). -/
+theorem forsVerify_honest (H : Hash) (pos : BitVec 44) (idxs : Fin 8 → BitVec 14) (sk : SecretKey) :
     let res := evalWithAnswerFn H (forsSign pos idxs sk)
-    evalWithAnswerFn H (forsVerify pos idxs res.2) = res.1 :=
-  forsVerifyGen_honest 13 H pos (fun t => (idxs t).toNat) sk (fun j => by have := (idxs j).isLt; omega)
+    evalWithAnswerFn H (forsVerify pos idxs res.2) = res.1 := by
+  dsimp only
+  simp only [forsSign, forsVerify, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
+  exact congrArg (fun roots => evalWithAnswerFn H (hashForsRoots pos roots))
+    (forsVerify2Gen_honest 12 FORS_K_LONG FORS_K_SHORT rfl H pos (forsIdxLong idxs)
+      (forsIdxShort idxs) sk (fun j => by show (idxs j).toNat < 2 * 2 ^ 13; have := (idxs j).isLt; omega)
+      (fun j => by
+        show (idxs j).toNat % 2 ^ 13 < 2 * 2 ^ 12
+        have := Nat.mod_lt (idxs j).toNat (show 0 < 2 ^ 13 by decide); omega))
 
 end ShrincsGolfCandidate.W2.Spec

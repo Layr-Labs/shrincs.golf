@@ -1,12 +1,12 @@
 import ShrincsGolfCandidate.W2.Spec.Xmss
 
 /-!
-# Wave 2 Hypertree (`d = 5`, heights `(9, 9, 9, 8, 8)`, top layer `hp = 8`)
+# Wave 2 Hypertree (`d = 5`, heights `(9, 9, 9, 9, 8)`, top layer `hp = 8`)
 
 * `LayerSig hp` and concrete 5-layer `HtSig`.
 * Symbolic-height `htLayerSign` / `htLayerVerify` with universal compression bound and functional
   completeness (`htLayerVerify_honest`) proved without unfolding concrete `xmssTree` heights.
-* `keygenCore`, `htSign`, `htVerify`, universal `eval_htVerify_compressions_le (≤ 3,078)`, and
+* `keygenCore`, `htSign`, `htVerify`, universal `eval_htVerify_compressions_le (≤ 3,079)`, and
   full 5-layer functional completeness (`htVerify_honest`).
 -/
 
@@ -21,38 +21,38 @@ structure LayerSig (hp : Nat) where
   wotsSig : Fin 20 → Bytes 16
   xmssAuth : Fin hp → Bytes 16
 
-/-- Concrete 5-layer hypertree signature with bottom-to-top heights `(9, 9, 9, 8, 8)`. -/
+/-- Concrete 5-layer hypertree signature with bottom-to-top heights `(9, 9, 9, 9, 8)`. -/
 structure HtSig where
   l0 : LayerSig 9
   l1 : LayerSig 9
   l2 : LayerSig 9
-  l3 : LayerSig 8
+  l3 : LayerSig 9
   l4 : LayerSig 8
 
 /-- Remaining position bits at layer `l` (`pos >>> layerPosShift l`). -/
-def layerPos (pos : BitVec 43) (l : Fin 5) : Nat :=
+def layerPos (pos : BitVec 44) (l : Fin 5) : Nat :=
   pos.toNat / 2 ^ (layerPosShift l)
 
 /-- Leaf index within layer `l`'s XMSS tree (`0 .. 2^(layerHeight l) - 1`). -/
-def layerLeafIdx (pos : BitVec 43) (l : Fin 5) : Nat :=
+def layerLeafIdx (pos : BitVec 44) (l : Fin 5) : Nat :=
   layerPos pos l % 2 ^ (layerHeight l)
 
 /-- Tree index of layer `l`'s XMSS tree (`0 .. 2^(layerTreeBits l) - 1`). -/
-def layerTreeIdx (pos : BitVec 43) (l : Fin 5) : Nat :=
+def layerTreeIdx (pos : BitVec 44) (l : Fin 5) : Nat :=
   layerPos pos l / 2 ^ (layerHeight l)
 
-theorem layerLeafIdx_lt (pos : BitVec 43) (l : Fin 5) :
+theorem layerLeafIdx_lt (pos : BitVec 44) (l : Fin 5) :
     layerLeafIdx pos l < 2 ^ layerHeight l :=
   Nat.mod_lt _ (Nat.pos_of_ne_zero (by positivity))
 
-theorem layerTreeIdx_lt (pos : BitVec 43) (l : Fin 5) :
+theorem layerTreeIdx_lt (pos : BitVec 44) (l : Fin 5) :
     layerTreeIdx pos l < 2 ^ layerTreeBits l := by
-  have hpos : pos.toNat < 2 ^ 43 := pos.isLt
+  have hpos : pos.toNat < 2 ^ 44 := pos.isLt
   fin_cases l <;>
     simp only [layerTreeIdx, layerPos, layerPosShift, layerHeight, layerTreeBits] <;>
     omega
 
-theorem layerTreeIdx_top (pos : BitVec 43) :
+theorem layerTreeIdx_top (pos : BitVec 44) :
     layerTreeIdx pos (4 : Fin 5) = 0 := by
   have h := layerTreeIdx_lt pos (4 : Fin 5)
   simp only [layerTreeBits, Nat.pow_zero] at h
@@ -135,8 +135,8 @@ theorem htLayerVerify_honest (H : Hash) (l : Fin 5) (hp : Nat) (treeIdx leafIdx 
 def keygenCore (sk : SecretKey) : OracleComp HashSpec PublicKey :=
   xmssTreeRoot (4 : Fin 5) 0 sk 8 0
 
-/-- 5-layer hypertree signing (bottom-to-top, heights `9, 9, 9, 8, 8`). -/
-def htSign (sk : SecretKey) (pos : BitVec 43) (forsRoot : Bytes 16) :
+/-- 5-layer hypertree signing (bottom-to-top, heights `9, 9, 9, 9, 8`). -/
+def htSign (sk : SecretKey) (pos : BitVec 44) (forsRoot : Bytes 16) :
     OracleComp HashSpec (Option HtSig × Nat) := do
   let (r0, c0) ← htLayerSign (0 : Fin 5) 9 (layerTreeIdx pos (0 : Fin 5))
     (layerLeafIdx pos (0 : Fin 5)) sk forsRoot
@@ -153,7 +153,7 @@ def htSign (sk : SecretKey) (pos : BitVec 43) (forsRoot : Bytes 16) :
           match r2 with
           | none => pure (none, c0 + c1 + c2)
           | some (root2, s2) => do
-              let (r3, c3) ← htLayerSign (3 : Fin 5) 8 (layerTreeIdx pos (3 : Fin 5))
+              let (r3, c3) ← htLayerSign (3 : Fin 5) 9 (layerTreeIdx pos (3 : Fin 5))
                 (layerLeafIdx pos (3 : Fin 5)) sk root2
               match r3 with
               | none => pure (none, c0 + c1 + c2 + c3)
@@ -165,7 +165,7 @@ def htSign (sk : SecretKey) (pos : BitVec 43) (forsRoot : Bytes 16) :
                   | some (_, s4) => pure (some ⟨s0, s1, s2, s3, s4⟩, c0 + c1 + c2 + c3 + c4)
 
 /-- 5-layer hypertree verification (bottom-to-top, early reject on any bad `digestC`). -/
-def htVerify (pos : BitVec 43) (forsRoot : Bytes 16) (ht : HtSig) :
+def htVerify (pos : BitVec 44) (forsRoot : Bytes 16) (ht : HtSig) :
     OracleComp HashSpec (Option PublicKey × Nat) := do
   let (r0, c0) ← htLayerVerify (0 : Fin 5) 9 (layerTreeIdx pos (0 : Fin 5))
     (layerLeafIdx pos (0 : Fin 5)) forsRoot ht.l0
@@ -182,7 +182,7 @@ def htVerify (pos : BitVec 43) (forsRoot : Bytes 16) (ht : HtSig) :
           match r2 with
           | none => pure (none, c0 + c1 + c2)
           | some root2 => do
-              let (r3, c3) ← htLayerVerify (3 : Fin 5) 8 (layerTreeIdx pos (3 : Fin 5))
+              let (r3, c3) ← htLayerVerify (3 : Fin 5) 9 (layerTreeIdx pos (3 : Fin 5))
                 (layerLeafIdx pos (3 : Fin 5)) root2 ht.l3
               match r3 with
               | none => pure (none, c0 + c1 + c2 + c3)
@@ -193,12 +193,12 @@ def htVerify (pos : BitVec 43) (forsRoot : Bytes 16) (ht : HtSig) :
                   | none => pure (none, c0 + c1 + c2 + c3 + c4)
                   | some pk => pure (some pk, c0 + c1 + c2 + c3 + c4)
 
-theorem eval_htVerify_compressions_le (H : Hash) (pos : BitVec 43) (forsRoot : Bytes 16)
+theorem eval_htVerify_compressions_le (H : Hash) (pos : BitVec 44) (forsRoot : Bytes 16)
     (ht : HtSig) :
     (evalWithAnswerFn H (htVerify pos forsRoot ht)).2 ≤ HT_VERIFY_MAX_COMPRESSIONS := by
   have hmax : HT_VERIFY_MAX_COMPRESSIONS =
       (WOTS_VERIFY_COMPRESSIONS + 9) + (WOTS_VERIFY_COMPRESSIONS + 9) +
-      (WOTS_VERIFY_COMPRESSIONS + 9) + (WOTS_VERIFY_COMPRESSIONS + 8) +
+      (WOTS_VERIFY_COMPRESSIONS + 9) + (WOTS_VERIFY_COMPRESSIONS + 9) +
       (WOTS_VERIFY_COMPRESSIONS + 8) := by decide
   rw [hmax]
   simp only [htVerify, evalWithAnswerFn_bind]
@@ -223,9 +223,9 @@ theorem eval_htVerify_compressions_le (H : Hash) (pos : BitVec 43) (forsRoot : B
           | none => simp only [evalWithAnswerFn_pure]; omega
           | some root2 =>
               simp only [evalWithAnswerFn_bind]
-              have h3 := eval_htLayerVerify_compressions_le H (3 : Fin 5) 8
+              have h3 := eval_htLayerVerify_compressions_le H (3 : Fin 5) 9
                 (layerTreeIdx pos (3 : Fin 5)) (layerLeafIdx pos (3 : Fin 5)) root2 ht.l3
-              cases (evalWithAnswerFn H (htLayerVerify (3 : Fin 5) 8 (layerTreeIdx pos (3 : Fin 5))
+              cases (evalWithAnswerFn H (htLayerVerify (3 : Fin 5) 9 (layerTreeIdx pos (3 : Fin 5))
                   (layerLeafIdx pos (3 : Fin 5)) root2 ht.l3)).1 with
               | none => simp only [evalWithAnswerFn_pure]; omega
               | some root3 =>
@@ -239,7 +239,7 @@ theorem eval_htVerify_compressions_le (H : Hash) (pos : BitVec 43) (forsRoot : B
 
 /-- **5-layer hypertree functional completeness:** if `htSign` returns `some ht`, then `htVerify`
 recovers the exact top-layer public key `keygenCore`. -/
-theorem htVerify_honest (H : Hash) (sk : SecretKey) (pos : BitVec 43) (forsRoot : Bytes 16)
+theorem htVerify_honest (H : Hash) (sk : SecretKey) (pos : BitVec 44) (forsRoot : Bytes 16)
     (ht : HtSig)
     (hsign : (evalWithAnswerFn H (htSign sk pos forsRoot)).1 = some ht) :
     (evalWithAnswerFn H (htVerify pos forsRoot ht)).1 =
@@ -263,7 +263,7 @@ theorem htVerify_honest (H : Hash) (sk : SecretKey) (pos : BitVec 43) (forsRoot 
           | some p2 =>
               rcases p2 with ⟨root2, s2⟩
               simp only [h2, evalWithAnswerFn_bind] at hsign
-              cases h3 : (evalWithAnswerFn H (htLayerSign (3 : Fin 5) 8 (layerTreeIdx pos (3 : Fin 5))
+              cases h3 : (evalWithAnswerFn H (htLayerSign (3 : Fin 5) 9 (layerTreeIdx pos (3 : Fin 5))
                   (layerLeafIdx pos (3 : Fin 5)) sk root2)).1 with
               | none => simp [h3] at hsign
               | some p3 =>
@@ -282,7 +282,7 @@ theorem htVerify_honest (H : Hash) (sk : SecretKey) (pos : BitVec 43) (forsRoot 
                         (layerLeafIdx_lt pos (1 : Fin 5)) h1).2
                       have hv2 := (htLayerVerify_honest H (2 : Fin 5) 9 _ _ sk root1 root2 s2
                         (layerLeafIdx_lt pos (2 : Fin 5)) h2).2
-                      have hv3 := (htLayerVerify_honest H (3 : Fin 5) 8 _ _ sk root2 root3 s3
+                      have hv3 := (htLayerVerify_honest H (3 : Fin 5) 9 _ _ sk root2 root3 s3
                         (layerLeafIdx_lt pos (3 : Fin 5)) h3).2
                       have ⟨hr4, hv4⟩ := htLayerVerify_honest H (4 : Fin 5) 8 _ _ sk root3 root4 s4
                         (layerLeafIdx_lt pos (4 : Fin 5)) h4

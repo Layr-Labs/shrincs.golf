@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.W2.Sec.WotsC
 
 Pure, deterministic classification of any fresh accepted `(m*, sig*)` pair
 (`¬ log.Contains m* sig*`, including a second valid signature on an already-signed
-message `m*`!) against the honest Wave 2 hypertree `(9, 9, 9, 8, 8)`, WOTS+C
+message `m*`!) against the honest Wave 2 hypertree `(9, 9, 9, 9, 8)`, WOTS+C
 `(w = 64, ℓ = 20, S_t = 660)`, and FORS `(k = 8, a = 14)` structure.
 
 Proves:
@@ -133,15 +133,15 @@ theorem merkleClimb_eq_target_cases
 
 /-! ### 2. Abstract Wave 2 Hypertree + WOTS+C + FORS Scheme Model -/
 
-/-- Wave 2 bottom-to-top XMSS layer heights: `(9, 9, 9, 8, 8)` summing to `43` bits. -/
+/-- Wave 2 bottom-to-top XMSS layer heights: `(9, 9, 9, 9, 8)` summing to `44` bits. -/
 def layerHeight : Fin 5 → Nat
   | ⟨0, _⟩ => 9
   | ⟨1, _⟩ => 9
   | ⟨2, _⟩ => 9
-  | ⟨3, _⟩ => 8
+  | ⟨3, _⟩ => 9
   | ⟨4, _⟩ => 8
 
-theorem sum_layerHeight : ∑ L : Fin 5, layerHeight L = 43 := by decide
+theorem sum_layerHeight : ∑ L : Fin 5, layerHeight L = 44 := by decide
 
 /-- Structured Wave 2 signature (abstracted from concrete wire encoding via bijection). -/
 structure ParsedSig where
@@ -153,7 +153,7 @@ structure ParsedSig where
   wotsSig : Fin 5 → Fin 20 → BitVec 128
   htAuth : (L : Fin 5) → Fin (layerHeight L) → BitVec 128
 
-/-- Address decomposition of a 43-bit position into `(tree_L, leaf_L)` at each of the 5 layers.
+/-- Address decomposition of a 44-bit position into `(tree_L, leaf_L)` at each of the 5 layers.
 Layer `4` always has `tree_4 = 0` (the unique top tree of height 8). -/
 structure PosLayout where
   treeOf : (L : Fin 5) → Pos → Nat
@@ -171,7 +171,7 @@ structure Wave2Model where
   layout : PosLayout
   -- Hash evaluations under a fixed oracle `H`
   hmsg : BitVec 136 → PublicKey → Message → BitVec 32 → BitVec 256
-  splitHmsg : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 77
+  splitHmsg : BitVec 256 ≃ BitVec 24 × Pos × ForsIdx × BitVec 76
   digestC : (L : Fin 5) → Nat → Nat → BitVec 128 → BitVec 24 → BitVec 256
   splitDigestC : BitVec 256 ≃ BitVec 8 × (Fin 20 → BitVec 6) × BitVec 128
   chainHash : (L : Fin 5) → Nat → Nat → Fin 20 → Nat → BitVec 128 → BitVec 128
@@ -520,7 +520,9 @@ theorem fors_forgery_cases (hl : HonestLog M) (p : Pos) (idx : ForsIdx) (sig : P
           (∀ i : Fin 14, sig.forsAuth t i = honestSibling (M.honestForsNode p t) 0 (idx t).toNat i.val) ∧
           ∃ row ∈ hl.tape, row.1 = p ∧ row.2 t = idx t := fun t =>
         (htree t).resolve_left (hany t)
-      exact Or.inr ⟨⟨fun t => (hall t).1, fun t => (hall t).2.1⟩, fun t => (hall t).2.2⟩
+      refine Or.inr ⟨⟨fun t => (hall t).1, fun t => (hall t).2.1⟩, fun t => ?_⟩
+      obtain ⟨row, hrow, hp, hi⟩ := (hall t).2.2
+      exact ⟨row, hrow, hp, congrArg (effIdx t) hi⟩
   · exact Or.inl (.forsRootCollision p roots hroots hfors)
 
 /-! ### 5. Strong-EUF-CMA Classification Closure -/

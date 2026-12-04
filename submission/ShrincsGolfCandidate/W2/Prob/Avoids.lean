@@ -166,25 +166,25 @@ theorem avoidsQuery_hashDigestC_of_ne {q : Query} (l : Fin 5) (tr lf : Nat) (msg
     AvoidsQuery q (hashDigestC l tr lf msgRoot ctr) :=
   avoidsQuery_query h
 
-theorem avoidsQuery_hashPrf2Fors {q : Query} (pos : BitVec 43) (t : Fin 8) (pr : Nat)
+theorem avoidsQuery_hashPrf2Fors {q : Query} (pos : BitVec 44) (t : Fin 8) (pr : Nat)
     (sk : SecretKey) (h : queryTag q ≠ TAG_PRF2_FORS) :
     AvoidsQuery q (hashPrf2Fors pos t pr sk) := by
   unfold hashPrf2Fors
   exact avoidsQuery_map _ (avoidsQuery_of_tag_ne (by rw [queryTag_qPrf2Fors]; exact h))
 
-theorem avoidsQuery_hashForsLeaf {q : Query} (pos : BitVec 43) (t : Fin 8) (lf : Nat)
+theorem avoidsQuery_hashForsLeaf {q : Query} (pos : BitVec 44) (t : Fin 8) (lf : Nat)
     (skVal : Bytes 16) (h : queryTag q ≠ TAG_FORS_LEAF) :
     AvoidsQuery q (hashForsLeaf pos t lf skVal) := by
   unfold hashForsLeaf
   exact avoidsQuery_map _ (avoidsQuery_of_tag_ne (by rw [queryTag_qForsLeaf]; exact h))
 
-theorem avoidsQuery_hashForsNode {q : Query} (pos : BitVec 43) (t : Fin 8) (ht nd : Nat)
+theorem avoidsQuery_hashForsNode {q : Query} (pos : BitVec 44) (t : Fin 8) (ht nd : Nat)
     (left right : Bytes 16) (h : queryTag q ≠ TAG_FORS_NODE) :
     AvoidsQuery q (hashForsNode pos t ht nd left right) := by
   unfold hashForsNode
   exact avoidsQuery_map _ (avoidsQuery_of_tag_ne (by rw [queryTag_qForsNode]; exact h))
 
-theorem avoidsQuery_hashForsRoots {q : Query} (pos : BitVec 43) (roots : Fin 8 → Bytes 16)
+theorem avoidsQuery_hashForsRoots {q : Query} (pos : BitVec 44) (roots : Fin 8 → Bytes 16)
     (h : queryTag q ≠ TAG_FORS_ROOTS) : AvoidsQuery q (hashForsRoots pos roots) := by
   unfold hashForsRoots
   exact avoidsQuery_map _ (avoidsQuery_of_tag_ne (by rw [queryTag_qForsRoots]; exact h))
@@ -275,7 +275,7 @@ theorem avoidsQuery_keygenTrace {q : Query} (hq : NotXmssTag q) (sk : SecretKey)
   avoidsQuery_bind (avoidsQuery_keygenCore hq sk) fun _ => avoidsQuery_pure q _
 
 theorem avoidsQuery_forsTree {q : Query} (hq : NotForsTag q)
-    (pos : BitVec 43) (t : Fin 8) (sk : SecretKey) (targetLeaf : Nat) :
+    (pos : BitVec 44) (t : Fin 8) (sk : SecretKey) (targetLeaf : Nat) :
     ∀ (h idx : Nat), AvoidsQuery q (forsTree pos t sk targetLeaf h idx)
   | 0, idx =>
       avoidsQuery_bind (avoidsQuery_hashPrf2Fors pos t idx sk hq.1) fun _ =>
@@ -290,7 +290,7 @@ theorem avoidsQuery_forsTree {q : Query} (hq : NotForsTag q)
         avoidsQuery_pure q _
 
 theorem avoidsQuery_forsSignTreesGen {q : Query} (hq : NotForsTag q)
-    (h : Nat) (pos : BitVec 43) (idxs : Fin 8 → Nat) (sk : SecretKey) :
+    (h : Nat) (pos : BitVec 44) (idxs : Fin 8 → Nat) (sk : SecretKey) :
     ∀ (rem tIdx : Nat) (roots : Fin 8 → Bytes 16) (sigs : ForsSigGen h),
       AvoidsQuery q (forsSignTreesGen h pos idxs sk rem tIdx roots sigs)
   | 0, _, _, _ => avoidsQuery_pure q _
@@ -303,14 +303,15 @@ theorem avoidsQuery_forsSignTreesGen {q : Query} (hq : NotForsTag q)
         (fun _ => avoidsQuery_forsSignTreesGen hq h pos idxs sk rem (tIdx + 1) roots sigs)
 
 theorem avoidsQuery_forsSign {q : Query} (hq : NotForsTag q)
-    (pos : BitVec 43) (idxs : Fin 8 → BitVec 14) (sk : SecretKey) :
+    (pos : BitVec 44) (idxs : Fin 8 → BitVec 14) (sk : SecretKey) :
     AvoidsQuery q (forsSign pos idxs sk) :=
   avoidsQuery_bind (avoidsQuery_forsSignTreesGen hq 13 pos _ sk _ 0 _ _) fun _ =>
+  avoidsQuery_bind (avoidsQuery_forsSignTreesGen hq 12 pos _ sk _ _ _ _) fun _ =>
   avoidsQuery_bind (avoidsQuery_hashForsRoots pos _ hq.2.2.2) fun _ =>
     avoidsQuery_pure q _
 
 theorem avoidsQuery_forsClimbAux {q : Query} (hq : queryTag q ≠ TAG_FORS_NODE)
-    (pos : BitVec 43) (t : Fin 8) :
+    (pos : BitVec 44) (t : Fin 8) :
     ∀ (rem height idx : Nat) (node : Bytes 16) (auth : Fin rem → Bytes 16),
       AvoidsQuery q (forsClimbAux pos t rem height idx node auth)
   | 0, _, _, _, _ => avoidsQuery_pure q _
@@ -324,12 +325,12 @@ theorem avoidsQuery_forsClimbAux {q : Query} (hq : queryTag q ≠ TAG_FORS_NODE)
           avoidsQuery_forsClimbAux hq pos t rem (height + 1) (idx / 2) parent _
 
 theorem avoidsQuery_forsClimb {q : Query} (hq : queryTag q ≠ TAG_FORS_NODE)
-    (pos : BitVec 43) (t : Fin 8) (h leafIdx : Nat) (leaf : Bytes 16) (auth : Fin h → Bytes 16) :
+    (pos : BitVec 44) (t : Fin 8) (h leafIdx : Nat) (leaf : Bytes 16) (auth : Fin h → Bytes 16) :
     AvoidsQuery q (forsClimb pos t h leafIdx leaf auth) :=
   avoidsQuery_forsClimbAux hq pos t h 1 leafIdx leaf auth
 
 theorem avoidsQuery_forsVerifyTreesGen {q : Query} (hq : NotForsTag q)
-    (h : Nat) (pos : BitVec 43) (idxs : Fin 8 → Nat) (sig : ForsSigGen h) :
+    (h : Nat) (pos : BitVec 44) (idxs : Fin 8 → Nat) (sig : ForsSigGen h) :
     ∀ (rem tIdx : Nat) (roots : Fin 8 → Bytes 16),
       AvoidsQuery q (forsVerifyTreesGen h pos idxs sig rem tIdx roots)
   | 0, _, _ => avoidsQuery_pure q _
@@ -343,9 +344,10 @@ theorem avoidsQuery_forsVerifyTreesGen {q : Query} (hq : NotForsTag q)
         (fun _ => avoidsQuery_forsVerifyTreesGen hq h pos idxs sig rem (tIdx + 1) roots)
 
 theorem avoidsQuery_forsVerify {q : Query} (hq : NotForsTag q)
-    (pos : BitVec 43) (idxs : Fin 8 → BitVec 14) (sig : ForsSig) :
+    (pos : BitVec 44) (idxs : Fin 8 → BitVec 14) (sig : ForsSig) :
     AvoidsQuery q (forsVerify pos idxs sig) :=
   avoidsQuery_bind (avoidsQuery_forsVerifyTreesGen hq 13 pos _ sig _ 0 _) fun _ =>
+  avoidsQuery_bind (avoidsQuery_forsVerifyTreesGen hq 12 pos _ _ _ _ _) fun _ =>
     avoidsQuery_hashForsRoots pos _ hq.2.2.2
 
 theorem avoidsQuery_powGrindLoop {q : Query} (msg : Message) (r : Bytes 17)
@@ -466,7 +468,7 @@ theorem avoidsQuery_htLayerVerify {q : Query} (hq : NotXmssTag q)
         fun _ => avoidsQuery_pure q _
 
 theorem avoidsQuery_htVerify {q : Query} (hq : NotXmssTag q)
-    (pos : BitVec 43) (forsRoot : Bytes 16) (ht : HtSig)
+    (pos : BitVec 44) (forsRoot : Bytes 16) (ht : HtSig)
     (hdig : ∀ (l : Fin 5) (mr : Bytes 16) (c : Bytes 3),
       q ≠ qDigestC (layerByte l) (addr48 (layerTreeIdx pos l))
         (addr16 (layerLeafIdx pos l)) mr c) :
@@ -487,7 +489,7 @@ theorem avoidsQuery_htVerify {q : Query} (hq : NotXmssTag q)
       cases o2 with
       | none => exact avoidsQuery_pure q _
       | some root2 =>
-        refine avoidsQuery_bind (avoidsQuery_htLayerVerify hq 3 8 _ _ _ _ (hdig 3 _ _)) fun r3 => ?_
+        refine avoidsQuery_bind (avoidsQuery_htLayerVerify hq 3 9 _ _ _ _ (hdig 3 _ _)) fun r3 => ?_
         rcases r3 with ⟨o3, c3⟩
         cases o3 with
         | none => exact avoidsQuery_pure q _

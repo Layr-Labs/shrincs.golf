@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.W2.Prog.Common
 /-!
 # Wave 2 (`S = 4,243 B`) Clean-Room RV64IM Verifier Image (`verifyImage`)
 
-Compact, stack-free, verified RV64IM verifier (`402` instructions = `1,608 B`, `image.data = []`).
+Compact, stack-free, verified RV64IM verifier (`401` instructions = `1,604 B`, `image.data = []`).
 
 ## Program Layout (entry at `0x1000`)
 - `idx 0`   (`0x1000`): jump to `verifyMain` (`idx 197`, `0x1314`)
@@ -16,11 +16,11 @@ Compact, stack-free, verified RV64IM verifier (`402` instructions = `1,608 B`, `
 - `idx 161` (`0x1288`): `procWotsDigestUnpack` (30 insns)
 - `idx 191` (`0x1300`): `haltFail` (3 insns)
 - `idx 194` (`0x130C`): `haltOk` (3 insns)
-- `idx 197` (`0x1314`): `verifyMain` (`209` insns):
-  - `stageHmsg`    (`197..236`, 40 insns): `qHmsg`, PoW `< 111` early reject, `DIGEST` & `pos`
-  - `stageFors`    (`237..306`, 70 insns): 8 FORS trees (`qForsLeaf` + `procForsClimb`) + `qForsRoots`
-  - `stageHt`      (`307..397`, 91 insns): 5 HT layers `(9,9,9,8,8)` (`qDigestC` + early reject + 20 chains + `qWotsPk` + `procXmssClimb`)
-  - `stagePkCheck` (`398..405`,  8 insns): 16B `CUR_NODE == publicKey` check -> `haltOk`/`haltFail`
+- `idx 197` (`0x1314`): `verifyMain` (`204` insns):
+  - `stageHmsg`    (`197..232`, 36 insns): `qHmsg`, PoW `< 110` early reject, `DIGEST` & `pos`
+  - `stageFors`    (`233..302`, 70 insns): 8 FORS trees (`qForsLeaf` + `procForsClimb`) + `qForsRoots`
+  - `stageHt`      (`303..393`, 91 insns): 5 HT layers `(9,9,9,8,8)` (`qDigestC` + early reject + 20 chains + `qWotsPk` + `procXmssClimb`)
+  - `stagePkCheck` (`394..400`,  7 insns): 16B `CUR_NODE == publicKey` check -> `haltOk`/`haltFail`
 -/
 
 namespace ShrincsGolfCandidate.W2.Prog
@@ -71,7 +71,7 @@ def verifyHelpers : List (BitVec 32) :=
   haltFail ++
   haltOk
 
-/-- Stage 1 (`idx 197..236`, 40 insns): init `gp`, compute `qHmsg`, PoW `< 111` early reject, save `DIGEST` & `pos`. -/
+/-- Stage 1 (`idx 197..232`, 36 insns): init `gp`, compute `qHmsg`, PoW `< 110` early reject, save `DIGEST` & `pos`. -/
 def stageHmsg : List (BitVec 32) :=
   [ lui  gp 2#20,                           -- 197: gp := 0x2000
     addi a0 gp 0#12,                        -- 198: zero 8 words of HASH_IN
@@ -257,16 +257,15 @@ def stageHt : List (BitVec 32) :=
     addi t0 zero 5#12,                      -- 392
     bltu s1 t0 (back13 393 304) ]           -- 393: loop while layer < 5
 
-/-- Stage 4 (`idx 394..401`, 8 insns): compare recovered root in `CUR_NODE` with `publicKey` (`0x40`). -/
+/-- Stage 4 (`idx 394..400`, 7 insns): compare recovered root in `CUR_NODE` with `publicKey` (`0x40`). -/
 def stagePkCheck : List (BitVec 32) :=
   [ ld   t0 gp 0x1A0#12,                    -- 394
     ld   t1 zero 0x40#12,                   -- 395
-    bne  t0 t1 20#13,                       -- 396: mismatch -> 405
+    bne  t0 t1 (back13 396 OFF_HALT_FAIL),   -- 396: reject on mismatch
     ld   t0 gp 0x1A8#12,                    -- 397
     ld   t1 zero 0x48#12,                   -- 398
-    bne  t0 t1 8#13,                        -- 399: mismatch -> 405
-    j    (back21 400 OFF_HALT_OK),          -- 400: accept!
-    j    (back21 401 OFF_HALT_FAIL) ]       -- 401: reject!
+    bne  t0 t1 (back13 399 OFF_HALT_FAIL),   -- 399: reject on mismatch
+    j    (back21 400 OFF_HALT_OK) ]          -- 400: accept!
 
 def verifyMain : List (BitVec 32) :=
   stageHmsg ++ stageFors ++ stageHt ++ stagePkCheck
@@ -274,7 +273,7 @@ def verifyMain : List (BitVec 32) :=
 def verifyCode : List (BitVec 32) :=
   [j (fwd21 0 OFF_VERIFY_MAIN)] ++ verifyHelpers ++ verifyMain
 
-/-- Clean-room Wave 2 RV64IM verifier image (`402` insns = `1,608 B`, `data = []`). -/
+/-- Clean-room Wave 2 RV64IM verifier image (`401` insns = `1,604 B`, `data = []`). -/
 def verifyImage : Image :=
   { code := verifyCode, data := [] }
 
@@ -298,19 +297,19 @@ theorem stageFors_length : stageFors.length = 70 := by
 theorem stageHt_length : stageHt.length = 91 := by
   simp only [stageHt, hashScratch, List.length_append]; rfl
 
-theorem stagePkCheck_length : stagePkCheck.length = 8 := rfl
+theorem stagePkCheck_length : stagePkCheck.length = 7 := rfl
 
-theorem verifyMain_length : verifyMain.length = 205 := by
+theorem verifyMain_length : verifyMain.length = 204 := by
   simp only [verifyMain, List.length_append, stageHmsg_length, stageFors_length,
     stageHt_length, stagePkCheck_length]
 
-theorem verifyCode_length : verifyCode.length = 402 := by
+theorem verifyCode_length : verifyCode.length = 401 := by
   simp only [verifyCode, List.length_append, List.length_singleton, verifyHelpers_length,
     verifyMain_length]
 
 theorem verifyImage_valid : verifyImage.Valid W2_SIZES W2_LAYOUT :=
   W2_image_valid verifyImage rfl (by
-    have hlen : verifyImage.code.length = 402 := verifyCode_length
+    have hlen : verifyImage.code.length = 401 := verifyCode_length
     rw [hlen]; decide)
 
 /-! ### `CodeAt` slices for every helper and stage in `verifyImage` -/
@@ -318,7 +317,7 @@ theorem verifyImage_valid : verifyImage.Valid W2_SIZES W2_LAYOUT :=
 theorem codeAt_verifyCode :
     CodeAt verifyImage 0x1000#64 verifyCode :=
   codeAt_of_image_code (image := verifyImage) (by
-    have hlen : verifyImage.code.length = 402 := verifyCode_length
+    have hlen : verifyImage.code.length = 401 := verifyCode_length
     rw [hlen]; decide)
 
 private theorem codeAt_helper_slice {n : Nat} (pre mid post : List (BitVec 32))

@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.VerifyProof
 import ShrincsGolfCandidate.Bgs4.Machine.SignProof
 
 /-!
-# Bgs4-S1 (`Bgs4_S1_H37_b0_2998`) Final Certificate Assembly (`S = 2998` B, `A = 8700` B, `C = 599600`)
+# Bgs4-S1 (`Bgs4_S1_H37_b0_2998`) Final Certificate Assembly (`S = 2998` B, `A = 8664` B, `C = 599600`)
 
 Combines:
 - `Images.admission`

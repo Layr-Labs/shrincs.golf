@@ -4438,7 +4438,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (p : ParsedSi
   obtain ⟨kDp, cDp, s2, hkDp, hcDp, hst2, hpc2, hdp2, hregs2, hmem2⟩ :=
     bgsBuildDp_spec codeAt_bgsBuildDp_verify sB hpcB hccapB
   have hpc2' : s2.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 2) := by rw [hpc2, hraB]; decide
-  -- (c) jal unpack_ctrs + unpack_ctrs (119 steps)
+  -- (c) jal unpack_ctrs + unpack_ctrs (32 steps)
   have hjalUc : verifyTopCode[2]? = some 0x42d000ef#32 := rfl
   have hfUc : fetch verifyImage s2 = some (.base (.JAL .x1 0xc2c#21)) := by
     rw [top_fetch_eq 2 _ hjalUc s2 hpc2', decode_jal_unpack_ctrs]
@@ -4566,7 +4566,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (p : ParsedSi
   have hal_hbuf : ∀ rng ∈ [((0x1000 : Nat), (0x1040 : Nat))], rng.1 % 8 = 0 ∧ rng.2 % 8 = 0 := by decide
   have hccap4 : CCapTableAt s4 := ccap_of_memEqOutside hccap3 hm4 hal_hbuf (by decide)
   have hdp4 : BgsDpTableAt s4 := dp_of_memEqOutside hdp3 hm4 hal_hbuf (by decide)
-  have hPre : Steps verifyImage s₀ (1 + 93 + 1 + kDp + 1 + 119 + 25) (1 + 138 + 1 + cDp + 1 + 119 + 25) s4 :=
+  have hPre : Steps verifyImage s₀ (1 + 93 + 1 + kDp + 1 + 32 + 25) (1 + 138 + 1 + cDp + 1 + 32 + 25) s4 :=
     Steps.of_eq ((((((hstJIT.trans hst1).trans hstJDp).trans hst2).trans hstJUc).trans hst3).trans hstHM0)
       (by omega) (by omega)
   have hHMsgRun := SimRun.steps_then hPre (SimRun.of_hash hfEcallHM hs4_5 hvalidHM hqueryHM)

@@ -2,12 +2,13 @@
 Image.Data (MLIB). The 928-byte data table of the three images (CONTRACTS.md 3, "Data table") as typed
 constants, every one of them stated against `Spec.Params` (no numeral of SPEC 9-11 is retyped here):
 
-* `layerEntry i` — the twelve doublewords at `sp + 96 i`;
-* `TAU` — the gate constant, the doubleword at `sp + 384`. It is `Spec.GATE_THRESHOLD` BY DEFINITION, the
+* `layerEntry i` — the first eleven fields as halfwords at `sp + 24 i + 2 k` (the twelfth, the layer cutoff
+  `2^23`, is not stored: the code loads it with `lui`);
+* `TAU` — the gate constant, the doubleword at `sp + 96`. It is `Spec.GATE_THRESHOLD` BY DEFINITION, the
   one named constant every machine proof cites (the coordinator may still lower it: then `data.bin` and
   `Spec.GATE_THRESHOLD` change together and `data_tau` re-checks);
-* `CODEWORDS` at `sp + 392`, the digest cutoff at `sp + 400`;
-* the count tables CNTA (`cnt(r, 32, e)`, `sp + 416`) and CNTB (`cnt(r, 16, e)`, `sp + 608`) as halfwords.
+* `CODEWORDS` at `sp + 104`, the digest cutoff at `sp + 112`;
+* the count tables CNTA (`cnt(r, 32, e)`, `sp + 120`) and CNTB (`cnt(r, 16, e)`, `sp + 312`) as halfwords.
 
 Machine view: `dataDw j` is the doubleword the loader writes at `dataBase + 8 j`
 (`MachineState.writeBytesAsWords`, little-endian), `dataHalf off` the halfword `lhu` reads at
@@ -25,6 +26,12 @@ open ShrincsGolfCandidate.BigRung.Spec
 
 /-! ### Machine view of the table -/
 
+open Rv (hw)
+
+theorem hw_ofNat16 (n : ℕ) (h : n < 2 ^ 16) : (BitVec.ofNat 16 n).zeroExtend 64 = BitVec.ofNat 64 n := by
+  apply BitVec.eq_of_toNat_eq
+  simp [BitVec.toNat_setWidth]; omega
+
 /-- Doubleword `j` of the table, as the loader stores it. -/
 def dataDw (j : ℕ) : Word := bytesToWordLE ((dataBytes.drop (8 * j)).take 8)
 
@@ -33,16 +40,7 @@ def dataHalf (off : ℕ) : BitVec 16 := extractHalfword (dataDw (off / 8)) ((off
 
 /-- The table is in memory at `DATA.base`. -/
 def Loaded (s : MachineState) : Prop :=
-  ∀ j < 116, s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = dataDw j
-
-/-- Only the fields of layer entry `i` that `OTSKEY`/`STREE` read (0-3, 6-8) are in memory. Keygen,
-which carries no data table, writes exactly these before calling `STREE`. -/
-def ELoaded (i : Fin LAYERS) (s : MachineState) : Prop :=
-  ∀ k < 9, k ≠ 4 → k ≠ 5 →
-    s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * (12 * i.val + k))) = dataDw (12 * i.val + k)
-
-theorem Loaded.eloaded {s : MachineState} (h : Loaded s) (i : Fin LAYERS) : ELoaded i s :=
-  fun k hk _ _ => h _ (by have := i.isLt; simp only [LAYERS] at this; omega)
+  ∀ j < 79, s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = dataDw j
 
 /-! ### Layer entries -/
 
@@ -94,20 +92,27 @@ def LayerEntry.fields (e : LayerEntry) : List ℕ :=
 abbrev TAU : ℕ := GATE_THRESHOLD
 
 /-- Byte offset of layer entry `i` from `sp`. -/
-def entryOffset (i : Fin LAYERS) : ℕ := 96 * i
+def entryOffset (i : Fin LAYERS) : ℕ := 24 * i
 
-def TAU_OFFSET : ℕ := 384
-def CODEWORDS_OFFSET : ℕ := 392
-def CUTOFF_OFFSET : ℕ := 400
-def CNTA_OFFSET : ℕ := 416
-def CNTB_OFFSET : ℕ := 608
+def TAU_OFFSET : ℕ := 96
+def CODEWORDS_OFFSET : ℕ := 104
+def CUTOFF_OFFSET : ℕ := 112
+def CNTA_OFFSET : ℕ := 120
+def CNTB_OFFSET : ℕ := 312
 
 /-! ### The table equals the constants (by `decide` on the literal) -/
 
 set_option maxRecDepth 10000
 
-theorem data_entries : ∀ i : Fin LAYERS, ∀ k : Fin 12,
-    dataDw (12 * i + k) = BitVec.ofNat 64 ((layerEntry i).fields.getD k 0) := by decide +kernel
+/-- Field `k < 11` of entry `i`: the halfword at `24 i + 2 k`, i.e. halfword `k % 4` of doubleword
+`3 i + k / 4`. -/
+theorem data_entries : ∀ i : Fin LAYERS, ∀ k : Fin 11,
+    extractHalfword (dataDw (3 * i + k / 4)) (k % 4) = BitVec.ofNat 16 ((layerEntry i).fields.getD k 0) := by
+  decide +kernel
+
+/-- The stored fields fit in halfwords. -/
+theorem fields_lt : ∀ i : Fin LAYERS, ∀ k : Fin 11, (layerEntry i).fields.getD k 0 < 2 ^ 16 := by
+  decide +kernel
 
 theorem data_tau : dataDw (TAU_OFFSET / 8) = BitVec.ofNat 64 TAU := by decide +kernel
 
@@ -165,10 +170,9 @@ theorem cnt_fits : (∀ r : Fin 3, ∀ e : Fin 32, cnt r 32 e < 2 ^ 16) ∧
   exact ⟨fun r e => cntRow_eq _ _ _ _ e.isLt ▸ h.1 r e,
     fun r e => cntRow_eq 16 32 r e (by omega) ▸ h.2 r e⟩
 
-/-- Layout check: the entries, the three constants and the two tables tile the 928 bytes (the last 12, zero,
-are not embedded: the loader leaves them zero). -/
-theorem data_layout : entryOffset 3 + 96 = TAU_OFFSET ∧ CUTOFF_OFFSET + 16 = CNTA_OFFSET ∧
-    CNTA_OFFSET + 3 * 64 = CNTB_OFFSET ∧ CNTB_OFFSET + 5 * 64 = dataBytes.length + 12 := by
+/-- Layout check: the entries, the three constants and the two tables tile the 928 bytes. -/
+theorem data_layout : entryOffset 3 + 24 = TAU_OFFSET ∧ CUTOFF_OFFSET + 8 = CNTA_OFFSET ∧
+    CNTA_OFFSET + 3 * 64 = CNTB_OFFSET ∧ CNTB_OFFSET + 5 * 64 = dataBytes.length := by
   refine ⟨rfl, rfl, rfl, ?_⟩; rw [dataBytes_length]; rfl
 
 end ShrincsGolfCandidate.BigRung.Image

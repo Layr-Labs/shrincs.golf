@@ -72,7 +72,7 @@ structure Keep (v : Inputs) (t : MachineState) : Prop where
 variable {v : Inputs}
 
 theorem Keep.init (v : Inputs) : Keep v v.init :=
-  ⟨(Image.initial_loaded .verify (by decide) (v.msg, v.pk, v.sig)).2, fun _ _ => rfl,
+  ⟨(Image.initial_loaded .verify (v.msg, v.pk, v.sig)).2, fun _ _ => rfl,
     Input.mem_zero _ _ _ _ (by decide) (by decide), Input.mem_zero _ _ _ _ (by decide) (by decide)⟩
 
 theorem Keep.move (h : Keep v s) (sp : t.getReg .x2 = s.getReg .x2)
@@ -88,8 +88,8 @@ theorem Keep.same (h : Keep v s) (f : Same s t) : Keep v t := h.frame f.1 (fun a
 theorem Keep.pc (h : Keep v s) (pc : Word) : Keep v (s.setPC pc) := h.same ⟨rfl, fun _ => rfl⟩
 
 theorem Keep.loaded (h : Keep v s) : Image.Loaded s := by
-  intro j hj; rw [h.mem _ (by right; right; right; right; right; right; change 2048 ≤ (16776288 + 8*j) % 2^64; omega)]
-  exact (Image.initial_loaded .verify (by decide) (v.msg, v.pk, v.sig)).1 j hj
+  intro j hj; rw [h.mem _ (by right; right; right; right; right; right; change 2048 ≤ (16776576 + 8*j) % 2^64; omega)]
+  exact (Image.initial_loaded .verify (v.msg, v.pk, v.sig)).1 j hj
 
 theorem Keep.fields (h : Keep v s) {flat : Spec.SigFlat} (hu : Spec.unpack v.sig = some flat) : Sig.Fields s flat :=
   ((Sig.verify_sigWords v.msg v.pk v.sig).congr (fun a ha => h.mem a (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ha.1)))))))).fields hu

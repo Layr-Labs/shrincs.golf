@@ -76,10 +76,14 @@ theorem redCall {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (
     ∃ v, Steps image t 10 10 v ∧ v.pc = B.red.entry ∧ v.getReg .x4 = B.entry+0x80 ∧
       RedArgs i s ch v ∧ REDUCE.Pre (words i s) v ∧ REDUCE.leavesOf v = leaves H i s ch ∧
       RegsPreserved t v clob ∧ ∀ x, v.getMem x = t.getMem x := by
-  have x21 := (inv.regs .x21 (by decide)).trans p.s5
+  have x21 := inv.regs .x21 (by decide)
   have loaded := inv.loaded p (Nat.le_refl _)
   obtain ⟨v, st, pv, v4, v24, v27, v13, v14, v15, v16, v17, rg, mm⟩ := B.callRed t pc
-    (by rw [x21]; simpa using OTSKEY.entry_valid i 0 (by decide) (by decide)) (by rw [x21]; exact OTSKEY.entry_valid i 8 (by decide) (by decide))
+    (by
+      have hE : OTSKEY.EntryAt i (t.getReg .x21) t := by rw [x21]; exact loaded
+      have h0 := OTSKEY.entry_obl hE 0 (by decide) (by decide)
+      have h2 := OTSKEY.entry_obl hE 2 (by decide) (by decide)
+      exact ⟨h0.2, h2⟩)
   have a : RedArgs i s ch v := by
     refine ⟨?_, ?_, v13.trans inv.x19, v14.trans inv.x23, ?_, v16, v17⟩
     · rw [REDUCE.hh, v24, entry_height i t x21 loaded, toNat_ofNat_lt (by have := (bounds i).1; omega)]

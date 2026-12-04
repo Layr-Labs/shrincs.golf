@@ -9,7 +9,7 @@ open ShrincsGolfCandidate.BigRung.Spec
 private def Quiet (a : Word) : Prop := let x := a.toNat
   (32 ≤ x ∧ x < 64) ∨ (176 ≤ x ∧ x < 192) ∨ (232 ≤ x ∧ x < 256) ∨ (352 ≤ x ∧ x < 384) ∨
   (776 ≤ x ∧ x < 832) ∨ (1232 ≤ x ∧ x < 1280) ∨ (2064 ≤ x ∧ x < 5328) ∨
-  (5336 ≤ x ∧ x < 5360) ∨ (16776288 ≤ x ∧ x < 16777216)
+  (5336 ≤ x ∧ x < 5360) ∨ (16776576 ≤ x ∧ x < 16777216)
 
 private theorem quiet_safe {a : Word} (h : Quiet a) : ¬ RandWrites a ∧ ¬ DSearch.Written a ∧ a ≠ 5328 := by
   unfold Quiet at h; dsimp only at h
@@ -33,7 +33,7 @@ private theorem acceptedState {H sk msg n s v t} (hn : n < DIGEST_CUTOFF)
     (original a hq).trans (Sig.sign_zero sk msg a ha hb)
   have ztail (j : ℕ) (hl : 1 ≤ j) (hh : j < 4) : tailDw t j = 0 := by
     apply clean <;> simp only [Quiet, BitVec.toNat_ofNat, show Rv.TAIL.base = 5328 from rfl,
-      show Rv.DATA.base = 16776288 from rfl] <;> omega
+      show Rv.DATA.base = 16776576 from rfl] <;> omega
   have ix := ok.idx
   refine ⟨⟨?_,fun j hj => False.elim (Nat.not_lt_zero _ hj),?_⟩,
     sp.trans ((ok.regs _ (by decide)).trans pre.sp),⟨(digestIndex _).isLt,?_,?_,?_,?_,?_,?_,?_⟩,
@@ -46,17 +46,17 @@ private theorem acceptedState {H sk msg n s v t} (hn : n < DIGEST_CUTOFF)
     · rw [Nat.div_eq_of_lt small,Nat.mod_eq_of_lt small,low,BitVec.getLsbD_ofNat]; simp [small]
     · rw [ztail _ (by omega) (by omega),highCounterBit hn (by omega)]; exact BitVec.getLsbD_zero
   · rw [store _ (by decide)]; exact ix
-  · intro j hj; rw [original]; exact (Image.initial_loaded .sign (by decide) (sk,msg)).1 j hj
-    simp only [Quiet,BitVec.toNat_ofNat,show Rv.DATA.base = 16776288 from rfl]; omega
+  · intro j hj; rw [original]; exact (Image.initial_loaded .sign (sk,msg)).1 j hj
+    simp only [Quiet,BitVec.toNat_ofNat,show Rv.DATA.base = 16776576 from rfl]; omega
   · intro j; rw [original]; exact Sig.sign_sk sk msg j j.isLt
     have := j.isLt; simp only [Quiet,BitVec.toNat_ofNat]; omega
-  any_goals solve | intro j hj; apply clean <;> simp only [Quiet,BitVec.toNat_ofNat,show Rv.DATA.base = 16776288 from rfl] <;> omega
+  any_goals solve | intro j hj; apply clean <;> simp only [Quiet,BitVec.toNat_ofNat,show Rv.DATA.base = 16776576 from rfl] <;> omega
   · intro j; rw [store]; exact ok.ct j
     fin_cases j <;> decide
   · intro j; rw [store]; exact ok.rho j
     fin_cases j <;> decide
-  · intro j; have := j.isLt; apply clean <;> simp only [Quiet,BitVec.toNat_ofNat,show Rv.DATA.base = 16776288 from rfl] <;> omega
-  · intro a hl hh; apply clean <;> (try simp only [Quiet,show Rv.DATA.base = 16776288 from rfl]) <;> omega
+  · intro j; have := j.isLt; apply clean <;> simp only [Quiet,BitVec.toNat_ofNat,show Rv.DATA.base = 16776576 from rfl] <;> omega
+  · intro a hl hh; apply clean <;> (try simp only [Quiet,show Rv.DATA.base = 16776576 from rfl]) <;> omega
 
 theorem signPrefix (H : Hash) (sk : SecretKey) (msg : Message) :
     let R := randomizer H sk msg

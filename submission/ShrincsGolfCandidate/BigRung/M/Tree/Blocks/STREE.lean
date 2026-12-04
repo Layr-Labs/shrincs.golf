@@ -25,9 +25,9 @@ def stree : M.Tree.STREE.Blocks keygenImage where
   entry := 0x1290
   ots := otskey
   red := reduce
-  init s pc hv := ⟨_, (block st_ini s pc (by simpa [st_ini.res, Oblig.holds, Addr.eval, E.eval] using hv)).1,
+  init s pc hv := ⟨_, (block st_ini s pc ((Oblig.all_iff s _).1 hv)).1,
     rfl, rfl, rfl, rfl, rfl, fun r hr => by cases r <;> first | rfl | exact (hr (by decide)).elim, fun _ => rfl⟩
-  head s pc hv := ⟨_, (block st_hd s pc (by simpa [st_hd.res, Oblig.holds, Addr.eval, E.eval] using hv)).1,
+  head s pc hv := ⟨_, (block st_hd s pc ((Oblig.all_iff s _).1 hv)).1,
     rfl, rfl, fun r hr => by cases r <;> first | rfl | exact (hr (by decide)).elim, fun _ => rfl⟩
   br s pc := by unfold fetch; rw [pc]; rfl
   callOts s pc := ⟨_, (block st_ots s pc (by simp [st_ots.res])).1, rfl, rfl, rfl, rfl,
@@ -35,7 +35,7 @@ def stree : M.Tree.STREE.Blocks keygenImage where
   store s pc ho := ⟨_, (block st_sv s pc ((Oblig.all_iff s _).1 ho)).1, rfl, rfl,
     fun r hr => by cases r <;> first | rfl | exact (hr (by decide)).elim, fun a => by
       simp only [Result.toState, SymState.toState, st_sv.res, MachineState.getMem, memEval, Addr.eval, E.eval, BinOp.eval]; rfl⟩
-  callRed s pc h0 h8 := ⟨_, (block st_red s pc (by simpa [st_red.res, Oblig.holds, Addr.eval, E.eval] using And.intro h0 h8)).1,
+  callRed s pc ho := ⟨_, (block st_red s pc ((Oblig.all_iff s _).1 ho)).1,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun r hr => by cases r <;> first | rfl | exact (hr (by decide)).elim,
     fun _ => rfl⟩
   ret s pc := by unfold fetch; rw [pc]; rfl
@@ -65,9 +65,9 @@ def stree : M.Tree.STREE.Blocks signImage where
   entry := 0x16e8
   ots := otskey
   red := reduce
-  init s pc hv := ⟨_, (block st_ini s pc (by simpa [st_ini.res, Oblig.holds, Addr.eval, E.eval] using hv)).1,
+  init s pc hv := ⟨_, (block st_ini s pc ((Oblig.all_iff s _).1 hv)).1,
     rfl, rfl, rfl, rfl, rfl, fun r hr => by cases r <;> first | rfl | exact (hr (by decide)).elim, fun _ => rfl⟩
-  head s pc hv := ⟨_, (block st_hd s pc (by simpa [st_hd.res, Oblig.holds, Addr.eval, E.eval] using hv)).1,
+  head s pc hv := ⟨_, (block st_hd s pc ((Oblig.all_iff s _).1 hv)).1,
     rfl, rfl, fun r hr => by cases r <;> first | rfl | exact (hr (by decide)).elim, fun _ => rfl⟩
   br s pc := by unfold fetch; rw [pc]; rfl
   callOts s pc := ⟨_, (block st_ots s pc (by simp [st_ots.res])).1, rfl, rfl, rfl, rfl,
@@ -75,7 +75,7 @@ def stree : M.Tree.STREE.Blocks signImage where
   store s pc ho := ⟨_, (block st_sv s pc ((Oblig.all_iff s _).1 ho)).1, rfl, rfl,
     fun r hr => by cases r <;> first | rfl | exact (hr (by decide)).elim, fun a => by
       simp only [Result.toState, SymState.toState, st_sv.res, MachineState.getMem, memEval, Addr.eval, E.eval, BinOp.eval]; rfl⟩
-  callRed s pc h0 h8 := ⟨_, (block st_red s pc (by simpa [st_red.res, Oblig.holds, Addr.eval, E.eval] using And.intro h0 h8)).1,
+  callRed s pc ho := ⟨_, (block st_red s pc ((Oblig.all_iff s _).1 ho)).1,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun r hr => by cases r <;> first | rfl | exact (hr (by decide)).elim,
     fun _ => rfl⟩
   ret s pc := by unfold fetch; rw [pc]; rfl

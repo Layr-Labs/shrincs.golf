@@ -1,6 +1,6 @@
 /-
 Image.Loaded (MLIB). The loader puts the data table in memory: in the initial state of every program of
-the submission (`ShrincsGolf.initialState`), `Image.Loaded` holds (the 116 doublewords at `DATA.base`
+the submission (`ShrincsGolf.initialState`), `Image.Loaded` holds (the 79 doublewords at `DATA.base`
 are `dataDw j`), `sp = DATA.base`, and the inputs are written below 5,360 (they never reach the table).
 -/
 import ShrincsGolfCandidate.BigRung.Image.Admission
@@ -93,28 +93,56 @@ theorem foldl_frame (bufs : List (ℕ × List Byte)) (s : MachineState)
     have := h x (by simp)
     exact wbw_frame s x.1 x.2 (by omega) a (Or.inr (by omega))
 
+set_option maxRecDepth 10000 in
+theorem imageData_dw : ∀ j < 79, bytesToWordLE ((imageData.drop (8 * j)).take 8) = dataDw j := by
+  decide +kernel
+
 /-- **The data table is loaded** in the initial state of every program, and `sp = DATA.base`. -/
-theorem initial_loaded (p : Program) (hp : p ≠ .keygen) (input : Input submission.sizes p) :
+theorem initial_loaded (p : Program) (input : Input submission.sizes p) (hp : p ≠ .keygen := by decide) :
     Loaded (initialState submission p input) ∧
       (initialState submission p input).getReg .x2 = BitVec.ofNat 64 Rv.DATA.base := by
   have hD : Riscv.dataBase (submission.image p) = Rv.DATA.base := dataBase_image p hp
-  have hlen : (submission.image p).data = dataBytes := by cases p <;> first | rfl | exact absurd rfl hp
+  have hlen : (submission.image p).data = imageData := by
+    cases p
+    · exact absurd rfl hp
+    · rfl
+    · rfl
   constructor
   · intro j hj
     simp only [initialState]
     rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low p input) _
       (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; simp only [Rv.DATA]; omega),
       hD, hlen]
-    rcases Nat.lt_or_ge j 115 with hj' | hj'
-    · exact (wbw_getMem dataBytes Riscv.initialMachine Rv.DATA.base
-        (by rw [dataBytes_length]; simp only [Rv.DATA]; norm_num)).1 j (by rw [dataBytes_length]; omega)
-    · -- the last doubleword is not embedded (its bytes are zero): the loader leaves it zero
-      obtain rfl : j = 115 := by omega
-      rw [wbw_frame _ _ _ (by rw [dataBytes_length]; simp only [Rv.DATA]; norm_num) _
-        (Or.inr (by rw [dataBytes_length, BitVec.toNat_ofNat]; simp only [Rv.DATA]; norm_num))]
-      have h0 : dataDw 115 = 0 := by
-        unfold dataDw; rw [List.drop_eq_nil_of_le (by rw [dataBytes_length]; norm_num)]; rfl
-      rw [h0]; rfl
+    have W := wbw_getMem imageData Riscv.initialMachine Rv.DATA.base
+      (by rw [imageData_length]; simp only [Rv.DATA]; norm_num)
+    rw [imageData_length] at W
+    rw [W.1 j (by simpa using hj)]; exact imageData_dw j hj
+  · simp only [initialState, hD]
+    exact getReg_setReg_x2 _ _
+
+theorem keygenData_hw (k : ℕ) (hk : k < 9) :
+    extractHalfword (bytesToWordLE ((keygenData.drop (8 * (k / 4))).take 8)) (k % 4) =
+      extractHalfword (dataDw (9 + k / 4)) (k % 4) := by
+  unfold dataDw keygenData
+  interval_cases k <;> decide
+
+/-- **Keygen's table is loaded**: the nine halfwords at `KDATA` are fields 0..8 of entry 3 (halfwords of
+`dataDw 9 .. dataDw 11`), `sp = KDATA`. -/
+theorem initial_keygen (sk : Input submission.sizes .keygen) :
+    (∀ k < 9, extractHalfword ((initialState submission .keygen sk).getMem
+      (BitVec.ofNat 64 (KDATA + 8 * (k / 4)))) (k % 4) = extractHalfword (dataDw (9 + k / 4)) (k % 4)) ∧
+      (initialState submission .keygen sk).getReg .x2 = BitVec.ofNat 64 KDATA := by
+  have hD : Riscv.dataBase (submission.image .keygen) = KDATA := dataBase_keygen
+  have hlen : (submission.image .keygen).data = keygenData := rfl
+  constructor
+  · intro k hk
+    simp only [initialState]
+    rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low .keygen sk) _
+      (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [KDATA]; omega)]; simp only [KDATA]; omega),
+      hD, hlen]
+    have := (wbw_getMem keygenData Riscv.initialMachine KDATA
+      (by rw [keygenData_length]; simp only [KDATA]; norm_num)).1 (k / 4) (by rw [keygenData_length]; omega)
+    rw [this, keygenData_hw k hk]
   · simp only [initialState, hD]
     exact getReg_setReg_x2 _ _
 

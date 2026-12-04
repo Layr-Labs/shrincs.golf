@@ -59,12 +59,12 @@ theorem mem_msg (msg : Message) (pk : PublicKey) (sig : Bytes Spec.SIGNATURE_BYT
 /-- Memory between the inputs (the work buffers, below the signature) starts at zero. -/
 theorem mem_zero (msg : Message) (pk : PublicKey) (sig : Bytes Spec.SIGNATURE_BYTES) (a : Word)
     (ha : 80 ≤ a.toNat) (hb : a.toNat < 2048) : (S0 msg pk sig).getMem a = 0 := by
-  have hD : Riscv.dataBase (Image.submission.image .verify) = Rv.DATA.base := Image.dataBase_image .verify (by decide)
+  have hD : Riscv.dataBase (Image.submission.image .verify) = Rv.DATA.base := Image.dataBase_image .verify
   rw [S0_eq, Image.getMem_setReg, Image.wbw_frame _ 2048 _ (by rw [length_bytes, hsig]; norm_num) _ (Or.inl hb),
     Image.wbw_frame _ 64 _ (by rw [length_bytes]; norm_num) _ (Or.inr (by rw [length_bytes]; omega)),
     Image.wbw_frame _ 0 _ (by rw [length_bytes]; norm_num) _ (Or.inr (by rw [length_bytes]; omega)), hD,
-    Image.wbw_frame _ _ _ (by rw [show (Image.submission.image .verify).data = Image.dataBytes from rfl,
-      Image.dataBytes_length]; simp only [Rv.DATA]; norm_num) _
+    Image.wbw_frame _ _ _ (by rw [show (Image.submission.image .verify).data = Image.imageData from rfl,
+      Image.imageData_length]; simp only [Rv.DATA]; norm_num) _
       (Or.inl (by simp only [Rv.DATA]; omega))]
   rfl
 

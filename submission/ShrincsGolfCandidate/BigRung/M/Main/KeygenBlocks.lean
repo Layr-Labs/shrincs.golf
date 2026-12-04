@@ -3,7 +3,7 @@ M.Main.KeygenBlocks (KEYGEN-M). Path blocks of keygen's `_start` (13 instruction
 generated instances, the only place where keygen code addresses appear.
 
     _start: j SETUP; li a1,0; li a2,-1; li a3,0; jal gp,STREE
-    SETUP (appended): s5 := 0xFFFD80; store entry-3 fields 0-3, 6-8 at s5; j _start+4
+    SETUP (appended): s5 := sp - 640 = 0xFFFD80 (keygen has no data, so sp = 2^24); store entry-3 fields 0-3, 6-8 at s5; j _start+4
             lui t1,LV; ld/sd LV[0] -> PK (two doublewords); li a0,0; li t0,1; ecall (HALT)
 -/
 import ShrincsGolfCandidate.BigRung.Image.Keygen
@@ -33,8 +33,8 @@ theorem kmem_low (s : MachineState) (a : Word) (h : a.toNat < 16776288) : kmem s
 structure Blocks (image : Image) where
   entry : Word
   streeEntry : Word
-  call : ∀ s : MachineState, s.pc = entry → ∃ t, Steps image s 23 23 t ∧ t.pc = streeEntry ∧
-    t.getReg .x21 = 0xFFFD80 ∧ t.getReg .x11 = 0 ∧ t.getReg .x12 = 0xffffffffffffffff ∧
+  call : ∀ s : MachineState, s.pc = entry → s.getReg .x2 = 0x1000000 → ∃ t, Steps image s 22 22 t ∧ t.pc = streeEntry ∧
+    t.getReg .x21 = s.getReg .x2 + 0xfffffffffffffd80 ∧ t.getReg .x11 = 0 ∧ t.getReg .x12 = 0xffffffffffffffff ∧
     t.getReg .x13 = 0 ∧ t.getReg .x3 = entry + 0x14 ∧ ∀ a, t.getMem a = kmem s a
   out : ∀ s : MachineState, s.pc = entry + 0x14 → ∃ t, Steps image s 7 7 t ∧
     fetch image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 0 ∧
@@ -42,15 +42,16 @@ structure Blocks (image : Image) where
   even : (entry + 0x14).toNat % 2 = 0
 
 -- generated-style: addresses of the keygen image
-shrincs_block k0 := pathRun {} keygenImage 0x1290 24 0x1000 SymState.init
+shrincs_block k0 := pathRun {} keygenImage 0x1290 23 0x1000 SymState.init
 shrincs_block k1 := pathRun {} keygenImage 0x1034 9 0x1014 SymState.init
 
 def kb : Blocks keygenImage where
   entry := 0x1000
   streeEntry := 0x1290
-  call s hpc := ⟨_, (block k0 s hpc (by simp [k0.res])).1, rfl, rfl, rfl, rfl, rfl, rfl, fun a => by
+  call s hpc hx2 := ⟨_, (block k0 s hpc (by simp [k0.res, Oblig.holds, Addr.eval, E.eval, hx2]; decide)).1,
+    rfl, rfl, rfl, rfl, rfl, rfl, fun a => by
       simp only [Result.toState, SymState.toState, k0.res, MachineState.getMem, memEval, Addr.eval,
-        E.eval, BinOp.eval]; rfl⟩
+        E.eval, BinOp.eval]; rw [hx2]; rfl⟩
   out s hpc := by
     have h := block k1 s hpc (by simp [k1.res])
     exact ⟨_, h.1, h.2 rfl, rfl, rfl, fun a => by

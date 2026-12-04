@@ -165,9 +165,10 @@ theorem cnt_fits : (∀ r : Fin 3, ∀ e : Fin 32, cnt r 32 e < 2 ^ 16) ∧
   exact ⟨fun r e => cntRow_eq _ _ _ _ e.isLt ▸ h.1 r e,
     fun r e => cntRow_eq 16 32 r e (by omega) ▸ h.2 r e⟩
 
-/-- Layout check: the entries, the three constants and the two tables tile the 928 bytes. -/
+/-- Layout check: the entries, the three constants and the two tables tile the 928 bytes (the last 12, zero,
+are not embedded: the loader leaves them zero). -/
 theorem data_layout : entryOffset 3 + 96 = TAU_OFFSET ∧ CUTOFF_OFFSET + 16 = CNTA_OFFSET ∧
-    CNTA_OFFSET + 3 * 64 = CNTB_OFFSET ∧ CNTB_OFFSET + 5 * 64 = dataBytes.length := by
+    CNTA_OFFSET + 3 * 64 = CNTB_OFFSET ∧ CNTB_OFFSET + 5 * 64 = dataBytes.length + 12 := by
   refine ⟨rfl, rfl, rfl, ?_⟩; rw [dataBytes_length]; rfl
 
 end ShrincsGolfCandidate.BigRung.Image

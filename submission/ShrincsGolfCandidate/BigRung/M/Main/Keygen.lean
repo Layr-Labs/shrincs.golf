@@ -135,10 +135,10 @@ theorem read_pk (t : MachineState) :
 /-- Keygen from `_start` to the HALT `ecall`: the inputs of `Spec.keygenF`, the public key in PK. -/
 theorem keygen_reaches (hS : STreeHyp keygenImage) (he : hS.entry = kb.streeEntry) (H : Hash)
     (sk : SecretKey) :
-    ∃ t, Reaches H keygenImage (s0 sk) t (23 + hS.steps 3 + 7) (23 + hS.cycles 3 + 7) (qtrace H (keygenF sk)) ∧
+    ∃ t, Reaches H keygenImage (s0 sk) t (22 + hS.steps 3 + 7) (22 + hS.cycles 3 + 7) (qtrace H (keygenF sk)) ∧
       fetch keygenImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 0 ∧
       readBuffer t 64 16 = eval H (keygenF sk) := by
-  obtain ⟨t1, st1, pc1, a21, a11, a12, a13, a3, mm0⟩ := kb.call (s0 sk) (s0_pc sk)
+  obtain ⟨t1, st1, pc1, a21, a11, a12, a13, a3, mm0⟩ := kb.call (s0 sk) (s0_pc sk) (by rw [s0_eq, Image.getReg_setReg_x2]; rfl)
   have mm1 : ∀ a : Word, a.toNat < 16776288 → t1.getMem a = (s0 sk).getMem a := fun a ha => by
     rw [mm0, kmem_low _ _ ha]
   have z : ∀ x, 64 ≤ x → x < Rv.DATA.base → t1.getMem (BitVec.ofNat 64 x) = 0 := fun x h1 h2 => by
@@ -148,7 +148,7 @@ theorem keygen_reaches (hS : STreeHyp keygenImage) (he : hS.entry = kb.streeEntr
     refine ⟨?_, fun k hk h4 h5 => ?_, ?_, ?_, a13, z 176 (by norm_num) (by decide),
       z 184 (by norm_num) (by decide), fun j hj => z _ (by omega) (by simp [Rv.DATA]; omega),
       fun j hj => z _ (by omega) (by simp [Rv.DATA]; omega), ?_⟩
-    · rw [a21]; rfl
+    · rw [a21, s0_eq, Image.getReg_setReg_x2]; rfl
     · rw [mm0]
       interval_cases k
       all_goals first | exact absurd rfl h4 | exact absurd rfl h5 | rfl
@@ -170,18 +170,18 @@ theorem keygen_reaches (hS : STreeHyp keygenImage) (he : hS.entry = kb.streeEntr
     rfl
 
 /-- **The keygen execution**: it halts with success in a state whose PK holds `Spec.keygenF`'s key, after
-`5 + C + 7 + 1` cycles, having asked exactly `Spec.keygenF`'s inputs. -/
+`22 + C + 7 + 1` cycles, having asked exactly `Spec.keygenF`'s inputs. -/
 theorem keygen_exec (hS : STreeHyp keygenImage) (he : hS.entry = kb.streeEntry) (H : Hash) (sk : SecretKey) :
     ∃ t, evalWithAnswerFn H (Riscv.execute keygenImage CYCLE_LIMIT (s0 sk)) =
-        { exit := .success, state := t, cycles := 23 + hS.cycles 3 + 7 + 1,
+        { exit := .success, state := t, cycles := 22 + hS.cycles 3 + 7 + 1,
           compressions := Base.traceBlocks (qtrace H (keygenF sk)) } ∧
       Base.queryTrace H (Riscv.execute keygenImage CYCLE_LIMIT (s0 sk)) = qtrace H (keygenF sk) ∧
       readBuffer t 64 16 = eval H (keygenF sk) := by
   obtain ⟨t, r, ec, x5, x10, out⟩ := keygen_reaches hS he H sk
   have hk := hS.sbound 3
-  have hfuel : CYCLE_LIMIT = (CYCLE_LIMIT - 1 - (23 + hS.steps 3 + 7)) + 1 + (23 + hS.steps 3 + 7) := by
+  have hfuel : CYCLE_LIMIT = (CYCLE_LIMIT - 1 - (22 + hS.steps 3 + 7)) + 1 + (22 + hS.steps 3 + 7) := by
     unfold CYCLE_LIMIT; omega
-  obtain ⟨he1, he2⟩ := r.halt ec x5 x10 (CYCLE_LIMIT - 1 - (23 + hS.steps 3 + 7))
+  obtain ⟨he1, he2⟩ := r.halt ec x5 x10 (CYCLE_LIMIT - 1 - (22 + hS.steps 3 + 7))
   rw [← hfuel] at he1 he2
   exact ⟨t, he1, he2, out⟩
 
@@ -214,7 +214,7 @@ theorem keygen_cycles (hS : STreeHyp keygenImage) (he : hS.entry = kb.streeEntry
   rw [run_unfold, evalWithAnswerFn_bind, h1]
   have := hS.bound 3
   simp only [evalWithAnswerFn_pure]
-  show 23 + hS.cycles 3 + 7 + 1 < 2 ^ 36
+  show 22 + hS.cycles 3 + 7 + 1 < 2 ^ 36
   omega
 
 end ShrincsGolfCandidate.BigRung.M.Main.KEYGEN

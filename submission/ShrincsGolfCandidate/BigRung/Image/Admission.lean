@@ -3,7 +3,7 @@ Image.Admission (MLIB). The submission of the big rung: sizes (`S = 3,312`), the
 `big/rv/build/manifest.json` (message 0, secret key 32, public key 64, signature 2048) and the three image
 literals; `admission` (the contract's `Submission.Admission`: sizes, image size limit, buffers 8-aligned,
 pairwise disjoint and below the data base) by `decide`; the image byte sizes (`algorithm_bytes`:
-860 + 3,344 + 2,800 = 7,004), the data base `0xFFFC60` of the sign and verify images and the
+856 + 3,332 + 2,788 = 6,976), the data base `0xFFFC60` of the sign and verify images and the
 top of memory for keygen, which carries no data table.
 -/
 import ShrincsGolfCandidate.BigRung.Image.Keygen
@@ -40,20 +40,20 @@ theorem admission : submission.Admission := by
   cases p <;> decide +kernel
 
 /-- Image byte sizes. -/
-theorem image_bytes : keygenImage.byteSize = 860 ∧ signImage.byteSize = 3344 ∧
-    verifyImage.byteSize = 2800 := by
+theorem image_bytes : keygenImage.byteSize = 856 ∧ signImage.byteSize = 3332 ∧
+    verifyImage.byteSize = 2788 := by
   simp only [Riscv.Image.byteSize, keygenImage_code_length, signImage_code_length,
     verifyImage_code_length, keygenImage_data_length, signImage_data_length, verifyImage_data_length]
   decide
 
-/-- **`algorithm_bytes`**: `A = 860 + 3,344 + 2,800 = 7,004`. -/
+/-- **`algorithm_bytes`**: `A = 856 + 3,332 + 2,788 = 6,976`. -/
 theorem algorithm_bytes :
-    (image .keygen).byteSize + (image .sign).byteSize + (image .verify).byteSize = 7004 := by
+    (image .keygen).byteSize + (image .sign).byteSize + (image .verify).byteSize = 6976 := by
   obtain ⟨h1, h2, h3⟩ := image_bytes
   simp only [image, h1, h2, h3]
 
 /-- Every image has 928 data bytes, so its data base is `DATA.base = 0xFFFC60`. -/
-theorem image_data_length (p : Program) (hp : p ≠ .keygen) : (image p).data.length = 928 := by
+theorem image_data_length (p : Program) (hp : p ≠ .keygen) : (image p).data.length = 916 := by
   cases p
   · exact absurd rfl hp
   all_goals exact dataBytes_length

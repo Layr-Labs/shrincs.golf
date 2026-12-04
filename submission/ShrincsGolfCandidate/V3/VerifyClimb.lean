@@ -11,13 +11,13 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-shrincs_block wotsBranch := symRunAux {} (Images.verifyCode.drop 576) 0x1900 1 SymState.init
-shrincs_block wotsRequest := pathRun {} image 0 27 0x1904 hashBases
-shrincs_block wotsAnswer := pathRun {} image 0x1900 13 0x1b1c (pin (pin SymState.init .x3 0x2200) .x1 0x1950)
+shrincs_block wotsBranch := symRunAux {} (Images.verifyCode.drop 574) 0x18f8 1 SymState.init
+shrincs_block wotsRequest := pathRun {} image 0 27 0x18fc hashBases
+shrincs_block wotsAnswer := pathRun {} image 0x18f8 13 0x1b14 (pin (pin SymState.init .x3 0x2200) .x1 0x1948)
 
 structure WotsHead (s : MachineState) (layer : Fin 4) (leaf chain step : Nat)
     (tree : Word) (node : Node129) : Prop where
-  pc : s.pc = 0x1900
+  pc : s.pc = 0x18f8
   source : s.getReg .x31 = 0x2000
   dest : s.getReg .x3 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 layer.val
@@ -58,16 +58,16 @@ private theorem wots_header (layer leaf chain step : Nat)
   congr 1
   simp only [Nat.mul_comm, Nat.reducePow]
 
-private theorem wotsBranch_path (s : MachineState) (pc : s.pc = 0x1900) :
+private theorem wotsBranch_path (s : MachineState) (pc : s.pc = 0x18f8) :
     Steps image s 1 1 (wotsBranch.res.toState s) :=
-  block_steps wotsBranch (codeAt_drop image 0x1900 576 rfl (by decide)) trivial (init_entry s pc)
+  block_steps wotsBranch (codeAt_drop image 0x18f8 574 rfl (by decide)) trivial (init_entry s pc)
 
 private theorem wotsBranch_pc {s : MachineState} {layer : Fin 4} {leaf chain step : Nat}
     {tree : Word} {node : Node129} (head : WotsHead s layer leaf chain step tree node)
     (small : step ≤ htW layer - 1) :
-    (wotsBranch.res.toState s).pc = if step < htW layer - 1 then 0x1904 else 0x1964 := by
+    (wotsBranch.res.toState s).pc = if step < htW layer - 1 then 0x18fc else 0x195c := by
   have hw := width_small layer
-  change (if !BitVec.ult (s.getReg .x25) (s.getReg .x22) then (0x1964 : Word) else 0x1904) = _
+  change (if !BitVec.ult (s.getReg .x25) (s.getReg .x22) then (0x195c : Word) else 0x18fc) = _
   rw [head.stepReg, head.limitReg, wordUlt (by omega) (by omega)]
   split <;> simp_all
 
@@ -98,7 +98,7 @@ theorem wots_step (answer : Tape) (i : Nat) {s : MachineState} {layer : Fin 4}
   let after := writeHash call (answer i q)
   let t := wotsAnswer.res.toState after
   have hwidth := width_small layer
-  have go : b.pc = 0x1904 := (wotsBranch_pc state (by omega)).trans (if_pos hs)
+  have go : b.pc = 0x18fc := (wotsBranch_pc state (by omega)).trans (if_pos hs)
   have request : Steps image b 23 23 call :=
     path_steps wotsRequest trivial (hashBases_entry b _ go state.source state.dest)
   have hashCall : Trace image answer i call 1 130 1 1 after :=
@@ -153,7 +153,7 @@ theorem wots_loop (answer : Tape) (layer : Fin 4) (leaf chain : Nat) (tree : Wor
     (hl : leaf < 1024) (hc : chain < 22) (n i step : Nat) (limit : step + n = htW layer - 1)
     (s : MachineState) (node : Node129) (head : WotsHead s layer leaf chain step tree node) :
     ∃ t, Trace image answer i s (33 * n + 1) (162 * n + 1) n n t ∧
-      t.pc = 0x1964 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.pc = 0x195c ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       t.getReg .x8 = BitVec.ofNat 64 layer.val ∧ t.getReg .x26 = BitVec.ofNat 64 leaf ∧
       t.getReg .x21 = BitVec.ofNat 64 chain ∧ t.getReg .x22 = BitVec.ofNat 64 (htW layer - 1) ∧
       t.getReg .x9 = tree ∧
@@ -201,19 +201,19 @@ inductive BgsChain where
 namespace BgsChain
 
 def start : BgsChain → Word
-  | .guard => 0x1408
-  | .path => 0x1514
-  | .sibling => 0x15e4
+  | .guard => 0x1400
+  | .path => 0x150c
+  | .sibling => 0x15dc
 
 def body : BgsChain → Word
-  | .guard => 0x140c
-  | .path => 0x1518
-  | .sibling => 0x15e8
+  | .guard => 0x1404
+  | .path => 0x1510
+  | .sibling => 0x15e0
 
 def done : BgsChain → Word
-  | .guard => 0x146c
-  | .path => 0x1588
-  | .sibling => 0x15f0
+  | .guard => 0x1464
+  | .path => 0x1580
+  | .sibling => 0x15e8
 
 def indexReg : BgsChain → Reg
   | .guard => .x22
@@ -254,15 +254,15 @@ def answerSteps : BgsChain → Nat
 
 def steps (m : BgsChain) : Nat := m.requestSteps + m.answerSteps + 2
 
-shrincs_block guardBranch := symRunAux {} (Images.verifyCode.drop 258) 0x1408 1 SymState.init
-shrincs_block pathBranch := symRunAux {} (Images.verifyCode.drop 325) 0x1514 1 SymState.init
-shrincs_block siblingBranch := symRunAux {} (Images.verifyCode.drop 377) 0x15e4 1 SymState.init
-shrincs_block guardRequest := pathRun {} image 0 27 0x140c hashBases
-shrincs_block pathRequest := pathRun {} image 0 29 0x1518 hashBases
-shrincs_block siblingRequest := pathRun {} image 0 29 0x15e8 hashBases
-shrincs_block guardAnswer := pathRun {} image 0x1408 13 0x1b1c (pin (pin SymState.init .x3 0x2200) .x1 0x1458)
-shrincs_block pathAnswer := pathRun {} image 0x1514 14 0x1b1c (pin (pin (pin SymState.init .x3 0x2200) .x1 0x1574) .x4 0x151c)
-shrincs_block siblingAnswer := pathRun {} image 0x15e4 14 0x1b1c (pin (pin (pin SymState.init .x3 0x2200) .x1 0x1574) .x4 0x15ec)
+shrincs_block guardBranch := symRunAux {} (Images.verifyCode.drop 256) 0x1400 1 SymState.init
+shrincs_block pathBranch := symRunAux {} (Images.verifyCode.drop 323) 0x150c 1 SymState.init
+shrincs_block siblingBranch := symRunAux {} (Images.verifyCode.drop 375) 0x15dc 1 SymState.init
+shrincs_block guardRequest := pathRun {} image 0 27 0x1404 hashBases
+shrincs_block pathRequest := pathRun {} image 0 29 0x1510 hashBases
+shrincs_block siblingRequest := pathRun {} image 0 29 0x15e0 hashBases
+shrincs_block guardAnswer := pathRun {} image 0x1400 13 0x1b14 (pin (pin SymState.init .x3 0x2200) .x1 0x1450)
+shrincs_block pathAnswer := pathRun {} image 0x150c 14 0x1b14 (pin (pin (pin SymState.init .x3 0x2200) .x1 0x156c) .x4 0x1514)
+shrincs_block siblingAnswer := pathRun {} image 0x15dc 14 0x1b14 (pin (pin (pin SymState.init .x3 0x2200) .x1 0x156c) .x4 0x15e4)
 
 private def branchResult : BgsChain → Result
   | .guard => guardBranch.res
@@ -310,9 +310,9 @@ theorem Frame.trans {s t u : MachineState} (first : Frame s t) (last : Frame t u
 private theorem branch_path (m : BgsChain) (s : MachineState) (pc : s.pc = m.start) :
     Steps image s 1 1 (m.branchResult.toState s) := by
   cases m
-  · exact block_steps guardBranch (codeAt_drop image 0x1408 258 rfl (by decide)) trivial (init_entry s pc)
-  · exact block_steps pathBranch (codeAt_drop image 0x1514 325 rfl (by decide)) trivial (init_entry s pc)
-  · exact block_steps siblingBranch (codeAt_drop image 0x15e4 377 rfl (by decide)) trivial (init_entry s pc)
+  · exact block_steps guardBranch (codeAt_drop image 0x1400 256 rfl (by decide)) trivial (init_entry s pc)
+  · exact block_steps pathBranch (codeAt_drop image 0x150c 323 rfl (by decide)) trivial (init_entry s pc)
+  · exact block_steps siblingBranch (codeAt_drop image 0x15dc 375 rfl (by decide)) trivial (init_entry s pc)
 
 private theorem next_pc (m : BgsChain) {s : MachineState} {ri ow depth index step limit : Nat}
     {tree : Word} {node : Node129} (head : m.Head s ri ow depth index step limit tree node)

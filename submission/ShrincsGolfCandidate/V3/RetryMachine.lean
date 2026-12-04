@@ -9,18 +9,18 @@ set_option linter.unusedSimpArgs false
 
 inductive Site where | message | wots deriving DecidableEq
 
-def retryPc : Site → Word | .message => 0x1074 | .wots => 0x1090
-def bodyPc : Site → Word | .message => 0x1078 | .wots => 0x1094
-def callPc : Site → Word | .message => 0x10fc | .wots => 0x1b18
+def retryPc : Site → Word | .message => 0x1070 | .wots => 0x108c
+def bodyPc : Site → Word | .message => 0x1074 | .wots => 0x1090
+def callPc : Site → Word | .message => 0x10f8 | .wots => 0x1b10
 def destination : Site → Word | .message => 0x2220 | .wots => 0x2200
 def increment : Site → Word | .message => 256 | .wots => 16777216
 
 private abbrev image := Images.verifyImage
 
-shrincs_block msgGuard := symRunAux {} (Images.verifyCode.drop 29) 0x1074 1 SymState.init
-shrincs_block wotsGuard := symRunAux {} (Images.verifyCode.drop 36) 0x1090 1 SymState.init
-shrincs_block msgBody := pathRun {} image 0x10fc 16 0x1078 hashBases
-shrincs_block wotsBody := pathRun {} image 0x1b18 16 0x1094 hashBases
+shrincs_block msgGuard := symRunAux {} (Images.verifyCode.drop 28) 0x1070 1 SymState.init
+shrincs_block wotsGuard := symRunAux {} (Images.verifyCode.drop 35) 0x108c 1 SymState.init
+shrincs_block msgBody := pathRun {} image 0x10f8 16 0x1074 hashBases
+shrincs_block wotsBody := pathRun {} image 0x1b10 16 0x1090 hashBases
 
 private def guard : Site → Result | .message => msgGuard.res | .wots => wotsGuard.res
 private def body : Site → Result | .message => msgBody.res | .wots => wotsBody.res
@@ -36,7 +36,7 @@ structure Call (p : Site) (s : MachineState) (left : Nat) : Prop where
   arg2 : s.getReg .x12 = destination p
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
-  link : p ≠ .wots ∨ s.getReg .x1 = 0x184c
+  link : p ≠ .wots ∨ s.getReg .x1 = 0x1844
 
 theorem call_fetch (p : Site) (s : MachineState) (hp : s.pc = callPc p) :
     fetch image s = some (.base .ECALL) := by
@@ -53,12 +53,12 @@ theorem call_valid (p : Site) (s : MachineState) (n : Nat) (hc : Call p s n) :
 private theorem guard_path (p : Site) (s : MachineState) (hp : s.pc = retryPc p) :
     Steps image s 1 1 ((guard p).toState s) := by
   cases p with
-  | message => exact block_steps msgGuard (codeAt_drop image 0x1074 29 rfl (by decide)) trivial (init_entry s hp)
-  | wots => exact block_steps wotsGuard (codeAt_drop image 0x1090 36 rfl (by decide)) trivial (init_entry s hp)
+  | message => exact block_steps msgGuard (codeAt_drop image 0x1070 28 rfl (by decide)) trivial (init_entry s hp)
+  | wots => exact block_steps wotsGuard (codeAt_drop image 0x108c 35 rfl (by decide)) trivial (init_entry s hp)
 
 private theorem guard_target (p : Site) (s : MachineState) (n : Nat) (hn : n < 7)
     (rem : s.getReg .x16 = BitVec.ofNat 64 n) :
-    ((guard p).toState s).pc = (if n = 0 then 0x1afc else bodyPc p) := by
+    ((guard p).toState s).pc = (if n = 0 then 0x1af4 else bodyPc p) := by
   have eq (z : Word) (q : Word) :
       (if s.getReg .x16 == 0 then z else q) = if n = 0 then z else q := by
     by_cases v : n = 0
@@ -89,7 +89,7 @@ theorem advance (p : Site) (s : MachineState) (n : Nat)
     (src : s.getReg .x31 = 0x2000) (dst : s.getReg .x3 = 0x2200) :
     ∃ k cy t, k ≤ 12 ∧ cy ≤ 12 ∧ Steps image s k cy t ∧ WordFrame s t ∧
       (∀ r ∈ keepRegs, t.getReg r = s.getReg r) ∧
-      (if n = 0 then t.pc = 0x1afc else Call p t (n-1) ∧ t.getMem 0x2000 = s.getMem 0x2000 + increment p) := by
+      (if n = 0 then t.pc = 0x1af4 else Call p t (n-1) ∧ t.getMem 0x2000 = s.getMem 0x2000 + increment p) := by
   let g := (guard p).toState s
   have pre := guard_path p s hp
   have branch := guard_target p s n hn rem

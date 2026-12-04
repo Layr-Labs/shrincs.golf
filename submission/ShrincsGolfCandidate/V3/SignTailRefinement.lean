@@ -9,7 +9,7 @@ namespace ShrincsGolfCandidate.V3.SignTailRefinement
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon
 
-shrincs_block packTail := pathRun {} Images.signImage 0x21b8 100 0x1c28 SymState.init
+shrincs_block packTail := pathRun {} Images.signImage 0x2164 100 0x1bd4 SymState.init
 shrincs_block signHalt := pathRun {} Images.signImage 0 3 0x1268 SymState.init
 shrincs_block signFail := pathRun {} Images.signImage 0 3 0x1274 SymState.init
 
@@ -206,10 +206,10 @@ private theorem tail_frame (s : MachineState) :
     Frame s (packTail.res.toState s) (fun a => 3040 ≤ a ∧ a < 3072) :=
   Frame.of_constant_writes s packTail.res _ (by decide +kernel)
 
-theorem packTail_steps {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x1c28)
+theorem packTail_steps {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x1bd4)
     (hs : TailFields s sig) :
     let t := packTail.res.toState s
-    Steps Images.signImage s 73 100 t ∧ t.pc = 0x21b8 ∧
+    Steps Images.signImage s 73 100 t ∧ t.pc = 0x2164 ∧
       (∀ i : Fin 4, MemWord t (3040 + 8 * i.val)
         (shortWord (sigPayload sig) (compress (sigRaw sig)) i)) ∧
       Frame s t (fun a => 3040 ≤ a ∧ a < 3072) :=

@@ -33,11 +33,11 @@ private theorem Requirement.of_matches {p : Requirement} {s : MachineState}
 /-- Hash calls require the length loaded two instructions before the ECALL. Halt calls
 require the selector loaded two instructions before their ECALL. -/
 private def requirement (pc : Word) : Requirement :=
-  if pc ∈ ([0x104c, 0x1050, 0x10f0, 0x10f4, 0x1540, 0x1544, 0x161c, 0x1620,
-      0x1698, 0x169c, 0x1844, 0x1848, 0x1900, 0x1904, 0x1a5c, 0x1a60,
-      0x1ce8, 0x1cec, 0x1df8, 0x1dfc, 0x1ebc, 0x1ec0, 0x206c, 0x2070] : List Word)
+  if pc ∈ ([0x104c, 0x1050, 0x10f0, 0x10f4, 0x1538, 0x153c, 0x15f8, 0x15fc,
+      0x1674, 0x1678, 0x17f8, 0x17fc, 0x18b4, 0x18b8, 0x1a08, 0x1a0c,
+      0x1c94, 0x1c98, 0x1da4, 0x1da8, 0x1e68, 0x1e6c, 0x2018, 0x201c] : List Word)
     then .equals .x11 64
-  else if pc ∈ ([0x1f80, 0x1f84] : List Word) then .equals .x11 384
+  else if pc ∈ ([0x1f2c, 0x1f30] : List Word) then .equals .x11 384
   else if pc ∈ ([0x126c, 0x1270, 0x1278, 0x127c] : List Word) then .equals .x5 1
   else .any
 
@@ -436,7 +436,7 @@ private theorem signRun_calls (h : Hash) (sk : SecretKey) (msg : Message) :
 theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : Spec.Sig)
     {s : MachineState} {c : Cost}
     (hprefix : Segment h (initialState Images.submission .sign (sk, msg)) s c)
-    (hp : s.pc = 0x1c28) (hn : SignatureNodes s sig) (hc : TailFields s sig)
+    (hp : s.pc = 0x1bd4) (hn : SignatureNodes s sig) (hc : TailFields s sig)
     (hs : Spec.v3SignStructF h sk msg = some sig)
     (hfuel : c.steps + 79 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 106 < CYCLE_LIMIT)
     (hcomp : c.blocks ≤ Spec.signCompBoundF h sk msg)
@@ -560,10 +560,10 @@ private theorem ftsCounterWord (ctr : Nat) (hc : ctr ≤ BGS_GM) :
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
 
-shrincs_block htFailureJump := pathRun {} Images.signImage 0x1274 2 0x1d68 SymState.init
+shrincs_block htFailureJump := pathRun {} Images.signImage 0x1274 2 0x1d14 SymState.init
 
 private theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s : MachineState} {c : Cost}
-    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1d68)
+    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1d14)
     (hs : Spec.v3SignStructF h sk msg = none) (hcomp : c.blocks ≤ Spec.signCompBoundF h sk msg)
     (hcall : Spec.signCallsF h sk msg ≤ c.calls) (hsteps : c.steps + 4 ≤ CYCLE_LIMIT)
     (hcycle : c.cycles + 4 < CYCLE_LIMIT) :

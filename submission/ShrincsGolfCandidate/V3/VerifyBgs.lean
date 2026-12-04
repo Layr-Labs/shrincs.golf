@@ -12,12 +12,12 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-shrincs_block bgsLeafRequest := pathRun {} image 0 28 0x146c hashBases
-shrincs_block bgsLeafAnswer := pathRun {} image 0x14c4 14 0x1b1c (pin (pin SymState.init .x3 0x2200) .x1 0x14b4)
+shrincs_block bgsLeafRequest := pathRun {} image 0 28 0x1464 hashBases
+shrincs_block bgsLeafAnswer := pathRun {} image 0x14bc 14 0x1b14 (pin (pin SymState.init .x3 0x2200) .x1 0x14ac)
 
 structure BgsLeafHead (s : MachineState) (ri ow leaf : Nat) (tree : Word)
     (guard child : Node129) : Prop where
-  pc : s.pc = 0x146c
+  pc : s.pc = 0x1464
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   treeReg : s.getReg .x8 = tree
@@ -46,7 +46,7 @@ private theorem bgsLeaf_header (ri ow leaf : Nat) (hr : ri < 8) (ho : ow < 64) (
 theorem bgs_leaf (answer : Tape) (i : Nat) {s : MachineState}
     {ri ow leaf : Nat} {tree : Word} {guard child : Node129}
     (head : BgsLeafHead s ri ow leaf tree guard child) (hr : ri < 8) (ho : ow < 64) (hl : leaf < 64) :
-    ∃ t, Trace image answer i s 30 159 1 1 t ∧ t.pc = 0x14c4 ∧
+    ∃ t, Trace image answer i s 30 159 1 1 t ∧ t.pc = 0x14bc ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧ t.getReg .x8 = tree ∧
       t.getReg .x20 = BitVec.ofNat 64 ri ∧ t.getReg .x21 = BitVec.ofNat 64 ow ∧
       t.getReg .x22 = BitVec.ofNat 64 leaf ∧ t.getReg .x24 = BitVec.ofNat 64 (bgsDepth ri - 1) ∧
@@ -92,16 +92,16 @@ theorem bgs_leaf (answer : Tape) (i : Nat) {s : MachineState}
       omega)]
     exact result_frame_outside_constants bgsLeafRequest.res s 0x2000 0x2040 a ha (by decide)
 
-shrincs_block bgsMergeHead := symRunAux {} (Images.verifyCode.drop 380) 0x15f0 19 hashBases
-shrincs_block bgsMergeEven := pathRun {} image 0 14 0x163c hashBases
-shrincs_block bgsMergeOdd := pathRun {} image 0 13 0x1658 hashBases
-shrincs_block bgsMergeAnswer := pathRun {} image 0x1680 11 0x1b1c (pin (pin SymState.init .x3 0x2200) .x1 0x1674)
-shrincs_block bgsDepthBranch := symRunAux {} (Images.verifyCode.drop 416) 0x1680 1 SymState.init
-shrincs_block bgsDepthNext := pathRun {} image 0x14c4 3 0x1684 SymState.init
+shrincs_block bgsMergeHead := symRunAux {} (Images.verifyCode.drop 378) 0x15e8 19 hashBases
+shrincs_block bgsMergeEven := pathRun {} image 0 14 0x1634 hashBases
+shrincs_block bgsMergeOdd := pathRun {} image 0 13 0x1650 hashBases
+shrincs_block bgsMergeAnswer := pathRun {} image 0x1678 11 0x1b14 (pin (pin SymState.init .x3 0x2200) .x1 0x166c)
+shrincs_block bgsDepthBranch := symRunAux {} (Images.verifyCode.drop 414) 0x1678 1 SymState.init
+shrincs_block bgsDepthNext := pathRun {} image 0x14bc 3 0x167c SymState.init
 
 structure BgsMergeHead (s : MachineState) (ri ow depth index : Nat) (tree : Word)
     (ours sibling : Node129) : Prop where
-  pc : s.pc = 0x15f0
+  pc : s.pc = 0x15e8
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   treeReg : s.getReg .x8 = tree
@@ -136,11 +136,11 @@ def bgsMergeQuery (ri ow depth index : Nat) (tree : Word) (ours sibling : Node12
 
 private theorem bgs_merge_pc {s : MachineState} {ri ow depth index : Nat} {tree : Word}
     {ours sibling : Node129} (head : BgsMergeHead s ri ow depth index tree ours sibling) (hi : index < 64) :
-    (bgsMergeHead.res.toState s).pc = if index % 2 = 0 then 0x163c else 0x1658 := by
-  change (if ((s.getReg .x26 ^^^ 1#64) &&& 1#64) != 0#64 then (0x1658 : Word) else 0x163c) = _
+    (bgsMergeHead.res.toState s).pc = if index % 2 = 0 then 0x1634 else 0x1650 := by
+  change (if ((s.getReg .x26 ^^^ 1#64) &&& 1#64) != 0#64 then (0x1650 : Word) else 0x1634) = _
   rw [head.siblingIndex]
   change (if ((BitVec.ofNat 64 index ^^^ 1#64 ^^^ 1#64) &&& 1#64) != 0#64 then
-    (0x1658 : Word) else 0x163c) = _
+    (0x1650 : Word) else 0x1634) = _
   rw [BitVec.xor_assoc]
   simp only [BitVec.xor_self, BitVec.xor_zero]
   rw [mask_one _ (by omega)]
@@ -188,7 +188,7 @@ private def mergeLive (r : Reg) : Prop := r = .x3 ∨ r = .x8 ∨ r = .x9 ∨ r 
   r = .x22 ∨ r = .x23 ∨ r = .x24 ∨ r = .x31
 
 private structure MergeCall (s t : MachineState) (q : Query) : Prop where
-  pc : t.pc = 0x1b18
+  pc : t.pc = 0x1b10
   ecall : fetch image t = some (.base .ECALL)
   service : t.getReg .x5 = 0
   src : t.getReg .x10 = 0x2000
@@ -197,7 +197,7 @@ private structure MergeCall (s t : MachineState) (q : Query) : Prop where
   packet : hashInput t = q
   regs : ∀ r, mergeLive r → t.getReg r = s.getReg r
   mem : ∀ a : Word, a.toNat < 0x2000 ∨ 0x2040 ≤ a.toNat → t.getMem a = s.getMem a
-  ret : t.getReg .x1 = 0x1674
+  ret : t.getReg .x1 = 0x166c
 
 private theorem prepare_merge {s : MachineState} {ri ow depth index : Nat} {tree : Word} {ours sibling : Node129}
     (head : BgsMergeHead s ri ow depth index tree ours sibling)
@@ -206,7 +206,7 @@ private theorem prepare_merge {s : MachineState} {ri ow depth index : Nat} {tree
   let b := bgsMergeHead.res.toState s
   let call := (bgsMergePut (decide (index % 2 = 0))).toState b
   have headPath : Steps image s 19 19 b := block_steps bgsMergeHead
-    (codeAt_drop image 0x15f0 380 rfl (by decide)) trivial (hashBases_entry s _ head.pc head.src head.dst)
+    (codeAt_drop image 0x15e8 378 rfl (by decide)) trivial (hashBases_entry s _ head.pc head.src head.dst)
   have parityPc := bgs_merge_pc head hi
   have reqPath : ∃ k, k ≤ 12 ∧ Steps image b k k call := by
     by_cases h : index % 2 = 0
@@ -216,11 +216,11 @@ private theorem prepare_merge {s : MachineState} {ri ow depth index : Nat} {tree
     · have eq : call = bgsMergeOdd.res.toState b := by simp only [call, bgsMergePut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true]
       rw [eq]
       exact ⟨11, by decide, path_steps bgsMergeOdd trivial (hashBases_entry b _ (parityPc.trans (if_neg h)) rfl rfl)⟩
-  have callPc : call.pc = 0x1b18 := by
+  have callPc : call.pc = 0x1b10 := by
     by_cases h : index % 2 = 0 <;> simp only [call, bgsMergePut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have ec : fetch image call = some (.base .ECALL) :=
     (show fetch image call = fetch image (initialMachine.setPC call.pc) from rfl).trans
-      (callPc.symm ▸ (rfl : fetch image (initialMachine.setPC 0x1b18) = some (.base .ECALL)))
+      (callPc.symm ▸ (rfl : fetch image (initialMachine.setPC 0x1b10) = some (.base .ECALL)))
   have service : call.getReg .x5 = 0 := by
     by_cases h : index % 2 = 0 <;> simp only [call, bgsMergePut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have srcArg : call.getReg .x10 = 0x2000 := by
@@ -229,7 +229,7 @@ private theorem prepare_merge {s : MachineState} {ri ow depth index : Nat} {tree
     by_cases h : index % 2 = 0 <;> simp only [call, bgsMergePut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have dstArg : call.getReg .x12 = 0x2200 := by
     by_cases h : index % 2 = 0 <;> simp only [call, bgsMergePut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
-  have retArg : call.getReg .x1 = 0x1674 := by
+  have retArg : call.getReg .x1 = 0x166c := by
     by_cases h : index % 2 = 0 <;> simp only [call, bgsMergePut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have packet : hashInput call = bgsMergeQuery ri ow depth index tree ours sibling := bgs_merge_packet head hr ho hd hi
   obtain ⟨k, hk, path⟩ := reqPath
@@ -254,7 +254,7 @@ theorem bgs_merge (answer : Tape) (i : Nat) {s : MachineState}
     (head : BgsMergeHead s ri ow depth index tree ours sibling)
     (hr : ri < 8) (ho : ow < 64) (hd : depth < 6) (hi : index < 64) :
     ∃ k c t, k ≤ 45 ∧ c ≤ 174 ∧ Trace image answer i s k c 1 1 t ∧
-      t.pc = (if depth = 0 then 0x168c else 0x14c4) ∧ t.getReg .x24 = BitVec.ofNat 64 (depth - 1) ∧
+      t.pc = (if depth = 0 then 0x1684 else 0x14bc) ∧ t.getReg .x24 = BitVec.ofNat 64 (depth - 1) ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧ t.getReg .x8 = tree ∧
       t.getReg .x20 = BitVec.ofNat 64 ri ∧ t.getReg .x21 = BitVec.ofNat 64 ow ∧
       (t.getReg .x18, t.getReg .x19) = node129To128 (loNode129 (answer i (bgsMergeQuery ri ow depth index tree ours sibling))) ∧
@@ -274,15 +274,15 @@ theorem bgs_merge (answer : Tape) (i : Nat) {s : MachineState}
     rw [ready.pc]
     rfl)) dstAfter) ((writeHash_reg call _ _).trans ready.ret))
   have cond : Steps image m 1 1 n := block_steps bgsDepthBranch
-    (codeAt_drop image 0x1680 416 rfl (by decide)) trivial (init_entry m rfl)
+    (codeAt_drop image 0x1678 414 rfl (by decide)) trivial (init_entry m rfl)
   have reg (rg : Reg) (h : mergeLive rg) : n.getReg rg = s.getReg rg := by
     have keep : n.getReg rg = after.getReg rg := by
       unfold mergeLive at h
       rcases h with z | z | z | z | z | z | z | z | z <;> subst rg <;> first | rfl | exact dstAfter.symm
     exact keep.trans ((writeHash_reg call (answer i q) rg).trans (ready.regs rg h))
   have depthM : m.getReg .x24 = BitVec.ofNat 64 depth := (reg .x24 (by unfold mergeLive; decide)).trans head.depthReg
-  have nPc : n.pc = if depth = 0 then 0x168c else 0x1684 := by
-    change (if m.getReg .x24 == 0 then (0x168c : Word) else 0x1684) = _
+  have nPc : n.pc = if depth = 0 then 0x1684 else 0x167c := by
+    change (if m.getReg .x24 == 0 then (0x1684 : Word) else 0x167c) = _
     rw [depthM]
     by_cases zero : depth = 0
     · subst depth; rfl
@@ -399,7 +399,7 @@ theorem RoundMem.input {s t : MachineState} (f : RoundMem s t) (a : Word) (h : a
       (inputNe h _ (by decide)) (inputNe h _ (by decide)) (inputNe h _ (by decide))
 
 structure EdgeHead (s : MachineState) (ri ow leaf d : Nat) (tree : Word) (ptr : Nat) (cur : Node129) : Prop where
-  pc : s.pc = 0x14c4
+  pc : s.pc = 0x14bc
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   treeReg : s.getReg .x8 = tree
@@ -413,18 +413,18 @@ structure EdgeHead (s : MachineState) (ri ow leaf d : Nat) (tree : Word) (ptr : 
   hi : s.getReg .x19 = cur.2.1
   top : s.getMem 0x24d0 = topBit64 cur.2.2
 
-shrincs_block depthBranch := symRunAux {} (Images.verifyCode.drop 305) 0x14c4 2 SymState.init
-shrincs_block depth5_0 := pathRun {} image 0x1514 22 0x14cc (pin (pin SymState.init .x24 0) .x3 0x2200)
-shrincs_block depth5_1 := pathRun {} image 0x1514 22 0x14cc (pin (pin SymState.init .x24 1) .x3 0x2200)
-shrincs_block depth5_2 := pathRun {} image 0x1514 22 0x14cc (pin (pin SymState.init .x24 2) .x3 0x2200)
-shrincs_block depth5_3 := pathRun {} image 0x1514 22 0x14cc (pin (pin SymState.init .x24 3) .x3 0x2200)
-shrincs_block depth5_4 := pathRun {} image 0x1514 22 0x14cc (pin (pin SymState.init .x24 4) .x3 0x2200)
-shrincs_block depth6_0 := pathRun {} image 0x1514 22 0x14e4 (pin (pin SymState.init .x24 0) .x3 0x2200)
-shrincs_block depth6_1 := pathRun {} image 0x1514 22 0x14e4 (pin (pin SymState.init .x24 1) .x3 0x2200)
-shrincs_block depth6_2 := pathRun {} image 0x1514 22 0x14e4 (pin (pin SymState.init .x24 2) .x3 0x2200)
-shrincs_block depth6_3 := pathRun {} image 0x1514 22 0x14e4 (pin (pin SymState.init .x24 3) .x3 0x2200)
-shrincs_block depth6_4 := pathRun {} image 0x1514 22 0x14e4 (pin (pin SymState.init .x24 4) .x3 0x2200)
-shrincs_block depth6_5 := pathRun {} image 0x1514 22 0x14e4 (pin (pin SymState.init .x24 5) .x3 0x2200)
+shrincs_block depthBranch := symRunAux {} (Images.verifyCode.drop 303) 0x14bc 2 SymState.init
+shrincs_block depth5_0 := pathRun {} image 0x150c 22 0x14c4 (pin (pin SymState.init .x24 0) .x3 0x2200)
+shrincs_block depth5_1 := pathRun {} image 0x150c 22 0x14c4 (pin (pin SymState.init .x24 1) .x3 0x2200)
+shrincs_block depth5_2 := pathRun {} image 0x150c 22 0x14c4 (pin (pin SymState.init .x24 2) .x3 0x2200)
+shrincs_block depth5_3 := pathRun {} image 0x150c 22 0x14c4 (pin (pin SymState.init .x24 3) .x3 0x2200)
+shrincs_block depth5_4 := pathRun {} image 0x150c 22 0x14c4 (pin (pin SymState.init .x24 4) .x3 0x2200)
+shrincs_block depth6_0 := pathRun {} image 0x150c 22 0x14dc (pin (pin SymState.init .x24 0) .x3 0x2200)
+shrincs_block depth6_1 := pathRun {} image 0x150c 22 0x14dc (pin (pin SymState.init .x24 1) .x3 0x2200)
+shrincs_block depth6_2 := pathRun {} image 0x150c 22 0x14dc (pin (pin SymState.init .x24 2) .x3 0x2200)
+shrincs_block depth6_3 := pathRun {} image 0x150c 22 0x14dc (pin (pin SymState.init .x24 3) .x3 0x2200)
+shrincs_block depth6_4 := pathRun {} image 0x150c 22 0x14dc (pin (pin SymState.init .x24 4) .x3 0x2200)
+shrincs_block depth6_5 := pathRun {} image 0x150c 22 0x14dc (pin (pin SymState.init .x24 5) .x3 0x2200)
 
 private def depthBlock (last : Bool) (d : Fin 6) : Result :=
   if last then match d with
@@ -446,7 +446,7 @@ private def depthBlockLimit (last : Bool) (d : Fin 6) : Nat :=
   if last then bgsC5 d else bgsC6 ⟨d.val, d.isLt.trans (by decide : 6 < 7)⟩
 
 private structure DepthShape (s t : MachineState) (last : Bool) (d : Fin 6) : Prop where
-  pc : t.pc = 0x1514
+  pc : t.pc = 0x150c
   src : t.getReg .x31 = s.getReg .x31
   dst : t.getReg .x3 = 0x2200
   tree : t.getReg .x8 = s.getReg .x8
@@ -493,14 +493,14 @@ private theorem depth_prep {s : MachineState} {ri ow leaf d : Nat} {tree : Word}
   have shape : DepthShape b t (decide (ri = 7)) n :=
     depth_shape b _ n (fun h => by simpa [n, bgsDepth, of_decide_eq_true h] using hd)
   have br : Steps image s 2 2 b := block_steps depthBranch
-    (codeAt_drop image 0x14c4 305 rfl (by decide)) trivial (init_entry s head.pc)
-  have pc : b.pc = if ri = 7 then 0x14cc else 0x14e4 := by
-    change (if s.getReg .x20 != (7 : Word) then (0x14e4 : Word) else 0x14cc) = _
+    (codeAt_drop image 0x14bc 303 rfl (by decide)) trivial (init_entry s head.pc)
+  have pc : b.pc = if ri = 7 then 0x14c4 else 0x14dc := by
+    change (if s.getReg .x20 != (7 : Word) then (0x14dc : Word) else 0x14c4) = _
     rw [head.riReg]
     by_cases h : ri = 7
     · rw [h]; rfl
     · have ne := ofNat64_ne (word_lt_small ri (by omega)) (by decide : 7 < 2 ^ 64) h
-      change (if BitVec.ofNat 64 ri != BitVec.ofNat 64 7 then (0x14e4 : Word) else 0x14cc) = _
+      change (if BitVec.ofNat 64 ri != BitVec.ofNat 64 7 then (0x14dc : Word) else 0x14c4) = _
       simp [ne, h]
   have run : Steps image b res.steps res.cycles t ∧ res.steps ≤ 20 ∧ res.cycles = res.steps := by
     by_cases h : ri = 7
@@ -544,9 +544,9 @@ private theorem depth_prep {s : MachineState} {ri ow leaf d : Nat} {tree : Word}
     shape.limit.trans (congrArg (BitVec.ofNat 64) lim), shape.lo.trans head.lo, shape.hi.trans head.hi,
     shape.top.trans head.top⟩
 
-shrincs_block savePath := pathRun {} image 0x1598 9 0x1588 (pin SymState.init .x3 0x2200)
-shrincs_block readSibling := pathRun {} image 0x15d0 21 0x1598 (pin SymState.init .x3 0x2200)
-shrincs_block readExponent := pathRun {} image 0x15e4 8 0x15d0 (pin SymState.init .x3 0x2200)
+shrincs_block savePath := pathRun {} image 0x1590 9 0x1580 (pin SymState.init .x3 0x2200)
+shrincs_block readSibling := pathRun {} image 0x15c8 21 0x1590 (pin SymState.init .x3 0x2200)
+shrincs_block readExponent := pathRun {} image 0x15dc 8 0x15c8 (pin SymState.init .x3 0x2200)
 
 private theorem degreeAddr (d : Nat) :
     (BitVec.ofNat 64 d <<< (3 : Nat)) + 0x22e0 = BitVec.ofNat 64 (0x22e0 + 8 * d) := by
@@ -557,7 +557,7 @@ private theorem degreeAddr (d : Nat) :
 
 private theorem sibling_prep {s : MachineState} {ri ow depth index limit steps ptr : Nat}
     {tree mask : Word} {ours sib : Node129}
-    (pc : s.pc = 0x1588)
+    (pc : s.pc = 0x1580)
     (src : s.getReg .x31 = 0x2000) (dst : s.getReg .x3 = 0x2200) (ht : s.getReg .x8 = tree)
     (rr : s.getReg .x20 = BitVec.ofNat 64 ri) (ro : s.getReg .x21 = BitVec.ofNat 64 ow)
     (rd : s.getReg .x24 = BitVec.ofNat 64 depth) (rx : s.getReg .x26 = BitVec.ofNat 64 index)
@@ -680,7 +680,7 @@ private theorem edge_step (answer : Tape) (i : Nat) {s : MachineState}
     let out := loNode129 (answer (i + cd + ed) (bgsMergeQuery ri ow d idx tree ours sib))
     ∃ k c t, k ≤ 110 + 37 * (cd + ed) ∧ c ≤ 240 + 166 * (cd + ed) ∧
       Trace image answer i s k c (cd + ed + 1) (cd + ed + 1) t ∧
-      t.pc = (if d = 0 then 0x168c else 0x14c4) ∧
+      t.pc = (if d = 0 then 0x1684 else 0x14bc) ∧
       t.getReg .x24 = BitVec.ofNat 64 (d - 1) ∧ t.getReg .x31 = 0x2000 ∧
       t.getReg .x3 = 0x2200 ∧ t.getReg .x8 = tree ∧ t.getReg .x20 = BitVec.ofNat 64 ri ∧
       t.getReg .x21 = BitVec.ofNat 64 ow ∧ (t.getReg .x18, t.getReg .x19) = node129To128 out ∧
@@ -757,7 +757,7 @@ def edgeOn (answer : Tape) (i : Nat) (tree : Word) (ri ow leaf : Nat)
 
 private structure EdgeCursor (s : MachineState) (ri ow leaf k : Nat) (tree : Word) (ptr : Nat)
     (node : Node129) : Prop where
-  pc : s.pc = if k < bgsDepth ri then 0x14c4 else 0x168c
+  pc : s.pc = if k < bgsDepth ri then 0x14bc else 0x1684
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   treeReg : s.getReg .x8 = tree
@@ -903,7 +903,7 @@ private theorem owner_bound (dec : HMsgDecoded) (ri : Fin 8) : ownerOf dec ri < 
   · exact leaf_bound _ _
 
 structure RoundHead (s : MachineState) (dec : HMsgDecoded) (ri : Fin 8) (child : Node129) : Prop where
-  pc : s.pc = 0x1214
+  pc : s.pc = 0x120c
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   tree : s.getReg .x8 = BitVec.ofNat 64 dec.treeIdx.val
@@ -915,15 +915,15 @@ structure RoundHead (s : MachineState) (dec : HMsgDecoded) (ri : Fin 8) (child :
   codewords : ∀ j : Fin 8, s.getMem (BitVec.ofNat 64 (0x22a0 + 8 * j.val)) = BitVec.ofNat 64 (codewordAt dec j)
 
 private def baseDivisor (ri : Fin 8) : Nat := if ri.val = 7 then 90 else 382
-private def rankPrefix (ri : Fin 8) : Word := if ri.val = 7 then 0x131c else 0x1258
-shrincs_block roundInput0 := pathRun {} image 0x1258 32 0x1214 (pin (pin SymState.init .x20 0) .x3 0x2200)
-shrincs_block roundInput1 := pathRun {} image 0x1258 32 0x1214 (pin (pin SymState.init .x20 1) .x3 0x2200)
-shrincs_block roundInput2 := pathRun {} image 0x1258 32 0x1214 (pin (pin SymState.init .x20 2) .x3 0x2200)
-shrincs_block roundInput3 := pathRun {} image 0x1258 32 0x1214 (pin (pin SymState.init .x20 3) .x3 0x2200)
-shrincs_block roundInput4 := pathRun {} image 0x1258 32 0x1214 (pin (pin SymState.init .x20 4) .x3 0x2200)
-shrincs_block roundInput5 := pathRun {} image 0x1258 32 0x1214 (pin (pin SymState.init .x20 5) .x3 0x2200)
-shrincs_block roundInput6 := pathRun {} image 0x1258 32 0x1214 (pin (pin SymState.init .x20 6) .x3 0x2200)
-shrincs_block roundInput7 := pathRun {} image 0x131c 32 0x1214 (pin (pin SymState.init .x20 7) .x3 0x2200)
+private def rankPrefix (ri : Fin 8) : Word := if ri.val = 7 then 0x1314 else 0x1250
+shrincs_block roundInput0 := pathRun {} image 0x1250 32 0x120c (pin (pin SymState.init .x20 0) .x3 0x2200)
+shrincs_block roundInput1 := pathRun {} image 0x1250 32 0x120c (pin (pin SymState.init .x20 1) .x3 0x2200)
+shrincs_block roundInput2 := pathRun {} image 0x1250 32 0x120c (pin (pin SymState.init .x20 2) .x3 0x2200)
+shrincs_block roundInput3 := pathRun {} image 0x1250 32 0x120c (pin (pin SymState.init .x20 3) .x3 0x2200)
+shrincs_block roundInput4 := pathRun {} image 0x1250 32 0x120c (pin (pin SymState.init .x20 4) .x3 0x2200)
+shrincs_block roundInput5 := pathRun {} image 0x1250 32 0x120c (pin (pin SymState.init .x20 5) .x3 0x2200)
+shrincs_block roundInput6 := pathRun {} image 0x1250 32 0x120c (pin (pin SymState.init .x20 6) .x3 0x2200)
+shrincs_block roundInput7 := pathRun {} image 0x1314 32 0x120c (pin (pin SymState.init .x20 7) .x3 0x2200)
 
 private def roundPrep : Fin 8 → Result
   | ⟨0, _⟩ => roundInput0.res
@@ -935,14 +935,14 @@ private def roundPrep : Fin 8 → Result
   | ⟨6, _⟩ => roundInput6.res
   | ⟨7, _⟩ => roundInput7.res
 
-shrincs_block guardInput0 := pathRun {} image 0x1408 26 0x13cc (pin (pin SymState.init .x20 0) .x3 0x2200)
-shrincs_block guardInput1 := pathRun {} image 0x1408 26 0x13cc (pin (pin SymState.init .x20 1) .x3 0x2200)
-shrincs_block guardInput2 := pathRun {} image 0x1408 26 0x13cc (pin (pin SymState.init .x20 2) .x3 0x2200)
-shrincs_block guardInput3 := pathRun {} image 0x1408 26 0x13cc (pin (pin SymState.init .x20 3) .x3 0x2200)
-shrincs_block guardInput4 := pathRun {} image 0x1408 26 0x13cc (pin (pin SymState.init .x20 4) .x3 0x2200)
-shrincs_block guardInput5 := pathRun {} image 0x1408 26 0x13cc (pin (pin SymState.init .x20 5) .x3 0x2200)
-shrincs_block guardInput6 := pathRun {} image 0x1408 26 0x13cc (pin (pin SymState.init .x20 6) .x3 0x2200)
-shrincs_block guardInput7 := pathRun {} image 0x1408 26 0x13cc (pin (pin SymState.init .x20 7) .x3 0x2200)
+shrincs_block guardInput0 := pathRun {} image 0x1400 26 0x13c4 (pin (pin SymState.init .x20 0) .x3 0x2200)
+shrincs_block guardInput1 := pathRun {} image 0x1400 26 0x13c4 (pin (pin SymState.init .x20 1) .x3 0x2200)
+shrincs_block guardInput2 := pathRun {} image 0x1400 26 0x13c4 (pin (pin SymState.init .x20 2) .x3 0x2200)
+shrincs_block guardInput3 := pathRun {} image 0x1400 26 0x13c4 (pin (pin SymState.init .x20 3) .x3 0x2200)
+shrincs_block guardInput4 := pathRun {} image 0x1400 26 0x13c4 (pin (pin SymState.init .x20 4) .x3 0x2200)
+shrincs_block guardInput5 := pathRun {} image 0x1400 26 0x13c4 (pin (pin SymState.init .x20 5) .x3 0x2200)
+shrincs_block guardInput6 := pathRun {} image 0x1400 26 0x13c4 (pin (pin SymState.init .x20 6) .x3 0x2200)
+shrincs_block guardInput7 := pathRun {} image 0x1400 26 0x13c4 (pin (pin SymState.init .x20 7) .x3 0x2200)
 
 private def guardPrep : Fin 8 → Result
   | ⟨0, _⟩ => guardInput0.res
@@ -1034,13 +1034,13 @@ private theorem round_input {s : MachineState} {dec : HMsgDecoded} {ri : Fin 8} 
     fin_cases ri <;> exact (show (if a = 0x24c0 then _ else if a = 0x24b8 then _ else s.getMem a) = _ by
       rw [if_neg hb, if_neg ha])
 
-shrincs_block afterUnrank6 := pathRun {} image 0x13cc 2 0x12fc SymState.init
+shrincs_block afterUnrank6 := pathRun {} image 0x13c4 2 0x12f4 SymState.init
 
 private theorem unrank_round (s : MachineState) (dec : HMsgDecoded) (ri : Fin 8)
     (pc : s.pc = rankPrefix ri)
     (rankA : s.getReg .x6 = BitVec.ofNat 64 (codewordAt dec ri / baseDivisor ri))
     (rankB : s.getReg .x7 = BitVec.ofNat 64 (codewordAt dec ri % baseDivisor ri)) :
-    ∃ k c t, k ≤ c ∧ c ≤ 1200 ∧ Steps image s k c t ∧ t.pc = 0x13cc ∧
+    ∃ k c t, k ≤ c ∧ c ≤ 1200 ∧ Steps image s k c t ∧ t.pc = 0x13c4 ∧
       (∀ d < bgsDepth ri.val, t.getMem (BitVec.ofNat 64 (0x22e0 + 8 * d)) = BitVec.ofNat 64 (exponent dec ri d)) ∧
       t.getMem 0x2310 = BitVec.ofNat 64 (exponent dec ri (bgsDepth ri.val)) ∧
       RoundRegs s t ∧
@@ -1060,7 +1060,7 @@ private theorem unrank_round (s : MachineState) (dec : HMsgDecoded) (ri : Fin 8)
     let cw := dec.cws6 ⟨ri.val, hr⟩
     let a : Fin 20 := ⟨cw.val / 382, by have := cw.isLt; omega⟩
     let b : Fin 382 := ⟨cw.val % 382, Nat.mod_lt _ (by decide)⟩
-    have hp : s.pc = 0x1258 := pc.trans (if_neg ne)
+    have hp : s.pc = 0x1250 := pc.trans (if_neg ne)
     have ra : s.getReg .x6 = BitVec.ofNat 64 a.val := by simpa only [codewordAt, dif_pos hr, baseDivisor, if_neg ne] using rankA
     have rb : s.getReg .x7 = BitVec.ofNat 64 b.val := by simpa only [codewordAt, dif_pos hr, baseDivisor, if_neg ne] using rankB
     obtain ⟨ka, ca, sa, ha, ap, apc, bas, ar, atbl, areg, amem⟩ := groupA_path s a hp ra
@@ -1154,7 +1154,7 @@ def roundOn (answer : Tape) (i : Nat) (dec : HMsgDecoded) (ri : Fin 8)
   let root := loNode129 (answer (i + ec) (reqBgsLeaf ri.val ow leaf tree guard child))
   edgeOn answer (i + ec + 1) tree ri.val ow leaf e (roundAuth sig ri) root (bgsDepth ri.val)
 
-private theorem guard_input (s : MachineState) (ri : Fin 8) (hp : s.pc = 0x13cc)
+private theorem guard_input (s : MachineState) (ri : Fin 8) (hp : s.pc = 0x13c4)
     (rr : s.getReg .x20 = BitVec.ofNat 64 ri.val) (gp : s.getReg .x3 = 0x2200) :
     let t := (guardPrep ri).toState s
     Steps image s 15 21 t := by
@@ -1171,7 +1171,7 @@ private theorem guard_input (s : MachineState) (ri : Fin 8) (hp : s.pc = 0x13cc)
   · exact path_steps guardInput7 trivial en
 
 structure RoundDone (s : MachineState) (dec : HMsgDecoded) (ri : Fin 8) (node : Node129) : Prop where
-  pc : s.pc = 0x168c
+  pc : s.pc = 0x1684
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   tree : s.getReg .x8 = BitVec.ofNat 64 dec.treeIdx.val
@@ -1444,11 +1444,11 @@ theorem roundsOn_const (h : Hash) (i : Nat) (dec : HMsgDecoded) (sig : Sig) (n :
         · rw [if_neg h, dif_neg h, prior]
     · rw [dif_neg hn, dif_neg (by omega : n ≠ 0), dif_neg hn, ih]
 
-shrincs_block roundBranch := symRunAux {} (Images.verifyCode.drop 419) 0x168c 1 SymState.init
-shrincs_block nextRound := pathRun {} image 0x1214 3 0x1690 SymState.init
+shrincs_block roundBranch := symRunAux {} (Images.verifyCode.drop 417) 0x1684 1 SymState.init
+shrincs_block nextRound := pathRun {} image 0x120c 3 0x1688 SymState.init
 
 structure RoundsCursor (s : MachineState) (dec : HMsgDecoded) (n : Nat) (node : Node129) : Prop where
-  pc : s.pc = if n < 8 then 0x1214 else 0x1698
+  pc : s.pc = if n < 8 then 0x120c else 0x1690
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   tree : s.getReg .x8 = BitVec.ofNat 64 dec.treeIdx.val
@@ -1462,9 +1462,9 @@ private theorem roundExit {s : MachineState} {dec : HMsgDecoded} {ri : Fin 8} {n
     ∃ k t, k ≤ 3 ∧ Steps image s k k t ∧ RoundsCursor t dec (n + 1) node ∧ ∀ a, t.getMem a = s.getMem a := by
   let b := roundBranch.res.toState s
   have br : Steps image s 1 1 b := block_steps roundBranch
-    (codeAt_drop image 0x168c 419 rfl (by decide)) trivial (init_entry s st.pc)
-  have pc : b.pc = if ri.val = 0 then 0x1698 else 0x1690 := by
-    change (if s.getReg .x20 == 0 then (0x1698 : Word) else 0x1690) = _
+    (codeAt_drop image 0x1684 417 rfl (by decide)) trivial (init_entry s st.pc)
+  have pc : b.pc = if ri.val = 0 then 0x1690 else 0x1688 := by
+    change (if s.getReg .x20 == 0 then (0x1690 : Word) else 0x1688) = _
     rw [st.roundReg]
     by_cases h : ri.val = 0
     · rw [h]; rfl
@@ -1535,17 +1535,17 @@ def topFrame (s t : MachineState) : Prop :=
 private theorem topFrame.trans {s t u : MachineState} (first : topFrame s t) (last : topFrame t u) : topFrame s u :=
   fun a h => (last a h).trans (first a h)
 
-shrincs_block topStart := pathRun {} image 0x16a4 4 0x1698 SymState.init
-shrincs_block topRead := symRunAux {} (Images.verifyCode.drop 425) 0x16a4 12 hashBases
-shrincs_block topEven := pathRun {} image 0 14 0x16d4 hashBases
-shrincs_block topOdd := pathRun {} image 0 13 0x16e8 hashBases
-shrincs_block topAnswer := pathRun {} image 0x1714 8 0x1b1c (pin (pin SymState.init .x3 0x2200) .x1 0x1704)
-shrincs_block topBranch := symRunAux {} (Images.verifyCode.drop 453) 0x1714 1 SymState.init
-shrincs_block topAdvance := pathRun {} image 0x16a4 3 0x1718 SymState.init
-shrincs_block htStart := pathRun {} image 0x1730 7 0x1720 (pin SymState.init .x3 0x2200)
+shrincs_block topStart := pathRun {} image 0x169c 4 0x1690 SymState.init
+shrincs_block topRead := symRunAux {} (Images.verifyCode.drop 423) 0x169c 12 hashBases
+shrincs_block topEven := pathRun {} image 0 14 0x16cc hashBases
+shrincs_block topOdd := pathRun {} image 0 13 0x16e0 hashBases
+shrincs_block topAnswer := pathRun {} image 0x170c 8 0x1b14 (pin (pin SymState.init .x3 0x2200) .x1 0x16fc)
+shrincs_block topBranch := symRunAux {} (Images.verifyCode.drop 451) 0x170c 1 SymState.init
+shrincs_block topAdvance := pathRun {} image 0x169c 3 0x1710 SymState.init
+shrincs_block htStart := pathRun {} image 0x1728 7 0x1718 (pin SymState.init .x3 0x2200)
 
 structure TopHead (s : MachineState) (tree : Word) (level index ptr : Nat) (node : Node) : Prop where
-  pc : s.pc = 0x16a4
+  pc : s.pc = 0x169c
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   treeReg : s.getReg .x8 = tree
@@ -1589,8 +1589,8 @@ private theorem top_header (level parent : Nat) (hl : level < 4) (hp : parent < 
 
 private theorem top_read_pc {s : MachineState} {tree : Word} {level index ptr : Nat} {n : Node}
     (st : TopHead s tree level index ptr n) (hi : index < 32) :
-    (topRead.res.toState s).pc = if index % 2 = 0 then 0x16d4 else 0x16e8 := by
-  change (if (s.getReg .x21 &&& 1#64) != 0#64 then (0x16e8 : Word) else 0x16d4) = _
+    (topRead.res.toState s).pc = if index % 2 = 0 then 0x16cc else 0x16e0 := by
+  change (if (s.getReg .x21 &&& 1#64) != 0#64 then (0x16e0 : Word) else 0x16cc) = _
   rw [st.idxReg, parityWord _ hi]
   have rem : index % 2 = 0 ∨ index % 2 = 1 := by omega
   rcases rem with rem | rem <;> simp [rem]
@@ -1637,7 +1637,7 @@ private theorem top_packet {s : MachineState} {tree : Word} {level index ptr : N
 private def topLive (r : Reg) : Prop := r = .x8 ∨ r = .x20 ∨ r = .x21 ∨ r = .x22
 
 private structure TopCall (s t : MachineState) (q : Query) : Prop where
-  pc : t.pc = 0x1b18
+  pc : t.pc = 0x1b10
   ecall : fetch image t = some (.base .ECALL)
   service : t.getReg .x5 = 0
   src : t.getReg .x10 = 0x2000
@@ -1648,7 +1648,7 @@ private structure TopCall (s t : MachineState) (q : Query) : Prop where
   dstReg : t.getReg .x3 = 0x2200
   regs : ∀ r, topLive r → t.getReg r = s.getReg r
   mem : topFrame s t
-  ret : t.getReg .x1 = 0x1704
+  ret : t.getReg .x1 = 0x16fc
 
 private theorem prepare_top {s : MachineState} {tree : Word} {level index ptr : Nat} {node : Node}
     (st : TopHead s tree level index ptr node)
@@ -1658,7 +1658,7 @@ private theorem prepare_top {s : MachineState} {tree : Word} {level index ptr : 
   let b := topRead.res.toState s
   let call := (topResult (decide (index % 2 = 0))).toState b
   have read : Steps image s 12 12 b := block_steps topRead
-    (codeAt_drop image 0x16a4 425 rfl (by decide)) (top_obl st align bound)
+    (codeAt_drop image 0x169c 423 rfl (by decide)) (top_obl st align bound)
     (hashBases_entry s _ st.pc st.src st.dst)
   have parity := top_read_pc st hi
   have go : ∃ k, k ≤ 12 ∧ Steps image b k k call := by
@@ -1669,11 +1669,11 @@ private theorem prepare_top {s : MachineState} {tree : Word} {level index ptr : 
     · have eq : call = topOdd.res.toState b := by simp only [call, topResult, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true]
       rw [eq]
       exact ⟨11, by decide, path_steps topOdd trivial (hashBases_entry b _ (parity.trans (if_neg h)) rfl rfl)⟩
-  have callPc : call.pc = 0x1b18 := by
+  have callPc : call.pc = 0x1b10 := by
     by_cases h : index % 2 = 0 <;> simp only [call, topResult, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have ec : fetch image call = some (.base .ECALL) :=
     (show fetch image call = fetch image (initialMachine.setPC call.pc) from rfl).trans
-      (callPc.symm ▸ (rfl : fetch image (initialMachine.setPC 0x1b18) = some (.base .ECALL)))
+      (callPc.symm ▸ (rfl : fetch image (initialMachine.setPC 0x1b10) = some (.base .ECALL)))
   have service : call.getReg .x5 = 0 := by
     by_cases h : index % 2 = 0 <;> simp only [call, topResult, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have srcArg : call.getReg .x10 = 0x2000 := by
@@ -1682,7 +1682,7 @@ private theorem prepare_top {s : MachineState} {tree : Word} {level index ptr : 
     by_cases h : index % 2 = 0 <;> simp only [call, topResult, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have dstArg : call.getReg .x12 = 0x2200 := by
     by_cases h : index % 2 = 0 <;> simp only [call, topResult, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
-  have retArg : call.getReg .x1 = 0x1704 := by
+  have retArg : call.getReg .x1 = 0x16fc := by
     by_cases h : index % 2 = 0 <;> simp only [call, topResult, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   obtain ⟨k, hk, path⟩ := go
   refine ⟨_, call, by omega, read.trans path, ⟨callPc, ec, service, srcArg, lenArg, dstArg, top_packet st hl hi,
@@ -1711,7 +1711,7 @@ theorem top_step (answer : Tape) (i : Nat) {s : MachineState} {tree : Word}
     (hl : level < 4) (hi : index < 32) (align : ptr % 8 = 0) (bound : ptr + 16 ≤ 0x2000) :
     let q := topQuery tree level index node (nodeAt s (BitVec.ofNat 64 ptr))
     ∃ k c t, k ≤ 35 ∧ c ≤ 164 ∧ Trace image answer i s k c 1 1 t ∧
-      (if level = 0 then t.pc = 0x1720 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      (if level = 0 then t.pc = 0x1718 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
           t.getReg .x8 = tree ∧ (t.getReg .x18, t.getReg .x19) = loNode (answer i q)
        else TopHead t tree (level - 1) (index / 2) (ptr + 16) (loNode (answer i q))) ∧
       topFrame s t := by
@@ -1729,7 +1729,7 @@ theorem top_step (answer : Tape) (i : Nat) {s : MachineState} {tree : Word}
     rw [ready.pc]
     rfl)) topDst) ((writeHash_reg call _ _).trans ready.ret))
   have cond : Steps image m 1 1 t := block_steps topBranch
-    (codeAt_drop image 0x1714 453 rfl (by decide)) trivial (init_entry m rfl)
+    (codeAt_drop image 0x170c 451 rfl (by decide)) trivial (init_entry m rfl)
   have frame : topFrame s t := by
     intro a ha
     change after.getMem a = s.getMem a
@@ -1754,8 +1754,8 @@ theorem top_step (answer : Tape) (i : Nat) {s : MachineState} {tree : Word}
     rw [writeHash_words call (answer i q) 0x2200 ready.dst 0x2200,
       writeHash_words call (answer i q) 0x2200 ready.dst 0x2208]
     rfl
-  have tPC : t.pc = if level = 0 then 0x1720 else 0x1718 := by
-    change (if m.getReg .x20 == 0 then (0x1720 : Word) else 0x1718) = _
+  have tPC : t.pc = if level = 0 then 0x1718 else 0x1710 := by
+    change (if m.getReg .x20 == 0 then (0x1718 : Word) else 0x1710) = _
     rw [show m.getReg .x20 = _ from tLevel]
     by_cases h : level = 0
     · simp [h]
@@ -1807,7 +1807,7 @@ private theorem top_loop (answer : Tape) (i : Nat) (tree : Word) (owner : Nat)
     let nd := topOn answer i tree owner auth root n
     ∃ k c t, k ≤ 35 * n ∧ c ≤ 164 * n ∧ Trace image answer i s k c n n t ∧
       (if n < 4 then TopHead t tree (3 - n) (owner / 2 ^ n) (0x90 + 16 * n) nd
-       else t.pc = 0x1720 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+       else t.pc = 0x1718 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
            t.getReg .x8 = tree ∧ (t.getReg .x18, t.getReg .x19) = nd) ∧ topFrame s t := by
   intro nd
   induction n with
@@ -1852,7 +1852,7 @@ theorem top_run (answer : Tape) (i : Nat) (dec : HMsgDecoded) {s : MachineState}
     (st : RoundsCursor s dec 8 root) (auth : Fin 4 → Node)
     (memAuth : ∀ j : Fin 4, nodeAt s (BitVec.ofNat 64 (0x90 + 16 * j.val)) = auth j) :
     ∃ k c t, k ≤ 174 ∧ c ≤ 819 ∧ Trace image answer i s k c 4 4 t ∧
-      t.pc = 0x1730 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.pc = 0x1728 ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       t.getReg .x8 = 0 ∧ t.getReg .x9 = BitVec.ofNat 64 dec.treeIdx.val ∧
       nodeAt t 0x2240 = topOn answer i (BitVec.ofNat 64 dec.treeIdx.val) dec.uIdx.val auth (node129To128 root) 4 ∧
       topFrame s t := by

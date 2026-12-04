@@ -55,7 +55,7 @@ structure Head (start : MachineState) (l : Fin 4) (tree : Nat) (cur : Node)
   preserves : HtFrame start s
 
 structure Accepted (start : MachineState) (l : Fin 4) (tree : Nat) (d : Node) (s : MachineState) : Prop where
-  pc : s.pc = 0x18bc
+  pc : s.pc = 0x18b4
   regs : ChainRegs s l tree
   digits : ∀ j : Fin (htL l), s.getMem (Half.addr j.val) = BitVec.ofNat 64 (extractDigit l d.1 d.2 j)
   passed : wotsAccept l d.1 d.2 = true
@@ -79,7 +79,7 @@ private theorem trial (h : Hash) (start : MachineState) (l : Fin 4) (tree : Nat)
     ∃ k cy t, k ≤ 207 ∧ cy ≤ 470 ∧ Trace Images.verifyImage (fun _ => h) i s k cy 1 1 t ∧
       (if wotsPass h tree l cur c then
           Accepted start l tree (loNode (h (reqWotsDigest l.val (htLeafIdx tree l) c (htTreeAddr tree l) cur))) t
-       else if n = 0 then t.pc = 0x1afc ∧ HtFrame start t else Head start l tree cur (c+1) (n-1) t) := by
+       else if n = 0 then t.pc = 0x1af4 ∧ HtFrame start t else Head start l tree cur (c+1) (n-1) t) := by
   let q := reqWotsDigest l.val (htLeafIdx tree l) c (htTreeAddr tree l) cur
   let d := loNode (h q)
   let after := writeHash s (h q)
@@ -217,7 +217,7 @@ theorem search (h : Hash) (i : Nat) (l : Fin 4) (tree : Nat) (sig : HtLayerSig l
     let tries := findCtrSteps (wotsPass h tree l cur) (kHt l) sig.ctr.toNat
     ∃ k cy t, k ≤ 1700 ∧ cy ≤ 3600 ∧ Trace Images.verifyImage (fun _ => h) i s k cy tries tries t ∧
       (match layerRecCtr h tree l sig cur with
-      | none => t.pc = 0x1afc ∧ HtFrame s t
+      | none => t.pc = 0x1af4 ∧ HtFrame s t
       | some c => Accepted s l tree (loNode (h (reqWotsDigest l.val (htLeafIdx tree l) c (htTreeAddr tree l) cur))) t) := by
   intro tries
   let t := (layerResult l).toState s

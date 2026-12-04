@@ -18,25 +18,25 @@ inductive Half where
 namespace Half
 
 def headPc : Half → Word
-  | .low => 0x1870
-  | .high => 0x1898
+  | .low => 0x1868
+  | .high => 0x1890
 
 def bodyPc : Half → Word
-  | .low => 0x1874
-  | .high => 0x189c
+  | .low => 0x186c
+  | .high => 0x1894
 
 def donePc : Half → Word
-  | .low => 0x1890
-  | .high => 0x18b8
+  | .low => 0x1888
+  | .high => 0x18b0
 
 def countReg : Half → Reg
   | .low => .x21
   | .high => .x22
 
-shrincs_block lowBranch := symRunAux {} (Images.verifyCode.drop 540) 0x1870 1 SymState.init
-shrincs_block highBranch := symRunAux {} (Images.verifyCode.drop 550) 0x1898 1 SymState.init
-shrincs_block lowBody := pathRun {} image 0x1870 8 0x1874 SymState.init
-shrincs_block highBody := pathRun {} image 0x1898 8 0x189c SymState.init
+shrincs_block lowBranch := symRunAux {} (Images.verifyCode.drop 538) 0x1868 1 SymState.init
+shrincs_block highBranch := symRunAux {} (Images.verifyCode.drop 548) 0x1890 1 SymState.init
+shrincs_block lowBody := pathRun {} image 0x1868 8 0x186c SymState.init
+shrincs_block highBody := pathRun {} image 0x1890 8 0x1894 SymState.init
 
 private def branchResult : Half → Result
   | .low => lowBranch.res
@@ -60,8 +60,8 @@ structure Head (m : Half) (s : MachineState) (w count j pos sum : Nat) (value : 
 private theorem branchPath (m : Half) (s : MachineState) (hp : s.pc = m.headPc) :
     Steps image s 1 1 (m.branchResult.toState s) := by
   cases m
-  · exact block_steps lowBranch (codeAt_drop image 0x1870 540 rfl (by decide)) trivial (init_entry s hp)
-  · exact block_steps highBranch (codeAt_drop image 0x1898 550 rfl (by decide)) trivial (init_entry s hp)
+  · exact block_steps lowBranch (codeAt_drop image 0x1868 538 rfl (by decide)) trivial (init_entry s hp)
+  · exact block_steps highBranch (codeAt_drop image 0x1890 548 rfl (by decide)) trivial (init_entry s hp)
 
 private theorem branchPc (m : Half) {s : MachineState} {w count j pos sum : Nat} {value : Word}
     (st : m.Head s w count j pos sum value) (hc : count ≤ 11) (hj : j ≤ count) :
@@ -226,14 +226,14 @@ theorem digits_path (m : Half) (s : MachineState) (w count pos sum : Nat) (value
 
 end Half
 
-shrincs_block loLimitBranch := symRunAux {} (Images.verifyCode.drop 533) 0x1854 1 SymState.init
-shrincs_block hiLimitBranch := symRunAux {} (Images.verifyCode.drop 534) 0x1858 1 SymState.init
-shrincs_block startLow := pathRun {} image 0x1870 6 0x185c SymState.init
-shrincs_block startHigh := pathRun {} image 0x1898 3 0x1890 SymState.init
-shrincs_block checkSum := symRunAux {} (Images.verifyCode.drop 558) 0x18b8 1 SymState.init
+shrincs_block loLimitBranch := symRunAux {} (Images.verifyCode.drop 531) 0x184c 1 SymState.init
+shrincs_block hiLimitBranch := symRunAux {} (Images.verifyCode.drop 532) 0x1850 1 SymState.init
+shrincs_block startLow := pathRun {} image 0x1868 6 0x1854 SymState.init
+shrincs_block startHigh := pathRun {} image 0x1890 3 0x1888 SymState.init
+shrincs_block checkSum := symRunAux {} (Images.verifyCode.drop 556) 0x18b0 1 SymState.init
 
 structure DigitCheckHead (s : MachineState) (layer : Fin 4) (lo hi : Word) : Prop where
-  pc : s.pc = 0x1854
+  pc : s.pc = 0x184c
   lowValue : s.getReg .x14 = lo
   highValue : s.getReg .x15 = hi
   radix : s.getReg .x19 = BitVec.ofNat 64 (htW layer)
@@ -301,31 +301,31 @@ private theorem digitOutside (a : Word) (pos n : Nat) (bound : pos + n ≤ 22)
 theorem digits_check {s : MachineState} {layer : Fin 4} {lo hi : Word}
     (st : DigitCheckHead s layer lo hi) :
     ∃ k c t, k ≤ 188 ∧ c ≤ 322 ∧ Steps image s k c t ∧
-      t.pc = (if wotsAccept layer lo hi then 0x18bc else 0x1090) ∧ CheckFrame s t ∧
+      t.pc = (if wotsAccept layer lo hi then 0x18b4 else 0x108c) ∧ CheckFrame s t ∧
       (wotsAccept layer lo hi = true → ∀ j : Fin (htL layer),
         t.getMem (Half.addr j.val) = BitVec.ofNat 64 (extractDigit layer lo hi j)) := by
   let b := loLimitBranch.res.toState s
   have lBranch : Steps image s 1 1 b := block_steps loLimitBranch
-    (codeAt_drop image 0x1854 533 rfl (by decide)) trivial (init_entry s st.pc)
-  have lPc : b.pc = if lo.toNat < htLimLo layer then 0x1858 else 0x1090 := by
-    change (if !BitVec.ult (s.getReg .x14) (s.getReg .x23) then (0x1090 : Word) else 0x1858) = _
+    (codeAt_drop image 0x184c 531 rfl (by decide)) trivial (init_entry s st.pc)
+  have lPc : b.pc = if lo.toNat < htLimLo layer then 0x1850 else 0x108c := by
+    change (if !BitVec.ult (s.getReg .x14) (s.getReg .x23) then (0x108c : Word) else 0x1850) = _
     rw [st.lowValue, st.lowLimit]
     have hlim : (BitVec.ofNat 64 (htLimLo layer)).toNat = htLimLo layer := Nat.mod_eq_of_lt (htLimLo_lt layer)
     change (if !decide (lo.toNat < (BitVec.ofNat 64 (htLimLo layer)).toNat) then
-      (0x1090 : Word) else 0x1858) = _
+      (0x108c : Word) else 0x1850) = _
     rw [hlim]
     by_cases h : lo.toNat < htLimLo layer <;> simp [h]
   have frameB : CheckFrame s b := ⟨fun r _ => by cases r <;> rfl, fun _ _ => rfl⟩
   by_cases hlo : lo.toNat < htLimLo layer
   · let mid := hiLimitBranch.res.toState b
     have hBranch : Steps image b 1 1 mid := block_steps hiLimitBranch
-      (codeAt_drop image 0x1858 534 rfl (by decide)) trivial (init_entry b (lPc.trans (if_pos hlo)))
-    have hPc : mid.pc = if hi.toNat < htLimHi layer then 0x185c else 0x1090 := by
-      change (if !BitVec.ult (s.getReg .x15) (s.getReg .x24) then (0x1090 : Word) else 0x185c) = _
+      (codeAt_drop image 0x1850 532 rfl (by decide)) trivial (init_entry b (lPc.trans (if_pos hlo)))
+    have hPc : mid.pc = if hi.toNat < htLimHi layer then 0x1854 else 0x108c := by
+      change (if !BitVec.ult (s.getReg .x15) (s.getReg .x24) then (0x108c : Word) else 0x1854) = _
       rw [st.highValue, st.highLimit]
       have hlim : (BitVec.ofNat 64 (htLimHi layer)).toNat = htLimHi layer := Nat.mod_eq_of_lt (htLimHi_lt layer)
       change (if !decide (hi.toNat < (BitVec.ofNat 64 (htLimHi layer)).toNat) then
-        (0x1090 : Word) else 0x185c) = _
+        (0x108c : Word) else 0x1854) = _
       rw [hlim]
       by_cases h : hi.toNat < htLimHi layer <;> simp [h]
     have frameMid : CheckFrame s mid := ⟨fun r _ => by cases r <;> rfl, fun _ _ => rfl⟩
@@ -370,7 +370,7 @@ theorem digits_check {s : MachineState} {layer : Fin 4} {lo hi : Word}
         rw [memHi, if_neg (digitOutside a nlo nhi (by omega) out)]⟩
       let t := checkSum.res.toState afterHi
       have final : Steps image afterHi 1 1 t := block_steps checkSum
-        (codeAt_drop image 0x18b8 558 rfl (by decide)) trivial (init_entry afterHi nextHi)
+        (codeAt_drop image 0x18b0 556 rfl (by decide)) trivial (init_entry afterHi nextHi)
       have all := (((((lBranch.trans hBranch).trans pre).trans pathLo).trans prepHi).trans pathHi).trans final
       have finFrame : CheckFrame afterHi t := ⟨fun r _ => by cases r <;> rfl, fun _ _ => rfl⟩
       have frame := frameStart.trans (loFrame.trans (frHi.trans (hiFrame.trans finFrame)))
@@ -379,7 +379,7 @@ theorem digits_check {s : MachineState} {layer : Fin 4} {lo hi : Word}
           rw [sumHi, digitSum_parts]
         have target : afterHi.getReg .x25 = BitVec.ofNat 64 (htTargetSum layer) :=
           ((frameStart.trans (loFrame.trans (frHi.trans hiFrame))).1 .x25 (by decide)).trans st.sumLimit
-        change (if afterHi.getReg .x29 != afterHi.getReg .x25 then (0x1090 : Word) else 0x18bc) = _
+        change (if afterHi.getReg .x29 != afterHi.getReg .x25 then (0x108c : Word) else 0x18b4) = _
         rw [reg, target]
         by_cases hit : digitSum layer lo hi = htTargetSum layer
         · rw [hit, if_pos ((wotsAccept_iff _ _ _).mpr ⟨⟨hlo, hhi⟩, hit⟩)]

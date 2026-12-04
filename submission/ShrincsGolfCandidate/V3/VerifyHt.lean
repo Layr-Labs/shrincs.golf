@@ -70,7 +70,7 @@ theorem layer_rec_run (h : Hash) (i0 : Nat) {s : MachineState} {l : Fin 4} {tree
     (sigAuth : ∀ j : Fin (htH l), nodeAt s (BitVec.ofNat 64 (authBase l + 16 * j.val)) = sig.auth j) :
     let out := layerRecOn h i0 treeIdx l sig cur
     ∃ k c t, k ≤ 27000 ∧ c ≤ 110000 ∧ Trace image (fun _ => h) i0 s k c out.comps out.calls t ∧
-      (match out.node with | none => t.pc = 0x1afc | some root => NextLayer t l treeIdx root) ∧ HtFrame s t := by
+      (match out.node with | none => t.pc = 0x1af4 | some root => NextLayer t l treeIdx root) ∧ HtFrame s t := by
   intro out
   obtain ⟨kb, cb, checked, kbmax, cbmax, firstPart, done⟩ := VerifyLayerRetry.search h i0 l treeIdx sig cur s head ht bound
   cases found : layerRecCtr h treeIdx l sig cur with

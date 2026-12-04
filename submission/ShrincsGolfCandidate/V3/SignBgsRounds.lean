@@ -140,7 +140,7 @@ theorem bgsRoundBuild (h : Hash) (s : MachineState) (d : HMsgDecoded) (ri : Fin 
     (hnr : NodeRow129 s 0x3000 (2 ^ Spec.bgsDepth ri.val) (Spec.bgsNextRootsF h seed (BitVec.ofNat 64 d.treeIdx.val) ri.val)) :
     let cost := bgsRoundCost ri
     ∃ t c, Segment h s t c ∧ c.Fits cost.steps cost.cycles cost.blocks cost.calls ∧
-      t.pc = 0x19f8 ∧ t.getReg .x8 = BitVec.ofNat 64 d.treeIdx.val ∧ t.getReg .x9 = BitVec.ofNat 64 ri.val ∧
+      t.pc = 0x1990 ∧ t.getReg .x8 = BitVec.ofNat 64 d.treeIdx.val ∧ t.getReg .x9 = BitVec.ofNat 64 ri.val ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       NodeRow129 t 0x3800 (roundOwnerCount ri) (Spec.bgsRoundRootF h seed (BitVec.ofNat 64 d.treeIdx.val) ri.val) ∧
       BgsRoundStored h seed d ri t ∧ Frame s t (roundWrites ri) := by
@@ -244,11 +244,11 @@ theorem bgsRoundBuild (h : Hash) (s : MachineState) (d : HMsgDecoded) (ri : Fin 
   let q := bgsOwnerBranch.res.toState t
   have hpq := (bgsOwnerBranch_pc t count count hdone.1.ownerReg hdone.1.ownerCount le_rfl hcount).trans
     (if_neg (Nat.lt_irrefl _))
-  have hq : Segment h t q ⟨4, 4, 0, 0⟩ := Segment.ordinary h (signBlockSteps bgsOwnerBranch (s := t)
-    (signSlice_code (by decide) (by decide) (by decide)) (hdone.1.pc ▸ SymState.init_toState t) trivial)
+  have hq : Segment h t q ⟨2, 2, 0, 0⟩ := Segment.ordinary h (signBlockSteps bgsOwnerBranch (s := t)
+    (signSlice_code (by decide) (by decide) (by decide)) (hashBases_toState_self t hdone.1.pc hdone.1.inputBase hdone.1.outputBase) trivial)
   have hs' := hdone.2.2.1 htarget
   refine ⟨q, _, (((Segment.ordinary h hsu).trans huv).trans hvw).trans (ht.trans hq), ?_, hpq,
-    hdone.1.treeReg, hdone.1.roundReg, hdone.1.inputBase, hdone.1.outputBase,
+    hdone.1.treeReg, hdone.1.roundReg, rfl, rfl,
     fun j hj => ⟨(hdone.2.1 j hj).1, (hdone.2.1 j hj).2⟩,
     ⟨⟨hs'.guard.1, hs'.guard.2⟩, hs'.guardTrit,
       fun j hj => ⟨(hs'.edges j hj).1, (hs'.edges j hj).2⟩,
@@ -262,21 +262,21 @@ theorem bgsRoundBuild (h : Hash) (s : MachineState) (d : HMsgDecoded) (ri : Fin 
     by dsimp only [bgsRoundCost, Cost.add, c0, count] at *; omega,
     by dsimp only [bgsRoundCost, Cost.add, c0, count] at *; omega⟩
 
-shrincs_block bgsRoundEndBranch := symRunAux {} (signSlice 0x19f8 1) 0x19f8 1 SymState.init
-shrincs_block bgsCopyStart := pathRun {} Images.signImage 0x1a0c 5 0x19fc SymState.init
-shrincs_block bgsCopyBranch := symRunAux {} (signSlice 0x1a0c 1) 0x1a0c 1 SymState.init
-shrincs_block bgsCopyWord := pathRun {noAlias := true} Images.signImage 0x1a0c 7 0x1a10 SymState.init
-shrincs_block bgsRoundDec := pathRun {} Images.signImage 0x127c 6 0x1a28 SymState.init
+shrincs_block bgsRoundEndBranch := symRunAux {} (signSlice 0x1990 1) 0x1990 1 SymState.init
+shrincs_block bgsCopyStart := pathRun {} Images.signImage 0x19a4 5 0x1994 SymState.init
+shrincs_block bgsCopyBranch := symRunAux {} (signSlice 0x19a4 1) 0x19a4 1 SymState.init
+shrincs_block bgsCopyWord := pathRun {noAlias := true} Images.signImage 0x19a4 7 0x19a8 SymState.init
+shrincs_block bgsRoundDec := pathRun {} Images.signImage 0x127c 6 0x19c0 SymState.init
 
 private structure CopyReady (i : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x1a0c
+  pc : s.pc = 0x19a4
   src : s.getReg .x5 = BitVec.ofNat 64 (0x3800 + 8 * i)
   dst : s.getReg .x6 = BitVec.ofNat 64 (0x3000 + 8 * i)
   left : s.getReg .x7 = BitVec.ofNat 64 (256 - i)
 
 private theorem copyBranch_pc (s : MachineState) (i : Nat) (h : CopyReady i s) (hi : i ≤ 256) :
-    (bgsCopyBranch.res.toState s).pc = if i < 256 then 0x1a10 else 0x1a28 := by
-  change (if s.getReg .x7 == 0 then (0x1a28 : Word) else 0x1a10) = _
+    (bgsCopyBranch.res.toState s).pc = if i < 256 then 0x19a8 else 0x19c0 := by
+  change (if s.getReg .x7 == 0 then (0x19c0 : Word) else 0x19a8) = _
   rw [h.left]
   by_cases hh : i < 256
   · have hn := word_neNat (a := 256 - i) (b := 0)
@@ -330,14 +330,14 @@ private theorem bgsCopyStep (h : Hash) (s : MachineState) (i : Nat) (hi : i < 25
     rw [hword, if_neg (word_neNat hj (ha.trans (by decide)) hn)]
 
 private theorem bgsRoundEnd_pc (s : MachineState) (ri : Fin 8) (hr : s.getReg .x9 = BitVec.ofNat 64 ri.val) :
-    (bgsRoundEndBranch.res.toState s).pc = if ri.val = 0 then 0x1a3c else 0x19fc := by
-  change (if s.getReg .x9 == 0 then (0x1a3c : Word) else 0x19fc) = _
+    (bgsRoundEndBranch.res.toState s).pc = if ri.val = 0 then 0x19d4 else 0x1994 := by
+  change (if s.getReg .x9 == 0 then (0x19d4 : Word) else 0x1994) = _
   rw [hr]
   fin_cases ri <;> rfl
 
 /-- Copy the owner records into the next round's child row and decrement the round index. -/
 theorem bgsRoundCopy (h : Hash) (s : MachineState) (ri : Fin 8) (tree : Word) (roots : Nat → Node129)
-    (hs : s.pc = 0x19f8) (hr : s.getReg .x9 = BitVec.ofNat 64 ri.val)
+    (hs : s.pc = 0x1990) (hr : s.getReg .x9 = BitVec.ofNat 64 ri.val)
     (htree : s.getReg .x8 = tree) (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200)
     (hri : ri.val ≠ 0) (hrow : NodeRow129 s 0x3800 64 roots) :
     ∃ t c, Segment h s t c ∧ c.Fits 1804 1804 0 0 ∧ t.pc = 0x127c ∧
@@ -468,7 +468,7 @@ theorem bgsAllRounds (h : Hash) (seed : Node) (d : HMsgDecoded) :
     NodeRow129 s 0x3000 (2 ^ Spec.bgsDepth n) (Spec.bgsNextRootsF h seed (BitVec.ofNat 64 d.treeIdx.val) n) →
     ∃ t c, Segment h s t c ∧ c.Fits (roundsCost n hn).steps (roundsCost n hn).cycles
         (roundsCost n hn).blocks (roundsCost n hn).calls ∧
-      t.pc = 0x1a3c ∧ t.getReg .x8 = BitVec.ofNat 64 d.treeIdx.val ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.pc = 0x19d4 ∧ t.getReg .x8 = BitVec.ofNat 64 d.treeIdx.val ∧ t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       NodeRow129 t 0x3800 16 (Spec.bgsRoundRootF h seed (BitVec.ofNat 64 d.treeIdx.val) 0) ∧
       (∀ j : Fin 8, j.val ≤ n → BgsRoundStored h seed d j t) ∧ Frame s t (bgsRoundsWrites n) := by
   intro n
@@ -480,7 +480,7 @@ theorem bgsAllRounds (h : Hash) (seed : Node) (d : HMsgDecoded) :
     let u := bgsRoundEndBranch.res.toState v
     have hu : Segment h v u ⟨1, 1, 0, 0⟩ := Segment.ordinary h (signBlockSteps bgsRoundEndBranch (s := v)
       (signSlice_code (by decide) (by decide) (by decide)) (hp ▸ SymState.init_toState v) trivial)
-    have hpu : u.pc = 0x1a3c := bgsRoundEnd_pc v ⟨0, hn⟩ hr
+    have hpu : u.pc = 0x19d4 := bgsRoundEnd_pc v ⟨0, hn⟩ hr
     refine ⟨u, _, hv.trans hu, ?_, hpu, htree, hvi, hvo, ?_, ?_, roundFrame hf⟩
     · simpa only [roundsCost, Cost.add, Nat.add_zero] using hc.add (show (⟨1, 1, 0, 0⟩ : Cost).Fits 1 1 0 0 from by decide)
     · intro j hj

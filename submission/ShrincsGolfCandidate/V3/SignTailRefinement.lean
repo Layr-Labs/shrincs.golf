@@ -124,14 +124,14 @@ private theorem outBaseSteps {cfg : Config} {start stop : Word} {fuel : Nat} {r 
     ((Oblig.all_iff s _).mp hm)).1
   rwa [outBase_toState s _ hpc h3] at hs
 
-shrincs_block signTailInit := pathRun {} Images.signImage 0x2384 6 0x2370 outBase
-shrincs_block hornerOuterCheck := symRunAux {} (signSlice 0x2384 2) 0x2384 2 SymState.init
-shrincs_block hornerOuterCnt := symRunAux {} (signSlice 0x238c 3) 0x238c 3 SymState.init
-shrincs_block hornerOuterCnt3 := pathRun {} Images.signImage 0x239c 2 0x2398 SymState.init
-shrincs_block hornerStart := pathRun {} Images.signImage 0x23ac 5 0x239c SymState.init
-shrincs_block hornerInnerCheck := symRunAux {} (signSlice 0x23ac 1) 0x23ac 1 SymState.init
-shrincs_block hornerInnerBody := pathRun {} Images.signImage 0x23ac 7 0x23b0 SymState.init
-shrincs_block hornerStore := pathRun {} Images.signImage 0x2384 6 0x23c8 SymState.init
+shrincs_block signTailInit := pathRun {} Images.signImage 0x22ec 6 0x22d8 outBase
+shrincs_block hornerOuterCheck := symRunAux {} (signSlice 0x22ec 2) 0x22ec 2 SymState.init
+shrincs_block hornerOuterCnt := symRunAux {} (signSlice 0x22f4 3) 0x22f4 3 SymState.init
+shrincs_block hornerOuterCnt3 := pathRun {} Images.signImage 0x2304 2 0x2300 SymState.init
+shrincs_block hornerStart := pathRun {} Images.signImage 0x2314 5 0x2304 SymState.init
+shrincs_block hornerInnerCheck := symRunAux {} (signSlice 0x2314 1) 0x2314 1 SymState.init
+shrincs_block hornerInnerBody := pathRun {} Images.signImage 0x2314 7 0x2318 SymState.init
+shrincs_block hornerStore := pathRun {} Images.signImage 0x22ec 6 0x2330 SymState.init
 
 private theorem word_sub_one (n : Nat) (hn : n + 1 < 2 ^ 64) :
     BitVec.ofNat 64 (n + 1) + (-1#64) = BitVec.ofNat 64 n := by
@@ -160,14 +160,14 @@ private theorem hornerInner_run (base cnt : Nat) (hcnt : cnt ≤ 40)
     (halign : base % 8 = 0) (hbound : base + 8 * cnt ≤ MEMORY_BYTES)
     (trits : Nat → Fin 3) :
     ∀ (rem k : Nat) (_hk : k + rem = cnt) (s : MachineState),
-      s.pc = 0x23ac →
+      s.pc = 0x2314 →
       s.getReg .x19 = 3#64 →
       s.getReg .x22 = BitVec.ofNat 64 rem →
       s.getReg .x7 = BitVec.ofNat 64 (∑ i ∈ Finset.range k, (trits (rem + i)).val * 3 ^ i) →
       (0 < rem → s.getReg .x6 = BitVec.ofNat 64 (base + 8 * (rem - 1))) →
       (∀ i < cnt, MemWord s (base + 8 * i) (Requests.topBit64 (trits i))) →
       ∃ t, Steps Images.signImage s (7 * rem + 1) (10 * rem + 1) t ∧
-        t.pc = 0x23c8 ∧
+        t.pc = 0x2330 ∧
         t.getReg .x7 = BitVec.ofNat 64 (∑ i ∈ Finset.range cnt, (trits i).val * 3 ^ i) ∧
         t.getReg .x3 = s.getReg .x3 ∧
         t.getReg .x18 = s.getReg .x18 ∧
@@ -184,8 +184,8 @@ private theorem hornerInner_run (base cnt : Nat) (hcnt : cnt ≤ 40)
     let t := hornerInnerCheck.res.toState s
     have hs := signBlockSteps hornerInnerCheck (s := s)
       (signSlice_code (by decide) (by decide) (by decide)) (hpc ▸ SymState.init_toState s) trivial
-    have hpc' : t.pc = 0x23c8 := by
-      change (if s.getReg .x22 == 0#64 then (0x23c8 : Word) else 0x23b0) = 0x23c8
+    have hpc' : t.pc = 0x2330 := by
+      change (if s.getReg .x22 == 0#64 then (0x2330 : Word) else 0x2318) = 0x2330
       rw [h22]
       rfl
     refine ⟨t, hs.of_eq rfl rfl, hpc', ?_, rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -196,8 +196,8 @@ private theorem hornerInner_run (base cnt : Nat) (hcnt : cnt ≤ 40)
     let t₁ := hornerInnerCheck.res.toState s
     have hs₁ := signBlockSteps hornerInnerCheck (s := s)
       (signSlice_code (by decide) (by decide) (by decide)) (hpc ▸ SymState.init_toState s) trivial
-    have hpc₁ : t₁.pc = 0x23b0 := by
-      change (if s.getReg .x22 == 0#64 then (0x23c8 : Word) else 0x23b0) = 0x23b0
+    have hpc₁ : t₁.pc = 0x2318 := by
+      change (if s.getReg .x22 == 0#64 then (0x2330 : Word) else 0x2318) = 0x2318
       rw [h22]
       have hne : BitVec.ofNat 64 (rem + 1) ≠ 0#64 :=
         word_neNat (by omega) (by decide) (by omega)
@@ -264,7 +264,7 @@ private theorem hornerInner_run (base cnt : Nat) (hcnt : cnt ≤ 40)
       h20_end.trans ht₂_20, h21_end.trans ht₂_21, hmem_end.trans ht₂_mem⟩
 
 private structure HornerInv (sig : Spec.Sig) (g : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x2384
+  pc : s.pc = 0x22ec
   outBase : s.getReg .x3 = 0x2200
   idx : s.getReg .x18 = BitVec.ofNat 64 g
   const3 : s.getReg .x19 = 3#64
@@ -292,15 +292,15 @@ private theorem hornerStep (sig : Spec.Sig) (g : Nat) (hg : g < 4)
   let t₁ := hornerOuterCheck.res.toState s
   have hs₁ := signBlockSteps hornerOuterCheck (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hs.pc ▸ SymState.init_toState s) trivial
-  have hpc₁ : t₁.pc = 0x238c := by
-    change (if !BitVec.ult (s.getReg .x18) 4#64 then (0x23dc : Word) else 0x238c) = 0x238c
+  have hpc₁ : t₁.pc = 0x22f4 := by
+    change (if !BitVec.ult (s.getReg .x18) 4#64 then (0x2344 : Word) else 0x22f4) = 0x22f4
     rw [hs.idx]
     simp [BitVec.ult, word_toNat_of_lt g (by omega : g < 2 ^ 64), show g < 4 from hg]
   let t₂ := hornerOuterCnt.res.toState t₁
   have hs₂ := signBlockSteps hornerOuterCnt (s := t₁)
     (signSlice_code (by decide) (by decide) (by decide)) (hpc₁ ▸ SymState.init_toState t₁) trivial
-  have hpc₂ : t₂.pc = if g < 3 then 0x239c else 0x2398 := by
-    change (if !(s.getReg .x18 == 3#64) then (0x239c : Word) else 0x2398) = _
+  have hpc₂ : t₂.pc = if g < 3 then 0x2304 else 0x2300 := by
+    change (if !(s.getReg .x18 == 3#64) then (0x2304 : Word) else 0x2300) = _
     rw [hs.idx]
     by_cases hg3 : g < 3
     · have hne : BitVec.ofNat 64 g ≠ 3#64 := word_neNat (by omega) (by decide) (by omega)
@@ -313,7 +313,7 @@ private theorem hornerStep (sig : Spec.Sig) (g : Nat) (hg : g < 4)
   let base := 0x2500 + 320 * g
   let tritsNat : Nat → Fin 3 := fun i =>
     if hi : 40 * g + i < 140 then Spec.sigChainTrit sig ⟨40 * g + i, hi⟩ else ⟨0, by decide⟩
-  have hrun (u : MachineState) (hup : u.pc = 0x239c) (hu22 : u.getReg .x22 = BitVec.ofNat 64 cnt)
+  have hrun (u : MachineState) (hup : u.pc = 0x2304) (hu22 : u.getReg .x22 = BitVec.ofNat 64 cnt)
       (hu3 : u.getReg .x3 = 0x2200) (hu18 : u.getReg .x18 = BitVec.ofNat 64 g)
       (hu19 : u.getReg .x19 = 3#64) (hu20 : u.getReg .x20 = BitVec.ofNat 64 base)
       (hu21 : u.getReg .x21 = BitVec.ofNat 64 (0x2408 + 8 * g))
@@ -462,9 +462,9 @@ private theorem hornerStep (sig : Spec.Sig) (g : Nat) (hg : g < 4)
       hv, hf⟩
 
 private theorem hornerAll (sig : Spec.Sig) (s : MachineState)
-    (hp : s.pc = 0x2370) (hout : s.getReg .x3 = 0x2200) (htrits : SigTrits s sig) :
+    (hp : s.pc = 0x22d8) (hout : s.getReg .x3 = 0x2200) (htrits : SigTrits s sig) :
     ∃ t, Steps Images.signImage s 1048 1468 t ∧
-      t.pc = 0x23dc ∧
+      t.pc = 0x2344 ∧
       t.getReg .x3 = 0x2200 ∧
       MemWord t 0x2408 (Spec.sigTw0 sig) ∧
       MemWord t 0x2410 (Spec.sigTw1 sig) ∧
@@ -489,8 +489,8 @@ private theorem hornerAll (sig : Spec.Sig) (s : MachineState)
   let t₅ := hornerOuterCheck.res.toState t₄
   have hs₅ := signBlockSteps hornerOuterCheck (s := t₄)
     (signSlice_code (by decide) (by decide) (by decide)) (hinv4.pc ▸ SymState.init_toState t₄) trivial
-  have hpc₅ : t₅.pc = 0x23dc := by
-    change (if !BitVec.ult (t₄.getReg .x18) 4#64 then (0x23dc : Word) else 0x238c) = 0x23dc
+  have hpc₅ : t₅.pc = 0x2344 := by
+    change (if !BitVec.ult (t₄.getReg .x18) 4#64 then (0x2344 : Word) else 0x22f4) = 0x2344
     rw [hinv4.idx]
     decide
   have hframe : Frame s t₅ (fun a => 0x2408 ≤ a ∧ a < 0x2428) := by
@@ -508,19 +508,19 @@ private theorem hornerAll (sig : Spec.Sig) (s : MachineState)
 
 /-! ### Part 2: Embedding 140 carrier bits into bit 63 of `w1` across the 4 chain-slot ranges -/
 
-shrincs_block embedInit := pathRun {} Images.signImage 0x23ec 5 0x23dc SymState.init
-shrincs_block embedOuterCheck := symRunAux {} (signSlice 0x23ec 2) 0x23ec 2 SymState.init
-shrincs_block embedOuterR0Check := symRunAux {} (signSlice 0x23f4 1) 0x23f4 1 SymState.init
-shrincs_block embedOuterR1Check := symRunAux {} (signSlice 0x23f8 2) 0x23f8 2 SymState.init
-shrincs_block embedOuterR2Check := symRunAux {} (signSlice 0x2400 2) 0x2400 2 SymState.init
-shrincs_block embedR0 := pathRun {} Images.signImage 0x243c 4 0x2418 SymState.init
-shrincs_block embedR1 := pathRun {} Images.signImage 0x243c 4 0x2424 SymState.init
-shrincs_block embedR2 := pathRun {} Images.signImage 0x243c 4 0x2430 SymState.init
-shrincs_block embedR3 := pathRun {} Images.signImage 0x243c 5 0x2408 SymState.init
-shrincs_block embedInnerCheck := symRunAux {} (signSlice 0x243c 1) 0x243c 1 SymState.init
-shrincs_block embedInnerBody := symRunAux {} (signSlice 0x2440 12) 0x2440 12 SymState.init
-shrincs_block embedReload := pathRun {} Images.signImage 0x243c 5 0x2470 SymState.init
-shrincs_block embedNextRange := pathRun {} Images.signImage 0x23ec 3 0x2480 SymState.init
+shrincs_block embedInit := pathRun {} Images.signImage 0x2354 5 0x2344 SymState.init
+shrincs_block embedOuterCheck := symRunAux {} (signSlice 0x2354 2) 0x2354 2 SymState.init
+shrincs_block embedOuterR0Check := symRunAux {} (signSlice 0x235c 1) 0x235c 1 SymState.init
+shrincs_block embedOuterR1Check := symRunAux {} (signSlice 0x2360 2) 0x2360 2 SymState.init
+shrincs_block embedOuterR2Check := symRunAux {} (signSlice 0x2368 2) 0x2368 2 SymState.init
+shrincs_block embedR0 := pathRun {} Images.signImage 0x23a4 4 0x2380 SymState.init
+shrincs_block embedR1 := pathRun {} Images.signImage 0x23a4 4 0x238c SymState.init
+shrincs_block embedR2 := pathRun {} Images.signImage 0x23a4 4 0x2398 SymState.init
+shrincs_block embedR3 := pathRun {} Images.signImage 0x23a4 5 0x2370 SymState.init
+shrincs_block embedInnerCheck := symRunAux {} (signSlice 0x23a4 1) 0x23a4 1 SymState.init
+shrincs_block embedInnerBody := symRunAux {} (signSlice 0x23a8 12) 0x23a8 12 SymState.init
+shrincs_block embedReload := pathRun {} Images.signImage 0x23a4 5 0x23d8 SymState.init
+shrincs_block embedNextRange := pathRun {} Images.signImage 0x2354 3 0x23e8 SymState.init
 
 private def embedWordPtr (j : Nat) : Nat :=
   if j < 64 then 0x2408 else if j < 128 then 0x2410 else 0x2418
@@ -661,7 +661,7 @@ private theorem embedReload_x12 (s : MachineState) :
     (embedReload.res.toState s).getReg .x12 = 64#64 := rfl
 
 private theorem embedReload_pc (s : MachineState) :
-    (embedReload.res.toState s).pc = 0x243c := rfl
+    (embedReload.res.toState s).pc = 0x23a4 := rfl
 
 private theorem embedReload_x3 (s : MachineState) :
     (embedReload.res.toState s).getReg .x3 = s.getReg .x3 := rfl
@@ -706,7 +706,7 @@ private theorem embedInnerBody_x11 (s : MachineState) :
 
 private theorem embedInnerBody_pc (s : MachineState) :
     (embedInnerBody.res.toState s).pc =
-      if !((embedInnerBody.res.toState s).getReg .x12 == 0#64) then (0x243c : Word) else 0x2470 := by
+      if !((embedInnerBody.res.toState s).getReg .x12 == 0#64) then (0x23a4 : Word) else 0x23d8 := by
   rw [Result.toState_pc]
   simp only [embedInnerBody.res, E.eval]
   rfl
@@ -735,7 +735,7 @@ private theorem embedInner_step (sig : Spec.Sig) (j0 k len base rem : Nat)
     (hbase : base = if j0 = 0 then 208 else if j0 = 76 then 1568 else if j0 = 98 then 2080 else 2544)
     (hlen : len = if j0 = 0 then 76 else if j0 = 76 then 22 else if j0 = 98 then 20 else 22)
     (hk : k + (rem + 1) = len) (s : MachineState)
-    (hpc : s.pc = 0x243c)
+    (hpc : s.pc = 0x23a4)
     (h10 : s.getReg .x10 = BitVec.ofNat 64 (embedWordPtr (j0 + k)))
     (h11 : s.getReg .x11 = embedCurTw sig (j0 + k))
     (h12 : s.getReg .x12 = BitVec.ofNat 64 (embedRem (j0 + k)))
@@ -749,7 +749,7 @@ private theorem embedInner_step (sig : Spec.Sig) (j0 k len base rem : Nat)
       Steps Images.signImage s
           (13 + 4 * (reloadCount j0 (k + 1) - reloadCount j0 k))
           (13 + 4 * (reloadCount j0 (k + 1) - reloadCount j0 k)) t ∧
-        t.pc = 0x243c ∧
+        t.pc = 0x23a4 ∧
         t.getReg .x3 = s.getReg .x3 ∧
         t.getReg .x10 = BitVec.ofNat 64 (embedWordPtr (j0 + k + 1)) ∧
         t.getReg .x11 = embedCurTw sig (j0 + k + 1) ∧
@@ -794,9 +794,9 @@ private theorem embedInner_step (sig : Spec.Sig) (j0 k len base rem : Nat)
     rw [ht₁]
     exact signBlockSteps embedInnerCheck (s := s)
       (signSlice_code (by decide) (by decide) (by decide)) (hpc ▸ SymState.init_toState s) trivial
-  have hpc₁ : t₁.pc = 0x2440 := by
+  have hpc₁ : t₁.pc = 0x23a8 := by
     rw [ht₁]
-    change (if s.getReg .x14 == 0#64 then (0x2480 : Word) else 0x2440) = 0x2440
+    change (if s.getReg .x14 == 0#64 then (0x23e8 : Word) else 0x23a8) = 0x23a8
     rw [h14]
     have hne : BitVec.ofNat 64 (rem + 1) ≠ 0#64 :=
       word_neNat (by omega) (by decide) (by omega)
@@ -867,7 +867,7 @@ private theorem embedInner_step (sig : Spec.Sig) (j0 k len base rem : Nat)
   · have hj_val : j0 + k = 63 ∨ j0 + k = 127 := by
       unfold embedRem at hreload
       split_ifs at hreload <;> omega
-    have hpc₂ : t₂.pc = 0x2470 := by
+    have hpc₂ : t₂.pc = 0x23d8 := by
       rw [ht₂, embedInnerBody_pc, ← ht₂]
       rw [h12', hreload]
       rfl
@@ -931,7 +931,7 @@ private theorem embedInner_step (sig : Spec.Sig) (j0 k len base rem : Nat)
       rw [show embedInnerCheck.res.cycles = 1 from rfl,
         show embedInnerBody.res.cycles = 12 from rfl,
         show embedReload.res.cycles = 4 from rfl, hrc]
-    have hpc_t3 : t₃.pc = 0x243c := by rw [ht₃, embedReload_pc]
+    have hpc_t3 : t₃.pc = 0x23a4 := by rw [ht₃, embedReload_pc]
     have ht₃_3 : t₃.getReg .x3 = s.getReg .x3 := by
       rw [ht₃, embedReload_x3, ht₂, embedInnerBody_x3, ht₁]; rfl
     have ht₃_13 : t₃.getReg .x13 = BitVec.ofNat 64 (base + 16 * (k + 1)) := by
@@ -958,7 +958,7 @@ private theorem embedInner_step (sig : Spec.Sig) (j0 k len base rem : Nat)
   · have hj_ne : j0 + k ≠ 63 ∧ j0 + k ≠ 127 := by
       unfold embedRem at hreload
       split_ifs at hreload <;> omega
-    have hpc₂ : t₂.pc = 0x243c := by
+    have hpc₂ : t₂.pc = 0x23a4 := by
       rw [ht₂, embedInnerBody_pc, ← ht₂]
       rw [h12']
       have hne : BitVec.ofNat 64 (embedRem (j0 + k) - 1) ≠ 0#64 :=
@@ -1027,7 +1027,7 @@ private theorem embedInner_run (sig : Spec.Sig) (j0 len base : Nat)
     (hbase : base = if j0 = 0 then 208 else if j0 = 76 then 1568 else if j0 = 98 then 2080 else 2544)
     (hlen : len = if j0 = 0 then 76 else if j0 = 76 then 22 else if j0 = 98 then 20 else 22) :
     ∀ (rem k : Nat) (_hk : k + rem = len) (s : MachineState),
-      s.pc = 0x243c →
+      s.pc = 0x23a4 →
       s.getReg .x10 = BitVec.ofNat 64 (embedWordPtr (j0 + k)) →
       s.getReg .x11 = embedCurTw sig (j0 + k) →
       s.getReg .x12 = BitVec.ofNat 64 (embedRem (j0 + k)) →
@@ -1041,7 +1041,7 @@ private theorem embedInner_run (sig : Spec.Sig) (j0 len base : Nat)
       ∃ t, Steps Images.signImage s
           (13 * rem + 4 * (reloadCount j0 len - reloadCount j0 (j0 + k - j0)) + 3)
           (13 * rem + 4 * (reloadCount j0 len - reloadCount j0 (j0 + k - j0)) + 3) t ∧
-        t.pc = 0x23ec ∧
+        t.pc = 0x2354 ∧
         t.getReg .x3 = s.getReg .x3 ∧
         t.getReg .x10 = BitVec.ofNat 64 (embedWordPtr (j0 + len)) ∧
         t.getReg .x11 = embedCurTw sig (j0 + len) ∧
@@ -1061,8 +1061,8 @@ private theorem embedInner_run (sig : Spec.Sig) (j0 len base : Nat)
     let t₁ := embedInnerCheck.res.toState s
     have hs₁ := signBlockSteps embedInnerCheck (s := s)
       (signSlice_code (by decide) (by decide) (by decide)) (hpc ▸ SymState.init_toState s) trivial
-    have hpc₁ : t₁.pc = 0x2480 := by
-      change (if s.getReg .x14 == 0#64 then (0x2480 : Word) else 0x2440) = 0x2480
+    have hpc₁ : t₁.pc = 0x23e8 := by
+      change (if s.getReg .x14 == 0#64 then (0x23e8 : Word) else 0x23a8) = 0x23e8
       rw [h14]
       rfl
     let t₂ := embedNextRange.res.toState t₁
@@ -1114,12 +1114,12 @@ private theorem embedInner_run (sig : Spec.Sig) (j0 len base : Nat)
     · exact hnodes_end i hi hji (by omega)
 
 private theorem embedSelectRange (r : Nat) (hr : r < 4) (s : MachineState)
-    (hp : s.pc = 0x23ec) (h15 : s.getReg .x15 = BitVec.ofNat 64 r) :
+    (hp : s.pc = 0x2354) (h15 : s.getReg .x15 = BitVec.ofNat 64 r) :
     let base := if r = 0 then 208 else if r = 1 then 1568 else if r = 2 then 2080 else 2544
     let len := if r = 0 then 76 else if r = 1 then 22 else if r = 2 then 20 else 22
     let steps := if r = 0 then 6 else if r = 1 then 8 else if r = 2 then 10 else 11
     ∃ t, Steps Images.signImage s steps steps t ∧
-      t.pc = 0x243c ∧ t.getReg .x3 = s.getReg .x3 ∧
+      t.pc = 0x23a4 ∧ t.getReg .x3 = s.getReg .x3 ∧
       t.getReg .x10 = s.getReg .x10 ∧ t.getReg .x11 = s.getReg .x11 ∧
       t.getReg .x12 = s.getReg .x12 ∧ t.getReg .x15 = s.getReg .x15 ∧
       t.getReg .x13 = BitVec.ofNat 64 base ∧ t.getReg .x14 = BitVec.ofNat 64 len ∧
@@ -1127,8 +1127,8 @@ private theorem embedSelectRange (r : Nat) (hr : r < 4) (s : MachineState)
   let t₁ := embedOuterCheck.res.toState s
   have hs₁ := signBlockSteps embedOuterCheck (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hp ▸ SymState.init_toState s) trivial
-  have hpc₁ : t₁.pc = 0x23f4 := by
-    change (if !BitVec.ult (s.getReg .x15) 4#64 then (0x2488 : Word) else 0x23f4) = 0x23f4
+  have hpc₁ : t₁.pc = 0x235c := by
+    change (if !BitVec.ult (s.getReg .x15) 4#64 then (0x23f0 : Word) else 0x235c) = 0x235c
     rw [h15]
     simp [BitVec.ult, word_toNat_of_lt r (by omega), hr]
   let t₂ := embedOuterR0Check.res.toState t₁
@@ -1136,15 +1136,15 @@ private theorem embedSelectRange (r : Nat) (hr : r < 4) (s : MachineState)
     (signSlice_code (by decide) (by decide) (by decide)) (hpc₁ ▸ SymState.init_toState t₁) trivial
   by_cases hr0 : r = 0
   · subst hr0
-    have hpc₂ : t₂.pc = 0x2418 := by
-      change (if s.getReg .x15 == 0#64 then (0x2418 : Word) else 0x23f8) = 0x2418
+    have hpc₂ : t₂.pc = 0x2380 := by
+      change (if s.getReg .x15 == 0#64 then (0x2380 : Word) else 0x2360) = 0x2380
       rw [h15]; rfl
     let t₃ := embedR0.res.toState t₂
     have hs₃ := blockSteps embedR0 hpc₂ trivial
     exact ⟨t₃, ((hs₁.trans hs₂).trans hs₃).of_eq (by decide) (by decide), rfl, rfl, rfl, rfl, rfl, rfl,
       rfl, rfl, rfl⟩
-  · have hpc₂ : t₂.pc = 0x23f8 := by
-      change (if s.getReg .x15 == 0#64 then (0x2418 : Word) else 0x23f8) = 0x23f8
+  · have hpc₂ : t₂.pc = 0x2360 := by
+      change (if s.getReg .x15 == 0#64 then (0x2380 : Word) else 0x2360) = 0x2360
       rw [h15]
       have hne : BitVec.ofNat 64 r ≠ 0#64 := word_neNat (by omega) (by decide) hr0
       simp [hne]
@@ -1153,15 +1153,15 @@ private theorem embedSelectRange (r : Nat) (hr : r < 4) (s : MachineState)
       (signSlice_code (by decide) (by decide) (by decide)) (hpc₂ ▸ SymState.init_toState t₂) trivial
     by_cases hr1 : r = 1
     · subst hr1
-      have hpc₃ : t₃.pc = 0x2424 := by
-        change (if s.getReg .x15 == 1#64 then (0x2424 : Word) else 0x2400) = 0x2424
+      have hpc₃ : t₃.pc = 0x238c := by
+        change (if s.getReg .x15 == 1#64 then (0x238c : Word) else 0x2368) = 0x238c
         rw [h15]; rfl
       let t₄ := embedR1.res.toState t₃
       have hs₄ := blockSteps embedR1 hpc₃ trivial
       exact ⟨t₄, (((hs₁.trans hs₂).trans hs₃).trans hs₄).of_eq (by decide) (by decide),
         rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    · have hpc₃ : t₃.pc = 0x2400 := by
-        change (if s.getReg .x15 == 1#64 then (0x2424 : Word) else 0x2400) = 0x2400
+    · have hpc₃ : t₃.pc = 0x2368 := by
+        change (if s.getReg .x15 == 1#64 then (0x238c : Word) else 0x2368) = 0x2368
         rw [h15]
         have hne : BitVec.ofNat 64 r ≠ 1#64 := word_neNat (by omega) (by decide) hr1
         simp [hne]
@@ -1170,8 +1170,8 @@ private theorem embedSelectRange (r : Nat) (hr : r < 4) (s : MachineState)
         (signSlice_code (by decide) (by decide) (by decide)) (hpc₃ ▸ SymState.init_toState t₃) trivial
       by_cases hr2 : r = 2
       · subst hr2
-        have hpc₄ : t₄.pc = 0x2430 := by
-          change (if s.getReg .x15 == 2#64 then (0x2430 : Word) else 0x2408) = 0x2430
+        have hpc₄ : t₄.pc = 0x2398 := by
+          change (if s.getReg .x15 == 2#64 then (0x2398 : Word) else 0x2370) = 0x2398
           rw [h15]; rfl
         let t₅ := embedR2.res.toState t₄
         have hs₅ := blockSteps embedR2 hpc₄ trivial
@@ -1179,8 +1179,8 @@ private theorem embedSelectRange (r : Nat) (hr : r < 4) (s : MachineState)
           rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · have hr3 : r = 3 := by omega
         subst hr3
-        have hpc₄ : t₄.pc = 0x2408 := by
-          change (if s.getReg .x15 == 2#64 then (0x2430 : Word) else 0x2408) = 0x2408
+        have hpc₄ : t₄.pc = 0x2370 := by
+          change (if s.getReg .x15 == 2#64 then (0x2398 : Word) else 0x2370) = 0x2370
           rw [h15]
           have hne : BitVec.ofNat 64 3 ≠ 2#64 := by decide
           simp [hne]
@@ -1190,13 +1190,13 @@ private theorem embedSelectRange (r : Nat) (hr : r < 4) (s : MachineState)
           rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem embedAll (sig : Spec.Sig) (s : MachineState)
-    (hp : s.pc = 0x23dc) (hout : s.getReg .x3 = 0x2200)
+    (hp : s.pc = 0x2344) (hout : s.getReg .x3 = 0x2200)
     (htw0 : MemWord s 0x2408 (Spec.sigTw0 sig))
     (htw1 : MemWord s 0x2410 (Spec.sigTw1 sig))
     (htw2 : MemWord s 0x2418 (Spec.sigTw2 sig))
     (hnodes : ∀ i : Fin 182, MemNode s (128 + 16 * i.val) (preSigNode sig i)) :
     ∃ t, Steps Images.signImage s 1881 1881 t ∧
-      t.pc = 0x2488 ∧
+      t.pc = 0x23f0 ∧
       t.getReg .x3 = 0x2200 ∧
       t.getReg .x11 = Spec.sigTw2 sig >>> 12 ∧
       (∀ i : Fin 182, MemNode t (128 + 16 * i.val) (Spec.sigNode sig i)) ∧
@@ -1308,8 +1308,8 @@ private theorem embedAll (sig : Spec.Sig) (s : MachineState)
   let t₅ := embedOuterCheck.res.toState t₄
   have hs₅ := signBlockSteps embedOuterCheck (s := t₄)
     (signSlice_code (by decide) (by decide) (by decide)) (hpt₄ ▸ SymState.init_toState t₄) trivial
-  have hpc₅ : t₅.pc = 0x2488 := by
-    change (if !BitVec.ult (t₄.getReg .x15) 4#64 then (0x2488 : Word) else 0x23f4) = 0x2488
+  have hpc₅ : t₅.pc = 0x23f0 := by
+    change (if !BitVec.ult (t₄.getReg .x15) 4#64 then (0x23f0 : Word) else 0x235c) = 0x23f0
     rw [ht4_15']
     decide
   have hframe8 : Frame s t₅ (fun a => a % 16 = 8 ∧
@@ -1445,7 +1445,7 @@ private theorem embedAll (sig : Spec.Sig) (s : MachineState)
 
 /-! ### Part 3: Packing `t0, t1, t2` to `0xbe0, 0xbe8, 0xbf0` -/
 
-shrincs_block packWordsBlock := pathRun {} Images.signImage 0x1240 26 0x2488 outBase
+shrincs_block packWordsBlock := pathRun {} Images.signImage 0x1240 26 0x23f0 outBase
 
 private theorem tw_word0 (tw3 : BitVec 32) (cf : BitVec 22) (c0 : BitVec 19) :
     tw3.setWidth 64 ||| (cf.setWidth 64 <<< 32) ||| (c0.setWidth 64 <<< 54) =
@@ -1511,7 +1511,7 @@ private theorem packWords_frame (s : MachineState) :
   Frame.of_constant_writes s packWordsBlock.res _ (by decide +kernel)
 
 /-- Run the complete V4 `signTail` routine from `0x2370` to `signHalt` (`0x1240`). -/
-theorem signTail_steps {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x2370)
+theorem signTail_steps {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x22d8)
     (hout : s.getReg .x3 = 0x2200)
     (hnodes : ∀ i : Fin 182, MemNode s (128 + 16 * i.val) (preSigNode sig i))
     (htrits : SigTrits s sig) (hc : TailFields s sig) :
@@ -1621,7 +1621,7 @@ theorem signTail_steps {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x2370)
     (by rw [show packWordsBlock.res.cycles = 25 from rfl]),
     rfl, hnodes_out, htail_out, hframe_total⟩
 
-theorem signTail_readSignature {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x2370)
+theorem signTail_readSignature {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x22d8)
     (hout : s.getReg .x3 = 0x2200)
     (hnodes : ∀ i : Fin 182, MemNode s (128 + 16 * i.val) (preSigNode sig i))
     (htrits : SigTrits s sig) (hc : TailFields s sig) :

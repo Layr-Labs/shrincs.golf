@@ -32,11 +32,11 @@ private theorem Requirement.of_matches {p : Requirement} {s : MachineState}
 /-- Hash calls require the length loaded two instructions before the ECALL. Halt calls
 require the selector loaded two instructions before their ECALL. -/
 private def requirement (pc : Word) : Requirement :=
-  if pc ∈ ([0x105c, 0x1060, 0x111c, 0x1120, 0x1520, 0x1524, 0x1620, 0x1624,
-      0x16bc, 0x16c0, 0x1888, 0x188c, 0x1964, 0x1968, 0x1b24, 0x1b28,
-      0x1ec0, 0x1ec4, 0x2028, 0x202c, 0x2100, 0x2104, 0x22dc, 0x22e0] : List Word)
+  if pc ∈ ([0x105c, 0x1060, 0x111c, 0x1120, 0x150c, 0x1510, 0x15fc, 0x1600,
+      0x1694, 0x1698, 0x1824, 0x1828, 0x18fc, 0x1900, 0x1ab8, 0x1abc,
+      0x1e48, 0x1e4c, 0x1fac, 0x1fb0, 0x2078, 0x207c, 0x224c, 0x2250] : List Word)
     then .equals .x11 64
-  else if pc ∈ ([0x21e8, 0x21ec] : List Word) then .equals .x11 384
+  else if pc ∈ ([0x215c, 0x2160] : List Word) then .equals .x11 384
   else if pc ∈ ([0x1244, 0x1248, 0x1250, 0x1254] : List Word) then .equals .x5 1
   else .any
 
@@ -459,7 +459,7 @@ private theorem signRun_calls (h : Hash) (sk : SecretKey) (msg : Message) :
 theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : Spec.Sig)
     {s : MachineState} {c : Cost}
     (hprefix : Segment h (initialState Images.submission .sign (sk, msg)) s c)
-    (hp : s.pc = 0x2370) (hout : s.getReg .x3 = 0x2200)
+    (hp : s.pc = 0x22d8) (hout : s.getReg .x3 = 0x2200)
     (hn : SignatureNodes s sig) (ht : SigTrits s sig) (hc : TailFields s sig)
     (hs : Spec.v3SignStructF h sk msg = some sig)
     (hfuel : c.steps + 2957 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 3377 < CYCLE_LIMIT)
@@ -571,10 +571,10 @@ private def signature (h : Hash) (seed r : Node) (d : HMsgDecoded) (ctr : Nat)
   ⟨r, Spec.bgsSignUPathF h seed (BitVec.ofNat 64 d.treeIdx.val) d.uIdx.val,
     signedRound6 h seed d, signedRound5 h seed d, layers, BitVec.ofNat BGS_CTR_STORED_BITS (ctr / 8), true⟩
 
-shrincs_block htFailureJump := pathRun {} Images.signImage 0x124c 2 0x1f6c SymState.init
+shrincs_block htFailureJump := pathRun {} Images.signImage 0x124c 2 0x1ef4 SymState.init
 
 private theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s : MachineState} {c : Cost}
-    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1f6c)
+    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1ef4)
     (hs : Spec.v3SignStructF h sk msg = none) (hcomp : c.blocks ≤ Spec.signCompBoundF h sk msg)
     (hcall : Spec.signCallsF h sk msg ≤ c.calls) (hsteps : c.steps + 4 ≤ CYCLE_LIMIT)
     (hcycle : c.cycles + 4 < CYCLE_LIMIT) :

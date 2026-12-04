@@ -34,8 +34,8 @@ def highRaw (s : MachineState) : Word :=
   ((((s.getMem 0xdc8#64) <<< 40) >>> 40) <<< 12) ||| ((s.getMem 0xdc0#64) >>> 52)
 
 theorem front_pc (s : MachineState) (hv : highRaw s = (publicHigh s).setWidth 64) :
-    (front s).pc = if R117CounterCodec.validHigh (publicHigh s) then 0x1824#64 else 0x1944#64 := by
-  change (if !(BitVec.ult (rv64_divu (highRaw s) 696#64) 96560646#64) then 0x1944#64 else 0x1824#64) = _
+    (front s).pc = if R117CounterCodec.validHigh (publicHigh s) then 0x17c8#64 else 0x1270#64 := by
+  change (if !(BitVec.ult (rv64_divu (highRaw s) 696#64) 96560646#64) then 0x1270#64 else 0x17c8#64) = _
   rw [hv]
   have hn : (publicHigh s).toNat < 18446744073709551616 := lt_trans (publicHigh s).isLt (by decide)
   by_cases valid : R117CounterCodec.validHigh (publicHigh s)
@@ -52,7 +52,7 @@ theorem front_steps (s : MachineState) (hp : s.pc = 0x1000#64) :
   (entrySteps s hp).trans (frontSteps (entryState s) rfl)
 
 theorem startup_words (s : MachineState) (hv : highRaw s = (publicHigh s).setWidth 64) :
-    Loaded s (startup s) ∧ (startup s).pc = 0x1830#64 ∧
+    Loaded s (startup s) ∧ (startup s).pc = 0x17d4#64 ∧
       (startup s).getReg .x21 = 104#64 ∧ (startup s).getReg .x22 = 5#64 ∧
       (startup s).getReg .x20 = 0#64 ∧ (startup s).getReg .x23 = BitVec.ofNat 64 (rankOf s) := by
   have hn : (publicHigh s).toNat < 18446744073709551616 := lt_trans (publicHigh s).isLt (by decide)
@@ -69,8 +69,8 @@ theorem startup_words (s : MachineState) (hv : highRaw s = (publicHigh s).setWid
 theorem reject_result (s : MachineState) :
     fetch verifyImage (rejectState s) = some (.base .ECALL) ∧
     (rejectState s).getReg .x5 = 1#64 ∧ (rejectState s).getReg .x10 = 1#64 := by
-  have hp : (rejectState s).pc = 0x194c#64 := rfl
-  have h : CodeAt verifyImage 0x194c#64 [0x00000073#32] := by
+  have hp : (rejectState s).pc = 0x1278#64 := rfl
+  have h : CodeAt verifyImage 0x1278#64 [0x00000073#32] := by
     exact Helpers.CodeAt.of_take (by decide) (by decide) (by decide) rfl
   exact ⟨(CodeAt.fetch h _ hp).trans rfl, rfl, rfl⟩
 

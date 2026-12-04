@@ -26,7 +26,7 @@ theorem gap_word (t : MachineState) :
   rw [BitVec.sub_eq_add_neg _ 0x0101010100#64]
   simp
 
-theorem outSteps {s t : MachineState} (ht : t.pc = 0x1858#64) (h : Loaded s t) :
+theorem outSteps {s t : MachineState} (ht : t.pc = 0x17fc#64) (h : Loaded s t) :
     Steps verifyImage t (gapsSym.res.steps+writeSym.res.steps) (gapsSym.res.cycles+writeSym.res.cycles)
       (outState t) :=
   (gapsSteps t ht).trans (writeSteps _ rfl h.base)
@@ -35,6 +35,37 @@ theorem out_control {s t : MachineState} (h : Loaded s t) :
     (outState t).pc = 0x1004#64 ∧ (outState t).getReg .x5 = 0x1000#64 ∧
       (outState t).getReg .x2 = s.getReg .x2 :=
   ⟨rfl,rfl,h.sp⟩
+
+/-- Field insertions trimmed when their output reaches bit 63, or an immediate mask fits. -/
+private theorem trimTop16 (x : Word) :
+    x >>> 36 <<< 48 = x <<< 12 >>> 48 <<< 48 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  interval_cases i <;> simp
+
+private theorem trimTop8 (x : Word) :
+    x >>> 20 <<< 56 = x <<< 36 >>> 56 <<< 56 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  interval_cases i <;> simp
+
+private theorem trimLow8 (x : Word) :
+    x &&& 255#64 = x <<< 56 >>> 56 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  interval_cases i <;> simp
+
+private theorem trimLow4 (x : Word) :
+    x &&& 15#64 = x <<< 60 >>> 60 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  interval_cases i <;> simp
+
+private theorem trimMid8 (x : Word) :
+    x >>> 28 &&& 255#64 = x <<< 28 >>> 56 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  interval_cases i <;> simp
 
 theorem out_mem {s t : MachineState} (h : Loaded s t) (u : Word) :
     let a := s.getMem 0xdb8#64
@@ -52,13 +83,12 @@ theorem out_mem {s t : MachineState} (h : Loaded s t) (u : Word) :
   have ha : v.getReg .x8 = s.getMem 0xdb8#64 := h.a
   have hb : v.getReg .x9 = s.getMem 0xdc0#64 := h.b
   have hp : v.getReg .x24 = GridWords.take (s.getMem 0xdb8#64) 0 36 := h.initialWord
-  have hz1 : v.getReg .x25 = 0#64 := h.zero1
-  have hz2 : v.getReg .x26 = 0#64 := h.zero2
   have hf : v.getReg .x19 = GridWords.fhiWord (publicHigh s) := h.f
   have hm : v.getMem u = s.getMem u := h.mem u
   change (writeState v).getMem u = _
   simp only [writeState, Result.toState_getMem, writeSym.res, memEval, Addr.eval, E.eval, BinOp.eval,
-    hbase,ha,hb,hp,hz1,hz2,hf,hm, BitVec.zero_or]
+    hbase,ha,hb,hp,hf,hm]
   simp [v, GridWords.verify0, GridWords.verify1, GridWords.verify2, GridWords.field, GridWords.take]
+  simp only [← trimLow8, ← trimLow4, trimMid8, trimTop8, trimTop16]
 
 end ShrincsGolfCandidate.Wct5.Machine.Unpack

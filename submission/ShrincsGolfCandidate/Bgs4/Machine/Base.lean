@@ -693,18 +693,18 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 /-! ### Shared Subroutine Code Slices and `CodeAt` Witnesses -/
 
-def initTablesCode       : List (BitVec 32) := (signCode.drop 245).take 179
-def bgsBuildDpCode       : List (BitVec 32) := (signCode.drop 424).take 41
-def bgsUnrankCode        : List (BitVec 32) := (signCode.drop 465).take 31
-def bgsCheckHMsgCode     : List (BitVec 32) := (signCode.drop 496).take 37
-def bgsExtractRanksCode  : List (BitVec 32) := (signCode.drop 533).take 46
-def decodeWotsCode       : List (BitVec 32) := (signCode.drop 579).take 41
+def initTablesCode       : List (BitVec 32) := (signCode.drop 245).take 93
+def bgsBuildDpCode       : List (BitVec 32) := (signCode.drop 338).take 41
+def bgsUnrankCode        : List (BitVec 32) := (signCode.drop 379).take 31
+def bgsCheckHMsgCode     : List (BitVec 32) := (signCode.drop 410).take 37
+def bgsExtractRanksCode  : List (BitVec 32) := (signCode.drop 447).take 46
+def decodeWotsCode       : List (BitVec 32) := (signCode.drop 493).take 41
 def runChainCode         : List (BitVec 32) := (keygenCode.drop 13).take 32
 def writeSigNodeCode     : List (BitVec 32) := (keygenCode.drop 45).take 16
-def bgsEdgeGuardCode     : List (BitVec 32) := (signCode.drop 668).take 28
-def packCtrsCode         : List (BitVec 32) := (signCode.drop 1140).take 35
-def readSigNodeCode      : List (BitVec 32) := (verifyCode.drop 728).take 13
-def unpackCtrsCode       : List (BitVec 32) := (verifyCode.drop 867).take 32
+def bgsEdgeGuardCode     : List (BitVec 32) := (signCode.drop 582).take 28
+def packCtrsCode         : List (BitVec 32) := (signCode.drop 1054).take 35
+def readSigNodeCode      : List (BitVec 32) := (verifyCode.drop 642).take 13
+def unpackCtrsCode       : List (BitVec 32) := (verifyCode.drop 781).take 41
 
 set_option maxRecDepth 8000 in
 theorem codeAt_initTables_sign : CodeAt signImage SG_PC_init_tables initTablesCode :=

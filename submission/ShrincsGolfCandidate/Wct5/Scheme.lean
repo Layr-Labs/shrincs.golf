@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Wct5.R117SignatureCodec
 import ShrincsGolfCandidate.Wct5.Wire
 import ShrincsGolfCandidate.Wct5.Codebook
 
@@ -18,20 +19,13 @@ open ShrincsGolfCandidate.Wct5.Codebook
 
 /-! ### Canonical Signature Encoding / Decoding (`S = 3453` B, zero wasted bits) -/
 
-structure ParsedSig where
-  r      : BitVec 128
-  nodes  : Fin TOTAL_NODES → Node
-  ctrFts : BitVec 28
-  ctrsHt : Fin D_LAYERS → BitVec 24
-  deriving DecidableEq
-
 /-- Pack `ParsedSig` into exactly `3453` bytes (`27624` bits) in little-endian layout:
     - `0..15` (`bits 0..127`): `R`
     - `16..3407` (`bits 128..27263`): `212 × 128`-bit node low halves
     - `bits 27264..27475`: `212` node high bits (`OFF_HI = 3408`, 26 B + 4 bits)
     - `bits 27476..27503`: `ctrFts` (28-bit LE, immediately packed with 0 pad bits)
     - `3438..3452` (`bits 27504..27623`): `5 × 24`-bit `ctrsHt` (LE) -/
-def sigBit (p : ParsedSig) (i : Nat) : Bool :=
+def legacySigBit (p : ParsedSig) (i : Nat) : Bool :=
   if i < 128 then p.r.getLsbD i
   else if i < 8 * OFF_HI then
     let k := (i - 128) / 128
@@ -46,10 +40,10 @@ def sigBit (p : ParsedSig) (i : Nat) : Bool :=
     let b := (i - 8 * OFF_CTR_HT) % 24
     if hl : l < D_LAYERS then (p.ctrsHt ⟨l, hl⟩).getLsbD b else false
 
-def encodeSig (p : ParsedSig) : Bytes S_BYTES :=
-  bitVecOfFn (8 * S_BYTES) (sigBit p)
+def legacyEncodeSig (p : ParsedSig) : Bytes LEGACY_S_BYTES :=
+  bitVecOfFn (8 * LEGACY_S_BYTES) (legacySigBit p)
 
-def decodeSig (sig : Bytes S_BYTES) : Option ParsedSig :=
+def legacyDecodeSig (sig : Bytes LEGACY_S_BYTES) : Option ParsedSig :=
   some {
     r := sig.extractLsb' 0 128
     nodes := fun k =>
@@ -59,30 +53,30 @@ def decodeSig (sig : Bytes S_BYTES) : Option ParsedSig :=
     ctrsHt := fun l => sig.extractLsb' (8 * (OFF_CTR_HT + 3 * l.val)) 24
   }
 
-private theorem getLsbD_encodeSig (p : ParsedSig) (i : Nat) (hi : i < 8 * S_BYTES) :
-    (encodeSig p).getLsbD i = sigBit p i :=
-  getLsbD_bitVecOfFn (8 * S_BYTES) (sigBit p) i hi
+theorem getLsbD_legacyEncodeSig (p : ParsedSig) (i : Nat) (hi : i < 8 * LEGACY_S_BYTES) :
+    (legacyEncodeSig p).getLsbD i = legacySigBit p i :=
+  getLsbD_bitVecOfFn (8 * LEGACY_S_BYTES) (legacySigBit p) i hi
 
-theorem decodeSig_encodeSig (p : ParsedSig) : decodeSig (encodeSig p) = some p := by
-  unfold decodeSig
+theorem legacyDecodeSig_legacyEncodeSig (p : ParsedSig) : legacyDecodeSig (legacyEncodeSig p) = some p := by
+  unfold legacyDecodeSig
   simp only [Option.some.injEq]
-  have hr : (encodeSig p).extractLsb' 0 128 = p.r := by
+  have hr : (legacyEncodeSig p).extractLsb' 0 128 = p.r := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_extractLsb', Nat.zero_add, hi, decide_true, Bool.true_and]
-    rw [getLsbD_encodeSig _ _ (by simp [S_BYTES]; omega)]
-    unfold sigBit; rw [if_pos hi]
+    rw [getLsbD_legacyEncodeSig _ _ (by simp [LEGACY_S_BYTES]; omega)]
+    unfold legacySigBit; rw [if_pos hi]
   have hnodes : (fun k : Fin TOTAL_NODES =>
-      mkNode ((encodeSig p).extractLsb' (8 * (OFF_NODES + 16 * k.val)) 128)
-             ((encodeSig p).getLsbD (8 * OFF_HI + k.val))) = p.nodes := by
+      mkNode ((legacyEncodeSig p).extractLsb' (8 * (OFF_NODES + 16 * k.val)) 128)
+             ((legacyEncodeSig p).getLsbD (8 * OFF_HI + k.val))) = p.nodes := by
     funext k
     apply node_ext
     · rw [nodeLo_mkNode]
       apply BitVec.eq_of_getLsbD_eq; intro i hi
       simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
-      have hlt : 8 * (OFF_NODES + 16 * k.val) + i < 8 * S_BYTES := by
-        have := k.isLt; simp [OFF_NODES, TOTAL_NODES, S_BYTES] at *; omega
-      rw [getLsbD_encodeSig _ _ hlt]
-      unfold sigBit
+      have hlt : 8 * (OFF_NODES + 16 * k.val) + i < 8 * LEGACY_S_BYTES := by
+        have := k.isLt; simp [OFF_NODES, TOTAL_NODES, LEGACY_S_BYTES] at *; omega
+      rw [getLsbD_legacyEncodeSig _ _ hlt]
+      unfold legacySigBit
       have h1 : ¬ (8 * (OFF_NODES + 16 * k.val) + i < 128) := by simp [OFF_NODES]; omega
       have h2 : 8 * (OFF_NODES + 16 * k.val) + i < 8 * OFF_HI := by
         have := k.isLt; simp [OFF_NODES, OFF_HI, TOTAL_NODES] at *; omega
@@ -93,10 +87,10 @@ theorem decodeSig_encodeSig (p : ParsedSig) : decodeSig (encodeSig p) = some p :
       rw [if_neg h1, if_pos h2]; dsimp only
       rw [hdiv, hmod, dif_pos k.isLt]
     · rw [nodeHi_mkNode]
-      have hlt : 8 * OFF_HI + k.val < 8 * S_BYTES := by
-        have := k.isLt; simp [OFF_HI, TOTAL_NODES, S_BYTES] at *; omega
-      rw [getLsbD_encodeSig _ _ hlt]
-      unfold sigBit
+      have hlt : 8 * OFF_HI + k.val < 8 * LEGACY_S_BYTES := by
+        have := k.isLt; simp [OFF_HI, TOTAL_NODES, LEGACY_S_BYTES] at *; omega
+      rw [getLsbD_legacyEncodeSig _ _ hlt]
+      unfold legacySigBit
       have h1 : ¬ (8 * OFF_HI + k.val < 128) := by simp [OFF_HI]; omega
       have h2 : ¬ (8 * OFF_HI + k.val < 8 * OFF_HI) := by omega
       have h3 : 8 * OFF_HI + k.val < OFF_CTR_FTS_BIT := by
@@ -104,13 +98,13 @@ theorem decodeSig_encodeSig (p : ParsedSig) : decodeSig (encodeSig p) = some p :
       rw [if_neg h1, if_neg h2, if_pos h3]; dsimp only
       have hsub : 8 * OFF_HI + k.val - 8 * OFF_HI = k.val := by omega
       simp only [hsub, k.isLt, ↓reduceDIte]
-  have hfts : (encodeSig p).extractLsb' OFF_CTR_FTS_BIT 28 = p.ctrFts := by
+  have hfts : (legacyEncodeSig p).extractLsb' OFF_CTR_FTS_BIT 28 = p.ctrFts := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
-    have hlt : OFF_CTR_FTS_BIT + i < 8 * S_BYTES := by
-      simp [OFF_CTR_FTS_BIT, OFF_HI, TOTAL_NODES, S_BYTES]; omega
-    rw [getLsbD_encodeSig _ _ hlt]
-    unfold sigBit
+    have hlt : OFF_CTR_FTS_BIT + i < 8 * LEGACY_S_BYTES := by
+      simp [OFF_CTR_FTS_BIT, OFF_HI, TOTAL_NODES, LEGACY_S_BYTES]; omega
+    rw [getLsbD_legacyEncodeSig _ _ hlt]
+    unfold legacySigBit
     have h1 : ¬ (OFF_CTR_FTS_BIT + i < 128) := by simp [OFF_CTR_FTS_BIT, OFF_HI, TOTAL_NODES]; omega
     have h2 : ¬ (OFF_CTR_FTS_BIT + i < 8 * OFF_HI) := by simp [OFF_CTR_FTS_BIT, OFF_HI, TOTAL_NODES]; omega
     have h3 : ¬ (OFF_CTR_FTS_BIT + i < OFF_CTR_FTS_BIT) := by omega
@@ -118,14 +112,14 @@ theorem decodeSig_encodeSig (p : ParsedSig) : decodeSig (encodeSig p) = some p :
       simp [OFF_CTR_FTS_BIT, OFF_HI, TOTAL_NODES, OFF_CTR_HT]; omega
     rw [if_neg h1, if_neg h2, if_neg h3, if_pos h4]
     exact congrArg p.ctrFts.getLsbD (by omega)
-  have hht : (fun l : Fin D_LAYERS => (encodeSig p).extractLsb' (8 * (OFF_CTR_HT + 3 * l.val)) 24) = p.ctrsHt := by
+  have hht : (fun l : Fin D_LAYERS => (legacyEncodeSig p).extractLsb' (8 * (OFF_CTR_HT + 3 * l.val)) 24) = p.ctrsHt := by
     funext l
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
-    have hlt : 8 * (OFF_CTR_HT + 3 * l.val) + i < 8 * S_BYTES := by
-      have := l.isLt; simp [OFF_CTR_HT, D_LAYERS, S_BYTES] at *; omega
-    rw [getLsbD_encodeSig _ _ hlt]
-    unfold sigBit
+    have hlt : 8 * (OFF_CTR_HT + 3 * l.val) + i < 8 * LEGACY_S_BYTES := by
+      have := l.isLt; simp [OFF_CTR_HT, D_LAYERS, LEGACY_S_BYTES] at *; omega
+    rw [getLsbD_legacyEncodeSig _ _ hlt]
+    unfold legacySigBit
     have h1 : ¬ (8 * (OFF_CTR_HT + 3 * l.val) + i < 128) := by simp [OFF_CTR_HT]; omega
     have h2 : ¬ (8 * (OFF_CTR_HT + 3 * l.val) + i < 8 * OFF_HI) := by simp [OFF_CTR_HT, OFF_HI]; omega
     have h3 : ¬ (8 * (OFF_CTR_HT + 3 * l.val) + i < OFF_CTR_FTS_BIT) := by
@@ -139,14 +133,14 @@ theorem decodeSig_encodeSig (p : ParsedSig) : decodeSig (encodeSig p) = some p :
   dsimp only at hr hnodes hfts hht
   rw [hr, hnodes, hfts, hht]
 
-theorem encodeSig_of_decodeSig {sig : Bytes S_BYTES} {p : ParsedSig}
-    (h : decodeSig sig = some p) : encodeSig p = sig := by
-  unfold decodeSig at h
+theorem legacyEncodeSig_of_legacyDecodeSig {sig : Bytes LEGACY_S_BYTES} {p : ParsedSig}
+    (h : legacyDecodeSig sig = some p) : legacyEncodeSig p = sig := by
+  unfold legacyDecodeSig at h
   injection h with hp
   subst hp
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  rw [getLsbD_encodeSig _ _ hi]
-  unfold sigBit
+  rw [getLsbD_legacyEncodeSig _ _ hi]
+  unfold legacySigBit
   by_cases h1 : i < 128
   · simp [h1]
   · by_cases h2 : i < 8 * OFF_HI
@@ -165,15 +159,36 @@ theorem encodeSig_of_decodeSig {sig : Bytes S_BYTES} {p : ParsedSig}
           have heq : OFF_CTR_FTS_BIT + (i - OFF_CTR_FTS_BIT) = i := by omega
           simp [h1, h2, h3, h4, hb, heq]
         · have hl : (i - 8 * OFF_CTR_HT) / 24 < D_LAYERS := by
-            simp [OFF_CTR_HT, D_LAYERS, S_BYTES] at *; omega
+            simp [OFF_CTR_HT, D_LAYERS, LEGACY_S_BYTES] at *; omega
           have hb : (i - 8 * OFF_CTR_HT) % 24 < 24 := Nat.mod_lt _ (by decide)
           have heq : 8 * (OFF_CTR_HT + 3 * ((i - 8 * OFF_CTR_HT) / 24)) + (i - 8 * OFF_CTR_HT) % 24 = i := by
             omega
           simp [h1, h2, h3, h4, hl, hb, heq]
 
-theorem decodeSig_inj {s1 s2 : Bytes S_BYTES} {p : ParsedSig}
-    (h1 : decodeSig s1 = some p) (h2 : decodeSig s2 = some p) : s1 = s2 := by
-  rw [← encodeSig_of_decodeSig h1, encodeSig_of_decodeSig h2]
+theorem legacyDecodeSig_inj {s1 s2 : Bytes LEGACY_S_BYTES} {p : ParsedSig}
+    (h1 : legacyDecodeSig s1 = some p) (h2 : legacyDecodeSig s2 = some p) : s1 = s2 := by
+  rw [← legacyEncodeSig_of_legacyDecodeSig h1, legacyEncodeSig_of_legacyDecodeSig h2]
+
+theorem encodeSig_prefix (p : ParsedSig) (i : Nat) (hi : i < 27476) :
+    (encodeSig p).getLsbD i = (legacyEncodeSig p).getLsbD i := by
+  rw [getLsbD_encodeSig _ _ (by unfold S_BYTES; omega), getLsbD_legacyEncodeSig _ _ (by unfold LEGACY_S_BYTES; omega)]
+  have hb : (i - 128) % 128 < 128 := Nat.mod_lt _ (by decide)
+  unfold sigBit R117SignatureCodec.sigBit legacySigBit
+  dsimp only [ParsedSig.toWire, OFF_HI, OFF_CTR_FTS_BIT, TOTAL_NODES, nodeHi]
+  by_cases hr : i < 128
+  · simp only [hr, ↓reduceIte]
+  · by_cases hl : i < 27264
+    · simp only [hr, hl, ↓reduceIte]
+      by_cases hk : (i-128)/128 < 212
+      · simp only [hk, ↓reduceDIte, nodeLo, BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and, Nat.zero_add]
+      · simp only [hk, ↓reduceDIte]
+    · simp only [hr, hl, hi, ↓reduceIte]
+      rfl
+
+theorem encodeSig_counterBit (p : ParsedSig) (i : Nat) (lo : 27476 ≤ i) (hi : i < 27616) :
+    (encodeSig p).getLsbD i = R117CounterCodec.counterBit p.ctrFts p.ctrsHt (i-27476) := by
+  rw [getLsbD_encodeSig _ _ hi, sigBit, R117SignatureCodec.sigBit, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+  rfl
 
 /-! ### Ideal `OracleComp HashSpec` Primitives -/
 
@@ -1050,6 +1065,38 @@ private theorem htSigEnd_step (l : Nat) (hl : l < D_LAYERS) :
 private def remPosBound (rem : Nat) : Nat :=
   if rem = 5 then 2 ^ 42 else if rem = 4 then 2 ^ 33 else 2 ^ (8 * rem)
 
+private theorem signHtLoop_counter_bounds (h : Hash) (seed : BitVec 128) (rem pos : Nat) (root : Node)
+    (ns : List Node) (cs : List (BitVec 24)) (ons : List Node) (ocs : List (BitVec 24))
+    (good : ∀ c ∈ cs, c.toNat < M_WOTS)
+    (signed : evalWithAnswerFn h (signHtLoop seed rem pos root ns cs) = some (ons, ocs)) :
+    ∀ c ∈ ocs, c.toNat < M_WOTS := by
+  induction rem generalizing pos root ns cs with
+  | zero =>
+    simp only [signHtLoop, evalWithAnswerFn_pure, Option.some.injEq, Prod.mk.injEq] at signed
+    rw [← signed.2]; simpa using good
+  | succ rem ih =>
+    unfold signHtLoop at signed
+    rw [evalWithAnswerFn_bind] at signed
+    generalize hs : evalWithAnswerFn h (searchLoop _ decodeWots M_WOTS 0) = found at signed
+    cases found with
+    | none => simp at signed
+    | some pair =>
+      rcases pair with ⟨ctr, digits⟩
+      obtain ⟨_, hc, _⟩ := evalWithAnswerFn_searchLoop_some h _ _ M_WOTS 0 ctr digits hs
+      simp only [evalWithAnswerFn_bind] at signed
+      apply ih _ _ _ _ _ signed
+      intro c hmem
+      rcases List.mem_cons.mp hmem with rfl | hm
+      · exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) hc
+      · exact good _ hm
+
+private theorem getD_counter_bounded (xs : List (BitVec 24)) (i : Nat) (good : ∀ c ∈ xs, c.toNat < M_WOTS) :
+    (xs.getD i 0).toNat < M_WOTS := by
+  rw [List.getD_eq_getElem?_getD]
+  cases he : xs[i]? with
+  | none => decide
+  | some c => exact good c (List.mem_of_getElem? he)
+
 theorem honest_correct (h : Hash) (sk : SecretKey) (msg : Message)
     (pk : PublicKey) (sig : Bytes S_BYTES)
     (hkg : evalWithAnswerFn h (keygenIdeal sk) = some pk)
@@ -1294,9 +1341,14 @@ theorem honest_correct (h : Hash) (sk : SecretKey) (msg : Message)
         simpa [remPosBound, D_LAYERS] using posBv.isLt
       obtain ⟨hhtPresN, _, hhtVer⟩ := hhtInv D_LAYERS posBv.toNat frRoot wctRes.2 [] allNodes ctrsHt
         le_rfl hposB5 (by simpa [htSigEnd, D_LAYERS] using hwctLen) (by simp [D_LAYERS]) (by simp [D_LAYERS]) hht
+      have hctrBounds := signHtLoop_counter_bounds h _ _ _ _ _ [] _ _ (by simp) hht
+      have hfits : Encodable pSig := by
+        constructor
+        · exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) hctrFtsLt
+        · intro i; exact getD_counter_bounded _ i.val hctrBounds
       rw [← hsg]
       unfold verifyIdeal
-      simp only [decodeSig_encodeSig, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+      simp only [decodeSig_encodeSig pSig hfits, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
       have hftsNat : pSig.ctrFts.toNat = ctrFts := by
         simp only [pSig, BitVec.toNat_ofNat]
         exact Nat.mod_eq_of_lt (lt_trans hctrFtsLt (by unfold M_FTS; norm_num))

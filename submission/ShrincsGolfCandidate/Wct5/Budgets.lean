@@ -630,38 +630,38 @@ private theorem real_bernoulli (u : ℝ) (hu : 0 ≤ u) (n : Nat) :
     1 + (n : ℝ) * u ≤ (1 + u) ^ n :=
   one_add_mul_le_pow (by linarith) n
 
-/-- Upper bound `((A - B) / A)^N ≤ (1/2)^K` whenever `m * B * 8 ≥ A - B` and `6 * m * K ≤ N`. -/
+/-- Upper bound `((A - B) / A)^N ≤ (1/2)^K` whenever `m * B * 112 ≥ A - B` and `78 * m * K ≤ N`. -/
 private theorem pow_one_sub_le_half_pow {A B : ℝ} (hB : 0 < B) (hAB : B < A)
-    {m K N : Nat} (hm : A - B ≤ 8 * (m : ℝ) * B) (hN : 6 * m * K ≤ N) :
+    {m K N : Nat} (hm : A - B ≤ 112 * (m : ℝ) * B) (hN : 78 * m * K ≤ N) :
     ((A - B) / A) ^ N ≤ ((1 : ℝ) / 2) ^ K := by
   have hApos : 0 < A := lt_trans hB hAB
   have hABpos : 0 < A - B := sub_pos.mpr hAB
   have hrat_pos : 0 ≤ (A - B) / A := div_nonneg (le_of_lt hABpos) (le_of_lt hApos)
   have hrat_le1 : (A - B) / A ≤ 1 := (div_le_one hApos).mpr (by linarith)
-  -- Step 1: (A / (A - B))^m = (1 + B/(A - B))^m ≥ 1 + m * B / (A - B) ≥ 9/8
-  have hstep1 : (9 : ℝ) / 8 ≤ (A / (A - B)) ^ m := by
+  -- Step 1: (A / (A - B))^m = (1 + B/(A - B))^m ≥ 1 + m * B / (A - B) ≥ 113/112
+  have hstep1 : (113 : ℝ) / 112 ≤ (A / (A - B)) ^ m := by
     have heq : A / (A - B) = 1 + B / (A - B) := by field_simp; ring
     rw [heq]
     have hbern := real_bernoulli (B / (A - B)) (div_nonneg (le_of_lt hB) (le_of_lt hABpos)) m
-    have h18 : (1 : ℝ) / 8 ≤ (m : ℝ) * (B / (A - B)) := by
+    have h18 : (1 : ℝ) / 112 ≤ (m : ℝ) * (B / (A - B)) := by
       rw [← mul_div_assoc, div_le_div_iff₀ (by norm_num) hABpos]
       linarith
     linarith
-  -- Step 2: (A / (A - B))^(6 * m) ≥ (9/8)^6 ≥ 2
-  have hstep2 : (2 : ℝ) ≤ (A / (A - B)) ^ (6 * m) := by
-    rw [mul_comm 6 m, pow_mul]
-    have h98 : (2 : ℝ) ≤ ((9 : ℝ) / 8) ^ 6 := by norm_num
-    exact le_trans h98 (pow_le_pow_left₀ (by norm_num) hstep1 6)
-  -- Step 3: ((A - B) / A)^(6 * m) ≤ 1/2
-  have hstep3 : ((A - B) / A) ^ (6 * m) ≤ (1 : ℝ) / 2 := by
-    have hinv : ((A - B) / A) ^ (6 * m) = ((A / (A - B)) ^ (6 * m))⁻¹ := by
+  -- Step 2: (A / (A - B))^(78 * m) ≥ (113/112)^78 ≥ 2
+  have hstep2 : (2 : ℝ) ≤ (A / (A - B)) ^ (78 * m) := by
+    rw [mul_comm 78 m, pow_mul]
+    have h98 : (2 : ℝ) ≤ ((113 : ℝ) / 112) ^ 78 := by norm_num
+    exact le_trans h98 (pow_le_pow_left₀ (by norm_num) hstep1 78)
+  -- Step 3: ((A - B) / A)^(78 * m) ≤ 1/2
+  have hstep3 : ((A - B) / A) ^ (78 * m) ≤ (1 : ℝ) / 2 := by
+    have hinv : ((A - B) / A) ^ (78 * m) = ((A / (A - B)) ^ (78 * m))⁻¹ := by
       rw [← inv_pow, inv_div]
     rw [hinv, one_div]
     exact inv_anti₀ (by norm_num) hstep2
-  -- Step 4: raise to K and use monotonicity in exponent N ≥ 6 * m * K
+  -- Step 4: raise to K and use monotonicity in exponent N ≥ 78 * m * K
   calc ((A - B) / A) ^ N
-      ≤ ((A - B) / A) ^ (6 * m * K) := pow_le_pow_of_le_one hrat_pos hrat_le1 hN
-    _ = (((A - B) / A) ^ (6 * m)) ^ K := by rw [pow_mul]
+      ≤ ((A - B) / A) ^ (78 * m * K) := pow_le_pow_of_le_one hrat_pos hrat_le1 hN
+    _ = (((A - B) / A) ^ (78 * m)) ^ K := by rw [pow_mul]
     _ ≤ ((1 : ℝ) / 2) ^ K := pow_le_pow_left₀ (pow_nonneg hrat_pos _) hstep3 K
 
 private theorem fts_fail_bound :
@@ -672,18 +672,17 @@ private theorem fts_fail_bound :
       rw [Nat.cast_sub (by unfold WCT_M; norm_num)]
       norm_num
     rw [hcast]
-    have hpow : (((2 : ℝ) ^ 99 - (WCT_M : ℝ) ^ 5) / (2 : ℝ) ^ 99) ^ M_FTS ≤ ((1 : ℝ) / 2) ^ 400 :=
+    have hpow : (((2 : ℝ) ^ 99 - (WCT_M : ℝ) ^ 5) / (2 : ℝ) ^ 99) ^ M_FTS ≤ ((1 : ℝ) / 2) ^ 385 :=
       pow_one_sub_le_half_pow (A := (2 : ℝ) ^ 99) (B := (WCT_M : ℝ) ^ 5)
-        (m := 21272) (K := 400) (N := M_FTS)
+        (m := 1520) (K := 385) (N := M_FTS)
         (by unfold WCT_M; norm_num) (by unfold WCT_M; norm_num)
         (by unfold WCT_M; norm_num) (by unfold M_FTS; norm_num)
-    have h2 : ((2 : ℝ) ^ 256) * ((1 : ℝ) / 2) ^ 400 = (1 : ℝ) / 2 ^ 144 := by
-      rw [one_div, inv_pow, show (400 : Nat) = 256 + 144 by norm_num, pow_add]
+    have h2 : ((2 : ℝ) ^ 256) * ((1 : ℝ) / 2) ^ 385 = (1 : ℝ) / 2 ^ 129 := by
+      rw [one_div, inv_pow, show (385 : Nat) = 256 + 129 by norm_num, pow_add]
       field_simp
-    have h3 : (1 : ℝ) / 2 ^ 144 ≤ (1 : ℝ) / 2 ^ 129 := by
-      apply one_div_le_one_div_of_le (by positivity)
-      exact pow_le_pow_right₀ (by norm_num) (by norm_num)
-    exact le_trans (mul_le_mul_of_nonneg_left hpow (by positivity)) (by rw [h2]; exact h3)
+    calc
+      _ ≤ _ := mul_le_mul_of_nonneg_left hpow (by positivity)
+      _ = _ := h2
   have hof := ENNReal.ofReal_le_ofReal hr
   rw [failMass_decodeHMsg]
   have hlhs : ENNReal.ofReal (((2 : ℝ) ^ 256) * ((((2 ^ 99 - WCT_M ^ 5 : Nat) : ℝ) / 2 ^ 99) ^ M_FTS)) =
@@ -704,18 +703,17 @@ private theorem ht_fail_bound :
       rw [Nat.cast_sub (by unfold N_HT; norm_num)]
       norm_num
     rw [hcast]
-    have hpow : (((2 : ℝ) ^ 128 - (N_HT : ℝ)) / (2 : ℝ) ^ 128) ^ M_WOTS ≤ ((1 : ℝ) / 2) ^ 200 :=
+    have hpow : (((2 : ℝ) ^ 128 - (N_HT : ℝ)) / (2 : ℝ) ^ 128) ^ M_WOTS ≤ ((1 : ℝ) / 2) ^ 172 :=
       pow_one_sub_le_half_pow (A := (2 : ℝ) ^ 128) (B := (N_HT : ℝ))
-        (m := 8194) (K := 200) (N := M_WOTS)
+        (m := 586) (K := 172) (N := M_WOTS)
         (by unfold N_HT; norm_num) (by unfold N_HT; norm_num)
         (by unfold N_HT; norm_num) (by unfold M_WOTS; norm_num)
-    have h2 : ((2 : ℝ) ^ 43) * ((1 : ℝ) / 2) ^ 200 = (1 : ℝ) / 2 ^ 157 := by
-      rw [one_div, inv_pow, show (200 : Nat) = 43 + 157 by norm_num, pow_add]
+    have h2 : ((2 : ℝ) ^ 43) * ((1 : ℝ) / 2) ^ 172 = (1 : ℝ) / 2 ^ 129 := by
+      rw [one_div, inv_pow, show (172 : Nat) = 43 + 129 by norm_num, pow_add]
       field_simp
-    have h3 : (1 : ℝ) / 2 ^ 157 ≤ (1 : ℝ) / 2 ^ 129 := by
-      apply one_div_le_one_div_of_le (by positivity)
-      exact pow_le_pow_right₀ (by norm_num) (by norm_num)
-    exact le_trans (mul_le_mul_of_nonneg_left hpow (by positivity)) (by rw [h2]; exact h3)
+    calc
+      _ ≤ _ := mul_le_mul_of_nonneg_left hpow (by positivity)
+      _ = _ := h2
   have hof := ENNReal.ofReal_le_ofReal hr
   rw [failMass_decodeWots]
   have hlhs : ENNReal.ofReal (((2 : ℝ) ^ 43) * ((((2 ^ 128 - N_HT : Nat) : ℝ) / 2 ^ 128) ^ M_WOTS)) =

@@ -46,10 +46,9 @@ theorem Inv.copy {H : Hash} {i : Fin LAYERS} {s t u : MachineState} {ch : Choice
   recorded seen := (p.recorded seen).move (sigEqOf (fun a _ => mm a))
 
 theorem Inv.loaded {H : Hash} {i : Fin LAYERS} {s t : MachineState} {ch : Choice} {y : ℕ} (inv : Inv H i s ch y t)
-    (p : Pre i ch s) (hy : y ≤ size i) : Image.Loaded t := by
-  intro j hj; rw [inv.frame _ (outside_leaf i ch y hy _ (Or.inr (Or.inr (Or.inr (by
-    rw [toNat_ofNat_lt (show Rv.DATA.base+8*j < 2^64 by simp [Rv.DATA]; omega)]; change 24576 ≤ 16776288+8*j; omega)))))]
-  exact p.loaded j hj
+    (p : Pre i ch s) (hy : y ≤ size i) : OTSKEY.EntryAt i (s.getReg .x21) t :=
+  OTSKEY.EntryAt.frame (fun a => ¬ LeafWr i ch y a) (fun a h => inv.frame a h)
+    (fun a ha => outside_leaf i ch y hy a (Or.inr (Or.inr (Or.inr (by omega))))) p.ent
 
 theorem Inv.unchangedNat {H : Hash} {i : Fin LAYERS} {s t : MachineState} {ch : Choice} {y : ℕ} (inv : Inv H i s ch y t)
     (hy : y ≤ size i) (a : ℕ) (ha : a < 128 ∨ (232 ≤ a ∧ a < 832) ∨ (1232 ≤ a ∧ a < 2048)) :
@@ -78,10 +77,10 @@ theorem Inv.sigBefore {H : Hash} {i : Fin LAYERS} {s t : MachineState} {ch : Cho
 theorem testLeaf {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice)
     (p : Pre i ch s) {y : ℕ} (hy : y ≤ size i) (t : MachineState) (pc : t.pc = B.entry+0x14) (inv : Inv H i s ch y t) :
     ∃ v, Steps image t 4 4 v ∧ v.pc = (if y = size i then B.entry+0x58 else B.entry+0x24) ∧ Inv H i s ch y v := by
-  have x21 := (inv.regs .x21 (by decide)).trans p.s5
+  have x21 := inv.regs .x21 (by decide)
   have em := entry_height i t x21 (inv.loaded p hy)
   have h := (bounds i).1; have n := (bounds i).2.1
-  obtain ⟨v, st, pv, vx, rg, mm⟩ := B.head t pc (by rw [x21]; exact OTSKEY.entry_valid i 8 (by decide) (by decide))
+  obtain ⟨v, st, pv, vx, rg, mm⟩ := B.head t pc (by rw [x21]; exact OTSKEY.entry_valid p.ent 8 (by decide) (by decide))
   have vn : (v.getReg .x7).toNat = size i := by
     rw [vx, em, toNat_ofNat_lt (by omega), Nat.mod_eq_of_lt (by omega), shl_toNat]
     · simp [size]

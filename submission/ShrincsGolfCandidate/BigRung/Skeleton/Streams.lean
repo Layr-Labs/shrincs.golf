@@ -90,8 +90,8 @@ theorem certificate : Certificate submission CYCLE_CLAIM := by
     tries_moment budget_numeric E F
 
 /-- `A` of the draft images of `big/rv/build/manifest.json` (2026-12-04): 788 + 2,416 + 1,872 code bytes
-and three copies of the 928-byte table. A placeholder: it changes with every edit of the images. -/
-def ALGORITHM_BYTES_DRAFT : ℕ := 7860
+plus the 928-byte table in sign and verify and its 72-byte entry-3 prefix in keygen. A placeholder: it changes with every edit of the images. -/
+def ALGORITHM_BYTES_DRAFT : ℕ := 7004
 
 namespace Challenge
 

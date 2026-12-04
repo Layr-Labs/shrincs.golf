@@ -8,9 +8,14 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.ShrincsRv
 open ShrincsGolfCandidate.BigRung.Rv (DATA SIG)
 
-theorem data_zero (p : Program) (a : Word) (ha : a.toNat < DATA.base) : (dataState p).getMem a = 0 := by
-  have hb : dataBase (Image.submission.image p) = DATA.base := Image.dataBase_image p
-  have hd : (Image.submission.image p).data = Image.dataBytes := by cases p <;> rfl
+theorem data_zero (p : Program) (a : Word) (ha : a.toNat < DATA.base) (hp : p ≠ .keygen := by decide) :
+    (dataState p).getMem a = 0 := by
+  have hb : dataBase (Image.submission.image p) = DATA.base := Image.dataBase_image p hp
+  have hd : (Image.submission.image p).data = Image.dataBytes := by
+    cases p
+    · exact absurd rfl hp
+    · rfl
+    · rfl
   dsimp only [dataState]
   rw [hb, hd, Image.wbw_frame _ _ _ (by rw [Image.dataBytes_length]; decide) _ (Or.inl ha)]; rfl
 
@@ -20,7 +25,7 @@ theorem verify_zero (msg : Message) (pk : PublicKey) (sig : SignatureBytes) (a :
     (verifyInitial msg pk sig).getMem a = 0 := by
   change (writeInput (writeInput (writeInput (dataState .verify) 0 msg) 64 pk) 2048 sig).getMem a = 0
   rw [writeInput_frame _ 2048 sig a (by decide) hs, writeInput_frame _ 64 pk a (by decide) hp,
-    writeInput_frame _ 0 msg a (by decide) (Or.inr hm), data_zero _ _ hd]
+    writeInput_frame _ 0 msg a (by decide) (Or.inr hm), data_zero .verify _ hd]
 
 theorem verify_padding_program (msg : Message) (pk : PublicKey) (sig : SignatureBytes)
     (bad : Rv.tailDw (verifyInitial msg pk sig) 3 >>> 62 ≠ 0) :

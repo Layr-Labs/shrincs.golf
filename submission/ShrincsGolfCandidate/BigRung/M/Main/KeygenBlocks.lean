@@ -2,7 +2,7 @@
 M.Main.KeygenBlocks (KEYGEN-M). Path blocks of keygen's `_start` (13 instructions) on the keygen image. With the
 generated instances, the only place where keygen code addresses appear.
 
-    _start: addi s5,sp,288; li a1,0; li a2,-1; li a3,0; jal gp,STREE
+    _start: addi s5,sp,0; li a1,0; li a2,-1; li a3,0; jal gp,STREE
             lui t1,LV; ld/sd LV[0] -> PK (two doublewords); li a0,0; li t0,1; ecall (HALT)
 -/
 import ShrincsGolfCandidate.BigRung.Image.Keygen
@@ -22,7 +22,7 @@ structure Blocks (image : Image) where
   entry : Word
   streeEntry : Word
   call : ∀ s : MachineState, s.pc = entry → ∃ t, Steps image s 5 5 t ∧ t.pc = streeEntry ∧
-    t.getReg .x21 = s.getReg .x2 + 288 ∧ t.getReg .x11 = 0 ∧ t.getReg .x12 = 0xffffffffffffffff ∧
+    t.getReg .x21 = s.getReg .x2 ∧ t.getReg .x11 = 0 ∧ t.getReg .x12 = 0xffffffffffffffff ∧
     t.getReg .x13 = 0 ∧ t.getReg .x3 = entry + 0x14 ∧ ∀ a, t.getMem a = s.getMem a
   out : ∀ s : MachineState, s.pc = entry + 0x14 → ∃ t, Steps image s 7 7 t ∧
     fetch image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 0 ∧

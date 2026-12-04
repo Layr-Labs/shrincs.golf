@@ -1,14 +1,16 @@
-import ShrincsGolfCandidate.V3.Parent2942
-import ShrincsGolfCandidate.V3.CompactCertificate
+import ShrincsGolfCandidate.Sparse2928.Proof.SparseRelease
+import ShrincsGolfCandidate.Sparse2928.Proof.SparseJointCertified
+
 namespace ShrincsGolf.Challenge
-open ShrincsGolfCandidate.V3
-def submission : Submission := CompactImages.submission
-theorem signature_bytes : submission.sizes.signature = 2940 := rfl
-theorem layout_offsets : submission.layout = {message:=48,secretKey:=0,publicKey:=32,signature:=128} := rfl
+open ShrincsGolfCandidate.Sparse2928
+
+def submission : Submission := Images.submission
+theorem signature_bytes : submission.sizes.signature = 2928 := rfl
+theorem layout_offsets : submission.layout = {message:=48,secretKey:=0,publicKey:=32,signature:=80} := rfl
 set_option maxRecDepth 18000 in
 theorem algorithm_bytes : (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 9576 := by
-  change CompactImages.keygenImage.byteSize + Images.signImage.byteSize + Images.verifyImage.byteSize = 9576
-  rw [CompactImages.keygen_bytes,Images.sign_bytes,Images.verify_bytes]
-theorem certificate : Certificate submission 588000 := CompactCertificate.certificate Parent2942.certificate
+    (submission.image .verify).byteSize = 17044 := by
+  change Images.keygenImage.byteSize + Images.signImage.byteSize + Images.verifyImage.byteSize = 17044
+  exact Images.image_bytes
+theorem certificate : Certificate submission 419435 := Release.certificate ShrincsGolfCandidate.Sparse2928.Final.security
 end ShrincsGolf.Challenge

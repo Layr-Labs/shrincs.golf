@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.V3.Images
-import ShrincsGolfCandidate.V3.ShortWire
-import ShrincsGolfCandidate.V3.Selective2940Wire
+import ShrincsGolfCandidate.V3.Spec
 import ShrincsGolfCandidate.V3.SecTransfer
 import ShrincsGolfCandidate.V3.SecAdvance
 import ShrincsGolfCandidate.V3.SecCoverage
@@ -14,41 +13,32 @@ set_option linter.constructorNameAsVariable false
 
 def V3OutputRefines : Prop :=
   (∀ h sk, (evalWithAnswerFn h (Images.submission.run .keygen sk)).output = some (Spec.v3KeygenF h sk)) ∧
-  (∀ h sk msg, (evalWithAnswerFn h (Images.submission.run .sign (sk, msg))).output = (Spec.v3SignStructF h sk msg).map (fun p=>Selective2940.compact (Spec.encodeSig p))) ∧
+  (∀ h sk msg, (evalWithAnswerFn h (Images.submission.run .sign (sk, msg))).output = (Spec.v3SignStructF h sk msg).map Spec.encodeSig) ∧
   (∀ h msg pk sig, (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
-    if Spec.v3VerifyRecF h msg pk (Spec.decodeSig (Selective2940.widen sig)) then some () else none)
+    if Spec.v3VerifyStructF h msg pk (Spec.decodeSig sig) then some () else none)
 
 def V3CallsLowerBound : Prop :=
   (∀ h sk, Spec.KEYGEN_CALLS ≤ Spec.hashCalls h (Images.submission.run .keygen sk)) ∧
   (∀ h sk msg, Spec.signCallsF h sk msg ≤ Spec.hashCalls h (Images.submission.run .sign (sk, msg))) ∧
-  (∀ h msg pk sig, Spec.verifyRecCallsF h msg (Spec.decodeSig (Selective2940.widen sig)) ≤ Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)))
+  (∀ h msg pk sig, Spec.verifyCallsF h msg (Spec.decodeSig sig) ≤ Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)))
 
 /-- The fixed-oracle V3 functions, with the costs used by the reduction. -/
-def entries (h : Hash) : SecTransfer.Entries Images.expandedSubmission.sizes
+def entries (h : Hash) : SecTransfer.Entries Images.submission.sizes
   | .keygen, sk => (some (Spec.v3KeygenF h sk), Spec.KEYGEN_CALLS)
   | .sign, (sk, msg) => ((Spec.v3SignStructF h sk msg).map Spec.encodeSig,
       Spec.signCallsF h sk msg)
   | .verify, (msg, pk, sig) =>
-    (if Spec.v3VerifyRecF h msg pk (Spec.decodeSig sig) then some () else none,
-      Spec.verifyRecCallsF h msg (Spec.decodeSig sig))
-
-/-- Public wire format with the identical signing and verification hash counts. -/
-def publicEntries (h : Hash) : SecTransfer.Entries Images.submission.sizes
-  | .keygen, sk => (some (Spec.v3KeygenF h sk), Spec.KEYGEN_CALLS)
-  | .sign, (sk, msg) => ((Spec.v3SignStructF h sk msg).map (fun p=>Selective2940.compact (Spec.encodeSig p)),
-      Spec.signCallsF h sk msg)
-  | .verify, (msg, pk, sig) =>
-    (if Spec.v3VerifyRecF h msg pk (Spec.decodeSig (Selective2940.widen sig)) then some () else none,
-      Spec.verifyRecCallsF h msg (Spec.decodeSig (Selective2940.widen sig)))
+    (if Spec.v3VerifyStructF h msg pk (Spec.decodeSig sig) then some () else none,
+      Spec.verifyCallsF h msg (Spec.decodeSig sig))
 
 attribute [local irreducible] Submission.run Spec.v3KeygenF Spec.v3SignStructF
-  Spec.v3VerifyStructF Spec.signCallsF Spec.verifyCallsF Spec.encodeSig Spec.v3VerifyRecF Spec.verifyRecCallsF
+  Spec.v3VerifyStructF Spec.signCallsF Spec.verifyCallsF Spec.encodeSig
 
 private theorem calls_eq {α : Type} (h : Hash) (p : OracleComp HashSpec α) :
     SecTransfer.calls h p = Spec.hashCalls h p := rfl
 
 private theorem refines_entries (href : V3OutputRefines) (hcalls : V3CallsLowerBound)
-    (h : Hash) : SecTransfer.EntryRefines h Images.submission (publicEntries h) := by
+    (h : Hash) : SecTransfer.EntryRefines h Images.submission (entries h) := by
   intro p input
   rw [calls_eq]
   cases p with
@@ -67,8 +57,8 @@ theorem experiment_dom (href : V3OutputRefines) (hcalls : V3CallsLowerBound)
     (a : Adversary Images.submission.sizes) (extra : Finset Query) (Q : Nat) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | Images.submission.securityExperiment a] ≤
       Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-        SecTransfer.idealExperiment Images.submission publicEntries a extra] :=
-  SecTransfer.idealExperiment_dom Images.submission publicEntries (refines_entries href hcalls) a extra Q
+        SecTransfer.idealExperiment Images.submission entries a extra] :=
+  SecTransfer.idealExperiment_dom Images.submission entries (refines_entries href hcalls) a extra Q
 
 /-- A call budget below the key-generation charge leaves no winning runs. -/
 theorem security_below_keygen (href : V3OutputRefines) (hcalls : V3CallsLowerBound)

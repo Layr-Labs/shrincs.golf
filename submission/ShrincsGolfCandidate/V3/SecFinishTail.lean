@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.V3.Selective2940Compare
 import ShrincsGolfCandidate.V3.SecFinishMid
 
 namespace ShrincsGolfCandidate.V3.SecFinish
@@ -30,7 +29,7 @@ theorem openSign_fixed (g : BlindCore.Table Address) (r : Hash)
     ∃ next : SecBlindGame.State Address, SecBlindGame.Coherent decode g r next ∧
       ((simulateQ (BlindCore.fixedMonitor g r) (openSign row s)).run (s.seen, bad)) =
         pure (((SecAdvance.stop row).bind (fun c =>
-          (signatureReceipt g r (decodeHMsg (row.2 (Fin.ofNat _ c))) (saltNode row.1) c).map encodeSig),
+          (signatureReceipt g r (decodeHMsg (row.2 (Fin.ofNat _ c))) (loNode row.1) c).map encodeSig),
           receiptCost (SecAdvance.stop row) g r (fun c => decodeHMsg (row.2 (Fin.ofNat _ c))), next),
           next.seen, bad) := by
   cases stop : SecAdvance.stop row with
@@ -101,7 +100,7 @@ theorem mixed_sign_cost (E : Finset Query) (all : structuredQueries ⊆ E)
     (m : Message) :
     let h := digestHash sk (seededReference E all sk seeds rows ordinary)
       (SecTransfer.extend E ∅ digest)
-    let x := saltNode (h (reqPrfMsg (skPrfOf sk) m))
+    let x := loNode (h (reqPrfMsg (skPrfOf sk) m))
     signCallsF h sk m =
       receiptCost (findFtsCtrF h x m) (labels (lowHalf seeds) rows)
         (SecTransfer.extend E ∅ ordinary) (fun c => decodeHMsg (h (reqHMsg c x m))) := by
@@ -141,7 +140,7 @@ theorem mixed_sign_cost (E : Finset Query) (all : structuredQueries ⊆ E)
       grindCalls (BGS_GM + 1) (findFtsCtrF h x m) := findCtrSteps_zero _ _
   unfold signCallsF receiptCost
   dsimp only
-  rw [← show x = saltNode (h (reqPrfMsg (skPrfOf sk) m)) from rfl]
+  rw [← show x = loNode (h (reqPrfMsg (skPrfOf sk) m)) from rfl]
   rw [fts]
   cases found : findFtsCtrF h x m with
   | none => rfl
@@ -195,10 +194,10 @@ theorem mixed_openSign (E : Finset Query) (all : structuredQueries ⊆ E)
   have compare : h = signedHash base sk state := agrees.signedHash _ E words
   have prf : h (reqPrfMsg (skPrfOf sk) m) = row.1 := by
     rw [compare, signedHash_prf base sk state m row entry]
-  have stop : findFtsCtrF h (saltNode row.1) m = SecAdvance.stop row := by
+  have stop : findFtsCtrF h (loNode row.1) m = SecAdvance.stop row := by
     rw [compare, signedHash_stop base sk state coherent m row entry]
   have answer (c : Nat) (found : SecAdvance.stop row = some c) :
-      h (reqHMsg c (saltNode row.1) m) = row.2 (Fin.ofNat _ c) := by
+      h (reqHMsg c (loNode row.1) m) = row.2 (Fin.ofNat _ c) := by
     have bound := (findCtrAux_some _ _ _ _ found).2.1
     have small : c < 2 ^ 25 := bound
     let ctr : SecAdvance.Counter := ⟨c, small⟩
@@ -211,11 +210,11 @@ theorem mixed_openSign (E : Finset Query) (all : structuredQueries ⊆ E)
     exact signedHash_row base sk state coherent m row entry ctr active
   have signed :
       v3SignStructF h sk m = (SecAdvance.stop row).bind (fun c =>
-        signatureReceipt g r (decodeHMsg (row.2 (Fin.ofNat _ c))) (saltNode row.1) c) := by
+        signatureReceipt g r (decodeHMsg (row.2 (Fin.ofNat _ c))) (loNode row.1) c) := by
     have law := signature_at E all sk seeds rows (mixTables sk E ordinary digest) m
     rw [seededReference_mix, filled] at law
     let r' := SecTransfer.extend E ∅ (mixTables sk E ordinary digest)
-    let rand := saltNode (h (reqPrfMsg (skPrfOf sk) m))
+    let rand := loNode (h (reqPrfMsg (skPrfOf sk) m))
     change v3SignStructF h sk m = (findFtsCtrF h rand m).bind (fun c =>
       signatureReceipt g r' (decodeHMsg (h (reqHMsg c rand m))) rand c) at law
     dsimp only [rand] at law
@@ -251,7 +250,7 @@ theorem mixed_openSign (E : Finset Query) (all : structuredQueries ⊆ E)
       (fun c => decodeHMsg (row.2 (Fin.ofNat _ c))) := by
     have law := mixed_sign_cost E all sk seeds rows ordinary digest m
     rw [filled] at law
-    let rand := saltNode (h (reqPrfMsg (skPrfOf sk) m))
+    let rand := loNode (h (reqPrfMsg (skPrfOf sk) m))
     change signCallsF h sk m = receiptCost (findFtsCtrF h rand m) g r
       (fun c => decodeHMsg (h (reqHMsg c rand m))) at law
     dsimp only [rand] at law
@@ -694,6 +693,45 @@ theorem installedMemo_inside (sk : SecretKey) (E : Finset Query)
   simp only [install_cache, digest, Option.none_or, withPrfMemo,
     QueryCache.cacheQuery_of_ne _ _ prf, inside q hq]
 
+theorem compare_fresh_sign {α β : Type} (sk : SecretKey) (ordinary : Hash) (E : Finset Query)
+    (all : structuredQueries ⊆ E) (memo : QueryCache HashSpec) (state : SecAdvance.State)
+    (agrees : DigestMemo sk memo state) (m : Message) (unsigned : state.signed m = none)
+    (ideal : BitVec 256 → Option Nat → Hash → ProbComp α) (blind : Row → ProbComp β)
+    (win : α → Prop) (bad : β → Prop)
+    (advance : ∀ row, SecAdvance.advance state m row → Pr[bad | blind row] = 1)
+    (safe : ∀ row, ¬ SecAdvance.advance state m row →
+      Pr[win | ($ᵗ Words E) >>= fun words =>
+        ideal row.1 (SecAdvance.stop row) (digestHash sk ordinary
+          (SecTransfer.extend E (SecAdvance.install (withPrfMemo sk memo state m row.1) m row).cache words))] ≤
+      Pr[bad | blind row]) :
+    Pr[win | ($ᵗ Words E) >>= fun words =>
+      let h := digestHash sk ordinary (SecTransfer.extend E memo words)
+      let x := h (reqPrfMsg (skPrfOf sk) m)
+      ideal x (findFtsCtrF h (loNode x) m) h] ≤
+    Pr[bad | SecAdvance.draw >>= blind] := by
+  have inside : reqPrfMsg (skPrfOf sk) m ∈ E :=
+    all ((SecPlanting.mem_structuredQueries _).mpr (by change 0 < 6; decide))
+  have fresh : memo (reqPrfMsg (skPrfOf sk) m) = none := by
+    rw [agrees.prf m, unsigned, Option.map_none]
+  rw [← probEvent_evalSPMF, open_fresh_prf sk ordinary E memo m inside fresh
+    (fun x h => ideal x (findFtsCtrF h (loNode x) m) h), probEvent_evalSPMF]
+  simp only [SecAdvance.draw, bind_assoc, pure_bind, probEvent_bind_eq_expectedValue]
+  apply expectedValue_mono
+  intro x
+  by_cases hit : SecAdvance.advance state m (x, fun _ => 0)
+  · have one (ds : SecAdvance.Counter → BitVec 256) :
+        Pr[bad | blind (x, ds)] = 1 := advance _ hit
+    simp only [one, SecCoverage.mean_const]
+    rw [← probEvent_bind_eq_expectedValue]
+    exact probEvent_le_one
+  · rw [← probEvent_bind_eq_expectedValue, ← probEvent_evalSPMF]
+    change Pr[win | 𝒮[($ᵗ Words E) >>= fun words =>
+      let h := digestHash sk ordinary (SecTransfer.extend E (withPrfMemo sk memo state m x).cache words)
+      ideal x (findFtsCtrF h (loNode x) m) h]] ≤ _
+    rw [open_fresh_prefix sk ordinary E all memo state agrees m x hit (ideal x), probEvent_evalSPMF,
+      probEvent_bind_eq_expectedValue]
+    exact expectedValue_mono _ (fun ds => safe (x, ds) (fun found => hit found))
+
 def TapeQueryAllowed : SecAdvance.TapeSpec.Domain → Prop
   | .inl (.inr q) => tagOf q = 3
   | _ => True
@@ -832,11 +870,11 @@ theorem signFrom_cache (history : List HMsgDecoded) (s : SecCoverage.TapeState)
     | nil =>
       simp only [SecAdvance.signFrom, assigned, tape, support_map] at run
       obtain ⟨r, _, rfl⟩ := run
-      exact installed (SecAdvance.effective s.1 m r)
+      exact installed r
     | cons r rs =>
       simp only [SecAdvance.signFrom, assigned, tape, mem_support_pure_iff] at run
       subst out
-      exact installed (SecAdvance.effective s.1 m r)
+      exact installed r
 
 theorem observe_clear_cache {α : Type} (history : List HMsgDecoded)
     (p : OracleComp SecAdvance.TapeSpec α) (digest : DigestOnly p)
@@ -1151,7 +1189,7 @@ theorem observe_blindStep_trace (g : BlindCore.Table Address)
     obtain ⟨_, fees, _⟩ := observeLeft (.inr msg) id head (by rw [headMapped]; exact headRun)
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
-    let f : Option (Bytes 2942) × Nat × SecBlindGame.State Address →
+    let f : Option (Bytes 2944) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else
@@ -1316,11 +1354,13 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
     (p : OracleComp SecAdvance.TapeSpec α) (digest : DigestOnly p) (tape : List Row)
     (out : TapeObservation α) (run : out ∈ support (tapeObserve history p (SecAdvance.initial, tape)))
     (noCoverage : out.coverage.hit = false) (noAdvance : out.advanced = false)
-    (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2942) (s : Sig) (rep : encodeSig s = wire) (log : GameLog)
-    (read : reqHMsg s.ctrFts.toNat s.rand msg ∈ out.coverage.calls)
+    (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2944) (log : GameLog)
+    (read : let s := decodeSig wire
+      reqHMsg s.ctrFts.toNat s.rand msg ∈ out.coverage.calls)
     (fresh : ¬ log.Contains msg wire)
     (attempt : ∀ m r, out.coverage.state.1.signed m = some r → ∃ e ∈ log, e.1 = m)
     (checks : let h := signedHash base sk out.coverage.state.1
+      let s := decodeSig wire
       v3VerifyStructF h msg (v3KeygenF h sk) s = true ∧
         VerificationAuditAtWidth h sk msg s ∧
         BgsExposureAudit h (skSeedOf sk) history (decipher h msg s) s ∧
@@ -1330,8 +1370,9 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
   obtain ⟨_, cached⟩ := tapeObserve_clear_calls history p (SecAdvance.initial, tape) out run noAdvance
   obtain ⟨value, readback⟩ := cached _ read
   obtain ⟨accepted, audit, exposure, logged⟩ := checks
-  apply terminal_clear_atWidth base sk msg wire s rep log out.coverage.state.1 history coherent certified
+  apply terminal_clear_atWidth base sk msg wire log out.coverage.state.1 history coherent certified
     accepted audit exposure fresh logged attempt
+  let s := decodeSig wire
   let q := reqHMsg s.ctrFts.toNat s.rand msg
   change out.coverage.state.1.cache q = some ((signedHash base sk out.coverage.state.1) q)
   rw [signedHash_digest base sk out.coverage.state.1 q (tagOf_reqHMsg ..) value readback]
@@ -1436,7 +1477,7 @@ theorem observedWorld_ideal_bound (a : V3Adversary) (residual : Finset Query) (Q
     (charged : Pr[binding | observedWithKey a Q] ≤
       expectedValue (observedWithKey a Q) (fun z => ((observedTrace z).map Security.bindingRate).sum)) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-      SecTransfer.idealExperiment Images.submission Security.publicEntries a (addedQueries a residual)] ≤
+      SecTransfer.idealExperiment Images.submission Security.entries a (addedQueries a residual)] ≤
       (Q : ENNReal) / 2 ^ SECURITY_BITS := by
   classical
   refine planted_bound_of_monitor a residual Q enough small (observedWithKey a Q) observedTrace

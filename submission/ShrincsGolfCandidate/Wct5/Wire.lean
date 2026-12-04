@@ -7,7 +7,7 @@ All oracle queries are constructed from 64-bit little-endian words via `packWord
 Every tag (`0..4`) occupies byte 0 (`bits 0..7` of word 0), every payload field is 8-byte
 aligned, and every 129-bit node's high bit is packed into word 0 at bits `[42..61]`.
 `idx2` occupies `[28..34]` (`% 128`) and `step` occupies `[35..41]` (`% 128`) to accommodate
-`HT_W = 72` (`step ∈ 0..70`) without shifting `hiMask`.
+`HT_W = 76` (`step ∈ 0..74`) without shifting `hiMask`.
 -/
 
 namespace ShrincsGolfCandidate.Wct5.Wire

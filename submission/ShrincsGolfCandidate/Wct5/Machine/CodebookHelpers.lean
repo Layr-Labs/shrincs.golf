@@ -643,28 +643,28 @@ theorem wctUnrank_spec {image : Image} {base : Word}
       simpa [hlt4] using hi
 
 /-! ============================================================================
-    SECTION 2: Verified Spec for `decode_wots` (Radix-72, 34 insns)
+    SECTION 2: Verified Spec for `decode_wots` (Radix-76, 34 insns)
     ============================================================================ -/
 
 private theorem bv_ult_eq (a b : Word) : BitVec.ult a b = decide (a.toNat < b.toNat) := by
   simp [BitVec.ult]
 
-private theorem rv64_divu_72 (n : Nat) (hn : n < 2 ^ 64) :
-    rv64_divu (BitVec.ofNat 64 n) 72#64 = BitVec.ofNat 64 (n / 72) := by
+private theorem rv64_divu_76 (n : Nat) (hn : n < 2 ^ 64) :
+    rv64_divu (BitVec.ofNat 64 n) 76#64 = BitVec.ofNat 64 (n / 76) := by
   unfold rv64_divu
-  have hne : ((72#64 : Word) == 0#64) = false := rfl
+  have hne : ((76#64 : Word) == 0#64) = false := rfl
   rw [hne]; simp only [Bool.false_eq_true, ↓reduceIte]
   apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_udiv, bv_ofNat_toNat_of_lt hn, show (72#64 : Word).toNat = 72 by rfl,
+  rw [BitVec.toNat_udiv, bv_ofNat_toNat_of_lt hn, show (76#64 : Word).toNat = 76 by rfl,
       bv_ofNat_toNat_of_lt (by omega)]
 
-private theorem rv64_remu_72 (n : Nat) (hn : n < 2 ^ 64) :
-    rv64_remu (BitVec.ofNat 64 n) 72#64 = BitVec.ofNat 64 (n % 72) := by
+private theorem rv64_remu_76 (n : Nat) (hn : n < 2 ^ 64) :
+    rv64_remu (BitVec.ofNat 64 n) 76#64 = BitVec.ofNat 64 (n % 76) := by
   unfold rv64_remu
-  have hne : ((72#64 : Word) == 0#64) = false := rfl
+  have hne : ((76#64 : Word) == 0#64) = false := rfl
   rw [hne]; simp only [Bool.false_eq_true, ↓reduceIte]
   apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_umod, bv_ofNat_toNat_of_lt hn, show (72#64 : Word).toNat = 72 by rfl,
+  rw [BitVec.toNat_umod, bv_ofNat_toNat_of_lt hn, show (76#64 : Word).toNat = 76 by rfl,
       bv_ofNat_toNat_of_lt (by omega)]
 
 /-- Exact set of registers clobbered by `decode_wots`. -/
@@ -738,8 +738,8 @@ private theorem setByte_digits_wotsMem (s : MachineState) {n : Nat} (hn : n < 20
 private theorem wotsSum_extractWotsDigit (ans : BitVec 256) :
     wotsSum (extractWotsDigit ans) =
       ∑ j ∈ Finset.range 10,
-        (((ans.extractLsb' 0 64).toNat / 72 ^ j) % 72 +
-         ((ans.extractLsb' 64 64).toNat / 72 ^ j) % 72) := by
+        (((ans.extractLsb' 0 64).toNat / 76 ^ j) % 76 +
+         ((ans.extractLsb' 64 64).toNat / 76 ^ j) % 76) := by
   unfold wotsSum
   have h1 : (∑ i : Fin 20, (extractWotsDigit ans i).val) =
       ∑ i : Fin 20, if h : i.val < 20 then (extractWotsDigit ans ⟨i.val, h⟩).val else 0 :=
@@ -753,7 +753,7 @@ private theorem wotsSum_extractWotsDigit (ans : BitVec 256) :
         show ¬ (10 + j < 10) by omega]
 
 private theorem wotsSum_lt (v : WotsDigits) : wotsSum v < 2 ^ 64 := by
-  have hle : wotsSum v ≤ ∑ _i : Fin 20, 72 :=
+  have hle : wotsSum v ≤ ∑ _i : Fin 20, 76 :=
     Finset.sum_le_sum fun i _ => le_of_lt (v i).isLt
   simp only [Finset.sum_const, Finset.card_fin, smul_eq_mul] at hle
   omega
@@ -768,19 +768,19 @@ private theorem dw_iter_spec {image : Image} {base : Word}
     (w0 w1 : Word) (i acc : Nat) (hi : i < 10)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 17))
     (hx5 : s.getReg .x5 = ADDR_DIGITS)
-    (hx6 : s.getReg .x6 = BitVec.ofNat 64 (w0.toNat / 72 ^ i))
-    (hx7 : s.getReg .x7 = BitVec.ofNat 64 (w1.toNat / 72 ^ i))
-    (hx10 : s.getReg .x10 = 72#64)
+    (hx6 : s.getReg .x6 = BitVec.ofNat 64 (w0.toNat / 76 ^ i))
+    (hx7 : s.getReg .x7 = BitVec.ofNat 64 (w1.toNat / 76 ^ i))
+    (hx10 : s.getReg .x10 = 76#64)
     (hx28 : s.getReg .x28 = BitVec.ofNat 64 acc)
     (hx29 : s.getReg .x29 = BitVec.ofNat 64 i)
     (hx30 : s.getReg .x30 = 10#64) :
-    let d0 := (w0.toNat / 72 ^ i) % 72
-    let d1 := (w1.toNat / 72 ^ i) % 72
+    let d0 := (w0.toNat / 76 ^ i) % 76
+    let d1 := (w1.toNat / 76 ^ i) % 76
     ∃ t : MachineState,
       Steps image s 11 23 t ∧
       t.pc = (if i + 1 < 10 then base + BitVec.ofNat 64 (4 * 17) else base + BitVec.ofNat 64 (4 * 28)) ∧
-      t.getReg .x6 = BitVec.ofNat 64 (w0.toNat / 72 ^ (i + 1)) ∧
-      t.getReg .x7 = BitVec.ofNat 64 (w1.toNat / 72 ^ (i + 1)) ∧
+      t.getReg .x6 = BitVec.ofNat 64 (w0.toNat / 76 ^ (i + 1)) ∧
+      t.getReg .x7 = BitVec.ofNat 64 (w1.toNat / 76 ^ (i + 1)) ∧
       t.getReg .x28 = BitVec.ofNat 64 (acc + (d0 + d1)) ∧
       t.getReg .x29 = BitVec.ofNat 64 (i + 1) ∧
       (t.getByte (ADDR_DIGITS + BitVec.ofNat 64 i)).toNat = d0 ∧
@@ -789,20 +789,20 @@ private theorem dw_iter_spec {image : Image} {base : Word}
         a ≠ ADDR_DIGITS + BitVec.ofNat 64 (10 + i) → t.getByte a = s.getByte a) ∧
       RegsPreserved [.x6, .x7, .x11, .x28, .x29, .x31] s t ∧
       MemEqOutside decodeWotsMem s t := by
-  have hw0_lt : w0.toNat / 72 ^ i < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) w0.isLt
-  have hw1_lt : w1.toNat / 72 ^ i < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) w1.isLt
-  set d0 := (w0.toNat / 72 ^ i) % 72
-  set d1 := (w1.toNat / 72 ^ i) % 72
-  have hd0_bv : rv64_remu (BitVec.ofNat 64 (w0.toNat / 72 ^ i)) 72#64 = BitVec.ofNat 64 d0 :=
-    rv64_remu_72 _ hw0_lt
-  have hd1_bv : rv64_remu (BitVec.ofNat 64 (w1.toNat / 72 ^ i)) 72#64 = BitVec.ofNat 64 d1 :=
-    rv64_remu_72 _ hw1_lt
-  have hq0_bv : rv64_divu (BitVec.ofNat 64 (w0.toNat / 72 ^ i)) 72#64 =
-      BitVec.ofNat 64 (w0.toNat / 72 ^ (i + 1)) := by
-    rw [rv64_divu_72 _ hw0_lt, Nat.div_div_eq_div_mul, ← pow_succ]
-  have hq1_bv : rv64_divu (BitVec.ofNat 64 (w1.toNat / 72 ^ i)) 72#64 =
-      BitVec.ofNat 64 (w1.toNat / 72 ^ (i + 1)) := by
-    rw [rv64_divu_72 _ hw1_lt, Nat.div_div_eq_div_mul, ← pow_succ]
+  have hw0_lt : w0.toNat / 76 ^ i < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) w0.isLt
+  have hw1_lt : w1.toNat / 76 ^ i < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) w1.isLt
+  set d0 := (w0.toNat / 76 ^ i) % 76
+  set d1 := (w1.toNat / 76 ^ i) % 76
+  have hd0_bv : rv64_remu (BitVec.ofNat 64 (w0.toNat / 76 ^ i)) 76#64 = BitVec.ofNat 64 d0 :=
+    rv64_remu_76 _ hw0_lt
+  have hd1_bv : rv64_remu (BitVec.ofNat 64 (w1.toNat / 76 ^ i)) 76#64 = BitVec.ofNat 64 d1 :=
+    rv64_remu_76 _ hw1_lt
+  have hq0_bv : rv64_divu (BitVec.ofNat 64 (w0.toNat / 76 ^ i)) 76#64 =
+      BitVec.ofNat 64 (w0.toNat / 76 ^ (i + 1)) := by
+    rw [rv64_divu_76 _ hw0_lt, Nat.div_div_eq_div_mul, ← pow_succ]
+  have hq1_bv : rv64_divu (BitVec.ofNat 64 (w1.toNat / 76 ^ i)) 76#64 =
+      BitVec.ofNat 64 (w1.toNat / 76 ^ (i + 1)) := by
+    rw [rv64_divu_76 _ hw1_lt, Nat.div_div_eq_div_mul, ← pow_succ]
   -- 1. dwBlkLoopA (3 steps)
   have hstA : Steps image s 3 6 _ := symRun_reloc dwSymLoopA dwIndepLoopA hsubA s hpc trivial
   set s1 := dwSymLoopA.res.st.toState s
@@ -842,17 +842,17 @@ private theorem dw_iter_spec {image : Image} {base : Word}
   have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 24) := by
     simp only [s3, SymState.toState_pc, dwSymLoopB.res, E.eval]
     exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 21)) 0xc#64
-  have hs2_x6 : s2.getReg .x6 = BitVec.ofNat 64 (w0.toNat / 72 ^ i) := by
+  have hs2_x6 : s2.getReg .x6 = BitVec.ofNat 64 (w0.toNat / 76 ^ i) := by
     rw [hregs2 .x6 (by simp), hregs1 .x6 (by decide), hx6]
-  have hs2_x7 : s2.getReg .x7 = BitVec.ofNat 64 (w1.toNat / 72 ^ i) := by
+  have hs2_x7 : s2.getReg .x7 = BitVec.ofNat 64 (w1.toNat / 76 ^ i) := by
     rw [hregs2 .x7 (by simp), hregs1 .x7 (by decide), hx7]
-  have hs2_x10 : s2.getReg .x10 = 72#64 := by
+  have hs2_x10 : s2.getReg .x10 = 76#64 := by
     rw [hregs2 .x10 (by simp), hregs1 .x10 (by decide), hx10]
   have hs2_x28 : s2.getReg .x28 = BitVec.ofNat 64 (acc + d0) := by
     rw [hregs2 .x28 (by simp), hs1_x28]
   have hs2_x11 : s2.getReg .x11 = ADDR_DIGITS + BitVec.ofNat 64 i := by
     rw [hregs2 .x11 (by simp), hs1_x11]
-  have hs3_x6 : s3.getReg .x6 = BitVec.ofNat 64 (w0.toNat / 72 ^ (i + 1)) := by
+  have hs3_x6 : s3.getReg .x6 = BitVec.ofNat 64 (w0.toNat / 76 ^ (i + 1)) := by
     simp only [s3, SymState.toState_getReg, dwSymLoopB.res, RegFile.get, E.eval, BinOp.eval,
       hs2_x6, hs2_x10, hq0_bv]
   have hs3_x28 : s3.getReg .x28 = BitVec.ofNat 64 (acc + (d0 + d1)) := by
@@ -884,9 +884,9 @@ private theorem dw_iter_spec {image : Image} {base : Word}
     (dwSymLoopC.res.pc.eval s4 + (base + BitVec.ofNat 64 (4 * 25) - 0x1000#64))
   have hregs5 : RegsPreserved [.x7, .x29] s4 s5 := SymState.regsPreserved dwPresLoopC s4 _
   have hmem5 : ∀ a, s5.getMem a = s4.getMem a := SymState.memEq_of_nil dwMemNilLoopC s4 _
-  have hs4_x7 : s4.getReg .x7 = BitVec.ofNat 64 (w1.toNat / 72 ^ i) := by
+  have hs4_x7 : s4.getReg .x7 = BitVec.ofNat 64 (w1.toNat / 76 ^ i) := by
     rw [hregs4 .x7 (by simp), hregs3 .x7 (by decide), hs2_x7]
-  have hs4_x10 : s4.getReg .x10 = 72#64 := by
+  have hs4_x10 : s4.getReg .x10 = 76#64 := by
     rw [hregs4 .x10 (by simp), hregs3 .x10 (by decide), hs2_x10]
   have hs4_x29 : s4.getReg .x29 = BitVec.ofNat 64 i := by
     rw [hregs4 .x29 (by simp), hregs3 .x29 (by decide), hregs2 .x29 (by simp),
@@ -961,9 +961,9 @@ private theorem dw_loop {image : Image} {base : Word}
       1 ≤ rem → i + rem = 10 →
       s.pc = base + BitVec.ofNat 64 (4 * 17) →
       s.getReg .x5 = ADDR_DIGITS →
-      s.getReg .x6 = BitVec.ofNat 64 (w0.toNat / 72 ^ i) →
-      s.getReg .x7 = BitVec.ofNat 64 (w1.toNat / 72 ^ i) →
-      s.getReg .x10 = 72#64 →
+      s.getReg .x6 = BitVec.ofNat 64 (w0.toNat / 76 ^ i) →
+      s.getReg .x7 = BitVec.ofNat 64 (w1.toNat / 76 ^ i) →
+      s.getReg .x10 = 76#64 →
       s.getReg .x28 = BitVec.ofNat 64 acc →
       s.getReg .x29 = BitVec.ofNat 64 i →
       s.getReg .x30 = 10#64 →
@@ -971,10 +971,10 @@ private theorem dw_loop {image : Image} {base : Word}
         Steps image s (11 * rem) (23 * rem) t ∧
         t.pc = base + BitVec.ofNat 64 (4 * 28) ∧
         t.getReg .x28 = BitVec.ofNat 64 (acc + ∑ k ∈ Finset.range rem,
-          ((w0.toNat / 72 ^ (i + k)) % 72 + (w1.toNat / 72 ^ (i + k)) % 72)) ∧
+          ((w0.toNat / 76 ^ (i + k)) % 76 + (w1.toNat / 76 ^ (i + k)) % 76)) ∧
         (∀ k < rem,
-          (t.getByte (ADDR_DIGITS + BitVec.ofNat 64 (i + k))).toNat = (w0.toNat / 72 ^ (i + k)) % 72 ∧
-          (t.getByte (ADDR_DIGITS + BitVec.ofNat 64 (10 + (i + k)))).toNat = (w1.toNat / 72 ^ (i + k)) % 72) ∧
+          (t.getByte (ADDR_DIGITS + BitVec.ofNat 64 (i + k))).toNat = (w0.toNat / 76 ^ (i + k)) % 76 ∧
+          (t.getByte (ADDR_DIGITS + BitVec.ofNat 64 (10 + (i + k)))).toNat = (w1.toNat / 76 ^ (i + k)) % 76) ∧
         (∀ a : Word, (∀ k < rem, a ≠ ADDR_DIGITS + BitVec.ofNat 64 (i + k) ∧
           a ≠ ADDR_DIGITS + BitVec.ofNat 64 (10 + (i + k))) → t.getByte a = s.getByte a) ∧
         RegsPreserved [.x6, .x7, .x11, .x28, .x29, .x31] s t ∧
@@ -1001,8 +1001,8 @@ private theorem dw_loop {image : Image} {base : Word}
     | succ rem'' =>
       have hlt : i + 1 < 10 := by omega
       simp only [hlt, ↓reduceIte] at hpc1
-      set d0 := (w0.toNat / 72 ^ i) % 72
-      set d1 := (w1.toNat / 72 ^ i) % 72
+      set d0 := (w0.toNat / 76 ^ i) % 76
+      set d1 := (w1.toNat / 76 ^ i) % 76
       obtain ⟨t, hstRest, hpct, ht28, hdigsRest, hbytesRest, hregsRest, hmemRest⟩ :=
         ih (i + 1) (acc + (d0 + d1)) s1 (by omega) (by omega) hpc1
           (by rw [hregs1 .x5 (by decide), hx5]) hs1_6 hs1_7
@@ -1012,9 +1012,9 @@ private theorem dw_loop {image : Image} {base : Word}
         hregs1.trans hregsRest (fun _ h => h) (fun _ h => h), hmem1.trans hmemRest⟩
       · rw [ht28]; congr 1
         have hshift : (∑ k ∈ Finset.range (rem'' + 1),
-              ((w0.toNat / 72 ^ (i + (k + 1))) % 72 + (w1.toNat / 72 ^ (i + (k + 1))) % 72)) =
+              ((w0.toNat / 76 ^ (i + (k + 1))) % 76 + (w1.toNat / 76 ^ (i + (k + 1))) % 76)) =
             ∑ k ∈ Finset.range (rem'' + 1),
-              ((w0.toNat / 72 ^ (i + 1 + k)) % 72 + (w1.toNat / 72 ^ (i + 1 + k)) % 72) := by
+              ((w0.toNat / 76 ^ (i + 1 + k)) % 76 + (w1.toNat / 76 ^ (i + 1 + k)) % 76) := by
           apply Finset.sum_congr rfl; intro k _; rw [show i + (k + 1) = i + 1 + k by omega]
         rw [hshift]; omega
       · intro k hk
@@ -1099,17 +1099,17 @@ theorem decodeWots_spec {image : Image} {base : Word}
   set w1 := ans.extractLsb' 64 64
   have hm0' : s.getMem 0x1200#64 = w0 := hm0
   have hm1' : s.getMem 0x1208#64 = w1 := hm1
-  have hcap_val : (0x33f506e440000000#64 : Word).toNat = 72 ^ 10 := by decide
-  -- 1. dwBlkTop0 (10 steps): load w0, w1, compute cap = 72^10, bgeu w0, cap, dw_fail
+  have hcap_val : (0x5938006c18900000#64 : Word).toNat = 76 ^ 10 := by decide
+  -- 1. dwBlkTop0 (10 steps): load w0, w1, compute cap = 76^10, bgeu w0, cap, dw_fail
   have hoblTop0 : dwSymTop0.res.obligs s := by
     simp [Result.obligs, dwSymTop0.res, Oblig.all]
   have hstTop0 : Steps image s 10 10 _ := symRun_reloc dwSymTop0 dwIndepTop0 hsubTop0 s hpc hoblTop0
   set s1 := dwSymTop0.res.st.toState s (dwSymTop0.res.pc.eval s + (base - 0x1000#64))
   have hregs1 : RegsPreserved [.x5, .x6, .x7, .x28] s s1 := SymState.regsPreserved dwPresTop0 s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil dwMemNilTop0 s _
-  have hult0 : BitVec.ult w0 0x33f506e440000000#64 = decide (w0.toNat < 72 ^ 10) := by
+  have hult0 : BitVec.ult w0 0x5938006c18900000#64 = decide (w0.toNat < 76 ^ 10) := by
     rw [bv_ult_eq, hcap_val]
-  by_cases hw0 : w0.toNat < 72 ^ 10
+  by_cases hw0 : w0.toNat < 76 ^ 10
   · have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 10) := by
       simp only [s1, SymState.toState_pc, dwSymTop0.res, E.eval, CmpOp.eval,
         hm0', hult0, hw0, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
@@ -1118,7 +1118,7 @@ theorem decodeWots_spec {image : Image} {base : Word}
       simp [s1, dwSymTop0.res, RegFile.get, E.eval, hm0']
     have hs1_x7 : s1.getReg .x7 = w1 := by
       simp [s1, dwSymTop0.res, RegFile.get, E.eval, hm1']
-    have hs1_x28 : s1.getReg .x28 = 0x33f506e440000000#64 := by
+    have hs1_x28 : s1.getReg .x28 = 0x5938006c18900000#64 := by
       simp [s1, dwSymTop0.res, RegFile.get, E.eval]
     -- 2. dwBlkTop1 (1 step): bgeu w1, cap, dw_fail
     have hstTop1 : Steps image s1 1 1 _ := symRun_reloc dwSymTop1 dwIndepTop1 hsubTop1 s1 hpc1 trivial
@@ -1129,9 +1129,9 @@ theorem decodeWots_spec {image : Image} {base : Word}
       (SymState.memEq_of_nil dwMemNilTop1 s1 _ a).trans (hmem1 a)
     have hregs_1b : RegsPreserved [.x5, .x6, .x7, .x28] s s1b :=
       hregs1.trans hregs1b (fun _ h => h) (by simp)
-    have hult1 : BitVec.ult w1 0x33f506e440000000#64 = decide (w1.toNat < 72 ^ 10) := by
+    have hult1 : BitVec.ult w1 0x5938006c18900000#64 = decide (w1.toNat < 76 ^ 10) := by
       rw [bv_ult_eq, hcap_val]
-    by_cases hw1 : w1.toNat < 72 ^ 10
+    by_cases hw1 : w1.toNat < 76 ^ 10
     · have hpc1b : s1b.pc = base + BitVec.ofNat 64 (4 * 11) := by
         simp only [s1b, SymState.toState_pc, dwSymTop1.res, E.eval, CmpOp.eval,
           hs1_x7, hs1_x28, hult1, hw1, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
@@ -1243,7 +1243,7 @@ theorem decodeWots_spec {image : Image} {base : Word}
           by rw [hdec]; exact ht10,
           hregs_s4.trans hregsF (fun _ h => h) (by decide),
           hmem_s4.trans (fun a _ => hmemF a)⟩
-    · -- w1 >= 72^10 -> jump to dw_fail
+    · -- w1 >= 76^10 -> jump to dw_fail
       have hdec : decodeWots ans = none := by
         unfold decodeWots; dsimp only; rw [if_neg (fun h => hw1 h.2)]
       have hpc1b : s1b.pc = base + BitVec.ofNat 64 (4 * 32) := by
@@ -1258,7 +1258,7 @@ theorem decodeWots_spec {image : Image} {base : Word}
         by rw [hdec]; exact ht10,
         hregs_1b.trans hregsF (by decide) (by decide),
         fun a _ => (hmemF a).trans (hmem1b a)⟩
-  · -- w0 >= 72^10 -> jump to dw_fail
+  · -- w0 >= 76^10 -> jump to dw_fail
     have hdec : decodeWots ans = none := by
       unfold decodeWots; dsimp only; rw [if_neg (fun h => hw0 h.1)]
     have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 32) := by

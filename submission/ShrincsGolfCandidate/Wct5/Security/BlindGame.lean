@@ -415,9 +415,9 @@ def Disclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigit
   | .inr (.forestRoot pos) =>
       ∃ gd ∈ sd, gd.1.toNat = pos.val
   | .inl (.ht l tree leaf ci) =>
-      ∃ ctr0 cw0, sw ⟨l, tree, leaf⟩ = some (ctr0, cw0) ∧ (cw0 ci).val = 71
+      ∃ ctr0 cw0, sw ⟨l, tree, leaf⟩ = some (ctr0, cw0) ∧ (cw0 ci).val = 75
   | .inr (.htF l tree leaf ci step) =>
-      ∃ ctr0 cw0, sw ⟨l, tree, leaf⟩ = some (ctr0, cw0) ∧ 71 - (cw0 ci).val ≤ step.val + 1
+      ∃ ctr0 cw0, sw ⟨l, tree, leaf⟩ = some (ctr0, cw0) ∧ 75 - (cw0 ci).val ≤ step.val + 1
   | .inr (.htLeaf l tree leaf) =>
       ∃ leaf' : Fin (2 ^ htHeight l.val), (sw ⟨l, tree, leaf'⟩).isSome ∧
         (leaf'.val = leaf.val ∨ siblingIdx leaf'.val = leaf.val)
@@ -435,9 +435,9 @@ theorem disclosed_topRootSite (sd : List GoodDigest) (sw : WotsLeaf → Option (
   Or.inl rfl
 
 theorem disclosed_htDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
-    (w : WotsLeaf) (ci : Fin 20) (st : Nat) (hst : st ≤ 71)
+    (w : WotsLeaf) (ci : Fin 20) (st : Nat) (hst : st ≤ 75)
     (hd : Disclosed sd sw (htChainLabel w.l w.tree w.leaf ci st hst)) :
-    ∃ ctr0 cw0, sw w = some (ctr0, cw0) ∧ 71 - (cw0 ci).val ≤ st := by
+    ∃ ctr0 cw0, sw w = some (ctr0, cw0) ∧ 75 - (cw0 ci).val ≤ st := by
   cases st with
   | zero =>
     rcases hd with ⟨ctr0, cw0, hsw, h63⟩
@@ -524,7 +524,7 @@ theorem disclosed_upward (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat �
       rcases h0 with ⟨ctr0, cw0, hsw, hle⟩
       exact ⟨ctr0, cw0, hsw, by dsimp only at hle ⊢; omega⟩
   | htLeaf l tree leaf =>
-    have h0 := hp (htChainLabel l tree leaf ⟨0, by decide⟩ 71 le_rfl)
+    have h0 := hp (htChainLabel l tree leaf ⟨0, by decide⟩ 75 le_rfl)
       (by simp only [parents, List.mem_map]; exact ⟨⟨0, by decide⟩, List.mem_finRange _, rfl⟩)
     rcases h0 with ⟨ctr0, cw0, hsw, _⟩
     exact ⟨leaf, by simp [hsw], Or.inl rfl⟩
@@ -659,8 +659,8 @@ def sigDisclosedLabels (gd : GoodDigest) (cws : Fin 5 → WotsDigits) : List Lab
     let w := wotsLeafOfPos l pos
     let cw := cws l
     let chainLabels : List Label := (List.finRange 20).flatMap fun ci =>
-      (List.range 72).filterMap fun st =>
-        if hst : st ≤ 71 ∧ 71 - (cw ci).val ≤ st then
+      (List.range 76).filterMap fun st =>
+        if hst : st ≤ 75 ∧ 75 - (cw ci).val ≤ st then
           some (htChainLabel l w.tree w.leaf ci st hst.1)
         else none
     let leafLabels : List Label :=
@@ -692,8 +692,8 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
       | .inr (.wctH j p h idx) => p = pos ∧ ((gd.2 j).1.val / 2 ^ (h.val + 1) = idx.val ∨
           (h.val + 1 < 9 ∧ siblingIdx ((gd.2 j).1.val / 2 ^ (h.val + 1)) = idx.val))
       | .inr (.forestRoot p) => p = pos
-      | .inl (.ht l tr lf ci) => wotsLeafOfPos l pos = ⟨l, tr, lf⟩ ∧ (cws l ci).val = 71
-      | .inr (.htF l tr lf ci step) => wotsLeafOfPos l pos = ⟨l, tr, lf⟩ ∧ 71 - (cws l ci).val ≤ step.val + 1
+      | .inl (.ht l tr lf ci) => wotsLeafOfPos l pos = ⟨l, tr, lf⟩ ∧ (cws l ci).val = 75
+      | .inr (.htF l tr lf ci step) => wotsLeafOfPos l pos = ⟨l, tr, lf⟩ ∧ 75 - (cws l ci).val ≤ step.val + 1
       | .inr (.htLeaf l tr lf) => (wotsLeafOfPos l pos).tree = tr ∧
           ((wotsLeafOfPos l pos).leaf.val = lf.val ∨ siblingIdx (wotsLeafOfPos l pos).leaf.val = lf.val)
       | .inr (.htH l tr h idx) => (wotsLeafOfPos l pos).tree = tr ∧
@@ -763,8 +763,8 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
       let w := wotsLeafOfPos l pos
       let cw := cws l
       ((List.finRange 20).flatMap fun ci =>
-        (List.range 72).filterMap fun st =>
-          if hst : st ≤ 71 ∧ 71 - (cw ci).val ≤ st then
+        (List.range 76).filterMap fun st =>
+          if hst : st ≤ 75 ∧ 75 - (cw ci).val ≤ st then
             some (htChainLabel l w.tree w.leaf ci st hst.1)
           else none) ++
       [.inr (.htLeaf l w.tree w.leaf),
@@ -778,7 +778,7 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
         if hlt : h.val + 1 < htHeight l.val then
           [main, .inr (.htH l w.tree h ⟨siblingIdx idx, siblingIdx_lt_pow (by omega) hidx⟩)]
         else [main])) ↔
-      (∃ (l : Fin 5) (ci : Fin 20) (st : Nat) (hst : st ≤ 71), 71 - (cws l ci).val ≤ st ∧
+      (∃ (l : Fin 5) (ci : Fin 20) (st : Nat) (hst : st ≤ 75), 75 - (cws l ci).val ≤ st ∧
         let w := wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩
         x = htChainLabel l w.tree w.leaf ci st hst) ∨
       (∃ l : Fin 5, let w := wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩
@@ -1127,7 +1127,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
     rw [hMsgFrame_wireHMsg, Nat.mod_eq_of_lt (lt_trans p.ctrFts.isLt (by decide))]
   obtain ⟨sig', hLog', hSign', hrEq, gd'', hFts'⟩ :=
     hMsg _ p.ctrFts.toNat p.r msg gd hqMsg hfrMsg hdecMsgReal ((wctDigestCovered_circuit_iff_occ sd gd).mp hcov)
-  obtain ⟨ctrFts', gd', ctrs', cws', hf', hS', hsigEq'⟩ := eval_signIdeal_honest hag hSign'
+  obtain ⟨ctrFts', gd', ctrs', cws', hf', hS', _, hsigEq'⟩ := eval_signIdeal_honest hag hSign'
   have hftsSame : some (p.ctrFts.toNat, gd'') = some (ctrFts', gd') := by
     rw [← hrEq] at hf'; rw [← hFts', hf']
   injection hftsSame with hpFts
@@ -4316,6 +4316,10 @@ theorem fullOverlay_law {α : Type} {mFts mWots : Nat} (hmFts : mFts < 2 ^ 32)
 
 /-! #### 4c (cont.). Pure Secret Signing `signFromSecrets` and `fullOverlay` Evaluation -/
 
+/-- Exactly the joint counter test made by the honest signer. -/
+abbrev gridFits (c : Nat) (cs : Fin 5 → Nat) : Prop :=
+  R117CounterCodec.Fits (BitVec.ofNat 28 c) (fun l => BitVec.ofNat 24 (cs l))
+
 /-- Pure deterministic signing from `ω : FullSecrets mFts mWots` (zero dependency on `base`!). -/
 def signFromSecrets {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (msg : Message) :
     Option (Bytes S_BYTES) :=
@@ -4332,12 +4336,14 @@ def signFromSecrets {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (msg : Mess
       | some (c0, cw0), some (c1, cw1), some (c2, cw2), some (c3, cw3), some (c4, cw4) =>
           let ctrs : Fin 5 → Nat := ![c0, c1, c2, c3, c4]
           let cws : Fin 5 → WotsDigits := ![cw0, cw1, cw2, cw3, cw4]
-          some (encodeSig {
-            r := ω.rLo msg
-            nodes := canonicalSigNodes ω.v gd cws
-            ctrFts := BitVec.ofNat 28 ctrFts
-            ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
-          })
+          if gridFits ctrFts ctrs then
+            some (encodeSig {
+              r := ω.rLo msg
+              nodes := canonicalSigNodes ω.v gd cws
+              ctrFts := BitVec.ofNat 28 ctrFts
+              ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
+            })
+          else none
       | _, _, _, _, _ => none
 
 theorem eval_keygenIdeal_fullOverlay {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots) :
@@ -4519,11 +4525,12 @@ private theorem eval_signIdeal_isSome_of_honest {h : Hash} {sk : SecretKey} {v :
     (hFts : evalWithAnswerFn h
       (searchLoop (fun c => wireHMsg c ((h (wirePrfMsg (skPrfOf sk) msg)).extractLsb' 0 128) msg)
         decodeHMsg M_FTS 0) = some (ctrFts, gd))
+    (ctrs : Fin 5 → Nat) (fit : gridFits ctrFts ctrs)
     (hWots : ∀ l : Fin 5,
       let pos : Fin (2 ^ 42) := ⟨gd.1.toNat, gd.1.isLt⟩
       let w := wotsLeafOfPos l pos
-      (evalWithAnswerFn h (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c (v.nv (honestMsgSite w)))
-        decodeWots M_WOTS 0)).isSome) :
+      ∃ cw : WotsDigits, evalWithAnswerFn h (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c (v.nv (honestMsgSite w)))
+        decodeWots M_WOTS 0) = some (ctrs l, cw)) :
     (evalWithAnswerFn h (signIdeal (sk, msg))).isSome := by
   unfold signIdeal; dsimp only
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind, hFts]
@@ -4540,9 +4547,25 @@ private theorem eval_signIdeal_isSome_of_honest {h : Hash} {sk : SecretKey} {v :
     rw [hq, hag.site]
   rw [hfr, evalWithAnswerFn_bind]
   obtain ⟨⟨allNodes, ctrsHt⟩, hhtSome⟩ :=
-    Option.isSome_iff_exists.mp (eval_signHtLoop_isSome_of_honest hag pos (canonicalWctNodes v pos coords) hWots)
+    Option.isSome_iff_exists.mp (eval_signHtLoop_isSome_of_honest hag pos (canonicalWctNodes v pos coords) (fun l => by
+      obtain ⟨cw, he⟩ := hWots l
+      dsimp only; rw [he]; rfl))
+  obtain ⟨cs, cws, hSearch, _, hCounters⟩ := eval_signHtLoop_honest hag pos _ _ _ hhtSome
+  have hcs : cs = ctrs := by
+    funext l
+    obtain ⟨cw, h1⟩ := hWots l
+    have h2 := hSearch l
+    dsimp only at h1 h2
+    exact congrArg Prod.fst (Option.some.inj (h2.symm.trans h1))
+  rw [hcs] at hCounters
+  have get : (fun l : Fin D_LAYERS => ctrsHt.getD l.val 0) = fun l => BitVec.ofNat 24 (ctrs l) := by
+    funext l
+    rw [hCounters, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by
+      simp only [List.length_map, List.length_finRange]; exact l.isLt), Option.getD_some,
+      List.getElem_map, List.getElem_finRange]
+    rfl
   rw [hhtSome]; dsimp only
-  rw [evalWithAnswerFn_pure]; rfl
+  rw [evalWithAnswerFn_pure, get, if_pos fit]; rfl
 
 theorem eval_signIdeal_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_WOTS) (msg : Message) :
     evalWithAnswerFn (fullOverlay base ω) (signIdeal (ω.sk, msg)) = signFromSecrets ω msg := by
@@ -4583,7 +4606,7 @@ theorem eval_signIdeal_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_WOTS)
   generalize hh : fullOverlay base ω = h at hag hr hfts hwAll ⊢
   cases hsg : evalWithAnswerFn h (signIdeal (ω.sk, msg)) with
   | some sig =>
-    obtain ⟨ctrFts, gd, ctrs, cws, hF, hS, hEqSig⟩ := eval_signIdeal_honest hag hsg
+    obtain ⟨ctrFts, gd, ctrs, cws, hF, hS, hFit, hEqSig⟩ := eval_signIdeal_honest hag hsg
     rw [hr] at hF hEqSig
     have hF' : firstSome decodeHMsg M_FTS (ω.ftsRaw msg) = some (ctrFts, gd) := hfts.symm.trans hF
     let pos : Fin (2 ^ 42) := ⟨gd.1.toNat, gd.1.isLt⟩
@@ -4597,7 +4620,7 @@ theorem eval_signIdeal_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_WOTS)
       funext l; fin_cases l <;> rfl
     have hcwsEq : ![cws ⟨0, by decide⟩, cws ⟨1, by decide⟩, cws ⟨2, by decide⟩, cws ⟨3, by decide⟩, cws ⟨4, by decide⟩] = cws := by
       funext l; fin_cases l <;> rfl
-    rw [hctrsEq, hcwsEq, hEqSig]
+    rw [hctrsEq, hcwsEq, if_pos hFit, hEqSig]
   | none =>
     unfold signFromSecrets
     by_contra hne
@@ -4620,18 +4643,23 @@ theorem eval_signIdeal_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_WOTS)
           (searchLoop (fun c => wireHMsg c ((h (wirePrfMsg (skPrfOf ω.sk) msg)).extractLsb' 0 128) msg)
             decodeHMsg M_FTS 0) = some (ctrFts, (posBv, coords)) := by
         rw [hr, hfts, hf0]
+      let ctrs : Fin 5 → Nat := ![c0,c1,c2,c3,c4]
+      let cws : Fin 5 → WotsDigits := ![cw0,cw1,cw2,cw3,cw4]
+      have hFit : gridFits ctrFts ctrs := by
+        by_contra nofit
+        exact hne (if_neg nofit).symm
       have hall : ∀ l : Fin 5,
           let w := wotsLeafOfPos l pos
-          (evalWithAnswerFn h (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c
-            (ω.v.nv (honestMsgSite w))) decodeWots M_WOTS 0)).isSome := by
-        intro l; dsimp only; rw [hwAll pos l]
+          ∃ cw : WotsDigits, evalWithAnswerFn h (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c
+            (ω.v.nv (honestMsgSite w))) decodeWots M_WOTS 0) = some (ctrs l, cw) := by
+        intro l; refine ⟨cws l, ?_⟩; rw [hwAll pos l]
         fin_cases l
-        · change (firstSome decodeWots M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨0, by decide⟩ pos))).isSome = true; rw [hw0]; rfl
-        · change (firstSome decodeWots M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨1, by decide⟩ pos))).isSome = true; rw [hw1]; rfl
-        · change (firstSome decodeWots M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨2, by decide⟩ pos))).isSome = true; rw [hw2]; rfl
-        · change (firstSome decodeWots M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨3, by decide⟩ pos))).isSome = true; rw [hw3]; rfl
-        · change (firstSome decodeWots M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨4, by decide⟩ pos))).isSome = true; rw [hw4]; rfl
-      have hSome := eval_signIdeal_isSome_of_honest hag msg ctrFts (posBv, coords) hFtsSome hall
+        · exact hw0
+        · exact hw1
+        · exact hw2
+        · exact hw3
+        · exact hw4
+      have hSome := eval_signIdeal_isSome_of_honest hag msg ctrFts (posBv, coords) hFtsSome ctrs hFit hall
       rw [hsg] at hSome; cases hSome
 
 /-! ### 5. Detached Game, Pointwise Identical-Until-Bad, and Blind Lazy-to-Eager Coupling -/
@@ -4663,7 +4691,7 @@ private theorem finite_seed : Finite Seed := by
     · exact Fin.ext (Fin.mk.inj hlf)
 
 private theorem finite_site : Finite Site := by
-  let enc : Site → Fin 7 × Fin 5 × Fin (2 ^ 42) × Fin 512 × Fin 20 × Fin 71 := fun s =>
+  let enc : Site → Fin 7 × Fin 5 × Fin (2 ^ 42) × Fin 512 × Fin 20 × Fin 75 := fun s =>
     match s with
     | .wctF j pos child ci st => (0, j, pos, child, ⟨ci.val, by omega⟩, ⟨st.val, by omega⟩)
     | .wctLeaf j pos child => (1, j, pos, child, 0, 0)
@@ -5293,17 +5321,19 @@ def signStepDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState)
       | some (c0, cw0), some (c1, cw1), some (c2, cw2), some (c3, cw3), some (c4, cw4) =>
           let ctrs : Fin 5 → Nat := ![c0, c1, c2, c3, c4]
           let cws : Fin 5 → WotsDigits := ![cw0, cw1, cw2, cw3, cw4]
-          let sig := encodeSig {
-            r := ω.rLo msg
-            nodes := canonicalSigNodes ω.v gd cws
-            ctrFts := BitVec.ofNat 28 ctrFts
-            ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
-          }
-          (some sig, { st with
-            sd := gd :: st.sd
-            sw := updateSw5 st.sw pos ctrs cws
-            signedMsgs := msg :: st.signedMsgs
-            log := st.log ++ [⟨msg, some sig⟩] })
+          if gridFits ctrFts ctrs then
+            let sig := encodeSig {
+              r := ω.rLo msg
+              nodes := canonicalSigNodes ω.v gd cws
+              ctrFts := BitVec.ofNat 28 ctrFts
+              ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
+            }
+            (some sig, { st with
+              sd := gd :: st.sd
+              sw := updateSw5 st.sw pos ctrs cws
+              signedMsgs := msg :: st.signedMsgs
+              log := st.log ++ [⟨msg, some sig⟩] })
+          else (none, { st with log := st.log ++ [⟨msg, none⟩] })
       | _, _, _, _, _ => (none, { st with log := st.log ++ [⟨msg, none⟩] })
 
 private theorem signStepDet_fst {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState) (msg : Message) :
@@ -5324,7 +5354,8 @@ private theorem signStepDet_fst {mFts mWots : Nat} (ω : FullSecrets mFts mWots)
     rcases o2 with _ | ⟨c2, cw2⟩; · rfl
     rcases o3 with _ | ⟨c3, cw3⟩; · rfl
     rcases o4 with _ | ⟨c4, cw4⟩; · rfl
-    rfl
+    dsimp only
+    split <;> rfl
 
 /-- Single hash query step in `detachedGame`. -/
 noncomputable def detachedQuery {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState) (q : Query) :
@@ -5917,6 +5948,12 @@ private theorem detInv_signStepDet {mFts mWots : Nat} (ω : FullSecrets mFts mWo
     dsimp only at hfst ⊢
     let ctrs : Fin 5 → Nat := ![c0, c1, c2, c3, c4]
     let cws : Fin 5 → WotsDigits := ![cw0, cw1, cw2, cw3, cw4]
+    by_cases hgrid : gridFits ctrFts ctrs
+    case neg =>
+      rw [if_neg hgrid] at hfst ⊢
+      exact ⟨⟨hdi.hcons, hdi.hswRaw, fun m hm => let ⟨s', hl, hs⟩ := hdi.hmsgs m hm; ⟨s', hlogMono _ m s' hl, hs⟩⟩,
+        hbi, by rw [← hfst]⟩
+    rw [if_pos hgrid] at hfst ⊢
     have hFirst5 : ∀ l : Fin 5, firstSome decodeWots mWots (ω.wotsRaw (wotsLeafOfPos l pos)) = some (ctrs l, cws l) := by
       intro l; fin_cases l
       · exact hw0
@@ -5974,7 +6011,8 @@ private theorem signStepDet_badNow {mFts mWots : Nat} (ω : FullSecrets mFts mWo
     rcases o2 with _ | ⟨c2, cw2⟩; · rfl
     rcases o3 with _ | ⟨c3, cw3⟩; · rfl
     rcases o4 with _ | ⟨c4, cw4⟩; · rfl
-    rfl
+    dsimp only
+    split <;> rfl
 
 /-- Deterministic evaluation of `detachedRunHash` under fixed `base`. -/
 private noncomputable def evalDetHash {α : Type} {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (base : Hash) :
@@ -6764,10 +6802,10 @@ private theorem canonicalSigNodes_congr {v1 v2 : CircuitVals} {gd : GoodDigest}
     · unfold htSavedChains
       apply List.map_congr_left; intro ci _
       apply hag
-      have hcl : ∀ (s : Nat) (hs : s ≤ 71), 71 - (cws l ci).val ≤ s →
+      have hcl : ∀ (s : Nat) (hs : s ≤ 75), 75 - (cws l ci).val ≤ s →
           htChainLabel l (wotsLeafOfPos l pos).tree (wotsLeafOfPos l pos).leaf ci s hs ∈ sigDisclosedLabels gd cws := by
         intro s hs hle
-        have hlt : (cws l ci).val < 72 := (cws l ci).isLt
+        have hlt : (cws l ci).val < 76 := (cws l ci).isLt
         cases s with
         | zero => rw [mem_sigDisclosedLabels_iff]; exact ⟨rfl, by omega⟩
         | succ k => rw [mem_sigDisclosedLabels_iff]; exact ⟨rfl, by dsimp only; omega⟩
@@ -7117,19 +7155,21 @@ noncomputable def blindSignFromRaw {mFts mWots : Nat} (st : BlindState mFts mWot
       | some (c0, cw0), some (c1, cw1), some (c2, cw2), some (c3, cw3), some (c4, cw4) => do
           let ctrs : Fin 5 → Nat := ![c0, c1, c2, c3, c4]
           let cws : Fin 5 → WotsDigits := ![cw0, cw1, cw2, cw3, cw4]
-          let (r, st5) ← revealRLo st4 msg
-          let st6 ← revealLabels st5 (sigDisclosedLabels gd cws)
-          let sig := encodeSig
-            { r := r
-              nodes := canonicalSigNodes (partialCircuitVals st6) gd cws
-              ctrFts := BitVec.ofNat 28 ctrFts
-              ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }
-          pure (some sig,
-            { st6 with
-              sd := gd :: st6.sd
-              sw := updateSw5 st6.sw pos ctrs cws
-              signedMsgs := msg :: st6.signedMsgs
-              log := st6.log ++ [⟨msg, some sig⟩] })
+          if gridFits ctrFts ctrs then do
+            let (r, st5) ← revealRLo st4 msg
+            let st6 ← revealLabels st5 (sigDisclosedLabels gd cws)
+            let sig := encodeSig
+              { r := r
+                nodes := canonicalSigNodes (partialCircuitVals st6) gd cws
+                ctrFts := BitVec.ofNat 28 ctrFts
+                ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }
+            pure (some sig,
+              { st6 with
+                sd := gd :: st6.sd
+                sw := updateSw5 st6.sw pos ctrs cws
+                signedMsgs := msg :: st6.signedMsgs
+                log := st6.log ++ [⟨msg, some sig⟩] })
+          else pure (none, { st4 with log := st4.log ++ [⟨msg, none⟩] })
       | _, _, _, _, _ =>
           pure (none, { st4 with log := st4.log ++ [⟨msg, none⟩] })
 
@@ -7687,6 +7727,9 @@ private theorem map_blindSignFromRaw_tapeRest {mFts mWots : Nat} (st : BlindStat
     rcases o3 with _ | ⟨c3, cw3⟩; · simp only [pure_bind]
     rcases o4 with _ | ⟨c4, cw4⟩; · simp only [pure_bind]
     dsimp only
+    by_cases fit : gridFits ctrFts ![c0,c1,c2,c3,c4]
+    case neg => simp only [if_neg fit, pure_bind]
+    rw [if_pos fit, if_pos fit]
     rw [map_revealRLo_tapeRest]; simp only [map_eq_pure_bind, bind_assoc, pure_bind]
     apply congrArg (Bind.bind _); funext r5
     rw [map_revealLabels_tapeRest]; simp only [map_eq_pure_bind, bind_assoc, pure_bind]
@@ -8999,7 +9042,9 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
       hrm4 _ _ hr3
     have hfail : ∀ (hnone : (match firstSome decodeWots mWots r0, firstSome decodeWots mWots r1,
           firstSome decodeWots mWots r2, firstSome decodeWots mWots r3, firstSome decodeWots mWots r4 with
-        | some _, some _, some _, some _, some _ => false | _, _, _, _, _ => true) = true),
+        | some (c0,_), some (c1,_), some (c2,_), some (c3,_), some (c4,_) =>
+            decide (¬ gridFits ctrFts ![c0,c1,c2,c3,c4])
+        | _, _, _, _, _ => true) = true),
         Pr[= true | sampleFullSecrets mFts mWots D >>= fun ωR =>
           let ω := extendSecrets st4 ωR
           kDet ω (signStepDet ω (detSt ω) msg).1 (signStepDet ω (detSt ω) msg).2 st.cache] ≤
@@ -9026,12 +9071,13 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
         generalize firstSome decodeWots mWots r2 = o2 at hnone ⊢
         generalize firstSome decodeWots mWots r3 = o3 at hnone ⊢
         generalize firstSome decodeWots mWots r4 = o4 at hnone ⊢
-        rcases o0 with _ | ⟨_, _⟩; · rfl
-        rcases o1 with _ | ⟨_, _⟩; · rfl
-        rcases o2 with _ | ⟨_, _⟩; · rfl
-        rcases o3 with _ | ⟨_, _⟩; · rfl
-        rcases o4 with _ | ⟨_, _⟩; · rfl
-        cases hnone
+        rcases o0 with _ | ⟨c0, _⟩; · rfl
+        rcases o1 with _ | ⟨c1, _⟩; · rfl
+        rcases o2 with _ | ⟨c2, _⟩; · rfl
+        rcases o3 with _ | ⟨c3, _⟩; · rfl
+        rcases o4 with _ | ⟨c4, _⟩; · rfl
+        have nofit : ¬ gridFits ctrFts ![c0,c1,c2,c3,c4] := of_decide_eq_true hnone
+        simp only [if_neg nofit]
       have hd' : ∀ ωR, DetDom st' (signStepDet (extendSecrets st' ωR) (detSt (extendSecrets st' ωR)) msg).2 (extendSecrets st' ωR) := by
         intro ωR
         have hd0 := hd4 ωR
@@ -9062,6 +9108,11 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
     dsimp only
     let ctrs : Fin 5 → Nat := ![c0, c1, c2, c3, c4]
     let cws : Fin 5 → WotsDigits := ![cw0, cw1, cw2, cw3, cw4]
+    by_cases hgrid : gridFits ctrFts ctrs
+    case neg =>
+      rw [if_neg hgrid, pure_bind]
+      exact hfail (decide_eq_true hgrid)
+    rw [if_pos hgrid]
     simp only [bind_assoc, pure_bind]
     apply revealRLo_step hD st4 detSt msg hi4.hpending hd4
       (fun ω => kDet ω (signStepDet ω (detSt ω) msg).1 (signStepDet ω (detSt ω) msg).2 st.cache) _
@@ -9180,6 +9231,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
       dsimp only
       unfold signStepDet; rw [hfEq]; dsimp only
       rw [h0Eq, h1Eq, h2Eq, h3Eq, h4Eq, hw0, hw1, hw2, hw3, hw4]; dsimp only
+      rw [if_pos hgrid]
       change (some (encodeSig
         { r := (extendSecrets st6 ωR).rLo msg
           nodes := canonicalSigNodes (extendSecrets st6 ωR).v gd cws

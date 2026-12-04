@@ -1269,6 +1269,11 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {tape : List GoodDigest
       simp only [hf0, hf1, hf2, hf3, hf4] at hrest
       rcases p0 with ⟨c0, cw0⟩; rcases p1 with ⟨c1, cw1⟩; rcases p2 with ⟨c2, cw2⟩
       rcases p3 with ⟨c3, cw3⟩; rcases p4 with ⟨c4, cw4⟩
+      by_cases hgrid : gridFits ctrFts ![c0,c1,c2,c3,c4]
+      case neg =>
+        simp only [if_neg hgrid, support_pure, Set.mem_singleton_iff] at hrest
+        subst hrest; exact ⟨hfailInv, ht4eq⟩
+      rw [if_pos hgrid] at hrest
       simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hrest
       rcases hrest with ⟨⟨r, st5⟩, h5, st6, h6, rfl⟩
       let ctrs : Fin 5 → Nat := ![c0, c1, c2, c3, c4]
@@ -1379,7 +1384,9 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {tape : List GoodDigest
       rcases p0 with ⟨c0, cw0⟩; rcases p1 with ⟨c1, cw1⟩; rcases p2 with ⟨c2, cw2⟩
       rcases p3 with ⟨c3, cw3⟩; rcases p4 with ⟨c4, cw4⟩
       dsimp only
-      rw [expectedValue_bind]
+      by_cases hgrid : gridFits ctrFts ![c0,c1,c2,c3,c4]
+      case neg => simp [hgrid, phi]
+      rw [if_pos hgrid, expectedValue_bind]
       calc
         expectedValue (revealRLo st4 msg) _
           = expectedValue (revealRLo st4 msg) (fun p =>

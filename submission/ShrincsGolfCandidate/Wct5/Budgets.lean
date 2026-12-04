@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Wct5.Scheme
 import ShrincsGolfCandidate.Wct5.Machine.Images
+import ShrincsGolfCandidate.Wct5.GridBudgets
 
 /-!
 # WCT5-H42 Completeness and Compression-Budget Certificates
@@ -630,38 +631,38 @@ private theorem real_bernoulli (u : ℝ) (hu : 0 ≤ u) (n : Nat) :
     1 + (n : ℝ) * u ≤ (1 + u) ^ n :=
   one_add_mul_le_pow (by linarith) n
 
-/-- Upper bound `((A - B) / A)^N ≤ (1/2)^K` whenever `m * B * 112 ≥ A - B` and `78 * m * K ≤ N`. -/
+/-- Upper bound `((A - B) / A)^N ≤ (1/2)^K` whenever `m * B * 256 ≥ A - B` and `178 * m * K ≤ N`. -/
 private theorem pow_one_sub_le_half_pow {A B : ℝ} (hB : 0 < B) (hAB : B < A)
-    {m K N : Nat} (hm : A - B ≤ 112 * (m : ℝ) * B) (hN : 78 * m * K ≤ N) :
+    {m K N : Nat} (hm : A - B ≤ 256 * (m : ℝ) * B) (hN : 178 * m * K ≤ N) :
     ((A - B) / A) ^ N ≤ ((1 : ℝ) / 2) ^ K := by
   have hApos : 0 < A := lt_trans hB hAB
   have hABpos : 0 < A - B := sub_pos.mpr hAB
   have hrat_pos : 0 ≤ (A - B) / A := div_nonneg (le_of_lt hABpos) (le_of_lt hApos)
   have hrat_le1 : (A - B) / A ≤ 1 := (div_le_one hApos).mpr (by linarith)
-  -- Step 1: (A / (A - B))^m = (1 + B/(A - B))^m ≥ 1 + m * B / (A - B) ≥ 113/112
-  have hstep1 : (113 : ℝ) / 112 ≤ (A / (A - B)) ^ m := by
+  -- Step 1: (A / (A - B))^m = (1 + B/(A - B))^m ≥ 1 + m * B / (A - B) ≥ 257/256
+  have hstep1 : (257 : ℝ) / 256 ≤ (A / (A - B)) ^ m := by
     have heq : A / (A - B) = 1 + B / (A - B) := by field_simp; ring
     rw [heq]
     have hbern := real_bernoulli (B / (A - B)) (div_nonneg (le_of_lt hB) (le_of_lt hABpos)) m
-    have h18 : (1 : ℝ) / 112 ≤ (m : ℝ) * (B / (A - B)) := by
+    have h18 : (1 : ℝ) / 256 ≤ (m : ℝ) * (B / (A - B)) := by
       rw [← mul_div_assoc, div_le_div_iff₀ (by norm_num) hABpos]
       linarith
     linarith
-  -- Step 2: (A / (A - B))^(78 * m) ≥ (113/112)^78 ≥ 2
-  have hstep2 : (2 : ℝ) ≤ (A / (A - B)) ^ (78 * m) := by
-    rw [mul_comm 78 m, pow_mul]
-    have h98 : (2 : ℝ) ≤ ((113 : ℝ) / 112) ^ 78 := by norm_num
-    exact le_trans h98 (pow_le_pow_left₀ (by norm_num) hstep1 78)
-  -- Step 3: ((A - B) / A)^(78 * m) ≤ 1/2
-  have hstep3 : ((A - B) / A) ^ (78 * m) ≤ (1 : ℝ) / 2 := by
-    have hinv : ((A - B) / A) ^ (78 * m) = ((A / (A - B)) ^ (78 * m))⁻¹ := by
+  -- Step 2: (A / (A - B))^(178 * m) ≥ (257/256)^178 ≥ 2
+  have hstep2 : (2 : ℝ) ≤ (A / (A - B)) ^ (178 * m) := by
+    rw [mul_comm 178 m, pow_mul]
+    have h98 : (2 : ℝ) ≤ ((257 : ℝ) / 256) ^ 178 := by norm_num
+    exact le_trans h98 (pow_le_pow_left₀ (by norm_num) hstep1 178)
+  -- Step 3: ((A - B) / A)^(178 * m) ≤ 1/2
+  have hstep3 : ((A - B) / A) ^ (178 * m) ≤ (1 : ℝ) / 2 := by
+    have hinv : ((A - B) / A) ^ (178 * m) = ((A / (A - B)) ^ (178 * m))⁻¹ := by
       rw [← inv_pow, inv_div]
     rw [hinv, one_div]
     exact inv_anti₀ (by norm_num) hstep2
-  -- Step 4: raise to K and use monotonicity in exponent N ≥ 78 * m * K
+  -- Step 4: raise to K and use monotonicity in exponent N ≥ 178 * m * K
   calc ((A - B) / A) ^ N
-      ≤ ((A - B) / A) ^ (78 * m * K) := pow_le_pow_of_le_one hrat_pos hrat_le1 hN
-    _ = (((A - B) / A) ^ (78 * m)) ^ K := by rw [pow_mul]
+      ≤ ((A - B) / A) ^ (178 * m * K) := pow_le_pow_of_le_one hrat_pos hrat_le1 hN
+    _ = (((A - B) / A) ^ (178 * m)) ^ K := by rw [pow_mul]
     _ ≤ ((1 : ℝ) / 2) ^ K := pow_le_pow_left₀ (pow_nonneg hrat_pos _) hstep3 K
 
 private theorem fts_fail_bound :
@@ -674,7 +675,7 @@ private theorem fts_fail_bound :
     rw [hcast]
     have hpow : (((2 : ℝ) ^ 99 - (WCT_M : ℝ) ^ 5) / (2 : ℝ) ^ 99) ^ M_FTS ≤ ((1 : ℝ) / 2) ^ 385 :=
       pow_one_sub_le_half_pow (A := (2 : ℝ) ^ 99) (B := (WCT_M : ℝ) ^ 5)
-        (m := 1520) (K := 385) (N := M_FTS)
+        (m := 665) (K := 385) (N := M_FTS)
         (by unfold WCT_M; norm_num) (by unfold WCT_M; norm_num)
         (by unfold WCT_M; norm_num) (by unfold M_FTS; norm_num)
     have h2 : ((2 : ℝ) ^ 256) * ((1 : ℝ) / 2) ^ 385 = (1 : ℝ) / 2 ^ 129 := by
@@ -705,7 +706,7 @@ private theorem ht_fail_bound :
     rw [hcast]
     have hpow : (((2 : ℝ) ^ 128 - (N_HT : ℝ)) / (2 : ℝ) ^ 128) ^ M_WOTS ≤ ((1 : ℝ) / 2) ^ 172 :=
       pow_one_sub_le_half_pow (A := (2 : ℝ) ^ 128) (B := (N_HT : ℝ))
-        (m := 586) (K := 172) (N := M_WOTS)
+        (m := 186) (K := 172) (N := M_WOTS)
         (by unfold N_HT; norm_num) (by unfold N_HT; norm_num)
         (by unfold N_HT; norm_num) (by unfold M_WOTS; norm_num)
     have h2 : ((2 : ℝ) ^ 43) * ((1 : ℝ) / 2) ^ 172 = (1 : ℝ) / 2 ^ 129 := by
@@ -721,6 +722,38 @@ private theorem ht_fail_bound :
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity),
       ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_div_of_pos (by positivity),
       ENNReal.ofReal_natCast, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+  have hrhs : ENNReal.ofReal ((1 : ℝ) / 2 ^ 129) = (1 : ENNReal) / 2 ^ 129 := by
+    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one,
+      ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+  rwa [hlhs, hrhs] at hof
+
+private theorem ht_grid_fail_bound :
+    ((2 : ENNReal) ^ 42 * 102^4) * failMass decodeWots ^ 6619136 ≤ (1 : ENNReal) / 2 ^ 129 := by
+  have hr : ((2 : ℝ) ^ 42 * 102^4) * ((((2 ^ 128 - N_HT : Nat) : ℝ) / 2 ^ 128) ^ 6619136) ≤
+      (1 : ℝ) / 2 ^ 129 := by
+    have hcast : (((2 ^ 128 - N_HT : Nat) : ℝ)) = (2 : ℝ) ^ 128 - (N_HT : ℝ) := by
+      rw [Nat.cast_sub (by unfold N_HT; norm_num)]
+      norm_num
+    rw [hcast]
+    have hpow : (((2 : ℝ) ^ 128 - (N_HT : ℝ)) / (2 : ℝ) ^ 128) ^ 6619136 ≤ ((1 : ℝ) / 2) ^ 198 :=
+      pow_one_sub_le_half_pow (A := (2 : ℝ) ^ 128) (B := (N_HT : ℝ))
+        (m := 186) (K := 198) (N := 6619136)
+        (by unfold N_HT; norm_num) (by unfold N_HT; norm_num)
+        (by unfold N_HT; norm_num) (by norm_num)
+    have h2 : ((2 : ℝ) ^ 42 * 102^4) * ((1 : ℝ) / 2) ^ 198 ≤ (1 : ℝ) / 2 ^ 129 := by norm_num
+    calc
+      _ ≤ _ := mul_le_mul_of_nonneg_left hpow (by positivity)
+      _ ≤ _ := h2
+  have hof := ENNReal.ofReal_le_ofReal hr
+  rw [failMass_decodeWots]
+  have hlhs : ENNReal.ofReal (((2 : ℝ) ^ 42 * 102^4) * ((((2 ^ 128 - N_HT : Nat) : ℝ) / 2 ^ 128) ^ 6619136)) =
+      ((2 : ENNReal) ^ 42 * 102^4) * (((2 ^ 128 - N_HT : Nat) : ENNReal) / 2 ^ 128) ^ 6619136 := by
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_pow (by positivity),
+      ENNReal.ofReal_ofNat,
+      ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_div_of_pos (by positivity),
+      ENNReal.ofReal_natCast, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+    all_goals simp only [ENNReal.ofReal_ofNat]
   have hrhs : ENNReal.ofReal ((1 : ℝ) / 2 ^ 129) = (1 : ENNReal) / 2 ^ 129 := by
     rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one,
       ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
@@ -818,8 +851,8 @@ private theorem fts_mgf_step :
   rwa [hlhs, hrhs] at hof
 
 private theorem ht_mgf_step :
-    zSign ^ 1 * (failMass decodeWots * (63 / 50 : ENNReal) + (1 - failMass decodeWots)) ≤
-      (63 / 50 : ENNReal) := by
+    zSign ^ 1 * (failMass decodeWots * (6 / 5 : ENNReal) + (1 - failMass decodeWots)) ≤
+      (6 / 5 : ENNReal) := by
   have hle : N_HT ≤ 2 ^ 128 := by unfold N_HT; norm_num
   have h1sub : 1 - failMass decodeWots = (N_HT : ENNReal) / 2 ^ 128 := by
     rw [failMass_decodeWots]
@@ -831,42 +864,51 @@ private theorem ht_mgf_step :
   rw [pow_one, h1sub, failMass_decodeWots]
   refine le_trans (mul_le_mul' zSign_le_ub le_rfl) ?_
   have hr : ((1000003 : ℝ) / 1000000) *
-      ((((2 ^ 128 - N_HT : Nat) : ℝ) / 2 ^ 128) * (63 / 50) + (N_HT : ℝ) / 2 ^ 128) ≤ 63 / 50 := by
+      ((((2 ^ 128 - N_HT : Nat) : ℝ) / 2 ^ 128) * (6 / 5) + (N_HT : ℝ) / 2 ^ 128) ≤ 6 / 5 := by
     rw [Nat.cast_sub hle]; unfold N_HT; norm_num
   have hof := ENNReal.ofReal_le_ofReal hr
   have hlhs : ENNReal.ofReal (((1000003 : ℝ) / 1000000) *
-      ((((2 ^ 128 - N_HT : Nat) : ℝ) / 2 ^ 128) * (63 / 50) + (N_HT : ℝ) / 2 ^ 128)) =
+      ((((2 ^ 128 - N_HT : Nat) : ℝ) / 2 ^ 128) * (6 / 5) + (N_HT : ℝ) / 2 ^ 128)) =
       ((1000003 : ENNReal) / 1000000) *
-      ((((2 ^ 128 - N_HT : Nat) : ENNReal) / 2 ^ 128) * (63 / 50) + (N_HT : ENNReal) / 2 ^ 128) := by
+      ((((2 ^ 128 - N_HT : Nat) : ENNReal) / 2 ^ 128) * (6 / 5) + (N_HT : ENNReal) / 2 ^ 128) := by
     rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_add (by positivity) (by positivity),
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_div_of_pos (by norm_num),
       ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_div_of_pos (by norm_num),
       ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast,
       ENNReal.ofReal_pow (by norm_num)]
     simp only [ENNReal.ofReal_ofNat]
-  have hrhs : ENNReal.ofReal ((63 : ℝ) / 50) = (63 : ENNReal) / 50 := by
+  have hrhs : ENNReal.ofReal ((6 : ℝ) / 5) = (6 : ENNReal) / 5 := by
     rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat]
   rwa [hlhs, hrhs] at hof
 
-private theorem zSign_fixed_le :
-    zSign ^ SIGN_FIXED_BLOCKS ≤ (2 : ENNReal) ^ 13 := by
+private theorem zSign_fixed_sq_le :
+    (zSign ^ SIGN_FIXED_BLOCKS)^2 ≤ (2 : ENNReal)^27 := by
+  rw [← pow_mul]
   unfold zSign
-  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, ← ENNReal.rpow_natCast (2 : ENNReal) 13]
+  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, ← ENNReal.rpow_natCast (2 : ENNReal) 27]
   apply ENNReal.rpow_le_rpow_of_exponent_le (by norm_num)
   unfold COMPRESSION_TAIL_PARAMETER BUDGET_SIGN SIGN_FIXED_BLOCKS
   norm_num
 
-private theorem mgf_factors_le :
-    (11 / 5 : ENNReal) * (63 / 50 : ENNReal) ^ 5 ≤ (2 : ENNReal) ^ 3 := by
-  have hr : ((11 : ℝ) / 5) * ((63 : ℝ) / 50) ^ 5 ≤ (2 : ℝ) ^ 3 := by norm_num
-  have hof := ENNReal.ofReal_le_ofReal hr
-  have hlhs : ENNReal.ofReal (((11 : ℝ) / 5) * ((63 : ℝ) / 50) ^ 5) =
-      (11 / 5 : ENNReal) * (63 / 50 : ENNReal) ^ 5 := by
-    rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_pow (by norm_num),
-      ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_div_of_pos (by norm_num)]
-    norm_num
-  have hrhs : ENNReal.ofReal ((2 : ℝ) ^ 3) = (2 : ENNReal) ^ 3 := by norm_num
-  rwa [hlhs, hrhs] at hof
+private theorem fixed_mgf_product_le :
+    zSign ^ SIGN_FIXED_BLOCKS * ((11/5 : ENNReal) * (6/5 : ENNReal)^5) ≤ (2:ENNReal)^16 := by
+  have hf : ((11/5 : ENNReal) * (6/5 : ENNReal)^5)^2 ≤ (2:ENNReal)^5 := by
+    have hr : ((11/5 : ℝ) * (6/5 : ℝ)^5)^2 ≤ (2:ℝ)^5 := by norm_num
+    have hh := ENNReal.ofReal_le_ofReal hr
+    have hl : ENNReal.ofReal (((11/5 : ℝ) * (6/5 : ℝ)^5)^2) = ((11/5 : ENNReal) * (6/5 : ENNReal)^5)^2 := by
+      rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_mul (by positivity),
+        ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_div_of_pos (by positivity),
+        ENNReal.ofReal_div_of_pos (by positivity)]
+      norm_num
+    have hr' : ENNReal.ofReal ((2:ℝ)^5) = (2:ENNReal)^5 := by norm_num
+    rwa [hl, hr'] at hh
+  have hs := mul_le_mul' zSign_fixed_sq_le hf
+  rw [← mul_pow, ← pow_add] at hs
+  have hex : (27+5 : Nat) = 16*2 := by decide
+  rw [hex, pow_mul] at hs
+  have twice (x : ENNReal) : x ^ (2:ℝ) = x ^ (2:Nat) := ENNReal.rpow_natCast x 2
+  exact (ENNReal.rpow_le_rpow_iff (by norm_num : (0:ℝ)<2)).mp (by rw [twice, twice]; exact hs)
+
 
 /-! ### 6. Query-Tag Invariants for `Scheme` Primitives -/
 
@@ -1079,6 +1121,62 @@ private theorem canonHtCurRoot_congr {h1 h2 : Hash}
   · exact hfr remPos
   · exact hht (l - 1) remPos
 
+/-- Remaining Merkle position at each successive hypertree layer. -/
+def pathRem (pos : Fin (2^42)) : Nat → Nat
+  | 0 => pos.val
+  | l+1 => pathRem pos l / 2 ^ htHeight l
+
+theorem pathRem_lt (pos : Fin (2^42)) (l : Nat) (hl : l ≤ 5) :
+    pathRem pos l < htRemPosBound l := by
+  induction l with
+  | zero => exact pos.isLt
+  | succ l ih =>
+    rw [pathRem]
+    apply Nat.div_lt_of_lt_mul
+    rw [← htRemPosBound_step l (by unfold D_LAYERS; omega)]
+    exact ih (by omega)
+
+def pathIndex (pos : Fin (2^42)) (l : Fin 5) : HtPos :=
+  ⟨l, ⟨pathRem pos l.val, pathRem_lt pos _ (Nat.le_of_lt l.isLt)⟩⟩
+
+def pathQuery (h : Hash) (skSeed : BitVec 128) (pos : Fin (2^42)) (l : Fin 5) (c : Nat) : Query :=
+  wireHWots l.val (pathRem pos l.val / 2 ^ htHeight l.val)
+    (pathRem pos l.val % 2 ^ htHeight l.val) c
+    (canonHtCurRoot h skSeed l.val (pathRem pos l.val))
+
+/-- Every layer admits a successful search counter, with the five high halfwords fitting jointly. -/
+def GoodPath (h : Hash) (skSeed : BitVec 128) (pos : Fin (2^42)) : Prop :=
+  ∃ w : Fin 5 → Nat, (∀ l, w l < M_WOTS ∧ (decodeWots (h (pathQuery h skSeed pos l (w l)))).isSome) ∧
+    ∑ l, w l / 65536 ≤ 100
+
+abbrev GridIndex := Fin (2^42) × GridBudgets.Grid
+
+private theorem gridTrial_lt_cap (g : GridBudgets.Grid) (x : GridBudgets.Trials g) :
+    x.2.val < M_WOTS := by
+  have h := x.2.isLt
+  have hd := GridBudgets.digit_le g x.1
+  unfold M_WOTS; omega
+
+private theorem gridQuery_injective (h : Hash) (skSeed : BitVec 128) (idx : GridIndex) :
+    Function.Injective (fun x : GridBudgets.Trials idx.2 => pathQuery h skSeed idx.1 x.1 x.2.val) := by
+  have ht (l : Fin 5) : pathRem idx.1 l.val / 2 ^ htHeight l.val < 2^64 := by
+    have hb : htRemPosBound l.val ≤ 2^42 := by fin_cases l <;> decide
+    exact lt_of_le_of_lt (Nat.div_le_self _ _) (lt_of_lt_of_le (pathRem_lt _ _ (Nat.le_of_lt l.isLt))
+      (le_trans hb (by decide)))
+  have hf (l : Fin 5) : pathRem idx.1 l.val % 2 ^ htHeight l.val < 4096 := by
+    exact lt_of_lt_of_le (Nat.mod_lt _ (by positivity))
+      (by unfold htHeight; split <;> decide)
+  rintro ⟨l,c⟩ ⟨l',c'⟩ heq
+  have hn (j : Fin 5) : j.val < 16 := by have := j.isLt; omega
+  have hc (x : GridBudgets.Trials idx.2) : x.2.val < 2^24 :=
+    lt_trans (gridTrial_lt_cap _ x) (by decide)
+  have he := wireHWots_inj (hn l) (hn l') (ht l) (ht l') (hf l) (hf l')
+    (hc ⟨l,c⟩) (hc ⟨l',c'⟩) heq
+  have hl : l = l' := Fin.ext he.1
+  subst l'
+  have heqC : c = c' := Fin.ext he.2.2.2.1
+  subst c'; rfl
+
 private theorem evalWithAnswerFn_searchLoop_isSome_of_exists {β : Type} (h : Hash)
     (inputs : Nat → Query) (decode : BitVec 256 → Option β) :
     ∀ fuel ctr0,
@@ -1223,79 +1321,130 @@ private theorem evalWithAnswerFn_bind_searchLoop_isSome {β γ : Type} {h : Hash
   | none => simp [hres] at hsome
   | some p => exact hk p.1 p.2
 
-private theorem evalWithAnswerFn_signHtLoop_isSome_of_good (h : Hash) (skSeed : BitVec 128)
-    (hht : ∀ idx : HtPos, ∃ c < M_WOTS,
-      (decodeWots (h (wireHWots idx.1.val (idx.2.val / 2 ^ htHeight idx.1.val)
-        (idx.2.val % 2 ^ htHeight idx.1.val) c
-        (canonHtCurRoot h skSeed idx.1.val idx.2.val)))).isSome) :
-    ∀ rem remPos curRoot sigNodes ctrs,
+/-- An exhibited success bounds the counter actually returned by the first-success search. -/
+private theorem searchLoop_le_witness {β : Type} (h : Hash)
+    (inputs : Nat → Query) (decode : BitVec 256 → Option β) (witness : Nat) :
+    ∀ fuel ctr0, ctr0 ≤ witness → witness < ctr0 + fuel →
+      (decode (h (inputs witness))).isSome →
+      ∃ c v, c ≤ witness ∧ evalWithAnswerFn h (searchLoop inputs decode fuel ctr0) = some (c, v) := by
+  intro fuel
+  induction fuel with
+  | zero => intro ctr0 hlo hhi; omega
+  | succ fuel ih =>
+    intro ctr0 hlo hhi hs
+    unfold searchLoop
+    rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    cases hd : decode (h (inputs ctr0)) with
+    | some v => exact ⟨ctr0, v, hlo, rfl⟩
+    | none =>
+      have hne : ctr0 ≠ witness := by rintro rfl; simp [hd] at hs
+      exact ih (ctr0 + 1) (by omega) (by omega) hs
+
+/-- Extending the reverse counter accumulator preserves all previously established bounds. -/
+private theorem pathCtrs_cons (w : Fin 5 → Nat) (ctrs : List (BitVec 24))
+    (l : Fin 5) (hlen : ctrs.length = l.val) (c : Nat) (hc : c ≤ w l)
+    (hb : ∀ j : Fin 5, j.val < ctrs.length → (ctrs.reverse.getD j.val 0).toNat ≤ w j) :
+    ∀ j : Fin 5, j.val < (BitVec.ofNat 24 c :: ctrs).length →
+      ((BitVec.ofNat 24 c :: ctrs).reverse.getD j.val 0).toNat ≤ w j := by
+  intro j hj
+  rw [List.reverse_cons]
+  by_cases hprev : j.val < ctrs.length
+  · simpa only [List.getD_eq_getElem?_getD,
+      List.getElem?_append_left (by simpa only [List.length_reverse] using hprev : j.val < ctrs.reverse.length)]
+      using hb j hprev
+  · have heq : j = l := Fin.ext (by simp only [List.length_cons] at hj; omega)
+    subst j
+    rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp [hlen]), List.length_reverse, hlen,
+      Nat.sub_self]
+    exact le_trans (Nat.mod_le _ _) hc
+
+private theorem evalWithAnswerFn_signHtLoop_path (h : Hash) (skSeed : BitVec 128)
+    (pos : Fin (2^42)) (w : Fin 5 → Nat)
+    (hw : ∀ l, w l < M_WOTS ∧ (decodeWots (h (pathQuery h skSeed pos l (w l)))).isSome) :
+    ∀ rem curRoot sigNodes ctrs,
       rem ≤ D_LAYERS →
-      remPos < htRemPosBound (D_LAYERS - rem) →
-      (rem > 0 → curRoot = canonHtCurRoot h skSeed (D_LAYERS - rem) remPos) →
-      (evalWithAnswerFn h (signHtLoop skSeed rem remPos curRoot sigNodes ctrs)).isSome := by
+      (0 < rem → curRoot = canonHtCurRoot h skSeed (D_LAYERS-rem) (pathRem pos (D_LAYERS-rem))) →
+      ctrs.length = D_LAYERS-rem →
+      (∀ l : Fin 5, l.val < ctrs.length → (ctrs.reverse.getD l.val 0).toNat ≤ w l) →
+      ∃ ns cs, evalWithAnswerFn h
+        (signHtLoop skSeed rem (pathRem pos (D_LAYERS-rem)) curRoot sigNodes ctrs) = some (ns,cs) ∧
+        ∀ l : Fin 5, (cs.getD l.val 0).toNat ≤ w l := by
   intro rem
   induction rem with
-  | zero => intro _ _ _ _ _ _ _; simp [signHtLoop]
+  | zero =>
+    intro curRoot sigNodes ctrs hrem hcur hlen hb
+    exact ⟨sigNodes, ctrs.reverse, rfl, fun l => hb l (by simpa only [hlen, Nat.sub_zero, D_LAYERS] using l.isLt)⟩
   | succ rem ih =>
-    intro remPos curRoot sigNodes ctrs hrem hposB hcur
+    intro curRoot sigNodes ctrs hrem hcur hlen hb
+    let l : Fin 5 := ⟨D_LAYERS-(rem+1), by unfold D_LAYERS at *; omega⟩
+    have hl : D_LAYERS-rem = l.val+1 := by dsimp only [l]; omega
+    have htree : pathRem pos (D_LAYERS-rem) = pathRem pos l.val / 2 ^ htHeight l.val := by
+      rw [hl]; rfl
+    have hq := (hw l).2
+    unfold pathQuery at hq
+    rw [← hcur (by omega)] at hq
+    obtain ⟨c, v, hcw, hsearch⟩ := searchLoop_le_witness h
+      (fun c => wireHWots l.val (pathRem pos l.val / 2 ^ htHeight l.val)
+        (pathRem pos l.val % 2 ^ htHeight l.val) c curRoot) decodeWots (w l)
+      M_WOTS 0 (Nat.zero_le _) (by simpa using (hw l).1) hq
+    dsimp only [l] at hsearch
     unfold signHtLoop
-    dsimp only
-    have hlLt : D_LAYERS - (rem + 1) < 5 := by unfold D_LAYERS at *; omega
-    have hcur' : curRoot = canonHtCurRoot h skSeed (D_LAYERS - (rem + 1)) remPos := hcur (by omega)
-    refine evalWithAnswerFn_bind_searchLoop_isSome ?_ ?_
-    · rcases hht ⟨⟨D_LAYERS - (rem + 1), hlLt⟩, ⟨remPos, hposB⟩⟩ with ⟨c, hc, hdec⟩
-      rw [← hcur'] at hdec
-      exact ⟨c, Nat.zero_le _, by omega, hdec⟩
-    · intro ctrL vHt
-      dsimp only
-      rw [evalWithAnswerFn_bind_treehash]
-      · dsimp only
-        have hlSucc : D_LAYERS - rem = D_LAYERS - (rem + 1) + 1 := by unfold D_LAYERS at *; omega
-        have htreeB : remPos / 2 ^ htHeight (D_LAYERS - (rem + 1)) < htRemPosBound (D_LAYERS - rem) := by
-          rw [hlSucc]
-          have hstep := htRemPosBound_step (D_LAYERS - (rem + 1)) (by unfold D_LAYERS; omega)
-          exact Nat.div_lt_of_lt_mul (by rw [← hstep]; exact hposB)
-        refine ih (remPos / 2 ^ htHeight (D_LAYERS - (rem + 1))) _ _ _ (by omega) htreeB fun _ => ?_
-        rw [hlSucc, canonHtCurRoot_succ, canonHtTreeRoot_eq]
-      · intro ci hci; simp only [Bool.false_eq_true, ↓reduceIte] at hci ⊢
-        simp only [hci, ↓reduceDIte]
-        have := (vHt ⟨ci, hci⟩).isLt; simp only [HT_W]; omega
+    rw [evalWithAnswerFn_bind, hsearch]
+    rw [evalWithAnswerFn_bind_treehash]
+    · dsimp only
+      rw [← htree]
+      apply ih _ _ _ (by omega)
+      · intro _
+        rw [hl, canonHtCurRoot_succ, canonHtTreeRoot_eq]
+      · simpa only [List.length_cons, hlen] using hl.symm
+      · exact pathCtrs_cons w ctrs l hlen c hcw hb
+    · intro ci hci
+      simp only [Bool.false_eq_true, ↓reduceIte] at hci ⊢
+      simp only [hci, ↓reduceDIte]
+      have hv := (v ⟨ci,hci⟩).isLt
+      simp only [HT_W]
+      omega
 
 private theorem evalWithAnswerFn_signIdeal_isSome_of_good (h : Hash) (sk : SecretKey)
     (msg : Message)
     (hfts : ∃ c < M_FTS,
       (decodeHMsg (h (wireHMsg c ((h (wirePrfMsg (skPrfOf sk) msg)).extractLsb' 0 128) msg))).isSome)
-    (hht : ∀ idx : HtPos, ∃ c < M_WOTS,
-      (decodeWots (h (wireHWots idx.1.val (idx.2.val / 2 ^ htHeight idx.1.val)
-        (idx.2.val % 2 ^ htHeight idx.1.val) c
-        (canonHtCurRoot h (skSeedOf sk) idx.1.val idx.2.val)))).isSome) :
+    (hht : ∀ pos, GoodPath h (skSeedOf sk) pos) :
     (evalWithAnswerFn h (signIdeal (sk, msg))).isSome := by
   unfold signIdeal
   dsimp only
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
-  refine evalWithAnswerFn_bind_searchLoop_isSome ?_ ?_
-  · rcases hfts with ⟨c, hc, hdec⟩
-    exact ⟨c, Nat.zero_le _, by omega, hdec⟩
-  · rintro ctrFts ⟨posBv, coords⟩
-    dsimp only
-    have hwctRoots : (evalWithAnswerFn h (signWctLoop (skSeedOf sk) posBv.toNat coords WCT_K [] [])).1 =
-        (List.range WCT_K).map (fun j => canonWctRoot h (skSeedOf sk) j posBv.toNat) := by
-      simpa using evalWithAnswerFn_signWctLoop_roots h (skSeedOf sk) posBv.toNat coords WCT_K [] [] le_rfl
-    rw [evalWithAnswerFn_bind_prod h _ _ hwctRoots]
-    dsimp only
-    rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
-    have hfrEq : ansNode (h (wireForestRoot posBv.toNat
-        ((List.range WCT_K).map (fun j => canonWctRoot h (skSeedOf sk) j posBv.toNat)))) =
-        canonHtCurRoot h (skSeedOf sk) 0 posBv.toNat := by
-      rw [canonHtCurRoot_zero, canonForestRoot_eq]
-    rw [hfrEq]
-    have hposB0 : posBv.toNat < htRemPosBound (D_LAYERS - D_LAYERS) := by
-      simpa [htRemPosBound] using posBv.isLt
-    have hhtSome := evalWithAnswerFn_signHtLoop_isSome_of_good h (skSeedOf sk) hht
-      D_LAYERS posBv.toNat (canonHtCurRoot h (skSeedOf sk) 0 posBv.toNat)
-      (evalWithAnswerFn h (signWctLoop (skSeedOf sk) posBv.toNat coords WCT_K [] [])).2 []
-      le_rfl hposB0 (fun _ => by simp)
-    exact isSome_evalWithAnswerFn_bind_option hhtSome (fun _ => rfl)
+  obtain ⟨fts, hftsLt, hftsGood⟩ := hfts
+  obtain ⟨ctrFts, ⟨posBv, coords⟩, hctr, hsearch⟩ := searchLoop_le_witness h
+    (fun c => wireHMsg c ((h (wirePrfMsg (skPrfOf sk) msg)).extractLsb' 0 128) msg)
+    decodeHMsg fts M_FTS 0 (Nat.zero_le _) (by simpa using hftsLt) hftsGood
+  rw [evalWithAnswerFn_bind, hsearch]
+  dsimp only
+  have hwctRoots : (evalWithAnswerFn h (signWctLoop (skSeedOf sk) posBv.toNat coords WCT_K [] [])).1 =
+      (List.range WCT_K).map (fun j => canonWctRoot h (skSeedOf sk) j posBv.toNat) := by
+    simpa using evalWithAnswerFn_signWctLoop_roots h (skSeedOf sk) posBv.toNat coords WCT_K [] [] le_rfl
+  rw [evalWithAnswerFn_bind_prod h _ _ hwctRoots]
+  dsimp only
+  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+  have hfrEq : ansNode (h (wireForestRoot posBv.toNat
+      ((List.range WCT_K).map (fun j => canonWctRoot h (skSeedOf sk) j posBv.toNat)))) =
+      canonHtCurRoot h (skSeedOf sk) 0 posBv.toNat := by
+    rw [canonHtCurRoot_zero, canonForestRoot_eq]
+  rw [hfrEq]
+  let pos : Fin (2^42) := ⟨posBv.toNat, posBv.isLt⟩
+  obtain ⟨w, hw, hsum⟩ := hht pos
+  obtain ⟨ns, cs, heval, hb⟩ := evalWithAnswerFn_signHtLoop_path h (skSeedOf sk) pos w hw
+    D_LAYERS (canonHtCurRoot h (skSeedOf sk) 0 posBv.toNat)
+    (evalWithAnswerFn h (signWctLoop (skSeedOf sk) posBv.toNat coords WCT_K [] [])).2 []
+    le_rfl (fun _ => rfl) rfl (by simp)
+  change evalWithAnswerFn h (signHtLoop (skSeedOf sk) D_LAYERS posBv.toNat _ _ []) = some _ at heval
+  rw [evalWithAnswerFn_bind, heval]
+  dsimp only [evalWithAnswerFn_pure]
+  rw [if_pos]
+  · rfl
+  · constructor
+    · exact lt_of_le_of_lt (Nat.mod_le _ _) (lt_of_le_of_lt hctr hftsLt)
+    · exact le_trans (Finset.sum_le_sum fun j _ => Nat.div_le_div_right (hb j)) hsum
 
 private theorem evalWithAnswerFn_honest_success_of_sign (href : OutputRefines)
     (h : Hash) (sk : SecretKey) (msg : Message)
@@ -1320,10 +1469,7 @@ private theorem evalWithAnswerFn_everyMessageSucceeds_of_good (href : OutputRefi
     (h : Hash) (sk : SecretKey)
     (hfts : ∀ msg : Message, ∃ c < M_FTS,
       (decodeHMsg (h (wireHMsg c ((h (wirePrfMsg (skPrfOf sk) msg)).extractLsb' 0 128) msg))).isSome)
-    (hht : ∀ idx : HtPos, ∃ c < M_WOTS,
-      (decodeWots (h (wireHWots idx.1.val (idx.2.val / 2 ^ htHeight idx.1.val)
-        (idx.2.val % 2 ^ htHeight idx.1.val) c
-        (canonHtCurRoot h (skSeedOf sk) idx.1.val idx.2.val)))).isSome) :
+    (hht : ∀ pos, GoodPath h (skSeedOf sk) pos) :
     evalWithAnswerFn h (submission.everyMessageSucceeds sk) = true := by
   have hhon : ∀ msg : Message, (evalWithAnswerFn h (submission.honest sk msg)).success = true :=
     fun msg => evalWithAnswerFn_honest_success_of_sign href h sk msg
@@ -1341,6 +1487,7 @@ private theorem evalWithAnswerFn_everyMessageSucceeds_of_good (href : OutputRefi
       simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure, hhon, Bool.and_true]
       exact ih
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList
+
 
 /-- Exact count of functions `α → BitVec 256` whose values on `S` all satisfy `Bad`. -/
 private theorem card_fun_forall {α : Type} [Fintype α] [DecidableEq α]
@@ -1502,19 +1649,17 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
         Equiv.coe_fn_symm_mk, hqGe]
     -- Fixed tag-0/1/2 values independent of ghi
     let rFix : Message → BitVec 128 := fun msg => (hLo (wirePrfMsg (skPrfOf sk) msg)).extractLsb' 0 128
-    let rootFix : HtPos → Node := fun idx => canonHtCurRoot hLo (skSeedOf sk) idx.1.val idx.2.val
-    -- Bad event inclusion: failure ⇒ (∃ msg, all M_FTS fail) ∨ (∃ idx, all M_WOTS fail)
+    -- Bad event inclusion: failure ⇒ (∃ msg, all M_FTS fail) ∨ (∃ path and grid, all selected layer prefixes fail)
     let S_fts (msg : Message) : Finset D_hi :=
       (Finset.range M_FTS).attach.image fun ⟨c, hc⟩ =>
         ⟨wireHMsg c (rFix msg) msg,
           Finset.mem_filter.mpr ⟨hQfts (mem_Q_fts (Finset.mem_range.mp hc) _ _),
             by rw [queryTag_wireHMsg]; decide⟩⟩
-    let S_ht (idx : HtPos) : Finset D_hi :=
-      (Finset.range M_WOTS).attach.image fun ⟨c, hc⟩ =>
-        ⟨wireHWots idx.1.val (idx.2.val / 2 ^ htHeight idx.1.val)
-            (idx.2.val % 2 ^ htHeight idx.1.val) c (rootFix idx),
-          Finset.mem_filter.mpr ⟨hQht (mem_Q_ht idx (Finset.mem_range.mp hc) _),
-            by rw [queryTag_wireHWots]; decide⟩⟩
+    let trialAddr (idx : GridIndex) (x : GridBudgets.Trials idx.2) : D_hi :=
+      ⟨pathQuery hLo (skSeedOf sk) idx.1 x.1 x.2.val,
+       Finset.mem_filter.mpr ⟨hQht (mem_Q_ht (pathIndex idx.1 x.1) (gridTrial_lt_cap _ x) _),
+         by unfold pathQuery; rw [queryTag_wireHWots]; decide⟩⟩
+    let S_ht (idx : GridIndex) : Finset D_hi := Finset.univ.image (trialAddr idx)
     have hcard_Sfts : ∀ msg, (S_fts msg).card = M_FTS := by
       intro msg
       unfold S_fts
@@ -1526,37 +1671,20 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
         have hc1' : c1 < 2 ^ 32 := lt_trans (Finset.mem_range.mp hc1) (by unfold M_FTS; norm_num)
         have hc2' : c2 < 2 ^ 32 := lt_trans (Finset.mem_range.mp hc2) (by unfold M_FTS; norm_num)
         exact Subtype.ext (wireHMsg_inj hc1' hc2' hq).1
-    have hcard_Sht : ∀ idx, (S_ht idx).card = M_WOTS := by
+    have hcard_Sht : ∀ idx, (S_ht idx).card = 6619136 := by
       intro idx
       unfold S_ht
-      rw [Finset.card_image_of_injective]
-      · simp
-      · rintro ⟨c1, hc1⟩ ⟨c2, hc2⟩ heq
-        have hq := congrArg Subtype.val heq
-        dsimp only at hq
-        have hl : idx.1.val < 16 := lt_trans idx.1.isLt (by decide)
-        have htr : idx.2.val / 2 ^ htHeight idx.1.val < 2 ^ 64 := by
-          have hlt := idx.2.isLt
-          have hb : ∀ l : Fin 5, htRemPosBound l.val ≤ 2 ^ 42 := by
-            intro l; fin_cases l <;> simp [htRemPosBound]
-          have hpos : idx.2.val < 2 ^ 42 := lt_of_lt_of_le hlt (hb idx.1)
-          exact lt_of_le_of_lt (Nat.div_le_self _ _) (lt_trans hpos (by norm_num))
-        have hlf : idx.2.val % 2 ^ htHeight idx.1.val < 4096 := by
-          have hm := Nat.mod_lt idx.2.val (by positivity : 0 < 2 ^ htHeight idx.1.val)
-          have h2 : 2 ^ htHeight idx.1.val ≤ 512 := by
-            unfold htHeight; split_ifs <;> norm_num
-          omega
-        have hc1' : c1 < 2 ^ 24 := lt_trans (Finset.mem_range.mp hc1) (by unfold M_WOTS; norm_num)
-        have hc2' : c2 < 2 ^ 24 := lt_trans (Finset.mem_range.mp hc2) (by unfold M_WOTS; norm_num)
-        exact Subtype.ext (wireHWots_inj hl hl htr htr hlf hlf hc1' hc2' hq).2.2.2.1
-    -- Inclusion of failing tables into the union over messages and HT positions
+      rw [Finset.card_image_of_injective, Finset.card_univ, GridBudgets.cardTrials]
+      intro x y heq
+      exact gridQuery_injective hLo (skSeedOf sk) idx (congrArg Subtype.val heq)
+    -- Inclusion of failing tables into the union over messages and HT path grids
     have hsubFail :
         (Finset.univ.filter fun ghi : D_hi → BitVec 256 =>
             evalWithAnswerFn (extend D ∅ (splitD.symm (glo, ghi)))
               (submission.everyMessageSucceeds sk) = false) ⊆
         ((Finset.univ : Finset Message).biUnion fun msg =>
             Finset.univ.filter fun ghi : D_hi → BitVec 256 => ∀ x ∈ S_fts msg, decodeHMsg (ghi x) = none) ∪
-        ((Finset.univ : Finset HtPos).biUnion fun idx =>
+        ((Finset.univ : Finset GridIndex).biUnion fun idx =>
             Finset.univ.filter fun ghi : D_hi → BitVec 256 => ∀ x ∈ S_ht idx, decodeWots (ghi x) = none) := by
       intro ghi hghi
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hghi
@@ -1581,22 +1709,23 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
           cases hd : decodeHMsg (ghi _) with
           | none => exact absurd hd hne
           | some _ => rfl)
-        (fun idx => by
-          rcases hgoodHt idx with ⟨x, hx, hne⟩
-          simp only [S_ht, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at hx
-          rcases hx with ⟨c, hc, rfl⟩
-          have hc' : c < M_WOTS := Finset.mem_range.mp hc
-          have hrtEq : canonHtCurRoot (extend D ∅ (splitD.symm (glo, ghi))) (skSeedOf sk)
-              idx.1.val idx.2.val = rootFix idx :=
-            canonHtCurRoot_congr (fun q hq => hagree ghi q hq) _ _ _
-          refine ⟨c, hc', ?_⟩
-          have hmem : wireHWots idx.1.val (idx.2.val / 2 ^ htHeight idx.1.val)
-              (idx.2.val % 2 ^ htHeight idx.1.val) c (rootFix idx) ∈ D_hi :=
-            Finset.mem_filter.mpr ⟨hQht (mem_Q_ht idx hc' _), by rw [queryTag_wireHWots]; decide⟩
-          rw [hrtEq, hhiVal ghi _ hmem]
-          cases hd : decodeWots (ghi _) with
-          | none => exact absurd hd hne
-          | some _ => rfl)
+        (fun pos => by
+          unfold GoodPath
+          apply GridBudgets.good_of_grid (fun l c => (decodeWots
+            (extend D ∅ (splitD.symm (glo, ghi))
+              (pathQuery (extend D ∅ (splitD.symm (glo, ghi))) (skSeedOf sk) pos l c))).isSome)
+          intro g
+          obtain ⟨x, hx, hvalid⟩ := hgoodHt (pos, g)
+          obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hx
+          refine ⟨a.1, a.2.val, a.2.isLt, ?_⟩
+          have hr := canonHtCurRoot_congr (fun q hq => hagree ghi q hq) (skSeedOf sk)
+            a.1.val (pathRem pos a.1.val)
+          change (decodeWots (extend D ∅ (splitD.symm (glo, ghi))
+             (wireHWots _ _ _ _ (canonHtCurRoot _ _ _ _)))).isSome
+          rw [hr]
+          change (decodeWots (extend D ∅ (splitD.symm (glo, ghi)) (trialAddr (pos,g) a).val)).isSome
+          rw [hhiVal ghi _ (trialAddr (pos,g) a).property]
+          exact Option.isSome_iff_ne_none.mpr hvalid)
       rw [htrue] at hghi; cases hghi
     -- Turn Finset inclusion into ENNReal union bound
     have hcardLe :
@@ -1605,7 +1734,7 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
             (submission.everyMessageSucceeds sk) = false} ≤
         (∑ msg : Message, Fintype.card {ghi : D_hi → BitVec 256 //
           ∀ x ∈ S_fts msg, decodeHMsg (ghi x) = none}) +
-        (∑ idx : HtPos, Fintype.card {ghi : D_hi → BitVec 256 //
+        (∑ idx : GridIndex, Fintype.card {ghi : D_hi → BitVec 256 //
           ∀ x ∈ S_ht idx, decodeWots (ghi x) = none}) := by
       rw [Fintype.card_subtype]
       refine le_trans (Finset.card_le_card hsubFail) ?_
@@ -1622,13 +1751,13 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
           (Fintype.card {ghi : D_hi → BitVec 256 //
             ∀ x ∈ S_fts msg, decodeHMsg (ghi x) = none} : ENNReal) /
           (Fintype.card (D_hi → BitVec 256) : ENNReal)) +
-        (∑ idx : HtPos,
+        (∑ idx : GridIndex,
           (Fintype.card {ghi : D_hi → BitVec 256 //
             ∀ x ∈ S_ht idx, decodeWots (ghi x) = none} : ENNReal) /
           (Fintype.card (D_hi → BitVec 256) : ENNReal)) := by
       calc _ ≤ (((∑ msg : Message, Fintype.card {ghi : D_hi → BitVec 256 //
                   ∀ x ∈ S_fts msg, decodeHMsg (ghi x) = none}) +
-                (∑ idx : HtPos, Fintype.card {ghi : D_hi → BitVec 256 //
+                (∑ idx : GridIndex, Fintype.card {ghi : D_hi → BitVec 256 //
                   ∀ x ∈ S_ht idx, decodeWots (ghi x) = none}) : Nat) : ENNReal) /
                 (Fintype.card (D_hi → BitVec 256) : ENNReal) :=
             ENNReal.div_le_div_right (Nat.cast_le.mpr hcardLe) _
@@ -1651,33 +1780,34 @@ theorem submission_completeness (href : OutputRefines) : submission.Completeness
       simp_rw [hterm]
       rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, card_bitVec_any,
         Nat.cast_pow, Nat.cast_ofNat]
-    have hsum2 : (∑ idx : HtPos,
+    have hsum2 : (∑ idx : GridIndex,
         (Fintype.card {ghi : D_hi → BitVec 256 //
           ∀ x ∈ S_ht idx, decodeWots (ghi x) = none} : ENNReal) /
         (Fintype.card (D_hi → BitVec 256) : ENNReal)) ≤
-        ((2 : ENNReal) ^ 43) * failMass decodeWots ^ M_WOTS := by
-      have hterm : ∀ idx : HtPos,
+        ((2 : ENNReal) ^ 42 * 102 ^ 4) * failMass decodeWots ^ 6619136 := by
+      have hterm : ∀ idx : GridIndex,
           (Fintype.card {ghi : D_hi → BitVec 256 //
             ∀ x ∈ S_ht idx, decodeWots (ghi x) = none} : ENNReal) /
-          (Fintype.card (D_hi → BitVec 256) : ENNReal) = failMass decodeWots ^ M_WOTS := by
+          (Fintype.card (D_hi → BitVec 256) : ENNReal) = failMass decodeWots ^ 6619136 := by
         intro idx
         rw [ratio_fun_forall (S_ht idx) (fun u => decodeWots u = none),
           hcard_Sht idx, ← failMass_eq_card_subtype]
       simp_rw [hterm]
       rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
-      have hle : (Fintype.card HtPos : ENNReal) ≤ (2 : ENNReal) ^ 43 := by
-        exact_mod_cast card_htPos_le
-      exact mul_le_mul' hle le_rfl
+      have hcard : Fintype.card GridIndex ≤ 2^42 * 102^4 := by
+        rw [Fintype.card_prod, Fintype.card_fin]
+        exact Nat.mul_le_mul_left _ GridBudgets.gridCard
+      exact mul_le_mul' (by exact_mod_cast hcard) le_rfl
     rw [hsum1]
     calc ((2 : ENNReal) ^ 256) * failMass decodeHMsg ^ M_FTS +
-          (∑ idx : HtPos,
+          (∑ idx : GridIndex,
             (Fintype.card {ghi : D_hi → BitVec 256 //
               ∀ x ∈ S_ht idx, decodeWots (ghi x) = none} : ENNReal) /
             (Fintype.card (D_hi → BitVec 256) : ENNReal))
-        ≤ (1 : ENNReal) / 2 ^ 129 + ((2 : ENNReal) ^ 43) * failMass decodeWots ^ M_WOTS :=
+        ≤ (1 : ENNReal) / 2 ^ 129 + ((2 : ENNReal) ^ 42 * 102 ^ 4) * failMass decodeWots ^ 6619136 :=
           add_le_add fts_fail_bound hsum2
       _ ≤ (1 : ENNReal) / 2 ^ 129 + (1 : ENNReal) / 2 ^ 129 :=
-          add_le_add le_rfl ht_fail_bound
+          add_le_add le_rfl ht_grid_fail_bound
       _ = FAILURE := by
           rw [← ENNReal.add_div, one_add_one_eq_two, FAILURE]
           have h129 : (2 : ENNReal) ^ 129 = 2 * 2 ^ 128 := by rw [pow_succ']
@@ -1781,11 +1911,11 @@ private theorem notLayerGe_of_lt {l l0 tr0 lf0 c0 : Nat} {nd0 : Node}
 /-- Deterministic compression blocks spent by `signHtLoop` across the remaining `rem` layers. -/
 private def htFixedBlocks : Nat → Nat
   | 0 => 0
-  | rem + 1 => (if D_LAYERS - (rem + 1) < 2 then 735743 else 367871) + htFixedBlocks rem
+  | rem + 1 => (if D_LAYERS - (rem + 1) < 2 then 776703 else 388351) + htFixedBlocks rem
 
-private theorem htFixedBlocks_5 : htFixedBlocks D_LAYERS = 2575099 := by decide
+private theorem htFixedBlocks_5 : htFixedBlocks D_LAYERS = 2718459 := by decide
 
-private theorem one_le_ht_factor : (1 : ENNReal) ≤ (63 : ENNReal) / 50 :=
+private theorem one_le_ht_factor : (1 : ENNReal) ≤ (6 : ENNReal) / 5 :=
   (ENNReal.le_div_iff_mul_le (Or.inl (by norm_num)) (Or.inl (by norm_num))).mpr (by norm_num)
 
 private theorem one_le_fts_factor : (1 : ENNReal) ≤ (11 : ENNReal) / 5 :=
@@ -1798,7 +1928,7 @@ private theorem V_signHtLoop (skSeed : BitVec 128) :
       (∀ l' tr lf ctr nd, D_LAYERS - rem ≤ l' → l' < 16 → tr < 2 ^ 64 → lf < 4096 →
         ctr < 2 ^ 24 → c (wireHWots l' tr lf ctr nd) = none) →
       V zSign (signHtLoop skSeed rem remPos curRoot sigNodes ctrs) c ≤
-        zSign ^ htFixedBlocks rem * ((63 : ENNReal) / 50) ^ rem := by
+        zSign ^ htFixedBlocks rem * ((6 : ENNReal) / 5) ^ rem := by
   intro rem
   induction rem with
   | zero => intro _ _ _ _ _ _ _ _; simp [signHtLoop, htFixedBlocks]
@@ -1823,8 +1953,8 @@ private theorem V_signHtLoop (skSeed : BitVec 128) :
       have h2 : 2 ^ hl ≤ 512 := by simp only [hl, htHeight]; split_ifs <;> norm_num
       omega
     have hsrchV : V zSign (searchLoop (fun ctr => wireHWots l tree leaf ctr curRoot) decodeWots M_WOTS 0) c ≤
-        (63 : ENNReal) / 50 := by
-      apply V_searchLoop zSign (63 / 50) 1 one_le_zSign one_le_ht_factor
+        (6 : ENNReal) / 5 := by
+      apply V_searchLoop zSign (6 / 5) 1 one_le_zSign one_le_ht_factor
         (fun ctr => wireHWots l tree leaf ctr curRoot) decodeWots M_WOTS
         (fun ctr _ => blocks_wireHWots l tree leaf ctr curRoot)
         (fun s1 s2 hs1 hs2 heq =>
@@ -1850,7 +1980,7 @@ private theorem V_signHtLoop (skSeed : BitVec 128) :
               let (nextRoot, authL, chainsL) ← treehashM false skSeed l tree (some leaf) (some vf) hl 0
               signHtLoop skSeed rem tree nextRoot (sigNodes ++ chainsL ++ authL)
                 (BitVec.ofNat 24 ctrL :: ctrs)) x.2 ≤
-          zSign ^ htFixedBlocks (rem + 1) * ((63 : ENNReal) / 50) ^ rem := by
+          zSign ^ htFixedBlocks (rem + 1) * ((6 : ENNReal) / 5) ^ rem := by
       intro x hx
       cases hx1 : x.1 with
       | none =>
@@ -1867,13 +1997,13 @@ private theorem V_signHtLoop (skSeed : BitVec 128) :
           have := (vHt ⟨ci, hci⟩).isLt; simp only [HT_W]; omega
         have hstepBlk : ∀ h : Hash,
             compBlocks h (treehashM false skSeed l tree (some leaf) (some vf) hl 0) ≤
-              (if l < 2 then 735743 else 367871) := by
+              (if l < 2 then 776703 else 388351) := by
           intro h
           rw [compBlocks_treehashM h false skSeed l tree (some leaf) (some vf) hsv hl 0]
           simp only [Bool.false_eq_true, ↓reduceIte, hl, htHeight]
           split_ifs <;> norm_num
         have hthV : V zSign (treehashM false skSeed l tree (some leaf) (some vf) hl 0) x.2 ≤
-            zSign ^ (if l < 2 then 735743 else 367871) :=
+            zSign ^ (if l < 2 then 776703 else 388351) :=
           V_of_compBlocks_le zSign one_le_zSign _ _ hstepBlk x.2
         have hfresh1 : ∀ l' tr lf ctr nd, D_LAYERS - rem ≤ l' → l' < 16 → tr < 2 ^ 64 →
             lf < 4096 → ctr < 2 ^ 24 → x.2 (wireHWots l' tr lf ctr nd) = none := by
@@ -1891,7 +2021,7 @@ private theorem V_signHtLoop (skSeed : BitVec 128) :
           rw [hlSucc]
           have hstep := htRemPosBound_step l (by unfold D_LAYERS; omega)
           exact Nat.div_lt_of_lt_mul (by rw [← hstep]; exact hposB)
-        refine le_trans (V_bind_le zSign _ _ x.2 (zSign ^ htFixedBlocks rem * ((63 : ENNReal) / 50) ^ rem) ?_) ?_
+        refine le_trans (V_bind_le zSign _ _ x.2 (zSign ^ htFixedBlocks rem * ((6 : ENNReal) / 5) ^ rem) ?_) ?_
         · intro y hy
           rcases y with ⟨⟨nextRoot, authL, chainsL⟩, c2⟩
           refine ih tree nextRoot _ _ c2 (by omega) htreeB ?_
@@ -1901,18 +2031,18 @@ private theorem V_signHtLoop (skSeed : BitVec 128) :
           · intro hnot; exact hnot l' tr lf ctr nd hge' hl' htr' hlf' hc' rfl
           · exact hfresh1 l' tr lf ctr nd hge hl' htr' hlf' hc'
         · calc V zSign (treehashM false skSeed l tree (some leaf) (some vf) hl 0) x.2 *
-                (zSign ^ htFixedBlocks rem * ((63 : ENNReal) / 50) ^ rem)
-              ≤ zSign ^ (if l < 2 then 735743 else 367871) *
-                (zSign ^ htFixedBlocks rem * ((63 : ENNReal) / 50) ^ rem) :=
+                (zSign ^ htFixedBlocks rem * ((6 : ENNReal) / 5) ^ rem)
+              ≤ zSign ^ (if l < 2 then 776703 else 388351) *
+                (zSign ^ htFixedBlocks rem * ((6 : ENNReal) / 5) ^ rem) :=
                 mul_le_mul' hthV le_rfl
-            _ = zSign ^ htFixedBlocks (rem + 1) * ((63 : ENNReal) / 50) ^ rem := by
+            _ = zSign ^ htFixedBlocks (rem + 1) * ((6 : ENNReal) / 5) ^ rem := by
                 simp only [htFixedBlocks, l, pow_add, mul_assoc]
     refine le_trans (V_bind_le zSign _ _ c _ hcont) ?_
     calc V zSign (searchLoop (fun ctr => wireHWots l tree leaf ctr curRoot) decodeWots M_WOTS 0) c *
-          (zSign ^ htFixedBlocks (rem + 1) * ((63 : ENNReal) / 50) ^ rem)
-        ≤ ((63 : ENNReal) / 50) * (zSign ^ htFixedBlocks (rem + 1) * ((63 : ENNReal) / 50) ^ rem) :=
+          (zSign ^ htFixedBlocks (rem + 1) * ((6 : ENNReal) / 5) ^ rem)
+        ≤ ((6 : ENNReal) / 5) * (zSign ^ htFixedBlocks (rem + 1) * ((6 : ENNReal) / 5) ^ rem) :=
           mul_le_mul' hsrchV le_rfl
-      _ = zSign ^ htFixedBlocks (rem + 1) * ((63 : ENNReal) / 50) ^ (rem + 1) := by
+      _ = zSign ^ htFixedBlocks (rem + 1) * ((6 : ENNReal) / 5) ^ (rem + 1) := by
           rw [pow_succ']; ring
 
 private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
@@ -1926,7 +2056,7 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
   have hprfOnly : OnlyQueries (fun q => queryTag q = TAG_PRF_MSG)
       (hQuery (wirePrfMsg (skPrfOf sk) msg)) := by
     rw [onlyQueries_hQuery]; exact queryTag_wirePrfMsg _ _
-  -- Bound continuation after wirePrfMsg by (13/10) * z^(2987256) * (3/2)^5
+  -- Bound the continuation after the message randomizer, including both public formatter outcomes.
   have hcont1 : ∀ x ∈ support (roRun (hQuery (wirePrfMsg (skPrfOf sk) msg)) ∅),
       V zSign (do
           let r := x.1.extractLsb' 0 128
@@ -1948,8 +2078,8 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
                     ctrFts := BitVec.ofNat 28 ctrFts
                     ctrsHt := fun l => ctrsHt.getD l.val 0
                   }
-                  pure (some (encodeSig p))) x.2 ≤
-        ((11 : ENNReal) / 5) * (zSign ^ 2987256 * ((63 : ENNReal) / 50) ^ 5) := by
+                  pure (if R117CounterCodec.Fits p.ctrFts p.ctrsHt then some (encodeSig p) else none)) x.2 ≤
+        ((11 : ENNReal) / 5) * (zSign ^ 3130616 * ((6 : ENNReal) / 5) ^ 5) := by
     intro x hx
     set r := x.1.extractLsb' 0 128
     have hfreshTag : ∀ q, queryTag q ≠ TAG_PRF_MSG → x.2 q = none := by
@@ -1971,7 +2101,7 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
         (searchLoop (fun c => wireHMsg c r msg) decodeHMsg M_FTS 0) :=
       onlyQueries_searchLoop (fun c => wireHMsg c r msg) decodeHMsg
         (fun c => queryTag_wireHMsg c r msg) M_FTS 0
-    refine le_trans (V_bind_le zSign _ _ x.2 (zSign ^ 2987256 * ((63 : ENNReal) / 50) ^ 5) ?_)
+    refine le_trans (V_bind_le zSign _ _ x.2 (zSign ^ 3130616 * ((6 : ENNReal) / 5) ^ 5) ?_)
       (mul_le_mul' hftsV le_rfl)
     intro y hy
     cases hy1 : y.1 with
@@ -1994,7 +2124,7 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
       have hwctOnly : OnlyQueries (fun q => queryTag q < 2)
           (signWctLoop (skSeedOf sk) posBv.toNat coords WCT_K [] []) :=
         onlyQueries_signWctLoop (skSeedOf sk) posBv.toNat coords WCT_K [] []
-      refine le_trans (V_bind_le zSign _ _ y.2 (zSign ^ 2575101 * ((63 : ENNReal) / 50) ^ 5) ?_) ?_
+      refine le_trans (V_bind_le zSign _ _ y.2 (zSign ^ 2718461 * ((6 : ENNReal) / 5) ^ 5) ?_) ?_
       · intro w hw
         rcases w with ⟨⟨treeRoots, wctSigNodes⟩, c3⟩
         have hfresh3 : ∀ q, queryTag q = TAG_H_WOTS → c3 q = none := by
@@ -2007,12 +2137,12 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
         have hfrOnly : OnlyQueries (fun q => queryTag q = TAG_CIRCUIT)
             (hQuery (wireForestRoot posBv.toNat treeRoots)) := by
           rw [onlyQueries_hQuery, wireForestRoot, queryTag_wireCircuit]
-        refine le_trans (V_bind_le zSign _ _ c3 (zSign ^ 2575099 * ((63 : ENNReal) / 50) ^ 5) ?_) ?_
+        refine le_trans (V_bind_le zSign _ _ c3 (zSign ^ 2718459 * ((6 : ENNReal) / 5) ^ 5) ?_) ?_
         · intro u hu
           have hfresh4 : ∀ q, queryTag q = TAG_H_WOTS → u.2 q = none := by
             intro q hq
             exact roRun_preserves_fresh hfrOnly (by rw [hq]; decide) c3 (hfresh3 q hq) u hu
-          -- Step 5: signHtLoop (2575099 fixed blocks + 5 searches)
+          -- Step 5: signHtLoop (2718459 fixed blocks + 5 searches)
           refine le_trans (V_bind_le zSign _ _ u.2 1 (fun v _ => by cases v.1 <;> simp)) ?_
           rw [mul_one]
           have hhtV := V_signHtLoop (skSeedOf sk) D_LAYERS posBv.toNat (ansNode u.1) wctSigNodes []
@@ -2021,29 +2151,26 @@ private theorem V_signIdeal (sk : SecretKey) (msg : Message) :
           rw [htFixedBlocks_5] at hhtV
           exact hhtV
         · calc V zSign (hQuery (wireForestRoot posBv.toNat treeRoots)) c3 *
-                (zSign ^ 2575099 * ((63 : ENNReal) / 50) ^ 5)
-              ≤ zSign ^ 2 * (zSign ^ 2575099 * ((63 : ENNReal) / 50) ^ 5) :=
+                (zSign ^ 2718459 * ((6 : ENNReal) / 5) ^ 5)
+              ≤ zSign ^ 2 * (zSign ^ 2718459 * ((6 : ENNReal) / 5) ^ 5) :=
                 mul_le_mul' hfrV le_rfl
-            _ = zSign ^ 2575101 * ((63 : ENNReal) / 50) ^ 5 := by
+            _ = zSign ^ 2718461 * ((6 : ENNReal) / 5) ^ 5 := by
                 rw [← mul_assoc, ← pow_add]
       · calc V zSign (signWctLoop (skSeedOf sk) posBv.toNat coords WCT_K [] []) y.2 *
-              (zSign ^ 2575101 * ((63 : ENNReal) / 50) ^ 5)
-            ≤ zSign ^ 412155 * (zSign ^ 2575101 * ((63 : ENNReal) / 50) ^ 5) :=
+              (zSign ^ 2718461 * ((6 : ENNReal) / 5) ^ 5)
+            ≤ zSign ^ 412155 * (zSign ^ 2718461 * ((6 : ENNReal) / 5) ^ 5) :=
               mul_le_mul' hwctV le_rfl
-          _ = zSign ^ 2987256 * ((63 : ENNReal) / 50) ^ 5 := by
+          _ = zSign ^ 3130616 * ((6 : ENNReal) / 5) ^ 5 := by
               rw [← mul_assoc, ← pow_add]
   refine le_trans (V_bind_le zSign _ _ ∅ _ hcont1) ?_
   calc V zSign (hQuery (wirePrfMsg (skPrfOf sk) msg)) ∅ *
-        (((11 : ENNReal) / 5) * (zSign ^ 2987256 * ((63 : ENNReal) / 50) ^ 5))
-      ≤ zSign ^ 1 * (((11 : ENNReal) / 5) * (zSign ^ 2987256 * ((63 : ENNReal) / 50) ^ 5)) :=
+        (((11 : ENNReal) / 5) * (zSign ^ 3130616 * ((6 : ENNReal) / 5) ^ 5))
+      ≤ zSign ^ 1 * (((11 : ENNReal) / 5) * (zSign ^ 3130616 * ((6 : ENNReal) / 5) ^ 5)) :=
         mul_le_mul' hprfV le_rfl
-    _ = zSign ^ SIGN_FIXED_BLOCKS * ((11 / 5 : ENNReal) * (63 / 50 : ENNReal) ^ 5) := by
-        have hsum : 1 + 2987256 = SIGN_FIXED_BLOCKS := by unfold SIGN_FIXED_BLOCKS; norm_num
+    _ = zSign ^ SIGN_FIXED_BLOCKS * ((11 / 5 : ENNReal) * (6 / 5 : ENNReal) ^ 5) := by
+        have hsum : 1 + 3130616 = SIGN_FIXED_BLOCKS := by unfold SIGN_FIXED_BLOCKS; norm_num
         rw [← hsum, pow_add]; ac_rfl
-    _ ≤ (2 : ENNReal) ^ 13 * (2 : ENNReal) ^ 3 :=
-        mul_le_mul' zSign_fixed_le mgf_factors_le
-    _ = (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER := by
-        rw [← pow_add]; rfl
+    _ ≤ (2 : ENNReal) ^ 16 := fixed_mgf_product_le
 
 private theorem evalWithAnswerFn_honest_keygen_comp_aux (sub : Submission)
     (h : Hash) (sk : SecretKey) (msg : Message) (n : Nat)

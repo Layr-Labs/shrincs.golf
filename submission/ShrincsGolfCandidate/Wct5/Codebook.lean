@@ -7,8 +7,8 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 
 Fast, zero-`sorry`, zero-`native_decide` proofs for:
 1. Shared 1D sliding-window convolution `convWin` and bounded-radix cardinality `card_fin_sum_eq`.
-2. Method-B WOTS+C (`L = 20, w = 72, V = 504`): `decodeWots`, `encodeWots`, incomparability,
-   and exact cardinality `N_HT = 5191276401416281133349136497102760`.
+2. Method-B WOTS+C (`L = 20, w = 76, V = 504`): `decodeWots`, `encodeWots`, incomparability,
+   and exact cardinality `N_HT = 7155522316563025384865687281479425`.
 3. `H_msg` digest bijection `splitHMsg : BitVec 256 ≃ BitVec 14 × RawDigest × BitVec 70`
    and exact `GoodDigest` acceptance cardinality `2^157 * 82076^5`.
 4. WCT child unranking `wctUnrank : Fin 82076 → WctDigits` (`wctUnrank_sum`, `wctUnrank_inj`).
@@ -240,64 +240,64 @@ theorem convWin_iter_spec (w maxS : Nat) (hw : 0 < w) :
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega : _ ≤ s)]; rfl
     exact convWin_spec w maxS hw _ (dpBounded w k) ih.2 h0
 
-/-! ### 1. Method-B WOTS+C (`L = 20, w = 72, V = 504`, two 64-bit words `< 72^10`) -/
+/-! ### 1. Method-B WOTS+C (`L = 20, w = 76, V = 504`, two 64-bit words `< 76^10`) -/
 
-abbrev WotsDigits := Fin 20 → Fin 72
+abbrev WotsDigits := Fin 20 → Fin 76
 
-def WOTS_WORD_CAP : Nat := 72 ^ 10
+def WOTS_WORD_CAP : Nat := 76 ^ 10
 
 def wotsSum (v : WotsDigits) : Nat := ∑ i : Fin 20, (v i).val
 
-def extractWotsDigit (ans : BitVec 256) (i : Fin 20) : Fin 72 :=
+def extractWotsDigit (ans : BitVec 256) (i : Fin 20) : Fin 76 :=
   if h : i.val < 10 then
-    ⟨((ans.extractLsb' 0 64).toNat / 72 ^ i.val) % 72, Nat.mod_lt _ (by decide)⟩
+    ⟨((ans.extractLsb' 0 64).toNat / 76 ^ i.val) % 76, Nat.mod_lt _ (by decide)⟩
   else
-    ⟨((ans.extractLsb' 64 64).toNat / 72 ^ (i.val - 10)) % 72, Nat.mod_lt _ (by decide)⟩
+    ⟨((ans.extractLsb' 64 64).toNat / 76 ^ (i.val - 10)) % 76, Nat.mod_lt _ (by decide)⟩
 
 def decodeWots (ans : BitVec 256) : Option WotsDigits :=
   let w0 := ans.extractLsb' 0 64
   let w1 := ans.extractLsb' 64 64
-  if w0.toNat < 72 ^ 10 ∧ w1.toNat < 72 ^ 10 then
+  if w0.toNat < 76 ^ 10 ∧ w1.toNat < 76 ^ 10 then
     let v : WotsDigits := extractWotsDigit ans
     if wotsSum v = HT_V then some v else none
   else none
 
-def encodeWotsWord (v : Fin 10 → Fin 72) : BitVec 64 :=
-  BitVec.ofNat 64 (∑ i : Fin 10, (v i).val * 72 ^ i.val)
+def encodeWotsWord (v : Fin 10 → Fin 76) : BitVec 64 :=
+  BitVec.ofNat 64 (∑ i : Fin 10, (v i).val * 76 ^ i.val)
 
 def encodeWots (v : WotsDigits) : BitVec 128 :=
   encodeWotsWord (fun i => v ⟨10 + i.val, by omega⟩) ++
     encodeWotsWord (fun i => v ⟨i.val, by omega⟩)
 
-private theorem sum_base72_lt (k : Nat) (f : Nat → Nat) (hf : ∀ i < k, f i < 72) :
-    (∑ i ∈ Finset.range k, f i * 72 ^ i) < 72 ^ k := by
+private theorem sum_base76_lt (k : Nat) (f : Nat → Nat) (hf : ∀ i < k, f i < 76) :
+    (∑ i ∈ Finset.range k, f i * 76 ^ i) < 76 ^ k := by
   induction k with
   | zero => simp
   | succ k ih =>
     rw [Finset.sum_range_succ, pow_succ]
-    have hk : f k + 1 ≤ 72 := hf k (Nat.lt_succ_self k)
+    have hk : f k + 1 ≤ 76 := hf k (Nat.lt_succ_self k)
     have ih' := ih (fun i hi => hf i (Nat.lt_succ_of_lt hi))
     calc
-      (∑ i ∈ Finset.range k, f i * 72 ^ i) + f k * 72 ^ k
-        < 72 ^ k + f k * 72 ^ k := Nat.add_lt_add_right ih' _
-      _ = (f k + 1) * 72 ^ k := by ring
-      _ ≤ 72 * 72 ^ k := Nat.mul_le_mul_right _ hk
-      _ = 72 ^ k * 72 := Nat.mul_comm _ _
+      (∑ i ∈ Finset.range k, f i * 76 ^ i) + f k * 76 ^ k
+        < 76 ^ k + f k * 76 ^ k := Nat.add_lt_add_right ih' _
+      _ = (f k + 1) * 76 ^ k := by ring
+      _ ≤ 76 * 76 ^ k := Nat.mul_le_mul_right _ hk
+      _ = 76 ^ k * 76 := Nat.mul_comm _ _
 
-private theorem sum_base72_digit (k : Nat) (f : Nat → Nat) (hf : ∀ i < k, f i < 72)
+private theorem sum_base76_digit (k : Nat) (f : Nat → Nat) (hf : ∀ i < k, f i < 76)
     {j : Nat} (hj : j < k) :
-    ((∑ i ∈ Finset.range k, f i * 72 ^ i) / 72 ^ j) % 72 = f j := by
-  have hsplit : (∑ i ∈ Finset.range k, f i * 72 ^ i) =
-      (∑ i ∈ Finset.range j, f i * 72 ^ i) + f j * 72 ^ j +
-      (∑ i ∈ Finset.range (k - (j + 1)), f (j + 1 + i) * 72 ^ (j + 1 + i)) := by
+    ((∑ i ∈ Finset.range k, f i * 76 ^ i) / 76 ^ j) % 76 = f j := by
+  have hsplit : (∑ i ∈ Finset.range k, f i * 76 ^ i) =
+      (∑ i ∈ Finset.range j, f i * 76 ^ i) + f j * 76 ^ j +
+      (∑ i ∈ Finset.range (k - (j + 1)), f (j + 1 + i) * 76 ^ (j + 1 + i)) := by
     have h1 : k = (j + 1) + (k - (j + 1)) := by omega
     conv_lhs => rw [h1, Finset.sum_range_add, Finset.sum_range_succ]
   rw [hsplit]
-  have hlo : (∑ i ∈ Finset.range j, f i * 72 ^ i) < 72 ^ j :=
-    sum_base72_lt j f (fun i hi => hf i (by omega))
-  have hhi : ∃ q, (∑ i ∈ Finset.range (k - (j + 1)), f (j + 1 + i) * 72 ^ (j + 1 + i)) =
-      q * 72 * 72 ^ j := by
-    refine ⟨∑ i ∈ Finset.range (k - (j + 1)), f (j + 1 + i) * 72 ^ i, ?_⟩
+  have hlo : (∑ i ∈ Finset.range j, f i * 76 ^ i) < 76 ^ j :=
+    sum_base76_lt j f (fun i hi => hf i (by omega))
+  have hhi : ∃ q, (∑ i ∈ Finset.range (k - (j + 1)), f (j + 1 + i) * 76 ^ (j + 1 + i)) =
+      q * 76 * 76 ^ j := by
+    refine ⟨∑ i ∈ Finset.range (k - (j + 1)), f (j + 1 + i) * 76 ^ i, ?_⟩
     rw [Finset.sum_mul, Finset.sum_mul]
     apply Finset.sum_congr rfl
     intro i _
@@ -305,16 +305,16 @@ private theorem sum_base72_digit (k : Nat) (f : Nat → Nat) (hf : ∀ i < k, f 
     rw [hexp, pow_add, pow_add, pow_one]; ring
   rcases hhi with ⟨q, hq⟩
   rw [hq]
-  have hcomb : (∑ i ∈ Finset.range j, f i * 72 ^ i) + f j * 72 ^ j + q * 72 * 72 ^ j =
-      (∑ i ∈ Finset.range j, f i * 72 ^ i) + (f j + q * 72) * 72 ^ j := by ring
-  rw [hcomb, Nat.add_mul_div_right _ _ (by positivity : 0 < 72 ^ j),
+  have hcomb : (∑ i ∈ Finset.range j, f i * 76 ^ i) + f j * 76 ^ j + q * 76 * 76 ^ j =
+      (∑ i ∈ Finset.range j, f i * 76 ^ i) + (f j + q * 76) * 76 ^ j := by ring
+  rw [hcomb, Nat.add_mul_div_right _ _ (by positivity : 0 < 76 ^ j),
       Nat.div_eq_of_lt hlo, Nat.zero_add, Nat.add_mul_mod_self_right]
   exact Nat.mod_eq_of_lt (hf j hj)
 
-private theorem base72_reconstruct (n : Nat) (hn : n < 72 ^ 10) :
-    (∑ i ∈ Finset.range 10, ((n / 72 ^ i) % 72) * 72 ^ i) = n := by
-  have aux : ∀ k m, m < 72 ^ k →
-      (∑ i ∈ Finset.range k, ((m / 72 ^ i) % 72) * 72 ^ i) = m := by
+private theorem base76_reconstruct (n : Nat) (hn : n < 76 ^ 10) :
+    (∑ i ∈ Finset.range 10, ((n / 76 ^ i) % 76) * 76 ^ i) = n := by
+  have aux : ∀ k m, m < 76 ^ k →
+      (∑ i ∈ Finset.range k, ((m / 76 ^ i) % 76) * 76 ^ i) = m := by
     intro k
     induction k with
     | zero => intro m hm; simp at hm ⊢; omega
@@ -322,32 +322,32 @@ private theorem base72_reconstruct (n : Nat) (hn : n < 72 ^ 10) :
       intro m hm
       rw [Finset.sum_range_succ']
       simp only [pow_zero, Nat.div_one, Nat.mul_one]
-      have hdiv : m / 72 < 72 ^ k := by
+      have hdiv : m / 76 < 76 ^ k := by
         rw [pow_succ] at hm
         exact Nat.div_lt_of_lt_mul (by linarith)
       have hshift : ∀ i ∈ Finset.range k,
-          ((m / 72 ^ (i + 1)) % 72) * 72 ^ (i + 1) =
-          (((m / 72) / 72 ^ i) % 72) * 72 ^ i * 72 := by
+          ((m / 76 ^ (i + 1)) % 76) * 76 ^ (i + 1) =
+          (((m / 76) / 76 ^ i) % 76) * 76 ^ i * 76 := by
         intro i _
-        have h1 : 72 ^ (i + 1) = 72 * 72 ^ i := by rw [pow_succ]; ring
+        have h1 : 76 ^ (i + 1) = 76 * 76 ^ i := by rw [pow_succ]; ring
         rw [h1, ← Nat.div_div_eq_div_mul]
         ring
-      rw [Finset.sum_congr rfl hshift, ← Finset.sum_mul, ih (m / 72) hdiv]
+      rw [Finset.sum_congr rfl hshift, ← Finset.sum_mul, ih (m / 76) hdiv]
       omega
   exact aux 10 n hn
 
-private theorem sum_fin10_eq_range (v : Fin 10 → Fin 72) :
-    (∑ i : Fin 10, (v i).val * 72 ^ i.val) =
-      ∑ i ∈ Finset.range 10, (if h : i < 10 then (v ⟨i, h⟩).val else 0) * 72 ^ i := by
-  have h1 : (∑ i : Fin 10, (v i).val * 72 ^ i.val) =
-      ∑ i : Fin 10, (if h : i.val < 10 then (v ⟨i.val, h⟩).val else 0) * 72 ^ i.val :=
+private theorem sum_fin10_eq_range (v : Fin 10 → Fin 76) :
+    (∑ i : Fin 10, (v i).val * 76 ^ i.val) =
+      ∑ i ∈ Finset.range 10, (if h : i < 10 then (v ⟨i, h⟩).val else 0) * 76 ^ i := by
+  have h1 : (∑ i : Fin 10, (v i).val * 76 ^ i.val) =
+      ∑ i : Fin 10, (if h : i.val < 10 then (v ⟨i.val, h⟩).val else 0) * 76 ^ i.val :=
     Finset.sum_congr rfl (fun i _ => by simp)
-  rw [h1, Fin.sum_univ_eq_sum_range (fun i => (if h : i < 10 then (v ⟨i, h⟩).val else 0) * 72 ^ i) 10]
+  rw [h1, Fin.sum_univ_eq_sum_range (fun i => (if h : i < 10 then (v ⟨i, h⟩).val else 0) * 76 ^ i) 10]
 
-theorem encodeWotsWord_toNat_lt (v : Fin 10 → Fin 72) :
-    (encodeWotsWord v).toNat < 72 ^ 10 := by
+theorem encodeWotsWord_toNat_lt (v : Fin 10 → Fin 76) :
+    (encodeWotsWord v).toNat < 76 ^ 10 := by
   simp only [encodeWotsWord, BitVec.toNat_ofNat, sum_fin10_eq_range]
-  have hlt := sum_base72_lt 10 (fun i => if h : i < 10 then (v ⟨i, h⟩).val else 0)
+  have hlt := sum_base76_lt 10 (fun i => if h : i < 10 then (v ⟨i, h⟩).val else 0)
     (fun i hi => by simp [hi])
   rw [Nat.mod_eq_of_lt (lt_trans hlt (by norm_num))]
   exact hlt
@@ -373,13 +373,13 @@ private theorem extract64_encodeWots (v : WotsDigits) :
   simp only [encodeWots, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
   simp [hi, show ¬ (64 + i < 64) by omega, show 64 + i - 64 = i by omega]
 
-theorem encodeWotsWord_digit (v : Fin 10 → Fin 72) (j : Fin 10) :
-    ((encodeWotsWord v).toNat / 72 ^ j.val) % 72 = (v j).val := by
+theorem encodeWotsWord_digit (v : Fin 10 → Fin 76) (j : Fin 10) :
+    ((encodeWotsWord v).toNat / 76 ^ j.val) % 76 = (v j).val := by
   simp only [encodeWotsWord, BitVec.toNat_ofNat, sum_fin10_eq_range]
-  have hlt := sum_base72_lt 10 (fun k => if hk : k < 10 then (v ⟨k, hk⟩).val else 0)
+  have hlt := sum_base76_lt 10 (fun k => if hk : k < 10 then (v ⟨k, hk⟩).val else 0)
     (fun k hk => by simp [hk])
   rw [Nat.mod_eq_of_lt (lt_trans hlt (by norm_num))]
-  rw [sum_base72_digit 10 _ (fun k hk => by simp [hk]) j.isLt]
+  rw [sum_base76_digit 10 _ (fun k hk => by simp [hk]) j.isLt]
   simp [j.isLt]
 
 theorem encodeWots_digit (v : WotsDigits) (hi128 : BitVec 128) (i : Fin 20) :
@@ -420,17 +420,17 @@ theorem decodeWots_some_iff (ans : BitVec 256) (v : WotsDigits) :
     injection h with hv
     subst hv
     refine ⟨?_, hsum⟩
-    have hw0lt : (ans.extractLsb' 0 64).toNat < 72 ^ 10 := htop.1
-    have hw1lt : (ans.extractLsb' 64 64).toNat < 72 ^ 10 := htop.2
+    have hw0lt : (ans.extractLsb' 0 64).toNat < 76 ^ 10 := htop.1
+    have hw1lt : (ans.extractLsb' 64 64).toNat < 76 ^ 10 := htop.2
     have h0 : (ans.extractLsb' 0 128).extractLsb' 0 64 =
         encodeWotsWord (fun i => extractWotsDigit ans ⟨i.val, by omega⟩) := by
       have hsame : (ans.extractLsb' 0 128).extractLsb' 0 64 = ans.extractLsb' 0 64 := by
         apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [hi]
       rw [hsame]; apply BitVec.eq_of_toNat_eq
       simp only [encodeWotsWord, BitVec.toNat_ofNat]
-      have hsum0 : (∑ i : Fin 10, (extractWotsDigit ans ⟨i.val, by omega⟩).val * 72 ^ i.val) =
+      have hsum0 : (∑ i : Fin 10, (extractWotsDigit ans ⟨i.val, by omega⟩).val * 76 ^ i.val) =
           (ans.extractLsb' 0 64).toNat := by
-        rw [← base72_reconstruct _ hw0lt, sum_fin10_eq_range]
+        rw [← base76_reconstruct _ hw0lt, sum_fin10_eq_range]
         apply Finset.sum_congr rfl; intro i hi
         have hi' : i < 10 := Finset.mem_range.mp hi
         simp [extractWotsDigit, hi']
@@ -441,9 +441,9 @@ theorem decodeWots_some_iff (ans : BitVec 256) (v : WotsDigits) :
         apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [hi]
       rw [hsame]; apply BitVec.eq_of_toNat_eq
       simp only [encodeWotsWord, BitVec.toNat_ofNat]
-      have hsum1 : (∑ i : Fin 10, (extractWotsDigit ans ⟨10 + i.val, by omega⟩).val * 72 ^ i.val) =
+      have hsum1 : (∑ i : Fin 10, (extractWotsDigit ans ⟨10 + i.val, by omega⟩).val * 76 ^ i.val) =
           (ans.extractLsb' 64 64).toNat := by
-        rw [← base72_reconstruct _ hw1lt, sum_fin10_eq_range]
+        rw [← base76_reconstruct _ hw1lt, sum_fin10_eq_range]
         apply Finset.sum_congr rfl; intro i hi
         have hi' : i < 10 := Finset.mem_range.mp hi
         have hge : ¬ (10 + i < 10) := by omega
@@ -457,9 +457,9 @@ theorem decodeWots_some_iff (ans : BitVec 256) (v : WotsDigits) :
     have hw1 : ans.extractLsb' 64 64 = encodeWotsWord (fun i => v ⟨10 + i.val, by omega⟩) := by
       rw [← extract64_encodeWots v, ← henc]
       apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [hi]
-    have htop0 : (ans.extractLsb' 0 64).toNat < 72 ^ 10 := by
+    have htop0 : (ans.extractLsb' 0 64).toNat < 76 ^ 10 := by
       rw [hw0]; exact encodeWotsWord_toNat_lt _
-    have htop1 : (ans.extractLsb' 64 64).toNat < 72 ^ 10 := by
+    have htop1 : (ans.extractLsb' 64 64).toNat < 76 ^ 10 := by
       rw [hw1]; exact encodeWotsWord_toNat_lt _
     have hex : extractWotsDigit ans = v := by
       funext i
@@ -481,14 +481,14 @@ theorem wots_incomparable {v1 v2 : WotsDigits} (h1 : wotsSum v1 = HT_V) (h2 : wo
   funext i
   exact Fin.ext (hpt i (Finset.mem_univ i)).symm
 
-def N_HT : Nat := 5191276401416281133349136497102760
+def N_HT : Nat := 7155522316563025384865687281479425
 
 def dpWotsFast : Nat → List Nat
   | 0 => 1 :: List.replicate HT_V 0
-  | k + 1 => convWin 72 HT_V (dpWotsFast k)
+  | k + 1 => convWin 76 HT_V (dpWotsFast k)
 
 private theorem dpWotsFast_eq_iter (k : Nat) :
-    dpWotsFast k = Nat.iterate (convWin 72 HT_V) k (1 :: List.replicate HT_V 0) := by
+    dpWotsFast k = Nat.iterate (convWin 76 HT_V) k (1 :: List.replicate HT_V 0) := by
   induction k with
   | zero => rfl
   | succ k ih => rw [dpWotsFast, ih, Function.iterate_succ_apply']
@@ -498,8 +498,8 @@ private theorem dpWotsFast_20_504 : (dpWotsFast 20).getD HT_V 0 = N_HT := rfl
 
 theorem card_validWots :
     (Finset.univ.filter (fun v : WotsDigits => wotsSum v = HT_V)).card = N_HT := by
-  have h1 := card_fin_sum_eq 72 (by decide) 20 HT_V
-  have h2 := (convWin_iter_spec 72 HT_V (by decide) 20).2 HT_V le_rfl
+  have h1 := card_fin_sum_eq 76 (by decide) 20 HT_V
+  have h2 := (convWin_iter_spec 76 HT_V (by decide) 20).2 HT_V le_rfl
   rw [← dpWotsFast_eq_iter 20, dpWotsFast_20_504] at h2
   exact h1.trans h2.symm
 

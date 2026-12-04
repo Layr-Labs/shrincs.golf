@@ -7,7 +7,7 @@ open ShrincsGolfCandidate.Wct5.Scheme
 open ShrincsGolfCandidate.Wct5.Machine.PackBuffer
 open ShrincsGolfCandidate.Wct5.Machine.PackFields
 
-private theorem oldHtByte_mem (s : MachineState) (l : Fin 5) (j : Nat) (hj : j < 3) :
+theorem oldHtByte_mem (s : MachineState) (l : Fin 5) (j : Nat) (hj : j < 3) :
     oldHtByte (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64) l j =
       s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_HT + 3*l.val+j)) := by
   fin_cases l <;> interval_cases j <;> rfl
@@ -22,13 +22,13 @@ theorem packed_readBuffer_eq (p : ParsedSig) (s t : MachineState)
     (hm : PackedMemory s t) : readBuffer t LAYOUT_SIG S_BYTES = encodeSig p := by
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
-  change i < 27616 at hi
-  change (readBuffer t LAYOUT_SIG 3452).getLsbD i = _
+  change i < 27608 at hi
+  change (readBuffer t LAYOUT_SIG 3451).getLsbD i = _
   by_cases hp : i < 27476
   · rw [encodeSig_prefix p i hp, ← hold]
-    exact prefix_bit s t hm (word0_prefix _ _ _) i hp
+    exact prefix_bit s t hm (word0_prefix _ _ _ _) i hp
   · have hlo : 27476 ≤ i := Nat.le_of_not_lt hp
-    have hj : i - 27476 < 140 := by omega
+    have hj : i - 27476 < 132 := by omega
     have hb := suffix_bit s t hm (i-27476) hj
     rw [show 27476+(i-27476)=i by omega] at hb
     rw [encodeSig_counterBit p i hlo hi, hb]

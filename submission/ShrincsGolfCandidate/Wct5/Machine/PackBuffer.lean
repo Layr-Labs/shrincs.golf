@@ -1,10 +1,11 @@
-import ShrincsGolfCandidate.Wct5.Machine.PackWords
+import ShrincsGolfCandidate.Wct5.Machine.Helpers
+import ShrincsGolfCandidate.Wct5.Machine.GridWords
 
 namespace ShrincsGolfCandidate.Wct5.Machine.PackBuffer
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.Wct5.Machine.Rv
 open ShrincsGolfCandidate.Wct5.Machine.Helpers
-open ShrincsGolfCandidate.Wct5.Machine.PackWords
+open ShrincsGolfCandidate.Wct5.Machine.GridWords
 
 /-- A signature bit belongs to the aligned 64-bit machine word containing it. -/
 theorem buffer_bit (s : MachineState) (n i : Nat) (hi : i < 8*n) (hn : n ≤ 3453) :
@@ -27,18 +28,18 @@ theorem buffer_bit (s : MachineState) (n i : Nat) (hi : i < 8*n) (hn : n ≤ 345
 /-- Memory writes made by the compact signer immediately before it returns. -/
 def PackedMemory (s t : MachineState) : Prop :=
   ∀ a, t.getMem a =
-    (if a=0xdc8#64 then word2 (s.getMem 0xdc0#64) (s.getMem 0xdc8#64)
-     else if a=0xdc0#64 then word1 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64)
-     else if a=0xdb8#64 then word0 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64)
+    (if a=0xdc8#64 then sign2 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64) (combinedHigh (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64))
+     else if a=0xdc0#64 then sign1 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64) (combinedHigh (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64))
+     else if a=0xdb8#64 then sign0 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64) (combinedHigh (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64))
      else s.getMem a)
 
 theorem prefix_bit (s t : MachineState) (hm : PackedMemory s t)
     (kept : ∀ x : Nat, x < 20 →
-      (word0 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64)).getLsbD x =
+      (sign0 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64) (combinedHigh (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64))).getLsbD x =
         (s.getMem 0xdb8#64).getLsbD x)
     (i : Nat) (hi : i < 27476) :
-    (readBuffer t LAYOUT_SIG 3452).getLsbD i = (readBuffer s LAYOUT_SIG 3453).getLsbD i := by
-  rw [buffer_bit t 3452 i (by omega) (by decide), buffer_bit s 3453 i (by omega) (by decide)]
+    (readBuffer t LAYOUT_SIG 3451).getLsbD i = (readBuffer s LAYOUT_SIG 3453).getLsbD i := by
+  rw [buffer_bit t 3451 i (by omega) (by decide), buffer_bit s 3453 i (by omega) (by decide)]
   by_cases h : i < 27456
   · have small : 80 + 8*(i/64) < 3512 := by omega
     have un {k : Nat} (hk : 3512 ≤ k) (hb : k < 2^64) :
@@ -57,12 +58,12 @@ theorem prefix_bit (s t : MachineState) (hm : PackedMemory s t)
     exact kept _ (by omega)
 
 theorem suffix_bit (s t : MachineState) (hm : PackedMemory s t)
-    (j : Nat) (hj : j < 140) :
-    (readBuffer t LAYOUT_SIG 3452).getLsbD (27476+j) =
-      if j < 44 then (word0 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64)).getLsbD (20+j)
-      else if j < 108 then (word1 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64)).getLsbD (j-44)
-      else (word2 (s.getMem 0xdc0#64) (s.getMem 0xdc8#64)).getLsbD (j-108) := by
-  rw [buffer_bit t 3452 (27476+j) (by omega) (by decide)]
+    (j : Nat) (hj : j < 132) :
+    (readBuffer t LAYOUT_SIG 3451).getLsbD (27476+j) =
+      if j < 44 then (sign0 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64) (combinedHigh (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64))).getLsbD (20+j)
+      else if j < 108 then (sign1 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64) (combinedHigh (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64))).getLsbD (j-44)
+      else (sign2 (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64) (combinedHigh (s.getMem 0xdb8#64) (s.getMem 0xdc0#64) (s.getMem 0xdc8#64))).getLsbD (j-108) := by
+  rw [buffer_bit t 3451 (27476+j) (by omega) (by decide)]
   by_cases one : j < 44
   · rw [if_pos one, show (27476+j)/64=429 by omega, show (27476+j)%64=20+j by omega]
     change (t.getMem 0xdb8#64).getLsbD _ = _

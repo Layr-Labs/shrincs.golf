@@ -41,7 +41,7 @@ private def requirement (pc : Word) : Option (Reg × Word) :=
       pc == 0x1a6c || pc == 0x1a70 || pc == 0x1d58 || pc == 0x1d5c ||
       pc == 0x1ec0 || pc == 0x1ec4 || pc == 0x205c || pc == 0x2060 then some (.x11, 64)
   else if pc == 0x1fb0 || pc == 0x1fb4 then some (.x11, 384)
-  else if pc == 0x20b4 || pc == 0x20b8 || pc == 0x20c0 || pc == 0x20c4 then some (.x5, 1)
+  else if pc == 0x20b8 then some (.x5, 1)
   else none
 
 private def Holds (s : MachineState) : Option (Reg × Word) → Prop

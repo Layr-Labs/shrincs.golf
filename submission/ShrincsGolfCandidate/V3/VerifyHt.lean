@@ -19,7 +19,7 @@ shrincs_block layerSetup3 := pathRun {} image 0x1d04 60 0x1aa0 (pin hashBases .x
 shrincs_block digestReq := pathRun {} image 0 25 0x1d04 hashBases
 shrincs_block digestAnswer := pathRun {} image 0x1d68 6 0x1d60 (pin SymState.init .x3 0x2200)
 shrincs_block wotsRetry := symRunAux {} (Images.verifyCode.drop 896) 0x1e00 5 (pin SymState.init .x3 0x2200)
-shrincs_block wotsRetryReject := pathRun {} image 0x20bc 2 0x1e14 SymState.init
+shrincs_block wotsRetryReject := pathRun {} image 0x20b0 2 0x1e14 SymState.init
 
 private def layerSetupResult : Fin 4 → Result
   | ⟨0, _⟩ => layerSetup0.res
@@ -206,7 +206,7 @@ private theorem digest_step (answer : Tape) (i : Nat) {s : MachineState} {layer 
         ∀ a : Word, a.toNat < 0x2000 ∨ (0x2220 ≤ a.toNat ∧ a.toNat < 0x2320) ∨ 0x23d0 ≤ a.toNat →
           a ≠ 0x24b8 → t.getMem a = s.getMem a
       else
-        t.pc = 0x20bc ∧
+        t.pc = 0x20b0 ∧
         ∀ a : Word, a.toNat < 0x2000 ∨ (0x2220 ≤ a.toNat ∧ a.toNat < 0x2320) ∨ 0x23d0 ≤ a.toNat →
           a ≠ 0x24b8 → t.getMem a = s.getMem a) := by
   intro q ans w0 w1 w2 w3
@@ -337,7 +337,7 @@ private theorem digest_search (answer : Tape) (i : Nat) {s : MachineState} {laye
     let out := digestSearchOn answer i layer (htLeafIdx treeIdx layer) (htTreeAddr treeIdx layer) cur fuel ctr
     ∃ k c t, k ≤ 235 * fuel ∧ c ≤ 510 * fuel ∧ Trace image answer i s k c out.2 out.2 t ∧
       (match out.1 with
-      | none => t.pc = 0x20bc ∧
+      | none => t.pc = 0x20b0 ∧
         ∀ a : Word, a.toNat < 0x2000 ∨ (0x2220 ≤ a.toNat ∧ a.toNat < 0x2320) ∨ 0x23d0 ≤ a.toNat →
           a ≠ 0x24b8 → t.getMem a = s.getMem a
       | some (_, ans) =>
@@ -1363,12 +1363,12 @@ private theorem xmss_skip_step {c : MachineState} {l : Fin 4}
       if sib = (0#64, 0#64) then
         XmssHead t l (authPtr + 16#64) (leaf / 2) ((count + 1) / 2) (ht + 1) tree cur
       else
-        t.pc = 0x20bc := by
+        t.pc = 0x20b0 := by
   let z0 := xmssZero0.res.toState c
   have stepZ0 : Steps image c xmssZero0.res.steps xmssZero0.res.cycles z0 :=
     block_steps xmssZero0 (codeAt_drop image 0x1fe8 1018 rfl (by decide)) trivial (init_entry c hcPc)
-  have z0Pc : z0.pc = if sib.1 = 0#64 then 0x1fec else 0x20bc := by
-    change (if (c.getReg .x28 != 0#64) then (0x20bc : Word) else 0x1fec) = _
+  have z0Pc : z0.pc = if sib.1 = 0#64 then 0x1fec else 0x20b0 := by
+    change (if (c.getReg .x28 != 0#64) then (0x20b0 : Word) else 0x1fec) = _
     rw [hc28]
     by_cases hs1 : sib.1 = 0#64 <;> simp [hs1]
   have z0_29 : z0.getReg .x29 = c.getReg .x29 := rfl
@@ -1379,8 +1379,8 @@ private theorem xmss_skip_step {c : MachineState} {l : Fin 4}
     have stepZ1 : Steps image z0 xmssZero1.res.steps xmssZero1.res.cycles z1 :=
       block_steps xmssZero1 (codeAt_drop image 0x1fec 1019 rfl (by decide)) trivial
         (init_entry z0 (z0Pc.trans (if_pos hs1)))
-    have z1Pc : z1.pc = if sib.2 = 0#64 then 0x1ff0 else 0x20bc := by
-      change (if (z0.getReg .x29 != 0#64) then (0x20bc : Word) else 0x1ff0) = _
+    have z1Pc : z1.pc = if sib.2 = 0#64 then 0x1ff0 else 0x20b0 := by
+      change (if (z0.getReg .x29 != 0#64) then (0x20b0 : Word) else 0x1ff0) = _
       rw [z0_29, hc29]
       by_cases hs2 : sib.2 = 0#64 <;> simp [hs2]
     have : xmssZero1.res.steps ≤ 1 := by decide
@@ -1424,7 +1424,7 @@ private theorem xmss_step_one (answer : Tape) (i : Nat) {s : MachineState} {l : 
         if sib = (0#64, 0#64) then
           XmssHead t l (authPtr + 16#64) (leaf / 2) ((count + 1) / 2) (ht + 1) tree cur
         else
-          t.pc = 0x20bc := by
+          t.pc = 0x20b0 := by
   intro sibIdx
   have hHt : htH l ≤ 10 := by fin_cases l <;> decide
   have hsibBound : sibIdx < 1024 := Nat.xor_lt_two_pow (n := 10) hleaf (by decide)
@@ -1802,7 +1802,7 @@ private theorem xmss_steps (answer : Tape) (base : Nat) (l : Fin 4) (treeIdx : N
     ∃ k c t, k ≤ 48 * htH l + 6 ∧ c ≤ 180 * htH l + 6 ∧
       Trace image answer base s k c out.2 out.2 t ∧ HtFrame s t ∧
       match out.1 with
-      | none => t.pc = 0x20bc
+      | none => t.pc = 0x20b0
       | some root => NextLayer t l treeIdx root := by
   have hHt : htH l ≤ 10 := by fin_cases l <;> decide
   have hauthLim : authBase l + 16 * htH l ≤ 0x2000 := by
@@ -1822,7 +1822,7 @@ private theorem xmss_steps (answer : Tape) (base : Nat) (l : Fin 4) (treeIdx : N
       ∃ steps cyc t, steps ≤ 48 * k ∧ cyc ≤ 180 * k ∧
         Trace image answer base s steps cyc out.2 out.2 t ∧ XmssFrame s t ∧
         match out.1 with
-        | none => t.pc = 0x20bc
+        | none => t.pc = 0x20b0
         | some cur =>
           XmssHead t l (BitVec.ofNat 64 (authBase l + 16 * k))
             (htLeafIdx treeIdx l / 2 ^ k) (xmssLevelCount (htN l) k) (k + 1) (htTreeAddr treeIdx l) cur := by
@@ -1837,7 +1837,7 @@ private theorem xmss_steps (answer : Tape) (base : Nat) (l : Fin 4) (treeIdx : N
       let prevOut := xmssClimbOn answer l (htTreeAddr treeIdx l) (htLeafIdx treeIdx l) leafVal auth base k
       change Trace image answer base s kp cp prevOut.2 prevOut.2 mid at prevTrace
       change (match (generalizing := false) prevOut.1 with
-        | none => mid.pc = 0x20bc
+        | none => mid.pc = 0x20b0
         | some cur => XmssHead mid l (BitVec.ofNat 64 (authBase l + 16 * k))
             (htLeafIdx treeIdx l / 2 ^ k) (xmssLevelCount (htN l) k) (k + 1)
             (htTreeAddr treeIdx l) cur) at prevState
@@ -1847,7 +1847,7 @@ private theorem xmss_steps (answer : Tape) (base : Nat) (l : Fin 4) (treeIdx : N
       | none =>
         rw [hprev] at prevState
         change ∃ steps cyc t, steps ≤ 48 * (k + 1) ∧ cyc ≤ 180 * (k + 1) ∧
-          Trace image answer base s steps cyc prevOut.2 prevOut.2 t ∧ XmssFrame s t ∧ t.pc = 0x20bc
+          Trace image answer base s steps cyc prevOut.2 prevOut.2 t ∧ XmssFrame s t ∧ t.pc = 0x20b0
         exact ⟨kp, cp, mid, by omega, by omega, prevTrace, prevFrame, prevState⟩
       | some cur =>
         have midHead : XmssHead mid l (BitVec.ofNat 64 (authBase l + 16 * k))
@@ -2082,7 +2082,7 @@ theorem layer_run (answer : Tape) (i treeIdx : Nat) (ht : treeIdx < 2 ^ 37) (l :
     let out := layerOn answer i treeIdx l lsig cur
     ∃ k c t, k ≤ 25000 ∧ c ≤ 105000 ∧ Trace image answer i s k c out.comps out.calls t ∧
       (match out.node with
-      | none => t.pc = 0x20bc
+      | none => t.pc = 0x20b0
       | some root => NextLayer t l treeIdx root) ∧ HtFrame s t := by
   intro out
   have hctrBits : htCtrStoredBits l ≤ 20 := by fin_cases l <;> decide

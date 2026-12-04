@@ -21,7 +21,7 @@ open ShrincsGolfCandidate.Bgs4.Machine.Images
 open ShrincsGolfCandidate.Bgs4.Machine.Base
 
 /-! ============================================================================
-    SECTION 1: `init_tables` (`93` insns, shared between `sign` and `verify`)
+    SECTION 1: `init_tables` (`85` insns, shared between `sign` and `verify`)
     ============================================================================ -/
 
 /-- `ADDR_CCAP[0..6]` holds `bgsCap j` (`[2, 4, 4, 4, 4, 4, 5]`). -/
@@ -49,20 +49,19 @@ def initTablesClob : List Reg := [.x5, .x6, .x7]
 /-- Memory ranges modified by `init_tables`: `ADDR_CCAP[0..8)` and `ADDR_HT_PARAMS[0..512)`. -/
 def initTablesMem : List (Nat × Nat) := [(0x1320, 0x1328), (0x2c00, 0x2e00)]
 
-private def itBlkCcapBase : List (BitVec 32) := (initTablesCode.drop 0).take 2
-private def itBlkHt : List (BitVec 32) := (initTablesCode.drop 16).take 76
+private def itBlkCcap : List (BitVec 32) := (initTablesCode.drop 0).take 8
+private def itBlkHt : List (BitVec 32) := (initTablesCode.drop 8).take 76
 
 set_option maxRecDepth 8000 in
-shrincs_block itSymCcapBase := symRun {} itBlkCcapBase 0x1000#64 8
+shrincs_block itSymCcap := symRun {} itBlkCcap 0x1000#64 11
 set_option maxRecDepth 32000 in
 shrincs_block itSymHt := symRun {} itBlkHt 0x1000#64 96
 
-private theorem itIndepCcapBase : allPcIndep itBlkCcapBase = true := rfl
+private theorem itIndepCcap : allPcIndep itBlkCcap = true := rfl
 set_option maxRecDepth 16000 in
 private theorem itIndepHt : allPcIndep itBlkHt = true := rfl
 
-private theorem itPresCcapBase : regFilePreserved initTablesClob itSymCcapBase.res.st.regs = true := rfl
-private theorem itMemNilCcapBase : itSymCcapBase.res.st.mem = [] := rfl
+private theorem itPresCcap : regFilePreserved initTablesClob itSymCcap.res.st.regs = true := rfl
 private theorem itPresHt : regFilePreserved initTablesClob itSymHt.res.st.regs = true := rfl
 /-- Single step for `addi x6, x0, imm` (`li t1, imm`). -/
 private theorem Steps.of_li_x6 {image : Image} {s : MachineState} {imm : BitVec 12}
@@ -207,6 +206,21 @@ private theorem memEval_out (s : MachineState) (lo hi : Nat) : ∀ (L : SymMem) 
     exact memEval_out s lo hi ws a h.2 ha
   | (⟨some _, _⟩, _) :: _, _, h, _ => by simp [keysIn] at h
 
+private theorem itKeysCcap : keysIn 0x1320 0x1328 itSymCcap.res.st.mem = true := by decide
+
+private theorem itOblCcap (s : MachineState) : itSymCcap.res.obligs s := by
+  simp [Result.obligs, itSymCcap.res, Oblig.all]
+
+private theorem itOutCcap (s : MachineState) (pc : Word) :
+    MemEqOutside [(0x1320, 0x1328)] s (itSymCcap.res.st.toState s pc) := by
+  intro a ha
+  have h1 := ha (0x1320, 0x1328) (by simp)
+  rw [SymState.toState_getMem]
+  exact memEval_out s 0x1320 0x1328 _ a itKeysCcap (by omega)
+
+/-- `C_CAP` packed little-endian into one doubleword (top byte unused). -/
+private theorem itLookCcap : lookC itSymCcap.res.st.mem 0x1320#64 = some 0x0005040504040302#64 := by decide
+
 set_option maxRecDepth 16000 in
 private theorem itKeysHt : keysIn 0x2c00 0x2e00 itSymHt.res.st.mem = true := by decide
 
@@ -247,62 +261,43 @@ theorem initTables_spec {image : Image} {base : Word}
     (hcode : CodeAt image base initTablesCode)
     (s : MachineState) (hpc : s.pc = base) :
     ∃ t : MachineState,
-      Steps image s 93 138 t ∧
+      Steps image s 85 130 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       CCapTableAt t ∧
       HtParamsTableAt t ∧
       RegsPreserved initTablesClob s t ∧
       MemEqOutside initTablesMem s t := by
-  have hsubBase : CodeAt image base itBlkCcapBase := by
-    simpa [itBlkCcapBase] using CodeAt.sub hcode 0 2 (by decide)
-  have hsubHt : CodeAt image (base + BitVec.ofNat 64 (4 * 16)) itBlkHt := CodeAt.sub hcode 16 76 (by decide)
-  have hret_code : initTablesCode[92]? = some 0x00008067#32 := rfl
-  -- Step 0: load ADDR_CCAP into x5
-  have hstBase := symRun_reloc itSymCcapBase itIndepCcapBase hsubBase s hpc trivial
-  set s0 := itSymCcapBase.res.st.toState s (itSymCcapBase.res.pc.eval s + (base - 0x1000#64))
-  have hs0_pc : s0.pc = base + BitVec.ofNat 64 (4 * 2) := by
-    simp only [s0, SymState.toState_pc, itSymCcapBase.res, E.eval]; exact bv_reloc_pc0 base 8#64
-  have hs0_x5 : s0.getReg .x5 = ADDR_CCAP := by
-    simp [s0, itSymCcapBase.res, RegFile.get, E.eval, ADDR_CCAP]
-  have hr0 : RegsPreserved initTablesClob s s0 := SymState.regsPreserved itPresCcapBase s _
-  have hm0 : MemEqOutside initTablesMem s s0 := fun a _ => SymState.memEq_of_nil itMemNilCcapBase s _ a
-  -- Steps 1..7: write C_CAP[0..6] = [2, 4, 4, 4, 4, 4, 5]
-  obtain ⟨s1, hst1, hs1_pc, hs1_x5, hr1, hb0, hbne1, hm1⟩ := step_ccap_pair hcode 2 2 0#12 _ _ rfl rfl rfl rfl (by decide) (by decide) s0 hs0_pc hs0_x5
-  obtain ⟨s2, hst2, hs2_pc, hs2_x5, hr2, hb1, hbne2, hm2⟩ := step_ccap_pair hcode 4 3 1#12 _ _ rfl rfl rfl rfl (by decide) (by decide) s1 hs1_pc hs1_x5
-  obtain ⟨s3, hst3, hs3_pc, hs3_x5, hr3, hb2, hbne3, hm3⟩ := step_ccap_pair hcode 6 4 2#12 _ _ rfl rfl rfl rfl (by decide) (by decide) s2 hs2_pc hs2_x5
-  obtain ⟨s4, hst4, hs4_pc, hs4_x5, hr4, hb3, hbne4, hm4⟩ := step_ccap_pair hcode 8 4 3#12 _ _ rfl rfl rfl rfl (by decide) (by decide) s3 hs3_pc hs3_x5
-  obtain ⟨s5, hst5, hs5_pc, hs5_x5, hr5, hb4, hbne5, hm5⟩ := step_ccap_pair hcode 10 5 4#12 _ _ rfl rfl rfl rfl (by decide) (by decide) s4 hs4_pc hs4_x5
-  obtain ⟨s6, hst6, hs6_pc, hs6_x5, hr6, hb5, hbne6, hm6⟩ := step_ccap_pair hcode 12 4 5#12 _ _ rfl rfl rfl rfl (by decide) (by decide) s5 hs5_pc hs5_x5
-  obtain ⟨s7, hst7, hs7_pc, hs7_x5, hr7, hb6, hbne7, hm7⟩ := step_ccap_pair hcode 14 5 6#12 _ _ rfl rfl rfl rfl (by decide) (by decide) s6 hs6_pc hs6_x5
+  have hsubCcap : CodeAt image base itBlkCcap := by
+    simpa [itBlkCcap] using CodeAt.sub hcode 0 8 (by decide)
+  have hsubHt : CodeAt image (base + BitVec.ofNat 64 (4 * 8)) itBlkHt := CodeAt.sub hcode 8 76 (by decide)
+  have hret_code : initTablesCode[84]? = some 0x00008067#32 := rfl
+  -- Steps 0..7: C_CAP[0..6] = [2, 4, 4, 4, 4, 4, 5] via one `sd` of a packed constant
+  have hstCc := symRun_reloc itSymCcap itIndepCcap hsubCcap s hpc (itOblCcap s)
+  set s7 := itSymCcap.res.st.toState s (itSymCcap.res.pc.eval s + (base - 0x1000#64))
+  have hs7_pc : s7.pc = base + BitVec.ofNat 64 (4 * 8) := by
+    simp only [s7, SymState.toState_pc, itSymCcap.res, E.eval]; exact bv_reloc_pc0 base 0x20#64
+  have hr7 : RegsPreserved initTablesClob s s7 := SymState.regsPreserved itPresCcap s _
+  have hm7 : MemEqOutside [(0x1320, 0x1328)] s s7 := itOutCcap s _
+  have hc7 : s7.getMem 0x1320#64 = 0x0005040504040302#64 := by
+    rw [SymState.toState_getMem]; exact lookC_sound s _ _ _ itLookCcap
   have hccap7 : CCapTableAt s7 := by
     intro j hj
     have hcases : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 := by omega
-    rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [hbne7 _ (by decide), hbne6 _ (by decide), hbne5 _ (by decide), hbne4 _ (by decide),
-          hbne3 _ (by decide), hbne2 _ (by decide)]; exact hb0
-    · rw [hbne7 _ (by decide), hbne6 _ (by decide), hbne5 _ (by decide), hbne4 _ (by decide),
-          hbne3 _ (by decide)]; exact hb1
-    · rw [hbne7 _ (by decide), hbne6 _ (by decide), hbne5 _ (by decide), hbne4 _ (by decide)]; exact hb2
-    · rw [hbne7 _ (by decide), hbne6 _ (by decide), hbne5 _ (by decide)]; exact hb3
-    · rw [hbne7 _ (by decide), hbne6 _ (by decide)]; exact hb4
-    · rw [hbne7 _ (by decide)]; exact hb5
-    · exact hb6
+    unfold MachineState.getByte
+    rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      (rw [show alignToDword (ADDR_CCAP + BitVec.ofNat 64 _) = 0x1320#64 by decide, hc7]; decide)
   -- Step 8: write HT_PARAMS[0..3] (one straight-line block)
   have hstHt := symRun_reloc itSymHt itIndepHt hsubHt s7 hs7_pc (itOblHt s7)
-  set s8 := itSymHt.res.st.toState s7 (itSymHt.res.pc.eval s7 + (base + BitVec.ofNat 64 (4 * 16) - 0x1000#64))
-  have hs8_pc : s8.pc = base + BitVec.ofNat 64 (4 * 92) := by
+  set s8 := itSymHt.res.st.toState s7 (itSymHt.res.pc.eval s7 + (base + BitVec.ofNat 64 (4 * 8) - 0x1000#64))
+  have hs8_pc : s8.pc = base + BitVec.ofNat 64 (4 * 84) := by
     simp only [s8, SymState.toState_pc, itSymHt.res, E.eval]
-    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 16)) 0x130#64
-  have hstRet := Steps.of_ret hcode 92 hret_code s8 hs8_pc
+    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 8)) 0x130#64
+  have hstRet := Steps.of_ret hcode 84 hret_code s8 hs8_pc
   set t := s8.setPC (s8.getReg .x1 &&& ~~~1#64)
-  have hsteps_all : Steps image s 93 138 t :=
-    Steps.of_eq (((((((((hstBase.trans hst1).trans hst2).trans hst3).trans hst4).trans hst5).trans hst6).trans hst7).trans hstHt).trans hstRet) rfl rfl
+  have hsteps_all : Steps image s 85 130 t :=
+    Steps.of_eq ((hstCc.trans hstHt).trans hstRet) rfl rfl
   have hregs_s8 : RegsPreserved initTablesClob s s8 :=
-    (((((((hr0.trans hr1 (fun _ h => h) (fun _ h => h)).trans hr2 (fun _ h => h) (fun _ h => h)).trans
-      hr3 (fun _ h => h) (fun _ h => h)).trans hr4 (fun _ h => h) (fun _ h => h)).trans
-      hr5 (fun _ h => h) (fun _ h => h)).trans hr6 (fun _ h => h) (fun _ h => h)).trans
-      hr7 (fun _ h => h) (fun _ h => h)).trans
-      (SymState.regsPreserved itPresHt s7 _) (fun _ h => h) (fun _ h => h)
+    hr7.trans (SymState.regsPreserved itPresHt s7 _) (fun _ h => h) (fun _ h => h)
   have hm_lift_ccap : ∀ {u v : MachineState}, MemEqOutside [(0x1320, 0x1328)] u v → MemEqOutside initTablesMem u v :=
     fun h a ha => h a (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -313,9 +308,7 @@ theorem initTables_spec {image : Image} {base : Word}
       exact ha (0x2c00, 0x2e00) (by simp [initTablesMem]))
   have hm_s7_s8 : MemEqOutside [(0x2c00, 0x2e00)] s7 s8 := itOutHt s7 _
   have hm_all : MemEqOutside initTablesMem s t :=
-    ((((((((hm0.trans (hm_lift_ccap hm1)).trans (hm_lift_ccap hm2)).trans (hm_lift_ccap hm3)).trans
-      (hm_lift_ccap hm4)).trans (hm_lift_ccap hm5)).trans (hm_lift_ccap hm6)).trans
-      (hm_lift_ccap hm7)).trans (hm_lift_ht hm_s7_s8)).trans (setPC_memEqOutside initTablesMem s8 _)
+    ((hm_lift_ccap hm7).trans (hm_lift_ht hm_s7_s8)).trans (setPC_memEqOutside initTablesMem s8 _)
   refine ⟨t, hsteps_all, ?_, ?_, ?_,
     hregs_s8.trans (setPC_regsPreserved [] s8 _) (fun _ h => h) (by simp), hm_all⟩
   · change s8.getReg .x1 &&& ~~~1#64 = _; rw [hregs_s8 .x1 (by decide)]

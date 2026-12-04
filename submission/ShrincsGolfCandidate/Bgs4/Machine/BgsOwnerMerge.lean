@@ -83,7 +83,7 @@ set_option maxRecDepth 8000 in
 private theorem bboHCode_take_eq :
     (signImage.code.drop ((SG_PC_bgs_build_owner.toNat - 0x1000) / 4)).take bboHCodeLit.length =
       bboHCodeLit := by
-  change (signCode.drop 610).take 241 = bboHCodeLit
+  change (signCode.drop 597).take 241 = bboHCodeLit
   rfl
 
 theorem codeAt_bboH_sign : CodeAt signImage SG_PC_bgs_build_owner bboHCodeLit :=
@@ -589,10 +589,9 @@ private theorem rpApp {c₁ c₂ : List Reg} {s t u : MachineState}
 /-! ### Tight-fuel `bgs_edge_guard` non-saving path (`saveE = none`, `23 + 18 * cap` steps) -/
 
 private def tgCodeLit : List (BitVec 32) := [
-  0xfd010113#32, 0x00113023#32, 0x0406c863#32, 0x00a13423#32, 0x00b13823#32, 0x00c13c23#32,
-  0x02d13023#32, 0x03113423#32, 0x40d606b3#32, 0x00000613#32, 0xf19ff0ef#32, 0x02813503#32,
-  0xf91ff0ef#32, 0x00813503#32, 0x01013583#32, 0x01813603#32, 0x02013683#32, 0x40d60633#32,
-  0xef9ff0ef#32, 0x00013083#32, 0x03010113#32, 0x00008067#32, 0x00060693#32, 0x00000613#32,
+  0xfd010113#32, 0x00113023#32, 0x0406c863#32, 0x00a13423#32, 0x00b13823#32, 0x00c13c23#32, 0x02d13023#32, 0x03113423#32,
+  0x40d606b3#32, 0x00000613#32, 0xf19ff0ef#32, 0x02813503#32, 0xf91ff0ef#32, 0x00813503#32, 0x01013583#32, 0x01813603#32,
+  0x02013683#32, 0x40d60633#32, 0xef9ff0ef#32, 0x00013083#32, 0x03010113#32, 0x00008067#32, 0x00060693#32, 0x00000613#32,
   0xee1ff0ef#32, 0x00013083#32, 0x03010113#32, 0x00008067#32
 ]
 

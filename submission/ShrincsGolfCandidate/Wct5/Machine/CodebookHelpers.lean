@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Wct5.Machine.Helpers
 # WCT5-H41 Verified RV64IM Specs for Shared Codebook Subroutines (`wct_unrank`, `decode_wots`)
 
 Relocatable RV64IM specifications shared between `signImage` and `verifyImage`:
-1. `wctUnrank_spec`: `wct_unrank` (`wctUnrankCode`, 26 instructions, `≤ 240` cycles), reading the
+1. `wctUnrank_spec`: `wct_unrank` (`wctUnrankCode`, 26 instructions, `≤ 290` cycles), reading the
    precomputed DP table `CNT` (`WctCntTableValid`) and writing the 5 verifier step counts
    `(wctUnrank rank i).val` to `ADDR_DIGITS + 0..4`.
 2. `decodeWots_spec`: `decode_wots` (`decodeWotsCode`, 30 instructions, `≤ 130` cycles), decoding
@@ -542,15 +542,16 @@ private theorem wuI_loop {image : Image} {base : Word}
         rw [hbytesRest a (fun j hj => by simpa [show i + (j + 1) = i + 1 + j by omega] using ha (j + 1) (by omega))]
         exact hbyte_s5_ne a (by simpa using ha 0 (by omega))
 
-/-- Verified relocatable RV64IM specification for `wct_unrank` (26 instructions, `≤ 240` cycles). -/
+set_option maxHeartbeats 500000 in
+/-- Verified relocatable RV64IM specification for `wct_unrank` (26 instructions, `≤ 290` cycles). -/
 theorem wctUnrank_spec {image : Image} {base : Word}
     (hcode : CodeAt image base wctUnrankCode)
-    (rank : Fin 8192)
+    (rank : Fin 32768)
     (s : MachineState) (hpc : s.pc = base)
     (hcnt : WctCntTableValid s)
     (hx10 : s.getReg .x10 = BitVec.ofNat 64 rank.val) :
     ∃ (k : Nat) (t : MachineState),
-      k ≤ 240 ∧
+      k ≤ 290 ∧
       Steps image s k k t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       (∀ i : Fin 5, (t.getByte (ADDR_DIGITS + BitVec.ofNat 64 i.val)).toNat = (wctUnrank rank i).val) ∧
@@ -578,7 +579,7 @@ theorem wctUnrank_spec {image : Image} {base : Word}
     unfold MachineState.getHalfword; rw [hmem1]; exact hcnt m hm sum hs
   -- 2. Outer loop i = 0..3
   have hrank_dp : rank.val < dpBounded WCT_WC 5 WCT_VC := by
-    rw [wctCnt_5_21]; exact lt_trans rank.isLt (by decide)
+    rw [wctCnt_5_28]; exact lt_trans rank.isLt (by decide)
   obtain ⟨kloop, s2, rem_final, hkloop, hstLoop, hpc2, hs2_x6, hs2_x7, hrem_lt, hdigs, _, hregs2, hmem2⟩ :=
     wuI_loop hcode hsubIInit hsubDAddr hsubDBr hsubDStep hsubFoundAddr hsubNextI hlhu_code hsb0_code
       4 0 WCT_VC rank.val s1 (by omega) rfl le_rfl hrank_dp (lt_trans rank.isLt (by decide)) hpc1
@@ -1073,7 +1074,7 @@ theorem decodeWots_spec {image : Image} {base : Word}
         unfold decodeWots; dsimp only; rw [if_pos htop, if_pos hsum]
       have hpc4 : s4.pc = base + BitVec.ofNat 64 (4 * 26) := by
         simp only [s4, SymState.toState_pc, dwSymCheck.res, E.eval, CmpOp.eval,
-          hsum_eq, hsum, show BitVec.ofNat 64 HT_V = 0x214#64 by rfl,
+          hsum_eq, hsum, show BitVec.ofNat 64 HT_V = 0x209#64 by rfl,
           bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 24)) 8#64
       have hstOk : Steps image s4 1 1 _ := symRun_reloc dwSymOk dwIndepOk hsubOk s4 hpc4 trivial
@@ -1113,12 +1114,12 @@ theorem decodeWots_spec {image : Image} {base : Word}
     · -- Sum mismatch -> fail
       have hdec : decodeWots ans = none := by
         unfold decodeWots; dsimp only; rw [if_pos htop, if_neg hsum]
-      have hne_bv : BitVec.ofNat 64 (wotsSum (extractWotsDigit ans)) ≠ 0x214#64 := by
+      have hne_bv : BitVec.ofNat 64 (wotsSum (extractWotsDigit ans)) ≠ 0x209#64 := by
         intro h; apply hsum
         have h1 := congrArg BitVec.toNat h
         rw [bv_ofNat_toNat_of_lt (wotsSum_lt _)] at h1
         exact h1
-      have hbne : (BitVec.ofNat 64 (wotsSum (extractWotsDigit ans)) != 0x214#64) = true :=
+      have hbne : (BitVec.ofNat 64 (wotsSum (extractWotsDigit ans)) != 0x209#64) = true :=
         bne_iff_ne.mpr hne_bv
       have hpc4 : s4.pc = base + BitVec.ofNat 64 (4 * 28) := by
         simp only [s4, SymState.toState_pc, dwSymCheck.res, E.eval, CmpOp.eval,

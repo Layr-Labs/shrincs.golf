@@ -677,7 +677,7 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 /-! ### Shared Subroutine Code Slices and `CodeAt` Witnesses -/
 
 def runChainCode : List (BitVec 32) := (keygenCode.drop 9).take 32
-def writeSigNodeCode : List (BitVec 32) := (keygenCode.drop 41).take 17
+def writeSigNodeCode : List (BitVec 32) := (signCode.drop 303).take 17
 def buildWctCntCode : List (BitVec 32) := (signCode.drop 210).take 37
 def wctUnrankCode : List (BitVec 32) := (signCode.drop 247).take 26
 def decodeWotsCode : List (BitVec 32) := (signCode.drop 273).take 30
@@ -690,9 +690,6 @@ theorem codeAt_runChain_sign : CodeAt signImage SG_PC_run_chain runChainCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem codeAt_runChain_verify : CodeAt verifyImage VR_PC_run_chain runChainCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
-
-theorem codeAt_writeSigNode_keygen : CodeAt keygenImage KG_PC_write_sig_node writeSigNodeCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem codeAt_writeSigNode_sign : CodeAt signImage SG_PC_write_sig_node writeSigNodeCode :=
@@ -1495,9 +1492,9 @@ theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : Pars
     have hlt8 : k.val % 8 < 8 := Nat.mod_lt _ (by decide)
     simp [hlt8, show 8 * (OFF_HI + k.val / 8) + k.val % 8 = 8 * OFF_HI + k.val by omega]
 
-/-- The 30-bit `ctrFts` field stored bitwise right after the 218 high bits. -/
-def CtrFtsAt (s : MachineState) (c : BitVec 30) : Prop :=
-  ∀ j < 30, (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + (8 * OFF_HI + TOTAL_NODES + j) / 8))).getLsbD
+/-- The 24-bit `ctrFts` field stored bitwise right after the 216 high bits. -/
+def CtrFtsAt (s : MachineState) (c : BitVec 24) : Prop :=
+  ∀ j < 24, (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + (8 * OFF_HI + TOTAL_NODES + j) / 8))).getLsbD
     ((8 * OFF_HI + TOTAL_NODES + j) % 8) = c.getLsbD j
 
 theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
@@ -1577,21 +1574,21 @@ theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
           rw [show 8 * OFF_HI + TOTAL_NODES + (i - (8 * OFF_HI + TOTAL_NODES)) = i by omega] at hj
           exact hj
         · rw [if_neg h5]; dsimp only
-          have hi_lo : 28280 ≤ i := by simpa [OFF_CTR_HT] using h5
-          have hi_hi : i < 28400 := by simpa [S_BYTES] using hi
+          have hi_lo : 28016 ≤ i := by simpa [OFF_CTR_HT] using h5
+          have hi_hi : i < 28136 := by simpa [S_BYTES] using hi
           set l := (i - 8 * OFF_CTR_HT) / 24
           set b := (i - 8 * OFF_CTR_HT) % 24
           have hl : l < D_LAYERS := by
-            change (i - 28280) / 24 < 5; omega
+            change (i - 28016) / 24 < 5; omega
           rw [dif_pos hl]
-          have hb := hht ⟨l, hl⟩ (b / 8) (by change ((i - 28280) % 24) / 8 < 3; omega)
+          have hb := hht ⟨l, hl⟩ (b / 8) (by change ((i - 28016) % 24) / 8 < 3; omega)
           have ha : LAYOUT_SIG + i / 8 = LAYOUT_SIG + OFF_CTR_HT + 3 * l + b / 8 := by
-            change LAYOUT_SIG + i / 8 = LAYOUT_SIG + 3535 + 3 * ((i - 28280) / 24) + ((i - 28280) % 24) / 8
+            change LAYOUT_SIG + i / 8 = LAYOUT_SIG + 3502 + 3 * ((i - 28016) / 24) + ((i - 28016) % 24) / 8
             omega
           rw [ha, hb, BitVec.getLsbD_extractLsb']
           have hlt8 : i % 8 < 8 := Nat.mod_lt _ (by decide)
           have hbm : 8 * (b / 8) + i % 8 = b := by
-            change 8 * (((i - 28280) % 24) / 8) + i % 8 = (i - 28280) % 24
+            change 8 * (((i - 28016) % 24) / 8) + i % 8 = (i - 28016) % 24
             omega
           simp [hlt8, hbm]
 
@@ -2564,7 +2561,7 @@ private theorem wsnBlk1_spec {image : Image} {base : Word}
     exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 6)) 0x10#64
   · simp only [SymState.toState_getReg, wsnSym1.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh3]
     rw [bv_ofNat_shr (by simp [TOTAL_NODES] at *; omega),
-        show (0xe00#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
+        show (0xde0#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
         bv_ofNat_add, Nat.add_comm]
     rfl
 
@@ -2824,7 +2821,7 @@ private theorem rsnBlk0_spec {image : Image} {base : Word}
   · simp only [SymState.toState_pc, rsnSym0.res, E.eval]; exact bv_reloc_pc0 base 0x1c#64
   · simp only [SymState.toState_getReg, rsnSym0.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh3]
     rw [bv_ofNat_shr (by simp [TOTAL_NODES] at *; omega),
-        show (0xe00#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
+        show (0xde0#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
         bv_ofNat_add, Nat.add_comm]
     rfl
   · simp only [SymState.toState_getReg, rsnSym0.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh4, haddr0]
@@ -2963,7 +2960,7 @@ def WctCntTableValid (s : MachineState) : Prop :=
 theorem dpBounded_wct_lt {m sum : Nat} (hm : m < WCT_LC) (hs : sum ≤ WCT_VC) :
     dpBounded WCT_WC m sum < 2 ^ 16 := by
   rw [← wctCntFast_spec m sum hs]
-  have h : (List.range 5).all (fun m => (List.range 22).all (fun s => decide ((wctCntFast m).getD s 0 < 2 ^ 16))) = true := by
+  have h : (List.range 5).all (fun m => (List.range 29).all (fun s => decide ((wctCntFast m).getD s 0 < 2 ^ 16))) = true := by
     decide
   have h1 := (List.all_eq_true.mp h) m (List.mem_range.mpr hm)
   have h2 := (List.all_eq_true.mp h1) sum (List.mem_range.mpr (by unfold WCT_VC at hs; omega))
@@ -3135,7 +3132,7 @@ private theorem bwcD_iter_spec {image : Image} {base : Word}
     (hsubS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 23)) bwcBlkDStep1)
     (hsubS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bwcBlkDStep2)
     (hlhu_code : buildWctCntCode[22]? = some 0x000f5f03#32)
-    (m sum tot d : Nat) (hm : 1 ≤ m ∧ m < WCT_LC) (hs : sum ≤ WCT_VC) (hd : d ≤ min 11 sum)
+    (m sum tot d : Nat) (hm : 1 ≤ m ∧ m < WCT_LC) (hs : sum ≤ WCT_VC) (hd : d ≤ min 19 sum)
     (_htot_lt : tot < 2 ^ 16)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 16))
     (hx5 : s.getReg .x5 = ADDR_CNT) (hx6 : s.getReg .x6 = BitVec.ofNat 64 m)
@@ -3145,7 +3142,7 @@ private theorem bwcD_iter_spec {image : Image} {base : Word}
       dpBounded WCT_WC (m - 1) (sum - d)) :
     ∃ (k : Nat) (t : MachineState),
       k ≤ 11 ∧ Steps image s k k t ∧
-      t.pc = (if d < min 11 sum then base + BitVec.ofNat 64 (4 * 16) else base + BitVec.ofNat 64 (4 * 27)) ∧
+      t.pc = (if d < min 19 sum then base + BitVec.ofNat 64 (4 * 16) else base + BitVec.ofNat 64 (4 * 27)) ∧
       t.getReg .x28 = BitVec.ofNat 64 (tot + dpBounded WCT_WC (m - 1) (sum - d)) ∧
       t.getReg .x29 = BitVec.ofNat 64 (d + 1) ∧
       RegsPreserved [.x28, .x29, .x30, .x31] s t ∧
@@ -3220,21 +3217,21 @@ private theorem bwcD_iter_spec {image : Image} {base : Word}
       hs2_x29, bv_ofNat_add]
   have hregs_s3 : RegsPreserved [.x28, .x29, .x30, .x31] s s3 :=
     (hregs1.trans hregs2 (by decide) (by decide)).trans hregs3 (fun _ h => h) (by decide)
-  have hslt12 : BitVec.slt (BitVec.ofNat 64 d + 1#64) (BitVec.ofNat 64 WCT_WC) = decide (d + 1 < 12) := by
+  have hslt20 : BitVec.slt (BitVec.ofNat 64 d + 1#64) (BitVec.ofNat 64 WCT_WC) = decide (d + 1 < 20) := by
     rw [show (1#64 : Word) = BitVec.ofNat 64 1 by rfl, bv_ofNat_add,
         bv_ofNat_slt (by omega) (by unfold WCT_WC; omega)]
     rfl
-  by_cases hd11 : d = 11
+  by_cases hd19 : d = 19
   · have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 27) := by
       simp only [s3, SymState.toState_pc, bwcSymDStep1.res, E.eval, CmpOp.eval, BinOp.eval,
-        hs2_x29, hs2_x12, hd11]
+        hs2_x29, hs2_x12, hd19]
       exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 23)) 0x10#64
     refine ⟨10, s3, by omega, Steps.of_eq ((hstAddr.trans hstLhu).trans hstS1) rfl rfl,
       by rw [hpc3, if_neg (by omega)], hs3_x28, hs3_x29, hregs_s3, hmem3⟩
-  · have hd_lt11 : d + 1 < 12 := by omega
+  · have hd_lt19 : d + 1 < 20 := by omega
     have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 26) := by
       simp only [s3, SymState.toState_pc, bwcSymDStep1.res, E.eval, CmpOp.eval, BinOp.eval,
-        hs2_x29, hs2_x12, hslt12, hd_lt11, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+        hs2_x29, hs2_x12, hslt20, hd_lt19, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
       exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 23)) 0xc#64
     have hstS2 := symRun_reloc bwcSymDStep2 bwcIndepDStep2 hsubS2 s3 hpc3 trivial
     set s4 := bwcSymDStep2.res.st.toState s3
@@ -3245,9 +3242,9 @@ private theorem bwcD_iter_spec {image : Image} {base : Word}
     have hs3_x7 : s3.getReg .x7 = BitVec.ofNat 64 sum := by rw [hregs3 .x7 (by decide), hs2_x7]
     have hslt_s : BitVec.slt (BitVec.ofNat 64 sum) (BitVec.ofNat 64 (d + 1)) = decide (sum < d + 1) :=
       bv_ofNat_slt (by simp [WCT_VC] at *; omega) (by omega)
-    have hpc4 : s4.pc = (if d < min 11 sum then base + BitVec.ofNat 64 (4 * 16) else base + BitVec.ofNat 64 (4 * 27)) := by
+    have hpc4 : s4.pc = (if d < min 19 sum then base + BitVec.ofNat 64 (4 * 16) else base + BitVec.ofNat 64 (4 * 27)) := by
       simp only [s4, SymState.toState_pc, bwcSymDStep2.res, E.eval, CmpOp.eval, hs3_x7, hs3_x29, hslt_s]
-      by_cases hlt : d < min 11 sum
+      by_cases hlt : d < min 19 sum
       · have hns : ¬ (sum < d + 1) := by omega
         simp only [hlt, hns, decide_false, Bool.not_false, ↓reduceIte]
         simpa using bv_reloc_pc base (BitVec.ofNat 64 (4 * 26)) 0xffffffffffffffd8#64
@@ -3259,23 +3256,23 @@ private theorem bwcD_iter_spec {image : Image} {base : Word}
       hregs_s3.trans hregs4 (fun _ h => h) (by simp), hmem4⟩
 
 private theorem dpBounded_eq_sum_min (m sum : Nat) (hm : 1 ≤ m) :
-    dpBounded WCT_WC m sum = ∑ d ∈ Finset.range (min 11 sum + 1), dpBounded WCT_WC (m - 1) (sum - d) := by
+    dpBounded WCT_WC m sum = ∑ d ∈ Finset.range (min 19 sum + 1), dpBounded WCT_WC (m - 1) (sum - d) := by
   obtain ⟨m', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
   simp only [dpBounded, convSpec]
-  have h1 : WCT_WC = 12 := rfl
+  have h1 : WCT_WC = 20 := rfl
   rw [h1]
-  by_cases hle : 11 ≤ sum
-  · have hmin : min 11 sum + 1 = 12 := by omega
+  by_cases hle : 19 ≤ sum
+  · have hmin : min 19 sum + 1 = 20 := by omega
     rw [hmin]
     apply Finset.sum_congr rfl; intro d hd
-    have hdl : d < 12 := Finset.mem_range.mp hd
+    have hdl : d < 20 := Finset.mem_range.mp hd
     simp [show d ≤ sum by omega]
-  · have hmin : min 11 sum + 1 = sum + 1 := by omega
+  · have hmin : min 19 sum + 1 = sum + 1 := by omega
     rw [hmin]
-    have hrange : Finset.range 12 = Finset.range ((sum + 1) + (12 - (sum + 1))) := by congr 1; omega
+    have hrange : Finset.range 20 = Finset.range ((sum + 1) + (20 - (sum + 1))) := by congr 1; omega
     rw [hrange, Finset.sum_range_add]
-    have htail : (∑ x ∈ Finset.range (12 - (sum + 1)),
-        if sum + 1 + x ≤ sum then dpBounded 12 m' (sum - (sum + 1 + x)) else 0) = 0 := by
+    have htail : (∑ x ∈ Finset.range (20 - (sum + 1)),
+        if sum + 1 + x ≤ sum then dpBounded 20 m' (sum - (sum + 1 + x)) else 0) = 0 := by
       apply Finset.sum_eq_zero; intro x _; simp [show ¬ (sum + 1 + x ≤ sum) by omega]
     rw [htail, Nat.add_zero]
     apply Finset.sum_congr rfl; intro d hd
@@ -3290,7 +3287,7 @@ private theorem bwcD_loop {image : Image} {base : Word}
     (hlhu_code : buildWctCntCode[22]? = some 0x000f5f03#32)
     (m sum : Nat) (hm : 1 ≤ m ∧ m < WCT_LC) (hs : sum ≤ WCT_VC) :
     ∀ (rem d tot : Nat) (s : MachineState),
-      1 ≤ rem → d + rem = min 11 sum + 1 →
+      1 ≤ rem → d + rem = min 19 sum + 1 →
       tot + (∑ j ∈ Finset.range rem, dpBounded WCT_WC (m - 1) (sum - (d + j))) < 2 ^ 16 →
       s.pc = base + BitVec.ofNat 64 (4 * 16) →
       s.getReg .x5 = ADDR_CNT →
@@ -3320,12 +3317,12 @@ private theorem bwcD_loop {image : Image} {base : Word}
     simp only [Nat.add_zero] at htot_sum ⊢
     cases rem' with
     | zero =>
-      have hnotlt : ¬ (d < min 11 sum) := by omega
+      have hnotlt : ¬ (d < min 19 sum) := by omega
       simp only [hnotlt, ↓reduceIte] at hpc1
       refine ⟨k1, s1, by omega, hst1, hpc1, ?_, hregs1, hmem1⟩
       simpa using hs1_28
     | succ rem'' =>
-      have hlt : d < min 11 sum := by omega
+      have hlt : d < min 19 sum := by omega
       simp only [hlt, ↓reduceIte] at hpc1
       have hshift : (∑ j ∈ Finset.range (rem'' + 1), dpBounded WCT_WC (m - 1) (sum - (d + (j + 1)))) =
           ∑ j ∈ Finset.range (rem'' + 1), dpBounded WCT_WC (m - 1) (sum - (d + 1 + j)) := by
@@ -3363,7 +3360,7 @@ private theorem bwcS_iter_spec {image : Image} {base : Word}
     (hrow : ∀ s' ≤ WCT_VC, (s.getHalfword (ADDR_CNT + BitVec.ofNat 64 (64 * (m - 1) + 2 * s'))).toNat =
       dpBounded WCT_WC (m - 1) s') :
     ∃ (k : Nat) (t : MachineState),
-      k ≤ 141 ∧ Steps image s k k t ∧
+      k ≤ 229 ∧ Steps image s k k t ∧
       t.pc = (if sum < WCT_VC then base + BitVec.ofNat 64 (4 * 14) else base + BitVec.ofNat 64 (4 * 34)) ∧
       t.getReg .x7 = BitVec.ofNat 64 (sum + 1) ∧
       RegsPreserved [.x7, .x28, .x29, .x30, .x31] s t ∧
@@ -3381,11 +3378,11 @@ private theorem bwcS_iter_spec {image : Image} {base : Word}
   have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 16) := by
     simp only [s1, SymState.toState_pc, bwcSymSInit.res, E.eval]
     exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 14)) 8#64
-  have hsum_eq : (∑ j ∈ Finset.range (min 11 sum + 1), dpBounded WCT_WC (m - 1) (sum - (0 + j))) =
+  have hsum_eq : (∑ j ∈ Finset.range (min 19 sum + 1), dpBounded WCT_WC (m - 1) (sum - (0 + j))) =
       dpBounded WCT_WC m sum := by
     rw [dpBounded_eq_sum_min m sum hm.1]; simp
   obtain ⟨kd, s2, hkd, hstD, hpc2, hs2_28, hregs2, hmem2⟩ :=
-    bwcD_loop hcode hsubDAddr hsubDS1 hsubDS2 hlhu_code m sum hm hs (min 11 sum + 1) 0 0 s1
+    bwcD_loop hcode hsubDAddr hsubDS1 hsubDS2 hlhu_code m sum hm hs (min 19 sum + 1) 0 0 s1
       (by omega) (by omega)
       (by rw [Nat.zero_add, hsum_eq]; exact dpBounded_wct_lt hm.2 hs)
       hpc1 (by rw [hregs1 .x5 (by decide), hx5]) (by rw [hregs1 .x6 (by decide), hx6])
@@ -3451,7 +3448,7 @@ private theorem bwcS_iter_spec {image : Image} {base : Word}
   have hs5_x7 : s5.getReg .x7 = BitVec.ofNat 64 (sum + 1) := by
     simp only [s5, SymState.toState_getReg, bwcSymNextS.res, RegFile.get, E.eval, BinOp.eval,
       hs4_x7, bv_ofNat_add]
-  have htot_k : 2 + kd + 4 + 1 + 2 ≤ 141 := by omega
+  have htot_k : 2 + kd + 4 + 1 + 2 ≤ 229 := by omega
   have hsteps_all : Steps image s (2 + kd + 4 + 1 + 2) (2 + kd + 4 + 1 + 2) s5 :=
     Steps.of_eq ((((hstSI.trans hstD).trans hstSA).trans hstSh).trans hstNS) (by omega) (by omega)
   have hregs_all : RegsPreserved [.x7, .x28, .x29, .x30, .x31] s s5 :=
@@ -3507,7 +3504,7 @@ private theorem bwcS_loop {image : Image} {base : Word}
       (∀ s' < sum, (s.getHalfword (ADDR_CNT + BitVec.ofNat 64 (64 * m + 2 * s'))).toNat =
         dpBounded WCT_WC m s') →
       ∃ (k : Nat) (t : MachineState),
-        k ≤ 141 * rem ∧ Steps image s k k t ∧
+        k ≤ 229 * rem ∧ Steps image s k k t ∧
         t.pc = base + BitVec.ofNat 64 (4 * 34) ∧
         RegsPreserved [.x7, .x28, .x29, .x30, .x31] s t ∧
         (∀ m' ≤ m, ∀ s' ≤ WCT_VC, (t.getHalfword (ADDR_CNT + BitVec.ofNat 64 (64 * m' + 2 * s'))).toNat =
@@ -3592,7 +3589,7 @@ private theorem bwcM_loop {image : Image} {base : Word}
       (∀ m' < m, ∀ s' ≤ WCT_VC, (s.getHalfword (ADDR_CNT + BitVec.ofNat 64 (64 * m' + 2 * s'))).toNat =
         dpBounded WCT_WC m' s') →
       ∃ (k : Nat) (t : MachineState),
-        k ≤ 3105 * rem ∧ Steps image s k k t ∧
+        k ≤ 6644 * rem ∧ Steps image s k k t ∧
         t.pc = base + BitVec.ofNat 64 (4 * 36) ∧
         RegsPreserved [.x6, .x7, .x28, .x29, .x30, .x31] s t ∧
         WctCntTableValid t ∧
@@ -3670,7 +3667,7 @@ theorem buildWctCnt_spec {image : Image} {base : Word}
     (hcode : CodeAt image base buildWctCntCode)
     (s : MachineState) (hpc : s.pc = base) :
     ∃ (k : Nat) (t : MachineState),
-      k ≤ 12600 ∧
+      k ≤ 26800 ∧
       Steps image s k k t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       WctCntTableValid t ∧

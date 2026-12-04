@@ -1,14 +1,9 @@
-import ShrincsGolfCandidate.Wct5.Codebook
+import ShrincsGolfCandidate.Wct5.WctTripleCountsOdd
+import ShrincsGolfCandidate.Wct5.WctTripleCountsEven
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Data.Nat.Choose.Sum
 
-/-!
-# Exact Dominated-Triple Count for WCT5-H41 (`WCT_TRIPLES = 42,783,978,615`)
-
-Proves `card_wctDomTriples` and `card_wctUnrankDomTriples_le` with zero `sorry`
-and zero `native_decide`, via inclusion-exclusion on `Fin 5` and kernel-reduced
-prefix convolutions reusing `Codebook.convWin`.
--/
+/-! Exact dominated-triple cardinality for the radix-20, weight-28 WCT codebook. -/
 
 namespace ShrincsGolfCandidate.Wct5.WctTriples
 
@@ -18,127 +13,82 @@ open ShrincsGolfCandidate.Wct5
 open ShrincsGolfCandidate.Wct5.Codebook
 open scoped BigOperators
 
-def WCT_TRIPLES : Nat := 42783978615
+private theorem expandEmpty (k : Nat) (hk : k ≤ 3) :
+    EVal (k + 1) = sumRangeFrom (fun c => slice (k + 1) [c]) 1 19 := by
+  unfold EVal slice
+  dsimp only [List.foldl_nil, List.foldl_cons, List.sum_nil, List.sum_cons, List.length_nil,
+    List.length_cons, Nat.sub_zero, Nat.add_zero, Nat.succ_sub_succ_eq_sub]
+  conv_lhs => unfold sumEFast
+  have h : ¬ WCT_VC > 19 * (k + 1 + (5 - (k + 1))) := by unfold WCT_VC; omega
+  simp only [h, ↓reduceIte, show min 19 WCT_VC = 19 by decide,
+    show k + 1 - (0 + 1) = k by omega]
 
-/-! ### Fast Structural Helpers (`sumRangeFrom`, `dotList`, `sumEFast`) -/
+private theorem sumNineteen (f : Nat → Nat) : sumRangeFrom f 1 19 = f 1 + (f 2 + (f 3 + (f 4 + (f 5 + (f 6 + (f 7 + (f 8 + (f 9 + (f 10 + (f 11 + (f 12 + (f 13 + (f 14 + (f 15 + (f 16 + (f 17 + (f 18 + (f 19 + (0))))))))))))))))))) := rfl
 
-def sumRangeFrom (f : Nat → Nat) (lo : Nat) : Nat → Nat
-  | 0 => 0
-  | n + 1 => f lo + sumRangeFrom f (lo + 1) n
+private theorem sumCounts3 (f : Nat → Nat)
+    (h1 : f 1 = 2554864652)
+    (h2 : f 2 = 8185590275)
+    (h3 : f 3 = 14516802980)
+    (h4 : f 4 = 20005087832)
+    (h5 : f 5 = 23815099232)
+    (h6 : f 6 = 25666438018)
+    (h7 : f 7 = 25670173068)
+    (h8 : f 8 = 24172564024)
+    (h9 : f 9 = 21621308772)
+    (h10 : f 10 = 18466603921)
+    (h11 : f 11 = 15105609648)
+    (h12 : f 12 = 11855518128)
+    (h13 : f 13 = 8930599120)
+    (h14 : f 14 = 6450939532)
+    (h15 : f 15 = 4459023552)
+    (h16 : f 16 = 2939591616)
+    (h17 : f 17 = 1839526364)
+    (h18 : f 18 = 1085607627)
+    (h19 : f 19 = 598874380)
+    : sumRangeFrom f 1 19 = 237939822741 := by
+  rw [sumNineteen, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19]
 
-theorem sumRangeFrom_eq_sum (f : Nat → Nat) :
-    ∀ n lo, sumRangeFrom f lo n = ∑ i ∈ Finset.range n, f (lo + i) := by
-  intro n
-  induction n with
-  | zero => intro lo; simp [sumRangeFrom]
-  | succ n ih =>
-    intro lo
-    simp only [sumRangeFrom, ih (lo + 1), Finset.sum_range_succ', Nat.add_zero]
-    have hsh : (∑ k ∈ Finset.range n, f (lo + 1 + k)) = ∑ k ∈ Finset.range n, f (lo + (k + 1)) := by
-      apply Finset.sum_congr rfl; intro k _; rw [show lo + 1 + k = lo + (k + 1) by omega]
-    rw [hsh]; omega
+private theorem eval_E3 : EVal 3 = 237939822741 :=
+  (expandEmpty 2 (by decide)).trans
+    (sumCounts3 (fun c => slice 3 [c])
+      count3_1 count3_2 count3_3 count3_4 count3_5 count3_6 count3_7 count3_8 count3_9 count3_10 count3_11 count3_12 count3_13 count3_14 count3_15 count3_16 count3_17 count3_18 count3_19)
 
-def dotList : List Nat → List Nat → Nat
-  | x :: xs, y :: ys => x * y + dotList xs ys
-  | _, _ => 0
+private theorem sumCounts4 (f : Nat → Nat)
+    (h1 : f 1 = 90295474)
+    (h2 : f 2 = 267089110)
+    (h3 : f 3 = 437699934)
+    (h4 : f 4 = 557625868)
+    (h5 : f 5 = 613484128)
+    (h6 : f 6 = 610064127)
+    (h7 : f 7 = 561114904)
+    (h8 : f 8 = 483252448)
+    (h9 : f 9 = 392260650)
+    (h10 : f 10 = 301075192)
+    (h11 : f 11 = 218885470)
+    (h12 : f 12 = 150990720)
+    (h13 : f 13 = 98833429)
+    (h14 : f 14 = 61310790)
+    (h15 : f 15 = 35958300)
+    (h16 : f 16 = 19864728)
+    (h17 : f 17 = 10279724)
+    (h18 : f 18 = 4939818)
+    (h19 : f 19 = 2173538)
+    : sumRangeFrom f 1 19 = 4917198352 := by
+  rw [sumNineteen, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19]
 
-theorem dotList_eq_sum : ∀ (a b : List Nat), a.length = b.length →
-    dotList a b = ∑ i ∈ Finset.range a.length, a.getD i 0 * b.getD i 0 := by
-  intro a
-  induction a with
-  | nil => intro b hb; cases b <;> simp [dotList] at hb ⊢
-  | cons x xs ih =>
-    intro b hb
-    cases b with
-    | nil => simp at hb
-    | cons y ys =>
-      simp only [List.length_cons] at hb ⊢
-      simp only [dotList, ih ys (by omega), Finset.sum_range_succ']
-      have h0 : (x :: xs).getD 0 0 = x := rfl
-      have h1 : (y :: ys).getD 0 0 = y := rfl
-      have hsucc : ∀ k, (x :: xs).getD (k + 1) 0 = xs.getD k 0 := fun _ => rfl
-      have hsucc' : ∀ k, (y :: ys).getD (k + 1) 0 = ys.getD k 0 := fun _ => rfl
-      simp only [h0, h1, hsucc, hsucc']
-      omega
-
-theorem getD_reverse_eq (l : List Nat) (i : Nat) (hi : i < l.length) :
-    l.reverse.getD i 0 = l.getD (l.length - 1 - i) 0 := by
-  simp only [List.getD_eq_getElem?_getD, List.getElem?_reverse hi]
-
-theorem dpBounded_eq_zero_of_gt : ∀ m s, s > 11 * m → dpBounded WCT_WC m s = 0 := by
-  intro m
-  induction m with
-  | zero => intro s hs; simp [dpBounded, show s ≠ 0 by omega]
-  | succ m ih =>
-    intro s hs
-    simp only [dpBounded, convSpec]
-    apply Finset.sum_eq_zero
-    intro d hd
-    have hdw : d < WCT_WC := Finset.mem_range.mp hd
-    simp only [WCT_WC] at hdw
-    by_cases hds : d ≤ s
-    · simp only [hds, ↓reduceIte]
-      exact ih (s - d) (by omega)
-    · simp [hds]
-
-def sumEFast (sufRow sufRowRev : List Nat) (remCoords : Nat) : Nat → Nat → List Nat → Nat
-  | 0, remSum, dist =>
-      let w := dotList dist sufRowRev
-      sufRow.getD remSum 0 * w * w
-  | k + 1, remSum, dist =>
-      if remSum > 11 * (k + 1 + remCoords) then 0
-      else
-        let hi := min 11 remSum
-        sumRangeFrom (fun c =>
-          sumEFast sufRow sufRowRev remCoords k (remSum - c) (convWin c WCT_VC dist)) 1 hi
-
-def EVal (k : Nat) : Nat :=
-  let r := 5 - k
-  let suf := wctCntFast r
-  sumEFast suf suf.reverse r k WCT_VC (1 :: List.replicate WCT_VC 0)
-
-def E4Slice (c0 : Nat) : Nat :=
-  let suf := wctCntFast 1
-  sumEFast suf suf.reverse 1 3 (WCT_VC - c0) (convWin c0 WCT_VC (1 :: List.replicate WCT_VC 0))
-
-set_option maxRecDepth 20000 in private theorem eval_E0 : EVal 0 = 747377296875 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E1 : EVal 1 = 220526757725 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E2 : EVal 2 = 43453297837 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E3 : EVal 3 = 3665720332 := rfl
-
-set_option maxRecDepth 20000 in private theorem eval_E4_1 : E4Slice 1 = 1231868 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E4_2 : E4Slice 2 = 3303248 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E4_3 : E4Slice 3 = 4812060 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E4_4 : E4Slice 4 = 5349352 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E4_5 : E4Slice 5 = 5052876 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E4_6 : E4Slice 6 = 4262106 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E4_7 : E4Slice 7 = 3302181 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E4_8 : E4Slice 8 = 2388698 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E4_9 : E4Slice 9 = 1621580 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E4_10 : E4Slice 10 = 1024764 := rfl
-set_option maxRecDepth 20000 in private theorem eval_E4_11 : E4Slice 11 = 590330 := rfl
-
-private theorem eval_E4 : EVal 4 = 32939063 := by
-  have hunfold : EVal 4 =
-      E4Slice 1 + (E4Slice 2 + (E4Slice 3 + (E4Slice 4 + (E4Slice 5 +
-      (E4Slice 6 + (E4Slice 7 + (E4Slice 8 + (E4Slice 9 + (E4Slice 10 + (E4Slice 11 + 0)))))))))) := by
-    unfold EVal
-    dsimp only
-    conv_lhs => unfold sumEFast
-    simp only [WCT_VC, show ¬ (21 > 11 * (3 + 1 + (5 - 4))) by decide, ↓reduceIte,
-      show min 11 21 = 11 by decide, show 5 - 4 = 1 by decide]
-    simp only [sumRangeFrom, E4Slice, WCT_VC]
-  rw [hunfold, eval_E4_1, eval_E4_2, eval_E4_3, eval_E4_4, eval_E4_5,
-      eval_E4_6, eval_E4_7, eval_E4_8, eval_E4_9, eval_E4_10, eval_E4_11]
+private theorem eval_E4 : EVal 4 = 4917198352 :=
+  (expandEmpty 3 (by decide)).trans
+    (sumCounts4 (fun c => slice 4 [c])
+      count4_1 count4_2 count4_3 count4_4 count4_5 count4_6 count4_7 count4_8 count4_9 count4_10 count4_11 count4_12 count4_13 count4_14 count4_15 count4_16 count4_17 count4_18 count4_19)
 
 /-! ### Prefix-Constrained Counts and Specification of `sumEFast` -/
 
-def prefixCount : (k : Nat) → (Fin k → Fin 12) → Nat → Nat
+def prefixCount : (k : Nat) → (Fin k → Fin 20) → Nat → Nat
   | 0, _, a => if a = 0 then 1 else 0
   | k + 1, cs, a => convSpec (cs (Fin.last k)).val (prefixCount k (fun i => cs i.castSucc)) a
 
-theorem card_prefix_eq : ∀ (k : Nat) (cs : Fin k → Fin 12) (a : Nat),
-    (Finset.univ.filter fun u : Fin k → Fin 12 =>
+theorem card_prefix_eq : ∀ (k : Nat) (cs : Fin k → Fin 20) (a : Nat),
+    (Finset.univ.filter fun u : Fin k → Fin 20 =>
       (∀ i : Fin k, (u i).val < (cs i).val) ∧ ∑ i : Fin k, (u i).val = a).card =
       prefixCount k cs a := by
   intro k
@@ -149,8 +99,8 @@ theorem card_prefix_eq : ∀ (k : Nat) (cs : Fin k → Fin 12) (a : Nat),
   | succ k ih =>
     intro cs a
     simp only [prefixCount, convSpec]
-    let lastVal : (Fin (k + 1) → Fin 12) → Nat := fun u => (u (Fin.last k)).val
-    have hmaps : ∀ u ∈ Finset.univ.filter (fun u : Fin (k + 1) → Fin 12 =>
+    let lastVal : (Fin (k + 1) → Fin 20) → Nat := fun u => (u (Fin.last k)).val
+    have hmaps : ∀ u ∈ Finset.univ.filter (fun u : Fin (k + 1) → Fin 20 =>
         (∀ i : Fin (k + 1), (u i).val < (cs i).val) ∧ ∑ i : Fin (k + 1), (u i).val = a),
         lastVal u ∈ Finset.range (cs (Fin.last k)).val := by
       intro u hu
@@ -159,10 +109,10 @@ theorem card_prefix_eq : ∀ (k : Nat) (cs : Fin k → Fin 12) (a : Nat),
     apply Finset.sum_congr rfl
     intro d hd
     have hdc : d < (cs (Fin.last k)).val := Finset.mem_range.mp hd
-    have hd12 : d < 12 := lt_trans hdc (cs (Fin.last k)).isLt
+    have hd12 : d < 20 := lt_trans hdc (cs (Fin.last k)).isLt
     by_cases hda : d ≤ a
     · simp only [hda, ↓reduceIte, ← ih (fun i => cs i.castSucc) (a - d)]
-      apply Finset.card_bij (fun (u : Fin (k + 1) → Fin 12) _ => fun i : Fin k => u i.castSucc)
+      apply Finset.card_bij (fun (u : Fin (k + 1) → Fin 20) _ => fun i : Fin k => u i.castSucc)
       · intro u hu
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, lastVal] at hu ⊢
         rw [Fin.sum_univ_castSucc] at hu
@@ -187,7 +137,7 @@ theorem card_prefix_eq : ∀ (k : Nat) (cs : Fin k → Fin 12) (a : Nat),
       change (u (Fin.last k)).val = d at hlast
       omega
 
-theorem prefixCount_zero_of_exists_zero : ∀ (k : Nat) (cs : Fin k → Fin 12) (a : Nat),
+theorem prefixCount_zero_of_exists_zero : ∀ (k : Nat) (cs : Fin k → Fin 20) (a : Nat),
     (∃ i : Fin k, (cs i).val = 0) → prefixCount k cs a = 0 := by
   intro k
   induction k with
@@ -202,10 +152,10 @@ theorem prefixCount_zero_of_exists_zero : ∀ (k : Nat) (cs : Fin k → Fin 12) 
       · simp only [hda, ↓reduceIte]; exact ih _ _ ⟨j, hj⟩
       · simp [hda]
 
-def wConstrained (k : Nat) (cs : Fin k → Fin 12) : Nat :=
+def wConstrained (k : Nat) (cs : Fin k → Fin 20) : Nat :=
   ∑ a ∈ Finset.range (WCT_VC + 1), prefixCount k cs a * dpBounded WCT_WC (5 - k) (WCT_VC - a)
 
-theorem card_constrained_wct (k : Nat) (hk : k ≤ 5) (cs : Fin k → Fin 12) :
+theorem card_constrained_wct (k : Nat) (hk : k ≤ 5) (cs : Fin k → Fin 20) :
     (Finset.univ.filter fun u : WctDigits =>
       wctSum u = WCT_VC ∧ ∀ i : Fin k, (u ⟨i.val, by omega⟩).val < (cs i).val).card =
       wConstrained k cs := by
@@ -242,8 +192,8 @@ theorem card_constrained_wct (k : Nat) (hk : k ≤ 5) (cs : Fin k → Fin 12) :
   apply Finset.sum_congr rfl
   intro a ha
   have haLe : a ≤ WCT_VC := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
-  have hdp12 : dpBounded WCT_WC (5 - k) (WCT_VC - a) = dpBounded 12 (5 - k) (WCT_VC - a) := rfl
-  rw [hdp12, ← card_prefix_eq k cs a, ← card_fin_sum_eq 12 (by decide) (5 - k) (WCT_VC - a),
+  have hdp12 : dpBounded WCT_WC (5 - k) (WCT_VC - a) = dpBounded 20 (5 - k) (WCT_VC - a) := rfl
+  rw [hdp12, ← card_prefix_eq k cs a, ← card_fin_sum_eq 20 (by decide) (5 - k) (WCT_VC - a),
       ← Finset.card_product]
   apply Finset.card_bij (fun u _ =>
       (fun i : Fin k => u ⟨i.val, by omega⟩, fun j : Fin (5 - k) => u ⟨k + j.val, by omega⟩))
@@ -280,7 +230,7 @@ theorem card_constrained_wct (k : Nat) (hk : k ≤ 5) (cs : Fin k → Fin 12) :
       · funext i; simp [u, i.isLt]
       · funext j; simp [u, show ¬ (k + j.val < k) by omega]
 
-/-- The finite set of all valid WCT digit vectors (`L_c = 5, w_c = 12, sum = 21`, card = 9075). -/
+/-- The finite set of all valid WCT digit vectors (`L_c = 5, w_c = 20, sum = 28`, card = 33485). -/
 def validWct : Finset WctDigits :=
   Finset.univ.filter fun u : WctDigits => wctSum u = WCT_VC
 
@@ -308,13 +258,13 @@ theorem ECard_five : ECard 5 = 0 := by
   rw [hempty, zero_mul]
 
 theorem ECard_eq_sum_prefix (k : Nat) (hk : k ≤ 5) :
-    ECard k = ∑ cs : Fin k → Fin 12,
+    ECard k = ∑ cs : Fin k → Fin 20,
       (if ∑ i : Fin k, (cs i).val ≤ WCT_VC then
         dpBounded WCT_WC (5 - k) (WCT_VC - ∑ i : Fin k, (cs i).val) *
           wConstrained k cs * wConstrained k cs
        else 0) := by
   unfold ECard
-  let getPre : WctDigits → (Fin k → Fin 12) := fun t3 i => t3 ⟨i.val, by omega⟩
+  let getPre : WctDigits → (Fin k → Fin 20) := fun t3 i => t3 ⟨i.val, by omega⟩
   rw [← Finset.sum_fiberwise_of_maps_to (g := getPre) (t := Finset.univ) (fun _ _ => Finset.mem_univ _)]
   apply Finset.sum_congr rfl
   intro cs _
@@ -362,8 +312,8 @@ theorem ECard_eq_sum_prefix (k : Nat) (hk : k ≤ 5) :
   · rw [if_pos hsum]
     congr 2
     have hdp12 : dpBounded WCT_WC (5 - k) (WCT_VC - ∑ i : Fin k, (cs i).val) =
-        dpBounded 12 (5 - k) (WCT_VC - ∑ i : Fin k, (cs i).val) := rfl
-    rw [hdp12, ← card_fin_sum_eq 12 (by decide) (5 - k) (WCT_VC - ∑ i : Fin k, (cs i).val)]
+        dpBounded 20 (5 - k) (WCT_VC - ∑ i : Fin k, (cs i).val) := rfl
+    rw [hdp12, ← card_fin_sum_eq 20 (by decide) (5 - k) (WCT_VC - ∑ i : Fin k, (cs i).val)]
     apply Finset.card_bij (fun u _ => fun j : Fin (5 - k) => u ⟨k + j.val, by omega⟩)
     · intro u hu
       simp only [validWct, Finset.mem_filter, Finset.mem_univ, true_and, getPre] at hu ⊢
@@ -398,16 +348,17 @@ theorem ECard_eq_sum_prefix (k : Nat) (hk : k ≤ 5) :
       omega
     rw [hempty, zero_mul, zero_mul]
 
+set_option maxHeartbeats 1600000 in
 theorem sumEFast_spec (remCoords : Nat) (hrc : remCoords ≤ 5) :
-    ∀ (kBase kRem : Nat) (csBase : Fin kBase → Fin 12) (dist : List Nat),
+    ∀ (kBase kRem : Nat) (csBase : Fin kBase → Fin 20) (dist : List Nat),
       kBase + kRem + remCoords = 5 →
       (∑ i : Fin kBase, (csBase i).val) ≤ WCT_VC →
       dist.length = WCT_VC + 1 →
       (∀ s ≤ WCT_VC, dist.getD s 0 = prefixCount kBase csBase s) →
       sumEFast (wctCntFast remCoords) (wctCntFast remCoords).reverse remCoords
           kRem (WCT_VC - ∑ i : Fin kBase, (csBase i).val) dist =
-        ∑ csExt : Fin kRem → Fin 12,
-          let cs : Fin (kBase + kRem) → Fin 12 := fun i =>
+        ∑ csExt : Fin kRem → Fin 20,
+          let cs : Fin (kBase + kRem) → Fin 20 := fun i =>
             if h : i.val < kBase then csBase ⟨i.val, h⟩ else csExt ⟨i.val - kBase, by omega⟩
           if ∑ i : Fin (kBase + kRem), (cs i).val ≤ WCT_VC then
             dpBounded WCT_WC remCoords (WCT_VC - ∑ i : Fin (kBase + kRem), (cs i).val) *
@@ -418,7 +369,7 @@ theorem sumEFast_spec (remCoords : Nat) (hrc : remCoords ≤ 5) :
   | zero =>
     intro csBase dist htot hsum hlen hdist
     simp only [sumEFast, Nat.add_zero]
-    rw [Finset.sum_eq_single (Fin.elim0 : Fin 0 → Fin 12)
+    rw [Finset.sum_eq_single (Fin.elim0 : Fin 0 → Fin 20)
         (fun b _ hb => absurd (funext fun i => Fin.elim0 i) hb)
         (fun h => absurd (Finset.mem_univ _) h)]
     have hcsFun : (fun i : Fin kBase => if h : i.val < kBase then csBase ⟨i.val, h⟩ else
@@ -442,13 +393,13 @@ theorem sumEFast_spec (remCoords : Nat) (hrc : remCoords ≤ 5) :
     intro csBase dist htot hsum hlen hdist
     set remSum := WCT_VC - ∑ i : Fin kBase, (csBase i).val
     unfold sumEFast
-    -- Helper: split `csExt : Fin (kRem + 1) → Fin 12` by its first coordinate `c = csExt 0`
-    have hsplitExt : ∀ (f : (Fin (kRem + 1) → Fin 12) → Nat),
-        (∑ csExt : Fin (kRem + 1) → Fin 12, f csExt) =
-          ∑ c : Fin 12, ∑ csTail : Fin kRem → Fin 12, f (Fin.cons c csTail) := by
+    -- Helper: split `csExt : Fin (kRem + 1) → Fin 20` by its first coordinate `c = csExt 0`
+    have hsplitExt : ∀ (f : (Fin (kRem + 1) → Fin 20) → Nat),
+        (∑ csExt : Fin (kRem + 1) → Fin 20, f csExt) =
+          ∑ c : Fin 20, ∑ csTail : Fin kRem → Fin 20, f (Fin.cons c csTail) := by
       intro f
       rw [← Fintype.sum_prod_type']
-      let eSplit : (Fin (kRem + 1) → Fin 12) ≃ Fin 12 × (Fin kRem → Fin 12) := {
+      let eSplit : (Fin (kRem + 1) → Fin 20) ≃ Fin 20 × (Fin kRem → Fin 20) := {
         toFun := fun g => (g 0, fun j => g j.succ)
         invFun := fun p => Fin.cons p.1 p.2
         left_inv := fun g => by funext i; refine Fin.cases ?_ (fun j => ?_) i <;> simp
@@ -458,11 +409,11 @@ theorem sumEFast_spec (remCoords : Nat) (hrc : remCoords ≤ 5) :
         dsimp only [eSplit, Equiv.coe_fn_mk]
         congr 1; funext i
         refine Fin.cases ?_ (fun j => ?_) i <;> simp)
-    by_cases hgt : remSum > 11 * (kRem + 1 + remCoords)
+    by_cases hgt : remSum > 19 * (kRem + 1 + remCoords)
     · simp only [hgt, ↓reduceIte]
       symm
       apply Finset.sum_eq_zero; intro csExt _
-      set cs : Fin (kBase + (kRem + 1)) → Fin 12 := fun i =>
+      set cs : Fin (kBase + (kRem + 1)) → Fin 20 := fun i =>
         if h : i.val < kBase then csBase ⟨i.val, h⟩ else csExt ⟨i.val - kBase, by omega⟩
       change (if ∑ i : Fin (kBase + (kRem + 1)), (cs i).val ≤ WCT_VC then
         dpBounded WCT_WC remCoords (WCT_VC - ∑ i : Fin (kBase + (kRem + 1)), (cs i).val) *
@@ -480,29 +431,29 @@ theorem sumEFast_spec (remCoords : Nat) (hrc : remCoords ≤ 5) :
             rw [← Fin.sum_univ_eq_sum_range (fun j => g (kBase + j))]
             exact Finset.sum_congr rfl (fun j _ => by simp [g, cs, show ¬ (kBase + j.val < kBase) by omega, show kBase + j.val < kBase + (kRem + 1) by omega])
           rw [h1, h2, h3, ← Finset.sum_range_add]
-        have hextLe : ∑ j : Fin (kRem + 1), (csExt j).val ≤ 11 * (kRem + 1) := by
+        have hextLe : ∑ j : Fin (kRem + 1), (csExt j).val ≤ 19 * (kRem + 1) := by
           calc ∑ j : Fin (kRem + 1), (csExt j).val
-              ≤ ∑ _ : Fin (kRem + 1), 11 := Finset.sum_le_sum (fun j _ => by have := (csExt j).isLt; omega)
-            _ = 11 * (kRem + 1) := by simp [Nat.mul_comm]
+              ≤ ∑ _ : Fin (kRem + 1), 19 := Finset.sum_le_sum (fun j _ => by have := (csExt j).isLt; omega)
+            _ = 19 * (kRem + 1) := by simp [Nat.mul_comm]
         rw [dpBounded_eq_zero_of_gt remCoords _ (by omega)]; simp
       · rw [if_neg hle]
     · simp only [hgt, ↓reduceIte, sumRangeFrom_eq_sum]
       rw [hsplitExt]
-      -- Split `c : Fin 12` into `c = 0`, `1 ≤ c ≤ min 11 remSum`, and `c > remSum`
-      let fc : Fin 12 → Nat := fun c =>
-        ∑ csTail : Fin kRem → Fin 12,
-          let cs : Fin (kBase + (kRem + 1)) → Fin 12 := fun i =>
+      -- Split `c : Fin 20` into `c = 0`, `1 ≤ c ≤ min 19 remSum`, and `c > remSum`
+      let fc : Fin 20 → Nat := fun c =>
+        ∑ csTail : Fin kRem → Fin 20,
+          let cs : Fin (kBase + (kRem + 1)) → Fin 20 := fun i =>
             if h : i.val < kBase then csBase ⟨i.val, h⟩
-            else (Fin.cons c csTail : Fin (kRem + 1) → Fin 12) ⟨i.val - kBase, by omega⟩
+            else (Fin.cons c csTail : Fin (kRem + 1) → Fin 20) ⟨i.val - kBase, by omega⟩
           if ∑ i : Fin (kBase + (kRem + 1)), (cs i).val ≤ WCT_VC then
             dpBounded WCT_WC remCoords (WCT_VC - ∑ i : Fin (kBase + (kRem + 1)), (cs i).val) *
               wConstrained (kBase + (kRem + 1)) cs * wConstrained (kBase + (kRem + 1)) cs
           else 0
-      change _ = ∑ c : Fin 12, fc c
-      have hfin12 : (∑ c : Fin 12, fc c) = ∑ c ∈ Finset.range 12, if hc : c < 12 then fc ⟨c, hc⟩ else 0 := by
-        have h1 : (∑ c : Fin 12, fc c) = ∑ c : Fin 12, if hc : c.val < 12 then fc ⟨c.val, hc⟩ else 0 :=
+      change _ = ∑ c : Fin 20, fc c
+      have hfin12 : (∑ c : Fin 20, fc c) = ∑ c ∈ Finset.range 20, if hc : c < 20 then fc ⟨c, hc⟩ else 0 := by
+        have h1 : (∑ c : Fin 20, fc c) = ∑ c : Fin 20, if hc : c.val < 20 then fc ⟨c.val, hc⟩ else 0 :=
           Finset.sum_congr rfl (fun c _ => by simp)
-        rw [h1, Fin.sum_univ_eq_sum_range (fun c => if hc : c < 12 then fc ⟨c, hc⟩ else 0) 12]
+        rw [h1, Fin.sum_univ_eq_sum_range (fun c => if hc : c < 20 then fc ⟨c, hc⟩ else 0) 20]
       rw [hfin12, Finset.sum_range_succ']
       -- c = 0 contributes 0 because prefixCount = 0
       have hc0 : fc ⟨0, by decide⟩ = 0 := by
@@ -511,33 +462,33 @@ theorem sumEFast_spec (remCoords : Nat) (hrc : remCoords ≤ 5) :
         split_ifs
         · have hw0 : wConstrained (kBase + (kRem + 1)) (fun i =>
               if h : i.val < kBase then csBase ⟨i.val, h⟩
-              else (Fin.cons (⟨0, by decide⟩ : Fin 12) csTail : Fin (kRem + 1) → Fin 12) ⟨i.val - kBase, by omega⟩) = 0 := by
+              else (Fin.cons (⟨0, by decide⟩ : Fin 20) csTail : Fin (kRem + 1) → Fin 20) ⟨i.val - kBase, by omega⟩) = 0 := by
             unfold wConstrained
             apply Finset.sum_eq_zero; intro a _
             rw [prefixCount_zero_of_exists_zero _ _ a ⟨⟨kBase, by omega⟩, by simp⟩]; simp
           rw [hw0]; simp
         · rfl
       simp only [Nat.zero_lt_succ, ↓reduceDIte, hc0, Nat.add_zero]
-      -- Split `range 11` at `min 11 remSum`: terms with `1 + i > remSum` are 0
-      have hhiLe : min 11 remSum ≤ 11 := Nat.min_le_left 11 remSum
-      conv_rhs => rw [show (11 : Nat) = min 11 remSum + (11 - min 11 remSum) by omega, Finset.sum_range_add]
-      have htail0 : (∑ j ∈ Finset.range (11 - min 11 remSum),
-          if hc : min 11 remSum + j + 1 < 12 then fc ⟨min 11 remSum + j + 1, hc⟩ else 0) = 0 := by
+      -- Split `range 19` at `min 19 remSum`: terms with `1 + i > remSum` are 0
+      have hhiLe : min 19 remSum ≤ 19 := Nat.min_le_left 19 remSum
+      conv_rhs => rw [show (19 : Nat) = min 19 remSum + (19 - min 19 remSum) by omega, Finset.sum_range_add]
+      have htail0 : (∑ j ∈ Finset.range (19 - min 19 remSum),
+          if hc : min 19 remSum + j + 1 < 20 then fc ⟨min 19 remSum + j + 1, hc⟩ else 0) = 0 := by
         apply Finset.sum_eq_zero; intro j hj
-        have hjLt : j < 11 - min 11 remSum := Finset.mem_range.mp hj
+        have hjLt : j < 19 - min 19 remSum := Finset.mem_range.mp hj
         split_ifs with hc
         · dsimp only [fc]
           apply Finset.sum_eq_zero; intro csTail _
-          let cs : Fin (kBase + (kRem + 1)) → Fin 12 := fun i =>
+          let cs : Fin (kBase + (kRem + 1)) → Fin 20 := fun i =>
             if h : i.val < kBase then csBase ⟨i.val, h⟩
-            else (Fin.cons (⟨min 11 remSum + j + 1, hc⟩ : Fin 12) csTail : Fin (kRem + 1) → Fin 12) ⟨i.val - kBase, by omega⟩
+            else (Fin.cons (⟨min 19 remSum + j + 1, hc⟩ : Fin 20) csTail : Fin (kRem + 1) → Fin 20) ⟨i.val - kBase, by omega⟩
           have hgtSum : ¬ (∑ i : Fin (kBase + (kRem + 1)), (cs i).val ≤ WCT_VC) := by
-            have hge : (∑ i : Fin kBase, (csBase i).val) + (min 11 remSum + j + 1) ≤
+            have hge : (∑ i : Fin kBase, (csBase i).val) + (min 19 remSum + j + 1) ≤
                 ∑ i : Fin (kBase + (kRem + 1)), (cs i).val := by
               let S : Finset (Fin (kBase + (kRem + 1))) := Finset.univ.filter (fun i => i.val ≤ kBase)
               have hle1 : ∑ i ∈ S, (cs i).val ≤ ∑ i : Fin (kBase + (kRem + 1)), (cs i).val :=
                 Finset.sum_le_univ_sum_of_nonneg (fun _ => Nat.zero_le _)
-              have hS : ∑ i ∈ S, (cs i).val = (∑ i : Fin kBase, (csBase i).val) + (min 11 remSum + j + 1) := by
+              have hS : ∑ i ∈ S, (cs i).val = (∑ i : Fin kBase, (csBase i).val) + (min 19 remSum + j + 1) := by
                 have hSk : S = insert ⟨kBase, by omega⟩ (Finset.univ.image (fun i : Fin kBase => ⟨i.val, by omega⟩)) := by
                   ext i; simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
                     Finset.mem_image, Fin.ext_iff]
@@ -550,7 +501,7 @@ theorem sumEFast_spec (remCoords : Nat) (hrc : remCoords ≤ 5) :
                     · have := a.isLt; omega
                 rw [hSk, Finset.sum_insert (by simp only [Finset.mem_image, Fin.ext_iff]; rintro ⟨a, ha⟩; have := a.isLt; omega)]
                 rw [Finset.sum_image (fun a _ b _ h => Fin.ext (by injection h))]
-                have h1 : (cs ⟨kBase, by omega⟩).val = min 11 remSum + j + 1 := by simp [cs]
+                have h1 : (cs ⟨kBase, by omega⟩).val = min 19 remSum + j + 1 := by simp [cs]
                 have h2 : (∑ i : Fin kBase, (cs ⟨i.val, by omega⟩).val) = ∑ i : Fin kBase, (csBase i).val :=
                   Finset.sum_congr rfl (fun i _ => by simp [cs, i.isLt])
                 rw [h1, h2, Nat.add_comm]
@@ -559,15 +510,15 @@ theorem sumEFast_spec (remCoords : Nat) (hrc : remCoords ≤ 5) :
           exact if_neg hgtSum
         · rfl
       rw [htail0, Nat.add_zero]
-      -- Match each `i ∈ range (min 11 remSum)` with `c = 1 + i` via IH
+      -- Match each `i ∈ range (min 19 remSum)` with `c = 1 + i` via IH
       apply Finset.sum_congr rfl
       intro i hi
-      have hiLt : i < min 11 remSum := Finset.mem_range.mp hi
-      have hc12 : i + 1 < 12 := by omega
+      have hiLt : i < min 19 remSum := Finset.mem_range.mp hi
+      have hc12 : i + 1 < 20 := by omega
       have hcomm : 1 + i = i + 1 := by omega
       rw [dif_pos hc12, hcomm]
       dsimp only [fc]
-      let csBase' : Fin (kBase + 1) → Fin 12 := Fin.snoc csBase ⟨i + 1, hc12⟩
+      let csBase' : Fin (kBase + 1) → Fin 20 := Fin.snoc csBase ⟨i + 1, hc12⟩
       have hsumBase' : ∑ x : Fin (kBase + 1), (csBase' x).val = (∑ x : Fin kBase, (csBase x).val) + (i + 1) := by
         rw [Fin.sum_univ_castSucc]
         simp [csBase']
@@ -576,27 +527,25 @@ theorem sumEFast_spec (remCoords : Nat) (hrc : remCoords ≤ 5) :
       have hdist' : ∀ s ≤ WCT_VC, (convWin (i + 1) WCT_VC dist).getD s 0 = prefixCount (kBase + 1) csBase' s := by
         intro s hs
         rw [hconv.2 s hs]
-        simp only [prefixCount, csBase', Fin.snoc_last]
-        congr 1
-        funext x; simp [Fin.snoc_castSucc]
+        simp only [prefixCount, csBase', Fin.snoc_last, Fin.snoc_castSucc]
       have hremEq : remSum - (i + 1) = WCT_VC - ∑ x : Fin (kBase + 1), (csBase' x).val := by
         rw [hsumBase']; omega
       rw [hremEq, ih (kBase + 1) csBase' (convWin (i + 1) WCT_VC dist) (by omega) (by omega) hconv.1 hdist']
       apply Finset.sum_congr rfl
       intro csTail _
       have hcast : kBase + 1 + kRem = kBase + (kRem + 1) := by omega
-      let cs1 : Fin (kBase + 1 + kRem) → Fin 12 := fun x =>
+      let cs1 : Fin (kBase + 1 + kRem) → Fin 20 := fun x =>
         if h : x.val < kBase + 1 then csBase' ⟨x.val, h⟩ else csTail ⟨x.val - (kBase + 1), by omega⟩
-      let cs2 : Fin (kBase + (kRem + 1)) → Fin 12 := fun x =>
+      let cs2 : Fin (kBase + (kRem + 1)) → Fin 20 := fun x =>
         if h : x.val < kBase then csBase ⟨x.val, h⟩
-        else (Fin.cons (⟨i + 1, hc12⟩ : Fin 12) csTail : Fin (kRem + 1) → Fin 12) ⟨x.val - kBase, by omega⟩
+        else (Fin.cons (⟨i + 1, hc12⟩ : Fin 20) csTail : Fin (kRem + 1) → Fin 20) ⟨x.val - kBase, by omega⟩
       have hcsAgree : ∀ (x : Fin (kBase + 1 + kRem)), cs1 x = cs2 ⟨x.val, by omega⟩ := by
         intro x
         dsimp only [cs1, cs2]
         by_cases h1 : x.val < kBase
         · have h2 : x.val < kBase + 1 := by omega
           simp only [h1, h2, ↓reduceDIte, csBase']
-          change (Fin.snoc csBase (⟨i + 1, hc12⟩ : Fin 12) : Fin (kBase + 1) → Fin 12) (Fin.castSucc (⟨x.val, h1⟩ : Fin kBase)) = csBase ⟨x.val, h1⟩
+          change (Fin.snoc csBase (⟨i + 1, hc12⟩ : Fin 20) : Fin (kBase + 1) → Fin 20) (Fin.castSucc (⟨x.val, h1⟩ : Fin kBase)) = csBase ⟨x.val, h1⟩
           rw [Fin.snoc_castSucc]
         · by_cases h2 : x.val = kBase
           · have hlt : x.val < kBase + 1 := by omega
@@ -617,7 +566,8 @@ theorem sumEFast_spec (remCoords : Nat) (hrc : remCoords ≤ 5) :
       have hwEq : wConstrained (kBase + 1 + kRem) cs1 = wConstrained (kBase + (kRem + 1)) cs2 := by
         rw [← card_constrained_wct (kBase + 1 + kRem) (by omega) cs1,
             ← card_constrained_wct (kBase + (kRem + 1)) (by omega) cs2]
-        congr 1; ext u
+        apply congrArg Finset.card
+        ext u
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         constructor <;> rintro ⟨hs, hlt⟩ <;> refine ⟨hs, fun x => ?_⟩
         · have := hlt ⟨x.val, by omega⟩; rw [hcsAgree ⟨x.val, by omega⟩] at this; exact this

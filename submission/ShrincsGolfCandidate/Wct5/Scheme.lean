@@ -2,11 +2,11 @@ import ShrincsGolfCandidate.Wct5.Wire
 import ShrincsGolfCandidate.Wct5.Codebook
 
 /-!
-# WCT5-H43 Functional Specification (`keygen`, `sign`, `verify`) and Canonical Signature Codec
+# WCT5-H41 Functional Specification (`keygen`, `sign`, `verify`) and Canonical Signature Codec
 
-Defines the ideal `OracleComp HashSpec` programs for `WCT5-H43` (`S = 3550` B), proves
+Defines the ideal `OracleComp HashSpec` programs for `WCT5-H41` (`S = 3517` B), proves
 canonical encoding/decoding injectivity, functional correctness (`sign → verify`), and
-exact deterministic compression counts for `keygen` (`326,911`) and `verify` (`≤ 2,910`).
+exact deterministic compression counts for `keygen` (`326,911`) and `verify` (`≤ 2,884`).
 -/
 
 namespace ShrincsGolfCandidate.Wct5.Scheme
@@ -16,21 +16,21 @@ open ShrincsGolfCandidate.Wct5
 open ShrincsGolfCandidate.Wct5.Wire
 open ShrincsGolfCandidate.Wct5.Codebook
 
-/-! ### Canonical Signature Encoding / Decoding (`S = 3550` B) -/
+/-! ### Canonical Signature Encoding / Decoding (`S = 3517` B) -/
 
 structure ParsedSig where
   r      : BitVec 128
   nodes  : Fin TOTAL_NODES → Node
-  ctrFts : BitVec 30
+  ctrFts : BitVec 24
   ctrsHt : Fin D_LAYERS → BitVec 24
   deriving DecidableEq
 
-/-- Pack `ParsedSig` into exactly `3550` bytes (`28400` bits) in little-endian layout:
+/-- Pack `ParsedSig` into exactly `3517` bytes (`28136` bits) in little-endian layout:
     - `0..15` (`bits 0..127`): `R`
-    - `16..3503` (`bits 128..28031`): `218 × 128`-bit node low halves
-    - `3504..3531` (`bits 28032..28249`): `218` node high bits
-    - `bits 28250..28279` (bytes `3531..3534`): `ctrFts` (30-bit LE, packed right after the high bits)
-    - `3535..3549` (`bits 28280..28399`): `5 × 24`-bit `ctrsHt` (LE) -/
+    - `16..3471` (`bits 128..27775`): `216 × 128`-bit node low halves
+    - `3472..3498` (`bits 27776..27991`): `216` node high bits
+    - `bits 27992..28015` (bytes `3499..3501`): `ctrFts` (24-bit LE, packed right after the high bits)
+    - `3502..3516` (`bits 28016..28135`): `5 × 24`-bit `ctrsHt` (LE) -/
 def sigBit (p : ParsedSig) (i : Nat) : Bool :=
   if i < 128 then p.r.getLsbD i
   else if i < 8 * OFF_HI then
@@ -55,7 +55,7 @@ def decodeSig (sig : Bytes S_BYTES) : Option ParsedSig :=
     nodes := fun k =>
       mkNode (sig.extractLsb' (8 * (OFF_NODES + 16 * k.val)) 128)
              (sig.getLsbD (8 * OFF_HI + k.val))
-    ctrFts := sig.extractLsb' (8 * OFF_HI + TOTAL_NODES) 30
+    ctrFts := sig.extractLsb' (8 * OFF_HI + TOTAL_NODES) 24
     ctrsHt := fun l => sig.extractLsb' (8 * (OFF_CTR_HT + 3 * l.val)) 24
   }
 
@@ -103,7 +103,7 @@ theorem decodeSig_encodeSig (p : ParsedSig) : decodeSig (encodeSig p) = some p :
       rw [if_neg h1, if_neg h2, if_pos h3]; dsimp only
       have hsub : 8 * OFF_HI + k.val - 8 * OFF_HI = k.val := by omega
       simp only [hsub, k.isLt, ↓reduceDIte]
-  have hfts : (encodeSig p).extractLsb' (8 * OFF_HI + TOTAL_NODES) 30 = p.ctrFts := by
+  have hfts : (encodeSig p).extractLsb' (8 * OFF_HI + TOTAL_NODES) 24 = p.ctrFts := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
     have hlt : 8 * OFF_HI + TOTAL_NODES + i < 8 * S_BYTES := by simp [OFF_HI, TOTAL_NODES, S_BYTES]; omega
@@ -158,7 +158,7 @@ theorem encodeSig_of_decodeSig {sig : Bytes S_BYTES} {p : ParsedSig}
         have heq : 8 * OFF_HI + (i - 8 * OFF_HI) = i := by omega
         simp [h1, h2, h3, hk, nodeHi_mkNode, heq]
       · by_cases h5 : i < 8 * OFF_CTR_HT
-        · have hb : i - (8 * OFF_HI + TOTAL_NODES) < 30 := by
+        · have hb : i - (8 * OFF_HI + TOTAL_NODES) < 24 := by
             simp [OFF_HI, TOTAL_NODES, OFF_CTR_HT] at *; omega
           have heq : 8 * OFF_HI + TOTAL_NODES + (i - (8 * OFF_HI + TOTAL_NODES)) = i := by omega
           simp [h1, h2, h3, h5, hb, heq]
@@ -215,7 +215,7 @@ def chainWithSave (isWct : Bool) (layer tree leaf ci maxStep : Nat)
       let e ← chainM isWct layer tree leaf ci st v mid
       pure (e, some mid)
 
-/-- Compute all `L` chains of one leaf (`isWct = false` → HT `L=20, W=64`; `true` → WCT `L=5, W=12`),
+/-- Compute all `L` chains of one leaf (`isWct = false` → HT `L=20, W=64`; `true` → WCT `L=5, W=20`),
     optionally saving the intermediate node at step `(W-1) - v_i` when `saveV = some v`. -/
 def leafM (isWct : Bool) (skSeed : BitVec 128) (layer tree leaf : Nat)
     (saveV : Option (Nat → Nat)) : OracleComp HashSpec (Node × List Node) := do
@@ -315,7 +315,7 @@ def keygenIdeal (sk : SecretKey) : OracleComp HashSpec (Option PublicKey) := do
   let (root, _, _) ← treehashM false (skSeedOf sk) 4 0 none none (htHeight 4) 0
   pure (some (nodeLo root))
 
-def signWctLoop (skSeed : BitVec 128) (pos : Nat) (coords : Fin 5 → Fin 1024 × Fin 8192) :
+def signWctLoop (skSeed : BitVec 128) (pos : Nat) (coords : Fin 5 → Fin 1024 × Fin 32768) :
     Nat → List Node → List Node → OracleComp HashSpec (List Node × List Node)
   | 0, roots, sigNodes => pure (roots.reverse, sigNodes)
   | rem + 1, roots, sigNodes => do
@@ -364,7 +364,7 @@ def signIdeal (input : SecretKey × Message) : OracleComp HashSpec (Option (Byte
           let p : ParsedSig := {
             r := r
             nodes := fun k => allNodes.getD k.val 0
-            ctrFts := BitVec.ofNat 30 ctrFts
+            ctrFts := BitVec.ofNat 24 ctrFts
             ctrsHt := fun l => ctrsHt.getD l.val 0
           }
           pure (some (encodeSig p))
@@ -372,7 +372,7 @@ def signIdeal (input : SecretKey × Message) : OracleComp HashSpec (Option (Byte
 def sliceNodes (nodes : Fin TOTAL_NODES → Node) (start len : Nat) : List Node :=
   (List.range len).map fun i => if h : start + i < TOTAL_NODES then nodes ⟨start + i, h⟩ else 0
 
-def verifyWctLoop (pos : Nat) (coords : Fin 5 → Fin 1024 × Fin 8192)
+def verifyWctLoop (pos : Nat) (coords : Fin 5 → Fin 1024 × Fin 32768)
     (nodes : Fin TOTAL_NODES → Node) :
     Nat → List Node → OracleComp HashSpec (List Node)
   | 0, roots => pure roots.reverse
@@ -528,9 +528,9 @@ theorem compBlocks_verifyIdeal_le (h : Hash) (input : Message × PublicKey × By
       dsimp only
       rw [compBlocks_bind, compBlocks_bind, compBlocks_hQuery, blocks_wireForestRoot,
           compBlocks_bind]
-      -- WCT loop exact blocks = 5 * (21 + 2 + 10) = 165
+      -- WCT loop exact blocks = 5 * (28 + 2 + 10) = 200
       have hwct : ∀ rem roots, rem ≤ WCT_K →
-          compBlocks h (verifyWctLoop posBv.toNat coords p.nodes rem roots) = 33 * rem := by
+          compBlocks h (verifyWctLoop posBv.toNat coords p.nodes rem roots) = 40 * rem := by
         intro rem
         induction rem with
         | zero => intro roots _; simp [verifyWctLoop]
@@ -546,10 +546,10 @@ theorem compBlocks_verifyIdeal_le (h : Hash) (input : Message × PublicKey × By
             rw [sum_range_dite_fin (fun i : Fin 5 => (wctUnrank (coords ⟨WCT_K - (rem + 1), by unfold WCT_K; omega⟩).2 i).val)]
             exact wctUnrank_sum _
           rw [hsum]; simp [WCT_VC, WCT_HC]; omega
-      -- HT loop blocks ≤ 548 * rem + (if rem = 5 then 1 else 0)
+      -- HT loop blocks ≤ 536 * rem + (if rem = 5 then 1 else 0)
       have hht : ∀ rem remPos curRoot, rem ≤ D_LAYERS →
           compBlocks h (verifyHtLoop p.nodes p.ctrsHt rem remPos curRoot) ≤
-            548 * rem + (if rem = D_LAYERS then 1 else 0) := by
+            536 * rem + (if rem = D_LAYERS then 1 else 0) := by
         intro rem
         induction rem with
         | zero => intro _ _ _; simp [verifyHtLoop]
@@ -574,7 +574,7 @@ theorem compBlocks_verifyIdeal_le (h : Hash) (input : Message × PublicKey × By
               rw [sum_range_dite_fin (fun i : Fin 20 => (vHt i).val)]
               exact ((decodeWots_some_iff _ vHt).mp hw).2
             rw [hsum]
-            have hhl : htHeight (D_LAYERS - (rem + 1)) ≤ 9 := by
+            have hhl : htHeight (D_LAYERS - (rem + 1)) = (if rem + 1 = D_LAYERS then 9 else 8) := by
               unfold htHeight
               unfold D_LAYERS at hrem ⊢
               split_ifs <;> omega
@@ -591,9 +591,9 @@ theorem compBlocks_verifyIdeal_le (h : Hash) (input : Message × PublicKey × By
             simp only [hrem_ne, ↓reduceIte, Nat.add_zero] at hih
             calc
               1 + ((HT_V + 6 + htHeight (D_LAYERS - (rem + 1))) + compBlocks h (verifyHtLoop p.nodes p.ctrsHt rem _ _))
-                ≤ 1 + ((HT_V + 6 + htHeight (D_LAYERS - (rem + 1))) + 548 * rem) := Nat.add_le_add_left (Nat.add_le_add_left hih _) 1
-              _ ≤ 548 * (rem + 1) + (if rem + 1 = D_LAYERS then 1 else 0) := by
-                  simp only [HT_V]; split_ifs <;> omega
+                ≤ 1 + ((HT_V + 6 + htHeight (D_LAYERS - (rem + 1))) + 536 * rem) := Nat.add_le_add_left (Nat.add_le_add_left hih _) 1
+              _ ≤ 536 * (rem + 1) + (if rem + 1 = D_LAYERS then 1 else 0) := by
+                  rw [hhl]; simp only [HT_V]; split_ifs <;> omega
       have hwct5 := hwct WCT_K [] le_rfl
       have hht5 := hht D_LAYERS posBv.toNat
         (ansNode (h (wireForestRoot posBv.toNat (evalWithAnswerFn h (verifyWctLoop posBv.toNat coords p.nodes WCT_K [])))))
@@ -636,7 +636,7 @@ theorem compBlocks_chainWithSave (h : Hash) (isWct : Bool) (layer tree leaf ci m
 
 theorem compBlocks_leafM (h : Hash) (isWct : Bool) (skSeed : BitVec 128) (layer tree leaf : Nat)
     (saveV : Option (Nat → Nat)) (hsv : validSaveV isWct saveV) :
-    compBlocks h (leafM isWct skSeed layer tree leaf saveV) = if isWct then 60 else 1276 := by
+    compBlocks h (leafM isWct skSeed layer tree leaf saveV) = if isWct then 100 else 1276 := by
   unfold leafM
   dsimp only
   set L := if isWct then WCT_LC else HT_L
@@ -679,7 +679,7 @@ theorem compBlocks_treehashM (h : Hash) (isWct : Bool) (skSeed : BitVec 128) (la
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat)) (hsv : validSaveV isWct saveV) :
     ∀ height base,
       compBlocks h (treehashM isWct skSeed layer tree targetLeaf saveV height base) =
-        2 ^ height * (if isWct then 60 else 1276) + (2 ^ height - 1) := by
+        2 ^ height * (if isWct then 100 else 1276) + (2 ^ height - 1) := by
   intro height
   induction height with
   | zero =>
@@ -727,9 +727,9 @@ theorem compBlocks_keygenIdeal (h : Hash) (sk : SecretKey) :
   norm_num
 
 theorem compBlocks_signWctLoop (h : Hash) (skSeed : BitVec 128) (pos : Nat)
-    (coords : Fin 5 → Fin 1024 × Fin 8192) :
+    (coords : Fin 5 → Fin 1024 × Fin 32768) :
     ∀ rem roots sigNodes,
-      compBlocks h (signWctLoop skSeed pos coords rem roots sigNodes) = 62463 * rem := by
+      compBlocks h (signWctLoop skSeed pos coords rem roots sigNodes) = 103423 * rem := by
   intro rem
   induction rem with
   | zero => intro _ _; simp [signWctLoop]
@@ -1030,7 +1030,7 @@ private theorem getD_append_right {α : Type} [Inhabited α] (l1 l2 : List α) (
   simp [List.getD_eq_getElem?_getD, List.getElem?_append_right hi]
 
 private def htSigEnd (l : Nat) : Nat :=
-  75 + 28 * l + min l 3
+  75 + 28 * l + min l 1
 
 private theorem htSigEnd_eq_base (l : Nat) (hl : l < D_LAYERS) :
     htSigEnd l = htSigBase l := by
@@ -1043,7 +1043,7 @@ private theorem htSigEnd_step (l : Nat) (hl : l < D_LAYERS) :
   rcases hcases with rfl | rfl | rfl | rfl | rfl <;> decide
 
 private def remPosBound (rem : Nat) : Nat :=
-  2 ^ (8 * rem + (rem - 2))
+  2 ^ (8 * rem + (rem - 4))
 
 theorem honest_correct (h : Hash) (sk : SecretKey) (msg : Message)
     (pk : PublicKey) (sig : Bytes S_BYTES)
@@ -1076,7 +1076,7 @@ theorem honest_correct (h : Hash) (sk : SecretKey) (msg : Message)
       set pSig : ParsedSig := {
         r := r
         nodes := fun k => allNodes.getD k.val 0
-        ctrFts := BitVec.ofNat 30 ctrFts
+        ctrFts := BitVec.ofNat 24 ctrFts
         ctrsHt := fun l => ctrsHt.getD l.val 0
       }
       -- Analyze WCT loop: roots, length, prefix preservation, and verification agreement

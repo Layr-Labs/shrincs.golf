@@ -1,6 +1,5 @@
-import ShrincsGolfCandidate.V3.Images
-import ShrincsGolfCandidate.V3.ShortWire
-import ShrincsGolfCandidate.V3.Selective2940Wire
+import ShrincsGolfCandidate.V3.LongImages
+import ShrincsGolfCandidate.V3.Spec
 import ShrincsGolfCandidate.V3.SecTransfer
 import ShrincsGolfCandidate.V3.SecAdvance
 import ShrincsGolfCandidate.V3.SecCoverage
@@ -13,42 +12,33 @@ open scoped ENNReal
 set_option linter.constructorNameAsVariable false
 
 def V3OutputRefines : Prop :=
-  (∀ h sk, (evalWithAnswerFn h (Images.submission.run .keygen sk)).output = some (Spec.v3KeygenF h sk)) ∧
-  (∀ h sk msg, (evalWithAnswerFn h (Images.submission.run .sign (sk, msg))).output = (Spec.v3SignStructF h sk msg).map (fun p=>Selective2940.compact (Spec.encodeSig p))) ∧
-  (∀ h msg pk sig, (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
-    if Spec.v3VerifyRecF h msg pk (Spec.decodeSig (Selective2940.widen sig)) then some () else none)
+  (∀ h sk, (evalWithAnswerFn h (LongImages.submission.run .keygen sk)).output = some (Spec.v3KeygenF h sk)) ∧
+  (∀ h sk msg, (evalWithAnswerFn h (LongImages.submission.run .sign (sk, msg))).output = (Spec.v3SignStructF h sk msg).map Spec.encodeSig) ∧
+  (∀ h msg pk sig, (evalWithAnswerFn h (LongImages.submission.run .verify (msg, pk, sig))).output =
+    if Spec.v3VerifyStructF h msg pk (Spec.decodeSig sig) then some () else none)
 
 def V3CallsLowerBound : Prop :=
-  (∀ h sk, Spec.KEYGEN_CALLS ≤ Spec.hashCalls h (Images.submission.run .keygen sk)) ∧
-  (∀ h sk msg, Spec.signCallsF h sk msg ≤ Spec.hashCalls h (Images.submission.run .sign (sk, msg))) ∧
-  (∀ h msg pk sig, Spec.verifyRecCallsF h msg (Spec.decodeSig (Selective2940.widen sig)) ≤ Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)))
+  (∀ h sk, Spec.KEYGEN_CALLS ≤ Spec.hashCalls h (LongImages.submission.run .keygen sk)) ∧
+  (∀ h sk msg, Spec.signCallsF h sk msg ≤ Spec.hashCalls h (LongImages.submission.run .sign (sk, msg))) ∧
+  (∀ h msg pk sig, Spec.verifyCallsF h msg (Spec.decodeSig sig) ≤ Spec.hashCalls h (LongImages.submission.run .verify (msg, pk, sig)))
 
 /-- The fixed-oracle V3 functions, with the costs used by the reduction. -/
-def entries (h : Hash) : SecTransfer.Entries Images.expandedSubmission.sizes
+def entries (h : Hash) : SecTransfer.Entries LongImages.submission.sizes
   | .keygen, sk => (some (Spec.v3KeygenF h sk), Spec.KEYGEN_CALLS)
   | .sign, (sk, msg) => ((Spec.v3SignStructF h sk msg).map Spec.encodeSig,
       Spec.signCallsF h sk msg)
   | .verify, (msg, pk, sig) =>
-    (if Spec.v3VerifyRecF h msg pk (Spec.decodeSig sig) then some () else none,
-      Spec.verifyRecCallsF h msg (Spec.decodeSig sig))
-
-/-- Public wire format with the identical signing and verification hash counts. -/
-def publicEntries (h : Hash) : SecTransfer.Entries Images.submission.sizes
-  | .keygen, sk => (some (Spec.v3KeygenF h sk), Spec.KEYGEN_CALLS)
-  | .sign, (sk, msg) => ((Spec.v3SignStructF h sk msg).map (fun p=>Selective2940.compact (Spec.encodeSig p)),
-      Spec.signCallsF h sk msg)
-  | .verify, (msg, pk, sig) =>
-    (if Spec.v3VerifyRecF h msg pk (Spec.decodeSig (Selective2940.widen sig)) then some () else none,
-      Spec.verifyRecCallsF h msg (Spec.decodeSig (Selective2940.widen sig)))
+    (if Spec.v3VerifyStructF h msg pk (Spec.decodeSig sig) then some () else none,
+      Spec.verifyCallsF h msg (Spec.decodeSig sig))
 
 attribute [local irreducible] Submission.run Spec.v3KeygenF Spec.v3SignStructF
-  Spec.v3VerifyStructF Spec.signCallsF Spec.verifyCallsF Spec.encodeSig Spec.v3VerifyRecF Spec.verifyRecCallsF
+  Spec.v3VerifyStructF Spec.signCallsF Spec.verifyCallsF Spec.encodeSig
 
 private theorem calls_eq {α : Type} (h : Hash) (p : OracleComp HashSpec α) :
     SecTransfer.calls h p = Spec.hashCalls h p := rfl
 
 private theorem refines_entries (href : V3OutputRefines) (hcalls : V3CallsLowerBound)
-    (h : Hash) : SecTransfer.EntryRefines h Images.submission (publicEntries h) := by
+    (h : Hash) : SecTransfer.EntryRefines h LongImages.submission (entries h) := by
   intro p input
   rw [calls_eq]
   cases p with
@@ -64,16 +54,16 @@ private theorem refines_entries (href : V3OutputRefines) (hcalls : V3CallsLowerB
     The extra coordinates let the reduction sample queries used outside the
     original machine execution. -/
 theorem experiment_dom (href : V3OutputRefines) (hcalls : V3CallsLowerBound)
-    (a : Adversary Images.submission.sizes) (extra : Finset Query) (Q : Nat) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | Images.submission.securityExperiment a] ≤
+    (a : Adversary LongImages.submission.sizes) (extra : Finset Query) (Q : Nat) :
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | LongImages.submission.securityExperiment a] ≤
       Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-        SecTransfer.idealExperiment Images.submission publicEntries a extra] :=
-  SecTransfer.idealExperiment_dom Images.submission publicEntries (refines_entries href hcalls) a extra Q
+        SecTransfer.idealExperiment LongImages.submission entries a extra] :=
+  SecTransfer.idealExperiment_dom LongImages.submission entries (refines_entries href hcalls) a extra Q
 
 /-- A call budget below the key-generation charge leaves no winning runs. -/
 theorem security_below_keygen (href : V3OutputRefines) (hcalls : V3CallsLowerBound)
-    (a : Adversary Images.submission.sizes) (Q : Nat) (small : Q < Spec.KEYGEN_CALLS) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | Images.submission.securityExperiment a] = 0 := by
+    (a : Adversary LongImages.submission.sizes) (Q : Nat) (small : Q < Spec.KEYGEN_CALLS) :
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | LongImages.submission.securityExperiment a] = 0 := by
   apply le_antisymm _ zero_le
   refine (experiment_dom href hcalls a ∅ Q).trans ?_
   rw [SecTransfer.idealExperiment, probEvent_bind_eq_expectedValue]
@@ -332,5 +322,61 @@ theorem trace_risk_bound {α : Type} (p : ProbComp α) (qs : α → List Query) 
       refine (expectedValue_mono_of_support (fun z hz => trace_budget (qs z) Q (bounded z hz))).trans_eq ?_
       have total : (∑' z : α, Pr[= z | p]) = 1 := by simp
       rw [expectedValue, ENNReal.tsum_mul_right, total, one_mul]
+
+/- Certificate for a bounded final counter reconstruction. -/
+
+theorem combine_precise_budget_reserved (Q : Nat) (enough : Spec.KEYGEN_CALLS ≤ Q) (small : Q < 2 ^ 128)
+    {left right : ENNReal}
+    (first : left ≤ ((Q-Spec.KEYGEN_CALLS : Nat) : ENNReal) * (BlindCore.risk + BlindCore.unitRisk))
+    (second : right ≤ (Q : ENNReal) * BlindCore.risk) :
+    left+right ≤ ((Q-65536 : Nat) : ENNReal) / 2^SECURITY_BITS := by
+  let k := Q-Spec.KEYGEN_CALLS
+  have hn : (2 : ENNReal) ^ (128 : Nat) ≠ 0 := pow_ne_zero _ (by norm_num)
+  have ht : (2 : ENNReal) ^ (128 : Nat) ≠ ⊤ := ENNReal.pow_ne_top (by norm_num)
+  have scale : (2 : ENNReal)^128 * BlindCore.unitRisk = BlindCore.risk := by
+    rw [← BlindCore.risk_mul_risk,← mul_assoc,ENNReal.mul_inv_cancel hn ht,one_mul]
+  have ks : (k : ENNReal) ≤ (2 : ENNReal)^128 := by
+    exact_mod_cast (show k ≤ 2^128 by dsimp [k];omega)
+  have credit : (k : ENNReal)*BlindCore.unitRisk ≤ BlindCore.risk :=
+    (mul_le_mul' ks le_rfl).trans_eq scale
+  have hnat : k+1+Q ≤ (Q-65536)*2 := by
+    unfold Spec.KEYGEN_CALLS at enough
+    dsimp [k,Spec.KEYGEN_CALLS]
+    omega
+  calc
+    left+right ≤ (k:ENNReal)*(BlindCore.risk+BlindCore.unitRisk)+(Q:ENNReal)*BlindCore.risk :=
+      add_le_add first second
+    _ ≤ (k:ENNReal)*BlindCore.risk+BlindCore.risk+(Q:ENNReal)*BlindCore.risk := by
+      rw [mul_add]
+      exact add_le_add (add_le_add le_rfl credit) le_rfl
+    _ = ((k+1+Q : Nat):ENNReal)*BlindCore.risk := by push_cast; simp only [add_mul,one_mul]
+    _ ≤ (((Q-65536)*2 : Nat):ENNReal)*BlindCore.risk := mul_le_mul' (by exact_mod_cast hnat) le_rfl
+    _ = _ := by
+      rw [Nat.cast_mul,Nat.cast_ofNat,mul_assoc,twice_risk,div_eq_mul_inv,SECURITY_BITS]
+
+
+theorem trace_risk_bound_precise_reserved {α : Type} (p : ProbComp α) (qs : α → List Query) (Q : Nat)
+    (enough : Spec.KEYGEN_CALLS ≤ Q) (small : Q < 2 ^ 128)
+    (bounded : ∀ z ∈ support p, (qs z).length ≤ Q - Spec.KEYGEN_CALLS)
+    (key advance coverage binding : α → Prop)
+    (hk : Pr[key | p] ≤ expectedValue p (fun z => ((qs z).map keyRate).sum))
+    (ha : Pr[advance | p] ≤ expectedValue p (fun z => ((qs z).map advanceRate).sum))
+    (hb : Pr[binding | p] ≤ expectedValue p (fun z => ((qs z).map bindingRate).sum))
+    (hc : Pr[coverage | p] ≤ (Q : ENNReal) * BlindCore.risk) :
+    Pr[fun z => ((key z ∨ advance z) ∨ binding z) ∨ coverage z | p] ≤
+      ((Q-65536 : Nat) : ENNReal) / 2 ^ SECURITY_BITS := by
+  have charged : Pr[key | p] + Pr[advance | p] + Pr[binding | p] ≤
+      ((Q - Spec.KEYGEN_CALLS : Nat) : ENNReal) * (BlindCore.risk + BlindCore.unitRisk) := by
+    refine (add_le_add (add_le_add hk ha) hb).trans ?_
+    simp only [← expectedValue_add]
+    refine (expectedValue_mono_of_support (fun z hz => (precise_trace_rates (qs z)).trans ?_)).trans_eq
+      (SecCoverage.mean_const p _)
+    exact mul_le_mul' (by exact_mod_cast bounded z hz) le_rfl
+  calc
+    _ ≤ Pr[fun z => (key z ∨ advance z) ∨ binding z | p] + Pr[coverage | p] :=
+      probEvent_or_le _ _ _
+    _ ≤ Pr[key | p] + Pr[advance | p] + Pr[binding | p] + Pr[coverage | p] :=
+      add_le_add ((probEvent_or_le _ _ _).trans (add_le_add (probEvent_or_le _ _ _) le_rfl)) le_rfl
+    _ ≤ _ := combine_precise_budget_reserved Q enough small charged hc
 
 end ShrincsGolfCandidate.V3.Security

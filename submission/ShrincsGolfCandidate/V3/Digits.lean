@@ -3,6 +3,10 @@ import Mathlib.Data.BitVec
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
@@ -14,10 +18,10 @@ import Mathlib.Tactic.Ring
 # V3 4-Layer WOTS+C digit extraction, incomparability, and exact target-sum counts
 
 All 4 hypertree layers use a clean `u64` 2-word split with ZERO 128-bit division:
-- Layer 0: `N =  512 (h =  9), w = 55, l = 21 (10 + 11), S = 671, gm = 2^23 - 1`
-- Layer 1: `N = 1024 (h = 10), w = 44, l = 22 (11 + 11), S = 530, gm = 2^23 - 1`
-- Layer 2: `N =  512 (h =  9), w = 67, l = 20 (10 + 10), S = 778, gm = 2^23 - 1`
-- Layer 3: `N =  384 (h =  9), w = 46, l = 22 (11 + 11), S = 586, gm = 2^22 - 1`
+- Layer 0: `N =  512 (h =  9), w = 56, l = 21 (10 + 11), S = 696, gm = 2^23 - 1`
+- Layer 1: `N = 1024 (h = 10), w = 45, l = 22 (11 + 11), S = 562, gm = 2^23 - 1`
+- Layer 2: `N =  512 (h =  9), w = 68, l = 20 (10 + 10), S = 810, gm = 2^23 - 1`
+- Layer 3: `N =  384 (h =  9), w = 46, l = 22 (11 + 11), S = 581, gm = 2^22 - 1`
 
 For every layer, `w ^ l_lo < 2^64` and `w ^ l_hi < 2^64`, so accepting `(lo, hi)` iff
 `lo.toNat < w ^ l_lo ∧ hi.toNat < w ^ l_hi ∧ ∑ digits = S` gives an EXACT bijection
@@ -41,9 +45,9 @@ def htH : Fin 4 → Nat
   | ⟨3, _⟩ => 9
 
 def htW : Fin 4 → Nat
-  | ⟨0, _⟩ => 55
-  | ⟨1, _⟩ => 44
-  | ⟨2, _⟩ => 67
+  | ⟨0, _⟩ => 56
+  | ⟨1, _⟩ => 45
+  | ⟨2, _⟩ => 68
   | ⟨3, _⟩ => 46
 
 def htLLo : Fin 4 → Nat
@@ -64,10 +68,10 @@ def htLimLo (layer : Fin 4) : Nat := (htW layer) ^ (htLLo layer)
 def htLimHi (layer : Fin 4) : Nat := (htW layer) ^ (htLHi layer)
 
 def htTargetSum : Fin 4 → Nat
-  | ⟨0, _⟩ => 671
-  | ⟨1, _⟩ => 530
-  | ⟨2, _⟩ => 778
-  | ⟨3, _⟩ => 586
+  | ⟨0, _⟩ => 696
+  | ⟨1, _⟩ => 562
+  | ⟨2, _⟩ => 810
+  | ⟨3, _⟩ => 581
 
 def htCtrBits : Fin 4 → Nat
   | ⟨0, _⟩ => 23
@@ -238,10 +242,10 @@ theorem wots_incomparable (layer : Fin 4) {lo₁ hi₁ lo₂ hi₂ : BitVec 64}
 
 /-- Exact number of `(lo, hi) ∈ [0, w^l_lo) × [0, w^l_hi)` accepted at each layer. -/
 def layerCount : Fin 4 → Nat
-  | ⟨0, _⟩ => 7050605193435975487407939821254470
-  | ⟨1, _⟩ => 6090425562457318509295449119637318
-  | ⟨2, _⟩ => 6114978598498459697602192350818680
-  | ⟨3, _⟩ => 8488065490548468617125377646544657
+  | ⟨0, _⟩ => 7826040243662152618861018944196930
+  | ⟨1, _⟩ => 6838295363337546775861711846637770
+  | ⟨2, _⟩ => 5777407468828408517390171508951394
+  | ⟨3, _⟩ => 9504071400624282812596901719423570
 
 section InclExcl
 

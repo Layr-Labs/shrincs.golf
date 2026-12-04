@@ -15,20 +15,9 @@ import Mathlib.Tactic.Ring
 import ShrincsGolfCandidate.V3.NumericBounds
 import Mathlib.Analysis.SpecialFunctions.Exp
 
-/-!
-# V3 Heterogeneous Two-Block Constant-Sum BGS-CC Occupancy & Coverage Bound
-
-Interface module for V3 (`S = 2,944 B`, `u = 4`, `T = 384 * 2^28`, `r = 8`, `q_s ≤ 2^40`):
-- Rounds `0..6` (`L = 6`, 64 leaves): `c6 = [4, 5, 5 | 6, 7, 7, 11]`, `E_A6 = 5 (N_A6 = 20)`,
-  `E_B6 = 14 (N_B6 = 382)`, `N6 = 7,640`.
-- Round `7` (`L = 5`, 32 leaves): `c5 = [5, 6, 7 | 8, 10, 13]`, `E_A5 = 8 (N_A5 = 35)`,
-  `E_B5 = 16 (N_B5 = 90)`, `N5 = 3,150`.
-
-Provides:
-1. Exact per-coordinate, per-round (`L = 6` and `L = 5`), and 8-round BGS-CC coverage predicates (`bgsCovered`).
-2. `Fintype HMsgDecoded`, `SampleableType HMsgDecoded`, and exact uniformity of `decodeHMsg` conditioned on `hmsgAccept`.
-3. Exact 8-round DP bound proving `Pr[hmsgAccept x ∧ bgsCovered hist (decodeHMsg x)] ≤ 1 / 2^128` for all `n ≤ 2^40`.
--/
+/-! Coverage for the 2,941-byte parameter setting. The two constant-sum codebooks
+have 6,111 and 2,816 words. The exact rounded-up DP covers up to 75 prior hits,
+with the same finite binomial tail as the 2,944-byte V3 proof. -/
 
 namespace ShrincsGolfCandidate.V3.BgsOccupancy
 
@@ -39,7 +28,7 @@ open scoped ENNReal
 /-- Equivalence exposing `HMsgDecoded` as a finite product type. -/
 def hmsgDecodedEquiv :
     HMsgDecoded ≃
-      Fin HT_TOTAL_TREES × Fin 16 × (Fin 7 → Fin 64) × Fin 32 × (Fin 7 → Fin 7640) × Fin 3150 where
+      Fin HT_TOTAL_TREES × Fin 16 × (Fin 7 → Fin 64) × Fin 32 × (Fin 7 → Fin 6111) × Fin 2816 where
   toFun d := (d.treeIdx, d.uIdx, d.leaves6, d.leaf7, d.cws6, d.cw7)
   invFun p := ⟨p.1, p.2.1, p.2.2.1, p.2.2.2.1, p.2.2.2.2.1, p.2.2.2.2.2⟩
   left_inv d := by cases d; rfl
@@ -69,8 +58,8 @@ def bgsOwnerOf (d : HMsgDecoded) (ri : Fin 8) : Fin 64 :=
 - coordinate `j = d < 6` (depth-`d` sibling edge): covered iff either
   - same depth-`(d+1)` subtree (`srcLf / 2^(5-d) = candLf / 2^(5-d)`) and `e*(d) ≤ e(d)`, or
   - sibling subtree (`srcLf / 2^(5-d) = (candLf / 2^(5-d)) ^^^ 1`). -/
-def bgsCoord6CoveredBy (candLf : Fin 64) (candCw : Fin 7640) (j : Fin 7)
-    (srcLf : Fin 64) (srcCw : Fin 7640) : Prop :=
+def bgsCoord6CoveredBy (candLf : Fin 64) (candCw : Fin 6111) (j : Fin 7)
+    (srcLf : Fin 64) (srcCw : Fin 6111) : Prop :=
   if j.val = 6 then
     srcLf = candLf ∧ unrankCw6 candCw j ≤ unrankCw6 srcCw j
   else
@@ -78,7 +67,7 @@ def bgsCoord6CoveredBy (candLf : Fin 64) (candCw : Fin 7640) (j : Fin 7)
     (srcLf.val / shift = candLf.val / shift ∧ unrankCw6 candCw j ≤ unrankCw6 srcCw j) ∨
     (srcLf.val / shift = (candLf.val / shift) ^^^ 1)
 
-instance (candLf : Fin 64) (candCw : Fin 7640) (j : Fin 7) (srcLf : Fin 64) (srcCw : Fin 7640) :
+instance (candLf : Fin 64) (candCw : Fin 6111) (j : Fin 7) (srcLf : Fin 64) (srcCw : Fin 6111) :
     Decidable (bgsCoord6CoveredBy candLf candCw j srcLf srcCw) := by
   unfold bgsCoord6CoveredBy; infer_instance
 
@@ -87,8 +76,8 @@ instance (candLf : Fin 64) (candCw : Fin 7640) (j : Fin 7) (srcLf : Fin 64) (src
 - coordinate `j = d < 5` (depth-`d` sibling edge): covered iff either
   - same depth-`(d+1)` subtree (`srcLf / 2^(4-d) = candLf / 2^(4-d)`) and `e*(d) ≤ e(d)`, or
   - sibling subtree (`srcLf / 2^(4-d) = (candLf / 2^(4-d)) ^^^ 1`). -/
-def bgsCoord5CoveredBy (candLf : Fin 32) (candCw : Fin 3150) (j : Fin 6)
-    (srcLf : Fin 32) (srcCw : Fin 3150) : Prop :=
+def bgsCoord5CoveredBy (candLf : Fin 32) (candCw : Fin 2816) (j : Fin 6)
+    (srcLf : Fin 32) (srcCw : Fin 2816) : Prop :=
   if j.val = 5 then
     srcLf = candLf ∧ unrankCw5 candCw j ≤ unrankCw5 srcCw j
   else
@@ -96,23 +85,23 @@ def bgsCoord5CoveredBy (candLf : Fin 32) (candCw : Fin 3150) (j : Fin 6)
     (srcLf.val / shift = candLf.val / shift ∧ unrankCw5 candCw j ≤ unrankCw5 srcCw j) ∨
     (srcLf.val / shift = (candLf.val / shift) ^^^ 1)
 
-instance (candLf : Fin 32) (candCw : Fin 3150) (j : Fin 6) (srcLf : Fin 32) (srcCw : Fin 3150) :
+instance (candLf : Fin 32) (candCw : Fin 2816) (j : Fin 6) (srcLf : Fin 32) (srcCw : Fin 2816) :
     Decidable (bgsCoord5CoveredBy candLf candCw j srcLf srcCw) := by
   unfold bgsCoord5CoveredBy; infer_instance
 
 /-- Single-round coverage for rounds `0..6` (`L = 6`). -/
-def bgsRound6Covered (hist : List (Fin 64 × Fin 7640)) (lf : Fin 64) (cw : Fin 7640) : Prop :=
+def bgsRound6Covered (hist : List (Fin 64 × Fin 6111)) (lf : Fin 64) (cw : Fin 6111) : Prop :=
   ∀ j : Fin 7, ∃ p ∈ hist, bgsCoord6CoveredBy lf cw j p.1 p.2
 
-instance (hist : List (Fin 64 × Fin 7640)) (lf : Fin 64) (cw : Fin 7640) :
+instance (hist : List (Fin 64 × Fin 6111)) (lf : Fin 64) (cw : Fin 6111) :
     Decidable (bgsRound6Covered hist lf cw) := by
   unfold bgsRound6Covered; infer_instance
 
 /-- Single-round coverage for round `7` (`L = 5`). -/
-def bgsRound5Covered (hist : List (Fin 32 × Fin 3150)) (lf : Fin 32) (cw : Fin 3150) : Prop :=
+def bgsRound5Covered (hist : List (Fin 32 × Fin 2816)) (lf : Fin 32) (cw : Fin 2816) : Prop :=
   ∀ j : Fin 6, ∃ p ∈ hist, bgsCoord5CoveredBy lf cw j p.1 p.2
 
-instance (hist : List (Fin 32 × Fin 3150)) (lf : Fin 32) (cw : Fin 3150) :
+instance (hist : List (Fin 32 × Fin 2816)) (lf : Fin 32) (cw : Fin 2816) :
     Decidable (bgsRound5Covered hist lf cw) := by
   unfold bgsRound5Covered; infer_instance
 
@@ -335,9 +324,9 @@ private theorem leafWord_digits (d : HMsgDecoded) (w : Nat)
 
 private def codeWordLow (d : HMsgDecoded) : Nat :=
     (d.cws6 0).val +
-    7640 * (d.cws6 1).val +
-    58369600 * (d.cws6 2).val +
-    445943744000 * (d.cws6 3).val
+    6111 * (d.cws6 1).val +
+    37344321 * (d.cws6 2).val +
+    228211145631 * (d.cws6 3).val
 
 private theorem codeWordLow_lt (d : HMsgDecoded) : codeWordLow d < BGS_N6_4 := by
   have h0 := (d.cws6 0).isLt
@@ -350,10 +339,10 @@ private theorem codeWordLow_lt (d : HMsgDecoded) : codeWordLow d < BGS_N6_4 := b
 private theorem codeWordLow_digits (d : HMsgDecoded) (w : Nat)
     (hw : w < BGS_N6_4) :
     w = codeWordLow d ↔
-      w % 7640 = (d.cws6 0).val ∧
-      w / 7640 % 7640 = (d.cws6 1).val ∧
-      w / 58369600 % 7640 = (d.cws6 2).val ∧
-      w / 445943744000 % 7640 = (d.cws6 3).val := by
+      w % 6111 = (d.cws6 0).val ∧
+      w / 6111 % 6111 = (d.cws6 1).val ∧
+      w / 37344321 % 6111 = (d.cws6 2).val ∧
+      w / 228211145631 % 6111 = (d.cws6 3).val := by
   have h0 := (d.cws6 0).isLt
   have h1 := (d.cws6 1).isLt
   have h2 := (d.cws6 2).isLt
@@ -364,9 +353,9 @@ private theorem codeWordLow_digits (d : HMsgDecoded) (w : Nat)
 
 private def codeWordHigh (d : HMsgDecoded) : Nat :=
     (d.cws6 4).val +
-    7640 * (d.cws6 5).val +
-    58369600 * (d.cws6 6).val +
-    445943744000 * d.cw7.val
+    6111 * (d.cws6 5).val +
+    37344321 * (d.cws6 6).val +
+    228211145631 * d.cw7.val
 
 private theorem codeWordHigh_lt (d : HMsgDecoded) : codeWordHigh d < BGS_N6_3_N5 := by
   have h0 := (d.cws6 4).isLt
@@ -379,10 +368,10 @@ private theorem codeWordHigh_lt (d : HMsgDecoded) : codeWordHigh d < BGS_N6_3_N5
 private theorem codeWordHigh_digits (d : HMsgDecoded) (w : Nat)
     (hw : w < BGS_N6_3_N5) :
     w = codeWordHigh d ↔
-      w % 7640 = (d.cws6 4).val ∧
-      w / 7640 % 7640 = (d.cws6 5).val ∧
-      w / 58369600 % 7640 = (d.cws6 6).val ∧
-      w / 445943744000 % 3150 = d.cw7.val := by
+      w % 6111 = (d.cws6 4).val ∧
+      w / 6111 % 6111 = (d.cws6 5).val ∧
+      w / 37344321 % 6111 = (d.cws6 6).val ∧
+      w / 228211145631 % 2816 = d.cw7.val := by
   have h0 := (d.cws6 4).isLt
   have h1 := (d.cws6 5).isLt
   have h2 := (d.cws6 6).isLt
@@ -460,10 +449,10 @@ private theorem fixedFields_iff (d : HMsgDecoded) (x : BitVec 256) :
       (∀ i : Fin 7, (decodeHMsg x).cws6 i = d.cws6 i) ∧ (decodeHMsg x).cw7 = d.cw7 := by
     rw [codeWordLow_digits d c hc, codeWordHigh_digits d e he]
     have hcw (i : Fin 7) : ((decodeHMsg x).cws6 i).val =
-        if i.val < 4 then c / 7640 ^ i.val % 7640 else e / 7640 ^ (i.val - 4) % 7640 := by
-      change ((if i.val < 4 then ⟨_, _⟩ else ⟨_, _⟩ : Fin 7640)).val = _
+        if i.val < 4 then c / 6111 ^ i.val % 6111 else e / 6111 ^ (i.val - 4) % 6111 := by
+      change ((if i.val < 4 then ⟨_, _⟩ else ⟨_, _⟩ : Fin 6111)).val = _
       split <;> rfl
-    have hlast : (decodeHMsg x).cw7.val = e / 7640 ^ 3 % 3150 := rfl
+    have hlast : (decodeHMsg x).cw7.val = e / 6111 ^ 3 % 2816 := rfl
     simp only [← Fin.val_inj, hcw, hlast, Fin.forall_fin_succ, Fin.forall_fin_zero, and_true,
       Fin.val_succ, Fin.val_zero, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reducePow,
       if_true, if_false, Nat.div_one]
@@ -1084,9 +1073,9 @@ private theorem avg_sum_cases {ι α β : Type} [Fintype ι] [DecidableEq ι]
   funext i
   by_cases h : i ∈ s <;> simp [e, joinHits, mergeSum, h, sumLeft, sumRight]
 
-private abbrev LeafWord := Fin 64 × Fin 7640
+private abbrev LeafWord := Fin 64 × Fin 6111
 
-private abbrev RoundDraw (ι : Type) := (ι → LeafWord) × Fin 7640
+private abbrev RoundDraw (ι : Type) := (ι → LeafWord) × Fin 6111
 
 private def coversRound {ι : Type} (s : Finset ι) (lf : Fin 64) (x : RoundDraw ι) : Prop :=
   ∀ j, ∃ i ∈ s, bgsCoord6CoveredBy lf x.2 j (x.1 i).1 (x.1 i).2
@@ -1159,7 +1148,7 @@ private theorem avg_leaf_count {ι : Type} [Fintype ι] [DecidableEq ι] (lf : F
     ext i
     simp [leafHits]
   rw [avg_congr (fun x => congrArg (fun t : Finset ι => g t.card) (he x))]
-  rw [avg_fun_prod (fun f : ι → Fin 64 => fun _ : ι → Fin 7640 => g (hitSet (· = lf) f).card)]
+  rw [avg_fun_prod (fun f : ι → Fin 64 => fun _ : ι → Fin 6111 => g (hitSet (· = lf) f).card)]
   simpa only [avg_const] using h
 
 private theorem round_motion {ι : Type} [Fintype ι] [DecidableEq ι] (s : Finset ι)
@@ -1177,7 +1166,7 @@ private theorem round_motion {ι : Type} [Fintype ι] [DecidableEq ι] (s : Fins
     · intro h j
       obtain ⟨i, _, hp⟩ := h j
       exact ⟨i, i.2, hp⟩
-  let F (a : s → LeafWord) (b : ↥sᶜ → LeafWord) (c : Fin 7640) :=
+  let F (a : s → LeafWord) (b : ↥sᶜ → LeafWord) (c : Fin 6111) :=
     indic (coversRound Finset.univ lf (a,c)) * g ((leafHits lf a).card + (leafHits lf b).card)
   calc
     _ = avg (fun all : ι → LeafWord => avg (fun c => F (fun i => all i) (fun i => all i) c)) := by
@@ -1186,7 +1175,7 @@ private theorem round_motion {ι : Type} [Fintype ι] [DecidableEq ι] (s : Fins
       intro all
       exact avg_congr (fun c => congrArg₂ (· * ·) (indic_iff (he (all,c)))
         (congrArg g (leafHits_split_card s lf all)))
-    _ = avg (fun a : s → LeafWord => avg (fun c : Fin 7640 => avg (fun b => F a b c))) := by
+    _ = avg (fun a : s → LeafWord => avg (fun c : Fin 6111 => avg (fun b => F a b c))) := by
       rw [avg_split_indices s (fun a b => avg (F a b))]
       exact avg_congr (fun a => avg_swap (F a))
     _ = avg (fun x : RoundDraw s => indic (coversRound Finset.univ lf x) *
@@ -1207,8 +1196,8 @@ private theorem xor_eq_iff (x y z : Nat) : x ^^^ y = z ↔ x = z ^^^ y := by
   · rw [← h, Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
   · rw [h, Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
 
-private abbrev CodeA := Fin 20
-private abbrev CodeB := Fin 382
+private abbrev CodeA := Fin 21
+private abbrev CodeB := Fin 291
 private abbrev CodePair := CodeA × CodeB
 private abbrev Near := Fin 7
 private abbrev Far := Fin 7 × Fin 8
@@ -1247,7 +1236,7 @@ private theorem classes_same (r : Fin 64) : (classes r).isLeft = true ↔ r = 0 
   revert r
   decide
 
-private theorem leaf_class_coverage (cand src : Fin 64) (cc sc : Fin 7640) (j : Fin 7) :
+private theorem leaf_class_coverage (cand src : Fin 64) (cc sc : Fin 6111) (j : Fin 7) :
     bgsCoord6CoveredBy cand cc j src sc ↔
       j.val = depth (classes (leafXor cand src)) ∨
         (j.val < depth (classes (leafXor cand src)) ∧ unrankCw6 cc j ≤ unrankCw6 sc j) := by
@@ -1274,14 +1263,14 @@ private theorem leaf_class_coverage (cand src : Fin 64) (cc sc : Fin 7640) (j : 
       simp only [← Nat.shiftRight_eq_div_pow, Nat.shiftRight_xor_distrib],
       xor_eq_iff _ _ 0, xor_eq_iff _ _ 1, Nat.zero_xor, Nat.xor_comm 1]
 
-private def codePair : Fin 7640 ≃ CodePair := (finProdFinEquiv (m := 20) (n := 382)).symm
+private def codePair : Fin 6111 ≃ CodePair := (finProdFinEquiv (m := 21) (n := 291)).symm
 
-private theorem unrank_codeA (w : Fin 7640) (j : Fin 3) :
+private theorem unrank_codeA (w : Fin 6111) (j : Fin 3) :
     unrankCw6 w (j.castLE (by decide)) = unrankA6 (codePair w).1 j := by
   simp only [unrankCw6, Fin.val_castLE, dif_pos j.isLt]
   rfl
 
-private theorem unrank_codeB (w : Fin 7640) (j : Fin 4) :
+private theorem unrank_codeB (w : Fin 6111) (j : Fin 4) :
     unrankCw6 w (j.natAdd 3) = unrankB6 (codePair w).2 j := by
   simp only [unrankCw6, Fin.val_natAdd, dif_neg (show ¬ 3 + j.val < 3 by omega), Nat.add_sub_cancel_left]
   rfl
@@ -1351,7 +1340,7 @@ private abbrev BlockInput (a : Nat) (S D : Type) :=
   Fin a × (S → Fin a) × (D → Fin 7 × Fin a)
 
 private def splitTriple (S H L : Type) : TripleInput S H L ≃
-    BlockInput 20 (S ⊕ H) L × BlockInput 382 S H × (L → Fin 8 × CodeB) where
+    BlockInput 21 (S ⊕ H) L × BlockInput 291 S H × (L → Fin 8 × CodeB) where
   toFun p :=
     ((p.1.1, Sum.elim (fun i => (p.2.1 i).1) (fun i => (p.2.2.1 i).2.1),
       fun i => ((p.2.2.2 i).1.1, (p.2.2.2 i).2.1)),
@@ -1426,17 +1415,17 @@ private theorem avg_triple {S H L : Type} [Fintype S] [Fintype H] [Fintype L]
       blockRate zone unrankA6 (Fintype.card S + Fintype.card H + Fintype.card L) (Fintype.card S + Fintype.card H) *
         blockRate zone unrankB6 (Fintype.card S + Fintype.card H) (Fintype.card S) := by
   have he (p : TripleInput S H L) := (indic_iff (tripleCovered_blocks p)).trans (indic_and _ _)
-  let F (a : BlockInput 20 (S ⊕ H) L) := indic (blockCovered zone unrankA6 a.1 a.2.1 a.2.2)
-  let G (b : BlockInput 382 S H) := indic (blockCovered zone unrankB6 b.1 b.2.1 b.2.2)
+  let F (a : BlockInput 21 (S ⊕ H) L) := indic (blockCovered zone unrankA6 a.1 a.2.1 a.2.2)
+  let G (b : BlockInput 291 S H) := indic (blockCovered zone unrankB6 b.1 b.2.1 b.2.2)
   calc
-    _ = avg (fun p : BlockInput 20 (S ⊕ H) L × BlockInput 382 S H × (L → Fin 8 × CodeB) =>
+    _ = avg (fun p : BlockInput 21 (S ⊕ H) L × BlockInput 291 S H × (L → Fin 8 × CodeB) =>
         F p.1 * G p.2.1) :=
       (avg_congr he).trans (avg_equiv (splitTriple S H L) (fun p => F p.1 * G p.2.1))
     _ = avg F * avg G := by
       rw [avg_prod]
-      change (avg fun a => avg fun p : BlockInput 382 S H × (L → Fin 8 × CodeB) =>
+      change (avg fun a => avg fun p : BlockInput 291 S H × (L → Fin 8 × CodeB) =>
         F a * G p.1) = _
-      simp_rw [avg_prod (fun p : BlockInput 382 S H × (L → Fin 8 × CodeB) => _ * G p.1),
+      simp_rw [avg_prod (fun p : BlockInput 291 S H × (L → Fin 8 × CodeB) => _ * G p.1),
         avg_const, avg_mul, avg_mul_right]
     _ = _ := by
       unfold F G
@@ -1531,7 +1520,7 @@ private theorem activeMass_eq {ι : Type} [Fintype ι] [DecidableEq ι] (lf : Fi
     unfold activeMass
     let e := Equiv.prodCongr codePair (Equiv.piCongrRight (fun _ : ι => E))
     calc
-      _ = avg (fun p : Fin 7640 × (ι → LeafWord) => F (codePair p.1) (fun i => E (p.2 i))) := by
+      _ = avg (fun p : Fin 6111 × (ι → LeafWord) => F (codePair p.1) (fun i => E (p.2 i))) := by
         rw [← avg_equiv (Equiv.prodComm _ _)]
         exact avg_congr (fun p => congrArg₂ (· * ·) (indic_iff (he (p.2,p.1)))
           (indic_iff (by change (leafHits lf p.2).card = v ↔ _; rw [hcard])))
@@ -1592,9 +1581,9 @@ private theorem activeMass_eq {ι : Type} [Fintype ι] [DecidableEq ι] (lf : Fi
 
 /-! ## The 32-leaf final round -/
 
-private abbrev LeafWord5 := Fin 32 × Fin 3150
+private abbrev LeafWord5 := Fin 32 × Fin 2816
 
-private abbrev RoundDraw5 (ι : Type) := (ι → LeafWord5) × Fin 3150
+private abbrev RoundDraw5 (ι : Type) := (ι → LeafWord5) × Fin 2816
 
 private def coversRound5 {ι : Type} (s : Finset ι) (lf : Fin 32) (x : RoundDraw5 ι) : Prop :=
   ∀ j, ∃ i ∈ s, bgsCoord5CoveredBy lf x.2 j (x.1 i).1 (x.1 i).2
@@ -1617,8 +1606,8 @@ private noncomputable def activeMass5 {ι : Type} [Fintype ι] [DecidableEq ι] 
   avg (fun x : RoundDraw5 ι =>
     indic (coversRound5 Finset.univ lf x) * indic ((leafHits5 lf x.1).card = v))
 
-private abbrev CodeA5 := Fin 35
-private abbrev CodeB5 := Fin 90
+private abbrev CodeA5 := Fin 32
+private abbrev CodeB5 := Fin 88
 private abbrev CodePair5 := CodeA5 × CodeB5
 private abbrev Near5 := Fin 3
 private abbrev Far5 := Fin 7 × Fin 4
@@ -1657,7 +1646,7 @@ private theorem classes_same5 (r : Fin 32) : (classes5 r).isLeft = true ↔ r = 
   revert r
   decide
 
-private theorem leaf_class_coverage5 (cand src : Fin 32) (cc sc : Fin 3150) (j : Fin 6) :
+private theorem leaf_class_coverage5 (cand src : Fin 32) (cc sc : Fin 2816) (j : Fin 6) :
     bgsCoord5CoveredBy cand cc j src sc ↔
       j.val = depth5 (classes5 (leafXor5 cand src)) ∨
         (j.val < depth5 (classes5 (leafXor5 cand src)) ∧ unrankCw5 cc j ≤ unrankCw5 sc j) := by
@@ -1684,14 +1673,14 @@ private theorem leaf_class_coverage5 (cand src : Fin 32) (cc sc : Fin 3150) (j :
       simp only [← Nat.shiftRight_eq_div_pow, Nat.shiftRight_xor_distrib],
       xor_eq_iff _ _ 0, xor_eq_iff _ _ 1, Nat.zero_xor, Nat.xor_comm 1]
 
-private def codePair5 : Fin 3150 ≃ CodePair5 := (finProdFinEquiv (m := 35) (n := 90)).symm
+private def codePair5 : Fin 2816 ≃ CodePair5 := (finProdFinEquiv (m := 32) (n := 88)).symm
 
-private theorem unrank_codeA5 (w : Fin 3150) (j : Fin 3) :
+private theorem unrank_codeA5 (w : Fin 2816) (j : Fin 3) :
     unrankCw5 w (j.castLE (by decide)) = unrankA5 (codePair5 w).1 j := by
   simp only [unrankCw5, Fin.val_castLE, dif_pos j.isLt]
   rfl
 
-private theorem unrank_codeB5 (w : Fin 3150) (j : Fin 3) :
+private theorem unrank_codeB5 (w : Fin 2816) (j : Fin 3) :
     unrankCw5 w (j.natAdd 3) = unrankB5 (codePair5 w).2 j := by
   simp only [unrankCw5, Fin.val_natAdd, dif_neg (show ¬ 3 + j.val < 3 by omega), Nat.add_sub_cancel_left]
   rfl
@@ -1749,7 +1738,7 @@ private abbrev BlockInput5 (a z : Nat) (S D : Type) :=
   Fin a × (S → Fin a) × (D → Fin z × Fin a)
 
 private def splitTriple5 (S H L : Type) : TripleInput5 S H L ≃
-    BlockInput5 35 7 (S ⊕ H) L × BlockInput5 90 3 S H × (L → Fin 4 × CodeB5) where
+    BlockInput5 32 7 (S ⊕ H) L × BlockInput5 88 3 S H × (L → Fin 4 × CodeB5) where
   toFun p :=
     ((p.1.1, Sum.elim (fun i => (p.2.1 i).1) (fun i => (p.2.2.1 i).2.1),
       fun i => ((p.2.2.2 i).1.1, (p.2.2.2 i).2.1)),
@@ -1821,17 +1810,17 @@ private theorem avg_triple5 {S H L : Type} [Fintype S] [Fintype H] [Fintype L]
       blockRate zone unrankA5 (Fintype.card S + Fintype.card H + Fintype.card L) (Fintype.card S + Fintype.card H) *
         blockRate nearZone5 unrankB5 (Fintype.card S + Fintype.card H) (Fintype.card S) := by
   have he (p : TripleInput5 S H L) := (indic_iff (tripleCovered_blocks5 p)).trans (indic_and _ _)
-  let F (a : BlockInput5 35 7 (S ⊕ H) L) := indic (blockCovered zone unrankA5 a.1 a.2.1 a.2.2)
-  let G (b : BlockInput5 90 3 S H) := indic (blockCovered nearZone5 unrankB5 b.1 b.2.1 b.2.2)
+  let F (a : BlockInput5 32 7 (S ⊕ H) L) := indic (blockCovered zone unrankA5 a.1 a.2.1 a.2.2)
+  let G (b : BlockInput5 88 3 S H) := indic (blockCovered nearZone5 unrankB5 b.1 b.2.1 b.2.2)
   calc
-    _ = avg (fun p : BlockInput5 35 7 (S ⊕ H) L × BlockInput5 90 3 S H × (L → Fin 4 × CodeB5) =>
+    _ = avg (fun p : BlockInput5 32 7 (S ⊕ H) L × BlockInput5 88 3 S H × (L → Fin 4 × CodeB5) =>
         F p.1 * G p.2.1) :=
       (avg_congr he).trans (avg_equiv (splitTriple5 S H L) (fun p => F p.1 * G p.2.1))
     _ = avg F * avg G := by
       rw [avg_prod]
-      change (avg fun a => avg fun p : BlockInput5 90 3 S H × (L → Fin 4 × CodeB5) =>
+      change (avg fun a => avg fun p : BlockInput5 88 3 S H × (L → Fin 4 × CodeB5) =>
         F a * G p.1) = _
-      simp_rw [avg_prod (fun p : BlockInput5 90 3 S H × (L → Fin 4 × CodeB5) => _ * G p.1),
+      simp_rw [avg_prod (fun p : BlockInput5 88 3 S H × (L → Fin 4 × CodeB5) => _ * G p.1),
         avg_const, avg_mul, avg_mul_right]
     _ = _ := by
       unfold F G
@@ -1926,7 +1915,7 @@ private theorem activeMass_eq5 {ι : Type} [Fintype ι] [DecidableEq ι] (lf : F
     unfold activeMass5
     let e := Equiv.prodCongr codePair5 (Equiv.piCongrRight (fun _ : ι => E))
     calc
-      _ = avg (fun p : Fin 3150 × (ι → LeafWord5) => F (codePair5 p.1) (fun i => E (p.2 i))) := by
+      _ = avg (fun p : Fin 2816 × (ι → LeafWord5) => F (codePair5 p.1) (fun i => E (p.2 i))) := by
         rw [← avg_equiv (Equiv.prodComm _ _)]
         exact avg_congr (fun p => congrArg₂ (· * ·) (indic_iff (he (p.2,p.1)))
           (indic_iff (by change (leafHits5 lf p.2).card = v ↔ _; rw [hcard])))
@@ -1985,16 +1974,22 @@ private theorem activeMass_eq5 {ι : Type} [Fintype ι] [DecidableEq ι] (lf : F
     exact (h (Finset.mem_range.mpr (Nat.lt_succ_of_le hv))).elim
 
 private def areaCounts : Array Nat := #[
-  20, 18932, 2290, 4081628, 606652, 74462, 694108502, 105747120, 14803856, 1870294,
-  108937788896, 16536775534, 2383308836, 329517460, 42615230,
-  16459460957222, 2478022630500, 359465676374, 50970136176, 7041640832, 926756590]
+  21, 22414, 2541, 5021710,
+  731886, 87987, 892299478, 134566578,
+  18719758, 2334153, 146659311166, 22125499254,
+  3179942806, 437765622, 56002611, 23231629496014,
+  3483109517730, 504560552014, 71417648538, 9828289174,
+  1280862561
+]
 
 private def guardCounts : Array Nat := #[
-  382, 37738543, 8253486, 208556839657, 46104775955, 6772828888, 759035186938303,
-  165452015072485, 26643554517577, 3660801324570, 2421821204784209353,
-  514046886201939143, 84682468288875115, 12558074586029639, 1704751622965432,
-  7278250890667717938223, 1507351031721292274989, 248698266797334997465,
-  37772752797983864665, 5443373464740731713, 739747773524613906]
+  291, 17590939, 3660507, 72819440289,
+  15611431783, 2277627195, 200661945652639, 42712322308881,
+  6835099769395, 936587295675, 486240814484235129, 101182924276632991,
+  16568977695811593, 2449568382046927, 332009631630171, 1110943289667440796679,
+  226179589882577543745, 37115216472394907623, 5619433426556779161, 808090982726794819,
+  109696727781939627
+]
 
 private def countAt (table : Array Nat) (m v : Nat) : Nat :=
   table.getD (m * (m - 1) / 2 + (v - 1)) 0
@@ -2018,7 +2013,7 @@ private def roundWays (m v : Nat) : Nat :=
   if v = 0 then 0 else
     fastChoose m v * sumNat (m - v + 1) (fun b =>
       fastChoose (m - v) b * countAt areaCounts m (v + b) * countAt guardCounts (v + b) v *
-        (8 * 382) ^ (m - v - b))
+        (8 * 291) ^ (m - v - b))
 
 private def scaledDen : Nat := 2 ^ 128
 
@@ -2243,7 +2238,7 @@ private def tablesCorrect : Prop :=
 
 private theorem roundWays_eq (ht : tablesCorrect) (m v : Nat) (hv : 1 ≤ v) (hvm : v ≤ m)
     (hm : m ≤ 6) :
-    (roundWays m v : ℚ) / (64 ^ m * 7640 ^ (m + 1)) =
+    (roundWays m v : ℚ) / (64 ^ m * 6111 ^ (m + 1)) =
       binom (1 / 64) m v * mixedRate m v := by
   rw [roundWays, if_neg (by omega), sumNat_eq]
   push_cast
@@ -2262,10 +2257,10 @@ private theorem roundWays_eq (ht : tablesCorrect) (m v : Nat) (hv : 1 ≤ v) (hv
     simpa only [Nat.cast_ofNat, show (8 : ℚ) + 1 = 9 by norm_num] using binom_as_nat 8 (m-v) b hb'
   rw [hw₁, hw₂]
   push_cast
-  rw [show (3056 : ℚ) ^ (m - v - b) = 8 ^ (m - v - b) * 382 ^ (m - v - b) by rw [← mul_pow]; norm_num,
-    show (7640 : ℚ) ^ (m + 1) = 20 ^ (m + 1) * 382 ^ (m + 1) by rw [← mul_pow]; norm_num,
+  rw [show (2328 : ℚ) ^ (m - v - b) = 8 ^ (m - v - b) * 291 ^ (m - v - b) by rw [← mul_pow]; norm_num,
+    show (6111 : ℚ) ^ (m + 1) = 21 ^ (m + 1) * 291 ^ (m + 1) by rw [← mul_pow]; norm_num,
     show (63 : ℚ) ^ (m - v) = 7 ^ (m - v) * 9 ^ (m - v) by rw [← mul_pow]; norm_num,
-    show (382 : ℚ) ^ (m + 1) = 382 ^ (v + b + 1) * 382 ^ (m - v - b) by
+    show (291 : ℚ) ^ (m + 1) = 291 ^ (v + b + 1) * 291 ^ (m - v - b) by
       rw [← pow_add]; congr 1; omega,
     show (7 : ℚ) ^ (m - v) = 7 ^ (m - v - b) * 7 ^ b by rw [← pow_add, he₃]]
   field_simp
@@ -2287,7 +2282,7 @@ private theorem activeMass_zero {ι : Type} [Fintype ι] [DecidableEq ι] (lf : 
 private def upperStepNat (q : Nat) (f : Nat → Nat) (m : Nat) : Nat :=
   if m ≤ 6 then
     ceilDiv (sumNat (m + 1) (fun v => roundWays m v * smoothNat 63 f (q - m) v))
-      (64 ^ q * 7640 ^ (m + 1))
+      (64 ^ q * 6111 ^ (m + 1))
   else
     ceilDiv (smoothNat 63 f q 0 - 63 ^ m * smoothNat 63 f (q - m) 0) (64 ^ q)
 
@@ -2332,7 +2327,7 @@ private theorem round_bound_nat {ι : Type} [Fintype ι] [DecidableEq ι] (ht : 
   by_cases hm : m ≤ 6
   · rw [round_motion s lf (fun i => (f i : ℚ) / scaledDen), upperStepNat, if_pos hm]
     have hmass (v : Nat) (hv : v ∈ Finset.range (m+1)) :
-        activeMass (ι := s) lf v = (roundWays m v : ℚ) / (64 ^ m * 7640 ^ (m+1)) := by
+        activeMass (ι := s) lf v = (roundWays m v : ℚ) / (64 ^ m * 6111 ^ (m+1)) := by
       cases v with
       | zero => rw [activeMass_zero, roundWays, if_pos rfl, Nat.cast_zero, zero_div]
       | succ v =>
@@ -2341,7 +2336,7 @@ private theorem round_bound_nat {ι : Type} [Fintype ι] [DecidableEq ι] (ht : 
     have he : (∑ v ∈ Finset.range (m+1), activeMass (ι := s) lf v *
           (∑ e ∈ Finset.range (q-m+1), binom (1/64) (q-m) e * (f (v+e) / (scaledDen : ℚ)))) =
         ((sumNat (m+1) (fun v => roundWays m v * smoothNat 63 f (q-m) v) : ℚ) /
-          (64 ^ q * 7640 ^ (m+1))) / scaledDen := by
+          (64 ^ q * 6111 ^ (m+1))) / scaledDen := by
       rw [sumNat_eq]
       push_cast
       rw [Finset.sum_div, Finset.sum_div]
@@ -2349,12 +2344,12 @@ private theorem round_bound_nat {ι : Type} [Fintype ι] [DecidableEq ι] (ht : 
       rw [hmass v hv, smooth_weighted64, div_mul_div_comm, div_div]
       congr 1
       calc
-        _ = ((64 : ℚ) ^ m * 64 ^ (q - m)) * 7640 ^ (m+1) * scaledDen := by ring
+        _ = ((64 : ℚ) ^ m * 64 ^ (q - m)) * 6111 ^ (m+1) * scaledDen := by ring
         _ = _ := by rw [← pow_add, Nat.add_sub_of_le hmq]
     rw [he]
     apply div_le_div_of_nonneg_right _ hD.le
     have h := div_le_ceilDiv (sumNat (m+1) (fun v => roundWays m v * smoothNat 63 f (q-m) v))
-      (64 ^ q * 7640 ^ (m+1)) (by positivity)
+      (64 ^ q * 6111 ^ (m+1)) (by positivity)
     push_cast at h
     exact h
   · let g (j : Nat) : ℚ := f j / scaledDen
@@ -2381,7 +2376,7 @@ private theorem round_bound_nat {ι : Type} [Fintype ι] [DecidableEq ι] (ht : 
           (div_nonneg (Nat.cast_nonneg _) hD.le))
       _ = avg (fun z : ι → LeafWord => indic (¬ bad z) * g (leafHits lf z).card) := by
         rw [avg_prod]
-        exact avg_congr (fun z => avg_const (α := Fin 7640)
+        exact avg_congr (fun z => avg_const (α := Fin 6111)
           (indic (¬ bad z) * g (leafHits lf z).card))
       _ = _ - _ := ha
       _ ≤ _ := by
@@ -2552,7 +2547,7 @@ private def box3 (a b c : Nat) : Finset (Nat × Nat × Nat) :=
 
 private def box4 (a b c d : Nat) : Finset (Nat × Nat × Nat × Nat) :=
   ((Finset.range a) ×ˢ (Finset.range b) ×ˢ (Finset.range c) ×ˢ (Finset.range d)).filter
-    (fun p => p.1 + p.2.1 + p.2.2.1 + p.2.2.2 = 14)
+    (fun p => p.1 + p.2.1 + p.2.2.1 + p.2.2.2 = 12)
 
 private theorem mem_box3 (a b c : Nat) (p : Nat × Nat × Nat) :
     p ∈ box3 a b c ↔ p.1 < a ∧ p.2.1 < b ∧ p.2.2 < c ∧ p.1 + p.2.1 + p.2.2 = 5 := by
@@ -2560,14 +2555,14 @@ private theorem mem_box3 (a b c : Nat) (p : Nat × Nat × Nat) :
 
 private theorem mem_box4 (a b c d : Nat) (p : Nat × Nat × Nat × Nat) :
     p ∈ box4 a b c d ↔ p.1 < a ∧ p.2.1 < b ∧ p.2.2.1 < c ∧ p.2.2.2 < d ∧
-      p.1 + p.2.1 + p.2.2.1 + p.2.2.2 = 14 := by
+      p.1 + p.2.1 + p.2.2.1 + p.2.2.2 = 12 := by
   simp [box4, and_assoc]
 
 private def countBox3 (a b c : Nat) : Nat :=
   sumNat a fun x => sumNat b fun y => if x + y ≤ 5 ∧ 5 - (x + y) < c then 1 else 0
 
 private def countBox4 (a b c d : Nat) : Nat :=
-  sumNat a fun x => sumNat b fun y => min c (15 - (x + y)) - (15 - (x + y) - d)
+  sumNat a fun x => sumNat b fun y => min c (13 - (x + y)) - (13 - (x + y) - d)
 
 private theorem box3_card (a b c : Nat) : (box3 a b c).card = countBox3 a b c := by
   unfold box3 countBox3
@@ -2586,8 +2581,8 @@ private theorem box3_card (a b c : Nat) : (box3 a b c).card = countBox3 a b c :=
     rw [if_neg (by omega)]
 
 private theorem box4_tail (c d x y : Nat) :
-    ((Finset.range c ×ˢ Finset.range d).filter (fun p => x + y + p.1 + p.2 = 14)).card =
-      min c (15 - (x + y)) - (15 - (x + y) - d) := by
+    ((Finset.range c ×ˢ Finset.range d).filter (fun p => x + y + p.1 + p.2 = 12)).card =
+      min c (13 - (x + y)) - (13 - (x + y) - d) := by
   rw [← Nat.card_Ico]
   refine Finset.card_bij (fun p _ => p.1) ?_ ?_ ?_
   · intro ⟨u,v⟩ h
@@ -2604,7 +2599,7 @@ private theorem box4_tail (c d x y : Nat) :
     exact Prod.ext e (by dsimp at *; omega)
   · intro u hu
     simp only [Finset.mem_Ico] at hu
-    refine ⟨(u,14 - (x + y + u)), ?_, rfl⟩
+    refine ⟨(u,12 - (x + y + u)), ?_, rfl⟩
     simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]
     omega
 
@@ -2614,11 +2609,11 @@ private theorem box4_card (a b c d : Nat) : (box4 a b c d).card = countBox4 a b 
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
   exact (by rw [← box4_tail c d x y, Finset.card_filter, Finset.sum_product])
 
-private def tupleA (i : Fin 20) : Nat × Nat × Nat := (unrankA6 i 0, unrankA6 i 1, unrankA6 i 2)
-private def tupleB (i : Fin 382) : Nat × Nat × Nat × Nat :=
+private def tupleA (i : Fin 21) : Nat × Nat × Nat := (unrankA6 i 0, unrankA6 i 1, unrankA6 i 2)
+private def tupleB (i : Fin 291) : Nat × Nat × Nat × Nat :=
   (unrankB6 i 0, unrankB6 i 1, unrankB6 i 2, unrankB6 i 3)
 
-private theorem tupleA_mem (i : Fin 20) : tupleA i ∈ box3 5 6 6 := by
+private theorem tupleA_mem (i : Fin 21) : tupleA i ∈ box3 6 6 6 := by
   rw [mem_box3]
   have h0 := unrankA6_bounds i 0
   have h1 := unrankA6_bounds i 1
@@ -2626,14 +2621,14 @@ private theorem tupleA_mem (i : Fin 20) : tupleA i ∈ box3 5 6 6 := by
   have hs := unrankA6_sum i
   simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.succ_zero_eq_one, add_zero] at hs
   change unrankA6 i 0 + (unrankA6 i 1 + unrankA6 i 2) = 5 at hs
-  change unrankA6 i 0 ≤ 4 at h0
+  change unrankA6 i 0 ≤ 5 at h0
   change unrankA6 i 1 ≤ 5 at h1
   change unrankA6 i 2 ≤ 5 at h2
   unfold tupleA
   dsimp only
   omega
 
-private theorem tupleB_mem (i : Fin 382) : tupleB i ∈ box4 7 8 8 12 := by
+private theorem tupleB_mem (i : Fin 291) : tupleB i ∈ box4 6 8 8 10 := by
   rw [mem_box4]
   have h0 := unrankB6_bounds i 0
   have h1 := unrankB6_bounds i 1
@@ -2641,11 +2636,11 @@ private theorem tupleB_mem (i : Fin 382) : tupleB i ∈ box4 7 8 8 12 := by
   have h3 := unrankB6_bounds i 3
   have hs := unrankB6_sum i
   simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.succ_zero_eq_one, add_zero] at hs
-  change unrankB6 i 0 + (unrankB6 i 1 + (unrankB6 i 2 + unrankB6 i 3)) = 14 at hs
-  change unrankB6 i 0 ≤ 6 at h0
+  change unrankB6 i 0 + (unrankB6 i 1 + (unrankB6 i 2 + unrankB6 i 3)) = 12 at hs
+  change unrankB6 i 0 ≤ 5 at h0
   change unrankB6 i 1 ≤ 7 at h1
   change unrankB6 i 2 ≤ 7 at h2
-  change unrankB6 i 3 ≤ 11 at h3
+  change unrankB6 i 3 ≤ 9 at h3
   unfold tupleB
   dsimp only
   omega
@@ -2669,21 +2664,21 @@ private theorem tupleB_inj : Function.Injective tupleB := by
   · exact congrArg (fun x => x.2.2.1) h
   · exact congrArg (fun x => x.2.2.2) h
 
-private theorem tupleA_surj (t : Nat × Nat × Nat) (ht : t ∈ box3 5 6 6) : ∃ i, tupleA i = t := by
-  have h : Function.Surjective (fun i : Fin 20 => (⟨tupleA i, tupleA_mem i⟩ : ↥(box3 5 6 6))) := by
+private theorem tupleA_surj (t : Nat × Nat × Nat) (ht : t ∈ box3 6 6 6) : ∃ i, tupleA i = t := by
+  have h : Function.Surjective (fun i : Fin 21 => (⟨tupleA i, tupleA_mem i⟩ : ↥(box3 6 6 6))) := by
     by_contra hn
     have hc := Fintype.card_lt_of_injective_not_surjective _ (fun _ _ he => tupleA_inj (congrArg Subtype.val he)) hn
     rw [Fintype.card_coe, Fintype.card_fin, box3_card] at hc
-    exact (by decide : ¬ 20 < countBox3 5 6 6) hc
+    exact (by decide : ¬ 21 < countBox3 6 6 6) hc
   obtain ⟨i,hi⟩ := h ⟨t,ht⟩
   exact ⟨i,congrArg Subtype.val hi⟩
 
-private theorem tupleB_surj (t : Nat × Nat × Nat × Nat) (ht : t ∈ box4 7 8 8 12) : ∃ i, tupleB i = t := by
-  have h : Function.Surjective (fun i : Fin 382 => (⟨tupleB i, tupleB_mem i⟩ : ↥(box4 7 8 8 12))) := by
+private theorem tupleB_surj (t : Nat × Nat × Nat × Nat) (ht : t ∈ box4 6 8 8 10) : ∃ i, tupleB i = t := by
+  have h : Function.Surjective (fun i : Fin 291 => (⟨tupleB i, tupleB_mem i⟩ : ↥(box4 6 8 8 10))) := by
     by_contra hn
     have hc := Fintype.card_lt_of_injective_not_surjective _ (fun _ _ he => tupleB_inj (congrArg Subtype.val he)) hn
     rw [Fintype.card_coe, Fintype.card_fin, box4_card] at hc
-    exact (by decide : ¬ 382 < countBox4 7 8 8 12) hc
+    exact (by decide : ¬ 291 < countBox4 6 8 8 10) hc
   obtain ⟨i,hi⟩ := h ⟨t,ht⟩
   exact ⟨i,congrArg Subtype.val hi⟩
 
@@ -2691,8 +2686,8 @@ private def capFor {a j : Nat} (exp : Fin a → Fin j → Nat) (caps : Fin j →
     (c : Fin a) (s : Finset (Fin j)) (i : Fin j) : Nat :=
   if i ∈ s then exp c i else caps i
 
-private def capsA : Fin 3 → Nat := ![5, 6, 6]
-private def capsB : Fin 4 → Nat := ![7, 8, 8, 12]
+private def capsA : Fin 3 → Nat := ![6, 6, 6]
+private def capsB : Fin 4 → Nat := ![6, 8, 8, 10]
 
 private theorem miss_caps {a j : Nat} (exp : Fin a → Fin j → Nat) (caps : Fin j → Nat)
     (hcap : ∀ i w, exp w i < caps i) (c w : Fin a) (s : Finset (Fin j)) :
@@ -2705,7 +2700,7 @@ private theorem miss_caps {a j : Nat} (exp : Fin a → Fin j → Nat) (caps : Fi
   · intro h i hi
     simpa [capFor, hi, blockSame] using h i
 
-private theorem sameMissA_box (c : Fin 20) (s : Finset (Fin 3)) :
+private theorem sameMissA_box (c : Fin 21) (s : Finset (Fin 3)) :
     sameMiss unrankA6 c s =
       countBox3 (capFor unrankA6 capsA c s 0) (capFor unrankA6 capsA c s 1) (capFor unrankA6 capsA c s 2) := by
   have hc : ∀ i w, unrankA6 w i < capsA i := by
@@ -2734,7 +2729,7 @@ private theorem sameMissA_box (c : Fin 20) (s : Finset (Fin 3)) :
     · exact h1
     · exact h2
 
-private theorem sameMissB_box (c : Fin 382) (s : Finset (Fin 4)) :
+private theorem sameMissB_box (c : Fin 291) (s : Finset (Fin 4)) :
     sameMiss unrankB6 c s =
       countBox4 (capFor unrankB6 capsB c s 0) (capFor unrankB6 capsB c s 1)
         (capFor unrankB6 capsB c s 2) (capFor unrankB6 capsB c s 3) := by
@@ -2768,21 +2763,21 @@ private theorem sameMissB_box (c : Fin 382) (s : Finset (Fin 4)) :
 
 private def box3A5 (a b c : Nat) : Finset (Nat × Nat × Nat) :=
   ((Finset.range a) ×ˢ (Finset.range b) ×ˢ (Finset.range c)).filter
-    (fun p => p.1 + p.2.1 + p.2.2 = 8)
+    (fun p => p.1 + p.2.1 + p.2.2 = 7)
 
 private theorem mem_box3A5 (a b c : Nat) (p : Nat × Nat × Nat) :
-    p ∈ box3A5 a b c ↔ p.1 < a ∧ p.2.1 < b ∧ p.2.2 < c ∧ p.1 + p.2.1 + p.2.2 = 8 := by
+    p ∈ box3A5 a b c ↔ p.1 < a ∧ p.2.1 < b ∧ p.2.2 < c ∧ p.1 + p.2.1 + p.2.2 = 7 := by
   simp [box3A5, and_assoc]
 
 private def countBox3A5 (a b c : Nat) : Nat :=
-  sumNat a fun x => sumNat b fun y => if x + y ≤ 8 ∧ 8 - (x + y) < c then 1 else 0
+  sumNat a fun x => sumNat b fun y => if x + y ≤ 7 ∧ 7 - (x + y) < c then 1 else 0
 
 private theorem box3_cardA5 (a b c : Nat) : (box3A5 a b c).card = countBox3A5 a b c := by
   unfold box3A5 countBox3A5
   simp only [Finset.card_filter, Finset.sum_product, sumNat_eq]
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-  by_cases h : x + y ≤ 8 ∧ 8 - (x + y) < c
-  · rw [if_pos h, Finset.sum_eq_single (8 - (x + y))]
+  by_cases h : x + y ≤ 7 ∧ 7 - (x + y) < c
+  · rw [if_pos h, Finset.sum_eq_single (7 - (x + y))]
     · rw [if_pos (by omega)]
     · intro z _ hz
       rw [if_neg (by omega)]
@@ -2793,15 +2788,15 @@ private theorem box3_cardA5 (a b c : Nat) : (box3A5 a b c).card = countBox3A5 a 
     have := Finset.mem_range.mp hz
     rw [if_neg (by omega)]
 
-private def tupleA5 (i : Fin 35) : Nat × Nat × Nat := (unrankA5 i 0, unrankA5 i 1, unrankA5 i 2)
-private theorem tupleA_memA5 (i : Fin 35) : tupleA5 i ∈ box3A5 6 7 8 := by
+private def tupleA5 (i : Fin 32) : Nat × Nat × Nat := (unrankA5 i 0, unrankA5 i 1, unrankA5 i 2)
+private theorem tupleA_memA5 (i : Fin 32) : tupleA5 i ∈ box3A5 6 7 8 := by
   rw [mem_box3A5]
   have h0 := unrankA5_bounds i 0
   have h1 := unrankA5_bounds i 1
   have h2 := unrankA5_bounds i 2
   have hs := unrankA5_sum i
   simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.succ_zero_eq_one, add_zero] at hs
-  change unrankA5 i 0 + (unrankA5 i 1 + unrankA5 i 2) = 8 at hs
+  change unrankA5 i 0 + (unrankA5 i 1 + unrankA5 i 2) = 7 at hs
   change unrankA5 i 0 ≤ 5 at h0
   change unrankA5 i 1 ≤ 6 at h1
   change unrankA5 i 2 ≤ 7 at h2
@@ -2819,16 +2814,16 @@ private theorem tupleA_injA5 : Function.Injective tupleA5 := by
   · exact congrArg (fun x => x.2.2) h
 
 private theorem tupleA_surjA5 (t : Nat × Nat × Nat) (ht : t ∈ box3A5 6 7 8) : ∃ i, tupleA5 i = t := by
-  have h : Function.Surjective (fun i : Fin 35 => (⟨tupleA5 i, tupleA_memA5 i⟩ : ↥(box3A5 6 7 8))) := by
+  have h : Function.Surjective (fun i : Fin 32 => (⟨tupleA5 i, tupleA_memA5 i⟩ : ↥(box3A5 6 7 8))) := by
     by_contra hn
     have hc := Fintype.card_lt_of_injective_not_surjective _ (fun _ _ he => tupleA_injA5 (congrArg Subtype.val he)) hn
     rw [Fintype.card_coe, Fintype.card_fin, box3_cardA5] at hc
-    exact (by decide : ¬ 35 < countBox3A5 6 7 8) hc
+    exact (by decide : ¬ 32 < countBox3A5 6 7 8) hc
   obtain ⟨i,hi⟩ := h ⟨t,ht⟩
   exact ⟨i,congrArg Subtype.val hi⟩
 
 private def capsA5 : Fin 3 → Nat := ![6, 7, 8]
-private theorem sameMissA5_box (c : Fin 35) (s : Finset (Fin 3)) :
+private theorem sameMissA5_box (c : Fin 32) (s : Finset (Fin 3)) :
     sameMiss unrankA5 c s =
       countBox3A5 (capFor unrankA5 capsA5 c s 0) (capFor unrankA5 capsA5 c s 1) (capFor unrankA5 capsA5 c s 2) := by
   have hc : ∀ i w, unrankA5 w i < capsA5 i := by
@@ -2859,21 +2854,21 @@ private theorem sameMissA5_box (c : Fin 35) (s : Finset (Fin 3)) :
 
 private def box3B5 (a b c : Nat) : Finset (Nat × Nat × Nat) :=
   ((Finset.range a) ×ˢ (Finset.range b) ×ˢ (Finset.range c)).filter
-    (fun p => p.1 + p.2.1 + p.2.2 = 16)
+    (fun p => p.1 + p.2.1 + p.2.2 = 14)
 
 private theorem mem_box3B5 (a b c : Nat) (p : Nat × Nat × Nat) :
-    p ∈ box3B5 a b c ↔ p.1 < a ∧ p.2.1 < b ∧ p.2.2 < c ∧ p.1 + p.2.1 + p.2.2 = 16 := by
+    p ∈ box3B5 a b c ↔ p.1 < a ∧ p.2.1 < b ∧ p.2.2 < c ∧ p.1 + p.2.1 + p.2.2 = 14 := by
   simp [box3B5, and_assoc]
 
 private def countBox3B5 (a b c : Nat) : Nat :=
-  sumNat a fun x => sumNat b fun y => if x + y ≤ 16 ∧ 16 - (x + y) < c then 1 else 0
+  sumNat a fun x => sumNat b fun y => if x + y ≤ 14 ∧ 14 - (x + y) < c then 1 else 0
 
 private theorem box3_cardB5 (a b c : Nat) : (box3B5 a b c).card = countBox3B5 a b c := by
   unfold box3B5 countBox3B5
   simp only [Finset.card_filter, Finset.sum_product, sumNat_eq]
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-  by_cases h : x + y ≤ 16 ∧ 16 - (x + y) < c
-  · rw [if_pos h, Finset.sum_eq_single (16 - (x + y))]
+  by_cases h : x + y ≤ 14 ∧ 14 - (x + y) < c
+  · rw [if_pos h, Finset.sum_eq_single (14 - (x + y))]
     · rw [if_pos (by omega)]
     · intro z _ hz
       rw [if_neg (by omega)]
@@ -2884,15 +2879,15 @@ private theorem box3_cardB5 (a b c : Nat) : (box3B5 a b c).card = countBox3B5 a 
     have := Finset.mem_range.mp hz
     rw [if_neg (by omega)]
 
-private def tupleB5 (i : Fin 90) : Nat × Nat × Nat := (unrankB5 i 0, unrankB5 i 1, unrankB5 i 2)
-private theorem tupleA_memB5 (i : Fin 90) : tupleB5 i ∈ box3B5 9 11 14 := by
+private def tupleB5 (i : Fin 88) : Nat × Nat × Nat := (unrankB5 i 0, unrankB5 i 1, unrankB5 i 2)
+private theorem tupleA_memB5 (i : Fin 88) : tupleB5 i ∈ box3B5 9 11 14 := by
   rw [mem_box3B5]
   have h0 := unrankB5_bounds i 0
   have h1 := unrankB5_bounds i 1
   have h2 := unrankB5_bounds i 2
   have hs := unrankB5_sum i
   simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.succ_zero_eq_one, add_zero] at hs
-  change unrankB5 i 0 + (unrankB5 i 1 + unrankB5 i 2) = 16 at hs
+  change unrankB5 i 0 + (unrankB5 i 1 + unrankB5 i 2) = 14 at hs
   change unrankB5 i 0 ≤ 8 at h0
   change unrankB5 i 1 ≤ 10 at h1
   change unrankB5 i 2 ≤ 13 at h2
@@ -2910,16 +2905,16 @@ private theorem tupleA_injB5 : Function.Injective tupleB5 := by
   · exact congrArg (fun x => x.2.2) h
 
 private theorem tupleA_surjB5 (t : Nat × Nat × Nat) (ht : t ∈ box3B5 9 11 14) : ∃ i, tupleB5 i = t := by
-  have h : Function.Surjective (fun i : Fin 90 => (⟨tupleB5 i, tupleA_memB5 i⟩ : ↥(box3B5 9 11 14))) := by
+  have h : Function.Surjective (fun i : Fin 88 => (⟨tupleB5 i, tupleA_memB5 i⟩ : ↥(box3B5 9 11 14))) := by
     by_contra hn
     have hc := Fintype.card_lt_of_injective_not_surjective _ (fun _ _ he => tupleA_injB5 (congrArg Subtype.val he)) hn
     rw [Fintype.card_coe, Fintype.card_fin, box3_cardB5] at hc
-    exact (by decide : ¬ 90 < countBox3B5 9 11 14) hc
+    exact (by decide : ¬ 88 < countBox3B5 9 11 14) hc
   obtain ⟨i,hi⟩ := h ⟨t,ht⟩
   exact ⟨i,congrArg Subtype.val hi⟩
 
 private def capsB5 : Fin 3 → Nat := ![9, 11, 14]
-private theorem sameMissB5_box (c : Fin 90) (s : Finset (Fin 3)) :
+private theorem sameMissB5_box (c : Fin 88) (s : Finset (Fin 3)) :
     sameMiss unrankB5 c s =
       countBox3B5 (capFor unrankB5 capsB5 c s 0) (capFor unrankB5 capsB5 c s 1) (capFor unrankB5 capsB5 c s 2) := by
   have hc : ∀ i w, unrankB5 w i < capsB5 i := by
@@ -3076,7 +3071,7 @@ private def fastTerm {a j z : Nat} [NeZero z] (depthOf : Fin z → Nat) (size : 
     withNat (pack 4096 (2 ^ j) (profileMiss depthOf p)) fun d => profileTerm j p d m v
 
 private theorem fastTerm_sum_eq {a j z : Nat} [NeZero z] (hz : z ≤ 7)
-    (depthOf : Fin z → Nat) (hdepth : ∀ i, depthOf i < 3) (ha : a ≤ 382) (hj : j = 3 ∨ j = 4)
+    (depthOf : Fin z → Nat) (hdepth : ∀ i, depthOf i < 3) (ha : a ≤ 291) (hj : j = 3 ∨ j = 4)
     (exp : Fin a → Fin j → Nat) (size : Fin a → Finset (Fin j) → Nat)
     (hsize : ∀ c s, size c s = sameMiss exp c s) (c : Fin a) (m v : Nat) :
     let p := pack 512 (2 ^ j) (fun k => size c (maskSet j k))
@@ -3133,7 +3128,7 @@ private theorem fastTerm_sum_eq {a j z : Nat} [NeZero z] (hz : z ≤ 7)
   exact he
 
 private theorem fastTerm_eq {a j z : Nat} [NeZero z] (hz : z ≤ 7)
-    (depthOf : Fin z → Nat) (hdepth : ∀ i, depthOf i < 3) (ha : a ≤ 382) (hj : j = 3 ∨ j = 4)
+    (depthOf : Fin z → Nat) (hdepth : ∀ i, depthOf i < 3) (ha : a ≤ 291) (hj : j = 3 ∨ j = 4)
     (exp : Fin a → Fin j → Nat) (size : Fin a → Finset (Fin j) → Nat)
     (hsize : ∀ c s, size c s = sameMiss exp c s) (c : Fin a) (m v : Nat) :
     (fastTerm depthOf size c m v : Int) = blockTerm depthOf exp c m v := by
@@ -3178,9 +3173,9 @@ private theorem pack_sumNat (B n z : Nat) (f : Nat → Nat → Nat) :
     | succ n ih => rw [pack, ih.symm, mul_zero, add_zero]
   | succ z ih => rw [sumNat, ih, ← pack_add]; rfl
 
-private theorem blockTerm_le {a j z : Nat} (hz : z ≤ 7) (depthOf : Fin z → Nat) (ha : a ≤ 382) (hj : j ≤ 4)
+private theorem blockTerm_le {a j z : Nat} (hz : z ≤ 7) (depthOf : Fin z → Nat) (ha : a ≤ 291) (hj : j ≤ 4)
     (exp : Fin a → Fin j → Nat) (c : Fin a) (m v : Nat) (hm : m ≤ 6) (hvm : v ≤ m) :
-    blockTerm depthOf exp c m v ≤ 16 * (7 * 382 : Int) ^ 6 := by
+    blockTerm depthOf exp c m v ≤ 16 * (7 * 291 : Int) ^ 6 := by
   have ha' (s : Finset (Fin j)) : sameMiss exp c s ≤ a := by
     unfold sameMiss
     exact (Finset.card_le_univ _).trans (by simp)
@@ -3189,7 +3184,7 @@ private theorem blockTerm_le {a j z : Nat} (hz : z ≤ 7) (depthOf : Fin z → N
     exact (Finset.card_le_univ _).trans (by simp [Fintype.card_prod])
   unfold blockTerm
   calc
-    _ ≤ ∑ _s ∈ (Finset.univ : Finset (Fin j)).powerset, (7 * 382 : Int) ^ 6 := by
+    _ ≤ ∑ _s ∈ (Finset.univ : Finset (Fin j)).powerset, (7 * 291 : Int) ^ 6 := by
       refine Finset.sum_le_sum fun s _ => ?_
       have hs : (-1 : Int) ^ s.card ≤ 1 := by
         have hb : |(-1 : Int) ^ s.card| = 1 := by rw [abs_pow]; norm_num
@@ -3199,8 +3194,8 @@ private theorem blockTerm_le {a j z : Nat} (hz : z ≤ 7) (depthOf : Fin z → N
           mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hs (by positivity)) (by positivity)
         _ ≤ _ := by
           simp only [one_mul]
-          have hA : (sameMiss exp c s : Int) ≤ 7 * 382 := by exact_mod_cast (ha' s).trans (ha.trans (by decide))
-          have hB : (otherMiss depthOf exp c s : Int) ≤ 7 * 382 := by
+          have hA : (sameMiss exp c s : Int) ≤ 7 * 291 := by exact_mod_cast (ha' s).trans (ha.trans (by decide))
+          have hB : (otherMiss depthOf exp c s : Int) ≤ 7 * 291 := by
             exact_mod_cast (hb' s).trans (Nat.mul_le_mul hz ha)
           have hh := mul_le_mul (pow_le_pow_left₀ (by positivity) hA v)
             (pow_le_pow_left₀ (by positivity) hB (m-v)) (by positivity) (by positivity)
@@ -3212,7 +3207,7 @@ private theorem blockTerm_le {a j z : Nat} (hz : z ≤ 7) (depthOf : Fin z → N
         (by positivity)
 
 private theorem packedTable_correct {a j z : Nat} [NeZero a] [NeZero z] (hz : z ≤ 7)
-    (depthOf : Fin z → Nat) (hdepth : ∀ i, depthOf i < 3) (ha : a ≤ 382) (hj : j = 3 ∨ j = 4)
+    (depthOf : Fin z → Nat) (hdepth : ∀ i, depthOf i < 3) (ha : a ≤ 291) (hj : j = 3 ∨ j = 4)
     (exp : Fin a → Fin j → Nat) (size : Fin a → Finset (Fin j) → Nat)
     (hsize : ∀ c s, size c s = sameMiss exp c s) (m v : Nat) (hm : m ≤ 6) (hv : 1 ≤ v) (hvm : v ≤ m) :
     (lane (2 ^ 128) (packedTable depthOf size) (tableIndex m v) : Int) = blockCount depthOf exp m v := by
@@ -3222,7 +3217,7 @@ private theorem packedTable_correct {a j z : Nat} [NeZero a] [NeZero z] (hz : z 
           (blockPairs.getD k (1,1)).1 (blockPairs.getD k (1,1)).2) < 2 ^ 128 := by
     have hvalid := blockPairs_valid k hk
     let p := blockPairs.getD k (1,1)
-    have hbound (w : Fin a) : fastTerm depthOf size w p.1 p.2 ≤ 16 * (7 * 382) ^ 6 := by
+    have hbound (w : Fin a) : fastTerm depthOf size w p.1 p.2 ≤ 16 * (7 * 291) ^ 6 := by
       have hh := blockTerm_le hz depthOf ha (by rcases hj with rfl | rfl <;> decide) exp w p.1 p.2 hvalid.2.2 hvalid.2.1
       rw [← fastTerm_eq hz depthOf hdepth ha hj exp size hsize w p.1 p.2] at hh
       exact_mod_cast hh
@@ -3315,17 +3310,17 @@ private theorem cast_sumNat (n : Nat) (f : Nat → Nat) :
   simp only [sumNat_eq, sumInt_eq, Nat.cast_sum]
 
 private def countBox4IE (a b c d : Nat) : Int :=
-  planeSum 15 a b - planeSum (15-c) a b - planeSum (15-d) a b + planeSum (15-c-d) a b
+  planeSum 13 a b - planeSum (13-c) a b - planeSum (13-d) a b + planeSum (13-c-d) a b
 
 private theorem countBox4IE_eq (a b c d : Nat) :
     countBox4IE a b c d = (countBox4 a b c d : Int) := by
   have he (x y : Nat) :
-      ((min c (15-(x+y)) - (15-(x+y)-d) : Nat) : Int) =
-        ((15-(x+y) : Nat) : Int) - ((15-c-(x+y) : Nat) : Int) -
-          ((15-d-(x+y) : Nat) : Int) + ((15-c-d-(x+y) : Nat) : Int) := by
-    rw [Nat.sub_right_comm 15 c (x+y), Nat.sub_right_comm 15 d (x+y),
-      Nat.sub_right_comm (15-c) d (x+y), Nat.sub_right_comm 15 c (x+y)]
-    generalize 15-(x+y) = t
+      ((min c (13-(x+y)) - (13-(x+y)-d) : Nat) : Int) =
+        ((13-(x+y) : Nat) : Int) - ((13-c-(x+y) : Nat) : Int) -
+          ((13-d-(x+y) : Nat) : Int) + ((13-c-d-(x+y) : Nat) : Int) := by
+    rw [Nat.sub_right_comm 13 c (x+y), Nat.sub_right_comm 13 d (x+y),
+      Nat.sub_right_comm (13-c) d (x+y), Nat.sub_right_comm 13 c (x+y)]
+    generalize 13-(x+y) = t
     omega
   unfold countBox4 countBox4IE
   rw [cast_sumNat]
@@ -3341,14 +3336,14 @@ private theorem countBox4IE_eq (a b c d : Nat) :
     simp only [sumInt_eq, Finset.sum_add_distrib]
   simp only [hadd, sumInt_sub, planeSum_eq]
 
-private def sizeA (c : Fin 20) (s : Finset (Fin 3)) : Nat :=
+private def sizeA (c : Fin 21) (s : Finset (Fin 3)) : Nat :=
   countBox3 (capFor unrankA6 capsA c s 0) (capFor unrankA6 capsA c s 1) (capFor unrankA6 capsA c s 2)
 
-private def sizeB (c : Fin 382) (s : Finset (Fin 4)) : Nat :=
+private def sizeB (c : Fin 291) (s : Finset (Fin 4)) : Nat :=
   (countBox4IE (capFor unrankB6 capsB c s 0) (capFor unrankB6 capsB c s 1)
     (capFor unrankB6 capsB c s 2) (capFor unrankB6 capsB c s 3)).toNat
 
-private theorem sizeB_correct (c : Fin 382) (s : Finset (Fin 4)) : sizeB c s = sameMiss unrankB6 c s := by
+private theorem sizeB_correct (c : Fin 291) (s : Finset (Fin 4)) : sizeB c s = sameMiss unrankB6 c s := by
   rw [sizeB, countBox4IE_eq, Int.toNat_natCast, sameMissB_box]
 
 set_option Elab.async false in
@@ -3372,16 +3367,16 @@ private theorem sumNat_blocks (n w : Nat) (f : Nat → Nat) :
   | succ n ih => rw [Nat.succ_mul, sumNat_add, ih, sumNat]
 
 -- Unrank each guard word once, then enumerate its upper-cap masks.
-private def guardProfile (w : Fin 382) : Nat :=
-  match unrankB6LoopE3 7 0 w.val with
+private def guardProfile (w : Fin 291) : Nat :=
+  match unrankB6LoopE3 6 0 w.val with
   | (a,b,c,d) => pack 512 16 fun k => (countBox4IE
-      (if k.testBit 0 then a else 7) (if k.testBit 1 then b else 8)
-      (if k.testBit 2 then c else 8) (if k.testBit 3 then d else 12)).toNat
+      (if k.testBit 0 then a else 6) (if k.testBit 1 then b else 8)
+      (if k.testBit 2 then c else 8) (if k.testBit 3 then d else 10)).toNat
 
-private theorem guardProfile_eq (w : Fin 382) :
+private theorem guardProfile_eq (w : Fin 291) :
     guardProfile w = pack 512 16 (fun k => sizeB w (maskSet 4 k)) := by
   unfold guardProfile sizeB capFor unrankB6
-  generalize unrankB6LoopE3 7 0 w.val = t
+  generalize unrankB6LoopE3 6 0 w.val = t
   rcases t with ⟨a,b,c,d⟩
   apply pack_congr
   intro k _
@@ -3466,16 +3461,16 @@ private theorem guardSigned_eq (p d : Nat) :
     ring
 
 private def vectorGuardEntry (c : Nat) : Nat :=
-  withNat (guardProfile (Fin.ofNat 382 c)) fun p =>
+  withNat (guardProfile (Fin.ofNat 291 c)) fun p =>
     withNat (pack 4096 16 (profileMiss zone p)) fun d =>
       (guardSigned p d).toNat
 
 private def guardEntry (c : Nat) : Nat :=
-  withNat (guardProfile (Fin.ofNat 382 c)) fun p =>
+  withNat (guardProfile (Fin.ofNat 291 c)) fun p =>
     withNat (pack 4096 16 (profileMiss zone p)) fun d =>
       (guardSigned p d).toNat
 
-private theorem guardPacked_eq (w : Fin 382) :
+private theorem guardPacked_eq (w : Fin 291) :
     let p := pack 512 16 (fun k => sizeB w (maskSet 4 k))
     let d := pack 4096 16 (profileMiss zone p)
     (guardSigned p d).toNat = pack (2 ^ 128) 21 (fun i =>
@@ -3502,34 +3497,16 @@ private theorem guardEntry_eq : guardEntry = packedTableEntry zone sizeB := by
   funext c
   simp only [guardEntry, packedTableEntry, guardProfile_eq, withNat_eq,
     show (2 : Nat) ^ 4 = 16 by decide]
-  exact guardPacked_eq (Fin.ofNat 382 c)
+  exact guardPacked_eq (Fin.ofNat 291 c)
 
 -- Packed sums over consecutive chunks of guard codewords.
 private def guardChunks : Array Nat := #[
-  9377878609352523596453391890898448202126914629410397297154955076108259659677947860699246931188063431902546572560318329426483616488978970932480483032610795972521105577907481958764343391955078529010139491894547338002777996567306107239891727826987703949247635148174699479045832846240991959350899231848016671262365111938282421570214557783750074322668379712592037021088351853726641648422058935511195958218450384613068093144255512873762278579355662733073261377727163712936084585520855257308429535178080764389701625383943449903727016371304340175205665948059947652437945091522211649535432834971679968984623208360554906476577155356182723064761225521307963927002853673621583107313630772962166598763480283655800213757056600135077454230007568875554937367362423229176706127542326990066982517697675280,
-  13199927070242461699813245496019767825705763315869710935453254444041682350284149532159054559759905470448436119454011819309503079855391608242748480963374654061220834164903757553405262162682246825374333703706782968850215337907544187176243429891870137698318966238838987576714003284067192084542980719831261536816686734831797203779336360000411912226957971506814877257797095488276298683325955882422479402050607796216299658083084502449884815942690948931781913300951000688109995211502529276374028186984316538136390377236649803778476865290928162525443240287090053429187791077848516246136772274775874698911434284798287049313270017680302869111248564674370076504730033124315037384610140530252050254197972517900866398372294112598015050604775030569133701231988876976193133527810554918840884587367759888,
-  14112777094410461020944432058691495407179263053532151426620077789148121668942110989049977444242766921450099895964693934367966521604946581387721044760531160231046535972163310040188957732475585407809519034981925865027364493321392577485569592110046503628062438538031062402255311904283876870703146317088067496922371438239405961163646253986848642547962150474830455864566829922628258393516129158655878506722567623203803387320251710259507740108835472008133990232925232052260947423597666530971082056925151805644872752073052539795837309777552304860223144157890278162324087980967676260141933770479032611457862804423888863592674546141259834649257903873357714049551509844033627529089521499597111766442479639871875659208064501033170843831401467627118408328876789192004711991745556773608505162562797584,
-  8673397288490275812027604827246761954859077218949653177878284367547164987955075008621369114521054103240534133813994972300979426901898207964332240702394988996640523229491030541124567204676255638825112785399271586704043860855621674105994852288128268685603421299307772805163107992854941384468864595924705392167237525690426524038402467603604648263115374591719435818822040509884725269766427662506128932912253676945941849879450292583805126838995052689219808852663085034211820883179416901223885513698720639188276953039078882284651949224591502806280707245485098463839144587174477866118447905117449193932955843610384302849576611735611892197398176067299452919866336005432471469255512943625904533465000378927734352282490695146442482944043373110623931551166450284647555814943377124570650630384779280,
-  11475297072305351505275572908636597233128178644600840306215419489377012592526547856228341983710107198767513489237053236753031471932919245000536408956049193955082136672552668137319773232504504271697499487845932353341520350184866588701419849847923232014590034821095172603014561015830653876034317298287044052297041806677556357655619999912458098652027406851047875524454893671267113996402064406874375833223263450082852595164224564744735455841762988058932568963837333041205845005822634167146214176946000859256114223738076750635564927754908710098302013641926472960893300430931039468254057569880250218174154177061221606333783575832826929635626903096449372398469170212697292321532913434714776325182785435226368032095732402428420444195446101982807004325026363237734316968529377953242546041983598608,
-  15651371164334058599324904282161913023163908687176082141034794072036417336564399047808076069233469489973009062101216931271914511428103853158349376639708927817322380749125098726202986596146919802229798183775116811450776821705611228634993237342409537223292556592160760187370750294518880908018210788867032710478057168310641752404679740756488418664630575952039540976351023475917649001434610275533577649273850788386719832213603094671470398625593614326456421950986322246057348012778586888822930443177202084944790681408993709767943304150477472217603597346318879419628678395580940008286722722628285914774876017701142879905697325955960993873851937013241666000011194376572018487589788564357011884167394604212703178368288632056708993960962815053249740832140454580800960592808818588238296388487610384,
-  14284937174854213716740855591382707508767107054071185691402534170826038376962291757515900996138748702470968620343769234228254281829070166444232255104644128425104428263217002872185206829388907155997562564363428049958232434170296805050107835236629105485010592798172943534733304769051640037805474199293346515341522269845310689520351060378142446814441894820148024488309405784642534109995937610017820045245604320936022526186002486197255317272427803539960093102814985247252720410078850256353515664204892031329511620124901680130790623368276589104426921048849155145262491534106916527874587211932142632560802135164213786608636079734195592873744965700781891670678195561091319745258505455908853899783871400511463865617391811055199758721813397916946664320732993567636311417738014166306639583060688912,
-  9478390022967726209259665990346319406559488935903064622611135719490827781132564658204418305095273875536441923519257689787495490186473563409758713171382592937297445816287485637932801628918011669568060168384365603405203952440707761913798551061566073227761503666507215590569325151315766828690282487109280075305346435187801303308582841290626806851455842802141187193370460580401064053077299690447154505493677690009229518157771199929824777581729674118829857772948600065153373678729344842779019948121920520149287138813155379781354086366905626550572850700358239994927854673316624300936832142027417860689962847797126746304330167792776045040710744428130747590475755857890414338410784776364791644224939792689814692656674087432897659397591867260681868343102255629672467646043897848052834377974939664,
-  14953613646436123582622188849329538222778382236462360131494319376015944973258710953408091762672215887555300774950833356676747965118486871148094135929224752004969769913186100846436120305737386060939353184894967100933339821824259981715944512788718018723504669724557163243892705547746820054001651243593656669675914525462840722069329688279169509754372848677422727828459200569745818981760289848575893788759697409400933945331593007633874054690719880520185614725854648884855898001002660251019407655277498703222397858292393594749820600184273646216264478813553852927776248397089494533358992939459945483252113983594307387346559363739905203002323465157070697025697345136485205189628507768171362146134469677858763695533675350982756849512186214136402400831284415672371700302734873973614907058827558928,
-  17253754671228809401716519517394384075563958872326139135858634778359170830471033370278543999183425363402380519432292443982997493930601326952636221721232701372559479469196558355541818902098964962208113150540415662035540761874056286526422847592764031571049168388369819696095588135663741637956898133174712640269375757487286697350693266698092565691694283528447935518987307156908496167002984519082322034112939177068166758344103919648058078675031634608051662406925257505516490048140136282067685616205947002070539976519143249373077265098474000301685938145895564035819202063473019730835731412740227140948247962602105753410480282772943782576794418113049971801225271027568387828891111823325500187192042541674613936805173039293439905184017192049745711956362403835265348596772664037557258815662981136,
-  13629388684956813517025023620067036662882272019663464537340314897570910875296733831844719649481877183543567002736429832194012592259689602637288394656420440682752163763933152080774778990559231712734639209850694629433416404454577888007740836474132757726998685474176920219309317091507797640408201617111616334424434894509815405074772249361023989733656891476885887802711462486415008129181265302360196078613847093980985346897557444056145903968057833236403390256238678725010513967392070417264724700632191912780203218117223163297418946009570250386917793230930466530856000106140601683463360988212321870212439828205336736830823357250566235055925023016508332658178955325053841395636135535579384487635778559478945143202807363731322315552692005067185337556980027449186123941973164295949135584407060496,
-  12861558430024630637109159482289978758704266014877493918748293143081549472887673558108333261454158071875456919836632017900272662286772811324288147147621696362991175300066748252801075019755479021009413893720117969822035689988911854096463279223360593814115517795040775941567200802438604156886049788156491715259408029710870228907131403619233332650472265846340493814181657499600776724797302115809399611155382441453965970798222764452326646695439425440313201364402594362286483572910708722572234412699962783183066239987477289316989047037999373927954651605322938636645177553096753865189430164155856869736440939448840436692558423900852787576973429672350875956961556960911298867338144777140864235265090694351884717292308557992652375515234471757185976091545294982680398750173384981290643377375674384,
-  16812834500247217296715658517469491918500171247782011069182959932597872522798928697485357415740830053239762541242364866176077716556549655324656903718890532244519333951066793433705731522644458209034223365409848646215646506453808853049590644048796401747325228103715557349377674149249444990883695293009535752509707467278701657195768671511011721379233933880812525128492511881387109006965108160943346212841941190371414460852032767892637646470396400105017794824695569076401136250171103700146191961195277007356346284641748578051644619332612066971101845586833344341010308126817788078616889208370222679844008583030930447579433994572289921401336149419276475136577520597726457564910026128196280501359411373768101090090591554351008962637377841052504137939346046495202745878914583812806689374555078672,
-  17332358420277519009186960456071204355185569808397839042744025932995194534489828297995620385724991278770949665041129774015354121711898599967607955504943055319238846563578191865715396337918693689644310467321389063077934120927474414044288168850699479616593347602785830965234665521133701726678802945250198267641879306882519853455961457857330543854733731031787436025327697301522469832020772070606535503615189354831732242550953998429828030686692829047634262274288446880571809784798904978847256499959495042621390425842549799312636235265641399064130163929748202511511527926328414742562314807436380458019684612948768997533341176306863444129666252461502930433441777265483325323048575484483746492178739517340352038988672825281037962613341950953280179232778293134407574917496990895919153385597566992,
-  12558320232687737856777349099032265974125280717929087672908086581677887077172774812369718568114062981540542157387105573066289867207208573813047861680511930888063495160408504340527569213633645678670230938663570061524806324420511160726789453193167283876703720238661102939080246370817788300730534857892768271103034521283854145478324464452535455378612754256354411267012192356170655091149840670329753125913700346416389957788327170584111381720956442171763160343426475494558342915884932369239866042733110245959776452828928184389504113705623641636171993784142664680973320071678344482024568209788276567817455521390553721941207227819424636836659939846221975865594117466700758672153376594790432399934971478220394073493682599265192434533669699692147799968592034764247830143214772680135693531743256592,
-  15938244554772979685693264235930887359595112991011450071942168134123786037653349130422027618343621240268089340786897937992116774278818250510974422775641922255731088467165090910261278288459533557441844397471178971034171910210325322756439227298862445127409646116029844179324213152512862758943107296861001223229327309422921580881673894009942608882672262043096458999285357160416398981412248753395216835103129050722768331032097541464154497760826271023540031790672892058221712458624781450712037549007161805551089616277407671621909494118103321331783653693245942675075575296257902008153973964257723738220903186443165382377221541689772971144661917883053285664156050584134366833438167277020755652542375640517924218176429233935366812369162049236647263449907212622060746237713587650320884861411262480,
-  17324126486885001501198114084549893685073141410988927740981985882081462442274381553296898308604630806724387871750004774268176045406673741289796930554979774799994669678645767625577051873504747140004995150765415958028492694748140308362065149672640524035792825741565194671145499804905201383861877132978227073848461851163046373146804141634980707442259550270521965861910466400305247407933952909598591337028480601406738701193383411148923331466538327520635775432113333905444713841296056829310608805732189395068962691088471385603956159412797145421336322163336843622590815565954852890867595277490204179984425760828148284892659690891385847077467301414432023112388051613375645922580958124486513689292009602412678432282472408225082645561326091619841009340219285749939034972205227160869747360125681680,
-  15600388031964390779516615619548100178152879838699572534950828954099865532057664504196578717323548277385979706435704562327787273864265709158513061765156285488679136415238893412963043959753770841666466194437079650045720323785881005794984900244377749416400247924086618248256967032328154350912448417642294522361732332029623036799516737122520787970166933956967735386934353657202421238299082827210893024514246906246036451779359949585758518074449532800507365162540833159525805456162309403521837734112092699100497091924539255251811618170195200224158711660600308178935995761118006071671934155919868707744643900534010537078721878320862064136920465259222811149511383384793012006649937481559967727330087573807767467089490701926321865907396538154987010806692839132501376618229485454310666517757296656,
-  13454586908510917189351879998196241959257130597315629018083194143854110359986057193490772925519390555491722354955263024200794784649622465174068936023111368056315477017471449418393706720919331499398334998135560602910038859810160108890854026607730601168866372439758545386575754579873671744744345779021103173572741226150340812345631108638594473895266346888527514103733949821487181948156196906404685432617240781932171831157228499844610724075998333538234381470855237878981670795877131984753540129146045142496699030468106793129013970202567833970882956945605493252894708359067497865202360317464409910338567342562479366198894508896563193241524590021412558790465472945660058272035830132566550033548685937811998746151854703168380687761289762898418685423829648145599892212549776120644066730030661648,
-  14903393492103569662721860486886083398622901400376159482116174951499740162295298448831902815418628154744652915465189160729234711696479250652111455006880149574886773293864471804116949916226330011641077479107877542617266580742156363877175935444205616780149183411620972239933087555822210069817965022111648029084834000311746927530356375233496916032745456212055766975280001054736504950109923266822937559599518609518017591761035733326324972754128592798130284080223896762273614101947840008713032737251194567095290819411804603207330996871554505115054279469921764481091004615765118343577440083777866452894160231987697993726415804498452387714502381673873439196546905281589234074582791928849223884729511432566259280446381585299299368991266067690080409639658864158282010369788677795659311740677521424,
-  14939906423052303990988831041932163075605957732597889443853553929940520743776348930507687207494079082172373305678990808742196652645343210064880970875348232517757827061715222176140665021444203648362646029562255489316076899737455683964019926994784392525314074159192689837945387639848827404844339788053241001285085422080199842478949559303935906587506800101649971086251664362753393964822481842402811547196474859018204713720456123211916303624281321496979878581390855490694277608294921993279105385218683289298147617505616442101970586417275851570640373855382302956988296203828457579599649050801707275285518768100531682328462807171429392608611625839842700453803540120900923540519472379276730518988454336342602614946719602706557480494208358530125139917187157037766438355832606871781377928440315920,
-  9066448481916444275955484264524979245607884596957176091555249927715581585206388461587881740954774849740102278539897706420748519730043856376214797188916743091591544669285040323783447888068834691163902746348811314480384210377795179734829819063301648365352580579705286799446967609464560716463875003116178149664617195035768188208365545581587921508552760391011597529363626261279128136232939075199262030194383687849777566291390952085333383459030452232096983419643110560809125754536933330503715616550441439629972024023269639084012437200130767843203857082447687232975348215390614581513292405870254094601054767139955950471176414513484238154364119908802939853891598813431006271911995916996822932812898310555369428578123267753255261574114078799178954649451383797086780079067888271135731488537968656,
-  9842703035791721675634747832537002676814128465761081305816995844933618658206482902026845581662410214166278206823235384227823106562966026701639121174852012780564565118505047146846371070242227126801773899307317381341591494104524862598752883420049359644554681241583955375953743876480277778170445592386280812128083594545187652413159291512510983815231270499721922258554922716866165062518700826038950925586901840893208359950159165562536486171645659389036887617587341561257236580188726505200491140652612607349982576282967484397502814306137586771597474421699494883759961727094866166597525632359766908351967922934049284720169593268519044345939476149540754427353799064835092459781238718954635022280174450757653923873012429822652512712623179050490911561909922450238714484315190303970705160930328592,
-  7807264320810866287048963635770659932082398014628101183637573271965049317339836915611631885174687322128764305986029806766748203544166851229452375958563174305487383447353037514997585027023695719478792458883038591515757075307051002224952753595896206702497540498114964662560783112479682885100647864357598686394851848048015833702455943322520626865103980026570491081429669036720479335023888228265924496788038845404359017657194409131324986890718699801901289209824060955846781454982331434028666450198244263233763197722247798871743508754793151114882344877238031214023125387848695896157915870477712561167123737807137132668892609580245064764608618916624965995658067504589024597436844647967954912087836317002936684307852343936136157991444623142341117722508382438339702817444277216183033311541592078]
+  2013564311270099294063604270971415755446809416208819632718923767200626453603294472280024269842451116583075528734960503892923036045550384257130991806325127871341293401523792254931914060864456405475398505078933284802068012458566231995512482533535841561251991331793961666899444867544953302484141257993339276261823154463734247748560439674533292678613260001875202493407358334640582251336459130745468355110537013308655610820614995928332442488305866567514139612194258313207364197976326663433341056487201603429253937003880964448844780321682559438438090661886890908276122929522961783003988465535241133673926330972580354869745431117707742551663428504805088217731418532510679045038137065596569764841776730321146760419504807653187719695283187801105958112498534207203689642353807683680745249262534672, 2672959703162827763050591513981119950181465871517976977181244286050085544778037766340486247091121273372642567275012556208388468228029861826814802780547887580529993313849137844578250553972015825875622278379848507296707266938597806103757806930302311902116483291876459328005571961681343971635409617392880157082565137641006021278979322256892476920031230867096902348542911153406245194716650977558491954055414123807746598385585727260153097909053110120613951135950255142529962227511709105289125207182852449086160739750300349898030098793246494124251316655186632918186791473773736015101936392051493853918877701194082582400618850466030120445301266719477614199939233965387293530142370849220374625603718257983422608374772677163775960513208376860558801639686730577960216133945467618027639862361849872, 2589074693995361270600854914017844507081449166558941365777426198643184013075902567630419723015404637117236839078403850361311427625500982493741638620209316041260645335230639675140809611058217975721324036847869222335612653769232177385421517188423055097167841310227702509760215824155660746694250358851306109304473033038173631462738097363364260578186020189750128624641827796372142448414436038728547580455732092914659522145411063437687899997889560672551989711670301582588717694703211028865111919111996840916903636559992838176541410433012101224744912803212522519537392819337555069441714825809259257971151024705420334391791212803495914812373530209959666431759417691973784207804224188369498640617473011819970744108850577045645025658567467938490406504757408586990786028731111923255869272227840016, 1726453554518607808096437025409049139824796207423884971391468484310034034207529944718945357614447648671013131918330505912068653516156483722996972402683692260951705976757575435903872960453632402076607711768125234899677892956793565092655553654084290441681622872358483229861550112734821209015451059222677500402046924188152981398623359143277825786365124479956930069467240582708116681298601185876180827372174076781240810550369375199870107368820107388610168101767234919453173167519358664849354672936525083539803658712416963241350793060543943649469617228470820112206441199247626810274270085336716423930990917466555956571552189199120211262237036566060583499258422778523087389926029877686889095659363866994725219106476989935862912868559922764446228090328586086929823897490915077777805241953026064,
+  2679219396053204796389273217219788203081761476236045720209860018247814657277732250422283275141576641560670392401543405879440035118017853623202962563936055026765902046105299379557703567073784633841718431168919486850420246261347163777316931615824404572232126722984008533355354523036135265040488018560414747420288888375444474441567118807275072112701186145668268435301400313407360262202789441609556129740718457082508838725429107824304201182623587491207049484358209528762180399722217591363049285812271640500121863631897811282735176896831711160890675604577896585716290183095421151881547059627199166561242549238427077590528422413956687322920517891389022270155838497674070181941702123056228294693638986980459823519109934479000132353963312722761350765464824957964874282879108525845160357070372880, 3128463930562633687753805630150347007641673884080757427295737415858508150550090025112355535417739730484426479624359390589818180471172795681690576892274904297615604929074227622412360842280878078504732859842187435023440863820719377299374378703133119468843659377140636540240130649034941718307135099366393342182011930237409631317841737531836428736448406966168848505246713485687651328554087346890493663777564625774210375233453781326805947958410745289440354797674723160159657080823020706281524219529168031232179394765145709289247187394521963737381218637503336783992845080319655409227899765033305030545266499773447310027173016146925965358272379381762090670575959841137598328286613753060529932886244218547189898350874723162223867817331470147007973375380247271213269115416539845868928627613106192, 2164484770525544649695780068162062250895267403682755158277893256481051656048135885698261985839434314394827237527458076069699039595933393455529572926366390254698242706051665570060591693704991550542993021053353989063474075524195080430431773130378953947452659828864495303968125083726194588874814513406384863364249489206655212686009303199194827121128805230813089773029328650275487010761717313946449644606833297578793243349410278743349145615636819843365127097611877423574490982718819298890677815325402394528698675304337076651947462275229120849028507194470437490713816316548217439865977246726451139408430484947426430145644494183125515234315368950492048474561375683950621063030770952680552507939659429693055587797858834538978969482867355582847071747266644221081829327139076868936446083367698448, 2601934286662564949171700952108206056977720310882682426617482480662810358085170469471997450026815149457186042379256232210541195754013116201639475248503347929763423749405750231755363204980044573904715625321094709688587939102604467149967762385023458410112733521593362747785851223265518668192799908010228306174707787331118800444210595881642681543321363996481849133699531916213154211060875491394675635113956831303026007959409804465425539431414917629277289360344337399204200221233762518957319209749583530022792035773305426852995818122394414205361474100363577485647237408211266578167526698494433383141486711610496896502463831134698788555839390429554871987319707426429885540108189213185729109247379277123414794399309879653313578093788033441259814394383072460147587585238036958183798932257112080,
+  3281478481779514673861692985908792459113175874990940296390434415649388134223426646256503379828644861383998551307973839828636612770179207495757947582593638715766539213802960977797883476433070941454972960406242833724376351365335738079717883855293684076520237524272245693106817871908932181843934009063148261091940939214688780983603314328927307531020034743116976774752948896084295362395278090287796239756142385994915792954331251587574157718401958869938957533560228641983277964650392342255959842395091315532427057426439815903056307236838503578531518754934493594713332973346875978487140616116169642015201162615037170446628496783349696682951739983440648850831597778920085180523125716540315620237416890852693961241294941660074986054334517466298867717039032448921049610827384703766159773579345936, 3096882197775955573431824731394145813108976510264780089387070676186237064510204981428573977375672454178221518616298909715950879017181665667459846004796519894829838198383778679110408347379047043757609612407505210015530499116070312935902357082354142169728168473510060454152894012218612007135252743412208131357240337492378987300496932179024826059070741767406064461137925250859564943773952029929629102375880955149882737472344272596963174188890994877909395609445331128668430067198829925450862091131212136420619673934631651157497896633259149850475923287051073849201315530717414014477717471334773341310610304825120372595032182711261104285474323940895417676682146085845300946232518879725110947133333874919495305907149140231235341173375083318563414993734937293224345268958905607716935742865276944, 2458549597371500796376753924722860301871100830911392377042630622650971093006729686823400249150054288093889648917407460415489527189089495592609657365545268802581116896318789208122006912496408402165051612435753926973887744773731154047333905356972551405182581671563511015279888278365405191999614639062932752594341524069902220921061968670045349156439971326824729546408582405077364770964262263354219233412819806524254925467166922586131098500024461903001771183017151133141459899750034988739446896489957584602248541328664080650685085422323424772759987332529303878690225872547258136704450019790079071641845225113223524569571150565612443601418966817283690315363178357497247408048616953677896768326172309422836517407843782344981395315732467422089975878694933266732069621377037763167384594144034832, 3238928375437240819123378684304851935542415649119877196736276214942660004161769835677505082149548890515256335609370839939176220251573248684211432033447381611917885252303119154545201889819919769634707794209550281968396689292121486375001214793879728780520357666663386649578803547136668424289742870563953679694878663223377531395892481041196642180300121502016683444513024692421313014747006797180154499580379254417486219198800054177923059976246004656302267117825670457227186017477672551084643020385031523410377497105200164989322961534476921154441901782180675003052943013480107830984127737326931666167788984958409526223156918865182357499274838438806715860394817045635276283855381203442825645639795151295158460901886294953588876885361947463505742251447762089696588755129814439638091234015182864,
+  3353469840458179692321970147002179787143577473264027141751658829193020390151395391699652701715234291069307430902450785000820476275639986546193839303911130575949931290691681073127184129720276070887632957383841574910743583335686595813931001151300890938623702030491336392113582505822367775501036442820815254354888429919224392657557150117588527064944080244250143493795485724439905356164689192554385399756971184648952497279115368313857164148828220192030329117880175161854745757913119263473299162065397605905917831546227222723431605740872625665947598330718339269244862196401081093243383234987236565847218049031279526476326219617052182786610060683418406007357390790391192125701776901895189877527868297786261594508313860153330323934346265929535276384790523747886876502918969118871743722021715984, 2430574163452864148665608527241948971002625749020145674308118321873318226057687919616724409687644927630545843290857607059143057515951800194425298247888913600814663615775599614438569543151937913044202734210402315216798128091339425436755209134133810999282189448467138833706936731913492837535828942981459648073537913486474968585875250718760988487728517056121149837033017224845453361192489170476411246294586857185404272403536254506032922552670913140472856071487096286986123286456867439979781283845495483128720156198956007245551023829451047109751399834838676522145203488746042278833401152927789896056364584429699853586044683933529943696100259508497307211203139265329289893567625942315027290480705475614296420354353790709941394372613505685877392725598920830940562076489566913081015280466919440, 3084069693777799204279757841769395105373056840659871664882491463189878319228838556642884420796055248116224513228807586413792815848684458361638651851321818615593910186755593487315584255431836116374686205779044212600804290967335242713327393861025900163044657282166543000227155511715097005066428220581321304613585283848271975525340720962542611463565923534246505133309079005854007654562076423554698634806874906100617138708863896855110664298123392619130705833555178913203236720888858247985923342952060754752064295943012747945417412322472012395452030532589428903240153706723427426272936341895609871643537725040361332408018918838322509927470206232502692031387049777322727923821341500726011727712548952775161583891308316005542832432812455801865068557199417282697644736396604639275685381731778576, 2683573636209594094332766114137185145311229243542196534029402422692251078406268143587901309176366644892844416802374350067494528668674994744377397686575083653137536899849711264868134655945624457999884575093667944265684447464079748353143333922253091108077736092555834879333147214365310577266060421821358423518171242264560388258768323911243487028846365621526467090427306258382689944818874180703032410798816123880286580561618314465660584236890413577932443863707133536860537445085161266556181401074472229103782814423278327271579894071878666735863151299521329031837199923315475827510706606735484501823935940573896312081788794227503270019775795049355818175703373950230802172092563677500052567645376435853717582371819716392552643363215599505813671329430418903770275473998636237158470445793542160,
+  1939762994082321033582079670859888954654304283177658627344054139489321623784042647509826781014366596873235325135861849614110903787976659031411387235961041530685733131644504783145990899517070896764641605426187263831340034479866782534958855779640124763413772979183996556209270801426474764313690414524277269548150653480752978262122036926521595845547056425604831682475662151064548149647489875587257555736113281198911668479018873335807544626235074456617616310005473926163174435451511088416814639012555565589112651074936420708619596410771025230724933385227478368836318351269079774852230092325620167674729216136006234513193624135434979059703057956594972916627526296450498695215048460390787868841475262050955856175305794743228231131252019303550753511559833870747812258302585611908405816740282384, 2155214604344278852102111500272129594085394712422142119283889240555990355415849770508082637311022663178610100462087375392278583941600650215212982110743853474920046007416040927994201474871713884429503255760934003110664798090603634268137179767852074240329108122187023176370150272693873614704212542712076533051176022939711928683736760290610151044133069129486934507311006669943006305414833472405647987013130000691752433329344595087404624815114894792334480875546618250312543918431885513994809903758889235560174547151503604851986272602961010071891114444304366452902443621339501586762474358503937669558637811890319849906987953101327174745229127905288647673864247498942360613756989877754299404466757149331176290563809505123485493121357043919088482101907703517480664224991069562647699151229288464, 232956982945749548494727407530826923573698359567179198492415939605324856441247632221299674221344175015431108398818964776940566938392859542194686559549820539011554927360766904740860737408009024636882943092210779484198990638257440491860509503604408488625657808636248731641178578055037207929371839627785616863437603215085989132220824319929254814096764308438712276471636627624778857303918461680253171302849864996457306963242475328335971541491546211245584494683769773836892842092341989239243367865379334226576734353123611225094182473708267996556942535647672276474112849444248242223908138572637128385387459929919080346830642342482981362187970573543837442673197688350303217435488725918387251858418132555855739810159334662957639933550321254506560416178878958641505451404798280540557728702005251
+]
 
 section
 set_option Elab.async false
@@ -3537,106 +3514,65 @@ set_option maxHeartbeats 0
 set_option maxRecDepth 10000
 
 private theorem guard_chunk_0 :
-    sumNat 16 (fun i => guardEntry (0 + i)) =
-      guardChunks.getD 0 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (0+j)) = guardChunks.getD 0 0 := by decide +kernel
 
 private theorem guard_chunk_1 :
-    sumNat 16 (fun i => guardEntry (16 + i)) =
-      guardChunks.getD 1 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (16+j)) = guardChunks.getD 1 0 := by decide +kernel
 
 private theorem guard_chunk_2 :
-    sumNat 16 (fun i => guardEntry (32 + i)) =
-      guardChunks.getD 2 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (32+j)) = guardChunks.getD 2 0 := by decide +kernel
 
 private theorem guard_chunk_3 :
-    sumNat 16 (fun i => guardEntry (48 + i)) =
-      guardChunks.getD 3 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (48+j)) = guardChunks.getD 3 0 := by decide +kernel
 
 private theorem guard_chunk_4 :
-    sumNat 16 (fun i => guardEntry (64 + i)) =
-      guardChunks.getD 4 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (64+j)) = guardChunks.getD 4 0 := by decide +kernel
 
 private theorem guard_chunk_5 :
-    sumNat 16 (fun i => guardEntry (80 + i)) =
-      guardChunks.getD 5 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (80+j)) = guardChunks.getD 5 0 := by decide +kernel
 
 private theorem guard_chunk_6 :
-    sumNat 16 (fun i => guardEntry (96 + i)) =
-      guardChunks.getD 6 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (96+j)) = guardChunks.getD 6 0 := by decide +kernel
 
 private theorem guard_chunk_7 :
-    sumNat 16 (fun i => guardEntry (112 + i)) =
-      guardChunks.getD 7 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (112+j)) = guardChunks.getD 7 0 := by decide +kernel
 
 private theorem guard_chunk_8 :
-    sumNat 16 (fun i => guardEntry (128 + i)) =
-      guardChunks.getD 8 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (128+j)) = guardChunks.getD 8 0 := by decide +kernel
 
 private theorem guard_chunk_9 :
-    sumNat 16 (fun i => guardEntry (144 + i)) =
-      guardChunks.getD 9 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (144+j)) = guardChunks.getD 9 0 := by decide +kernel
 
 private theorem guard_chunk_10 :
-    sumNat 16 (fun i => guardEntry (160 + i)) =
-      guardChunks.getD 10 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (160+j)) = guardChunks.getD 10 0 := by decide +kernel
 
 private theorem guard_chunk_11 :
-    sumNat 16 (fun i => guardEntry (176 + i)) =
-      guardChunks.getD 11 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (176+j)) = guardChunks.getD 11 0 := by decide +kernel
 
 private theorem guard_chunk_12 :
-    sumNat 16 (fun i => guardEntry (192 + i)) =
-      guardChunks.getD 12 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (192+j)) = guardChunks.getD 12 0 := by decide +kernel
 
 private theorem guard_chunk_13 :
-    sumNat 16 (fun i => guardEntry (208 + i)) =
-      guardChunks.getD 13 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (208+j)) = guardChunks.getD 13 0 := by decide +kernel
 
 private theorem guard_chunk_14 :
-    sumNat 16 (fun i => guardEntry (224 + i)) =
-      guardChunks.getD 14 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (224+j)) = guardChunks.getD 14 0 := by decide +kernel
 
 private theorem guard_chunk_15 :
-    sumNat 16 (fun i => guardEntry (240 + i)) =
-      guardChunks.getD 15 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (240+j)) = guardChunks.getD 15 0 := by decide +kernel
 
 private theorem guard_chunk_16 :
-    sumNat 16 (fun i => guardEntry (256 + i)) =
-      guardChunks.getD 16 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (256+j)) = guardChunks.getD 16 0 := by decide +kernel
 
 private theorem guard_chunk_17 :
-    sumNat 16 (fun i => guardEntry (272 + i)) =
-      guardChunks.getD 17 0 := by decide +kernel
+    sumNat 16 (fun j => guardEntry (272+j)) = guardChunks.getD 17 0 := by decide +kernel
 
 private theorem guard_chunk_18 :
-    sumNat 16 (fun i => guardEntry (288 + i)) =
-      guardChunks.getD 18 0 := by decide +kernel
-
-private theorem guard_chunk_19 :
-    sumNat 16 (fun i => guardEntry (304 + i)) =
-      guardChunks.getD 19 0 := by decide +kernel
-
-private theorem guard_chunk_20 :
-    sumNat 16 (fun i => guardEntry (320 + i)) =
-      guardChunks.getD 20 0 := by decide +kernel
-
-private theorem guard_chunk_21 :
-    sumNat 16 (fun i => guardEntry (336 + i)) =
-      guardChunks.getD 21 0 := by decide +kernel
-
-private theorem guard_chunk_22 :
-    sumNat 16 (fun i => guardEntry (352 + i)) =
-      guardChunks.getD 22 0 := by decide +kernel
-
-private theorem guard_chunk_23 :
-    sumNat 14 (fun i => guardEntry (368 + i)) =
-      guardChunks.getD 23 0 := by decide +kernel
-
+    sumNat 3 (fun j => guardEntry (288+j)) = guardChunks.getD 18 0 := by decide +kernel
 end
 
-private theorem guard_chunks_correct (k : Nat) (hk : k < 23) :
-    sumNat 16 (fun i => guardEntry (k*16+i)) =
-      guardChunks.getD k 0 := by
+private theorem guard_chunks_correct (k : Nat) (hk : k < 18) :
+    sumNat 16 (fun i => guardEntry (k*16+i)) = guardChunks.getD k 0 := by
   interval_cases k
   · exact guard_chunk_0
   · exact guard_chunk_1
@@ -3656,19 +3592,14 @@ private theorem guard_chunks_correct (k : Nat) (hk : k < 23) :
   · exact guard_chunk_15
   · exact guard_chunk_16
   · exact guard_chunk_17
-  · exact guard_chunk_18
-  · exact guard_chunk_19
-  · exact guard_chunk_20
-  · exact guard_chunk_21
-  · exact guard_chunk_22
 
 private theorem guard_certificate :
     packedTable zone sizeB = pack (2 ^ 128) 21 (fun k => guardCounts.getD k 0) := by
-  change sumNat (23*16+14) (packedTableEntry zone sizeB) = _
+  change sumNat (18*16+3) (packedTableEntry zone sizeB) = _
   rw [← guardEntry_eq]
-  rw [sumNat_add, sumNat_blocks, guard_chunk_23]
-  have h : sumNat 23 (fun k => sumNat 16 (fun i => guardEntry (k*16+i))) =
-      sumNat 23 (fun k => guardChunks.getD k 0) := by
+  rw [sumNat_add, sumNat_blocks, guard_chunk_18]
+  have h : sumNat 18 (fun k => sumNat 16 (fun i => guardEntry (k*16+i))) =
+      sumNat 18 (fun k => guardChunks.getD k 0) := by
     rw [sumNat_eq, sumNat_eq]
     exact Finset.sum_congr rfl fun k hk => guard_chunks_correct k (Finset.mem_range.mp hk)
   rw [h]
@@ -3678,7 +3609,7 @@ private theorem tables_valid : tablesCorrect := by
   intro m v hv hvm hm
   have hi := (blockPairs_index m v hm hv hvm).1
   constructor
-  · rw [← packedTable_correct (by decide) zone depth_bounds (by decide : 20 ≤ 382) (Or.inl rfl) unrankA6 sizeA
+  · rw [← packedTable_correct (by decide) zone depth_bounds (by decide : 21 ≤ 291) (Or.inl rfl) unrankA6 sizeA
       (fun c s => (sameMissA_box c s).symm) m v hm hv hvm, area_certificate]
     rw [pack_lane _ _ _ (by decide) _ _ hi]
     · rfl
@@ -3692,26 +3623,28 @@ private theorem tables_valid : tablesCorrect := by
       interval_cases k <;> decide
 
 private def areaCounts5 : Array Nat := #[
-  35, 90585, 11625, 36079267,
-  5477595, 678569, 10953597057, 1694179777,
-  238054845, 30157917, 3040637339347, 466867227447,
-  67504803043, 9348852891, 1211155145, 809384592141225,
-  122939861352217, 17881217456553, 2539411646953, 351304700805,
-  46324633605]
+  32, 70351, 8560, 25436661,
+  3804231, 461468, 7040916637, 1079692829,
+  150686179, 18834424, 1784194320753, 272353226577,
+  39230468589, 5405267295, 692970332, 433783564350661,
+  65606841540833, 9518268152509, 1347870211757, 185630257891,
+  24258975880
+]
 
 private def guardCounts5 : Array Nat := #[
-  90, 486467, 179198, 211359509,
-  91511439, 27804114, 67792117175, 30264395121,
-  10701795167, 3221925422, 20010497434157, 8907833261631,
-  3271138031981, 1102458621855, 335626843290, 5695285591522487,
-  2520341034604929, 933631069825907, 324605872173753, 107708727534767,
-  33216003368678]
+  88, 457144, 155672, 193799146,
+  82564942, 24196366, 60752952652, 26851795736,
+  9429701098, 2771782484, 17529752072098, 7743784489414,
+  2833014389704, 949701699178, 283985220598, 4877447617241524,
+  2144369993813864, 792276240390670, 274715840238716, 90727170006754,
+  27578051839172
+]
 
-private def sizeA5 (c : Fin 35) (s : Finset (Fin 3)) : Nat :=
+private def sizeA5 (c : Fin 32) (s : Finset (Fin 3)) : Nat :=
   countBox3A5 (capFor unrankA5 capsA5 c s 0) (capFor unrankA5 capsA5 c s 1)
     (capFor unrankA5 capsA5 c s 2)
 
-private def sizeB5 (c : Fin 90) (s : Finset (Fin 3)) : Nat :=
+private def sizeB5 (c : Fin 88) (s : Finset (Fin 3)) : Nat :=
   countBox3B5 (capFor unrankB5 capsB5 c s 0) (capFor unrankB5 capsB5 c s 1)
     (capFor unrankB5 capsB5 c s 2)
 
@@ -3738,14 +3671,14 @@ private theorem tables5_valid (m v : Nat) (hv : 1 ≤ v) (hvm : v ≤ m) (hm : m
     blockCount nearZone5 unrankB5 m v = (countAt guardCounts5 m v : Int) := by
   have hi := (blockPairs_index m v hm hv hvm).1
   constructor
-  · rw [← packedTable_correct (by decide) zone depth_bounds (by decide : 35 ≤ 382)
+  · rw [← packedTable_correct (by decide) zone depth_bounds (by decide : 32 ≤ 291)
       (Or.inl rfl) unrankA5 sizeA5 (fun c s => (sameMissA5_box c s).symm) m v hm hv hvm,
       area5_certificate]
     rw [pack_lane _ _ _ (by decide) _ _ hi]
     · rfl
     · intro k hk
       interval_cases k <;> decide
-  · rw [← packedTable_correct (by decide) nearZone5 nearZone5_bound (by decide : 90 ≤ 382)
+  · rw [← packedTable_correct (by decide) nearZone5 nearZone5_bound (by decide : 88 ≤ 291)
       (Or.inl rfl) unrankB5 sizeB5 (fun c s => (sameMissB5_box c s).symm) m v hm hv hvm,
       guard5_certificate]
     rw [pack_lane _ _ _ (by decide) _ _ hi]
@@ -3757,10 +3690,10 @@ private def roundWays5 (m v : Nat) : Nat :=
   if v = 0 then 0 else
     fastChoose m v * sumNat (m - v + 1) (fun b =>
       fastChoose (m - v) b * countAt areaCounts5 m (v + b) * countAt guardCounts5 (v + b) v *
-        (4 * 90) ^ (m - v - b))
+        (4 * 88) ^ (m - v - b))
 
 private theorem roundWays5_eq (m v : Nat) (hv : 1 ≤ v) (hvm : v ≤ m) (hm : m ≤ 6) :
-    (roundWays5 m v : ℚ) / (32 ^ m * 3150 ^ (m + 1)) =
+    (roundWays5 m v : ℚ) / (32 ^ m * 2816 ^ (m + 1)) =
       binom (1 / 32) m v * mixedRate5 m v := by
   rw [roundWays5, if_neg (by omega), sumNat_eq]
   push_cast
@@ -3776,9 +3709,9 @@ private theorem roundWays5_eq (m v : Nat) (hv : 1 ≤ v) (hvm : v ≤ m) (hm : m
     simpa only [Nat.cast_ofNat, show (31 : ℚ) + 1 = 32 by norm_num] using binom_as_nat 31 m v hvm
   rw [hw₁, binom, show (1 : ℚ) - 3 / 31 = 28 / 31 by norm_num]
   push_cast
-  rw [show (360 : ℚ) ^ (m - v - b) = 4 ^ (m - v - b) * 90 ^ (m - v - b) by rw [← mul_pow]; norm_num,
-    show (3150 : ℚ) ^ (m + 1) = 35 ^ (m + 1) * 90 ^ (m + 1) by rw [← mul_pow]; norm_num,
-    show (90 : ℚ) ^ (m + 1) = 90 ^ (v + b + 1) * 90 ^ (m - v - b) by
+  rw [show (352 : ℚ) ^ (m - v - b) = 4 ^ (m - v - b) * 88 ^ (m - v - b) by rw [← mul_pow]; norm_num,
+    show (2816 : ℚ) ^ (m + 1) = 32 ^ (m + 1) * 88 ^ (m + 1) by rw [← mul_pow]; norm_num,
+    show (88 : ℚ) ^ (m + 1) = 88 ^ (v + b + 1) * 88 ^ (m - v - b) by
       rw [← pow_add]; congr 1; omega,
     show (31 : ℚ) ^ (m - v) = 31 ^ (m - v - b) * 31 ^ b by rw [← pow_add, he₃],
     div_pow, div_pow,
@@ -3811,7 +3744,7 @@ private theorem avg_leaf_count5 {ι : Type} [Fintype ι] [DecidableEq ι] (lf : 
     ext i
     simp [leafHits5]
   rw [avg_congr (fun x => congrArg (fun t : Finset ι => g t.card) (he x))]
-  rw [avg_fun_prod (fun f : ι → Fin 32 => fun _ : ι → Fin 3150 => g (hitSet (· = lf) f).card)]
+  rw [avg_fun_prod (fun f : ι → Fin 32 => fun _ : ι → Fin 2816 => g (hitSet (· = lf) f).card)]
   simpa only [avg_const] using h
 
 private theorem activeMass_zero5 {ι : Type} [Fintype ι] [DecidableEq ι] (lf : Fin 32) :
@@ -3832,7 +3765,7 @@ private theorem activeMass_zero5 {ι : Type} [Fintype ι] [DecidableEq ι] (lf :
 private def finalRoundUpper (m : Nat) : Nat :=
   min scaledDen <|
     if m ≤ 6 then
-      ceilDiv (sumNat (m + 1) (roundWays5 m) * scaledDen) (32 ^ m * 3150 ^ (m + 1))
+      ceilDiv (sumNat (m + 1) (roundWays5 m) * scaledDen) (32 ^ m * 2816 ^ (m + 1))
     else
       ceilDiv ((32 ^ m - 31 ^ m) * scaledDen) (32 ^ m)
 
@@ -3848,9 +3781,9 @@ private theorem finalRound_bound {ι : Type} [Fintype ι] [DecidableEq ι]
   have hr :
       avg (fun x : RoundDraw5 ι => indic (coversRound5 s lf x)) =
         avg (fun x : RoundDraw5 s => indic (coversRound5 Finset.univ lf x)) := by
-    let F (a : s → LeafWord5) (b : Fin 3150) := indic (coversRound5 Finset.univ lf (a,b))
+    let F (a : s → LeafWord5) (b : Fin 2816) := indic (coversRound5 Finset.univ lf (a,b))
     rw [avg_prod, avg_prod]
-    have h (x : ι → LeafWord5) (y : Fin 3150) :
+    have h (x : ι → LeafWord5) (y : Fin 2816) :
         indic (coversRound5 s lf (x,y)) = F (fun i : s => x i) y := by
       apply indic_iff
       unfold coversRound5
@@ -3863,7 +3796,7 @@ private theorem finalRound_bound {ι : Type} [Fintype ι] [DecidableEq ι]
   by_cases hm : m ≤ 6
   · rw [if_pos hm]
     have hsum : avg (fun x : RoundDraw5 s => indic (coversRound5 Finset.univ lf x)) =
-        (sumNat (m + 1) (roundWays5 m) : ℚ) / (32 ^ m * 3150 ^ (m + 1)) := by
+        (sumNat (m + 1) (roundWays5 m) : ℚ) / (32 ^ m * 2816 ^ (m + 1)) := by
       have hh := avg_active_weighted5 (ι := s) lf (fun _ => 1)
       simp only [mul_one, Fintype.card_coe] at hh
       rw [hh, sumNat_eq, Nat.cast_sum, Finset.sum_div]
@@ -3876,7 +3809,7 @@ private theorem finalRound_bound {ι : Type} [Fintype ι] [DecidableEq ι]
     rw [hsum]
     apply (le_div_iff₀ hD).mpr
     have h := div_le_ceilDiv (sumNat (m+1) (roundWays5 m) * scaledDen)
-      (32 ^ m * 3150 ^ (m+1)) (by positivity)
+      (32 ^ m * 2816 ^ (m+1)) (by positivity)
     push_cast at h
     rw [div_mul_eq_mul_div]
     exact h
@@ -3890,7 +3823,7 @@ private theorem finalRound_bound {ι : Type} [Fintype ι] [DecidableEq ι]
         1 - (31 / 32 : ℚ) ^ m := by
       rw [avg_prod]
       have hi (a : s → LeafWord5) :
-          (avg fun _ : Fin 3150 => indic ((leafHits5 lf a).card ≠ 0)) =
+          (avg fun _ : Fin 2816 => indic ((leafHits5 lf a).card ≠ 0)) =
             indic ((leafHits5 lf a).card ≠ 0) := avg_const _
       simp_rw [hi, indic_not, avg_sub, avg_const]
       congr 1
@@ -4143,7 +4076,7 @@ private theorem bgs_as_tape {n : Nat} (h : Fin n → HMsgDecoded) (d : HMsgDecod
       (fun p => bgsCoord5CoveredBy d.leaf7 d.cw7 j p.1 p.2)
 
 private def restrictTape (ι : Type) :
-    RoundTape ι 7 ≃ (ι → (Fin 7 → LeafWord) × LeafWord5) × ((Fin 7 → Fin 7640) × Fin 3150) where
+    RoundTape ι 7 ≃ (ι → (Fin 7 → LeafWord) × LeafWord5) × ((Fin 7 → Fin 6111) × Fin 2816) where
   toFun p := ((fun i => ((fun r => (p.1 r).1 i), p.2.1 i)), (fun r => (p.1 r).2), p.2.2)
   invFun p := ((fun r => ((fun i => (p.1 i).1 r), p.2.1 r)), (fun i => (p.1 i).2), p.2.2)
   left_inv _ := rfl
@@ -4162,17 +4095,18 @@ private theorem sumRat_eq (n : Nat) (f : Nat → ℚ) :
 private def roundWaysTable : Array Nat := #[
   0, 0, 0, 0,
   0, 0, 0, 0,
-  7640, 0, 0, 0,
-  0, 0, 0, 217044657628,
-  18900482940, 0, 0, 0,
-  0, 0, 510060278724292266, 56203280537862126,
-  504318384658256, 0, 0, 0,
-  0, 596412172842310860531368, 75792547064706824771220, 1424952055778506803224,
-  6846774752535323580, 0, 0, 0,
-  529439287279615640742333851110, 74957122817080888749843425140, 2080190996939084531542425380, 21108058921888512904825850,
-  72648382505545166729360, 0, 0, 406411842259638734561980356255715884,
-  62910645372993000926302493709641610, 2264603879574181586582279315935960, 34771361072383619974267924326690, 250377996384055818706579790484,
-  685566124051763464591140540]
+  6111, 0, 0, 0,
+  0, 0, 0, 119765790942,
+  9301348287, 0, 0, 0,
+  0, 0, 222812574642312921, 22831460747067231,
+  200401584006465, 0, 0, 0,
+  0, 207006845625258354267420, 24779795296919707529046, 460848972199940948460,
+  2186138045961688275, 0, 0, 0,
+  146354003440802375862411599175, 19652347748692424670539029410, 541120097208350754337952430, 5458377707452491458285985,
+  18593406248437762376481, 0, 0, 89579216428179023287811859004511946,
+  13211361153252059464995365806672815, 472414625723565049853674837881420, 7227015585556122370544040846135, 51789115495559356402523584626,
+  140506431680095040186604747
+]
 
 private def roundWaysFast (m v : Nat) : Nat := roundWaysTable.getD (7*m+v) 0
 
@@ -4216,7 +4150,7 @@ private def packedStep (q : Nat) (x : Nat) : Nat :=
     packedStepLoop B (fun m r => min scaledDen <|
       if m ≤ 6 then
         ceilDiv (sumNat (m + 1) (fun v => roundWaysFast m v * lane B r v))
-          (64 ^ q * 7640 ^ (m + 1))
+          (64 ^ q * 6111 ^ (m + 1))
       else
         ceilDiv (lane B full 0 - 63 ^ m * lane B r 0) (64 ^ q)) (q + 1) x 0
 
@@ -4228,7 +4162,7 @@ private theorem packedStep_eq (q x : Nat) :
         let r := smooth (q-m)
         min scaledDen (if m ≤ 6 then
           ceilDiv (sumNat (m + 1) (fun v => roundWays m v * lane B r v))
-            (64 ^ q * 7640 ^ (m + 1))
+            (64 ^ q * 6111 ^ (m + 1))
         else
           ceilDiv (lane B (smooth q) 0 - 63 ^ m * lane B r 0) (64 ^ q))) := by
   unfold packedStep
@@ -4236,7 +4170,7 @@ private theorem packedStep_eq (q x : Nat) :
   let f (m r : Nat) := min scaledDen <|
     if m ≤ 6 then
       ceilDiv (sumNat (m + 1) (fun v => roundWaysFast m v * lane (laneBase q) r v))
-        (64 ^ q * 7640 ^ (m + 1))
+        (64 ^ q * 6111 ^ (m + 1))
     else
       ceilDiv (lane (laneBase q) (packedSmooth (laneBase q) 63 x q) 0 -
         63 ^ m * lane (laneBase q) r 0) (64 ^ q)
@@ -4327,24 +4261,25 @@ private theorem avg_tape_dp {ι : Type} [Fintype ι] [DecidableEq ι] (ht : tabl
 -- Each entry is checked against the rounded-up DP before summing the tree weights.
 private def dpCounts : Array Nat := #[
   0, 1, 1, 1,
-  2, 10, 37, 124,
-  373, 1017, 2562, 6040,
-  13461, 28584, 58216, 114325,
-  217447, 402084, 725149, 1279038,
-  2211677, 3756992, 6280843, 10349725,
-  16832767, 27052006, 43002206, 67670078,
-  105494595, 163026197, 249864510, 379983577,
-  573593071, 859736577, 1279898027, 1892980180,
-  2782141489, 4064139010, 5902036744, 8522416080,
-  12238587240, 17481772759, 24842848124, 35128021889,
-  49432870434, 69240478396, 96551160620, 134053464713,
-  185349014648, 255247432582, 350152293754, 478565113621,
-  651742099648, 884548280404, 1196566230790, 1613532674864,
-  2169196687510, 2907719191835, 3886766417536, 5181491774991,
-  6889653503547, 9138182341056, 12091597925202, 15962779158787,
-  21026727942024, 27638134458930, 36253764263228, 47460953499961,
-  62013832065949, 80879311883265, 105295399178302, 136845040974588,
-  177549528062396, 229986487856307, 297438757959386, 384081992838479]
+  3, 11, 43, 147,
+  449, 1243, 3169, 7546,
+  16959, 36274, 74342, 146795,
+  280545, 520930, 942905, 1668370,
+  2892731, 4925267, 8249929, 13616223,
+  22173972, 35671668, 56746267, 89343492,
+  139323121, 215324615, 329996715, 501732638,
+  757103310, 1134248822, 1687578053, 2494245103,
+  3663027486, 5346436199, 7757156460, 11190268637,
+  16053155820, 22905598180, 32513324291, 45919286075,
+  64538211316, 90281647563, 125722847879, 174313594774,
+  240668581841, 330937486295, 453290639683, 618551579753,
+  841019175003, 1139533998376, 1538858873068, 2071462883276,
+  2779822718913, 3719386365299, 4962383560183, 6602717254086,
+  8762233192649, 11598744020868, 15316284141444, 20178197114059,
+  26523815091618, 34789687643002, 45536565221022, 59483652777680,
+  77552036797175, 100919673077998, 131090926104258, 169984402331598,
+  220043754274428, 284377293042100, 366933686837098, 472722806710953
+]
 
 section
 set_option Elab.async false
@@ -4356,78 +4291,78 @@ private theorem dp_check_0 : packedNumerator 0 = 0 := by decide +kernel
 private theorem dp_check_1 : packedNumerator 1 = 1 := by decide +kernel
 private theorem dp_check_2 : packedNumerator 2 = 1 := by decide +kernel
 private theorem dp_check_3 : packedNumerator 3 = 1 := by decide +kernel
-private theorem dp_check_4 : packedNumerator 4 = 2 := by decide +kernel
-private theorem dp_check_5 : packedNumerator 5 = 10 := by decide +kernel
-private theorem dp_check_6 : packedNumerator 6 = 37 := by decide +kernel
-private theorem dp_check_7 : packedNumerator 7 = 124 := by decide +kernel
-private theorem dp_check_8 : packedNumerator 8 = 373 := by decide +kernel
-private theorem dp_check_9 : packedNumerator 9 = 1017 := by decide +kernel
-private theorem dp_check_10 : packedNumerator 10 = 2562 := by decide +kernel
-private theorem dp_check_11 : packedNumerator 11 = 6040 := by decide +kernel
-private theorem dp_check_12 : packedNumerator 12 = 13461 := by decide +kernel
-private theorem dp_check_13 : packedNumerator 13 = 28584 := by decide +kernel
-private theorem dp_check_14 : packedNumerator 14 = 58216 := by decide +kernel
-private theorem dp_check_15 : packedNumerator 15 = 114325 := by decide +kernel
-private theorem dp_check_16 : packedNumerator 16 = 217447 := by decide +kernel
-private theorem dp_check_17 : packedNumerator 17 = 402084 := by decide +kernel
-private theorem dp_check_18 : packedNumerator 18 = 725149 := by decide +kernel
-private theorem dp_check_19 : packedNumerator 19 = 1279038 := by decide +kernel
-private theorem dp_check_20 : packedNumerator 20 = 2211677 := by decide +kernel
-private theorem dp_check_21 : packedNumerator 21 = 3756992 := by decide +kernel
-private theorem dp_check_22 : packedNumerator 22 = 6280843 := by decide +kernel
-private theorem dp_check_23 : packedNumerator 23 = 10349725 := by decide +kernel
-private theorem dp_check_24 : packedNumerator 24 = 16832767 := by decide +kernel
-private theorem dp_check_25 : packedNumerator 25 = 27052006 := by decide +kernel
-private theorem dp_check_26 : packedNumerator 26 = 43002206 := by decide +kernel
-private theorem dp_check_27 : packedNumerator 27 = 67670078 := by decide +kernel
-private theorem dp_check_28 : packedNumerator 28 = 105494595 := by decide +kernel
-private theorem dp_check_29 : packedNumerator 29 = 163026197 := by decide +kernel
-private theorem dp_check_30 : packedNumerator 30 = 249864510 := by decide +kernel
-private theorem dp_check_31 : packedNumerator 31 = 379983577 := by decide +kernel
-private theorem dp_check_32 : packedNumerator 32 = 573593071 := by decide +kernel
-private theorem dp_check_33 : packedNumerator 33 = 859736577 := by decide +kernel
-private theorem dp_check_34 : packedNumerator 34 = 1279898027 := by decide +kernel
-private theorem dp_check_35 : packedNumerator 35 = 1892980180 := by decide +kernel
-private theorem dp_check_36 : packedNumerator 36 = 2782141489 := by decide +kernel
-private theorem dp_check_37 : packedNumerator 37 = 4064139010 := by decide +kernel
-private theorem dp_check_38 : packedNumerator 38 = 5902036744 := by decide +kernel
-private theorem dp_check_39 : packedNumerator 39 = 8522416080 := by decide +kernel
-private theorem dp_check_40 : packedNumerator 40 = 12238587240 := by decide +kernel
-private theorem dp_check_41 : packedNumerator 41 = 17481772759 := by decide +kernel
-private theorem dp_check_42 : packedNumerator 42 = 24842848124 := by decide +kernel
-private theorem dp_check_43 : packedNumerator 43 = 35128021889 := by decide +kernel
-private theorem dp_check_44 : packedNumerator 44 = 49432870434 := by decide +kernel
-private theorem dp_check_45 : packedNumerator 45 = 69240478396 := by decide +kernel
-private theorem dp_check_46 : packedNumerator 46 = 96551160620 := by decide +kernel
-private theorem dp_check_47 : packedNumerator 47 = 134053464713 := by decide +kernel
-private theorem dp_check_48 : packedNumerator 48 = 185349014648 := by decide +kernel
-private theorem dp_check_49 : packedNumerator 49 = 255247432582 := by decide +kernel
-private theorem dp_check_50 : packedNumerator 50 = 350152293754 := by decide +kernel
-private theorem dp_check_51 : packedNumerator 51 = 478565113621 := by decide +kernel
-private theorem dp_check_52 : packedNumerator 52 = 651742099648 := by decide +kernel
-private theorem dp_check_53 : packedNumerator 53 = 884548280404 := by decide +kernel
-private theorem dp_check_54 : packedNumerator 54 = 1196566230790 := by decide +kernel
-private theorem dp_check_55 : packedNumerator 55 = 1613532674864 := by decide +kernel
-private theorem dp_check_56 : packedNumerator 56 = 2169196687510 := by decide +kernel
-private theorem dp_check_57 : packedNumerator 57 = 2907719191835 := by decide +kernel
-private theorem dp_check_58 : packedNumerator 58 = 3886766417536 := by decide +kernel
-private theorem dp_check_59 : packedNumerator 59 = 5181491774991 := by decide +kernel
-private theorem dp_check_60 : packedNumerator 60 = 6889653503547 := by decide +kernel
-private theorem dp_check_61 : packedNumerator 61 = 9138182341056 := by decide +kernel
-private theorem dp_check_62 : packedNumerator 62 = 12091597925202 := by decide +kernel
-private theorem dp_check_63 : packedNumerator 63 = 15962779158787 := by decide +kernel
-private theorem dp_check_64 : packedNumerator 64 = 21026727942024 := by decide +kernel
-private theorem dp_check_65 : packedNumerator 65 = 27638134458930 := by decide +kernel
-private theorem dp_check_66 : packedNumerator 66 = 36253764263228 := by decide +kernel
-private theorem dp_check_67 : packedNumerator 67 = 47460953499961 := by decide +kernel
-private theorem dp_check_68 : packedNumerator 68 = 62013832065949 := by decide +kernel
-private theorem dp_check_69 : packedNumerator 69 = 80879311883265 := by decide +kernel
-private theorem dp_check_70 : packedNumerator 70 = 105295399178302 := by decide +kernel
-private theorem dp_check_71 : packedNumerator 71 = 136845040974588 := by decide +kernel
-private theorem dp_check_72 : packedNumerator 72 = 177549528062396 := by decide +kernel
-private theorem dp_check_73 : packedNumerator 73 = 229986487856307 := by decide +kernel
-private theorem dp_check_74 : packedNumerator 74 = 297438757959386 := by decide +kernel
-private theorem dp_check_75 : packedNumerator 75 = 384081992838479 := by decide +kernel
+private theorem dp_check_4 : packedNumerator 4 = 3 := by decide +kernel
+private theorem dp_check_5 : packedNumerator 5 = 11 := by decide +kernel
+private theorem dp_check_6 : packedNumerator 6 = 43 := by decide +kernel
+private theorem dp_check_7 : packedNumerator 7 = 147 := by decide +kernel
+private theorem dp_check_8 : packedNumerator 8 = 449 := by decide +kernel
+private theorem dp_check_9 : packedNumerator 9 = 1243 := by decide +kernel
+private theorem dp_check_10 : packedNumerator 10 = 3169 := by decide +kernel
+private theorem dp_check_11 : packedNumerator 11 = 7546 := by decide +kernel
+private theorem dp_check_12 : packedNumerator 12 = 16959 := by decide +kernel
+private theorem dp_check_13 : packedNumerator 13 = 36274 := by decide +kernel
+private theorem dp_check_14 : packedNumerator 14 = 74342 := by decide +kernel
+private theorem dp_check_15 : packedNumerator 15 = 146795 := by decide +kernel
+private theorem dp_check_16 : packedNumerator 16 = 280545 := by decide +kernel
+private theorem dp_check_17 : packedNumerator 17 = 520930 := by decide +kernel
+private theorem dp_check_18 : packedNumerator 18 = 942905 := by decide +kernel
+private theorem dp_check_19 : packedNumerator 19 = 1668370 := by decide +kernel
+private theorem dp_check_20 : packedNumerator 20 = 2892731 := by decide +kernel
+private theorem dp_check_21 : packedNumerator 21 = 4925267 := by decide +kernel
+private theorem dp_check_22 : packedNumerator 22 = 8249929 := by decide +kernel
+private theorem dp_check_23 : packedNumerator 23 = 13616223 := by decide +kernel
+private theorem dp_check_24 : packedNumerator 24 = 22173972 := by decide +kernel
+private theorem dp_check_25 : packedNumerator 25 = 35671668 := by decide +kernel
+private theorem dp_check_26 : packedNumerator 26 = 56746267 := by decide +kernel
+private theorem dp_check_27 : packedNumerator 27 = 89343492 := by decide +kernel
+private theorem dp_check_28 : packedNumerator 28 = 139323121 := by decide +kernel
+private theorem dp_check_29 : packedNumerator 29 = 215324615 := by decide +kernel
+private theorem dp_check_30 : packedNumerator 30 = 329996715 := by decide +kernel
+private theorem dp_check_31 : packedNumerator 31 = 501732638 := by decide +kernel
+private theorem dp_check_32 : packedNumerator 32 = 757103310 := by decide +kernel
+private theorem dp_check_33 : packedNumerator 33 = 1134248822 := by decide +kernel
+private theorem dp_check_34 : packedNumerator 34 = 1687578053 := by decide +kernel
+private theorem dp_check_35 : packedNumerator 35 = 2494245103 := by decide +kernel
+private theorem dp_check_36 : packedNumerator 36 = 3663027486 := by decide +kernel
+private theorem dp_check_37 : packedNumerator 37 = 5346436199 := by decide +kernel
+private theorem dp_check_38 : packedNumerator 38 = 7757156460 := by decide +kernel
+private theorem dp_check_39 : packedNumerator 39 = 11190268637 := by decide +kernel
+private theorem dp_check_40 : packedNumerator 40 = 16053155820 := by decide +kernel
+private theorem dp_check_41 : packedNumerator 41 = 22905598180 := by decide +kernel
+private theorem dp_check_42 : packedNumerator 42 = 32513324291 := by decide +kernel
+private theorem dp_check_43 : packedNumerator 43 = 45919286075 := by decide +kernel
+private theorem dp_check_44 : packedNumerator 44 = 64538211316 := by decide +kernel
+private theorem dp_check_45 : packedNumerator 45 = 90281647563 := by decide +kernel
+private theorem dp_check_46 : packedNumerator 46 = 125722847879 := by decide +kernel
+private theorem dp_check_47 : packedNumerator 47 = 174313594774 := by decide +kernel
+private theorem dp_check_48 : packedNumerator 48 = 240668581841 := by decide +kernel
+private theorem dp_check_49 : packedNumerator 49 = 330937486295 := by decide +kernel
+private theorem dp_check_50 : packedNumerator 50 = 453290639683 := by decide +kernel
+private theorem dp_check_51 : packedNumerator 51 = 618551579753 := by decide +kernel
+private theorem dp_check_52 : packedNumerator 52 = 841019175003 := by decide +kernel
+private theorem dp_check_53 : packedNumerator 53 = 1139533998376 := by decide +kernel
+private theorem dp_check_54 : packedNumerator 54 = 1538858873068 := by decide +kernel
+private theorem dp_check_55 : packedNumerator 55 = 2071462883276 := by decide +kernel
+private theorem dp_check_56 : packedNumerator 56 = 2779822718913 := by decide +kernel
+private theorem dp_check_57 : packedNumerator 57 = 3719386365299 := by decide +kernel
+private theorem dp_check_58 : packedNumerator 58 = 4962383560183 := by decide +kernel
+private theorem dp_check_59 : packedNumerator 59 = 6602717254086 := by decide +kernel
+private theorem dp_check_60 : packedNumerator 60 = 8762233192649 := by decide +kernel
+private theorem dp_check_61 : packedNumerator 61 = 11598744020868 := by decide +kernel
+private theorem dp_check_62 : packedNumerator 62 = 15316284141444 := by decide +kernel
+private theorem dp_check_63 : packedNumerator 63 = 20178197114059 := by decide +kernel
+private theorem dp_check_64 : packedNumerator 64 = 26523815091618 := by decide +kernel
+private theorem dp_check_65 : packedNumerator 65 = 34789687643002 := by decide +kernel
+private theorem dp_check_66 : packedNumerator 66 = 45536565221022 := by decide +kernel
+private theorem dp_check_67 : packedNumerator 67 = 59483652777680 := by decide +kernel
+private theorem dp_check_68 : packedNumerator 68 = 77552036797175 := by decide +kernel
+private theorem dp_check_69 : packedNumerator 69 = 100919673077998 := by decide +kernel
+private theorem dp_check_70 : packedNumerator 70 = 131090926104258 := by decide +kernel
+private theorem dp_check_71 : packedNumerator 71 = 169984402331598 := by decide +kernel
+private theorem dp_check_72 : packedNumerator 72 = 220043754274428 := by decide +kernel
+private theorem dp_check_73 : packedNumerator 73 = 284377293042100 := by decide +kernel
+private theorem dp_check_74 : packedNumerator 74 = 366933686837098 := by decide +kernel
+private theorem dp_check_75 : packedNumerator 75 = 472722806710953 := by decide +kernel
 
 end
 
@@ -4614,14 +4549,14 @@ private theorem avg_coverage_bound (ht : tablesCorrect) (n : Nat) :
           change (avg fun a : Fin n → OwnerIndex => avg (F (fun i : T => a i))) = _
           rw [avg_restrict T (fun (a : T → OwnerIndex) => avg (F a))]
           refine avg_congr fun owner => ?_
-          let f (z : (T → (Fin 7 → LeafWord) × LeafWord5) × ((Fin 7 → Fin 7640) × Fin 3150)) :=
+          let f (z : (T → (Fin 7 → LeafWord) × LeafWord5) × ((Fin 7 → Fin 6111) × Fin 2816)) :=
             indic (coversTape (hitSet (· = c.2.1) owner) c.2.2.1 c.2.2.2 ((restrictTape T).symm z))
           calc
-            _ = avg (fun z : (Fin n → (Fin 7 → LeafWord) × LeafWord5) × ((Fin 7 → Fin 7640) × Fin 3150) =>
+            _ = avg (fun z : (Fin n → (Fin 7 → LeafWord) × LeafWord5) × ((Fin 7 → Fin 6111) × Fin 2816) =>
                 f ((fun i => z.1 i), z.2)) :=
               avg_equiv (restrictTape (Fin n)) _
             _ = avg f := by
-              rw [avg_prod (fun z : (Fin n → (Fin 7 → LeafWord) × LeafWord5) × ((Fin 7 → Fin 7640) × Fin 3150) =>
+              rw [avg_prod (fun z : (Fin n → (Fin 7 → LeafWord) × LeafWord5) × ((Fin 7 → Fin 6111) × Fin 2816) =>
                 f ((fun i => z.1 i), z.2))]
               exact (avg_restrict T (fun (a : T → (Fin 7 → LeafWord) × LeafWord5) =>
                 avg (fun b => f (a,b)))).trans (avg_prod f).symm

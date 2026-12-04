@@ -21,11 +21,10 @@ namespace ShrincsGolfCandidate.V3.Spec
 open ShrincsGolf Requests Digits BgsCode
 
 /-- Candidate group size of the FTS (`H_MSG`) counter. -/
-def kFts : Nat := 7
+def kFts : Nat := 16
 
 /-- Candidate group size of hypertree layer `l`: seven candidates per layer. -/
-def kHt : Fin 4 → Nat
-  | _ => 7
+def kHt (l : Fin 4) : Nat := if l.val = 3 then 8 else 16
 
 theorem kHt_pos (l : Fin 4) : 0 < kHt l := by
   fin_cases l <;> decide
@@ -88,32 +87,32 @@ def verifyRecCallsF (h : Hash) (msg : Message) (sig : Sig) : Nat :=
     let dec := decodeHMsg (h (reqHMsg c sig.rand msg))
     let t := dec.treeIdx.val
     let rBgs := bgsVerifyF h dec sig.uPath sig.bgs6 sig.bgs7
-    (c - sig.ctrFts.toNat) + 491 +
+    (c - sig.ctrFts.toNat) + 474 +
     match layerRecCtr h t ⟨0, by decide⟩ (sig.ht ⟨0, by decide⟩) rBgs with
     | none => 1
     | some c0 =>
       match v3VerifyHtLayerF h t ⟨0, by decide⟩ (withCtr (sig.ht ⟨0, by decide⟩) c0) rBgs with
       | none => 1
-      | some r0 => (c0 - (sig.ht ⟨0, by decide⟩).ctr.toNat) + 474 +
+      | some r0 => (c0 - (sig.ht ⟨0, by decide⟩).ctr.toNat) + 470 +
         match layerRecCtr h t ⟨1, by decide⟩ (sig.ht ⟨1, by decide⟩) r0 with
         | none => 1
         | some c1 =>
           match v3VerifyHtLayerF h t ⟨1, by decide⟩ (withCtr (sig.ht ⟨1, by decide⟩) c1) r0 with
           | none => 1
-          | some r1 => (c1 - (sig.ht ⟨1, by decide⟩).ctr.toNat) + 428 +
+          | some r1 => (c1 - (sig.ht ⟨1, by decide⟩).ctr.toNat) + 418 +
             match layerRecCtr h t ⟨2, by decide⟩ (sig.ht ⟨2, by decide⟩) r1 with
             | none => 1
             | some c2 =>
               match v3VerifyHtLayerF h t ⟨2, by decide⟩ (withCtr (sig.ht ⟨2, by decide⟩) c2) r1 with
               | none => 1
-              | some r2 => (c2 - (sig.ht ⟨2, by decide⟩).ctr.toNat) + 553 +
+              | some r2 => (c2 - (sig.ht ⟨2, by decide⟩).ctr.toNat) + 541 +
                 match layerRecCtr h t ⟨3, by decide⟩ (sig.ht ⟨3, by decide⟩) r2 with
                 | none => 1
                 | some c3 =>
                   match v3VerifyHtLayerF h t ⟨3, by decide⟩ (withCtr (sig.ht ⟨3, by decide⟩) c3) r2 with
                   | none => 1
                   | some _ => (c3 - (sig.ht ⟨3, by decide⟩).ctr.toNat) +
-                      if htLeafIdx t ⟨3, by decide⟩ < 256 then 415 else 414
+                      if htLeafIdx t ⟨3, by decide⟩ < 256 then 420 else 419
 
 /-- Assemble the four layer signatures. -/
 def htOf (l0 : HtLayerSig ⟨0, by decide⟩) (l1 : HtLayerSig ⟨1, by decide⟩)
@@ -283,7 +282,7 @@ theorem v3VerifyRecF_eq (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig)
 
 /-! ### The honest signing path, exported for the recovering verifier -/
 
-open private v3VerifyHtLayerF_sign bgsVerifyTopClimbF_eq from ShrincsGolfCandidate.V3.LongSpec
+open private v3VerifyHtLayerF_sign bgsVerifyTopClimbF_eq from ShrincsGolfCandidate.V3.Spec
 
 theorem sign_layer_ctr (h : Hash) (skSeed : Node) (t : Nat) (l : Fin 4) (cur : Node)
     (ls : HtLayerSig l) (root : Node) (e : v3SignHtLayerF h skSeed t l cur = some (ls, root)) :
@@ -449,13 +448,9 @@ theorem v3_sign_path (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
 
 /-- Honest raw-trial cutoffs (multiples of the group sizes): `3·2^23`, `3·2^21`, `2·13·2^18`,
     `2·3·2^20`, `2·13·2^17`. -/
-def ftsCap : Nat := 7 * 94 * 2^15
+def ftsCap : Nat := 2^25
 
-def htCap : Fin 4 → Nat
-  | ⟨0, _⟩ => 7 * 25 * 2^15
-  | ⟨1, _⟩ => 7 * 27 * 2^15
-  | ⟨2, _⟩ => 7 * 26 * 2^15
-  | ⟨3, _⟩ => 7 * 17 * 2^15
+def htCap (l : Fin 4) : Nat := 2 ^ htCtrBits l
 
 /-- All five counters lie below their honest cutoffs. -/
 def InRange (s : Sig) : Prop := s.ctrFts.toNat < ftsCap ∧ ∀ l : Fin 4, (s.ht l).ctr.toNat < htCap l

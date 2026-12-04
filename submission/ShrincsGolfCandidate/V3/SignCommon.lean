@@ -1,5 +1,6 @@
+import ShrincsGolfCandidate.V3.LongImages
 import ShrincsGolfCandidate.V3.Images
-import ShrincsGolfCandidate.V3.LongSpec
+import ShrincsGolfCandidate.V3.Spec
 import ShrincsGolfCandidate.V3.RvTactic
 
 namespace ShrincsGolfCandidate.V3.SignCommon
@@ -18,14 +19,14 @@ def Cost.add (a b : Cost) : Cost :=
 /-- The state and resource changes of an execution prefix with a fixed hash. -/
 structure Segment (h : Hash) (s t : MachineState) (c : Cost) : Prop where
   eval (fuel : Nat) :
-    evalWithAnswerFn h (execute Images.signImage (fuel + c.steps) s) =
-      (evalWithAnswerFn h (execute Images.signImage fuel t)).charge c.cycles c.blocks
+    evalWithAnswerFn h (execute LongImages.signImage (fuel + c.steps) s) =
+      (evalWithAnswerFn h (execute LongImages.signImage fuel t)).charge c.cycles c.blocks
   calls (fuel : Nat) :
-    Spec.hashCalls h (execute Images.signImage (fuel + c.steps) s) =
-      c.calls + Spec.hashCalls h (execute Images.signImage fuel t)
+    Spec.hashCalls h (execute LongImages.signImage (fuel + c.steps) s) =
+      c.calls + Spec.hashCalls h (execute LongImages.signImage fuel t)
 
 theorem Segment.ordinary (h : Hash) {s t : MachineState} {k c : Nat}
-    (hs : Steps Images.signImage s k c t) : Segment h s t ⟨k, c, 0, 0⟩ := by
+    (hs : Steps LongImages.signImage s k c t) : Segment h s t ⟨k, c, 0, 0⟩ := by
   constructor <;> intro fuel <;> dsimp only <;> rw [hs.execute]
   · simp [map_eq_bind_pure_comp, evalWithAnswerFn_bind]
   · simp [map_eq_bind_pure_comp, Spec.hashCalls_bind, Spec.hashCalls_pure]
@@ -33,11 +34,11 @@ theorem Segment.ordinary (h : Hash) {s t : MachineState} {k c : Nat}
 theorem Segment.trans {h : Hash} {s t u : MachineState} {a b : Cost}
     (ha : Segment h s t a) (hb : Segment h t u b) : Segment h s u (a.add b) := by
   constructor <;> intro fuel
-  · change evalWithAnswerFn h (execute Images.signImage (fuel + (a.steps + b.steps)) s) = _
+  · change evalWithAnswerFn h (execute LongImages.signImage (fuel + (a.steps + b.steps)) s) = _
     rw [show fuel + (a.steps + b.steps) = fuel + b.steps + a.steps by omega, ha.eval, hb.eval,
       charge_charge]
     rfl
-  · change Spec.hashCalls h (execute Images.signImage (fuel + (a.steps + b.steps)) s) = _
+  · change Spec.hashCalls h (execute LongImages.signImage (fuel + (a.steps + b.steps)) s) = _
     rw [show fuel + (a.steps + b.steps) = fuel + b.steps + a.steps by omega, ha.calls, hb.calls]
     exact (Nat.add_assoc _ _ _).symm
 
@@ -45,7 +46,7 @@ theorem Segment.trans {h : Hash} {s t u : MachineState} {a b : Cost}
     evalWithAnswerFn h (Spec.queryH q) = h q := rfl
 
 theorem Segment.hash (h : Hash) {s : MachineState} {q : Query}
-    (hf : fetch Images.signImage s = some (.base .ECALL))
+    (hf : fetch LongImages.signImage s = some (.base .ECALL))
     (hr : s.getReg .x5 = 0) (hv : hashArgumentsValid s = true)
     (hq : hashInput s = q) :
     Segment h s (writeHash s (h q)) ⟨1, ORACLE_QUERY_RISCV_CYCLES * q.blocks, q.blocks, 1⟩ := by
@@ -56,8 +57,8 @@ theorem Segment.hash (h : Hash) {s : MachineState} {q : Query}
     simp [map_eq_bind_pure_comp, Spec.hashCalls_bind, Spec.hashCalls_queryH, Spec.hashCalls_pure]
 
 theorem execute_halt {s : MachineState} (fuel : Nat)
-    (hf : fetch Images.signImage s = some (.base .ECALL)) (hr : s.getReg .x5 = 1) :
-    execute Images.signImage (fuel + 1) s =
+    (hf : fetch LongImages.signImage s = some (.base .ECALL)) (hr : s.getReg .x5 = 1) :
+    execute LongImages.signImage (fuel + 1) s =
       pure ⟨if s.getReg .x10 = 0 then .success else .failure, s, 1, 0⟩ := by
   simp [execute, hf, hr]
 
@@ -93,10 +94,10 @@ theorem setPC_self (s : MachineState) : s.setPC s.pc = s := by cases s; rfl
 
 /-- Use a checked block from a state whose PC is its entry address. -/
 theorem blockSteps {cfg : Config} {start stop : Word} {fuel : Nat} {r : Result}
-    (checked : pathRun cfg Images.signImage stop fuel start SymState.init = some r)
+    (checked : pathRun cfg LongImages.signImage stop fuel start SymState.init = some r)
     {s : MachineState} (hpc : s.pc = start) (hm : r.obligs s) :
-    Steps Images.signImage s r.steps r.cycles (r.toState s) := by
-  have hs := (pathRun_sound cfg Images.signImage stop s _ _ _ _ checked
+    Steps LongImages.signImage s r.steps r.cycles (r.toState s) := by
+  have hs := (pathRun_sound cfg LongImages.signImage stop s _ _ _ _ checked
     ((Oblig.all_iff s _).mp hm)).1
   rwa [← hpc, SymState.init_toState] at hs
 
@@ -239,7 +240,7 @@ theorem readBuffer_extract_word (s : MachineState) (a n i : Nat)
 theorem readSignature (s : MachineState) (sig : Spec.Sig)
     (nodes : ∀ i : Fin 182, MemNode s (128 + 16 * i.val) (Spec.sigNode sig i))
     (tail : ∀ i : Fin 4, MemWord s (3040 + 8 * i.val) (Spec.sigTailWord sig i)) :
-    readBuffer s 128 2944 = Spec.encodeSigLong sig := by
+    readBuffer s 128 2944 = Spec.encodeSig sig := by
   apply readBuffer_packWords s 128 (Spec.sigWord sig) (by decide) (by decide)
   intro i
   unfold Spec.sigWord
@@ -328,18 +329,18 @@ theorem word_ne_of_toNat_gt {a b : Word} (h : b.toNat < a.toNat) : a ≠ b :=
   Ne.symm (word_ne_of_toNat_lt h)
 
 theorem hashBasesSteps {cfg : Config} {start stop : Word} {fuel : Nat} {r : Result}
-    (checked : pathRun cfg Images.signImage stop fuel start hashBases = some r)
+    (checked : pathRun cfg LongImages.signImage stop fuel start hashBases = some r)
     {s : MachineState} (hpc : s.pc = start)
     (hin : s.getReg .x31 = 0x2000) (hout : s.getReg .x3 = 0x2200) (hm : r.obligs s) :
-    Steps Images.signImage s r.steps r.cycles (r.toState s) := by
-  have hs := (pathRun_sound cfg Images.signImage stop s _ _ _ _ checked
+    Steps LongImages.signImage s r.steps r.cycles (r.toState s) := by
+  have hs := (pathRun_sound cfg LongImages.signImage stop s _ _ _ _ checked
     ((Oblig.all_iff s _).mp hm)).1
   rwa [hashBases_toState s _ hin hout, ← hpc, setPC_self] at hs
 
 theorem blocks_ecall {cfg : Config} {stop start : Word} {fuel : Nat} {σ : SymState} {r : Result}
-    (checked : pathRun cfg Images.signImage stop fuel start σ = some r)
+    (checked : pathRun cfg LongImages.signImage stop fuel start σ = some r)
     (s : MachineState) (ho : r.obligs s) (he : r.stop = .ecall) :
-    fetch Images.signImage (r.toState s) = some (.base .ECALL) :=
+    fetch LongImages.signImage (r.toState s) = some (.base .ECALL) :=
   (pathRun_sound cfg _ stop s _ _ _ _ checked ((Oblig.all_iff s _).mp ho)).2.2 he
 
 private def loadChunk (b : Bytes 32) (off : Nat) : List Byte :=
@@ -383,18 +384,18 @@ theorem writeBytes32 (s : MachineState) (a : Word) (b : Bytes 32) :
     Nat.reduceMul]
 
 theorem initialSignState (sk : SecretKey) (msg : Message) :
-    initialState Images.submission .sign (sk, msg) =
+    initialState LongImages.submission .sign (sk, msg) =
       ((initialMachine.writeWords 0
         [sk.extractLsb' 0 64, sk.extractLsb' 64 64, sk.extractLsb' 128 64, sk.extractLsb' 192 64]).writeWords 48
         [msg.extractLsb' 0 64, msg.extractLsb' 64 64, msg.extractLsb' 128 64, msg.extractLsb' 192 64]).setReg
-        .x2 (BitVec.ofNat 64 (dataBase Images.signImage)) := by
-  simp only [initialState, Images.submission, inputBuffers, List.foldl_cons, List.foldl_nil,
-    show Images.signImage.data = [] from rfl, MachineState.writeBytesAsWords_nil, Images.layout,
+        .x2 (BitVec.ofNat 64 (dataBase LongImages.signImage)) := by
+  simp only [initialState, LongImages.submission, inputBuffers, List.foldl_cons, List.foldl_nil,
+    show LongImages.signImage.data = [] from rfl, MachineState.writeBytesAsWords_nil, LongImages.layout,
     writeBytes32]
   rfl
 
 theorem initialSignInput (sk : SecretKey) (msg : Message) :
-    let s := initialState Images.submission .sign (sk, msg)
+    let s := initialState LongImages.submission .sign (sk, msg)
     s.pc = 0x1000 ∧ MemNode s 0 (Spec.skSeedOf sk) ∧ MemNode s 16 (Spec.skPrfOf sk) ∧
       MemWord s 48 (msg.extractLsb' 0 64) ∧ MemWord s 56 (msg.extractLsb' 64 64) ∧
       MemWord s 64 (msg.extractLsb' 128 64) ∧ MemWord s 72 (msg.extractLsb' 192 64) := by
@@ -644,22 +645,22 @@ theorem grindLoop (h : Hash) (accept : Nat → Bool) (last steps cycles : Nat)
       · simpa only [Spec.findCtrAux, ha, Bool.false_eq_true, if_false] using he'
 
 abbrev signSlice (pc : Word) (len : Nat) : List (BitVec 32) :=
-  (Images.signImage.code.drop ((pc.toNat - 0x1000) / 4)).take len
+  (LongImages.signImage.code.drop ((pc.toNat - 0x1000) / 4)).take len
 
 theorem signSlice_code {pc : Word} {len : Nat}
     (h₁ : 0x1000 ≤ pc.toNat) (h₂ : pc.toNat % 4 = 0)
     (h₃ : pc.toNat + 4 * len < 2 ^ 64) :
-    CodeAt Images.signImage pc (signSlice pc len) := by
+    CodeAt LongImages.signImage pc (signSlice pc len) := by
   have hlen : (signSlice pc len).length ≤ len := List.length_take_le _ _
   exact ⟨h₁, h₂,
     (Nat.add_le_add_left (Nat.mul_le_mul_left 4 hlen) _).trans_lt h₃, List.take_prefix _ _⟩
 
 theorem signBlockSteps {cfg : Config} {start : Word} {len : Nat} {σ : SymState} {r : Result}
     (h : symRunAux cfg (signSlice start len) start len σ = some r)
-    {s : MachineState} (hcode : CodeAt Images.signImage start (signSlice start len))
+    {s : MachineState} (hcode : CodeAt LongImages.signImage start (signSlice start len))
     (hstate : σ.toState s start = s) (hm : r.obligs s) :
-    Steps Images.signImage s r.steps r.cycles (r.toState s) := by
-  simpa only [hstate] using (symRunAux_sound cfg Images.signImage s _ _ _ _ _ h hcode
+    Steps LongImages.signImage s r.steps r.cycles (r.toState s) := by
+  simpa only [hstate] using (symRunAux_sound cfg LongImages.signImage s _ _ _ _ _ h hcode
     ((Oblig.all_iff s _).mp hm)).1
 
 /-- A contiguous row of nodes in the machine's Merkle workspace. -/

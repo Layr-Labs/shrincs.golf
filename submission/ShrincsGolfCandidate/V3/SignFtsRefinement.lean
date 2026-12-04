@@ -5,8 +5,8 @@ set_option Elab.async false
 namespace ShrincsGolfCandidate.V3.SignFtsRefinement
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon Requests BgsCode
 
-shrincs_block prfMsgSetup := pathRun {} Images.signImage 0 32 0x1000 SymState.init
-shrincs_block ftsSetup := pathRun {} Images.signImage 0x10d8 23 0x1080 hashBases
+shrincs_block prfMsgSetup := pathRun {} LongImages.signImage 0 32 0x1000 SymState.init
+shrincs_block ftsSetup := pathRun {} LongImages.signImage 0x10d8 23 0x1080 hashBases
 
 structure FtsReady (r : Node) (msg : Message) (ctr : Nat) (s : MachineState) : Prop where
   pc : s.pc = 0x10d8
@@ -60,11 +60,11 @@ def signRand (h : Hash) (sk : SecretKey) (msg : Message) : Node :=
   saltNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))
 
 theorem signEntry (h : Hash) (sk : SecretKey) (msg : Message) :
-    ∃ t, Segment h (initialState Images.submission .sign (sk, msg)) t ⟨54, 183, 1, 1⟩ ∧
+    ∃ t, Segment h (initialState LongImages.submission .sign (sk, msg)) t ⟨54, 183, 1, 1⟩ ∧
       FtsReady (signRand h sk msg) msg 0 t ∧
       MemNode t 128 (signRand h sk msg) ∧ MemNode t 0 (Spec.skSeedOf sk) ∧
       (∀ i : Fin 5, MemWord t (0x2408 + 8 * i.val) 0) := by
-  let s := initialState Images.submission .sign (sk, msg)
+  let s := initialState LongImages.submission .sign (sk, msg)
   let pre := prfMsgSetup.res.toState s
   let answer := h (reqPrfMsg (Spec.skPrfOf sk) msg)
   let post := writeHash pre answer
@@ -89,7 +89,7 @@ theorem signEntry (h : Hash) (sk : SecretKey) (msg : Message) :
   · exact hseed.2
   · intro i; fin_cases i <;> rfl
 
-shrincs_block ftsRequest := pathRun {} Images.signImage 0 20 0x10d8 hashBases
+shrincs_block ftsRequest := pathRun {} LongImages.signImage 0 20 0x10d8 hashBases
 shrincs_block ftsTestLow := symRunAux {} (signSlice 0x1128 6) 0x1128 6 SymState.init
 private def digestBase : SymState :=
   { SymState.init with regs := RegFile.init.set .x6 (.c 0x2220) }
@@ -106,7 +106,7 @@ shrincs_block ftsTestIndex := symRunAux {} (signSlice 0x1140 3) 0x1140 3 SymStat
 shrincs_block ftsTestW2 := symRunAux {} (signSlice 0x114c 4) 0x114c 4 digestBase
 shrincs_block ftsTestW3 := symRunAux {} (signSlice 0x115c 4) 0x115c 4 digestBase
 shrincs_block ftsAtLimit := symRunAux {} (signSlice 0x116c 1) 0x116c 1 SymState.init
-shrincs_block ftsIncrement := pathRun {} Images.signImage 0x10d8 3 0x1174 SymState.init
+shrincs_block ftsIncrement := pathRun {} LongImages.signImage 0x10d8 3 0x1174 SymState.init
 
 private theorem ftsCounter_bound {ctr : Nat} (hc : ctr ≤ BGS_GM) : ctr < 2 ^ 25 := by
   exact Nat.lt_of_le_of_lt hc (by decide)
@@ -456,12 +456,12 @@ theorem ftsGrind (h : Hash) (r : Node) (msg : Message) (s : MachineState)
   refine ⟨t, c, ht, hc, ?_⟩
   cases hcase : Spec.findFtsCtrF h r msg <;> rw [hcase] at he <;> exact he
 
-shrincs_block ftsFail := pathRun {} Images.signImage 0 4 0x1170 SymState.init
+shrincs_block ftsFail := pathRun {} LongImages.signImage 0 4 0x1170 SymState.init
 
 theorem ftsFail_exec {s : MachineState} (hp : s.pc = 0x1170) (fuel : Nat) :
-    execute Images.signImage (fuel + 4) s =
+    execute LongImages.signImage (fuel + 4) s =
       pure ⟨.failure, ftsFail.res.toState s, 4, 0⟩ := by
-  have hs : Steps Images.signImage s 3 3 (ftsFail.res.toState s) := blockSteps ftsFail hp trivial
+  have hs : Steps LongImages.signImage s 3 3 (ftsFail.res.toState s) := blockSteps ftsFail hp trivial
   rw [show fuel + 4 = fuel + 1 + 3 by omega, hs.execute]
   rw [execute_halt fuel (blocks_ecall ftsFail s trivial rfl) (by rfl)]
   have he : (ftsFail.res.toState s).getReg .x10 = 1 := rfl

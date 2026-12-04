@@ -1151,7 +1151,7 @@ theorem observe_blindStep_trace (g : BlindCore.Table Address)
     obtain ⟨_, fees, _⟩ := observeLeft (.inr msg) id head (by rw [headMapped]; exact headRun)
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
-    let f : Option (Bytes 2942) × Nat × SecBlindGame.State Address →
+    let f : Option (Bytes 2944) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else
@@ -1316,11 +1316,13 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
     (p : OracleComp SecAdvance.TapeSpec α) (digest : DigestOnly p) (tape : List Row)
     (out : TapeObservation α) (run : out ∈ support (tapeObserve history p (SecAdvance.initial, tape)))
     (noCoverage : out.coverage.hit = false) (noAdvance : out.advanced = false)
-    (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2942) (s : Sig) (rep : encodeSig s = wire) (log : GameLog)
-    (read : reqHMsg s.ctrFts.toNat s.rand msg ∈ out.coverage.calls)
+    (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2944) (log : GameLog)
+    (read : let s := decodeSig wire
+      reqHMsg s.ctrFts.toNat s.rand msg ∈ out.coverage.calls)
     (fresh : ¬ log.Contains msg wire)
     (attempt : ∀ m r, out.coverage.state.1.signed m = some r → ∃ e ∈ log, e.1 = m)
     (checks : let h := signedHash base sk out.coverage.state.1
+      let s := decodeSig wire
       v3VerifyStructF h msg (v3KeygenF h sk) s = true ∧
         VerificationAuditAtWidth h sk msg s ∧
         BgsExposureAudit h (skSeedOf sk) history (decipher h msg s) s ∧
@@ -1330,8 +1332,9 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
   obtain ⟨_, cached⟩ := tapeObserve_clear_calls history p (SecAdvance.initial, tape) out run noAdvance
   obtain ⟨value, readback⟩ := cached _ read
   obtain ⟨accepted, audit, exposure, logged⟩ := checks
-  apply terminal_clear_atWidth base sk msg wire s rep log out.coverage.state.1 history coherent certified
+  apply terminal_clear_atWidth base sk msg wire log out.coverage.state.1 history coherent certified
     accepted audit exposure fresh logged attempt
+  let s := decodeSig wire
   let q := reqHMsg s.ctrFts.toNat s.rand msg
   change out.coverage.state.1.cache q = some ((signedHash base sk out.coverage.state.1) q)
   rw [signedHash_digest base sk out.coverage.state.1 q (tagOf_reqHMsg ..) value readback]
@@ -1436,7 +1439,7 @@ theorem observedWorld_ideal_bound (a : V3Adversary) (residual : Finset Query) (Q
     (charged : Pr[binding | observedWithKey a Q] ≤
       expectedValue (observedWithKey a Q) (fun z => ((observedTrace z).map Security.bindingRate).sum)) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-      SecTransfer.idealExperiment Images.submission Security.publicEntries a (addedQueries a residual)] ≤
+      SecTransfer.idealExperiment LongImages.submission Security.entries a (addedQueries a residual)] ≤
       (Q : ENNReal) / 2 ^ SECURITY_BITS := by
   classical
   refine planted_bound_of_monitor a residual Q enough small (observedWithKey a Q) observedTrace
@@ -1472,7 +1475,7 @@ theorem security_of_observed_transfer (href : V3OutputRefines)
             observedWithKey a Q] ∧
         Pr[binding | observedWithKey a Q] ≤
           expectedValue (observedWithKey a Q) (fun z => ((observedTrace z).map Security.bindingRate).sum)) :
-    Images.submission.Security := by
+    LongImages.submission.Security := by
   apply v3_security_of_bounded_ideal href hcalls
   intro a Q enough small
   obtain ⟨residual, binding, transfer, charged⟩ := monitor a Q enough small
@@ -1556,5 +1559,58 @@ theorem bgsOpens_root_children (d : HMsgDecoded) (i : Fin 2) :
   · rw [sibling]
     exact bgsOwnerOpens_sibling (bgsTree d) 0 d.uIdx.val lf 6 steps 5 (by decide)
       (bgsCAt 0 0) (Nat.sub_le _ _) le_rfl
+
+/- Certificate for a bounded final counter reconstruction. -/
+theorem observedWorld_ideal_bound_reserved (a : V3Adversary) (residual : Finset Query) (Q : Nat)
+    (enough : KEYGEN_CALLS ≤ Q) (small : Q < 2 ^ 128)
+    (binding : ObservedWorld × SecretKey → Prop)
+    (transfer : Pr[CutWin Won Q | plantedRun a residual] ≤
+      Pr[fun z => ((observedKey z ∨ observedAdvance z) ∨ binding z) ∨ observedCoverage z |
+        observedWithKey a Q])
+    (charged : Pr[binding | observedWithKey a Q] ≤
+      expectedValue (observedWithKey a Q) (fun z => ((observedTrace z).map Security.bindingRate).sum)) :
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
+      SecTransfer.idealExperiment LongImages.submission Security.entries a (addedQueries a residual)] ≤
+      ((Q-65536 : Nat) : ENNReal) / 2 ^ SECURITY_BITS := by
+  classical
+  refine planted_bound_of_monitor_reserved a residual Q enough small (observedWithKey a Q) observedTrace
+    observedKey observedAdvance observedCoverage binding transfer (observedWithKey_budget a Q) ?_ ?_ charged ?_
+  · let trace : ObservedWorld → List Query := fun z => z.1.coverage.value.1.2.trace
+    refine (Security.key_trace_bound (sampleObservedWorld a Q) trace).trans_eq ?_
+    simp only [observedWithKey, observedTrace, map_eq_pure_bind, SecCoverage.mean_bind,
+      SecCoverage.mean_pure, SecCoverage.mean_const, trace]
+  · unfold observedAdvance observedTrace
+    rw [← SecCoverage.mean_indicator,
+      observedWithKey_forget a Q (fun z => if z.advanced = true then 1 else 0),
+      observedWithKey_forget a Q (fun z => (z.coverage.value.1.2.trace.map SecAdvance.advanceRate).sum)]
+    apply expectedValue_mono
+    intro g
+    apply expectedValue_mono
+    intro hi
+    rw [SecCoverage.mean_indicator]
+    exact observedGame_advance g hi a Q
+  · unfold observedCoverage
+    rw [← SecCoverage.mean_indicator,
+      observedWithKey_forget a Q (fun z => if z.coverage.hit = true then 1 else 0)]
+    refine (expectedValue_mono _ (fun g => ?_)).trans_eq (SecCoverage.mean_const _ _)
+    refine (expectedValue_mono _ (fun hi => ?_)).trans_eq (SecCoverage.mean_const _ _)
+    rw [SecCoverage.mean_indicator]
+    exact observedGame_coverage g hi a Q
+
+theorem security_of_observed_transfer_reserved (href : V3OutputRefines)
+    (hcalls : V3CallsLowerBound)
+    (monitor : ∀ (a : V3Adversary) (Q : Nat), KEYGEN_CALLS ≤ Q → Q < 2 ^ 128 →
+      ∃ (residual : Finset Query) (binding : ObservedWorld × SecretKey → Prop),
+        Pr[CutWin Won Q | plantedRun a residual] ≤
+          Pr[fun z => ((observedKey z ∨ observedAdvance z) ∨ binding z) ∨ observedCoverage z |
+            observedWithKey a Q] ∧
+        Pr[binding | observedWithKey a Q] ≤
+          expectedValue (observedWithKey a Q) (fun z => ((observedTrace z).map Security.bindingRate).sum)) :
+    ReservedSecurity LongImages.submission := by
+  apply v3_security_of_bounded_ideal_reserved href hcalls
+  intro a Q enough small
+  obtain ⟨residual, binding, transfer, charged⟩ := monitor a Q enough small
+  exact ⟨addedQueries a residual, observedWorld_ideal_bound_reserved a residual Q enough small
+    binding transfer charged⟩
 
 end ShrincsGolfCandidate.V3.SecFinish

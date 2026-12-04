@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.V3.SecShortTrace
+import ShrincsGolfCandidate.V3.SecFinishTransfer
 
 namespace ShrincsGolfCandidate.V3.SecTransfer
 
@@ -377,7 +377,7 @@ theorem openLayer_weak (g : BlindCore.Table Address) (r : Hash) (d : HMsgDecoded
 
 theorem openSign_weak (g : BlindCore.Table Address) (r : Hash) (row : Row)
     (s : SecBlindGame.State Address) (b : BindingState) (agree : CacheAgrees r s.cache)
-    (x : (Option (Bytes 2942) × Nat × SecBlindGame.State Address) × BindingState)
+    (x : (Option (Bytes 2944) × Nat × SecBlindGame.State Address) × BindingState)
     (ran : x ∈ support ((simulateQ (BlindCore.fixedMonitor g r) (openSign row s)).run b)) :
     SigningCacheStep g r s x.1.2.2 := by
   cases stop : SecAdvance.stop row with
@@ -1043,20 +1043,20 @@ theorem executeRun_bind {α β : Type} (t : Tables) (p : OracleComp GameSpec α)
 open private coherent_reveal from ShrincsGolfCandidate.V3.SecBlindGame in
 theorem fixedGame_verify (t : Tables) (a : V3Adversary) (Q : Nat)
     (out : Option GameOutput × MonitorState) (run : out ∈ support (executeGame t a Q))
-    (clear : ¬ MonitorHit t out.2) (f : Forgery Images.expandedSubmission.sizes)
+    (clear : ¬ MonitorHit t out.2) (f : Forgery LongImages.submission.sizes)
     (returned : out.1 = some (some f, true)) :
     let h := signedHash t.base t.key out.2.2.1
     let pk := (t.low keygenRoot).extractLsb' 0 128
-    let verifier := SecFinalTransfer.verifyRecOracle f.message pk (decodeSig f.signature)
+    let verifier := SecFinalTransfer.verifyOracle f.message pk (decodeSig f.signature)
     evalWithAnswerFn h verifier = true ∧ queryTrace h verifier ⊆ out.2.1.trace := by
   intro h pk verifier
   let s := startState t.low Q
   let start : MonitorState := (s, SecAdvance.initial, (s.circuit.seen, false), false)
-  let complete (f : Option (Forgery Images.expandedSubmission.sizes)) : OracleComp GameSpec GameOutput := do
+  let complete (f : Option (Forgery LongImages.submission.sizes)) : OracleComp GameSpec GameOutput := do
     let some f := f | return (none, false)
-    let accepted ← liftHash (SecFinalTransfer.verifyRecOracle f.message pk (decodeSig f.signature))
+    let accepted ← liftHash (SecFinalTransfer.verifyOracle f.message pk (decodeSig f.signature))
     return (some f, accepted)
-  change out ∈ support (executeRun t (Selective2940Game.liftAdversary a pk >>= complete) start) at run
+  change out ∈ support (executeRun t (a pk >>= complete) start) at run
   rw [executeRun_bind, mem_support_bind_iff] at run
   obtain ⟨⟨value, next⟩, adv, tail⟩ := run
   cases value with
@@ -1085,7 +1085,7 @@ theorem fixedGame_verify (t : Tables) (a : V3Adversary) (Q : Nat)
         obtain ⟨same, accepted⟩ := returned
         cases same
         subst accepted
-        have valid : CircuitValid t next := fixedRun_circuit t (Selective2940Game.liftAdversary a pk) start
+        have valid : CircuitValid t next := fixedRun_circuit t (a pk) start
           ⟨rfl, coherent_reveal (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot⟩
           _ adv (fun marked => clear (executeRun_hit t (liftHash verifier) next marked _ read))
         obtain ⟨trace, yes, _⟩ := fixedRun_hash t verifier next valid _ read clear true rfl
@@ -1295,7 +1295,7 @@ theorem fixedGame_keygen_logged (t : Tables) (out : MonitorState)
     have valueEq {α : Type} {x y : α} (eq : (pure x : ProbComp α) = pure y) : x = y := by
       have mem : x ∈ support (pure y : ProbComp α) := by rw [← eq, mem_support_pure_iff]
       rwa [mem_support_pure_iff] at mem
-    have eq := congrArg (fun z : (Option (Bytes 2942) × Nat × SecBlindGame.State Address) × BindingState =>
+    have eq := congrArg (fun z : (Option (Bytes 2944) × Nat × SecBlindGame.State Address) × BindingState =>
       z.1.1) (valueEq same)
     rw [receipt, ← complete]
     exact eq
@@ -1410,7 +1410,7 @@ open private coherent_reveal from ShrincsGolfCandidate.V3.SecBlindGame in
 theorem observed_verifier_replay (a : V3Adversary) (Q : Nat)
     (z : ObservedWorld × SecretKey) (run : z ∈ support (observedWithKey a Q))
     (noKey : ¬ observedKey z) (noAdvance : ¬ observedAdvance z) (noBinding : ¬ bindingFlag z)
-    (f : Forgery Images.expandedSubmission.sizes)
+    (f : Forgery LongImages.submission.sizes)
     (returned : z.1.1.coverage.value.1.1 = some (some f, true)) :
     ∃ (t : Tables) (tape : List Row),
       t.key = z.2 ∧ t.low = z.1.2.1 ∧ t.high = z.1.2.2 ∧
@@ -1425,7 +1425,7 @@ theorem observed_verifier_replay (a : V3Adversary) (Q : Nat)
       FrameAudit t z.1.1.coverage.value.1.2 ∧
       SecBlindGame.Coherent decode t.low t.residual z.1.1.coverage.value.1.2.circuit ∧
       let h := signedHash t.base t.key z.1.1.coverage.state.1
-      let sig := recoveredSig h f.message (decodeSig f.signature)
+      let sig := decodeSig f.signature
       v3VerifyStructF h f.message (v3KeygenF h t.key) sig = true ∧
         queryTrace h (SecFinalTransfer.verifyOracle f.message (v3KeygenF h t.key) sig) ⊆ observedTrace z ∧
         ∀ e ∈ z.1.1.coverage.value.1.2.log, e.2 = (v3SignStructF h t.key e.1).map encodeSig := by
@@ -1457,25 +1457,20 @@ theorem observed_verifier_replay (a : V3Adversary) (Q : Nat)
   obtain ⟨accepted, reads⟩ := fixedGame_verify t a Q out real clear f returned
   let h := signedHash t.base t.key z.1.1.coverage.state.1
   let pk := (t.low keygenRoot).extractLsb' 0 128
-  let w := decodeSig f.signature
-  have room := (decodeSig_base f.signature).1
+  let sig := decodeSig f.signature
   change v3KeygenF h t.key = pk at eq
-  change evalWithAnswerFn h (SecFinalTransfer.verifyRecOracle f.message pk w) = true at accepted
-  change queryTrace h (SecFinalTransfer.verifyRecOracle f.message pk w) ⊆ observedTrace z at reads
-  rw [← eq, SecFinalTransfer.eval_verifyRecOracle _ _ _ _ room] at accepted
+  change evalWithAnswerFn h (SecFinalTransfer.verifyOracle f.message pk sig) = true at accepted
+  change queryTrace h (SecFinalTransfer.verifyOracle f.message pk sig) ⊆ observedTrace z at reads
+  rw [← eq, SecFinalTransfer.eval_verifyOracle] at accepted
   rw [← eq] at reads
-  have reads' : queryTrace h (SecFinalTransfer.verifyOracle f.message (v3KeygenF h t.key)
-      (recoveredSig h f.message w)) ⊆ observedTrace z :=
-    fun q mem => reads (recovered_trace_sub h f.message _ w room accepted q mem)
-  rw [v3VerifyRecF_eq h f.message _ w room] at accepted
   have frames := fixedRun_frames t _ _ ⟨rfl, coherent_reveal
     (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot⟩
     (by intro q mem; cases mem) out real clear
-  exact ⟨t, tape, key, low, high, table, draw, online, eager, real, frames, valid, accepted, reads', logged⟩
+  exact ⟨t, tape, key, low, high, table, draw, online, eager, real, frames, valid, accepted, reads, logged⟩
 
 def TerminalAudit (a : V3Adversary) (Q : Nat) : Prop :=
   ∀ (z : ObservedWorld × SecretKey) (t : Tables) (tape : List Row)
-    (f : Forgery Images.expandedSubmission.sizes),
+    (f : Forgery LongImages.submission.sizes),
     z ∈ support (observedWithKey a Q) → t.key = z.2 → t.low = z.1.2.1 → t.high = z.1.2.2 →
     t.queries = commonQueries a (residualFootprint a Q) →
     tape ∈ support (SecAdvance.sample LIFETIME) →
@@ -1490,7 +1485,7 @@ def TerminalAudit (a : V3Adversary) (Q : Nat) : Prop :=
     ¬ observedKey z → ¬ observedAdvance z → ¬ bindingFlag z → ¬ observedWots z →
     ¬ observedCoverage z →
     let h := signedHash t.base t.key z.1.1.coverage.state.1
-    let sig := recoveredSig h f.message (decodeSig f.signature)
+    let sig := decodeSig f.signature
     v3VerifyStructF h f.message (v3KeygenF h t.key) sig = true →
     queryTrace h (SecFinalTransfer.verifyOracle f.message (v3KeygenF h t.key) sig) ⊆ observedTrace z →
     (∀ e ∈ z.1.1.coverage.value.1.2.log, e.2 = (v3SignStructF h t.key e.1).map encodeSig) →
@@ -1520,14 +1515,20 @@ theorem terminal_probability_of_audit (a : V3Adversary) (Q : Nat)
   obtain ⟨verification, exposure⟩ := audit z t tape f run key low high table draw online eager real frames coherent
     noKey noAdvance noBinding noWots noCoverage accept reads logged
   exact audit_terminal_win a Q t.low t.high t.key tape z.1.1 online f returned fresh
-    (Bool.eq_false_iff.mpr noCoverage) (Bool.eq_false_iff.mpr noAdvance) t.base _
-    (encodeSig_recovered _ f.message f.signature)
+    (Bool.eq_false_iff.mpr noCoverage) (Bool.eq_false_iff.mpr noAdvance) t.base
     (reads (verifyOracle_hmsg_read _ _ _ _)) ⟨accept, verification, exposure, logged⟩
 
 theorem security_of_terminal_audit (href : V3OutputRefines) (hcalls : V3CallsLowerBound)
     (audit : ∀ a Q, KEYGEN_CALLS ≤ Q → Q < 2 ^ 127 → TerminalAudit a Q) :
-    Images.submission.Security :=
+    LongImages.submission.Security :=
   security_from_terminal_and_wots href hcalls (fun a Q _ _ => observedWots_charge a Q)
+    (fun a Q enough small => terminal_probability_of_audit a Q (audit a Q enough small))
+
+/- Certificate for a bounded final counter reconstruction. -/
+theorem security_of_terminal_audit_reserved (href : V3OutputRefines) (hcalls : V3CallsLowerBound)
+    (audit : ∀ a Q, KEYGEN_CALLS ≤ Q → Q < 2 ^ 128 → TerminalAudit a Q) :
+    ReservedSecurity LongImages.submission :=
+  security_from_terminal_and_wots_reserved href hcalls (fun a Q _ _ => observedWots_charge a Q)
     (fun a Q enough small => terminal_probability_of_audit a Q (audit a Q enough small))
 
 end ShrincsGolfCandidate.V3.SecFinish

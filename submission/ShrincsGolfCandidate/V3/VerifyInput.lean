@@ -1,23 +1,18 @@
 import ShrincsGolfCandidate.V3.VerifyUnrank
-import ShrincsGolfCandidate.V3.Spec
-import ShrincsGolfCandidate.V3.VerifyWire
-import ShrincsGolfCandidate.V3.RetryTrace
-import ShrincsGolfCandidate.V3.RetryMachine
-import ShrincsGolfCandidate.V3.WireFields
 
 namespace ShrincsGolfCandidate.V3.VerifyInput
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open Rv RvCommon Requests Spec BgsCode VerifyUnrank
 
-set_option maxRecDepth 24000
+set_option maxRecDepth 8192
 set_option maxHeartbeats 600000
 set_option backward.isDefEq.respectTransparency false
 
-private abbrev image := Images.verifyImage
+private abbrev image := LongImages.verifyImage
 
-abbrev loaded (msg : Message) (pk : PublicKey) (sig : Bytes 2942) : MachineState :=
-  initialState Images.expandedSubmission .verify (msg, pk, sig)
+abbrev loaded (msg : Message) (pk : PublicKey) (sig : Bytes 2944) : MachineState :=
+  initialState LongImages.submission .verify (msg, pk, sig)
 
 private def withMessage (msg : Message) : MachineState :=
   initialMachine.writeBytesAsWords 0x30 (bytes msg)
@@ -25,11 +20,11 @@ private def withMessage (msg : Message) : MachineState :=
 private def withPublicKey (msg : Message) (pk : PublicKey) : MachineState :=
   (withMessage msg).writeBytesAsWords 0x20 (bytes pk)
 
-theorem loaded_pc (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
+theorem loaded_pc (msg : Message) (pk : PublicKey) (sig : Bytes 2944) :
     (loaded msg pk sig).pc = 0x1000 :=
-  initialState_pc Images.expandedSubmission .verify (msg, pk, sig)
+  initialState_pc LongImages.submission .verify (msg, pk, sig)
 
-private theorem loaded_memory (msg : Message) (pk : PublicKey) (sig : Bytes 2942) (addr : Word) :
+private theorem loaded_memory (msg : Message) (pk : PublicKey) (sig : Bytes 2944) (addr : Word) :
     (loaded msg pk sig).getMem addr =
       ((withPublicKey msg pk).writeBytesAsWords 0x80 (bytes sig)).getMem addr := by
   simp only [loaded, initialState, inputBuffers, List.foldl_cons, List.foldl_nil,
@@ -41,13 +36,13 @@ private theorem loaded_memory (msg : Message) (pk : PublicKey) (sig : Bytes 2942
   rw [MachineState.writeBytesAsWords_nil]
   rfl
 
-theorem signature_word (msg : Message) (pk : PublicKey) (sig : Bytes 2942) (off : Nat)
-    (align : off % 8 = 0) (inside : off < 2942) :
+theorem signature_word (msg : Message) (pk : PublicKey) (sig : Bytes 2944) (off : Nat)
+    (align : off % 8 = 0) (inside : off < 2944) :
     (loaded msg pk sig).getMem (BitVec.ofNat 64 (0x80 + off)) = sig.extractLsb' (8 * off) 64 := by
   rw [loaded_memory]
-  exact written_value 2942 sig 0x80 off _ (by decide) align inside
+  exact written_value 2944 sig 0x80 off _ (by decide) align inside
 
-theorem message_word (msg : Message) (pk : PublicKey) (sig : Bytes 2942) (i : Fin 4) :
+theorem message_word (msg : Message) (pk : PublicKey) (sig : Bytes 2944) (i : Fin 4) :
     (loaded msg pk sig).getMem (BitVec.ofNat 64 (0x30 + 8 * i.val)) =
       msg.extractLsb' (64 * i.val) 64 := by
   have hi := i.isLt
@@ -64,7 +59,7 @@ theorem message_word (msg : Message) (pk : PublicKey) (sig : Bytes 2942) (i : Fi
   rw [show 64 * i.val = 8 * (8 * i.val) by omega]
   exact written_value 32 msg 0x30 (8 * i.val) initialMachine (by decide) (by omega) (by omega)
 
-theorem publicKey_word (msg : Message) (pk : PublicKey) (sig : Bytes 2942) (i : Fin 2) :
+theorem publicKey_word (msg : Message) (pk : PublicKey) (sig : Bytes 2944) (i : Fin 2) :
     (loaded msg pk sig).getMem (BitVec.ofNat 64 (0x20 + 8 * i.val)) =
       pk.extractLsb' (64 * i.val) 64 := by
   have hi := i.isLt
@@ -80,7 +75,7 @@ private theorem not_decide_branch (p : Prop) [Decidable p] (yes no : Word) :
     (if !decide p then no else yes) = (if p then yes else no) := by
   by_cases h : p <;> simp [h]
 
-shrincs_block messageRequest := pathRun {} Images.coreVerifyImage 0 180 0x1000 SymState.init
+shrincs_block messageRequest := pathRun {} image 0 77 0x1000 SymState.init
 shrincs_block reject := pathRun {} image 0 3 0x1f60 SymState.init
 
 theorem message_input_frame (s : MachineState) (a : Word) (ha : a.toNat < 0x2000) :
@@ -151,51 +146,32 @@ private theorem appendWords {hi lo : Nat} (a : BitVec hi) (b : BitVec lo) (fit :
     rw [Nat.mul_comm (2 ^ lo) a.toNat] at h
     exact lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (by omega : hi + lo ≤ 64))
 
-private theorem tail0 (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
+private theorem tail0 (msg : Message) (pk : PublicKey) (sig : Bytes 2944) :
     (loaded msg pk sig).getMem 0xbe0 = sig.extractLsb' (8 * 2912) 64 :=
   signature_word msg pk sig 2912 (by decide) (by decide)
 
-private theorem tail1 (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
+private theorem tail1 (msg : Message) (pk : PublicKey) (sig : Bytes 2944) :
     (loaded msg pk sig).getMem 0xbe8 = sig.extractLsb' (8 * 2920) 64 :=
   signature_word msg pk sig 2920 (by decide) (by decide)
 
-private theorem tail2 (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
+private theorem tail2 (msg : Message) (pk : PublicKey) (sig : Bytes 2944) :
     (loaded msg pk sig).getMem 0xbf0 = sig.extractLsb' (8 * 2928) 64 :=
   signature_word msg pk sig 2928 (by decide) (by decide)
 
-private theorem tail3 (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
+private theorem tail3 (msg : Message) (pk : PublicKey) (sig : Bytes 2944) :
     (loaded msg pk sig).getMem 0xbf8 = sig.extractLsb' (8 * 2936) 64 :=
   signature_word msg pk sig 2936 (by decide) (by decide)
 
+private def fullCtr (s : MachineState) : Word :=
+  (s.getMem 0xbf0 >>> (48 : Nat)) ||| ((s.getMem 0xbf8 >>> (55 : Nat)) <<< (16 : Nat))
 
-private theorem counter_actual (msg : Message) (pk : PublicKey) (w : Short) (i : Fin 5) :
-    let s := loaded msg pk w
-    VerifyWire.counterWord (s.getMem 0xbe0) (s.getMem 0xbe8) (s.getMem 0xbf0) (s.getMem 0xbf8) i =
-      BitVec.ofNat 64 (counterAt (decodeSig w) i) := by
-  dsimp only
-  rw [tail0, tail1, tail2, tail3, VerifyWire.counter_value, VerifyWire.fields_wire]
-  change BitVec.ofNat 64 (groupSize i * groupIndex w i) = _
-  rw [decodeSig, restore_counter, Nat.zero_mod, Nat.add_zero]
+private theorem fullCtr_value (msg : Message) (pk : PublicKey) (sig : Bytes 2944) :
+    fullCtr (loaded msg pk sig) = BitVec.ofNat 64 (decodeSig sig).ctrFts.toNat := by
+  unfold fullCtr
+  rw [tail2, tail3, sliceWord_shift _ 48 (by decide), sliceWord_shift _ 55 (by decide)]
+  exact appendWords _ _ (by decide)
 
-def fullCtr (s : MachineState) : Word :=
-  VerifyWire.counterWord (s.getMem 0xbe0) (s.getMem 0xbe8) (s.getMem 0xbf0) (s.getMem 0xbf8) 0
-
-private def CountersMatch (s : MachineState) (p : Sig) :=
-  ∀ i, VerifyWire.counterWord (s.getMem 0xbe0) (s.getMem 0xbe8) (s.getMem 0xbf0) (s.getMem 0xbf8) i =
-    BitVec.ofNat 64 (counterAt p i)
-
-private theorem first_of_match (s : MachineState) (p : Sig) (h : CountersMatch s p) :
-    fullCtr s = BitVec.ofNat 64 p.ctrFts.toNat := h 0
-
-theorem fullCtr_value (msg : Message) (pk : PublicKey) (sig : Short) :
-    fullCtr (loaded msg pk sig) = BitVec.ofNat 64 (decodeSig sig).ctrFts.toNat :=
-  first_of_match (loaded msg pk sig) (decodeSig sig) (counter_actual msg pk sig)
-
-theorem decoded_rand (sig : Short) : (decodeSig sig).rand =
-    (sig.extractLsb' 0 64, sig.extractLsb' 64 64) :=
-  Prod.ext (CounterWire.unpack_low sig _ 0 64 (by decide)) (CounterWire.unpack_low sig _ 64 64 (by decide))
-
-theorem hmsgHeader (ctr : BitVec 25) :
+private theorem hmsgHeader (ctr : BitVec 25) :
     (BitVec.ofNat 64 ctr.toNat <<< 8) ||| 3 = w0HMsg ctr.toNat := by
   have b : ctr.toNat < 2 ^ 25 := ctr.isLt
   rw [BitVec.or_comm]
@@ -211,7 +187,7 @@ private theorem message_words (s : MachineState) :
   rw [hashInput_block1 _ rfl rfl]
   rfl
 
-theorem message_packet (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
+theorem message_packet (msg : Message) (pk : PublicKey) (sig : Bytes 2944) :
     hashInput (messageRequest.res.toState (loaded msg pk sig)) =
       reqHMsg (decodeSig sig).ctrFts.toNat (decodeSig sig).rand msg := by
   let s := loaded msg pk sig
@@ -221,31 +197,39 @@ theorem message_packet (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
   have wm1 : s.getMem 0x38 = msg.extractLsb' 64 64 := message_word msg pk sig 1
   have wm2 : s.getMem 0x40 = msg.extractLsb' 128 64 := message_word msg pk sig 2
   have wm3 : s.getMem 0x48 = msg.extractLsb' 192 64 := message_word msg pk sig 3
-  rw [decoded_rand]
   refine (message_words s).trans (qBlock1_congr ?_ rfl sr0 sr1 wm0 wm1 wm2 wm3)
   exact (congrArg (fun w : Word => (w <<< (8 : Nat)) ||| 3) (fullCtr_value msg pk sig)).trans (hmsgHeader _)
 
+/-- The verifier loads four aligned signature words before issuing H_MSG. -/
+theorem hmsg_trace (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Bytes 2944) :
+    let q := reqHMsg (decodeSig sig).ctrFts.toNat (decodeSig sig).rand msg
+    let s := loaded msg pk sig
+    let t := messageRequest.res.toState s
+    Trace image answer 0 s 77 206 1 1 (writeHash t (answer 0 q)) := by
+  intro q s t
+  have path : Steps image s 76 76 t := path_steps messageRequest trivial (init_entry s (loaded_pc msg pk sig))
+  exact Trace.ordinary path
+    (Trace.oneHash (path_ecall messageRequest trivial rfl) rfl
+      (hashArguments_digest _ rfl rfl rfl) (message_packet msg pk sig) (by change 0 < 6; decide))
+
 /-- The WOTS top-bit masks retain exactly the fields of the signature tail. -/
-def signatureWotsMask {n : Nat} (sig : Bytes n) (l : Fin 4) : Word :=
+def signatureWotsMask (sig : Bytes 2944) (l : Fin 4) : Word :=
   if l.val = 0 then sliceWord (sig.extractLsb' (8 * 2912) 64) 0 21
   else if l.val = 1 then sliceWord (sig.extractLsb' (8 * 2920) 64) 0 22
   else if l.val = 2 then sliceWord (sig.extractLsb' (8 * 2912) 64) 21 20
   else sliceWord (sig.extractLsb' (8 * 2920) 64) 22 22
 
-def signatureFtsMask {n : Nat} (sig : Bytes n) : Word := sliceWord (sig.extractLsb' (8 * 2936) 64) 0 55
+def signatureFtsMask (sig : Bytes 2944) : Word := sliceWord (sig.extractLsb' (8 * 2936) 64) 0 55
 
-def shortFtsMask (w : Short) : Word := (w.extractLsb' 23481 55).setWidth 64
-
-theorem message_masks (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
+theorem message_masks (msg : Message) (pk : PublicKey) (sig : Bytes 2944) :
     let t := messageRequest.res.toState (loaded msg pk sig)
-    t.getMem 0x2408 = shortFtsMask sig ∧
+    t.getMem 0x2408 = signatureFtsMask sig ∧
     ∀ l : Fin 4, t.getMem (BitVec.ofNat 64 (0x2410 + 8 * l.val)) = signatureWotsMask sig l := by
   intro t
   refine ⟨?_, ?_⟩
-  · change ((loaded msg pk sig).getMem 0xbf0 >>> (57 : Nat)) |||
-          ((loaded msg pk sig).getMem 0xbf8 <<< (7 : Nat)) = shortFtsMask sig
-    rw [tail2, tail3]
-    exact VerifyWire.forest_value sig
+  · change ((loaded msg pk sig).getMem 0xbf8 <<< (9 : Nat)) >>> (9 : Nat) = _
+    rw [tail3, lowBits_slice _ 9 (by decide)]
+    rfl
   · intro l
     fin_cases l
     · change (loaded msg pk sig).getMem 0xbe0 &&& BitVec.ofNat 64 (2 ^ 21 - 1) = _
@@ -261,26 +245,40 @@ theorem message_masks (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
       rw [tail1, sliceWord_mask _ 22 22 (by decide)]
       rfl
 
-
-private theorem fields_of_match (s : MachineState) (p : Sig) (h : CountersMatch s p) (l : Fin 4) :
+private theorem counter_words (s : MachineState) (l : Fin 4) :
     (messageRequest.res.toState s).getMem (BitVec.ofNat 64 (0x23e0 + 8 * l.val)) =
-      BitVec.ofNat 64 (p.ht l).ctr.toNat := by
-  fin_cases l
-  · exact h 1
-  · exact h 2
-  · exact h 3
-  · exact h 4
+      if l.val = 0 then s.getMem 0xbe0 >>> (41 : Nat)
+      else if l.val = 1 then (s.getMem 0xbe8 >>> (44 : Nat)) |||
+        ((s.getMem 0xbf0 &&& BitVec.ofNat 64 (2 ^ 3 - 1)) <<< (20 : Nat))
+      else if l.val = 2 then (s.getMem 0xbf0 >>> (3 : Nat)) &&& BitVec.ofNat 64 (2 ^ 23 - 1)
+      else (s.getMem 0xbf0 >>> (26 : Nat)) &&& BitVec.ofNat 64 (2 ^ 22 - 1) := by
+  fin_cases l <;> rfl
 
-theorem message_counters (msg : Message) (pk : PublicKey) (sig : Short) (l : Fin 4) :
+theorem message_counters (msg : Message) (pk : PublicKey) (sig : Bytes 2944) (l : Fin 4) :
     let s := loaded msg pk sig
     (messageRequest.res.toState s).getMem (BitVec.ofNat 64 (0x23e0 + 8 * l.val)) =
-      BitVec.ofNat 64 ((decodeSig sig).ht l).ctr.toNat :=
-  fields_of_match (loaded msg pk sig) (decodeSig sig) (counter_actual msg pk sig) l
+      BitVec.ofNat 64 ((decodeSig sig).ht l).ctr.toNat := by
+  intro s
+  refine (counter_words s l).trans ?_
+  fin_cases l
+  · change s.getMem 0xbe0 >>> (41 : Nat) = _
+    rw [show s.getMem 0xbe0 = _ from tail0 msg pk sig, sliceWord_shift _ 41 (by decide), sliceWord_ofNat]
+    rfl
+  · change (s.getMem 0xbe8 >>> (44 : Nat)) ||| ((s.getMem 0xbf0 &&& BitVec.ofNat 64 (2 ^ 3 - 1)) <<< (20 : Nat)) = _
+    rw [show s.getMem 0xbe8 = _ from tail1 msg pk sig, show s.getMem 0xbf0 = _ from tail2 msg pk sig,
+      sliceWord_shift _ 44 (by decide), andSlice _ 3 (by decide)]
+    exact appendWords _ _ (by decide)
+  · change (s.getMem 0xbf0 >>> (3 : Nat)) &&& BitVec.ofNat 64 (2 ^ 23 - 1) = _
+    rw [show s.getMem 0xbf0 = _ from tail2 msg pk sig, sliceWord_mask _ 3 23 (by decide), sliceWord_ofNat]
+    rfl
+  · change (s.getMem 0xbf0 >>> (26 : Nat)) &&& BitVec.ofNat 64 (2 ^ 22 - 1) = _
+    rw [show s.getMem 0xbf0 = _ from tail2 msg pk sig, sliceWord_mask _ 26 22 (by decide), sliceWord_ofNat]
+    rfl
 
-shrincs_block checkWord0 := symRunAux {} (Images.verifyCode.drop 77) 0x1134 8 SymState.init
-shrincs_block checkIndex := symRunAux {} (Images.verifyCode.drop 85) 0x1154 4 SymState.init
-shrincs_block checkWord2 := symRunAux {} (Images.verifyCode.drop 89) 0x1164 10 (pin SymState.init .x8 0x2220)
-shrincs_block checkWord3 := symRunAux {} (Images.verifyCode.drop 99) 0x118c 10 (pin SymState.init .x8 0x2220)
+shrincs_block checkWord0 := symRunAux {} (LongImages.verifyCode.drop 77) 0x1134 8 SymState.init
+shrincs_block checkIndex := symRunAux {} (LongImages.verifyCode.drop 85) 0x1154 4 SymState.init
+shrincs_block checkWord2 := symRunAux {} (LongImages.verifyCode.drop 89) 0x1164 10 (pin SymState.init .x8 0x2220)
+shrincs_block checkWord3 := symRunAux {} (LongImages.verifyCode.drop 99) 0x118c 10 (pin SymState.init .x8 0x2220)
 
 private theorem extractMasked (w : Word) (k n : Nat) (hn : n ≤ 64) :
     ((w >>> k) &&& BitVec.ofNat 64 (2 ^ n - 1)).toNat = (w.toNat / 2 ^ k) % 2 ^ n := by
@@ -309,9 +307,9 @@ structure DigestWords (s : MachineState) (digest : BitVec 256) : Prop where
 theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
     (pc : s.pc = 0x1130) (target : s.getReg .x12 = 0x2220) :
     ∃ k t, k ≤ 32 ∧ Steps image (writeHash s digest) k k t ∧
-      t.pc = (if hmsgAccept digest then 0x11b4 else 0x1f6c) ∧
+      t.pc = (if hmsgAccept digest then 0x11b4 else 0x1f60) ∧
       (∀ a : Word, t.getMem a = (writeHash s digest).getMem a) ∧
-      t.getReg .x31 = s.getReg .x31 ∧ t.getReg .x3 = s.getReg .x3 ∧ t.getReg .x1 = s.getReg .x1 ∧
+      t.getReg .x31 = s.getReg .x31 ∧ t.getReg .x3 = s.getReg .x3 ∧
       (hmsgAccept digest = true → DigestWords t digest) := by
   let after := writeHash s digest
   let t0 := checkWord0.res.toState after
@@ -323,9 +321,9 @@ theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
   have w1 : after.getMem 0x2228 = digest.extractLsb' 64 64 := by rw [ws]; rfl
   have w2 : after.getMem 0x2230 = digest.extractLsb' 128 64 := by rw [ws]; rfl
   have w3 : after.getMem 0x2238 = digest.extractLsb' 192 64 := by rw [ws]; rfl
-  have a0 : t0.pc = (if (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA then 0x1154 else 0x1f6c) := by
+  have a0 : t0.pc = (if (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA then 0x1154 else 0x1f60) := by
     change (if !decide (((after.getMem 0x2220 <<< (32 : Nat)) >>> (32 : Nat)).toNat < BGS_DELTA)
-      then (0x1f6c : Word) else 0x1154) = _
+      then (0x1f60 : Word) else 0x1154) = _
     rw [w0, lowBits _ 32 (by decide)]
     exact not_decide_branch _ _ _
   by_cases accept0 : (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA
@@ -336,8 +334,8 @@ theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
       change ((after.getMem 0x2220 >>> (32 : Nat)) &&& BitVec.ofNat 64 (2 ^ 9 - 1)).toNat = _
       rw [w0, extractMasked _ 32 9 (by decide)]
       rfl
-    have a1 : t1.pc = (if ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 384 then 0x1164 else 0x1f6c) := by
-      change (if !decide ((t1.getReg .x12).toNat < 384) then (0x1f6c : Word) else 0x1164) = _
+    have a1 : t1.pc = (if ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 384 then 0x1164 else 0x1f60) := by
+      change (if !decide ((t1.getReg .x12).toNat < 384) then (0x1f60 : Word) else 0x1164) = _
       rw [i3]
       exact not_decide_branch _ _ _
     by_cases accept1 : ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 384
@@ -348,8 +346,8 @@ theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
       have rem2 : (t2.getReg .x28).toNat = (digest.extractLsb' 128 64).toNat % 2 ^ 52 := by
         change ((after.getMem 0x2230 <<< (12 : Nat)) >>> (12 : Nat)).toNat = _
         rw [w2, lowBits _ 12 (by decide)]
-      have a2 : t2.pc = (if (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4 then 0x118c else 0x1f6c) := by
-        change (if !decide ((t2.getReg .x28).toNat < BGS_N6_4) then (0x1f6c : Word) else 0x118c) = _
+      have a2 : t2.pc = (if (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4 then 0x118c else 0x1f60) := by
+        change (if !decide ((t2.getReg .x28).toNat < BGS_N6_4) then (0x1f60 : Word) else 0x118c) = _
         rw [rem2]
         exact not_decide_branch _ _ _
       by_cases accept2 : (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4
@@ -361,20 +359,20 @@ theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
           change ((after.getMem 0x2238 <<< (13 : Nat)) >>> (13 : Nat)).toNat = _
           rw [w3, lowBits _ 13 (by decide)]
         refine ⟨32, t3, by decide, ((b0.trans path1).trans path2).trans path3, ?_, fun _ => rfl,
-          rfl, rfl, rfl, fun _ => ⟨w0, w1, rem2, rem3, i3⟩⟩
-        change (if !decide ((t3.getReg .x29).toNat < BGS_N6_3_N5) then (0x1f6c : Word) else 0x11b4) = _
+          rfl, rfl, fun _ => ⟨w0, w1, rem2, rem3, i3⟩⟩
+        change (if !decide ((t3.getReg .x29).toNat < BGS_N6_3_N5) then (0x1f60 : Word) else 0x11b4) = _
         rw [rem3, not_decide_branch]
         by_cases accept3 : (digest.extractLsb' 192 64).toNat % 2 ^ 51 < BGS_N6_3_N5
         · rw [if_pos accept3, if_pos ((hmsgAccept_iff digest).mpr ⟨⟨⟨accept0, accept1⟩, accept2⟩, accept3⟩)]
         · rw [if_neg accept3, if_neg (fun eq => accept3 ((hmsgAccept_iff digest).mp eq).2)]
       · have failed : ¬ hmsgAccept digest = true := fun eq => accept2 ((hmsgAccept_iff digest).mp eq).1.2
-        refine ⟨22, t2, by decide, (b0.trans path1).trans path2, ?_, fun _ => rfl, rfl, rfl, rfl, fun eq => (failed eq).elim⟩
+        refine ⟨22, t2, by decide, (b0.trans path1).trans path2, ?_, fun _ => rfl, rfl, rfl, fun eq => (failed eq).elim⟩
         rw [a2, if_neg accept2, if_neg failed]
     · have failed : ¬ hmsgAccept digest = true := fun eq => accept1 ((hmsgAccept_iff digest).mp eq).1.1.2
-      refine ⟨12, t1, by decide, b0.trans path1, ?_, fun _ => rfl, rfl, rfl, rfl, fun eq => (failed eq).elim⟩
+      refine ⟨12, t1, by decide, b0.trans path1, ?_, fun _ => rfl, rfl, rfl, fun eq => (failed eq).elim⟩
       rw [a1, if_neg accept1, if_neg failed]
   · have failed : ¬ hmsgAccept digest = true := fun eq => accept0 ((hmsgAccept_iff digest).mp eq).1.1.1
-    refine ⟨8, t0, by decide, b0, ?_, fun _ => rfl, rfl, rfl, rfl, fun eq => (failed eq).elim⟩
+    refine ⟨8, t0, by decide, b0, ?_, fun _ => rfl, rfl, rfl, fun eq => (failed eq).elim⟩
     rw [a0, if_neg accept0, if_neg failed]
 
 shrincs_block unpackDigest := pathRun {} image 0x12cc 71 0x11b4 SymState.init
@@ -396,10 +394,10 @@ private theorem naturalWord (w : Word) : w = BitVec.ofNat 64 w.toNat := by
   apply BitVec.eq_of_toNat_eq
   exact (Nat.mod_eq_of_lt w.isLt).symm
 
-private theorem divN6 (w : Word) : (rv64_divu w 7640).toNat = w.toNat / BGS_N6 :=
+private theorem divN6 (w : Word) : (rv64_divu w 6111).toNat = w.toNat / BGS_N6 :=
   wordDiv_toNat w BGS_N6 (by decide) (by decide)
 
-private theorem remN6 (w : Word) : (rv64_remu w 7640).toNat = w.toNat % BGS_N6 :=
+private theorem remN6 (w : Word) : (rv64_remu w 6111).toNat = w.toNat % BGS_N6 :=
   wordRem_toNat w BGS_N6 (by decide) (by decide)
 
 private theorem digestTree (s : MachineState) (d : BitVec 256) (words : DigestWords s d)
@@ -516,13 +514,13 @@ theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x11b4
       rfl
   · intro j
     fin_cases j
-    · change rv64_remu (s.getReg .x28) 7640 = _
+    · change rv64_remu (s.getReg .x28) 6111 = _
       apply BitVec.eq_of_toNat_eq
       rw [remN6, words.word2]
       let x := (digest.extractLsb' 128 64).toNat % 2 ^ 52
       change x % BGS_N6 = (x / 1 % BGS_N6) % 2 ^ 64
       rw [Nat.div_one, Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < BGS_N6)) (by decide : BGS_N6 < 2 ^ 64))]
-    · change rv64_remu (rv64_divu (s.getReg .x28) 7640) 7640 = _
+    · change rv64_remu (rv64_divu (s.getReg .x28) 6111) 6111 = _
       apply BitVec.eq_of_toNat_eq
       rw [remN6, divN6, words.word2]
       try rw [Nat.div_div_eq_div_mul]
@@ -530,7 +528,7 @@ theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x11b4
       change _ = (_ % BGS_N6) % 2 ^ 64
       rw [Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < BGS_N6)) (by decide : BGS_N6 < 2 ^ 64))]
       rfl
-    · change rv64_remu (rv64_divu (rv64_divu (s.getReg .x28) 7640) 7640) 7640 = _
+    · change rv64_remu (rv64_divu (rv64_divu (s.getReg .x28) 6111) 6111) 6111 = _
       apply BitVec.eq_of_toNat_eq
       rw [remN6, divN6, divN6, words.word2]
       try rw [Nat.div_div_eq_div_mul]
@@ -538,7 +536,7 @@ theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x11b4
       change _ = (_ % BGS_N6) % 2 ^ 64
       rw [Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < BGS_N6)) (by decide : BGS_N6 < 2 ^ 64))]
       rfl
-    · change rv64_remu (rv64_divu (rv64_divu (rv64_divu (s.getReg .x28) 7640) 7640) 7640) 7640 = _
+    · change rv64_remu (rv64_divu (rv64_divu (rv64_divu (s.getReg .x28) 6111) 6111) 6111) 6111 = _
       apply BitVec.eq_of_toNat_eq
       rw [remN6, divN6, divN6, divN6, words.word2]
       try rw [Nat.div_div_eq_div_mul]
@@ -546,13 +544,13 @@ theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x11b4
       change _ = (_ % BGS_N6) % 2 ^ 64
       rw [Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < BGS_N6)) (by decide : BGS_N6 < 2 ^ 64))]
       rfl
-    · change rv64_remu (s.getReg .x29) 7640 = _
+    · change rv64_remu (s.getReg .x29) 6111 = _
       apply BitVec.eq_of_toNat_eq
       rw [remN6, words.word3]
       let x := (digest.extractLsb' 192 64).toNat % 2 ^ 51
       change x % BGS_N6 = (x / 1 % BGS_N6) % 2 ^ 64
       rw [Nat.div_one, Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < BGS_N6)) (by decide : BGS_N6 < 2 ^ 64))]
-    · change rv64_remu (rv64_divu (s.getReg .x29) 7640) 7640 = _
+    · change rv64_remu (rv64_divu (s.getReg .x29) 6111) 6111 = _
       apply BitVec.eq_of_toNat_eq
       rw [remN6, divN6, words.word3]
       try rw [Nat.div_div_eq_div_mul]
@@ -560,7 +558,7 @@ theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x11b4
       change _ = (_ % BGS_N6) % 2 ^ 64
       rw [Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < BGS_N6)) (by decide : BGS_N6 < 2 ^ 64))]
       rfl
-    · change rv64_remu (rv64_divu (rv64_divu (s.getReg .x29) 7640) 7640) 7640 = _
+    · change rv64_remu (rv64_divu (rv64_divu (s.getReg .x29) 6111) 6111) 6111 = _
       apply BitVec.eq_of_toNat_eq
       rw [remN6, divN6, divN6, words.word3]
       try rw [Nat.div_div_eq_div_mul]
@@ -568,7 +566,7 @@ theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x11b4
       change _ = (_ % BGS_N6) % 2 ^ 64
       rw [Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < BGS_N6)) (by decide : BGS_N6 < 2 ^ 64))]
       rfl
-    · change (rv64_divu (rv64_divu (rv64_divu (s.getReg .x29) 7640) 7640) 7640) = _
+    · change (rv64_divu (rv64_divu (rv64_divu (s.getReg .x29) 6111) 6111) 6111) = _
       apply BitVec.eq_of_toNat_eq
       rw [divN6, divN6, divN6, words.word3, Nat.div_div_eq_div_mul, Nat.div_div_eq_div_mul]
       have rem := ((hmsgAccept_iff _).mp accept).2

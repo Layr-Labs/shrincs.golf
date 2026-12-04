@@ -1,6 +1,5 @@
-import ShrincsGolfCandidate.V3.Selective2940Eager
+import ShrincsGolfCandidate.V3.Security
 import ShrincsGolfCandidate.V3.SecPlantedTransfer
-import ShrincsGolfCandidate.V3.SecShort
 
 namespace ShrincsGolfCandidate.V3.SecFinish
 
@@ -23,14 +22,14 @@ abbrev V3CallsLowerBound : Prop := Security.V3CallsLowerBound
 
 /-- Transfer a budgeted bound for the ideal programs to the submitted images. -/
 theorem v3_security_of_ideal_bound (href : V3OutputRefines) (hcalls : V3CallsLowerBound)
-    (bound : ∀ (a : Adversary Images.submission.sizes) (Q : Nat), Spec.KEYGEN_CALLS ≤ Q →
+    (bound : ∀ (a : Adversary LongImages.submission.sizes) (Q : Nat), Spec.KEYGEN_CALLS ≤ Q →
       ∃ extra : Finset Query,
         Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-          SecTransfer.idealExperiment Images.submission Security.publicEntries a extra] ≤
+          SecTransfer.idealExperiment LongImages.submission Security.entries a extra] ≤
         (Q : ENNReal) / 2 ^ SECURITY_BITS) :
-    Images.submission.Security := by
+    LongImages.submission.Security := by
   intro a Q _
-  change Pr[fun r => r.1 = true ∧ r.2 ≤ Q | Images.submission.securityExperiment a] ≤ _
+  change Pr[fun r => r.1 = true ∧ r.2 ≤ Q | LongImages.submission.securityExperiment a] ≤ _
   by_cases enough : Spec.KEYGEN_CALLS ≤ Q
   · obtain ⟨extra, h⟩ := bound a Q enough
     exact (Security.experiment_dom href hcalls a extra Q).trans h
@@ -38,13 +37,13 @@ theorem v3_security_of_ideal_bound (href : V3OutputRefines) (hcalls : V3CallsLow
     exact zero_le
 
 theorem v3_security_of_bounded_ideal (href : V3OutputRefines) (hcalls : V3CallsLowerBound)
-    (bound : ∀ (a : Adversary Images.submission.sizes) (Q : Nat),
+    (bound : ∀ (a : Adversary LongImages.submission.sizes) (Q : Nat),
       Spec.KEYGEN_CALLS ≤ Q → Q < 2 ^ 127 →
       ∃ extra : Finset Query,
         Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-          SecTransfer.idealExperiment Images.submission Security.publicEntries a extra] ≤
+          SecTransfer.idealExperiment LongImages.submission Security.entries a extra] ≤
         (Q : ENNReal) / 2 ^ SECURITY_BITS) :
-    Images.submission.Security := by
+    LongImages.submission.Security := by
   apply v3_security_of_ideal_bound href hcalls
   intro a Q enough
   by_cases small : Q < 2 ^ 127
@@ -971,9 +970,9 @@ termination_by 4 - lvl
 
 /-! The ideal interaction with explicit signing log and charged verifier queries. -/
 
-abbrev GameSpec := World + SigningSpec Images.expandedSubmission.sizes
-abbrev GameLog := SigningLog Images.expandedSubmission.sizes
-abbrev V3Adversary := Adversary Images.submission.sizes
+abbrev GameSpec := World + SigningSpec LongImages.submission.sizes
+abbrev GameLog := SigningLog LongImages.submission.sizes
+abbrev V3Adversary := Adversary LongImages.submission.sizes
 
 def idealAnswer (h : Hash) (sk : SecretKey) :
     (q : GameSpec.Domain) → ProbComp (GameSpec.Range q)
@@ -1066,7 +1065,7 @@ theorem idealRun_projection {α : Type} (h : Hash) (sk : SecretKey) (p : OracleC
         rw [SecTransfer.fixedRun_query]
         simp only [SecTransfer.fixedRun_pure, StateT.run_pure]
         rfl
-      · change (((QueryImpl.withLogging (spec := SigningSpec Images.expandedSubmission.sizes)
+      · change (((QueryImpl.withLogging (spec := SigningSpec LongImages.submission.sizes)
           (fun m => SecTransfer.entry (Security.entries h) .sign (sk, m)) msg).run)).run u = _
         rw [logging_run, StateT.run_map, SecTransfer.entry_run, map_pure]
         rfl
@@ -1083,13 +1082,13 @@ theorem idealRun_projection {α : Type} (h : Hash) (sk : SecretKey) (p : OracleC
     simp only [append, List.append_assoc]
 
 noncomputable def queryGame (a : V3Adversary) (pk : PublicKey) :
-    OracleComp GameSpec (Option (Forgery Images.expandedSubmission.sizes) × Bool) := do
-  let f ← Selective2940Game.liftAdversary a pk
+    OracleComp GameSpec (Option (Forgery LongImages.submission.sizes) × Bool) := do
+  let f ← a pk
   let some f := f | return (none, false)
-  let accepted ← liftHash (SecFinalTransfer.verifyRecOracle f.message pk (decodeSig f.signature))
+  let accepted ← liftHash (SecFinalTransfer.verifyOracle f.message pk (decodeSig f.signature))
   return (some f, accepted)
 
-def Won (out : Option (Forgery Images.expandedSubmission.sizes) × Bool) (log : GameLog) : Prop :=
+def Won (out : Option (Forgery LongImages.submission.sizes) × Bool) (log : GameLog) : Prop :=
   ∃ f, out.1 = some f ∧ out.2 = true ∧ ¬ log.Contains f.message f.signature
 
 theorem idealRun_bind {α β : Type} (h : Hash) (sk : SecretKey) (p : OracleComp GameSpec α)
@@ -1138,7 +1137,7 @@ def CutWin {α : Type} (P : α → GameLog → Prop) (Q : Nat)
     (out : α × Nat × GameLog × List Query) : Prop :=
   out.2.1 ≤ Q ∧ out.2.2.1.WithinLifetime ∧ P out.1 out.2.2.1
 
-abbrev GameOutput := Option (Forgery Images.expandedSubmission.sizes) × Bool
+abbrev GameOutput := Option (Forgery LongImages.submission.sizes) × Bool
 
 noncomputable def score (z : GameOutput × Nat × GameLog × List Query) : Bool × Nat := by
   classical
@@ -1153,14 +1152,14 @@ def winningScore (r : Bool × Nat) : Bool × Nat :=
   if r.1 then r else (false, 0)
 
 theorem score_from_spec (h : Hash) (sk : SecretKey) (a : V3Adversary) :
-    winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0 =
+    winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0 =
       (winningScore ∘ score) <$> idealRun h sk (queryGame a (v3KeygenF h sk)) Spec.KEYGEN_CALLS [] [] := by
   classical
   let pk := v3KeygenF h sk
   rw [queryGame, idealRun_bind, map_bind]
   simp only [SecTransfer.specGameWithKey, StateT.run_bind, SecTransfer.entry_run, Security.entries,
     Nat.zero_add, pure_bind, map_bind]
-  have proj := idealRun_projection h sk (Selective2940Game.liftAdversary a pk) Spec.KEYGEN_CALLS [] []
+  have proj := idealRun_projection h sk (a pk) Spec.KEYGEN_CALLS [] []
   simp only [List.reverse_nil, List.nil_append, id_map'] at proj
   rw [← proj, bind_map_left]
   apply bind_congr
@@ -1168,23 +1167,22 @@ theorem score_from_spec (h : Hash) (sk : SecretKey) (a : V3Adversary) :
   · simp only [idealRun, construct_pure, map_pure, StateT.run_pure]
     simp [winningScore, score, Won]
   · rw [idealRun_bind, idealRun_hash, pure_bind]
-    have room := (decodeSig_base f.signature).1
     simp only [idealRun, construct_pure, map_pure, StateT.run_bind, StateT.run_pure,
-      SecTransfer.entry_run, Security.entries, SecFinalTransfer.eval_verifyRecOracle _ _ _ _ room,
+      SecTransfer.entry_run, Security.entries, SecFinalTransfer.eval_verifyOracle,
       pure_bind, winningScore, Function.comp_def, score, Won, SigningLog.Contains, List.mem_reverse]
-    rcases accept : v3VerifyRecF h f.message pk (decodeSig f.signature) with _ | _
+    rcases accept : v3VerifyStructF h f.message pk (decodeSig f.signature) with _ | _
     · simp
-    · rw [SecFinalTransfer.hashCalls_verifyRecOracle_of_accept h f.message _ _ room accept]
+    · rw [SecFinalTransfer.hashCalls_verifyOracle_of_accept h sk f.message _ accept]
       simp
 
 theorem ideal_event (h : Hash) (sk : SecretKey) (a : V3Adversary) (Q : Nat) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0] =
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0] =
       Pr[CutWin Won Q | idealRun h sk (queryGame a (v3KeygenF h sk)) Spec.KEYGEN_CALLS [] []] := by
   let event (r : Bool × Nat) := r.1 = true ∧ r.2 ≤ Q
   have unchanged (r : Bool × Nat) : event (winningScore r) ↔ event r := by
     rcases r with ⟨_ | _, u⟩ <;> simp [event, winningScore]
-  rw [show Pr[event | (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0] =
-      Pr[event | winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0] by
+  rw [show Pr[event | (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0] =
+      Pr[event | winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0] by
     rw [probEvent_map]
     exact probEvent_ext (fun r _ => (unchanged r).symm)]
   rw [score_from_spec, probEvent_map]
@@ -1540,27 +1538,29 @@ theorem raw_certified (history : List HMsgDecoded) (s : SecAdvance.State)
       exact ok p z cached covered
 
 theorem terminal_clear (base : Hash) (sk : SecretKey) (msg : Message)
-    (wire : Bytes 2942) (s : Sig) (rep : encodeSig s = wire) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
+    (wire : Bytes 2944) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
     (coherent : SecAdvance.Coherent state) (certified : CertifiedDigestCache history state)
     (accept : v3VerifyStructF (signedHash base sk state) msg
-      (v3KeygenF (signedHash base sk state) sk) s = true)
-    (audit : Extraction.VerificationAudit (signedHash base sk state) sk msg s)
+      (v3KeygenF (signedHash base sk state) sk) (decodeSig wire) = true)
+    (audit : Extraction.VerificationAudit (signedHash base sk state) sk msg (decodeSig wire))
     (exposure : let h := signedHash base sk state
-      Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg s)
-        s)
+      Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg (decodeSig wire))
+        (decodeSig wire))
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF (signedHash base sk state) sk e.1).map encodeSig)
     (attempt : ∀ m r, state.signed m = some r → ∃ e ∈ log, e.1 = m)
-    (cached : let q := reqHMsg s.ctrFts.toNat s.rand msg
+    (cached : let s := decodeSig wire
+      let q := reqHMsg s.ctrFts.toNat s.rand msg
       state.cache q = some ((signedHash base sk state) q)) : False := by
   let h := signedHash base sk state
+  let s := decodeSig wire
   let q := reqHMsg s.ctrFts.toNat s.rand msg
   have covered : CoveredAnswer history (h q) :=
     ⟨(Extraction.verification_path h sk msg s accept).1,
       Extraction.bgs_covered_of_exposures _ _ _ _ _ exposure⟩
   obtain ⟨m, row, assigned, c, active, addr⟩ := certified q (h q) cached covered
   obtain ⟨e, mem, hm⟩ := attempt m row assigned
-  apply fresh_hmsg_unprogrammed h sk msg wire s rep log accept audit fresh logged
+  apply fresh_hmsg_unprogrammed h sk msg wire log accept audit fresh logged
   refine ⟨e, mem, c.val, ?_⟩
   rw [hm]
   dsimp only [h]
@@ -1773,7 +1773,7 @@ noncomputable def addedQueries (a : V3Adversary) (residual : Finset Query) : Fin
   (structuredQueries ∪ gameFootprint a) ∪ residual
 
 noncomputable def commonQueries (a : V3Adversary) (residual : Finset Query) : Finset Query :=
-  SecTransfer.footprint (SecTransfer.count (Images.submission.game a) 0) ∪ addedQueries a residual
+  SecTransfer.footprint (SecTransfer.count (LongImages.submission.game a) 0) ∪ addedQueries a residual
 
 theorem structured_in_common (a : V3Adversary) (residual : Finset Query) :
     structuredQueries ⊆ commonQueries a residual :=
@@ -1875,11 +1875,11 @@ theorem plantedLabels_law {α : Type}
 open private tableDraw from ShrincsGolfCandidate.V3.SecTransfer in
 theorem idealExperiment_planted (a : V3Adversary) (residual : Finset Query) (Q : Nat) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-      SecTransfer.idealExperiment Images.submission Security.publicEntries a (addedQueries a residual)] =
+      SecTransfer.idealExperiment LongImages.submission Security.entries a (addedQueries a residual)] =
       Pr[CutWin Won Q | plantedRun a residual] := by
   let E := commonQueries a residual
   let run (sk : SecretKey) (h : Hash) :=
-    (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0
+    (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0
   let H (sk : SecretKey) (seeds rows : Words Address) (ordinary digest : Words E) :=
     digestHash sk (seededReference E (structured_in_common a residual) sk seeds rows ordinary)
       (SecTransfer.extend E ∅ digest)
@@ -1890,10 +1890,10 @@ theorem idealExperiment_planted (a : V3Adversary) (residual : Finset Query) (Q :
     let ordinary ← $ᵗ Words E
     let digest ← $ᵗ Words E
     run sk (H sk seeds rows ordinary digest)
-  have law : 𝒮[SecTransfer.idealExperiment Images.submission Security.publicEntries a (addedQueries a residual)]
+  have law : 𝒮[SecTransfer.idealExperiment LongImages.submission Security.entries a (addedQueries a residual)]
       = 𝒮[fixed] := by
-    rw [Selective2940Game.public_eager]
-    simp only [tableDraw]
+    unfold SecTransfer.idealExperiment
+    simp only [SecTransfer.specGame_run_key, tableDraw]
     change 𝒮[(($ᵗ Words E) >>= fun base => ($ᵗ SecretKey) >>= fun sk =>
       run sk (SecTransfer.extend E ∅ base))] = _
     rw [evalSPMF_bind_bind_swap]
@@ -1913,5 +1913,33 @@ theorem idealExperiment_planted (a : V3Adversary) (residual : Finset Query) (Q :
   apply expectedValue_congr_of_support
   intro digest _
   exact ideal_event (H sk seeds rows ordinary digest) sk a Q
+
+/- Certificate for a bounded final counter reconstruction. -/
+
+def ReservedSecurity (sub : Submission) : Prop :=
+  ∀ (a : Adversary sub.sizes) (q : Nat), 1 ≤ q →
+    Pr[fun r => r.1=true ∧ r.2 ≤ q+65536 | sub.securityExperiment a] ≤
+      (q : ENNReal)/2^SECURITY_BITS
+
+theorem v3_security_of_bounded_ideal_reserved (href : V3OutputRefines) (hcalls : V3CallsLowerBound)
+    (bound : ∀ (a : Adversary LongImages.submission.sizes) (Q : Nat),
+      Spec.KEYGEN_CALLS ≤ Q → Q < 2^128 →
+      ∃ extra : Finset Query,
+        Pr[fun r => r.1=true ∧ r.2 ≤ Q | SecTransfer.idealExperiment LongImages.submission Security.entries a extra] ≤
+        ((Q-65536 : Nat) : ENNReal)/2^SECURITY_BITS) : ReservedSecurity LongImages.submission := by
+  intro a q hq
+  by_cases trivialBudget : 2^127 ≤ q
+  · refine probEvent_le_one.trans ?_
+    have h : (2:ENNReal)^127 ≤ (q:ENNReal) := by exact_mod_cast trivialBudget
+    have hn : (2:ENNReal)^127 ≠ 0 := pow_ne_zero _ (by norm_num)
+    have ht : (2:ENNReal)^127 ≠ ⊤ := ENNReal.pow_ne_top (by norm_num)
+    rw [SECURITY_BITS,div_eq_mul_inv]
+    exact (ENNReal.mul_inv_cancel hn ht).ge.trans (mul_le_mul' h le_rfl)
+  · by_cases enough : Spec.KEYGEN_CALLS ≤ q+65536
+    · obtain ⟨extra,h⟩ := bound a (q+65536) enough (by omega)
+      exact (Security.experiment_dom href hcalls a extra (q+65536)).trans (by simpa using h)
+    · rw [Security.security_below_keygen href hcalls a (q+65536) (Nat.lt_of_not_ge enough)]
+      exact zero_le
+
 
 end ShrincsGolfCandidate.V3.SecFinish

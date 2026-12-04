@@ -12,30 +12,22 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
-/-!
-# V3 Two-Block Constant-Sum BGS-CC Codes (`6c × 7 + 5e × 1`) and 1-Block `H_MSG` Decoding
-
-- Rounds `0..6` (`L = 6`, 64 leaves): `c6 = [4, 5, 5 | 6, 7, 7, 11]`, `E_A6 = 5` (`N_A6 = 20`),
-  `E_B6 = 14` (`N_B6 = 382`), `N6 = 7,640`, total sum `19`.
-- Round `7` (`L = 5`, 32 leaves): `c5 = [5, 6, 7 | 8, 10, 13]`, `E_A5 = 8` (`N_A5 = 35`),
-  `E_B5 = 16` (`N_B5 = 90`), `N5 = 3,150`, total sum `24`.
-- 1-block 256-bit `H_MSG` acceptance (ZERO `BGS_K` division!):
-    `(w0 % 2^32 < 152,000) ∧ ((w0 / 2^32) % 512 < 384) ∧ (w2 % 2^52 < 7640^4) ∧ (w3 % 2^51 < 7640^3 * 3150)`
-  giving exact independent uniform `(treeIdx : Fin (384 * 2^28), uIdx : Fin 16, leaves6, leaf7, cws6, cw7)`.
--/
+/-! Heterogeneous 129-bit two-block BGS at the 2,941-byte parameter setting.
+The seven depth-six rounds use blocks of sizes 21 and 291. The terminal round
+uses blocks of sizes 32 and 88. The original 52-bit and 51-bit rank slices remain. -/
 
 namespace ShrincsGolfCandidate.V3.BgsCode
 
 open BigOperators
 
 def bgsC6 : Fin 7 → Nat
-  | ⟨0, _⟩ => 4
+  | ⟨0, _⟩ => 5
   | ⟨1, _⟩ => 5
   | ⟨2, _⟩ => 5
-  | ⟨3, _⟩ => 6
+  | ⟨3, _⟩ => 5
   | ⟨4, _⟩ => 7
   | ⟨5, _⟩ => 7
-  | ⟨6, _⟩ => 11
+  | ⟨6, _⟩ => 9
 
 def bgsC5 : Fin 6 → Nat
   | ⟨0, _⟩ => 5
@@ -45,17 +37,17 @@ def bgsC5 : Fin 6 → Nat
   | ⟨4, _⟩ => 10
   | ⟨5, _⟩ => 13
 
-def BGS_NA6 : Nat := 20
-def BGS_NB6 : Nat := 382
-def BGS_N6 : Nat := 7640
+def BGS_NA6 : Nat := 21
+def BGS_NB6 : Nat := 291
+def BGS_N6 : Nat := 6111
 
-def BGS_NA5 : Nat := 35
-def BGS_NB5 : Nat := 90
-def BGS_N5 : Nat := 3150
+def BGS_NA5 : Nat := 32
+def BGS_NB5 : Nat := 88
+def BGS_N5 : Nat := 2816
 
-def BGS_N6_4 : Nat := BGS_N6 ^ 4                 -- 3,407,010,204,160,000 (< 2^52)
-def BGS_N6_3_N5 : Nat := BGS_N6 ^ 3 * BGS_N5     -- 1,404,722,793,600,000 (< 2^51)
-def BGS_DELTA : Nat := 152000
+def BGS_N6_4 : Nat := BGS_N6 ^ 4
+def BGS_N6_3_N5 : Nat := BGS_N6 ^ 3 * BGS_N5
+def BGS_DELTA : Nat := 639620
 def BGS_GM : Nat := 2 ^ 25 - 1                   -- 33,554,431
 def HT_TOTAL_TREES : Nat := 384 * 2 ^ 28         -- 103,079,215,104
 
@@ -71,15 +63,15 @@ def unrankA6Loop : Nat → Nat → Nat → Nat × Nat × Nat
     if idx < lim then (e0, idx, 5 - e0 - idx)
     else unrankA6Loop fuel (e0 + 1) (idx - lim)
 
-def unrankA6 (idx : Fin 20) : Fin 3 → Nat :=
+def unrankA6 (idx : Fin 21) : Fin 3 → Nat :=
   let (e0, e1, e2) := unrankA6Loop 5 0 idx.val
   ![e0, e1, e2]
 
 def unrankB6LoopE4 : Nat → Nat → Nat → Nat → Option (Nat × Nat × Nat × Nat) × Nat
   | 0, _, _, idx => (none, idx)
   | fuel + 1, e3, e4, idx =>
-    let rem := 14 - e3 - e4
-    let lo5 := if rem < 12 then 0 else rem - 11
+    let rem := 12 - e3 - e4
+    let lo5 := if rem < 10 then 0 else rem - 9
     let hi5 := if rem < 7 then rem else 7
     let cnt := hi5 - lo5 + 1
     if idx < cnt then
@@ -95,174 +87,70 @@ def unrankB6LoopE3 : Nat → Nat → Nat → Nat × Nat × Nat × Nat
     | (some t, _) => t
     | (none, idx') => unrankB6LoopE3 fuel (e3 + 1) idx'
 
-def unrankB6 (idx : Fin 382) : Fin 4 → Nat :=
-  let (e3, e4, e5, e6) := unrankB6LoopE3 7 0 idx.val
+def unrankB6 (idx : Fin 291) : Fin 4 → Nat :=
+  let (e3, e4, e5, e6) := unrankB6LoopE3 6 0 idx.val
   ![e3, e4, e5, e6]
 
-def unrankCw6 (cw : Fin 7640) : Fin 7 → Nat :=
-  let a := unrankA6 ⟨cw.val / 382, by omega⟩
-  let b := unrankB6 ⟨cw.val % 382, Nat.mod_lt _ (by decide)⟩
+def unrankCw6 (cw : Fin 6111) : Fin 7 → Nat :=
+  let a := unrankA6 ⟨cw.val / 291, by omega⟩
+  let b := unrankB6 ⟨cw.val % 291, Nat.mod_lt _ (by decide)⟩
   fun j => if h : j.val < 3 then a ⟨j.val, h⟩ else b ⟨j.val - 3, by omega⟩
 
-theorem unrankA6_bounds (i : Fin 20) (j : Fin 3) :
+theorem unrankA6_bounds (i : Fin 21) (j : Fin 3) :
     unrankA6 i j ≤ bgsC6 ⟨j.val, by omega⟩ := by
   revert i j; decide
 
-theorem unrankA6_sum (i : Fin 20) : (∑ j : Fin 3, unrankA6 i j) = 5 := by
+theorem unrankA6_sum (i : Fin 21) : (∑ j : Fin 3, unrankA6 i j) = 5 := by
   revert i; decide
 
 theorem unrankA6_injective : Function.Injective unrankA6 := by
   intro i₁ i₂ h
-  have : ∀ a b : Fin 20, (∀ j : Fin 3, unrankA6 a j = unrankA6 b j) → a = b := by decide
+  have : ∀ a b : Fin 21, (∀ j : Fin 3, unrankA6 a j = unrankA6 b j) → a = b := by decide
   exact this i₁ i₂ (fun j => congrFun h j)
 
 def blockCntB6 (e3 e4 : Nat) : Nat :=
-  let rem := 14 - e3 - e4
-  let lo5 := if rem < 12 then 0 else rem - 11
+  let rem := 12 - e3 - e4
+  let lo5 := if rem < 10 then 0 else rem - 9
   let hi5 := if rem < 7 then rem else 7
   hi5 - lo5 + 1
 
-private theorem unrankB6LoopE4_spec (e3 : Nat) (he3 : e3 ≤ 6) :
-    ∀ (fuel e4 idx : Nat), e4 + fuel = 8 →
-      match unrankB6LoopE4 fuel e3 e4 idx with
-      | (some (a, b, c, d), _) =>
-        a = e3 ∧ e4 ≤ b ∧ b ≤ 7 ∧ c ≤ 7 ∧ d ≤ 11 ∧ a + b + c + d = 14 ∧
-        idx = (∑ k ∈ Finset.Ico e4 b, blockCntB6 e3 k) + (c - (if 14 - e3 - b < 12 then 0 else 14 - e3 - b - 11))
-      | (none, idx') =>
-        idx = idx' + ∑ k ∈ Finset.Ico e4 8, blockCntB6 e3 k
-  | 0, e4, idx, h => by
-    have he4 : e4 = 8 := by omega
-    subst he4; simp [unrankB6LoopE4]
-  | fuel + 1, e4, idx, h => by
-    unfold unrankB6LoopE4
-    dsimp only
-    set rem := 14 - e3 - e4
-    set lo5 := if rem < 12 then 0 else rem - 11
-    set hi5 := if rem < 7 then rem else 7
-    set cnt := hi5 - lo5 + 1
-    have hcnt : cnt = blockCntB6 e3 e4 := rfl
-    by_cases hlt : idx < cnt
-    · rw [if_pos hlt]
-      refine ⟨rfl, le_refl _, by omega, ?_, ?_, ?_, ?_⟩
-      · by_cases h12 : rem < 12 <;> by_cases h7 : rem < 7 <;>
-          simp only [lo5, hi5, cnt, rem, h12, h7, ite_true, ite_false] at hlt ⊢ <;> omega
-      · by_cases h12 : rem < 12 <;> by_cases h7 : rem < 7 <;>
-          simp only [lo5, hi5, cnt, rem, h12, h7, ite_true, ite_false] at hlt ⊢ <;> omega
-      · by_cases h12 : rem < 12 <;> by_cases h7 : rem < 7 <;>
-          simp only [lo5, hi5, cnt, rem, h12, h7, ite_true, ite_false] at hlt ⊢ <;> omega
-      · simp only [Finset.Ico_self, Finset.sum_empty, zero_add]
-        by_cases h12 : rem < 12 <;>
-          simp only [lo5, rem, h12, ite_true, ite_false] at hlt ⊢ <;> omega
-    · rw [if_neg hlt]
-      have ih := unrankB6LoopE4_spec e3 he3 fuel (e4 + 1) (idx - cnt) (by omega)
-      cases hrec : unrankB6LoopE4 fuel e3 (e4 + 1) (idx - cnt) with
-      | mk opt idx' =>
-        rw [hrec] at ih
-        cases opt with
-        | none =>
-          have hsum : ∑ k ∈ Finset.Ico e4 8, blockCntB6 e3 k =
-              blockCntB6 e3 e4 + ∑ k ∈ Finset.Ico (e4 + 1) 8, blockCntB6 e3 k := by
-            rw [← Finset.sum_eq_sum_Ico_succ_bot (by omega : e4 < 8)]
-          omega
-        | some t =>
-          rcases t with ⟨a, b, c, d⟩
-          rcases ih with ⟨ha, hb1, hb2, hc, hd, hsum14, hidx⟩
-          refine ⟨ha, by omega, hb2, hc, hd, hsum14, ?_⟩
-          have hsum : ∑ k ∈ Finset.Ico e4 b, blockCntB6 e3 k =
-              blockCntB6 e3 e4 + ∑ k ∈ Finset.Ico (e4 + 1) b, blockCntB6 e3 k := by
-            rw [← Finset.sum_eq_sum_Ico_succ_bot (by omega : e4 < b)]
-          omega
+def rowCntB6 (e3 : Nat) : Nat := ∑ k ∈ Finset.range 8, blockCntB6 e3 k
 
-def rowCntB6 (e3 : Nat) : Nat := ∑ k ∈ Finset.Ico 0 8, blockCntB6 e3 k
+private def rankB6 (e3 e4 e5 : Nat) : Nat :=
+  (∑ k ∈ Finset.range e3, rowCntB6 k) +
+    (∑ k ∈ Finset.range e4, blockCntB6 e3 k) + (e5 - (12 - e3 - e4 - 9))
 
-private theorem total_rowCntB6 : (∑ e3 ∈ Finset.Ico 0 7, rowCntB6 e3) = 382 := by decide
-
-private theorem unrankB6LoopE3_spec :
-    ∀ (fuel e3 idx : Nat), e3 + fuel = 7 → idx < ∑ k ∈ Finset.Ico e3 7, rowCntB6 k →
-      let (a, b, c, d) := unrankB6LoopE3 fuel e3 idx
-      e3 ≤ a ∧ a ≤ 6 ∧ b ≤ 7 ∧ c ≤ 7 ∧ d ≤ 11 ∧ a + b + c + d = 14 ∧
-      idx = (∑ r ∈ Finset.Ico e3 a, rowCntB6 r) + (∑ k ∈ Finset.Ico 0 b, blockCntB6 a k) +
-            (c - (if 14 - a - b < 12 then 0 else 14 - a - b - 11))
-  | 0, e3, idx, h, hlt => by
-    have he3 : e3 = 7 := by omega
-    subst he3; simp at hlt
-  | fuel + 1, e3, idx, h, hlt => by
-    unfold unrankB6LoopE3
-    have h4 := unrankB6LoopE4_spec e3 (by omega) 8 0 idx (by omega)
-    cases hrec : unrankB6LoopE4 8 e3 0 idx with
-    | mk opt idx' =>
-      rw [hrec] at h4
-      cases opt with
-      | some t =>
-        rcases t with ⟨a, b, c, d⟩
-        rcases h4 with ⟨ha, _, hb2, hc, hd, hsum14, hidx⟩
-        subst ha
-        refine ⟨le_refl _, by omega, hb2, hc, hd, hsum14, ?_⟩
-        simp only [Finset.Ico_self, Finset.sum_empty, zero_add]
-        exact hidx
-      | none =>
-        have hsum : ∑ k ∈ Finset.Ico e3 7, rowCntB6 k =
-            rowCntB6 e3 + ∑ k ∈ Finset.Ico (e3 + 1) 7, rowCntB6 k := by
-          rw [← Finset.sum_eq_sum_Ico_succ_bot (by omega : e3 < 7)]
-        have hrow : rowCntB6 e3 = ∑ k ∈ Finset.Ico 0 8, blockCntB6 e3 k := rfl
-        have hidx' : idx' < ∑ k ∈ Finset.Ico (e3 + 1) 7, rowCntB6 k := by omega
-        have ih := unrankB6LoopE3_spec fuel (e3 + 1) idx' (by omega) hidx'
-        dsimp only
-        rcases hrec3 : unrankB6LoopE3 fuel (e3 + 1) idx' with ⟨a, b, c, d⟩
-        rw [hrec3] at ih
-        rcases ih with ⟨ha1, ha2, hb2, hc, hd, hsum14, hidx3⟩
-        refine ⟨by omega, ha2, hb2, hc, hd, hsum14, ?_⟩
-        have hsumA : ∑ r ∈ Finset.Ico e3 a, rowCntB6 r =
-            rowCntB6 e3 + ∑ r ∈ Finset.Ico (e3 + 1) a, rowCntB6 r := by
-          rw [← Finset.sum_eq_sum_Ico_succ_bot (by omega : e3 < a)]
-        dsimp only at h4 ⊢
-        rw [← hrow] at h4
-        omega
-
-theorem unrankB6_bounds (i : Fin 382) (j : Fin 4) :
+theorem unrankB6_bounds (i : Fin 291) (j : Fin 4) :
     unrankB6 i j ≤ bgsC6 ⟨j.val + 3, by omega⟩ := by
-  have hspec := unrankB6LoopE3_spec 7 0 i.val rfl (by rw [total_rowCntB6]; exact i.isLt)
-  unfold unrankB6
-  rcases hrec : unrankB6LoopE3 7 0 i.val with ⟨a, b, c, d⟩
-  rw [hrec] at hspec
-  rcases hspec with ⟨_, ha, hb, hc, hd, _, _⟩
-  fin_cases j <;> simp [bgsC6] <;> omega
+  revert i j
+  decide +kernel
 
-theorem unrankB6_sum (i : Fin 382) : (∑ j : Fin 4, unrankB6 i j) = 14 := by
-  have hspec := unrankB6LoopE3_spec 7 0 i.val rfl (by rw [total_rowCntB6]; exact i.isLt)
-  unfold unrankB6
-  rcases hrec : unrankB6LoopE3 7 0 i.val with ⟨a, b, c, d⟩
-  rw [hrec] at hspec
-  rcases hspec with ⟨_, _, _, _, _, hsum, _⟩
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.cons_val_zero, Matrix.cons_val_succ]
-  omega
+theorem unrankB6_sum (i : Fin 291) : (∑ j : Fin 4, unrankB6 i j) = 12 := by
+  revert i
+  decide +kernel
+
+private theorem rankB6_unrankB6 (i : Fin 291) :
+    rankB6 (unrankB6 i 0) (unrankB6 i 1) (unrankB6 i 2) = i.val := by
+  revert i
+  decide +kernel
 
 theorem unrankB6_injective : Function.Injective unrankB6 := by
-  intro i₁ i₂ h
-  have h1 := unrankB6LoopE3_spec 7 0 i₁.val rfl (by rw [total_rowCntB6]; exact i₁.isLt)
-  have h2 := unrankB6LoopE3_spec 7 0 i₂.val rfl (by rw [total_rowCntB6]; exact i₂.isLt)
-  unfold unrankB6 at h
-  rcases r1 : unrankB6LoopE3 7 0 i₁.val with ⟨a₁, b₁, c₁, d₁⟩
-  rcases r2 : unrankB6LoopE3 7 0 i₂.val with ⟨a₂, b₂, c₂, d₂⟩
-  rw [r1] at h1 h; rw [r2] at h2 h
-  have ha : a₁ = a₂ := by simpa using congrFun h 0
-  have hb : b₁ = b₂ := by simpa using congrFun h 1
-  have hc : c₁ = c₂ := by simpa using congrFun h 2
-  subst ha hb hc
-  exact Fin.ext (h1.2.2.2.2.2.2.trans h2.2.2.2.2.2.2.symm)
+  intro i j h
+  apply Fin.ext
+  rw [← rankB6_unrankB6 i, ← rankB6_unrankB6 j, congrFun h 0, congrFun h 1, congrFun h 2]
 
-theorem unrankCw6_bounds (cw : Fin 7640) (j : Fin 7) : unrankCw6 cw j ≤ bgsC6 j := by
+theorem unrankCw6_bounds (cw : Fin 6111) (j : Fin 7) : unrankCw6 cw j ≤ bgsC6 j := by
   unfold unrankCw6
   split_ifs with h
-  · exact unrankA6_bounds ⟨cw.val / 382, by omega⟩ ⟨j.val, h⟩
-  · have hb := unrankB6_bounds ⟨cw.val % 382, Nat.mod_lt _ (by decide)⟩ ⟨j.val - 3, by omega⟩
+  · exact unrankA6_bounds ⟨cw.val / 291, by omega⟩ ⟨j.val, h⟩
+  · have hb := unrankB6_bounds ⟨cw.val % 291, Nat.mod_lt _ (by decide)⟩ ⟨j.val - 3, by omega⟩
     have hj : (⟨(⟨j.val - 3, by omega⟩ : Fin 4).val + 3, by omega⟩ : Fin 7) = j := by
       ext; dsimp; omega
     rwa [hj] at hb
 
-theorem unrankCw6_sum (cw : Fin 7640) : (∑ j : Fin 7, unrankCw6 cw j) = 19 := by
-  have hA := unrankA6_sum ⟨cw.val / 382, by omega⟩
-  have hB := unrankB6_sum ⟨cw.val % 382, Nat.mod_lt _ (by decide)⟩
+theorem unrankCw6_sum (cw : Fin 6111) : (∑ j : Fin 7, unrankCw6 cw j) = 17 := by
+  have hA := unrankA6_sum ⟨cw.val / 291, by omega⟩
+  have hB := unrankB6_sum ⟨cw.val % 291, Nat.mod_lt _ (by decide)⟩
   rw [Fin.sum_univ_three] at hA
   rw [Fin.sum_univ_four] at hB
   rw [Fin.sum_univ_seven]
@@ -271,7 +159,7 @@ theorem unrankCw6_sum (cw : Fin 7640) : (∑ j : Fin 7, unrankCw6 cw j) = 19 := 
     show (5 : Fin 7).val = 5 from rfl, show (6 : Fin 7).val = 6 from rfl,
     Nat.reduceLT, dite_true, dite_false]
   change unrankA6 _ 0 + unrankA6 _ 1 + unrankA6 _ 2 +
-    unrankB6 _ 0 + unrankB6 _ 1 + unrankB6 _ 2 + unrankB6 _ 3 = 19
+    unrankB6 _ 0 + unrankB6 _ 1 + unrankB6 _ 2 + unrankB6 _ 3 = 17
   omega
 
 theorem sum_bgsC6_lt6 : (∑ d : Fin 6, bgsC6 ⟨d.val, by omega⟩) = 34 := by decide
@@ -281,7 +169,7 @@ theorem sum_bgsC6_lt6 : (∑ d : Fin 6, bgsC6 ⟨d.val, by omega⟩) = 34 := by 
 def unrankA5Loop : Nat → Nat → Nat → Nat × Nat × Nat
   | 0, _, _ => (0, 0, 0)
   | fuel + 1, e0, idx =>
-    let rem := 8 - e0
+    let rem := 7 - e0
     let lo1 := if rem < 8 then 0 else rem - 7
     let hi1 := if rem < 6 then rem else 6
     let cnt := hi1 - lo1 + 1
@@ -290,14 +178,14 @@ def unrankA5Loop : Nat → Nat → Nat → Nat × Nat × Nat
       (e0, e1, rem - e1)
     else unrankA5Loop fuel (e0 + 1) (idx - cnt)
 
-def unrankA5 (idx : Fin 35) : Fin 3 → Nat :=
+def unrankA5 (idx : Fin 32) : Fin 3 → Nat :=
   let (e0, e1, e2) := unrankA5Loop 6 0 idx.val
   ![e0, e1, e2]
 
 def unrankB5Loop : Nat → Nat → Nat → Nat × Nat × Nat
   | 0, _, _ => (0, 0, 0)
   | fuel + 1, e3, idx =>
-    let rem := 16 - e3
+    let rem := 14 - e3
     let lo4 := if rem < 14 then 0 else rem - 13
     let hi4 := if rem < 10 then rem else 10
     let cnt := hi4 - lo4 + 1
@@ -306,43 +194,43 @@ def unrankB5Loop : Nat → Nat → Nat → Nat × Nat × Nat
       (e3, e4, rem - e4)
     else unrankB5Loop fuel (e3 + 1) (idx - cnt)
 
-def unrankB5 (idx : Fin 90) : Fin 3 → Nat :=
+def unrankB5 (idx : Fin 88) : Fin 3 → Nat :=
   let (e3, e4, e5) := unrankB5Loop 9 0 idx.val
   ![e3, e4, e5]
 
-def unrankCw5 (cw : Fin 3150) : Fin 6 → Nat :=
-  let a := unrankA5 ⟨cw.val / 90, by omega⟩
-  let b := unrankB5 ⟨cw.val % 90, Nat.mod_lt _ (by decide)⟩
+def unrankCw5 (cw : Fin 2816) : Fin 6 → Nat :=
+  let a := unrankA5 ⟨cw.val / 88, by omega⟩
+  let b := unrankB5 ⟨cw.val % 88, Nat.mod_lt _ (by decide)⟩
   fun j => if h : j.val < 3 then a ⟨j.val, h⟩ else b ⟨j.val - 3, by omega⟩
 
-theorem unrankA5_bounds (i : Fin 35) (j : Fin 3) :
+theorem unrankA5_bounds (i : Fin 32) (j : Fin 3) :
     unrankA5 i j ≤ bgsC5 ⟨j.val, by omega⟩ := by
   revert i j; decide
 
-theorem unrankA5_sum (i : Fin 35) : (∑ j : Fin 3, unrankA5 i j) = 8 := by
+theorem unrankA5_sum (i : Fin 32) : (∑ j : Fin 3, unrankA5 i j) = 7 := by
   revert i; decide
 
 theorem unrankA5_injective : Function.Injective unrankA5 := by
   intro i₁ i₂ h
-  have : ∀ a b : Fin 35, (∀ j : Fin 3, unrankA5 a j = unrankA5 b j) → a = b := by decide
+  have : ∀ a b : Fin 32, (∀ j : Fin 3, unrankA5 a j = unrankA5 b j) → a = b := by decide
   exact this i₁ i₂ (fun j => congrFun h j)
 
-theorem unrankB5_bounds (i : Fin 90) (j : Fin 3) :
+theorem unrankB5_bounds (i : Fin 88) (j : Fin 3) :
     unrankB5 i j ≤ bgsC5 ⟨j.val + 3, by omega⟩ := by
   revert i j; decide
 
-theorem unrankB5_sum (i : Fin 90) : (∑ j : Fin 3, unrankB5 i j) = 16 := by
+theorem unrankB5_sum (i : Fin 88) : (∑ j : Fin 3, unrankB5 i j) = 14 := by
   revert i; decide
 
 private def rankB5 (e3 e4 : Nat) : Nat :=
   (∑ k ∈ Finset.range e3,
-    let rem := 16 - k
+    let rem := 14 - k
     let lo := if rem < 14 then 0 else rem - 13
     let hi := if rem < 10 then rem else 10
     hi - lo + 1) +
-  (e4 - (let rem := 16 - e3; if rem < 14 then 0 else rem - 13))
+  (e4 - (let rem := 14 - e3; if rem < 14 then 0 else rem - 13))
 
-private theorem rankB5_unrankB5 (i : Fin 90) : rankB5 (unrankB5 i 0) (unrankB5 i 1) = i.val := by
+private theorem rankB5_unrankB5 (i : Fin 88) : rankB5 (unrankB5 i 0) (unrankB5 i 1) = i.val := by
   revert i; decide
 
 theorem unrankB5_injective : Function.Injective unrankB5 := by
@@ -350,25 +238,25 @@ theorem unrankB5_injective : Function.Injective unrankB5 := by
   apply Fin.ext
   rw [← rankB5_unrankB5 i₁, ← rankB5_unrankB5 i₂, congrFun h 0, congrFun h 1]
 
-theorem unrankCw5_bounds (cw : Fin 3150) (j : Fin 6) : unrankCw5 cw j ≤ bgsC5 j := by
+theorem unrankCw5_bounds (cw : Fin 2816) (j : Fin 6) : unrankCw5 cw j ≤ bgsC5 j := by
   unfold unrankCw5
   split_ifs with h
-  · exact unrankA5_bounds ⟨cw.val / 90, by omega⟩ ⟨j.val, h⟩
-  · have hb := unrankB5_bounds ⟨cw.val % 90, Nat.mod_lt _ (by decide)⟩ ⟨j.val - 3, by omega⟩
+  · exact unrankA5_bounds ⟨cw.val / 88, by omega⟩ ⟨j.val, h⟩
+  · have hb := unrankB5_bounds ⟨cw.val % 88, Nat.mod_lt _ (by decide)⟩ ⟨j.val - 3, by omega⟩
     have hj : (⟨(⟨j.val - 3, by omega⟩ : Fin 3).val + 3, by omega⟩ : Fin 6) = j := by
       ext; dsimp; omega
     rwa [hj] at hb
 
-theorem unrankCw5_sum (cw : Fin 3150) : (∑ j : Fin 6, unrankCw5 cw j) = 24 := by
-  have hA := unrankA5_sum ⟨cw.val / 90, by omega⟩
-  have hB := unrankB5_sum ⟨cw.val % 90, Nat.mod_lt _ (by decide)⟩
+theorem unrankCw5_sum (cw : Fin 2816) : (∑ j : Fin 6, unrankCw5 cw j) = 21 := by
+  have hA := unrankA5_sum ⟨cw.val / 88, by omega⟩
+  have hB := unrankB5_sum ⟨cw.val % 88, Nat.mod_lt _ (by decide)⟩
   rw [Fin.sum_univ_three] at hA hB
   rw [Fin.sum_univ_six]
   simp only [unrankCw5, Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two,
     show (3 : Fin 6).val = 3 from rfl, show (4 : Fin 6).val = 4 from rfl,
     show (5 : Fin 6).val = 5 from rfl, Nat.reduceLT, dite_true, dite_false]
   change unrankA5 _ 0 + unrankA5 _ 1 + unrankA5 _ 2 +
-    unrankB5 _ 0 + unrankB5 _ 1 + unrankB5 _ 2 = 24
+    unrankB5 _ 0 + unrankB5 _ 1 + unrankB5 _ 2 = 21
   omega
 
 theorem sum_bgsC5_lt5 : (∑ d : Fin 5, bgsC5 ⟨d.val, by omega⟩) = 36 := by decide
@@ -389,8 +277,8 @@ structure HMsgDecoded where
   uIdx : Fin 16
   leaves6 : Fin 7 → Fin 64
   leaf7 : Fin 32
-  cws6 : Fin 7 → Fin 7640
-  cw7 : Fin 3150
+  cws6 : Fin 7 → Fin 6111
+  cw7 : Fin 2816
   deriving DecidableEq
 
 /-- Helper: leaf index at round `ri : Fin 8` as a `Nat`. -/
@@ -430,7 +318,7 @@ def decodeHMsg (ans : BitVec 256) : HMsgDecoded :=
 
 /-- Exact number of accepted 256-bit `H_MSG` outputs:
     `BGS_DELTA * (384 * 2^23) * 2^64 * (BGS_N6_4 * 2^12) * (BGS_N6_3_N5 * 2^13)`
-    `= BGS_DELTA * 2^33 * (HT_TOTAL_TREES * 16 * 64^7 * 32 * 7640^7 * 3150)`. -/
+    `= BGS_DELTA * 2^33 * (HT_TOTAL_TREES * 16 * 64^7 * 32 * 6111^7 * 2816)`. -/
 def HMSG_ACCEPT_COUNT : Nat :=
   (BGS_DELTA * 384 * 2 ^ 23) * 2 ^ 64 * (BGS_N6_4 * 2 ^ 12) * (BGS_N6_3_N5 * 2 ^ 13)
 

@@ -197,7 +197,7 @@ theorem htInput_not_input (d : HMsgDecoded) (l : Fin 4)
   · exact xmssRoot_not_input 1 _ frame mem
   · exact xmssRoot_not_input 2 _ frame mem
 
-open private div_pow_lt_xmssLevelCount from ShrincsGolfCandidate.V3.LongSpec in
+open private div_pow_lt_xmssLevelCount from ShrincsGolfCandidate.V3.Spec in
 open private xor_one_div_two from ShrincsGolfCandidate.V3.Extraction in
 theorem layerOpens_shape (d : HMsgDecoded) (l : Fin 4) (y : BitVec 256)
     {a : Address} (opened : a ∈ layerOpens d l y) :
@@ -606,7 +606,7 @@ theorem decoded_parent_wotsBound {q : Query} {f : Frame Address}
     omega
   · rename_i hlayer _ _ nonzero
     let l' : Fin 4 := ⟨slot q 8 4, hlayer⟩
-    have width (l₀ : Fin 4) : htW l₀ ≤ 67 := by fin_cases l₀ <;> decide
+    have width (l₀ : Fin 4) : htW l₀ ≤ 68 := by fin_cases l₀ <;> decide
     obtain ⟨_, layerAt, stepAt⟩ :=
       wotsStep_fields l'.val (slot q 12 12) i.val (htW l' - 1 - 1) (word q 1)
     have small : l'.val < 16 := l'.isLt.trans (by decide)
@@ -678,7 +678,7 @@ theorem layerOpens_closed (d : HMsgDecoded) (l : Fin 4) (y : BitVec 256) :
   clear head active frame
   have leafSmall : htLeafIdx d.treeIdx.val l < 4096 :=
     (htLeafIdx_lt_htN d.treeIdx l).trans (by fin_cases l <;> decide)
-  have width : htW l ≤ 67 := by fin_cases l <;> decide
+  have width : htW l ≤ 68 := by fin_cases l <;> decide
   have layerSmall : l.val < 16 := l.isLt.trans (by decide)
   have cSmall (c : Fin (htL l)) : c.val < 256 :=
     c.isLt.trans_le ((htL_le_22 l).trans (by decide))
@@ -725,7 +725,7 @@ theorem layerOpens_closed (d : HMsgDecoded) (l : Fin 4) (y : BitVec 256) :
     simpa only [chainAt, if_neg (by omega : slot q 32 8 + 1 ≠ 0), Nat.add_sub_cancel] using shown
   · rename_i hlayer _
     let l' : Fin 4 := ⟨slot q 8 4, hlayer⟩
-    have hwidth (layer : Fin 4) : htW layer ≤ 67 := by fin_cases layer <;> decide
+    have hwidth (layer : Fin 4) : htW layer ≤ 68 := by fin_cases layer <;> decide
     obtain ⟨layer, leaf, _, _, tree⟩ := chainAt_coordinates
       (by have := hwidth l'; omega : htW l' - 1 ≤ 256) (by omega : step ≤ 256) eq
     rw [Nat.mod_eq_of_lt (by exact Nat.mod_lt _ (by decide) : slot q 8 4 < 16),
@@ -821,7 +821,7 @@ theorem openLayer_exposure (d : HMsgDecoded) (l : Fin 4)
 theorem openSign_exposure (row : Row) (s : SecBlindGame.State Address)
     (inv : ExposureInvariant s.seen)
     (closed : ∀ d, AnchorClosed (fun a => a ∈ bgsOpens d))
-    (out : Option (Bytes 2942) × Nat × SecBlindGame.State Address)
+    (out : Option (Bytes 2944) × Nat × SecBlindGame.State Address)
     (run : out ∈ support (openSign row s)) : ExposureInvariant out.2.2.seen := by
   cases stop : SecAdvance.stop row with
   | none =>
@@ -958,7 +958,7 @@ def LoggedAttempts (ts : SecAdvance.State) (log : GameLog) : Prop :=
   ∀ m r, ts.signed m = some r → ∃ e ∈ log, e.1 = m
 
 theorem signFrom_logged (ts : SecCoverage.TapeState) (log : GameLog)
-    (prior : LoggedAttempts ts.1 log) (m : Message) (reply : Option (Bytes 2942))
+    (prior : LoggedAttempts ts.1 log) (m : Message) (reply : Option (Bytes 2944))
     (out : Row × SecCoverage.TapeState) (run : out ∈ support (SecAdvance.signFrom ts.1 m ts.2)) :
     LoggedAttempts out.2.1 (⟨m, reply⟩ :: log) := by
   have preserved (state : SecAdvance.State) (same : ∀ n ≠ m, state.signed n = ts.1.signed n) :
@@ -1068,7 +1068,7 @@ theorem observed_blindStep_logged (g : BlindCore.Table Address)
       observeLeft_support g history seen ts (.inr msg) id head (by rw [headMapped]; exact headRun)
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
-    let f : Option (Bytes 2942) × Nat × SecBlindGame.State Address →
+    let f : Option (Bytes 2944) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else

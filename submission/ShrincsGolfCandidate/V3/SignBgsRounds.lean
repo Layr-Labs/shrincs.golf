@@ -32,8 +32,8 @@ private theorem roundUnrank (h : Hash) (s : MachineState) (d : HMsgDecoded) (ri 
   have bound := ri.isLt
   by_cases hr : ri.val = 7
   · have hn : ¬ ri.val < 7 := by omega
-    let a : Fin 35 := ⟨d.cw7.val / 90, by have := d.cw7.isLt; omega⟩
-    let b : Fin 90 := ⟨d.cw7.val % 90, Nat.mod_lt _ (by decide)⟩
+    let a : Fin 32 := ⟨d.cw7.val / 88, by have := d.cw7.isLt; omega⟩
+    let b : Fin 88 := ⟨d.cw7.val % 88, Nat.mod_lt _ (by decide)⟩
     have h6 : s.getReg .x6 = BitVec.ofNat 64 a.val := by simpa only [roundCodeword, dif_neg hn, roundRankBase, if_pos hr, a] using ha
     have h7 : s.getReg .x7 = BitVec.ofNat 64 b.val := by simpa only [roundCodeword, dif_neg hn, roundRankBase, if_pos hr, b] using hb
     obtain ⟨u, n, hu, hn', hpu, hptr, hreg, hau, hru, hfu⟩ :=
@@ -69,8 +69,8 @@ private theorem roundUnrank (h : Hash) (s : MachineState) (d : HMsgDecoded) (ri 
         simpa only [Fin.val_mk, he] using bm
   · have hn : ri.val < 7 := by omega
     let cw := d.cws6 ⟨ri.val, hn⟩
-    let a : Fin 20 := ⟨cw.val / 382, by have := cw.isLt; omega⟩
-    let b : Fin 382 := ⟨cw.val % 382, Nat.mod_lt _ (by decide)⟩
+    let a : Fin 21 := ⟨cw.val / 291, by have := cw.isLt; omega⟩
+    let b : Fin 291 := ⟨cw.val % 291, Nat.mod_lt _ (by decide)⟩
     have h6 : s.getReg .x6 = BitVec.ofNat 64 a.val := by simpa only [roundCodeword, dif_pos hn, roundRankBase, if_neg hr, cw, a] using ha
     have h7 : s.getReg .x7 = BitVec.ofNat 64 b.val := by simpa only [roundCodeword, dif_pos hn, roundRankBase, if_neg hr, cw, b] using hb
     obtain ⟨u, n, hu, hn', hpu, hptr, hreg, hau, hru, hfu⟩ :=
@@ -252,10 +252,10 @@ theorem bgsRoundBuild (h : Hash) (s : MachineState) (d : HMsgDecoded) (ri : Fin 
     by dsimp only [bgsRoundCost, Cost.add, c0, count] at *; omega⟩
 
 shrincs_block bgsRoundEndBranch := symRunAux {} (signSlice 0x19cc 1) 0x19cc 1 SymState.init
-shrincs_block bgsCopyStart := pathRun {} Images.signImage 0x19e0 5 0x19d0 SymState.init
+shrincs_block bgsCopyStart := pathRun {} LongImages.signImage 0x19e0 5 0x19d0 SymState.init
 shrincs_block bgsCopyBranch := symRunAux {} (signSlice 0x19e0 1) 0x19e0 1 SymState.init
-shrincs_block bgsCopyWord := pathRun {noAlias := true} Images.signImage 0x19e0 7 0x19e4 SymState.init
-shrincs_block bgsRoundDec := pathRun {} Images.signImage 0x12d4 6 0x19fc SymState.init
+shrincs_block bgsCopyWord := pathRun {noAlias := true} LongImages.signImage 0x19e0 7 0x19e4 SymState.init
+shrincs_block bgsRoundDec := pathRun {} LongImages.signImage 0x12d4 6 0x19fc SymState.init
 
 private structure CopyReady (i : Nat) (s : MachineState) : Prop where
   pc : s.pc = 0x19e0

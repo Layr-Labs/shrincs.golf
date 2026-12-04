@@ -446,7 +446,7 @@ def nodeAt (g : BlindCore.Table Address) (a : Address) : Node :=
 
 def bgsGuardSite6 (d : HMsgDecoded) (ri : Fin 7) : Address :=
   guardAt ri.val (roundOwner d ri) (d.leaves6 ri).val
-    (11 - unrankCw6 (d.cws6 ri) 6) (bgsTree d)
+    (9 - unrankCw6 (d.cws6 ri) 6) (bgsTree d)
 
 def bgsGuardSite5 (d : HMsgDecoded) : Address :=
   guardAt 7 (d.leaves6 6).val d.leaf7.val (13 - unrankCw5 d.cw7 5) (bgsTree d)
@@ -519,7 +519,7 @@ theorem bgsSign6_at (E : Finset Query) (all : structuredQueries ⊆ E)
   have guard : (honestRound6 h (skSeedOf sk) d ri).guard = decodeNode129 (g (bgsGuardSite6 d ri)) := by
     have last : (⟨6, by decide⟩ : Fin 7) = 6 := Fin.ext rfl
     have enc := guard_planted E all sk seeds rows base ri.val ow lf (bgsTree d) hr ho hlf
-      (11 - e 6) (by omega)
+      (9 - e 6) (by omega)
     simpa only [honestRound6, bgsSignRound6F, bgsGuardSite6, decodeNode129_encodeNode129,
       ow, lf, e, h, g, last]
       using congrArg decodeNode129 enc
@@ -892,19 +892,19 @@ def wotsStop (g : BlindCore.Table Address) (r : Hash) (d : HMsgDecoded) (l : Fin
     (nodeAt g (htInputSite d l))
 
 def wotsFees (fts : Nat) (stop : Fin 4 → Option Nat) (cost : Fin 4 → Nat) : Nat :=
-  fts + 759551 + cost 0 +
+  fts + 702751 + cost 0 +
   match stop 0 with
   | none => 0
   | some _ =>
-    592383 + cost 1 +
+    603135 + cost 1 +
     match stop 1 with
     | none => 0
     | some _ =>
-      993279 + cost 2 +
+      1015807 + cost 2 +
       match stop 2 with
       | none => 0
       | some _ =>
-        687103 + cost 3 +
+        697343 + cost 3 +
         match stop 3 with
         | none => 0
         | some _ => 389375
@@ -1215,23 +1215,23 @@ theorem openLayer_fixed (g : BlindCore.Table Address) (r : Hash)
       Nat.succ_eq_add_one, sites, ans]
 
 def openSign (r : Row) (s : SecBlindGame.State Address) :
-    OracleComp (BlindCore.Blind Address) (Option (Bytes 2942) × Nat × SecBlindGame.State Address) := do
+    OracleComp (BlindCore.Blind Address) (Option (Bytes 2944) × Nat × SecBlindGame.State Address) := do
   match SecAdvance.stop r with
   | none => pure (none, 1 + (BGS_GM + 1), s)
   | some ctr =>
     let d := decodeHMsg (r.2 (Fin.ofNat _ ctr))
-    let charge := 1 + (ctr + 1) + 759551
+    let charge := 1 + (ctr + 1) + 702751
     let (first, count, s') ← openLayer d 0 s
     let charge := charge + count
     let some l0 := first | pure (none, charge, s')
     let (second, count, s') ← openLayer d 1 s'
-    let charge := charge + 592383 + count
+    let charge := charge + 603135 + count
     let some l1 := second | pure (none, charge, s')
     let (third, count, s') ← openLayer d 2 s'
-    let charge := charge + 993279 + count
+    let charge := charge + 1015807 + count
     let some l2 := third | pure (none, charge, s')
     let (fourth, count, s') ← openLayer d 3 s'
-    let charge := charge + 687103 + count
+    let charge := charge + 697343 + count
     let some l3 := fourth | pure (none, charge, s')
     let seen ← exposeSites (bgsOpens d) s'.seen
     let sig := makeReceipt (recordTable seen) d (saltNode r.1) ctr l0 l1 l2 l3
@@ -1634,7 +1634,7 @@ theorem guard_wide (ri ow lf : Nat) (tree : BitVec 64) (j : Nat) (x : Node129) :
 open private owner_branch div_pow_succ bgsDepth_six bgsDepth_five bgsCAt_six bgsCAt_five from ShrincsGolfCandidate.V3.Extraction
 
 theorem bgs_level_extract6_atWidth (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat)
-    (cw : Fin 7640) (sg : BgsRound6Sig) (leaf : Node129) (k : Fin 6)
+    (cw : Fin 6111) (sg : BgsRound6Sig) (leaf : Node129) (k : Fin 6)
     (clear : ClearAtWidth h (bgsLevelChecks6 h sk tree ri ow lf cw sg
       (bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg leaf k.val) k))
     (eq : BgsMergeEq ri.val (6 - (k.val + 1)) (lf / 2 ^ (k.val + 1))
@@ -1701,7 +1701,7 @@ theorem bgs_level_extract6_atWidth (h : Hash) (sk : Node) (tree : BitVec 64) (ri
     simpa only [bgsSignRound6F, d, c, e, raw, sib, i, show 5 - (5 - k.val) = k.val by omega] using sibNode
 
 theorem bgs_level_extract5_atWidth (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
-    (cw : Fin 3150) (sg : BgsRound5Sig) (leaf : Node129) (k : Fin 5)
+    (cw : Fin 2816) (sg : BgsRound5Sig) (leaf : Node129) (k : Fin 5)
     (clear : ClearAtWidth h (bgsLevelChecks5 h sk tree ow lf cw sg
       (bgsVerifyClimbEdge5F h tree ow lf (unrankCw5 cw) sg leaf k.val) k))
     (eq : BgsMergeEq 7 (5 - (k.val + 1)) (lf / 2 ^ (k.val + 1))
@@ -1770,16 +1770,16 @@ theorem bgs_level_extract5_atWidth (h : Hash) (sk : Node) (tree : BitVec 64) (ow
 open private owner_leaf pairs129_eq bgs_rounds_step6 from ShrincsGolfCandidate.V3.Extraction
 
 theorem bgs_round_extract6_atWidth (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat)
-    (cw : Fin 7640) (sg : BgsRound6Sig) (child : Node129) (hf : lf < 64)
+    (cw : Fin 6111) (sg : BgsRound6Sig) (child : Node129) (hf : lf < 64)
     (clear : ClearAtWidth h (bgsRoundChecks6 h sk tree ri ow lf cw sg child))
     (eq : BgsMergeEq ri.val 0 0 (bgsVerifyRound6F h tree ri ow lf cw sg child) (bgsRoundRootF h sk tree ri.val ow)) :
     sg = bgsSignRound6F h sk tree ri ow lf cw ∧ child = bgsNextRootsF h sk tree ri.val lf := by
   let e := unrankCw6 cw ⟨6, by decide⟩
   let req := chainRequest (w0BgsGuard ri.val ow lf) tree
   let start := bgsSkLeafF h sk tree ri.val ow lf
-  let honest := chain h req start 0 (11 - e)
-  let leaf := reqBgsLeaf ri.val ow lf tree (chain h req sg.guard (11 - e) e) child
-  let leaf' := reqBgsLeaf ri.val ow lf tree (chain h req start 0 11) (bgsNextRootsF h sk tree ri.val lf)
+  let honest := chain h req start 0 (9 - e)
+  let leaf := reqBgsLeaf ri.val ow lf tree (chain h req sg.guard (9 - e) e) child
+  let leaf' := reqBgsLeaf ri.val ow lf tree (chain h req start 0 9) (bgsNextRootsF h sk tree ri.val lf)
   let climb := bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg (loNode129 (h leaf))
   let raw := bgsOwnerNodeF h sk tree ri.val ow (bgsNextRootsF h sk tree ri.val)
   have descent : ∀ k ≤ 6, BgsMergeEq ri.val (6 - k) (lf / 2 ^ k) (climb k) (raw (6 - k) (lf / 2 ^ k)) →
@@ -1819,7 +1819,7 @@ theorem bgs_round_extract6_atWidth (h : Hash) (sk : Node) (tree : BitVec 64) (ri
     unfold leaf' req
     rw [guard_chain]
     have dep : bgsDepth ri.val = 6 := bgsDepth_six ri
-    have cap : bgsCAt ri.val (bgsDepth ri.val) = 11 := by
+    have cap : bgsCAt ri.val (bgsDepth ri.val) = 9 := by
       rw [dep]
       exact bgsCAt_six ri ⟨6, by decide⟩
     have canonical := owner_leaf h sk tree ri.val ow lf (bgsNextRootsF h sk tree ri.val)
@@ -1834,12 +1834,12 @@ theorem bgs_round_extract6_atWidth (h : Hash) (sk : Node) (tree : BitVec 64) (ri
       simpa only [wide, if_true] using leafEq)
   have hp := pairs129_eq (p := (_, child)) (q := (_, bgsNextRootsF h sk tree ri.val lf))
     (hdr := w0BgsLeaf ri.val ow lf) (tree := tree) leafReq
-  have he : e ≤ 11 := unrankCw6_bounds cw ⟨6, by decide⟩
-  have hfull : chain h req honest (11 - e) e = chain h req start 0 11 := by
-    simpa only [honest, Nat.zero_add, Nat.sub_add_cancel he] using chain_add h req start 0 (11 - e) e
-  have guardClear : ClearAtWidth h (chainChecks h req sg.guard honest (11 - e) e) :=
+  have he : e ≤ 9 := unrankCw6_bounds cw ⟨6, by decide⟩
+  have hfull : chain h req honest (9 - e) e = chain h req start 0 9 := by
+    simpa only [honest, Nat.zero_add, Nat.sub_add_cancel he] using chain_add h req start 0 (9 - e) e
+  have guardClear : ClearAtWidth h (chainChecks h req sg.guard honest (9 - e) e) :=
     clear.mono (fun _ hm => List.mem_cons_of_mem _ (List.mem_append_left _ hm))
-  have hg := chain_extract_atWidth h _ tree sg.guard honest (11 - e) e (guard_wide ri.val ow lf tree) guardClear ((congrArg Prod.fst hp).trans hfull.symm)
+  have hg := chain_extract_atWidth h _ tree sg.guard honest (9 - e) e (guard_wide ri.val ow lf tree) guardClear ((congrArg Prod.fst hp).trans hfull.symm)
   refine ⟨?_, congrArg Prod.snd hp⟩
   cases sg
   congr
@@ -1849,7 +1849,7 @@ theorem bgs_round_extract6_atWidth (h : Hash) (sk : Node) (tree : BitVec 64) (ri
   · exact funext fun j => edgeEq j j.isLt
 
 theorem bgs_round_extract5_atWidth (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
-    (cw : Fin 3150) (sg : BgsRound5Sig) (child : Node129) (hf : lf < 32)
+    (cw : Fin 2816) (sg : BgsRound5Sig) (child : Node129) (hf : lf < 32)
     (clear : ClearAtWidth h (bgsRoundChecks5 h sk tree ow lf cw sg child))
     (eq : BgsMergeEq 7 0 0 (bgsVerifyRound5F h tree ow lf cw sg child) (bgsRoundRootF h sk tree 7 ow)) :
     sg = bgsSignRound5F h sk tree ow lf cw ∧ child = bgsNextRootsF h sk tree 7 lf := by
@@ -2172,18 +2172,18 @@ theorem signing_of_extracted_fields_atWidth (h : Hash) (sk : SecretKey) (msg : M
   change some (⟨s.rand, _, _, _, _, _⟩ : Sig) = some s
   rw [← u, ← rounds6, ← round7, htEq, hctr]
 
-theorem fresh_hmsg_unprogrammed_atWidth (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2942)
-    (s : Sig) (rep : encodeSig s = wire)
-    (log : SigningLog Images.expandedSubmission.sizes)
-    (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
-    (audit : VerificationAuditAtWidth h sk msg s)
+theorem fresh_hmsg_unprogrammed_atWidth (h : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2944)
+    (log : SigningLog LongImages.submission.sizes)
+    (accept : v3VerifyStructF h msg (v3KeygenF h sk) (decodeSig wire) = true)
+    (audit : VerificationAuditAtWidth h sk msg (decodeSig wire))
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF h sk e.1).map encodeSig) :
     ¬ ∃ e ∈ log, ∃ ctr,
       let r := saltNode (h (reqPrfMsg (skPrfOf sk) e.1))
       PrefixContains h r e.1 ctr ∧
-        reqHMsg ctr r e.1 = reqHMsg s.ctrFts.toNat s.rand msg := by
+        reqHMsg ctr r e.1 = reqHMsg (decodeSig wire).ctrFts.toNat (decodeSig wire).rand msg := by
   intro hit
+  let s := decodeSig wire
   obtain ⟨e, he, ctr, within, hq⟩ := hit
   let r := saltNode (h (reqPrfMsg (skPrfOf sk) e.1))
   have fields := hMsg_input_injective hq
@@ -2207,30 +2207,32 @@ theorem fresh_hmsg_unprogrammed_atWidth (h : Hash) (sk : SecretKey) (msg : Messa
   have entry := logged e he
   rw [hm, hs] at entry
   have hw : e.2 = some (encodeSig s) := entry
-  exact fresh ⟨e, he, hm, hw.trans (congrArg some rep)⟩
+  exact fresh ⟨e, he, hm, hw.trans (congrArg some (encodeSig_decodeSig wire))⟩
 
 theorem terminal_clear_atWidth (base : Hash) (sk : SecretKey) (msg : Message)
-    (wire : Bytes 2942) (s : Sig) (rep : encodeSig s = wire) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
+    (wire : Bytes 2944) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
     (coherent : SecAdvance.Coherent state) (certified : CertifiedDigestCache history state)
     (accept : v3VerifyStructF (signedHash base sk state) msg
-      (v3KeygenF (signedHash base sk state) sk) s = true)
-    (audit : VerificationAuditAtWidth (signedHash base sk state) sk msg s)
+      (v3KeygenF (signedHash base sk state) sk) (decodeSig wire) = true)
+    (audit : VerificationAuditAtWidth (signedHash base sk state) sk msg (decodeSig wire))
     (exposure : let h := signedHash base sk state
-      Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg s)
-        s)
+      Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg (decodeSig wire))
+        (decodeSig wire))
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF (signedHash base sk state) sk e.1).map encodeSig)
     (attempt : ∀ m r, state.signed m = some r → ∃ e ∈ log, e.1 = m)
-    (cached : let q := reqHMsg s.ctrFts.toNat s.rand msg
+    (cached : let s := decodeSig wire
+      let q := reqHMsg s.ctrFts.toNat s.rand msg
       state.cache q = some ((signedHash base sk state) q)) : False := by
   let h := signedHash base sk state
+  let s := decodeSig wire
   let q := reqHMsg s.ctrFts.toNat s.rand msg
   have covered : CoveredAnswer history (h q) :=
     ⟨(Extraction.verification_path h sk msg s accept).1,
       Extraction.bgs_covered_of_exposures _ _ _ _ _ exposure⟩
   obtain ⟨m, row, assigned, c, active, addr⟩ := certified q (h q) cached covered
   obtain ⟨e, mem, hm⟩ := attempt m row assigned
-  apply fresh_hmsg_unprogrammed_atWidth h sk msg wire s rep log accept audit fresh logged
+  apply fresh_hmsg_unprogrammed_atWidth h sk msg wire log accept audit fresh logged
   refine ⟨e, mem, c.val, ?_⟩
   rw [hm]
   dsimp only [h]
@@ -2251,10 +2253,29 @@ theorem planted_bound_of_monitor {α : Type} (a : V3Adversary) (residual : Finse
     (hb : Pr[binding | p] ≤ expectedValue p (fun z => ((qs z).map Security.bindingRate).sum))
     (hc : Pr[coverage | p] ≤ (Q : ENNReal) * BlindCore.risk) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-      SecTransfer.idealExperiment Images.submission Security.publicEntries a (addedQueries a residual)] ≤
+      SecTransfer.idealExperiment LongImages.submission Security.entries a (addedQueries a residual)] ≤
     (Q : ENNReal) / 2 ^ SECURITY_BITS := by
   rw [idealExperiment_planted]
   exact transfer.trans (Security.trace_risk_bound_precise p qs Q enough small bounded
+    key advance coverage binding hk ha hb hc)
+
+/- Certificate for a bounded final counter reconstruction. -/
+theorem planted_bound_of_monitor_reserved {α : Type} (a : V3Adversary) (residual : Finset Query)
+    (Q : Nat) (enough : KEYGEN_CALLS ≤ Q) (small : Q < 2 ^ 128)
+    (p : ProbComp α) (qs : α → List Query)
+    (key advance coverage binding : α → Prop)
+    (transfer : Pr[CutWin Won Q | plantedRun a residual] ≤
+      Pr[fun z => ((key z ∨ advance z) ∨ binding z) ∨ coverage z | p])
+    (bounded : ∀ z ∈ support p, (qs z).length ≤ Q - KEYGEN_CALLS)
+    (hk : Pr[key | p] ≤ expectedValue p (fun z => ((qs z).map Security.keyRate).sum))
+    (ha : Pr[advance | p] ≤ expectedValue p (fun z => ((qs z).map SecAdvance.advanceRate).sum))
+    (hb : Pr[binding | p] ≤ expectedValue p (fun z => ((qs z).map Security.bindingRate).sum))
+    (hc : Pr[coverage | p] ≤ (Q : ENNReal) * BlindCore.risk) :
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
+      SecTransfer.idealExperiment LongImages.submission Security.entries a (addedQueries a residual)] ≤
+    ((Q-65536 : Nat) : ENNReal) / 2 ^ SECURITY_BITS := by
+  rw [idealExperiment_planted]
+  exact transfer.trans (Security.trace_risk_bound_precise_reserved p qs Q enough small bounded
     key advance coverage binding hk ha hb hc)
 
 end ShrincsGolfCandidate.V3.SecFinish

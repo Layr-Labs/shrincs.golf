@@ -13,8 +13,8 @@ def TopRow (s : MachineState) (base count : Nat) (nodes : Nat → Node) : Prop :
   ∀ i < count, MemNode s (base + 32 * i) (nodes i)
 
 shrincs_block bgsTopBranch := symRunAux {} (signSlice 0x1a58 1) 0x1a58 1 SymState.init
-shrincs_block bgsTopRequest := pathRun {noAlias := true} Images.signImage 0 26 0x1a5c hashBases
-shrincs_block bgsTopStore := pathRun {} Images.signImage 0x1a58 11 0x1ac4 hashBases
+shrincs_block bgsTopRequest := pathRun {noAlias := true} LongImages.signImage 0 26 0x1a5c hashBases
+shrincs_block bgsTopStore := pathRun {} LongImages.signImage 0x1a58 11 0x1ac4 hashBases
 
 structure BgsTopReady (tree : Word) (d p count : Nat) (s : MachineState) : Prop where
   pc : s.pc = 0x1a58
@@ -275,11 +275,11 @@ private theorem bgsTopRow (h : Hash) (tree : Word) (d count : Nat) (s : MachineS
   · intro j hj
     exact ⟨(hrow' j hj).1, (hrow' j hj).2⟩
 
-shrincs_block bgsTopInitial := pathRun {} Images.signImage 0x1a28 7 0x1a10 SymState.init
-shrincs_block bgsTopCapture := pathRun {noAlias := true} Images.signImage 0x1a58 13 0x1a28 SymState.init
+shrincs_block bgsTopInitial := pathRun {} LongImages.signImage 0x1a28 7 0x1a10 SymState.init
+shrincs_block bgsTopCapture := pathRun {noAlias := true} LongImages.signImage 0x1a58 13 0x1a28 SymState.init
 shrincs_block bgsTopDoneBranch := symRunAux {} (signSlice 0x1aec 1) 0x1aec 1 SymState.init
-shrincs_block bgsTopAdvance := pathRun {} Images.signImage 0x1a28 4 0x1af0 SymState.init
-shrincs_block bgsHtInit := pathRun {} Images.signImage 0x1b40 18 0x1afc SymState.init
+shrincs_block bgsTopAdvance := pathRun {} LongImages.signImage 0x1a28 4 0x1af0 SymState.init
+shrincs_block bgsHtInit := pathRun {} LongImages.signImage 0x1b40 18 0x1afc SymState.init
 
 /-- Save the sibling for this BGS owner-tree level and initialize the parent index. -/
 theorem bgsTopCapture_steps (s : MachineState) (idx dst : Nat) (node : Node)
@@ -288,7 +288,7 @@ theorem bgsTopCapture_steps (s : MachineState) (idx dst : Nat) (node : Node)
     (halign : dst % 8 = 0) (hbound : dst + 16 ≤ 208)
     (hm : MemNode s (0x3800 + 32 * (idx ^^^ 1)) node) :
     let t := bgsTopCapture.res.toState s
-    Steps Images.signImage s 12 12 t ∧ t.pc = 0x1a58 ∧
+    Steps LongImages.signImage s 12 12 t ∧ t.pc = 0x1a58 ∧
       t.getReg .x19 = BitVec.ofNat 64 (idx / 2) ∧
       t.getReg .x20 = BitVec.ofNat 64 (dst + 16) ∧
       t.getReg .x21 = 0 ∧ MemNode t dst node ∧

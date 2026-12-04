@@ -7,7 +7,7 @@ namespace ShrincsGolfCandidate.V3.SignBgsRefinement
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon
 open Requests BgsCode SignFtsRefinement
 
-shrincs_block unpackFts := pathRun {} Images.signImage 0x12b0 116 0x117c SymState.init
+shrincs_block unpackFts := pathRun {} LongImages.signImage 0x12b0 119 0x117c SymState.init
 
 structure BgsInputs (dec : HMsgDecoded) (ctr : Nat) (s : MachineState) : Prop where
   pc : s.pc = 0x12b0
@@ -118,22 +118,22 @@ private theorem unpackFts_leaves (s : MachineState) {d : BitVec 256} (hd : FtsDi
 
 private def divBgsN : Nat → Word → Word
   | 0, x => x
-  | i + 1, x => rv64_divu (divBgsN i x) 7640
+  | i + 1, x => rv64_divu (divBgsN i x) 6111
 
 private theorem divBgsN_toNat (i : Nat) (x : Word) :
     (divBgsN i x).toNat = x.toNat / BGS_N6 ^ i := by
   induction i with
   | zero => simp [divBgsN]
   | succ i ih =>
-    change (divBgsN i x / (7640 : Word)).toNat = _
+    change (divBgsN i x / (6111 : Word)).toNat = _
     rw [BitVec.toNat_udiv, ih, Nat.div_div_eq_div_mul, Nat.pow_succ]
     rfl
 
 private theorem cwWord (x : Word) (i : Nat) :
-    rv64_remu (divBgsN i x) 7640 = BitVec.ofNat 64 ((x.toNat / BGS_N6 ^ i) % BGS_N6) := by
+    rv64_remu (divBgsN i x) 6111 = BitVec.ofNat 64 ((x.toNat / BGS_N6 ^ i) % BGS_N6) := by
   apply BitVec.eq_of_toNat_eq
   have hm := Nat.mod_lt (x.toNat / BGS_N6 ^ i) (by decide : 0 < BGS_N6)
-  change (divBgsN i x % (7640 : Word)).toNat = _
+  change (divBgsN i x % (6111 : Word)).toNat = _
   rw [word_toNat_of_lt _ (hm.trans (by decide : BGS_N6 < 2 ^ 64)), BitVec.toNat_umod, divBgsN_toNat]
   rfl
 
@@ -147,25 +147,25 @@ private theorem unpackFts_codewords6 (s : MachineState) {d : BitVec 256} (hd : D
     rw [hd.word3]
     exact low_toNat _ 51 (by decide)
   fin_cases i
-  · change rv64_remu (divBgsN 0 (s.getReg .x28)) 7640 = _
+  · change rv64_remu (divBgsN 0 (s.getReg .x28)) 6111 = _
     rw [cwWord, h2]
     rfl
-  · change rv64_remu (divBgsN 1 (s.getReg .x28)) 7640 = _
+  · change rv64_remu (divBgsN 1 (s.getReg .x28)) 6111 = _
     rw [cwWord, h2]
     rfl
-  · change rv64_remu (divBgsN 2 (s.getReg .x28)) 7640 = _
+  · change rv64_remu (divBgsN 2 (s.getReg .x28)) 6111 = _
     rw [cwWord, h2]
     rfl
-  · change rv64_remu (divBgsN 3 (s.getReg .x28)) 7640 = _
+  · change rv64_remu (divBgsN 3 (s.getReg .x28)) 6111 = _
     rw [cwWord, h2]
     rfl
-  · change rv64_remu (divBgsN 0 (s.getReg .x29)) 7640 = _
+  · change rv64_remu (divBgsN 0 (s.getReg .x29)) 6111 = _
     rw [cwWord, h3]
     rfl
-  · change rv64_remu (divBgsN 1 (s.getReg .x29)) 7640 = _
+  · change rv64_remu (divBgsN 1 (s.getReg .x29)) 6111 = _
     rw [cwWord, h3]
     rfl
-  · change rv64_remu (divBgsN 2 (s.getReg .x29)) 7640 = _
+  · change rv64_remu (divBgsN 2 (s.getReg .x29)) 6111 = _
     rw [cwWord, h3]
     rfl
 
@@ -186,7 +186,7 @@ private theorem unpackFts_codeword5 (s : MachineState) {d : BitVec 256}
 theorem unpackFts_steps {h : Hash} {r : Node} {msg : Message} {ctr : Nat} {s : MachineState}
     (hs : FtsAccepted h r msg ctr s) :
     let t := unpackFts.res.toState s
-    Steps Images.signImage s 115 157 t ∧ BgsInputs (decodeHMsg (h (reqHMsg ctr r msg))) ctr t ∧
+    Steps LongImages.signImage s 118 160 t ∧ BgsInputs (decodeHMsg (h (reqHMsg ctr r msg))) ctr t ∧
       Frame s t (fun a => (0x2260 ≤ a ∧ a < 0x22e0) ∨ a = 0x2400 ∨ a = 0x2440 ∨ a = 0x2448) := by
   refine ⟨blockSteps unpackFts hs.pc trivial, ⟨rfl, unpackFts_tree s hs.digest hs.regs hs.accept,
     unpackFts_owner s hs.digest, unpackFts_leaves s hs.digest, unpackFts_codewords6 s hs.regs,
@@ -194,8 +194,8 @@ theorem unpackFts_steps {h : Hash} {r : Node} {msg : Message} {ctr : Nat} {s : M
     Frame.of_constant_writes s unpackFts.res _ (by decide +kernel)⟩
 
 shrincs_block zeroBranch := symRunAux {} (signSlice 0x12b0 1) 0x12b0 1 SymState.init
-shrincs_block zeroWrite := pathRun {} Images.signImage 0x12b0 5 0x12b4 SymState.init
-shrincs_block bgsInit := pathRun {} Images.signImage 0x12d4 5 0x12c4 SymState.init
+shrincs_block zeroWrite := pathRun {} LongImages.signImage 0x12b0 5 0x12b4 SymState.init
+shrincs_block bgsInit := pathRun {} LongImages.signImage 0x12d4 5 0x12c4 SymState.init
 
 abbrev zeroWrites (a : Nat) : Prop := 0x3000 ≤ a ∧ a < 0x3800
 
@@ -307,7 +307,7 @@ theorem zeroNextRoots_steps (h : Hash) {s : MachineState} {dec : HMsgDecoded} {c
         rw [show 0x3000 + 32 * i + 16 = 0x3000 + 8 * (4 * i + 2) by omega]
         exact hw _ (by omega)⟩
 
-shrincs_block bgsPrfRequest := pathRun {} Images.signImage 0 23 0x1524 hashBases
+shrincs_block bgsPrfRequest := pathRun {} LongImages.signImage 0 23 0x1524 hashBases
 
 private def bgsPrfHeader (ri ow leaf : Word) : Word :=
   1 ||| (ri <<< 8) ||| (ow <<< 12) ||| (leaf <<< 18)
@@ -378,8 +378,8 @@ theorem bgsPrf_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow leaf : N
   exact ⟨hpre.trans he, rfl, ⟨hs.treeReg, hs.roundReg, hs.ownerReg, hs.leafReg, rfl, rfl⟩,
     ⟨rfl, rfl⟩, rfl, hf₁.trans hf₂⟩
 
-shrincs_block bgsGuardRequest := pathRun {} Images.signImage 0 22 0x1610 hashBases
-shrincs_block bgsGuardReturn := pathRun {} Images.signImage 0x15d0 7 0x1668 hashBases
+shrincs_block bgsGuardRequest := pathRun {} LongImages.signImage 0 22 0x1610 hashBases
+shrincs_block bgsGuardReturn := pathRun {} LongImages.signImage 0x15d0 7 0x1668 hashBases
 
 structure BgsGuardReady (tree : Word) (ri ow lf step : Nat) (cur : Node129) (s : MachineState) : Prop where
   treeReg : s.getReg .x8 = tree
@@ -464,7 +464,7 @@ theorem bgsGuardLink_steps (h : Hash) (tree : Word) (ri ow lf step : Nat) (cur :
 
 shrincs_block bgsGuardTarget := symRunAux {} (signSlice 0x15d0 1) 0x15d0 1 SymState.init
 shrincs_block bgsGuardAtCapture := symRunAux {} (signSlice 0x15d4 1) 0x15d4 1 SymState.init
-shrincs_block bgsGuardCapture := pathRun {noAlias := true} Images.signImage 0x160c 14 0x15d8 SymState.init
+shrincs_block bgsGuardCapture := pathRun {noAlias := true} LongImages.signImage 0x160c 14 0x15d8 SymState.init
 shrincs_block bgsGuardDone := symRunAux {} (signSlice 0x160c 1) 0x160c 1 SymState.init
 
 structure BgsGuardControl (target : Bool) (capture limit dst : Nat) (s : MachineState) : Prop where
@@ -702,7 +702,7 @@ theorem bgsGuardLoop (h : Hash) (s : MachineState) (tree : Word)
 def roundCodeword (d : HMsgDecoded) (ri : Fin 8) : Nat :=
   if hi : ri.val < 7 then (d.cws6 ⟨ri.val, hi⟩).val else d.cw7.val
 
-def roundRankBase (ri : Fin 8) : Nat := if ri.val = 7 then 90 else 382
+def roundRankBase (ri : Fin 8) : Nat := if ri.val = 7 then 88 else 291
 
 def roundRankPc (ri : Fin 8) : Word := if ri.val = 7 then 0x144c else 0x1378
 
@@ -732,21 +732,21 @@ private theorem bgsRoundStart_toState (s : MachineState) (ri : Fin 8)
       exact hr.symm
     · rfl
 
-shrincs_block bgsMeta0 := pathRun {} Images.signImage 0x1378 65 0x12d4 (bgsRoundStart 0)
-shrincs_block bgsMeta1 := pathRun {} Images.signImage 0x1378 65 0x12d4 (bgsRoundStart 1)
-shrincs_block bgsMeta2 := pathRun {} Images.signImage 0x1378 65 0x12d4 (bgsRoundStart 2)
-shrincs_block bgsMeta3 := pathRun {} Images.signImage 0x1378 65 0x12d4 (bgsRoundStart 3)
-shrincs_block bgsMeta4 := pathRun {} Images.signImage 0x1378 65 0x12d4 (bgsRoundStart 4)
-shrincs_block bgsMeta5 := pathRun {} Images.signImage 0x1378 65 0x12d4 (bgsRoundStart 5)
-shrincs_block bgsMeta6 := pathRun {} Images.signImage 0x1378 65 0x12d4 (bgsRoundStart 6)
-shrincs_block bgsMeta7 := pathRun {} Images.signImage 0x144c 65 0x12d4 (bgsRoundStart 7)
+shrincs_block bgsMeta0 := pathRun {} LongImages.signImage 0x1378 65 0x12d4 (bgsRoundStart 0)
+shrincs_block bgsMeta1 := pathRun {} LongImages.signImage 0x1378 65 0x12d4 (bgsRoundStart 1)
+shrincs_block bgsMeta2 := pathRun {} LongImages.signImage 0x1378 65 0x12d4 (bgsRoundStart 2)
+shrincs_block bgsMeta3 := pathRun {} LongImages.signImage 0x1378 65 0x12d4 (bgsRoundStart 3)
+shrincs_block bgsMeta4 := pathRun {} LongImages.signImage 0x1378 65 0x12d4 (bgsRoundStart 4)
+shrincs_block bgsMeta5 := pathRun {} LongImages.signImage 0x1378 65 0x12d4 (bgsRoundStart 5)
+shrincs_block bgsMeta6 := pathRun {} LongImages.signImage 0x1378 65 0x12d4 (bgsRoundStart 6)
+shrincs_block bgsMeta7 := pathRun {} LongImages.signImage 0x144c 65 0x12d4 (bgsRoundStart 7)
 
 def bgsMetaResult (ri : Fin 8) : Result :=
   ![bgsMeta0.res, bgsMeta1.res, bgsMeta2.res, bgsMeta3.res, bgsMeta4.res, bgsMeta5.res,
     bgsMeta6.res, bgsMeta7.res] ri
 
 private theorem bgsMeta_checked (ri : Fin 8) :
-    pathRun {} Images.signImage (roundRankPc ri) 65 0x12d4 (bgsRoundStart ri) = some (bgsMetaResult ri) := by
+    pathRun {} LongImages.signImage (roundRankPc ri) 65 0x12d4 (bgsRoundStart ri) = some (bgsMetaResult ri) := by
   fin_cases ri
   · exact bgsMeta0
   · exact bgsMeta1
@@ -830,13 +830,13 @@ private theorem bgsMeta_codeword (d : HMsgDecoded) (ri : Fin 8) (s : MachineStat
 theorem roundMeta_steps (s : MachineState) (d : HMsgDecoded) (ri : Fin 8) (hs : BgsRoundInput d ri s) :
     let t := (bgsMetaResult ri).toState s
     let r := bgsMetaResult ri
-    Steps Images.signImage s r.steps r.cycles t ∧ r.steps ≤ 40 ∧ r.cycles ≤ 60 ∧
+    Steps LongImages.signImage s r.steps r.cycles t ∧ r.steps ≤ 40 ∧ r.cycles ≤ 60 ∧
       t.pc = roundRankPc ri ∧ BgsRoundMeta d ri t ∧
       t.getReg .x6 = BitVec.ofNat 64 (roundCodeword d ri / roundRankBase ri) ∧
       t.getReg .x7 = BitVec.ofNat 64 (roundCodeword d ri % roundRankBase ri) ∧
       Frame s t (fun a => (0x2450 ≤ a ∧ a ≤ 0x2470) ∨ (0x24b0 ≤ a ∧ a ≤ 0x24c0)) := by
   have ho : (bgsMetaResult ri).obligs s := by fin_cases ri <;> trivial
-  have hr := (pathRun_sound {} Images.signImage (roundRankPc ri) s _ _ _ _ (bgsMeta_checked ri)
+  have hr := (pathRun_sound {} LongImages.signImage (roundRankPc ri) s _ _ _ _ (bgsMeta_checked ri)
     ((Oblig.all_iff s _).mp ho)).1
   rw [bgsRoundStart_toState s ri hs.pc hs.round] at hr
   refine ⟨hr, by fin_cases ri <;> decide, by fin_cases ri <;> decide,
@@ -845,8 +845,8 @@ theorem roundMeta_steps (s : MachineState) (d : HMsgDecoded) (ri : Fin 8) (hs : 
   apply Frame.of_constant_writes
   fin_cases ri <;> decide +kernel
 
-shrincs_block bgsLeafRequest := pathRun {noAlias := true} Images.signImage 0 26 0x1680 hashBases
-shrincs_block bgsLeafStore := pathRun {} Images.signImage 0x1514 13 0x16e8 hashBases
+shrincs_block bgsLeafRequest := pathRun {noAlias := true} LongImages.signImage 0 26 0x1680 hashBases
+shrincs_block bgsLeafStore := pathRun {} LongImages.signImage 0x1514 13 0x16e8 hashBases
 
 private def bgsLeafHeader (ri ow lf : Word) : Word :=
   8 ||| (ri <<< 8) ||| (ow <<< 12) ||| (lf <<< 18)
@@ -1014,11 +1014,11 @@ theorem bgsLeaf_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow lf step
   rw [hs.leafReg]
   exact word_addNat lf 1
 
-shrincs_block guardLoad := pathRun {} Images.signImage 0x15a0 9 0x1580 hashBases
+shrincs_block guardLoad := pathRun {} LongImages.signImage 0x15a0 9 0x1580 hashBases
 shrincs_block guardCheckOwner := symRunAux {} (signSlice 0x15a0 1) 0x15a0 1 SymState.init
 shrincs_block guardCheckLeaf := symRunAux {} (signSlice 0x15a4 2) 0x15a4 2 SymState.init
-shrincs_block guardMark := pathRun {} Images.signImage 0x15b0 2 0x15ac SymState.init
-shrincs_block guardInit := pathRun {} Images.signImage 0x15d0 9 0x15b0 SymState.init
+shrincs_block guardMark := pathRun {} LongImages.signImage 0x15b0 2 0x15ac SymState.init
+shrincs_block guardInit := pathRun {} LongImages.signImage 0x15d0 9 0x15b0 SymState.init
 
 structure BgsLeafMeta (owner leaf limit exponent dst : Nat) (s : MachineState) : Prop where
   targetOwner : MemWord s 0x2458 (BitVec.ofNat 64 owner)
@@ -1146,8 +1146,8 @@ theorem bgsGuardInit_steps (h : Hash) (s : MachineState) (tree : Word)
   exact ((show (⟨8, 8, 0, 0⟩ : Cost).Fits 8 8 0 0 by decide).add hc).add
     (show (⟨8, 8, 0, 0⟩ : Cost).Fits 8 8 0 0 by decide)
 
-shrincs_block bgsEdgeRequest := pathRun {} Images.signImage 0 24 0x183c hashBases
-shrincs_block bgsEdgeReturn := pathRun {} Images.signImage 0x17cc 7 0x189c hashBases
+shrincs_block bgsEdgeRequest := pathRun {} LongImages.signImage 0 24 0x183c hashBases
+shrincs_block bgsEdgeReturn := pathRun {} LongImages.signImage 0x17cc 7 0x189c hashBases
 
 structure BgsEdgeReady (tree : Word) (ri ow depth idx step : Nat) (cur : Node129) (s : MachineState) : Prop where
   treeReg : s.getReg .x8 = tree
@@ -1229,8 +1229,8 @@ theorem bgsEdgeLink_steps (h : Hash) (s : MachineState) (tree : Word) (ri ow d i
   exact word_addNat st 1
 
 shrincs_block bgsMergeBranch := symRunAux {} (signSlice 0x18dc 1) 0x18dc 1 SymState.init
-shrincs_block bgsMergeRequest := pathRun {noAlias := true} Images.signImage 0 31 0x18e0 hashBases
-shrincs_block bgsMergeStore := pathRun {} Images.signImage 0x18dc 13 0x195c hashBases
+shrincs_block bgsMergeRequest := pathRun {noAlias := true} LongImages.signImage 0 31 0x18e0 hashBases
+shrincs_block bgsMergeStore := pathRun {} LongImages.signImage 0x18dc 13 0x195c hashBases
 
 structure BgsMergeReady (tree : Word) (ri ow d p count : Nat) (s : MachineState) : Prop where
   treeReg : s.getReg .x8 = tree
@@ -1773,7 +1773,7 @@ theorem bgsOwnerLeaves (h : Hash) (s : MachineState) (tree : Word)
 shrincs_block bgsEdgeAtCapture := symRunAux {} (signSlice 0x17cc 1) 0x17cc 1 SymState.init
 shrincs_block bgsEdgeSibling := symRunAux {} (signSlice 0x17d0 1) 0x17d0 1 SymState.init
 shrincs_block bgsEdgeOwner := symRunAux {} (signSlice 0x17d4 4) 0x17d4 4 SymState.init
-shrincs_block bgsEdgeSave := pathRun {noAlias := true} Images.signImage 0x1838 22 0x17e4 SymState.init
+shrincs_block bgsEdgeSave := pathRun {noAlias := true} LongImages.signImage 0x1838 22 0x17e4 SymState.init
 shrincs_block bgsEdgeDone := symRunAux {} (signSlice 0x1838 1) 0x1838 1 SymState.init
 
 structure BgsEdgeControl (ri lim count sib capture target sig : Nat) (s : MachineState) : Prop where
@@ -2049,9 +2049,9 @@ theorem bgsEdgeLoop (h : Hash) (s : MachineState) (tree : Word) (ri ow d i : Nat
     exact carry lim t u hinv hmem hf how hidx hcap
 
 shrincs_block bgsEdgeIndexBranch := symRunAux {} (signSlice 0x17ac 1) 0x17ac 1 SymState.init
-shrincs_block bgsEdgeLoad := pathRun {} Images.signImage 0x17cc 7 0x17b0 SymState.init
-shrincs_block bgsEdgeStore := pathRun {} Images.signImage 0x17ac 8 0x18b4 SymState.init
-shrincs_block bgsMergeInit := pathRun {} Images.signImage 0x18dc 3 0x18d4 SymState.init
+shrincs_block bgsEdgeLoad := pathRun {} LongImages.signImage 0x17cc 7 0x17b0 SymState.init
+shrincs_block bgsEdgeStore := pathRun {} LongImages.signImage 0x17ac 8 0x18b4 SymState.init
+shrincs_block bgsMergeInit := pathRun {} LongImages.signImage 0x18dc 3 0x18d4 SymState.init
 
 structure BgsEdgeRowState (tree : Word) (ri ow d i lim count sib capture target sig : Nat)
     (s : MachineState) : Prop where
@@ -2290,21 +2290,21 @@ private def bgsDepthEntry (d : Fin 6) : SymState :=
   { SymState.init with regs := SymState.init.regs.set .x19 (.c (BitVec.ofNat 64 d.val)) }
 
 shrincs_block bgsDepthKind := symRunAux {} (signSlice 0x1724 2) 0x1724 2 SymState.init
-shrincs_block bgsLong0 := pathRun {} Images.signImage 0x17ac 28 0x1744 (bgsDepthEntry 0)
-shrincs_block bgsLong1 := pathRun {} Images.signImage 0x17ac 28 0x1744 (bgsDepthEntry 1)
-shrincs_block bgsLong2 := pathRun {} Images.signImage 0x17ac 28 0x1744 (bgsDepthEntry 2)
-shrincs_block bgsLong3 := pathRun {} Images.signImage 0x17ac 28 0x1744 (bgsDepthEntry 3)
-shrincs_block bgsLong4 := pathRun {} Images.signImage 0x17ac 28 0x1744 (bgsDepthEntry 4)
-shrincs_block bgsLong5 := pathRun {} Images.signImage 0x17ac 28 0x1744 (bgsDepthEntry 5)
-shrincs_block bgsShort0 := pathRun {} Images.signImage 0x17ac 28 0x172c (bgsDepthEntry 0)
-shrincs_block bgsShort1 := pathRun {} Images.signImage 0x17ac 28 0x172c (bgsDepthEntry 1)
-shrincs_block bgsShort2 := pathRun {} Images.signImage 0x17ac 28 0x172c (bgsDepthEntry 2)
-shrincs_block bgsShort3 := pathRun {} Images.signImage 0x17ac 28 0x172c (bgsDepthEntry 3)
-shrincs_block bgsShort4 := pathRun {} Images.signImage 0x17ac 28 0x172c (bgsDepthEntry 4)
-shrincs_block bgsShort5 := pathRun {} Images.signImage 0x17ac 28 0x172c (bgsDepthEntry 5)
+shrincs_block bgsLong0 := pathRun {} LongImages.signImage 0x17ac 28 0x1744 (bgsDepthEntry 0)
+shrincs_block bgsLong1 := pathRun {} LongImages.signImage 0x17ac 28 0x1744 (bgsDepthEntry 1)
+shrincs_block bgsLong2 := pathRun {} LongImages.signImage 0x17ac 28 0x1744 (bgsDepthEntry 2)
+shrincs_block bgsLong3 := pathRun {} LongImages.signImage 0x17ac 28 0x1744 (bgsDepthEntry 3)
+shrincs_block bgsLong4 := pathRun {} LongImages.signImage 0x17ac 28 0x1744 (bgsDepthEntry 4)
+shrincs_block bgsLong5 := pathRun {} LongImages.signImage 0x17ac 28 0x1744 (bgsDepthEntry 5)
+shrincs_block bgsShort0 := pathRun {} LongImages.signImage 0x17ac 28 0x172c (bgsDepthEntry 0)
+shrincs_block bgsShort1 := pathRun {} LongImages.signImage 0x17ac 28 0x172c (bgsDepthEntry 1)
+shrincs_block bgsShort2 := pathRun {} LongImages.signImage 0x17ac 28 0x172c (bgsDepthEntry 2)
+shrincs_block bgsShort3 := pathRun {} LongImages.signImage 0x17ac 28 0x172c (bgsDepthEntry 3)
+shrincs_block bgsShort4 := pathRun {} LongImages.signImage 0x17ac 28 0x172c (bgsDepthEntry 4)
+shrincs_block bgsShort5 := pathRun {} LongImages.signImage 0x17ac 28 0x172c (bgsDepthEntry 5)
 shrincs_block bgsDepthBranch := symRunAux {} (signSlice 0x198c 1) 0x198c 1 SymState.init
-shrincs_block bgsDepthAdvance := pathRun {} Images.signImage 0x1724 3 0x1990 SymState.init
-shrincs_block bgsFirstDepth := pathRun {} Images.signImage 0x1724 4 0x1718 SymState.init
+shrincs_block bgsDepthAdvance := pathRun {} LongImages.signImage 0x1724 3 0x1990 SymState.init
+shrincs_block bgsFirstDepth := pathRun {} LongImages.signImage 0x1724 4 0x1718 SymState.init
 
 private def bgsDepthResult (short : Bool) (d : Fin 6) : Result :=
   if short then ![bgsShort0.res, bgsShort1.res, bgsShort2.res, bgsShort3.res, bgsShort4.res, bgsShort5.res] d
@@ -2313,7 +2313,7 @@ private def bgsDepthResult (short : Bool) (d : Fin 6) : Result :=
 set_option maxHeartbeats 600000 in
 set_option maxRecDepth 8192 in
 private theorem bgsDepth_checked (short : Bool) (d : Fin 6) :
-    pathRun {} Images.signImage 0x17ac 28 (if short then 0x172c else 0x1744) (bgsDepthEntry d) =
+    pathRun {} LongImages.signImage 0x17ac 28 (if short then 0x172c else 0x1744) (bgsDepthEntry d) =
       some (bgsDepthResult short d) := by
   cases short
   · fin_cases d
@@ -2411,7 +2411,7 @@ private theorem bgsDepth_start (h : Hash) (s : MachineState) (tree : Word) (ri o
     · have hne := word_neNat (hr.trans (by decide)) (by decide : 7 < 2 ^ 64) h
       simp [pc, short, h, hne]
   have hob : (bgsDepthResult short d).obligs u := by unfold short; generalize decide (ri = 7) = b; cases b <;> fin_cases d <;> trivial
-  have hseg := (pathRun_sound {} Images.signImage 0x17ac u _ _ _ _ (bgsDepth_checked short d)
+  have hseg := (pathRun_sound {} LongImages.signImage 0x17ac u _ _ _ _ (bgsDepth_checked short d)
     ((Oblig.all_iff u _).mp hob)).1
   rw [bgsDepthEntry_toState u d pc hp hs.depthReg] at hseg
   let lim := Spec.bgsCAt ri d.val
@@ -2663,10 +2663,10 @@ theorem bgsDepthFold (h : Hash) (tree : Word) (ri ow target leaf sig : Nat) (e :
       · exact Or.inr (Or.inl hw)
       · exact Or.inr (Or.inr ⟨hw, by unfold bgsEdgeDst at *; omega⟩)
 
-shrincs_block bgsOwnersInit := pathRun {} Images.signImage 0x1500 2 0x14fc SymState.init
+shrincs_block bgsOwnersInit := pathRun {} LongImages.signImage 0x1500 2 0x14fc SymState.init
 shrincs_block bgsOwnerBranch := symRunAux {} (signSlice 0x1500 4) 0x1500 4 SymState.init
-shrincs_block bgsOwnerLeafInit := pathRun {} Images.signImage 0x1514 2 0x1510 SymState.init
-shrincs_block bgsOwnerStore := pathRun {} Images.signImage 0x1500 14 0x1998 SymState.init
+shrincs_block bgsOwnerLeafInit := pathRun {} LongImages.signImage 0x1514 2 0x1510 SymState.init
+shrincs_block bgsOwnerStore := pathRun {} LongImages.signImage 0x1500 14 0x1998 SymState.init
 
 structure BgsOwnerInput (h : Hash) (tree : Word) (ri ow count target leaf sig : Nat) (e : Nat → Nat)
     (seed : Node) (s : MachineState) : Prop where

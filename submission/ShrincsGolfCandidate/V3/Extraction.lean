@@ -488,7 +488,7 @@ private theorem bgsCAt_five (d : Fin 6) : bgsCAt 7 d.val = bgsC5 d := by
 
 /-- The merge and both edge chains at one level of a BGS owner tree. -/
 def bgsLevelChecks6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat)
-    (cw : Fin 7640) (sig : BgsRound6Sig) (cur : Node129) (k : Fin 6) :
+    (cw : Fin 6111) (sig : BgsRound6Sig) (cur : Node129) (k : Fin 6) :
     List (Query × Query) :=
   let nr := bgsNextRootsF h sk tree ri
   let d := 5 - k.val
@@ -507,7 +507,7 @@ def bgsLevelChecks6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow l
       chainChecks h sibReq (sig.edges k) sibStart (c - e) e)
 
 theorem bgs_level_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat)
-    (cw : Fin 7640) (sg : BgsRound6Sig) (leaf : Node129) (k : Fin 6)
+    (cw : Fin 6111) (sg : BgsRound6Sig) (leaf : Node129) (k : Fin 6)
     (clear : Clear h (bgsLevelChecks6 h sk tree ri ow lf cw sg
       (bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg leaf k.val) k))
     (eq : node129To128 (bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg leaf (k.val + 1)) =
@@ -576,29 +576,29 @@ theorem bgs_level_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7
     simpa only [bgsSignRound6F, d, c, e, raw, sib, i, show 5 - (5 - k.val) = k.val by omega] using sibNode
 
 def bgsRoundChecks6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat)
-    (cw : Fin 7640) (sg : BgsRound6Sig) (child : Node129) : List (Query × Query) :=
+    (cw : Fin 6111) (sg : BgsRound6Sig) (child : Node129) : List (Query × Query) :=
   let e := unrankCw6 cw ⟨6, by decide⟩
   let req := chainRequest (w0BgsGuard ri.val ow lf) tree
   let start := bgsSkLeafF h sk tree ri.val ow lf
-  let honest := chain h req start 0 (11 - e)
-  let leaf := reqBgsLeaf ri.val ow lf tree (chain h req sg.guard (11 - e) e) child
-  let leaf' := reqBgsLeaf ri.val ow lf tree (chain h req start 0 11)
+  let honest := chain h req start 0 (9 - e)
+  let leaf := reqBgsLeaf ri.val ow lf tree (chain h req sg.guard (9 - e) e) child
+  let leaf' := reqBgsLeaf ri.val ow lf tree (chain h req start 0 9)
     (bgsNextRootsF h sk tree ri.val lf)
-  (leaf, leaf') :: (chainChecks h req sg.guard honest (11 - e) e ++
+  (leaf, leaf') :: (chainChecks h req sg.guard honest (9 - e) e ++
     (List.finRange 6).flatMap fun k => bgsLevelChecks6 h sk tree ri ow lf cw sg
       (bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg (loNode129 (h leaf)) k.val) k)
 
 theorem bgs_round_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat)
-    (cw : Fin 7640) (sg : BgsRound6Sig) (child : Node129) (hf : lf < 64)
+    (cw : Fin 6111) (sg : BgsRound6Sig) (child : Node129) (hf : lf < 64)
     (clear : Clear h (bgsRoundChecks6 h sk tree ri ow lf cw sg child))
     (eq : node129To128 (bgsVerifyRound6F h tree ri ow lf cw sg child) = node129To128 (bgsRoundRootF h sk tree ri.val ow)) :
     sg = bgsSignRound6F h sk tree ri ow lf cw ∧ child = bgsNextRootsF h sk tree ri.val lf := by
   let e := unrankCw6 cw ⟨6, by decide⟩
   let req := chainRequest (w0BgsGuard ri.val ow lf) tree
   let start := bgsSkLeafF h sk tree ri.val ow lf
-  let honest := chain h req start 0 (11 - e)
-  let leaf := reqBgsLeaf ri.val ow lf tree (chain h req sg.guard (11 - e) e) child
-  let leaf' := reqBgsLeaf ri.val ow lf tree (chain h req start 0 11) (bgsNextRootsF h sk tree ri.val lf)
+  let honest := chain h req start 0 (9 - e)
+  let leaf := reqBgsLeaf ri.val ow lf tree (chain h req sg.guard (9 - e) e) child
+  let leaf' := reqBgsLeaf ri.val ow lf tree (chain h req start 0 9) (bgsNextRootsF h sk tree ri.val lf)
   let climb := bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg (loNode129 (h leaf))
   let raw := bgsOwnerNodeF h sk tree ri.val ow (bgsNextRootsF h sk tree ri.val)
   have descent : ∀ k ≤ 6, node129To128 (climb k) = node129To128 (raw (6 - k) (lf / 2 ^ k)) →
@@ -637,7 +637,7 @@ theorem bgs_round_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7
     unfold leaf' req
     rw [guard_chain]
     have dep : bgsDepth ri.val = 6 := bgsDepth_six ri
-    have cap : bgsCAt ri.val (bgsDepth ri.val) = 11 := by
+    have cap : bgsCAt ri.val (bgsDepth ri.val) = 9 := by
       rw [dep]
       exact bgsCAt_six ri ⟨6, by decide⟩
     have canonical := owner_leaf h sk tree ri.val ow lf (bgsNextRootsF h sk tree ri.val)
@@ -649,12 +649,12 @@ theorem bgs_round_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7
   have leafReq : leaf = leaf' := clear _ (List.mem_cons_self ..) leafEq
   have hp := pairs129_eq (p := (_, child)) (q := (_, bgsNextRootsF h sk tree ri.val lf))
     (hdr := w0BgsLeaf ri.val ow lf) (tree := tree) leafReq
-  have he : e ≤ 11 := unrankCw6_bounds cw ⟨6, by decide⟩
-  have hfull : chain h req honest (11 - e) e = chain h req start 0 11 := by
-    simpa only [honest, Nat.zero_add, Nat.sub_add_cancel he] using chain_add h req start 0 (11 - e) e
-  have guardClear : Clear h (chainChecks h req sg.guard honest (11 - e) e) :=
+  have he : e ≤ 9 := unrankCw6_bounds cw ⟨6, by decide⟩
+  have hfull : chain h req honest (9 - e) e = chain h req start 0 9 := by
+    simpa only [honest, Nat.zero_add, Nat.sub_add_cancel he] using chain_add h req start 0 (9 - e) e
+  have guardClear : Clear h (chainChecks h req sg.guard honest (9 - e) e) :=
     clear.mono (fun _ hm => List.mem_cons_of_mem _ (List.mem_append_left _ hm))
-  have hg := chain_extract h _ tree sg.guard honest (11 - e) e guardClear ((congrArg Prod.fst hp).trans hfull.symm)
+  have hg := chain_extract h _ tree sg.guard honest (9 - e) e guardClear ((congrArg Prod.fst hp).trans hfull.symm)
   refine ⟨?_, congrArg Prod.snd hp⟩
   cases sg
   congr
@@ -665,7 +665,7 @@ theorem bgs_round_extract6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7
 
 /-- The merge and both edge chains at one level of a BGS owner tree. -/
 def bgsLevelChecks5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
-    (cw : Fin 3150) (sig : BgsRound5Sig) (cur : Node129) (k : Fin 5) :
+    (cw : Fin 2816) (sig : BgsRound5Sig) (cur : Node129) (k : Fin 5) :
     List (Query × Query) :=
   let nr := bgsNextRootsF h sk tree 7
   let d := 4 - k.val
@@ -684,7 +684,7 @@ def bgsLevelChecks5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
       chainChecks h sibReq (sig.edges k) sibStart (c - e) e)
 
 theorem bgs_level_extract5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
-    (cw : Fin 3150) (sg : BgsRound5Sig) (leaf : Node129) (k : Fin 5)
+    (cw : Fin 2816) (sg : BgsRound5Sig) (leaf : Node129) (k : Fin 5)
     (clear : Clear h (bgsLevelChecks5 h sk tree ow lf cw sg
       (bgsVerifyClimbEdge5F h tree ow lf (unrankCw5 cw) sg leaf k.val) k))
     (eq : node129To128 (bgsVerifyClimbEdge5F h tree ow lf (unrankCw5 cw) sg leaf (k.val + 1)) =
@@ -753,7 +753,7 @@ theorem bgs_level_extract5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Na
     simpa only [bgsSignRound5F, d, c, e, raw, sib, i, show 4 - (4 - k.val) = k.val by omega] using sibNode
 
 def bgsRoundChecks5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
-    (cw : Fin 3150) (sg : BgsRound5Sig) (child : Node129) : List (Query × Query) :=
+    (cw : Fin 2816) (sg : BgsRound5Sig) (child : Node129) : List (Query × Query) :=
   let e := unrankCw5 cw ⟨5, by decide⟩
   let req := chainRequest (w0BgsGuard 7 ow lf) tree
   let start := bgsSkLeafF h sk tree 7 ow lf
@@ -766,7 +766,7 @@ def bgsRoundChecks5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
       (bgsVerifyClimbEdge5F h tree ow lf (unrankCw5 cw) sg (loNode129 (h leaf)) k.val) k)
 
 theorem bgs_round_extract5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
-    (cw : Fin 3150) (sg : BgsRound5Sig) (child : Node129) (hf : lf < 32)
+    (cw : Fin 2816) (sg : BgsRound5Sig) (child : Node129) (hf : lf < 32)
     (clear : Clear h (bgsRoundChecks5 h sk tree ow lf cw sg child))
     (eq : node129To128 (bgsVerifyRound5F h tree ow lf cw sg child) = node129To128 (bgsRoundRootF h sk tree 7 ow)) :
     sg = bgsSignRound5F h sk tree ow lf cw ∧ child = bgsNextRootsF h sk tree 7 lf := by
@@ -1337,33 +1337,33 @@ private theorem ordered_swap (i : Nat) (a b : Node129) :
   · rw [sibling_odd (by omega : i % 2 = 1), ordered, ordered, if_neg hp, if_pos (by omega)]
 
 theorem bgs_round_guard_use6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat)
-    (cw : Fin 7640) (sg : BgsRound6Sig) (child : Node129) :
+    (cw : Fin 6111) (sg : BgsRound6Sig) (child : Node129) :
     ∃ p ∈ bgsRoundChecks6 h sk tree ri ow lf cw sg child,
-      GuardUse tree ri.val ow lf (11 - unrankCw6 cw ⟨6, by decide⟩) sg.guard p.1 := by
+      GuardUse tree ri.val ow lf (9 - unrankCw6 cw ⟨6, by decide⟩) sg.guard p.1 := by
   let e := unrankCw6 cw ⟨6, by decide⟩
   let req := chainRequest (w0BgsGuard ri.val ow lf) tree
   let start := bgsSkLeafF h sk tree ri.val ow lf
-  let honest := chain h req start 0 (11 - e)
+  let honest := chain h req start 0 (9 - e)
   by_cases he : e = 0
-  · let p := (reqBgsLeaf ri.val ow lf tree (chain h req sg.guard (11 - e) e) child,
-      reqBgsLeaf ri.val ow lf tree (chain h req start 0 11) (bgsNextRootsF h sk tree ri.val lf))
+  · let p := (reqBgsLeaf ri.val ow lf tree (chain h req sg.guard (9 - e) e) child,
+      reqBgsLeaf ri.val ow lf tree (chain h req start 0 9) (bgsNextRootsF h sk tree ri.val lf))
     refine ⟨p, List.mem_cons_self .., Or.inr ⟨?_, child, ?_⟩⟩
-    · have cap : bgsCAt ri.val (bgsDepth ri.val) = 11 := by
+    · have cap : bgsCAt ri.val (bgsDepth ri.val) = 9 := by
         rw [bgsDepth_six ri]
         exact bgsCAt_six ri ⟨6, by decide⟩
-      change 11 - e = _
+      change 9 - e = _
       rw [cap]
       rw [he, Nat.sub_zero]
     · dsimp only [p]
       rw [he]
       rfl
-  · let p := (req (11 - e) sg.guard, req (11 - e) honest)
-    have mem : p ∈ chainChecks h req sg.guard honest (11 - e) e :=
-      chainChecks_first h req sg.guard honest (11 - e) e (Nat.pos_of_ne_zero he)
+  · let p := (req (9 - e) sg.guard, req (9 - e) honest)
+    have mem : p ∈ chainChecks h req sg.guard honest (9 - e) e :=
+      chainChecks_first h req sg.guard honest (9 - e) e (Nat.pos_of_ne_zero he)
     exact ⟨p, List.mem_cons_of_mem _ (List.mem_append_left _ mem), Or.inl rfl⟩
 
 theorem bgs_round_edge_use6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat)
-    (cw : Fin 7640) (sg : BgsRound6Sig) (child : Node129) (k : Fin 6) :
+    (cw : Fin 6111) (sg : BgsRound6Sig) (child : Node129) (k : Fin 6) :
     let d : Fin 7 := ⟨5 - k.val, by omega⟩
     ∃ p ∈ bgsRoundChecks6 h sk tree ri ow lf cw sg child,
       EdgeUse tree ri.val ow d.val ((lf / 2 ^ k.val) ^^^ 1) (bgsC6 d - unrankCw6 cw d) (sg.edges k) p.1 := by
@@ -1378,7 +1378,7 @@ theorem bgs_round_edge_use6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 
   let honest := chain h re (raw sib) 0 (c - e)
   let base := unrankCw6 cw ⟨6, by decide⟩
   let leaf := reqBgsLeaf ri.val ow lf tree
-    (chain h (chainRequest (w0BgsGuard ri.val ow lf) tree) sg.guard (11 - base) base) child
+    (chain h (chainRequest (w0BgsGuard ri.val ow lf) tree) sg.guard (9 - base) base) child
   let cur := bgsVerifyClimbEdge6F h tree ri ow lf (unrankCw6 cw) sg (loNode129 (h leaf)) k.val
   have add {p : Query × Query} (mem : p ∈ bgsLevelChecks6 h sk tree ri ow lf cw sg cur k) :
       p ∈ bgsRoundChecks6 h sk tree ri ow lf cw sg child :=
@@ -1401,7 +1401,7 @@ theorem bgs_round_edge_use6 (h : Hash) (sk : Node) (tree : BitVec 64) (ri : Fin 
     exact ⟨p, add (List.mem_cons_of_mem _ (List.mem_append_right _ mem)), Or.inl rfl⟩
 
 theorem bgs_round_guard_use5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
-    (cw : Fin 3150) (sg : BgsRound5Sig) (child : Node129) :
+    (cw : Fin 2816) (sg : BgsRound5Sig) (child : Node129) :
     ∃ p ∈ bgsRoundChecks5 h sk tree ow lf cw sg child,
       GuardUse tree 7 ow lf (13 - unrankCw5 cw ⟨5, by decide⟩) sg.guard p.1 := by
   let e := unrankCw5 cw ⟨5, by decide⟩
@@ -1427,7 +1427,7 @@ theorem bgs_round_guard_use5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : 
     exact ⟨p, List.mem_cons_of_mem _ (List.mem_append_left _ mem), Or.inl rfl⟩
 
 theorem bgs_round_edge_use5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : Nat)
-    (cw : Fin 3150) (sg : BgsRound5Sig) (child : Node129) (k : Fin 5) :
+    (cw : Fin 2816) (sg : BgsRound5Sig) (child : Node129) (k : Fin 5) :
     let d : Fin 6 := ⟨4 - k.val, by omega⟩
     ∃ p ∈ bgsRoundChecks5 h sk tree ow lf cw sg child,
       EdgeUse tree 7 ow d.val ((lf / 2 ^ k.val) ^^^ 1) (bgsC5 d - unrankCw5 cw d) (sg.edges k) p.1 := by
@@ -1490,7 +1490,7 @@ def SameOwner (cand src : HMsgDecoded) (ri : Fin 8) : Prop :=
 
 def GuardExposure6 (hist : List HMsgDecoded) (cand : HMsgDecoded) (ri : Fin 7) (step : Nat) : Prop :=
   ∃ src ∈ hist, SameOwner cand src ⟨ri.val, by omega⟩ ∧ src.leaves6 ri = cand.leaves6 ri ∧
-    11 - unrankCw6 (src.cws6 ri) 6 ≤ step
+    9 - unrankCw6 (src.cws6 ri) 6 ≤ step
 
 def GuardExposure5 (hist : List HMsgDecoded) (cand : HMsgDecoded) (step : Nat) : Prop :=
   ∃ src ∈ hist, SameOwner cand src 7 ∧ src.leaf7 = cand.leaf7 ∧ 13 - unrankCw5 src.cw7 5 ≤ step
@@ -1512,7 +1512,7 @@ def EdgeExposure5 (hist : List HMsgDecoded) (cand : HMsgDecoded) (d : Fin 6) (st
 structure BgsExposureAudit (h : Hash) (sk : Node) (hist : List HMsgDecoded)
     (cand : HMsgDecoded) (s : Sig) : Prop where
   guard6 : ∀ (ri : Fin 7) (p : Query × Query), p ∈ bgsChecks h sk cand s.uPath s.bgs6 s.bgs7 →
-    let step := 11 - unrankCw6 (cand.cws6 ri) 6
+    let step := 9 - unrankCw6 (cand.cws6 ri) 6
     GuardUse (bgsTree cand) ri.val (roundOwner cand ri) (cand.leaves6 ri).val step (s.bgs6 ri).guard p.1 →
       GuardExposure6 hist cand ri step
   edge6 : ∀ (ri : Fin 7) (k : Fin 6) (p : Query × Query), p ∈ bgsChecks h sk cand s.uPath s.bgs6 s.bgs7 →
@@ -1558,7 +1558,7 @@ theorem bgs_covered_of_exposures (h : Hash) (sk : Node) (hist : List HMsgDecoded
         (cand.leaves6 ri).val (cand.cws6 ri) r child
       obtain ⟨src, hs, ho, lf, le⟩ := audit.guard6 ri p (extend hp) read
       apply cert src hs ho
-      have hc : unrankCw6 (cand.cws6 ri) 6 ≤ 11 := unrankCw6_bounds _ _
+      have hc : unrankCw6 (cand.cws6 ri) 6 ≤ 9 := unrankCw6_bounds _ _
       have hl : unrankCw6 (cand.cws6 ri) j ≤ unrankCw6 (src.cws6 ri) j := by rw [eq]; omega
       simpa only [bgsCoord6CoveredBy, hj, if_true] using And.intro lf hl
     · let k : Fin 6 := ⟨5 - j.val, by omega⟩

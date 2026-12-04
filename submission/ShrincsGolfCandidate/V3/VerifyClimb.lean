@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.V3.LongImages
 import ShrincsGolfCandidate.V3.RvCommon
 
 namespace ShrincsGolfCandidate.V3.VerifyClimb
@@ -9,9 +10,9 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 2000000
 set_option backward.isDefEq.respectTransparency false
 
-private abbrev image := Images.verifyImage
+private abbrev image := LongImages.verifyImage
 
-shrincs_block wotsBranch := symRunAux {} (Images.verifyCode.drop 827) 0x1cec 1 SymState.init
+shrincs_block wotsBranch := symRunAux {} (LongImages.verifyCode.drop 827) 0x1cec 1 SymState.init
 shrincs_block wotsRequest := pathRun {} image 0 25 0x1cf0 hashBases
 shrincs_block wotsAnswer := pathRun {} image 0x1cec 10 0x1d54 (pin SymState.init .x3 0x2200)
 
@@ -42,10 +43,10 @@ private theorem wotsFrame_trans {s t u : MachineState} (first : WotsFrame s t)
   ⟨fun r hr => (last.regs r hr).trans (first.regs r hr),
     fun a ha hb ht => (last.mem a ha hb ht).trans (first.mem a ha hb ht)⟩
 
-private theorem width_small (layer : Fin 4) : htW layer ≤ 67 := by fin_cases layer <;> decide
+private theorem width_small (layer : Fin 4) : htW layer ≤ 68 := by fin_cases layer <;> decide
 
 private theorem wots_header (layer leaf chain step : Nat)
-    (hl : layer < 4) (hf : leaf < 1024) (hc : chain < 22) (hs : step < 67) :
+    (hl : layer < 4) (hf : leaf < 1024) (hc : chain < 22) (hs : step < 68) :
     (24 : Word) ||| (BitVec.ofNat 64 layer <<< 8) ||| (BitVec.ofNat 64 leaf <<< 12) |||
         (BitVec.ofNat 64 chain <<< 24) ||| (BitVec.ofNat 64 step <<< 32) =
       w0WotsStep layer leaf chain step := by
@@ -73,7 +74,7 @@ private theorem wotsBranch_pc {s : MachineState} {layer : Fin 4} {leaf chain ste
 
 private theorem wots_packet {s : MachineState} {layer : Fin 4} {leaf chain step : Nat}
     {tree : Word} {node : Node129} (state : WotsHead s layer leaf chain step tree node)
-    (hl : leaf < 1024) (hc : chain < 22) (hs : step < 67) :
+    (hl : leaf < 1024) (hc : chain < 22) (hs : step < 68) :
     hashInput (wotsRequest.res.toState (wotsBranch.res.toState s)) =
       reqWotsStep layer.val leaf chain step tree node := by
   let t := wotsRequest.res.toState (wotsBranch.res.toState s)
@@ -250,9 +251,9 @@ def requestSteps : BgsChain → Nat
 
 def steps (m : BgsChain) : Nat := m.requestSteps + 11
 
-shrincs_block guardBranch := symRunAux {} (Images.verifyCode.drop 322) 0x1508 1 SymState.init
-shrincs_block pathBranch := symRunAux {} (Images.verifyCode.drop 415) 0x167c 1 SymState.init
-shrincs_block siblingBranch := symRunAux {} (Images.verifyCode.drop 487) 0x179c 1 SymState.init
+shrincs_block guardBranch := symRunAux {} (LongImages.verifyCode.drop 322) 0x1508 1 SymState.init
+shrincs_block pathBranch := symRunAux {} (LongImages.verifyCode.drop 415) 0x167c 1 SymState.init
+shrincs_block siblingBranch := symRunAux {} (LongImages.verifyCode.drop 487) 0x179c 1 SymState.init
 shrincs_block guardRequest := pathRun {} image 0 25 0x150c hashBases
 shrincs_block pathRequest := pathRun {} image 0 27 0x1680 hashBases
 shrincs_block siblingRequest := pathRun {} image 0 27 0x17a0 hashBases

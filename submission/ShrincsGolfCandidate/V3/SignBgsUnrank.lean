@@ -61,14 +61,14 @@ private def checkUnrank (r : Result) (pc : Word) (fuel : Nat)
 private def groupAPc (short : Bool) : Word := if short then 0x144c else 0x1378
 private def groupBPc (short : Bool) : Word := if short then 0x14a8 else 0x13b0
 
-private def groupABudget (short : Bool) : Nat := if short then 90 else 40
-private def groupBBudget (short : Bool) : Nat := if short then 155 else 1000
+private def groupABudget (short : Bool) : Nat := if short then 90 else 50
+private def groupBBudget (short : Bool) : Nat := if short then 155 else 990
 
 private def groupARun (short : Bool) (i : Nat) : Option Result :=
-  pathRun {} Images.signImage (groupBPc short) (groupABudget short) (groupAPc short) (groupAEntry i)
+  pathRun {} LongImages.signImage (groupBPc short) (groupABudget short) (groupAPc short) (groupAEntry i)
 
 private def groupBRun (short : Bool) (i : Nat) : Option Result :=
-  pathRun {} Images.signImage 0x14fc (groupBBudget short) (groupBPc short) (groupBEntry i)
+  pathRun {} LongImages.signImage 0x14fc (groupBBudget short) (groupBPc short) (groupBEntry i)
 
 private def groupAMem (a : Fin 3 → Nat) : List (Word × Word) :=
   [(0x22e0, BitVec.ofNat 64 (a 0)), (0x22e8, BitVec.ofNat 64 (a 1)),
@@ -89,28 +89,28 @@ private def groupBWitness (short : Bool) (mem : List (Word × Word)) (r : Result
   checkUnrank r 0x14fc (groupBBudget short) mem
 
 set_option maxHeartbeats 0 in
-private theorem groupA6_checked (i : Fin 20) :
+private theorem groupA6_checked (i : Fin 21) :
     (groupARun false i.val).any (groupAWitness false (unrankA6 i)) = true := by
   fin_cases i <;> decide +kernel
 
 set_option maxHeartbeats 0 in
-private theorem groupA5_checked (i : Fin 35) :
+private theorem groupA5_checked (i : Fin 32) :
     (groupARun true i.val).any (groupAWitness true (unrankA5 i)) = true := by
   fin_cases i <;> decide +kernel
 
 private def checkB6Input (i : Nat) : Bool :=
-  if hi : i < 382 then (groupBRun false i).any (groupBWitness false (groupB6Mem (unrankB6 ⟨i, hi⟩)))
+  if hi : i < 291 then (groupBRun false i).any (groupBWitness false (groupB6Mem (unrankB6 ⟨i, hi⟩)))
   else false
 
 set_option maxHeartbeats 0 in
 private theorem groupB6_checkedBlock (b : Fin 32) :
-    (List.range' (12 * b.val) (min 12 (382 - 12 * b.val))).all checkB6Input = true := by
+    (List.range' (12 * b.val) (min 12 (291 - 12 * b.val))).all checkB6Input = true := by
   fin_cases b <;> decide +kernel
 
-private theorem groupB6_checked (i : Fin 382) :
+private theorem groupB6_checked (i : Fin 291) :
     (groupBRun false i.val).any (groupBWitness false (groupB6Mem (unrankB6 i))) = true := by
   let b : Fin 32 := ⟨i.val / 12, by have := i.isLt; omega⟩
-  have hm : i.val ∈ List.range' (12 * b.val) (min 12 (382 - 12 * b.val)) := by
+  have hm : i.val ∈ List.range' (12 * b.val) (min 12 (291 - 12 * b.val)) := by
     simp only [List.mem_range'_1, b]
     have := i.isLt
     omega
@@ -118,18 +118,18 @@ private theorem groupB6_checked (i : Fin 382) :
   simpa only [checkB6Input, dif_pos i.isLt] using hv
 
 private def checkB5Input (i : Nat) : Bool :=
-  if hi : i < 90 then (groupBRun true i).any (groupBWitness true (groupB5Mem (unrankB5 ⟨i, hi⟩)))
+  if hi : i < 88 then (groupBRun true i).any (groupBWitness true (groupB5Mem (unrankB5 ⟨i, hi⟩)))
   else false
 
 set_option maxHeartbeats 0 in
 private theorem groupB5_checkedBlock (b : Fin 9) :
-    (List.range' (10 * b.val) 10).all checkB5Input = true := by
+    (List.range' (10 * b.val) (min 10 (88-10*b.val))).all checkB5Input = true := by
   fin_cases b <;> decide +kernel
 
-private theorem groupB5_checked (i : Fin 90) :
+private theorem groupB5_checked (i : Fin 88) :
     (groupBRun true i.val).any (groupBWitness true (groupB5Mem (unrankB5 i))) = true := by
   let b : Fin 9 := ⟨i.val / 10, by have := i.isLt; omega⟩
-  have hm : i.val ∈ List.range' (10 * b.val) 10 := by
+  have hm : i.val ∈ List.range' (10 * b.val) (min 10 (88-10*b.val)) := by
     simp only [List.mem_range'_1, b]
     omega
   have hv := List.all_eq_true.mp (groupB5_checkedBlock b) i.val hm
@@ -172,7 +172,7 @@ private theorem checkUnrank_sound {r : Result} {pc : Word} {fuel : Nat}
 private theorem groupA_steps (short : Bool) (s : MachineState) (i : Nat) (a : Fin 3 → Nat)
     (hp : s.pc = groupAPc short) (hi : s.getReg .x6 = BitVec.ofNat 64 i)
     (hcheck : (groupARun short i).any (groupAWitness short a) = true) :
-    ∃ (t : MachineState) (k : Nat), Steps Images.signImage s k k t ∧ k < groupABudget short ∧
+    ∃ (t : MachineState) (k : Nat), Steps LongImages.signImage s k k t ∧ k < groupABudget short ∧
       t.pc = groupBPc short ∧ t.getReg .x30 = 0x22e0 ∧ t.getReg .x7 = s.getReg .x7 ∧
       (∀ j : Fin 3, MemWord t (0x22e0 + 8 * j.val) (BitVec.ofNat 64 (a j))) ∧
       (∀ r ∈ savedDuringUnrank, t.getReg r = s.getReg r) ∧
@@ -182,7 +182,7 @@ private theorem groupA_steps (short : Bool) (s : MachineState) (i : Nat) (a : Fi
   simp only [groupAWitness, Bool.and_eq_true] at hc
   obtain ⟨⟨hc, hp'⟩, hindex⟩ := hc
   obtain ⟨hob, hk, hcy, htpc, hw, hregs, hframe⟩ := checkUnrank_sound hc s
-  have hs := (pathRun_sound {} Images.signImage (groupBPc short) s _ _ _ _ hr
+  have hs := (pathRun_sound {} LongImages.signImage (groupBPc short) s _ _ _ _ hr
     ((Oblig.all_iff s _).mp hob)).1
   rw [groupAEntry_toState s i _ hp hi, hcy] at hs
   have hptr : (r.toState s).getReg .x30 = 0x22e0 := by
@@ -197,21 +197,21 @@ private theorem groupB_steps (short : Bool) (s : MachineState) (i : Nat) (mem : 
     (hp : s.pc = groupBPc short) (hi : s.getReg .x7 = BitVec.ofNat 64 i)
     (hptr : s.getReg .x30 = 0x22e0)
     (hcheck : (groupBRun short i).any (groupBWitness short mem) = true) :
-    ∃ (t : MachineState) (k : Nat), Steps Images.signImage s k k t ∧ k < groupBBudget short ∧
+    ∃ (t : MachineState) (k : Nat), Steps LongImages.signImage s k k t ∧ k < groupBBudget short ∧
       t.pc = 0x14fc ∧ (∀ a v, (a, v) ∈ mem → t.getMem a = v) ∧
       (∀ r ∈ savedDuringUnrank, t.getReg r = s.getReg r) ∧
       Frame s t (fun p => ∃ v, (BitVec.ofNat 64 p, v) ∈ mem) := by
   simp only [Option.any_eq_true] at hcheck
   obtain ⟨r, hr, hc⟩ := hcheck
   obtain ⟨hob, hk, hcy, htpc, hw, hregs, hframe⟩ := checkUnrank_sound hc s
-  have hs := (pathRun_sound {} Images.signImage 0x14fc s _ _ _ _ hr
+  have hs := (pathRun_sound {} LongImages.signImage 0x14fc s _ _ _ _ hr
     ((Oblig.all_iff s _).mp hob)).1
   rw [groupBEntry_toState s i _ hp hi hptr, hcy] at hs
   exact ⟨_, _, hs, hk, htpc, hw, hregs, hframe⟩
 
-theorem unrankA5_steps (s : MachineState) (i : Fin 35) (hp : s.pc = 0x144c)
+theorem unrankA5_steps (s : MachineState) (i : Fin 32) (hp : s.pc = 0x144c)
     (hi : s.getReg .x6 = BitVec.ofNat 64 i.val) :
-    ∃ (t : MachineState) (k : Nat), Steps Images.signImage s k k t ∧ k < 90 ∧
+    ∃ (t : MachineState) (k : Nat), Steps LongImages.signImage s k k t ∧ k < 90 ∧
       t.pc = 0x14a8 ∧ t.getReg .x30 = 0x22e0 ∧ t.getReg .x7 = s.getReg .x7 ∧
       (∀ j : Fin 3, MemWord t (0x22e0 + 8 * j.val) (BitVec.ofNat 64 (unrankA5 i j))) ∧
       (∀ r ∈ savedDuringUnrank, t.getReg r = s.getReg r) ∧
@@ -222,9 +222,9 @@ theorem unrankA5_steps (s : MachineState) (i : Fin 35) (hp : s.pc = 0x144c)
   simp only [groupAMem, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨he, _⟩ | ⟨he, _⟩ | ⟨he, _⟩ <;> rw [he] <;> decide
 
-theorem unrankB5_steps (s : MachineState) (i : Fin 90) (hp : s.pc = 0x14a8)
+theorem unrankB5_steps (s : MachineState) (i : Fin 88) (hp : s.pc = 0x14a8)
     (hi : s.getReg .x7 = BitVec.ofNat 64 i.val) (hptr : s.getReg .x30 = 0x22e0) :
-    ∃ (t : MachineState) (k : Nat), Steps Images.signImage s k k t ∧ k < 155 ∧
+    ∃ (t : MachineState) (k : Nat), Steps LongImages.signImage s k k t ∧ k < 155 ∧
       t.pc = 0x14fc ∧
       (∀ j : Fin 3, MemWord t (if j.val = 2 then 0x2310 else 0x22f8 + 8 * j.val) (BitVec.ofNat 64 (unrankB5 i j))) ∧
       (∀ r ∈ savedDuringUnrank, t.getReg r = s.getReg r) ∧
@@ -237,9 +237,9 @@ theorem unrankB5_steps (s : MachineState) (i : Fin 90) (hp : s.pc = 0x14a8)
     simp only [groupB5Mem, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
     rcases h with ⟨he, _⟩ | ⟨he, _⟩ | ⟨he, _⟩ <;> rw [he] <;> decide
 
-theorem unrankA6_steps (s : MachineState) (i : Fin 20) (hp : s.pc = 0x1378)
+theorem unrankA6_steps (s : MachineState) (i : Fin 21) (hp : s.pc = 0x1378)
     (hi : s.getReg .x6 = BitVec.ofNat 64 i.val) :
-    ∃ (t : MachineState) (k : Nat), Steps Images.signImage s k k t ∧ k < 40 ∧
+    ∃ (t : MachineState) (k : Nat), Steps LongImages.signImage s k k t ∧ k < 50 ∧
       t.pc = 0x13b0 ∧ t.getReg .x30 = 0x22e0 ∧ t.getReg .x7 = s.getReg .x7 ∧
       (∀ j : Fin 3, MemWord t (0x22e0 + 8 * j.val) (BitVec.ofNat 64 (unrankA6 i j))) ∧
       (∀ r ∈ savedDuringUnrank, t.getReg r = s.getReg r) ∧
@@ -250,9 +250,9 @@ theorem unrankA6_steps (s : MachineState) (i : Fin 20) (hp : s.pc = 0x1378)
   simp only [groupAMem, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨he, _⟩ | ⟨he, _⟩ | ⟨he, _⟩ <;> rw [he] <;> decide
 
-theorem unrankB6_steps (s : MachineState) (i : Fin 382) (hp : s.pc = 0x13b0)
+theorem unrankB6_steps (s : MachineState) (i : Fin 291) (hp : s.pc = 0x13b0)
     (hi : s.getReg .x7 = BitVec.ofNat 64 i.val) (hptr : s.getReg .x30 = 0x22e0) :
-    ∃ (t : MachineState) (k : Nat), Steps Images.signImage s k k t ∧ k < 1000 ∧
+    ∃ (t : MachineState) (k : Nat), Steps LongImages.signImage s k k t ∧ k < 990 ∧
       t.pc = 0x14fc ∧
       (∀ j : Fin 4, MemWord t (0x22f8 + 8 * j.val) (BitVec.ofNat 64 (unrankB6 i j))) ∧
       (∀ r ∈ savedDuringUnrank, t.getReg r = s.getReg r) ∧

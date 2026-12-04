@@ -29,13 +29,13 @@ structure BgsStageResult (h : Hash) (seed rand : Node) (d : HMsgDecoded) (ctr : 
 
 private theorem roundsCost_full :
     let c := roundsCost 7 (by decide)
-    c.steps ≤ 50000000 ∧ c.cycles ≤ 150000000 ∧ c.blocks = 759536 ∧ c.calls = 759536 := by decide
+    c.steps ≤ 50000000 ∧ c.cycles ≤ 150000000 ∧ c.blocks = 702736 ∧ c.calls = 702736 := by decide
 
 /-- Sign all BGS rounds and pass the root and tree index to the hypertree. -/
 theorem bgsStage (h : Hash) (s : MachineState) (r seed : Node) (msg : Message) (ctr : Nat)
     (hs : FtsAccepted h r msg ctr s) (hseed : MemNode s 0 seed) (hrand : MemNode s 128 r)
     (hmask : MemWord s 0x2408 0) (hmasks : ∀ l : Fin 4, MemWord s (0x2410 + 8 * l.val) 0) :
-    ∃ t c, Segment h s t c ∧ c.Fits 51000000 151000000 759551 759551 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 51000000 151000000 702751 702751 ∧
       BgsStageResult h seed r (decodeHMsg (h (reqHMsg ctr r msg))) ctr t := by
   let d := decodeHMsg (h (reqHMsg ctr r msg))
   let tree := BitVec.ofNat 64 d.treeIdx.val
@@ -95,8 +95,8 @@ theorem bgsStage (h : Hash) (s : MachineState) (r seed : Node) (msg : Message) (
     obtain ⟨hv0, hv1, hv2, hv3⟩ := hcv
     obtain ⟨hw0, hw1, hw2, hw3⟩ := hcw
     obtain ⟨ht0, ht1, ht2, ht3⟩ := hct
-    exact ⟨by change 115 + cv.steps + cw.steps + ct.steps ≤ _; omega,
-      by change 157 + cv.cycles + cw.cycles + ct.cycles ≤ _; omega,
+    exact ⟨by change 118 + cv.steps + cw.steps + ct.steps ≤ _; omega,
+      by change 160 + cv.cycles + cw.cycles + ct.cycles ≤ _; omega,
       by change 0 + cv.blocks + cw.blocks + ct.blocks = _; omega,
       by change 0 + cv.calls + cw.calls + ct.calls = _; omega⟩
   · intro j

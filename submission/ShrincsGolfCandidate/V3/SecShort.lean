@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.V3.SecFinalTransfer
-import ShrincsGolfCandidate.V3.ShortWire
+import ShrincsGolfCandidate.V3.ShortVerify
 
 /-!
 # The recovering verifier as an oracle computation (`S = 2,943 B`)

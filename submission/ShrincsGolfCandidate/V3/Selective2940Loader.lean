@@ -1,12 +1,12 @@
 import ShrincsGolfCandidate.V3.Selective2940LoaderWords
-import ShrincsGolfCandidate.V3.Images
+import ShrincsGolfCandidate.V3.SaltImages
 namespace ShrincsGolfCandidate.V3.Selective2940Loader
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 Rv RvCommon Selective2940
 set_option maxRecDepth 12000
 set_option maxHeartbeats 140000
 set_option exponentiation.threshold 30000
 abbrev loaded (m : Message) (pk : PublicKey) (s : Public) : MachineState :=
-  initialState Images.submission .verify (m,pk,s)
+  initialState SaltImages.submission .verify (m,pk,s)
 
 def pre (m : Message) (pk : PublicKey) :=
   (initialMachine.writeBytesAsWords (BitVec.ofNat 64 48) (bytes m)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)
@@ -19,7 +19,7 @@ theorem short_eq (m : Message) (pk : PublicKey) (b : Public) : loaded m pk b = l
   change ((((initialMachine.writeBytesAsWords _ []).writeBytesAsWords _ (bytes m)).writeBytesAsWords _ (bytes pk)).writeBytesAsWords _ (bytes b)).setReg _ _=_
   rw [MachineState.writeBytesAsWords_nil]
   rfl
-theorem long_eq (m : Message) (pk : PublicKey) (b : Expanded) : initialState Images.expandedSubmission .verify (m,pk,b) = loader m pk b := by
+theorem long_eq (m : Message) (pk : PublicKey) (b : Expanded) : initialState Images.submission .verify (m,pk,b) = loader m pk b := by
   simp only [loaded, initialState,inputBuffers,List.foldl_cons,List.foldl_nil]
   change ((((initialMachine.writeBytesAsWords _ []).writeBytesAsWords _ (bytes m)).writeBytesAsWords _ (bytes pk)).writeBytesAsWords _ (bytes b)).setReg _ _=_
   rw [MachineState.writeBytesAsWords_nil]
@@ -56,7 +56,7 @@ theorem loader_mem {n : Nat} (m : Message) (pk : PublicKey) (b : Bytes n) (a : W
   simpa only [BitVec.ofNat_toNat,BitVec.setWidth_eq,bytes_length,bytes_chunk] using hv
 
 def afterLui (s:MachineState):MachineState := (s.setReg .x31 0x2000).setPC 0x1004
-shrincs_block entry := pathRun {} Images.verifyImage 0x1004 9 0x1000 SymState.init
+shrincs_block entry := pathRun {} Images.verifyImage 0x1004 11 0x1000 SymState.init
 
 private theorem word {n:Nat} (m:Message) (pk:PublicKey) (b:Bytes n) (off:Nat) (ha:off%8=0) (hb:off<n) (hn:128+8*n<2^64) :
     (loader m pk b).getMem (BitVec.ofNat 64 (128+off))=b.extractLsb' (8*off) 64:=by
@@ -67,16 +67,14 @@ private theorem off (m:Message) (pk:PublicKey) (s:Public) (a:Word) (hs:a≠136) 
   rw [loader_mem _ _ _ _ (by decide),loader_mem _ _ _ _ (by decide)]
   have notSalt:a.toNat≠136:=by intro eq;apply hs;exact BitVec.eq_of_toNat_eq eq
   have notLast:a.toNat≠3064:=by intro eq;apply hl;exact BitVec.eq_of_toNat_eq eq
-  by_cases yes:128≤a.toNat ∧ (a.toNat-128)%8=0 ∧ a.toNat-128<2942
-  · have y:128≤a.toNat ∧ (a.toNat-128)%8=0 ∧ a.toNat-128<2940:=by omega
+  by_cases yes:128≤a.toNat ∧ (a.toNat-128)%8=0 ∧ a.toNat-128<2941
+  · have y:128≤a.toNat ∧ (a.toNat-128)%8=0 ∧ a.toNat-128<2939:=by omega
     rw [if_pos y,if_pos yes];apply word_other <;> omega
   · rw [if_neg yes,if_neg (by omega)]
 private theorem post_head (s:MachineState):
     (entry.res.toState s).getMem 136=replaceHalfword (s.getMem 136) 3 0:=rfl
-private theorem post_last (s:MachineState):
-    (entry.res.toState s).getMem 3064=replaceHalfword (s.getMem 3064) 2 (extractHalfword (s.getMem 136) 3):=by
-  change replaceHalfword (s.getMem 3064) 2 (((extractHalfword (s.getMem 136) 3).zeroExtend 64).truncate 16)=_
-  exact congrArg (replaceHalfword (s.getMem 3064) 2) (by simp [BitVec.truncate,BitVec.zeroExtend])
+private theorem post_last (s : MachineState) :
+    (entry.res.toState s).getMem 3064=tailStored (s.getMem 3064) (s.getMem 136) := rfl
 private theorem frame (s:MachineState) (a:Word) (hs:a≠136) (hl:a≠3064):
     (entry.res.toState s).getMem a=s.getMem a :=by
   apply Result.toState_getMem_frame
@@ -109,25 +107,25 @@ private theorem ext' (s t:MachineState) (h:core s=core t) (v:s.mem=t.mem):s=t:=b
   cases s;cases t;simp_all [core]
 private theorem run_raw (x y:MachineState) (pc:x.pc=0x1000) (r5:x.regs .x5=0) (r8:x.regs .x8=0)
     (coreEq:core x=core y) (memory:(entry.res.toState x).mem=y.mem):
-    Steps Images.verifyImage x 9 9 (afterLui y):=by
+    Steps Images.verifyImage x 11 11 (afterLui y):=by
   have prefixRun:=path_steps entry (s:=x) trivial (init_entry x pc)
   have equal:entry.res.toState x=afterLui y:=ext' _ _ ((core_entry x r5 r8).trans (congrArg afterLui coreEq)) memory
   exact equal ▸ prefixRun
 
 private theorem from_loader (x y:MachineState)
     (hx:core x=initialMachine.setReg .x2 16777216) (hy:core y=initialMachine.setReg .x2 16777216)
-    (memory:(entry.res.toState x).mem=y.mem) : Steps Images.verifyImage x 9 9 (afterLui y) :=
+    (memory:(entry.res.toState x).mem=y.mem) : Steps Images.verifyImage x 11 11 (afterLui y) :=
   run_raw x y (congrArg MachineState.pc hx) (congrArg (fun a:MachineState=>a.regs .x5) hx)
     (congrArg (fun a:MachineState=>a.regs .x8) hx) (hx.trans hy.symm) memory
 
 private theorem change_buffers {x y a b:MachineState}
-    (hx:x=a) (hy:y=b) (f:Steps Images.verifyImage a 9 9 (afterLui b)):
-    Steps Images.verifyImage x 9 9 (afterLui y):=by subst a;subst b;exact f
+    (hx:x=a) (hy:y=b) (f:Steps Images.verifyImage a 11 11 (afterLui b)):
+    Steps Images.verifyImage x 11 11 (afterLui y):=by subst a;subst b;exact f
 
 theorem run (m:Message) (pk:PublicKey) (s:Public):
-    Steps Images.verifyImage (initialState Images.submission .verify (m,pk,s)) 9 9
-      (afterLui (initialState Images.expandedSubmission .verify (m,pk,widen s))) :=
-  @change_buffers (loaded m pk s) (initialState Images.expandedSubmission .verify (m,pk,widen s))
+    Steps Images.verifyImage (initialState SaltImages.submission .verify (m,pk,s)) 11 11
+      (afterLui (initialState Images.submission .verify (m,pk,widen s))) :=
+  @change_buffers (loaded m pk s) (initialState Images.submission .verify (m,pk,widen s))
     (loader m pk s) (loader m pk (widen s)) (short_eq m pk s) (long_eq m pk (widen s))
     (from_loader (loader m pk s) (loader m pk (widen s)) (loader_core m pk s)
       (loader_core m pk (widen s)) (readback m pk s))

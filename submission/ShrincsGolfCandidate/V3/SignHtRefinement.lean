@@ -25,16 +25,16 @@ private theorem layerStart_toState (s : MachineState) (l : Fin 4)
       exact hl.symm
     · rfl
 
-shrincs_block htStart0 := pathRun {} Images.signImage 0x1d70 95 0x1b40 (layerStart 0)
-shrincs_block htStart1 := pathRun {} Images.signImage 0x1d70 95 0x1b40 (layerStart 1)
-shrincs_block htStart2 := pathRun {} Images.signImage 0x1d70 95 0x1b40 (layerStart 2)
-shrincs_block htStart3 := pathRun {} Images.signImage 0x1d70 95 0x1b40 (layerStart 3)
+shrincs_block htStart0 := pathRun {} LongImages.signImage 0x1d70 95 0x1b40 (layerStart 0)
+shrincs_block htStart1 := pathRun {} LongImages.signImage 0x1d70 95 0x1b40 (layerStart 1)
+shrincs_block htStart2 := pathRun {} LongImages.signImage 0x1d70 95 0x1b40 (layerStart 2)
+shrincs_block htStart3 := pathRun {} LongImages.signImage 0x1d70 95 0x1b40 (layerStart 3)
 
 private def htStartResult (l : Fin 4) : Result :=
   ![htStart0.res, htStart1.res, htStart2.res, htStart3.res] l
 
 private theorem htStart_checked (l : Fin 4) :
-    pathRun {} Images.signImage 0x1d70 95 0x1b40 (layerStart l) = some (htStartResult l) := by
+    pathRun {} LongImages.signImage 0x1d70 95 0x1b40 (layerStart l) = some (htStartResult l) := by
   fin_cases l
   · exact htStart0
   · exact htStart1
@@ -102,12 +102,12 @@ theorem htStart_steps (l : Fin 4) (idx : Fin HT_TOTAL_TREES) (child : Node) (s :
     (ht : MemWord s 0x2478 (BitVec.ofNat 64 (idx.val / 2 ^ Spec.layerShift l)))
     (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200)
     (hc : MemNode s 0x2240 child) :
-    ∃ (t : MachineState) (c : Cost), Steps Images.signImage s c.steps c.cycles t ∧ c.Fits 95 95 0 0 ∧
+    ∃ (t : MachineState) (c : Cost), Steps LongImages.signImage s c.steps c.cycles t ∧ c.Fits 95 95 0 0 ∧
       WotsReady l (Spec.htTreeAddr idx.val l) (Spec.htLeafIdx idx.val l) 0 child t ∧
       Frame s t (fun a => 0x2478 ≤ a ∧ a < 0x24e8) := by
   let t := (htStartResult l).toState s
   have hobl : (htStartResult l).obligs s := by fin_cases l <;> trivial
-  have hr := (pathRun_sound {} Images.signImage 0x1d70 s _ _ _ _ (htStart_checked l)
+  have hr := (pathRun_sound {} LongImages.signImage 0x1d70 s _ _ _ _ (htStart_checked l)
     ((Oblig.all_iff s _).mp hobl)).1
   rw [layerStart_toState s l hp hl] at hr
   have hb : idx.val / 2 ^ Spec.layerShift l < 2 ^ 64 :=
@@ -137,7 +137,7 @@ theorem htStart_steps (l : Fin 4) (idx : Fin HT_TOTAL_TREES) (child : Node) (s :
     by fin_cases l <;> decide, ⟨htStart_pc l s, htStart_params l s, hi', ho', hc',
       htree'.1, htree'.2, hleaf', hctr⟩, hf⟩
 
-shrincs_block wotsDigestSetup := pathRun {} Images.signImage 0 27 0x1d70 hashBases
+shrincs_block wotsDigestSetup := pathRun {} LongImages.signImage 0 27 0x1d70 hashBases
 
 private def wotsDigestHeader (l f c : Word) : Word :=
   36 ||| (l <<< 8) ||| (f <<< 12) ||| (c <<< 24)
@@ -203,16 +203,16 @@ private theorem digitsEntry_toState (s : MachineState) (l : Fin 4) (hp : s.pc = 
   cases r
   all_goals first | rfl | exact hs.width.symm | exact hs.lowChains.symm | exact hs.highChains.symm
 
-shrincs_block digits0 := pathRun {} Images.signImage 0x1e48 190 0x1dec (digitsEntry 0)
-shrincs_block digits1 := pathRun {} Images.signImage 0x1e48 190 0x1dec (digitsEntry 1)
-shrincs_block digits2 := pathRun {} Images.signImage 0x1e48 190 0x1dec (digitsEntry 2)
-shrincs_block digits3 := pathRun {} Images.signImage 0x1e48 190 0x1dec (digitsEntry 3)
+shrincs_block digits0 := pathRun {} LongImages.signImage 0x1e48 190 0x1dec (digitsEntry 0)
+shrincs_block digits1 := pathRun {} LongImages.signImage 0x1e48 190 0x1dec (digitsEntry 1)
+shrincs_block digits2 := pathRun {} LongImages.signImage 0x1e48 190 0x1dec (digitsEntry 2)
+shrincs_block digits3 := pathRun {} LongImages.signImage 0x1e48 190 0x1dec (digitsEntry 3)
 
 private def digitsResult (l : Fin 4) : Result :=
   ![digits0.res, digits1.res, digits2.res, digits3.res] l
 
 private theorem digits_checked (l : Fin 4) :
-    pathRun {} Images.signImage 0x1e48 190 0x1dec (digitsEntry l) = some (digitsResult l) := by
+    pathRun {} LongImages.signImage 0x1e48 190 0x1dec (digitsEntry l) = some (digitsResult l) := by
   fin_cases l
   · exact digits0
   · exact digits1
@@ -296,12 +296,12 @@ theorem unpackWotsDigits_steps (l : Fin 4) (lo hi : Word) (s : MachineState)
     (hlo : s.getReg .x14 = lo) (hhi : s.getReg .x15 = hi) :
     let t := (digitsResult l).toState s
     let c : Cost := ⟨(digitsResult l).steps, (digitsResult l).cycles, 0, 0⟩
-    Steps Images.signImage s c.steps c.cycles t ∧
+    Steps LongImages.signImage s c.steps c.cycles t ∧
       c.Fits 190 320 0 0 ∧ t.pc = 0x1e48 ∧
       (∀ i : Fin (htL l), MemWord t (0x2320 + 8 * i.val) (BitVec.ofNat 64 (extractDigit l lo hi i))) ∧
       t.getReg .x29 = BitVec.ofNat 64 (digitSum l lo hi) := by
   have hobl : (digitsResult l).obligs s := by fin_cases l <;> trivial
-  have hr := (pathRun_sound {} Images.signImage 0x1e48 s _ _ _ _ (digits_checked l)
+  have hr := (pathRun_sound {} LongImages.signImage 0x1e48 s _ _ _ _ (digits_checked l)
     ((Oblig.all_iff s _).mp hobl)).1
   rw [digitsEntry_toState s l hp hs] at hr
   have hpc : ((digitsResult l).toState s).pc = 0x1e48 := by fin_cases l <;> rfl
@@ -389,9 +389,9 @@ private theorem digits_preserved (l : Fin 4) (s : MachineState) (hs : HtParams l
 shrincs_block wotsLower := symRunAux {} (signSlice 0x1ddc 3) 0x1ddc 3 hashBases
 shrincs_block wotsUpper := symRunAux {} (signSlice 0x1de8 1) 0x1de8 1 SymState.init
 shrincs_block wotsSum := symRunAux {} (signSlice 0x1e48 1) 0x1e48 1 SymState.init
-shrincs_block wotsAccepted := pathRun {} Images.signImage 0x1e60 2 0x1e4c SymState.init
+shrincs_block wotsAccepted := pathRun {} LongImages.signImage 0x1e60 2 0x1e4c SymState.init
 shrincs_block wotsAtLimit := symRunAux {} (signSlice 0x1e50 1) 0x1e50 1 SymState.init
-shrincs_block wotsIncrement := pathRun {} Images.signImage 0x1d70 3 0x1e58 SymState.init
+shrincs_block wotsIncrement := pathRun {} LongImages.signImage 0x1d70 3 0x1e58 SymState.init
 
 private theorem wotsLower_pc (s : MachineState) (l : Fin 4) (lo : Word)
     (hm : MemWord s 0x2200 lo) (hlim : s.getReg .x23 = BitVec.ofNat 64 (htLimLo l)) :
@@ -637,8 +637,8 @@ theorem wotsGrind (h : Hash) (l : Fin 4) (tree : Word) (leaf : Nat) (child : Nod
   cases hcase : Spec.findWotsCtrF h l leaf tree child <;> rw [hcase] at he <;> exact he
 
 shrincs_block xmssParentBranch := symRunAux {} (signSlice 0x2150 1) 0x2150 1 SymState.init
-shrincs_block xmssParentRequest := pathRun {noAlias := true} Images.signImage 0 27 0x2154 hashBases
-shrincs_block xmssParentStore := pathRun {} Images.signImage 0x2150 10 0x21c0 hashBases
+shrincs_block xmssParentRequest := pathRun {noAlias := true} LongImages.signImage 0 27 0x2154 hashBases
+shrincs_block xmssParentStore := pathRun {} LongImages.signImage 0x2150 10 0x21c0 hashBases
 
 structure XmssParentReady (l : Fin 4) (tree : Word) (height p count : Nat) (s : MachineState) : Prop where
   pc : s.pc = 0x2150
@@ -926,9 +926,9 @@ theorem xmssMergeRow (h : Hash) (seed : Node) (l : Fin 4) (tree : Word)
     fun i hi => ⟨(hm' i hi).1, (hm' i hi).2⟩⟩
 
 shrincs_block xmssOddBranch := symRunAux {} (signSlice 0x1c50 2) 0x1c50 2 SymState.init
-shrincs_block xmssPromote := pathRun {} Images.signImage 0x1c80 11 0x1c58 SymState.init
-shrincs_block xmssAdvance := pathRun {} Images.signImage 0x2108 5 0x1c80 SymState.init
-shrincs_block xmssFinish := pathRun {} Images.signImage 0x1b40 13 0x1c90 SymState.init
+shrincs_block xmssPromote := pathRun {} LongImages.signImage 0x1c80 11 0x1c58 SymState.init
+shrincs_block xmssAdvance := pathRun {} LongImages.signImage 0x2108 5 0x1c80 SymState.init
+shrincs_block xmssFinish := pathRun {} LongImages.signImage 0x1b40 13 0x1c90 SymState.init
 
 private theorem xmssOddBranch_pc (s : MachineState) (n : Nat)
     (hn : n ≤ 1024) (hcount : s.getReg .x19 = BitVec.ofNat 64 n) :
@@ -955,7 +955,7 @@ private theorem xmssPromote_steps (s : MachineState) (n : Nat) (node : Node)
     (hpairs : s.getReg .x24 = BitVec.ofNat 64 (n / 2))
     (hnode : MemNode s (0x5000 + 16 * (n - 1)) node) :
     let t := xmssPromote.res.toState s
-    Steps Images.signImage s 10 10 t ∧ t.pc = 0x1c80 ∧
+    Steps LongImages.signImage s 10 10 t ∧ t.pc = 0x1c80 ∧
       MemNode t (0x5000 + 16 * (n / 2)) node ∧
       Frame s t (fun a => a = 0x5000 + 16 * (n / 2) ∨ a = 0x5000 + 16 * (n / 2) + 8) := by
   let src := 0x5000 + 16 * (n - 1)
@@ -1066,7 +1066,7 @@ theorem xmssFinish_steps {s : MachineState} {l : Fin 4} {root : Node}
     (hp : s.pc = 0x1c90) (hl : s.getReg .x8 = BitVec.ofNat 64 l.val)
     (hr : MemNode s 0x5000 root) :
     let t := xmssFinish.res.toState s
-    Steps Images.signImage s 12 12 t ∧ t.pc = 0x1b40 ∧
+    Steps LongImages.signImage s 12 12 t ∧ t.pc = 0x1b40 ∧
       MemNode t 0x2240 root ∧ MemWord t 0x2480 (BitVec.ofNat 64 (l.val + 1)) ∧
       Frame s t (fun a => a = 0x2240 ∨ a = 0x2248 ∨ a = 0x2480) := by
   refine ⟨blockSteps xmssFinish hp trivial, rfl, ⟨hr.1, hr.2⟩, ?_,
@@ -1075,10 +1075,10 @@ theorem xmssFinish_steps {s : MachineState} {l : Fin 4} {root : Node}
   rw [hl]
   exact word_addNat l.val 1
 
-shrincs_block xmssCapture := pathRun {noAlias := true} Images.signImage 0x2140 9 0x2118 SymState.init
+shrincs_block xmssCapture := pathRun {noAlias := true} LongImages.signImage 0x2140 9 0x2118 SymState.init
 shrincs_block xmssAuthChoice := symRunAux {} (signSlice 0x2110 2) 0x2110 2 SymState.init
-shrincs_block xmssAuthZero := pathRun {} Images.signImage 0x2140 3 0x2138 SymState.init
-shrincs_block xmssPairsInit := pathRun {} Images.signImage 0x2150 5 0x2140 SymState.init
+shrincs_block xmssAuthZero := pathRun {} LongImages.signImage 0x2140 3 0x2138 SymState.init
+shrincs_block xmssPairsInit := pathRun {} LongImages.signImage 0x2150 5 0x2140 SymState.init
 shrincs_block xmssLevelBranch := symRunAux {} (signSlice 0x2108 2) 0x2108 2 SymState.init
 
 /-- Save the sibling for this XMSS level and initialize the parent index. -/
@@ -1088,7 +1088,7 @@ private theorem xmssCapture_steps (s : MachineState) (idx dst : Nat) (node : Nod
     (halign : dst % 8 = 0) (hbound : dst + 16 ≤ 0xbe0)
     (hm : MemNode s (0x5000 + 16 * idx) node) :
     let t := xmssCapture.res.toState s
-    Steps Images.signImage s 8 8 t ∧ t.pc = 0x2140 ∧ MemNode t dst node ∧
+    Steps LongImages.signImage s 8 8 t ∧ t.pc = 0x2140 ∧ MemNode t dst node ∧
       Frame s t (fun a => a = dst ∨ a = dst + 8) := by
   let t := xmssCapture.res.toState s
   let a := 0x5000 + 16 * idx
@@ -1181,7 +1181,7 @@ private theorem xmssAuthChoice_pc (s : MachineState) (idx n : Nat)
 private theorem xmssZero_steps (s : MachineState) (dst : Nat) (hp : s.pc = 0x2138)
     (hd : s.getReg .x21 = BitVec.ofNat 64 dst) (halign : dst % 8 = 0) (hbound : dst + 16 ≤ 0xbe0) :
     let t := xmssAuthZero.res.toState s
-    Steps Images.signImage s 2 2 t ∧
+    Steps LongImages.signImage s 2 2 t ∧
       MemNode t dst (0, 0) ∧ Frame s t (fun a => a = dst ∨ a = dst + 8) := by
   have hd0 : s.getReg .x21 + 0#64 = BitVec.ofNat 64 dst := (add_zero _).trans hd
   have hd8 : s.getReg .x21 + 8#64 = BitVec.ofNat 64 (dst + 8) := by
@@ -1466,8 +1466,8 @@ theorem xmssLevels (h : Hash) (seed : Node) (l : Fin 4) (tree : Word)
       · exact Or.inr (Or.inl hw)
       · exact Or.inr (Or.inr (by omega))
 
-shrincs_block wotsLinkRequest := pathRun {} Images.signImage 0 22 0x1f90 hashBases
-shrincs_block wotsLinkReturn := pathRun {} Images.signImage 0x1f34 7 0x1fe8 hashBases
+shrincs_block wotsLinkRequest := pathRun {} LongImages.signImage 0 22 0x1f90 hashBases
+shrincs_block wotsLinkReturn := pathRun {} LongImages.signImage 0x1f34 7 0x1fe8 hashBases
 
 private def wotsLinkSavedRegs : List Reg := [.x13, .x19, .x20, .x22, .x23]
 
@@ -1560,7 +1560,7 @@ theorem wotsLink_steps (h : Hash) (l : Fin 4) (tree : Word) (lf chain step : Nat
     simp only [wotsLinkSavedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> rfl
 
-shrincs_block wotsPrfRequest := pathRun {} Images.signImage 0 23 0x1ec0 hashBases
+shrincs_block wotsPrfRequest := pathRun {} LongImages.signImage 0 23 0x1ec0 hashBases
 
 structure WotsPrfRegs (l : Fin 4) (tree : Word) (lf p : Nat) (s : MachineState) : Prop where
   layer : s.getReg .x8 = BitVec.ofNat 64 l.val
@@ -1633,7 +1633,7 @@ theorem wotsPrf_steps (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word) (l
   exact ⟨hpre.trans he, rfl, ⟨hs.layer, hs.treeReg, hs.leafReg, hs.chainReg, rfl, rfl⟩,
     ⟨rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, hf₁.trans hf₂⟩
 
-shrincs_block wotsPrfReturn := pathRun {} Images.signImage 0x1f34 7 0x1f1c hashBases
+shrincs_block wotsPrfReturn := pathRun {} LongImages.signImage 0x1f34 7 0x1f1c hashBases
 
 set_option maxRecDepth 8192 in
 theorem wotsPrfInit (h : Hash) (l : Fin 4) (tree : Word) (lf chain : Nat)
@@ -1670,16 +1670,16 @@ theorem wotsPrfInit (h : Hash) (l : Fin 4) (tree : Word) (lf chain : Nat)
 private def xmssInitSig (l : Fin 4) : SymState :=
   { SymState.init with regs := RegFile.init.set .x8 (.c (BitVec.ofNat 64 l.val)) }
 
-shrincs_block xmssInit0 := pathRun {} Images.signImage 0x1ea8 20 0x1e60 (xmssInitSig 0)
-shrincs_block xmssInit1 := pathRun {} Images.signImage 0x1ea8 20 0x1e60 (xmssInitSig 1)
-shrincs_block xmssInit2 := pathRun {} Images.signImage 0x1ea8 20 0x1e60 (xmssInitSig 2)
-shrincs_block xmssInit3 := pathRun {} Images.signImage 0x1ea8 20 0x1e60 (xmssInitSig 3)
+shrincs_block xmssInit0 := pathRun {} LongImages.signImage 0x1ea8 20 0x1e60 (xmssInitSig 0)
+shrincs_block xmssInit1 := pathRun {} LongImages.signImage 0x1ea8 20 0x1e60 (xmssInitSig 1)
+shrincs_block xmssInit2 := pathRun {} LongImages.signImage 0x1ea8 20 0x1e60 (xmssInitSig 2)
+shrincs_block xmssInit3 := pathRun {} LongImages.signImage 0x1ea8 20 0x1e60 (xmssInitSig 3)
 
 private def xmssInitResult (l : Fin 4) : Result :=
   ![xmssInit0.res, xmssInit1.res, xmssInit2.res, xmssInit3.res] l
 
 private theorem xmssInit_checked (l : Fin 4) :
-    pathRun {} Images.signImage 0x1ea8 20 0x1e60 (xmssInitSig l) = some (xmssInitResult l) := by
+    pathRun {} LongImages.signImage 0x1ea8 20 0x1e60 (xmssInitSig l) = some (xmssInitResult l) := by
   fin_cases l
   · exact xmssInit0
   · exact xmssInit1
@@ -1710,11 +1710,11 @@ structure XmssLeavesReady (l : Fin 4) (tree : Word) (i target : Nat) (s : Machin
 theorem xmssInit_steps (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     (target ctr : Nat) (child : Node) (hs : WotsFound h l tree target ctr child s) :
     let t := (xmssInitResult l).toState s
-    Steps Images.signImage s 18 18 t ∧ XmssLeavesReady l tree 0 target t ∧
+    Steps LongImages.signImage s 18 18 t ∧ XmssLeavesReady l tree 0 target t ∧
       MemWord t (0x23e0 + 8 * l.val) (BitVec.ofNat 64 ctr) ∧
       Frame s t (fun a => a = 0x23e0 + 8 * l.val) := by
   have hob : (xmssInitResult l).obligs s := by fin_cases l <;> trivial
-  have hstep := (pathRun_sound {} Images.signImage 0x1ea8 s _ _ _ _ (xmssInit_checked l)
+  have hstep := (pathRun_sound {} LongImages.signImage 0x1ea8 s _ _ _ _ (xmssInit_checked l)
     ((Oblig.all_iff s _).mp hob)).1
   rw [xmssInit_state l s hs.pc hs.params.layer] at hstep
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -1739,19 +1739,19 @@ private theorem compressEntry_toState (s : MachineState) (l : Fin 4) (hp : s.pc 
   all_goals first | rfl | exact hi.symm | exact ho.symm | exact hn.symm
 
 set_option maxRecDepth 8192 in
-shrincs_block compress0 := pathRun {} Images.signImage 0 600 0x2038 (compressEntry 0)
+shrincs_block compress0 := pathRun {} LongImages.signImage 0 600 0x2038 (compressEntry 0)
 set_option maxRecDepth 8192 in
-shrincs_block compress1 := pathRun {} Images.signImage 0 600 0x2038 (compressEntry 1)
+shrincs_block compress1 := pathRun {} LongImages.signImage 0 600 0x2038 (compressEntry 1)
 set_option maxRecDepth 8192 in
-shrincs_block compress2 := pathRun {} Images.signImage 0 600 0x2038 (compressEntry 2)
+shrincs_block compress2 := pathRun {} LongImages.signImage 0 600 0x2038 (compressEntry 2)
 set_option maxRecDepth 8192 in
-shrincs_block compress3 := pathRun {} Images.signImage 0 600 0x2038 (compressEntry 3)
+shrincs_block compress3 := pathRun {} LongImages.signImage 0 600 0x2038 (compressEntry 3)
 
 private def compressResult (l : Fin 4) : Result :=
   ![compress0.res, compress1.res, compress2.res, compress3.res] l
 
 private theorem compress_checked (l : Fin 4) :
-    pathRun {} Images.signImage 0 600 0x2038 (compressEntry l) = some (compressResult l) := by
+    pathRun {} LongImages.signImage 0 600 0x2038 (compressEntry l) = some (compressResult l) := by
   fin_cases l
   · exact compress0
   · exact compress1
@@ -1837,9 +1837,9 @@ theorem wotsCompress_steps (h : Hash) (l : Fin 4) (leaf : Nat) (tree : Word) (s 
   let pre := (compressResult l).toState s
   let query := reqWotsCompress (htL l) (htL_le_22 l) l.val leaf tree ends
   have hobl : (compressResult l).obligs s := by fin_cases l <;> trivial
-  have hrun := pathRun_sound {} Images.signImage 0 s _ _ _ _ (compress_checked l)
+  have hrun := pathRun_sound {} LongImages.signImage 0 s _ _ _ _ (compress_checked l)
     ((Oblig.all_iff s _).mp hobl)
-  have hecall : fetch Images.signImage pre = some (.base .ECALL) :=
+  have hecall : fetch LongImages.signImage pre = some (.base .ECALL) :=
     hrun.2.2 (by fin_cases l <;> rfl)
   have hcut := hrun.1
   rw [compressEntry_toState s l hp hi ho hn] at hcut
@@ -1889,7 +1889,7 @@ theorem wotsTopMask_snoc {k : Nat} (ends : Fin (k + 1) → Node129) (hk : k < 64
     rw [Fin.sum_univ_castSucc] at h
     exact lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (Nat.succ_le_of_lt hk))
 
-shrincs_block wotsEndpoint := pathRun {noAlias := true} Images.signImage 0x1ebc 15 0x2000 SymState.init
+shrincs_block wotsEndpoint := pathRun {noAlias := true} LongImages.signImage 0x1ebc 15 0x2000 SymState.init
 
 private def wotsEndpointWrites (chain a : Nat) : Prop :=
   a = 0x3800 + 16 * chain ∨ a = 0x3800 + 16 * chain + 8 ∨ a = 0x24c8
@@ -1900,7 +1900,7 @@ theorem wotsEndpoint_steps (s : MachineState) (chain : Nat) (node : Node129)
     (hlo : s.getReg .x26 = node.1) (hhi : s.getReg .x27 = node.2.1)
     (htop : s.getReg .x15 = topBit64 node.2.2) :
     let t := wotsEndpoint.res.toState s
-    Steps Images.signImage s 14 14 t ∧ t.pc = 0x1ebc ∧ t.getReg .x21 = BitVec.ofNat 64 (chain + 1) ∧
+    Steps LongImages.signImage s 14 14 t ∧ t.pc = 0x1ebc ∧ t.getReg .x21 = BitVec.ofNat 64 (chain + 1) ∧
       MemNode t (0x3800 + 16 * chain) (node129To128 node) ∧
       MemWord t 0x24c8 (s.getMem 0x24c8 ||| (topBit64 node.2.2 <<< chain)) ∧
       Frame s t (wotsEndpointWrites chain) := by
@@ -1964,7 +1964,7 @@ theorem wotsEndpoint_steps (s : MachineState) (chain : Nat) (node : Node129)
 
 shrincs_block wotsTarget := symRunAux {} (signSlice 0x1f34 1) 0x1f34 1 SymState.init
 shrincs_block wotsAtCapture := symRunAux {} (signSlice 0x1f38 6) 0x1f38 6 SymState.init
-shrincs_block wotsCapture := pathRun {noAlias := true} Images.signImage 0x1f8c 16 0x1f50 SymState.init
+shrincs_block wotsCapture := pathRun {noAlias := true} LongImages.signImage 0x1f8c 16 0x1f50 SymState.init
 shrincs_block wotsChainDone := symRunAux {} (signSlice 0x1f8c 1) 0x1f8c 1 SymState.init
 
 structure WotsLinkControl (target limit capture sig chain : Nat) (s : MachineState) : Prop where
@@ -2477,9 +2477,9 @@ theorem wotsRows (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
       (hdone.2.2.2.1 he).2⟩
 
 shrincs_block xmssLeafBranch := symRunAux {} (signSlice 0x1ea8 1) 0x1ea8 1 SymState.init
-shrincs_block xmssLeafPrepare := pathRun {} Images.signImage 0x1ebc 5 0x1eac SymState.init
-shrincs_block xmssLeafStore := pathRun {} Images.signImage 0x1ea8 10 0x20c0 hashBases
-shrincs_block xmssMergeStart := pathRun {} Images.signImage 0x2108 10 0x20e4 SymState.init
+shrincs_block xmssLeafPrepare := pathRun {} LongImages.signImage 0x1ebc 5 0x1eac SymState.init
+shrincs_block xmssLeafStore := pathRun {} LongImages.signImage 0x1ea8 10 0x20c0 hashBases
+shrincs_block xmssMergeStart := pathRun {} LongImages.signImage 0x2108 10 0x20e4 SymState.init
 
 private theorem htLeafCount_le (l : Fin 4) : htN l ≤ 1024 := by
   fin_cases l <;> decide
@@ -2500,7 +2500,7 @@ private theorem xmssLeafStore_steps (s : MachineState) (lf : Nat) (node : Node)
     (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200) :
     let dst := 0x5000 + 16 * lf
     let t := xmssLeafStore.res.toState s
-    Steps Images.signImage s 9 9 t ∧ t.pc = 0x1ea8 ∧ t.getReg .x18 = BitVec.ofNat 64 (lf + 1) ∧
+    Steps LongImages.signImage s 9 9 t ∧ t.pc = 0x1ea8 ∧ t.getReg .x18 = BitVec.ofNat 64 (lf + 1) ∧
       MemNode t dst node ∧ Frame s t (fun a => a = dst ∨ a = dst + 8) := by
   let dst := 0x5000 + 16 * lf
   let t := xmssLeafStore.res.toState s
@@ -2745,8 +2745,8 @@ structure HtLayerStored (l : Fin 4) (sig : Spec.HtLayerSig l) (s : MachineState)
   top : MemWord s (0x2410 + 8 * l.val) ((Spec.packBits (htL l) (fun i => (sig.wots i).2.2)).setWidth 64)
   counter : MemWord s (0x23e0 + 8 * l.val) (sig.ctr.setWidth 64)
 
-def htDetBlocks (l : Fin 4) : Nat := ![594943, 998399, 689663, 391295] l
-def htDetCalls (l : Fin 4) : Nat := ![592383, 993279, 687103, 389375] l
+def htDetBlocks (l : Fin 4) : Nat := ![605695, 1020927, 699903, 391295] l
+def htDetCalls (l : Fin 4) : Nat := ![603135, 1015807, 697343, 389375] l
 
 private theorem htBodyCost (l : Fin 4) :
     (xmssLeafCost l).steps * htN l + 10 + (33 * htH l + 39 * (htN l - 1) + 2) + 30 ≤ 70000000 ∧
@@ -2967,14 +2967,14 @@ theorem htLayer_steps (h : Hash) (s : MachineState) (idx : Fin (HT_TOTAL_TREES))
     exact ⟨⟨htpc, htlay, theta, hti, hto, hk, htroot⟩, hstored,
       by simpa only [htTrials, Nat.zero_add] using hcv'.add hct⟩
 
-shrincs_block htDone := pathRun {} Images.signImage 0x1cc0 5 0x1b40
+shrincs_block htDone := pathRun {} LongImages.signImage 0x21f0 5 0x1b40
   { SymState.init with mem := [(⟨none, 0x2480⟩, .c 4)] }
 
 /-- Exit the hypertree loop after its fourth layer. -/
 theorem htDone_steps (h : Hash) (s : MachineState) (hp : s.pc = 0x1b40)
     (hl : MemWord s 0x2480 4) :
     let t := htDone.res.toState s
-    Segment h s t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x1cc0 ∧ Frame s t (fun _ => False) := by
+    Segment h s t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x21f0 ∧ Frame s t (fun _ => False) := by
   have he : ({ SymState.init with mem := [(⟨none, 0x2480⟩, .c 4)] } : SymState).toState s 0x1b40 = s := by
     rw [← hp]
     apply MachineState.ext' <;> try rfl
@@ -2987,7 +2987,7 @@ theorem htDone_steps (h : Hash) (s : MachineState) (hp : s.pc = 0x1b40)
         rw [h]
         exact hl.symm
       · rfl
-  have hrun := (pathRun_sound {} Images.signImage 0x1cc0 s _ _ _ _ htDone
+  have hrun := (pathRun_sound {} LongImages.signImage 0x21f0 s _ _ _ _ htDone
     ((Oblig.all_iff s _).mp trivial)).1
   rw [he] at hrun
   refine ⟨Segment.ordinary h hrun, rfl, ?_⟩

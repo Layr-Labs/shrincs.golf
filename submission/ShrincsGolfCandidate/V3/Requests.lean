@@ -1,5 +1,9 @@
 import ShrincsGolf
 import Mathlib.Data.BitVec
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
@@ -477,7 +481,7 @@ theorem kindOf_reqPrfWots (ly lf ch : Nat) (ta : BitVec 64) (s : Node) :
 def loNode (ans : BitVec 256) : Node :=
   (ans.extractLsb' 0 64, ans.extractLsb' 64 64)
 
-/-- The public per-message salt keeps the first 112 bits of the independent PRF response. -/
+/-- Keep the first 112 PRF bits for the public message salt. -/
 def saltNode (ans : BitVec 256) : Node :=
   ((loNode ans).1, ((loNode ans).2 <<< (16 : Nat)) >>> (16 : Nat))
 

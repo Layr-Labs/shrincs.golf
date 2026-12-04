@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.V3.Images
-import ShrincsGolfCandidate.V3.LongSpec
+import ShrincsGolfCandidate.V3.Spec
 import ShrincsGolfCandidate.V3.RvTactic
 
 namespace ShrincsGolfCandidate.V3.RvCommon

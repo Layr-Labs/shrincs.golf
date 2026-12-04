@@ -341,15 +341,15 @@ theorem eval_bgsEdgeOracle6 (h : Hash) (tree : BitVec 64) (ri : Fin 7) (ow lf : 
       rfl
     · rw [dif_neg hk, dif_neg hk, evalWithAnswerFn_pure]
 
-def bgsRoundOracle6 (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat) (cw : Fin 7640) (sg : BgsRound6Sig)
+def bgsRoundOracle6 (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat) (cw : Fin 6111) (sg : BgsRound6Sig)
     (child : Node129) : OracleComp HashSpec Node129 := do
   let e := unrankCw6 cw
   let e6 := e ⟨6, by decide⟩
-  let g ← chainOracle (chainRequest (w0BgsGuard ri.val ow lf) tree) sg.guard (11 - e6) e6
+  let g ← chainOracle (chainRequest (w0BgsGuard ri.val ow lf) tree) sg.guard (9 - e6) e6
   let leaf ← queryNodeHash129 (reqBgsLeaf ri.val ow lf tree g child)
   bgsEdgeOracle6 tree ri ow lf e sg leaf 6
 
-theorem eval_bgsRoundOracle6 (h : Hash) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat) (cw : Fin 7640)
+theorem eval_bgsRoundOracle6 (h : Hash) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat) (cw : Fin 6111)
     (sg : BgsRound6Sig) (child : Node129) :
     evalWithAnswerFn h (bgsRoundOracle6 tree ri ow lf cw sg child) =
       bgsVerifyRound6F h tree ri ow lf cw sg child := by
@@ -389,7 +389,7 @@ theorem eval_bgsEdgeOracle5 (h : Hash) (tree : BitVec 64) (ow lf : Nat)
       rfl
     · rw [dif_neg hk, dif_neg hk, evalWithAnswerFn_pure]
 
-def bgsRoundOracle5 (tree : BitVec 64) (ow lf : Nat) (cw : Fin 3150) (sg : BgsRound5Sig)
+def bgsRoundOracle5 (tree : BitVec 64) (ow lf : Nat) (cw : Fin 2816) (sg : BgsRound5Sig)
     (child : Node129) : OracleComp HashSpec Node129 := do
   let e := unrankCw5 cw
   let e6 := e ⟨5, by decide⟩
@@ -397,7 +397,7 @@ def bgsRoundOracle5 (tree : BitVec 64) (ow lf : Nat) (cw : Fin 3150) (sg : BgsRo
   let leaf ← queryNodeHash129 (reqBgsLeaf 7 ow lf tree g child)
   bgsEdgeOracle5 tree ow lf e sg leaf 5
 
-theorem eval_bgsRoundOracle5 (h : Hash) (tree : BitVec 64) (ow lf : Nat) (cw : Fin 3150)
+theorem eval_bgsRoundOracle5 (h : Hash) (tree : BitVec 64) (ow lf : Nat) (cw : Fin 2816)
     (sg : BgsRound5Sig) (child : Node129) :
     evalWithAnswerFn h (bgsRoundOracle5 tree ow lf cw sg child) =
       bgsVerifyRound5F h tree ow lf cw sg child := by
@@ -684,19 +684,19 @@ theorem hashCalls_bgsEdge6 (h : Hash) (tree : BitVec 64) (ri : Fin 7) (ow lf : N
       omega
     · rw [dif_neg hk, dif_neg hk, hashCalls_pure, Nat.add_zero]
 
-private theorem bgsRoundCost6 (e : Fin 7 → Nat) (sum : (∑ j, e j) = 19) :
-    e ⟨6, by decide⟩ + 1 + edgeCost6 e 6 = 60 := by
-  have hsum : e 0 + e 1 + e 2 + e 3 + e 4 + e 5 + e 6 = 19 := by
+private theorem bgsRoundCost6 (e : Fin 7 → Nat) (sum : (∑ j, e j) = 17) :
+    e ⟨6, by decide⟩ + 1 + edgeCost6 e 6 = 58 := by
+  have hsum : e 0 + e 1 + e 2 + e 3 + e 4 + e 5 + e 6 = 17 := by
     simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.succ_zero_eq_one, add_zero] at sum
-    change e 0 + (e 1 + (e 2 + (e 3 + (e 4 + (e 5 + e 6))))) = 19 at sum
+    change e 0 + (e 1 + (e 2 + (e 3 + (e 4 + (e 5 + e 6))))) = 17 at sum
     omega
-  change e 6 + 1 + (0 + 7 + e 5 + 1 + 7 + e 4 + 1 + 6 + e 3 + 1 +
-    5 + e 2 + 1 + 5 + e 1 + 1 + 4 + e 0 + 1) = 60
+  change e 6 + 1 + (0 + 7 + e 5 + 1 + 7 + e 4 + 1 + 5 + e 3 + 1 +
+    5 + e 2 + 1 + 5 + e 1 + 1 + 5 + e 0 + 1) = 58
   omega
 
-theorem hashCalls_bgsRound6 (h : Hash) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat) (cw : Fin 7640)
+theorem hashCalls_bgsRound6 (h : Hash) (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat) (cw : Fin 6111)
     (sg : BgsRound6Sig) (child : Node129) :
-    hashCalls h (bgsRoundOracle6 tree ri ow lf cw sg child) = 60 := by
+    hashCalls h (bgsRoundOracle6 tree ri ow lf cw sg child) = 58 := by
   rw [bgsRoundOracle6, hashCalls_bind, hashCalls_chain, hashCalls_bind, hashCalls_node129,
     hashCalls_bgsEdge6, ← Nat.add_assoc]
   exact bgsRoundCost6 (unrankCw6 cw) (unrankCw6_sum cw)
@@ -720,26 +720,26 @@ theorem hashCalls_bgsEdge5 (h : Hash) (tree : BitVec 64) (ow lf : Nat) (e : Fin 
       omega
     · rw [dif_neg hk, dif_neg hk, hashCalls_pure, Nat.add_zero]
 
-private theorem bgsRoundCost5 (e : Fin 6 → Nat) (sum : (∑ j, e j) = 24) :
-    e ⟨5, by decide⟩ + 1 + edgeCost5 e 5 = 66 := by
-  have hsum : e 0 + e 1 + e 2 + e 3 + e 4 + e 5 = 24 := by
+private theorem bgsRoundCost5 (e : Fin 6 → Nat) (sum : (∑ j, e j) = 21) :
+    e ⟨5, by decide⟩ + 1 + edgeCost5 e 5 = 63 := by
+  have hsum : e 0 + e 1 + e 2 + e 3 + e 4 + e 5 = 21 := by
     simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.succ_zero_eq_one, add_zero] at sum
-    change e 0 + (e 1 + (e 2 + (e 3 + (e 4 + e 5)))) = 24 at sum
+    change e 0 + (e 1 + (e 2 + (e 3 + (e 4 + e 5)))) = 21 at sum
     omega
   change e 5 + 1 + (0 + 10 + e 4 + 1 + 8 + e 3 + 1 + 7 + e 2 + 1 +
-    6 + e 1 + 1 + 5 + e 0 + 1) = 66
+    6 + e 1 + 1 + 5 + e 0 + 1) = 63
   omega
 
-theorem hashCalls_bgsRound5 (h : Hash) (tree : BitVec 64) (ow lf : Nat) (cw : Fin 3150)
+theorem hashCalls_bgsRound5 (h : Hash) (tree : BitVec 64) (ow lf : Nat) (cw : Fin 2816)
     (sg : BgsRound5Sig) (child : Node129) :
-    hashCalls h (bgsRoundOracle5 tree ow lf cw sg child) = 66 := by
+    hashCalls h (bgsRoundOracle5 tree ow lf cw sg child) = 63 := by
   rw [bgsRoundOracle5, hashCalls_bind, hashCalls_chain, hashCalls_bind, hashCalls_node129,
     hashCalls_bgsEdge5, ← Nat.add_assoc]
   exact bgsRoundCost5 (unrankCw5 cw) (unrankCw5_sum cw)
 
 theorem hashCalls_bgsRounds (h : Hash) (d : HMsgDecoded) (rounds : Fin 7 → BgsRound6Sig)
     (last : BgsRound5Sig) (k : Nat) (hk : k ≤ 8) :
-    hashCalls h (bgsRoundsOracle d rounds last k) = if k = 0 then 0 else 66 + 60 * (k - 1) := by
+    hashCalls h (bgsRoundsOracle d rounds last k) = if k = 0 then 0 else 63 + 58 * (k - 1) := by
   induction k with
   | zero => rfl
   | succ k ih =>
@@ -761,7 +761,7 @@ theorem hashCalls_bgsTop (h : Hash) (tree : BitVec 64) (u : Nat) (uPath : Fin 4 
 
 theorem hashCalls_bgsOracle (h : Hash) (d : HMsgDecoded) (uPath : Fin 4 → Node)
     (rounds : Fin 7 → BgsRound6Sig) (last : BgsRound5Sig) :
-    hashCalls h (bgsOracle d uPath rounds last) = 490 := by
+    hashCalls h (bgsOracle d uPath rounds last) = 473 := by
   rw [bgsOracle, hashCalls_bind, hashCalls_bgsRounds _ _ _ _ _ le_rfl,
     hashCalls_bgsTop _ _ _ _ _ _ le_rfl]
   decide
@@ -804,15 +804,15 @@ theorem hashCalls_verifyOracle_of_accept (h : Hash) (sk : SecretKey) (msg : Mess
   rw [if_neg no, if_neg no, hashCalls_bind, hashCalls_bgsOracle, eval_bgsOracle, hashCalls_map]
   rw [show decodeHMsg (h (reqHMsg s.ctrFts.toNat s.rand msg)) = d from rfl]
   rw [hashCalls_htOracle_of_some h t s _ rb root layers]
-  change _ = 491 + (match v3VerifyHtLayerF h t.val 0 (s.ht 0) rb with
+  change _ = 474 + (match v3VerifyHtLayerF h t.val 0 (s.ht 0) rb with
     | none => 1
-    | some a => 474 + match v3VerifyHtLayerF h t.val 1 (s.ht 1) a with
+    | some a => 470 + match v3VerifyHtLayerF h t.val 1 (s.ht 1) a with
       | none => 1
-      | some b => 428 + match v3VerifyHtLayerF h t.val 2 (s.ht 2) b with
+      | some b => 418 + match v3VerifyHtLayerF h t.val 2 (s.ht 2) b with
         | none => 1
-        | some c => 553 + match v3VerifyHtLayerF h t.val 3 (s.ht 3) c with
+        | some c => 541 + match v3VerifyHtLayerF h t.val 3 (s.ht 3) c with
           | none => 1
-          | some _ => if htLeafIdx t.val 3 < 256 then 415 else 414)
+          | some _ => if htLeafIdx t.val 3 < 256 then 420 else 419)
   simp only [h0, h1, h2, h3]
   by_cases small : htLeafIdx t.val 3 < 256 <;> simp [layerCost, small, htL, htLLo,
     htLHi, htW, htTargetSum, htH]

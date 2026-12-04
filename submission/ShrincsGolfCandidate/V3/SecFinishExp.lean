@@ -321,7 +321,7 @@ theorem exactBgsOpens_shape (d : HMsgDecoded) {a : Address} (mem : a ∈ bgsOpen
           change bgsDepth ri.val = 6
           exact if_neg (Nat.ne_of_lt ri.isLt)
         rcases List.mem_cons.mp member with rfl | edges
-        · apply BgsOpensExact.guard (round ri) (11 - unrankCw6 (d.cws6 ri) 6)
+        · apply BgsOpensExact.guard (round ri) (9 - unrankCw6 (d.cws6 ri) 6)
           · simp only [depth]
             show bgsCAt ri.val 6 - unrankCw6 (d.cws6 ri) 6 ≤ _
             simp [bgsCAt, if_neg (Nat.ne_of_lt ri.isLt), bgsC6]

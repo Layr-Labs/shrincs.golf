@@ -10,7 +10,7 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 1500000
 set_option backward.isDefEq.respectTransparency false
 
-private abbrev image := Images.verifyImage
+private abbrev image := LongImages.verifyImage
 
 shrincs_block bgsLeafRequest := pathRun {} image 0 26 0x1594 hashBases
 shrincs_block bgsLeafAnswer := pathRun {} image 0x1624 11 0x15fc (pin SymState.init .x3 0x2200)
@@ -92,11 +92,11 @@ theorem bgs_leaf (answer : Tape) (i : Nat) {s : MachineState}
       omega)]
     exact result_frame_outside_constants bgsLeafRequest.res s 0x2000 0x2040 a ha (by decide)
 
-shrincs_block bgsMergeHead := symRunAux {} (Images.verifyCode.drop 524) 0x1830 23 hashBases
+shrincs_block bgsMergeHead := symRunAux {} (LongImages.verifyCode.drop 524) 0x1830 23 hashBases
 shrincs_block bgsMergeEven := pathRun {} image 0 12 0x188c hashBases
 shrincs_block bgsMergeOdd := pathRun {} image 0 11 0x18a8 hashBases
 shrincs_block bgsMergeAnswer := pathRun {} image 0x18f0 8 0x18d4 (pin SymState.init .x3 0x2200)
-shrincs_block bgsDepthBranch := symRunAux {} (Images.verifyCode.drop 572) 0x18f0 1 SymState.init
+shrincs_block bgsDepthBranch := symRunAux {} (LongImages.verifyCode.drop 572) 0x18f0 1 SymState.init
 shrincs_block bgsDepthNext := pathRun {} image 0x1624 3 0x18f4 SymState.init
 
 structure BgsMergeHead (s : MachineState) (ri ow depth index : Nat) (tree : Word)
@@ -410,7 +410,7 @@ structure EdgeHead (s : MachineState) (ri ow leaf d : Nat) (tree : Word) (ptr : 
   hi : s.getReg .x19 = cur.2.1
   top : s.getMem 0x24d0 = topBit64 cur.2.2
 
-shrincs_block depthBranch := symRunAux {} (Images.verifyCode.drop 393) 0x1624 2 SymState.init
+shrincs_block depthBranch := symRunAux {} (LongImages.verifyCode.drop 393) 0x1624 2 SymState.init
 shrincs_block depth5_0 := pathRun {} image 0x167c 20 0x162c (pin SymState.init .x24 0)
 shrincs_block depth5_1 := pathRun {} image 0x167c 20 0x162c (pin SymState.init .x24 1)
 shrincs_block depth5_2 := pathRun {} image 0x167c 20 0x162c (pin SymState.init .x24 2)
@@ -851,16 +851,16 @@ private theorem exponent_le (dec : HMsgDecoded) (ri : Fin 8) (d : Nat) (hd : d �
 
 private theorem edgeCalls_full (dec : HMsgDecoded) (ri : Fin 8) :
     edgeCalls ri.val (exponent dec ri) (bgsDepth ri.val) + exponent dec ri (bgsDepth ri.val) =
-      if ri.val = 7 then 65 else 59 := by
+      if ri.val = 7 then 62 else 57 := by
   by_cases hr : ri.val < 7
   · have ne : ri.val ≠ 7 := by omega
     let e := unrankCw6 (dec.cws6 ⟨ri.val, hr⟩)
     have sum := unrankCw6_sum (dec.cws6 ⟨ri.val, hr⟩)
     rw [Fin.sum_univ_seven] at sum
-    change e 0 + e 1 + e 2 + e 3 + e 4 + e 5 + e 6 = 19 at sum
+    change e 0 + e 1 + e 2 + e 3 + e 4 + e 5 + e 6 = 17 at sum
     have ex (j : Fin 7) : exponent dec ri j.val = e j := by unfold exponent; rw [dif_pos hr, dif_pos j.isLt]
     have ed : edgeCalls ri.val (exponent dec ri) 6 =
-        0 + (7 + e 5 + 1) + (7 + e 4 + 1) + (6 + e 3 + 1) + (5 + e 2 + 1) + (5 + e 1 + 1) + (4 + e 0 + 1) := by
+        0 + (7 + e 5 + 1) + (7 + e 4 + 1) + (5 + e 3 + 1) + (5 + e 2 + 1) + (5 + e 1 + 1) + (5 + e 0 + 1) := by
       simp only [edgeCalls, bgsDepth, ne, if_false, if_neg ne, maxDepth, edgeLimit, bgsCAt, Nat.reduceLT,
         Nat.reduceSub, if_pos, dite_true, ← ex (5 : Fin 7), ← ex (4 : Fin 7), ← ex (3 : Fin 7),
         ← ex (2 : Fin 7), ← ex (1 : Fin 7), ← ex (0 : Fin 7)]
@@ -871,7 +871,7 @@ private theorem edgeCalls_full (dec : HMsgDecoded) (ri : Fin 8) :
     let e := unrankCw5 dec.cw7
     have sum := unrankCw5_sum dec.cw7
     rw [Fin.sum_univ_six] at sum
-    change e 0 + e 1 + e 2 + e 3 + e 4 + e 5 = 24 at sum
+    change e 0 + e 1 + e 2 + e 3 + e 4 + e 5 = 21 at sum
     have ex (j : Fin 6) : exponent dec ri j.val = e j := by unfold exponent; rw [dif_neg hr, dif_pos j.isLt]
     have ed : edgeCalls ri.val (exponent dec ri) 5 =
         0 + (10 + e 4 + 1) + (8 + e 3 + 1) + (7 + e 2 + 1) + (6 + e 1 + 1) + (5 + e 0 + 1) := by
@@ -911,7 +911,7 @@ structure RoundHead (s : MachineState) (dec : HMsgDecoded) (ri : Fin 8) (child :
   leaves : ∀ j : Fin 8, s.getMem (BitVec.ofNat 64 (0x2260 + 8 * j.val)) = BitVec.ofNat 64 (dec.leafAt j)
   codewords : ∀ j : Fin 8, s.getMem (BitVec.ofNat 64 (0x22a0 + 8 * j.val)) = BitVec.ofNat 64 (codewordAt dec j)
 
-private def baseDivisor (ri : Fin 8) : Nat := if ri.val = 7 then 90 else 382
+private def baseDivisor (ri : Fin 8) : Nat := if ri.val = 7 then 88 else 291
 private def rankPrefix (ri : Fin 8) : Word := if ri.val = 7 then 0x13fc else 0x1330
 shrincs_block roundInput0 := pathRun {} image 0x1330 30 0x12cc (pin SymState.init .x20 0)
 shrincs_block roundInput1 := pathRun {} image 0x1330 30 0x12cc (pin SymState.init .x20 1)
@@ -1004,7 +1004,7 @@ private theorem round_input {s : MachineState} {dec : HMsgDecoded} {ri : Fin 8} 
       (BitVec.ofNat 64 (baseDivisor ri)) := by fin_cases ri <;> rfl
   have db : baseDivisor ri < 2 ^ 64 := by fin_cases ri <;> decide
   have dp : 0 < baseDivisor ri := by fin_cases ri <;> decide
-  have cb : codewordAt dec ri < 7640 := by
+  have cb : codewordAt dec ri < 6111 := by
     unfold codewordAt
     split
     · exact (dec.cws6 _).isLt
@@ -1055,8 +1055,8 @@ private theorem unrank_round (s : MachineState) (dec : HMsgDecoded) (ri : Fin 8)
   by_cases hr : ri.val < 7
   · have ne : ri.val ≠ 7 := by omega
     let cw := dec.cws6 ⟨ri.val, hr⟩
-    let a : Fin 20 := ⟨cw.val / 382, by have := cw.isLt; omega⟩
-    let b : Fin 382 := ⟨cw.val % 382, Nat.mod_lt _ (by decide)⟩
+    let a : Fin 21 := ⟨cw.val / 291, by have := cw.isLt; omega⟩
+    let b : Fin 291 := ⟨cw.val % 291, Nat.mod_lt _ (by decide)⟩
     have hp : s.pc = 0x1330 := pc.trans (if_neg ne)
     have ra : s.getReg .x6 = BitVec.ofNat 64 a.val := by simpa only [codewordAt, dif_pos hr, baseDivisor, if_neg ne] using rankA
     have rb : s.getReg .x7 = BitVec.ofNat 64 b.val := by simpa only [codewordAt, dif_pos hr, baseDivisor, if_neg ne] using rankB
@@ -1092,8 +1092,8 @@ private theorem unrank_round (s : MachineState) (dec : HMsgDecoded) (ri : Fin 8)
     · intro addr ha
       exact (bf.2 _ (by omega)).trans (amem _ (by omega))
   · have eq : ri.val = 7 := by have := ri.isLt; omega
-    let a : Fin 35 := ⟨dec.cw7.val / 90, by have := dec.cw7.isLt; omega⟩
-    let b : Fin 90 := ⟨dec.cw7.val % 90, Nat.mod_lt _ (by decide)⟩
+    let a : Fin 32 := ⟨dec.cw7.val / 88, by have := dec.cw7.isLt; omega⟩
+    let b : Fin 88 := ⟨dec.cw7.val % 88, Nat.mod_lt _ (by decide)⟩
     have ra : s.getReg .x6 = BitVec.ofNat 64 a.val := by simpa only [codewordAt, dif_neg hr, baseDivisor, if_pos eq] using rankA
     have rb : s.getReg .x7 = BitVec.ofNat 64 b.val := by simpa only [codewordAt, dif_neg hr, baseDivisor, if_pos eq] using rankB
     obtain ⟨ka, ca, sa, ha, ap, apc, bas, ar, atbl, areg, amem⟩ := groupA5_path s a (pc.trans (if_pos eq)) ra
@@ -1193,7 +1193,7 @@ private theorem round_run (answer : Tape) (i : Nat) {s : MachineState} {dec : HM
     {ri : Fin 8} {child : Node129} (st : RoundHead s dec ri child) (sig : Sig) (mask : Word)
     (sigMem : RoundSigMemory s sig mask) :
     ∃ k c t, k ≤ 5000 ∧ c ≤ 15000 ∧
-      Trace image answer i s k c (if ri.val = 7 then 66 else 60) (if ri.val = 7 then 66 else 60) t ∧
+      Trace image answer i s k c (if ri.val = 7 then 63 else 58) (if ri.val = 7 then 63 else 58) t ∧
       RoundDone t dec ri (roundOn answer i dec ri sig child) ∧ RoundMem s t := by
   let p := (roundPrep ri).toState s
   let e := exponent dec ri
@@ -1301,7 +1301,7 @@ private theorem round_run (answer : Tape) (i : Nat) {s : MachineState} {dec : HM
       (roundPtr_bound ri).1 (roundPtr_bound ri).2 (fun j hj => exponent_le dec ri j hj.le) eMem mg mf mEdges
       (sigMem.edgeTop ri) (bgsDepth ri.val) (Nat.le_refl _)
   have ecalls := edgeCalls_full dec ri
-  have callCount : ec + 1 + edgeCalls ri.val e (bgsDepth ri.val) = if ri.val = 7 then 66 else 60 := by
+  have callCount : ec + 1 + edgeCalls ri.val e (bgsDepth ri.val) = if ri.val = 7 then 63 else 58 := by
     change edgeCalls ri.val e (bgsDepth ri.val) + ec = _ at ecalls
     split_ifs at * <;> omega
   have tail := ((pathG.trans pathL).trans pathE).costs rfl rfl callCount callCount
@@ -1387,7 +1387,7 @@ private theorem roundOn_const6 (h : Hash) (i : Nat) (dec : HMsgDecoded) (ri : Fi
   unfold roundOn bgsVerifyRound6F
   dsimp only
   rw [edgeOn_const6 h _ dec ri hr, BgsChain.guardChainOn_const]
-  have g : guardLimit ri.val = 11 := by unfold guardLimit; rw [show bgsDepth ri.val = 6 from if_neg ne]; unfold bgsCAt; rw [if_neg ne]; rfl
+  have g : guardLimit ri.val = 9 := by unfold guardLimit; rw [show bgsDepth ri.val = 6 from if_neg ne]; unfold bgsCAt; rw [if_neg ne]; rfl
   have ed : exponent dec ri (bgsDepth ri.val) = unrankCw6 (dec.cws6 ⟨ri.val, hr⟩) ⟨6, by decide⟩ := by
     rw [show bgsDepth ri.val = 6 from if_neg ne]
     unfold exponent
@@ -1403,7 +1403,7 @@ private theorem roundOn_const5 (h : Hash) (i : Nat) (dec : HMsgDecoded) (sig : S
   rw [edgeOn_const5 h _ dec 7 rfl, BgsChain.guardChainOn_const]
   rfl
 
-def roundsCalls (n : Nat) : Nat := if n = 0 then 0 else 66 + 60 * (n - 1)
+def roundsCalls (n : Nat) : Nat := if n = 0 then 0 else 63 + 58 * (n - 1)
 
 def roundsOn (answer : Tape) (i : Nat) (dec : HMsgDecoded) (sig : Sig) : Nat → Node129
   | 0 => (0, 0, 0)
@@ -1440,7 +1440,7 @@ theorem roundsOn_const (h : Hash) (i : Nat) (dec : HMsgDecoded) (sig : Sig) (n :
         · rw [if_neg h, dif_neg h, prior]
     · rw [dif_neg hn, dif_neg (by omega : n ≠ 0), dif_neg hn, ih]
 
-shrincs_block roundBranch := symRunAux {} (Images.verifyCode.drop 575) 0x18fc 1 SymState.init
+shrincs_block roundBranch := symRunAux {} (LongImages.verifyCode.drop 575) 0x18fc 1 SymState.init
 shrincs_block nextRound := pathRun {} image 0x12cc 3 0x1900 SymState.init
 
 structure RoundsCursor (s : MachineState) (dec : HMsgDecoded) (n : Nat) (node : Node129) : Prop where
@@ -1514,7 +1514,7 @@ theorem rounds_run (answer : Tape) (i : Nat) (dec : HMsgDecoded) (sig : Sig) (ma
         exact (Prod.ext (frame.input _ ha.1) (frame.input _ ha.2)).trans (sigMem.edge j d hd)
     obtain ⟨k, c, t, kh, ch, trace, done, keep⟩ := round_run answer (i + roundsCalls n) rh sig mask rs
     obtain ⟨kx, u, kb, tail, next, mem⟩ := roundExit done n hn' rfl
-    have calls : roundsCalls n + (if ri.val = 7 then 66 else 60) = roundsCalls (n + 1) := by
+    have calls : roundsCalls n + (if ri.val = 7 then 63 else 58) = roundsCalls (n + 1) := by
       unfold roundsCalls
       dsimp [ri]
       split_ifs <;> omega
@@ -1532,11 +1532,11 @@ private theorem topFrame.trans {s t u : MachineState} (first : topFrame s t) (la
   fun a h => (last a h).trans (first a h)
 
 shrincs_block topStart := pathRun {} image 0x1914 4 0x1908 SymState.init
-shrincs_block topRead := symRunAux {} (Images.verifyCode.drop 581) 0x1914 12 hashBases
+shrincs_block topRead := symRunAux {} (LongImages.verifyCode.drop 581) 0x1914 12 hashBases
 shrincs_block topEven := pathRun {} image 0 12 0x1944 hashBases
 shrincs_block topOdd := pathRun {} image 0 11 0x1958 hashBases
 shrincs_block topAnswer := pathRun {} image 0x1994 5 0x1984 (pin SymState.init .x3 0x2200)
-shrincs_block topBranch := symRunAux {} (Images.verifyCode.drop 613) 0x1994 1 SymState.init
+shrincs_block topBranch := symRunAux {} (LongImages.verifyCode.drop 613) 0x1994 1 SymState.init
 shrincs_block topAdvance := pathRun {} image 0x1914 3 0x1998 SymState.init
 shrincs_block htStart := pathRun {} image 0x19b8 7 0x19a0 SymState.init
 

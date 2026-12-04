@@ -21,46 +21,46 @@ def PC_BASE : Word := 0x1000#64
 def pcAt (idx : Nat) : Word := PC_BASE + BitVec.ofNat 64 (4 * idx)
 
 def IDX_entry : Nat := 0
-def IDX_powLoop : Nat := 60
-def IDX_powOk : Nat := 76
-def IDX_forsLoop : Nat := 97
-def IDX_forsHiWord : Nat := 103
-def IDX_forsExtract : Nat := 105
-def IDX_forsDone : Nat := 126
-def IDX_htLoop : Nat := 151
-def IDX_htHpOk : Nat := 156
-def IDX_htDone : Nat := 191
-def IDX_haltFail : Nat := 194
-def IDX_procMemcpyBytes : Nat := 197
-def IDX_procMemcpyWords : Nat := 205
-def IDX_procForsTree : Nat := 213
-def IDX_forsBaseRight : Nat := 293
-def IDX_forsBaseHash : Nat := 301
-def IDX_forsRec : Nat := 326
-def IDX_forsRecPickLeft : Nat := 354
-def IDX_forsRecHash : Nat := 358
-def IDX_procWotsGrind : Nat := 387
-def IDX_grindLoop : Nat := 400
-def IDX_grindUnpack0 : Nat := 416
-def IDX_grindUnpack1 : Nat := 424
-def IDX_grindNext : Nat := 433
-def IDX_grindOk : Nat := 435
-def IDX_grindFail : Nat := 438
-def IDX_procXmssTreeSign : Nat := 440
-def IDX_xmssRec : Nat := 442
-def IDX_xmssPickLeft : Nat := 470
-def IDX_xmssRecHash : Nat := 474
-def IDX_procWotsLeafSign : Nat := 500
-def IDX_leafHarvStore : Nat := 510
-def IDX_leafPairLoop : Nat := 513
-def IDX_leafPairDone : Nat := 559
-def IDX_procWotsChainSign : Nat := 585
-def IDX_chainStart : Nat := 602
-def IDX_chainLoop : Nat := 604
-def IDX_chainSkipHarv : Nat := 609
-def IDX_chainDone : Nat := 624
+def IDX_powLoop : Nat := 58
+def IDX_powOk : Nat := 73
+def IDX_forsLoop : Nat := 93
+def IDX_forsHiWord : Nat := 99
+def IDX_forsExtract : Nat := 101
+def IDX_forsDone : Nat := 122
+def IDX_htLoop : Nat := 147
+def IDX_htHpOk : Nat := 152
+def IDX_htDone : Nat := 187
+def IDX_haltFail : Nat := 190
+def IDX_procMemcpyBytes : Nat := 193
+def IDX_procMemcpyWords : Nat := 201
+def IDX_procForsTree : Nat := 209
+def IDX_forsBaseRight : Nat := 289
+def IDX_forsBaseHash : Nat := 297
+def IDX_forsRec : Nat := 322
+def IDX_forsRecPickLeft : Nat := 350
+def IDX_forsRecHash : Nat := 354
+def IDX_procWotsGrind : Nat := 383
+def IDX_grindLoop : Nat := 396
+def IDX_grindUnpack0 : Nat := 412
+def IDX_grindUnpack1 : Nat := 420
+def IDX_grindNext : Nat := 429
+def IDX_grindOk : Nat := 431
+def IDX_grindFail : Nat := 434
+def IDX_procXmssTreeSign : Nat := 436
+def IDX_xmssRec : Nat := 438
+def IDX_xmssPickLeft : Nat := 466
+def IDX_xmssRecHash : Nat := 470
+def IDX_procWotsLeafSign : Nat := 496
+def IDX_leafHarvStore : Nat := 506
+def IDX_leafPairLoop : Nat := 509
+def IDX_leafPairDone : Nat := 555
+def IDX_procWotsChainSign : Nat := 581
+def IDX_chainStart : Nat := 598
+def IDX_chainLoop : Nat := 600
+def IDX_chainSkipHarv : Nat := 605
+def IDX_chainDone : Nat := 620
 
-def LEN_mainCode : Nat := 197
+def LEN_mainCode : Nat := 193
 def LEN_memcpyBytesBlock : Nat := 8
 def LEN_memcpyWordsBlock : Nat := 8
 def LEN_forsTreeCode : Nat := 174
@@ -68,7 +68,7 @@ def LEN_wotsGrindCode : Nat := 53
 def LEN_xmssTreeSignCode : Nat := 60
 def LEN_wotsLeafSignCode : Nat := 85
 def LEN_wotsChainSignCode : Nat := 42
-def TOTAL_SIGN_INSNS : Nat := 627
+def TOTAL_SIGN_INSNS : Nat := 623
 
 def mainCode : List (BitVec 32) :=
     -- entry (global idx 0)
@@ -127,158 +127,154 @@ def mainCode : List (BitVec 32) :=
     sd gp t0 0x30#12, -- 52
     ld   t0 zero 0x18#12, -- 53
     sd gp t0 0x38#12, -- 54
-    addi t0 t0 0x0#12, -- 55
-    addi t0 t0 0x0#12, -- 56
-    addi s0 zero 0x0#12, -- 57
-    lui  s1 0x2720#20, -- 58
-    addi s1 s1 0x480#12, -- 59
-    -- powLoop (global idx 60)
-    beq s0 s1 0x218#13, -- 60 -> haltFail (194)
-    or   t0 s2 s0, -- 61
-    sd   gp t0 0x8#12, -- 62
-    addi a0 gp 0x0#12, -- 63
-    addi a1 zero 64#12, -- 64
-    addi a2 gp 0x180#12, -- 65
-    addi t0 zero 0x0#12, -- 66
-    addi t0 zero 0x0#12, -- 67
-    ecall, -- 68
-    ld   t0 gp 0x180#12, -- 69
-    slli t0 t0 40#6, -- 70
-    srli t0 t0 40#6, -- 71
-    addi t1 zero 110#12, -- 72
-    bltu t0 t1 0xC#13, -- 73 -> powOk (76)
-    addi s0 s0 0x1#12, -- 74
-    j 0x1FFFC4#21, -- 75 -> powLoop (60)
-    -- powOk (global idx 76)
-    addi t0 t0 0x0#12, -- 76
-    addi a0 zero 0x80#12, -- 77
-    addi a1 gp 0x8#12, -- 78
-    addi a2 zero 20#12, -- 79
-    call 0x1D4#21, -- 80 -> procMemcpyBytes (197)
-    ld   t0 gp 0x180#12, -- 81
-    sd s11 t0 0x320#12, -- 82
-    ld   t0 gp 0x188#12, -- 83
-    sd s11 t0 0x328#12, -- 84
-    ld   t0 gp 0x190#12, -- 85
-    sd s11 t0 0x330#12, -- 86
-    ld   t0 gp 0x198#12, -- 87
-    sd s11 t0 0x338#12, -- 88
-    ld   t0 s11 0x328#12, -- 89
-    slli t0 t0 21#6, -- 90
-    srli t0 t0 21#6, -- 91
-    sd   s11 t0 0x360#12, -- 92
-    slli s10 t0 16#6, -- 93
-    addi s9 zero 0x0#12, -- 94
-    addi s8 zero 0x94#12, -- 95
-    addi s7 zero 8#12, -- 96
-    -- forsLoop (global idx 97)
-    beq s9 s7 0x74#13, -- 97 -> forsDone (126)
-    addi t2 zero 4#12, -- 98
-    bgeu s9 t2 0x10#13, -- 99 -> forsHiWord (103)
-    ld   t0 s11 0x330#12, -- 100
-    mv   t1 s9, -- 101
-    j 0xC#21, -- 102 -> forsExtract (105)
-    -- forsHiWord (global idx 103)
-    ld   t0 s11 0x338#12, -- 103
-    addi t1 s9 0xFFC#12, -- 104
-    -- forsExtract (global idx 105)
-    slli t2 t1 4#6, -- 105
-    slli t3 t1 1#6, -- 106
-    sub  t2 t2 t3, -- 107
-    srl  t0 t0 t2, -- 108
-    slli t0 t0 50#6, -- 109
-    srli t0 t0 50#6, -- 110
-    sd   s11 t0 0x368#12, -- 111
-    addi a0 zero 13#12, -- 112
-    addi a1 zero 0x0#12, -- 113
-    call 0x18C#21, -- 114 -> procForsTree (213)
-    slli t0 s9 4#6, -- 115
-    add  t0 t0 gp, -- 116
-    sd   t0 a0 0x200#12, -- 117
-    sd   t0 a1 0x208#12, -- 118
-    mv   a0 s8, -- 119
-    addi a1 s11 0x200#12, -- 120
-    addi a2 zero 240#12, -- 121
-    call 0x12C#21, -- 122 -> procMemcpyBytes (197)
-    addi s8 s8 240#12, -- 123
-    addi s9 s9 0x1#12, -- 124
-    j 0x1FFF90#21, -- 125 -> forsLoop (97)
-    -- forsDone (global idx 126)
-    ori  t0 s10 0xB#12, -- 126
-    sd   gp t0 0x0#12, -- 127
-    sd   gp zero 0x8#12, -- 128
-    addi a0 gp 0x10#12, -- 129
-    addi a1 gp 0x200#12, -- 130
-    addi a2 zero 16#12, -- 131
-    call 0x124#21, -- 132 -> procMemcpyWords (205)
-    sd   gp zero 0x90#12, -- 133
-    sd   gp zero 0x98#12, -- 134
-    sd   gp zero 0xA0#12, -- 135
-    sd   gp zero 0xA8#12, -- 136
-    sd   gp zero 0xB0#12, -- 137
-    sd   gp zero 0xB8#12, -- 138
-    addi a0 gp 0x0#12, -- 139
-    addi a1 zero 192#12, -- 140
-    addi a2 gp 0x180#12, -- 141
-    addi t0 zero 0x0#12, -- 142
-    ecall, -- 143
-    ld   t0 gp 0x180#12, -- 144
-    sd s11 t0 0x340#12, -- 145
-    ld   t0 gp 0x188#12, -- 146
-    sd s11 t0 0x348#12, -- 147
-    addi s9 zero 0x0#12, -- 148
-    ld   s7 s11 0x360#12, -- 149
-    addi s4 zero 5#12, -- 150
-    -- htLoop (global idx 151)
-    beq s9 s4 0xA0#13, -- 151 -> htDone (191)
-    addi s6 zero 9#12, -- 152
-    addi t0 zero 3#12, -- 153
-    bltu s9 t0 0x8#13, -- 154 -> htHpOk (156)
-    addi s6 zero 8#12, -- 155
-    -- htHpOk (global idx 156)
-    addi t0 zero 0x1#12, -- 156
-    sll  t0 t0 s6, -- 157
-    addi t0 t0 0xFFF#12, -- 158
-    and  s5 s7 t0, -- 159
-    srl  s7 s7 s6, -- 160
-    slli t0 s7 16#6, -- 161
-    slli t1 s9 8#6, -- 162
-    or   s10 t0 t1, -- 163
-    sd   s11 s5 0x368#12, -- 164
-    mv   a0 s5, -- 165
-    call 0x374#21, -- 166 -> procWotsGrind (387)
-    beq a0 zero 0x6C#13, -- 167 -> haltFail (194)
-    mv   a0 s6, -- 168
-    addi a1 zero 0x0#12, -- 169
-    call 0x438#21, -- 170 -> procXmssTreeSign (440)
-    sd   s11 a0 0x340#12, -- 171
-    sd   s11 a1 0x348#12, -- 172
-    mv   a0 s8, -- 173
-    addi a1 s11 0x358#12, -- 174
-    addi a2 zero 3#12, -- 175
-    call 0x54#21, -- 176 -> procMemcpyBytes (197)
-    addi s8 s8 3#12, -- 177
-    mv   a0 s8, -- 178
-    mv   a1 s11, -- 179
-    addi a2 zero 320#12, -- 180
-    call 0x40#21, -- 181 -> procMemcpyBytes (197)
-    addi s8 s8 320#12, -- 182
-    mv   a0 s8, -- 183
-    addi a1 s11 0x140#12, -- 184
-    slli a2 s6 4#6, -- 185
-    call 0x2C#21, -- 186 -> procMemcpyBytes (197)
-    slli t0 s6 4#6, -- 187
-    add  s8 s8 t0, -- 188
-    addi s9 s9 0x1#12, -- 189
-    j 0x1FFF64#21, -- 190 -> htLoop (151)
-    -- htDone (global idx 191)
-    addi t0 zero 0x1#12, -- 191
-    addi a0 zero 0x0#12, -- 192
-    ecall, -- 193
-    -- haltFail (global idx 194)
-    addi t0 zero 0x1#12, -- 194
-    addi a0 zero 0x1#12, -- 195
-    ecall ] -- 196
+    addi s0 zero 0x0#12, -- 55
+    lui  s1 0x2720#20, -- 56
+    addi s1 s1 0x480#12, -- 57
+    -- powLoop (global idx 58)
+    beq s0 s1 0x210#13, -- 58 -> haltFail (190)
+    or   t0 s2 s0, -- 59
+    sd   gp t0 0x8#12, -- 60
+    addi a0 gp 0x0#12, -- 61
+    addi a1 zero 64#12, -- 62
+    addi a2 gp 0x180#12, -- 63
+    addi t0 zero 0x0#12, -- 64
+    ecall, -- 65
+    ld   t0 gp 0x180#12, -- 66
+    slli t0 t0 40#6, -- 67
+    srli t0 t0 40#6, -- 68
+    addi t1 zero 110#12, -- 69
+    bltu t0 t1 0xC#13, -- 70 -> powOk (73)
+    addi s0 s0 0x1#12, -- 71
+    j 0x1FFFC8#21, -- 72 -> powLoop (58)
+    -- powOk (global idx 73)
+    addi a0 zero 0x80#12, -- 73
+    addi a1 gp 0x8#12, -- 74
+    addi a2 zero 20#12, -- 75
+    call 0x1D4#21, -- 76 -> procMemcpyBytes (193)
+    ld   t0 gp 0x180#12, -- 77
+    sd s11 t0 0x320#12, -- 78
+    ld   t0 gp 0x188#12, -- 79
+    sd s11 t0 0x328#12, -- 80
+    ld   t0 gp 0x190#12, -- 81
+    sd s11 t0 0x330#12, -- 82
+    ld   t0 gp 0x198#12, -- 83
+    sd s11 t0 0x338#12, -- 84
+    ld   t0 s11 0x328#12, -- 85
+    slli t0 t0 21#6, -- 86
+    srli t0 t0 21#6, -- 87
+    sd   s11 t0 0x360#12, -- 88
+    slli s10 t0 16#6, -- 89
+    addi s9 zero 0x0#12, -- 90
+    addi s8 zero 0x94#12, -- 91
+    addi s7 zero 8#12, -- 92
+    -- forsLoop (global idx 93)
+    beq s9 s7 0x74#13, -- 93 -> forsDone (122)
+    addi t2 zero 4#12, -- 94
+    bgeu s9 t2 0x10#13, -- 95 -> forsHiWord (99)
+    ld   t0 s11 0x330#12, -- 96
+    mv   t1 s9, -- 97
+    j 0xC#21, -- 98 -> forsExtract (101)
+    -- forsHiWord (global idx 99)
+    ld   t0 s11 0x338#12, -- 99
+    addi t1 s9 0xFFC#12, -- 100
+    -- forsExtract (global idx 101)
+    slli t2 t1 4#6, -- 101
+    slli t3 t1 1#6, -- 102
+    sub  t2 t2 t3, -- 103
+    srl  t0 t0 t2, -- 104
+    slli t0 t0 50#6, -- 105
+    srli t0 t0 50#6, -- 106
+    sd   s11 t0 0x368#12, -- 107
+    addi a0 zero 13#12, -- 108
+    addi a1 zero 0x0#12, -- 109
+    call 0x18C#21, -- 110 -> procForsTree (209)
+    slli t0 s9 4#6, -- 111
+    add  t0 t0 gp, -- 112
+    sd   t0 a0 0x200#12, -- 113
+    sd   t0 a1 0x208#12, -- 114
+    mv   a0 s8, -- 115
+    addi a1 s11 0x200#12, -- 116
+    addi a2 zero 240#12, -- 117
+    call 0x12C#21, -- 118 -> procMemcpyBytes (193)
+    addi s8 s8 240#12, -- 119
+    addi s9 s9 0x1#12, -- 120
+    j 0x1FFF90#21, -- 121 -> forsLoop (93)
+    -- forsDone (global idx 122)
+    ori  t0 s10 0xB#12, -- 122
+    sd   gp t0 0x0#12, -- 123
+    sd   gp zero 0x8#12, -- 124
+    addi a0 gp 0x10#12, -- 125
+    addi a1 gp 0x200#12, -- 126
+    addi a2 zero 16#12, -- 127
+    call 0x124#21, -- 128 -> procMemcpyWords (201)
+    sd   gp zero 0x90#12, -- 129
+    sd   gp zero 0x98#12, -- 130
+    sd   gp zero 0xA0#12, -- 131
+    sd   gp zero 0xA8#12, -- 132
+    sd   gp zero 0xB0#12, -- 133
+    sd   gp zero 0xB8#12, -- 134
+    addi a0 gp 0x0#12, -- 135
+    addi a1 zero 192#12, -- 136
+    addi a2 gp 0x180#12, -- 137
+    addi t0 zero 0x0#12, -- 138
+    ecall, -- 139
+    ld   t0 gp 0x180#12, -- 140
+    sd s11 t0 0x340#12, -- 141
+    ld   t0 gp 0x188#12, -- 142
+    sd s11 t0 0x348#12, -- 143
+    addi s9 zero 0x0#12, -- 144
+    ld   s7 s11 0x360#12, -- 145
+    addi s4 zero 5#12, -- 146
+    -- htLoop (global idx 147)
+    beq s9 s4 0xA0#13, -- 147 -> htDone (187)
+    addi s6 zero 9#12, -- 148
+    addi t0 zero 3#12, -- 149
+    bltu s9 t0 0x8#13, -- 150 -> htHpOk (152)
+    addi s6 zero 8#12, -- 151
+    -- htHpOk (global idx 152)
+    addi t0 zero 0x1#12, -- 152
+    sll  t0 t0 s6, -- 153
+    addi t0 t0 0xFFF#12, -- 154
+    and  s5 s7 t0, -- 155
+    srl  s7 s7 s6, -- 156
+    slli t0 s7 16#6, -- 157
+    slli t1 s9 8#6, -- 158
+    or   s10 t0 t1, -- 159
+    sd   s11 s5 0x368#12, -- 160
+    mv   a0 s5, -- 161
+    call 0x374#21, -- 162 -> procWotsGrind (383)
+    beq a0 zero 0x6C#13, -- 163 -> haltFail (190)
+    mv   a0 s6, -- 164
+    addi a1 zero 0x0#12, -- 165
+    call 0x438#21, -- 166 -> procXmssTreeSign (436)
+    sd   s11 a0 0x340#12, -- 167
+    sd   s11 a1 0x348#12, -- 168
+    mv   a0 s8, -- 169
+    addi a1 s11 0x358#12, -- 170
+    addi a2 zero 3#12, -- 171
+    call 0x54#21, -- 172 -> procMemcpyBytes (193)
+    addi s8 s8 3#12, -- 173
+    mv   a0 s8, -- 174
+    mv   a1 s11, -- 175
+    addi a2 zero 320#12, -- 176
+    call 0x40#21, -- 177 -> procMemcpyBytes (193)
+    addi s8 s8 320#12, -- 178
+    mv   a0 s8, -- 179
+    addi a1 s11 0x140#12, -- 180
+    slli a2 s6 4#6, -- 181
+    call 0x2C#21, -- 182 -> procMemcpyBytes (193)
+    slli t0 s6 4#6, -- 183
+    add  s8 s8 t0, -- 184
+    addi s9 s9 0x1#12, -- 185
+    j 0x1FFF64#21, -- 186 -> htLoop (147)
+    -- htDone (global idx 187)
+    addi t0 zero 0x1#12, -- 187
+    addi a0 zero 0x0#12, -- 188
+    ecall, -- 189
+    -- haltFail (global idx 190)
+    addi t0 zero 0x1#12, -- 190
+    addi a0 zero 0x1#12, -- 191
+    ecall ] -- 192
 
 abbrev memcpyBytesBlock : List (BitVec 32) := procMemcpyBytes
 
@@ -753,7 +749,7 @@ theorem signCode_length : signCode.length = TOTAL_SIGN_INSNS := by
   simp only [signCode, List.length_append, mainCode_length, memcpyBytesBlock_length, memcpyWordsBlock_length, forsTreeCode_length, wotsGrindCode_length, xmssTreeSignCode_length, wotsLeafSignCode_length, wotsChainSignCode_length]
   rfl
 
-theorem signImage_byteSize : signImage.byteSize = 2508 := by
+theorem signImage_byteSize : signImage.byteSize = 2492 := by
   simp [Image.byteSize, signImage, signCode_length, TOTAL_SIGN_INSNS]
 
 theorem signImage_valid : signImage.Valid W2_SIZES W2_LAYOUT :=

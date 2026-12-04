@@ -699,12 +699,12 @@ def bgsUnrankCode        : List (BitVec 32) := (signCode.drop 379).take 31
 def bgsCheckHMsgCode     : List (BitVec 32) := (signCode.drop 410).take 37
 def bgsExtractRanksCode  : List (BitVec 32) := (signCode.drop 447).take 46
 def decodeWotsCode       : List (BitVec 32) := (signCode.drop 493).take 41
-def runChainCode         : List (BitVec 32) := (keygenCode.drop 13).take 32
-def writeSigNodeCode     : List (BitVec 32) := (keygenCode.drop 45).take 16
+def runChainCode         : List (BitVec 32) := (keygenCode.drop 11).take 32
+def writeSigNodeCode     : List (BitVec 32) := (signCode.drop 566).take 16
 def bgsEdgeGuardCode     : List (BitVec 32) := (signCode.drop 582).take 28
-def packCtrsCode         : List (BitVec 32) := (signCode.drop 1050).take 35
-def readSigNodeCode      : List (BitVec 32) := (verifyCode.drop 638).take 13
-def unpackCtrsCode       : List (BitVec 32) := (verifyCode.drop 773).take 41
+def packCtrsCode         : List (BitVec 32) := (signCode.drop 1054).take 35
+def readSigNodeCode      : List (BitVec 32) := (verifyCode.drop 642).take 13
+def unpackCtrsCode       : List (BitVec 32) := (verifyCode.drop 781).take 41
 
 set_option maxRecDepth 8000 in
 theorem codeAt_initTables_sign : CodeAt signImage SG_PC_init_tables initTablesCode :=
@@ -757,8 +757,6 @@ set_option maxRecDepth 8000 in
 theorem codeAt_runChain_verify : CodeAt verifyImage VR_PC_run_chain runChainCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
-theorem codeAt_writeSigNode_keygen : CodeAt keygenImage KG_PC_write_sig_node writeSigNodeCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 8000 in
 theorem codeAt_writeSigNode_sign : CodeAt signImage SG_PC_write_sig_node writeSigNodeCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -2365,7 +2363,11 @@ theorem runChain_spec {image : Image} {base : Word}
     · simp only [Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte, ExecCost.add]
       congr 1 <;> omega
 
-/-! ### 4.2 `write_sig_node` (`16` insns, `OFF_HI = 2944`, shared across `keygen` and `sign`) -/
+/-! ### 4.2 `write_sig_node` (`16` insns, `OFF_HI = 2944`, in `sign`) -/
+
+section
+-- Reducing the writer slice traverses the signer prefix.
+set_option maxRecDepth 8000
 
 private def wsnBlk0 : List (BitVec 32) := (writeSigNodeCode.drop 0).take 5
 private def wsnBlk1 : List (BitVec 32) := (writeSigNodeCode.drop 5).take 4
@@ -2671,6 +2673,8 @@ theorem writeSigNode_spec {image : Image} {base : Word}
       rw [hget]
       have hget4 : s4.getByte a = s1.getByte a := by unfold MachineState.getByte; rw [hmem_s4]
       rw [hget4, hs1_byte a ha]
+
+end
 
 /-! ### 4.3 `read_sig_node` (`13` insns, `OFF_HI = 2944`, in `verify`) -/
 

@@ -35,6 +35,15 @@ def dataHalf (off : ℕ) : BitVec 16 := extractHalfword (dataDw (off / 8)) ((off
 def Loaded (s : MachineState) : Prop :=
   ∀ j < 116, s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * j)) = dataDw j
 
+/-- Only the fields of layer entry `i` that `OTSKEY`/`STREE` read (0-3, 6-8) are in memory. Keygen,
+which carries no data table, writes exactly these before calling `STREE`. -/
+def ELoaded (i : Fin LAYERS) (s : MachineState) : Prop :=
+  ∀ k < 9, k ≠ 4 → k ≠ 5 →
+    s.getMem (BitVec.ofNat 64 (Rv.DATA.base + 8 * (12 * i.val + k))) = dataDw (12 * i.val + k)
+
+theorem Loaded.eloaded {s : MachineState} (h : Loaded s) (i : Fin LAYERS) : ELoaded i s :=
+  fun k hk _ _ => h _ (by have := i.isLt; simp only [LAYERS] at this; omega)
+
 /-! ### Layer entries -/
 
 /-- The twelve fields of a layer entry (CONTRACTS.md 3). -/
@@ -156,9 +165,10 @@ theorem cnt_fits : (∀ r : Fin 3, ∀ e : Fin 32, cnt r 32 e < 2 ^ 16) ∧
   exact ⟨fun r e => cntRow_eq _ _ _ _ e.isLt ▸ h.1 r e,
     fun r e => cntRow_eq 16 32 r e (by omega) ▸ h.2 r e⟩
 
-/-- Layout check: the entries, the three constants and the two tables tile the 928 bytes. -/
+/-- Layout check: the entries, the three constants and the two tables tile the 928 bytes (the last 12, zero,
+are not embedded: the loader leaves them zero). -/
 theorem data_layout : entryOffset 3 + 96 = TAU_OFFSET ∧ CUTOFF_OFFSET + 16 = CNTA_OFFSET ∧
-    CNTA_OFFSET + 3 * 64 = CNTB_OFFSET ∧ CNTB_OFFSET + 5 * 64 = dataBytes.length := by
+    CNTA_OFFSET + 3 * 64 = CNTB_OFFSET ∧ CNTB_OFFSET + 5 * 64 = dataBytes.length + 12 := by
   refine ⟨rfl, rfl, rfl, ?_⟩; rw [dataBytes_length]; rfl
 
 end ShrincsGolfCandidate.BigRung.Image

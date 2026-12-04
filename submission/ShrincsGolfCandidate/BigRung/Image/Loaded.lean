@@ -94,20 +94,27 @@ theorem foldl_frame (bufs : List (ℕ × List Byte)) (s : MachineState)
     exact wbw_frame s x.1 x.2 (by omega) a (Or.inr (by omega))
 
 /-- **The data table is loaded** in the initial state of every program, and `sp = DATA.base`. -/
-theorem initial_loaded (p : Program) (input : Input submission.sizes p) :
+theorem initial_loaded (p : Program) (hp : p ≠ .keygen) (input : Input submission.sizes p) :
     Loaded (initialState submission p input) ∧
       (initialState submission p input).getReg .x2 = BitVec.ofNat 64 Rv.DATA.base := by
-  have hD : Riscv.dataBase (submission.image p) = Rv.DATA.base := dataBase_image p
-  have hlen : (submission.image p).data = dataBytes := by cases p <;> rfl
+  have hD : Riscv.dataBase (submission.image p) = Rv.DATA.base := dataBase_image p hp
+  have hlen : (submission.image p).data = dataBytes := by cases p <;> first | rfl | exact absurd rfl hp
   constructor
   · intro j hj
     simp only [initialState]
     rw [getMem_setReg, foldl_frame _ _ (inputBuffers_low p input) _
       (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [Rv.DATA]; omega)]; simp only [Rv.DATA]; omega),
       hD, hlen]
-    have := (wbw_getMem dataBytes Riscv.initialMachine Rv.DATA.base
-      (by rw [dataBytes_length]; simp only [Rv.DATA]; norm_num)).1 j (by rw [dataBytes_length]; omega)
-    exact this
+    rcases Nat.lt_or_ge j 115 with hj' | hj'
+    · exact (wbw_getMem dataBytes Riscv.initialMachine Rv.DATA.base
+        (by rw [dataBytes_length]; simp only [Rv.DATA]; norm_num)).1 j (by rw [dataBytes_length]; omega)
+    · -- the last doubleword is not embedded (its bytes are zero): the loader leaves it zero
+      obtain rfl : j = 115 := by omega
+      rw [wbw_frame _ _ _ (by rw [dataBytes_length]; simp only [Rv.DATA]; norm_num) _
+        (Or.inr (by rw [dataBytes_length, BitVec.toNat_ofNat]; simp only [Rv.DATA]; norm_num))]
+      have h0 : dataDw 115 = 0 := by
+        unfold dataDw; rw [List.drop_eq_nil_of_le (by rw [dataBytes_length]; norm_num)]; rfl
+      rw [h0]; rfl
   · simp only [initialState, hD]
     exact getReg_setReg_x2 _ _
 

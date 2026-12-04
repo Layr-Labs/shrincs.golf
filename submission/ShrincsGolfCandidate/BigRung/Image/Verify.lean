@@ -81,6 +81,6 @@ def verifyImage : Riscv.Image where
 set_option maxRecDepth 10000 in
 theorem verifyImage_code_length : verifyImage.code.length = 543 := rfl
 
-theorem verifyImage_data_length : verifyImage.data.length = 928 := dataBytes_length
+theorem verifyImage_data_length : verifyImage.data.length = 916 := dataBytes_length
 
 end ShrincsGolfCandidate.BigRung.Image

@@ -1073,7 +1073,7 @@ theorem decodeWots_spec {image : Image} {base : Word}
         unfold decodeWots; dsimp only; rw [if_pos htop, if_pos hsum]
       have hpc4 : s4.pc = base + BitVec.ofNat 64 (4 * 26) := by
         simp only [s4, SymState.toState_pc, dwSymCheck.res, E.eval, CmpOp.eval,
-          hsum_eq, hsum, show BitVec.ofNat 64 HT_V = 0x214#64 by rfl,
+          hsum_eq, hsum, show BitVec.ofNat 64 HT_V = 0x217#64 by rfl,
           bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 24)) 8#64
       have hstOk : Steps image s4 1 1 _ := symRun_reloc dwSymOk dwIndepOk hsubOk s4 hpc4 trivial
@@ -1113,12 +1113,12 @@ theorem decodeWots_spec {image : Image} {base : Word}
     · -- Sum mismatch -> fail
       have hdec : decodeWots ans = none := by
         unfold decodeWots; dsimp only; rw [if_pos htop, if_neg hsum]
-      have hne_bv : BitVec.ofNat 64 (wotsSum (extractWotsDigit ans)) ≠ 0x214#64 := by
+      have hne_bv : BitVec.ofNat 64 (wotsSum (extractWotsDigit ans)) ≠ 0x217#64 := by
         intro h; apply hsum
         have h1 := congrArg BitVec.toNat h
         rw [bv_ofNat_toNat_of_lt (wotsSum_lt _)] at h1
         exact h1
-      have hbne : (BitVec.ofNat 64 (wotsSum (extractWotsDigit ans)) != 0x214#64) = true :=
+      have hbne : (BitVec.ofNat 64 (wotsSum (extractWotsDigit ans)) != 0x217#64) = true :=
         bne_iff_ne.mpr hne_bv
       have hpc4 : s4.pc = base + BitVec.ofNat 64 (4 * 28) := by
         simp only [s4, SymState.toState_pc, dwSymCheck.res, E.eval, CmpOp.eval,

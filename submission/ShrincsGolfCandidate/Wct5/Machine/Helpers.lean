@@ -678,10 +678,10 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 def runChainCode : List (BitVec 32) := (keygenCode.drop 9).take 32
 def writeSigNodeCode : List (BitVec 32) := (keygenCode.drop 41).take 17
-def buildWctCntCode : List (BitVec 32) := (signCode.drop 210).take 37
-def wctUnrankCode : List (BitVec 32) := (signCode.drop 247).take 26
-def decodeWotsCode : List (BitVec 32) := (signCode.drop 273).take 30
-def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 430).take 12
+def buildWctCntCode : List (BitVec 32) := (signCode.drop 212).take 36
+def wctUnrankCode : List (BitVec 32) := (signCode.drop 248).take 26
+def decodeWotsCode : List (BitVec 32) := (signCode.drop 274).take 30
+def readSigNodeCode : List (BitVec 32) := (verifyCode.drop 429).take 14
 
 theorem codeAt_runChain_keygen : CodeAt keygenImage KG_PC_run_chain runChainCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -1495,9 +1495,9 @@ theorem sigNodeAt_of_sigBytes (s : MachineState) (sig : Bytes S_BYTES) (p : Pars
     have hlt8 : k.val % 8 < 8 := Nat.mod_lt _ (by decide)
     simp [hlt8, show 8 * (OFF_HI + k.val / 8) + k.val % 8 = 8 * OFF_HI + k.val by omega]
 
-/-- The 30-bit `ctrFts` field stored bitwise right after the 218 high bits. -/
-def CtrFtsAt (s : MachineState) (c : BitVec 30) : Prop :=
-  ∀ j < 30, (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + (8 * OFF_HI + TOTAL_NODES + j) / 8))).getLsbD
+/-- The 27-bit `ctrFts` field stored bitwise right after the 221 high bits. -/
+def CtrFtsAt (s : MachineState) (c : BitVec 27) : Prop :=
+  ∀ j < 27, (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + (8 * OFF_HI + TOTAL_NODES + j) / 8))).getLsbD
     ((8 * OFF_HI + TOTAL_NODES + j) % 8) = c.getLsbD j
 
 theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
@@ -1577,21 +1577,21 @@ theorem readBuffer_eq_encodeSig (s : MachineState) (p : ParsedSig)
           rw [show 8 * OFF_HI + TOTAL_NODES + (i - (8 * OFF_HI + TOTAL_NODES)) = i by omega] at hj
           exact hj
         · rw [if_neg h5]; dsimp only
-          have hi_lo : 28280 ≤ i := by simpa [OFF_CTR_HT] using h5
-          have hi_hi : i < 28400 := by simpa [S_BYTES] using hi
+          have hi_lo : 28664 ≤ i := by simpa [OFF_CTR_HT] using h5
+          have hi_hi : i < 28784 := by simpa [S_BYTES] using hi
           set l := (i - 8 * OFF_CTR_HT) / 24
           set b := (i - 8 * OFF_CTR_HT) % 24
           have hl : l < D_LAYERS := by
-            change (i - 28280) / 24 < 5; omega
+            change (i - 28664) / 24 < 5; omega
           rw [dif_pos hl]
-          have hb := hht ⟨l, hl⟩ (b / 8) (by change ((i - 28280) % 24) / 8 < 3; omega)
+          have hb := hht ⟨l, hl⟩ (b / 8) (by change ((i - 28664) % 24) / 8 < 3; omega)
           have ha : LAYOUT_SIG + i / 8 = LAYOUT_SIG + OFF_CTR_HT + 3 * l + b / 8 := by
-            change LAYOUT_SIG + i / 8 = LAYOUT_SIG + 3535 + 3 * ((i - 28280) / 24) + ((i - 28280) % 24) / 8
+            change LAYOUT_SIG + i / 8 = LAYOUT_SIG + 3583 + 3 * ((i - 28664) / 24) + ((i - 28664) % 24) / 8
             omega
           rw [ha, hb, BitVec.getLsbD_extractLsb']
           have hlt8 : i % 8 < 8 := Nat.mod_lt _ (by decide)
           have hbm : 8 * (b / 8) + i % 8 = b := by
-            change 8 * (((i - 28280) % 24) / 8) + i % 8 = (i - 28280) % 24
+            change 8 * (((i - 28664) % 24) / 8) + i % 8 = (i - 28664) % 24
             omega
           simp [hlt8, hbm]
 
@@ -2564,7 +2564,7 @@ private theorem wsnBlk1_spec {image : Image} {base : Word}
     exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 6)) 0x10#64
   · simp only [SymState.toState_getReg, wsnSym1.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh3]
     rw [bv_ofNat_shr (by simp [TOTAL_NODES] at *; omega),
-        show (0xe00#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
+        show (0xe30#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
         bv_ofNat_add, Nat.add_comm]
     rfl
 
@@ -2772,8 +2772,8 @@ theorem writeSigNode_spec {image : Image} {base : Word}
 
 /-! ### 4.3 `read_sig_node` (in `verify`) -/
 
-private def rsnBlk0 : List (BitVec 32) := (readSigNodeCode.drop 0).take 7
-private def rsnBlk1 : List (BitVec 32) := (readSigNodeCode.drop 8).take 3
+private def rsnBlk0 : List (BitVec 32) := (readSigNodeCode.drop 0).take 9
+private def rsnBlk1 : List (BitVec 32) := (readSigNodeCode.drop 10).take 3
 
 shrincs_block rsnSym0 := symRun {} rsnBlk0 0x1000#64 16
 shrincs_block rsnSym1 := symRun {} rsnBlk1 0x1000#64 16
@@ -2793,8 +2793,8 @@ private theorem rsnBlk0_spec {image : Image} {base : Word}
     (hsub : CodeAt image base rsnBlk0) (idx : Nat) (hidx : idx < TOTAL_NODES)
     (s : MachineState) (hpc : s.pc = base) (ha0 : s.getReg .x10 = BitVec.ofNat 64 idx) :
     ∃ t : MachineState,
-      Steps image s 7 7 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * 7) ∧
+      Steps image s 9 9 t ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 9) ∧
       t.getReg .x5 = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + idx / 8) ∧
       t.getReg .x14 = s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * idx)) ∧
       t.getReg .x15 = s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * idx + 8)) ∧
@@ -2821,29 +2821,29 @@ private theorem rsnBlk0_spec {image : Image} {base : Word}
               (by rw [h1]; simp [LAYOUT_SIG, OFF_NODES]; omega)⟩
   have hst := symRun_reloc rsnSym0 rsnIndep0 hsub s hpc hobl
   refine ⟨_, hst, ?_, ?_, ?_, ?_, SymState.regsPreserved rsnPres0 s _, SymState.memEq_of_nil rsnMemNil0 s _⟩
-  · simp only [SymState.toState_pc, rsnSym0.res, E.eval]; exact bv_reloc_pc0 base 0x1c#64
+  · simp only [SymState.toState_pc, rsnSym0.res, E.eval]; exact bv_reloc_pc0 base 0x24#64
   · simp only [SymState.toState_getReg, rsnSym0.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh3]
     rw [bv_ofNat_shr (by simp [TOTAL_NODES] at *; omega),
-        show (0xe00#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
+        show (0xe30#64 : Word) = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI) by decide,
         bv_ofNat_add, Nat.add_comm]
     rfl
   · simp only [SymState.toState_getReg, rsnSym0.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh4, haddr0]
   · simp only [SymState.toState_getReg, rsnSym0.res, RegFile.get, E.eval, BinOp.eval, ha0, hsh4, haddr8]
 
 private theorem rsnBlk1_spec {image : Image} {base : Word}
-    (hsub : CodeAt image (base + BitVec.ofNat 64 (4 * 8)) rsnBlk1) (idx : Nat)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 8))
+    (hsub : CodeAt image (base + BitVec.ofNat 64 (4 * 10)) rsnBlk1) (idx : Nat)
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 10))
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 idx) :
     ∃ t : MachineState,
       Steps image s 3 3 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * 11) ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 13) ∧
       t.getReg .x16 = ((s.getReg .x7 >>> (idx % 8)) &&& 1#64) ∧
       RegsPreserved [.x6, .x16] s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hst := symRun_reloc rsnSym1 rsnIndep1 hsub s hpc trivial
   refine ⟨_, hst, ?_, ?_, SymState.regsPreserved rsnPres1 s _, SymState.memEq_of_nil rsnMemNil1 s _⟩
   · simp only [SymState.toState_pc, rsnSym1.res, E.eval]
-    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 8)) 0xc#64
+    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 10)) 0xc#64
   · simp only [SymState.toState_getReg, rsnSym1.res, RegFile.get, E.eval, BinOp.eval, ha0]
     have hmod : ((BitVec.ofNat 64 idx &&& 7#64).toNat % 64) = idx % 8 := by
       have hand : (BitVec.ofNat 64 idx &&& 7#64).toNat = idx % 8 := by
@@ -2868,20 +2868,20 @@ theorem readSigNode_spec {image : Image} {base : Word}
     (s : MachineState) (hpc : s.pc = base)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 idx) :
     ∃ t : MachineState,
-      Steps image s 12 12 t ∧
+      Steps image s 14 14 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x14 = s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * idx)) ∧
       t.getReg .x15 = s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_NODES + 16 * idx + 8)) ∧
       t.getReg .x16 = BitVec.ofNat 64 (if (s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + idx / 8))).getLsbD (idx % 8) then 1 else 0) ∧
       RegsPreserved readSigNodeClob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  have hret_code : readSigNodeCode[11]? = some 0x00008067#32 := rfl
-  have hlbu_code : readSigNodeCode[7]? = some 0x0002c383#32 := rfl
-  have hsub0 : CodeAt image base rsnBlk0 := by simpa [rsnBlk0] using CodeAt.sub hcode 0 7 (by decide)
-  have hsub1 : CodeAt image (base + BitVec.ofNat 64 (4 * 8)) rsnBlk1 := CodeAt.sub hcode 8 3 (by decide)
+  have hret_code : readSigNodeCode[13]? = some 0x00008067#32 := rfl
+  have hlbu_code : readSigNodeCode[9]? = some 0x0002c383#32 := rfl
+  have hsub0 : CodeAt image base rsnBlk0 := by simpa [rsnBlk0] using CodeAt.sub hcode 0 9 (by decide)
+  have hsub1 : CodeAt image (base + BitVec.ofNat 64 (4 * 10)) rsnBlk1 := CodeAt.sub hcode 10 3 (by decide)
   obtain ⟨s1, hst0, hpc1, hs1_x5, hs1_14, hs1_15, hregs0, hmem0⟩ := rsnBlk0_spec hsub0 idx hidx s hpc ha0
   have hflbu : fetch image s1 = some (.base (.LBU .x7 .x5 0#12)) := by
-    rw [CodeAt.fetch_at hcode 7 _ hlbu_code s1 hpc1, decode_lbu_x7_x5_0]
+    rw [CodeAt.fetch_at hcode 9 _ hlbu_code s1 hpc1, decode_lbu_x7_x5_0]
   have haddr_hi : s1.getReg .x5 + signExtend12 0#12 = BitVec.ofNat 64 (LAYOUT_SIG + OFF_HI + idx / 8) := by
     rw [hs1_x5]; simp [signExtend12]
   have hv_hi : accessValid (s1.getReg .x5 + signExtend12 0#12) 1 = true := by
@@ -2891,7 +2891,7 @@ theorem readSigNode_spec {image : Image} {base : Word}
       simp [LAYOUT_SIG, OFF_HI, TOTAL_NODES, MEMORY_BYTES] at *; omega) (by omega)
   have hstLbu := Steps.of_lbu hflbu hv_hi
   set s2 := (s1.setReg .x7 ((s1.getByte (s1.getReg .x5 + signExtend12 0#12)).zeroExtend 64)).setPC (s1.pc + 4#64)
-  have hpc2 : s2.pc = base + BitVec.ofNat 64 (4 * 8) := by
+  have hpc2 : s2.pc = base + BitVec.ofNat 64 (4 * 10) := by
     change s1.pc + 4#64 = _; rw [hpc1, BitVec.add_assoc]; rfl
   have hs2_a0 : s2.getReg .x10 = BitVec.ofNat 64 idx := by
     dsimp only [s2]
@@ -2905,7 +2905,7 @@ theorem readSigNode_spec {image : Image} {base : Word}
       unfold MachineState.getByte; rw [hmem0]
     rw [hget1]
   obtain ⟨s3, hst1, hpc3, hs3_16, hregs1, hmem1⟩ := rsnBlk1_spec hsub1 idx s2 hpc2 hs2_a0
-  have hstRet := Steps.of_ret hcode 11 hret_code s3 hpc3
+  have hstRet := Steps.of_ret hcode 13 hret_code s3 hpc3
   have hregs2 : RegsPreserved [.x7] s1 s2 :=
     (setReg_regsPreserved (by decide) s1 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
   have hregs_s3 : RegsPreserved readSigNodeClob s s3 :=
@@ -2935,7 +2935,7 @@ theorem readSigNode_spec_at {image : Image} {base : Word}
     (s : MachineState) (hpc : s.pc = base)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 idx) (hnd : SigNodeAt s idx nd) :
     ∃ t : MachineState,
-      Steps image s 12 12 t ∧
+      Steps image s 14 14 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x14 = nodeLo0 nd ∧
       t.getReg .x15 = nodeLo1 nd ∧
@@ -2978,15 +2978,15 @@ def buildWctCntMem : List (Nat × Nat) := [(0x1400, 0x1540)]
 private def bwcBlkInit : List (BitVec 32) := (buildWctCntCode.drop 0).take 3
 private def bwcBlkZero : List (BitVec 32) := (buildWctCntCode.drop 3).take 4
 private def bwcBlkMid1 : List (BitVec 32) := (buildWctCntCode.drop 7).take 1
-private def bwcBlkMid2 : List (BitVec 32) := (buildWctCntCode.drop 9).take 4
-private def bwcBlkMInit : List (BitVec 32) := (buildWctCntCode.drop 13).take 1
-private def bwcBlkSInit : List (BitVec 32) := (buildWctCntCode.drop 14).take 2
-private def bwcBlkDAddr : List (BitVec 32) := (buildWctCntCode.drop 16).take 6
-private def bwcBlkDStep1 : List (BitVec 32) := (buildWctCntCode.drop 23).take 3
-private def bwcBlkDStep2 : List (BitVec 32) := (buildWctCntCode.drop 26).take 1
-private def bwcBlkStoreAddr : List (BitVec 32) := (buildWctCntCode.drop 27).take 4
-private def bwcBlkNextS : List (BitVec 32) := (buildWctCntCode.drop 32).take 2
-private def bwcBlkNextM : List (BitVec 32) := (buildWctCntCode.drop 34).take 2
+private def bwcBlkMid2 : List (BitVec 32) := (buildWctCntCode.drop 9).take 3
+private def bwcBlkMInit : List (BitVec 32) := (buildWctCntCode.drop 12).take 1
+private def bwcBlkSInit : List (BitVec 32) := (buildWctCntCode.drop 13).take 2
+private def bwcBlkDAddr : List (BitVec 32) := (buildWctCntCode.drop 15).take 6
+private def bwcBlkDStep1 : List (BitVec 32) := (buildWctCntCode.drop 22).take 3
+private def bwcBlkDStep2 : List (BitVec 32) := (buildWctCntCode.drop 25).take 1
+private def bwcBlkStoreAddr : List (BitVec 32) := (buildWctCntCode.drop 26).take 4
+private def bwcBlkNextS : List (BitVec 32) := (buildWctCntCode.drop 31).take 2
+private def bwcBlkNextM : List (BitVec 32) := (buildWctCntCode.drop 33).take 2
 
 shrincs_block bwcSymInit := symRun {} bwcBlkInit 0x1000#64 8
 shrincs_block bwcSymZero := symRun {} bwcBlkZero 0x1000#64 8
@@ -3017,7 +3017,7 @@ private theorem bwcIndepNextM : allPcIndep bwcBlkNextM = true := rfl
 private theorem bwcPresInit : regFilePreserved [.x5, .x6] bwcSymInit.res.st.regs = true := rfl
 private theorem bwcPresZero : regFilePreserved [.x6, .x7] bwcSymZero.res.st.regs = true := rfl
 private theorem bwcPresMid1 : regFilePreserved [.x6] bwcSymMid1.res.st.regs = true := rfl
-private theorem bwcPresMid2 : regFilePreserved [.x6, .x10, .x11, .x12] bwcSymMid2.res.st.regs = true := rfl
+private theorem bwcPresMid2 : regFilePreserved [.x10, .x11, .x12] bwcSymMid2.res.st.regs = true := rfl
 private theorem bwcPresMInit : regFilePreserved [.x7] bwcSymMInit.res.st.regs = true := rfl
 private theorem bwcPresSInit : regFilePreserved [.x28, .x29] bwcSymSInit.res.st.regs = true := rfl
 private theorem bwcPresDAddr : regFilePreserved [.x30, .x31] bwcSymDAddr.res.st.regs = true := rfl
@@ -3131,13 +3131,13 @@ private theorem bwcZero_loop {image : Image} {base : Word}
 
 private theorem bwcD_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base buildWctCntCode)
-    (hsubAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 16)) bwcBlkDAddr)
-    (hsubS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 23)) bwcBlkDStep1)
-    (hsubS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bwcBlkDStep2)
-    (hlhu_code : buildWctCntCode[22]? = some 0x000f5f03#32)
+    (hsubAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 15)) bwcBlkDAddr)
+    (hsubS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 22)) bwcBlkDStep1)
+    (hsubS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 25)) bwcBlkDStep2)
+    (hlhu_code : buildWctCntCode[21]? = some 0x000f5f03#32)
     (m sum tot d : Nat) (hm : 1 ≤ m ∧ m < WCT_LC) (hs : sum ≤ WCT_VC) (hd : d ≤ min 11 sum)
     (_htot_lt : tot < 2 ^ 16)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 16))
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 15))
     (hx5 : s.getReg .x5 = ADDR_CNT) (hx6 : s.getReg .x6 = BitVec.ofNat 64 m)
     (hx7 : s.getReg .x7 = BitVec.ofNat 64 sum) (hx12 : s.getReg .x12 = BitVec.ofNat 64 WCT_WC)
     (hx28 : s.getReg .x28 = BitVec.ofNat 64 tot) (hx29 : s.getReg .x29 = BitVec.ofNat 64 d)
@@ -3145,7 +3145,7 @@ private theorem bwcD_iter_spec {image : Image} {base : Word}
       dpBounded WCT_WC (m - 1) (sum - d)) :
     ∃ (k : Nat) (t : MachineState),
       k ≤ 11 ∧ Steps image s k k t ∧
-      t.pc = (if d < min 11 sum then base + BitVec.ofNat 64 (4 * 16) else base + BitVec.ofNat 64 (4 * 27)) ∧
+      t.pc = (if d < min 11 sum then base + BitVec.ofNat 64 (4 * 15) else base + BitVec.ofNat 64 (4 * 26)) ∧
       t.getReg .x28 = BitVec.ofNat 64 (tot + dpBounded WCT_WC (m - 1) (sum - d)) ∧
       t.getReg .x29 = BitVec.ofNat 64 (d + 1) ∧
       RegsPreserved [.x28, .x29, .x30, .x31] s t ∧
@@ -3154,12 +3154,12 @@ private theorem bwcD_iter_spec {image : Image} {base : Word}
   have hsh1 : (1#64 : Word).toNat % 64 = 1 := rfl
   have hstAddr := symRun_reloc bwcSymDAddr bwcIndepDAddr hsubAddr s hpc trivial
   set s1 := bwcSymDAddr.res.st.toState s
-    (bwcSymDAddr.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 16) - 0x1000#64))
+    (bwcSymDAddr.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 15) - 0x1000#64))
   have hregs1 : RegsPreserved [.x30, .x31] s s1 := SymState.regsPreserved bwcPresDAddr s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil bwcMemNilDAddr s _
-  have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 22) := by
+  have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 21) := by
     simp only [s1, SymState.toState_pc, bwcSymDAddr.res, E.eval]
-    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 16)) 0x18#64
+    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 15)) 0x18#64
   have hs1_x30 : s1.getReg .x30 = ADDR_CNT + BitVec.ofNat 64 (64 * (m - 1) + 2 * (sum - d)) := by
     simp only [s1, SymState.toState_getReg, bwcSymDAddr.res, RegFile.get, E.eval, BinOp.eval,
       hx5, hx6, hx7, hx29, hsh6, hsh1]
@@ -3171,7 +3171,7 @@ private theorem bwcD_iter_spec {image : Image} {base : Word}
     rw [hm1, hsd, bv_ofNat_shl, bv_ofNat_shl, bv_ofNat_add]
     congr 2; omega
   have hflhu : fetch image s1 = some (.base (.LHU .x30 .x30 0#12)) := by
-    rw [CodeAt.fetch_at hcode 22 _ hlhu_code s1 hpc1, decode_lhu_x30_x30_0]
+    rw [CodeAt.fetch_at hcode 21 _ hlhu_code s1 hpc1, decode_lhu_x30_x30_0]
   have haddr_hw : s1.getReg .x30 + signExtend12 0#12 = ADDR_CNT + BitVec.ofNat 64 (64 * (m - 1) + 2 * (sum - d)) := by
     rw [hs1_x30]; simp [signExtend12]
   have hval_hw : accessValid (s1.getReg .x30 + signExtend12 0#12) 2 = true := by
@@ -3182,7 +3182,7 @@ private theorem bwcD_iter_spec {image : Image} {base : Word}
       (by rw [bv_ofNat_toNat_of_lt (by simp [WCT_LC, WCT_VC] at *; omega)]; omega)
   have hstLhu := Steps.of_lhu hflhu hval_hw
   set s2 := (s1.setReg .x30 ((s1.getHalfword (s1.getReg .x30 + signExtend12 0#12)).zeroExtend 64)).setPC (s1.pc + 4#64)
-  have hpc2 : s2.pc = base + BitVec.ofNat 64 (4 * 23) := by
+  have hpc2 : s2.pc = base + BitVec.ofNat 64 (4 * 22) := by
     change s1.pc + 4#64 = _; rw [hpc1, BitVec.add_assoc]; rfl
   have hregs2 : RegsPreserved [.x30] s1 s2 :=
     (setReg_regsPreserved (by decide) s1 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
@@ -3208,7 +3208,7 @@ private theorem bwcD_iter_spec {image : Image} {base : Word}
     rw [hregs2 .x7 (by decide), hregs1 .x7 (by decide), hx7]
   have hstS1 := symRun_reloc bwcSymDStep1 bwcIndepDStep1 hsubS1 s2 hpc2 trivial
   set s3 := bwcSymDStep1.res.st.toState s2
-    (bwcSymDStep1.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * 23) - 0x1000#64))
+    (bwcSymDStep1.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * 22) - 0x1000#64))
   have hregs3 : RegsPreserved [.x28, .x29] s2 s3 := SymState.regsPreserved bwcPresDStep1 s2 _
   have hmem3 : ∀ a, s3.getMem a = s.getMem a := fun a =>
     (SymState.memEq_of_nil bwcMemNilDStep1 s2 _ a).trans (hmem2 a)
@@ -3225,35 +3225,35 @@ private theorem bwcD_iter_spec {image : Image} {base : Word}
         bv_ofNat_slt (by omega) (by unfold WCT_WC; omega)]
     rfl
   by_cases hd11 : d = 11
-  · have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 27) := by
+  · have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 26) := by
       simp only [s3, SymState.toState_pc, bwcSymDStep1.res, E.eval, CmpOp.eval, BinOp.eval,
         hs2_x29, hs2_x12, hd11]
-      exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 23)) 0x10#64
+      exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 22)) 0x10#64
     refine ⟨10, s3, by omega, Steps.of_eq ((hstAddr.trans hstLhu).trans hstS1) rfl rfl,
       by rw [hpc3, if_neg (by omega)], hs3_x28, hs3_x29, hregs_s3, hmem3⟩
   · have hd_lt11 : d + 1 < 12 := by omega
-    have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 26) := by
+    have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 25) := by
       simp only [s3, SymState.toState_pc, bwcSymDStep1.res, E.eval, CmpOp.eval, BinOp.eval,
         hs2_x29, hs2_x12, hslt12, hd_lt11, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-      exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 23)) 0xc#64
+      exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 22)) 0xc#64
     have hstS2 := symRun_reloc bwcSymDStep2 bwcIndepDStep2 hsubS2 s3 hpc3 trivial
     set s4 := bwcSymDStep2.res.st.toState s3
-      (bwcSymDStep2.res.pc.eval s3 + (base + BitVec.ofNat 64 (4 * 26) - 0x1000#64))
+      (bwcSymDStep2.res.pc.eval s3 + (base + BitVec.ofNat 64 (4 * 25) - 0x1000#64))
     have hregs4 : RegsPreserved [] s3 s4 := SymState.regsPreserved bwcPresDStep2 s3 _
     have hmem4 : ∀ a, s4.getMem a = s.getMem a := fun a =>
       (SymState.memEq_of_nil bwcMemNilDStep2 s3 _ a).trans (hmem3 a)
     have hs3_x7 : s3.getReg .x7 = BitVec.ofNat 64 sum := by rw [hregs3 .x7 (by decide), hs2_x7]
     have hslt_s : BitVec.slt (BitVec.ofNat 64 sum) (BitVec.ofNat 64 (d + 1)) = decide (sum < d + 1) :=
       bv_ofNat_slt (by simp [WCT_VC] at *; omega) (by omega)
-    have hpc4 : s4.pc = (if d < min 11 sum then base + BitVec.ofNat 64 (4 * 16) else base + BitVec.ofNat 64 (4 * 27)) := by
+    have hpc4 : s4.pc = (if d < min 11 sum then base + BitVec.ofNat 64 (4 * 15) else base + BitVec.ofNat 64 (4 * 26)) := by
       simp only [s4, SymState.toState_pc, bwcSymDStep2.res, E.eval, CmpOp.eval, hs3_x7, hs3_x29, hslt_s]
       by_cases hlt : d < min 11 sum
       · have hns : ¬ (sum < d + 1) := by omega
         simp only [hlt, hns, decide_false, Bool.not_false, ↓reduceIte]
-        simpa using bv_reloc_pc base (BitVec.ofNat 64 (4 * 26)) 0xffffffffffffffd8#64
+        simpa using bv_reloc_pc base (BitVec.ofNat 64 (4 * 25)) 0xffffffffffffffd8#64
       · have hys : sum < d + 1 := by omega
         simp only [hlt, hys, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-        exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 26)) 4#64
+        exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 25)) 4#64
     refine ⟨11, s4, le_rfl, Steps.of_eq (((hstAddr.trans hstLhu).trans hstS1).trans hstS2) rfl rfl,
       hpc4, by rw [hregs4 .x28 (by simp), hs3_x28], by rw [hregs4 .x29 (by simp), hs3_x29],
       hregs_s3.trans hregs4 (fun _ h => h) (by simp), hmem4⟩
@@ -3284,15 +3284,15 @@ private theorem dpBounded_eq_sum_min (m sum : Nat) (hm : 1 ≤ m) :
 
 private theorem bwcD_loop {image : Image} {base : Word}
     (hcode : CodeAt image base buildWctCntCode)
-    (hsubAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 16)) bwcBlkDAddr)
-    (hsubS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 23)) bwcBlkDStep1)
-    (hsubS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bwcBlkDStep2)
-    (hlhu_code : buildWctCntCode[22]? = some 0x000f5f03#32)
+    (hsubAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 15)) bwcBlkDAddr)
+    (hsubS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 22)) bwcBlkDStep1)
+    (hsubS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 25)) bwcBlkDStep2)
+    (hlhu_code : buildWctCntCode[21]? = some 0x000f5f03#32)
     (m sum : Nat) (hm : 1 ≤ m ∧ m < WCT_LC) (hs : sum ≤ WCT_VC) :
     ∀ (rem d tot : Nat) (s : MachineState),
       1 ≤ rem → d + rem = min 11 sum + 1 →
       tot + (∑ j ∈ Finset.range rem, dpBounded WCT_WC (m - 1) (sum - (d + j))) < 2 ^ 16 →
-      s.pc = base + BitVec.ofNat 64 (4 * 16) →
+      s.pc = base + BitVec.ofNat 64 (4 * 15) →
       s.getReg .x5 = ADDR_CNT →
       s.getReg .x6 = BitVec.ofNat 64 m →
       s.getReg .x7 = BitVec.ofNat 64 sum →
@@ -3303,7 +3303,7 @@ private theorem bwcD_loop {image : Image} {base : Word}
         dpBounded WCT_WC (m - 1) s') →
       ∃ (k : Nat) (t : MachineState),
         k ≤ 11 * rem ∧ Steps image s k k t ∧
-        t.pc = base + BitVec.ofNat 64 (4 * 27) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 26) ∧
         t.getReg .x28 = BitVec.ofNat 64 (tot + ∑ j ∈ Finset.range rem, dpBounded WCT_WC (m - 1) (sum - (d + j))) ∧
         RegsPreserved [.x28, .x29, .x30, .x31] s t ∧
         (∀ a, t.getMem a = s.getMem a) := by
@@ -3346,16 +3346,16 @@ private theorem bwcD_loop {image : Image} {base : Word}
 
 private theorem bwcS_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base buildWctCntCode)
-    (hsubSInit : CodeAt image (base + BitVec.ofNat 64 (4 * 14)) bwcBlkSInit)
-    (hsubDAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 16)) bwcBlkDAddr)
-    (hsubDS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 23)) bwcBlkDStep1)
-    (hsubDS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bwcBlkDStep2)
-    (hsubStAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 27)) bwcBlkStoreAddr)
-    (hsubNextS : CodeAt image (base + BitVec.ofNat 64 (4 * 32)) bwcBlkNextS)
-    (hlhu_code : buildWctCntCode[22]? = some 0x000f5f03#32)
-    (hsh_code : buildWctCntCode[31]? = some 0x01cf1023#32)
+    (hsubSInit : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) bwcBlkSInit)
+    (hsubDAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 15)) bwcBlkDAddr)
+    (hsubDS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 22)) bwcBlkDStep1)
+    (hsubDS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 25)) bwcBlkDStep2)
+    (hsubStAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bwcBlkStoreAddr)
+    (hsubNextS : CodeAt image (base + BitVec.ofNat 64 (4 * 31)) bwcBlkNextS)
+    (hlhu_code : buildWctCntCode[21]? = some 0x000f5f03#32)
+    (hsh_code : buildWctCntCode[30]? = some 0x01cf1023#32)
     (m sum : Nat) (hm : 1 ≤ m ∧ m < WCT_LC) (hs : sum ≤ WCT_VC)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 14))
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 13))
     (hx5 : s.getReg .x5 = ADDR_CNT) (hx6 : s.getReg .x6 = BitVec.ofNat 64 m)
     (hx7 : s.getReg .x7 = BitVec.ofNat 64 sum)
     (hx11 : s.getReg .x11 = BitVec.ofNat 64 (WCT_VC + 1))
@@ -3364,7 +3364,7 @@ private theorem bwcS_iter_spec {image : Image} {base : Word}
       dpBounded WCT_WC (m - 1) s') :
     ∃ (k : Nat) (t : MachineState),
       k ≤ 141 ∧ Steps image s k k t ∧
-      t.pc = (if sum < WCT_VC then base + BitVec.ofNat 64 (4 * 14) else base + BitVec.ofNat 64 (4 * 34)) ∧
+      t.pc = (if sum < WCT_VC then base + BitVec.ofNat 64 (4 * 13) else base + BitVec.ofNat 64 (4 * 33)) ∧
       t.getReg .x7 = BitVec.ofNat 64 (sum + 1) ∧
       RegsPreserved [.x7, .x28, .x29, .x30, .x31] s t ∧
       (t.getHalfword (ADDR_CNT + BitVec.ofNat 64 (64 * m + 2 * sum))).toNat = dpBounded WCT_WC m sum ∧
@@ -3375,12 +3375,12 @@ private theorem bwcS_iter_spec {image : Image} {base : Word}
   have hsh1 : (1#64 : Word).toNat % 64 = 1 := rfl
   have hstSI : Steps image s 2 2 _ := symRun_reloc bwcSymSInit bwcIndepSInit hsubSInit s hpc trivial
   set s1 := bwcSymSInit.res.st.toState s
-    (bwcSymSInit.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 14) - 0x1000#64))
+    (bwcSymSInit.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 13) - 0x1000#64))
   have hregs1 : RegsPreserved [.x28, .x29] s s1 := SymState.regsPreserved bwcPresSInit s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil bwcMemNilSInit s _
-  have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 16) := by
+  have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 15) := by
     simp only [s1, SymState.toState_pc, bwcSymSInit.res, E.eval]
-    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 14)) 8#64
+    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 13)) 8#64
   have hsum_eq : (∑ j ∈ Finset.range (min 11 sum + 1), dpBounded WCT_WC (m - 1) (sum - (0 + j))) =
       dpBounded WCT_WC m sum := by
     rw [dpBounded_eq_sum_min m sum hm.1]; simp
@@ -3399,20 +3399,20 @@ private theorem bwcS_iter_spec {image : Image} {base : Word}
   have hmem12 : ∀ a, s2.getMem a = s.getMem a := fun a => (hmem2 a).trans (hmem1 a)
   have hstSA : Steps image s2 4 4 _ := symRun_reloc bwcSymStoreAddr bwcIndepStoreAddr hsubStAddr s2 hpc2 trivial
   set s3 := bwcSymStoreAddr.res.st.toState s2
-    (bwcSymStoreAddr.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * 27) - 0x1000#64))
+    (bwcSymStoreAddr.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * 26) - 0x1000#64))
   have hregs3 : RegsPreserved [.x30, .x31] s2 s3 := SymState.regsPreserved bwcPresStoreAddr s2 _
   have hmem3 : ∀ a, s3.getMem a = s.getMem a := fun a =>
     (SymState.memEq_of_nil bwcMemNilStoreAddr s2 _ a).trans (hmem12 a)
-  have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 31) := by
+  have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 30) := by
     simp only [s3, SymState.toState_pc, bwcSymStoreAddr.res, E.eval]
-    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 27)) 0x10#64
+    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 26)) 0x10#64
   have hs3_x30 : s3.getReg .x30 = ADDR_CNT + BitVec.ofNat 64 (64 * m + 2 * sum) := by
     simp only [s3, SymState.toState_getReg, bwcSymStoreAddr.res, RegFile.get, E.eval, BinOp.eval,
       hregs12 .x5 (by decide), hregs12 .x6 (by decide), hregs12 .x7 (by decide),
       hx5, hx6, hx7, hsh6, hsh1, bv_ofNat_shl, bv_ofNat_add]
     congr 2; omega
   have hfsh : fetch image s3 = some (.base (.SH .x30 .x28 0#12)) := by
-    rw [CodeAt.fetch_at hcode 31 _ hsh_code s3 hpc3, decode_sh_x30_x28_0]
+    rw [CodeAt.fetch_at hcode 30 _ hsh_code s3 hpc3, decode_sh_x30_x28_0]
   have haddr_st : s3.getReg .x30 + signExtend12 0#12 = ADDR_CNT + BitVec.ofNat 64 (64 * m + 2 * sum) := by
     rw [hs3_x30]; simp [signExtend12]
   have hval_st : accessValid (s3.getReg .x30 + signExtend12 0#12) 2 = true := by
@@ -3423,13 +3423,13 @@ private theorem bwcS_iter_spec {image : Image} {base : Word}
       (by rw [bv_ofNat_toNat_of_lt (by simp [WCT_LC, WCT_VC] at *; omega)]; omega)
   have hstSh := Steps.of_sh hfsh hval_st
   set s4 := (s3.setHalfword (s3.getReg .x30 + signExtend12 0#12) ((s3.getReg .x28).truncate 16)).setPC (s3.pc + 4#64)
-  have hpc4 : s4.pc = base + BitVec.ofNat 64 (4 * 32) := by
+  have hpc4 : s4.pc = base + BitVec.ofNat 64 (4 * 31) := by
     change s3.pc + 4#64 = _; rw [hpc3, BitVec.add_assoc]; rfl
   have hregs4 : RegsPreserved [] s3 s4 :=
     (setHalfword_regsPreserved [] s3 _ _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (fun _ h => h)
   have hstNS : Steps image s4 2 2 _ := symRun_reloc bwcSymNextS bwcIndepNextS hsubNextS s4 hpc4 trivial
   set s5 := bwcSymNextS.res.st.toState s4
-    (bwcSymNextS.res.pc.eval s4 + (base + BitVec.ofNat 64 (4 * 32) - 0x1000#64))
+    (bwcSymNextS.res.pc.eval s4 + (base + BitVec.ofNat 64 (4 * 31) - 0x1000#64))
   have hregs5 : RegsPreserved [.x7] s4 s5 := SymState.regsPreserved bwcPresNextS s4 _
   have hmem5 : ∀ a, s5.getMem a = s4.getMem a := SymState.memEq_of_nil bwcMemNilNextS s4 _
   have hs4_x7 : s4.getReg .x7 = BitVec.ofNat 64 sum := by
@@ -3440,14 +3440,14 @@ private theorem bwcS_iter_spec {image : Image} {base : Word}
     rw [show (1#64 : Word) = BitVec.ofNat 64 1 by rfl, bv_ofNat_add,
         bv_ofNat_slt (by simp [WCT_VC] at *; omega) (by decide)]
     exact decide_eq_decide.mpr (by omega)
-  have hpc5 : s5.pc = (if sum < WCT_VC then base + BitVec.ofNat 64 (4 * 14) else base + BitVec.ofNat 64 (4 * 34)) := by
+  have hpc5 : s5.pc = (if sum < WCT_VC then base + BitVec.ofNat 64 (4 * 13) else base + BitVec.ofNat 64 (4 * 33)) := by
     simp only [s5, SymState.toState_pc, bwcSymNextS.res, E.eval, CmpOp.eval, BinOp.eval,
       hs4_x7, hs4_x11, hslt_vc]
     by_cases hlt : sum < WCT_VC
     · simp only [hlt, decide_true, ↓reduceIte]
-      simpa using bv_reloc_pc base (BitVec.ofNat 64 (4 * 32)) 0xffffffffffffffb8#64
+      simpa using bv_reloc_pc base (BitVec.ofNat 64 (4 * 31)) 0xffffffffffffffb8#64
     · simp only [hlt, decide_false, Bool.false_eq_true, ↓reduceIte]
-      exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 32)) 8#64
+      exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 31)) 8#64
   have hs5_x7 : s5.getReg .x7 = BitVec.ofNat 64 (sum + 1) := by
     simp only [s5, SymState.toState_getReg, bwcSymNextS.res, RegFile.get, E.eval, BinOp.eval,
       hs4_x7, bv_ofNat_add]
@@ -3485,18 +3485,18 @@ private theorem bwcS_iter_spec {image : Image} {base : Word}
 
 private theorem bwcS_loop {image : Image} {base : Word}
     (hcode : CodeAt image base buildWctCntCode)
-    (hsubSInit : CodeAt image (base + BitVec.ofNat 64 (4 * 14)) bwcBlkSInit)
-    (hsubDAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 16)) bwcBlkDAddr)
-    (hsubDS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 23)) bwcBlkDStep1)
-    (hsubDS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bwcBlkDStep2)
-    (hsubStAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 27)) bwcBlkStoreAddr)
-    (hsubNextS : CodeAt image (base + BitVec.ofNat 64 (4 * 32)) bwcBlkNextS)
-    (hlhu_code : buildWctCntCode[22]? = some 0x000f5f03#32)
-    (hsh_code : buildWctCntCode[31]? = some 0x01cf1023#32)
+    (hsubSInit : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) bwcBlkSInit)
+    (hsubDAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 15)) bwcBlkDAddr)
+    (hsubDS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 22)) bwcBlkDStep1)
+    (hsubDS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 25)) bwcBlkDStep2)
+    (hsubStAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bwcBlkStoreAddr)
+    (hsubNextS : CodeAt image (base + BitVec.ofNat 64 (4 * 31)) bwcBlkNextS)
+    (hlhu_code : buildWctCntCode[21]? = some 0x000f5f03#32)
+    (hsh_code : buildWctCntCode[30]? = some 0x01cf1023#32)
     (m : Nat) (hm : 1 ≤ m ∧ m < WCT_LC) :
     ∀ (rem sum : Nat) (s : MachineState),
       1 ≤ rem → sum + rem = WCT_VC + 1 →
-      s.pc = base + BitVec.ofNat 64 (4 * 14) →
+      s.pc = base + BitVec.ofNat 64 (4 * 13) →
       s.getReg .x5 = ADDR_CNT →
       s.getReg .x6 = BitVec.ofNat 64 m →
       s.getReg .x7 = BitVec.ofNat 64 sum →
@@ -3508,7 +3508,7 @@ private theorem bwcS_loop {image : Image} {base : Word}
         dpBounded WCT_WC m s') →
       ∃ (k : Nat) (t : MachineState),
         k ≤ 141 * rem ∧ Steps image s k k t ∧
-        t.pc = base + BitVec.ofNat 64 (4 * 34) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 33) ∧
         RegsPreserved [.x7, .x28, .x29, .x30, .x31] s t ∧
         (∀ m' ≤ m, ∀ s' ≤ WCT_VC, (t.getHalfword (ADDR_CNT + BitVec.ofNat 64 (64 * m' + 2 * s'))).toNat =
           dpBounded WCT_WC m' s') ∧
@@ -3571,19 +3571,19 @@ private theorem bwcS_loop {image : Image} {base : Word}
 
 private theorem bwcM_loop {image : Image} {base : Word}
     (hcode : CodeAt image base buildWctCntCode)
-    (hsubMInit : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) bwcBlkMInit)
-    (hsubSInit : CodeAt image (base + BitVec.ofNat 64 (4 * 14)) bwcBlkSInit)
-    (hsubDAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 16)) bwcBlkDAddr)
-    (hsubDS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 23)) bwcBlkDStep1)
-    (hsubDS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bwcBlkDStep2)
-    (hsubStAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 27)) bwcBlkStoreAddr)
-    (hsubNextS : CodeAt image (base + BitVec.ofNat 64 (4 * 32)) bwcBlkNextS)
-    (hsubNextM : CodeAt image (base + BitVec.ofNat 64 (4 * 34)) bwcBlkNextM)
-    (hlhu_code : buildWctCntCode[22]? = some 0x000f5f03#32)
-    (hsh_code : buildWctCntCode[31]? = some 0x01cf1023#32) :
+    (hsubMInit : CodeAt image (base + BitVec.ofNat 64 (4 * 12)) bwcBlkMInit)
+    (hsubSInit : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) bwcBlkSInit)
+    (hsubDAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 15)) bwcBlkDAddr)
+    (hsubDS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 22)) bwcBlkDStep1)
+    (hsubDS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 25)) bwcBlkDStep2)
+    (hsubStAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bwcBlkStoreAddr)
+    (hsubNextS : CodeAt image (base + BitVec.ofNat 64 (4 * 31)) bwcBlkNextS)
+    (hsubNextM : CodeAt image (base + BitVec.ofNat 64 (4 * 33)) bwcBlkNextM)
+    (hlhu_code : buildWctCntCode[21]? = some 0x000f5f03#32)
+    (hsh_code : buildWctCntCode[30]? = some 0x01cf1023#32) :
     ∀ (rem m : Nat) (s : MachineState),
       1 ≤ rem → 1 ≤ m → m + rem = WCT_LC →
-      s.pc = base + BitVec.ofNat 64 (4 * 13) →
+      s.pc = base + BitVec.ofNat 64 (4 * 12) →
       s.getReg .x5 = ADDR_CNT →
       s.getReg .x6 = BitVec.ofNat 64 m →
       s.getReg .x10 = BitVec.ofNat 64 WCT_LC →
@@ -3593,7 +3593,7 @@ private theorem bwcM_loop {image : Image} {base : Word}
         dpBounded WCT_WC m' s') →
       ∃ (k : Nat) (t : MachineState),
         k ≤ 3105 * rem ∧ Steps image s k k t ∧
-        t.pc = base + BitVec.ofNat 64 (4 * 36) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 35) ∧
         RegsPreserved [.x6, .x7, .x28, .x29, .x30, .x31] s t ∧
         WctCntTableValid t ∧
         MemEqOutside buildWctCntMem s t := by
@@ -3604,12 +3604,12 @@ private theorem bwcM_loop {image : Image} {base : Word}
     intro m s _ hm1 hmr hpc hx5 hx6 hx10 hx11 hx12 hprev
     have hstMI : Steps image s 1 1 _ := symRun_reloc bwcSymMInit bwcIndepMInit hsubMInit s hpc trivial
     set s1 := bwcSymMInit.res.st.toState s
-      (bwcSymMInit.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 13) - 0x1000#64))
+      (bwcSymMInit.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 12) - 0x1000#64))
     have hregs1 : RegsPreserved [.x7] s s1 := SymState.regsPreserved bwcPresMInit s _
     have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil bwcMemNilMInit s _
-    have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 14) := by
+    have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 13) := by
       simp only [s1, SymState.toState_pc, bwcSymMInit.res, E.eval]
-      exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 13)) 4#64
+      exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 12)) 4#64
     obtain ⟨ks, s2, hks, hstS, hpc2, hregs2, hall2, hmem2⟩ :=
       bwcS_loop hcode hsubSInit hsubDAddr hsubDS1 hsubDS2 hsubStAddr hsubNextS hlhu_code hsh_code
         m ⟨hm1, by omega⟩ (WCT_VC + 1) 0 s1 (by unfold WCT_VC; omega) (by omega) hpc1
@@ -3620,7 +3620,7 @@ private theorem bwcM_loop {image : Image} {base : Word}
         (fun s' hs' => by omega)
     have hstNM : Steps image s2 2 2 _ := symRun_reloc bwcSymNextM bwcIndepNextM hsubNextM s2 hpc2 trivial
     set s3 := bwcSymNextM.res.st.toState s2
-      (bwcSymNextM.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * 34) - 0x1000#64))
+      (bwcSymNextM.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * 33) - 0x1000#64))
     have hregs3 : RegsPreserved [.x6] s2 s3 := SymState.regsPreserved bwcPresNextM s2 _
     have hmem3 : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil bwcMemNilNextM s2 _
     have hs2_x6 : s2.getReg .x6 = BitVec.ofNat 64 m := by
@@ -3640,19 +3640,19 @@ private theorem bwcM_loop {image : Image} {base : Word}
     cases rem' with
     | zero =>
       have hnotlt : ¬ (m + 1 < WCT_LC) := by omega
-      have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 36) := by
+      have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 35) := by
         simp only [s3, SymState.toState_pc, bwcSymNextM.res, E.eval, CmpOp.eval, BinOp.eval,
           hs2_x6, hs2_x10, hslt_lc, hnotlt, decide_false, Bool.false_eq_true, ↓reduceIte]
-        exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 34)) 8#64
+        exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 33)) 8#64
       refine ⟨1 + ks + 2, s3, by simp [WCT_VC] at hks; omega,
         Steps.of_eq ((hstMI.trans hstS).trans hstNM) (by omega) (by omega),
         hpc3, hregs_s3, fun m' hm' s' hs' => hall3 m' (by omega) s' hs', hmem_s3⟩
     | succ rem'' =>
       have hlt : m + 1 < WCT_LC := by omega
-      have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 13) := by
+      have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 12) := by
         simp only [s3, SymState.toState_pc, bwcSymNextM.res, E.eval, CmpOp.eval, BinOp.eval,
           hs2_x6, hs2_x10, hslt_lc, hlt, decide_true, ↓reduceIte]
-        simpa using bv_reloc_pc base (BitVec.ofNat 64 (4 * 34)) 0xffffffffffffffac#64
+        simpa using bv_reloc_pc base (BitVec.ofNat 64 (4 * 33)) 0xffffffffffffffac#64
       have hs3_x6 : s3.getReg .x6 = BitVec.ofNat 64 (m + 1) := by
         simp only [s3, SymState.toState_getReg, bwcSymNextM.res, RegFile.get, E.eval, BinOp.eval,
           hs2_x6, bv_ofNat_add]
@@ -3677,21 +3677,21 @@ theorem buildWctCnt_spec {image : Image} {base : Word}
       RegsPreserved buildWctCntClob s t ∧
       MemEqOutside buildWctCntMem s t := by
   have hsh0_code : buildWctCntCode[8]? = some 0x00629023#32 := rfl
-  have hlhu_code : buildWctCntCode[22]? = some 0x000f5f03#32 := rfl
-  have hsh1_code : buildWctCntCode[31]? = some 0x01cf1023#32 := rfl
-  have hret_code : buildWctCntCode[36]? = some 0x00008067#32 := rfl
+  have hlhu_code : buildWctCntCode[21]? = some 0x000f5f03#32 := rfl
+  have hsh1_code : buildWctCntCode[30]? = some 0x01cf1023#32 := rfl
+  have hret_code : buildWctCntCode[35]? = some 0x00008067#32 := rfl
   have hsubInit : CodeAt image base bwcBlkInit := by simpa [bwcBlkInit] using CodeAt.sub hcode 0 3 (by decide)
   have hsubZero : CodeAt image (base + BitVec.ofNat 64 (4 * 3)) bwcBlkZero := CodeAt.sub hcode 3 4 (by decide)
   have hsubMid1 : CodeAt image (base + BitVec.ofNat 64 (4 * 7)) bwcBlkMid1 := CodeAt.sub hcode 7 1 (by decide)
-  have hsubMid2 : CodeAt image (base + BitVec.ofNat 64 (4 * 9)) bwcBlkMid2 := CodeAt.sub hcode 9 4 (by decide)
-  have hsubMInit : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) bwcBlkMInit := CodeAt.sub hcode 13 1 (by decide)
-  have hsubSInit : CodeAt image (base + BitVec.ofNat 64 (4 * 14)) bwcBlkSInit := CodeAt.sub hcode 14 2 (by decide)
-  have hsubDAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 16)) bwcBlkDAddr := CodeAt.sub hcode 16 6 (by decide)
-  have hsubDS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 23)) bwcBlkDStep1 := CodeAt.sub hcode 23 3 (by decide)
-  have hsubDS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bwcBlkDStep2 := CodeAt.sub hcode 26 1 (by decide)
-  have hsubStAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 27)) bwcBlkStoreAddr := CodeAt.sub hcode 27 4 (by decide)
-  have hsubNextS : CodeAt image (base + BitVec.ofNat 64 (4 * 32)) bwcBlkNextS := CodeAt.sub hcode 32 2 (by decide)
-  have hsubNextM : CodeAt image (base + BitVec.ofNat 64 (4 * 34)) bwcBlkNextM := CodeAt.sub hcode 34 2 (by decide)
+  have hsubMid2 : CodeAt image (base + BitVec.ofNat 64 (4 * 9)) bwcBlkMid2 := CodeAt.sub hcode 9 3 (by decide)
+  have hsubMInit : CodeAt image (base + BitVec.ofNat 64 (4 * 12)) bwcBlkMInit := CodeAt.sub hcode 12 1 (by decide)
+  have hsubSInit : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) bwcBlkSInit := CodeAt.sub hcode 13 2 (by decide)
+  have hsubDAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 15)) bwcBlkDAddr := CodeAt.sub hcode 15 6 (by decide)
+  have hsubDS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 22)) bwcBlkDStep1 := CodeAt.sub hcode 22 3 (by decide)
+  have hsubDS2 : CodeAt image (base + BitVec.ofNat 64 (4 * 25)) bwcBlkDStep2 := CodeAt.sub hcode 25 1 (by decide)
+  have hsubStAddr : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bwcBlkStoreAddr := CodeAt.sub hcode 26 4 (by decide)
+  have hsubNextS : CodeAt image (base + BitVec.ofNat 64 (4 * 31)) bwcBlkNextS := CodeAt.sub hcode 31 2 (by decide)
+  have hsubNextM : CodeAt image (base + BitVec.ofNat 64 (4 * 33)) bwcBlkNextM := CodeAt.sub hcode 33 2 (by decide)
   -- 1. Init + zero 40 doublewords
   have hstInit : Steps image s 3 3 _ := symRun_reloc bwcSymInit bwcIndepInit hsubInit s hpc trivial
   set s1 := bwcSymInit.res.st.toState s (bwcSymInit.res.pc.eval s + (base - 0x1000#64))
@@ -3725,14 +3725,14 @@ theorem buildWctCnt_spec {image : Image} {base : Word}
     change s3.pc + 4#64 = _; rw [hpc3, BitVec.add_assoc]; rfl
   have hregs4 : RegsPreserved [] s3 s4 :=
     (setHalfword_regsPreserved [] s3 _ _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (fun _ h => h)
-  have hstMid2 : Steps image s4 4 4 _ := symRun_reloc bwcSymMid2 bwcIndepMid2 hsubMid2 s4 hpc4 trivial
+  have hstMid2 : Steps image s4 3 3 _ := symRun_reloc bwcSymMid2 bwcIndepMid2 hsubMid2 s4 hpc4 trivial
   set s5 := bwcSymMid2.res.st.toState s4
     (bwcSymMid2.res.pc.eval s4 + (base + BitVec.ofNat 64 (4 * 9) - 0x1000#64))
-  have hregs5 : RegsPreserved [.x6, .x10, .x11, .x12] s4 s5 := SymState.regsPreserved bwcPresMid2 s4 _
+  have hregs5 : RegsPreserved [.x10, .x11, .x12] s4 s5 := SymState.regsPreserved bwcPresMid2 s4 _
   have hmem5 : ∀ a, s5.getMem a = s4.getMem a := SymState.memEq_of_nil bwcMemNilMid2 s4 _
-  have hpc5 : s5.pc = base + BitVec.ofNat 64 (4 * 13) := by
+  have hpc5 : s5.pc = base + BitVec.ofNat 64 (4 * 12) := by
     simp only [s5, SymState.toState_pc, bwcSymMid2.res, E.eval]
-    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 9)) 0x10#64
+    exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 9)) 0xc#64
   have hrow0 : ∀ m' < 1, ∀ s' ≤ WCT_VC,
       (s5.getHalfword (ADDR_CNT + BitVec.ofNat 64 (64 * m' + 2 * s'))).toNat = dpBounded WCT_WC m' s' := by
     intro m' hm' s' hs'
@@ -3771,13 +3771,13 @@ theorem buildWctCnt_spec {image : Image} {base : Word}
     bwcM_loop hcode hsubMInit hsubSInit hsubDAddr hsubDS1 hsubDS2 hsubStAddr hsubNextS hsubNextM
       hlhu_code hsh1_code 4 1 s5 (by omega) le_rfl (by unfold WCT_LC; omega) hpc5
       (by rw [hregs5 .x5 (by decide), hregs4 .x5 (by simp), hs3_x5])
-      (by simp [s5, bwcSymMid2.res, RegFile.get, E.eval])
+      (by rw [hregs5 .x6 (by decide), hregs4 .x6 (by simp), hs3_x6])
       (by simp [s5, bwcSymMid2.res, RegFile.get, E.eval, WCT_LC])
       (by simp [s5, bwcSymMid2.res, RegFile.get, E.eval, WCT_VC])
       (by simp [s5, bwcSymMid2.res, RegFile.get, E.eval, WCT_WC])
       hrow0
   -- 4. Return
-  have hstRet := Steps.of_ret hcode 36 hret_code s6 hpc6
+  have hstRet := Steps.of_ret hcode 35 hret_code s6 hpc6
   have hregs_pre : RegsPreserved buildWctCntClob s s5 :=
     (((hregs1.trans hregs2 (by decide) (by decide)).trans hregs3 (fun _ h => h) (by decide)).trans
       hregs4 (fun _ h => h) (by simp)).trans hregs5 (fun _ h => h) (by decide)
@@ -3790,7 +3790,7 @@ theorem buildWctCnt_spec {image : Image} {base : Word}
     · rw [hout2 a (by omega), hmem1 a]
     · rw [haddr0]; intro heq; rw [heq] at h1
       rw [alignToDword_toNat] at h1; simp [ADDR_CNT] at h1
-  refine ⟨3 + 4 * 40 + 1 + 1 + 4 + km + 1, s6.setPC (s6.getReg .x1 &&& ~~~1#64), by omega,
+  refine ⟨3 + 4 * 40 + 1 + 1 + 3 + km + 1, s6.setPC (s6.getReg .x1 &&& ~~~1#64), by omega,
     Steps.of_eq ((((((hstInit.trans hstZero).trans hstMid1).trans hstSh0).trans hstMid2).trans hstM).trans hstRet)
       (by omega) (by omega),
     ?_, ?_, hregs_s6.trans (setPC_regsPreserved [] s6 _) (fun _ h => h) (by simp),

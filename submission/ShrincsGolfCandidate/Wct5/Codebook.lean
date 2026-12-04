@@ -3,13 +3,13 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
-# WCT5-H43 Codebooks: Method-B WOTS+C, H_msg Digest, and WCT Child Unranking
+# WCT5-H41 Codebooks: Method-B WOTS+C, H_msg Digest, and WCT Child Unranking
 
 Fast, zero-`sorry`, zero-`native_decide` proofs for:
 1. Shared 1D sliding-window convolution `convWin` and bounded-radix cardinality `card_fin_sum_eq`.
-2. Method-B WOTS+C (`L = 20, w = 64, V = 532`): `decodeWots`, `encodeWots`, incomparability,
-   and exact cardinality `N_HT = 3203774075471467299960123101388300`.
-3. `H_msg` digest bijection `splitHMsg : BitVec 256 ≃ BitVec 16 × GoodDigest × BitVec 82`.
+2. Method-B WOTS+C (`L = 20, w = 64, V = 535`): `decodeWots`, `encodeWots`, incomparability,
+   and exact cardinality `N_HT = 3340222626515495340079852462370400`.
+3. `H_msg` digest bijection `splitHMsg : BitVec 256 ≃ BitVec 16 × GoodDigest × BitVec 79`.
 4. WCT child unranking `wctUnrank : Fin 8192 → WctDigits` (`wctUnrank_sum`, `wctUnrank_inj`).
 -/
 
@@ -239,7 +239,7 @@ theorem convWin_iter_spec (w maxS : Nat) (hw : 0 < w) :
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega : _ ≤ s)]; rfl
     exact convWin_spec w maxS hw _ (dpBounded w k) ih.2 h0
 
-/-! ### 1. Method-B WOTS+C (`L = 20, w = 64, V = 532`) -/
+/-! ### 1. Method-B WOTS+C (`L = 20, w = 64, V = 535`) -/
 
 abbrev WotsDigits := Fin 20 → Fin 64
 
@@ -487,7 +487,7 @@ theorem wots_incomparable {v1 v2 : WotsDigits} (h1 : wotsSum v1 = HT_V) (h2 : wo
   funext i
   exact Fin.ext (hpt i (Finset.mem_univ i)).symm
 
-def N_HT : Nat := 3203774075471467299960123101388300
+def N_HT : Nat := 3340222626515495340079852462370400
 
 def dpWotsFast : Nat → List Nat
   | 0 => 1 :: List.replicate HT_V 0
@@ -500,13 +500,13 @@ private theorem dpWotsFast_eq_iter (k : Nat) :
   | succ k ih => rw [dpWotsFast, ih, Function.iterate_succ_apply']
 
 set_option maxRecDepth 20000 in
-private theorem dpWotsFast_20_532 : (dpWotsFast 20).getD HT_V 0 = N_HT := rfl
+private theorem dpWotsFast_20_535 : (dpWotsFast 20).getD HT_V 0 = N_HT := rfl
 
 theorem card_validWots :
     (Finset.univ.filter (fun v : WotsDigits => wotsSum v = HT_V)).card = N_HT := by
   have h1 := card_fin_sum_eq 64 (by decide) 20 HT_V
   have h2 := (convWin_iter_spec 64 HT_V (by decide) 20).2 HT_V le_rfl
-  rw [← dpWotsFast_eq_iter 20, dpWotsFast_20_532] at h2
+  rw [← dpWotsFast_eq_iter 20, dpWotsFast_20_535] at h2
   exact h1.trans h2.symm
 
 theorem card_bitVec_any (n : Nat) [inst : Fintype (BitVec n)] :
@@ -556,9 +556,9 @@ theorem card_decodeWots_some :
   }
   rw [Fintype.card_congr e, Fintype.card_prod, Fintype.card_subtype, card_validWots, card_bitVec_any]
 
-/-! ### 2. `H_msg` Digest and Exact Bijection `BitVec 256 ≃ BitVec 16 × GoodDigest × BitVec 82` -/
+/-! ### 2. `H_msg` Digest and Exact Bijection `BitVec 256 ≃ BitVec 16 × GoodDigest × BitVec 79` -/
 
-abbrev GoodDigest := BitVec 43 × (Fin 5 → Fin 1024 × Fin 8192)
+abbrev GoodDigest := BitVec 41 × (Fin 5 → Fin 2048 × Fin 8192)
 
 def bitVecOfFn : (n : Nat) → (Nat → Bool) → BitVec n
   | 0, _ => 0#0
@@ -574,43 +574,43 @@ theorem getLsbD_bitVecOfFn (n : Nat) (f : Nat → Bool) (i : Nat) (hi : i < n) :
     · subst h; simp
     · simp [h, ih (by omega)]
 
-def extractWctCoord (ans : BitVec 256) (j : Fin 5) : Fin 1024 × Fin 8192 :=
-  let base := 64 * (1 + j.val / 2) + 23 * (j.val % 2)
-  (⟨(ans.extractLsb' base 10).toNat, (ans.extractLsb' base 10).isLt⟩,
-   ⟨(ans.extractLsb' (base + 10) 13).toNat, (ans.extractLsb' (base + 10) 13).isLt⟩)
+def extractWctCoord (ans : BitVec 256) (j : Fin 5) : Fin 2048 × Fin 8192 :=
+  let base := 64 * (1 + j.val / 2) + 24 * (j.val % 2)
+  (⟨(ans.extractLsb' base 11).toNat, (ans.extractLsb' base 11).isLt⟩,
+   ⟨(ans.extractLsb' (base + 11) 13).toNat, (ans.extractLsb' (base + 11) 13).isLt⟩)
 
 def decodeHMsg (ans : BitVec 256) : Option GoodDigest :=
   if ans.extractLsb' 0 16 = 0 then
-    some (ans.extractLsb' 16 43, extractWctCoord ans)
+    some (ans.extractLsb' 16 41, extractWctCoord ans)
   else none
 
-/-- Unused 82 bits of `H_msg`: `w0[59..63]` (5), `w1[46..63]` (18), `w2[46..63]` (18), `w3[23..63]` (41). -/
-def extractHMsgRest (ans : BitVec 256) : BitVec 82 :=
-  bitVecOfFn 82 fun i =>
-    if i < 5 then ans.getLsbD (59 + i)
-    else if i < 23 then ans.getLsbD (110 + (i - 5))
-    else if i < 41 then ans.getLsbD (174 + (i - 23))
-    else ans.getLsbD (215 + (i - 41))
+/-- Unused 79 bits of `H_msg`: `w0[57..63]` (7), `w1[48..63]` (16), `w2[48..63]` (16), `w3[24..63]` (40). -/
+def extractHMsgRest (ans : BitVec 256) : BitVec 79 :=
+  bitVecOfFn 79 fun i =>
+    if i < 7 then ans.getLsbD (57 + i)
+    else if i < 23 then ans.getLsbD (112 + (i - 7))
+    else if i < 39 then ans.getLsbD (176 + (i - 23))
+    else ans.getLsbD (216 + (i - 39))
 
-def assembleHMsgBit (gate : BitVec 16) (d : GoodDigest) (rest : BitVec 82) (i : Nat) : Bool :=
+def assembleHMsgBit (gate : BitVec 16) (d : GoodDigest) (rest : BitVec 79) (i : Nat) : Bool :=
   if i < 16 then gate.getLsbD i
-  else if i < 59 then d.1.getLsbD (i - 16)
-  else if i < 64 then rest.getLsbD (i - 59)
-  else if i < 74 then (BitVec.ofNat 10 (d.2 0).1.val).getLsbD (i - 64)
-  else if i < 87 then (BitVec.ofNat 13 (d.2 0).2.val).getLsbD (i - 74)
-  else if i < 97 then (BitVec.ofNat 10 (d.2 1).1.val).getLsbD (i - 87)
-  else if i < 110 then (BitVec.ofNat 13 (d.2 1).2.val).getLsbD (i - 97)
-  else if i < 128 then rest.getLsbD (5 + (i - 110))
-  else if i < 138 then (BitVec.ofNat 10 (d.2 2).1.val).getLsbD (i - 128)
-  else if i < 151 then (BitVec.ofNat 13 (d.2 2).2.val).getLsbD (i - 138)
-  else if i < 161 then (BitVec.ofNat 10 (d.2 3).1.val).getLsbD (i - 151)
-  else if i < 174 then (BitVec.ofNat 13 (d.2 3).2.val).getLsbD (i - 161)
-  else if i < 192 then rest.getLsbD (23 + (i - 174))
-  else if i < 202 then (BitVec.ofNat 10 (d.2 4).1.val).getLsbD (i - 192)
-  else if i < 215 then (BitVec.ofNat 13 (d.2 4).2.val).getLsbD (i - 202)
-  else rest.getLsbD (41 + (i - 215))
+  else if i < 57 then d.1.getLsbD (i - 16)
+  else if i < 64 then rest.getLsbD (i - 57)
+  else if i < 75 then (BitVec.ofNat 11 (d.2 0).1.val).getLsbD (i - 64)
+  else if i < 88 then (BitVec.ofNat 13 (d.2 0).2.val).getLsbD (i - 75)
+  else if i < 99 then (BitVec.ofNat 11 (d.2 1).1.val).getLsbD (i - 88)
+  else if i < 112 then (BitVec.ofNat 13 (d.2 1).2.val).getLsbD (i - 99)
+  else if i < 128 then rest.getLsbD (7 + (i - 112))
+  else if i < 139 then (BitVec.ofNat 11 (d.2 2).1.val).getLsbD (i - 128)
+  else if i < 152 then (BitVec.ofNat 13 (d.2 2).2.val).getLsbD (i - 139)
+  else if i < 163 then (BitVec.ofNat 11 (d.2 3).1.val).getLsbD (i - 152)
+  else if i < 176 then (BitVec.ofNat 13 (d.2 3).2.val).getLsbD (i - 163)
+  else if i < 192 then rest.getLsbD (23 + (i - 176))
+  else if i < 203 then (BitVec.ofNat 11 (d.2 4).1.val).getLsbD (i - 192)
+  else if i < 216 then (BitVec.ofNat 13 (d.2 4).2.val).getLsbD (i - 203)
+  else rest.getLsbD (39 + (i - 216))
 
-def assembleHMsg (gate : BitVec 16) (d : GoodDigest) (rest : BitVec 82) : BitVec 256 :=
+def assembleHMsg (gate : BitVec 16) (d : GoodDigest) (rest : BitVec 79) : BitVec 256 :=
   bitVecOfFn 256 (assembleHMsgBit gate d rest)
 
 private theorem getLsbD_ofNat_extract (ans : BitVec 256) (base len k : Nat) (hk : k < len) :
@@ -619,75 +619,75 @@ private theorem getLsbD_ofNat_extract (ans : BitVec 256) (base len k : Nat) (hk 
   simp [hk]
 
 theorem splitHMsg_left_inv (ans : BitVec 256) :
-    assembleHMsg (ans.extractLsb' 0 16) (ans.extractLsb' 16 43, extractWctCoord ans)
+    assembleHMsg (ans.extractLsb' 0 16) (ans.extractLsb' 16 41, extractWctCoord ans)
       (extractHMsgRest ans) = ans := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   rw [assembleHMsg, getLsbD_bitVecOfFn 256 _ i hi]
   unfold assembleHMsgBit
   by_cases h0 : i < 16
   · simp [h0]
-  rw [if_neg h0]; by_cases h1 : i < 59
-  · simp [h1, show i - 16 < 43 by omega, show 16 + (i - 16) = i by omega]
+  rw [if_neg h0]; by_cases h1 : i < 57
+  · simp [h1, show i - 16 < 41 by omega, show 16 + (i - 16) = i by omega]
   rw [if_neg h1]; by_cases h2 : i < 64
-  · rw [if_pos h2, extractHMsgRest, getLsbD_bitVecOfFn 82 _ _ (by omega)]
-    simp [show i - 59 < 5 by omega, show 59 + (i - 59) = i by omega]
-  rw [if_neg h2]; by_cases h3 : i < 74
+  · rw [if_pos h2, extractHMsgRest, getLsbD_bitVecOfFn 79 _ _ (by omega)]
+    simp [show i - 57 < 7 by omega, show 57 + (i - 57) = i by omega]
+  rw [if_neg h2]; by_cases h3 : i < 75
   · rw [if_pos h3]; dsimp only [extractWctCoord]
     rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; congr 1; simp only [Fin.val_zero]; omega
-  rw [if_neg h3]; by_cases h4 : i < 87
+  rw [if_neg h3]; by_cases h4 : i < 88
   · rw [if_pos h4]; dsimp only [extractWctCoord]
     rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; congr 1; simp only [Fin.val_zero]; omega
-  rw [if_neg h4]; by_cases h5 : i < 97
+  rw [if_neg h4]; by_cases h5 : i < 99
   · rw [if_pos h5]; dsimp only [extractWctCoord]
     rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; congr 1; simp only [Fin.val_one]; omega
-  rw [if_neg h5]; by_cases h6 : i < 110
+  rw [if_neg h5]; by_cases h6 : i < 112
   · rw [if_pos h6]; dsimp only [extractWctCoord]
     rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; congr 1; simp only [Fin.val_one]; omega
   rw [if_neg h6]; by_cases h7 : i < 128
-  · rw [if_pos h7, extractHMsgRest, getLsbD_bitVecOfFn 82 _ _ (by omega)]
-    simp only [show ¬ (5 + (i - 110) < 5) by omega, show 5 + (i - 110) < 23 by omega, ↓reduceIte]
-    rw [show 110 + (5 + (i - 110) - 5) = i by omega]
-  rw [if_neg h7]; by_cases h8 : i < 138
+  · rw [if_pos h7, extractHMsgRest, getLsbD_bitVecOfFn 79 _ _ (by omega)]
+    simp only [show ¬ (7 + (i - 112) < 7) by omega, show 7 + (i - 112) < 23 by omega, ↓reduceIte]
+    rw [show 112 + (7 + (i - 112) - 7) = i by omega]
+  rw [if_neg h7]; by_cases h8 : i < 139
   · rw [if_pos h8]; dsimp only [extractWctCoord]
     rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; exact congrArg ans.getLsbD (by change 128 + (i - 128) = i; omega)
-  rw [if_neg h8]; by_cases h9 : i < 151
+  rw [if_neg h8]; by_cases h9 : i < 152
   · rw [if_pos h9]; dsimp only [extractWctCoord]
-    rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; exact congrArg ans.getLsbD (by change 138 + (i - 138) = i; omega)
-  rw [if_neg h9]; by_cases h10 : i < 161
+    rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; exact congrArg ans.getLsbD (by change 139 + (i - 139) = i; omega)
+  rw [if_neg h9]; by_cases h10 : i < 163
   · rw [if_pos h10]; dsimp only [extractWctCoord]
-    rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; exact congrArg ans.getLsbD (by change 151 + (i - 151) = i; omega)
-  rw [if_neg h10]; by_cases h11 : i < 174
+    rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; exact congrArg ans.getLsbD (by change 152 + (i - 152) = i; omega)
+  rw [if_neg h10]; by_cases h11 : i < 176
   · rw [if_pos h11]; dsimp only [extractWctCoord]
-    rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; exact congrArg ans.getLsbD (by change 161 + (i - 161) = i; omega)
+    rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; exact congrArg ans.getLsbD (by change 163 + (i - 163) = i; omega)
   rw [if_neg h11]; by_cases h12 : i < 192
-  · rw [if_pos h12, extractHMsgRest, getLsbD_bitVecOfFn 82 _ _ (by omega)]
-    simp only [show ¬ (23 + (i - 174) < 5) by omega, show ¬ (23 + (i - 174) < 23) by omega,
-               show 23 + (i - 174) < 41 by omega, ↓reduceIte]
-    rw [show 174 + (23 + (i - 174) - 23) = i by omega]
-  rw [if_neg h12]; by_cases h13 : i < 202
+  · rw [if_pos h12, extractHMsgRest, getLsbD_bitVecOfFn 79 _ _ (by omega)]
+    simp only [show ¬ (23 + (i - 176) < 7) by omega, show ¬ (23 + (i - 176) < 23) by omega,
+               show 23 + (i - 176) < 39 by omega, ↓reduceIte]
+    rw [show 176 + (23 + (i - 176) - 23) = i by omega]
+  rw [if_neg h12]; by_cases h13 : i < 203
   · rw [if_pos h13]; dsimp only [extractWctCoord]
     rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; exact congrArg ans.getLsbD (by change 192 + (i - 192) = i; omega)
-  rw [if_neg h13]; by_cases h14 : i < 215
+  rw [if_neg h13]; by_cases h14 : i < 216
   · rw [if_pos h14]; dsimp only [extractWctCoord]
-    rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; exact congrArg ans.getLsbD (by change 202 + (i - 202) = i; omega)
-  rw [if_neg h14, extractHMsgRest, getLsbD_bitVecOfFn 82 _ _ (by omega)]
-  simp only [show ¬ (41 + (i - 215) < 5) by omega, show ¬ (41 + (i - 215) < 23) by omega,
-             show ¬ (41 + (i - 215) < 41) by omega, ↓reduceIte]
-  rw [show 215 + (41 + (i - 215) - 41) = i by omega]
+    rw [getLsbD_ofNat_extract _ _ _ _ (by omega)]; exact congrArg ans.getLsbD (by change 203 + (i - 203) = i; omega)
+  rw [if_neg h14, extractHMsgRest, getLsbD_bitVecOfFn 79 _ _ (by omega)]
+  simp only [show ¬ (39 + (i - 216) < 7) by omega, show ¬ (39 + (i - 216) < 23) by omega,
+             show ¬ (39 + (i - 216) < 39) by omega, ↓reduceIte]
+  rw [show 216 + (39 + (i - 216) - 39) = i by omega]
 
-theorem card_goodDigest : Fintype.card GoodDigest = 2 ^ 158 := by
-  change Fintype.card (BitVec 43 × (Fin 5 → Fin 1024 × Fin 8192)) = 2 ^ 158
+theorem card_goodDigest : Fintype.card GoodDigest = 2 ^ 161 := by
+  change Fintype.card (BitVec 41 × (Fin 5 → Fin 2048 × Fin 8192)) = 2 ^ 161
   rw [Fintype.card_prod, card_bitVec_any, Fintype.card_fun, Fintype.card_prod,
       Fintype.card_fin, Fintype.card_fin, Fintype.card_fin]
   norm_num
 
-noncomputable def splitHMsg : BitVec 256 ≃ BitVec 16 × GoodDigest × BitVec 82 :=
+noncomputable def splitHMsg : BitVec 256 ≃ BitVec 16 × GoodDigest × BitVec 79 :=
   Equiv.ofBijective
-    (fun ans => (ans.extractLsb' 0 16, (ans.extractLsb' 16 43, extractWctCoord ans), extractHMsgRest ans))
+    (fun ans => (ans.extractLsb' 0 16, (ans.extractLsb' 16 41, extractWctCoord ans), extractHMsgRest ans))
     ((Fintype.bijective_iff_injective_and_card _).mpr ⟨
       fun a b hab => by
         have h1 : a.extractLsb' 0 16 = b.extractLsb' 0 16 := congrArg Prod.fst hab
-        have h2 : (a.extractLsb' 16 43, extractWctCoord a) = (b.extractLsb' 16 43, extractWctCoord b) :=
+        have h2 : (a.extractLsb' 16 41, extractWctCoord a) = (b.extractLsb' 16 41, extractWctCoord b) :=
           congrArg (fun x => x.2.1) hab
         have h3 : extractHMsgRest a = extractHMsgRest b := congrArg (fun x => x.2.2) hab
         rw [← splitHMsg_left_inv a, ← splitHMsg_left_inv b, h1, h2, h3],
@@ -696,7 +696,7 @@ noncomputable def splitHMsg : BitVec 256 ≃ BitVec 16 × GoodDigest × BitVec 8
             card_goodDigest, card_bitVec_any, ← pow_add, ← pow_add]⟩)
 
 theorem splitHMsg_apply (ans : BitVec 256) :
-    splitHMsg ans = (ans.extractLsb' 0 16, (ans.extractLsb' 16 43, extractWctCoord ans), extractHMsgRest ans) := rfl
+    splitHMsg ans = (ans.extractLsb' 0 16, (ans.extractLsb' 16 41, extractWctCoord ans), extractHMsgRest ans) := rfl
 
 theorem decodeHMsg_eq_split (ans : BitVec 256) :
     decodeHMsg ans = if (splitHMsg ans).1 = 0 then some (splitHMsg ans).2.1 else none := rfl
@@ -704,7 +704,7 @@ theorem decodeHMsg_eq_split (ans : BitVec 256) :
 theorem card_decodeHMsg_some :
     (Finset.univ.filter (fun a : BitVec 256 => (decodeHMsg a).isSome)).card = 2 ^ 240 := by
   rw [← Fintype.card_subtype]
-  let e : {a : BitVec 256 // (decodeHMsg a).isSome = true} ≃ GoodDigest × BitVec 82 := {
+  let e : {a : BitVec 256 // (decodeHMsg a).isSome = true} ≃ GoodDigest × BitVec 79 := {
     toFun := fun a => (splitHMsg a.1).2
     invFun := fun y => ⟨splitHMsg.symm (0, y), by
       rw [decodeHMsg_eq_split, splitHMsg.apply_symm_apply]; rfl⟩

@@ -155,7 +155,6 @@ theorem bgsBound_parent {q : Query} {f : Frame Address}
   dsimp only at layout
   split at layout
   all_goals try split at layout
-  all_goals try split at layout
   all_goals try cases layout
   all_goals dsimp only [Layout.frame, Layout.serialize] at serialized valid ⊢
   all_goals have header := congrArg word0Of serialized
@@ -181,7 +180,6 @@ theorem bgsBound_parent {q : Query} {f : Frame Address}
     refine edgeBound (2 * parent + i.val) _ depth ?_ le_rfl
     rw [pow_succ]
     omega
-  · exact topSiteBound _ _ _
   · exact topSiteBound _ _ _
   all_goals
     apply bgsBound_other
@@ -544,7 +542,6 @@ theorem bgsOpens_closed (d : HMsgDecoded) : AnchorClosed (fun a => a ∈ bgsOpen
   dsimp only at layout
   split at layout
   all_goals try split at layout
-  all_goals try split at layout
   all_goals try cases layout
   all_goals dsimp only [Layout.frame, Layout.serialize] at serialized valid ⊢
   all_goals dsimp only at shape coarse
@@ -617,11 +614,6 @@ theorem bgsOpens_closed (d : HMsgDecoded) : AnchorClosed (fun a => a ∈ bgsOpen
     rw [header]
     simpa only [topAt, if_neg (show ri ≠ 4 by have := admissible.1; omega)] using
       (bgsOpened_top_pair d coarse ri ow tree i 0 admissible.1 admissible.2 rfl).2
-  · have admissible : ri < 4 ∧ ow < 2 ^ ri := by assumption
-    simp only [reqBgsTopMerge, word0Of_qBlock1] at header
-    rw [header]
-    simpa only [topAt, if_neg (show ri ≠ 4 by have := admissible.1; omega)] using
-      (bgsOpened_top_pair d coarse ri ow tree i 0 admissible.1 admissible.2 rfl).2
   all_goals
     exfalso
     first
@@ -652,12 +644,12 @@ theorem observed_exposure (a : V3Adversary) (Q : Nat) (z : ObservedWorld × Secr
   rw [support_map] at paired
   obtain ⟨_, _, rfl⟩ := paired
   simp only [sampleObservedWorld, mem_support_bind_iff, mem_support_pure_iff] at draw
-  obtain ⟨g, _, out, ran, rfl⟩ := draw
+  obtain ⟨g, _, hi, _, out, ran, rfl⟩ := draw
   rw [sampleObservedGame, mem_support_bind_iff] at ran
   obtain ⟨tape, _, ran⟩ := ran
-  have inTape := tapeObserve_support_value (signingHistory tape) (tapeBlindGame g a Q)
+  have inTape := tapeObserve_support_value (signingHistory tape) (tapeBlindGame g hi a Q)
     (SecAdvance.initial, tape) out ran
-  have inGame := tapeBlindRun_support g (blindGame a Q) (fun _ => none, false) _ inTape
-  exact blindGame_exposure a Q bgsOpens_closed _ inGame
+  have inGame := tapeBlindRun_support g (blindGame hi a Q) (fun _ => none, false) _ inTape
+  exact blindGame_exposure hi a Q bgsOpens_closed _ inGame
 
 end ShrincsGolfCandidate.V3.SecFinish

@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.V3.Selective2940Eager
+import ShrincsGolfCandidate.V3.Security
 import ShrincsGolfCandidate.V3.SecPlantedTransfer
 
 namespace ShrincsGolfCandidate.V3.SecFinish
@@ -25,7 +25,7 @@ theorem v3_security_of_ideal_bound (href : V3OutputRefines) (hcalls : V3CallsLow
     (bound : ∀ (a : Adversary Images.submission.sizes) (Q : Nat), Spec.KEYGEN_CALLS ≤ Q →
       ∃ extra : Finset Query,
         Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-          SecTransfer.idealExperiment Images.submission Security.publicEntries a extra] ≤
+          SecTransfer.idealExperiment Images.submission Security.entries a extra] ≤
         (Q : ENNReal) / 2 ^ SECURITY_BITS) :
     Images.submission.Security := by
   intro a Q _
@@ -41,7 +41,7 @@ theorem v3_security_of_bounded_ideal (href : V3OutputRefines) (hcalls : V3CallsL
       Spec.KEYGEN_CALLS ≤ Q → Q < 2 ^ 127 →
       ∃ extra : Finset Query,
         Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-          SecTransfer.idealExperiment Images.submission Security.publicEntries a extra] ≤
+          SecTransfer.idealExperiment Images.submission Security.entries a extra] ≤
         (Q : ENNReal) / 2 ^ SECURITY_BITS) :
     Images.submission.Security := by
   apply v3_security_of_ideal_bound href hcalls
@@ -90,7 +90,10 @@ theorem decode_iff {q : Query} {f : Frame Address} :
   simp [decode, Option.filter_eq_some_iff]
 
 def lowHalf (words : Words Address) : BlindCore.Table Address :=
-  fun d => (words d).extractLsb' 0 256
+  fun d => (words d).extractLsb' 0 129
+
+def highHalf (words : Words Address) : SecBlindGame.HighTable Address :=
+  fun d => (words d).extractLsb' 129 127
 
 def seedTag (d : Address) : Bool := headerField d 0 2 == 1
 
@@ -133,61 +136,26 @@ noncomputable def publicCircuit (E : Finset Query) (seedLow : BlindCore.Table Ad
       (labels seedLow) (decoderLaw E seedLow)
 
 theorem splitWord (x : BitVec 256) :
-    x.extractLsb' 256 0 ++ x.extractLsb' 0 256 = x :=
+    x.extractLsb' 129 127 ++ x.extractLsb' 0 129 = x :=
   (BlindCore.splitAnswer.left_inv x)
 
 theorem publicReference_eq (E : Finset Query) (all : structuredQueries ⊆ E)
     (seedLow : BlindCore.Table Address) (g : Words Address) (ordinary : Words E) :
-    SecBlindGame.reference decode (labels seedLow g) (SecTransfer.extend E ∅ ordinary) =
+    SecBlindGame.reference decode (labels seedLow g) (highHalf g) (SecTransfer.extend E ∅ ordinary) =
       SecTransfer.extend E ∅ ((publicCircuit E seedLow).overlay g ordinary) := by
-  classical
-  funext q
-  by_cases mem : q ∈ E
-  · let r : E := ⟨q, mem⟩
-    have hr : SecTransfer.extend E ∅ ordinary q = ordinary r := by
-      simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_pos mem, r]
-    have ho : SecTransfer.extend E ∅ ((publicCircuit E seedLow).overlay g ordinary) q =
-        (publicCircuit E seedLow).overlay g ordinary r := by
-      simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_pos mem, r]
-    rw [ho, SecBlindGame.reference]
-    cases hd : decode q with
-    | none =>
-      dsimp only
-      rw [hr]
-      symm
-      apply Circuit.overlay_off
-      intro i hi
-      obtain ⟨frame, hf, _⟩ := (SecFinalTransfer.circuitOfDecoder_lookup E decode labelRank
-        (labels seedLow) (decoderLaw E seedLow) g r).mp ⟨i, hi⟩
-      rw [show r.val = q from rfl, hd] at hf
-      cases hf
-    | some frame =>
-      dsimp only
-      by_cases hit : frame.Matches (labels seedLow g)
-      · obtain ⟨i, hi⟩ := (SecFinalTransfer.circuitOfDecoder_lookup E decode labelRank
-          (labels seedLow) (decoderLaw E seedLow) g r).mpr ⟨frame, hd, hit⟩
-        have site := SecFinalTransfer.circuitOfDecoder_output E decode labelRank
-          (labels seedLow) (decoderLaw E seedLow) g r i frame hi hd
-        subst i
-        have hi' : (publicCircuit E seedLow).request g frame.site = some r := hi
-        rw [if_pos hit, Circuit.overlay_at _ hi']
-        simp only [labels, (decoded_public hd).2, Bool.false_eq_true, if_false, lowHalf,
-          BitVec.extractLsb'_eq_self]
-      · rw [if_neg hit, hr]
-        symm
-        apply Circuit.overlay_off
-        intro i hi
-        obtain ⟨f, hf, hm⟩ := (SecFinalTransfer.circuitOfDecoder_lookup E decode labelRank
-          (labels seedLow) (decoderLaw E seedLow) g r).mp ⟨i, hi⟩
-        have eq : frame = f := Option.some.inj (hd.symm.trans hf)
-        subst f
-        exact hit hm
-  · have no : decode q = none := by
-      cases h : decode q with
-      | none => rfl
-      | some f => exact (mem (all ((SecPlanting.mem_structuredQueries q).mpr (decode_iff.mp h).2.1))).elim
-    simp only [SecBlindGame.reference, no, SecTransfer.extend, QueryCache.empty_apply,
-      Option.getD_none, dif_neg mem]
+  apply SecFinalTransfer.referenceHash_eq_programmed
+  · intro q outside
+    cases h : decode q with
+    | none => rfl
+    | some f => exact (outside (all ((SecPlanting.mem_structuredQueries q).mpr (decode_iff.mp h).2.1))).elim
+  · exact SecFinalTransfer.circuitOfDecoder_lookup E decode labelRank
+      (labels seedLow) (decoderLaw E seedLow) g
+  · intro q i frame read dec
+    have hi := SecFinalTransfer.circuitOfDecoder_output E decode labelRank
+      (labels seedLow) (decoderLaw E seedLow) g q i frame read dec
+    subst i
+    simp only [labels, (decoded_public dec).2, Bool.false_eq_true, if_false, highHalf, lowHalf]
+    exact (splitWord (g frame.site)).symm
 
 theorem publicPlanting {α : Type} (E : Finset Query) (all : structuredQueries ⊆ E)
     (seedLow : BlindCore.Table Address) (run : Hash → ProbComp α) :
@@ -195,7 +163,7 @@ theorem publicPlanting {α : Type} (E : Finset Query) (all : structuredQueries �
       𝒮[(do
         let g ← $ᵗ Words Address
         let base ← $ᵗ Words E
-        run (SecBlindGame.reference decode (labels seedLow g)
+        run (SecBlindGame.reference decode (labels seedLow g) (highHalf g)
           (SecTransfer.extend E ∅ base)))] := by
   simp_rw [publicReference_eq E all]
   exact (publicCircuit E seedLow).overlay_draw_bind _
@@ -375,7 +343,7 @@ theorem seedCircuit_read (E : Finset Query) (all : structuredQueries ⊆ E) (sk 
 
 noncomputable def seededReference (E : Finset Query) (all : structuredQueries ⊆ E)
     (sk : SecretKey) (seeds g : Words Address) (base : Words E) : Hash :=
-  SecBlindGame.reference decode (labels (lowHalf seeds) g)
+  SecBlindGame.reference decode (labels (lowHalf seeds) g) (highHalf g)
     (SecTransfer.extend E ∅ ((seedCircuit E all sk).overlay seeds base))
 
 theorem seedPlanting {α : Type} (E : Finset Query) (all : structuredQueries ⊆ E)
@@ -444,7 +412,7 @@ theorem decodeGuard (ri ow lf st : Nat) (hri : ri < 8) (how : ow < 64)
 
 open private leafInputs from ShrincsGolfCandidate.V3.SecBlindGame in
 theorem decodeLeaf (ri ow lf : Nat) (hri : ri < 8) (how : ow < 64) (hlf : lf < 64)
-    (tree : BitVec 64) (x y : Node129) (valid : ri < 7 ∨ y = (0#64, 0#63, ⟨0, by decide⟩)) :
+    (tree : BitVec 64) (x y : Node129) (valid : ri < 7 ∨ y = (0#64, 0#64, 0#1)) :
     decode (reqBgsLeaf ri ow lf tree x y) = some
       ⟨address (w0BgsLeaf ri ow lf) tree, leafInputs ri ow lf tree x y⟩ := by
   refine decode_iff.mpr ⟨SecBlindGame.decode_bgsLeaf ri ow lf (by omega) how hlf tree x y valid,
@@ -511,9 +479,8 @@ theorem decodeMerge (ri ow d p : Nat) (hri : ri < 8) (how : ow < 64) (hd : d < b
 theorem decodeTop (lvl p : Nat) (hlvl : lvl < 4) (hp : p < 2 ^ lvl)
     (tree : BitVec 64) (x y : Node) :
     decode (reqBgsTopMerge lvl p tree x y) = some
-      ⟨address (w0BgsTopMerge lvl p) tree,
-        [(topAt (lvl + 1) (2 * p) tree, if lvl = 3 then .root (encodeNode x) else .inl (encodeNode x)),
-         (topAt (lvl + 1) (2 * p + 1) tree, if lvl = 3 then .root (encodeNode y) else .inl (encodeNode y))]⟩ := by
+      ⟨address (w0BgsTopMerge lvl p) tree, [(topAt (lvl + 1) (2 * p) tree, .inl (encodeNode x)),
+        (topAt (lvl + 1) (2 * p + 1) tree, .inl (encodeNode y))]⟩ := by
   refine decode_iff.mpr ⟨SecBlindGame.decode_bgsTopMerge lvl p hlvl hp tree x y, by change 0 < 6; decide, ?_⟩
   have hl : lvl < 16 := by omega
   have hn : lvl + 1 < 16 := by omega
@@ -591,15 +558,19 @@ theorem publicAnswer (E : Finset Query) (all : structuredQueries ⊆ E)
     (sk : SecretKey) (seeds g : Words Address) (base : Words E)
     {q : Query} {f : Frame Address} (decoded : decode q = some f)
     (matched : f.Matches (labels (lowHalf seeds) g)) :
-    seededReference E all sk seeds g base q = labels (lowHalf seeds) g f.site := by
-  simp only [seededReference, SecBlindGame.reference, decoded, if_pos matched]
+    encodeNode129 (loNode129 (seededReference E all sk seeds g base q)) =
+      labels (lowHalf seeds) g f.site := by
+  simp only [seededReference, SecBlindGame.reference, decoded, if_pos matched,
+    encodeNode129_loNode129]
+  rw [BitVec.extractLsb'_append_eq_of_add_le (by decide : 0 + 129 ≤ 129),
+    BitVec.extractLsb'_eq_self]
 
 theorem prfWots_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (sk : SecretKey) (seeds g : Words Address) (base : Words E)
     (l : Fin 4) (lf c : Nat) (tree : BitVec 64) :
     let h := seededReference E all sk seeds g base
     encodeNode129 (wotsSkF h (skSeedOf sk) l tree lf c) =
-      BlindCore.wideProj (labels (lowHalf seeds) g (chainAt l.val lf c 0 tree)) := by
+      labels (lowHalf seeds) g (chainAt l.val lf c 0 tree) := by
   let d := address (w0PrfWots l.val lf c) tree
   let q := reqPrfWots l.val lf c tree (skSeedOf sk)
   have no : tagOf q ≠ 0 := by rw [show tagOf q = 1 from tagOf_reqPrfWots ..]; decide
@@ -619,10 +590,10 @@ theorem prfWots_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     decide
   have unframed : decode q = none := by simp only [decode, SecBlindGame.decodeFrame_nonpublic no, Option.filter_none]
   change encodeNode129 (loNode129 (seededReference E all sk seeds g base q)) =
-    BlindCore.wideProj (labels (lowHalf seeds) g d)
+    labels (lowHalf seeds) g d
   rw [seededReference, SecBlindGame.reference, unframed, encodeNode129_loNode129,
     ← wire, seedCircuit_read E all sk seeds base d tag]
-  simp only [labels, seed, if_true, lowHalf, BitVec.extractLsb'_eq_self]
+  simp only [labels, seed, if_true, lowHalf]
 
 theorem wots_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (sk : SecretKey) (seeds g : Words Address) (base : Words E)
@@ -630,7 +601,7 @@ theorem wots_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (n : Nat) (hn : n ≤ 256) :
     let h := seededReference E all sk seeds g base
     encodeNode129 (wotsChainF h l lf c tree (wotsSkF h (skSeedOf sk) l tree lf c) 0 n) =
-      BlindCore.wideProj (labels (lowHalf seeds) g (chainAt l.val lf c n tree)) := by
+      labels (lowHalf seeds) g (chainAt l.val lf c n tree) := by
   let h := seededReference E all sk seeds g base
   induction n with
   | zero => exact prfWots_planted E all sk seeds g base l lf c tree
@@ -646,11 +617,9 @@ theorem wots_planted (E : Finset Query) (all : structuredQueries ⊆ E)
       rw [List.mem_singleton] at hp
       subst p
       exact (ih (by omega)).symm
-    have ans : h q = labels (lowHalf seeds) g (address (w0WotsStep l.val lf c n) tree) :=
-      publicAnswer E all sk seeds g base read known
-    have label := (congrArg (fun v => encodeNode129 (loNode129 v)) ans).trans (encodeNode129_loNode129 _)
+    have label := publicAnswer E all sk seeds g base read known
     change encodeNode129 (wotsChainF h l lf c tree (wotsSkF h (skSeedOf sk) l tree lf c) 0 (n + 1)) = _
-    rw [← wotsChainF_add, Nat.zero_add, wotsChainF, wotsChainF]
+    rw [← wotsChainF_add, Nat.zero_add]
     exact label
 
 theorem wots_leaf_planted (E : Finset Query) (all : structuredQueries ⊆ E)
@@ -673,10 +642,10 @@ theorem wots_leaf_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     exact (wots_planted E all sk seeds g base l lf i.val tree hlf
       (i.isLt.trans_le ((htL_le_22 l).trans (by decide)))
       (htW l - 1) (by fin_cases l <;> decide)).symm
-  have eq := congrArg (fun v : BitVec 256 => v.extractLsb' 0 128)
+  have eq := congrArg (fun v : BitVec 129 => v.extractLsb' 0 128)
     (publicAnswer E all sk seeds g base read known)
   change encodeNode (loNode (h q)) = (labels (lowHalf seeds) g d).extractLsb' 0 128
-  exact (encodeNode_loNode (h q)).trans eq
+  exact (encodeNode129_low (loNode129 (h q))).symm.trans eq
 
 theorem xmss_count_le (n k : Nat) : xmssLevelCount n k ≤ n := by
   induction k with
@@ -743,11 +712,11 @@ theorem xmss_planted (E : Finset Query) (all : structuredQueries ⊆ E)
         · exact (ih _ (by omega) (by omega)).symm
         · obtain rfl := List.mem_singleton.mp ha
           exact (ih _ (by omega) pair).symm
-      have eq := congrArg (fun v : BitVec 256 => v.extractLsb' 0 128)
+      have eq := congrArg (fun v : BitVec 129 => v.extractLsb' 0 128)
         (publicAnswer E all sk seeds g base read known)
       change encodeNode (xmssNodeF h (skSeedOf sk) l tree (k + 1) p) = _
       rw [xmssNodeF, if_pos pair, xmssAt, if_neg (Nat.succ_ne_zero k), if_neg ordinary]
-      exact (encodeNode_loNode (h req)).trans eq
+      exact (encodeNode129_low (loNode129 (h req))).symm.trans eq
     · obtain ⟨hl, hk', hp'⟩ := xmss_only_promotion l k p (by omega) hp pair
       have eq : l = 3 := Fin.ext hl
       subst k
@@ -768,7 +737,7 @@ theorem prfBgs_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (ri ow lf : Nat) (tree : BitVec 64) :
     let h := seededReference E all sk seeds g base
     encodeNode129 (bgsSkLeafF h (skSeedOf sk) tree ri ow lf) =
-      BlindCore.wideProj (labels (lowHalf seeds) g (guardAt ri ow lf 0 tree)) := by
+      labels (lowHalf seeds) g (guardAt ri ow lf 0 tree) := by
   let d := address (w0PrfBgs ri ow lf) tree
   let q := reqPrfBgs ri ow lf tree (skSeedOf sk)
   have no : tagOf q ≠ 0 := by rw [show tagOf q = 1 from tagOf_reqPrfBgs ..]; decide
@@ -788,10 +757,10 @@ theorem prfBgs_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     decide
   have unframed : decode q = none := by simp only [decode, SecBlindGame.decodeFrame_nonpublic no, Option.filter_none]
   change encodeNode129 (loNode129 (seededReference E all sk seeds g base q)) =
-    BlindCore.wideProj (labels (lowHalf seeds) g d)
+    labels (lowHalf seeds) g d
   rw [seededReference, SecBlindGame.reference, unframed, encodeNode129_loNode129,
     ← wire, seedCircuit_read E all sk seeds base d tag]
-  simp only [labels, seed, if_true, lowHalf, BitVec.extractLsb'_eq_self]
+  simp only [labels, seed, if_true, lowHalf]
 
 theorem guard_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (sk : SecretKey) (seeds g : Words Address) (base : Words E)
@@ -799,7 +768,7 @@ theorem guard_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (n : Nat) (hn : n ≤ 16) :
     let h := seededReference E all sk seeds g base
     encodeNode129 (bgsGuardChainF h ri ow lf tree (bgsSkLeafF h (skSeedOf sk) tree ri ow lf) 0 n) =
-      BlindCore.wideProj (labels (lowHalf seeds) g (guardAt ri ow lf n tree)) := by
+      labels (lowHalf seeds) g (guardAt ri ow lf n tree) := by
   let h := seededReference E all sk seeds g base
   induction n with
   | zero => exact prfBgs_planted E all sk seeds g base ri ow lf tree
@@ -815,21 +784,19 @@ theorem guard_planted (E : Finset Query) (all : structuredQueries ⊆ E)
       rw [List.mem_singleton] at hp
       subst p
       exact (ih (by omega)).symm
-    have ans : h q = labels (lowHalf seeds) g (address (w0BgsGuard ri ow lf n) tree) :=
-      publicAnswer E all sk seeds g base read known
-    have label := (congrArg (fun v => encodeNode129 (loNode129 v)) ans).trans (encodeNode129_loNode129 _)
+    have label := publicAnswer E all sk seeds g base read known
     change encodeNode129 (bgsGuardChainF h ri ow lf tree (bgsSkLeafF h (skSeedOf sk) tree ri ow lf) 0 (n + 1)) = _
-    rw [← bgsGuardChainF_add, Nat.zero_add, bgsGuardChainF, bgsGuardChainF]
+    rw [← bgsGuardChainF_add, Nat.zero_add]
     exact label
 
 theorem edge_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (sk : SecretKey) (seeds g : Words Address) (base : Words E)
     (ri ow d i : Nat) (tree : BitVec 64) (hr : ri < 8) (ho : ow < 64) (hd : d < 6) (hi : i < 128)
     (start : Node129)
-    (source : encodeNode129 start = BlindCore.wideProj (labels (lowHalf seeds) g (ownerAt ri ow (d + 1) i tree)))
+    (source : encodeNode129 start = labels (lowHalf seeds) g (ownerAt ri ow (d + 1) i tree))
     (n : Nat) (hn : n ≤ 16) :
     encodeNode129 (bgsEdgeChainF (seededReference E all sk seeds g base) ri ow d i tree start 0 n) =
-      BlindCore.wideProj (labels (lowHalf seeds) g (edgeAt ri ow d i n tree)) := by
+      labels (lowHalf seeds) g (edgeAt ri ow d i n tree) := by
   let h := seededReference E all sk seeds g base
   induction n with
   | zero => exact source
@@ -845,11 +812,9 @@ theorem edge_planted (E : Finset Query) (all : structuredQueries ⊆ E)
       rw [List.mem_singleton] at hp
       subst p
       exact (ih (by omega)).symm
-    have ans : h q = labels (lowHalf seeds) g (address (w0BgsEdge ri ow d i n) tree) :=
-      publicAnswer E all sk seeds g base read known
-    have label := (congrArg (fun v => encodeNode129 (loNode129 v)) ans).trans (encodeNode129_loNode129 _)
+    have label := publicAnswer E all sk seeds g base read known
     change encodeNode129 (bgsEdgeChainF h ri ow d i tree start 0 (n + 1)) = _
-    rw [← bgsEdgeChainF_add, Nat.zero_add, bgsEdgeChainF, bgsEdgeChainF]
+    rw [← bgsEdgeChainF_add, Nat.zero_add]
     exact label
 
 theorem bgs_depth_bounds (r : Nat) : 5 ≤ bgsDepth r ∧ bgsDepth r ≤ 6 := by
@@ -862,12 +827,12 @@ theorem owner_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (ri ow : Nat) (tree : BitVec 64) (hr : ri < 8) (ho : ow < 64)
     (next : Nat → Node129)
     (nextLabel : ∀ i < 2 ^ bgsDepth ri, ri < 7 →
-      encodeNode129 (next i) = BlindCore.wideProj (labels (lowHalf seeds) g (ownerAt (ri + 1) i 0 0 tree)))
-    (endRound : ¬ri < 7 → ∀ i, next i = (0#64, 0#63, ⟨0, by decide⟩))
+      encodeNode129 (next i) = labels (lowHalf seeds) g (ownerAt (ri + 1) i 0 0 tree))
+    (endRound : ¬ri < 7 → ∀ i, next i = (0#64, 0#64, 0#1))
     (d p : Nat) (dh : d ≤ bgsDepth ri) (ph : p < 2 ^ d) :
     let h := seededReference E all sk seeds g base
     encodeNode129 (bgsOwnerNodeF h (skSeedOf sk) tree ri ow next d p) =
-      BlindCore.wideProj (labels (lowHalf seeds) g (ownerAt ri ow d p tree)) := by
+      labels (lowHalf seeds) g (ownerAt ri ow d p tree) := by
   let h := seededReference E all sk seeds g base
   let label := labels (lowHalf seeds) g
   let L := bgsDepth ri
@@ -893,10 +858,8 @@ theorem owner_planted (E : Finset Query) (all : structuredQueries ⊆ E)
           subst inp
           exact (nextLabel p (by simpa only [bottom] using ph) earlier).symm
         · simp [earlier] at rest
-    have hit := (congrArg (fun v => encodeNode129 (loNode129 v))
-      (publicAnswer E all sk seeds g base read known)).trans (encodeNode129_loNode129 _)
-    change encodeNode129 (bgsOwnerNodeF h (skSeedOf sk) tree ri ow next d p) =
-      BlindCore.wideProj (label (ownerAt ri ow d p tree))
+    have hit := publicAnswer E all sk seeds g base read known
+    change encodeNode129 (bgsOwnerNodeF h (skSeedOf sk) tree ri ow next d p) = label (ownerAt ri ow d p tree)
     rw [bgsOwnerNodeF, dif_pos bottom, ownerAt, if_pos bottom]
     exact hit
   · have inner : d < L := by omega
@@ -915,10 +878,10 @@ theorem owner_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     let stop := bgsCAt ri d
     let left := bgsEdgeChainF h ri ow d (2 * p) tree x 0 stop
     let right := bgsEdgeChainF h ri ow d (2 * p + 1) tree y 0 stop
-    have leftLabel : encodeNode129 x = BlindCore.wideProj (label (ownerAt ri ow (d + 1) (2 * p) tree)) :=
+    have leftLabel : encodeNode129 x = label (ownerAt ri ow (d + 1) (2 * p) tree) :=
       owner_planted E all sk seeds g base ri ow tree hr ho next nextLabel endRound (d + 1) (2 * p)
         dep leftBound
-    have rightLabel : encodeNode129 y = BlindCore.wideProj (label (ownerAt ri ow (d + 1) (2 * p + 1) tree)) :=
+    have rightLabel : encodeNode129 y = label (ownerAt ri ow (d + 1) (2 * p + 1) tree) :=
       owner_planted E all sk seeds g base ri ow tree hr ho next nextLabel endRound (d + 1) (2 * p + 1)
         dep rightBound
     have leftEnd := edge_planted E all sk seeds g base ri ow d (2 * p) tree hr ho level leftSmall
@@ -935,12 +898,9 @@ theorem owner_planted (E : Finset Query) (all : structuredQueries ⊆ E)
       rcases mem with rfl | rfl
       · exact leftEnd.symm
       · exact rightEnd.symm
-    have hit := (congrArg (fun v => encodeNode129 (loNode129 v))
-      (publicAnswer E all sk seeds g base read known)).trans (encodeNode129_loNode129 _)
-    change encodeNode129 (bgsOwnerNodeF h (skSeedOf sk) tree ri ow next d p) =
-      BlindCore.wideProj (label (ownerAt ri ow d p tree))
+    change encodeNode129 (bgsOwnerNodeF h (skSeedOf sk) tree ri ow next d p) = label (ownerAt ri ow d p tree)
     rw [bgsOwnerNodeF, dif_neg bottom, dif_pos inner, ownerAt, if_neg bottom]
-    exact hit
+    exact publicAnswer E all sk seeds g base read known
 termination_by bgsDepth ri - d
 
 theorem round_planted (E : Finset Query) (all : structuredQueries ⊆ E)
@@ -948,7 +908,7 @@ theorem round_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (ri ow : Nat) (tree : BitVec 64) (hr : ri < 8) (ho : ow < 64) :
     let h := seededReference E all sk seeds g base
     encodeNode129 (bgsRoundRootF h (skSeedOf sk) tree ri ow) =
-      BlindCore.wideProj (labels (lowHalf seeds) g (ownerAt ri ow 0 0 tree)) := by
+      labels (lowHalf seeds) g (ownerAt ri ow 0 0 tree) := by
   dsimp only
   rw [bgsRoundRootF_eq]
   refine owner_planted E all sk seeds g base ri ow tree hr ho _ ?_ ?_ 0 0
@@ -969,67 +929,49 @@ theorem bgs_top_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (tree : BitVec 64) (lvl i : Nat) (height : lvl ≤ 4) (valid : i < 2 ^ lvl) :
     let h := seededReference E all sk seeds g base
     encodeNode (bgsTopNodeF h (skSeedOf sk) tree lvl i) =
-      if lvl = 4 then BlindCore.rootProj (labels (lowHalf seeds) g (topAt lvl i tree))
-      else (labels (lowHalf seeds) g (topAt lvl i tree)).extractLsb' 0 128 := by
+      (labels (lowHalf seeds) g (topAt lvl i tree)).extractLsb' 0 128 := by
   let h := seededReference E all sk seeds g base
   let label := labels (lowHalf seeds) g
   by_cases bottom : lvl = 4
   · subst lvl
     have lower := round_planted E all sk seeds g base 0 i tree (by decide)
       (valid.trans (by decide : 2 ^ 4 < 64))
-    have eqNode : bgsRoundRootF h (skSeedOf sk) tree 0 i =
-        loNode129 (label (ownerAt 0 i 0 0 tree)) :=
-      encodeNode129_injective (lower.trans (encodeNode129_loNode129 _).symm)
     change encodeNode (bgsTopNodeF h (skSeedOf sk) tree 4 i) = _
-    rw [bgsTopNodeF, topAt, if_pos rfl, if_pos rfl, eqNode, encodeNode_node129RootTo128_loNode129]
+    rw [bgsTopNodeF, topAt, if_pos rfl, ← encodeNode129_low, lower]
   · have inner : lvl < 4 := by omega
     have rightBound : 2 * i + 1 < 2 ^ (lvl + 1) := by rw [pow_succ]; omega
     have leftBound : 2 * i < 2 ^ (lvl + 1) := by omega
     let x := bgsTopNodeF h (skSeedOf sk) tree (lvl + 1) (2 * i)
     let y := bgsTopNodeF h (skSeedOf sk) tree (lvl + 1) (2 * i + 1)
-    have lx := bgs_top_planted E all sk seeds g base tree (lvl + 1) (2 * i) (by omega) leftBound
-    have ly := bgs_top_planted E all sk seeds g base tree (lvl + 1) (2 * i + 1) (by omega) rightBound
+    have lx : encodeNode x = (label (topAt (lvl + 1) (2 * i) tree)).extractLsb' 0 128 :=
+      bgs_top_planted E all sk seeds g base tree (lvl + 1) (2 * i) (by omega) leftBound
+    have ly : encodeNode y = (label (topAt (lvl + 1) (2 * i + 1) tree)).extractLsb' 0 128 :=
+      bgs_top_planted E all sk seeds g base tree (lvl + 1) (2 * i + 1) (by omega) rightBound
     let q := reqBgsTopMerge lvl i tree x y
     let f : Frame Address := ⟨address (w0BgsTopMerge lvl i) tree,
-      [(topAt (lvl + 1) (2 * i) tree, if lvl = 3 then .root (encodeNode x) else .inl (encodeNode x)),
-        (topAt (lvl + 1) (2 * i + 1) tree, if lvl = 3 then .root (encodeNode y) else .inl (encodeNode y))]⟩
+      [(topAt (lvl + 1) (2 * i) tree, .inl (encodeNode x)),
+        (topAt (lvl + 1) (2 * i + 1) tree, .inl (encodeNode y))]⟩
     have read : decode q = some f := decodeTop lvl i inner valid tree x y
     have known : f.Matches label := by
       intro inp mem
-      change inp ∈ [(topAt (lvl + 1) (2 * i) tree, if lvl = 3 then .root (encodeNode x) else .inl (encodeNode x)),
-        (topAt (lvl + 1) (2 * i + 1) tree, if lvl = 3 then .root (encodeNode y) else .inl (encodeNode y))] at mem
+      change inp ∈ [(topAt (lvl + 1) (2 * i) tree, .inl (encodeNode x)),
+        (topAt (lvl + 1) (2 * i + 1) tree, .inl (encodeNode y))] at mem
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-      by_cases h3 : lvl = 3
-      · rw [if_pos (by omega : lvl + 1 = 4)] at lx ly
-        rcases mem with rfl | rfl
-        · rw [if_pos h3]
-          exact lx.symm
-        · rw [if_pos h3]
-          exact ly.symm
-      · rw [if_neg (by omega : lvl + 1 ≠ 4)] at lx ly
-        rcases mem with rfl | rfl
-        · rw [if_neg h3]
-          exact lx.symm
-        · rw [if_neg h3]
-          exact ly.symm
-    have ans : h q = label (address (w0BgsTopMerge lvl i) tree) :=
-      publicAnswer E all sk seeds g base read known
-    have eq := congrArg (fun v : BitVec 256 => v.extractLsb' 0 128) ans
-    have hstep : bgsTopNodeF h (skSeedOf sk) tree lvl i = loNode (h q) := by
-      rcases (by omega : lvl = 0 ∨ lvl = 1 ∨ lvl = 2 ∨ lvl = 3) with rfl | rfl | rfl | rfl <;>
-        · rw [bgsTopNodeF, if_pos inner]
-          exact bottom
-    change encodeNode (bgsTopNodeF h (skSeedOf sk) tree lvl i) =
-      if lvl = 4 then BlindCore.rootProj (label (topAt lvl i tree))
-      else (label (topAt lvl i tree)).extractLsb' 0 128
-    rw [hstep, topAt, if_neg bottom, if_neg bottom]
-    exact (encodeNode_loNode (h q)).trans eq
+      rcases mem with rfl | rfl
+      · exact lx.symm
+      · exact ly.symm
+    have eq := congrArg (fun v : BitVec 129 => v.extractLsb' 0 128)
+      (publicAnswer E all sk seeds g base read known)
+    change encodeNode (bgsTopNodeF h (skSeedOf sk) tree lvl i) = _
+    rw [bgsTopNodeF, if_pos inner, topAt, if_neg bottom]
+    · exact (encodeNode129_low (loNode129 (h q))).symm.trans eq
+    · exact bottom
 termination_by 4 - lvl
 
 /-! The ideal interaction with explicit signing log and charged verifier queries. -/
 
-abbrev GameSpec := World + SigningSpec Images.expandedSubmission.sizes
-abbrev GameLog := SigningLog Images.expandedSubmission.sizes
+abbrev GameSpec := World + SigningSpec Images.submission.sizes
+abbrev GameLog := SigningLog Images.submission.sizes
 abbrev V3Adversary := Adversary Images.submission.sizes
 
 def idealAnswer (h : Hash) (sk : SecretKey) :
@@ -1123,7 +1065,7 @@ theorem idealRun_projection {α : Type} (h : Hash) (sk : SecretKey) (p : OracleC
         rw [SecTransfer.fixedRun_query]
         simp only [SecTransfer.fixedRun_pure, StateT.run_pure]
         rfl
-      · change (((QueryImpl.withLogging (spec := SigningSpec Images.expandedSubmission.sizes)
+      · change (((QueryImpl.withLogging (spec := SigningSpec Images.submission.sizes)
           (fun m => SecTransfer.entry (Security.entries h) .sign (sk, m)) msg).run)).run u = _
         rw [logging_run, StateT.run_map, SecTransfer.entry_run, map_pure]
         rfl
@@ -1140,13 +1082,13 @@ theorem idealRun_projection {α : Type} (h : Hash) (sk : SecretKey) (p : OracleC
     simp only [append, List.append_assoc]
 
 noncomputable def queryGame (a : V3Adversary) (pk : PublicKey) :
-    OracleComp GameSpec (Option (Forgery Images.expandedSubmission.sizes) × Bool) := do
-  let f ← Selective2940Game.liftAdversary a pk
+    OracleComp GameSpec (Option (Forgery Images.submission.sizes) × Bool) := do
+  let f ← a pk
   let some f := f | return (none, false)
   let accepted ← liftHash (SecFinalTransfer.verifyOracle f.message pk (decodeSig f.signature))
   return (some f, accepted)
 
-def Won (out : Option (Forgery Images.expandedSubmission.sizes) × Bool) (log : GameLog) : Prop :=
+def Won (out : Option (Forgery Images.submission.sizes) × Bool) (log : GameLog) : Prop :=
   ∃ f, out.1 = some f ∧ out.2 = true ∧ ¬ log.Contains f.message f.signature
 
 theorem idealRun_bind {α β : Type} (h : Hash) (sk : SecretKey) (p : OracleComp GameSpec α)
@@ -1195,7 +1137,7 @@ def CutWin {α : Type} (P : α → GameLog → Prop) (Q : Nat)
     (out : α × Nat × GameLog × List Query) : Prop :=
   out.2.1 ≤ Q ∧ out.2.2.1.WithinLifetime ∧ P out.1 out.2.2.1
 
-abbrev GameOutput := Option (Forgery Images.expandedSubmission.sizes) × Bool
+abbrev GameOutput := Option (Forgery Images.submission.sizes) × Bool
 
 noncomputable def score (z : GameOutput × Nat × GameLog × List Query) : Bool × Nat := by
   classical
@@ -1209,18 +1151,15 @@ theorem score_event (Q : Nat) (z : GameOutput × Nat × GameLog × List Query) :
 def winningScore (r : Bool × Nat) : Bool × Nat :=
   if r.1 then r else (false, 0)
 
-section
-attribute [local irreducible] Spec.decodeSig Spec.v3VerifyStructF Spec.verifyCallsF
-
 theorem score_from_spec (h : Hash) (sk : SecretKey) (a : V3Adversary) :
-    winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0 =
+    winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0 =
       (winningScore ∘ score) <$> idealRun h sk (queryGame a (v3KeygenF h sk)) Spec.KEYGEN_CALLS [] [] := by
   classical
   let pk := v3KeygenF h sk
   rw [queryGame, idealRun_bind, map_bind]
   simp only [SecTransfer.specGameWithKey, StateT.run_bind, SecTransfer.entry_run, Security.entries,
     Nat.zero_add, pure_bind, map_bind]
-  have proj := idealRun_projection h sk (Selective2940Game.liftAdversary a pk) Spec.KEYGEN_CALLS [] []
+  have proj := idealRun_projection h sk (a pk) Spec.KEYGEN_CALLS [] []
   simp only [List.reverse_nil, List.nil_append, id_map'] at proj
   rw [← proj, bind_map_left]
   apply bind_congr
@@ -1236,16 +1175,14 @@ theorem score_from_spec (h : Hash) (sk : SecretKey) (a : V3Adversary) :
     · rw [SecFinalTransfer.hashCalls_verifyOracle_of_accept h sk f.message _ accept]
       simp
 
-end
-
 theorem ideal_event (h : Hash) (sk : SecretKey) (a : V3Adversary) (Q : Nat) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0] =
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0] =
       Pr[CutWin Won Q | idealRun h sk (queryGame a (v3KeygenF h sk)) Spec.KEYGEN_CALLS [] []] := by
   let event (r : Bool × Nat) := r.1 = true ∧ r.2 ≤ Q
   have unchanged (r : Bool × Nat) : event (winningScore r) ↔ event r := by
     rcases r with ⟨_ | _, u⟩ <;> simp [event, winningScore]
-  rw [show Pr[event | (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0] =
-      Pr[event | winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0] by
+  rw [show Pr[event | (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0] =
+      Pr[event | winningScore <$> (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0] by
     rw [probEvent_map]
     exact probEvent_ext (fun r _ => (unchanged r).symm)]
   rw [score_from_spec, probEvent_map]
@@ -1466,7 +1403,7 @@ theorem history_subset (t : List (Row × HMsgDecoded)) :
 
 open private expectedValue_map from ShrincsGolfCandidate.V3.BlindCore in
 theorem tapeCoverage (n : Nat) (hn : n ≤ LIFETIME) :
-    expectedValue (SecAdvance.sample n) (SecCoverage.density ∘ signingHistory) ≤ BlindCore.coverageRisk := by
+    expectedValue (SecAdvance.sample n) (SecCoverage.density ∘ signingHistory) ≤ BlindCore.risk := by
   let tape := sampleList ($ᵗ (Row × HMsgDecoded)) n
   have rowLaw : 𝒮[(Prod.fst : Row × HMsgDecoded → Row) <$> ($ᵗ (Row × HMsgDecoded))] =
       𝒮[SecAdvance.draw] := by
@@ -1500,7 +1437,7 @@ theorem tapeCoverage_budget {α : Type} (n Q : Nat) (hn : n ≤ LIFETIME)
     (run : List Row → ProbComp α) (covered : α → Prop)
     (charge : ∀ t, Pr[covered | run t] ≤
       (Q : ENNReal) * SecCoverage.density (signingHistory t)) :
-    Pr[covered | SecAdvance.sample n >>= run] ≤ (Q : ENNReal) * BlindCore.coverageRisk := by
+    Pr[covered | SecAdvance.sample n >>= run] ≤ (Q : ENNReal) * BlindCore.risk := by
   rw [probEvent_bind_eq_expectedValue]
   refine (expectedValue_mono _ charge).trans ?_
   have factor :
@@ -1519,7 +1456,7 @@ theorem adaptiveTapeCoverage {α : Type} (n Q : Nat) (hn : n ≤ LIFETIME)
       (SecAdvance.initial, t)) → z.calls.length ≤ Q) :
     Pr[fun z => z.hit = true | SecAdvance.sample n >>= fun t =>
       SecCoverage.observe (signingHistory t) (program t) (SecAdvance.initial, t)] ≤
-      (Q : ENNReal) * BlindCore.coverageRisk := by
+      (Q : ENNReal) * BlindCore.risk := by
   apply tapeCoverage_budget n Q hn
   intro t
   let history := signingHistory t
@@ -1601,7 +1538,7 @@ theorem raw_certified (history : List HMsgDecoded) (s : SecAdvance.State)
       exact ok p z cached covered
 
 theorem terminal_clear (base : Hash) (sk : SecretKey) (msg : Message)
-    (wire : Bytes 2935) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
+    (wire : Bytes 2944) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
     (coherent : SecAdvance.Coherent state) (certified : CertifiedDigestCache history state)
     (accept : v3VerifyStructF (signedHash base sk state) msg
       (v3KeygenF (signedHash base sk state) sk) (decodeSig wire) = true)
@@ -1612,13 +1549,12 @@ theorem terminal_clear (base : Hash) (sk : SecretKey) (msg : Message)
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF (signedHash base sk state) sk e.1).map encodeSig)
     (attempt : ∀ m r, state.signed m = some r → ∃ e ∈ log, e.1 = m)
-    (cached : let h := signedHash base sk state
-      let s := decodeSig wire
-      let q := reqHMsg (Extraction.ftsCtr h msg s) s.rand msg
-      state.cache q = some (h q)) : False := by
+    (cached : let s := decodeSig wire
+      let q := reqHMsg s.ctrFts.toNat s.rand msg
+      state.cache q = some ((signedHash base sk state) q)) : False := by
   let h := signedHash base sk state
   let s := decodeSig wire
-  let q := reqHMsg (Extraction.ftsCtr h msg s) s.rand msg
+  let q := reqHMsg s.ctrFts.toNat s.rand msg
   have covered : CoveredAnswer history (h q) :=
     ⟨(Extraction.verification_path h sk msg s accept).1,
       Extraction.bgs_covered_of_exposures _ _ _ _ _ exposure⟩
@@ -1655,9 +1591,9 @@ theorem mix_overlay {D : Type} (sk : SecretKey) (E : Finset Query) (C : Circuit 
     rw [C.overlay_off off, mixTables, mixTables, C.overlay_off off]
 
 theorem publicReference_mix (sk : SecretKey) (E : Finset Query)
-    (low : BlindCore.Table Address) (base digest : Words E) :
-    SecBlindGame.reference decode low (SecTransfer.extend E ∅ (mixTables sk E base digest)) =
-      digestHash sk (SecBlindGame.reference decode low (SecTransfer.extend E ∅ base))
+    (low : BlindCore.Table Address) (high : SecBlindGame.HighTable Address) (base digest : Words E) :
+    SecBlindGame.reference decode low high (SecTransfer.extend E ∅ (mixTables sk E base digest)) =
+      digestHash sk (SecBlindGame.reference decode low high (SecTransfer.extend E ∅ base))
         (SecTransfer.extend E ∅ digest) := by
   classical
   funext q
@@ -1709,7 +1645,7 @@ theorem keygen_effect (sk : SecretKey) (E : Finset Query) (all : structuredQueri
     let root := xmssAt 3 (htH 3) 0 (0#64)
     let h := digestHash sk (seededReference E all sk seeds rows ordinary) (SecTransfer.extend E ∅ digest)
     ((simulateQ (BlindCore.fixedMonitor g (SecTransfer.extend E ∅ ordinary))
-      ((fun y : BitVec 256 => y.extractLsb' 0 128) <$> SecBlindGame.disclose root)).run
+      ((fun y : BitVec 129 => y.extractLsb' 0 128) <$> SecBlindGame.disclose root)).run
       ((fun _ => none), false)) =
       pure (v3KeygenF h sk, Function.update (fun _ => none) root (some (g root)), false) := by
   intro g root h
@@ -1723,7 +1659,7 @@ theorem seededReference_outside_seed (sk : SecretKey) (E : Finset Query)
     (all : structuredQueries ⊆ E) (seeds rows : Words Address) (base : Words E)
     (q : Query) (safe : ¬ Security.SeedRequest sk q) :
     seededReference E all sk seeds rows base q =
-      SecBlindGame.reference decode (labels (lowHalf seeds) rows)
+      SecBlindGame.reference decode (labels (lowHalf seeds) rows) (highHalf rows)
         (SecTransfer.extend E ∅ base) q := by
   have residual : SecTransfer.extend E ∅ ((seedCircuit E all sk).overlay seeds base) q =
       SecTransfer.extend E ∅ base q := by
@@ -1750,14 +1686,14 @@ theorem hash_compare_ordinary (sk : SecretKey) (E : Finset Query)
       (SecTransfer.extend E ∅ base) s)
     (out : (BitVec 256 × SecBlindGame.State Address) × (BlindCore.Record Address × Bool))
     (ran : out ∈ support ((simulateQ (BlindCore.fixedMonitor (labels (lowHalf seeds) rows)
-      (SecTransfer.extend E ∅ base)) (SecBlindGame.request decode q s)).run
+      (SecTransfer.extend E ∅ base)) (SecBlindGame.request decode (highHalf rows) q s)).run
       (s.seen, false)))
     (clear : out.2.2 = false) :
     out.1.1 = digestHash sk (seededReference E all sk seeds rows base)
       (SecTransfer.extend E ∅ digest) q ∧
       out.2.1 = out.1.2.seen ∧ SecBlindGame.Coherent decode (labels (lowHalf seeds) rows)
         (SecTransfer.extend E ∅ base) out.1.2 := by
-  obtain ⟨_, value, seen, coherent, _⟩ := SecBlindGame.request_agrees decode _ _ q s false valid out ran clear
+  obtain ⟨_, value, seen, coherent, _⟩ := SecBlindGame.request_agrees decode _ _ _ q s false valid out ran clear
   have outside : ¬ DigestRegion sk q := fun h => h.elim tag (fun hp => safe (Or.inr hp))
   rw [digestHash, if_neg outside, seededReference_outside_seed sk E all seeds rows base q
     (fun h => safe (Or.inl h))]
@@ -1874,35 +1810,76 @@ theorem plantedRun_trace_cost (a : V3Adversary) (residual : Finset Query) (Q : N
   simp only [List.length_nil, Nat.add_zero] at charged
   omega
 
+def splitTables : Words Address ≃ BlindCore.Table Address × SecBlindGame.HighTable Address where
+  toFun rows := (lowHalf rows, highHalf rows)
+  invFun t := fun d => t.2 d ++ t.1 d
+  left_inv rows := funext fun d => BlindCore.splitAnswer.left_inv (rows d)
+  right_inv t := by
+    apply Prod.ext <;> funext d
+    · exact congrArg Prod.fst (BlindCore.splitAnswer.right_inv (t.1 d, t.2 d))
+    · exact congrArg Prod.snd (BlindCore.splitAnswer.right_inv (t.1 d, t.2 d))
+
+theorem splitTables_law {α : Type}
+    (run : BlindCore.Table Address → SecBlindGame.HighTable Address → ProbComp α) :
+    𝒮[($ᵗ Words Address) >>= fun rows => run (lowHalf rows) (highHalf rows)] =
+      𝒮[($ᵗ BlindCore.Table Address) >>= fun g => ($ᵗ SecBlindGame.HighTable Address) >>= run g] := by
+  have split := evalSPMF_map_bijective_uniform_cross _ splitTables splitTables.bijective
+  have layout := Circuit.uniform_product (BlindCore.Table Address) (SecBlindGame.HighTable Address)
+  have he := congrArg (fun m => m >>= fun t => 𝒮[run t.1 t.2]) (split.trans layout)
+  simpa only [evalSPMF_bind, evalSPMF_map, evalSPMF_pure, bind_map_left, bind_assoc,
+    pure_bind, splitTables, Equiv.coe_fn_mk] using he
+
 theorem plantedLabels_law {α : Type}
-    (run : BlindCore.Table Address → ProbComp α) :
+    (run : BlindCore.Table Address → SecBlindGame.HighTable Address → ProbComp α) :
     𝒮[(do let seeds ← $ᵗ Words Address
            let rows ← $ᵗ Words Address
-           run (labels (lowHalf seeds) rows))] =
-      𝒮[($ᵗ BlindCore.Table Address) >>= run] := by
-  have eq_lbl (s g : Words Address) :
-      labels (lowHalf s) g = fun d => if seedTag d then s d else g d := by
-    funext d
-    simp [labels, lowHalf, BitVec.extractLsb'_eq_self]
-  simp_rw [eq_lbl]
-  have swap (s g : BlindCore.Table Address) :
-      (fun d => if !seedTag d then g d else s d) =
-      (fun d => if seedTag d then s d else g d) := by
-    funext d
-    cases seedTag d <;> simp
-  have law := mix_uniform (fun d => !seedTag d) run
-  simp_rw [swap] at law
-  set_option backward.isDefEq.respectTransparency true in
-  exact law
+           run (labels (lowHalf seeds) rows) (highHalf rows))] =
+      𝒮[($ᵗ BlindCore.Table Address) >>= fun g => ($ᵗ SecBlindGame.HighTable Address) >>= run g] := by
+  calc
+    _ = 𝒮[(do
+      let s ← $ᵗ BlindCore.Table Address
+      let _ ← $ᵗ SecBlindGame.HighTable Address
+      let g ← $ᵗ BlindCore.Table Address
+      let hi ← $ᵗ SecBlindGame.HighTable Address
+      run (fun d => if seedTag d then s d else g d) hi)] := by
+      refine Eq.trans ?_ (splitTables_law (fun s _ =>
+        ($ᵗ BlindCore.Table Address) >>= fun g => ($ᵗ SecBlindGame.HighTable Address) >>= fun hi =>
+          run (fun d => if seedTag d then s d else g d) hi))
+      apply evalSPMF_bind_congr' _
+      intro seeds
+      exact splitTables_law (fun g hi => run (fun d => if seedTag d then lowHalf seeds d else g d) hi)
+    _ = _ := by
+      have drop (s : BlindCore.Table Address) :
+          𝒮[(($ᵗ SecBlindGame.HighTable Address) >>= fun _ =>
+            ($ᵗ BlindCore.Table Address) >>= fun g =>
+              ($ᵗ SecBlindGame.HighTable Address) >>= fun hi =>
+                run (fun d => if seedTag d then s d else g d) hi)] =
+          𝒮[(($ᵗ BlindCore.Table Address) >>= fun g =>
+              ($ᵗ SecBlindGame.HighTable Address) >>= fun hi =>
+                run (fun d => if seedTag d then s d else g d) hi)] := by
+        apply evalSPMF_ext
+        intro z
+        rw [probOutput_bind_const, probFailure_eq_zero, tsub_zero, one_mul]
+      have erase := evalSPMF_bind_congr' ($ᵗ BlindCore.Table Address) drop
+      refine erase.trans ?_
+      have swap (s g : BlindCore.Table Address) :
+          (fun d => if !seedTag d then g d else s d) =
+          (fun d => if seedTag d then s d else g d) := by
+        funext d
+        cases h : seedTag d <;> simp [h]
+      have law := mix_uniform (fun d => !seedTag d)
+        (fun g => ($ᵗ SecBlindGame.HighTable Address) >>= run g)
+      simp_rw [swap] at law
+      exact law
 
 open private tableDraw from ShrincsGolfCandidate.V3.SecTransfer in
 theorem idealExperiment_planted (a : V3Adversary) (residual : Finset Query) (Q : Nat) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
-      SecTransfer.idealExperiment Images.submission Security.publicEntries a (addedQueries a residual)] =
+      SecTransfer.idealExperiment Images.submission Security.entries a (addedQueries a residual)] =
       Pr[CutWin Won Q | plantedRun a residual] := by
   let E := commonQueries a residual
   let run (sk : SecretKey) (h : Hash) :=
-    (SecTransfer.specGameWithKey h (Security.entries h) (Selective2940Game.liftAdversary a) sk).run 0
+    (SecTransfer.specGameWithKey h (Security.entries h) a sk).run 0
   let H (sk : SecretKey) (seeds rows : Words Address) (ordinary digest : Words E) :=
     digestHash sk (seededReference E (structured_in_common a residual) sk seeds rows ordinary)
       (SecTransfer.extend E ∅ digest)
@@ -1913,10 +1890,10 @@ theorem idealExperiment_planted (a : V3Adversary) (residual : Finset Query) (Q :
     let ordinary ← $ᵗ Words E
     let digest ← $ᵗ Words E
     run sk (H sk seeds rows ordinary digest)
-  have law : 𝒮[SecTransfer.idealExperiment Images.submission Security.publicEntries a (addedQueries a residual)]
+  have law : 𝒮[SecTransfer.idealExperiment Images.submission Security.entries a (addedQueries a residual)]
       = 𝒮[fixed] := by
-    rw [Selective2940Game.public_eager]
-    simp only [tableDraw]
+    unfold SecTransfer.idealExperiment
+    simp only [SecTransfer.specGame_run_key, tableDraw]
     change 𝒮[(($ᵗ Words E) >>= fun base => ($ᵗ SecretKey) >>= fun sk =>
       run sk (SecTransfer.extend E ∅ base))] = _
     rw [evalSPMF_bind_bind_swap]

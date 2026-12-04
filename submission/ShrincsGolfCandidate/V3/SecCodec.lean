@@ -1,9 +1,8 @@
 import ShrincsGolfCandidate.V3.Spec
-import ShrincsGolfCandidate.V3.BlindCore
 
 namespace ShrincsGolfCandidate.V3.SecCodec
 
-open ShrincsGolf Requests Spec BlindCore
+open ShrincsGolf Requests Spec
 
 set_option maxHeartbeats 800000
 set_option maxRecDepth 4096
@@ -85,7 +84,7 @@ theorem qBlock6_nodes (l : Nat) (hl : l ≤ 22) (a b : BitVec 64)
     else if h1 : i.val = 1 then b
     else if hi : i.val < 2 + 2 * l then
       let k : Fin l := ⟨(i.val - 2) / 2, by omega⟩
-      if (i.val - 2) % 2 = 0 then (ends k).1 else (ends k).2.1.zeroExtend 64
+      if (i.val - 2) % 2 = 0 then (ends k).1 else (ends k).2.1
     else if i.val = 46 then wotsTopMask ends
     else 0#64
   change (unpackWord (packWords 48 words) ⟨2 + 2 * j.val, by omega⟩,
@@ -120,54 +119,39 @@ theorem wotsCompress_payload_injective (l : Nat) (hl : l ≤ 22) (layer leaf : N
     simp [bound]
   have high := congrArg (fun q : Query => q.2.extractLsb' (64 * 46) 64) he
   simp only [mask] at high
-  have tr := congrArg (fun w : BitVec 64 => (w.toNat / 4 ^ j.val) % 4) high
-  simp only [wotsTopMask_trit hl] at tr
-  have top : (xs j).2.2 = (ys j).2.2 := Fin.ext tr
-  have lo : (xs j).1 = (ys j).1 := congrArg (fun n : Node => n.1) low
-  have hi64 : (xs j).2.1.zeroExtend 64 = (ys j).2.1.zeroExtend 64 :=
-    congrArg (fun n : Node => n.2) low
-  have hi : (xs j).2.1 = (ys j).2.1 := by
+  have bit := congrArg (fun w : BitVec 64 => w.getLsbD j.val) high
+  simp only [wotsTopMask_getLsbD hl] at bit
+  have top : (xs j).2.2 = (ys j).2.2 := by
     apply BitVec.eq_of_getLsbD_eq
-    intro i hlt
-    have := congrArg (fun w : BitVec 64 => w.getLsbD i) hi64
-    simpa [BitVec.zeroExtend, BitVec.getLsbD_setWidth, hlt, show i < 64 by omega] using this
+    intro i hi
+    have : i = 0 := by omega
+    simpa only [this] using bit
+  have lo : (xs j).1 = (ys j).1 := congrArg (fun n : Node => n.1) low
+  have hi : (xs j).2.1 = (ys j).2.1 := congrArg (fun n : Node => n.2) low
   exact Prod.ext lo (Prod.ext hi top)
 
 
 abbrev encodeNode : Node → BitVec 128 := packNode16
 abbrev decodeNode : BitVec 128 → Node := unpackNode16
 
-def encodeNode129 (x : Node129) : BlindCore.NodeM :=
-  ((x.2.1 ++ x.1).cast (by decide), x.2.2)
+def encodeNode129 (x : Node129) : BitVec 129 :=
+  x.2.2 ++ encodeNode (node129To128 x)
 
-def decodeNode129 (x : BlindCore.NodeM) : Node129 :=
-  (x.1.extractLsb' 0 64, x.1.extractLsb' 64 63, x.2)
+def decodeNode129 (x : BitVec 129) : Node129 :=
+  let low := decodeNode (x.extractLsb' 0 128)
+  (low.1, low.2, x.extractLsb' 128 1)
 
 @[simp] theorem encodeNode129_low (x : Node129) :
-    (encodeNode129 x).1.zeroExtend 128 = encodeNode (node129To128 x) := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  simp only [encodeNode129, encodeNode, packNode16, node129To128,
-    BitVec.zeroExtend, BitVec.getLsbD_setWidth, BitVec.getLsbD_cast, BitVec.getLsbD_append]
-  by_cases h64 : i < 64
-  · simp [h64, hi]
-  · by_cases h127 : i < 127
-    · simp [h64, hi, show i - 64 < 64 by omega, show i - 64 < 63 by omega]
-    · have hi127 : i = 127 := by omega
-      subst hi127
-      simp
+    (encodeNode129 x).extractLsb' 0 128 = encodeNode (node129To128 x) := by
+  rw [encodeNode129, BitVec.extractLsb'_append_eq_of_add_le (by decide),
+    BitVec.extractLsb'_eq_self]
 
 @[simp] theorem decodeNode129_encodeNode129 (x : Node129) :
     decodeNode129 (encodeNode129 x) = x := by
-  rcases x with ⟨lo, hi, tr⟩
-  refine Prod.ext ?_ (Prod.ext ?_ rfl)
-  · apply BitVec.eq_of_getLsbD_eq; intro i h64
-    simp only [decodeNode129, encodeNode129, BitVec.getLsbD_extractLsb', h64, decide_true,
-      Bool.true_and, Nat.zero_add, BitVec.getLsbD_cast, BitVec.getLsbD_append, ↓reduceIte]
-  · apply BitVec.eq_of_getLsbD_eq; intro i h63
-    simp only [decodeNode129, encodeNode129, BitVec.getLsbD_extractLsb', h63, decide_true,
-      Bool.true_and, BitVec.getLsbD_cast, BitVec.getLsbD_append,
-      show ¬ (64 + i < 64) by omega, ↓reduceIte, Nat.add_sub_cancel_left]
+  have top : (encodeNode129 x).extractLsb' 128 1 = x.2.2 := by
+    rw [encodeNode129, BitVec.extractLsb'_append_eq_of_le (by decide),
+      BitVec.extractLsb'_eq_self]
+  simp only [decodeNode129, encodeNode129_low, unpackNode16_packNode16, top, node129To128]
 
 theorem encodeNode129_injective : Function.Injective encodeNode129 :=
   Function.LeftInverse.injective decodeNode129_encodeNode129
@@ -183,37 +167,17 @@ theorem encodeNode_loNode (x : BitVec 256) : encodeNode (loNode x) = x.extractLs
     simp [hb, he]
 
 theorem encodeNode129_loNode129 (x : BitVec 256) :
-    encodeNode129 (loNode129 x) = BlindCore.wideProj x := by
-  refine Prod.ext ?_ rfl
-  apply BitVec.eq_of_getLsbD_eq; intro i hi
-  simp only [encodeNode129, loNode129, BlindCore.wideProj, BitVec.getLsbD_cast,
-    BitVec.getLsbD_append, BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, Nat.zero_add]
-  by_cases h64 : i < 64
-  · simp [h64]
-  · simp [h64, show i - 64 < 63 by omega, show 64 + (i - 64) = i by omega]
-
-theorem encodeNode_node129RootTo128 (x : Node129) :
-    encodeNode (node129RootTo128 x) = (BitVec.ofNat 1 (x.2.2.val % 2) ++ (encodeNode129 x).1).cast (by decide) := by
-  apply BitVec.eq_of_getLsbD_eq; intro i hi
-  simp only [encodeNode, packNode16, node129RootTo128, encodeNode129, BitVec.getLsbD_cast,
-    BitVec.getLsbD_append, BitVec.getLsbD_or, BitVec.zeroExtend, BitVec.getLsbD_setWidth,
-    BitVec.getLsbD_shiftLeft]
-  by_cases h64 : i < 64
-  · simp [h64, show i < 127 by omega]
-  · by_cases h127 : i < 127
-    · simp [h64, h127, show i - 64 < 64 by omega, show i - 64 < 63 by omega]
-    · have hi127 : i = 127 := by omega
-      subst hi127
-      simp [show ¬ (127 < 64) by decide]
-      have hcases : x.2.2.val % 2 = 0 ∨ x.2.2.val % 2 = 1 := by omega
-      rcases hcases with h0 | h1
-      · simp [h0]
-      · simp [h1]
-
-theorem encodeNode_node129RootTo128_loNode129 (x : BitVec 256) :
-    encodeNode (node129RootTo128 (loNode129 x)) = BlindCore.rootProj x := by
-  rw [encodeNode_node129RootTo128, encodeNode129_loNode129]
-  rfl
+    encodeNode129 (loNode129 x) = x.extractLsb' 0 129 := by
+  change x.extractLsb' 128 1 ++ encodeNode (loNode x) = _
+  rw [encodeNode_loNode]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_append, BitVec.getLsbD_extractLsb', hi]
+  split <;> rename_i hh
+  · simp [hh]
+  · have hb : i - 128 < 1 := by omega
+    have he : 128 + (i - 128) = i := by omega
+    simp [hb, he]
 
 theorem sibling_even {n : Nat} (h : n % 2 = 0) : n ^^^ 1 = n + 1 := by
   apply Nat.eq_of_testBit_eq

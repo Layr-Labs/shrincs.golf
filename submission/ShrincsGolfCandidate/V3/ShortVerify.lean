@@ -23,8 +23,9 @@ open ShrincsGolf Requests Digits BgsCode
 /-- Candidate group size of the FTS (`H_MSG`) counter. -/
 def kFts : Nat := 7
 
-/-- Candidate group size of hypertree layer `l`: seven candidates per layer. -/
+/-- Candidate group size of hypertree layer `l`: `[8, 7, 7, 7]`. -/
 def kHt : Fin 4 → Nat
+  | ⟨0, _⟩ => 8
   | _ => 7
 
 theorem kHt_pos (l : Fin 4) : 0 < kHt l := by
@@ -94,26 +95,26 @@ def verifyRecCallsF (h : Hash) (msg : Message) (sig : Sig) : Nat :=
     | some c0 =>
       match v3VerifyHtLayerF h t ⟨0, by decide⟩ (withCtr (sig.ht ⟨0, by decide⟩) c0) rBgs with
       | none => 1
-      | some r0 => (c0 - (sig.ht ⟨0, by decide⟩).ctr.toNat) + 476 +
+      | some r0 => (c0 - (sig.ht ⟨0, by decide⟩).ctr.toNat) + 479 +
         match layerRecCtr h t ⟨1, by decide⟩ (sig.ht ⟨1, by decide⟩) r0 with
         | none => 1
         | some c1 =>
           match v3VerifyHtLayerF h t ⟨1, by decide⟩ (withCtr (sig.ht ⟨1, by decide⟩) c1) r0 with
           | none => 1
-          | some r1 => (c1 - (sig.ht ⟨1, by decide⟩).ctr.toNat) + 428 +
+          | some r1 => (c1 - (sig.ht ⟨1, by decide⟩).ctr.toNat) + 424 +
             match layerRecCtr h t ⟨2, by decide⟩ (sig.ht ⟨2, by decide⟩) r1 with
             | none => 1
             | some c2 =>
               match v3VerifyHtLayerF h t ⟨2, by decide⟩ (withCtr (sig.ht ⟨2, by decide⟩) c2) r1 with
               | none => 1
-              | some r2 => (c2 - (sig.ht ⟨2, by decide⟩).ctr.toNat) + 553 +
+              | some r2 => (c2 - (sig.ht ⟨2, by decide⟩).ctr.toNat) + 555 +
                 match layerRecCtr h t ⟨3, by decide⟩ (sig.ht ⟨3, by decide⟩) r2 with
                 | none => 1
                 | some c3 =>
                   match v3VerifyHtLayerF h t ⟨3, by decide⟩ (withCtr (sig.ht ⟨3, by decide⟩) c3) r2 with
                   | none => 1
                   | some _ => (c3 - (sig.ht ⟨3, by decide⟩).ctr.toNat) +
-                      if htLeafIdx t ⟨3, by decide⟩ < 256 then 415 else 414
+                      if htLeafIdx t ⟨3, by decide⟩ < 256 then 413 else 412
 
 /-- Assemble the four layer signatures. -/
 def htOf (l0 : HtLayerSig ⟨0, by decide⟩) (l1 : HtLayerSig ⟨1, by decide⟩)
@@ -447,15 +448,15 @@ theorem v3_sign_path (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
 
 /-! ### Honest recovery: the signer's counters are found again from their group bases -/
 
-/-- Honest raw-trial cutoffs (multiples of the group sizes): `3·2^23`, `3·2^21`, `2·13·2^18`,
-    `2·3·2^20`, `2·13·2^17`. -/
-def ftsCap : Nat := 7 * 94 * 2^15
+/-- The signer can encode the first 747 blocks of FTS group indices. -/
+def ftsCap : Nat := 7 * 4096 * 747
 
+/-- Each layer transmits twelve low group-index bits and a mixed-radix high part. -/
 def htCap : Fin 4 → Nat
-  | ⟨0, _⟩ => 7 * 24 * 2^15
-  | ⟨1, _⟩ => 7 * 27 * 2^15
-  | ⟨2, _⟩ => 7 * 26 * 2^15
-  | ⟨3, _⟩ => 7 * 17 * 2^15
+  | ⟨0, _⟩ => 8 * 4096 * 193
+  | ⟨1, _⟩ => 7 * 4096 * 230
+  | ⟨2, _⟩ => 7 * 4096 * 229
+  | ⟨3, _⟩ => 7 * 4096 * 143
 
 /-- All five counters lie below their honest cutoffs. -/
 def InRange (s : Sig) : Prop := s.ctrFts.toNat < ftsCap ∧ ∀ l : Fin 4, (s.ht l).ctr.toNat < htCap l

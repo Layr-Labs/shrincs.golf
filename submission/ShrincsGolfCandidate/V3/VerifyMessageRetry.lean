@@ -42,13 +42,13 @@ private theorem packet_of_query {s : MachineState} {r : Node} {m : Message} {c n
 
 structure Head (start : MachineState) (r : Node) (m : Message) (c n : Nat) (s : MachineState) : Prop where
   call : Call .message s n
-  left : n < 7
+  left : n < 8
   bound : c + n < 2^25
   packet : Packet s r m c
   preserves : Protected start s
 
 structure Accepted (start : MachineState) (d : BitVec 256) (t : MachineState) : Prop where
-  pc : t.pc = 0x1178
+  pc : t.pc = 0x1140
   src : t.getReg .x31 = 0x2000
   dst : t.getReg .x3 = 0x2200
   words : DigestWords t d
@@ -67,7 +67,7 @@ private theorem trial (h : Hash) (start : MachineState) (r : Node) (m : Message)
     ∃ k cy t, k ≤ 46 ∧ cy ≤ 174 ∧
       Trace Images.verifyImage (fun _ => h) i s k cy 1 1 t ∧
       (if ftsPass h r m c then Accepted start (h (reqHMsg c r m)) t
-       else if n = 0 then t.pc = 0x1afc else Head start r m (c+1) (n-1) t) := by
+       else if n = 0 then t.pc = 0x1bac else Head start r m (c+1) (n-1) t) := by
   let q := reqHMsg c r m
   let d := h q
   let hashed := writeHash s d
@@ -75,7 +75,7 @@ private theorem trial (h : Hash) (start : MachineState) (r : Node) (m : Message)
     Trace.oneHash (call_fetch .message s st.call.pc) st.call.selector (call_valid .message s _ st.call)
       (packet_query st.call st.packet) (by change 0 < 6; decide)
   obtain ⟨kd, a, hk, check, pc, mem, src, dst, retry, regs⟩ :=
-    hmsg_checks s d st.call.pc st.call.arg2 st.call.dst
+    hmsg_checks s d st.call.pc st.call.arg2
   have path := one.trans (Trace.ofSteps check)
   have keep (x : Word) (hx : x.toNat < 0x2220 ∨ 0x2238 < x.toNat) :
       a.getMem x = s.getMem x := (mem x).trans
@@ -117,7 +117,7 @@ private theorem trial (h : Hash) (start : MachineState) (r : Node) (m : Message)
         exact (frame x ne).trans (preserves x hx)
 
 private theorem startup_call (s : MachineState) : Call .message (messageRequest.res.toState s) 6 :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, Or.inl (by decide)⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem initial_head (msg : Message) (pk : PublicKey) (w : Short) :
     let source := loaded msg pk w
@@ -135,18 +135,16 @@ theorem message_trace (h : Hash) (msg : Message) (pk : PublicKey) (w : Short) :
     let source := loaded msg pk w
     let call := messageRequest.res.toState source
     let tries := findCtrSteps (ftsPass h sig.rand msg) kFts sig.ctrFts.toNat
-    ∃ k cy t, k ≤ 500 ∧ cy ≤ 1450 ∧
+    ∃ k cy t, k ≤ 462 ∧ cy ≤ 1402 ∧
       Trace Images.verifyImage (fun _ => h) 0 source k cy tries tries t ∧
       (match ftsRecCtr h msg sig with
-       | none => t.pc = 0x1afc
+       | none => t.pc = 0x1bac
        | some c => Accepted call (h (reqHMsg c sig.rand msg)) t) := by
   intro sig source call tries
-  have pre : Steps Images.verifyImage source messageRequest.res.steps messageRequest.res.cycles call :=
+  have pre : Steps Images.verifyImage source 126 165 call :=
     path_steps messageRequest trivial (init_entry source (loaded_pc msg pk w))
   obtain ⟨k, cy, t, hk, hc, path, out⟩ :=
     RetryTrace.firstPassing (trial h call sig.rand msg) 6 0 sig.ctrFts.toNat call (initial_head msg pk w)
-  have pkSteps : messageRequest.res.steps ≤ 155 := by decide
-  have pkCycles : messageRequest.res.cycles ≤ 200 := by decide
   exact ⟨_, _, t, by omega, by omega, Trace.ordinary pre path, out⟩
 
 end ShrincsGolfCandidate.V3.VerifyMessageRetry

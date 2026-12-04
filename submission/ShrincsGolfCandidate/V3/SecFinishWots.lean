@@ -377,7 +377,7 @@ theorem openLayer_weak (g : BlindCore.Table Address) (r : Hash) (d : HMsgDecoded
 
 theorem openSign_weak (g : BlindCore.Table Address) (r : Hash) (row : Row)
     (s : SecBlindGame.State Address) (b : BindingState) (agree : CacheAgrees r s.cache)
-    (x : (Option (Bytes 2942) × Nat × SecBlindGame.State Address) × BindingState)
+    (x : (Option Spec.Short × Nat × SecBlindGame.State Address) × BindingState)
     (ran : x ∈ support ((simulateQ (BlindCore.fixedMonitor g r) (openSign row s)).run b)) :
     SigningCacheStep g r s x.1.2.2 := by
   cases stop : SecAdvance.stop row with
@@ -1295,7 +1295,7 @@ theorem fixedGame_keygen_logged (t : Tables) (out : MonitorState)
     have valueEq {α : Type} {x y : α} (eq : (pure x : ProbComp α) = pure y) : x = y := by
       have mem : x ∈ support (pure y : ProbComp α) := by rw [← eq, mem_support_pure_iff]
       rwa [mem_support_pure_iff] at mem
-    have eq := congrArg (fun z : (Option (Bytes 2942) × Nat × SecBlindGame.State Address) × BindingState =>
+    have eq := congrArg (fun z : (Option Spec.Short × Nat × SecBlindGame.State Address) × BindingState =>
       z.1.1) (valueEq same)
     rw [receipt, ← complete]
     exact eq

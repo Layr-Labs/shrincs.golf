@@ -12,11 +12,11 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-shrincs_block layer0 := pathRun {} image 0 172 0x1730 (pin hashBases .x8 0)
-shrincs_block layer1 := pathRun {} image 0 172 0x1730 (pin hashBases .x8 1)
-shrincs_block layer2 := pathRun {} image 0 172 0x1730 (pin hashBases .x8 2)
-shrincs_block layer3 := pathRun {} image 0 172 0x1730 (pin hashBases .x8 3)
-shrincs_block loadDigest := pathRun {} image 0x1854 6 0x1b1c (pin (pin SymState.init .x3 0x2200) .x1 0x184c)
+shrincs_block layer0 := pathRun {} image 0 170 0x1784 (pin hashBases .x8 0)
+shrincs_block layer1 := pathRun {} image 0 170 0x1784 (pin hashBases .x8 1)
+shrincs_block layer2 := pathRun {} image 0 170 0x1784 (pin hashBases .x8 2)
+shrincs_block layer3 := pathRun {} image 0 170 0x1784 (pin hashBases .x8 3)
+shrincs_block loadDigest := pathRun {} image 0x18c4 3 0x18bc (pin SymState.init .x3 0x2200)
 
 def layerResult : Fin 4 → Result
   | ⟨0, _⟩ => layer0.res
@@ -25,7 +25,7 @@ def layerResult : Fin 4 → Result
   | ⟨3, _⟩ => layer3.res
 
 structure LayerHead (s : MachineState) (layer : Fin 4) (treeIdx ctr : Nat) (cur : Node) : Prop where
-  pc : s.pc = 0x1730
+  pc : s.pc = 0x1784
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 layer.val
@@ -113,18 +113,93 @@ theorem digest_packet {s : MachineState} {layer : Fin 4} {treeIdx ctr : Nat} {cu
   rw [z0, z1, z2, z3]
   rfl
 
-shrincs_block initChains := pathRun {} image 0x18c8 6 0x18bc (pin SymState.init .x3 0x2200)
-shrincs_block chainBranch := symRunAux {} (Images.verifyCode.drop 562) 0x18c8 1 SymState.init
-shrincs_block readChain := pathRun {noAlias := true} image 0x1900 20 0x18cc (pin SymState.init .x3 0x2200)
-shrincs_block writeEnd := pathRun {noAlias := true} image 0x18c8 18 0x1964 (pin SymState.init .x3 0x2200)
+theorem digest_run (answer : Tape) (i : Nat) {s : MachineState} {layer : Fin 4}
+    {treeIdx ctr : Nat} {cur : Node} (st : LayerHead s layer treeIdx ctr cur)
+    (ht : treeIdx < 2 ^ 37) (hc : ctr < 2 ^ 24) :
+    let q := reqWotsDigest layer.val (htLeafIdx treeIdx layer) ctr (htTreeAddr treeIdx layer) cur
+    let d := loNode (answer i q)
+    ∃ k c t, k ≤ 160 ∧ c ≤ 289 ∧ Trace image answer i s k c 1 1 t ∧
+      DigitCheckHead t layer d.1 d.2 ∧ ChainRegs t layer treeIdx ∧
+      ∀ a : Word, a.toNat < 0x2000 ∨ 0x2220 ≤ a.toNat → a ≠ 0x24e0 → t.getMem a = s.getMem a := by
+  intro q d
+  let call := (layerResult layer).toState s
+  let after := writeHash call (answer i q)
+  let t := loadDigest.res.toState after
+  have entry := pin_entry (hashBases_entry s _ st.pc st.src st.dst) st.layerReg
+  have head : Steps image s (layerResult layer).steps (layerResult layer).cycles call := by
+    fin_cases layer
+    · exact path_steps layer0 trivial entry
+    · exact path_steps layer1 trivial entry
+    · exact path_steps layer2 trivial entry
+    · exact path_steps layer3 trivial entry
+  have ec : fetch image call = some (.base .ECALL) := by
+    fin_cases layer
+    · exact path_ecall layer0 trivial rfl
+    · exact path_ecall layer1 trivial rfl
+    · exact path_ecall layer2 trivial rfl
+    · exact path_ecall layer3 trivial rfl
+  have service : call.getReg .x5 = 0 := by fin_cases layer <;> rfl
+  have srcArg : call.getReg .x10 = 0x2000 := by fin_cases layer <;> rfl
+  have lenArg : call.getReg .x11 = 64 := by fin_cases layer <;> rfl
+  have dstArg : call.getReg .x12 = 0x2200 := by fin_cases layer <;> rfl
+  have trace : Trace image answer i call 1 130 1 1 after :=
+    Trace.oneHash ec service (hashArguments_fixed call srcArg lenArg dstArg)
+      (digest_packet st ht hc) (by change 0 < 6; decide)
+  have read : Steps image after 2 2 t := path_steps loadDigest trivial
+    (pin_entry (init_entry after (by fin_cases layer <;> rfl)) (by fin_cases layer <;> rfl))
+  have words (a : Word) := writeHash_words call (answer i q) 0x2200 dstArg a
+  have hlo : t.getReg .x14 = d.1 := by change after.getMem 0x2200 = _; rw [words]; rfl
+  have hhi : t.getReg .x15 = d.2 := by change after.getMem 0x2208 = _; rw [words]; rfl
+  have hidx := indexReg s layer treeIdx st.treeReg ht
+  refine ⟨_, _, t, ?_, ?_, Trace.ordinary head (trace.trans (.ofSteps read)), ?_, ?_, ?_⟩
+  · fin_cases layer <;> decide
+  · fin_cases layer <;> decide
+  · refine ⟨rfl, hlo, hhi, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> fin_cases layer <;> rfl
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · fin_cases layer <;> rfl
+    · fin_cases layer <;> rfl
+    · fin_cases layer <;> rfl
+    · exact (writeHash_reg call (answer i q) .x9).trans hidx.2
+    · fin_cases layer <;> rfl
+    · fin_cases layer <;> rfl
+    · fin_cases layer <;> rfl
+    · exact (writeHash_reg call (answer i q) .x26).trans hidx.1
+    · have hwords := writeHash_frame_above call (answer i q) (0x24e0 : Word) 0x2200 dstArg (by decide)
+      change after.getMem 0x24e0 = _
+      rw [hwords]
+      fin_cases layer <;> rfl
+    · fin_cases layer <;> rfl
+  · intro a ha hn
+    change after.getMem a = s.getMem a
+    rw [writeHash_frame_outside call _ a 0x2200 dstArg (by decide) (by
+      change a.toNat < 0x2200 ∨ 0x2200 + 24 < a.toNat
+      omega)]
+    apply Result.toState_getMem_frame
+    intro p hp he
+    have writes : (layerResult layer).st.mem.all (fun p =>
+        p.1.base.isNone && ((decide (0x2000 ≤ p.1.off.toNat ∧ p.1.off.toNat < 0x2040)) || p.1.off == (0x24e0 : Word))) = true := by
+      fin_cases layer <;> decide
+    obtain ⟨base, value⟩ := Bool.and_eq_true_iff.mp (List.all_eq_true.mp writes p hp)
+    have hb : p.1.base = none := by simpa using base
+    have heq : a = p.1.off := by simpa only [Addr.eval, hb] using he
+    rcases Bool.or_eq_true_iff.mp value with range | count
+    · have hr := of_decide_eq_true range
+      rw [heq] at ha
+      omega
+    · exact hn (heq.trans (beq_iff_eq.mp count))
+
+shrincs_block initChains := pathRun {} image 0x1938 6 0x192c (pin SymState.init .x3 0x2200)
+shrincs_block chainBranch := symRunAux {} (Images.verifyCode.drop 590) 0x1938 1 SymState.init
+shrincs_block readChain := pathRun {noAlias := true} image 0x1978 20 0x193c (pin SymState.init .x3 0x2200)
+shrincs_block writeEnd := pathRun {noAlias := true} image 0x1938 18 0x19f4 (pin SymState.init .x3 0x2200)
 
 structure ChainsHead (s : MachineState) (layer : Fin 4) (treeIdx chain : Nat) : Prop where
-  pc : s.pc = 0x18c8
+  pc : s.pc = 0x1938
   regs : ChainRegs s layer treeIdx
   chainReg : s.getReg .x21 = BitVec.ofNat 64 chain
   stepLimit : s.getReg .x22 = BitVec.ofNat 64 (htW layer - 1)
 
-private theorem wSmall (layer : Fin 4) : htW layer < 68 := by fin_cases layer <;> decide
+private theorem wSmall (layer : Fin 4) : htW layer < 67 := by fin_cases layer <;> decide
 
 private theorem w_minus_one (layer : Fin 4) :
     BitVec.ofNat 64 (htW layer) + 0xffffffffffffffff#64 = BitVec.ofNat 64 (htW layer - 1) := by
@@ -135,7 +210,7 @@ private def ChainFrameMem (s t : MachineState) : Prop :=
     t.getMem a = s.getMem a
 
 theorem init_chains (s : MachineState) (l : Fin 4) (treeIdx : Nat)
-    (pc : s.pc = 0x18bc) (st : ChainRegs s l treeIdx) :
+    (pc : s.pc = 0x192c) (st : ChainRegs s l treeIdx) :
     let t := initChains.res.toState s
     Steps image s 3 3 t ∧ ChainsHead t l treeIdx 0 ∧ t.getMem 0x24c8 = 0 ∧ ChainFrameMem s t := by
   intro t
@@ -147,9 +222,9 @@ theorem init_chains (s : MachineState) (l : Fin 4) (treeIdx : Nat)
 
 private theorem chains_branch_pc {s : MachineState} {layer : Fin 4} {treeIdx chain : Nat}
     (st : ChainsHead s layer treeIdx chain) (hc : chain ≤ htL layer) :
-    (chainBranch.res.toState s).pc = if chain < htL layer then 0x18cc else 0x1998 := by
+    (chainBranch.res.toState s).pc = if chain < htL layer then 0x193c else 0x1a28 := by
   have n := htL_le_22 layer
-  change (if !BitVec.ult (s.getReg .x21) (s.getReg .x20) then (0x1998 : Word) else 0x18cc) = _
+  change (if !BitVec.ult (s.getReg .x21) (s.getReg .x20) then (0x1a28 : Word) else 0x193c) = _
   rw [st.chainReg, st.regs.chainCount, wordUlt (by omega) (by omega)]
   by_cases h : chain < htL layer <;> simp [h]
 
@@ -272,7 +347,7 @@ theorem chain_step (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4}
     (sigTop : ((s.getMem (topAddr l) >>> chain) &&& 1) = topBit64 sigNode.2.2) :
     let n := htW l - 1 - digit
     let out := wotsChainOn answer l (htLeafIdx treeIdx l) chain (htTreeAddr treeIdx l) n i digit sigNode
-    ∃ t, Trace image answer i s (33 * n + 28) (162 * n + 28) n n t ∧
+    ∃ t, Trace image answer i s (31 * n + 30) (160 * n + 30) n n t ∧
       ChainsHead t l treeIdx (chain + 1) ∧ ChainFrameMem s t ∧
       t.getMem 0x24c8 = s.getMem 0x24c8 ||| (topBit64 out.2.2 <<< chain) ∧
       ∀ a : Word, 0x3800 ≤ a.toNat → t.getMem a =
@@ -283,9 +358,9 @@ theorem chain_step (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4}
   have countLt := htL_le_22 l
   have bound : chain < 22 := by omega
   have br : Steps image s 1 1 b := block_steps chainBranch
-    (codeAt_drop image 0x18c8 562 rfl (by decide)) trivial (init_entry s st.pc)
-  have read : Steps image b 13 13 entry := path_steps readChain (chain_read_oblig st hc)
-    (pin_entry (init_entry b ((chains_branch_pc st hc.le).trans (if_pos hc))) (show b.getReg .x3 = 0x2200 from st.regs.dst))
+    (codeAt_drop image 0x1938 590 rfl (by decide)) trivial (init_entry s st.pc)
+  have read : Steps image b 15 15 entry := path_steps readChain (chain_read_oblig st hc)
+    (pin_entry (init_entry b ((chains_branch_pc st hc.le).trans (if_pos hc))) st.regs.dst)
   have sigAddr : s.getReg .x27 + (s.getReg .x21 <<< 4) = BitVec.ofNat 64 (0x80 + htSigOff l + 16 * chain) := by
     rw [st.chainReg, st.regs.signature, BitVec.add_comm]
     exact chainAddress _ _ _
@@ -441,7 +516,7 @@ theorem chains_run (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4} {tre
     (mask₀ : s.getMem 0x24c8 = 0)
     (n : Nat) (hn : n ≤ htL l) :
     let calls := chainCalls l lo hi n
-    ∃ t, Trace image answer i s (33 * calls + 28 * n) (162 * calls + 28 * n) calls calls t ∧
+    ∃ t, Trace image answer i s (31 * calls + 30 * n) (160 * calls + 30 * n) calls calls t ∧
       ChainsHead t l treeIdx n ∧ ChainFrameMem s t ∧
       t.getMem 0x24c8 = wotsTopMask (fun j : Fin n => chainEndOn answer i l treeIdx lo hi sig ⟨j.val, by omega⟩) ∧
       ∀ j : Fin (htL l), nodeAt t (endAddr j.val) =
@@ -515,17 +590,17 @@ theorem chains_run (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4} {tre
         simp only [h]
 
 
-shrincs_block xmssBranch := symRunAux {} (Images.verifyCode.drop 649) 0x1a24 1 SymState.init
-shrincs_block xmssAuth := symRunAux {} (Images.verifyCode.drop 651) 0x1a2c 4 SymState.init
-shrincs_block xmssRead := symRunAux {} (Images.verifyCode.drop 658) 0x1a48 12 hashBases
-shrincs_block xmssEven := pathRun {} image 0 14 0x1a78 hashBases
-shrincs_block xmssOdd := pathRun {} image 0 13 0x1a8c hashBases
-shrincs_block xmssAnswer := pathRun {} image 0x1a24 12 0x1b1c (pin (pin SymState.init .x3 0x2200) .x1 0x1aa8)
-shrincs_block xmssExit := pathRun {} image 0x1ac8 2 0x1a28 SymState.init
+shrincs_block xmssBranch := symRunAux {} (Images.verifyCode.drop 688) 0x1ac0 1 SymState.init
+shrincs_block xmssAuth := symRunAux {} (Images.verifyCode.drop 690) 0x1ac8 4 SymState.init
+shrincs_block xmssRead := symRunAux {} (Images.verifyCode.drop 697) 0x1ae4 12 hashBases
+shrincs_block xmssEven := pathRun {} image 0 12 0x1b14 hashBases
+shrincs_block xmssOdd := pathRun {} image 0 11 0x1b28 hashBases
+shrincs_block xmssAnswer := pathRun {} image 0x1ac0 9 0x1b54 (pin SymState.init .x3 0x2200)
+shrincs_block xmssExit := pathRun {} image 0x1b74 2 0x1ac4 SymState.init
 
 structure XmssHead (s : MachineState) (layer : Fin 4) (height index ptr : Nat)
     (tree : Word) (node : Node) : Prop where
-  pc : s.pc = 0x1a24
+  pc : s.pc = 0x1ac0
   source : s.getReg .x31 = 0x2000
   dest : s.getReg .x3 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 layer.val
@@ -540,16 +615,16 @@ structure XmssHead (s : MachineState) (layer : Fin 4) (height index ptr : Nat)
 
 theorem htH_small (layer : Fin 4) : htH layer ≤ 10 := by fin_cases layer <;> decide
 
-private theorem xmssBranch_path (s : MachineState) (pc : s.pc = 0x1a24) :
+private theorem xmssBranch_path (s : MachineState) (pc : s.pc = 0x1ac0) :
     Steps image s 1 1 (xmssBranch.res.toState s) :=
-  block_steps xmssBranch (codeAt_drop image 0x1a24 649 rfl (by decide)) trivial (init_entry s pc)
+  block_steps xmssBranch (codeAt_drop image 0x1ac0 688 rfl (by decide)) trivial (init_entry s pc)
 
 private theorem xmssBranch_pc {s : MachineState} {layer : Fin 4} {height index ptr : Nat}
     {tree : Word} {node : Node} (head : XmssHead s layer height index ptr tree node)
     (small : height ≤ htH layer + 1) :
-    (xmssBranch.res.toState s).pc = if height ≤ htH layer then 0x1a2c else 0x1a28 := by
+    (xmssBranch.res.toState s).pc = if height ≤ htH layer then 0x1ac8 else 0x1ac4 := by
   have hh := htH_small layer
-  change (if !BitVec.ult (s.getReg .x18) (s.getReg .x22) then (0x1a2c : Word) else 0x1a28) = _
+  change (if !BitVec.ult (s.getReg .x18) (s.getReg .x22) then (0x1ac8 : Word) else 0x1ac4) = _
   rw [head.heightLimit, head.heightReg, wordUlt (by omega) (by omega)]
   by_cases h : height ≤ htH layer
   · have hc : ¬ htH layer < height := by omega
@@ -606,22 +681,22 @@ private theorem xmss_count_advance (layer : Fin 4) (height : Nat) (pos : 0 < hei
 private theorem xmss_auth_pc {s : MachineState} {layer : Fin 4} {height index ptr : Nat}
     {tree : Word} {node : Node} (head : XmssHead s layer height index ptr tree node) (hi : index < 1024) :
     (xmssAuth.res.toState (xmssBranch.res.toState s)).pc =
-      if (index ^^^ 1) < xmssLevelCount (htN layer) (height - 1) then 0x1a48 else 0x1a3c := by
+      if (index ^^^ 1) < xmssLevelCount (htN layer) (height - 1) then 0x1ae4 else 0x1ad8 := by
   have count := (xmssCount_le (htN layer) (height - 1)).trans (htN_small layer)
-  change (if BitVec.ult (s.getReg .x26 ^^^ (1 : Word)) (s.getReg .x19) then (0x1a48 : Word) else 0x1a3c) = _
+  change (if BitVec.ult (s.getReg .x26 ^^^ (1 : Word)) (s.getReg .x19) then (0x1ae4 : Word) else 0x1ad8) = _
   rw [head.indexReg, head.countReg]
   change (if decide ((BitVec.ofNat 64 index ^^^ (1 : Word)).toNat <
-      (BitVec.ofNat 64 (xmssLevelCount (htN layer) (height - 1))).toNat) then (0x1a48 : Word) else 0x1a3c) = _
+      (BitVec.ofNat 64 (xmssLevelCount (htN layer) (height - 1))).toNat) then (0x1ae4 : Word) else 0x1ad8) = _
   rw [BitVec.toNat_xor, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hi (by decide)),
     BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_of_le_of_lt count (by decide))]
-  change (if decide ((index ^^^ 1) < _) then (0x1a48 : Word) else 0x1a3c) = _
+  change (if decide ((index ^^^ 1) < _) then (0x1ae4 : Word) else 0x1ad8) = _
   split <;> simp_all
 
 private theorem xmss_read_pc (s : MachineState) (index : Nat)
     (reg : s.getReg .x26 = BitVec.ofNat 64 index) (bound : index < 1024) :
     (xmssRead.res.toState (xmssAuth.res.toState (xmssBranch.res.toState s))).pc =
-      if index % 2 = 0 then 0x1a78 else 0x1a8c := by
-  change (if (s.getReg .x26 &&& 1#64) != 0#64 then (0x1a8c : Word) else 0x1a78) = _
+      if index % 2 = 0 then 0x1b14 else 0x1b28 := by
+  change (if (s.getReg .x26 &&& 1#64) != 0#64 then (0x1b28 : Word) else 0x1b14) = _
   rw [reg, mask_one _ (by omega)]
   have rem : index % 2 = 0 ∨ index % 2 = 1 := by omega
   rcases rem with rem | rem <;> simp [rem]
@@ -667,7 +742,7 @@ theorem xmss_step (answer : Tape) (i : Nat) {s : MachineState} {layer : Fin 4}
     (head : XmssHead s layer height index ptr tree node) (hh : height ≤ htH layer)
     (heightPos : 0 < height) (available : (index ^^^ 1) < xmssLevelCount (htN layer) (height - 1))
     (hi : index < 1024) (align : ptr % 8 = 0) (bound : ptr + 16 ≤ 0x2000) :
-    let k := if index % 2 = 0 then 41 else 40
+    let k := if index % 2 = 0 then 37 else 36
     ∃ t, Trace image answer i s k (129 + k) 1 1 t ∧
       XmssHead t layer (height + 1) (index / 2) (ptr + 16) tree
         (loNode (answer i (xmssQuery layer height index tree node (nodeAt s (BitVec.ofNat 64 ptr))))) ∧
@@ -679,23 +754,23 @@ theorem xmss_step (answer : Tape) (i : Nat) {s : MachineState} {layer : Fin 4}
   let call := (xmssPut (decide (index % 2 = 0))).toState r
   let after := writeHash call (answer i q)
   let t := xmssAnswer.res.toState after
-  have go : b.pc = 0x1a2c := (xmssBranch_pc head (by omega)).trans (if_pos hh)
+  have go : b.pc = 0x1ac8 := (xmssBranch_pc head (by omega)).trans (if_pos hh)
   have authPath : Steps image b 4 4 read := block_steps xmssAuth
-    (codeAt_drop image 0x1a2c 651 rfl (by decide)) (xmss_read_oblig head align bound) (init_entry b go)
-  have target : read.pc = 0x1a48 := (xmss_auth_pc head hi).trans (if_pos available)
+    (codeAt_drop image 0x1ac8 690 rfl (by decide)) (xmss_read_oblig head align bound) (init_entry b go)
+  have target : read.pc = 0x1ae4 := (xmss_auth_pc head hi).trans (if_pos available)
   have readPath : Steps image read 12 12 r :=
-    block_steps xmssRead (codeAt_drop image 0x1a48 658 rfl (by decide))
+    block_steps xmssRead (codeAt_drop image 0x1ae4 697 rfl (by decide))
       trivial (hashBases_entry read _ target head.source head.dest)
   have choosePc := xmss_read_pc s index head.indexReg hi
   have packet : hashInput call = q := xmss_request_packet head hh hi
   have nd : call.getReg .x12 = 0x2200 := by
     by_cases h : index % 2 = 0 <;> simp only [call, xmssPut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have digest (a : Word) := writeHash_words call (answer i q) 0x2200 nd a
-  have callPc : call.pc = 0x1b18 := by
+  have callPc : call.pc = 0x1b50 := by
     by_cases h : index % 2 = 0 <;> simp only [call, xmssPut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have fetchCall : fetch image call = some (.base .ECALL) :=
     (show fetch image call = fetch image (initialMachine.setPC call.pc) from rfl).trans
-      (callPc.symm ▸ (rfl : fetch image (initialMachine.setPC 0x1b18) = some (.base .ECALL)))
+      (callPc.symm ▸ (rfl : fetch image (initialMachine.setPC 0x1b50) = some (.base .ECALL)))
   have service : call.getReg .x5 = 0 := by
     by_cases h : index % 2 = 0 <;> simp only [call, xmssPut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have srcArg : call.getReg .x10 = 0x2000 := by
@@ -715,27 +790,23 @@ theorem xmss_step (answer : Tape) (i : Nat) {s : MachineState} {layer : Fin 4}
     · have eq : call = xmssOdd.res.toState r := by simp only [call, xmssPut, h, decide_false, if_false, Bool.false_eq_true]
       rw [eq]
       rfl
-  have retAfter : after.getReg .x1 = 0x1aa8 := by
-    change (writeHash call (answer i q)).getReg .x1 = _
-    rw [writeHash_reg]
-    by_cases h : index % 2 = 0 <;> simp only [call, xmssPut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
-  have finish : Steps image after 11 11 t := path_steps xmssAnswer trivial (pin_entry (pin_entry (init_entry after (by
+  have finish : Steps image after 8 8 t := path_steps xmssAnswer trivial (pin_entry (init_entry after (by
     change call.pc + 4 = _
     rw [callPc]
-    rfl)) dstAfter) retAfter)
+    rfl)) dstAfter)
   have before := (xmssBranch_path s head.pc).trans (authPath.trans readPath)
-  have full : ∃ k, (k = if index % 2 = 0 then 41 else 40) ∧ Trace image answer i s k (129 + k) 1 1 t := by
+  have full : ∃ k, (k = if index % 2 = 0 then 37 else 36) ∧ Trace image answer i s k (129 + k) 1 1 t := by
     by_cases parity : index % 2 = 0
     · have eq : call = xmssEven.res.toState r := by simp only [call, xmssPut, parity, decide_true, decide_false, if_true, if_false, Bool.false_eq_true]
-      have hpath : Steps image r 12 12 call := by
-        rw [eq]
-        exact path_steps xmssEven trivial (hashBases_entry r _ (choosePc.trans (if_pos parity)) rfl rfl)
-      exact ⟨41, (if_pos parity).symm, Trace.ordinary (before.trans hpath) (hd.trans (.ofSteps finish))⟩
-    · have eq : call = xmssOdd.res.toState r := by simp only [call, xmssPut, parity, decide_true, decide_false, if_true, if_false, Bool.false_eq_true]
       have hpath : Steps image r 11 11 call := by
         rw [eq]
+        exact path_steps xmssEven trivial (hashBases_entry r _ (choosePc.trans (if_pos parity)) rfl rfl)
+      exact ⟨37, (if_pos parity).symm, Trace.ordinary (before.trans hpath) (hd.trans (.ofSteps finish))⟩
+    · have eq : call = xmssOdd.res.toState r := by simp only [call, xmssPut, parity, decide_true, decide_false, if_true, if_false, Bool.false_eq_true]
+      have hpath : Steps image r 10 10 call := by
+        rw [eq]
         exact path_steps xmssOdd trivial (hashBases_entry r _ (choosePc.trans (if_neg parity)) rfl rfl)
-      exact ⟨40, (if_neg parity).symm, Trace.ordinary (before.trans hpath) (hd.trans (.ofSteps finish))⟩
+      exact ⟨36, (if_neg parity).symm, Trace.ordinary (before.trans hpath) (hd.trans (.ofSteps finish))⟩
   obtain ⟨k, hk, trace⟩ := full
   subst k
   refine ⟨t, trace, ?_, ?_⟩
@@ -783,9 +854,9 @@ theorem xmss_step (answer : Tape) (i : Nat) {s : MachineState} {layer : Fin 4}
       (by change a.toNat < 0x2200 ∨ 0x2200 + 24 < a.toNat; omega), beforeCall, beforeRead]
 
 
-shrincs_block zeroLo := symRunAux {} (Images.verifyCode.drop 655) 0x1a3c 1 SymState.init
-shrincs_block zeroHi := symRunAux {} (Images.verifyCode.drop 656) 0x1a40 1 SymState.init
-shrincs_block skipHash := pathRun {} image 0x1a24 8 0x1a44 SymState.init
+shrincs_block zeroLo := symRunAux {} (Images.verifyCode.drop 694) 0x1ad8 1 SymState.init
+shrincs_block zeroHi := symRunAux {} (Images.verifyCode.drop 695) 0x1adc 1 SymState.init
+shrincs_block skipHash := pathRun {} image 0x1ac0 8 0x1ae0 SymState.init
 
 private theorem xmss_promote {s : MachineState} {layer : Fin 4} {height index ptr : Nat}
     {tree : Word} {node : Node} (head : XmssHead s layer height index ptr tree node)
@@ -794,31 +865,31 @@ private theorem xmss_promote {s : MachineState} {layer : Fin 4} {height index pt
     (align : ptr % 8 = 0) (bound : ptr + 16 ≤ 0x2000) :
     ∃ k t, k ≤ 14 ∧ Steps image s k k t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       if nodeAt s (BitVec.ofNat 64 ptr) = (0, 0) then
-        XmssHead t layer (height + 1) (index / 2) (ptr + 16) tree node else t.pc = 0x1afc := by
+        XmssHead t layer (height + 1) (index / 2) (ptr + 16) tree node else t.pc = 0x1bac := by
   let b := xmssBranch.res.toState s
   let r := xmssAuth.res.toState b
   let u := zeroLo.res.toState r
   let v := zeroHi.res.toState u
   let t := skipHash.res.toState v
-  have go : b.pc = 0x1a2c := (xmssBranch_pc head (by omega)).trans (if_pos hh)
+  have go : b.pc = 0x1ac8 := (xmssBranch_pc head (by omega)).trans (if_pos hh)
   have auth : Steps image b 4 4 r := block_steps xmssAuth
-    (codeAt_drop image 0x1a2c 651 rfl (by decide)) (xmss_read_oblig head align bound) (init_entry b go)
+    (codeAt_drop image 0x1ac8 690 rfl (by decide)) (xmss_read_oblig head align bound) (init_entry b go)
   have path := (xmssBranch_path s head.pc).trans auth
-  have target : r.pc = 0x1a3c := (xmss_auth_pc head hi).trans (if_neg absent)
+  have target : r.pc = 0x1ad8 := (xmss_auth_pc head hi).trans (if_neg absent)
   have lp : Steps image r 1 1 u := block_steps zeroLo
-    (codeAt_drop image 0x1a3c 655 rfl (by decide)) trivial (init_entry r target)
+    (codeAt_drop image 0x1ad8 694 rfl (by decide)) trivial (init_entry r target)
   let sib := nodeAt s (BitVec.ofNat 64 ptr)
   have lo : r.getReg .x28 = sib.1 := by change s.getMem (s.getReg .x21) = _; rw [head.ptrReg]; rfl
   have hhg : u.getReg .x29 = sib.2 := by change s.getMem (s.getReg .x21 + 8) = _; rw [head.ptrReg]; rfl
-  have lpc : u.pc = if sib.1 = 0 then 0x1a40 else 0x1afc := by
-    change (if r.getReg .x28 != 0 then (0x1afc : Word) else 0x1a40) = _
+  have lpc : u.pc = if sib.1 = 0 then 0x1adc else 0x1bac := by
+    change (if r.getReg .x28 != 0 then (0x1bac : Word) else 0x1adc) = _
     rw [lo]
     by_cases h : sib.1 = 0 <;> simp [h]
   by_cases zl : sib.1 = 0
   · have rp : Steps image u 1 1 v := block_steps zeroHi
-      (codeAt_drop image 0x1a40 656 rfl (by decide)) trivial (init_entry u (lpc.trans (if_pos zl)))
-    have rpc : v.pc = if sib.2 = 0 then 0x1a44 else 0x1afc := by
-      change (if u.getReg .x29 != 0 then (0x1afc : Word) else 0x1a44) = _
+      (codeAt_drop image 0x1adc 695 rfl (by decide)) trivial (init_entry u (lpc.trans (if_pos zl)))
+    have rpc : v.pc = if sib.2 = 0 then 0x1ae0 else 0x1bac := by
+      change (if u.getReg .x29 != 0 then (0x1bac : Word) else 0x1ae0) = _
       rw [hhg]
       by_cases h : sib.2 = 0 <;> simp [h]
     by_cases zh : sib.2 = 0
@@ -899,9 +970,9 @@ theorem xmss_steps (answer : Tape) (i : Nat) (layer : Fin 4) (index ptr : Nat)
     (hi : index < 1024) (align : ptr % 8 = 0) (bound : ptr + 16 * htH layer ≤ 0x2000)
     (n : Nat) (hn : n ≤ htH layer) :
     let res := xmssOn answer i layer index tree (fun j => nodeAt s (BitVec.ofNat 64 (ptr + 16 * j))) node n
-    ∃ k c t, k ≤ 41 * n ∧ c ≤ 170 * n ∧ Trace image answer i s k c res.calls res.calls t ∧
+    ∃ k c t, k ≤ 37 * n ∧ c ≤ 166 * n ∧ Trace image answer i s k c res.calls res.calls t ∧
       (match res.node with
-        | none => t.pc = 0x1afc
+        | none => t.pc = 0x1bac
         | some root => XmssHead t layer (n + 1) (index / 2 ^ n) (ptr + 16 * n) tree root) ∧
       ∀ a : Word, a.toNat < 0x2000 ∨ 0x2220 ≤ a.toNat → t.getMem a = s.getMem a := by
   induction n with
@@ -955,7 +1026,7 @@ theorem xmss_steps (answer : Tape) (i : Nat) (layer : Fin 4) (index ptr : Nat)
         obtain ⟨t, trace, head', mem⟩ := xmss_step answer (i + prev.calls) last hn (by omega)
           (by simpa only [Nat.add_sub_cancel] using paired) hidx (by omega) hptr
         rw [nextIdx, nextPtr, same] at head'
-        have lim : (if index / 2 ^ n % 2 = 0 then 41 else 40) ≤ 41 := by split <;> decide
+        have lim : (if index / 2 ^ n % 2 = 0 then 37 else 36) ≤ 37 := by split <;> decide
         refine ⟨_, _, t, ?_, ?_, part.trans trace, head', fun addr ha => (mem addr ha).trans (keep addr ha)⟩
         · omega
         · omega
@@ -977,13 +1048,13 @@ theorem xmss_finish {s : MachineState} {layer : Fin 4} {idx ptr : Nat} {tree : W
     (head : XmssHead s layer (htH layer + 1) idx ptr tree node) :
     let b := xmssBranch.res.toState s
     let t := xmssExit.res.toState b
-    Steps image s 2 2 t ∧ t.pc = 0x1ac8 ∧
+    Steps image s 2 2 t ∧ t.pc = 0x1b74 ∧
       t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       t.getReg .x8 = BitVec.ofNat 64 layer.val ∧ t.getReg .x9 = tree ∧
       (t.getReg .x23, t.getReg .x24) = node ∧ ∀ a : Word, t.getMem a = s.getMem a := by
   intro b t
   have branch : Steps image s 1 1 b := xmssBranch_path s head.pc
-  have next : b.pc = 0x1a28 :=
+  have next : b.pc = 0x1ac4 :=
     (xmssBranch_pc head (Nat.le_refl _)).trans (if_neg (by omega))
   have finish : Steps image b 1 1 t := path_steps xmssExit trivial (init_entry b next)
   exact ⟨branch.trans finish, rfl, head.source, head.dest, head.layerReg, head.treeReg,
@@ -991,13 +1062,13 @@ theorem xmss_finish {s : MachineState} {layer : Fin 4} {idx ptr : Nat} {tree : W
 
 
 set_option maxHeartbeats 0 in
-shrincs_block compress20 := pathRun {} image 0 602 0x1998 (pin hashBases .x20 20)
+shrincs_block compress20 := pathRun {} image 0 600 0x1a28 (pin hashBases .x20 20)
 set_option maxHeartbeats 0 in
-shrincs_block compress21 := pathRun {} image 0 602 0x1998 (pin hashBases .x20 21)
+shrincs_block compress21 := pathRun {} image 0 600 0x1a28 (pin hashBases .x20 21)
 set_option maxHeartbeats 0 in
-shrincs_block compress22 := pathRun {} image 0 602 0x1998 (pin hashBases .x20 22)
-shrincs_block beginXmss := pathRun {} image 0x1a24 12 0x1b1c (pin (pin SymState.init .x3 0x2200) .x1 0x1a0c)
-shrincs_block commitLayer := pathRun {} image 0x1730 7 0x1ac8 (pin SymState.init .x3 0x2200)
+shrincs_block compress22 := pathRun {} image 0 600 0x1a28 (pin hashBases .x20 22)
+shrincs_block beginXmss := pathRun {} image 0x1ac0 9 0x1aa8 (pin SymState.init .x3 0x2200)
+shrincs_block commitLayer := pathRun {} image 0x1784 7 0x1b74 (pin SymState.init .x31 0x2000)
 
 private def compressResult : Fin 4 → Result
   | ⟨0, _⟩ => compress21.res
@@ -1068,8 +1139,8 @@ theorem compress_run (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4} {t
   let after := writeHash call (answer i q)
   let t := beginXmss.res.toState after
   have branch : Steps image s 1 1 b := block_steps chainBranch
-    (codeAt_drop image 0x18c8 562 rfl (by decide)) trivial (init_entry s st.pc)
-  have go : b.pc = 0x1998 := (chains_branch_pc st (Nat.le_refl _)).trans (if_neg (Nat.lt_irrefl _))
+    (codeAt_drop image 0x1938 590 rfl (by decide)) trivial (init_entry s st.pc)
+  have go : b.pc = 0x1a28 := (chains_branch_pc st (Nat.le_refl _)).trans (if_neg (Nat.lt_irrefl _))
   have entry := pin_entry (hashBases_entry b _ go st.regs.src st.regs.dst)
     (show b.getReg .x20 = _ from st.regs.chainCount)
   have write : Steps image b (compressResult l).steps (compressResult l).cycles call := by
@@ -1094,8 +1165,8 @@ theorem compress_run (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4} {t
   have trace : Trace image answer i call 1 780 6 1 after :=
     Trace.oneHash ec service (hashArguments_literal call 384 0x2200 srcArg lenArg dstArg (by decide))
       packet (by change 5 < 6; decide)
-  have tail : Steps image after 9 9 t := path_steps beginXmss trivial
-    (pin_entry (pin_entry (init_entry after (by fin_cases l <;> rfl)) (by fin_cases l <;> rfl)) (by fin_cases l <;> rfl))
+  have tail : Steps image after 6 6 t := path_steps beginXmss trivial
+    (pin_entry (init_entry after (by fin_cases l <;> rfl)) (by fin_cases l <;> rfl))
   have whole := Trace.ordinary (branch.trans write) (trace.trans (.ofSteps tail))
   have words (a : Word) := writeHash_words call (answer i q) 0x2200 dstArg a
   refine ⟨_, _, t, ?_, ?_, whole, ?_, ?_⟩
@@ -1309,7 +1380,7 @@ theorem layerOn_bounds (answer : Tape) (i : Nat) (treeIdx : Fin BgsCode.HT_TOTAL
     exact ⟨by decide, n, fun h => by contradiction⟩
 
 structure NextLayer (s : MachineState) (l : Fin 4) (treeIdx : Nat) (root : Node) : Prop where
-  pc : s.pc = 0x1730
+  pc : s.pc = 0x1784
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 (l.val + 1)
@@ -1351,5 +1422,6 @@ theorem htReadNode {s t : MachineState} (frame : HtFrame s t) (n : Nat) (h : n +
     change (BitVec.ofNat 64 n + BitVec.ofNat 64 8).toNat < _
     rw [ofNat64_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans h (by decide))]
     exact h
+
 
 end ShrincsGolfCandidate.V3.VerifyHt

@@ -1273,7 +1273,7 @@ def v3VerifyStructF (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) : Bo
 
 /-- Exact deterministic compression count for signing (all non-grinding queries):
     `1 (PRF_MSG) + 759,551 (BGS) + 584,191 (L0) + 998,399 (L1) + 679,423 (L2) + 391,295 (L3) = 3,412,860`. -/
-def SIGN_DET_COMPS : Nat := 3433852
+def SIGN_DET_COMPS : Nat := 3412860
 
 /-- Exact keygen compression count (`L3: N = 384, w = 46, l = 22`). -/
 def KEYGEN_COMPS : Nat := 391295
@@ -1365,16 +1365,16 @@ def verifyCallsF (h : Hash) (msg : Message) (sig : Sig) : Nat :=
     491 +
     match v3VerifyHtLayerF h dec.treeIdx.val ⟨0, by decide⟩ (sig.ht ⟨0, by decide⟩) rBgs with
     | none => 1
-    | some r0 => 476 +
+    | some r0 => 479 +
       match v3VerifyHtLayerF h dec.treeIdx.val ⟨1, by decide⟩ (sig.ht ⟨1, by decide⟩) r0 with
       | none => 1
-      | some r1 => 428 +
+      | some r1 => 424 +
         match v3VerifyHtLayerF h dec.treeIdx.val ⟨2, by decide⟩ (sig.ht ⟨2, by decide⟩) r1 with
         | none => 1
-        | some r2 => 553 +
+        | some r2 => 555 +
           match v3VerifyHtLayerF h dec.treeIdx.val ⟨3, by decide⟩ (sig.ht ⟨3, by decide⟩) r2 with
           | none => 1
-          | some _ => if htLeafIdx dec.treeIdx.val ⟨3, by decide⟩ < 256 then 415 else 414
+          | some _ => if htLeafIdx dec.treeIdx.val ⟨3, by decide⟩ < 256 then 413 else 412
 
 /-- Exact raw hash call count of `v3SignStructF` (stops on first failed grind loop). -/
 def signCallsF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
@@ -1400,7 +1400,7 @@ def signCallsF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
       let s1 := findCtrSteps (fun ctr =>
         let ans := h (reqWotsDigest 1 (htLeafIdx tIdx ⟨1, by decide⟩) ctr (htTreeAddr tIdx ⟨1, by decide⟩) r0)
         wotsAccept ⟨1, by decide⟩ (ans.extractLsb' 0 64) (ans.extractLsb' 64 64)) (htGm ⟨1, by decide⟩ + 1) 0
-      592383 + s1 +
+      581631 + s1 +
       match findWotsCtrF h ⟨1, by decide⟩ (htLeafIdx tIdx ⟨1, by decide⟩) (htTreeAddr tIdx ⟨1, by decide⟩) r0 with
       | none => 0
       | some _ =>
@@ -1416,7 +1416,7 @@ def signCallsF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
           let s3 := findCtrSteps (fun ctr =>
             let ans := h (reqWotsDigest 3 (htLeafIdx tIdx ⟨3, by decide⟩) ctr (htTreeAddr tIdx ⟨3, by decide⟩) r2)
             wotsAccept ⟨3, by decide⟩ (ans.extractLsb' 0 64) (ans.extractLsb' 64 64)) (htGm ⟨3, by decide⟩ + 1) 0
-          687103 + s3 +
+          676863 + s3 +
           match findWotsCtrF h ⟨3, by decide⟩ (htLeafIdx tIdx ⟨3, by decide⟩) (htTreeAddr tIdx ⟨3, by decide⟩) r2 with
           | none => 0
           | some _ => 389375

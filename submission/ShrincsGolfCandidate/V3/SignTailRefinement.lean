@@ -3,15 +3,16 @@ import ShrincsGolfCandidate.V3.SignWire
 set_option Elab.async false
 set_option linter.unusedSimpArgs false
 set_option backward.isDefEq.respectTransparency false
-set_option maxHeartbeats 1000000
+set_option maxHeartbeats 1400000
+set_option maxRecDepth 8192
 
 namespace ShrincsGolfCandidate.V3.SignTailRefinement
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon
 
-shrincs_block packTail := pathRun {} Images.signImage 0x1294 100 0x1c48 SymState.init
-shrincs_block signHalt := pathRun {} Images.signImage 0 3 0x1294 SymState.init
-shrincs_block signFail := pathRun {} Images.signImage 0 3 0x12a0 SymState.init
+shrincs_block packTail := pathRun {} Images.signImage 0x11ec 100 0x1a54 SymState.init
+shrincs_block signHalt := pathRun {} Images.signImage 0 3 0x11ec SymState.init
+shrincs_block signFail := pathRun {} Images.signImage 0 3 0x11f8 SymState.init
 
 structure TailFields (s : MachineState) (sig : Spec.Sig) : Prop where
   ftsCounter : MemWord s 0x2400 (sig.ctrFts.setWidth 64)
@@ -22,200 +23,145 @@ structure TailFields (s : MachineState) (sig : Spec.Sig) : Prop where
 
 open Spec CounterWire SignWire
 
+open Compact2942.CounterGroups
 
-private def seventh {n : Nat} (x : BitVec n) : Word := rv64_divu (x.setWidth 64) 7
+private def q0 (x : Word) : Word := x >>> (3 : Nat)
+private def q7 (x : Word) : Word := rv64_divu x 7
+private def highWord (a b c d f : Word) : Word :=
+  ((((f >>> (12 : Nat)) * 143 + (d >>> (12 : Nat))) * 229 + (c >>> (12 : Nat))) * 230 +
+    (b >>> (12 : Nat))) * 193 + (a >>> (12 : Nat))
 
-private def rankWord (f a b c d : Word) : Word :=
-  (((((f >>> (15 : Nat))*17 + (d >>> (15 : Nat)))*26 + (c >>> (15 : Nat)))*27 + (b >>> (15 : Nat)))*24 +
-    (a >>> (15 : Nat)))
+private def fieldsW (a b c d f : Word) : CounterWire.Groups :=
+  ⟨a.setWidth 12, b.setWidth 12, c.setWidth 12, d.setWidth 12, f.setWidth 12,
+    (highWord a b c d f).setWidth 40⟩
 
-private def machineGroups (r : Raw) : Groups :=
-  let f := seventh r.fts
-  let a := seventh r.ht0
-  let b := seventh r.ht1
-  let c := seventh r.ht2
-  let d := seventh r.ht3
-  ⟨f.setWidth 15,a.setWidth 15,b.setWidth 15,c.setWidth 15,d.setWidth 15,(rankWord f a b c d).setWidth 25⟩
+private theorem widened_nat {w : Nat} (x : BitVec w) (hw : w ≤ 64) :
+    (x.setWidth 64).toNat = x.toNat := by
+  rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (x.isLt.trans_le (Nat.pow_le_pow_right (by decide) hw))]
 
-private theorem seventh_nat {n : Nat} (x : BitVec n) (hn : n ≤ 64) : (seventh x).toNat = x.toNat / 7 := by
-  have eq : (x.setWidth 64).toNat = x.toNat := (BitVec.toNat_setWidth _ _).trans
-    (Nat.mod_eq_of_lt (x.isLt.trans_le (Nat.pow_le_pow_right (by decide) hn)))
-  exact (RvCommon.wordDiv_toNat (x.setWidth 64) 7 (by decide) (by decide)).trans (congrArg (· / 7) eq)
+private theorem q7_nat {w : Nat} (x : BitVec w) (hw : w ≤ 64) :
+    (q7 (x.setWidth 64)).toNat = x.toNat / 7 :=
+  (RvCommon.wordDiv_toNat _ 7 (by decide) (by decide)).trans (congrArg (· / 7) (widened_nat x hw))
 
-private theorem machine_groups (r : Raw) : machineGroups r = compress r := by
-  have hf : r.fts.toNat < 33554432 := r.fts.isLt
-  have h0 : r.ht0.toNat < 8388608 := r.ht0.isLt
-  have h1 : r.ht1.toNat < 8388608 := r.ht1.isLt
-  have h2 : r.ht2.toNat < 8388608 := r.ht2.isLt
-  have h3 : r.ht3.toNat < 4194304 := r.ht3.isLt
-  have rank : (rankWord (seventh r.fts) (seventh r.ht0) (seventh r.ht1) (seventh r.ht2) (seventh r.ht3)).toNat =
-      mixedRank (r.fts.toNat/7/32768) (r.ht0.toNat/7/32768) (r.ht1.toNat/7/32768)
-        (r.ht2.toNat/7/32768) (r.ht3.toNat/7/32768) := by
-    simp (discharger := decide) only [rankWord, mixedRank, BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ushiftRight,
-      Nat.shiftRight_eq_div_pow, seventh_nat, Nat.reducePow,
-      show (17 : Word).toNat = 17 by decide, show (26 : Word).toNat = 26 by decide,
-      show (27 : Word).toNat = 27 by decide, show (24 : Word).toNat = 24 by decide]
-    omega
-  apply Groups.ext <;> apply BitVec.eq_of_toNat_eq <;>
-    simp (discharger := decide) only [machineGroups, compress, BitVec.toNat_setWidth, BitVec.toNat_ofNat, seventh_nat, rank]
+private theorem q0_nat {w : Nat} (x : BitVec w) (hw : w ≤ 64) :
+    (q0 (x.setWidth 64)).toNat = x.toNat / 8 := by
+  rw [q0, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, widened_nat _ hw]
 
-private def word0 (w0 w2 f a : Word) : Word :=
-  w0 ||| (w2 <<< (21 : Nat)) ||| ((f <<< (49 : Nat)) >>> (8 : Nat)) ||| (a <<< (56 : Nat))
+private theorem fieldsW_raw (r : CounterWire.Raw) :
+    fieldsW (q0 (r.ht0.setWidth 64)) (q7 (r.ht1.setWidth 64)) (q7 (r.ht2.setWidth 64))
+      (q7 (r.ht3.setWidth 64)) (q7 (r.fts.setWidth 64)) = compress r := by
+  have h0 := r.ht0.isLt
+  have h1 := r.ht1.isLt
+  have h2 := r.ht2.isLt
+  have h3 := r.ht3.isLt
+  have hf := r.fts.isLt
+  simp only [fieldsW, compress, rawGroups, Compact2942.CounterGroups.pack, highRank, Fields.mk.injEq]
+  repeat' apply And.intro
+  all_goals apply BitVec.eq_of_toNat_eq
+  all_goals simp (discharger := decide) only [highWord, BitVec.toNat_setWidth, BitVec.toNat_ofNat,
+    BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, q0_nat, q7_nat,
+    show (143 : Word).toNat = 143 by decide, show (229 : Word).toNat = 229 by decide,
+    show (230 : Word).toNat = 230 by decide, show (193 : Word).toNat = 193 by decide, Nat.reducePow]
+  all_goals omega
 
-private def word1 (w1 w3 a b : Word) : Word :=
-  w1 ||| (w3 <<< (22 : Nat)) ||| (((a >>> (8 : Nat)) &&& 127) <<< (44 : Nat)) ||| (b <<< (51 : Nat))
+private def slice (x : Word) (off width place : Nat) : Word :=
+  (((x <<< (64-off-width)) >>> (64-width)) <<< place)
 
-private def word2 (b c d rank flags : Word) : Word :=
-  ((b >>> (13 : Nat)) &&& 3) ||| ((c <<< (49 : Nat)) >>> (47 : Nat)) |||
-    ((d <<< (49 : Nat)) >>> (32 : Nat)) ||| ((rank <<< (39 : Nat)) >>> (7 : Nat)) ||| (flags <<< (57 : Nat))
+private def values (w0 w1 w2 w3 bgs a b c d f rank : Word) : Fin 4 → Word
+  | 0 => (w0 ||| (w2 <<< (21 : Nat)) ||| slice a 0 12 41) ||| slice b 0 11 53
+  | 1 => ((w1 ||| (w3 <<< (22 : Nat)) ||| slice b 11 1 44) ||| slice c 0 12 45) ||| slice d 0 7 57
+  | 2 => (bgs ||| slice d 7 5 55) ||| slice f 0 4 60
+  | 3 => ((f <<< (52 : Nat)) >>> (56 : Nat)) ||| slice rank 0 40 8
 
-private def tailValue (s : MachineState) (i : Fin 4) : Word :=
-  let f := rv64_divu (s.getMem 0x2400) 7
-  let a := rv64_divu (s.getMem 0x23e0) 7
-  let b := rv64_divu (s.getMem 0x23e8) 7
-  let c := rv64_divu (s.getMem 0x23f0) 7
-  let d := rv64_divu (s.getMem 0x23f8) 7
-  match i with
-  | 0 => word0 (s.getMem 0x2410) (s.getMem 0x2420) f a
-  | 1 => word1 (s.getMem 0x2418) (s.getMem 0x2428) a b
-  | 2 => word2 b c d (rankWord f a b c d) (s.getMem 0x2408)
-  | 3 => s.getMem 0x2408 >>> (7 : Nat)
+private def memoryValues (s : MachineState) : Fin 4 → Word :=
+  let a := q0 (s.getMem 0x23e0)
+  let b := q7 (s.getMem 0x23e8)
+  let c := q7 (s.getMem 0x23f0)
+  let d := q7 (s.getMem 0x23f8)
+  let f := q7 (s.getMem 0x2400)
+  values (s.getMem 0x2410) (s.getMem 0x2418) (s.getMem 0x2420) (s.getMem 0x2428)
+    (s.getMem 0x2408) a b c d f (highWord a b c d f)
 
 private theorem machine_word (s : MachineState) (i : Fin 4) :
-    (packTail.res.toState s).getMem (BitVec.ofNat 64 (3040 + 8*i.val)) = tailValue s i := by
+    (packTail.res.toState s).getMem (BitVec.ofNat 64 (3040 + 8*i.val)) = memoryValues s i := by
   fin_cases i <;> rfl
 
-private theorem bits3 (i : Nat) : (3 : Word).getLsbD i = decide (i < 2) := by
-  rw [show (3 : Word) = (BitVec.allOnes 2).setWidth 64 by decide,
-    BitVec.getLsbD_setWidth, BitVec.getLsbD_allOnes]
-  by_cases small : i<2
-  · simp [small, show i<64 by omega]
-  · simp [small]
+private theorem parts (nodes : BitVec 23296) (w0 : BitVec 21) (w1 : BitVec 22) (w2 : BitVec 20) (w3 : BitVec 22)
+    (tops : BitVec 55) (a b c d f r : Word) (i : Fin 4) :
+    values (w0.setWidth 64) (w1.setWidth 64) (w2.setWidth 64) (w3.setWidth 64) (tops.setWidth 64)
+      a b c d f r i = shortWord ⟨nodes, w2 ++ w0, w3 ++ w1, tops⟩
+      ⟨a.setWidth 12, b.setWidth 12, c.setWidth 12, d.setWidth 12, f.setWidth 12, r.setWidth 40⟩ i := by
+  let bits := (((((r.setWidth 40 ++ f.setWidth 12) ++ d.setWidth 12) ++ c.setWidth 12) ++ b.setWidth 12) ++ a.setWidth 12)
+  have bitseq : Compact2942.CounterGroups.wire.symm
+      ⟨a.setWidth 12, b.setWidth 12, c.setWidth 12, d.setWidth 12, f.setWidth 12, r.setWidth 40⟩ = bits := rfl
+  simp only [shortWord, bitseq, splitAt, bits]
+  fin_cases i <;> apply BitVec.eq_of_getLsbD_eq <;> intro k hk <;> interval_cases k <;>
+    simp (discharger := decide) only [values, slice, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft,
+      BitVec.getLsbD_ushiftRight, BitVec.getLsbD_setWidth, BitVec.getLsbD_extractLsb',
+      BitVec.getLsbD_append, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLT, if_true, if_false,
+      decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
+      Bool.false_or, Bool.or_false, Bool.not_true, Bool.not_false] <;>
+    repeat' first | rw [BitVec.getLsbD_append] | simp (config := { failIfUnchanged := true }) (discharger := decide) only [BitVec.getLsbD_extractLsb',
+      BitVec.getLsbD_setWidth, BitVec.getLsbD_of_ge, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLT, if_true, if_false,
+      decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
+      Bool.false_or, Bool.or_false, Bool.not_true, Bool.not_false]
+  all_goals rfl
 
-private theorem bits127 (i : Nat) : (127 : Word).getLsbD i = decide (i < 7) := by
-  rw [show (127 : Word) = (BitVec.allOnes 7).setWidth 64 by decide,
-    BitVec.getLsbD_setWidth, BitVec.getLsbD_allOnes]
-  by_cases small : i<7
-  · simp [small, show i<64 by omega]
-  · simp [small]
+attribute [local irreducible] Spec.sigFtsTop Spec.sigWotsTop Spec.encodeSigLong
 
-private theorem form0 (w0 : BitVec 21) (w2 : BitVec 20) (f a : Word) :
-    word0 (w0.setWidth 64) (w2.setWidth 64) f a =
-      (a.setWidth 15).extractLsb' 0 8 ++ (f.setWidth 15 ++ (w2 ++ w0)) := by
-  unfold word0
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  repeat rw [BitVec.getLsbD_setWidth]
-  repeat rw [BitVec.getLsbD_append]
-  interval_cases i <;>
-    simp (discharger := decide) only [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_append,
-      BitVec.getLsbD_of_ge, BitVec.getLsbD_extractLsb', BitVec.getLsbD_shiftLeft,
-      BitVec.getLsbD_ushiftRight, BitVec.getLsbD_setWidth, Nat.reduceAdd, Nat.reduceSub,
-      Nat.reduceLT, if_true, if_false, decide_true, decide_false, Bool.true_and, Bool.false_and,
-      Bool.and_true, Bool.and_false, Bool.false_or, Bool.or_false, Bool.not_true, Bool.not_false,
-      bits3, bits127, BitVec.getLsbD_one, Nat.reduceEqDiff] <;>
-    (try (repeat rw [BitVec.getLsbD_append])) <;>
-    try simp (discharger := decide) only [BitVec.getLsbD_append, BitVec.getLsbD_extractLsb', Nat.reduceLT, Nat.reduceSub,
-      Nat.reduceAdd, if_true, if_false, decide_true, decide_false, Bool.true_and, Bool.false_and,
-      Bool.and_true, Bool.and_false, Bool.or_false, Bool.false_or, Bool.not_true, Bool.not_false] <;> rfl
-
-private theorem form1 (w1 w3 : BitVec 22) (a b : Word) :
-    word1 (w1.setWidth 64) (w3.setWidth 64) a b =
-      (b.setWidth 15).extractLsb' 0 13 ++ ((a.setWidth 15).extractLsb' 8 7 ++ (w3 ++ w1)) := by
-  unfold word1
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  repeat rw [BitVec.getLsbD_setWidth]
-  repeat rw [BitVec.getLsbD_append]
-  interval_cases i <;>
-    simp (discharger := decide) only [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_append,
-      BitVec.getLsbD_of_ge, BitVec.getLsbD_extractLsb', BitVec.getLsbD_shiftLeft,
-      BitVec.getLsbD_ushiftRight, BitVec.getLsbD_setWidth, Nat.reduceAdd, Nat.reduceSub,
-      Nat.reduceLT, if_true, if_false, decide_true, decide_false, Bool.true_and, Bool.false_and,
-      Bool.and_true, Bool.and_false, Bool.false_or, Bool.or_false, Bool.not_true, Bool.not_false,
-      bits3, bits127, BitVec.getLsbD_one, Nat.reduceEqDiff] <;>
-    (try (repeat rw [BitVec.getLsbD_append])) <;>
-    try simp (discharger := decide) only [BitVec.getLsbD_append, BitVec.getLsbD_extractLsb', Nat.reduceLT, Nat.reduceSub,
-      Nat.reduceAdd, if_true, if_false, decide_true, decide_false, Bool.true_and, Bool.false_and,
-      Bool.and_true, Bool.and_false, Bool.or_false, Bool.false_or, Bool.not_true, Bool.not_false] <;> rfl
-
-private theorem form2 (b c d rank : Word) (flags : BitVec 55) :
-    word2 b c d rank (flags.setWidth 64) =
-      flags.extractLsb' 0 7 ++ (rank.setWidth 25 ++ (d.setWidth 15 ++ (c.setWidth 15 ++ (b.setWidth 15).extractLsb' 13 2))) := by
-  unfold word2
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  repeat rw [BitVec.getLsbD_setWidth]
-  repeat rw [BitVec.getLsbD_append]
-  interval_cases i <;>
-    simp (discharger := decide) only [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_append,
-      BitVec.getLsbD_of_ge, BitVec.getLsbD_extractLsb', BitVec.getLsbD_shiftLeft,
-      BitVec.getLsbD_ushiftRight, BitVec.getLsbD_setWidth, Nat.reduceAdd, Nat.reduceSub,
-      Nat.reduceLT, if_true, if_false, decide_true, decide_false, Bool.true_and, Bool.false_and,
-      Bool.and_true, Bool.and_false, Bool.false_or, Bool.or_false, Bool.not_true, Bool.not_false,
-      bits3, bits127, BitVec.getLsbD_one, Nat.reduceEqDiff] <;>
-    (try (repeat rw [BitVec.getLsbD_append])) <;>
-    try simp (discharger := decide) only [BitVec.getLsbD_append, BitVec.getLsbD_extractLsb', Nat.reduceLT, Nat.reduceSub,
-      Nat.reduceAdd, if_true, if_false, decide_true, decide_false, Bool.true_and, Bool.false_and,
-      Bool.and_true, Bool.and_false, Bool.or_false, Bool.false_or, Bool.not_true, Bool.not_false] <;> rfl
-
-private theorem form3 (flags : BitVec 55) :
-    flags.setWidth 64 >>> (7 : Nat) =
-      (flags.extractLsb' 7 48).setWidth 64 := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  repeat rw [BitVec.getLsbD_setWidth]
-  repeat rw [BitVec.getLsbD_append]
-  interval_cases i <;>
-    simp (discharger := decide) only [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_append,
-      BitVec.getLsbD_of_ge, BitVec.getLsbD_extractLsb', BitVec.getLsbD_shiftLeft,
-      BitVec.getLsbD_ushiftRight, BitVec.getLsbD_setWidth, Nat.reduceAdd, Nat.reduceSub,
-      Nat.reduceLT, if_true, if_false, decide_true, decide_false, Bool.true_and, Bool.false_and,
-      Bool.and_true, Bool.and_false, Bool.false_or, Bool.or_false, Bool.not_true, Bool.not_false,
-      bits3, bits127, BitVec.getLsbD_one, Nat.reduceEqDiff] <;>
-    (try (repeat rw [BitVec.getLsbD_append])) <;>
-    try simp (discharger := decide) only [BitVec.getLsbD_append, BitVec.getLsbD_extractLsb', Nat.reduceLT, Nat.reduceSub,
-      Nat.reduceAdd, if_true, if_false, decide_true, decide_false, Bool.true_and, Bool.false_and,
-      Bool.and_true, Bool.and_false, Bool.or_false, Bool.false_or, Bool.not_true, Bool.not_false] <;> rfl
 private theorem tail_correct (s : MachineState) (sig : Sig) (hs : TailFields s sig) (i : Fin 4) :
-    MemWord (packTail.res.toState s) (3040 + 8*i.val)
-      (shortWord (sigPayload sig) (compress (sigRaw sig)) i) := by
-  unfold MemWord
-  rw [machine_word, ← machine_groups]
-  have cf : s.getMem 0x2400 = _ := hs.ftsCounter
-  have ft : s.getMem 0x2408 = _ := hs.ftsTop
-  have c0 : s.getMem 0x23e0 = _ := hs.wotsCounter 0
-  have c1 : s.getMem 0x23e8 = _ := hs.wotsCounter 1
-  have c2 : s.getMem 0x23f0 = _ := hs.wotsCounter 2
-  have c3 : s.getMem 0x23f8 = _ := hs.wotsCounter 3
-  have w0 : s.getMem 0x2410 = _ := hs.wotsTop 0
-  have w1 : s.getMem 0x2418 = _ := hs.wotsTop 1
-  have w2 : s.getMem 0x2420 = _ := hs.wotsTop 2
-  have w3 : s.getMem 0x2428 = _ := hs.wotsTop 3
-  fin_cases i
-  · simp only [tailValue, cf, c0, w0, w2]
-    exact form0 _ _ _ _
-  · simp only [tailValue, c0, c1, w1, w3]
-    exact form1 _ _ _ _
-  · simp only [tailValue, cf, c0, c1, c2, c3, ft]
-    exact form2 _ _ _ _ _
-  · simp only [tailValue, ft]
-    exact form3 _
+    MemWord (packTail.res.toState s) (3040 + 8*i.val) (shortWord (sigPayload sig) (compress (sigRaw sig)) i) := by
+  have cf := hs.ftsCounter
+  have ft := hs.ftsTop
+  have c0 := hs.wotsCounter 0
+  have c1 := hs.wotsCounter 1
+  have c2 := hs.wotsCounter 2
+  have c3 := hs.wotsCounter 3
+  have w0 := hs.wotsTop 0
+  have w1 := hs.wotsTop 1
+  have w2 := hs.wotsTop 2
+  have w3 := hs.wotsTop 3
+  simp only [MemWord] at cf ft c0 c1 c2 c3 w0 w1 w2 w3
+  change s.getMem 0x2400 = _ at cf
+  change s.getMem 0x2408 = _ at ft
+  change s.getMem 0x23e0 = _ at c0
+  change s.getMem 0x23e8 = _ at c1
+  change s.getMem 0x23f0 = _ at c2
+  change s.getMem 0x23f8 = _ at c3
+  change s.getMem 0x2410 = _ at w0
+  change s.getMem 0x2418 = _ at w1
+  change s.getMem 0x2420 = _ at w2
+  change s.getMem 0x2428 = _ at w3
+  let a := q0 ((sig.ht 0).ctr.setWidth 64)
+  let b := q7 ((sig.ht 1).ctr.setWidth 64)
+  let c := q7 ((sig.ht 2).ctr.setWidth 64)
+  let d := q7 ((sig.ht 3).ctr.setWidth 64)
+  let f := q7 (sig.ctrFts.setWidth 64)
+  have g : fieldsW a b c d f = compress (sigRaw sig) := fieldsW_raw (sigRaw sig)
+  have frame := parts (sigPayload sig).nodes (sigWotsTop sig 0) (sigWotsTop sig 1) (sigWotsTop sig 2)
+    (sigWotsTop sig 3) (sigFtsTop sig) a b c d f (highWord a b c d f) i
+  change values _ _ _ _ _ a b c d f (highWord a b c d f) i =
+    shortWord (sigPayload sig) (fieldsW a b c d f) i at frame
+  change (packTail.res.toState s).getMem _ = _
+  refine (machine_word s i).trans (?_ : memoryValues s i = _) 
+  rw [← g, ← frame]
+  unfold memoryValues
+  rw [cf, ft, c0, c1, c2, c3, w0, w1, w2, w3]
 
 private theorem tail_frame (s : MachineState) :
     Frame s (packTail.res.toState s) (fun a => 3040 ≤ a ∧ a < 3072) :=
   Frame.of_constant_writes s packTail.res _ (by decide +kernel)
 
-theorem packTail_steps {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x1c48)
+theorem packTail_steps {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x1a54)
     (hs : TailFields s sig) :
     let t := packTail.res.toState s
-    Steps Images.signImage s 74 101 t ∧ t.pc = 0x1294 ∧
+    Steps Images.signImage s 79 103 t ∧ t.pc = 0x11ec ∧
       (∀ i : Fin 4, MemWord t (3040 + 8 * i.val)
         (shortWord (sigPayload sig) (compress (sigRaw sig)) i)) ∧
       Frame s t (fun a => 3040 ≤ a ∧ a < 3072) :=
   ⟨blockSteps packTail hp trivial, rfl, tail_correct s sig hs, tail_frame s⟩
 
-theorem signHalt_exec {s : MachineState} (hp : s.pc = 0x1294) (fuel : Nat) :
+theorem signHalt_exec {s : MachineState} (hp : s.pc = 0x11ec) (fuel : Nat) :
     execute Images.signImage (fuel + 3) s =
       pure ⟨.success, signHalt.res.toState s, 3, 0⟩ := by
   have hs : Steps Images.signImage s 2 2 (signHalt.res.toState s) := blockSteps signHalt hp trivial
@@ -224,7 +170,7 @@ theorem signHalt_exec {s : MachineState} (hp : s.pc = 0x1294) (fuel : Nat) :
   have he : (signHalt.res.toState s).getReg .x10 = 0 := rfl
   simp [Execution.charge, -Result.toState_getReg, he]
 
-theorem signFail_exec {s : MachineState} (hp : s.pc = 0x12a0) (fuel : Nat) :
+theorem signFail_exec {s : MachineState} (hp : s.pc = 0x11f8) (fuel : Nat) :
     execute Images.signImage (fuel + 3) s =
       pure ⟨.failure, signFail.res.toState s, 3, 0⟩ := by
   have hs : Steps Images.signImage s 2 2 (signFail.res.toState s) := blockSteps signFail hp trivial

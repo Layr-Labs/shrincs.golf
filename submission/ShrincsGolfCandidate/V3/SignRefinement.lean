@@ -8,37 +8,12 @@ set_option maxRecDepth 8192
 namespace ShrincsGolfCandidate.V3.SignRefinement
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon
 
-/-- A register equality required at an instruction boundary. -/
-private inductive Requirement where
-  | any
-  | equals (r : Reg) (w : Word)
-  deriving DecidableEq
 
-private def Requirement.holds (s : MachineState) : Requirement → Prop
-  | .any => True
-  | .equals r w => s.getReg r = w
+/-- A marked boundary must retain a valid signing syscall selector or HASH length. -/
+private def guarded (pc : Word) : Bool := pc ∈ ([0x105c, 0x10cc, 0x10d0, 0x11f0, 0x11f4, 0x11fc, 0x1200, 0x1424, 0x14e4, 0x1558, 0x16bc, 0x1770, 0x18c0, 0x1aec, 0x1bd8, 0x1c94, 0x1d68, 0x1d6c, 0x1e4c, 0x1fdc, 0x1fe0] : List Word)
 
-private def Requirement.matches (r : Reg) (w : Word) : Requirement → Bool
-  | .any => false
-  | .equals reg val => decide (reg = r ∧ val = w)
-
-private theorem Requirement.of_matches {p : Requirement} {s : MachineState}
-    {r : Reg} {w : Word} (h : p.matches r w = true) (hs : p.holds s) :
-    s.getReg r = w := by
-  cases p <;> simp [Requirement.matches, Requirement.holds] at h hs
-  obtain ⟨rfl, rfl⟩ := h
-  exact hs
-
-/-- Hash calls require the length loaded two instructions before the ECALL. Halt calls
-require the selector loaded two instructions before their ECALL. -/
-private def requirement (pc : Word) : Requirement :=
-  if pc ∈ ([0x1074, 0x1078, 0x111c, 0x1120, 0x1560, 0x1564, 0x1634, 0x1638,
-      0x16b4, 0x16b8, 0x184c, 0x1850, 0x190c, 0x1910, 0x1a6c, 0x1a70,
-      0x1d3c, 0x1d40, 0x1e5c, 0x1e60, 0x1f24, 0x1f28, 0x20e8, 0x20ec] : List Word)
-    then .equals .x11 64
-  else if pc ∈ ([0x1ff4, 0x1ff8] : List Word) then .equals .x11 384
-  else if pc ∈ ([0x1298, 0x129c, 0x12a4, 0x12a8] : List Word) then .equals .x5 1
-  else .any
+private def boundedArgs (s : MachineState) : Prop :=
+  s.getReg .x5 = 1 ∨ s.getReg .x11 = 64 ∨ s.getReg .x11 = 384
 
 private def literalWrite : Micro → Option (Reg × Word)
   | .alu rd .add (.reg .x0) (.imm w) => some (rd, w)
@@ -48,30 +23,28 @@ private def writtenReg : Micro → Option Reg
   | .alu rd .. | .load _ rd .. | .jal rd .. | .jalr rd .. => some rd
   | .store .. | .branch .. => none
 
-private def establishes (p : Requirement) (m : Micro) : Requirement → Bool
-  | .any => true
-  | .equals r w =>
-      if writtenReg m = some r then (literalWrite m).any (fun v => decide (v = (r, w)))
-      else p.matches r w
+
+private def setsBounded (m : Micro) : Bool :=
+  literalWrite m = some (.x5, 1) || literalWrite m = some (.x11, 64) ||
+    literalWrite m = some (.x11, 384)
+
+private def carries (pc : Word) (m : Micro) : Bool :=
+  setsBounded m || (guarded pc && writtenReg m != some .x5 && writtenReg m != some .x11)
 
 private def checkedMicro (pc : Word) (m : Micro) : Bool :=
-  let check := establishes (requirement pc) m
+  let check := fun target => !guarded target || carries pc m
   match m with
-  | .jal _ off => check (requirement (pc + off))
-  | .jalr .. => false
-  | .branch _ _ _ off => check (requirement (pc + off)) && check (requirement (pc + 4))
-  | _ => check (requirement (pc + 4))
-
-private def safeEcall (p : Requirement) : Bool :=
-  p.matches .x5 1 || p.matches .x11 64 || p.matches .x11 384
+  | .jal _ off => check (pc + off)
+  | .jalr .. => carries pc m
+  | .branch _ _ _ off => check (pc + off) && check (pc + 4)
+  | _ => check (pc + 4)
 
 private def checkedInstruction (word : BitVec 32) (index : Nat) : Bool :=
   let pc := BitVec.ofNat 64 (0x1000 + 4 * index)
   match decodeInstruction word with
   | some i =>
       if isEcall i then
-        safeEcall (requirement pc) &&
-          (match requirement (pc + 4) with | .any => true | _ => false)
+        guarded pc && !guarded (pc + 4)
       else (classify i).any (checkedMicro pc)
   | none => false
 
@@ -88,8 +61,8 @@ private theorem pc_from_index {s : MachineState} (ha : 0x1000 ≤ s.pc.toNat ∧
 
 private theorem checked_of_fetch {s : MachineState} {i : Instruction}
     (hf : fetch Images.signImage s = some i) :
-    (i = .base .ECALL ∧ safeEcall (requirement s.pc) = true ∧
-        requirement (s.pc + 4) = .any) ∨
+    (i = .base .ECALL ∧ guarded s.pc = true ∧
+        guarded (s.pc + 4) = false) ∨
       ∃ m, classify i = some m ∧ checkedMicro s.pc m = true := by
   unfold fetch at hf
   split at hf
@@ -108,9 +81,7 @@ private theorem checked_of_fetch {s : MachineState} {i : Instruction}
       split at h
       · rename_i he
         simp only [Bool.and_eq_true] at h
-        refine Or.inl ⟨isEcall_eq he, h.1, ?_⟩
-        have hnext := h.2
-        cases hh : requirement (s.pc + 4) <;> simp_all
+        exact Or.inl ⟨isEcall_eq he, h.1, by simpa using h.2⟩
       · exact Or.inr (by simpa only [Option.any_eq_true] using h)
     · contradiction
   · contradiction
@@ -162,68 +133,52 @@ private theorem unchangedReg {m : Micro} {s t : MachineState} {r : Reg}
     subst t
     rfl
 
-private theorem requirement_ne_zero {pc : Word} {r : Reg} {w : Word}
-    (h : requirement pc = .equals r w) : r ≠ .x0 := by
-  unfold requirement at h
-  split at h
-  · cases h; decide
-  · split at h
-    · cases h; decide
-    · split at h
-      · cases h; decide
-      · contradiction
-
-private theorem establishes_sound {m : Micro} {s t : MachineState} {pc : Word}
-    {p : Requirement} (h : establishes p m (requirement pc) = true) (hs : m.exec s = some t)
-    (hp : p.holds s) : (requirement pc).holds t := by
-  cases hd : requirement pc with
-  | any => trivial
-  | equals r w =>
-    change t.getReg r = w
-    have hr := requirement_ne_zero hd
-    rw [hd] at h
-    simp only [establishes] at h
-    split at h
-    · cases hw : literalWrite m with
-      | none => simp [hw] at h
-      | some v =>
-        have he : v = (r, w) := by simpa [hw] using h
-        exact literalWrite_sound (hw.trans (congrArg some he)) hs hr
-    · rename_i hn
-      exact (unchangedReg hn hs).trans (Requirement.of_matches h hp)
+private theorem carries_sound {pc : Word} {m : Micro} {s t : MachineState}
+    (hm : carries pc m = true) (hs : m.exec s = some t)
+    (h : guarded pc = true → boundedArgs s) : boundedArgs t := by
+  simp only [carries, setsBounded, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+    bne_iff_ne] at hm
+  rcases hm with ((hw | hw) | hw) | ⟨⟨hg, h5⟩, h11⟩
+  · exact Or.inl (literalWrite_sound hw hs (by decide))
+  · exact Or.inr (Or.inl (literalWrite_sound hw hs (by decide)))
+  · exact Or.inr (Or.inr (literalWrite_sound hw hs (by decide)))
+  · unfold boundedArgs
+    rw [unchangedReg h5 hs, unchangedReg h11 hs]
+    exact h hg
 
 private theorem micro_preserves {m : Micro} {s t : MachineState}
     (hm : checkedMicro s.pc m = true) (hs : m.exec s = some t)
-    (h : (requirement s.pc).holds s) : (requirement t.pc).holds t := by
+    (h : guarded s.pc = true → boundedArgs s) (ht : guarded t.pc = true) : boundedArgs t := by
+  apply carries_sound (pc := s.pc) _ hs h
+  have check {pc : Word} (hc : (!guarded pc || carries s.pc m) = true)
+      (hg : guarded pc = true) : carries s.pc m = true := by simpa [hg] using hc
   cases m with
-  | alu _ _ _ _ | jal _ _ =>
+  | alu rd op a b | jal rd off =>
     have he := hs
     simp only [Micro.exec, Option.some.injEq] at he
     subst t
-    exact establishes_sound hm hs h
-  | jalr _ _ _ => contradiction
-  | store _ _ _ _ | load _ _ _ _ =>
+    exact check hm ht
+  | jalr rd rs off => exact hm
+  | store k r1 r2 off | load k r1 r2 off =>
     have hs' := hs
     simp only [Micro.exec] at hs'
     split at hs'
     · simp only [Option.some.injEq] at hs'
       subst t
-      exact establishes_sound hm hs h
+      exact check hm ht
     · contradiction
   | branch op a b off =>
     have hs' := hs
     simp only [Micro.exec, Option.some.injEq] at hs'
     subst t
     simp only [checkedMicro, Bool.and_eq_true] at hm
-    change (requirement (if op.eval (s.getReg a) (s.getReg b) then s.pc + off else s.pc + 4)).holds _
-    split
-    · rename_i ht
-      exact establishes_sound hm.1 (by simpa only [ht, if_true] using hs) h
-    · rename_i ht
-      exact establishes_sound hm.2 (by simpa only [ht, Bool.false_eq_true, if_false] using hs) h
+    change guarded (if op.eval (s.getReg a) (s.getReg b) then s.pc + off else s.pc + 4) = true at ht
+    split at ht
+    · exact check hm.1 ht
+    · exact check hm.2 ht
 
 private theorem bounded_execute (fuel : Nat) (s : MachineState)
-    (h : (requirement s.pc).holds s) :
+    (h : guarded s.pc = true → boundedArgs s) :
     Spec.AllQueriesBounded (execute Images.signImage fuel s) := by
   induction fuel generalizing s with
   | zero => exact Spec.allQueriesBounded_pure _
@@ -239,16 +194,15 @@ private theorem bounded_execute (fuel : Nat) (s : MachineState)
             apply Spec.allQueriesBounded_bind
             · change (hashInput s).1 < 6 ∧ ∀ y : BitVec 256, True
               refine ⟨?_, fun _ => trivial⟩
-              simp only [safeEcall, Bool.or_eq_true] at he
-              rcases he with (he | he) | he
-              · exact False.elim (by have heq := Requirement.of_matches he h; rw [hr] at heq; contradiction)
-              · simp [hashInput, Requirement.of_matches he h]
-              · simp [hashInput, Requirement.of_matches he h]
+              rcases h he with he | he | he
+              · exact False.elim (by rw [hr] at he; contradiction)
+              · simp [hashInput, he]
+              · simp [hashInput, he]
             · intro answer
-              have ha : (requirement (writeHash s answer).pc).holds (writeHash s answer) := by
-                change (requirement (s.pc + 4)).holds _
-                rw [hn]
-                trivial
+              have ha : guarded (writeHash s answer).pc = true → boundedArgs (writeHash s answer) := by
+                change guarded (s.pc + 4) = true → _
+                intro hg
+                exact False.elim (Bool.noConfusion (hn.symm.trans hg))
               rw [map_eq_bind_pure_comp]
               exact Spec.allQueriesBounded_bind (ih _ ha) (fun _ => Spec.allQueriesBounded_pure _)
           · simp [execute, hf, hr, hv, Spec.allQueriesBounded_pure]
@@ -270,10 +224,11 @@ theorem sign_queries_bounded (input : Input Images.submission.sizes .sign) :
   apply Spec.allQueriesBounded_bind
   · apply bounded_execute
     rcases input with ⟨sk, msg⟩
-    rw [(initialSignInput sk msg).1, show requirement 0x1000 = .any by decide +kernel]
-    trivial
+    rw [(initialSignInput sk msg).1, show guarded 0x1000 = false by decide +kernel]
+    simp
   · intro _
     exact Spec.allQueriesBounded_pure _
+
 
 open Requests BgsCode Digits SignFtsRefinement SignTailRefinement
 
@@ -435,9 +390,9 @@ private theorem signRun_calls (h : Hash) (sk : SecretKey) (msg : Message) :
 theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : Spec.Sig)
     {s : MachineState} {c : Cost}
     (hprefix : Segment h (initialState Images.submission .sign (sk, msg)) s c)
-    (hp : s.pc = 0x1c48) (hn : SignatureNodes s sig) (hc : TailFields s sig)
+    (hp : s.pc = 0x1a54) (hn : SignatureNodes s sig) (hc : TailFields s sig)
     (hs : Spec.v3SignStructF h sk msg = some sig)
-    (hfuel : c.steps + 77 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 104 < CYCLE_LIMIT)
+    (hfuel : c.steps + 82 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 106 < CYCLE_LIMIT)
     (hcomp : c.blocks ≤ Spec.signCompBoundF h sk msg)
     (hcalls : Spec.signCallsF h sk msg ≤ c.calls) :
     let program := Images.submission.run .sign (sk, msg)
@@ -453,7 +408,7 @@ theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : 
     have hb : 128 + 16 * i.val + 8 < 3040 := by omega
     exact hframe.node (hb.trans (by decide)) (by omega) (by omega) (hn.node i)
   have hsig := SignWire.readShortSignature t sig hslots htail
-  let cost := c.add ⟨74, 101, 0, 0⟩
+  let cost := c.add ⟨79, 103, 0, 0⟩
   have hseg : Segment h (initialState Images.submission .sign (sk, msg)) t cost :=
     hprefix.trans (Segment.ordinary h hpack)
   let fuel := CYCLE_LIMIT - (cost.steps + 3)
@@ -464,7 +419,7 @@ theorem finishSavedSignature (h : Hash) (sk : SecretKey) (msg : Message) (sig : 
   have hca := hseg.calls (fuel + 3)
   rw [← he, signHalt_exec hp' fuel] at hev hca
   have hresult : evalWithAnswerFn h (signMachine sk msg) =
-      ⟨.success, signHalt.res.toState t, c.cycles + 104, c.blocks⟩ := by
+      ⟨.success, signHalt.res.toState t, c.cycles + 106, c.blocks⟩ := by
     simpa only [signMachine, evalWithAnswerFn_pure, Execution.charge, cost, Cost.add,
       Nat.add_assoc, Nat.add_zero, Nat.reduceAdd] using hev
   have hcount : Spec.hashCalls h (signMachine sk msg) = c.calls := by
@@ -503,9 +458,9 @@ theorem sign_refines_of_fts_failure (h : Hash) (sk : SecretKey) (msg : Message)
   obtain ⟨s, hs, hready, _, _⟩ := signEntry h sk msg
   obtain ⟨t, c, ht, hc, _, hend⟩ := ftsGrind h r msg s hready
   change c.Fits (40 * tries) (169 * tries) tries tries at hc
-  change match Spec.findFtsCtrF h r msg with | none => t.pc = 0x116c | some _ => _ at hend
+  change match Spec.findFtsCtrF h r msg with | none => t.pc = 0x111c | some _ => _ at hend
   rw [hfail] at hend
-  let cost := (⟨53, 182, 1, 1⟩ : Cost).add c
+  let cost := (⟨47, 188, 1, 1⟩ : Cost).add c
   have hseg : Segment h (initialState Images.submission .sign (sk, msg)) t cost := hs.trans ht
   have hsteps : cost.steps + 4 ≤ CYCLE_LIMIT := by
     have := hc.1
@@ -558,10 +513,10 @@ private theorem ftsCounterWord (ctr : Nat) (hc : ctr ≤ BGS_GM) :
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
 
-shrincs_block htFailureJump := pathRun {} Images.signImage 0x12a0 2 0x1dbc SymState.init
+shrincs_block htFailureJump := pathRun {} Images.signImage 0x11f8 2 0x1b68 SymState.init
 
 private theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s : MachineState} {c : Cost}
-    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1dbc)
+    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1b68)
     (hs : Spec.v3SignStructF h sk msg = none) (hcomp : c.blocks ≤ Spec.signCompBoundF h sk msg)
     (hcall : Spec.signCallsF h sk msg ≤ c.calls) (hsteps : c.steps + 4 ≤ CYCLE_LIMIT)
     (hcycle : c.cycles + 4 < CYCLE_LIMIT) :
@@ -578,7 +533,7 @@ private theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s :
     omega
   have hev := (hseg.trans hj).eval (fuel + 3)
   have hca := (hseg.trans hj).calls (fuel + 3)
-  rw [← he, signFail_exec (show t.pc = 0x12a0 from rfl) fuel] at hev hca
+  rw [← he, signFail_exec (show t.pc = 0x11f8 from rfl) fuel] at hev hca
   have hresult : evalWithAnswerFn h (signMachine sk msg) =
       ⟨.failure, signFail.res.toState t, c.cycles + 4, c.blocks⟩ := by
     simpa only [signMachine, evalWithAnswerFn_pure, Execution.charge, Cost.add, Nat.add_assoc,
@@ -626,7 +581,7 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
     have hstart : HtLayerInput 0 (BitVec.ofNat 64 d.treeIdx.val) seed root s2 :=
       ⟨hbgs.pc, hbgs.layer, hbgs.address, hbgs.inputBase, hbgs.outputBase, hbgs.seedMem, hbgs.root⟩
     obtain ⟨s3, c3, h3, hs3, hy3, hb3, hq3, hf3, he3⟩ := htPath h s2 d.treeIdx seed root hstart hbgs.wotsTop
-    let cost := (((⟨53, 182, 1, 1⟩ : Cost).add c1).add c2).add c3
+    let cost := (((⟨47, 188, 1, 1⟩ : Cost).add c1).add c2).add c3
     have hseg : Segment h (initialState Images.submission .sign (sk, msg)) s3 cost := ((h0.trans h1).trans h2).trans h3
     have hFound' : Spec.findFtsCtrF h (loNode (h (reqPrfMsg (Spec.skPrfOf sk) msg))) msg = some ctr := hFound
     have hspec : Spec.v3SignStructF h sk msg =
@@ -656,13 +611,13 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
       have hb : c2.calls = 759551 := hc2.2.2.2
       dsimp only [cost, Cost.add]
       rw [hf, hb, hq3, signCallsF_of_fts h sk msg ctr hFound'] <;> exact le_rfl
-    have hsteps : cost.steps + 77 ≤ CYCLE_LIMIT := by
+    have hsteps : cost.steps + 82 ≤ CYCLE_LIMIT := by
       have h1' : c1.steps ≤ 40 * tries := hc1.1
       have h2' := hc2.1
       unfold CYCLE_LIMIT
       dsimp only [cost, Cost.add]
       omega
-    have hcycles : cost.cycles + 104 < CYCLE_LIMIT := by
+    have hcycles : cost.cycles + 106 < CYCLE_LIMIT := by
       have h1' : c1.cycles ≤ 169 * tries := hc1.2.1
       have h2' := hc2.2.1
       unfold CYCLE_LIMIT

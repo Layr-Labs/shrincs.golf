@@ -9,9 +9,9 @@ namespace ShrincsGolfCandidate.V3.SignTailRefinement
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon
 
-shrincs_block packTail := pathRun {} Images.signImage 0x1298 80 0x1cc0 SymState.init
-shrincs_block signHalt := pathRun {} Images.signImage 0 3 0x1298 SymState.init
-shrincs_block signFail := pathRun {} Images.signImage 0 3 0x12a4 SymState.init
+shrincs_block packTail := pathRun {} Images.signImage 0x1264 80 0x1c8c SymState.init
+shrincs_block signHalt := pathRun {} Images.signImage 0 3 0x1264 SymState.init
+shrincs_block signFail := pathRun {} Images.signImage 0 3 0x1270 SymState.init
 
 structure TailFields (s : MachineState) (sig : Spec.Sig) : Prop where
   ftsCounter : MemWord s 0x2400 (sig.ctrFts.setWidth 64)
@@ -198,16 +198,16 @@ private theorem tail_frame (s : MachineState) :
     Frame s (packTail.res.toState s) (fun a => 3040 ≤ a ∧ a < 3072) :=
   Frame.of_constant_writes s packTail.res _ (by decide +kernel)
 
-theorem packTail_steps {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x1cc0)
+theorem packTail_steps {s : MachineState} {sig : Spec.Sig} (hp : s.pc = 0x1c8c)
     (hs : TailFields s sig) :
     let t := packTail.res.toState s
-    Steps Images.signImage s 61 73 t ∧ t.pc = 0x1298 ∧
+    Steps Images.signImage s 61 73 t ∧ t.pc = 0x1264 ∧
       (∀ i : Fin 4, MemWord t (3040 + 8 * i.val)
         (shortWord (sigPayload sig) (compress (sigRaw sig)) i)) ∧
       Frame s t (fun a => 3040 ≤ a ∧ a < 3072) :=
   ⟨blockSteps packTail hp trivial, rfl, tail_correct s sig hs, tail_frame s⟩
 
-theorem signHalt_exec {s : MachineState} (hp : s.pc = 0x1298) (fuel : Nat) :
+theorem signHalt_exec {s : MachineState} (hp : s.pc = 0x1264) (fuel : Nat) :
     execute Images.signImage (fuel + 3) s =
       pure ⟨.success, signHalt.res.toState s, 3, 0⟩ := by
   have hs : Steps Images.signImage s 2 2 (signHalt.res.toState s) := blockSteps signHalt hp trivial
@@ -216,7 +216,7 @@ theorem signHalt_exec {s : MachineState} (hp : s.pc = 0x1298) (fuel : Nat) :
   have he : (signHalt.res.toState s).getReg .x10 = 0 := rfl
   simp [Execution.charge, -Result.toState_getReg, he]
 
-theorem signFail_exec {s : MachineState} (hp : s.pc = 0x12a4) (fuel : Nat) :
+theorem signFail_exec {s : MachineState} (hp : s.pc = 0x1270) (fuel : Nat) :
     execute Images.signImage (fuel + 3) s =
       pure ⟨.failure, signFail.res.toState s, 3, 0⟩ := by
   have hs : Steps Images.signImage s 2 2 (signFail.res.toState s) := blockSteps signFail hp trivial

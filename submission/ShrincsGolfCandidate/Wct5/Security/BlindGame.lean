@@ -38,7 +38,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1200000
 
-attribute [local irreducible] treehashM searchLoop wctUnrankA wctUnrankB wctUnrankFun
+attribute [local irreducible] treehashM searchLoop wctUnrank
 
 /-! ### 1. Exact Query Framing for Tags 1–4 and Secret Extraction -/
 
@@ -205,14 +205,15 @@ theorem queryTag_of_hMsgFrame {q : Query} {res : Nat × BitVec 128 × Message}
   rw [(wireHMsg_of_hMsgFrame hf).1]
   exact queryTag_wireHMsg c r m
 
-/-- Decidable inverse of `wireHWots` on valid `WotsLeaf` addresses (recovers `(w, ctr < 2^24, nd : BitVec 256)`). -/
-def wotsFrame (q : Query) : Option (WotsLeaf × Nat × BitVec 256) :=
+/-- Decidable inverse of `wireHWots` on valid `WotsLeaf` addresses (recovers `(w, ctr < 2^24, nd)`). -/
+def wotsFrame (q : Query) : Option (WotsLeaf × Nat × Node) :=
   let w0 := (unpackWord q.2 0).toNat
   let l := (w0 / 2 ^ 8) % 16
   let leaf := (w0 / 2 ^ 12) % 4096
   let ctr := (w0 / 2 ^ 24) % 2 ^ 24
+  let hi := decide ((w0 / 2 ^ 48) % 2 = 1)
   let tree := (unpackWord q.2 1).toNat
-  let nd := pack4Words (unpackWord q.2 2) (unpackWord q.2 3) (unpackWord q.2 4) (unpackWord q.2 5)
+  let nd := mkNodeWords (unpackWord q.2 2) (unpackWord q.2 3) hi
   if hl : l < 5 then
     if htr : tree < 2 ^ htTreeBits l then
       if hlf : leaf < 2 ^ htHeight l then
@@ -223,12 +224,12 @@ def wotsFrame (q : Query) : Option (WotsLeaf × Nat × BitVec 256) :=
     else none
   else none
 
-theorem wotsFrame_wireHWots (w : WotsLeaf) (ctr : Nat) (nd : BitVec 256) :
+theorem wotsFrame_wireHWots (w : WotsLeaf) (ctr : Nat) (nd : Node) :
     wotsFrame (wireHWots w.l.val w.tree.val w.leaf.val ctr nd) =
       some (w, ctr % 2 ^ 24, nd) := by
   have hw0 : unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 0 =
       BitVec.ofNat 64 (TAG_H_WOTS + (w.l.val % 16) * 2 ^ 8 + (w.leaf.val % 4096) * 2 ^ 12 +
-        (ctr % 2 ^ 24) * 2 ^ 24) := by
+        (ctr % 2 ^ 24) * 2 ^ 24 + nodeHiBit nd * 2 ^ 48) := by
     rw [wireHWots, query_word 1 (by decide) _ (by decide)]; rfl
   have hl16 : w.l.val < 16 := lt_trans w.l.isLt (by decide)
   have hlf4096 : w.leaf.val < 4096 :=
@@ -236,14 +237,16 @@ theorem wotsFrame_wireHWots (w : WotsLeaf) (ctr : Nat) (nd : BitVec 256) :
   have htr64 : w.tree.val < 2 ^ 64 :=
     lt_of_lt_of_le w.tree.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 w.l.val) (by decide)))
   have hw0Nat : (unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 0).toNat =
-      4 + w.l.val * 2 ^ 8 + w.leaf.val * 2 ^ 12 + (ctr % 2 ^ 24) * 2 ^ 24 := by
+      4 + w.l.val * 2 ^ 8 + w.leaf.val * 2 ^ 12 + (ctr % 2 ^ 24) * 2 ^ 24 + nodeHiBit nd * 2 ^ 48 := by
     rw [hw0, BitVec.toNat_ofNat, TAG_H_WOTS, Nat.mod_eq_of_lt hl16, Nat.mod_eq_of_lt hlf4096]
     have h1 : ctr % 2 ^ 24 ≤ 2 ^ 24 - 1 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
-    have hlt : 4 + w.l.val * 2 ^ 8 + w.leaf.val * 2 ^ 12 + (ctr % 2 ^ 24) * 2 ^ 24 < 2 ^ 64 := by
-      have : 4 + w.l.val * 2 ^ 8 + w.leaf.val * 2 ^ 12 + (ctr % 2 ^ 24) * 2 ^ 24 ≤
-          4 + 15 * 2 ^ 8 + 4095 * 2 ^ 12 + (2 ^ 24 - 1) * 2 ^ 24 := by gcongr <;> omega
+    have h2 : nodeHiBit nd ≤ 1 := by unfold nodeHiBit; split <;> decide
+    have hlt : 4 + w.l.val * 2 ^ 8 + w.leaf.val * 2 ^ 12 + (ctr % 2 ^ 24) * 2 ^ 24 + nodeHiBit nd * 2 ^ 48 < 2 ^ 64 := by
+      have : 4 + w.l.val * 2 ^ 8 + w.leaf.val * 2 ^ 12 + (ctr % 2 ^ 24) * 2 ^ 24 + nodeHiBit nd * 2 ^ 48 ≤
+          4 + 15 * 2 ^ 8 + 4095 * 2 ^ 12 + (2 ^ 24 - 1) * 2 ^ 24 + 1 * 2 ^ 48 := by gcongr <;> omega
       exact lt_of_le_of_lt this (by norm_num)
     exact Nat.mod_eq_of_lt hlt
+  have hhb : nodeHiBit nd < 2 := by unfold nodeHiBit; split <;> decide
   have hcLt : ctr % 2 ^ 24 < 2 ^ 24 := Nat.mod_lt _ (by decide)
   have hL : (unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 0).toNat / 2 ^ 8 % 16 = w.l.val := by
     rw [hw0Nat]; omega
@@ -251,21 +254,19 @@ theorem wotsFrame_wireHWots (w : WotsLeaf) (ctr : Nat) (nd : BitVec 256) :
     rw [hw0Nat]; omega
   have hC : (unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 0).toNat / 2 ^ 24 % 2 ^ 24 = ctr % 2 ^ 24 := by
     rw [hw0Nat]; omega
+  have hHi : decide ((unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 0).toNat / 2 ^ 48 % 2 = 1) = nodeHi nd := by
+    rw [hw0Nat, show (4 + w.l.val * 2 ^ 8 + w.leaf.val * 2 ^ 12 + ctr % 2 ^ 24 * 2 ^ 24 + nodeHiBit nd * 2 ^ 48) / 2 ^ 48 % 2 = nodeHiBit nd by omega]
+    unfold nodeHiBit; cases nodeHi nd <;> decide
   have hTr : (unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 1).toNat = w.tree.val := by
     rw [wireHWots, query_word 1 (by decide) _ (by decide)]
     simp only [show (1 : Nat) ≠ 0 by decide, ↓reduceIte, BitVec.toNat_ofNat, Nat.mod_eq_of_lt htr64]
-  have hNd : pack4Words (unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 2)
+  have hNd : mkNodeWords (unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 2)
       (unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 3)
-      (unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 4)
-      (unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 5) = nd := by
-    rw [wireHWots, query_word 1 (by decide) _ (by decide), query_word 1 (by decide) _ (by decide),
-        query_word 1 (by decide) _ (by decide), query_word 1 (by decide) _ (by decide)]
+      (decide ((unpackWord (wireHWots w.l.val w.tree.val w.leaf.val ctr nd).2 0).toNat / 2 ^ 48 % 2 = 1)) = nd := by
+    rw [hHi, wireHWots, query_word 1 (by decide) _ (by decide), query_word 1 (by decide) _ (by decide)]
     simp only [show (2 : Nat) ≠ 0 by decide, show (2 : Nat) ≠ 1 by decide,
-      show (3 : Nat) ≠ 0 by decide, show (3 : Nat) ≠ 1 by decide, show (3 : Nat) ≠ 2 by decide,
-      show (4 : Nat) ≠ 0 by decide, show (4 : Nat) ≠ 1 by decide, show (4 : Nat) ≠ 2 by decide, show (4 : Nat) ≠ 3 by decide,
-      show (5 : Nat) ≠ 0 by decide, show (5 : Nat) ≠ 1 by decide, show (5 : Nat) ≠ 2 by decide, show (5 : Nat) ≠ 3 by decide,
-      show (5 : Nat) ≠ 4 by decide, ↓reduceIte]
-    exact pack4Words_extract nd
+      show (3 : Nat) ≠ 0 by decide, show (3 : Nat) ≠ 1 by decide, show (3 : Nat) ≠ 2 by decide, ↓reduceIte]
+    exact mkNodeWords_eta nd
   have hmod : wireHWots w.l.val w.tree.val w.leaf.val ctr nd =
       wireHWots w.l.val w.tree.val w.leaf.val (ctr % 2 ^ 24) nd := by
     unfold wireHWots; simp only [Nat.mod_mod]
@@ -274,7 +275,7 @@ theorem wotsFrame_wireHWots (w : WotsLeaf) (ctr : Nat) (nd : BitVec 256) :
   rw [hNd, hL, hLf, hC, hTr]
   simp only [w.l.isLt, w.tree.isLt, w.leaf.isLt, ↓reduceDIte, hmod, ↓reduceIte]
 
-theorem wireHWots_of_wotsFrame {q : Query} {w : WotsLeaf} {ctr : Nat} {nd : BitVec 256}
+theorem wireHWots_of_wotsFrame {q : Query} {w : WotsLeaf} {ctr : Nat} {nd : Node}
     (hf : wotsFrame q = some (w, ctr, nd)) :
     q = wireHWots w.l.val w.tree.val w.leaf.val ctr nd ∧ ctr < 2 ^ 24 := by
   unfold wotsFrame at hf
@@ -285,7 +286,7 @@ theorem wireHWots_of_wotsFrame {q : Query} {w : WotsLeaf} {ctr : Nat} {nd : BitV
   rcases Prod.mk.inj hp2 with ⟨rfl, rfl⟩
   exact ⟨hq, Nat.mod_lt _ (by decide)⟩
 
-theorem queryTag_of_wotsFrame {q : Query} {res : WotsLeaf × Nat × BitVec 256}
+theorem queryTag_of_wotsFrame {q : Query} {res : WotsLeaf × Nat × Node}
     (hf : wotsFrame q = some res) :
     queryTag q = TAG_H_WOTS := by
   rcases res with ⟨w, c, nd⟩
@@ -297,12 +298,10 @@ def prfSeedsFromFields (kind layer tree leaf pair : Nat) : List Seed :=
   if kind = 1 then
     if hj : layer < 5 then
       if hpos : tree < 2 ^ 43 then
-        if hch : leaf < 512 then
-          if hp : pair < (wctLc layer + 1) / 2 then
-            let s0 : Seed := .wct ⟨layer, hj⟩ ⟨tree, hpos⟩ ⟨leaf, hch⟩ ⟨2 * pair, by change 2 * pair < wctLc layer; have := wctLc_pos layer; omega⟩
-            if h1 : 2 * pair + 1 < wctLc layer then
-              [s0, .wct ⟨layer, hj⟩ ⟨tree, hpos⟩ ⟨leaf, hch⟩ ⟨2 * pair + 1, h1⟩]
-            else [s0]
+        if hch : leaf < 2 ^ wctHeight layer then
+          if hp : pair < 2 then
+            [.wct ⟨layer, hj⟩ ⟨tree, hpos⟩ ⟨leaf, hch⟩ ⟨2 * pair, by simp [WCT_LC]; omega⟩,
+             .wct ⟨layer, hj⟩ ⟨tree, hpos⟩ ⟨leaf, hch⟩ ⟨2 * pair + 1, by simp [WCT_LC]; omega⟩]
           else []
         else []
       else []
@@ -311,9 +310,11 @@ def prfSeedsFromFields (kind layer tree leaf pair : Nat) : List Seed :=
     if hl : layer < 5 then
       if htr : tree < 2 ^ htTreeBits layer then
         if hlf : leaf < 2 ^ htHeight layer then
-          if hp : pair < 10 then
-            [.ht ⟨layer, hl⟩ ⟨tree, htr⟩ ⟨leaf, hlf⟩ ⟨2 * pair, by omega⟩,
-             .ht ⟨layer, hl⟩ ⟨tree, htr⟩ ⟨leaf, hlf⟩ ⟨2 * pair + 1, by omega⟩]
+          if hp : pair < (htL layer + 1) / 2 then
+            let s0 : Seed := .ht ⟨layer, hl⟩ ⟨tree, htr⟩ ⟨leaf, hlf⟩ ⟨2 * pair, by dsimp only; omega⟩
+            if h1 : 2 * pair + 1 < htL layer then
+              [s0, .ht ⟨layer, hl⟩ ⟨tree, htr⟩ ⟨leaf, hlf⟩ ⟨2 * pair + 1, h1⟩]
+            else [s0]
           else []
         else []
       else []
@@ -340,21 +341,16 @@ private theorem prfSeedsFromFields_mem_of_prfFrameFromFields {skSeed : BitVec 12
     · rw [dif_pos hj] at hf ⊢
       by_cases hpos : tree < 2 ^ 43
       · rw [dif_pos hpos] at hf ⊢
-        by_cases hch : leaf < 512
+        by_cases hch : leaf < 2 ^ wctHeight layer
         · rw [dif_pos hch] at hf ⊢
-          by_cases hp : pair < (wctLc layer + 1) / 2
+          by_cases hp : pair < 2
           · rw [dif_pos hp] at hf ⊢
             by_cases hq : q = wirePrf true layer tree leaf pair skSeed
             · rw [if_pos hq] at hf
               injection hf with hpair
               rcases Prod.mk.inj hpair with ⟨rfl, rfl⟩
-              by_cases h1 : 2 * pair + 1 < wctLc layer
-              · rw [dif_pos h1]
-                refine ⟨by simp, fun s1 hs1 => ?_⟩
-                rw [dif_pos h1] at hs1; injection hs1 with hs1'; subst hs1'; simp
-              · rw [dif_neg h1]
-                refine ⟨by simp, fun s1 hs1 => ?_⟩
-                rw [dif_neg h1] at hs1; cases hs1
+              refine ⟨by simp, fun s1 hs1 => ?_⟩
+              injection hs1 with hs1'; subst hs1'; simp
             · rw [if_neg hq] at hf; cases hf
           · rw [dif_neg hp] at hf; cases hf
         · rw [dif_neg hch] at hf; cases hf
@@ -369,14 +365,19 @@ private theorem prfSeedsFromFields_mem_of_prfFrameFromFields {skSeed : BitVec 12
         · rw [dif_pos htr] at hf ⊢
           by_cases hlf : leaf < 2 ^ htHeight layer
           · rw [dif_pos hlf] at hf ⊢
-            by_cases hp : pair < 10
+            by_cases hp : pair < (htL layer + 1) / 2
             · rw [dif_pos hp] at hf ⊢
               by_cases hq : q = wirePrf false layer tree leaf pair skSeed
               · rw [if_pos hq] at hf
                 injection hf with hpair
                 rcases Prod.mk.inj hpair with ⟨rfl, rfl⟩
-                refine ⟨by simp, fun s1 hs1 => ?_⟩
-                injection hs1 with hs1'; subst hs1'; simp
+                by_cases h1 : 2 * pair + 1 < htL layer
+                · rw [dif_pos h1]
+                  refine ⟨by simp, fun s1 hs1 => ?_⟩
+                  rw [dif_pos h1] at hs1; injection hs1 with hs1'; subst hs1'; simp
+                · rw [dif_neg h1]
+                  refine ⟨by simp, fun s1 hs1 => ?_⟩
+                  rw [dif_neg h1] at hs1; cases hs1
               · rw [if_neg hq] at hf; cases hf
             · rw [dif_neg hp] at hf; cases hf
           · rw [dif_neg hlf] at hf; cases hf
@@ -395,28 +396,30 @@ theorem prfSeedsOfQuery_mem_of_prfFrame {skSeed : BitVec 128} {q : Query}
 structure SignedConsistent (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) : Prop where
   ofDigest : ∀ gd ∈ sd, ∀ l : Fin 5, (sw (wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩)).isSome
   toDigest : ∀ w, (sw w).isSome → ∃ gd ∈ sd, w = wotsLeafOfPos w.l ⟨gd.1.toNat, gd.1.isLt⟩
-  validWots : ∀ w ctr0 cw0, sw w = some (ctr0, cw0) → wotsSum cw0 = htV w.l.val ∧ wotsOddCount cw0 ≤ WOTS_MAX_OC
+  validWots : ∀ w ctr0 cw0, sw w = some (ctr0, cw0) → wotsValid w.l.val cw0
 
 /-- Exact upward-closed set of disclosed circuit labels given `sd` and `sw`. -/
 def Disclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) : Label → Prop
   | .inl (.wct j pos child ci) =>
-      ∃ gd ∈ sd, gd.1.toNat = pos.val ∧ (gd.2 j).1 = child ∧ wctUnrankFun j.val (gd.2 j).2 ci.val = wctWc j.val - 1
+      ∃ gd ∈ sd, gd.1.toNat = pos.val ∧ (gd.2 j).1 = child ∧ (wctUnrank (gd.2 j).2 ci).val = WCT_WC - 1
   | .inr (.wctF j pos child ci step) =>
       ∃ gd ∈ sd, gd.1.toNat = pos.val ∧ (gd.2 j).1 = child ∧
-        (wctWc j.val - 1) - wctUnrankFun j.val (gd.2 j).2 ci.val ≤ step.val + 1
+        WCT_WC - 1 - (wctUnrank (gd.2 j).2 ci).val ≤ step.val + 1
   | .inr (.wctLeaf j pos child) =>
       ∃ gd ∈ sd, gd.1.toNat = pos.val ∧
         ((gd.2 j).1.val = child.val ∨ siblingIdx (gd.2 j).1.val = child.val)
   | .inr (.wctH j pos h idx) =>
       ∃ gd ∈ sd, gd.1.toNat = pos.val ∧
         ((gd.2 j).1.val / 2 ^ (h.val + 1) = idx.val ∨
-         (h.val + 1 < 9 ∧ siblingIdx ((gd.2 j).1.val / 2 ^ (h.val + 1)) = idx.val))
+         (h.val + 1 < wctHeight j.val ∧ siblingIdx ((gd.2 j).1.val / 2 ^ (h.val + 1)) = idx.val))
   | .inr (.forestRoot pos) =>
       ∃ gd ∈ sd, gd.1.toNat = pos.val
   | .inl (.ht l tree leaf ci) =>
-      ∃ ctr0 cw0, sw ⟨l, tree, leaf⟩ = some (ctr0, cw0) ∧ (cw0 ci).val = 71
+      ∃ ctr0 cw0, sw ⟨l, tree, leaf⟩ = some (ctr0, cw0) ∧
+        htW l.val - 1 ≤ (cw0 ⟨ci.val, lt_of_lt_of_le ci.isLt (Codebook.htL_le_21 l.val)⟩).val
   | .inr (.htF l tree leaf ci step) =>
-      ∃ ctr0 cw0, sw ⟨l, tree, leaf⟩ = some (ctr0, cw0) ∧ 71 - (cw0 ci).val ≤ step.val + 1
+      ∃ ctr0 cw0, sw ⟨l, tree, leaf⟩ = some (ctr0, cw0) ∧
+        htW l.val - 1 - (cw0 ⟨ci.val, lt_of_lt_of_le ci.isLt (Codebook.htL_le_21 l.val)⟩).val ≤ step.val + 1
   | .inr (.htLeaf l tree leaf) =>
       ∃ leaf' : Fin (2 ^ htHeight l.val), (sw ⟨l, tree, leaf'⟩).isSome ∧
         (leaf'.val = leaf.val ∨ siblingIdx leaf'.val = leaf.val)
@@ -434,22 +437,24 @@ theorem disclosed_topRootSite (sd : List GoodDigest) (sw : WotsLeaf → Option (
   Or.inl rfl
 
 theorem disclosed_htDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
-    (w : WotsLeaf) (ci : Fin 20) (st : Nat) (hst : st ≤ 71)
+    (w : WotsLeaf) (ci : Fin (htL w.l.val)) (st : Nat) (hst : st ≤ htW w.l.val - 1)
     (hd : Disclosed sd sw (htChainLabel w.l w.tree w.leaf ci st hst)) :
-    ∃ ctr0 cw0, sw w = some (ctr0, cw0) ∧ 71 - (cw0 ci).val ≤ st := by
+    ∃ ctr0 cw0, sw w = some (ctr0, cw0) ∧
+      htW w.l.val - 1 - (cw0 ⟨ci.val, lt_of_lt_of_le ci.isLt (Codebook.htL_le_21 w.l.val)⟩).val ≤ st := by
   cases st with
   | zero =>
-    rcases hd with ⟨ctr0, cw0, hsw, h63⟩
+    rcases hd with ⟨ctr0, cw0, hsw, hle⟩
     exact ⟨ctr0, cw0, hsw, by omega⟩
   | succ k =>
     rcases hd with ⟨ctr0, cw0, hsw, hle⟩
     exact ⟨ctr0, cw0, hsw, hle⟩
 
 theorem disclosed_wctDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
-    (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin 512) (ci : Fin (wctLc j.val)) (st : Nat) (hst : st ≤ wctWc j.val - 1)
+    (j : Fin 5) (pos : Fin (2 ^ 43)) (child : Fin (2 ^ wctHeight j.val)) (ci : Fin WCT_LC)
+    (st : Nat) (hst : st ≤ WCT_WC - 1)
     (hd : Disclosed sd sw (wctChainLabel j pos child ci st hst)) :
     ∃ gd ∈ sd, gd.1.toNat = pos.val ∧ (gd.2 j).1 = child ∧
-      (wctWc j.val - 1) - wctUnrankFun j.val (gd.2 j).2 ci.val ≤ st := by
+      WCT_WC - 1 - (wctUnrank (gd.2 j).2 ci).val ≤ st := by
   cases st with
   | zero =>
     rcases hd with ⟨gd, hmem, hpos, hch, h11⟩
@@ -475,23 +480,15 @@ theorem disclosed_upward (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat �
       rcases h0 with ⟨gd, hm, hp', hc, hle⟩
       exact ⟨gd, hm, hp', hc, by dsimp only at hle ⊢; omega⟩
   | wctLeaf j pos child =>
-    have h0 := hp (wctChainLabel j pos child ⟨0, wctLc_pos j.val⟩ (wctWc j.val - 1) le_rfl)
-      (by simp only [parents, List.mem_map]; exact ⟨⟨0, wctLc_pos j.val⟩, List.mem_finRange _, rfl⟩)
-    have hcl : wctChainLabel j pos child ⟨0, wctLc_pos j.val⟩ (wctWc j.val - 1) le_rfl =
-        .inr (.wctF j pos child ⟨0, wctLc_pos j.val⟩ ⟨wctWc j.val - 2, by have := wctWc_sub_one_odd j.val; omega⟩) := by
-      have hgen : ∀ (n : Nat) (hn : n ≤ wctWc j.val - 1), n = (wctWc j.val - 2) + 1 →
-          wctChainLabel j pos child ⟨0, wctLc_pos j.val⟩ n hn =
-            .inr (.wctF j pos child ⟨0, wctLc_pos j.val⟩ ⟨wctWc j.val - 2, by have := wctWc_sub_one_odd j.val; omega⟩) := by
-        rintro _ hn rfl; rfl
-      exact hgen _ le_rfl (by have := wctWc_sub_one_odd j.val; omega)
-    rw [hcl] at h0
+    have h0 := hp (wctChainLabel j pos child ⟨0, by decide⟩ (WCT_WC - 1) le_rfl)
+      (by simp only [parents, List.mem_map]; exact ⟨⟨0, by decide⟩, List.mem_finRange _, rfl⟩)
     rcases h0 with ⟨gd, hm, hp', hc, _⟩
     exact ⟨gd, hm, hp', Or.inl (congrArg Fin.val hc)⟩
   | wctH j pos h idx =>
-    have h2lt : 2 * idx.val < 2 ^ (9 - h.val) := by
+    have h2lt : 2 * idx.val < 2 ^ (wctHeight j.val - h.val) := by
       have h1 := idx.isLt
-      have : 2 ^ (9 - h.val) = 2 * 2 ^ (8 - h.val) := by
-        rw [show 9 - h.val = (8 - h.val) + 1 by omega, pow_succ, Nat.mul_comm]
+      have : 2 ^ (wctHeight j.val - h.val) = 2 * 2 ^ (wctHeight j.val - 1 - h.val) := by
+        rw [show wctHeight j.val - h.val = (wctHeight j.val - 1 - h.val) + 1 by omega, pow_succ, Nat.mul_comm]
       omega
     have h0 := hp (.inr (wctTreeLabel j pos h.val (2 * idx.val) (by omega) h2lt)) (by simp [parents])
     rcases h with ⟨hv, hlt⟩
@@ -514,7 +511,7 @@ theorem disclosed_upward (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat �
         dsimp only at hdiv ⊢
         rw [pow_succ, ← Nat.div_div_eq_div_mul]; omega
   | forestRoot pos =>
-    have h0 := hp (.inr (.wctH ⟨0, by decide⟩ pos ⟨8, by decide⟩ ⟨0, by decide⟩))
+    have h0 := hp (.inr (.wctH ⟨0, by decide⟩ pos ⟨wctHeight 0 - 1, by decide⟩ ⟨0, by decide⟩))
       (by simp only [parents, List.mem_map]; exact ⟨⟨0, by decide⟩, List.mem_finRange _, rfl⟩)
     rcases h0 with ⟨gd, hm, hp', _⟩
     exact ⟨gd, hm, hp'⟩
@@ -531,9 +528,11 @@ theorem disclosed_upward (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat �
       rcases h0 with ⟨ctr0, cw0, hsw, hle⟩
       exact ⟨ctr0, cw0, hsw, by dsimp only at hle ⊢; omega⟩
   | htLeaf l tree leaf =>
-    have h0 := hp (htChainLabel l tree leaf ⟨0, by decide⟩ 71 le_rfl)
-      (by simp only [parents, List.mem_map]; exact ⟨⟨0, by decide⟩, List.mem_finRange _, rfl⟩)
-    rcases h0 with ⟨ctr0, cw0, hsw, _⟩
+    have h0Lt : 0 < htL l.val := htL_pos l.val
+    have h0 := hp (htChainLabel l tree leaf ⟨0, h0Lt⟩ (htW l.val - 1) le_rfl)
+      (by simp only [parents, List.mem_map]; exact ⟨⟨0, h0Lt⟩, List.mem_finRange _, rfl⟩)
+    rcases disclosed_htDisclosed sd sw ⟨l, tree, leaf⟩ ⟨0, h0Lt⟩ (htW l.val - 1) le_rfl h0 with
+      ⟨ctr0, cw0, hsw, _⟩
     exact ⟨leaf, by simp [hsw], Or.inl rfl⟩
   | htH l tree h idx =>
     have h2lt : 2 * idx.val < 2 ^ (htHeight l.val - h.val) := by
@@ -641,33 +640,35 @@ def sigDisclosedLabels (gd : GoodDigest) (cws : Fin 5 → WotsDigits) : List Lab
   let wctLabels : List Label := (List.finRange 5).flatMap fun j =>
     let child := (gd.2 j).1
     let rank := (gd.2 j).2
-    let chainLabels : List Label := (List.finRange (wctLc j.val)).flatMap fun ci =>
-      (List.range (wctWc j.val)).filterMap fun st =>
-        if hst : st ≤ wctWc j.val - 1 ∧ (wctWc j.val - 1) - wctUnrankFun j.val rank ci.val ≤ st then
+    let chainLabels : List Label := (List.finRange WCT_LC).flatMap fun ci =>
+      (List.range WCT_WC).filterMap fun st =>
+        if hst : st ≤ WCT_WC - 1 ∧ WCT_WC - 1 - (wctUnrank rank ci).val ≤ st then
           some (wctChainLabel j pos child ci st hst.1)
         else none
     let leafLabels : List Label :=
       [.inr (.wctLeaf j pos child),
-       .inr (.wctLeaf j pos ⟨siblingIdx child.val, siblingIdx_lt_pow (k := 9) (by decide) child.isLt⟩)]
-    let treeLabels : List Label := (List.finRange 9).flatMap fun (h : Fin 9) =>
+       .inr (.wctLeaf j pos ⟨siblingIdx child.val,
+         siblingIdx_lt_pow (by have := wctHeight_pos j.val; omega) child.isLt⟩)]
+    let treeLabels : List Label := (List.finRange (wctHeight j.val)).flatMap fun (h : Fin (wctHeight j.val)) =>
       let idx := child.val / 2 ^ (h.val + 1)
-      have hidx : idx < 2 ^ (8 - h.val) := by
+      have hidx : idx < 2 ^ (wctHeight j.val - 1 - h.val) := by
         apply Nat.div_lt_of_lt_mul
-        rw [← pow_add, show h.val + 1 + (8 - h.val) = 9 by omega]
+        rw [← pow_add, show h.val + 1 + (wctHeight j.val - 1 - h.val) = wctHeight j.val by omega]
         exact child.isLt
       let main : Label := .inr (.wctH j pos h ⟨idx, hidx⟩)
-      if hlt : h.val + 1 < 9 then
+      if hlt : h.val + 1 < wctHeight j.val then
         let sib := siblingIdx idx
-        have hsib : sib < 2 ^ (8 - h.val) := siblingIdx_lt_pow (by omega) hidx
+        have hsib : sib < 2 ^ (wctHeight j.val - 1 - h.val) := siblingIdx_lt_pow (by omega) hidx
         [main, .inr (.wctH j pos h ⟨sib, hsib⟩)]
       else [main]
     chainLabels ++ leafLabels ++ treeLabels
   let htLabels : List Label := (List.finRange 5).flatMap fun l =>
     let w := wotsLeafOfPos l pos
     let cw := cws l
-    let chainLabels : List Label := (List.finRange 20).flatMap fun ci =>
-      (List.range 72).filterMap fun st =>
-        if hst : st ≤ 71 ∧ 71 - (cw ci).val ≤ st then
+    let chainLabels : List Label := (List.finRange (htL l.val)).flatMap fun (ci : Fin (htL l.val)) =>
+      (List.range (htW l.val)).filterMap fun st =>
+        if hst : st ≤ htW l.val - 1 ∧
+            htW l.val - 1 - (cw ⟨ci.val, lt_of_lt_of_le ci.isLt (Codebook.htL_le_21 l.val)⟩).val ≤ st then
           some (htChainLabel l w.tree w.leaf ci st hst.1)
         else none
     let leafLabels : List Label :=
@@ -693,14 +694,16 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
     u ∈ sigDisclosedLabels gd cws ↔
       let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
       match u with
-      | .inl (.wct j p c ci) => p = pos ∧ (gd.2 j).1 = c ∧ wctUnrankFun j.val (gd.2 j).2 ci.val = wctWc j.val - 1
-      | .inr (.wctF j p c ci step) => p = pos ∧ (gd.2 j).1 = c ∧ (wctWc j.val - 1) - wctUnrankFun j.val (gd.2 j).2 ci.val ≤ step.val + 1
+      | .inl (.wct j p c ci) => p = pos ∧ (gd.2 j).1 = c ∧ (wctUnrank (gd.2 j).2 ci).val = WCT_WC - 1
+      | .inr (.wctF j p c ci step) => p = pos ∧ (gd.2 j).1 = c ∧ WCT_WC - 1 - (wctUnrank (gd.2 j).2 ci).val ≤ step.val + 1
       | .inr (.wctLeaf j p c) => p = pos ∧ ((gd.2 j).1.val = c.val ∨ siblingIdx (gd.2 j).1.val = c.val)
       | .inr (.wctH j p h idx) => p = pos ∧ ((gd.2 j).1.val / 2 ^ (h.val + 1) = idx.val ∨
-          (h.val + 1 < 9 ∧ siblingIdx ((gd.2 j).1.val / 2 ^ (h.val + 1)) = idx.val))
+          (h.val + 1 < wctHeight j.val ∧ siblingIdx ((gd.2 j).1.val / 2 ^ (h.val + 1)) = idx.val))
       | .inr (.forestRoot p) => p = pos
-      | .inl (.ht l tr lf ci) => wotsLeafOfPos l pos = ⟨l, tr, lf⟩ ∧ (cws l ci).val = 71
-      | .inr (.htF l tr lf ci step) => wotsLeafOfPos l pos = ⟨l, tr, lf⟩ ∧ 71 - (cws l ci).val ≤ step.val + 1
+      | .inl (.ht l tr lf ci) => wotsLeafOfPos l pos = ⟨l, tr, lf⟩ ∧
+          htW l.val - 1 ≤ (cws l ⟨ci.val, lt_of_lt_of_le ci.isLt (Codebook.htL_le_21 l.val)⟩).val
+      | .inr (.htF l tr lf ci step) => wotsLeafOfPos l pos = ⟨l, tr, lf⟩ ∧
+          htW l.val - 1 - (cws l ⟨ci.val, lt_of_lt_of_le ci.isLt (Codebook.htL_le_21 l.val)⟩).val ≤ step.val + 1
       | .inr (.htLeaf l tr lf) => (wotsLeafOfPos l pos).tree = tr ∧
           ((wotsLeafOfPos l pos).leaf.val = lf.val ∨ siblingIdx (wotsLeafOfPos l pos).leaf.val = lf.val)
       | .inr (.htH l tr h idx) => (wotsLeafOfPos l pos).tree = tr ∧
@@ -710,30 +713,32 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
       let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
       let child := (gd.2 j).1
       let rank := (gd.2 j).2
-      ((List.finRange (wctLc j.val)).flatMap fun ci =>
-        (List.range (wctWc j.val)).filterMap fun st =>
-          if hst : st ≤ wctWc j.val - 1 ∧ (wctWc j.val - 1) - wctUnrankFun j.val rank ci.val ≤ st then
+      ((List.finRange WCT_LC).flatMap fun ci =>
+        (List.range WCT_WC).filterMap fun st =>
+          if hst : st ≤ WCT_WC - 1 ∧ WCT_WC - 1 - (wctUnrank rank ci).val ≤ st then
             some (wctChainLabel j pos child ci st hst.1)
           else none) ++
       [.inr (.wctLeaf j pos child),
-       .inr (.wctLeaf j pos ⟨siblingIdx child.val, siblingIdx_lt_pow (k := 9) (by decide) child.isLt⟩)] ++
-      ((List.finRange 9).flatMap fun (h : Fin 9) =>
+       .inr (.wctLeaf j pos ⟨siblingIdx child.val,
+         siblingIdx_lt_pow (by have := wctHeight_pos j.val; omega) child.isLt⟩)] ++
+      ((List.finRange (wctHeight j.val)).flatMap fun (h : Fin (wctHeight j.val)) =>
         let idx := child.val / 2 ^ (h.val + 1)
-        have hidx : idx < 2 ^ (8 - h.val) := by
+        have hidx : idx < 2 ^ (wctHeight j.val - 1 - h.val) := by
           apply Nat.div_lt_of_lt_mul
-          rw [← pow_add, show h.val + 1 + (8 - h.val) = 9 by omega]; exact child.isLt
+          rw [← pow_add, show h.val + 1 + (wctHeight j.val - 1 - h.val) = wctHeight j.val by omega]; exact child.isLt
         let main : Label := .inr (.wctH j pos h ⟨idx, hidx⟩)
-        if hlt : h.val + 1 < 9 then
+        if hlt : h.val + 1 < wctHeight j.val then
           [main, .inr (.wctH j pos h ⟨siblingIdx idx, siblingIdx_lt_pow (by omega) hidx⟩)]
         else [main])) ↔
-      (∃ (j : Fin 5) (ci : Fin (wctLc j.val)) (st : Nat) (hst : st ≤ wctWc j.val - 1),
-        (wctWc j.val - 1) - wctUnrankFun j.val (gd.2 j).2 ci.val ≤ st ∧
+      (∃ (j : Fin 5) (ci : Fin WCT_LC) (st : Nat) (hst : st ≤ WCT_WC - 1),
+        WCT_WC - 1 - (wctUnrank (gd.2 j).2 ci).val ≤ st ∧
         x = wctChainLabel j ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 j).1 ci st hst) ∨
       (∃ j : Fin 5, x = .inr (.wctLeaf j ⟨gd.1.toNat, gd.1.isLt⟩ (gd.2 j).1) ∨
-            x = .inr (.wctLeaf j ⟨gd.1.toNat, gd.1.isLt⟩ ⟨siblingIdx (gd.2 j).1.val, siblingIdx_lt_pow (k := 9) (by decide) (gd.2 j).1.isLt⟩)) ∨
-      (∃ (j : Fin 5) (h : Fin 9) (idx : Fin (2 ^ (8 - h.val))),
+            x = .inr (.wctLeaf j ⟨gd.1.toNat, gd.1.isLt⟩ ⟨siblingIdx (gd.2 j).1.val,
+              siblingIdx_lt_pow (by have := wctHeight_pos j.val; omega) (gd.2 j).1.isLt⟩)) ∨
+      (∃ (j : Fin 5) (h : Fin (wctHeight j.val)) (idx : Fin (2 ^ (wctHeight j.val - 1 - h.val))),
         ((gd.2 j).1.val / 2 ^ (h.val + 1) = idx.val ∨
-         (h.val + 1 < 9 ∧ siblingIdx ((gd.2 j).1.val / 2 ^ (h.val + 1)) = idx.val)) ∧
+         (h.val + 1 < wctHeight j.val ∧ siblingIdx ((gd.2 j).1.val / 2 ^ (h.val + 1)) = idx.val)) ∧
         x = .inr (.wctH j ⟨gd.1.toNat, gd.1.isLt⟩ h idx)) := by
     intro x
     simp only [List.mem_flatMap, List.mem_finRange, true_and, List.mem_append, List.mem_filterMap,
@@ -753,13 +758,12 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
           rcases hTree with rfl
           exact Or.inr (Or.inr ⟨j, h, _, Or.inl rfl, rfl⟩)
     · rintro (⟨j, ci, st, hst, hle, rfl⟩ | ⟨j, hLf⟩ | ⟨j, h, idx, hIdx, rfl⟩)
-      · have hwcPos : 0 < wctWc j.val := by have := wctWc_sub_one_odd j.val; omega
-        exact ⟨j, Or.inl (Or.inl ⟨ci, st, by omega, by simp [hst, hle]⟩)⟩
+      · exact ⟨j, Or.inl (Or.inl ⟨ci, st, by have := (wctUnrank (gd.2 j).2 ci).isLt; simp [WCT_WC] at hst ⊢; omega, by simp [hst, hle]⟩)⟩
       · exact ⟨j, Or.inl (Or.inr hLf)⟩
       · refine ⟨j, Or.inr ⟨h, ?_⟩⟩
         rcases hIdx with hEq | ⟨hlt, hSib⟩
         · have hfeq : idx = ⟨(gd.2 j).1.val / 2 ^ (h.val + 1), by
-              apply Nat.div_lt_of_lt_mul; rw [← pow_add, show h.val + 1 + (8 - h.val) = 9 by omega]; exact (gd.2 j).1.isLt⟩ :=
+              apply Nat.div_lt_of_lt_mul; rw [← pow_add, show h.val + 1 + (wctHeight j.val - 1 - h.val) = wctHeight j.val by omega]; exact (gd.2 j).1.isLt⟩ :=
             Fin.ext hEq.symm
           rw [hfeq]
           split_ifs <;> simp
@@ -771,9 +775,10 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
       let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
       let w := wotsLeafOfPos l pos
       let cw := cws l
-      ((List.finRange 20).flatMap fun ci =>
-        (List.range 72).filterMap fun st =>
-          if hst : st ≤ 71 ∧ 71 - (cw ci).val ≤ st then
+      ((List.finRange (htL l.val)).flatMap fun (ci : Fin (htL l.val)) =>
+        (List.range (htW l.val)).filterMap fun st =>
+          if hst : st ≤ htW l.val - 1 ∧
+              htW l.val - 1 - (cw ⟨ci.val, lt_of_lt_of_le ci.isLt (Codebook.htL_le_21 l.val)⟩).val ≤ st then
             some (htChainLabel l w.tree w.leaf ci st hst.1)
           else none) ++
       [.inr (.htLeaf l w.tree w.leaf),
@@ -787,7 +792,8 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
         if hlt : h.val + 1 < htHeight l.val then
           [main, .inr (.htH l w.tree h ⟨siblingIdx idx, siblingIdx_lt_pow (by omega) hidx⟩)]
         else [main])) ↔
-      (∃ (l : Fin 5) (ci : Fin 20) (st : Nat) (hst : st ≤ 71), 71 - (cws l ci).val ≤ st ∧
+      (∃ (l : Fin 5) (ci : Fin (htL l.val)) (st : Nat) (hst : st ≤ htW l.val - 1),
+        htW l.val - 1 - (cws l ⟨ci.val, lt_of_lt_of_le ci.isLt (Codebook.htL_le_21 l.val)⟩).val ≤ st ∧
         let w := wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩
         x = htChainLabel l w.tree w.leaf ci st hst) ∨
       (∃ l : Fin 5, let w := wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩
@@ -816,7 +822,8 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
           rcases hTree with rfl
           exact Or.inr (Or.inr ⟨l, h, _, Or.inl rfl, rfl⟩)
     · rintro (⟨l, ci, st, hst, hle, rfl⟩ | ⟨l, hLf⟩ | ⟨l, h, idx, hIdx, rfl⟩)
-      · exact ⟨l, Or.inl (Or.inl ⟨ci, st, by omega, by simp [hst, hle]⟩)⟩
+      · have := Codebook.htW_pos l.val
+        exact ⟨l, Or.inl (Or.inl ⟨ci, st, by omega, by simp [hst, hle]⟩)⟩
       · exact ⟨l, Or.inl (Or.inr hLf)⟩
       · refine ⟨l, Or.inr ⟨h, ?_⟩⟩
         rcases hIdx with hEq | ⟨hlt, hSib⟩
@@ -840,9 +847,9 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
       · cases st' with
         | zero =>
           simp only [wctChainLabel, Sum.inl.injEq, Seed.wct.injEq] at heq
-          rcases heq with ⟨rfl, rfl, rfl, hci⟩
-          have hci' := eq_of_heq hci; subst hci'
-          have hlt := wctUnrankFun_lt j.val (gd.2 j).2 ci.isLt
+          rcases heq with ⟨rfl, rfl, rfl, rfl⟩
+          have hlt := (wctUnrank (gd.2 j).2 ci).isLt
+          have hwc : WCT_WC = 43 := rfl
           exact ⟨rfl, rfl, by omega⟩
         | succ k => simp [wctChainLabel] at heq
       · cases h
@@ -853,7 +860,7 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
       · cases h
       · cases h
     · rintro ⟨rfl, rfl, h11⟩
-      exact Or.inr (Or.inl (Or.inl ⟨j, ci, 0, Nat.zero_le _, by omega, rfl⟩))
+      exact Or.inr (Or.inl (Or.inl ⟨j, ci, 0, by simp [WCT_WC], by omega, rfl⟩))
   · constructor
     · rintro (h | (⟨j', ci', st', hst', hle', heq⟩ | ⟨j', h | h⟩ | ⟨j', h', idx', _, h⟩) |
               (⟨l', ci', st', hst', hle', heq⟩ | ⟨l', h | h⟩ | ⟨l', h', idx', _, h⟩))
@@ -867,7 +874,6 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
           simp only [htChainLabel, Sum.inl.injEq, Seed.ht.injEq] at heq
           rcases heq with ⟨rfl, htr, hlf, rfl⟩
           have htr' := eq_of_heq htr; have hlf' := eq_of_heq hlf
-          have hlt := (cws l ci).isLt
           refine ⟨?_, by omega⟩
           rw [htr', hlf']; rfl
         | succ k => simp [htChainLabel] at heq
@@ -875,7 +881,7 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
       · cases h
       · cases h
     · rintro ⟨hw, h63⟩
-      refine Or.inr (Or.inr (Or.inl ⟨l, ci, 0, by decide, by omega, ?_⟩))
+      refine Or.inr (Or.inr (Or.inl ⟨l, ci, 0, by have := Codebook.htW_pos l.val; omega, by omega, ?_⟩))
       have htr : (wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩).tree = tr :=
         Fin.ext (by simpa using congrArg (fun x : WotsLeaf => x.tree.val) hw)
       have hlf : (wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩).leaf = lf :=
@@ -889,9 +895,8 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
         | zero => simp [wctChainLabel] at heq
         | succ k =>
           simp only [wctChainLabel, Sum.inr.injEq, Site.wctF.injEq] at heq
-          rcases heq with ⟨rfl, rfl, rfl, hci, hstEq⟩
-          have hci' := eq_of_heq hci; subst hci'
-          have : st.val = k := congrArg Fin.val (eq_of_heq hstEq)
+          rcases heq with ⟨rfl, rfl, rfl, rfl, hstEq⟩
+          have : st.val = k := congrArg Fin.val hstEq
           exact ⟨rfl, rfl, by omega⟩
       · cases h
       · cases h
@@ -961,7 +966,7 @@ theorem mem_sigDisclosedLabels_iff {gd : GoodDigest} {cws : Fin 5 → WotsDigits
           simp only [htChainLabel, Sum.inr.injEq, Site.htF.injEq] at heq
           rcases heq with ⟨rfl, htr, hlf, rfl, hstEq⟩
           have htr' := eq_of_heq htr; have hlf' := eq_of_heq hlf
-          have hstV : st.val = k := congrArg Fin.val hstEq
+          have hstV : st.val = k := congrArg Fin.val (eq_of_heq hstEq)
           refine ⟨?_, by omega⟩
           rw [htr', hlf']; rfl
       · cases h
@@ -1032,39 +1037,23 @@ theorem evalWithAnswerFn_congr_queriedOn {α : Type} {h1 h2 : Hash} (p : OracleC
     exact ih (h1 q) (fun q' hq' => hag q' (List.mem_cons_of_mem q hq'))
 
 private theorem decodeWots_zero (l : Nat) : decodeWots l (0#256) = none := by
-  cases h : decodeWots l (0#256) with
-  | none => rfl
-  | some v =>
-    have hnz := ((decodeWots_some_iff l (0#256) v).mp h).2.2.1
-    exact absurd (by decide) hnz
+  unfold decodeWots
+  have hsum : wotsSum (extractWotsDigit l (0#256)) = 0 := by
+    unfold wotsSum extractWotsDigit wotsDigitNat
+    apply Finset.sum_eq_zero; intro i _
+    split_ifs <;> simp
+  have hv : htV l ≠ 0 := by unfold htV; split_ifs <;> omega
+  simp [hsum, hv.symm]
 
-private theorem not_siteAnsEq_xor_one (s : Site) (v : CircuitVals) :
-    ¬ siteAnsEq s (siteFull v s ^^^ 1#256) v := by
-  unfold siteAnsEq
-  have hb0Full : (siteFull v s).getLsbD 0 = (v.nv s).getLsbD 0 := by
-    unfold siteFull combineSiteAns
-    rw [BitVec.getLsbD_cast, BitVec.getLsbD_append]
-    simp
-  have hb0Xor : (siteFull v s ^^^ 1#256).getLsbD 0 = !((v.nv s).getLsbD 0) := by
-    rw [BitVec.getLsbD_xor, hb0Full]
-    simp
-  cases siteKind s with
-  | b128 =>
-    intro h
-    have := congrArg (fun x : BitVec 128 => x.getLsbD 0) h
+private theorem xor_one_ne_self_node (nd : Node) : nd ^^^ 1#129 ≠ nd ∧ nodeLo (nd ^^^ 1#129) ≠ nodeLo nd := by
+  have hb0 : (nd ^^^ 1#129).getLsbD 0 = !(nd.getLsbD 0) := by simp
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have := congrArg (fun x : Node => x.getLsbD 0) h
+    rw [hb0] at this; simp at this
+  · have := congrArg (fun x : BitVec 128 => x.getLsbD 0) h
     simp only [nodeLo, BitVec.getLsbD_extractLsb', show (0 : Nat) < 128 by decide, decide_true,
       Bool.true_and, Nat.zero_add] at this
-    rw [hb0Xor] at this; simp at this
-  | b129 =>
-    intro h
-    have := congrArg (fun x : Node => x.getLsbD 0) h
-    simp only [ansNode, BitVec.getLsbD_extractLsb', show (0 : Nat) < 129 by decide, decide_true,
-      Bool.true_and, Nat.zero_add] at this
-    rw [hb0Xor] at this; simp at this
-  | b256 =>
-    intro h
-    have := congrArg (fun x : BitVec 256 => x.getLsbD 0) h
-    rw [hb0Xor, hb0Full] at this; simp at this
+    rw [hb0] at this; simp at this
 
 theorem wctDigestCovered_circuit_iff_occ (sd : List GoodDigest) (gd : GoodDigest) :
     Circuit.wctDigestCovered sd gd ↔ WctOccupancy.wctDigestCovered sd gd := Iff.rfl
@@ -1079,17 +1068,17 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
     (hcons : SignedConsistent sd sw)
     (hswReal : ∀ w ctr0 cw0, sw w = some (ctr0, cw0) →
       evalWithAnswerFn h_real
-        (searchLoop (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (siteFull v (honestMsgSite w)))
+        (searchLoop (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (v.nv (honestMsgSite w)))
           (decodeWots w.l.val) M_WOTS 0) = some (ctr0, cw0))
     (hver : evalWithAnswerFn h_real (verifyIdeal (msg, nodeLo (v.nv topRootSite), sig)) = some ())
     (Q_ver : Query → Prop)
     (hQver : ∀ q ∈ queriedOn h_real (verifyIdeal (msg, nodeLo (v.nv topRootSite), sig)), Q_ver q)
     (hCirc : ∀ q s xs, Q_ver q → frame q = some (s, xs) →
-      siteAnsEq s (h_real q) v →
+      matchesSite v s (ansNode (h_real q)) →
       xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, Disclosed sd sw u)
     (hWots : ∀ q w c nd ctr0 cw0, Q_ver q → wotsFrame q = some (w, c, nd) →
       sw w = some (ctr0, cw0) → decodeWots w.l.val (h_real q) = some cw0 →
-      c = ctr0 % 2 ^ 24 ∧ nd = siteFull v (honestMsgSite w))
+      c = ctr0 % 2 ^ 24 ∧ nd = v.nv (honestMsgSite w))
     (hMsg : ∀ q c r m gd, Q_ver q → hMsgFrame q = some (c, r, m) →
       decodeHMsg (h_real q) = some gd → WctOccupancy.wctDigestCovered sd gd →
       ∃ sig', log.Contains m sig' ∧ evalWithAnswerFn h_real (signIdeal (sk, m)) = some sig' ∧
@@ -1100,7 +1089,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
   let h_ver : Hash := fun q =>
     if Q_ver q then h_real q
     else match frame q with
-      | some (s, _) => siteFull v s ^^^ 1#256
+      | some (s, _) => combineSiteAns (v.nv s ^^^ 1#129) 0
       | none => 0#256
   have hcongr : evalWithAnswerFn h_real (verifyIdeal (msg, nodeLo (v.nv topRootSite), sig)) =
       evalWithAnswerFn h_ver (verifyIdeal (msg, nodeLo (v.nv topRootSite), sig)) := by
@@ -1115,8 +1104,11 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
       by_cases hq : Q_ver q
       · simp only [h_ver, hq, ↓reduceIte] at hmatch
         exact hCirc q s xs hq hfr hmatch
-      · simp only [h_ver, hq, ↓reduceIte, hfr] at hmatch
-        exact absurd hmatch (not_siteAnsEq_xor_one s v)
+      · simp only [h_ver, hq, ↓reduceIte, hfr, ansNode_combineSiteAns] at hmatch
+        exfalso
+        split_ifs at hmatch with htop
+        · subst htop; exact (xor_one_ne_self_node (v.nv topRootSite)).2 hmatch
+        · exact (xor_one_ne_self_node (v.nv s)).1 hmatch
     wotsBind := by
       intro w ctr nd ctr0 cw0 hsw hdec
       set q := wireHWots w.l.val w.tree.val w.leaf.val ctr nd
@@ -1171,16 +1163,16 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
       have h1' : evalWithAnswerFn h_real (searchLoop (fun c =>
           wireHWots l.val (wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩).tree.val
             (wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩).leaf.val c
-            (siteFull v (honestMsgSite (wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩))))
+            (v.nv (honestMsgSite (wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩))))
           (decodeWots l.val) M_WOTS 0) = some (ctrs l, cws l) := h1
       rw [h1'] at h2; injection h2 with hp; exact Prod.mk.inj hp
     exact ⟨funext fun l => (hpt l).1, funext fun l => (hpt l).2⟩
   rcases hctrsEq with ⟨rfl, rfl⟩
-  have hctrBv : p.ctrFts = BitVec.ofNat 25 ctrFts' := by
+  have hctrBv : p.ctrFts = BitVec.ofNat 28 ctrFts' := by
     apply BitVec.eq_of_toNat_eq
     rw [hctrEq, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hctrFtsLt (by unfold M_FTS; norm_num))]
   have hsigSame : sig = sig' := by
-    rw [hsigEq.2, hsigEq', hrEq, hctrBv]
+    rw [hsigEq, hsigEq', hrEq, hctrBv]
   rwa [hsigSame]
 
 /-! ### 3. Budget Trimming Reduction (`game idealProgram adv` → `gameTrimmed Q adv`) -/
@@ -2353,68 +2345,34 @@ theorem patchAt_law {β : Type} (dec : BitVec 256 → Option β)
 
 /-! #### 4b (cont.). Concrete `H_msg` and `H_wots` Patching Laws -/
 
-/-- Valid Mode-2 WOTS+C codeword predicate for layer `l` (`wotsSum v = htV l ∧ wotsOddCount v ≤ WOTS_MAX_OC`). -/
-def isValidWots (l : Nat) (v : WotsDigits) : Prop :=
-  wotsSum v = htV l ∧ wotsOddCount v ≤ WOTS_MAX_OC
+/-- Valid Method-B WOTS+C codewords at HT layer `l` (`wotsValid l v`). -/
+abbrev ValidWots (l : Nat) := { v : WotsDigits // wotsValid l v }
 
-instance (l : Nat) (v : WotsDigits) : Decidable (isValidWots l v) := by
-  unfold isValidWots; infer_instance
-
-/-- Valid Mode-2 WOTS+C codewords for layer `l`. -/
-abbrev ValidWots (l : Nat) := { v : WotsDigits // isValidWots l v }
-
-theorem nHt_pos (l : Nat) : 0 < nHt l := by
-  match l with
-  | 0 | 1 | 2 | 3 | 4 => decide
-  | _ + 5 => change 0 < N_HT_496; decide
-
-attribute [local irreducible] N_HT_495 N_HT_496 N_HT_497
-
-noncomputable def validWotsEquiv (l : Nat) : ValidWots l ≃ Fin ((nHt l - 1) + 1) := by
-  have hcard : Fintype.card (ValidWots l) = (nHt l - 1) + 1 := by
+noncomputable def validWotsEquiv (l : Nat) : ValidWots l ≃ Fin ((N_HT l - 1) + 1) := by
+  classical
+  have hcard : Fintype.card (ValidWots l) = (N_HT l - 1) + 1 := by
     rw [Fintype.card_subtype]
-    have hpos : (nHt l - 1) + 1 = nHt l := by have := nHt_pos l; omega
+    have hpos : (N_HT l - 1) + 1 = N_HT l :=
+      Nat.sub_add_cancel (by unfold N_HT; split_ifs <;> decide)
     rw [hpos]
-    have hfilt : (Finset.univ.filter (fun v : WotsDigits => isValidWots l v)) =
-        (Finset.univ.filter (fun v : WotsDigits => wotsSum v = htV l ∧ wotsOddCount v ≤ WOTS_MAX_OC)) := by
-      ext v; simp [isValidWots]
-    rw [hfilt]
-    exact Codebook.card_validWots l
+    convert Codebook.card_validWots l
   exact Fintype.equivFinOfCardEq hcard
 
 noncomputable def sampleValidWots (l : Nat) : ProbComp (ValidWots l) :=
-  (validWotsEquiv l).symm <$> ($ᵗ Fin ((nHt l - 1) + 1) : ProbComp (Fin ((nHt l - 1) + 1)))
+  (validWotsEquiv l).symm <$> ($ᵗ Fin ((N_HT l - 1) + 1) : ProbComp (Fin ((N_HT l - 1) + 1)))
 
 @[simp] theorem probFailure_sampleValidWots (l : Nat) : Pr[⊥ | sampleValidWots l] = 0 := by
   simp [sampleValidWots]
 
 theorem probOutput_sampleValidWots (l : Nat) (v : ValidWots l) :
-    Pr[= v | sampleValidWots l] = (nHt l : ENNReal)⁻¹ := by
+    Pr[= v | sampleValidWots l] = (N_HT l : ENNReal)⁻¹ := by
   unfold sampleValidWots
   conv_lhs => rw [← (validWotsEquiv l).symm_apply_apply v]
-  rw [probOutput_map_injective _ (validWotsEquiv l).symm.injective (validWotsEquiv l v)]
+  rw [probOutput_map_injective _ (validWotsEquiv l).symm.injective ((validWotsEquiv l) v)]
   simp only [probOutput_uniformSample, Fintype.card_fin]
-  have hpos : (nHt l - 1) + 1 = nHt l := by have := nHt_pos l; omega
+  have hpos : (N_HT l - 1) + 1 = N_HT l :=
+    Nat.sub_add_cancel (by unfold N_HT; split_ifs <;> decide)
   rw [hpos]
-
-noncomputable def sampleValidWotsVal (l : Nat) : ProbComp WotsDigits :=
-  Subtype.val <$> sampleValidWots l
-
-@[simp] theorem probFailure_sampleValidWotsVal (l : Nat) : Pr[⊥ | sampleValidWotsVal l] = 0 := by
-  simp [sampleValidWotsVal]
-
-theorem mem_support_sampleValidWotsVal (l : Nat) {v : WotsDigits}
-    (hv : v ∈ support (sampleValidWotsVal l)) : isValidWots l v := by
-  unfold sampleValidWotsVal at hv
-  rw [map_eq_pure_bind, mem_support_bind_iff] at hv
-  rcases hv with ⟨x, _, hx⟩
-  rw [support_pure, Set.mem_singleton_iff] at hx
-  rw [hx]; exact x.2
-
-attribute [local irreducible] nHt sampleValidWots
-
-@[simp] theorem probFailure_sampleGoodDigest : Pr[⊥ | sampleGoodDigest] = 0 := by
-  simp [sampleGoodDigest, sampleCoords5, sampleCoordA, sampleCoordB, sampleCoordGen]
 
 @[simp] theorem probFailure_sampleTape : ∀ n, Pr[⊥ | sampleTape n] = 0
   | 0 => by simp [sampleTape]
@@ -2437,7 +2395,7 @@ theorem patchFts_law (M : Nat) :
     𝒮[sampleVec M >>= fun raw => sampleGoodDigest >>= fun gd =>
       pure (patchAt decodeHMsg reencodeHMsg M raw gd)] =
     𝒮[sampleVec M] := by
-  apply patchAt_law decodeHMsg reencodeHMsg sampleGoodDigest probFailure_sampleGoodDigest
+  apply patchAt_law decodeHMsg reencodeHMsg sampleGoodDigest WctOccupancy.probFailure_sampleGoodDigest
   apply evalSPMF_ext; intro z
   rw [probOutput_bind_eq_tsum, probOutput_uniformSample, card_bitVec_any 256]
   have hu256 : ∀ y : BitVec 256, Pr[= y | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = ((2 ^ 256 : Nat) : ENNReal)⁻¹ :=
@@ -2454,7 +2412,7 @@ theorem patchFts_law (M : Nat) :
         by_cases hyz : y = z
         · subst hyz
           simp only [probOutput_pure, ↓reduceIte, mul_one,
-            tsum_probOutput_of_probFailure_zero sampleGoodDigest probFailure_sampleGoodDigest]
+            tsum_probOutput_of_probFailure_zero sampleGoodDigest WctOccupancy.probFailure_sampleGoodDigest]
         · rw [if_neg hyz]
           exact ENNReal.tsum_eq_zero.mpr fun gd => by rw [probOutput_pure, if_neg (Ne.symm hyz), mul_zero]
       | some gd0 =>
@@ -2469,10 +2427,10 @@ theorem patchFts_law (M : Nat) :
     rw [tsum_eq_single z (fun y hy => by simp [hy])]
     simp
   | some gdZ =>
-    have hgZ : (splitHMsg z).1.toNat < G_NUM ∧ (splitHMsg z).2.1 = embedGoodDigest gdZ :=
+    have hgZ : (splitHMsg z).1 = 0 ∧ (splitHMsg z).2.1 = embedGoodDigest gdZ :=
       (decodeHMsg_some_iff z gdZ).mp hz
     trans (∑' y : BitVec 256, ((2 ^ 256 : Nat) : ENNReal)⁻¹ *
-      if (decodeHMsg y).isSome ∧ (splitHMsg y).1 = (splitHMsg z).1 ∧ (splitHMsg y).2.2 = (splitHMsg z).2.2 then
+      if (decodeHMsg y).isSome ∧ (splitHMsg y).2.2 = (splitHMsg z).2.2 then
         Pr[= gdZ | sampleGoodDigest]
       else 0)
     · apply tsum_congr; intro y; congr 1
@@ -2484,14 +2442,15 @@ theorem patchFts_law (M : Nat) :
         exact ENNReal.tsum_eq_zero.mpr fun gd => by rw [probOutput_pure, if_neg hyz, mul_zero]
       | some gdY =>
         dsimp only
+        have hgY : (splitHMsg y).1 = 0 := ((decodeHMsg_some_iff y gdY).mp hy).1
         rw [probOutput_bind_eq_tsum]
-        by_cases hgr : (splitHMsg y).1 = (splitHMsg z).1 ∧ (splitHMsg y).2.2 = (splitHMsg z).2.2
-        · rw [if_pos ⟨by simp, hgr.1, hgr.2⟩, tsum_eq_single gdZ]
+        by_cases hrest : (splitHMsg y).2.2 = (splitHMsg z).2.2
+        · rw [if_pos ⟨by simp, hrest⟩, tsum_eq_single gdZ]
           · have hre : reencodeHMsg y gdZ = z := by
               apply splitHMsg.injective
               unfold reencodeHMsg
               rw [splitHMsg.apply_symm_apply]
-              exact Prod.ext hgr.1 (Prod.ext hgZ.2.symm hgr.2)
+              exact Prod.ext (hgY.trans hgZ.1.symm) (Prod.ext hgZ.2.symm hrest)
             simp [hre]
           · intro gd hne
             have hnez : z ≠ reencodeHMsg y gd := fun heq => by
@@ -2500,36 +2459,34 @@ theorem patchFts_law (M : Nat) :
               rw [splitHMsg.apply_symm_apply, hgZ.2] at this
               exact hne (embedGoodDigest_inj this.symm)
             rw [probOutput_pure, if_neg hnez, mul_zero]
-        · rw [if_neg (fun h => hgr ⟨h.2.1, h.2.2⟩)]
+        · rw [if_neg (fun h => hrest h.2)]
           refine ENNReal.tsum_eq_zero.mpr fun gd => ?_
           have hnez : z ≠ reencodeHMsg y gd := fun heq => by
-            have h1 := congrArg (fun a => (splitHMsg a).1) heq
-            have h2 := congrArg (fun a => (splitHMsg a).2.2) heq
-            unfold reencodeHMsg at h1 h2
-            rw [splitHMsg.apply_symm_apply] at h1 h2
-            exact hgr ⟨h1.symm, h2.symm⟩
+            have := congrArg (fun a => (splitHMsg a).2.2) heq
+            unfold reencodeHMsg at this
+            rw [splitHMsg.apply_symm_apply] at this
+            exact hrest this.symm
           rw [probOutput_pure, if_neg hnez, mul_zero]
-    rw [← Equiv.tsum_eq splitHMsg.symm, ENNReal.tsum_prod', tsum_eq_single (splitHMsg z).1]
+    rw [← Equiv.tsum_eq splitHMsg.symm, ENNReal.tsum_prod', tsum_eq_single (0 : BitVec 15)]
     · rw [ENNReal.tsum_prod']
       let H : RawDigest → ENNReal := fun rd =>
-        ∑' rest : BitVec 70,
+        ∑' rest : BitVec 77,
           ((2 ^ 256 : Nat) : ENNReal)⁻¹ *
-            if (decodeHMsg (splitHMsg.symm ((splitHMsg z).1, rd, rest))).isSome ∧
-               (splitHMsg (splitHMsg.symm ((splitHMsg z).1, rd, rest))).1 = (splitHMsg z).1 ∧
-               (splitHMsg (splitHMsg.symm ((splitHMsg z).1, rd, rest))).2.2 = (splitHMsg z).2.2
+            if (decodeHMsg (splitHMsg.symm (0, rd, rest))).isSome ∧
+               (splitHMsg (splitHMsg.symm (0, rd, rest))).2.2 = (splitHMsg z).2.2
             then Pr[= gdZ | sampleGoodDigest] else 0
       have hH_zero : ∀ rd : RawDigest, rd ∉ Set.range embedGoodDigest → H rd = 0 := by
-        intro rd hnot
+        intro rd hrd
         refine ENNReal.tsum_eq_zero.mpr fun rest => ?_
-        have hdecNone : ¬ (decodeHMsg (splitHMsg.symm ((splitHMsg z).1, rd, rest))).isSome := by
+        have hnot : ¬ (decodeHMsg (splitHMsg.symm (0, rd, rest))).isSome := by
           intro his
-          cases hdec : decodeHMsg (splitHMsg.symm ((splitHMsg z).1, rd, rest)) with
+          cases hdec : decodeHMsg (splitHMsg.symm (0, rd, rest)) with
           | none => rw [hdec] at his; cases his
           | some gd =>
-            have h2 := ((decodeHMsg_some_iff _ gd).mp hdec).2
-            rw [splitHMsg.apply_symm_apply] at h2
-            exact hnot ⟨gd, h2.symm⟩
-        rw [if_neg (fun h => hdecNone h.1), mul_zero]
+            have hrd' := ((decodeHMsg_some_iff _ gd).mp hdec).2
+            rw [splitHMsg.apply_symm_apply] at hrd'
+            exact hrd ⟨gd, hrd'.symm⟩
+        rw [if_neg (fun h => hnot h.1), mul_zero]
       have hH_ind : (∑' rd : RawDigest, H rd) = ∑' rd : RawDigest, (Set.range embedGoodDigest).indicator H rd := by
         apply tsum_congr; intro rd
         by_cases hr : rd ∈ Set.range embedGoodDigest
@@ -2538,63 +2495,44 @@ theorem patchFts_law (M : Nat) :
       have hrange : (∑' rd : RawDigest, H rd) = ∑' gd : GoodDigest, H (embedGoodDigest gd) := by
         rw [hH_ind, ← tsum_subtype (Set.range embedGoodDigest) H]
         exact ((Equiv.ofInjective embedGoodDigest embedGoodDigest_inj).tsum_eq (fun y => H y.1)).symm
-      rw [show (∑' rd : RawDigest, ∑' rest : BitVec 70,
+      rw [show (∑' rd : RawDigest, ∑' rest : BitVec 77,
           ((2 ^ 256 : Nat) : ENNReal)⁻¹ *
-            if (decodeHMsg (splitHMsg.symm ((splitHMsg z).1, rd, rest))).isSome ∧
-               (splitHMsg (splitHMsg.symm ((splitHMsg z).1, rd, rest))).1 = (splitHMsg z).1 ∧
-               (splitHMsg (splitHMsg.symm ((splitHMsg z).1, rd, rest))).2.2 = (splitHMsg z).2.2
+            if (decodeHMsg (splitHMsg.symm (0, rd, rest))).isSome ∧
+               (splitHMsg (splitHMsg.symm (0, rd, rest))).2.2 = (splitHMsg z).2.2
             then Pr[= gdZ | sampleGoodDigest] else 0) = ∑' rd : RawDigest, H rd from rfl, hrange]
       have hinner : ∀ gd : GoodDigest,
           H (embedGoodDigest gd) = ((2 ^ 256 : Nat) : ENNReal)⁻¹ * Pr[= gd | sampleGoodDigest] := by
         intro gd
         dsimp only [H]
         rw [tsum_eq_single (splitHMsg z).2.2]
-        · have hdec : decodeHMsg (splitHMsg.symm ((splitHMsg z).1, embedGoodDigest gd, (splitHMsg z).2.2)) = some gd := by
-            have hgate : BitVec.ofNat 19 (splitHMsg z).1.toNat = (splitHMsg z).1 := by
-              apply BitVec.eq_of_toNat_eq; simp
-            rw [← hgate]
-            exact decodeHMsg_splitHMsg_symm ⟨(splitHMsg z).1.toNat, hgZ.1⟩ gd (splitHMsg z).2.2
-          simp only [hdec, Option.isSome_some, splitHMsg.apply_symm_apply, and_self, ↓reduceIte]
+        · simp only [decodeHMsg_splitHMsg_symm, Option.isSome_some, splitHMsg.apply_symm_apply, and_self, ↓reduceIte]
           rw [WctOccupancy.probOutput_sampleGoodDigest gdZ, WctOccupancy.probOutput_sampleGoodDigest gd]
         · intro rest hne
           simp [splitHMsg.apply_symm_apply, hne]
       simp_rw [hinner]
       rw [ENNReal.tsum_mul_left,
-        tsum_probOutput_of_probFailure_zero sampleGoodDigest probFailure_sampleGoodDigest, mul_one]
+        tsum_probOutput_of_probFailure_zero sampleGoodDigest WctOccupancy.probFailure_sampleGoodDigest, mul_one]
     · intro g hg
       refine ENNReal.tsum_eq_zero.mpr fun p => ?_
-      simp [splitHMsg.apply_symm_apply, hg]
+      have hnot : ¬ (decodeHMsg (splitHMsg.symm (g, p))).isSome := by
+        intro his
+        cases hdec : decodeHMsg (splitHMsg.symm (g, p)) with
+        | none => rw [hdec] at his; cases his
+        | some gd =>
+          have hg' := ((decodeHMsg_some_iff _ gd).mp hdec).1
+          rw [splitHMsg.apply_symm_apply] at hg'
+          exact hg hg'
+      rw [if_neg (fun h => hnot h.1), mul_zero]
 
-/-- Extract the quotient digit `q ∈ Fin 3` of a Mode-2 `H_wots` answer. -/
-def wotsQ (y : BitVec 256) : Fin 3 :=
-  ⟨((y.extractLsb' 0 64).toNat / 72 ^ 10) % 3, Nat.mod_lt _ (by decide)⟩
-
-private theorem wotsQ_of_extractLo (y : BitVec 256) (q : Fin 3) (v : WotsDigits)
-    (hlo : y.extractLsb' 0 128 = encodeWotsQ q v) :
-    wotsQ y = q := by
-  have hw0 : y.extractLsb' 0 64 = (encodeWotsQ q v).extractLsb' 0 64 := by
-    rw [← hlo]; apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [hi]
-  apply Fin.ext
-  unfold wotsQ; dsimp only
-  rw [hw0, encodeWotsQ_w0_toNat, Nat.add_comm,
-      Nat.add_mul_div_right _ _ (by positivity : 0 < 72 ^ 10),
-      Nat.div_eq_of_lt (encodeWotsWord_toNat_lt _), Nat.zero_add,
-      Nat.mod_eq_of_lt q.isLt]
-
-/-- Re-encode a 256-bit `H_wots` answer by replacing its low 128 bits with `encodeWotsQ (wotsQ y) v`,
-    preserving both `q : Fin 3` and the upper 128 bits. -/
-def reencodeWots (y : BitVec 256) (v : WotsDigits) : BitVec 256 :=
-  combinePrfAns (encodeWotsQ (wotsQ y) v) (y.extractLsb' 128 128)
-
-/-- Subtype-valued wrapper for `reencodeWots`. -/
-def reencodeValidWots (l : Nat) (y : BitVec 256) (v : ValidWots l) : BitVec 256 :=
-  reencodeWots y v.1
+/-- Re-encode a 256-bit `H_wots` answer at layer `l` by replacing its low 128 bits with `encodeWots l v.1`. -/
+def reencodeWots (l : Nat) (y : BitVec 256) (v : ValidWots l) : BitVec 256 :=
+  combinePrfAns (encodeWots l v.1) (y.extractLsb' 128 128)
 
 /-- Variant of `decodeWots l` returning `Option (ValidWots l)`. -/
 def decodeValidWots (l : Nat) (y : BitVec 256) : Option (ValidWots l) :=
   match h : decodeWots l y with
   | none => none
-  | some w => some ⟨w, ((decodeWots_some_iff l y w).mp h).2.2.2⟩
+  | some w => some ⟨w, ((decodeWots_some_iff l y w).mp h).2⟩
 
 theorem decodeValidWots_eq_none_iff (l : Nat) (y : BitVec 256) :
     decodeValidWots l y = none ↔ decodeWots l y = none := by
@@ -2610,16 +2548,14 @@ theorem decodeValidWots_eq_some_iff (l : Nat) (y : BitVec 256) (v : ValidWots l)
     simp only [h, Option.some.injEq]
     exact ⟨fun hv => congrArg Subtype.val hv, fun hw => Subtype.ext hw⟩
 
-theorem decodeValidWots_reencodeValidWots (l : Nat) (y : BitVec 256) (v v0 : ValidWots l)
-    (hy : decodeValidWots l y = some v0) :
-    decodeValidWots l (reencodeValidWots l y v) = some v := by
-  have hy' := (decodeWots_some_iff l y v0.1).mp ((decodeValidWots_eq_some_iff l y v0).mp hy)
+theorem decodeValidWots_reencodeWots (l : Nat) (y : BitVec 256) (v v0 : ValidWots l)
+    (_hy : decodeValidWots l y = some v0) :
+    decodeValidWots l (reencodeWots l y v) = some v := by
   rw [decodeValidWots_eq_some_iff, decodeWots_some_iff]
-  unfold reencodeValidWots reencodeWots
-  rw [extractLo_combinePrfAns, extractHi_combinePrfAns]
-  exact ⟨⟨wotsQ y, rfl⟩, hy'.2.1, hy'.2.2.1, v.2.1, v.2.2⟩
+  unfold reencodeWots
+  exact ⟨extractLo_combinePrfAns _ _, v.2⟩
 
-theorem firstSome_decodeWots_eq_map (l M : Nat) (raw : Fin M → BitVec 256) :
+theorem firstSome_decodeWots_eq_map (l : Nat) (M : Nat) (raw : Fin M → BitVec 256) :
     firstSome (decodeWots l) M raw = (fun p => (p.1, p.2.1)) <$> firstSome (decodeValidWots l) M raw := by
   induction M with
   | zero => rfl
@@ -2631,11 +2567,11 @@ theorem firstSome_decodeWots_eq_map (l M : Nat) (raw : Fin M → BitVec 256) :
       rw [hv, ih (fun i => raw i.succ)]
       cases firstSome (decodeValidWots l) M (fun i => raw i.succ) <;> rfl
     | some w =>
-      have hv : decodeValidWots l (raw 0) = some ⟨w, ((decodeWots_some_iff l _ _).mp h).2.2.2⟩ :=
+      have hv : decodeValidWots l (raw 0) = some ⟨w, ((decodeWots_some_iff l _ _).mp h).2⟩ :=
         (decodeValidWots_eq_some_iff l _ _).mpr h
       rw [hv]; rfl
 
-theorem inSearchPrefix_decodeWots_iff (l M : Nat) (raw : Fin M → BitVec 256) (c : Nat) :
+theorem inSearchPrefix_decodeWots_iff (l : Nat) (M : Nat) (raw : Fin M → BitVec 256) (c : Nat) :
     inSearchPrefix (decodeWots l) M raw c ↔ inSearchPrefix (decodeValidWots l) M raw c := by
   unfold inSearchPrefix
   apply exists_congr; intro hc
@@ -2643,41 +2579,11 @@ theorem inSearchPrefix_decodeWots_iff (l M : Nat) (raw : Fin M → BitVec 256) (
   apply forall_congr'; intro hc'
   exact (decodeValidWots_eq_none_iff l _).symm
 
-theorem patchAt_decodeWots_eq_valid (l M : Nat) (raw : Fin M → BitVec 256) (v : ValidWots l) :
-    patchAt (decodeWots l) reencodeWots M raw v.1 =
-      patchAt (decodeValidWots l) (reencodeValidWots l) M raw v := by
-  induction M with
-  | zero => rfl
-  | succ M ih =>
-    funext i
-    unfold patchAt
-    cases h : decodeWots l (raw 0) with
-    | none =>
-      have hv : decodeValidWots l (raw 0) = none := (decodeValidWots_eq_none_iff l _).mpr h
-      rw [hv]
-      refine Fin.cases rfl (fun j => ?_) i
-      exact congrFun (ih (fun k => raw k.succ)) j
-    | some w =>
-      have hv : decodeValidWots l (raw 0) = some ⟨w, ((decodeWots_some_iff l _ _).mp h).2.2.2⟩ :=
-        (decodeValidWots_eq_some_iff l _ _).mpr h
-      rw [hv]
-      refine Fin.cases rfl (fun _ => rfl) i
-
-theorem firstSome_patchAt_decodeWots (l M : Nat) (raw : Fin M → BitVec 256)
-    (v : WotsDigits) (hv : isValidWots l v) :
-    firstSome (decodeWots l) M (patchAt (decodeWots l) reencodeWots M raw v) =
-      (fun p => (p.1, v)) <$> firstSome (decodeWots l) M raw := by
-  have h1 := patchAt_decodeWots_eq_valid l M raw ⟨v, hv⟩
-  rw [h1, firstSome_decodeWots_eq_map l M,
-      firstSome_patchAt (decodeValidWots l) (reencodeValidWots l) (decodeValidWots_reencodeValidWots l),
-      firstSome_decodeWots_eq_map l M]
-  cases firstSome (decodeValidWots l) M raw <;> rfl
-
-theorem patchWots_law (l M : Nat) :
+theorem patchWots_law (l : Nat) (M : Nat) :
     𝒮[sampleVec M >>= fun raw => sampleValidWots l >>= fun v =>
-      pure (patchAt (decodeValidWots l) (reencodeValidWots l) M raw v)] =
+      pure (patchAt (decodeValidWots l) (reencodeWots l) M raw v)] =
     𝒮[sampleVec M] := by
-  apply patchAt_law (decodeValidWots l) (reencodeValidWots l) (sampleValidWots l) (probFailure_sampleValidWots l)
+  apply patchAt_law (decodeValidWots l) (reencodeWots l) (sampleValidWots l) (probFailure_sampleValidWots l)
   apply evalSPMF_ext; intro z
   rw [probOutput_bind_eq_tsum, probOutput_uniformSample, card_bitVec_any 256]
   have hu256 : ∀ y : BitVec 256, Pr[= y | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = ((2 ^ 256 : Nat) : ENNReal)⁻¹ :=
@@ -2699,8 +2605,8 @@ theorem patchWots_law (l M : Nat) :
           exact ENNReal.tsum_eq_zero.mpr fun v => by rw [probOutput_pure, if_neg (Ne.symm hyz), mul_zero]
       | some v0 =>
         dsimp only
-        have hne : ∀ v : ValidWots l, z ≠ reencodeValidWots l y v := fun v heq => by
-          have := decodeValidWots_reencodeValidWots l y v v0 hy
+        have hne : ∀ v : ValidWots l, z ≠ reencodeWots l y v := fun v heq => by
+          have := decodeValidWots_reencodeWots l y v v0 hy
           rw [← heq, hz] at this
           cases this
         have hyz : y ≠ z := fun heq => by rw [heq, hz] at hy; cases hy
@@ -2709,52 +2615,47 @@ theorem patchWots_law (l M : Nat) :
     rw [tsum_eq_single z (fun y hy => by simp [hy])]
     simp
   | some vZ =>
-    obtain ⟨⟨qZ, hloZ⟩, hbitZ, hnzZ, _, _⟩ := (decodeWots_some_iff l z vZ.1).mp ((decodeValidWots_eq_some_iff l z vZ).mp hz)
-    have hqZ : wotsQ z = qZ := wotsQ_of_extractLo z qZ vZ.1 hloZ
+    have hloZ : z.extractLsb' 0 128 = encodeWots l vZ.1 :=
+      ((decodeWots_some_iff l z vZ.1).mp ((decodeValidWots_eq_some_iff l z vZ).mp hz)).1
     trans (∑' y : BitVec 256, ((2 ^ 256 : Nat) : ENNReal)⁻¹ *
-      if (decodeValidWots l y).isSome ∧ wotsQ y = qZ ∧ y.extractLsb' 128 128 = z.extractLsb' 128 128 then
-        (nHt l : ENNReal)⁻¹
+      if (decodeValidWots l y).isSome ∧ y.extractLsb' 128 128 = z.extractLsb' 128 128 then
+        Pr[= vZ | sampleValidWots l]
       else 0)
-    · apply tsum_congr; intro y; apply congrArg (((2 ^ 256 : Nat) : ENNReal)⁻¹ * ·)
+    · apply tsum_congr; intro y; congr 1
       cases hy : decodeValidWots l y with
       | none =>
         dsimp only
-        have hyz : z ≠ y := fun heq => by rw [← heq, hz] at hy; cases hy
-        simp only [Option.isSome_none, Bool.false_eq_true, false_and, ↓reduceIte, probOutput_bind_eq_tsum]
+        have hyz : z ≠ y := fun heq => by rw [heq, hy] at hz; cases hz
+        rw [if_neg (by simp), probOutput_bind_eq_tsum]
         exact ENNReal.tsum_eq_zero.mpr fun v => by rw [probOutput_pure, if_neg hyz, mul_zero]
       | some vY =>
         dsimp only
         rw [probOutput_bind_eq_tsum]
-        by_cases hqh : wotsQ y = qZ ∧ y.extractLsb' 128 128 = z.extractLsb' 128 128
-        · rw [if_pos ⟨by simp, hqh.1, hqh.2⟩, tsum_eq_single vZ]
-          · have hre : reencodeValidWots l y vZ = z := by
-              unfold reencodeValidWots reencodeWots
-              rw [hqh.1, hqh.2, ← hloZ]
+        by_cases hhi : y.extractLsb' 128 128 = z.extractLsb' 128 128
+        · rw [if_pos ⟨rfl, hhi⟩, tsum_eq_single vZ]
+          · have hre : reencodeWots l y vZ = z := by
+              unfold reencodeWots
+              rw [hhi, ← hloZ]
               apply BitVec.eq_of_getLsbD_eq; intro i hi'
               simp only [combinePrfAns, BitVec.getLsbD_append]
               by_cases h128 : i < 128
               · simp [h128]
               · simp [h128, show i - 128 < 128 by omega, show 128 + (i - 128) = i by omega]
-            rw [probOutput_sampleValidWots l vZ]
             simp [hre]
           · intro v hne
-            have hnez : z ≠ reencodeValidWots l y v := fun heq => by
+            have hnez : z ≠ reencodeWots l y v := fun heq => by
               have hlo := congrArg (fun a => a.extractLsb' 0 128) heq
-              unfold reencodeValidWots reencodeWots at hlo
-              rw [hloZ, extractLo_combinePrfAns, hqh.1] at hlo
-              have hp := @encodeWotsQ_inj (qZ, vZ.1) (qZ, v.1) hlo
-              exact hne (Subtype.ext (Prod.mk.inj hp).2.symm)
+              unfold reencodeWots at hlo
+              rw [hloZ, extractLo_combinePrfAns] at hlo
+              exact hne (Subtype.ext (encodeWots_inj l vZ.2 v.2 hlo).symm)
             rw [probOutput_pure, if_neg hnez, mul_zero]
-        · rw [if_neg (fun h => hqh ⟨h.2.1, h.2.2⟩)]
+        · rw [if_neg (fun h => hhi h.2)]
           refine ENNReal.tsum_eq_zero.mpr fun v => ?_
-          have hnez : z ≠ reencodeValidWots l y v := fun heq => by
-            have hhi := congrArg (fun a => a.extractLsb' 128 128) heq
-            have hlo := congrArg (fun a => a.extractLsb' 0 128) heq
-            unfold reencodeValidWots reencodeWots at hhi hlo
-            rw [extractHi_combinePrfAns] at hhi
-            rw [hloZ, extractLo_combinePrfAns] at hlo
-            have hp := @encodeWotsQ_inj (qZ, vZ.1) (wotsQ y, v.1) hlo
-            exact hqh ⟨(Prod.mk.inj hp).1.symm, hhi.symm⟩
+          have hnez : z ≠ reencodeWots l y v := fun heq => by
+            have := congrArg (fun a => a.extractLsb' 128 128) heq
+            unfold reencodeWots at this
+            rw [extractHi_combinePrfAns] at this
+            exact hhi this.symm
           rw [probOutput_pure, if_neg hnez, mul_zero]
     let split128 : BitVec 256 ≃ BitVec 128 × BitVec 128 :=
       { toFun := fun a => (a.extractLsb' 0 128, a.extractLsb' 128 128)
@@ -2766,85 +2667,48 @@ theorem patchWots_law (l M : Nat) :
           · simp [h128]
           · simp [h128, show i - 128 < 128 by omega, show 128 + (i - 128) = i by omega]
         right_inv := fun ⟨lo, hi⟩ => by simp }
-    let F : BitVec 256 → ENNReal := fun y =>
-      ((2 ^ 256 : Nat) : ENNReal)⁻¹ *
-        if (decodeValidWots l y).isSome ∧ wotsQ y = qZ ∧ y.extractLsb' 128 128 = z.extractLsb' 128 128 then
-          (nHt l : ENNReal)⁻¹
-        else 0
-    change (∑' y : BitVec 256, F y) = _
     rw [← Equiv.tsum_eq split128.symm, ENNReal.tsum_prod', ENNReal.tsum_comm,
         tsum_eq_single (z.extractLsb' 128 128)]
     · have hsumLo :
           (∑' lo : BitVec 128,
             ((2 ^ 256 : Nat) : ENNReal)⁻¹ *
               if (decodeValidWots l (combinePrfAns lo (z.extractLsb' 128 128))).isSome ∧
-                 wotsQ (combinePrfAns lo (z.extractLsb' 128 128)) = qZ ∧
                  (combinePrfAns lo (z.extractLsb' 128 128)).extractLsb' 128 128 = z.extractLsb' 128 128
-              then (nHt l : ENNReal)⁻¹ else 0) =
+              then Pr[= vZ | sampleValidWots l] else 0) =
           ∑' v : ValidWots l, ((2 ^ 256 : Nat) : ENNReal)⁻¹ * Pr[= v | sampleValidWots l] := by
-        refine tsum_eq_tsum_of_ne_zero_bij (fun v => encodeWotsQ qZ v.1.1) ?_ ?_ ?_
+        refine tsum_eq_tsum_of_ne_zero_bij (fun v => encodeWots l v.1.1) ?_ ?_ ?_
         · intro v1 v2 heq
-          have hp := @encodeWotsQ_inj (qZ, v1.1.1) (qZ, v2.1.1) heq
-          exact Subtype.ext (Subtype.ext (Prod.mk.inj hp).2)
+          exact Subtype.ext (Subtype.ext (encodeWots_inj l v1.1.2 v2.1.2 heq))
         · intro lo hlo
-          have hcond : (decodeValidWots l (combinePrfAns lo (z.extractLsb' 128 128))).isSome ∧
-              wotsQ (combinePrfAns lo (z.extractLsb' 128 128)) = qZ := by
+          have hcond : (decodeValidWots l (combinePrfAns lo (z.extractLsb' 128 128))).isSome := by
             by_contra hnot
             apply hlo
-            simp only [not_and_or] at hnot
-            rcases hnot with h1 | h2
-            · simp [h1]
-            · simp [h2]
+            simp [hnot]
           cases hd : decodeValidWots l (combinePrfAns lo (z.extractLsb' 128 128)) with
-          | none => rw [hd] at hcond; cases hcond.1
+          | none => rw [hd] at hcond; cases hcond
           | some v =>
-            obtain ⟨⟨q', hloEq⟩, _, _, _, _⟩ :=
-              (decodeWots_some_iff l _ v.1).mp ((decodeValidWots_eq_some_iff l _ v).mp hd)
-            have hqEq : q' = qZ := by
-              have hq1 := wotsQ_of_extractLo (combinePrfAns lo (z.extractLsb' 128 128)) q' v.1 hloEq
-              exact hq1.symm.trans hcond.2
-            subst hqEq
-            rw [extractLo_combinePrfAns] at hloEq
-            refine ⟨⟨v, ?_⟩, hloEq.symm⟩
+            have hdec := (decodeWots_some_iff l _ v.1).mp ((decodeValidWots_eq_some_iff l _ v).mp hd)
+            rw [extractLo_combinePrfAns] at hdec
+            refine ⟨⟨v, ?_⟩, hdec.1.symm⟩
             simp only [Function.mem_support, ne_eq, mul_eq_zero, not_or]
             refine ⟨ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _), ?_⟩
             rw [probOutput_sampleValidWots l v]
-            exact ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top (nHt l))
+            exact ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top (N_HT l))
         · intro v
-          have hdec : decodeValidWots l (combinePrfAns (encodeWotsQ qZ v.1.1) (z.extractLsb' 128 128)) = some v.1 := by
-            rw [decodeValidWots_eq_some_iff, decodeWots_some_iff, extractLo_combinePrfAns, extractHi_combinePrfAns]
-            exact ⟨⟨qZ, rfl⟩, hbitZ, hnzZ, v.1.2.1, v.1.2.2⟩
-          have hqv : wotsQ (combinePrfAns (encodeWotsQ qZ v.1.1) (z.extractLsb' 128 128)) = qZ :=
-            wotsQ_of_extractLo _ qZ v.1.1 (extractLo_combinePrfAns _ _)
-          simp only [hdec, Option.isSome_some, hqv, extractHi_combinePrfAns, and_self, ↓reduceIte]
-          rw [probOutput_sampleValidWots l v.1]
+          have hdec : decodeValidWots l (combinePrfAns (encodeWots l v.1.1) (z.extractLsb' 128 128)) = some v.1 := by
+            rw [decodeValidWots_eq_some_iff, decodeWots_some_iff]
+            exact ⟨extractLo_combinePrfAns _ _, v.1.2⟩
+          simp only [hdec, Option.isSome_some, extractHi_combinePrfAns, and_self, ↓reduceIte]
+          rw [probOutput_sampleValidWots l vZ, probOutput_sampleValidWots l v.1]
       change (∑' lo : BitVec 128,
             ((2 ^ 256 : Nat) : ENNReal)⁻¹ *
               if (decodeValidWots l (combinePrfAns lo (z.extractLsb' 128 128))).isSome ∧
-                 wotsQ (combinePrfAns lo (z.extractLsb' 128 128)) = qZ ∧
                  (combinePrfAns lo (z.extractLsb' 128 128)).extractLsb' 128 128 = z.extractLsb' 128 128
-              then (nHt l : ENNReal)⁻¹ else 0) = _
+              then Pr[= vZ | sampleValidWots l] else 0) = _
       rw [hsumLo, ENNReal.tsum_mul_left,
         tsum_probOutput_of_probFailure_zero (sampleValidWots l) (probFailure_sampleValidWots l), mul_one]
     · intro hi hne
-      refine ENNReal.tsum_eq_zero.mpr fun lo => by simp [F, split128, hne]
-
-theorem patchWotsVal_law (l M : Nat) :
-    𝒮[sampleVec M >>= fun raw => sampleValidWotsVal l >>= fun tgt =>
-      pure (patchAt (decodeWots l) reencodeWots M raw tgt)] =
-    𝒮[sampleVec M] := by
-  have hrew :
-      (sampleVec M >>= fun raw => sampleValidWotsVal l >>= fun tgt =>
-        pure (patchAt (decodeWots l) reencodeWots M raw tgt)) =
-      (sampleVec M >>= fun raw => sampleValidWots l >>= fun v =>
-        pure (patchAt (decodeValidWots l) (reencodeValidWots l) M raw v)) := by
-    apply congrArg (Bind.bind (sampleVec M)); funext raw
-    unfold sampleValidWotsVal
-    simp only [map_eq_pure_bind, bind_assoc, pure_bind]
-    apply congrArg (Bind.bind (sampleValidWots l)); funext v
-    rw [patchAt_decodeWots_eq_valid l M raw v]
-  rw [hrew]
-  exact patchWots_law l M
+      refine ENNReal.tsum_eq_zero.mpr fun lo => by simp [split128, hne]
 
 /-! #### 4c. Finite Domain Extraction, `FullSecrets`, `fullOverlay_law`, and `signFromSecrets` -/
 
@@ -2905,7 +2769,7 @@ noncomputable def domSeed (D : Finset Query) : Finset Seed := by
   exact (D.biUnion fun q => (prfSeedsOfQuery q).toFinset) ∪
     ((domSite D).biUnion fun s => ((parents s).filterMap Sum.getLeft?).toFinset)
 
-theorem mem_domWots_of_wotsFrame {D : Finset Query} {q : Query} {w : WotsLeaf} {c : Nat} {nd : BitVec 256}
+theorem mem_domWots_of_wotsFrame {D : Finset Query} {q : Query} {w : WotsLeaf} {c : Nat} {nd : Node}
     (hq : q ∈ D) (hf : wotsFrame q = some (w, c, nd)) : w ∈ domWots D := by
   classical
   unfold domWots
@@ -3087,7 +2951,7 @@ noncomputable def fullOverlay {mFts mWots : Nat} (base : Hash) (ω : FullSecrets
       | none =>
         match wotsFrame q with
         | some (w, c, nd) =>
-            if h : nd = siteFull ω.v (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c then
+            if h : nd = ω.v.nv (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c then
               ω.wotsRaw w ⟨c, h.2.1⟩
             else base q
         | none =>
@@ -3117,15 +2981,15 @@ theorem fullOverlay_agrees {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mF
   · intro j pos child pair
     rw [fullOverlay_of_queryTag_lt_two base ω (by rw [queryTag_wirePrf]; decide)]
     exact hag.prfWctLo j pos child pair
-  · intro j pos child pair h1
+  · intro j pos child pair
     rw [fullOverlay_of_queryTag_lt_two base ω (by rw [queryTag_wirePrf]; decide)]
-    exact hag.prfWctHi j pos child pair h1
+    exact hag.prfWctHi j pos child pair
   · intro l tree leaf pair
     rw [fullOverlay_of_queryTag_lt_two base ω (by rw [queryTag_wirePrf]; decide)]
     exact hag.prfHtLo l tree leaf pair
-  · intro l tree leaf pair
+  · intro l tree leaf pair h1
     rw [fullOverlay_of_queryTag_lt_two base ω (by rw [queryTag_wirePrf]; decide)]
-    exact hag.prfHtHi l tree leaf pair
+    exact hag.prfHtHi l tree leaf pair h1
   · intro s
     have htag : queryTag (canonicalQuery ω.v s) = TAG_CIRCUIT :=
       queryTag_eq_zero_of_frame (frame_siteQuery s _ (List.length_map _))
@@ -3155,10 +3019,10 @@ theorem fullOverlay_of_hMsgFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecr
   · rw [dif_neg hc, dif_neg hc]
 
 theorem fullOverlay_of_wotsFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
-    {q : Query} {w : WotsLeaf} {c : Nat} {nd : BitVec 256} (h : wotsFrame q = some (w, c, nd)) :
+    {q : Query} {w : WotsLeaf} {c : Nat} {nd : Node} (h : wotsFrame q = some (w, c, nd)) :
     fullOverlay base ω q =
       letI := Classical.propDecidable
-      if hc : nd = siteFull ω.v (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c then
+      if hc : nd = ω.v.nv (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c then
         ω.wotsRaw w ⟨c, hc.2.1⟩
       else base q := by
   have htag : queryTag q = TAG_H_WOTS := queryTag_of_wotsFrame h
@@ -3171,7 +3035,7 @@ theorem fullOverlay_of_wotsFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecr
     | none => rfl
     | some r => have := queryTag_of_hMsgFrame hm; rw [htag] at this; simp [TAG_H_WOTS, TAG_H_MSG] at this
   unfold fullOverlay; rw [h2, h3, h]; dsimp only
-  by_cases hc : nd = siteFull ω.v (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c
+  by_cases hc : nd = ω.v.nv (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c
   · rw [dif_pos hc, dif_pos hc]
   · rw [dif_neg hc, dif_neg hc]
 
@@ -3192,11 +3056,11 @@ theorem fullOverlay_wireHMsg {mFts mWots : Nat} (hmFts : mFts < 2 ^ 32)
 theorem fullOverlay_wireHWots {mFts mWots : Nat} (hmWots : mWots < 2 ^ 24)
     (base : Hash) (ω : FullSecrets mFts mWots) (w : WotsLeaf) (c : Fin mWots)
     (hc : inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c.val) :
-    fullOverlay base ω (wireHWots w.l.val w.tree.val w.leaf.val c.val (siteFull ω.v (honestMsgSite w))) =
+    fullOverlay base ω (wireHWots w.l.val w.tree.val w.leaf.val c.val (ω.v.nv (honestMsgSite w))) =
       ω.wotsRaw w c := by
   have hc24 : c.val < 2 ^ 24 := lt_trans c.isLt hmWots
-  have hf : wotsFrame (wireHWots w.l.val w.tree.val w.leaf.val c.val (siteFull ω.v (honestMsgSite w))) =
-      some (w, c.val, siteFull ω.v (honestMsgSite w)) := by
+  have hf : wotsFrame (wireHWots w.l.val w.tree.val w.leaf.val c.val (ω.v.nv (honestMsgSite w))) =
+      some (w, c.val, ω.v.nv (honestMsgSite w)) := by
     rw [wotsFrame_wireHWots w, Nat.mod_eq_of_lt hc24]
   rw [fullOverlay_of_wotsFrame base ω hf, dif_pos ⟨rfl, hc⟩]
 
@@ -3242,15 +3106,15 @@ private def layer3 (mFts : Nat) (D : Finset Query) (rLo : Message → BitVec 128
       overlaySearchAux decodeHMsg (fun c => wireHMsg c (rLo msg) msg) D mFts 0 (ftsRaw msg)
         (layer3 mFts D rLo ftsRaw rest g)
 
-private def layer4 (mWots : Nat) (D : Finset Query) (nv : Site → Node) (nh : Site → BitVec 127)
+private def layer4 (mWots : Nat) (D : Finset Query) (nv : Site → Node)
     (wotsRaw : WotsLeaf → Fin mWots → BitVec 256) (L : List WotsLeaf) (g : D → BitVec 256) :
     D → BitVec 256 :=
   match L with
   | [] => g
   | w :: rest =>
       overlaySearchAux (decodeWots w.l.val)
-        (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (combineSiteAns (nv (honestMsgSite w)) (nh (honestMsgSite w))))
-        D mWots 0 (wotsRaw w) (layer4 mWots D nv nh wotsRaw rest g)
+        (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (nv (honestMsgSite w)))
+        D mWots 0 (wotsRaw w) (layer4 mWots D nv wotsRaw rest g)
 
 private theorem wireHMsg_inj_on_fuel {mFts : Nat} (hmFts : mFts < 2 ^ 32)
     (r : BitVec 128) (msg : Message)
@@ -3261,7 +3125,7 @@ private theorem wireHMsg_inj_on_fuel {mFts : Nat} (hmFts : mFts < 2 ^ 32)
   exact Fin.ext (wireHMsg_inj hi hj heq).1
 
 private theorem wireHWots_inj_on_fuel {mWots : Nat} (hmWots : mWots < 2 ^ 24)
-    (w : WotsLeaf) (nd : BitVec 256)
+    (w : WotsLeaf) (nd : Node)
     (i j : Fin mWots)
     (heq : wireHWots w.l.val w.tree.val w.leaf.val (0 + i.val) nd =
            wireHWots w.l.val w.tree.val w.leaf.val (0 + j.val) nd) : i = j := by
@@ -3276,13 +3140,13 @@ private theorem wireHWots_inj_on_fuel {mWots : Nat} (hmWots : mWots < 2 ^ 24)
   exact Fin.ext (wireHWots_inj hl hl htr htr hlf hlf hi hj heq).2.2.2.1
 
 private theorem layer4_apply_eq {mWots : Nat} (hmWots : mWots < 2 ^ 24)
-    (D : Finset Query) (nv : Site → Node) (nh : Site → BitVec 127)
+    (D : Finset Query) (nv : Site → Node)
     (wotsRaw : WotsLeaf → Fin mWots → BitVec 256) (L : List WotsLeaf) (g : D → BitVec 256) (q : D) :
-    layer4 mWots D nv nh wotsRaw L g q =
+    layer4 mWots D nv wotsRaw L g q =
       match wotsFrame q.val with
       | some (w, c, nd) =>
           letI := Classical.propDecidable
-          if h : w ∈ L ∧ nd = combineSiteAns (nv (honestMsgSite w)) (nh (honestMsgSite w)) ∧ inSearchPrefix (decodeWots w.l.val) mWots (wotsRaw w) c then
+          if h : w ∈ L ∧ nd = nv (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (wotsRaw w) c then
             wotsRaw w ⟨c, h.2.2.1⟩
           else g q
       | none => g q := by
@@ -3297,7 +3161,7 @@ private theorem layer4_apply_eq {mWots : Nat} (hmWots : mWots < 2 ^ 24)
     cases hw : wotsFrame q.val with
     | none =>
       have hnot : ¬ ∃ c : Fin mWots, inSearchPrefix (decodeWots w.l.val) mWots (wotsRaw w) c.val ∧
-          q.val = wireHWots w.l.val w.tree.val w.leaf.val (0 + c.val) (combineSiteAns (nv (honestMsgSite w)) (nh (honestMsgSite w))) := by
+          q.val = wireHWots w.l.val w.tree.val w.leaf.val (0 + c.val) (nv (honestMsgSite w)) := by
         rintro ⟨c, _, heq⟩
         simp only [Nat.zero_add] at heq
         rw [heq, wotsFrame_wireHWots w] at hw
@@ -3306,19 +3170,19 @@ private theorem layer4_apply_eq {mWots : Nat} (hmWots : mWots < 2 ^ 24)
     | some p =>
       rcases p with ⟨w', c', nd'⟩
       dsimp only
-      by_cases hhit : w' = w ∧ nd' = combineSiteAns (nv (honestMsgSite w)) (nh (honestMsgSite w)) ∧ inSearchPrefix (decodeWots w.l.val) mWots (wotsRaw w) c'
+      by_cases hhit : w' = w ∧ nd' = nv (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (wotsRaw w) c'
       · rcases hhit with ⟨rfl, rfl, hcPref⟩
-        have hqEq : q.val = wireHWots w'.l.val w'.tree.val w'.leaf.val c' (combineSiteAns (nv (honestMsgSite w')) (nh (honestMsgSite w'))) :=
+        have hqEq : q.val = wireHWots w'.l.val w'.tree.val w'.leaf.val c' (nv (honestMsgSite w')) :=
           (wireHWots_of_wotsFrame hw).1
         have hex : ∃ c : Fin mWots, inSearchPrefix (decodeWots w'.l.val) mWots (wotsRaw w') c.val ∧
-            q.val = wireHWots w'.l.val w'.tree.val w'.leaf.val (0 + c.val) (combineSiteAns (nv (honestMsgSite w')) (nh (honestMsgSite w'))) :=
+            q.val = wireHWots w'.l.val w'.tree.val w'.leaf.val (0 + c.val) (nv (honestMsgSite w')) :=
           ⟨⟨c', hcPref.1⟩, hcPref, by simpa using hqEq⟩
         rw [dif_pos hex, dif_pos ⟨List.mem_cons_self, rfl, hcPref⟩]
         have hch : Classical.choose hex = ⟨c', hcPref.1⟩ :=
           wireHWots_inj_on_fuel hmWots w' _ _ _ ((Classical.choose_spec hex).2.symm.trans (by simpa using hqEq))
         rw [hch]
       · have hnot : ¬ ∃ c : Fin mWots, inSearchPrefix (decodeWots w.l.val) mWots (wotsRaw w) c.val ∧
-            q.val = wireHWots w.l.val w.tree.val w.leaf.val (0 + c.val) (combineSiteAns (nv (honestMsgSite w)) (nh (honestMsgSite w))) := by
+            q.val = wireHWots w.l.val w.tree.val w.leaf.val (0 + c.val) (nv (honestMsgSite w)) := by
           rintro ⟨c, hcPref, heq⟩
           simp only [Nat.zero_add] at heq
           have hc24 : c.val < 2 ^ 24 := lt_trans c.isLt hmWots
@@ -3327,9 +3191,9 @@ private theorem layer4_apply_eq {mWots : Nat} (hmWots : mWots < 2 ^ 24)
           rcases Prod.mk.inj hp2 with ⟨rfl, rfl⟩
           exact hhit ⟨rfl, rfl, hcPref⟩
         rw [dif_neg hnot, ih, hw]; dsimp only
-        by_cases hrest : w' ∈ rest ∧ nd' = combineSiteAns (nv (honestMsgSite w')) (nh (honestMsgSite w')) ∧ inSearchPrefix (decodeWots w'.l.val) mWots (wotsRaw w') c'
+        by_cases hrest : w' ∈ rest ∧ nd' = nv (honestMsgSite w') ∧ inSearchPrefix (decodeWots w'.l.val) mWots (wotsRaw w') c'
         · rw [dif_pos hrest, dif_pos ⟨List.mem_cons_of_mem w hrest.1, hrest.2⟩]
-        · have hnot' : ¬ (w' ∈ w :: rest ∧ nd' = combineSiteAns (nv (honestMsgSite w')) (nh (honestMsgSite w')) ∧ inSearchPrefix (decodeWots w'.l.val) mWots (wotsRaw w') c') := by
+        · have hnot' : ¬ (w' ∈ w :: rest ∧ nd' = nv (honestMsgSite w') ∧ inSearchPrefix (decodeWots w'.l.val) mWots (wotsRaw w') c') := by
             rintro ⟨hwm, hnd, hcp⟩
             rcases List.mem_cons.mp hwm with rfl | hwr
             · exact hhit ⟨rfl, hnd, hcp⟩
@@ -3531,9 +3395,9 @@ private theorem layer1_apply_eq (D : Finset Query) (skSeed : BitVec 128) (sv : S
       simp [heq]
 
 private theorem layer4_of_none {mWots : Nat} (hmWots : mWots < 2 ^ 24)
-    (D : Finset Query) (nv : Site → Node) (nh : Site → BitVec 127) (wotsRaw : WotsLeaf → Fin mWots → BitVec 256)
+    (D : Finset Query) (nv : Site → Node) (wotsRaw : WotsLeaf → Fin mWots → BitVec 256)
     (L : List WotsLeaf) (g : D → BitVec 256) {q : D} (h : wotsFrame q.val = none) :
-    layer4 mWots D nv nh wotsRaw L g q = g q := by
+    layer4 mWots D nv wotsRaw L g q = g q := by
   rw [layer4_apply_eq hmWots, h]
 
 private theorem layer3_of_none {mFts : Nat} (hmFts : mFts < 2 ^ 32)
@@ -3564,7 +3428,7 @@ private theorem layer1_of_none (D : Finset Query) (skSeed : BitVec 128) (sv : Se
 private theorem fullOverlay_eq_layers {mFts mWots : Nat} (hmFts : mFts < 2 ^ 32)
     (hmWots : mWots < 2 ^ 24) (D : Finset Query) (ω : FullSecrets mFts mWots) (g : D → BitVec 256) :
     (fun q : D => fullOverlay (extend D ∅ g) ω q.val) =
-      layer4 mWots D ω.v.nv ω.v.nh ω.wotsRaw (listWots D)
+      layer4 mWots D ω.v.nv ω.wotsRaw (listWots D)
         (layer3 mFts D ω.rLo ω.ftsRaw (listMsg D)
           (layer2 D (skPrfOf ω.sk) ω.rLo ω.rHi (listMsg D)
             (layer0 D ω.v.sv ω.v.nv ω.v.nh (listSite D)
@@ -3585,7 +3449,7 @@ private theorem fullOverlay_eq_layers {mFts mWots : Nat} (hmFts : mFts < 2 ^ 32)
       cases h : hMsgFrame q.val with | none => rfl | some r =>
         have := queryTag_of_hMsgFrame h; rw [htag] at this; simp [TAG_PRF_MSG, TAG_H_MSG] at this
     have hmsg : msg ∈ listMsg D := (mem_listMsg D msg).mpr (mem_domMsg_of_prfMsgFrame q.property h2)
-    rw [fullOverlay_of_prfMsgFrame _ ω h2, layer4_of_none hmWots _ _ _ _ _ _ h4,
+    rw [fullOverlay_of_prfMsgFrame _ ω h2, layer4_of_none hmWots _ _ _ _ _ h4,
         layer3_of_none hmFts _ _ _ _ _ h3, layer2_apply_eq, h2]; dsimp only
     rw [if_pos hmsg]
   | none =>
@@ -3603,7 +3467,7 @@ private theorem fullOverlay_eq_layers {mFts mWots : Nat} (hmFts : mFts < 2 ^ 32)
         cases h : prfFrame (skSeedOf ω.sk) q.val with | none => rfl | some rr =>
           have := queryTag_eq_prf_of_prfFrame h; rw [htag] at this; simp [TAG_H_MSG, TAG_PRF] at this
       have hmsg : msg ∈ listMsg D := (mem_listMsg D msg).mpr (mem_domMsg_of_hMsgFrame q.property h3)
-      rw [fullOverlay_of_hMsgFrame _ ω h3, layer4_of_none hmWots _ _ _ _ _ _ h4, layer3_apply_eq hmFts, h3]
+      rw [fullOverlay_of_hMsgFrame _ ω h3, layer4_of_none hmWots _ _ _ _ _ h4, layer3_apply_eq hmFts, h3]
       dsimp only
       by_cases hc : r = ω.rLo msg ∧ inSearchPrefix decodeHMsg mFts (ω.ftsRaw msg) c
       · rw [dif_pos hc, dif_pos ⟨hmsg, hc⟩]
@@ -3623,13 +3487,13 @@ private theorem fullOverlay_eq_layers {mFts mWots : Nat} (hmFts : mFts < 2 ^ 32)
         have hw : w ∈ listWots D := (mem_listWots D w).mpr (mem_domWots_of_wotsFrame q.property h4)
         rw [fullOverlay_of_wotsFrame _ ω h4, layer4_apply_eq hmWots, h4]
         dsimp only
-        by_cases hc : nd = siteFull ω.v (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c
+        by_cases hc : nd = ω.v.nv (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c
         · rw [dif_pos hc, dif_pos ⟨hw, hc⟩]
         · rw [dif_neg hc, dif_neg (fun h => hc h.2), hext,
               layer3_of_none hmFts _ _ _ _ _ h3, layer2_of_none _ _ _ _ _ _ h2,
               layer0_of_none _ _ _ _ _ _ h0, layer1_of_none _ _ _ Q1 hQ1nd _ h1]
       | none =>
-        rw [layer4_of_none hmWots _ _ _ _ _ _ h4, layer3_of_none hmFts _ _ _ _ _ h3, layer2_of_none _ _ _ _ _ _ h2]
+        rw [layer4_of_none hmWots _ _ _ _ _ h4, layer3_of_none hmFts _ _ _ _ _ h3, layer2_of_none _ _ _ _ _ _ h2]
         have hfo : fullOverlay (extend D ∅ g) ω q.val = circuitOverlay (extend D ∅ g) (skSeedOf ω.sk) ω.v q.val := by
           unfold fullOverlay; rw [h2, h3, h4]
         rw [hfo]
@@ -3656,10 +3520,10 @@ private theorem fullOverlay_eq_layers {mFts mWots : Nat} (hmFts : mFts < 2 ^ 32)
             · rw [if_neg hxs, if_neg (fun h => hxs h.2), layer1_of_none _ _ _ Q1 hQ1nd _ h1, hext]
 
 private theorem peel_layer4 {α : Type} {mWots : Nat} (hmWots : mWots < 2 ^ 24)
-    (D : Finset Query) (nv : Site → Node) (nh : Site → BitVec 127)
+    (D : Finset Query) (nv : Site → Node)
     (L : List WotsLeaf) (hnd : L.Nodup) (k : (D → BitVec 256) → ProbComp α) :
     𝒮[sampleFn L (fun _ => 0) (sampleVec mWots) >>= fun wotsRaw =>
-      tableDraw D >>= fun g => k (layer4 mWots D nv nh wotsRaw L g)] =
+      tableDraw D >>= fun g => k (layer4 mWots D nv wotsRaw L g)] =
     𝒮[tableDraw D >>= k] := by
   induction L generalizing k with
   | nil => simp [sampleFn, layer4]
@@ -3668,7 +3532,7 @@ private theorem peel_layer4 {α : Type} {mWots : Nat} (hmWots : mWots < 2 ^ 24)
     rcases hnd with ⟨hwNot, hndRest⟩
     simp only [sampleFn, layer4, bind_assoc, pure_bind]
     have hEq : ∀ (raw : Fin mWots → BitVec 256) (f : WotsLeaf → Fin mWots → BitVec 256) (g : D → BitVec 256),
-        layer4 mWots D nv nh (Function.update f w raw) rest g = layer4 mWots D nv nh f rest g := by
+        layer4 mWots D nv (Function.update f w raw) rest g = layer4 mWots D nv f rest g := by
       intro raw f g
       funext q
       rw [layer4_apply_eq hmWots, layer4_apply_eq hmWots]
@@ -3687,17 +3551,17 @@ private theorem peel_layer4 {α : Type} {mWots : Nat} (hmWots : mWots < 2 ^ 24)
     have hinner : ∀ f : WotsLeaf → Fin mWots → BitVec 256,
         𝒮[sampleVec mWots >>= fun raw => tableDraw D >>= fun g =>
           k (overlaySearchAux (decodeWots w.l.val)
-            (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (combineSiteAns (nv (honestMsgSite w)) (nh (honestMsgSite w))))
-            D mWots 0 raw (layer4 mWots D nv nh f rest g))] =
-        𝒮[tableDraw D >>= fun g => k (layer4 mWots D nv nh f rest g)] := by
+            (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (nv (honestMsgSite w)))
+            D mWots 0 raw (layer4 mWots D nv f rest g))] =
+        𝒮[tableDraw D >>= fun g => k (layer4 mWots D nv f rest g)] := by
       intro f
       have hcomm : ∀ (raw : Fin mWots → BitVec 256) (g : D → BitVec 256),
           overlaySearchAux (decodeWots w.l.val)
-            (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (combineSiteAns (nv (honestMsgSite w)) (nh (honestMsgSite w))))
-            D mWots 0 raw (layer4 mWots D nv nh f rest g) =
-          layer4 mWots D nv nh f rest
+            (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (nv (honestMsgSite w)))
+            D mWots 0 raw (layer4 mWots D nv f rest g) =
+          layer4 mWots D nv f rest
             (overlaySearchAux (decodeWots w.l.val)
-              (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (combineSiteAns (nv (honestMsgSite w)) (nh (honestMsgSite w))))
+              (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (nv (honestMsgSite w)))
               D mWots 0 raw g) := by
         intro raw g; funext q
         rw [overlaySearchAux_apply_eq (decodeWots w.l.val) _ D mWots 0 raw _ (wireHWots_inj_on_fuel hmWots w _) q,
@@ -3710,7 +3574,7 @@ private theorem peel_layer4 {α : Type} {mWots : Nat} (hmWots : mWots < 2 ^ 24)
           by_cases hmem : w' ∈ rest
           · have hne : w' ≠ w := fun h => hwNot (h ▸ hmem)
             have hnot : ¬ ∃ c : Fin mWots, inSearchPrefix (decodeWots w.l.val) mWots raw c.val ∧
-                q.val = wireHWots w.l.val w.tree.val w.leaf.val (0 + c.val) (combineSiteAns (nv (honestMsgSite w)) (nh (honestMsgSite w))) := by
+                q.val = wireHWots w.l.val w.tree.val w.leaf.val (0 + c.val) (nv (honestMsgSite w)) := by
               rintro ⟨c, _, heq⟩
               simp only [Nat.zero_add] at heq
               rw [heq, wotsFrame_wireHWots w] at hw
@@ -3718,7 +3582,7 @@ private theorem peel_layer4 {α : Type} {mWots : Nat} (hmWots : mWots < 2 ^ 24)
             rw [dif_neg hnot, dif_neg hnot]
           · simp only [hmem, false_and, ↓reduceDIte]
       simp_rw [hcomm]
-      exact overlaySearch_law (decodeWots w.l.val) _ D mWots 0 (wireHWots_inj_on_fuel hmWots w _) (fun g => k (layer4 mWots D nv nh f rest g))
+      exact overlaySearch_law (decodeWots w.l.val) _ D mWots 0 (wireHWots_inj_on_fuel hmWots w _) (fun g => k (layer4 mWots D nv f rest g))
     rw [evalSPMF_bind_congr' _ hinner]
     exact ih hndRest k
 
@@ -3915,7 +3779,7 @@ private theorem peel_layer0 {α : Type} (D : Finset Query) (sv : Seed → BitVec
       | inl sd => rfl
       | inr p =>
         have hne : p ≠ s := fun h => hnotParSelf (h ▸ hu)
-        simp only [labelNode, siteNode, Function.update_of_ne hne]
+        simp only [labelNode, Function.update_of_ne hne]
     have hEqRest : ∀ (vnd : Node) (vhi : BitVec 127) (fnv : Site → Node) (fnh : Site → BitVec 127)
         (g : D → BitVec 256),
         layer0 D sv (Function.update fnv s vnd) (Function.update fnh s vhi) rest g =
@@ -3935,7 +3799,7 @@ private theorem peel_layer0 {α : Type} (D : Finset Query) (sv : Seed → BitVec
             | inl sd => rfl
             | inr sp =>
               have hne' : sp ≠ s := fun h => hnotPar s' hmem (h ▸ hu)
-              simp only [labelNode, siteNode, Function.update_of_ne hne']
+              simp only [labelNode, Function.update_of_ne hne']
           simp only [hmem, true_and, hmap, Function.update_of_ne hne]
         · simp [hmem]
     simp_rw [Function.update_self, hcqSelf, hEqRest]
@@ -4022,10 +3886,10 @@ private theorem prfFrame_seeds_ne {skSeed : BitVec 128} {q : Query} {s0 s1 : See
   · injection hf with hp; rcases Prod.mk.inj hp with ⟨rfl, hs1⟩
     injection hs1 with h1; subst h1
     intro heq; injection heq with _ _ _ hch; have := congrArg Fin.val hch; dsimp only at this; omega
-  · injection hf with hp; cases (Prod.mk.inj hp).2
   · injection hf with hp; rcases Prod.mk.inj hp with ⟨rfl, hs1⟩
     injection hs1 with h1; subst h1
     intro heq; injection heq with _ _ _ hch; have := congrArg Fin.val hch; dsimp only at this; omega
+  · injection hf with hp; cases (Prod.mk.inj hp).2
 
 private theorem peel_layer1 {α : Type} (D : Finset Query) (skSeed : BitVec 128) :
     ∀ (Q1 : List Query) (_hQnd : Q1.Nodup) (L : List Seed) (_hLnd : L.Nodup)
@@ -4244,7 +4108,7 @@ theorem fullOverlay_law {α : Type} {mFts mWots : Nat} (hmFts : mFts < 2 ^ 32)
       (rLo rHi : Message → BitVec 128) (ftsRaw : Message → Fin mFts → BitVec 256),
       𝒮[sampleFn (listWots D) (fun _ => 0) (sampleVec mWots) >>= fun wotsRaw =>
         tableDraw D >>= fun g =>
-        k (layer4 mWots D nv nh wotsRaw (listWots D)
+        k (layer4 mWots D nv wotsRaw (listWots D)
             (layer3 mFts D rLo ftsRaw (listMsg D)
               (layer2 D (skPrfOf sk) rLo rHi (listMsg D)
                 (layer0 D sv nv nh (listSite D) (layer1 D (skSeedOf sk) sv Q1 g)))))] =
@@ -4254,22 +4118,22 @@ theorem fullOverlay_law {α : Type} {mFts mWots : Nat} (hmFts : mFts < 2 ^ 32)
               (layer0 D sv nv nh (listSite D) (layer1 D (skSeedOf sk) sv Q1 g))))] := by
     intro sv nv nh rLo rHi ftsRaw
     have hcomm : ∀ (wotsRaw : WotsLeaf → Fin mWots → BitVec 256) (g : D → BitVec 256),
-        layer4 mWots D nv nh wotsRaw (listWots D)
+        layer4 mWots D nv wotsRaw (listWots D)
           (layer3 mFts D rLo ftsRaw (listMsg D)
             (layer2 D (skPrfOf sk) rLo rHi (listMsg D)
               (layer0 D sv nv nh (listSite D) (layer1 D (skSeedOf sk) sv Q1 g)))) =
         layer3 mFts D rLo ftsRaw (listMsg D)
           (layer2 D (skPrfOf sk) rLo rHi (listMsg D)
             (layer0 D sv nv nh (listSite D)
-              (layer1 D (skSeedOf sk) sv Q1 (layer4 mWots D nv nh wotsRaw (listWots D) g)))) := by
+              (layer1 D (skSeedOf sk) sv Q1 (layer4 mWots D nv wotsRaw (listWots D) g)))) := by
       intro wotsRaw g; funext q
       cases hwf : wotsFrame q.val with
       | none =>
-        rw [layer4_of_none hmWots _ _ _ _ _ _ hwf]
+        rw [layer4_of_none hmWots _ _ _ _ _ hwf]
         exact layer3_congr_at hmFts _ _ _ _
           (layer2_congr_at _ _ _ _ _
             (layer0_congr_at _ _ _ _ _
-              (layer1_congr_at _ _ _ _ hQ1nd (layer4_of_none hmWots _ _ _ _ _ _ hwf).symm)))
+              (layer1_congr_at _ _ _ _ hQ1nd (layer4_of_none hmWots _ _ _ _ _ hwf).symm)))
       | some p =>
         have htag : queryTag q.val = TAG_H_WOTS := queryTag_of_wotsFrame hwf
         have h3 : hMsgFrame q.val = none := by
@@ -4290,7 +4154,7 @@ theorem fullOverlay_law {α : Type} {mFts mWots : Nat} (hmFts : mFts < 2 ^ 32)
         rw [layer3_of_none hmFts _ _ _ _ _ h3, layer2_of_none _ _ _ _ _ _ h2,
             layer0_of_none _ _ _ _ _ _ h0, layer1_of_none _ _ _ Q1 hQ1nd _ h1]
     simp_rw [hcomm]
-    exact peel_layer4 hmWots D nv nh (listWots D) (listWots_nodup D)
+    exact peel_layer4 hmWots D nv (listWots D) (listWots_nodup D)
       (fun g => k (layer3 mFts D rLo ftsRaw (listMsg D)
         (layer2 D (skPrfOf sk) rLo rHi (listMsg D)
           (layer0 D sv nv nh (listSite D) (layer1 D (skSeedOf sk) sv Q1 g)))))
@@ -4443,10 +4307,9 @@ def signFromSecrets {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (msg : Mess
           let cws : Fin 5 → WotsDigits := ![cw0, cw1, cw2, cw3, cw4]
           some (encodeSig {
             r := ω.rLo msg
-            nodeLo := canonicalSigNodeLo ω.v gd cws
-            hiBits := canonicalSigHiBits ω.v gd cws
-            ctrsHt := fun l => BitVec.ofNat 23 (ctrs l)
-            ctrFts := BitVec.ofNat 25 ctrFts
+            nodes := canonicalSigNodes ω.v gd cws
+            ctrFts := BitVec.ofNat 28 ctrFts
+            ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
           })
       | _, _, _, _, _ => none
 
@@ -4458,75 +4321,66 @@ private theorem eval_signHtLoop_isSome_of_honest {h : Hash} {skSeed : BitVec 128
     (hag : AgreesOnCircuit h skSeed v) (pos : Fin (2 ^ 43)) (accNodes : List Node)
     (hall : ∀ l : Fin 5,
       let w := wotsLeafOfPos l pos
-      (evalWithAnswerFn h (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c (siteFull v (honestMsgSite w)))
+      (evalWithAnswerFn h (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c (v.nv (honestMsgSite w)))
         (decodeWots l.val) M_WOTS 0)).isSome) :
-    (evalWithAnswerFn h (signHtLoop skSeed D_LAYERS pos.val (siteFull v (.forestRoot pos)) accNodes [] [] [])).isSome := by
-  let curMsg : (rem : Nat) → rem ≤ 5 → BitVec 256 := fun rem _ =>
-    if h5 : rem = 5 then siteFull v (.forestRoot pos)
+    (evalWithAnswerFn h (signHtLoop skSeed D_LAYERS pos.val (v.nv (.forestRoot pos)) accNodes [])).isSome := by
+  let curMsg : (rem : Nat) → rem ≤ 5 → Node := fun rem _ =>
+    if h5 : rem = 5 then v.nv (.forestRoot pos)
     else
       let prevL : Fin 5 := ⟨4 - rem, by omega⟩
-      siteFull v (htTreeLabel prevL (wotsLeafOfPos prevL pos).tree (htHeight prevL.val) 0 le_rfl (by simp))
-  have hsome : ∀ (rem : Nat) (hrem : rem ≤ 5) (accN : List Node) (accAH accCH : List Bool) (accC : List (BitVec 23)),
+      v.nv (htTreeLabel prevL ⟨htTree prevL.val pos.val, htTree_lt prevL.val prevL.isLt pos.isLt⟩
+        (htHeight prevL.val) 0 le_rfl (by simp))
+  have hsome : ∀ (rem : Nat) (hrem : rem ≤ 5) (accN : List Node) (accC : List (BitVec 24)),
       (evalWithAnswerFn h (signHtLoop skSeed rem (pos.val / 2 ^ htBitOffset (5 - rem))
-        (curMsg rem hrem) accN accAH accCH accC)).isSome := by
+        (curMsg rem hrem) accN accC)).isSome := by
     intro rem
     induction rem with
-    | zero =>
-      intro _ accN accAH accCH accC
-      simp [signHtLoop]
+    | zero => intro _ _ _; simp [signHtLoop]
     | succ rem ih =>
-      intro hrem accN accAH accCH accC
-      set l : Fin 5 := ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS; omega⟩
-      have hl_eq : l.val = 5 - (rem + 1) := rfl
+      intro hrem accN accC
+      unfold signHtLoop
+      rw [evalWithAnswerFn_bind]
+      set l : Fin 5 := ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS at *; omega⟩
       set w := wotsLeafOfPos l pos
-      have htreeEq : (pos.val / 2 ^ htBitOffset (5 - (rem + 1))) / 2 ^ htHeight l.val = w.tree.val := by
+      have hl_eq : l.val = 5 - (rem + 1) := rfl
+      have htree_eq : (pos.val / 2 ^ htBitOffset (5 - (rem + 1))) / 2 ^ htHeight l.val = w.tree.val := by
         rw [← hl_eq, ht_remPos_div]; rfl
-      have hleafEq : (pos.val / 2 ^ htBitOffset (5 - (rem + 1))) % 2 ^ htHeight l.val = w.leaf.val := by
+      have hleaf_eq : (pos.val / 2 ^ htBitOffset (5 - (rem + 1))) % 2 ^ htHeight l.val = w.leaf.val := by
         rw [← hl_eq, ht_remPos_mod]; rfl
-      have hcurEq : curMsg (rem + 1) hrem = siteFull v (honestMsgSite w) := by
+      have hcur_eq : curMsg (rem + 1) hrem = v.nv (honestMsgSite w) := by
         by_cases hrem4 : rem = 4
         · subst hrem4
-          simp only [curMsg, ↓reduceDIte]
           have hl0 : l = ⟨0, by decide⟩ := Fin.ext (by dsimp only [l, D_LAYERS])
-          simp only [w, hl0, honestMsgSite_wotsLeafOfPos_zero]
+          simp only [curMsg, ↓reduceDIte, w, hl0, honestMsgSite_wotsLeafOfPos_zero]
         · have hne5 : rem + 1 ≠ 5 := by omega
-          simp only [curMsg, hne5, ↓reduceDIte]
-          have hl_mk : l = ⟨(4 - (rem + 1)) + 1, by omega⟩ := Fin.ext (by dsimp only [l, D_LAYERS]; omega)
-          simp only [w, hl_mk]
-          rw [honestMsgSite_wotsLeafOfPos_succ (4 - (rem + 1)) (by omega) pos, ← htTreeLabel_top]
-          rfl
-      obtain ⟨⟨ctrL, cwL⟩, hsearch⟩ := Option.isSome_iff_exists.mp (hall l)
-      unfold signHtLoop
-      simp only [evalWithAnswerFn_bind]
-      have hfl : D_LAYERS - (rem + 1) = l.val := rfl
-      have hfnEq : (fun c => wireHWots (D_LAYERS - (rem + 1))
-          ((pos.val / 2 ^ htBitOffset (5 - (rem + 1))) / 2 ^ htHeight (D_LAYERS - (rem + 1)))
-          ((pos.val / 2 ^ htBitOffset (5 - (rem + 1))) % 2 ^ htHeight (D_LAYERS - (rem + 1)))
-          c (curMsg (rem + 1) hrem)) =
-          (fun c => wireHWots l.val w.tree.val w.leaf.val c (siteFull v (honestMsgSite w))) := by
-        funext c; rw [hfl, htreeEq, hleafEq, hcurEq]
-      have hsearch' : evalWithAnswerFn h
-          (searchLoop (fun c => wireHWots (D_LAYERS - (rem + 1))
-            ((pos.val / 2 ^ htBitOffset (5 - (rem + 1))) / 2 ^ htHeight (D_LAYERS - (rem + 1)))
-            ((pos.val / 2 ^ htBitOffset (5 - (rem + 1))) % 2 ^ htHeight (D_LAYERS - (rem + 1)))
-            c (curMsg (rem + 1) hrem)) (decodeWots (D_LAYERS - (rem + 1))) M_WOTS 0) =
-          some (ctrL, cwL) := by
-        rw [hfl, hfnEq]; exact hsearch
-      rw [hsearch']; dsimp only
+          have hl_mk : l = ⟨(4 - (rem + 1)) + 1, by omega⟩ := Fin.ext (by simp only [hl_eq]; omega)
+          simp only [curMsg, hne5, ↓reduceDIte, w, hl_mk]
+          rw [honestMsgSite_wotsLeafOfPos_succ (4 - (rem + 1)) (by omega) pos, htTreeLabel_top]
+      have hfnEq :
+          (fun c => wireHWots l.val ((pos.val / 2 ^ htBitOffset (5 - (rem + 1))) / 2 ^ htHeight l.val)
+            ((pos.val / 2 ^ htBitOffset (5 - (rem + 1))) % 2 ^ htHeight l.val) c (curMsg (rem + 1) hrem)) =
+          (fun c => wireHWots l.val w.tree.val w.leaf.val c (v.nv (honestMsgSite w))) := by
+        funext c; rw [htree_eq, hleaf_eq, hcur_eq]
+      have hsearchEq := congrArg (fun f => searchLoop f (decodeWots l.val) M_WOTS 0) hfnEq
+      rw [hsearchEq]
+      obtain ⟨⟨ctrL, vHt⟩, hfound⟩ := Option.isSome_iff_exists.mp (hall l)
+      rw [hfound]
+      dsimp only
       rw [evalWithAnswerFn_bind]
-      set vf : Nat → Nat := fun ci => if hi : ci < HT_L then (cwL ⟨ci, hi⟩).val else 0
-      have hsv : Circuit.validSaveV false l.val (some vf) := by
+      obtain ⟨_, _, hdecW⟩ := evalWithAnswerFn_searchLoop_some h _ (decodeWots l.val) M_WOTS 0 ctrL vHt hfound
+      have hvalW := ((decodeWots_some_iff l.val _ vHt).mp hdecW).2
+      have hsv : validSaveV false l.val (some (htVf vHt)) := by
         intro ci hci
-        simp only [treeL, treeMaxStep, Bool.false_eq_true, ↓reduceIte] at hci ⊢
-        simp only [vf, hci, ↓reduceDIte]
-        have := (cwL ⟨ci, hci⟩).isLt
-        simp only [HT_W]; omega
-      have hth := eval_treehashM_ht_honest hag l w.tree (some w.leaf.val) (some vf) hsv (htHeight l.val) le_rfl 0 (by simp)
-      rw [hfl, htreeEq, hleafEq]
-      generalize hthRes : evalWithAnswerFn h
-        (treehashM false skSeed l.val w.tree.val (some w.leaf.val) (some vf) (htHeight l.val) 0) = thOut
-      rw [hthRes] at hth
-      rcases thOut with ⟨nextRoot, authL, chainsL⟩
+        simp only [leafL, leafMaxStep, Bool.false_eq_true, ↓reduceIte] at hci ⊢
+        have h21 : ci < 21 := lt_of_lt_of_le hci (Codebook.htL_le_21 l.val)
+        simp only [htVf, h21, ↓reduceDIte]
+        have hlt := hvalW.1 ⟨ci, h21⟩
+        omega
+      rw [htree_eq, hleaf_eq]
+      have hth := eval_treehashM_ht_honest hag l w.tree (some w.leaf.val) (some (htVf vHt)) hsv (htHeight l.val) le_rfl 0 (by simp)
+      generalize hthEq : evalWithAnswerFn h (treehashM false skSeed l.val w.tree.val (some w.leaf.val) (some (htVf vHt)) (htHeight l.val) 0) = th
+      rw [hthEq] at hth
+      rcases th with ⟨nextRoot, authL, chainsL⟩
       dsimp only at hth ⊢
       have htreeNext : w.tree.val = pos.val / 2 ^ htBitOffset (5 - rem) := by
         by_cases hrem0 : rem = 0
@@ -4534,7 +4388,7 @@ private theorem eval_signHtLoop_isSome_of_honest {h : Hash} {skSeed : BitVec 128
           have hl4 : l.val = 4 := by dsimp only [l, D_LAYERS]
           change htTree l.val pos.val = pos.val / 2 ^ htBitOffset 5
           rw [hl4, htTree_four_eq_zero pos.isLt]
-          symm; exact Nat.div_eq_of_lt (by simp [htBitOffset])
+          exact (Nat.div_eq_of_lt (show pos.val < 2 ^ htBitOffset 5 from pos.isLt)).symm
         · have hlt4 : l.val < 4 := by omega
           have hsucc : l.val + 1 = 5 - rem := by omega
           change htTree l.val pos.val = pos.val / 2 ^ htBitOffset (5 - rem)
@@ -4545,18 +4399,93 @@ private theorem eval_signHtLoop_isSome_of_honest {h : Hash} {skSeed : BitVec 128
         simp only [curMsg, hne5, ↓reduceDIte]
         have hlEq : l = ⟨4 - rem, by omega⟩ := Fin.ext (by dsimp only [l, D_LAYERS]; omega)
         have hfn : ∀ l1 l2 : Fin 5, l1 = l2 →
-            siteFull v (htTreeLabel l1 (wotsLeafOfPos l1 pos).tree (htHeight l1.val) 0 le_rfl (by simp)) =
-            siteFull v (htTreeLabel l2 (wotsLeafOfPos l2 pos).tree (htHeight l2.val) 0 le_rfl (by simp)) := by
+            v.nv (htTreeLabel l1 (wotsLeafOfPos l1 pos).tree (htHeight l1.val) 0 le_rfl (by simp)) =
+            v.nv (htTreeLabel l2 (wotsLeafOfPos l2 pos).tree (htHeight l2.val) 0 le_rfl (by simp)) := by
           rintro l1 _ rfl; rfl
         exact hfn l ⟨4 - rem, by omega⟩ hlEq
       rw [htreeNext, hrootNext]
-      exact ih (by omega) _ _ _ _
-  have h5 := hsome 5 le_rfl accNodes [] [] []
+      exact ih (by omega) _ _
+  have h5 := hsome 5 le_rfl accNodes []
   simp only [Nat.sub_self, htBitOffset, pow_zero, Nat.div_one, curMsg, ↓reduceDIte] at h5
-  have h5Eq : signHtLoop skSeed 5 pos.val (siteFull v (.forestRoot pos)) accNodes [] [] [] =
-      signHtLoop skSeed D_LAYERS pos.val (siteFull v (.forestRoot pos)) accNodes [] [] [] :=
-    congrArg (fun d => signHtLoop skSeed d pos.val (siteFull v (.forestRoot pos)) accNodes [] [] []) (rfl : (5 : Nat) = D_LAYERS)
+  have h5Eq : signHtLoop skSeed 5 pos.val (v.nv (.forestRoot pos)) accNodes [] =
+      signHtLoop skSeed D_LAYERS pos.val (v.nv (.forestRoot pos)) accNodes [] :=
+    congrArg (fun d => signHtLoop skSeed d pos.val (v.nv (.forestRoot pos)) accNodes []) (rfl : (5 : Nat) = D_LAYERS)
   rwa [h5Eq] at h5
+
+private theorem eval_signHtLoop_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_WOTS)
+    (pos : Fin (2 ^ 43)) (accNodes : List Node) :
+    let h := fullOverlay base ω
+    let w0 := firstSome (decodeWots 0) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨0, by decide⟩ pos))
+    let w1 := firstSome (decodeWots 1) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨1, by decide⟩ pos))
+    let w2 := firstSome (decodeWots 2) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨2, by decide⟩ pos))
+    let w3 := firstSome (decodeWots 3) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨3, by decide⟩ pos))
+    let w4 := firstSome (decodeWots 4) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨4, by decide⟩ pos))
+    evalWithAnswerFn h (signHtLoop (skSeedOf ω.sk) D_LAYERS pos.val (ω.v.nv (.forestRoot pos)) accNodes []) =
+      match w0, w1, w2, w3, w4 with
+      | some (c0, cw0), some (c1, cw1), some (c2, cw2), some (c3, cw3), some (c4, cw4) =>
+          let ctrs : Fin 5 → Nat := ![c0, c1, c2, c3, c4]
+          let cws : Fin 5 → WotsDigits := ![cw0, cw1, cw2, cw3, cw4]
+          some (accNodes ++ (List.finRange 5).flatMap (fun l =>
+            let w := wotsLeafOfPos l pos
+            canonicalHtLayerNodes ω.v l w.tree w.leaf (cws l)),
+            (List.finRange 5).map (fun l => BitVec.ofNat 24 (ctrs l)))
+      | _, _, _, _, _ => none := by
+  dsimp only
+  have hag : AgreesOnCircuit (fullOverlay base ω) (skSeedOf ω.sk) ω.v := fullOverlay_agrees base ω
+  have hwSearch : ∀ l : Fin 5,
+      let w := wotsLeafOfPos l pos
+      evalWithAnswerFn (fullOverlay base ω)
+        (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c (ω.v.nv (honestMsgSite w)))
+          (decodeWots l.val) M_WOTS 0) = firstSome (decodeWots l.val) M_WOTS (ω.wotsRaw w) := by
+    intro l
+    dsimp only
+    have hev := eval_searchLoop_eq_firstSome (fullOverlay base ω)
+      (fun c => wireHWots l.val (wotsLeafOfPos l pos).tree.val (wotsLeafOfPos l pos).leaf.val c (ω.v.nv (honestMsgSite (wotsLeafOfPos l pos))))
+      (decodeWots l.val) M_WOTS 0 (ω.wotsRaw (wotsLeafOfPos l pos))
+      (fun c hc => by
+        rw [Nat.zero_add]
+        exact fullOverlay_wireHWots M_WOTS_lt_pow24 base ω (wotsLeafOfPos l pos) c hc)
+    rw [hev]
+    cases firstSome (decodeWots l.val) M_WOTS (ω.wotsRaw (wotsLeafOfPos l pos)) <;> simp
+  generalize hh : fullOverlay base ω = h at hag hwSearch ⊢
+  cases hht : evalWithAnswerFn h (signHtLoop (skSeedOf ω.sk) D_LAYERS pos.val (ω.v.nv (.forestRoot pos)) accNodes []) with
+  | some res =>
+    rcases res with ⟨allNodes, ctrsHt⟩
+    obtain ⟨ctrs, cws, hS, hN, hC⟩ := eval_signHtLoop_honest hag pos accNodes allNodes ctrsHt hht
+    have hS' : ∀ l : Fin 5, firstSome (decodeWots l.val) M_WOTS (ω.wotsRaw (wotsLeafOfPos l pos)) = some (ctrs l, cws l) :=
+      fun l => (hwSearch l).symm.trans (hS l)
+    rw [hS' ⟨0, by decide⟩, hS' ⟨1, by decide⟩, hS' ⟨2, by decide⟩, hS' ⟨3, by decide⟩, hS' ⟨4, by decide⟩]
+    dsimp only
+    have hctrsEq : ![ctrs ⟨0, by decide⟩, ctrs ⟨1, by decide⟩, ctrs ⟨2, by decide⟩, ctrs ⟨3, by decide⟩, ctrs ⟨4, by decide⟩] = ctrs := by
+      funext l; fin_cases l <;> rfl
+    have hcwsEq : ![cws ⟨0, by decide⟩, cws ⟨1, by decide⟩, cws ⟨2, by decide⟩, cws ⟨3, by decide⟩, cws ⟨4, by decide⟩] = cws := by
+      funext l; fin_cases l <;> rfl
+    rw [hctrsEq, hcwsEq, hN, hC]
+  | none =>
+    by_contra hne
+    generalize hw0 : firstSome (decodeWots 0) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨0, by decide⟩ pos)) = o0 at hne
+    generalize hw1 : firstSome (decodeWots 1) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨1, by decide⟩ pos)) = o1 at hne
+    generalize hw2 : firstSome (decodeWots 2) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨2, by decide⟩ pos)) = o2 at hne
+    generalize hw3 : firstSome (decodeWots 3) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨3, by decide⟩ pos)) = o3 at hne
+    generalize hw4 : firstSome (decodeWots 4) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨4, by decide⟩ pos)) = o4 at hne
+    rcases o0 with _ | ⟨c0, cw0⟩; · exact hne rfl
+    rcases o1 with _ | ⟨c1, cw1⟩; · exact hne rfl
+    rcases o2 with _ | ⟨c2, cw2⟩; · exact hne rfl
+    rcases o3 with _ | ⟨c3, cw3⟩; · exact hne rfl
+    rcases o4 with _ | ⟨c4, cw4⟩; · exact hne rfl
+    have hall : ∀ l : Fin 5,
+        let w := wotsLeafOfPos l pos
+        (evalWithAnswerFn h (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c
+          (ω.v.nv (honestMsgSite w))) (decodeWots l.val) M_WOTS 0)).isSome := by
+      intro l; dsimp only; rw [hwSearch l]
+      fin_cases l
+      · change (firstSome (decodeWots 0) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨0, by decide⟩ pos))).isSome = true; rw [hw0]; rfl
+      · change (firstSome (decodeWots 1) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨1, by decide⟩ pos))).isSome = true; rw [hw1]; rfl
+      · change (firstSome (decodeWots 2) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨2, by decide⟩ pos))).isSome = true; rw [hw2]; rfl
+      · change (firstSome (decodeWots 3) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨3, by decide⟩ pos))).isSome = true; rw [hw3]; rfl
+      · change (firstSome (decodeWots 4) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨4, by decide⟩ pos))).isSome = true; rw [hw4]; rfl
+    have h5 := eval_signHtLoop_isSome_of_honest hag pos accNodes hall
+    rw [hht] at h5; cases h5
 
 attribute [local irreducible] signWctLoop signHtLoop
 
@@ -4569,7 +4498,7 @@ private theorem eval_signIdeal_isSome_of_honest {h : Hash} {sk : SecretKey} {v :
     (hWots : ∀ l : Fin 5,
       let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
       let w := wotsLeafOfPos l pos
-      (evalWithAnswerFn h (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c (siteFull v (honestMsgSite w)))
+      (evalWithAnswerFn h (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c (v.nv (honestMsgSite w)))
         (decodeWots l.val) M_WOTS 0)).isSome) :
     (evalWithAnswerFn h (signIdeal (sk, msg))).isSome := by
   unfold signIdeal; dsimp only
@@ -4580,13 +4509,13 @@ private theorem eval_signIdeal_isSome_of_honest {h : Hash} {sk : SecretKey} {v :
   rw [evalWithAnswerFn_bind, eval_signWctLoop_honest hag pos coords]
   dsimp only
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
-  have hfr : h (wireForestRoot pos.val (canonicalWctRoots v pos)) = siteFull v (.forestRoot pos) := by
+  have hfr : ansNode (h (wireForestRoot pos.val (canonicalWctRoots v pos))) = v.nv (.forestRoot pos) := by
     have hq : wireForestRoot pos.val (canonicalWctRoots v pos) = canonicalQuery v (.forestRoot pos) := by
       unfold canonicalQuery siteQuery parents canonicalWctRoots
       apply congrArg (wireForestRoot pos.val); simp only [List.map_map]; rfl
     rw [hq, hag.site]
   rw [hfr, evalWithAnswerFn_bind]
-  obtain ⟨⟨allNodes, htAuthHi, htChainHi, ctrsHt⟩, hhtSome⟩ :=
+  obtain ⟨⟨allNodes, ctrsHt⟩, hhtSome⟩ :=
     Option.isSome_iff_exists.mp (eval_signHtLoop_isSome_of_honest hag pos (canonicalWctNodes v pos coords) hWots)
   rw [hhtSome]; dsimp only
   rw [evalWithAnswerFn_pure]; rfl
@@ -4612,12 +4541,12 @@ theorem eval_signIdeal_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_WOTS)
   have hwAll : ∀ (pos : Fin (2 ^ 43)) (l : Fin 5),
       let w := wotsLeafOfPos l pos
       evalWithAnswerFn (fullOverlay base ω)
-        (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c (siteFull ω.v (honestMsgSite w)))
+        (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c (ω.v.nv (honestMsgSite w)))
           (decodeWots l.val) M_WOTS 0) = firstSome (decodeWots l.val) M_WOTS (ω.wotsRaw w) := by
     intro pos l; dsimp only
     have hev := eval_searchLoop_eq_firstSome (fullOverlay base ω)
       (fun c => wireHWots l.val (wotsLeafOfPos l pos).tree.val (wotsLeafOfPos l pos).leaf.val c
-        (siteFull ω.v (honestMsgSite (wotsLeafOfPos l pos))))
+        (ω.v.nv (honestMsgSite (wotsLeafOfPos l pos))))
       (decodeWots l.val) M_WOTS 0 (ω.wotsRaw (wotsLeafOfPos l pos))
       (fun c hc => by
         rw [Nat.zero_add]
@@ -4670,7 +4599,7 @@ theorem eval_signIdeal_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_WOTS)
       have hall : ∀ l : Fin 5,
           let w := wotsLeafOfPos l pos
           (evalWithAnswerFn h (searchLoop (fun c => wireHWots l.val w.tree.val w.leaf.val c
-            (siteFull ω.v (honestMsgSite w))) (decodeWots l.val) M_WOTS 0)).isSome := by
+            (ω.v.nv (honestMsgSite w))) (decodeWots l.val) M_WOTS 0)).isSome := by
         intro l; dsimp only; rw [hwAll pos l]
         fin_cases l
         · change (firstSome (decodeWots 0) M_WOTS (ω.wotsRaw (wotsLeafOfPos ⟨0, by decide⟩ pos))).isSome = true; rw [hw0]; rfl
@@ -4688,73 +4617,96 @@ attribute [local irreducible] keygenIdeal signIdeal verifyIdeal footprint tableD
 /-! #### 5a. Universal Finite Domain `allDomain` and `trimmed_eq_realOnSecrets` -/
 
 private theorem finite_seed : Finite Seed := by
-  let enc : Seed → Fin 2 × Fin 5 × Fin (2 ^ 43) × Fin 512 × Fin 20 := fun s =>
+  let enc : Seed → Fin 2 × Fin 5 × Fin (2 ^ 43) × Fin 1024 × Fin 21 := fun s =>
     match s with
-    | .wct j pos child ci => (0, j, pos, child, ⟨ci.val, lt_of_lt_of_le ci.isLt (le_trans (wctLc_le_five _) (by decide))⟩)
+    | .wct j pos child ci =>
+        have hch : child.val < 1024 :=
+          lt_of_lt_of_le child.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (wctHeight_le_ten j.val))
+        have hci : ci.val < 21 := by have := ci.isLt; simp [WCT_LC] at *; omega
+        (0, j, pos, ⟨child.val, hch⟩, ⟨ci.val, hci⟩)
     | .ht l tr lf ci =>
         have htr : tr.val < 2 ^ 43 :=
           lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
-        have hlf : lf.val < 512 :=
-          lt_of_lt_of_le lf.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine l.val))
-        (1, l, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, ci)
+        have hlf : lf.val < 1024 :=
+          lt_of_lt_of_le lf.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine l.val)) (by decide))
+        have hci : ci.val < 21 := lt_of_lt_of_le ci.isLt (Codebook.htL_le_21 l.val)
+        (1, l, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, ⟨ci.val, hci⟩)
   refine Finite.of_injective enc ?_
   intro a b h
   cases a <;> cases b <;> simp only [enc, Prod.mk.injEq] at h
-  · rcases h with ⟨_, rfl, rfl, rfl, hci⟩
-    congr 1; exact Fin.ext (Fin.mk.inj hci)
+  · rcases h with ⟨_, rfl, rfl, hch, hci⟩
+    congr 1
+    · exact Fin.ext (Fin.mk.inj hch)
+    · exact Fin.ext (Fin.mk.inj hci)
   · exact absurd h.1 (by decide)
   · exact absurd h.1 (by decide)
-  · rcases h with ⟨_, rfl, htr, hlf, rfl⟩
+  · rcases h with ⟨_, rfl, htr, hlf, hci⟩
     congr 1
     · exact Fin.ext (Fin.mk.inj htr)
     · exact Fin.ext (Fin.mk.inj hlf)
+    · exact Fin.ext (Fin.mk.inj hci)
 
 private theorem finite_site : Finite Site := by
-  let enc : Site → Fin 7 × Fin 5 × Fin (2 ^ 43) × Fin 512 × Fin 20 × Fin 71 := fun s =>
+  let enc : Site → Fin 7 × Fin 5 × Fin (2 ^ 43) × Fin 1024 × Fin 21 × Fin 71 := fun s =>
     match s with
-    | .wctF j pos child ci st => (0, j, pos, child, ⟨ci.val, lt_of_lt_of_le ci.isLt (le_trans (wctLc_le_five _) (by decide))⟩, ⟨st.val, lt_of_lt_of_le st.isLt (by have := wctWc_le_32 j.val; omega)⟩)
-    | .wctLeaf j pos child => (1, j, pos, child, 0, 0)
+    | .wctF j pos child ci st =>
+        have hch : child.val < 1024 :=
+          lt_of_lt_of_le child.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (wctHeight_le_ten j.val))
+        have hci : ci.val < 21 := by have := ci.isLt; simp [WCT_LC] at *; omega
+        have hst : st.val < 71 := by have := st.isLt; simp [WCT_WC] at *; omega
+        (0, j, pos, ⟨child.val, hch⟩, ⟨ci.val, hci⟩, ⟨st.val, hst⟩)
+    | .wctLeaf j pos child =>
+        have hch : child.val < 1024 :=
+          lt_of_lt_of_le child.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (wctHeight_le_ten j.val))
+        (1, j, pos, ⟨child.val, hch⟩, 0, 0)
     | .wctH j pos h idx =>
-        have hidx : idx.val < 512 :=
-          lt_of_lt_of_le idx.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (show 8 - h.val ≤ 9 by omega)) (by decide))
-        (2, j, pos, ⟨idx.val, hidx⟩, ⟨h.val, by omega⟩, 0)
+        have hidx : idx.val < 1024 :=
+          lt_of_lt_of_le idx.isLt (Nat.pow_le_pow_right (by decide : 0 < 2)
+            (show wctHeight j.val - 1 - h.val ≤ 10 by have := wctHeight_le_ten j.val; omega))
+        (2, j, pos, ⟨idx.val, hidx⟩, ⟨h.val, by have := h.isLt; have := wctHeight_le_ten j.val; omega⟩, 0)
     | .forestRoot pos => (3, 0, pos, 0, 0, 0)
     | .htF l tr lf ci st =>
         have htr : tr.val < 2 ^ 43 :=
           lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
-        have hlf : lf.val < 512 :=
-          lt_of_lt_of_le lf.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine l.val))
-        (4, l, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, ci, st)
+        have hlf : lf.val < 1024 :=
+          lt_of_lt_of_le lf.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine l.val)) (by decide))
+        have hci : ci.val < 21 := lt_of_lt_of_le ci.isLt (Codebook.htL_le_21 l.val)
+        have hst : st.val < 71 := lt_of_lt_of_le st.isLt (htW_sub_one_le_71 l.val)
+        (4, l, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, ⟨ci.val, hci⟩, ⟨st.val, hst⟩)
     | .htLeaf l tr lf =>
         have htr : tr.val < 2 ^ 43 :=
           lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
-        have hlf : lf.val < 512 :=
-          lt_of_lt_of_le lf.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine l.val))
+        have hlf : lf.val < 1024 :=
+          lt_of_lt_of_le lf.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_nine l.val)) (by decide))
         (5, l, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, 0, 0)
     | .htH l tr h idx =>
         have htr : tr.val < 2 ^ 43 :=
           lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (le_trans (htTreeBits_le_34 l.val) (by decide)))
-        have hidx : idx.val < 512 :=
+        have hidx : idx.val < 1024 :=
           lt_of_lt_of_le idx.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2)
             (show htHeight l.val - 1 - h.val ≤ 9 by have := htHeight_le_nine l.val; omega)) (by decide))
-        have hh : h.val < 20 := lt_of_lt_of_le h.isLt (le_trans (htHeight_le_nine l.val) (by decide))
+        have hh : h.val < 21 := lt_of_lt_of_le h.isLt (le_trans (htHeight_le_nine l.val) (by decide))
         (6, l, ⟨tr.val, htr⟩, ⟨idx.val, hidx⟩, ⟨h.val, hh⟩, 0)
   refine Finite.of_injective enc ?_
   intro a b h
   cases a <;> cases b <;> simp only [enc, Prod.mk.injEq] at h
   all_goals try exact absurd h.1 (by decide)
-  · rcases h with ⟨_, rfl, rfl, rfl, hci, hst⟩
-    congr 1; · exact Fin.ext (Fin.mk.inj hci)
+  · rcases h with ⟨_, rfl, rfl, hch, hci, hst⟩
+    congr 1; · exact Fin.ext (Fin.mk.inj hch)
+    · exact Fin.ext (Fin.mk.inj hci)
     · exact Fin.ext (Fin.mk.inj hst)
-  · rcases h with ⟨_, rfl, rfl, rfl, _, _⟩; rfl
+  · rcases h with ⟨_, rfl, rfl, hch, _, _⟩
+    congr 1; exact Fin.ext (Fin.mk.inj hch)
   · rcases h with ⟨_, rfl, rfl, hidx, hh, _⟩
     have hhEq : _ = _ := Fin.ext (Fin.mk.inj hh)
     subst hhEq
     congr 1; exact Fin.ext (Fin.mk.inj hidx)
   · rcases h with ⟨_, _, rfl, _, _, _⟩; rfl
-  · rcases h with ⟨_, rfl, htr, hlf, rfl, rfl⟩
+  · rcases h with ⟨_, rfl, htr, hlf, hci, hst⟩
     congr 1; · exact Fin.ext (Fin.mk.inj htr)
     · exact Fin.ext (Fin.mk.inj hlf)
+    · exact Fin.ext (Fin.mk.inj hci)
+    · exact Fin.ext (Fin.mk.inj hst)
   · rcases h with ⟨_, rfl, htr, hlf, _, _⟩
     congr 1; · exact Fin.ext (Fin.mk.inj htr)
     · exact Fin.ext (Fin.mk.inj hlf)
@@ -4863,27 +4815,29 @@ private theorem mem_listSeed_allDomain (Q : Nat) (adv : Adversary wct5Sizes) (sd
   rw [List.mem_toFinset]
   cases sd with
   | wct j pos child ci =>
+    have hci4 : ci.val < 4 := by have h := ci.isLt; simp only [WCT_LC] at h; exact h
     have hprf := prfFrame_wirePrf_wct 0 j pos child ⟨ci.val / 2, by omega⟩
     have hqEq : seedPrfQuery 0 (.wct j pos child ci) = wirePrf true j.val pos.val child.val (ci.val / 2) 0 := rfl
     rw [hqEq]
     have hm := prfSeedsOfQuery_mem_of_prfFrame hprf
     by_cases hev : ci.val % 2 = 0
-    · have hc : (⟨2 * (ci.val / 2), by have := ci.isLt; omega⟩ : Fin (wctLc j.val)) = ci := Fin.ext (by dsimp only; omega)
+    · have hc : (⟨2 * (ci.val / 2), by simp [WCT_LC]; omega⟩ : Fin WCT_LC) = ci := Fin.ext (by dsimp only; omega)
       simpa [hc] using hm.1
-    · have h1 : 2 * (ci.val / 2) + 1 < wctLc j.val := by have := ci.isLt; omega
-      have hc : (⟨2 * (ci.val / 2) + 1, h1⟩ : Fin (wctLc j.val)) = ci := Fin.ext (by dsimp only; omega)
-      have h2 := hm.2 (.wct j pos child ⟨2 * (ci.val / 2) + 1, h1⟩) (by simp [h1])
+    · have hc : (⟨2 * (ci.val / 2) + 1, by simp [WCT_LC]; omega⟩ : Fin WCT_LC) = ci := Fin.ext (by dsimp only; omega)
+      have h2 := hm.2 (.wct j pos child ⟨2 * (ci.val / 2) + 1, by simp [WCT_LC]; omega⟩) rfl
       simpa [hc] using h2
   | ht l tr lf ci =>
-    have hprf := prfFrame_wirePrf_ht 0 l tr lf ⟨ci.val / 2, by omega⟩
+    have hp : ci.val / 2 < (htL l.val + 1) / 2 := by have := ci.isLt; omega
+    have hprf := prfFrame_wirePrf_ht 0 l tr lf ⟨ci.val / 2, hp⟩
     have hqEq : seedPrfQuery 0 (.ht l tr lf ci) = wirePrf false l.val tr.val lf.val (ci.val / 2) 0 := rfl
     rw [hqEq]
     have hm := prfSeedsOfQuery_mem_of_prfFrame hprf
     by_cases hev : ci.val % 2 = 0
-    · have hc : (⟨2 * (ci.val / 2), by omega⟩ : Fin 20) = ci := Fin.ext (by dsimp only; omega)
+    · have hc : (⟨2 * (ci.val / 2), by have := ci.isLt; omega⟩ : Fin (htL l.val)) = ci := Fin.ext (by dsimp only; omega)
       simpa [hc] using hm.1
-    · have hc : (⟨2 * (ci.val / 2) + 1, by omega⟩ : Fin 20) = ci := Fin.ext (by dsimp only; omega)
-      have h2 := hm.2 (.ht l tr lf ⟨2 * (ci.val / 2) + 1, by omega⟩) rfl
+    · have h1 : 2 * (ci.val / 2) + 1 < htL l.val := by have := ci.isLt; omega
+      have hc : (⟨2 * (ci.val / 2) + 1, h1⟩ : Fin (htL l.val)) = ci := Fin.ext (by dsimp only; omega)
+      have h2 := hm.2 (.ht l tr lf ⟨2 * (ci.val / 2) + 1, h1⟩) (by simp [h1])
       simpa [hc] using h2
 
 private theorem mem_listWots_allDomain (Q : Nat) (adv : Adversary wct5Sizes) (w : WotsLeaf) :
@@ -5122,7 +5076,7 @@ private theorem signedConsistent_updateSw5 {sd : List GoodDigest}
     {sw : WotsLeaf → Option (Nat × WotsDigits)} (hcons : SignedConsistent sd sw)
     (gd : GoodDigest) (ctrs : Fin 5 → Nat) (cws : Fin 5 → WotsDigits)
     (hagree : ∀ l : Fin 5, ∀ p, sw (wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩) = some p → p = (ctrs l, cws l))
-    (hval : ∀ l : Fin 5, isValidWots l.val (cws l)) :
+    (hval : ∀ l : Fin 5, wotsValid l.val (cws l)) :
     SignedConsistent (gd :: sd) (updateSw5 sw ⟨gd.1.toNat, gd.1.isLt⟩ ctrs cws) := by
   let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
   refine ⟨?_, ?_, ?_⟩
@@ -5212,11 +5166,11 @@ private theorem eval_searchLoop_fts_fullOverlay {mFts mWots : Nat} (hmFts : mFts
 private theorem eval_searchLoop_wots_fullOverlay {mFts mWots : Nat} (hmWots : mWots < 2 ^ 24)
     (base : Hash) (ω : FullSecrets mFts mWots) (w : WotsLeaf) :
     evalWithAnswerFn (fullOverlay base ω)
-      (searchLoop (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (siteFull ω.v (honestMsgSite w)))
+      (searchLoop (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (ω.v.nv (honestMsgSite w)))
         (decodeWots w.l.val) mWots 0) =
     firstSome (decodeWots w.l.val) mWots (ω.wotsRaw w) :=
   eval_searchLoop_eq_firstSome_zero (fullOverlay base ω)
-    (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (siteFull ω.v (honestMsgSite w)))
+    (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (ω.v.nv (honestMsgSite w)))
     (decodeWots w.l.val) mWots (ω.wotsRaw w) (fun c hc => fullOverlay_wireHWots hmWots base ω w c hc)
 
 private theorem firstSome_eq_of_inSearchPrefix_some {β : Type} (dec : BitVec 256 → Option β)
@@ -5275,7 +5229,7 @@ noncomputable def allowedAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (s
       | none =>
         match wotsFrame q with
         | some (w, c, nd) =>
-            if h : (st.sw w).isSome ∧ nd = siteFull ω.v (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c then
+            if h : (st.sw w).isSome ∧ nd = ω.v.nv (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c then
               some (ω.wotsRaw w ⟨c, h.2.2.1⟩)
             else none
         | none => none
@@ -5295,7 +5249,7 @@ noncomputable def recordBadDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) 
             match firstUndisclosedIdx st.sd st.sw 0 (parents s) with
             | none => false
             | some (i, u) => decide (xs[i]? = some (labelNode ω.v u))
-          let outputHit : Bool := decide (siteAnsEq s y ω.v)
+          let outputHit : Bool := decide (matchesSite ω.v s (ansNode y))
           { st0 with badNow := st.badNow || parentHit || outputHit }
       | none =>
         if queryTag q = TAG_PRF then
@@ -5310,7 +5264,7 @@ noncomputable def recordBadDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) 
           | none =>
             match wotsFrame q with
             | some (w, _, nd) =>
-                let ndHit : Bool := decide (st.sw w = none ∧ nd = siteFull ω.v (honestMsgSite w))
+                let ndHit : Bool := decide (st.sw w = none ∧ nd = ω.v.nv (honestMsgSite w))
                 { st0 with badNow := st.badNow || ndHit, tag4Ans := (w, y) :: st.tag4Ans }
             | none => st0
 
@@ -5342,10 +5296,9 @@ def signStepDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState)
           let cws : Fin 5 → WotsDigits := ![cw0, cw1, cw2, cw3, cw4]
           let sig := encodeSig {
             r := ω.rLo msg
-            nodeLo := canonicalSigNodeLo ω.v gd cws
-            hiBits := canonicalSigHiBits ω.v gd cws
-            ctrsHt := fun l => BitVec.ofNat 23 (ctrs l)
-            ctrFts := BitVec.ofNat 25 ctrFts
+            nodes := canonicalSigNodes ω.v gd cws
+            ctrFts := BitVec.ofNat 28 ctrFts
+            ctrsHt := fun l => BitVec.ofNat 24 (ctrs l)
           }
           (some sig, { st with
             sd := gd :: st.sd
@@ -5695,7 +5648,7 @@ private def BadInv {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (base : Hash
   st.badNow = false →
     ∀ q ∈ st.seenCase2,
       fullOverlay base ω q = base q ∧
-      (∀ s xs, frame q = some (s, xs) → ¬ siteAnsEq s (base q) ω.v) ∧
+      (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (ansNode (base q))) ∧
       (∀ c r m, hMsgFrame q = some (c, r, m) → base q ∈ st.tag3Ans) ∧
       (∀ w c nd, wotsFrame q = some (w, c, nd) → (w, base q) ∈ st.tag4Ans)
 
@@ -5760,7 +5713,7 @@ private theorem recordBadDet_step {mFts mWots : Nat} (ω : FullSecrets mFts mWot
         (∀ x ∈ st.tag3Ans, x ∈ t3) → (∀ x ∈ st.tag4Ans, x ∈ t4) →
         ((st.badNow || bNew) = false →
           fullOverlay base ω q = base q ∧
-          (∀ s xs, frame q = some (s, xs) → ¬ siteAnsEq s (base q) ω.v) ∧
+          (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (ansNode (base q))) ∧
           (∀ c r m, hMsgFrame q = some (c, r, m) → base q ∈ t3) ∧
           (∀ w c nd, wotsFrame q = some (w, c, nd) → (w, base q) ∈ t4)) →
         let st' : DetState := { st with seenCase2 := q :: st.seenCase2, badNow := st.badNow || bNew, tag3Ans := t3, tag4Ans := t4 }
@@ -5884,14 +5837,14 @@ private theorem recordBadDet_step {mFts mWots : Nat} (ω : FullSecrets mFts mWot
               dsimp only
               apply hcases _ st.tag3Ans ((w, base q) :: st.tag4Ans) (fun _ h => h) (fun _ h => List.mem_cons_of_mem _ h)
               intro hnb
-              have hndNot : ¬ (st.sw w = none ∧ nd = siteFull ω.v (honestMsgSite w)) := by
+              have hndNot : ¬ (st.sw w = none ∧ nd = ω.v.nv (honestMsgSite w)) := by
                 simpa using (Bool.or_eq_false_iff.mp hnb).2
               refine ⟨?_, (fun s xs h => by rw [h0] at h; cases h),
                 (fun c' r' m' hm => by rw [h3] at hm; cases hm),
                 (fun w' c' nd' hw' => by
                   rw [h4] at hw'; injection hw' with hp; rw [(Prod.mk.inj hp).1]; exact List.mem_cons_self)⟩
               rw [fullOverlay_of_wotsFrame base ω h4]
-              have hnot : ¬ (nd = siteFull ω.v (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c) := by
+              have hnot : ¬ (nd = ω.v.nv (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c) := by
                 rintro ⟨hndEq, hpref⟩
                 cases hsw : st.sw w with
                 | none => exact hndNot ⟨hsw, hndEq⟩
@@ -5979,10 +5932,10 @@ private theorem detInv_signStepDet {mFts mWots : Nat} (ω : FullSecrets mFts mWo
       rw [hFirst5 l] at h1
       have h2 := Option.some.inj h1
       exact Prod.ext (Prod.mk.inj h2).1.symm (Prod.mk.inj h2).2.symm
-    have hval : ∀ l : Fin 5, isValidWots l.val (cws l) := by
+    have hval : ∀ l : Fin 5, wotsValid l.val (cws l) := by
       intro l
       obtain ⟨_, hdec, _, _⟩ := firstSome_some_spec (decodeWots l.val) mWots _ (ctrs l) (cws l) (hFirst5 l)
-      exact ((decodeWots_some_iff l.val _ _).mp hdec).2.2.2
+      exact ((decodeWots_some_iff l.val _ _).mp hdec).2
     refine ⟨⟨signedConsistent_updateSw5 hdi.hcons gd ctrs cws hagree hval, ?_, ?_⟩, hbi, by rw [← hfst]⟩
     · intro w ctr' cw' hw'
       change updateSw5 st.sw pos ctrs cws w = some (ctr', cw') at hw'
@@ -6775,99 +6728,62 @@ private theorem disclosed_honestMsgSite_of_sw {sd : List GoodDigest}
       rw [hpos]
       exact Nat.div_eq_of_lt hlfLt
 
-private theorem canonicalSig_congr {v1 v2 : CircuitVals} {gd : GoodDigest}
+private theorem canonicalSigNodes_congr {v1 v2 : CircuitVals} {gd : GoodDigest}
     {cws : Fin 5 → WotsDigits}
     (hag : ∀ u ∈ sigDisclosedLabels gd cws, labelNode v1 u = labelNode v2 u) :
-    canonicalSigNodeLo v1 gd cws = canonicalSigNodeLo v2 gd cws ∧
-    canonicalSigHiBits v1 gd cws = canonicalSigHiBits v2 gd cws := by
+    canonicalSigNodes v1 gd cws = canonicalSigNodes v2 gd cws := by
   let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
-  have hsn : ∀ s, .inr s ∈ sigDisclosedLabels gd cws → siteNode v1 s = siteNode v2 s :=
+  have hnv : ∀ s, .inr s ∈ sigDisclosedLabels gd cws → v1.nv s = v2.nv s :=
     fun s hs => hag (.inr s) hs
-  have hwctSaved : ∀ j : Fin 5,
-      wctSavedChains v1 j pos (gd.2 j).1 (gd.2 j).2 =
-      wctSavedChains v2 j pos (gd.2 j).1 (gd.2 j).2 := by
-    intro j
-    unfold wctSavedChains
-    apply List.map_congr_left; intro ci _
-    apply hag
-    have hcl : ∀ (s : Nat) (hs : s ≤ wctWc j.val - 1),
-        (wctWc j.val - 1) - wctUnrankFun j.val (gd.2 j).2 ci.val ≤ s →
-        wctChainLabel j pos (gd.2 j).1 ci s hs ∈ sigDisclosedLabels gd cws := by
-      intro s hs hle
-      have hlt := wctUnrankFun_lt j.val (gd.2 j).2 ci.isLt
-      cases s with
-      | zero => rw [mem_sigDisclosedLabels_iff]; exact ⟨rfl, rfl, by omega⟩
-      | succ k => rw [mem_sigDisclosedLabels_iff]; exact ⟨rfl, rfl, by dsimp only; omega⟩
-    exact hcl _ (Nat.sub_le _ _) le_rfl
-  have hwctAuth : ∀ j : Fin 5,
-      wctAuthPath v1 j pos (gd.2 j).1 9 le_rfl =
-      wctAuthPath v2 j pos (gd.2 j).1 9 le_rfl := by
-    intro j
-    unfold wctAuthPath
-    apply List.map_congr_left; intro lvl _
-    apply hsn; rw [mem_sigDisclosedLabels_iff]
-    rcases lvl with ⟨lv, hlv⟩
-    cases lv with
-    | zero => simp [wctTreeLabel, pos]
-    | succ h => simp [wctTreeLabel, pos, show h + 1 < 9 by omega]
-  have hhtSaved : ∀ l : Fin 5,
-      let w := wotsLeafOfPos l pos
-      htSavedChains v1 l w.tree w.leaf (cws l) =
-      htSavedChains v2 l w.tree w.leaf (cws l) := by
-    intro l
-    unfold htSavedChains
-    apply List.map_congr_left; intro ci _
-    apply hag
-    have hcl : ∀ (s : Nat) (hs : s ≤ 71), 71 - (cws l ci).val ≤ s →
-        htChainLabel l (wotsLeafOfPos l pos).tree (wotsLeafOfPos l pos).leaf ci s hs ∈ sigDisclosedLabels gd cws := by
-      intro s hs hle
-      have hlt : (cws l ci).val < 72 := (cws l ci).isLt
-      cases s with
-      | zero => rw [mem_sigDisclosedLabels_iff]; exact ⟨rfl, by omega⟩
-      | succ k => rw [mem_sigDisclosedLabels_iff]; exact ⟨rfl, by dsimp only; omega⟩
-    exact hcl _ (Nat.sub_le _ _) le_rfl
-  have hhtAuth : ∀ l : Fin 5,
-      let w := wotsLeafOfPos l pos
-      htAuthPath v1 l w.tree w.leaf (htHeight l.val) le_rfl =
-      htAuthPath v2 l w.tree w.leaf (htHeight l.val) le_rfl := by
-    intro l
-    unfold htAuthPath
-    apply List.map_congr_left; intro lvl _
-    apply hsn; rw [mem_sigDisclosedLabels_iff]
-    rcases lvl with ⟨lv, hlv⟩
-    cases lv with
-    | zero => simp [htTreeLabel, pos]
-    | succ h => simp [htTreeLabel, pos, show h + 1 < htHeight l.val by omega]
-  constructor
-  · funext k
-    unfold canonicalSigNodeLo canonicalSigNodesList canonicalWctNodes canonicalWctTreeNodes canonicalHtLayerNodes
-    dsimp only
-    congr 1; congr 1; congr 1
-    · apply List.flatMap_congr; intro j _; rw [hwctSaved j, hwctAuth j]
-    · apply List.flatMap_congr; intro l _; rw [hhtSaved l, hhtAuth l]
-  · unfold canonicalSigHiBits canonicalSigHiList canonicalWctAuthHi canonicalWctChainHi canonicalHtAuthHi canonicalHtChainHi
-    have hlist :
-        ((List.finRange 5).flatMap fun j => packAuthHi (wctAuthPath v1 j pos (gd.2 j).1 9 le_rfl)) ++
-        ((List.finRange 5).flatMap fun l => let w := wotsLeafOfPos l pos; packAuthHi (htAuthPath v1 l w.tree w.leaf (htHeight l.val) le_rfl)) ++
-        ((List.finRange 5).flatMap fun j => packChainHi (wctUnrankFun j.val (gd.2 j).2) (wctSavedChains v1 j pos (gd.2 j).1 (gd.2 j).2) (wctHiCap j.val)) ++
-        ((List.finRange 5).flatMap fun l => let w := wotsLeafOfPos l pos;
-          let vf : Nat → Nat := fun ci => if h : ci < HT_L then (cws l ⟨ci, h⟩).val else 0
-          packChainHi vf (htSavedChains v1 l w.tree w.leaf (cws l)) (htHiCap l.val)) =
-        ((List.finRange 5).flatMap fun j => packAuthHi (wctAuthPath v2 j pos (gd.2 j).1 9 le_rfl)) ++
-        ((List.finRange 5).flatMap fun l => let w := wotsLeafOfPos l pos; packAuthHi (htAuthPath v2 l w.tree w.leaf (htHeight l.val) le_rfl)) ++
-        ((List.finRange 5).flatMap fun j => packChainHi (wctUnrankFun j.val (gd.2 j).2) (wctSavedChains v2 j pos (gd.2 j).1 (gd.2 j).2) (wctHiCap j.val)) ++
-        ((List.finRange 5).flatMap fun l => let w := wotsLeafOfPos l pos;
-          let vf : Nat → Nat := fun ci => if h : ci < HT_L then (cws l ⟨ci, h⟩).val else 0
-          packChainHi vf (htSavedChains v2 l w.tree w.leaf (cws l)) (htHiCap l.val)) := by
-      congr 1
-      · congr 1
-        · congr 1
-          · apply List.flatMap_congr; intro j _; rw [hwctAuth j]
-          · apply List.flatMap_congr; intro l _; dsimp only; rw [hhtAuth l]
-        · apply List.flatMap_congr; intro j _; rw [hwctSaved j]
-      · apply List.flatMap_congr; intro l _; dsimp only; rw [hhtSaved l]
-    dsimp only
-    rw [hlist]
+  funext k
+  unfold canonicalSigNodes canonicalSigNodesList
+  dsimp only
+  congr 1; congr 1
+  · unfold canonicalWctNodes canonicalWctTreeNodes
+    apply List.flatMap_congr; intro j _
+    congr 1
+    · unfold wctSavedChains
+      apply List.map_congr_left; intro ci _
+      apply hag
+      have hcl : ∀ (s : Nat) (hs : s ≤ WCT_WC - 1), WCT_WC - 1 - (wctUnrank (gd.2 j).2 ci).val ≤ s →
+          wctChainLabel j pos (gd.2 j).1 ci s hs ∈ sigDisclosedLabels gd cws := by
+        intro s hs hle
+        cases s with
+        | zero =>
+          rw [mem_sigDisclosedLabels_iff]
+          have := (wctUnrank (gd.2 j).2 ci).isLt
+          have hwc : WCT_WC = 43 := rfl
+          exact ⟨rfl, rfl, by omega⟩
+        | succ k => rw [mem_sigDisclosedLabels_iff]; exact ⟨rfl, rfl, by dsimp only; omega⟩
+      exact hcl _ (Nat.sub_le _ _) le_rfl
+    · unfold wctAuthPath
+      apply List.map_congr_left; intro lvl _
+      apply hnv; rw [mem_sigDisclosedLabels_iff]
+      rcases lvl with ⟨lv, hlv⟩
+      cases lv with
+      | zero => simp [wctTreeLabel]
+      | succ h => simp [wctTreeLabel, show h + 1 < wctHeight j.val by omega]
+  · apply List.flatMap_congr; intro l _
+    unfold canonicalHtLayerNodes
+    congr 1
+    · unfold htSavedChains
+      apply List.map_congr_left; intro ci _
+      apply hag
+      have hcl : ∀ (s : Nat) (hs : s ≤ htW l.val - 1),
+          htW l.val - 1 - (cws l ⟨ci.val, lt_of_lt_of_le ci.isLt (Codebook.htL_le_21 l.val)⟩).val ≤ s →
+          htChainLabel l (wotsLeafOfPos l pos).tree (wotsLeafOfPos l pos).leaf ci s hs ∈ sigDisclosedLabels gd cws := by
+        intro s hs hle
+        cases s with
+        | zero => rw [mem_sigDisclosedLabels_iff]; exact ⟨rfl, by omega⟩
+        | succ k => rw [mem_sigDisclosedLabels_iff]; exact ⟨rfl, by dsimp only; omega⟩
+      exact hcl _ (Nat.sub_le _ _) le_rfl
+    · unfold htAuthPath
+      apply List.map_congr_left; intro lvl _
+      apply hnv; rw [mem_sigDisclosedLabels_iff]
+      rcases lvl with ⟨lv, hlv⟩
+      cases lv with
+      | zero => simp [htTreeLabel]
+      | succ h => simp [htTreeLabel, show h + 1 < htHeight l.val by omega]
 
 /-- Predicate stating that finite domain `D` covers all `Seed`, `Site`, `WotsLeaf`, and `Message`. -/
 structure FullDomain (D : Finset Query) : Prop where
@@ -6886,34 +6802,16 @@ inductive PendingGuess where
   | skSeed (g : BitVec 128)
   | skPrf (g : BitVec 128)
   | seed (sd : Seed) (g : BitVec 128)
-  | site128 (s : Site) (g : BitVec 128)
-  | site129 (s : Site) (g : Node)
-  | site256 (s : Site) (g : BitVec 256)
+  | site (s : Site) (g : Node)
   | rLo (msg : Message) (g : BitVec 128)
   deriving DecidableEq
-
-/-- Construct the width-matched pending guess for an undisclosed circuit parent site `s`. -/
-def mkParentGuess (s : Site) (nd : Node) : PendingGuess :=
-  match siteKind s with
-  | .b128 => .site128 s (nodeLo nd)
-  | .b129 => .site129 s nd
-  | .b256 => .site129 s nd
-
-/-- Construct the width-matched pending guess for an unsampled circuit output site `s`. -/
-def mkSiteGuess (s : Site) (y : BitVec 256) : PendingGuess :=
-  match siteKind s with
-  | .b128 => .site128 s (y.extractLsb' 0 128)
-  | .b129 => .site129 s (ansNode y)
-  | .b256 => .site256 s y
 
 /-- Whether a pending guess hits the realized `FullSecrets`. -/
 def pendingHit {mFts mWots : Nat} (ω : FullSecrets mFts mWots) : PendingGuess → Bool
   | .skSeed g => decide (g = skSeedOf ω.sk)
   | .skPrf g => decide (g = skPrfOf ω.sk)
   | .seed sd g => decide (g = ω.v.sv sd)
-  | .site128 s g => decide (g = nodeLo (ω.v.nv s))
-  | .site129 s g => decide (g = ω.v.nv s)
-  | .site256 s g => decide (g = siteFull ω.v s)
+  | .site s g => decide (g = ω.v.nv s)
   | .rLo msg g => decide (g = ω.rLo msg)
 
 /-- State of the online blind simulator (fully symbolic in `mFts`, `mWots`). -/
@@ -6923,7 +6821,7 @@ structure BlindState (mFts mWots : Nat) where
   nhMap : Site → Option (BitVec 127)
   rLoMap : Message → Option (BitVec 128)
   ftsMap : Message → Option (Fin mFts → BitVec 256)
-  wotsTgtMap : WotsLeaf → Option WotsDigits
+  wotsTgtMap : (w : WotsLeaf) → Option (ValidWots w.l.val)
   wotsRawMap : WotsLeaf → Option (Fin mWots → BitVec 256)
   sd : List GoodDigest
   sw : WotsLeaf → Option (Nat × WotsDigits)
@@ -6977,7 +6875,7 @@ noncomputable def extendSecrets {mFts mWots : Nat} (st : BlindState mFts mWots)
       | some raw => raw
       | none =>
           match st.wotsTgtMap w with
-          | some tgt => patchAt (decodeWots w.l.val) reencodeWots mWots (ωRest.wotsRaw w) tgt
+          | some tgt => patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots (ωRest.wotsRaw w) tgt
           | none => ωRest.wotsRaw w }
 
 /-- Realized bad-event indicator evaluated from `BlindState` and a full realization `ω`. -/
@@ -7009,47 +6907,18 @@ noncomputable def revealSite {mFts mWots : Nat} (st : BlindState mFts mWots) (s 
     ProbComp (BlindState mFts mWots) :=
   match st.nvMap s with
   | some _ => pure st
-  | none =>
-      match siteKind s with
-      | .b128 => do
-          let nd ← ($ᵗ Node : ProbComp Node)
-          let hit := st.pending.any fun g => match g with
-            | .site128 s' v => decide (s' = s ∧ v = nodeLo nd)
-            | _ => false
-          let pend' := st.pending.filter fun g => match g with
-            | .site128 s' _ => decide (s' ≠ s)
-            | _ => true
-          pure { st with
-            nvMap := Function.update st.nvMap s (some nd)
-            badNonTag3 := st.badNonTag3 || hit
-            pending := pend' }
-      | .b129 => do
-          let nd ← ($ᵗ Node : ProbComp Node)
-          let hit := st.pending.any fun g => match g with
-            | .site129 s' v => decide (s' = s ∧ v = nd)
-            | _ => false
-          let pend' := st.pending.filter fun g => match g with
-            | .site129 s' _ => decide (s' ≠ s)
-            | _ => true
-          pure { st with
-            nvMap := Function.update st.nvMap s (some nd)
-            badNonTag3 := st.badNonTag3 || hit
-            pending := pend' }
-      | .b256 => do
-          let nd ← ($ᵗ Node : ProbComp Node)
-          let nh ← ($ᵗ BitVec 127 : ProbComp (BitVec 127))
-          let full := combineSiteAns nd nh
-          let hit := st.pending.any fun g => match g with
-            | .site256 s' v => decide (s' = s ∧ v = full)
-            | _ => false
-          let pend' := st.pending.filter fun g => match g with
-            | .site256 s' _ => decide (s' ≠ s)
-            | _ => true
-          pure { st with
-            nvMap := Function.update st.nvMap s (some nd)
-            nhMap := Function.update st.nhMap s (some nh)
-            badNonTag3 := st.badNonTag3 || hit
-            pending := pend' }
+  | none => do
+      let nd ← ($ᵗ Node : ProbComp Node)
+      let hit := st.pending.any fun g => match g with
+        | .site s' v => decide (s' = s ∧ v = nd)
+        | _ => false
+      let pend' := st.pending.filter fun g => match g with
+        | .site s' _ => decide (s' ≠ s)
+        | _ => true
+      pure { st with
+        nvMap := Function.update st.nvMap s (some nd)
+        badNonTag3 := st.badNonTag3 || hit
+        pending := pend' }
 
 noncomputable def revealLabel {mFts mWots : Nat} (st : BlindState mFts mWots) :
     Label → ProbComp (BlindState mFts mWots)
@@ -7087,11 +6956,11 @@ noncomputable def ensureNh {mFts mWots : Nat} (st : BlindState mFts mWots) (s : 
       pure (h, { st with nhMap := Function.update st.nhMap s (some h) })
 
 noncomputable def ensureWotsTgt {mFts mWots : Nat} (st : BlindState mFts mWots) (w : WotsLeaf) :
-    ProbComp (WotsDigits × BlindState mFts mWots) :=
+    ProbComp (ValidWots w.l.val × BlindState mFts mWots) :=
   match st.wotsTgtMap w with
   | some tgt => pure (tgt, st)
   | none => do
-      let tgt ← sampleValidWotsVal w.l.val
+      let tgt ← sampleValidWots w.l.val
       pure (tgt, { st with wotsTgtMap := Function.update st.wotsTgtMap w (some tgt) })
 
 noncomputable def ensureWotsRaw {mFts mWots : Nat} (st : BlindState mFts mWots) (w : WotsLeaf) :
@@ -7101,7 +6970,7 @@ noncomputable def ensureWotsRaw {mFts mWots : Nat} (st : BlindState mFts mWots) 
   | none => do
       let (tgt, st1) ← ensureWotsTgt st w
       let raw0 ← sampleVec mWots
-      let raw := patchAt (decodeWots w.l.val) reencodeWots mWots raw0 tgt
+      let raw := patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt
       pure (raw, { st1 with wotsRawMap := Function.update st1.wotsRawMap w (some raw) })
 
 /-! #### 5c (cont.). Online Blind Query, Sign Step, Interact, and Full Blind Game -/
@@ -7132,7 +7001,7 @@ noncomputable def blindAllowed {mFts mWots : Nat} (st : BlindState mFts mWots) (
         | some (w, c, nd) =>
             match st.wotsRawMap w with
             | some raw =>
-                if h : (st.sw w).isSome ∧ nd = siteFull (partialCircuitVals st) (honestMsgSite w) ∧
+                if h : (st.sw w).isSome ∧ st.nvMap (honestMsgSite w) = some nd ∧
                     inSearchPrefix (decodeWots w.l.val) mWots raw c then
                   some (pure (raw ⟨c, h.2.2.1⟩, st))
                 else none
@@ -7157,13 +7026,17 @@ noncomputable def blindRecordBad {mFts mWots : Nat} (st : BlindState mFts mWots)
               | some nd_i =>
                   match u with
                   | .inl sd => .seed sd (nodeLo nd_i) :: st.pending
-                  | .inr sPar => mkParentGuess sPar nd_i :: st.pending
-        match st.nvMap s with
-        | some _ =>
-            let hitOut := decide (siteAnsEq s y (partialCircuitVals st))
-            { stC with badNonTag3 := st.badNonTag3 || hitOut, pending := pendPar }
-        | none =>
-            { stC with pending := mkSiteGuess s y :: pendPar }
+                  | .inr sPar => .site sPar nd_i :: st.pending
+        if s = topRootSite then
+          let hitTop := decide (nodeLo (ansNode y) = nodeLo ((st.nvMap topRootSite).getD 0))
+          { stC with badNonTag3 := st.badNonTag3 || hitTop, pending := pendPar }
+        else
+          match st.nvMap s with
+          | some nd_s =>
+              let hitOut := decide (ansNode y = nd_s)
+              { stC with badNonTag3 := st.badNonTag3 || hitOut, pending := pendPar }
+          | none =>
+              { stC with pending := .site s (ansNode y) :: pendPar }
     | none =>
         if queryTag q = TAG_PRF then
           { stC with pending := .skSeed (extractSkSeed q) :: st.pending }
@@ -7178,9 +7051,9 @@ noncomputable def blindRecordBad {mFts mWots : Nat} (st : BlindState mFts mWots)
               match wotsFrame q with
               | some (w, _, nd) =>
                   let hit4 := match st.wotsTgtMap w with
-                    | some tgt => decide (decodeWots w.l.val y = some tgt)
+                    | some tgt => decide (decodeWots w.l.val y = some tgt.1)
                     | none => false
-                  let pend' := if st.sw w = none then .site256 (honestMsgSite w) nd :: st.pending else st.pending
+                  let pend' := if st.sw w = none then .site (honestMsgSite w) nd :: st.pending else st.pending
                   { stC with badNonTag3 := st.badNonTag3 || hit4, pending := pend' }
               | none => stC
 
@@ -7253,10 +7126,9 @@ noncomputable def blindSignFromRaw {mFts mWots : Nat} (st : BlindState mFts mWot
           let st6 ← revealLabels st5 (sigDisclosedLabels gd cws)
           let sig := encodeSig
             { r := r
-              nodeLo := canonicalSigNodeLo (partialCircuitVals st6) gd cws
-              hiBits := canonicalSigHiBits (partialCircuitVals st6) gd cws
-              ctrsHt := fun l => BitVec.ofNat 23 (ctrs l)
-              ctrFts := BitVec.ofNat 25 ctrFts }
+              nodes := canonicalSigNodes (partialCircuitVals st6) gd cws
+              ctrFts := BitVec.ofNat 28 ctrFts
+              ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }
           pure (some sig,
             { st6 with
               sd := gd :: st6.sd
@@ -7374,9 +7246,9 @@ private theorem extendSecrets_fts_update_of_none {mFts mWots : Nat} (st : BlindS
   · simp [Function.update_of_ne h]
 
 private theorem extendSecrets_wotsRaw_update_of_tgt {mFts mWots : Nat} (st : BlindState mFts mWots)
-    (w : WotsLeaf) (hnone : st.wotsRawMap w = none) (tgt : WotsDigits) (htgt : st.wotsTgtMap w = some tgt)
+    (w : WotsLeaf) (hnone : st.wotsRawMap w = none) (tgt : ValidWots w.l.val) (htgt : st.wotsTgtMap w = some tgt)
     (raw0 : Fin mWots → BitVec 256) (ω : FullSecrets mFts mWots) :
-    extendSecrets { st with wotsRawMap := Function.update st.wotsRawMap w (some (patchAt (decodeWots w.l.val) reencodeWots mWots raw0 tgt)) } ω =
+    extendSecrets { st with wotsRawMap := Function.update st.wotsRawMap w (some (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt)) } ω =
       extendSecrets st { ω with wotsRaw := Function.update ω.wotsRaw w raw0 } := by
   unfold extendSecrets; congr 1
   funext w'; by_cases h : w' = w
@@ -7385,9 +7257,9 @@ private theorem extendSecrets_wotsRaw_update_of_tgt {mFts mWots : Nat} (st : Bli
 
 private theorem extendSecrets_wotsTgt_update_of_none {mFts mWots : Nat} (st : BlindState mFts mWots)
     (w : WotsLeaf) (hnoneRaw : st.wotsRawMap w = none) (hnoneTgt : st.wotsTgtMap w = none)
-    (tgt : WotsDigits) (ω : FullSecrets mFts mWots) :
+    (tgt : ValidWots w.l.val) (ω : FullSecrets mFts mWots) :
     extendSecrets { st with wotsTgtMap := Function.update st.wotsTgtMap w (some tgt) } ω =
-      extendSecrets st { ω with wotsRaw := Function.update ω.wotsRaw w (patchAt (decodeWots w.l.val) reencodeWots mWots (ω.wotsRaw w) tgt) } := by
+      extendSecrets st { ω with wotsRaw := Function.update ω.wotsRaw w (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots (ω.wotsRaw w) tgt) } := by
   unfold extendSecrets; congr 1
   funext w'; by_cases h : w' = w
   · subst h; simp [hnoneRaw, hnoneTgt]
@@ -7461,27 +7333,6 @@ private theorem absorb_nh {β : Type} {mFts mWots : Nat} {D : Finset Query} (hD 
       let ftsRaw ← sampleFn (listMsg D) (fun _ => 0) (sampleVec mFts)
       let wotsRaw ← sampleFn (listWots D) (fun _ => 0) (sampleVec mWots)
       k (extendSecrets st { sk, v := ⟨sv, nv, nh⟩, rLo, rHi, ftsRaw, wotsRaw }))
-
-private theorem absorb_nv_nh {β : Type} {mFts mWots : Nat} {D : Finset Query} (hD : FullDomain D)
-    (st : BlindState mFts mWots) (s : Site) (hnv : st.nvMap s = none) (hnh : st.nhMap s = none)
-    (k : FullSecrets mFts mWots → ProbComp β) :
-    𝒮[($ᵗ Node : ProbComp Node) >>= fun nd =>
-      ($ᵗ BitVec 127 : ProbComp (BitVec 127)) >>= fun nh =>
-      sampleFullSecrets mFts mWots D >>= fun ω =>
-        k (extendSecrets { st with nvMap := Function.update st.nvMap s (some nd),
-                                   nhMap := Function.update st.nhMap s (some nh) } ω)] =
-    𝒮[sampleFullSecrets mFts mWots D >>= fun ω => k (extendSecrets st ω)] := by
-  have hinner : ∀ nd : Node,
-      𝒮[($ᵗ BitVec 127 : ProbComp (BitVec 127)) >>= fun nh =>
-        sampleFullSecrets mFts mWots D >>= fun ω =>
-          k (extendSecrets { st with nvMap := Function.update st.nvMap s (some nd),
-                                     nhMap := Function.update st.nhMap s (some nh) } ω)] =
-      𝒮[sampleFullSecrets mFts mWots D >>= fun ω =>
-        k (extendSecrets { st with nvMap := Function.update st.nvMap s (some nd) } ω)] := by
-    intro nd
-    exact absorb_nh hD { st with nvMap := Function.update st.nvMap s (some nd) } s hnh k
-  rw [evalSPMF_bind_congr' _ hinner]
-  exact absorb_nv hD st s hnv k
 
 private theorem absorb_rLo {β : Type} {mFts mWots : Nat} {D : Finset Query} (hD : FullDomain D)
     (st : BlindState mFts mWots) (m : Message) (hnone : st.rLoMap m = none)
@@ -7557,11 +7408,11 @@ private theorem absorb_fts_patch {β : Type} {mFts mWots : Nat} {D : Finset Quer
 
 private theorem absorb_wotsRaw_of_tgt {β : Type} {mFts mWots : Nat} {D : Finset Query} (hD : FullDomain D)
     (st : BlindState mFts mWots) (w : WotsLeaf) (hnone : st.wotsRawMap w = none)
-    (tgt : WotsDigits) (htgt : st.wotsTgtMap w = some tgt)
+    (tgt : ValidWots w.l.val) (htgt : st.wotsTgtMap w = some tgt)
     (k : FullSecrets mFts mWots → ProbComp β) :
     𝒮[sampleVec mWots >>= fun raw0 =>
       sampleFullSecrets mFts mWots D >>= fun ω =>
-        k (extendSecrets { st with wotsRawMap := Function.update st.wotsRawMap w (some (patchAt (decodeWots w.l.val) reencodeWots mWots raw0 tgt)) } ω)] =
+        k (extendSecrets { st with wotsRawMap := Function.update st.wotsRawMap w (some (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt)) } ω)] =
     𝒮[sampleFullSecrets mFts mWots D >>= fun ω => k (extendSecrets st ω)] := by
   simp_rw [extendSecrets_wotsRaw_update_of_tgt st w hnone tgt htgt]
   unfold sampleFullSecrets sampleFullSecretsForSk
@@ -7588,38 +7439,38 @@ private theorem absorb_wotsTgt {β : Type} {mFts mWots : Nat} {D : Finset Query}
     (st : BlindState mFts mWots) (w : WotsLeaf)
     (hnoneRaw : st.wotsRawMap w = none) (hnoneTgt : st.wotsTgtMap w = none)
     (k : FullSecrets mFts mWots → ProbComp β) :
-    𝒮[(sampleValidWotsVal w.l.val) >>= fun tgt =>
+    𝒮[sampleValidWots w.l.val >>= fun tgt =>
       sampleFullSecrets mFts mWots D >>= fun ω =>
         k (extendSecrets { st with wotsTgtMap := Function.update st.wotsTgtMap w (some tgt) } ω)] =
     𝒮[sampleFullSecrets mFts mWots D >>= fun ω => k (extendSecrets st ω)] := by
   simp_rw [extendSecrets_wotsTgt_update_of_none st w hnoneRaw hnoneTgt]
   unfold sampleFullSecrets sampleFullSecretsForSk
   simp only [bind_assoc, pure_bind]
-  rw [evalSPMF_bind_bind_swap (sampleValidWotsVal w.l.val) ($ᵗ SecretKey)]
+  rw [evalSPMF_bind_bind_swap (sampleValidWots w.l.val) ($ᵗ SecretKey)]
   apply evalSPMF_bind_congr' _; intro sk
-  rw [evalSPMF_bind_bind_swap (sampleValidWotsVal w.l.val) (sampleFn (listSeed D) 0 ($ᵗ BitVec 128))]
+  rw [evalSPMF_bind_bind_swap (sampleValidWots w.l.val) (sampleFn (listSeed D) 0 ($ᵗ BitVec 128))]
   apply evalSPMF_bind_congr' _; intro sv
-  rw [evalSPMF_bind_bind_swap (sampleValidWotsVal w.l.val) (sampleFn (listSite D) 0 ($ᵗ Node))]
+  rw [evalSPMF_bind_bind_swap (sampleValidWots w.l.val) (sampleFn (listSite D) 0 ($ᵗ Node))]
   apply evalSPMF_bind_congr' _; intro nv
-  rw [evalSPMF_bind_bind_swap (sampleValidWotsVal w.l.val) (sampleFn (listSite D) 0 ($ᵗ BitVec 127))]
+  rw [evalSPMF_bind_bind_swap (sampleValidWots w.l.val) (sampleFn (listSite D) 0 ($ᵗ BitVec 127))]
   apply evalSPMF_bind_congr' _; intro nh
-  rw [evalSPMF_bind_bind_swap (sampleValidWotsVal w.l.val) (sampleFn (listMsg D) 0 ($ᵗ BitVec 128))]
+  rw [evalSPMF_bind_bind_swap (sampleValidWots w.l.val) (sampleFn (listMsg D) 0 ($ᵗ BitVec 128))]
   apply evalSPMF_bind_congr' _; intro rLo
-  rw [evalSPMF_bind_bind_swap (sampleValidWotsVal w.l.val) (sampleFn (listMsg D) 0 ($ᵗ BitVec 128))]
+  rw [evalSPMF_bind_bind_swap (sampleValidWots w.l.val) (sampleFn (listMsg D) 0 ($ᵗ BitVec 128))]
   apply evalSPMF_bind_congr' _; intro rHi
-  rw [evalSPMF_bind_bind_swap (sampleValidWotsVal w.l.val) (sampleFn (listMsg D) (fun _ => 0) (sampleVec mFts))]
+  rw [evalSPMF_bind_bind_swap (sampleValidWots w.l.val) (sampleFn (listMsg D) (fun _ => 0) (sampleVec mFts))]
   apply evalSPMF_bind_congr' _; intro ftsRaw
   let g : (WotsLeaf → Fin mWots → BitVec 256) → ProbComp β := fun wotsRaw =>
     k (extendSecrets st { sk, v := ⟨sv, nv, nh⟩, rLo, rHi, ftsRaw, wotsRaw })
   have her := sampleFn_erase (listWots D) (listWots_nodup D) (fun _ => 0) (sampleVec mWots) w (hD.wots w)
   have hL :
-      𝒮[(sampleValidWotsVal w.l.val) >>= fun tgt =>
+      𝒮[sampleValidWots w.l.val >>= fun tgt =>
         sampleFn (listWots D) (fun _ => 0) (sampleVec mWots) >>= fun wotsRaw =>
-          g (Function.update wotsRaw w (patchAt (decodeWots w.l.val) reencodeWots mWots (wotsRaw w) tgt))] =
-      𝒮[(sampleValidWotsVal w.l.val) >>= fun tgt =>
+          g (Function.update wotsRaw w (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots (wotsRaw w) tgt))] =
+      𝒮[sampleValidWots w.l.val >>= fun tgt =>
         sampleVec mWots >>= fun raw0 =>
         sampleFn ((listWots D).erase w) (fun _ => 0) (sampleVec mWots) >>= fun f =>
-          g (Function.update f w (patchAt (decodeWots w.l.val) reencodeWots mWots raw0 tgt))] := by
+          g (Function.update f w (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt))] := by
     apply evalSPMF_bind_congr' _; intro tgt
     rw [evalSPMF_bind_left her]
     simp only [bind_assoc, pure_bind]
@@ -7633,21 +7484,21 @@ private theorem absorb_wotsTgt {β : Type} {mFts mWots : Nat} {D : Finset Query}
           g (Function.update f w raw)] := by
     rw [evalSPMF_bind_left her]
     simp only [bind_assoc, pure_bind]
-  change 𝒮[(sampleValidWotsVal w.l.val) >>= fun tgt =>
+  change 𝒮[sampleValidWots w.l.val >>= fun tgt =>
       sampleFn (listWots D) (fun _ => 0) (sampleVec mWots) >>= fun wotsRaw =>
-        g (Function.update wotsRaw w (patchAt (decodeWots w.l.val) reencodeWots mWots (wotsRaw w) tgt))] =
+        g (Function.update wotsRaw w (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots (wotsRaw w) tgt))] =
     𝒮[sampleFn (listWots D) (fun _ => 0) (sampleVec mWots) >>= g]
-  rw [hL, hR, evalSPMF_bind_bind_swap (sampleValidWotsVal w.l.val) (sampleVec mWots)]
+  rw [hL, hR, evalSPMF_bind_bind_swap (sampleValidWots w.l.val) (sampleVec mWots)]
   have hP :
-      𝒮[sampleVec mWots >>= fun raw0 => (sampleValidWotsVal w.l.val) >>= fun tgt =>
+      𝒮[sampleVec mWots >>= fun raw0 => sampleValidWots w.l.val >>= fun tgt =>
         sampleFn ((listWots D).erase w) (fun _ => 0) (sampleVec mWots) >>= fun f =>
-          g (Function.update f w (patchAt (decodeWots w.l.val) reencodeWots mWots raw0 tgt))] =
-      𝒮[(sampleVec mWots >>= fun raw0 => (sampleValidWotsVal w.l.val) >>= fun tgt =>
-          pure (patchAt (decodeWots w.l.val) reencodeWots mWots raw0 tgt)) >>= fun raw =>
+          g (Function.update f w (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt))] =
+      𝒮[(sampleVec mWots >>= fun raw0 => sampleValidWots w.l.val >>= fun tgt =>
+          pure (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt)) >>= fun raw =>
         sampleFn ((listWots D).erase w) (fun _ => 0) (sampleVec mWots) >>= fun f =>
           g (Function.update f w raw)] := by
     simp only [bind_assoc, pure_bind]
-  rw [hP, evalSPMF_bind_left (patchWotsVal_law w.l.val mWots)]
+  rw [hP, evalSPMF_bind_left (patchWots_law w.l.val mWots)]
 
 /-! #### 5c (cont.). `tapeRest`-Invariance, `BlindInv`, and `DetDom` -/
 
@@ -7697,8 +7548,7 @@ private theorem map_revealSite_tapeRest {mFts mWots : Nat} (st : BlindState mFts
   unfold revealSite
   cases st.nvMap s with
   | some _ => simp only [map_pure]
-  | none =>
-    cases siteKind s <;> simp only [map_eq_pure_bind, bind_assoc, pure_bind]
+  | none => simp only [map_eq_pure_bind, bind_assoc, pure_bind]
 
 private theorem map_revealLabels_tapeRest {mFts mWots : Nat} (L : List Label)
     (st : BlindState mFts mWots) (t : List GoodDigest) :
@@ -7753,22 +7603,20 @@ private theorem blindAllowed_tapeRest {mFts mWots : Nat} (st : BlindState mFts m
         rcases p with ⟨w, c, nd⟩; dsimp only
         cases st.wotsRawMap w with
         | none => rfl
-        | some raw =>
-          have hpcv : partialCircuitVals { st with tapeRest := t } = partialCircuitVals st := rfl
-          dsimp only; simp only [hpcv]; split_ifs <;> simp only [Option.map_some, Option.map_none, map_pure]
+        | some raw => dsimp only; split_ifs <;> simp only [Option.map_some, Option.map_none, map_pure]
       | none => rfl
 
 private theorem blindRecordBad_tapeRest {mFts mWots : Nat} (st : BlindState mFts mWots)
     (q : Query) (y : BitVec 256) (t : List GoodDigest) :
-    blindRecordBad { st with tapeRest := t } q y =
-      { blindRecordBad st q y with tapeRest := t } := by
+    blindRecordBad { st with tapeRest := t } q y = { blindRecordBad st q y with tapeRest := t } := by
   classical
-  unfold blindRecordBad
-  dsimp only
+  unfold blindRecordBad; dsimp only
   cases frame q with
   | some p =>
     rcases p with ⟨s, xs⟩; dsimp only
-    cases st.nvMap s <;> rfl
+    split_ifs
+    · rfl
+    · cases st.nvMap s <;> rfl
   | none =>
     split_ifs
     · rfl
@@ -7854,9 +7702,7 @@ def PendingUnsampled {mFts mWots : Nat} (st : BlindState mFts mWots) : PendingGu
   | .skSeed _ => True
   | .skPrf _ => True
   | .seed sd _ => st.svMap sd = none
-  | .site128 s _ => st.nvMap s = none ∧ siteKind s = .b128
-  | .site129 s _ => st.nvMap s = none ∧ siteKind s = .b129
-  | .site256 s _ => st.nvMap s = none ∧ st.nhMap s = none ∧ siteKind s = .b256
+  | .site s _ => st.nvMap s = none
   | .rLo m _ => st.rLoMap m = none
 
 /-- Internal invariants maintained by `BlindState` throughout `runBlindGame`. -/
@@ -7864,17 +7710,14 @@ structure BlindInv {mFts mWots : Nat} (st : BlindState mFts mWots) : Prop where
   hcons : SignedConsistent st.sd st.sw
   hsv : ∀ sd, (st.svMap sd).isSome ↔ Disclosed st.sd st.sw (.inl sd)
   hnv : ∀ s, (st.nvMap s).isSome ↔ Disclosed st.sd st.sw (.inr s)
-  hnh : ∀ s, (st.nhMap s).isSome → (st.nvMap s).isSome
-  hb256 : ∀ s, siteKind s = .b256 → (st.nvMap s).isSome → (st.nhMap s).isSome
   hrLo : ∀ m, (st.rLoMap m).isSome ↔ m ∈ st.signedMsgs
   hftsSigned : ∀ m ∈ st.signedMsgs, (st.ftsMap m).isSome
-  hwotsTgtValid : ∀ w tgt, st.wotsTgtMap w = some tgt → isValidWots w.l.val tgt
   hwotsSigned : ∀ w ctr0 cw0, st.sw w = some (ctr0, cw0) →
-    ∃ raw tgt, st.wotsRawMap w = some raw ∧ st.wotsTgtMap w = some tgt ∧
-      firstSome (decodeWots w.l.val) mWots raw = some (ctr0, cw0) ∧ cw0 = tgt
+    ∃ raw, ∃ tgt : ValidWots w.l.val, st.wotsRawMap w = some raw ∧ st.wotsTgtMap w = some tgt ∧
+      firstSome (decodeWots w.l.val) mWots raw = some (ctr0, cw0) ∧ cw0 = tgt.1
   hwotsRawPatch : ∀ w raw, st.wotsRawMap w = some raw →
-    ∃ tgt, st.wotsTgtMap w = some tgt ∧
-      ∀ c cw, firstSome (decodeWots w.l.val) mWots raw = some (c, cw) → cw = tgt
+    ∃ tgt : ValidWots w.l.val, st.wotsTgtMap w = some tgt ∧
+      ∀ c cw, firstSome (decodeWots w.l.val) mWots raw = some (c, cw) → cw = tgt.1
   hpending : ∀ g ∈ st.pending, PendingUnsampled st g
 
 /-- Coupling invariant: `BlindState` faithfully tracks `DetState` and dominates `finalBad`. -/
@@ -7888,12 +7731,11 @@ structure DetDom {mFts mWots : Nat} (st : BlindState mFts mWots) (detSt : DetSta
   hbad : detSt.badNow = true → (st.badNonTag3 || st.pending.any (pendingHit ω)) = true
   htag3 : ∀ y ∈ detSt.tag3Ans, y ∈ st.tag3Ans
   htag4 : ∀ p ∈ detSt.tag4Ans,
-    st.badNonTag3 = true ∨ ∃ tgt, st.wotsTgtMap p.1 = some tgt ∧ decodeWots p.1.l.val p.2 ≠ some tgt
+    st.badNonTag3 = true ∨ ∃ tgt : ValidWots p.1.l.val, st.wotsTgtMap p.1 = some tgt ∧ decodeWots p.1.l.val p.2 ≠ some tgt.1
 
 private theorem blindInv_tapeRest {mFts mWots : Nat} {st : BlindState mFts mWots}
     (h : BlindInv st) (t : List GoodDigest) : BlindInv { st with tapeRest := t } :=
-  ⟨h.hcons, h.hsv, h.hnv, h.hnh, h.hb256, h.hrLo, h.hftsSigned, h.hwotsTgtValid,
-   h.hwotsSigned, h.hwotsRawPatch, h.hpending⟩
+  ⟨h.hcons, h.hsv, h.hnv, h.hrLo, h.hftsSigned, h.hwotsSigned, h.hwotsRawPatch, h.hpending⟩
 
 private theorem detDom_tapeRest {mFts mWots : Nat} {st : BlindState mFts mWots}
     {detSt : DetState} {ω : FullSecrets mFts mWots}
@@ -7902,22 +7744,15 @@ private theorem detDom_tapeRest {mFts mWots : Nat} {st : BlindState mFts mWots}
 
 theorem blindInv_init {mFts mWots : Nat} (topNd : Node) (tape : List GoodDigest) :
     BlindInv (initBlindState (mFts := mFts) (mWots := mWots) topNd tape) := by
-  refine ⟨signedConsistent_empty, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨signedConsistent_empty, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro sd; simp [initBlindState, disclosed_empty_iff]
   · intro s
     dsimp only [initBlindState]
     rw [disclosed_empty_iff]
     simp only [Sum.inr.injEq]
     by_cases h : s = topRootSite <;> simp [h]
-  · intro s h; cases h
-  · intro s hk hnv
-    dsimp only [initBlindState] at hnv
-    by_cases ht : s = topRootSite
-    · subst ht; rw [siteKind_topRootSite] at hk; cases hk
-    · simp [ht] at hnv
   · intro m; simp [initBlindState]
   · intro m hm; cases hm
-  · intro w tgt h; cases h
   · intro w ctr0 cw0 h; cases h
   · intro w raw h; cases h
   · intro g hg; cases hg
@@ -7995,15 +7830,13 @@ theorem revealSeed_pending_equiv {mFts mWots : Nat} (st : BlindState mFts mWots)
       · exact Or.inr ⟨.seed sd' v, ⟨hg, by simp [he]⟩, hhit⟩
     | skSeed v => exact Or.inr ⟨.skSeed v, ⟨hg, rfl⟩, hhit⟩
     | skPrf v => exact Or.inr ⟨.skPrf v, ⟨hg, rfl⟩, hhit⟩
-    | site128 s v => exact Or.inr ⟨.site128 s v, ⟨hg, rfl⟩, hhit⟩
-    | site129 s v => exact Or.inr ⟨.site129 s v, ⟨hg, rfl⟩, hhit⟩
-    | site256 s v => exact Or.inr ⟨.site256 s v, ⟨hg, rfl⟩, hhit⟩
+    | site s v => exact Or.inr ⟨.site s v, ⟨hg, rfl⟩, hhit⟩
     | rLo m v => exact Or.inr ⟨.rLo m v, ⟨hg, rfl⟩, hhit⟩
 
-theorem revealSite128_pending_equiv {mFts mWots : Nat} (st : BlindState mFts mWots)
+theorem revealSite_pending_equiv {mFts mWots : Nat} (st : BlindState mFts mWots)
     (s : Site) (nd : Node) (ω : FullSecrets mFts mWots) (hnd : ω.v.nv s = nd) :
-    let hit := st.pending.any fun g => match g with | .site128 s' v => decide (s' = s ∧ v = nodeLo nd) | _ => false
-    let pend' := st.pending.filter fun g => match g with | .site128 s' _ => decide (s' ≠ s) | _ => true
+    let hit := st.pending.any fun g => match g with | .site s' v => decide (s' = s ∧ v = nd) | _ => false
+    let pend' := st.pending.filter fun g => match g with | .site s' _ => decide (s' ≠ s) | _ => true
     ((st.badNonTag3 || hit) || pend'.any (pendingHit ω)) =
       (st.badNonTag3 || st.pending.any (pendingHit ω)) := by
   dsimp only
@@ -8014,94 +7847,22 @@ theorem revealSite128_pending_equiv {mFts mWots : Nat} (st : BlindState mFts mWo
   constructor
   · rintro (⟨g, hg, hhit⟩ | ⟨g, ⟨hg, _⟩, hhit⟩)
     · cases g with
-      | site128 s' v =>
+      | site s' v =>
         obtain ⟨rfl, rfl⟩ := of_decide_eq_true hhit
-        exact ⟨.site128 s' (nodeLo nd), hg, by simp [pendingHit, hnd]⟩
+        exact ⟨.site s' v, hg, by simp [pendingHit, hnd]⟩
       | _ => cases hhit
     · exact ⟨g, hg, hhit⟩
   · rintro ⟨g, hg, hhit⟩
     cases g with
-    | site128 s' v =>
-      by_cases he : s' = s
-      · subst he
-        have hv : v = nodeLo nd := (of_decide_eq_true hhit).trans (congrArg nodeLo hnd)
-        exact Or.inl ⟨.site128 s' v, hg, by simp [hv]⟩
-      · exact Or.inr ⟨.site128 s' v, ⟨hg, by simp [he]⟩, hhit⟩
-    | skSeed v => exact Or.inr ⟨.skSeed v, ⟨hg, rfl⟩, hhit⟩
-    | skPrf v => exact Or.inr ⟨.skPrf v, ⟨hg, rfl⟩, hhit⟩
-    | seed sd v => exact Or.inr ⟨.seed sd v, ⟨hg, rfl⟩, hhit⟩
-    | site129 s' v => exact Or.inr ⟨.site129 s' v, ⟨hg, rfl⟩, hhit⟩
-    | site256 s' v => exact Or.inr ⟨.site256 s' v, ⟨hg, rfl⟩, hhit⟩
-    | rLo m v => exact Or.inr ⟨.rLo m v, ⟨hg, rfl⟩, hhit⟩
-
-theorem revealSite129_pending_equiv {mFts mWots : Nat} (st : BlindState mFts mWots)
-    (s : Site) (nd : Node) (ω : FullSecrets mFts mWots) (hnd : ω.v.nv s = nd) :
-    let hit := st.pending.any fun g => match g with | .site129 s' v => decide (s' = s ∧ v = nd) | _ => false
-    let pend' := st.pending.filter fun g => match g with | .site129 s' _ => decide (s' ≠ s) | _ => true
-    ((st.badNonTag3 || hit) || pend'.any (pendingHit ω)) =
-      (st.badNonTag3 || st.pending.any (pendingHit ω)) := by
-  dsimp only
-  rw [Bool.or_assoc]
-  congr 1
-  apply Bool.eq_iff_iff.mpr
-  simp only [Bool.or_eq_true, List.any_eq_true, List.mem_filter]
-  constructor
-  · rintro (⟨g, hg, hhit⟩ | ⟨g, ⟨hg, _⟩, hhit⟩)
-    · cases g with
-      | site129 s' v =>
-        obtain ⟨rfl, rfl⟩ := of_decide_eq_true hhit
-        exact ⟨.site129 s' v, hg, by simp [pendingHit, hnd]⟩
-      | _ => cases hhit
-    · exact ⟨g, hg, hhit⟩
-  · rintro ⟨g, hg, hhit⟩
-    cases g with
-    | site129 s' v =>
+    | site s' v =>
       by_cases he : s' = s
       · subst he
         have hv : v = nd := (of_decide_eq_true hhit).trans hnd
-        exact Or.inl ⟨.site129 s' v, hg, by simp [hv]⟩
-      · exact Or.inr ⟨.site129 s' v, ⟨hg, by simp [he]⟩, hhit⟩
+        exact Or.inl ⟨.site s' v, hg, by simp [hv]⟩
+      · exact Or.inr ⟨.site s' v, ⟨hg, by simp [he]⟩, hhit⟩
     | skSeed v => exact Or.inr ⟨.skSeed v, ⟨hg, rfl⟩, hhit⟩
     | skPrf v => exact Or.inr ⟨.skPrf v, ⟨hg, rfl⟩, hhit⟩
     | seed sd v => exact Or.inr ⟨.seed sd v, ⟨hg, rfl⟩, hhit⟩
-    | site128 s' v => exact Or.inr ⟨.site128 s' v, ⟨hg, rfl⟩, hhit⟩
-    | site256 s' v => exact Or.inr ⟨.site256 s' v, ⟨hg, rfl⟩, hhit⟩
-    | rLo m v => exact Or.inr ⟨.rLo m v, ⟨hg, rfl⟩, hhit⟩
-
-theorem revealSite256_pending_equiv {mFts mWots : Nat} (st : BlindState mFts mWots)
-    (s : Site) (nd : Node) (nh : BitVec 127) (ω : FullSecrets mFts mWots)
-    (hnd : ω.v.nv s = nd) (hnh : ω.v.nh s = nh) :
-    let full := combineSiteAns nd nh
-    let hit := st.pending.any fun g => match g with | .site256 s' v => decide (s' = s ∧ v = full) | _ => false
-    let pend' := st.pending.filter fun g => match g with | .site256 s' _ => decide (s' ≠ s) | _ => true
-    ((st.badNonTag3 || hit) || pend'.any (pendingHit ω)) =
-      (st.badNonTag3 || st.pending.any (pendingHit ω)) := by
-  dsimp only
-  rw [Bool.or_assoc]
-  congr 1
-  apply Bool.eq_iff_iff.mpr
-  simp only [Bool.or_eq_true, List.any_eq_true, List.mem_filter]
-  constructor
-  · rintro (⟨g, hg, hhit⟩ | ⟨g, ⟨hg, _⟩, hhit⟩)
-    · cases g with
-      | site256 s' v =>
-        obtain ⟨rfl, rfl⟩ := of_decide_eq_true hhit
-        exact ⟨.site256 s' (combineSiteAns nd nh), hg, by simp [pendingHit, siteFull, hnd, hnh]⟩
-      | _ => cases hhit
-    · exact ⟨g, hg, hhit⟩
-  · rintro ⟨g, hg, hhit⟩
-    cases g with
-    | site256 s' v =>
-      by_cases he : s' = s
-      · subst he
-        have hv : v = combineSiteAns nd nh := (of_decide_eq_true hhit).trans (by simp [siteFull, hnd, hnh])
-        exact Or.inl ⟨.site256 s' v, hg, by simp [hv]⟩
-      · exact Or.inr ⟨.site256 s' v, ⟨hg, by simp [he]⟩, hhit⟩
-    | skSeed v => exact Or.inr ⟨.skSeed v, ⟨hg, rfl⟩, hhit⟩
-    | skPrf v => exact Or.inr ⟨.skPrf v, ⟨hg, rfl⟩, hhit⟩
-    | seed sd v => exact Or.inr ⟨.seed sd v, ⟨hg, rfl⟩, hhit⟩
-    | site128 s' v => exact Or.inr ⟨.site128 s' v, ⟨hg, rfl⟩, hhit⟩
-    | site129 s' v => exact Or.inr ⟨.site129 s' v, ⟨hg, rfl⟩, hhit⟩
     | rLo m v => exact Or.inr ⟨.rLo m v, ⟨hg, rfl⟩, hhit⟩
 
 theorem revealRLo_pending_equiv {mFts mWots : Nat} (st : BlindState mFts mWots)
@@ -8134,9 +7895,7 @@ theorem revealRLo_pending_equiv {mFts mWots : Nat} (st : BlindState mFts mWots)
     | skSeed v => exact Or.inr ⟨.skSeed v, ⟨hg, rfl⟩, hhit⟩
     | skPrf v => exact Or.inr ⟨.skPrf v, ⟨hg, rfl⟩, hhit⟩
     | seed sd v => exact Or.inr ⟨.seed sd v, ⟨hg, rfl⟩, hhit⟩
-    | site128 s v => exact Or.inr ⟨.site128 s v, ⟨hg, rfl⟩, hhit⟩
-    | site129 s v => exact Or.inr ⟨.site129 s v, ⟨hg, rfl⟩, hhit⟩
-    | site256 s v => exact Or.inr ⟨.site256 s v, ⟨hg, rfl⟩, hhit⟩
+    | site s v => exact Or.inr ⟨.site s v, ⟨hg, rfl⟩, hhit⟩
 
 /-! #### 5c (cont.). Query & Sign Coupling Step Lemmas -/
 
@@ -8150,7 +7909,7 @@ private theorem partialCircuitVals_eq_extend {mFts mWots : Nat} {st : BlindState
     simp [labelNode, partialCircuitVals, extendSecrets, hx]
   | inr s =>
     obtain ⟨nd, hnd⟩ := Option.isSome_iff_exists.mp ((hi.hnv s).mpr hdis)
-    simp [labelNode, siteNode, partialCircuitVals, extendSecrets, hnd]
+    simp [labelNode, partialCircuitVals, extendSecrets, hnd]
 
 private theorem blindAllowed_none_iff {mFts mWots : Nat} {st : BlindState mFts mWots}
     {detSt : DetState} {ωRest : FullSecrets mFts mWots}
@@ -8210,33 +7969,23 @@ private theorem blindAllowed_none_iff {mFts mWots : Nat} {st : BlindState mFts m
         · obtain ⟨⟨ctr0, cw0⟩, hswEq⟩ := Option.isSome_iff_exists.mp hsw
           obtain ⟨raw, _, hraw, _, _, _⟩ := hi.hwotsSigned w ctr0 cw0 hswEq
           have hdis := disclosed_honestMsgSite_of_sw hi.hcons hsw
-          have hnvIs := (hi.hnv (honestMsgSite w)).mpr hdis
-          obtain ⟨nd0, hnd0⟩ := Option.isSome_iff_exists.mp hnvIs
-          obtain ⟨nh0, hnh0⟩ := Option.isSome_iff_exists.mp (hi.hb256 (honestMsgSite w) (siteKind_honestMsgSite w) hnvIs)
+          obtain ⟨nd0, hnd0⟩ := Option.isSome_iff_exists.mp ((hi.hnv (honestMsgSite w)).mpr hdis)
           rw [hraw]; dsimp only
           have hrawEq : ω.wotsRaw w = raw := by simp [ω, extendSecrets, hraw]
-          have hfullP : siteFull (partialCircuitVals st) (honestMsgSite w) = combineSiteAns nd0 nh0 := by
-            simp [siteFull, partialCircuitVals, hnd0, hnh0]
-          have hfullW : siteFull ω.v (honestMsgSite w) = combineSiteAns nd0 nh0 := by
-            simp [ω, siteFull, extendSecrets, hnd0, hnh0]
-          by_cases hcond : nd = combineSiteAns nd0 nh0 ∧ inSearchPrefix (decodeWots w.l.val) mWots raw c
-          · have h1 : (st.sw w).isSome = true ∧ nd = siteFull (partialCircuitVals st) (honestMsgSite w) ∧
-                inSearchPrefix (decodeWots w.l.val) mWots raw c :=
-              ⟨hsw, hfullP.symm ▸ hcond.1, hcond.2⟩
-            have h2 : (detSt.sw w).isSome = true ∧ nd = siteFull ω.v (honestMsgSite w) ∧
-                inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c :=
-              ⟨hd.hsw.symm ▸ hsw, hfullW.symm ▸ hcond.1, hrawEq.symm ▸ hcond.2⟩
+          have hndEq : ω.v.nv (honestMsgSite w) = nd0 := by simp [ω, extendSecrets, hnd0]
+          by_cases hcond : nd = nd0 ∧ inSearchPrefix (decodeWots w.l.val) mWots raw c
+          · have h1 : (st.sw w).isSome = true ∧ st.nvMap (honestMsgSite w) = some nd ∧ inSearchPrefix (decodeWots w.l.val) mWots raw c :=
+              ⟨hsw, hnd0.trans (congrArg some hcond.1.symm), hcond.2⟩
+            have h2 : (detSt.sw w).isSome = true ∧ nd = ω.v.nv (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c :=
+              ⟨hd.hsw.symm ▸ hsw, hndEq.symm ▸ hcond.1, hrawEq.symm ▸ hcond.2⟩
             rw [dif_pos h1, dif_pos h2]; simp
-          · have h1 : ¬ ((st.sw w).isSome = true ∧ nd = siteFull (partialCircuitVals st) (honestMsgSite w) ∧
-                inSearchPrefix (decodeWots w.l.val) mWots raw c) := by
-              rintro ⟨_, heq, hp⟩; rw [hfullP] at heq; exact hcond ⟨heq, hp⟩
-            have h2 : ¬ ((detSt.sw w).isSome = true ∧ nd = siteFull ω.v (honestMsgSite w) ∧
-                inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c) := by
-              rintro ⟨_, heq, hp⟩; rw [hfullW] at heq; rw [hrawEq] at hp; exact hcond ⟨heq, hp⟩
+          · have h1 : ¬ ((st.sw w).isSome = true ∧ st.nvMap (honestMsgSite w) = some nd ∧ inSearchPrefix (decodeWots w.l.val) mWots raw c) := by
+              rintro ⟨_, heq, hp⟩; rw [hnd0] at heq; exact hcond ⟨(Option.some.inj heq).symm, hp⟩
+            have h2 : ¬ ((detSt.sw w).isSome = true ∧ nd = ω.v.nv (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c) := by
+              rintro ⟨_, heq, hp⟩; rw [hndEq] at heq; rw [hrawEq] at hp; exact hcond ⟨heq, hp⟩
             rw [dif_neg h1, dif_neg h2]
             simp
-        · have h2 : ¬ ((detSt.sw w).isSome = true ∧ nd = siteFull ω.v (honestMsgSite w) ∧
-              inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c) :=
+        · have h2 : ¬ ((detSt.sw w).isSome = true ∧ nd = ω.v.nv (honestMsgSite w) ∧ inSearchPrefix (decodeWots w.l.val) mWots (ω.wotsRaw w) c) :=
             fun h => hsw (hd.hsw ▸ h.1)
           rw [dif_neg h2]
           cases hraw : st.wotsRawMap w with
@@ -8270,7 +8019,9 @@ private theorem blindRecordBad_spec {mFts mWots : Nat} {st : BlindState mFts mWo
     cases frame q with
     | some p =>
       rcases p with ⟨s, xs⟩; dsimp only
-      cases st.nvMap s <;> rfl
+      split_ifs
+      · rfl
+      · cases st.nvMap s <;> rfl
     | none =>
       split_ifs
       · rfl
@@ -8283,9 +8034,7 @@ private theorem blindRecordBad_spec {mFts mWots : Nat} {st : BlindState mFts mWo
     have hmk : ∀ (bn : Bool) (pend : List PendingGuess) (t3 : List (BitVec 256)),
         (∀ g ∈ pend, PendingUnsampled st g) →
         BlindInv { st with cache := st.cache.cacheQuery q y, badNonTag3 := bn, pending := pend, tag3Ans := t3 } :=
-      fun bn pend t3 hp =>
-        ⟨hi.hcons, hi.hsv, hi.hnv, hi.hnh, hi.hb256, hi.hrLo, hi.hftsSigned, hi.hwotsTgtValid,
-         hi.hwotsSigned, hi.hwotsRawPatch, hp⟩
+      fun bn pend t3 hp => ⟨hi.hcons, hi.hsv, hi.hnv, hi.hrLo, hi.hftsSigned, hi.hwotsSigned, hi.hwotsRawPatch, hp⟩
     unfold blindRecordBad; dsimp only
     cases h0 : frame q with
     | some p0 =>
@@ -8296,15 +8045,13 @@ private theorem blindRecordBad_spec {mFts mWots : Nat} {st : BlindState mFts mWo
             | none => st.pending
             | some nd_i => match u with
               | .inl sd => .seed sd (nodeLo nd_i) :: st.pending
-              | .inr sPar => mkParentGuess sPar nd_i :: st.pending),
+              | .inr sPar => .site sPar nd_i :: st.pending),
           PendingUnsampled st g := by
         cases hfu : firstUndisclosedIdx st.sd st.sw 0 (parents s) with
         | none => exact hi.hpending
         | some p =>
           rcases p with ⟨i, u⟩; dsimp only
-          have hfuSpec := firstUndisclosedIdx_eq_some _ _ _ _ _ _ hfu
-          have hnotDis : ¬ Disclosed st.sd st.sw u := hfuSpec.2.2.2.2
-          have huMem : u ∈ parents s := List.mem_of_getElem? hfuSpec.2.2.1
+          have hnotDis : ¬ Disclosed st.sd st.sw u := (firstUndisclosedIdx_eq_some _ _ _ _ _ _ hfu).2.2.2.2
           cases xs[i]? with
           | none => exact hi.hpending
           | some nd_i =>
@@ -8317,28 +8064,17 @@ private theorem blindRecordBad_spec {mFts mWots : Nat} {st : BlindState mFts mWo
             | inr sPar =>
               intro g hg
               rcases List.mem_cons.mp hg with rfl | hrest
-              · have hnvNone : st.nvMap sPar = none :=
-                  Option.not_isSome_iff_eq_none.mp (fun h => hnotDis ((hi.hnv sPar).mp h))
-                have hnot256 : siteKind sPar ≠ .b256 := siteKind_parent_ne_b256 s huMem
-                unfold mkParentGuess
-                cases hk : siteKind sPar with
-                | b128 => exact ⟨hnvNone, hk⟩
-                | b129 => exact ⟨hnvNone, hk⟩
-                | b256 => exact absurd hk hnot256
+              · exact Option.not_isSome_iff_eq_none.mp (fun h => hnotDis ((hi.hnv sPar).mp h))
               · exact hi.hpending g hrest
-      cases hnv : st.nvMap s with
-      | some nd_s => exact hmk _ _ _ hpendPar
-      | none =>
-        have hnhNone : st.nhMap s = none :=
-          Option.not_isSome_iff_eq_none.mp (fun h => by have := hi.hnh s h; rw [hnv] at this; cases this)
-        apply hmk; intro g hg
-        rcases List.mem_cons.mp hg with rfl | hrest
-        · unfold mkSiteGuess
-          cases hk : siteKind s with
-          | b128 => exact ⟨hnv, hk⟩
-          | b129 => exact ⟨hnv, hk⟩
-          | b256 => exact ⟨hnv, hnhNone, hk⟩
-        · exact hpendPar g hrest
+      split_ifs with htop
+      · exact hmk _ _ _ hpendPar
+      · cases hnv : st.nvMap s with
+        | some nd_s => exact hmk _ _ _ hpendPar
+        | none =>
+          apply hmk; intro g hg
+          rcases List.mem_cons.mp hg with rfl | hrest
+          · exact hnv
+          · exact hpendPar g hrest
     | none =>
       split_ifs with h1 h2
       · apply hmk; intro g hg
@@ -8366,11 +8102,7 @@ private theorem blindRecordBad_spec {mFts mWots : Nat} {st : BlindState mFts mWo
             split_ifs at hg with hsw
             · rcases List.mem_cons.mp hg with rfl | hrest
               · have hnd := not_disclosed_honestMsgSite hi.hcons hsw
-                have hnvNone : st.nvMap (honestMsgSite w) = none :=
-                  Option.not_isSome_iff_eq_none.mp (fun h => hnd ((hi.hnv (honestMsgSite w)).mp h))
-                have hnhNone : st.nhMap (honestMsgSite w) = none :=
-                  Option.not_isSome_iff_eq_none.mp (fun h => by have := hi.hnh _ h; rw [hnvNone] at this; cases this)
-                exact ⟨hnvNone, hnhNone, siteKind_honestMsgSite w⟩
+                exact Option.not_isSome_iff_eq_none.mp (fun h => hnd ((hi.hnv (honestMsgSite w)).mp h))
               · exact hi.hpending g hrest
             · exact hi.hpending g hg
           | none => exact hmk _ _ _ hi.hpending
@@ -8386,7 +8118,7 @@ private theorem blindRecordBad_spec {mFts mWots : Nat} {st : BlindState mFts mWo
             | none => st.pending
             | some nd_i => match u with
               | .inl sd => .seed sd (nodeLo nd_i) :: st.pending
-              | .inr sPar => mkParentGuess sPar nd_i :: st.pending) := by
+              | .inr sPar => .site sPar nd_i :: st.pending) := by
         intro g hg
         cases firstUndisclosedIdx st.sd st.sw 0 (parents s) with
         | none => exact hg
@@ -8404,13 +8136,12 @@ private theorem blindRecordBad_spec {mFts mWots : Nat} {st : BlindState mFts mWo
               | none => st.pending
               | some nd_i => match u with
                 | .inl sd => .seed sd (nodeLo nd_i) :: st.pending
-                | .inr sPar => mkParentGuess sPar nd_i :: st.pending).any (pendingHit ω) = true := by
+                | .inr sPar => .site sPar nd_i :: st.pending).any (pendingHit ω) = true := by
         rw [hd.hsd, hd.hsw]
         cases hfu : firstUndisclosedIdx st.sd st.sw 0 (parents s) with
         | none => intro h; cases h
         | some p =>
           rcases p with ⟨i, u⟩; dsimp only
-          have huMem : u ∈ parents s := List.mem_of_getElem? (firstUndisclosedIdx_eq_some _ _ _ _ _ _ hfu).2.2.1
           intro h; have hget := of_decide_eq_true h
           rw [hget]; dsimp only
           cases u with
@@ -8419,16 +8150,11 @@ private theorem blindRecordBad_spec {mFts mWots : Nat} {st : BlindState mFts mWo
             refine ⟨.seed sd (nodeLo (labelNode ω.v (.inl sd))), List.mem_cons_self, ?_⟩
             simp [pendingHit, labelNode, seedNode, nodeLo_mkNode]
           | inr sPar =>
-            have hnot256 : siteKind sPar ≠ .b256 := siteKind_parent_ne_b256 s huMem
             apply List.any_eq_true.mpr
-            refine ⟨mkParentGuess sPar (labelNode ω.v (.inr sPar)), List.mem_cons_self, ?_⟩
-            unfold mkParentGuess
-            cases hk : siteKind sPar with
-            | b128 => simp [pendingHit, labelNode, nodeLo_siteNode]
-            | b129 => simp [pendingHit, labelNode, siteNode, hk]
-            | b256 => exact absurd hk hnot256
-      cases hnv : st.nvMap s with
-      | some nd_s =>
+            refine ⟨.site sPar (labelNode ω.v (.inr sPar)), List.mem_cons_self, ?_⟩
+            simp [pendingHit, labelNode]
+      split_ifs with htop
+      · subst htop
         refine ⟨hd.hsd, hd.hsw, hd.hsm, hd.hlog, hcacheSeen, ?_, hd.htag3, fun p hp => ?_⟩
         · intro hbad
           rcases Bool.or_eq_true_iff.mp hbad with h12 | hout
@@ -8440,47 +8166,51 @@ private theorem blindRecordBad_spec {mFts mWots : Nat} {st : BlindState mFts mWo
                 simp [hany]
             · simp [hparImp hpar]
           · have hm := of_decide_eq_true hout
-            have hnvEq : ω.v.nv s = nd_s := by simp [ω, extendSecrets, hnv]
-            have hEqP : siteAnsEq s y (partialCircuitVals st) := by
-              unfold siteAnsEq at hm ⊢
-              cases hk : siteKind s with
-              | b128 =>
-                simp only [hk] at hm ⊢
-                simpa [partialCircuitVals, hnv, hnvEq] using hm
-              | b129 =>
-                simp only [hk] at hm ⊢
-                simpa [partialCircuitVals, hnv, hnvEq] using hm
-              | b256 =>
-                simp only [hk] at hm ⊢
-                obtain ⟨nh_s, hnh_s⟩ := Option.isSome_iff_exists.mp (hi.hb256 s hk (by simp [hnv]))
-                have hnhEq : ω.v.nh s = nh_s := by simp [ω, extendSecrets, hnh_s]
-                simpa [siteFull, partialCircuitVals, hnv, hnvEq, hnh_s, hnhEq] using hm
-            simp [hEqP]
+            unfold matchesSite at hm; rw [if_pos rfl] at hm
+            have hdisTop : Disclosed st.sd st.sw (.inr topRootSite) := Or.inl rfl
+            obtain ⟨topNd, htopNd⟩ := Option.isSome_iff_exists.mp ((hi.hnv topRootSite).mpr hdisTop)
+            have hnvTop : ω.v.nv topRootSite = topNd := by simp [ω, extendSecrets, htopNd]
+            rw [hnvTop] at hm
+            simp [htopNd, hm]
         · rcases hd.htag4 p hp with hnt | hne
           · exact Or.inl (by simp [hnt])
           · exact Or.inr hne
-      | none =>
-        refine ⟨hd.hsd, hd.hsw, hd.hsm, hd.hlog, hcacheSeen, ?_, hd.htag3, hd.htag4⟩
-        intro hbad
-        rcases Bool.or_eq_true_iff.mp hbad with h12 | hout
-        · rcases Bool.or_eq_true_iff.mp h12 with hprev | hpar
-          · rcases Bool.or_eq_true_iff.mp (hd.hbad hprev) with hnt | hpe
-            · simp [hnt]
-            · obtain ⟨g, hg, hgh⟩ := List.any_eq_true.mp hpe
+      · cases hnv : st.nvMap s with
+        | some nd_s =>
+          refine ⟨hd.hsd, hd.hsw, hd.hsm, hd.hlog, hcacheSeen, ?_, hd.htag3, fun p hp => ?_⟩
+          · intro hbad
+            rcases Bool.or_eq_true_iff.mp hbad with h12 | hout
+            · rcases Bool.or_eq_true_iff.mp h12 with hprev | hpar
+              · rcases Bool.or_eq_true_iff.mp (hd.hbad hprev) with hnt | hpe
+                · simp [hnt]
+                · obtain ⟨g, hg, hgh⟩ := List.any_eq_true.mp hpe
+                  have hany := List.any_eq_true.mpr ⟨g, hpendSub g hg, hgh⟩
+                  simp [hany]
+              · simp [hparImp hpar]
+            · have hm := of_decide_eq_true hout
+              unfold matchesSite at hm; rw [if_neg htop] at hm
+              have hnvS : ω.v.nv s = nd_s := by simp [ω, extendSecrets, hnv]
+              rw [hnvS] at hm; simp [hm]
+          · rcases hd.htag4 p hp with hnt | hne
+            · exact Or.inl (by simp [hnt])
+            · exact Or.inr hne
+        | none =>
+          refine ⟨hd.hsd, hd.hsw, hd.hsm, hd.hlog, hcacheSeen, ?_, hd.htag3, hd.htag4⟩
+          intro hbad
+          rcases Bool.or_eq_true_iff.mp hbad with h12 | hout
+          · rcases Bool.or_eq_true_iff.mp h12 with hprev | hpar
+            · rcases Bool.or_eq_true_iff.mp (hd.hbad hprev) with hnt | hpe
+              · simp [hnt]
+              · obtain ⟨g, hg, hgh⟩ := List.any_eq_true.mp hpe
+                simp only [Bool.or_eq_true]; right
+                exact List.any_eq_true.mpr ⟨g, List.mem_cons_of_mem _ (hpendSub g hg), hgh⟩
+            · obtain ⟨g, hg, hgh⟩ := List.any_eq_true.mp (hparImp hpar)
               simp only [Bool.or_eq_true]; right
-              exact List.any_eq_true.mpr ⟨g, List.mem_cons_of_mem _ (hpendSub g hg), hgh⟩
-          · obtain ⟨g, hg, hgh⟩ := List.any_eq_true.mp (hparImp hpar)
+              exact List.any_eq_true.mpr ⟨g, List.mem_cons_of_mem _ hg, hgh⟩
+          · have hm := of_decide_eq_true hout
+            unfold matchesSite at hm; rw [if_neg htop] at hm
             simp only [Bool.or_eq_true]; right
-            exact List.any_eq_true.mpr ⟨g, List.mem_cons_of_mem _ hg, hgh⟩
-        · have hm := of_decide_eq_true hout
-          simp only [Bool.or_eq_true]; right
-          refine List.any_eq_true.mpr ⟨mkSiteGuess s y, List.mem_cons_self, ?_⟩
-          unfold mkSiteGuess
-          unfold siteAnsEq at hm
-          cases hk : siteKind s with
-          | b128 => simp only [hk] at hm; simp [pendingHit, hm]
-          | b129 => simp only [hk] at hm; simp [pendingHit, hm]
-          | b256 => simp only [hk] at hm; simp [pendingHit, hm]
+            exact List.any_eq_true.mpr ⟨PendingGuess.site s (ansNode y), List.mem_cons_self, by simp [pendingHit, hm]⟩
     | none =>
       split_ifs with h1 h2
       · refine ⟨hd.hsd, hd.hsw, hd.hsm, hd.hlog, hcacheSeen, ?_, hd.htag3, hd.htag4⟩
@@ -8539,22 +8269,22 @@ private theorem blindRecordBad_spec {mFts mWots : Nat} {st : BlindState mFts mWo
               · rcases Bool.or_eq_true_iff.mp (hd.hbad hprev) with hnt | hpe
                 · simp [hnt]
                 · obtain ⟨g, hg, hgh⟩ := List.any_eq_true.mp hpe
-                  have hg' : g ∈ (if st.sw w = none then PendingGuess.site256 (honestMsgSite w) nd :: st.pending else st.pending) := by
+                  have hg' : g ∈ (if st.sw w = none then PendingGuess.site (honestMsgSite w) nd :: st.pending else st.pending) := by
                     split_ifs
                     · exact List.mem_cons_of_mem _ hg
                     · exact hg
                   simp only [Bool.or_eq_true]; right
                   exact List.any_eq_true.mpr ⟨g, hg', hgh⟩
-              · obtain ⟨hswN, hnd⟩ := of_decide_eq_true h4b
-                rw [hd.hsw] at hswN
+              · obtain ⟨hsw, hnd⟩ := of_decide_eq_true h4b
+                rw [hd.hsw] at hsw
                 simp only [Bool.or_eq_true]; right
-                exact List.any_eq_true.mpr ⟨PendingGuess.site256 (honestMsgSite w) nd,
-                  by rw [if_pos hswN]; exact List.mem_cons_self, by simp [pendingHit, hnd]⟩
+                exact List.any_eq_true.mpr ⟨PendingGuess.site (honestMsgSite w) nd, by rw [if_pos hsw]; exact List.mem_cons_self,
+                  by simp [pendingHit, hnd]⟩
             · intro p hp
               rcases List.mem_cons.mp hp with rfl | hrest
-              · by_cases hdec : decodeWots w.l.val y = some tgt
-                · left; simp [htgt, hdec]
-                · right; exact ⟨tgt, htgt, hdec⟩
+              · by_cases hdec : decodeWots w.l.val y = some tgt.1
+                · exact Or.inl (by simp [htgt, hdec])
+                · exact Or.inr ⟨tgt, htgt, hdec⟩
               · rcases hd.htag4 p hrest with hnt | hne
                 · exact Or.inl (by simp [hnt])
                 · exact Or.inr hne
@@ -8569,10 +8299,10 @@ private theorem ensureWotsTgt_step {mFts mWots : Nat} {D : Finset Query} (hD : F
     (st : BlindState mFts mWots) (detSt : FullSecrets mFts mWots → DetState) (w : WotsLeaf)
     (hi : BlindInv st) (hd : ∀ ωRest, DetDom st (detSt (extendSecrets st ωRest)) (extendSecrets st ωRest))
     (kDet : FullSecrets mFts mWots → ProbComp Bool)
-    (kBlind : BlindState mFts mWots → WotsDigits → ProbComp Bool)
-    (hk : ∀ st' tgt, BlindInv st' →
+    (kBlind : BlindState mFts mWots → ValidWots w.l.val → ProbComp Bool)
+    (hk : ∀ st' (tgt : ValidWots w.l.val), BlindInv st' →
       st'.wotsTgtMap w = some tgt →
-      st'.nvMap = st.nvMap → st'.nhMap = st.nhMap → st'.wotsRawMap = st.wotsRawMap → st'.ftsMap = st.ftsMap →
+      st'.nvMap = st.nvMap → st'.wotsRawMap = st.wotsRawMap → st'.ftsMap = st.ftsMap →
       st'.sd = st.sd → st'.sw = st.sw → st'.signedMsgs = st.signedMsgs →
       st'.log = st.log → st'.cache = st.cache →
       (∀ ωRest, DetDom st' (detSt (extendSecrets st' ωRest)) (extendSecrets st' ωRest)) →
@@ -8584,7 +8314,7 @@ private theorem ensureWotsTgt_step {mFts mWots : Nat} {D : Finset Query} (hD : F
   cases ht : st.wotsTgtMap w with
   | some tgt =>
     simp only [pure_bind]
-    exact hk st tgt hi ht rfl rfl rfl rfl rfl rfl rfl rfl rfl hd
+    exact hk st tgt hi ht rfl rfl rfl rfl rfl rfl rfl rfl hd
   | none =>
     have hnoneRaw : st.wotsRawMap w = none := by
       cases hr : st.wotsRawMap w with
@@ -8596,19 +8326,10 @@ private theorem ensureWotsTgt_step {mFts mWots : Nat} {D : Finset Query} (hD : F
     simp only [bind_assoc, pure_bind]
     rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
     apply ENNReal.tsum_le_tsum; intro tgt
-    rcases eq_or_ne (Pr[= tgt | sampleValidWotsVal w.l.val]) 0 with h0 | h0
-    · rw [h0, zero_mul, zero_mul]
-    have htgtVal : isValidWots w.l.val tgt :=
-      mem_support_sampleValidWotsVal w.l.val (by
-        by_contra hnot; exact h0 ((probOutput_eq_zero_iff _ _).mpr hnot))
     apply mul_le_mul' le_rfl
     set st' : BlindState mFts mWots := { st with wotsTgtMap := Function.update st.wotsTgtMap w (some tgt) }
     have hi' : BlindInv st' := by
-      refine ⟨hi.hcons, hi.hsv, hi.hnv, hi.hnh, hi.hb256, hi.hrLo, hi.hftsSigned, ?_, ?_, ?_, hi.hpending⟩
-      · intro w' t' ht'
-        by_cases he : w' = w
-        · subst he; simp only [st', Function.update_self, Option.some.injEq] at ht'; subst ht'; exact htgtVal
-        · simp only [st', Function.update_of_ne he] at ht'; exact hi.hwotsTgtValid w' t' ht'
+      refine ⟨hi.hcons, hi.hsv, hi.hnv, hi.hrLo, hi.hftsSigned, ?_, ?_, hi.hpending⟩
       · intro w' ctr0 cw0 hsw'
         obtain ⟨raw, tgt0, hraw, htgt0, hfs, hcw⟩ := hi.hwotsSigned w' ctr0 cw0 hsw'
         have hne : w' ≠ w := fun he => by subst he; rw [ht] at htgt0; cases htgt0
@@ -8620,14 +8341,14 @@ private theorem ensureWotsTgt_step {mFts mWots : Nat} {D : Finset Query} (hD : F
     have hd' : ∀ ωR, DetDom st' (detSt (extendSecrets st' ωR)) (extendSecrets st' ωR) := by
       intro ωR
       have hExt := extendSecrets_wotsTgt_update_of_none st w hnoneRaw ht tgt ωR
-      have hd0 := hd { ωR with wotsRaw := Function.update ωR.wotsRaw w (patchAt (decodeWots w.l.val) reencodeWots mWots (ωR.wotsRaw w) tgt) }
+      have hd0 := hd { ωR with wotsRaw := Function.update ωR.wotsRaw w (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots (ωR.wotsRaw w) tgt) }
       rw [← hExt] at hd0
       refine ⟨hd0.hsd, hd0.hsw, hd0.hsm, hd0.hlog, hd0.hseen, hd0.hbad, hd0.htag3, fun p hp => ?_⟩
       rcases hd0.htag4 p hp with hnt | ⟨tgt0, htgt0, hne0⟩
       · exact Or.inl hnt
       · have hne : p.1 ≠ w := fun he => by subst he; rw [ht] at htgt0; cases htgt0
         exact Or.inr ⟨tgt0, by simp [st', Function.update_of_ne hne, htgt0], hne0⟩
-    exact hk st' tgt hi' (by simp [st']) rfl rfl rfl rfl rfl rfl rfl rfl rfl hd'
+    exact hk st' tgt hi' (by simp [st']) rfl rfl rfl rfl rfl rfl rfl rfl hd'
 
 private theorem ensureWotsRaw_step {mFts mWots : Nat} {D : Finset Query} (hD : FullDomain D)
     (st : BlindState mFts mWots) (detSt : FullSecrets mFts mWots → DetState) (w : WotsLeaf)
@@ -8654,19 +8375,18 @@ private theorem ensureWotsRaw_step {mFts mWots : Nat} {D : Finset Query} (hD : F
     simp only [bind_assoc, pure_bind]
     apply ensureWotsTgt_step hD st detSt w hi hd kDet
       (fun st1 tgt => sampleVec mWots >>= fun raw0 =>
-        let raw := patchAt (decodeWots w.l.val) reencodeWots mWots raw0 tgt
+        let raw := patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt
         kBlind (raw, { st1 with wotsRawMap := Function.update st1.wotsRawMap w (some raw) }))
-    intro st1 tgt hi1 htgt1 _ _ hraw1 hfts1 hsd1 hsw1 hsm1 hlog1 hcache1 hd1
+    intro st1 tgt hi1 htgt1 _ hraw1 hfts1 hsd1 hsw1 hsm1 hlog1 hcache1 hd1
     have hnone1 : st1.wotsRawMap w = none := hraw1 ▸ hr
     rw [← probOutput_evalSPMF, ← absorb_wotsRaw_of_tgt hD st1 w hnone1 tgt htgt1 kDet, probOutput_evalSPMF]
     rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
     apply ENNReal.tsum_le_tsum; intro raw0
     apply mul_le_mul' le_rfl
-    set raw := patchAt (decodeWots w.l.val) reencodeWots mWots raw0 tgt
+    set raw := patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt
     set st2 : BlindState mFts mWots := { st1 with wotsRawMap := Function.update st1.wotsRawMap w (some raw) }
     have hi2 : BlindInv st2 := by
-      refine ⟨hi1.hcons, hi1.hsv, hi1.hnv, hi1.hnh, hi1.hb256, hi1.hrLo, hi1.hftsSigned, hi1.hwotsTgtValid,
-              ?_, ?_, hi1.hpending⟩
+      refine ⟨hi1.hcons, hi1.hsv, hi1.hnv, hi1.hrLo, hi1.hftsSigned, ?_, ?_, hi1.hpending⟩
       · intro w' ctr0 cw0 hsw'
         obtain ⟨r', t', hr', ht', hfs', hcw'⟩ := hi1.hwotsSigned w' ctr0 cw0 hsw'
         have hne : w' ≠ w := fun he => by subst he; rw [hnone1] at hr'; cases hr'
@@ -8677,9 +8397,9 @@ private theorem ensureWotsRaw_step {mFts mWots : Nat} {D : Finset Query} (hD : F
           simp only [st2, Function.update_self, Option.some.injEq] at hr'
           subst hr'
           refine ⟨tgt, htgt1, fun c cw hfs => ?_⟩
-          have hval : isValidWots w'.l.val tgt := hi1.hwotsTgtValid w' tgt htgt1
-          rw [firstSome_patchAt_decodeWots w'.l.val mWots raw0 tgt hval] at hfs
-          cases hfv : firstSome (decodeWots w'.l.val) mWots raw0 with
+          rw [firstSome_decodeWots_eq_map,
+              firstSome_patchAt (decodeValidWots w'.l.val) (reencodeWots w'.l.val) (decodeValidWots_reencodeWots w'.l.val)] at hfs
+          cases hfv : firstSome (decodeValidWots w'.l.val) mWots raw0 with
           | none => rw [hfv] at hfs; cases hfs
           | some p =>
             rw [hfv] at hfs
@@ -8740,7 +8460,7 @@ private theorem blindQuery_step {mFts mWots : Nat} {D : Finset Query} (hD : Full
             simp [labelNode, partialCircuitVals, extendSecrets, hsv1, hx]
           | inr s' =>
             obtain ⟨nd', hnd'⟩ := Option.isSome_iff_exists.mp ((hi.hnv s').mpr (hcond.2 (.inr s') hu))
-            simp [labelNode, siteNode, partialCircuitVals, extendSecrets, hnv1, hnd']
+            simp [labelNode, partialCircuitVals, extendSecrets, hnv1, hnd']
         unfold allowedAns; rw [h0]; dsimp only
         rw [hd1.hsd, hd1.hsw, hsd1, hsw1, if_pos ⟨hxs, hcond.2⟩]
         simp [extendSecrets, hnv1, hndS]
@@ -8767,29 +8487,7 @@ private theorem blindQuery_step {mFts mWots : Nat} {D : Finset Query} (hD : Full
         apply ENNReal.tsum_le_tsum; intro nh
         apply mul_le_mul' le_rfl
         set st1 : BlindState mFts mWots := { st with nhMap := Function.update st.nhMap s (some nh) }
-        have hi1 : BlindInv st1 := by
-          refine ⟨hi.hcons, hi.hsv, hi.hnv, ?_, ?_, hi.hrLo, hi.hftsSigned, hi.hwotsTgtValid,
-            hi.hwotsSigned, hi.hwotsRawPatch, ?_⟩
-          · intro s' h'
-            by_cases he : s' = s
-            · subst he; simp [st1, hndS]
-            · simp only [st1, Function.update_of_ne he] at h' ⊢; exact hi.hnh s' h'
-          · intro s' hk' hnv'
-            by_cases he : s' = s
-            · subst he; simp [st1]
-            · simp only [st1, Function.update_of_ne he] at hnv' ⊢; exact hi.hb256 s' hk' hnv'
-          · intro g hg
-            have hp0 := hi.hpending g hg
-            cases g with
-            | skSeed _ => trivial
-            | skPrf _ => trivial
-            | seed _ _ => exact hp0
-            | site128 _ _ => exact hp0
-            | site129 _ _ => exact hp0
-            | site256 s' _ =>
-              have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hp0; rw [hndS] at hp0; cases hp0.1
-              exact ⟨hp0.1, by simp [st1, Function.update_of_ne hne, hp0.2.1], hp0.2.2⟩
-            | rLo _ _ => exact hp0
+        have hi1 : BlindInv st1 := ⟨hi.hcons, hi.hsv, hi.hnv, hi.hrLo, hi.hftsSigned, hi.hwotsSigned, hi.hwotsRawPatch, hi.hpending⟩
         have hd1 : ∀ ωR, DetDom st1 (detSt (extendSecrets st1 ωR)) (extendSecrets st1 ωR) := by
           intro ωR
           have hExt := extendSecrets_nh_update_of_none st s hnh nh ωR
@@ -8862,17 +8560,11 @@ private theorem blindQuery_step {mFts mWots : Nat} {D : Finset Query} (hD : Full
               have hal : allowedAns (extendSecrets st ωR) (detSt (extendSecrets st ωR)) q = some (raw ⟨c, hcond.2.2.1⟩) := by
                 unfold allowedAns; rw [h0, h3, h4]; dsimp only
                 have hrawEq : (extendSecrets st ωR).wotsRaw w = raw := by simp [extendSecrets, hraw]
-                have hdis := disclosed_honestMsgSite_of_sw hi.hcons hcond.1
-                have hnvIs := (hi.hnv (honestMsgSite w)).mpr hdis
-                obtain ⟨nd0, hnd0⟩ := Option.isSome_iff_exists.mp hnvIs
-                obtain ⟨nh0, hnh0⟩ := Option.isSome_iff_exists.mp (hi.hb256 (honestMsgSite w) (siteKind_honestMsgSite w) hnvIs)
-                have hfullEq : siteFull (extendSecrets st ωR).v (honestMsgSite w) =
-                    siteFull (partialCircuitVals st) (honestMsgSite w) := by
-                  simp [siteFull, partialCircuitVals, extendSecrets, hnd0, hnh0]
+                have hndEq : (extendSecrets st ωR).v.nv (honestMsgSite w) = nd := by simp [extendSecrets, hcond.2.1]
                 have hok : ((detSt (extendSecrets st ωR)).sw w).isSome = true ∧
-                    nd = siteFull (extendSecrets st ωR).v (honestMsgSite w) ∧
+                    nd = (extendSecrets st ωR).v.nv (honestMsgSite w) ∧
                     inSearchPrefix (decodeWots w.l.val) mWots ((extendSecrets st ωR).wotsRaw w) c :=
-                  ⟨(hd ωR).hsw.symm ▸ hcond.1, hfullEq.symm ▸ hcond.2.1, hrawEq.symm ▸ hcond.2.2⟩
+                  ⟨(hd ωR).hsw.symm ▸ hcond.1, hndEq.symm, hrawEq.symm ▸ hcond.2.2⟩
                 rw [dif_pos hok]; simp [hrawEq]
               unfold detachedQuery; rw [hal]; simp
             simp_rw [hrew]
@@ -8948,7 +8640,9 @@ private theorem blindQuery_step {mFts mWots : Nat} {D : Finset Query} (hD : Full
           cases frame q with
           | some p =>
             rcases p with ⟨s, xs⟩; dsimp only
-            cases st1.nvMap s <;> rfl
+            split_ifs
+            · rfl
+            · cases st1.nvMap s <;> rfl
           | none =>
             split_ifs
             · rfl
@@ -8981,7 +8675,7 @@ private theorem blindQuery_step {mFts mWots : Nat} {D : Finset Query} (hD : Full
         apply ensureWotsTgt_step hD st detSt w hi hd
           (fun ω => (simulateQ shared (detachedQuery ω (detSt ω) q)).run st.cache >>= kDet ω)
           (fun st1 _ => ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => kBlind (blindRecordBad st1 q y) y)
-        intro st1 tgt hi1 htgt1 hnv1 hnh1 hraw1 hfts1 hsd1 hsw1 hsm1 hlog1 hc1 hd1
+        intro st1 tgt hi1 htgt1 hnv1 hraw1 hfts1 hsd1 hsw1 hsm1 hlog1 hc1 hd1
         have hba1 : blindAllowed st1 q = none := by
           have h0 : frame q = none := by
             cases hf : frame q with | none => rfl | some _ =>
@@ -8996,12 +8690,9 @@ private theorem blindQuery_step {mFts mWots : Nat} {D : Finset Query} (hD : Full
           | none => rfl
           | some raw =>
             rw [hraw] at hba; dsimp only at hba ⊢
-            have hsf1 : siteFull (partialCircuitVals st1) (honestMsgSite w) = siteFull (partialCircuitVals st) (honestMsgSite w) := by
-              simp [siteFull, partialCircuitVals, hnv1, hnh1]
-            by_cases hcond : (st.sw w).isSome = true ∧ nd = siteFull (partialCircuitVals st) (honestMsgSite w) ∧
-                inSearchPrefix (decodeWots w.l.val) mWots raw c
+            by_cases hcond : (st.sw w).isSome = true ∧ st.nvMap (honestMsgSite w) = some nd ∧ inSearchPrefix (decodeWots w.l.val) mWots raw c
             · rw [dif_pos hcond] at hba; cases hba
-            · rw [dif_neg (by rw [hsw1, hsf1]; exact hcond)]
+            · rw [dif_neg (by rw [hsw1, hnv1]; exact hcond)]
         rw [← hc1]
         exact hmiss st1 hi1 hc1 hd1 hba1 (fun w' _ _ hw' => by
           rw [h4] at hw'; injection hw' with hp; rw [← (Prod.mk.inj hp).1, htgt1]; rfl)
@@ -9015,7 +8706,7 @@ private theorem revealRLo_step {mFts mWots : Nat} {D : Finset Query} (hD : FullD
     (hk : ∀ st' r,
       st'.rLoMap msg = some r →
       (∀ m, (st'.rLoMap m).isSome ↔ (st.rLoMap m).isSome ∨ m = msg) →
-      st'.svMap = st.svMap → st'.nvMap = st.nvMap → st'.nhMap = st.nhMap → st'.ftsMap = st.ftsMap →
+      st'.svMap = st.svMap → st'.nvMap = st.nvMap → st'.ftsMap = st.ftsMap →
       st'.wotsTgtMap = st.wotsTgtMap → st'.wotsRawMap = st.wotsRawMap →
       st'.sd = st.sd → st'.sw = st.sw → st'.signedMsgs = st.signedMsgs →
       st'.log = st.log → st'.cache = st.cache →
@@ -9029,7 +8720,7 @@ private theorem revealRLo_step {mFts mWots : Nat} {D : Finset Query} (hD : FullD
   cases hr : st.rLoMap msg with
   | some r =>
     simp only [pure_bind]
-    refine hk st r hr (fun m => ?_) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpend hd
+    refine hk st r hr (fun m => ?_) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpend hd
     by_cases hm : m = msg
     · subst hm; simp [hr]
     · simp [hm]
@@ -9046,7 +8737,7 @@ private theorem revealRLo_step {mFts mWots : Nat} {D : Finset Query} (hD : FullD
     have hExt : ∀ ωR, extendSecrets st' ωR = extendSecrets { st with rLoMap := Function.update st.rLoMap msg (some r) } ωR :=
       fun _ => rfl
     simp_rw [← hExt]
-    refine hk st' r (by simp [st']) (fun m => ?_) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl ?_ ?_
+    refine hk st' r (by simp [st']) (fun m => ?_) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl ?_ ?_
     · by_cases hm : m = msg
       · subst hm; simp [st']
       · simp [st', hm]
@@ -9057,9 +8748,7 @@ private theorem revealRLo_step {mFts mWots : Nat} {D : Finset Query} (hD : FullD
       | skSeed _ => trivial
       | skPrf _ => trivial
       | seed sd' _ => exact hp0
-      | site128 s' _ => exact hp0
-      | site129 s' _ => exact hp0
-      | site256 s' _ => exact hp0
+      | site s' _ => exact hp0
       | rLo m' _ =>
         have hne : m' ≠ msg := of_decide_eq_true hflt
         simp only [PendingUnsampled] at hp0 ⊢
@@ -9080,8 +8769,6 @@ private theorem revealRLo_step {mFts mWots : Nat} {D : Finset Query} (hD : FullD
 
 private theorem revealLabel_step {mFts mWots : Nat} {D : Finset Query} (hD : FullDomain D)
     (st : BlindState mFts mWots) (detSt : FullSecrets mFts mWots → DetState) (u : Label)
-    (hnh : ∀ s, (st.nhMap s).isSome → (st.nvMap s).isSome)
-    (hb256 : ∀ s, siteKind s = .b256 → (st.nvMap s).isSome → (st.nhMap s).isSome)
     (hpend : ∀ g ∈ st.pending, PendingUnsampled st g)
     (hd : ∀ ωRest, DetDom st (detSt (extendSecrets st ωRest)) (extendSecrets st ωRest))
     (kDet : FullSecrets mFts mWots → ProbComp Bool)
@@ -9089,8 +8776,6 @@ private theorem revealLabel_step {mFts mWots : Nat} {D : Finset Query} (hD : Ful
     (hk : ∀ st',
       (∀ sd, (st'.svMap sd).isSome ↔ (st.svMap sd).isSome ∨ u = .inl sd) →
       (∀ s, (st'.nvMap s).isSome ↔ (st.nvMap s).isSome ∨ u = .inr s) →
-      (∀ s, (st'.nhMap s).isSome → (st'.nvMap s).isSome) →
-      (∀ s, siteKind s = .b256 → (st'.nvMap s).isSome → (st'.nhMap s).isSome) →
       st'.rLoMap = st.rLoMap → st'.ftsMap = st.ftsMap →
       st'.wotsTgtMap = st.wotsTgtMap → st'.wotsRawMap = st.wotsRawMap →
       st'.sd = st.sd → st'.sw = st.sw → st'.signedMsgs = st.signedMsgs →
@@ -9107,7 +8792,7 @@ private theorem revealLabel_step {mFts mWots : Nat} {D : Finset Query} (hD : Ful
     cases hs : st.svMap sd with
     | some x =>
       dsimp only; simp only [pure_bind]
-      refine hk st (fun sd' => ?_) (fun s' => by simp) hnh hb256 rfl rfl rfl rfl rfl rfl rfl rfl rfl hpend hd
+      refine hk st (fun sd' => ?_) (fun s' => by simp) rfl rfl rfl rfl rfl rfl rfl rfl rfl hpend hd
       by_cases he : sd' = sd
       · subst he; simp [hs]
       · simp [Ne.symm he]
@@ -9125,7 +8810,7 @@ private theorem revealLabel_step {mFts mWots : Nat} {D : Finset Query} (hD : Ful
       have hExt : ∀ ωR, extendSecrets st' ωR = extendSecrets { st with svMap := Function.update st.svMap sd (some x) } ωR :=
         fun _ => rfl
       simp_rw [← hExt]
-      refine hk st' (fun sd' => ?_) (fun s' => by simp [st']) hnh hb256 rfl rfl rfl rfl rfl rfl rfl rfl rfl ?_ ?_
+      refine hk st' (fun sd' => ?_) (fun s' => by simp [st']) rfl rfl rfl rfl rfl rfl rfl rfl rfl ?_ ?_
       · by_cases he : sd' = sd
         · subst he; simp [st']
         · simp [st', he, Ne.symm he]
@@ -9139,9 +8824,7 @@ private theorem revealLabel_step {mFts mWots : Nat} {D : Finset Query} (hD : Ful
           have hne : sd' ≠ sd := of_decide_eq_true hflt
           simp only [PendingUnsampled] at hp0 ⊢
           simp [st', Function.update_of_ne hne, hp0]
-        | site128 s' _ => exact hp0
-        | site129 s' _ => exact hp0
-        | site256 s' _ => exact hp0
+        | site s' _ => exact hp0
         | rLo m' _ => exact hp0
       · intro ωR
         have hExt2 := extendSecrets_sv_update_of_none st sd hs x ωR
@@ -9160,203 +8843,56 @@ private theorem revealLabel_step {mFts mWots : Nat} {D : Finset Query} (hD : Ful
     cases hn : st.nvMap s with
     | some nd =>
       dsimp only; simp only [pure_bind]
-      refine hk st (fun sd' => by simp) (fun s' => ?_) hnh hb256 rfl rfl rfl rfl rfl rfl rfl rfl rfl hpend hd
+      refine hk st (fun sd' => by simp) (fun s' => ?_) rfl rfl rfl rfl rfl rfl rfl rfl rfl hpend hd
       by_cases he : s' = s
       · subst he; simp [hn]
       · simp [Ne.symm he]
     | none =>
-      have hnhNone : st.nhMap s = none :=
-        Option.not_isSome_iff_eq_none.mp (fun h => by have := hnh s h; rw [hn] at this; cases this)
-      cases hknd : siteKind s with
-      | b128 =>
-        dsimp only
-        rw [← probOutput_evalSPMF, ← absorb_nv hD st s hn kDet, probOutput_evalSPMF]
-        simp only [bind_assoc, pure_bind]
-        rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
-        apply ENNReal.tsum_le_tsum; intro nd
-        apply mul_le_mul' le_rfl
-        let hit := st.pending.any fun g => match g with | .site128 s' v => decide (s' = s ∧ v = nodeLo nd) | _ => false
-        let pend' := st.pending.filter fun g => match g with | .site128 s' _ => decide (s' ≠ s) | _ => true
-        set st' : BlindState mFts mWots :=
-          { st with nvMap := Function.update st.nvMap s (some nd), badNonTag3 := st.badNonTag3 || hit, pending := pend' }
-        have hExt : ∀ ωR, extendSecrets st' ωR = extendSecrets { st with nvMap := Function.update st.nvMap s (some nd) } ωR :=
-          fun _ => rfl
-        simp_rw [← hExt]
-        refine hk st' (fun sd' => by simp [st']) (fun s' => ?_) ?_ ?_ rfl rfl rfl rfl rfl rfl rfl rfl rfl ?_ ?_
-        · by_cases he : s' = s
-          · subst he; simp [st']
-          · simp [st', he, Ne.symm he]
-        · intro s' h'
-          by_cases he : s' = s
-          · subst he; simp [st']
-          · simp [st', Function.update_of_ne he, hnh s' h']
-        · intro s' hk' hnv'
-          by_cases he : s' = s
-          · subst he; rw [hknd] at hk'; cases hk'
-          · simp only [st', Function.update_of_ne he] at hnv' ⊢; exact hb256 s' hk' hnv'
-        · intro g hg
-          obtain ⟨hg0, hflt⟩ := List.mem_filter.mp hg
-          have hp0 := hpend g hg0
-          cases g with
-          | skSeed _ => trivial
-          | skPrf _ => trivial
-          | seed _ _ => exact hp0
-          | site128 s' _ =>
-            have hne : s' ≠ s := of_decide_eq_true hflt
-            exact ⟨by simp [st', Function.update_of_ne hne, hp0.1], hp0.2⟩
-          | site129 s' _ =>
-            have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hp0; rw [hknd] at hp0; cases hp0.2
-            exact ⟨by simp [st', Function.update_of_ne hne, hp0.1], hp0.2⟩
-          | site256 s' _ =>
-            have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hp0; rw [hknd] at hp0; cases hp0.2.2
-            exact ⟨by simp [st', Function.update_of_ne hne, hp0.1], hp0.2.1, hp0.2.2⟩
-          | rLo _ _ => exact hp0
-        · intro ωR
-          have hExt2 := extendSecrets_nv_update_of_none st s hn nd ωR
-          have hd0 := hd { ωR with v := { ωR.v with nv := Function.update ωR.v.nv s nd } }
-          rw [← hExt2, ← hExt ωR] at hd0
-          refine ⟨hd0.hsd, hd0.hsw, hd0.hsm, hd0.hlog, hd0.hseen, ?_, hd0.htag3, fun p hp => ?_⟩
-          · intro hbad
-            have h1 := hd0.hbad hbad
-            have hndEq : (extendSecrets st' ωR).v.nv s = nd := by simp [st', extendSecrets]
-            exact (revealSite128_pending_equiv st s nd (extendSecrets st' ωR) hndEq).trans h1
-          · rcases hd0.htag4 p hp with hnt | hne
-            · exact Or.inl (by simp [st', hnt])
-            · exact Or.inr hne
-      | b129 =>
-        dsimp only
-        rw [← probOutput_evalSPMF, ← absorb_nv hD st s hn kDet, probOutput_evalSPMF]
-        simp only [bind_assoc, pure_bind]
-        rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
-        apply ENNReal.tsum_le_tsum; intro nd
-        apply mul_le_mul' le_rfl
-        let hit := st.pending.any fun g => match g with | .site129 s' v => decide (s' = s ∧ v = nd) | _ => false
-        let pend' := st.pending.filter fun g => match g with | .site129 s' _ => decide (s' ≠ s) | _ => true
-        set st' : BlindState mFts mWots :=
-          { st with nvMap := Function.update st.nvMap s (some nd), badNonTag3 := st.badNonTag3 || hit, pending := pend' }
-        have hExt : ∀ ωR, extendSecrets st' ωR = extendSecrets { st with nvMap := Function.update st.nvMap s (some nd) } ωR :=
-          fun _ => rfl
-        simp_rw [← hExt]
-        refine hk st' (fun sd' => by simp [st']) (fun s' => ?_) ?_ ?_ rfl rfl rfl rfl rfl rfl rfl rfl rfl ?_ ?_
-        · by_cases he : s' = s
-          · subst he; simp [st']
-          · simp [st', he, Ne.symm he]
-        · intro s' h'
-          by_cases he : s' = s
-          · subst he; simp [st']
-          · simp [st', Function.update_of_ne he, hnh s' h']
-        · intro s' hk' hnv'
-          by_cases he : s' = s
-          · subst he; rw [hknd] at hk'; cases hk'
-          · simp only [st', Function.update_of_ne he] at hnv' ⊢; exact hb256 s' hk' hnv'
-        · intro g hg
-          obtain ⟨hg0, hflt⟩ := List.mem_filter.mp hg
-          have hp0 := hpend g hg0
-          cases g with
-          | skSeed _ => trivial
-          | skPrf _ => trivial
-          | seed _ _ => exact hp0
-          | site128 s' _ =>
-            have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hp0; rw [hknd] at hp0; cases hp0.2
-            exact ⟨by simp [st', Function.update_of_ne hne, hp0.1], hp0.2⟩
-          | site129 s' _ =>
-            have hne : s' ≠ s := of_decide_eq_true hflt
-            exact ⟨by simp [st', Function.update_of_ne hne, hp0.1], hp0.2⟩
-          | site256 s' _ =>
-            have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hp0; rw [hknd] at hp0; cases hp0.2.2
-            exact ⟨by simp [st', Function.update_of_ne hne, hp0.1], hp0.2.1, hp0.2.2⟩
-          | rLo _ _ => exact hp0
-        · intro ωR
-          have hExt2 := extendSecrets_nv_update_of_none st s hn nd ωR
-          have hd0 := hd { ωR with v := { ωR.v with nv := Function.update ωR.v.nv s nd } }
-          rw [← hExt2, ← hExt ωR] at hd0
-          refine ⟨hd0.hsd, hd0.hsw, hd0.hsm, hd0.hlog, hd0.hseen, ?_, hd0.htag3, fun p hp => ?_⟩
-          · intro hbad
-            have h1 := hd0.hbad hbad
-            have hndEq : (extendSecrets st' ωR).v.nv s = nd := by simp [st', extendSecrets]
-            exact (revealSite129_pending_equiv st s nd (extendSecrets st' ωR) hndEq).trans h1
-          · rcases hd0.htag4 p hp with hnt | hne
-            · exact Or.inl (by simp [st', hnt])
-            · exact Or.inr hne
-      | b256 =>
-        dsimp only
-        rw [← probOutput_evalSPMF, ← absorb_nv_nh hD st s hn hnhNone kDet, probOutput_evalSPMF]
-        simp only [bind_assoc, pure_bind]
-        rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
-        apply ENNReal.tsum_le_tsum; intro nd
-        apply mul_le_mul' le_rfl
-        rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
-        apply ENNReal.tsum_le_tsum; intro nh
-        apply mul_le_mul' le_rfl
-        let full := combineSiteAns nd nh
-        let hit := st.pending.any fun g => match g with | .site256 s' v => decide (s' = s ∧ v = full) | _ => false
-        let pend' := st.pending.filter fun g => match g with | .site256 s' _ => decide (s' ≠ s) | _ => true
-        set st' : BlindState mFts mWots :=
-          { st with
-            nvMap := Function.update st.nvMap s (some nd)
-            nhMap := Function.update st.nhMap s (some nh)
-            badNonTag3 := st.badNonTag3 || hit
-            pending := pend' }
-        have hExt : ∀ ωR, extendSecrets st' ωR =
-            extendSecrets { st with nvMap := Function.update st.nvMap s (some nd),
-                                    nhMap := Function.update st.nhMap s (some nh) } ωR :=
-          fun _ => rfl
-        simp_rw [← hExt]
-        refine hk st' (fun sd' => by simp [st']) (fun s' => ?_) ?_ ?_ rfl rfl rfl rfl rfl rfl rfl rfl rfl ?_ ?_
-        · by_cases he : s' = s
-          · subst he; simp [st']
-          · simp [st', he, Ne.symm he]
-        · intro s' h'
-          by_cases he : s' = s
-          · subst he; simp [st']
-          · simp only [st', Function.update_of_ne he] at h' ⊢; exact hnh s' h'
-        · intro s' hk' hnv'
-          by_cases he : s' = s
-          · subst he; simp [st']
-          · simp only [st', Function.update_of_ne he] at hnv' ⊢; exact hb256 s' hk' hnv'
-        · intro g hg
-          obtain ⟨hg0, hflt⟩ := List.mem_filter.mp hg
-          have hp0 := hpend g hg0
-          cases g with
-          | skSeed _ => trivial
-          | skPrf _ => trivial
-          | seed _ _ => exact hp0
-          | site128 s' _ =>
-            have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hp0; rw [hknd] at hp0; cases hp0.2
-            exact ⟨by simp [st', Function.update_of_ne hne, hp0.1], hp0.2⟩
-          | site129 s' _ =>
-            have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hp0; rw [hknd] at hp0; cases hp0.2
-            exact ⟨by simp [st', Function.update_of_ne hne, hp0.1], hp0.2⟩
-          | site256 s' _ =>
-            have hne : s' ≠ s := of_decide_eq_true hflt
-            exact ⟨by simp [st', Function.update_of_ne hne, hp0.1],
-                   by simp [st', Function.update_of_ne hne, hp0.2.1], hp0.2.2⟩
-          | rLo _ _ => exact hp0
-        · intro ωR
-          have hExt2 : extendSecrets { st with nvMap := Function.update st.nvMap s (some nd),
-                                               nhMap := Function.update st.nhMap s (some nh) } ωR =
-              extendSecrets st { ωR with v := { ωR.v with
-                nv := Function.update ωR.v.nv s nd, nh := Function.update ωR.v.nh s nh } } := by
-            rw [extendSecrets_nh_update_of_none { st with nvMap := Function.update st.nvMap s (some nd) } s hnhNone nh ωR,
-                extendSecrets_nv_update_of_none st s hn nd _]
-          have hd0 := hd { ωR with v := { ωR.v with
-            nv := Function.update ωR.v.nv s nd, nh := Function.update ωR.v.nh s nh } }
-          rw [← hExt2, ← hExt ωR] at hd0
-          refine ⟨hd0.hsd, hd0.hsw, hd0.hsm, hd0.hlog, hd0.hseen, ?_, hd0.htag3, fun p hp => ?_⟩
-          · intro hbad
-            have h1 := hd0.hbad hbad
-            have hndEq : (extendSecrets st' ωR).v.nv s = nd := by simp [st', extendSecrets]
-            have hnhEq : (extendSecrets st' ωR).v.nh s = nh := by simp [st', extendSecrets]
-            exact (revealSite256_pending_equiv st s nd nh (extendSecrets st' ωR) hndEq hnhEq).trans h1
-          · rcases hd0.htag4 p hp with hnt | hne
-            · exact Or.inl (by simp [st', hnt])
-            · exact Or.inr hne
+      dsimp only
+      rw [← probOutput_evalSPMF, ← absorb_nv hD st s hn kDet, probOutput_evalSPMF]
+      simp only [bind_assoc, pure_bind]
+      rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
+      apply ENNReal.tsum_le_tsum; intro nd
+      apply mul_le_mul' le_rfl
+      let hit := st.pending.any fun g => match g with | .site s' v => decide (s' = s ∧ v = nd) | _ => false
+      let pend' := st.pending.filter fun g => match g with | .site s' _ => decide (s' ≠ s) | _ => true
+      set st' : BlindState mFts mWots :=
+        { st with nvMap := Function.update st.nvMap s (some nd), badNonTag3 := st.badNonTag3 || hit, pending := pend' }
+      have hExt : ∀ ωR, extendSecrets st' ωR = extendSecrets { st with nvMap := Function.update st.nvMap s (some nd) } ωR :=
+        fun _ => rfl
+      simp_rw [← hExt]
+      refine hk st' (fun sd' => by simp [st']) (fun s' => ?_) rfl rfl rfl rfl rfl rfl rfl rfl rfl ?_ ?_
+      · by_cases he : s' = s
+        · subst he; simp [st']
+        · simp [st', he, Ne.symm he]
+      · intro g hg
+        obtain ⟨hg0, hflt⟩ := List.mem_filter.mp hg
+        have hp0 := hpend g hg0
+        cases g with
+        | skSeed _ => trivial
+        | skPrf _ => trivial
+        | seed sd' _ => exact hp0
+        | site s' _ =>
+          have hne : s' ≠ s := of_decide_eq_true hflt
+          simp only [PendingUnsampled] at hp0 ⊢
+          simp [st', Function.update_of_ne hne, hp0]
+        | rLo m' _ => exact hp0
+      · intro ωR
+        have hExt2 := extendSecrets_nv_update_of_none st s hn nd ωR
+        have hd0 := hd { ωR with v := { ωR.v with nv := Function.update ωR.v.nv s nd } }
+        rw [← hExt2, ← hExt ωR] at hd0
+        refine ⟨hd0.hsd, hd0.hsw, hd0.hsm, hd0.hlog, hd0.hseen, ?_, hd0.htag3, fun p hp => ?_⟩
+        · intro hbad
+          have h1 := hd0.hbad hbad
+          have hndEq : (extendSecrets st' ωR).v.nv s = nd := by simp [st', extendSecrets]
+          exact (revealSite_pending_equiv st s nd (extendSecrets st' ωR) hndEq).trans h1
+        · rcases hd0.htag4 p hp with hnt | hne
+          · exact Or.inl (by simp [st', hnt])
+          · exact Or.inr hne
 
 private theorem revealLabels_step {mFts mWots : Nat} {D : Finset Query} (hD : FullDomain D)
     (L : List Label) :
     ∀ (st : BlindState mFts mWots) (detSt : FullSecrets mFts mWots → DetState)
-      (_hnh : ∀ s, (st.nhMap s).isSome → (st.nvMap s).isSome)
-      (_hb256 : ∀ s, siteKind s = .b256 → (st.nvMap s).isSome → (st.nhMap s).isSome)
       (_hpend : ∀ g ∈ st.pending, PendingUnsampled st g)
       (_hd : ∀ ωRest, DetDom st (detSt (extendSecrets st ωRest)) (extendSecrets st ωRest))
       (kDet : FullSecrets mFts mWots → ProbComp Bool)
@@ -9364,8 +8900,6 @@ private theorem revealLabels_step {mFts mWots : Nat} {D : Finset Query} (hD : Fu
       (∀ st',
         (∀ sd, (st'.svMap sd).isSome ↔ (st.svMap sd).isSome ∨ .inl sd ∈ L) →
         (∀ s, (st'.nvMap s).isSome ↔ (st.nvMap s).isSome ∨ .inr s ∈ L) →
-        (∀ s, (st'.nhMap s).isSome → (st'.nvMap s).isSome) →
-        (∀ s, siteKind s = .b256 → (st'.nvMap s).isSome → (st'.nhMap s).isSome) →
         st'.rLoMap = st.rLoMap → st'.ftsMap = st.ftsMap →
         st'.wotsTgtMap = st.wotsTgtMap → st'.wotsRawMap = st.wotsRawMap →
         st'.sd = st.sd → st'.sw = st.sw → st'.signedMsgs = st.signedMsgs →
@@ -9378,39 +8912,29 @@ private theorem revealLabels_step {mFts mWots : Nat} {D : Finset Query} (hD : Fu
       Pr[= true | revealLabels st L >>= kBlind] := by
   induction L with
   | nil =>
-    intro st detSt hnh hb256 hpend hd kDet kBlind hk
+    intro st detSt hpend hd kDet kBlind hk
     simp only [revealLabels, pure_bind]
-    exact hk st (fun _ => by simp) (fun _ => by simp) hnh hb256 rfl rfl rfl rfl rfl rfl rfl rfl rfl hpend hd
+    exact hk st (fun _ => by simp) (fun _ => by simp) rfl rfl rfl rfl rfl rfl rfl rfl rfl hpend hd
   | cons u rest ih =>
-    intro st detSt hnh hb256 hpend hd kDet kBlind hk
+    intro st detSt hpend hd kDet kBlind hk
     simp only [revealLabels, bind_assoc]
-    apply revealLabel_step hD st detSt u hnh hb256 hpend hd kDet (fun st1 => revealLabels st1 rest >>= kBlind)
-    intro st1 hsv1 hnv1 hnh1 hb256_1 hr1 hfts1 htgt1 hraw1 hsd1 hsw1 hsm1 hlog1 hc1 hpend1 hd1
-    apply ih st1 detSt hnh1 hb256_1 hpend1 hd1 kDet kBlind
-    intro st2 hsv2 hnv2 hnh2 hb256_2 hr2 hfts2 htgt2 hraw2 hsd2 hsw2 hsm2 hlog2 hc2 hpend2 hd2
-    refine hk st2 (fun sd => ?_) (fun s => ?_) hnh2 hb256_2 (hr2.trans hr1) (hfts2.trans hfts1)
-      (htgt2.trans htgt1) (hraw2.trans hraw1) (hsd2.trans hsd1) (hsw2.trans hsw1)
-      (hsm2.trans hsm1) (hlog2.trans hlog1) (hc2.trans hc1) hpend2 hd2
+    apply revealLabel_step hD st detSt u hpend hd kDet (fun st1 => revealLabels st1 rest >>= kBlind)
+    intro st1 hsv1 hnv1 hr1 hfts1 htgt1 hraw1 hsd1 hsw1 hsm1 hlog1 hc1 hpend1 hd1
+    apply ih st1 detSt hpend1 hd1 kDet kBlind
+    intro st2 hsv2 hnv2 hr2 hfts2 htgt2 hraw2 hsd2 hsw2 hsm2 hlog2 hc2 hpend2 hd2
+    refine hk st2 (fun sd => ?_) (fun s => ?_)
+      (hr2.trans hr1) (hfts2.trans hfts1) (htgt2.trans htgt1) (hraw2.trans hraw1)
+      (hsd2.trans hsd1) (hsw2.trans hsw1) (hsm2.trans hsm1) (hlog2.trans hlog1) (hc2.trans hc1)
+      hpend2 hd2
     · rw [hsv2, hsv1, List.mem_cons, or_assoc]
-      constructor <;> rintro (h | h | h)
-      · exact Or.inl h
-      · exact Or.inr (Or.inl h.symm)
-      · exact Or.inr (Or.inr h)
-      · exact Or.inl h
-      · exact Or.inr (Or.inl h.symm)
-      · exact Or.inr (Or.inr h)
+      exact or_congr_right (or_congr_left eq_comm)
     · rw [hnv2, hnv1, List.mem_cons, or_assoc]
-      constructor <;> rintro (h | h | h)
-      · exact Or.inl h
-      · exact Or.inr (Or.inl h.symm)
-      · exact Or.inr (Or.inr h)
-      · exact Or.inl h
-      · exact Or.inr (Or.inl h.symm)
-      · exact Or.inr (Or.inr h)
+      exact or_congr_right (or_congr_left eq_comm)
 
 private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD : FullDomain D)
-    (st : BlindState mFts mWots) (detSt : FullSecrets mFts mWots → DetState) (msg : Message)
-    (rawFts : Fin mFts → BitVec 256) (hfts : st.ftsMap msg = some rawFts)
+    (st : BlindState mFts mWots) (detSt : FullSecrets mFts mWots → DetState)
+    (msg : Message) (rawFts : Fin mFts → BitVec 256)
+    (hfts : st.ftsMap msg = some rawFts)
     (hi : BlindInv st) (hd : ∀ ωRest, DetDom st (detSt (extendSecrets st ωRest)) (extendSecrets st ωRest))
     (kDet : FullSecrets mFts mWots → Option (Bytes S_BYTES) → DetState → QueryCache HashSpec → ProbComp Bool)
     (kBlind : BlindState mFts mWots → Option (Bytes S_BYTES) → ProbComp Bool)
@@ -9421,42 +8945,36 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
       Pr[= true | kBlind st' osig]) :
     Pr[= true | sampleFullSecrets mFts mWots D >>= fun ωRest =>
       let ω := extendSecrets st ωRest
-      let r := signStepDet ω (detSt ω) msg
-      kDet ω r.1 r.2 st.cache] ≤
+      let p := signStepDet ω (detSt ω) msg
+      kDet ω p.1 p.2 st.cache] ≤
     Pr[= true | blindSignFromRaw st msg rawFts >>= fun r => kBlind r.2 r.1] := by
-  dsimp only
   unfold blindSignFromRaw
-  cases hF : firstSome decodeHMsg mFts rawFts with
-  | none =>
-    simp only [pure_bind]
+  generalize hF : firstSome decodeHMsg mFts rawFts = oFts
+  rcases oFts with _ | ⟨ctrFts, gd⟩
+  · simp only [pure_bind]
     set st' : BlindState mFts mWots := { st with log := st.log ++ [⟨msg, none⟩] }
-    have hi' : BlindInv st' :=
-      ⟨hi.hcons, hi.hsv, hi.hnv, hi.hnh, hi.hb256, hi.hrLo, hi.hftsSigned, hi.hwotsTgtValid,
-       hi.hwotsSigned, hi.hwotsRawPatch, hi.hpending⟩
-    have hss : ∀ ωR, signStepDet (extendSecrets st ωR) (detSt (extendSecrets st ωR)) msg =
-        (none, { detSt (extendSecrets st ωR) with log := (detSt (extendSecrets st ωR)).log ++ [⟨msg, none⟩] }) := by
-      intro ωR
-      unfold signStepDet
-      have hfEq : firstSome decodeHMsg mFts ((extendSecrets st ωR).ftsRaw msg) = none := by
-        simpa [extendSecrets, hfts] using hF
-      rw [hfEq]
-    have hExt : ∀ ωR, extendSecrets st' ωR = extendSecrets st ωR := fun _ => rfl
+    have hi' : BlindInv st' := ⟨hi.hcons, hi.hsv, hi.hnv, hi.hrLo, hi.hftsSigned, hi.hwotsSigned, hi.hwotsRawPatch, hi.hpending⟩
     have hd' : ∀ ωR, DetDom st' (signStepDet (extendSecrets st' ωR) (detSt (extendSecrets st' ωR)) msg).2 (extendSecrets st' ωR) := by
       intro ωR
-      rw [hExt ωR, hss ωR]
       have hd0 := hd ωR
-      exact ⟨hd0.hsd, hd0.hsw, hd0.hsm, by simp [st', hd0.hlog], hd0.hseen, hd0.hbad, hd0.htag3, hd0.htag4⟩
+      have hfEq : firstSome decodeHMsg mFts ((extendSecrets st' ωR).ftsRaw msg) = none := by
+        simpa [st', extendSecrets, hfts] using hF
+      unfold signStepDet; rw [hfEq]
+      refine ⟨hd0.hsd, hd0.hsw, hd0.hsm, ?_, hd0.hseen, hd0.hbad, hd0.htag3, hd0.htag4⟩
+      change (detSt (extendSecrets st ωR)).log ++ [⟨msg, none⟩] = st.log ++ [⟨msg, none⟩]
+      rw [hd0.hlog]
     have hrew : ∀ ωR,
-        kDet (extendSecrets st ωR)
-          (signStepDet (extendSecrets st ωR) (detSt (extendSecrets st ωR)) msg).1
-          (signStepDet (extendSecrets st ωR) (detSt (extendSecrets st ωR)) msg).2 st.cache =
+        (let ω := extendSecrets st ωR; let p := signStepDet ω (detSt ω) msg; kDet ω p.1 p.2 st.cache) =
         kDet (extendSecrets st' ωR) none (signStepDet (extendSecrets st' ωR) (detSt (extendSecrets st' ωR)) msg).2 st'.cache := by
-      intro ωR; rw [hExt ωR, hss ωR]
+      intro ωR
+      have hfEq : firstSome decodeHMsg mFts ((extendSecrets st ωR).ftsRaw msg) = none := by
+        simpa [extendSecrets, hfts] using hF
+      have hp1 : (signStepDet (extendSecrets st ωR) (detSt (extendSecrets st ωR)) msg).1 = none := by
+        unfold signStepDet; rw [hfEq]
+      dsimp only; rw [hp1]; rfl
     simp_rw [hrew]
     exact hk st' (fun ω => (signStepDet ω (detSt ω) msg).2) none hi' hd'
-  | some pF =>
-    rcases pF with ⟨ctrFts, gd⟩
-    dsimp only
+  · dsimp only
     let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
     simp only [bind_assoc]
     apply ensureWotsRaw_step hD st detSt (wotsLeafOfPos ⟨0, by decide⟩ pos) hi hd
@@ -9493,9 +9011,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
         Pr[= true | kBlind { st4 with log := st4.log ++ [⟨msg, none⟩] } none] := by
       intro hnone
       set st' : BlindState mFts mWots := { st4 with log := st4.log ++ [⟨msg, none⟩] }
-      have hi' : BlindInv st' :=
-        ⟨hi4.hcons, hi4.hsv, hi4.hnv, hi4.hnh, hi4.hb256, hi4.hrLo, hi4.hftsSigned, hi4.hwotsTgtValid,
-         hi4.hwotsSigned, hi4.hwotsRawPatch, hi4.hpending⟩
+      have hi' : BlindInv st' := ⟨hi4.hcons, hi4.hsv, hi4.hnv, hi4.hrLo, hi4.hftsSigned, hi4.hwotsSigned, hi4.hwotsRawPatch, hi4.hpending⟩
       have hssNone : ∀ ωR,
           let d := detSt (extendSecrets st4 ωR)
           signStepDet (extendSecrets st4 ωR) d msg = (none, { d with log := d.log ++ [⟨msg, none⟩] }) := by
@@ -9510,33 +9026,32 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
         dsimp only
         unfold signStepDet; rw [hfEq]; dsimp only
         rw [h0Eq, h1Eq, h2Eq, h3Eq, h4Eq]
-        cases h0 : firstSome (decodeWots 0) mWots r0 with
-        | none => rfl
-        | some _ =>
-          cases h1 : firstSome (decodeWots 1) mWots r1 with
-          | none => rfl
-          | some _ =>
-            cases h2 : firstSome (decodeWots 2) mWots r2 with
-            | none => rfl
-            | some _ =>
-              cases h3 : firstSome (decodeWots 3) mWots r3 with
-              | none => rfl
-              | some _ =>
-                cases h4 : firstSome (decodeWots 4) mWots r4 with
-                | none => rfl
-                | some _ => rw [h0, h1, h2, h3, h4] at hnone; cases hnone
-      have hExt' : ∀ ωR, extendSecrets st' ωR = extendSecrets st4 ωR := fun _ => rfl
+        generalize firstSome (decodeWots 0) mWots r0 = o0 at hnone ⊢
+        generalize firstSome (decodeWots 1) mWots r1 = o1 at hnone ⊢
+        generalize firstSome (decodeWots 2) mWots r2 = o2 at hnone ⊢
+        generalize firstSome (decodeWots 3) mWots r3 = o3 at hnone ⊢
+        generalize firstSome (decodeWots 4) mWots r4 = o4 at hnone ⊢
+        rcases o0 with _ | ⟨_, _⟩; · rfl
+        rcases o1 with _ | ⟨_, _⟩; · rfl
+        rcases o2 with _ | ⟨_, _⟩; · rfl
+        rcases o3 with _ | ⟨_, _⟩; · rfl
+        rcases o4 with _ | ⟨_, _⟩; · rfl
+        cases hnone
       have hd' : ∀ ωR, DetDom st' (signStepDet (extendSecrets st' ωR) (detSt (extendSecrets st' ωR)) msg).2 (extendSecrets st' ωR) := by
-        intro ωR; rw [hExt' ωR, hssNone ωR]
+        intro ωR
         have hd0 := hd4 ωR
+        change DetDom st' (signStepDet (extendSecrets st4 ωR) (detSt (extendSecrets st4 ωR)) msg).2 (extendSecrets st4 ωR)
+        rw [hssNone ωR]
         exact ⟨hd0.hsd, hd0.hsw, hd0.hsm, by simp [st', hd0.hlog], hd0.hseen, hd0.hbad, hd0.htag3, hd0.htag4⟩
-      have hc' : st'.cache = st.cache := hc4Eq
       have hrew : ∀ ωR,
           kDet (extendSecrets st4 ωR)
             (signStepDet (extendSecrets st4 ωR) (detSt (extendSecrets st4 ωR)) msg).1
             (signStepDet (extendSecrets st4 ωR) (detSt (extendSecrets st4 ωR)) msg).2 st.cache =
           kDet (extendSecrets st' ωR) none (signStepDet (extendSecrets st' ωR) (detSt (extendSecrets st' ωR)) msg).2 st'.cache := by
-        intro ωR; rw [hExt' ωR, hc', hssNone ωR]
+        intro ωR
+        have hExt' : extendSecrets st' ωR = extendSecrets st4 ωR := rfl
+        have hc' : st'.cache = st.cache := hc4Eq
+        rw [hExt', hc', hssNone ωR]
       simp_rw [hrew]
       exact hk st' (fun ω => (signStepDet ω (detSt ω) msg).2) none hi' hd'
     generalize hw0 : firstSome (decodeWots 0) mWots r0 = o0 at hfail ⊢
@@ -9555,19 +9070,15 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
     simp only [bind_assoc, pure_bind]
     apply revealRLo_step hD st4 detSt msg hi4.hpending hd4
       (fun ω => kDet ω (signStepDet ω (detSt ω) msg).1 (signStepDet ω (detSt ω) msg).2 st.cache) _
-    intro st5 r hr5 hr5Dom hsv5 hnv5 hnh5 hfts5 htgt5 hraw5 hsd5 hsw5 hsm5 hlog5 hc5 hpend5 hd5
-    apply revealLabels_step hD (sigDisclosedLabels gd cws) st5 detSt
-      (by rw [hnh5, hnv5]; exact hi4.hnh)
-      (by rw [hnh5, hnv5]; exact hi4.hb256)
-      hpend5 hd5
+    intro st5 r hr5 hr5Dom hsv5 hnv5 hfts5 htgt5 hraw5 hsd5 hsw5 hsm5 hlog5 hc5 hpend5 hd5
+    apply revealLabels_step hD (sigDisclosedLabels gd cws) st5 detSt hpend5 hd5
       (fun ω => kDet ω (signStepDet ω (detSt ω) msg).1 (signStepDet ω (detSt ω) msg).2 st.cache) _
-    intro st6 hsv6 hnv6 hnh6 hb256_6 hr6 hfts6 htgt6 hraw6 hsd6 hsw6 hsm6 hlog6 hc6 hpend6 hd6
+    intro st6 hsv6 hnv6 hr6 hfts6 htgt6 hraw6 hsd6 hsw6 hsm6 hlog6 hc6 hpend6 hd6
     let sig := encodeSig
       { r := r
-        nodeLo := canonicalSigNodeLo (partialCircuitVals st6) gd cws
-        hiBits := canonicalSigHiBits (partialCircuitVals st6) gd cws
-        ctrsHt := fun l => BitVec.ofNat 23 (ctrs l)
-        ctrFts := BitVec.ofNat 25 ctrFts }
+        nodes := canonicalSigNodes (partialCircuitVals st6) gd cws
+        ctrFts := BitVec.ofNat 28 ctrFts
+        ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }
     set st7 : BlindState mFts mWots :=
       { st6 with
         sd := gd :: st6.sd
@@ -9589,17 +9100,17 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
       obtain ⟨rawL, _, hrawL, _, hfsL, _⟩ := hi4.hwotsSigned _ p.1 p.2 hp
       obtain ⟨rawL', hrawL', hfsL'⟩ := hRaw5 l
       rw [hraw6, hraw5, hrawL] at hrawL'; injection hrawL' with hreq; subst hreq
-      dsimp only [wotsLeafOfPos] at hfsL
+      change firstSome (decodeWots l.val) mWots rawL = some (p.1, p.2) at hfsL
       rw [hfsL] at hfsL'
       exact Option.some.inj hfsL'
-    have hval : ∀ l : Fin 5, isValidWots l.val (cws l) := by
+    have hval : ∀ l : Fin 5, wotsValid l.val (cws l) := by
       intro l
       obtain ⟨rawL, _, hfsL⟩ := hRaw5 l
       obtain ⟨_, hdec, _, _⟩ := firstSome_some_spec (decodeWots l.val) mWots rawL (ctrs l) (cws l) hfsL
-      exact ((decodeWots_some_iff l.val _ _).mp hdec).2.2.2
+      exact ((decodeWots_some_iff l.val _ _).mp hdec).2
     have hi7 : BlindInv st7 := by
       refine ⟨signedConsistent_updateSw5 (hsw6 ▸ hsw5 ▸ hsd6 ▸ hsd5 ▸ hi4.hcons) gd ctrs cws hagree hval,
-        ?_, ?_, hnh6, hb256_6, ?_, ?_, ?_, ?_, ?_, hpend6⟩
+        ?_, ?_, ?_, ?_, ?_, ?_, hpend6⟩
       · intro sd'
         rw [disclosed_updateSw5_iff gd ctrs cws hagree (.inl sd')]
         have h1 := hsv6 sd'; rw [hsv5, hi4.hsv, ← hsd5, ← hsw5, ← hsd6, ← hsw6] at h1
@@ -9617,10 +9128,6 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
         rcases List.mem_cons.mp hm' with rfl | hrest
         · rw [hfts4m]; rfl
         · rw [hsm6, hsm5] at hrest; exact hi4.hftsSigned m' hrest
-      · intro w tgt htgt
-        change st6.wotsTgtMap w = some tgt at htgt
-        rw [htgt6, htgt5] at htgt
-        exact hi4.hwotsTgtValid w tgt htgt
       · intro w ctr' cw' hw'
         change updateSw5 st6.sw pos ctrs cws w = some (ctr', cw') at hw'
         by_cases hex : ∃ l : Fin 5, w = wotsLeafOfPos l pos
@@ -9643,31 +9150,31 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
     have hsigEq : ∀ ωR,
         encodeSig
           { r := (extendSecrets st6 ωR).rLo msg
-            nodeLo := canonicalSigNodeLo (extendSecrets st6 ωR).v gd cws
-            hiBits := canonicalSigHiBits (extendSecrets st6 ωR).v gd cws
-            ctrsHt := fun l => BitVec.ofNat 23 (ctrs l)
-            ctrFts := BitVec.ofNat 25 ctrFts } = sig := by
+            nodes := canonicalSigNodes (extendSecrets st6 ωR).v gd cws
+            ctrFts := BitVec.ofNat 28 ctrFts
+            ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) } = sig := by
       intro ωR
       have hrEq : (extendSecrets st6 ωR).rLo msg = r := by simp [extendSecrets, hr6, hr5]
-      have hcongr :
-          canonicalSigNodeLo (extendSecrets st6 ωR).v gd cws =
-            canonicalSigNodeLo (partialCircuitVals st6) gd cws ∧
-          canonicalSigHiBits (extendSecrets st6 ωR).v gd cws =
-            canonicalSigHiBits (partialCircuitVals st6) gd cws := by
-        apply canonicalSig_congr; intro u hu
+      have hnodesEq : canonicalSigNodes (extendSecrets st6 ωR).v gd cws =
+          canonicalSigNodes (partialCircuitVals st6) gd cws := by
+        apply canonicalSigNodes_congr; intro u hu
         cases u with
         | inl sd' =>
           obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp ((hsv6 sd').mpr (Or.inr hu))
           simp [labelNode, partialCircuitVals, extendSecrets, hx]
         | inr s' =>
           obtain ⟨nd, hnd⟩ := Option.isSome_iff_exists.mp ((hnv6 s').mpr (Or.inr hu))
-          simp [labelNode, siteNode, partialCircuitVals, extendSecrets, hnd]
-      simp only [sig, hrEq, hcongr.1, hcongr.2]
+          simp [labelNode, partialCircuitVals, extendSecrets, hnd]
+      simp only [sig, hrEq, hnodesEq]
     have hssSome : ∀ ωR,
         let d := detSt (extendSecrets st6 ωR)
         signStepDet (extendSecrets st6 ωR) d msg =
-          (some sig, { d with sd := gd :: d.sd, sw := updateSw5 d.sw pos ctrs cws,
-                              signedMsgs := msg :: d.signedMsgs, log := d.log ++ [⟨msg, some sig⟩] }) := by
+          (some sig,
+            { d with
+              sd := gd :: d.sd
+              sw := updateSw5 d.sw pos ctrs cws
+              signedMsgs := msg :: d.signedMsgs
+              log := d.log ++ [⟨msg, some sig⟩] }) := by
       intro ωR
       have hfEq : firstSome decodeHMsg mFts ((extendSecrets st6 ωR).ftsRaw msg) = some (ctrFts, gd) := by
         simpa [extendSecrets, hfts6, hfts5, hfts4m] using hF
@@ -9681,10 +9188,9 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {D : Finset Query} (hD 
       rw [h0Eq, h1Eq, h2Eq, h3Eq, h4Eq, hw0, hw1, hw2, hw3, hw4]; dsimp only
       change (some (encodeSig
         { r := (extendSecrets st6 ωR).rLo msg
-          nodeLo := canonicalSigNodeLo (extendSecrets st6 ωR).v gd cws
-          hiBits := canonicalSigHiBits (extendSecrets st6 ωR).v gd cws
-          ctrsHt := fun l => BitVec.ofNat 23 (ctrs l)
-          ctrFts := BitVec.ofNat 25 ctrFts }), _) = _
+          nodes := canonicalSigNodes (extendSecrets st6 ωR).v gd cws
+          ctrFts := BitVec.ofNat 28 ctrFts
+          ctrsHt := fun l => BitVec.ofNat 24 (ctrs l) }), _) = _
       rw [hsigEq ωR]
     have hExt7 : ∀ ωR, extendSecrets st7 ωR = extendSecrets st6 ωR := fun _ => rfl
     have hd7 : ∀ ωR, DetDom st7 (signStepDet (extendSecrets st7 ωR) (detSt (extendSecrets st7 ωR)) msg).2 (extendSecrets st7 ωR) := by
@@ -10007,7 +9513,7 @@ private theorem blind_interact_ge_detached {α : Type} {mFts mWots : Nat} {D : F
           set raw := patchAt decodeHMsg reencodeHMsg mFts raw0 gd
           set st1 : BlindState mFts mWots := { st with ftsMap := Function.update st.ftsMap msg (some raw) }
           have hi1 : BlindInv st1 := by
-            refine ⟨hi.hcons, hi.hsv, hi.hnv, hi.hnh, hi.hb256, hi.hrLo, fun m hm => ?_, hi.hwotsTgtValid, hi.hwotsSigned, hi.hwotsRawPatch, hi.hpending⟩
+            refine ⟨hi.hcons, hi.hsv, hi.hnv, hi.hrLo, fun m hm => ?_, hi.hwotsSigned, hi.hwotsRawPatch, hi.hpending⟩
             by_cases he : m = msg
             · subst he; simp [st1]
             · simp [st1, Function.update_of_ne he, hi.hftsSigned m hm]

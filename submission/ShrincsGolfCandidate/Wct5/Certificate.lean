@@ -8,15 +8,15 @@ import ShrincsGolfCandidate.Wct5.Machine.VerifyProof
 import ShrincsGolfCandidate.Wct5.Machine.SignProof
 
 /-!
-# WCT5-H43 (`M2-3424`) Final Certificate Assembly (`S = 3424` B, `A = 6520` B, `C = 684800`)
+# WCT5-H43 Heterogeneous Final Certificate Assembly (`S = 3436` B, `A = 7300` B, `C = 687200`)
 
 Combines:
 - `Images.admission`
 - `Budgets.submission_completeness` and `Budgets.submission_compressionBudgets`
 - `VerifyProof.verify_cycles`, `VerifyProof.verify_compressionLimit`, and `C ≤ S * 200`
-- `FiniteTable.submission_security_of_ideal BlindBound.ideal_secure`
+- `FiniteTable.submission_security_of_ideal BlindGame.ideal_secure`
 - `BuildTree.keygen_*`, `SignProof.sign_*`, and `VerifyProof.verify_*`
-into `certificate : ShrincsGolf.Certificate submission 684800`.
+into `certificate : ShrincsGolf.Certificate submission 687200`.
 -/
 
 namespace ShrincsGolfCandidate.Wct5.Certificate
@@ -65,7 +65,7 @@ theorem termination : submission.Termination := by
 theorem security : submission.Security :=
   submission_security_of_ideal ideal_secure output_refines calls_dom
 
-theorem certificate : ShrincsGolf.Certificate submission 684800 where
+theorem certificate : ShrincsGolf.Certificate submission 687200 where
   admission := admission
   completeness := submission_completeness output_refines
   compressionBudgets := submission_compressionBudgets output_refines comp_refines

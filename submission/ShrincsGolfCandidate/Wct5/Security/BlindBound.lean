@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Wct5.Security.BlindGame
 # Final Probability Bound for the Online Blind Simulator (`BlindBound.lean`)
 
 Proves the online potential bound on `runBlindGame` and exports the top-level ideal
-strong-unforgeability theorem for `WCT5-H43`:
+strong-unforgeability theorem for `WCT5-H42`:
   `ideal_secure : IdealSecure (sizes := wct5Sizes) idealProgram`.
 
 Proof architecture:
@@ -38,10 +38,9 @@ open scoped BigOperators ENNReal
 
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
-set_option maxHeartbeats 600000
+set_option maxHeartbeats 200000
 
 attribute [local irreducible] M_FTS M_WOTS LIFETIME treehashM searchLoop sampleVec firstSome patchAt
-  wctUnrankA wctUnrankB wctUnrankFun nHt sampleValidWots
 
 /-! ### 1. Arithmetic, List, Expectation, and Uniform BitVec Lemmas -/
 
@@ -58,30 +57,6 @@ private theorem inv_pow129_le_inv_pow128 :
   calc
     ((2 ^ 129 : ENNReal))⁻¹ = 1 * ((2 ^ 129 : ENNReal))⁻¹ := (one_mul _).symm
     _ ≤ 2 * ((2 ^ 129 : ENNReal))⁻¹ := mul_le_mul' (by norm_num) le_rfl
-
-private theorem inv_pow256_le_inv_pow129 :
-    ((2 ^ 256 : ENNReal))⁻¹ ≤ ((2 ^ 129 : ENNReal))⁻¹ := by
-  have h : (2 ^ 129 : ENNReal) ≤ 2 ^ 256 := by
-    exact_mod_cast Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by decide : 129 ≤ 256)
-  exact ENNReal.inv_le_inv.mpr h
-
-private theorem wots_hit_plus_site256_le :
-    ((3 * (2 ^ 127 - 1) : Nat) : ENNReal) * ((2 ^ 256 : ENNReal))⁻¹ + ((2 ^ 256 : ENNReal))⁻¹ ≤
-      (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by
-  have hnum : (((3 * (2 ^ 127 - 1) : Nat) : ENNReal) + 1) ≤ (3 * 2 ^ 127 : ENNReal) := by
-    have hnat : 3 * (2 ^ 127 - 1) + 1 ≤ 3 * 2 ^ 127 := by
-      have : 1 ≤ 2 ^ 127 := Nat.one_le_pow _ _ (by decide)
-      omega
-    exact_mod_cast hnat
-  have hpow : (2 ^ 256 : ENNReal) = 2 ^ 127 * 2 ^ 129 := by rw [← pow_add]
-  calc
-    ((3 * (2 ^ 127 - 1) : Nat) : ENNReal) * ((2 ^ 256 : ENNReal))⁻¹ + ((2 ^ 256 : ENNReal))⁻¹
-      = (((3 * (2 ^ 127 - 1) : Nat) : ENNReal) + 1) * ((2 ^ 256 : ENNReal))⁻¹ := by ring
-    _ ≤ (3 * 2 ^ 127 : ENNReal) * ((2 ^ 256 : ENNReal))⁻¹ := mul_le_mul' hnum le_rfl
-    _ = (3 : ENNReal) * (2 ^ 127 * ((2 ^ 127 : ENNReal)⁻¹ * ((2 ^ 129 : ENNReal))⁻¹)) := by
-        rw [hpow, ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by finiteness))]; ring
-    _ = (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by
-        rw [← mul_assoc (2 ^ 127 : ENNReal), ENNReal.mul_inv_cancel (by positivity) (by finiteness), one_mul]
 
 private theorem four_mul_inv_pow129_eq_inv_securityBits :
     (4 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ = ((2 ^ SECURITY_BITS : ENNReal))⁻¹ := by
@@ -241,80 +216,26 @@ private theorem probEvent_uniform_ansNode_eq (nd : Node) :
   rw [hpow, ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by finiteness)),
       ← mul_assoc, ENNReal.mul_inv_cancel (by positivity) (by finiteness), one_mul]
 
-private def splitNodeLo : Node ≃ BitVec 128 × BitVec 1 where
-  toFun nd := (nodeLo nd, nd.extractLsb' 128 1)
-  invFun p := p.2 ++ p.1
-  left_inv nd := by
-    apply BitVec.eq_of_getLsbD_eq; intro i hi
-    simp only [nodeLo, BitVec.getLsbD_append]
-    by_cases h128 : i < 128
-    · simp [h128]
-    · simp [h128, show i - 128 < 1 by omega, show 128 + (i - 128) = i by omega]
-  right_inv p := by
-    rcases p with ⟨lo, hi⟩
-    apply Prod.ext
-    · apply BitVec.eq_of_getLsbD_eq; intro i hi'
-      unfold nodeLo
-      rw [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
-      simp [hi']
-    · apply BitVec.eq_of_getLsbD_eq; intro i hi'
-      have hi0 : i = 0 := by omega
-      subst hi0
-      rw [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
-      simp
+private theorem nodeLo_ansNode_eq (y : BitVec 256) :
+    nodeLo (ansNode y) = y.extractLsb' 0 128 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp [nodeLo, ansNode, hi]
 
-private theorem probEvent_uniform_nodeLo_eq (v : BitVec 128) :
-    Pr[fun nd : Node => v = nodeLo nd | ($ᵗ Node : ProbComp Node)] =
+private theorem probEvent_uniform_nodeLo_ansNode_eq (v : BitVec 128) :
+    Pr[fun y : BitVec 256 => nodeLo (ansNode y) = v | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
       ((2 ^ 128 : ENNReal))⁻¹ := by
-  rw [probEvent_eq_tsum_ite]
-  simp_rw [probOutput_uniformSample, card_bitVec_any 129]
-  rw [← Equiv.tsum_eq splitNodeLo.symm, ENNReal.tsum_prod']
-  have hsymm : ∀ lo (hi : BitVec 1), nodeLo (splitNodeLo.symm (lo, hi)) = lo := fun lo hi =>
-    congrArg Prod.fst (splitNodeLo.apply_symm_apply (lo, hi))
-  simp_rw [hsymm]
-  rw [tsum_eq_single v (fun lo hne => ENNReal.tsum_eq_zero.mpr fun hi => by simp [Ne.symm hne])]
-  simp only [↓reduceIte, tsum_fintype, Finset.sum_const, Finset.card_univ, card_bitVec_any 1,
-    nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
-  have hpow : (2 ^ 129 : ENNReal) = 2 ^ 1 * 2 ^ 128 := by rw [← pow_add]
-  rw [hpow, ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by finiteness)),
-      ← mul_assoc, ENNReal.mul_inv_cancel (by positivity) (by finiteness), one_mul]
+  simp_rw [nodeLo_ansNode_eq]
+  exact probEvent_uniform_extractLo128_eq v
 
-private theorem probEvent_uniform_combineSiteAns_eq (v : BitVec 256) :
-    expectedValue ($ᵗ Node : ProbComp Node) (fun nd =>
-      expectedValue ($ᵗ BitVec 127 : ProbComp (BitVec 127)) (fun nh =>
-        if v = combineSiteAns nd nh then (1 : ENNReal) else 0)) =
-      ((2 ^ 256 : ENNReal))⁻¹ := by
-  simp_rw [expectedValue_ite_one, probEvent_eq_tsum_ite, probOutput_uniformSample, card_bitVec_any 127]
-  rw [expectedValue_def]
-  simp_rw [probOutput_uniformSample, card_bitVec_any 129]
-  have hvEq : combineSiteAns (splitSiteAns v).1 (splitSiteAns v).2 = v := splitSiteAns.symm_apply_apply v
-  rw [tsum_eq_single (splitSiteAns v).1]
-  · rw [tsum_eq_single (splitSiteAns v).2]
-    · rw [hvEq, if_pos rfl]
-      simp only [Nat.cast_pow, Nat.cast_ofNat]
-      rw [← ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by finiteness)), ← pow_add]
-    · intro nh hne
-      rw [if_neg (fun heq => hne (by
-        have h := congrArg (fun x => (splitSiteAns x).2) heq
-        change (splitSiteAns v).2 = (splitSiteAns (splitSiteAns.symm ((splitSiteAns v).1, nh))).2 at h
-        rw [splitSiteAns.apply_symm_apply] at h; exact h.symm))]
-  · intro nd hne
-    have hz : (∑' nh : BitVec 127, if v = combineSiteAns nd nh then ((2 ^ 127 : Nat) : ENNReal)⁻¹ else 0) = 0 := by
-      refine ENNReal.tsum_eq_zero.mpr fun nh => ?_
-      rw [if_neg (fun heq => hne (by
-        have h := congrArg (fun x => (splitSiteAns x).1) heq
-        change (splitSiteAns v).1 = (splitSiteAns (splitSiteAns.symm (nd, nh))).1 at h
-        rw [splitSiteAns.apply_symm_apply] at h; exact h.symm))]
-    rw [hz, mul_zero]
-
-private theorem probEvent_uniform_decodeWots_eq (l : Nat) (tgt : WotsDigits) (hv : isValidWots l tgt) :
-    Pr[fun y : BitVec 256 => decodeWots l y = some tgt | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
-      ((3 * (2 ^ 127 - 1) : Nat) : ENNReal) * ((2 ^ 256 : ENNReal))⁻¹ := by
-  rw [probEvent_eq_tsum_ite]
-  simp_rw [probOutput_uniformSample, card_bitVec_any 256]
-  rw [tsum_fintype, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
-      Codebook.card_decodeWots_eq_some l tgt hv]
-  simp only [Nat.cast_pow, Nat.cast_ofNat]
+private theorem probEvent_uniform_decodeWots_eq {l : Nat} (tgt : ValidWots l) :
+    Pr[fun y : BitVec 256 => decodeWots l y = some tgt.1 | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+      ((2 ^ 128 : ENNReal))⁻¹ := by
+  have hiff : ∀ y : BitVec 256, decodeWots l y = some tgt.1 ↔ y.extractLsb' 0 128 = encodeWots l tgt.1 := by
+    intro y
+    rw [decodeWots_some_iff]
+    exact ⟨fun h => h.1, fun h => ⟨h, tgt.2⟩⟩
+  simp_rw [hiff]
+  exact probEvent_uniform_extractLo128_eq (encodeWots l tgt.1)
 
 private theorem probEvent_sampleFn_apply_le {α β : Type} [DecidableEq α]
     (L : List α) (hnd : L.Nodup) (dflt : β) (m : ProbComp β)
@@ -327,22 +248,6 @@ private theorem probEvent_sampleFn_apply_le {α β : Type} [DecidableEq α]
   intro f
   simp only [probEvent_pure, Function.update_self]
   exact le_rfl
-
-private theorem expectedValue_sampleFn_apply_le {α β : Type} [DecidableEq α]
-    (L : List α) (hnd : L.Nodup) (dflt : β) (m : ProbComp β)
-    (a : α) (ha : a ∈ L) (f : β → ENNReal) :
-    expectedValue (sampleFn L dflt m) (fun g => f (g a)) ≤ expectedValue m f := by
-  have heq : expectedValue (sampleFn L dflt m) (fun g => f (g a)) =
-      expectedValue (m >>= fun v => sampleFn (L.erase a) dflt m >>= fun g => pure (Function.update g a v))
-        (fun g => f (g a)) := by
-    simp only [expectedValue_def]
-    apply tsum_congr; intro g
-    rw [← probOutput_evalSPMF, sampleFn_erase L hnd dflt m a ha, probOutput_evalSPMF]
-  rw [heq, expectedValue_bind]
-  apply expectedValue_mono; intro v
-  rw [expectedValue_bind]
-  apply expectedValue_le_of_le; intro g
-  simp only [expectedValue_pure, Function.update_self, le_rfl]
 
 private theorem hMsgCovered_mono {h1 h2 : List GoodDigest}
     (hsub : ∀ gd ∈ h1, gd ∈ h2) {y : BitVec 256} (hc : hMsgCovered h1 y) :
@@ -373,15 +278,13 @@ private theorem mem_support_sampleTape_length :
 
 /-! ### 2. Marginal Hit Probability of `PendingGuess` under `sampleFullSecrets` -/
 
-/-- Weight of a single pending guess against an unsampled secret (`2⁻¹²⁸`, `2⁻¹²⁹`, or `2⁻²⁵⁶`). -/
+/-- Weight of a single pending guess against an unsampled secret (`2⁻¹²⁸` or `2⁻¹²⁹`). -/
 noncomputable def guessWeight : PendingGuess → ENNReal
-  | .skSeed _  => ((2 ^ 128 : ENNReal))⁻¹
-  | .skPrf _   => ((2 ^ 128 : ENNReal))⁻¹
-  | .seed _ _  => ((2 ^ 128 : ENNReal))⁻¹
-  | .site128 _ _ => ((2 ^ 128 : ENNReal))⁻¹
-  | .site129 _ _ => ((2 ^ 129 : ENNReal))⁻¹
-  | .site256 _ _ => ((2 ^ 256 : ENNReal))⁻¹
-  | .rLo _ _   => ((2 ^ 128 : ENNReal))⁻¹
+  | .skSeed _ => ((2 ^ 128 : ENNReal))⁻¹
+  | .skPrf _  => ((2 ^ 128 : ENNReal))⁻¹
+  | .seed _ _ => ((2 ^ 128 : ENNReal))⁻¹
+  | .site _ _ => ((2 ^ 129 : ENNReal))⁻¹
+  | .rLo _ _  => ((2 ^ 128 : ENNReal))⁻¹
 
 private theorem probEvent_pendingHit_extendSecrets_le {mFts mWots : Nat} {D : Finset Query}
     (hD : FullDomain D) (st : BlindState mFts mWots) (g : PendingGuess)
@@ -438,25 +341,8 @@ private theorem probEvent_pendingHit_extendSecrets_le {mFts mWots : Nat} {D : Fi
       exact le_rfl
     · exact (probEvent_sampleFn_apply_le _ (listSeed_nodup D) 0 _ sd (hD.seed sd) (fun x => v = x)).trans
         (probEvent_uniform_eq_bitVec 128 v).le
-  | site128 s v =>
-    have hnone : st.nvMap s = none := hu.1
-    unfold sampleFullSecrets sampleFullSecretsForSk
-    apply probEvent_bind_le_of_le; intro _sk
-    apply probEvent_bind_le_of_le; intro _sv
-    refine (probEvent_bind_le_probEvent _ _ _ (fun nv => v = nodeLo (nv s)) ?_).trans ?_
-    · intro nv
-      apply probEvent_bind_le_of_le; intro _nh
-      apply probEvent_bind_le_of_le; intro _rLo
-      apply probEvent_bind_le_of_le; intro _rHi
-      apply probEvent_bind_le_of_le; intro _fts
-      apply probEvent_bind_le_of_le; intro _wots
-      simp only [probEvent_pure, pendingHit, extendSecrets, hnone, Option.getD_none,
-        decide_eq_true_eq]
-      exact le_rfl
-    · exact (probEvent_sampleFn_apply_le _ (listSite_nodup D) 0 _ s (hD.site s) (fun nd => v = nodeLo nd)).trans
-        (probEvent_uniform_nodeLo_eq v).le
-  | site129 s v =>
-    have hnone : st.nvMap s = none := hu.1
+  | site s v =>
+    have hnone : st.nvMap s = none := hu
     unfold sampleFullSecrets sampleFullSecretsForSk
     apply probEvent_bind_le_of_le; intro _sk
     apply probEvent_bind_le_of_le; intro _sv
@@ -472,36 +358,6 @@ private theorem probEvent_pendingHit_extendSecrets_le {mFts mWots : Nat} {D : Fi
       exact le_rfl
     · exact (probEvent_sampleFn_apply_le _ (listSite_nodup D) 0 _ s (hD.site s) (fun nd => v = nd)).trans
         (probEvent_uniform_eq_bitVec 129 v).le
-  | site256 s v =>
-    have hnvNone : st.nvMap s = none := hu.1
-    have hnhNone : st.nhMap s = none := hu.2.1
-    unfold sampleFullSecrets sampleFullSecretsForSk
-    apply probEvent_bind_le_of_le; intro _sk
-    apply probEvent_bind_le_of_le; intro _sv
-    rw [probEvent_bind_eq_expectedValue]
-    calc
-      expectedValue (sampleFn (listSite D) 0 ($ᵗ Node)) _
-        ≤ expectedValue (sampleFn (listSite D) 0 ($ᵗ Node))
-            (fun nv => Pr[fun nh => v = combineSiteAns (nv s) nh | ($ᵗ BitVec 127 : ProbComp (BitVec 127))]) := by
-          apply expectedValue_mono; intro nv
-          refine (probEvent_bind_le_probEvent _ _ _ (fun nh => v = combineSiteAns (nv s) (nh s)) ?_).trans ?_
-          · intro nh
-            apply probEvent_bind_le_of_le; intro _rLo
-            apply probEvent_bind_le_of_le; intro _rHi
-            apply probEvent_bind_le_of_le; intro _fts
-            apply probEvent_bind_le_of_le; intro _wots
-            simp only [probEvent_pure, pendingHit, extendSecrets, siteFull, hnvNone, hnhNone,
-              Option.getD_none, decide_eq_true_eq]
-            exact le_rfl
-          · exact probEvent_sampleFn_apply_le _ (listSite_nodup D) 0 _ s (hD.site s)
-              (fun h => v = combineSiteAns (nv s) h)
-      _ ≤ expectedValue ($ᵗ Node : ProbComp Node)
-            (fun nd => Pr[fun nh => v = combineSiteAns nd nh | ($ᵗ BitVec 127 : ProbComp (BitVec 127))]) :=
-          expectedValue_sampleFn_apply_le _ (listSite_nodup D) 0 _ s (hD.site s)
-            (fun nd => Pr[fun nh => v = combineSiteAns nd nh | ($ᵗ BitVec 127 : ProbComp (BitVec 127))])
-      _ = ((2 ^ 256 : ENNReal))⁻¹ := by
-          simp_rw [← expectedValue_ite_one]
-          exact probEvent_uniform_combineSiteAns_eq v
   | rLo msg v =>
     have hnone : st.rLoMap msg = none := hu
     unfold sampleFullSecrets sampleFullSecretsForSk
@@ -544,10 +400,8 @@ noncomputable def remCredit {α : Type} (tape : List GoodDigest) : Option (α ×
 structure BoundInv {mFts mWots : Nat} (tape : List GoodDigest) (st : BlindState mFts mWots) : Prop where
   hcons : SignedConsistent st.sd st.sw
   hsv : ∀ sd, (st.svMap sd).isSome = true → Disclosed st.sd st.sw (.inl sd)
-  hnv : ∀ s, (st.nvMap s).isSome = true ↔ Disclosed st.sd st.sw (.inr s)
-  hnh : ∀ s, (st.nhMap s).isSome = true → (st.nvMap s).isSome = true
+  hnv : ∀ s, (st.nvMap s).isSome = true → Disclosed st.sd st.sw (.inr s)
   hrLo : ∀ m, (st.rLoMap m).isSome = true → m ∈ st.signedMsgs
-  hwotsTgtValid : ∀ w tgt, st.wotsTgtMap w = some tgt → isValidWots w.l.val tgt
   hwotsSigned : ∀ w ctr0 cw0, st.sw w = some (ctr0, cw0) →
     ∃ raw, st.wotsRawMap w = some raw ∧ firstSome (decodeWots w.l.val) mWots raw = some (ctr0, cw0)
   hpending : ∀ g ∈ st.pending, PendingUnsampled st g
@@ -557,43 +411,42 @@ structure BoundInv {mFts mWots : Nat} (tape : List GoodDigest) (st : BlindState 
   hsdTape : ∀ gd ∈ st.sd, gd ∈ tape
 
 private theorem pendingUnsampled_congr {mFts mWots : Nat} {st1 st2 : BlindState mFts mWots}
-    (hsv : st1.svMap = st2.svMap) (hnv : st1.nvMap = st2.nvMap)
-    (hnh : st1.nhMap = st2.nhMap) (hrLo : st1.rLoMap = st2.rLoMap)
+    (hsv : st1.svMap = st2.svMap) (hnv : st1.nvMap = st2.nvMap) (hrLo : st1.rLoMap = st2.rLoMap)
     {g : PendingGuess} (h : PendingUnsampled st1 g) : PendingUnsampled st2 g := by
   cases g with
   | skSeed _ => trivial
   | skPrf _ => trivial
   | seed sd _ => simpa [PendingUnsampled, hsv] using h
-  | site128 s _ => simpa [PendingUnsampled, hnv] using h
-  | site129 s _ => simpa [PendingUnsampled, hnv] using h
-  | site256 s _ => simpa [PendingUnsampled, hnv, hnh] using h
+  | site s _ => simpa [PendingUnsampled, hnv] using h
   | rLo m _ => simpa [PendingUnsampled, hrLo] using h
 
 private theorem boundInv_of_fields {mFts mWots : Nat} {tape : List GoodDigest}
     {st1 st2 : BlindState mFts mWots} (h : BoundInv tape st1)
     (hsv : st2.svMap = st1.svMap) (hnv : st2.nvMap = st1.nvMap)
-    (hnh : st2.nhMap = st1.nhMap) (hrLo : st2.rLoMap = st1.rLoMap)
-    (hfts : st2.ftsMap = st1.ftsMap) (hwt : st2.wotsTgtMap = st1.wotsTgtMap)
+    (hrLo : st2.rLoMap = st1.rLoMap) (hfts : st2.ftsMap = st1.ftsMap)
     (hw : st2.wotsRawMap = st1.wotsRawMap) (hsd : st2.sd = st1.sd)
     (hsw : st2.sw = st1.sw) (hsm : st2.signedMsgs = st1.signedMsgs)
     (ht : st2.tapeRest = st1.tapeRest) (hp : st2.pending = st1.pending) :
     BoundInv tape st2 := by
   refine ⟨hsd ▸ hsw ▸ h.hcons, fun sd hs => hsd ▸ hsw ▸ h.hsv sd (hsv ▸ hs),
-    fun s => by rw [hnv, hsd, hsw]; exact h.hnv s,
-    fun s hs => hnv ▸ h.hnh s (hnh ▸ hs),
-    fun m hm => hsm ▸ h.hrLo m (hrLo ▸ hm),
-    fun w tgt htgt => h.hwotsTgtValid w tgt (hwt ▸ htgt),
+    fun s hs => hsd ▸ hsw ▸ h.hnv s (hnv ▸ hs), fun m hm => hsm ▸ h.hrLo m (hrLo ▸ hm),
     fun w c cw hs => hw ▸ h.hwotsSigned w c cw (hsw ▸ hs),
-    fun g hg => pendingUnsampled_congr hsv.symm hnv.symm hnh.symm hrLo.symm (h.hpending g (hp ▸ hg)),
+    fun g hg => pendingUnsampled_congr hsv.symm hnv.symm hrLo.symm (h.hpending g (hp ▸ hg)),
     fun gd hgd => h.htapeRest gd (ht ▸ hgd),
     fun m r c gd hm hf => h.hftsTape m r c gd (hfts ▸ hm) hf,
     fun gd hgd => h.hsdTape gd (hsd ▸ hgd)⟩
 
 private theorem boundInv_init {mFts mWots : Nat} (topNd : Node) (tape : List GoodDigest) :
     BoundInv tape (initBlindState (mFts := mFts) (mWots := mWots) topNd tape) := by
-  have hi := blindInv_init (mFts := mFts) (mWots := mWots) topNd tape
-  refine ⟨hi.hcons, fun sd h => (hi.hsv sd).mp h, hi.hnv, hi.hnh,
-    fun m h => (hi.hrLo m).mp h, hi.hwotsTgtValid, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨(blindInv_init (mFts := mFts) (mWots := mWots) topNd tape).hcons,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro sd h; simp [initBlindState] at h
+  · intro s h
+    simp only [initBlindState] at h
+    by_cases hs : s = topRootSite
+    · subst hs; exact disclosed_topRootSite _ _
+    · simp [hs] at h
+  · intro m h; simp [initBlindState] at h
   · intro w ctr0 cw0 h; cases h
   · intro g hg; cases hg
   · intro gd hgd; exact hgd
@@ -743,9 +596,7 @@ private theorem revealSeed_expected_phi_le {mFts mWots : Nat} (tape : List GoodD
                 false_and, decide_false, Bool.false_eq_true, expectedValue_zero, add_zero]
           | skSeed v => simp [keep, p, expectedValue_zero]
           | skPrf v => simp [keep, p, expectedValue_zero]
-          | site128 s v => simp [keep, p, expectedValue_zero]
-          | site129 s v => simp [keep, p, expectedValue_zero]
-          | site256 s v => simp [keep, p, expectedValue_zero]
+          | site s v => simp [keep, p, expectedValue_zero]
           | rLo m v => simp [keep, p, expectedValue_zero]
 
 private theorem revealSite_expected_phi_le {mFts mWots : Nat} (tape : List GoodDigest)
@@ -755,268 +606,84 @@ private theorem revealSite_expected_phi_le {mFts mWots : Nat} (tape : List GoodD
   cases h : st.nvMap s with
   | some _ => simp
   | none =>
-    cases hk : siteKind s with
-    | b128 =>
-      simp only [expectedValue_bind, expectedValue_pure]
-      let p : Node → PendingGuess → Bool := fun nd g =>
-        match g with
-        | .site128 s' v => decide (s' = s ∧ v = nodeLo nd)
-        | _ => false
-      let keep : PendingGuess → Bool := fun g =>
-        match g with
-        | .site128 s' _ => decide (s' ≠ s)
-        | _ => true
-      have hpt : ∀ nd : Node,
-          phi tape { st with
-            nvMap := Function.update st.nvMap s (some nd)
-            badNonTag3 := st.badNonTag3 || st.pending.any (p nd)
-            pending := st.pending.filter keep } ≤
-          ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-            pendSum (st.pending.filter keep)) +
-          (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum := by
-        intro nd
-        unfold phi; dsimp only
-        have h1 := ite_or_le_add st.badNonTag3 (st.pending.any (p nd))
-        have h2 := ite_any_le_sum_map st.pending (p nd)
-        calc
-          (if (st.badNonTag3 || st.pending.any (p nd)) = true then (1 : ENNReal) else 0) +
-              tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep)
-            ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) +
-                (if st.pending.any (p nd) = true then (1 : ENNReal) else 0)) +
-              tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep) := by gcongr
-          _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) +
-                (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum) +
-              tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep) := by gcongr
-          _ = ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                pendSum (st.pending.filter keep)) +
-              (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum := by ac_rfl
+    simp only [expectedValue_bind, expectedValue_pure]
+    let p : Node → PendingGuess → Bool := fun nd g =>
+      match g with
+      | .site s' v => decide (s' = s ∧ v = nd)
+      | _ => false
+    let keep : PendingGuess → Bool := fun g =>
+      match g with
+      | .site s' _ => decide (s' ≠ s)
+      | _ => true
+    have hpt : ∀ nd : Node,
+        phi tape { st with
+          nvMap := Function.update st.nvMap s (some nd)
+          badNonTag3 := st.badNonTag3 || st.pending.any (p nd)
+          pending := st.pending.filter keep } ≤
+        ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+          pendSum (st.pending.filter keep)) +
+        (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum := by
+      intro nd
+      unfold phi
+      dsimp only
+      have h1 := ite_or_le_add st.badNonTag3 (st.pending.any (p nd))
+      have h2 := ite_any_le_sum_map st.pending (p nd)
       calc
-        expectedValue ($ᵗ Node : ProbComp Node) _
-          ≤ expectedValue ($ᵗ Node : ProbComp Node) (fun nd =>
-              ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                pendSum (st.pending.filter keep)) +
-              (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum) :=
-            expectedValue_mono _ hpt
-        _ = expectedValue ($ᵗ Node : ProbComp Node) (fun _ =>
-              (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                pendSum (st.pending.filter keep)) +
-            (st.pending.map fun g =>
-              expectedValue ($ᵗ Node : ProbComp Node)
-                (fun nd => if p nd g = true then (1 : ENNReal) else 0)).sum := by
-            rw [expectedValue_add, expectedValue_list_sum]
-        _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+        (if (st.badNonTag3 || st.pending.any (p nd)) = true then (1 : ENNReal) else 0) +
+            tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep)
+          ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) +
+              (if st.pending.any (p nd) = true then (1 : ENNReal) else 0)) +
+            tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep) := by gcongr
+        _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) +
+              (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum) +
+            tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep) := by gcongr
+        _ = ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
               pendSum (st.pending.filter keep)) +
-            (st.pending.map fun g =>
-              expectedValue ($ᵗ Node : ProbComp Node)
-                (fun nd => if p nd g = true then (1 : ENNReal) else 0)).sum :=
-            add_le_add (expectedValue_le_of_le _ fun _ => le_rfl) le_rfl
-        _ = (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-            (st.pending.map fun g =>
-              (if keep g = true then guessWeight g else 0) +
-              expectedValue ($ᵗ Node : ProbComp Node)
-                (fun nd => if p nd g = true then (1 : ENNReal) else 0)).sum := by
-            rw [add_assoc, pendSum, sum_map_filter_eq, ← sum_map_add]
-        _ = phi tape st := by
-            unfold phi pendSum
-            congr 1; congr 1
-            apply List.map_congr_left; intro g _
-            cases g with
-            | site128 s' v =>
-              by_cases he : s' = s
-              · subst he
-                simp only [keep, p, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true,
-                  ↓reduceIte, true_and, zero_add, decide_eq_true_eq]
-                rw [expectedValue_ite_one, probEvent_uniform_nodeLo_eq v]
-                rfl
-              · simp only [keep, p, ne_eq, he, not_false_eq_true, decide_true, ↓reduceIte,
-                  false_and, decide_false, Bool.false_eq_true, expectedValue_zero, add_zero]
-            | skSeed _ => simp [keep, p, expectedValue_zero]
-            | skPrf _ => simp [keep, p, expectedValue_zero]
-            | seed _ _ => simp [keep, p, expectedValue_zero]
-            | site129 _ _ => simp [keep, p, expectedValue_zero]
-            | site256 _ _ => simp [keep, p, expectedValue_zero]
-            | rLo _ _ => simp [keep, p, expectedValue_zero]
-    | b129 =>
-      simp only [expectedValue_bind, expectedValue_pure]
-      let p : Node → PendingGuess → Bool := fun nd g =>
-        match g with
-        | .site129 s' v => decide (s' = s ∧ v = nd)
-        | _ => false
-      let keep : PendingGuess → Bool := fun g =>
-        match g with
-        | .site129 s' _ => decide (s' ≠ s)
-        | _ => true
-      have hpt : ∀ nd : Node,
-          phi tape { st with
-            nvMap := Function.update st.nvMap s (some nd)
-            badNonTag3 := st.badNonTag3 || st.pending.any (p nd)
-            pending := st.pending.filter keep } ≤
-          ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+            (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum := by ac_rfl
+    calc
+      expectedValue ($ᵗ Node : ProbComp Node) _
+        ≤ expectedValue ($ᵗ Node : ProbComp Node) (fun nd =>
+            ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+              pendSum (st.pending.filter keep)) +
+            (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum) :=
+          expectedValue_mono _ hpt
+      _ = expectedValue ($ᵗ Node : ProbComp Node) (fun _ =>
+            (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+              pendSum (st.pending.filter keep)) +
+          (st.pending.map fun g =>
+            expectedValue ($ᵗ Node : ProbComp Node)
+              (fun nd => if p nd g = true then (1 : ENNReal) else 0)).sum := by
+          rw [expectedValue_add, expectedValue_list_sum]
+      _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
             pendSum (st.pending.filter keep)) +
-          (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum := by
-        intro nd
-        unfold phi; dsimp only
-        have h1 := ite_or_le_add st.badNonTag3 (st.pending.any (p nd))
-        have h2 := ite_any_le_sum_map st.pending (p nd)
-        calc
-          (if (st.badNonTag3 || st.pending.any (p nd)) = true then (1 : ENNReal) else 0) +
-              tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep)
-            ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) +
-                (if st.pending.any (p nd) = true then (1 : ENNReal) else 0)) +
-              tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep) := by gcongr
-          _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) +
-                (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum) +
-              tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep) := by gcongr
-          _ = ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                pendSum (st.pending.filter keep)) +
-              (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum := by ac_rfl
-      calc
-        expectedValue ($ᵗ Node : ProbComp Node) _
-          ≤ expectedValue ($ᵗ Node : ProbComp Node) (fun nd =>
-              ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                pendSum (st.pending.filter keep)) +
-              (st.pending.map fun g => if p nd g = true then (1 : ENNReal) else 0).sum) :=
-            expectedValue_mono _ hpt
-        _ = expectedValue ($ᵗ Node : ProbComp Node) (fun _ =>
-              (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                pendSum (st.pending.filter keep)) +
-            (st.pending.map fun g =>
-              expectedValue ($ᵗ Node : ProbComp Node)
-                (fun nd => if p nd g = true then (1 : ENNReal) else 0)).sum := by
-            rw [expectedValue_add, expectedValue_list_sum]
-        _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-              pendSum (st.pending.filter keep)) +
-            (st.pending.map fun g =>
-              expectedValue ($ᵗ Node : ProbComp Node)
-                (fun nd => if p nd g = true then (1 : ENNReal) else 0)).sum :=
-            add_le_add (expectedValue_le_of_le _ fun _ => le_rfl) le_rfl
-        _ = (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-            (st.pending.map fun g =>
-              (if keep g = true then guessWeight g else 0) +
-              expectedValue ($ᵗ Node : ProbComp Node)
-                (fun nd => if p nd g = true then (1 : ENNReal) else 0)).sum := by
-            rw [add_assoc, pendSum, sum_map_filter_eq, ← sum_map_add]
-        _ = phi tape st := by
-            unfold phi pendSum
-            congr 1; congr 1
-            apply List.map_congr_left; intro g _
-            cases g with
-            | site129 s' v =>
-              by_cases he : s' = s
-              · subst he
-                simp only [keep, p, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true,
-                  ↓reduceIte, true_and, zero_add, decide_eq_true_eq]
-                rw [expectedValue_ite_one, probEvent_uniform_eq_bitVec 129 v]
-                rfl
-              · simp only [keep, p, ne_eq, he, not_false_eq_true, decide_true, ↓reduceIte,
-                  false_and, decide_false, Bool.false_eq_true, expectedValue_zero, add_zero]
-            | skSeed _ => simp [keep, p, expectedValue_zero]
-            | skPrf _ => simp [keep, p, expectedValue_zero]
-            | seed _ _ => simp [keep, p, expectedValue_zero]
-            | site128 _ _ => simp [keep, p, expectedValue_zero]
-            | site256 _ _ => simp [keep, p, expectedValue_zero]
-            | rLo _ _ => simp [keep, p, expectedValue_zero]
-    | b256 =>
-      simp only [expectedValue_bind, expectedValue_pure]
-      let p : Node → BitVec 127 → PendingGuess → Bool := fun nd nh g =>
-        match g with
-        | .site256 s' v => decide (s' = s ∧ v = combineSiteAns nd nh)
-        | _ => false
-      let keep : PendingGuess → Bool := fun g =>
-        match g with
-        | .site256 s' _ => decide (s' ≠ s)
-        | _ => true
-      have hpt : ∀ (nd : Node) (nh : BitVec 127),
-          phi tape { st with
-            nvMap := Function.update st.nvMap s (some nd)
-            nhMap := Function.update st.nhMap s (some nh)
-            badNonTag3 := st.badNonTag3 || st.pending.any (p nd nh)
-            pending := st.pending.filter keep } ≤
-          ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-            pendSum (st.pending.filter keep)) +
-          (st.pending.map fun g => if p nd nh g = true then (1 : ENNReal) else 0).sum := by
-        intro nd nh
-        unfold phi; dsimp only
-        have h1 := ite_or_le_add st.badNonTag3 (st.pending.any (p nd nh))
-        have h2 := ite_any_le_sum_map st.pending (p nd nh)
-        calc
-          (if (st.badNonTag3 || st.pending.any (p nd nh)) = true then (1 : ENNReal) else 0) +
-              tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep)
-            ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) +
-                (if st.pending.any (p nd nh) = true then (1 : ENNReal) else 0)) +
-              tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep) := by gcongr
-          _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) +
-                (st.pending.map fun g => if p nd nh g = true then (1 : ENNReal) else 0).sum) +
-              tag3Sum tape st.tag3Ans + pendSum (st.pending.filter keep) := by gcongr
-          _ = ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                pendSum (st.pending.filter keep)) +
-              (st.pending.map fun g => if p nd nh g = true then (1 : ENNReal) else 0).sum := by ac_rfl
-      calc
-        expectedValue ($ᵗ Node : ProbComp Node) (fun nd =>
-            expectedValue ($ᵗ BitVec 127 : ProbComp (BitVec 127)) _)
-          ≤ expectedValue ($ᵗ Node : ProbComp Node) (fun nd =>
-              ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                pendSum (st.pending.filter keep)) +
-              (st.pending.map fun g =>
-                expectedValue ($ᵗ BitVec 127 : ProbComp (BitVec 127))
-                  (fun nh => if p nd nh g = true then (1 : ENNReal) else 0)).sum) := by
-            apply expectedValue_mono; intro nd
-            calc
-              expectedValue ($ᵗ BitVec 127 : ProbComp (BitVec 127)) _
-                ≤ expectedValue ($ᵗ BitVec 127 : ProbComp (BitVec 127)) (fun nh =>
-                    ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                      pendSum (st.pending.filter keep)) +
-                    (st.pending.map fun g => if p nd nh g = true then (1 : ENNReal) else 0).sum) :=
-                  expectedValue_mono _ (hpt nd)
-              _ = expectedValue ($ᵗ BitVec 127 : ProbComp (BitVec 127)) (fun _ =>
-                    (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                      pendSum (st.pending.filter keep)) +
-                  (st.pending.map fun g =>
-                    expectedValue ($ᵗ BitVec 127 : ProbComp (BitVec 127))
-                      (fun nh => if p nd nh g = true then (1 : ENNReal) else 0)).sum := by
-                  rw [expectedValue_add, expectedValue_list_sum]
-              _ ≤ _ := add_le_add (expectedValue_le_of_le _ fun _ => le_rfl) le_rfl
-        _ = expectedValue ($ᵗ Node : ProbComp Node) (fun _ =>
-              (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                pendSum (st.pending.filter keep)) +
-            (st.pending.map fun g =>
-              expectedValue ($ᵗ Node : ProbComp Node) (fun nd =>
-                expectedValue ($ᵗ BitVec 127 : ProbComp (BitVec 127))
-                  (fun nh => if p nd nh g = true then (1 : ENNReal) else 0))).sum := by
-            rw [expectedValue_add, expectedValue_list_sum]
-        _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-              pendSum (st.pending.filter keep)) +
-            (st.pending.map fun g =>
-              expectedValue ($ᵗ Node : ProbComp Node) (fun nd =>
-                expectedValue ($ᵗ BitVec 127 : ProbComp (BitVec 127))
-                  (fun nh => if p nd nh g = true then (1 : ENNReal) else 0))).sum :=
-            add_le_add (expectedValue_le_of_le _ fun _ => le_rfl) le_rfl
-        _ = (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-            (st.pending.map fun g =>
-              (if keep g = true then guessWeight g else 0) +
-              expectedValue ($ᵗ Node : ProbComp Node) (fun nd =>
-                expectedValue ($ᵗ BitVec 127 : ProbComp (BitVec 127))
-                  (fun nh => if p nd nh g = true then (1 : ENNReal) else 0))).sum := by
-            rw [add_assoc, pendSum, sum_map_filter_eq, ← sum_map_add]
-        _ = phi tape st := by
-            unfold phi pendSum
-            congr 1; congr 1
-            apply List.map_congr_left; intro g _
-            cases g with
-            | site256 s' v =>
-              by_cases he : s' = s
-              · subst he
-                simp only [keep, p, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true,
-                  ↓reduceIte, true_and, zero_add, decide_eq_true_eq]
-                exact probEvent_uniform_combineSiteAns_eq v
-              · simp only [keep, p, ne_eq, he, not_false_eq_true, decide_true, ↓reduceIte,
-                  false_and, decide_false, Bool.false_eq_true, expectedValue_zero, add_zero]
-            | skSeed _ => simp [keep, p, expectedValue_zero]
-            | skPrf _ => simp [keep, p, expectedValue_zero]
-            | seed _ _ => simp [keep, p, expectedValue_zero]
-            | site128 _ _ => simp [keep, p, expectedValue_zero]
-            | site129 _ _ => simp [keep, p, expectedValue_zero]
-            | rLo _ _ => simp [keep, p, expectedValue_zero]
+          (st.pending.map fun g =>
+            expectedValue ($ᵗ Node : ProbComp Node)
+              (fun nd => if p nd g = true then (1 : ENNReal) else 0)).sum :=
+          add_le_add (expectedValue_le_of_le _ fun _ => le_rfl) le_rfl
+      _ = (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+          (st.pending.map fun g =>
+            (if keep g = true then guessWeight g else 0) +
+            expectedValue ($ᵗ Node : ProbComp Node)
+              (fun nd => if p nd g = true then (1 : ENNReal) else 0)).sum := by
+          rw [add_assoc, pendSum, sum_map_filter_eq, ← sum_map_add]
+      _ = phi tape st := by
+          unfold phi pendSum
+          congr 1; congr 1
+          apply List.map_congr_left; intro g _
+          cases g with
+          | site s' v =>
+            by_cases he : s' = s
+            · subst he
+              simp only [keep, p, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true,
+                ↓reduceIte, true_and, zero_add, decide_eq_true_eq]
+              rw [expectedValue_ite_one, probEvent_uniform_eq_bitVec 129 v]
+              rfl
+            · simp only [keep, p, ne_eq, he, not_false_eq_true, decide_true, ↓reduceIte,
+                false_and, decide_false, Bool.false_eq_true, expectedValue_zero, add_zero]
+          | skSeed v => simp [keep, p, expectedValue_zero]
+          | skPrf v => simp [keep, p, expectedValue_zero]
+          | seed sd v => simp [keep, p, expectedValue_zero]
+          | rLo m v => simp [keep, p, expectedValue_zero]
 
 private theorem revealRLo_expected_phi_le {mFts mWots : Nat} (tape : List GoodDigest)
     (st : BlindState mFts mWots) (msg : Message) :
@@ -1099,12 +766,10 @@ private theorem revealRLo_expected_phi_le {mFts mWots : Nat} (tape : List GoodDi
               rfl
             · simp only [keep, p, ne_eq, he, not_false_eq_true, decide_true, ↓reduceIte,
                 false_and, decide_false, Bool.false_eq_true, expectedValue_zero, add_zero]
-          | skSeed _ => simp [keep, p, expectedValue_zero]
-          | skPrf _ => simp [keep, p, expectedValue_zero]
-          | seed _ _ => simp [keep, p, expectedValue_zero]
-          | site128 _ _ => simp [keep, p, expectedValue_zero]
-          | site129 _ _ => simp [keep, p, expectedValue_zero]
-          | site256 _ _ => simp [keep, p, expectedValue_zero]
+          | skSeed v => simp [keep, p, expectedValue_zero]
+          | skPrf v => simp [keep, p, expectedValue_zero]
+          | seed sd v => simp [keep, p, expectedValue_zero]
+          | site s v => simp [keep, p, expectedValue_zero]
 
 private theorem revealLabel_expected_phi_le {mFts mWots : Nat} (tape : List GoodDigest)
     (st : BlindState mFts mWots) (u : Label) :
@@ -1129,20 +794,20 @@ private theorem revealSeed_support {mFts mWots : Nat} {st st' : BlindState mFts 
     (hmem : st' ∈ support (revealSeed st sd)) :
     (∀ g ∈ st'.pending, PendingUnsampled st' g) ∧
     (∀ sd', (st'.svMap sd').isSome = true → (st.svMap sd').isSome = true ∨ sd' = sd) ∧
-    st'.nvMap = st.nvMap ∧ st'.nhMap = st.nhMap ∧ st'.rLoMap = st.rLoMap ∧
-    st'.ftsMap = st.ftsMap ∧ st'.wotsTgtMap = st.wotsTgtMap ∧ st'.wotsRawMap = st.wotsRawMap ∧
-    st'.sd = st.sd ∧ st'.sw = st.sw ∧ st'.signedMsgs = st.signedMsgs ∧ st'.tapeRest = st.tapeRest := by
+    st'.nvMap = st.nvMap ∧ st'.rLoMap = st.rLoMap ∧ st'.ftsMap = st.ftsMap ∧
+    st'.wotsRawMap = st.wotsRawMap ∧ st'.sd = st.sd ∧ st'.sw = st.sw ∧
+    st'.signedMsgs = st.signedMsgs ∧ st'.tapeRest = st.tapeRest := by
   unfold revealSeed at hmem
   cases h : st.svMap sd with
   | some _ =>
     rw [h, support_pure, Set.mem_singleton_iff] at hmem
     subst hmem
-    exact ⟨hp, fun _ hs => Or.inl hs, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨hp, fun _ hs => Or.inl hs, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | none =>
     rw [h] at hmem
     simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hmem
     rcases hmem with ⟨x, _, rfl⟩
-    refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · intro g hg
       rw [List.mem_filter] at hg
       have hu := hp g hg.1
@@ -1152,9 +817,7 @@ private theorem revealSeed_support {mFts mWots : Nat} {st st' : BlindState mFts 
       | seed sd' _ =>
         have hne : sd' ≠ sd := of_decide_eq_true hg.2
         simpa [PendingUnsampled, Function.update_of_ne hne] using hu
-      | site128 _ _ => exact hu
-      | site129 _ _ => exact hu
-      | site256 _ _ => exact hu
+      | site _ _ => exact hu
       | rLo _ _ => exact hu
     · intro sd' hs
       by_cases he : sd' = sd
@@ -1163,146 +826,64 @@ private theorem revealSeed_support {mFts mWots : Nat} {st st' : BlindState mFts 
 
 /-- Support preservation for `revealSite`. -/
 private theorem revealSite_support {mFts mWots : Nat} {st st' : BlindState mFts mWots} {s : Site}
-    (hnh : ∀ s', (st.nhMap s').isSome = true → (st.nvMap s').isSome = true)
     (hp : ∀ g ∈ st.pending, PendingUnsampled st g)
     (hmem : st' ∈ support (revealSite st s)) :
     (∀ g ∈ st'.pending, PendingUnsampled st' g) ∧
-    (∀ s', (st'.nvMap s').isSome = true ↔ (st.nvMap s').isSome = true ∨ s' = s) ∧
-    (∀ s', (st'.nhMap s').isSome = true → (st'.nvMap s').isSome = true) ∧
+    (∀ s', (st'.nvMap s').isSome = true → (st.nvMap s').isSome = true ∨ s' = s) ∧
     st'.svMap = st.svMap ∧ st'.rLoMap = st.rLoMap ∧ st'.ftsMap = st.ftsMap ∧
-    st'.wotsTgtMap = st.wotsTgtMap ∧ st'.wotsRawMap = st.wotsRawMap ∧ st'.sd = st.sd ∧
-    st'.sw = st.sw ∧ st'.signedMsgs = st.signedMsgs ∧ st'.tapeRest = st.tapeRest := by
+    st'.wotsRawMap = st.wotsRawMap ∧ st'.sd = st.sd ∧ st'.sw = st.sw ∧
+    st'.signedMsgs = st.signedMsgs ∧ st'.tapeRest = st.tapeRest := by
   unfold revealSite at hmem
   cases h : st.nvMap s with
   | some _ =>
     rw [h, support_pure, Set.mem_singleton_iff] at hmem
     subst hmem
-    refine ⟨hp, fun s' => ⟨Or.inl, fun hs => hs.elim id fun he => by subst he; simp [h]⟩, hnh,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨hp, fun _ hs => Or.inl hs, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | none =>
     rw [h] at hmem
-    cases hk : siteKind s with
-    | b128 =>
-      rw [hk] at hmem
-      simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hmem
-      rcases hmem with ⟨nd, _, rfl⟩
-      refine ⟨?_, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · intro g hg
-        rw [List.mem_filter] at hg
-        have hu := hp g hg.1
-        cases g with
-        | skSeed _ => trivial
-        | skPrf _ => trivial
-        | seed _ _ => exact hu
-        | site128 s' _ =>
-          have hne : s' ≠ s := of_decide_eq_true hg.2
-          exact ⟨by simpa [Function.update_of_ne hne] using hu.1, hu.2⟩
-        | site129 s' _ =>
-          have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hu; rw [hk] at hu; cases hu.2
-          exact ⟨by simpa [Function.update_of_ne hne] using hu.1, hu.2⟩
-        | site256 s' _ =>
-          have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hu; rw [hk] at hu; cases hu.2.2
-          exact ⟨by simpa [Function.update_of_ne hne] using hu.1, hu.2.1, hu.2.2⟩
-        | rLo _ _ => exact hu
-      · intro s'
-        by_cases he : s' = s
-        · subst he; simp
-        · simp [he]
-      · intro s' hs
-        by_cases he : s' = s
-        · subst he; simp
-        · simpa [Function.update_of_ne he] using hnh s' hs
-    | b129 =>
-      rw [hk] at hmem
-      simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hmem
-      rcases hmem with ⟨nd, _, rfl⟩
-      refine ⟨?_, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · intro g hg
-        rw [List.mem_filter] at hg
-        have hu := hp g hg.1
-        cases g with
-        | skSeed _ => trivial
-        | skPrf _ => trivial
-        | seed _ _ => exact hu
-        | site128 s' _ =>
-          have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hu; rw [hk] at hu; cases hu.2
-          exact ⟨by simpa [Function.update_of_ne hne] using hu.1, hu.2⟩
-        | site129 s' _ =>
-          have hne : s' ≠ s := of_decide_eq_true hg.2
-          exact ⟨by simpa [Function.update_of_ne hne] using hu.1, hu.2⟩
-        | site256 s' _ =>
-          have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hu; rw [hk] at hu; cases hu.2.2
-          exact ⟨by simpa [Function.update_of_ne hne] using hu.1, hu.2.1, hu.2.2⟩
-        | rLo _ _ => exact hu
-      · intro s'
-        by_cases he : s' = s
-        · subst he; simp
-        · simp [he]
-      · intro s' hs
-        by_cases he : s' = s
-        · subst he; simp
-        · simpa [Function.update_of_ne he] using hnh s' hs
-    | b256 =>
-      rw [hk] at hmem
-      simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hmem
-      rcases hmem with ⟨nd, _, nh, _, rfl⟩
-      refine ⟨?_, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · intro g hg
-        rw [List.mem_filter] at hg
-        have hu := hp g hg.1
-        cases g with
-        | skSeed _ => trivial
-        | skPrf _ => trivial
-        | seed _ _ => exact hu
-        | site128 s' _ =>
-          have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hu; rw [hk] at hu; cases hu.2
-          exact ⟨by simpa [Function.update_of_ne hne] using hu.1, hu.2⟩
-        | site129 s' _ =>
-          have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hu; rw [hk] at hu; cases hu.2
-          exact ⟨by simpa [Function.update_of_ne hne] using hu.1, hu.2⟩
-        | site256 s' _ =>
-          have hne : s' ≠ s := of_decide_eq_true hg.2
-          exact ⟨by simpa [Function.update_of_ne hne] using hu.1,
-                 by simpa [Function.update_of_ne hne] using hu.2.1, hu.2.2⟩
-        | rLo _ _ => exact hu
-      · intro s'
-        by_cases he : s' = s
-        · subst he; simp
-        · simp [he]
-      · intro s' hs
-        by_cases he : s' = s
-        · subst he; simp
-        · simp only [Function.update_of_ne he] at hs ⊢; exact hnh s' hs
+    simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hmem
+    rcases hmem with ⟨nd, _, rfl⟩
+    refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    · intro g hg
+      rw [List.mem_filter] at hg
+      have hu := hp g hg.1
+      cases g with
+      | skSeed _ => trivial
+      | skPrf _ => trivial
+      | seed _ _ => exact hu
+      | site s' _ =>
+        have hne : s' ≠ s := of_decide_eq_true hg.2
+        simpa [PendingUnsampled, Function.update_of_ne hne] using hu
+      | rLo _ _ => exact hu
+    · intro s' hs
+      by_cases he : s' = s
+      · exact Or.inr he
+      · left; simpa [Function.update_of_ne he] using hs
 
 /-- Support preservation for `revealLabels`. -/
 private theorem revealLabels_support {mFts mWots : Nat} :
     ∀ (L : List Label) {st st' : BlindState mFts mWots},
-      (∀ s, (st.nhMap s).isSome = true → (st.nvMap s).isSome = true) →
       (∀ g ∈ st.pending, PendingUnsampled st g) →
       st' ∈ support (revealLabels st L) →
       (∀ g ∈ st'.pending, PendingUnsampled st' g) ∧
       (∀ sd, (st'.svMap sd).isSome = true → (st.svMap sd).isSome = true ∨ .inl sd ∈ L) ∧
-      (∀ s, (st'.nvMap s).isSome = true ↔ (st.nvMap s).isSome = true ∨ .inr s ∈ L) ∧
-      (∀ s, (st'.nhMap s).isSome = true → (st'.nvMap s).isSome = true) ∧
-      st'.rLoMap = st.rLoMap ∧ st'.ftsMap = st.ftsMap ∧ st'.wotsTgtMap = st.wotsTgtMap ∧
-      st'.wotsRawMap = st.wotsRawMap ∧ st'.sd = st.sd ∧ st'.sw = st.sw ∧
-      st'.signedMsgs = st.signedMsgs ∧ st'.tapeRest = st.tapeRest
-  | [], st, st', hnh, hp, hmem => by
+      (∀ s, (st'.nvMap s).isSome = true → (st.nvMap s).isSome = true ∨ .inr s ∈ L) ∧
+      st'.rLoMap = st.rLoMap ∧ st'.ftsMap = st.ftsMap ∧ st'.wotsRawMap = st.wotsRawMap ∧
+      st'.sd = st.sd ∧ st'.sw = st.sw ∧ st'.signedMsgs = st.signedMsgs ∧ st'.tapeRest = st.tapeRest
+  | [], st, st', hp, hmem => by
     simp only [revealLabels, support_pure, Set.mem_singleton_iff] at hmem
     subst hmem
-    exact ⟨hp, fun _ h => Or.inl h, fun _ => by simp, hnh, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  | u :: rest, st, st', hnh, hp, hmem => by
+    exact ⟨hp, fun _ h => Or.inl h, fun _ h => Or.inl h, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  | u :: rest, st, st', hp, hmem => by
     unfold revealLabels at hmem
     rw [mem_support_bind_iff] at hmem
     rcases hmem with ⟨st1, h1, h2⟩
     cases u with
     | inl sd =>
-      obtain ⟨hp1, hsv1, hnv1, hnh1, hrLo1, hfts1, hwt1, hw1, hsd1, hsw1, hsm1, ht1⟩ := revealSeed_support hp h1
-      have hnh1' : ∀ s, (st1.nhMap s).isSome = true → (st1.nvMap s).isSome = true := by
-        intro s hs; rw [hnv1]; exact hnh s (hnh1 ▸ hs)
-      obtain ⟨hp2, hsv2, hnv2, hnh2, hrLo2, hfts2, hwt2, hw2, hsd2, hsw2, hsm2, ht2⟩ :=
-        revealLabels_support rest hnh1' hp1 h2
-      refine ⟨hp2, ?_, ?_, hnh2, hrLo2.trans hrLo1, hfts2.trans hfts1, hwt2.trans hwt1, hw2.trans hw1,
+      obtain ⟨hp1, hsv1, hnv1, hrLo1, hfts1, hw1, hsd1, hsw1, hsm1, ht1⟩ := revealSeed_support hp h1
+      obtain ⟨hp2, hsv2, hnv2, hrLo2, hfts2, hw2, hsd2, hsw2, hsm2, ht2⟩ :=
+        revealLabels_support rest hp1 h2
+      refine ⟨hp2, ?_, ?_, hrLo2.trans hrLo1, hfts2.trans hfts1, hw2.trans hw1,
         hsd2.trans hsd1, hsw2.trans hsw1, hsm2.trans hsm1, ht2.trans ht1⟩
       · intro sd' hs'
         rcases hsv2 sd' hs' with h1' | hin
@@ -1310,37 +891,26 @@ private theorem revealLabels_support {mFts mWots : Nat} :
           · exact Or.inl h0
           · exact Or.inr (List.mem_cons_self ..)
         · exact Or.inr (List.mem_cons_of_mem _ hin)
-      · intro s'
-        rw [hnv2 s', hnv1, List.mem_cons]
-        constructor
-        · rintro (h0 | hin)
-          · exact Or.inl h0
-          · exact Or.inr (Or.inr hin)
-        · rintro (h0 | heq | hin)
-          · exact Or.inl h0
-          · cases heq
-          · exact Or.inr hin
+      · intro s' hs'
+        rcases hnv2 s' hs' with h1' | hin
+        · rw [hnv1] at h1'; exact Or.inl h1'
+        · exact Or.inr (List.mem_cons_of_mem _ hin)
     | inr s =>
-      obtain ⟨hp1, hnv1, hnh1, hsv1, hrLo1, hfts1, hwt1, hw1, hsd1, hsw1, hsm1, ht1⟩ := revealSite_support hnh hp h1
-      obtain ⟨hp2, hsv2, hnv2, hnh2, hrLo2, hfts2, hwt2, hw2, hsd2, hsw2, hsm2, ht2⟩ :=
-        revealLabels_support rest hnh1 hp1 h2
-      refine ⟨hp2, ?_, ?_, hnh2, hrLo2.trans hrLo1, hfts2.trans hfts1, hwt2.trans hwt1, hw2.trans hw1,
+      obtain ⟨hp1, hnv1, hsv1, hrLo1, hfts1, hw1, hsd1, hsw1, hsm1, ht1⟩ := revealSite_support hp h1
+      obtain ⟨hp2, hsv2, hnv2, hrLo2, hfts2, hw2, hsd2, hsw2, hsm2, ht2⟩ :=
+        revealLabels_support rest hp1 h2
+      refine ⟨hp2, ?_, ?_, hrLo2.trans hrLo1, hfts2.trans hfts1, hw2.trans hw1,
         hsd2.trans hsd1, hsw2.trans hsw1, hsm2.trans hsm1, ht2.trans ht1⟩
       · intro sd' hs'
         rcases hsv2 sd' hs' with h1' | hin
         · rw [hsv1] at h1'; exact Or.inl h1'
         · exact Or.inr (List.mem_cons_of_mem _ hin)
-      · intro s'
-        rw [hnv2 s', hnv1 s', List.mem_cons]
-        constructor
-        · rintro ((h0 | rfl) | hin)
+      · intro s' hs'
+        rcases hnv2 s' hs' with h1' | hin
+        · rcases hnv1 s' h1' with h0 | rfl
           · exact Or.inl h0
-          · exact Or.inr (Or.inl rfl)
-          · exact Or.inr (Or.inr hin)
-        · rintro (h0 | heq | hin)
-          · exact Or.inl (Or.inl h0)
-          · injection heq with hsEq; exact Or.inl (Or.inr hsEq)
-          · exact Or.inr hin
+          · exact Or.inr (List.mem_cons_self ..)
+        · exact Or.inr (List.mem_cons_of_mem _ hin)
 
 /-- Support preservation for `revealRLo`. -/
 private theorem revealRLo_support {mFts mWots : Nat} {st : BlindState mFts mWots} {msg : Message}
@@ -1349,20 +919,20 @@ private theorem revealRLo_support {mFts mWots : Nat} {st : BlindState mFts mWots
     (hmem : res ∈ support (revealRLo st msg)) :
     (∀ g ∈ res.2.pending, PendingUnsampled res.2 g) ∧
     (∀ m, (res.2.rLoMap m).isSome = true → (st.rLoMap m).isSome = true ∨ m = msg) ∧
-    res.2.svMap = st.svMap ∧ res.2.nvMap = st.nvMap ∧ res.2.nhMap = st.nhMap ∧
-    res.2.ftsMap = st.ftsMap ∧ res.2.wotsTgtMap = st.wotsTgtMap ∧ res.2.wotsRawMap = st.wotsRawMap ∧
-    res.2.sd = st.sd ∧ res.2.sw = st.sw ∧ res.2.signedMsgs = st.signedMsgs ∧ res.2.tapeRest = st.tapeRest := by
+    res.2.svMap = st.svMap ∧ res.2.nvMap = st.nvMap ∧ res.2.ftsMap = st.ftsMap ∧
+    res.2.wotsRawMap = st.wotsRawMap ∧ res.2.sd = st.sd ∧ res.2.sw = st.sw ∧
+    res.2.signedMsgs = st.signedMsgs ∧ res.2.tapeRest = st.tapeRest := by
   unfold revealRLo at hmem
   cases h : st.rLoMap msg with
   | some r =>
     rw [h, support_pure, Set.mem_singleton_iff] at hmem
     subst hmem
-    exact ⟨hp, fun _ hs => Or.inl hs, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨hp, fun _ hs => Or.inl hs, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | none =>
     rw [h] at hmem
     simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hmem
     rcases hmem with ⟨r, _, rfl⟩
-    refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · intro g hg
       rw [List.mem_filter] at hg
       have hu := hp g hg.1
@@ -1370,9 +940,7 @@ private theorem revealRLo_support {mFts mWots : Nat} {st : BlindState mFts mWots
       | skSeed _ => trivial
       | skPrf _ => trivial
       | seed _ _ => exact hu
-      | site128 _ _ => exact hu
-      | site129 _ _ => exact hu
-      | site256 _ _ => exact hu
+      | site _ _ => exact hu
       | rLo m' _ =>
         have hne : m' ≠ msg := of_decide_eq_true hg.2
         simpa [PendingUnsampled, Function.update_of_ne hne] using hu
@@ -1383,8 +951,7 @@ private theorem revealRLo_support {mFts mWots : Nat} {st : BlindState mFts mWots
 
 private theorem ensureNh_support {mFts mWots : Nat} {tape : List GoodDigest}
     {st : BlindState mFts mWots} {s : Site} {res : BitVec 127 × BlindState mFts mWots}
-    (hinv : BoundInv tape st) (hnvS : (st.nvMap s).isSome = true)
-    (hmem : res ∈ support (ensureNh st s)) :
+    (hinv : BoundInv tape st) (hmem : res ∈ support (ensureNh st s)) :
     BoundInv tape res.2 ∧ res.2.tapeRest = st.tapeRest ∧ phi tape res.2 = phi tape st := by
   unfold ensureNh at hmem
   cases h : st.nhMap s with
@@ -1394,28 +961,11 @@ private theorem ensureNh_support {mFts mWots : Nat} {tape : List GoodDigest}
   | none =>
     rw [h] at hmem
     simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hmem
-    rcases hmem with ⟨hi, _, rfl⟩
-    refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, ?_, hinv.hrLo, hinv.hwotsTgtValid, hinv.hwotsSigned,
-      ?_, hinv.htapeRest, hinv.hftsTape, hinv.hsdTape⟩, rfl, rfl⟩
-    · intro s' hs'
-      by_cases he : s' = s
-      · subst he; exact hnvS
-      · simp only [Function.update_of_ne he] at hs'; exact hinv.hnh s' hs'
-    · intro g hg
-      have hu := hinv.hpending g hg
-      cases g with
-      | skSeed _ => trivial
-      | skPrf _ => trivial
-      | seed _ _ => exact hu
-      | site128 _ _ => exact hu
-      | site129 _ _ => exact hu
-      | site256 s' _ =>
-        have hne : s' ≠ s := fun he => by subst he; dsimp only [PendingUnsampled] at hu; rw [hu.1] at hnvS; cases hnvS
-        exact ⟨hu.1, by simpa [Function.update_of_ne hne] using hu.2.1, hu.2.2⟩
-      | rLo _ _ => exact hu
+    rcases hmem with ⟨_, _, rfl⟩
+    exact ⟨boundInv_of_fields hinv rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl, rfl⟩
 
 private theorem ensureWotsTgt_support {mFts mWots : Nat} {tape : List GoodDigest}
-    {st : BlindState mFts mWots} {w : WotsLeaf} {res : WotsDigits × BlindState mFts mWots}
+    {st : BlindState mFts mWots} {w : WotsLeaf} {res : ValidWots w.l.val × BlindState mFts mWots}
     (hinv : BoundInv tape st) (hmem : res ∈ support (ensureWotsTgt st w)) :
     BoundInv tape res.2 ∧ res.2.tapeRest = st.tapeRest ∧ phi tape res.2 = phi tape st := by
   unfold ensureWotsTgt at hmem
@@ -1426,19 +976,8 @@ private theorem ensureWotsTgt_support {mFts mWots : Nat} {tape : List GoodDigest
   | none =>
     rw [h] at hmem
     simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hmem
-    rcases hmem with ⟨tgt, htgt, rfl⟩
-    refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hnh, hinv.hrLo, ?_, hinv.hwotsSigned,
-      fun g hg => pendingUnsampled_congr rfl rfl rfl rfl (hinv.hpending g hg),
-      hinv.htapeRest, hinv.hftsTape, hinv.hsdTape⟩, rfl, rfl⟩
-    intro w' tgt' hw'
-    by_cases he : w' = w
-    · subst he
-      simp only [Function.update_self, Option.some.injEq] at hw'
-      subst hw'
-      exact mem_support_sampleValidWotsVal w'.l.val htgt
-    · dsimp only at hw'
-      rw [Function.update_of_ne he] at hw'
-      exact hinv.hwotsTgtValid w' tgt' hw'
+    rcases hmem with ⟨_, _, rfl⟩
+    exact ⟨boundInv_of_fields hinv rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl, rfl⟩
 
 private theorem ensureWotsRaw_support {mFts mWots : Nat} {tape : List GoodDigest}
     {st : BlindState mFts mWots} {w : WotsLeaf}
@@ -1471,7 +1010,7 @@ private theorem ensureWotsRaw_support {mFts mWots : Nat} {tape : List GoodDigest
         simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at h1
         rcases h1 with ⟨_, _, h1eq⟩; cases h1eq; rfl
     have hmono : ∀ w' raw', st.wotsRawMap w' = some raw' →
-        Function.update st1.wotsRawMap w (some (patchAt (decodeWots w.l.val) reencodeWots mWots raw0 tgt)) w' =
+        Function.update st1.wotsRawMap w (some (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt)) w' =
           some raw' := by
       intro w' raw' hw'
       by_cases he : w' = w
@@ -1479,9 +1018,9 @@ private theorem ensureWotsRaw_support {mFts mWots : Nat} {tape : List GoodDigest
       · rw [Function.update_of_ne he, hw1]; exact hw'
     have hinv2 : BoundInv tape { st1 with
         wotsRawMap := Function.update st1.wotsRawMap w
-          (some (patchAt (decodeWots w.l.val) reencodeWots mWots raw0 tgt)) } := by
-      refine ⟨hinv1.hcons, hinv1.hsv, hinv1.hnv, hinv1.hnh, hinv1.hrLo, hinv1.hwotsTgtValid, ?_,
-        fun g hg => pendingUnsampled_congr rfl rfl rfl rfl (hinv1.hpending g hg),
+          (some (patchAt (decodeValidWots w.l.val) (reencodeWots w.l.val) mWots raw0 tgt)) } := by
+      refine ⟨hinv1.hcons, hinv1.hsv, hinv1.hnv, hinv1.hrLo, ?_,
+        fun g hg => pendingUnsampled_congr rfl rfl rfl (hinv1.hpending g hg),
         hinv1.htapeRest, hinv1.hftsTape, hinv1.hsdTape⟩
       intro w' ctr0 cw0 hsw
       obtain ⟨raw', hraw', hfs'⟩ := hinv1.hwotsSigned w' ctr0 cw0 hsw
@@ -1529,8 +1068,8 @@ private theorem blindEnsureFts_support {mFts mWots : Nat} {tape : List GoodDiges
       have hinv' : BoundInv tape { st with
           ftsMap := Function.update st.ftsMap msg (some (patchAt decodeHMsg reencodeHMsg mFts raw0 gd))
           tapeRest := rest } := by
-        refine ⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hnh, hinv.hrLo, hinv.hwotsTgtValid, hinv.hwotsSigned,
-          fun g hg => pendingUnsampled_congr rfl rfl rfl rfl (hinv.hpending g hg),
+        refine ⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hrLo, hinv.hwotsSigned,
+          fun g hg => pendingUnsampled_congr rfl rfl rfl (hinv.hpending g hg),
           hrestMem, ?_, hinv.hsdTape⟩
         intro m' raw' ctr gd' hm' hf'
         dsimp only at hm'
@@ -1544,148 +1083,95 @@ private theorem blindEnsureFts_support {mFts mWots : Nat} {tape : List GoodDiges
       refine ⟨hinv', ?_, hrawTape, rfl⟩
       simp
 
-private theorem disclosed_updateSw5_iff {sd : List GoodDigest}
+private theorem disclosed_of_updateSw5 {sd : List GoodDigest}
     {sw : WotsLeaf → Option (Nat × WotsDigits)} (gd : GoodDigest)
     (ctrs : Fin 5 → Nat) (cws : Fin 5 → WotsDigits)
     (hagree : ∀ l : Fin 5, ∀ p, sw (wotsLeafOfPos l ⟨gd.1.toNat, gd.1.isLt⟩) = some p → p = (ctrs l, cws l))
-    (u : Label) :
-    Disclosed (gd :: sd) (updateSw5 sw ⟨gd.1.toNat, gd.1.isLt⟩ ctrs cws) u ↔
-      Disclosed sd sw u ∨ u ∈ sigDisclosedLabels gd cws := by
+    {u : Label} (hu : Disclosed sd sw u ∨ u ∈ sigDisclosedLabels gd cws) :
+    Disclosed (gd :: sd) (updateSw5 sw ⟨gd.1.toNat, gd.1.isLt⟩ ctrs cws) u := by
   let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
-  have hmem := mem_sigDisclosedLabels_iff (gd := gd) (cws := cws) u
-  dsimp only at hmem
-  rw [hmem]
-  have hswUpd : ∀ w, updateSw5 sw pos ctrs cws w =
-      if w = wotsLeafOfPos w.l pos then some (ctrs w.l, cws w.l) else sw w := fun _ => rfl
-  have hswIsSome : ∀ w, (updateSw5 sw pos ctrs cws w).isSome = true ↔
-      (sw w).isSome = true ∨ w = wotsLeafOfPos w.l pos := by
-    intro w; rw [hswUpd]
-    by_cases hw : w = wotsLeafOfPos w.l pos
-    · rw [if_pos hw]; exact ⟨fun _ => Or.inr hw, fun _ => rfl⟩
-    · rw [if_neg hw]; exact ⟨Or.inl, fun h => h.elim id fun hc => absurd hc hw⟩
-  have hswSome : ∀ w ctr cw, updateSw5 sw pos ctrs cws w = some (ctr, cw) ↔
-      sw w = some (ctr, cw) ∨ (w = wotsLeafOfPos w.l pos ∧ ctr = ctrs w.l ∧ cw = cws w.l) := by
-    intro w ctr cw; rw [hswUpd]
-    by_cases hw : w = wotsLeafOfPos w.l pos
-    · rw [if_pos hw]
-      constructor
-      · intro h; injection h with hp
-        exact Or.inr ⟨hw, (Prod.mk.inj hp).1.symm, (Prod.mk.inj hp).2.symm⟩
-      · rintro (hsw | ⟨_, rfl, rfl⟩)
-        · have := hagree w.l (ctr, cw) (hw ▸ hsw)
-          rw [← this]
-        · rfl
-    · rw [if_neg hw]
-      exact ⟨Or.inl, fun h => h.elim id fun hc => absurd hc.1 hw⟩
+  have hswIsSome : ∀ w, (sw w).isSome = true ∨ w = wotsLeafOfPos w.l pos →
+      (updateSw5 sw pos ctrs cws w).isSome = true := by
+    intro w hw
+    unfold updateSw5
+    by_cases he : w = wotsLeafOfPos w.l pos
+    · rw [if_pos he]; rfl
+    · rw [if_neg he]; exact hw.resolve_right he
+  have hswSome : ∀ w ctr cw, sw w = some (ctr, cw) ∨
+      (w = wotsLeafOfPos w.l pos ∧ ctr = ctrs w.l ∧ cw = cws w.l) →
+      updateSw5 sw pos ctrs cws w = some (ctr, cw) := by
+    intro w ctr cw hw
+    unfold updateSw5
+    by_cases he : w = wotsLeafOfPos w.l pos
+    · rw [if_pos he]
+      rcases hw with hsw | ⟨_, rfl, rfl⟩
+      · have hEq := hagree w.l (ctr, cw) (he ▸ hsw)
+        rw [← hEq]
+      · rfl
+    · rw [if_neg he]
+      exact hw.resolve_right (fun h => he h.1)
+  have hmem := (mem_sigDisclosedLabels_iff (gd := gd) (cws := cws) u).mp
   cases u with
   | inl sd' =>
     cases sd' with
     | wct j p c ci =>
-      simp only [Disclosed, List.mem_cons]
-      constructor
-      · rintro ⟨gd', rfl | hsd', hp, hc, hr⟩
-        · exact Or.inr ⟨Fin.ext hp.symm, hc, hr⟩
-        · exact Or.inl ⟨gd', hsd', hp, hc, hr⟩
-      · rintro (⟨gd', hsd', hp, hc, hr⟩ | ⟨rfl, hc, hr⟩)
-        · exact ⟨gd', Or.inr hsd', hp, hc, hr⟩
-        · exact ⟨gd, Or.inl rfl, rfl, hc, hr⟩
+      rcases hu with ⟨gd', hsd', hp, hc, hr⟩ | hin
+      · exact ⟨gd', List.mem_cons_of_mem gd hsd', hp, hc, hr⟩
+      · rcases hmem hin with ⟨rfl, hc, hr⟩
+        exact ⟨gd, List.mem_cons_self .., rfl, hc, hr⟩
     | ht l tr lf ci =>
-      dsimp only [Disclosed]
-      constructor
-      · rintro ⟨ctr, cw, hsw, h63⟩
-        rcases (hswSome ⟨l, tr, lf⟩ ctr cw).mp hsw with h1 | ⟨hw, rfl, rfl⟩
-        · exact Or.inl ⟨ctr, cw, h1, h63⟩
-        · exact Or.inr ⟨hw.symm, h63⟩
-      · rintro (⟨ctr, cw, hsw, h63⟩ | ⟨hw, h63⟩)
-        · exact ⟨ctr, cw, (hswSome ⟨l, tr, lf⟩ ctr cw).mpr (Or.inl hsw), h63⟩
-        · exact ⟨ctrs l, cws l, (hswSome ⟨l, tr, lf⟩ (ctrs l) (cws l)).mpr (Or.inr ⟨hw.symm, rfl, rfl⟩), h63⟩
+      rcases hu with ⟨ctr, cw, hsw, h63⟩ | hin
+      · exact ⟨ctr, cw, hswSome ⟨l, tr, lf⟩ ctr cw (Or.inl hsw), h63⟩
+      · rcases hmem hin with ⟨hw, h63⟩
+        exact ⟨ctrs l, cws l, hswSome ⟨l, tr, lf⟩ (ctrs l) (cws l) (Or.inr ⟨hw.symm, rfl, rfl⟩), h63⟩
   | inr s =>
     cases s with
     | wctF j p c ci step =>
-      simp only [Disclosed, List.mem_cons]
-      constructor
-      · rintro ⟨gd', rfl | hsd', hp, hc, hr⟩
-        · exact Or.inr ⟨Fin.ext hp.symm, hc, hr⟩
-        · exact Or.inl ⟨gd', hsd', hp, hc, hr⟩
-      · rintro (⟨gd', hsd', hp, hc, hr⟩ | ⟨rfl, hc, hr⟩)
-        · exact ⟨gd', Or.inr hsd', hp, hc, hr⟩
-        · exact ⟨gd, Or.inl rfl, rfl, hc, hr⟩
+      rcases hu with ⟨gd', hsd', hp, hc, hr⟩ | hin
+      · exact ⟨gd', List.mem_cons_of_mem gd hsd', hp, hc, hr⟩
+      · rcases hmem hin with ⟨rfl, hc, hr⟩
+        exact ⟨gd, List.mem_cons_self .., rfl, hc, hr⟩
     | wctLeaf j p c =>
-      simp only [Disclosed, List.mem_cons]
-      constructor
-      · rintro ⟨gd', rfl | hsd', hp, hc⟩
-        · exact Or.inr ⟨Fin.ext hp.symm, hc⟩
-        · exact Or.inl ⟨gd', hsd', hp, hc⟩
-      · rintro (⟨gd', hsd', hp, hc⟩ | ⟨rfl, hc⟩)
-        · exact ⟨gd', Or.inr hsd', hp, hc⟩
-        · exact ⟨gd, Or.inl rfl, rfl, hc⟩
+      rcases hu with ⟨gd', hsd', hp, hc⟩ | hin
+      · exact ⟨gd', List.mem_cons_of_mem gd hsd', hp, hc⟩
+      · rcases hmem hin with ⟨rfl, hc⟩
+        exact ⟨gd, List.mem_cons_self .., rfl, hc⟩
     | wctH j p h idx =>
-      simp only [Disclosed, List.mem_cons]
-      constructor
-      · rintro ⟨gd', rfl | hsd', hp, hc⟩
-        · exact Or.inr ⟨Fin.ext hp.symm, hc⟩
-        · exact Or.inl ⟨gd', hsd', hp, hc⟩
-      · rintro (⟨gd', hsd', hp, hc⟩ | ⟨rfl, hc⟩)
-        · exact ⟨gd', Or.inr hsd', hp, hc⟩
-        · exact ⟨gd, Or.inl rfl, rfl, hc⟩
+      rcases hu with ⟨gd', hsd', hp, hc⟩ | hin
+      · exact ⟨gd', List.mem_cons_of_mem gd hsd', hp, hc⟩
+      · rcases hmem hin with ⟨rfl, hc⟩
+        exact ⟨gd, List.mem_cons_self .., rfl, hc⟩
     | forestRoot p =>
-      simp only [Disclosed, List.mem_cons]
-      constructor
-      · rintro ⟨gd', rfl | hsd', hp⟩
-        · exact Or.inr (Fin.ext hp.symm)
-        · exact Or.inl ⟨gd', hsd', hp⟩
-      · rintro (⟨gd', hsd', hp⟩ | rfl)
-        · exact ⟨gd', Or.inr hsd', hp⟩
-        · exact ⟨gd, Or.inl rfl, rfl⟩
+      rcases hu with ⟨gd', hsd', hp⟩ | hin
+      · exact ⟨gd', List.mem_cons_of_mem gd hsd', hp⟩
+      · have hp : p = pos := hmem hin
+        subst hp
+        exact ⟨gd, List.mem_cons_self .., rfl⟩
     | htF l tr lf ci step =>
-      dsimp only [Disclosed]
-      constructor
-      · rintro ⟨ctr, cw, hsw, hle⟩
-        rcases (hswSome ⟨l, tr, lf⟩ ctr cw).mp hsw with h1 | ⟨hw, rfl, rfl⟩
-        · exact Or.inl ⟨ctr, cw, h1, hle⟩
-        · exact Or.inr ⟨hw.symm, hle⟩
-      · rintro (⟨ctr, cw, hsw, hle⟩ | ⟨hw, hle⟩)
-        · exact ⟨ctr, cw, (hswSome ⟨l, tr, lf⟩ ctr cw).mpr (Or.inl hsw), hle⟩
-        · exact ⟨ctrs l, cws l, (hswSome ⟨l, tr, lf⟩ (ctrs l) (cws l)).mpr (Or.inr ⟨hw.symm, rfl, rfl⟩), hle⟩
+      rcases hu with ⟨ctr, cw, hsw, hle⟩ | hin
+      · exact ⟨ctr, cw, hswSome ⟨l, tr, lf⟩ ctr cw (Or.inl hsw), hle⟩
+      · rcases hmem hin with ⟨hw, hle⟩
+        exact ⟨ctrs l, cws l, hswSome ⟨l, tr, lf⟩ (ctrs l) (cws l) (Or.inr ⟨hw.symm, rfl, rfl⟩), hle⟩
     | htLeaf l tr lf =>
-      dsimp only [Disclosed]
-      constructor
-      · rintro ⟨lf', hsw, hc⟩
-        rcases (hswIsSome ⟨l, tr, lf'⟩).mp hsw with h1 | hw
-        · exact Or.inl ⟨lf', h1, hc⟩
-        · have htr : (wotsLeafOfPos l pos).tree = tr := by
-            have := congrArg (fun x : WotsLeaf => x.tree.val) hw; exact Fin.ext this.symm
-          have hlf : (wotsLeafOfPos l pos).leaf.val = lf'.val :=
-            (congrArg (fun x : WotsLeaf => x.leaf.val) hw).symm
-          exact Or.inr ⟨htr, hlf ▸ hc⟩
-      · rintro (⟨lf', hsw, hc⟩ | ⟨htr, hc⟩)
-        · exact ⟨lf', (hswIsSome ⟨l, tr, lf'⟩).mpr (Or.inl hsw), hc⟩
-        · refine ⟨(wotsLeafOfPos l pos).leaf, (hswIsSome _).mpr (Or.inr ?_), hc⟩
-          unfold wotsLeafOfPos at htr ⊢
-          congr 1; exact htr.symm
+      rcases hu with ⟨lf', hsw, hc⟩ | hin
+      · exact ⟨lf', hswIsSome ⟨l, tr, lf'⟩ (Or.inl hsw), hc⟩
+      · rcases hmem hin with ⟨htr, hc⟩
+        refine ⟨(wotsLeafOfPos l pos).leaf, hswIsSome _ (Or.inr ?_), hc⟩
+        unfold wotsLeafOfPos at htr ⊢
+        congr 1; exact htr.symm
     | htH l tr h idx =>
-      dsimp only [Disclosed]
-      constructor
-      · rintro (htop | ⟨lf', hsw, hc⟩)
-        · exact Or.inl (Or.inl htop)
-        · rcases (hswIsSome ⟨l, tr, lf'⟩).mp hsw with h1 | hw
-          · exact Or.inl (Or.inr ⟨lf', h1, hc⟩)
-          · have htr : (wotsLeafOfPos l pos).tree = tr := by
-              have := congrArg (fun x : WotsLeaf => x.tree.val) hw; exact Fin.ext this.symm
-            have hlf : (wotsLeafOfPos l pos).leaf.val = lf'.val :=
-              (congrArg (fun x : WotsLeaf => x.leaf.val) hw).symm
-            exact Or.inr ⟨htr, hlf ▸ hc⟩
-      · rintro ((htop | ⟨lf', hsw, hc⟩) | ⟨htr, hc⟩)
-        · exact Or.inl htop
-        · exact Or.inr ⟨lf', (hswIsSome ⟨l, tr, lf'⟩).mpr (Or.inl hsw), hc⟩
-        · refine Or.inr ⟨(wotsLeafOfPos l pos).leaf, (hswIsSome _).mpr (Or.inr ?_), hc⟩
-          unfold wotsLeafOfPos at htr ⊢
-          congr 1; exact htr.symm
+      rcases hu with (htop | ⟨lf', hsw, hc⟩) | hin
+      · exact Or.inl htop
+      · exact Or.inr ⟨lf', hswIsSome ⟨l, tr, lf'⟩ (Or.inl hsw), hc⟩
+      · rcases hmem hin with ⟨htr, hc⟩
+        refine Or.inr ⟨(wotsLeafOfPos l pos).leaf, hswIsSome _ (Or.inr ?_), hc⟩
+        unfold wotsLeafOfPos at htr ⊢
+        congr 1; exact htr.symm
 
 private theorem signedConsistent_updateSw5 {sd : List GoodDigest}
     {sw : WotsLeaf → Option (Nat × WotsDigits)} (hcons : SignedConsistent sd sw)
     (gd : GoodDigest) (ctrs : Fin 5 → Nat) (cws : Fin 5 → WotsDigits)
-    (hvalid : ∀ l : Fin 5, isValidWots l.val (cws l)) :
+    (hvalid : ∀ l : Fin 5, wotsValid l.val (cws l)) :
     SignedConsistent (gd :: sd) (updateSw5 sw ⟨gd.1.toNat, gd.1.isLt⟩ ctrs cws) := by
   let pos : Fin (2 ^ 43) := ⟨gd.1.toNat, gd.1.isLt⟩
   refine ⟨?_, ?_, ?_⟩
@@ -1729,7 +1215,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {tape : List GoodDigest
     · intro p hp
       simp only [support_pure, Set.mem_singleton_iff] at hp
       subst hp
-      exact ⟨boundInv_of_fields hinv rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl⟩
+      exact ⟨boundInv_of_fields hinv rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl⟩
     · simp [phi]
   | some pair =>
     rcases pair with ⟨ctrFts, gd⟩
@@ -1754,7 +1240,7 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {tape : List GoodDigest
         · exact hm4 _ _ hr3_3
         · exact hr4_4
       have hfailInv : BoundInv tape { st4 with log := st4.log ++ [⟨msg, none⟩] } :=
-        boundInv_of_fields hinv4 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+        boundInv_of_fields hinv4 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
       cases hf0 : firstSome (decodeWots 0) mWots r0 with
       | none =>
         simp only [hf0, support_pure, Set.mem_singleton_iff] at hrest
@@ -1789,52 +1275,47 @@ private theorem blindSignFromRaw_step {mFts mWots : Nat} {tape : List GoodDigest
       let cws : Fin 5 → WotsDigits := ![cw0, cw1, cw2, cw3, cw4]
       have hfsAll : ∀ l : Fin 5,
           firstSome (decodeWots l.val) mWots (![r0, r1, r2, r3, r4] l) = some (ctrs l, cws l) := by
-        intro l; fin_cases l
-        · exact hf0
-        · exact hf1
-        · exact hf2
-        · exact hf3
-        · exact hf4
-      have hvalid : ∀ l : Fin 5, isValidWots l.val (cws l) := by
+        intro l; fin_cases l <;> assumption
+      have hvalid : ∀ l : Fin 5, wotsValid l.val (cws l) := by
         intro l
         obtain ⟨_, hdec, _⟩ := firstSome_some_spec (decodeWots l.val) mWots _ _ _ (hfsAll l)
-        exact ((decodeWots_some_iff l.val _ _).mp hdec).2.2.2
+        exact ((decodeWots_some_iff l.val _ _).mp hdec).2
       have hagree : ∀ l : Fin 5, ∀ q, st4.sw (wotsLeafOfPos l pos) = some q → q = (ctrs l, cws l) := by
         intro l ⟨ctrOld, cwOld⟩ hswOld
         obtain ⟨rawOld, hrawOld, hfsOld⟩ := hinv4.hwotsSigned _ ctrOld cwOld hswOld
         rw [hwRaw l] at hrawOld
         injection hrawOld with hrawEq
-        change firstSome (decodeWots l.val) mWots rawOld = some (ctrOld, cwOld) at hfsOld
-        rw [← hrawEq, hfsAll l] at hfsOld
+        rw [← hrawEq] at hfsOld
+        change firstSome (decodeWots l.val) mWots (![r0, r1, r2, r3, r4] l) = some (ctrOld, cwOld) at hfsOld
+        rw [hfsAll l] at hfsOld
         injection hfsOld with hpEq
         exact hpEq.symm
-      obtain ⟨hp5, hrLo5, hsv5, hnv5, hnh5, hfts5, hwt5, hw5, hsd5, hsw5, hsm5, ht5⟩ :=
+      obtain ⟨hp5, hrLo5, hsv5, hnv5, hfts5, hw5, hsd5, hsw5, hsm5, ht5⟩ :=
         revealRLo_support hinv4.hpending h5
-      have hnh5' : ∀ s, (st5.nhMap s).isSome = true → (st5.nvMap s).isSome = true := by
-        intro s hs; rw [hnv5]; exact hinv4.hnh s (hnh5 ▸ hs)
-      obtain ⟨hp6, hsv6, hnv6, hnh6, hrLo6, hfts6, hwt6, hw6, hsd6, hsw6, hsm6, ht6⟩ :=
-        revealLabels_support (sigDisclosedLabels gd cws) hnh5' hp5 h6
+      obtain ⟨hp6, hsv6, hnv6, hrLo6, hfts6, hw6, hsd6, hsw6, hsm6, ht6⟩ :=
+        revealLabels_support (sigDisclosedLabels gd cws) hp5 h6
       refine ⟨?_, ht6.trans (ht5.trans ht4eq)⟩
-      refine ⟨?_, ?_, ?_, hnh6, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · rw [hsd6, hsd5, hsw6, hsw5]
         exact signedConsistent_updateSw5 hinv4.hcons gd ctrs cws hvalid
       · intro sd' hsd'
         rw [hsd6, hsd5, hsw6, hsw5]
-        rw [disclosed_updateSw5_iff gd ctrs cws hagree (.inl sd')]
+        apply disclosed_of_updateSw5 gd ctrs cws hagree
         rcases hsv6 sd' hsd' with h5' | hin
         · rw [hsv5] at h5'; exact Or.inl (hinv4.hsv sd' h5')
         · exact Or.inr hin
-      · intro s'
-        rw [hsd6, hsd5, hsw6, hsw5, disclosed_updateSw5_iff gd ctrs cws hagree (.inr s'), hnv6 s', hnv5, hinv4.hnv s']
+      · intro s' hs'
+        rw [hsd6, hsd5, hsw6, hsw5]
+        apply disclosed_of_updateSw5 gd ctrs cws hagree
+        rcases hnv6 s' hs' with h5' | hin
+        · rw [hnv5] at h5'; exact Or.inl (hinv4.hnv s' h5')
+        · exact Or.inr hin
       · intro m hm
         rw [hrLo6] at hm
         rw [hsm6, hsm5]
         rcases hrLo5 m hm with h4' | rfl
         · exact List.mem_cons_of_mem msg (hinv4.hrLo m h4')
         · exact List.mem_cons_self ..
-      · intro w tgt htgt
-        rw [hwt6, hwt5] at htgt
-        exact hinv4.hwotsTgtValid w tgt htgt
       · intro w ctr0 cw0 hsw
         dsimp only at hsw
         rw [hsw6, hsw5] at hsw
@@ -1955,165 +1436,10 @@ private theorem firstUndisclosedIdx_spec (sd : List GoodDigest)
       rcases Prod.mk.inj hp with ⟨rfl, rfl⟩
       exact ⟨List.mem_cons_self .., hd⟩
 
-noncomputable def siteWeight (s : Site) : ENNReal :=
-  match siteKind s with
-  | .b128 => ((2 ^ 128 : ENNReal))⁻¹
-  | .b129 => ((2 ^ 129 : ENNReal))⁻¹
-  | .b256 => ((2 ^ 256 : ENNReal))⁻¹
-
-noncomputable def labelWeight : Label → ENNReal
-  | .inl _ => ((2 ^ 128 : ENNReal))⁻¹
-  | .inr s => siteWeight s
-
-private theorem siteWeight_le_inv_pow128 (s : Site) :
-    siteWeight s ≤ ((2 ^ 128 : ENNReal))⁻¹ := by
-  unfold siteWeight
-  cases siteKind s with
-  | b128 => exact le_rfl
-  | b129 => exact inv_pow129_le_inv_pow128
-  | b256 => exact inv_pow256_le_inv_pow129.trans inv_pow129_le_inv_pow128
-
-private theorem labelWeight_le_inv_pow128 (u : Label) :
-    labelWeight u ≤ ((2 ^ 128 : ENNReal))⁻¹ := by
-  cases u with
-  | inl _ => exact le_rfl
-  | inr s => exact siteWeight_le_inv_pow128 s
-
-private theorem inv128_add_inv129 :
-    ((2 ^ 128 : ENNReal))⁻¹ + ((2 ^ 129 : ENNReal))⁻¹ = (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by
-  rw [inv_pow128_eq_two_mul_inv_pow129]; ring
-
-private theorem inv129_add_inv128 :
-    ((2 ^ 129 : ENNReal))⁻¹ + ((2 ^ 128 : ENNReal))⁻¹ = (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by
-  rw [add_comm, inv128_add_inv129]
-
-private theorem parent_plus_site_le (s : Site) {u : Label} (hu : u ∈ parents s) :
-    labelWeight u + siteWeight s ≤ (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by
-  cases s with
-  | wctF j pos child ci step =>
-    simp only [parents, List.mem_singleton] at hu
-    subst hu
-    rcases step with ⟨sv, hsv⟩
-    cases sv with
-    | zero =>
-      simp only [wctChainLabel, labelWeight, siteWeight, siteKind, Nat.zero_add, Nat.one_mod, ↓reduceIte]
-      exact inv128_add_inv129.le
-    | succ k =>
-      simp only [wctChainLabel, labelWeight, siteWeight, siteKind]
-      by_cases hpar : (k + 1) % 2 = 1
-      · have hpar2 : ¬ (k + 1 + 1) % 2 = 1 := by omega
-        simp only [hpar, hpar2, ↓reduceIte]; exact inv129_add_inv128.le
-      · have hpar2 : (k + 1 + 1) % 2 = 1 := by omega
-        simp only [hpar, hpar2, ↓reduceIte]; exact inv128_add_inv129.le
-  | wctLeaf j pos child =>
-    simp only [parents, List.mem_map] at hu
-    rcases hu with ⟨c, _, rfl⟩
-    have hodd := wctWc_sub_one_odd j.val
-    have hcl : wctChainLabel j pos child c (wctWc j.val - 1) le_rfl =
-        .inr (.wctF j pos child c ⟨wctWc j.val - 2, by omega⟩) := by
-      have hgen : ∀ (n : Nat) (hn : n ≤ wctWc j.val - 1), n = (wctWc j.val - 2) + 1 →
-          wctChainLabel j pos child c n hn =
-            .inr (.wctF j pos child c ⟨wctWc j.val - 2, by omega⟩) := by
-        rintro _ hn rfl; rfl
-      exact hgen _ le_rfl (by omega)
-    have hpar : (wctWc j.val - 2 + 1) % 2 = 1 := by omega
-    rw [hcl]
-    simp only [labelWeight, siteWeight, siteKind, hpar, ↓reduceIte]
-    exact inv129_add_inv128.le
-  | wctH j pos h idx =>
-    simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl <;>
-    · simp only [labelWeight, siteWeight]
-      rw [siteKind_wctTreeLabel]
-      simp only [siteKind]
-      by_cases hpar : h.val % 2 = 1
-      · have hpar2 : ¬ (h.val + 1) % 2 = 1 := by omega
-        simp only [hpar, hpar2, ↓reduceIte]; exact inv129_add_inv128.le
-      · have hpar2 : (h.val + 1) % 2 = 1 := by omega
-        simp only [hpar, hpar2, ↓reduceIte]; exact inv128_add_inv129.le
-  | forestRoot pos =>
-    simp only [parents, List.mem_map] at hu
-    rcases hu with ⟨j, _, rfl⟩
-    simp only [labelWeight, siteWeight, siteKind, show (8 + 1) % 2 = 1 by decide, ↓reduceIte]
-    exact (add_le_add le_rfl (inv_pow256_le_inv_pow129.trans inv_pow129_le_inv_pow128)).trans inv129_add_inv128.le
-  | htF l tree leaf ci step =>
-    simp only [parents, List.mem_singleton] at hu
-    subst hu
-    rcases step with ⟨sv, hsv⟩
-    cases sv with
-    | zero =>
-      simp only [htChainLabel, labelWeight, siteWeight, siteKind, Nat.zero_add, Nat.one_mod, ↓reduceIte]
-      exact inv128_add_inv129.le
-    | succ k =>
-      simp only [htChainLabel, labelWeight, siteWeight, siteKind]
-      by_cases hpar : (k + 1) % 2 = 1
-      · have hpar2 : ¬ (k + 1 + 1) % 2 = 1 := by omega
-        simp only [hpar, hpar2, ↓reduceIte]; exact inv129_add_inv128.le
-      · have hpar2 : (k + 1 + 1) % 2 = 1 := by omega
-        simp only [hpar, hpar2, ↓reduceIte]; exact inv128_add_inv129.le
-  | htLeaf l tree leaf =>
-    simp only [parents, List.mem_map] at hu
-    rcases hu with ⟨c, _, rfl⟩
-    simp only [htChainLabel, labelWeight, siteWeight, siteKind, show (70 + 1) % 2 = 1 by decide, ↓reduceIte]
-    exact inv129_add_inv128.le
-  | htH l tree h idx =>
-    simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases hu with rfl | rfl <;>
-    · simp only [labelWeight, siteWeight]
-      rw [siteKind_htTreeLabel_lt _ _ _ _ h.isLt]
-      simp only [siteKind]
-      by_cases htop : h.val + 1 = htHeight l.val
-      · by_cases hl4 : l.val < 4
-        · simp only [htop, hl4, ↓reduceIte]
-          have h1 : (match (if h.val % 2 = 1 then SiteKind.b129 else SiteKind.b128) with
-              | .b128 => ((2 ^ 128 : ENNReal))⁻¹
-              | .b129 => ((2 ^ 129 : ENNReal))⁻¹
-              | .b256 => ((2 ^ 256 : ENNReal))⁻¹) ≤ ((2 ^ 128 : ENNReal))⁻¹ := by
-            split_ifs
-            · exact inv_pow129_le_inv_pow128
-            · exact le_rfl
-          exact (add_le_add h1 inv_pow256_le_inv_pow129).trans inv128_add_inv129.le
-        · have hlEq4 : l.val = 4 := by have := l.isLt; omega
-          have hh7 : h.val = 7 := by
-            have : htHeight l.val = 8 := by rw [hlEq4]; decide
-            omega
-          simp only [htop, hl4, ↓reduceIte]
-          rw [hh7]
-          simp only [show 7 % 2 = 1 by decide, ↓reduceIte]
-          exact inv129_add_inv128.le
-      · simp only [htop, ↓reduceIte]
-        by_cases hpar : h.val % 2 = 1
-        · have hpar2 : ¬ (h.val + 1) % 2 = 1 := by omega
-          simp only [hpar, hpar2, ↓reduceIte]; exact inv129_add_inv128.le
-        · have hpar2 : (h.val + 1) % 2 = 1 := by omega
-          simp only [hpar, hpar2, ↓reduceIte]; exact inv128_add_inv129.le
-
-private theorem guessWeight_mkSiteGuess (s : Site) (y : BitVec 256) :
-    guessWeight (mkSiteGuess s y) = siteWeight s := by
-  unfold mkSiteGuess siteWeight
-  cases siteKind s <;> rfl
-
-private theorem guessWeight_mkParentGuess {s sPar : Site} (hmem : .inr sPar ∈ parents s) (nd : Node) :
-    guessWeight (mkParentGuess sPar nd) = siteWeight sPar := by
-  unfold mkParentGuess siteWeight
-  have hne := siteKind_parent_ne_b256 s hmem
-  cases hk : siteKind sPar with
-  | b128 => rfl
-  | b129 => rfl
-  | b256 => exact absurd hk hne
-
-private theorem probEvent_uniform_siteAnsEq (s : Site) (v : CircuitVals) :
-    Pr[fun y : BitVec 256 => siteAnsEq s y v | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
-      siteWeight s := by
-  unfold siteAnsEq siteWeight
-  cases siteKind s with
-  | b128 => exact probEvent_uniform_extractLo128_eq (nodeLo (v.nv s))
-  | b129 => exact probEvent_uniform_ansNode_eq (v.nv s)
-  | b256 =>
-    have heq : (fun y : BitVec 256 => y = siteFull v s) = (fun y => siteFull v s = y) := by
-      funext y; exact propext eq_comm
-    rw [heq]
-    exact probEvent_uniform_eq_bitVec 256 (siteFull v s)
+private theorem parents_topRootSite_isRight {u : Label} (hu : u ∈ parents topRootSite) :
+    ∃ sPar, u = .inr sPar := by
+  simp only [topRootSite, parents, List.mem_cons, List.not_mem_nil, or_false] at hu
+  rcases hu with rfl | rfl <;> exact ⟨_, rfl⟩
 
 private theorem blindAllowed_step {mFts mWots : Nat} {tape : List GoodDigest}
     {st : BlindState mFts mWots} {q : Query}
@@ -2129,17 +1455,16 @@ private theorem blindAllowed_step {mFts mWots : Nat} {tape : List GoodDigest}
     rw [hfr] at ha; dsimp only at ha
     split_ifs at ha with hcond
     injection ha with hact; subst hact
-    have hnvS : (st.nvMap s).isSome = true := (hinv.hnv s).mpr (disclosed_upward st.sd st.sw s hcond.2)
     constructor
     · intro r hr
       simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hr
       rcases hr with ⟨q', hq', rfl⟩
-      exact ⟨(ensureNh_support hinv hnvS hq').1, (ensureNh_support hinv hnvS hq').2.1⟩
+      exact ⟨(ensureNh_support hinv hq').1, (ensureNh_support hinv hq').2.1⟩
     · rw [expectedValue_bind]
       apply expectedValue_le_of_support
       intro q' hq'
       simp only [expectedValue_pure]
-      exact (ensureNh_support hinv hnvS hq').2.2.le
+      exact (ensureNh_support hinv hq').2.2.le
   | none =>
     rw [hfr] at ha; dsimp only at ha
     cases hh : hMsgFrame q with
@@ -2189,13 +1514,13 @@ private theorem blindRecordBad_inv {mFts mWots : Nat} {tape : List GoodDigest}
             | some nd_i =>
                 match u with
                 | .inl sd => .seed sd (nodeLo nd_i) :: st.pending
-                | .inr sPar => mkParentGuess sPar nd_i :: st.pending), PendingUnsampled st g := by
+                | .inr sPar => .site sPar nd_i :: st.pending), PendingUnsampled st g := by
       cases hfu : firstUndisclosedIdx st.sd st.sw 0 (parents s) with
       | none => exact hinv.hpending
       | some iu =>
         rcases iu with ⟨i, u⟩
         dsimp only
-        obtain ⟨huMem, hnd⟩ := firstUndisclosedIdx_spec st.sd st.sw (parents s) 0 i u hfu
+        obtain ⟨_, hnd⟩ := firstUndisclosedIdx_spec st.sd st.sw (parents s) 0 i u hfu
         cases hxi : xs[i]? with
         | none => exact hinv.hpending
         | some nd_i =>
@@ -2213,60 +1538,46 @@ private theorem blindRecordBad_inv {mFts mWots : Nat} {tape : List GoodDigest}
             dsimp only
             intro g hg
             rcases List.mem_cons.mp hg with rfl | hmem
-            · have hnv : st.nvMap sPar = none := by
-                cases h : st.nvMap sPar with
-                | none => rfl
-                | some _ => exact absurd ((hinv.hnv sPar).mp (by simp [h])) hnd
-              have hne256 := siteKind_parent_ne_b256 s huMem
-              unfold mkParentGuess
-              cases hk : siteKind sPar with
-              | b128 => exact ⟨hnv, hk⟩
-              | b129 => exact ⟨hnv, hk⟩
-              | b256 => exact absurd hk hne256
+            · cases hnv : st.nvMap sPar with
+              | none => exact hnv
+              | some _ => exact absurd (hinv.hnv sPar (by simp [hnv])) hnd
             · exact hinv.hpending g hmem
-    cases hnv : st.nvMap s with
-    | some _ =>
-      exact ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hnh, hinv.hrLo, hinv.hwotsTgtValid, hinv.hwotsSigned,
-        fun g hg => pendingUnsampled_congr rfl rfl rfl rfl (hpendPar g hg),
+    split_ifs with htop
+    · exact ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hrLo, hinv.hwotsSigned,
+        fun g hg => pendingUnsampled_congr rfl rfl rfl (hpendPar g hg),
         hinv.htapeRest, hinv.hftsTape, hinv.hsdTape⟩, rfl⟩
-    | none =>
-      refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hnh, hinv.hrLo, hinv.hwotsTgtValid, hinv.hwotsSigned, ?_,
-        hinv.htapeRest, hinv.hftsTape, hinv.hsdTape⟩, rfl⟩
-      intro g hg
-      rcases List.mem_cons.mp hg with rfl | hmem
-      · unfold mkSiteGuess
-        cases hk : siteKind s with
-        | b128 => exact ⟨hnv, hk⟩
-        | b129 => exact ⟨hnv, hk⟩
-        | b256 =>
-          have hnhNone : st.nhMap s = none := by
-            cases hnh : st.nhMap s with
-            | none => rfl
-            | some _ =>
-              have := hinv.hnh s (by simp [hnh])
-              simp [hnv] at this
-          exact ⟨hnv, hnhNone, hk⟩
-      · exact pendingUnsampled_congr rfl rfl rfl rfl (hpendPar g hmem)
+    · cases hnv : st.nvMap s with
+      | some nd_s =>
+        exact ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hrLo, hinv.hwotsSigned,
+          fun g hg => pendingUnsampled_congr rfl rfl rfl (hpendPar g hg),
+          hinv.htapeRest, hinv.hftsTape, hinv.hsdTape⟩, rfl⟩
+      | none =>
+        refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hrLo, hinv.hwotsSigned, ?_,
+          hinv.htapeRest, hinv.hftsTape, hinv.hsdTape⟩, rfl⟩
+        intro g hg
+        rcases List.mem_cons.mp hg with rfl | hmem
+        · exact hnv
+        · exact pendingUnsampled_congr rfl rfl rfl (hpendPar g hmem)
   | none =>
     dsimp only
     split_ifs with ht1 ht2
-    · refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hnh, hinv.hrLo, hinv.hwotsTgtValid, hinv.hwotsSigned, ?_,
+    · refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hrLo, hinv.hwotsSigned, ?_,
         hinv.htapeRest, hinv.hftsTape, hinv.hsdTape⟩, rfl⟩
       intro g hg
       rcases List.mem_cons.mp hg with rfl | hmem
       · trivial
-      · exact pendingUnsampled_congr rfl rfl rfl rfl (hinv.hpending g hmem)
-    · refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hnh, hinv.hrLo, hinv.hwotsTgtValid, hinv.hwotsSigned, ?_,
+      · exact pendingUnsampled_congr rfl rfl rfl (hinv.hpending g hmem)
+    · refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hrLo, hinv.hwotsSigned, ?_,
         hinv.htapeRest, hinv.hftsTape, hinv.hsdTape⟩, rfl⟩
       intro g hg
       rcases List.mem_cons.mp hg with rfl | hmem
       · trivial
-      · exact pendingUnsampled_congr rfl rfl rfl rfl (hinv.hpending g hmem)
+      · exact pendingUnsampled_congr rfl rfl rfl (hinv.hpending g hmem)
     · cases hh : hMsgFrame q with
       | some p =>
         rcases p with ⟨_, r, msg⟩
         dsimp only
-        refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hnh, hinv.hrLo, hinv.hwotsTgtValid, hinv.hwotsSigned, ?_,
+        refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hrLo, hinv.hwotsSigned, ?_,
           hinv.htapeRest, hinv.hftsTape, hinv.hsdTape⟩, rfl⟩
         intro g hg
         dsimp only at hg
@@ -2276,42 +1587,34 @@ private theorem blindRecordBad_inv {mFts mWots : Nat} {tape : List GoodDigest}
           · cases hr : st.rLoMap msg with
             | none => exact hr
             | some _ => exact absurd (hinv.hrLo msg (by simp [hr])) hnot
-          · exact pendingUnsampled_congr rfl rfl rfl rfl (hinv.hpending g hmem)
+          · exact pendingUnsampled_congr rfl rfl rfl (hinv.hpending g hmem)
         · rw [if_neg hnot] at hg
-          exact pendingUnsampled_congr rfl rfl rfl rfl (hinv.hpending g hg)
+          exact pendingUnsampled_congr rfl rfl rfl (hinv.hpending g hg)
       | none =>
         cases hw : wotsFrame q with
         | some p =>
           rcases p with ⟨w, _, nd⟩
           dsimp only
-          refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hnh, hinv.hrLo, hinv.hwotsTgtValid, hinv.hwotsSigned, ?_,
+          refine ⟨⟨hinv.hcons, hinv.hsv, hinv.hnv, hinv.hrLo, hinv.hwotsSigned, ?_,
             hinv.htapeRest, hinv.hftsTape, hinv.hsdTape⟩, rfl⟩
           intro g hg
           dsimp only at hg
           by_cases hsw : st.sw w = none
           · simp only [hsw, ↓reduceIte] at hg
             rcases List.mem_cons.mp hg with rfl | hmem
-            · have hnv : st.nvMap (honestMsgSite w) = none := by
-                cases h : st.nvMap (honestMsgSite w) with
-                | none => rfl
-                | some _ =>
-                  exact absurd ((hinv.hnv (honestMsgSite w)).mp (by simp [h]))
-                    (not_disclosed_honestMsgSite hinv.hcons hsw)
-              have hnh : st.nhMap (honestMsgSite w) = none := by
-                cases h : st.nhMap (honestMsgSite w) with
-                | none => rfl
-                | some _ =>
-                  have := hinv.hnh (honestMsgSite w) (by simp [h])
-                  simp [hnv] at this
-              exact ⟨hnv, hnh, siteKind_honestMsgSite w⟩
-            · exact pendingUnsampled_congr rfl rfl rfl rfl (hinv.hpending g hmem)
+            · cases hnv : st.nvMap (honestMsgSite w) with
+              | none => exact hnv
+              | some _ =>
+                exact absurd (hinv.hnv (honestMsgSite w) (by simp [hnv]))
+                  (not_disclosed_honestMsgSite hinv.hcons hsw)
+            · exact pendingUnsampled_congr rfl rfl rfl (hinv.hpending g hmem)
           · simp only [hsw, ↓reduceIte] at hg
-            exact pendingUnsampled_congr rfl rfl rfl rfl (hinv.hpending g hg)
+            exact pendingUnsampled_congr rfl rfl rfl (hinv.hpending g hg)
         | none =>
-          exact ⟨boundInv_of_fields hinv rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl⟩
+          exact ⟨boundInv_of_fields hinv rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl⟩
 
 private theorem blindRecordBad_expected_phi_le {mFts mWots : Nat} (tape : List GoodDigest)
-    {st : BlindState mFts mWots} (hinv : BoundInv tape st) (q : Query) :
+    (st : BlindState mFts mWots) (q : Query) :
     expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun y => phi tape (blindRecordBad st q y)) ≤
       phi tape st + stepCost tape := by
   classical
@@ -2333,106 +1636,153 @@ private theorem blindRecordBad_expected_phi_le {mFts mWots : Nat} (tape : List G
           | some nd_i =>
               match u with
               | .inl sd => .seed sd (nodeLo nd_i) :: st.pending
-              | .inr sPar => mkParentGuess sPar nd_i :: st.pending
-    have hpendParPlus : pendSum pendPar + siteWeight s ≤
-        pendSum st.pending + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by
-      have hswLe3 : siteWeight s ≤ (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ :=
-        (siteWeight_le_inv_pow128 s).trans
-          (by rw [inv_pow128_eq_two_mul_inv_pow129]; exact mul_le_mul' (by norm_num) le_rfl)
+              | .inr sPar => .site sPar nd_i :: st.pending
+    have hpendParLe : pendSum pendPar ≤ pendSum st.pending + ((2 ^ 128 : ENNReal))⁻¹ := by
       dsimp only [pendPar]
-      cases hfu : firstUndisclosedIdx st.sd st.sw 0 (parents s) with
-      | none => exact add_le_add le_rfl hswLe3
+      cases firstUndisclosedIdx st.sd st.sw 0 (parents s) with
+      | none => exact le_self_add
       | some iu =>
         rcases iu with ⟨i, u⟩
         dsimp only
-        obtain ⟨huMem, _⟩ := firstUndisclosedIdx_spec st.sd st.sw (parents s) 0 i u hfu
         cases xs[i]? with
-        | none => exact add_le_add le_rfl hswLe3
+        | none => exact le_self_add
         | some nd_i =>
           dsimp only
           cases u with
           | inl sd =>
             have hcons : pendSum (.seed sd (nodeLo nd_i) :: st.pending) =
-                labelWeight (.inl sd) + pendSum st.pending := rfl
-            rw [hcons]
-            calc
-              labelWeight (.inl sd) + pendSum st.pending + siteWeight s
-                = pendSum st.pending + (labelWeight (.inl sd) + siteWeight s) := by ac_rfl
-              _ ≤ pendSum st.pending + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ :=
-                add_le_add le_rfl (parent_plus_site_le s huMem)
+                ((2 ^ 128 : ENNReal))⁻¹ + pendSum st.pending := rfl
+            rw [hcons, add_comm]
           | inr sPar =>
-            have hcons : pendSum (mkParentGuess sPar nd_i :: st.pending) =
-                labelWeight (.inr sPar) + pendSum st.pending := by
-              change guessWeight (mkParentGuess sPar nd_i) + pendSum st.pending = _
-              rw [guessWeight_mkParentGuess huMem nd_i]; rfl
-            rw [hcons]
-            calc
-              labelWeight (.inr sPar) + pendSum st.pending + siteWeight s
-                = pendSum st.pending + (labelWeight (.inr sPar) + siteWeight s) := by ac_rfl
-              _ ≤ pendSum st.pending + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ :=
-                add_le_add le_rfl (parent_plus_site_le s huMem)
-    cases hnv : st.nvMap s with
-    | some _ =>
-      simp only [hnv]
+            have hcons : pendSum (.site sPar nd_i :: st.pending) =
+                ((2 ^ 129 : ENNReal))⁻¹ + pendSum st.pending := rfl
+            rw [hcons, add_comm]
+            exact add_le_add le_rfl inv_pow129_le_inv_pow128
+    by_cases htop : s = topRootSite
+    · subst htop
+      simp only [↓reduceIte]
+      have hpendTopLe : pendSum pendPar ≤ pendSum st.pending + ((2 ^ 129 : ENNReal))⁻¹ := by
+        dsimp only [pendPar]
+        cases hfu : firstUndisclosedIdx st.sd st.sw 0 (parents topRootSite) with
+        | none => exact le_self_add
+        | some iu =>
+          rcases iu with ⟨i, u⟩
+          dsimp only
+          obtain ⟨huMem, _⟩ := firstUndisclosedIdx_spec st.sd st.sw (parents topRootSite) 0 i u hfu
+          obtain ⟨sPar, rfl⟩ := parents_topRootSite_isRight huMem
+          dsimp only
+          cases xs[i]? with
+          | none => exact le_self_add
+          | some nd_i =>
+            have hcons : pendSum (.site sPar nd_i :: st.pending) =
+                ((2 ^ 129 : ENNReal))⁻¹ + pendSum st.pending := rfl
+            rw [hcons, add_comm]
+      let target := nodeLo ((st.nvMap topRootSite).getD 0)
       have hpt : ∀ y : BitVec 256,
           phi tape { st with
             cache := st.cache.cacheQuery q y
-            badNonTag3 := st.badNonTag3 || decide (siteAnsEq s y (partialCircuitVals st))
+            badNonTag3 := st.badNonTag3 || decide (nodeLo (ansNode y) = target)
             pending := pendPar } ≤
           ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans + pendSum pendPar) +
-          (if siteAnsEq s y (partialCircuitVals st) then (1 : ENNReal) else 0) := by
+          (if nodeLo (ansNode y) = target then (1 : ENNReal) else 0) := by
         intro y
         unfold phi; dsimp only
-        have h1 := ite_or_le_add st.badNonTag3 (decide (siteAnsEq s y (partialCircuitVals st)))
+        have h1 := ite_or_le_add st.badNonTag3 (decide (nodeLo (ansNode y) = target))
         simp only [decide_eq_true_eq] at h1
         calc
-          (if (st.badNonTag3 || decide (siteAnsEq s y (partialCircuitVals st))) = true then (1 : ENNReal) else 0) +
+          (if (st.badNonTag3 || decide (nodeLo (ansNode y) = target)) = true then (1 : ENNReal) else 0) +
               tag3Sum tape st.tag3Ans + pendSum pendPar
             ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) +
-                (if siteAnsEq s y (partialCircuitVals st) then (1 : ENNReal) else 0)) +
+                (if nodeLo (ansNode y) = target then (1 : ENNReal) else 0)) +
               tag3Sum tape st.tag3Ans + pendSum pendPar := by gcongr
           _ = ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans + pendSum pendPar) +
-              (if siteAnsEq s y (partialCircuitVals st) then (1 : ENNReal) else 0) := by ac_rfl
+              (if nodeLo (ansNode y) = target then (1 : ENNReal) else 0) := by ac_rfl
       calc
         expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) _
           ≤ expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun y =>
               ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans + pendSum pendPar) +
-              (if siteAnsEq s y (partialCircuitVals st) then (1 : ENNReal) else 0)) :=
+              (if nodeLo (ansNode y) = target then (1 : ENNReal) else 0)) :=
             expectedValue_mono _ hpt
         _ = expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun _ =>
               (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans + pendSum pendPar) +
-            Pr[fun y => siteAnsEq s y (partialCircuitVals st) | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
+            Pr[fun y => nodeLo (ansNode y) = target | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
             rw [expectedValue_add, expectedValue_ite_one]
         _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans + pendSum pendPar) +
-            siteWeight s := by
-            rw [probEvent_uniform_siteAnsEq s (partialCircuitVals st)]
+            ((2 ^ 128 : ENNReal))⁻¹ := by
+            rw [probEvent_uniform_nodeLo_ansNode_eq target]
             exact add_le_add (expectedValue_le_of_le _ fun _ => le_rfl) le_rfl
-        _ = (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-            (pendSum pendPar + siteWeight s) := by ac_rfl
-        _ ≤ (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-            (pendSum st.pending + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹) := by gcongr
-        _ = phi tape st + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by unfold phi; ac_rfl
-        _ ≤ phi tape st + stepCost tape := add_le_add le_rfl h3le
-    | none =>
-      simp only [hnv]
-      apply expectedValue_le_of_le
-      intro y
-      unfold phi; dsimp only
-      change (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-          pendSum (mkSiteGuess s y :: pendPar) ≤ _
-      have hcons : pendSum (mkSiteGuess s y :: pendPar) = pendSum pendPar + siteWeight s := by
-        change guessWeight (mkSiteGuess s y) + pendSum pendPar = _
-        rw [guessWeight_mkSiteGuess s y, add_comm]
-      rw [hcons]
-      calc
-        (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-            (pendSum pendPar + siteWeight s)
-          ≤ (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-            (pendSum st.pending + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹) := by gcongr
-        _ = ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-              pendSum st.pending) + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by ac_rfl
         _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-              pendSum st.pending) + stepCost tape := add_le_add le_rfl h3le
+              (pendSum st.pending + ((2 ^ 129 : ENNReal))⁻¹)) +
+            ((2 ^ 128 : ENNReal))⁻¹ := by gcongr
+        _ = phi tape st + ((2 ^ 129 : ENNReal))⁻¹ + ((2 ^ 128 : ENNReal))⁻¹ := by
+            unfold phi; ac_rfl
+        _ = phi tape st + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by
+            rw [add_assoc, inv_pow128_eq_two_mul_inv_pow129]
+            congr 1; ring
+        _ ≤ phi tape st + stepCost tape := add_le_add le_rfl h3le
+    · simp only [htop, ↓reduceIte]
+      cases hnv : st.nvMap s with
+      | some nd_s =>
+        have hpt : ∀ y : BitVec 256,
+            phi tape { st with
+              cache := st.cache.cacheQuery q y
+              badNonTag3 := st.badNonTag3 || decide (ansNode y = nd_s)
+              pending := pendPar } ≤
+            ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans + pendSum pendPar) +
+            (if ansNode y = nd_s then (1 : ENNReal) else 0) := by
+          intro y
+          unfold phi; dsimp only
+          have h1 := ite_or_le_add st.badNonTag3 (decide (ansNode y = nd_s))
+          simp only [decide_eq_true_eq] at h1
+          calc
+            (if (st.badNonTag3 || decide (ansNode y = nd_s)) = true then (1 : ENNReal) else 0) +
+                tag3Sum tape st.tag3Ans + pendSum pendPar
+              ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) +
+                  (if ansNode y = nd_s then (1 : ENNReal) else 0)) +
+                tag3Sum tape st.tag3Ans + pendSum pendPar := by gcongr
+            _ = ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans + pendSum pendPar) +
+                (if ansNode y = nd_s then (1 : ENNReal) else 0) := by ac_rfl
+        calc
+          expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) _
+            ≤ expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun y =>
+                ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans + pendSum pendPar) +
+                (if ansNode y = nd_s then (1 : ENNReal) else 0)) :=
+              expectedValue_mono _ hpt
+          _ = expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun _ =>
+                (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans + pendSum pendPar) +
+              Pr[fun y => ansNode y = nd_s | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
+              rw [expectedValue_add, expectedValue_ite_one]
+          _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans + pendSum pendPar) +
+              ((2 ^ 129 : ENNReal))⁻¹ := by
+              rw [probEvent_uniform_ansNode_eq nd_s]
+              exact add_le_add (expectedValue_le_of_le _ fun _ => le_rfl) le_rfl
+          _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+                (pendSum st.pending + ((2 ^ 128 : ENNReal))⁻¹)) +
+              ((2 ^ 129 : ENNReal))⁻¹ := by gcongr
+          _ = phi tape st + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by
+              unfold phi
+              rw [inv_pow128_eq_two_mul_inv_pow129]; ring
+          _ ≤ phi tape st + stepCost tape := add_le_add le_rfl h3le
+      | none =>
+        apply expectedValue_le_of_le
+        intro y
+        unfold phi; dsimp only
+        change (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+            pendSum (.site s (ansNode y) :: pendPar) ≤ _
+        have hcons : pendSum (.site s (ansNode y) :: pendPar) =
+            ((2 ^ 129 : ENNReal))⁻¹ + pendSum pendPar := rfl
+        rw [hcons]
+        calc
+          (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+              (((2 ^ 129 : ENNReal))⁻¹ + pendSum pendPar)
+            ≤ (if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+              (((2 ^ 129 : ENNReal))⁻¹ + (pendSum st.pending + ((2 ^ 128 : ENNReal))⁻¹)) := by
+              gcongr
+          _ = ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+                pendSum st.pending) + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by
+              rw [inv_pow128_eq_two_mul_inv_pow129]; ring
+          _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
+                pendSum st.pending) + stepCost tape := add_le_add le_rfl h3le
   | none =>
     by_cases ht1 : queryTag q = TAG_PRF
     · simp only [ht1, ↓reduceIte]
@@ -2500,31 +1850,30 @@ private theorem blindRecordBad_expected_phi_le {mFts mWots : Nat} (tape : List G
           cases hw : wotsFrame q with
           | some p =>
             rcases p with ⟨w, _, nd⟩
-            let pend' := if st.sw w = none then .site256 (honestMsgSite w) nd :: st.pending else st.pending
-            have hpend'Le : pendSum pend' ≤ pendSum st.pending + ((2 ^ 256 : ENNReal))⁻¹ := by
+            let pend' := if st.sw w = none then .site (honestMsgSite w) nd :: st.pending else st.pending
+            have hpend'Le : pendSum pend' ≤ pendSum st.pending + ((2 ^ 129 : ENNReal))⁻¹ := by
               dsimp only [pend']
               by_cases hsw : st.sw w = none
               · simp only [hsw, ↓reduceIte]
-                have hcons : pendSum (.site256 (honestMsgSite w) nd :: st.pending) =
-                    ((2 ^ 256 : ENNReal))⁻¹ + pendSum st.pending := rfl
+                have hcons : pendSum (.site (honestMsgSite w) nd :: st.pending) =
+                    ((2 ^ 129 : ENNReal))⁻¹ + pendSum st.pending := rfl
                 rw [hcons, add_comm]
               · simp only [hsw, ↓reduceIte]; exact le_self_add
             let hit4 : BitVec 256 → Bool := fun y =>
               match st.wotsTgtMap w with
-              | some tgt => decide (decodeWots w.l.val y = some tgt)
+              | some tgt => decide (decodeWots w.l.val y = some tgt.1)
               | none => false
             have hhit4Exp : expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-                (fun y => if hit4 y = true then (1 : ENNReal) else 0) ≤
-                ((3 * (2 ^ 127 - 1) : Nat) : ENNReal) * ((2 ^ 256 : ENNReal))⁻¹ := by
+                (fun y => if hit4 y = true then (1 : ENNReal) else 0) ≤ ((2 ^ 128 : ENNReal))⁻¹ := by
               rw [expectedValue_ite_one]
               cases htgt : st.wotsTgtMap w with
               | none =>
                 have h0 : ∀ y : BitVec 256, ¬ (hit4 y = true) := fun y => by simp [hit4, htgt]
                 simp [probEvent_eq_tsum_ite, h0]
               | some tgt =>
-                have heq : (fun y : BitVec 256 => hit4 y = true) = (fun y => decodeWots w.l.val y = some tgt) := by
+                have heq : (fun y : BitVec 256 => hit4 y = true) = (fun y => decodeWots w.l.val y = some tgt.1) := by
                   funext y; simp [hit4, htgt]
-                rw [heq, probEvent_uniform_decodeWots_eq w.l.val tgt (hinv.hwotsTgtValid w tgt htgt)]
+                rw [heq, probEvent_uniform_decodeWots_eq tgt]
             have hpt : ∀ y : BitVec 256,
                 phi tape { st with
                   cache := st.cache.cacheQuery q y
@@ -2554,16 +1903,13 @@ private theorem blindRecordBad_expected_phi_le {mFts mWots : Nat} (tape : List G
                   expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256))
                     (fun y => if hit4 y = true then (1 : ENNReal) else 0) := expectedValue_add _ _ _
               _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans + pendSum pend') +
-                  ((3 * (2 ^ 127 - 1) : Nat) : ENNReal) * ((2 ^ 256 : ENNReal))⁻¹ :=
+                  ((2 ^ 128 : ENNReal))⁻¹ :=
                   add_le_add (expectedValue_le_of_le _ fun _ => le_rfl) hhit4Exp
               _ ≤ ((if st.badNonTag3 = true then (1 : ENNReal) else 0) + tag3Sum tape st.tag3Ans +
-                    (pendSum st.pending + ((2 ^ 256 : ENNReal))⁻¹)) +
-                  ((3 * (2 ^ 127 - 1) : Nat) : ENNReal) * ((2 ^ 256 : ENNReal))⁻¹ := by gcongr
-              _ = phi tape st +
-                    (((3 * (2 ^ 127 - 1) : Nat) : ENNReal) * ((2 ^ 256 : ENNReal))⁻¹ + ((2 ^ 256 : ENNReal))⁻¹) := by
-                  unfold phi; ac_rfl
-              _ ≤ phi tape st + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ :=
-                  add_le_add le_rfl wots_hit_plus_site256_le
+                    (pendSum st.pending + ((2 ^ 129 : ENNReal))⁻¹)) + ((2 ^ 128 : ENNReal))⁻¹ := by gcongr
+              _ = phi tape st + (3 : ENNReal) * ((2 ^ 129 : ENNReal))⁻¹ := by
+                  unfold phi
+                  rw [inv_pow128_eq_two_mul_inv_pow129]; ring
               _ ≤ phi tape st + stepCost tape := add_le_add le_rfl h3le
           | none =>
             apply expectedValue_le_of_le; intro y
@@ -2599,10 +1945,10 @@ private theorem blindQuery_step {mFts mWots : Nat} {tape : List GoodDigest}
         · rw [expectedValue_bind]
           apply expectedValue_le_of_support
           intro ⟨_, st1⟩ h1
-          obtain ⟨hinv1, _, hphi1⟩ := ensureWotsTgt_support hinv h1
+          obtain ⟨_, _, hphi1⟩ := ensureWotsTgt_support hinv h1
           simp only [expectedValue_bind, expectedValue_pure]
           rw [← hphi1]
-          exact blindRecordBad_expected_phi_le tape hinv1 q
+          exact blindRecordBad_expected_phi_le tape st1 q
       | none =>
         constructor
         · intro r hr
@@ -2610,7 +1956,7 @@ private theorem blindQuery_step {mFts mWots : Nat} {tape : List GoodDigest}
           rcases hr with ⟨y, _, rfl⟩
           exact blindRecordBad_inv hinv q y
         · simp only [expectedValue_bind, expectedValue_pure]
-          exact blindRecordBad_expected_phi_le tape hinv q
+          exact blindRecordBad_expected_phi_le tape st q
 
 /-! ### 6. Induction on `blindRunHash` / `blindInteract`, `runBlindGame` Bound, and `ideal_secure` -/
 
@@ -2912,7 +2258,7 @@ theorem blind_bound {mFts mWots : Nat} (adv : Adversary wct5Sizes) (Q : Nat) :
     _ = (Q : ENNReal) / 2 ^ SECURITY_BITS := by
         rw [four_mul_inv_pow129_eq_inv_securityBits, div_eq_mul_inv]
 
-/-- **Main Ideal Strong-Unforgeability Theorem for WCT5-H43**:
+/-- **Main Ideal Strong-Unforgeability Theorem for WCT5-H42**:
     Any adaptive adversary making at most `Q ≥ 1` total hash calls (honest signing/verification
     calls included) succeeds in forging with probability at most `Q / 2 ^ 127`. -/
 theorem ideal_secure : IdealSecure (sizes := wct5Sizes) idealProgram := by

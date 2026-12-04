@@ -1,0 +1,38 @@
+import ShrincsGolfCandidate.Wct5.Machine.PackBuffer
+import ShrincsGolfCandidate.Wct5.Machine.PackFields
+
+namespace ShrincsGolfCandidate.Wct5.Machine.PackWire
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.Wct5.Scheme
+open ShrincsGolfCandidate.Wct5.Machine.PackBuffer
+open ShrincsGolfCandidate.Wct5.Machine.PackFields
+
+private theorem oldHtByte_mem (s : MachineState) (l : Fin 5) (j : Nat) (hj : j < 3) :
+    oldHtByte (s.getMem 0xda8#64) (s.getMem 0xdb0#64) (s.getMem 0xdb8#64) l j =
+      s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_HT + 3*l.val+j)) := by
+  fin_cases l <;> interval_cases j <;> rfl
+
+/-- The three stores at the end of signing replace exactly the serialized counter suffix. -/
+theorem packed_readBuffer_eq (p : ParsedSig) (s t : MachineState)
+    (hold : readBuffer s LAYOUT_SIG 3437 = legacyEncodeSig p)
+    (hfts : (s.getMem (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_FTS_ALIGN))).extractLsb' 19 28 = p.ctrFts)
+    (hht : ∀ (l : Fin D_LAYERS) (b : Nat), b < 3 →
+      s.getByte (BitVec.ofNat 64 (LAYOUT_SIG + OFF_CTR_HT + 3*l.val+b)) =
+        (p.ctrsHt l).extractLsb' (8*b) 8)
+    (hm : PackedMemory s t) : readBuffer t LAYOUT_SIG S_BYTES = encodeSig p := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  change i < 27488 at hi
+  change (readBuffer t LAYOUT_SIG 3436).getLsbD i = _
+  by_cases hp : i < 27347
+  · rw [encodeSig_prefix p i hp, ← hold]
+    exact prefix_bit s t hm (word0_prefix _ _ _) i hp
+  · have hlo : 27347 ≤ i := Nat.le_of_not_lt hp
+    have hj : i - 27347 < 141 := by omega
+    have hb := suffix_bit s t hm (i-27347) hj
+    rw [show 27347+(i-27347)=i by omega] at hb
+    rw [encodeSig_counterBit p i hlo hi, hb]
+    exact (counterBit_words _ _ _ p.ctrFts p.ctrsHt hfts
+      (fun l b h => (oldHtByte_mem s l b h).trans (hht l b h)) (i-27347) hj).symm
+
+end ShrincsGolfCandidate.Wct5.Machine.PackWire

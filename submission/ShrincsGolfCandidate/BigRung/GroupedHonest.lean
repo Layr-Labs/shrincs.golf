@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.BigRung.SmallLayerCounters
 import ShrincsGolfCandidate.BigRung.GroupedSpec
 import ShrincsGolfCandidate.BigRung.GroupedReplay
 
@@ -10,18 +11,20 @@ open ShrincsGolfCandidate.BigRung.Skeleton (SearchSucceeds searchInput cutoff pa
 counter on each path. The construction of the original well-formed signature
 below specializes the A39 correctness proof. -/
 theorem correct_given_searches (hash : Hash) (sk : SecretKey)
-    (hs : ∀ s, SearchSucceeds hash sk s) (msg : Message) :
+    (good : ∀ s, SmallCompleteness.Succeeds hash sk s) (msg : Message) :
     ∃ (pk : PublicKey) (s : GroupedWire.Short),
       evalWithAnswerFn hash (programs .keygen sk)=some pk ∧
       evalWithAnswerFn hash (programs .sign (sk,msg))=some s ∧
       evalWithAnswerFn hash (programs .verify (msg,pk,s))=some () := by
   classical
+  have hs (s) := SmallCompleteness.original (good s)
   have hinp : digestInput (T128 (hash (randQuery sk msg))) msg = searchInput hash sk (.inl msg) := rfl
-  obtain ⟨_, hN, _⟩ := search_skeleton hash sk (.inl msg) frozen.parseDigest frozen_parseDigest_isSome
+  obtain ⟨_, hN, accepted⟩ := search_skeleton hash sk (.inl msg) frozen.parseDigest frozen_parseDigest_isSome
   rcases search_cases hash (searchInput hash sk (.inl msg)) frozen.parseDigest (searchInput_blocks hash sk _)
     (cutoff (.inl msg)) 0 with ⟨h1, _, _⟩ | ⟨c, hc, f, h1, h2, _, _⟩
   · exact absurd (hN.mp h1) (not_not.mpr (hs _))
   rw [Nat.zero_add] at h1 h2
+  have fcap := SmallCompleteness.counter_lt (good (.inl msg)) (accepted c f h1).1
   obtain ⟨hidx, hcsl, hrl, hcs⟩ := parseDigest_facts frozen _ f h2
   have hidx' := frozen_parseDigest_idx _ f h2
   have hwgetD : ∀ t < frozen.kt, (f.ranks.map frozen.unrankCodeword).getD t [] =
@@ -49,6 +52,8 @@ theorem correct_given_searches (hash : Hash) (sk : SecretKey)
       (decodeDigits (frozen.layer k)) (frozen_decode_isSome ⟨k, hk⟩)).2.1.mp h (hs _)
   obtain ⟨ls, hls, hlslen, hlsb, hver⟩ := layers_correct hash frozen sk f.idx
     (fun j a x hj h => frozen_digitsOk j a x hj h) frozen.d 0 (by simp) hlay
+  have caps := SmallCompleteness.layer_limits hash sk (hash (searchInput hash sk (.inl msg) c)) good
+    frozen.d 0 (by simp) ls (by rw [←hidx']; exact hls)
   rw [hM0.symm] at hls
   set fo := eval hash (forest frozen sk f.idx f.cs (some (f.ranks.map frozen.unrankCodeword))) with hfo
   set parts : SigParts := ⟨T128 (hash (randQuery sk msg)), c, ls.map Prod.fst, fo.2, ls.map Prod.snd⟩
@@ -99,12 +104,20 @@ theorem correct_given_searches (hash : Hash) (sk : SecretKey)
   have decoded := roundTrip frozen (by decide) parts hwf
   let raw := encodeSig frozen parts
   let short := GroupedWire.pack raw
-  obtain ⟨p0,pd,pr,pf,pl,pdc,pcs⟩ := GroupedWire.decode_base_of_decode raw parts decoded
   have part_c (k : Nat) : parts.ctrs.getD k 0 = (ls.getD k default).1 :=
     List.getD_map ls default Prod.fst
   have part_l (k : Nat) : parts.lparts.getD k ([],[]) = (ls.getD k default).2 :=
     List.getD_map ls default Prod.snd
-  have ds : eval hash (search (digestInput p0.R msg) frozen.parseDigest (base p0.dctr) 64)=some (c,f) := by
+  have layer_cap (i : Fin 4) :
+      parts.ctrs.getD i.val 0 < SmallCuts.capacity i.succ := by
+    rw [part_c]
+    have e : (⟨0+i.val+1,by omega⟩ : Fin 5) = i.succ := Fin.ext (by simp)
+    rw [← e]
+    exact caps i.val i.isLt
+  have fits : GroupedWire.Fits raw := GroupedWire.fits_of_parts raw parts decoded fcap
+    (layer_cap 0) (layer_cap 1) (layer_cap 2) (layer_cap 3)
+  obtain ⟨p0,pd,pr,pf,pl,pdc,pcs⟩ := GroupedWire.decode_base_of_decode raw parts decoded fits
+  have ds : eval hash (search (digestInput p0.R msg) frozen.parseDigest (base p0.dctr) 106)=some (c,f) := by
     rw [pr]
     have bg : base p0.dctr=base c := by unfold base; rw [pdc]
     rw [bg]
@@ -134,7 +147,7 @@ theorem correct_given_searches (hash : Hash) (sk : SecretKey)
   have all : eval hash (scan msg p0)=some (c,ls.map Prod.fst,top) := by
     simp only [scan,eval_bind,ds,fr,lsok,eval_pure]
   have recover : GroupedWire.expandWith short c (ls.map Prod.fst)=raw :=
-    GroupedWire.expandWith_pack_encode parts hwf
+    GroupedWire.expandWith_pack_encode parts hwf fits
   change decodeSig frozen (GroupedWire.expand0 short)=some p0 at pd
   have ep : eval hash (expand msg top short)=some raw := by
     simp only [expand,pd,eval_bind,all,eval_pure,ite_true,recover]

@@ -32,11 +32,11 @@ structure Exit (i : Fin LAYERS) (s t : MachineState) : Prop where
   regs : RegsPreserved s t clobbers
 
 theorem exhaust {H : Hash} {i : Fin LAYERS} {s t : MachineState} (hs : Pre i s) {c : Nat}
-    (ready : AtTest blocks H i s t c) (bound:c<2^62) (last:(c+1)%64=0)
+    (ready : AtTest blocks H i s t c) (bound:c<2^62) (last:(c+1)%106=0)
     (miss : acceptor i (H (query s i c)) = none) :
-    ∃ u, Reaches H verifyImage t u 8 8 [] ∧ Exit i s u := by
+    ∃ u, Reaches H verifyImage t u 11 14 [] ∧ Exit i s u := by
   have code := miss_reg ready miss
-  have mask : (t.getMem 328+1) &&& 63=0 := by rw [ready.held.ctr,VLayerBlocks.low_mask c bound,last]; rfl
+  have mask : rv64_remu (t.getMem 328+1) 106=0 := by rw [ready.held.ctr,VLayerBlocks.low_mask c bound,last]; rfl
   obtain ⟨u,ru,pu,ur,um⟩ := VLayerBlocks.exhausted t ready.pc (by rw [code]; decide) mask
   have rr := Rv.Steps.ret (blocks.ret u pu)
   have ra : u.getReg .x1=s.getReg .x1 := (ur _ (by decide)).trans (ready.regs _ (by decide))
@@ -52,16 +52,16 @@ theorem exhaust {H : Hash} {i : Fin LAYERS} {s t : MachineState} (hs : Pre i s) 
     all_goals cases r <;> first | exact absurd (by decide) hr | decide
 
 theorem one_more {H : Hash} {i : Fin LAYERS} {s t : MachineState} (hs : Pre i s) {c : Nat}
-    (ready : AtTest blocks H i s t c) (bound:c<2^62) (next:(c+1)%64≠0)
+    (ready : AtTest blocks H i s t c) (bound:c<2^62) (next:(c+1)%106≠0)
     (miss : acceptor i (H (query s i c)) = none) :
-    ∃ u k cy, Reaches H verifyImage t u k cy [query s i (c+1)] ∧ k ≤ 201 ∧ cy ≤ 474 ∧
+    ∃ u k cy, Reaches H verifyImage t u k cy [query s i (c+1)] ∧ k ≤ 204 ∧ cy ≤ 480 ∧
       AtTest blocks H i s u (c+1) := by
   have code := miss_reg ready miss
-  have mask : (t.getMem 328+1) &&& 63≠0 := by
+  have mask : rv64_remu (t.getMem 328+1) 106≠0 := by
     rw [ready.held.ctr,VLayerBlocks.low_mask c bound]
     intro e
     have v := congrArg BitVec.toNat e
-    change ((c+1)%64)%2^64=0 at v; omega
+    change ((c+1)%106)%2^64=0 at v; omega
   obtain ⟨u,ru,pu,addr,len,link,ur,um⟩ := VLayerBlocks.again t ready.pc (by rw [code]; decide) mask
   have hb : Lib.HN.blocks u=0 := by simp [Lib.HN.blocks,len]
   have keep (a : Word) (ha:a≠328) : u.getMem a=t.getMem a := by rw [um,if_neg ha]

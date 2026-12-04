@@ -1,13 +1,13 @@
 import ShrincsGolfCandidate.BigRung.Spec.Program
 
-/-! The grouped verifier searches among the 64 possible remainders of each
+/-! The grouped verifier searches among the 106 possible remainders of each
 counter. A successful result carries the winning counters and the recovered
 public root. The forest and one-time paths are evaluated once. -/
 namespace ShrincsGolfCandidate.BigRung.GroupedSpec
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.BigRung.Spec
 
-def base (c : Nat) := c/64*64
+def base (c : Nat) := c/106*106
 
 def layerRoot (L : LayerP) (i q : Nat) (digits : List Nat)
     (part : List (BitVec 129) × List (BitVec 128)) : Prog (BitVec 128) := do
@@ -28,7 +28,7 @@ def scanLayers (idx : Nat) (p : SigParts) : Nat → BitVec 128 → Nat →
   | i, msg, n+1 => do
     let L := frozen.layer i
     let q := idx / 2^frozen.off i
-    match ← search (layerInput i q msg) (decodeDigits L) (base (p.ctrs.getD i 0)) 64 with
+    match ← search (layerInput i q msg) (decodeDigits L) (base (p.ctrs.getD i 0)) 106 with
     | none => pure none
     | some (c,x) =>
       let node ← layerRoot L i q x (p.lparts.getD i ([],[]))
@@ -37,7 +37,7 @@ def scanLayers (idx : Nat) (p : SigParts) : Nat → BitVec 128 → Nat →
       | some (cs,top) => pure (some (c::cs,top))
 
 def scan (msg : Message) (p : SigParts) : Prog (Option (Nat × List Nat × BitVec 128)) := do
-  match ← search (digestInput p.R msg) frozen.parseDigest (base p.dctr) 64 with
+  match ← search (digestInput p.R msg) frozen.parseDigest (base p.dctr) 106 with
   | none => pure none
   | some (c,f) =>
     let node ← forestRoot f p

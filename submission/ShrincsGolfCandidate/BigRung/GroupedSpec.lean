@@ -7,7 +7,7 @@ namespace ShrincsGolfCandidate.BigRung.GroupedSpec
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.BigRung.Spec
 
-def sizes : Sizes := ⟨3308⟩
+def sizes : Sizes := ⟨3307⟩
 
 /-- Reconstruct the old counters while checking all authentication paths. -/
 def expand (msg : Message) (pk : PublicKey) (short : GroupedWire.Short) :

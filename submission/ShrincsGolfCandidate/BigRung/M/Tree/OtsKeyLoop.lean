@@ -100,11 +100,11 @@ theorem tailBit_rec (t u : MachineState) (b : ℕ) (hb : b < 256) (x : Bool)
 
 /-- From +0x48 (buffer at position 0) to +0x70: the digit, the two STEPS runs and (recording) REC. -/
 theorem seg_mid {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState)
-    (hpre : Pre i s) (hRecord : s.getReg .x16 ≠ 0 → HasRecorder B) (c : ℕ) (hc : c < nl i) (t : MachineState) (hpc : t.pc = B.entry + 0x48)
+    (hpre : Pre i s) (c : ℕ) (hc : c < nl i) (t : MachineState) (hpc : t.pc = B.entry + 0x48)
     (hcb : cbWords t = stepW (S8 i s ||| 2) c 0 (v0 H i s c))
     (h16 : t.getReg .x16 = s.getReg .x16) (h17 : t.getReg .x17 = 0) (h21 : t.getReg .x21 = entryAddr i)
     (h25 : t.getReg .x25 = BitVec.ofNat 64 c) (h14 : t.getReg .x14 = BitVec.ofNat 64 (slot0 i + 16 * c))
-    (h15 : t.getReg .x15 = BitVec.ofNat 64 (bit0 i + c)) (hl : Image.LayerLoaded i t)
+    (h15 : t.getReg .x15 = BitVec.ofNat 64 (bit0 i + c)) (hl : Image.Loaded t)
     (hxd : t.getByte (BitVec.ofNat 64 (1352 + c)) = s.getByte (BitVec.ofNat 64 (1352 + c))) :
     ∃ u, Reaches H image t u (15 * (nw i - 1) + 16 + fx s) (144 * (nw i - 1) + 16 + fx s)
         (qtrace H (walk (wordAH 2 i 0 (q s)) c 0 (v0 H i s c) (n1 i s c)) ++
@@ -160,7 +160,7 @@ theorem seg_mid {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (
   have M6 : ∀ a, ¬ CB.contains a → t6.getMem a = t.getMem a := fun a ha => by
     rw [P6.frame a ha, mm5, mm4]
   -- REC (recording only)
-  obtain ⟨t7, r7, pc7, R7, hz7, hnz7⟩ := seg_rec B H t6 pc6 (fun test => hRecord (by rwa [R6 .x16 (by decide), h16] at test)) (fun hf => by
+  obtain ⟨t7, r7, pc7, R7, hz7, hnz7⟩ := seg_rec B H t6 pc6 (fun hf => by
     rw [R6 .x14 (by decide), R6 .x15 (by decide), h14, h15]
     refine ⟨⟨?_, ?_, ?_⟩, ?_⟩ <;> rw [toNat_ofNat_lt (by omega)] <;> omega)
   have M7 : ∀ a, ¬ (s.getReg .x16 ≠ 0 ∧ SIG.contains a) → t7.getMem a = t6.getMem a := by
@@ -303,7 +303,7 @@ theorem read128_ofNat (t : MachineState) (x : ℕ) (hx : x + 8 < 2 ^ 64) :
 /-- **One chain** from the loop head: `chainK` steps, `chainC` cycles, the chain's inputs; the invariant
 advances to `c + 1`, the run is back at the head or (after the last chain) at +0xb4. -/
 theorem chain_body {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState)
-    (hpre : Pre i s) (hRecord : s.getReg .x16 ≠ 0 → HasRecorder B) (c : ℕ) (hc : c < nl i) (t : MachineState) (hpc : t.pc = B.entry + 0x30)
+    (hpre : Pre i s) (c : ℕ) (hc : c < nl i) (t : MachineState) (hpc : t.pc = B.entry + 0x30)
     (I : Inv H i s c t) :
     ∃ u, Reaches H image t u (chainK i s) (chainC i s) (chainQs H i s c) ∧
       u.pc = (if c + 1 = nl i then B.entry + 0xb4 else B.entry + 0x30) ∧ Inv H i s (c + 1) u := by
@@ -312,7 +312,7 @@ theorem chain_body {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS
   obtain ⟨t3, r3, pc3, cb3, z17, R3, M3⟩ := seg_seed B H i s hpre c hc t hpc I
   have M3' : ∀ a, ¬ Wr i s a → t3.getMem a = s.getMem a := fun a h => by
     rw [M3 a (fun h' => h (Or.inl h')), I.mem a h]
-  have hl3 : Image.LayerLoaded i t3 := loaded_of (fun a => ¬ Wr i s a) M3'
+  have hl3 : Image.Loaded t3 := loaded_of (fun a => ¬ Wr i s a) M3'
     (fun j hj => by
       simp only [Wr, not_or, not_and]
       refine ⟨data_not _ (by decide) j hj, data_not _ (by simp [PB, Region.sub]; omega) j hj,
@@ -326,12 +326,12 @@ theorem chain_body {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS
     rw [M.Lib.align_eq, M3']
     apply not_wr_lit; rw [ex]; omega
   have hf3 : t3.getReg .x16 = s.getReg .x16 := by rw [R3 .x16 (by decide), I.regs .x16 (by decide)]
-  obtain ⟨t9, r9, pc9, cb9, R9, M9, M9', rec9⟩ := seg_mid B H i s hpre hRecord c hc t3 pc3 cb3 hf3 z17
+  obtain ⟨t9, r9, pc9, cb9, R9, M9, M9', rec9⟩ := seg_mid B H i s hpre c hc t3 pc3 cb3 hf3 z17
     (by rw [R3 .x21 (by decide), I.x21]) (by rw [R3 .x25 (by decide), I.x25])
     (by rw [R3 .x14 (by decide), I.x14]) (by rw [R3 .x15 (by decide), I.x15]) hl3 hxd
   have g21 : t9.getReg .x21 = entryAddr i := by rw [R9 .x21 (by decide), R3 .x21 (by decide), I.x21]
   have g25 : t9.getReg .x25 = BitVec.ofNat 64 c := by rw [R9 .x25 (by decide), R3 .x25 (by decide), I.x25]
-  have hl9 : Image.LayerLoaded i t9 := loaded_of (fun a => ¬ CB.contains a ∧ ¬ (s.getReg .x16 ≠ 0 ∧ SIG.contains a))
+  have hl9 : Image.Loaded t9 := loaded_of (fun a => ¬ CB.contains a ∧ ¬ (s.getReg .x16 ≠ 0 ∧ SIG.contains a))
     (fun a h => M9 a h.1 h.2)
     (fun j hj => ⟨data_not _ (by decide) j hj, fun h => data_not _ (by decide) j hj h.2⟩) hl3
   have gl : t9.getMem (t9.getReg .x21 + 16) = BitVec.ofNat 64 (nl i) := entry_l i t9 g21 hl9
@@ -604,8 +604,8 @@ theorem pc_ne {image : Image} (B : Blocks image) : B.entry + 0x30 ≠ B.entry + 
 /-- **OTSKEY**: for layer `i`, exactly the inputs of `Spec.otsKey`, its public key at NB[8..23], the recorded
 values (when `a6 ≠ 0`) in the layer's slots and extra bits; `steps i s` / `cycles i s`. -/
 theorem contract {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) :
-    Routine H image B.entry .x4 (fun s => Pre i s ∧ (s.getReg .x16 ≠ 0 → HasRecorder B)) (steps i) (cycles i) (fun s => qtrace H (prog i s)) (Post H i) := by
-  intro s hpc ⟨hpre, hRecord⟩
+    Routine H image B.entry .x4 (Pre i) (steps i) (cycles i) (fun s => qtrace H (prog i s)) (Post H i) := by
+  intro s hpc hpre
   obtain ⟨hl1, hl24, hw2, hw255, hs0, hs1, hs8, hb0, hi256, hnb1, hnb2, hopk, hnb3, hnb4⟩ := layer_facts i
   have e0 := entryAddr_toNat i; have h4 := fin4 i
   have gl : s.getMem (s.getReg .x21 + 16) = BitVec.ofNat 64 (nl i) := entry_l i s hpre.s5 hpre.loaded
@@ -655,7 +655,7 @@ theorem contract {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) 
           by_contra h
           rw [if_pos (by omega)] at hpcn; exact hnd hpcn
         rw [if_neg (by omega)] at hpcn
-        obtain ⟨u, ru, hpu, Iu⟩ := chain_body B H i s hpre hRecord n hnl t hpcn I
+        obtain ⟨u, ru, hpu, Iu⟩ := chain_body B H i s hpre n hnl t hpcn I
         refine ⟨u, _, _, _, ru, ⟨n + 1, by omega, Iu, hpu, by rw [hk]; ring, by rw [hc]; ring, ?_⟩, ?_⟩
         · rw [hqs, List.range_succ, List.flatMap_append]; simp
         · rw [I.x25, Iu.x25, toNat_ofNat_lt (by omega), toNat_ofNat_lt (by omega)]; omega)
@@ -663,7 +663,7 @@ theorem contract {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) 
     by_contra h; rw [if_neg h] at hpcn; exact pc_ne B (hpcn.symm.trans hdone)
   subst hnl
   rw [if_pos rfl] at hpcn
-  have hlt : Image.LayerLoaded i t := loaded_of (fun a => ¬ Wr i s a) I.mem (fun j hj => by
+  have hlt : Image.Loaded t := loaded_of (fun a => ¬ Wr i s a) I.mem (fun j hj => by
       simp only [Wr, not_or, not_and]
       exact ⟨data_not _ (by decide) j hj, data_not _ (by simp [PB, Region.sub]; omega) j hj,
         fun _ => by

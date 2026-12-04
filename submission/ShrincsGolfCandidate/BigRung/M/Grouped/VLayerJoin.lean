@@ -8,14 +8,14 @@ open Spec (LAYERS)
 open VLayerRetry
 
 theorem vlayer_of_scan (H : Hash) (i : Fin LAYERS) (s : MachineState) (hs : Pre i s)
-    (scanned : let tries := Spec.search (query s i) (acceptor i) (ctrOf s i) 64
-      ∃ t k cy, Reaches H verifyImage s t k cy (Spec.qtrace H tries) ∧ k≤14000 ∧ cy≤31000 ∧
+    (scanned : let tries := Spec.search (query s i) (acceptor i) (ctrOf s i) 106
+      ∃ t k cy, Reaches H verifyImage s t k cy (Spec.qtrace H tries) ∧ k≤22000 ∧ cy≤53000 ∧
         match Spec.eval H tries with
         | none => Exit i s t
         | some (c,ds) => AtTest blocks H i s t c ∧ acceptor i (H (query s i c))=some ds) :
     ∃ t k cy, Reaches H verifyImage s t k cy (Spec.qtrace H (vlayerProg s i)) ∧
-      k≤30000 ∧ cy≤97000 ∧ t.pc=s.getReg .x1 ∧ VLayerPost H i s t := by
-  let tries := Spec.search (query s i) (acceptor i) (ctrOf s i) 64
+      k≤30000 ∧ cy≤118000 ∧ t.pc=s.getReg .x1 ∧ VLayerPost H i s t := by
+  let tries := Spec.search (query s i) (acceptor i) (ctrOf s i) 106
   let continuation (z : Option (Nat × List Nat)) : Spec.Prog (Option (Nat × BitVec 128)) :=
     match z with
     | none => pure none

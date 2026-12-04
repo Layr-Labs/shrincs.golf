@@ -9,9 +9,9 @@ open Ver.VLAYER
 open Spec (LAYERS)
 
 theorem vlayer_tree (H : Hash) (i : Fin LAYERS) (s : MachineState)
-    (pc : s.pc=0x161c) (hs : Pre i s) (base : ctrOf s i %64=0) (bound : ctrOf s i<2^23) :
+    (pc : s.pc=0x161c) (hs : Pre i s) (base : ctrOf s i %106=0) (bound : ctrOf s i<2^23) :
     ∃ t k cy, Reaches H verifyImage s t k cy (Spec.qtrace H (vlayerProg s i)) ∧
-      k≤30000 ∧ cy≤97000 ∧ t.pc=s.getReg .x1 ∧ VLayerPost H i s t :=
+      k≤30000 ∧ cy≤118000 ∧ t.pc=s.getReg .x1 ∧ VLayerPost H i s t :=
   vlayer_of_scan H i s hs (VLayerScan.scan H i s pc hs base bound)
 
 end ShrincsGolfCandidate.BigRung.M.Grouped

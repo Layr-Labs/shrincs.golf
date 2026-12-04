@@ -26,25 +26,25 @@ theorem afterSearch_good (v : Inputs) (flat : SigFlat) (n : Nat) (d : BitVec 256
 variable {im : Riscv.Image} (B : Blocks im) (H : Hash) {v : Inputs}
 
 theorem root_layers (inner : Layers.LayerStep B H) (flat : SigFlat) (hu : Spec.unpack v.sig = some flat)
-    (base : ∀ i : Fin 4, Spec.layerCounter flat i %64=0) (d : BitVec 256)
+    (base : ∀ i : Fin 4, Spec.layerCounter flat i %106=0) (d : BitVec 256)
     (r : Fin 4 → BitVec 128) (s : MachineState) (pc : s.pc=B.entry+180) (hs : Keep v s)
     (data : Parsed d s) (roots : Roots r 4 s) :
-    Finish B H s 388304 (afterRoots v flat (digestIndex d).toNat (List.ofFn r)) := by
+    Finish B H s 472304 (afterRoots v flat (digestIndex d).toNat (List.ofFn r)) := by
   obtain ⟨u,run,pu,ku,ix,ux,node⟩ := Ver.Start.root_prepare B H d r s pc hs data roots
   have rest := Layers.layers_run B H inner flat hu base _ (digestIndex d).isLt 4 0 rfl u ku ix pu ux
   rw [node] at rest
   unfold afterRoots
-  apply Finish.bind (d := 388033) run
+  apply Finish.bind (d := 472033) run
   rw [Spec.eval_ask]
   exact rest
 
 theorem forest (inner : Layers.LayerStep B H) (htree : TreeHyp im B.vtree)
-    (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (base : ∀ i : Fin 4, Spec.layerCounter flat i %64=0)
+    (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (base : ∀ i : Fin 4, Spec.layerCounter flat i %106=0)
     (d : BitVec 256) (hd : Admissible d) (n : Nat) (s : MachineState) (pc : s.pc=B.entry+124)
-    (hs : Keep v s) (data : Parsed d s) : Finish B H s 468861 (afterSearch v flat (some (n,decodedDigest d))) := by
+    (hs : Keep v s) (data : Parsed d s) : Finish B H s 552861 (afterSearch v flat (some (n,decodedDigest d))) := by
   rw [afterSearch_good]
   obtain ⟨t,rt,pt,kt,dt,roots⟩ := forest_run B htree H flat hu d hd s pc hs data
-  apply Finish.bind (d := 388304) rt
+  apply Finish.bind (d := 472304) rt
   rw [forest_eval]
   exact root_layers B H inner flat hu base d _ t pt kt dt roots
 

@@ -26,10 +26,10 @@ theorem blocks_forestRoot (h : Hash) (f : Gen.DigestFields) (p : SigParts) :
     List.sum_le_sum fun t _ => blocks_verifyTree h frozen _ _ _ _ _
   simpa only [List.map_const',List.sum_replicate,smul_eq_mul,List.length_range] using ht
 
-def scanLayerCost (i n : Nat) : Nat := ((List.range n).map fun k => 63+vlayerB (frozen.layer (i+k))).sum
+def scanLayerCost (i n : Nat) : Nat := ((List.range n).map fun k => 105+vlayerB (frozen.layer (i+k))).sum
 
 private theorem scanLayerCost_succ (i n : Nat) :
-    scanLayerCost i (n+1) = 63+vlayerB (frozen.layer i)+scanLayerCost (i+1) n := by
+    scanLayerCost i (n+1) = 105+vlayerB (frozen.layer i)+scanLayerCost (i+1) n := by
   simp only [scanLayerCost,List.range_succ_eq_map,List.map_cons,List.sum_cons,List.map_map,
     Function.comp_def,Nat.add_zero,Nat.succ_eq_add_one,Nat.add_assoc,Nat.add_comm 1]
 
@@ -42,8 +42,8 @@ theorem blocks_scanLayers (h : Hash) (idx : Nat) (p : SigParts) :
     intro i node
     let L:=frozen.layer i
     let q:=idx / 2^frozen.off i
-    let trial:=search (layerInput i q node) (decodeDigits L) (base (p.ctrs.getD i 0)) 64
-    have bound : blocks h trial ≤ 64 := blocks_search64 _ _ _ (fun _ => rfl) _
+    let trial:=search (layerInput i q node) (decodeDigits L) (base (p.ctrs.getD i 0)) 106
+    have bound : blocks h trial ≤ 106 := blocks_search106 _ _ _ (fun _ => rfl) _
     rw [scanLayerCost_succ]
     simp only [scanLayers,blocks_bind]
     change blocks h trial + blocks h (match eval h trial with
@@ -61,12 +61,12 @@ theorem blocks_scanLayers (h : Hash) (idx : Nat) (p : SigParts) :
       have lr:=blocks_layerRoot h L i q x (p.lparts.getD i ([],[])) (decodeDigits_sum _ _ _ yes)
       simp only [blocks_bind]
       have tail:=ih (i+1) (eval h (layerRoot L i q x (p.lparts.getD i ([],[]))))
-      split <;> simp only [blocks_pure,Nat.add_zero] <;> change _ ≤ 63+(1+L.V+packB L.l+L.h)+_ <;> omega
+      split <;> simp only [blocks_pure,Nat.add_zero] <;> change _ ≤ 105+(1+L.V+packB L.l+L.h)+_ <;> omega
 
 theorem blocks_scan (h : Hash) (m : Message) (p : SigParts) :
-    blocks h (scan m p) ≤ 2500 := by
-  let trial:=search (digestInput p.R m) frozen.parseDigest (base p.dctr) 64
-  have bound : blocks h trial ≤ 64 := blocks_search64 _ _ _ (fun _ => rfl) _
+    blocks h (scan m p) ≤ 2710 := by
+  let trial:=search (digestInput p.R m) frozen.parseDigest (base p.dctr) 106
+  have bound : blocks h trial ≤ 106 := blocks_search106 _ _ _ (fun _ => rfl) _
   simp only [scan,blocks_bind]
   change blocks h trial + blocks h (match eval h trial with
     | none => pure none
@@ -74,7 +74,7 @@ theorem blocks_scan (h : Hash) (m : Message) (p : SigParts) :
       let r ← forestRoot f p
       match ← scanLayers f.idx p 0 r frozen.d with
       | none => pure none
-      | some (cs,t) => pure (some (c,cs,t))) ≤ 2500
+      | some (cs,t) => pure (some (c,cs,t))) ≤ 2710
   cases ht : eval h trial with
   | none => simp only [blocks_pure,Nat.add_zero]; omega
   | some cf =>
@@ -82,7 +82,7 @@ theorem blocks_scan (h : Hash) (m : Message) (p : SigParts) :
     simp only [blocks_bind]
     have forest:=blocks_forestRoot h f p
     have tail:=blocks_scanLayers h f.idx p frozen.d 0 (eval h (forestRoot f p))
-    have total : 64 + (frozen.kt * vtreeB frozen + rootsB frozen.kt) + scanLayerCost 0 frozen.d = 2500 := by decide
+    have total : 106 + (frozen.kt * vtreeB frozen + rootsB frozen.kt) + scanLayerCost 0 frozen.d = 2710 := by decide
     split <;> simp only [blocks_pure,Nat.add_zero] <;> omega
 
 end ShrincsGolfCandidate.BigRung.GroupedSpec

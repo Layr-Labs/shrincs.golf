@@ -8,7 +8,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.ShrincsRv
 open Ver
 
-/-- The actual public 3,308-byte verifier inputs loaded by the competition harness. -/
+/-- The actual public 3,307-byte verifier inputs loaded by the competition harness. -/
 abbrev shortInit (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :=
   initialState Image.groupedSubmission .verify (msg,pk,s)
 
@@ -40,6 +40,11 @@ theorem short_pc (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :
     (shortInit msg pk s).pc = 0x1000 := by
   rw [short_eq]; simp only [MachineState.pc_setReg,wbw_pc,prior]; rfl
 
+theorem short_sp (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :
+    (shortInit msg pk s).getReg .x2 = Ver.Start.W Rv.DATA.base := by
+  rw [short_eq,Image.getReg_setReg_x2]
+  exact congrArg (BitVec.ofNat 64) (Image.dataBase_image .verify)
+
 private theorem last_short (s : GroupedWire.Short) :
     bytesToWordLE (((bytes s).drop (8*413)).take 8) = s.extractLsb' (64*413) 64 := by
   simp [bytesToWordLE, bytes]
@@ -56,10 +61,10 @@ private theorem short_word (msg : Message) (pk : PublicKey) (s : GroupedWire.Sho
   · exact Ver.Input.encoded_word _ _ (by omega)
 
 theorem short_read (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) :
-    readBuffer (shortInit msg pk s) 2048 3308 = s := by
+    readBuffer (shortInit msg pk s) 2048 3307 = s := by
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
-  change i < 26464 at hi
+  change i < 26456 at hi
   rw [bufferWordBit _ _ _ hi (by decide),short_word _ _ _ _ (by omega)]
   simp only [BitVec.getLsbD_extractLsb',show i%64 < 64 from Nat.mod_lt _ (by decide),
     decide_true,Bool.true_and,Nat.div_add_mod]
@@ -105,10 +110,11 @@ private theorem off_sig (m : Message) (pk : PublicKey) (s : GroupedWire.Short) (
     intro k hk; rw [Ver.Input.length_bytes] at hk
     exact (ha k (by omega)) ∘ (fun he => he.trans (BitVec.ofNat_add 2048 (8*k)).symm)
 
-theorem memory_of_expanded (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) (t : MachineState)
+theorem keep_of_expanded (msg : Message) (pk : PublicKey) (s : GroupedWire.Short) (t : MachineState)
+    (sp : t.getReg .x2 = (shortInit msg pk s).getReg .x2)
     (hm : ∀ a, t.getMem a = expandMemory (shortInit msg pk s) a)
     (buf : readBuffer t 2048 3312 = GroupedWire.expand0 s) :
-    ∀ a, t.getMem a = (Ver.Input.S0 msg pk (GroupedWire.expand0 s)).getMem a := by
+    Start.Keep ⟨msg,pk,GroupedWire.expand0 s⟩ t := by
   let raw := GroupedWire.expand0 s
   have mem (a : Word) : t.getMem a = (Ver.Input.S0 msg pk raw).getMem a := by
     by_cases hit : ∃ k < 414, a = BitVec.ofNat 64 (2048+8*k)
@@ -124,6 +130,8 @@ theorem memory_of_expanded (msg : Message) (pk : PublicKey) (s : GroupedWire.Sho
       change a ≠ 5328 at n0; change a ≠ 5336 at n1; change a ≠ 5344 at n2; change a ≠ 5352 at n3
       simp only [n0,n1,n2,n3,if_false]
       exact off_sig _ _ _ _ a hit
-  exact mem
+  exact ⟨sp.trans (short_sp ..),fun a _ => mem a,
+    (mem 176).trans (Ver.Input.mem_zero _ _ _ _ (by decide) (by decide)),
+    (mem 184).trans (Ver.Input.mem_zero _ _ _ _ (by decide) (by decide))⟩
 
 end ShrincsGolfCandidate.BigRung.M.Grouped

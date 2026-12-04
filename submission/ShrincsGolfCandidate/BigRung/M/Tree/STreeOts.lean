@@ -25,7 +25,7 @@ structure LeafOut (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice) (
   frame : ∀ a, ¬ scratch i a → (y = machineSel ch → ¬ sigPart i a) → u.getMem a = t.getMem a
   record : y = machineSel ch → Recorded i s u (eval H (leaf i s ch y)).2
 
-theorem callKey {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice) (hRecord : machineSel ch < size i → OTSKEY.HasRecorder B.ots)
+theorem callKey {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (s : MachineState) (ch : Choice)
     (p : Pre i ch s) {y : ℕ} (hy : y < size i) (t : MachineState) (pc : t.pc = B.entry+0x24) (inv : Inv H i s ch y t) :
     ∃ u, Reaches H image t u (4+otsK i+bonus i ch y) (4+otsC i+bonus i ch y) (qtrace H (leaf i s ch y)) ∧
       u.pc = B.entry+0x34 ∧ LeafOut H i s ch y t u := by
@@ -68,7 +68,7 @@ theorem callKey {image : Image} (B : Blocks image) (H : Hash) (i : Fin LAYERS) (
     | none => change y = 2^64-1 at eq; omega
     | some pair => obtain ⟨n,ds⟩ := pair; rw [iv.xd hy.le hc]; exact (p.record n ds rfl).2.2 c hc
   have prog_eq : OTSKEY.prog i v = leaf i s ch y := by rw [OTSKEY.prog, leaf, iv.sk hy.le, qv, ds_eq]
-  obtain ⟨u, ru, pu, post⟩ := OTSKEY.contract B.ots H i v pv ⟨pre, fun h => hRecord ((nf.mp h) ▸ hy)⟩
+  obtain ⟨u, ru, pu, post⟩ := OTSKEY.contract B.ots H i v pv pre
   have costFx : OTSKEY.fx v = if y=machineSel ch then 17 else 0 := by
     unfold OTSKEY.fx; by_cases eq : y = machineSel ch
     · rw [if_neg (nf.mpr eq), if_pos eq]

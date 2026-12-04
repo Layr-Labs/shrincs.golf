@@ -7,7 +7,7 @@ namespace ShrincsGolf.Challenge
 noncomputable def submission : ShrincsGolf.Submission :=
   ShrincsGolfCandidate.BigRung.GroupedCertificate.submission
 
-theorem signature_bytes : submission.sizes.signature = 3308 :=
+theorem signature_bytes : submission.sizes.signature = 3307 :=
   ShrincsGolfCandidate.BigRung.GroupedCertificate.signature_bytes
 
 theorem layout_offsets : submission.layout =
@@ -16,11 +16,11 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-      (submission.image .verify).byteSize = 6708 := by
+      (submission.image .verify).byteSize = 8664 := by
   unfold submission
   exact ShrincsGolfCandidate.BigRung.GroupedCertificate.algorithm_bytes
 
-theorem certificate : ShrincsGolf.Certificate submission 661600 :=
+theorem certificate : ShrincsGolf.Certificate submission 661400 :=
   ShrincsGolfCandidate.BigRung.GroupedCertificate.of_verifier ShrincsGolfCandidate.BigRung.M.Grouped.Verify.facts
 
 end ShrincsGolf.Challenge

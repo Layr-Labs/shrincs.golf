@@ -10,7 +10,7 @@ open Ver.VLAYER
 def vlayerProg (s : MachineState) (i : Fin LAYERS) : Spec.Prog (Option (Nat × BitVec 128)) := do
   let L := frozen.layer i
   let q := qOf s i
-  let trial ← Spec.search (Spec.layerInput i q (read128 s 0xc8)) (Spec.decodeDigits L) (ctrOf s i) 64
+  let trial ← Spec.search (Spec.layerInput i q (read128 s 0xc8)) (Spec.decodeDigits L) (ctrOf s i) 106
   match trial with
   | none => pure none
   | some (c,digits) =>

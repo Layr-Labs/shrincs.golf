@@ -12,9 +12,9 @@ open Ver Ver.Start
 /-- The grouped inner layer's query trace and frame, used by the existing start loop. -/
 def LayerStep {im : Riscv.Image} (B : Start.Blocks im) (H : Hash) : Prop :=
   ∀ (j : Fin 4) (s : MachineState), s.pc = B.vlayer.entry → VLAYER.Pre j s →
-    VLAYER.ctrOf s j %64=0 → VLAYER.ctrOf s j < 2^23 →
+    VLAYER.ctrOf s j %106=0 → VLAYER.ctrOf s j < 2^23 →
     ∃ t k c, Reaches H im s t k c (Spec.qtrace H (vlayerProg s j)) ∧
-      k ≤ 30000 ∧ c ≤ 97000 ∧ t.pc = s.getReg .x1 ∧ VLayerPost H j s t
+      k ≤ 30000 ∧ c ≤ 118000 ∧ t.pc = s.getReg .x1 ∧ VLayerPost H j s t
 
 private theorem keep_layer {v : Inputs} {s t : MachineState} {H : Hash} {i : Fin 4}
     (h : Keep v s) (p : VLayerPost H i s t) : Keep v t := by
@@ -34,14 +34,14 @@ def oneLayer (flat : SigFlat) (idx : Nat) (i : Fin 4) (node : BitVec 128) :
   let L := frozen.layer i
   let q := idx/2^frozen.off i
   match ← Spec.search (Spec.layerInput i q node) (Spec.decodeDigits L)
-      (GroupedSpec.base ((partsOf flat).ctrs.getD i.val 0)) 64 with
+      (GroupedSpec.base ((partsOf flat).ctrs.getD i.val 0)) 106 with
   | none => pure none
   | some (ctr,digits) =>
     let next ← GroupedSpec.layerRoot L i q digits ((partsOf flat).lparts.getD i.val ([],[]))
     pure (some (ctr,next))
 
 theorem layer_eq {s : MachineState} {flat : SigFlat} {idx : ℕ} (h : Sig.Fields s flat)
-    (hi : (s.getMem 1280).toNat = idx) (i : Fin 4) (ha : Spec.layerCounter flat i %64=0) :
+    (hi : (s.getMem 1280).toNat = idx) (i : Fin 4) (ha : Spec.layerCounter flat i %106=0) :
     vlayerProg s i = oneLayer flat idx i (read128 s 200) := by
   have ofst := (show ∀ u : Fin 4, Spec.offset u = frozen.off u from by decide) i
   have cb : GroupedSpec.base ((partsOf flat).ctrs.getD i.val 0) = VLAYER.ctrOf s i := by
@@ -82,11 +82,11 @@ theorem layerRest_succ (flat : SigFlat) (idx : ℕ) (pk : PublicKey) (i : Fin 4)
 
 variable {im : Riscv.Image} (B : Start.Blocks im) (H : Hash) {v : Inputs}
 
-theorem layers_run (inner : LayerStep B H) (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (base : ∀ j : Fin 4, Spec.layerCounter flat j % 64 = 0)
+theorem layers_run (inner : LayerStep B H) (flat : SigFlat) (hu : Spec.unpack v.sig = some flat) (base : ∀ j : Fin 4, Spec.layerCounter flat j % 106 = 0)
     (idx : ℕ) (hi : idx < 2 ^ 39)
     (n i : ℕ) (sz : i + n = 4) (s : MachineState) (hs : Keep v s) (hidx : (s.getMem 1280).toNat = idx)
     (pc : s.pc = if n = 0 then B.entry + 236 else B.entry + 212) (ix : s.getReg .x8 = W i) :
-    Finish B H s (97006 * n + 9) (layerRest flat idx v.pk i (read128 s 200) n) := by
+    Finish B H s (118006 * n + 9) (layerRest flat idx v.pk i (read128 s 200) n) := by
   induction n generalizing i s with
   | zero =>
     simpa [layerRest, GroupedSpec.scanLayers, inspectTop] using compare_pk B H s (by simpa using pc) hs
@@ -97,14 +97,14 @@ theorem layers_run (inner : LayerStep B H) (flat : SigFlat) (hu : Spec.unpack v.
     have ia : (a.getMem 1280).toNat = idx := by rw [am.2, hidx]
     have pre := ka.preLayer j (ax.trans ix) (ia ▸ hi) (by rw [al]; exact B.even 220 (by decide))
     have ctr := ctr_eq (ka.fields hu) j
-    have hbase : VLAYER.ctrOf a j %64 = 0 := ctr ▸ base j
+    have hbase : VLAYER.ctrOf a j %106 = 0 := ctr ▸ base j
     have hbound : VLAYER.ctrOf a j < 2^23 := by
       rw [ctr,Spec.layerCounter,(show ∀ u : Fin 4, (Spec.layer u).counterBits = 23 from by decide) j]
       exact (flat.tail.extractLsb' (Spec.layerCounterOffset j.val) 23).isLt
     obtain ⟨u, k, c, r, hk, hc, pcu, post⟩ := inner j a pca pre hbase hbound
     have memnode : read128 a 200 = read128 s 200 := by unfold read128; rw [am.2, am.2]
     have equiv := (layer_eq (ka.fields hu) ia j (base j)).trans (congrArg (oneLayer flat idx j) memnode)
-    have run : Run H im s u 97002 (Spec.qtrace H (oneLayer flat idx j (read128 s 200))) := by
+    have run : Run H im s u 118002 (Spec.qtrace H (oneLayer flat idx j (read128 s 200))) := by
       rw [← equiv]; exact ⟨_, _, (Rv.Reaches.of_steps sa).trans r, by omega, by omega⟩
     have ku := keep_layer ka post
     have ui : u.getReg .x8 = W i := (post.regs _ (by decide)).trans (ai.trans ix)
@@ -114,7 +114,7 @@ theorem layers_run (inner : LayerStep B H) (flat : SigFlat) (hu : Spec.unpack v.
     have ret := post.res
     rw [equiv] at ret
     rw [show i = j.val from rfl, layerRest_succ]
-    apply Finish.le (b := 97002 + (4 + (97006*n + 9))) _ (by omega)
+    apply Finish.le (b := 118002 + (4 + (118006*n + 9))) _ (by omega)
     apply Finish.bind run
     cases ev : Spec.eval H (oneLayer flat idx j (read128 s 200)) with
     | none =>

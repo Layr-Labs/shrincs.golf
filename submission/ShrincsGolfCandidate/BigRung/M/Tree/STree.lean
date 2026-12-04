@@ -29,7 +29,7 @@ def prog (i : Fin LAYERS) (s : MachineState) (ch : Choice) :=
 
 structure Pre (i : Fin LAYERS) (ch : Choice) (s : MachineState) : Prop where
   s5 : s.getReg .x21 = entryAddr i
-  loaded : Image.LayerLoaded i s
+  loaded : Image.Loaded s
   tau : ((s.getReg .x11).toNat+1)*size i ≤ 2^40
   selected : s.getReg .x12 = WN (machineSel ch)
   path : s.getReg .x13 = pathPtr i ch
@@ -94,9 +94,9 @@ theorem machineSel_lt {i : Fin LAYERS} {s : MachineState} {ch : Choice} (p : Pre
   | none => decide
   | some pair => obtain ⟨sel,ds⟩ := pair; have := (p.record _ _ rfl).1; have := (bounds i).2.1; change sel < _; omega
 
-theorem entry_height (i : Fin LAYERS) (t : MachineState) (hx : t.getReg .x21 = entryAddr i) (hl : Image.LayerLoaded i t) :
+theorem entry_height (i : Fin LAYERS) (t : MachineState) (hx : t.getReg .x21 = entryAddr i) (hl : Image.Loaded t) :
     t.getMem (t.getReg .x21+8) = WN (ht i) := by
-  have eq := OTSKEY.entry_mem i t hx hl 1 (by decide)
+  have eq := OTSKEY.entry_mem i t hx hl 1
   exact eq
 
 theorem outside_leaf (i : Fin LAYERS) (ch : Choice) (n : ℕ) (hn : n ≤ size i) (a : Word)

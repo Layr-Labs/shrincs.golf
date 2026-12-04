@@ -61,7 +61,7 @@ theorem signFacts_of_trees (H : Hash) (sk : SecretKey) (msg : Message)
         (fun i => done.parts i (Nat.zero_le _))
       obtain ⟨t,finish,ec,sys,ret,bytes⟩ := successHalt H w done.exit.pc
       obtain ⟨out,trace,cost⟩ := boundary H sk msg ((whole.trans finish).of_eq rfl rfl (List.append_nil _))
-        (by change k₁+k₂+k₃+58 < 2^36; omega) ec sys
+        (by change k₁+k₂+k₃+88 < 2^36; omega) ec sys
       rw [ret,if_pos rfl,bytes,output] at out
       rw [show eval H (layerSuffix H sk d) = some parts from found] at sv
       exact ⟨out.trans (congrArg (Option.map GroupedWire.pack) sv.symm),trace,by rw [cost]; unfold CYCLE_LIMIT; omega⟩

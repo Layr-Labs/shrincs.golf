@@ -6,11 +6,11 @@ open ShrincsGolfCandidate.BigRung.Spec
 
 theorem scan_accepted (H : Hash) (m : Message) (p : SigParts) (c : Nat) (cs : List Nat) (top : BitVec 128)
     (found : eval H (scan m p) = some (c,cs,top)) :
-    (base p.dctr ≤ c ∧ c < base p.dctr+64) ∧ cs.length=4 ∧
-    (∀ i<4, base (p.ctrs.getD i 0)≤cs.getD i 0 ∧ cs.getD i 0 < base (p.ctrs.getD i 0)+64) ∧
+    (base p.dctr ≤ c ∧ c < base p.dctr+106) ∧ cs.length=4 ∧
+    (∀ i<4, base (p.ctrs.getD i 0)≤cs.getD i 0 ∧ cs.getD i 0 < base (p.ctrs.getD i 0)+106) ∧
     ∀ raw : Bytes frozen.S,
       decodeSig frozen raw=some {p with dctr:=c,ctrs:=cs} → eval H (verify frozen m top raw)=true := by
-  cases s : eval H (search (digestInput p.R m) frozen.parseDigest (base p.dctr) 64) with
+  cases s : eval H (search (digestInput p.R m) frozen.parseDigest (base p.dctr) 106) with
   | none =>
     simp only [scan,eval_bind,s,eval_pure] at found
     contradiction

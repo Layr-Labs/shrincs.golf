@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.BigRung.Spec.Correct
+import ShrincsGolfCandidate.BigRung.Counter106
 
 namespace ShrincsGolfCandidate.BigRung.GroupedWire
 
@@ -7,7 +8,7 @@ set_option maxRecDepth 5000
 set_option exponentiation.threshold 30000
 
 abbrev Long := Bytes 3312
-abbrev Short := Bytes 3308
+abbrev Short := Bytes 3307
 
 /-- Split off the little-endian low field. -/
 def cut (lo hi : Nat) : BitVec (hi+lo) ≃ BitVec lo × BitVec hi where
@@ -20,69 +21,102 @@ abbrev FullFields := BitVec 26240 × BitVec 25 × BitVec 23 × BitVec 23 × BitV
 def fullFields : Long ≃ FullFields :=
   ((cut 26240 256).trans (Equiv.prodCongr (Equiv.refl _) ((cut 25 231).trans (Equiv.prodCongr (Equiv.refl _) ((cut 23 208).trans (Equiv.prodCongr (Equiv.refl _) ((cut 23 185).trans (Equiv.prodCongr (Equiv.refl _) ((cut 23 162).trans (Equiv.prodCongr (Equiv.refl _) ((cut 23 139).trans (Equiv.prodCongr (Equiv.refl _) (cut 137 2)))))))))))))
 
-abbrev ShortFields := BitVec 26240 × BitVec 19 × BitVec 17 × BitVec 17 × BitVec 17 × BitVec 17 × BitVec 137
-def shortFields : Short ≃ ShortFields :=
-  ((cut 26240 224).trans (Equiv.prodCongr (Equiv.refl _) ((cut 19 205).trans (Equiv.prodCongr (Equiv.refl _) ((cut 17 188).trans (Equiv.prodCongr (Equiv.refl _) ((cut 17 171).trans (Equiv.prodCongr (Equiv.refl _) ((cut 17 154).trans (Equiv.prodCongr (Equiv.refl _) (cut 17 137)))))))))))
+private abbrev FT := BitVec 10 × BitVec 10 × BitVec 10 × BitVec 10 × BitVec 10 × BitVec 29
+private def desc : BitVec 79 ≃ FT :=
+  (cut 10 69).trans (Equiv.prodCongr (Equiv.refl _) ((cut 10 59).trans
+   (Equiv.prodCongr (Equiv.refl _) ((cut 10 49).trans (Equiv.prodCongr (Equiv.refl _) ((cut 10 39).trans
+   (Equiv.prodCongr (Equiv.refl _) (cut 10 29))))))))
+private def asField : FT ≃ Counter106.Field where
+  toFun | (f,a,b,c,d,r) => ⟨f,a,b,c,d,r⟩
+  invFun w := (w.f,w.a,w.b,w.c,w.d,w.r)
+  left_inv _ := rfl
+  right_inv _ := rfl
 
-def compressFields : FullFields → ShortFields
-  | (slots,f,a,b,c,d,high,_) =>
-    (slots,(cut 6 19 f).2,(cut 6 17 a).2,(cut 6 17 b).2,
-      (cut 6 17 c).2,(cut 6 17 d).2,high)
+/-- Bits 26240–26289 are five low quotients, 26290–26318 are the 29-bit rank,
+    and the final 137 bits are the original high chain-label bits. -/
+def shortFields : Short ≃ BitVec 26240 × Counter106.Field × BitVec 137 :=
+  (cut 26240 216).trans (Equiv.prodCongr (Equiv.refl _)
+     ((cut 79 137).trans (Equiv.prodCongr (desc.trans asField) (Equiv.refl _))))
 
-def restoreFields (x : ShortFields) (d : Nat) (cs : List Nat) : FullFields :=
-  let (slots,f,a,b,c,e,high) := x
-  (slots,(cut 6 19).symm (BitVec.ofNat 6 d,f),
-    (cut 6 17).symm (BitVec.ofNat 6 (cs.getD 0 0),a),
-    (cut 6 17).symm (BitVec.ofNat 6 (cs.getD 1 0),b),
-    (cut 6 17).symm (BitVec.ofNat 6 (cs.getD 2 0),c),
-    (cut 6 17).symm (BitVec.ofNat 6 (cs.getD 3 0),e),high,0)
+private def nums (f : BitVec 25) (a b c d : BitVec 23) : Counter106.Five :=
+  ⟨f.toNat,a.toNat,b.toNat,c.toNat,d.toNat⟩
+def counters (w : Long) : Counter106.Five :=
+  let (_,f,a,b,c,d,_,_) := fullFields w
+  nums f a b c d
+def rawDigest (w : Long) : Nat := (counters w).f
+def rawLayerCounters (w : Long) : List Nat := (counters w).list
 
-def pack (w : Long) : Short := shortFields.symm (compressFields (fullFields w))
-def expandWith (s : Short) (d : Nat) (cs : List Nat) : Long :=
-  fullFields.symm (restoreFields (shortFields s) d cs)
-def expand0 (s : Short) : Long := expandWith s 0 []
-
-@[simp] theorem pack_expandWith (s : Short) (d : Nat) (cs : List Nat) :
-    pack (expandWith s d cs) = s := by
-  unfold pack expandWith
-  rw [Equiv.apply_symm_apply]
-  apply shortFields.injective
-  rw [Equiv.apply_symm_apply]
-  rcases h : shortFields s with ⟨slots,f,a,b,c,e,high⟩
-  simp [restoreFields,compressFields]
-
-def rawDigest (w : Long) : Nat := (fullFields w).2.1.toNat
-def rawLayerCounters (w : Long) : List Nat :=
-  let (_,_,a,b,c,d,_,_) := fullFields w
-  [a.toNat,b.toNat,c.toNat,d.toNat]
+def Fits (w : Long) := Counter106.Fits (counters w)
+instance (w : Long) : Decidable (Fits w) := inferInstanceAs (Decidable (Counter106.Fits (counters w)))
 
 def Canonical (w : Long) : Prop :=
   let (_,_,_,_,_,_,_,pad) := fullFields w
   pad = 0
 
-private theorem rebuild {hi : Nat} (w : BitVec (hi+6)) :
-    (cut 6 hi).symm (BitVec.ofNat 6 w.toNat,(cut 6 hi w).2) = w := by
-  have low : BitVec.ofNat 6 w.toNat = (cut 6 hi w).1 := by
-    apply BitVec.eq_of_toNat_eq
-    simp [cut]
-  rw [low]; exact (cut 6 hi).symm_apply_apply w
+def pack (w : Long) : Short :=
+  let (slots,f,a,b,c,d,high,_) := fullFields w
+  shortFields.symm (slots,Counter106.put (nums f a b c d),high)
 
-theorem expandWith_pack (w : Long) (h : Canonical w) :
+private def longWith (slots : BitVec 26240) (u : Counter106.Five) (high : BitVec 137) : Long :=
+  fullFields.symm (slots,BitVec.ofNat 25 u.f,BitVec.ofNat 23 u.a,BitVec.ofNat 23 u.b,
+    BitVec.ofNat 23 u.c,BitVec.ofNat 23 u.d,high,0)
+
+def expandWith (s : Short) (d : Nat) (cs : List Nat) : Long :=
+  let (slots,w,high) := shortFields s
+  longWith slots (Counter106.read w (Counter106.remainders d cs)) high
+def expand0 (s : Short) := expandWith s 0 []
+
+private theorem elems (u : Counter106.Five) (b : u.f<2^25 ∧ u.a<2^23 ∧ u.b<2^23 ∧ u.c<2^23 ∧ u.d<2^23) :
+    nums (BitVec.ofNat 25 u.f) (BitVec.ofNat 23 u.a) (BitVec.ofNat 23 u.b)
+      (BitVec.ofNat 23 u.c) (BitVec.ofNat 23 u.d) = u := by
+  obtain ⟨f,a,b,c,d⟩ := b
+  simp only [nums,BitVec.toNat_ofNat,Nat.mod_eq_of_lt f,Nat.mod_eq_of_lt a,
+    Nat.mod_eq_of_lt b,Nat.mod_eq_of_lt c,Nat.mod_eq_of_lt d]
+
+theorem pack_model (slots : BitVec 26240) (f : BitVec 25) (a b c d : BitVec 23)
+    (high : BitVec 137) (pad : BitVec 2) :
+    pack (fullFields.symm (slots,f,a,b,c,d,high,pad)) =
+      shortFields.symm (slots,Counter106.put ⟨f.toNat,a.toNat,b.toNat,c.toNat,d.toNat⟩,high) := by
+  unfold pack; rw [Equiv.apply_symm_apply]; rfl
+
+theorem expand_model (slots : BitVec 26240) (w : Counter106.Field) (high : BitVec 137) (d : Nat) (cs : List Nat) :
+    expandWith (shortFields.symm (slots,w,high)) d cs =
+      let u := Counter106.read w (Counter106.remainders d cs)
+      fullFields.symm (slots,BitVec.ofNat 25 u.f,BitVec.ofNat 23 u.a,BitVec.ofNat 23 u.b,
+        BitVec.ofNat 23 u.c,BitVec.ofNat 23 u.d,high,0) := by
+  unfold expandWith; rw [Equiv.apply_symm_apply]; rfl
+
+@[simp] theorem pack_expandWith (s : Short) (d : Nat) (cs : List Nat) :
+    pack (expandWith s d cs) = s := by
+  obtain ⟨⟨slots,w,high⟩,rfl⟩ := shortFields.symm.surjective s
+  rw [expand_model]; dsimp only
+  rw [pack_model]
+  change shortFields.symm (slots, Counter106.put (nums _ _ _ _ _),high) = _
+  rw [elems _ (Counter106.bounds _ _),Counter106.put_read]
+
+theorem fits_expandWith (s : Short) (d : Nat) (cs : List Nat) : Fits (expandWith s d cs) := by
+  obtain ⟨⟨slots,w,high⟩,rfl⟩ := shortFields.symm.surjective s
+  rw [expand_model]; dsimp only
+  unfold Fits counters
+  rw [Equiv.apply_symm_apply]; dsimp only
+  rw [elems _ (Counter106.bounds _ _)]
+  exact Counter106.fits_read .. 
+
+theorem expandWith_canonical (s : Short) (d : Nat) (cs : List Nat) : Canonical (expandWith s d cs) := by
+  obtain ⟨⟨slots,w,high⟩,rfl⟩ := shortFields.symm.surjective s
+  rw [expand_model]; simp only [Canonical,Equiv.apply_symm_apply]
+
+theorem expandWith_pack (w : Long) (h : Canonical w) (hf : Fits w) :
     expandWith (pack w) (rawDigest w) (rawLayerCounters w) = w := by
-  apply fullFields.injective
-  unfold expandWith pack rawDigest rawLayerCounters Canonical at *
-  simp only [Equiv.apply_symm_apply]
-  rcases he : fullFields w with ⟨slots,f,a,b,c,d,high,pad⟩
-  rw [he] at h; dsimp only at h; subst pad
-  simp [compressFields,restoreFields,-BitVec.ofNat_toNat,rebuild]
-
-theorem expandWith_canonical (s : Short) (d : Nat) (cs : List Nat) :
-    Canonical (expandWith s d cs) := by
-  unfold Canonical expandWith
-  rw [Equiv.apply_symm_apply]
-  rcases shortFields s with ⟨slots,f,a,b,c,e,high⟩
-  rfl
-
+  obtain ⟨⟨slots,f,a,b,c,d,high,pad⟩,rfl⟩ := fullFields.symm.surjective w
+  simp only [Canonical,Equiv.apply_symm_apply] at h
+  subst pad
+  simp only [Fits,counters,Equiv.apply_symm_apply] at hf
+  rw [pack_model,expand_model]
+  simp only [rawDigest,rawLayerCounters,counters,Equiv.apply_symm_apply]
+  change longWith slots (Counter106.read (Counter106.put (nums f a b c d)) (nums f a b c d)) high = _
+  rw [Counter106.read_put _ hf]
+  simp [longWith,nums]
 
 private theorem append_value {l h : Nat} (a : BitVec h) (b : BitVec l) :
     (a ++ b).toNat = b.toNat + 2^l*a.toNat := by
@@ -150,67 +184,80 @@ theorem decode_full (slots : BitVec 26240) (f : BitVec 25) (a b c d : BitVec 23)
     hslots,show readFields frozen.fieldWidths tail.toNat = _ from old_fields f a b c d high]
   rfl
 
-/-- The first argument to each search, before trying the six-bit refinement. -/
 def parts (s : Short) (d : Nat) (cs : List Nat) : SigParts :=
-  let (slots,f,a,b,c,e,high) := shortFields s
-  let join (k : Nat) (h : Nat) := k%64 + 64*h
-  withFields slots high (join d f.toNat)
-    [join (cs.getD 0 0) a.toNat,join (cs.getD 1 0) b.toNat,
-     join (cs.getD 2 0) c.toNat,join (cs.getD 3 0) e.toNat]
+  let (slots,w,high) := shortFields s
+  let u := Counter106.read w (Counter106.remainders d cs)
+  withFields slots high u.f u.list
 
 theorem decodeSig_expandWith (s : Short) (d : Nat) (cs : List Nat) :
     decodeSig frozen (expandWith s d cs) = some (parts s d cs) := by
-  unfold expandWith parts
-  rcases shortFields s with ⟨slots,f,a,b,c,e,high⟩
-  dsimp only [restoreFields]
+  obtain ⟨⟨slots,w,high⟩,rfl⟩ := shortFields.symm.surjective s
+  rw [expand_model]; dsimp only
   rw [decode_full]
-  simp only [cut,Equiv.coe_fn_symm_mk,append_value,BitVec.toNat_ofNat]
-  rfl
+  obtain ⟨hf,ha,hb,hc,hd⟩ := Counter106.bounds w (Counter106.remainders d cs)
+  simp only [parts,Equiv.apply_symm_apply,BitVec.toNat_ofNat,Nat.mod_eq_of_lt hf,Nat.mod_eq_of_lt ha,
+    Nat.mod_eq_of_lt hb,Nat.mod_eq_of_lt hc,Nat.mod_eq_of_lt hd,Counter106.Five.list]
 
-/-- Group starts recovered from any short encoding are aligned and in the original verifier's ranges. -/
 theorem base_counters (s : Short) (p : SigParts) (hp : decodeSig frozen (expand0 s) = some p) :
-    p.dctr%64 = 0 ∧ p.dctr < 2^25 ∧ p.ctrs.length = 4 ∧
-    ∀ i : Fin 4, (p.ctrs.getD i.val 0)%64 = 0 ∧ (p.ctrs.getD i.val 0) < 2^23 := by
+    p.dctr%106=0 ∧ p.dctr<2^25 ∧ p.ctrs.length=4 ∧
+    ∀ i : Fin 4, (p.ctrs.getD i.val 0)%106=0 ∧ (p.ctrs.getD i.val 0)<2^23 := by
   rw [expand0,decodeSig_expandWith] at hp
   cases Option.some.inj hp
   unfold parts
-  rcases shortFields s with ⟨slots,f,a,b,c,d,high⟩
-  have hf := f.isLt
-  have ha := a.isLt
-  have hb := b.isLt
-  have hc := c.isLt
-  have hd := d.isLt
-  refine ⟨?_,?_,rfl,?_⟩
-  · simp [withFields]
-  · dsimp [withFields]; omega
-  · intro i; fin_cases i <;> simp [withFields] <;> omega
+  rcases shortFields s with ⟨slots,w,high⟩
+  obtain ⟨f,a,b,c,d⟩ := Counter106.bounds w (Counter106.remainders 0 [])
+  obtain ⟨rf,ra,rb,rc,rd⟩ := Counter106.residual w (Counter106.remainders 0 [])
+  exact ⟨rf,f,rfl,fun i => by fin_cases i <;> first | exact ⟨ra,a⟩ | exact ⟨rb,b⟩ | exact ⟨rc,c⟩ | exact ⟨rd,d⟩⟩
 
 private theorem parts_base (s : Short) (d : Nat) (cs : List Nat) :
-    (parts s d cs).R = (parts s 0 []).R ∧
-    (parts s d cs).fparts = (parts s 0 []).fparts ∧
-    (parts s d cs).lparts = (parts s 0 []).lparts := by
-  unfold parts; rcases shortFields s with ⟨slots,f,a,b,c,e,high⟩; exact ⟨rfl,rfl,rfl⟩
+    (parts s d cs).R=(parts s 0 []).R ∧ (parts s d cs).fparts=(parts s 0 []).fparts ∧
+    (parts s d cs).lparts=(parts s 0 []).lparts := by
+  unfold parts; rcases shortFields s with ⟨slots,w,high⟩; exact ⟨rfl,rfl,rfl⟩
 
-/-- The chosen counters belong to the same blocks as the decoded zero-low bases. -/
+private theorem group_eq (s : Short) (d : Nat) (cs : List Nat) :
+    (parts s 0 []).dctr/106 = (parts s d cs).dctr/106 ∧
+    ∀ k : Fin 4, ((parts s 0 []).ctrs.getD k.val 0)/106 = ((parts s d cs).ctrs.getD k.val 0)/106 := by
+  unfold parts; rcases shortFields s with ⟨slots,w,high⟩
+  obtain ⟨f,a,b,c,e⟩ := Counter106.quot w (Counter106.remainders d cs)
+  exact ⟨f.symm,fun k => by fin_cases k <;> first | exact a.symm | exact b.symm | exact c.symm | exact e.symm⟩
+
 theorem decode_expandWith (s : Short) (d : Nat) (cs : List Nat) (p : SigParts)
-    (hp : decodeSig frozen (expand0 s) = some p) (hlen : cs.length = 4)
-    (hd : d/64 = p.dctr/64)
-    (hc : ∀ i : Fin 4, (cs.getD i.val 0)/64 = (p.ctrs.getD i.val 0)/64) :
+    (hp : decodeSig frozen (expand0 s)=some p) (hlen : cs.length=4) (hd : d/106=p.dctr/106)
+    (hc : ∀ i : Fin 4, (cs.getD i.val 0)/106=(p.ctrs.getD i.val 0)/106) :
     decodeSig frozen (expandWith s d cs) = some {p with dctr:=d,ctrs:=cs} := by
-  rw [expand0,decodeSig_expandWith] at hp
-  cases Option.some.inj hp
+  rw [expand0,decodeSig_expandWith] at hp; cases Option.some.inj hp
   rw [decodeSig_expandWith]
   unfold parts at *
-  rcases ee : shortFields s with ⟨slots,f,a,b,c,e,high⟩
+  rcases ee : shortFields s with ⟨slots,w,high⟩
   rw [ee] at hd hc
-  dsimp [withFields] at hd hc ⊢
   obtain ⟨n0,n1,n2,n3,rfl⟩ := List.length_eq_four.mp hlen
-  have hc0 := hc 0
-  have hc1 := hc 1
-  have hc2 := hc 2
-  have hc3 := hc 3
-  simp at hd hc0 hc1 hc2 hc3 ⊢
-  exact ⟨by omega,by omega,by omega,by omega,by omega⟩
+  let k := Counter106.remainders d [n0,n1,n2,n3]
+  let u := Counter106.read w k
+  obtain ⟨qf,q0,q1,q2,q3⟩ := Counter106.quot w k
+  obtain ⟨rf,r0,r1,r2,r3⟩ := Counter106.residual w k
+  have h0 := hc 0; have h1:=hc 1; have h2:=hc 2; have h3:=hc 3
+  change d/106=(Counter106.read w (Counter106.remainders 0 [])).f/106 at hd
+  change n0/106=(Counter106.read w (Counter106.remainders 0 [])).a/106 at h0
+  change n1/106=(Counter106.read w (Counter106.remainders 0 [])).b/106 at h1
+  change n2/106=(Counter106.read w (Counter106.remainders 0 [])).c/106 at h2
+  change n3/106=(Counter106.read w (Counter106.remainders 0 [])).d/106 at h3
+  change u.f%106=d%106 at rf
+  change u.f/106=(Counter106.read w (Counter106.remainders 0 [])).f/106 at qf
+  have e0 : u.f = d := by omega
+  change u.a%106=n0%106 at r0
+  change u.a/106=(Counter106.read w (Counter106.remainders 0 [])).a/106 at q0
+  have e1 : u.a = n0 := by omega
+  change u.b%106=n1%106 at r1
+  change u.b/106=(Counter106.read w (Counter106.remainders 0 [])).b/106 at q1
+  have e2 : u.b = n1 := by omega
+  change u.c%106=n2%106 at r2
+  change u.c/106=(Counter106.read w (Counter106.remainders 0 [])).c/106 at q2
+  have e3 : u.c = n2 := by omega
+  change u.d%106=n3%106 at r3
+  change u.d/106=(Counter106.read w (Counter106.remainders 0 [])).d/106 at q3
+  have e4 : u.d = n3 := by omega
+  change some (withFields slots high u.f [u.a,u.b,u.c,u.d]) = _
+  rw [e0,e1,e2,e3,e4]; rfl
 
 private theorem padding (slots : BitVec 26240) (f : BitVec 25) (a b c d : BitVec 23)
     (high : BitVec 137) (pad : BitVec 2) :
@@ -242,221 +289,53 @@ theorem counters_of_decode (w : Long) (p : SigParts) (hp : decodeSig frozen w = 
   have canon := canonical_of_decode w p hp
   have e := fullFields.symm_apply_apply w
   unfold Canonical at canon
-  unfold rawDigest rawLayerCounters
+  unfold rawDigest rawLayerCounters counters
   rcases he : fullFields w with ⟨slots,f,a,b,c,d,high,pad⟩
   rw [he] at canon e; dsimp only at canon; subst pad
   rw [← e,decode_full] at hp
   cases Option.some.inj hp
   exact ⟨rfl,rfl⟩
 
-theorem expandWith_pack_of_decode (w : Long) (p : SigParts) (hp : decodeSig frozen w = some p) :
-    expandWith (pack w) p.dctr p.ctrs = w := by
-  obtain ⟨hd,hc⟩ := counters_of_decode w p hp
-  rw [←hd,←hc,expandWith_pack w (canonical_of_decode w p hp)]
+theorem fits_of_parts (w : Long) (p : SigParts) (hp : decodeSig frozen w=some p)
+    (f : p.dctr<17801216) (a : p.ctrs.getD 0 0<4450304) (b : p.ctrs.getD 1 0<4233216)
+    (c : p.ctrs.getD 2 0<3907584) (d : p.ctrs.getD 3 0<5969920) : Fits w := by
+  obtain ⟨hd,hcs⟩ := counters_of_decode w p hp
+  rw [←hd] at f
+  rw [←hcs] at a b c d
+  exact Counter106.fits_of_bounds (counters w) f a b c d
 
-theorem expandWith_pack_encode (p : SigParts) (hp : SigWellFormed frozen p) :
+theorem expandWith_pack_of_decode (w : Long) (p : SigParts) (hp : decodeSig frozen w=some p) (hf : Fits w) :
+    expandWith (pack w) p.dctr p.ctrs=w := by
+  obtain ⟨d,cs⟩ := counters_of_decode w p hp
+  rw [←d,←cs,expandWith_pack w (canonical_of_decode w p hp) hf]
+
+theorem expandWith_pack_encode (p : SigParts) (hp : SigWellFormed frozen p) (hf : Fits (encodeSig frozen p)) :
     expandWith (pack (encodeSig frozen p)) p.dctr p.ctrs = encodeSig frozen p :=
-  expandWith_pack_of_decode _ _ (roundTrip frozen (by decide) p hp)
+  expandWith_pack_of_decode _ _ (roundTrip frozen (by decide) p hp) hf
 
-
-theorem decode_base_of_decode (raw : Long) (p : SigParts) (hp : decodeSig frozen raw = some p) :
+theorem decode_base_of_decode (raw : Long) (p : SigParts) (hp : decodeSig frozen raw=some p) (hf : Fits raw) :
     ∃ p0, decodeSig frozen (expand0 (pack raw)) = some p0 ∧
-    p0.R = p.R ∧ p0.fparts = p.fparts ∧ p0.lparts = p.lparts ∧
-    p0.dctr/64 = p.dctr/64 ∧
-    ∀ k : Fin 4, (p0.ctrs.getD k.val 0)/64 = (p.ctrs.getD k.val 0)/64 := by
+      p0.R=p.R ∧ p0.fparts=p.fparts ∧ p0.lparts=p.lparts ∧ p0.dctr/106=p.dctr/106 ∧
+      ∀ k : Fin 4, (p0.ctrs.getD k.val 0)/106=(p.ctrs.getD k.val 0)/106 := by
   let s := pack raw
-  have hw : parts s p.dctr p.ctrs = p := by
+  have hw : parts s p.dctr p.ctrs=p := by
     apply Option.some.inj
-    rw [←decodeSig_expandWith,expandWith_pack_of_decode raw p hp,hp]
+    rw [←decodeSig_expandWith,expandWith_pack_of_decode raw p hp hf,hp]
   have base := parts_base s p.dctr p.ctrs
-  rw [hw] at base
-  refine ⟨parts s 0 [],decodeSig_expandWith s 0 [],base.1.symm,base.2.1.symm,base.2.2.symm,?_⟩
-  have group : (parts s 0 []).dctr/64 = (parts s p.dctr p.ctrs).dctr/64 ∧
-      ∀ k : Fin 4, ((parts s 0 []).ctrs.getD k.val 0)/64 = ((parts s p.dctr p.ctrs).ctrs.getD k.val 0)/64 := by
-    unfold parts
-    rcases shortFields s with ⟨slots,f,a,b,c,d,high⟩
-    constructor
-    · dsimp [withFields]; omega
-    · intro k; fin_cases k <;> simp [withFields] <;> omega
-  rw [hw] at group
-  exact group
+  have group := group_eq s p.dctr p.ctrs
+  rw [hw] at base group
+  exact ⟨parts s 0 [],decodeSig_expandWith s 0 [],base.1.symm,base.2.1.symm,base.2.2.symm,group⟩
 
-private theorem pack_model (slots : BitVec 26240) (f : BitVec 25) (a b c d : BitVec 23)
-    (high : BitVec 137) (pad : BitVec 2) :
-    pack (fullFields.symm (slots,f,a,b,c,d,high,pad)) =
-      (((((high ++ d.extractLsb' 6 17) ++ c.extractLsb' 6 17) ++ b.extractLsb' 6 17) ++
-       a.extractLsb' 6 17) ++ f.extractLsb' 6 19) ++ slots := by
-  unfold pack; rw [Equiv.apply_symm_apply]; rfl
-
-private theorem expand0_model (slots : BitVec 26240) (f : BitVec 19) (a b c d : BitVec 17)
-    (high : BitVec 137) :
-    expand0 (shortFields.symm (slots,f,a,b,c,d,high)) =
-      (((((((0 : BitVec 2) ++ high) ++ (d ++ (0:BitVec 6))) ++ (c ++ (0:BitVec 6))) ++
-       (b ++ (0:BitVec 6))) ++ (a ++ (0:BitVec 6))) ++ (f ++ (0:BitVec 6))) ++ slots := by
-  unfold expand0 expandWith; rw [Equiv.apply_symm_apply]; rfl
-
-theorem pack_prefix (w : Long) (i : Nat) (hi : i<26240) :
-    (pack w).getLsbD i = w.getLsbD i := by
-  obtain ⟨q,rfl⟩ := fullFields.symm.surjective w
-  rcases q with ⟨slots,f,a,b,c,d,high,pad⟩
+theorem pack_prefix (w : Long) (i : Nat) (hi : i<26240) : (pack w).getLsbD i=w.getLsbD i := by
+  obtain ⟨⟨slots,f,a,b,c,d,high,pad⟩,rfl⟩ := fullFields.symm.surjective w
   rw [pack_model]
-  rw [show fullFields.symm (slots,f,a,b,c,d,high,pad) = (((((((pad ++ high) ++ d) ++ c) ++ b) ++ a) ++ f) ++ slots) from rfl]
+  change BitVec.getLsbD ((_ : BitVec 216) ++ slots) i = BitVec.getLsbD ((_ : BitVec 256) ++ slots) i
   simp only [BitVec.getLsbD_append,if_pos hi]
 
-def tailOffset (i : Nat) := if i<19 then 6 else if i<36 then 12 else if i<53 then 18 else if i<70 then 24 else 30
-
-private theorem rdHi {l h : Nat} {a : BitVec h} {b : BitVec l} {i : Nat}
-    (hb : l ≤ i) : (a ++ b).getLsbD i = a.getLsbD (i-l) := by
-  rw [BitVec.getLsbD_append,if_neg (by omega)]
-private theorem rdLo {l h : Nat} {a : BitVec h} {b : BitVec l} {i : Nat}
-    (hb : i<l) : (a ++ b).getLsbD i = b.getLsbD i := by
-  rw [BitVec.getLsbD_append,if_pos hb]
-private theorem rdSlice {l n k i : Nat} {a : BitVec l} (hi : i<k) :
-    (a.extractLsb' n k).getLsbD i = a.getLsbD (n+i) := by
-  simp [hi]
-
-set_option maxHeartbeats 1500000 in
-theorem pack_tail (w : Long) (i : Nat) (hi : i<224) :
-    (pack w).getLsbD (26240+i) = w.getLsbD (26240+i+tailOffset i) := by
-  obtain ⟨q,rfl⟩ := fullFields.symm.surjective w
-  rcases q with ⟨slots,f,a,b,c,d,high,pad⟩
-  rw [pack_model]
-  rw [show fullFields.symm (slots,f,a,b,c,d,high,pad) = (((((((pad ++ high) ++ d) ++ c) ++ b) ++ a) ++ f) ++ slots) from rfl]
-  by_cases e19 : i<19
-  · have hz : tailOffset i = 6 := by simp [tailOffset,e19]
-    rw [hz]
-    conv_lhs => rw [rdHi (by omega),rdLo (by omega),rdSlice (by omega)]
-    conv_rhs => rw [rdHi (by omega),rdLo (by omega)]
-    exact congrArg f.getLsbD (by omega)
-  · by_cases e36 : i<36
-    · have hz : tailOffset i = 12 := by simp [tailOffset,e19,e36]
-      rw [hz]
-      conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdLo (by omega),rdSlice (by omega)]
-      conv_rhs => rw [rdHi (by omega),rdHi (by omega),rdLo (by omega)]
-      exact congrArg a.getLsbD (by omega)
-    · by_cases e53 : i<53
-      · have hz : tailOffset i = 18 := by simp [tailOffset,e19,e36,e53]
-        rw [hz]
-        conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega),rdSlice (by omega)]
-        conv_rhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega)]
-        exact congrArg b.getLsbD (by omega)
-      · by_cases e70 : i<70
-        · have hz : tailOffset i = 24 := by simp [tailOffset,e19,e36,e53,e70]
-          rw [hz]
-          conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega),rdSlice (by omega)]
-          conv_rhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega)]
-          exact congrArg c.getLsbD (by omega)
-        · by_cases e87 : i<87
-          · have hz : tailOffset i = 30 := by simp [tailOffset, e19, e36, e53, e70]
-            rw [hz]
-            conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega),rdSlice (by omega)]
-            conv_rhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega)]
-            exact congrArg d.getLsbD (by omega)
-          · have hz : tailOffset i = 30 := by simp [tailOffset, e19, e36, e53, e70]
-            rw [hz]
-            conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega)]
-            conv_rhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega)]
-            exact congrArg high.getLsbD (by omega)
-
-theorem expand0_prefix (s : Short) (i : Nat) (hi : i<26240) :
-    (expand0 s).getLsbD i = s.getLsbD i := by
-  obtain ⟨q,rfl⟩ := shortFields.symm.surjective s
-  rcases q with ⟨slots,f,a,b,c,d,high⟩
-  rw [expand0_model]
-  rw [show shortFields.symm (slots,f,a,b,c,d,high) = ((((((high ++ d) ++ c) ++ b) ++ a) ++ f) ++ slots) from rfl]
+theorem expand0_prefix (s : Short) (i : Nat) (hi : i<26240) : (expand0 s).getLsbD i=s.getLsbD i := by
+  obtain ⟨⟨slots,w,high⟩,rfl⟩ := shortFields.symm.surjective s
+  rw [expand0,expand_model]
+  change BitVec.getLsbD ((_ : BitVec 256) ++ slots) i = BitVec.getLsbD ((_ : BitVec 216) ++ slots) i
   simp only [BitVec.getLsbD_append,if_pos hi]
-
-/-- Physical long-tail index, including the two padding bits and each deleted six-bit interval. -/
-def shortBit (n : Nat) : Option Nat :=
-  if n < 6 then none else if n < 25 then some (n-6) else
-  if n < 31 then none else if n < 48 then some (n-12) else
-  if n < 54 then none else if n < 71 then some (n-18) else
-  if n < 77 then none else if n < 94 then some (n-24) else
-  if n < 100 then none else if n < 254 then some (n-30) else none
-
-set_option maxHeartbeats 1500000 in
-theorem expand0_tail (s : Short) (i : Nat) (hi : i<256) :
-    (expand0 s).getLsbD (26240+i) = (shortBit i).elim false (fun j => s.getLsbD (26240+j)) := by
-  obtain ⟨q,rfl⟩ := shortFields.symm.surjective s
-  rcases q with ⟨slots,f,a,b,c,d,high⟩
-  rw [expand0_model]
-  rw [show shortFields.symm (slots,f,a,b,c,d,high) = ((((((high ++ d) ++ c) ++ b) ++ a) ++ f) ++ slots) from rfl]
-  by_cases e6 : i<6
-  · have hz : shortBit i = none := by simp [shortBit,e6]
-    rw [hz]
-    simp only [Option.elim_none]
-    conv_lhs => rw [rdHi (by omega),rdLo (by omega),rdLo (by omega)]
-    simp
-  · by_cases e25 : i<25
-    · have hz : shortBit i = some (i-6) := by simp [shortBit,e6,e25]
-      rw [hz]
-      simp only [Option.elim_some]
-      conv_lhs => rw [rdHi (by omega),rdLo (by omega),rdHi (by omega)]
-      conv_rhs => rw [rdHi (by omega),rdLo (by omega)]
-      exact congrArg f.getLsbD (by omega)
-    · by_cases e31 : i<31
-      · have hz : shortBit i = none := by simp [shortBit,e6,e25,e31]
-        rw [hz]
-        simp only [Option.elim_none]
-        conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdLo (by omega),rdLo (by omega)]
-        simp
-      · by_cases e48 : i<48
-        · have hz : shortBit i = some (i-12) := by simp [shortBit,e6,e25,e31,e48]
-          rw [hz]
-          simp only [Option.elim_some]
-          conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdLo (by omega),rdHi (by omega)]
-          conv_rhs => rw [rdHi (by omega),rdHi (by omega),rdLo (by omega)]
-          exact congrArg a.getLsbD (by omega)
-        · by_cases e54 : i<54
-          · have hz : shortBit i = none := by simp [shortBit,e6,e25,e31,e48,e54]
-            rw [hz]
-            simp only [Option.elim_none]
-            conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega),rdLo (by omega)]
-            simp
-          · by_cases e71 : i<71
-            · have hz : shortBit i = some (i-18) := by simp [shortBit,e6,e25,e31,e48,e54,e71]
-              rw [hz]
-              simp only [Option.elim_some]
-              conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega),rdHi (by omega)]
-              conv_rhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega)]
-              exact congrArg b.getLsbD (by omega)
-            · by_cases e77 : i<77
-              · have hz : shortBit i = none := by simp [shortBit,e6,e25,e31,e48,e54,e71,e77]
-                rw [hz]
-                simp only [Option.elim_none]
-                conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega),rdLo (by omega)]
-                simp
-              · by_cases e94 : i<94
-                · have hz : shortBit i = some (i-24) := by simp [shortBit,e6,e25,e31,e48,e54,e71,e77,e94]
-                  rw [hz]
-                  simp only [Option.elim_some]
-                  conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega),rdHi (by omega)]
-                  conv_rhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega)]
-                  exact congrArg c.getLsbD (by omega)
-                · by_cases e100 : i<100
-                  · have hz : shortBit i = none := by simp [shortBit,e6,e25,e31,e48,e54,e71,e77,e94,e100]
-                    rw [hz]
-                    simp only [Option.elim_none]
-                    conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega),rdLo (by omega)]
-                    simp
-                  · by_cases e117 : i<117
-                    · have hz : shortBit i = some (i-30) := by simp [shortBit,e6,e25,e31,e48,e54,e71,e77,e94,e100,show i<254 by omega]
-                      rw [hz]
-                      simp only [Option.elim_some]
-                      conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega),rdHi (by omega)]
-                      conv_rhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega)]
-                      exact congrArg d.getLsbD (by omega)
-                    · by_cases e254 : i<254
-                      · have hz : shortBit i = some (i-30) := by simp [shortBit, e6, e25, e31, e48, e54, e71, e77, e94, e100, e254]
-                        rw [hz]
-                        simp only [Option.elim_some]
-                        conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdLo (by omega)]
-                        conv_rhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega)]
-                        exact congrArg high.getLsbD (by omega)
-                      · have hz : shortBit i = none := by simp [shortBit, e6, e25, e31, e48, e54, e71, e77, e94, e100, e254]
-                        rw [hz]
-                        simp only [Option.elim_none]
-                        conv_lhs => rw [rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega),rdHi (by omega)]
-                        simp
 
 end ShrincsGolfCandidate.BigRung.GroupedWire

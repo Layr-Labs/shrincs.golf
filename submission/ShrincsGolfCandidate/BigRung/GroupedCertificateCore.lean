@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.BigRung.SmallCompleteness
 import ShrincsGolfCandidate.BigRung.GroupedBounds
 import ShrincsGolfCandidate.BigRung.GroupedMachine
 import ShrincsGolfCandidate.BigRung.GroupedHonest
@@ -26,7 +27,7 @@ private theorem signBlocks (facts : ∀ p, ProgramFacts p) (h : Hash) (sk : Secr
   exact Spec.spec_counts.sign h sk msg
 
 private theorem verifyBlocks (facts : ∀ p, ProgramFacts p) (h : Hash) (x : Input submission.sizes .verify) :
-    (evalWithAnswerFn h (submission.run .verify x)).compressions ≤ 2500 := by
+    (evalWithAnswerFn h (submission.run .verify x)).compressions ≤ 2710 := by
   rw [run_compressions submission h .verify x, (facts .verify).trace h x, Spec.traceBlocks_queryTrace]
   exact GroupedSpec.blocks_verify h x.1 x.2.1 x.2.2
 
@@ -35,8 +36,8 @@ theorem completeness (facts : ∀ p, ProgramFacts p) : submission.Completeness :
   obtain ⟨D, hE, hD⟩ := table_model (submission.everyMessageSucceeds sk) oneBlockQueries
   rw [hD.probOutput_eq]
   refine le_trans (one_sub_le_probEvent_sampleTable
-    (p := fun g => ∀ s, SearchSucceeds (tableHash D g) sk s) ?_) (probEvent_mono ?_)
-  · refine le_trans (probEvent_mono ?_) ((Prob.searchFailureBound_of' layerMessageLocal rateFacts) sk D hE)
+    (p := fun g => ∀ s, SmallCompleteness.Succeeds (tableHash D g) sk s) ?_) (probEvent_mono ?_)
+  · refine le_trans (probEvent_mono ?_) (SmallCompleteness.failure sk D hE)
     intro g _ hg
     exact not_forall.mp hg
   · intro g _ hg
@@ -72,8 +73,8 @@ theorem compressionBudgets (facts : ∀ p, ProgramFacts p) : submission.Compress
       exact moment_mono _ _ ((honest_sign_compressions_le submission _ sk msg).trans (signBlocks facts _ sk msg))
   | verify => simp [Program.budget] at hb
 
-theorem certificate_of_traces (facts : ∀ p, ProgramFacts p) (cycles : submission.VerificationCycles 661600) :
-    Certificate submission 661600 where
+theorem certificate_of_traces (facts : ∀ p, ProgramFacts p) (cycles : submission.VerificationCycles 661400) :
+    Certificate submission 661400 where
   admission := Image.groupedAdmission
   completeness := completeness facts
   compressionBudgets := compressionBudgets facts

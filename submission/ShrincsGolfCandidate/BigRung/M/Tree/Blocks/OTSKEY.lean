@@ -30,7 +30,7 @@ def otskey : M.Tree.OTSKEY.Blocks keygenImage where
   entry := 0x1100
   seed := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Keygen.seed
   steps := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Keygen.steps
-  recEntry := 0x1064
+  recb := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Keygen.rec
   hn := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Keygen.hn
   init s hpc ho := ⟨_, (block ok_0 s hpc ((Oblig.all_iff s _).1 ho)).1, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     fun r h6 h7 h14 h15 h24 h25 => by cases r <;> first | exact absurd rfl h6 | exact absurd rfl h7 | exact absurd rfl h14 | exact absurd rfl h15 | exact absurd rfl h24 | exact absurd rfl h25 | rfl,
@@ -103,7 +103,7 @@ def otskey : M.Tree.OTSKEY.Blocks signImage where
   entry := 0x1558
   seed := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Sign.seed
   steps := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Sign.steps
-  recEntry := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Sign.rec.entry
+  recb := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Sign.rec
   hn := ShrincsGolfCandidate.BigRung.M.Lib.Blocks.Sign.hn
   init s hpc ho := ⟨_, (block ok_0 s hpc ((Oblig.all_iff s _).1 ho)).1, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     fun r h6 h7 h14 h15 h24 h25 => by cases r <;> first | exact absurd rfl h6 | exact absurd rfl h7 | exact absurd rfl h14 | exact absurd rfl h15 | exact absurd rfl h24 | exact absurd rfl h25 | rfl,

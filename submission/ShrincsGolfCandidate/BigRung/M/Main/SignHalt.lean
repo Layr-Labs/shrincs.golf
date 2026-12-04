@@ -14,8 +14,8 @@ theorem signOutput_congr {s t : MachineState} (mem : ∀ a, t.getMem a = s.getMe
   rw [read,read,Rv.readWords_congr _ _ (fun j _ => mem _)]
 
 theorem successHalt (H : Hash) (s : MachineState) (pc : s.pc = Blocks.Sign.start.search.entry + 488) :
-    ∃ t, Reaches H Image.signImage s t 58 58 [] ∧ fetch Image.signImage t = some (.base .ECALL) ∧
-      t.getReg .x5 = 1 ∧ t.getReg .x10 = 0 ∧ readBuffer t 2048 3308 = GroupedWire.pack (Sig.signOutput s) := by
+    ∃ t, Reaches H Image.signImage s t 88 115 [] ∧ fetch Image.signImage t = some (.base .ECALL) ∧
+      t.getReg .x5 = 1 ∧ t.getReg .x10 = 0 ∧ readBuffer t 2048 3307 = GroupedWire.pack (Sig.signOutput s) := by
   obtain ⟨t,run,ec,sys,ret,mem⟩ := Grouped.compress_run s pc
   exact ⟨t,Reaches.of_steps run,ec,sys,ret,Grouped.compress_buffer mem⟩
 
@@ -23,7 +23,7 @@ theorem boundary (H : Hash) (sk : SecretKey) (msg : Message) {t : MachineState} 
     (run : Reaches H Image.signImage (Sig.signInitial sk msg) t k cy qs) (gas : k < CYCLE_LIMIT)
     (ec : fetch Image.signImage t = some (.base .ECALL)) (sys : t.getReg .x5 = 1) :
     let result := evalWithAnswerFn H (Image.groupedSubmission.run .sign (sk,msg))
-    result.output = (if t.getReg .x10 = 0 then some (readBuffer t 2048 3308) else none) ∧
+    result.output = (if t.getReg .x10 = 0 then some (readBuffer t 2048 3307) else none) ∧
       Skeleton.queryTrace H (Image.groupedSubmission.run .sign (sk,msg)) = qs ∧ result.cycles = cy+1 := by
   intro result
   let fuel := CYCLE_LIMIT - 1 - k
@@ -32,7 +32,7 @@ theorem boundary (H : Hash) (sk : SecretKey) (msg : Message) {t : MachineState} 
   have trace := run.trace (fuel+1); rw [eq,Rv.Reaches.halt_trace ec sys,List.append_nil] at trace
   have program : Image.groupedSubmission.run .sign (sk,msg) = (do
       let r ← Riscv.execute Image.signImage CYCLE_LIMIT (Sig.signInitial sk msg)
-      return ⟨if r.exit = .success then some (readBuffer r.state 2048 3308) else none, r.cycles, r.compressions⟩) := rfl
+      return ⟨if r.exit = .success then some (readBuffer r.state 2048 3307) else none, r.cycles, r.compressions⟩) := rfl
   have observed : Skeleton.queryTrace H (Image.groupedSubmission.run .sign (sk,msg)) = qs := by
     rw [program,Skeleton.queryTrace_bind,Skeleton.queryTrace_pure,List.append_nil]; exact trace
   refine ⟨?_,observed,?_⟩ <;> dsimp only [result] <;> rw [program,evalWithAnswerFn_bind,val,evalWithAnswerFn_pure]
@@ -44,7 +44,7 @@ theorem digestFailure (H : Hash) (sk : SecretKey) (msg : Message)
     (evalWithAnswerFn H (Image.groupedSubmission.run .sign (sk,msg))).output = none ∧
     evalWithAnswerFn H (Skeleton.Spec.program .sign (sk,msg)) = none ∧
     Skeleton.queryTrace H (Image.groupedSubmission.run .sign (sk,msg)) = Skeleton.queryTrace H (Skeleton.Spec.program .sign (sk,msg)) ∧
-    (evalWithAnswerFn H (Image.groupedSubmission.run .sign (sk,msg))).cycles ≤ 2^34+1301 := by
+    (evalWithAnswerFn H (Image.groupedSubmission.run .sign (sk,msg))).cycles ≤ 2^34+318 := by
   obtain ⟨t,k,cy,run,ks,cs,h⟩ := signPrefix H sk msg
   rcases h with ⟨_,fail⟩ | ⟨n,_,value,_⟩
   · obtain ⟨out,trace,cost⟩ := boundary H sk msg run (by change k < 2^36; omega) fail.fetch fail.t0

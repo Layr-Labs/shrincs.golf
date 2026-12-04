@@ -9,15 +9,10 @@ open ShrincsGolfCandidate.ShrincsRv
 open ShrincsGolfCandidate.BigRung.Rv (DATA SIG)
 
 theorem data_zero (p : Program) (a : Word) (ha : a.toNat < DATA.base) : (dataState p).getMem a = 0 := by
-  by_cases hp : p = .keygen
-  · subst p
-    have hd : (Image.submission.image .keygen).data = [] := rfl
-    simp only [dataState, hd, MachineState.writeBytesAsWords] <;> rfl
-  have hb : dataBase (Image.submission.image p) = 16776800 := Image.dataBase_image p hp
-  have hd : (Image.submission.image p).data = Image.tableData := Image.image_data p hp
+  have hb : dataBase (Image.submission.image p) = DATA.base := Image.dataBase_image p
+  have hd : (Image.submission.image p).data = Image.dataBytes := by cases p <;> rfl
   dsimp only [dataState]
-  rw [hb, hd, Image.wbw_frame _ _ _ (by rw [Image.tableData_length]; decide) _
-    (Or.inl (by change a.toNat < 16776288 at ha; omega))]; rfl
+  rw [hb, hd, Image.wbw_frame _ _ _ (by rw [Image.dataBytes_length]; decide) _ (Or.inl ha)]; rfl
 
 theorem verify_zero (msg : Message) (pk : PublicKey) (sig : SignatureBytes) (a : Word)
     (hm : 32 ≤ a.toNat) (hp : a.toNat < 64 ∨ 80 ≤ a.toNat)

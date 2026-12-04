@@ -9,7 +9,7 @@ def verdict (pk : PublicKey) : Option (List Nat × BitVec 128) → Prog Bool
   | some (_,node) => pure (node == pk)
 
 def fastParts (m : Message) (pk : PublicKey) (p : SigParts) : Prog Bool := do
-  match ← search (digestInput p.R m) frozen.parseDigest (base p.dctr) 64 with
+  match ← search (digestInput p.R m) frozen.parseDigest (base p.dctr) 106 with
   | none => pure false
   | some (_,f) =>
     let node ← forestRoot f p

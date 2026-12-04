@@ -25,10 +25,10 @@ theorem finish (B : Blocks verifyImage) (H : Hash) (entry : B.entry=0x1000) (has
     (inner : Layers.LayerStep B H) (tree : TreeHyp verifyImage B.vtree)
     (m : Message) (pk : PublicKey) (short : GroupedWire.Short)
     (flat : SigFlat) (hu : Spec.unpack (input m pk short).sig=some flat)
-    (initial t : MachineState) (load : Steps verifyImage initial 895 1042 t)
+    (initial t : MachineState) (load : Steps verifyImage initial 94 133 t)
     (pc : t.pc=0x1014) (reg : t.getReg .x9=5328) (keep : Keep (input m pk short) t) :
     let v := input m pk short
-    Finish B H initial 494006 (DigestRun.groupSearch v (randomizer flat) (digestCounter flat) 64 >>=
+    Finish B H initial 593525 (DigestRun.groupSearch v (randomizer flat) (digestCounter flat) 106 >>=
       ForestJoin.afterSearch v flat) := by
   let v := input m pk short
   have decoded : Spec.decodeSig Spec.frozen (GroupedWire.expand0 short) = some (partsOf flat) := by
@@ -36,20 +36,21 @@ theorem finish (B : Blocks verifyImage) (H : Hash) (entry : B.entry=0x1000) (has
     change (Spec.unpack (input m pk short).sig).map _=_
     rw [hu]; rfl
   obtain ⟨aligned,bound,_,layers⟩ := GroupedWire.base_counters short (partsOf flat) decoded
-  change digestCounter flat%64=0 at aligned
+  change digestCounter flat%106=0 at aligned
   change digestCounter flat < 2^25 at bound
-  have byLayer (i : Fin 4) : Spec.layerCounter flat i %64=0 := by
+  have byLayer (i : Fin 4) : Spec.layerCounter flat i %106=0 := by
     have h := (layers i).1
-    change ((List.ofFn (Spec.layerCounter flat)).getD i.val 0)%64=0 at h
+    change ((List.ofFn (Spec.layerCounter flat)).getD i.val 0)%106=0 at h
     rwa [Ver.Start.getD_fn] at h
   obtain ⟨a,ra,ready⟩ := DigestRun.first B H flat hu t (entry ▸ pc) keep reg
-  obtain ⟨u,ru,post⟩ := DigestRun.trials B H entry hashEntry (n:=digestCounter flat) 64
+  obtain ⟨u,ru,post⟩ := DigestRun.trials B H entry hashEntry (n:=digestCounter flat) 106
     (by decide) (by decide) (by omega) (by omega) ready
-  let g := DigestRun.groupSearch v (randomizer flat) (digestCounter flat) 64
-  have front : Run H verifyImage initial u 25145 (Spec.qtrace H g) :=
-    ((Run.steps_le (b := 1042) load (by decide) le_rfl).cat ra).cat ru
-  apply Finish.bind (d:=468861) front
-  change Finish B H u 468861 (ForestJoin.afterSearch v flat (Spec.eval H g))
+  let g := DigestRun.groupSearch v (randomizer flat) (digestCounter flat) 106
+  have loadRun : Run H verifyImage initial t 133 [] := ⟨94,133,.of_steps load,by decide,le_rfl⟩
+  have front : Run H verifyImage initial u 40664 (Spec.qtrace H g) :=
+    (loadRun.cat ra).cat ru
+  apply Finish.bind (d:=552861) front
+  change Finish B H u 552861 (ForestJoin.afterSearch v flat (Spec.eval H g))
   change DigestRun.SearchEnd B v H (randomizer flat) (Spec.eval H g) u at post
   cases out : Spec.eval H g with
   | none =>

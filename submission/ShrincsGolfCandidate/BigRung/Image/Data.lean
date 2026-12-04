@@ -7,8 +7,7 @@ constants, every one of them stated against `Spec.Params` (no numeral of SPEC 9-
   one named constant every machine proof cites (the coordinator may still lower it: then `data.bin` and
   `Spec.GATE_THRESHOLD` change together and `data_tau` re-checks);
 * `CODEWORDS` at `sp + 392`, the digest cutoff at `sp + 400`;
-* the count tables CNTA (`cnt(r, 32, e)`, `sp + 416`) and CNTB (`cnt(r, 16, e)`, `sp + 608`) as halfwords
-  (computed at startup by the sign and verify images, `M.Lib.Table`).
+* the count tables CNTA (`cnt(r, 32, e)`, `sp + 416`) and CNTB (`cnt(r, 16, e)`, `sp + 608`) as halfwords.
 
 Machine view: `dataDw j` is the doubleword the loader writes at `dataBase + 8 j`
 (`MachineState.writeBytesAsWords`, little-endian), `dataHalf off` the halfword `lhu` reads at
@@ -141,11 +140,11 @@ theorem data_cnta : ∀ r : Fin 3, ∀ e : Fin 32,
     decide +kernel
   intro r e; rw [h, cntRow_eq _ _ _ _ e.isLt]
 
-/-- CNTB: row `r` (64 bytes) holds `cnt(r, 16, e)`, `e = 0..31`. -/
+/-- CNTB: row `r` (64 bytes) holds `cnt(r, 16, e)` for `e ≤ 25`, zero above. -/
 theorem data_cntb : ∀ r : Fin 5, ∀ e : Fin 32,
-    dataHalf (CNTB_OFFSET + 64 * r + 2 * e) = BitVec.ofNat 16 (cnt r 16 e) := by
+    dataHalf (CNTB_OFFSET + 64 * r + 2 * e) = BitVec.ofNat 16 (if e ≤ 25 then cnt r 16 e else 0) := by
   have h : ∀ r : Fin 5, ∀ e : Fin 32, dataHalf (CNTB_OFFSET + 64 * r + 2 * e) =
-      BitVec.ofNat 16 ((cntRow 16 32 r).getD e 0) := by
+      BitVec.ofNat 16 (if e ≤ 25 then (cntRow 16 32 r).getD e 0 else 0) := by
     decide +kernel
   intro r e; rw [h, cntRow_eq _ _ _ _ e.isLt]
 

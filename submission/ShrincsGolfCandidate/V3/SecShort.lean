@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.V3.SecFinalTransfer
 import ShrincsGolfCandidate.V3.ShortWire
 
 /-!
-# The recovering verifier as an oracle computation (`S = 2,943 B`)
+# The recovering verifier as an oracle computation (`S = 2,942 B`)
 
 `verifyRecOracle msg pk s` tries the group candidates of every grinding site, in order, and
 reuses the passing candidate's answer (no repeated query). It evaluates to `v3VerifyRecF` and,

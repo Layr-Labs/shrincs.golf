@@ -1540,7 +1540,7 @@ theorem raw_certified (history : List HMsgDecoded) (s : SecAdvance.State)
       exact ok p z cached covered
 
 theorem terminal_clear (base : Hash) (sk : SecretKey) (msg : Message)
-    (wire : Bytes 2942) (s : Sig) (rep : encodeSig s = wire) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
+    (wire : Spec.Short) (s : Sig) (rep : encodeSig s = wire) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
     (coherent : SecAdvance.Coherent state) (certified : CertifiedDigestCache history state)
     (accept : v3VerifyStructF (signedHash base sk state) msg
       (v3KeygenF (signedHash base sk state) sk) s = true)

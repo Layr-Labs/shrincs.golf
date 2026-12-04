@@ -70,13 +70,13 @@ theorem verifyOn_const (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
       unfold verifyRecCallsF
       rw [found]
       apply Nat.add_le_add_left
-      apply countedLayer h dec.treeIdx.val 0 (sig.ht 0) root 476
+      apply countedLayer h dec.treeIdx.val 0 (sig.ht 0) root 479
       intro r0
-      apply countedLayer h dec.treeIdx.val 1 (sig.ht 1) r0 428
+      apply countedLayer h dec.treeIdx.val 1 (sig.ht 1) r0 424
       intro r1
-      apply countedLayer h dec.treeIdx.val 2 (sig.ht 2) r1 553
+      apply countedLayer h dec.treeIdx.val 2 (sig.ht 2) r1 555
       intro r2
-      exact countedLast h dec.treeIdx.val 3 (sig.ht 3) r2 (if htLeafIdx dec.treeIdx.val 3 < 256 then 415 else 414)
+      exact countedLast h dec.treeIdx.val 3 (sig.ht 3) r2 (if htLeafIdx dec.treeIdx.val 3 < 256 then 413 else 412)
 
 private theorem verify_run_summary (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes 2942) :
     let p := Images.submission.run .verify (msg, pk, sig)

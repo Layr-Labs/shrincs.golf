@@ -4,12 +4,12 @@ import ShrincsGolf
 # WCT5-H41 Parameters and 129-bit Nodes
 
 Compact, high-margin parameter set for `shrincspl-us`:
-- Signature size `S = 3598` bytes (`221` 129-bit nodes + 16 B `R` + 221 high bits + 27-bit `ctrFts` (62 B packed) + 15 B `ctrsHt`)
-- Verification cycle ceiling `C = 719600 = 200 * S`
-- Hypertree: `d = 5`, `H = 41`, heights `[9, 8, 8, 8, 8]` bottom-to-top, homogeneous Method-B
+- Signature size `S = 3583` bytes (`220` 129-bit nodes + 16 B `R` + 28 B high-bits + 19 B counters)
+- Verification cycle ceiling `C = 716600 = 200 * S`
+- Hypertree: `d = 5`, `H = 40`, heights `[8, 8, 8, 8, 8]` bottom-to-top, homogeneous Method-B
   WOTS+C (`L = 20`, `w = 64`, `V = 535` verifier steps, `10 × 6 + 4` zero bits per 64-bit word)
 - Few-time signature: WCT-Forest (`k = 5`, `h_c = 11`, `L_c = 5`, `w_c = 12`, `V_c = 21` verifier
-  steps, `M = 8192 = 2^13` lex codewords, `g_v = 16` zero gate bits)
+  steps, `M = 8192 = 2^13` lex codewords, `g_v = 18` zero gate bits)
 -/
 
 namespace ShrincsGolfCandidate.Wct5
@@ -18,8 +18,8 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 3598
-def C_LIMIT : Nat := 719600
+def S_BYTES : Nat := 3583
+def C_LIMIT : Nat := 716600
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -33,24 +33,25 @@ def wct5Layout : Layout :=
 /-! ### Hypertree & WOTS+C parameters -/
 
 def D_LAYERS : Nat := 5
-def H_TOTAL  : Nat := 41
+def H_TOTAL  : Nat := 40
 
-/-- Height of hypertree layer `l` (bottom-to-top: `l = 0` has height 9, `l = 1..4` have height 8). -/
-def htHeight (l : Nat) : Nat := if l = 0 then 9 else 8
+/-- Height of hypertree layer `l`: every layer has height 8. The `if` keeps the definition
+    opaque to definitional unfolding at a variable layer index. -/
+def htHeight (l : Nat) : Nat := if l = 0 then 8 else 8
 
-/-- Cumulative bit offset of layer `l` inside the 41-bit leaf position `pos`. -/
+/-- Cumulative bit offset of layer `l` inside the 40-bit leaf position `pos`. -/
 def htBitOffset : Nat → Nat
   | 0 => 0
-  | 1 => 9
-  | 2 => 17
-  | 3 => 25
-  | 4 => 33
-  | _ => 41
+  | 1 => 8
+  | 2 => 16
+  | 3 => 24
+  | 4 => 32
+  | _ => 40
 
-/-- Tree index at layer `l` for a 41-bit global position `pos`. -/
+/-- Tree index at layer `l` for a 40-bit global position `pos`. -/
 def htTree (l : Nat) (pos : Nat) : Nat := pos / 2 ^ (htBitOffset l + htHeight l)
 
-/-- Leaf index within layer `l`'s tree for a 41-bit global position `pos`. -/
+/-- Leaf index within layer `l`'s tree for a 40-bit global position `pos`. -/
 def htLeaf (l : Nat) (pos : Nat) : Nat := (pos / 2 ^ htBitOffset l) % 2 ^ htHeight l
 
 def HT_L   : Nat := 20
@@ -68,30 +69,30 @@ def WCT_WC : Nat := 12
 def WCT_VC : Nat := 21
 def WCT_RB : Nat := 13
 def WCT_M  : Nat := 8192
-def G_V    : Nat := 16
-def M_FTS  : Nat := 20000000
+def G_V    : Nat := 18
+def M_FTS  : Nat := 80000000
 
 /-! ### Signature layout constants -/
 
-def TOTAL_NODES : Nat := 221
+def TOTAL_NODES : Nat := 220
 def HI_BYTES    : Nat := 28
 
 def OFF_R       : Nat := 0
 def OFF_NODES   : Nat := 16
-def OFF_HI      : Nat := 3552
-def OFF_CTR_FTS : Nat := 3580
-def OFF_CTR_HT  : Nat := 3583
+def OFF_HI      : Nat := 3536
+def OFF_CTR_FTS : Nat := 3564
+def OFF_CTR_HT  : Nat := 3568
 
-/-- Starting node index in the 221-node signature array for HT layer `l`. -/
+/-- Starting node index in the 220-node signature array for HT layer `l`. -/
 def htSigBase : Nat → Nat
   | 0 => 80
-  | 1 => 109
-  | 2 => 137
-  | 3 => 165
-  | 4 => 193
-  | _ => 221
+  | 1 => 108
+  | 2 => 136
+  | 3 => 164
+  | 4 => 192
+  | _ => 220
 
-/-- Starting node index in the 221-node signature array for WCT tree `j`. -/
+/-- Starting node index in the 220-node signature array for WCT tree `j`. -/
 def wctSigBase (j : Nat) : Nat := 16 * j
 
 /-! ### Wire tags and circuit sub-kinds -/
@@ -113,7 +114,7 @@ def KIND_FOREST_ROOT : Nat := 6
 /-! ### Compression counts & keygen/verify bounds -/
 
 def KEYGEN_BLOCKS      : Nat := 326911
-def SIGN_FIXED_BLOCKS  : Nat := 2586105
+def SIGN_FIXED_BLOCKS  : Nat := 2259193
 def VERIFY_MAX_BLOCKS  : Nat := 2924
 
 theorem keygen_blocks_le : KEYGEN_BLOCKS ≤ BUDGET_KEYGEN := by decide

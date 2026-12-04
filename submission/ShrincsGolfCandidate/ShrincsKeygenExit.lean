@@ -7,14 +7,14 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def outputCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 10 |>.take 6
-shrincs_block output := symRun { noAlias := true } outputCode 4136 6
+def outputCode : List (BitVec 32) := ShrincsMachine.keygenImage.code.drop 8 |>.take 6
+shrincs_block output := symRun { noAlias := true } outputCode 4128 6
 
-private theorem output_code : CodeAt ShrincsMachine.keygenImage 4136 outputCode := by
+private theorem output_code : CodeAt ShrincsMachine.keygenImage 4128 outputCode := by
   unfold CodeAt outputCode
   decide
 
-theorem output_steps (s : MachineState) (hp : s.pc = 4136)
+theorem output_steps (s : MachineState) (hp : s.pc = 4128)
     (hsp : s.getReg .x2 = 16777200) :
     Steps ShrincsMachine.keygenImage s 6 6 (output.res.toState s) := by
   apply symRun_sound output output_code s hp
@@ -22,15 +22,15 @@ theorem output_steps (s : MachineState) (hp : s.pc = 4136)
     E.eval, hsp, accessValid, rangeValid, MEMORY_BYTES]
 
 theorem output_result (s : MachineState) (hsp : s.getReg .x2 = 16777200)
-    (hret : s.getMem 16777208#64 = 4104) :
-    (output.res.toState s).pc = 4104 ∧ (output.res.toState s).getReg .x10 = 0 := by
+    (hret : s.getMem 16777208#64 = 4100) :
+    (output.res.toState s).pc = 4100 ∧ (output.res.toState s).getReg .x10 = 0 := by
   constructor
   · simp [Result.toState, SymState.toState, output.res, E.eval, BinOp.eval, memEval, hsp, hret]
   · rfl
 
-shrincs_block haltStub := pathRun {} ShrincsMachine.keygenImage 0 2 4104 SymState.init
+shrincs_block haltStub := pathRun {} ShrincsMachine.keygenImage 0 2 4100 SymState.init
 
-theorem halt_steps (s : MachineState) (hp : s.pc = 4104) :
+theorem halt_steps (s : MachineState) (hp : s.pc = 4100) :
     Steps ShrincsMachine.keygenImage s 1 1 (haltStub.res.toState s) := by
   have h := (pathRun_sound {} ShrincsMachine.keygenImage 0 s _ _ _ _
     haltStub (by simp [haltStub.res, Oblig.holds])).1
@@ -50,8 +50,8 @@ theorem halt_execute (s : MachineState) (fuel : Nat) :
 
 def terminalState (s : MachineState) : MachineState := haltStub.res.toState (output.res.toState s)
 
-theorem execute_exit (s : MachineState) (hp : s.pc = 4136)
-    (hsp : s.getReg .x2 = 16777200) (hret : s.getMem 16777208#64 = 4104) (fuel : Nat) :
+theorem execute_exit (s : MachineState) (hp : s.pc = 4128)
+    (hsp : s.getReg .x2 = 16777200) (hret : s.getMem 16777208#64 = 4100) (fuel : Nat) :
     execute ShrincsMachine.keygenImage (fuel+8) s =
       pure { exit := .success, state := terminalState s, cycles := 8, compressions := 0 } := by
   have hr := output_result s hsp hret

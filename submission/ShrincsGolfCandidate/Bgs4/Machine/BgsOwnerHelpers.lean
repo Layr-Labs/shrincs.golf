@@ -83,7 +83,7 @@ set_option maxRecDepth 8000 in
 private theorem bboHCode_take_eq :
     (signImage.code.drop ((SG_PC_bgs_build_owner.toNat - 0x1000) / 4)).take bboHCodeLit.length =
       bboHCodeLit := by
-  change (signCode.drop 610).take 241 = bboHCodeLit
+  change (signCode.drop 609).take 241 = bboHCodeLit
   rfl
 
 theorem codeAt_bboH_sign : CodeAt signImage SG_PC_bgs_build_owner bboHCodeLit :=

@@ -51,8 +51,8 @@ theorem sign_simRun_of_specs (packCtr : CompactContracts.Pack) (specs : SignSubS
   have hjal_it  : signTopCode[0]?   = some 0x3d4000ef#32 := rfl
   have hjal_dp  : signTopCode[1]?   = some 0x544000ef#32 := rfl
   have hecall23 : signTopCode[23]?  = some 0x00000073#32 := rfl
-  have hjal_er  : signTopCode[54]?  = some 0x624000ef#32 := rfl
-  have hjal_pc  : signTopCode[241]? = some 0x4b5000ef#32 := rfl
+  have hjal_er  : signTopCode[54]?  = some 0x620000ef#32 := rfl
+  have hjal_pc  : signTopCode[241]? = some 0x4b1000ef#32 := rfl
   have hecall244 : signTopCode[244]? = some 0x00000073#32 := rfl
   have hsh27 : (27#64 : Word).toNat % 64 = 27 := rfl
   set s0 := initialState submission .sign (sk, msg)
@@ -337,12 +337,12 @@ theorem sign_simRun_of_specs (packCtr : CompactContracts.Pack) (specs : SignSubS
             have hmem6_ctr : s6.getMem ADDR_CTRS = BitVec.ofNat 64 ctrFts := by
               simp only [s6, SymState.toState_getMem, sgSymHMsgOk0.res, memEval, Addr.eval, E.eval,
                 show (0x1350#64 : Word) = ADDR_CTRS from rfl, ↓reduceIte, hs5_x8]
-            have hfJalEr : fetch signImage s6 = some (.base (.JAL .x1 0x624#21)) := by
+            have hfJalEr : fetch signImage s6 = some (.base (.JAL .x1 0x620#21)) := by
               rw [top_fetch_eq 54 _ hjal_er s6 hpc6, decode_jal_ext_ranks]
             have hstJalEr := Steps.of_jal_ra hfJalEr
-            set s6a := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 0x624#21)
+            set s6a := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 0x620#21)
             have hpc6a : s6a.pc = SG_PC_bgs_extract_ranks := by
-              change s6.pc + signExtend21 0x624#21 = _; rw [hpc6]; decide
+              change s6.pc + signExtend21 0x620#21 = _; rw [hpc6]; decide
             have hs6a_ra : s6a.getReg .x1 = 0x1000#64 + BitVec.ofNat 64 (4 * 55) := by
               dsimp only [s6a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc6]; decide
             have hs6a_mem : ∀ a, s6a.getMem a = s6.getMem a := fun a => by
@@ -585,12 +585,12 @@ theorem sign_simRun_of_specs (packCtr : CompactContracts.Pack) (specs : SignSubS
                           dsimp only
                           rcases hmatchHt with ⟨hpc13, _, hsig13, hclen, hctrF, hctrHt⟩
                           -- 10. [241] jal pack_ctrs + packCtrs_spec (100) + [242..243] sgBlkOk (2)
-                          have hfJalPc : fetch signImage s13 = some (.base (.JAL .x1 0xcb4#21)) := by
+                          have hfJalPc : fetch signImage s13 = some (.base (.JAL .x1 0xcb0#21)) := by
                             rw [top_fetch_eq 241 _ hjal_pc s13 hpc13, decode_jal_pack_ctrs]
                           have hstJalPc := Steps.of_jal_ra hfJalPc
-                          set s13a := (s13.setReg .x1 (s13.pc + 4#64)).setPC (s13.pc + signExtend21 0xcb4#21)
-                          have hpc13a : s13a.pc = 0x2078 := by
-                            change s13.pc + signExtend21 0xcb4#21 = _; rw [hpc13]; decide
+                          set s13a := (s13.setReg .x1 (s13.pc + 4#64)).setPC (s13.pc + signExtend21 0xcb0#21)
+                          have hpc13a : s13a.pc = 0x2074 := by
+                            change s13.pc + signExtend21 0xcb0#21 = _; rw [hpc13]; decide
                           have hs13a_ra : s13a.getReg .x1 = 0x1000#64 + BitVec.ofNat 64 (4 * 242) := by
                             dsimp only [s13a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc13]; decide
                           have hs13a_mem : ∀ a, s13a.getMem a = s13.getMem a := fun a => by

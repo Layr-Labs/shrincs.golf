@@ -59,7 +59,7 @@ theorem write_words (s : MachineState) (p : Word) :
       else if p=3056 then ((s.getMem 3056 <<< 8) >>> 8) ||| (lo <<< 56) else s.getMem p := by
   exact (write_raw s p).trans (by rw [machineRank_eq])
 
-theorem run (s : MachineState) (hp : s.pc=0x2078) : Steps signImage s 76 100 (sg.res.toState s) :=
+theorem run (s : MachineState) (hp : s.pc=0x2074) : Steps signImage s 76 100 (sg.res.toState s) :=
   sg_steps s hp (by simp [sg.res,Oblig.holds,Addr.eval])
 
 theorem end_pc (s : MachineState) : (sg.res.toState s).pc=0x13c8 := rfl

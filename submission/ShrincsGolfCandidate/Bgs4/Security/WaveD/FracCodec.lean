@@ -449,7 +449,7 @@ namespace Inst2899
 
 /-- Transmitted counter radices: `0x45000 = 282,624` for every layer, at least a quarter of the PR
     counter ranges `[1114882, 1114882, 1101883, 1101883]`; the verifier tries four candidates per layer. -/
-def CTR_RADICES : List ℕ := [282624, 282624, 282624, 282624]
+def CTR_RADICES : List ℕ := [94208, 94208, 94208, 94208]
 
 /-- Number of chain-like (`M_c`), step-1 (`M_1`) and Merkle-type (`M_a`) FRAC nodes. -/
 def N_CHAINLIKE : ℕ := 128
@@ -465,20 +465,20 @@ theorem smallRadices_length (hiC hiS : ℕ) : (smallRadices hiC hiS).length = 18
   simp only [smallRadices, List.length_append, List.length_replicate]; rfl
 
 theorem smallRadices_prod (hiC hiS : ℕ) :
-    (smallRadices hiC hiS).prod = 282624 * 282624 * 282624 * 282624 * hiC ^ 168 * hiS ^ 12 := by
+    (smallRadices hiC hiS).prod = 94208 * 94208 * 94208 * 94208 * hiC ^ 168 * hiS ^ 12 := by
   simp only [smallRadices, CTR_RADICES, N_CHAINLIKE, N_STEP1, N_MERKLE, List.prod_append,
     List.prod_replicate, List.prod_cons, List.prod_nil]
   ring
 
-/-- Split `hi ∈ [0,134)` (Wave D style): SMALL has exactly 1,346 bits. -/
-theorem small134_bits : 2 ^ 1345 < (smallRadices 134 141).prod ∧
-    (smallRadices 134 141).prod ≤ 2 ^ 1346 := by
+/-- Split `hi ∈ [0,134)` (Wave D style): SMALL has exactly 1,339 bits. -/
+theorem small134_bits : 2 ^ 1338 < (smallRadices 134 141).prod ∧
+    (smallRadices 134 141).prod ≤ 2 ^ 1339 := by
   rw [smallRadices_prod]; constructor <;> decide +kernel
 
-/-- Contract split `hi ∈ [0,67)` (`radix_split`): the SMALL value has exactly 1,178 bits, so the top
-    eight bits of its 1,186-bit field are zero. -/
-theorem small67_bits : 2 ^ 1177 < (smallRadices 67 141).prod ∧
-    (smallRadices 67 141).prod ≤ 2 ^ 1178 := by
+/-- Contract split `hi ∈ [0,67)` (`radix_split`): the SMALL value has exactly 1,171 bits, so the top
+    fifteen bits of its 1,186-bit field are zero. -/
+theorem small67_bits : 2 ^ 1170 < (smallRadices 67 141).prod ∧
+    (smallRadices 67 141).prod ≤ 2 ^ 1171 := by
   rw [smallRadices_prod]; constructor <;> decide +kernel
 
 /-- Both splits spend the same total: SMALL + raw `R` (97) + raw `lo` parts = 23,191 bits,
@@ -497,7 +497,7 @@ theorem radix_split_eq : 134 * 2 ^ 121 = 67 * 2 ^ 122 ∧ 134 * 2 ^ 120 = 67 * 2
 /-- `divModLimbs32` chunk divisors fit a 32-bit `divu`: four base-134 / five base-67 / four base-141
     digits, and every counter radix. -/
 theorem chunk_fits : 134 ^ 4 ≤ 2 ^ 32 ∧ 67 ^ 4 ≤ 2 ^ 32 ∧ 67 ^ 5 ≤ 2 ^ 32 ∧ 141 ^ 4 ≤ 2 ^ 32 ∧
-    282624 ≤ 2 ^ 32 := by decide
+    94208 ≤ 2 ^ 32 := by decide
 
 theorem smallRadices_pos (hiC hiS : ℕ) (hC : 0 < hiC) (hS : 0 < hiS) :
     ∀ r ∈ smallRadices hiC hiS, 0 < r := by

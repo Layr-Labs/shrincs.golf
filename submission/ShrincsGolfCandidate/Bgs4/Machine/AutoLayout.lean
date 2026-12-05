@@ -20,91 +20,91 @@ namespace ShrincsGolfCandidate.Bgs4.Machine.AutoLayout
 open ShrincsGolf ShrincsGolf.Riscv ShrincsGolfCandidate.Bgs4.Machine.Images ShrincsGolfCandidate.Bgs4.Machine.Rv
 
 
-/-! ## `keygen`: 363 words (1452 B) -/
+/-! ## `keygen`: 360 words (1440 B) -/
 
-def KG_WORDS : Nat := 363
+def KG_WORDS : Nat := 360
 set_option maxRecDepth 100000 in
 theorem KG_WORDS_eq : keygenCode.length = KG_WORDS := by decide
 
-def KG_PC_run_chain : BitVec 64 := 0x1050#64
-def KG_PC_rc_loop : BitVec 64 := 0x1084#64
-def KG_PC_rc_red : BitVec 64 := 0x10c8#64
-def KG_PC_rc_done : BitVec 64 := 0x10ec#64
-def KG_PC_hout_red : BitVec 64 := 0x10f0#64
-def KG_PC_write_sig_node : BitVec 64 := 0x112c#64
-def KG_PC_ht_build_tree : BitVec 64 := 0x1148#64
-def KG_PC_hbt_leaf_loop : BitVec 64 := 0x1170#64
-def KG_PC_hbt_chain_loop : BitVec 64 := 0x1190#64
-def KG_PC_hbt_odd : BitVec 64 := 0x1228#64
-def KG_PC_hbt_seed_ok : BitVec 64 := 0x1238#64
-def KG_PC_hbt_ci_done : BitVec 64 := 0x1294#64
-def KG_PC_hbt_full_chain : BitVec 64 := 0x12c4#64
-def KG_PC_hbt_chain_done : BitVec 64 := 0x12d0#64
-def KG_PC_hbt_wl : BitVec 64 := 0x1304#64
-def KG_PC_hbt_cp : BitVec 64 := 0x133c#64
-def KG_PC_hbt_zp : BitVec 64 := 0x1368#64
-def KG_PC_hbt_zp_done : BitVec 64 := 0x1374#64
-def KG_PC_hbt_zero_leaf : BitVec 64 := 0x1394#64
-def KG_PC_hbt_leaf_ready : BitVec 64 := 0x13a0#64
-def KG_PC_hbt_climb : BitVec 64 := 0x13a8#64
-def KG_PC_hbt_no_auth : BitVec 64 := 0x13c4#64
-def KG_PC_hbt_merge : BitVec 64 := 0x13f0#64
-def KG_PC_hbt_mhash : BitVec 64 := 0x1444#64
-def KG_PC_hbt_mh_go : BitVec 64 := 0x146c#64
-def KG_PC_hbt_next_leaf : BitVec 64 := 0x14e4#64
-def KG_PC_hbt_tree_done : BitVec 64 := 0x14ec#64
-def KG_PC_hbt_pad_leaf : BitVec 64 := 0x1508#64
-def KG_PC_hpl_zero : BitVec 64 := 0x1598#64
+def KG_PC_run_chain : BitVec 64 := 0x1048#64
+def KG_PC_rc_loop : BitVec 64 := 0x107c#64
+def KG_PC_rc_red : BitVec 64 := 0x10c0#64
+def KG_PC_rc_done : BitVec 64 := 0x10e4#64
+def KG_PC_hout_red : BitVec 64 := 0x10e8#64
+def KG_PC_write_sig_node : BitVec 64 := 0x1124#64
+def KG_PC_ht_build_tree : BitVec 64 := 0x1140#64
+def KG_PC_hbt_leaf_loop : BitVec 64 := 0x1168#64
+def KG_PC_hbt_chain_loop : BitVec 64 := 0x1188#64
+def KG_PC_hbt_odd : BitVec 64 := 0x1220#64
+def KG_PC_hbt_seed_ok : BitVec 64 := 0x1230#64
+def KG_PC_hbt_ci_done : BitVec 64 := 0x128c#64
+def KG_PC_hbt_full_chain : BitVec 64 := 0x12bc#64
+def KG_PC_hbt_chain_done : BitVec 64 := 0x12c8#64
+def KG_PC_hbt_wl : BitVec 64 := 0x12fc#64
+def KG_PC_hbt_cp : BitVec 64 := 0x1334#64
+def KG_PC_hbt_zp : BitVec 64 := 0x1360#64
+def KG_PC_hbt_zp_done : BitVec 64 := 0x136c#64
+def KG_PC_hbt_zero_leaf : BitVec 64 := 0x138c#64
+def KG_PC_hbt_leaf_ready : BitVec 64 := 0x1398#64
+def KG_PC_hbt_climb : BitVec 64 := 0x13a0#64
+def KG_PC_hbt_no_auth : BitVec 64 := 0x13bc#64
+def KG_PC_hbt_merge : BitVec 64 := 0x13e8#64
+def KG_PC_hbt_mhash : BitVec 64 := 0x143c#64
+def KG_PC_hbt_mh_go : BitVec 64 := 0x1464#64
+def KG_PC_hbt_next_leaf : BitVec 64 := 0x14dc#64
+def KG_PC_hbt_tree_done : BitVec 64 := 0x14e4#64
+def KG_PC_hbt_pad_leaf : BitVec 64 := 0x1500#64
+def KG_PC_hpl_zero : BitVec 64 := 0x158c#64
 
 def KG_IDX_start : Nat := 0
-def KG_LEN_start : Nat := 20
+def KG_LEN_start : Nat := 18
 def KG_PC_start : BitVec 64 := 0x1000#64
-def KG_CODE_start : List (BitVec 32) := (keygenCode.drop 0).take 20
+def KG_CODE_start : List (BitVec 32) := (keygenCode.drop 0).take 18
 set_option maxRecDepth 100000 in
 theorem codeAt_KG_start : CodeAt keygenImage KG_PC_start KG_CODE_start :=
   ⟨by decide, by decide, by decide,
     (show (keygenImage.code.drop ((KG_PC_start.toNat - 0x1000) / 4)).take KG_CODE_start.length = KG_CODE_start
       from rfl) ▸ List.take_prefix _ _⟩
 
-def KG_IDX_run_chain : Nat := 20
+def KG_IDX_run_chain : Nat := 18
 def KG_LEN_run_chain : Nat := 40
-def KG_CODE_run_chain : List (BitVec 32) := (keygenCode.drop 20).take 40
+def KG_CODE_run_chain : List (BitVec 32) := (keygenCode.drop 18).take 40
 set_option maxRecDepth 100000 in
 theorem codeAt_KG_run_chain : CodeAt keygenImage KG_PC_run_chain KG_CODE_run_chain :=
   ⟨by decide, by decide, by decide,
     (show (keygenImage.code.drop ((KG_PC_run_chain.toNat - 0x1000) / 4)).take KG_CODE_run_chain.length = KG_CODE_run_chain
       from rfl) ▸ List.take_prefix _ _⟩
 
-def KG_IDX_hout_red : Nat := 60
+def KG_IDX_hout_red : Nat := 58
 def KG_LEN_hout_red : Nat := 15
-def KG_CODE_hout_red : List (BitVec 32) := (keygenCode.drop 60).take 15
+def KG_CODE_hout_red : List (BitVec 32) := (keygenCode.drop 58).take 15
 set_option maxRecDepth 100000 in
 theorem codeAt_KG_hout_red : CodeAt keygenImage KG_PC_hout_red KG_CODE_hout_red :=
   ⟨by decide, by decide, by decide,
     (show (keygenImage.code.drop ((KG_PC_hout_red.toNat - 0x1000) / 4)).take KG_CODE_hout_red.length = KG_CODE_hout_red
       from rfl) ▸ List.take_prefix _ _⟩
 
-def KG_IDX_write_sig_node : Nat := 75
+def KG_IDX_write_sig_node : Nat := 73
 def KG_LEN_write_sig_node : Nat := 7
-def KG_CODE_write_sig_node : List (BitVec 32) := (keygenCode.drop 75).take 7
+def KG_CODE_write_sig_node : List (BitVec 32) := (keygenCode.drop 73).take 7
 set_option maxRecDepth 100000 in
 theorem codeAt_KG_write_sig_node : CodeAt keygenImage KG_PC_write_sig_node KG_CODE_write_sig_node :=
   ⟨by decide, by decide, by decide,
     (show (keygenImage.code.drop ((KG_PC_write_sig_node.toNat - 0x1000) / 4)).take KG_CODE_write_sig_node.length = KG_CODE_write_sig_node
       from rfl) ▸ List.take_prefix _ _⟩
 
-def KG_IDX_ht_build_tree : Nat := 82
+def KG_IDX_ht_build_tree : Nat := 80
 def KG_LEN_ht_build_tree : Nat := 240
-def KG_CODE_ht_build_tree : List (BitVec 32) := (keygenCode.drop 82).take 240
+def KG_CODE_ht_build_tree : List (BitVec 32) := (keygenCode.drop 80).take 240
 set_option maxRecDepth 100000 in
 theorem codeAt_KG_ht_build_tree : CodeAt keygenImage KG_PC_ht_build_tree KG_CODE_ht_build_tree :=
   ⟨by decide, by decide, by decide,
     (show (keygenImage.code.drop ((KG_PC_ht_build_tree.toNat - 0x1000) / 4)).take KG_CODE_ht_build_tree.length = KG_CODE_ht_build_tree
       from rfl) ▸ List.take_prefix _ _⟩
 
-def KG_IDX_hbt_pad_leaf : Nat := 322
-def KG_LEN_hbt_pad_leaf : Nat := 41
-def KG_CODE_hbt_pad_leaf : List (BitVec 32) := (keygenCode.drop 322).take 41
+def KG_IDX_hbt_pad_leaf : Nat := 320
+def KG_LEN_hbt_pad_leaf : Nat := 40
+def KG_CODE_hbt_pad_leaf : List (BitVec 32) := (keygenCode.drop 320).take 40
 set_option maxRecDepth 100000 in
 theorem codeAt_KG_hbt_pad_leaf : CodeAt keygenImage KG_PC_hbt_pad_leaf KG_CODE_hbt_pad_leaf :=
   ⟨by decide, by decide, by decide,
@@ -112,106 +112,106 @@ theorem codeAt_KG_hbt_pad_leaf : CodeAt keygenImage KG_PC_hbt_pad_leaf KG_CODE_h
       from rfl) ▸ List.take_prefix _ _⟩
 
 /-- Basic blocks of `keygen` (absolute start word, length). -/
-def KG_BB_start_0 : Nat × Nat := (0, 11)  -- straight @ +0
-def KG_BB_start_1 : Nat × Nat := (11, 1)  -- call @ +11
-def KG_BB_start_2 : Nat × Nat := (12, 7)  -- straight @ +12
-def KG_BB_start_3 : Nat × Nat := (19, 1)  -- ecall @ +19
-def KG_BB_run_chain_0 : Nat × Nat := (20, 1)  -- branch-terminated @ +0
-def KG_BB_run_chain_1 : Nat × Nat := (21, 12)  -- straight @ +1
-def KG_BB_run_chain_2 : Nat × Nat := (33, 10)  -- straight @ +13
-def KG_BB_run_chain_3 : Nat × Nat := (43, 1)  -- ecall @ +23
-def KG_BB_run_chain_4 : Nat × Nat := (44, 5)  -- branch-terminated @ +24
-def KG_BB_run_chain_5 : Nat × Nat := (49, 1)  -- straight @ +29
-def KG_BB_run_chain_6 : Nat × Nat := (50, 9)  -- branch-terminated @ +30
-def KG_BB_run_chain_7 : Nat × Nat := (59, 1)  -- ret @ +39
-def KG_BB_hout_red_0 : Nat × Nat := (60, 14)  -- straight @ +0
-def KG_BB_hout_red_1 : Nat × Nat := (74, 1)  -- ret @ +14
-def KG_BB_write_sig_node_0 : Nat × Nat := (75, 6)  -- straight @ +0
-def KG_BB_write_sig_node_1 : Nat × Nat := (81, 1)  -- ret @ +6
-def KG_BB_ht_build_tree_0 : Nat × Nat := (82, 10)  -- straight @ +0
-def KG_BB_ht_build_tree_1 : Nat × Nat := (92, 6)  -- branch-terminated @ +10
-def KG_BB_ht_build_tree_2 : Nat × Nat := (98, 2)  -- straight @ +16
-def KG_BB_ht_build_tree_3 : Nat × Nat := (100, 2)  -- branch-terminated @ +18
-def KG_BB_ht_build_tree_4 : Nat × Nat := (102, 24)  -- straight @ +20
-def KG_BB_ht_build_tree_5 : Nat × Nat := (126, 1)  -- ecall @ +44
-def KG_BB_ht_build_tree_6 : Nat × Nat := (127, 10)  -- straight @ +45
-def KG_BB_ht_build_tree_7 : Nat × Nat := (137, 1)  -- j @ +55
-def KG_BB_ht_build_tree_8 : Nat × Nat := (138, 4)  -- straight @ +56
-def KG_BB_ht_build_tree_9 : Nat × Nat := (142, 8)  -- branch-terminated @ +60
-def KG_BB_ht_build_tree_10 : Nat × Nat := (150, 7)  -- straight @ +68
-def KG_BB_ht_build_tree_11 : Nat × Nat := (157, 1)  -- call @ +75
-def KG_BB_ht_build_tree_12 : Nat × Nat := (158, 4)  -- branch-terminated @ +76
-def KG_BB_ht_build_tree_13 : Nat × Nat := (162, 3)  -- straight @ +80
-def KG_BB_ht_build_tree_14 : Nat × Nat := (165, 1)  -- call @ +83
-def KG_BB_ht_build_tree_15 : Nat × Nat := (166, 2)  -- branch-terminated @ +84
-def KG_BB_ht_build_tree_16 : Nat × Nat := (168, 7)  -- straight @ +86
-def KG_BB_ht_build_tree_17 : Nat × Nat := (175, 1)  -- call @ +93
-def KG_BB_ht_build_tree_18 : Nat × Nat := (176, 1)  -- j @ +94
-def KG_BB_ht_build_tree_19 : Nat × Nat := (177, 2)  -- straight @ +95
-def KG_BB_ht_build_tree_20 : Nat × Nat := (179, 1)  -- call @ +97
-def KG_BB_ht_build_tree_21 : Nat × Nat := (180, 10)  -- branch-terminated @ +98
-def KG_BB_ht_build_tree_22 : Nat × Nat := (190, 1)  -- branch-terminated @ +108
-def KG_BB_ht_build_tree_23 : Nat × Nat := (191, 2)  -- branch-terminated @ +109
-def KG_BB_ht_build_tree_24 : Nat × Nat := (193, 14)  -- straight @ +111
-def KG_BB_ht_build_tree_25 : Nat × Nat := (207, 6)  -- branch-terminated @ +125
-def KG_BB_ht_build_tree_26 : Nat × Nat := (213, 5)  -- branch-terminated @ +131
-def KG_BB_ht_build_tree_27 : Nat × Nat := (218, 3)  -- branch-terminated @ +136
-def KG_BB_ht_build_tree_28 : Nat × Nat := (221, 4)  -- straight @ +139
-def KG_BB_ht_build_tree_29 : Nat × Nat := (225, 1)  -- ecall @ +143
-def KG_BB_ht_build_tree_30 : Nat × Nat := (226, 1)  -- straight @ +144
-def KG_BB_ht_build_tree_31 : Nat × Nat := (227, 1)  -- call @ +145
-def KG_BB_ht_build_tree_32 : Nat × Nat := (228, 1)  -- j @ +146
-def KG_BB_ht_build_tree_33 : Nat × Nat := (229, 3)  -- straight @ +147
-def KG_BB_ht_build_tree_34 : Nat × Nat := (232, 2)  -- straight @ +150
-def KG_BB_ht_build_tree_35 : Nat × Nat := (234, 1)  -- branch-terminated @ +152
-def KG_BB_ht_build_tree_36 : Nat × Nat := (235, 1)  -- branch-terminated @ +153
-def KG_BB_ht_build_tree_37 : Nat × Nat := (236, 3)  -- branch-terminated @ +154
-def KG_BB_ht_build_tree_38 : Nat × Nat := (239, 1)  -- straight @ +157
-def KG_BB_ht_build_tree_39 : Nat × Nat := (240, 1)  -- call @ +158
-def KG_BB_ht_build_tree_40 : Nat × Nat := (241, 1)  -- branch-terminated @ +159
-def KG_BB_ht_build_tree_41 : Nat × Nat := (242, 2)  -- branch-terminated @ +160
-def KG_BB_ht_build_tree_42 : Nat × Nat := (244, 7)  -- straight @ +162
-def KG_BB_ht_build_tree_43 : Nat × Nat := (251, 1)  -- j @ +169
-def KG_BB_ht_build_tree_44 : Nat × Nat := (252, 10)  -- branch-terminated @ +170
-def KG_BB_ht_build_tree_45 : Nat × Nat := (262, 2)  -- branch-terminated @ +180
-def KG_BB_ht_build_tree_46 : Nat × Nat := (264, 8)  -- straight @ +182
-def KG_BB_ht_build_tree_47 : Nat × Nat := (272, 1)  -- j @ +190
-def KG_BB_ht_build_tree_48 : Nat × Nat := (273, 2)  -- branch-terminated @ +191
-def KG_BB_ht_build_tree_49 : Nat × Nat := (275, 3)  -- branch-terminated @ +193
-def KG_BB_ht_build_tree_50 : Nat × Nat := (278, 4)  -- straight @ +196
-def KG_BB_ht_build_tree_51 : Nat × Nat := (282, 1)  -- j @ +200
-def KG_BB_ht_build_tree_52 : Nat × Nat := (283, 25)  -- straight @ +201
-def KG_BB_ht_build_tree_53 : Nat × Nat := (308, 1)  -- ecall @ +226
-def KG_BB_ht_build_tree_54 : Nat × Nat := (309, 1)  -- straight @ +227
-def KG_BB_ht_build_tree_55 : Nat × Nat := (310, 1)  -- call @ +228
-def KG_BB_ht_build_tree_56 : Nat × Nat := (311, 1)  -- straight @ +229
-def KG_BB_ht_build_tree_57 : Nat × Nat := (312, 1)  -- j @ +230
-def KG_BB_ht_build_tree_58 : Nat × Nat := (313, 2)  -- branch-terminated @ +231
-def KG_BB_ht_build_tree_59 : Nat × Nat := (315, 6)  -- straight @ +233
-def KG_BB_ht_build_tree_60 : Nat × Nat := (321, 1)  -- ret @ +239
-def KG_BB_hbt_pad_leaf_0 : Nat × Nat := (322, 21)  -- straight @ +0
-def KG_BB_hbt_pad_leaf_1 : Nat × Nat := (343, 1)  -- ecall @ +21
-def KG_BB_hbt_pad_leaf_2 : Nat × Nat := (344, 14)  -- straight @ +22
-def KG_BB_hbt_pad_leaf_3 : Nat × Nat := (358, 3)  -- branch-terminated @ +36
-def KG_BB_hbt_pad_leaf_4 : Nat × Nat := (361, 1)  -- straight @ +39
-def KG_BB_hbt_pad_leaf_5 : Nat × Nat := (362, 1)  -- j @ +40
+def KG_BB_start_0 : Nat × Nat := (0, 9)  -- straight @ +0
+def KG_BB_start_1 : Nat × Nat := (9, 1)  -- call @ +11
+def KG_BB_start_2 : Nat × Nat := (10, 7)  -- straight @ +12
+def KG_BB_start_3 : Nat × Nat := (17, 1)  -- ecall @ +19
+def KG_BB_run_chain_0 : Nat × Nat := (18, 1)  -- branch-terminated @ +0
+def KG_BB_run_chain_1 : Nat × Nat := (19, 12)  -- straight @ +1
+def KG_BB_run_chain_2 : Nat × Nat := (31, 10)  -- straight @ +13
+def KG_BB_run_chain_3 : Nat × Nat := (41, 1)  -- ecall @ +23
+def KG_BB_run_chain_4 : Nat × Nat := (42, 5)  -- branch-terminated @ +24
+def KG_BB_run_chain_5 : Nat × Nat := (47, 1)  -- straight @ +29
+def KG_BB_run_chain_6 : Nat × Nat := (48, 9)  -- branch-terminated @ +30
+def KG_BB_run_chain_7 : Nat × Nat := (57, 1)  -- ret @ +39
+def KG_BB_hout_red_0 : Nat × Nat := (58, 14)  -- straight @ +0
+def KG_BB_hout_red_1 : Nat × Nat := (72, 1)  -- ret @ +14
+def KG_BB_write_sig_node_0 : Nat × Nat := (73, 6)  -- straight @ +0
+def KG_BB_write_sig_node_1 : Nat × Nat := (79, 1)  -- ret @ +6
+def KG_BB_ht_build_tree_0 : Nat × Nat := (80, 10)  -- straight @ +0
+def KG_BB_ht_build_tree_1 : Nat × Nat := (90, 6)  -- branch-terminated @ +10
+def KG_BB_ht_build_tree_2 : Nat × Nat := (96, 2)  -- straight @ +16
+def KG_BB_ht_build_tree_3 : Nat × Nat := (98, 2)  -- branch-terminated @ +18
+def KG_BB_ht_build_tree_4 : Nat × Nat := (100, 24)  -- straight @ +20
+def KG_BB_ht_build_tree_5 : Nat × Nat := (124, 1)  -- ecall @ +44
+def KG_BB_ht_build_tree_6 : Nat × Nat := (125, 10)  -- straight @ +45
+def KG_BB_ht_build_tree_7 : Nat × Nat := (135, 1)  -- j @ +55
+def KG_BB_ht_build_tree_8 : Nat × Nat := (136, 4)  -- straight @ +56
+def KG_BB_ht_build_tree_9 : Nat × Nat := (140, 8)  -- branch-terminated @ +60
+def KG_BB_ht_build_tree_10 : Nat × Nat := (148, 7)  -- straight @ +68
+def KG_BB_ht_build_tree_11 : Nat × Nat := (155, 1)  -- call @ +75
+def KG_BB_ht_build_tree_12 : Nat × Nat := (156, 4)  -- branch-terminated @ +76
+def KG_BB_ht_build_tree_13 : Nat × Nat := (160, 3)  -- straight @ +80
+def KG_BB_ht_build_tree_14 : Nat × Nat := (163, 1)  -- call @ +83
+def KG_BB_ht_build_tree_15 : Nat × Nat := (164, 2)  -- branch-terminated @ +84
+def KG_BB_ht_build_tree_16 : Nat × Nat := (166, 7)  -- straight @ +86
+def KG_BB_ht_build_tree_17 : Nat × Nat := (173, 1)  -- call @ +93
+def KG_BB_ht_build_tree_18 : Nat × Nat := (174, 1)  -- j @ +94
+def KG_BB_ht_build_tree_19 : Nat × Nat := (175, 2)  -- straight @ +95
+def KG_BB_ht_build_tree_20 : Nat × Nat := (177, 1)  -- call @ +97
+def KG_BB_ht_build_tree_21 : Nat × Nat := (178, 10)  -- branch-terminated @ +98
+def KG_BB_ht_build_tree_22 : Nat × Nat := (188, 1)  -- branch-terminated @ +108
+def KG_BB_ht_build_tree_23 : Nat × Nat := (189, 2)  -- branch-terminated @ +109
+def KG_BB_ht_build_tree_24 : Nat × Nat := (191, 14)  -- straight @ +111
+def KG_BB_ht_build_tree_25 : Nat × Nat := (205, 6)  -- branch-terminated @ +125
+def KG_BB_ht_build_tree_26 : Nat × Nat := (211, 5)  -- branch-terminated @ +131
+def KG_BB_ht_build_tree_27 : Nat × Nat := (216, 3)  -- branch-terminated @ +136
+def KG_BB_ht_build_tree_28 : Nat × Nat := (219, 4)  -- straight @ +139
+def KG_BB_ht_build_tree_29 : Nat × Nat := (223, 1)  -- ecall @ +143
+def KG_BB_ht_build_tree_30 : Nat × Nat := (224, 1)  -- straight @ +144
+def KG_BB_ht_build_tree_31 : Nat × Nat := (225, 1)  -- call @ +145
+def KG_BB_ht_build_tree_32 : Nat × Nat := (226, 1)  -- j @ +146
+def KG_BB_ht_build_tree_33 : Nat × Nat := (227, 3)  -- straight @ +147
+def KG_BB_ht_build_tree_34 : Nat × Nat := (230, 2)  -- straight @ +150
+def KG_BB_ht_build_tree_35 : Nat × Nat := (232, 1)  -- branch-terminated @ +152
+def KG_BB_ht_build_tree_36 : Nat × Nat := (233, 1)  -- branch-terminated @ +153
+def KG_BB_ht_build_tree_37 : Nat × Nat := (234, 3)  -- branch-terminated @ +154
+def KG_BB_ht_build_tree_38 : Nat × Nat := (237, 1)  -- straight @ +157
+def KG_BB_ht_build_tree_39 : Nat × Nat := (238, 1)  -- call @ +158
+def KG_BB_ht_build_tree_40 : Nat × Nat := (239, 1)  -- branch-terminated @ +159
+def KG_BB_ht_build_tree_41 : Nat × Nat := (240, 2)  -- branch-terminated @ +160
+def KG_BB_ht_build_tree_42 : Nat × Nat := (242, 7)  -- straight @ +162
+def KG_BB_ht_build_tree_43 : Nat × Nat := (249, 1)  -- j @ +169
+def KG_BB_ht_build_tree_44 : Nat × Nat := (250, 10)  -- branch-terminated @ +170
+def KG_BB_ht_build_tree_45 : Nat × Nat := (260, 2)  -- branch-terminated @ +180
+def KG_BB_ht_build_tree_46 : Nat × Nat := (262, 8)  -- straight @ +182
+def KG_BB_ht_build_tree_47 : Nat × Nat := (270, 1)  -- j @ +190
+def KG_BB_ht_build_tree_48 : Nat × Nat := (271, 2)  -- branch-terminated @ +191
+def KG_BB_ht_build_tree_49 : Nat × Nat := (273, 3)  -- branch-terminated @ +193
+def KG_BB_ht_build_tree_50 : Nat × Nat := (276, 4)  -- straight @ +196
+def KG_BB_ht_build_tree_51 : Nat × Nat := (280, 1)  -- j @ +200
+def KG_BB_ht_build_tree_52 : Nat × Nat := (281, 25)  -- straight @ +201
+def KG_BB_ht_build_tree_53 : Nat × Nat := (306, 1)  -- ecall @ +226
+def KG_BB_ht_build_tree_54 : Nat × Nat := (307, 1)  -- straight @ +227
+def KG_BB_ht_build_tree_55 : Nat × Nat := (308, 1)  -- call @ +228
+def KG_BB_ht_build_tree_56 : Nat × Nat := (309, 1)  -- straight @ +229
+def KG_BB_ht_build_tree_57 : Nat × Nat := (310, 1)  -- j @ +230
+def KG_BB_ht_build_tree_58 : Nat × Nat := (311, 2)  -- branch-terminated @ +231
+def KG_BB_ht_build_tree_59 : Nat × Nat := (313, 6)  -- straight @ +233
+def KG_BB_ht_build_tree_60 : Nat × Nat := (319, 1)  -- ret @ +239
+def KG_BB_hbt_pad_leaf_0 : Nat × Nat := (320, 20)  -- straight @ +0
+def KG_BB_hbt_pad_leaf_1 : Nat × Nat := (340, 1)  -- ecall @ +21
+def KG_BB_hbt_pad_leaf_2 : Nat × Nat := (341, 14)  -- straight @ +22
+def KG_BB_hbt_pad_leaf_3 : Nat × Nat := (355, 3)  -- branch-terminated @ +36
+def KG_BB_hbt_pad_leaf_4 : Nat × Nat := (358, 1)  -- straight @ +39
+def KG_BB_hbt_pad_leaf_5 : Nat × Nat := (359, 1)  -- j @ +40
 
-def KG_CALL_start_ht_build_tree : Nat := 11
-def KG_CALLPC_start_ht_build_tree : BitVec 64 := 0x102c#64
-def KG_CALL_ht_build_tree_run_chain_1 : Nat := 157
-def KG_CALLPC_ht_build_tree_run_chain_1 : BitVec 64 := 0x1274#64
-def KG_CALL_ht_build_tree_write_sig_node_1 : Nat := 165
-def KG_CALLPC_ht_build_tree_write_sig_node_1 : BitVec 64 := 0x1294#64
-def KG_CALL_ht_build_tree_run_chain_2 : Nat := 175
-def KG_CALLPC_ht_build_tree_run_chain_2 : BitVec 64 := 0x12bc#64
-def KG_CALL_ht_build_tree_run_chain_3 : Nat := 179
-def KG_CALLPC_ht_build_tree_run_chain_3 : BitVec 64 := 0x12cc#64
-def KG_CALL_ht_build_tree_hout_red_1 : Nat := 227
-def KG_CALLPC_ht_build_tree_hout_red_1 : BitVec 64 := 0x138c#64
-def KG_CALL_ht_build_tree_write_sig_node_2 : Nat := 240
-def KG_CALLPC_ht_build_tree_write_sig_node_2 : BitVec 64 := 0x13c0#64
-def KG_CALL_ht_build_tree_hout_red_2 : Nat := 310
-def KG_CALLPC_ht_build_tree_hout_red_2 : BitVec 64 := 0x14d8#64
+def KG_CALL_start_ht_build_tree : Nat := 9
+def KG_CALLPC_start_ht_build_tree : BitVec 64 := 0x1024#64
+def KG_CALL_ht_build_tree_run_chain_1 : Nat := 155
+def KG_CALLPC_ht_build_tree_run_chain_1 : BitVec 64 := 0x126c#64
+def KG_CALL_ht_build_tree_write_sig_node_1 : Nat := 163
+def KG_CALLPC_ht_build_tree_write_sig_node_1 : BitVec 64 := 0x128c#64
+def KG_CALL_ht_build_tree_run_chain_2 : Nat := 173
+def KG_CALLPC_ht_build_tree_run_chain_2 : BitVec 64 := 0x12b4#64
+def KG_CALL_ht_build_tree_run_chain_3 : Nat := 177
+def KG_CALLPC_ht_build_tree_run_chain_3 : BitVec 64 := 0x12c4#64
+def KG_CALL_ht_build_tree_hout_red_1 : Nat := 225
+def KG_CALLPC_ht_build_tree_hout_red_1 : BitVec 64 := 0x1384#64
+def KG_CALL_ht_build_tree_write_sig_node_2 : Nat := 238
+def KG_CALLPC_ht_build_tree_write_sig_node_2 : BitVec 64 := 0x13b8#64
+def KG_CALL_ht_build_tree_hout_red_2 : Nat := 308
+def KG_CALLPC_ht_build_tree_hout_red_2 : BitVec 64 := 0x14d0#64
 
 theorem KG_PC_run_chain_eq_images : KG_PC_run_chain = Images.KG_PC_run_chain := rfl
 theorem KG_PC_rc_loop_eq_images : KG_PC_rc_loop = Images.KG_PC_rc_loop := rfl
@@ -243,9 +243,9 @@ theorem KG_PC_hbt_tree_done_eq_images : KG_PC_hbt_tree_done = Images.KG_PC_hbt_t
 theorem KG_PC_hbt_pad_leaf_eq_images : KG_PC_hbt_pad_leaf = Images.KG_PC_hbt_pad_leaf := rfl
 theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
-/-! ## `sign`: 1574 words (6296 B) -/
+/-! ## `sign`: 1537 words (6148 B) -/
 
-def SG_WORDS : Nat := 1574
+def SG_WORDS : Nat := 1551
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 
@@ -358,7 +358,7 @@ def SG_PC_mr_done : BitVec 64 := 0x273c#64
 def SG_PC_rej_cap : BitVec 64 := 0x2740#64
 def SG_PC_rc_inc : BitVec 64 := 0x2754#64
 def SG_PC_hbt_pad_leaf : BitVec 64 := 0x2760#64
-def SG_PC_hpl_zero : BitVec 64 := 0x27f0#64
+def SG_PC_hpl_zero : BitVec 64 := 0x27ec#64
 
 def SG_IDX_start : Nat := 0
 def SG_LEN_start : Nat := 293
@@ -524,8 +524,8 @@ theorem codeAt_SG_memo_hmsg : CodeAt signImage SG_PC_memo_hmsg SG_CODE_memo_hmsg
       from rfl) ▸ List.take_prefix _ _⟩
 
 def SG_IDX_hbt_pad_leaf : Nat := 1496
-def SG_LEN_hbt_pad_leaf : Nat := 41
-def SG_CODE_hbt_pad_leaf : List (BitVec 32) := (signCode.drop 1496).take 41
+def SG_LEN_hbt_pad_leaf : Nat := 40
+def SG_CODE_hbt_pad_leaf : List (BitVec 32) := (signCode.drop 1496).take 40
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_hbt_pad_leaf : CodeAt signImage SG_PC_hbt_pad_leaf SG_CODE_hbt_pad_leaf :=
   ⟨by decide, by decide, by decide,
@@ -829,12 +829,12 @@ def SG_BB_memo_hmsg_13 : Nat × Nat := (1488, 4)  -- branch-terminated @ +41
 def SG_BB_memo_hmsg_14 : Nat × Nat := (1492, 1)  -- j @ +45
 def SG_BB_memo_hmsg_15 : Nat × Nat := (1493, 2)  -- straight @ +46
 def SG_BB_memo_hmsg_16 : Nat × Nat := (1495, 1)  -- j @ +48
-def SG_BB_hbt_pad_leaf_0 : Nat × Nat := (1496, 21)  -- straight @ +0
-def SG_BB_hbt_pad_leaf_1 : Nat × Nat := (1517, 1)  -- ecall @ +21
-def SG_BB_hbt_pad_leaf_2 : Nat × Nat := (1518, 14)  -- straight @ +22
-def SG_BB_hbt_pad_leaf_3 : Nat × Nat := (1532, 3)  -- branch-terminated @ +36
-def SG_BB_hbt_pad_leaf_4 : Nat × Nat := (1535, 1)  -- straight @ +39
-def SG_BB_hbt_pad_leaf_5 : Nat × Nat := (1536, 1)  -- j @ +40
+def SG_BB_hbt_pad_leaf_0 : Nat × Nat := (1496, 20)  -- straight @ +0
+def SG_BB_hbt_pad_leaf_1 : Nat × Nat := (1516, 1)  -- ecall @ +21
+def SG_BB_hbt_pad_leaf_2 : Nat × Nat := (1517, 14)  -- straight @ +22
+def SG_BB_hbt_pad_leaf_3 : Nat × Nat := (1531, 3)  -- branch-terminated @ +36
+def SG_BB_hbt_pad_leaf_4 : Nat × Nat := (1534, 1)  -- straight @ +39
+def SG_BB_hbt_pad_leaf_5 : Nat × Nat := (1535, 1)  -- j @ +40
 
 def SG_CALL_start_init_tables : Nat := 0
 def SG_CALLPC_start_init_tables : BitVec 64 := 0x1000#64
@@ -1020,9 +1020,9 @@ theorem SG_PC_rc_inc_eq_images : SG_PC_rc_inc = Images.SG_PC_rc_inc := rfl
 theorem SG_PC_hbt_pad_leaf_eq_images : SG_PC_hbt_pad_leaf = Images.SG_PC_hbt_pad_leaf := rfl
 theorem SG_PC_hpl_zero_eq_images : SG_PC_hpl_zero = Images.SG_PC_hpl_zero := rfl
 
-/-! ## `verify`: 1200 words (4800 B) -/
+/-! ## `verify`: 1150 words (4600 B) -/
 
-def VR_WORDS : Nat := 1200
+def VR_WORDS : Nat := 1177
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 

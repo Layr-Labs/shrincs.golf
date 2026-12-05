@@ -10,9 +10,9 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 
 1. Shared 1D sliding-window convolution `convWin` and bounded-radix cardinality `card_fin_sum_eq` (unchanged).
 2. Two-word WOTS+C, hit `489 / 2^136` (`w1' : BitVec 72`), `≤ 1` step-1 digit, exact accepted counts
-   (`decide +kernel` on the proven DP): layers 0, 1 `(20, 65, 524)`:
-   `N_HTX_0 = 3322680921384263066808867597085975`; layers 2, 3 `(22, 43, 402)`:
-   `N_HTX_2 = N_HTX_3 = 3361878186677697584292042842708536`; `card_decodeHWots_some = 489 · N_HTX · 2^120`.
+   (`decide +kernel` on the proven DP): layers 0, 1 `(20, 65, 515)`:
+   `N_HTX_0 = 2855449751922595405758034606256096`; layers 2, 3 `(22, 43, 395)`:
+   `N_HTX_2 = N_HTX_3 = 2966127193475902989968615815032904`; `card_decodeHWots_some = 489 · N_HTX · 2^120`.
 3. 4×64-bit `H_msg` digest (`u = 3`): `W0 = gate_lo27 | pos37`, `W1 = leaves 8×6 | uIdx 3 | gate_hi13`,
    40-bit gate `< T_GATE = 15,441,834`, `pos < 416·2^28`, `W2, W3 < 22483·5352^4` unpack `4 + 4` UNRANKED
    indices `Fin 5352`. Exact bijection `decodeHMsgEquiv : {a // (decodeHMsg a).isSome} ≃ GoodDigest × HMsgFiber`.
@@ -755,20 +755,20 @@ theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
         omega
 
 /-- Exact per-layer accepted WOTS+C codeword counts (valid, `≤ 1` digit equal to `w - 2`):
-    layers 0, 1: `(20, 65, 524)`; layers 2, 3: `(22, 43, 402)` (`N_HTX_3 = N_HTX_2`). -/
-def N_HTX_0 : Nat := 3322680921384263066808867597085975
-def N_HTX_2 : Nat := 3361878186677697584292042842708536
-def N_HTX_3 : Nat := 3361878186677697584292042842708536
+    layers 0, 1: `(20, 65, 515)`; layers 2, 3: `(22, 43, 395)` (`N_HTX_3 = N_HTX_2`). -/
+def N_HTX_0 : Nat := 2855449751922595405758034606256096
+def N_HTX_2 : Nat := 2966127193475902989968615815032904
+def N_HTX_3 : Nat := 2966127193475902989968615815032904
 
 def N_HTX (l : Nat) : Nat :=
   if l = 0 then N_HTX_0 else if l = 1 then N_HTX_0 else if l = 2 then N_HTX_2 else N_HTX_3
 
 private theorem dpRows_eval_0 :
-    (dpRows 65 63 524 20).1.getD 524 0 + (dpRows 65 63 524 20).2.getD 524 0 = N_HTX_0 := by
+    (dpRows 65 63 515 20).1.getD 515 0 + (dpRows 65 63 515 20).2.getD 515 0 = N_HTX_0 := by
   decide +kernel
 
 private theorem dpRows_eval_2 :
-    (dpRows 43 41 402 22).1.getD 402 0 + (dpRows 43 41 402 22).2.getD 402 0 = N_HTX_2 := by
+    (dpRows 43 41 395 22).1.getD 395 0 + (dpRows 43 41 395 22).2.getD 395 0 = N_HTX_2 := by
   decide +kernel
 
 
@@ -908,35 +908,35 @@ private theorem card_validWotsX_gen (l : Nat) : (Finset.univ.filter (wotsValidX 
         simp only [Nat.mod_eq_of_lt (hlt _)]
   rw [hcongr, htr]
 
-private theorem dpCnt_num_0 : dpCnt 65 63 20 0 524 + dpCnt 65 63 20 1 524 = N_HTX_0 := by
-  have h := (dpRows_spec 65 63 524 (by decide) (by decide) 20).2.2 524 le_rfl
+private theorem dpCnt_num_0 : dpCnt 65 63 20 0 515 + dpCnt 65 63 20 1 515 = N_HTX_0 := by
+  have h := (dpRows_spec 65 63 515 (by decide) (by decide) 20).2.2 515 le_rfl
   rw [← h.1, ← h.2]; exact dpRows_eval_0
 
-private theorem dpCnt_num_2 : dpCnt 43 41 22 0 402 + dpCnt 43 41 22 1 402 = N_HTX_2 := by
-  have h := (dpRows_spec 43 41 402 (by decide) (by decide) 22).2.2 402 le_rfl
+private theorem dpCnt_num_2 : dpCnt 43 41 22 0 395 + dpCnt 43 41 22 1 395 = N_HTX_2 := by
+  have h := (dpRows_spec 43 41 395 (by decide) (by decide) 22).2.2 395 le_rfl
   rw [← h.1, ← h.2]; exact dpRows_eval_2
 
-private theorem dpCnt_num_3 : dpCnt 43 41 22 0 402 + dpCnt 43 41 22 1 402 = N_HTX_3 := dpCnt_num_2
+private theorem dpCnt_num_3 : dpCnt 43 41 22 0 395 + dpCnt 43 41 22 1 395 = N_HTX_3 := dpCnt_num_2
 
 /-- Exact accepted-codeword counts `N_HTX l` (kernel-checked DP, `≤ 1` step-1 digit). -/
 theorem card_validWotsX (l : Nat) : (Finset.univ.filter (wotsValidX l)).card = N_HTX l := by
   rw [card_validWotsX_gen]
   match l with
   | 0 =>
-    rw [show htW 0 = 65 from rfl, show htL 0 = 20 from rfl, show htV 0 = 524 from rfl,
+    rw [show htW 0 = 65 from rfl, show htL 0 = 20 from rfl, show htV 0 = 515 from rfl,
       show (65 : Nat) - 2 = 63 from rfl, show N_HTX 0 = N_HTX_0 from rfl]
     exact dpCnt_num_0
   | 1 =>
-    rw [show htW 1 = 65 from rfl, show htL 1 = 20 from rfl, show htV 1 = 524 from rfl,
+    rw [show htW 1 = 65 from rfl, show htL 1 = 20 from rfl, show htV 1 = 515 from rfl,
       show (65 : Nat) - 2 = 63 from rfl, show N_HTX 1 = N_HTX_0 from rfl]
     exact dpCnt_num_0
   | 2 =>
-    rw [show htW 2 = 43 from rfl, show htL 2 = 22 from rfl, show htV 2 = 402 from rfl,
+    rw [show htW 2 = 43 from rfl, show htL 2 = 22 from rfl, show htV 2 = 395 from rfl,
       show (43 : Nat) - 2 = 41 from rfl, show N_HTX 2 = N_HTX_2 from rfl]
     exact dpCnt_num_2
   | k + 3 =>
     have hN : N_HTX (k + 3) = N_HTX_3 := by simp [N_HTX]
-    rw [show htW (k + 3) = 43 from rfl, show htL (k + 3) = 22 from rfl, show htV (k + 3) = 402 from rfl,
+    rw [show htW (k + 3) = 43 from rfl, show htL (k + 3) = 22 from rfl, show htV (k + 3) = 395 from rfl,
       show (43 : Nat) - 2 = 41 from rfl, hN]
     exact dpCnt_num_3
 

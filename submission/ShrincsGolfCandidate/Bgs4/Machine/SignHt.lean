@@ -51,7 +51,7 @@ shrincs_block tSymBr := symRun {} (hb 266 1) 0x1000#64 4
 shrincs_block tSymNx := symRun {} (hb 267 2) 0x1000#64 6
 shrincs_block tSymJ := symRun {} (hb 269 1) 0x1000#64 4
 shrincs_block tSymOk1 := symRun {} (hb 270 7) 0x1000#64 10
-shrincs_block tSymRed := symRun {} (hb 1537 4) 0x1000#64 8
+shrincs_block tSymRed := symRun {} (hb 1536 4) 0x1000#64 8
 shrincs_block tSymOk2 := symRun {} (hb 277 7) 0x1000#64 10
 shrincs_block tSymPost := symRun {} (hb 285 4) 0x1000#64 8
 
@@ -63,7 +63,7 @@ theorem tIndepBr : allPcIndep (hb 266 1) = true := rfl
 theorem tIndepNx : allPcIndep (hb 267 2) = true := rfl
 theorem tIndepJ : allPcIndep (hb 269 1) = true := rfl
 theorem tIndepOk1 : allPcIndep (hb 270 7) = true := rfl
-theorem tIndepRed : allPcIndep (hb 1537 4) = true := rfl
+theorem tIndepRed : allPcIndep (hb 1536 4) = true := rfl
 theorem tIndepOk2 : allPcIndep (hb 277 7) = true := rfl
 theorem tIndepPost : allPcIndep (hb 285 4) = true := rfl
 
@@ -98,7 +98,7 @@ theorem tcBr : CodeAt signImage 0x1428#64 (hb 266 1) := CodeAt.of_take (by decid
 theorem tcNx : CodeAt signImage 0x142c#64 (hb 267 2) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem tcJ : CodeAt signImage 0x1434#64 (hb 269 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem tcOk1 : CodeAt signImage 0x1438#64 (hb 270 7) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem tcRed : CodeAt signImage 0x2804#64 (hb 1537 4) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem tcRed : CodeAt signImage 0x2800#64 (hb 1536 4) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem tcOk2 : CodeAt signImage 0x1454#64 (hb 277 7) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem tcCbt : CodeAt signImage 0x1470#64 (hb 284 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem tcPost : CodeAt signImage 0x1474#64 (hb 285 4) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -281,7 +281,7 @@ theorem hwTrial (sk : SecretKey) (msg : Message) (l tree leaf ctr : Nat) (cur : 
     (htail : HbufTail s tree cur) :
     SimRun signImage s (hQuery (wireHWots l tree leaf ctr cur.1 cur.2)) 473
       (fun t ans c =>
-        c.steps ≤ 473 ∧ c.cycles ≤ 558 + ORACLE_QUERY_RISCV_CYCLES ∧
+        c.steps ≤ 473 ∧ c.cycles ≤ 12 + decodeWotsCycles l + ORACLE_QUERY_RISCV_CYCLES ∧
         RegsPreserved hwClobT s t ∧ MemEqOutside hwMem s t ∧
         (∀ v, decodeHWots l ans = some v → t.pc = 0x1438#64 ∧
           t.getReg .x11 = BitVec.ofNat 64 (step1Idx l v) ∧
@@ -367,7 +367,7 @@ theorem hwTrial (sk : SecretKey) (msg : Message) (l tree leaf ctr : Nat) (cur : 
     hstat.of_memEqOutside hs4_x2 hm24
       (by intro r hr; simp at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SEL_LO])
   obtain ⟨t5, n5, c5, hst5, hn5, hc5, hdw⟩ :=
-    decodeWots_spec codeAt_decodeWots_sign l hl ans s4 rfl ((hs4r .x10 (by decide)).trans hs3_x10) hstat4.ht
+    decodeWots_spec_tight codeAt_decodeWots_sign l hl ans s4 rfl ((hs4r .x10 (by decide)).trans hs3_x10) hstat4.ht
       ((hs4m _).trans hw.1) ((hs4m _).trans hw.2.1) ((hs4m _).trans hw.2.2.1)
   obtain ⟨hpc5, hfound5, hnone5, hregs5, hmem5⟩ := hdw
   have hpc5' : t5.pc = 0x1428#64 := by
@@ -415,7 +415,7 @@ theorem hwSearch (sk : SecretKey) (msg : Message) (l tree leaf : Nat) (cur : Nod
       SimRun signImage s (searchLoop (fun c => wireHWots l tree leaf c cur.1 cur.2) (decodeHWots l) fuel ctr)
         (476 * fuel)
         (fun t res c =>
-          c.steps ≤ 476 * fuel ∧ c.cycles ≤ (561 + ORACLE_QUERY_RISCV_CYCLES) * fuel ∧
+          c.steps ≤ 476 * fuel ∧ c.cycles ≤ (15 + decodeWotsCycles l + ORACLE_QUERY_RISCV_CYCLES) * fuel ∧
           RegsPreserved hwClob s t ∧ MemEqOutside hwMem s t ∧
           match res with
           | none => t.pc = 0x2708#64
@@ -433,7 +433,7 @@ theorem hwSearch (sk : SecretKey) (msg : Message) (l tree leaf : Nat) (cur : Nod
     rw [searchLoop_succ']
     refine (SimRun.bind hT (m₂ := 3 + 476 * fuel')
       (P₂ := fun _ _ _ (t : MachineState) (res : Option (Nat × WotsDigits)) (c : ExecCost) =>
-        c.steps ≤ 3 + 476 * fuel' ∧ c.cycles ≤ 3 + (561 + ORACLE_QUERY_RISCV_CYCLES) * fuel' ∧
+        c.steps ≤ 3 + 476 * fuel' ∧ c.cycles ≤ 3 + (15 + decodeWotsCycles l + ORACLE_QUERY_RISCV_CYCLES) * fuel' ∧
         RegsPreserved hwClob s t ∧ MemEqOutside hwMem s t ∧
         match res with
         | none => t.pc = 0x2708#64
@@ -569,10 +569,10 @@ theorem ctrs48_ne (l : Nat) (hl : l < 4) : (4992#64 : Word) ≠ BitVec.ofNat 64 
 
 /-- `remu` by the wire radix `0x45000` on a counter value. -/
 theorem rv64_remu_radix (ctr : Nat) (hc : ctr < 2 ^ 64) :
-    rv64_remu (BitVec.ofNat 64 ctr) 282624#64 = BitVec.ofNat 64 (ctr % 282624) := by
+    rv64_remu (BitVec.ofNat 64 ctr) 94208#64 = BitVec.ofNat 64 (ctr % 94208) := by
   apply BitVec.eq_of_toNat_eq
   unfold rv64_remu
-  have hne : (282624#64 == 0#64) = false := by decide
+  have hne : (94208#64 == 0#64) = false := by decide
   rw [hne]; simp only [Bool.false_eq_true, ↓reduceIte]
   rw [BitVec.toNat_umod, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hc,
     Nat.mod_eq_of_lt (lt_of_le_of_lt (Nat.mod_le _ _) hc)]
@@ -597,7 +597,7 @@ theorem hwOk (sk : SecretKey) (msg : Message) (l ctr sI : Nat) (hl : l < 4) (hct
         | (simp only [Result.obligs, tSymOk1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hx3]; decide)
   have hst1 := symRun_reloc tSymOk1 tIndepOk1 tcOk1 s hpc hobl
   set s1 := tSymOk1.res.st.toState s (tSymOk1.res.pc.eval s + (0x1438#64 - 0x1000#64))
-  have hpc1 : s1.pc = 0x2804#64 := by simp only [s1, SymState.toState_pc, tSymOk1.res, E.eval]; decide
+  have hpc1 : s1.pc = 0x2800#64 := by simp only [s1, SymState.toState_pc, tSymOk1.res, E.eval]; decide
   have hregs1 : RegsPreserved [.x5, .x6] s s1 := SymState.regsPreserved tPresOk1 s _
   have haddr : ((s.getReg .x3 + 1#64) <<< 3 + 4944#64) = BitVec.ofNat 64 (0x1350 + 8 * (1 + l)) := by
     rw [hx3]; exact ctrs_addr l hl
@@ -618,7 +618,7 @@ theorem hwOk (sk : SecretKey) (msg : Message) (l ctr sI : Nat) (hl : l < 4) (hct
     exact accessValid_of_nat _ 8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega)
       (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
   have hstR := symRun_reloc tSymRed tIndepRed tcRed s1 hpc1 hoblR
-  set sR := tSymRed.res.st.toState s1 (tSymRed.res.pc.eval s1 + (0x2804#64 - 0x1000#64))
+  set sR := tSymRed.res.st.toState s1 (tSymRed.res.pc.eval s1 + (0x2800#64 - 0x1000#64))
   have hpcR : sR.pc = 0x1454#64 := by simp only [sR, SymState.toState_pc, tSymRed.res, E.eval]; decide
   have hregsR : RegsPreserved [.x6, .x8] s1 sR := SymState.regsPreserved tPresRed s1 _
   have hmA : sR.getMem (BitVec.ofNat 64 (0x1350 + 8 * (1 + l))) = BitVec.ofNat 64 (ctr % htWireRadix l) := by
@@ -808,7 +808,7 @@ def TreePost (l _leaf sI : Nat) (u t : MachineState) (r : (Node × Node) × List
   (∀ ci < htL l, NarrAt t (chainIdxNat l (13 + htOthBase l) sI ci) (r.2.2.getD ci 0)) ∧
   (∀ h < htHeight l, NarrAt t (141 + htAuthBase l + h) (r.2.1.getD h 0)) ∧
   RegsPreserved BuildTree.htBuildTreeClob u t ∧ MemEqOutside (treeMem l) u t ∧
-  c.steps ≤ BuildTree.htBuildTreeMaxSteps (htHeight l) ∧ c.cycles ≤ BuildTree.htBuildTreeMaxCycles (htHeight l)
+  c.steps ≤ BuildTree.htBuildTreeMaxSteps (htHeight l) ∧ c.cycles ≤ BuildTree.htBuildTreeMaxCycles l (htHeight l)
 
 theorem htTree (sk : SecretKey) (msg : Message) (l tree leaf sI : Nat) (v : WotsDigits)
     (hl : l < 4) (hleaf : leaf < 2 ^ htHeight l) (hpres : leaf < htN l) (hsI : sI = step1Idx l v)
@@ -872,7 +872,7 @@ theorem htTree (sk : SecretKey) (msg : Message) (l tree leaf sI : Nat) (v : Wots
 
 def LAYER_STEPS (l : Nat) : Nat := 62 + 476 * htMaxCtr l + BuildTree.htBuildTreeMaxSteps (htHeight l)
 def LAYER_CYCLES (l : Nat) : Nat :=
-  65 + (561 + ORACLE_QUERY_RISCV_CYCLES) * htMaxCtr l + BuildTree.htBuildTreeMaxCycles (htHeight l)
+  65 + (15 + decodeWotsCycles l + ORACLE_QUERY_RISCV_CYCLES) * htMaxCtr l + BuildTree.htBuildTreeMaxCycles l (htHeight l)
 
 /-- Registers the HT phase may change (`sp`, `s6..s9` are kept). -/
 def htClob : List Reg :=
@@ -923,7 +923,7 @@ theorem htLayer (sk : SecretKey) (msg : Message) (pos l remPos : Nat) (cur : Nod
     (P₂ := fun _ _ _ (t : MachineState) (o : Option (Nat × WotsDigits × ((Node × Node) × List Node × List Node)))
       (c : ExecCost) =>
       c.steps ≤ 23 + BuildTree.htBuildTreeMaxSteps (htHeight l) ∧
-      c.cycles ≤ 26 + BuildTree.htBuildTreeMaxCycles (htHeight l) ∧
+      c.cycles ≤ 26 + BuildTree.htBuildTreeMaxCycles l (htHeight l) ∧
       RegsPreserved htClob s t ∧ MemEqOutside (layerMem l) s t ∧
       match o with
       | none => t.pc = 0x2708#64 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧ t.getReg .x4 = BitVec.ofNat 64 remPos

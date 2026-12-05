@@ -1182,10 +1182,10 @@ theorem htVf_le {l : Nat} {v : WotsDigits} (hv : wotsValid l v) (ci : Nat) (hci 
     (`1 + htV l + htWotsLeafBlocks l + htHeight l - [l < 3]` per layer, top first: `418, 418, 539, 539`). -/
 def htVerBound : Nat → Nat
   | 0 => 0
-  | 1 => 421
-  | 2 => 842
-  | 3 => 1384
-  | _ => 1926
+  | 1 => 424
+  | 2 => 848
+  | 3 => 1391
+  | _ => 1934
 
 theorem length_htOthersOf (p : ParsedSig) (l : Nat) : (htOthersOf p l).length = htL l - 1 := by
   simp [htOthersOf]
@@ -1260,10 +1260,10 @@ theorem compBlocks_verifyHtLoop_le (h : Hash) (p : ParsedSig) :
     have hres := compBlocks_resolveHWots_le h (D_LAYERS - (rem + 1))
       (remPos / 2 ^ htHeight (D_LAYERS - (rem + 1))) (remPos % 2 ^ htHeight (D_LAYERS - (rem + 1)))
       (p.ctrsHt ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS; omega⟩) cur HT_CANDS 0
-    have hc4 : HT_CANDS = 4 := rfl
+    have hc4 : HT_CANDS = 14 := rfl
     split
     · simp only [compBlocks_pure]
-      have : 4 ≤ htVerBound (rem + 1) := by rcases hcases with rfl | rfl | rfl | rfl <;> decide
+      have : 14 ≤ htVerBound (rem + 1) := by rcases hcases with rfl | rfl | rfl | rfl <;> decide
       omega
     · rename_i vHt hw
       obtain ⟨j, _, _, hw'⟩ := evalWithAnswerFn_resolveHWots_some h _ _ _ _ _ _ _ _ hw
@@ -1274,7 +1274,7 @@ theorem compBlocks_verifyHtLoop_le (h : Hash) (p : ParsedSig) :
       · rename_i hm
         rw [compBlocks_bind, compBlocks_authClimbM, List.length_take, length_htAuthOf]
         have key : ∀ x, x ≤ htVerBound rem →
-            4 + (htV (D_LAYERS - (rem + 1)) + htWotsLeafBlocks (D_LAYERS - (rem + 1)) +
+            14 + (htV (D_LAYERS - (rem + 1)) + htWotsLeafBlocks (D_LAYERS - (rem + 1)) +
               (min (htHeight (D_LAYERS - (rem + 1)) - 1) (htHeight (D_LAYERS - (rem + 1))) + x)) ≤
               htVerBound (rem + 1) := by
           intro x hx
@@ -1282,11 +1282,11 @@ theorem compBlocks_verifyHtLoop_le (h : Hash) (p : ParsedSig) :
             simp_all [htMerged, D_LAYERS, htV, htWotsLeafBlocks, htHeight, htVerBound] <;> omega
         have hres4 : compBlocks h (resolveHWots (D_LAYERS - (rem + 1))
             (remPos / 2 ^ htHeight (D_LAYERS - (rem + 1))) (remPos % 2 ^ htHeight (D_LAYERS - (rem + 1)))
-            (p.ctrsHt ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS; omega⟩) cur HT_CANDS 0) ≤ 4 := hres
+            (p.ctrsHt ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS; omega⟩) cur HT_CANDS 0) ≤ 14 := hres
         exact le_trans (Nat.add_le_add_right hres4 _) (key _ (ih _ _ (by omega)))
       · rename_i hm
         rw [compBlocks_bind, compBlocks_authClimbM, length_htAuthOf, compBlocks_pure]
-        have key2 : 4 + (htV (D_LAYERS - (rem + 1)) + htWotsLeafBlocks (D_LAYERS - (rem + 1)) +
+        have key2 : 14 + (htV (D_LAYERS - (rem + 1)) + htWotsLeafBlocks (D_LAYERS - (rem + 1)) +
             (htHeight (D_LAYERS - (rem + 1)) + 0)) ≤ htVerBound (rem + 1) := by
           rcases hcases with rfl | rfl | rfl | rfl <;> simp_all [htMerged, D_LAYERS] <;> decide
         omega

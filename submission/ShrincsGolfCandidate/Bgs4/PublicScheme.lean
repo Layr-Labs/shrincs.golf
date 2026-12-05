@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.Bgs4.PublicWire
 compacted, a received signature is widened before verification. Key generation is unchanged. The transform
 makes no hash calls, so evaluation, compression blocks and oracle calls are those of the ideal programs.
 
-An encodable signature has a zero hole (`encodeSig_normalized`): the `SMALL` value is below `2^1178`
+An encodable signature has a zero hole (`encodeSig_normalized`): the `SMALL` value is below `2^1171`
 because the counter radices are `htWireRadix`. Hence widening a compacted honest signature returns it.
 -/
 
@@ -27,23 +27,25 @@ def publicProgram : (p : Program) → Input pubSizes p → OracleComp HashSpec (
   | .verify, (msg, pk, w) => verifyIdeal (msg, pk, widen w)
 
 set_option maxRecDepth 100000 in
-/-- With the transmitted counter radices the `SMALL` value has at most `1,178` bits. -/
-theorem smallRadices_prod_lt_hole : smallRadices.prod < 2 ^ 1178 := by decide +kernel
+/-- With the transmitted counter radices the `SMALL` value has at most `1,171` bits. -/
+theorem smallRadices_prod_lt_hole : smallRadices.prod < 2 ^ 1171 := by decide +kernel
 
-theorem smallOf_lt_hole {p : ParsedSig} (hp : Encodable p) : smallOf p < 2 ^ 1178 :=
+theorem smallOf_lt_hole {p : ParsedSig} (hp : Encodable p) : smallOf p < 2 ^ 1171 :=
   lt_of_lt_of_le (FracCodec.encode_lt (valid_smallDigits hp)) smallRadices_prod_lt_hole.le
 
 /-- The hole of an encodable signature is zero. -/
 theorem encodeSig_normalized {p : ParsedSig} (hp : Encodable p) : Normalized (encodeSig p) := by
-  unfold Normalized
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  rw [BitVec.getLsbD_extractLsb', getLsbD_encodeSig _ _ (by unfold S_BYTES; omega)]
-  have hlt : 1178 + i < 1186 := by omega
-  simp only [hi, decide_true, Bool.true_and, sigBit, hlt, if_true]
-  rw [show (0 : BitVec 8).getLsbD i = false by simp]
-  exact Nat.testBit_lt_two_pow (lt_of_lt_of_le (smallOf_lt_hole hp)
-    (Nat.pow_le_pow_right (by decide) (Nat.le_add_right 1178 i)))
+  constructor
+  · apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    rw [BitVec.getLsbD_extractLsb', getLsbD_encodeSig _ _ (by unfold S_BYTES; omega)]
+    have hlt : 1171 + i < 1186 := by omega
+    simp only [hi, decide_true, Bool.true_and, sigBit, hlt, if_true]
+    rw [show (0 : BitVec 15).getLsbD i = false by simp]
+    exact Nat.testBit_lt_two_pow (lt_of_lt_of_le (smallOf_lt_hole hp)
+      (Nat.pow_le_pow_right (by decide) (Nat.le_add_right 1171 i)))
+  · rw [getLsbD_encodeSig _ _ (by decide)]
+    simp [sigBit]
 
 theorem widen_compact_encodeSig {p : ParsedSig} (hp : Encodable p) :
     widen (compact (encodeSig p)) = encodeSig p :=

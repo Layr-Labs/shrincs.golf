@@ -284,7 +284,7 @@ theorem hbtChainBody_spec {image : Image} {base rcBase wsnBase hrBase : Word}
         NarrEqExcept (fun j => targetLeaf = some leaf ∧ j = chainIdxNat layer ob s1 ci) s t ∧
         (targetLeaf = some leaf → ∃ mid, res.2 = some mid ∧ NarrAt t (chainIdxNat layer ob s1 ci) mid) ∧
         (targetLeaf ≠ some leaf → res.2 = none) ∧
-        cost.steps ≤ 2200 ∧ cost.cycles ≤ 12700) := by
+        cost.steps ≤ 2200 ∧ cost.cycles ≤ (200 + 158 * maxStep)) := by
   have hrcMem_disj : ∀ rng ∈ runChainMem, rng.2 ≤ 0x3000 ∨ 0x46c0 ≤ rng.1 := fun r hr => by
     simp only [runChainMem, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl <;> decide
@@ -415,7 +415,7 @@ theorem hbtChainBody_spec {image : Image} {base rcBase wsnBase hrBase : Word}
         NarrEqExcept (fun j => targetLeaf = some leaf ∧ j = idx) s t ∧
         (targetLeaf = some leaf → ∃ mid, res.2 = some mid ∧ NarrAt t idx mid) ∧
         (targetLeaf ≠ some leaf → res.2 = none) ∧
-        c1.steps + c2.steps ≤ 2200 ∧ c1.cycles + c2.cycles ≤ 12700)
+        c1.steps + c2.steps ≤ 2200 ∧ c1.cycles + c2.cycles ≤ (200 + 158 * maxStep))
       hrc1 (fun u1 mid c1 ⟨c1', ⟨hu1_pc, hu1_14, hu1_15, hu1_16, hregsRC1, hmemRC1, hc1'⟩, _, hc1_eq⟩ _ => by
       have hu1_pc' : u1.pc = base + BitVec.ofNat 64 (4 * 76) := by
         rw [hu1_pc]; change ((s4.setReg .x1 _).setPC _).getReg .x1 &&& ~~~1#64 = _
@@ -833,7 +833,7 @@ theorem hbtPairLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
           HighMemEqOutside [(0x1000, 0x1040), (0x1200, 0x1220), (0x2800, 0x2980), (0x2a00, 0x2a10), (sp.toNat - 8, sp.toNat)] s t ∧
           NarrEqExcept (fun j => targetLeaf = some leaf ∧ ∃ ci, ends.length ≤ ci ∧ ci < L ∧ j = chainIdxNat layer ob s1 ci) s t ∧
           (targetLeaf = some leaf → ∀ ci < L, NarrAt t (chainIdxNat layer ob s1 ci) (res.2.getD ci 0)) ∧
-          cost.steps ≤ 4500 * rem ∧ cost.cycles ≤ 26000 * rem) := by
+          cost.steps ≤ 4500 * rem ∧ cost.cycles ≤ (650 + 316 * maxStep) * rem) := by
   intro rem
   induction rem with
   | zero =>
@@ -897,7 +897,7 @@ theorem hbtPairLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
           NarrEqExcept (fun j => targetLeaf = some leaf ∧ ∃ ci, ends.length ≤ ci ∧ ci < L ∧ j = chainIdxNat layer ob s1 ci) s t ∧
           (targetLeaf = some leaf → ∀ ci < L, NarrAt t (chainIdxNat layer ob s1 ci) (res.2.getD ci 0)) ∧
           c.steps ≤ 16 + 2200 + 10 + 4500 * rem ∧
-          c.cycles ≤ 16 + 12700 + 10 + 26000 * rem)
+          c.cycles ≤ 16 + (200 + 158 * maxStep) + 10 + (650 + 316 * maxStep) * rem)
         hcb0 (fun s2 r0 c2 ⟨hs2_pc, hs2_14, hs2_15, hs2_16, hregs0, hhigh0, hnarr0, hsv0, hnsv0, hst0, hcy0⟩ _ => by
         -- 3. ChainDone for even chain `2 * pair`
         obtain ⟨s3, hstD0, hs3_pc, hs3_8, hs3_9, hs3_e0, hs3_e1, hregsD0, hmemD0⟩ :=
@@ -1054,7 +1054,7 @@ theorem hbtPairLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
               NarrEqExcept (fun j => targetLeaf = some leaf ∧ ∃ ci, ends.length ≤ ci ∧ ci < L ∧ j = chainIdxNat layer ob s1 ci) s t ∧
               (targetLeaf = some leaf → ∀ ci < L, NarrAt t (chainIdxNat layer ob s1 ci) (res.2.getD ci 0)) ∧
               c.steps ≤ 10 + 4500 * rem ∧
-              c.cycles ≤ 10 + 26000 * rem)
+              c.cycles ≤ 10 + (650 + 316 * maxStep) * rem)
             (SimRun.steps_then hst_s2_s4 hcb1)
             (fun s5 r1 c3 ⟨c3', ⟨hs5_pc, hs5_14, hs5_15, hs5_16, hregs1, hhigh1, hnarr1, hsv1, hnsv1, hst1, hcy1⟩, _, hc3_eq⟩ _ => by
               -- 6. ChainDone for odd chain `2 * pair + 1`
@@ -1201,7 +1201,7 @@ theorem hbtPairLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
         ⟨htpc, hrl1, hrl2, ht25, htebuf, hrt, hht, hnt, hsvt, hstr, hcyr⟩, _, rfl⟩, _, rfl⟩ _
     exact ⟨htpc, hrl1, hrl2, ht25, htebuf, hrt, hht, hnt, hsvt,
       by rw [hc1]; simp only [ExecCost.add]; omega,
-      by rw [hc1]; simp only [ExecCost.add]; omega⟩
+      by rw [hc1]; simp only [ExecCost.add, Nat.mul_add, Nat.mul_one]; omega⟩
 theorem hbtCopyLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase) :
     ∀ (rem done : Nat) (s : MachineState),
@@ -1790,7 +1790,7 @@ theorem hbtLeafHead_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf)
     (hN : s.getMem (htNAddr layer) = BitVec.ofNat 64 (htN layer)) :
     ∃ pb : Word, CodeAt image pb hbtPadCode ∧
-      (∀ u, u.pc = pb + BitVec.ofNat 64 (4 * 40) →
+      (∀ u, u.pc = pb + BitVec.ofNat 64 (4 * 39) →
         Steps image u 1 1 (u.setPC (base + BitVec.ofNat 64 (4 * 111)))) ∧
       ∃ t : MachineState, Steps image s 6 6 t ∧
         t.pc = (if leaf < htN layer then base + BitVec.ofNat 64 (4 * 16) else pb) ∧
@@ -1872,7 +1872,7 @@ theorem hbtLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word}
         HighMemEqOutside [(0x1000, 0x11c0), (0x1200, 0x1220), (0x2800, 0x2980), (0x2a00, 0x2a10), (sp.toNat - 8, sp.toNat)] s t ∧
         NarrEqExcept (fun j => targetLeaf = some leaf ∧ ∃ ci < htL layer, j = chainIdxNat layer ob s1 ci) s t ∧
         (targetLeaf = some leaf → ∀ ci < htL layer, NarrAt t (chainIdxNat layer ob s1 ci) (res.2.getD ci 0)) ∧
-        cost.steps ≤ 55000 ∧ cost.cycles ≤ 314000) := by
+        cost.steps ≤ 55000 ∧ cost.cycles ≤ (1400 + (650 + 316 * (htW layer - 1)) * ((htL layer + 1) / 2))) := by
   have hL1 : 1 ≤ htL layer := htL_ge_1 layer
   have hL2 : htL layer ≤ 24 := htL_le_24 layer
   have hms : htW layer - 1 ≤ 79 := htW_sub1_le_79 layer

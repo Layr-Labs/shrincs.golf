@@ -487,7 +487,7 @@ theorem ht_range_fail (l : Nat) (hl : l < D_LAYERS) :
 
 /-- Compressions of one §6 attempt rejected at the top layer, lower bound: `PRF_msg` excluded, forest `680,366`,
     layer `0..2` trees `664,062 + 664,062 + 964,606`, the exhausted layer-3 range `1,101,883`. -/
-def C3_ATTEMPT : Nat := 680366 + 664062 + 664062 + 964606 + 1101883
+def C3_ATTEMPT : Nat := 680366 + 664062 + 664062 + 964606 + 1318912
 
 /-- `16 · C3 ≥ 9 · B_sign`: the moment factor `2^(16·C3/B)` of one repeated top-layer rejection is `≥ 2^9 > 416`,
     so the per-attempt retry ratio `2^(16·C3/B) / 416` exceeds `1` and the §6 sign moment diverges up to the trial

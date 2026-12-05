@@ -155,7 +155,7 @@ theorem hbtChainBodySkip_spec {image : Image} {base rcBase wsnBase hrBase : Word
         HighMemEqOutside [(0x1000, 0x1040), (0x1200, 0x1220), (sp.toNat - 8, sp.toNat)] s t ∧
         NarrEqExcept (fun j => j = chainIdxNat layer ob s1 ci) s t ∧
         NarrAt t (chainIdxNat layer ob s1 ci) mid ∧
-        cost.steps ≤ 2200 ∧ cost.cycles ≤ 12700) := by
+        cost.steps ≤ 2200 ∧ cost.cycles ≤ (200 + 158 * maxStep)) := by
   have hrcMem_disj : ∀ rng ∈ runChainMem, rng.2 ≤ 0x3000 ∨ 0x46c0 ≤ rng.1 := fun r hr => by
     simp only [runChainMem, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl <;> decide
@@ -286,7 +286,7 @@ theorem hbtChainBodySkip_spec {image : Image} {base rcBase wsnBase hrBase : Word
         HighMemEqOutside [(0x1000, 0x1040), (0x1200, 0x1220), (sp.toNat - 8, sp.toNat)] s t ∧
         NarrEqExcept (fun j => j = idx) s t ∧
         NarrAt t idx mid) ∧
-      c1.steps + c2.steps ≤ 2200 ∧ c1.cycles + c2.cycles ≤ 12700)
+      c1.steps + c2.steps ≤ 2200 ∧ c1.cycles + c2.cycles ≤ (200 + 158 * maxStep))
     hrc1 (fun u1 mid c1 ⟨c1', ⟨hu1_pc, hu1_14, hu1_15, hu1_16, hregsRC1, hmemRC1, hc1'⟩, _, hc1_eq⟩ _ => by
     have hu1_pc' : u1.pc = base + BitVec.ofNat 64 (4 * 76) := by
       rw [hu1_pc]; change ((s4.setReg .x1 _).setPC _).getReg .x1 &&& ~~~1#64 = _
@@ -484,7 +484,7 @@ theorem hbtChainSkipDone_spec {image : Image} {base rcBase wsnBase hrBase : Word
         HighMemEqOutside [(0x1000, 0x1040), (0x1200, 0x1220), (0x2800, 0x2980), (sp.toNat - 8, sp.toNat)] s t ∧
         NarrEqExcept (fun j => j = chainIdxNat layer ob s1 ci) s t ∧
         SkipInv layer ob s1 (mid :: saved) t ∧
-        cost.steps ≤ 2210 ∧ cost.cycles ≤ 12710) := by
+        cost.steps ≤ 2210 ∧ cost.cycles ≤ (210 + 158 * maxStep)) := by
   have hcb := hbtChainBodySkip_spec lay layer tree leaf ci maxStep ob s1 (some leaf) (some vf) sd sp hl hlf
     (by omega) hms (fun x hx => by cases hx; exact hlf) hl3 rfl vf rfl hsp_al hsp_lo hsp_hi hsd_hi
     s hpc hsp hs1 hs2 hs4 hs5 hs6 hs8 hs11 ha4 ha5 ha7
@@ -594,7 +594,7 @@ theorem hbtPairLoopSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       SimRun image s (leafSkipM.goPairs skSeed layer tree leaf vf L maxStep pair rem saved) (4500 * rem)
         (fun t res cost =>
           HbtPairSkipPost base layer ob s1 L sp saved.length s t res ∧
-          cost.steps ≤ 4500 * rem ∧ cost.cycles ≤ 26000 * rem) := by
+          cost.steps ≤ 4500 * rem ∧ cost.cycles ≤ (650 + 316 * maxStep) * rem) := by
   intro rem
   induction rem with
   | zero =>
@@ -617,7 +617,7 @@ theorem hbtPairLoopSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     refine (SimRun.bind (m₂ := 2210 + (6 + 2210 + 4500 * rem))
       (P₂ := fun _ _ _ t res c =>
         HbtPairSkipPost base layer ob s1 L sp saved.length s t res ∧
-        c.steps ≤ 2210 + (6 + 2210 + 4500 * rem) ∧ c.cycles ≤ 12710 + (6 + 12710 + 26000 * rem))
+        c.steps ≤ 2210 + (6 + 2210 + 4500 * rem) ∧ c.cycles ≤ (210 + 158 * maxStep) + (6 + (210 + 158 * maxStep) + (650 + 316 * maxStep) * rem))
       hprf (fun sA ans cA ⟨hA_pc, hA_14, hA_15, hA_o0, hA_o1, hregsA, hmemA, hcA⟩ _ => by
       have hfineA : HighMemEqOutside (hbtLeafFineMem sp) s sA :=
         (HighMemEqOutside.of_memEqOutside hmemA).mono (prfFine_sub sp)
@@ -639,7 +639,7 @@ theorem hbtPairLoopSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       refine (SimRun.bind (m₂ := 6 + 2210 + 4500 * rem)
         (P₂ := fun _ _ _ t res c =>
           HbtPairSkipPost base layer ob s1 L sp saved.length s t res ∧
-          c.steps ≤ 6 + 2210 + 4500 * rem ∧ c.cycles ≤ 6 + 12710 + 26000 * rem)
+          c.steps ≤ 6 + 2210 + 4500 * rem ∧ c.cycles ≤ 6 + (210 + 158 * maxStep) + (650 + 316 * maxStep) * rem)
         hc0 (fun sB m0 cB ⟨hB_pc, hB_24, hB_25, hregsB, hhighB, hnarrB, hinvB, hstB, hcyB⟩ _ => by
         have hregs_s_B : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x24, .x25, .x28, .x29, .x30, .x31] s sB :=
           hregsA.trans hregsB (by decide) (by decide)
@@ -690,7 +690,7 @@ theorem hbtPairLoopSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
           refine (SimRun.bind (m₂ := 4500 * rem)
             (P₂ := fun _ _ _ t res c =>
               HbtPairSkipPost base layer ob s1 L sp saved.length s t res ∧
-              c.steps ≤ 4500 * rem ∧ c.cycles ≤ 26000 * rem)
+              c.steps ≤ 4500 * rem ∧ c.cycles ≤ (650 + 316 * maxStep) * rem)
             (SimRun.steps_then hstC hc1)
             (fun sD m1 cD ⟨cD', ⟨hD_pc, hD_24, hD_25, hregsD, hhighD, hnarrD, hinvD, hstD, hcyD⟩, _, hcD_eq⟩ _ => by
               have hregs_s_D : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x24, .x25, .x28, .x29, .x30, .x31] s sD :=
@@ -750,7 +750,7 @@ theorem hbtPairLoopSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       exact ⟨hpost, by simp only [ExecCost.add]; omega, by simp only [ExecCost.add]; omega⟩)).conseq
       (m₂ := 4500 * (rem + 1)) (by omega) ?_
     rintro t res c ⟨sA, ans, cA, cR, ⟨_, _, _, _, _, _, _, hcA⟩, _, ⟨hpost, hstr, hcyr⟩, _, rfl⟩ _
-    exact ⟨hpost, by rw [hcA]; simp only [ExecCost.add]; omega, by rw [hcA]; simp only [ExecCost.add]; omega⟩
+    exact ⟨hpost, by rw [hcA]; simp only [ExecCost.add]; omega, by rw [hcA]; simp only [ExecCost.add, Nat.mul_add, Nat.mul_one]; omega⟩
 
 /-- Postcondition of the `skip_top` target leaf. -/
 def HbtLeafSkipPost (base : Word) (layer ob s1 : Nat) (sp : Word) (leaf : Nat)
@@ -793,7 +793,7 @@ theorem hbtLeafSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     SimRun image s (leafSkipM skSeed layer tree leaf vf) 55000
       (fun t res cost =>
         HbtLeafSkipPost base layer ob s1 sp leaf s t res ∧
-        cost.steps ≤ 55000 ∧ cost.cycles ≤ 314000) := by
+        cost.steps ≤ 55000 ∧ cost.cycles ≤ (1400 + (650 + 316 * (htW layer - 1)) * ((htL layer + 1) / 2))) := by
   have hL1 : 1 ≤ htL layer := htL_ge_1 layer
   have hL2 : htL layer ≤ 24 := htL_le_24 layer
   have hms : htW layer - 1 ≤ 79 := htW_sub1_le_79 layer
@@ -985,7 +985,7 @@ theorem hbtSkipSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       SimRun image s (treehashSkipM skSeed layer tree tl vf k baseIdx) (subtreeMaxSteps k)
         (fun t res cost =>
           HbtSkipSubPost base layer ob ab s1 height tl sp k baseIdx s t res ∧
-          cost.steps ≤ subtreeMaxSteps k ∧ cost.cycles ≤ subtreeMaxCycles k) := by
+          cost.steps ≤ subtreeMaxSteps k ∧ cost.cycles ≤ subtreeMaxCycles layer k) := by
   have hl : layer < 16 := by omega
   have hl4 : layer < 4 := by omega
   have h2pow_le : 2 ^ height ≤ 1024 := Nat.pow_le_pow_right (by decide) hh2
@@ -1090,7 +1090,7 @@ theorem hbtSkipSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       refine (SimRun.bind (m₂ := 13 + subtreeMaxSteps k + 41)
         (P₂ := fun _ _ _ t res c =>
           HbtSkipSubPost base layer ob ab s1 height tl sp (k + 1) baseIdx s t res ∧
-          c.steps ≤ 13 + subtreeMaxSteps k + 41 ∧ c.cycles ≤ 13 + subtreeMaxCycles k + 41)
+          c.steps ≤ 13 + subtreeMaxSteps k + 41 ∧ c.cycles ≤ 13 + subtreeMaxCycles layer k + 41)
         hleftS (fun u1 lRes c1
           ⟨⟨hu1_pc, hu1_22, hu1_24, hu1_25, hu1_14, hu1_15, hu1_16, hregsL, hhighL, hnarrL, hstkL, htsL,
             hlAuthLen, hlSvLen, hlCh, hlAu⟩, hstL, hcyL⟩ _ => by
@@ -1204,7 +1204,7 @@ theorem hbtSkipSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       refine (SimRun.bind (m₂ := 13 + subtreeMaxSteps k + 41)
         (P₂ := fun _ _ _ t res c =>
           HbtSkipSubPost base layer ob ab s1 height tl sp (k + 1) baseIdx s t res ∧
-          c.steps ≤ 13 + subtreeMaxSteps k + 41 ∧ c.cycles ≤ 13 + subtreeMaxCycles k + 41)
+          c.steps ≤ 13 + subtreeMaxSteps k + 41 ∧ c.cycles ≤ 13 + subtreeMaxCycles layer k + 41)
         hleft (fun u1 lRes c1
           ⟨hu1_pc, hu1_22, hu1_24, hu1_25, hu1_14, hu1_15, hu1_16, _, hregsL, hhighL, hnarrL, hstkL, htsL,
             hinL, hsibL, hstL, hcyL⟩ _ => by
@@ -1348,7 +1348,7 @@ theorem htBuildTreeSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       (fun t res cost =>
         HbtSkipPost s layer ob ab sI height tl t res ∧
         cost.steps ≤ htBuildTreeMaxSteps height ∧
-        cost.cycles ≤ htBuildTreeMaxCycles height) := by
+        cost.cycles ≤ htBuildTreeMaxCycles layer height) := by
   have hl4 : layer < 4 := by omega
   obtain ⟨s1, hstPro, hpc1, hregsPro, hmemPro, hsp_saved, hs1_2, hs1_22, hs1_23, hs1_17⟩ :=
     hbtPrologue_spec lay height hh1 hh2 s hpc hsp_al hsp_lo hsp_hi hs3

@@ -57,8 +57,22 @@ private theorem sameProjection (sk : SecretKey) :
   (project (sub := Compact.submission) sk (Refinement.keygen_execSim sk)).trans
     (project (sub := Bgs4.Machine.Images.submission) sk (Bgs4.Machine.BuildTree.keygen_execSim sk)).symm
 
-theorem certificate (parent : ShrincsGolf.Certificate Bgs4.Machine.Images.submission 577400) :
-    ShrincsGolf.Certificate Compact.submission 577400 :=
+set_option maxRecDepth 8000 in
+theorem algorithm_bytes :
+    (Compact.submission.image .keygen).byteSize +
+    (Compact.submission.image .sign).byteSize +
+    (Compact.submission.image .verify).byteSize = 11914 := by
+  decide +kernel
+
+theorem algorithm_bytes_lt :
+    (Compact.submission.image .keygen).byteSize +
+    (Compact.submission.image .sign).byteSize +
+    (Compact.submission.image .verify).byteSize < 13500 := by
+  rw [algorithm_bytes]
+  decide
+
+theorem certificate (parent : ShrincsGolf.Certificate Bgs4.Machine.Images.submission 576400) :
+    ShrincsGolf.Certificate Compact.submission 576400 :=
   Transfer.certificate sameProjection parent Compact.admission Refinement.keygen_termination
 
 end ShrincsGolfCandidate.CompactKeygenBgs4.Certificate

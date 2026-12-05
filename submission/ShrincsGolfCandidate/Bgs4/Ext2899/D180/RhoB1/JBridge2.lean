@@ -1,16 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.JBridge1
 
-/-!
-# RHO-B1 · `J`, part 2: the `J` leaf is bilinear in the two codewords; `jTop` as a semantic recursion
-
-* `conv`: `jComb` written as an explicit sum over the six `(v1, v2)` blocks.
-* `blk_sum`: block extraction of a packed sum (no carries: every field `< XH`).
-* `leafJ_spec`: for `D ≤ 63 N'`, `leafJ d ⟨[a],[q1],[q2],D,s⟩ = sg s (Σ_{r1∈q1} Σ_{r2∈q2} conv (PhiH r1) (PhiH r2))`.
-* `pdfs_specB`: `pdfs_spec` for leaves known only on `D ≤ 63 N'` (the low `D` never exceeds that).
-* `jTop_eq`: the `J` evaluator total as `Σ_{r1, r2} Phi (conv …) (emx r1 r2) 0 d`.
-Kernel-checked, standard axioms only.
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1
 
 open ShrincsGolfCandidate.Bgs4.Ext2899.D180 ShrincsGolfCandidate.Bgs4.Ext2899.D180.Codebook
@@ -59,7 +48,7 @@ theorem list_sum_le {ι : Type} (l : List ι) (g : ι → Nat) (K : Nat) (h : �
     simp only [List.map_cons, List.sum_cons, List.length_cons]
     have := h x (List.mem_cons_self ..); have := ih (fun y hy => h y (List.mem_cons_of_mem _ hy)); nlinarith
 
-def KH : Nat := BGS_NK ^ 4 * Nat.factorial 9 * (126 * BGS_NK) ^ 9 * 128
+def KH : Nat := BGS_NK ^ 4 * Nat.factorial 9 * (62 * BGS_NK) ^ 9 * 64
 
 theorem boundKH : BGS_NK * KH < XH := by unfold KH BGS_NK XH; decide +kernel
 
@@ -137,7 +126,7 @@ theorem conv_ksum (q1 q2 : Nat → Bool) (P1 N1 P2 N2 : Nat → Nat → Nat)
 /-- Per-pair `J` leaf functional. -/
 def LJ (d r1 r2 : Nat) (a : Nat → Bool) (D : Nat) : Nat × Nat := conv (PhiH d r1 a D) (PhiH d r2 a 0)
 
-theorem leafJ_spec (d : Nat) (hd : d ≤ 5) (a q1 q2 : Nat → Bool) (D : Nat) (s : Bool) (hD : D ≤ 63 * BGS_NK) :
+theorem leafJ_spec (d : Nat) (hd : d ≤ 4) (a q1 q2 : Nat → Bool) (D : Nat) (s : Bool) (hD : D ≤ 31 * BGS_NK) :
     leafJ d ⟨bitsOf keptList a, bitsOf keptList q1, bitsOf keptList q2, D, s⟩ =
       sg s (ksum q1 fun r1 => ksum q2 fun r2 => LJ d r1 r2 a D) := by
   unfold leafJ

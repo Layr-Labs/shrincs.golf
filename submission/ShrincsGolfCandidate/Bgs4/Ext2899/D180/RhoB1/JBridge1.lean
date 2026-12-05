@@ -1,15 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.F2Bridge
 
-/-!
-# RHO-B1 · `J`, part 1: block extraction and the high half-sums
-
-* `block_extract`: `(Σ_{i<F} c_i B^i) / B^a % B^b = Σ_{m<b} c_{a+m} B^m` (all `c_i < B`).
-* `PhiH d r a D`: the semantic high half-sum of codeword `r` (coordinates `d+1 .. 6`, prescaled
-  `pwsN`), `dfsH_spec`: the high single DFS of `leafJ` is `Σ_{r ∈ q} PhiH d r a D`.
-* `PhiH_fields`: `PhiH = (Σ_f hP_f XH^f, Σ_f hN_f XH^f)` with explicit even / odd subset sums.
-Kernel-checked, standard axioms only.
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1
 
 open ShrincsGolfCandidate.Bgs4.Ext2899.D180 ShrincsGolfCandidate.Bgs4.Ext2899.D180.Codebook
@@ -41,22 +31,22 @@ theorem LH_zero (a : Nat → Bool) (D fs : Nat) (h : cnt a = 0) : LH a D fs = 0 
   simp only [LH, h, qaN_zero', Nat.zero_mul]; rfl
 
 /-- Semantic high half-sum of codeword `r` (coordinates `d+1 .. 6`). -/
-def PhiH (d r : Nat) (a : Nat → Bool) (D : Nat) : Nat × Nat := Phi LH (digs r) (d + 1) (6 - d) a D 0
+def PhiH (d r : Nat) (a : Nat → Bool) (D : Nat) : Nat × Nat := Phi LH (digs r) (d + 1) (5 - d) a D 0
 
 theorem leafH_spec (a q : Nat → Bool) (D fs : Nat) (s : Bool) :
-    leafH ⟨bitsOf keptList a, bitsOf keptList q, D, fs, s⟩ = sg s (ksum q fun r => Phi LH (digs r) 6 1 a D fs) :=
+    leafH ⟨bitsOf keptList a, bitsOf keptList q, D, fs, s⟩ = sg s (ksum q fun r => Phi LH (digs r) 5 1 a D fs) :=
   leaf1_spec (XH ^ 10) (fun D _ => pwsN XH D) a q D fs s
 
-theorem dfsH_spec (d : Nat) (hd : d ≤ 5) (a q : Nat → Bool) (D : Nat) :
-    dfs1 leafH (rows (d + 1) (5 - d)) (d + 1) ⟨bitsOf keptList a, bitsOf keptList q, D, 0, true⟩ =
+theorem dfsH_spec (d : Nat) (hd : d ≤ 4) (a q : Nat → Bool) (D : Nat) :
+    dfs1 leafH (rows (d + 1) (4 - d)) (d + 1) ⟨bitsOf keptList a, bitsOf keptList q, D, 0, true⟩ =
       ksum q fun r => PhiH d r a D := by
-  have hz : ∀ r a D fs, cnt a = 0 → Phi LH (digs r) 6 1 a D fs = 0 :=
-    fun r a D fs h => Phi_zero LH LH_zero (digs r) 1 6 a D fs h
-  rw [dfs1_spec leafH (fun r a D fs => Phi LH (digs r) 6 1 a D fs) leafH_spec hz (5 - d) (d + 1) (by omega) a q D 0 true]
+  have hz : ∀ r a D fs, cnt a = 0 → Phi LH (digs r) 5 1 a D fs = 0 :=
+    fun r a D fs h => Phi_zero LH LH_zero (digs r) 1 5 a D fs h
+  rw [dfs1_spec leafH (fun r a D fs => Phi LH (digs r) 5 1 a D fs) leafH_spec hz (4 - d) (d + 1) (by omega) a q D 0 true]
   show ksum _ _ = _
   apply ksum_congr; intro r _
-  have hc := Phi_comp LH (digs r) 1 (5 - d) (d + 1) a D 0
-  rw [show d + 1 + (5 - d) = 6 from by omega, show 5 - d + 1 = 6 - d from by omega] at hc
+  have hc := Phi_comp LH (digs r) 1 (4 - d) (d + 1) a D 0
+  rw [show d + 1 + (4 - d) = 5 from by omega, show 4 - d + 1 = 5 - d from by omega] at hc
   exact hc
 
 /-! ### Fields of a half-sum -/
@@ -81,9 +71,9 @@ theorem h_flat (A R : Nat) : qaN (XH ^ 10) A * pwsN XH R = ∑ f ∈ Finset.rang
   rw [show w * 10 + k = 10 * w + k from by ring, pow_add]; ring
 
 /-- Coordinates of the high block. -/
-abbrev Jh (d : Nat) : Finset (Fin 7) := Iv (d + 1) (6 - d)
+abbrev Jh (d : Nat) : Finset (Fin 6) := Iv (d + 1) (5 - d)
 
-abbrev okH (r : Nat) (S : Finset (Fin 7)) : Prop := ∀ i ∈ S, 1 ≤ digs r i.val
+abbrev okH (r : Nat) (S : Finset (Fin 6)) : Prop := ∀ i ∈ S, 1 ≤ digs r i.val
 
 /-- Even / odd subset sums of field `f`. -/
 def hP (d r : Nat) (a : Nat → Bool) (D f : Nat) : Nat :=
@@ -108,10 +98,10 @@ theorem finset_sum_pair {ι : Type} (s : Finset ι) (f : ι → Nat × Nat) :
   | empty => rfl
   | cons x s hx ih => rw [Finset.sum_cons, Finset.sum_cons, Finset.sum_cons, ih]; rfl
 
-theorem PhiH_fields (d : Nat) (hd : d ≤ 5) (r : Nat) (a : Nat → Bool) (D : Nat) :
+theorem PhiH_fields (d : Nat) (hd : d ≤ 4) (r : Nat) (a : Nat → Bool) (D : Nat) :
     PhiH d r a D = (∑ f ∈ Finset.range 50, hP d r a D f * XH ^ f, ∑ f ∈ Finset.range 50, hN d r a D f * XH ^ f) := by
   unfold PhiH
-  rw [Phi_unroll LH (digs r) (6 - d) (d + 1) (by omega), finset_sum_pair, Prod.mk.injEq]
+  rw [Phi_unroll LH (digs r) (5 - d) (d + 1) (by omega), finset_sum_pair, Prod.mk.injEq]
   refine ⟨?_, ?_⟩
   · simp only [hP, Finset.sum_mul]
     rw [Finset.sum_comm]
@@ -136,19 +126,19 @@ theorem PhiH_fields (d : Nat) (hd : d ≤ 5) (r : Nat) (a : Nat → Bool) (D : N
 
 /-! ### Bounds on the fields -/
 
-def MH : Nat := 128 * BGS_NK ^ 4 * Nat.factorial 9 * (126 * BGS_NK) ^ 9
+def MH : Nat := 64 * BGS_NK ^ 4 * Nat.factorial 9 * (62 * BGS_NK) ^ 9
 
 attribute [local irreducible] MH
 
-theorem Dsum_le' (a : Nat → Bool) (t : Nat → Nat) (S J : Finset (Fin 7)) : Dsum a t S J ≤ 63 * BGS_NK := by
+theorem Dsum_le' (a : Nat → Bool) (t : Nat → Nat) (S J : Finset (Fin 6)) : Dsum a t S J ≤ 31 * BGS_NK := by
   unfold Dsum
   calc ∑ j ∈ J \ S, wt j.val * cnt (aS a t (S.filter fun i => i.val < j.val))
       ≤ ∑ j ∈ J \ S, wt j.val * BGS_NK := Finset.sum_le_sum fun j _ => Nat.mul_le_mul_left _ (cnt_le _)
-    _ ≤ ∑ j : Fin 7, wt j.val * BGS_NK := Finset.sum_le_sum_of_subset (Finset.subset_univ _)
-    _ = 63 * BGS_NK := by rw [← Finset.sum_mul, wt_sum]
+    _ ≤ ∑ j : Fin 6, wt j.val * BGS_NK := Finset.sum_le_sum_of_subset (Finset.subset_univ _)
+    _ = 31 * BGS_NK := by rw [← Finset.sum_mul, wt_sum]
 
-theorem hcoef_le (A R f : Nat) (hA : A ≤ BGS_NK) (hR : R ≤ 126 * BGS_NK) (hf : f < 50) :
-    hcoef A R f ≤ BGS_NK ^ 4 * Nat.factorial 9 * (126 * BGS_NK) ^ 9 := by
+theorem hcoef_le (A R f : Nat) (hA : A ≤ BGS_NK) (hR : R ≤ 62 * BGS_NK) (hf : f < 50) :
+    hcoef A R f ≤ BGS_NK ^ 4 * Nat.factorial 9 * (62 * BGS_NK) ^ 9 := by
   unfold hcoef
   have hw : f / 10 ≤ 4 := by omega
   have hk : f % 10 ≤ 9 := by omega
@@ -158,29 +148,29 @@ theorem hcoef_le (A R f : Nat) (hA : A ≤ BGS_NK) (hR : R ≤ 126 * BGS_NK) (hf
     · calc A ^ (f / 10) ≤ BGS_NK ^ (f / 10) := Nat.pow_le_pow_left hA _
         _ ≤ BGS_NK ^ 4 := Nat.pow_le_pow_right (by unfold BGS_NK; norm_num) hw
   have hfac : Nat.factorial 9 / Nat.factorial (f % 10) ≤ Nat.factorial 9 := Nat.div_le_self _ _
-  have hp : R ^ (f % 10) ≤ (126 * BGS_NK) ^ 9 :=
+  have hp : R ^ (f % 10) ≤ (62 * BGS_NK) ^ 9 :=
     le_trans (Nat.pow_le_pow_left hR _) (Nat.pow_le_pow_right (by unfold BGS_NK; norm_num) hk)
   exact Nat.mul_le_mul (Nat.mul_le_mul hq hfac) hp
 
-theorem hP_le (d : Nat) (r : Nat) (a : Nat → Bool) (D f : Nat) (hD : D ≤ 63 * BGS_NK) (hf : f < 50) :
-    hP d r a D f ≤ BGS_NK ^ 4 * Nat.factorial 9 * (126 * BGS_NK) ^ 9 * 128 := by
+theorem hP_le (d : Nat) (r : Nat) (a : Nat → Bool) (D f : Nat) (hD : D ≤ 31 * BGS_NK) (hf : f < 50) :
+    hP d r a D f ≤ BGS_NK ^ 4 * Nat.factorial 9 * (62 * BGS_NK) ^ 9 * 64 := by
   unfold hP
-  calc _ ≤ ∑ S ∈ (Jh d).powerset, BGS_NK ^ 4 * Nat.factorial 9 * (126 * BGS_NK) ^ 9 := by
+  calc _ ≤ ∑ S ∈ (Jh d).powerset, BGS_NK ^ 4 * Nat.factorial 9 * (62 * BGS_NK) ^ 9 := by
         apply Finset.sum_le_sum; intro S _; split_ifs
         · exact hcoef_le _ _ f (cnt_le _) (by have := Dsum_le' a (digs r) S (Jh d); omega) hf
         · exact Nat.zero_le _
-    _ ≤ ∑ S : Finset (Fin 7), BGS_NK ^ 4 * Nat.factorial 9 * (126 * BGS_NK) ^ 9 :=
+    _ ≤ ∑ S : Finset (Fin 6), BGS_NK ^ 4 * Nat.factorial 9 * (62 * BGS_NK) ^ 9 :=
         Finset.sum_le_sum_of_subset (Finset.subset_univ _)
     _ = _ := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_finset, Fintype.card_fin, smul_eq_mul]; ring
 
-theorem hN_le (d : Nat) (r : Nat) (a : Nat → Bool) (D f : Nat) (hD : D ≤ 63 * BGS_NK) (hf : f < 50) :
-    hN d r a D f ≤ BGS_NK ^ 4 * Nat.factorial 9 * (126 * BGS_NK) ^ 9 * 128 := by
+theorem hN_le (d : Nat) (r : Nat) (a : Nat → Bool) (D f : Nat) (hD : D ≤ 31 * BGS_NK) (hf : f < 50) :
+    hN d r a D f ≤ BGS_NK ^ 4 * Nat.factorial 9 * (62 * BGS_NK) ^ 9 * 64 := by
   unfold hN
-  calc _ ≤ ∑ S ∈ (Jh d).powerset, BGS_NK ^ 4 * Nat.factorial 9 * (126 * BGS_NK) ^ 9 := by
+  calc _ ≤ ∑ S ∈ (Jh d).powerset, BGS_NK ^ 4 * Nat.factorial 9 * (62 * BGS_NK) ^ 9 := by
         apply Finset.sum_le_sum; intro S _; split_ifs
         · exact hcoef_le _ _ f (cnt_le _) (by have := Dsum_le' a (digs r) S (Jh d); omega) hf
         · exact Nat.zero_le _
-    _ ≤ ∑ S : Finset (Fin 7), BGS_NK ^ 4 * Nat.factorial 9 * (126 * BGS_NK) ^ 9 :=
+    _ ≤ ∑ S : Finset (Fin 6), BGS_NK ^ 4 * Nat.factorial 9 * (62 * BGS_NK) ^ 9 :=
         Finset.sum_le_sum_of_subset (Finset.subset_univ _)
     _ = _ := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_finset, Fintype.card_fin, smul_eq_mul]; ring
 

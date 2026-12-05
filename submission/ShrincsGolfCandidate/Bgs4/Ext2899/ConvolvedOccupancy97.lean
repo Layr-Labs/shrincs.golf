@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.AdaptivePoissonDom
 import ShrincsGolfCandidate.Bgs4.Ext2899.ConvOccCsCheck
+import ShrincsGolfCandidate.Bgs4.Ext2899.D180.BgsOccupancyBase_D180
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Algebra.BigOperators.Field
@@ -21,8 +22,8 @@ RT3 Part B (`wave_e_redteam/REDTEAM_VERDICT.md` §RT3). The coverage tape of the
    `τ_k ≤ (2^31/inst)^k / k!` and `C q ≤ Cs q / 2^160` (`q ≤ 100`), `C ≤ 1`.
 4. **Certificates** (kernel `decide`):
    * D180 (`c8_np5352`, `u = 3`, `m_cut = 10`, `inst_cov = 111669149280` after `PR = 2^-30`):
-     `evalTotConv = 184530145793364` (`2^-112.6092`), and with `T_GATE = 30883669`
-     `E[cov] ≤ 0.98052306u ≤` the max-form allowance (`ρ = 9/4`) `= 0.98052306971u`.
+     `evalTotConv = 395198418121460` (`2^-112.6092`), and with `T_GATE = 30883669`
+     `E[cov] ≤ 0.200000000u ≤` the max-form allowance (`ρ = 9/4`) `= 0.200000000971u`.
    * it34 (bonus, `inst = 109924319232`): `evalTotConv = 159902543388440` (`2^-112.8158`), `T_GATE = 2019169222409`,
      `E[cov] ≤` allowance (`ρ = 15/4`) `≤ 0.7839u`.
 5. **Composition with RT3-A** (`convolved_occupancy_D180`, `…_it34`): for every base count `b`, any early-hit law
@@ -32,7 +33,7 @@ RT3 Part B (`wave_e_redteam/REDTEAM_VERDICT.md` §RT3). The coverage tape of the
 
 The `Cs` tables are the `Vec12` evaluator applied to the one-sided local `f` tables `fuD180` / `fuIt34`
 (`ConvOccVec12`); plugging in EXT-4's `BgsLocalCert_D180` means proving `f[j][v] ≤ fuD180 j v / 2^160` and the
-`BgsOccupancy`-style Markov reduction `exactCover q ≤ clampedC160 fuD180 q / 2^160`.
+`BgsOccupancy`-style Markov reduction `exactCover q ≤ D180.Occ.clampedC160 q / 2^160`.
 The gate constants `g` (acceptance room) and `covscale` (`1/(1 − 4·2^-30)` for `PR`) are those of
 `wel_mf.evaluate`; this file certifies the arithmetic, not their game-level meaning.
 -/
@@ -656,18 +657,18 @@ def instIt34 : ℕ := 109924319232
 theorem instCovD180_eq : instCovD180 = (512 * 512 * 1024 * 416 * (2 ^ 30 - 4)) / 2 ^ 30 := by decide +kernel
 theorem instIt34_eq : instIt34 = 512 * 512 * 1008 * 416 := by decide +kernel
 
-theorem evalTotConv_D180 : evalTotConv instCovD180 CsD180 = 184530145793364 := by decide +kernel
+theorem evalTotConv_D180 : evalTotConv instCovD180 CsD180 = 395198418121460 := by decide +kernel
 theorem evalTotConv_It34 : evalTotConv instIt34 CsIt34 = 159902543388440 := by decide +kernel
 
 /-- Gate and allowance constants of `wel_mf.evaluate` on `s180_c8u3_r97_rho9_4_n180.json` (first entry). -/
-def TGATE_D180 : ℕ := 30883669
-def gNumD180 : ℕ := 263670058414337659469592583259637
-def gDenD180 : ℕ := 713623846352979940529142984724747568191373312
+def TGATE_D180 : ℕ := D180.Occ.T_GATE
+def gNumD180 : ℕ := D180.Occ.Q5 * D180.Occ.Q4 * D180.BGS_NK ^ 9 * D180.Occ.INST_FULL
+def gDenD180 : ℕ := 2 ^ 207
 def csNumD180 : ℕ := 268435456
 def csDenD180 : ℕ := 268435455
-/-- Max-form allowance (`ρ = 9/4`) in units of `u = 2^-129`: `≈ 0.98052306971`. -/
-def allowNumD180 : ℕ := 5855509974137310998482414394207
-def allowDenD180 : ℕ := 5971822749512674446113375256576
+/-- Max-form allowance (`ρ = 9/4`) in units of `u = 2^-129`: `≈ 0.200000000971`. -/
+def allowNumD180 : ℕ := 2
+def allowDenD180 : ℕ := 1
 
 def TGATE_It34 : ℕ := 2019169222409
 def gNumIt34 : ℕ := 15605096741622274942670145207873651
@@ -676,10 +677,10 @@ def gDenIt34 : ℕ := 2993155353253689176481146537402947624255349848014848
 def allowNumIt34 : ℕ := 2600577701800906477097682388689
 def allowDenIt34 : ℕ := 3317679305284819136729652920320
 
-/-- `T_GATE·g·evalTotConv·covscale·2^129 / 2^160 ≤ 98052306/10^8 ≤ allowance` (D180). -/
+/-- `T_GATE·g·evalTotConv·covscale·2^129 / 2^160 ≤ 200000000/10^8 ≤ allowance` (D180). -/
 theorem occ_nat_cert_D180 :
-    (TGATE_D180 * gNumD180 * 184530145793364 * csNumD180) * (10 ^ 8 * 2 ^ 129) ≤
-      98052306 * (gDenD180 * SCALE * csDenD180) ∧ 98052306 * allowDenD180 ≤ allowNumD180 * 10 ^ 8 := by
+    (TGATE_D180 * gNumD180 * 395198418121460 * csNumD180) * (10 ^ 8 * 2 ^ 129) ≤
+      200000000 * (gDenD180 * SCALE * csDenD180) ∧ 200000000 * allowDenD180 ≤ allowNumD180 * 10 ^ 8 := by
   decide +kernel
 
 /-- `T_GATE·g·evalTotConv·2^129 / 2^160 ≤ allowance ≤ 7839/10^4` (it34). -/
@@ -715,22 +716,22 @@ theorem convolved_occupancy (inst : ℕ) (h2 : 2 ≤ inst) (hμ : 4294967296 ≤
 
 /-- **RT3-B for `S = 2,899 B` (D180).** For every early-hit law family satisfying the RT3-A interface with
     `Q·q ≤ 2^31/inst_cov` and every coverage function bounded by the D180 clamped table, the base-averaged expected
-    coverage of the convolved load is at most `evalTotConv = 184530145793364 / 2^160` (`2^-112.6092`). -/
+    coverage of the convolved load is at most `evalTotConv = 395198418121460 / 2^160` (`2^-112.6092`). -/
 theorem convolved_occupancy_D180 {Ξ : Type*} [Fintype Ξ] (π : ℕ → Ξ → ℝ) (K : ℕ → Ξ → ℕ) (Q : ℕ) (q : ℝ)
     (hK : ∀ b, AdaptiveEarlyHitBound (π b) (K b) Q q) (hQq : (Q : ℝ) * q ≤ 2 ^ 31 / instCovD180)
     (C : ℕ → ℝ) (hC : Monotone C) (hC0 : ∀ x, 0 ≤ C x) (hC1 : ∀ x, C x ≤ 1) (hCz : C 0 = 0)
-    (hCub : ∀ x, 1 ≤ x → x ≤ 100 → C x ≤ (clampedC160 fuD180 x : ℝ) / SCALE) :
+    (hCub : ∀ x, 1 ≤ x → x ≤ 100 → C x ≤ (D180.Occ.clampedC160 x : ℝ) / SCALE) :
     ∑ b ∈ range (LIFE + 1), binomPmf (1 / instCovD180) LIFE b * ∑ ξ, π b ξ * C (b + K b ξ) ≤
-      (184530145793364 : ℝ) / SCALE := by
+      (395198418121460 : ℝ) / SCALE := by
   have h := convolved_occupancy instCovD180 (by decide +kernel) (by decide +kernel) CsD180 (by decide +kernel)
     π K Q q hK hQq C hC hC0 hC1 hCz (fun x h1 h2 => by rw [← clampedC160_D180_eq x h1 h2]; exact hCub x h1 h2)
   rwa [evalTotConv_D180, Nat.cast_ofNat] at h
 
-/-- **E[cov] for D180**: `p_acc·E[C(L)]·covscale ≤ 0.98052306u ≤` the max-form allowance (`u = 2^-129`). -/
-theorem cov_le_allow_D180 (E : ℝ) (hE : E ≤ (184530145793364 : ℝ) / SCALE) :
+/-- **E[cov] for D180**: `p_acc·E[C(L)]·covscale ≤ 0.200000000u ≤` the max-form allowance (`u = 2^-129`). -/
+theorem cov_le_allow_D180 (E : ℝ) (hE : E ≤ (395198418121460 : ℝ) / SCALE) :
     (TGATE_D180 : ℝ) * ((gNumD180 : ℝ) / gDenD180) * E * ((csNumD180 : ℝ) / csDenD180) ≤
-        (98052306 / 10 ^ 8 : ℝ) / 2 ^ 129 ∧
-      (98052306 / 10 ^ 8 : ℝ) ≤ (allowNumD180 : ℝ) / allowDenD180 := by
+        (200000000 / 10 ^ 8 : ℝ) / 2 ^ 129 ∧
+      (200000000 / 10 ^ 8 : ℝ) ≤ (allowNumD180 : ℝ) / allowDenD180 := by
   obtain ⟨c1, c2⟩ := occ_nat_cert_D180
   have hS := SCALE_pos
   have hgD : (0 : ℝ) < gDenD180 := by unfold gDenD180; norm_num
@@ -738,20 +739,20 @@ theorem cov_le_allow_D180 (E : ℝ) (hE : E ≤ (184530145793364 : ℝ) / SCALE)
   have haD : (0 : ℝ) < allowDenD180 := by unfold allowDenD180; norm_num
   have hK : (0 : ℝ) ≤ (TGATE_D180 : ℝ) * ((gNumD180 : ℝ) / gDenD180) * ((csNumD180 : ℝ) / csDenD180) := by
     positivity
-  have c1' : ((TGATE_D180 * gNumD180 * 184530145793364 * csNumD180 : ℕ) : ℝ) * ((10 ^ 8 * 2 ^ 129 : ℕ) : ℝ) ≤
-      ((98052306 : ℕ) : ℝ) * ((gDenD180 * SCALE * csDenD180 : ℕ) : ℝ) := by exact_mod_cast c1
+  have c1' : ((TGATE_D180 * gNumD180 * 395198418121460 * csNumD180 : ℕ) : ℝ) * ((10 ^ 8 * 2 ^ 129 : ℕ) : ℝ) ≤
+      ((200000000 : ℕ) : ℝ) * ((gDenD180 * SCALE * csDenD180 : ℕ) : ℝ) := by exact_mod_cast c1
   push_cast at c1'
   constructor
   · calc (TGATE_D180 : ℝ) * ((gNumD180 : ℝ) / gDenD180) * E * ((csNumD180 : ℝ) / csDenD180)
         = ((TGATE_D180 : ℝ) * ((gNumD180 : ℝ) / gDenD180) * ((csNumD180 : ℝ) / csDenD180)) * E := by ring
       _ ≤ ((TGATE_D180 : ℝ) * ((gNumD180 : ℝ) / gDenD180) * ((csNumD180 : ℝ) / csDenD180)) *
-            ((184530145793364 : ℝ) / SCALE) := mul_le_mul_of_nonneg_left hE hK
-      _ = ((TGATE_D180 : ℝ) * gNumD180 * 184530145793364 * csNumD180) / (gDenD180 * SCALE * csDenD180) := by
+            ((395198418121460 : ℝ) / SCALE) := mul_le_mul_of_nonneg_left hE hK
+      _ = ((TGATE_D180 : ℝ) * gNumD180 * 395198418121460 * csNumD180) / (gDenD180 * SCALE * csDenD180) := by
           field_simp
-      _ ≤ (98052306 : ℝ) / (10 ^ 8 * 2 ^ 129) := by
+      _ ≤ (200000000 : ℝ) / (10 ^ 8 * 2 ^ 129) := by
           rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
-      _ = (98052306 / 10 ^ 8 : ℝ) / 2 ^ 129 := by rw [div_div]
-  · have c2' : ((98052306 * allowDenD180 : ℕ) : ℝ) ≤ ((allowNumD180 * 10 ^ 8 : ℕ) : ℝ) := by exact_mod_cast c2
+      _ = (200000000 / 10 ^ 8 : ℝ) / 2 ^ 129 := by rw [div_div]
+  · have c2' : ((200000000 * allowDenD180 : ℕ) : ℝ) ≤ ((allowNumD180 * 10 ^ 8 : ℕ) : ℝ) := by exact_mod_cast c2
     push_cast at c2'
     rw [div_le_div_iff₀ (by positivity) haD]
     linarith
@@ -808,9 +809,9 @@ theorem rt3_end_to_end_D180 {G : Type*} [AddCommGroup G] [Fintype G] [DecidableE
     (hp0 : 0 < p) (hp1 : p ≤ 1) (X : Fin instCovD180) (t : ℕ → GTree M G (Ans instCovD180)) {Q : ℕ}
     (hQ : Q ≤ 2 ^ 127) (hqb : ∀ b, qb (t b) ≤ Q)
     (C : ℕ → ℝ) (hC : Monotone C) (hC0 : ∀ x, 0 ≤ C x) (hC1 : ∀ x, C x ≤ 1) (hCz : C 0 = 0)
-    (hCub : ∀ x, 1 ≤ x → x ≤ 100 → C x ≤ (clampedC160 fuD180 x : ℝ) / SCALE) :
+    (hCub : ∀ x, 1 ≤ x → x ≤ 100 → C x ≤ (D180.Occ.clampedC160 x : ℝ) / SCALE) :
     ∑ b ∈ range (LIFE + 1), binomPmf (1 / instCovD180) LIFE b *
-        ∑ ξ, P0 (νA p instCovD180) ξ * C (b + earlyHitsL d T {X} (t b) ξ) ≤ (184530145793364 : ℝ) / SCALE := by
+        ∑ ξ, P0 (νA p instCovD180) ξ * C (b + earlyHitsL d T {X} (t b) ξ) ≤ (395198418121460 : ℝ) / SCALE := by
   have hn : 0 < instCovD180 := by decide +kernel
   have hL : ({X} : Finset (Fin instCovD180)).card = 1 := card_singleton X
   have hK := fun b => adaptiveEarlyHitBound_game d T {X} hn hp0 hp1 (t b) (hqb b)

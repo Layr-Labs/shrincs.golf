@@ -37,17 +37,17 @@ def osum (l : List R) : R := l.foldr o.add o.zero
 /-- Multinomial `n! / (a! b! (n-a-b)!)`. -/
 def mult3 (n a b : Nat) : Nat := Nat.factorial n / (Nat.factorial a * Nat.factorial b * Nat.factorial (n - a - b))
 
-/-- `cF[n][v] = C(n,v) 63^(n-v) g n v` for `1 ≤ v ≤ n`, else `0`. -/
+/-- `cF[n][v] = C(n,v) 31^(n-v) g n v` for `1 ≤ v ≤ n`, else `0`. -/
 def cF (g : Nat → Nat → R) (n v : Nat) : R :=
-  if 1 ≤ v ∧ v ≤ n then o.mul (o.cst (Nat.choose n v * 63 ^ (n - v))) (g n v) else o.zero
+  if 1 ≤ v ∧ v ≤ n then o.mul (o.cst (Nat.choose n v * 31 ^ (n - v))) (g n v) else o.zero
 
-/-- `kJ = n!/(v1! v2! r!) 62^r Σ_d 2^(5-d) J n v1 v2 d`, `r = n - v1 - v2`. -/
+/-- `kJ = n!/(v1! v2! r!) 30^r Σ_d 2^(5-d) J n v1 v2 d`, `r = n - v1 - v2`. -/
 def kJ (T : Tab R) (n v1 v2 : Nat) : R :=
-  o.mul (o.cst (mult3 n v1 v2 * 62 ^ (n - v1 - v2)))
-    (osum o ((List.range 6).map fun d => o.mul (o.cst (2 ^ (5 - d))) (T.j n v1 v2 d)))
+  o.mul (o.cst (mult3 n v1 v2 * 30 ^ (n - v1 - v2)))
+    (osum o ((List.range 5).map fun d => o.mul (o.cst (2 ^ (4 - d))) (T.j n v1 v2 d)))
 
-/-- `kX[d] = n!/(v! x! r!) 62^r F3 n v x d`, `r = n - v - x`. -/
-def kX (T : Tab R) (d n v x : Nat) : R := o.mul (o.cst (mult3 n v x * 62 ^ (n - v - x))) (T.f3 n v x d)
+/-- `kX[d] = n!/(v! x! r!) 30^r F3 n v x d`, `r = n - v - x`. -/
+def kX (T : Tab R) (d n v x : Nat) : R := o.mul (o.cst (mult3 n v x * 30 ^ (n - v - x))) (T.f3 n v x d)
 
 /-- `(v1, v2)`, `v1 ∈ [1, n-1]`, `v2 ∈ [1, n-v1]` (the `kJ[n]` order). -/
 def jPairsN (n : Nat) : List (Nat × Nat) :=
@@ -101,11 +101,11 @@ def kXL (T : Tab R) (d n : Nat) : List (Nat × Nat × R) := (xPairsN n).map fun 
 
 /-- All products of `kX[d][n1] × kX[d][n2]`, keyed by `(min(v1+x2,7), min(v2+x1,7))`, weight `2^(5-d)`. -/
 def xprod (d : Nat) (A B : List (Nat × Nat × R)) : List (Nat × Nat × R) :=
-  A.flatMap fun a => B.map fun b => (min (a.1 + b.2.1) 7, min (b.1 + a.2.1) 7, o.mul (o.mul (o.cst (2 ^ (5 - d))) a.2.2) b.2.2)
+  A.flatMap fun a => B.map fun b => (min (a.1 + b.2.1) 7, min (b.1 + a.2.1) 7, o.mul (o.mul (o.cst (2 ^ (4 - d))) a.2.2) b.2.2)
 
 /-- All weighted products of a cell `(n1, n2)`, keyed: `[(p, r, 2^(5-d) kX[d][n1](v1,x1) kX[d][n2](v2,x2))]`. -/
 def xterms (K : Nat → Nat → List (Nat × Nat × R)) (n1 n2 : Nat) : List (Nat × Nat × R) :=
-  (List.range 6).flatMap fun d => xprod o d (K d n1) (K d n2)
+  (List.range 5).flatMap fun d => xprod o d (K d n1) (K d n2)
 
 /-- The value of a keyed term if its key is `(p, r)`, else `0`. -/
 def selv (p r : Nat) (e : Nat × Nat × R) : R := if e.1 = p ∧ e.2.1 = r then e.2.2 else o.zero
@@ -131,7 +131,7 @@ def bX (T : Tab R) : List (List (List (List R))) :=
     bXrow o T 9, bXrow o T 10]
 
 theorem bXrowL_congr (K K' : Nat → Nat → List (Nat × Nat × R))
-    (h : ∀ d, d < 6 → ∀ n, 1 ≤ n → n ≤ 10 → K d n = K' d n) (n1 : Nat) (h1 : 1 ≤ n1) (h1' : n1 ≤ 10) :
+    (h : ∀ d, d < 5 → ∀ n, 1 ≤ n → n ≤ 10 → K d n = K' d n) (n1 : Nat) (h1 : 1 ≤ n1) (h1' : n1 ≤ 10) :
     bXrowL o K n1 = bXrowL o K' n1 := by
   unfold bXrowL
   refine congrArg (List.cons []) (List.map_congr_left fun n2 hn2 => ?_)
@@ -147,12 +147,12 @@ theorem bXrowL_congr (K K' : Nat → Nat → List (Nat × Nat × R))
 /-- `XA[n][p][r] = Σ_d 2^(5-d) Σ kX[d][n](v, x)` over `(min v 7, min x 7) = (p, r)`. -/
 def bXA (T : Tab R) : List (List (List R)) :=
   [] :: (List.range' 1 10).map fun n => scat2 o (zmat o 8)
-    ((List.range 6).flatMap fun d => (xPairsN n).map fun a => (min a.1 7, min a.2 7, o.mul (o.cst (2 ^ (5 - d))) (kX o T d n a.1 a.2)))
+    ((List.range 5).flatMap fun d => (xPairsN n).map fun a => (min a.1 7, min a.2 7, o.mul (o.cst (2 ^ (4 - d))) (kX o T d n a.1 a.2)))
 
 /-- `XB[n]` = transpose of `XA[n]`. -/
 def bXB (T : Tab R) : List (List (List R)) :=
   [] :: (List.range' 1 10).map fun n => scat2 o (zmat o 8)
-    ((List.range 6).flatMap fun d => (xPairsN n).map fun a => (min a.2 7, min a.1 7, o.mul (o.cst (2 ^ (5 - d))) (kX o T d n a.1 a.2)))
+    ((List.range 5).flatMap fun d => (xPairsN n).map fun a => (min a.2 7, min a.1 7, o.mul (o.cst (2 ^ (4 - d))) (kX o T d n a.1 a.2)))
 
 end build
 

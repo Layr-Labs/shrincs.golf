@@ -5,22 +5,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase
 import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerHelpers
 import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerMerge
 
-/-!
-# `S = 2,899 B` verification of `bgs_build_owner` (`signImage`)
-
-Exports `bgsBuildOwner_spec`: from `SG_PC_bgs_build_owner = 0x1d3c` the 231-instruction `bgs_build_owner`
-lockstep-simulates `Scheme.bgsOwnerTreeM` (D180 caps `[3,4,5,6,7,7,8]`, bottom-leaf = guard-top on layer 7) and
-returns `merkleNodeOf root` (the raw `res.1` is the owner-tree answer) in `a4..a6`. With `targetLeaf = some tl`
-the 7 saved guard nodes land in `NARR` in wire order: depth `d < 6` at `narrEdge layer d = 13 + 6·layer + d`, the
-leaf guard (`d = 6`) at `NARR[layer]` (`ownerSlot layer d`). Every other `NARR` slot and every dword outside
-`ownerNarr layer ++ bgsBuildOwnerMem sp` is kept.
-
-Proof: the iterative post-order loop is matched against the recursive `Scheme.bgsOwnerSubtreeM` by height
-induction (`bboPair_spec` for `k = 0`, `bboSucc_spec` for `k + 1`). Leaves come from
-`BgsOwnerHelpers.bboLeafOne_spec` (a `Node`: `chainNodeOf` of the leaf combine, or the guard top on the bottom
-layer), merges from `BgsOwnerMerge.bboMergeEdge_spec`. The exact query count of a height-`k` subtree is
-`bboSubtreeQueries (leafHashBlocks rNext) k` (`1501` / bottom layer `1437` for the full owner).
--/
+/-! # BGS owner tree refinement -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.BgsOwner
 
@@ -82,25 +67,26 @@ def RnAt (rNext : Option (List (BitVec 256))) (ptr : Word) (s : MachineState) : 
   match rNext with
   | none => s.getReg .x18 = 0#64
   | some rs =>
-      rs.length = 64 ∧ s.getReg .x18 = ptr ∧ ptr ≠ 0#64 ∧
-      ptr.toNat % 8 = 0 ∧ 0x1800 ≤ ptr.toNat ∧ ptr.toNat + 2048 ≤ 0x2800 ∧ RootArrayAt s ptr rs
+      rs.length = 128 ∧ s.getReg .x18 = ptr ∧ ptr ≠ 0#64 ∧
+      ptr.toNat % 8 = 0 ∧ 0x6000 ≤ ptr.toNat ∧ ptr.toNat + 4096 ≤ 0x8000 ∧ RootArrayAt s ptr rs
 
 /-- `s3` + digits frame for the (optional) target leaf. -/
 def TgtAt (targetLeaf : Option Nat) (cw : Option BgsDigits) (s : MachineState) : Prop :=
   match targetLeaf with
   | none => s.getReg .x19 = 0xffffffffffffffff#64
   | some tl =>
-      tl < 64 ∧ s.getReg .x19 = BitVec.ofNat 64 tl ∧
-      ∃ d, cw = some d ∧ (∀ j : Fin 7, (d j).val ≤ bgsCap j.val) ∧ BgsDigitsAt s d
+      tl < 32 ∧ s.getReg .x19 = BitVec.ofNat 64 tl ∧
+      ∃ d, cw = some d ∧ (∀ j : Fin 6, (d j).val ≤ bgsCap j.val) ∧ BgsDigitsAt s d
 
 /-- Loop-invariant frame of `bgs_build_owner` (everything a subtree run never changes). -/
-structure Frame (skSeed : BitVec 128) (layer w1 : Nat) (rNext : Option (List (BitVec 256))) (ptr : Word)
+structure Frame (skSeed : BitVec 128) (layer w1 owner : Nat) (rNext : Option (List (BitVec 256))) (ptr : Word)
     (targetLeaf : Option Nat) (cw : Option BgsDigits) (sp1 : Word) (s : MachineState) : Prop where
   sp : s.getReg .x2 = sp1
+  r3 : s.getReg .x3 = BitVec.ofNat 64 owner
   r8 : s.getReg .x8 = BitVec.ofNat 64 layer
   r9 : s.getReg .x9 = BitVec.ofNat 64 w1
   r20 : s.getReg .x20 = BitVec.ofNat 64 (narrEdge layer 0)
-  r23 : s.getReg .x23 = 64#64
+  r23 : s.getReg .x23 = 32#64
   sk : SkSeedAt s skSeed
   cc : CCapAt s
   rn : RnAt rNext ptr s
@@ -206,8 +192,8 @@ theorem rs_mm_sub {sp1 : Word} {h k : Nat} (hh : h ≤ k) :
   exact rsub_nil _
 
 theorem rs_mm_fpn {layer : Nat} {sp1 : Word} {h k : Nat} (hh : h ≤ k) :
-    RSub (narrRange (narrEdge layer 0 + (5 - h)) :: BgsOwnerMerge.bboMergeMem sp1 h) (FPN layer sp1 k) := by
-  refine rsub_cons (0x3000 + 32 * narrEdge layer 0, 0x3000 + 32 * narrEdge layer 5 + 24)
+    RSub (narrRange (narrEdge layer 0 + (4 - h)) :: BgsOwnerMerge.bboMergeMem sp1 h) (FPN layer sp1 k) := by
+  refine rsub_cons (0x3000 + 32 * narrEdge layer 0, 0x3000 + 32 * narrEdge layer 4 + 24)
     (by simp [FPN, ownerNarr]) (by simp only [narrRange, narrEdge]; omega)
     (by simp only [narrRange, narrEdge]; omega) ?_
   unfold FPN; exact rsub_trans (rs_mm_sub hh) rsub_app_r
@@ -216,8 +202,8 @@ theorem rs_top1 {sp : Word} : RSub [(sp.toNat - 80, sp.toNat)] (bgsBuildOwnerMem
   refine rsub_cons (sp.toNat - 128, sp.toNat) (by simp [bgsBuildOwnerMem]) (by dsimp only; omega) le_rfl ?_
   exact rsub_nil _
 
-theorem rs_top2 {sp sp1 : Word} (hsp1 : sp1.toNat = sp.toNat - 80) (hlo : 0x6050 ≤ sp.toNat) :
-    RSub (bboSubtreeMem sp1 5) (bgsBuildOwnerMem sp) := by
+theorem rs_top2 {sp sp1 : Word} (hsp1 : sp1.toNat = sp.toNat - 80) (hlo : 0x9050 ≤ sp.toNat) :
+    RSub (bboSubtreeMem sp1 4) (bgsBuildOwnerMem sp) := by
   unfold bboSubtreeMem
   refine rsub_cons (0x1000, 0x1040) (by simp [bgsBuildOwnerMem, bgsBuildOwnerScratchMem]) le_rfl le_rfl ?_
   refine rsub_cons (0x1200, 0x1220) (by simp [bgsBuildOwnerMem, bgsBuildOwnerScratchMem]) le_rfl le_rfl ?_
@@ -230,15 +216,15 @@ theorem rs_top2 {sp sp1 : Word} (hsp1 : sp1.toNat = sp.toNat - 80) (hlo : 0x6050
     (by dsimp only; omega) ?_
   exact rsub_nil _
 
-theorem rs_top3 {sp : Word} : RSub [(0x1600 + 32 * 6, 0x1600 + 32 * 6 + 24)] (bgsBuildOwnerMem sp) := by
+theorem rs_top3 {sp : Word} : RSub [(0x1600 + 32 * 5, 0x1600 + 32 * 5 + 24)] (bgsBuildOwnerMem sp) := by
   refine rsub_cons (0x1600, 0x1700) (by simp [bgsBuildOwnerMem, bgsBuildOwnerScratchMem])
     (by dsimp only; omega) (by dsimp only; omega) ?_
   exact rsub_nil _
 
-theorem fpn_facts {layer : Nat} {sp1 : Word} (hl : layer < 8) (hal : sp1.toNat % 8 = 0)
-    (hlo : 0x6000 ≤ sp1.toNat) (k : Nat) (hk : k ≤ 5) :
+theorem fpn_facts {layer : Nat} {sp1 : Word} (hl : layer < 9) (hal : sp1.toNat % 8 = 0)
+    (hlo : 0x9000 ≤ sp1.toNat) (k : Nat) (hk : k ≤ 4) :
     ∀ r ∈ FPN layer sp1 k, (r.1 % 8 = 0 ∧ r.2 % 8 = 0) ∧ 0x0060 ≤ r.1 ∧
-      (0x1327 ≤ r.1 ∨ r.2 ≤ 0x1300) ∧ (0x2800 ≤ r.1 ∨ r.2 ≤ 0x1800) := by
+      (0x1327 ≤ r.1 ∨ r.2 ≤ 0x1300) ∧ (0x8000 ≤ r.1 ∨ r.2 ≤ 0x6000) := by
   intro r hr
   simp only [FPN, ownerNarr, narrRange, narrLeafGuard, narrEdge, bboSubtreeMem, List.cons_append,
     List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -258,17 +244,17 @@ theorem narr_keep_plain {rs : List (Nat × Nat)} {s t : MachineState} {j : Nat} 
     (hrs : ∀ r ∈ rs, r.2 ≤ 0x3000 ∨ 0x46a0 ≤ r.1) (h : NarrAt s j nd) : NarrAt t j nd :=
   NarrAt.of_memEqOutside hj hm hrs h
 
-theorem ownerSlot_lt {layer d : Nat} (hl : layer < 8) : ownerSlot layer d < N_NARR := by
+theorem ownerSlot_lt {layer d : Nat} (hl : layer < 9) : ownerSlot layer d < N_NARR := by
   unfold ownerSlot narrEdge narrLeafGuard N_NARR; split <;> omega
 
-theorem ownerSlot_ne {layer d d' : Nat} (hl : layer < 8) (hd' : d' < 6) (hne : d ≠ d') :
+theorem ownerSlot_ne {layer d d' : Nat} (hl : layer < 9) (hd' : d' < 5) (hne : d ≠ d') :
     ownerSlot layer d ≠ narrEdge layer 0 + d' := by
   unfold ownerSlot narrEdge narrLeafGuard; split <;> omega
 
-theorem ownerSlot_edge {layer d : Nat} (hd : d < 6) : narrEdge layer 0 + d = ownerSlot layer d := by
+theorem ownerSlot_edge {layer d : Nat} (hd : d < 5) : narrEdge layer 0 + d = ownerSlot layer d := by
   unfold ownerSlot narrEdge; rw [if_pos hd]; omega
 
-theorem ownerSlot_leaf (layer : Nat) : layer = ownerSlot layer 6 := by
+theorem ownerSlot_leaf (layer : Nat) : layer = ownerSlot layer 5 := by
   unfold ownerSlot narrLeafGuard; simp
 
 private theorem skSeedAt_of_mem {ranges : List (Nat × Nat)} {s t : MachineState} {sk : BitVec 128}
@@ -307,9 +293,9 @@ private theorem digitsAt_of_mem {ranges : List (Nat × Nat)} {s t : MachineState
 private theorem rootArrayAt_of_mem {ranges : List (Nat × Nat)} {s t : MachineState}
     {ptr : Word} {rs : List (BitVec 256)}
     (hm : MemEqOutside ranges s t)
-    (hptr_lo : 0x1800 ≤ ptr.toNat) (hptr_hi : ptr.toNat + 2048 ≤ 0x2800)
-    (hlen : rs.length = 64)
-    (hdisj : ∀ rng ∈ ranges, 0x2800 ≤ rng.1 ∨ rng.2 ≤ 0x1800)
+    (hptr_lo : 0x6000 ≤ ptr.toNat) (hptr_hi : ptr.toNat + 4096 ≤ 0x8000)
+    (hlen : rs.length = 128)
+    (hdisj : ∀ rng ∈ ranges, 0x8000 ≤ rng.1 ∨ rng.2 ≤ 0x6000)
     (h : RootArrayAt s ptr rs) : RootArrayAt t ptr rs := by
   intro i hi
   have hget : ∀ off : Nat, off ≤ 16 →
@@ -345,15 +331,16 @@ private theorem tstackSlot_of_all {s t : MachineState} {slot : Nat} {nd : Node}
     (hm : ∀ a, t.getMem a = s.getMem a) (h : TStackSlot s slot nd) : TStackSlot t slot nd :=
   ⟨by rw [hm]; exact h.1, by rw [hm]; exact h.2.1, by rw [hm]; exact h.2.2⟩
 
-theorem Frame.transport {sk : BitVec 128} {layer w1 : Nat} {rNext : Option (List (BitVec 256))} {ptr : Word}
+theorem Frame.transport {sk : BitVec 128} {layer w1 owner : Nat} {rNext : Option (List (BitVec 256))} {ptr : Word}
     {T : Option Nat} {cw : Option BgsDigits} {sp1 : Word} {s t : MachineState}
-    (hF : Frame sk layer w1 rNext ptr T cw sp1 s) (hl : layer < 8)
-    (hal : sp1.toNat % 8 = 0) (hlo : 0x6000 ≤ sp1.toNat)
-    (hr : RegsPreserved bboSubtreeClob s t) (hm : MemEqOutside (FPN layer sp1 5) s t) :
-    Frame sk layer w1 rNext ptr T cw sp1 t := by
-  have hf := fpn_facts hl hal hlo 5 le_rfl
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    (hF : Frame sk layer w1 owner rNext ptr T cw sp1 s) (hl : layer < 9)
+    (hal : sp1.toNat % 8 = 0) (hlo : 0x9000 ≤ sp1.toNat)
+    (hr : RegsPreserved bboSubtreeClob s t) (hm : MemEqOutside (FPN layer sp1 4) s t) :
+    Frame sk layer w1 owner rNext ptr T cw sp1 t := by
+  have hf := fpn_facts hl hal hlo 4 le_rfl
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hr .x2 (by decide)]; exact hF.sp
+  · rw [hr .x3 (by decide)]; exact hF.r3
   · rw [hr .x8 (by decide)]; exact hF.r8
   · rw [hr .x9 (by decide)]; exact hF.r9
   · rw [hr .x20 (by decide)]; exact hF.r20
@@ -377,9 +364,9 @@ theorem Frame.transport {sk : BitVec 128} {layer w1 : Nat} {rNext : Option (List
       exact ⟨htl, by rw [hr .x19 (by decide)]; exact h19, d, hcw, hcap,
         digitsAt_of_mem hm (fun r h => (hf r h).1) (fun r h => by have := (hf r h).2.2.1; omega) hdig⟩
 
-theorem Frame.tl {sk : BitVec 128} {layer w1 : Nat} {rNext : Option (List (BitVec 256))} {ptr : Word}
+theorem Frame.tl {sk : BitVec 128} {layer w1 owner : Nat} {rNext : Option (List (BitVec 256))} {ptr : Word}
     {T : Option Nat} {cw : Option BgsDigits} {sp1 : Word} {s : MachineState}
-    (hF : Frame sk layer w1 rNext ptr T cw sp1 s) {tl : Nat} (hT : T = some tl) : tl < 64 := by
+    (hF : Frame sk layer w1 owner rNext ptr T cw sp1 s) {tl : Nat} (hT : T = some tl) : tl < 32 := by
   have h := hF.tg
   subst hT
   exact h.1
@@ -391,20 +378,21 @@ theorem Frame.tl {sk : BitVec 128} {layer w1 : Nat} {rNext : Option (List (BitVe
 private theorem leafW (pos layer owner leaf : Nat)
     (rNext : Option (List (BitVec 256))) (rNextPtr : Word)
     (targetLeaf : Option Nat) (cw : Option BgsDigits) (sd : Node) (sp1 : Word)
-    (hl : layer < 8) (hlf : leaf < 64) (hsd : nodeHi sd = false)
-    (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
+    (hl : layer < 9) (hlf : leaf < 32) (hsd : nodeHi sd = false)
+    (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x9000 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
     (s : MachineState)
     (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 50))
     (hsp : s.getReg .x2 = sp1)
+    (hgp : s.getReg .x3 = BitVec.ofNat 64 owner)
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
     (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf)
     (ha4 : s.getReg .x14 = nodeLo0 sd)
     (ha5 : s.getReg .x15 = nodeLo1 sd)
     (hcc : CCapAt s) (hrn : RnAt rNext rNextPtr s) (htg : TgtAt targetLeaf cw s) :
-    SimRun signImage s (bgsLeafOneM pos layer owner leaf rNext targetLeaf cw sd) 340
+    SimRun signImage s (bgsLeafOneM pos layer owner leaf rNext targetLeaf cw sd) 400
       (fun t res cost =>
-        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
+        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 110) ∧
         t.getReg .x14 = nodeLo0 res.1 ∧
         t.getReg .x15 = nodeLo1 res.1 ∧
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
@@ -414,10 +402,10 @@ private theorem leafW (pos layer owner leaf : Nat)
         MemEqOutside (narrRange layer :: bgsEdgeGuardMem sp1) s t ∧
         (targetLeaf ≠ some leaf → res.2 = none ∧ MemEqOutside (bgsEdgeGuardMem sp1) s t) ∧
         (targetLeaf = some leaf → ∃ m, res.2 = some m ∧ NarrAt t layer m) ∧
-        cost.steps ≤ 340 ∧ cost.cycles ≤ 1528 ∧ cost.blocks = 8 + leafHashBlocks rNext ∧
-        cost.calls = 8 + leafHashBlocks rNext) := by
+        cost.steps ≤ 400 ∧ cost.cycles ≤ 1800 ∧ cost.blocks = 9 + leafHashBlocks rNext ∧
+        cost.calls = 9 + leafHashBlocks rNext) := by
   have hL := BgsOwnerHelpers.bboLeafOne_spec pos layer owner leaf rNext rNextPtr targetLeaf cw
-    sd sp1 hl hlf hsd hsp_al hsp_lo (by omega) s hpc hsp hs0 hs1 hs6 ha4 ha5 hcc
+    sd sp1 hl hlf hsd hsp_al hsp_lo (by omega) s hpc hsp hgp hs0 hs1 hs6 ha4 ha5 hcc
     (by unfold RnAt at hrn; cases rNext <;> exact hrn)
     (by unfold TgtAt at htg; cases targetLeaf <;> exact htg)
   refine hL.conseq le_rfl ?_
@@ -435,10 +423,10 @@ private theorem leafW (pos layer owner leaf : Nat)
 private theorem mergeW (pos layer owner h base : Nat)
     (targetLeaf : Option Nat) (cw : Option BgsDigits)
     (left right : Node) (svL svR : List Node) (sp1 : Word)
-    (hl : layer < 8) (hh : h ≤ 5) (hbn : 2 * base + 1 < 64)
-    (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
+    (hl : layer < 9) (hh : h ≤ 4) (hbn : 2 * base + 1 < 32)
+    (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x9000 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
     (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 110))
     (hsp : s.getReg .x2 = sp1)
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
@@ -453,19 +441,19 @@ private theorem mergeW (pos layer owner h base : Nat)
     SimRun signImage s (bgsMergeEdgeM pos layer owner h base targetLeaf cw left right svL svR)
       (bboMergeMaxSteps h)
       (fun t res cost =>
-        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
+        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 110) ∧
         t.getReg .x14 = nodeLo0 (ownerRed h res.1) ∧
         t.getReg .x15 = nodeLo1 (ownerRed h res.1) ∧
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed h res.1)) ∧
         t.getReg .x24 = BitVec.ofNat 64 (h + 1) ∧
         t.getReg .x25 = BitVec.ofNat 64 base ∧
         RegsPreserved BgsOwnerMerge.bboMergeClob s t ∧
-        MemEqOutside (narrRange (narrEdge layer 0 + (5 - h)) :: BgsOwnerMerge.bboMergeMem sp1 h) s t ∧
+        MemEqOutside (narrRange (narrEdge layer 0 + (4 - h)) :: BgsOwnerMerge.bboMergeMem sp1 h) s t ∧
         ((∀ tl, targetLeaf = some tl → tl / 2 ^ (h + 1) ≠ base) →
           res.2 = [] ∧ MemEqOutside (BgsOwnerMerge.bboMergeMem sp1 h) s t) ∧
         (∀ tl, targetLeaf = some tl → tl / 2 ^ (h + 1) = base →
           ∃ m, res.2 = m :: (if tl / 2 ^ h = 2 * base then svL else svR) ∧
-            NarrAt t (narrEdge layer 0 + (5 - h)) m) ∧
+            NarrAt t (narrEdge layer 0 + (4 - h)) m) ∧
         cost.steps ≤ bboMergeMaxSteps h ∧
         cost.cycles ≤ bboMergeMaxCycles h ∧
         cost.blocks = bboMergeQueries h ∧
@@ -475,7 +463,7 @@ private theorem mergeW (pos layer owner h base : Nat)
   cases targetLeaf with
   | none =>
     refine (BgsOwnerMerge.bboMergeEdge_spec pos layer owner h base (narrEdge layer 0) none cw left right svL svR
-      sp1 (by omega) hh hbn hsp_al hsp_lo hsp_hi hsb s hpc hsp hs0 hs1 hs8 hs9 ha4 ha5 ha6 htsk hcc
+      sp1 (by omega) hh hbn hsp_al (by omega) hsp_hi hsb s hpc hsp hs0 hs1 hs8 hs9 ha4 ha5 ha6 htsk hcc
       htg).conseq le_rfl ?_
     rintro t res c ⟨h1, h2, h3, h4, h5, h6, h7, hsig, h9, h10, h11, h12⟩ _
     obtain ⟨hr0, hme⟩ := hsig
@@ -484,8 +472,8 @@ private theorem mergeW (pos layer owner h base : Nat)
   | some tl =>
     obtain ⟨h1t, h2t, d, hcw, hcap, hdig⟩ := htg
     refine (BgsOwnerMerge.bboMergeEdge_spec pos layer owner h base (narrEdge layer 0) (some tl) cw left right
-      svL svR sp1 (by omega) hh hbn hsp_al hsp_lo hsp_hi hsb s hpc hsp hs0 hs1 hs8 hs9 ha4 ha5 ha6 htsk hcc
-      ⟨h1t, h2t, hs20, hsb, d, hcw, hcap, hdig⟩).conseq le_rfl ?_
+      svL svR sp1 (by omega) hh hbn hsp_al (by omega) hsp_hi hsb s hpc hsp hs0 hs1 hs8 hs9 ha4 ha5 ha6 htsk hcc
+      ⟨by omega, h2t, hs20, hsb, d, hcw, hcap, hdig⟩).conseq le_rfl ?_
     rintro t res c ⟨h1, h2, h3, h4, h5, h6, h7, hsig, h9, h10, h11, h12⟩ _
     change (if tl / 2 ^ (h + 1) = base then _ else _) at hsig
     by_cases hin : tl / 2 ^ (h + 1) = base
@@ -510,7 +498,7 @@ private theorem mergeW (pos layer owner h base : Nat)
 /-- Post-condition of one height-`k` subtree run (`idx 10 → idx 107`). -/
 def SubPost (targetLeaf : Option Nat) (layer : Nat) (sp1 : Word) (lb k base : Nat)
     (s t : MachineState) (res : BitVec 256 × List Node) (cost : ExecCost) : Prop :=
-  t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
+  t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 110) ∧
   t.getReg .x14 = nodeLo0 (ownerRed k res.1) ∧
   t.getReg .x15 = nodeLo1 (ownerRed k res.1) ∧
   t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed k res.1)) ∧
@@ -522,7 +510,7 @@ def SubPost (targetLeaf : Option Nat) (layer : Nat) (sp1 : Word) (lb k base : Na
   ((∀ tl, targetLeaf = some tl → tl / 2 ^ (k + 1) ≠ base) →
     res.2 = [] ∧ MemEqOutside (bboSubtreeMem sp1 k) s t) ∧
   (∀ tl, targetLeaf = some tl → tl / 2 ^ (k + 1) = base →
-    res.2.length = k + 2 ∧ ∀ j, j < k + 2 → NarrAt t (ownerSlot layer (5 - k + j)) (res.2.getD j 0)) ∧
+    res.2.length = k + 2 ∧ ∀ j, j < k + 2 → NarrAt t (ownerSlot layer (4 - k + j)) (res.2.getD j 0)) ∧
   cost.steps ≤ bboSubtreeSteps k ∧
   cost.cycles ≤ bboSubtreeCycles k ∧
   cost.blocks = bboSubtreeQueries lb k ∧
@@ -532,9 +520,9 @@ def SubPost (targetLeaf : Option Nat) (layer : Nat) (sp1 : Word) (lb k base : Na
 def SubSpecAt (skSeed : BitVec 128) (pos layer owner : Nat)
     (rNext : Option (List (BitVec 256))) (rNextPtr : Word)
     (targetLeaf : Option Nat) (cw : Option BgsDigits) (sp1 : Word) (k : Nat) : Prop :=
-  ∀ base, base < 2 ^ (5 - k) → ∀ s : MachineState,
+  ∀ base, base < 2 ^ (4 - k) → ∀ s : MachineState,
     s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 10) →
-    Frame skSeed layer (bgsWord1 pos 0 owner) rNext rNextPtr targetLeaf cw sp1 s →
+    Frame skSeed layer (bgsWord1 pos 0 owner) owner rNext rNextPtr targetLeaf cw sp1 s →
     s.getReg .x22 = BitVec.ofNat 64 (base * 2 ^ (k + 1)) →
     SimRun signImage s (bgsOwnerSubtreeM skSeed pos layer owner rNext targetLeaf cw k base)
       (bboSubtreeSteps k) (SubPost targetLeaf layer sp1 (leafHashBlocks rNext) k base s)
@@ -554,20 +542,20 @@ private theorem narr_keep_all {s t : MachineState} {j : Nat} {nd : Node}
 private theorem bboPair_spec (skSeed : BitVec 128) (pos layer owner : Nat)
     (rNext : Option (List (BitVec 256))) (rNextPtr : Word)
     (targetLeaf : Option Nat) (cw : Option BgsDigits) (sp1 : Word)
-    (hl : layer < 8) (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp1.toNat)
+    (hl : layer < 9) (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x9000 ≤ sp1.toNat)
     (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES) :
     SubSpecAt skSeed pos layer owner rNext rNextPtr targetLeaf cw sp1 0 := by
   intro pair hpair s hpc hF hs6
-  have hp : pair < 32 := by simpa using hpair
+  have hp : pair < 16 := by simpa using hpair
   have hs6' : s.getReg .x22 = BitVec.ofNat 64 (2 * pair) := by rw [hs6]; congr 1; ring
   have hd2 : ∀ tl : Nat, tl / 2 ^ (0 + 1) = tl / 2 := fun _ => rfl
   have hmem := mem_bytes_val
   have hodd0 : ADDR_ODD_SEED.toNat = 0x2a00 := rfl
   have hodd8 : (ADDR_ODD_SEED + 8#64).toNat = 0x2a08 := rfl
-  have hslot5 : ownerSlot layer 5 = narrEdge layer 0 + (5 - 0) := by
-    rw [← ownerSlot_edge (by omega : 5 < 6)]
+  have hslot5 : ownerSlot layer 4 = narrEdge layer 0 + (4 - 0) := by
+    rw [← ownerSlot_edge (by omega : 4 < 5)]
   rw [bgsOwnerSubtreeM]
-  refine SimRun.conseq (m₁ := 36 + (340 + ((11 + 6) + (340 + bboMergeMaxSteps 0)))) ?_
+  refine SimRun.conseq (m₁ := 36 + (400 + ((11 + 6) + (400 + bboMergeMaxSteps 0)))) ?_
     (by simp only [bboSubtreeSteps]; omega) (fun _ _ _ h _ => h)
   refine simRun_bind' (bboEvenPrf_spec skSeed pos layer owner pair (by omega) hp s hpc hF.r8 hF.r9 hs6' hF.sk) ?_
   intro s1 ans c1 hP1 _
@@ -578,14 +566,14 @@ private theorem bboPair_spec (skSeed : BitVec 128) (pos layer owner : Nat)
   -- even leaf `2 * pair`
   refine simRun_bind' (leafW pos layer owner (2 * pair) rNext rNextPtr targetLeaf cw
       (seedNode (ans.extractLsb' 0 128)) sp1 hl (by omega) (by simp [seedNode, nodeHi_mkNode])
-      hsp_al hsp_lo hsp_hi s1 h1pc hF1.sp hF1.r8 hF1.r9 (by rw [h1r .x22 (by decide), hs6'])
+      hsp_al hsp_lo hsp_hi s1 h1pc hF1.sp hF1.r3 hF1.r8 hF1.r9 (by rw [h1r .x22 (by decide), hs6'])
       h1a4 h1a5 hF1.cc hF1.rn hF1.tg) ?_
   intro s2 rL c2 hP2 _
   obtain ⟨lAns, lSv⟩ := rL
   obtain ⟨h2pc, h2a4, h2a5, h2a6, h2x24, h2x25, h2r, h2m, h2nt, h2t, h2st, h2cy, h2bl, h2ca⟩ := hP2
   have h2x22 : s2.getReg .x22 = BitVec.ofNat 64 (2 * pair) := by
     rw [h2r .x22 (by decide), h1r .x22 (by decide), hs6']
-  have h2x23 : s2.getReg .x23 = 64#64 := by rw [h2r .x23 (by decide)]; exact hF1.r23
+  have h2x23 : s2.getReg .x23 = 32#64 := by rw [h2r .x23 (by decide)]; exact hF1.r23
   -- push the left leaf node to `TSTACK[0]`, then odd seed
   obtain ⟨s3, hst3, h3pc, h3x22, h3tsk, h3r, h3m⟩ := bboPush_spec 0 (2 * pair) (2 * pair) lAns
     (by omega) (by omega) (by omega) (by omega) s2 h2pc h2x22 h2x23 h2x24 h2x25 h2a4 h2a5 h2a6
@@ -610,7 +598,7 @@ private theorem bboPair_spec (skSeed : BitVec 128) (pos layer owner : Nat)
   -- odd leaf `2 * pair + 1`
   refine simRun_bind' (leafW pos layer owner (2 * pair + 1) rNext rNextPtr targetLeaf cw
       (seedNode (ans.extractLsb' 128 128)) sp1 hl (by omega) (by simp [seedNode, nodeHi_mkNode])
-      hsp_al hsp_lo hsp_hi s4 h4pc hF4.sp hF4.r8 hF4.r9 (by rw [h4r .x22 (by decide)]; exact h3x22)
+      hsp_al hsp_lo hsp_hi s4 h4pc hF4.sp hF4.r3 hF4.r8 hF4.r9 (by rw [h4r .x22 (by decide)]; exact h3x22)
       h4a4 h4a5 hF4.cc hF4.rn hF4.tg) ?_
   intro s5 rR c5 hP5 _
   obtain ⟨rAns, rSv⟩ := rR
@@ -653,9 +641,9 @@ private theorem bboPair_spec (skSeed : BitVec 128) (pos layer owner : Nat)
       refine ⟨rfl, ?_⟩
       intro j hj
       rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
-      · show NarrAt t (ownerSlot layer 5) m
+      · show NarrAt t (ownerSlot layer 4) m
         rw [hslot5]; exact hnode
-      · show NarrAt t (ownerSlot layer 6) m0
+      · show NarrAt t (ownerSlot layer 5) m0
         rw [← ownerSlot_leaf]
         have n3 := narr_keep_plain h3m hlt6 (by rng_tac) hnode0
         have n4 := narr_keep_all h4m n3
@@ -670,9 +658,9 @@ private theorem bboPair_spec (skSeed : BitVec 128) (pos layer owner : Nat)
       refine ⟨rfl, ?_⟩
       intro j hj
       rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
-      · show NarrAt t (ownerSlot layer 5) m
+      · show NarrAt t (ownerSlot layer 4) m
         rw [hslot5]; exact hnode
-      · show NarrAt t (ownerSlot layer 6) m0
+      · show NarrAt t (ownerSlot layer 5) m0
         rw [← ownerSlot_leaf]
         exact narr_keep_one h6m hlt6 (by unfold narrEdge; omega) (by rng_tac) hnode0
   · subst h1c
@@ -698,21 +686,21 @@ private theorem reg_frame (r : Reg) (hr : r ∉ bgsBuildOwnerClob)
 private theorem bboSucc_spec (skSeed : BitVec 128) (pos layer owner : Nat)
     (rNext : Option (List (BitVec 256))) (rNextPtr : Word)
     (targetLeaf : Option Nat) (cw : Option BgsDigits) (sp1 : Word)
-    (hl : layer < 8) (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp1.toNat)
-    (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES) (k : Nat) (hk : k + 1 ≤ 5)
+    (hl : layer < 9) (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x9000 ≤ sp1.toNat)
+    (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES) (k : Nat) (hk : k + 1 ≤ 4)
     (ih : SubSpecAt skSeed pos layer owner rNext rNextPtr targetLeaf cw sp1 k) :
     SubSpecAt skSeed pos layer owner rNext rNextPtr targetLeaf cw sp1 (k + 1) := by
   intro b hb s hpc hF hs6
   have hmem := mem_bytes_val
   have hPpos : 0 < 2 ^ (k + 1) := Nat.two_pow_pos _
-  have hB2 : 2 ^ (5 - k) = 2 * 2 ^ (5 - (k + 1)) := by
-    rw [show 5 - k = 5 - (k + 1) + 1 by omega, pow_succ]; ring
-  have hB16 : 2 ^ (5 - (k + 1)) ≤ 2 ^ 4 := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have hB2 : 2 ^ (4 - k) = 2 * 2 ^ (4 - (k + 1)) := by
+    rw [show 4 - k = 4 - (k + 1) + 1 by omega, pow_succ]; ring
+  have hB16 : 2 ^ (4 - (k + 1)) ≤ 2 ^ 4 := Nat.pow_le_pow_right (by norm_num) (by omega)
   have h16 : (2 : Nat) ^ 4 = 16 := rfl
-  have hBP : (b + 1) * 2 ^ (k + 1 + 1) ≤ 64 := by
-    calc (b + 1) * 2 ^ (k + 1 + 1) ≤ 2 ^ (5 - (k + 1)) * 2 ^ (k + 1 + 1) :=
+  have hBP : (b + 1) * 2 ^ (k + 1 + 1) ≤ 32 := by
+    calc (b + 1) * 2 ^ (k + 1 + 1) ≤ 2 ^ (4 - (k + 1)) * 2 ^ (k + 1 + 1) :=
           Nat.mul_le_mul_right _ (by omega)
-      _ = 64 := by rw [← pow_add, show 5 - (k + 1) + (k + 1 + 1) = 6 by omega]; rfl
+      _ = 32 := by rw [← pow_add, show 4 - (k + 1) + (k + 1 + 1) = 5 by omega]; rfl
   have hsplit : (b + 1) * 2 ^ (k + 1 + 1) = (2 * b + 1) * 2 ^ (k + 1) + 2 ^ (k + 1) := by ring
   have hC : 2 ^ (k + 1) ≤ (2 * b + 1) * 2 ^ (k + 1) := Nat.le_mul_of_pos_left _ (by omega)
   have hxL : b * 2 ^ (k + 1 + 1) = 2 * b * 2 ^ (k + 1) := by ring
@@ -720,7 +708,7 @@ private theorem bboSucc_spec (skSeed : BitVec 128) (pos layer owner : Nat)
   have hdiv : ∀ tl : Nat, tl / 2 ^ (k + 1 + 1) = tl / 2 ^ (k + 1) / 2 := fun tl => by
     rw [Nat.div_div_eq_div_mul, pow_succ]
   have hredk : ∀ a, ownerRed k a = chainNodeOf a := fun a => by
-    simp only [ownerRed, show k ≠ 5 by omega, if_false]
+    simp only [ownerRed, show k ≠ 4 by omega, if_false]
   rw [bgsOwnerSubtreeM]
   refine SimRun.conseq
     (m₁ := bboSubtreeSteps k + (11 + (bboSubtreeSteps k + bboMergeMaxSteps (k + 1)))) ?_
@@ -733,7 +721,7 @@ private theorem bboSucc_spec (skSeed : BitVec 128) (pos layer owner : Nat)
   obtain ⟨h1pc, h1a4, h1a5, h1a6, h1x22, h1x24, h1x25, h1r, h1m, h1nt, h1t, h1st, h1cy, h1bl, h1ca⟩ := hP1
   rw [hredk] at h1a4 h1a5 h1a6
   have hF1 := hF.transport hl hsp_al hsp_lo h1r (memEq_sub h1m (rs_fpn_mono (by omega)))
-  have hlf : (2 * b + 1) * 2 ^ (k + 1) - 1 < 64 := by omega
+  have hlf : (2 * b + 1) * 2 ^ (k + 1) - 1 < 32 := by omega
   have hlf1 : (2 * b + 1) * 2 ^ (k + 1) - 1 + 1 = (2 * b + 1) * 2 ^ (k + 1) := by omega
   -- push the left root to `TSTACK[k+1]`
   obtain ⟨s2, hst2, h2pc, h2x22, h2tsk, h2r, h2m⟩ :=
@@ -778,7 +766,7 @@ private theorem bboSucc_spec (skSeed : BitVec 128) (pos layer owner : Nat)
   · intro tl hT hin
     obtain ⟨m, hm, hnode⟩ := h4t tl hT hin
     rw [hm]
-    have hslot : ownerSlot layer (5 - (k + 1)) = narrEdge layer 0 + (5 - (k + 1)) := by
+    have hslot : ownerSlot layer (4 - (k + 1)) = narrEdge layer 0 + (4 - (k + 1)) := by
       rw [← ownerSlot_edge (by omega)]
     by_cases hlft : tl / 2 ^ (k + 1) = 2 * b
     · rw [if_pos hlft]
@@ -790,9 +778,9 @@ private theorem bboSucc_spec (skSeed : BitVec 128) (pos layer owner : Nat)
       refine ⟨by simp only [List.length_cons, hlen], ?_⟩
       intro j hj
       rcases j with _ | j
-      · show NarrAt t (ownerSlot layer (5 - (k + 1))) m
+      · show NarrAt t (ownerSlot layer (4 - (k + 1))) m
         rw [hslot]; exact hnode
-      · rw [List.getD_cons_succ, show 5 - (k + 1) + (j + 1) = 5 - k + j by omega]
+      · rw [List.getD_cons_succ, show 4 - (k + 1) + (j + 1) = 4 - k + j by omega]
         have n1 := hnodes j (by omega)
         have n2 := narr_keep_plain h2m (ownerSlot_lt hl) (by rng_tac) n1
         have n3 := narr_keep_plain hsR (ownerSlot_lt hl) (by rng_tac) n2
@@ -804,9 +792,9 @@ private theorem bboSucc_spec (skSeed : BitVec 128) (pos layer owner : Nat)
       refine ⟨by simp only [List.length_cons, hlen], ?_⟩
       intro j hj
       rcases j with _ | j
-      · show NarrAt t (ownerSlot layer (5 - (k + 1))) m
+      · show NarrAt t (ownerSlot layer (4 - (k + 1))) m
         rw [hslot]; exact hnode
-      · rw [List.getD_cons_succ, show 5 - (k + 1) + (j + 1) = 5 - k + j by omega]
+      · rw [List.getD_cons_succ, show 4 - (k + 1) + (j + 1) = 4 - k + j by omega]
         exact narr_keep_one h4m (ownerSlot_lt hl) (Ne.symm (ownerSlot_ne hl (by omega) (by omega)))
           (by rng_tac) (hnodes j (by omega))
   · simp only [ExecCost.add, bboSubtreeSteps] at h4st ⊢
@@ -821,9 +809,9 @@ private theorem bboSucc_spec (skSeed : BitVec 128) (pos layer owner : Nat)
 private theorem bboSubtree_spec (skSeed : BitVec 128) (pos layer owner : Nat)
     (rNext : Option (List (BitVec 256))) (rNextPtr : Word)
     (targetLeaf : Option Nat) (cw : Option BgsDigits) (sp1 : Word)
-    (hl : layer < 8) (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp1.toNat)
+    (hl : layer < 9) (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x9000 ≤ sp1.toNat)
     (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES) :
-    ∀ k, k ≤ 5 → SubSpecAt skSeed pos layer owner rNext rNextPtr targetLeaf cw sp1 k := by
+    ∀ k, k ≤ 4 → SubSpecAt skSeed pos layer owner rNext rNextPtr targetLeaf cw sp1 k := by
   intro k
   induction k with
   | zero =>
@@ -843,24 +831,25 @@ private theorem bboSubtree_spec (skSeed : BitVec 128) (pos layer owner : Nat)
     reduction the owner root is consumed with) in `(a4, a5, a6)`, preserves every non-clobbered register and
     every dword outside `ownerNarr layer ++ bgsBuildOwnerMem sp` (no `NARR` write at all when `targetLeaf = none`),
     and with `targetLeaf = some tl` writes the 7 saved guard nodes at `NARR[ownerSlot layer j]`
-    (`j < 6`: `narrEdge layer j`; `j = 6`: `NARR[layer]`). Inputs: `s0 = layer < 8`, `s1 = bgsWord1 pos 0 owner`,
+    (`j < 6`: `narrEdge layer j`; `j = 6`: `NARR[layer]`). Inputs: `s0 = layer < 9`, `s1 = bgsWord1 pos 0 owner`,
     `s2 = R_next` (`merkleNodeOf` of the next layer's raw roots, or `0`), `s3 = targetLeaf` (or `-1`),
-    `s4 = narrEdge layer 0 = 13 + 6·layer`, `sp ≥ 0x6050` (so `bgs_edge_guard`'s frame stays `≥ 0x6000`). -/
+    `s4 = narrEdge layer 0 = 13 + 6·layer`, `sp ≥ 0x9050` (so `bgs_edge_guard`'s frame stays `≥ 0x6000`). -/
 theorem bgsBuildOwner_spec
     (skSeed : BitVec 128) (pos layer owner : Nat)
     (rNext : Option (List (BitVec 256))) (targetLeaf : Option Nat) (cw : Option BgsDigits)
     (rNextPtr : Word) (s : MachineState)
-    (hl : layer < 8)
-    (hrn : ∀ rs, rNext = some rs → rs.length = 64 ∧ RootArrayAt s rNextPtr rs ∧
+    (hl : layer < 9)
+    (hrn : ∀ rs, rNext = some rs → rs.length = 128 ∧ RootArrayAt s rNextPtr rs ∧
       (rNextPtr = ADDR_RNEXT ∨ rNextPtr = ADDR_RCUR))
     (hrn0 : rNext = none → rNextPtr = 0#64)
-    (htgt : ∀ tl, targetLeaf = some tl → tl < 64 ∧
-      (∃ d, cw = some d ∧ (∀ j : Fin 7, (d j).val ≤ bgsCap j.val) ∧
-        ∀ j : Fin 7, (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 j.val)).toNat = (d j).val))
+    (htgt : ∀ tl, targetLeaf = some tl → tl < 32 ∧
+      (∃ d, cw = some d ∧ (∀ j : Fin 6, (d j).val ≤ bgsCap j.val) ∧
+        ∀ j : Fin 6, (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 j.val)).toNat = (d j).val))
     (hpc : s.pc = SG_PC_bgs_build_owner)
     (hsp_al : (s.getReg .x2).toNat % 8 = 0)
-    (hsp_lo : 0x6050 ≤ (s.getReg .x2).toNat)
+    (hsp_lo : 0x9050 ≤ (s.getReg .x2).toNat)
     (hsp_hi : (s.getReg .x2).toNat ≤ MEMORY_BYTES)
+    (hgp : s.getReg .x3 = BitVec.ofNat 64 owner)
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
     (hs2 : s.getReg .x18 = rNextPtr)
@@ -881,20 +870,20 @@ theorem bgsBuildOwner_spec
         MemEqOutside (ownerNarr layer ++ bgsBuildOwnerMem (s.getReg .x2)) s t ∧
         (targetLeaf = none → res.2 = [] ∧ MemEqOutside (bgsBuildOwnerMem (s.getReg .x2)) s t) ∧
         (∀ tl, targetLeaf = some tl →
-          res.2.length = 7 ∧ ∀ j, j < 7 → NarrAt t (ownerSlot layer j) (res.2.getD j 0)) ∧
+          res.2.length = 6 ∧ ∀ j, j < 6 → NarrAt t (ownerSlot layer j) (res.2.getD j 0)) ∧
         cost.steps ≤ bgsBuildOwnerMaxSteps ∧
         cost.cycles ≤ bgsBuildOwnerMaxCycles) := by
   have hmem := mem_bytes_val
   have hsp1n : (s.getReg .x2 + 0xffffffffffffffb0#64).toNat = (s.getReg .x2).toNat - 80 :=
     bv_add_neg80_toNat (by omega)
   obtain ⟨s0, hst0, h0pc, h0sp, h0x22, h0x23, hv0, hv1, hv2, hv3, hv4, hv5, hv6, h0r, h0m⟩ :=
-    bboPrologue_spec s hpc hsp_al hsp_lo hsp_hi
+    bboPrologue_spec s hpc hsp_al (by omega) hsp_hi
   generalize hsp1 : s.getReg .x2 + 0xffffffffffffffb0#64 = sp1 at h0sp hv0 hv1 hv2 hv3 hv4 hv5 hv6 hsp1n
   have hsp1_al : sp1.toNat % 8 = 0 := by omega
-  have hsp1_lo : 0x6000 ≤ sp1.toNat := by omega
+  have hsp1_lo : 0x9000 ≤ sp1.toNat := by omega
   have hsp1_hi : sp1.toNat + 80 ≤ MEMORY_BYTES := by omega
-  have hF0 : Frame skSeed layer (bgsWord1 pos 0 owner) rNext rNextPtr targetLeaf cw sp1 s0 := by
-    refine ⟨h0sp, by rw [h0r .x8 (by decide), hs0], by rw [h0r .x9 (by decide), hs1],
+  have hF0 : Frame skSeed layer (bgsWord1 pos 0 owner) owner rNext rNextPtr targetLeaf cw sp1 s0 := by
+    refine ⟨h0sp, by rw [h0r .x3 (by decide), hgp], by rw [h0r .x8 (by decide), hs0], by rw [h0r .x9 (by decide), hs1],
       by rw [h0r .x20 (by decide), hs4], h0x23,
       skSeedAt_of_mem h0m (by rng_tac) hsk,
       ccapAt_of_mem h0m (by rng_tac) (by rng_tac) hccap, ?_, ?_⟩
@@ -903,7 +892,7 @@ theorem bgsBuildOwner_spec
       | none => rw [h0r .x18 (by decide), hs2, hrn0 rfl]
       | some rs =>
         obtain ⟨hlen, hna, hptr⟩ := hrn rs rfl
-        have hp : rNextPtr.toNat % 8 = 0 ∧ 0x1800 ≤ rNextPtr.toNat ∧ rNextPtr.toNat + 2048 ≤ 0x2800 ∧
+        have hp : rNextPtr.toNat % 8 = 0 ∧ 0x6000 ≤ rNextPtr.toNat ∧ rNextPtr.toNat + 4096 ≤ 0x8000 ∧
             rNextPtr ≠ 0#64 := by
           rcases hptr with rfl | rfl <;> decide
         exact ⟨hlen, by rw [h0r .x18 (by decide), hs2], hp.2.2.2, hp.1, hp.2.1, hp.2.2.1,
@@ -919,24 +908,24 @@ theorem bgsBuildOwner_spec
         apply BitVec.eq_of_toNat_eq
         rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := (d ⟨j, hj⟩).isLt; omega)]
         exact hdig ⟨j, hj⟩
-  have hx22 : s0.getReg .x22 = BitVec.ofNat 64 (0 * 2 ^ (5 + 1)) := by rw [h0x22]; rfl
+  have hx22 : s0.getReg .x22 = BitVec.ofNat 64 (0 * 2 ^ (4 + 1)) := by rw [h0x22]; rfl
   have hSub := bboSubtree_spec skSeed pos layer owner rNext rNextPtr targetLeaf cw sp1 hl
-    hsp1_al hsp1_lo hsp1_hi 5 le_rfl 0 (by decide) s0 h0pc hF0 hx22
+    hsp1_al hsp1_lo hsp1_hi 4 le_rfl 0 (by decide) s0 h0pc hF0 hx22
   unfold bgsOwnerTreeM
-  refine SimRun.conseq (m₁ := 10 + (bboSubtreeSteps 5 + (11 + 9))) ?_
+  refine SimRun.conseq (m₁ := 10 + (bboSubtreeSteps 4 + (11 + 9))) ?_
     (by unfold bgsBuildOwnerMaxSteps; omega) (fun _ _ _ h _ => h)
   refine simRun_steps_then' hst0 (simRun_then_exists' (cyc := 11 + 9) hSub ?_)
   intro u res c hP _
   obtain ⟨hupc, hu14, hu15, hu16, hux22, hux24, hux25, hur, hum, hunt, hut, hust, hucy, hubl, huca⟩ := hP
-  have hred5 : ownerRed 5 res.1 = merkleNodeOf res.1 := by simp [ownerRed]
+  have hred5 : ownerRed 4 res.1 = merkleNodeOf res.1 := by simp [ownerRed]
   rw [hred5] at hu14 hu15 hu16
   have hFu := hF0.transport hl hsp1_al hsp1_lo hur hum
-  obtain ⟨w, hstw, hwpc, hwx22, hwtsk, hwr, hwm⟩ := bboPush_spec 6 63 0 (merkleNodeOf res.1)
+  obtain ⟨w, hstw, hwpc, hwx22, hwtsk, hwr, hwm⟩ := bboPush_spec 5 31 0 (merkleNodeOf res.1)
     (by omega) (by omega) (by omega) (by omega) u hupc (by rw [hux22]; rfl) hFu.r23
     (by rw [hux24]) hux25 hu14 hu15 hu16
   rw [if_neg (by omega)] at hwpc
   obtain ⟨t, hstt, htpc, htx1, htx2, htx22, htx23, htx24, htx25, htx26, htx27, htr, htm⟩ :=
-    bboEpi_spec (s.getReg .x2) hsp_al hsp_lo hsp_hi w hwpc
+    bboEpi_spec (s.getReg .x2) hsp_al (by omega) hsp_hi w hwpc
       (by rw [hsp1, hwr .x2 (by decide)]; exact hFu.sp)
   rw [hsp1] at htpc htx1 htx22 htx23 htx24 htx25 htx26 htx27
   have hsave : ∀ a : Word, sp1.toNat ≤ a.toNat → a.toNat < sp1.toNat + 56 →
@@ -987,14 +976,14 @@ theorem bgsBuildOwner_spec
     refine ⟨hlen, ?_⟩
     intro j hj
     have n := hnodes j (by omega)
-    rw [show 5 - 5 + j = j by omega] at n
+    rw [show 4 - 4 + j = j by omega] at n
     exact narr_keep_all htm (narr_keep_plain hwm (ownerSlot_lt hl) (by rng_tac) n)
   · simp only [ExecCost.add]; unfold bgsBuildOwnerMaxSteps; omega
   · simp only [ExecCost.add]; unfold bgsBuildOwnerMaxCycles; omega
 
 /-- The `10,704`-B D180 select table at `SEL_BASE = 0xffd630` survives any `bgs_build_owner` call whose frame
     satisfies the memory postcondition of `bgsBuildOwner_spec` with `sp ≤ SEL_LO`. -/
-theorem bgsBuildOwner_selTableAt {layer : Nat} {sp : Word} {s t : MachineState} (hl : layer < 8)
+theorem bgsBuildOwner_selTableAt {layer : Nat} {sp : Word} {s t : MachineState} (hl : layer < 9)
     (hsp : sp.toNat ≤ SEL_LO)
     (h : MemEqOutside (ownerNarr layer ++ bgsBuildOwnerMem sp) s t) (hm : SelTableAt s) :
     SelTableAt t := by

@@ -3,14 +3,14 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsTree
 import ShrincsGolfCandidate.Bgs4.Scheme
 
 /-!
-# `S = 2,899 B` RV64IM verification of `ht_ver_tree` and `store_child` (`verifyImage`)
+# `S = 2,882 B` RV64IM verification of `ht_ver_tree` and `store_child` (`verifyImage`)
 
-Proves `htVerTree_spec`: starting at `AutoLayout.VR_PC_ht_ver_tree = 0x1d48` in `verifyImage`, the
+Proves `htVerTree_spec`: starting at `AutoLayout.VR_PC_ht_ver_tree = 0x1cb0` in `verifyImage`, the
 `131`-instruction `ht_ver_tree` subroutine lockstep-simulates `verTreeM` (= `Scheme.verifyLeafM` followed by
 `Scheme.authClimbM` over the hashed auth levels) for every HT layer `layer < 4` (`L = htL layer ≤ 22`,
 `maxStep = htW layer - 1 ≤ 64`).
 
-Deltas against Wave D (`2,925 B`):
+Hypertree verification:
 * `run_chain` (`a7 = 1`): step `0` → `step1NodeOf` (`w2 % 141`), later steps → `chainNodeOf` (`w2 % 134`);
   this is `Scheme.chainRed`, and the chain loop simulates `Scheme.verifyLeafM.goChains`;
 * merged layers (`layer ≠ 3`, `Params.htMerged`): the auth loop hashes levels `0 .. height - 2` only; at
@@ -43,29 +43,26 @@ set_option linter.unusedVariables false
     SECTION 1: Code slice, footprint, cost bounds, bit/wire helpers
     ============================================================================ -/
 
-/-- The `131` RV64IM instructions of `ht_ver_tree` in `verifyImage` (`0x1d48..0x1f54`, words `850..980`). -/
+/-- The `131` RV64IM instructions of `ht_ver_tree` in `verifyImage` (`0x1cb0..0x1ebc`, words `812..942`). -/
 def htVerTreeCode : List (BitVec 32) := [
-  0xfe010113#32, 0x00113023#32, 0x01613423#32, 0x01713823#32, 0x00100893#32, 0x00000b13#32,
-  0x00000b93#32, 0x000012b7#32, 0x3802b283#32, 0x00848513#32, 0x005b0863#32, 0x0162b333#32,
-  0x406b0533#32, 0x01550533#32, 0xfadff0ef#32, 0x000012b7#32, 0x30028293#32, 0x016282b3#32,
-  0x0002c683#32, 0x40dc8633#32, 0x00c49513#32, 0x010a1393#32, 0x00756533#32, 0x01cb1393#32,
-  0x00756533#32, 0x00090593#32, 0xe85ff0ef#32, 0x000032b7#32, 0x80028293#32, 0x004b1313#32,
-  0x006282b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x01681333#32, 0x006bebb3#32, 0x001b0b13#32,
-  0xf98b46e3#32, 0x00001337#32, 0x10000293#32, 0x00c49393#32, 0x0072e2b3#32, 0x010a1393#32,
-  0x0072e2b3#32, 0x028b9393#32, 0x0072e2b3#32, 0x00533023#32, 0x01233423#32, 0x000033b7#32,
-  0x80038393#32, 0x01030e13#32, 0x004c1e93#32, 0x0003bf03#32, 0x01ee3023#32, 0x00838393#32,
-  0x008e0e13#32, 0xff8e8e93#32, 0xfe0e96e3#32, 0x004c1593#32, 0x04f58593#32, 0xfc05f593#32,
-  0x00b30eb3#32, 0x01de7863#32, 0x000e3023#32, 0x008e0e13#32, 0xffde6ce3#32, 0x00000293#32,
-  0x00001537#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03800513#32, 0x57c000ef#32,
-  0x00000b13#32, 0x000a0b93#32, 0x00070e13#32, 0x00078e93#32, 0x00080f13#32, 0x01640533#32,
-  0xeadff0ef#32, 0xfff98293#32, 0x005b1c63#32, 0x00300293#32, 0x00548863#32, 0x001bf293#32,
-  0x0bc000ef#32, 0x0a40006f#32, 0x00001337#32, 0x001bf293#32, 0x02029063#32, 0x01c33823#32,
-  0x01d33c23#32, 0x02e33023#32, 0x02f33423#32, 0x00181393#32, 0x007f6f33#32, 0x01c0006f#32,
-  0x00e33823#32, 0x00f33c23#32, 0x03c33023#32, 0x03d33423#32, 0x001f1f13#32, 0x01e86f33#32,
-  0x001bdb93#32, 0x20000293#32, 0x00c49393#32, 0x0072e2b3#32, 0x010b9393#32, 0x0072e2b3#32,
-  0x01cb1393#32, 0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x01233423#32,
-  0x02033823#32, 0x02033c23#32, 0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32,
-  0x20060613#32, 0x00000073#32, 0x03800513#32, 0x4ac000ef#32, 0x001b0b13#32, 0xf33b4ae3#32,
+  0xfe010113#32, 0x00113023#32, 0x01613423#32, 0x01713823#32, 0x00100893#32, 0x00000b13#32, 0x00000b93#32,
+  0x000012b7#32, 0x3802b283#32, 0x00948513#32, 0x005b0863#32, 0x0162b333#32, 0x406b0533#32, 0x01550533#32,
+  0xfadff0ef#32, 0x000012b7#32, 0x30028293#32, 0x016282b3#32, 0x0002c683#32, 0x40dc8633#32, 0x00c49513#32,
+  0x010a1393#32, 0x00756533#32, 0x01cb1393#32, 0x00756533#32, 0x00090593#32, 0xe85ff0ef#32, 0x000032b7#32,
+  0x80028293#32, 0x004b1313#32, 0x006282b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x01681333#32, 0x006bebb3#32,
+  0x001b0b13#32, 0xf98b46e3#32, 0x00001337#32, 0x10000293#32, 0x00c49393#32, 0x0072e2b3#32, 0x010a1393#32,
+  0x0072e2b3#32, 0x028b9393#32, 0x0072e2b3#32, 0x00533023#32, 0x01233423#32, 0x000033b7#32, 0x80038393#32,
+  0x01030e13#32, 0x004c1e93#32, 0x0003bf03#32, 0x01ee3023#32, 0x00838393#32, 0x008e0e13#32, 0xff8e8e93#32,
+  0xfe0e96e3#32, 0x004c1593#32, 0x04f58593#32, 0xfc05f593#32, 0x00b30eb3#32, 0x01de7863#32, 0x000e3023#32,
+  0x008e0e13#32, 0xffde6ce3#32, 0x00000293#32, 0x00001537#32, 0x00001637#32, 0x20060613#32, 0x00000073#32,
+  0x03800513#32, 0xe71ff0ef#32, 0x00000b13#32, 0x000a0b93#32, 0x00070e13#32, 0x00078e93#32, 0x00080f13#32,
+  0x01640533#32, 0xeadff0ef#32, 0xfff98293#32, 0x005b1c63#32, 0x00300293#32, 0x00548863#32, 0x001bf293#32,
+  0x0bc000ef#32, 0x0a40006f#32, 0x00001337#32, 0x001bf293#32, 0x02029063#32, 0x01c33823#32, 0x01d33c23#32,
+  0x02e33023#32, 0x02f33423#32, 0x00181393#32, 0x007f6f33#32, 0x01c0006f#32, 0x00e33823#32, 0x00f33c23#32,
+  0x03c33023#32, 0x03d33423#32, 0x001f1f13#32, 0x01e86f33#32, 0x001bdb93#32, 0x20000293#32, 0x00c49393#32,
+  0x0072e2b3#32, 0x010b9393#32, 0x0072e2b3#32, 0x01cb1393#32, 0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32,
+  0x00533023#32, 0x01233423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32, 0x00001537#32, 0x04000593#32,
+  0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03800513#32, 0xda1ff0ef#32, 0x001b0b13#32, 0xf33b4ae3#32,
   0x00013083#32, 0x00813b03#32, 0x01013b83#32, 0x02010113#32, 0x00008067#32
 ]
 
@@ -538,7 +535,7 @@ private theorem vtCallRc : ∀ s : MachineState, s.pc = VT + BitVec.ofNat 64 (4 
 private theorem vtCallHrLeaf : ∀ s : MachineState, s.pc = VT + BitVec.ofNat 64 (4 * 71) →
     Steps verifyImage s 1 1
       ((s.setReg .x1 (VT + BitVec.ofNat 64 (4 * 72))).setPC AutoLayout.VR_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_htVerTree_verify 71 0x57c000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_htVerTree_verify 71 0xe71ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vtCallRsnAuth : ∀ s : MachineState, s.pc = VT + BitVec.ofNat 64 (4 * 78) →
     Steps verifyImage s 1 1
@@ -548,7 +545,7 @@ private theorem vtCallRsnAuth : ∀ s : MachineState, s.pc = VT + BitVec.ofNat 6
 private theorem vtCallHrAuth : ∀ s : MachineState, s.pc = VT + BitVec.ofNat 64 (4 * 123) →
     Steps verifyImage s 1 1
       ((s.setReg .x1 (VT + BitVec.ofNat 64 (4 * 124))).setPC AutoLayout.VR_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_htVerTree_verify 123 0x4ac000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_htVerTree_verify 123 0xda1ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vtCallSc : ∀ s : MachineState, s.pc = VT + BitVec.ofNat 64 (4 * 84) →
     Steps verifyImage s 1 1
@@ -803,7 +800,7 @@ private theorem vtChain_iter (layer tree leaf ob si ci hiMask : Nat) (nd : Node)
   have hL_le : htL layer ≤ 24 := (htL_bounds layer).2
   have hci24 : ci < 24 := lt_of_lt_of_le hci hL_le
   have hms_le : htW layer - 1 ≤ 64 := htW_sub1_le layer
-  have hN : N_NARR = 181 := rfl
+  have hN : N_NARR = 180 := rfl
   have hidx : chainIdxNat layer ob si ci < N_NARR := chainIdxNat_lt hl hci hob
   have hsubChA : CodeAt verifyImage (VT + BitVec.ofNat 64 (4 * 15)) vtBlkChA :=
     CodeAt.sub codeAt_htVerTree_verify 15 3 (by rw [htVerTreeCode_len]; decide)
@@ -813,7 +810,7 @@ private theorem vtChain_iter (layer tree leaf ob si ci hiMask : Nat) (nd : Node)
     CodeAt.sub codeAt_htVerTree_verify 27 10 (by rw [htVerTreeCode_len]; decide)
   have hlbu_dig : htVerTreeCode[18]? = some 0x0002c683#32 := rfl
   -- Step 1: [7..13] chain_idx
-  have hpcC : s.pc = 0x2318#64 := by rw [hpc]; decide
+  have hpcC : s.pc = 0x1ccc#64 := by rw [hpc]; decide
   obtain ⟨s1, k, hstC, hk, hpc1', hs1_10, hregs1, hmem1⟩ :=
     chainIdxVer_spec codeAt_chainIdxVer_verify s hpcC layer ob si ci (by omega) (by omega) (by omega)
       (by omega) hs1 hs5 hs6 hctr
@@ -1765,7 +1762,7 @@ private theorem vtLeafHash_spec (layer tree leaf : Nat) (endpoints : List Node)
     exact ⟨by omega, by omega, by omega, trivial⟩
 
 /-! ============================================================================
-    SECTION 5b: `store_child` (`17` insns at `0x1f54`): ordered merged-root children → `CHILD`
+    SECTION 5b: `store_child` (`17` insns at `0x1ebc`): ordered merged-root children → `CHILD`
     ============================================================================ -/
 
 /-- `CHILD = [0x2a40, 0x2a78)` holds the ordered children `ch = (left, right)` of a merged root in node
@@ -1795,7 +1792,7 @@ theorem ChildAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState
     by rw [key _ (by decide) (by decide)]; exact h16, by rw [key _ (by decide) (by decide)]; exact h32,
     by rw [key _ (by decide) (by decide)]; exact h40, by rw [key _ (by decide) (by decide)]; exact h48⟩
 
-/-- The `17` RV64IM instructions of `store_child` (`0x1f54..0x1f98`, words `981..997`). -/
+/-- The `17` RV64IM instructions of `store_child` (`0x1ebc..0x1f98`, words `981..997`). -/
 def storeChildCode : List (BitVec 32) := [
   0x00003337#32, 0xa4030313#32, 0x02029063#32, 0x01c33023#32, 0x01d33423#32, 0x01e33823#32,
   0x02e33023#32, 0x02f33423#32, 0x03033823#32, 0x00008067#32, 0x00e33023#32, 0x00f33423#32,
@@ -2668,7 +2665,7 @@ private theorem memEqOutside_append_right {r₁ r₂ : List (Nat × Nat)} {s t :
     (h : MemEqOutside r₂ s t) : MemEqOutside (r₁ ++ r₂) s t :=
   fun a ha => h a (fun rng hr => ha rng (List.mem_append_right _ hr))
 
-/-- **`ht_ver_tree` spec** (`S = 2,899 B`): exact RV64IM lockstep simulation of `ht_ver_tree` against
+/-- **`ht_ver_tree` spec** (`S = 2,882 B`): exact RV64IM lockstep simulation of `ht_ver_tree` against
     `verTreeM layer tree leaf height vf chains auth` for HT layer `layer < 4`.
 
     Inputs: `s0 = AB_l` (`ab`), `s1 = layer`, `s2 = tree`, `s3 = height`, `s4 = leaf`, `s5 = OB_l` (`ob`),
@@ -2943,58 +2940,10 @@ theorem htVerTree_spec
     SECTION 8: The `_start` code slice (shared by `VerHtLoop`, `BgsVerify` and `VerifyProof`)
     ============================================================================ -/
 
-/-- The `329` RV64IM instructions of `verify`'s `_start` (`0x1000..0x1524`, words `0..328`). -/
-def verifyTopCode : List (BitVec 32) := [
-  0x5c8000ef#32, 0x079000ef#32, 0x648010ef#32, 0x5a051863#32, 0x00c00513#32, 0x2cc010ef#32, 0x00001337#32, 0x00881293#32,
-  0x0032e293#32, 0x00533023#32, 0x00e33423#32, 0x00f33823#32, 0x03003383#32, 0x00733c23#32, 0x03803383#32, 0x02733023#32,
-  0x04003383#32, 0x02733423#32, 0x04803383#32, 0x02733823#32, 0x02033c23#32, 0x00000293#32, 0x00030513#32, 0x04000593#32,
-  0x00001637#32, 0x24060613#32, 0x00000073#32, 0x131000ef#32, 0x54050663#32, 0x00058f13#32, 0x0b400513#32, 0x264010ef#32,
-  0x0001ae37#32, 0x388e0e13#32, 0x030e0e33#32, 0x01ee0e33#32, 0x04100393#32, 0x01939393#32, 0x527e7263#32, 0x020e1e13#32,
-  0x01c7e7b3#32, 0x00000813#32, 0x21c010ef#32, 0x00000513#32, 0x335000ef#32, 0x00100513#32, 0x32d000ef#32, 0x1a1000ef#32,
-  0x000012b7#32, 0x38828293#32, 0x0002b203#32, 0x000012b7#32, 0x24028293#32, 0x0082bd83#32, 0x00000b93#32, 0x00000c13#32,
-  0x00000c93#32, 0x00700413#32, 0x03700a13#32, 0x000012b7#32, 0x33028293#32, 0x00141313#32, 0x006282b3#32, 0x0002d503#32,
-  0x021000ef#32, 0x00040e63#32, 0xfff40293#32, 0x00600313#32, 0x026282b3#32, 0x005dd933#32, 0x03f97913#32, 0x00c0006f#32,
-  0x030dd913#32, 0x00797913#32, 0x00600313#32, 0x026402b3#32, 0x005dd9b3#32, 0x03f9f993#32, 0x03091493#32, 0x009264b3#32,
-  0x00040513#32, 0x19c010ef#32, 0x000012b7#32, 0x32028293#32, 0x0062c303#32, 0x000012b7#32, 0x30028293#32, 0x0062c683#32,
-  0x40d30633#32, 0x30000513#32, 0x00c41393#32, 0x00756533#32, 0x01099393#32, 0x00756533#32, 0x00600393#32, 0x01c39393#32,
-  0x00756533#32, 0x00048593#32, 0x00100893#32, 0x05c010ef#32, 0x00001337#32, 0x40000293#32, 0x00c41393#32, 0x0072e2b3#32,
-  0x01099393#32, 0x0072e2b3#32, 0x02881393#32, 0x0072e2b3#32, 0x00933423#32, 0x00e33823#32, 0x00f33c23#32, 0x02033823#32,
-  0x02033c23#32, 0x03733023#32, 0x03833423#32, 0x029c9393#32, 0x0072e2b3#32, 0x00533023#32, 0x00000293#32, 0x00001537#32,
-  0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03900513#32, 0x7a0010ef#32, 0x00000a93#32, 0x00098b13#32,
-  0x00500293#32, 0x41528d33#32, 0x30000513#32, 0x00c41393#32, 0x00756533#32, 0x010b1393#32, 0x00756533#32, 0x01cd1393#32,
-  0x00756533#32, 0x00048593#32, 0x00000613#32, 0x000012b7#32, 0x32028293#32, 0x01a282b3#32, 0x0002c683#32, 0x00000893#32,
-  0x7a9000ef#32, 0x00070b93#32, 0x00078c13#32, 0x00080c93#32, 0x01aa0533#32, 0x08c010ef#32, 0x000012b7#32, 0x32028293#32,
-  0x01a282b3#32, 0x0002c303#32, 0x000012b7#32, 0x30028293#32, 0x01a282b3#32, 0x0002c683#32, 0x40d30633#32, 0x30000513#32,
-  0x00c41393#32, 0x00756533#32, 0x001b4393#32, 0x01039393#32, 0x00756533#32, 0x01cd1393#32, 0x00756533#32, 0x00048593#32,
-  0x749000ef#32, 0x00001337#32, 0x001b7293#32, 0x02029063#32, 0x01733823#32, 0x01833c23#32, 0x02e33023#32, 0x02f33423#32,
-  0x00181f13#32, 0x01ecef33#32, 0x01c0006f#32, 0x00e33823#32, 0x00f33c23#32, 0x03733023#32, 0x03833423#32, 0x001c9f13#32,
-  0x01e86f33#32, 0x001b5b13#32, 0x50000293#32, 0x00c41393#32, 0x0072e2b3#32, 0x010b1393#32, 0x0072e2b3#32, 0x01cd1393#32,
-  0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x00933423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32,
-  0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x01a03533#32, 0x03850513#32, 0x658010ef#32,
-  0x001a8a93#32, 0x00600293#32, 0xea5acce3#32, 0x00070b93#32, 0x00078c13#32, 0x00080c93#32, 0xffaa0a13#32, 0xfff40413#32,
-  0xd80456e3#32, 0x00000413#32, 0x00090993#32, 0x08d40513#32, 0x771000ef#32, 0x00200293#32, 0x00541e63#32, 0x000b8e13#32,
-  0x000c0e93#32, 0x000c8f13#32, 0x0019f293#32, 0x17c010ef#32, 0x0a80006f#32, 0x00001337#32, 0x0019f293#32, 0x02029063#32,
-  0x01733823#32, 0x01833c23#32, 0x02e33023#32, 0x02f33423#32, 0x00181f13#32, 0x01ecef33#32, 0x01c0006f#32, 0x00e33823#32,
-  0x00f33c23#32, 0x03733023#32, 0x03833423#32, 0x001c9f13#32, 0x01e86f33#32, 0x0019d993#32, 0x60000293#32, 0x01099393#32,
-  0x0072e2b3#32, 0x01c41393#32, 0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x00433423#32, 0x02033823#32,
-  0x02033c23#32, 0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03800513#32,
-  0x574010ef#32, 0x00070b93#32, 0x00078c13#32, 0x00080c93#32, 0x00140413#32, 0xf39ff06f#32, 0x00000193#32, 0x00719293#32,
-  0x00003337#32, 0xc0030313#32, 0x00628d33#32, 0x000d3983#32, 0x048d3a83#32, 0x068d3403#32, 0x00100313#32, 0x01331333#32,
-  0xfff30313#32, 0x00627a33#32, 0x01325933#32, 0x00001337#32, 0x000032b7#32, 0xa4028293#32, 0x0002be03#32, 0x01c33823#32,
-  0x0082be03#32, 0x01c33c23#32, 0x0202be03#32, 0x03c33023#32, 0x0282be03#32, 0x03c33423#32, 0x02033823#32, 0x02033c23#32,
-  0x0102be03#32, 0x0302b383#32, 0x00139393#32, 0x007e6e33#32, 0x030e1e13#32, 0x01233423#32, 0x000012b7#32, 0x35028293#32,
-  0x00118393#32, 0x00339393#32, 0x007282b3#32, 0x0002b383#32, 0x004e6293#32, 0x00819e13#32, 0x01c2e2b3#32, 0x00ca1e13#32,
-  0x01c2e2b3#32, 0x01839e13#32, 0x01c2e2b3#32, 0x00533023#32, 0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32,
-  0x20060613#32, 0x00000073#32, 0x00018513#32, 0x60c000ef#32, 0x0a050663#32, 0x00058b13#32, 0x00068b93#32, 0x00060f13#32,
-  0x00040513#32, 0x5bd000ef#32, 0x070d3e03#32, 0x030e0e33#32, 0x01ee0e33#32, 0x060d3383#32, 0x087e7263#32, 0x078d3e83#32,
-  0x01de1e33#32, 0x01c7e7b3#32, 0x00000813#32, 0x00040513#32, 0x575000ef#32, 0x00018513#32, 0x000b0593#32, 0x000b8613#32,
-  0x1c1000ef#32, 0x000012b7#32, 0x38028293#32, 0x00a2b023#32, 0x00018493#32, 0x008d3c03#32, 0x010d3c83#32, 0xfffc8c93#32,
-  0x57d000ef#32, 0x00090213#32, 0x00118193#32, 0x00400293#32, 0xea51c6e3#32, 0x00001337#32, 0x20033283#32, 0x02003383#32,
-  0x00729e63#32, 0x20833283#32, 0x02803383#32, 0x00729863#32, 0x00100293#32, 0x00000513#32, 0x00000073#32, 0x00100293#32,
-  0x00100513#32, 0x00000073#32
-]
+/-- The `336` RV64IM instructions of the verifier entry point. -/
+def verifyTopCode : List (BitVec 32) := AutoLayout.VR_CODE_start
 
-theorem verifyTopCode_len : verifyTopCode.length = 370 := rfl
+theorem verifyTopCode_len : verifyTopCode.length = 336 := rfl
 
 set_option maxRecDepth 100000 in
 theorem verifyTopCode_eq : AutoLayout.VR_CODE_start = verifyTopCode := rfl

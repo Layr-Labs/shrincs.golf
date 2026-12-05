@@ -2,11 +2,11 @@ import ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Frame
 
 /-!
-# `S = 2,899 B` blind game, §3: budget trimming (`BlindGame2899/Trim.lean`)
+# `S = 2,882 B` blind game, §3: budget trimming (`BlindGame2899/Trim.lean`)
 
 EXT-13 port of Wave D's `BlindGame.lean` §3 (`game idealProgram adv` → `gameTrimmed Q adv`, with
 `n := min Q LIFETIME`). Scheme-generic: it uses only `Programs`, `SigningLog`, the cost-cut semantics and
-`calls_signIdeal_pos`. The text is Wave D's, unchanged; it compiles as is on EXT-6's 2,899 B core.
+`calls_signIdeal_pos`. The text is Wave D's, unchanged; it compiles as is on EXT-6's 2,882 B core.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899

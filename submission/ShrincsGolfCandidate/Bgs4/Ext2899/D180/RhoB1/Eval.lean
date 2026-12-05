@@ -1,21 +1,6 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.BgsLocalData
 
-/-!
-# RHO-B1 · kernel evaluators for the D180 `f2`, `F3`, `J` tables
-
-Kernel-cost rules (measured on gate): `Nat` arithmetic on literals is GMP-backed and essentially free,
-`Int` arithmetic and long list manipulations are not.  So every evaluator here is `Nat`-only, keeps a
-`(pos, neg)` pair instead of signed values, and accumulates all outputs of one table in a single
-*packed* natural number: output field `f` sits at `B ^ f` (`B = XB = 2^320` or `XH = 2^640`).
-
-* `pdfs` — pair DFS over coordinates `k..` with the per-coordinate *max case split*
-  (`ch = 0`: `k ∉ S`; `ch = 2c-1`: value `c`, `e1_k = c ∧ e2_k ≤ c`; `ch = 2c`: value `c`, `e1_k < c ∧ e2_k = c`).
-* `dfs1` — single-codeword DFS (`ch = 0` or value `c`, `e_k = c`), also tracking `F_d` (`fs`).
-Both stop after the given rows and call a leaf function on the state.  Leaves collapse coordinate `6`
-through the digit-6 histograms of the bitsets.
-
-Kernel-checked; standard axioms only.
--/
+/-! Packed evaluation of the local double-coverage tables. -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1
 
@@ -56,7 +41,7 @@ def rowOf (k : Nat) : List (Nat × Nat × Nat) :=
 def rows (k n : Nat) : List (List (Nat × Nat × Nat)) := (List.range' k n).map rowOf
 
 /-- `[digit 6 = c]`, `c = 0..8`. -/
-def h6 : List Nat := pqP pqLit 6 1 :: (List.range' 1 8).map (pqQ pqLit 6)
+def h6 : List Nat := pqP pqLit 5 1 :: (List.range' 1 9).map (pqQ pqLit 5)
 
 /-- Digit-6 histogram of a bitset. -/
 def hist (x : Nat) : List Nat := h6.map fun h => pop (x &&& h)
@@ -76,7 +61,7 @@ structure PSt where
 def pA (t : Nat × Nat × Nat) (st : PSt) : PSt := ⟨st.am &&& t.1, st.e1 &&& t.2.1, st.e2 &&& t.2.2, st.D, !st.s⟩
 def pB (t : Nat × Nat × Nat) (st : PSt) : PSt := ⟨st.am &&& t.1, st.e1 &&& t.1, st.e2 &&& t.2.1, st.D, !st.s⟩
 /-- The `ch = 0` child (`k ∉ S`): the LCA-depth-`k` leaves join the `D` count. -/
-def p0 (k : Nat) (st : PSt) : PSt := ⟨st.am, st.e1, st.e2, st.D + 2 ^ (5 - k) * pop st.am, st.s⟩
+def p0 (k : Nat) (st : PSt) : PSt := ⟨st.am, st.e1, st.e2, st.D + 2 ^ (4 - k) * pop st.am, st.s⟩
 
 def PSt.dead (st : PSt) : Bool := st.am == 0 || st.e1 == 0 || st.e2 == 0
 
@@ -114,7 +99,7 @@ structure SSt where
 
 def sC (t : Nat × Nat × Nat) (st : SSt) : SSt := ⟨st.am &&& t.1, st.em &&& t.2.1, st.D, st.fs, !st.s⟩
 def s0 (k : Nat) (st : SSt) : SSt :=
-  ⟨st.am, st.em, st.D + 2 ^ (5 - k) * pop st.am, st.fs + pop st.am * 2 ^ (16 * k), st.s⟩
+  ⟨st.am, st.em, st.D + 2 ^ (4 - k) * pop st.am, st.fs + pop st.am * 2 ^ (16 * k), st.s⟩
 
 def SSt.dead (st : SSt) : Bool := st.am == 0 || st.em == 0
 
@@ -135,14 +120,14 @@ def srun : Nat → List Nat → SSt → SSt
 
 def sinit : SSt := ⟨tbLit.ones, tbLit.ones, 0, 0, true⟩
 
-/-! ### Leaves (coordinate `6` collapsed through histograms) -/
+/-! ### Leaves (coordinate `5` collapsed through histograms) -/
 
 /-- `qa Y A` with direct `Nat` primitives (kernel-fast). -/
 def qaN (Y A : Nat) : Nat :=
   let z := Nat.mul A Y
   Nat.mul z (Nat.add 1 (Nat.mul z (Nat.add 1 (Nat.mul z (Nat.add 1 z)))))
 
-/-- One pass over the digit-6 bins `h6` for the pair leaf: running counts `c1 = #{e1 < c}`,
+/-- One pass over the digit-5 bins `h6` for the pair leaf: running counts `c1 = #{e1 < c}`,
 `c2 = #{e2 < c}`, `ca = #{am < c}`; adds `(h1[c]·#{e2 ≤ c} + #{e1 < c}·h2[c]) · qa(#{am < c})`. -/
 def lsum2 (Y e1 e2 am : Nat) : List Nat → Nat → Nat → Nat → Nat → Nat
   | h :: hs, c1, c2, ca, acc =>
@@ -187,7 +172,7 @@ def fsGet (fs d : Nat) : Nat := fs / 2 ^ (16 * d) % 2 ^ 16
 
 /-- `Σ_d XB^(150 d) Σ_{x<3} F_d^x XB^(50 x) · pw (D - F_d)`. -/
 def gF3 (D fs : Nat) : Nat :=
-  (List.range 6).foldr (fun d acc =>
+  (List.range 5).foldr (fun d acc =>
     let F := fsGet fs d
     acc + XB ^ (150 * d) * hor [1, 1, 1] (F * XB ^ 50) * pwN XB (D - F)) 0
 
@@ -218,9 +203,9 @@ def jComb (H1 H2 : Nat × Nat) (s : Bool) : Nat × Nat :=
     (acc.1 + (a * c + b * e) * sh, acc.2 + (a * e + b * c) * sh)) (0, 0)
   sgnPair s r.1 r.2
 
-/-- `J` low leaf at depth `d`: two single DFS over coordinates `d+1..5` (+ coordinate 6 in the leaf). -/
+/-- `J` low leaf at depth `d`: two single DFS over coordinates `d+1..4` (+ coordinate 5 in the leaf). -/
 def leafJ (d : Nat) (st : PSt) : Nat × Nat :=
-  jComb (dfs1 leafH (rows (d + 1) (5 - d)) (d + 1) ⟨st.am, st.e1, st.D, 0, true⟩)
-        (dfs1 leafH (rows (d + 1) (5 - d)) (d + 1) ⟨st.am, st.e2, 0, 0, true⟩) st.s
+  jComb (dfs1 leafH (rows (d + 1) (4 - d)) (d + 1) ⟨st.am, st.e1, st.D, 0, true⟩)
+        (dfs1 leafH (rows (d + 1) (4 - d)) (d + 1) ⟨st.am, st.e2, 0, 0, true⟩) st.s
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1

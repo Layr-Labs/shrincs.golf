@@ -16,4 +16,19 @@ theorem clampedC160_le_succ (q : Nat) (h1 : 1 ≤ q) (h2 : q < Q_MAX) :
 theorem clampedC160_top_le : clampedC160 Q_MAX ≤ SCALE_160 := by
   rw [Q_MAX, clampedC160_100]; unfold SCALE_160 BgsLocal.SCALE_160; decide
 
+theorem clampedVec_get_succ_le (q r n : Nat)
+    (hq0 : 1 ≤ q) (hq : q ≤ Q_MAX) (hr : r ≤ BGS_R) (hn : n < min q 11) :
+    (clampedVec q r).get n ≤ (clampedVec q r).get (n + 1) := by
+  apply checkClampedVec_spec q BGS_R _ r hr n hn
+  change q ≤ 100 at hq
+  by_cases h : q ≤ 20
+  · exact List.all_eq_true.mp clampedVec_block_1 q (List.mem_range'_1.mpr (by omega))
+  by_cases h' : q ≤ 40
+  · exact List.all_eq_true.mp clampedVec_block_2 q (List.mem_range'_1.mpr (by omega))
+  by_cases h'' : q ≤ 60
+  · exact List.all_eq_true.mp clampedVec_block_3 q (List.mem_range'_1.mpr (by omega))
+  by_cases h''' : q ≤ 80
+  · exact List.all_eq_true.mp clampedVec_block_4 q (List.mem_range'_1.mpr (by omega))
+  exact List.all_eq_true.mp clampedVec_block_5 q (List.mem_range'_1.mpr (by omega))
+
 end ShrincsGolfCandidate.Bgs4.Ext2899.D180.Occ

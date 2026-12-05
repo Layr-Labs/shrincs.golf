@@ -1,24 +1,8 @@
 import ShrincsGolfCandidate.Bgs4.Codebook
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.BgsLocalDefs
 
-/-!
-# EXT-9: the 2,899 B core codebook and EXT-4's self-contained `D180` codebook agree
-
-EXT-6's core `Codebook` (`ShrincsGolfCandidate.Bgs4.Codebook`) and EXT-4's `D180/Codebook.lean`
-(`ShrincsGolfCandidate.Bgs4.Ext2899.D180.Codebook`) both carry a verbatim copy of the Wave D suffix DP and
-lexicographic unranking (`convWin`, `bgsDp`, `bgsUnrankStep`, `bgsUnrankRec`, `bgsUnrank`), with the same caps
-`c = [3,4,5,6,7,7,8]`, `E = 16`, `N = 27567`, and the same keep mask literal. This file proves that, so EXT-4's
-inclusion–exclusion certificate (`D180.BgsLocal.ieLocalSum`, stated over EXT-4's `keptRanks`/`bgsUnrank`) is about
-the codewords the 2,899 B scheme actually uses:
-
-* `bgsUnrank_core_eq` : core `bgsUnrank r = D180.bgsUnrank r` (structural induction on the identical equations);
-* `pcwMask_core_eq`   : the two keep-mask literals are equal;
-* `kr9 k`             : the core select map `d180SelFin k`, viewed in EXT-4's `Fin BGS_N`; it lands in
-                        `D180.BgsLocal.keptRanks` and is injective, so `keptEquiv9 : Fin 5352 ≃ keptRanks`;
-* `d180Unrank_eq_kr9` : core `d180Unrank k = D180.bgsUnrank (kr9 k)` (the digits of `Scheme.layerCw`).
-
-No `sorry`, no `native_decide`, no `bv_decide`.
--/
+/-! The V5 scheme and the D180 local certificate use the same caps, unranking
+    and keep mask. The select map enumerates the 1,120 kept ranks. -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.Occ2899
 
@@ -47,11 +31,11 @@ theorem bgsUnrankRec_core_eq : ∀ (m rem r : Nat) (i : Fin m),
   | 0, _, _, i => Fin.elim0 i
   | 1, rem, r, i => by simp only [ShrincsGolfCandidate.Bgs4.Codebook.bgsUnrankRec, D180.Codebook.bgsUnrankRec]
   | m + 2, rem, r, i => by
-    have hs := bgsUnrankStep_core_eq (m + 1) rem (ShrincsGolfCandidate.Bgs4.bgsCap (6 - (m + 1)) + 1) r 0
+    have hs := bgsUnrankStep_core_eq (m + 1) rem (ShrincsGolfCandidate.Bgs4.bgsCap (5 - (m + 1)) + 1) r 0
     rw [bgsCap_core_eq] at hs
     simp only [ShrincsGolfCandidate.Bgs4.Codebook.bgsUnrankRec, D180.Codebook.bgsUnrankRec]
     rw [bgsCap_core_eq, hs]
-    generalize D180.Codebook.bgsUnrankStep (m + 1) rem r 0 (D180.bgsCap (6 - (m + 1)) + 1) = p
+    generalize D180.Codebook.bgsUnrankStep (m + 1) rem r 0 (D180.bgsCap (5 - (m + 1)) + 1) = p
     obtain ⟨d, r'⟩ := p
     dsimp only
     split_ifs
@@ -70,7 +54,7 @@ theorem bgsUnrank_core_eq (r : Fin ShrincsGolfCandidate.Bgs4.BGS_N) :
 
 /-- The two keep-mask literals are equal. -/
 theorem pcwMask_core_eq : ShrincsGolfCandidate.Bgs4.Codebook.pcwMask = D180.Codebook.pcwMask := by
-  decide +kernel
+  rfl
 
 /-- The core select map as an element of EXT-4's `Fin BGS_N`. -/
 def kr9 (k : Fin ShrincsGolfCandidate.Bgs4.BGS_NP) : Fin D180.BGS_N :=
@@ -79,7 +63,7 @@ def kr9 (k : Fin ShrincsGolfCandidate.Bgs4.BGS_NP) : Fin D180.BGS_N :=
 
 theorem kr9_kept (k : Fin ShrincsGolfCandidate.Bgs4.BGS_NP) : D180.Codebook.pcwKeep (kr9 k).val = true := by
   have h := ShrincsGolfCandidate.Bgs4.Codebook.d180SelFin_keep k
-  have hlt : (ShrincsGolfCandidate.Bgs4.Codebook.d180SelFin k).val < 8 * 3446 :=
+  have hlt : (ShrincsGolfCandidate.Bgs4.Codebook.d180SelFin k).val < 8 * 496 :=
     lt_of_lt_of_le (ShrincsGolfCandidate.Bgs4.Codebook.d180SelFin k).isLt (by decide)
   rw [ShrincsGolfCandidate.Bgs4.Codebook.pcwKeep_eq_testBit _ hlt, pcwMask_core_eq] at h
   exact h
@@ -100,8 +84,7 @@ noncomputable def keptEquiv9 : Fin ShrincsGolfCandidate.Bgs4.BGS_NP ≃ {x : Fin
 
 theorem keptEquiv9_apply (k : Fin ShrincsGolfCandidate.Bgs4.BGS_NP) : (keptEquiv9 k).1 = kr9 k := rfl
 
-/-- The digits the 2,899 B scheme uses (`Codebook.d180Unrank`, i.e. `Scheme.layerCw`) are EXT-4's
-    `bgsUnrank` of the kept rank `kr9 k`. -/
+/-- Unranking a digest index in the scheme agrees with unranking its kept rank. -/
 theorem d180Unrank_eq_kr9 (k : Fin ShrincsGolfCandidate.Bgs4.BGS_NP) :
     ShrincsGolfCandidate.Bgs4.Codebook.d180Unrank k = D180.Codebook.bgsUnrank (kr9 k) := by
   unfold ShrincsGolfCandidate.Bgs4.Codebook.d180Unrank

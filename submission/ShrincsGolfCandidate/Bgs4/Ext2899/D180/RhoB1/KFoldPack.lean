@@ -115,13 +115,13 @@ theorem totL_flatMap {α : Type} (l : List α) (f : α → List (Nat × Nat × N
 
 /-- `packL (xterms natOps K n1 n2)`, nested. -/
 def packX (K : Nat → Nat → List (Nat × Nat × Nat)) (n1 n2 : Nat) : Nat :=
-  ((List.range 6).map fun d => ((K d n1).map fun a => packL ((K d n2).map fun b =>
-    (min (a.1 + b.2.1) 7, min (b.1 + a.2.1) 7, natOps.mul (natOps.mul (natOps.cst (2 ^ (5 - d))) a.2.2) b.2.2))).sum).sum
+  ((List.range 5).map fun d => ((K d n1).map fun a => packL ((K d n2).map fun b =>
+    (min (a.1 + b.2.1) 7, min (b.1 + a.2.1) 7, natOps.mul (natOps.mul (natOps.cst (2 ^ (4 - d))) a.2.2) b.2.2))).sum).sum
 
 /-- `totL (xterms natOps K n1 n2)`, nested. -/
 def totX (K : Nat → Nat → List (Nat × Nat × Nat)) (n1 n2 : Nat) : Nat :=
-  ((List.range 6).map fun d => ((K d n1).map fun a => totL ((K d n2).map fun b =>
-    (min (a.1 + b.2.1) 7, min (b.1 + a.2.1) 7, natOps.mul (natOps.mul (natOps.cst (2 ^ (5 - d))) a.2.2) b.2.2))).sum).sum
+  ((List.range 5).map fun d => ((K d n1).map fun a => totL ((K d n2).map fun b =>
+    (min (a.1 + b.2.1) 7, min (b.1 + a.2.1) 7, natOps.mul (natOps.mul (natOps.cst (2 ^ (4 - d))) a.2.2) b.2.2))).sum).sum
 
 theorem packX_eq (K : Nat → Nat → List (Nat × Nat × Nat)) (n1 n2 : Nat) : packL (xterms natOps K n1 n2) = packX K n1 n2 := by
   unfold xterms packX xprod

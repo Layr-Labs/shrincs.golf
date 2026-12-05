@@ -1,11 +1,6 @@
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.WotsPatch2899
 
-/-!
-# `S = 2,888 B` blind game: BGS coverage (`BlindGame2899/CoverGT.lean`)
-
-With Layer-7 `wireBgsLeaf` restored (`gtRouteB = 0`), `Disclosed2899` has NO bottom-layer sibling guard-top route,
-and `bgsDigestCoveredGT` is literally identical to `Security.Circuit.bgsDigestCovered`.
--/
+/-! Coverage for the V5 circuit. -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899
 
@@ -18,6 +13,8 @@ open ShrincsGolfCandidate.Bgs4.Security.WaveD.WotsPatch2899 (Disclosed2899)
 
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1200000
+
+/-! ### 1. `layerCw` is `d180Unrank` on real layers -/
 
 theorem layerCw_eq_d180Unrank (gd : GoodDigest) (s : Fin BGS_R) :
     layerCw gd s.val = d180Unrank (gd.ranks s) := by
@@ -50,14 +47,11 @@ theorem siblingIdx_ne_self (n : Nat) : siblingIdx n ≠ n := by
 theorem siblingIdx_siblingIdx (n : Nat) : siblingIdx (siblingIdx n) = n := by
   unfold siblingIdx; split_ifs <;> omega
 
-theorem siblingIdx_lt_64 {n : Nat} (hn : n < 64) : siblingIdx n < 64 := by
-  unfold siblingIdx; split_ifs <;> omega
+/-- The layer coverage predicate used by the blind game. -/
+abbrev bgsLayerCoveredGT := Security.Circuit.bgsLayerCovered
 
-abbrev bgsLayerCoveredGT : List GoodDigest → GoodDigest → Fin BGS_R → Prop :=
-  Security.Circuit.bgsLayerCovered
-
-abbrev bgsDigestCoveredGT : List GoodDigest → GoodDigest → Prop :=
-  Security.Circuit.bgsDigestCovered
+/-- The digest coverage predicate used by the blind game. -/
+abbrev bgsDigestCoveredGT := Security.Circuit.bgsDigestCovered
 
 theorem covered_imp_coveredGT {sd : List GoodDigest} {gd : GoodDigest}
     (h : Security.Circuit.bgsDigestCovered sd gd) : bgsDigestCoveredGT sd gd := h
@@ -65,9 +59,9 @@ theorem covered_imp_coveredGT {sd : List GoodDigest} {gd : GoodDigest}
 theorem coveredGT_mono {h1 h2 : List GoodDigest} (hsub : ∀ x ∈ h1, x ∈ h2)
     {gd : GoodDigest} (hc : bgsDigestCoveredGT h1 gd) : bgsDigestCoveredGT h2 gd := by
   intro s
-  obtain ⟨⟨p, hp, hL⟩, hE⟩ := hc s
-  refine ⟨⟨p, hsub p hp, hL⟩, fun j => ?_⟩
-  obtain ⟨p', hp', hEj⟩ := hE j
-  exact ⟨p', hsub p' hp', hEj⟩
+  obtain ⟨⟨p, hp, hleaf⟩, hEdge⟩ := hc s
+  refine ⟨⟨p, hsub p hp, hleaf⟩, fun j => ?_⟩
+  obtain ⟨p, hp, hreq⟩ := hEdge j
+  exact ⟨p, hsub p hp, hreq⟩
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899

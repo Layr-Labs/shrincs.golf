@@ -1,8 +1,9 @@
 import ShrincsGolfCandidate.Ext2899.RhoB3.VarDecompCore
 import ShrincsGolfCandidate.Bgs4.Ext2899.OccProbBridge2899
+import ShrincsGolfCandidate.Bgs4.Ext2899.Ext12.CappedLoad
 
 /-!
-# EXT-12 · `OccCap2899`: first-moment occupancy certificates at the capped i.i.d. tape load (`2,899 B`)
+# EXT-12 · `OccCap2899`: first-moment occupancy certificates at the capped i.i.d. tape load (`2,882 B`)
 
 The capped deterministic load of EXT-3 / EXT-10 is a fixed i.i.d. tape of length `L + N` with `L = 2^40` and
 `N = 2^31 + 2^20` (EXT-10's `ideal_secure_maxform_r97_avg`) or `N = 2^32` (RHO-B3's robustness variant).
@@ -16,17 +17,16 @@ for every `m ≥ inst0` and every `n ≤ n0`, at
 
 | theorem | `n0` | `inst0` | `μ_cap · 2^160` |
 |---|---|---|---|
-| `fmCert_cap_cov` | `2^40 + 2^31 + 2^20` | `111669149280` (`inst_cov`) | `201557978117600` |
-| `fmCert_e32_cov` | `2^40 + 2^32` | `111669149280` | `183827651731369` |
-| `fmCert_cap_pr`  | `2^40 + 2^31 + 2^20` | `110000000000` (`M_PR`, path-rejection robust) | `227232057396513` |
-| `fmCert_e32_pr`  | `2^40 + 2^32` | `110000000000` | `207162732006069` |
+| `fmCert_cap_cov` | `2^40 + 2^31 + 2^20` | `111669149280` (`inst_cov`) | `387673629918241` |
+| `fmCert_e32_cov` | `2^40 + 2^32` | `111669149280` | `392968738940136` |
+| `fmCert_cap_pr`  | `2^40 + 2^31 + 2^20` | `110000000000` (`M_PR`, path-rejection robust) | `430668371833720` |
+| `fmCert_e32_pr`  | `2^40 + 2^32` | `110000000000` | `436578038338574` |
 
-Each `μ_cap` is `⌈2^160 · (Σ_{q=1}^{100} pmfUb(q) · Cs(q) / 2^480 + tailUb(101) / 2^320)⌉`: the tightest numerator at
-scale `2^160`; nothing is rounded to a nicer constant.  `pmfUb` is RHO-B3's `pmfUbN` (`2^320` scale, any load, any
+Each `μ_cap` bounds the sum of the convolved occupancy table and the tail at scale `2^160`.  `pmfUb` is RHO-B3's `pmfUbN` (`2^320` scale, any load, any
 instance count), `Cs` is EXT-2's `CsD180` table (`= clampedC160 fuD180`), and `Cs` bounds EXT-9's
 `exactBgsCover_D180` on `1 ≤ q ≤ 100` (`exactBgsCover_D180_le`).
 
-Section 5 lifts this to RHO-B3's `ProbComp` model with the concrete 2,899 B body sampler (EXT-9's `sampleBgsBody`)
+Section 5 lifts this to RHO-B3's `ProbComp` model with the concrete 2,882 B body sampler (EXT-9's `sampleBgsBody`)
 and the coverage predicate `cov9` (EXT-9's `bgsDigestCovered`, written on bodies):
 `E_{t ← sampleList (digestD posD sampleBgsBody) n}[covDen posD sampleBgsBody cov9 t] ≤ μ_cap / 2^160` for every
 uniform position law `posD` on a finite type with at least `inst0` elements.
@@ -52,45 +52,7 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.D180.Occ2899 (BgsBody sampleBgsBody exact
 open ShrincsGolfCandidate.Bgs4.Ext2899.ConvOcc (CsD180 clampedC160_D180_eq)
 open scoped ENNReal BigOperators
 
-/-! ### 1. Loads and the `2^320`-scaled pmf at the capped load -/
-
-/-- EXT-10's capped load `L + N = 2^40 + (2^31 + 2^20)`. -/
-def N_CAP : ℕ := 2 ^ 40 + 2 ^ 34 + 2 ^ 22
-/-- RHO-B3's robustness load `2^40 + 2^32`. -/
-def N_E32 : ℕ := 2 ^ 40 + 2 ^ 32
-/-- `inst_cov` of `wel_mf.py` (EXT-4 / RHO-B3 / EXT-2). -/
-def INST_COV : ℕ := 111669149280
-/-- Path-rejection-robust instance threshold (`MaxForm2899Closure` §6: `Pr[|S| < M_PR] ≤ 2^-160`). -/
-def M_PR : ℕ := 110000000000
-
-
-
-/-- Upper-rounded `(1 - 1/inst)^(2^40 + 2^31 + 2^20)` at scale `2^320`. -/
-def yCap320 (inst : ℕ) : ℕ := dcl (dcl (yPow320 inst 40 * yPow320 inst 34) S320 * yPow320 inst 22) S320
-
-theorem yCap320_spec {inst : ℕ} (hinst : 1 ≤ inst) :
-    (1 - 1 / (inst : ℝ)) ^ N_CAP ≤ (yCap320 inst : ℝ) / S320 := by
-  have h0 := one_sub_inv_nonneg hinst
-  have h1 := mul_le_dcl_scaled (pow_nonneg h0 (2 ^ 40)) (pow_nonneg h0 (2 ^ 34))
-    (yPow320_spec hinst 40) (yPow320_spec hinst 34)
-  have h2 := mul_le_dcl_scaled (mul_nonneg (pow_nonneg h0 (2 ^ 40)) (pow_nonneg h0 (2 ^ 34)))
-    (pow_nonneg h0 (2 ^ 22)) h1 (yPow320_spec hinst 22)
-  unfold N_CAP
-  rw [pow_add, pow_add]
-  exact h2
-
-/-- `2^320`-scaled pmf literal at the capped load. -/
-def pmfCapUb320 (inst q : ℕ) : ℕ := pmfUbN inst N_CAP (yCap320 inst) q
-
-theorem pmfCapUb320_le {inst : ℕ} (hinst : 2 ≤ inst) (q : ℕ) :
-    pmfR (1 / (inst : ℝ)) N_CAP q ≤ (pmfCapUb320 inst q : ℝ) / S320 :=
-  pmfR_le_pmfUbN hinst (yCap320_spec (by omega)) q
-
-theorem pmfE32Ub320_le {inst : ℕ} (hinst : 2 ≤ inst) (q : ℕ) :
-    pmfR (1 / (inst : ℝ)) N_E32 q ≤ (pmfConvUb320 inst 32 q : ℝ) / S320 :=
-  pmfConvUb320_le hinst 32 q
-
-/-! ### 2. The first-moment grid and its integer certificate form -/
+/-! ### The first-moment grid and its integer certificate form -/
 
 /-- The 100 loads `1, …, 100` on which `Cs` bounds the coverage function. -/
 def fmGrid : List ℕ := List.range' 1 100
@@ -196,83 +158,81 @@ theorem fm_of_cert {wt : ℕ → ℕ} {tw inst0 n0 mu : ℕ} (hinst : 2 ≤ inst
 
 /-! ### 3. The four kernel certificates -/
 
-/-- Capped load `2^40 + 2^31 + 2^20`, `inst_cov`: `μ_cap · 2^160 = 201557978117600` (`a·μ_cap = 0.96185421 u`). -/
+/-- Capped load `2^40 + 2^31 + 2^20`, `inst_cov`: `μ_cap · 2^160 = 387673629918241` (`a·μ_cap = 0.96185421 u`). -/
 theorem fmCert_cap_cov :
     fmSum (pmfCapUb320 111669149280) CsD180 0 fmGrid + tailUbN 111669149280 N_CAP 101 * 2 ^ 160 ≤
-      201557978117600 * S320 := by
+      387673629918241 * S320 := by
   decide +kernel
 
-/-- Load `2^40 + 2^32`, `inst_cov`: `μ_cap · 2^160 = 183827651731369` (`0.97679024 u`). -/
+/-- Load `2^40 + 2^32`, `inst_cov`: `μ_cap · 2^160 = 392968738940136` (`0.97679024 u`). -/
 theorem fmCert_e32_cov :
     fmSum (pmfConvUb320 111669149280 32) CsD180 0 fmGrid + tailUbN 111669149280 N_E32 101 * 2 ^ 160 ≤
-      183827651731369 * S320 := by
+      392968738940136 * S320 := by
   decide +kernel
 
-/-- Capped load, `M_PR = 110000000000` instances: `μ_cap · 2^160 = 227232057396513` (`1.08388146 u`). -/
+/-- Capped load, `M_PR = 110000000000` instances: `μ_cap · 2^160 = 430668371833720` (`1.08388146 u`). -/
 theorem fmCert_cap_pr :
     fmSum (pmfCapUb320 110000000000) CsD180 0 fmGrid + tailUbN 110000000000 N_CAP 101 * 2 ^ 160 ≤
-      227232057396513 * S320 := by
+      430668371833720 * S320 := by
   decide +kernel
 
-/-- Load `2^40 + 2^32`, `M_PR`: `μ_cap · 2^160 = 207162732006069` (`1.10078398 u`). -/
+/-- Load `2^40 + 2^32`, `M_PR`: `μ_cap · 2^160 = 436578038338574` (`1.10078398 u`). -/
 theorem fmCert_e32_pr :
     fmSum (pmfConvUb320 110000000000 32) CsD180 0 fmGrid + tailUbN 110000000000 N_E32 101 * 2 ^ 160 ≤
-      207162732006069 * S320 := by
+      436578038338574 * S320 := by
   decide +kernel
 
 /-! ### 4. `exactBgsCover_D180` satisfies the certificate's side conditions -/
 
-theorem exactBgsCover_D180_le_Cs (g : ℕ) (h1 : 1 ≤ g) (h2 : g ≤ 100) :
+theorem exactBgsCover_D180_le_Cs (hOcc : OccupancyBound) (g : ℕ) (h1 : 1 ≤ g) (h2 : g ≤ 100) :
     exactBgsCover_D180 g ≤ (CsD180 g : ℝ) / 2 ^ 160 := by
-  have h := exactBgsCover_D180_le g h1 h2
+  have h := exactBgsCover_D180_le hOcc g h1 h2
   rw [clampedC160_D180_eq g h1 h2] at h
   have hS : ((ConvOcc.SCALE : ℕ) : ℝ) = 2 ^ 160 := by unfold ConvOcc.SCALE; norm_num
   rwa [hS] at h
 
 /-- `E_{Bin(n, 1/m)}[exactBgsCover_D180]` at the capped load, `m ≥ inst_cov`. -/
-theorem occ_cap_cov {m n : ℕ} (hm : INST_COV ≤ m) (hn : n ≤ N_CAP) :
-    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (201557978117600 : ℝ) / 2 ^ 160 := by
+theorem occ_cap_cov (hOcc : OccupancyBound) {m n : ℕ} (hm : INST_COV ≤ m) (hn : n ≤ N_CAP) :
+    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (387673629918241 : ℝ) / 2 ^ 160 := by
   have h := fm_of_cert (wt := pmfCapUb320 111669149280) (tw := tailUbN 111669149280 N_CAP 101)
-    (inst0 := 111669149280) (n0 := N_CAP) (mu := 201557978117600) (by norm_num)
+    (inst0 := 111669149280) (n0 := N_CAP) (mu := 387673629918241) (by norm_num)
     (fun j => pmfCapUb320_le (by norm_num) j) (avg_tail_le_tailUbN (by norm_num) _ 101) fmCert_cap_cov
     exactBgsCover_D180 exactBgsCover_D180_zero exactBgsCover_D180_le_one exactBgsCover_D180_mono
-    exactBgsCover_D180_le_Cs hm hn
+    (exactBgsCover_D180_le_Cs hOcc) hm hn
   simpa only [Nat.cast_ofNat] using h
 
-theorem occ_e32_cov {m n : ℕ} (hm : INST_COV ≤ m) (hn : n ≤ N_E32) :
-    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (183827651731369 : ℝ) / 2 ^ 160 := by
+theorem occ_e32_cov (hOcc : OccupancyBound) {m n : ℕ} (hm : INST_COV ≤ m) (hn : n ≤ N_E32) :
+    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (392968738940136 : ℝ) / 2 ^ 160 := by
   have h := fm_of_cert (wt := pmfConvUb320 111669149280 32) (tw := tailUbN 111669149280 N_E32 101)
-    (inst0 := 111669149280) (n0 := N_E32) (mu := 183827651731369) (by norm_num)
+    (inst0 := 111669149280) (n0 := N_E32) (mu := 392968738940136) (by norm_num)
     (fun j => pmfE32Ub320_le (by norm_num) j) (avg_tail_le_tailUbN (by norm_num) _ 101) fmCert_e32_cov
     exactBgsCover_D180 exactBgsCover_D180_zero exactBgsCover_D180_le_one exactBgsCover_D180_mono
-    exactBgsCover_D180_le_Cs hm hn
+    (exactBgsCover_D180_le_Cs hOcc) hm hn
   simpa only [Nat.cast_ofNat] using h
 
-theorem occ_cap_pr {m n : ℕ} (hm : M_PR ≤ m) (hn : n ≤ N_CAP) :
-    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (227232057396513 : ℝ) / 2 ^ 160 := by
+theorem occ_cap_pr (hOcc : OccupancyBound) {m n : ℕ} (hm : M_PR ≤ m) (hn : n ≤ N_CAP) :
+    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (430668371833720 : ℝ) / 2 ^ 160 := by
   have h := fm_of_cert (wt := pmfCapUb320 110000000000) (tw := tailUbN 110000000000 N_CAP 101)
-    (inst0 := 110000000000) (n0 := N_CAP) (mu := 227232057396513) (by norm_num)
+    (inst0 := 110000000000) (n0 := N_CAP) (mu := 430668371833720) (by norm_num)
     (fun j => pmfCapUb320_le (by norm_num) j) (avg_tail_le_tailUbN (by norm_num) _ 101) fmCert_cap_pr
     exactBgsCover_D180 exactBgsCover_D180_zero exactBgsCover_D180_le_one exactBgsCover_D180_mono
-    exactBgsCover_D180_le_Cs hm hn
+    (exactBgsCover_D180_le_Cs hOcc) hm hn
   simpa only [Nat.cast_ofNat] using h
 
-theorem occ_e32_pr {m n : ℕ} (hm : M_PR ≤ m) (hn : n ≤ N_E32) :
-    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (207162732006069 : ℝ) / 2 ^ 160 := by
+theorem occ_e32_pr (hOcc : OccupancyBound) {m n : ℕ} (hm : M_PR ≤ m) (hn : n ≤ N_E32) :
+    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (436578038338574 : ℝ) / 2 ^ 160 := by
   have h := fm_of_cert (wt := pmfConvUb320 110000000000 32) (tw := tailUbN 110000000000 N_E32 101)
-    (inst0 := 110000000000) (n0 := N_E32) (mu := 207162732006069) (by norm_num)
+    (inst0 := 110000000000) (n0 := N_E32) (mu := 436578038338574) (by norm_num)
     (fun j => pmfE32Ub320_le (by norm_num) j) (avg_tail_le_tailUbN (by norm_num) _ 101) fmCert_e32_pr
     exactBgsCover_D180 exactBgsCover_D180_zero exactBgsCover_D180_le_one exactBgsCover_D180_mono
-    exactBgsCover_D180_le_Cs hm hn
+    (exactBgsCover_D180_le_Cs hOcc) hm hn
   simpa only [Nat.cast_ofNat] using h
 
-/-! ### 5. The concrete 2,899 B body model: `cov9` and `cover1 = exactBgsCover` -/
+/-! ### 5. The concrete 2,882 B body model: `cov9` and `cover1 = exactBgsCover` -/
 
-/-- Owner tree of layer `s` of a body: `uIdx` at `s = 0`, the layer `s - 1` leaf otherwise
-(`Codebook.openOwner` on bodies). -/
-def ownerOf (b : BgsBody) (s : Fin BGS_R) : Fin BGS_T :=
-  if h : s.val = 0 then ⟨b.1.val, lt_of_lt_of_le b.1.isLt (by decide)⟩
-  else b.2.1 ⟨s.val - 1, by omega⟩
+/-- The De Bruijn owner of a body at its indicated layer. -/
+def ownerOf (b : BgsBody) (s : Fin BGS_R) : Fin BGS_OWNERS_NEXT :=
+  ⟨bgsOwnerAt b.1.val b.2.1 s.val, bgsOwnerAt_lt b.1.isLt b.2.1 s.val⟩
 
 theorem openOwner_toGD (p : Fin HT_INST) (b : BgsBody) (s : Fin BGS_R) :
     openOwner (toGD p b) s = ownerOf b s := rfl
@@ -280,7 +240,7 @@ theorem openOwner_toGD (p : Fin HT_INST) (b : BgsBody) (s : Fin BGS_R) :
 /-- EXT-9's `bgsDigestCovered`, written on bodies at one position: every requirement of every layer is
 covered by a prior in the target's owner tree (EXT-4's `priorCoversReq` on `d180Unrank` digits). -/
 def cov9 (l : List BgsBody) (t : BgsBody) : Prop :=
-  ∀ s : Fin BGS_R, ∀ i : Fin 7, ∃ h ∈ l, ownerOf h s = ownerOf t s ∧
+  ∀ s : Fin BGS_R, ∀ i : Fin 6, ∃ h ∈ l, ownerOf h s = ownerOf t s ∧
     D180.BgsLocal.priorCoversReq (t.2.1 s, d180Unrank (t.2.2 s)) (h.2.1 s, d180Unrank (h.2.2 s)) i
 
 theorem cov9_mono (l l' : List BgsBody) (b : BgsBody) (hsub : ∀ y ∈ l, y ∈ l') (h : cov9 l b) :
@@ -369,7 +329,7 @@ theorem probEvent_eq_ev_ind {α : Type} (mx : ProbComp α) (P : α → Prop) :
   refine congrArg (expectedValue mx) (funext fun x => ?_)
   by_cases h : P x <;> simp [Set.indicator, h, VarDecomp.ind]
 
-/-- **RHO-B3's single-target cover is EXT-9's `exactBgsCover`** for the 2,899 B body sampler and `cov9`. -/
+/-- **RHO-B3's single-target cover is EXT-9's `exactBgsCover`** for the 2,882 B body sampler and `cov9`. -/
 theorem cover1_eq_exactBgsCover (q : ℕ) : cover1 sampleBgsBody cov9 q = exactBgsCover q := by
   rw [← exactBgsCover_eq_list ⟨0, htInst_pos⟩ q, ← sampleList_bgsBody q]
   unfold cover1 cfun
@@ -383,7 +343,7 @@ theorem cover1R_eq (q : ℕ) : cover1R sampleBgsBody cov9 q = exactBgsCover_D180
   unfold cover1R exactBgsCover_D180
   rw [cover1_eq_exactBgsCover]
 
-/-! ### 6. `ProbComp` first moment on any uniform-position model with the 2,899 B body law -/
+/-! ### 6. `ProbComp` first moment on any uniform-position model with the 2,882 B body law -/
 
 section Model
 
@@ -405,33 +365,33 @@ theorem mean_covDen_eq_avg (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : �
     ENNReal.toReal_ofReal (avg_nonneg' hp0 hp1 n (cover1R_nonneg sampleBgsBody))]
   congr 1; funext k; exact cover1R_eq k
 
-theorem firstMoment_cap_cov (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
+theorem firstMoment_cap_cov (hOcc : OccupancyBound) (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
     (hN : INST_COV ≤ Fintype.card Pos) {n : ℕ} (hn : n ≤ N_CAP) :
     (expectedValue (sampleList (digestD posD sampleBgsBody) n) (covDen posD sampleBgsBody cov9)).toReal ≤
-      (201557978117600 : ℝ) / 2 ^ 160 := by
+      (387673629918241 : ℝ) / 2 ^ 160 := by
   rw [mean_covDen_eq_avg posD hpos (le_trans (by unfold INST_COV; norm_num) hN)]
-  exact occ_cap_cov hN hn
+  exact occ_cap_cov hOcc hN hn
 
-theorem firstMoment_e32_cov (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
+theorem firstMoment_e32_cov (hOcc : OccupancyBound) (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
     (hN : INST_COV ≤ Fintype.card Pos) {n : ℕ} (hn : n ≤ N_E32) :
     (expectedValue (sampleList (digestD posD sampleBgsBody) n) (covDen posD sampleBgsBody cov9)).toReal ≤
-      (183827651731369 : ℝ) / 2 ^ 160 := by
+      (392968738940136 : ℝ) / 2 ^ 160 := by
   rw [mean_covDen_eq_avg posD hpos (le_trans (by unfold INST_COV; norm_num) hN)]
-  exact occ_e32_cov hN hn
+  exact occ_e32_cov hOcc hN hn
 
-theorem firstMoment_cap_pr (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
+theorem firstMoment_cap_pr (hOcc : OccupancyBound) (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
     (hN : M_PR ≤ Fintype.card Pos) {n : ℕ} (hn : n ≤ N_CAP) :
     (expectedValue (sampleList (digestD posD sampleBgsBody) n) (covDen posD sampleBgsBody cov9)).toReal ≤
-      (227232057396513 : ℝ) / 2 ^ 160 := by
+      (430668371833720 : ℝ) / 2 ^ 160 := by
   rw [mean_covDen_eq_avg posD hpos (le_trans (by unfold M_PR; norm_num) hN)]
-  exact occ_cap_pr hN hn
+  exact occ_cap_pr hOcc hN hn
 
-theorem firstMoment_e32_pr (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
+theorem firstMoment_e32_pr (hOcc : OccupancyBound) (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
     (hN : M_PR ≤ Fintype.card Pos) {n : ℕ} (hn : n ≤ N_E32) :
     (expectedValue (sampleList (digestD posD sampleBgsBody) n) (covDen posD sampleBgsBody cov9)).toReal ≤
-      (207162732006069 : ℝ) / 2 ^ 160 := by
+      (436578038338574 : ℝ) / 2 ^ 160 := by
   rw [mean_covDen_eq_avg posD hpos (le_trans (by unfold M_PR; norm_num) hN)]
-  exact occ_e32_pr hN hn
+  exact occ_e32_pr hOcc hN hn
 
 end Model
 

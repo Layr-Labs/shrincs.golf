@@ -26,7 +26,7 @@ set_option maxHeartbeats 1200000
 
 attribute [local irreducible] keygenIdeal signIdeal signIdealPlain verifyIdeal footprint tableDraw extend
 attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt
-attribute [local irreducible] plantedSig canonicalParsedSig encodeSig mkParsedSig fullOverlay decodeHMsgTarget decodeHWots0
+attribute [local irreducible] plantedSig canonicalParsedSig encodeSig mkParsedSig fullOverlay decodeHMsg decodeHWots
 
 /-! ### 1. `prSearch` congruence and `signPlain` evaluation -/
 
@@ -48,19 +48,18 @@ theorem plantedSig_isSome_congr {mFts mWots : Nat} {ω₁ ω₂ : FullSecrets mF
   · intro h l; rw [← plantedWots_congr hw l _]; exact h l
   · intro h l; rw [plantedWots_congr hw l _]; exact h l
 
-/-- `prSearch` depends ONLY on `base` at `wireHMsg`, `ω.prfMsg`, `ω.wotsRaw`, and `l3CarryOf ω.v`. -/
+/-- `prSearch` depends ONLY on `base` at `wireHMsg`, `ω.prfMsg`, and `ω.wotsRaw`. -/
 theorem prSearch_eq {mFts mWots : Nat} {ω₁ ω₂ : FullSecrets mFts mWots}
-    (hp : ω₁.prfMsg = ω₂.prfMsg) (hw : ω₁.wotsRaw = ω₂.wotsRaw)
-    (hc : l3CarryOf ω₁.v = l3CarryOf ω₂.v) (msg : Message) :
+    (hp : ω₁.prfMsg = ω₂.prfMsg) (hw : ω₁.wotsRaw = ω₂.wotsRaw) (msg : Message) :
     ∀ fuel i, prSearch ω₁ msg fuel i = prSearch ω₂ msg fuel i := by
   intro fuel
   induction fuel with
   | zero => intro i; rfl
   | succ fuel ih =>
     intro i
-    rw [prSearch_succ, prSearch_succ, hp, hc]
+    rw [prSearch_succ, prSearch_succ, hp]
     refine congrArg _ (funext fun ans => ?_)
-    cases decodeHMsgTarget (l3CarryOf ω₂.v) ans with
+    cases decodeHMsg ans with
     | none => exact ih (i + 1)
     | some gd =>
       dsimp only
@@ -101,14 +100,13 @@ theorem eval_prSearch_base_congr {mFts mWots : Nat} {base₁ base₂ : Hash}
 
 theorem prSearch_congr {mFts mWots : Nat} {base₁ base₂ : Hash} {ω₁ ω₂ : FullSecrets mFts mWots}
     (hH : ∀ r m, base₁ (wireHMsg r m) = base₂ (wireHMsg r m))
-    (hp : ω₁.prfMsg = ω₂.prfMsg) (hw : ω₁.wotsRaw = ω₂.wotsRaw)
-    (hc : l3CarryOf ω₁.v = l3CarryOf ω₂.v) (msg : Message)
+    (hp : ω₁.prfMsg = ω₂.prfMsg) (hw : ω₁.wotsRaw = ω₂.wotsRaw) (msg : Message)
     (fuel i : Nat) :
     evalWithAnswerFn base₁ (prSearch ω₁ msg fuel i) =
       evalWithAnswerFn base₂ (prSearch ω₂ msg fuel i) ∧
     queriedOn base₁ (prSearch ω₁ msg fuel i) =
       queriedOn base₂ (prSearch ω₂ msg fuel i) := by
-  rw [prSearch_eq hp hw hc msg fuel i]
+  rw [prSearch_eq hp hw msg fuel i]
   exact eval_prSearch_base_congr hH ω₂ msg fuel i
 
 theorem eval_signPlain_fullOverlay_eq {base baseH : Hash}
@@ -154,13 +152,6 @@ theorem signOutDetCap_plain : SignOutDetCap signPlain := by
 def vAgreeOn (P : Label → Prop) (v₁ v₂ : CircuitVals) : Prop :=
   (∀ s : Seed, P (.inl s) → v₁.sv s = v₂.sv s) ∧
   (∀ s : Site, P (.inr s) → v₁.av s = v₂.av s)
-
-theorem l3CarryOf_congr_of_vAgreeOn {sd : List GoodDigest}
-    {sw : WotsLeaf → Option (Nat × WotsDigits)} {v₁ v₂ : CircuitVals}
-    (hv : vAgreeOn (Disclosed2899 sd sw) v₁ v₂) :
-    l3CarryOf v₁ = l3CarryOf v₂ := by
-  simp only [l3CarryOf, labelNode, CircuitVals.raw_eq,
-    hv.2 l3Top0Site (disclosed_l3Top0Site sd sw), hv.2 l3Top1Site (disclosed_l3Top1Site sd sw)]
 
 theorem labelNode_congr_of_vAgreeOn {P : Label → Prop} {v₁ v₂ : CircuitVals}
     (h : vAgreeOn P v₁ v₂) {u : Label} (hu : P u) : labelNode v₁ u = labelNode v₂ u := by
@@ -216,9 +207,9 @@ theorem disclosed_honestMsgChild_of_signed {sd : List GoodDigest}
       have e1 : htTree w.l.val gd.pos.toNat = htTree 0 gd.pos.toNat := by rw [h0]
       have e2 : htLeaf w.l.val gd.pos.toNat = htLeaf 0 gd.pos.toNat := by rw [h0]
       omega
-    · have hq : gd.uIdx.val / 2 ^ (1 + 1) < 2 := by
+    · have hq : gd.uIdx.val / 2 ^ (2 + 1) < 2 := by
         have := gd.uIdx.isLt; unfold BGS_O at this; omega
-      rcases hbit (gd.uIdx.val / 2 ^ (1 + 1)) hq b.val b.isLt with he | hs
+      rcases hbit (gd.uIdx.val / 2 ^ (2 + 1)) hq b.val b.isLt with he | hs
       · exact Or.inl he
       · exact Or.inr ⟨by decide, hs⟩
   · set prevL : Fin D_LAYERS := ⟨w.l.val - 1, by have := w.l.isLt; omega⟩
@@ -291,16 +282,11 @@ theorem allowedAns_congr_disclosed {ω₁ ω₂ : FullSecrets M_FTS M_WOTS} {st 
           unfold honestMsgPair
           rw [labelNode_congr_of_vAgreeOn hv (disclosed_honestMsgChild_of_signed hcons hsw 0),
               labelNode_congr_of_vAgreeOn hv (disclosed_honestMsgChild_of_signed hcons hsw 1)]
-        have hc : auth0CarryOf ω₁.v w = auth0CarryOf ω₂.v w := by
-          unfold auth0CarryOf
-          rw [labelNode_congr_of_vAgreeOn hv (show Disclosed2899 st.sd st.sw (.inr (auth0Site w)) from
-            ⟨w.leaf, hsw, Or.inr rfl⟩)]
-        simp [hsw, hp, hc, hw]
+        simp [hsw, hp, hw]
       · simp [hsw]
 
 private theorem bgsOpenOwner_eq_openOwner' (gd : GoodDigest) (s : Fin BGS_R) :
-    bgsOpenOwner gd s = openOwner gd s := by
-  unfold bgsOpenOwner openOwner; split_ifs <;> rfl
+    bgsOpenOwner gd s = openOwner gd s := rfl
 
 private theorem disclosed_bgsEdge_helper (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
     (gd : GoodDigest) (s : Fin BGS_R) (j : Fin BGS_L) (hmem : gd ∈ sd) :
@@ -318,7 +304,7 @@ private theorem disclosed_bgsEdge_helper (sd : List GoodDigest) (sw : WotsLeaf �
   rw [bgsOpenOwner_eq_openOwner']
   set cwVal : Nat := (layerCw gd s.val ⟨j.val, by have := j.isLt; unfold BGS_L at *; omega⟩).val with hcwDef
   have hcwLe : cwVal ≤ bgsCap j.val := layerCw_cap gd s.val _
-  have key : cwVal = bgsCap j.val → ∀ k : Fin 7, k.val = j.val → (layerCw gd s.val k).val = bgsCap j.val := by
+  have key : cwVal = bgsCap j.val → ∀ k : Fin 6, k.val = j.val → (layerCw gd s.val k).val = bgsCap j.val := by
     intro hcwEq k hk
     obtain ⟨kv, hkv⟩ := k
     dsimp only at hk
@@ -338,12 +324,12 @@ private theorem disclosed_bgsEdge_helper (sd : List GoodDigest) (sw : WotsLeaf �
     | zero =>
       have hcwEq : cwVal = bgsCap j.val := by omega
       unfold bgsEdgeLabel
-      split_ifs with h5
+      split_ifs with h4
       · simp only [Disclosed2899]
         refine ⟨gd, hmem, rfl, rfl, Or.inr ⟨?_, ?_⟩⟩
-        · simp [BGS_L, h5]
-        · have := key hcwEq ⟨5, by decide⟩ h5.symm
-          rw [h5] at this; exact this
+        · simp [BGS_L, h4]
+        · have hcap := key hcwEq ⟨4, by decide⟩ h4.symm
+          rwa [h4] at hcap
       · simp only [Disclosed2899]
         have hne0 : j.val + 1 ≠ 0 := by omega
         refine ⟨gd, hmem, rfl, ?_⟩
@@ -381,7 +367,7 @@ theorem canonicalParsedSig_congr_disclosed {sd : List GoodDigest}
       · refine congrArg (fun x => [x]) ?_
         apply labelNode_congr_of_vAgreeOn hv
         rw [bgsOpenOwner_eq_openOwner']
-        set cw6 : Nat := (layerCw gd s.val ⟨6, by decide⟩).val with hcw6Def
+        set cw6 : Nat := (layerCw gd s.val ⟨5, by decide⟩).val with hcw6Def
         have hcw6Le : cw6 ≤ bgsCap BGS_L := layerCw_cap gd s.val _
         have hleafGen : ∀ (st : Nat) (hst : st ≤ bgsCap BGS_L),
             bgsCap BGS_L - cw6 ≤ st →
@@ -395,7 +381,7 @@ theorem canonicalParsedSig_congr_disclosed {sd : List GoodDigest}
           | succ m =>
             simp only [bgsLeafLabel, Disclosed2899]
             refine ⟨gd, hmem, rfl, rfl, rfl, ?_⟩
-            show bgsCap BGS_L - (layerCw gd s.val ⟨6, by decide⟩).val ≤ m + 1
+            show bgsCap BGS_L - (layerCw gd s.val ⟨5, by decide⟩).val ≤ m + 1
             rw [← hcw6Def]; exact hle
         exact hleafGen _ (Nat.sub_le _ _) le_rfl
     · unfold bgsMerkleAuthPath
@@ -432,9 +418,7 @@ theorem canonicalParsedSig_congr_disclosed {sd : List GoodDigest}
     exact hchGen _ (Nat.sub_le _ _) le_rfl
   have hHtAuth : ∀ l : Fin D_LAYERS, htAuthPiece v₁ pos l = htAuthPiece v₂ pos l := by
     intro l
-    unfold htAuthPiece
-    congr 1
-    unfold htAuthPath
+    unfold htAuthPiece htAuthPath
     refine List.map_congr_left fun lvl _ => ?_
     apply labelNode_congr_of_vAgreeOn hv
     have hsw0 : sw' ⟨l, (wotsLeafOfPos l pos).tree, (wotsLeafOfPos l pos).leaf⟩ = some (ctrs l, cws l) :=

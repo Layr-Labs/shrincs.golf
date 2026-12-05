@@ -10,9 +10,9 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 
 1. Shared 1D sliding-window convolution `convWin` and bounded-radix cardinality `card_fin_sum_eq` (unchanged).
 2. Two-word WOTS+C, hit `489 / 2^136` (`w1' : BitVec 72`), `≤ 1` step-1 digit, exact accepted counts
-   (`decide +kernel` on the proven DP): layers 0, 1 `(20, 65, 524)`:
-   `N_HTX_0 = 3322680921384263066808867597085975`; layers 2, 3 `(22, 43, 402)`:
-   `N_HTX_2 = N_HTX_3 = 3361878186677697584292042842708536`; `card_decodeHWots_some = 489 · N_HTX · 2^120`.
+   (`decide +kernel` on the proven DP): layers 0, 1 `(20, 65, 515)`:
+   `N_HTX_0 = 2855449751922595405758034606256096`; layers 2, 3 `(22, 43, 395)`:
+   `N_HTX_2 = N_HTX_3 = 2966127193475902989968615815032904`; `card_decodeHWots_some = 489 · N_HTX · 2^120`.
 3. 4×64-bit `H_msg` digest (`u = 3`): `W0 = gate_lo27 | pos37`, `W1 = leaves 8×6 | uIdx 3 | gate_hi13`,
    40-bit gate `< T_GATE = 15,441,834`, `pos < 416·2^28`, `W2, W3 < 22483·5352^4` unpack `4 + 4` UNRANKED
    indices `Fin 5352`. Exact bijection `decodeHMsgEquiv : {a // (decodeHMsg a).isSome} ≃ GoodDigest × HMsgFiber`.
@@ -335,12 +335,20 @@ theorem card_bitVec_any (n : Nat) [inst : Fintype (BitVec n)] :
   rw [Subsingleton.elim inst (@FinEnum.instFintype (BitVec n) (FinEnum.instBitVec n))]
   exact Fintype.card_bitVec n
 
-/-! ### 1. Unranked WOTS+C B1 Digest Carry (`C = 1`, `496 / 2^136`, Meet-in-the-Middle `10+10` / `11+11`) -/
+/-! ### 1. Two-Word WOTS+C with `489 / 2^136` Hit Multiplicity (`Fin 24 → Fin 80`)
 
-/-- WOTS+C digit vector padded with zeros to length 24 (`v i < htW l`, `v i = 0` for `i ≥ htL l`). -/
+`S = 2,899 B` `H_wots` decoder: `w0 = ans[0..63]`, `w1' = ans[64..135]` (`72` bits);
+accept iff `w0 < W0 ∧ w1' < 489·W1` (`HitMult.decodeWotsHit`) and the codeword `unrank(w0, w1' % W1)` has digit
+sum `V` and at most one digit equal to `w - 2` (`wotsStep1Count ≤ 1`). -/
+
 abbrev WotsDigits := Fin 24 → Fin 80
 
 def wotsSum (v : WotsDigits) : Nat := ∑ i : Fin 24, (v i).val
+
+theorem htL_eq_l0_add_l1 (l : Nat) : htL l = htL0 l + htL1 l := by
+  match l with
+  | 0 | 1 | 2 => decide
+  | _ + 3 => simp [htL, htL0, htL1]
 
 theorem htL_le_24 (l : Nat) : htL l ≤ 24 := by
   match l with
@@ -362,12 +370,20 @@ theorem htW_ge_2 (l : Nat) : 2 ≤ htW l := by
   | 0 | 1 | 2 => decide
   | _ + 3 => simp [htW]
 
-theorem htHalfL_pos (l : Nat) : 0 < htHalfL l := by
+theorem wots_cap0 (l : Nat) : htW0 l ≤ 2 ^ 64 := by
   match l with
   | 0 | 1 | 2 => decide
-  | _ + 3 => simp [htHalfL, htL]
+  | _ + 3 => simp only [htW0, htW, htL0, htL]; decide
 
-/-- A WOTS+C codeword is valid for layer `l`: digits `< w`, zero above `L`, sum `= V`. -/
+theorem wots_cap1 (l : Nat) : WOTS_HIT_K * htW1 l ≤ 2 ^ 72 := by
+  match l with
+  | 0 | 1 | 2 => decide
+  | _ + 3 => simp only [WOTS_HIT_K, htW1, htW, htL1, htL]; decide
+
+theorem htW0_pos (l : Nat) : 0 < htW0 l := pow_pos (htW_pos l) _
+theorem htW1_pos (l : Nat) : 0 < htW1 l := pow_pos (htW_pos l) _
+
+/-- Valid layer-`l` WOTS+C codewords: digits `< htW l`, zero at `i ≥ htL l`, digit sum `htV l`. -/
 def wotsValid (l : Nat) (v : WotsDigits) : Prop :=
   (∀ i : Fin 24, (v i).val < htW l) ∧ (∀ i : Fin 24, htL l ≤ i.val → (v i).val = 0) ∧
     wotsSum v = htV l
@@ -375,18 +391,149 @@ def wotsValid (l : Nat) (v : WotsDigits) : Prop :=
 instance (l : Nat) : DecidablePred (wotsValid l) := fun v => by
   unfold wotsValid; infer_instance
 
-/-- `i`-th digit of `v` (0 above 24). -/
+/-- Natural-number view of a digit vector (`0` outside `Fin 24`). -/
 def wotsNat (v : WotsDigits) (i : Nat) : Nat := if h : i < 24 then (v ⟨i, h⟩).val else 0
 
-/-- Number of step-1 digits (`d_i = w - 2`) in the active prefix `0 .. htL l - 1`. -/
+/-- Number of the first `htL l` digits equal to `htW l - 2` (chains whose signature node is a raw
+    129-bit step-1 output). -/
 def wotsStep1Count (l : Nat) (v : WotsDigits) : Nat :=
   ∑ i : Fin 24, if i.val < htL l ∧ (v i).val = htW l - 2 then 1 else 0
 
-/-- Accepted WOTS+C codeword (`≤ 1` step-1 digit). -/
+/-- Accepted layer-`l` codewords: valid and at most one step-1 digit. -/
 def wotsValidX (l : Nat) (v : WotsDigits) : Prop := wotsValid l v ∧ wotsStep1Count l v ≤ 1
 
 instance (l : Nat) : DecidablePred (wotsValidX l) := fun v => by
   unfold wotsValidX; infer_instance
+
+/-- Digit `i` of the Wave C-PCW two-word unranker applied to `(x0, x1)`. -/
+def wotsDigitOf (l x0 x1 i : Nat) : Nat :=
+  if i < htL0 l then (x0 / htW l ^ i) % htW l
+  else if i < htL l then (x1 / htW l ^ (i - htL0 l)) % htW l
+  else 0
+
+theorem wotsDigitOf_lt (l x0 x1 i : Nat) : wotsDigitOf l x0 x1 i < htW l := by
+  unfold wotsDigitOf
+  split_ifs
+  · exact Nat.mod_lt _ (htW_pos l)
+  · exact Nat.mod_lt _ (htW_pos l)
+  · exact htW_pos l
+
+/-- The exact Wave C-PCW WOTS unranker on `(x0, x1)`. -/
+def unrankWots (l x0 x1 : Nat) : WotsDigits := fun i =>
+  ⟨wotsDigitOf l x0 x1 i.val, lt_of_lt_of_le (wotsDigitOf_lt l x0 x1 i.val) (htW_le_80 l)⟩
+
+def wotsEnc0 (l : Nat) (v : WotsDigits) : Nat := wordNat (htW l) (htL0 l) (wotsNat v)
+def wotsEnc1 (l : Nat) (v : WotsDigits) : Nat := wordNat (htW l) (htL1 l) (fun i => wotsNat v (htL0 l + i))
+
+/-- First `H_wots` word `w0 = ans[0..63]`. -/
+def hWotsW0 (ans : BitVec 256) : BitVec 64 := ans.extractLsb' 0 64
+/-- Second `H_wots` word `w1' = ans[64..135]` (`72` bits = `word1` + low 8 bits of `word2`). -/
+def hWotsW1 (ans : BitVec 256) : BitVec 72 := ans.extractLsb' 64 72
+
+/-- Wave D `H_wots` decoder (hit multiplicity `27 / 2^132`, step-1 rule). -/
+def decodeHWots (l : Nat) (ans : BitVec 256) : Option WotsDigits :=
+  match HitMult.decodeWotsHit (e := 8) WOTS_HIT_K (htW0 l) (htW1 l) (hWotsW0 ans) (hWotsW1 ans) with
+  | none => none
+  | some (x0, x1) =>
+      let v := unrankWots l x0 x1
+      if wotsSum v = htV l ∧ wotsStep1Count l v ≤ 1 then some v else none
+
+private theorem l0_lt_24 (l : Nat) {i : Nat} (hi : i < htL0 l) : i < 24 := by
+  have h := htL_le_24 l; rw [htL_eq_l0_add_l1] at h; omega
+
+private theorem l0l1_lt_24 (l : Nat) {i : Nat} (hi : i < htL1 l) : htL0 l + i < 24 := by
+  have h := htL_le_24 l; rw [htL_eq_l0_add_l1] at h; omega
+
+theorem unrankWots_digits (l x0 x1 : Nat) :
+    (∀ i : Fin 24, (unrankWots l x0 x1 i).val < htW l) ∧
+      (∀ i : Fin 24, htL l ≤ i.val → (unrankWots l x0 x1 i).val = 0) := by
+  refine ⟨fun i => wotsDigitOf_lt l x0 x1 i.val, fun i hi => ?_⟩
+  have hL := htL_eq_l0_add_l1 l
+  show wotsDigitOf l x0 x1 i.val = 0
+  unfold wotsDigitOf
+  rw [if_neg (by omega), if_neg (by omega)]
+
+theorem wotsEnc_unrank (l x0 x1 : Nat) (h0 : x0 < htW0 l) (h1 : x1 < htW1 l) :
+    wotsEnc0 l (unrankWots l x0 x1) = x0 ∧ wotsEnc1 l (unrankWots l x0 x1) = x1 := by
+  have hb := htW_pos l
+  have hL := htL_eq_l0_add_l1 l
+  constructor
+  · unfold wotsEnc0
+    conv_rhs => rw [← wordNat_reconstruct (htW l) (htL0 l) x0 hb h0]
+    unfold wordNat
+    apply Finset.sum_congr rfl; intro i hi
+    have hi' : i < htL0 l := Finset.mem_range.mp hi
+    simp [wotsNat, l0_lt_24 l hi', unrankWots, wotsDigitOf, hi']
+  · unfold wotsEnc1
+    conv_rhs => rw [← wordNat_reconstruct (htW l) (htL1 l) x1 hb h1]
+    unfold wordNat
+    apply Finset.sum_congr rfl; intro i hi
+    have hi' : i < htL1 l := Finset.mem_range.mp hi
+    have hge : ¬ (htL0 l + i < htL0 l) := by omega
+    have hlt : htL0 l + i < htL l := by omega
+    simp [wotsNat, l0l1_lt_24 l hi', unrankWots, wotsDigitOf, hge, hlt]
+
+private theorem wotsNat_lt_of_valid {l : Nat} {v : WotsDigits} (hv : wotsValid l v) (i : Nat) :
+    wotsNat v i < htW l := by
+  unfold wotsNat; split_ifs with h
+  · exact hv.1 _
+  · exact htW_pos l
+
+theorem wotsEnc0_lt {l : Nat} {v : WotsDigits} (hv : wotsValid l v) : wotsEnc0 l v < htW0 l :=
+  wordNat_lt _ _ _ (fun i _ => wotsNat_lt_of_valid hv i)
+
+theorem wotsEnc1_lt {l : Nat} {v : WotsDigits} (hv : wotsValid l v) : wotsEnc1 l v < htW1 l :=
+  wordNat_lt _ _ _ (fun i _ => wotsNat_lt_of_valid hv _)
+
+theorem unrank_wotsEnc (l : Nat) {v : WotsDigits} (hv : wotsValid l v) :
+    unrankWots l (wotsEnc0 l v) (wotsEnc1 l v) = v := by
+  have hb := htW_pos l
+  have hL := htL_eq_l0_add_l1 l
+  have hf0 : ∀ i < htL0 l, wotsNat v i < htW l := fun i _ => wotsNat_lt_of_valid hv i
+  have hf1 : ∀ i < htL1 l, wotsNat v (htL0 l + i) < htW l := fun i _ => wotsNat_lt_of_valid hv _
+  funext i
+  apply Fin.ext
+  show wotsDigitOf l _ _ i.val = (v i).val
+  unfold wotsDigitOf
+  split_ifs with h0 h1
+  · unfold wotsEnc0; rw [wordNat_digit _ _ hb _ hf0 h0]
+    simp [wotsNat, i.isLt]
+  · unfold wotsEnc1; rw [wordNat_digit _ _ hb _ hf1 (by omega : i.val - htL0 l < htL1 l)]
+    simp [wotsNat, show htL0 l + (i.val - htL0 l) = i.val by omega, i.isLt]
+  · exact (hv.2.1 i (by omega)).symm
+
+theorem decodeHWots_some_iff (l : Nat) (ans : BitVec 256) (v : WotsDigits) :
+    decodeHWots l ans = some v ↔
+      wotsValidX l v ∧ (hWotsW0 ans).toNat = wotsEnc0 l v ∧
+        (hWotsW1 ans).toNat < WOTS_HIT_K * htW1 l ∧ (hWotsW1 ans).toNat % htW1 l = wotsEnc1 l v := by
+  unfold decodeHWots HitMult.decodeWotsHit HitMult.decodeHit
+  by_cases hacc : (hWotsW0 ans).toNat < htW0 l ∧ (hWotsW1 ans).toNat < WOTS_HIT_K * htW1 l
+  · rw [if_pos hacc]
+    dsimp only
+    have hx1 : (hWotsW1 ans).toNat % htW1 l < htW1 l := Nat.mod_lt _ (htW1_pos l)
+    obtain ⟨he0, he1⟩ := wotsEnc_unrank l _ _ hacc.1 hx1
+    have hdig := unrankWots_digits l (hWotsW0 ans).toNat ((hWotsW1 ans).toNat % htW1 l)
+    constructor
+    · intro h
+      split_ifs at h with hs
+      injection h with hv; subst hv
+      exact ⟨⟨⟨hdig.1, hdig.2, hs.1⟩, hs.2⟩, he0.symm, hacc.2, he1.symm⟩
+    · rintro ⟨hvx, h0, _, h2⟩
+      have hv : unrankWots l (hWotsW0 ans).toNat ((hWotsW1 ans).toNat % htW1 l) = v := by
+        rw [h0, h2]; exact unrank_wotsEnc l hvx.1
+      rw [hv, if_pos ⟨hvx.1.2.2, hvx.2⟩]
+  · rw [if_neg hacc]
+    simp only [reduceCtorEq, false_iff]
+    rintro ⟨hvx, h0, h1, _⟩
+    exact hacc ⟨h0 ▸ wotsEnc0_lt hvx.1, h1⟩
+
+theorem decodeHWots_validX {l : Nat} {ans : BitVec 256} {v : WotsDigits}
+    (h : decodeHWots l ans = some v) : wotsValidX l v :=
+  ((decodeHWots_some_iff l ans v).mp h).1
+
+theorem decodeHWots_valid {l : Nat} {ans : BitVec 256} {v : WotsDigits}
+    (h : decodeHWots l ans = some v) : wotsValid l v :=
+  (decodeHWots_validX h).1
 
 theorem wots_incomparable (l : Nat) {v1 v2 : WotsDigits} (h1 : wotsValid l v1)
     (h2 : wotsValid l v2) (hle : ∀ i : Fin 24, (v2 i).val ≤ (v1 i).val) : v1 = v2 := by
@@ -521,7 +668,7 @@ private theorem getD_shift (b : Nat) (r : List Nat) (s : Nat) :
   · rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp; omega)]
     simp [List.getD_eq_getElem?_getD]
   · rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by simp; omega)]
-    simp [show s < b by omega]
+    simp [List.getElem?_replicate, show s < b by omega]
 
 private theorem dpCnt_succ_split (w b : Nat) (hb : b < w) (k c s : Nat) :
     dpCnt w b (k + 1) c s + (if b ≤ s then dpCnt w b k c (s - b) else 0) =
@@ -538,9 +685,7 @@ private theorem dpCnt_succ_split (w b : Nat) (hb : b < w) (k c s : Nat) :
     intro d hd
     rw [if_neg (Finset.ne_of_mem_erase hd)]
   rw [hrest]
-  by_cases hbs : b ≤ s
-  · simp only [hbs, ↓reduceIte]; omega
-  · simp only [hbs, ↓reduceIte]
+  by_cases hbs : b ≤ s <;> simp only [hbs, ↓reduceIte] <;> omega
 
 private theorem convSpec_ge (w : Nat) (g : Nat → Nat) (s b : Nat) (hb : b < w) (hbs : b ≤ s) :
     g (s - b) ≤ convSpec w g s := by
@@ -560,7 +705,8 @@ theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
     cases s with
     | zero => simp [dpRows, dpCnt]
     | succ s' =>
-      simp [dpRows, dpCnt, List.getD_eq_getElem?_getD, show s' + 1 < V + 1 by omega]
+      simp [dpRows, dpCnt, List.getD_eq_getElem?_getD, List.getElem?_replicate,
+        show s' < V by omega, show s' + 1 < V + 1 by omega]
   | succ k ih =>
     obtain ⟨hl0, hl1, hget⟩ := ih
     set r := dpRows w b V k with hr
@@ -609,20 +755,20 @@ theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
         omega
 
 /-- Exact per-layer accepted WOTS+C codeword counts (valid, `≤ 1` digit equal to `w - 2`):
-    layers 0, 1: `(20, 65, 524)`; layers 2, 3: `(22, 43, 402)` (`N_HTX_3 = N_HTX_2`). -/
-def N_HTX_0 : Nat := 3540613495127784913712703755507705
-def N_HTX_2 : Nat := 3418442899356925308610134861219004
-def N_HTX_3 : Nat := 3418442899356925308610134861219004
+    layers 0, 1: `(20, 65, 515)`; layers 2, 3: `(22, 43, 395)` (`N_HTX_3 = N_HTX_2`). -/
+def N_HTX_0 : Nat := 3433661980167143666438818172574760
+def N_HTX_2 : Nat := 3699152372691268789485887142346407
+def N_HTX_3 : Nat := 3699152372691268789485887142346407
 
 def N_HTX (l : Nat) : Nat :=
   if l = 0 then N_HTX_0 else if l = 1 then N_HTX_0 else if l = 2 then N_HTX_2 else N_HTX_3
 
 private theorem dpRows_eval_0 :
-    (dpRows 65 63 528 20).1.getD 528 0 + (dpRows 65 63 528 20).2.getD 528 0 = N_HTX_0 := by
+    (dpRows 64 62 538 20).1.getD 538 0 + (dpRows 64 62 538 20).2.getD 538 0 = N_HTX_0 := by
   decide +kernel
 
 private theorem dpRows_eval_2 :
-    (dpRows 43 41 403 22).1.getD 403 0 + (dpRows 43 41 403 22).2.getD 403 0 = N_HTX_2 := by
+    (dpRows 43 41 408 22).1.getD 408 0 + (dpRows 43 41 408 22).2.getD 408 0 = N_HTX_2 := by
   decide +kernel
 
 
@@ -762,1154 +908,148 @@ private theorem card_validWotsX_gen (l : Nat) : (Finset.univ.filter (wotsValidX 
         simp only [Nat.mod_eq_of_lt (hlt _)]
   rw [hcongr, htr]
 
-
-private theorem dpCnt_num_0 : dpCnt 65 63 20 0 528 + dpCnt 65 63 20 1 528 = N_HTX_0 := by
-  have h := (dpRows_spec 65 63 528 (by decide) (by decide) 20).2.2 528 le_rfl
+private theorem dpCnt_num_0 : dpCnt 64 62 20 0 538 + dpCnt 64 62 20 1 538 = N_HTX_0 := by
+  have h := (dpRows_spec 64 62 538 (by decide) (by decide) 20).2.2 538 le_rfl
   rw [← h.1, ← h.2]; exact dpRows_eval_0
 
-private theorem dpCnt_num_2 : dpCnt 43 41 22 0 403 + dpCnt 43 41 22 1 403 = N_HTX_2 := by
-  have h := (dpRows_spec 43 41 403 (by decide) (by decide) 22).2.2 403 le_rfl
+private theorem dpCnt_num_2 : dpCnt 43 41 22 0 408 + dpCnt 43 41 22 1 408 = N_HTX_2 := by
+  have h := (dpRows_spec 43 41 408 (by decide) (by decide) 22).2.2 408 le_rfl
   rw [← h.1, ← h.2]; exact dpRows_eval_2
 
-private theorem dpCnt_num_3 : dpCnt 43 41 22 0 403 + dpCnt 43 41 22 1 403 = N_HTX_3 := dpCnt_num_2
+private theorem dpCnt_num_3 : dpCnt 43 41 22 0 408 + dpCnt 43 41 22 1 408 = N_HTX_3 := dpCnt_num_2
 
 /-- Exact accepted-codeword counts `N_HTX l` (kernel-checked DP, `≤ 1` step-1 digit). -/
 theorem card_validWotsX (l : Nat) : (Finset.univ.filter (wotsValidX l)).card = N_HTX l := by
   rw [card_validWotsX_gen]
   match l with
   | 0 =>
-    rw [show htW 0 = 65 from rfl, show htL 0 = 20 from rfl, show htV 0 = 528 from rfl,
-      show (65 : Nat) - 2 = 63 from rfl, show N_HTX 0 = N_HTX_0 from rfl]
+    rw [show htW 0 = 64 from rfl, show htL 0 = 20 from rfl, show htV 0 = 538 from rfl,
+      show (64 : Nat) - 2 = 62 from rfl, show N_HTX 0 = N_HTX_0 from rfl]
     exact dpCnt_num_0
   | 1 =>
-    rw [show htW 1 = 65 from rfl, show htL 1 = 20 from rfl, show htV 1 = 528 from rfl,
-      show (65 : Nat) - 2 = 63 from rfl, show N_HTX 1 = N_HTX_0 from rfl]
+    rw [show htW 1 = 64 from rfl, show htL 1 = 20 from rfl, show htV 1 = 538 from rfl,
+      show (64 : Nat) - 2 = 62 from rfl, show N_HTX 1 = N_HTX_0 from rfl]
     exact dpCnt_num_0
   | 2 =>
-    rw [show htW 2 = 43 from rfl, show htL 2 = 22 from rfl, show htV 2 = 403 from rfl,
+    rw [show htW 2 = 43 from rfl, show htL 2 = 22 from rfl, show htV 2 = 408 from rfl,
       show (43 : Nat) - 2 = 41 from rfl, show N_HTX 2 = N_HTX_2 from rfl]
     exact dpCnt_num_2
   | k + 3 =>
     have hN : N_HTX (k + 3) = N_HTX_3 := by simp [N_HTX]
-    rw [show htW (k + 3) = 43 from rfl, show htL (k + 3) = 22 from rfl, show htV (k + 3) = 403 from rfl,
+    rw [show htW (k + 3) = 43 from rfl, show htL (k + 3) = 22 from rfl, show htV (k + 3) = 408 from rfl,
       show (43 : Nat) - 2 = 41 from rfl, hN]
     exact dpCnt_num_3
 
-theorem nHtx_pos (l : Nat) : 0 < N_HTX l := by
-  unfold N_HTX N_HTX_0 N_HTX_2 N_HTX_3; split_ifs <;> decide
+/-! #### `H_wots` output box: `card_decodeHWots_some = 489 · N_HTX · 2^120` -/
 
-theorem wots_x136_cap (l : Nat) : WOTS_HIT_K * htCarryT l * N_HTX l < 2 ^ 136 - 1 := by
-  match l with
-  | 0 | 1 | 2 => decide
-  | _ + 3 => simp [WOTS_HIT_K, htCarryT, N_HTX, N_HTX_3]
+/-- Assemble a 256-bit `H_wots` answer from the top `120` bits, `w1'` and `w0`. -/
+def hwBuild (hi : BitVec 120) (x0 x1 : Nat) : BitVec 256 :=
+  hi ++ BitVec.ofNat 72 x1 ++ BitVec.ofNat 64 x0
 
-/-! #### Meet-in-the-Middle 64-bit WOTS+C Unranking (`dp1[i][s] = i * dp0[i-1][s-b]`) -/
-
-/-- Exact combinatorial identity: `dp1[k][s] = k * dp0[k-1][s-b]`. -/
-def dp1H (w b H s : Nat) : Nat :=
-  if 0 < H ∧ b ≤ s then H * dpCnt w b (H - 1) 0 (s - b) else 0
-
-theorem dpCnt_one_eq (w b : Nat) (hb : b < w) : ∀ k s, dpCnt w b k 1 s = dp1H w b k s := by
-  intro k
-  induction k with
-  | zero => intro s; simp [dpCnt, dp1H]
-  | succ k ih =>
-    intro s
-    simp only [dpCnt, dp1H, Nat.succ_pos, true_and, Nat.add_sub_cancel]
-    have hmem : b ∈ Finset.range w := Finset.mem_range.mpr hb
-    rw [← Finset.add_sum_erase _ _ hmem]
-    have hbTerm : (if b ≤ s then (if b = b then (if (1 : Nat) = 0 then 0 else dpCnt w b k (1 - 1) (s - b))
-        else dpCnt w b k 1 (s - b)) else 0) = if b ≤ s then dpCnt w b k 0 (s - b) else 0 := by
-      simp
-    rw [hbTerm]
-    have hrest : ∑ d ∈ (Finset.range w).erase b,
-        (if d ≤ s then (if d = b then (if (1 : Nat) = 0 then 0 else dpCnt w b k (1 - 1) (s - d))
-          else dpCnt w b k 1 (s - d)) else 0) =
-        if b ≤ s then k * dpCnt w b k 0 (s - b) else 0 := by
-      by_cases hk : k = 0
-      · subst hk
-        simp only [zero_mul, ite_self]
-        apply Finset.sum_eq_zero
-        intro d hd
-        have hne : d ≠ b := Finset.ne_of_mem_erase hd
-        simp [hne, dpCnt]
-      · have hkpos : 0 < k := Nat.pos_of_ne_zero hk
-        have hstep : ∀ d ∈ (Finset.range w).erase b,
-            (if d ≤ s then (if d = b then (if (1 : Nat) = 0 then 0 else dpCnt w b k (1 - 1) (s - d))
-              else dpCnt w b k 1 (s - d)) else 0) =
-            if b ≤ s then k * (if d ≤ s - b then (if d = b then 0 else dpCnt w b (k - 1) 0 (s - b - d)) else 0) else 0 := by
-          intro d hd
-          have hne : d ≠ b := Finset.ne_of_mem_erase hd
-          rw [if_neg hne, ih (s - d), dp1H]
-          by_cases hbs : b ≤ s
-          · rw [if_pos hbs, if_neg hne]
-            by_cases hdsb : d ≤ s - b
-            · have hds : d ≤ s := by omega
-              have hbsd : b ≤ s - d := by omega
-              rw [if_pos hds, if_pos ⟨hkpos, hbsd⟩, if_pos hdsb, show s - d - b = s - b - d by omega]
-            · rw [if_neg hdsb, mul_zero]
-              by_cases hds : d ≤ s
-              · rw [if_pos hds, if_neg (by omega)]
-              · rw [if_neg hds]
-          · rw [if_neg hbs]
-            by_cases hds : d ≤ s
-            · rw [if_pos hds, if_neg (by omega)]
-            · rw [if_neg hds]
-        rw [Finset.sum_congr rfl hstep]
-        by_cases hbs : b ≤ s
-        · simp only [hbs, ↓reduceIte, ← Finset.mul_sum]
-          congr 1
-          have hkm1 : k = (k - 1) + 1 := by omega
-          conv_rhs => rw [hkm1, dpCnt]
-          rw [← Finset.add_sum_erase _ _ hmem]
-          simp
-        · simp [hbs]
-    rw [hrest]
-    by_cases hbs : b ≤ s
-    · simp only [hbs, ↓reduceIte]; ring
-    · simp [hbs]
-
-/-- Scan `d = 0..w-1` skipping `b`, subtracting `dp0[k][s - d]` until `r < dp0[k][s - d]`. -/
-def unrankHalf0Find (w b k s r d : Nat) : Nat × Nat :=
-  if d < w then
-    if d = b then unrankHalf0Find w b k s r (d + 1)
-    else if d ≤ s then
-      let c := dpCnt w b k 0 (s - d)
-      if r < c then (d, r)
-      else unrankHalf0Find w b k s (r - c) (d + 1)
-    else (0, 0)
-  else (0, 0)
-termination_by w - d
-
-/-- Lexicographic unranker for a half-tuple of length `k`, sum `s`, zero entries `= b`. -/
-def unrankHalf0 (w b : Nat) : Nat → Nat → Nat → List Nat
-  | 0, _, _ => []
-  | k + 1, s, r =>
-      let res := unrankHalf0Find w b k s r 0
-      res.1 :: unrankHalf0 w b k (s - res.1) res.2
-
-/-- Partial sum of `dp0[k][s - d']` over `d' ∈ [lo, hi)` skipping `b`. -/
-def dp0Seg (w b k s lo hi : Nat) : Nat :=
-  ∑ d ∈ Finset.Ico lo hi, if d = b then 0 else if d ≤ s then dpCnt w b k 0 (s - d) else 0
-
-private theorem dp0Seg_full (w b k s : Nat) : dp0Seg w b k s 0 w = dpCnt w b (k + 1) 0 s := by
-  unfold dp0Seg
-  rw [Nat.Ico_zero_eq_range, dpCnt]
-  apply Finset.sum_congr rfl; intro d _
-  by_cases hdb : d = b <;> by_cases hds : d ≤ s <;> simp [hdb, hds]
-
-private theorem dp0Seg_succ (w b k s lo hi : Nat) (h : lo < hi) :
-    dp0Seg w b k s lo hi =
-      (if lo = b then 0 else if lo ≤ s then dpCnt w b k 0 (s - lo) else 0) +
-        dp0Seg w b k s (lo + 1) hi := by
-  unfold dp0Seg
-  rw [Finset.sum_eq_sum_Ico_succ_bot h]
-
-private theorem dp0Seg_split (w b k s lo mid hi : Nat) (h1 : lo ≤ mid) (h2 : mid ≤ hi) :
-    dp0Seg w b k s lo hi = dp0Seg w b k s lo mid + dp0Seg w b k s mid hi := by
-  unfold dp0Seg
-  exact (Finset.sum_Ico_consecutive _ h1 h2).symm
-
-private theorem dp0Seg_zero_above (w b k s lo hi : Nat) (h : s < lo) :
-    dp0Seg w b k s lo hi = 0 := by
-  unfold dp0Seg
-  apply Finset.sum_eq_zero; intro d hd
-  have hlo : lo ≤ d := (Finset.mem_Ico.mp hd).1
-  simp [show ¬ d ≤ s by omega]
-
-private theorem unrankHalf0Find_spec (w b k s : Nat) :
-    ∀ d r, d ≤ w → r < dp0Seg w b k s d w →
-      let res := unrankHalf0Find w b k s r d
-      d ≤ res.1 ∧ res.1 < w ∧ res.1 ≠ b ∧ res.1 ≤ s ∧
-        res.2 < dpCnt w b k 0 (s - res.1) ∧
-        dp0Seg w b k s d res.1 + res.2 = r := by
-  intro d
-  induction hrem : w - d generalizing d with
-  | zero =>
-    intro r hdw hr
-    have hEq : d = w := by omega
-    subst hEq; unfold dp0Seg at hr; simp at hr
-  | succ m ih =>
-    intro r hdw hr
-    have hlt : d < w := by omega
-    rw [unrankHalf0Find, if_pos hlt]
-    rw [dp0Seg_succ w b k s d w hlt] at hr
-    by_cases hdb : d = b
-    · rw [if_pos hdb]
-      rw [if_pos hdb, Nat.zero_add] at hr
-      obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ih (d + 1) (by omega) r (by omega) hr
-      refine ⟨by omega, h2, h3, h4, h5, ?_⟩
-      rw [dp0Seg_succ w b k s d _ (by omega), if_pos hdb, Nat.zero_add, h6]
-    · rw [if_neg hdb]
-      rw [if_neg hdb] at hr
-      by_cases hds : d ≤ s
-      · rw [if_pos hds]
-        rw [if_pos hds] at hr
-        by_cases hrc : r < dpCnt w b k 0 (s - d)
-        · rw [if_pos hrc]
-          refine ⟨le_rfl, hlt, hdb, hds, hrc, ?_⟩
-          simp [dp0Seg]
-        · rw [if_neg hrc]
-          have hr' : r - dpCnt w b k 0 (s - d) < dp0Seg w b k s (d + 1) w := by omega
-          obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ih (d + 1) (by omega) _ (by omega) hr'
-          refine ⟨by omega, h2, h3, h4, h5, ?_⟩
-          rw [dp0Seg_succ w b k s d _ (by omega), if_neg hdb, if_pos hds]
-          omega
-      · exfalso
-        rw [if_neg hds, Nat.zero_add, dp0Seg_zero_above w b k s (d + 1) w (by omega)] at hr
-        omega
-
-/-- Lexicographic rank of a `b`-free half-tuple. -/
-def rankHalf0 (w b : Nat) : List Nat → Nat
-  | [] => 0
-  | d :: rest => dp0Seg w b rest.length (d + rest.sum) 0 d + rankHalf0 w b rest
-
-theorem unrankHalf0_spec (w b : Nat) : ∀ k s r, r < dpCnt w b k 0 s →
-    let u := unrankHalf0 w b k s r
-    u.length = k ∧ u.sum = s ∧ (∀ x ∈ u, x < w ∧ x ≠ b) ∧ rankHalf0 w b u = r := by
-  intro k
-  induction k with
-  | zero =>
-    intro s r hr
-    unfold dpCnt at hr
-    by_cases hs : s = 0
-    · subst hs; simp only [and_self, ↓reduceIte] at hr
-      simp [unrankHalf0, rankHalf0]; omega
-    · simp [hs] at hr
-  | succ k ih =>
-    intro s r hr
-    have hr' : r < dp0Seg w b k s 0 w := by rw [dp0Seg_full]; exact hr
-    obtain ⟨_, hdw, hdb, hds, hr2, hseg⟩ := unrankHalf0Find_spec w b k s 0 r (Nat.zero_le _) hr'
-    set res := unrankHalf0Find w b k s r 0
-    obtain ⟨hlen, hsum, hmem, hrk⟩ := ih (s - res.1) res.2 hr2
-    change (res.1 :: unrankHalf0 w b k (s - res.1) res.2).length = k + 1 ∧
-      (res.1 :: unrankHalf0 w b k (s - res.1) res.2).sum = s ∧
-      (∀ x ∈ res.1 :: unrankHalf0 w b k (s - res.1) res.2, x < w ∧ x ≠ b) ∧
-      rankHalf0 w b (res.1 :: unrankHalf0 w b k (s - res.1) res.2) = r
-    refine ⟨by simp [hlen], by simp [hsum]; omega, ?_, ?_⟩
-    · intro x hx
-      simp only [List.mem_cons] at hx
-      rcases hx with rfl | hx
-      · exact ⟨hdw, hdb⟩
-      · exact hmem x hx
-    · simp only [rankHalf0, hlen, hsum, show res.1 + (s - res.1) = s by omega, hrk]
-      exact hseg
-
-/-- Unrank a half-tuple of length `H`, sum `s`, with exactly one entry `= b`:
-    `pos = r / dp0[H-1][s-b]`, `r0 = r % dp0[H-1][s-b]`, insert `b` at index `pos`. -/
-def unrankHalf1 (w b H s r : Nat) : List Nat :=
-  let denom := dpCnt w b (H - 1) 0 (s - b)
-  let pos := r / denom
-  let r0 := r % denom
-  let rest := unrankHalf0 w b (H - 1) (s - b) r0
-  rest.take pos ++ b :: rest.drop pos
-
-/-- First index of `b` in `u`. -/
-def firstIdxOf (b : Nat) : List Nat → Nat
-  | [] => 0
-  | x :: xs => if x = b then 0 else 1 + firstIdxOf b xs
-
-private theorem firstIdxOf_insert {b : Nat} {pos : Nat} {rest : List Nat}
-    (hpos : pos ≤ rest.length) (hno : ∀ x ∈ rest, x ≠ b) :
-    firstIdxOf b (rest.take pos ++ b :: rest.drop pos) = pos := by
-  induction rest generalizing pos with
-  | nil =>
-    simp at hpos; subst hpos; simp [firstIdxOf]
-  | cons y ys ih =>
-    cases pos with
-    | zero => simp [firstIdxOf]
-    | succ p =>
-      have hy : y ≠ b := hno y (List.mem_cons_self ..)
-      simp only [List.take_succ_cons, List.drop_succ_cons, List.cons_append, firstIdxOf, if_neg hy]
-      rw [ih (by simpa using hpos) (fun x hx => hno x (List.mem_cons_of_mem _ hx))]
-      omega
-
-private theorem count_eq_zero_of_ne {b : Nat} {xs : List Nat} (h : ∀ x ∈ xs, x ≠ b) :
-    xs.count b = 0 := by
-  induction xs with
-  | nil => rfl
-  | cons y ys ih =>
-    rw [List.count_cons, beq_eq_false_iff_ne.mpr (h y (List.mem_cons_self ..)),
-      ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
-    rfl
-
-private theorem remove_insert_eq {b : Nat} {pos : Nat} {rest : List Nat} (hpos : pos ≤ rest.length) :
-    let u := rest.take pos ++ b :: rest.drop pos
-    u.take pos ++ u.drop (pos + 1) = rest := by
-  have hl : (rest.take pos).length = pos := by simp [List.length_take]; omega
-  dsimp only
-  rw [List.take_left' hl, List.drop_append, hl, List.drop_eq_nil_of_le (by omega), List.nil_append,
-    show pos + 1 - pos = 1 by omega]
-  exact List.take_append_drop pos rest
-
-/-- Rank of a half-tuple with exactly one entry `= b`. -/
-def rankHalf1 (w b : Nat) (u : List Nat) : Nat :=
-  let pos := firstIdxOf b u
-  let rest := u.take pos ++ u.drop (pos + 1)
-  pos * dpCnt w b (u.length - 1) 0 (u.sum - b) + rankHalf0 w b rest
-
-theorem unrankHalf1_spec (w b H s r : Nat) (hb : b < w) (hr : r < dp1H w b H s) :
-    let u := unrankHalf1 w b H s r
-    u.length = H ∧ u.sum = s ∧ (∀ x ∈ u, x < w) ∧ u.count b = 1 ∧ rankHalf1 w b u = r := by
-  unfold dp1H at hr
-  by_cases hHs : 0 < H ∧ b ≤ s
-  · rw [if_pos hHs] at hr
-    set denom := dpCnt w b (H - 1) 0 (s - b)
-    have hdenom : 0 < denom := by
-      by_contra h0; push Not at h0
-      have : denom = 0 := by omega
-      rw [this, mul_zero] at hr; omega
-    have hpos_lt : r / denom < H := (Nat.div_lt_iff_lt_mul hdenom).mpr hr
-    have hr0_lt : r % denom < denom := Nat.mod_lt r hdenom
-    obtain ⟨hlen, hsum, hmem, hrk⟩ := unrankHalf0_spec w b (H - 1) (s - b) (r % denom) hr0_lt
-    set rest := unrankHalf0 w b (H - 1) (s - b) (r % denom)
-    set pos := r / denom
-    have hpos_le : pos ≤ rest.length := by omega
-    have hlenU : (rest.take pos ++ b :: rest.drop pos).length = H := by
-      simp [List.length_take, List.length_drop]; omega
-    have hsumU : (rest.take pos ++ b :: rest.drop pos).sum = s := by
-      have hsp := congrArg List.sum (List.take_append_drop pos rest)
-      rw [List.sum_append] at hsp
-      simp only [List.sum_append, List.sum_cons]
-      omega
-    have hmemU : ∀ x ∈ rest.take pos ++ b :: rest.drop pos, x < w := by
-      intro x hx
-      rw [List.mem_append, List.mem_cons] at hx
-      rcases hx with hx | rfl | hx
-      · exact (hmem x (List.mem_of_mem_take hx)).1
-      · exact hb
-      · exact (hmem x (List.mem_of_mem_drop hx)).1
-    have hcntU : (rest.take pos ++ b :: rest.drop pos).count b = 1 := by
-      rw [List.count_append, List.count_cons, beq_self_eq_true,
-        count_eq_zero_of_ne (fun x hx => (hmem x (List.mem_of_mem_take hx)).2),
-        count_eq_zero_of_ne (fun x hx => (hmem x (List.mem_of_mem_drop hx)).2)]; decide
-    have hfi : firstIdxOf b (rest.take pos ++ b :: rest.drop pos) = pos :=
-      firstIdxOf_insert hpos_le (fun x hx => (hmem x hx).2)
-    have hrm : (rest.take pos ++ b :: rest.drop pos).take pos ++
-        (rest.take pos ++ b :: rest.drop pos).drop (pos + 1) = rest := remove_insert_eq hpos_le
-    refine ⟨hlenU, hsumU, hmemU, hcntU, ?_⟩
-    unfold unrankHalf1 rankHalf1
-    dsimp only
-    rw [hfi, hrm, hlenU, hsumU, hrk, Nat.mul_comm]
-    exact Nat.div_add_mod r denom
-  · rw [if_neg hHs] at hr; omega
-
-/-- Meet-in-the-Middle split-sum counts (`sA + sB = V`, `(cA, cB) ∈ {(0,0), (0,1), (1,0)}`). -/
-def mitmCnt0 (w b H V sA : Nat) : Nat :=
-  let sB := V - sA
-  dpCnt w b H 0 sA * (dpCnt w b H 0 sB + dp1H w b H sB)
-
-def mitmCnt1 (w b H V sA : Nat) : Nat :=
-  let sB := V - sA
-  dp1H w b H sA * dpCnt w b H 0 sB
-
-def mitmCnt (w b H V sA : Nat) : Nat :=
-  mitmCnt0 w b H V sA + mitmCnt1 w b H V sA
-
-def mitmPref (w b H V : Nat) : Nat → Nat
-  | 0 => 0
-  | n + 1 => mitmPref w b H V n + mitmCnt w b H V n
-
-private theorem mitmPref_eq_sum (w b H V : Nat) : ∀ n,
-    mitmPref w b H V n = ∑ i ∈ Finset.range n, mitmCnt w b H V i := by
-  intro n; induction n with
-  | zero => simp [mitmPref]
-  | succ n ih => rw [mitmPref, Finset.sum_range_succ, ih]
-
-private theorem dpCnt_add_zero (w b k1 : Nat) : ∀ k2 s,
-    dpCnt w b (k1 + k2) 0 s = ∑ sA ∈ Finset.range (s + 1), dpCnt w b k1 0 sA * dpCnt w b k2 0 (s - sA) := by
-  intro k2
-  induction k2 with
-  | zero =>
-    intro s
-    rw [Nat.add_zero, Finset.sum_eq_single s]
-    · simp [dpCnt]
-    · intro x hx hne; simp [dpCnt, show s - x ≠ 0 by have := Finset.mem_range.mp hx; omega]
-    · intro h; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self s)) h
-  | succ k2 ih =>
-    intro s
-    rw [← Nat.add_assoc, dpCnt]
-    have h1 : ∀ d ∈ Finset.range w,
-        (if d ≤ s then (if d = b then (if (0 : Nat) = 0 then 0 else dpCnt w b (k1 + k2) (0 - 1) (s - d))
-          else dpCnt w b (k1 + k2) 0 (s - d)) else 0) =
-        ∑ sA ∈ Finset.range (s + 1), dpCnt w b k1 0 sA *
-          (if d ≤ s - sA then (if d = b then (if (0 : Nat) = 0 then 0 else dpCnt w b k2 (0 - 1) (s - sA - d))
-            else dpCnt w b k2 0 (s - sA - d)) else 0) := by
-      intro d _
-      simp only [↓reduceIte]
-      by_cases hds : d ≤ s
-      · rw [if_pos hds]
-        by_cases hdb : d = b
-        · simp [hdb]
-        · rw [if_neg hdb, ih (s - d)]
-          conv_rhs => rw [show s + 1 = (s - d + 1) + d by omega, Finset.sum_range_add]
-          have hzero : ∑ x ∈ Finset.range d, dpCnt w b k1 0 (s - d + 1 + x) *
-              (if d ≤ s - (s - d + 1 + x) then (if d = b then 0 else dpCnt w b k2 0 (s - (s - d + 1 + x) - d)) else 0) = 0 := by
-            apply Finset.sum_eq_zero; intro x hx
-            have hxd : x < d := Finset.mem_range.mp hx
-            rw [if_neg (by omega), mul_zero]
-          rw [hzero, Nat.add_zero]
-          apply Finset.sum_congr rfl; intro sA hsA
-          have hsAle : sA ≤ s - d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hsA)
-          rw [if_pos (by omega), if_neg hdb, show s - sA - d = s - d - sA by omega]
-      · rw [if_neg hds]
-        symm; apply Finset.sum_eq_zero; intro sA _
-        rw [if_neg (by omega), mul_zero]
-    rw [Finset.sum_congr rfl h1, Finset.sum_comm]
-    apply Finset.sum_congr rfl; intro sA _
-    rw [← Finset.mul_sum]; rfl
-
-private theorem dpCnt_add_one (w b k1 : Nat) : ∀ k2 s,
-    dpCnt w b (k1 + k2) 1 s =
-      ∑ sA ∈ Finset.range (s + 1),
-        (dpCnt w b k1 0 sA * dpCnt w b k2 1 (s - sA) + dpCnt w b k1 1 sA * dpCnt w b k2 0 (s - sA)) := by
-  intro k2
-  induction k2 with
-  | zero =>
-    intro s
-    rw [Nat.add_zero, Finset.sum_eq_single s]
-    · simp [dpCnt]
-    · intro x hx hne; simp [dpCnt, show s - x ≠ 0 by have := Finset.mem_range.mp hx; omega]
-    · intro h; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self s)) h
-  | succ k2 ih =>
-    intro s
-    rw [← Nat.add_assoc, dpCnt]
-    have h1 : ∀ d ∈ Finset.range w,
-        (if d ≤ s then (if d = b then (if (1 : Nat) = 0 then 0 else dpCnt w b (k1 + k2) (1 - 1) (s - d))
-          else dpCnt w b (k1 + k2) 1 (s - d)) else 0) =
-        ∑ sA ∈ Finset.range (s + 1),
-          (dpCnt w b k1 0 sA *
-            (if d ≤ s - sA then (if d = b then (if (1 : Nat) = 0 then 0 else dpCnt w b k2 (1 - 1) (s - sA - d))
-              else dpCnt w b k2 1 (s - sA - d)) else 0) +
-           dpCnt w b k1 1 sA *
-            (if d ≤ s - sA then (if d = b then (if (0 : Nat) = 0 then 0 else dpCnt w b k2 (0 - 1) (s - sA - d))
-              else dpCnt w b k2 0 (s - sA - d)) else 0)) := by
-      intro d _
-      simp only [one_ne_zero, ↓reduceIte, Nat.sub_self]
-      by_cases hds : d ≤ s
-      · rw [if_pos hds]
-        by_cases hdb : d = b
-        · simp only [hdb, ↓reduceIte, dpCnt_add_zero]
-          conv_rhs => rw [show s + 1 = (s - b + 1) + b by omega, Finset.sum_range_add]
-          have hzero : ∑ x ∈ Finset.range b,
-              (dpCnt w b k1 0 (s - b + 1 + x) * (if b ≤ s - (s - b + 1 + x) then dpCnt w b k2 0 (s - (s - b + 1 + x) - b) else 0) +
-               dpCnt w b k1 1 (s - b + 1 + x) * (if b ≤ s - (s - b + 1 + x) then 0 else 0)) = 0 := by
-            apply Finset.sum_eq_zero; intro x hx
-            have hxb : x < b := Finset.mem_range.mp hx
-            rw [if_neg (by omega), if_neg (by omega)]; simp
-          rw [hzero, Nat.add_zero]
-          apply Finset.sum_congr rfl; intro sA hsA
-          have hsAle : sA ≤ s - b := Nat.lt_succ_iff.mp (Finset.mem_range.mp hsA)
-          rw [if_pos (by omega), show s - sA - b = s - b - sA by omega]; simp
-        · rw [if_neg hdb, ih (s - d)]
-          conv_rhs => rw [show s + 1 = (s - d + 1) + d by omega, Finset.sum_range_add]
-          have hzero : ∑ x ∈ Finset.range d,
-              (dpCnt w b k1 0 (s - d + 1 + x) *
-                (if d ≤ s - (s - d + 1 + x) then (if d = b then dpCnt w b k2 0 (s - (s - d + 1 + x) - d)
-                  else dpCnt w b k2 1 (s - (s - d + 1 + x) - d)) else 0) +
-               dpCnt w b k1 1 (s - d + 1 + x) *
-                (if d ≤ s - (s - d + 1 + x) then (if d = b then 0 else dpCnt w b k2 0 (s - (s - d + 1 + x) - d)) else 0)) = 0 := by
-            apply Finset.sum_eq_zero; intro x hx
-            have hxd : x < d := Finset.mem_range.mp hx
-            rw [if_neg (by omega), if_neg (by omega)]; simp
-          rw [hzero, Nat.add_zero]
-          apply Finset.sum_congr rfl; intro sA hsA
-          have hsAle : sA ≤ s - d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hsA)
-          rw [if_pos (by omega), if_neg hdb, if_pos (by omega), if_neg hdb, show s - sA - d = s - d - sA by omega]
-      · rw [if_neg hds]
-        symm; apply Finset.sum_eq_zero; intro sA _
-        rw [if_neg (by omega), if_neg (by omega)]; simp
-    rw [Finset.sum_congr rfl h1, Finset.sum_comm]
-    apply Finset.sum_congr rfl; intro sA _
-    rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-    rfl
-
-theorem mitmPref_eq_dpCnt (w b H V : Nat) (hb : b < w) :
-    mitmPref w b H V (V + 1) = dpCnt w b (2 * H) 0 V + dpCnt w b (2 * H) 1 V := by
-  rw [mitmPref_eq_sum, show 2 * H = H + H by omega, dpCnt_add_zero, dpCnt_add_one, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl; intro sA _
-  unfold mitmCnt mitmCnt0 mitmCnt1; dsimp only
-  rw [← dpCnt_one_eq w b hb H sA, ← dpCnt_one_eq w b hb H (V - sA)]
-  ring
-
-theorem mitmPref_total (l : Nat) :
-    mitmPref (htW l) (htW l - 2) (htHalfL l) (htV l) (htV l + 1) = N_HTX l := by
-  rw [mitmPref_eq_dpCnt _ _ _ _ (by have := htW_ge_2 l; omega), ← htL_eq_two_mul_half,
-    ← card_validWotsX_gen, card_validWotsX]
-
-/-- Find unique `sA ≤ V` with `mitmPref sA ≤ r < mitmPref (sA + 1)`, returning `(sA, r - mitmPref sA)`. -/
-def mitmFindSA (w b H V r sA : Nat) : Nat × Nat :=
-  if sA ≤ V then
-    let c := mitmCnt w b H V sA
-    if r < c then (sA, r)
-    else mitmFindSA w b H V (r - c) (sA + 1)
-  else (0, 0)
-termination_by V + 1 - sA
-
-private theorem mitmFindSA_spec (w b H V : Nat) :
-    ∀ sA r, sA ≤ V + 1 → mitmPref w b H V sA + r < mitmPref w b H V (V + 1) →
-      let res := mitmFindSA w b H V r sA
-      sA ≤ res.1 ∧ res.1 ≤ V ∧ res.2 < mitmCnt w b H V res.1 ∧
-        mitmPref w b H V res.1 + res.2 = mitmPref w b H V sA + r := by
-  intro sA
-  induction hrem : V + 1 - sA generalizing sA with
-  | zero =>
-    intro r hsA hr; have : sA = V + 1 := by omega
-    subst this; omega
-  | succ m ih =>
-    intro r hsA hr
-    have hle : sA ≤ V := by omega
-    rw [mitmFindSA, if_pos hle]
-    by_cases hrc : r < mitmCnt w b H V sA
-    · rw [if_pos hrc]; exact ⟨le_rfl, hle, hrc, rfl⟩
-    · rw [if_neg hrc]
-      have hpr : mitmPref w b H V (sA + 1) + (r - mitmCnt w b H V sA) = mitmPref w b H V sA + r := by
-        rw [mitmPref]; omega
-      obtain ⟨h1, h2, h3, h4⟩ := ih (sA + 1) (by omega) (r - mitmCnt w b H V sA) (by omega) (by omega)
-      exact ⟨by omega, h2, h3, by omega⟩
-
-/-- Meet-in-the-Middle WOTS+C unranker matching the RV64IM contract bit-for-bit. -/
-def unrankMitm (w b H V r : Nat) : List Nat :=
-  let (sA, rem) := mitmFindSA w b H V r 0
-  let sB := V - sA
-  let dA0 := dpCnt w b H 0 sA
-  let dB0 := dpCnt w b H 0 sB
-  let sumB := dB0 + dp1H w b H sB
-  let cnt0 := dA0 * sumB
-  if rem < cnt0 then
-    let q := rem / sumB
-    let rB := rem % sumB
-    let uA := unrankHalf0 w b H sA q
-    let uB := if rB < dB0 then unrankHalf0 w b H sB rB else unrankHalf1 w b H sB (rB - dB0)
-    uA ++ uB
-  else
-    let rem1 := rem - cnt0
-    let q := rem1 / dB0
-    let rB := rem1 % dB0
-    let uA := unrankHalf1 w b H sA q
-    let uB := unrankHalf0 w b H sB rB
-    uA ++ uB
-
-/-- Inverse Meet-in-the-Middle ranker. -/
-def rankMitm (w b H V : Nat) (u : List Nat) : Nat :=
-  let uA := u.take H
-  let uB := u.drop H
-  let sA := uA.sum
-  let sB := V - sA
-  let dA0 := dpCnt w b H 0 sA
-  let dB0 := dpCnt w b H 0 sB
-  let sumB := dB0 + dp1H w b H sB
-  if uA.count b = 0 then
-    let rA := rankHalf0 w b uA
-    let rB := if uB.count b = 0 then rankHalf0 w b uB else dB0 + rankHalf1 w b uB
-    mitmPref w b H V sA + (rA * sumB + rB)
-  else
-    let rA := rankHalf1 w b uA
-    let rB := rankHalf0 w b uB
-    mitmPref w b H V sA + (dA0 * sumB + (rA * dB0 + rB))
-
-theorem unrankMitm_spec (w b H V r : Nat) (hb : b < w) (hr : r < mitmPref w b H V (V + 1)) :
-    let u := unrankMitm w b H V r
-    u.length = 2 * H ∧ u.sum = V ∧ (∀ x ∈ u, x < w) ∧ u.count b ≤ 1 ∧ rankMitm w b H V u = r := by
-  obtain ⟨_, hsAV, hrem, hpref⟩ := mitmFindSA_spec w b H V 0 r (Nat.zero_le _) (by simpa [mitmPref] using hr)
-  set res := mitmFindSA w b H V r 0
-  set sA := res.1; set rem := res.2; set sB := V - sA
-  set dA0 := dpCnt w b H 0 sA; set dB0 := dpCnt w b H 0 sB
-  set sumB := dB0 + dp1H w b H sB; set cnt0 := dA0 * sumB
-  have hpref0 : mitmPref w b H V sA + rem = r := by simpa [mitmPref] using hpref
-  unfold unrankMitm
-  change let u := (if rem < cnt0 then
-      unrankHalf0 w b H sA (rem / sumB) ++
-        (if rem % sumB < dB0 then unrankHalf0 w b H sB (rem % sumB)
-         else unrankHalf1 w b H sB (rem % sumB - dB0))
-    else
-      unrankHalf1 w b H sA ((rem - cnt0) / dB0) ++ unrankHalf0 w b H sB ((rem - cnt0) % dB0))
-    u.length = 2 * H ∧ u.sum = V ∧ (∀ x ∈ u, x < w) ∧ u.count b ≤ 1 ∧ rankMitm w b H V u = r
-  by_cases hlt0 : rem < cnt0
-  · rw [if_pos hlt0]
-    have hsumB_pos : 0 < sumB := by
-      by_contra h0; push Not at h0
-      have : sumB = 0 := by omega
-      have : cnt0 = 0 := by simp [cnt0, this]
-      omega
-    have hq_lt : rem / sumB < dA0 := (Nat.div_lt_iff_lt_mul hsumB_pos).mpr hlt0
-    have hrB_lt : rem % sumB < sumB := Nat.mod_lt rem hsumB_pos
-    obtain ⟨hlA, hsA, hmA, hrkA⟩ := unrankHalf0_spec w b H sA (rem / sumB) hq_lt
-    set uA := unrankHalf0 w b H sA (rem / sumB)
-    have hcntA : uA.count b = 0 := count_eq_zero_of_ne (fun x hx => (hmA x hx).2)
-    by_cases hrB0 : rem % sumB < dB0
-    · rw [if_pos hrB0]
-      obtain ⟨hlB, hsB, hmB, hrkB⟩ := unrankHalf0_spec w b H sB (rem % sumB) hrB0
-      set uB := unrankHalf0 w b H sB (rem % sumB)
-      have hcntB : uB.count b = 0 := count_eq_zero_of_ne (fun x hx => (hmB x hx).2)
-      refine ⟨by simp [hlA, hlB]; omega, by simp [hsA, hsB]; omega, ?_, ?_, ?_⟩
-      · intro x hx; rw [List.mem_append] at hx
-        rcases hx with hx | hx; exact (hmA x hx).1; exact (hmB x hx).1
-      · rw [List.count_append, hcntA, hcntB]; decide
-      · unfold rankMitm; dsimp only
-        rw [List.take_left' hlA, List.drop_left' hlA, hsA, hcntA, if_pos rfl, hcntB, if_pos rfl,
-          hrkA, hrkB, Nat.mul_comm _ sumB, Nat.div_add_mod, hpref0]
-    · rw [if_neg hrB0]
-      have hrB1 : rem % sumB - dB0 < dp1H w b H sB := by omega
-      obtain ⟨hlB, hsB, hmB, hcntB, hrkB⟩ := unrankHalf1_spec w b H sB (rem % sumB - dB0) hb hrB1
-      set uB := unrankHalf1 w b H sB (rem % sumB - dB0)
-      refine ⟨by simp [hlA, hlB]; omega, by simp [hsA, hsB]; omega, ?_, ?_, ?_⟩
-      · intro x hx; rw [List.mem_append] at hx
-        rcases hx with hx | hx; exact (hmA x hx).1; exact hmB x hx
-      · rw [List.count_append, hcntA, hcntB]
-      · unfold rankMitm; dsimp only
-        rw [List.take_left' hlA, List.drop_left' hlA, hsA, hcntA, if_pos rfl, hcntB,
-          if_neg (by decide : (1 : Nat) ≠ 0), hrkA, hrkB]
-        have hdm : rem / sumB * sumB + (dB0 + (rem % sumB - dB0)) = rem := by
-          have := Nat.div_add_mod rem sumB; rw [Nat.mul_comm] at this; omega
-        rw [hdm, hpref0]
-  · rw [if_neg hlt0]
-    have hrem1 : rem - cnt0 < dp1H w b H sA * dB0 := by
-      have hcEq : mitmCnt w b H V sA = cnt0 + dp1H w b H sA * dB0 := rfl
-      omega
-    have hdB0_pos : 0 < dB0 := by
-      by_contra h0; push Not at h0
-      have : dB0 = 0 := by omega
-      rw [this, mul_zero] at hrem1; omega
-    have hq_lt : (rem - cnt0) / dB0 < dp1H w b H sA := (Nat.div_lt_iff_lt_mul hdB0_pos).mpr hrem1
-    have hrB_lt : (rem - cnt0) % dB0 < dB0 := Nat.mod_lt _ hdB0_pos
-    obtain ⟨hlA, hsA, hmA, hcntA, hrkA⟩ := unrankHalf1_spec w b H sA ((rem - cnt0) / dB0) hb hq_lt
-    obtain ⟨hlB, hsB, hmB, hrkB⟩ := unrankHalf0_spec w b H sB ((rem - cnt0) % dB0) hrB_lt
-    set uA := unrankHalf1 w b H sA ((rem - cnt0) / dB0)
-    set uB := unrankHalf0 w b H sB ((rem - cnt0) % dB0)
-    have hcntB : uB.count b = 0 := count_eq_zero_of_ne (fun x hx => (hmB x hx).2)
-    refine ⟨by simp [hlA, hlB]; omega, by simp [hsA, hsB]; omega, ?_, ?_, ?_⟩
-    · intro x hx; rw [List.mem_append] at hx
-      rcases hx with hx | hx; exact hmA x hx; exact (hmB x hx).1
-    · rw [List.count_append, hcntA, hcntB]
-    · unfold rankMitm; dsimp only
-      rw [List.take_left' hlA, List.drop_left' hlA, hsA, hcntA, if_neg (by decide : (1 : Nat) ≠ 0),
-        hrkA, hrkB]
-      have hdm : (rem - cnt0) / dB0 * dB0 + (rem - cnt0) % dB0 = rem - cnt0 := by
-        rw [Nat.mul_comm]; exact Nat.div_add_mod _ _
-      rw [hdm]
-      change mitmPref w b H V sA + (cnt0 + (rem - cnt0)) = r
-      omega
-
-/-- Convert a list of digits (`< 80`) into `WotsDigits` (zero-padded to length 24). -/
-def listToWotsDigits (u : List Nat) : WotsDigits :=
-  fun i =>
-    let x := u.getD i.val 0
-    if h : x < 80 then ⟨x, h⟩ else ⟨0, by decide⟩
-
-/-- Convert `WotsDigits` back to its active length-`htL l` list of digits. -/
-def wotsDigitsToList (l : Nat) (v : WotsDigits) : List Nat :=
-  (List.range (htL l)).map (wotsNat v)
-
-/-- Unranked WOTS+C codeword of layer `l` at rank `r < N_HTX l` (Meet-in-the-Middle `10+10` / `11+11`). -/
-def unrankWots (l r : Nat) : WotsDigits :=
-  listToWotsDigits (unrankMitm (htW l) (htW l - 2) (htHalfL l) (htV l) r)
-
-/-- Inverse rank of a WOTS+C codeword of layer `l`. -/
-def rankWots (l : Nat) (v : WotsDigits) : Nat :=
-  rankMitm (htW l) (htW l - 2) (htHalfL l) (htV l) (wotsDigitsToList l v)
-
-private theorem list_sum_eq_fin_sum (u : List Nat) :
-    u.sum = ∑ i : Fin u.length, u.getD i.val 0 := by
-  induction u with
-  | nil => simp
-  | cons x xs ih =>
-    rw [List.sum_cons, List.length_cons, Fin.sum_univ_succ, ih]
-    simp
-
-private theorem list_count_eq_fin_sum (b : Nat) (u : List Nat) :
-    u.count b = ∑ i : Fin u.length, if u.getD i.val 0 = b then 1 else 0 := by
-  induction u with
-  | nil => simp
-  | cons x xs ih =>
-    rw [List.count_cons, List.length_cons, Fin.sum_univ_succ, ih]
-    simp only [List.getD_cons_zero, List.getD_cons_succ, Fin.val_zero, Fin.val_succ]
-    by_cases hxb : x = b
-    · subst hxb; simp [Nat.add_comm]
-    · simp [hxb]
-
-private theorem wotsDigitsToList_listToWotsDigits (l : Nat) (u : List Nat)
-    (hlen : u.length = htL l) (hlt : ∀ x ∈ u, x < 80) :
-    wotsDigitsToList l (listToWotsDigits u) = u := by
-  have hL24 := htL_le_24 l
-  apply List.ext_getElem
-  · simp [wotsDigitsToList, hlen]
-  · intro i hi1 hi2
-    simp only [wotsDigitsToList, List.getElem_map, List.getElem_range, wotsNat,
-      show i < 24 by omega, ↓reduceDIte, listToWotsDigits]
-    have hget : u.getD i 0 = u[i] := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi2, Option.getD_some]
-    have hx80 : u.getD i 0 < 80 := by rw [hget]; exact hlt u[i] (List.getElem_mem hi2)
-    change (if h : u.getD i 0 < 80 then (⟨u.getD i 0, h⟩ : Fin 80) else ⟨0, by decide⟩).val = u[i]
-    rw [dif_pos hx80]; exact hget
-
-theorem unrankWots_validX {l r : Nat} (hr : r < N_HTX l) : wotsValidX l (unrankWots l r) := by
-  have hr' : r < mitmPref (htW l) (htW l - 2) (htHalfL l) (htV l) (htV l + 1) := by
-    rw [mitmPref_total]; exact hr
-  have hb : htW l - 2 < htW l := by have := htW_ge_2 l; omega
-  obtain ⟨hlen, hsum, hmem, hcnt, _⟩ := unrankMitm_spec (htW l) (htW l - 2) (htHalfL l) (htV l) r hb hr'
-  have hlenL : (unrankMitm (htW l) (htW l - 2) (htHalfL l) (htV l) r).length = htL l := by
-    rw [hlen, ← htL_eq_two_mul_half]
-  set u := unrankMitm (htW l) (htW l - 2) (htHalfL l) (htV l) r
-  have hw80 := htW_le_80 l
-  have hL24 := htL_le_24 l
-  have hval : ∀ i : Fin 24, (listToWotsDigits u i).val = u.getD i.val 0 := by
-    intro i
-    unfold listToWotsDigits; dsimp only
-    by_cases hi : i.val < u.length
-    · have hget : u.getD i.val 0 = u[i.val] := by
-        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-      have hx80 : u.getD i.val 0 < 80 := by
-        rw [hget]; exact lt_of_lt_of_le (hmem u[i.val] (List.getElem_mem hi)) hw80
-      rw [dif_pos hx80]
-    · have hget : u.getD i.val 0 = 0 := by
-        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega), Option.getD_none]
-      have hx80 : u.getD i.val 0 < 80 := by rw [hget]; decide
-      rw [dif_pos hx80]
-  have hzero : ∀ i : Fin 24, htL l ≤ i.val → (listToWotsDigits u i).val = 0 := by
-    intro i hi
-    rw [hval i, List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega), Option.getD_none]
-  change wotsValidX l (listToWotsDigits u)
-  refine ⟨⟨fun i => ?_, hzero, ?_⟩, ?_⟩
-  · rw [hval i]
-    by_cases hi : i.val < u.length
-    · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-      exact hmem u[i.val] (List.getElem_mem hi)
-    · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega), Option.getD_none]
-      exact htW_pos l
-  · rw [wotsSum_eq_prefix (htL l) hL24 _ hzero]
-    have hs1 : ∑ i : Fin (htL l), (listToWotsDigits u ⟨i.val, by omega⟩).val =
-        ∑ i : Fin u.length, u.getD i.val 0 := by
-      refine Finset.sum_bij (fun i _ => ⟨i.val, by omega⟩) (fun _ _ => Finset.mem_univ _)
-        (fun _ _ _ _ h => Fin.ext (Fin.mk.inj_iff.mp h))
-        (fun j _ => ⟨⟨j.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
-        (fun i _ => hval _)
-    rw [hs1, ← list_sum_eq_fin_sum, hsum]
-  · rw [step1Count_eq_prefix]
-    have hc1 : ∑ i : Fin (htL l), (if (listToWotsDigits u ⟨i.val, by omega⟩).val = htW l - 2 then 1 else 0) =
-        ∑ i : Fin u.length, if u.getD i.val 0 = htW l - 2 then 1 else 0 := by
-      refine Finset.sum_bij (fun i _ => ⟨i.val, by omega⟩) (fun _ _ => Finset.mem_univ _)
-        (fun _ _ _ _ h => Fin.ext (Fin.mk.inj_iff.mp h))
-        (fun j _ => ⟨⟨j.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
-        (fun i _ => by rw [hval])
-    rw [hc1, ← list_count_eq_fin_sum]; exact hcnt
-
-theorem rankWots_unrankWots {l r : Nat} (hr : r < N_HTX l) :
-    rankWots l (unrankWots l r) = r := by
-  have hr' : r < mitmPref (htW l) (htW l - 2) (htHalfL l) (htV l) (htV l + 1) := by
-    rw [mitmPref_total]; exact hr
-  have hb : htW l - 2 < htW l := by have := htW_ge_2 l; omega
-  obtain ⟨hlen, _, hmem, _, hrk⟩ := unrankMitm_spec (htW l) (htW l - 2) (htHalfL l) (htV l) r hb hr'
-  have hlenL : (unrankMitm (htW l) (htW l - 2) (htHalfL l) (htV l) r).length = htL l := by
-    rw [hlen, ← htL_eq_two_mul_half]
-  unfold rankWots unrankWots
-  rw [wotsDigitsToList_listToWotsDigits l _ hlenL (fun x hx => lt_of_lt_of_le (hmem x hx) (htW_le_80 l))]
-  exact hrk
-
-theorem unrankWots_inj (l : Nat) {r1 r2 : Nat} (h1 : r1 < N_HTX l) (h2 : r2 < N_HTX l)
-    (heq : unrankWots l r1 = unrankWots l r2) : r1 = r2 := by
-  have := congrArg (rankWots l) heq
-  rwa [rankWots_unrankWots h1, rankWots_unrankWots h2] at this
-
-/-- Exact bijection `Fin (N_HTX l) ≃ {v : WotsDigits // wotsValidX l v}`. -/
-noncomputable def unrankWotsEquiv (l : Nat) : Fin (N_HTX l) ≃ {v : WotsDigits // wotsValidX l v} :=
-  Equiv.ofBijective
-    (fun r => ⟨unrankWots l r.val, unrankWots_validX r.isLt⟩)
-    ((Fintype.bijective_iff_injective_and_card _).mpr
-      ⟨fun a b h => Fin.ext (unrankWots_inj l a.isLt b.isLt (congrArg Subtype.val h)),
-       by rw [Fintype.card_fin, Fintype.card_subtype, card_validWotsX]⟩)
-
-theorem rankWots_lt {l : Nat} {v : WotsDigits} (hv : wotsValidX l v) : rankWots l v < N_HTX l := by
-  let r := (unrankWotsEquiv l).symm ⟨v, hv⟩
-  have hEq : unrankWots l r.val = v := congrArg Subtype.val ((unrankWotsEquiv l).apply_symm_apply ⟨v, hv⟩)
-  rw [← hEq, rankWots_unrankWots r.isLt]
-  exact r.isLt
-
-theorem unrankWots_rankWots {l : Nat} {v : WotsDigits} (hv : wotsValidX l v) :
-    unrankWots l (rankWots l v) = v := by
-  let r := (unrankWotsEquiv l).symm ⟨v, hv⟩
-  have hEq : unrankWots l r.val = v := congrArg Subtype.val ((unrankWotsEquiv l).apply_symm_apply ⟨v, hv⟩)
-  rw [← hEq, rankWots_unrankWots r.isLt]
-
-/-! #### `H_wots` 136-bit Unranked B1 Carry (`decodeHWotsCarry`, `decodeHWotsTarget`, `carryShift`) -/
-
-/-- Low 136 bits of a 256-bit `H_wots` answer. -/
-def hWotsX136 (ans : BitVec 256) : Nat := (ans.extractLsb' 0 136).toNat
-
-theorem hWotsX136_lt (ans : BitVec 256) : hWotsX136 ans < 2 ^ 136 := (ans.extractLsb' 0 136).isLt
-
-/-- Assemble a 256-bit `H_wots` answer from top `120` bits and low `136`-bit word `x`. -/
-def hwBuild136 (hi : BitVec 120) (x : Nat) : BitVec 256 := hi ++ BitVec.ofNat 136 x
-
-theorem hWotsX136_hwBuild136 (hi : BitVec 120) (x : Nat) :
-    hWotsX136 (hwBuild136 hi x) = x % 2 ^ 136 := by
-  have : (hwBuild136 hi x).extractLsb' 0 136 = BitVec.ofNat 136 x := by
+theorem hWotsW0_hwBuild (hi : BitVec 120) (x0 x1 : Nat) :
+    (hWotsW0 (hwBuild hi x0 x1)).toNat = x0 % 2 ^ 64 := by
+  have : hWotsW0 (hwBuild hi x0 x1) = BitVec.ofNat 64 x0 := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi'
-    simp only [hwBuild136, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, Nat.zero_add]
+    simp only [hWotsW0, hwBuild, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, Nat.zero_add]
     simp [hi']
-  unfold hWotsX136; rw [this, BitVec.toNat_ofNat]
+  rw [this, BitVec.toNat_ofNat]
 
-theorem hi_hwBuild136 (hi : BitVec 120) (x : Nat) :
-    (hwBuild136 hi x).extractLsb' 136 120 = hi := by
+theorem hWotsW1_hwBuild (hi : BitVec 120) (x0 x1 : Nat) :
+    (hWotsW1 (hwBuild hi x0 x1)).toNat = x1 % 2 ^ 72 := by
+  have : hWotsW1 (hwBuild hi x0 x1) = BitVec.ofNat 72 x1 := by
+    apply BitVec.eq_of_getLsbD_eq; intro i hi'
+    simp only [hWotsW1, hwBuild, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
+    simp [hi', show ¬ (64 + i < 64) by omega, show 64 + i - 64 = i by omega]
+  rw [this, BitVec.toNat_ofNat]
+
+theorem hi_hwBuild (hi : BitVec 120) (x0 x1 : Nat) : (hwBuild hi x0 x1).extractLsb' 136 120 = hi := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi'
-  simp only [hwBuild136, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
-  simp [hi', show ¬ (136 + i < 136) by omega, show 136 + i - 136 = i by omega]
+  simp only [hwBuild, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
+  simp [hi', show ¬ (136 + i < 64) by omega, show ¬ (136 + i - 64 < 72) by omega,
+    show 136 + i - 64 - 72 = i by omega]
 
-theorem hwBuild136_eta (a : BitVec 256) :
-    hwBuild136 (a.extractLsb' 136 120) (hWotsX136 a) = a := by
+theorem hwBuild_eta (a : BitVec 256) :
+    hwBuild (a.extractLsb' 136 120) (hWotsW0 a).toNat (hWotsW1 a).toNat = a := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  simp only [hwBuild136, hWotsX136, BitVec.ofNat_toNat, BitVec.setWidth_eq,
+  simp only [hwBuild, hWotsW0, hWotsW1, BitVec.ofNat_toNat, BitVec.setWidth_eq,
     BitVec.getLsbD_append, BitVec.getLsbD_extractLsb']
-  by_cases h1 : i < 136
+  by_cases h1 : i < 64
   · simp [h1]
-  · simp [h1, show i - 136 < 120 by omega, show 136 + (i - 136) = i by omega]
+  · by_cases h2 : i - 64 < 72
+    · simp [h1, h2, show 64 + (i - 64) = i by omega]
+    · simp [h1, h2, show i - 64 - 72 < 120 by omega, show 136 + (i - 64 - 72) = i by omega]
 
-/-- Unranked WOTS+C B1 digest-carry decoder (`C = 1`):
-    accept iff `X136 < WOTS_HIT_K * htCarryT l * N_HTX l`, returning `(unrankWots l (X136 % N_HTX l), (X136 / N_HTX l) % htCarryT l)`. -/
-def decodeHWotsCarry (l : Nat) (ans : BitVec 256) : Option (WotsDigits × Nat) :=
-  let x := hWotsX136 ans
-  if x < WOTS_HIT_K * htCarryT l * N_HTX l then
-    some (unrankWots l (x % N_HTX l), (x / N_HTX l) % htCarryT l)
-  else none
-
-/-- Target-carry `H_wots` decoder (accepts iff `decodeHWotsCarry` yields `(v, targetCarry)`). -/
-def decodeHWotsTarget (l targetCarry : Nat) (ans : BitVec 256) : Option WotsDigits :=
-  match decodeHWotsCarry l ans with
-  | some (v, c) => if c = targetCarry then some v else none
-  | none => none
-
-theorem decodeHWotsCarry_some_iff (l : Nat) (ans : BitVec 256) (v : WotsDigits) (c : Nat) :
-    decodeHWotsCarry l ans = some (v, c) ↔
-      wotsValidX l v ∧ c < htCarryT l ∧
-      hWotsX136 ans < WOTS_HIT_K * htCarryT l * N_HTX l ∧
-      hWotsX136 ans % N_HTX l = rankWots l v ∧
-      (hWotsX136 ans / N_HTX l) % htCarryT l = c := by
-  unfold decodeHWotsCarry; dsimp only
-  constructor
-  · intro h
-    split_ifs at h with hlt
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      have hrm : hWotsX136 ans % N_HTX l < N_HTX l := Nat.mod_lt _ (nHtx_pos l)
-      exact ⟨unrankWots_validX hrm, Nat.mod_lt _ (htCarryT_pos l), hlt,
-        (rankWots_unrankWots hrm).symm, rfl⟩
-  · rintro ⟨hv, _, hlt, hmod, hcy⟩
-    rw [if_pos hlt, hmod, unrankWots_rankWots hv, hcy]
-
-theorem decodeHWotsCarry_validX {l : Nat} {ans : BitVec 256} {v : WotsDigits} {c : Nat}
-    (h : decodeHWotsCarry l ans = some (v, c)) : wotsValidX l v :=
-  ((decodeHWotsCarry_some_iff l ans v c).mp h).1
-
-theorem decodeHWotsCarry_valid {l : Nat} {ans : BitVec 256} {v : WotsDigits} {c : Nat}
-    (h : decodeHWotsCarry l ans = some (v, c)) : wotsValid l v :=
-  (decodeHWotsCarry_validX h).1
-
-theorem decodeHWotsCarry_carry_lt {l : Nat} {ans : BitVec 256} {v : WotsDigits} {c : Nat}
-    (h : decodeHWotsCarry l ans = some (v, c)) : c < htCarryT l :=
-  ((decodeHWotsCarry_some_iff l ans v c).mp h).2.1
-
-theorem decodeHWotsTarget_some_iff (l c : Nat) (ans : BitVec 256) (v : WotsDigits) :
-    decodeHWotsTarget l c ans = some v ↔ decodeHWotsCarry l ans = some (v, c) := by
-  unfold decodeHWotsTarget
-  cases h : decodeHWotsCarry l ans with
-  | none => simp
-  | some p =>
-    rcases p with ⟨v', c'⟩
-    simp only [Option.some.injEq, Prod.mk.injEq]
-    by_cases hc : c' = c
-    · subst hc; simp
-    · simp [hc]
-
-theorem decodeHWotsTarget_validX {l c : Nat} {ans : BitVec 256} {v : WotsDigits}
-    (h : decodeHWotsTarget l c ans = some v) : wotsValidX l v :=
-  decodeHWotsCarry_validX ((decodeHWotsTarget_some_iff l c ans v).mp h)
-
-theorem decodeHWotsTarget_valid {l c : Nat} {ans : BitVec 256} {v : WotsDigits}
-    (h : decodeHWotsTarget l c ans = some v) : wotsValid l v :=
-  (decodeHWotsTarget_validX h).1
-
-theorem decodeHWotsCarry_allOnes (l : Nat) : decodeHWotsCarry l (BitVec.allOnes 256) = none := by
-  unfold decodeHWotsCarry
-  have hx : hWotsX136 (BitVec.allOnes 256) = 2 ^ 136 - 1 := by
-    unfold hWotsX136
-    have : (BitVec.allOnes 256).extractLsb' 0 136 = BitVec.allOnes 136 := by
-      apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [hi]
-    rw [this, BitVec.toNat_allOnes]
-  rw [hx, if_neg (by have := wots_x136_cap l; omega)]
-
-theorem decodeHWotsTarget_allOnes (l c : Nat) : decodeHWotsTarget l c (BitVec.allOnes 256) = none := by
-  unfold decodeHWotsTarget; rw [decodeHWotsCarry_allOnes]
-
-theorem decodeHWotsCarry_hwBuild136 (l : Nat) (hi : BitVec 120) {r c j : Nat}
-    (hr : r < N_HTX l) (hc : c < htCarryT l) (hj : j < WOTS_HIT_K) :
-    decodeHWotsCarry l (hwBuild136 hi (r + (c + htCarryT l * j) * N_HTX l)) =
-      some (unrankWots l r, c) := by
-  have hN := nHtx_pos l
-  have hT := htCarryT_pos l
-  have hq_lt : c + htCarryT l * j < WOTS_HIT_K * htCarryT l := by
-    have : htCarryT l * j + htCarryT l ≤ htCarryT l * WOTS_HIT_K := by
+theorem decodeHWots_hwBuild (l : Nat) (hi : BitVec 120) {v : WotsDigits} (hv : wotsValidX l v)
+    {j : Nat} (hj : j < WOTS_HIT_K) :
+    decodeHWots l (hwBuild hi (wotsEnc0 l v) (wotsEnc1 l v + htW1 l * j)) = some v := by
+  have h0 := wotsEnc0_lt hv.1
+  have h1 := wotsEnc1_lt hv.1
+  have hc0 := wots_cap0 l
+  have hc1 := wots_cap1 l
+  have hW1 := htW1_pos l
+  have hlt1 : wotsEnc1 l v + htW1 l * j < WOTS_HIT_K * htW1 l := by
+    have : htW1 l * j + htW1 l ≤ htW1 l * WOTS_HIT_K := by
       rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hj
     rw [Nat.mul_comm WOTS_HIT_K]; omega
-  have hlt : r + (c + htCarryT l * j) * N_HTX l < WOTS_HIT_K * htCarryT l * N_HTX l := by
-    have : (c + htCarryT l * j) * N_HTX l + N_HTX l ≤ (WOTS_HIT_K * htCarryT l) * N_HTX l := by
-      rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hq_lt
-    omega
-  have hlt136 : r + (c + htCarryT l * j) * N_HTX l < 2 ^ 136 :=
-    lt_trans hlt (lt_trans (wots_x136_cap l) (by decide))
-  unfold decodeHWotsCarry
-  rw [hWotsX136_hwBuild136, Nat.mod_eq_of_lt hlt136, if_pos hlt,
-    Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hr,
-    Nat.add_mul_div_right _ _ hN, Nat.div_eq_of_lt hr, Nat.zero_add,
-    Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hc]
+  rw [decodeHWots_some_iff, hWotsW0_hwBuild, hWotsW1_hwBuild, Nat.mod_eq_of_lt (by omega),
+    Nat.mod_eq_of_lt (by omega)]
+  refine ⟨hv, rfl, hlt1, ?_⟩
+  rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h1]
 
-theorem decodeHWotsTarget_hwBuild136 (l : Nat) (hi : BitVec 120) {r c j : Nat}
-    (hr : r < N_HTX l) (hc : c < htCarryT l) (hj : j < WOTS_HIT_K) :
-    decodeHWotsTarget l c (hwBuild136 hi (r + (c + htCarryT l * j) * N_HTX l)) =
-      some (unrankWots l r) := by
-  rw [decodeHWotsTarget_some_iff]
-  exact decodeHWotsCarry_hwBuild136 l hi hr hc hj
-
-/-- For EVERY target carry `c < htCarryT l`, exactly `WOTS_HIT_K · N_HTX l · 2^120` of the `2^256`
-    outputs are accepted by `decodeHWotsTarget l c`. -/
-theorem card_decodeHWotsTarget_some (l c : Nat) (hc : c < htCarryT l) :
-    (Finset.univ.filter (fun a : BitVec 256 => (decodeHWotsTarget l c a).isSome)).card =
+/-- Exactly `489 · N_HTX l · 2^120` of the `2^256` outputs are accepted at layer `l`. -/
+theorem card_decodeHWots_some (l : Nat) :
+    (Finset.univ.filter (fun a : BitVec 256 => (decodeHWots l a).isSome)).card =
       WOTS_HIT_K * N_HTX l * 2 ^ 120 := by
   rw [← Fintype.card_subtype]
-  have hN := nHtx_pos l
-  have hT := htCarryT_pos l
-  have hspec : ∀ a (ha : (decodeHWotsTarget l c a).isSome = true),
-      hWotsX136 a < WOTS_HIT_K * htCarryT l * N_HTX l ∧ (hWotsX136 a / N_HTX l) % htCarryT l = c := by
-    intro a ha
-    have h1 := ((decodeHWotsCarry_some_iff l a _ c).mp
-      ((decodeHWotsTarget_some_iff l c a _).mp (Option.some_get ha).symm))
-    exact ⟨h1.2.2.1, h1.2.2.2.2⟩
-  let e : {a : BitVec 256 // (decodeHWotsTarget l c a).isSome = true} ≃
-      Fin (N_HTX l) × Fin WOTS_HIT_K × BitVec 120 := {
+  have hW1 := htW1_pos l
+  have hspec : ∀ a (ha : (decodeHWots l a).isSome = true),
+      decodeHWots l a = some (Option.get _ ha) := fun a ha => (Option.some_get ha).symm
+  let e : {a : BitVec 256 // (decodeHWots l a).isSome = true} ≃
+      {v : WotsDigits // wotsValidX l v} × Fin WOTS_HIT_K × BitVec 120 := {
     toFun := fun ⟨a, ha⟩ =>
-      (⟨hWotsX136 a % N_HTX l, Nat.mod_lt _ hN⟩,
-       ⟨(hWotsX136 a / N_HTX l) / htCarryT l, by
-         have hlt := (hspec a ha).1
-         rw [Nat.div_lt_iff_lt_mul hT, Nat.div_lt_iff_lt_mul hN]
-         simpa [Nat.mul_assoc] using hlt⟩,
+      (⟨Option.get _ ha, ((decodeHWots_some_iff l a _).mp (hspec a ha)).1⟩,
+       ⟨(hWotsW1 a).toNat / htW1 l,
+         (Nat.div_lt_iff_lt_mul hW1).mpr ((decodeHWots_some_iff l a _).mp (hspec a ha)).2.2.1⟩,
        a.extractLsb' 136 120)
-    invFun := fun ⟨r, j, hi⟩ =>
-      ⟨hwBuild136 hi (r.val + (c + htCarryT l * j.val) * N_HTX l), by
-        rw [decodeHWotsTarget_hwBuild136 l hi r.isLt hc j.isLt]; rfl⟩
+    invFun := fun ⟨⟨v, hv⟩, j, hi⟩ =>
+      ⟨hwBuild hi (wotsEnc0 l v) (wotsEnc1 l v + htW1 l * j.val),
+        by rw [decodeHWots_hwBuild l hi hv j.isLt]; rfl⟩
     left_inv := fun ⟨a, ha⟩ => by
-      apply Subtype.ext; dsimp only
-      have hcy := (hspec a ha).2
-      have hrec : hWotsX136 a % N_HTX l +
-          (c + htCarryT l * ((hWotsX136 a / N_HTX l) / htCarryT l)) * N_HTX l = hWotsX136 a := by
-        rw [← hcy, Nat.add_comm ((hWotsX136 a / N_HTX l) % htCarryT l),
-          Nat.div_add_mod (hWotsX136 a / N_HTX l) (htCarryT l),
-          Nat.mul_comm, Nat.add_comm, Nat.div_add_mod]
-      rw [hrec, hwBuild136_eta]
-    right_inv := fun ⟨r, j, hi⟩ => by
-      have hq_lt : c + htCarryT l * j.val < WOTS_HIT_K * htCarryT l := by
-        have : htCarryT l * j.val + htCarryT l ≤ htCarryT l * WOTS_HIT_K := by
+      apply Subtype.ext
+      dsimp only
+      obtain ⟨_, h0, _, h2⟩ := (decodeHWots_some_iff l a _).mp (hspec a ha)
+      rw [← h0, ← h2, Nat.mod_add_div]
+      exact hwBuild_eta a
+    right_inv := fun ⟨⟨v, hv⟩, j, hi⟩ => by
+      have hdec := decodeHWots_hwBuild l hi hv j.isLt
+      have h1 := wotsEnc1_lt hv.1
+      have hc1 := wots_cap1 l
+      have hlt1 : wotsEnc1 l v + htW1 l * j.val < 2 ^ 72 := by
+        have : htW1 l * j.val + htW1 l ≤ htW1 l * WOTS_HIT_K := by
           rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ j.isLt
-        rw [Nat.mul_comm WOTS_HIT_K]; omega
-      have hlt : r.val + (c + htCarryT l * j.val) * N_HTX l < WOTS_HIT_K * htCarryT l * N_HTX l := by
-        have : (c + htCarryT l * j.val) * N_HTX l + N_HTX l ≤ (WOTS_HIT_K * htCarryT l) * N_HTX l := by
-          rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hq_lt
-        omega
-      have hlt136 : r.val + (c + htCarryT l * j.val) * N_HTX l < 2 ^ 136 :=
-        lt_trans hlt (lt_trans (wots_x136_cap l) (by decide))
+        rw [Nat.mul_comm WOTS_HIT_K] at hc1; omega
       dsimp only
       refine Prod.ext ?_ (Prod.ext ?_ ?_)
+      · apply Subtype.ext; dsimp only; simp [hdec]
       · apply Fin.ext; dsimp only
-        rw [hWotsX136_hwBuild136, Nat.mod_eq_of_lt hlt136,
-          Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.isLt]
-      · apply Fin.ext; dsimp only
-        rw [hWotsX136_hwBuild136, Nat.mod_eq_of_lt hlt136,
-          Nat.add_mul_div_right _ _ hN, Nat.div_eq_of_lt r.isLt, Nat.zero_add,
-          Nat.add_mul_div_left _ _ hT, Nat.div_eq_of_lt hc, Nat.zero_add]
-      · exact hi_hwBuild136 hi _
+        rw [hWotsW1_hwBuild, Nat.mod_eq_of_lt hlt1, Nat.add_mul_div_left _ _ hW1,
+          Nat.div_eq_of_lt h1, Nat.zero_add]
+      · exact hi_hwBuild hi _ _
   }
-  rw [Fintype.card_congr e, Fintype.card_prod, Fintype.card_prod, Fintype.card_fin,
-    Fintype.card_fin, card_bitVec_any]
+  rw [Fintype.card_congr e, Fintype.card_prod, Fintype.card_prod, Fintype.card_subtype,
+    card_validWotsX, Fintype.card_fin, card_bitVec_any]
   ring
-
-/-- Total accepted outputs across all carries: `WOTS_HIT_K · htCarryT l · N_HTX l · 2^120`. -/
-theorem card_decodeHWotsCarry_some (l : Nat) :
-    (Finset.univ.filter (fun a : BitVec 256 => (decodeHWotsCarry l a).isSome)).card =
-      WOTS_HIT_K * htCarryT l * N_HTX l * 2 ^ 120 := by
-  have hmaps : ∀ a ∈ Finset.univ.filter (fun a : BitVec 256 => (decodeHWotsCarry l a).isSome),
-      (hWotsX136 a / N_HTX l) % htCarryT l ∈ Finset.range (htCarryT l) :=
-    fun _ _ => Finset.mem_range.mpr (Nat.mod_lt _ (htCarryT_pos l))
-  rw [Finset.card_eq_sum_card_fiberwise hmaps]
-  have hfib : ∀ c ∈ Finset.range (htCarryT l),
-      (Finset.filter (fun a => (hWotsX136 a / N_HTX l) % htCarryT l = c)
-        (Finset.univ.filter (fun a : BitVec 256 => (decodeHWotsCarry l a).isSome))).card =
-      WOTS_HIT_K * N_HTX l * 2 ^ 120 := by
-    intro c hc
-    have hclt : c < htCarryT l := Finset.mem_range.mp hc
-    rw [← card_decodeHWotsTarget_some l c hclt]
-    apply congrArg Finset.card; ext a
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Option.isSome_iff_exists]
-    constructor
-    · rintro ⟨⟨⟨v, c'⟩, hvc⟩, hmod⟩
-      have hc' : c' = c := (((decodeHWotsCarry_some_iff l a v c').mp hvc).2.2.2.2).symm.trans hmod
-      exact ⟨v, (decodeHWotsTarget_some_iff l c a v).mpr (hc' ▸ hvc)⟩
-    · rintro ⟨v, hv⟩
-      have hvc := (decodeHWotsTarget_some_iff l c a v).mp hv
-      exact ⟨⟨(v, c), hvc⟩, ((decodeHWotsCarry_some_iff l a v c).mp hvc).2.2.2.2⟩
-  rw [Finset.sum_congr rfl hfib, Finset.sum_const, Finset.card_range, smul_eq_mul]
-  ring
-
-/-! #### `carryShift`: measure-preserving bijection relating carry `c` to carry `0` -/
-
-def carryShiftX (l d x : Nat) : Nat :=
-  if x < WOTS_HIT_K * htCarryT l * N_HTX l then
-    let n := N_HTX l
-    let t := htCarryT l
-    x % n + (((x / n) % t + d) % t + t * ((x / n) / t)) * n
-  else x
-
-theorem carryShiftX_lt_cap {l d x : Nat} (hx : x < WOTS_HIT_K * htCarryT l * N_HTX l) :
-    carryShiftX l d x < WOTS_HIT_K * htCarryT l * N_HTX l := by
-  unfold carryShiftX; rw [if_pos hx]; dsimp only
-  have hN := nHtx_pos l; have hT := htCarryT_pos l
-  have hrm : x % N_HTX l < N_HTX l := Nat.mod_lt _ hN
-  have hcy : ((x / N_HTX l) % htCarryT l + d) % htCarryT l < htCarryT l := Nat.mod_lt _ hT
-  have hj : (x / N_HTX l) / htCarryT l < WOTS_HIT_K := by
-    rw [Nat.div_lt_iff_lt_mul hT, Nat.div_lt_iff_lt_mul hN]; simpa [Nat.mul_assoc] using hx
-  have hq : ((x / N_HTX l) % htCarryT l + d) % htCarryT l + htCarryT l * ((x / N_HTX l) / htCarryT l) <
-      WOTS_HIT_K * htCarryT l := by
-    have : htCarryT l * ((x / N_HTX l) / htCarryT l) + htCarryT l ≤ htCarryT l * WOTS_HIT_K := by
-      rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hj
-    rw [Nat.mul_comm WOTS_HIT_K]; omega
-  have : (((x / N_HTX l) % htCarryT l + d) % htCarryT l + htCarryT l * ((x / N_HTX l) / htCarryT l)) * N_HTX l +
-      N_HTX l ≤ (WOTS_HIT_K * htCarryT l) * N_HTX l := by
-    rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hq
-  omega
-
-theorem carryShiftX_lt136 {l d x : Nat} (hx : x < 2 ^ 136) : carryShiftX l d x < 2 ^ 136 := by
-  by_cases hc : x < WOTS_HIT_K * htCarryT l * N_HTX l
-  · exact lt_trans (carryShiftX_lt_cap hc) (lt_trans (wots_x136_cap l) (by decide))
-  · unfold carryShiftX; rw [if_neg hc]; exact hx
-
-theorem carryShiftX_inv (l d x : Nat) :
-    carryShiftX l (htCarryT l - d % htCarryT l) (carryShiftX l d x) = x := by
-  have hN := nHtx_pos l; have hT := htCarryT_pos l
-  by_cases hc : x < WOTS_HIT_K * htCarryT l * N_HTX l
-  · have hc' : carryShiftX l d x < WOTS_HIT_K * htCarryT l * N_HTX l := carryShiftX_lt_cap hc
-    unfold carryShiftX at hc' ⊢
-    rw [if_pos hc] at hc' ⊢
-    rw [if_pos hc']
-    dsimp only
-    set r := x % N_HTX l
-    set q := x / N_HTX l
-    set cy := (q % htCarryT l + d) % htCarryT l
-    have hrm : r < N_HTX l := Nat.mod_lt _ hN
-    have hcy : cy < htCarryT l := Nat.mod_lt _ hT
-    have hmod : (r + (cy + htCarryT l * (q / htCarryT l)) * N_HTX l) % N_HTX l = r := by
-      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hrm]
-    have hdiv : (r + (cy + htCarryT l * (q / htCarryT l)) * N_HTX l) / N_HTX l =
-        cy + htCarryT l * (q / htCarryT l) := by
-      rw [Nat.add_mul_div_right _ _ hN, Nat.div_eq_of_lt hrm, Nat.zero_add]
-    have hcy2 : (cy + (htCarryT l - d % htCarryT l)) % htCarryT l = q % htCarryT l := by
-      have hdlt : d % htCarryT l < htCarryT l := Nat.mod_lt _ hT
-      rw [Nat.mod_add_mod]
-      have heq : q % htCarryT l + d + (htCarryT l - d % htCarryT l) =
-          q % htCarryT l + htCarryT l * (d / htCarryT l + 1) := by
-        have hdm := Nat.div_add_mod d (htCarryT l)
-        have : htCarryT l * (d / htCarryT l + 1) = htCarryT l * (d / htCarryT l) + htCarryT l := by ring
-        omega
-      rw [heq, Nat.add_mul_mod_self_left, Nat.mod_mod]
-    rw [hmod, hdiv, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hcy, hcy2,
-      Nat.add_mul_div_left _ _ hT, Nat.div_eq_of_lt hcy, Nat.zero_add,
-      Nat.add_comm (q % htCarryT l), Nat.div_add_mod q (htCarryT l),
-      Nat.mul_comm, Nat.add_comm, Nat.div_add_mod]
-  · unfold carryShiftX; rw [if_neg hc, if_neg hc]
-
-def carryShiftFn (l d : Nat) (y : BitVec 256) : BitVec 256 :=
-  hwBuild136 (y.extractLsb' 136 120) (carryShiftX l d (hWotsX136 y))
-
-private theorem carryShiftFn_inv (l d : Nat) (y : BitVec 256) :
-    carryShiftFn l (htCarryT l - d % htCarryT l) (carryShiftFn l d y) = y := by
-  unfold carryShiftFn
-  rw [hi_hwBuild136, hWotsX136_hwBuild136,
-    Nat.mod_eq_of_lt (carryShiftX_lt136 (hWotsX136_lt y)),
-    carryShiftX_inv, hwBuild136_eta]
-
-/-- Measure-preserving bijection on `BitVec 256` shifting `H_wots` carry by `+ c (mod htCarryT l)`. -/
-def carryShift (l c : Nat) : BitVec 256 ≃ BitVec 256 where
-  toFun := carryShiftFn l c
-  invFun := carryShiftFn l (htCarryT l - c % htCarryT l)
-  left_inv := carryShiftFn_inv l c
-  right_inv y := by
-    have hT := htCarryT_pos l
-    have h1 := carryShiftFn_inv l (htCarryT l - c % htCarryT l) y
-    have hsub : htCarryT l - (htCarryT l - c % htCarryT l) % htCarryT l =
-        if c % htCarryT l = 0 then htCarryT l else c % htCarryT l := by
-      have hclt : c % htCarryT l < htCarryT l := Nat.mod_lt _ hT
-      by_cases h0 : c % htCarryT l = 0
-      · simp [h0]
-      · rw [if_neg h0, Nat.mod_eq_of_lt (by omega)]; omega
-    have hfnEq : ∀ d1 d2 : Nat, d1 % htCarryT l = d2 % htCarryT l →
-        carryShiftFn l d1 = carryShiftFn l d2 := by
-      intro d1 d2 heq; funext z
-      unfold carryShiftFn carryShiftX
-      by_cases hc : hWotsX136 z < WOTS_HIT_K * htCarryT l * N_HTX l
-      · simp only [if_pos hc]
-        have hm : ((hWotsX136 z / N_HTX l) % htCarryT l + d1) % htCarryT l =
-            ((hWotsX136 z / N_HTX l) % htCarryT l + d2) % htCarryT l := by
-          rw [Nat.add_mod, heq, ← Nat.add_mod]
-        rw [hm]
-      · simp only [if_neg hc]
-    have hm2 : (htCarryT l - (htCarryT l - c % htCarryT l) % htCarryT l) % htCarryT l = c % htCarryT l := by
-      rw [hsub]; split_ifs with h0
-      · rw [Nat.mod_self, h0]
-      · exact Nat.mod_mod _ _
-    rw [hfnEq _ c hm2] at h1
-    exact h1
-
-theorem carryShift_decodeHWotsTarget {l c : Nat} (hc : c < htCarryT l) (y : BitVec 256) :
-    decodeHWotsTarget l c (carryShift l c y) = decodeHWotsTarget l 0 y := by
-  have hN := nHtx_pos l; have hT := htCarryT_pos l
-  change decodeHWotsTarget l c (carryShiftFn l c y) = decodeHWotsTarget l 0 y
-  unfold decodeHWotsTarget decodeHWotsCarry carryShiftFn
-  dsimp only
-  rw [hWotsX136_hwBuild136, Nat.mod_eq_of_lt (carryShiftX_lt136 (hWotsX136_lt y))]
-  by_cases hlt : hWotsX136 y < WOTS_HIT_K * htCarryT l * N_HTX l
-  · have hlt' := carryShiftX_lt_cap (d := c) hlt
-    rw [if_pos hlt', if_pos hlt]
-    unfold carryShiftX; rw [if_pos hlt]; dsimp only
-    set r := hWotsX136 y % N_HTX l
-    set q := hWotsX136 y / N_HTX l
-    have hrm : r < N_HTX l := Nat.mod_lt _ hN
-    have hcy : (q % htCarryT l + c) % htCarryT l < htCarryT l := Nat.mod_lt _ hT
-    rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hrm,
-      Nat.add_mul_div_right _ _ hN, Nat.div_eq_of_lt hrm, Nat.zero_add,
-      Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hcy]
-    have hiff : (q % htCarryT l + c) % htCarryT l = c ↔ q % htCarryT l = 0 := by
-      have hqlt : q % htCarryT l < htCarryT l := Nat.mod_lt _ hT
-      constructor
-      · intro h
-        by_cases hsum : q % htCarryT l + c < htCarryT l
-        · rw [Nat.mod_eq_of_lt hsum] at h; omega
-        · rw [show q % htCarryT l + c = (q % htCarryT l + c - htCarryT l) + htCarryT l by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at h
-          omega
-      · intro h0; rw [h0, Nat.zero_add, Nat.mod_eq_of_lt hc]
-    by_cases h0 : q % htCarryT l = 0
-    · rw [if_pos (hiff.mpr h0), if_pos h0]
-    · rw [if_neg (fun h => h0 (hiff.mp h)), if_neg h0]
-  · have hlt' : ¬ carryShiftX l c (hWotsX136 y) < WOTS_HIT_K * htCarryT l * N_HTX l := by
-      unfold carryShiftX; rw [if_neg hlt]; exact hlt
-    rw [if_neg hlt', if_neg hlt]
 
 /-! ### 2. Zero-Cross-Word 4×64-bit `H_msg` Digest (`blocks = 1`) -/
 
-def HMSG_MULT : Nat := T_GATE * BGS_Q4 ^ 2
+def HMSG_MULT : Nat := T_GATE * BGS_Q5 * BGS_Q4
 
 /-! #### PCW `{0,1}` per-codeword gate (codebook pruning) -/
 
 /-- The PCW keep bitmap `PcwMask.pcwMaskData` (3,446 bytes, little-endian) as one `Nat`:
     bit `r` is set iff codeword `bgsUnrank r` is kept (`D180` mask, `BGS_NK = 5352` of `27567`).
     `pcwKeep_eq_testBit` ties it to the byte-level `pcwKeep` read by the machine. -/
-def pcwMask : Nat := 0x21840800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031c71c00000000000080000000000000000000000000000000000000463cf3e3000739e7df9f98006000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031cf9f10001184280040000000000000000000000000000079e00006ef7dfbfb6007ef6cd9dfdf40738918303840000000000000000000031c7000013bdf7efef8017bcb3634f7f0279e286071ff8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800008c73e7c60004638f3e3c00000000000000000000000000073cf9c000bbdf7efefc01ffdb3677f7f01cf3e649c7f40000000000041000001defbe7e007ffeffbfbf804c63870e1efe08c30e0c1c3bf0cf16303873fa00231c00000673cf1c00377befdfdf802671c382077e04618306060cf843060c0c082f081000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031c60c00000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008c30608000400000040000000000000000000000000000000000001231c78f180019cf3c7cf8e003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008008000c00003070400000000000000000000000000000000000000001b9a00004102861cf0079e59d080c20000000000000000000000e1800002ce7bf7f7c0099c58a183ff811ca14103877c19008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000832a2000231c38f1c10000000000000000000000000000000808000000040684000000a081fec18493730ebfe6000000000000000000000002020000000105ff000208103031f88210206060cf8c38e0c0c18ff80010400000239e79c00163fb66fefc8031861c1819fc210c10103021fe18302060401cc18001020000000000000000000000000000000000010400000010c70600000000000000000000000000000000071c40000673cf3f3800339c79f9f10000000000000000000000000104b7cf08029edb77f7e4099c50a187dfc1949163070f20000000000000000000053df3f303dce1870effc0630c103031ffc210206060c7fc38e0c0c186f80118c0080d37bef9f101ee70c3837fe001040808187fc00810101001fe08302020000fc1830302001fffbdf7ef880fffdf36f7f4098c306040c1f1186080808003e001010100003e0c080800001e040400000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000221c60000199ce7cf8c000c43043060400000000000000000000000000638e0000333befdf9e003dcf7efefef001000081000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020f0c0000430e7c784000000000000000000000000000004000000080050db00040142860ff6061e59c0b0e70000000000000000000018f3c30000defb77f7e009cc50a081df8118614103873c10008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000002c2020110c39f1e1820000000000000000000000000000080800000000008c0000008081d7c31c936b0f9ffe0000000000000000000000010200000000001f8400001010307d800020206043fc30e0c1c38ff9000000000833bef9e1016471c3cefde00104080818ffc00810101021fe18302020000de1c3810200020000000000000000000000000000000000000000008300000000000000000000000000000000000000400000638f3f3000210439f1e18000000000000000000000000000000c080000001030ec0000008081c7c3188143038ff6000000000000000008000000020000000002078c00000010107f800000202043fc1060c0c1867f800000080d00000101000000000101ce00000008081fc000001010007c000020200007c1810302004fffbdf7cf8c0f7386041fff910820404040fe000080808003e000010100003e04080800001fce0c0801038000000000000000008c700007bbdf7ef880fdefbf7f7c00f73df3f3e3000000000000000000000000d77befdf981fffbe7de7fc1338e1c387bf82314282070e6800000000000180203f779efff78190820c0c7ff80410202061ff00204040c00ff860c081810073b23180101ff7cda3d380804102060ffc00001010103f8000002020007800004040000f83020200000ffffbefdf1814420818303fe00000008080fc000000010003c000000000007800001000003e0c08100007ffbcf1e3ffff98820604040fe000080808003e000000100003c00000800001e0404000001f9f10000380000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010c70800000c71c78400000000000000000000010c0000177befde001ffdf7efef801ee7be7e7e6000000000000000067bc70016effdfbf203fffffffdff03ff9e7cf1fff06feeded7efff00004000008e708001bbdf7efc00ffffff7f7f00fde70e1c3dfc11cf1c183877e10c08000021800000000000000000000000000000000000000000000000000000000000000000000000010620000031c71e10000000000000000000000000000008e7be78407ef7dfbf3c20639efdf8f8c000000000000000008000007bbdf7efcc0bfbcf3c7fff099c70e1c3dfe31cf1c3878f7e000000000231c2101efffffbfb02cce3870effc4630c103030ffc218202060c7fc38f0c1c186fd099ce7880f77fefdf981fff1c3877fe031860808187f410c10103021fe18302020400fc18103020002000000000000000000000000000004638e20001031c79f10000000000000000000000000000008e7be78405ef7dfbf3e204b96fdf9f9e000000000000000000000407ab5b7efee03338e3879ffd08c70c0c3c7ff1861c1838f3e00000000001080101fbdcf3ffbe0084102061ffc00081010307f801020202000fc1060c0c0807ff918c6080fffefddf9c04420810107fe00040808080fc000001010003c000020200007c1810100000fffffffefcc0f71860c18fff000204040407e000080808001e000010100003c00080800001f040c000001800000000000000001def20007bbdf7efc80ffefbf7f7e40f72d9b33f3c000000000000000029e1880f77fffdfd806671c70f7fc1318e181839fa630c282030e7c000000000a7790303d738e3fffe81082040c1ff80010202020df000040404001f820c08080007ff2398c101ff9830fb3840001020206fc00000010100780000000200078000000400007830202000007ffca0c5f1824400800103fe000000080803c000000000000c000000000003800000000003c0808000003ff1861c1dfff10800404040fe000000008001e000000000000c00000000000e0004000001fbff7000381c0004ef78036fffffa03ffffffffe07ffefbfffff0fef3870e1eff18c30e0c0c39f00bb80005fffffec0ffffffffff86630c3031f7e118408081877c30810103021fe183020200016fffffbe607fff9e7fffd0010408081bf000000040401e000000008001e000000100001e0c080800001fff38e3fff09000204040df8000000002007000000000000300000000000000000000000070202000000ecc41830207fc000000001003800000000000180000000000000000000000000000000000702000000331860c08183fc000000010001c00000000000180000000000040000000001010000001fffffff
+def pcwMask : Nat := 0x200003800000007800000000000078000000000000000000000000000024000133bc004cce300000000000000002677c06d9df7c03677de700000000000b0000000000000014000000000000000000000000000000000024000008640000000000000000006d8013bbef806cefbee000000000000002677c02dfff7c0375e417d07eb00846018000000000000000000000000000000000000000000000000002000008c67000000000000000000a620000a2ba06cefbef200000000000000085d05063085c198c2085c4c6308617100000000009fef61fdcc63fd2630821ff118410c7fe30820861ce0000000000000000600000000000000000019cc0004739c000000000000000010ae81088c9e81bab69bc800000000000004e1060800820f80620821ff318c30cfcc00000000000061c5200001f08000083f84000410ff8c208619ff5bb907ffffb4fcc611fe91184107f88420820ff08410410ff08208218fc000000002fbd07ffefa0ff7bef200000000003ba0affffe1ffdeff61fff94cf40000000008007fffffebcc610fe1310411ff98c20863fe000006241ffffffbb31041fc44010417e20082087fc610410c7fffdec3ffffde7662083f80002082f800000104f000002087f8410410cffffffff3ffbceffec400041fc00000082f8000010417c00020821f0430c31ff
 
 /-- Little-endian bytes of a `Nat`. -/
 def natToBytes (m : Nat) : Nat → List Byte
@@ -1931,12 +1071,12 @@ theorem natToBytes_getD (m : Nat) : ∀ (n i : Nat), i < n →
       congr 2; omega
 
 set_option maxRecDepth 100000 in
-theorem pcwMaskData_eq : pcwMaskData = natToBytes pcwMask 3446 := by decide +kernel
+theorem pcwMaskData_eq : pcwMaskData = natToBytes pcwMask 496 := by decide +kernel
 
 /-- The machine-level byte lookup `pcwKeep r` is bit `r` of `pcwMask`. -/
-theorem pcwKeep_eq_testBit (r : Nat) (hr : r < 8 * 3446) : pcwKeep r = pcwMask.testBit r := by
+theorem pcwKeep_eq_testBit (r : Nat) (hr : r < 8 * 496) : pcwKeep r = pcwMask.testBit r := by
   unfold pcwKeep
-  rw [pcwMaskData_eq, natToBytes_getD pcwMask 3446 (r / 8) (by omega), BitVec.toNat_ofNat]
+  rw [pcwMaskData_eq, natToBytes_getD pcwMask 496 (r / 8) (by omega), BitVec.toNat_ofNat]
   have key : ∀ y : Nat, (y % 2 == 1) = y.testBit 0 := by
     intro y; rw [Nat.testBit_zero]; rcases Nat.mod_two_eq_zero_or_one y with h | h <;> simp [h]
   rw [key, Nat.testBit_shiftRight, Nat.testBit_mod_two_pow, Nat.testBit_shiftRight]
@@ -1962,7 +1102,7 @@ theorem bitCnt_eq (m : Nat) : ∀ (d lo : Nat),
 
 theorem pcwMask_lt : pcwMask < 2 ^ BGS_N := by decide +kernel
 
-private theorem bitCnt_pcwMask : bitCnt pcwMask 0 15 = BGS_NK := by decide +kernel
+private theorem bitCnt_pcwMask : bitCnt pcwMask 0 12 = BGS_NK := by decide +kernel
 
 /-- Exactly `BGS_NK = 5352` BGS-CC ranks pass the PCW gate. -/
 theorem card_pcwKeep : (Finset.univ.filter fun r : Fin BGS_N => pcwKeep r.val = true).card = BGS_NK := by
@@ -1973,9 +1113,9 @@ theorem card_pcwKeep : (Finset.univ.filter fun r : Fin BGS_N => pcwKeep r.val = 
     apply Finset.sum_congr rfl; intro r _
     rw [pcwKeep_eq_testBit r.val (lt_of_lt_of_le r.isLt (by decide))]
   rw [h1, ← bitCnt_pcwMask, bitCnt_eq]
-  have hsplit : 2 ^ 15 = BGS_N + (2 ^ 15 - BGS_N) := by decide
+  have hsplit : 2 ^ 12 = BGS_N + (2 ^ 12 - BGS_N) := by decide
   rw [hsplit, Finset.sum_range_add]
-  have htail : (∑ x ∈ Finset.range (2 ^ 15 - BGS_N),
+  have htail : (∑ x ∈ Finset.range (2 ^ 12 - BGS_N),
       if pcwMask.testBit (0 + (BGS_N + x)) = true then 1 else 0) = 0 := by
     apply Finset.sum_eq_zero; intro x _
     rw [Nat.zero_add, Nat.testBit_lt_two_pow (lt_of_lt_of_le pcwMask_lt (Nat.pow_le_pow_right (by decide) (by omega)))]
@@ -1988,18 +1128,18 @@ theorem card_pcwKeep : (Finset.univ.filter fun r : Fin BGS_N => pcwKeep r.val = 
 
 /-- The select table `D180Sel.d180SelData` (EXT-5, verbatim) (10,704 bytes, little-endian) as one `Nat`: entry `k` is
     `(d180SelNat >>> 16k) % 2^16`. -/
-def d180SelNat : Nat := 0x661d661866176612660b62f962f862f462f362f262ee62ed62ec62e862e762e662b3621a6216621562116210620f620e620b620a620962086205620462036202620161fd61fc61ee61ed61ec61e961e861e761e461e361e261e161de61dd61dc61db61da61d861d761d661d561d461d361d061cf61ce61cd61cc61cb61c861c761ba61b961995f115f105f0c5f0b5f0a5f075f065f055f045f035f005eff5efe5efd5efc5ef85ee85ee45ee35ede5ed95ed75eca5e525e515e505e4f5e4c5e4b5e4a5e495e365e355e335e325e315e2f5e2e5e2d5e2c5e2a5e295e285e275e265e245e235e225e215e205e1f5e1d5e1c5e1b5e1a5e195e185e175e155e145e125e115e065e055e045e035e025e015dff5dfe5dfd5dfc5dfa5df95df75df65df35df25df05def5dec5deb5dea5de85de75de65de55de45de35de25de05ddf5dde5ddd5ddc5dda5dd25dd15dd05dcd5dcc5dcb5dc75dc45dc05dbf5db95db85db15db05daf5daa5d555d545d505d4f5d4e5d4a5d495d485d345d315d305d2f5d2d5d2c5d2b5d2a5d285d275d265d255d245d225d215d205d1f5d1e5d1d5d1b5d1a5d195d185d175d165d155d135d125d115d105d0f5d045d025d015d005cff5cfd5cfc5cfb5cfa5cf75cf55cf45cf15cf05cee5ced5ce95ce85ce65ce35ce25ce15ce05cde5cdd5cdc5cdb5cda5cd95cd85cd15cce5ccd5ccc5ccb5cc85cc75cc65cc55cc15cbf5cba5cb95cb25cb15cb05cac5cab5caa5ca95ca85ca75ca65ca55ca45ca35a835a6f5a6b5a6a5a665a655a645a615a605a5f5a5e5a5d5a5a5a595a585a575a565a525a515a425a3e5a3d5a395a385a375a335a325a315a305a2d5a2c5a2b5a2a5a295a255a245a235a2259b259b159b059ad59ac59ab59aa59a759a659a559a459a359a0599f599e598f598d598c598b598959885987598659845983598259815980597e597d597c597b597a59795977597659755974597359725971596f596e596d596c596b596a5960595f595e595d595c595b595a59595958595759565954595359515950594d594c594a5949594659455944594259415940593f593e593d593c593a593959385937593659355934592c592b592a592759265925592459215920591f591e591d591a5919591659135910590f590e590a590959085907590659055904590258d258cc58b458b358b258b058af58ae58ad58ab58aa58a958a858a758a558a458a358a258a1589e589d589c589b589a5899588e588d588c588b588a588958885887588658855884588358825881587f587e587d587c587b587a587958785877587558745873587258715870586f586d586c586b586a586958685867585e585b585a5856585558515850584f584a58495848584358425841583c583b583a58395837583658355834583358325831582b5827582658215820581b581a581958135812580c580b580a5805580458035801580057ff57fe57fd57fc57f757f657f357f257f157f057ec57ea57e957e557e457dd57dc57db57d657d557d457d157d057cf57ce57cd57cc57cb57c957bd57b957b857b457b357b2579a579957965795579457915790578f578e578b578a5789578857845783578257755774577257715770576e576d576c576b576957685767576657655763576257615760575f575e575c575b575a575957585757575657545753575257515750574f574557425741573e573d573c57385737573657315730572f5729572257215720571e571d571c571b571a57195712570e570d570857075701570056fa56f956f256f156eb56ea56e756e656e556e456e356de56d956d856d256d156cb56ca56c356c256bb56b556b356b256b156b056ab56a453795378537453735372536e536d5367536653335053504f504e5049504850425041503b502a500e4f784f754f714f704f6c4f6b4f6a4f664f654f644f634f5f4f5e4f5d4f5c4f584f574f484f474f444f434f424f3f4f3e4f3d4f3c4f394f384f374f364f324f314f304f2f4f2e4f2b4f2a4f294f284f274f234f224f214f154f144c5f4c534c434c424c2d4c2c4c264c254c244c1e4b784b774b754b744b734b704b6f4b6d4b5a4b544b4d4b4b4b464b454b404b3f4b3e4b3b4b3a4b394b384b2e4b2d4b2c4b2b4b284b274b264b254b224b204b1f4b1c4b1b4b1a4b184b134b0b4b0a4b054aab4aaa4aa94aa44aa34a8d4a8b4a8a4a874a864a854a824a814a804a7f4a7d4a7c4a7b4a7a4a794a784a764a754a744a734a724a714a704a6e4a6d4a6c4a6b4a6a4a5f4a5c4a5b4a584a574a564a524a504a4f4a4b4a494a444a434a3d4a3c4a3b4a3a4a394a384a374a364a354a344a334a2c4a284a274a264a234a214a1c4a1a4a144a0d4a0c4a0b4a064a054a044a024a014a0049ff49fe49f849f749f449eb47bf47b947b847b547b347b147ad479d47994798479447934792478d478c478b47874786478547844780477f477e477846fb46f346d246ca46c946c746c246a746a5469f46984697469646954694469346924691468f468e468846874682467f467c4679467846764675467446714670466b466a46694667466546644663466246614660465f465e465d465a465945f945f145d045ca45c845c745c645c545c445c345c245c145c045b145ab45a4459d459c459545944590458f458e458d458c458b45874581457c4575456e456d45664565455f455e455b455a45594558455745534552454d454c454b454745464545453f453e453745364530452f452b452a45294528452745264525452445234514450e44f544f144f044ef44ec44eb44ea44e944e644e544e444e344e044df44de44d044ce44cd44c944c844c744c644c544c444c344c144c044be44bd44ba44b944b744b644b544b444b344b244b144af44ae44ad44ac44ab44aa44a7449d449c4498449744924491448c448b448a44844483447c447b4478447744764475447444734472446d446844634462445c4454444d444c44454440443f443e443d443c443b443a443944344433442d442c4425441e441d4416440c440b440a44074406440043ff43f043e9435843524334432f432e432a4329432843224321429a42994298429442934292428e427a427942764275427442714270426f426e426b426a42694268426542644263426242614260425d425c425b424d424c424942484247424442434242423e423d423c423b4238423742364235423442334230422f422e422d422c422841c041ba41b741b541b441b241b141b041af41ae41ab41aa41a941a841a3419941974194419341924191418f418e418c418b41894188418641854184418241814180417f417e417d417c417a417941784177417641754172416b41684167416441634162415e415c415741554150414f414a414941484147414641444143414241414140413f413e4138413741344132412f412c41284126412541214120411a411941184113411241114110410d40ba40b840b540b440b340b240b040af40ae40ad40ac40a940a840a740a640a540a440a140a04099409840974096409440934092408f408e408d40884087408240814080407b407a407940774076407540744073407240714070406f406e4066406540614060405b405a4054404d404c404540444040403f403e403d403c403b403a40394038403740364031402c4025401e401d40164015400f400e400a400940084007400640054004400340023ffd3ffc3ffb3ff73ff63ff53fef3fee3fe73fe63fe03fdf3fda3fd93fd73fd63fd53fd43fd33fc83fc43fc33fbf3fbe3fb33fab3faa3fa83fa53fa43fa23fa13fa03f9f3f9d3f9c3f9b3f9a3f993f973f963f953f943f933f903f8f3f8e3f8d3f8c3f883f803f7f3f7e3f7d3f7b3f7a3f793f763f753f743f6f3f6e3f693f683f673f613f603f5e3f5d3f5c3f5b3f5a3f593f583f573f563f553f483f423f3b3f333f2c3f2b3f263f253f243f233f223f213f203f1f3f1e3f133f0c3f043efc3ef03eef3eee3eed3eec3eeb3eea3ee93ee33edd3edc3ed53ecd3ebb3eba3eb93eb83eb73eb63eb03eaf3ea93ea83ea13ea03e993e8c3e8b3e8a3e893e883e873e863e853e843e833e823e813e803e7f3e7d3e7c3e7b3e7a3e783e773e763e753e743e723e713e703e6f3e6e3e6d3e6b3e6a3e693e683e673e633e5b3e5a3e593e583e573e563e553e543e533e523e513e503e4f3e4e3e4c3e4b3e4a3e493e483e453e443e423e413e3f3e3e3e3d3e3c3e3a3e393e383e373e363e353e343e323e2b3e283e273e233e223e1d3e1c3e163e153e0e3e073e063e003dff3dfe3dfd3dfc3df83df43df33dee3ded3de73ddf3dd73dc93dc83dc73dc63dc53db83db03da83d953d943d933d923d913d8b3d8a3d833d7b3d643d633d623d613d5a3d523d383d373a993a953a903a8f3a8e3a8a3a893a743a733a703a6f3a6c3a6b3a6a3a673a663a653a623a613a603a5f3a5e3a5b3a5a3a593a583a573a533a523a433a423a3e3a393a383a323a2d3a2c3a263a253a1e39b239b139ad39ac39ab39a739a639a539913990398d398c39893988398739853984398339823981397f397e397d397c397b397a3978397739763975397439733970396f396e396d39613960395f395e395c395b395a3957395639553954395239513950394f394e394d394b394a394939483947394639453943394239413940393f393e393d393b393a39393938392c391b391436793673367236713670366b366a365636513650364b364a364936463645364436433642363e363d363c363b363635be359f35923590358b358a35883587358535843576356c356a35653563355e355d35573556355535543553355235513550354e354d354635453540353f353e353d353a35383537353435333532352b35293528352335223521351e351d351c34c834c734c334c234c134c034bd34bc34bb34ba34b534b434a334a234a0349f349e349d349b349a34993498349734953494349234913490348e348d348c348b348a348934883486348534843483348234813477347434733472346f346e346a346834633461345b3454345334523450344f344e344d344c344b34443440343f343a343934343432342c342534243423341e341d341c34193418341734163410340331f631cd31cb31ca31c531bd31b431b031ab31aa31a531a431a331a0319f319e319d319c31983197319631953190318f31893113310b30df30db30da30bf30b730b030af30ae30ac30aa30a930a830a730a630a130a0309c309b309a3097309430913090308e308d308b308930883083308230813080307f307c307b307a307930783077307630753074307330723071301030092fdc2fdb2fda2fd92fd82fd72fd22fbc2fb42fad2fac2fa62fa52fa42fa32fa22fa02f9f2f8d2f852f7e2f7d2f762f712f702f6f2f6e2f6d2f6c2f6b2f6a2f652f642f5f2f5e2f5d2f572f562f502f4f2f4e2f492f482f472f432f422f412f402f3f2f3e2f3d2f3c2f3b2f382f132f0d2f0c2f092f082f072f052f042f032f022f012eff2efe2efd2efc2efb2ef82ef72ef62ef52ef02ee82ee62ee52ee22ede2edd2edc2ed82ed72ed62ed12ed02ecf2ece2ecb2eca2ec92ec72ec62ec52ec42ec32ec22ec02ebf2ebe2ebd2eb02eaa2ea32e9b2e942e932e8f2e8e2e8d2e8c2e8b2e8a2e892e882e872e862e7b2e742e6c2e642e5d2e582e572e562e552e542e532e522e512e4c2e4b2e452e442e3d2e352e232e222e202e1f2e1e2e1d2e182e172e162e112e102e0f2e082e012df12d472d412d402ca62c8e2c8d2c892c882c872c832c822c812c802c7d2c7c2c7b2c7a2c792c782c752c742c652c602c5a2c552c542c532c502c4f2c4e2c4d2c4c2c482c472c462c452c402c3f2bc32bc22bbb2b9c2b952b942b8f2b8e2b8d2b8b2b8a2b6f2b672b602b5f2b5e2b5a2b592b582b572b562b512b502b4c2b4b2b472b402b3e2b392b382b312b302b2f2b2b2b2a2b292b282b272b262b252b242b222b212adb2ab92a912a8a2a892a882a872a832a822a642a5c2a562a552a542a532a522a512a502a4f2a352a2d2a262a212a202a1f2a1e2a1d2a1c2a1b2a1a2a142a0e2a0d2a072a0629ff29fe29f829f729f229f129ee29ed29ec29eb29ea29e929e829e729cb29c329c229c029a829a029782970296f296e296b296a2969294b2943293c293b293a2939293829372936291c29142906290529042903290228ed28e528d228d128d028cf28ce28c828c728c028b928b828b128a628a328a228a128a0289f289e289d289c289b289a28992898289728952894289328922890288f288e288d288c288a28892888288728862883288228812880287f287b287a2873287228712870286e286d286c28692868286728622861285a28542853285228512850284f284e284d284c284b284a28492848284728442840283b2835282e2826281e281728162815281428132812281127ff27f727ef27e127e027df27de27dd27c827c027ad27ac27ab27aa27a927a2279b2793277c277b277a2779277827772776277327722771276b276a2763275827512750274f27072703270226fe26fd26fc26ea26e926e826e726e526e426e326e126e026df26de26dc26db26da26d926d826d626d526d426d326d226d126cf26ce26cd26cc26cb26c726bf26be26bd26bc26bb26ba26b826b726b626b526b326b226b126b026af26ad26ac26ab26aa26a926a826a626a526a426a326a226a126a0269e269d269c269b269a268f268e268d268c268a2689268826852684268326822680267f267e267d267c26792678267726762675267426712670266f266e266d2669266826072606260426022601260025fe25fd25fc25fb25f925f825f725f625f525f325f225f125f025ef25ee25ec25eb25ea25e925e825e725e425e325dc25db25da25d925d825d725d625d525d425d325d225d125d025cf25cd25cc25cb25ca25c925c625c525c425c325c225c025bf25be25bd25ba25b925b825b725b625b525b425b325b225ac25a925a825a525a425a3259f259e259d25982597259625912590258f258a258925882587258525842583258225812580257f2579257525742570256e256925672561255a25592558255325522551254e254d254b25182517250d25052504250325022501250024fe24fd24fc24fa24f924f824f724f424f324f224f124ef24ee24ed24ec24eb24ea24e924e824e724e624e524e424e224e124e024df24d824d724d424cf24c924c324c224bb24ba24b624b524b424b324b224b124b024af24ae24ad24ac24ab24a2249c2495248d248624852480247f247e247d247c247b247a24792478246d2466245e24572456244b244a2449244824472446244524442443243e243d24372436242f24282427242024162415241424112410240f240d240c240924052404240023ff23f423ec23eb23ea23e923e823e723e623e523e423e223e123e023df23de23db23da23d823d723d523d123d023cf23ce23cc23c923c823c723bf23b623b023a923a223a1239b239a23992398239723962395239423932392237c2374236c236523642363236223612360235f2345233d232e232d232c232b2316230e22fb22fa22f922f822f722f122f022e922e122cb22ca22c922c822c722c622c522c422c322c222c122c022bf22be22bd22bc22bb22b922b822b722b622b522b322b222b122b022af22ae22ac22ab22aa22a922a822a422a3229c229a22962291228b22842283227d227c227522742273227222712270226f226e226d224f2247223f223e223d223c223b223a2218220922082207220621d621d521d421d321bc21a521a421a321a221a1219b219a2193218c217a2179217821772176217521742173217221712170216f216d216c216b216a21672166216521642160215f215e215d2159215821572156215521542153215221512150214f214e214d214c214b214a21492148214721442143213f213921322131212a2122211b211a21192118211721162115210320fb20f320e520e420e320e220e120c420b120b020af20ae20972080207f207e207d2076206e20542053205220512050204f204c204b204a20492048204420312030202f1ea01e9b1e9a1e961e951e941e8f1e771e761e721e711e701e6c1e6b1e6a1e661e651e641e631e5e1e041dff1dfe1de81de61de51de41de21de11de01ddf1ddd1ddc1ddb1dda1dd91dd71dd61dd51dd41dd31dd21dd01dcf1dce1dcd1dc01dbf1dbe1dbd1dbc1dbb1dba1db91db81db71db61db41db31db21db11db01dae1dad1dac1dab1daa1da91da71da61da51da41da31da21da11d9f1d9e1d9d1d9c1d9b1d901d8f1d8e1d8d1d8b1d8a1d891d861d851d841d831d811d801d7f1d7e1d7d1d7a1d791d781d771d761d751d721d711d701d6f1d6e1d6d1d6a1d691d261d251d221d211d201d1f1d1d1d1c1d1b1d1a1d161d151d141d081d061d051d031d021d011cff1cfe1cfd1cfc1cfb1cfa1cf91cf81cf71cf61cf41cf31cf21cf11cf01cef1ced1cec1ceb1cea1ce91ce81ce51cdd1cdc1cdb1cda1cd91cd81cd71cd61cd51cd41cd31cd21cd11cd01ccf1cce1ccd1ccc1ccb1cca1cc91cc81cc71cc61cc51cc41cc31cc21cc11cc01cbf1cbe1cbc1cbb1cba1cb91cb81cb71cb61cb51cb41cad1cac1cab1caa1ca91ca81ca71ca61ca51ca41ca31ca01c9f1c9e1c9d1c9a1c991c981c971c961c931c921c911c901c8c1c8b1c8a1c891c881c871c861c851c841c831c821c811c801c7a1c791c771c761c751c741c731c721c711c6f1c6e1c6d1c6b1c6a1c681c671c661c651c631c621c601c5e1c5d1c5c1c5b1c5a1c591c571c561c551c541c531c521c511c501c4f1c4e1c4d1c4c1c3a1c231c1f1c1e1c1d1c1a1c191c181c131c041c031c011c001bff1bfd1bfc1bfb1bfa1bf81bf71bf61bf51bf41bf21bf11bf01bef1bee1bed1beb1bea1be91be81be71be61bdb1bda1bd91bd81bd71bd61bd51bd41bd31bd21bd11bd01bcf1bce1bcd1bcc1bcb1bca1bc91bc81bc71bc61bc51bc41bc21bc11bc01bbf1bbe1bbd1bbc1bba1bb91bb81bb71bb61bb51bb41bab1baa1ba91ba81ba71ba61ba41ba31ba21ba11b9e1b9d1b9c1b971b961b951b901b8f1b8e1b891b881b871b861b841b831b821b811b801b7f1b7e1b781b741b731b721b6f1b6e1b6d1b6c1b681b671b661b601b5f1b591b581b571b521b511b501b4e1b4d1b4c1b4b1b4a1b491b441b3f1b3e1b371b211b1c1b1b19f419ee19ed19e919d119d019cc19cb19ca19c619c519c419c019bf19be19bd19b8193f193b193a1939193619351934193319311930192f192e192d192a1929192819271922191a191919181917191619151913191219111910190e190d190c190b190a1908190719061905190419031901190018ff18fe18fd18fc18f918f818f718f618f118ea18e918e518e418e318e018df18de18dd18db18da18d918d818d718d618d418d318d218d118d018cf18cb18ca18c918c818c718c318c2187b186218611860185f185d185c185b185918581857185618541853185218511850184e184d184c184b184a1849184718461845184418431842183f183e1837183518341833183218311830182f182d182c182b182a182718261825182418211820181f181e181a1819181818171816181518141813181218111810180f180e180d180c180718041803180017ff17fe17fa17f917f817f317f217f117ec17eb17ea17e517e417e317e217e017df17de17dd17dc17db17da17d917d517d417d017cf17ce17cb17ca17c917c817c417c317c217bd17bc17bb17b617b517b417b317af17ae17ad17ac17aa17a917a817a717a617a5177d17791778177417731772176d17681760175f175e175d175b175a1759175817571756175517541753175217511750174f174e174d174c174b174a174917481747174517441743174217411740173f173d173c173517331732172f172e172b172a1729172517241723171e171d171c1717171617151713171217111710170f170e170d170c170b170a17061702170116fd16fc16f716f616f016e916e816e116e016db16da16d916d816d716d616d516d416d316d216cd16c816c716c116b916b216b116ab16aa16a616a516a416a316a216a116a0169f169e1699169816971693169216911690168b168a168416831682167c167b167616751673167216711670166f166e166c1667166416631660165f165e165b165a16591656165516541653164f1647164616451644164216411640163e163d163c163b163a163916381637163616351633163216311630162f162e162c162b162a16291628162716241623161c161b161a1619161816171616161516141613161216111610160c160b160a16051604160315fe15fd15fc15fa15f915f815f715f615f515f415f315f215f115e915e815e415e315de15dd15d715cf15c815c715c215c115c015bf15be15bd15bc15ba15b415af15ae15a815a0159915981591158c158b158a158915881587158615851580157f15791578157115691562155715561555155415531552154c154b1544153d153c1535152514ae14aa14a914a514a414a3149f149e149d1499148814811480147c147b147a14761475147414731470146f146e146d146c146813ef13eb13ea13e913e613e513e413e313e113e013df13de13dd13da13d913d813d713d213ca13c813c713c613c513c313c213c113c013be13bd13bc13bb13ba13b813b713b613b513b413b313b113b013af13ae13ad13ac13a913a813a713a613a513a1139a13971395139413931390138e138d138b138a138913881387138613841383138213811380137f137c137b137a1379137813771374137313721371131a131213111310130f130d130b130913081306130413031301130012fe12fd12fc12fb12fa12f912f712f612f512f412f312f212f112ef12ee12ed12e512e412e112e012dd12dc12db12d712d612d512d112d012cf12ca12c912c812c712c412c312c212c112c012bf12be12bd12bc12bb12ba12b812b312af12ae12aa12a912a812a312a2129b129a1295129412931292128e128d128c128b128a1289128812871286128512841280127f127a1279127412731272126c126b126512641263125f125e125d125c125912581257125612551228122312181210120f120e120d120c120b120912081207120612041203120211ff11fe11fd11fc11f911f811f711f611f511f411f311f211f111f011ef11ed11ec11eb11ea11e911df11da11d411cd11c611c511c011bf11be11bd11bc11bb11ba11b911b811b711b611a711a0119811911190118a118911881187118611851184118311781171116911611153115211511150114f114e114811421141113b113a11331132112b112211211120111f111e111d111c111b111a11191118111711141110110f110b110a1106110510ff10f710f610f510f410f310f210f110f010ef10ee10ed10ec10eb10ea10e910e710e610e510e410e310e210e010df10de10dc10db10da10d910d810d710d410d310d210ca10c610c110bb10b410ac10a610a510a410a310a210a110a0109f109e109d108e1087107f1077106f106e106d106c106b106a10501048103910381037103610211019100610051004100310020ffc0ffb0ff40fec0fd70fd60fd50fd40fd30fd20fd10fd00fcf0fce0fcd0fcc0fcb0fca0fc90fc80fc70fc60fc50fc40fc30fc20fc10fc00fbf0fbe0fbd0fbc0fbb0fba0fb90fb70fb60fb50fb40fb30fb20faf0fae0fa70fa60fa50fa40fa20fa10fa00f9c0f9b0f960f950f8f0f8e0f880f870f830f820f810f800f7f0f7e0f7d0f7c0f7b0f7a0f790f780f690f620f5a0f520f4a0f490f480f470f460f450f330f2b0f230f140f130f120f110efc0ef40ee10ee00edf0ede0ecf0ec70eb00eaf0eae0ead0eac0ea60e9f0e9e0e840e830e3c0e3b0e3a0e380e370e360e350e330e320e310e300e2d0e1e0e1d0e1c0e1b0e190e180e170e150e140e130e120e100e0f0e0e0e0d0e0c0e0a0e090e080e070e060e050e030e020e010e000dff0dfe0dfb0df30df20df10df00def0dee0ded0dec0deb0dea0de90de70de60de50de40de30de10de00ddf0dde0ddd0ddc0dda0dd90dd80dd70dd60dd50dd40dd20dd10dd00dcf0dce0dcd0dca0dc30dc20dc10dc00dbe0dbd0dbc0db90db70db60db40db30db00daf0dad0dac0da90da80da50da40da30da20da10da00d9d0d9c0d9b0d9a0d550d530d500d4f0d4e0d4d0d480d470d430d3b0d3a0d390d380d360d350d340d320d310d300d2f0d2e0d2d0d2c0d2b0d2a0d290d280d270d260d250d240d230d220d200d1f0d1e0d1d0d1c0d1b0d1a0d180d170d0e0d0d0d0a0d090d060d050d040d000cff0cfe0cfa0cf90cf80cf30cf20cf10cf00cee0ced0cec0ceb0cea0ce90ce80ce70ce60ce00cdd0cdc0cd80cd70cd30cd20cd10ccc0ccb0cc40cc30cbd0cbc0cbb0cb80cb70cb60cb50cb40cb30cb10cae0cad0ca90ca80ca30ca20c9d0c9b0c950c8d0c8c0c870c860c850c820c810c800c7f0c7e0c570c550c520c510c500c4e0c4d0c4c0c4b0c480c410c400c390c380c370c360c340c320c310c300c2d0c2c0c2b0c270c260c250c210c200c1f0c1e0c1d0c1c0c1b0c1a0c190c180c170c160c150c140c130c120c110c0f0c080c030bfd0bf60bef0bee0be80be70be60be50be40be30be20be10be00bdf0bd00bc90bc10bb90bb30bb20bb00baf0bae0bad0bac0b9a0b920b8a0b7c0b7b0b7a0b790b780b770b710b6b0b6a0b630b5b0b4a0b490b480b470b460b450b440b430b420b410b400b3d0b390b380b370b340b330b2f0b2e0b280b200b1f0b1e0b1d0b1c0b1b0b1a0b190b180b170b140b130b0d0b0c0b070b060b050b040b030b010b000afd0afc0afb0af60ae40add0ad50ace0acd0acb0aca0ac90ac80ac70ac60aa80aa00a960a950a940a930a710a620a610a600a5f0a420a2e0a2d0a2c0a2b0a250a240a1d0a1509fe09fd09fc09fb09fa09f909f809f709f609f509f409f309f209ef09ed09e709e609e209e009df09de09dd09dc09d809d709d109ce09ca09bf09b009a909a809a709a609a509a409a309a209a10983097b09710970096f096e093b093a09090908090708d908d808d708d608cf08c708ad08ac08ab08aa08a908a808a708a608a508a408a0089f089a0899089408930892088c088b088a088808870886088508840883088208810880087f087e087d087c087808730866085e0856084f084e084d084c084b084a08490827081808170816081507e307e207b307b207b107a207880787078607850784078307810780077f077e077d077c077b077a07790778077607750774076507640763075c075b075a074a0747074607450743074207410740073e073d073c073b07310730072e072d072b072a0729072807270726072507240723072207210720071f071e071d071c071b071a0719071807170715070d070c070b070a070907080707070607050704070307020701070006ff06fe06fd06fc06fb06fa06f906f806f706f606f506f406f306f206f106f006ef06ee06ed06ec06eb06ea06e906e206e106e006df06de06dd06dc06db06da06d906d806d706d606d506d306d206d106d006cf06cd06cc06cb06ca06c906c806c706c606c506c406c306c206c106c006bf06be06bd06bc06bb06ba06b906b806b306b206b106b006af06ae06ad06ab06aa06a906a806a506a406a3069e069d069c0697069606950690068f068e068d068b068a0689068806870686068506840680067f067b067a06750674066f066e066d06670666065f065e06590658065706540653065206510650064706450644064306410640063f062e062c062b062a0629062806270626062506240623062206210620061f061e061d061c061b061a0619061806170616061506130612060b060a060906080607060606050604060306020601060005ff05fe05fd05fc05fb05fa05f905f805f705f605f505f405f305f205f105f005ef05ee05ed05ec05eb05ea05e905e805e705e605e505e405e305de05dd05da05d905d505d405cf05ce05c905c805c105c005bc05bb05ba05b905b805b605b505b405b305b205b105ac05a805a705a2059b0593058c058b058605850584058205810580057f057e057905780573056c0564055d055c05550550054f054e054d054c054b054a054905440543053d053c0535052d051c051a051905170516051505140513051205110510050f050e050d050c050b050a05090508050705060505050405030501050004ff04fe04fd04fa04f904f204f104f004ef04ee04ed04ec04eb04ea04e904e804e704e604e504e404e304e004df04de04dd04da04d904d804d704d604d504d404d304d204d104d004cf04ce04cd04cc04cb04ca04c804bc04b604af04a704a0049f049d049c049b049a04990498047a04720468046704660465044304340433043204310414040003ff03fe03fd03f703f603ef03e703d003cf03ce03cd03cc03cb03ca03c903c803c703c603c503c403c103c003bf03bb03ba03b903b503b403b303b203b103b003af03ae03ad03ac03ab03aa03a903a803a303a00391038a0382037b037a037803770376037503740373034d034203410340030d030c02aa02a902a802a10299027f027e027d027b027a027702760272026c026b02650264025d0256025502540253025202510250024f024e0228021d021c021b01e801e7015a0159015801510135013401310130012c012b01260125011f011e01170110010f0109010801070106010501040103010200e000d000cf00ce009c009b006a00400038001c001b001a0019001800170016001500140013001200110010000f000e000d000c000b000a0009000800070006000500040003000200010000
+def d180SelNat : Nat := 0xf790f650f640f630f420f410f400f3f0f0a0f090f080f070e910e8e0e7c0e790e780e750e740e730e710e700e6f0e6e0e620e5f0e5e0e5b0e5a0e570e560e550e510e500e0d0e0a0e090e060e050e040e020e010e000dff0dfe0df60df50df30df20df00def0dec0deb0dea0de80de70de60de50de40de20de10de00ddf0dde0dd50dd40dd20dd10dce0dcd0dcc0dca0dc90dc80dc70dc60dc40dc30dc20dc10dbe0dbd0dbc0d8f0d8d0d8c0d500d4e0cc10cbe0ca70ca20ca10c9e0c520c510c4f0c4e0c4c0c4b0c400c3d0c3c0c3b0c390c380c370c350c340c330c320c310c2f0c2e0c2d0c2c0c2b0c220c210c1f0c1e0c1b0c1a0c190c170c160c150c140c130c110c100c0f0c0e0c0d0c0b0c0a0c090bcd0bca0bc90bc60bc50bc40bc20bc10bc00bbf0bbe0bb50bb30bb20bb00baf0bae0bad0bac0bab0baa0ba90ba80ba70ba60ba50ba40ba20ba10ba00b9f0b9e0b950b940b920b910b900b8e0b8c0b8b0b8a0b890b860b800b7e0b7d0b7c0b7b0b7a0b780b720b710b700b6f0b6e0b6d0b6b0b690b680b5f0b5a0b560b550b4c0b4b0a7d0a670a630a620a5e0a5d0a5a0a590a580a0f0a0d0a0a0a090a0509f309f109ed09eb09e909e809e709e509de09dd09db09da09d709d609d509d309d209d109d009cf09cd09cc09cb09ca09c909c709c609c509c409c10983097e097c097b097a097809720970096a096909650964095f095a0958095709560950094f094c094b094709460941093b0936093409330932092e092b092a0926092509210920091b091609150910090e090d090c090808df08dc08db08da08d908d808d708d608d508d308d208d108d008ce08cd08c808c708c608c508c408c308c208c008bf08be08bb08ba08b608b508b108b008af08ae08ad08ac08ab08aa08a808a508a208a1089d089c08970891088c088b088a0889088808870886088508840880087c087b08760870086b086a0866086508640863086208610860085f085e085d085908580853084d084708420841083c083b083a08370836083507f207f107a407a307a0079f079e079b079a078a07860785078407810780077f077c077b077a0734072f072d072b072a072907270720071b071707130712070f070c070b070a07090707070006ff06fd06fc06fb06f906f706f506f406f206f106ef06ec06eb06e906e806e706e606e306aa06a706a606a506a0069a0699069306870681067b067a067906780677066e066d06690663065d065806570656065506540653065206510650064d064c0648064706430642063d063c063706360633063206310630062f062e062b062a05f605f505f005ef05ee05ea05e805e505d005cf05ce05cd05cc05c705b305ad05ac05ab05aa05a905a805a705a20592058c05870586058505840583058205810580057f057b057a0575056f056a0569056405630560055f055e055d055c055b055a0559055805560554055305510550054f054d054c054b0548054205410540053f053e053d053c053b053a0539053805370536053505340533053205310530052f052d052c052a052705260525052405230522051f051e051a051905140510050f050e050d050c050b050a050905070504050004fc04fb04f604f004ea04e904e804e704e604e504e404e304df04da04d504cf04c904c304c204c104c004bf04be04bd04bc04b704b204ac04a604a0049b049a049904980497049604950494048f04890483047d047804770473047204710470046f046e04490447044604450444044304410440043f043e043c0436043504340433043204310430042f042e042d042c042b042a0429042704260425042404230421041b041a041904180417041604150414041204110410040f040d040c040b040a04090407040604050404040103d503d403d303d103d003cf03cd03c703c503c303c203c103c003bf03be03bd03bc03bb03ba03b903b803b703b603b503b403b303b203b103ac03ab03aa03a903a803a703a603a503a403a303a203a0039f039e039d039b039a03990398039703960395039403920391038c038b038a0389038803870386038503840383038203810380037f037c037a037703760373037203710370036e0347033a0339033803370336033503340333033203310330032f032e032d032c032b032a032903280327032603250324032303220321031f031d031c031b031a0317031603120311030c030703060305030403030302030102fc02f902f802f402ee02e802e402e302e202e102e002df02de02dd02dc02db02d802d702d302d202cd02c702c202c102bd02bc02bb02ba02b902b802b702b602b5029e029d029902960290028f028e028d028c028b028a0289028802870286028502840283028202810280027f027e027d027c027b027a02790278027702750274027302710270026d026c02680262025c025b025a02590258025702560252024e0244023e0238023602350234023302320231022d0223021d0217021202110210020f020e020d020c020b020a02060205020001fa01f401ef01ee01ea01e901e801e701e601e501e401e301e201e101e001df01de01dd01dc01db01da01d801d701d601d501d301d201cd01cc01cb01ca01c901c801c701c601c501c401c301c201c101c001bf01be01bd01bc01bb01ba01b801b701b601b501b201b101b001ae01ad01aa01a901a5019f01990198019701960195019401930181017b01750173017201710170016f0154014e014b014a014901480131012b0126012501240123012201210120011f011a0114010e01080103010200ff00fe00fd00fc00fb00fa00f900f800f700f600f500f400f300f200f100f000ef00ee00ed00ec00eb00ea00e900e800e700e600e500e400e300e200e100e000dd00dc00db00da00d900d800d700d600d500d400d300d100d000cf00ce00cb00ca00c900c700c600c500c400c300c200c100c000bf00be00bd00bb00ba00b600a600a0009f009e009d009c009b009a007f007900770076007500740073005c00560050004e004d004c004b004a00390033002d00280027002600250024001e0019001800130012000d000c000800070006000500040003000200010000
 
 set_option maxRecDepth 100000 in
-theorem d180SelData_eq : d180SelData = natToBytes d180SelNat 10704 := by decide +kernel
+theorem d180SelData_eq : d180SelData = natToBytes d180SelNat 2240 := by decide +kernel
 
 /-- Natural-number view of select entry `k`. -/
 def d180SelN (k : Nat) : Nat := (d180SelNat >>> (16 * k)) % 2 ^ 16
 
-theorem d180SelByte_eq (k : Nat) (hk : k < 5352) : Bgs4.d180Sel k = d180SelN k := by
+theorem d180SelByte_eq (k : Nat) (hk : k < 1120) : Bgs4.d180Sel k = d180SelN k := by
   unfold Bgs4.d180Sel d180SelN
-  rw [d180SelData_eq, natToBytes_getD d180SelNat 10704 (2 * k) (by omega),
-    natToBytes_getD d180SelNat 10704 (2 * k + 1) (by omega), BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+  rw [d180SelData_eq, natToBytes_getD d180SelNat 2240 (2 * k) (by omega),
+    natToBytes_getD d180SelNat 2240 (2 * k + 1) (by omega), BitVec.toNat_ofNat, BitVec.toNat_ofNat,
     show 8 * (2 * k + 1) = 16 * k + 8 by omega, show 8 * (2 * k) = 16 * k by omega, Nat.shiftRight_add,
     Nat.shiftRight_eq_div_pow (d180SelNat >>> (16 * k)) 8]
   generalize d180SelNat >>> (16 * k) = x
@@ -2025,15 +1165,15 @@ theorem allBelow_spec (p : Nat → Bool) : ∀ (d lo : Nat), allBelow p lo d = t
 
 /-- Every entry is a kept rank `< 27567`, and the entries strictly increase. -/
 def selOK (k : Nat) : Bool :=
-  decide (5352 ≤ k) || (decide (d180SelN k < BGS_N) && pcwMask.testBit (d180SelN k) &&
-    (decide (k + 1 = 5352) || decide (d180SelN k < d180SelN (k + 1))))
+  decide (1120 ≤ k) || (decide (d180SelN k < BGS_N) && pcwMask.testBit (d180SelN k) &&
+    (decide (k + 1 = 1120) || decide (d180SelN k < d180SelN (k + 1))))
 
-private theorem allBelow_selOK : allBelow selOK 0 13 = true := by decide +kernel
+private theorem allBelow_selOK : allBelow selOK 0 11 = true := by decide +kernel
 
 theorem d180SelN_spec {k : Nat} (hk : k < BGS_NP) :
     d180SelN k < BGS_N ∧ pcwMask.testBit (d180SelN k) = true ∧
       (k + 1 < BGS_NP → d180SelN k < d180SelN (k + 1)) := by
-  have h := allBelow_spec selOK 13 0 allBelow_selOK k (by unfold BGS_NP at hk; omega)
+  have h := allBelow_spec selOK 11 0 allBelow_selOK k (by unfold BGS_NP at hk; omega)
   rw [Nat.zero_add] at h
   unfold BGS_NP at hk ⊢
   simp only [selOK, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -2082,6 +1222,10 @@ theorem d180SelFin_surj_kept (r : Fin BGS_N) (hr : pcwKeep r.val = true) : ∃ k
 
 theorem bgsN_pos : 0 < BGS_N := by decide
 theorem bgsNP_pos : 0 < BGS_NP := by decide
+theorem bgsN5_eq : BGS_N5 = BGS_NP ^ 5 := by decide
+theorem bgsN5_pos : 0 < BGS_N5 := by decide
+theorem bgsLim5_eq : BGS_LIM5 = BGS_Q5 * BGS_N5 := by decide
+theorem bgsLim5_lt : BGS_LIM5 < 2 ^ 64 := by decide
 theorem bgsN4_eq : BGS_N4 = BGS_NP ^ 4 := by decide
 theorem bgsN4_pos : 0 < BGS_N4 := by decide
 theorem bgsLim4_eq : BGS_LIM4 = BGS_Q4 * BGS_N4 := by decide
@@ -2099,8 +1243,8 @@ theorem posInRange_iff {p : Nat} (hp : p < 2 ^ 37) : posInRange p = true ↔ p <
     Bool.and_eq_true, decide_eq_true_eq, htLeaf, htN, htBitOffset, htHeight, POS_LIMIT, HT_INST]
   omega
 
-/-- Accepted BGS-CC `H_msg` digest (`|GoodDigest| = HT_INST · 2^51 · 5352^8`): the position is in range
-    (`pos < 416·2^28`) and the ranks are UNRANKED indices `Fin 5352` (`d180Unrank`). -/
+/-- Accepted BGS-CC `H_msg` digest (`|GoodDigest| = HT_INST · 2^49 · 1120^9`): the position is in range
+    (`pos < 416·2^28`) and the ranks are unranked indices `Fin 1120` (`d180Unrank`). -/
 structure GoodDigest where
   pos     : BitVec 37
   uIdx    : Fin BGS_O
@@ -2116,14 +1260,49 @@ instance : DecidableEq GoodDigest := fun a b =>
   decidable_of_iff (a.pos = b.pos ∧ a.uIdx = b.uIdx ∧ a.leaves = b.leaves ∧ a.ranks = b.ranks)
     ⟨fun ⟨h1, h2, h3, h4⟩ => GoodDigest.ext' h1 h2 h3 h4, fun h => h ▸ ⟨rfl, rfl, rfl, rfl⟩⟩
 
-/-- Owner tree opened at BGS layer `s ∈ Fin BGS_R`: `uIdx < BGS_O = 8` at layer `0`,
-    `leaves (s - 1) < BGS_T = 64` at `s > 0` (common codomain `Fin BGS_T`). -/
-def openOwner (gd : GoodDigest) (s : Fin BGS_R) : Fin BGS_T :=
-  if h : s.val = 0 then ⟨gd.uIdx.val, lt_of_lt_of_le gd.uIdx.isLt (by decide)⟩
-  else gd.leaves ⟨s.val - 1, by omega⟩
+/-- De Bruijn owner index opened at BGS layer `s`:
+    `0 => uIdx < 16`, `s + 1 => (owner(s) % 4) * 32 + leaves(s) < 128`. -/
+def bgsOwnerAt (uIdx : Nat) (leaves : Fin BGS_R → Fin BGS_T) : Nat → Nat
+  | 0 => uIdx
+  | s + 1 => (bgsOwnerAt uIdx leaves s % BGS_F) * BGS_T +
+      (if h : s < BGS_R then (leaves ⟨s, h⟩).val else 0)
 
-/-- Preimage fiber over each `(GoodDigest, carry_msg)` (`|HMsgFiber| = HMSG_MULT`). -/
-abbrev HMsgFiber := Fin T_GATE × Fin BGS_Q4 × Fin BGS_Q4
+theorem bgsOwnerAt_lt_layerOwners {uIdx : Nat} (hu : uIdx < BGS_O) (leaves : Fin BGS_R → Fin BGS_T) :
+    ∀ s, bgsOwnerAt uIdx leaves s < bgsLayerOwners s
+  | 0 => by simpa [bgsOwnerAt, bgsLayerOwners] using hu
+  | s + 1 => by
+      simp only [bgsOwnerAt, bgsLayerOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
+      have hf : bgsOwnerAt uIdx leaves s % BGS_F < BGS_F := Nat.mod_lt _ (by decide)
+      have hl : (if h : s < BGS_R then (leaves ⟨s, h⟩).val else 0) < BGS_T := by
+        split_ifs with h
+        · exact (leaves ⟨s, h⟩).isLt
+        · decide
+      unfold BGS_F BGS_T BGS_OWNERS_NEXT at *; omega
+
+theorem bgsOwnerAt_lt {uIdx : Nat} (hu : uIdx < BGS_O) (leaves : Fin BGS_R → Fin BGS_T) (s : Nat) :
+    bgsOwnerAt uIdx leaves s < BGS_OWNERS_NEXT := by
+  have h := bgsOwnerAt_lt_layerOwners hu leaves s
+  unfold bgsLayerOwners BGS_O at h
+  unfold BGS_OWNERS_NEXT at h ⊢
+  split_ifs at h <;> omega
+
+/-- Owner tree opened at BGS layer `s ∈ Fin BGS_R` (common codomain `Fin BGS_OWNERS_NEXT`). -/
+def openOwner (gd : GoodDigest) (s : Fin BGS_R) : Fin BGS_OWNERS_NEXT :=
+  ⟨bgsOwnerAt gd.uIdx.val gd.leaves s.val, bgsOwnerAt_lt gd.uIdx.isLt gd.leaves s.val⟩
+
+theorem openOwner_lt_layerOwners (gd : GoodDigest) (s : Fin BGS_R) :
+    (openOwner gd s).val < bgsLayerOwners s.val :=
+  bgsOwnerAt_lt_layerOwners gd.uIdx.isLt gd.leaves s.val
+
+theorem openOwner_zero (gd : GoodDigest) : (openOwner gd ⟨0, by decide⟩).val = gd.uIdx.val := rfl
+
+theorem openOwner_succ (gd : GoodDigest) (s : Nat) (hs : s + 1 < BGS_R) :
+    (openOwner gd ⟨s + 1, hs⟩).val =
+      ((openOwner gd ⟨s, by omega⟩).val % BGS_F) * BGS_T + (gd.leaves ⟨s, by omega⟩).val := by
+  simp [openOwner, bgsOwnerAt, show s < BGS_R by omega]
+
+/-- Preimage fiber over each `GoodDigest` (`|HMsgFiber| = HMSG_MULT`). -/
+abbrev HMsgFiber := Fin T_GATE × Fin BGS_Q5 × Fin BGS_Q4
 
 /-- In-range 37-bit positions. -/
 abbrev GoodPos := {p : BitVec 37 // p.toNat < POS_LIMIT}
@@ -2149,17 +1328,17 @@ theorem card_goodPos : Fintype.card GoodPos = POS_LIMIT := by
   rw [Fintype.card_congr goodPosEquiv, Fintype.card_fin]
 
 theorem card_goodDigest [inst : Fintype GoodDigest] :
-    @Fintype.card GoodDigest inst = HT_INST * 2 ^ 51 * BGS_NP ^ 8 := by
+    @Fintype.card GoodDigest inst = HT_INST * 2 ^ 49 * BGS_NP ^ 9 := by
   rw [Fintype.card_congr goodDigestEquiv]
   simp only [Fintype.card_prod, card_goodPos, Fintype.card_fin, Fintype.card_pi,
     Finset.prod_const, Finset.card_univ]
-  change HT_INST * (8 * (64 ^ 8 * BGS_NP ^ 8)) = HT_INST * 2 ^ 51 * BGS_NP ^ 8
+  change HT_INST * (16 * (32 ^ 9 * BGS_NP ^ 9)) = HT_INST * 2 ^ 49 * BGS_NP ^ 9
   ring
 
 theorem card_hMsgFiber [inst : Fintype HMsgFiber] :
     @Fintype.card HMsgFiber inst = HMSG_MULT := by
   let i1 : Fintype (Fin T_GATE) := Fin.fintype T_GATE
-  let i3 : Fintype (Fin BGS_Q4) := Fin.fintype BGS_Q4
+  let i3 : Fintype (Fin BGS_Q5) := Fin.fintype BGS_Q5
   let i4 : Fintype (Fin BGS_Q4) := Fin.fintype BGS_Q4
   let i34 := @instFintypeProd _ _ i3 i4
   let iAll := @instFintypeProd _ _ i1 i34
@@ -2169,9 +1348,10 @@ theorem card_hMsgFiber [inst : Fintype HMsgFiber] :
   have hp1 : @Fintype.card _ iAll = @Fintype.card _ i1 * @Fintype.card _ i34 := @Fintype.card_prod _ _ i1 i34
   have hp3 : @Fintype.card _ i34 = @Fintype.card _ i3 * @Fintype.card _ i4 := @Fintype.card_prod _ _ i3 i4
   have h1 : @Fintype.card _ i1 = T_GATE := Fintype.card_fin T_GATE
-  have h3 : @Fintype.card _ i3 = BGS_Q4 := Fintype.card_fin BGS_Q4
-  rw [hp1, hp3, h1, h3]
-  unfold HMSG_MULT; rw [Nat.pow_two]
+  have h3 : @Fintype.card _ i3 = BGS_Q5 := Fintype.card_fin BGS_Q5
+  have h4 : @Fintype.card _ i4 = BGS_Q4 := Fintype.card_fin BGS_Q4
+  rw [hp1, hp3, h1, h3, h4]
+  unfold HMSG_MULT; ring
 
 /-- Extract the 4 little-endian 64-bit words of a 256-bit `H_msg` answer. -/
 def hMsgW0 (ans : BitVec 256) : BitVec 64 := ans.extractLsb' 0 64
@@ -2179,210 +1359,181 @@ def hMsgW1 (ans : BitVec 256) : BitVec 64 := ans.extractLsb' 64 64
 def hMsgW2 (ans : BitVec 256) : BitVec 64 := ans.extractLsb' 128 64
 def hMsgW3 (ans : BitVec 256) : BitVec 64 := ans.extractLsb' 192 64
 
-/-- Joint `X49` bit layout (`W9B_SPEC.json`):
-    - `W0[0..28)` = `pos_lo28` (28 bits: HT layers `0..2`),
-    - `W0[28..64)` = `x49_lo36` (low 36 bits of `X49`),
-    - `W1[0..48)` = `leaves` (`8 × 6` bits),
-    - `W1[48..51)` = `uIdx` (3 bits),
-    - `W1[51..64)` = `x49_hi13` (high 13 bits of `X49`). -/
-def extractPosLo28 (ans : BitVec 256) : BitVec 28 := ans.extractLsb' 0 28
-def extractX49Lo36 (ans : BitVec 256) : BitVec 36 := ans.extractLsb' 28 36
-def extractX49Hi13 (ans : BitVec 256) : BitVec 13 := ans.extractLsb' 115 13
-
-/-- 49-bit joint `(gate, leaf3, carry_msg)` word `X49 = x49_lo36 + 2^36 * x49_hi13`. -/
-def hMsgX49 (ans : BitVec 256) : Nat :=
-  (extractX49Lo36 ans).toNat + 2 ^ 36 * (extractX49Hi13 ans).toNat
-
-theorem hMsgX49_lt (ans : BitVec 256) : hMsgX49 ans < 2 ^ 49 := by
-  unfold hMsgX49
-  have h1 := (extractX49Lo36 ans).isLt
-  have h2 := (extractX49Hi13 ans).isLt
-  omega
+def extractPos (ans : BitVec 256) : BitVec 37 := ans.extractLsb' 27 37
 
 def extractLeaf (ans : BitVec 256) (s : Fin BGS_R) : Fin BGS_T :=
-  ⟨(ans.extractLsb' (64 + 6 * s.val) 6).toNat, (ans.extractLsb' (64 + 6 * s.val) 6).isLt⟩
+  ⟨(ans.extractLsb' (64 + 5 * s.val) 5).toNat, (ans.extractLsb' (64 + 5 * s.val) 5).isLt⟩
 
 def extractUIdx (ans : BitVec 256) : Fin BGS_O :=
-  ⟨(ans.extractLsb' 112 3).toNat, (ans.extractLsb' 112 3).isLt⟩
+  ⟨(ans.extractLsb' 109 4).toNat, (ans.extractLsb' 109 4).isLt⟩
 
-/-- Unranked rank indices: `W2 % 5352^4` unpacked in base `5352` for layers `0..3`, `W3 % 5352^4` for `4..7`. -/
+/-- High 15 bits of the 42-bit gate (`W1[49..64)`). -/
+def extractGateHi (ans : BitVec 256) : BitVec 15 := ans.extractLsb' 113 15
+
+/-- 42-bit gate `gate_lo27 + 2^27 * gate_hi15` (`W0[0..27)`, `W1[49..64)`).
+    Named `gate40` for downstream compatibility (`abbrev gate42 := gate40`). -/
+def gate40 (ans : BitVec 256) : Nat :=
+  (ans.extractLsb' 0 27).toNat + 2 ^ 27 * (extractGateHi ans).toNat
+
+abbrev gate42 := gate40
+
+/-- Unranked rank indices: 5 base-`1120` digits of `W2 mod 1120^5`, 4 of `W3 mod 1120^4`. -/
 def extractRank (ans : BitVec 256) (s : Fin BGS_R) : Fin BGS_NP :=
-  let w := if s.val < 4 then (hMsgW2 ans).toNat % BGS_N4 else (hMsgW3 ans).toNat % BGS_N4
-  let j := if s.val < 4 then s.val else s.val - 4
-  ⟨(w / BGS_NP ^ j) % BGS_NP, Nat.mod_lt _ bgsNP_pos⟩
+  if s.val < 5 then
+    ⟨(((hMsgW2 ans).toNat % BGS_N5) / BGS_NP ^ s.val) % BGS_NP, Nat.mod_lt _ bgsNP_pos⟩
+  else
+    ⟨(((hMsgW3 ans).toNat % BGS_N4) / BGS_NP ^ (s.val - 5)) % BGS_NP, Nat.mod_lt _ bgsNP_pos⟩
 
-/-- Construct `GoodDigest` from a 256-bit answer (helper avoiding proof-term reduction inside `decodeHMsgCarry`). -/
-def mkGoodDigestOfAns (ans : BitVec 256) : GoodDigest :=
-  let leaf3 := (hMsgX49 ans / T_GATE) % htN 3
-  let posNat := (extractPosLo28 ans).toNat + leaf3 * 2 ^ 28
-  have hlf : leaf3 < htN 3 := Nat.mod_lt _ (by decide)
-  have hposLt : posNat < POS_LIMIT := by
-    have hlo := (extractPosLo28 ans).isLt
-    have h1 : leaf3 * 2 ^ 28 + 2 ^ 28 ≤ htN 3 * 2 ^ 28 := by
-      rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hlf
-    have h2 : htN 3 * 2 ^ 28 = POS_LIMIT := by decide
-    omega
-  let pos : BitVec 37 := BitVec.ofNat 37 posNat
-  have hposIn : pos.toNat < POS_LIMIT := by
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_of_lt_of_le hposLt posLimit_le)]; exact hposLt
-  ⟨pos, extractUIdx ans, extractLeaf ans, extractRank ans, hposIn⟩
-
-/-- Joint `X49` `H_msg` decoder returning `(gd, carry_msg)` (`carry_msg < HMSG_CARRY_T`). -/
-def decodeHMsgCarry (ans : BitVec 256) : Option (GoodDigest × Nat) :=
-  if hMsgX49 ans < HMSG_X49_LIM ∧ (hMsgW2 ans).toNat < BGS_LIM4 ∧ (hMsgW3 ans).toNat < BGS_LIM4 then
-    some (mkGoodDigestOfAns ans, (hMsgX49 ans / T_GATE) / htN 3)
+/-- Acceptance: 42-bit gate `< T_GATE`, `W2 < BGS_LIM5`, `W3 < BGS_LIM4`, and `pos < 416·2^28`. -/
+def decodeHMsg (ans : BitVec 256) : Option GoodDigest :=
+  if h : gate40 ans < T_GATE ∧ (hMsgW2 ans).toNat < BGS_LIM5 ∧ (hMsgW3 ans).toNat < BGS_LIM4 ∧
+      (extractPos ans).toNat < POS_LIMIT then
+    some {
+      pos := extractPos ans
+      uIdx := extractUIdx ans
+      leaves := extractLeaf ans
+      ranks := extractRank ans
+      inRange := h.2.2.2
+    }
   else none
 
-/-- Target-carry `H_msg` decoder: accepts iff `decodeHMsgCarry` yields `(gd, c)` with
-    `c = targetFn (htLeaf 3 gd.pos.toNat)`. -/
-def decodeHMsgTarget (targetFn : Nat → Nat) (ans : BitVec 256) : Option GoodDigest :=
-  match decodeHMsgCarry ans with
-  | some (gd, c) => if c = targetFn (htLeaf 3 gd.pos.toNat) then some gd else none
-  | none => none
+/-- Reconstruct 64-bit word `W2` from quotient `q < BGS_Q5` and 5 base-`BGS_NP` digits. -/
+def packRankWord5 (q : Fin BGS_Q5) (r : Fin 5 → Fin BGS_NP) : BitVec 64 :=
+  BitVec.ofNat 64 (q.val * BGS_N5 + wordNat BGS_NP 5 (fun i => if h : i < 5 then (r ⟨i, h⟩).val else 0))
 
-/-- Reference carry-0 `H_msg` decoder. -/
-def decodeHMsg0 (ans : BitVec 256) : Option GoodDigest :=
-  decodeHMsgTarget (fun _ => 0) ans
+private theorem packRankWord5_val_lt (q : Fin BGS_Q5) (r : Fin 5 → Fin BGS_NP) :
+    q.val * BGS_N5 + wordNat BGS_NP 5 (fun i => if h : i < 5 then (r ⟨i, h⟩).val else 0) < BGS_LIM5 := by
+  have hrem : wordNat BGS_NP 5 (fun i => if h : i < 5 then (r ⟨i, h⟩).val else 0) < BGS_N5 := by
+    rw [bgsN5_eq]
+    apply wordNat_lt BGS_NP 5
+    intro i hi; simp [hi]
+  have hq : q.val + 1 ≤ BGS_Q5 := q.isLt
+  rw [bgsLim5_eq]
+  calc
+    q.val * BGS_N5 + wordNat BGS_NP 5 (fun i => if h : i < 5 then (r ⟨i, h⟩).val else 0)
+      < q.val * BGS_N5 + BGS_N5 := Nat.add_lt_add_left hrem _
+    _ = (q.val + 1) * BGS_N5 := by ring
+    _ ≤ BGS_Q5 * BGS_N5 := Nat.mul_le_mul_right _ hq
 
-theorem decodeHMsgCarry_carry_lt {ans : BitVec 256} {gd : GoodDigest} {c : Nat}
-    (h : decodeHMsgCarry ans = some (gd, c)) : c < HMSG_CARRY_T := by
-  unfold decodeHMsgCarry at h
-  by_cases hcnd : hMsgX49 ans < HMSG_X49_LIM ∧ (hMsgW2 ans).toNat < BGS_LIM4 ∧ (hMsgW3 ans).toNat < BGS_LIM4
-  · rw [if_pos hcnd] at h
-    have hc : (hMsgX49 ans / T_GATE) / htN 3 = c := congrArg Prod.snd (Option.some.inj h)
-    rw [← hc]
-    have hq : hMsgX49 ans / T_GATE < htN 3 * HMSG_CARRY_T :=
-      (Nat.div_lt_iff_lt_mul (by decide : 0 < T_GATE)).mpr (by simpa [HMSG_X49_LIM] using hcnd.1)
-    exact (Nat.div_lt_iff_lt_mul (by decide : 0 < htN 3)).mpr (by rw [Nat.mul_comm]; exact hq)
-  · rw [if_neg hcnd] at h; cases h
+theorem packRankWord5_toNat (q : Fin BGS_Q5) (r : Fin 5 → Fin BGS_NP) :
+    (packRankWord5 q r).toNat =
+      q.val * BGS_N5 + wordNat BGS_NP 5 (fun i => if h : i < 5 then (r ⟨i, h⟩).val else 0) := by
+  rw [packRankWord5, BitVec.toNat_ofNat]
+  exact Nat.mod_eq_of_lt (lt_trans (packRankWord5_val_lt q r) bgsLim5_lt)
 
-theorem decodeHMsgTarget_some_iff (targetFn : Nat → Nat) (ans : BitVec 256) (gd : GoodDigest) :
-    decodeHMsgTarget targetFn ans = some gd ↔
-      decodeHMsgCarry ans = some (gd, targetFn (htLeaf 3 gd.pos.toNat)) := by
-  unfold decodeHMsgTarget
-  cases h : decodeHMsgCarry ans with
-  | none => simp
-  | some p =>
-    rcases p with ⟨gd', c'⟩
-    simp only [Option.some.injEq, Prod.mk.injEq]
-    constructor
-    · intro h1
-      split_ifs at h1 with hc
-      injection h1 with hgd; subst hgd; exact ⟨rfl, hc⟩
-    · rintro ⟨rfl, rfl⟩; simp
+theorem packRankWord5_lt_lim (q : Fin BGS_Q5) (r : Fin 5 → Fin BGS_NP) :
+    (packRankWord5 q r).toNat < BGS_LIM5 := by
+  rw [packRankWord5_toNat]; exact packRankWord5_val_lt q r
 
-theorem decodeHMsgCarry_allOnes : decodeHMsgCarry (BitVec.allOnes 256) = none := by
-  unfold decodeHMsgCarry
-  have hx : hMsgX49 (BitVec.allOnes 256) = 2 ^ 49 - 1 := by
-    unfold hMsgX49 extractX49Lo36 extractX49Hi13
-    have h1 : (BitVec.allOnes 256).extractLsb' 28 36 = BitVec.allOnes 36 := by
-      apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [hi]
-    have h2 : (BitVec.allOnes 256).extractLsb' 115 13 = BitVec.allOnes 13 := by
-      apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [hi]
-    rw [h1, h2, BitVec.toNat_allOnes, BitVec.toNat_allOnes]; decide
-  rw [if_neg (fun h => by have := h.1; rw [hx] at this; exact absurd this (by decide))]
+theorem packRankWord5_div (q : Fin BGS_Q5) (r : Fin 5 → Fin BGS_NP) :
+    (packRankWord5 q r).toNat / BGS_N5 = q.val := by
+  rw [packRankWord5_toNat]
+  have hrem : wordNat BGS_NP 5 (fun i => if h : i < 5 then (r ⟨i, h⟩).val else 0) < BGS_N5 := by
+    rw [bgsN5_eq]; exact wordNat_lt BGS_NP 5 _ (fun i hi => by simp [hi])
+  rw [Nat.add_comm, Nat.add_mul_div_right _ _ bgsN5_pos, Nat.div_eq_of_lt hrem, Nat.zero_add]
 
-theorem decodeHMsgTarget_allOnes (targetFn : Nat → Nat) :
-    decodeHMsgTarget targetFn (BitVec.allOnes 256) = none := by
-  unfold decodeHMsgTarget; rw [decodeHMsgCarry_allOnes]
+theorem packRankWord5_mod_digit (q : Fin BGS_Q5) (r : Fin 5 → Fin BGS_NP) (j : Fin 5) :
+    (((packRankWord5 q r).toNat % BGS_N5) / BGS_NP ^ j.val) % BGS_NP = (r j).val := by
+  rw [packRankWord5_toNat]
+  have hf : ∀ i < 5, (if h : i < 5 then (r ⟨i, h⟩).val else 0) < BGS_NP := fun i hi => by simp [hi]
+  have hrem : wordNat BGS_NP 5 (fun i => if h : i < 5 then (r ⟨i, h⟩).val else 0) < BGS_N5 := by
+    rw [bgsN5_eq]; exact wordNat_lt BGS_NP 5 _ hf
+  rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hrem]
+  rw [wordNat_digit BGS_NP 5 bgsNP_pos _ hf j.isLt]
+  simp [j.isLt]
 
-/-- Constructive encoder `(gd, c, fb) ↦ BitVec 256` inverting `decodeHMsgCarry`. -/
-def packW0 (posLo28 : Nat) (x49Lo36 : Nat) : BitVec 64 :=
-  BitVec.cast (by decide) (BitVec.ofNat 36 x49Lo36 ++ BitVec.ofNat 28 posLo28)
-
-def packW1 (leaves : Fin BGS_R → Fin BGS_T) (uIdx : Fin BGS_O) (x49Hi13 : Nat) : BitVec 64 :=
-  bitVecOfFn 64 fun i =>
-    if h1 : i < 48 then (leaves ⟨i / 6, by change i / 6 < 8; omega⟩).val.testBit (i % 6)
-    else if i < 51 then uIdx.val.testBit (i - 48)
-    else x49Hi13.testBit (i - 51)
-
+/-- Reconstruct 64-bit word `W3` from quotient `q < BGS_Q4` and 4 base-`BGS_NP` digits. -/
 def packRankWord (q : Fin BGS_Q4) (r : Fin 4 → Fin BGS_NP) : BitVec 64 :=
   BitVec.ofNat 64 (q.val * BGS_N4 + wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0))
 
-def bv256OfWords (w0 w1 w2 w3 : BitVec 64) : BitVec 256 :=
-  BitVec.cast (by decide) ((w3 ++ w2) ++ (w1 ++ w0))
-
-def encodeGoodHMsgCarry (gd : GoodDigest) (c : Nat) (fb : HMsgFiber) : BitVec 256 :=
-  let leaf3 := gd.pos.toNat / 2 ^ 28
-  let posLo := gd.pos.toNat % 2 ^ 28
-  let x49 := fb.1.val + T_GATE * (leaf3 + htN 3 * c)
-  bv256OfWords
-    (packW0 posLo (x49 % 2 ^ 36))
-    (packW1 gd.leaves gd.uIdx (x49 / 2 ^ 36))
-    (packRankWord fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 8; omega⟩))
-    (packRankWord fb.2.2 (fun j => gd.ranks ⟨j.val + 4, by change j.val + 4 < 8; omega⟩))
-
-private theorem packRankWord_lt_lim (q : Fin BGS_Q4) (r : Fin 4 → Fin BGS_NP) :
-    (packRankWord q r).toNat < BGS_LIM4 := by
-  unfold packRankWord
-  have hwn : wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0) < BGS_N4 := by
+private theorem packRankWord_val_lt (q : Fin BGS_Q4) (r : Fin 4 → Fin BGS_NP) :
+    q.val * BGS_N4 + wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0) < BGS_LIM4 := by
+  have hrem : wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0) < BGS_N4 := by
     rw [bgsN4_eq]
-    exact wordNat_lt BGS_NP 4 _ (fun i hi => by simp [hi, (r ⟨i, hi⟩).isLt])
-  have hsum : q.val * BGS_N4 + wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0) < BGS_LIM4 := by
-    rw [bgsLim4_eq]
-    have hq : q.val * BGS_N4 + BGS_N4 ≤ BGS_Q4 * BGS_N4 := by
-      rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ q.isLt
-    omega
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hsum bgsLim4_lt)]
-  exact hsum
+    apply wordNat_lt BGS_NP 4
+    intro i hi; simp [hi]
+  have hq : q.val + 1 ≤ BGS_Q4 := q.isLt
+  rw [bgsLim4_eq]
+  calc
+    q.val * BGS_N4 + wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0)
+      < q.val * BGS_N4 + BGS_N4 := Nat.add_lt_add_left hrem _
+    _ = (q.val + 1) * BGS_N4 := by ring
+    _ ≤ BGS_Q4 * BGS_N4 := Nat.mul_le_mul_right _ hq
 
-private theorem packRankWord_toNat (q : Fin BGS_Q4) (r : Fin 4 → Fin BGS_NP) :
+theorem packRankWord_toNat (q : Fin BGS_Q4) (r : Fin 4 → Fin BGS_NP) :
     (packRankWord q r).toNat =
       q.val * BGS_N4 + wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0) := by
-  have hlim := packRankWord_lt_lim q r
-  unfold packRankWord at hlim ⊢
-  have hwn : wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0) < BGS_N4 := by
-    rw [bgsN4_eq]
-    exact wordNat_lt BGS_NP 4 _ (fun i hi => by simp [hi, (r ⟨i, hi⟩).isLt])
-  have hsum : q.val * BGS_N4 + wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0) < 2 ^ 64 := by
-    have hq : q.val * BGS_N4 + BGS_N4 ≤ BGS_LIM4 := by
-      rw [bgsLim4_eq, ← Nat.succ_mul]; exact Nat.mul_le_mul_right _ q.isLt
-    exact lt_trans (by omega) bgsLim4_lt
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hsum]
+  rw [packRankWord, BitVec.toNat_ofNat]
+  exact Nat.mod_eq_of_lt (lt_trans (packRankWord_val_lt q r) bgsLim4_lt)
 
-private theorem packRankWord_div (q : Fin BGS_Q4) (r : Fin 4 → Fin BGS_NP) :
+theorem packRankWord_lt_lim (q : Fin BGS_Q4) (r : Fin 4 → Fin BGS_NP) :
+    (packRankWord q r).toNat < BGS_LIM4 := by
+  rw [packRankWord_toNat]; exact packRankWord_val_lt q r
+
+theorem packRankWord_div (q : Fin BGS_Q4) (r : Fin 4 → Fin BGS_NP) :
     (packRankWord q r).toNat / BGS_N4 = q.val := by
-  have hwn : wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0) < BGS_N4 := by
-    rw [bgsN4_eq]
-    exact wordNat_lt BGS_NP 4 _ (fun i hi => by simp [hi, (r ⟨i, hi⟩).isLt])
-  rw [packRankWord_toNat, Nat.add_comm, Nat.add_mul_div_right _ _ bgsN4_pos, Nat.div_eq_of_lt hwn, Nat.zero_add]
+  rw [packRankWord_toNat]
+  have hrem : wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0) < BGS_N4 := by
+    rw [bgsN4_eq]; exact wordNat_lt BGS_NP 4 _ (fun i hi => by simp [hi])
+  rw [Nat.add_comm, Nat.add_mul_div_right _ _ bgsN4_pos, Nat.div_eq_of_lt hrem, Nat.zero_add]
 
-private theorem packRankWord_mod_digit (q : Fin BGS_Q4) (r : Fin 4 → Fin BGS_NP) (j : Fin 4) :
-    ((packRankWord q r).toNat % BGS_N4 / BGS_NP ^ j.val) % BGS_NP = (r j).val := by
-  have hwn : wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0) < BGS_N4 := by
-    rw [bgsN4_eq]
-    exact wordNat_lt BGS_NP 4 _ (fun i hi => by simp [hi, (r ⟨i, hi⟩).isLt])
-  rw [packRankWord_toNat, Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hwn]
-  have hd := wordNat_digit BGS_NP 4 bgsNP_pos (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0)
-    (fun i hi => by simp [hi, (r ⟨i, hi⟩).isLt]) j.isLt
-  simpa [j.isLt] using hd
+theorem packRankWord_mod_digit (q : Fin BGS_Q4) (r : Fin 4 → Fin BGS_NP) (j : Fin 4) :
+    (((packRankWord q r).toNat % BGS_N4) / BGS_NP ^ j.val) % BGS_NP = (r j).val := by
+  rw [packRankWord_toNat]
+  have hf : ∀ i < 4, (if h : i < 4 then (r ⟨i, h⟩).val else 0) < BGS_NP := fun i hi => by simp [hi]
+  have hrem : wordNat BGS_NP 4 (fun i => if h : i < 4 then (r ⟨i, h⟩).val else 0) < BGS_N4 := by
+    rw [bgsN4_eq]; exact wordNat_lt BGS_NP 4 _ hf
+  rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hrem]
+  rw [wordNat_digit BGS_NP 4 bgsNP_pos _ hf j.isLt]
+  simp [j.isLt]
 
-private theorem bv256_extract_w0 (w0 w1 w2 w3 : BitVec 64) : hMsgW0 (bv256OfWords w0 w1 w2 w3) = w0 := by
+/-- Pack `W1` (`leaves[0..8]` in `[0..45)`, `uIdx` in `[45..49)`, `gate_hi15` in `[49..64)`). -/
+def packW1 (leaves : Fin BGS_R → Fin BGS_T) (uIdx : Fin BGS_O) (ghi : Nat) : BitVec 64 :=
+  bitVecOfFn 64 fun i =>
+    if h : i < 45 then (leaves ⟨i / 5, by change i / 5 < 9; omega⟩).val.testBit (i % 5)
+    else if i < 49 then uIdx.val.testBit (i - 45)
+    else ghi.testBit (i - 49)
+
+/-- Pack `W0` (`gate_lo27` in `[0..27)`, `pos` in `[27..64)`). -/
+def packW0 (glo : Nat) (pos : BitVec 37) : BitVec 64 :=
+  BitVec.cast (by decide) (pos ++ BitVec.ofNat 27 glo)
+
+/-- Constructive encoder `(GoodDigest, HMsgFiber) → BitVec 256`. -/
+def encodeGoodHMsg (gd : GoodDigest) (fb : HMsgFiber) : BitVec 256 :=
+  let w0 := packW0 (fb.1.val % 2 ^ 27) gd.pos
+  let w1 := packW1 gd.leaves gd.uIdx (fb.1.val / 2 ^ 27)
+  let w2 := packRankWord5 fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 9; omega⟩)
+  let w3 := packRankWord fb.2.2 (fun j => gd.ranks ⟨j.val + 5, by change j.val + 5 < 9; omega⟩)
+  BitVec.cast (by decide) ((w3 ++ w2) ++ (w1 ++ w0))
+
+private theorem bv256_extract_w0 (w0 w1 w2 w3 : BitVec 64) :
+    hMsgW0 (BitVec.cast (by decide) ((w3 ++ w2) ++ (w1 ++ w0))) = w0 := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  simp only [hMsgW0, bv256OfWords, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast,
-    BitVec.getLsbD_append, Nat.zero_add]
-  simp [hi, show i < 128 by omega]
+  simp only [hMsgW0, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append,
+    Nat.zero_add, hi, show i < 128 by omega, decide_true, Bool.true_and, ↓reduceIte]
 
-private theorem bv256_extract_w1 (w0 w1 w2 w3 : BitVec 64) : hMsgW1 (bv256OfWords w0 w1 w2 w3) = w1 := by
+private theorem bv256_extract_w1 (w0 w1 w2 w3 : BitVec 64) :
+    hMsgW1 (BitVec.cast (by decide) ((w3 ++ w2) ++ (w1 ++ w0))) = w1 := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  simp only [hMsgW1, bv256OfWords, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast,
-    BitVec.getLsbD_append]
-  simp [hi, show 64 + i < 128 by omega, show ¬ (64 + i < 64) by omega, show 64 + i - 64 = i by omega]
+  simp only [hMsgW1, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append,
+    hi, show 64 + i < 128 by omega, show ¬ (64 + i < 64) by omega,
+    show 64 + i - 64 = i by omega, decide_true, Bool.true_and, ↓reduceIte]
 
-private theorem bv256_extract_w2 (w0 w1 w2 w3 : BitVec 64) : hMsgW2 (bv256OfWords w0 w1 w2 w3) = w2 := by
+private theorem bv256_extract_w2 (w0 w1 w2 w3 : BitVec 64) :
+    hMsgW2 (BitVec.cast (by decide) ((w3 ++ w2) ++ (w1 ++ w0))) = w2 := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  simp only [hMsgW2, bv256OfWords, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast,
-    BitVec.getLsbD_append]
-  simp [hi, show ¬ (128 + i < 128) by omega, show 128 + i - 128 = i by omega]
+  simp only [hMsgW2, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append,
+    hi, show ¬ (128 + i < 128) by omega,
+    show 128 + i - 128 = i by omega, decide_true, Bool.true_and, ↓reduceIte]
 
-private theorem bv256_extract_w3 (w0 w1 w2 w3 : BitVec 64) : hMsgW3 (bv256OfWords w0 w1 w2 w3) = w3 := by
+private theorem bv256_extract_w3 (w0 w1 w2 w3 : BitVec 64) :
+    hMsgW3 (BitVec.cast (by decide) ((w3 ++ w2) ++ (w1 ++ w0))) = w3 := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  simp only [hMsgW3, bv256OfWords, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast,
-    BitVec.getLsbD_append]
-  simp [hi, show ¬ (192 + i < 128) by omega, show ¬ (192 + i - 128 < 64) by omega,
-    show 192 + i - 128 - 64 = i by omega]
+  simp only [hMsgW3, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append,
+    hi, show ¬ (192 + i < 128) by omega, show ¬ (192 + i - 128 < 64) by omega,
+    show 192 + i - 128 - 64 = i by omega, decide_true, Bool.true_and, ↓reduceIte]
 
-private theorem bv256_ext_words {a b : BitVec 256}
+private theorem bv256_eq_of_words {a b : BitVec 256}
     (h0 : hMsgW0 a = hMsgW0 b) (h1 : hMsgW1 a = hMsgW1 b)
     (h2 : hMsgW2 a = hMsgW2 b) (h3 : hMsgW3 a = hMsgW3 b) : a = b := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
@@ -2391,111 +1542,31 @@ private theorem bv256_ext_words {a b : BitVec 256}
     simpa [hMsgW0, c0] using this
   · by_cases c1 : i < 128
     · have := congrArg (fun v : BitVec 64 => v.getLsbD (i - 64)) h1
-      have hsub : 64 + (i - 64) = i := by omega
-      simpa [hMsgW1, show i - 64 < 64 by omega, hsub] using this
+      simpa [hMsgW1, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega] using this
     · by_cases c2 : i < 192
       · have := congrArg (fun v : BitVec 64 => v.getLsbD (i - 128)) h2
-        have hsub : 128 + (i - 128) = i := by omega
-        simpa [hMsgW2, show i - 128 < 64 by omega, hsub] using this
+        simpa [hMsgW2, show i - 128 < 64 by omega, show 128 + (i - 128) = i by omega] using this
       · have := congrArg (fun v : BitVec 64 => v.getLsbD (i - 192)) h3
-        have hsub : 192 + (i - 192) = i := by omega
-        simpa [hMsgW3, show i - 192 < 64 by omega, hsub] using this
+        simpa [hMsgW3, show i - 192 < 64 by omega, show 192 + (i - 192) = i by omega] using this
 
-theorem htLeaf3_of_goodDigest (gd : GoodDigest) : htLeaf 3 gd.pos.toNat = gd.pos.toNat / 2 ^ 28 := by
-  change (gd.pos.toNat / 2 ^ 28) % 2 ^ 9 = gd.pos.toNat / 2 ^ 28
-  have hlt : gd.pos.toNat / 2 ^ 28 < 416 := by
-    have := gd.inRange; unfold POS_LIMIT HT_INST at this; omega
-  exact Nat.mod_eq_of_lt (by omega)
+/-- Exact 4×64-bit word bijection `BitVec 256 ≃ BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64`. -/
+def splitHMsg : BitVec 256 ≃ BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 where
+  toFun a := (hMsgW0 a, hMsgW1 a, hMsgW2 a, hMsgW3 a)
+  invFun w := BitVec.cast (by decide) ((w.2.2.2 ++ w.2.2.1) ++ (w.2.1 ++ w.1))
+  left_inv a := by
+    apply bv256_eq_of_words
+    · exact bv256_extract_w0 _ _ _ _
+    · exact bv256_extract_w1 _ _ _ _
+    · exact bv256_extract_w2 _ _ _ _
+    · exact bv256_extract_w3 _ _ _ _
+  right_inv w := by
+    rcases w with ⟨w0, w1, w2, w3⟩
+    exact Prod.ext (bv256_extract_w0 _ _ _ _)
+      (Prod.ext (bv256_extract_w1 _ _ _ _)
+        (Prod.ext (bv256_extract_w2 _ _ _ _) (bv256_extract_w3 _ _ _ _)))
 
-theorem goodDigest_leaf3_lt (gd : GoodDigest) : gd.pos.toNat / 2 ^ 28 < htN 3 := by
-  change gd.pos.toNat / 2 ^ 28 < 416
-  have := gd.inRange; unfold POS_LIMIT HT_INST at this; omega
-
-private theorem x49_encode_lt (gd : GoodDigest) {c : Nat} (hc : c < HMSG_CARRY_T) (fb : HMsgFiber) :
-    fb.1.val + T_GATE * (gd.pos.toNat / 2 ^ 28 + htN 3 * c) < HMSG_X49_LIM := by
-  have hlf : gd.pos.toNat / 2 ^ 28 < htN 3 := goodDigest_leaf3_lt gd
-  have hq : gd.pos.toNat / 2 ^ 28 + htN 3 * c < htN 3 * HMSG_CARRY_T := by
-    have : htN 3 * c + htN 3 ≤ htN 3 * HMSG_CARRY_T := by
-      rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hc
-    omega
-  have h1 : T_GATE * (gd.pos.toNat / 2 ^ 28 + htN 3 * c) + T_GATE ≤ T_GATE * (htN 3 * HMSG_CARRY_T) := by
-    rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hq
-  have h2 : T_GATE * (htN 3 * HMSG_CARRY_T) = HMSG_X49_LIM := by unfold HMSG_X49_LIM; ring
-  have hfb := fb.1.isLt
-  omega
-
-private theorem hMsgX49_encode (gd : GoodDigest) {c : Nat} (hc : c < HMSG_CARRY_T) (fb : HMsgFiber) :
-    hMsgX49 (encodeGoodHMsgCarry gd c fb) = fb.1.val + T_GATE * (gd.pos.toNat / 2 ^ 28 + htN 3 * c) := by
-  set x := fb.1.val + T_GATE * (gd.pos.toNat / 2 ^ 28 + htN 3 * c)
-  have hx49 : x < 2 ^ 49 := lt_trans (x49_encode_lt gd hc fb) hmsgX49Lim_lt
-  have hlo : extractX49Lo36 (encodeGoodHMsgCarry gd c fb) = BitVec.ofNat 36 (x % 2 ^ 36) := by
-    apply BitVec.eq_of_getLsbD_eq; intro i hi
-    have h0 := congrArg (fun v : BitVec 64 => v.getLsbD (28 + i))
-      (bv256_extract_w0 (packW0 (gd.pos.toNat % 2 ^ 28) (x % 2 ^ 36))
-        (packW1 gd.leaves gd.uIdx (x / 2 ^ 36))
-        (packRankWord fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 8; omega⟩))
-        (packRankWord fb.2.2 (fun j => gd.ranks ⟨j.val + 4, by change j.val + 4 < 8; omega⟩)))
-    simp only [hMsgW0, packW0, extractX49Lo36, encodeGoodHMsgCarry, BitVec.getLsbD_extractLsb',
-      BitVec.getLsbD_cast, BitVec.getLsbD_append, Nat.zero_add,
-      show 28 + i < 64 by omega, hi, decide_true, Bool.true_and, show ¬ (28 + i < 28) by omega,
-      ↓reduceIte, show 28 + i - 28 = i by omega] at h0 ⊢
-    exact h0
-  have hhi : extractX49Hi13 (encodeGoodHMsgCarry gd c fb) = BitVec.ofNat 13 (x / 2 ^ 36) := by
-    apply BitVec.eq_of_getLsbD_eq; intro i hi
-    have h1 := congrArg (fun v : BitVec 64 => v.getLsbD (51 + i))
-      (bv256_extract_w1 (packW0 (gd.pos.toNat % 2 ^ 28) (x % 2 ^ 36))
-        (packW1 gd.leaves gd.uIdx (x / 2 ^ 36))
-        (packRankWord fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 8; omega⟩))
-        (packRankWord fb.2.2 (fun j => gd.ranks ⟨j.val + 4, by change j.val + 4 < 8; omega⟩)))
-    rw [packW1, getLsbD_bitVecOfFn 64 _ (51 + i) (by omega)] at h1
-    simp only [hMsgW1, extractX49Hi13, encodeGoodHMsgCarry, BitVec.getLsbD_extractLsb',
-      show 51 + i < 64 by omega, hi, decide_true, Bool.true_and,
-      show ¬ (51 + i < 48) by omega, show ¬ (51 + i < 51) by omega,
-      ↓reduceDIte, ↓reduceIte, show 64 + (51 + i) = 115 + i by omega, show 51 + i - 51 = i by omega] at h1 ⊢
-    change (bv256OfWords (packW0 (gd.pos.toNat % 2 ^ 28) (x % 2 ^ 36))
-      (packW1 gd.leaves gd.uIdx (x / 2 ^ 36))
-      (packRankWord fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 8; omega⟩))
-      (packRankWord fb.2.2 (fun j => gd.ranks ⟨j.val + 4, by change j.val + 4 < 8; omega⟩))).getLsbD (115 + i) =
-      (BitVec.ofNat 13 (x / 2 ^ 36)).getLsbD i
-    rw [packW1]
-    rw [h1, BitVec.getLsbD_ofNat]; simp [hi]
-  unfold hMsgX49
-  rw [hlo, hhi, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt (Nat.mod_lt _ (by decide)),
-    Nat.mod_eq_of_lt (by omega : x / 2 ^ 36 < 2 ^ 13),
-    Nat.add_comm, Nat.div_add_mod]
-
-private theorem extractPosLo28_encode (gd : GoodDigest) (c : Nat) (fb : HMsgFiber) :
-    (extractPosLo28 (encodeGoodHMsgCarry gd c fb)).toNat = gd.pos.toNat % 2 ^ 28 := by
-  have heq : extractPosLo28 (encodeGoodHMsgCarry gd c fb) = BitVec.ofNat 28 (gd.pos.toNat % 2 ^ 28) := by
-    apply BitVec.eq_of_getLsbD_eq; intro i hi
-    have h0 := congrArg (fun v : BitVec 64 => v.getLsbD i)
-      (bv256_extract_w0 (packW0 (gd.pos.toNat % 2 ^ 28) ((fb.1.val + T_GATE * (gd.pos.toNat / 2 ^ 28 + htN 3 * c)) % 2 ^ 36))
-        (packW1 gd.leaves gd.uIdx ((fb.1.val + T_GATE * (gd.pos.toNat / 2 ^ 28 + htN 3 * c)) / 2 ^ 36))
-        (packRankWord fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 8; omega⟩))
-        (packRankWord fb.2.2 (fun j => gd.ranks ⟨j.val + 4, by change j.val + 4 < 8; omega⟩)))
-    simp only [hMsgW0, packW0, extractPosLo28, encodeGoodHMsgCarry, BitVec.getLsbD_extractLsb',
-      BitVec.getLsbD_cast, BitVec.getLsbD_append, Nat.zero_add,
-      show i < 64 by omega, hi, decide_true, Bool.true_and, ↓reduceIte] at h0 ⊢
-    exact h0
-  rw [heq, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.mod_lt _ (by decide))]
-
-private theorem extractRank_encodeCarry (gd : GoodDigest) (c : Nat) (fb : HMsgFiber) :
-    extractRank (encodeGoodHMsgCarry gd c fb) = gd.ranks := by
-  set a := encodeGoodHMsgCarry gd c fb
-  have hw2 : hMsgW2 a = packRankWord fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 8; omega⟩) := bv256_extract_w2 _ _ _ _
-  have hw3 : hMsgW3 a = packRankWord fb.2.2 (fun j => gd.ranks ⟨j.val + 4, by change j.val + 4 < 8; omega⟩) := bv256_extract_w3 _ _ _ _
-  funext s
-  have hs8 : s.val < 8 := s.isLt
-  apply Fin.ext
-  unfold extractRank
-  by_cases hs : s.val < 4
-  · simp only [hs, ↓reduceIte, hw2]
-    exact packRankWord_mod_digit fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 8; omega⟩) ⟨s.val, hs⟩
-  · simp only [hs, ↓reduceIte, hw3]
-    have hsub : s.val - 4 < 4 := by omega
-    have h := packRankWord_mod_digit fb.2.2 (fun j => gd.ranks ⟨j.val + 4, by change j.val + 4 < 8; omega⟩) ⟨s.val - 4, hsub⟩
-    simpa [show s.val - 4 + 4 = s.val by omega] using h
+theorem splitHMsg_apply (ans : BitVec 256) :
+    splitHMsg ans = (hMsgW0 ans, hMsgW1 ans, hMsgW2 ans, hMsgW3 ans) := rfl
 
 private theorem nat_eq_of_testBit_lt {x y n : Nat} (hx : x < 2 ^ n) (hy : y < 2 ^ n)
     (h : ∀ k < n, x.testBit k = y.testBit k) : x = y := by
@@ -2506,282 +1577,241 @@ private theorem nat_eq_of_testBit_lt {x y n : Nat} (hx : x < 2 ^ n) (hy : y < 2 
     have h2 : y.testBit k = false := Nat.testBit_lt_two_pow (lt_of_lt_of_le hy (Nat.pow_le_pow_right (by decide) (by omega)))
     rw [h1, h2]
 
-theorem decodeHMsgCarry_encodeGoodHMsgCarry (gd : GoodDigest) {c : Nat} (hc : c < HMSG_CARRY_T)
-    (fb : HMsgFiber) : decodeHMsgCarry (encodeGoodHMsgCarry gd c fb) = some (gd, c) := by
-  set a := encodeGoodHMsgCarry gd c fb
-  have hxEq := hMsgX49_encode gd hc fb
-  have hxLt : hMsgX49 a < HMSG_X49_LIM := by rw [hxEq]; exact x49_encode_lt gd hc fb
-  have hw1 : hMsgW1 a = packW1 gd.leaves gd.uIdx ((fb.1.val + T_GATE * (gd.pos.toNat / 2 ^ 28 + htN 3 * c)) / 2 ^ 36) :=
-    bv256_extract_w1 _ _ _ _
-  have hw2 : hMsgW2 a = packRankWord fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 8; omega⟩) :=
-    bv256_extract_w2 _ _ _ _
-  have hw3 : hMsgW3 a = packRankWord fb.2.2 (fun j => gd.ranks ⟨j.val + 4, by change j.val + 4 < 8; omega⟩) :=
-    bv256_extract_w3 _ _ _ _
-  have hlim2 : (hMsgW2 a).toNat < BGS_LIM4 := by rw [hw2]; exact packRankWord_lt_lim _ _
+private theorem gate_split_lt (g : Nat) (hg : g < T_GATE) : g / 2 ^ 27 < 2 ^ 15 := by
+  have := lt_trans hg bgsGateT_lt
+  omega
+
+theorem encodeGoodHMsg_w0 (gd : GoodDigest) (fb : HMsgFiber) :
+    hMsgW0 (encodeGoodHMsg gd fb) = packW0 (fb.1.val % 2 ^ 27) gd.pos := bv256_extract_w0 _ _ _ _
+
+theorem encodeGoodHMsg_w1 (gd : GoodDigest) (fb : HMsgFiber) :
+    hMsgW1 (encodeGoodHMsg gd fb) = packW1 gd.leaves gd.uIdx (fb.1.val / 2 ^ 27) := bv256_extract_w1 _ _ _ _
+
+private theorem encode_gateLo (gd : GoodDigest) (fb : HMsgFiber) :
+    (encodeGoodHMsg gd fb).extractLsb' 0 27 = BitVec.ofNat 27 (fb.1.val % 2 ^ 27) := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  have h0 := congrArg (fun v : BitVec 64 => v.getLsbD i) (encodeGoodHMsg_w0 gd fb)
+  simp only [hMsgW0, packW0, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append,
+    Nat.zero_add, show i < 64 by omega, hi, decide_true, Bool.true_and, ↓reduceIte] at h0 ⊢
+  exact h0
+
+private theorem encode_gateHi (gd : GoodDigest) (fb : HMsgFiber) :
+    extractGateHi (encodeGoodHMsg gd fb) = BitVec.ofNat 15 (fb.1.val / 2 ^ 27) := by
+  apply BitVec.eq_of_getLsbD_eq; intro k hk
+  have h1 := congrArg (fun v : BitVec 64 => v.getLsbD (49 + k)) (encodeGoodHMsg_w1 gd fb)
+  rw [packW1, getLsbD_bitVecOfFn 64 _ (49 + k) (by omega)] at h1
+  simp only [hMsgW1, BitVec.getLsbD_extractLsb', show 49 + k < 64 by omega,
+    decide_true, Bool.true_and, show ¬ (49 + k < 45) by omega, show ¬ (49 + k < 49) by omega,
+    ↓reduceDIte, ↓reduceIte, show 64 + (49 + k) = 113 + k by omega, show 49 + k - 49 = k by omega] at h1
+  simp only [extractGateHi, BitVec.getLsbD_extractLsb', hk, decide_true, Bool.true_and, h1,
+    BitVec.getLsbD_ofNat]
+
+theorem gate40_encode (gd : GoodDigest) (fb : HMsgFiber) :
+    gate40 (encodeGoodHMsg gd fb) = fb.1.val := by
+  unfold gate40
+  rw [encode_gateLo, encode_gateHi, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt (Nat.mod_lt _ (by decide)), Nat.mod_eq_of_lt (gate_split_lt _ fb.1.isLt)]
+  exact Nat.mod_add_div _ _
+
+theorem extractRank_encode (gd : GoodDigest) (fb : HMsgFiber) :
+    extractRank (encodeGoodHMsg gd fb) = gd.ranks := by
+  set a := encodeGoodHMsg gd fb
+  have hw2 : hMsgW2 a = packRankWord5 fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 9; omega⟩) := bv256_extract_w2 _ _ _ _
+  have hw3 : hMsgW3 a = packRankWord fb.2.2 (fun j => gd.ranks ⟨j.val + 5, by change j.val + 5 < 9; omega⟩) := bv256_extract_w3 _ _ _ _
+  funext s
+  have hs9 : s.val < 9 := s.isLt
+  apply Fin.ext
+  unfold extractRank
+  by_cases hs : s.val < 5
+  · simp only [hs, ↓reduceIte, hw2]
+    exact packRankWord5_mod_digit fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 9; omega⟩) ⟨s.val, hs⟩
+  · simp only [hs, ↓reduceIte, hw3]
+    have hsub : s.val - 5 < 4 := by omega
+    have h := packRankWord_mod_digit fb.2.2 (fun j => gd.ranks ⟨j.val + 5, by change j.val + 5 < 9; omega⟩) ⟨s.val - 5, hsub⟩
+    simpa [show s.val - 5 + 5 = s.val by omega] using h
+
+theorem decodeHMsg_encodeGoodHMsg (gd : GoodDigest) (fb : HMsgFiber) :
+    decodeHMsg (encodeGoodHMsg gd fb) = some gd := by
+  set a := encodeGoodHMsg gd fb
+  have hw0 : hMsgW0 a = packW0 (fb.1.val % 2 ^ 27) gd.pos := bv256_extract_w0 _ _ _ _
+  have hw1 : hMsgW1 a = packW1 gd.leaves gd.uIdx (fb.1.val / 2 ^ 27) := bv256_extract_w1 _ _ _ _
+  have hw2 : hMsgW2 a = packRankWord5 fb.2.1 (fun j => gd.ranks ⟨j.val, by change j.val < 9; omega⟩) := bv256_extract_w2 _ _ _ _
+  have hw3 : hMsgW3 a = packRankWord fb.2.2 (fun j => gd.ranks ⟨j.val + 5, by change j.val + 5 < 9; omega⟩) := bv256_extract_w3 _ _ _ _
+  have hg41 : gate40 a < T_GATE := by rw [gate40_encode]; exact fb.1.isLt
+  have hlim2 : (hMsgW2 a).toNat < BGS_LIM5 := by rw [hw2]; exact packRankWord5_lt_lim _ _
   have hlim3 : (hMsgW3 a).toNat < BGS_LIM4 := by rw [hw3]; exact packRankWord_lt_lim _ _
-  have hlf : gd.pos.toNat / 2 ^ 28 < htN 3 := goodDigest_leaf3_lt gd
-  have hqEq : hMsgX49 a / T_GATE = gd.pos.toNat / 2 ^ 28 + htN 3 * c := by
-    rw [hxEq, Nat.add_mul_div_left _ _ (by decide : 0 < T_GATE), Nat.div_eq_of_lt fb.1.isLt, Nat.zero_add]
-  have hlfEq : (hMsgX49 a / T_GATE) % htN 3 = gd.pos.toNat / 2 ^ 28 := by
-    rw [hqEq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlf]
-  have hcyEq : (hMsgX49 a / T_GATE) / htN 3 = c := by
-    rw [hqEq, Nat.add_mul_div_left _ _ (by decide : 0 < htN 3), Nat.div_eq_of_lt hlf, Nat.zero_add]
-  have hpos : BitVec.ofNat 37 ((extractPosLo28 a).toNat + ((hMsgX49 a / T_GATE) % htN 3) * 2 ^ 28) = gd.pos := by
-    rw [extractPosLo28_encode, hlfEq]
-    apply BitVec.eq_of_toNat_eq
-    have hrec : gd.pos.toNat % 2 ^ 28 + gd.pos.toNat / 2 ^ 28 * 2 ^ 28 = gd.pos.toNat := by
-      rw [Nat.mul_comm, Nat.add_comm, Nat.div_add_mod]
-    rw [BitVec.toNat_ofNat, hrec, Nat.mod_eq_of_lt gd.pos.isLt]
+  have hranks : extractRank a = gd.ranks := extractRank_encode gd fb
+  have hpos : extractPos a = gd.pos := by
+    apply BitVec.eq_of_getLsbD_eq; intro i hi
+    have h0 := congrArg (fun v : BitVec 64 => v.getLsbD (27 + i)) hw0
+    simp only [hMsgW0, packW0, extractPos, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast,
+      BitVec.getLsbD_append, Nat.zero_add, show 27 + i < 64 by omega, hi, decide_true, Bool.true_and,
+      show ¬ (27 + i < 27) by omega, ↓reduceIte, show 27 + i - 27 = i by omega] at h0 ⊢
+    exact h0
   have huIdx : extractUIdx a = gd.uIdx := by
     apply Fin.ext
-    apply nat_eq_of_testBit_lt (n := 3) (extractUIdx a).isLt gd.uIdx.isLt
+    apply nat_eq_of_testBit_lt (n := 4) (extractUIdx a).isLt gd.uIdx.isLt
     intro k hk
-    have h1 := congrArg (fun v : BitVec 64 => v.getLsbD (48 + k)) hw1
-    rw [packW1, getLsbD_bitVecOfFn 64 _ (48 + k) (by omega)] at h1
-    simp only [hMsgW1, BitVec.getLsbD_extractLsb', show 48 + k < 64 by omega,
-      decide_true, Bool.true_and, show ¬ (48 + k < 48) by omega, show 48 + k < 51 by omega,
-      ↓reduceDIte, ↓reduceIte, show 64 + (48 + k) = 112 + k by omega, show 48 + k - 48 = k by omega] at h1
-    change (a.extractLsb' 112 3).toNat.testBit k = (gd.uIdx).val.testBit k
-    rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
-    simp [hk, h1]
+    have h1 := congrArg (fun v : BitVec 64 => v.getLsbD (45 + k)) hw1
+    rw [packW1, getLsbD_bitVecOfFn 64 _ (45 + k) (by omega)] at h1
+    simp only [hMsgW1, BitVec.getLsbD_extractLsb', show 45 + k < 64 by omega,
+      decide_true, Bool.true_and, show ¬ (45 + k < 45) by omega, show 45 + k < 49 by omega,
+      ↓reduceDIte, ↓reduceIte, show 45 + k - 45 = k by omega,
+      show 64 + (45 + k) = 109 + k by omega] at h1
+    change (a.extractLsb' 109 4).getLsbD k = gd.uIdx.val.testBit k
+    rw [BitVec.getLsbD_extractLsb']; simp [hk, h1]
   have hleaves : extractLeaf a = gd.leaves := by
-    funext s; apply Fin.ext
-    apply nat_eq_of_testBit_lt (n := 6) (extractLeaf a s).isLt (gd.leaves s).isLt
+    funext s
+    have hs9 : s.val < 9 := s.isLt
+    apply Fin.ext
+    apply nat_eq_of_testBit_lt (n := 5) (extractLeaf a s).isLt (gd.leaves s).isLt
     intro k hk
-    have hs8 : s.val < 8 := s.isLt
-    have h1 := congrArg (fun v : BitVec 64 => v.getLsbD (6 * s.val + k)) hw1
-    rw [packW1, getLsbD_bitVecOfFn 64 _ (6 * s.val + k) (by omega)] at h1
-    simp only [hMsgW1, BitVec.getLsbD_extractLsb', show 6 * s.val + k < 64 by omega,
-      show 6 * s.val + k < 48 by omega, decide_true, Bool.true_and, ↓reduceDIte,
-      show (6 * s.val + k) / 6 = s.val by omega, show (6 * s.val + k) % 6 = k by omega] at h1
-    change (a.extractLsb' (64 + 6 * s.val) 6).toNat.testBit k = (gd.leaves s).val.testBit k
-    rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
-    simp only [hk, decide_true, Bool.true_and, show 64 + 6 * s.val + k = 64 + (6 * s.val + k) by omega, h1]
-  unfold decodeHMsgCarry
-  rw [if_pos ⟨hxLt, hlim2, hlim3⟩]
-  simp only [Option.some.injEq, Prod.mk.injEq]
-  exact ⟨GoodDigest.ext' hpos huIdx hleaves (extractRank_encodeCarry gd c fb), hcyEq⟩
+    have h1 := congrArg (fun v : BitVec 64 => v.getLsbD (5 * s.val + k)) hw1
+    rw [packW1, getLsbD_bitVecOfFn 64 _ (5 * s.val + k) (by omega)] at h1
+    have hdiv : (5 * s.val + k) / 5 = s.val := by omega
+    have hmod : (5 * s.val + k) % 5 = k := by omega
+    simp only [hMsgW1, BitVec.getLsbD_extractLsb', show 5 * s.val + k < 64 by omega,
+      decide_true, Bool.true_and, show 5 * s.val + k < 45 by omega, ↓reduceDIte, hdiv, hmod,
+      Fin.eta] at h1
+    change (a.extractLsb' (64 + 5 * s.val) 5).getLsbD k = (gd.leaves s).val.testBit k
+    rw [BitVec.getLsbD_extractLsb']
+    simp only [hk, decide_true, Bool.true_and]
+    rw [show 64 + 5 * s.val + k = 64 + (5 * s.val + k) by omega, h1]
+  have hkept : (extractPos a).toNat < POS_LIMIT := by rw [hpos]; exact gd.inRange
+  unfold decodeHMsg
+  rw [dif_pos ⟨hg41, hlim2, hlim3, hkept⟩]
+  exact congrArg some (GoodDigest.ext' hpos huIdx hleaves hranks)
 
-private theorem decodeHMsgCarry_cond {a : BitVec 256} (ha : (decodeHMsgCarry a).isSome = true) :
-    hMsgX49 a < HMSG_X49_LIM ∧ (hMsgW2 a).toNat < BGS_LIM4 ∧ (hMsgW3 a).toNat < BGS_LIM4 := by
-  unfold decodeHMsgCarry at ha
-  by_cases hc : hMsgX49 a < HMSG_X49_LIM ∧ (hMsgW2 a).toNat < BGS_LIM4 ∧ (hMsgW3 a).toNat < BGS_LIM4
-  · exact hc
-  · rw [if_neg hc] at ha; simp at ha
+private theorem decodeHMsg_cond {a : BitVec 256} (ha : (decodeHMsg a).isSome = true) :
+    gate40 a < T_GATE ∧ (hMsgW2 a).toNat < BGS_LIM5 ∧ (hMsgW3 a).toNat < BGS_LIM4 ∧
+      (extractPos a).toNat < POS_LIMIT := by
+  unfold decodeHMsg at ha
+  split_ifs at ha with h
+  · exact h
+  · simp at ha
 
-def extractHMsgCarryFiber (a : BitVec 256) (ha : (decodeHMsgCarry a).isSome = true) : HMsgFiber :=
-  have hlim : (hMsgW2 a).toNat < BGS_LIM4 ∧ (hMsgW3 a).toNat < BGS_LIM4 := (decodeHMsgCarry_cond ha).2
-  (⟨hMsgX49 a % T_GATE, Nat.mod_lt _ (by decide)⟩,
-   ⟨(hMsgW2 a).toNat / BGS_N4, by rw [bgsLim4_eq] at hlim; exact (Nat.div_lt_iff_lt_mul bgsN4_pos).mpr hlim.1⟩,
-   ⟨(hMsgW3 a).toNat / BGS_N4, by rw [bgsLim4_eq] at hlim; exact (Nat.div_lt_iff_lt_mul bgsN4_pos).mpr hlim.2⟩)
+/-- Extract the fiber element from an accepted 256-bit `H_msg` answer. -/
+def extractHMsgFiber (a : BitVec 256) (ha : (decodeHMsg a).isSome = true) : HMsgFiber :=
+  (⟨gate40 a, (decodeHMsg_cond ha).1⟩,
+   ⟨(hMsgW2 a).toNat / BGS_N5, Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm, ← bgsLim5_eq]; exact (decodeHMsg_cond ha).2.1)⟩,
+   ⟨(hMsgW3 a).toNat / BGS_N4, Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm, ← bgsLim4_eq]; exact (decodeHMsg_cond ha).2.2.1)⟩)
 
-private theorem encodeGoodHMsgCarry_of_decode {a : BitVec 256} {gd : GoodDigest} {c : Nat}
-    (hdec : decodeHMsgCarry a = some (gd, c)) (ha : (decodeHMsgCarry a).isSome = true) :
-    encodeGoodHMsgCarry gd c (extractHMsgCarryFiber a ha) = a := by
-  have hcond := decodeHMsgCarry_cond ha
-  have hpair : (mkGoodDigestOfAns a, (hMsgX49 a / T_GATE) / htN 3) = (gd, c) := by
-    have h1 : decodeHMsgCarry a = some (mkGoodDigestOfAns a, (hMsgX49 a / T_GATE) / htN 3) := by
-      unfold decodeHMsgCarry; rw [if_pos hcond]
-    exact Option.some.inj (h1.symm.trans hdec)
-  have hgdEq : gd = mkGoodDigestOfAns a := (congrArg Prod.fst hpair).symm
-  have hcEq : c = (hMsgX49 a / T_GATE) / htN 3 := (congrArg Prod.snd hpair).symm
-  have hgdPos : gd.pos.toNat = (extractPosLo28 a).toNat + ((hMsgX49 a / T_GATE) % htN 3) * 2 ^ 28 := by
-    rw [hgdEq]
-    dsimp only [mkGoodDigestOfAns]
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
-    have hlo := (extractPosLo28 a).isLt
-    have hlf : (hMsgX49 a / T_GATE) % htN 3 < htN 3 := Nat.mod_lt _ (by decide)
-    have h1 : (hMsgX49 a / T_GATE) % htN 3 * 2 ^ 28 + 2 ^ 28 ≤ htN 3 * 2 ^ 28 := by
-      rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hlf
-    have h2 : htN 3 * 2 ^ 28 ≤ 2 ^ 37 := by decide
-    omega
-  have hgdLeaves : gd.leaves = extractLeaf a := by rw [hgdEq]; rfl
-  have hgdUIdx : gd.uIdx = extractUIdx a := by rw [hgdEq]; rfl
-  have hgdRanks : gd.ranks = extractRank a := by rw [hgdEq]; rfl
-  have hposLo : gd.pos.toNat % 2 ^ 28 = (extractPosLo28 a).toNat := by
-    rw [hgdPos, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (extractPosLo28 a).isLt]
-  have hposHi : gd.pos.toNat / 2 ^ 28 = (hMsgX49 a / T_GATE) % htN 3 := by
-    rw [hgdPos, Nat.add_mul_div_right _ _ (by decide), Nat.div_eq_of_lt (extractPosLo28 a).isLt, Nat.zero_add]
-  have hxRec : hMsgX49 a % T_GATE + T_GATE * (gd.pos.toNat / 2 ^ 28 + htN 3 * c) = hMsgX49 a := by
-    rw [hposHi, hcEq, Nat.add_comm ((hMsgX49 a / T_GATE) % htN 3), Nat.div_add_mod, Nat.add_comm, Nat.div_add_mod]
-  have hxMod : hMsgX49 a % 2 ^ 36 = (extractX49Lo36 a).toNat := by
-    unfold hMsgX49
-    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (extractX49Lo36 a).isLt]
-  have hxDiv : hMsgX49 a / 2 ^ 36 = (extractX49Hi13 a).toNat := by
-    unfold hMsgX49
-    rw [Nat.add_mul_div_left _ _ (by decide), Nat.div_eq_of_lt (extractX49Lo36 a).isLt, Nat.zero_add]
-  apply bv256_ext_words
-  · rw [encodeGoodHMsgCarry, bv256_extract_w0]
-    dsimp only [extractHMsgCarryFiber]
-    rw [hxRec, hposLo, hxMod]
+private theorem gate40_mod (a : BitVec 256) : gate40 a % 2 ^ 27 = (a.extractLsb' 0 27).toNat := by
+  unfold gate40
+  rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (a.extractLsb' 0 27).isLt]
+
+private theorem gate40_div (a : BitVec 256) : gate40 a / 2 ^ 27 = (extractGateHi a).toNat := by
+  unfold gate40
+  rw [Nat.add_mul_div_left _ _ (by decide), Nat.div_eq_of_lt (a.extractLsb' 0 27).isLt, Nat.zero_add]
+
+private theorem encodeGoodHMsg_extract (a : BitVec 256) (ha : (decodeHMsg a).isSome = true) :
+    encodeGoodHMsg (Option.get _ ha) (extractHMsgFiber a ha) = a := by
+  have hcond := decodeHMsg_cond ha
+  have hget : Option.get _ ha =
+      GoodDigest.mk (extractPos a) (extractUIdx a) (extractLeaf a) (extractRank a) hcond.2.2.2 := by
+    have hdec : decodeHMsg a =
+        some (GoodDigest.mk (extractPos a) (extractUIdx a) (extractLeaf a) (extractRank a) hcond.2.2.2) := by
+      unfold decodeHMsg; rw [dif_pos hcond]
+    exact Option.some.inj ((Option.some_get ha).trans hdec)
+  rw [hget]
+  apply bv256_eq_of_words
+  · rw [encodeGoodHMsg, bv256_extract_w0]
     apply BitVec.eq_of_getLsbD_eq; intro i hi
-    simp only [packW0, hMsgW0, BitVec.getLsbD_cast, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb',
-      hi, decide_true, Bool.true_and, Nat.zero_add]
-    by_cases h28 : i < 28
-    · simp only [h28, ↓reduceIte, BitVec.getLsbD_ofNat, decide_true, Bool.true_and, BitVec.testBit_toNat]
-      rw [extractPosLo28, BitVec.getLsbD_extractLsb']; simp [h28]
-    · simp only [h28, ↓reduceIte, BitVec.getLsbD_ofNat, show i - 28 < 36 by omega,
-        decide_true, Bool.true_and, BitVec.testBit_toNat]
-      rw [extractX49Lo36, BitVec.getLsbD_extractLsb']
-      simp [show i - 28 < 36 by omega, show 28 + (i - 28) = i by omega]
-  · rw [encodeGoodHMsgCarry, bv256_extract_w1]
-    dsimp only [extractHMsgCarryFiber]
-    rw [hxRec, hxDiv, hgdLeaves, hgdUIdx]
+    simp only [packW0, extractHMsgFiber, extractPos, hMsgW0, BitVec.getLsbD_cast,
+      BitVec.getLsbD_append, BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, Nat.zero_add,
+      gate40_mod]
+    by_cases h27 : i < 27
+    · simp only [h27, ↓reduceIte, BitVec.getLsbD_ofNat, decide_true, Bool.true_and, BitVec.testBit_toNat]
+      rw [BitVec.getLsbD_extractLsb']; simp [h27]
+    · simp [h27, show i - 27 < 37 by omega, show 27 + (i - 27) = i by omega]
+  · rw [encodeGoodHMsg, bv256_extract_w1]
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     rw [packW1, getLsbD_bitVecOfFn 64 _ i hi]
     simp only [hMsgW1, BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
-    by_cases h48 : i < 48
-    · simp only [h48, ↓reduceDIte, extractLeaf]
-      change (a.extractLsb' (64 + 6 * (i / 6)) 6).getLsbD (i % 6) = a.getLsbD (64 + i)
+    by_cases h45 : i < 45
+    · simp only [h45, ↓reduceDIte, extractLeaf]
+      change (a.extractLsb' (64 + 5 * (i / 5)) 5).getLsbD (i % 5) = a.getLsbD (64 + i)
       rw [BitVec.getLsbD_extractLsb']
-      simp [Nat.mod_lt _ (by decide : 0 < 6), show 64 + 6 * (i / 6) + i % 6 = 64 + i by omega]
-    · by_cases h51 : i < 51
-      · simp only [h48, ↓reduceDIte, h51, ↓reduceIte, extractUIdx]
-        change (a.extractLsb' 112 3).getLsbD (i - 48) = a.getLsbD (64 + i)
+      simp [Nat.mod_lt _ (by decide : 0 < 5), show 64 + 5 * (i / 5) + i % 5 = 64 + i by omega]
+    · by_cases h49 : i < 49
+      · simp only [h45, ↓reduceDIte, h49, ↓reduceIte, extractUIdx]
+        change (a.extractLsb' 109 4).getLsbD (i - 45) = a.getLsbD (64 + i)
         rw [BitVec.getLsbD_extractLsb']
-        simp [show i - 48 < 3 by omega, show 112 + (i - 48) = 64 + i by omega]
-      · simp only [h48, ↓reduceDIte, h51, ↓reduceIte, BitVec.testBit_toNat, extractX49Hi13,
-          BitVec.getLsbD_extractLsb', show i - 51 < 13 by omega, decide_true, Bool.true_and,
-          show 115 + (i - 51) = 64 + i by omega]
-  · rw [encodeGoodHMsgCarry, bv256_extract_w2]
+        simp [show i - 45 < 4 by omega, show 109 + (i - 45) = 64 + i by omega]
+      · simp only [h45, ↓reduceDIte, h49, ↓reduceIte, extractHMsgFiber, gate40_div, BitVec.testBit_toNat]
+        simp only [extractGateHi, BitVec.getLsbD_extractLsb', show i - 49 < 15 by omega,
+          decide_true, Bool.true_and, show 113 + (i - 49) = 64 + i by omega]
+  · rw [encodeGoodHMsg, bv256_extract_w2]
     apply BitVec.eq_of_toNat_eq
-    rw [packRankWord_toNat, hgdRanks]
-    dsimp only [extractHMsgCarryFiber]
-    have hrec : wordNat BGS_NP 4 (fun i => if h : i < 4 then (extractRank a ⟨i, by change i < 8; omega⟩).val else 0) =
-        (hMsgW2 a).toNat % BGS_N4 := by
-      conv_rhs => rw [← wordNat_reconstruct BGS_NP 4 ((hMsgW2 a).toNat % BGS_N4) bgsNP_pos
-        (by rw [← bgsN4_eq]; exact Nat.mod_lt _ bgsN4_pos)]
+    rw [packRankWord5_toNat]
+    simp only [extractHMsgFiber]
+    have hrec : wordNat BGS_NP 5 (fun i => if h : i < 5 then (extractRank a ⟨i, by change i < 9; omega⟩).val else 0) =
+        (hMsgW2 a).toNat % BGS_N5 := by
+      conv_rhs => rw [← wordNat_reconstruct BGS_NP 5 ((hMsgW2 a).toNat % BGS_N5) bgsNP_pos (by rw [← bgsN5_eq]; exact Nat.mod_lt _ bgsN5_pos)]
       unfold wordNat
       apply Finset.sum_congr rfl; intro i hi
-      have hi' : i < 4 := Finset.mem_range.mp hi
+      have hi' : i < 5 := Finset.mem_range.mp hi
       simp [hi', extractRank]
     rw [hrec, Nat.mul_comm, Nat.div_add_mod]
-  · rw [encodeGoodHMsgCarry, bv256_extract_w3]
+  · rw [encodeGoodHMsg, bv256_extract_w3]
     apply BitVec.eq_of_toNat_eq
-    rw [packRankWord_toNat, hgdRanks]
-    dsimp only [extractHMsgCarryFiber]
-    have hrec : wordNat BGS_NP 4 (fun i => if h : i < 4 then (extractRank a ⟨i + 4, by change i + 4 < 8; omega⟩).val else 0) =
+    rw [packRankWord_toNat]
+    simp only [extractHMsgFiber]
+    have hrec : wordNat BGS_NP 4 (fun i => if h : i < 4 then (extractRank a ⟨i + 5, by change i + 5 < 9; omega⟩).val else 0) =
         (hMsgW3 a).toNat % BGS_N4 := by
-      conv_rhs => rw [← wordNat_reconstruct BGS_NP 4 ((hMsgW3 a).toNat % BGS_N4) bgsNP_pos
-        (by rw [← bgsN4_eq]; exact Nat.mod_lt _ bgsN4_pos)]
+      conv_rhs => rw [← wordNat_reconstruct BGS_NP 4 ((hMsgW3 a).toNat % BGS_N4) bgsNP_pos (by rw [← bgsN4_eq]; exact Nat.mod_lt _ bgsN4_pos)]
       unfold wordNat
       apply Finset.sum_congr rfl; intro i hi
       have hi' : i < 4 := Finset.mem_range.mp hi
-      simp [hi', extractRank, show ¬ (i + 4 < 4) by omega]
+      simp [hi', extractRank, show ¬ (i + 5 < 5) by omega]
     rw [hrec, Nat.mul_comm, Nat.div_add_mod]
 
-private theorem extractHMsgCarryFiber_encode (gd : GoodDigest) {c : Nat} (hc : c < HMSG_CARRY_T)
-    (fb : HMsgFiber) (ha : (decodeHMsgCarry (encodeGoodHMsgCarry gd c fb)).isSome = true) :
-    extractHMsgCarryFiber (encodeGoodHMsgCarry gd c fb) ha = fb := by
+private theorem extractHMsgFiber_encode (gd : GoodDigest) (fb : HMsgFiber)
+    (ha : (decodeHMsg (encodeGoodHMsg gd fb)).isSome = true) :
+    extractHMsgFiber (encodeGoodHMsg gd fb) ha = fb := by
   rcases fb with ⟨gate, q2, q3⟩
-  let a := encodeGoodHMsgCarry gd c (gate, q2, q3)
-  have hw2 : hMsgW2 a = packRankWord q2 (fun j => gd.ranks ⟨j.val, by change j.val < 8; omega⟩) := bv256_extract_w2 _ _ _ _
-  have hw3 : hMsgW3 a = packRankWord q3 (fun j => gd.ranks ⟨j.val + 4, by change j.val + 4 < 8; omega⟩) := bv256_extract_w3 _ _ _ _
-  change extractHMsgCarryFiber a ha = (gate, q2, q3)
-  unfold extractHMsgCarryFiber
+  let a := encodeGoodHMsg gd (gate, q2, q3)
+  have hw2 : hMsgW2 a = packRankWord5 q2 (fun j => gd.ranks ⟨j.val, by change j.val < 9; omega⟩) := bv256_extract_w2 _ _ _ _
+  have hw3 : hMsgW3 a = packRankWord q3 (fun j => gd.ranks ⟨j.val + 5, by change j.val + 5 < 9; omega⟩) := bv256_extract_w3 _ _ _ _
+  change extractHMsgFiber a ha = (gate, q2, q3)
+  unfold extractHMsgFiber
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · apply Fin.ext; dsimp only
-    rw [hMsgX49_encode gd hc (gate, q2, q3), Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt gate.isLt]
-  · apply Fin.ext; simp only [hw2]; exact packRankWord_div q2 _
+  · apply Fin.ext; exact gate40_encode gd (gate, q2, q3)
+  · apply Fin.ext; simp only [hw2]; exact packRankWord5_div q2 _
   · apply Fin.ext; simp only [hw3]; exact packRankWord_div q3 _
 
-private theorem option_get_eq_of_eq_some {α : Type*} {o : Option α} {x : α}
-    (h : o = some x) (hs : o.isSome = true) : o.get hs = x :=
-  Option.some.inj ((Option.some_get hs).trans h)
+/-- Exact constructive bijection between accepted 256-bit `H_msg` digests and `GoodDigest × HMsgFiber`. -/
+def decodeHMsgEquiv :
+    {a : BitVec 256 // (decodeHMsg a).isSome = true} ≃ GoodDigest × HMsgFiber where
+  toFun a := (Option.get _ a.2, extractHMsgFiber a.1 a.2)
+  invFun p := ⟨encodeGoodHMsg p.1 p.2, by rw [decodeHMsg_encodeGoodHMsg]; rfl⟩
+  left_inv a := Subtype.ext (encodeGoodHMsg_extract a.1 a.2)
+  right_inv p := by
+    dsimp only
+    apply Prod.ext
+    · exact Option.some.inj ((Option.some_get _).trans (decodeHMsg_encodeGoodHMsg p.1 p.2))
+    · exact extractHMsgFiber_encode p.1 p.2 (by rw [decodeHMsg_encodeGoodHMsg]; rfl)
 
-private def decodeHMsgCarryToFun (a : BitVec 256) (ha : (decodeHMsgCarry a).isSome = true) :
-    (GoodDigest × Fin HMSG_CARRY_T) × HMsgFiber :=
-  match h : decodeHMsgCarry a with
-  | some (gd, c) => ((gd, ⟨c, decodeHMsgCarry_carry_lt h⟩), extractHMsgCarryFiber a ha)
-  | none => False.elim (by rw [h] at ha; exact Bool.false_ne_true ha)
-
-private theorem decodeHMsgCarryToFun_eq (a : BitVec 256) (gd : GoodDigest) (c : Fin HMSG_CARRY_T)
-    (fb : HMsgFiber) (hdec : decodeHMsgCarry a = some (gd, c.val))
-    (hfb : ∀ ha, extractHMsgCarryFiber a ha = fb) (ha : (decodeHMsgCarry a).isSome = true) :
-    decodeHMsgCarryToFun a ha = ((gd, c), fb) := by
-  unfold decodeHMsgCarryToFun
-  split
-  · rename_i gd' c' h'
-    rw [hdec] at h'
-    rcases Prod.mk.inj (Option.some.inj h') with ⟨rfl, hc⟩
-    exact Prod.ext (Prod.ext rfl (Fin.ext hc.symm)) (hfb ha)
-  · rename_i h'; rw [hdec] at h'; cases h'
-
-private theorem decodeHMsgCarryToFun_left (a : BitVec 256) (ha : (decodeHMsgCarry a).isSome = true) :
-    let p := decodeHMsgCarryToFun a ha
-    encodeGoodHMsgCarry p.1.1 p.1.2.val p.2 = a := by
-  unfold decodeHMsgCarryToFun
-  split
-  · rename_i gd c h
-    exact encodeGoodHMsgCarry_of_decode h ha
-  · rename_i h; rw [h] at ha; exact False.elim (Bool.false_ne_true ha)
-
-/-- Exact constructive bijection `{a // (decodeHMsgCarry a).isSome} ≃ (GoodDigest × Fin HMSG_CARRY_T) × HMsgFiber`. -/
-def decodeHMsgCarryEquiv :
-    {a : BitVec 256 // (decodeHMsgCarry a).isSome = true} ≃ (GoodDigest × Fin HMSG_CARRY_T) × HMsgFiber where
-  toFun a := decodeHMsgCarryToFun a.1 a.2
-  invFun p := ⟨encodeGoodHMsgCarry p.1.1 p.1.2.val p.2, by
-    rw [decodeHMsgCarry_encodeGoodHMsgCarry p.1.1 p.1.2.isLt p.2]; rfl⟩
-  left_inv a := Subtype.ext (decodeHMsgCarryToFun_left a.1 a.2)
-  right_inv := fun ⟨⟨gd, c⟩, fb⟩ =>
-    decodeHMsgCarryToFun_eq (encodeGoodHMsgCarry gd c.val fb) gd c fb
-      (decodeHMsgCarry_encodeGoodHMsgCarry gd c.isLt fb)
-      (extractHMsgCarryFiber_encode gd c.isLt fb) _
-
-theorem decodeHMsgCarry_some_iff (a : BitVec 256) (gd : GoodDigest) (c : Nat) :
-    decodeHMsgCarry a = some (gd, c) ↔
-      c < HMSG_CARRY_T ∧ ∃ fb : HMsgFiber, a = encodeGoodHMsgCarry gd c fb := by
+theorem decodeHMsg_some_iff (a : BitVec 256) (gd : GoodDigest) :
+    decodeHMsg a = some gd ↔ ∃ fb : HMsgFiber, a = encodeGoodHMsg gd fb := by
   constructor
   · intro h
-    have ha : (decodeHMsgCarry a).isSome = true := by rw [h]; rfl
-    exact ⟨decodeHMsgCarry_carry_lt h, extractHMsgCarryFiber a ha, (encodeGoodHMsgCarry_of_decode h ha).symm⟩
-  · rintro ⟨hc, fb, rfl⟩
-    exact decodeHMsgCarry_encodeGoodHMsgCarry gd hc fb
+    have ha : (decodeHMsg a).isSome = true := by rw [h]; rfl
+    refine ⟨extractHMsgFiber a ha, ?_⟩
+    have hget : Option.get _ ha = gd := Option.some.inj ((Option.some_get ha).trans h)
+    rw [← hget, encodeGoodHMsg_extract a ha]
+  · rintro ⟨fb, rfl⟩
+    exact decodeHMsg_encodeGoodHMsg gd fb
 
-private theorem hmsgTarget_right_inv (targetFn : Nat → Nat) (gd : GoodDigest) (fb : HMsgFiber)
-    (a : BitVec 256) (hdecT : decodeHMsgTarget targetFn a = some gd)
-    (hfb : ∀ haC, extractHMsgCarryFiber a haC = fb)
-    (haT : (decodeHMsgTarget targetFn a).isSome = true) :
-    (let gd' := Option.get _ haT
-     have hcarry : decodeHMsgCarry a = some (gd', targetFn (htLeaf 3 gd'.pos.toNat)) :=
-       (decodeHMsgTarget_some_iff targetFn a gd').mp (Option.some_get haT).symm
-     (gd', extractHMsgCarryFiber a (by rw [hcarry]; rfl))) = (gd, fb) :=
-  let gd' := Option.get _ haT
-  have hcarry : decodeHMsgCarry a = some (gd', targetFn (htLeaf 3 gd'.pos.toNat)) :=
-    (decodeHMsgTarget_some_iff targetFn a gd').mp (Option.some_get haT).symm
-  Prod.ext (option_get_eq_of_eq_some hdecT haT) (hfb (by rw [hcarry]; rfl))
+theorem encodeGoodHMsg_inj :
+    Function.Injective (fun p : GoodDigest × HMsgFiber => encodeGoodHMsg p.1 p.2) := by
+  intro p1 p2 h
+  have hs : decodeHMsgEquiv.symm p1 = decodeHMsgEquiv.symm p2 := Subtype.ext h
+  exact decodeHMsgEquiv.symm.injective hs
 
-/-- Exact constructive bijection for ANY fixed target-carry function `targetFn : Nat → Nat`
-    (`∀ lf < 416, targetFn lf < HMSG_CARRY_T`): every `GoodDigest` has exact multiplicity `HMSG_MULT`! -/
-def decodeHMsgTargetEquiv (targetFn : Nat → Nat) (ht : ∀ lf < htN 3, targetFn lf < HMSG_CARRY_T) :
-    {a : BitVec 256 // (decodeHMsgTarget targetFn a).isSome = true} ≃ GoodDigest × HMsgFiber where
-  toFun a :=
-    let gd := Option.get _ a.2
-    have hcarry : decodeHMsgCarry a.1 = some (gd, targetFn (htLeaf 3 gd.pos.toNat)) :=
-      (decodeHMsgTarget_some_iff targetFn a.1 gd).mp (Option.some_get a.2).symm
-    (gd, extractHMsgCarryFiber a.1 (by rw [hcarry]; rfl))
-  invFun p :=
-    have hlf : htLeaf 3 p.1.pos.toNat < htN 3 := by rw [htLeaf3_of_goodDigest]; exact goodDigest_leaf3_lt p.1
-    ⟨encodeGoodHMsgCarry p.1 (targetFn (htLeaf 3 p.1.pos.toNat)) p.2, by
-      rw [show decodeHMsgTarget targetFn (encodeGoodHMsgCarry p.1 (targetFn (htLeaf 3 p.1.pos.toNat)) p.2) =
-        some p.1 from (decodeHMsgTarget_some_iff _ _ _).mpr
-          (decodeHMsgCarry_encodeGoodHMsgCarry p.1 (ht _ hlf) p.2)]
-      rfl⟩
-  left_inv a :=
-    let gd := Option.get _ a.2
-    have hcarry : decodeHMsgCarry a.1 = some (gd, targetFn (htLeaf 3 gd.pos.toNat)) :=
-      (decodeHMsgTarget_some_iff targetFn a.1 gd).mp (Option.some_get a.2).symm
-    Subtype.ext (encodeGoodHMsgCarry_of_decode hcarry (by rw [hcarry]; rfl))
-  right_inv := fun ⟨gd, fb⟩ =>
-    let hlf : htLeaf 3 gd.pos.toNat < htN 3 := by rw [htLeaf3_of_goodDigest]; exact goodDigest_leaf3_lt gd
-    hmsgTarget_right_inv targetFn gd fb (encodeGoodHMsgCarry gd (targetFn (htLeaf 3 gd.pos.toNat)) fb)
-      ((decodeHMsgTarget_some_iff _ _ _).mpr (decodeHMsgCarry_encodeGoodHMsgCarry gd (ht _ hlf) fb))
-      (extractHMsgCarryFiber_encode gd (ht _ hlf) fb) _
-
-theorem card_decodeHMsgTarget_some_eq_mult (targetFn : Nat → Nat)
-    (ht : ∀ lf < htN 3, targetFn lf < HMSG_CARRY_T) :
-    (Finset.univ.filter (fun a : BitVec 256 => (decodeHMsgTarget targetFn a).isSome)).card =
-      HT_INST * 2 ^ 51 * BGS_NP ^ 8 * HMSG_MULT := by
+theorem card_decodeHMsg_some_eq_mult :
+    (Finset.univ.filter (fun a : BitVec 256 => (decodeHMsg a).isSome)).card =
+      HT_INST * 2 ^ 49 * BGS_NP ^ 9 * HMSG_MULT := by
   rw [← Fintype.card_subtype]
   let i1 : Fintype GoodDigest := inferInstance
   let i2 : Fintype HMsgFiber := inferInstance
@@ -2789,74 +1819,72 @@ theorem card_decodeHMsgTarget_some_eq_mult (targetFn : Nat → Nat)
   have hprod : @Fintype.card (GoodDigest × HMsgFiber) instP =
       @Fintype.card GoodDigest i1 * @Fintype.card HMsgFiber i2 :=
     @Fintype.card_prod _ _ i1 i2
-  rw [@Fintype.card_congr _ _ _ instP (decodeHMsgTargetEquiv targetFn ht), hprod, card_goodDigest, card_hMsgFiber]
+  rw [@Fintype.card_congr _ _ _ instP decodeHMsgEquiv, hprod, card_goodDigest, card_hMsgFiber]
 
 private theorem hmsg_card_arith :
-    HT_INST * 2 ^ 51 * BGS_NP ^ 8 * HMSG_MULT = T_GATE * HT_INST * 2 ^ 51 * BGS_Q4 ^ 2 * BGS_NP ^ 8 := by
+    HT_INST * 2 ^ 49 * BGS_NP ^ 9 * HMSG_MULT = T_GATE * HT_INST * 2 ^ 49 * BGS_Q5 * BGS_Q4 * BGS_NP ^ 9 := by
   unfold HMSG_MULT; ring
 
-theorem card_decodeHMsgTarget_some (targetFn : Nat → Nat)
-    (ht : ∀ lf < htN 3, targetFn lf < HMSG_CARRY_T) :
-    (Finset.univ.filter (fun a : BitVec 256 => (decodeHMsgTarget targetFn a).isSome)).card =
-      T_GATE * HT_INST * 2 ^ 51 * BGS_Q4 ^ 2 * BGS_NP ^ 8 :=
-  (card_decodeHMsgTarget_some_eq_mult targetFn ht).trans hmsg_card_arith
+/-- `|{a | decodeHMsg a ≠ none}| = T_GATE · HT_INST · 2^49 · Q5 · Q4 · N'^9`. -/
+theorem card_decodeHMsg_some :
+    (Finset.univ.filter (fun a : BitVec 256 => (decodeHMsg a).isSome)).card =
+      T_GATE * HT_INST * 2 ^ 49 * BGS_Q5 * BGS_Q4 * BGS_NP ^ 9 :=
+  card_decodeHMsg_some_eq_mult.trans hmsg_card_arith
 
-theorem card_decodeHMsgTarget_fiber (targetFn : Nat → Nat)
-    (ht : ∀ lf < htN 3, targetFn lf < HMSG_CARRY_T) (gd : GoodDigest) :
-    (Finset.univ.filter (fun a : BitVec 256 => decodeHMsgTarget targetFn a = some gd)).card = HMSG_MULT := by
+theorem card_decodeHMsg_fiber (gd : GoodDigest) :
+    (Finset.univ.filter (fun a : BitVec 256 => decodeHMsg a = some gd)).card = HMSG_MULT := by
   rw [← Fintype.card_subtype]
-  have hlf : htLeaf 3 gd.pos.toNat < htN 3 := by rw [htLeaf3_of_goodDigest]; exact goodDigest_leaf3_lt gd
-  let c := targetFn (htLeaf 3 gd.pos.toNat)
-  have hc : c < HMSG_CARRY_T := ht _ hlf
-  let e : {a : BitVec 256 // decodeHMsgTarget targetFn a = some gd} ≃ HMsgFiber := {
-    toFun := fun ⟨a, ha⟩ =>
-      extractHMsgCarryFiber a (by rw [(decodeHMsgTarget_some_iff _ _ _).mp ha]; rfl)
-    invFun := fun fb => ⟨encodeGoodHMsgCarry gd c fb,
-      (decodeHMsgTarget_some_iff _ _ _).mpr (decodeHMsgCarry_encodeGoodHMsgCarry gd hc fb)⟩
+  let e : {a : BitVec 256 // decodeHMsg a = some gd} ≃ HMsgFiber := {
+    toFun := fun ⟨a, ha⟩ => extractHMsgFiber a (by rw [ha]; rfl)
+    invFun := fun fb => ⟨encodeGoodHMsg gd fb, decodeHMsg_encodeGoodHMsg gd fb⟩
     left_inv := fun ⟨a, ha⟩ => by
       apply Subtype.ext; dsimp only
-      exact encodeGoodHMsgCarry_of_decode ((decodeHMsgTarget_some_iff _ _ _).mp ha) _
-    right_inv := fun fb => extractHMsgCarryFiber_encode gd hc fb _
+      have his : (decodeHMsg a).isSome = true := by rw [ha]; rfl
+      have hget : Option.get _ his = gd := Option.some.inj ((Option.some_get his).trans ha)
+      have hex := encodeGoodHMsg_extract a his
+      rw [hget] at hex
+      exact hex
+    right_inv := fun fb => extractHMsgFiber_encode gd fb (by rw [decodeHMsg_encodeGoodHMsg]; rfl)
   }
   rw [Fintype.card_congr e, card_hMsgFiber]
 
-theorem sum_decodeHMsgTarget_eq {α : Type*} [AddCommMonoid α]
-    (targetFn : Nat → Nat) (ht : ∀ lf < htN 3, targetFn lf < HMSG_CARRY_T) (g : GoodDigest → α)
+/-- Collapse any sum over `BitVec 256` gated by `decodeHMsg` into `HMSG_MULT • ∑ gd, g gd`
+    with zero `Fintype` diamond on `GoodDigest`. -/
+theorem sum_decodeHMsg_eq {α : Type*} [AddCommMonoid α] (g : GoodDigest → α)
     [instBV : Fintype (BitVec 256)] [instGD : Fintype GoodDigest] :
     @Finset.sum (BitVec 256) α _ (@Finset.univ (BitVec 256) instBV)
-      (fun a => match decodeHMsgTarget targetFn a with | some gd => g gd | none => 0) =
+      (fun a => match decodeHMsg a with | some gd => g gd | none => 0) =
     HMSG_MULT • @Finset.sum GoodDigest α _ (@Finset.univ GoodDigest instGD) g := by
-  let s : Finset (BitVec 256) := (@Finset.univ (BitVec 256) instBV).filter (fun a => (decodeHMsgTarget targetFn a).isSome)
+  let s : Finset (BitVec 256) := (@Finset.univ (BitVec 256) instBV).filter (fun a => (decodeHMsg a).isSome)
   have hfilter :
       @Finset.sum (BitVec 256) α _ (@Finset.univ (BitVec 256) instBV)
-        (fun a => match decodeHMsgTarget targetFn a with | some gd => g gd | none => 0) =
-      ∑ a ∈ s, match decodeHMsgTarget targetFn a with | some gd => g gd | none => 0 := by
+        (fun a => match decodeHMsg a with | some gd => g gd | none => 0) =
+      ∑ a ∈ s, match decodeHMsg a with | some gd => g gd | none => 0 := by
     rw [Finset.sum_filter]
     apply Finset.sum_congr rfl; intro a _
-    cases h : decodeHMsgTarget targetFn a <;> simp
+    cases h : decodeHMsg a <;> simp
   rw [hfilter, ← Finset.sum_attach s]
   let iF : Fintype HMsgFiber := inferInstance
   let instP : Fintype (GoodDigest × HMsgFiber) := @instFintypeProd _ _ instGD iF
-  let eqv := decodeHMsgTargetEquiv targetFn ht
   have hbij :
-      ∑ a ∈ s.attach, (match decodeHMsgTarget targetFn a.1 with | some gd => g gd | none => 0) =
+      ∑ a ∈ s.attach, (match decodeHMsg a.1 with | some gd => g gd | none => 0) =
       @Finset.sum (GoodDigest × HMsgFiber) α _ (@Finset.univ (GoodDigest × HMsgFiber) instP) (fun p => g p.1) := by
     refine Finset.sum_bij
-      (fun (a : {x // x ∈ s}) _ => eqv ⟨a.1, (Finset.mem_filter.mp a.2).2⟩)
+      (fun (a : {x // x ∈ s}) _ =>
+        decodeHMsgEquiv ⟨a.1, (Finset.mem_filter.mp a.2).2⟩)
       (fun _ _ => Finset.mem_univ _)
       (fun a1 _ a2 _ h => by
-        have hsub := eqv.injective h
-        exact Subtype.ext (congrArg (fun z : {x : BitVec 256 // (decodeHMsgTarget targetFn x).isSome = true} => z.1) hsub))
+        have hsub := decodeHMsgEquiv.injective h
+        exact Subtype.ext (congrArg (fun z : {x : BitVec 256 // (decodeHMsg x).isSome = true} => z.1) hsub))
       (fun p _ => by
-        let q := eqv.symm p
+        let q := decodeHMsgEquiv.symm p
         have hmem : q.1 ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_univ _, q.2⟩
         exact ⟨⟨q.1, hmem⟩, Finset.mem_attach _ _, by simp [q]⟩)
       (fun a _ => by
-        have ha : (decodeHMsgTarget targetFn a.1).isSome = true := (Finset.mem_filter.mp a.2).2
-        dsimp only [eqv, decodeHMsgTargetEquiv]
-        change (match decodeHMsgTarget targetFn a.1 with | some gd => g gd | none => 0) = g (Option.get _ ha)
+        have ha : (decodeHMsg a.1).isSome = true := (Finset.mem_filter.mp a.2).2
+        change (match decodeHMsg a.1 with | some gd => g gd | none => 0) = g (Option.get _ ha)
         revert ha
-        cases decodeHMsgTarget targetFn a.1 with
+        cases decodeHMsg a.1 with
         | none => intro ha; simp at ha
         | some gd => intro _; rfl)
   rw [hbij]
@@ -2871,32 +1899,32 @@ theorem sum_decodeHMsgTarget_eq {α : Type*} [AddCommMonoid α]
   simp only [Finset.sum_const, Finset.card_univ, card_hMsgFiber]
   rw [← Finset.smul_sum]
 
-/-! ### 3. Variable-Capacity BGS-CC Suffix DP & Lexicographic Unranking (`N = 27567`) -/
+/-! ### 3. Variable-Capacity BGS-CC Suffix DP & Lexicographic Unranking (`N = 3962`) -/
 
-abbrev BgsDigits := Fin 7 → Fin 10
+abbrev BgsDigits := Fin 6 → Fin 10
 
-def bgsSum (v : BgsDigits) : Nat := ∑ j : Fin 7, (v j).val
+def bgsSum (v : BgsDigits) : Nat := ∑ j : Fin 6, (v j).val
 
 def bgsValid (v : BgsDigits) : Prop :=
-  (∀ j : Fin 7, (v j).val ≤ bgsCap j.val) ∧ bgsSum v = BGS_E
+  (∀ j : Fin 6, (v j).val ≤ bgsCap j.val) ∧ bgsSum v = BGS_E
 
 instance : DecidablePred bgsValid := fun v => by
   unfold bgsValid; infer_instance
 
 theorem bgsCap_le_nine (j : Nat) : bgsCap j ≤ 9 := by
   match j with
-  | 0 | 1 | 2 | 3 | 4 | 5 => decide
-  | _ + 6 => simp [bgsCap]
+  | 0 | 1 | 2 | 3 | 4 => decide
+  | _ + 5 => simp [bgsCap]
 
-/-- Suffix DP: `bgsDp m s` = number of length-`m` suffix vectors `(e_{7-m}, …, e_6)`
+/-- Suffix DP: `bgsDp m s` = number of length-`m` suffix vectors `(e_{6-m}, …, e_5)`
     with `0 ≤ e_j ≤ bgsCap j` summing to `s`. -/
 def bgsDp : Nat → Nat → Nat
   | 0, s => if s = 0 then 1 else 0
-  | m + 1, s => convSpec (bgsCap (6 - m) + 1) (bgsDp m) s
+  | m + 1, s => convSpec (bgsCap (5 - m) + 1) (bgsDp m) s
 
 def bgsDpFast : Nat → List Nat
   | 0 => 1 :: List.replicate BGS_E 0
-  | m + 1 => convWin (bgsCap (6 - m) + 1) BGS_E (bgsDpFast m)
+  | m + 1 => convWin (bgsCap (5 - m) + 1) BGS_E (bgsDpFast m)
 
 theorem bgsDpFast_spec : ∀ (m : Nat),
     (bgsDpFast m).length = BGS_E + 1 ∧ ∀ s ≤ BGS_E, (bgsDpFast m).getD s 0 = bgsDp m s := by
@@ -2912,19 +1940,19 @@ theorem bgsDpFast_spec : ∀ (m : Nat),
     have h0 : ∀ s > BGS_E, (bgsDpFast m).getD s 0 = 0 := by
       intro s hs
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega : _ ≤ s)]; rfl
-    exact convWin_spec (bgsCap (6 - m) + 1) BGS_E (Nat.succ_pos _) _ (bgsDp m) ih.2 h0
+    exact convWin_spec (bgsCap (5 - m) + 1) BGS_E (Nat.succ_pos _) _ (bgsDp m) ih.2 h0
 
 theorem bgsDp_eq_fast (m s : Nat) (hs : s ≤ BGS_E) :
     bgsDp m s = (bgsDpFast m).getD s 0 :=
   ((bgsDpFast_spec m).2 s hs).symm
 
-theorem bgsDp_7_E : bgsDp 7 BGS_E = BGS_N := by
-  rw [bgsDp_eq_fast 7 BGS_E le_rfl]; rfl
+theorem bgsDp_6_E : bgsDp 6 BGS_E = BGS_N := by
+  rw [bgsDp_eq_fast 6 BGS_E le_rfl]; rfl
 
-/-- Exact cardinality of suffix vectors of length `m ≤ 7` with capacities `bgsCap (7 - m + i)`. -/
-theorem card_bgsSuffix_eq : ∀ (m : Nat), m ≤ 7 → ∀ (s : Nat),
+/-- Exact cardinality of suffix vectors of length `m ≤ 6` with capacities `bgsCap (6 - m + i)`. -/
+theorem card_bgsSuffix_eq : ∀ (m : Nat), m ≤ 6 → ∀ (s : Nat),
     (Finset.univ.filter (fun v : Fin m → Fin 10 =>
-      (∀ i : Fin m, (v i).val ≤ bgsCap (7 - m + i.val)) ∧ ∑ i : Fin m, (v i).val = s)).card =
+      (∀ i : Fin m, (v i).val ≤ bgsCap (6 - m + i.val)) ∧ ∑ i : Fin m, (v i).val = s)).card =
       bgsDp m s := by
   intro m
   induction m with
@@ -2935,16 +1963,16 @@ theorem card_bgsSuffix_eq : ∀ (m : Nat), m ≤ 7 → ∀ (s : Nat),
     simp only [bgsDp, convSpec]
     let firstVal : (Fin (m + 1) → Fin 10) → Nat := fun v => (v 0).val
     have hmaps : ∀ v ∈ Finset.univ.filter (fun v : Fin (m + 1) → Fin 10 =>
-        (∀ i : Fin (m + 1), (v i).val ≤ bgsCap (7 - (m + 1) + i.val)) ∧ ∑ i, (v i).val = s),
-        firstVal v ∈ Finset.range (bgsCap (6 - m) + 1) := by
+        (∀ i : Fin (m + 1), (v i).val ≤ bgsCap (6 - (m + 1) + i.val)) ∧ ∑ i, (v i).val = s),
+        firstVal v ∈ Finset.range (bgsCap (5 - m) + 1) := by
       intro v hv
       have h0 := (Finset.mem_filter.mp hv).2.1 0
-      simp only [Fin.val_zero, Nat.add_zero, show 7 - (m + 1) = 6 - m by omega] at h0
+      simp only [Fin.val_zero, Nat.add_zero, show 6 - (m + 1) = 5 - m by omega] at h0
       exact Finset.mem_range.mpr (Nat.lt_succ_of_le h0)
     rw [Finset.card_eq_sum_card_fiberwise hmaps]
     apply Finset.sum_congr rfl
     intro d hd
-    have hdw : d ≤ bgsCap (6 - m) := Nat.lt_succ_iff.mp (Finset.mem_range.mp hd)
+    have hdw : d ≤ bgsCap (5 - m) := Nat.lt_succ_iff.mp (Finset.mem_range.mp hd)
     have hd6 : d < 10 := lt_of_le_of_lt (le_trans hdw (bgsCap_le_nine _)) (by decide)
     by_cases hds : d ≤ s
     · simp only [hds, ↓reduceIte, ← ih (by omega) (s - d)]
@@ -2954,7 +1982,7 @@ theorem card_bgsSuffix_eq : ∀ (m : Nat), m ≤ 7 → ∀ (s : Nat),
         rw [Fin.sum_univ_succ] at hv
         refine ⟨fun i => ?_, ?_⟩
         · have hi := hv.1.1 i.succ
-          rwa [show 7 - (m + 1) + i.succ.val = 7 - m + i.val by simp; omega] at hi
+          rwa [show 6 - (m + 1) + i.succ.val = 6 - m + i.val by simp; omega] at hi
         · have h1 : (v 0).val + ∑ i : Fin m, (v i.succ).val = s := hv.1.2
           have h2 : (v 0).val = d := hv.2
           omega
@@ -2969,9 +1997,9 @@ theorem card_bgsSuffix_eq : ∀ (m : Nat), m ≤ 7 → ∀ (s : Nat),
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.sum_univ_succ,
             Fin.cons_zero, Fin.cons_succ, firstVal]
           refine ⟨⟨fun i => Fin.cases ?_ (fun j => ?_) i, by omega⟩, trivial⟩
-          · simp [show 7 - (m + 1) = 6 - m by omega, hdw]
+          · simp [show 6 - (m + 1) = 5 - m by omega, hdw]
           · have hj := hu.1 j
-            rwa [show 7 - (m + 1) + j.succ.val = 7 - m + j.val by simp; omega]
+            rwa [show 6 - (m + 1) + j.succ.val = 6 - m + j.val by simp; omega]
         · funext j; simp
     · simp only [hds, ↓reduceIte, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       intro v hv hfirst
@@ -2981,9 +2009,9 @@ theorem card_bgsSuffix_eq : ∀ (m : Nat), m ≤ 7 → ∀ (s : Nat),
       omega
 
 theorem card_bgsValid : (Finset.univ.filter bgsValid).card = BGS_N := by
-  have h := card_bgsSuffix_eq 7 le_rfl BGS_E
+  have h := card_bgsSuffix_eq 6 le_rfl BGS_E
   simp only [Nat.sub_self, Nat.zero_add] at h
-  rw [← bgsDp_7_E, ← h]
+  rw [← bgsDp_6_E, ← h]
   rfl
 
 def bgsUnrankStep (m_rem rem r d : Nat) : Nat → Nat × Nat
@@ -3039,7 +2067,7 @@ def bgsUnrankRec : (m : Nat) → (rem r : Nat) → Fin m → Nat
   | 0, _, _, i => Fin.elim0 i
   | 1, rem, _, _ => rem
   | m + 2, rem, r, i =>
-    let cap := bgsCap (6 - (m + 1))
+    let cap := bgsCap (5 - (m + 1))
     let (d, r') := bgsUnrankStep (m + 1) rem r 0 (cap + 1)
     if h : i.val = 0 then d
     else bgsUnrankRec (m + 1) (rem - d) r' ⟨i.val - 1, by omega⟩
@@ -3052,9 +2080,9 @@ def bgsRankRec : (m : Nat) → (rem : Nat) → (Fin m → Nat) → Nat
     (∑ k ∈ Finset.range d, bgsDp (m + 1) (rem - k)) +
       bgsRankRec (m + 1) (rem - d) (fun j => v j.succ)
 
-private theorem bgsUnrankRec_spec : ∀ (m : Nat), m ≤ 7 → ∀ (rem r : Nat),
+private theorem bgsUnrankRec_spec : ∀ (m : Nat), m ≤ 6 → ∀ (rem r : Nat),
     r < bgsDp m rem →
-    (∀ i : Fin m, bgsUnrankRec m rem r i ≤ bgsCap (7 - m + i.val)) ∧
+    (∀ i : Fin m, bgsUnrankRec m rem r i ≤ bgsCap (6 - m + i.val)) ∧
     (∑ i : Fin m, bgsUnrankRec m rem r i) = rem ∧
     bgsRankRec m rem (bgsUnrankRec m rem r) = r := by
   intro m
@@ -3068,9 +2096,9 @@ private theorem bgsUnrankRec_spec : ∀ (m : Nat), m ≤ 7 → ∀ (rem r : Nat)
     cases m with
     | zero =>
       intro _ rem r hr
-      have hdp : bgsDp 1 rem = if rem ≤ bgsCap 6 then 1 else 0 := by
+      have hdp : bgsDp 1 rem = if rem ≤ bgsCap 5 then 1 else 0 := by
         simp only [bgsDp, convSpec, Nat.sub_zero]
-        by_cases h : rem ≤ bgsCap 6
+        by_cases h : rem ≤ bgsCap 5
         · rw [Finset.sum_eq_single rem]
           · simp [h]
           · intro b hb hne; by_cases hle : b ≤ rem
@@ -3079,18 +2107,18 @@ private theorem bgsUnrankRec_spec : ∀ (m : Nat), m ≤ 7 → ∀ (rem r : Nat)
           · intro hmem; exfalso; exact hmem (Finset.mem_range.mpr (Nat.lt_succ_of_le h))
         · simp only [h, ↓reduceIte]
           apply Finset.sum_eq_zero; intro b hb
-          have hbw : b ≤ bgsCap 6 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hb)
+          have hbw : b ≤ bgsCap 5 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hb)
           simp [show b ≤ rem by omega, show rem - b ≠ 0 by omega]
       rw [hdp] at hr
-      have hle : rem ≤ bgsCap 6 := by by_contra hc; simp [hc] at hr
+      have hle : rem ≤ bgsCap 5 := by by_contra hc; simp [hc] at hr
       simp only [hle, ↓reduceIte] at hr
       have hr0 : r = 0 := by omega
       exact ⟨fun i => by simp [bgsUnrankRec, Fin.eq_zero i, hle], by simp [bgsUnrankRec], by simp [bgsRankRec, hr0]⟩
     | succ m' =>
       intro hm rem r hr
-      have hst := bgsUnrankStep_spec (m' + 1) rem (bgsCap (6 - (m' + 1))) (bgsCap (6 - (m' + 1)) + 1) 0 r
+      have hst := bgsUnrankStep_spec (m' + 1) rem (bgsCap (5 - (m' + 1))) (bgsCap (5 - (m' + 1)) + 1) 0 r
         (by omega) (by simpa [bgsDp, convSpec] using hr)
-      set p := bgsUnrankStep (m' + 1) rem r 0 (bgsCap (6 - (m' + 1)) + 1)
+      set p := bgsUnrankStep (m' + 1) rem r 0 (bgsCap (5 - (m' + 1)) + 1)
       obtain ⟨_, hp1c, hp1rem, hp2, hreq⟩ := hst
       obtain ⟨ih_le, ih_sum, ih_rank⟩ := ih (by omega) (rem - p.1) p.2 hp2
       have h0 : bgsUnrankRec (m' + 2) rem r 0 = p.1 := by simp [bgsUnrankRec, p]
@@ -3100,9 +2128,9 @@ private theorem bgsUnrankRec_spec : ∀ (m : Nat), m ≤ 7 → ∀ (rem r : Nat)
       refine ⟨?_, ?_, ?_⟩
       · intro i
         refine Fin.cases ?_ (fun j => ?_) i
-        · rw [h0, show 7 - (m' + 2) + (0 : Fin (m' + 2)).val = 6 - (m' + 1) by simp]
+        · rw [h0, show 6 - (m' + 2) + (0 : Fin (m' + 2)).val = 5 - (m' + 1) by simp]
           exact hp1c
-        · rw [hsucc j, show 7 - (m' + 2) + j.succ.val = 7 - (m' + 1) + j.val by simp; omega]
+        · rw [hsucc j, show 6 - (m' + 2) + j.succ.val = 6 - (m' + 1) + j.val by simp; omega]
           exact ih_le j
       · rw [Fin.sum_univ_succ, h0]
         simp_rw [hsucc]
@@ -3113,21 +2141,21 @@ private theorem bgsUnrankRec_spec : ∀ (m : Nat), m ≤ 7 → ∀ (rem r : Nat)
         simp only [Nat.sub_zero, Nat.zero_add] at hreq
         omega
 
-/-- Lexicographic unranking `Fin 27567 → BgsDigits`. -/
+/-- Lexicographic unranking `Fin 3962 → BgsDigits`. -/
 def bgsUnrank (r : Fin BGS_N) : BgsDigits :=
   fun j =>
-    ⟨bgsUnrankRec 7 BGS_E r.val j,
+    ⟨bgsUnrankRec 6 BGS_E r.val j,
      lt_of_le_of_lt
-       (le_trans ((bgsUnrankRec_spec 7 le_rfl BGS_E r.val (by rw [bgsDp_7_E]; exact r.isLt)).1 j)
+       (le_trans ((bgsUnrankRec_spec 6 le_rfl BGS_E r.val (by rw [bgsDp_6_E]; exact r.isLt)).1 j)
          (by simpa using bgsCap_le_nine j.val))
        (by decide)⟩
 
-theorem bgsUnrank_cap (r : Fin BGS_N) (j : Fin 7) : (bgsUnrank r j).val ≤ bgsCap j.val := by
+theorem bgsUnrank_cap (r : Fin BGS_N) (j : Fin 6) : (bgsUnrank r j).val ≤ bgsCap j.val := by
   simpa [bgsUnrank] using
-    (bgsUnrankRec_spec 7 le_rfl BGS_E r.val (by rw [bgsDp_7_E]; exact r.isLt)).1 j
+    (bgsUnrankRec_spec 6 le_rfl BGS_E r.val (by rw [bgsDp_6_E]; exact r.isLt)).1 j
 
-theorem bgsUnrank_sum (r : Fin BGS_N) : (∑ j : Fin 7, (bgsUnrank r j).val) = BGS_E :=
-  (bgsUnrankRec_spec 7 le_rfl BGS_E r.val (by rw [bgsDp_7_E]; exact r.isLt)).2.1
+theorem bgsUnrank_sum (r : Fin BGS_N) : (∑ j : Fin 6, (bgsUnrank r j).val) = BGS_E :=
+  (bgsUnrankRec_spec 6 le_rfl BGS_E r.val (by rw [bgsDp_6_E]; exact r.isLt)).2.1
 
 theorem bgsUnrank_bgsSum (r : Fin BGS_N) : bgsSum (bgsUnrank r) = BGS_E :=
   bgsUnrank_sum r
@@ -3138,13 +2166,13 @@ theorem bgsUnrank_valid (r : Fin BGS_N) : bgsValid (bgsUnrank r) :=
 theorem bgsUnrank_inj : Function.Injective bgsUnrank := by
   intro r1 r2 h
   apply Fin.ext
-  have h1 := (bgsUnrankRec_spec 7 le_rfl BGS_E r1.val (by rw [bgsDp_7_E]; exact r1.isLt)).2.2
-  have h2 := (bgsUnrankRec_spec 7 le_rfl BGS_E r2.val (by rw [bgsDp_7_E]; exact r2.isLt)).2.2
-  have hfun : bgsUnrankRec 7 BGS_E r1.val = bgsUnrankRec 7 BGS_E r2.val := by
+  have h1 := (bgsUnrankRec_spec 6 le_rfl BGS_E r1.val (by rw [bgsDp_6_E]; exact r1.isLt)).2.2
+  have h2 := (bgsUnrankRec_spec 6 le_rfl BGS_E r2.val (by rw [bgsDp_6_E]; exact r2.isLt)).2.2
+  have hfun : bgsUnrankRec 6 BGS_E r1.val = bgsUnrankRec 6 BGS_E r2.val := by
     funext j; exact congrArg Fin.val (congrFun h j)
   rw [← h1, ← h2, hfun]
 
-/-- Bijection between `Fin 27567` and valid BGS-CC codewords `{v : BgsDigits // bgsValid v}`. -/
+/-- Bijection between `Fin 3962` and valid BGS-CC codewords `{v : BgsDigits // bgsValid v}`. -/
 noncomputable def bgsUnrankEquiv : Fin BGS_N ≃ {v : BgsDigits // bgsValid v} :=
   Equiv.ofBijective
     (fun r => ⟨bgsUnrank r, bgsUnrank_valid r⟩)
@@ -3154,17 +2182,17 @@ noncomputable def bgsUnrankEquiv : Fin BGS_N ≃ {v : BgsDigits // bgsValid v} :
 
 /-- `bgsRankRec` inverts `bgsUnrank` (lexicographic rank of the unranked digits). -/
 private theorem bgsUnrank_val_fun (r : Fin BGS_N) :
-    (fun j : Fin 7 => (bgsUnrank r j).val) = bgsUnrankRec 7 BGS_E r.val := by
+    (fun j : Fin 6 => (bgsUnrank r j).val) = bgsUnrankRec 6 BGS_E r.val := by
   funext j; rfl
 
 theorem bgsRankRec_bgsUnrank (r : Fin BGS_N) :
-    bgsRankRec 7 BGS_E (fun j => (bgsUnrank r j).val) = r.val := by
+    bgsRankRec 6 BGS_E (fun j => (bgsUnrank r j).val) = r.val := by
   rw [bgsUnrank_val_fun]
-  exact (bgsUnrankRec_spec 7 le_rfl BGS_E r.val (by rw [bgsDp_7_E]; exact r.isLt)).2.2
+  exact (bgsUnrankRec_spec 6 le_rfl BGS_E r.val (by rw [bgsDp_6_E]; exact r.isLt)).2.2
 
 /-- A valid digit vector of lexicographic rank `r` is `bgsUnrank r`. -/
 theorem bgsUnrank_of_rank (u : BgsDigits) (hu : bgsValid u) (r : Fin BGS_N)
-    (h : bgsRankRec 7 BGS_E (fun j => (u j).val) = r.val) : bgsUnrank r = u := by
+    (h : bgsRankRec 6 BGS_E (fun j => (u j).val) = r.val) : bgsUnrank r = u := by
   obtain ⟨r', hr'⟩ : ∃ r', bgsUnrank r' = u :=
     ⟨bgsUnrankEquiv.symm ⟨u, hu⟩, congrArg Subtype.val (bgsUnrankEquiv.apply_symm_apply ⟨u, hu⟩)⟩
   have h1 := bgsRankRec_bgsUnrank r'
@@ -3172,14 +2200,14 @@ theorem bgsUnrank_of_rank (u : BgsDigits) (hu : bgsValid u) (r : Fin BGS_N)
   have : r' = r := Fin.ext h1.symm
   rw [← this, hr']
 
-/-! ### 4. `D180` unranking `d180Unrank : Fin 5352 → BgsDigits` -/
+/-! ### 4. Unranking `d180Unrank : Fin 1120 → BgsDigits` -/
 
 /-- Unranked forest codeword: the `k`-th kept codeword in lexicographic order. -/
 def d180Unrank (k : Fin BGS_NP) : BgsDigits := bgsUnrank (d180SelFin k)
 
 theorem d180Unrank_valid (k : Fin BGS_NP) : bgsValid (d180Unrank k) := bgsUnrank_valid _
 
-theorem d180Unrank_cap (k : Fin BGS_NP) (j : Fin 7) : (d180Unrank k j).val ≤ bgsCap j.val :=
+theorem d180Unrank_cap (k : Fin BGS_NP) (j : Fin 6) : (d180Unrank k j).val ≤ bgsCap j.val :=
   bgsUnrank_cap _ j
 
 theorem d180Unrank_inj : Function.Injective d180Unrank := fun _ _ h => d180SelFin_inj (bgsUnrank_inj h)

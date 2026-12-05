@@ -1,14 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.JBridge2
 
-/-!
-# RHO-B1 · `J`, part 3: the evaluator total as a signed packed polynomial
-
-* `pdfs_specB`: `pdfs_spec` for leaves known only for `D ≤ 63 N'` (`D ≤ Wb k · N'` is an invariant).
-* `jTop_eq`, `zv_jTop`: `zv (jTop d) = Σ_{t < 120} CJ d t · XH^t`.
-* `CJ_eq_bal`: every `CJ d t` is a balanced base-`XH` digit of `zv (jTop d)` (`|CJ| < XH / 2`).
-Kernel-checked, standard axioms only.
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1
 
 open ShrincsGolfCandidate.Bgs4.Ext2899.D180 ShrincsGolfCandidate.Bgs4.Ext2899.D180.Codebook
@@ -16,29 +7,29 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.D180.BgsLocal
 
 attribute [local irreducible] XB XH
 
-theorem KH_lt : BGS_NK ^ 4 * Nat.factorial 9 * (126 * BGS_NK) ^ 9 * 128 < XH := by
+theorem KH_lt : BGS_NK ^ 4 * Nat.factorial 9 * (62 * BGS_NK) ^ 9 * 64 < XH := by
   unfold BGS_NK XH; decide +kernel
 
 /-- Total weight of the LCA depths `< k`: `Σ_{j<k} 2^(5-j)`. -/
-def Wb (k : Nat) : Nat := 64 - 2 ^ (6 - k)
+def Wb (k : Nat) : Nat := 32 - 2 ^ (5 - k)
 
-theorem Wb_step (k : Nat) (hk : k < 6) : Wb k + wt k = Wb (k + 1) := by
+theorem Wb_step (k : Nat) (hk : k < 5) : Wb k + wt k = Wb (k + 1) := by
   interval_cases k <;> rfl
-theorem Wb_mono (k : Nat) (hk : k < 6) : Wb k ≤ Wb (k + 1) := by interval_cases k <;> decide
-theorem Wb_le (k : Nat) (hk : k ≤ 6) : Wb k ≤ 63 := by interval_cases k <;> decide
+theorem Wb_mono (k : Nat) (hk : k < 5) : Wb k ≤ Wb (k + 1) := by interval_cases k <;> decide
+theorem Wb_le (k : Nat) (hk : k ≤ 5) : Wb k ≤ 31 := by interval_cases k <;> decide
 
 theorem pdfs_specB (leaf : PSt → Nat × Nat) (L : Nat → Nat → (Nat → Bool) → Nat → Nat × Nat)
-    (hleaf : ∀ a q1 q2 D s, D ≤ 63 * BGS_NK → leaf ⟨bitsOf keptList a, bitsOf keptList q1, bitsOf keptList q2, D, s⟩ =
+    (hleaf : ∀ a q1 q2 D s, D ≤ 31 * BGS_NK → leaf ⟨bitsOf keptList a, bitsOf keptList q1, bitsOf keptList q2, D, s⟩ =
       sg s (ksum q1 fun r1 => ksum q2 fun r2 => L r1 r2 a D))
     (hz : ∀ r1 r2 a D, cnt a = 0 → L r1 r2 a D = 0) :
-    ∀ n k, k + n ≤ 6 → ∀ a q1 q2 D s, D ≤ Wb k * BGS_NK →
+    ∀ n k, k + n ≤ 5 → ∀ a q1 q2 D s, D ≤ Wb k * BGS_NK →
       pdfs leaf (rows k n) k ⟨bitsOf keptList a, bitsOf keptList q1, bitsOf keptList q2, D, s⟩ =
         sg s (ksum q1 fun r1 => ksum q2 fun r2 => Phi (fun a D _ => L r1 r2 a D) (emx r1 r2) k n a D 0)
   | 0, k, hk, a, q1, q2, D, s, hD => by
     simp only [rows, List.range'_zero, List.map_nil, pdfs, Phi]
     exact hleaf a q1 q2 D s (le_trans hD (Nat.mul_le_mul_right _ (Wb_le k (by omega))))
   | n + 1, k, hkn, a, q1, q2, D, s, hD => by
-    have hk6 : k < 6 := by omega
+    have hk6 : k < 5 := by omega
     have hz' : ∀ r1 r2 a D fs, cnt a = 0 → (fun a D (_ : Nat) => L r1 r2 a D) a D fs = 0 :=
       fun r1 r2 a D _ h => hz r1 r2 a D h
     rw [rows_succ]
@@ -118,14 +109,14 @@ def jTop (d : Nat) : Nat × Nat := pdfs (leafJ d) (rows 0 d) 0 pinit
 theorem blk_zero (v : Nat) : blk 0 v = 0 := by simp [blk]
 
 theorem PhiH_zero (d r : Nat) (a : Nat → Bool) (D : Nat) (h : cnt a = 0) : PhiH d r a D = 0 :=
-  Phi_zero LH LH_zero (digs r) (6 - d) (d + 1) a D 0 h
+  Phi_zero LH LH_zero (digs r) (5 - d) (d + 1) a D 0 h
 
 theorem LJ_zero (d r1 r2 : Nat) (a : Nat → Bool) (D : Nat) (h : cnt a = 0) : LJ d r1 r2 a D = 0 := by
   unfold LJ; rw [PhiH_zero d r1 a D h, PhiH_zero d r2 a 0 h]
   simp only [conv, Prod.fst_zero, Prod.snd_zero, blk_zero, Nat.mul_zero, Nat.zero_add, Nat.zero_mul,
     Finset.sum_const_zero]; rfl
 
-theorem jTop_eq (d : Nat) (hd : d ≤ 5) :
+theorem jTop_eq (d : Nat) (hd : d ≤ 4) :
     jTop d = ksum (fun _ => true) fun r1 => ksum (fun _ => true) fun r2 =>
       Phi (fun a D _ => LJ d r1 r2 a D) (emx r1 r2) 0 d (fun _ => true) 0 0 := by
   unfold jTop pinit
@@ -149,7 +140,7 @@ theorem poly_mul10 (A B : Nat → Int) (X : Int) :
   norm_num
   ring
 
-theorem blkZ (d r : Nat) (a : Nat → Bool) (D v : Nat) (hd : d ≤ 5) (hD : D ≤ 63 * BGS_NK) (hv : v ≤ 4) :
+theorem blkZ (d r : Nat) (a : Nat → Bool) (D v : Nat) (hd : d ≤ 4) (hD : D ≤ 31 * BGS_NK) (hv : v ≤ 4) :
     (blk (PhiH d r a D).1 v : Int) - blk (PhiH d r a D).2 v = ∑ m ∈ Finset.range 10, hZ d r a D (10 * v + m) * (XH : Int) ^ m := by
   have hb : ∀ f < 50, hP d r a D f < XH ∧ hN d r a D f < XH := fun f hf =>
     ⟨lt_of_le_of_lt (hP_le d r a D f hD hf) KH_lt, lt_of_le_of_lt (hN_le d r a D f hD hf) KH_lt⟩
@@ -157,7 +148,7 @@ theorem blkZ (d r : Nat) (a : Nat → Bool) (D v : Nat) (hd : d ≤ 5) (hD : D �
   simp only [hZ, Nat.cast_sum, Nat.cast_mul, Nat.cast_pow, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl; intro m _; ring
 
-theorem zv_LJ (d r1 r2 : Nat) (a : Nat → Bool) (D : Nat) (hd : d ≤ 5) (hD : D ≤ 63 * BGS_NK) :
+theorem zv_LJ (d r1 r2 : Nat) (a : Nat → Bool) (D : Nat) (hd : d ≤ 4) (hD : D ≤ 31 * BGS_NK) :
     zv (LJ d r1 r2 a D) = ∑ i ∈ Finset.range 6, ∑ w ∈ Finset.range 20,
       convCoef (fun m => hZ d r1 a D (10 * jv1 i + m)) (fun m => hZ d r2 a 0 (10 * jv2 i + m)) w *
         (XH : Int) ^ (20 * i + w) := by
@@ -175,11 +166,11 @@ theorem zv_LJ (d r1 r2 : Nat) (a : Nat → Bool) (D : Nat) (hd : d ≤ 5) (hD : 
     Finset.sum_mul]
   apply Finset.sum_congr rfl; intro w _; rw [pow_add]; ring
 
-theorem Iv_0d (d : Nat) (hd : d ≤ 5) : 0 + d ≤ 7 := by omega
+theorem Iv_0d (d : Nat) (hd : d ≤ 4) : 0 + d ≤ 6 := by omega
 
-abbrev aL (r1 r2 : Nat) (SL : Finset (Fin 7)) : Nat → Bool := aS (fun _ => true) (emx r1 r2) SL
-abbrev DL (d r1 r2 : Nat) (SL : Finset (Fin 7)) : Nat := Dsum (fun _ => true) (emx r1 r2) SL (Iv 0 d)
-abbrev okL (r1 r2 : Nat) (SL : Finset (Fin 7)) : Prop := ∀ i ∈ SL, 1 ≤ emx r1 r2 i.val
+abbrev aL (r1 r2 : Nat) (SL : Finset (Fin 6)) : Nat → Bool := aS (fun _ => true) (emx r1 r2) SL
+abbrev DL (d r1 r2 : Nat) (SL : Finset (Fin 6)) : Nat := Dsum (fun _ => true) (emx r1 r2) SL (Iv 0 d)
+abbrev okL (r1 r2 : Nat) (SL : Finset (Fin 6)) : Prop := ∀ i ∈ SL, 1 ≤ emx r1 r2 i.val
 
 /-- Signed coefficient of `XH^t` in `zv (jTop d)` (`t = 20 i + w`). -/
 def CJ (d t : Nat) : Int := ∑ r1 ∈ keptRanks, ∑ r2 ∈ keptRanks, ∑ SL ∈ (Iv 0 d).powerset,
@@ -188,9 +179,9 @@ def CJ (d t : Nat) : Int := ∑ r1 ∈ keptRanks, ∑ r2 ∈ keptRanks, ∑ SL �
              (fun m => hZ d r2.val (aL r1.val r2.val SL) 0 (10 * jv2 (t / 20) + m)) (t % 20)
   else 0
 
-theorem DL_le (d r1 r2 : Nat) (SL : Finset (Fin 7)) : DL d r1 r2 SL ≤ 63 * BGS_NK := Dsum_le' _ _ _ _
+theorem DL_le (d r1 r2 : Nat) (SL : Finset (Fin 6)) : DL d r1 r2 SL ≤ 31 * BGS_NK := Dsum_le' _ _ _ _
 
-theorem zv_jTop (d : Nat) (hd : d ≤ 5) : zv (jTop d) = ∑ t ∈ Finset.range 120, CJ d t * (XH : Int) ^ t := by
+theorem zv_jTop (d : Nat) (hd : d ≤ 4) : zv (jTop d) = ∑ t ∈ Finset.range 120, CJ d t * (XH : Int) ^ t := by
   rw [jTop_eq d hd, zv_ksum_true]
   simp only [zv_ksum_true]
   simp only [CJ, Finset.sum_mul]
@@ -216,12 +207,12 @@ theorem zv_jTop (d : Nat) (hd : d ≤ 5) : zv (jTop d) = ∑ t ∈ Finset.range 
 
 /-! ### Bounds and extraction -/
 
-theorem hZ_abs (d r : Nat) (a : Nat → Bool) (D f : Nat) (hD : D ≤ 63 * BGS_NK) (hf : f < 50) :
+theorem hZ_abs (d r : Nat) (a : Nat → Bool) (D f : Nat) (hD : D ≤ 31 * BGS_NK) (hf : f < 50) :
     |hZ d r a D f| ≤ KH := by
   unfold hZ
   have h1 := hP_le d r a D f hD hf
   have h2 := hN_le d r a D f hD hf
-  have : (BGS_NK ^ 4 * Nat.factorial 9 * (126 * BGS_NK) ^ 9 * 128 : Nat) = KH := by unfold KH; rfl
+  have : (BGS_NK ^ 4 * Nat.factorial 9 * (62 * BGS_NK) ^ 9 * 64 : Nat) = KH := by unfold KH; rfl
   rw [this] at h1 h2
   rw [abs_le]; constructor <;> omega
 
@@ -239,7 +230,7 @@ def MJ : Nat := BGS_NK * BGS_NK * 32 * (10 * KH * KH)
 
 theorem boundMJ : MJ < XH / 2 := by unfold MJ KH BGS_NK XH; decide +kernel
 
-theorem CJ_abs (d t : Nat) (hd : d ≤ 5) (ht : t < 120) : |CJ d t| ≤ MJ := by
+theorem CJ_abs (d t : Nat) (hd : d ≤ 4) (ht : t < 120) : |CJ d t| ≤ MJ := by
   unfold CJ MJ
   have hi : t / 20 < 6 := by omega
   have hv := jv_le (t / 20) hi
@@ -259,7 +250,7 @@ theorem CJ_abs (d t : Nat) (hd : d ≤ 5) (ht : t < 120) : |CJ d t| ≤ MJ := by
         have hc : (Iv 0 d).powerset.card ≤ 32 := by
           rw [Finset.card_powerset]
           have : (Iv 0 d).card ≤ 5 := by
-            calc (Iv 0 d).card ≤ (Finset.univ.filter fun i : Fin 7 => i.val < 5).card :=
+            calc (Iv 0 d).card ≤ (Finset.univ.filter fun i : Fin 6 => i.val < 5).card :=
                   Finset.card_le_card (fun i hi => by simp only [Iv, Finset.mem_filter] at hi ⊢; exact ⟨hi.1, by omega⟩)
               _ = 5 := by decide
           calc 2 ^ (Iv 0 d).card ≤ 2 ^ 5 := Nat.pow_le_pow_right (by norm_num) this
@@ -271,7 +262,7 @@ theorem CJ_abs (d t : Nat) (hd : d ≤ 5) (ht : t < 120) : |CJ d t| ≤ MJ := by
 
 theorem XH_half : XH - XH / 2 = XH / 2 := by unfold XH; decide +kernel
 
-theorem CJ_eq_bal (d t : Nat) (hd : d ≤ 5) (ht : t < 120) : CJ d t = balAt XH 120 (zv (jTop d)) t := by
+theorem CJ_eq_bal (d t : Nat) (hd : d ≤ 4) (ht : t < 120) : CJ d t = balAt XH 120 (zv (jTop d)) t := by
   rw [zv_jTop d hd]
   unfold balAt
   apply bal_extract XH (by unfold XH; positivity) (CJ d) 120 _ t ht

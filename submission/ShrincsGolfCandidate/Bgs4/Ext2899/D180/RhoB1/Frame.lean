@@ -1,18 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.Eval
 
-/-!
-# RHO-B1 · generic correctness of the kernel DFS evaluators
-
-`dfs1` / `pdfs` (`Eval.lean`) are shown to equal a *semantic recursion* `Phi` summed over the kept
-codewords (single) or kept codeword pairs (pair, target `max(e1, e2)`).  Everything is stated for
-`(pos, neg)` pairs of naturals, exactly as the evaluators compute them; `sg s` puts a sign on a pair.
-
-* `dfs1_spec`: `dfs1 leaf (rows k n) k ⟨[a], [q], D, fs, s⟩ = sg s (Σ_{r ∈ q} Phi (L r) (digs r) k n a D fs)`.
-* `pdfs_spec`: `pdfs leaf (rows k n) k ⟨[a], [q1], [q2], D, s⟩ = sg s (Σ_{r1 ∈ q1} Σ_{r2 ∈ q2} Phi … (emx r1 r2) …)`.
-
-Here `[p]` is `bitsOf keptList p` (EXT-4 spread bitsets).  Kernel-checked, standard axioms only.
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1
 
 open ShrincsGolfCandidate.Bgs4.Ext2899.D180 ShrincsGolfCandidate.Bgs4.Ext2899.D180.Codebook
@@ -67,7 +54,7 @@ theorem land_kl (p q : Nat → Bool) :
     bitsOf keptList p &&& bitsOf keptList q = bitsOf keptList (fun r => p r && q r) :=
   bitsOf_land _ _ _
 
-theorem digNat_cap (r k : Nat) (hk : k < 7) : digNat r k ≤ bgsCap k := by
+theorem digNat_cap (r k : Nat) (hk : k < 6) : digNat r k ≤ bgsCap k := by
   unfold digNat
   split_ifs with h1
   · exact bgsUnrank_cap ⟨r, h1⟩ ⟨k, hk⟩
@@ -75,15 +62,15 @@ theorem digNat_cap (r k : Nat) (hk : k < 7) : digNat r k ≤ bgsCap k := by
 
 theorem ones_kl : tbLit.ones = bitsOf keptList (fun _ => true) := tbLit_valid.1
 
-theorem pqP_kl {k c : Nat} (hk : k < 7) (h1 : 1 ≤ c) (hc : c ≤ bgsCap k) :
+theorem pqP_kl {k c : Nat} (hk : k < 6) (h1 : 1 ≤ c) (hc : c ≤ bgsCap k) :
     pqP pqLit k c = bitsOf keptList (fun r => decide (digNat r k < c)) :=
   pqP_mkPQ tbLit_valid hk h1 hc
 
-theorem pqQ_kl {k c : Nat} (hk : k < 7) (h1 : 1 ≤ c) (hc : c ≤ bgsCap k) :
+theorem pqQ_kl {k c : Nat} (hk : k < 6) (h1 : 1 ≤ c) (hc : c ≤ bgsCap k) :
     pqQ pqLit k c = bitsOf keptList (fun r => decide (digNat r k = c)) :=
   pqQ_mkPQ tbLit_valid hk h1 hc
 
-theorem leB_kl {k c : Nat} (hk : k < 7) (h1 : 1 ≤ c) (hc : c ≤ bgsCap k) :
+theorem leB_kl {k c : Nat} (hk : k < 6) (h1 : 1 ≤ c) (hc : c ≤ bgsCap k) :
     leB k c = bitsOf keptList (fun r => decide (digNat r k ≤ c)) := by
   unfold leB
   split_ifs with h
@@ -162,7 +149,7 @@ theorem sum_range'1_ite (g : Nat → Nat × Nat) (cap d : Nat) (h : d ≤ cap) :
   · rw [if_neg (by omega), if_neg h1]
 
 /-- Single split: `Σ_c Σ_{r ∈ q, d_k r = c} G c r = Σ_{r ∈ q} [1 ≤ d_k r] G (d_k r) r`. -/
-theorem ksum_split1 (q : Nat → Bool) (k : Nat) (hk : k < 7) (G : Nat → Nat → Nat × Nat) :
+theorem ksum_split1 (q : Nat → Bool) (k : Nat) (hk : k < 6) (G : Nat → Nat → Nat × Nat) :
     ((List.range' 1 (bgsCap k)).map fun c => ksum (fun r => q r && decide (digNat r k = c)) (G c)).sum =
       ksum q (fun r => if 1 ≤ digNat r k then G (digNat r k) r else 0) := by
   simp only [ksum_and]
@@ -183,7 +170,7 @@ theorem split2_key (d1 d2 c : Nat) (x : Nat × Nat) :
   · rw [max_eq_left h]
     split_ifs <;> first | rfl | (simp; done) | (exfalso; omega)
 
-theorem ksum_split2 (q1 q2 : Nat → Bool) (k : Nat) (hk : k < 7) (G : Nat → Nat → Nat → Nat × Nat) :
+theorem ksum_split2 (q1 q2 : Nat → Bool) (k : Nat) (hk : k < 6) (G : Nat → Nat → Nat → Nat × Nat) :
     ((List.range' 1 (bgsCap k)).map fun c =>
         ksum (fun r => q1 r && decide (digNat r k = c))
             (fun r1 => ksum (fun r => q2 r && decide (digNat r k ≤ c)) (G c r1)) +
@@ -211,8 +198,8 @@ theorem ksum_split2 (q1 q2 : Nat → Bool) (k : Nat) (hk : k < 7) (G : Nat → N
 
 /-! ### 2. The semantic recursion -/
 
-def wt (k : Nat) : Nat := if k < 6 then 2 ^ (5 - k) else 0
-def wf (k : Nat) : Nat := if k < 6 then 2 ^ (16 * k) else 0
+def wt (k : Nat) : Nat := if k < 5 then 2 ^ (4 - k) else 0
+def wf (k : Nat) : Nat := if k < 5 then 2 ^ (16 * k) else 0
 
 /-- `a ∧ (y_k < c)`. -/
 abbrev andLt (a : Nat → Bool) (k c : Nat) : Nat → Bool := fun y => a y && decide (digNat y k < c)
@@ -266,13 +253,13 @@ theorem dfs1_spec (leaf : SSt → Nat × Nat) (L : Nat → (Nat → Bool) → Na
     (hleaf : ∀ a q D fs s, leaf ⟨bitsOf keptList a, bitsOf keptList q, D, fs, s⟩ =
       sg s (ksum q fun r => L r a D fs))
     (hz : ∀ r a D fs, cnt a = 0 → L r a D fs = 0) :
-    ∀ n k, k + n ≤ 6 → ∀ a q D fs s,
+    ∀ n k, k + n ≤ 5 → ∀ a q D fs s,
       dfs1 leaf (rows k n) k ⟨bitsOf keptList a, bitsOf keptList q, D, fs, s⟩ =
         sg s (ksum q fun r => Phi (L r) (digs r) k n a D fs)
   | 0, k, _, a, q, D, fs, s => by
     simp only [rows, List.range'_zero, List.map_nil, dfs1, Phi]; exact hleaf a q D fs s
   | n + 1, k, hkn, a, q, D, fs, s => by
-    have hk6 : k < 6 := by omega
+    have hk6 : k < 5 := by omega
     rw [rows_succ]
     simp only [dfs1]
     rw [foldl_cond]

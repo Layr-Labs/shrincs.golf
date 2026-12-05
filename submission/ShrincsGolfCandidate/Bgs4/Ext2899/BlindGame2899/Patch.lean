@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Bgs4.Security.WaveD.WotsPatch2899
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Frame
 
 /-!
-# `S = 2,899 B` blind game, §4a–§4b: sampling primitives, search-prefix overlay, patching laws
+# `S = 2,882 B` blind game, §4a–§4b: sampling primitives, search-prefix overlay, patching laws
 (`BlindGame2899/Patch.lean`)
 
 EXT-13 port of Wave D's `BlindGame.lean` §4a–§4b. The primitives EXT-8 already ships in
@@ -15,7 +15,7 @@ absorption laws, the `tableDraw` absorption laws, `firstSome` / `inSearchPrefix`
 `vecPrefix` split/merge laws and `patchWotsPrefix_law`.
 
 Wave D's `H_msg` patching law (`patchFts_law`) is not used anywhere downstream in Wave D (`H_msg` is never planted
-by `fullOverlay`); its 2,899 B port lives in `PatchFts.lean`.
+by `fullOverlay`); its 2,882 B port lives in `PatchFts.lean`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899

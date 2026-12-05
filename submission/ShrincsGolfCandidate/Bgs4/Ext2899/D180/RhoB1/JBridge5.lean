@@ -1,10 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.JBridge4
 
-/-!
-# RHO-B1 · `J`, part 5: `w! · CJ d (20 i + w) = (9!)² · ieJSum (v1 + v2 + w) v1 v2 d`
-Kernel-checked, standard axioms only.
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1
 
 open ShrincsGolfCandidate.Bgs4.Ext2899.D180 ShrincsGolfCandidate.Bgs4.Ext2899.D180.Codebook
@@ -15,15 +10,15 @@ attribute [local irreducible] XB XH
 theorem jv_pos (i : Nat) (hi : i < 6) : 1 ≤ jv1 i ∧ jv1 i ≤ 3 ∧ 1 ≤ jv2 i ∧ jv2 i ≤ 3 := by
   interval_cases i <;> decide
 
-theorem Ac_zero_low (d : Fin 6) (r1 r2 : Fin BGS_N) (SL T : Finset (Fin 7)) (hSL : SL ⊆ lowS d)
-    (h : ¬ okL r1.val r2.val SL) (t : Fin 7 → Nat) (ht : ∀ i ∈ SL, emx r1.val r2.val i.val = t i) :
+theorem Ac_zero_low (d : Fin 5) (r1 r2 : Fin BGS_N) (SL T : Finset (Fin 6)) (hSL : SL ⊆ lowS d)
+    (h : ¬ okL r1.val r2.val SL) (t : Fin 6 → Nat) (ht : ∀ i ∈ SL, emx r1.val r2.val i.val = t i) :
     Ac t (SL ∪ T) = 0 := by
   simp only [okL, not_forall, not_le, Nat.lt_one_iff] at h
   obtain ⟨i, hi, h0⟩ := h
   unfold Ac; rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
   intro y _ hy; have := hy i (Finset.mem_union_left _ hi); rw [← ht i hi, h0] at this; omega
 
-theorem Ac_zero_high (r : Fin BGS_N) (S T : Finset (Fin 7)) (h : ¬ okH r.val S) (t : Fin 7 → Nat)
+theorem Ac_zero_high (r : Fin BGS_N) (S T : Finset (Fin 6)) (h : ¬ okH r.val S) (t : Fin 6 → Nat)
     (ht : ∀ i ∈ S, digs r.val i.val = t i) : Ac t (T ∪ S) = 0 := by
   simp only [okH, not_forall, not_le, Nat.lt_one_iff] at h
   obtain ⟨i, hi, h0⟩ := h
@@ -31,7 +26,7 @@ theorem Ac_zero_high (r : Fin BGS_N) (S T : Finset (Fin 7)) (h : ¬ okH r.val S)
   intro y _ hy; have := hy i (Finset.mem_union_right _ hi); rw [← ht i hi, h0] at this; omega
 
 /-- One low subset `SL` (with `max ≥ 1` on `SL`). -/
-theorem inner_eq (d : Fin 6) (r1 r2 : Fin BGS_N) (SL : Finset (Fin 7)) (hSL : SL ⊆ lowS d)
+theorem inner_eq (d : Fin 5) (r1 r2 : Fin BGS_N) (SL : Finset (Fin 6)) (hSL : SL ⊆ lowS d)
     (i : Nat) (hi : i < 6) (w : Nat) (hw : w ≤ 9) :
     (Nat.factorial w : Int) *
       convCoef (fun m => hZ d.val r1.val (aL r1.val r2.val SL) (DL d.val r1.val r2.val SL) (10 * jv1 i + m))
@@ -85,7 +80,7 @@ theorem inner_eq (d : Fin 6) (r1 r2 : Fin BGS_N) (SL : Finset (Fin 7)) (hSL : SL
       zero_pow (show jv1 i ≠ 0 by omega)]
     simp only [zero_mul, mul_zero]
 
-theorem CJ_eq_ieJSum (d : Fin 6) (i : Nat) (hi : i < 6) (w : Nat) (hw : w ≤ 9) :
+theorem CJ_eq_ieJSum (d : Fin 5) (i : Nat) (hi : i < 6) (w : Nat) (hw : w ≤ 9) :
     (Nat.factorial w : Int) * CJ d.val (20 * i + w) =
       (Nat.factorial 9 : Int) ^ 2 * ieJSum (jv1 i + jv2 i + w) (jv1 i) (jv2 i) d := by
   obtain ⟨h1a, h1b, h2a, h2b⟩ := jv_pos i hi

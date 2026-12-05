@@ -2,16 +2,6 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.Unroll
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.Pack
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.Sem
 
-/-!
-# RHO-B1 · bridge from the evaluator semantics to the `Finset` table definitions
-
-* `zv`: signed value of a `(pos, neg)` pair; additive, `zv (sgc m p) = (−1)^m · zv p`.
-* `sum_keptRanks`: sums over `keptRanks : Finset (Fin BGS_N)` are sums over `keptList`.
-* `cnt_aS`, `Dsum_univ`, `fsGet_Fsum`, `Dc_sub_Fc`: the counting quantities of `Phi_unroll` are the
-  `Ac`, `Dc`, `Fc`, `D62c` of `Sem.lean`.
-Kernel-checked, standard axioms only.
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1
 
 open ShrincsGolfCandidate.Bgs4.Ext2899.D180 ShrincsGolfCandidate.Bgs4.Ext2899.D180.Codebook
@@ -67,7 +57,7 @@ theorem zv_ksum_true (f : Nat → Nat × Nat) :
 
 /-! ### Counting quantities -/
 
-theorem cnt_aS (t : Nat → Nat) (tF : Fin 7 → Nat) (ht : ∀ i : Fin 7, t i.val = tF i) (S : Finset (Fin 7)) :
+theorem cnt_aS (t : Nat → Nat) (tF : Fin 6 → Nat) (ht : ∀ i : Fin 6, t i.val = tF i) (S : Finset (Fin 6)) :
     cnt (aS (fun _ => true) t S) = Ac tF S := by
   unfold cnt Ac
   rw [← card_keptRanks_filter]
@@ -82,67 +72,67 @@ theorem cnt_aS (t : Nat → Nat) (tF : Fin 7 → Nat) (ht : ∀ i : Fin 7, t i.v
 theorem cnt_le (p : Nat → Bool) : cnt p ≤ BGS_NK := by
   unfold cnt; rw [show BGS_NK = keptList.length from keptList_length.symm]; exact List.countP_le_length
 
-theorem sum_fin7 {M : Type} [AddCommMonoid M] (g : Fin 7 → M) :
-    ∑ j : Fin 7, g j = ∑ j : Fin 6, g (Fin.castSucc j) + g (Fin.last 6) := Fin.sum_univ_castSucc g
+theorem sum_fin7 {M : Type} [AddCommMonoid M] (g : Fin 6 → M) :
+    ∑ j : Fin 6, g j = ∑ j : Fin 5, g (Fin.castSucc j) + g (Fin.last 5) := Fin.sum_univ_castSucc g
 
-theorem sdiff_sum {M : Type} [AddCommMonoid M] (S : Finset (Fin 7)) (g : Fin 7 → M) :
-    ∑ j ∈ Finset.univ \ S, g j = ∑ j : Fin 7, if j ∈ S then 0 else g j := by
+theorem sdiff_sum {M : Type} [AddCommMonoid M] (S : Finset (Fin 6)) (g : Fin 6 → M) :
+    ∑ j ∈ Finset.univ \ S, g j = ∑ j : Fin 6, if j ∈ S then 0 else g j := by
   rw [Finset.sum_ite, Finset.sum_const_zero, zero_add]; congr 1; ext j; simp
 
-theorem Dsum_univ (t : Nat → Nat) (tF : Fin 7 → Nat) (ht : ∀ i : Fin 7, t i.val = tF i) (S : Finset (Fin 7)) :
+theorem Dsum_univ (t : Nat → Nat) (tF : Fin 6 → Nat) (ht : ∀ i : Fin 6, t i.val = tF i) (S : Finset (Fin 6)) :
     Dsum (fun _ => true) t S Finset.univ = Dc tF S := by
   unfold Dsum Dc
   rw [sdiff_sum, sum_fin7]
-  simp only [Fin.val_last, wt, show ¬ (6 < 6) from by decide, if_false, zero_mul, ite_self, add_zero]
+  simp only [Fin.val_last, wt, show ¬ (5 < 5) from by decide, if_false, zero_mul, ite_self, add_zero]
   apply Finset.sum_congr rfl; intro j _
-  have hj : j.val < 6 := j.isLt
-  rw [Fin.val_castSucc, show (if j.val < 6 then 2 ^ (5 - j.val) else 0) = 2 ^ (5 - j.val) from if_pos hj]
+  have hj : j.val < 5 := j.isLt
+  rw [Fin.val_castSucc, show (if j.val < 5 then 2 ^ (4 - j.val) else 0) = 2 ^ (4 - j.val) from if_pos hj]
   by_cases hS : Fin.castSucc j ∈ S
   · rw [if_pos hS, if_pos hS]
   · rw [if_neg hS, if_neg hS, cnt_aS t tF ht]
 
 /-- 16-bit field `j` of `Fsum`. -/
-def fdig (tF : Fin 7 → Nat) (S : Finset (Fin 7)) (j : Nat) : Nat :=
-  if h : j < 6 then (if Fin.castSucc (⟨j, h⟩ : Fin 6) ∈ S then 0 else Ac tF (S.filter fun i => i.val < j)) else 0
+def fdig (tF : Fin 6 → Nat) (S : Finset (Fin 6)) (j : Nat) : Nat :=
+  if h : j < 5 then (if Fin.castSucc (⟨j, h⟩ : Fin 5) ∈ S then 0 else Ac tF (S.filter fun i => i.val < j)) else 0
 
-theorem Ac_le (t : Fin 7 → Nat) (S : Finset (Fin 7)) : Ac t S ≤ BGS_NK := by
+theorem Ac_le (t : Fin 6 → Nat) (S : Finset (Fin 6)) : Ac t S ≤ BGS_NK := by
   unfold Ac; rw [← card_keptRanks]; exact Finset.card_filter_le _ _
 
-theorem fdig_le (tF : Fin 7 → Nat) (S : Finset (Fin 7)) (j : Nat) : fdig tF S j ≤ BGS_NK := by
+theorem fdig_le (tF : Fin 6 → Nat) (S : Finset (Fin 6)) (j : Nat) : fdig tF S j ≤ BGS_NK := by
   unfold fdig; split_ifs
   · exact Nat.zero_le _
   · exact Ac_le _ _
   · exact Nat.zero_le _
 
 /-- `Fsum` packs `[j ∉ S] Ac(S ∩ <j)` into 16-bit fields. -/
-theorem Fsum_eq (t : Nat → Nat) (tF : Fin 7 → Nat) (ht : ∀ i : Fin 7, t i.val = tF i) (S : Finset (Fin 7)) :
-    Fsum (fun _ => true) t S Finset.univ = ∑ j ∈ Finset.range 6, fdig tF S j * (2 ^ 16) ^ j := by
+theorem Fsum_eq (t : Nat → Nat) (tF : Fin 6 → Nat) (ht : ∀ i : Fin 6, t i.val = tF i) (S : Finset (Fin 6)) :
+    Fsum (fun _ => true) t S Finset.univ = ∑ j ∈ Finset.range 5, fdig tF S j * (2 ^ 16) ^ j := by
   unfold Fsum
-  rw [sdiff_sum, sum_fin7, ← Fin.sum_univ_eq_sum_range (fun j => fdig tF S j * (2 ^ 16) ^ j) 6]
-  simp only [Fin.val_last, wf, show ¬ (6 < 6) from by decide, if_false, mul_zero, ite_self, add_zero]
+  rw [sdiff_sum, sum_fin7, ← Fin.sum_univ_eq_sum_range (fun j => fdig tF S j * (2 ^ 16) ^ j) 5]
+  simp only [Fin.val_last, wf, show ¬ (5 < 5) from by decide, if_false, mul_zero, ite_self, add_zero]
   apply Finset.sum_congr rfl; intro j _
-  have hj : j.val < 6 := j.isLt
-  rw [Fin.val_castSucc, show (if j.val < 6 then 2 ^ (16 * j.val) else 0) = (2 ^ 16) ^ j.val from by
+  have hj : j.val < 5 := j.isLt
+  rw [Fin.val_castSucc, show (if j.val < 5 then 2 ^ (16 * j.val) else 0) = (2 ^ 16) ^ j.val from by
     rw [if_pos hj, ← pow_mul]]
   unfold fdig; rw [dif_pos hj]
   by_cases hS : Fin.castSucc j ∈ S
   · rw [if_pos hS, if_pos hS, zero_mul]
   · rw [if_neg hS, if_neg hS, cnt_aS t tF ht]
 
-theorem fsGet_Fsum (t : Nat → Nat) (tF : Fin 7 → Nat) (ht : ∀ i : Fin 7, t i.val = tF i) (S : Finset (Fin 7))
-    (d : Fin 6) : fsGet (Fsum (fun _ => true) t S Finset.univ) d.val = Fc tF S d := by
+theorem fsGet_Fsum (t : Nat → Nat) (tF : Fin 6 → Nat) (ht : ∀ i : Fin 6, t i.val = tF i) (S : Finset (Fin 6))
+    (d : Fin 5) : fsGet (Fsum (fun _ => true) t S Finset.univ) d.val = Fc tF S d := by
   unfold fsGet
-  rw [Fsum_eq t tF ht, pow_mul, digit_extract (2 ^ 16) _ 6 ?_ d.val d.isLt]
+  rw [Fsum_eq t tF ht, pow_mul, digit_extract (2 ^ 16) _ 5 ?_ d.val d.isLt]
   · unfold fdig Fc; rw [dif_pos d.isLt]
   · intro i _
     calc fdig tF S i ≤ BGS_NK := fdig_le tF S i
       _ < 2 ^ 16 := by unfold BGS_NK; norm_num
 
-theorem Dc_sub_Fc (tF : Fin 7 → Nat) (S : Finset (Fin 7)) (d : Fin 6) :
+theorem Dc_sub_Fc (tF : Fin 6 → Nat) (S : Finset (Fin 6)) (d : Fin 5) :
     Dc tF S - Fc tF S d = D62c tF S d := by
   unfold Dc Fc D62c
-  have hsplit : ∀ j : Fin 6, (if Fin.castSucc j ∈ S then 0 else 2 ^ (5 - j.val) * Ac tF (S.filter fun i => i.val < j.val)) =
-      (if Fin.castSucc j ∈ S then 0 else (2 ^ (5 - j.val) - if j = d then 1 else 0) * Ac tF (S.filter fun i => i.val < j.val)) +
+  have hsplit : ∀ j : Fin 5, (if Fin.castSucc j ∈ S then 0 else 2 ^ (4 - j.val) * Ac tF (S.filter fun i => i.val < j.val)) =
+      (if Fin.castSucc j ∈ S then 0 else (2 ^ (4 - j.val) - if j = d then 1 else 0) * Ac tF (S.filter fun i => i.val < j.val)) +
         (if j = d then (if Fin.castSucc d ∈ S then 0 else Ac tF (S.filter fun i => i.val < d.val)) else 0) := by
     intro j
     by_cases hjd : j = d

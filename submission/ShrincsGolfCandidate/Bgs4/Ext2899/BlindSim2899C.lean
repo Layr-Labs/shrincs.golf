@@ -99,7 +99,7 @@ noncomputable def finalBadO (st : DetState) : Bool :=
   st.badNow ||
   st.tag4Ans.any (fun p =>
     match st.sw p.1 with
-    | some (_, cw0) => decide (decodeHWots0 p.1.l.val p.2 = some cw0)
+    | some (_, cw0) => decide (decodeHWots p.1.l.val p.2 = some cw0)
     | none => false)
 
 theorem finalBad_eq_or (st : DetState) : finalBad st = (finalBadO st || finalBadH st) := by

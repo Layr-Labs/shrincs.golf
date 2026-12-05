@@ -49,7 +49,7 @@ theorem pairs_index' (m v : Nat) (hm : 1 ≤ m) (hm8 : m ≤ 10) (hv : 1 ≤ v) 
 theorem exactNum_le_fLit (i : Nat) (hi : i < 27) :
     exactNum.getD i 0 * 2 ^ 96 ≤
       (fLit (PAIRS.getD i (0, 0)).1 (PAIRS.getD i (0, 0)).2 : Int) *
-        ((BGS_NK : Int) ^ ((PAIRS.getD i (0, 0)).1 + 1) * 63 ^ ((PAIRS.getD i (0, 0)).1 - (PAIRS.getD i (0, 0)).2)) := by
+        ((BGS_NK : Int) ^ ((PAIRS.getD i (0, 0)).1 + 1) * 31 ^ ((PAIRS.getD i (0, 0)).1 - (PAIRS.getD i (0, 0)).2)) := by
   interval_cases i <;> decide +kernel
 
 theorem exactNum_nonneg (i : Nat) (hi : i < 27) : 0 ≤ exactNum.getD i 0 := by
@@ -57,17 +57,17 @@ theorem exactNum_nonneg (i : Nat) (hi : i < 27) : 0 ≤ exactNum.getD i 0 := by
 
 /-- **Certified `f` table** against the Fable T1 literal: `f[m][v] ≤ fUbD180[m][v] / 2^96`. -/
 theorem ieLocalSum_le_fLit (m v : Nat) (hm : 1 ≤ m) (hm8 : m ≤ 10) (hv : 1 ≤ v) (hv3 : v ≤ 3) (hvm : v ≤ m) :
-    (ieLocalSum m v : ℚ) / ((BGS_NK : ℚ) ^ (m + 1) * (63 : ℚ) ^ (m - v)) ≤ (fLit m v : ℚ) / 2 ^ 96 := by
+    (ieLocalSum m v : ℚ) / ((BGS_NK : ℚ) ^ (m + 1) * (31 : ℚ) ^ (m - v)) ≤ (fLit m v : ℚ) / 2 ^ 96 := by
   obtain ⟨i, hi, hpi⟩ := pairs_index' m v hm hm8 hv hv3 hvm
   have he := ieLocalSum_eq_exactNum i hi
   have hb := exactNum_le_fLit i hi
   rw [hpi] at he hb
   simp only at he hb
   rw [he]
-  have hden1 : (0 : ℚ) < (BGS_NK : ℚ) ^ (m + 1) * (63 : ℚ) ^ (m - v) := by unfold BGS_NK; positivity
+  have hden1 : (0 : ℚ) < (BGS_NK : ℚ) ^ (m + 1) * (31 : ℚ) ^ (m - v) := by unfold BGS_NK; positivity
   rw [div_le_div_iff₀ hden1 (by positivity)]
   have hq : ((exactNum.getD i 0 * 2 ^ 96 : Int) : ℚ) ≤
-      (((fLit m v : Int) * ((BGS_NK : Int) ^ (m + 1) * 63 ^ (m - v)) : Int) : ℚ) := by exact_mod_cast hb
+      (((fLit m v : Int) * ((BGS_NK : Int) ^ (m + 1) * 31 ^ (m - v)) : Int) : ℚ) := by exact_mod_cast hb
   push_cast at hq ⊢
   linarith
 
@@ -83,17 +83,17 @@ theorem ieLocalSum_nonneg (m v : Nat) (hm : 1 ≤ m) (hm8 : m ≤ 10) (hv : 1 �
 
 set_option maxRecDepth 100000 in
 theorem jA_ok : (List.range 11).all (fun n => (List.range 4).all fun v1 => (List.range 4).all fun v2 =>
-    (List.range 6).all fun d => !(decide (1 ≤ v1 ∧ 1 ≤ v2 ∧ v1 + v2 ≤ 4 ∧ v1 + v2 ≤ n)) ||
+    (List.range 5).all fun d => !(decide (1 ≤ v1 ∧ 1 ≤ v2 ∧ v1 + v2 ≤ 4 ∧ v1 + v2 ≤ n)) ||
       decide ((((jA.getD n []).getD v1 []).getD v2 []).getD d 0 = jLit n v1 v2 d)) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
 theorem f3A_ok : (List.range 11).all (fun n => (List.range 4).all fun v => (List.range 3).all fun x =>
-    (List.range 6).all fun d => !(decide (1 ≤ v ∧ v + x ≤ 3 ∧ v + x ≤ n)) ||
+    (List.range 5).all fun d => !(decide (1 ≤ v ∧ v + x ≤ 3 ∧ v + x ≤ n)) ||
       decide ((((f3A.getD n []).getD v []).getD x []).getD d 0 = f3Lit n v x d)) = true := by
   decide +kernel
 
-theorem jA_get (n v1 v2 d : Nat) (h : 1 ≤ v1 ∧ 1 ≤ v2 ∧ v1 + v2 ≤ 4 ∧ v1 + v2 ≤ n ∧ n ≤ 10 ∧ d < 6) :
+theorem jA_get (n v1 v2 d : Nat) (h : 1 ≤ v1 ∧ 1 ≤ v2 ∧ v1 + v2 ≤ 4 ∧ v1 + v2 ≤ n ∧ n ≤ 10 ∧ d < 5) :
     (((jA.getD n []).getD v1 []).getD v2 []).getD d 0 = jLit n v1 v2 d := by
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
   have hc := List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp jA_ok n
@@ -104,7 +104,7 @@ theorem jA_get (n v1 v2 d : Nat) (h : 1 ≤ v1 ∧ 1 ≤ v2 ∧ v1 + v2 ≤ 4 �
   simp only [hin, Bool.not_true, Bool.false_or, decide_eq_true_eq] at hc
   exact hc
 
-theorem f3A_get (n v x d : Nat) (h : 1 ≤ v ∧ v + x ≤ 3 ∧ v + x ≤ n ∧ n ≤ 10 ∧ d < 6) :
+theorem f3A_get (n v x d : Nat) (h : 1 ≤ v ∧ v + x ≤ 3 ∧ v + x ≤ n ∧ n ≤ 10 ∧ d < 5) :
     (((f3A.getD n []).getD v []).getD x []).getD d 0 = f3Lit n v x d := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := h
   have hc := List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp f3A_ok n
@@ -120,13 +120,13 @@ theorem f3A_get (n v x d : Nat) (h : 1 ≤ v ∧ v + x ≤ 3 ∧ v + x ≤ n ∧
 /-- The certified local tables (scale `2^96`), clamped to `2^96` outside the certified ranges. -/
 noncomputable def certTab : Tab ℚ where
   f n v := if 1 ≤ v ∧ v ≤ 3 ∧ v ≤ n ∧ n ≤ 10 then
-    2 ^ 96 * ((ieLocalSum n v : ℚ) / ((BGS_NK : ℚ) ^ (n + 1) * 63 ^ (n - v))) else 2 ^ 96
+    2 ^ 96 * ((ieLocalSum n v : ℚ) / ((BGS_NK : ℚ) ^ (n + 1) * 31 ^ (n - v))) else 2 ^ 96
   f2 n v := if 1 ≤ v ∧ v ≤ 4 ∧ v ≤ n ∧ n ≤ 10 then
-    2 ^ 96 * ((ieF2Sum n v : ℚ) / ((BGS_NK : ℚ) ^ (n + 2) * 63 ^ (n - v))) else 2 ^ 96
-  j n v1 v2 d := if h : 1 ≤ v1 ∧ 1 ≤ v2 ∧ v1 + v2 ≤ 4 ∧ v1 + v2 ≤ n ∧ n ≤ 10 ∧ d < 6 then
-    2 ^ 96 * ((ieJSum n v1 v2 ⟨d, h.2.2.2.2.2⟩ : ℚ) / ((BGS_NK : ℚ) ^ (n + 2) * 62 ^ (n - v1 - v2))) else 2 ^ 96
-  f3 n v x d := if h : 1 ≤ v ∧ v + x ≤ 3 ∧ v + x ≤ n ∧ n ≤ 10 ∧ d < 6 then
-    2 ^ 96 * ((ieF3Sum n v x ⟨d, h.2.2.2.2⟩ : ℚ) / ((BGS_NK : ℚ) ^ (n + 1) * 62 ^ (n - v - x))) else 2 ^ 96
+    2 ^ 96 * ((ieF2Sum n v : ℚ) / ((BGS_NK : ℚ) ^ (n + 2) * 31 ^ (n - v))) else 2 ^ 96
+  j n v1 v2 d := if h : 1 ≤ v1 ∧ 1 ≤ v2 ∧ v1 + v2 ≤ 4 ∧ v1 + v2 ≤ n ∧ n ≤ 10 ∧ d < 5 then
+    2 ^ 96 * ((ieJSum n v1 v2 ⟨d, h.2.2.2.2.2⟩ : ℚ) / ((BGS_NK : ℚ) ^ (n + 2) * 30 ^ (n - v1 - v2))) else 2 ^ 96
+  f3 n v x d := if h : 1 ≤ v ∧ v + x ≤ 3 ∧ v + x ≤ n ∧ n ≤ 10 ∧ d < 5 then
+    2 ^ 96 * ((ieF3Sum n v x ⟨d, h.2.2.2.2⟩ : ℚ) / ((BGS_NK : ℚ) ^ (n + 1) * 30 ^ (n - v - x))) else 2 ^ 96
 
 theorem ql_of (S : Int) (den : ℚ) (L : Nat) (hden : 0 < den) (hS : 0 ≤ S) (hb : (S : ℚ) / den ≤ (L : ℚ) / 2 ^ 96) :
     QL (2 ^ 96 * ((S : ℚ) / den)) L := by
@@ -153,8 +153,8 @@ theorem tabRel : TabRel QL certTab litTab where
         (ieF2Sum_le n v h1 h2 h3 h4)
     · exact ql_clamp
   j n v1 v2 d := by
-    show QL (dite (1 ≤ v1 ∧ 1 ≤ v2 ∧ v1 + v2 ≤ 4 ∧ v1 + v2 ≤ n ∧ n ≤ 10 ∧ d < 6) _ _)
-      (if 1 ≤ v1 ∧ 1 ≤ v2 ∧ v1 + v2 ≤ 4 ∧ v1 + v2 ≤ n ∧ n ≤ 10 ∧ d < 6 then _ else _)
+    show QL (dite (1 ≤ v1 ∧ 1 ≤ v2 ∧ v1 + v2 ≤ 4 ∧ v1 + v2 ≤ n ∧ n ≤ 10 ∧ d < 5) _ _)
+      (if 1 ≤ v1 ∧ 1 ≤ v2 ∧ v1 + v2 ≤ 4 ∧ v1 + v2 ≤ n ∧ n ≤ 10 ∧ d < 5 then _ else _)
     split_ifs with h
     · rw [jA_get n v1 v2 d h]
       obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
@@ -162,8 +162,8 @@ theorem tabRel : TabRel QL certTab litTab where
         (ieJSum_nonneg n v1 v2 ⟨d, h6⟩ h1 h2 h3 h4 h5) (ieJSum_le n v1 v2 ⟨d, h6⟩ h1 h2 h3 h4 h5)
     · exact ql_clamp
   f3 n v x d := by
-    show QL (dite (1 ≤ v ∧ v + x ≤ 3 ∧ v + x ≤ n ∧ n ≤ 10 ∧ d < 6) _ _)
-      (if 1 ≤ v ∧ v + x ≤ 3 ∧ v + x ≤ n ∧ n ≤ 10 ∧ d < 6 then _ else _)
+    show QL (dite (1 ≤ v ∧ v + x ≤ 3 ∧ v + x ≤ n ∧ n ≤ 10 ∧ d < 5) _ _)
+      (if 1 ≤ v ∧ v + x ≤ 3 ∧ v + x ≤ n ∧ n ≤ 10 ∧ d < 5 then _ else _)
     split_ifs with h
     · rw [f3A_get n v x d h]
       obtain ⟨h1, h2, h3, h4, h5⟩ := h
@@ -173,7 +173,7 @@ theorem tabRel : TabRel QL certTab litTab where
 
 /-! ### 4. The fold of the literals is `tkD180` -/
 
-theorem kXL_eq (d : Nat) (hd : d < 6) (n : Nat) (h1 : 1 ≤ n) (h2 : n ≤ 10) : kXL natOps litTab d n = kXF d n := by
+theorem kXL_eq (d : Nat) (hd : d < 5) (n : Nat) (h1 : 1 ≤ n) (h2 : n ≤ 10) : kXL natOps litTab d n = kXF d n := by
   have hc := List.all_eq_true.mp (List.all_eq_true.mp kXT_ok d (List.mem_range.mpr hd)) n
     (List.mem_range'_1.mpr ⟨h1, by omega⟩)
   simpa only [decide_eq_true_eq] using hc

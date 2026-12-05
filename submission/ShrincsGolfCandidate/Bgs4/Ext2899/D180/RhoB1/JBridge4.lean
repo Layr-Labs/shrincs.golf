@@ -1,14 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.JBridge3
 
-/-!
-# RHO-B1 · `J`, part 4: the packed coefficients are the `J` numerators
-
-`w! · CJ d (20 i + w) = (9!)² · ieJSum (v1 + v2 + w) v1 v2 d` for `(v1, v2) = (jv1 i, jv2 i)`, `w ≤ 9`:
-the prescaled convolution `Σ_{m ≤ w} (9!/m!)(9!/(w-m)!) X^m Y^(w-m) = (9!)²/w! · (X + Y)^w` (binomial),
-the subset sums of the two half-sums, and the identification of the counts with `Ac` / `Rj` of `Sem.lean`.
-Kernel-checked, standard axioms only.
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1
 
 open ShrincsGolfCandidate.Bgs4.Ext2899.D180 ShrincsGolfCandidate.Bgs4.Ext2899.D180.Codebook
@@ -40,7 +31,7 @@ theorem binom9 (w : Nat) (hw : w ≤ 9) (X Y : Int) :
 
 /-! ### 2. Signed fields as subset sums -/
 
-theorem neg_one_pow_card (S : Finset (Fin 7)) : ((-1 : Int) ^ S.card) = if Even S.card then 1 else -1 := by
+theorem neg_one_pow_card (S : Finset (Fin 6)) : ((-1 : Int) ^ S.card) = if Even S.card then 1 else -1 := by
   split_ifs with h
   · exact h.neg_one_pow
   · exact (Nat.not_even_iff_odd.mp h).neg_one_pow
@@ -76,7 +67,7 @@ theorem convCoef_le9 (A B : Nat → Int) (w : Nat) (hw : w ≤ 9) :
 
 /-! ### 3. Counting identifications -/
 
-theorem cnt_aS2 (t1 t2 : Nat → Nat) (tF : Fin 7 → Nat) (S T : Finset (Fin 7))
+theorem cnt_aS2 (t1 t2 : Nat → Nat) (tF : Fin 6 → Nat) (S T : Finset (Fin 6))
     (h1 : ∀ i ∈ S, t1 i.val = tF i) (h2 : ∀ i ∈ T, t2 i.val = tF i) :
     cnt (aS (aS (fun _ => true) t1 S) t2 T) = Ac tF (S ∪ T) := by
   unfold cnt Ac
@@ -94,37 +85,37 @@ theorem cnt_aS2 (t1 t2 : Nat → Nat) (tF : Fin 7 → Nat) (S T : Finset (Fin 7)
         fun i hi => by rw [h2 i hi, digNat_fin]; exact h i (Or.inr hi)⟩
   rw [Finset.filter_congr hc]
 
-theorem cnt_aS1 (t1 : Nat → Nat) (tF : Fin 7 → Nat) (S : Finset (Fin 7)) (h1 : ∀ i ∈ S, t1 i.val = tF i) :
+theorem cnt_aS1 (t1 : Nat → Nat) (tF : Fin 6 → Nat) (S : Finset (Fin 6)) (h1 : ∀ i ∈ S, t1 i.val = tF i) :
     cnt (aS (fun _ => true) t1 S) = Ac tF S := by
   have := cnt_aS2 t1 t1 tF S ∅ h1 (by simp)
   rw [Finset.union_empty] at this
   rw [← this]; congr 1; funext y; simp [aS, blw]
 
-theorem Iv0_eq (d : Fin 6) : Iv 0 d.val = lowS d := by
+theorem Iv0_eq (d : Fin 5) : Iv 0 d.val = lowS d := by
   ext i; simp only [Iv, lowS, Finset.mem_filter, Finset.mem_univ, true_and]; omega
 
-theorem Jh_eq (d : Fin 6) : Jh d.val = highS d := by
+theorem Jh_eq (d : Fin 5) : Jh d.val = highS d := by
   ext i; simp only [Iv, highS, Finset.mem_filter, Finset.mem_univ, true_and]; have := i.isLt; have := d.isLt; omega
 
-theorem mix_low (d : Fin 6) (r1 r2 : Fin BGS_N) (SL : Finset (Fin 7)) (hSL : SL ⊆ lowS d) :
+theorem mix_low (d : Fin 5) (r1 r2 : Fin BGS_N) (SL : Finset (Fin 6)) (hSL : SL ⊆ lowS d) :
     ∀ i ∈ SL, emx r1.val r2.val i.val = mixv d r1 r2 i := by
   intro i hi
   have : i.val < d.val := by have := hSL hi; simp only [lowS, Finset.mem_filter] at this; exact this.2
   simp only [emx, mixv, digv, if_pos this, digNat_fin]
 
-theorem mix_low' (d : Fin 6) (r1 r2 : Fin BGS_N) (SL : Finset (Fin 7)) (hSL : SL ⊆ lowS d) :
+theorem mix_low' (d : Fin 5) (r1 r2 : Fin BGS_N) (SL : Finset (Fin 6)) (hSL : SL ⊆ lowS d) :
     ∀ i ∈ SL, emx r1.val r2.val i.val = mixv d r2 r1 i := by
   intro i hi
   have : i.val < d.val := by have := hSL hi; simp only [lowS, Finset.mem_filter] at this; exact this.2
   simp only [emx, mixv, digv, if_pos this, digNat_fin, max_comm]
 
-theorem mix_high (d : Fin 6) (r1 r2 : Fin BGS_N) (S1 : Finset (Fin 7)) (hS1 : S1 ⊆ highS d) :
+theorem mix_high (d : Fin 5) (r1 r2 : Fin BGS_N) (S1 : Finset (Fin 6)) (hS1 : S1 ⊆ highS d) :
     ∀ i ∈ S1, digs r1.val i.val = mixv d r1 r2 i := by
   intro i hi
   have : ¬ i.val < d.val := by have := hS1 hi; simp only [highS, Finset.mem_filter] at this; omega
   simp only [digs, mixv, digv, if_neg this, digNat_fin]
 
-theorem filter_union_low (d : Fin 6) (SL S1 : Finset (Fin 7)) (hSL : SL ⊆ lowS d) (j : Fin 7) (hj : d.val < j.val) :
+theorem filter_union_low (d : Fin 5) (SL S1 : Finset (Fin 6)) (hSL : SL ⊆ lowS d) (j : Fin 6) (hj : d.val < j.val) :
     (SL ∪ S1).filter (fun i => i.val < j.val) = SL ∪ S1.filter (fun i => i.val < j.val) := by
   ext i
   simp only [Finset.mem_filter, Finset.mem_union]
@@ -136,21 +127,21 @@ theorem filter_union_low (d : Fin 6) (SL S1 : Finset (Fin 7)) (hSL : SL ⊆ lowS
     · have := hSL hi; simp only [lowS, Finset.mem_filter] at this; exact ⟨Or.inl hi, by omega⟩
     · exact ⟨Or.inr hi, hlt⟩
 
-theorem sdiff_sum' {M : Type} [AddCommMonoid M] (A S : Finset (Fin 7)) (g : Fin 7 → M) :
-    ∑ j ∈ A \ S, g j = ∑ j : Fin 7, if j ∈ A ∧ j ∉ S then g j else 0 := by
+theorem sdiff_sum' {M : Type} [AddCommMonoid M] (A S : Finset (Fin 6)) (g : Fin 6 → M) :
+    ∑ j ∈ A \ S, g j = ∑ j : Fin 6, if j ∈ A ∧ j ∉ S then g j else 0 := by
   rw [← Finset.sum_filter]; congr 1; ext j; simp [Finset.mem_sdiff]
 
 /-- The rest count `Rj` is `D_low + R_1 + R_2`. -/
-theorem Rj_eq (d : Fin 6) (r1 r2 : Fin BGS_N) (SL S1 S2 : Finset (Fin 7))
+theorem Rj_eq (d : Fin 5) (r1 r2 : Fin BGS_N) (SL S1 S2 : Finset (Fin 6))
     (hSL : SL ⊆ lowS d) (hS1 : S1 ⊆ highS d) (hS2 : S2 ⊆ highS d) :
     DL d.val r1.val r2.val SL + Dsum (aL r1.val r2.val SL) (digs r1.val) S1 (Jh d.val) +
       Dsum (aL r1.val r2.val SL) (digs r2.val) S2 (Jh d.val) = Rj d (mixv d r1 r2) (mixv d r2 r1) SL S1 S2 := by
   unfold DL Dsum Rj
   rw [Iv0_eq, Jh_eq, sdiff_sum', sdiff_sum', sdiff_sum', sum_fin7, sum_fin7, sum_fin7]
-  simp only [Fin.val_last, wt, show ¬ (6 < 6) from by decide, if_false, zero_mul, ite_self, add_zero,
+  simp only [Fin.val_last, wt, show ¬ (5 < 5) from by decide, if_false, zero_mul, ite_self, add_zero,
     ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl; intro j _
-  have hj6 : j.val < 6 := j.isLt
+  have hj6 : j.val < 5 := j.isLt
   simp only [Fin.val_castSucc, if_pos hj6]
   by_cases h1 : j.val < d.val
   · have hl : Fin.castSucc j ∈ lowS d := by simp [lowS, h1]

@@ -483,23 +483,18 @@ theorem gridR_eq {wt pn : ℕ → ℕ} {T : TK} {QM : ℕ} :
       field_simp
       try ring
 
-/-- **Grid bridge.**  A monotone `[0,1]`-valued load functional with `P 0 = 0` and grid values bounded by
-the pair-chain literals has binomial average bounded by the integer certificate's left-hand side. -/
-theorem avg_le_gridCert (T : TK) {inst n : ℕ} (hinst : 2 ≤ inst) (wt pn : ℕ → ℕ) (tw : ℕ)
+private theorem avg_le_gridR_tail {inst n : ℕ} (hinst : 2 ≤ inst)
+    (wt : ℕ → ℕ) (tw : ℕ)
     (L : List ℕ) (QM : ℕ) (hasc : ascB 0 L = true) (hend : endOf 0 L = QM)
-    (hLle : ∀ g ∈ L, g ≤ QM)
     (hwt : ∀ j, pmfR (1 / (inst : ℝ)) n j ≤ (wt j : ℝ) / S320)
     (htail : avg (1 / (inst : ℝ)) n (fun q => if QM + 1 ≤ q then (1 : ℝ) else 0) ≤ (tw : ℝ) / S320)
     (P : ℕ → ℝ) (hP0 : P 0 = 0) (hP1 : ∀ q, P q ≤ 1) (hPm : Monotone P)
-    (hPub : ∀ g ∈ L, P g ≤ (pn g : ℝ) / pairDen T g) :
-    avg (1 / (inst : ℝ)) n P ≤
-      ((gridSumW wt pn T QM 0 L : ℝ) + (tw : ℝ) * pairDen T QM) / ((S320 : ℝ) * pairDen T QM) := by
+    (ub : ℕ → ℝ) (hub : ∀ g, 0 ≤ ub g) (hPub : ∀ g ∈ L, P g ≤ ub g) :
+    avg (1 / (inst : ℝ)) n P ≤ gridR wt ub (S320 : ℝ) 0 L + (tw : ℝ) / S320 := by
   have hi : (0 : ℝ) < inst := by exact_mod_cast (show 0 < inst by omega)
   have hp0 : (0 : ℝ) ≤ 1 / (inst : ℝ) := by positivity
   have hp1 : 1 / (inst : ℝ) ≤ 1 := by
     rw [div_le_one hi]; exact_mod_cast (show 1 ≤ inst by omega)
-  set ub : ℕ → ℝ := fun g => (pn g : ℝ) / pairDen T g with hubdef
-  have hub : ∀ g, 0 ≤ ub g := fun g => by positivity
   have hpt : ∀ q, P q ≤ gridF ub 0 L q + (if QM + 1 ≤ q then (1 : ℝ) else 0) := by
     intro q
     rcases Nat.eq_zero_or_pos q with rfl | hq
@@ -513,35 +508,109 @@ theorem avg_le_gridCert (T : TK) {inst n : ℕ} (hinst : 2 ≤ inst) (wt pn : �
         unfold tailI
         split_ifs <;> first | rfl | (exfalso; omega)
       rwa [hiff] at h
-  have hS := S320_pos
-  have hpd : (0 : ℝ) < pairDen T QM := by exact_mod_cast pairDen_pos T QM
   calc avg (1 / (inst : ℝ)) n P
       ≤ avg (1 / (inst : ℝ)) n (fun q => gridF ub 0 L q + (if QM + 1 ≤ q then (1 : ℝ) else 0)) :=
         avg_mono_fn hp0 hp1 n _ _ hpt
     _ = avg (1 / (inst : ℝ)) n (gridF ub 0 L) +
           avg (1 / (inst : ℝ)) n (fun q => if QM + 1 ≤ q then (1 : ℝ) else 0) := avg_add' _ _ _ _
     _ ≤ gridR wt ub (S320 : ℝ) 0 L + (tw : ℝ) / S320 :=
-        add_le_add (avg_gridF_le hp0 hp1 hS hwt hub L 0) htail
-    _ = ((gridSumW wt pn T QM 0 L : ℝ) + (tw : ℝ) * pairDen T QM) / ((S320 : ℝ) * pairDen T QM) := by
-        rw [gridR_eq L 0 hLle, add_div, mul_div_mul_right _ _ hpd.ne']
+        add_le_add (avg_gridF_le hp0 hp1 S320_pos hwt hub L 0) htail
 
-/-- From the cross-multiplied `ℕ` certificate to `ρ · inst · (μ̂ / 2^160)²`. -/
+/-- Convert load-dependent denominators to a common denominator for the original pair evaluator. -/
+theorem avg_le_gridCert (T : TK) {inst n : ℕ} (hinst : 2 ≤ inst) (wt pn : ℕ → ℕ) (tw : ℕ)
+    (L : List ℕ) (QM : ℕ) (hasc : ascB 0 L = true) (hend : endOf 0 L = QM)
+    (hLle : ∀ g ∈ L, g ≤ QM)
+    (hwt : ∀ j, pmfR (1 / (inst : ℝ)) n j ≤ (wt j : ℝ) / S320)
+    (htail : avg (1 / (inst : ℝ)) n (fun q => if QM + 1 ≤ q then (1 : ℝ) else 0) ≤ (tw : ℝ) / S320)
+    (P : ℕ → ℝ) (hP0 : P 0 = 0) (hP1 : ∀ q, P q ≤ 1) (hPm : Monotone P)
+    (hPub : ∀ g ∈ L, P g ≤ (pn g : ℝ) / pairDen T g) :
+    avg (1 / (inst : ℝ)) n P ≤
+      ((gridSumW wt pn T QM 0 L : ℝ) + (tw : ℝ) * pairDen T QM) / ((S320 : ℝ) * pairDen T QM) := by
+  have hpd : (0 : ℝ) < pairDen T QM := by exact_mod_cast pairDen_pos T QM
+  have h := avg_le_gridR_tail hinst wt tw L QM hasc hend hwt htail P hP0 hP1 hPm
+    (fun g => (pn g : ℝ) / pairDen T g) (fun _ => by positivity) hPub
+  rw [gridR_eq L 0 hLle] at h
+  rwa [add_div, mul_div_mul_right _ _ hpd.ne']
+
+/-- Block-weighted numerator for a table at a common fixed-point scale. -/
+def fixedGridSum (wt pn : ℕ → ℕ) : ℕ → List ℕ → ℕ
+  | _, [] => 0
+  | prev, g :: rest => bsum wt (g - prev) (prev + 1) * pn g + fixedGridSum wt pn g rest
+
+private theorem gridR_eq_fixed {wt pn : ℕ → ℕ} (D : ℕ) :
+    ∀ (L : List ℕ) (prev : ℕ),
+      gridR wt (fun g => (pn g : ℝ) / D) (S320 : ℝ) prev L =
+        (fixedGridSum wt pn prev L : ℝ) / ((S320 : ℝ) * D)
+  | [], _ => by simp [gridR, fixedGridSum]
+  | g :: rest, prev => by
+    simp only [gridR, fixedGridSum, gridR_eq_fixed D rest g, Nat.cast_add, Nat.cast_mul,
+      add_div, div_mul_div_comm]
+    rw [mul_comm (D : ℝ), mul_comm (pn g : ℝ)]
+
+/-- Average the pair-coverage bounds over an ascending load grid at a common scale. -/
+theorem avg_le_fixedGridCert {inst n D : ℕ} (hinst : 2 ≤ inst) (hD : 0 < D)
+    (wt pn : ℕ → ℕ) (tw : ℕ)
+    (L : List ℕ) (QM : ℕ) (hasc : ascB 0 L = true) (hend : endOf 0 L = QM)
+    (hwt : ∀ j, pmfR (1 / (inst : ℝ)) n j ≤ (wt j : ℝ) / S320)
+    (htail : avg (1 / (inst : ℝ)) n (fun q => if QM + 1 ≤ q then (1 : ℝ) else 0) ≤ (tw : ℝ) / S320)
+    (P : ℕ → ℝ) (hP0 : P 0 = 0) (hP1 : ∀ q, P q ≤ 1) (hPm : Monotone P)
+    (hPub : ∀ g ∈ L, P g ≤ (pn g : ℝ) / D) :
+    avg (1 / (inst : ℝ)) n P ≤
+      ((fixedGridSum wt pn 0 L + tw * D : ℕ) : ℝ) / ((S320 : ℝ) * D) := by
+  have hD' : (0 : ℝ) < D := by exact_mod_cast hD
+  have h := avg_le_gridR_tail hinst wt tw L QM hasc hend hwt htail P hP0 hP1 hPm
+    (fun g => (pn g : ℝ) / D) (fun _ => by positivity) hPub
+  rw [gridR_eq_fixed D L 0] at h
+  rwa [Nat.cast_add, Nat.cast_mul, add_div, mul_div_mul_right _ _ hD'.ne']
+
+private theorem crossMul_le_rho {D val inst rn rd mu : ℕ} (hD : 0 < D) (hrd : 0 < rd)
+    (hcert : val * rd ≤ rn * inst * mu ^ 2 * D) :
+    (val : ℝ) / ((S320 : ℝ) * D) ≤ ((rn : ℝ) / rd) * inst * ((mu : ℝ) / 2 ^ 160) ^ 2 := by
+  have hS : (S320 : ℝ) = 2 ^ 160 * 2 ^ 160 := by unfold S320; push_cast; rw [← pow_add]
+  have hD' : (0 : ℝ) < D := by exact_mod_cast hD
+  have hrd' : (0 : ℝ) < rd := by exact_mod_cast hrd
+  have hc : (val : ℝ) * rd ≤ (rn : ℝ) * inst * (mu : ℝ) ^ 2 * D := by exact_mod_cast hcert
+  rw [hS, div_le_iff₀ (by positivity)]
+  have e : ((rn : ℝ) / rd) * inst * ((mu : ℝ) / 2 ^ 160) ^ 2 * (2 ^ 160 * 2 ^ 160 * D) =
+      ((rn : ℝ) * inst * (mu : ℝ) ^ 2 * D) / rd := by
+    field_simp
+    try ring
+  rwa [e, le_div_iff₀ hrd']
+
+/-- Convert the cross-multiplied certificate to `ρ · inst · (μ̂ / 2^160)²`. -/
 theorem gridCert_le_rho (T : TK) {inst : ℕ} (wt pn : ℕ → ℕ) (tw : ℕ) (L : List ℕ) (QM : ℕ)
     {rn rd mu : ℕ} (hrd : 0 < rd)
     (hcert : (gridSumW wt pn T QM 0 L + tw * pairDen T QM) * rd ≤ rn * inst * mu ^ 2 * pairDen T QM) :
     ((gridSumW wt pn T QM 0 L : ℝ) + (tw : ℝ) * pairDen T QM) / ((S320 : ℝ) * pairDen T QM) ≤
       ((rn : ℝ) / rd) * inst * ((mu : ℝ) / 2 ^ 160) ^ 2 := by
-  have hS : (S320 : ℝ) = 2 ^ 160 * 2 ^ 160 := by unfold S320; push_cast; rw [← pow_add]
-  have hpd : (0 : ℝ) < pairDen T QM := by exact_mod_cast pairDen_pos T QM
-  have hrdR : (0 : ℝ) < rd := by exact_mod_cast hrd
-  have hc : ((gridSumW wt pn T QM 0 L : ℝ) + (tw : ℝ) * pairDen T QM) * rd ≤
-      (rn : ℝ) * inst * (mu : ℝ) ^ 2 * pairDen T QM := by exact_mod_cast hcert
-  rw [hS, div_le_iff₀ (by positivity)]
-  have e : ((rn : ℝ) / rd) * inst * ((mu : ℝ) / 2 ^ 160) ^ 2 * (2 ^ 160 * 2 ^ 160 * pairDen T QM) =
-      ((rn : ℝ) * inst * (mu : ℝ) ^ 2 * pairDen T QM) / rd := by
-    field_simp
-    try ring
-  rw [e, le_div_iff₀ hrdR]
-  exact hc
+  simpa only [Nat.cast_add, Nat.cast_mul] using crossMul_le_rho (pairDen_pos T QM) hrd hcert
+
+/-- Convert the fixed-point grid certificate and transport it to any smaller load
+    and larger instance count. -/
+theorem rho_of_fixedGridCert {inst n₀ D rn rd mu : ℕ} (hinst : 2 ≤ inst)
+    (hD : 0 < D) (hrd : 0 < rd) (wt pn : ℕ → ℕ) (tw : ℕ)
+    (L : List ℕ) (QM : ℕ) (hasc : ascB 0 L = true) (hend : endOf 0 L = QM)
+    (hwt : ∀ j, pmfR (1 / (inst : ℝ)) n₀ j ≤ (wt j : ℝ) / S320)
+    (htail : avg (1 / (inst : ℝ)) n₀ (fun q => if QM + 1 ≤ q then (1 : ℝ) else 0) ≤ (tw : ℝ) / S320)
+    (hcert : (fixedGridSum wt pn 0 L + tw * D) * rd ≤ rn * inst * mu ^ 2 * D)
+    (P : ℕ → ℝ) (hP0 : P 0 = 0) (hP1 : ∀ q, P q ≤ 1) (hPm : Monotone P)
+    (hPub : ∀ g ∈ L, P g ≤ (pn g : ℝ) / D) {m n : ℕ} (hm : inst ≤ m) (hn : n ≤ n₀) :
+    (1 / (m : ℝ)) * avg (1 / (m : ℝ)) n P ≤ ((rn : ℝ) / rd) * ((mu : ℝ) / 2 ^ 160) ^ 2 := by
+  have hi : (0 : ℝ) < inst := by exact_mod_cast (show 0 < inst by omega)
+  have hm' : (inst : ℝ) ≤ m := by exact_mod_cast hm
+  have hp := one_div_le_one_div_of_le hi hm'
+  have hpInst : 1 / (inst : ℝ) ≤ 1 := by
+    rw [div_le_one hi]; exact_mod_cast (show 1 ≤ inst by omega)
+  have hPnn : ∀ q, 0 ≤ P q := fun q => hP0 ▸ hPm (Nat.zero_le q)
+  have havg : avg (1 / (m : ℝ)) n P ≤ avg (1 / (inst : ℝ)) n₀ P :=
+    (avg_mono_p (by positivity) hp hpInst n P hPm).trans (avg_mono_n (by positivity) hpInst hPm hn)
+  have hgrid := avg_le_fixedGridCert hinst hD wt pn tw L QM hasc hend hwt htail P hP0 hP1 hPm hPub
+  have hcert' := crossMul_le_rho hD hrd hcert
+  calc
+    (1 / (m : ℝ)) * avg (1 / (m : ℝ)) n P ≤ (1 / (inst : ℝ)) * avg (1 / (m : ℝ)) n P :=
+      mul_le_mul_of_nonneg_right hp (avg_nonneg' (by positivity) (hp.trans hpInst) n hPnn)
+    _ ≤ (1 / (inst : ℝ)) * (((rn : ℝ) / rd) * inst * ((mu : ℝ) / 2 ^ 160) ^ 2) :=
+      mul_le_mul_of_nonneg_left (havg.trans (hgrid.trans hcert')) (by positivity)
+    _ = _ := by field_simp
 
 end ShrincsGolfCandidate.Ext2899.RhoB3

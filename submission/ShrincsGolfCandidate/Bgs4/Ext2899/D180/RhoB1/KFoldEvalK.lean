@@ -9,7 +9,7 @@ namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.KFold
 open ShrincsGolfCandidate.Fable.T1.PairDP
 
 set_option maxRecDepth 200000 in
-theorem kXT_ok : (List.range 6).all (fun d => (List.range' 1 10).all fun n => decide (kXL natOps litTab d n = kXF d n)) = true := by
+theorem kXT_ok : (List.range 5).all (fun d => (List.range' 1 10).all fun n => decide (kXL natOps litTab d n = kXF d n)) = true := by
   decide +kernel
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.KFold

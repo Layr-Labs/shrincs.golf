@@ -4,18 +4,11 @@ import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic
 
 /-!
-# EXT-4 `D180` occupancy core: `u = 3`, `m_cut = 10` (`Vec12`), base load `Bin(2^40, 1/INST)`
+# V5 occupancy evaluator
 
-Sections 0-2 of the green `pcw2950` `Security/BgsOccupancy.lean`, with the numeric core regenerated for
-`m_cut = 10` by `fast_factory/gen_certs.py: occ_core` (read-only), then patched by `gen/emit_occ.py`:
-* top `uIdx` row `Bin(q, 1/8)` (`u = 3`, `O = 8` layer-0 owner trees; `binomRowUb8`, `average_clamped_le8`);
-* outer load `Bin(2^40, 1/INST)`, `INST = 111669149280` `= ⌊inst (1 - 4/2^30)⌋`, `inst = 111669149696`
-  (path rejection `2^-30`, see `PathRejection.lean`; `yPow`, `pmfUb160`, `tailUb160` generalised from `2^H`);
-* code `c = [3,4,5,6,7,7,8]`, `BGS_NK = 5352` (unranked), `r = 8` BGS layers, `L = 6`.
-The proof of `E[coverage | q hits] ≤ clampedC160 q / 2^160` through sections 3-6 of the template
-(`ProbComp` sampling, inclusion-exclusion bridge, `r`-layer Markov reduction) is NOT part of this file: it needs
-the 2,899 B scheme's `GoodDigest` (EXT-6). This file is the scheme-independent numeric and rational part.
-No `sorry`, no `native_decide`, no `bv_decide`.
+The top owner is uniform over sixteen trees. Within an owner, the local
+certificate uses a leaf match probability of `1/32`. The clamped transition
+uses `1/128` for outside owners and `1/32` when the count exceeds ten.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.Occ
@@ -26,8 +19,8 @@ open scoped BigOperators
 set_option maxHeartbeats 800000
 attribute [local irreducible] bgsUnrank
 
-/-- BGS-CC layers (`r = 8`). -/
-def BGS_R : Nat := 8
+/-- Number of BGS-CC layers. -/
+def BGS_R : Nat := 9
 /-- Signing lifetime `2^40`. -/
 def LIFETIME : Nat := 2 ^ 40
 /-- Surviving instance count `⌊inst (1 - 4/2^30)⌋` (load parameter of the base load). -/
@@ -39,7 +32,7 @@ theorem INST_pos : 0 < INST := by unfold INST; decide
 
 /-! ### 0. PCW-kept ranks as `Fin BGS_NK` -/
 
-/-- Enumeration of the `BGS_NK = 8006` PCW-kept ranks. -/
+/-- Enumeration of the kept ranks. -/
 noncomputable def keptEquiv : Fin BGS_NK ≃ {x : Fin BGS_N // x ∈ BgsLocal.keptRanks} :=
   (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, BgsLocal.card_keptRanks])).symm
 
@@ -233,7 +226,7 @@ theorem divCeil_scale_spec (a : Nat) :
     (a : ℚ) / (SCALE_160 : ℚ) ≤ (divCeil a SCALE_160 : ℚ) :=
   divCeil_spec a SCALE_160 (by unfold SCALE_160 BgsLocal.SCALE_160; positivity)
 
-/-- Raw Pascal row for `Bin(d, 1/64)`: `n_k = C(d, k) * 63^(d - k)` over `denom = 64^d` (`k ≤ 10`). -/
+/-- Raw Pascal row for `Bin(d, 1/D)`: `n_k = C(d, k) * (D - 1)^(d - k)` over `denom = D^d` (`k ≤ 10`). -/
 structure BinomRaw11 where
   n0 : Nat
   n1 : Nat
@@ -253,16 +246,16 @@ def BinomRaw11.getN (r : BinomRaw11) : Nat → Nat
 
 def binomRawInit : BinomRaw11 := ⟨1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1⟩
 
-def binomRawStep (r : BinomRaw11) : BinomRaw11 :=
-  ⟨63 * r.n0, 63 * r.n1 + r.n0, 63 * r.n2 + r.n1, 63 * r.n3 + r.n2, 63 * r.n4 + r.n3, 63 * r.n5 + r.n4, 63 * r.n6 + r.n5, 63 * r.n7 + r.n6, 63 * r.n8 + r.n7, 63 * r.n9 + r.n8, 63 * r.n10 + r.n9, 64 * r.denom⟩
+def binomRawStep (D : Nat) (r : BinomRaw11) : BinomRaw11 :=
+  ⟨(D - 1) * r.n0, (D - 1) * r.n1 + r.n0, (D - 1) * r.n2 + r.n1, (D - 1) * r.n3 + r.n2, (D - 1) * r.n4 + r.n3, (D - 1) * r.n5 + r.n4, (D - 1) * r.n6 + r.n5, (D - 1) * r.n7 + r.n6, (D - 1) * r.n8 + r.n7, (D - 1) * r.n9 + r.n8, (D - 1) * r.n10 + r.n9, D * r.denom⟩
 
-def binomRawIter : Nat → BinomRaw11
+def binomRawIter (D : Nat) : Nat → BinomRaw11
   | 0 => binomRawInit
-  | d + 1 => binomRawStep (binomRawIter d)
+  | d + 1 => binomRawStep D (binomRawIter D d)
 
-private theorem binomRawIter_spec : ∀ d : Nat,
-    (binomRawIter d).denom = 64 ^ d ∧
-    ∀ k ≤ 10, (binomRawIter d).getN k = Nat.choose d k * 63 ^ (d - k) := by
+theorem binomRawIter_spec (D : Nat) : ∀ d : Nat,
+    (binomRawIter D d).denom = D ^ d ∧
+    ∀ k ≤ 10, (binomRawIter D d).getN k = Nat.choose d k * (D - 1) ^ (d - k) := by
   intro d
   induction d with
   | zero =>
@@ -272,8 +265,8 @@ private theorem binomRawIter_spec : ∀ d : Nat,
     rcases ih with ⟨hden, hget⟩
     refine ⟨by simp [binomRawIter, binomRawStep, hden, pow_succ, Nat.mul_comm], fun k hk => ?_⟩
     have hstep : ∀ m ≤ 9,
-        63 * (Nat.choose d (m + 1) * 63 ^ (d - (m + 1))) + Nat.choose d m * 63 ^ (d - m) =
-        Nat.choose (d + 1) (m + 1) * 63 ^ (d + 1 - (m + 1)) := by
+        (D - 1) * (Nat.choose d (m + 1) * (D - 1) ^ (d - (m + 1))) + Nat.choose d m * (D - 1) ^ (d - m) =
+        Nat.choose (d + 1) (m + 1) * (D - 1) ^ (d + 1 - (m + 1)) := by
       intro m _
       by_cases hmd : m < d
       · have h1 : d - m = (d - (m + 1)) + 1 := by omega
@@ -288,17 +281,17 @@ private theorem binomRawIter_spec : ∀ d : Nat,
           have hlt3 : d + 1 < m + 1 := by omega
           simp [Nat.choose_eq_zero_of_lt hlt1, Nat.choose_eq_zero_of_lt hlt2,
             Nat.choose_eq_zero_of_lt hlt3]
-    have hn0 : (binomRawIter d).n0 = Nat.choose d 0 * 63 ^ (d - 0) := hget 0 (by decide)
-    have hn1 : (binomRawIter d).n1 = Nat.choose d 1 * 63 ^ (d - 1) := hget 1 (by decide)
-    have hn2 : (binomRawIter d).n2 = Nat.choose d 2 * 63 ^ (d - 2) := hget 2 (by decide)
-    have hn3 : (binomRawIter d).n3 = Nat.choose d 3 * 63 ^ (d - 3) := hget 3 (by decide)
-    have hn4 : (binomRawIter d).n4 = Nat.choose d 4 * 63 ^ (d - 4) := hget 4 (by decide)
-    have hn5 : (binomRawIter d).n5 = Nat.choose d 5 * 63 ^ (d - 5) := hget 5 (by decide)
-    have hn6 : (binomRawIter d).n6 = Nat.choose d 6 * 63 ^ (d - 6) := hget 6 (by decide)
-    have hn7 : (binomRawIter d).n7 = Nat.choose d 7 * 63 ^ (d - 7) := hget 7 (by decide)
-    have hn8 : (binomRawIter d).n8 = Nat.choose d 8 * 63 ^ (d - 8) := hget 8 (by decide)
-    have hn9 : (binomRawIter d).n9 = Nat.choose d 9 * 63 ^ (d - 9) := hget 9 (by decide)
-    have hn10 : (binomRawIter d).n10 = Nat.choose d 10 * 63 ^ (d - 10) := hget 10 (by decide)
+    have hn0 : (binomRawIter D d).n0 = Nat.choose d 0 * (D - 1) ^ (d - 0) := hget 0 (by decide)
+    have hn1 : (binomRawIter D d).n1 = Nat.choose d 1 * (D - 1) ^ (d - 1) := hget 1 (by decide)
+    have hn2 : (binomRawIter D d).n2 = Nat.choose d 2 * (D - 1) ^ (d - 2) := hget 2 (by decide)
+    have hn3 : (binomRawIter D d).n3 = Nat.choose d 3 * (D - 1) ^ (d - 3) := hget 3 (by decide)
+    have hn4 : (binomRawIter D d).n4 = Nat.choose d 4 * (D - 1) ^ (d - 4) := hget 4 (by decide)
+    have hn5 : (binomRawIter D d).n5 = Nat.choose d 5 * (D - 1) ^ (d - 5) := hget 5 (by decide)
+    have hn6 : (binomRawIter D d).n6 = Nat.choose d 6 * (D - 1) ^ (d - 6) := hget 6 (by decide)
+    have hn7 : (binomRawIter D d).n7 = Nat.choose d 7 * (D - 1) ^ (d - 7) := hget 7 (by decide)
+    have hn8 : (binomRawIter D d).n8 = Nat.choose d 8 * (D - 1) ^ (d - 8) := hget 8 (by decide)
+    have hn9 : (binomRawIter D d).n9 = Nat.choose d 9 * (D - 1) ^ (d - 9) := hget 9 (by decide)
+    have hn10 : (binomRawIter D d).n10 = Nat.choose d 10 * (D - 1) ^ (d - 10) := hget 10 (by decide)
     interval_cases k
     · simp only [binomRawIter, binomRawStep, BinomRaw11.getN, hn0, Nat.choose_zero_right, Nat.sub_zero, one_mul, pow_succ]
       ring
@@ -379,33 +372,36 @@ def binomRowToUb (r : BinomRaw11) : BinomUb11 :=
    divCeil ((r.denom - s9) * SCALE_160) r.denom,
    divCeil ((r.denom - s10) * SCALE_160) r.denom⟩
 
-def binomRowUb (d : Nat) : BinomUb11 := binomRowToUb (binomRawIter d)
+def binomRowUb (D d : Nat) : BinomUb11 := binomRowToUb (binomRawIter D d)
 
-private theorem binomPmf_1_64_eq (d k : Nat) (hk : k ≤ d) :
-    binomPmf (1 / 64) d k = ((Nat.choose d k * 63 ^ (d - k) : Nat) : ℚ) / ((64 ^ d : Nat) : ℚ) := by
+private theorem binomPmf_inv_eq (D d k : Nat) (hk : k ≤ d) (hD : 1 ≤ D) :
+    binomPmf (1 / D) d k = ((Nat.choose d k * (D - 1) ^ (d - k) : Nat) : ℚ) / ((D ^ d : Nat) : ℚ) := by
   unfold binomPmf
-  have h1 : (1 - (1 / 64 : ℚ)) = (63 : ℚ) / 64 := by norm_num
+  have hDq : (0 : ℚ) < D := by exact_mod_cast (show 0 < D by omega)
+  have h1 : (1 - (1 / D : ℚ)) = ((D - 1 : Nat) : ℚ) / D := by
+    rw [Nat.cast_sub hD, Nat.cast_one, sub_div, div_self (ne_of_gt hDq)]
   rw [h1, one_div, inv_pow, div_pow]
-  have hpow : (64 : ℚ) ^ k * (64 : ℚ) ^ (d - k) = (64 : ℚ) ^ d := by
+  have hpow : (D : ℚ) ^ k * (D : ℚ) ^ (d - k) = (D : ℚ) ^ d := by
     rw [← pow_add, show k + (d - k) = d by omega]
   push_cast
-  field_simp
-  rw [mul_assoc, hpow]
+  field_simp [ne_of_gt hDq]
+  rw [← hpow]
+  ring
 
-theorem binomRowUb_p_ge (d k : Nat) (hk : k ≤ 10) :
-    binomPmf (1 / 64) d k ≤ ((binomRowUb d).getP k : ℚ) / (SCALE_160 : ℚ) := by
-  have hspec := binomRawIter_spec d
-  have hgetP : (binomRowUb d).getP k =
-      divCeil ((binomRawIter d).getN k * SCALE_160) (binomRawIter d).denom := by
+theorem binomRowUb_p_ge (D d k : Nat) (hk : k ≤ 10) (hD : 1 ≤ D) :
+    binomPmf (1 / D) d k ≤ ((binomRowUb D d).getP k : ℚ) / (SCALE_160 : ℚ) := by
+  have hspec := binomRawIter_spec D d
+  have hgetP : (binomRowUb D d).getP k =
+      divCeil ((binomRawIter D d).getN k * SCALE_160) (binomRawIter D d).denom := by
     unfold binomRowUb binomRowToUb
     interval_cases k <;> rfl
   rw [hgetP, hspec.1, hspec.2 k hk]
   by_cases hkd : k ≤ d
-  · rw [binomPmf_1_64_eq d k hkd]
+  · rw [binomPmf_inv_eq D d k hkd hD]
     have hS : (0 : ℚ) < (SCALE_160 : ℚ) := by unfold SCALE_160 BgsLocal.SCALE_160; positivity
-    have hD : 0 < 64 ^ d := by positivity
+    have hpowPos : 0 < D ^ d := Nat.pow_pos (by omega)
     rw [le_div_iff₀ hS]
-    have hce := divCeil_spec (Nat.choose d k * 63 ^ (d - k) * SCALE_160) (64 ^ d) hD
+    have hce := divCeil_spec (Nat.choose d k * (D - 1) ^ (d - k) * SCALE_160) (D ^ d) hpowPos
     push_cast at hce ⊢
     rw [div_mul_eq_mul_div]
     exact hce
@@ -413,22 +409,22 @@ theorem binomRowUb_p_ge (d k : Nat) (hk : k ≤ 10) :
     simp only [binomPmf, hch0, Nat.cast_zero, zero_mul]
     positivity
 
-theorem binomRowUb_t_ge (d k : Nat) (hk : k ≤ 10) :
-    average (1 / 64) d (fun x => if k < x then (1 : ℚ) else 0) ≤
-      ((binomRowUb d).getT k : ℚ) / (SCALE_160 : ℚ) := by
-  have hspec := binomRawIter_spec d
-  have hgetT : (binomRowUb d).getT k =
-      divCeil (((binomRawIter d).denom - ∑ i ∈ Finset.range (k + 1), (binomRawIter d).getN i) * SCALE_160)
-        (binomRawIter d).denom := by
+theorem binomRowUb_t_ge (D d k : Nat) (hk : k ≤ 10) (hD : 1 ≤ D) :
+    average (1 / D) d (fun x => if k < x then (1 : ℚ) else 0) ≤
+      ((binomRowUb D d).getT k : ℚ) / (SCALE_160 : ℚ) := by
+  have hspec := binomRawIter_spec D d
+  have hgetT : (binomRowUb D d).getT k =
+      divCeil (((binomRawIter D d).denom - ∑ i ∈ Finset.range (k + 1), (binomRawIter D d).getN i) * SCALE_160)
+        (binomRawIter D d).denom := by
     unfold binomRowUb binomRowToUb
     interval_cases k <;>
       simp only [BinomUb11.getT, Finset.sum_range_succ, Finset.sum_range_zero, zero_add, BinomRaw11.getN]
   have hsumPref :
-      (∑ i ∈ Finset.range (k + 1), ((binomRawIter d).getN i : ℚ)) / ((64 ^ d : Nat) : ℚ) =
-        average (1 / 64) d (fun x => if x ≤ k then (1 : ℚ) else 0) := by
+      (∑ i ∈ Finset.range (k + 1), ((binomRawIter D d).getN i : ℚ)) / ((D ^ d : Nat) : ℚ) =
+        average (1 / D) d (fun x => if x ≤ k then (1 : ℚ) else 0) := by
     rw [average_eq_sum_binom, Finset.sum_div]
-    have h1 : (∑ x ∈ Finset.range (d + 1), binomPmf (1 / 64) d x * (if x ≤ k then (1 : ℚ) else 0)) =
-        ∑ x ∈ Finset.range (min (d + 1) (k + 1)), binomPmf (1 / 64) d x := by
+    have h1 : (∑ x ∈ Finset.range (d + 1), binomPmf (1 / D) d x * (if x ≤ k then (1 : ℚ) else 0)) =
+        ∑ x ∈ Finset.range (min (d + 1) (k + 1)), binomPmf (1 / D) d x := by
       have hsub : Finset.range (min (d + 1) (k + 1)) ⊆ Finset.range (d + 1) :=
         Finset.range_mono (Nat.min_le_left _ _)
       rw [← Finset.sum_subset hsub]
@@ -447,205 +443,53 @@ theorem binomRowUb_t_ge (d k : Nat) (hk : k ≤ 10) :
     · apply Finset.sum_congr rfl; intro x hx
       have hxd : x ≤ d := by have := Finset.mem_range.mp hx; omega
       have hxk : x ≤ 10 := by have := Finset.mem_range.mp hx; omega
-      rw [hspec.2 x hxk, binomPmf_1_64_eq d x hxd]
+      rw [hspec.2 x hxk, binomPmf_inv_eq D d x hxd hD]
     · intro x hx hnot
       have hgt : d < x := by simp only [Finset.mem_range] at hx hnot; omega
       have hxk : x ≤ 10 := by have := Finset.mem_range.mp hx; omega
       rw [hspec.2 x hxk, Nat.choose_eq_zero_of_lt hgt]; simp
-  have hcomp : average (1 / 64) d (fun x => if k < x then (1 : ℚ) else 0) +
-      average (1 / 64) d (fun x => if x ≤ k then (1 : ℚ) else 0) = 1 := by
+  have hcomp : average (1 / D) d (fun x => if k < x then (1 : ℚ) else 0) +
+      average (1 / D) d (fun x => if x ≤ k then (1 : ℚ) else 0) = 1 := by
     rw [← average_add]
     have h1 : ∀ x : Nat, (if k < x then (1 : ℚ) else 0) + (if x ≤ k then (1 : ℚ) else 0) = 1 := by
       intro x; by_cases h : k < x <;> simp [h, show ¬ (x ≤ k) ↔ k < x by omega]
     rw [average_congr _ d h1, average_const]
-  have hle1 : average (1 / 64) d (fun x => if x ≤ k then (1 : ℚ) else 0) ≤ 1 := by
-    have hnn : 0 ≤ average (1 / 64) d (fun x => if k < x then (1 : ℚ) else 0) :=
-      average_nonneg (by norm_num) (by norm_num) d (fun x => by split_ifs <;> norm_num)
+  have hDpos : 0 < D := by omega
+  have hDq : (1 : ℚ) ≤ D := by exact_mod_cast hD
+  have hle1 : average (1 / D) d (fun x => if x ≤ k then (1 : ℚ) else 0) ≤ 1 := by
+    have hnn : 0 ≤ average (1 / D) d (fun x => if k < x then (1 : ℚ) else 0) :=
+      average_nonneg (by positivity) ((div_le_one (lt_of_lt_of_le zero_lt_one hDq)).2 hDq) d (fun x => by split_ifs <;> norm_num)
     linarith
-  have hprefLe : (∑ i ∈ Finset.range (k + 1), (binomRawIter d).getN i) ≤ 64 ^ d := by
-    have hD : (0 : ℚ) < ((64 ^ d : Nat) : ℚ) := by positivity
+  have hprefLe : (∑ i ∈ Finset.range (k + 1), (binomRawIter D d).getN i) ≤ D ^ d := by
+    have hD : (0 : ℚ) < ((D ^ d : Nat) : ℚ) := by positivity
     rw [← hsumPref, div_le_one hD] at hle1
     exact_mod_cast (by simpa [Nat.cast_sum] using hle1 :
-      ((∑ i ∈ Finset.range (k + 1), (binomRawIter d).getN i : Nat) : ℚ) ≤ ((64 ^ d : Nat) : ℚ))
-  have htailEq : average (1 / 64) d (fun x => if k < x then (1 : ℚ) else 0) =
-      ((64 ^ d - ∑ i ∈ Finset.range (k + 1), (binomRawIter d).getN i : Nat) : ℚ) / ((64 ^ d : Nat) : ℚ) := by
-    have hD : ((64 ^ d : Nat) : ℚ) ≠ 0 := by positivity
+      ((∑ i ∈ Finset.range (k + 1), (binomRawIter D d).getN i : Nat) : ℚ) ≤ ((D ^ d : Nat) : ℚ))
+  have htailEq : average (1 / D) d (fun x => if k < x then (1 : ℚ) else 0) =
+      ((D ^ d - ∑ i ∈ Finset.range (k + 1), (binomRawIter D d).getN i : Nat) : ℚ) / ((D ^ d : Nat) : ℚ) := by
+    have hD : ((D ^ d : Nat) : ℚ) ≠ 0 := by positivity
     rw [Nat.cast_sub hprefLe, sub_div, div_self hD, Nat.cast_sum, hsumPref]
     linarith
   rw [htailEq, hgetT, hspec.1]
   have hS : (0 : ℚ) < (SCALE_160 : ℚ) := by unfold SCALE_160 BgsLocal.SCALE_160; positivity
   rw [le_div_iff₀ hS]
-  have hce := divCeil_spec ((64 ^ d - ∑ i ∈ Finset.range (k + 1), (binomRawIter d).getN i) * SCALE_160)
-    (64 ^ d) (by positivity)
+  have hce := divCeil_spec ((D ^ d - ∑ i ∈ Finset.range (k + 1), (binomRawIter D d).getN i) * SCALE_160)
+    (D ^ d) (by positivity)
   push_cast at hce ⊢
   rw [div_mul_eq_mul_div]
   exact hce
 
-/-! #### Top-layer `Bin(d, 1/8)` rows (`uIdx` selects one of `BGS_O = 8` layer-0 owner trees) -/
+/-- Owner count at layer zero. -/
+abbrev binomRowUb16 := binomRowUb 16
 
-def binomRawStep8 (r : BinomRaw11) : BinomRaw11 :=
-  ⟨7 * r.n0, 7 * r.n1 + r.n0, 7 * r.n2 + r.n1, 7 * r.n3 + r.n2, 7 * r.n4 + r.n3, 7 * r.n5 + r.n4, 7 * r.n6 + r.n5, 7 * r.n7 + r.n6, 7 * r.n8 + r.n7, 7 * r.n9 + r.n8, 7 * r.n10 + r.n9, 8 * r.denom⟩
+/-- Leaf match row, also used for saturated occupancy states. -/
+abbrev binomRowUb32 := binomRowUb 32
 
-def binomRawIter8 : Nat → BinomRaw11
-  | 0 => binomRawInit
-  | d + 1 => binomRawStep8 (binomRawIter8 d)
+/-- Dominating row for priors outside the target owner. -/
+abbrev binomRowUb128 := binomRowUb 128
 
-private theorem binomRawIter8_spec : ∀ d : Nat,
-    (binomRawIter8 d).denom = 8 ^ d ∧
-    ∀ k ≤ 10, (binomRawIter8 d).getN k = Nat.choose d k * 7 ^ (d - k) := by
-  intro d
-  induction d with
-  | zero =>
-    refine ⟨rfl, fun k hk => ?_⟩
-    interval_cases k <;> rfl
-  | succ d ih =>
-    rcases ih with ⟨hden, hget⟩
-    refine ⟨by simp [binomRawIter8, binomRawStep8, hden, pow_succ, Nat.mul_comm], fun k hk => ?_⟩
-    have hstep : ∀ m ≤ 9,
-        7 * (Nat.choose d (m + 1) * 7 ^ (d - (m + 1))) + Nat.choose d m * 7 ^ (d - m) =
-        Nat.choose (d + 1) (m + 1) * 7 ^ (d + 1 - (m + 1)) := by
-      intro m _
-      by_cases hmd : m < d
-      · have h1 : d - m = (d - (m + 1)) + 1 := by omega
-        have h2 : d + 1 - (m + 1) = d - m := by omega
-        rw [Nat.choose_succ_succ d m, h2, h1, pow_succ]
-        ring
-      · by_cases hmeq : m = d
-        · subst hmeq
-          simp
-        · have hlt1 : d < m + 1 := by omega
-          have hlt2 : d < m := by omega
-          have hlt3 : d + 1 < m + 1 := by omega
-          simp [Nat.choose_eq_zero_of_lt hlt1, Nat.choose_eq_zero_of_lt hlt2,
-            Nat.choose_eq_zero_of_lt hlt3]
-    have hn0 : (binomRawIter8 d).n0 = Nat.choose d 0 * 7 ^ (d - 0) := hget 0 (by decide)
-    have hn1 : (binomRawIter8 d).n1 = Nat.choose d 1 * 7 ^ (d - 1) := hget 1 (by decide)
-    have hn2 : (binomRawIter8 d).n2 = Nat.choose d 2 * 7 ^ (d - 2) := hget 2 (by decide)
-    have hn3 : (binomRawIter8 d).n3 = Nat.choose d 3 * 7 ^ (d - 3) := hget 3 (by decide)
-    have hn4 : (binomRawIter8 d).n4 = Nat.choose d 4 * 7 ^ (d - 4) := hget 4 (by decide)
-    have hn5 : (binomRawIter8 d).n5 = Nat.choose d 5 * 7 ^ (d - 5) := hget 5 (by decide)
-    have hn6 : (binomRawIter8 d).n6 = Nat.choose d 6 * 7 ^ (d - 6) := hget 6 (by decide)
-    have hn7 : (binomRawIter8 d).n7 = Nat.choose d 7 * 7 ^ (d - 7) := hget 7 (by decide)
-    have hn8 : (binomRawIter8 d).n8 = Nat.choose d 8 * 7 ^ (d - 8) := hget 8 (by decide)
-    have hn9 : (binomRawIter8 d).n9 = Nat.choose d 9 * 7 ^ (d - 9) := hget 9 (by decide)
-    have hn10 : (binomRawIter8 d).n10 = Nat.choose d 10 * 7 ^ (d - 10) := hget 10 (by decide)
-    interval_cases k
-    · simp only [binomRawIter8, binomRawStep8, BinomRaw11.getN, hn0, Nat.choose_zero_right, Nat.sub_zero, one_mul, pow_succ]
-      ring
-    · simp only [binomRawIter8, binomRawStep8, BinomRaw11.getN, hn1, hn0]; exact hstep 0 (by decide)
-    · simp only [binomRawIter8, binomRawStep8, BinomRaw11.getN, hn2, hn1]; exact hstep 1 (by decide)
-    · simp only [binomRawIter8, binomRawStep8, BinomRaw11.getN, hn3, hn2]; exact hstep 2 (by decide)
-    · simp only [binomRawIter8, binomRawStep8, BinomRaw11.getN, hn4, hn3]; exact hstep 3 (by decide)
-    · simp only [binomRawIter8, binomRawStep8, BinomRaw11.getN, hn5, hn4]; exact hstep 4 (by decide)
-    · simp only [binomRawIter8, binomRawStep8, BinomRaw11.getN, hn6, hn5]; exact hstep 5 (by decide)
-    · simp only [binomRawIter8, binomRawStep8, BinomRaw11.getN, hn7, hn6]; exact hstep 6 (by decide)
-    · simp only [binomRawIter8, binomRawStep8, BinomRaw11.getN, hn8, hn7]; exact hstep 7 (by decide)
-    · simp only [binomRawIter8, binomRawStep8, BinomRaw11.getN, hn9, hn8]; exact hstep 8 (by decide)
-    · simp only [binomRawIter8, binomRawStep8, BinomRaw11.getN, hn10, hn9]; exact hstep 9 (by decide)
-
-def binomRowUb8 (d : Nat) : BinomUb11 := binomRowToUb (binomRawIter8 d)
-
-private theorem binomPmf_1_8_eq (d k : Nat) (hk : k ≤ d) :
-    binomPmf (1 / 8) d k = ((Nat.choose d k * 7 ^ (d - k) : Nat) : ℚ) / ((8 ^ d : Nat) : ℚ) := by
-  unfold binomPmf
-  have h1 : (1 - (1 / 8 : ℚ)) = (7 : ℚ) / 8 := by norm_num
-  rw [h1, one_div, inv_pow, div_pow]
-  have hpow : (8 : ℚ) ^ k * (8 : ℚ) ^ (d - k) = (8 : ℚ) ^ d := by
-    rw [← pow_add, show k + (d - k) = d by omega]
-  push_cast
-  field_simp
-  rw [mul_assoc, hpow]
-
-theorem binomRowUb8_p_ge (d k : Nat) (hk : k ≤ 10) :
-    binomPmf (1 / 8) d k ≤ ((binomRowUb8 d).getP k : ℚ) / (SCALE_160 : ℚ) := by
-  have hspec := binomRawIter8_spec d
-  have hgetP : (binomRowUb8 d).getP k =
-      divCeil ((binomRawIter8 d).getN k * SCALE_160) (binomRawIter8 d).denom := by
-    unfold binomRowUb8 binomRowToUb
-    interval_cases k <;> rfl
-  rw [hgetP, hspec.1, hspec.2 k hk]
-  by_cases hkd : k ≤ d
-  · rw [binomPmf_1_8_eq d k hkd]
-    have hS : (0 : ℚ) < (SCALE_160 : ℚ) := by unfold SCALE_160 BgsLocal.SCALE_160; positivity
-    have hD : 0 < 8 ^ d := by positivity
-    rw [le_div_iff₀ hS]
-    have hce := divCeil_spec (Nat.choose d k * 7 ^ (d - k) * SCALE_160) (8 ^ d) hD
-    push_cast at hce ⊢
-    rw [div_mul_eq_mul_div]
-    exact hce
-  · have hch0 : Nat.choose d k = 0 := Nat.choose_eq_zero_of_lt (by omega)
-    simp only [binomPmf, hch0, Nat.cast_zero, zero_mul]
-    positivity
-
-theorem binomRowUb8_t_ge (d k : Nat) (hk : k ≤ 10) :
-    average (1 / 8) d (fun x => if k < x then (1 : ℚ) else 0) ≤
-      ((binomRowUb8 d).getT k : ℚ) / (SCALE_160 : ℚ) := by
-  have hspec := binomRawIter8_spec d
-  have hgetT : (binomRowUb8 d).getT k =
-      divCeil (((binomRawIter8 d).denom - ∑ i ∈ Finset.range (k + 1), (binomRawIter8 d).getN i) * SCALE_160)
-        (binomRawIter8 d).denom := by
-    unfold binomRowUb8 binomRowToUb
-    interval_cases k <;>
-      simp only [BinomUb11.getT, Finset.sum_range_succ, Finset.sum_range_zero, zero_add, BinomRaw11.getN]
-  have hsumPref :
-      (∑ i ∈ Finset.range (k + 1), ((binomRawIter8 d).getN i : ℚ)) / ((8 ^ d : Nat) : ℚ) =
-        average (1 / 8) d (fun x => if x ≤ k then (1 : ℚ) else 0) := by
-    rw [average_eq_sum_binom, Finset.sum_div]
-    have h1 : (∑ x ∈ Finset.range (d + 1), binomPmf (1 / 8) d x * (if x ≤ k then (1 : ℚ) else 0)) =
-        ∑ x ∈ Finset.range (min (d + 1) (k + 1)), binomPmf (1 / 8) d x := by
-      have hsub : Finset.range (min (d + 1) (k + 1)) ⊆ Finset.range (d + 1) :=
-        Finset.range_mono (Nat.min_le_left _ _)
-      rw [← Finset.sum_subset hsub]
-      · apply Finset.sum_congr rfl; intro x hx
-        have hxk : x ≤ k := by have := Finset.mem_range.mp hx; omega
-        simp [hxk]
-      · intro x hx hnot
-        have hgt : ¬ x ≤ k := by
-          simp only [Finset.mem_range] at hx hnot; omega
-        simp [hgt]
-    rw [h1]
-    have hsub2 : Finset.range (min (d + 1) (k + 1)) ⊆ Finset.range (k + 1) :=
-      Finset.range_mono (Nat.min_le_right _ _)
-    symm
-    rw [← Finset.sum_subset hsub2]
-    · apply Finset.sum_congr rfl; intro x hx
-      have hxd : x ≤ d := by have := Finset.mem_range.mp hx; omega
-      have hxk : x ≤ 10 := by have := Finset.mem_range.mp hx; omega
-      rw [hspec.2 x hxk, binomPmf_1_8_eq d x hxd]
-    · intro x hx hnot
-      have hgt : d < x := by simp only [Finset.mem_range] at hx hnot; omega
-      have hxk : x ≤ 10 := by have := Finset.mem_range.mp hx; omega
-      rw [hspec.2 x hxk, Nat.choose_eq_zero_of_lt hgt]; simp
-  have hcomp : average (1 / 8) d (fun x => if k < x then (1 : ℚ) else 0) +
-      average (1 / 8) d (fun x => if x ≤ k then (1 : ℚ) else 0) = 1 := by
-    rw [← average_add]
-    have h1 : ∀ x : Nat, (if k < x then (1 : ℚ) else 0) + (if x ≤ k then (1 : ℚ) else 0) = 1 := by
-      intro x; by_cases h : k < x <;> simp [h, show ¬ (x ≤ k) ↔ k < x by omega]
-    rw [average_congr _ d h1, average_const]
-  have hle1 : average (1 / 8) d (fun x => if x ≤ k then (1 : ℚ) else 0) ≤ 1 := by
-    have hnn : 0 ≤ average (1 / 8) d (fun x => if k < x then (1 : ℚ) else 0) :=
-      average_nonneg (by norm_num) (by norm_num) d (fun x => by split_ifs <;> norm_num)
-    linarith
-  have hprefLe : (∑ i ∈ Finset.range (k + 1), (binomRawIter8 d).getN i) ≤ 8 ^ d := by
-    have hD : (0 : ℚ) < ((8 ^ d : Nat) : ℚ) := by positivity
-    rw [← hsumPref, div_le_one hD] at hle1
-    exact_mod_cast (by simpa [Nat.cast_sum] using hle1 :
-      ((∑ i ∈ Finset.range (k + 1), (binomRawIter8 d).getN i : Nat) : ℚ) ≤ ((8 ^ d : Nat) : ℚ))
-  have htailEq : average (1 / 8) d (fun x => if k < x then (1 : ℚ) else 0) =
-      ((8 ^ d - ∑ i ∈ Finset.range (k + 1), (binomRawIter8 d).getN i : Nat) : ℚ) / ((8 ^ d : Nat) : ℚ) := by
-    have hD : ((8 ^ d : Nat) : ℚ) ≠ 0 := by positivity
-    rw [Nat.cast_sub hprefLe, sub_div, div_self hD, Nat.cast_sum, hsumPref]
-    linarith
-  rw [htailEq, hgetT, hspec.1]
-  have hS : (0 : ℚ) < (SCALE_160 : ℚ) := by unfold SCALE_160 BgsLocal.SCALE_160; positivity
-  rw [le_div_iff₀ hS]
-  have hce := divCeil_spec ((8 ^ d - ∑ i ∈ Finset.range (k + 1), (binomRawIter8 d).getN i) * SCALE_160)
-    (8 ^ d) (by positivity)
-  push_cast at hce ⊢
-  rw [div_mul_eq_mul_div]
-  exact hce
-
-/-- Clamped 12-entry state vector (`v0 = 0`, `v1..v10` for `j = 1..10`, `v11` for all `j ≥ 11`). -/
+/-- Fixed-point continuation values at counts zero through ten and the
+    saturated count. -/
 structure Vec12 where
   v0 : Nat
   v1 : Nat
@@ -691,23 +535,27 @@ private theorem expShifted_eq_divCeil (row : BinomUb11) (vec : Vec12) (v : Nat) 
     congr 1 <;> ring
 
 /-- Master clamped expectation bound: works for any `d`, any `v ≤ 10`, with ZERO monotonicity on `vec`. -/
-theorem average_clamped_le (d v : Nat) (hv : v ≤ 10) (vec : Vec12) (f : Nat → ℚ)
+theorem average_clamped_le (D d v : Nat) (hD : 1 ≤ D) (hv : v ≤ 10) (vec : Vec12) (f : Nat → ℚ)
     (hf : ∀ k ≤ d, f k ≤ (vec.get (min (v + k) 11) : ℚ) / (SCALE_160 : ℚ)) :
-    average (1 / 64) d f ≤ (expShifted (binomRowUb d) vec v : ℚ) / (SCALE_160 : ℚ) := by
+    average (1 / D) d f ≤ (expShifted (binomRowUb D d) vec v : ℚ) / (SCALE_160 : ℚ) := by
+  have hDq : (1 : ℚ) ≤ D := by exact_mod_cast hD
+  have hp : (1 : ℚ) / D ≤ 1 := by
+    rw [div_le_one (lt_of_lt_of_le zero_lt_one hDq)]
+    exact hDq
   rw [average_eq_sum_binom]
-  have h1 : (∑ k ∈ Finset.range (d + 1), binomPmf (1 / 64) d k * f k) ≤
+  have h1 : (∑ k ∈ Finset.range (d + 1), binomPmf (1 / D) d k * f k) ≤
       ∑ k ∈ Finset.range (d + 1),
-        binomPmf (1 / 64) d k * ((vec.get (min (v + k) 11) : ℚ) / (SCALE_160 : ℚ)) := by
+        binomPmf (1 / D) d k * ((vec.get (min (v + k) 11) : ℚ) / (SCALE_160 : ℚ)) := by
     apply Finset.sum_le_sum; intro k hk
     have hkd : k ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    exact mul_le_mul_of_nonneg_left (hf k hkd) (binomPmf_nonneg (by norm_num) (by norm_num) d k)
+    exact mul_le_mul_of_nonneg_left (hf k hkd) (binomPmf_nonneg (by positivity) hp d k)
   refine h1.trans ?_
   have hsplit : (∑ k ∈ Finset.range (d + 1),
-        binomPmf (1 / 64) d k * ((vec.get (min (v + k) 11) : ℚ) / (SCALE_160 : ℚ))) =
+        binomPmf (1 / D) d k * ((vec.get (min (v + k) 11) : ℚ) / (SCALE_160 : ℚ))) =
       (∑ k ∈ Finset.range (d + 1),
-        if k ≤ 10 - v then binomPmf (1 / 64) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) else 0) +
+        if k ≤ 10 - v then binomPmf (1 / D) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) else 0) +
       (∑ k ∈ Finset.range (d + 1),
-        if 10 - v < k then binomPmf (1 / 64) d k * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) else 0) := by
+        if 10 - v < k then binomPmf (1 / D) d k * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) else 0) := by
     rw [← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl; intro k _
     by_cases hk : k ≤ 10 - v
@@ -718,29 +566,29 @@ theorem average_clamped_le (d v : Nat) (hv : v ≤ 10) (vec : Vec12) (f : Nat �
       simp [hk, hgt, hmin, Vec12.get]
   rw [hsplit]
   have htail : (∑ k ∈ Finset.range (d + 1),
-        if 10 - v < k then binomPmf (1 / 64) d k * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) else 0) ≤
-      (((binomRowUb d).getT (10 - v) : ℚ) / (SCALE_160 : ℚ)) * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) := by
+        if 10 - v < k then binomPmf (1 / D) d k * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) else 0) ≤
+      (((binomRowUb D d).getT (10 - v) : ℚ) / (SCALE_160 : ℚ)) * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) := by
     have heq : (∑ k ∈ Finset.range (d + 1),
-          if 10 - v < k then binomPmf (1 / 64) d k * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) else 0) =
-        average (1 / 64) d (fun x => if 10 - v < x then (1 : ℚ) else 0) *
+          if 10 - v < k then binomPmf (1 / D) d k * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) else 0) =
+        average (1 / D) d (fun x => if 10 - v < x then (1 : ℚ) else 0) *
           ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) := by
       rw [average_eq_sum_binom, Finset.sum_mul]
       apply Finset.sum_congr rfl; intro k _
       by_cases hk : 10 - v < k <;> simp [hk]
     rw [heq]
-    exact mul_le_mul_of_nonneg_right (binomRowUb_t_ge d (10 - v) (by omega)) (by unfold SCALE_160 BgsLocal.SCALE_160; positivity)
+    exact mul_le_mul_of_nonneg_right (binomRowUb_t_ge D d (10 - v) (by omega) hD) (by unfold SCALE_160 BgsLocal.SCALE_160; positivity)
   have hhead : (∑ k ∈ Finset.range (d + 1),
-        if k ≤ 10 - v then binomPmf (1 / 64) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) else 0) ≤
+        if k ≤ 10 - v then binomPmf (1 / D) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) else 0) ≤
       ∑ k ∈ Finset.range (11 - v),
-        (((binomRowUb d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
+        (((binomRowUb D d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
     have hsub1 : Finset.range (min (d + 1) (11 - v)) ⊆ Finset.range (d + 1) :=
       Finset.range_mono (Nat.min_le_left _ _)
     have hsub2 : Finset.range (min (d + 1) (11 - v)) ⊆ Finset.range (11 - v) :=
       Finset.range_mono (Nat.min_le_right _ _)
     have heq1 : (∑ k ∈ Finset.range (d + 1),
-          if k ≤ 10 - v then binomPmf (1 / 64) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) else 0) =
+          if k ≤ 10 - v then binomPmf (1 / D) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) else 0) =
         ∑ k ∈ Finset.range (min (d + 1) (11 - v)),
-          binomPmf (1 / 64) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
+          binomPmf (1 / D) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
       rw [← Finset.sum_subset hsub1]
       · apply Finset.sum_congr rfl; intro k hk
         have hle : k ≤ 10 - v := by have := Finset.mem_range.mp hk; omega
@@ -750,15 +598,15 @@ theorem average_clamped_le (d v : Nat) (hv : v ≤ 10) (vec : Vec12) (f : Nat �
         simp [hgt]
     rw [heq1]
     calc ∑ k ∈ Finset.range (min (d + 1) (11 - v)),
-            binomPmf (1 / 64) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ))
+            binomPmf (1 / D) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ))
         ≤ ∑ k ∈ Finset.range (min (d + 1) (11 - v)),
-            (((binomRowUb d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
+            (((binomRowUb D d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
           apply Finset.sum_le_sum; intro k hk
           have hk6 : k ≤ 10 := by have := Finset.mem_range.mp hk; omega
-          exact mul_le_mul_of_nonneg_right (binomRowUb_p_ge d k hk6)
+          exact mul_le_mul_of_nonneg_right (binomRowUb_p_ge D d k hk6 hD)
             (by unfold SCALE_160 BgsLocal.SCALE_160; positivity)
       _ ≤ ∑ k ∈ Finset.range (11 - v),
-            (((binomRowUb d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
+            (((binomRowUb D d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
           apply Finset.sum_le_sum_of_subset_of_nonneg hsub2
           intro k _ _; unfold SCALE_160 BgsLocal.SCALE_160; positivity
   refine (add_le_add hhead htail).trans ?_
@@ -766,10 +614,10 @@ theorem average_clamped_le (d v : Nat) (hv : v ≤ 10) (vec : Vec12) (f : Nat �
   have hS : (0 : ℚ) < (SCALE_160 : ℚ) := by unfold SCALE_160 BgsLocal.SCALE_160; positivity
   have hcomb :
       (∑ k ∈ Finset.range (11 - v),
-          (((binomRowUb d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ))) +
-        (((binomRowUb d).getT (10 - v) : ℚ) / (SCALE_160 : ℚ)) * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) =
-      ((((binomRowUb d).getT (10 - v) * vec.v11 +
-          ∑ k ∈ Finset.range (11 - v), (binomRowUb d).getP k * vec.get (v + k) : Nat) : ℚ) / (SCALE_160 : ℚ)) /
+          (((binomRowUb D d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ))) +
+        (((binomRowUb D d).getT (10 - v) : ℚ) / (SCALE_160 : ℚ)) * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) =
+      ((((binomRowUb D d).getT (10 - v) * vec.v11 +
+          ∑ k ∈ Finset.range (11 - v), (binomRowUb D d).getP k * vec.get (v + k) : Nat) : ℚ) / (SCALE_160 : ℚ)) /
         (SCALE_160 : ℚ) := by
     rw [Nat.cast_add, Nat.cast_mul, Nat.cast_sum, add_div, add_div, Finset.sum_div, Finset.sum_div]
     rw [add_comm]
@@ -779,96 +627,7 @@ theorem average_clamped_le (d v : Nat) (hv : v ≤ 10) (vec : Vec12) (f : Nat �
   rw [hcomb]
   exact div_le_div_of_nonneg_right (divCeil_scale_spec _) (le_of_lt hS)
 
-/-- Master clamped expectation bound: works for any `d`, any `v ≤ 10`, with ZERO monotonicity on `vec`. -/
-theorem average_clamped_le8 (d v : Nat) (hv : v ≤ 10) (vec : Vec12) (f : Nat → ℚ)
-    (hf : ∀ k ≤ d, f k ≤ (vec.get (min (v + k) 11) : ℚ) / (SCALE_160 : ℚ)) :
-    average (1 / 8) d f ≤ (expShifted (binomRowUb8 d) vec v : ℚ) / (SCALE_160 : ℚ) := by
-  rw [average_eq_sum_binom]
-  have h1 : (∑ k ∈ Finset.range (d + 1), binomPmf (1 / 8) d k * f k) ≤
-      ∑ k ∈ Finset.range (d + 1),
-        binomPmf (1 / 8) d k * ((vec.get (min (v + k) 11) : ℚ) / (SCALE_160 : ℚ)) := by
-    apply Finset.sum_le_sum; intro k hk
-    have hkd : k ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    exact mul_le_mul_of_nonneg_left (hf k hkd) (binomPmf_nonneg (by norm_num) (by norm_num) d k)
-  refine h1.trans ?_
-  have hsplit : (∑ k ∈ Finset.range (d + 1),
-        binomPmf (1 / 8) d k * ((vec.get (min (v + k) 11) : ℚ) / (SCALE_160 : ℚ))) =
-      (∑ k ∈ Finset.range (d + 1),
-        if k ≤ 10 - v then binomPmf (1 / 8) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) else 0) +
-      (∑ k ∈ Finset.range (d + 1),
-        if 10 - v < k then binomPmf (1 / 8) d k * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) else 0) := by
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl; intro k _
-    by_cases hk : k ≤ 10 - v
-    · have hmin : min (v + k) 11 = v + k := by omega
-      simp [hk, show ¬ (10 - v < k) by omega, hmin]
-    · have hgt : 10 - v < k := by omega
-      have hmin : min (v + k) 11 = 11 := by omega
-      simp [hk, hgt, hmin, Vec12.get]
-  rw [hsplit]
-  have htail : (∑ k ∈ Finset.range (d + 1),
-        if 10 - v < k then binomPmf (1 / 8) d k * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) else 0) ≤
-      (((binomRowUb8 d).getT (10 - v) : ℚ) / (SCALE_160 : ℚ)) * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) := by
-    have heq : (∑ k ∈ Finset.range (d + 1),
-          if 10 - v < k then binomPmf (1 / 8) d k * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) else 0) =
-        average (1 / 8) d (fun x => if 10 - v < x then (1 : ℚ) else 0) *
-          ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) := by
-      rw [average_eq_sum_binom, Finset.sum_mul]
-      apply Finset.sum_congr rfl; intro k _
-      by_cases hk : 10 - v < k <;> simp [hk]
-    rw [heq]
-    exact mul_le_mul_of_nonneg_right (binomRowUb8_t_ge d (10 - v) (by omega)) (by unfold SCALE_160 BgsLocal.SCALE_160; positivity)
-  have hhead : (∑ k ∈ Finset.range (d + 1),
-        if k ≤ 10 - v then binomPmf (1 / 8) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) else 0) ≤
-      ∑ k ∈ Finset.range (11 - v),
-        (((binomRowUb8 d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
-    have hsub1 : Finset.range (min (d + 1) (11 - v)) ⊆ Finset.range (d + 1) :=
-      Finset.range_mono (Nat.min_le_left _ _)
-    have hsub2 : Finset.range (min (d + 1) (11 - v)) ⊆ Finset.range (11 - v) :=
-      Finset.range_mono (Nat.min_le_right _ _)
-    have heq1 : (∑ k ∈ Finset.range (d + 1),
-          if k ≤ 10 - v then binomPmf (1 / 8) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) else 0) =
-        ∑ k ∈ Finset.range (min (d + 1) (11 - v)),
-          binomPmf (1 / 8) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
-      rw [← Finset.sum_subset hsub1]
-      · apply Finset.sum_congr rfl; intro k hk
-        have hle : k ≤ 10 - v := by have := Finset.mem_range.mp hk; omega
-        simp [hle]
-      · intro k hk hnot
-        have hgt : ¬ k ≤ 10 - v := by simp only [Finset.mem_range] at hk hnot; omega
-        simp [hgt]
-    rw [heq1]
-    calc ∑ k ∈ Finset.range (min (d + 1) (11 - v)),
-            binomPmf (1 / 8) d k * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ))
-        ≤ ∑ k ∈ Finset.range (min (d + 1) (11 - v)),
-            (((binomRowUb8 d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
-          apply Finset.sum_le_sum; intro k hk
-          have hk6 : k ≤ 10 := by have := Finset.mem_range.mp hk; omega
-          exact mul_le_mul_of_nonneg_right (binomRowUb8_p_ge d k hk6)
-            (by unfold SCALE_160 BgsLocal.SCALE_160; positivity)
-      _ ≤ ∑ k ∈ Finset.range (11 - v),
-            (((binomRowUb8 d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ)) := by
-          apply Finset.sum_le_sum_of_subset_of_nonneg hsub2
-          intro k _ _; unfold SCALE_160 BgsLocal.SCALE_160; positivity
-  refine (add_le_add hhead htail).trans ?_
-  rw [expShifted_eq_divCeil _ _ v hv]
-  have hS : (0 : ℚ) < (SCALE_160 : ℚ) := by unfold SCALE_160 BgsLocal.SCALE_160; positivity
-  have hcomb :
-      (∑ k ∈ Finset.range (11 - v),
-          (((binomRowUb8 d).getP k : ℚ) / (SCALE_160 : ℚ)) * ((vec.get (v + k) : ℚ) / (SCALE_160 : ℚ))) +
-        (((binomRowUb8 d).getT (10 - v) : ℚ) / (SCALE_160 : ℚ)) * ((vec.v11 : ℚ) / (SCALE_160 : ℚ)) =
-      ((((binomRowUb8 d).getT (10 - v) * vec.v11 +
-          ∑ k ∈ Finset.range (11 - v), (binomRowUb8 d).getP k * vec.get (v + k) : Nat) : ℚ) / (SCALE_160 : ℚ)) /
-        (SCALE_160 : ℚ) := by
-    rw [Nat.cast_add, Nat.cast_mul, Nat.cast_sum, add_div, add_div, Finset.sum_div, Finset.sum_div]
-    rw [add_comm]
-    congr 1
-    · ring
-    · apply Finset.sum_congr rfl; intro k _; rw [Nat.cast_mul]; ring
-  rw [hcomb]
-  exact div_le_div_of_nonneg_right (divCeil_scale_spec _) (le_of_lt hS)
-
-/-- Precomputed `wf_ub[j][v] = divCeil (p_ub[j][v] * fUb160 j v) 2^160` for `1 ≤ v ≤ j ≤ 10`. -/
+/-- Weight table for the number of matching leaves and the local certificate. -/
 structure WfTable where
   w11 : Nat
   w21 : Nat
@@ -927,7 +686,7 @@ structure WfTable where
   w1010 : Nat
 
 def wfEntry (j v : Nat) : Nat :=
-  divCeil ((binomRowUb j).getP v * BgsLocal.fUb160 j v) SCALE_160
+  divCeil ((binomRowUb32 j).getP v * BgsLocal.fUb160 j v) SCALE_160
 
 def mkWfTable : WfTable :=
   ⟨wfEntry 1 1,
@@ -942,15 +701,15 @@ def mkWfTable : WfTable :=
    wfEntry 10 1, wfEntry 10 2, wfEntry 10 3, wfEntry 10 4, wfEntry 10 5, wfEntry 10 6, wfEntry 10 7, wfEntry 10 8, wfEntry 10 9, wfEntry 10 10⟩
 
 theorem wfEntry_ge (j v : Nat) (hv : v ≤ 10) :
-    binomPmf (1 / 64) j v * ((BgsLocal.fUb160 j v : ℚ) / (SCALE_160 : ℚ)) ≤
+    binomPmf (1 / 32) j v * ((BgsLocal.fUb160 j v : ℚ) / (SCALE_160 : ℚ)) ≤
       (wfEntry j v : ℚ) / (SCALE_160 : ℚ) := by
   have hS : (0 : ℚ) < (SCALE_160 : ℚ) := by unfold SCALE_160 BgsLocal.SCALE_160; positivity
-  have h1 := mul_le_mul_of_nonneg_right (binomRowUb_p_ge j v hv)
+  have h1 := mul_le_mul_of_nonneg_right (binomRowUb_p_ge 32 j v hv (by decide))
     (by unfold SCALE_160 BgsLocal.SCALE_160; positivity : (0 : ℚ) ≤ (BgsLocal.fUb160 j v : ℚ) / (SCALE_160 : ℚ))
   refine h1.trans ?_
   unfold wfEntry
-  have hcomb : (((binomRowUb j).getP v : ℚ) / (SCALE_160 : ℚ)) * ((BgsLocal.fUb160 j v : ℚ) / (SCALE_160 : ℚ)) =
-      ((((binomRowUb j).getP v * BgsLocal.fUb160 j v : Nat) : ℚ) / (SCALE_160 : ℚ)) / (SCALE_160 : ℚ) := by
+  have hcomb : (((binomRowUb32 j).getP v : ℚ) / (SCALE_160 : ℚ)) * ((BgsLocal.fUb160 j v : ℚ) / (SCALE_160 : ℚ)) =
+      ((((binomRowUb32 j).getP v * BgsLocal.fUb160 j v : Nat) : ℚ) / (SCALE_160 : ℚ)) / (SCALE_160 : ℚ) := by
     rw [Nat.cast_mul]; ring
   rw [hcomb]
   exact div_le_div_of_nonneg_right (divCeil_scale_spec _) (le_of_lt hS)
@@ -984,12 +743,12 @@ def win11Iter : Nat → BinomRaw11 × Win11
   | 0 => (binomRawInit, win11Init)
   | q + 1 =>
     let (raw, w) := win11Iter q
-    let raw' := binomRawStep raw
+    let raw' := binomRawStep 128 raw
     (raw', win11Shift w (binomRowToUb raw'))
 
-private theorem win11Iter_spec : ∀ q : Nat,
-    (win11Iter q).1 = binomRawIter q ∧
-    ∀ j ≤ 10, (win11Iter q).2.get j = binomRowUb (q - j) := by
+theorem win11Iter_spec : ∀ q : Nat,
+    (win11Iter q).1 = binomRawIter 128 q ∧
+    ∀ j ≤ 10, (win11Iter q).2.get j = binomRowUb128 (q - j) := by
   intro q
   induction q with
   | zero =>
@@ -999,7 +758,7 @@ private theorem win11Iter_spec : ∀ q : Nat,
     rcases ih with ⟨hraw, hget⟩
     refine ⟨by simp [win11Iter, binomRawIter, hraw], fun j hj => ?_⟩
     interval_cases j
-    · simp [win11Iter, win11Shift, Win11.get, binomRowUb, binomRawIter, hraw]
+    · simp [win11Iter, win11Shift, Win11.get, binomRowUb128, binomRowUb, binomRawIter, hraw]
     · simp only [win11Iter, win11Shift, Win11.get]
       exact hget 0 (by decide)
     · simp only [win11Iter, win11Shift, Win11.get]
@@ -1022,7 +781,7 @@ private theorem win11Iter_spec : ∀ q : Nat,
       exact hget 9 (by decide)
 
 /-- One clamped BGS Markov layer update on `Vec12` using sliding window `w` and table `wf`. -/
-def clampedStepWin (wf : WfTable) (w : Win11) (vec : Vec12) : Vec12 :=
+def clampedStepWin (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) : Vec12 :=
   let n1 := divCeil (wf.w11 * expShifted w.r1 vec 1) SCALE_160
   let n2 := divCeil (wf.w21 * expShifted w.r2 vec 1 + wf.w22 * expShifted w.r2 vec 2) SCALE_160
   let n3 := divCeil (wf.w31 * expShifted w.r3 vec 1 + wf.w32 * expShifted w.r3 vec 2 + wf.w33 * expShifted w.r3 vec 3) SCALE_160
@@ -1033,17 +792,45 @@ def clampedStepWin (wf : WfTable) (w : Win11) (vec : Vec12) : Vec12 :=
   let n8 := divCeil (wf.w81 * expShifted w.r8 vec 1 + wf.w82 * expShifted w.r8 vec 2 + wf.w83 * expShifted w.r8 vec 3 + wf.w84 * expShifted w.r8 vec 4 + wf.w85 * expShifted w.r8 vec 5 + wf.w86 * expShifted w.r8 vec 6 + wf.w87 * expShifted w.r8 vec 7 + wf.w88 * expShifted w.r8 vec 8) SCALE_160
   let n9 := divCeil (wf.w91 * expShifted w.r9 vec 1 + wf.w92 * expShifted w.r9 vec 2 + wf.w93 * expShifted w.r9 vec 3 + wf.w94 * expShifted w.r9 vec 4 + wf.w95 * expShifted w.r9 vec 5 + wf.w96 * expShifted w.r9 vec 6 + wf.w97 * expShifted w.r9 vec 7 + wf.w98 * expShifted w.r9 vec 8 + wf.w99 * expShifted w.r9 vec 9) SCALE_160
   let n10 := divCeil (wf.w101 * expShifted w.r10 vec 1 + wf.w102 * expShifted w.r10 vec 2 + wf.w103 * expShifted w.r10 vec 3 + wf.w104 * expShifted w.r10 vec 4 + wf.w105 * expShifted w.r10 vec 5 + wf.w106 * expShifted w.r10 vec 6 + wf.w107 * expShifted w.r10 vec 7 + wf.w108 * expShifted w.r10 vec 8 + wf.w109 * expShifted w.r10 vec 9 + wf.w1010 * expShifted w.r10 vec 10) SCALE_160
-  let n11 := expShifted w.r0 vec 0
+  let n11 := expShifted sat vec 0
   ⟨0, n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11⟩
 
 def clampedVec (q : Nat) : Nat → Vec12
   | 0 => vec12Init
-  | s + 1 => clampedStepWin mkWfTable (win11Iter q).2 (clampedVec q s)
+  | s + 1 => clampedStepWin mkWfTable (win11Iter q).2 (binomRowUb32 q) (clampedVec q s)
 
-/-- Clamped `B = 160` upper bound on `E[coverage | q hits at pos]` after `r = 8` BGS layers + the
-    `uIdx` layer (`K ~ Bin(q, 1/8)` priors, `u = 3` share the target's layer-0 owner tree). -/
+/-- Test monotonicity at adjacent feasible occupancies. -/
+def checkVec (q : Nat) (vec : Vec12) : Bool :=
+  (List.range (min q 11)).all fun n => decide (vec.get n ≤ vec.get (n + 1))
+
+/-- Check each continuation vector encountered in the backward recurrence. -/
+def checkClampedVec (q : Nat) : Nat → Bool
+  | 0 => checkVec q (clampedVec q 0)
+  | r + 1 => checkVec q (clampedVec q (r + 1)) && checkClampedVec q r
+
+theorem checkClampedVec_spec (q : Nat) :
+    ∀ r, checkClampedVec q r = true → ∀ k ≤ r, ∀ n < min q 11,
+      (clampedVec q k).get n ≤ (clampedVec q k).get (n + 1) := by
+  intro r
+  induction r with
+  | zero =>
+    intro h k hk n hn
+    have hk' : k = 0 := by omega
+    subst k
+    exact of_decide_eq_true (List.all_eq_true.mp h n (List.mem_range.mpr hn))
+  | succ r ih =>
+    intro h k hk n hn
+    simp only [checkClampedVec, Bool.and_eq_true] at h
+    obtain ⟨hcurrent, hprev⟩ := h
+    by_cases hlt : k ≤ r
+    · exact ih hprev k hlt n hn
+    · have hk' : k = r + 1 := by omega
+      subst k
+      exact of_decide_eq_true (List.all_eq_true.mp hcurrent n (List.mem_range.mpr hn))
+
+/-- Fixed-point upper bound for a history of size `q` at the target position. -/
 def clampedC160 (q : Nat) : Nat :=
-  expShifted (binomRowUb8 q) (clampedVec q BGS_R) 0
+  expShifted (binomRowUb16 q) (clampedVec q BGS_R) 0
 
 private theorem vec12_get_0 (u : Vec12) : u.get 0 = u.v0 := rfl
 private theorem vec12_get_1 (u : Vec12) : u.get 1 = u.v1 := rfl
@@ -1058,87 +845,91 @@ private theorem vec12_get_9 (u : Vec12) : u.get 9 = u.v9 := rfl
 private theorem vec12_get_10 (u : Vec12) : u.get 10 = u.v10 := rfl
 private theorem vec12_get_11 (u : Vec12) : u.get 11 = u.v11 := rfl
 
-private theorem clampedStepWin_v0 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v0 = 0 := rfl
-private theorem clampedStepWin_v1 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v1 =
+private theorem clampedStepWin_v0 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v0 = 0 := rfl
+private theorem clampedStepWin_v1 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v1 =
       divCeil (wf.w11 * expShifted w.r1 vec 1) SCALE_160 := rfl
-private theorem clampedStepWin_v2 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v2 =
+private theorem clampedStepWin_v2 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v2 =
       divCeil (wf.w21 * expShifted w.r2 vec 1 + wf.w22 * expShifted w.r2 vec 2) SCALE_160 := rfl
-private theorem clampedStepWin_v3 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v3 =
+private theorem clampedStepWin_v3 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v3 =
       divCeil (wf.w31 * expShifted w.r3 vec 1 + wf.w32 * expShifted w.r3 vec 2 + wf.w33 * expShifted w.r3 vec 3) SCALE_160 := rfl
-private theorem clampedStepWin_v4 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v4 =
+private theorem clampedStepWin_v4 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v4 =
       divCeil (wf.w41 * expShifted w.r4 vec 1 + wf.w42 * expShifted w.r4 vec 2 + wf.w43 * expShifted w.r4 vec 3 + wf.w44 * expShifted w.r4 vec 4) SCALE_160 := rfl
-private theorem clampedStepWin_v5 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v5 =
+private theorem clampedStepWin_v5 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v5 =
       divCeil (wf.w51 * expShifted w.r5 vec 1 + wf.w52 * expShifted w.r5 vec 2 + wf.w53 * expShifted w.r5 vec 3 + wf.w54 * expShifted w.r5 vec 4 + wf.w55 * expShifted w.r5 vec 5) SCALE_160 := rfl
-private theorem clampedStepWin_v6 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v6 =
+private theorem clampedStepWin_v6 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v6 =
       divCeil (wf.w61 * expShifted w.r6 vec 1 + wf.w62 * expShifted w.r6 vec 2 + wf.w63 * expShifted w.r6 vec 3 + wf.w64 * expShifted w.r6 vec 4 + wf.w65 * expShifted w.r6 vec 5 + wf.w66 * expShifted w.r6 vec 6) SCALE_160 := rfl
-private theorem clampedStepWin_v7 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v7 =
+private theorem clampedStepWin_v7 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v7 =
       divCeil (wf.w71 * expShifted w.r7 vec 1 + wf.w72 * expShifted w.r7 vec 2 + wf.w73 * expShifted w.r7 vec 3 + wf.w74 * expShifted w.r7 vec 4 + wf.w75 * expShifted w.r7 vec 5 + wf.w76 * expShifted w.r7 vec 6 + wf.w77 * expShifted w.r7 vec 7) SCALE_160 := rfl
-private theorem clampedStepWin_v8 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v8 =
+private theorem clampedStepWin_v8 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v8 =
       divCeil (wf.w81 * expShifted w.r8 vec 1 + wf.w82 * expShifted w.r8 vec 2 + wf.w83 * expShifted w.r8 vec 3 + wf.w84 * expShifted w.r8 vec 4 + wf.w85 * expShifted w.r8 vec 5 + wf.w86 * expShifted w.r8 vec 6 + wf.w87 * expShifted w.r8 vec 7 + wf.w88 * expShifted w.r8 vec 8) SCALE_160 := rfl
-private theorem clampedStepWin_v9 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v9 =
+private theorem clampedStepWin_v9 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v9 =
       divCeil (wf.w91 * expShifted w.r9 vec 1 + wf.w92 * expShifted w.r9 vec 2 + wf.w93 * expShifted w.r9 vec 3 + wf.w94 * expShifted w.r9 vec 4 + wf.w95 * expShifted w.r9 vec 5 + wf.w96 * expShifted w.r9 vec 6 + wf.w97 * expShifted w.r9 vec 7 + wf.w98 * expShifted w.r9 vec 8 + wf.w99 * expShifted w.r9 vec 9) SCALE_160 := rfl
-private theorem clampedStepWin_v10 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v10 =
+private theorem clampedStepWin_v10 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v10 =
       divCeil (wf.w101 * expShifted w.r10 vec 1 + wf.w102 * expShifted w.r10 vec 2 + wf.w103 * expShifted w.r10 vec 3 + wf.w104 * expShifted w.r10 vec 4 + wf.w105 * expShifted w.r10 vec 5 + wf.w106 * expShifted w.r10 vec 6 + wf.w107 * expShifted w.r10 vec 7 + wf.w108 * expShifted w.r10 vec 8 + wf.w109 * expShifted w.r10 vec 9 + wf.w1010 * expShifted w.r10 vec 10) SCALE_160 := rfl
-private theorem clampedStepWin_v11 (wf : WfTable) (w : Win11) (vec : Vec12) :
-    (clampedStepWin wf w vec).v11 = expShifted w.r0 vec 0 := rfl
+private theorem clampedStepWin_v11 (wf : WfTable) (w : Win11) (sat : BinomUb11) (vec : Vec12) :
+    (clampedStepWin wf w sat vec).v11 = expShifted sat vec 0 := rfl
 
-private theorem clampedStep_get_eq (q j : Nat) (hj1 : 1 ≤ j) (hj6 : j ≤ 10) (vec : Vec12) :
-    (clampedStepWin mkWfTable (win11Iter q).2 vec).get j =
-      divCeil (∑ v ∈ Finset.range j, wfEntry j (v + 1) * expShifted (binomRowUb (q - j)) vec (v + 1))
+theorem clampedVec_saturated (q r : ℕ) :
+    (clampedVec q (r + 1)).get 11 = expShifted (binomRowUb32 q) (clampedVec q r) 0 := by
+  rw [clampedVec, vec12_get_11, clampedStepWin_v11]
+
+theorem clampedStep_get_eq (q j : Nat) (hj1 : 1 ≤ j) (hj6 : j ≤ 10) (vec : Vec12) :
+    (clampedStepWin mkWfTable (win11Iter q).2 (binomRowUb32 q) vec).get j =
+      divCeil (∑ v ∈ Finset.range j, wfEntry j (v + 1) * expShifted (binomRowUb128 (q - j)) vec (v + 1))
         SCALE_160 := by
   have hw := (win11Iter_spec q).2
   rcases (by omega : j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10) with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [vec12_get_1, clampedStepWin_v1,
         show mkWfTable.w11 = wfEntry 1 1 from rfl,
-        show (win11Iter q).2.r1 = binomRowUb (q - 1) from hw 1 (by decide)]
+        show (win11Iter q).2.r1 = binomRowUb128 (q - 1) from hw 1 (by decide)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add]
   · rw [vec12_get_2, clampedStepWin_v2,
         show mkWfTable.w21 = wfEntry 2 1 from rfl, show mkWfTable.w22 = wfEntry 2 2 from rfl,
-        show (win11Iter q).2.r2 = binomRowUb (q - 2) from hw 2 (by decide)]
+        show (win11Iter q).2.r2 = binomRowUb128 (q - 2) from hw 2 (by decide)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add]
   · rw [vec12_get_3, clampedStepWin_v3,
         show mkWfTable.w31 = wfEntry 3 1 from rfl, show mkWfTable.w32 = wfEntry 3 2 from rfl, show mkWfTable.w33 = wfEntry 3 3 from rfl,
-        show (win11Iter q).2.r3 = binomRowUb (q - 3) from hw 3 (by decide)]
+        show (win11Iter q).2.r3 = binomRowUb128 (q - 3) from hw 3 (by decide)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add]
   · rw [vec12_get_4, clampedStepWin_v4,
         show mkWfTable.w41 = wfEntry 4 1 from rfl, show mkWfTable.w42 = wfEntry 4 2 from rfl, show mkWfTable.w43 = wfEntry 4 3 from rfl, show mkWfTable.w44 = wfEntry 4 4 from rfl,
-        show (win11Iter q).2.r4 = binomRowUb (q - 4) from hw 4 (by decide)]
+        show (win11Iter q).2.r4 = binomRowUb128 (q - 4) from hw 4 (by decide)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add]
   · rw [vec12_get_5, clampedStepWin_v5,
         show mkWfTable.w51 = wfEntry 5 1 from rfl, show mkWfTable.w52 = wfEntry 5 2 from rfl, show mkWfTable.w53 = wfEntry 5 3 from rfl, show mkWfTable.w54 = wfEntry 5 4 from rfl, show mkWfTable.w55 = wfEntry 5 5 from rfl,
-        show (win11Iter q).2.r5 = binomRowUb (q - 5) from hw 5 (by decide)]
+        show (win11Iter q).2.r5 = binomRowUb128 (q - 5) from hw 5 (by decide)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add]
   · rw [vec12_get_6, clampedStepWin_v6,
         show mkWfTable.w61 = wfEntry 6 1 from rfl, show mkWfTable.w62 = wfEntry 6 2 from rfl, show mkWfTable.w63 = wfEntry 6 3 from rfl, show mkWfTable.w64 = wfEntry 6 4 from rfl, show mkWfTable.w65 = wfEntry 6 5 from rfl, show mkWfTable.w66 = wfEntry 6 6 from rfl,
-        show (win11Iter q).2.r6 = binomRowUb (q - 6) from hw 6 (by decide)]
+        show (win11Iter q).2.r6 = binomRowUb128 (q - 6) from hw 6 (by decide)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add]
   · rw [vec12_get_7, clampedStepWin_v7,
         show mkWfTable.w71 = wfEntry 7 1 from rfl, show mkWfTable.w72 = wfEntry 7 2 from rfl, show mkWfTable.w73 = wfEntry 7 3 from rfl, show mkWfTable.w74 = wfEntry 7 4 from rfl, show mkWfTable.w75 = wfEntry 7 5 from rfl, show mkWfTable.w76 = wfEntry 7 6 from rfl, show mkWfTable.w77 = wfEntry 7 7 from rfl,
-        show (win11Iter q).2.r7 = binomRowUb (q - 7) from hw 7 (by decide)]
+        show (win11Iter q).2.r7 = binomRowUb128 (q - 7) from hw 7 (by decide)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add]
   · rw [vec12_get_8, clampedStepWin_v8,
         show mkWfTable.w81 = wfEntry 8 1 from rfl, show mkWfTable.w82 = wfEntry 8 2 from rfl, show mkWfTable.w83 = wfEntry 8 3 from rfl, show mkWfTable.w84 = wfEntry 8 4 from rfl, show mkWfTable.w85 = wfEntry 8 5 from rfl, show mkWfTable.w86 = wfEntry 8 6 from rfl, show mkWfTable.w87 = wfEntry 8 7 from rfl, show mkWfTable.w88 = wfEntry 8 8 from rfl,
-        show (win11Iter q).2.r8 = binomRowUb (q - 8) from hw 8 (by decide)]
+        show (win11Iter q).2.r8 = binomRowUb128 (q - 8) from hw 8 (by decide)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add]
   · rw [vec12_get_9, clampedStepWin_v9,
         show mkWfTable.w91 = wfEntry 9 1 from rfl, show mkWfTable.w92 = wfEntry 9 2 from rfl, show mkWfTable.w93 = wfEntry 9 3 from rfl, show mkWfTable.w94 = wfEntry 9 4 from rfl, show mkWfTable.w95 = wfEntry 9 5 from rfl, show mkWfTable.w96 = wfEntry 9 6 from rfl, show mkWfTable.w97 = wfEntry 9 7 from rfl, show mkWfTable.w98 = wfEntry 9 8 from rfl, show mkWfTable.w99 = wfEntry 9 9 from rfl,
-        show (win11Iter q).2.r9 = binomRowUb (q - 9) from hw 9 (by decide)]
+        show (win11Iter q).2.r9 = binomRowUb128 (q - 9) from hw 9 (by decide)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add]
   · rw [vec12_get_10, clampedStepWin_v10,
         show mkWfTable.w101 = wfEntry 10 1 from rfl, show mkWfTable.w102 = wfEntry 10 2 from rfl, show mkWfTable.w103 = wfEntry 10 3 from rfl, show mkWfTable.w104 = wfEntry 10 4 from rfl, show mkWfTable.w105 = wfEntry 10 5 from rfl, show mkWfTable.w106 = wfEntry 10 6 from rfl, show mkWfTable.w107 = wfEntry 10 7 from rfl, show mkWfTable.w108 = wfEntry 10 8 from rfl, show mkWfTable.w109 = wfEntry 10 9 from rfl, show mkWfTable.w1010 = wfEntry 10 10 from rfl,
-        show (win11Iter q).2.r10 = binomRowUb (q - 10) from hw 10 (by decide)]
+        show (win11Iter q).2.r10 = binomRowUb128 (q - 10) from hw 10 (by decide)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add]
 
 
@@ -1329,12 +1120,12 @@ theorem average_bgsCoverUb_le_sum :
 
 /-- Rational form of the evaluators' occupancy clause `p_acc · covscale · E[C] ≤ allow`. -/
 theorem occ_frac (P E S NUM DEN : ℚ) (hS : 0 < S) (hD : 0 < DEN)
-    (h : P * E * 1073741824 * DEN ≤ NUM * S * 2 ^ 206 * 1073741820) :
-    P / 2 ^ 206 * (1073741824 / 1073741820) * (E / S) ≤ NUM / DEN := by
-  have hW : (0 : ℚ) < 2 ^ 206 * 1073741820 * S := by positivity
+    (h : P * E * 1073741824 * DEN ≤ NUM * S * 2 ^ 207 * 1073741820) :
+    P / 2 ^ 207 * (1073741824 / 1073741820) * (E / S) ≤ NUM / DEN := by
+  have hW : (0 : ℚ) < 2 ^ 207 * 1073741820 * S := by positivity
   rw [le_div_iff₀ hD]
-  have heq : P / 2 ^ 206 * (1073741824 / 1073741820) * (E / S) * DEN =
-      (P * E * 1073741824 * DEN) / (2 ^ 206 * 1073741820 * S) := by
+  have heq : P / 2 ^ 207 * (1073741824 / 1073741820) * (E / S) * DEN =
+      (P * E * 1073741824 * DEN) / (2 ^ 207 * 1073741820 * S) := by
     field_simp
   rw [heq, div_le_iff₀ hW]
   linarith

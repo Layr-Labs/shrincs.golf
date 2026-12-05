@@ -113,17 +113,64 @@ private theorem shr3 (p : Word) : p >>> 3 = BitVec.ofNat 64 (p.toNat / 8) := by
   rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, bv_ofNat_toNat_of_lt
     (lt_of_le_of_lt (Nat.div_le_self _ _) p.isLt)]
 
-private theorem bit_addr (p : Word) :
-    (p >>> 3) + SEL_BASE + 168#64 = SEL_BASE + BitVec.ofNat 64 (168 + p.toNat / 8) := by
-  rw [shr3, BitVec.add_comm _ SEL_BASE, BitVec.add_assoc,
-    show (168#64 : Word) = BitVec.ofNat 64 168 by rfl, bv_ofNat_add, Nat.add_comm]
+private def StreamAt (tableBase : Word) (disp : BitVec 12) (s : MachineState) : Prop :=
+  ∀ i < 1576,
+    let addr := tableBase + signExtend12 disp + BitVec.ofNat 64 i
+    accessValid addr 1 = true ∧ s.getByte addr = gammaByte (168 + i)
+
+private theorem Run.stream {clob : List Reg} {image : Image} {s t : MachineState} {n : Nat}
+    {tableBase : Word} {disp : BitVec 12} (h : Run clob image s t n)
+    (ht : StreamAt tableBase disp s) : StreamAt tableBase disp t := by
+  intro i hi
+  exact ⟨(ht i hi).1, by unfold MachineState.getByte; rw [h.mem]; exact (ht i hi).2⟩
+
+private theorem anchoredStream {s : MachineState} (tab : SelTableAt s) : StreamAt SEL_BASE 168#12 s := by
+  intro i hi
+  have ha : SEL_BASE + signExtend12 168#12 + BitVec.ofNat 64 i = SEL_BASE + BitVec.ofNat 64 (168 + i) := by
+    rw [BitVec.add_assoc, show signExtend12 168#12 = BitVec.ofNat 64 168 by rfl, bv_ofNat_add]
+  dsimp
+  rw [ha]
+  exact ⟨tableAccess _ 1 (by omega) (by omega) (Nat.mod_one _), tableByte tab _ (by omega)⟩
+
+private theorem signStream {s : MachineState} (tab : SignTableAt s) : StreamAt SIGN_SEL_BASE 0#12 s := by
+  intro i hi
+  dsimp
+  rw [show signExtend12 0#12 = 0#64 by rfl, BitVec.add_zero]
+  refine ⟨accessValid_of_nat _ 1 ?_ (Nat.mod_one _), (tab i hi).trans (gammaStreamByte_eq i hi).symm⟩
+  rw [signSel_addr_toNat i hi]
+  unfold SIGN_SEL_LO MEMORY_BYTES
+  omega
+
+private theorem loopSub {image : Image} {base : Word} {load : BitVec 32}
+    (code : CodeAt image (offset base 5) (gammaLoopCode load))
+    (i len : Nat) (hi : 5 ≤ i) (hlen : i + len ≤ 24) :
+    CodeAt image (offset base i) (((gammaLoopCode load).drop (i - 5)).take len) := by
+  have hc : (gammaLoopCode load).length = 19 := rfl
+  have hs := CodeAt.sub code (i - 5) len (by rw [hc]; omega)
+  rwa [offset_add, show 5 + (i - 5) = i by omega] at hs
+
+private theorem loopFetch {image : Image} {base : Word} {load : BitVec 32}
+    (code : CodeAt image (offset base 5) (gammaLoopCode load))
+    (i : Nat) (hi : 5 ≤ i) (w : BitVec 32)
+    (hw : (gammaLoopCode load)[i - 5]? = some w) (s : MachineState)
+    (pc : s.pc = offset base i) : fetch image s = decodeInstruction w := by
+  apply CodeAt.fetch_at code (i - 5) w hw s
+  rw [offset_add, show 5 + (i - 5) = i by omega]
+  exact pc
+
+private theorem bit_addr (tableBase : Word) (disp : BitVec 12) (p : Word) :
+    (p >>> 3) + tableBase + signExtend12 disp =
+      tableBase + signExtend12 disp + BitVec.ofNat 64 (p.toNat / 8) := by
+  rw [shr3, BitVec.add_comm _ (signExtend12 disp), BitVec.add_comm _ tableBase, ← BitVec.add_assoc]
+  rw [BitVec.add_comm (signExtend12 disp) tableBase]
 
 /-- One iteration of the bit reader, including both conditional branches. -/
-private theorem bitStep {image : Image} {base p a r : Word} {s : MachineState}
-    (code : CodeAt image (offset base 2) (gammaSelectCode.drop 2))
+private theorem bitStep {image : Image} {base tableBase p a r : Word} {load : BitVec 32} {disp : BitVec 12} {s : MachineState}
+    (code : CodeAt image (offset base 5) (gammaLoopCode load))
+    (hload : decodeInstruction load = some (.base (.LBU .x12 .x12 disp)))
     (hpc : s.pc = offset base 7)
     (hp : s.getReg .x28 = p) (ha : s.getReg .x10 = a) (hr : s.getReg .x30 = r)
-    (hbase : s.getReg .x2 = SEL_BASE) (htab : SelTableAt s) (hbound : p.toNat < 12608) :
+    (hbase : s.getReg .x2 = tableBase) (htab : StreamAt tableBase disp s) (hbound : p.toNat < 12608) :
     let a' := (a <<< 1) + gammaBit p
     let r' := (if a' = 0#64 then r + 2#64 else r) + 0xffffffffffffffff#64
     ∃ t, Run BitClob image s t (if a' = 0#64 then 13 else 12) ∧
@@ -134,22 +181,21 @@ private theorem bitStep {image : Image} {base p a r : Word} {s : MachineState}
   change ∃ t, Run BitClob image s t (if a' = 0#64 then 13 else 12) ∧
     t.pc = (if r' = 0#64 then offset base 20 else offset base 7) ∧
     t.getReg .x28 = p + 1 ∧ t.getReg .x10 = a' ∧ t.getReg .x30 = r'
-  have subA : CodeAt image (offset base 7) (frag 7 2) := bodySub code 7 2 (by decide) (by decide)
+  have subA : CodeAt image (offset base 7) (frag 7 2) := loopSub code 7 2 (by decide) (by decide)
   have st1 := symRun_reloc symBitAddr rfl subA s hpc trivial
   set s1 := symBitAddr.res.st.toState s (symBitAddr.res.pc.eval s + (offset base 7 - 0x1000#64))
   have run1 : Run BitClob image s s1 2 :=
     ⟨st1, symRegs (r := symBitAddr.res) rfl, SymState.memEq_of_nil (st := symBitAddr.res.st) rfl s _⟩
   have pc1 : s1.pc = offset base 9 := by
     exact relocate base 7 8#64
-  have addr1 : s1.getReg .x12 + signExtend12 168#12 = SEL_BASE + BitVec.ofNat 64 (168 + p.toNat / 8) := by
+  have addr1 : s1.getReg .x12 + signExtend12 disp = tableBase + signExtend12 disp + BitVec.ofNat 64 (p.toNat / 8) := by
     simp only [s1, SymState.toState_getReg, symBitAddr.res, RegFile.get, E.eval, BinOp.eval, hp, hbase]
-    exact bit_addr p
-  have fetch1 : fetch image s1 = some (.base (.LBU .x12 .x12 168#12)) := by
-    rw [bodyFetch code 9 (by decide) _ (by rfl) s1 pc1]
-    rfl
-  have hi : 168 + p.toNat / 8 < 1744 := by omega
-  have st2 := Steps.of_lbu fetch1 (by rw [addr1]; exact tableAccess _ 1 hi (by omega) (by omega))
-  set s2 := (s1.setReg .x12 ((s1.getByte (s1.getReg .x12 + signExtend12 168#12)).zeroExtend 64)).setPC (s1.pc + 4#64)
+    exact bit_addr tableBase disp p
+  have fetch1 : fetch image s1 = some (.base (.LBU .x12 .x12 disp)) :=
+    (loopFetch code 9 (by decide) load rfl s1 pc1).trans hload
+  have hi : p.toNat / 8 < 1576 := by omega
+  have st2 := Steps.of_lbu fetch1 (by rw [addr1]; exact (htab _ hi).1)
+  set s2 := (s1.setReg .x12 ((s1.getByte (s1.getReg .x12 + signExtend12 disp)).zeroExtend 64)).setPC (s1.pc + 4#64)
   have run2 : Run BitClob image s s2 3 := run1.trans (Run.setReg st2 (by decide))
   have pc2 : s2.pc = offset base 10 := by
     change s1.pc + 4#64 = _
@@ -158,7 +204,7 @@ private theorem bitStep {image : Image} {base p a r : Word} {s : MachineState}
   have byte2 : s2.getReg .x12 = (gammaByte (168 + p.toNat / 8)).zeroExtend 64 := by
     change ((s1.setReg .x12 _).setPC _).getReg .x12 = _
     rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), addr1,
-      tableByte (run1.table htab) _ hi]
+      (run1.stream htab _ hi).2]
   have pos2 : s2.getReg .x28 = p := by
     change ((s1.setReg .x12 _).setPC _).getReg .x28 = _
     rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne s1 .x12 .x28 _ (by decide)]
@@ -169,7 +215,7 @@ private theorem bitStep {image : Image} {base p a r : Word} {s : MachineState}
   have rem2 : s2.getReg .x30 = r := by
     rw [show s2.getReg .x30 = s1.getReg .x30 from rfl]
     exact (SymState.regsPreserved (st := symBitAddr.res.st) (clob := [.x12]) rfl s _ .x30 (by decide)).trans hr
-  have subV : CodeAt image (offset base 10) (frag 10 7) := bodySub code 10 7 (by decide) (by decide)
+  have subV : CodeAt image (offset base 10) (frag 10 7) := loopSub code 10 7 (by decide) (by decide)
   have st3 := symRun_reloc symBitValue rfl subV s2 pc2 trivial
   set s3 := symBitValue.res.st.toState s2 (symBitValue.res.pc.eval s2 + (offset base 10 - 0x1000#64))
   have run3 : Run BitClob image s s3 10 := run2.trans
@@ -194,7 +240,7 @@ private theorem bitStep {image : Image} {base p a r : Word} {s : MachineState}
   have rem3 : s3.getReg .x30 = r :=
     (SymState.regsPreserved (st := symBitValue.res.st) (clob := [.x10,.x12,.x14,.x28]) rfl s2 _ .x30 (by decide)).trans rem2
   by_cases hz : a' = 0#64
-  · have subZ : CodeAt image (offset base 17) (frag 17 3) := bodySub code 17 3 (by decide) (by decide)
+  · have subZ : CodeAt image (offset base 17) (frag 17 3) := loopSub code 17 3 (by decide) (by decide)
     have st4 := symRun_reloc symBitZero rfl subZ s3 (by simpa only [hz, if_true] using pc3) trivial
     set s4 := symBitZero.res.st.toState s3 (symBitZero.res.pc.eval s3 + (offset base 17 - 0x1000#64))
     have step4 : Run BitClob image s3 s4 3 :=
@@ -215,7 +261,7 @@ private theorem bitStep {image : Image} {base p a r : Word} {s : MachineState}
     · exact (SymState.regsPreserved (st := symBitZero.res.st) (clob := [.x30]) rfl s3 _ .x28 (by decide)).trans pos3
     · exact (SymState.regsPreserved (st := symBitZero.res.st) (clob := [.x30]) rfl s3 _ .x10 (by decide)).trans val3
     · simp only [s4, SymState.toState_getReg, symBitZero.res, RegFile.get, E.eval, BinOp.eval, rem3, rr]
-  · have subN : CodeAt image (offset base 18) (frag 18 2) := bodySub code 18 2 (by decide) (by decide)
+  · have subN : CodeAt image (offset base 18) (frag 18 2) := loopSub code 18 2 (by decide) (by decide)
     have st4 := symRun_reloc symBitNonzero rfl subN s3 (by simpa only [hz, if_false] using pc3) trivial
     set s4 := symBitNonzero.res.st.toState s3 (symBitNonzero.res.pc.eval s3 + (offset base 18 - 0x1000#64))
     have step4 : Run BitClob image s3 s4 2 :=
@@ -236,13 +282,14 @@ private theorem bitStep {image : Image} {base p a r : Word} {s : MachineState}
     · exact (SymState.regsPreserved (st := symBitNonzero.res.st) (clob := [.x30]) rfl s3 _ .x10 (by decide)).trans val3
     · simp only [s4, SymState.toState_getReg, symBitNonzero.res, RegFile.get, E.eval, BinOp.eval, rem3, rr]
 
-private theorem readLoop {image : Image} {base : Word}
-    (code : CodeAt image (offset base 2) (gammaSelectCode.drop 2)) (fuel : Nat)
+private theorem readLoop {image : Image} {base tableBase : Word} {load : BitVec 32} {disp : BitVec 12}
+    (code : CodeAt image (offset base 5) (gammaLoopCode load))
+    (hload : decodeInstruction load = some (.base (.LBU .x12 .x12 disp))) (fuel : Nat)
     {s : MachineState} {p a r : Word} {g : GammaGap}
     (read : gammaRead fuel p a r = some g)
     (pc : s.pc = offset base 7)
     (pos : s.getReg .x28 = p) (acc : s.getReg .x10 = a) (count : s.getReg .x30 = r)
-    (hbase : s.getReg .x2 = SEL_BASE) (tab : SelTableAt s) :
+    (hbase : s.getReg .x2 = tableBase) (tab : StreamAt tableBase disp s) :
     ∃ t, Run BitClob image s t g.cost ∧ t.pc = offset base 20 ∧
       t.getReg .x28 = g.pos ∧ t.getReg .x10 = g.value := by
   induction fuel generalizing s p a r g with
@@ -256,7 +303,7 @@ private theorem readLoop {image : Image} {base : Word}
       let cost := if a' = 0#64 then 13 else 12
       change (if r' = 0#64 then some ⟨p + 1, a', cost⟩
         else (gammaRead fuel (p + 1) a' r').map (fun g => { g with cost := cost + g.cost })) = some g at read
-      obtain ⟨u, run, upc, upos, uacc, ucount⟩ := bitStep code pc pos acc count hbase tab hbound
+      obtain ⟨u, run, upc, upos, uacc, ucount⟩ := bitStep code hload pc pos acc count hbase tab hbound
       change u.pc = (if r' = 0#64 then offset base 20 else offset base 7) at upc
       by_cases last : r' = 0#64
       · rw [if_pos last, Option.some.injEq] at read
@@ -267,45 +314,46 @@ private theorem readLoop {image : Image} {base : Word}
         obtain ⟨mid, hmid, rfl⟩ := read
         rw [if_neg last] at upc
         obtain ⟨t, hrun, hpc, hp, ha⟩ := ih hmid upc
-          upos uacc ucount ((run.regs .x2 (by decide)).trans hbase) (run.table tab)
+          upos uacc ucount ((run.regs .x2 (by decide)).trans hbase) (run.stream tab)
         exact ⟨t, run.trans hrun, hpc, hp, ha⟩
     · simp at read
 
-private theorem dec (n : Nat) (hn : n < 128) :
+private theorem dec (n : Nat) (hn : n < 5352) :
     BitVec.ofNat 64 (n + 1) + 0xffffffffffffffff#64 = BitVec.ofNat 64 n :=
   bv_ofNat_add_neg1 (by omega)
 
-private theorem word_nonzero {n : Nat} (hn : n < 128) (hpos : n ≠ 0) :
+private theorem word_nonzero {n : Nat} (hn : n < 5352) (hpos : n ≠ 0) :
     BitVec.ofNat 64 n ≠ 0#64 := by
   intro h
   apply hpos
   have hn' := congrArg BitVec.toNat h
   rwa [bv_ofNat_toNat_of_lt (by omega), show (0#64 : Word).toNat = 0 from rfl] at hn'
 
-private theorem advanceRun {image : Image} {base : Word}
-    (code : CodeAt image (offset base 2) (gammaSelectCode.drop 2)) {n : Nat} (hn : n + 1 < 128)
+private theorem advanceRun {image : Image} {base tableBase : Word} {load : BitVec 32} {disp : BitVec 12}
+    (code : CodeAt image (offset base 5) (gammaLoopCode load))
+    (hload : decodeInstruction load = some (.base (.LBU .x12 .x12 disp))) {n : Nat} (hn : n + 1 < 5352)
     {s : MachineState} {c out : GammaCursor}
     (advance : gammaAdvance c = some out)
     (pc : s.pc = offset base 5) (pos : s.getReg .x28 = c.pos) (rank : s.getReg .x7 = c.rank)
     (count : s.getReg .x31 = BitVec.ofNat 64 (n + 1))
-    (hbase : s.getReg .x2 = SEL_BASE) (tab : SelTableAt s) :
+    (hbase : s.getReg .x2 = tableBase) (tab : StreamAt tableBase disp s) :
     ∃ t, Run Clob image s t (out.cost - c.cost) ∧ c.cost ≤ out.cost ∧
       t.pc = (if n = 0 then offset base 23 else offset base 5) ∧
       t.getReg .x28 = out.pos ∧ t.getReg .x7 = out.rank ∧ t.getReg .x31 = BitVec.ofNat 64 n := by
   rw [gammaAdvance, Option.map_eq_some_iff] at advance
   obtain ⟨g, read, rfl⟩ := advance
-  have subI : CodeAt image (offset base 5) (frag 5 2) := bodySub code 5 2 (by decide) (by decide)
+  have subI : CodeAt image (offset base 5) (frag 5 2) := loopSub code 5 2 (by decide) (by decide)
   have st1 := symRun_reloc symGapInit rfl subI s pc trivial
   set s1 := symGapInit.res.st.toState s (symGapInit.res.pc.eval s + (offset base 5 - 0x1000#64))
   have run1 : Run [.x10,.x30] image s s1 2 :=
     ⟨st1, symRegs (r := symGapInit.res) rfl, SymState.memEq_of_nil (st := symGapInit.res.st) rfl s _⟩
   have pc1 : s1.pc = offset base 7 := relocate base 5 8#64
   obtain ⟨s2, run2, pc2, pos2, val2⟩ :=
-    readLoop code 21 read pc1 ((run1.regs .x28 (by decide)).trans pos) rfl rfl
-      ((run1.regs .x2 (by decide)).trans hbase) (run1.table tab)
+    readLoop code hload 21 read pc1 ((run1.regs .x28 (by decide)).trans pos) rfl rfl
+      ((run1.regs .x2 (by decide)).trans hbase) (run1.stream tab)
   have rank2 := (run2.regs .x7 (by decide)).trans ((run1.regs .x7 (by decide)).trans rank)
   have count2 := (run2.regs .x31 (by decide)).trans ((run1.regs .x31 (by decide)).trans count)
-  have subF : CodeAt image (offset base 20) (frag 20 3) := bodySub code 20 3 (by decide) (by decide)
+  have subF : CodeAt image (offset base 20) (frag 20 3) := loopSub code 20 3 (by decide) (by decide)
   have st3 := symRun_reloc symGapFinish rfl subF s2 pc2 trivial
   set s3 := symGapFinish.res.st.toState s2 (symGapFinish.res.pc.eval s2 + (offset base 20 - 0x1000#64))
   have run3 : Run [.x7,.x31] image s2 s3 3 :=
@@ -325,14 +373,15 @@ private theorem advanceRun {image : Image} {base : Word}
   · simp only [s3, SymState.toState_getReg, symGapFinish.res, RegFile.get, E.eval, BinOp.eval, val2, rank2]
   · simp only [s3, SymState.toState_getReg, symGapFinish.res, RegFile.get, E.eval, BinOp.eval, count2, dec n (by omega)]
 
-private theorem walkRun {image : Image} {base : Word}
-    (code : CodeAt image (offset base 2) (gammaSelectCode.drop 2)) (n : Nat) (hn : n < 128)
+private theorem walkRun {image : Image} {base tableBase : Word} {load : BitVec 32} {disp : BitVec 12}
+    (code : CodeAt image (offset base 5) (gammaLoopCode load))
+    (hload : decodeInstruction load = some (.base (.LBU .x12 .x12 disp))) (n : Nat) (hn : n < 5352)
     {s : MachineState} {c out : GammaCursor}
     (walk : gammaWalk n c = some out)
     (pc : s.pc = (if n = 0 then offset base 23 else offset base 5))
     (pos : s.getReg .x28 = c.pos) (rank : s.getReg .x7 = c.rank)
     (count : s.getReg .x31 = BitVec.ofNat 64 n)
-    (hbase : s.getReg .x2 = SEL_BASE) (tab : SelTableAt s) :
+    (hbase : s.getReg .x2 = tableBase) (tab : StreamAt tableBase disp s) :
     ∃ t, Run Clob image s t (out.cost - c.cost) ∧ c.cost ≤ out.cost ∧
       t.pc = offset base 23 ∧ t.getReg .x7 = out.rank := by
   induction n generalizing s c out with
@@ -345,9 +394,9 @@ private theorem walkRun {image : Image} {base : Word}
     rw [gammaWalk, Option.bind_eq_some_iff] at walk
     obtain ⟨mid, hmid, hout⟩ := walk
     obtain ⟨u, hrun, hcost, hpc, hp, hr, hn'⟩ :=
-      advanceRun code hn hmid (by simpa using pc) pos rank count hbase tab
+      advanceRun code hload hn hmid (by simpa using pc) pos rank count hbase tab
     obtain ⟨t, hrun', hcost', hpc', hr'⟩ :=
-      ih (by omega) hout hpc hp hr hn' ((hrun.regs .x2 (by decide)).trans hbase) (hrun.table tab)
+      ih (by omega) hout hpc hp hr hn' ((hrun.regs .x2 (by decide)).trans hbase) (hrun.stream tab)
     exact ⟨t, (hrun.trans hrun').of_eq (by omega), by omega, hpc', hr'⟩
 
 /-- A naturally aligned halfword is its two bytes in little-endian order. -/
@@ -495,8 +544,11 @@ theorem selectRun {image : Image} {base : Word}
   obtain ⟨pivot, ranA, pcA, posA, rankA, countA⟩ :=
     anchorRun code k hk pc block idx pos tab
   obtain ⟨out, walk, rankOut, costOut⟩ := gammaLookup_spec k hk
-  obtain ⟨u, ranB, _, pcu, ranku⟩ := walkRun code (k % 128) (by omega) walk
-    pcA posA rankA countA ((ranA.regs .x2 (by decide)).trans hbase) (ranA.table tab)
+  have loop : CodeAt image (offset base 5) (gammaLoopCode 0x0a864603#32) := by
+    have hs := CodeAt.sub code 3 19 (by decide)
+    rwa [offset_add] at hs
+  obtain ⟨u, ranB, _, pcu, ranku⟩ := walkRun loop rfl (k % 128) (by omega) walk
+    pcA posA rankA countA ((ranA.regs .x2 (by decide)).trans hbase) (ranA.stream (anchoredStream tab))
   have hu : fetch image u = some (.base (.JALR .x0 .x5 0#12)) := by
     rw [bodyFetch code 23 (by decide) _ (by rfl) u pcu]
     rfl
@@ -507,6 +559,29 @@ theorem selectRun {image : Image} {base : Word}
   refine ⟨_, _, total.steps, by change 3 + (out.cost - 0) + 1 ≤ _; omega, ?_, ?_, total.regs, total.mem⟩
   · change u.getReg .x5 &&& ~~~1#64 = _
     rw [ranB.regs .x5 (by decide), ranA.regs .x5 (by decide)]
+  · simpa only [MachineState.getReg_setPC, ranku] using rankOut
+
+/-- The signer starts at rank zero and bit zero and only enters the loop for positive indices. -/
+theorem signSelectRun {image : Image} {base : Word}
+    (code : CodeAt image (offset base 5) (gammaLoopCode 0x00064603#32)) {s : MachineState}
+    (k : Nat) (hk : k < 5352) (hp : k ≠ 0) (pc : s.pc = offset base 5)
+    (rank : s.getReg .x7 = 0#64) (pos : s.getReg .x28 = 0#64) (idx : s.getReg .x31 = BitVec.ofNat 64 k)
+    (hbase : s.getReg .x2 = SIGN_SEL_BASE) (tab : SignTableAt s) :
+    ∃ t n, Steps image s n n t ∧ n ≤ gammaSignMaxGapCycles + 1 ∧
+      t.pc = s.getReg .x5 &&& ~~~1#64 ∧ (t.getReg .x7).toNat = d180Sel k ∧
+      RegsPreserved Clob s t ∧ (∀ a, t.getMem a = s.getMem a) := by
+  obtain ⟨out, walk, rankOut, costOut⟩ := gammaSignLookup_spec k hk
+  obtain ⟨u, ran, _, pcu, ranku⟩ := walkRun code rfl k hk walk
+    (by simpa only [hp, if_false] using pc) pos rank idx hbase (signStream tab)
+  have hu : fetch image u = some (.base (.JALR .x0 .x5 0#12)) :=
+    (loopFetch code 23 (by decide) _ rfl u pcu).trans rfl
+  have stepRet : Steps image u 1 1 (u.setPC (u.getReg .x5 &&& ~~~1#64)) := by
+    refine Steps.step hu ?_ (Steps.refl _)
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
+  have total := ran.trans (Run.setPC (clob := Clob) stepRet)
+  refine ⟨_, _, total.steps, by change (out.cost - 0) + 1 ≤ _; omega, ?_, ?_, total.regs, total.mem⟩
+  · change u.getReg .x5 &&& ~~~1#64 = _
+    rw [ran.regs .x5 (by decide)]
   · simpa only [MachineState.getReg_setPC, ranku] using rankOut
 
 end ShrincsGolfCandidate.Bgs4.Machine.GammaSelect

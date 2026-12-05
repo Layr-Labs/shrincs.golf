@@ -52,29 +52,29 @@ def gammaWalk : Nat → GammaCursor → Option GammaCursor
 
 def gammaMaxGapCycles : Nat := 5934
 
-def gammaCheckRow (i : Nat) (c : GammaCursor) : Bool :=
-  c.rank.toNat == d180SelN i && c.cost ≤ gammaMaxGapCycles
+def gammaCheckRow (bound i : Nat) (c : GammaCursor) : Bool :=
+  c.rank.toNat == d180SelN i && c.cost ≤ bound
 
-def gammaCheckFrom : Nat → Nat → GammaCursor → Bool
-  | 0, i, c => gammaCheckRow i c
+def gammaCheckFrom (bound : Nat) : Nat → Nat → GammaCursor → Bool
+  | 0, i, c => gammaCheckRow bound i c
   | n + 1, i, c =>
-      gammaCheckRow i c &&
+      gammaCheckRow bound i c &&
         match gammaAdvance c with
         | none => false
-        | some next => gammaCheckFrom n (i + 1) next
+        | some next => gammaCheckFrom bound n (i + 1) next
 
 def gammaCheckBlock (b : Nat) : Bool :=
   if b < 42 then
-    gammaCheckFrom (min 127 (5351 - 128 * b)) (128 * b) (gammaAnchor b)
+    gammaCheckFrom gammaMaxGapCycles (min 127 (5351 - 128 * b)) (128 * b) (gammaAnchor b)
   else true
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
 theorem gammaCheck : allBelow gammaCheckBlock 0 6 = true := by decide +kernel
 
-theorem gammaCheckFrom_spec {fuel i : Nat} {c : GammaCursor}
-    (h : gammaCheckFrom fuel i c = true) {n : Nat} (hn : n ≤ fuel) :
-    ∃ out, gammaWalk n c = some out ∧ gammaCheckRow (i + n) out = true := by
+theorem gammaCheckFrom_spec {bound fuel i : Nat} {c : GammaCursor}
+    (h : gammaCheckFrom bound fuel i c = true) {n : Nat} (hn : n ≤ fuel) :
+    ∃ out, gammaWalk n c = some out ∧ gammaCheckRow bound (i + n) out = true := by
   induction n generalizing fuel i c with
   | zero =>
     refine ⟨c, rfl, ?_⟩
@@ -106,6 +106,23 @@ theorem gammaLookup_spec (k : Nat) (hk : k < 5352) :
   obtain ⟨out, hout, hrow⟩ := gammaCheckFrom_spec hblock
     (by omega : k % 128 ≤ min 127 (5351 - 128 * (k / 128)))
   rw [hi, gammaCheckRow, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hrow
+  exact ⟨out, hout, hrow.1.trans (d180SelByte_eq k hk).symm, hrow.2⟩
+
+def gammaOrigin : GammaCursor := ⟨0, 0, 0⟩
+
+def gammaSignMaxGapCycles : Nat := 181592
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem gammaSignCheck : gammaCheckFrom gammaSignMaxGapCycles 5351 0 gammaOrigin = true := by
+  decide +kernel
+
+/-- Starting at rank zero and bit zero, the signing decoder traverses the same ranks. -/
+theorem gammaSignLookup_spec (k : Nat) (hk : k < 5352) :
+    ∃ out, gammaWalk k gammaOrigin = some out ∧
+      out.rank.toNat = d180Sel k ∧ out.cost ≤ gammaSignMaxGapCycles := by
+  obtain ⟨out, hout, hrow⟩ := gammaCheckFrom_spec gammaSignCheck (by omega : k ≤ 5351)
+  rw [Nat.zero_add, gammaCheckRow, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hrow
   exact ⟨out, hout, hrow.1.trans (d180SelByte_eq k hk).symm, hrow.2⟩
 
 end ShrincsGolfCandidate.Bgs4

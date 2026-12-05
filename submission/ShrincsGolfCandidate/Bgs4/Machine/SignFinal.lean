@@ -240,7 +240,7 @@ theorem codeAt_fCmp : CodeAt signImage 0x2810#64 (sb 1540 10) :=
 theorem codeAt_fHalt : CodeAt signImage 0x2838#64 (sb 1550 1) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
-theorem spOK_SEL_BASE : SpOK SEL_BASE := ⟨by decide, by decide, by decide⟩
+theorem spOK_SEL_BASE : SpOK SIGN_SEL_BASE := ⟨by decide, by decide, by decide⟩
 
 def FINAL_STEPS : Nat := 1 + PS_STEPS + 11
 def FINAL_CYCLES : Nat := 1 + PS_CYCLES + 11
@@ -279,13 +279,13 @@ theorem compact_steps (t1 : MachineState) (hpc : t1.pc = 0x1488#64) :
     simp only [t, SymState.toState_getMem, fSymCmp.res, memEval, Addr.eval, E.eval, ha, ↓reduceIte, hmJ]
 
 /-- **Signature assembly.** From word `289` (`call pack_sig`) with the `181` wire nodes of an encodable `p` in
-    `NARR`, its counters at `CTRS`, `HT_PARAMS` initialised and `sp = SEL_BASE`, the signer reaches the halting
+    `NARR`, its counters at `CTRS`, `HT_PARAMS` initialised and `sp = SIGN_SEL_BASE`, the signer reaches the halting
     `ecall` (word `1551`) with `t0 = 1`, `a0 = 0` and the `2,898` transmitted signature bytes
     `PublicWire.compact (encodeSig p)` at `SIG = 80`, in exactly `1 + 93,845 + 11` steps / `1 + 115,361 + 11`
     cycles. -/
 theorem final_spec (s : MachineState) (hpc : s.pc = 0x1484#64) (p : ParsedSig) (hp : Encodable p)
     (hnarr : NarrSigAt s p) (hctrs : ∀ l : Fin D_LAYERS, s.getMem (ctrW l.val) = BitVec.ofNat 64 (p.ctrsHt l))
-    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
+    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SIGN_SEL_BASE) :
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
       readBuffer t 80 PUB_BYTES = PublicWire.compact (encodeSig p) := by
@@ -329,7 +329,7 @@ theorem final_spec_mk (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Messag
     (hauth : ∀ j < 37, NarrAt s (144 + j) (auths.getD j 0))
     (hctrs : ∀ l : Fin D_LAYERS, s.getMem (ctrW l.val) =
       BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val))
-    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
+    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SIGN_SEL_BASE) :
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
       readBuffer t 80 PUB_BYTES = PublicWire.compact (encodeSig (mkParsedSig r fts s1s oths auths ctrs)) :=

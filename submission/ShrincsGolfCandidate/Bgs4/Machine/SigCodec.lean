@@ -660,6 +660,20 @@ theorem step_lbu {image : Image} {base : Word} {code : List (BitVec 32)} (hcode 
   · exact (setReg_regsPreserved (by simp) u _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
   · intro a; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
 
+theorem step_sw_offset {image : Image} {base : Word} {code : List (BitVec 32)} (hcode : CodeAt image base code)
+    (idx : Nat) (w : BitVec 32) {rs1 rs2 : Reg} {off : BitVec 12} (hw : code[idx]? = some w)
+    (hdec : decodeInstruction w = some (.base (.SW rs1 rs2 off)))
+    (u : MachineState) (hpc : u.pc = base + BitVec.ofNat 64 (4 * idx)) (hv : accessValid (u.getReg rs1 + signExtend12 off) 4 = true) :
+    ∃ v, Steps image u 1 1 v ∧ v.pc = base + BitVec.ofNat 64 (4 * (idx + 1)) ∧
+      (∀ a, v.getMem a = (u.setWord32 (u.getReg rs1 + signExtend12 off) ((u.getReg rs2).truncate 32)).getMem a) ∧
+      RegsPreserved [] u v := by
+  have hf : fetch image u = some (.base (.SW rs1 rs2 off)) := by rw [CodeAt.fetch_at hcode idx w hw u hpc, hdec]
+  have hst := Steps.of_sw hf hv
+  refine ⟨_, hst, ?_, ?_, ?_⟩
+  · change u.pc + 4#64 = _; rw [hpc, pc_next]
+  · intro a; rw [MachineState.getMem_setPC]
+  · exact (setWord32_regsPreserved [] u _ _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
+
 theorem step_sw {image : Image} {base : Word} {code : List (BitVec 32)} (hcode : CodeAt image base code)
     (idx : Nat) (w : BitVec 32) {rs1 rs2 : Reg} (hw : code[idx]? = some w)
     (hdec : decodeInstruction w = some (.base (.SW rs1 rs2 0#12)))
@@ -667,14 +681,10 @@ theorem step_sw {image : Image} {base : Word} {code : List (BitVec 32)} (hcode :
     ∃ v, Steps image u 1 1 v ∧ v.pc = base + BitVec.ofNat 64 (4 * (idx + 1)) ∧
       (∀ a, v.getMem a = (u.setWord32 (u.getReg rs1) ((u.getReg rs2).truncate 32)).getMem a) ∧
       RegsPreserved [] u v := by
-  have hse : u.getReg rs1 + signExtend12 0#12 = u.getReg rs1 := by
-    rw [show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
-  have hf : fetch image u = some (.base (.SW rs1 rs2 0#12)) := by rw [CodeAt.fetch_at hcode idx w hw u hpc, hdec]
-  have hst := Steps.of_sw hf (by rw [hse]; exact hv)
-  refine ⟨_, hst, ?_, ?_, ?_⟩
-  · change u.pc + 4#64 = _; rw [hpc, pc_next]
-  · intro a; rw [MachineState.getMem_setPC, hse]
-  · exact (setWord32_regsPreserved [] u _ _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
+  have hz : signExtend12 0#12 = 0#64 := rfl
+  have hvalid : accessValid (u.getReg rs1 + signExtend12 0#12) 4 = true := by
+    simpa only [hz, BitVec.add_zero] using hv
+  simpa only [hz, BitVec.add_zero] using step_sw_offset hcode idx w hw hdec u hpc hvalid
 
 theorem step_sb {image : Image} {base : Word} {code : List (BitVec 32)} (hcode : CodeAt image base code)
     (idx : Nat) (w : BitVec 32) {rs1 rs2 : Reg} {off : BitVec 12} (hw : code[idx]? = some w)

@@ -9,7 +9,7 @@ EXT-8 port of the Wave D `SiteMass.lean` onto the 2,899 B reductions (`CONTRACT_
 * `step1NodeOf x = g` w.p. `≤ 1/(141·2¹²¹) + 2⁻¹⁸⁵` (true-width step-1 slots, `w2 % 141`);
 * `chainNodeOf x = g` w.p. `≤ 1/(134·2¹²¹) + 2⁻¹⁸⁵`, `merkleNodeOf x = g` w.p. `≤ 1/(134·2¹²⁰) + 2⁻¹⁸⁴`;
 * `pkRootOf x = g` w.p. `≤ 2⁻¹²⁸`, `x = g` w.p. `≤ 2⁻²⁵⁶`;
-* `decodeHWots l x = some v` w.p. `≤ 489/2¹³⁶` (hit multiplicity, 72-bit `w1'`).
+* `decodeHWotsTarget l c x = some v` w.p. `≤ 489/2¹³⁶` (hit multiplicity, 72-bit `w1'`).
 All bounds reduce to counting `n < 2²⁵⁶` through `n ↦ (n % A, n / A)`; the FRAC bound `frac_mass_le` is
 generic in the radix `A ≤ 2⁶⁴` (instantiated at `134`, `141`, and at Wave D's `151` as a cross-check).
 
@@ -227,42 +227,74 @@ theorem frac_mass_le_151_chain (Q : BitVec 256 → Prop) [DecidablePred Q] (a b 
     Pr[Q | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ fr 1 (151 * 2 ^ 121) + fr 1 (2 ^ 185) :=
   frac_mass_le 151 (by norm_num) (by norm_num) 121 7 rfl a b Q hQ
 
-/-- **`H_wots` hit** (`489/2¹³⁶`): `decodeHWots l x = some v` w.p. `≤ 489/2¹³⁶`. -/
-theorem probEvent_uniform_decodeHWots_le (l : Nat) (v : WotsDigits) :
-    Pr[fun x : BitVec 256 => decodeHWots l x = some v | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
+/-- **`H_wots` hit** (`489/2¹³⁶`): `decodeHWotsTarget l c x = some v` w.p. `≤ 489/2¹³⁶` for any carry `c`. -/
+theorem probEvent_uniform_decodeHWotsTarget_le (l c : Nat) (v : WotsDigits) :
+    Pr[fun x : BitVec 256 => decodeHWotsTarget l c x = some v | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
       fr WOTS_HIT_K (2 ^ 136) := by
+  let r0 : Nat := wotsEnc0 l v + (c % htCarryT0 l) * htW0 l
+  let r1 : Nat := wotsEnc1 l v + htW1 l * (c / htCarryT0 l)
+  let M1 : Nat := htCarryT1 l * htW1 l
+  have hM1_pos : 0 < M1 := Nat.mul_pos (htCarryT1_pos l) (htW1_pos l)
+  have hcap1 : WOTS_HIT_K * M1 ≤ 2 ^ 72 := by
+    simpa [M1, Nat.mul_assoc] using wots_cap1 l
   refine (probEvent_uniform_toNat_le 256
-    (fun n => n % 2 ^ 64 = wotsEnc0 l v ∧
-      ((n / 2 ^ 64) % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ (n / 2 ^ 64) % 2 ^ 72 % htW1 l = wotsEnc1 l v)) _ ?_).trans ?_
+    (fun n => n % 2 ^ 64 = r0 ∧
+      ((n / 2 ^ 64) % 2 ^ 72 < WOTS_HIT_K * M1 ∧ (n / 2 ^ 64) % 2 ^ 72 % M1 = r1)) _ ?_).trans ?_
   · intro x hx
-    obtain ⟨_, h0, h1, h2⟩ := (decodeHWots_some_iff l x v).mp hx
-    simp only [hWotsW0, hWotsW1, toNat_extract, pow_zero, Nat.div_one] at h0 h1 h2
-    exact ⟨h0, h1, h2⟩
+    obtain ⟨_, _, h0, h1, h2, h3⟩ :=
+      (decodeHWotsCarry_some_iff l x v c).mp ((decodeHWotsTarget_some_iff l c x v).mp hx)
+    simp only [hWotsW0, hWotsW1, toNat_extract, pow_zero, Nat.div_one] at h0 h1 h2 h3
+    refine ⟨h0, by simpa [M1, Nat.mul_assoc] using h1, ?_⟩
+    set y := (x.toNat / 2 ^ 64) % 2 ^ 72
+    have hrem : y % M1 = y % htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l) := by
+      have hdiv_mod : y = M1 * ((y / htW1 l) / htCarryT1 l) +
+          (y % htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l)) := by
+        have h1' := (Nat.div_add_mod y (htW1 l)).symm
+        have h2' := (Nat.div_add_mod (y / htW1 l) (htCarryT1 l)).symm
+        dsimp only [M1]
+        calc y = htW1 l * (y / htW1 l) + y % htW1 l := h1'
+          _ = htW1 l * (htCarryT1 l * ((y / htW1 l) / htCarryT1 l) + (y / htW1 l) % htCarryT1 l) +
+                y % htW1 l := by rw [← h2']
+          _ = htCarryT1 l * htW1 l * ((y / htW1 l) / htCarryT1 l) +
+                (y % htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l)) := by ring
+      have hlt : y % htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l) < M1 := by
+        have ha : y % htW1 l < htW1 l := Nat.mod_lt _ (htW1_pos l)
+        have hb : (y / htW1 l) % htCarryT1 l < htCarryT1 l := Nat.mod_lt _ (htCarryT1_pos l)
+        have hm : htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l) ≤ M1 := by
+          dsimp only [M1]
+          calc htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l)
+              = htW1 l * (((y / htW1 l) % htCarryT1 l) + 1) := by ring
+            _ ≤ htW1 l * htCarryT1 l := Nat.mul_le_mul_left _ hb
+            _ = htCarryT1 l * htW1 l := Nat.mul_comm _ _
+        omega
+      conv_lhs => rw [hdiv_mod]
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]
+    rw [hrem, h2, h3]
   · have h256 : (2 : Nat) ^ 256 = 2 ^ 64 * 2 ^ 192 := by rw [← pow_add]
-    have hc := card_range_mul_filter (2 ^ 64) (fun a => a = wotsEnc0 l v)
-      (fun m => m % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ m % 2 ^ 72 % htW1 l = wotsEnc1 l v) (2 ^ 192)
-    have h1 := card_filter_eq_le (2 ^ 64) (wotsEnc0 l v)
-    have hc2 := card_range_mul_filter (2 ^ 72) (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v)
+    have hc := card_range_mul_filter (2 ^ 64) (fun a => a = r0)
+      (fun m => m % 2 ^ 72 < WOTS_HIT_K * M1 ∧ m % 2 ^ 72 % M1 = r1) (2 ^ 192)
+    have h1 := card_filter_eq_le (2 ^ 64) r0
+    have hc2 := card_range_mul_filter (2 ^ 72) (fun y => y < WOTS_HIT_K * M1 ∧ y % M1 = r1)
       (fun _ => True) (2 ^ 120)
     rw [← pow_add, card_true] at hc2
     have hc2' : ((Finset.range (2 ^ 192)).filter
-        (fun m => m % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ m % 2 ^ 72 % htW1 l = wotsEnc1 l v)).card =
+        (fun m => m % 2 ^ 72 < WOTS_HIT_K * M1 ∧ m % 2 ^ 72 % M1 = r1)).card =
         ((Finset.range (2 ^ 72)).filter
-          (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v)).card * 2 ^ 120 := by
+          (fun y => y < WOTS_HIT_K * M1 ∧ y % M1 = r1)).card * 2 ^ 120 := by
       simpa only [and_true] using hc2
     have hwin : ((Finset.range (2 ^ 72)).filter
-        (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v)).card ≤ WOTS_HIT_K := by
-      by_cases hb : wotsEnc1 l v < htW1 l
-      · exact (HitMult.card_mod_window hb (wots_cap1 l)).le
+        (fun y => y < WOTS_HIT_K * M1 ∧ y % M1 = r1)).card ≤ WOTS_HIT_K := by
+      by_cases hb : r1 < M1
+      · exact (HitMult.card_mod_window hb hcap1).le
       · have : (Finset.range (2 ^ 72)).filter
-            (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v) = ∅ := by
+            (fun y => y < WOTS_HIT_K * M1 ∧ y % M1 = r1) = ∅ := by
           apply Finset.filter_false_of_mem
           intro y _ ⟨_, hy⟩
-          exact hb (hy ▸ Nat.mod_lt _ (htW1_pos l))
+          exact hb (hy ▸ Nat.mod_lt _ hM1_pos)
         rw [this]; exact Nat.zero_le _
     have hcard : ((Finset.range (2 ^ 256)).filter
-        (fun n => n % 2 ^ 64 = wotsEnc0 l v ∧
-          ((n / 2 ^ 64) % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ (n / 2 ^ 64) % 2 ^ 72 % htW1 l = wotsEnc1 l v))).card ≤
+        (fun n => n % 2 ^ 64 = r0 ∧
+          ((n / 2 ^ 64) % 2 ^ 72 < WOTS_HIT_K * M1 ∧ (n / 2 ^ 64) % 2 ^ 72 % M1 = r1))).card ≤
         1 * (WOTS_HIT_K * 2 ^ 120) := by
       rw [h256, hc, hc2']
       exact Nat.mul_le_mul h1 (Nat.mul_le_mul_right _ hwin)

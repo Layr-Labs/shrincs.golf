@@ -406,10 +406,10 @@ theorem cover1R_le (hE : ExcessIdHyp) (q : ℕ) :
   exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨h1, h2⟩) (hE q)
 
 /-- `μ_X / 2^160`. -/
-noncomputable def muX : ℝ := (9142949852369 : ℝ) / 2 ^ 160
+noncomputable def muX : ℝ := (10182463446390 : ℝ) / 2 ^ 160
 
 /-- The guard-top max-form value: `B_cap_pr + aAcc μ_X/2^160` rounded up at `2^-200` (`0.98838 · 2^-127`). -/
-noncomputable def BGT_cap_pr : ℝ := 9334926647070795469537 / 2 ^ 200
+noncomputable def BGT_cap_pr : ℝ := 9386935079187386694690 / 2 ^ 200
 
 theorem BGT_cap_pr_ok : Ext12.B_cap_pr + Ext12.aAcc * muX ≤ BGT_cap_pr := by
   unfold Ext12.B_cap_pr Ext12.aAcc muX BGT_cap_pr; norm_num
@@ -425,7 +425,7 @@ variable {G : Type} [DecidableEq G]
 theorem maxFormHyp_2899_GT (P : R97.Prm G GoodDigest) (hU : Ext12.UnifDigest P.dist Ext12.M_PR)
     (hacc : Ext12.aOf P ≤ ENNReal.ofReal Ext12.aAcc) (hT : RhoB2.TKSound Ext12.dig9 ShrincsGolfCandidate.Fable.T1.PairDP.tkD180)
     (hE : ExcessIdHyp) :
-    R97.MaxFormHyp P BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 31 + 2 ^ 20) (ENNReal.ofReal Ext12.c2899)
+    R97.MaxFormHyp P BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 34 + 2 ^ 22) (ENNReal.ofReal Ext12.c2899)
       (ENNReal.ofReal BGT_cap_pr) := by
   have hbase := Ext12.maxFormHyp_2899 P hU hacc hT
   obtain ⟨Pos, i1, i2, posD, ι, hι, hpos, hm, hd⟩ := hU
@@ -433,10 +433,10 @@ theorem maxFormHyp_2899_GT (P : R97.Prm G GoodDigest) (hU : Ext12.UnifDigest P.d
   simp only [Ext12.Ycov_eq] at hbase ⊢
   rw [Ext12.transfer_core posD ι hι P hd (fun x => max (ENNReal.ofReal Ext12.c2899) (Ext12.aOf P * x))] at hbase
   rw [transfer_coreGT posD ι hι P hd (fun x => max (ENNReal.ofReal Ext12.c2899) (Ext12.aOf P * x))]
-  set mx := sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 31 + 2 ^ 20)) with hmx
+  set mx := sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 34 + 2 ^ 22)) with hmx
   set c := ENNReal.ofReal Ext12.c2899
   set a := Ext12.aOf P
-  have hn : 2 ^ 40 + (2 ^ 31 + 2 ^ 20) ≤ Ext12.N_CAP := by unfold Ext12.N_CAP; norm_num
+  have hn : 2 ^ 40 + (2 ^ 34 + 2 ^ 22) ≤ Ext12.N_CAP := by unfold Ext12.N_CAP; norm_num
   have hN1 : 1 ≤ Fintype.card Pos := le_trans (by unfold Ext12.M_PR; norm_num) hm
   -- pointwise: max(c, a G) ≤ max(c, a C) + a (G - C)
   have hpt : ∀ t, max c (a * covDen posD sampleBgsBody covGT t) ≤
@@ -499,21 +499,21 @@ theorem maxFormHyp_2899_GT (P : R97.Prm G GoodDigest) (hU : Ext12.UnifDigest P.d
 /-- **`Cov2Hyp` for EXT-13's true predicate**, `m₂ = 4 · M2_cap_pr`. -/
 theorem cov2Hyp_2899_GT (P : R97.Prm G GoodDigest) (hU : Ext12.UnifDigest P.dist Ext12.M_PR)
     (hT : RhoB2.TKSound Ext12.dig9 ShrincsGolfCandidate.Fable.T1.PairDP.tkD180) :
-    R97.Cov2Hyp P BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 31 + 2 ^ 20) (ENNReal.ofReal M2GT_cap_pr) := by
+    R97.Cov2Hyp P BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 34 + 2 ^ 22) (ENNReal.ofReal M2GT_cap_pr) := by
   have hbase := Ext12.cov2Hyp_2899 P hU hT
   obtain ⟨Pos, i1, i2, posD, ι, hι, hpos, hm, hd⟩ := hU
   unfold R97.Cov2Hyp at hbase ⊢
   rw [Ext12.transfer_core posD ι hι P hd (fun x => x ^ 2)] at hbase
   rw [transfer_coreGT posD ι hι P hd (fun x => x ^ 2)]
-  calc expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 31 + 2 ^ 20)))
+  calc expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 34 + 2 ^ 22)))
         (fun t => covDen posD sampleBgsBody covGT t ^ 2)
-      ≤ expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 31 + 2 ^ 20)))
+      ≤ expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 34 + 2 ^ 22)))
         (fun t => 4 * covDen posD sampleBgsBody Ext12.cov9 t ^ 2) := by
         apply expectedValue_mono; intro t
         calc covDen posD sampleBgsBody covGT t ^ 2 ≤ (2 * covDen posD sampleBgsBody Ext12.cov9 t) ^ 2 :=
               pow_le_pow_left' (covDenGT_le posD t) 2
           _ = 4 * covDen posD sampleBgsBody Ext12.cov9 t ^ 2 := by ring
-    _ = 4 * expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 31 + 2 ^ 20)))
+    _ = 4 * expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 34 + 2 ^ 22)))
         (fun t => covDen posD sampleBgsBody Ext12.cov9 t ^ 2) := VarDecomp.ev_const_mul _ _ _
     _ ≤ 4 * ENNReal.ofReal Ext12.M2_cap_pr := mul_le_mul' le_rfl hbase
     _ = ENNReal.ofReal M2GT_cap_pr := by
@@ -525,8 +525,8 @@ end Concrete
 /-! ### 7. O5 and the composed bounds -/
 
 /-- **O5 for the true predicate**: per query `0.98841 · 2^-127`, slack `0.01159 · 2^-127`. -/
-theorem O5_2899_GT (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)
-    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31) (hε : ε ≤ ENNReal.ofReal Ext12.epsPR) :
+theorem O5_2899_GT (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
+    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) (hε : ε ≤ ENNReal.ofReal Ext12.epsPR) :
     (Q : ℝ≥0∞) * ENNReal.ofReal BGT_cap_pr + ENNReal.ofReal (Real.exp (-255)) +
         (Ext12.θ2899 * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + Ext12.θ2899⁻¹ * ENNReal.ofReal M2GT_cap_pr) + ε ≤
       (Q : ℝ≥0∞) / 2 ^ 127 :=
@@ -546,7 +546,7 @@ theorem coveredGT_mono' : ∀ (l1 l2 : List GoodDigest) (g : GoodDigest),
 
 /-- **Fixed key, true predicate**: `Pr[detBad bgsDigestCoveredGT | detGame P adv Q 2^40] ≤ Q / 2^127`. -/
 theorem ideal_secure_2899_fixedKey_GT (P : R97.Prm G GoodDigest) (adv : R97.Adv G Msg GoodDigest) (Q : ℕ)
-    (hQ : 1 ≤ Q) {q : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31)
+    (hQ : 1 ≤ Q) {q : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
     (hU : Ext12.UnifDigest P.dist Ext12.M_PR) (hacc : Ext12.aOf P ≤ ENNReal.ofReal Ext12.aAcc)
     (hoth : expectedValue P.oth (fun b => R97.ind (b = true)) ≤ ENNReal.ofReal Ext12.c2899)
     (hFM : R97.DetFMHyp P adv Q (2 ^ 40) q)
@@ -564,7 +564,7 @@ theorem ideal_secure_2899_fixedKey_GT (P : R97.Prm G GoodDigest) (adv : R97.Adv 
 theorem ideal_secure_2899_keyavg_GT {Ω : Type} (σ : ProbComp Ω) (F : Ω → Fin 4 → ℕ → Bool)
     (hPR : Ext12.PRTailHyp σ F)
     (P : Ω → R97.Prm G GoodDigest) (adv : Ω → R97.Adv G Msg GoodDigest) (Q : ℕ) (hQ : 1 ≤ Q) {q : ℝ≥0∞}
-    (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31)
+    (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
     (hdist : ∀ ω, Ext12.UnifDigest (P ω).dist (Ext12.survivors (F ω)).card)
     (hacc : ∀ ω, Ext12.aOf (P ω) ≤ ENNReal.ofReal Ext12.aAcc)
     (hoth : ∀ ω, expectedValue (P ω).oth (fun b => R97.ind (b = true)) ≤ ENNReal.ofReal Ext12.c2899)
@@ -597,7 +597,7 @@ section FinalHB2
 theorem maxFormHyp_2899_GT_hB2 {G : Type} [DecidableEq G] (P : R97.Prm G GoodDigest)
     (hU : Ext12.UnifDigest P.dist Ext12.M_PR) (hacc : Ext12.aOf P ≤ ENNReal.ofReal Ext12.aAcc)
     (hB2 : Ext12.HB2Hyp) (hE : ExcessIdHyp) :
-    R97.MaxFormHyp P BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 31 + 2 ^ 20) (ENNReal.ofReal Ext12.c2899)
+    R97.MaxFormHyp P BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 34 + 2 ^ 22) (ENNReal.ofReal Ext12.c2899)
       (ENNReal.ofReal BGT_cap_pr) := by
   have hbase := Ext12.maxFormHyp_2899_hB2 P hU hacc hB2
   obtain ⟨Pos, i1, i2, posD, ι, hι, hpos, hm, hd⟩ := hU
@@ -605,10 +605,10 @@ theorem maxFormHyp_2899_GT_hB2 {G : Type} [DecidableEq G] (P : R97.Prm G GoodDig
   simp only [Ext12.Ycov_eq] at hbase ⊢
   rw [Ext12.transfer_core posD ι hι P hd (fun x => max (ENNReal.ofReal Ext12.c2899) (Ext12.aOf P * x))] at hbase
   rw [transfer_coreGT posD ι hι P hd (fun x => max (ENNReal.ofReal Ext12.c2899) (Ext12.aOf P * x))]
-  set mx := sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 31 + 2 ^ 20)) with hmx
+  set mx := sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 34 + 2 ^ 22)) with hmx
   set c := ENNReal.ofReal Ext12.c2899
   set a := Ext12.aOf P
-  have hn : 2 ^ 40 + (2 ^ 31 + 2 ^ 20) ≤ Ext12.N_CAP := by unfold Ext12.N_CAP; norm_num
+  have hn : 2 ^ 40 + (2 ^ 34 + 2 ^ 22) ≤ Ext12.N_CAP := by unfold Ext12.N_CAP; norm_num
   have hN1 : 1 ≤ Fintype.card Pos := le_trans (by unfold Ext12.M_PR; norm_num) hm
   have hpt : ∀ t, max c (a * covDen posD sampleBgsBody covGT t) ≤
       max c (a * covDen posD sampleBgsBody Ext12.cov9 t) +
@@ -665,21 +665,21 @@ theorem maxFormHyp_2899_GT_hB2 {G : Type} [DecidableEq G] (P : R97.Prm G GoodDig
 
 theorem cov2Hyp_2899_GT_hB2 {G : Type} [DecidableEq G] (P : R97.Prm G GoodDigest)
     (hU : Ext12.UnifDigest P.dist Ext12.M_PR) (hB2 : Ext12.HB2Hyp) :
-    R97.Cov2Hyp P BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 31 + 2 ^ 20) (ENNReal.ofReal M2GT_cap_pr) := by
+    R97.Cov2Hyp P BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 34 + 2 ^ 22) (ENNReal.ofReal M2GT_cap_pr) := by
   have hbase := Ext12.cov2Hyp_2899_hB2 P hU hB2
   obtain ⟨Pos, i1, i2, posD, ι, hι, hpos, hm, hd⟩ := hU
   unfold R97.Cov2Hyp at hbase ⊢
   rw [Ext12.transfer_core posD ι hι P hd (fun x => x ^ 2)] at hbase
   rw [transfer_coreGT posD ι hι P hd (fun x => x ^ 2)]
-  calc expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 31 + 2 ^ 20)))
+  calc expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 34 + 2 ^ 22)))
         (fun t => covDen posD sampleBgsBody covGT t ^ 2)
-      ≤ expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 31 + 2 ^ 20)))
+      ≤ expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 34 + 2 ^ 22)))
         (fun t => 4 * covDen posD sampleBgsBody Ext12.cov9 t ^ 2) := by
         apply expectedValue_mono; intro t
         calc covDen posD sampleBgsBody covGT t ^ 2 ≤ (2 * covDen posD sampleBgsBody Ext12.cov9 t) ^ 2 :=
               pow_le_pow_left' (covDenGT_le posD t) 2
           _ = 4 * covDen posD sampleBgsBody Ext12.cov9 t ^ 2 := by ring
-    _ = 4 * expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 31 + 2 ^ 20)))
+    _ = 4 * expectedValue (sampleList (digestD posD sampleBgsBody) (2 ^ 40 + (2 ^ 34 + 2 ^ 22)))
         (fun t => covDen posD sampleBgsBody Ext12.cov9 t ^ 2) := VarDecomp.ev_const_mul _ _ _
     _ ≤ 4 * ENNReal.ofReal Ext12.M2_cap_pr := mul_le_mul' le_rfl hbase
     _ = ENNReal.ofReal M2GT_cap_pr := by
@@ -687,8 +687,8 @@ theorem cov2Hyp_2899_GT_hB2 {G : Type} [DecidableEq G] (P : R97.Prm G GoodDigest
         rw [ENNReal.ofReal_mul (by norm_num)]; norm_num
 
 /-- **O5 with cap-reduction slack**: `2 * epsPR + 2^-135` fits comfortably inside the `0.01159 · 2^-127` slack. -/
-theorem O5_2899_GT_cap (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)
-    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31) (hε : ε ≤ ENNReal.ofReal (2 * Ext12.epsPR + (1 / 2 : ℝ) ^ 135)) :
+theorem O5_2899_GT_cap (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
+    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) (hε : ε ≤ ENNReal.ofReal (2 * Ext12.epsPR + (1 / 2 : ℝ) ^ 135)) :
     (Q : ℝ≥0∞) * ENNReal.ofReal BGT_cap_pr + ENNReal.ofReal (Real.exp (-255)) +
         (Ext12.θ2899 * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + Ext12.θ2899⁻¹ * ENNReal.ofReal M2GT_cap_pr) + ε ≤
       (Q : ℝ≥0∞) / 2 ^ 127 :=

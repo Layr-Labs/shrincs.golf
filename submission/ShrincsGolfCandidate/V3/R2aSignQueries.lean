@@ -75,7 +75,7 @@ def reqClass (pc : Word) : Nat :=
   -- the pack: `Prun` links through t0, `Pput` through t1
   else if inRange pc 0x2660 0x2790 then 14
   else if inRange pc 0x279c 0x2854 then 14
-  else if inRange pc 0x2858 0x2890 then 15
+  else if inRange pc 0x1cc4 0x1cfc then 15
   else 0
 
 /-- The requirement at each instruction boundary. -/

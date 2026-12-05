@@ -7,8 +7,8 @@ import ShrincsGolfCandidate.Bgs4.D180Sel
 Assembled by `asm_9l5.py` (`T_GATE = 15,460,000` (40-bit gate), `u = 4`, `O0 = 16`, `O_mid = 128`,
 `bgsCap = [5, 6, 7, 6, 5, 8]`, `htWireRadix = 0x4a000`, `ext_pad`):
 - `keygenImage`: 363 instructions (1,452 bytes), `data = []`.
-- `signImage`:   1,538 instructions + 4,600 B data (10,752 bytes).
-- `verifyImage`: 1,165 instructions + 4,600 B data (9,260 bytes).
+- `signImage`:   1561 instructions + 616 B data (6860 bytes).
+- `verifyImage`: 1188 instructions + 616 B data (5368 bytes).
 - `data` of sign/verify = `d180SelData` (`9L5` select table, sha256
   `e47c21fd95a9ea2414bd53d1f9c458c52b6acb34b80b85a76d01ab45047c406c`), loaded at
   `dataBase = 0xffee00`; `sp` starts there too.
@@ -83,7 +83,7 @@ def keygenCode : List (BitVec 32) := [
 ]
 
 def signCode : List (BitVec 32) := [
-  0x4d0000ef#32, 0x7fc000ef#32, 0x00001337#32, 0x00200293#32, 0x00533023#32, 0x00003383#32,
+  0x009010ef#32, 0x7fc000ef#32, 0x00001337#32, 0x00200293#32, 0x00533023#32, 0x00003383#32,
   0x00803e03#32, 0x00733423#32, 0x01c33823#32, 0x03003383#32, 0x00733c23#32, 0x03803383#32,
   0x02733023#32, 0x04003383#32, 0x02733423#32, 0x04803383#32, 0x02733823#32, 0x02033c23#32,
   0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32,
@@ -339,11 +339,15 @@ def signCode : List (BitVec 32) := [
   0x00000073#32, 0x000032b7#32, 0x80028293#32, 0x00001337#32, 0x20033383#32, 0x0072b023#32,
   0x20833383#32, 0x0072b423#32, 0x21033383#32, 0x0072b823#32, 0x21833383#32, 0x0072bc23#32,
   0x02028e13#32, 0x004d1e93#32, 0x01d28eb3#32, 0x000e3023#32, 0x008e0e13#32, 0xffde6ce3#32,
-  0x00000c93#32, 0xaa9ff06f#32
+  0x00000c93#32, 0xaa9ff06f#32, 0x00010313#32, 0x00fff137#32, 0xe0010113#32, 0x00010293#32,
+  0xfff00393#32, 0x03f39f13#32, 0x03f00e93#32, 0x00033e03#32, 0x00830313#32, 0xffee0ce3#32,
+  0x000e4863#32, 0x001e1e13#32, 0xfffe8e93#32, 0xff1ff06f#32, 0x01de5fb3#32, 0x41d00eb3#32,
+  0x01de1e33#32, 0x01f383b3#32, 0x00729023#32, 0x00228293#32, 0x03f00e93#32, 0xfc6298e3#32,
+  0xc71fe06f#32
 ]
 
 def verifyCode : List (BitVec 32) := [
-  0x584000ef#32, 0x0b1000ef#32, 0x034010ef#32, 0x56051663#32, 0x00d00513#32, 0x545000ef#32,
+  0x234010ef#32, 0x0b1000ef#32, 0x034010ef#32, 0x56051663#32, 0x00d00513#32, 0x545000ef#32,
   0x00001337#32, 0x00881293#32, 0x0032e293#32, 0x00533023#32, 0x00e33423#32, 0x00f33823#32,
   0x03003383#32, 0x00733c23#32, 0x03803383#32, 0x02733023#32, 0x04003383#32, 0x02733423#32,
   0x04803383#32, 0x02733823#32, 0x02033c23#32, 0x00000293#32, 0x00030513#32, 0x04000593#32,
@@ -537,23 +541,29 @@ def verifyCode : List (BitVec 32) := [
   0x01590933#32, 0x04090913#32, 0x01c0006f#32, 0x04090513#32, 0x02100593#32, 0xdc9ff0ef#32,
   0x00060793#32, 0x00000813#32, 0x06190913#32, 0x00048513#32, 0xb2dff0ef#32, 0x00148493#32,
   0xf944c0e3#32, 0x00000513#32, 0x0080006f#32, 0x00100513#32, 0x00013083#32, 0x01010113#32,
-  0x00008067#32
+  0x00008067#32, 0x00010313#32, 0x00fff137#32, 0xe0010113#32, 0x00010293#32, 0xfff00393#32,
+  0x03f39f13#32, 0x03f00e93#32, 0x00033e03#32, 0x00830313#32, 0xffee0ce3#32, 0x000e4863#32,
+  0x001e1e13#32, 0xfffe8e93#32, 0xff1ff06f#32, 0x01de5fb3#32, 0x41d00eb3#32, 0x01de1e33#32,
+  0x01f383b3#32, 0x00729023#32, 0x00228293#32, 0x03f00e93#32, 0xfc6298e3#32, 0xaf8ff06f#32
 ]
 
 def keygenImage : Image := ⟨keygenCode, []⟩
-def signImage   : Image := ⟨signCode, d180SelData⟩
-def verifyImage : Image := ⟨verifyCode, d180SelData⟩
+def signImage   : Image := ⟨signCode, selStreamData⟩
+def verifyImage : Image := ⟨verifyCode, selStreamData⟩
 
 def SEL_BASE : Word := 0xffee00#64
 
-theorem signImage_data : signImage.data = d180SelData := rfl
-theorem verifyImage_data : verifyImage.data = d180SelData := rfl
+set_option maxRecDepth 100000 in
+theorem selStreamData_length : selStreamData.length = 616 := by decide +kernel
 
-theorem dataBase_sign : Riscv.dataBase signImage = 0xffee00 := by
-  rw [Riscv.dataBase, signImage_data, d180SelData_length]; rfl
+theorem signImage_data : signImage.data = selStreamData := rfl
+theorem verifyImage_data : verifyImage.data = selStreamData := rfl
 
-theorem dataBase_verify : Riscv.dataBase verifyImage = 0xffee00 := by
-  rw [Riscv.dataBase, verifyImage_data, d180SelData_length]; rfl
+theorem dataBase_sign : Riscv.dataBase signImage = 0xfffd90 := by
+  rw [Riscv.dataBase, signImage_data, selStreamData_length]; rfl
+
+theorem dataBase_verify : Riscv.dataBase verifyImage = 0xfffd90 := by
+  rw [Riscv.dataBase, verifyImage_data, selStreamData_length]; rfl
 
 theorem dataBase_keygen : Riscv.dataBase keygenImage = 0x1000000 := rfl
 
@@ -573,15 +583,15 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 8000 in
 theorem image_sizes :
     keygenImage.byteSize = 1452 ∧
-    signImage.byteSize = 10752 ∧
-    verifyImage.byteSize = 9260 := by
+    signImage.byteSize = 6860 ∧
+    verifyImage.byteSize = 5368 := by
   refine ⟨rfl, ?_, ?_⟩ <;> decide +kernel
 
 set_option maxRecDepth 8000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize +
     (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 21464 := by
+    (submission.image .verify).byteSize = 13680 := by
   decide +kernel
 
 set_option maxRecDepth 8000 in

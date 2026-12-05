@@ -227,38 +227,38 @@ theorem encodable_of_signTryLoopMemo (h : Hash) (skSeed : BitVec 128) (r0 : RVal
 /-! ### 3. Words `289..290` and the compaction stub (words `1541..1551`) -/
 
 shrincs_block fSymJmp := symRun {} (sb 290 1) 0x1000#64 4
-shrincs_block fSymCmp := symRun {} (sb 1541 10) 0x1000#64 14
+shrincs_block fSymCmp := symRun {} (sb 1540 8) 0x1000#64 14
 
 theorem fIndepJmp : allPcIndep (sb 290 1) = true := rfl
-theorem fIndepCmp : allPcIndep (sb 1541 10) = true := rfl
+theorem fIndepCmp : allPcIndep (sb 1540 8) = true := rfl
 theorem fMemNilJmp : fSymJmp.res.st.mem = [] := rfl
 
 theorem codeAt_f289 : CodeAt signImage 0x1484#64 (sb 289 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem codeAt_f290 : CodeAt signImage 0x1488#64 (sb 290 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_fCmp : CodeAt signImage 0x2814#64 (sb 1541 10) :=
+theorem codeAt_fCmp : CodeAt signImage 0x2810#64 (sb 1540 8) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_fHalt : CodeAt signImage 0x283c#64 (sb 1551 1) :=
+theorem codeAt_fHalt : CodeAt signImage 0x2830#64 (sb 1548 1) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem spOK_SEL_BASE : SpOK SEL_BASE := ⟨by decide, by decide, by decide⟩
 
-def FINAL_STEPS : Nat := 1 + PS_STEPS + 11
-def FINAL_CYCLES : Nat := 1 + PS_CYCLES + 11
+def FINAL_STEPS : Nat := 1 + PS_STEPS + 9
+def FINAL_CYCLES : Nat := 1 + PS_CYCLES + 9
 
 /-- **The jump at word `290` and the compaction stub** (`11` steps, any memory): the machine reaches the halting
     `ecall` (word `1551`) with `t0 = 1`, `a0 = 0`; only the dword at `224` changes, by or-ing in bits `16..23` of
     the dword at `2976` (wire byte `2898`) at bits `26..33`. -/
 theorem compact_steps (t1 : MachineState) (hpc : t1.pc = 0x1488#64) :
-    ∃ t, Steps signImage t1 11 11 t ∧ fetch signImage t = some (.base .ECALL) ∧
+    ∃ t, Steps signImage t1 9 9 t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
       t.getMem 224#64 = t1.getMem 224#64 ||| (((t1.getMem 2976#64 >>> 16) &&& 255#64) <<< 26) ∧
       ∀ a : Word, a ≠ 224#64 → t.getMem a = t1.getMem a := by
   have hstJ := symRun_reloc fSymJmp fIndepJmp codeAt_f290 t1 hpc trivial
   set tj := fSymJmp.res.st.toState t1 (fSymJmp.res.pc.eval t1 + (0x1488#64 - 0x1000#64)) with htj
   have hmJ : ∀ a, tj.getMem a = t1.getMem a := SymState.memEq_of_nil fMemNilJmp t1 _
-  have hpcJ : tj.pc = 0x2814#64 := by simp only [tj, SymState.toState_pc, fSymJmp.res, E.eval]; decide
+  have hpcJ : tj.pc = 0x2810#64 := by simp only [tj, SymState.toState_pc, fSymJmp.res, E.eval]; decide
   have hstC := symRun_reloc fSymCmp fIndepCmp codeAt_fCmp tj hpcJ trivial
-  set t := fSymCmp.res.st.toState tj (fSymCmp.res.pc.eval tj + (0x2814#64 - 0x1000#64)) with ht_def
+  set t := fSymCmp.res.st.toState tj (fSymCmp.res.pc.eval tj + (0x2810#64 - 0x1000#64)) with ht_def
   have sh16 : (16#64 : Word).toNat % 64 = 16 := rfl
   have sh26 : (26#64 : Word).toNat % 64 = 26 := rfl
   refine ⟨t, Steps.of_eq (hstJ.trans hstC) rfl rfl, ?_, ?_, ?_, ?_, ?_⟩
@@ -266,8 +266,18 @@ theorem compact_steps (t1 : MachineState) (hpc : t1.pc = 0x1488#64) :
       decode_ecall]
   · simp [t, fSymCmp.res, RegFile.get, E.eval]
   · simp [t, fSymCmp.res, RegFile.get, E.eval]
-  · simp only [t, SymState.toState_getMem, fSymCmp.res, memEval, Addr.eval, E.eval, BinOp.eval, sh16, sh26,
-      ↓reduceIte, hmJ]
+  · have hb : ∀ x : Word, (extractByte x 2).zeroExtend 64 = (x >>> 16) &&& 255#64 := by
+      intro x
+      apply BitVec.eq_of_getLsbD_eq
+      intro i hi
+      rw [BitVec.getLsbD_and, BitVec.getLsbD_ushiftRight, SignCompact.getLsbD_255]
+      simp only [BitVec.truncate_eq_setWidth, BitVec.getLsbD_setWidth, extractByte_getLsbD, hi, decide_true,
+        Bool.true_and]
+      by_cases h8 : i < 8
+      · simp [h8, Nat.add_comm]
+      · simp [h8]
+    simp only [t, SymState.toState_getMem, fSymCmp.res, memEval, Addr.eval, E.eval, BinOp.eval, UnOp.eval,
+      LoadKind.fromWord, sh26, ↓reduceIte, hmJ, hb]
   · intro a ha
     simp only [t, SymState.toState_getMem, fSymCmp.res, memEval, Addr.eval, E.eval, ha, ↓reduceIte, hmJ]
 

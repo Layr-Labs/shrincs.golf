@@ -243,8 +243,8 @@ private theorem vrCallVt : ∀ s : MachineState, s.pc = TP 311 →
 `lui t0, 1; addi t0, t0, 856; slli t1, gp, 3; add t0, t0, t1; ld t1, 0(t0); lui t2, 0x45; add t1, t1, t2;
 sd t1, 0(t0); lui t2, 0x114; bltu t1, t2, ver_ht_loop; j ver_fail`. -/
 
-private def vrBlkRetry  : List (BitVec 32) := (verifyCode.drop 1167).take 10
-private def vrBlkRetryJ : List (BitVec 32) := (verifyCode.drop 1177).take 1
+private def vrBlkRetry  : List (BitVec 32) := (verifyCode.drop 1167).take 9
+private def vrBlkRetryJ : List (BitVec 32) := (verifyCode.drop 1176).take 1
 
 shrincs_block vrSymRetry  := symRun {} vrBlkRetry  0x1000#64 16
 shrincs_block vrSymRetryJ := symRun {} vrBlkRetryJ 0x1000#64 4
@@ -257,7 +257,7 @@ private theorem vrMemNilRetryJ : vrSymRetryJ.res.st.mem = [] := rfl
 
 private theorem codeAt_retry : CodeAt verifyImage 0x223c#64 vrBlkRetry :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
-private theorem codeAt_retryJ : CodeAt verifyImage 0x2264#64 vrBlkRetryJ :=
+private theorem codeAt_retryJ : CodeAt verifyImage 0x2260#64 vrBlkRetryJ :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 /-! ### Hypertree-phase memory invariant -/
@@ -780,12 +780,12 @@ private theorem htDecode_steps (l : Nat) (wAns : BitVec 256) (u : MachineState)
       rw [hgb]; exact h7dig ci hci
 
 /-- The retry stub up to its `bltu` (`0x223c`, `10` instructions): `CTRS[l + 1] += 0x45000`, then back to
-    `ver_ht_loop` if the new candidate is below `4 · 0x45000`, else on to the `j ver_fail` at `0x2264`. -/
+    `ver_ht_loop` if the new candidate is below `4 · 0x45000`, else on to the `j ver_fail` at `0x2260`. -/
 private theorem htRetry_steps (l cv : Nat) (s : MachineState) (hl : l < 4) (hcv : cv < 2 ^ 24)
     (hpc : s.pc = 0x223c#64) (hs3 : s.getReg .x3 = BitVec.ofNat 64 l)
     (hcell : s.getMem (BitVec.ofNat 64 (0x1350 + 8 * (l + 1))) = BitVec.ofNat 64 cv) :
-    ∃ t : MachineState, Steps verifyImage s 10 10 t ∧
-      t.pc = (if cv + 282624 < 1130496 then TP 251 else 0x2264#64) ∧
+    ∃ t : MachineState, Steps verifyImage s 9 9 t ∧
+      t.pc = (if cv + 282624 < 1130496 then TP 251 else 0x2260#64) ∧
       RegsPreserved [.x5, .x6, .x7] s t ∧
       (∀ a, t.getMem a = if a = BitVec.ofNat 64 (0x1350 + 8 * (l + 1)) then BitVec.ofNat 64 (cv + 282624)
         else s.getMem a) := by
@@ -797,7 +797,7 @@ private theorem htRetry_steps (l cv : Nat) (s : MachineState) (hl : l < 4) (hcv 
   have hobl : vrSymRetry.res.obligs s := by
     simp only [Result.obligs, vrSymRetry.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hs3, hsh3]
     interval_cases l <;> decide
-  have hst : Steps verifyImage s 10 10 _ := symRun_reloc vrSymRetry vrIndepRetry codeAt_retry s hpc hobl
+  have hst : Steps verifyImage s 9 9 _ := symRun_reloc vrSymRetry vrIndepRetry codeAt_retry s hpc hobl
   set t := vrSymRetry.res.st.toState s (vrSymRetry.res.pc.eval s + (0x223c#64 - 0x1000#64)) with htd
   refine ⟨t, hst, ?_, SymState.regsPreserved vrPresRetry s _, ?_⟩
   · simp only [htd, SymState.toState_pc, vrSymRetry.res, E.eval, CmpOp.eval, BinOp.eval, hs3, hsh3, hcaddr,
@@ -928,11 +928,11 @@ private theorem htResolve_spec (l remPos : Nat) (cur : Node × Node) (c0 : Nat)
         have hregs_s9 : RegsPreserved htAttClob s s9 := hregs_s8.trans hregs9 (fun _ h => h) (by decide)
         by_cases hf : fuel = 0
         · subst hf
-          have hpc9' : s9.pc = 0x2264#64 := by rw [hpc9, if_neg (by rw [hr]; omega)]
+          have hpc9' : s9.pc = 0x2260#64 := by rw [hpc9, if_neg (by rw [hr]; omega)]
           -- `j ver_fail`
           have hstJ : Steps verifyImage s9 1 1 _ :=
             symRun_reloc vrSymRetryJ vrIndepRetryJ codeAt_retryJ s9 hpc9' trivial
-          set s10 := vrSymRetryJ.res.st.toState s9 (vrSymRetryJ.res.pc.eval s9 + (0x2264#64 - 0x1000#64))
+          set s10 := vrSymRetryJ.res.st.toState s9 (vrSymRetryJ.res.pc.eval s9 + (0x2260#64 - 0x1000#64))
             with hs10d
           have hpc10 : s10.pc = AutoLayout.VR_PC_ver_fail := by
             simp only [hs10d, SymState.toState_pc, vrSymRetryJ.res, E.eval]; decide

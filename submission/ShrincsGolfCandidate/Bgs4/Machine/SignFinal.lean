@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.SigPack
 /-!
 # `S = 2,899 B` signer: signature assembly (`SignFinal.lean`)
 
-`signCode[289..293)` (`0x1484..0x1494`): `call pack_sig; li t0, 1; li a0, 0; ecall` (halt with success).
+`signCode[274..278)` (`0x1448..0x1458`): `call pack_sig; li t0, 1; li a0, 0; ecall` (halt with success).
 
 1. `narrSigAt_mkParsedSig`: the `NARR` facts the signer leaves (forest nodes at `narrOfBgs k`, HT step-1 nodes at
    `8 + l`, `R` at `12`, HT other chains at `61 + j`, HT auth nodes at `144 + j`) give `NarrSigAt` of the assembled
@@ -236,14 +236,14 @@ theorem encodable_of_signTryLoopMemo (h : Hash) (skSeed : BitVec 128) (r0 : RVal
 
 /-! ### 3. Words `289..292`: `call pack_sig; li t0, 1; li a0, 0; ecall` -/
 
-shrincs_block fSymRet := symRun {} (sb 302 2) 0x1000#64 6
+shrincs_block fSymRet := symRun {} (sb 275 2) 0x1000#64 6
 
-theorem fIndepRet : allPcIndep (sb 302 2) = true := rfl
+theorem fIndepRet : allPcIndep (sb 275 2) = true := rfl
 theorem fMemNilRet : fSymRet.res.st.mem = [] := rfl
 
-theorem codeAt_f289 : CodeAt signImage 0x14b4#64 (sb 301 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_f290 : CodeAt signImage 0x14b8#64 (sb 302 2) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_f292 : CodeAt signImage 0x14c0#64 (sb 304 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_f289 : CodeAt signImage 0x1448#64 (sb 274 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_f290 : CodeAt signImage 0x144c#64 (sb 275 2) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_f292 : CodeAt signImage 0x1454#64 (sb 277 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem spOK_SEL_BASE : SpOK SEL_BASE := ⟨by decide, by decide, by decide⟩
 
@@ -254,15 +254,15 @@ def FINAL_CYCLES : Nat := 1 + PS_CYCLES + 2
     `NARR`, its counters at `CTRS`, `HT_PARAMS` initialised and `sp = SEL_BASE`, the signer reaches the halting
     `ecall` (word `292`) with `t0 = 1`, `a0 = 0` and the `2,899` signature bytes `encodeSig p` at `SIG = 80`, in
     exactly `1 + 93,845 + 2` steps / `1 + 115,361 + 2` cycles. -/
-theorem final_spec (s : MachineState) (hpc : s.pc = 0x14b4#64) (p : ParsedSig) (hp : Encodable p)
+theorem final_spec (s : MachineState) (hpc : s.pc = 0x1448#64) (p : ParsedSig) (hp : Encodable p)
     (hnarr : NarrSigAtSign s p) (hctrs : ∀ l : Fin D_LAYERS, s.getMem (ctrW l.val) = BitVec.ofNat 64 (p.ctrsHt l))
     (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧ readBuffer t 80 S_BYTES = encodeSig p := by
   -- 1. `call pack_sig`
-  have hj : Steps signImage s 1 1 ((s.setReg .x1 0x14b8#64).setPC AutoLayout.SG_PC_pack_sig) :=
+  have hj : Steps signImage s 1 1 ((s.setReg .x1 0x144c#64).setPC AutoLayout.SG_PC_pack_sig) :=
     Steps.of_jal_ra_code codeAt_f289 0 _ _ rfl rfl _ _ rfl (by decide) s (by rw [hpc]; rfl)
-  set s1 := (s.setReg .x1 0x14b8#64).setPC AutoLayout.SG_PC_pack_sig with hs1
+  set s1 := (s.setReg .x1 0x144c#64).setPC AutoLayout.SG_PC_pack_sig with hs1
   have hm1 : ∀ a, s1.getMem a = s.getMem a := fun a => by
     simp only [s1, MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hsp1 : SpOK (s1.getReg .x2) := by
@@ -286,11 +286,11 @@ theorem final_spec (s : MachineState) (hpc : s.pc = 0x14b4#64) (p : ParsedSig) (
   have ht1 : HtParamsTableAt s1 := htParams_of_getMem ht (fun a _ _ => hm1 a)
   -- 2. `pack_sig`
   obtain ⟨t1, hst1, hpc1, hbuf1, -, -⟩ := packSig_spec s1 rfl p hp hnarr1 hctrs1 ht1 hsp1
-  have hpc1' : t1.pc = 0x14b8#64 := by
+  have hpc1' : t1.pc = 0x144c#64 := by
     rw [hpc1]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
   -- 3. `li t0, 1; li a0, 0`
   have hst2 := symRun_reloc fSymRet fIndepRet codeAt_f290 t1 hpc1' trivial
-  set t := fSymRet.res.st.toState t1 (fSymRet.res.pc.eval t1 + (0x14b8#64 - 0x1000#64)) with ht_def
+  set t := fSymRet.res.st.toState t1 (fSymRet.res.pc.eval t1 + (0x144c#64 - 0x1000#64)) with ht_def
   have hm2 : ∀ a, t.getMem a = t1.getMem a := SymState.memEq_of_nil fMemNilRet t1 _
   refine ⟨t, Steps.of_eq (hj.trans (hst1.trans hst2)) rfl rfl, ?_, ?_, ?_, ?_⟩
   · rw [CodeAt.fetch_at codeAt_f292 0 _ rfl _ (by simp only [t, SymState.toState_pc, fSymRet.res, E.eval]; decide),
@@ -306,7 +306,7 @@ theorem final_spec (s : MachineState) (hpc : s.pc = 0x14b4#64) (p : ParsedSig) (
 theorem final_spec_mk (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (fuel i : Nat) (m : MemoPR)
     (k : Nat) {r : RVal} {fts s1s oths auths : List Node} {ctrs : List Nat}
     (heq : evalWithAnswerFn h (signTryLoopMemo skSeed r0 msg fuel i m k) = some (r, fts, (s1s, oths, auths, ctrs)))
-    (s : MachineState) (hpc : s.pc = 0x14b4#64)
+    (s : MachineState) (hpc : s.pc = 0x1448#64)
     (hR : NarrAt s 12 (r.setWidth 129))
     (hfts : ∀ k < 59, NarrAt s (narrOfBgs k) (fts.getD k 0))
     (hs1 : ∀ l < 4, NarrAt s (8 + l) (s1s.getD l 0))

@@ -57,31 +57,31 @@ def bboCodeLit : List (BitVec 32) := [
   0x00033703#32, 0x00833783#32, 0x00000813#32, 0x30000513#32, 0x00c41393#32, 0x00756533#32,
   0x010b1393#32, 0x00756533#32, 0x00600393#32, 0x01c39393#32, 0x00756533#32, 0x00048593#32,
   0x000012b7#32, 0x32028293#32, 0x0062c603#32, 0xfff00693#32, 0x013b1a63#32, 0x000012b7#32,
-  0x30028293#32, 0x0062c683#32, 0x00040893#32, 0xe69ff0ef#32, 0x08090063#32, 0x00001337#32,
+  0x30028293#32, 0x0062c683#32, 0x00040893#32, 0xe81ff0ef#32, 0x08090063#32, 0x00001337#32,
   0x40000293#32, 0x00c41393#32, 0x0072e2b3#32, 0x010b1393#32, 0x0072e2b3#32, 0x02881393#32,
   0x0072e2b3#32, 0x00933423#32, 0x00e33823#32, 0x00f33c23#32, 0x02033823#32, 0x02033c23#32,
   0x005b1393#32, 0x007903b3#32, 0x0003be03#32, 0x0083be83#32, 0x0103bf03#32, 0x03c33023#32,
   0x03d33423#32, 0x029f1f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x00000293#32, 0x00001537#32,
-  0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03900513#32, 0xd75ff0ef#32,
+  0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03900513#32, 0xd8dff0ef#32,
   0x00000c13#32, 0x000b0c93#32, 0x001cf293#32, 0x1a028863#32, 0x02e13c23#32, 0x04f13023#32,
   0x05013423#32, 0x00500293#32, 0x41828d33#32, 0xfff00d93#32, 0x0009c663#32, 0x0189ddb3#32,
   0x001dcd93#32, 0x000012b7#32, 0x60028293#32, 0x005c1313#32, 0x006282b3#32, 0x0002b703#32,
   0x0082b783#32, 0x0102b803#32, 0x30000513#32, 0x00c41393#32, 0x00756533#32, 0xfffc8393#32,
   0x01039393#32, 0x00756533#32, 0x01cd1393#32, 0x00756533#32, 0x00048593#32, 0x000012b7#32,
   0x32028293#32, 0x01a282b3#32, 0x0002c603#32, 0xfff00693#32, 0xfffc8393#32, 0x01b39c63#32,
-  0x000012b7#32, 0x30028293#32, 0x01a282b3#32, 0x0002c683#32, 0x01aa08b3#32, 0xd41ff0ef#32,
+  0x000012b7#32, 0x30028293#32, 0x01a282b3#32, 0x0002c683#32, 0x01aa08b3#32, 0xd59ff0ef#32,
   0x000012b7#32, 0x60028293#32, 0x005c1313#32, 0x006282b3#32, 0x00e2b023#32, 0x00f2b423#32,
   0x0102b823#32, 0x03813703#32, 0x04013783#32, 0x04813803#32, 0x30000513#32, 0x00c41393#32,
   0x00756533#32, 0x010c9393#32, 0x00756533#32, 0x01cd1393#32, 0x00756533#32, 0x00048593#32,
   0x000012b7#32, 0x32028293#32, 0x01a282b3#32, 0x0002c603#32, 0xfff00693#32, 0x01bc9c63#32,
-  0x000012b7#32, 0x30028293#32, 0x01a282b3#32, 0x0002c683#32, 0x01aa08b3#32, 0xcc9ff0ef#32,
+  0x000012b7#32, 0x30028293#32, 0x01a282b3#32, 0x0002c683#32, 0x01aa08b3#32, 0xce1ff0ef#32,
   0x000013b7#32, 0x60038393#32, 0x005c1313#32, 0x006383b3#32, 0x0003be03#32, 0x0083be83#32,
   0x0103bf03#32, 0x001cdc93#32, 0x00001337#32, 0x50000293#32, 0x00c41393#32, 0x0072e2b3#32,
   0x010c9393#32, 0x0072e2b3#32, 0x01cd1393#32, 0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32,
   0x02981f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x00933423#32, 0x01c33823#32, 0x01d33c23#32,
   0x02e33023#32, 0x02f33423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32, 0x00001537#32,
   0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x01a03533#32, 0x03850513#32,
-  0xbc1ff0ef#32, 0x001c0c13#32, 0xe51ff06f#32, 0x000012b7#32, 0x60028293#32, 0x005c1313#32,
+  0xbd9ff0ef#32, 0x001c0c13#32, 0xe51ff06f#32, 0x000012b7#32, 0x60028293#32, 0x005c1313#32,
   0x006282b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32, 0x001b0b13#32, 0xcb7b4ae3#32,
   0x00013083#32, 0x00813b03#32, 0x01013b83#32, 0x01813c03#32, 0x02013c83#32, 0x02813d03#32,
   0x03013d83#32, 0x05010113#32, 0x00008067#32]
@@ -92,7 +92,7 @@ set_option maxRecDepth 8000 in
 private theorem bboCode_take_eq :
     (signImage.code.drop ((SG_PC_bgs_build_owner.toNat - 0x1000) / 4)).take bboCodeLit.length =
       bboCodeLit := by
-  change (signCode.drop 748).take 231 = bboCodeLit
+  change (signCode.drop 715).take 231 = bboCodeLit
   rfl
 
 theorem codeAt_bgsBuildOwner_sign : CodeAt signImage SG_PC_bgs_build_owner bboCodeLit :=
@@ -773,27 +773,27 @@ theorem bboRetCode   : bboCodeLit[230]? = some 0x00008067#32 := rfl
 theorem bboCallBegLeaf : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 69) →
     Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 70))).setPC
       AutoLayout.SG_PC_bgs_edge_guard) :=
-  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 69 0xe69ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 69 0xe81ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
 theorem bboCallBegLeft : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 143) →
     Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 144))).setPC
       AutoLayout.SG_PC_bgs_edge_guard) :=
-  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 143 0xd41ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 143 0xd59ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
 theorem bboCallBegRight : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 173) →
     Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 174))).setPC
       AutoLayout.SG_PC_bgs_edge_guard) :=
-  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 173 0xcc9ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 173 0xce1ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
 theorem bboCallRedLeaf : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 101) →
     Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 102))).setPC
       AutoLayout.SG_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 101 0xd75ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 101 0xd8dff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
 theorem bboCallRedNode : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 210) →
     Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 211))).setPC
       AutoLayout.SG_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 210 0xbc1ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 210 0xbd9ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
 theorem bboLbuAt (idx : Nat) (w : BitVec 32) (rd rs1 : Reg) (off : BitVec 12)
     (hw : bboCodeLit[idx]? = some w)

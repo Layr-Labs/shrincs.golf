@@ -813,7 +813,7 @@ private theorem vtChain_iter (layer tree leaf ob si ci hiMask : Nat) (nd : Node)
     CodeAt.sub codeAt_htVerTree_verify 27 10 (by rw [htVerTreeCode_len]; decide)
   have hlbu_dig : htVerTreeCode[18]? = some 0x0002c683#32 := rfl
   -- Step 1: [7..13] chain_idx
-  have hpcC : s.pc = 0x1bec#64 := by rw [hpc]; decide
+  have hpcC : s.pc = 0x1b68#64 := by rw [hpc]; decide
   obtain ⟨s1, k, hstC, hk, hpc1', hs1_10, hregs1, hmem1⟩ :=
     chainIdxVer_spec codeAt_chainIdxVer_verify s hpcC layer ob si ci (by omega) (by omega) (by omega)
       (by omega) hs1 hs5 hs6 hctr
@@ -1765,7 +1765,7 @@ private theorem vtLeafHash_spec (layer tree leaf : Nat) (endpoints : List Node)
     exact ⟨by omega, by omega, by omega, trivial⟩
 
 /-! ============================================================================
-    SECTION 5b: `store_child` (`17` insns at `0x1f54`): ordered merged-root children → `CHILD`
+    SECTION 5b: `store_child` (`10` insns at `0x1ddc`): ordered merged-root children → `CHILD`
     ============================================================================ -/
 
 /-- `CHILD = [0x2a40, 0x2a78)` holds the ordered children `ch = (left, right)` of a merged root in node
@@ -1795,13 +1795,13 @@ theorem ChildAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState
     by rw [key _ (by decide) (by decide)]; exact h16, by rw [key _ (by decide) (by decide)]; exact h32,
     by rw [key _ (by decide) (by decide)]; exact h40, by rw [key _ (by decide) (by decide)]; exact h48⟩
 
-/-- The `17` RV64IM instructions of `store_child` (`0x1f54..0x1f98`, words `981..997`). -/
+/-- The `10` RV64IM instructions of `store_child` (`0x1ddc..0x1e04`, words `887..896`): `t1 = (t0 + 338) << 5`
+    (`= CHILD + 32 b`) receives the current node, `t1 ^ 32` the sibling. -/
 def storeChildCode : List (BitVec 32) := [
-  0x00003337#32, 0xa4030313#32, 0x02029063#32, 0x01c33023#32, 0x01d33423#32, 0x01e33823#32,
-  0x02e33023#32, 0x02f33423#32, 0x03033823#32, 0x00008067#32, 0x00e33023#32, 0x00f33423#32,
-  0x01033823#32, 0x03c33023#32, 0x03d33423#32, 0x03e33823#32, 0x00008067#32]
+  0x15228313#32, 0x00531313#32, 0x01c33023#32, 0x01d33423#32, 0x01e33823#32, 0x02034313#32,
+  0x00e33023#32, 0x00f33423#32, 0x01033823#32, 0x00008067#32]
 
-theorem storeChildCode_len : storeChildCode.length = 17 := rfl
+theorem storeChildCode_len : storeChildCode.length = 10 := rfl
 
 set_option maxRecDepth 100000 in
 theorem storeChildCode_eq : AutoLayout.VR_CODE_store_child = storeChildCode := rfl
@@ -1809,19 +1809,10 @@ theorem storeChildCode_eq : AutoLayout.VR_CODE_store_child = storeChildCode := r
 theorem codeAt_storeChild_verify : CodeAt verifyImage AutoLayout.VR_PC_store_child storeChildCode :=
   storeChildCode_eq ▸ AutoLayout.codeAt_VR_store_child
 
-private def scBlk0 : List (BitVec 32) := (storeChildCode.drop 0).take 3
-private def scBlkL : List (BitVec 32) := (storeChildCode.drop 3).take 6
-private def scBlkR : List (BitVec 32) := (storeChildCode.drop 10).take 6
-shrincs_block scSym0 := symRun {} scBlk0 0x1000#64 4
-shrincs_block scSymL := symRun {} scBlkL 0x1000#64 8
-shrincs_block scSymR := symRun {} scBlkR 0x1000#64 8
-private theorem scIndep0 : allPcIndep scBlk0 = true := rfl
-private theorem scIndepL : allPcIndep scBlkL = true := rfl
-private theorem scIndepR : allPcIndep scBlkR = true := rfl
-private theorem scPres0 : regFilePreserved [.x6] scSym0.res.st.regs = true := rfl
-private theorem scPresL : regFilePreserved [] scSymL.res.st.regs = true := rfl
-private theorem scPresR : regFilePreserved [] scSymR.res.st.regs = true := rfl
-private theorem scMemNil0 : scSym0.res.st.mem = [] := rfl
+private def scBlk : List (BitVec 32) := (storeChildCode.drop 0).take 9
+shrincs_block scSym := symRun {} scBlk 0x1000#64 10
+private theorem scIndep : allPcIndep scBlk = true := rfl
+private theorem scPres : regFilePreserved [.x6] scSym.res.st.regs = true := rfl
 
 private abbrev SC : Word := AutoLayout.VR_PC_store_child
 
@@ -1841,88 +1832,41 @@ theorem storeChild_spec (s : MachineState) (hpc : s.pc = AutoLayout.VR_PC_store_
       ChildAt t (if b = 0 then (cur, sib) else (sib, cur)) ∧
       RegsPreserved [.x6] s t ∧
       MemEqOutside childMem s t := by
-  have hsub0 : CodeAt verifyImage SC scBlk0 := by
-    simpa [scBlk0] using CodeAt.sub codeAt_storeChild_verify 0 3 (by rw [storeChildCode_len]; decide)
-  have hsubL : CodeAt verifyImage (SC + BitVec.ofNat 64 (4 * 3)) scBlkL :=
-    CodeAt.sub codeAt_storeChild_verify 3 6 (by rw [storeChildCode_len]; decide)
-  have hsubR : CodeAt verifyImage (SC + BitVec.ofNat 64 (4 * 10)) scBlkR :=
-    CodeAt.sub codeAt_storeChild_verify 10 6 (by rw [storeChildCode_len]; decide)
-  have hst0 : Steps verifyImage s 3 3 _ := symRun_reloc scSym0 scIndep0 hsub0 s hpc trivial
-  set u := scSym0.res.st.toState s (scSym0.res.pc.eval s + (SC - 0x1000#64)) with hu
-  have hregs0 : RegsPreserved [.x6] s u := SymState.regsPreserved scPres0 s _
-  have hmem0 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil scMemNil0 s _
-  have hu6 : u.getReg .x6 = ADDR_CHILD := by simp [hu, scSym0.res, RegFile.get, E.eval, ADDR_CHILD]
-  have hne : ∀ a : Word, (∀ rng ∈ childMem, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat) →
-      ∀ k ∈ ([0, 8, 16, 32, 40, 48] : List Nat), a ≠ ADDR_CHILD + BitVec.ofNat 64 k := by
-    intro a ha k hk heq
-    have hout := ha (0x2a40, 0x2a78) (by simp [childMem])
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-    rw [heq] at hout
-    rcases hk with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [ADDR_CHILD] at hout
-  have hret_pc : ∀ v : MachineState, RegsPreserved [] u v →
-      (v.setPC (v.getReg .x1 &&& ~~~1#64)).pc = s.getReg .x1 &&& ~~~1#64 := by
-    intro v hv
-    change v.getReg .x1 &&& ~~~1#64 = _
-    rw [hv .x1 (by simp), hregs0 .x1 (by decide)]
-  rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
-  · -- left child: fall through to `+0xc`
-    have hupc : u.pc = SC + BitVec.ofNat 64 (4 * 3) := by
-      simp only [hu, SymState.toState_pc, scSym0.res, E.eval, CmpOp.eval, h5]
-      exact bv_reloc_pc0 SC 0xc#64
-    have hobl : scSymL.res.obligs u := by
-      simp only [Result.obligs, scSymL.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hu6, ADDR_CHILD]
+  have hsub : CodeAt verifyImage SC scBlk := by
+    simpa [scBlk] using CodeAt.sub codeAt_storeChild_verify 0 9 (by rw [storeChildCode_len]; decide)
+  have hobl : scSym.res.obligs s := by
+    rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl <;>
+    · simp only [Result.obligs, scSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h5]
       decide
-    have hstL : Steps verifyImage u 6 6 _ := symRun_reloc scSymL scIndepL hsubL u hupc hobl
-    set v := scSymL.res.st.toState u (scSymL.res.pc.eval u + (SC + BitVec.ofNat 64 (4 * 3) - 0x1000#64))
-      with hv
-    have hvpc : v.pc = SC + BitVec.ofNat 64 (4 * 9) := by
-      simp only [hv, SymState.toState_pc, scSymL.res, E.eval]
-      exact bv_reloc_pc SC (BitVec.ofNat 64 (4 * 3)) 0x18#64
-    have hregsv : RegsPreserved [] u v := SymState.regsPreserved scPresL u _
-    have hstRet := Steps.of_ret codeAt_storeChild_verify 9 rfl v hvpc
-    have hvm : ∀ a, v.getMem a = memEval u scSymL.res.st.mem a := fun a => SymState.toState_getMem _ _ _ a
-    refine ⟨_, Steps.of_eq ((hst0.trans hstL).trans hstRet) rfl rfl, hret_pc v hregsv, ?_, ?_, ?_⟩
+  have hst : Steps verifyImage s 9 9 _ := symRun_reloc scSym scIndep hsub s hpc hobl
+  set v := scSym.res.st.toState s (scSym.res.pc.eval s + (SC - 0x1000#64)) with hv
+  have hvpc : v.pc = SC + BitVec.ofNat 64 (4 * 9) := by
+    simp only [hv, SymState.toState_pc, scSym.res, E.eval]
+    exact bv_reloc_pc0 SC 0x24#64
+  have hregs : RegsPreserved [.x6] s v := SymState.regsPreserved scPres s _
+  have hstRet := Steps.of_ret codeAt_storeChild_verify 9 rfl v hvpc
+  have hvm : ∀ a, v.getMem a = memEval s scSym.res.st.mem a := fun a => SymState.toState_getMem _ _ _ a
+  refine ⟨_, Steps.of_eq (hst.trans hstRet) rfl rfl, ?_, ?_, ?_, ?_⟩
+  · change v.getReg .x1 &&& ~~~1#64 = _
+    rw [hregs .x1 (by decide)]
+  · rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
     · simp only [↓reduceIte, ChildAt, MachineState.getMem_setPC, hvm]
-      simp only [scSymL.res, memEval, Addr.eval, E.eval, hu6, hregs0 .x28 (by decide), hregs0 .x29 (by decide),
-        hregs0 .x30 (by decide), hregs0 .x14 (by decide), hregs0 .x15 (by decide), hregs0 .x16 (by decide),
-        h28, h29, h30, h14, h15, h16, ADDR_CHILD]
+      simp only [scSym.res, memEval, Addr.eval, E.eval, BinOp.eval, h5, h28, h29, h30, h14, h15, h16, ADDR_CHILD]
       simp
-    · intro r hr; rw [MachineState.getReg_setPC, hregsv r (by simp), hregs0 r hr]
-    · intro a ha
-      have hn := hne a ha
-      rw [MachineState.getMem_setPC, hvm]
-      simp only [scSymL.res, memEval, Addr.eval, E.eval, hu6]
-      rw [if_neg (hn 48 (by simp)), if_neg (hn 40 (by simp)), if_neg (hn 32 (by simp)),
-        if_neg (hn 16 (by simp)), if_neg (hn 8 (by simp)), if_neg (hn 0 (by simp)), hmem0]
-  · -- right child: branch to `sc_right` (`+0x28`)
-    have hupc : u.pc = SC + BitVec.ofNat 64 (4 * 10) := by
-      simp only [hu, SymState.toState_pc, scSym0.res, E.eval, CmpOp.eval, h5]
-      exact bv_reloc_pc0 SC 0x28#64
-    have hobl : scSymR.res.obligs u := by
-      simp only [Result.obligs, scSymR.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hu6, ADDR_CHILD]
-      decide
-    have hstR : Steps verifyImage u 6 6 _ := symRun_reloc scSymR scIndepR hsubR u hupc hobl
-    set v := scSymR.res.st.toState u (scSymR.res.pc.eval u + (SC + BitVec.ofNat 64 (4 * 10) - 0x1000#64))
-      with hv
-    have hvpc : v.pc = SC + BitVec.ofNat 64 (4 * 16) := by
-      simp only [hv, SymState.toState_pc, scSymR.res, E.eval]
-      exact bv_reloc_pc SC (BitVec.ofNat 64 (4 * 10)) 0x18#64
-    have hregsv : RegsPreserved [] u v := SymState.regsPreserved scPresR u _
-    have hstRet := Steps.of_ret codeAt_storeChild_verify 16 rfl v hvpc
-    have hvm : ∀ a, v.getMem a = memEval u scSymR.res.st.mem a := fun a => SymState.toState_getMem _ _ _ a
-    refine ⟨_, Steps.of_eq ((hst0.trans hstR).trans hstRet) rfl rfl, hret_pc v hregsv, ?_, ?_, ?_⟩
     · simp only [show (1 : Nat) ≠ 0 by decide, ↓reduceIte, ChildAt, MachineState.getMem_setPC, hvm]
-      simp only [scSymR.res, memEval, Addr.eval, E.eval, hu6, hregs0 .x28 (by decide), hregs0 .x29 (by decide),
-        hregs0 .x30 (by decide), hregs0 .x14 (by decide), hregs0 .x15 (by decide), hregs0 .x16 (by decide),
-        h28, h29, h30, h14, h15, h16, ADDR_CHILD]
+      simp only [scSym.res, memEval, Addr.eval, E.eval, BinOp.eval, h5, h28, h29, h30, h14, h15, h16, ADDR_CHILD]
       simp
-    · intro r hr; rw [MachineState.getReg_setPC, hregsv r (by simp), hregs0 r hr]
-    · intro a ha
-      have hn := hne a ha
-      rw [MachineState.getMem_setPC, hvm]
-      simp only [scSymR.res, memEval, Addr.eval, E.eval, hu6]
-      rw [if_neg (hn 48 (by simp)), if_neg (hn 40 (by simp)), if_neg (hn 32 (by simp)),
-        if_neg (hn 16 (by simp)), if_neg (hn 8 (by simp)), if_neg (hn 0 (by simp)), hmem0]
+  · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
+  · intro a ha
+    have hout := ha (0x2a40, 0x2a78) (by simp [childMem])
+    have hne : ∀ x : Word, 0x2a40 ≤ x.toNat → x.toNat < 0x2a78 → ¬ a = x := by
+      intro x h1 h2 h; subst h; simp only at hout; omega
+    rw [MachineState.getMem_setPC, hvm]
+    rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl <;>
+    · simp only [scSym.res, memEval, Addr.eval, E.eval, h5]
+      split_ifs <;> first
+        | rfl
+        | exact absurd ‹a = _› (hne _ (by decide) (by decide))
 
 /-! ============================================================================
     SECTION 6: Phase D — HT auth-path climb (`Scheme.authClimbM`, `merkleNodeOf` of each raw answer)
@@ -2943,61 +2887,55 @@ theorem htVerTree_spec
     SECTION 8: The `_start` code slice (shared by `VerHtLoop`, `BgsVerify` and `VerifyProof`)
     ============================================================================ -/
 
-/-- The `329` RV64IM instructions of `verify`'s `_start` (`0x1000..0x1524`, words `0..328`). -/
+/-- The `313` RV64IM instructions of `verify`'s `_start` (`0x1000..0x14e0`, words `0..312`). -/
 def verifyTopCode : List (BitVec 32) := [
-  0x568000ef#32, 0x748000ef#32, 0x691000ef#32, 0x54051863#32, 0x00c00513#32, 0x3a1000ef#32, 0x00001337#32,
+  0x4e4000ef#32, 0x6c4000ef#32, 0x5e1000ef#32, 0x4c051663#32, 0x00c00513#32, 0x31d000ef#32, 0x00001337#32,
   0x00881293#32, 0x0032e293#32, 0x00533023#32, 0x00e33423#32, 0x00f33823#32, 0x03003383#32, 0x00733c23#32,
   0x03803383#32, 0x02733023#32, 0x04003383#32, 0x02733423#32, 0x04803383#32, 0x02733823#32, 0x02033c23#32,
-  0x00000293#32, 0x00030513#32, 0x04000593#32, 0x00001637#32, 0x24060613#32, 0x00000073#32, 0x7d4000ef#32,
-  0x4e050663#32, 0x035000ef#32, 0x000012b7#32, 0x24028293#32, 0x0002b303#32, 0x01b35213#32, 0x0082bd83#32,
-  0x00700413#32, 0x03700a13#32, 0x000012b7#32, 0x33028293#32, 0x00141313#32, 0x006282b3#32, 0x0002d503#32,
-  0x730000ef#32, 0x00040e63#32, 0xfff40293#32, 0x00600313#32, 0x026282b3#32, 0x005dd933#32, 0x03f97913#32,
-  0x00c0006f#32, 0x030dd913#32, 0x00797913#32, 0x00600313#32, 0x026402b3#32, 0x005dd9b3#32, 0x03f9f993#32,
-  0x03091493#32, 0x009264b3#32, 0x00040513#32, 0x2c9000ef#32, 0x000012b7#32, 0x32028293#32, 0x0062c303#32,
-  0x000012b7#32, 0x30028293#32, 0x0062c683#32, 0x40d30633#32, 0x30000513#32, 0x00c41393#32, 0x00756533#32,
-  0x01099393#32, 0x00756533#32, 0x00600393#32, 0x01c39393#32, 0x00756533#32, 0x00048593#32, 0x00100893#32,
-  0x189000ef#32, 0x00700393#32, 0x06740663#32, 0x00001337#32, 0x40000293#32, 0x00c41393#32, 0x0072e2b3#32,
-  0x01099393#32, 0x0072e2b3#32, 0x02881393#32, 0x0072e2b3#32, 0x00933423#32, 0x00e33823#32, 0x00f33c23#32,
-  0x02033823#32, 0x02033c23#32, 0x03733023#32, 0x03833423#32, 0x029c9393#32, 0x0072e2b3#32, 0x00533023#32,
-  0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03900513#32,
-  0x1b9000ef#32, 0x00000a93#32, 0x00098b13#32, 0x00500293#32, 0x41528d33#32, 0x30000513#32, 0x00c41393#32,
-  0x00756533#32, 0x010b1393#32, 0x00756533#32, 0x01cd1393#32, 0x00756533#32, 0x00048593#32, 0x00000613#32,
-  0x000012b7#32, 0x32028293#32, 0x01a282b3#32, 0x0002c683#32, 0x00000893#32, 0x0cd000ef#32, 0x00070b93#32,
-  0x00078c13#32, 0x00080c93#32, 0x01aa0533#32, 0x1b1000ef#32, 0x000012b7#32, 0x32028293#32, 0x01a282b3#32,
-  0x0002c303#32, 0x000012b7#32, 0x30028293#32, 0x01a282b3#32, 0x0002c683#32, 0x40d30633#32, 0x30000513#32,
-  0x00c41393#32, 0x00756533#32, 0x001b4393#32, 0x01039393#32, 0x00756533#32, 0x01cd1393#32, 0x00756533#32,
-  0x00048593#32, 0x06d000ef#32, 0x00001337#32, 0x001b7293#32, 0x02029063#32, 0x01733823#32, 0x01833c23#32,
-  0x02e33023#32, 0x02f33423#32, 0x00181f13#32, 0x01ecef33#32, 0x01c0006f#32, 0x00e33823#32, 0x00f33c23#32,
-  0x03733023#32, 0x03833423#32, 0x001c9f13#32, 0x01e86f33#32, 0x001b5b13#32, 0x50000293#32, 0x00c41393#32,
-  0x0072e2b3#32, 0x010b1393#32, 0x0072e2b3#32, 0x01cd1393#32, 0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32,
-  0x00533023#32, 0x00933423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32, 0x00001537#32, 0x04000593#32,
-  0x00001637#32, 0x20060613#32, 0x00000073#32, 0x01a03533#32, 0x03850513#32, 0x071000ef#32, 0x001a8a93#32,
-  0x00600293#32, 0xea5acce3#32, 0x00070b93#32, 0x00078c13#32, 0x00080c93#32, 0xffaa0a13#32, 0xfff40413#32,
-  0xd80452e3#32, 0x00000413#32, 0x00090993#32, 0x08d40513#32, 0x095000ef#32, 0x00200293#32, 0x00541e63#32,
-  0x000b8e13#32, 0x000c0e93#32, 0x000c8f13#32, 0x0019f293#32, 0x2a1000ef#32, 0x0a80006f#32, 0x00001337#32,
-  0x0019f293#32, 0x02029063#32, 0x01733823#32, 0x01833c23#32, 0x02e33023#32, 0x02f33423#32, 0x00181f13#32,
+  0x00000293#32, 0x00030513#32, 0x04000593#32, 0x24030613#32, 0x00000073#32, 0x754000ef#32, 0x46050663#32,
+  0x7b4000ef#32, 0x000012b7#32, 0x2402b303#32, 0x01b35213#32, 0x2482bd83#32, 0x00700413#32, 0x03700a13#32,
+  0x00141313#32, 0x000012b7#32, 0x006282b3#32, 0x3302d503#32, 0x6b8000ef#32, 0x00600313#32, 0x02640333#32,
+  0x00040a63#32, 0xffa30293#32, 0x005dd933#32, 0x03f97913#32, 0x00c0006f#32, 0x030dd913#32, 0x00797913#32,
+  0x006dd9b3#32, 0x03f9f993#32, 0x03091493#32, 0x009264b3#32, 0x00040513#32, 0x259000ef#32, 0x000012b7#32,
+  0x3262c303#32, 0x3062c683#32, 0x40d30633#32, 0x60000537#32, 0x30050513#32, 0x00c41393#32, 0x00756533#32,
+  0x01099393#32, 0x00756533#32, 0x00048593#32, 0x00100893#32, 0x12d000ef#32, 0x00700393#32, 0x06740463#32,
+  0x00001337#32, 0x40000293#32, 0x00c41393#32, 0x0072e2b3#32, 0x01099393#32, 0x0072e2b3#32, 0x02881393#32,
+  0x0072e2b3#32, 0x00933423#32, 0x00e33823#32, 0x00f33c23#32, 0x02033823#32, 0x02033c23#32, 0x03733023#32,
+  0x03833423#32, 0x029c9393#32, 0x0072e2b3#32, 0x00533023#32, 0x00000293#32, 0x00030513#32, 0x04000593#32,
+  0x20030613#32, 0x00000073#32, 0x03900513#32, 0x161000ef#32, 0x00500d13#32, 0x00098b13#32, 0x30000513#32,
+  0x00c41393#32, 0x00756533#32, 0x010b1393#32, 0x00756533#32, 0x01cd1393#32, 0x00756533#32, 0x00048593#32,
+  0x00000613#32, 0x000012b7#32, 0x01a282b3#32, 0x3202c683#32, 0x00000893#32, 0x081000ef#32, 0x00070b93#32,
+  0x00078c13#32, 0x00080c93#32, 0x01aa0533#32, 0x165000ef#32, 0x000012b7#32, 0x01a282b3#32, 0x3202c303#32,
+  0x3002c683#32, 0x40d30633#32, 0x30000513#32, 0x00c41393#32, 0x00756533#32, 0x001b4393#32, 0x01039393#32,
+  0x00756533#32, 0x01cd1393#32, 0x00756533#32, 0x00048593#32, 0x031000ef#32, 0x00001337#32, 0x001b7293#32,
+  0x02029063#32, 0x01733823#32, 0x01833c23#32, 0x02e33023#32, 0x02f33423#32, 0x00181f13#32, 0x01ecef33#32,
+  0x01c0006f#32, 0x00e33823#32, 0x00f33c23#32, 0x03733023#32, 0x03833423#32, 0x001c9f13#32, 0x01e86f33#32,
+  0x001b5b13#32, 0x50000293#32, 0x00c41393#32, 0x0072e2b3#32, 0x010b1393#32, 0x0072e2b3#32, 0x01cd1393#32,
+  0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x00933423#32, 0x02033823#32, 0x02033c23#32,
+  0x00000293#32, 0x00030513#32, 0x04000593#32, 0x20030613#32, 0x00000073#32, 0x01a03533#32, 0x03850513#32,
+  0x039000ef#32, 0xfffd0d13#32, 0xec0d5ee3#32, 0x00070b93#32, 0x00078c13#32, 0x00080c93#32, 0xffaa0a13#32,
+  0xfff40413#32, 0xdc0456e3#32, 0x00000413#32, 0x00090993#32, 0x08d40513#32, 0x061000ef#32, 0x0019f293#32,
+  0x00200313#32, 0x00641c63#32, 0x000b8e13#32, 0x000c0e93#32, 0x000c8f13#32, 0x26d000ef#32, 0x0a00006f#32,
+  0x00001337#32, 0x02029063#32, 0x01733823#32, 0x01833c23#32, 0x02e33023#32, 0x02f33423#32, 0x00181f13#32,
   0x01ecef33#32, 0x01c0006f#32, 0x00e33823#32, 0x00f33c23#32, 0x03733023#32, 0x03833423#32, 0x001c9f13#32,
   0x01e86f33#32, 0x0019d993#32, 0x60000293#32, 0x01099393#32, 0x0072e2b3#32, 0x01c41393#32, 0x0072e2b3#32,
   0x028f1f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x00433423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32,
-  0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03800513#32, 0x78c000ef#32,
-  0x00070b93#32, 0x00078c13#32, 0x00080c93#32, 0x00140413#32, 0xf39ff06f#32, 0x00000193#32, 0x00719293#32,
-  0x00003337#32, 0xc0030313#32, 0x00628d33#32, 0x000d3983#32, 0x048d3a83#32, 0x068d3403#32, 0x00100313#32,
-  0x01331333#32, 0xfff30313#32, 0x00627a33#32, 0x01325933#32, 0x00001337#32, 0x000032b7#32, 0xa4028293#32,
-  0x0002be03#32, 0x01c33823#32, 0x0082be03#32, 0x01c33c23#32, 0x0202be03#32, 0x03c33023#32, 0x0282be03#32,
-  0x03c33423#32, 0x02033823#32, 0x02033c23#32, 0x0102be03#32, 0x0302b383#32, 0x00139393#32, 0x007e6e33#32,
-  0x030e1e13#32, 0x01233423#32, 0x000012b7#32, 0x35028293#32, 0x00118393#32, 0x00339393#32, 0x007282b3#32,
-  0x0002b383#32, 0x004e6293#32, 0x00819e13#32, 0x01c2e2b3#32, 0x00ca1e13#32, 0x01c2e2b3#32, 0x01839e13#32,
-  0x01c2e2b3#32, 0x00533023#32, 0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32,
-  0x00000073#32, 0x00018513#32, 0x484000ef#32, 0x08050e63#32, 0x000012b7#32, 0x38b2b023#32, 0x00060f13#32,
-  0x00040513#32, 0x6e0000ef#32, 0x070d3e03#32, 0x030e0e33#32, 0x01ee0e33#32, 0x078d3e83#32, 0x04300393#32,
-  0x03900293#32, 0x41d282b3#32, 0x005393b3#32, 0x067e7263#32, 0x01de1e33#32, 0x01c7e7b3#32, 0x00000813#32,
-  0x00040513#32, 0x68c000ef#32, 0x00018493#32, 0x008d3c03#32, 0x010d3c83#32, 0xfffc8c93#32, 0x6b0000ef#32,
-  0x00090213#32, 0x00118193#32, 0x00400293#32, 0xea51cee3#32, 0x00001337#32, 0x20033283#32, 0x02003383#32,
-  0x00729e63#32, 0x20833283#32, 0x02803383#32, 0x00729863#32, 0x00100293#32, 0x00000513#32, 0x00000073#32,
-  0x00100293#32, 0x00100513#32, 0x00000073#32
-]
+  0x00030513#32, 0x04000593#32, 0x20030613#32, 0x00000073#32, 0x03800513#32, 0x760000ef#32, 0x00070b93#32,
+  0x00078c13#32, 0x00080c93#32, 0x00140413#32, 0xf41ff06f#32, 0x00000193#32, 0x00719293#32, 0x00003337#32,
+  0x00628d33#32, 0xc00d3983#32, 0xc48d3a83#32, 0xc68d3403#32, 0x01325933#32, 0x013913b3#32, 0x40720a33#32,
+  0x000012b7#32, 0xa4033e03#32, 0x01c2b823#32, 0xa4833e03#32, 0x01c2bc23#32, 0xa6033e03#32, 0x03c2b023#32,
+  0xa6833e03#32, 0x03c2b423#32, 0x0202b823#32, 0x0202bc23#32, 0xa5033e03#32, 0xa7033383#32, 0x00139393#32,
+  0x007e6e33#32, 0x030e1e13#32, 0x0122b423#32, 0x00319393#32, 0x005383b3#32, 0x3583b383#32, 0x004e6e13#32,
+  0x00819313#32, 0x006e6e33#32, 0x00ca1313#32, 0x006e6e33#32, 0x01839393#32, 0x007e6e33#32, 0x01c2b023#32,
+  0x00028513#32, 0x04000593#32, 0x20028613#32, 0x00000293#32, 0x00000073#32, 0x00018513#32, 0x47c000ef#32,
+  0x08050a63#32, 0x000012b7#32, 0x38b2b023#32, 0x00060f13#32, 0x00040513#32, 0x6d8000ef#32, 0xc70d3e03#32,
+  0x030e0e33#32, 0x01ee0e33#32, 0xc78d3e83#32, 0x04300393#32, 0x03900293#32, 0x41d282b3#32, 0x005393b3#32,
+  0x047e7e63#32, 0x01de1e33#32, 0x01c7e7b3#32, 0x00000813#32, 0x00040513#32, 0x684000ef#32, 0x00018493#32,
+  0xc08d3c03#32, 0xc10d3c83#32, 0xfffc8c93#32, 0x6a8000ef#32, 0x00090213#32, 0x00118193#32, 0x00400293#32,
+  0xee51c0e3#32, 0x00001337#32, 0x20033283#32, 0x02003383#32, 0x00729a63#32, 0x20833283#32, 0x02803383#32,
+  0x00000513#32, 0x00728463#32, 0x00100513#32, 0x00100293#32, 0x00000073#32]
 
-theorem verifyTopCode_len : verifyTopCode.length = 346 := rfl
+theorem verifyTopCode_len : verifyTopCode.length = 313 := rfl
 
 set_option maxRecDepth 100000 in
 theorem verifyTopCode_eq : AutoLayout.VR_CODE_start = verifyTopCode := rfl

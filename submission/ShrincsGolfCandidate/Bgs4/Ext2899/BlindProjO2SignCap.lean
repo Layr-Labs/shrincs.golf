@@ -26,7 +26,7 @@ set_option maxHeartbeats 1200000
 
 attribute [local irreducible] keygenIdeal signIdeal signIdealPlain verifyIdeal footprint tableDraw extend
 attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt
-attribute [local irreducible] plantedSig canonicalParsedSig encodeSig mkParsedSig fullOverlay decodeHMsg decodeHWots
+attribute [local irreducible] plantedSig canonicalParsedSig encodeSig mkParsedSig fullOverlay decodeHMsg decodeHWots0
 
 /-! ### 1. `prSearch` congruence and `signPlain` evaluation -/
 
@@ -282,7 +282,11 @@ theorem allowedAns_congr_disclosed {ω₁ ω₂ : FullSecrets M_FTS M_WOTS} {st 
           unfold honestMsgPair
           rw [labelNode_congr_of_vAgreeOn hv (disclosed_honestMsgChild_of_signed hcons hsw 0),
               labelNode_congr_of_vAgreeOn hv (disclosed_honestMsgChild_of_signed hcons hsw 1)]
-        simp [hsw, hp, hw]
+        have hc : auth0CarryOf ω₁.v w = auth0CarryOf ω₂.v w := by
+          unfold auth0CarryOf
+          rw [labelNode_congr_of_vAgreeOn hv (show Disclosed2899 st.sd st.sw (.inr (auth0Site w)) from
+            ⟨w.leaf, hsw, Or.inr rfl⟩)]
+        simp [hsw, hp, hc, hw]
       · simp [hsw]
 
 private theorem bgsOpenOwner_eq_openOwner' (gd : GoodDigest) (s : Fin BGS_R) :
@@ -425,7 +429,9 @@ theorem canonicalParsedSig_congr_disclosed {sd : List GoodDigest}
     exact hchGen _ (Nat.sub_le _ _) le_rfl
   have hHtAuth : ∀ l : Fin D_LAYERS, htAuthPiece v₁ pos l = htAuthPiece v₂ pos l := by
     intro l
-    unfold htAuthPiece htAuthPath
+    unfold htAuthPiece
+    congr 1
+    unfold htAuthPath
     refine List.map_congr_left fun lvl _ => ?_
     apply labelNode_congr_of_vAgreeOn hv
     have hsw0 : sw' ⟨l, (wotsLeafOfPos l pos).tree, (wotsLeafOfPos l pos).leaf⟩ = some (ctrs l, cws l) :=

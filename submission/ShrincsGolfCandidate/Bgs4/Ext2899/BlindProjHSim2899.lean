@@ -103,7 +103,7 @@ theorem rOfAns_ansOf (R : RVal) : rOfAns (ansOf R) = R := by
   unfold rOfAns ansOf
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   simp [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth]
-  have h1 : decide (i < 97) = true := decide_eq_true hi
+  have h1 : decide (i < 94) = true := decide_eq_true hi
   have h2 : decide (i < 256) = true := decide_eq_true (by omega)
   rw [h1, h2]; rfl
 

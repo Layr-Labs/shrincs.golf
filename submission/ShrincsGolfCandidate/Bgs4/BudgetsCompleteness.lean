@@ -66,7 +66,8 @@ theorem eval_searchLoop_eq_none_iff {β : Type} (h : Hash) (inputs : Nat → Que
 
 theorem layerFails_iff (h : Hash) (skSeed : BitVec 128) (l pos : Nat) :
     layerFails h skSeed l pos ↔ ∀ c, c < htMaxCtr l →
-      decodeHWots l (h (wireHWots l (htTree l pos) (htLeaf l pos) c (canonCur h skSeed l pos).1
+      decodeHWotsTarget l (canonCarry h skSeed l pos)
+        (h (wireHWots l (htTree l pos) (htLeaf l pos) c (canonCur h skSeed l pos).1
         (canonCur h skSeed l pos).2)) = none := by
   unfold layerFails canonSearchM
   rw [eval_searchLoop_eq_none_iff]
@@ -153,18 +154,15 @@ theorem evalWithAnswerFn_honest_success_of_sign (href : OutputRefines)
       evalWithAnswerFn h (keygenIdeal sk) := href h .keygen sk
   rcases evalWithAnswerFn_keygenIdeal_exists h sk with ⟨pk, hpk⟩
   have hsg : (evalWithAnswerFn h (submission.run .sign (sk, msg))).output =
-      (evalWithAnswerFn h (signIdeal (sk, msg))).map PublicWire.compact :=
-    (href h .sign (sk, msg)).trans (PublicScheme.eval_public_sign h (sk, msg))
+      evalWithAnswerFn h (signIdeal (sk, msg)) := href h .sign (sk, msg)
   cases hsig : evalWithAnswerFn h (signIdeal (sk, msg)) with
   | none => simp [hsig] at hsign
   | some sig =>
-    rw [hsig] at hsg
-    simp only [Submission.honest, evalWithAnswerFn_bind, hkg, hpk, hsg, Option.map_some, evalWithAnswerFn_pure]
-    change (evalWithAnswerFn h (submission.run .verify (msg, pk, PublicWire.compact sig))).output.isSome = true
-    rw [href h .verify (msg, pk, PublicWire.compact sig)]
-    change (evalWithAnswerFn h
-      (verifyIdeal (msg, pk, PublicWire.widen (PublicWire.compact sig)))).isSome = true
-    rw [PublicScheme.widen_compact_sign h (sk, msg) sig hsig, Scheme.honest_correct h sk msg pk sig hpk hsig]
+    simp only [Submission.honest, evalWithAnswerFn_bind, hkg, hpk, hsg, hsig, evalWithAnswerFn_pure]
+    change (evalWithAnswerFn h (submission.run .verify (msg, pk, sig))).output.isSome = true
+    rw [href h .verify (msg, pk, sig)]
+    change (evalWithAnswerFn h (verifyIdeal (msg, pk, sig))).isSome = true
+    rw [Scheme.honest_correct h sk msg pk sig hpk hsig]
     rfl
 
 theorem evalWithAnswerFn_everyMessageSucceeds_of_good (href : OutputRefines) (h : Hash) (sk : SecretKey)
@@ -214,12 +212,19 @@ theorem canonCur_congr {h1 h2 : Hash} (heq : ∀ q, queryTag q < 2 → h1 q = h2
     rw [evalWithAnswerFn_congr_of_onlyQueries (onlyQueries_treehashM _ _ _ _ _ _ _) heq,
       evalWithAnswerFn_congr_of_onlyQueries (onlyQueries_treehashM _ _ _ _ _ _ _) heq]
 
+/-- The canonical carry depends only on circuit / `PRF` answers (`tag < 2`). -/
+theorem canonCarry_congr {h1 h2 : Hash} (heq : ∀ q, queryTag q < 2 → h1 q = h2 q) (skSeed : BitVec 128)
+    (l pos : Nat) : canonCarry h1 skSeed l pos = canonCarry h2 skSeed l pos := by
+  unfold canonCarry canonAuth0
+  rw [evalWithAnswerFn_congr_of_onlyQueries (onlyQueries_leafM _ _ _ _ _) heq]
+
 /-- A path rejection only depends on answers of tags `≠ 3` (never on `H_msg`). -/
 theorem layerFails_congr_hash {h1 h2 : Hash} (heq : ∀ q, queryTag q ≠ TAG_H_MSG → h1 q = h2 q)
     (skSeed : BitVec 128) {l pos : Nat} (hpos : pos < POS_LIMIT) :
     layerFails h1 skSeed l pos ↔ layerFails h2 skSeed l pos := by
   have hcc := canonCur_congr (fun q hq => heq q (by unfold TAG_H_MSG; omega)) skSeed (l := l) hpos
-  rw [layerFails_iff, layerFails_iff, hcc]
+  have hcar := canonCarry_congr (fun q hq => heq q (by unfold TAG_H_MSG; omega)) skSeed l pos
+  rw [layerFails_iff, layerFails_iff, hcc, hcar]
   have hq : ∀ c, h1 (wireHWots l (htTree l pos) (htLeaf l pos) c (canonCur h2 skSeed l pos).1
       (canonCur h2 skSeed l pos).2) = h2 (wireHWots l (htTree l pos) (htLeaf l pos) c (canonCur h2 skSeed l pos).1
       (canonCur h2 skSeed l pos).2) := fun c => heq _ (by rw [queryTag_wireHWots]; decide)
@@ -415,6 +420,17 @@ theorem canonCur_hOf (glo : Dlo sk → BitVec 256) (gm gw) {l pos : Nat} (hpos :
     canonCur (hOf sk glo gm gw) (skSeedOf sk) l pos = chFix sk glo l pos :=
   canonCur_congr (fun q hq => hOf_tag_lt3 sk glo gm gw q (by omega)) _ hpos
 
+/-- Canonical carry is fixed by the structure answers. -/
+noncomputable def carryFix (glo : Dlo sk → BitVec 256) (l pos : Nat) : Nat :=
+  canonCarry (hLo sk glo) (skSeedOf sk) l pos
+
+theorem carryFix_lt (glo : Dlo sk → BitVec 256) (l pos : Nat) : carryFix sk glo l pos < htCarryT l :=
+  auth0Carry_lt l _
+
+theorem canonCarry_hOf (glo : Dlo sk → BitVec 256) (gm gw) (l pos : Nat) :
+    canonCarry (hOf sk glo gm gw) (skSeedOf sk) l pos = carryFix sk glo l pos :=
+  canonCarry_congr (fun q hq => hOf_tag_lt3 sk glo gm gw q (by omega)) _ l pos
+
 /-- Number of layer-`l` prefixes. -/
 def nL (l : Nat) : Nat := POS_LIMIT / 2 ^ htBitOffset l
 
@@ -494,8 +510,8 @@ theorem QB_disj (glo : Dlo sk → BitVec 256) {l : Nat} (hl : l < D_LAYERS) :
 /-- A path rejection at layer `l` of the representative of prefix `x` is "all of `QB x` misses". -/
 theorem layerFails_iff_QB (glo : Dlo sk → BitVec 256) (gm gw) {l x : Nat} (hl : l < D_LAYERS) (hx : x < nL l) :
     layerFails (hOf sk glo gm gw) (skSeedOf sk) l (x * 2 ^ htBitOffset l) ↔
-      ∀ q ∈ QB sk glo l x, decodeHWots l (gw q) = none := by
-  rw [layerFails_iff, canonCur_hOf sk glo gm gw (rep_lt hl hx)]
+      ∀ q ∈ QB sk glo l x, decodeHWotsTarget l (carryFix sk glo l (x * 2 ^ htBitOffset l)) (gw q) = none := by
+  rw [layerFails_iff, canonCur_hOf sk glo gm gw (rep_lt hl hx), canonCarry_hOf sk glo gm gw l _]
   constructor
   · intro hall q hq
     obtain ⟨c, hc, hqc⟩ := (mem_QB sk hl hx q).mp hq
@@ -509,7 +525,8 @@ theorem layerFails_iff_QB (glo : Dlo sk → BitVec 256) (gm gw) {l x : Nat} (hl 
 
 /-- Rejected layer-`l` prefixes. -/
 noncomputable def badSet (glo : Dlo sk → BitVec 256) (gw : Dw sk → BitVec 256) (l : Nat) : Finset Nat :=
-  (Finset.range (nL l)).filter (fun x => ∀ q ∈ QB sk glo l x, decodeHWots l (gw q) = none)
+  (Finset.range (nL l)).filter (fun x => ∀ q ∈ QB sk glo l x,
+    decodeHWotsTarget l (carryFix sk glo l (x * 2 ^ htBitOffset l)) (gw q) = none)
 
 /-- The concentration event: some layer has at least `n_l / 16` rejected prefixes. -/
 def ConcBad (glo : Dlo sk → BitVec 256) (gw : Dw sk → BitVec 256) : Prop :=
@@ -574,11 +591,11 @@ theorem nL_dvd16 {l : Nat} (hl : l < D_LAYERS) : 16 * (nL l / 16) = nL l ∧ 26 
 
 /-- Layer concentration tail: `C(n, n/16) · fm^(range · n/16) ≤ 2^n · 2^(-30 n/16) ≤ 2^-364`. -/
 theorem conc_tail {l : Nat} (hl : l < D_LAYERS) :
-    ((nL l).choose (nL l / 16) : ENNReal) * failMass (decodeHWots l) ^ ((nL l / 16) * htMaxCtr l) ≤
+    ((nL l).choose (nL l / 16) : ENNReal) * failMass (decodeHWotsTarget l 0) ^ ((nL l / 16) * htMaxCtr l) ≤
       ENNReal.ofReal ((1 / 2) ^ 364) := by
   obtain ⟨h16, h26⟩ := nL_dvd16 hl
   set k := nL l / 16 with hk
-  rw [failMass_decodeHWots_eq, mul_comm k, pow_mul, ← ENNReal.ofReal_pow (fmR_nonneg l),
+  rw [failMass_decodeHWotsTarget_eq, mul_comm k, pow_mul, ← ENNReal.ofReal_pow (fmR_nonneg l),
     ← ENNReal.ofReal_pow (pow_nonneg (fmR_nonneg l) _), ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
   apply ENNReal.ofReal_le_ofReal
@@ -1176,6 +1193,69 @@ theorem card_fun_forall_dep {α : Type} [Fintype α] [DecidableEq α] (T : Finse
   simp only [div_eq_mul_inv, Finset.prod_mul_distrib, Finset.prod_const]
   exact key _
 
+private def BadSDep {α β : Type} (Q : Nat → Finset α) (dec : Nat → BitVec 256 → Option β)
+    (S : Finset Nat) (q : α) (u : BitVec 256) : Prop :=
+  ∀ x ∈ S, q ∈ Q x → dec x u = none
+
+open Classical in
+/-- Generalization of `ratio_count_ge` to a block-indexed decoder `dec : Nat → BitVec 256 → Option β`
+    whose failure mass is bounded by `f` uniformly across `x < n`. -/
+theorem ratio_count_ge_dep {α β : Type} [Fintype α] [DecidableEq α] (n k R : Nat) (Q : Nat → Finset α)
+    (hQcard : ∀ x, x < n → (Q x).card = R)
+    (hdisj : ∀ x y, x < n → y < n → x ≠ y → Disjoint (Q x) (Q y))
+    (dec : Nat → BitVec 256 → Option β) (f : ENNReal)
+    (hBad : ∀ x, x < n → failMass (dec x) ≤ f)
+    (bs : (α → BitVec 256) → Finset Nat)
+    (hbs : ∀ g x, x ∈ bs g ↔ x < n ∧ ∀ q ∈ Q x, dec x (g q) = none) :
+    ((Finset.univ.filter fun g : α → BitVec 256 => k ≤ (bs g).card).card : ENNReal) ≤
+      (n.choose k : ENNReal) * f ^ (k * R) * Fintype.card (α → BitVec 256) := by
+  have hsub : (Finset.univ.filter fun g : α → BitVec 256 => k ≤ (bs g).card) ⊆
+      ((Finset.range n).powersetCard k).biUnion
+        (fun S => Finset.univ.filter fun g : α → BitVec 256 => ∀ q ∈ S.biUnion Q, BadSDep Q dec S q (g q)) := by
+    intro g hg
+    rw [Finset.mem_filter] at hg
+    obtain ⟨S, hS, hcard⟩ := Finset.exists_subset_card_eq hg.2
+    rw [Finset.mem_biUnion]
+    refine ⟨S, Finset.mem_powersetCard.mpr ⟨fun x hx => Finset.mem_range.mpr ((hbs g x).mp (hS hx)).1, hcard⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+    intro q _ x hx hqx
+    exact ((hbs g x).mp (hS hx)).2 q hqx
+  have hSbound : ∀ S ∈ (Finset.range n).powersetCard k,
+      ((Finset.univ.filter fun g : α → BitVec 256 => ∀ q ∈ S.biUnion Q, BadSDep Q dec S q (g q)).card : ENNReal) ≤
+        f ^ (k * R) * Fintype.card (α → BitVec 256) := by
+    intro S hS
+    rw [Finset.mem_powersetCard] at hS
+    rw [← Fintype.card_subtype (p := fun g : α → BitVec 256 => ∀ q ∈ S.biUnion Q, BadSDep Q dec S q (g q))]
+    rw [card_fun_forall_dep (S.biUnion Q) (BadSDep Q dec S)]
+    refine mul_le_mul' ?_ le_rfl
+    rw [Finset.prod_biUnion (fun x hx y hy hxy => hdisj x y (Finset.mem_range.mp (hS.1 hx))
+      (Finset.mem_range.mp (hS.1 hy)) hxy)]
+    calc ∏ x ∈ S, ∏ q ∈ Q x, (Fintype.card {u : BitVec 256 // BadSDep Q dec S q u} : ENNReal) / 2 ^ 256
+        ≤ ∏ x ∈ S, ∏ _q ∈ Q x, f := by
+          apply Finset.prod_le_prod'
+          intro x hx
+          apply Finset.prod_le_prod'
+          intro q hq
+          refine le_trans ?_ (hBad x (Finset.mem_range.mp (hS.1 hx)))
+          rw [failMass_eq_card_subtype]
+          apply ENNReal.div_le_div_right
+          exact_mod_cast Fintype.card_subtype_mono _ _ (fun u (hu : BadSDep Q dec S q u) => hu x hx hq)
+      _ = ∏ _x ∈ S, f ^ R := Finset.prod_congr rfl fun x hx => by
+          rw [Finset.prod_const, hQcard x (Finset.mem_range.mp (hS.1 hx))]
+      _ = f ^ (k * R) := by rw [Finset.prod_const, hS.2, ← pow_mul, mul_comm]
+  calc ((Finset.univ.filter fun g : α → BitVec 256 => k ≤ (bs g).card).card : ENNReal)
+      ≤ ((((Finset.range n).powersetCard k).biUnion
+          (fun S => Finset.univ.filter fun g : α → BitVec 256 => ∀ q ∈ S.biUnion Q, BadSDep Q dec S q (g q))).card : ENNReal) := by
+        exact_mod_cast Finset.card_le_card hsub
+    _ ≤ ∑ S ∈ (Finset.range n).powersetCard k,
+          ((Finset.univ.filter fun g : α → BitVec 256 => ∀ q ∈ S.biUnion Q, BadSDep Q dec S q (g q)).card : ENNReal) := by
+        rw [← Nat.cast_sum]; exact_mod_cast Finset.card_biUnion_le
+    _ ≤ ∑ _S ∈ (Finset.range n).powersetCard k, f ^ (k * R) * Fintype.card (α → BitVec 256) :=
+        Finset.sum_le_sum hSbound
+    _ = (n.choose k : ENNReal) * f ^ (k * R) * Fintype.card (α → BitVec 256) := by
+        rw [Finset.sum_const, nsmul_eq_mul, Finset.card_powersetCard, Finset.card_range, mul_assoc]
+
+
 section Eager2
 variable (sk : SecretKey)
 
@@ -1257,7 +1337,7 @@ def hitPos (glo : Dlo sk → BitVec 256) (gw : Dw sk → BitVec 256) (b : Nat ×
 
 /-- Block `b` is rejected: every counter of its layer search misses. -/
 def blockBad (glo : Dlo sk → BitVec 256) (gw : Dw sk → BitVec 256) (b : Nat × Nat) : Prop :=
-  ∀ q ∈ QB sk glo b.1 b.2, decodeHWots b.1 (gw q) = none
+  ∀ q ∈ QB sk glo b.1 b.2, decodeHWotsTarget b.1 (carryFix sk glo b.1 (b.2 * 2 ^ htBitOffset b.1)) (gw q) = none
 
 theorem badM_of_not_good (glo : Dlo sk → BitVec 256) (gw : Dw sk → BitVec 256) {u : BitVec 256}
     (h : ¬ DecPos (goodPos sk glo gw) u) : BadM sk glo gw u := by
@@ -1366,8 +1446,8 @@ theorem QB_disj_all (glo : Dlo sk → BitVec 256) {b b' : Nat × Nat} (hb : b �
   rw [rep_div] at hpre hpre'
   rw [hpre, hpre', htt, hlf]
 
-theorem fm_pow_le_qq {l : Nat} (hl : l < D_LAYERS) : failMass (decodeHWots l) ^ htMaxCtr l ≤ qq := by
-  rw [failMass_decodeHWots_eq, ← ENNReal.ofReal_pow (fmR_nonneg l)]
+theorem fm_pow_le_qq {l : Nat} (hl : l < D_LAYERS) : failMass (decodeHWotsTarget l 0) ^ htMaxCtr l ≤ qq := by
+  rw [failMass_decodeHWotsTarget_eq, ← ENNReal.ofReal_pow (fmR_nonneg l)]
   have hR : fmR l ^ htMaxCtr l ≤ (1 / 2) ^ 30 := by
     have := ht_range_fail l hl; unfold PR_BITS at this; exact this
   refine (ENNReal.ofReal_le_ofReal hR).trans (le_of_eq ?_)
@@ -1377,7 +1457,8 @@ theorem fm_pow_le_qq {l : Nat} (hl : l < D_LAYERS) : failMass (decodeHWots l) ^ 
 
 /-- Per-query rejection predicate of a block set `S`. -/
 def BadQ (glo : Dlo sk → BitVec 256) (S : Finset (Nat × Nat)) (q : Dw sk) (u : BitVec 256) : Prop :=
-  ∀ b ∈ S, q ∈ QB sk glo b.1 b.2 → decodeHWots b.1 u = none
+  ∀ b ∈ S, q ∈ QB sk glo b.1 b.2 →
+    decodeHWotsTarget b.1 (carryFix sk glo b.1 (b.2 * 2 ^ htBitOffset b.1)) u = none
 
 open Classical in
 /-- **Annealing over the `H_wots` table**: all blocks of a pattern are rejected w.p. `≤ 2^(-30 · #distinct)`. -/
@@ -1399,13 +1480,13 @@ theorem card_gw_allBad (glo : Dlo sk → BitVec 256) (β : List (Nat × Nat)) (h
     intro b hb
     have hbB := mem_Blocks.mp (hS b hb)
     calc ∏ q ∈ QB sk glo b.1 b.2, (Fintype.card {u : BitVec 256 // BadQ sk glo β.toFinset q u} : ENNReal) / 2 ^ 256
-        ≤ ∏ _q ∈ QB sk glo b.1 b.2, failMass (decodeHWots b.1) := by
+        ≤ ∏ _q ∈ QB sk glo b.1 b.2, failMass (decodeHWotsTarget b.1 0) := by
           apply Finset.prod_le_prod'
           intro q hq
-          rw [failMass_eq_card_subtype]
+          rw [← failMass_decodeHWotsTarget_eq_zero b.1 _ (carryFix_lt sk glo b.1 _), failMass_eq_card_subtype]
           apply ENNReal.div_le_div_right
           exact_mod_cast Fintype.card_subtype_mono _ _ (fun u (hu : BadQ sk glo β.toFinset q u) => hu b hb hq)
-      _ = failMass (decodeHWots b.1) ^ htMaxCtr b.1 := by rw [Finset.prod_const, QB_card sk glo hbB.1 hbB.2]
+      _ = failMass (decodeHWotsTarget b.1 0) ^ htMaxCtr b.1 := by rw [Finset.prod_const, QB_card sk glo hbB.1 hbB.2]
       _ ≤ qq := fm_pow_le_qq hbB.1
   calc (Fintype.card {gw : Dw sk → BitVec 256 // ∀ b ∈ β, blockBad sk glo gw b} : ENNReal)
       ≤ Fintype.card {gw : Dw sk → BitVec 256 //
@@ -1657,18 +1738,19 @@ theorem fiber_bound (href : OutputRefines) (glo : Dlo sk → BitVec 256) :
       rcases hmsg with h1 | h2
       · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc, h1⟩)
       · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc, h2⟩)
-  -- concentration part
+  -- concentration part (per-prefix carry predicate, uniform fail rate = failMass (decodeHWotsTarget l 0))
   have hlayer : ∀ l, l < D_LAYERS →
       ((Finset.univ.filter fun gw : Dw sk → BitVec 256 => nL l / 16 ≤ (badSet sk glo gw l).card).card : ENNReal) ≤
         ENNReal.ofReal ((1 / 2) ^ 364) * Bw := by
     intro l hl
-    have h := ratio_count_ge (α := Dw sk) (nL l) (nL l / 16) (htMaxCtr l) (QB sk glo l)
-      (fun x hx => QB_card sk glo hl hx) (QB_disj sk glo hl) (fun u => decodeHWots l u = none)
-    rw [← failMass_eq_card_subtype] at h
-    have h2 := (ENNReal.div_le_iff (card_fun_ne_zero _) (card_fun_ne_top _)).mp (h.trans (conc_tail hl))
-    rw [Fintype.card_subtype] at h2
-    unfold badSet
-    convert h2 using 3
+    have h := ratio_count_ge_dep (α := Dw sk) (nL l) (nL l / 16) (htMaxCtr l) (QB sk glo l)
+      (fun x hx => QB_card sk glo hl hx) (QB_disj sk glo hl)
+      (fun x => decodeHWotsTarget l (carryFix sk glo l (x * 2 ^ htBitOffset l)))
+      (failMass (decodeHWotsTarget l 0))
+      (fun x _ => le_of_eq (failMass_decodeHWotsTarget_eq_zero l _ (carryFix_lt sk glo l _)))
+      (fun gw => badSet sk glo gw l)
+      (fun gw x => by simp only [badSet, Finset.mem_filter, Finset.mem_range])
+    exact le_trans h (mul_le_mul' (conc_tail hl) le_rfl)
   have hconcGw : ((Finset.univ.filter fun gw : Dw sk → BitVec 256 => ConcBad sk glo gw).card : ENNReal) ≤
       (D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 364) * Bw) := by
     have hU : (Finset.univ.filter fun gw : Dw sk → BitVec 256 => ConcBad sk glo gw) ⊆

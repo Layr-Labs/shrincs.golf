@@ -289,18 +289,18 @@ theorem compare_ordinary {α : Type} (t : Tables) (P : α → GameLog → Prop) 
     exact probEvent_le_one
 
 noncomputable def signNext (s : BlindGameState) (m : Message)
-    (reply : Option (Bytes 2944)) (cost : Nat) (circuit : SecBlindGame.State Address) :
+    (reply : Option (Bytes 2943)) (cost : Nat) (circuit : SecBlindGame.State Address) :
     BlindGameState :=
   {s with circuit := circuit, remaining := s.remaining - cost, log := ⟨m, reply⟩ :: s.log}
 
 noncomputable def signIdeal {α : Type} (t : Tables) (s : BlindGameState) (u : Nat)
-    (m : Message) (k : Option (Bytes 2944) → OracleComp GameSpec α) (h : Hash) :
+    (m : Message) (k : Option (Bytes 2943) → OracleComp GameSpec α) (h : Hash) :
     ProbComp (α × Nat × GameLog × List Query) :=
   let entry := Security.entries h .sign (t.key, m)
   idealRun h t.key (k entry.1) (u + entry.2) (⟨m, entry.1⟩ :: s.log) s.trace
 
 noncomputable def signBlind {α : Type} (t : Tables) (s : BlindGameState)
-    (d : SecAdvance.State) (m : Message) (k : Option (Bytes 2944) → OracleComp GameSpec α)
+    (d : SecAdvance.State) (m : Message) (k : Option (Bytes 2943) → OracleComp GameSpec α)
     (row : Row) (advanced : Bool) : ProbComp (Option α × MonitorState) := do
   let x ← ((simulateQ (BlindCore.fixedMonitor t.low t.residual)
     (openSign row s.circuit)).run (s.circuit.seen, false))
@@ -310,7 +310,7 @@ noncomputable def signBlind {α : Type} (t : Tables) (s : BlindGameState)
 
 theorem compare_sign_row {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u : Nat)
     (s : BlindGameState) (d : SecAdvance.State) (memo : QueryCache HashSpec)
-    (m : Message) (k : Option (Bytes 2944) → OracleComp GameSpec α) (row : Row)
+    (m : Message) (k : Option (Bytes 2943) → OracleComp GameSpec α) (row : Row)
     (agrees : DigestMemo t.key memo d) (inside : ∀ q ∉ t.queries, memo q = none)
     (coherent : SecAdvance.Coherent d) (valid : SecBlindGame.Coherent decode t.low t.residual s.circuit)
     (budget : u + s.remaining = Q) (assigned : d.signed m = some row)
@@ -347,7 +347,7 @@ theorem compare_sign_row {α : Type} (t : Tables) (P : α → GameLog → Prop) 
 
 theorem signBlind_one {α : Type} (t : Tables) (P : α → GameLog → Prop)
     (s : BlindGameState) (d : SecAdvance.State) (m : Message)
-    (k : Option (Bytes 2944) → OracleComp GameSpec α) (row : Row) :
+    (k : Option (Bytes 2943) → OracleComp GameSpec α) (row : Row) :
     Pr[MonitorWin t P | signBlind t s d m k row true] = 1 := by
   classical
   rw [signBlind, probEvent_bind_eq_expectedValue]
@@ -358,7 +358,7 @@ theorem signBlind_one {α : Type} (t : Tables) (P : α → GameLog → Prop)
 
 theorem compare_sign {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u : Nat)
     (s : BlindGameState) (d : SecAdvance.State) (memo : QueryCache HashSpec)
-    (m : Message) (k : Option (Bytes 2944) → OracleComp GameSpec α)
+    (m : Message) (k : Option (Bytes 2943) → OracleComp GameSpec α)
     (agrees : DigestMemo t.key memo d) (inside : ∀ q ∉ t.queries, memo q = none)
     (coherent : SecAdvance.Coherent d) (valid : SecBlindGame.Coherent decode t.low t.residual s.circuit)
     (budget : u + s.remaining = Q) (ih : ∀ x, Comparison t P Q (k x)) :
@@ -1764,16 +1764,13 @@ theorem audit_terminal_win (a : V3Adversary) (Q : Nat)
     (returned : out.coverage.value.1.1 = some (some f, true))
     (fresh : ¬ out.coverage.value.1.2.log.Contains f.message f.signature)
     (noCoverage : out.coverage.hit = false) (noAdvance : out.advanced = false)
-    (base : Hash)
-    (read : let sig := decodeSig f.signature
-      reqHMsg sig.ctrFts.toNat sig.rand f.message ∈ out.coverage.value.1.2.trace)
+    (base : Hash) (sig : Sig) (rep : encodeSig sig = f.signature)
+    (read : reqHMsg sig.ctrFts.toNat sig.rand f.message ∈ out.coverage.value.1.2.trace)
     (checks : let h := signedHash base sk out.coverage.state.1
-      let sig := decodeSig f.signature
       v3VerifyStructF h f.message (v3KeygenF h sk) sig = true ∧
         VerificationAuditAtWidth h sk f.message sig ∧
         BgsExposureAudit h (skSeedOf sk) (signingHistory tape) (decipher h f.message sig) sig ∧
         ∀ e ∈ out.coverage.value.1.2.log, e.2 = (v3SignStructF h sk e.1).map encodeSig) : False := by
-  let sig := decodeSig f.signature
   let q := reqHMsg sig.ctrFts.toNat sig.rand f.message
   have trace := observe_blindGame_trace g hi (signingHistory tape) a Q (SecAdvance.initial, tape) out ran
   have digestRead : q ∈ digestTrace out.coverage.value.1.2.trace :=
@@ -1784,7 +1781,7 @@ theorem audit_terminal_win (a : V3Adversary) (Q : Nat)
   have logged := observed_blindGame_logged g hi (signingHistory tape) a Q tape out ran
     (by rw [returned]; rfl)
   exact observed_terminal_clear _ _ (digestOnly_blindGame g hi a Q) tape out ran
-    noCoverage noAdvance base sk f.message f.signature _ recorded fresh logged checks
+    noCoverage noAdvance base sk f.message f.signature sig rep _ recorded fresh logged checks
 
 def observedWots (z : ObservedWorld × SecretKey) : Prop :=
   ∃ q ∈ observedTrace z, CachedWotsThreat z.1.2.1 z.1.1.coverage.value.1.2.circuit q
@@ -2046,7 +2043,7 @@ theorem layer_cache_fixed (g : BlindCore.Table Address) (r : Hash)
 theorem openSign_no_new_wots (g : BlindCore.Table Address) (r : Hash)
     (row : Row) (s : SecBlindGame.State Address) (bad : Bool)
     (valid : SecBlindGame.Coherent decode g r s)
-    (out : (Option (Bytes 2944) × Nat × SecBlindGame.State Address) × BindingState)
+    (out : (Option (Bytes 2943) × Nat × SecBlindGame.State Address) × BindingState)
     (ran : out ∈ support ((simulateQ (BlindCore.fixedMonitor g r) (openSign row s)).run (s.seen, bad))) :
     SigningCacheStep g r s out.1.2.2 := by
   cases stop : SecAdvance.stop row with

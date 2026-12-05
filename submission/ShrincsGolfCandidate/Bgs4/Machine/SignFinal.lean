@@ -4,20 +4,22 @@ import ShrincsGolfCandidate.Bgs4.Machine.SignCompact
 import ShrincsGolfCandidate.Bgs4.PublicScheme
 
 /-!
-# `S = 2,883 B` signer: signature assembly (`SignFinal.lean`)
+# `S = 2,881 B` signer: signature assembly (`SignFinal.lean`, gate carry)
 
-`signCode[304..308)` (`0x14c0..0x14d0`): `call pack_sig; li t0, 1; li a0, 0; ecall`. For `bgs9l5-2883`,
-`pack_sig` writes all `2,883` signature bytes directly to `SIG = 80` (`PublicWire.compact` is the identity
-with no post-pack compaction stub).
+`signCode[304..308)` (`0x14c0..0x14d0`): `call pack_sig; li t0, 1; li a0, 0; ecall`. `pack_sig` writes all
+`2,881` signature bytes directly to `SIG = 80` (`PublicWire.compact` is the identity with no post-pack compaction
+stub). `NARR` holds the signer's FULL view (slot `40` = `auth[3][8]` as a full Merkle node); `pack_sig` transmits
+`encodeSig (gcStripSig p)` (slot `40` as `auth[3][8] >> 16`).
 
 1. `narrSigAt_mkParsedSig`: the `NARR` facts the signer leaves (forest nodes at `narrOfBgs k`, HT step-1 nodes at
    `9 + l`, `R` at `13`, HT other chains at `59 + j`, HT auth nodes at `143 + j`) give `NarrSigAt` of the assembled
    wire view `mkParsedSig r fts s1s oths auths ctrs`.
-2. `encodable_of_signTryLoopMemo`: every successful (memoized) trial loop result is `Encodable` (no memo
-   soundness needed: `evalWithAnswerFn_signTryLoopMemo_some'`).
-3. `final_spec`: word `304` runs `pack_sig` (`SigPack.packSig_spec`), words `305..306` set `t0 = 1`, `a0 = 0`, and
-   the machine halts at the `ecall` of word `307` (`0x14cc`) with `readBuffer t 80 2883 = PublicWire.compact (encodeSig p)`,
-   in exactly `1 + 91,861 + 2` steps / `1 + 112,711 + 2` cycles.
+2. `encodable_of_signTryLoopMemo`: every successful (memoized, gate-carry) trial loop result is `EncodableFull` (no
+   memo soundness needed: `evalWithAnswerFn_signTryLoopMemo_some'`; the top table only needs `TopCanon`).
+3. `final_spec`: word `304` runs `pack_sig` (`SigPack.packSig_spec_gc`), words `305..306` set `t0 = 1`, `a0 = 0`, and
+   the machine halts at the `ecall` of word `307` (`0x14cc`) with
+   `readBuffer t 80 2881 = PublicWire.compact (encodeSig (gcStripSig p))`, in exactly `1 + 91,841 + 2` steps /
+   `1 + 112,691 + 2` cycles.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.SignFinal
@@ -140,10 +142,12 @@ theorem narrSigAt_mkParsedSig {t : MachineState} {r : RVal} {fts s1s oths auths 
 /-! ### 2. Encodability of the honest signer's output -/
 
 /-- A successful memoized trial loop returns an accepted trial (for EVERY memo, sound or not): `R_j`, its forest
-    nodes, and a successful `signHtLoop` run on the forest's root children. -/
-theorem evalWithAnswerFn_signTryLoopMemo_some' (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Message) :
-    ∀ fuel i m k res, evalWithAnswerFn h (signTryLoopMemo skSeed r0 msg fuel i m k) = some res →
-      ∃ j gd, res.1 = rAt r0 j ∧ decodeHMsg (h (wireHMsg (rAt r0 j) msg)) = some gd ∧
+    nodes, and a successful `signHtLoop` run on the forest's root children (the table-based `signHtLoopEG` equals
+    `signHtLoopE` for a `TopCanon` table). -/
+theorem evalWithAnswerFn_signTryLoopMemo_some' (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256)
+    (htbl : TopCanon h skSeed tbl) (r0 : RVal) (msg : Message) :
+    ∀ fuel i m k res, evalWithAnswerFn h (signTryLoopMemo skSeed tbl r0 msg fuel i m k) = some res →
+      ∃ j gd, res.1 = rAt r0 j ∧ decodeHMsgT tbl (h (wireHMsg (rAt r0 j) msg)) = some gd ∧
         res.2.1 = (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).2 ∧
         evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat
           (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] []) = some res.2.2 := by
@@ -154,7 +158,7 @@ theorem evalWithAnswerFn_signTryLoopMemo_some' (h : Hash) (skSeed : BitVec 128) 
     intro i m k res heq
     unfold signTryLoopMemo at heq
     rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at heq
-    cases hd : decodeHMsg (h (wireHMsg (rAt r0 i) msg)) with
+    cases hd : decodeHMsgT tbl (h (wireHMsg (rAt r0 i) msg)) with
     | none => rw [hd] at heq; exact ih (i + 1) m k res heq
     | some gd =>
       rw [hd] at heq
@@ -166,6 +170,7 @@ theorem evalWithAnswerFn_signTryLoopMemo_some' (h : Hash) (skSeed : BitVec 128) 
         rcases F with ⟨children, fts⟩
         dsimp only at heq
         rw [evalWithAnswerFn_bind] at heq
+        rw [evalWithAnswerFn_signHtLoopEG_gd h skSeed tbl htbl gd] at heq
         cases hht : evalWithAnswerFn h (signHtLoopE skSeed D_LAYERS gd.pos.toNat children [] [] [] []) with
         | inl l =>
           rw [hht] at heq
@@ -183,14 +188,17 @@ theorem evalWithAnswerFn_signTryLoopMemo_some' (h : Hash) (skSeed : BitVec 128) 
           rw [hht]
           rfl
 
-/-- **Encodability.** For every oracle `h`, every memo `m` and every fuel / start index, a successful memoized trial
-    loop result assembles (`mkParsedSig`) into an encodable wire view (counters reduced below `htWireRadix`, every
-    FRAC node in its class range), so `pack_sig` applies to it. -/
-theorem encodable_of_signTryLoopMemo (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Message)
+/-- **Encodability.** For every oracle `h`, every memo `m`, every `TopCanon` table and every fuel / start index, a
+    successful memoized trial loop result assembles (`mkParsedSig`) into the signer's full view, `EncodableFull`
+    (counters reduced below `htWireRadix`, every FRAC node in its class range, slot `40` a full Merkle node), so
+    `pack_sig` (`packSig_spec_gc`) applies to it. -/
+theorem encodable_of_signTryLoopMemo (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256)
+    (htbl : TopCanon h skSeed tbl) (r0 : RVal) (msg : Message)
     (fuel i : Nat) (m : MemoPR) (k : Nat) {r : RVal} {fts s1s oths auths : List Node} {ctrs : List Nat}
-    (heq : evalWithAnswerFn h (signTryLoopMemo skSeed r0 msg fuel i m k) = some (r, fts, (s1s, oths, auths, ctrs))) :
-    Encodable (mkParsedSig r fts s1s oths auths ctrs) := by
-  obtain ⟨j, gd, _, _, hfts, hht⟩ := evalWithAnswerFn_signTryLoopMemo_some' h skSeed r0 msg fuel i m k _ heq
+    (heq : evalWithAnswerFn h (signTryLoopMemo skSeed tbl r0 msg fuel i m k) =
+      some (r, fts, (s1s, oths, auths, ctrs))) :
+    EncodableFull (mkParsedSig r fts s1s oths auths ctrs) := by
+  obtain ⟨j, gd, _, _, hfts, hht⟩ := evalWithAnswerFn_signTryLoopMemo_some' h skSeed tbl htbl r0 msg fuel i m k _ heq
   dsimp only at hfts hht
   have hftsSpec := evalWithAnswerFn_bgsSignFtsM_spec h skSeed gd
   obtain ⟨_, _, _, _, _, _, _, _, hR1, hRo, hRa, hRc, _⟩ :=
@@ -252,17 +260,17 @@ theorem halt_steps (t1 : MachineState) (hpc : t1.pc = 0x14c4#64) :
   · simp [t, fSymHalt.res, RegFile.get, E.eval]
   · simp [t, fSymHalt.res, RegFile.get, E.eval]
 
-/-- **Signature assembly.** From word `304` (`call pack_sig`) with the `180` wire nodes of an encodable `p` in
-    `NARR`, its counters at `CTRS`, `HT_PARAMS` initialised and `sp = SEL_BASE`, the signer reaches the halting
-    `ecall` (word `307`) with `t0 = 1`, `a0 = 0` and the `2,883` transmitted signature bytes
-    `PublicWire.compact (encodeSig p)` at `SIG = 80`, in exactly `1 + 91,861 + 2` steps / `1 + 112,711 + 2`
-    cycles. -/
-theorem final_spec (s : MachineState) (hpc : s.pc = 0x14c0#64) (p : ParsedSig) (hp : Encodable p)
+/-- **Signature assembly.** From word `304` (`call pack_sig`) with the `180` nodes of the signer's full view `p`
+    (`EncodableFull`) in `NARR`, its counters at `CTRS`, `HT_PARAMS` initialised and `sp = SEL_BASE`, the signer
+    reaches the halting `ecall` (word `307`) with `t0 = 1`, `a0 = 0` and the `2,881` transmitted signature bytes
+    `PublicWire.compact (encodeSig (gcStripSig p))` at `SIG = 80`, in exactly `1 + 91,841 + 2` steps /
+    `1 + 112,691 + 2` cycles. -/
+theorem final_spec (s : MachineState) (hpc : s.pc = 0x14c0#64) (p : ParsedSig) (hp : EncodableFull p)
     (hnarr : NarrSigAt s p) (hctrs : ∀ l : Fin D_LAYERS, s.getMem (ctrW l.val) = BitVec.ofNat 64 (p.ctrsHt l))
     (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
-      readBuffer t 80 PUB_BYTES = PublicWire.compact (encodeSig p) := by
+      readBuffer t 80 PUB_BYTES = PublicWire.compact (encodeSig (gcStripSig p)) := by
   -- 1. `call pack_sig`
   have hj : Steps signImage s 1 1 ((s.setReg .x1 0x14c4#64).setPC AutoLayout.SG_PC_pack_sig) :=
     Steps.of_jal_ra_code codeAt_f304 0 _ _ rfl rfl _ _ rfl (by decide) s (by rw [hpc]; rfl)
@@ -280,21 +288,24 @@ theorem final_spec (s : MachineState) (hpc : s.pc = 0x14c0#64) (p : ParsedSig) (
     (hm1 _).trans (hctrs l)
   have ht1 : HtParamsTableAt s1 := htParams_of_getMem ht (fun a _ _ => hm1 a)
   -- 2. `pack_sig`
-  obtain ⟨t1, hst1, hpc1, hbuf1, -, -⟩ := packSig_spec s1 rfl p hp hnarr1 hctrs1 ht1 hsp1
+  obtain ⟨t1, hst1, hpc1, hbuf1, -, -⟩ := packSig_spec_gc s1 rfl p hp hnarr1 hctrs1 ht1 hsp1
   have hpc1' : t1.pc = 0x14c4#64 := by
     rw [hpc1]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
   -- 3. `li t0, 1; li a0, 0; ecall`
   obtain ⟨t, hst2, hf, h5, h10, hmem⟩ := halt_steps t1 hpc1'
   exact ⟨t, Steps.of_eq (hj.trans (hst1.trans hst2)) rfl rfl, hf, h5, h10,
-    SignCompact.readBuffer_compact t1 t (encodeSig p) (PublicScheme.encodeSig_normalized hp) hbuf1 hmem⟩
+    SignCompact.readBuffer_compact t1 t (encodeSig (gcStripSig p))
+      (PublicScheme.encodeSig_normalized (encodable_gcStripSig hp)) hbuf1 hmem⟩
 
-/-- `final_spec` for the honest signer's assembled wire view: the `NARR` layout facts, the (reduced) counters and a
-    successful memoized trial loop give
-    `readBuffer t 80 2883 = PublicWire.compact (encodeSig (mkParsedSig r fts s1s oths auths ctrs))` at the halting
-    `ecall`. -/
-theorem final_spec_mk (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (fuel i : Nat) (m : MemoPR)
+/-- `final_spec` for the honest signer's assembled full view: the `NARR` layout facts, the (reduced) counters and a
+    successful memoized trial loop (`TopCanon` table) give
+    `readBuffer t 80 2881 = PublicWire.compact (encodeSig (gcStripSig (mkParsedSig r fts s1s oths auths ctrs)))` at
+    the halting `ecall`. -/
+theorem final_spec_mk (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256)
+    (htbl : TopCanon h skSeed tbl) (r0 : RVal) (msg : Message) (fuel i : Nat) (m : MemoPR)
     (k : Nat) {r : RVal} {fts s1s oths auths : List Node} {ctrs : List Nat}
-    (heq : evalWithAnswerFn h (signTryLoopMemo skSeed r0 msg fuel i m k) = some (r, fts, (s1s, oths, auths, ctrs)))
+    (heq : evalWithAnswerFn h (signTryLoopMemo skSeed tbl r0 msg fuel i m k) =
+      some (r, fts, (s1s, oths, auths, ctrs)))
     (s : MachineState) (hpc : s.pc = 0x14c0#64)
     (hR : NarrAt s 13 (r.setWidth 129))
     (hfts : ∀ k < 58, NarrAt s (narrOfBgs k) (fts.getD k 0))
@@ -306,8 +317,9 @@ theorem final_spec_mk (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Messag
     (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
-      readBuffer t 80 PUB_BYTES = PublicWire.compact (encodeSig (mkParsedSig r fts s1s oths auths ctrs)) :=
-  final_spec s hpc _ (encodable_of_signTryLoopMemo h skSeed r0 msg fuel i m k heq)
+      readBuffer t 80 PUB_BYTES =
+        PublicWire.compact (encodeSig (gcStripSig (mkParsedSig r fts s1s oths auths ctrs))) :=
+  final_spec s hpc _ (encodable_of_signTryLoopMemo h skSeed tbl htbl r0 msg fuel i m k heq)
     (narrSigAt_mkParsedSig hR hfts hs1 hoth hauth) hctrs ht hsp
 
 end ShrincsGolfCandidate.Bgs4.Machine.SignFinal

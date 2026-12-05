@@ -2454,7 +2454,7 @@ def bgsExtractRanksMem : List (Nat × Nat) := [(0x1330, 0x1340)]
 def bgsExtractRanksCodeFor (call : BitVec 32) : List (BitVec 32) :=
   (bgsExtractRanksVerifyCode.take 37) ++ [call] ++ (bgsExtractRanksVerifyCode.drop 38)
 
-def bgsExtractRanksCode : List (BitVec 32) := bgsExtractRanksCodeFor 0x784012ef#32
+def bgsExtractRanksCode : List (BitVec 32) := bgsExtractRanksCodeFor 0x780012ef#32
 
 theorem bgsExtractRanksVerifyCode_eq :
     bgsExtractRanksVerifyCode = bgsExtractRanksCodeFor 0x635002ef#32 := by decide
@@ -3138,7 +3138,7 @@ set_option maxRecDepth 4000 in
 set_option maxHeartbeats 600000 in
 private theorem callSignSelect {image : Image} {base gammaBase : Word}
     (hcode : CodeAt image base bgsExtractRanksSignCode)
-    (hdest : base + BitVec.ofNat 64 (4 * 37) + signExtend21 0x1784#21 = GammaSelect.offset gammaBase 5)
+    (hdest : base + BitVec.ofNat 64 (4 * 37) + signExtend21 0x1780#21 = GammaSelect.offset gammaBase 5)
     (hgamma : CodeAt image (GammaSelect.offset gammaBase 5) (gammaLoopCode 0x00064603#32))
     (hinit : CodeAt image (base + BitVec.ofNat 64 (4 * 33)) berBlkSignInit)
     (k : Nat) (s : MachineState) (hk : k < 5352) (pc : s.pc = base + BitVec.ofNat 64 (4 * 33))
@@ -3178,15 +3178,15 @@ private theorem callSignSelect {image : Image} {base gammaBase : Word}
     subst k
     exact ⟨u, 4, iu, by omega, by simpa using upc, by rw [rankZero]; exact urank, ur', um⟩
   have ucall : u.pc = base + BitVec.ofNat 64 (4 * 37) := by simpa only [hz, if_false] using upc
-  have hf : fetch image u = some (.base (.JAL .x5 0x1784#21)) :=
-    (CodeAt.fetch_at hcode 37 0x784012ef#32 rfl u ucall).trans rfl
+  have hf : fetch image u = some (.base (.JAL .x5 0x1780#21)) :=
+    (CodeAt.fetch_at hcode 37 0x780012ef#32 rfl u ucall).trans rfl
   have stepJ := jal_x5 hf
-  set j := (u.setReg .x5 (u.pc + 4#64)).setPC (u.pc + signExtend21 0x1784#21)
+  set j := (u.setReg .x5 (u.pc + 4#64)).setPC (u.pc + signExtend21 0x1780#21)
   have jr : RegsPreserved [.x5] u j :=
     (setReg_regsPreserved (clob := [.x5]) (by decide) u _).trans
       (setPC_regsPreserved [] _ _) (fun _ x => x) (by simp)
   have jp : j.pc = GammaSelect.offset gammaBase 5 := by
-    change u.pc + signExtend21 0x1784#21 = _
+    change u.pc + signExtend21 0x1780#21 = _
     rw [ucall, hdest]
   obtain ⟨t, cost, step, costBound, tpc, trank, tr, tm⟩ :=
     GammaSelect.signSelectRun hgamma k hk hz jp
@@ -3209,7 +3209,7 @@ set_option maxRecDepth 4000 in
 set_option maxHeartbeats 600000 in
 private theorem ber_m_sign_one {image : Image} {base gammaBase : Word}
     (hcode : CodeAt image base bgsExtractRanksSignCode)
-    (hdest : base + BitVec.ofNat 64 (4 * 37) + signExtend21 0x1784#21 = GammaSelect.offset gammaBase 5)
+    (hdest : base + BitVec.ofNat 64 (4 * 37) + signExtend21 0x1780#21 = GammaSelect.offset gammaBase 5)
     (hgamma : CodeAt image (GammaSelect.offset gammaBase 5) (gammaLoopCode 0x00064603#32))
     (rk : Nat → Nat) (hrk : ∀ i < 8, rk i < BGS_NP) :
     RankIteration image base SIGN_SEL_BASE SignTableAt SIGN_RANK_LOOKUP_MAX rk := by
@@ -3422,7 +3422,7 @@ theorem bgsExtractRanks_spec {image : Image} {base gammaBase : Word} {call : Bit
 /-- Extract ranks for the signer using the anchorless gamma stream. -/
 theorem bgsExtractRanksSign_spec {image : Image} {base gammaBase : Word}
     (hcode : CodeAt image base bgsExtractRanksSignCode)
-    (hdest : base + BitVec.ofNat 64 (4 * 37) + signExtend21 0x1784#21 = GammaSelect.offset gammaBase 5)
+    (hdest : base + BitVec.ofNat 64 (4 * 37) + signExtend21 0x1780#21 = GammaSelect.offset gammaBase 5)
     (hgamma : CodeAt image (GammaSelect.offset gammaBase 5) (gammaLoopCode 0x00064603#32))
     (ans : BitVec 256) (s : MachineState) (hpc : s.pc = base)
     (hm2 : s.getMem (ADDR_DIG + 16#64) = hMsgW2 ans)
@@ -3454,9 +3454,9 @@ theorem bgsExtractRanks_spec_sign
         (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val) ∧
       RegsPreserved bgsExtractRanksClob s t ∧
       MemEqOutside bgsExtractRanksMem s t :=
-  bgsExtractRanksSign_spec (gammaBase := 0x3138#64)
+  bgsExtractRanksSign_spec (gammaBase := 0x3134#64)
     codeAt_bgsExtractRanks_sign (by decide)
-    (by rw [show GammaSelect.offset 0x3138#64 5 = AutoLayout.SG_PC_gamma_select_body by rfl]; exact codeAt_gammaSelect_sign)
+    (by rw [show GammaSelect.offset 0x3134#64 5 = AutoLayout.SG_PC_gamma_select_body by rfl]; exact codeAt_gammaSelect_sign)
     ans s hpc hm2 hm3 hsel hsp
 
 theorem bgsExtractRanks_spec_verify

@@ -558,37 +558,37 @@ private theorem decode_lbu_x6_x5_0  : decodeInstruction 0x0002c303#32 = some (.b
 
 private theorem vrCallUr : ∀ s : MachineState, s.pc = TP 64 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 65)).setPC AutoLayout.VR_PC_bgs_unrank) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 64 0x021000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 64 0x774000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRsnLf : ∀ s : MachineState, s.pc = TP 81 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 82)).setPC AutoLayout.VR_PC_read_sig_node) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 81 0x19c010ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 81 0x098010ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRcLf : ∀ s : MachineState, s.pc = TP 99 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 100)).setPC AutoLayout.VR_PC_run_chain) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 99 0x05c010ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 99 0x759000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallHrLf : ∀ s : MachineState, s.pc = TP 125 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 126)).setPC AutoLayout.VR_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 125 0x094010ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 125 0x791000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRcCur : ∀ s : MachineState, s.pc = TP 144 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 145)).setPC AutoLayout.VR_PC_run_chain) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 144 0x7a9000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 144 0x6a5000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRsnSib : ∀ s : MachineState, s.pc = TP 149 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 150)).setPC AutoLayout.VR_PC_read_sig_node) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 149 0x08c010ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 149 0x789000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRcSib : ∀ s : MachineState, s.pc = TP 168 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 169)).setPC AutoLayout.VR_PC_run_chain) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 168 0x749000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 168 0x645000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallHrNode : ∀ s : MachineState, s.pc = TP 207 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 208)).setPC AutoLayout.VR_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 207 0x74d000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 207 0x649000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRsnU : ∀ s : MachineState, s.pc = TP 220 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 221)).setPC AutoLayout.VR_PC_read_sig_node) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 220 0x771000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 220 0x66d000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallSc : ∀ s : MachineState, s.pc = TP 227 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 228)).setPC AutoLayout.VR_PC_store_child) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 227 0x17c010ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 227 0x078010ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallHrU : ∀ s : MachineState, s.pc = TP 264 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 265)).setPC AutoLayout.VR_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 264 0x669000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 264 0x565000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 /-! ### `call hout_red` (with `a0` already set) -/
 

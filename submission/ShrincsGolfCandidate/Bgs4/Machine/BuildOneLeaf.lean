@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BuildTreeLeaf
 /-!
 # `W9A-2892` signer helper: `ht_build_one_leaf` (`BuildOneLeaf.lean`)
 
-Lockstep simulation of `ht_build_one_leaf` (`signCode[1640..1749)`, `SG_PC_ht_build_one_leaf = 0x2f0c#64`,
+Lockstep simulation of `ht_build_one_leaf` (`signCode[1640..1749)`, `SG_PC_ht_build_one_leaf = 0x2e08#64`,
 109 instructions) against `Scheme.sibLeafM skSeed layer tree leaf` (`= leafM skSeed layer tree leaf none`).
 -/
 
@@ -49,13 +49,13 @@ theorem hbolCode_len : hbolCode.length = 109 := rfl
 /-- `hbolCode[r, r + n)`. -/
 def hbolSlice (r n : Nat) : List (BitVec 32) := (hbolCode.drop r).take n
 
-theorem hbolBase_eq : HBOL = 0x2f0c#64 := rfl
+theorem hbolBase_eq : HBOL = 0x2e08#64 := rfl
 theorem hbolBase_al : HBOL.toNat % 4 = 0 := by decide
 
 set_option maxRecDepth 8000 in
 private theorem hbolCode_take_eq :
     (signImage.code.drop ((HBOL.toNat - 0x1000) / 4)).take hbolCode.length = hbolCode := by
-  change (signCode.drop 1987).take 109 = hbolCode
+  change (signCode.drop 1922).take 109 = hbolCode
   rfl
 
 theorem hbol_codeAt_all : CodeAt signImage HBOL hbolCode :=
@@ -1243,7 +1243,7 @@ private theorem hbolEpi_spec (sp ra s8 s9 : Word) (hsp_al : sp.toNat % 8 = 0)
     fun r hr => by simp only [MachineState.getReg_setPC]; exact hregsEpi r hr,
     fun a => by simp only [MachineState.getMem_setPC]; exact hmemEpi a⟩
 
-/-- `ht_build_one_leaf` (`SG_PC_ht_build_one_leaf = 0x2f0c#64`) lockstep-simulates
+/-- `ht_build_one_leaf` (`SG_PC_ht_build_one_leaf = 0x2e08#64`) lockstep-simulates
     `Scheme.sibLeafM skSeed layer tree leaf`, returning `merkleNodeOf res.1` in `(a4, a5, a6)` and
     preserving every callee-saved register (`ra, sp, gp, tp, s0..s11`) and all memory outside
     `HBUF / HOUT / EBUF / ODD_SEED / [sp - 32, sp)`. -/

@@ -992,30 +992,17 @@ theorem bgsBuildOwner_spec
   · simp only [ExecCost.add]; unfold bgsBuildOwnerMaxSteps; omega
   · simp only [ExecCost.add]; unfold bgsBuildOwnerMaxCycles; omega
 
-/-- The `10,704`-B D180 select table at `SEL_BASE = 0xffd630` survives any `bgs_build_owner` call whose frame
-    satisfies the memory postcondition of `bgsBuildOwner_spec` with `sp ≤ SEL_LO`. -/
+/-- The `10,704`-B D180 select table at `SIGN_SEL_BASE = 0xffd630` survives any `bgs_build_owner` call whose frame
+    satisfies the memory postcondition of `bgsBuildOwner_spec` with `sp ≤ SIGN_SEL_LO`. -/
 theorem bgsBuildOwner_selTableAt {layer : Nat} {sp : Word} {s t : MachineState} (hl : layer < 8)
-    (hsp : sp.toNat ≤ SEL_LO)
-    (h : MemEqOutside (ownerNarr layer ++ bgsBuildOwnerMem sp) s t) (hm : SelTableAt s) :
-    SelTableAt t := by
+    (hsp : sp.toNat ≤ SIGN_SEL_LO)
+    (h : MemEqOutside (ownerNarr layer ++ bgsBuildOwnerMem sp) s t) (hm : SignTableAt s) :
+    SignTableAt t := by
   refine hm.of_memEqOutside h ?_
   intro rng hrng
   simp only [ownerNarr, bgsBuildOwnerMem, bgsBuildOwnerScratchMem, narrRange, narrLeafGuard, narrEdge,
     List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hrng
-  unfold SEL_LO at hsp ⊢
-  rcases hrng with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only) <;> omega
-
-/-- The signer's gamma stream at `SEQ_BASE = 0xfff9d0` survives any `bgs_build_owner` call whose frame
-    satisfies the memory postcondition of `bgsBuildOwner_spec` with `sp ≤ SEQ_LO`. -/
-theorem bgsBuildOwner_seqTableAt {layer : Nat} {sp : Word} {s t : MachineState} (hl : layer < 8)
-    (hsp : sp.toNat ≤ SEQ_LO)
-    (h : MemEqOutside (ownerNarr layer ++ bgsBuildOwnerMem sp) s t) (hm : SeqTableAt s) :
-    SeqTableAt t := by
-  refine hm.of_memEqOutside h ?_
-  intro rng hrng
-  simp only [ownerNarr, bgsBuildOwnerMem, bgsBuildOwnerScratchMem, narrRange, narrLeafGuard, narrEdge,
-    List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hrng
-  unfold SEQ_LO at hsp ⊢
+  unfold SIGN_SEL_LO at hsp ⊢
   rcases hrng with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only) <;> omega
 
 end ShrincsGolfCandidate.Bgs4.Machine.BgsOwner

@@ -15,7 +15,7 @@ exactly `compBlocks`), for the memoized-path-rejection signer of `CONTRACT_2899_
   keygen `391,967 ≤ 395,263` (deterministic); sign `E[2^(16 N / 3,744,996)] ≤ 2^15.8168 ≤ 2^16`
   (`BudgetsSign*`: lazy-oracle moment with a potential over the number of path rejections).
 * `submission_verificationCompressionLimit` — every verify run spends `≤ 2,356` blocks and
-  `5024 · 2356 ≤ 4121 · 2892`.
+  `5024 · 2356 ≤ 4121 · 2899`.
 
 The un-memoized (frozen v1) signer's SIGN budget is false (`sign_retry_ratio_gt_one`; and a layer-3-only memo is
 false too, `analysis/lb_l3only.py`), which is why `signIdeal` memoizes layers 2 and 3.
@@ -192,7 +192,7 @@ theorem submission_keygenBudget (hcomp : CompRefines) :
   exact moment_of_bound COMPRESSION_TAIL_PARAMETER BUDGET_KEYGEN KEYGEN_PAD_BLOCKS
     (by unfold BUDGET_KEYGEN; norm_num) keygen_pad_blocks_le
 
-/-- **Verification compression limit**: every verify input spends `≤ 2,356` blocks, `5024 · 2356 ≤ 4121 · 2892`. -/
+/-- **Verification compression limit**: every verify input spends `≤ 2,356` blocks, `5024 · 2356 ≤ 4121 · 2899`. -/
 theorem submission_verificationCompressionLimit (hcomp : CompRefines) :
     submission.VerificationCompressionLimit := by
   intro h input

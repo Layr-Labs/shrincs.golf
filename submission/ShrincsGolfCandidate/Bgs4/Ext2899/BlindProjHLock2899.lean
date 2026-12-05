@@ -89,7 +89,7 @@ noncomputable def Ahash {β : Type} (E : Env) :
 /-- **The projected R97 adversary** of a 2,899 B adversary at mixture point `E`. -/
 noncomputable def Aof (E : Env) (adv : Adversary bgs4Sizes) (Q : ℕ) : Adv G97 Message GoodDigest :=
   let pk := pkRootOf (E.e.v.av topRootSite)
-  Acomp E (adv pk) 0 Q (min Q LIFETIME) initDetState (fun r =>
+  Acomp E (adv pk) 0 Q (min Q LIFETIME) (initDetState E.e.v) (fun r =>
     match r with
     | (some (some forgery, remAfter), st1) =>
         if st1.log.Contains forgery.message forgery.signature then .done
@@ -162,19 +162,21 @@ theorem otherCount_cons {st st' : DetState} {q : Query} (h : st'.seenCase2 = q :
 theorem cinv_of {e : Sec} {r0t : Message → G97} {T : G97 × Message → Option GoodDigest} {st st' : DetState}
     {c c' : Core G97 Message GoodDigest} (hI : CInv e r0t T st c) (ht : TInv (Pfam e) r0t T c') (hg : Grow c c')
     (hsig : ∀ m x, IsSignedAt c' m x → IsSignedAt c m x) (hsd : st'.sd = st.sd) (hsp : st'.sigPt = st.sigPt)
-    (htag : ∀ e' ∈ st'.tag3, e' ∈ st.tag3 ∨ ∀ gd, e'.2.2 = some gd → accOK e gd = true →
+    (hl3 : st'.l3Mod = st.l3Mod)
+    (htag : ∀ e' ∈ st'.tag3, e' ∈ st.tag3 ∨ ∀ gd, decFam e e'.2.2 = some gd →
       (ofR e'.1, e'.2.1, gd) ∈ advSeen c' ∨ IsSignedAt c' e'.2.1 (ofR e'.1)) :
     CInv e r0t T st' c' where
   tinv := ht
   sd := fun y hy => hg.sd y (hI.sd y (hsd ▸ hy))
   sdok := fun y hy => hI.sdok y (hsd ▸ hy)
   sig := fun m x h => by rw [hsp]; exact hI.sig m x (hsig m x h)
-  tag := fun e' he' gd hd hacc => by
+  tag := fun e' he' gd hd => by
     rcases htag e' he' with h | h
-    · rcases hI.tag e' h gd hd hacc with h1 | h1
+    · rcases hI.tag e' h gd hd with h1 | h1
       · exact Or.inl (hg.seen _ h1)
       · exact Or.inr (hg.signed _ _ h1)
-    · exact h gd hd hacc
+    · exact h gd hd
+  hl3Mod := hl3.trans hI.hl3Mod
 
 theorem lock_hash (E : Env) (pm : Message → BitVec 256) (T : G97 × Message → Option GoodDigest)
     (hdec : ∀ r m, decFam E.e (E.fib ((r, m), T (ofR r, m))) = T (ofR r, m))
@@ -221,18 +223,13 @@ theorem lock_hash (E : Env) (pm : Message → BitVec 256) (T : G97 × Message �
       rw [← hc]
       refine HK _ r97' ?_ (by omega)
       refine cinv_of hI hl.2.1 (ht.2.2.1.trans hl.2.2.1) (fun m' x h => ht.2.2.2 m' x (hl.2.2.2.1 m' x h))
-        (by rw [hrec]; split <;> rfl) (by rw [hrec]; split <;> rfl) (fun e' he' => ?_)
+        (by rw [hrec]; split <;> rfl) (by rw [hrec]; split <;> rfl) (by rw [hrec]; split <;> rfl) (fun e' he' => ?_)
       rw [hrec] at he'
       split at he'
       · exact Or.inl he'
       · rcases List.mem_cons.mp he' with rfl | h1
-        · right; intro gd hgd hacc
-          have hdec' : decFam E.e (E.fib ((r, m), T (ofR r, m))) = some gd := by
-            rw [decFam_eq]
-            change (match decodeHMsgTarget (l3CarryOf (secOf E pm).v) (E.fib ((r, m), T (ofR r, m))) with
-              | none => none | some g => if accOK E.e g = true then some g else none) = some gd
-            dsimp only at hgd; rw [hgd]; simp [hacc]
-          have : T (ofR r, m) = some gd := by rw [← hdec]; exact hdec'
+        · right; intro gd hgd
+          have : T (ofR r, m) = some gd := by rw [← hdec]; exact hgd
           exact hl.2.2.2.2 gd this
         · exact Or.inl h1
     | none =>
@@ -243,18 +240,18 @@ theorem lock_hash (E : Env) (pm : Message → BitVec 256) (T : G97 × Message �
       have hnH := recordBadDet_nonH (secOf E pm) st hm (E.gN q)
       have hseen : q ∈ (nrm st).seenCase2 ↔ q ∈ st.seenCase2 := Iff.rfl
       have hcinv : CInv E.e (r0Of pm) T (recordBadDet (secOf E pm) st q (E.gN q)) c :=
-        cinv_of hI hI.tinv (Grow.refl c) (fun _ _ h => h) hnH.1 hnH.2.1 (fun e' he' => Or.inl (hnH.2.2.2.1 ▸ he'))
+        cinv_of hI hI.tinv (Grow.refl c) (fun _ _ h => h) hnH.1 hnH.2.1 hnH.2.2.2.2.2 (fun e' he' => Or.inl (hnH.2.2.2.1 ▸ he'))
       dsimp only
       by_cases hs : q ∈ st.seenCase2
       · rw [if_pos (hseen.mpr hs), hrb]
         have hc := otherCount_eq_of_seen (st := st) (st' := recordBadDet (secOf E pm) st q (E.gN q))
-          (by rw [hnH.2.2.2.2, if_pos hs])
+          (by rw [hnH.2.2.2.2.1, if_pos hs])
         have := HK c (r97' + 1) hcinv (by omega)
         rw [hc] at this; exact this
       · rw [if_neg (fun h => hs (hseen.mp h)), hrb]
         simp only [erun]
         have hc := otherCount_cons (st := st) (st' := recordBadDet (secOf E pm) st q (E.gN q)) (q := q)
-          (by rw [hnH.2.2.2.2, if_neg hs])
+          (by rw [hnH.2.2.2.2.1, if_neg hs])
         rw [hm] at hc
         have := HK c r97' hcinv (by omega)
         rw [hc] at this
@@ -283,7 +280,8 @@ theorem sff_some {pw : Fin D_LAYERS → Fin (2 ^ H_TOTAL) → Option (Nat × Wot
     (sff pw R st msg gd (some sig)).1 = some sig ∧ (sff pw R st msg gd (some sig)).2.sd = gd :: st.sd ∧
       (sff pw R st msg gd (some sig)).2.sigPt = Function.update st.sigPt msg (some R) ∧
       (sff pw R st msg gd (some sig)).2.tag3 = st.tag3 ∧
-      (sff pw R st msg gd (some sig)).2.seenCase2 = st.seenCase2 := by
+      (sff pw R st msg gd (some sig)).2.seenCase2 = st.seenCase2 ∧
+      (sff pw R st msg gd (some sig)).2.l3Mod = st.l3Mod := by
   unfold psf at hp
   unfold sff
   dsimp only at hp ⊢
@@ -342,7 +340,7 @@ theorem lock_sign (sgn : SignProg) (hS : SignComplete sgn) (E : Env) (pm : Messa
   | none =>
     simp only [Option.map_none, Option.bind_none]
     refine ⟨rfl, rfl, ?_, rfl⟩
-    refine cinv_of hI hs.2.1 (ht.2.2.1.trans hs.2.2.1) (fun m x h => ?_) rfl rfl (fun e' he' => Or.inl he')
+    refine cinv_of hI hs.2.1 (ht.2.2.1.trans hs.2.2.1) (fun m x h => ?_) rfl rfl rfl (fun e' he' => Or.inl he')
     rcases hs.2.2.2.1 m x h with h1 | ⟨_, h1⟩
     · exact ht.2.2.2 m x h1
     · rw [hhon, hf] at h1; cases h1
@@ -365,7 +363,7 @@ theorem lock_sign (sgn : SignProg) (hS : SignComplete sgn) (E : Env) (pm : Messa
     rw [show nrm st = { st with honestH := [] } from rfl,
       sff_honestH (plantedWots E.e) (toR (lineG (ofR R0) j)) st msg gd (some sig) [],
       sff_honestH (plantedWots E.e) (toR (lineG (ofR R0) j)) st msg gd (some sig) X]
-    refine ⟨rfl, rfl, ⟨hs.2.1, ?_, ?_, ?_, ?_⟩, ?_⟩
+    refine ⟨rfl, rfl, ⟨hs.2.1, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
     · intro y hy
       change y ∈ (sff (plantedWots E.e) (toR (lineG (ofR R0) j)) st msg gd (some sig)).2.sd at hy
       rw [hsome.2.1] at hy
@@ -396,13 +394,14 @@ theorem lock_sign (sgn : SignProg) (hS : SignComplete sgn) (E : Env) (pm : Messa
         rcases hs.2.2.2.1 m' x' h with h1 | ⟨h1, _⟩
         · exact hI.sig m' x' (ht.2.2.2 m' x' h1)
         · exact absurd h1 e
-    · intro e' he' gd' hgd hacc
+    · intro e' he' gd' hgd
       change e' ∈ (sff (plantedWots E.e) (toR (lineG (ofR R0) j)) st msg gd (some sig)).2.tag3 at he'
       rw [hsome.2.2.2.1] at he'
-      rcases hI.tag e' he' gd' hgd hacc with h1 | h1
+      rcases hI.tag e' he' gd' hgd with h1 | h1
       · exact Or.inl ((ht.2.2.1.trans hs.2.2.1).seen _ h1)
       · exact Or.inr ((ht.2.2.1.trans hs.2.2.1).signed _ _ h1)
-    · exact otherCount_eq_of_seen hsome.2.2.2.2
+    · exact hsome.2.2.2.2.2.trans hI.hl3Mod
+    · exact otherCount_eq_of_seen hsome.2.2.2.2.1
 
 theorem lock_interact (sgn : SignProg) (hS : SignComplete sgn) (E : Env) (pm : Message → BitVec 256)
     (T : G97 × Message → Option GoodDigest) (hdec : ∀ r m, decFam E.e (E.fib ((r, m), T (ofR r, m))) = T (ofR r, m))
@@ -490,12 +489,13 @@ theorem good_pure_final {e : Sec} {r0t : Message → G97} {T : G97 × Message �
   exact ⟨fun hb => final_bad_imp hI hb, rfl⟩
 
 theorem cinv_init (e : Sec) (r0t : Message → G97) (T : G97 × Message → Option GoodDigest) :
-    CInv e r0t T initDetState R97.emptyCore where
+    CInv e r0t T (initDetState e.v) R97.emptyCore where
   tinv := tinv_empty _ _ _
   sd := fun y hy => by simp [initDetState] at hy
   sdok := fun y hy => by simp [initDetState] at hy
   sig := fun m x h => by obtain ⟨g, h | ⟨k, h⟩⟩ := h <;> simp [R97.emptyCore] at h
   tag := fun e1 he => by simp [initDetState] at he
+  hl3Mod := rfl
 
 /-- **The lock-step, whole game.** -/
 theorem lock_final (sgn : SignProg) (hS : SignComplete sgn) (E : Env) (pm : Message → BitVec 256)
@@ -505,9 +505,9 @@ theorem lock_final (sgn : SignProg) (hS : SignComplete sgn) (E : Env) (pm : Mess
       (erun (Pfam E.e) (r0Of pm) T (Aof E adv Q) Q L2899 R97.emptyCore) 0 := by
   unfold detachedFinal Aof advT
   simp only [simulateQ_bind]
-  have h0 : otherCount initDetState = 0 := rfl
+  have h0 : otherCount (initDetState E.e.v) = 0 := rfl
   rw [← h0]
-  refine lock_interact sgn hS E pm T hdec _ 0 Q (min Q LIFETIME) initDetState R97.emptyCore Q L2899 _ _
+  refine lock_interact sgn hS E pm T hdec _ 0 Q (min Q LIFETIME) (initDetState E.e.v) R97.emptyCore Q L2899 _ _
     (cinv_init E.e (r0Of pm) T) le_rfl (by unfold L2899; omega) ?_
   intro res st1 c1 r1 s1 hc hbud
   rcases res with _ | ⟨_ | forgery, remAfter⟩

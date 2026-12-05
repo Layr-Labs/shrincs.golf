@@ -104,14 +104,16 @@ theorem eval_cut_hash_of_gt {α : Type} (h : Hash) (p : OracleComp HashSpec α) 
     · rw [if_neg h1]; rfl
 
 private theorem signIdeal_eq_bind (sk : SecretKey) (msg : Message) :
-    ∃ k, idealProgram .sign (sk, msg) = hQuery (wirePrfMsg (skPrfOf sk) msg) >>= k :=
+    ∃ (k : (Nat → Nat → Node) → BitVec 256 → OracleComp HashSpec (Option (Bytes S_BYTES))),
+      idealProgram .sign (sk, msg) = precomputeT3M (skSeedOf sk) >>= fun t3 =>
+        hQuery (wirePrfMsg (skPrfOf sk) msg) >>= fun rAns => k t3 rAns :=
   ⟨_, rfl⟩
 
 theorem calls_signIdeal_pos (h : Hash) (sk : SecretKey) (msg : Message) :
     1 ≤ calls h (idealProgram .sign (sk, msg)) := by
   obtain ⟨k, hk⟩ := signIdeal_eq_bind sk msg
-  rw [hk, calls_bind, calls_hQuery]
-  exact Nat.le_add_right 1 _
+  rw [hk, calls_bind, calls_bind, calls_hQuery]
+  omega
 
 private theorem runFixed_mono_cost {α : Type} (h : Hash) (p : OracleComp World α)
     (u : Nat) {r : α × Nat} (hr : r ∈ support (runFixed h p u)) : u ≤ r.2 := by

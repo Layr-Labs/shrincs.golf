@@ -80,7 +80,7 @@ theorem det_game_split (sgn : SignProg) (ω : FullSecrets M_FTS M_WOTS) (base : 
     (adv : Adversary bgs4Sizes) :
     simulateQ (fixed base) (detachedGame sgn ω Q adv) =
       simulateQ (fixed base) (detachedInteract sgn ω (adv (pkRootOf (ω.v.av topRootSite))) Q (min Q LIFETIME)
-        initDetState) >>= kDet5b ω base (pkRootOf (ω.v.av topRootSite)) := by
+        (initDetState ω.v)) >>= kDet5b ω base (pkRootOf (ω.v.av topRootSite)) := by
   unfold detachedGame
   rw [simulateQ_bind]
   refine bind_congr fun r => ?_
@@ -159,7 +159,7 @@ theorem realOnSecrets_le_detached {sgn : SignProg} (hI : SignIface sgn) (ω : Fu
   have hkg : evalWithAnswerFn (fullOverlay base ω) ((progWith sgn) .keygen ω.sk) =
       some (pkRootOf (ω.v.av topRootSite)) := eval_keygenIdeal_fullOverlay base ω
   rw [real_game_split (progWith sgn) (fullOverlay base ω) ω.sk _ Q adv hkg, det_game_split sgn ω base Q adv]
-  exact fixed_interact_real_le_detached hI ω base _ Q (min Q LIFETIME) initDetState
+  exact fixed_interact_real_le_detached hI ω base _ Q (min Q LIFETIME) (initDetState ω.v)
     (detInv_init ω base) (badInv_init ω base) _ _
     (fun res st' hdi' hbi' => ⟨fun _ => kont5b_good ω base res st' hdi' hbi',
       fun hbt' => kont5b_bad ω base _ res st' hbt'⟩)

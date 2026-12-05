@@ -10,6 +10,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
+open ShrincsGolfCandidate.Bgs4.CarryCodebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 open ShrincsGolfCandidate.Bgs4.Security.Circuit
@@ -26,10 +27,11 @@ set_option maxHeartbeats 1200000
 attribute [local irreducible] keygenIdeal signIdeal signIdealPlain verifyIdeal footprint tableDraw extend
 attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt
 attribute [local irreducible] plantedSig canonicalParsedSig encodeSig mkParsedSig fullOverlay
+attribute [local irreducible] l3Fiber unifL3Fiber sampleL3Res
 
 /-! ### 1. Lazy reveal `revealStep`, `initReveal`, and exact tower laws for `sampleRem` -/
 
-noncomputable def revealStep (D : Finset Query)
+noncomputable def revealStep (D : Finset Query) (r : Fin 208 → Fin Q_MSG)
     (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
     (sd' : List GoodDigest) (sw' : WotsLeaf → Option (Nat × WotsDigits))
     (v0 : CircuitVals) : ProbComp CircuitVals := by
@@ -38,18 +40,44 @@ noncomputable def revealStep (D : Finset Query)
     let sv ← sampleFnOnto
       ((listSeed D).filter (fun s => decide (Disclosed2899 sd' sw' (.inl s)) && !decide (Disclosed2899 sd sw (.inl s))))
       v0.sv ($ᵗ BitVec 128 : ProbComp (BitVec 128))
-    let av ← sampleFnOnto
+    let av ← sampleFnOntoD
       ((listSite D).filter (fun s => decide (Disclosed2899 sd' sw' (.inr s)) && !decide (Disclosed2899 sd sw (.inr s))))
-      v0.av ($ᵗ BitVec 256 : ProbComp (BitVec 256))
+      v0.av (siteSampler r)
     return ⟨sv, av⟩
 
-@[simp] theorem probFailure_revealStep (D : Finset Query)
+@[simp] theorem probFailure_revealStep (D : Finset Query) (r : Fin 208 → Fin Q_MSG)
     (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
     (sd' : List GoodDigest) (sw' : WotsLeaf → Option (Nat × WotsDigits))
     (v0 : CircuitVals) :
-    Pr[⊥ | revealStep D sd sw sd' sw' v0] = 0 := by
+    Pr[⊥ | revealStep D r sd sw sd' sw' v0] = 0 := by
   classical
   simp [revealStep]
+
+theorem l3ResConsistent_of_mem_support_revealStep {D : Finset Query} (hSite : ∀ s : Site, s ∈ domSite D)
+    {r : Fin 208 → Fin Q_MSG}
+    {sd sd' : List GoodDigest} {sw sw' : WotsLeaf → Option (Nat × WotsDigits)}
+    {v0 : CircuitVals} (hl3 : l3ResConsistent r sd sw v0) {v1 : CircuitVals}
+    (hv1 : v1 ∈ support (revealStep D r sd sw sd' sw' v0)) :
+    l3ResConsistent r sd' sw' v1 := by
+  classical
+  unfold revealStep at hv1
+  simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hv1
+  rcases hv1 with ⟨sv, _, av, hav, rfl⟩
+  intro k hdisc'
+  dsimp only
+  by_cases hdisc : Disclosed2899 sd sw (.inr (l3NodeSite k))
+  · have hnot : l3NodeSite k ∉ (listSite D).filter
+        (fun s => decide (Disclosed2899 sd' sw' (.inr s)) && !decide (Disclosed2899 sd sw (.inr s))) := by
+      simp [List.mem_filter, hdisc]
+    rw [sampleFnOntoD_apply_not_mem _ _ _ hnot hav]
+    exact hl3 k hdisc
+  · have hmem : l3NodeSite k ∈ (listSite D).filter
+        (fun s => decide (Disclosed2899 sd' sw' (.inr s)) && !decide (Disclosed2899 sd sw (.inr s))) := by
+      rw [List.mem_filter]
+      exact ⟨(mem_listSite D _).mpr (hSite _), by simp [hdisc', hdisc]⟩
+    have hsup := sampleFnOntoD_apply_mem_support _ _ _ hmem hav
+    rw [siteSampler_l3NodeSite] at hsup
+    exact mem_l3Fiber_of_mem_support_unifL3Fiber hsup
 
 /-- Generic 5-variable product-bind swap (avoids elaborating huge filter lists during swaps). -/
 private theorem swap_reveal_helper {α β γ δ : Type}
@@ -67,20 +95,20 @@ private theorem swap_reveal_helper {α β γ δ : Type}
     apply evalSPMF_bind_congr' _; intro s1
     exact evalSPMF_bind_bind_swap mA1 (mS2 s1) _
 
-theorem reveal_sampleRem_law (D : Finset Query)
+theorem reveal_sampleRem_law (D : Finset Query) (r : Fin 208 → Fin Q_MSG)
     {sd sd' : List GoodDigest} {sw sw' : WotsLeaf → Option (Nat × WotsDigits)}
     (hmono : ∀ u, Disclosed2899 sd sw u → Disclosed2899 sd' sw' u) (v0 : CircuitVals) :
-    𝒮[revealStep D sd sw sd' sw' v0 >>= fun v1 => sampleRem D sd' sw' v1] =
-      𝒮[sampleRem D sd sw v0] := by
+    𝒮[revealStep D r sd sw sd' sw' v0 >>= fun v1 => sampleRem D r sd' sw' v1] =
+      𝒮[sampleRem D r sd sw v0] := by
   classical
   have hS := sampleFnOnto_split_filter (listSeed D) (listSeed_nodup D)
     (fun s => decide (Disclosed2899 sd sw (.inl s)))
     (fun s => decide (Disclosed2899 sd' sw' (.inl s)))
     (fun s hs => by simpa using hmono (.inl s) (of_decide_eq_true hs)) v0.sv ($ᵗ BitVec 128)
-  have hA := sampleFnOnto_split_filter (listSite D) (listSite_nodup D)
+  have hA := sampleFnOntoD_split_filter (listSite D) (listSite_nodup D)
     (fun s => decide (Disclosed2899 sd sw (.inr s)))
     (fun s => decide (Disclosed2899 sd' sw' (.inr s)))
-    (fun s hs => by simpa using hmono (.inr s) (of_decide_eq_true hs)) v0.av ($ᵗ BitVec 256)
+    (fun s hs => by simpa using hmono (.inr s) (of_decide_eq_true hs)) v0.av (siteSampler r)
   unfold revealStep sampleRem
   simp only [bind_assoc, pure_bind]
   rw [swap_reveal_helper]
@@ -98,9 +126,9 @@ noncomputable def initReveal (D : Finset Query) : ProbComp CircuitVals := by
       (fun _ => 0) ($ᵗ BitVec 256 : ProbComp (BitVec 256))
     return ⟨sv, av⟩
 
-theorem vAgreeOn_of_mem_support_sampleRem {D : Finset Query} {sd : List GoodDigest}
-    {sw : WotsLeaf → Option (Nat × WotsDigits)} {v0 : CircuitVals} {p : SecretKey × CircuitVals}
-    (hp : p ∈ support (sampleRem D sd sw v0)) :
+theorem vAgreeOn_of_mem_support_sampleRem {D : Finset Query} {r : Fin 208 → Fin Q_MSG}
+    {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)} {v0 : CircuitVals}
+    {p : SecretKey × CircuitVals} (hp : p ∈ support (sampleRem D r sd sw v0)) :
     vAgreeOn (Disclosed2899 sd sw) p.2 v0 := by
   classical
   unfold sampleRem at hp
@@ -108,7 +136,85 @@ theorem vAgreeOn_of_mem_support_sampleRem {D : Finset Query} {sd : List GoodDige
   rcases hp with ⟨sk, _, sv, hsv, av, hav, rfl⟩
   refine ⟨fun s hs => ?_, fun s hs => ?_⟩
   · exact sampleFnOnto_apply_not_mem _ _ _ (by simp [List.mem_filter, hs]) hsv
-  · exact sampleFnOnto_apply_not_mem _ _ _ (by simp [List.mem_filter, hs]) hav
+  · exact sampleFnOntoD_apply_not_mem _ _ _ (by simp [List.mem_filter, hs]) hav
+
+private theorem sampleFnOnto_l3List (L : List (Fin 208)) (hnd : L.Nodup)
+    (f0 : Site → BitVec 256) (r0 : Fin 208 → Fin Q_MSG) :
+    𝒮[sampleFnOnto (L.map l3NodeSite) f0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+      𝒮[sampleFnOnto L r0 sampleL3Res >>= fun r =>
+        sampleFnOntoD (L.map l3NodeSite) f0 (siteSampler r)] := by
+  induction L with
+  | nil => simp [sampleFnOnto, sampleFnOntoD]
+  | cons k rest ih =>
+    rw [List.nodup_cons] at hnd
+    simp only [List.map_cons, sampleFnOnto, bind_assoc, pure_bind]
+    rw [evalSPMF_bind_left unif256_eq_sampleL3Res_bind_fiber]
+    simp only [bind_assoc, pure_bind]
+    apply evalSPMF_bind_congr' _; intro rk
+    trans 𝒮[unifL3Fiber rk >>= fun x =>
+        (sampleFnOnto rest r0 sampleL3Res >>= fun r =>
+          sampleFnOntoD (rest.map l3NodeSite) f0 (siteSampler r)) >>= fun f =>
+        pure (Function.update f (l3NodeSite k) x)]
+    · apply evalSPMF_bind_congr' _; intro x
+      exact evalSPMF_bind_left (ih hnd.2) _
+    · simp only [bind_assoc, pure_bind]
+      rw [evalSPMF_bind_bind_swap]
+      apply evalSPMF_bind_congr' _; intro r
+      have hcongr : sampleFnOntoD (rest.map l3NodeSite) f0 (siteSampler (Function.update r k rk)) =
+          sampleFnOntoD (rest.map l3NodeSite) f0 (siteSampler r) := by
+        refine sampleFnOntoD_congr _ _ fun s hs => ?_
+        rcases List.mem_map.mp hs with ⟨k', hk', rfl⟩
+        have hne : k' ≠ k := fun h => hnd.1 (h ▸ hk')
+        simp [siteSampler_l3NodeSite, Function.update_of_ne hne]
+      simp only [sampleFnOntoD, siteSampler_l3NodeSite, Function.update_self, hcongr, bind_assoc, pure_bind]
+
+theorem sampleFn_listSite_split_l3 (D : Finset Query) (hSite : ∀ s : Site, s ∈ domSite D) :
+    𝒮[sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+      𝒮[sampleFn (List.finRange 208) ⟨0, by decide⟩ sampleL3Res >>= fun r =>
+        sampleFnOntoD (listSite D) (fun _ => 0) (siteSampler r)] := by
+  classical
+  rw [← sampleFnOnto_const_eq_sampleFn]
+  have hperm : ((listSite D).filter (fun s => (l3SiteIdx s).isSome)).Perm ((List.finRange 208).map l3NodeSite) := by
+    refine (List.perm_ext_iff_of_nodup ((listSite_nodup D).filter _)
+      ((List.nodup_finRange 208).map l3NodeSite_inj)).mpr fun s => ?_
+    simp only [List.mem_filter, List.mem_map, List.mem_finRange, true_and]
+    constructor
+    · intro ⟨_, hsome⟩
+      cases h : l3SiteIdx s with
+      | none => simp [h] at hsome
+      | some k => exact ⟨k, (eq_l3NodeSite_of_l3SiteIdx h).symm⟩
+    · rintro ⟨k, rfl⟩
+      exact ⟨(mem_listSite D _).mpr (hSite _), by simp [l3SiteIdx_l3NodeSite]⟩
+  have hL : 𝒮[sampleFnOnto (listSite D) (fun _ => 0) ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+      𝒮[sampleFnOnto ((listSite D).filter (fun s => (l3SiteIdx s).isSome)) (fun _ => 0) ($ᵗ BitVec 256) >>= fun av1 =>
+        sampleFnOnto ((listSite D).filter (fun s => !(l3SiteIdx s).isSome)) av1 ($ᵗ BitVec 256)] := by
+    have h := sampleFnOnto_split_filter (listSite D) (listSite_nodup D)
+      (fun _ => false) (fun s => (l3SiteIdx s).isSome) (fun _ hf => by cases hf) (fun _ => 0) ($ᵗ BitVec 256)
+    simpa only [Bool.not_false, Bool.and_true, List.filter_true] using h
+  rw [hL, evalSPMF_bind_left (sampleFnOnto_perm hperm ((listSite_nodup D).filter _) _ _),
+    evalSPMF_bind_left (sampleFnOnto_l3List (List.finRange 208) (List.nodup_finRange 208) (fun _ => 0) (fun _ => ⟨0, by decide⟩))]
+  rw [sampleFnOnto_const_eq_sampleFn]
+  simp only [bind_assoc]
+  apply evalSPMF_bind_congr' _; intro r
+  have hR : 𝒮[sampleFnOntoD (listSite D) (fun _ => 0) (siteSampler r)] =
+      𝒮[sampleFnOntoD ((listSite D).filter (fun s => (l3SiteIdx s).isSome)) (fun _ => 0) (siteSampler r) >>= fun av1 =>
+        sampleFnOntoD ((listSite D).filter (fun s => !(l3SiteIdx s).isSome)) av1 (siteSampler r)] := by
+    have h := sampleFnOntoD_split_filter (listSite D) (listSite_nodup D)
+      (fun _ => false) (fun s => (l3SiteIdx s).isSome) (fun _ hf => by cases hf) (fun _ => 0) (siteSampler r)
+    simpa only [Bool.not_false, Bool.and_true, List.filter_true] using h
+  rw [hR, evalSPMF_bind_left (sampleFnOntoD_perm hperm ((listSite_nodup D).filter _) _ _)]
+  apply evalSPMF_bind_congr' _; intro av1
+  have hnonL3 : sampleFnOntoD ((listSite D).filter (fun s => !(l3SiteIdx s).isSome)) av1 (siteSampler r) =
+      sampleFnOnto ((listSite D).filter (fun s => !(l3SiteIdx s).isSome)) av1 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) := by
+    rw [← sampleFnOntoD_const]
+    refine sampleFnOntoD_congr _ _ fun s hs => ?_
+    have hnot : l3SiteIdx s = none := by
+      have h1 := (List.mem_filter.mp hs).2
+      cases h : l3SiteIdx s with
+      | none => rfl
+      | some _ => simp [h] at h1
+    exact siteSampler_of_none r hnot
+  rw [hnonL3]
 
 private theorem swap_pair_out {α β γ δ ε ζ : Type}
     (m1 : ProbComp α) (m2 : ProbComp β) (m3 : ProbComp γ) (m4 : ProbComp δ) (m5 : ProbComp ε)
@@ -133,12 +239,13 @@ private theorem swap_pair_out {α β γ δ ε ζ : Type}
     apply evalSPMF_bind_congr' _; intro d
     exact evalSPMF_bind_bind_swap m1 m5 _
 
-theorem sampleFullSecrets_factor (D : Finset Query) :
+theorem sampleFullSecrets_factor (D : Finset Query) (hSite : ∀ s : Site, s ∈ domSite D) :
     𝒮[sampleFullSecrets M_FTS M_WOTS D] =
       𝒮[sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun prfMsg =>
         sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS) >>= fun wotsRaw =>
+        sampleFn (List.finRange 208) ⟨0, by decide⟩ sampleL3Res >>= fun r =>
         initReveal D >>= fun v0 =>
-        sampleRem D [] (fun _ => none) v0 >>= fun p =>
+        sampleRem D r [] (fun _ => none) v0 >>= fun p =>
         pure (⟨p.1, p.2, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS)] := by
   classical
   have hS0 : 𝒮[sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128))] =
@@ -151,27 +258,71 @@ theorem sampleFullSecrets_factor (D : Finset Query) :
       (fun _ => false) (fun s => decide (Disclosed2899 [] (fun _ => none) (.inl s)))
       (fun _ hf => by cases hf) (fun _ => 0) ($ᵗ BitVec 128)
     simpa only [Bool.not_false, Bool.and_true, List.filter_true] using h
-  have hA0 : 𝒮[sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+  have hA0 : ∀ r : Fin 208 → Fin Q_MSG,
+      𝒮[sampleFnOntoD (listSite D) (fun _ => 0) (siteSampler r)] =
       𝒮[sampleFnOnto ((listSite D).filter (fun s => decide (Disclosed2899 [] (fun _ => none) (.inr s))))
           (fun _ => 0) ($ᵗ BitVec 256) >>= fun av1 =>
-        sampleFnOnto ((listSite D).filter (fun s => !decide (Disclosed2899 [] (fun _ => none) (.inr s))))
-          av1 ($ᵗ BitVec 256)] := by
-    rw [← sampleFnOnto_const_eq_sampleFn]
-    have h := sampleFnOnto_split_filter (listSite D) (listSite_nodup D)
+        sampleFnOntoD ((listSite D).filter (fun s => !decide (Disclosed2899 [] (fun _ => none) (.inr s))))
+          av1 (siteSampler r)] := by
+    intro r
+    have h := sampleFnOntoD_split_filter (listSite D) (listSite_nodup D)
       (fun _ => false) (fun s => decide (Disclosed2899 [] (fun _ => none) (.inr s)))
-      (fun _ hf => by cases hf) (fun _ => 0) ($ᵗ BitVec 256)
-    simpa only [Bool.not_false, Bool.and_true, List.filter_true] using h
+      (fun _ hf => by cases hf) (fun _ => 0) (siteSampler r)
+    simp only [Bool.not_false, Bool.and_true, List.filter_true] at h
+    have hinit : sampleFnOntoD ((listSite D).filter (fun s => decide (Disclosed2899 [] (fun _ => none) (.inr s))))
+        (fun _ => 0) (siteSampler r) =
+        sampleFnOnto ((listSite D).filter (fun s => decide (Disclosed2899 [] (fun _ => none) (.inr s))))
+          (fun _ => 0) ($ᵗ BitVec 256 : ProbComp (BitVec 256)) := by
+      rw [← sampleFnOntoD_const]
+      refine sampleFnOntoD_congr _ _ fun s hs => ?_
+      have hdisc : Disclosed2899 [] (fun _ => none) (.inr s) := of_decide_eq_true (List.mem_filter.mp hs).2
+      have hnotL3 : l3SiteIdx s = none := by
+        cases hidx : l3SiteIdx s with
+        | none => rfl
+        | some k =>
+          have hEq := eq_l3NodeSite_of_l3SiteIdx hidx
+          subst hEq
+          exact absurd hdisc (not_disclosed_empty_l3NodeSite k)
+      exact siteSampler_of_none r hnotL3
+    rwa [hinit] at h
   unfold sampleFullSecrets sampleFullSecretsForSk initReveal sampleRem
   simp only [bind_assoc, pure_bind]
   rw [swap_pair_out]
   apply evalSPMF_bind_congr' _; intro prfMsg
   apply evalSPMF_bind_congr' _; intro wotsRaw
+  -- Move `r` out of the `av` draw
+  have hmoveR : 𝒮[($ᵗ SecretKey : ProbComp SecretKey) >>= fun sk =>
+      sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun sv =>
+      sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
+      pure (⟨sk, ⟨sv, av⟩, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS)] =
+      𝒮[sampleFn (List.finRange 208) ⟨0, by decide⟩ sampleL3Res >>= fun r =>
+        ($ᵗ SecretKey : ProbComp SecretKey) >>= fun sk =>
+        sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun sv =>
+        sampleFnOntoD (listSite D) (fun _ => 0) (siteSampler r) >>= fun av =>
+        pure (⟨sk, ⟨sv, av⟩, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS)] := by
+    trans 𝒮[($ᵗ SecretKey : ProbComp SecretKey) >>= fun sk =>
+        sampleFn (List.finRange 208) ⟨0, by decide⟩ sampleL3Res >>= fun r =>
+        sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun sv =>
+        sampleFnOntoD (listSite D) (fun _ => 0) (siteSampler r) >>= fun av =>
+        pure (⟨sk, ⟨sv, av⟩, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS)]
+    · apply evalSPMF_bind_congr' _; intro sk
+      trans 𝒮[sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun sv =>
+          sampleFn (List.finRange 208) ⟨0, by decide⟩ sampleL3Res >>= fun r =>
+          sampleFnOntoD (listSite D) (fun _ => 0) (siteSampler r) >>= fun av =>
+          pure (⟨sk, ⟨sv, av⟩, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS)]
+      · apply evalSPMF_bind_congr' _; intro sv
+        simpa only [bind_assoc] using evalSPMF_bind_left (sampleFn_listSite_split_l3 D hSite)
+          (fun av => pure (⟨sk, ⟨sv, av⟩, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS))
+      · exact evalSPMF_bind_bind_swap _ _ _
+    · exact evalSPMF_bind_bind_swap _ _ _
+  rw [hmoveR]
+  apply evalSPMF_bind_congr' _; intro r
   symm
   rw [swap_reveal_helper]
   apply evalSPMF_bind_congr' _; intro sk
   rw [← evalSPMF_bind_left hS0]
   apply evalSPMF_bind_congr' _; intro sv
-  rw [← evalSPMF_bind_left hA0]
+  rw [← evalSPMF_bind_left (hA0 r)]
 
 /-! ### 2. Eliminating `overlayRun` and splitting `H_msg` from `shared` -/
 
@@ -223,7 +374,7 @@ noncomputable def detachedInteractPure {α : Type} (sgn : SignProg) (baseH : Has
 noncomputable def detachedFinalPure (sgn : SignProg) (baseH : Hash) (ω : FullSecrets M_FTS M_WOTS)
     (Q : Nat) (adv : Adversary bgs4Sizes) : OracleComp World DetState := do
   let pk := pkRootOf (ω.v.av topRootSite)
-  let (res, st1) ← detachedInteractPure sgn baseH ω (adv pk) Q (min Q LIFETIME) initDetState
+  let (res, st1) ← detachedInteractPure sgn baseH ω (adv pk) Q (min Q LIFETIME) (initDetState ω.v)
   match res with
   | some (some forgery, remAfter) =>
       if st1.log.Contains forgery.message forgery.signature then pure st1
@@ -473,10 +624,10 @@ theorem footprint_detachedFinalPure_subset (sgn : SignProg) (baseH : Hash)
           exact (ih _ (rem - 1) (srem - 1) _ r a' remAfter hr h1).trans (Nat.sub_le _ _)
   unfold detachedFinalPure
   set pk := pkRootOf (ω.v.av topRootSite)
-  have hsub1 : footprint (detachedInteractPure sgn baseH ω (adv pk) Q (min Q LIFETIME) initDetState) ⊆
+  have hsub1 : footprint (detachedInteractPure sgn baseH ω (adv pk) Q (min Q LIFETIME) (initDetState ω.v)) ⊆
       (allDomain sgn Q adv).filter (fun q => (hMsgFrame q).isNone) := by
     intro r hr
-    have h1 := Finset.mem_filter.mp (hint (adv pk) Q (min Q LIFETIME) initDetState hr)
+    have h1 := Finset.mem_filter.mp (hint (adv pk) Q (min Q LIFETIME) (initDetState ω.v) hr)
     exact Finset.mem_filter.mpr ⟨interactFootprint_subset_allDomain sgn Q adv pk h1.1, h1.2⟩
   have hfb : ∀ {α β : Type} (p : OracleComp World α) (k : α → OracleComp World β) (D : Finset Query),
       footprint p ⊆ D → (∀ x ∈ support p, footprint (k x) ⊆ D) → footprint (p >>= k) ⊆ D := by
@@ -505,7 +656,7 @@ theorem footprint_detachedFinalPure_subset (sgn : SignProg) (baseH : Hash)
     | none => simp
     | some forgery =>
       dsimp only
-      have hrl := hremLe (adv pk) Q (min Q LIFETIME) initDetState (some (some forgery, remAfter), st1)
+      have hrl := hremLe (adv pk) Q (min Q LIFETIME) (initDetState ω.v) (some (some forgery, remAfter), st1)
         (some forgery) remAfter hres rfl
       split_ifs
       · simp
@@ -635,12 +786,15 @@ theorem detachedWinSt_eq_factor {sgn : SignProg} (hI : SignIface sgn) (hCap : Si
     𝒮[detachedWinSt sgn Q adv] =
       𝒮[sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun prfMsg =>
         sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS) >>= fun wotsRaw =>
+        sampleFn (List.finRange 208) ⟨0, by decide⟩ sampleL3Res >>= fun r =>
         tableDraw DH >>= fun gH =>
         initReveal D >>= fun v0 =>
-        sampleRem D [] (fun _ => none) v0 >>= fun p =>
+        sampleRem D r [] (fun _ => none) v0 >>= fun p =>
         (simulateQ shared (detachedFinalPure sgn (extend DH ∅ gH) ⟨p.1, p.2, prfMsg, wotsRaw⟩ Q adv)).run' ∅] := by
   intro D DH
   set DO := D.filter (fun q => (hMsgFrame q).isNone)
+  have hSite : ∀ s : Site, s ∈ domSite D :=
+    fun s => (mem_listSite _ s).mp (mem_listSite_allDomain sgn Q adv s)
   unfold detachedWinSt
   have h1 : 𝒮[sampleFullSecrets M_FTS M_WOTS D >>= fun ω =>
       (simulateQ shared (detachedFinal sgn ω Q adv)).run' ∅] =
@@ -667,17 +821,18 @@ theorem detachedWinSt_eq_factor {sgn : SignProg} (hI : SignIface sgn) (hCap : Si
       have hhn : ¬ (hMsgFrame q).isSome := by simpa using (Finset.mem_filter.mp hqO).2
       exact mergeH_of_not_isSome D gH gO hhn
     exact congrArg evalSPMF (hOagree _ (footprint_detachedFinalPure_subset sgn (extend DH ∅ gH) ω Q adv))
-  rw [h1, evalSPMF_bind_left (sampleFullSecrets_factor D)]
+  rw [h1, evalSPMF_bind_left (sampleFullSecrets_factor D hSite)]
   simp only [bind_assoc, pure_bind]
   apply evalSPMF_bind_congr' _; intro prfMsg
   apply evalSPMF_bind_congr' _; intro wotsRaw
-  have hsw1 : ∀ v0, 𝒮[sampleRem D [] (fun _ => none) v0 >>= fun p =>
+  apply evalSPMF_bind_congr' _; intro r
+  have hsw1 : ∀ v0, 𝒮[sampleRem D r [] (fun _ => none) v0 >>= fun p =>
       tableDraw DH >>= fun gH =>
       (simulateQ shared (detachedFinalPure sgn (extend DH ∅ gH) ⟨p.1, p.2, prfMsg, wotsRaw⟩ Q adv)).run' ∅] =
-      𝒮[tableDraw DH >>= fun gH => sampleRem D [] (fun _ => none) v0 >>= fun p =>
+      𝒮[tableDraw DH >>= fun gH => sampleRem D r [] (fun _ => none) v0 >>= fun p =>
       (simulateQ shared (detachedFinalPure sgn (extend DH ∅ gH) ⟨p.1, p.2, prfMsg, wotsRaw⟩ Q adv)).run' ∅] :=
     fun v0 => evalSPMF_bind_bind_swap _ _ _
-  trans 𝒮[initReveal D >>= fun v0 => tableDraw DH >>= fun gH => sampleRem D [] (fun _ => none) v0 >>= fun p =>
+  trans 𝒮[initReveal D >>= fun v0 => tableDraw DH >>= fun gH => sampleRem D r [] (fun _ => none) v0 >>= fun p =>
       (simulateQ shared (detachedFinalPure sgn (extend DH ∅ gH) ⟨p.1, p.2, prfMsg, wotsRaw⟩ Q adv)).run' ∅]
   · apply evalSPMF_bind_congr' _; intro v0; exact hsw1 v0
   · exact evalSPMF_bind_bind_swap _ _ _

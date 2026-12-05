@@ -45,7 +45,7 @@ theorem layer_circuit_to_occ (sd : List GoodDigest) (gd : GoodDigest) (s : Fin B
   · intro j
     rcases hE ⟨j.val, j.isLt⟩ with ⟨d', hd', hp, ho, hsib | ⟨heq, hle⟩⟩
     · refine ⟨d', hd', hp, ho, Or.inl ?_⟩
-      rwa [← siblingIdx_eq_xor_one]
+      rwa [← BlindGame2899.siblingIdx_eq_xor_one]
     · refine ⟨d', hd', hp, ho, Or.inr ⟨heq, ?_⟩⟩
       rw [layerCw_eq_d180Unrank, layerCw_eq_d180Unrank] at hle
       exact Nat.sub_le_sub_left hle _
@@ -103,5 +103,11 @@ theorem circuit_eq_occ : (Security.Circuit.bgsDigestCovered : List GoodDigest �
 theorem occ_imp_coveredGT {sd : List GoodDigest} {gd : GoodDigest}
     (h : Occ2899.bgsDigestCovered sd gd) : bgsDigestCoveredGT sd gd :=
   covered_imp_coveredGT ((circuit_iff_occ sd gd).2 h)
+
+theorem coveredGT_not_covered :
+    ∃ sd gd, bgsDigestCoveredGT sd gd ∧ ¬ Security.Circuit.bgsDigestCovered sd gd ∧
+      ¬ Occ2899.bgsDigestCovered sd gd :=
+  ⟨[cexPrior], cexTarget, cex_coveredGT, cex_not_covered,
+    fun h => cex_not_covered ((circuit_iff_occ _ _).2 h)⟩
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.BgsCoveredBridge2899

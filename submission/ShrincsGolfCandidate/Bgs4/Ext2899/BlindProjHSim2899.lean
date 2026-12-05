@@ -16,6 +16,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
+open ShrincsGolfCandidate.Bgs4.CarryCodebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 open ShrincsGolfCandidate.Bgs4.Security.Circuit
@@ -39,8 +40,7 @@ attribute [local irreducible] keygenIdeal signIdeal verifyIdeal M_FTS M_WOTS
 theorem recordBadDet_hmsg (ω : Sec) (st : DetState) {q : Query} {r : RVal} {m : Message}
     (hq : hMsgFrame q = some (r, m)) (y : BitVec 256) :
     recordBadDet ω st q y =
-      if q ∈ st.seenCase2 then st else
-        { st with seenCase2 := q :: st.seenCase2, tag3 := (r, m, decodeHMsgTarget (l3CarryOf ω.v) y) :: st.tag3 } := by
+      if q ∈ st.seenCase2 then st else { st with seenCase2 := q :: st.seenCase2, tag3 := (r, m, y) :: st.tag3 } := by
   classical
   have htag := queryTag_of_hMsgFrame hq
   have h1 : queryTag q ≠ TAG_PRF := by rw [htag]; decide
@@ -53,21 +53,22 @@ theorem recordBadDet_hmsg (ω : Sec) (st : DetState) {q : Query} {r : RVal} {m :
 theorem recordBadDet_nonH (ω : Sec) (st : DetState) {q : Query} (hq : hMsgFrame q = none) (y : BitVec 256) :
     (recordBadDet ω st q y).sd = st.sd ∧ (recordBadDet ω st q y).sigPt = st.sigPt ∧
       (recordBadDet ω st q y).log = st.log ∧ (recordBadDet ω st q y).tag3 = st.tag3 ∧
-      (recordBadDet ω st q y).seenCase2 = (if q ∈ st.seenCase2 then st.seenCase2 else q :: st.seenCase2) := by
+      (recordBadDet ω st q y).seenCase2 = (if q ∈ st.seenCase2 then st.seenCase2 else q :: st.seenCase2) ∧
+      (recordBadDet ω st q y).l3Mod = st.l3Mod := by
   classical
   unfold recordBadDet
   by_cases hs : q ∈ st.seenCase2
   · simp [hs]
   · simp only [hs, if_false]
     split
-    · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+    · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
     · split_ifs
-      · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
-      · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+      · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+      · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
       · rw [hq]; dsimp only
         split
-        · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
-        · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+        · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+        · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem recordBadDet_honestH (ω : Sec) (st : DetState) (q : Query) (y : BitVec 256) (h : List Query) :
     recordBadDet ω { st with honestH := h } q y = { recordBadDet ω st q y with honestH := h } := by
@@ -104,7 +105,7 @@ theorem rOfAns_ansOf (R : RVal) : rOfAns (ansOf R) = R := by
   unfold rOfAns ansOf
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   simp [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth]
-  have h1 : decide (i < 94) = true := decide_eq_true hi
+  have h1 : decide (i < 97) = true := decide_eq_true hi
   have h2 : decide (i < 256) = true := decide_eq_true (by omega)
   rw [h1, h2]; rfl
 
@@ -122,7 +123,7 @@ noncomputable def psf (pw : Fin D_LAYERS → Fin (2 ^ H_TOTAL) → Option (Nat �
   let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
   match pw ⟨0, by decide⟩ pos, pw ⟨1, by decide⟩ pos, pw ⟨2, by decide⟩ pos, pw ⟨3, by decide⟩ pos with
   | some (c0, cw0), some (c1, cw1), some (c2, cw2), some (c3, cw3) =>
-      some (encodeSig (canonicalParsedSig v gd ![cw0, cw1, cw2, cw3] R ![c0, c1, c2, c3]))
+      some (encodeSig (carryCompress (canonicalParsedSig v gd ![cw0, cw1, cw2, cw3] R ![c0, c1, c2, c3])))
   | _, _, _, _ => none
 
 theorem plantedSig_eq_psf (ω : Sec) (msg : Message) (j : Nat) (gd : GoodDigest) :
@@ -157,13 +158,14 @@ theorem accOK_pos (ω : Sec) {g1 g2 : GoodDigest} (h : g1.pos = g2.pos) : accOK 
   unfold accOK; simp only [h]
 
 theorem covGT_samePos {sd : List GoodDigest} {gd : GoodDigest} (h : covGT sd gd) : ∃ p ∈ sd, p.pos = gd.pos := by
-  obtain ⟨p, hp, hpos, _⟩ := (h ⟨0, by decide⟩).1
-  exact ⟨p, hp, hpos⟩
+  rcases (h ⟨0, by decide⟩).1 with ⟨p, hp, hpos, _⟩ | ⟨_, _, p, hp, hpos, _⟩
+  · exact ⟨p, hp, hpos⟩
+  · exact ⟨p, hp, hpos⟩
 
 /-! ### 3. The line search is R97's eager walk -/
 
 theorem decFam_eq (ω : Sec) (a : BitVec 256) :
-    decFam ω a = match decodeHMsgTarget (l3CarryOf ω.v) a with
+    decFam ω a = match decodeHMsgFor (l3Auth1ModV ω.v) a with
       | none => none
       | some gd => if accOK ω gd = true then some gd else none := rfl
 
@@ -173,10 +175,10 @@ theorem eval_prSearch_succ (ω : Sec) (H : Hash) (msg : Message) (n i : Nat) :
       | some gd => some (i, gd)
       | none => evalWithAnswerFn H (prSearch ω msg n (i + 1)) := by
   rw [prSearch_succ, decFam_eq]
-  show evalWithAnswerFn H (match decodeHMsgTarget (l3CarryOf ω.v) (H (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+  show evalWithAnswerFn H (match decodeHMsgFor (l3Auth1ModV ω.v) (H (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
     | none => prSearch ω msg n (i + 1)
     | some gd => if (plantedSig ω msg i gd).isSome then pure (some (i, gd)) else prSearch ω msg n (i + 1)) = _
-  cases decodeHMsgTarget (l3CarryOf ω.v) (H (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+  cases decodeHMsgFor (l3Auth1ModV ω.v) (H (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
   | none => rfl
   | some gd =>
     dsimp only
@@ -231,8 +233,9 @@ structure CInv (ω : Sec) (r0t : Message → G97) (T : G97 × Message → Option
   sd : ∀ y ∈ st.sd, y ∈ c.sd
   sdok : ∀ y ∈ st.sd, accOK ω y = true
   sig : ∀ m x, IsSignedAt c m x → st.sigPt m = some (toR x)
-  tag : ∀ e ∈ st.tag3, ∀ gd, e.2.2 = some gd → accOK ω gd = true →
+  tag : ∀ e ∈ st.tag3, ∀ gd, decFam ω e.2.2 = some gd →
     (ofR e.1, e.2.1, gd) ∈ advSeen c ∨ IsSignedAt c e.2.1 (ofR e.1)
+  hl3Mod : st.l3Mod = l3Auth1ModV ω.v
 
 theorem final_bad_imp {ω : Sec} {r0t : Message → G97} {T : G97 × Message → Option GoodDigest} {st : DetState}
     {c : Core G97 Message GoodDigest} (h : CInv ω r0t T st c) (hb : finalBadH st = true) : detBadH covGT c := by
@@ -240,7 +243,8 @@ theorem final_bad_imp {ω : Sec} {r0t : Message → G97} {T : G97 × Message →
   unfold finalBadH at hb
   obtain ⟨e, he, hbad⟩ := List.any_eq_true.mp hb
   unfold hmsgBadEntry at hbad
-  cases hd : e.2.2 with
+  rw [h.hl3Mod] at hbad
+  cases hd : decodeHMsgFor (l3Auth1ModV ω.v) e.2.2 with
   | none => rw [hd] at hbad; cases hbad
   | some gd =>
     rw [hd] at hbad
@@ -248,9 +252,10 @@ theorem final_bad_imp {ω : Sec} {r0t : Message → G97} {T : G97 × Message →
     obtain ⟨hcov, hne⟩ := hb2
     obtain ⟨p, hp, hpos⟩ := covGT_samePos hcov
     have hacc : accOK ω gd = true := by rw [← accOK_pos ω hpos]; exact h.sdok p hp
+    have hdec : decFam ω e.2.2 = some gd := by rw [decFam_eq, hd]; simp [hacc]
     have hns : ¬ IsSignedAt c e.2.1 (ofR e.1) := by
       intro hs; apply hne; rw [h.sig _ _ hs, toR_ofR]
-    rcases h.tag e he gd hd hacc with hseen | hs
+    rcases h.tag e he gd hdec with hseen | hs
     · refine ⟨(ofR e.1, e.2.1, gd), hseen, fun hh => hns ?_, covGT_mono _ _ _ h.sd hcov⟩
       obtain ⟨k, hk | hk⟩ := hh
       · exact ⟨gd, Or.inr ⟨k, hk⟩⟩

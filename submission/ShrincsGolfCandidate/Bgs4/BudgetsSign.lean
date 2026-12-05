@@ -23,6 +23,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
+open ShrincsGolfCandidate.Bgs4.CarryCodebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open scoped BigOperators ENNReal
 
@@ -145,19 +146,66 @@ theorem Sub_cache {c0 : RCache} {pos L : Nat} {c : RCache} (hs : Sub c0 pos L c)
 
 /-- Search-success MGF factors `S_l ≥ z·(1 - fm_l)/(1 - z·fm_l)` (rounded up; `htSf_step`). -/
 noncomputable def htSf (l : Nat) : ENNReal :=
-  if l < 2 then (1172267343 : ENNReal) / 1000000000 else (1179529239 : ENNReal) / 1000000000
+  if l < 2 then (1188825 : ENNReal) / 1000000 else (1186214 : ENNReal) / 1000000
 
-/-- Exponential moment bound of the HT layers `D_LAYERS - rem .. 3` of one attempt; layers `≥ L0` are fresh, the
-    others crude; `X` bounds the continuation after a path rejection. -/
+theorem failMass_decodeHWotsFor (l target : Nat) (ht : target < htCarryP l) :
+    failMass (decodeHWotsFor l target) = failMass (decodeHWots l) := by
+  have hcard : (Finset.univ.filter fun u : BitVec 256 => decodeHWotsFor l target u = none).card =
+      (Finset.univ.filter fun u : BitVec 256 => decodeHWots l u = none).card := by
+    refine Finset.card_bij (fun u _ => (wotsTwist l target ht).symm u) ?_ ?_ ?_
+    · intro u hu
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
+      rw [← decodeHWotsFor_wotsTwist l target ht ((wotsTwist l target ht).symm u),
+        Equiv.apply_symm_apply]
+      exact hu
+    · intro a _ b _ hab
+      exact (wotsTwist l target ht).symm.injective hab
+    · intro v hv
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
+      refine ⟨wotsTwist l target ht v, ?_, Equiv.symm_apply_apply _ v⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      rw [decodeHWotsFor_wotsTwist]; exact hv
+  unfold failMass
+  rw [hcard]
+
+theorem decodeHWotsFor_valid {l target : Nat} {u : BitVec 256} {v : WotsDigits}
+    (h : decodeHWotsFor l target u = some v) : wotsValidX l v := by
+  unfold decodeHWotsFor at h
+  cases hc : decodeHWotsCarry l u with
+  | none => rw [hc] at h; cases h
+  | some vp =>
+    rcases vp with ⟨v', p'⟩
+    rw [hc] at h; dsimp only at h
+    by_cases hp : p' = target
+    · rw [if_pos hp] at h; injection h with hv; subst v'; exact decodeHWotsCarry_valid hc
+    · rw [if_neg hp] at h; cases h
+
+theorem htPreSibM_target_lt (skSeed : BitVec 128) (t3 : Nat → Nat → Node) (l tree leaf : Nat) (c : RCache) :
+    ∀ x ∈ support (roRun (htPreSibM skSeed t3 l tree leaf) c), x.1.2 < htCarryP l := by
+  intro x hx
+  unfold htPreSibM at hx
+  split_ifs at hx with hm
+  · rw [roRun_bind, support_bind] at hx
+    simp only [Set.mem_iUnion, exists_prop] at hx
+    obtain ⟨y, _, hy⟩ := hx
+    rw [roRun_pure, support_pure, Set.mem_singleton_iff] at hy
+    subst hy
+    exact Nat.mod_lt _ (htCarryP_pos l)
+  · rw [roRun_pure, support_pure, Set.mem_singleton_iff] at hx
+    subst hx
+    exact Nat.mod_lt _ (htCarryP_pos l)
+
+/-- Exponential moment bound of the HT layers `D_LAYERS - rem .. 3` of one attempt (`2,889 B` carry);
+    layers `≥ L0` are fresh, the others crude; `X` bounds the continuation after a path rejection. -/
 noncomputable def HB (L0 : Nat) : Nat → ENNReal → ENNReal
   | 0, _ => 1
   | rem + 1, X =>
       zSign ^ htSibCost (D_LAYERS - (rem + 1)) *
       (if L0 ≤ D_LAYERS - (rem + 1) then
-        htSf (D_LAYERS - (rem + 1)) * (zSign ^ htTreeCost (D_LAYERS - (rem + 1)) * HB L0 rem X) +
-          (zSign * failMass (decodeHWotsTarget (D_LAYERS - (rem + 1)) 0)) ^ htMaxCtr (D_LAYERS - (rem + 1)) * X
+        htSf (D_LAYERS - (rem + 1)) * (zSign ^ htTreeCostCarry (D_LAYERS - (rem + 1)) * HB L0 rem X) +
+          (zSign * failMass (decodeHWots (D_LAYERS - (rem + 1)))) ^ htMaxCtr (D_LAYERS - (rem + 1)) * X
       else zSign ^ htMaxCtr (D_LAYERS - (rem + 1)) *
-        (zSign ^ htTreeCost (D_LAYERS - (rem + 1)) * HB L0 rem X + X))
+        (zSign ^ htTreeCostCarry (D_LAYERS - (rem + 1)) * HB L0 rem X + X))
 
 theorem htLeaf_lt_htN {l pos : Nat} (hl : l < D_LAYERS) (hpos : pos < POS_LIMIT) : htLeaf l pos < htN l := by
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
@@ -186,17 +234,17 @@ theorem covL_layer_ne {l l' pos : Nat} {q : Query} (hl : l < D_LAYERS) (hl' : l'
 /-- **Attempt bound (HT part).** From a cache `c` grown from `c0` only by the attempt's own queries, with the searches
     of layers `≥ L0` on the path of `pos` fresh in `c0`, the HT layers and the continuation `k` (`≤ X` after a path
     rejection, `≤ 1` after success) have moment `≤ HB L0 rem X`. -/
-theorem V_signHtLoopE_attempt (skSeed : BitVec 128) (l3Cache : MerkleTree) (pos : Nat) (hpos : pos < POS_LIMIT)
+theorem V_signHtLoopE_attempt (skSeed : BitVec 128) (t3 : Nat → Nat → Node) (pos : Nat) (hpos : pos < POS_LIMIT)
     (c0 : RCache) (L0 : Nat)
     (hSf : ∀ l, l < D_LAYERS →
-      zSign * ((1 - failMass (decodeHWotsTarget l 0)) + failMass (decodeHWotsTarget l 0) * htSf l) ≤ htSf l)
+      zSign * ((1 - failMass (decodeHWots l)) + failMass (decodeHWots l) * htSf l) ≤ htSf l)
     (hfr : ∀ l, L0 ≤ l → l < D_LAYERS → ∀ q, covL l pos q → c0 q = none)
     {γ : Type} (k : Sum Nat (List Node × List Node × List Node × List Nat) → OracleComp HashSpec γ) (X : ENNReal)
     (hkf : ∀ l c, l < D_LAYERS → Sub c0 pos (l + 1) c → V zSign (k (Sum.inl l)) c ≤ X)
     (hks : ∀ r c, V zSign (k (Sum.inr r)) c ≤ 1) :
     ∀ rem remPos cur s1s oths auths ctrs c, rem ≤ D_LAYERS →
       remPos = pos / 2 ^ htBitOffset (D_LAYERS - rem) → Sub c0 pos (D_LAYERS - rem) c →
-      V zSign (signHtLoopE skSeed l3Cache rem remPos cur s1s oths auths ctrs >>= k) c ≤ HB L0 rem X := by
+      V zSign (signHtLoopE skSeed t3 rem remPos cur s1s oths auths ctrs >>= k) c ≤ HB L0 rem X := by
   intro rem
   induction rem with
   | zero =>
@@ -215,6 +263,7 @@ theorem V_signHtLoopE_attempt (skSeed : BitVec 128) (l3Cache : MerkleTree) (pos 
       unfold htTree; rw [hlsucc, htBitOffset_succ hl4]
     have ih' := ih
     unfold signHtLoopE
+    dsimp only
     simp only [HB]
     rw [bind_assoc, htree, hleaf]
     rw [hlsucc] at ih' hnext
@@ -233,56 +282,63 @@ theorem V_signHtLoopE_attempt (skSeed : BitVec 128) (l3Cache : MerkleTree) (pos 
     have hR : ∀ c' s u, s < htMaxCtr l → Sub c0 pos (l + 1) c' →
         Sub c0 pos (l + 1) (c'.cacheQuery (wireHWots l (htTree l pos) (htLeaf l pos) s cur.1 cur.2) u) :=
       fun c' s u hs h => Sub_cache h (Or.inr ⟨l, Nat.lt_succ_self _, hcov s hs⟩) u
-    refine le_trans (V_bind_le zSign _ _ c
-      (if L0 ≤ l then htSf l * (zSign ^ htTreeCost l * HB L0 rem X) +
-        (zSign * failMass (decodeHWotsTarget l 0)) ^ htMaxCtr l * X
-      else zSign ^ htMaxCtr l * (zSign ^ htTreeCost l * HB L0 rem X + X)) fun sib hsib => ?_) ?_
-    · have hsub_sib : Sub c0 pos l sib.2 :=
-        Sub_run (onlyQueries_sibNodeM _ _ _ _ _) (fun q hq => Or.inl hq) hsub sib hsib
-      have hsub1 : Sub c0 pos (l + 1) sib.2 := Sub_mono (Nat.le_succ _) hsub_sib
-      set targetCarry := auth0Carry l sib.1
-      have htc : targetCarry < htCarryT l := auth0Carry_lt l _
-      have hfm : failMass (decodeHWotsTarget l targetCarry) = failMass (decodeHWotsTarget l 0) :=
-        failMass_decodeHWotsTarget_eq_zero l targetCarry htc
+    have hleafPow : htLeaf l pos < 2 ^ htHeight l := Nat.mod_lt _ (by positivity)
+    -- first run `htPreSibM` (cost `≤ htSibCost l`, `OnlyQueries (tag < 2)`)
+    let B : ENNReal :=
+      if L0 ≤ l then
+        htSf l * (zSign ^ htTreeCostCarry l * HB L0 rem X) +
+          (zSign * failMass (decodeHWots l)) ^ htMaxCtr l * X
+      else zSign ^ htMaxCtr l * (zSign ^ htTreeCostCarry l * HB L0 rem X + X)
+    refine le_trans (V_bind_le zSign _ _ c B fun xPre hxPre => ?_) ?_
+    · rcases xPre with ⟨⟨sibAns, targetPay⟩, cPre⟩
+      have htgtLt : targetPay < htCarryP l := htPreSibM_target_lt skSeed t3 l _ _ c _ hxPre
+      have hsubPre : Sub c0 pos l cPre :=
+        Sub_run (onlyQueries_htPreSibM skSeed t3 l _ _) (fun q hq => Or.inl hq) hsub _ hxPre
+      have hsub1 : Sub c0 pos (l + 1) cPre := Sub_mono (Nat.le_succ _) hsubPre
+      dsimp only
       rw [bind_assoc]
-      -- the continuation after a hit: the layer tree, then the remaining layers
-      have hgs : ∀ c' ctr v u, Sub c0 pos (l + 1) c' → decodeHWotsTarget l targetCarry u = some v →
-          V zSign ((htLayerSignM skSeed l3Cache l (htTree l pos) (htLeaf l pos) (htVf v) >>= fun x =>
-            signHtLoopE skSeed l3Cache rem (htTree l pos) x.1 (s1s ++ [x.2.2.getD (step1Idx l v) 0])
-              (oths ++ removeAt (step1Idx l v) x.2.2) (auths ++ htAuthStrip l x.2.1) (ctr :: ctrs)) >>= k) c' ≤
-            zSign ^ htTreeCost l * HB L0 rem X := by
+      -- the continuation after a hit: the carry layer tree, then the remaining layers
+      have hgs : ∀ c' ctr v u, Sub c0 pos (l + 1) c' → decodeHWotsFor l targetPay u = some v →
+          V zSign ((htLayerSignCarryM skSeed t3 l (htTree l pos) (htLeaf l pos) (htVf v) sibAns >>= fun x =>
+            signHtLoopE skSeed t3 rem (htTree l pos) x.1 (s1s ++ [x.2.2.getD (step1Idx l v) 0])
+              (oths ++ removeAt (step1Idx l v) x.2.2) (auths ++ x.2.1) (ctr :: ctrs)) >>= k) c' ≤
+            zSign ^ htTreeCostCarry l * HB L0 rem X := by
         intro c' ctr v u hc' hd
         rw [bind_assoc]
-        have hsv : validSaveV l (some (htVf v)) := htVf_validSaveV (decodeHWotsTarget_valid hd)
+        have hsv : validSaveV l (some (htVf v)) := htVf_validSaveV (decodeHWotsFor_valid hd).1
         refine le_trans (V_bind_le zSign _ _ c' (HB L0 rem X) fun x hx => ?_) ?_
         · exact ih' _ _ _ _ _ _ _ (by omega) hnext
-            (Sub_run (onlyQueries_htLayerSignM _ _ _ _ _ _) (fun q hq => Or.inl hq) hc' x hx)
+            (Sub_run (onlyQueries_htLayerSignCarryM _ _ _ _ _ _ _) (fun q hq => Or.inl hq) hc' x hx)
         · exact mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ _
-            (fun h => compBlocks_htLayerSignM_le h skSeed l3Cache hl4 _ _ _ hsv) c') le_rfl
+            (fun h => compBlocks_htLayerSignCarryM_le h skSeed t3 hl4 _ _ _ hsv sibAns hleafPow
+              (htLeaf_lt_htN hl4 hpos)) c') le_rfl
       have hgf : ∀ c', Sub c0 pos (l + 1) c' →
           V zSign ((pure (Sum.inl l) : OracleComp HashSpec _) >>= k) c' ≤ X := by
         intro c' hc'; rw [pure_bind]; exact hkf l c' hl4 hc'
+      have hfmEq : failMass (decodeHWotsFor l targetPay) = failMass (decodeHWots l) :=
+        failMass_decodeHWotsFor l targetPay htgtLt
+      dsimp only [B]
       split_ifs with hL0
       · -- fresh layer
-        rw [← hfm]
-        refine V_searchLoop_cont zSign (htSf l) _ (decodeHWotsTarget l targetCarry) (htMaxCtr l)
+        rw [← hfmEq]
+        refine V_searchLoop_cont zSign (htSf l) _ (decodeHWotsFor l targetPay) (htMaxCtr l)
           (fun c _ => blocks_wireHWots _ _ _ _ _ _) hinj _ _ X (Sub c0 pos (l + 1)) hR
           (fun c' ctr v u hc' hd => by dsimp only; exact hgs c' ctr v u hc' hd)
-          (fun c' hc' => by dsimp only; exact hgf c' hc') (by rw [hfm]; exact hSf l hl4)
-          (htMaxCtr l) 0 (by omega) sib.2 hsub1 ?_
+          (fun c' hc' => by dsimp only; exact hgf c' hc') (by rw [hfmEq]; exact hSf l hl4)
+          (htMaxCtr l) 0 (by omega) cPre hsub1 ?_
         intro s _ hs
-        refine hsub_sib _ (hfr l hL0 hl4 _ (hcov s hs)) ?_
+        refine hsubPre _ (hfr l hL0 hl4 _ (hcov s hs)) ?_
         rintro (htag | ⟨l', hl', hc'⟩)
         · rw [queryTag_wireHWots] at htag; unfold TAG_H_WOTS at htag; omega
         · exact covL_layer_ne hl4 hl' hpos (hcov s hs) hc'
       · -- crude layer (possibly cached search)
-        refine V_searchLoop_crude zSign one_le_zSign _ (decodeHWotsTarget l targetCarry) (htMaxCtr l)
+        refine V_searchLoop_crude zSign one_le_zSign _ (decodeHWotsFor l targetPay) (htMaxCtr l)
           (fun c _ => blocks_wireHWots _ _ _ _ _ _) _ _ (Sub c0 pos (l + 1)) hR
           (fun c' ctr v u hc' hd => by
             dsimp only; exact le_trans (hgs c' ctr v u hc' hd) le_self_add)
-          (fun c' hc' => by dsimp only; exact le_trans (hgf c' hc') le_add_self) (htMaxCtr l) 0 (by omega) sib.2 hsub1
+          (fun c' hc' => by dsimp only; exact le_trans (hgf c' hc') le_add_self) (htMaxCtr l) 0 (by omega) cPre hsub1
     · exact mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ _
-        (fun h => compBlocks_sibNodeM_le h skSeed l3Cache l _ _) c) le_rfl
+        (fun h => compBlocks_htPreSibM_le h skSeed t3 hl4 _ _) c) le_rfl
 
 
 /-! ### 3. Loop invariant -/
@@ -307,7 +363,7 @@ structure LoopInv (r0 : RVal) (msg : Message) (c : RCache) (m : MemoPR) (i j : N
   hmemo : m.b2.card + m.b3.card ≤ j
 
 theorem loopInv_init (r0 : RVal) (msg : Message) (c : RCache)
-    (hc : ∀ q, queryTag q ≠ TAG_PRF_MSG → c q = none) : LoopInv r0 msg c MemoPR.empty 0 0 where
+    (hc : ∀ q, 3 ≤ queryTag q → c q = none) : LoopInv r0 msg c MemoPR.empty 0 0 where
   hmsg k _ _ := hc _ (by rw [queryTag_wireHMsg]; decide)
   hskip pos _ l _ _ q hq hne := absurd (hc q (by rw [queryTag_of_covL hq]; decide)) hne
   hdanger := by
@@ -475,40 +531,38 @@ theorem sum_goodDigest_pos (B : Nat → ENNReal) :
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   rw [← Finset.mul_sum, h2, hc]
 
-theorem ev_decodeHMsgTarget_le (targetFn : Nat → Nat)
-    (ht : ∀ lf < htN 3, targetFn lf < HMSG_CARRY_T)
-    (f : BitVec 256 → ENNReal) (A : ENNReal) (B : Nat → ENNReal)
-    (hA : ∀ u, (decodeHMsgTarget targetFn) u = none → f u ≤ A)
-    (hB : ∀ u gd, (decodeHMsgTarget targetFn) u = some gd → f u ≤ B gd.pos.toNat) :
+theorem ev_decodeHMsg_le (f : BitVec 256 → ENNReal) (A : ENNReal) (B : Nat → ENNReal)
+    (hA : ∀ u, decodeHMsg u = none → f u ≤ A)
+    (hB : ∀ u gd, decodeHMsg u = some gd → f u ≤ B gd.pos.toNat) :
     expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) f ≤
-      failMass (decodeHMsgTarget targetFn) * A + posWeight * ∑ pos ∈ Finset.range POS_LIMIT, B pos := by
+      failMass decodeHMsg * A + posWeight * ∑ pos ∈ Finset.range POS_LIMIT, B pos := by
   have hE : expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) f =
       ∑ u : BitVec 256, (2 ^ 256 : ENNReal)⁻¹ * f u := by
     rw [expectedValue_def, tsum_fintype]
     refine Finset.sum_congr rfl fun u _ => ?_
     rw [probOutput_uniformSample, card_bitVec_any, Nat.cast_pow, Nat.cast_ofNat]
   let G : BitVec 256 → ENNReal := fun u =>
-    (if (decodeHMsgTarget targetFn) u = none then A else 0) +
-      ∑ gd : GoodDigest, (if (decodeHMsgTarget targetFn) u = some gd then B gd.pos.toNat else 0)
+    (if decodeHMsg u = none then A else 0) +
+      ∑ gd : GoodDigest, (if decodeHMsg u = some gd then B gd.pos.toNat else 0)
   have hfG : ∀ u, f u ≤ G u := by
     intro u
-    cases hd : (decodeHMsgTarget targetFn) u with
+    cases hd : decodeHMsg u with
     | none => simp only [G, hd, if_true, reduceCtorEq, if_false, Finset.sum_const_zero, add_zero]; exact hA u hd
     | some gd0 =>
       simp only [G, hd, reduceCtorEq, if_false, zero_add, Option.some.injEq, Finset.sum_ite_eq,
         Finset.mem_univ, if_true]
       exact hB u gd0 hd
-  have h1 : ∑ u : BitVec 256, (if (decodeHMsgTarget targetFn) u = none then A else 0) =
-      ((Finset.univ.filter fun u : BitVec 256 => (decodeHMsgTarget targetFn) u = none).card : ENNReal) * A := by
+  have h1 : ∑ u : BitVec 256, (if decodeHMsg u = none then A else 0) =
+      ((Finset.univ.filter fun u : BitVec 256 => decodeHMsg u = none).card : ENNReal) * A := by
     rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
-  have h2 : ∑ u : BitVec 256, ∑ gd : GoodDigest, (if (decodeHMsgTarget targetFn) u = some gd then B gd.pos.toNat else 0) =
+  have h2 : ∑ u : BitVec 256, ∑ gd : GoodDigest, (if decodeHMsg u = some gd then B gd.pos.toNat else 0) =
       (HMSG_MULT : ENNReal) * ∑ gd : GoodDigest, B gd.pos.toNat := by
     rw [Finset.sum_comm, Finset.mul_sum]
     refine Finset.sum_congr rfl fun gd _ => ?_
     rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul,
-      card_decodeHMsgTarget_fiber targetFn ht]
+      card_decodeHMsg_fiber]
   have hsumG : ∑ u : BitVec 256, G u =
-      ((Finset.univ.filter fun u : BitVec 256 => (decodeHMsgTarget targetFn) u = none).card : ENNReal) * A +
+      ((Finset.univ.filter fun u : BitVec 256 => decodeHMsg u = none).card : ENNReal) * A +
         (HMSG_MULT : ENNReal) * ∑ gd : GoodDigest, B gd.pos.toNat := by
     simp only [G]
     rw [Finset.sum_add_distrib, h1, h2]
@@ -516,10 +570,10 @@ theorem ev_decodeHMsgTarget_le (targetFn : Nat → Nat)
   calc (2 ^ 256 : ENNReal)⁻¹ * ∑ u : BitVec 256, f u
       ≤ (2 ^ 256 : ENNReal)⁻¹ * ∑ u : BitVec 256, G u :=
         mul_le_mul' le_rfl (Finset.sum_le_sum fun u _ => hfG u)
-    _ = failMass (decodeHMsgTarget targetFn) * A + posWeight * ∑ pos ∈ Finset.range POS_LIMIT, B pos := by
+    _ = failMass decodeHMsg * A + posWeight * ∑ pos ∈ Finset.range POS_LIMIT, B pos := by
         have e1 : (2 ^ 256 : ENNReal)⁻¹ *
-            (((Finset.univ.filter fun u : BitVec 256 => (decodeHMsgTarget targetFn) u = none).card : ENNReal) * A) =
-            failMass (decodeHMsgTarget targetFn) * A := by
+            (((Finset.univ.filter fun u : BitVec 256 => decodeHMsg u = none).card : ENNReal) * A) =
+            failMass decodeHMsg * A := by
           rw [failMass, ENNReal.div_eq_inv_mul, mul_assoc]
         have e2 : (2 ^ 256 : ENNReal)⁻¹ * ((HMSG_MULT : ENNReal) *
             (((2 ^ 51 * BGS_NP ^ 8 : Nat) : ENNReal) * ∑ pos ∈ Finset.range POS_LIMIT, B pos)) =
@@ -530,21 +584,37 @@ theorem ev_decodeHMsgTarget_le (targetFn : Nat → Nat)
             mul_assoc, mul_assoc]
         rw [hsumG, sum_goodDigest_pos, mul_add, e1, e2]
 
+theorem ev_decodeHMsgFor_le (target : Nat → Nat) (ht : ∀ lf < 416, target lf < Q_MSG)
+    (f : BitVec 256 → ENNReal) (A : ENNReal) (B : Nat → ENNReal)
+    (hA : ∀ u, decodeHMsgFor target u = none → f u ≤ A)
+    (hB : ∀ u gd, decodeHMsgFor target u = some gd → f u ≤ B gd.pos.toNat) :
+    expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) f ≤
+      failMass decodeHMsg * A + posWeight * ∑ pos ∈ Finset.range POS_LIMIT, B pos := by
+  have hE : expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) f =
+      expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun u => f (hMsgTwist target ht u)) := by
+    rw [expectedValue_def, expectedValue_def, tsum_fintype, tsum_fintype]
+    refine (Fintype.sum_equiv (hMsgTwist target ht) _ _ fun u => ?_).symm
+    simp only [probOutput_uniformSample]
+  rw [hE]
+  refine ev_decodeHMsg_le (fun u => f (hMsgTwist target ht u)) A B (fun u hu => ?_) (fun u gd hgd => ?_)
+  · exact hA _ (by rw [decodeHMsgFor_hMsgTwist]; exact hu)
+  · exact hB _ gd (by rw [decodeHMsgFor_hMsgTwist]; exact hgd)
+
 /-- **One attempt** (forest, then HT layers) at the in-range position of `gd`, from a cache in which the searches of
     the layers `≥ L0` on its path are fresh. -/
-theorem V_attempt (skSeed : BitVec 128) (l3Cache : MerkleTree) (gd : GoodDigest) (c0 : RCache) (L0 : Nat)
+theorem V_attempt (skSeed : BitVec 128) (t3 : Nat → Nat → Node) (gd : GoodDigest) (c0 : RCache) (L0 : Nat)
     (hSf : ∀ l, l < D_LAYERS →
-      zSign * ((1 - failMass (decodeHWotsTarget l 0)) + failMass (decodeHWotsTarget l 0) * htSf l) ≤ htSf l)
+      zSign * ((1 - failMass (decodeHWots l)) + failMass (decodeHWots l) * htSf l) ≤ htSf l)
     (hfr : ∀ l, L0 ≤ l → l < D_LAYERS → ∀ q, covL l gd.pos.toNat q → c0 q = none)
     {γ : Type} (k : ((Node × Node) × List Node) → Sum Nat (List Node × List Node × List Node × List Nat) →
       OracleComp HashSpec γ) (X : ENNReal)
     (hkf : ∀ x l c, l < D_LAYERS → Sub c0 gd.pos.toNat (l + 1) c → V zSign (k x (Sum.inl l)) c ≤ X)
     (hks : ∀ x r c, V zSign (k x (Sum.inr r)) c ≤ 1) :
     V zSign (bgsSignFtsM skSeed gd >>= fun x =>
-        signHtLoopE skSeed l3Cache D_LAYERS gd.pos.toNat x.1 [] [] [] [] >>= k x) c0 ≤
+        signHtLoopE skSeed t3 D_LAYERS gd.pos.toNat x.1 [] [] [] [] >>= k x) c0 ≤
       zSign ^ BGS_SIGN_BLOCKS * HB L0 D_LAYERS X := by
   refine le_trans (V_bind_le zSign _ _ c0 (HB L0 D_LAYERS X) fun x hx => ?_) ?_
-  · exact V_signHtLoopE_attempt skSeed l3Cache gd.pos.toNat gd.inRange c0 L0 hSf hfr (k x.1) X
+  · exact V_signHtLoopE_attempt skSeed t3 gd.pos.toNat gd.inRange c0 L0 hSf hfr (k x.1) X
       (fun l c hl hs => hkf x.1 l c hl hs) (fun r c => hks x.1 r c) D_LAYERS _ _ _ _ _ _ x.2 le_rfl
       (by simp [htBitOffset])
       (Sub_run (onlyQueries_bgsSignFtsM skSeed gd) (fun q hq => Or.inl hq) (Sub_refl c0 _ _) x hx)
@@ -554,22 +624,22 @@ theorem V_attempt (skSeed : BitVec 128) (l3Cache : MerkleTree) (gd : GoodDigest)
 /-- **One trial of the memoized loop**: the `H_msg` answer of trial `i` is fresh; the trial costs one block and then
     a rejected digest (`W j`), a skipped digest (`W j`), a fresh attempt (`zSign^F · HB 0 4 (W (j + 1))`) or a
     "danger" attempt (`zSign^F · HB 2 4 (W (j + 1))`). -/
-theorem V_trial_step (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : MerkleTree)
+theorem V_trial_step (skSeed : BitVec 128) (t3 : Nat → Nat → Node) (r0 : RVal) (msg : Message)
     (hSf : ∀ l, l < D_LAYERS →
-      zSign * ((1 - failMass (decodeHWotsTarget l 0)) + failMass (decodeHWotsTarget l 0) * htSf l) ≤ htSf l)
+      zSign * ((1 - failMass (decodeHWots l)) + failMass (decodeHWots l) * htSf l) ≤ htSf l)
     (t i j : Nat) (m : MemoPR) (c : RCache) (hinv : LoopInv r0 msg c m i j) (hi : i + (t + 1) ≤ M_FTS)
     (W : Nat → ENNReal) (hW1 : ∀ j', 1 ≤ W j') (k : Nat)
     (hW : ∀ c' m' j' k', LoopInv r0 msg c' m' (i + 1) j' →
-      V zSign (signTryLoopMemo skSeed r0 msg l3Cache t (i + 1) m' k') c' ≤ W j') :
-    V zSign (signTryLoopMemo skSeed r0 msg l3Cache (t + 1) i m k) c ≤
-      zSign * (failMass (decodeHMsgTarget (l3CarryFn l3Cache)) * W j + posWeight * ∑ pos ∈ Finset.range POS_LIMIT,
+      V zSign (signTryLoopMemo skSeed t3 r0 msg t (i + 1) m' k') c' ≤ W j') :
+    V zSign (signTryLoopMemo skSeed t3 r0 msg (t + 1) i m k) c ≤
+      zSign * (failMass decodeHMsg * W j + posWeight * ∑ pos ∈ Finset.range POS_LIMIT,
         ((if memoSkip m pos = true then W j else zSign ^ BGS_SIGN_BLOCKS * HB 0 D_LAYERS (W (j + 1))) +
           (if pos ∈ dangerSet c m then zSign ^ BGS_SIGN_BLOCKS * HB 2 D_LAYERS (W (j + 1)) else 0))) := by
   have hiM : i < M_FTS := by omega
+  have htgt : ∀ lf < 416, l3Auth1ModOf t3 lf < Q_MSG := fun lf _ => Nat.mod_lt _ qMsg_pos
   unfold signTryLoopMemo
   rw [V_query, blocks_wireHMsg, pow_one, expectedValue_ro_fresh _ _ (hinv.hmsg i le_rfl hiM)]
-  refine mul_le_mul' le_rfl (ev_decodeHMsgTarget_le (l3CarryFn l3Cache) (fun _ _ => auth38Carry_lt _) _ _ _
-    (fun u hd => ?_) (fun u gd hd => ?_))
+  refine mul_le_mul' le_rfl (ev_decodeHMsgFor_le (l3Auth1ModOf t3) htgt _ _ _ (fun u hd => ?_) (fun u gd hd => ?_))
   · simp only [hd]
     exact hW _ _ _ _ (loopInv_hmsg hinv hiM u)
   · simp only [hd]
@@ -592,15 +662,15 @@ theorem V_trial_step (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache 
           (c.cacheQuery (wireHMsg (rAt r0 i) msg) u) q = none) →
           V zSign (do
             let (children, fts) ← bgsSignFtsM skSeed gd
-            let htRes ← signHtLoopE skSeed l3Cache D_LAYERS gd.pos.toNat children [] [] [] []
+            let htRes ← signHtLoopE skSeed t3 D_LAYERS gd.pos.toNat children [] [] [] []
             match htRes with
             | Sum.inl l =>
                 if k = REJ_CAP then pure none
-                else signTryLoopMemo skSeed r0 msg l3Cache t (i + 1) (memoAdd m l gd.pos.toNat) (k + 1)
+                else signTryLoopMemo skSeed t3 r0 msg t (i + 1) (memoAdd m l gd.pos.toNat) (k + 1)
             | Sum.inr res => pure (some (rAt r0 i, fts, res))) (c.cacheQuery (wireHMsg (rAt r0 i) msg) u) ≤
             zSign ^ BGS_SIGN_BLOCKS * HB L0 D_LAYERS (W (j + 1)) := by
         intro L0 hfr
-        refine V_attempt skSeed l3Cache gd _ L0 hSf hfr _ (W (j + 1)) (fun x l c' hl hsub => ?_) (fun x r c' => ?_)
+        refine V_attempt skSeed t3 gd _ L0 hSf hfr _ (W (j + 1)) (fun x l c' hl hsub => ?_) (fun x r c' => ?_)
         · dsimp only
           split_ifs
           · rw [V_pure]; exact hW1 _

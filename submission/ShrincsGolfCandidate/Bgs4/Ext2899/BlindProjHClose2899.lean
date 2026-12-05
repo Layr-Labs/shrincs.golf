@@ -27,6 +27,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
+open ShrincsGolfCandidate.Bgs4.CarryCodebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 open ShrincsGolfCandidate.Bgs4.Security.Circuit
@@ -156,8 +157,7 @@ theorem accOK_with_prfMsg (e : Sec) (pm : Message → BitVec 256) (gd : GoodDige
 
 theorem decFam_with_prfMsg (e : Sec) (pm : Message → BitVec 256) :
     decFam { e with prfMsg := pm } = decFam e := by
-  funext a; unfold decFam
-  cases decodeHMsgTarget (l3CarryOf e.v) a with
+  funext a; unfold decFam; cases decodeHMsgFor (l3Auth1ModV e.v) a with
   | none => rfl
   | some gd => simp only [accOK_with_prfMsg]
 
@@ -429,15 +429,42 @@ theorem Pfam_oth (ω : Sec) : (Pfam ω).oth = P2899.oth := rfl
 theorem Pfam_acc (ω : Sec) : (Pfam ω).acc = (accF ω <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))) := rfl
 theorem Pfam_dist (ω : Sec) : (Pfam ω).dist = distF ω := rfl
 
+theorem card_decodeHMsgFor_fiber (t3 : Nat → Nat) (ht : ∀ lf < 416, t3 lf < Q_MSG) (gd : GoodDigest) :
+    (Finset.univ.filter fun a : BitVec 256 => decodeHMsgFor t3 a = some gd).card = HMSG_MULT := by
+  rw [← card_decodeHMsg_fiber gd]
+  rw [← Fintype.card_subtype, ← Fintype.card_subtype]
+  refine Fintype.card_congr ?_
+  exact {
+    toFun := fun x => ⟨(hMsgTwist t3 ht).symm x.1, by
+      have hx := x.2
+      rw [← decodeHMsgFor_hMsgTwist t3 ht, Equiv.apply_symm_apply]
+      exact hx⟩
+    invFun := fun y => ⟨hMsgTwist t3 ht y.1, by
+      rw [decodeHMsgFor_hMsgTwist]; exact y.2⟩
+    left_inv := fun x => Subtype.ext ((hMsgTwist t3 ht).apply_symm_apply x.1)
+    right_inv := fun y => Subtype.ext ((hMsgTwist t3 ht).symm_apply_apply y.1)
+  }
+
+theorem sum_decodeHMsgFor_eq (t3 : Nat → Nat) (ht : ∀ lf < 416, t3 lf < Q_MSG) (f : GoodDigest → ℕ) :
+    (∑ a : BitVec 256, match decodeHMsgFor t3 a with | some gd => f gd | none => 0) =
+      HMSG_MULT • ∑ gd : GoodDigest, f gd := by
+  rw [← sum_decodeHMsg_eq f]
+  have h := Equiv.sum_comp (hMsgTwist t3 ht)
+    (fun a : BitVec 256 => match decodeHMsgFor t3 a with | some gd => f gd | none => 0)
+  rw [← h]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [decodeHMsgFor_hMsgTwist]
+  rfl
+
 theorem card_accF_true (ω : Sec) :
     (Finset.univ.filter fun a : BitVec 256 => accF ω a = true).card =
       HMSG_MULT * (Finset.univ.filter fun gd : GoodDigest => accOK ω gd = true).card := by
-  have h := sum_decodeHMsgTarget_eq (l3CarryOf ω.v) (fun lf _ => l3CarryOf_lt ω.v lf)
+  have h := sum_decodeHMsgFor_eq (l3Auth1ModV ω.v) (fun lf _ => l3Auth1ModV_lt ω.v lf)
     (fun gd => if accOK ω gd = true then (1 : ℕ) else 0)
   rw [Finset.card_filter, Finset.card_filter, ← smul_eq_mul, ← h]
   refine Finset.sum_congr rfl fun a _ => ?_
   unfold accF decFam
-  cases hd : decodeHMsgTarget (l3CarryOf ω.v) a with
+  cases hd : decodeHMsgFor (l3Auth1ModV ω.v) a with
   | none => simp
   | some gd => cases accOK ω gd <;> simp
 
@@ -455,8 +482,8 @@ theorem probOutput_distF (ω : Sec) (gd : GoodDigest) (hne : ∃ gd0 : GoodDiges
   classical
   have ha0 : ∃ a0 : BitVec 256, accF ω a0 = true := by
     obtain ⟨gd0, hgd0⟩ := hne
-    have hcard := card_decodeHMsgTarget_fiber (l3CarryOf ω.v) (fun lf _ => l3CarryOf_lt ω.v lf) gd0
-    have hpos : 0 < (Finset.univ.filter fun a : BitVec 256 => decodeHMsgTarget (l3CarryOf ω.v) a = some gd0).card := by
+    have hcard := card_decodeHMsgFor_fiber (l3Auth1ModV ω.v) (fun lf _ => l3Auth1ModV_lt ω.v lf) gd0
+    have hpos : 0 < (Finset.univ.filter fun a : BitVec 256 => decodeHMsgFor (l3Auth1ModV ω.v) a = some gd0).card := by
       rw [hcard]; unfold HMSG_MULT T_GATE BGS_Q4; decide
     obtain ⟨a0, ha0⟩ := Finset.card_pos.mp hpos
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha0
@@ -467,7 +494,7 @@ theorem probOutput_distF (ω : Sec) (gd : GoodDigest) (hne : ∃ gd0 : GoodDiges
   have hterm : ∀ a : BitVec 256,
       Pr[= a | unifFiber (accF ω) true] *
         Pr[= gd | match decFam ω a with | some g => pure g | none => distGD] =
-      if decodeHMsgTarget (l3CarryOf ω.v) a = some gd ∧ accOK ω gd = true then (N : ℝ≥0∞)⁻¹ else 0 := by
+      if decodeHMsgFor (l3Auth1ModV ω.v) a = some gd ∧ accOK ω gd = true then (N : ℝ≥0∞)⁻¹ else 0 := by
     intro a
     by_cases hacc : accF ω a = true
     · have hpo : Pr[= a | unifFiber (accF ω) true] = (N : ℝ≥0∞)⁻¹ := by
@@ -476,7 +503,7 @@ theorem probOutput_distF (ω : Sec) (gd : GoodDigest) (hne : ∃ gd0 : GoodDiges
         exact hself
       rw [hpo]
       unfold accF decFam at hacc
-      cases hd : decodeHMsgTarget (l3CarryOf ω.v) a with
+      cases hd : decodeHMsgFor (l3Auth1ModV ω.v) a with
       | none => simp only [hd, Option.isSome_none, Bool.false_eq_true] at hacc
       | some g =>
         simp only [hd] at hacc
@@ -497,19 +524,19 @@ theorem probOutput_distF (ω : Sec) (gd : GoodDigest) (hne : ∃ gd0 : GoodDiges
       rintro ⟨hd, hok⟩
       exact hacc (by simp only [accF, decFam, hd, hok, if_true, Option.isSome_some])
   refine (tsum_congr hterm).trans ?_
-  rw [tsum_ite_const (fun a : BitVec 256 => decodeHMsgTarget (l3CarryOf ω.v) a = some gd ∧ accOK ω gd = true)]
+  rw [tsum_ite_const (fun a : BitVec 256 => decodeHMsgFor (l3Auth1ModV ω.v) a = some gd ∧ accOK ω gd = true)]
   by_cases hok : accOK ω gd = true
   · rw [if_pos hok]
-    have hfilt : (Finset.univ.filter fun a : BitVec 256 => decodeHMsgTarget (l3CarryOf ω.v) a = some gd ∧ accOK ω gd = true) =
-        Finset.univ.filter fun a : BitVec 256 => decodeHMsgTarget (l3CarryOf ω.v) a = some gd := by
+    have hfilt : (Finset.univ.filter fun a : BitVec 256 => decodeHMsgFor (l3Auth1ModV ω.v) a = some gd ∧ accOK ω gd = true) =
+        Finset.univ.filter fun a : BitVec 256 => decodeHMsgFor (l3Auth1ModV ω.v) a = some gd := by
       ext a; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hok, and_true]
-    rw [hfilt, card_decodeHMsgTarget_fiber (l3CarryOf ω.v) (fun lf _ => l3CarryOf_lt ω.v lf) gd, hNdef, card_accF_true ω, Nat.cast_mul, ENNReal.mul_inv]
+    rw [hfilt, card_decodeHMsgFor_fiber (l3Auth1ModV ω.v) (fun lf _ => l3Auth1ModV_lt ω.v lf) gd, hNdef, card_accF_true ω, Nat.cast_mul, ENNReal.mul_inv]
     · have hm0 : (HMSG_MULT : ℝ≥0∞) ≠ 0 := by unfold HMSG_MULT T_GATE BGS_Q4; norm_num
       rw [← mul_assoc, ENNReal.mul_inv_cancel hm0 (ENNReal.natCast_ne_top _), one_mul]
     · left; unfold HMSG_MULT T_GATE BGS_Q4; norm_num
     · left; exact ENNReal.natCast_ne_top _
   · rw [if_neg hok]
-    have hemp : (Finset.univ.filter fun a : BitVec 256 => decodeHMsgTarget (l3CarryOf ω.v) a = some gd ∧ accOK ω gd = true) = ∅ := by
+    have hemp : (Finset.univ.filter fun a : BitVec 256 => decodeHMsgFor (l3Auth1ModV ω.v) a = some gd ∧ accOK ω gd = true) = ∅ := by
       ext a; simp only [Finset.mem_filter, Finset.mem_univ, hok, Bool.false_eq_true, and_false,
         Finset.notMem_empty]
     rw [hemp, Finset.card_empty, Nat.cast_zero, zero_mul]

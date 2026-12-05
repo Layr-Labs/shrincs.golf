@@ -18,6 +18,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
+open ShrincsGolfCandidate.Bgs4.CarryCodebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 open ShrincsGolfCandidate.Bgs4.Security.Circuit
@@ -75,7 +76,7 @@ noncomputable def domSite (D : Finset Query) : Finset Site := by
   let s0 : Finset Site :=
     insert topRootSite
       ((D.biUnion fun q => match frame q with | some (s, _) => {s} | none => ∅) ∪
-       (domWots D).biUnion fun w => {honestMsgChild w 0, honestMsgChild w 1})
+       (domWots D).biUnion fun w => {honestMsgChild w 0, honestMsgChild w 1, htAuth0Site w})
   exact s0.biUnion siteAncestors
 
 /-- Finite seed set extracted from a query footprint `D` and `domSite D`. -/
@@ -133,6 +134,15 @@ theorem mem_domSite_honestMsgChild {D : Finset Query} {w : WotsLeaf} (hw : w ∈
   rw [Finset.mem_biUnion]
   refine ⟨w, hw, ?_⟩
   fin_cases b <;> simp
+
+theorem mem_domSite_htAuth0Site {D : Finset Query} {w : WotsLeaf} (hw : w ∈ domWots D) :
+    htAuth0Site w ∈ domSite D := by
+  classical
+  unfold domSite
+  rw [Finset.mem_biUnion]
+  refine ⟨htAuth0Site w, Finset.mem_insert_of_mem (Finset.mem_union_right _ ?_), mem_siteAncestors_self _⟩
+  rw [Finset.mem_biUnion]
+  exact ⟨w, hw, by simp⟩
 
 theorem mem_domSite_of_parent {D : Finset Query} {s p : Site}
     (hs : s ∈ domSite D) (hp : Sum.inr p ∈ parents s) : p ∈ domSite D := by
@@ -250,8 +260,16 @@ noncomputable def sampleFullSecrets (mFts mWots : Nat) (D : Finset Query) :
     Pr[⊥ | sampleFullSecrets mFts mWots D] = 0 := by
   simp [sampleFullSecrets]
 
+/-- Per-leaf WOTS carry twist bijection mapping plain-`decodeHWots` answers to carry-`decodeHWotsFor` answers. -/
+noncomputable def twWots (v : CircuitVals) (w : WotsLeaf) : BitVec 256 ≃ BitVec 256 :=
+  wotsTwist w.l.val (wotsCarryTarget v w) (wotsCarryTarget_lt v w)
+
+theorem decodeHWotsFor_twWots (v : CircuitVals) (w : WotsLeaf) (a : BitVec 256) :
+    decodeHWotsFor w.l.val (wotsCarryTarget v w) (twWots v w a) = decodeHWots w.l.val a :=
+  decodeHWotsFor_wotsTwist w.l.val (wotsCarryTarget v w) (wotsCarryTarget_lt v w) a
+
 /-- Full overlay of `ω : FullSecrets mFts mWots` on top of an arbitrary base hash function `base`
-    (`PRF_msg`, `H_wots` search prefixes, `PRF` seeds and canonical circuit sites; `H_msg` is `base`). -/
+    (`PRF_msg`, twisted `H_wots` search prefixes, `PRF` seeds and canonical circuit sites; `H_msg` is `base`). -/
 noncomputable def fullOverlay {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots) (q : Query) : BitVec 256 := by
   classical
   exact
@@ -261,10 +279,9 @@ noncomputable def fullOverlay {mFts mWots : Nat} (base : Hash) (ω : FullSecrets
       match wotsFrame q with
       | some (w, c, lt, rt) =>
           if h : (lt, rt) = honestMsgPair ω.v w ∧
-              inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
+              inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
                 (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
-            carryShift w.l.val (auth0CarryOf ω.v w)
-              (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.1 (htSearchCap_le mWots w.l.val)⟩)
+            twWots ω.v w (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.1 (htSearchCap_le mWots w.l.val)⟩)
           else base q
       | none => circuitOverlay base (skSeedOf ω.sk) ω.v q
 
@@ -336,10 +353,9 @@ theorem fullOverlay_of_wotsFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecr
     fullOverlay base ω q =
       letI := Classical.propDecidable
       if hc : (lt, rt) = honestMsgPair ω.v w ∧
-          inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
+          inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
             (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
-        carryShift w.l.val (auth0CarryOf ω.v w)
-          (ω.wotsRaw w ⟨c, lt_of_lt_of_le hc.2.1 (htSearchCap_le mWots w.l.val)⟩)
+        twWots ω.v w (ω.wotsRaw w ⟨c, lt_of_lt_of_le hc.2.1 (htSearchCap_le mWots w.l.val)⟩)
       else base q := by
   have htag : queryTag q = TAG_H_WOTS := queryTag_of_wotsFrame h
   have h2 : prfMsgFrame (skPrfOf ω.sk) q = none := by
@@ -348,7 +364,7 @@ theorem fullOverlay_of_wotsFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecr
     | some m => have := (queryTag_of_prfMsgFrame hp).1; rw [htag] at this; simp [TAG_H_WOTS, TAG_PRF_MSG] at this
   unfold fullOverlay; rw [h2, h]; dsimp only
   by_cases hc : (lt, rt) = honestMsgPair ω.v w ∧
-      inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
+      inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
         (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c
   · rw [dif_pos hc, dif_pos hc]
   · rw [dif_neg hc, dif_neg hc]
@@ -366,12 +382,11 @@ theorem fullOverlay_wireHMsg {mFts mWots : Nat} (base : Hash) (ω : FullSecrets 
 theorem fullOverlay_wireHWots {mFts mWots : Nat} (hmWots : mWots ≤ 2 ^ 24)
     (base : Hash) (ω : FullSecrets mFts mWots) (w : WotsLeaf)
     (c : Fin (htSearchCap mWots w.l.val))
-    (hc : inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
+    (hc : inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
       (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c.val) :
     fullOverlay base ω (wireHWots w.l.val w.tree.val w.leaf.val c.val (honestMsgPair ω.v w).1
         (honestMsgPair ω.v w).2) =
-      carryShift w.l.val (auth0CarryOf ω.v w)
-        (ω.wotsRaw w ⟨c.val, lt_of_lt_of_le c.isLt (htSearchCap_le mWots w.l.val)⟩) := by
+      twWots ω.v w (ω.wotsRaw w ⟨c.val, lt_of_lt_of_le c.isLt (htSearchCap_le mWots w.l.val)⟩) := by
   have hc24 : c.val < 2 ^ 24 := lt_of_lt_of_le (lt_of_lt_of_le c.isLt (htSearchCap_le mWots w.l.val)) hmWots
   have hf : wotsFrame (wireHWots w.l.val w.tree.val w.leaf.val c.val (honestMsgPair ω.v w).1
       (honestMsgPair ω.v w).2) = some (w, c.val, (honestMsgPair ω.v w).1, (honestMsgPair ω.v w).2) := by

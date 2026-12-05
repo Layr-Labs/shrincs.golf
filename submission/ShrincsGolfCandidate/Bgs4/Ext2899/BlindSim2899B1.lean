@@ -32,6 +32,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
+open ShrincsGolfCandidate.Bgs4.CarryCodebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 open ShrincsGolfCandidate.Bgs4.Security.Circuit
@@ -224,14 +225,14 @@ noncomputable def plantedSig {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (m
   match plantedWots ω ⟨0, by decide⟩ pos, plantedWots ω ⟨1, by decide⟩ pos,
       plantedWots ω ⟨2, by decide⟩ pos, plantedWots ω ⟨3, by decide⟩ pos with
   | some (c0, cw0), some (c1, cw1), some (c2, cw2), some (c3, cw3) =>
-      some (encodeSig (canonicalParsedSig ω.v gd ![cw0, cw1, cw2, cw3]
-        (rAt (rOfAns (ω.prfMsg msg)) j) ![c0, c1, c2, c3]))
+      some (encodeSig (carryCompress (canonicalParsedSig ω.v gd ![cw0, cw1, cw2, cw3]
+        (rAt (rOfAns (ω.prfMsg msg)) j) ![c0, c1, c2, c3])))
   | _, _, _, _ => none
 
 theorem trialFromSecrets_eq_plantedSig {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
     (msg : Message) (i : Nat) :
     trialFromSecrets base ω msg i =
-      match decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+      match decodeHMsgFor (l3Auth1ModV ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
       | none => none
       | some gd => plantedSig ω msg i gd := by
   unfold trialFromSecrets plantedSig
@@ -265,7 +266,7 @@ noncomputable def prSearch {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (msg
   | fuel + 1, i =>
       (liftM (OracleSpec.query (spec := HashSpec) (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) :
           OracleComp HashSpec _) >>= fun ans =>
-        match decodeHMsgTarget (l3CarryOf ω.v) ans with
+        match decodeHMsgFor (l3Auth1ModV ω.v) ans with
         | none => prSearch ω msg fuel (i + 1)
         | some gd =>
             if (plantedSig ω msg i gd).isSome then pure (some (i, gd)) else prSearch ω msg fuel (i + 1)
@@ -274,7 +275,7 @@ theorem prSearch_succ {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (msg : Me
     prSearch ω msg (fuel + 1) i =
       (liftM (OracleSpec.query (spec := HashSpec) (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) :
           OracleComp HashSpec _) >>= fun ans =>
-        match decodeHMsgTarget (l3CarryOf ω.v) ans with
+        match decodeHMsgFor (l3Auth1ModV ω.v) ans with
         | none => prSearch ω msg fuel (i + 1)
         | some gd =>
             if (plantedSig ω msg i gd).isSome then pure (some (i, gd)) else prSearch ω msg fuel (i + 1) := rfl
@@ -292,11 +293,11 @@ theorem signLoopFromSecrets_eq_prSearch {mFts mWots : Nat} (base : Hash) (ω : F
     intro i
     unfold signLoopFromSecrets
     rw [prSearch_succ, trialFromSecrets_eq_plantedSig]
-    change _ = (evalWithAnswerFn base (match decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+    change _ = (evalWithAnswerFn base (match decodeHMsgFor (l3Auth1ModV ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
         | none => prSearch ω msg fuel (i + 1)
         | some gd => if (plantedSig ω msg i gd).isSome then pure (some (i, gd))
             else prSearch ω msg fuel (i + 1))).bind _
-    cases decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+    cases decodeHMsgFor (l3Auth1ModV ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
     | none => exact ih (i + 1)
     | some gd =>
       dsimp only
@@ -308,7 +309,7 @@ theorem signLoopFromSecrets_eq_prSearch {mFts mWots : Nat} (base : Hash) (ω : F
 theorem prSearch_some {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots) (msg : Message) :
     ∀ fuel i j gd, evalWithAnswerFn base (prSearch ω msg fuel i) = some (j, gd) →
       i ≤ j ∧ j < i + fuel ∧ (∀ k, i ≤ k → k < j → trialFromSecrets base ω msg k = none) ∧
-        decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) j) msg)) = some gd ∧
+        decodeHMsgFor (l3Auth1ModV ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) j) msg)) = some gd ∧
         (plantedSig ω msg j gd).isSome = true := by
   intro fuel
   induction fuel with
@@ -316,11 +317,11 @@ theorem prSearch_some {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mW
   | succ fuel ih =>
     intro i j gd h
     rw [prSearch_succ] at h
-    change evalWithAnswerFn base (match decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+    change evalWithAnswerFn base (match decodeHMsgFor (l3Auth1ModV ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
         | none => prSearch ω msg fuel (i + 1)
         | some gd => if (plantedSig ω msg i gd).isSome then pure (some (i, gd))
             else prSearch ω msg fuel (i + 1)) = _ at h
-    cases hd : decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+    cases hd : decodeHMsgFor (l3Auth1ModV ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
     | none =>
       rw [hd] at h
       obtain ⟨h1, h2, hrej, hdj, hpj⟩ := ih (i + 1) j gd h
@@ -355,14 +356,14 @@ theorem queriedOn_prSearch_hmsg {mFts mWots : Nat} (base : Hash) (ω : FullSecre
   | succ fuel ih =>
     intro i q hq
     rw [prSearch_succ] at hq
-    change q ∈ wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg :: queriedOn base (match decodeHMsgTarget (l3CarryOf ω.v)
+    change q ∈ wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg :: queriedOn base (match decodeHMsgFor (l3Auth1ModV ω.v)
         (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
         | none => prSearch ω msg fuel (i + 1)
         | some gd => if (plantedSig ω msg i gd).isSome then pure (some (i, gd))
             else prSearch ω msg fuel (i + 1)) at hq
     rcases List.mem_cons.mp hq with rfl | hrest
     · exact ⟨i, le_rfl, rfl⟩
-    · cases hd : decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+    · cases hd : decodeHMsgFor (l3Auth1ModV ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
       | none =>
         rw [hd] at hrest
         obtain ⟨c, hc, rfl⟩ := ih (i + 1) q hrest
@@ -377,8 +378,9 @@ theorem queriedOn_prSearch_hmsg {mFts mWots : Nat} (base : Hash) (ω : FullSecre
 
 /-! ### 4. Detached state, allowed answers, bad events -/
 
-/-- State of the 2,899 B detached game. `sigPt m` is the signature point `R_j` of a signed message `m`;
-    `tag3` holds every first-time `H_msg` query as `(R, msg, answer)`. -/
+/-- State of the `2,889 B` detached game. `sigPt m` is the signature point `R_j` of a signed message `m`;
+    `tag3` holds every first-time `H_msg` query as `(R, msg, answer)`; `l3Mod` caches `l3Auth1ModV ω.v`;
+    `tag4Ans` holds `(w, answer, wotsCarryTarget ω.v w)`. -/
 structure DetState where
   sd : List GoodDigest
   sw : WotsLeaf → Option (Nat × WotsDigits)
@@ -387,12 +389,13 @@ structure DetState where
   seenCase2 : List Query
   honestH : List Query
   badNow : Bool
-  tag3 : List (RVal × Message × Option GoodDigest)
-  tag4Ans : List (WotsLeaf × BitVec 256)
+  l3Mod : Nat → Nat
+  tag3 : List (RVal × Message × BitVec 256)
+  tag4Ans : List (WotsLeaf × BitVec 256 × Nat)
 
-def initDetState : DetState :=
+def initDetState (v : CircuitVals) : DetState :=
   { sd := [], sw := fun _ => none, sigPt := fun _ => none, log := [],
-    seenCase2 := [], honestH := [], badNow := false, tag3 := [], tag4Ans := [] }
+    seenCase2 := [], honestH := [], badNow := false, l3Mod := l3Auth1ModV v, tag3 := [], tag4Ans := [] }
 
 /-- Allowed (disclosed / signed) Case-1 answer: a canonical circuit query whose parents are all disclosed, or a merged
     `H_wots` search-prefix query of a signed leaf on its honest child pair. `H_msg` is never planted. -/
@@ -409,10 +412,9 @@ noncomputable def allowedAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (s
       match wotsFrame q with
       | some (w, c, lt, rt) =>
           if h : (st.sw w).isSome ∧ (lt, rt) = honestMsgPair ω.v w ∧
-              inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
+              inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
                 (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
-            some (carryShift w.l.val (auth0CarryOf ω.v w)
-              (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩))
+            some (twWots ω.v w (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩))
           else none
       | none => none
 
@@ -443,20 +445,20 @@ noncomputable def recordBadDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) 
           { st0 with badNow := st.badNow || decide (extractSkPrf q = skPrfOf ω.sk) }
         else
           match hMsgFrame q with
-          | some (r, m) => { st0 with tag3 := (r, m, decodeHMsgTarget (l3CarryOf ω.v) y) :: st.tag3 }
+          | some (r, m) => { st0 with tag3 := (r, m, y) :: st.tag3 }
           | none =>
             match wotsFrame q with
             | some (w, _, lt, rt) =>
                 let ndHit : Bool := decide (st.sw w = none ∧ (lt, rt) = honestMsgPair ω.v w)
-                { st0 with badNow := st.badNow || ndHit, tag4Ans := (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm y) :: st.tag4Ans }
+                { st0 with badNow := st.badNow || ndHit, tag4Ans := (w, y, wotsCarryTarget ω.v w) :: st.tag4Ans }
             | none => st0
 
-/-- The `H_msg` part of the final bad event: the answer decodes to a digest that the signed digests cover in the true
-    sense (`bgsDigestCoveredGT`) and the point is not its message's signature point. -/
-noncomputable def hmsgBadEntry (st : DetState) (e : RVal × Message × Option GoodDigest) : Bool := by
+/-- The `H_msg` part of the final bad event: the answer decodes (under `st.l3Mod`) to a digest that the signed digests
+    cover in the true sense (`bgsDigestCoveredGT`) and the point is not its message's signature point. -/
+noncomputable def hmsgBadEntry (st : DetState) (e : RVal × Message × BitVec 256) : Bool := by
   classical
   exact
-    match e.2.2 with
+    match decodeHMsgFor st.l3Mod e.2.2 with
     | some gd => decide (bgsDigestCoveredGT st.sd gd ∧ st.sigPt e.2.1 ≠ some e.1)
     | none => false
 
@@ -466,7 +468,7 @@ noncomputable def finalBad (st : DetState) : Bool :=
   st.tag3.any (hmsgBadEntry st) ||
   st.tag4Ans.any (fun p =>
     match st.sw p.1 with
-    | some (_, cw0) => decide (decodeHWots0 p.1.l.val p.2 = some cw0)
+    | some (_, cw0) => decide (decodeHWotsFor p.1.l.val p.2.2 p.2.1 = some cw0)
     | none => false)
 
 /-! ### 5. Signing -/
@@ -622,7 +624,7 @@ theorem detachedInteract_query {α : Type} {mFts mWots : Nat} (sgn : SignProg) (
 noncomputable def detachedGame {mFts mWots : Nat} (sgn : SignProg) (ω : FullSecrets mFts mWots) (Q : Nat)
     (adv : Adversary bgs4Sizes) : OracleComp World Bool := do
   let pk := pkRootOf (ω.v.av topRootSite)
-  let (res, st1) ← detachedInteract sgn ω (adv pk) Q (min Q LIFETIME) initDetState
+  let (res, st1) ← detachedInteract sgn ω (adv pk) Q (min Q LIFETIME) (initDetState ω.v)
   match res with
   | some (some forgery, remAfter) =>
       if st1.log.Contains forgery.message forgery.signature then
@@ -710,7 +712,7 @@ private theorem footprint_honestRunHash_prSearch {mFts mWots : Nat} (ω : FullSe
     rcases (mem_footprint_query_inr _ _ r).mp hr with rfl | ⟨y, hy⟩
     · exact wireHMsg_mem_hmsgDomain _ _
     · refine footprint_bind_subset_union _ _ hmsgDomain ?_ (fun _ => by simp) hy
-      cases decodeHMsgTarget (l3CarryOf ω.v) y with
+      cases decodeHMsgFor (l3Auth1ModV ω.v) y with
       | none => exact ih (i + 1)
       | some gd =>
         dsimp only
@@ -866,7 +868,7 @@ theorem footprint_detachedGame_subset_allDomain {mFts mWots : Nat} (sgn : SignPr
   unfold detachedGame
   set pk := pkRootOf (ω.v.av topRootSite)
   apply footprint_bind_subset_support
-  · refine (footprint_detachedInteract_subset sgn ω (adv pk) Q (min Q LIFETIME) initDetState).trans ?_
+  · refine (footprint_detachedInteract_subset sgn ω (adv pk) Q (min Q LIFETIME) (initDetState ω.v)).trans ?_
     intro r hr
     rcases Finset.mem_union.mp hr with h | h
     · exact interactFootprint_subset_allDomain sgn Q adv pk h
@@ -883,7 +885,7 @@ theorem footprint_detachedGame_subset_allDomain {mFts mWots : Nat} (sgn : SignPr
       | some forgery =>
         dsimp only
         have hremLe : remAfter ≤ Q :=
-          detachedInteract_rem_le sgn ω (adv pk) Q (min Q LIFETIME) initDetState
+          detachedInteract_rem_le sgn ω (adv pk) Q (min Q LIFETIME) (initDetState ω.v)
             (some (some forgery, remAfter), st1) hres _ _ rfl
         split_ifs
         · simp

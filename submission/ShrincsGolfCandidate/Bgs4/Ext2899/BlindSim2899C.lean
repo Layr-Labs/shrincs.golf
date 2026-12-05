@@ -35,6 +35,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
+open ShrincsGolfCandidate.Bgs4.CarryCodebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 open ShrincsGolfCandidate.Bgs4.Security.Circuit
@@ -66,7 +67,7 @@ theorem covGT_mono : ∀ (l1 l2 : List GoodDigest) (g : GoodDigest), (∀ y ∈ 
 noncomputable def detachedFinal (sgn : SignProg) (ω : FullSecrets M_FTS M_WOTS) (Q : Nat)
     (adv : Adversary bgs4Sizes) : OracleComp World DetState := do
   let pk := pkRootOf (ω.v.av topRootSite)
-  let (res, st1) ← detachedInteract sgn ω (adv pk) Q (min Q LIFETIME) initDetState
+  let (res, st1) ← detachedInteract sgn ω (adv pk) Q (min Q LIFETIME) (initDetState ω.v)
   match res with
   | some (some forgery, remAfter) =>
       if st1.log.Contains forgery.message forgery.signature then
@@ -99,7 +100,7 @@ noncomputable def finalBadO (st : DetState) : Bool :=
   st.badNow ||
   st.tag4Ans.any (fun p =>
     match st.sw p.1 with
-    | some (_, cw0) => decide (decodeHWots0 p.1.l.val p.2 = some cw0)
+    | some (_, cw0) => decide (decodeHWotsFor p.1.l.val p.2.2 p.2.1 = some cw0)
     | none => false)
 
 theorem finalBad_eq_or (st : DetState) : finalBad st = (finalBadO st || finalBadH st) := by

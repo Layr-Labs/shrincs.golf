@@ -24,6 +24,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
+open ShrincsGolfCandidate.Bgs4.CarryCodebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.Circuit
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.WotsPatch2899 (Disclosed2899)
@@ -47,6 +48,9 @@ theorem evalWithAnswerFn_congr_queriedOn {α : Type} {h1 h2 : Hash} (p : OracleC
     change evalWithAnswerFn h1 (k (h1 q)) = evalWithAnswerFn h2 (k (h2 q))
     rw [← hq]
     exact ih (h1 q) (fun q' hq' => hag q' (List.mem_cons_of_mem q hq'))
+
+theorem decodeHWotsFor_allOnes (l target : Nat) : decodeHWotsFor l target (BitVec.allOnes 256) = none := by
+  unfold decodeHWotsFor; rw [decodeHWotsCarry_allOnes]
 
 private theorem toNat_mod_two_siteRed (s : Site) (x : BitVec 256) :
     (siteRed s x).toNat % 2 = x.toNat % 2 := by
@@ -94,10 +98,10 @@ theorem not_matchesSite_xor (v : CircuitVals) (s : Site) : ¬ matchesSite v s (v
 theorem trial_index_unique {h : Hash} {v : CircuitVals} {r0 : RVal} {msg : Message} {i j : Nat}
     {gi gj : GoodDigest}
     (hri : ∀ k < i, TrialRejected h v r0 msg k)
-    (hdi : decodeHMsgTarget (l3CarryOf v) (h (wireHMsg (rAt r0 i) msg)) = some gi)
+    (hdi : decodeHMsgFor (l3Auth1ModV v) (h (wireHMsg (rAt r0 i) msg)) = some gi)
     (hai : ∀ l : Fin D_LAYERS, (honestWotsSearch h v (wotsLeafOfPos l ⟨gi.pos.toNat, gi.pos.isLt⟩)).isSome)
     (hrj : ∀ k < j, TrialRejected h v r0 msg k)
-    (hdj : decodeHMsgTarget (l3CarryOf v) (h (wireHMsg (rAt r0 j) msg)) = some gj)
+    (hdj : decodeHMsgFor (l3Auth1ModV v) (h (wireHMsg (rAt r0 j) msg)) = some gj)
     (haj : ∀ l : Fin D_LAYERS, (honestWotsSearch h v (wotsLeafOfPos l ⟨gj.pos.toNat, gj.pos.isLt⟩)).isSome) :
     i = j := by
   rcases Nat.lt_trichotomy i j with hlt | heq | hgt
@@ -107,7 +111,7 @@ theorem trial_index_unique {h : Hash} {v : CircuitVals} {r0 : RVal} {msg : Messa
   · obtain ⟨l, hl⟩ := hri j hgt gj hdj
     have := haj l; rw [hl] at this; cases this
 
-/-- **No forgery on good runs (2,899 B).** -/
+/-- **No forgery on good runs (`2,889 B` generalized carry).** -/
 theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
     {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
     {log : SigningLog bgs4Sizes} {msg : Message} {sig : Bytes S_BYTES}
@@ -121,14 +125,14 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
       matchesSite v s (h_real q) →
       xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, Disclosed2899 sd sw u)
     (hWots : ∀ q w c lt rt ctr0 cw0, Q_ver q → wotsFrame q = some (w, c, lt, rt) →
-      sw w = some (ctr0, cw0) → decodeHWotsTarget w.l.val (auth0CarryOf v w) (h_real q) = some cw0 →
+      sw w = some (ctr0, cw0) → decodeHWotsFor w.l.val (wotsCarryTarget v w) (h_real q) = some cw0 →
       c = ctr0 % 2 ^ 24 ∧ (lt, rt) = honestMsgPair v w)
     (hMsg : ∀ q r m gd, Q_ver q → hMsgFrame q = some (r, m) →
-      decodeHMsgTarget (l3CarryOf v) (h_real q) = some gd → bgsDigestCoveredGT sd gd →
+      decodeHMsgFor (l3Auth1ModV v) (h_real q) = some gd → bgsDigestCoveredGT sd gd →
       ∃ sig', log.Contains m sig' ∧ evalWithAnswerFn h_real (signIdealPlain (sk, m)) = some sig' ∧
         ∃ (i : Nat) (gd' : GoodDigest),
           (∀ k < i, TrialRejected h_real v (rOfAns (h_real (wirePrfMsg (skPrfOf sk) m))) m k) ∧
-          decodeHMsgTarget (l3CarryOf v) (h_real (wireHMsg (rAt (rOfAns (h_real (wirePrfMsg (skPrfOf sk) m))) i) m)) = some gd' ∧
+          decodeHMsgFor (l3Auth1ModV v) (h_real (wireHMsg (rAt (rOfAns (h_real (wirePrfMsg (skPrfOf sk) m))) i) m)) = some gd' ∧
           (∀ l : Fin D_LAYERS,
             (honestWotsSearch h_real v (wotsLeafOfPos l ⟨gd'.pos.toNat, gd'.pos.isLt⟩)).isSome) ∧
           r = rAt (rOfAns (h_real (wirePrfMsg (skPrfOf sk) m))) i) :
@@ -175,7 +179,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
             have h0 := queryTag_eq_zero_of_frame hf
             have h4 := queryTag_wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt
             rw [h0] at h4; simp [TAG_CIRCUIT, TAG_H_WOTS] at h4
-        simp only [h_ver, hq, ↓reduceIte, hfrNone, decodeHWotsTarget_allOnes] at hdec
+        simp only [h_ver, hq, ↓reduceIte, hfrNone, decodeHWotsFor_allOnes] at hdec
         cases hdec
     signedWotsValid := hcons.validWots
     htDisclosed := disclosed_htDisclosed sd sw
@@ -190,7 +194,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
     simp only [hdecSig]
     simp [queriedOn, hQuery]
   have hqMsg : Q_ver (wireHMsg p.r msg) := hQver _ hqMsgMem
-  have hdecMsgReal : decodeHMsgTarget (l3CarryOf v) (h_real (wireHMsg p.r msg)) = some gd := by
+  have hdecMsgReal : decodeHMsgFor (l3Auth1ModV v) (h_real (wireHMsg p.r msg)) = some gd := by
     simpa only [h_ver, hqMsg, ↓reduceIte] using hdecMsg
   obtain ⟨sig', hLog', hSign', i, gd', hrej, hdec', hacc, hrEq⟩ :=
     hMsg _ p.r msg gd hqMsg (hMsgFrame_wireHMsg p.r msg) hdecMsgReal hcov

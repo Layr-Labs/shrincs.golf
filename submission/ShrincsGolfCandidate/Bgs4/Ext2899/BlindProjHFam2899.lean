@@ -18,6 +18,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
+open ShrincsGolfCandidate.Bgs4.CarryCodebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 open ShrincsGolfCandidate.Bgs4.Security.Circuit
@@ -54,9 +55,9 @@ theorem plantedSig_isSome_eq (ω : Sec) (msg : Message) (j : Nat) (gd : GoodDige
     · rfl
     · exact absurd ((plantedSig_isSome_iff ω msg j gd).mp hs) h
 
-/-- One `H_msg` answer through the planted secrets: accepted digest, or `none` (decode or path rejection). -/
+/-- One `H_msg` answer through the planted secrets (`2,889 B` generalized carry): accepted digest, or `none` (decode or path rejection). -/
 noncomputable def decFam (ω : Sec) (a : BitVec 256) : Option GoodDigest :=
-  match decodeHMsgTarget (l3CarryOf ω.v) a with
+  match decodeHMsgFor (l3Auth1ModV ω.v) a with
   | none => none
   | some gd => if accOK ω gd = true then some gd else none
 

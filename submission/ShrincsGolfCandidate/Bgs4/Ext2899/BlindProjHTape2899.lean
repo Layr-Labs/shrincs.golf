@@ -204,7 +204,7 @@ theorem detachedFinal_tape (sgn : SignProg) (ω : Sec) (H : Hash) (Q : ℕ) (adv
       𝒮[TS K >>= fun tp => simulateQ (fixed H) (detachedFinal sgn ω Q (advT tp adv))] := by
   unfold detachedFinal advT
   simp only [simulateQ_bind]
-  rw [R97ProbBase.evalSPMF_bind_left (detachedInteract_tape sgn ω H K _ 0 Q (min Q LIFETIME) initDetState
+  rw [R97ProbBase.evalSPMF_bind_left (detachedInteract_tape sgn ω H K _ 0 Q (min Q LIFETIME) (initDetState ω.v)
     (by omega))]
   simp only [bind_assoc]
 

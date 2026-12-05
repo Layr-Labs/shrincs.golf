@@ -372,15 +372,14 @@ theorem hmsg_card_factor :
     T_GATE * HT_INST * 2 ^ 51 * BGS_Q4 ^ 2 * BGS_NP ^ 8 = 2 ^ 51 * HMSG_PASS := by
   unfold HMSG_PASS; ring
 
-theorem failMass_decodeHMsgTarget (targetFn : Nat → Nat)
-    (ht : ∀ lf < htN 3, targetFn lf < HMSG_CARRY_T) :
-    failMass (decodeHMsgTarget targetFn) = ((2 ^ 205 - HMSG_PASS : Nat) : ENNReal) / 2 ^ 205 := by
-  have hcard : Fintype.card {u : BitVec 256 // decodeHMsgTarget targetFn u = none} =
+theorem failMass_decodeHMsg :
+    failMass decodeHMsg = ((2 ^ 205 - HMSG_PASS : Nat) : ENNReal) / 2 ^ 205 := by
+  have hcard : Fintype.card {u : BitVec 256 // decodeHMsg u = none} =
       (2 ^ 205 - HMSG_PASS) * 2 ^ 51 := by
-    have hadd := card_decode_none_add_some (decodeHMsgTarget targetFn)
-    have hsome : Fintype.card {u : BitVec 256 // (decodeHMsgTarget targetFn u).isSome = true} =
+    have hadd := card_decode_none_add_some decodeHMsg
+    have hsome : Fintype.card {u : BitVec 256 // (decodeHMsg u).isSome = true} =
         2 ^ 51 * HMSG_PASS := by
-      have h0 := card_decodeHMsgTarget_some targetFn ht
+      have h0 := card_decodeHMsg_some
       rw [← Fintype.card_subtype] at h0
       exact (Fintype.card_congr (Equiv.refl _)).trans (h0.trans hmsg_card_factor)
     rw [hsome] at hadd
@@ -394,10 +393,6 @@ theorem failMass_decodeHMsgTarget (targetFn : Nat → Nat)
   rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
     (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
 
-theorem failMass_decodeHMsg0 :
-    failMass decodeHMsg0 = ((2 ^ 205 - HMSG_PASS : Nat) : ENNReal) / 2 ^ 205 :=
-  failMass_decodeHMsgTarget (fun _ => 0) (fun _ _ => by unfold HMSG_CARRY_T; omega)
-
 /-- `p_acc = HMSG_PASS / 2^205 ≥ 2^-17` (contract 40-bit gate; EXT-4 `pacc_D180_2899` form). -/
 theorem pacc_cert : 2 ^ 188 ≤ HMSG_PASS := by
   unfold HMSG_PASS T_GATE HT_INST BGS_Q4 BGS_NP; decide +kernel
@@ -405,10 +400,10 @@ theorem pacc_cert : 2 ^ 188 ≤ HMSG_PASS := by
 /-- Accepted `H_wots` outputs at layer `l`, over `2^136`: `489 · N_HTX l`. -/
 def N_ACC (l : Nat) : Nat := WOTS_HIT_K * N_HTX l
 
-theorem N_ACC_0 : N_ACC 0 = 496 * N_HTX_0 := rfl
-theorem N_ACC_1 : N_ACC 1 = 496 * N_HTX_0 := rfl
-theorem N_ACC_2 : N_ACC 2 = 496 * N_HTX_2 := rfl
-theorem N_ACC_ge3 {l : Nat} (hl : 3 ≤ l) : N_ACC l = 496 * N_HTX_3 := by
+theorem N_ACC_0 : N_ACC 0 = 489 * N_HTX_0 := rfl
+theorem N_ACC_1 : N_ACC 1 = 489 * N_HTX_0 := rfl
+theorem N_ACC_2 : N_ACC 2 = 489 * N_HTX_2 := rfl
+theorem N_ACC_ge3 {l : Nat} (hl : 3 ≤ l) : N_ACC l = 489 * N_HTX_3 := by
   unfold N_ACC N_HTX WOTS_HIT_K
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
@@ -421,14 +416,14 @@ theorem N_ACC_le (l : Nat) : N_ACC l ≤ 2 ^ 136 := by
       · subst h2; rw [N_ACC_2]; unfold N_HTX_2; norm_num
       · rw [N_ACC_ge3 (by omega)]; unfold N_HTX_3; norm_num
 
-theorem failMass_decodeHWotsTarget (l c : Nat) (hc : c < htCarryT l) :
-    failMass (decodeHWotsTarget l c) = ((2 ^ 136 - N_ACC l : Nat) : ENNReal) / 2 ^ 136 := by
-  have hcard : Fintype.card {u : BitVec 256 // decodeHWotsTarget l c u = none} =
+theorem failMass_decodeHWots (l : Nat) :
+    failMass (decodeHWots l) = ((2 ^ 136 - N_ACC l : Nat) : ENNReal) / 2 ^ 136 := by
+  have hcard : Fintype.card {u : BitVec 256 // decodeHWots l u = none} =
       (2 ^ 136 - N_ACC l) * 2 ^ 120 := by
-    have hadd := card_decode_none_add_some (decodeHWotsTarget l c)
-    have hsome : Fintype.card {u : BitVec 256 // (decodeHWotsTarget l c u).isSome = true} =
+    have hadd := card_decode_none_add_some (decodeHWots l)
+    have hsome : Fintype.card {u : BitVec 256 // (decodeHWots l u).isSome = true} =
         N_ACC l * 2 ^ 120 := by
-      have h0 := card_decodeHWotsTarget_some l c hc
+      have h0 := card_decodeHWots_some l
       rw [← Fintype.card_subtype] at h0
       exact (Fintype.card_congr (Equiv.refl _)).trans h0
     rw [hsome] at hadd
@@ -441,14 +436,6 @@ theorem failMass_decodeHWotsTarget (l c : Nat) (hc : c < htCarryT l) :
     rw [← pow_add]
   rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
     (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
-
-theorem failMass_decodeHWotsTarget_zero (l : Nat) :
-    failMass (decodeHWotsTarget l 0) = ((2 ^ 136 - N_ACC l : Nat) : ENNReal) / 2 ^ 136 :=
-  failMass_decodeHWotsTarget l 0 (htCarryT_pos l)
-
-theorem failMass_decodeHWotsTarget_eq_zero (l c : Nat) (hc : c < htCarryT l) :
-    failMass (decodeHWotsTarget l c) = failMass (decodeHWotsTarget l 0) := by
-  rw [failMass_decodeHWotsTarget l c hc, failMass_decodeHWotsTarget_zero l]
 
 /-! ### 3. Path-rejection counter ranges: `(1 - p_l)^range_l ≤ 2^-30` -/
 
@@ -482,7 +469,7 @@ theorem pow_one_sub_le_inv_two_pow {A B : ℝ} (hB : 0 ≤ B) (hBA : B ≤ A) (h
 
 /-- Every PR counter range certifies its per-path rejection rate `2^-30` (`CONTRACT_2899.md` §1). -/
 theorem ht_range_fail (l : Nat) (hl : l < D_LAYERS) :
-    (((2 ^ 136 - N_ACC l : Nat) : ℝ) / 2 ^ 136) ^ htMaxCtr l ≤ ((1 : ℝ) / 2) ^ htPrBits l := by
+    (((2 ^ 136 - N_ACC l : Nat) : ℝ) / 2 ^ 136) ^ htMaxCtr l ≤ ((1 : ℝ) / 2) ^ PR_BITS := by
   have hle := N_ACC_le l
   have hA : (0 : ℝ) < 2 ^ 136 := by positivity
   have hcast : ((2 ^ 136 - N_ACC l : Nat) : ℝ) = (2 : ℝ) ^ 136 - (N_ACC l : ℝ) := by
@@ -491,7 +478,7 @@ theorem ht_range_fail (l : Nat) (hl : l < D_LAYERS) :
   apply pow_one_sub_le_inv_two_pow (by positivity) (by exact_mod_cast hle) hA
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl <;>
-    simp only [N_ACC, N_HTX, WOTS_HIT_K, N_HTX_0, N_HTX_2, N_HTX_3, htMaxCtr, htRadix, htPrBits] <;> norm_num
+    simp only [N_ACC, N_HTX, WOTS_HIT_K, N_HTX_0, N_HTX_2, N_HTX_3, htMaxCtr, htRadix, PR_BITS] <;> norm_num
 
 /-! ### 4. The `skip_top`-free retry ratio of §6 (formal witness of the SIGN-budget obstruction) -/
 

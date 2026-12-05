@@ -232,8 +232,8 @@ theorem hbtPadZeroLoop_spec {image : Image} {pb : Word} (hpcode : CodeAt image p
 
 /-! ### 4. The pad leaf: `rel 10` → `rel 152`, lockstep with `Scheme.padLeafM` -/
 
-theorem hbtPadLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem hbtPadLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (skSeed : BitVec 128) (layer tree leaf : Nat)
     (hl : layer < 16) (hlf : leaf < 4096) (hpad : ¬ leaf < htN layer)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 10))

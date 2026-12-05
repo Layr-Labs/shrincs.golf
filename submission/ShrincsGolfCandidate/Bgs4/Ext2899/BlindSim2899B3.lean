@@ -24,6 +24,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
+open ShrincsGolfCandidate.Bgs4.CarryCodebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 open ShrincsGolfCandidate.Bgs4.Security.Circuit
@@ -61,7 +62,7 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
   have htag3F : st2.tag3.any (hmsgBadEntry st2) = false :=
     (Bool.or_eq_false_iff.mp (Bool.or_eq_false_iff.mp hfb).1).2
   have htag4F : st2.tag4Ans.any (fun p => match st2.sw p.1 with
-      | some (_, cw0) => decide (decodeHWots0 p.1.l.val p.2 = some cw0) | none => false) = false :=
+      | some (_, cw0) => decide (decodeHWotsFor p.1.l.val p.2.2 p.2.1 = some cw0) | none => false) = false :=
     (Bool.or_eq_false_iff.mp hfb).2
   obtain ⟨_, hQcut⟩ := hgood2 hnb2
   have hseenInv := hbi2 hnb2
@@ -115,13 +116,13 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             rw [h0, hwf] at hal; dsimp only at hal
             split_ifs at hal with hcond
             injection hal with hans
-            have hdec' : decodeHWots0 w.l.val (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val)
+            have hdec' : decodeHWots w.l.val (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val)
                 (ω.wotsRaw w) ⟨c, hcond.2.2.1⟩) = some cw0 := by
-              change decodeHWots0 w.l.val (ω.wotsRaw w ⟨c, lt_of_lt_of_le hcond.2.2.1
+              change decodeHWots w.l.val (ω.wotsRaw w ⟨c, lt_of_lt_of_le hcond.2.2.1
                 (htSearchCap_le M_WOTS w.l.val)⟩) = some cw0
-              rw [← decodeHWotsTarget_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w), hans]
+              rw [← decodeHWotsFor_twWots ω.v w, hans]
               exact hdec
-            have hf1 := firstSome_eq_of_inSearchPrefix_some (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
+            have hf1 := firstSome_eq_of_inSearchPrefix_some (decodeHWots w.l.val) (htSearchCap M_WOTS w.l.val)
               (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (ω.wotsRaw w)) c cw0
               hcond.2.2 hdec'
             have hf2 := hdi2.hswRaw w ctr0 cw0 (hsw2 ▸ hsw)
@@ -135,11 +136,8 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             change h q = base q at hfo
             rw [hfo] at hdec
             have hmem := hmem4 w c lt rt hwf
-            have hdec0 : decodeHWots0 w.l.val ((carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) = some cw0 := by
-              rw [← decodeHWotsTarget_eq_decodeHWots0_symm w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)]
-              exact hdec
-            have hall := List.any_eq_false.mp htag4F (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) hmem
-            simp only [hsw, hdec0, decide_true] at hall; exact hall trivial
+            have hall := List.any_eq_false.mp htag4F (w, base q, wotsCarryTarget ω.v w) hmem
+            simp only [hsw, hdec, decide_true] at hall; exact hall trivial
         · -- hMsg
           intro q r m gd hQv hmf hdec hcov
           rcases hQv with hal | hseen
@@ -148,11 +146,12 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             change h q = base q at hfo
             rw [hfo] at hdec
             have hmem := hmem3 r m hmf
-            have hall := List.any_eq_false.mp htag3F (r, m, decodeHMsgTarget (l3CarryOf ω.v) (base q)) hmem
+            have hall := List.any_eq_false.mp htag3F (r, m, base q) hmem
             have hpt : st2.sigPt m = some r := by
               by_contra hne
               apply hall
               unfold hmsgBadEntry
+              rw [hdi2.hl3Mod]
               simp only [hdec]
               exact decide_eq_true ⟨hcov, hne⟩
             obtain ⟨sig', hl', hs', j, hrej, hjs, hrj⟩ := hdi2.hsig m r hpt
@@ -164,7 +163,7 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
               rw [hprf]
               exact (trialRejected_iff base ω m k).mpr (hrej k hk)
             · rw [hprf]
-              show decodeHMsgTarget (l3CarryOf ω.v) (fullOverlay base ω (wireHMsg (rAt (rOfAns (ω.prfMsg m)) j) m)) = some gdj
+              show decodeHMsgFor (l3Auth1ModV ω.v) (fullOverlay base ω (wireHMsg (rAt (rOfAns (ω.prfMsg m)) j) m)) = some gdj
               rw [fullOverlay_wireHMsg]; exact hdj
             · intro l
               rw [honestWotsSearch_fullOverlay base ω ⟨gdj.pos.toNat, gdj.pos.isLt⟩ l, hSj l]; rfl
@@ -210,8 +209,8 @@ theorem detachedInteract_fixed_bad_stays {β : Type} {sgn : SignProg} (hI : Sign
           | none =>
             rw [hal0] at hr'
             simp only [simulateQ_bind, simulateQ_spec_query, fixed, simulateQ_pure, pure_bind] at hr'
-            obtain ⟨_, hbi0', hsd0', hsw0', hsp0', hlg0', _⟩ := recordBadDet_step ω base s hbi0 hq0 hal0
-            have hdi0' := detInv_of_eq hdi0 hsd0' hsw0' hsp0' hlg0'
+            obtain ⟨_, hbi0', hsd0', hsw0', hsp0', hlg0', _, hl30'⟩ := recordBadDet_step ω base s hbi0 hq0 hal0
+            have hdi0' := detInv_of_eq hdi0 hsd0' hsw0' hsp0' hlg0' hl30'
             have hbt0' := recordBadDet_badNow_mono ω s hq0 (base hq0) hbt0
             exact ih0 (base hq0) (r0 - 1) s0 _ hdi0' hbi0' hbt0' r' hr'
     | inr msg0 =>
@@ -296,9 +295,9 @@ theorem fixed_interact_real_le_detached {α : Type} {sgn : SignProg} (hI : SignI
             exact ih ans (rem - 1) srem st hdi hbi kReal kDet hk
           | none =>
             simp only [simulateQ_bind, simulateQ_spec_query, fixed, simulateQ_pure, pure_bind]
-            obtain ⟨hstep, hbi1, hsd1, hsw1, hsp1, hlg1, _⟩ := recordBadDet_step ω base st hbi hq hal
+            obtain ⟨hstep, hbi1, hsd1, hsw1, hsp1, hlg1, _, hl31⟩ := recordBadDet_step ω base st hbi hq hal
             set st1 := recordBadDet ω st hq (base hq)
-            have hdi1 : DetInv ω base st1 := detInv_of_eq hdi hsd1 hsw1 hsp1 hlg1
+            have hdi1 : DetInv ω base st1 := detInv_of_eq hdi hsd1 hsw1 hsp1 hlg1 hl31
             by_cases hnb1 : st1.badNow = false
             · have hfo : fullOverlay base ω hq = base hq := (hstep hnb1).2
               rw [hfo, ← hlg1]

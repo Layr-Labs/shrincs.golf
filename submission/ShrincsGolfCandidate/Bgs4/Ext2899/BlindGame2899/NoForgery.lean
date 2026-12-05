@@ -97,10 +97,10 @@ theorem not_matchesSite_xor (v : CircuitVals) (s : Site) : ¬ matchesSite v s (v
 theorem trial_index_unique {h : Hash} {v : CircuitVals} {r0 : RVal} {msg : Message} {i j : Nat}
     {gi gj : GoodDigest}
     (hri : ∀ k < i, TrialRejected h v r0 msg k)
-    (hdi : decodeHMsgV v (h (wireHMsg (rAt r0 i) msg)) = some gi)
+    (hdi : decodeHMsg (h (wireHMsg (rAt r0 i) msg)) = some gi)
     (hai : ∀ l : Fin D_LAYERS, (honestWotsSearch h v (wotsLeafOfPos l ⟨gi.pos.toNat, gi.pos.isLt⟩)).isSome)
     (hrj : ∀ k < j, TrialRejected h v r0 msg k)
-    (hdj : decodeHMsgV v (h (wireHMsg (rAt r0 j) msg)) = some gj)
+    (hdj : decodeHMsg (h (wireHMsg (rAt r0 j) msg)) = some gj)
     (haj : ∀ l : Fin D_LAYERS, (honestWotsSearch h v (wotsLeafOfPos l ⟨gj.pos.toNat, gj.pos.isLt⟩)).isSome) :
     i = j := by
   rcases Nat.lt_trichotomy i j with hlt | heq | hgt
@@ -127,11 +127,11 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
       sw w = some (ctr0, cw0) → decodeHWotsTarget w.l.val (auth0CarryOf v w) (h_real q) = some cw0 →
       c = ctr0 % 2 ^ 24 ∧ (lt, rt) = honestMsgPair v w)
     (hMsg : ∀ q r m gd, Q_ver q → hMsgFrame q = some (r, m) →
-      decodeHMsgV v (h_real q) = some gd → bgsDigestCoveredGT sd gd →
+      decodeHMsg (h_real q) = some gd → bgsDigestCoveredGT sd gd →
       ∃ sig', log.Contains m sig' ∧ evalWithAnswerFn h_real (signIdealPlain (sk, m)) = some sig' ∧
         ∃ (i : Nat) (gd' : GoodDigest),
           (∀ k < i, TrialRejected h_real v (rOfAns (h_real (wirePrfMsg (skPrfOf sk) m))) m k) ∧
-          decodeHMsgV v (h_real (wireHMsg (rAt (rOfAns (h_real (wirePrfMsg (skPrfOf sk) m))) i) m)) = some gd' ∧
+          decodeHMsg (h_real (wireHMsg (rAt (rOfAns (h_real (wirePrfMsg (skPrfOf sk) m))) i) m)) = some gd' ∧
           (∀ l : Fin D_LAYERS,
             (honestWotsSearch h_real v (wotsLeafOfPos l ⟨gd'.pos.toNat, gd'.pos.isLt⟩)).isSome) ∧
           r = rAt (rOfAns (h_real (wirePrfMsg (skPrfOf sk) m))) i) :
@@ -194,7 +194,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
     simp only [hdecSig]
     simp [queriedOn, hQuery]
   have hqMsg : Q_ver (wireHMsg p.r msg) := hQver _ hqMsgMem
-  have hdecMsgReal : decodeHMsgV v (h_real (wireHMsg p.r msg)) = some gd := by
+  have hdecMsgReal : decodeHMsg (h_real (wireHMsg p.r msg)) = some gd := by
     simpa only [h_ver, hqMsg, ↓reduceIte] using hdecMsg
   obtain ⟨sig', hLog', hSign', i, gd', hrej, hdec', hacc, hrEq⟩ :=
     hMsg _ p.r msg gd hqMsg (hMsgFrame_wireHMsg p.r msg) hdecMsgReal hcov

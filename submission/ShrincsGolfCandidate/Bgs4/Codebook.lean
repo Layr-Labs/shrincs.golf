@@ -913,9 +913,9 @@ theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
         omega
 
 /-- Exact per-layer accepted WOTS+C codeword counts (valid, `≤ 1` digit equal to `w - 2`):
-    layers 0, 1: `(20, 65, 521)`; layer 2: `(22, 43, 400)`; layer 3: `(22, 43, 399)`. -/
+    layers 0, 1: `(20, 65, 521)`; layers 2, 3: `(22, 43, 399)` (`N_HTX_3 = N_HTX_2`). -/
 def N_HTX_0 : Nat := 3163201056764455851279095795159280
-def N_HTX_2 : Nat := 3248604555607524564820468934921955
+def N_HTX_2 : Nat := 3191963106253740345227956446333142
 def N_HTX_3 : Nat := 3191963106253740345227956446333142
 
 def N_HTX (l : Nat) : Nat :=
@@ -926,11 +926,7 @@ private theorem dpRows_eval_0 :
   decide +kernel
 
 private theorem dpRows_eval_2 :
-    (dpRows 43 41 400 22).1.getD 400 0 + (dpRows 43 41 400 22).2.getD 400 0 = N_HTX_2 := by
-  decide +kernel
-
-private theorem dpRows_eval_3 :
-    (dpRows 43 41 399 22).1.getD 399 0 + (dpRows 43 41 399 22).2.getD 399 0 = N_HTX_3 := by
+    (dpRows 43 41 399 22).1.getD 399 0 + (dpRows 43 41 399 22).2.getD 399 0 = N_HTX_2 := by
   decide +kernel
 
 
@@ -1074,13 +1070,11 @@ private theorem dpCnt_num_0 : dpCnt 65 63 20 0 521 + dpCnt 65 63 20 1 521 = N_HT
   have h := (dpRows_spec 65 63 521 (by decide) (by decide) 20).2.2 521 le_rfl
   rw [← h.1, ← h.2]; exact dpRows_eval_0
 
-private theorem dpCnt_num_2 : dpCnt 43 41 22 0 400 + dpCnt 43 41 22 1 400 = N_HTX_2 := by
-  have h := (dpRows_spec 43 41 400 (by decide) (by decide) 22).2.2 400 le_rfl
+private theorem dpCnt_num_2 : dpCnt 43 41 22 0 399 + dpCnt 43 41 22 1 399 = N_HTX_2 := by
+  have h := (dpRows_spec 43 41 399 (by decide) (by decide) 22).2.2 399 le_rfl
   rw [← h.1, ← h.2]; exact dpRows_eval_2
 
-private theorem dpCnt_num_3 : dpCnt 43 41 22 0 399 + dpCnt 43 41 22 1 399 = N_HTX_3 := by
-  have h := (dpRows_spec 43 41 399 (by decide) (by decide) 22).2.2 399 le_rfl
-  rw [← h.1, ← h.2]; exact dpRows_eval_3
+private theorem dpCnt_num_3 : dpCnt 43 41 22 0 399 + dpCnt 43 41 22 1 399 = N_HTX_3 := dpCnt_num_2
 
 /-- Exact accepted-codeword counts `N_HTX l` (kernel-checked DP, `≤ 1` step-1 digit). -/
 theorem card_validWotsX (l : Nat) : (Finset.univ.filter (wotsValidX l)).card = N_HTX l := by
@@ -1095,7 +1089,7 @@ theorem card_validWotsX (l : Nat) : (Finset.univ.filter (wotsValidX l)).card = N
       show (65 : Nat) - 2 = 63 from rfl, show N_HTX 1 = N_HTX_0 from rfl]
     exact dpCnt_num_0
   | 2 =>
-    rw [show htW 2 = 43 from rfl, show htL 2 = 22 from rfl, show htV 2 = 400 from rfl,
+    rw [show htW 2 = 43 from rfl, show htL 2 = 22 from rfl, show htV 2 = 399 from rfl,
       show (43 : Nat) - 2 = 41 from rfl, show N_HTX 2 = N_HTX_2 from rfl]
     exact dpCnt_num_2
   | k + 3 =>

@@ -121,7 +121,7 @@ theorem hbtMergeSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
 /-- `skip_top` chain body on the layer-3 target leaf (`rel 60..85` → `hbt_chain_done`, `rel 98`): the chain
     runs only its first `maxStep - vf ci` steps; the reached node is saved to `NARR` and stays in `a4..a6`. -/
 theorem hbtChainBodySkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+    (lay : HtLeafLayout image base rcBase wsnBase hrBase)
     (layer tree leaf ci maxStep ob s1 : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat)) (sd : Node) (sp : Word)
     (hl : layer < 16) (hlf : leaf < 4096) (hci : ci < 24) (hms : maxStep ≤ 79)
@@ -450,7 +450,7 @@ theorem TStackPreservedFrom.of_highMem {k : Nat} {ranges : List (Nat × Nat)} {s
 /-- One `skip_top` chain of the target leaf: chain body (`hbtChainBodySkip_spec`) + `hbt_chain_done`
     (`rel 98..107`); the reached node is appended to the saved list. -/
 theorem hbtChainSkipDone_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+    (lay : HtLeafLayout image base rcBase wsnBase hrBase)
     (layer tree leaf ci L maxStep ob s1 : Nat) (vf : Nat → Nat) (sd : Node) (saved : List Node) (sp : Word)
     (hl : layer < 16) (hl3 : layer = 3) (hlf : leaf < 4096) (hci : ci < L) (hL2 : L ≤ 24) (hms : maxStep ≤ 79)
     (hsp_al : sp.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp.toNat - 48) (hsp_hi : sp.toNat ≤ MEMORY_BYTES)
@@ -564,7 +564,7 @@ theorem HbtPairSkipPost.of_step {base : Word} {layer ob s1 L : Nat} {sp : Word} 
 
 /-- `skip_top` pair loop (`rel 18..107` repeated) lockstep-simulating `Scheme.leafSkipM.goPairs`. -/
 theorem hbtPairLoopSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+    (lay : HtLeafLayout image base rcBase wsnBase hrBase)
     (skSeed : BitVec 128) (layer tree leaf L maxStep ob s1 : Nat) (vf : Nat → Nat) (sp : Word)
     (hl : layer < 16) (hl3 : layer = 3) (hlf : leaf < 4096) (hL1 : 1 ≤ L) (hL2 : L ≤ 24) (hms : maxStep ≤ 79)
     (hsp_al : sp.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp.toNat - 48) (hsp_hi : sp.toNat ≤ MEMORY_BYTES)
@@ -768,7 +768,7 @@ def HbtLeafSkipPost (base : Word) (layer ob s1 : Nat) (sp : Word) (leaf : Nat)
     (`rel 152`), lockstep-simulating `Scheme.leafSkipM`: every chain stops at its revealed node (saved to `NARR`),
     no `wireWotsLeaf` is hashed and the leaf value in `a4..a6` is the zero node. -/
 theorem hbtLeafSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+    (lay : HtLeafLayout image base rcBase wsnBase hrBase)
     (skSeed : BitVec 128) (layer tree leaf ob s1 : Nat) (vf : Nat → Nat) (sp : Word)
     (hl : layer < 16) (hl3 : layer = 3) (hlf : leaf < 4096) (hpres : leaf < htN layer)
     (hsp_al : sp.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp.toNat - 48) (hsp_hi : sp.toNat ≤ MEMORY_BYTES)
@@ -1004,7 +1004,7 @@ theorem hbtSkipSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     have hbt : tl = baseIdx := by simpa using hin
     subst hbt
     have hbi_lt : tl < 4096 := by omega
-    have hleaf := hbtLeafSkip_spec lay skSeed layer tree tl ob s1 vf sp hl hl3 hbi_lt htl_pres hsp_al hsp_lo hsp_hi
+    have hleaf := hbtLeafSkip_spec lay.toLeaf skSeed layer tree tl ob s1 vf sp hl hl3 hbi_lt htl_pres hsp_al hsp_lo hsp_hi
       hcLt hcInj hob hs1b hvle s hpc e2 e9 e18 e20 e21 (by simpa using hs6) e26 e27 e17 ek0 ek1 eN ect edg
     unfold treehashSkipM
     refine (SimRun.bind (ideal₂ := fun saved => pure (([] : List Node), saved)) (m₂ := 16)

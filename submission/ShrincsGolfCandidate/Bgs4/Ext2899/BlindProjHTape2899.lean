@@ -122,7 +122,7 @@ noncomputable def TS (K : ℕ) : ProbComp Tape := ProjHGen.sampleFnD (tapeList K
 noncomputable def detQF (H : Hash) (ω : Sec) (st : DetState) (q : Query) : BitVec 256 × DetState :=
   match allowedAns ω st q with
   | some ans => (ans, st)
-  | none => (detAns ω q (H q), recordBadDet ω st q (H q))
+  | none => (H q, recordBadDet ω st q (H q))
 
 theorem simulateQ_fixed_detachedQuery (H : Hash) (ω : Sec) (st : DetState) (q : Query) :
     simulateQ (fixed H) (detachedQuery ω st q) = pure (detQF H ω st q) := by

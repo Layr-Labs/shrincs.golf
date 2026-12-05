@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.Bgs4.Scheme
 import ShrincsGolfCandidate.Bgs4.PublicWire
 
 /-!
-# Programs on the transmitted format (`2,889 B`)
+# Programs on the transmitted format (`2,891 B`)
 
 `publicProgram` is `Scheme.idealProgram` behind the wire transform of `PublicWire`: the signer's wire is
 compacted, a received signature is widened before verification. Key generation is unchanged. The transform
@@ -20,7 +20,7 @@ open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.PublicWire
 open ShrincsGolfCandidate.Bgs4.Security.WaveD
 
-/-- The three programs on the transmitted signature format (`2,889 B`). -/
+/-- The three programs on the transmitted signature format (`2,891 B`). -/
 def publicProgram : (p : Program) → Input pubSizes p → OracleComp HashSpec (Option (Output pubSizes p))
   | .keygen, sk => keygenIdeal sk
   | .sign, input => (Option.map compact) <$> signIdeal input

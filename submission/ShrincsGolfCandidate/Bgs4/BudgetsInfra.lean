@@ -661,93 +661,86 @@ theorem pow_one_sub_le_inv_two_pow {A B : ℝ} (hB : 0 ≤ B) (hBA : B ≤ A) (h
     _ = ((1 : ℝ) / 2) ^ K := h5
 
 
-/-- Generic geometric tail: `(1 - q)^N ≤ e^{-c} · 2^-PR_BITS` whenever `PR_BITS · 0.6931471808 + c ≤ q · N`. -/
-theorem pow_one_sub_le_exp_mul {q c : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {N : Nat}
-    (hN : (PR_BITS : ℝ) * 0.6931471808 + c ≤ q * N) :
-    (1 - q) ^ N ≤ Real.exp (-c) * ((1 : ℝ) / 2) ^ PR_BITS := by
-  have hlog : Real.log 2 < 0.6931471808 := Real.log_two_lt_d9
-  have h230 : Real.exp (-((PR_BITS : ℝ) * Real.log 2)) = ((1 : ℝ) / 2) ^ PR_BITS := by
-    rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num), one_div, inv_pow]
-  calc (1 - q) ^ N
-      ≤ Real.exp (-q) ^ N := pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-q)]) _
-    _ = Real.exp (-(q * N)) := by rw [← Real.exp_nat_mul]; congr 1; ring
-    _ ≤ Real.exp (-((PR_BITS : ℝ) * Real.log 2 + c)) := by
-        apply Real.exp_le_exp.mpr
-        have : (PR_BITS : ℝ) * Real.log 2 ≤ (PR_BITS : ℝ) * 0.6931471808 :=
-          mul_le_mul_of_nonneg_left hlog.le (Nat.cast_nonneg _)
-        linarith
-    _ = Real.exp (-c) * Real.exp (-((PR_BITS : ℝ) * Real.log 2)) := by
-        rw [← Real.exp_add]; congr 1; ring
-    _ = Real.exp (-c) * ((1 : ℝ) / 2) ^ PR_BITS := by rw [h230]
-
-/-- Per-layer split of the `2^-30` PR budget: layers `0, 1` use `7/8 + 1/8` (`c = 0.134, 2.1`),
-    layers `2, 3` use `3/4 + 1/4` (`c = 1/3, 8/5`). -/
-noncomputable def prC1 (l : Nat) : ℝ := if l < 2 then 134 / 1000 else 1 / 3
-noncomputable def prC2 (l : Nat) : ℝ := if l < 2 then 21 / 10 else 8 / 5
-
-theorem prC_split (l : Nat) : Real.exp (-prC1 l) + Real.exp (-prC2 l) ≤ 1 := by
-  have hinv : ∀ {c b : ℝ}, 0 < b → b ≤ Real.exp c → Real.exp (-c) ≤ b⁻¹ := by
-    intro c b hb h
-    rw [Real.exp_neg]; exact (inv_le_inv₀ (Real.exp_pos _) hb).mpr h
-  unfold prC1 prC2
-  split_ifs
-  · have h1 : (8 / 7 : ℝ) ≤ Real.exp (134 / 1000) := by
-      have := Real.quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 134 / 1000 by norm_num)
-      linarith [show (8 / 7 : ℝ) ≤ 1 + 134 / 1000 + (134 / 1000) ^ 2 / 2 by norm_num]
-    have h2 : (8 : ℝ) ≤ Real.exp (21 / 10) := by
-      have := Real.sum_le_exp_of_nonneg (show (0 : ℝ) ≤ 21 / 10 by norm_num) 7
-      have hs : (8 : ℝ) ≤ ∑ i ∈ Finset.range 7, (21 / 10 : ℝ) ^ i / (i.factorial : ℝ) := by
-        simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]; norm_num
-      linarith
-    have e1 := hinv (by norm_num) h1
-    have e2 := hinv (by norm_num) h2
-    norm_num at e1 e2 ⊢; linarith
-  · have h1 : (4 / 3 : ℝ) ≤ Real.exp (1 / 3) := by linarith [Real.add_one_le_exp (1 / 3 : ℝ)]
-    have h2 : (4 : ℝ) ≤ Real.exp (8 / 5) := by
-      have h15 : (6 / 5 : ℝ) ≤ Real.exp (1 / 5) := by linarith [Real.add_one_le_exp (1 / 5 : ℝ)]
-      have hp8 : ((6 / 5 : ℝ) ^ 8) ≤ Real.exp (1 / 5) ^ 8 := pow_le_pow_left₀ (by norm_num) h15 8
-      rw [← Real.exp_nat_mul] at hp8
-      have hmul : (8 : ℕ) * (1 / 5 : ℝ) = 8 / 5 := by norm_num
-      rw [hmul] at hp8
-      linarith [show (4 : ℝ) ≤ (6 / 5 : ℝ) ^ 8 by norm_num]
-    have e1 := hinv (by norm_num) h1
-    have e2 := hinv (by norm_num) h2
-    norm_num at e1 e2 ⊢; linarith
-
 /-- Every PR counter range certifies its per-path rejection rate `2^-30` under `Q_MAX`-capped
-    residue-major search: `(1 - p_t)^Q + (resClassFail K)^R ≤ (e^{-c1} + e^{-c2}) · 2^-30 ≤ 2^-30`. -/
+    residue-major search: `(1 - p_t)^Q + (resClassFail K)^R ≤ (3/4 + 1/4) · 2^-30 = 2^-30`. -/
 theorem ht_range_fail (l : Nat) (hl : l < D_LAYERS) :
     resFailBoundR l ≤ ((1 : ℝ) / 2) ^ PR_BITS := by
   unfold resFailBoundR
-  have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
-  have h1 : (((2 ^ 136 - N_ACC l : Nat) : ℝ) / 2 ^ 136) ^ htMaxCtr l ≤
-      Real.exp (-prC1 l) * ((1 : ℝ) / 2) ^ PR_BITS := by
+  have hlog : Real.log 2 < 0.6931471808 := Real.log_two_lt_d9
+  have h230 : Real.exp (-((PR_BITS : ℝ) * Real.log 2)) = ((1 : ℝ) / 2) ^ PR_BITS := by
+    rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num), one_div, inv_pow]
+  -- Term 1: (1 - p_t)^Q ≤ exp(-Q * p_t) ≤ exp(-(30 ln 2 + 1/3)) ≤ (3/4) * 2^-30
+  have h1 : (((2 ^ 136 - N_ACC l : Nat) : ℝ) / 2 ^ 136) ^ htMaxCtr l ≤ (3 / 4 : ℝ) * ((1 : ℝ) / 2) ^ PR_BITS := by
     have hle := N_ACC_le l
     set pt : ℝ := (N_ACC l : ℝ) / 2 ^ 136 with hpt
     have hcast : ((2 ^ 136 - N_ACC l : Nat) : ℝ) / 2 ^ 136 = 1 - pt := by
       rw [Nat.cast_sub hle, hpt, sub_div]; norm_num
     have hpt1 : pt ≤ 1 := (div_le_one (by positivity)).mpr (by exact_mod_cast hle)
     rw [hcast]
-    refine pow_one_sub_le_exp_mul (by positivity) hpt1 ?_
-    rw [hpt]
-    rcases hcases with rfl | rfl | rfl | rfl <;>
-      simp only [prC1, N_ACC, N_HTX, WOTS_HIT_K, N_HTX_0, N_HTX_2, N_HTX_3, htMaxCtr, htRadix, PR_BITS] <;> norm_num
-  have h2 : resClassFailR l HT_CANDS ^ htWireRadix l ≤ Real.exp (-prC2 l) * ((1 : ℝ) / 2) ^ PR_BITS := by
+    have hQ : (PR_BITS : ℝ) * 0.6931471808 + 1 / 3 ≤ pt * htMaxCtr l := by
+      rw [hpt]
+      have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
+      rcases hcases with rfl | rfl | rfl | rfl <;>
+        simp only [N_ACC, N_HTX, WOTS_HIT_K, N_HTX_0, N_HTX_2, N_HTX_3, htMaxCtr, htRadix, PR_BITS] <;> norm_num
+    have hexp1 : (4 / 3 : ℝ) ≤ Real.exp (1 / 3) := by linarith [Real.add_one_le_exp (1 / 3 : ℝ)]
+    have hexpInv : Real.exp (-(1 / 3 : ℝ)) ≤ 3 / 4 := by
+      rw [Real.exp_neg]
+      have : (4 / 3 : ℝ)⁻¹ = 3 / 4 := by norm_num
+      rw [← this]
+      exact (inv_le_inv₀ (Real.exp_pos _) (by norm_num)).mpr hexp1
+    calc (1 - pt) ^ htMaxCtr l
+        ≤ Real.exp (-pt) ^ htMaxCtr l := pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-pt)]) _
+      _ = Real.exp (-(pt * htMaxCtr l)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ ≤ Real.exp (-((PR_BITS : ℝ) * Real.log 2 + 1 / 3)) := by
+          apply Real.exp_le_exp.mpr
+          have : (PR_BITS : ℝ) * Real.log 2 ≤ (PR_BITS : ℝ) * 0.6931471808 :=
+            mul_le_mul_of_nonneg_left hlog.le (Nat.cast_nonneg _)
+          linarith
+      _ = Real.exp (-(1 / 3 : ℝ)) * Real.exp (-((PR_BITS : ℝ) * Real.log 2)) := by
+          rw [← Real.exp_add]; congr 1; ring
+      _ ≤ (3 / 4 : ℝ) * ((1 : ℝ) / 2) ^ PR_BITS := by
+          rw [h230]; exact mul_le_mul_of_nonneg_right hexpInv (by positivity)
+  -- Term 2: (resClassFailR l 7)^R ≤ exp(-R * (1 - resClassFailR l 7)) ≤ exp(-(30 ln 2 + 8/5)) ≤ (1/4) * 2^-30
+  have h2 : resClassFailR l HT_CANDS ^ htWireRadix l ≤ (1 / 4 : ℝ) * ((1 : ℝ) / 2) ^ PR_BITS := by
+    set pr : ℝ := 1 - resClassFailR l HT_CANDS with hpr
     have hr0 : 0 ≤ resClassFailR l HT_CANDS := resClassFailR_nonneg l HT_CANDS
-    have hr1 : resClassFailR l HT_CANDS ≤ 1 := resClassFailR_le_one l HT_CANDS
-    have heq : resClassFailR l HT_CANDS = 1 - (1 - resClassFailR l HT_CANDS) := by ring
-    rw [heq]
-    refine pow_one_sub_le_exp_mul (by linarith) (by linarith) ?_
-    rcases hcases with rfl | rfl | rfl | rfl <;>
-      simp only [prC2, HT_CANDS, resClassFailR, N_ACC_ANY, htCarryT, htCarryT0, htCarryT1,
-        N_ACC, N_HTX, WOTS_HIT_K, N_HTX_0, N_HTX_2, N_HTX_3, htWireRadix, PR_BITS] <;> norm_num
-  have hs := prC_split l
-  have hp : (0 : ℝ) ≤ ((1 : ℝ) / 2) ^ PR_BITS := by positivity
-  nlinarith
+    have hR : (PR_BITS : ℝ) * 0.6931471808 + 8 / 5 ≤ pr * htWireRadix l := by
+      rw [hpr]
+      have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
+      rcases hcases with rfl | rfl | rfl | rfl <;>
+        simp only [HT_CANDS, resClassFailR, N_ACC_ANY, htCarryT, htCarryT0, htCarryT1,
+          N_ACC, N_HTX, WOTS_HIT_K, N_HTX_0, N_HTX_2, N_HTX_3, htWireRadix, PR_BITS] <;> norm_num
+    have hexp2 : (4 : ℝ) ≤ Real.exp (8 / 5) := by
+      have h15 : (6 / 5 : ℝ) ≤ Real.exp (1 / 5) := by linarith [Real.add_one_le_exp (1 / 5 : ℝ)]
+      have hp8 : ((6 / 5 : ℝ) ^ 8) ≤ Real.exp (1 / 5) ^ 8 := pow_le_pow_left₀ (by norm_num) h15 8
+      rw [← Real.exp_nat_mul] at hp8
+      have hmul : (8 : ℕ) * (1 / 5 : ℝ) = 8 / 5 := by norm_num
+      rw [hmul] at hp8
+      linarith [show (4 : ℝ) ≤ (6 / 5 : ℝ) ^ 8 by norm_num]
+    have hexpInv : Real.exp (-(8 / 5 : ℝ)) ≤ 1 / 4 := by
+      rw [Real.exp_neg]
+      have : (4 : ℝ)⁻¹ = 1 / 4 := by norm_num
+      rw [← this]
+      exact (inv_le_inv₀ (Real.exp_pos _) (by norm_num)).mpr hexp2
+    calc resClassFailR l HT_CANDS ^ htWireRadix l
+        = (1 - pr) ^ htWireRadix l := by rw [hpr]; ring
+      _ ≤ Real.exp (-pr) ^ htWireRadix l :=
+          pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-pr)]) _
+      _ = Real.exp (-(pr * htWireRadix l)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ ≤ Real.exp (-((PR_BITS : ℝ) * Real.log 2 + 8 / 5)) := by
+          apply Real.exp_le_exp.mpr
+          have : (PR_BITS : ℝ) * Real.log 2 ≤ (PR_BITS : ℝ) * 0.6931471808 :=
+            mul_le_mul_of_nonneg_left hlog.le (Nat.cast_nonneg _)
+          linarith
+      _ = Real.exp (-(8 / 5 : ℝ)) * Real.exp (-((PR_BITS : ℝ) * Real.log 2)) := by
+          rw [← Real.exp_add]; congr 1; ring
+      _ ≤ (1 / 4 : ℝ) * ((1 : ℝ) / 2) ^ PR_BITS := by
+          rw [h230]; exact mul_le_mul_of_nonneg_right hexpInv (by positivity)
+  linarith
 
 /-- Compressions of one §6 attempt rejected at the top layer, lower bound: `PRF_msg` excluded, forest `680,366`,
-    layer `0..2` trees `664,062 + 664,062 + 964,606`, the exhausted layer-3 range `1,180,000`. -/
-def C3_ATTEMPT : Nat := 680366 + 664062 + 664062 + 964606 + 1180000
+    layer `0..2` trees `664,062 + 664,062 + 964,606`, the exhausted layer-3 range `1,190,000`. -/
+def C3_ATTEMPT : Nat := 680366 + 664062 + 664062 + 964606 + 1190000
 
 /-- `16 · C3 ≥ 9 · B_sign`: the moment factor `2^(16·C3/B)` of one repeated top-layer rejection is `≥ 2^9 > 416`,
     so the per-attempt retry ratio `2^(16·C3/B) / 416` exceeds `1` and the §6 sign moment diverges up to the trial

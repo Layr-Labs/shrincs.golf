@@ -1,0 +1,256 @@
+import ShrincsGolfCandidate.Bgs4.CarryOverlay
+import ShrincsGolfCandidate.Bgs4.CarryHonest
+
+/-!
+# `S = 2,899 B` blind game, §4c (part 3): signing from secrets (`BlindGame2899/SignSecrets.lean`)
+
+EXT-13. Wave D's `signFromSecrets` ran one `H_msg` search (first decoding counter) and then the four WOTS searches.
+The 2,899 B signer (`Scheme.signTryLoop`) is a **PR retry loop**: trial `i` queries `H_msg` at `R_i = R_0 + i`
+(`R_0 = rOfAns (PRF_msg)`), and it is *accepted* only if the digest decodes **and** all four merged-input `H_wots`
+searches succeed; otherwise the signer moves on to trial `i + 1` (at most `M_FTS = 2^27` trials). So the secret-side
+signer is redesigned rather than transcribed:
+
+* `plantedWots ω l pos`: the planted search result (`firstSome` over the planted prefix `ω.wotsRaw`);
+* `trialFromSecrets`, `signLoopFromSecrets`, `signFromSecrets`: the same retry loop over `base`'s `H_msg`
+  answers and the planted searches;
+* `honestWotsSearch_fullOverlay`: under `fullOverlay` every honest (merged-input) search **is** the planted one;
+* `trialRejected_iff`: EXT-8's `TrialRejected` under `fullOverlay` is exactly "the secret trial returns `none`";
+* **`eval_signIdeal_fullOverlay`**: `signIdeal` evaluated against `fullOverlay base ω` equals
+  `signFromSecrets base ω`. The proof uses EXT-8's honest-signing dichotomy (`eval_signIdeal_honest`,
+  `eval_signHtLoop_honest`, `eval_signHtLoop_none_honest`), not a re-execution of the signer.
+
+**Sign-loop seam (EXT-11).** Everything here depends on the sign loop only through the *value* of
+`evalWithAnswerFn h (signIdeal …)`, never through its query trace. EXT-11's memoized loop transfers through a
+result-equality lemma (`evalWithAnswerFn_signTryLoopMemo_eq`) alone.
+-/
+
+namespace ShrincsGolfCandidate.Bgs4.CarryGame
+
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.Bgs4
+open ShrincsGolfCandidate.Bgs4.Wire
+open ShrincsGolfCandidate.Bgs4.Codebook
+open ShrincsGolfCandidate.Bgs4.Scheme
+open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
+open ShrincsGolfCandidate.Bgs4.Security.Circuit
+open ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899
+open ShrincsGolfCandidate.Bgs4.Security.WaveD.WotsPatch2899
+open scoped BigOperators ENNReal
+
+set_option backward.isDefEq.respectTransparency false
+set_option maxRecDepth 65536
+set_option maxHeartbeats 1200000
+
+def encodeCarrySig (p : ParsedSig) : Bytes S_BYTES := CarryWire.skeleton (encodeSig p)
+
+attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt overlayResSearchAux resSearchFirstAux inResPrefixAux
+
+/-- Planted result of the layer-`l` `H_wots` search at position `pos`. -/
+noncomputable def plantedWots {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (l : Fin D_LAYERS)
+    (pos : Fin (2 ^ H_TOTAL)) : Option (Nat × WotsDigits) :=
+  resSearchFirst l.val mWots (ω.wotsRaw (wotsLeafOfPos l pos))
+
+/-- One PR trial from secrets: `H_msg` from `base` at `R_i`, then the four planted searches. -/
+noncomputable def trialFromSecrets {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
+    (msg : Message) (i : Nat) : Option (Bytes S_BYTES) :=
+  match HMsgCarry.strict (CarryCircuit.topPair ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+  | none => none
+  | some gd =>
+      let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
+      match plantedWots ω ⟨0, by decide⟩ pos, plantedWots ω ⟨1, by decide⟩ pos,
+          plantedWots ω ⟨2, by decide⟩ pos, plantedWots ω ⟨3, by decide⟩ pos with
+      | some (c0, cw0), some (c1, cw1), some (c2, cw2), some (c3, cw3) =>
+          some (encodeCarrySig (canonicalParsedSig ω.v gd ![cw0, cw1, cw2, cw3]
+            (rAt (rOfAns (ω.prfMsg msg)) i) ![c0, c1, c2, c3]))
+      | _, _, _, _ => none
+
+/-- The PR retry loop from secrets: the first accepted trial in `[i, i + fuel)`. -/
+noncomputable def signLoopFromSecrets {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
+    (msg : Message) : Nat → Nat → Option (Bytes S_BYTES)
+  | 0, _ => none
+  | fuel + 1, i =>
+      match trialFromSecrets base ω msg i with
+      | some sig => some sig
+      | none => signLoopFromSecrets base ω msg fuel (i + 1)
+
+/-- Deterministic signing from secrets (`M_FTS` trials from `R_0`). -/
+noncomputable def signFromSecrets {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
+    (msg : Message) : Option (Bytes S_BYTES) :=
+  signLoopFromSecrets base ω msg M_FTS 0
+
+theorem eval_keygenIdeal_fullOverlay {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots) :
+    evalWithAnswerFn (fullOverlay base ω) (keygenIdeal ω.sk) = some (pkRootOf (ω.v.av topRootSite)) :=
+  eval_keygenIdeal_honest (fullOverlay_agrees base ω)
+
+/-! ### Trial-level facts -/
+
+theorem trialFromSecrets_some {mFts mWots : Nat} {base : Hash} {ω : FullSecrets mFts mWots} {msg : Message}
+    {i : Nat} {sig : Bytes S_BYTES} (h : trialFromSecrets base ω msg i = some sig) :
+    ∃ (gd : GoodDigest) (ctrs : Fin D_LAYERS → Nat) (cws : Fin D_LAYERS → WotsDigits),
+      HMsgCarry.strict (CarryCircuit.topPair ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) = some gd ∧
+      (∀ l : Fin D_LAYERS, plantedWots ω l ⟨gd.pos.toNat, gd.pos.isLt⟩ = some (ctrs l, cws l)) ∧
+      sig = encodeCarrySig (canonicalParsedSig ω.v gd cws (rAt (rOfAns (ω.prfMsg msg)) i) ctrs) := by
+  unfold trialFromSecrets at h
+  cases hd : HMsgCarry.strict (CarryCircuit.topPair ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+  | none => rw [hd] at h; cases h
+  | some gd =>
+    rw [hd] at h
+    dsimp only at h
+    generalize h0 : plantedWots ω ⟨0, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩ = o0 at h
+    generalize h1 : plantedWots ω ⟨1, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩ = o1 at h
+    generalize h2 : plantedWots ω ⟨2, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩ = o2 at h
+    generalize h3 : plantedWots ω ⟨3, by decide⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩ = o3 at h
+    rcases o0 with _ | ⟨c0, cw0⟩
+    · revert h; simp
+    rcases o1 with _ | ⟨c1, cw1⟩
+    · revert h; simp
+    rcases o2 with _ | ⟨c2, cw2⟩
+    · revert h; simp
+    rcases o3 with _ | ⟨c3, cw3⟩
+    · revert h; simp
+    simp only at h
+    refine ⟨gd, ![c0, c1, c2, c3], ![cw0, cw1, cw2, cw3], rfl, ?_, (Option.some.inj h).symm⟩
+    intro l
+    fin_cases l
+    · exact h0
+    · exact h1
+    · exact h2
+    · exact h3
+
+theorem trialFromSecrets_of_accept {mFts mWots : Nat} {base : Hash} {ω : FullSecrets mFts mWots}
+    {msg : Message} {i : Nat} {gd : GoodDigest} {ctrs : Fin D_LAYERS → Nat} {cws : Fin D_LAYERS → WotsDigits}
+    (hd : HMsgCarry.strict (CarryCircuit.topPair ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) = some gd)
+    (hS : ∀ l : Fin D_LAYERS, plantedWots ω l ⟨gd.pos.toNat, gd.pos.isLt⟩ = some (ctrs l, cws l)) :
+    trialFromSecrets base ω msg i =
+      some (encodeCarrySig (canonicalParsedSig ω.v gd cws (rAt (rOfAns (ω.prfMsg msg)) i) ctrs)) := by
+  unfold trialFromSecrets
+  rw [hd]
+  dsimp only
+  rw [hS ⟨0, by decide⟩, hS ⟨1, by decide⟩, hS ⟨2, by decide⟩, hS ⟨3, by decide⟩]
+  dsimp only
+  have hctrsEq : ![ctrs ⟨0, by decide⟩, ctrs ⟨1, by decide⟩, ctrs ⟨2, by decide⟩, ctrs ⟨3, by decide⟩] = ctrs := by
+    funext l; fin_cases l <;> rfl
+  have hcwsEq : ![cws ⟨0, by decide⟩, cws ⟨1, by decide⟩, cws ⟨2, by decide⟩, cws ⟨3, by decide⟩] = cws := by
+    funext l; fin_cases l <;> rfl
+  rw [hctrsEq, hcwsEq]
+
+/-- A secret trial returns `none` iff (it does not decode, or some planted search is exhausted). -/
+theorem trialFromSecrets_eq_none_iff {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
+    (msg : Message) (i : Nat) :
+    trialFromSecrets base ω msg i = none ↔
+      ∀ gd, HMsgCarry.strict (CarryCircuit.topPair ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) = some gd →
+        ∃ l : Fin D_LAYERS, plantedWots ω l ⟨gd.pos.toNat, gd.pos.isLt⟩ = none := by
+  constructor
+  · intro hnone gd hd
+    by_contra hall
+    push_neg at hall
+    have hS : ∀ l : Fin D_LAYERS, ∃ p, plantedWots ω l ⟨gd.pos.toNat, gd.pos.isLt⟩ = some p :=
+      fun l => Option.ne_none_iff_exists'.mp (hall l)
+    choose p hp using hS
+    have := trialFromSecrets_of_accept (ctrs := fun l => (p l).1) (cws := fun l => (p l).2) hd
+      (fun l => by rw [hp l])
+    rw [hnone] at this; cases this
+  · intro hrej
+    cases hs : trialFromSecrets base ω msg i with
+    | none => rfl
+    | some sig =>
+      exfalso
+      obtain ⟨gd, ctrs, cws, hd, hS, _⟩ := trialFromSecrets_some hs
+      obtain ⟨l, hl⟩ := hrej gd hd
+      rw [hS l] at hl; cases hl
+
+/-! ### Loop-level facts -/
+
+theorem signLoopFromSecrets_of_first {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
+    (msg : Message) {j : Nat} {sig : Bytes S_BYTES} (hj : trialFromSecrets base ω msg j = some sig) :
+    ∀ fuel i0, i0 ≤ j → j < i0 + fuel →
+      (∀ k, i0 ≤ k → k < j → trialFromSecrets base ω msg k = none) →
+      signLoopFromSecrets base ω msg fuel i0 = some sig := by
+  intro fuel
+  induction fuel with
+  | zero => intro i0 h1 h2 _; omega
+  | succ fuel ih =>
+    intro i0 h1 h2 hrej
+    unfold signLoopFromSecrets
+    by_cases hij : i0 = j
+    · subst hij; rw [hj]
+    · rw [hrej i0 le_rfl (by omega)]
+      exact ih (i0 + 1) (by omega) (by omega) (fun k hk1 hk2 => hrej k (by omega) hk2)
+
+theorem signLoopFromSecrets_some {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
+    (msg : Message) :
+    ∀ fuel i0 (sig : Bytes S_BYTES), signLoopFromSecrets base ω msg fuel i0 = some sig →
+      ∃ j, i0 ≤ j ∧ j < i0 + fuel ∧ (∀ k, i0 ≤ k → k < j → trialFromSecrets base ω msg k = none) ∧
+        trialFromSecrets base ω msg j = some sig := by
+  intro fuel
+  induction fuel with
+  | zero => intro i0 sig h; simp [signLoopFromSecrets] at h
+  | succ fuel ih =>
+    intro i0 sig h
+    unfold signLoopFromSecrets at h
+    cases ht : trialFromSecrets base ω msg i0 with
+    | some s =>
+      rw [ht] at h
+      simp only at h
+      exact ⟨i0, le_rfl, by omega, fun k hk1 hk2 => absurd hk2 (by omega), by rw [ht]; exact h⟩
+    | none =>
+      rw [ht] at h
+      obtain ⟨j, hj1, hj2, hrej, hjs⟩ := ih (i0 + 1) sig h
+      refine ⟨j, by omega, by omega, fun k hk1 hk2 => ?_, hjs⟩
+      by_cases hk : k = i0
+      · subst hk; exact ht
+      · exact hrej k (by omega) hk2
+
+/-! ### `fullOverlay` evaluation -/
+
+/-- Under `fullOverlay`, every honest merged-input `H_wots` search is the planted one. -/
+private theorem firstSome_carryShift (l carry : Nat) (hc : carry < htCarryT l) :
+    ∀ (k : Nat) (raw : Fin k → BitVec 256),
+      firstSome (decodeHWotsTarget l carry) k (fun i => carryShift l carry (raw i)) =
+        firstSome (decodeHWots0 l) k raw := by
+  intro k
+  induction k with
+  | zero => intro raw; simp [firstSome]
+  | succ k ih =>
+    intro raw
+    simp only [firstSome, decodeHWotsTarget_carryShift l carry hc]
+    cases decodeHWots0 l (raw 0) with
+    | some v => rfl
+    | none => rw [ih (fun i => raw i.succ)]
+
+theorem honestWotsSearch_fullOverlay {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WOTS)
+    (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_LAYERS) :
+    honestWotsSearch (fullOverlay base ω) ω.v (wotsLeafOfPos l pos) = plantedWots ω l pos := by
+  unfold honestWotsSearch plantedWots resSearchFirst
+  let w := wotsLeafOfPos l pos
+  let k := htResCap M_WOTS
+  have hkEq : k = HT_CANDS * htWireRadix w.l.val := by
+    rw [htWireRadix_eq w.l.val]; exact htResCap_M_WOTS
+  let raw0 : Fin k → BitVec 256 := vecPrefix k (htResCap_le M_WOTS) (ω.wotsRaw w)
+  let rawC : Fin k → BitVec 256 := fun i => carryShift w.l.val (auth0CarryOf ω.v w) (raw0 i)
+  have hev := eval_resSearch_eq_resSearchFirstAux (fullOverlay base ω)
+    (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2)
+    (decodeHWotsCarry w.l.val) (auth0CarryOf ω.v w) (htWireRadix w.l.val) HT_CANDS (by decide)
+    (htMaxCtr w.l.val) 0 0 k rawC (by decide) (by simpa using hkEq)
+    (fun idx hc => by
+      simp only [Nat.zero_mul, Nat.zero_add] at hc ⊢
+      have hc0 : inResSearchPrefix w.l.val M_WOTS (ω.wotsRaw w)
+          (ctrOfResIdx (htWireRadix w.l.val) HT_CANDS idx.val) :=
+        (inResPrefixAux_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)
+          (htWireRadix w.l.val) HT_CANDS (htMaxCtr w.l.val) k 0 raw0 _).mp hc
+      exact fullOverlay_wireHWots base ω w idx hc0)
+  simp only [Nat.zero_mul, Nat.zero_add] at hev
+  rw [hev]
+  exact resSearchFirstAux_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)
+    (htWireRadix w.l.val) HT_CANDS (htMaxCtr w.l.val) k 0 raw0
+
+/-- EXT-8's `TrialRejected` under `fullOverlay` is "the secret trial returns `none`". -/
+theorem trialRejected_iff {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WOTS) (msg : Message) (i : Nat) :
+    CarryHonest.TrialRejected (fullOverlay base ω) ω.v (rOfAns (ω.prfMsg msg)) msg i ↔
+      trialFromSecrets base ω msg i = none := by
+  rw [trialFromSecrets_eq_none_iff]
+  unfold CarryHonest.TrialRejected
+  simp only [fullOverlay_wireHMsg, honestWotsSearch_fullOverlay]
+
+
+end ShrincsGolfCandidate.Bgs4.CarryGame

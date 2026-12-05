@@ -1,6 +1,4 @@
 import ShrincsGolfCandidate.Bgs4.Scheme
-import ShrincsGolfCandidate.Bgs4.PublicScheme
-import ShrincsGolfCandidate.Bgs4.PublicWire
 import ShrincsGolfCandidate.Bgs4.Machine.Base
 import ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
 import ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers
@@ -8,9 +6,6 @@ import ShrincsGolfCandidate.Bgs4.Machine.VerTree
 import ShrincsGolfCandidate.Bgs4.Machine.VerHtLoop
 import ShrincsGolfCandidate.Bgs4.Machine.BgsVerify
 import ShrincsGolfCandidate.Bgs4.Machine.SigUnpack
-import ShrincsGolfCandidate.Bgs4.Machine.GcUnpack
-import ShrincsGolfCandidate.Bgs4.Machine.GcBits
-import ShrincsGolfCandidate.Bgs4.Machine.SignCompact
 import ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 
 /-!
@@ -59,8 +54,6 @@ open ShrincsGolfCandidate.Bgs4.Machine.VerHtLoop
 open ShrincsGolfCandidate.Bgs4.Machine.BgsVerify
 open ShrincsGolfCandidate.Bgs4.Machine.SigCodec
 open ShrincsGolfCandidate.Bgs4.Machine.SigUnpack
-open ShrincsGolfCandidate.Bgs4.Machine.GcBits
-open ShrincsGolfCandidate.Bgs4.Machine.SignCompact
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 
 set_option maxRecDepth 8000
@@ -225,9 +218,17 @@ private theorem rVal_hmsg_regs (r : RVal) :
   obtain ⟨b0, b1⟩ := rPair_hmsg r _ _ hr hlo hhi
   exact ⟨a0.trans b0.symm, a1.trans b1.symm, a2⟩
 
+/-- `htMaxCtr l < 2^24`: the four HT counter ranges (`1,114,882` / `1,101,883`). -/
+private theorem htMaxCtr_lt_nat (l : Nat) (hl : l < 4) : 0 < htMaxCtr l ∧ htMaxCtr l ≤ 2 ^ 24 := by
+  interval_cases l <;> decide
+
+private theorem htMaxCtr_lt (l : Fin D_LAYERS) : 0 < htMaxCtr l.val ∧ htMaxCtr l.val ≤ 2 ^ 24 :=
+  htMaxCtr_lt_nat l.val l.isLt
+
 private theorem ctrsHt_lt {sig : Bytes S_BYTES} {p : ParsedSig} (h : decodeSig sig = some p)
-    (l : Fin D_LAYERS) : p.ctrsHt l < htWireRadix l.val :=
-  (decodeSig_encodable h).1 l
+    (l : Fin D_LAYERS) : p.ctrsHt l < 2 ^ 24 := by
+  rw [(decodeSig_wire h).2.2 l]
+  exact lt_of_lt_of_le (Nat.mod_lt _ (htMaxCtr_lt l).1) (htMaxCtr_lt l).2
 
 private theorem ctrW_eq (l : Nat) : ctrW l = BitVec.ofNat 64 (0x1350 + 8 * (l + 1)) := by
   unfold ctrW; congr 1; omega
@@ -236,26 +237,26 @@ private theorem ctrW_eq (l : Nat) : ctrW l = BitVec.ofNat 64 (0x1350 + 8 * (l + 
     SECTION 2: Initial State Memory Layout (`initialState submission .verify`)
     ============================================================================ -/
 
-private theorem initialState_verify_eq (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES) :
-    initialState submission .verify (msg, pk, w) =
-      ((((Riscv.initialMachine.writeBytesAsWords SEL_BASE d180SelData).writeBytesAsWords
+private theorem initialState_verify_eq (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES) :
+    initialState submission .verify (msg, pk, sig) =
+      ((((Riscv.initialMachine.writeBytesAsWords SEL_BASE d180GammaData).writeBytesAsWords
           (BitVec.ofNat 64 LAYOUT_MSG) (bytes msg)).writeBytesAsWords
           (BitVec.ofNat 64 LAYOUT_PK) (bytes pk)).writeBytesAsWords
-          (BitVec.ofNat 64 LAYOUT_SIG) (bytes w)).setReg .x2 SP_INIT := by
+          (BitVec.ofNat 64 LAYOUT_SIG) (bytes sig)).setReg .x2 SP_INIT := by
   unfold initialState submission inputBuffers
   change ((((Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 (Riscv.dataBase verifyImage)) verifyImage.data).writeBytesAsWords
     (BitVec.ofNat 64 LAYOUT_MSG) (bytes msg)).writeBytesAsWords
     (BitVec.ofNat 64 LAYOUT_PK) (bytes pk)).writeBytesAsWords
-    (BitVec.ofNat 64 LAYOUT_SIG) (bytes w)).setReg .x2 (BitVec.ofNat 64 (Riscv.dataBase verifyImage)) = _
+    (BitVec.ofNat 64 LAYOUT_SIG) (bytes sig)).setReg .x2 (BitVec.ofNat 64 (Riscv.dataBase verifyImage)) = _
   rw [dataBase_verify, verifyImage_data]
   rfl
 
 /-- The D180 select table is loaded at `SEL_BASE = dataBase verifyImage`; the inputs sit below it. -/
-private theorem initialState_verify_sel (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES) :
-    SelTableAt (initialState submission .verify (msg, pk, w)) := by
+private theorem initialState_verify_sel (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES) :
+    SelTableAt (initialState submission .verify (msg, pk, sig)) := by
   rw [initialState_verify_eq]
   refine SelTableAt.setReg ?_ _ _
-  refine SelTableAt.writeBytesAsWords_below ?_ _ _ (by simp [bytes, LAYOUT_SIG, PUB_BYTES, SEL_LO])
+  refine SelTableAt.writeBytesAsWords_below ?_ _ _ (by simp [bytes, LAYOUT_SIG, S_BYTES, SEL_LO])
   refine SelTableAt.writeBytesAsWords_below ?_ _ _ (by simp [bytes, LAYOUT_PK, SEL_LO])
   refine SelTableAt.writeBytesAsWords_below ?_ _ _ (by simp [bytes, LAYOUT_MSG, SEL_LO])
   exact SelTableAt.of_writeBytesAsWords _
@@ -272,29 +273,28 @@ private theorem pc_writeBytesAsWords (s : MachineState) (base : Word) (bs : List
       rw [ih _ hlen]
       rfl
 
-private theorem initialState_verify_pc (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES) :
-    (initialState submission .verify (msg, pk, w)).pc = 0x1000#64 := by
+private theorem initialState_verify_pc (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES) :
+    (initialState submission .verify (msg, pk, sig)).pc = 0x1000#64 := by
   rw [initialState_verify_eq]
   simp only [MachineState.setReg, pc_writeBytesAsWords]
   rfl
 
-private theorem initialState_verify_sp (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES) :
-    (initialState submission .verify (msg, pk, w)).getReg .x2 = SP_INIT := by
+private theorem initialState_verify_sp (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES) :
+    (initialState submission .verify (msg, pk, sig)).getReg .x2 = SP_INIT := by
   rw [initialState_verify_eq, MachineState.getReg_setReg_eq (by decide)]
 
-private theorem initialState_verify_pubBytes (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES)
-    (i : Nat) (hi : i < PUB_BYTES) :
-    (initialState submission .verify (msg, pk, w)).getByte (BitVec.ofNat 64 (80 + i)) =
-      w.extractLsb' (8 * i) 8 := by
+private theorem initialState_verify_sigBytes (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES) :
+    SigBytesAt (initialState submission .verify (msg, pk, sig)) sig := by
+  intro i hi
   rw [initialState_verify_eq]
-  change (MachineState.writeBytesAsWords _ (BitVec.ofNat 64 LAYOUT_SIG) (bytes w)).getByte
+  change (MachineState.writeBytesAsWords _ (BitVec.ofNat 64 LAYOUT_SIG) (bytes sig)).getByte
     (BitVec.ofNat 64 (LAYOUT_SIG + i)) = _
   rw [← bv_ofNat_add]
-  exact getByte_writeBytesAsWords_bytes _ _ w (by decide) (by decide) i hi
+  exact getByte_writeBytesAsWords_bytes _ _ sig (by decide) (by decide) i hi
 
-private theorem initialState_verify_pk (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES)
+private theorem initialState_verify_pk (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES)
     (k : Nat) (hk : k < 2) :
-    (initialState submission .verify (msg, pk, w)).getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) =
+    (initialState submission .verify (msg, pk, sig)).getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) =
       pk.extractLsb' (64 * k) 64 := by
   rw [initialState_verify_eq, MachineState.getMem_setReg]
   rw [getMem_writeBytesAsWords_ne]
@@ -308,12 +308,12 @@ private theorem initialState_verify_pk (msg : Message) (pk : PublicKey) (w : Byt
     intro heq
     have h1 := congrArg BitVec.toNat heq
     rw [bv_ofNat_toNat_small (by simp [LAYOUT_PK]; omega),
-        bv_ofNat_toNat_small (by simp [LAYOUT_SIG, PUB_BYTES] at hj ⊢; omega)] at h1
+        bv_ofNat_toNat_small (by simp [LAYOUT_SIG, S_BYTES] at hj ⊢; omega)] at h1
     simp [LAYOUT_PK, LAYOUT_SIG] at h1; omega
 
-private theorem initialState_verify_msg (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES)
+private theorem initialState_verify_msg (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES)
     (k : Nat) (hk : k < 4) :
-    (initialState submission .verify (msg, pk, w)).getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) =
+    (initialState submission .verify (msg, pk, sig)).getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) =
       msg.extractLsb' (64 * k) 64 := by
   rw [initialState_verify_eq, MachineState.getMem_setReg]
   rw [getMem_writeBytesAsWords_ne]
@@ -336,16 +336,13 @@ private theorem initialState_verify_msg (msg : Message) (pk : PublicKey) (w : By
     intro heq
     have h1 := congrArg BitVec.toNat heq
     rw [bv_ofNat_toNat_small (by simp [LAYOUT_MSG]; omega),
-        bv_ofNat_toNat_small (by simp [LAYOUT_SIG, PUB_BYTES] at hj ⊢; omega)] at h1
+        bv_ofNat_toNat_small (by simp [LAYOUT_SIG, S_BYTES] at hj ⊢; omega)] at h1
     simp [LAYOUT_MSG, LAYOUT_SIG] at h1; omega
 
 /-! ============================================================================
     SECTION 3: Symbolic Basic Blocks of `_start` (words `3..28`, `316..328`)
     ============================================================================ -/
 
-private def vrBlkJumpW  : List (BitVec 32) := (verifyTopCode.drop 0).take 1
-private def vrBlkWiden  : List (BitVec 32) := (verifyStubs.drop 13).take 4
-private def vrBlkJumpB  : List (BitVec 32) := (verifyStubs.drop 18).take 1
 private def vrBlkPadChk : List (BitVec 32) := (verifyTopCode.drop 3).take 1
 private def vrBlkRIdx   : List (BitVec 32) := (verifyTopCode.drop 4).take 1
 private def vrBlkHMsg   : List (BitVec 32) := (verifyTopCode.drop 6).take 20
@@ -355,9 +352,6 @@ private def vrBlkPk1    : List (BitVec 32) := (verifyTopCode.drop 337).take 3
 private def vrBlkOk     : List (BitVec 32) := (verifyTopCode.drop 340).take 2
 private def vrBlkFail   : List (BitVec 32) := (verifyTopCode.drop 343).take 2
 
-shrincs_block vrSymJumpW   := symRun {} vrBlkJumpW   0x1000#64 4
-shrincs_block vrSymWiden   := symRun {} vrBlkWiden   0x1000#64 8
-shrincs_block vrSymJumpB   := symRun {} vrBlkJumpB   0x1000#64 4
 shrincs_block vrSymPadChk  := symRun {} vrBlkPadChk  0x1000#64 8
 shrincs_block vrSymRIdx    := symRun {} vrBlkRIdx    0x1000#64 8
 shrincs_block vrSymHMsg    := symRun {} vrBlkHMsg    0x1000#64 28
@@ -367,9 +361,6 @@ shrincs_block vrSymPk1     := symRun {} vrBlkPk1     0x1000#64 8
 shrincs_block vrSymOk      := symRun {} vrBlkOk      0x1000#64 8
 shrincs_block vrSymFail    := symRun {} vrBlkFail    0x1000#64 8
 
-private theorem vrIndepJumpW   : allPcIndep vrBlkJumpW   = true := rfl
-private theorem vrIndepWiden   : allPcIndep vrBlkWiden   = true := rfl
-private theorem vrIndepJumpB   : allPcIndep vrBlkJumpB   = true := rfl
 private theorem vrIndepPadChk  : allPcIndep vrBlkPadChk  = true := rfl
 private theorem vrIndepRIdx    : allPcIndep vrBlkRIdx    = true := rfl
 private theorem vrIndepHMsg    : allPcIndep vrBlkHMsg    = true := rfl
@@ -379,9 +370,6 @@ private theorem vrIndepPk1     : allPcIndep vrBlkPk1     = true := rfl
 private theorem vrIndepOk      : allPcIndep vrBlkOk      = true := rfl
 private theorem vrIndepFail    : allPcIndep vrBlkFail    = true := rfl
 
-private theorem vrPresJumpW   : regFilePreserved [] vrSymJumpW.res.st.regs = true := rfl
-private theorem vrPresWiden   : regFilePreserved [.x5, .x6] vrSymWiden.res.st.regs = true := rfl
-private theorem vrPresJumpB   : regFilePreserved [] vrSymJumpB.res.st.regs = true := rfl
 private theorem vrPresPadChk  : regFilePreserved [] vrSymPadChk.res.st.regs = true := rfl
 private theorem vrPresRIdx    : regFilePreserved [.x10] vrSymRIdx.res.st.regs = true := rfl
 private theorem vrPresHMsg    : regFilePreserved [.x5, .x6, .x7, .x10, .x11, .x12] vrSymHMsg.res.st.regs = true := rfl
@@ -389,19 +377,15 @@ private theorem vrPresHMsgChk : regFilePreserved [] vrSymHMsgChk.res.st.regs = t
 private theorem vrPresPk0     : regFilePreserved [.x5, .x6, .x7] vrSymPk0.res.st.regs = true := rfl
 private theorem vrPresPk1     : regFilePreserved [.x5, .x7] vrSymPk1.res.st.regs = true := rfl
 
-private theorem vrMemNilJumpW   : vrSymJumpW.res.st.mem = [] := rfl
-private theorem vrMemNilJumpB   : vrSymJumpB.res.st.mem = [] := rfl
 private theorem vrMemNilPadChk  : vrSymPadChk.res.st.mem = [] := rfl
 private theorem vrMemNilRIdx    : vrSymRIdx.res.st.mem = [] := rfl
 private theorem vrMemNilHMsgChk : vrSymHMsgChk.res.st.mem = [] := rfl
 private theorem vrMemNilPk0     : vrSymPk0.res.st.mem = [] := rfl
 private theorem vrMemNilPk1     : vrSymPk1.res.st.mem = [] := rfl
 
-private theorem vrCallIT : ∀ s : MachineState, s.pc = 0x248c#64 →
-    Steps verifyImage s 1 1 ((s.setReg .x1 0x2490#64).setPC AutoLayout.VR_PC_init_tables) := by
-  intro s hpc
-  exact Steps.of_jal_ra_code AutoLayout.codeAt_VR_stubs 17 0x8dcff0ef#32 _ rfl rfl
-    0x2490#64 AutoLayout.VR_PC_init_tables (by decide) (by decide) s (by rw [hpc]; decide)
+private theorem vrCallIT : ∀ s : MachineState, s.pc = TP 0 →
+    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 1)).setPC AutoLayout.VR_PC_init_tables) :=
+  Steps.of_jal_ra_code codeAt_verifyTop 0 0x568000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallDp : ∀ s : MachineState, s.pc = TP 1 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 2)).setPC AutoLayout.VR_PC_bgs_build_dp) :=
@@ -415,80 +399,13 @@ private theorem vrCallRsn : ∀ s : MachineState, s.pc = TP 5 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 6)).setPC AutoLayout.VR_PC_read_sig_node) :=
   Steps.of_jal_ra_code codeAt_verifyTop 5 0x649000ef#32 _ rfl rfl _ _ rfl (by decide)
 
+private theorem vrCallChk : ∀ s : MachineState, s.pc = TP 27 →
+    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 28)).setPC AutoLayout.VR_PC_bgs_check_hmsg) :=
+  Steps.of_jal_ra_code codeAt_verifyTop 27 0x1f1000ef#32 _ rfl rfl _ _ rfl (by decide)
+
 private theorem vrCallEr : ∀ s : MachineState, s.pc = TP 29 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 30)).setPC AutoLayout.VR_PC_bgs_extract_ranks) :=
   Steps.of_jal_ra_code codeAt_verifyTop 29 0x299000ef#32 _ rfl rfl _ _ rfl (by decide)
-
-/-! ### Gate carry: `vgate` (verify word `27` → appended words `1263..1282`)
-
-`c16 = gateC16 mAns` is read from `DIG`, cleared there (so `bgs_check_hmsg` sees `gateXor c16 mAns` and tests
-`decodeHMsgLo mAns`), ORed into `NARR[180].w0` (`gcSpliceSig`), and `bgs_check_hmsg` is tail-called. -/
-
-private def vgLit : List (BitVec 32) := (verifyCode.drop 1263).take 20
-private theorem codeAt_vg : CodeAt verifyImage 0x23bc#64 vgLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-shrincs_block vgSym := symRun {} vgLit 0x1000#64 28
-private theorem vgIndep : allPcIndep vgLit = true := rfl
-private theorem vgPres : regFilePreserved [.x5, .x6, .x7, .x11] vgSym.res.st.regs = true := rfl
-
-private theorem vrCallVg : ∀ s : MachineState, s.pc = TP 27 →
-    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 28)).setPC 0x23bc#64) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 27 0x350010ef#32 _ rfl rfl _ _ rfl (by decide)
-
-set_option maxHeartbeats 800000 in
-private theorem vgate_spec (mAns : BitVec 256) (w : Node) (hw : InGC w)
-    (s : MachineState) (hpc : s.pc = TP 27) (hdig : DigValid mAns s) (hn : NarrAt s 180 (gcSplice w 0)) :
-    ∃ t, Steps verifyImage s 21 21 t ∧ t.pc = AutoLayout.VR_PC_bgs_check_hmsg ∧ t.getReg .x1 = TP 28 ∧
-      DigValid (gateXor (gateC16 mAns) mAns) t ∧ NarrAt t 180 (gcSplice w (gateC16 mAns)) ∧
-      RegsPreserved [.x1, .x5, .x6, .x7, .x11] s t ∧
-      MemEqOutside [(0x1240, 0x1250), (0x4680, 0x4688)] s t := by
-  obtain ⟨hd0, hd1, hd2, hd3⟩ := hdig
-  obtain ⟨hn0, hn8, hn16⟩ := hn
-  have hstJ := vrCallVg s hpc
-  set sJ := (s.setReg .x1 (TP 28)).setPC 0x23bc#64 with hsJ
-  have hmJ : ∀ a, sJ.getMem a = s.getMem a := memEq_jal s _ _
-  have hobl : vgSym.res.obligs sJ := by
-    (simp only [Result.obligs, vgSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]) <;> decide
-  have hst := symRun_reloc vgSym vgIndep codeAt_vg sJ rfl hobl
-  set t := vgSym.res.st.toState sJ (vgSym.res.pc.eval sJ + (0x23bc#64 - 0x1000#64)) with ht
-  have hregs : RegsPreserved [.x5, .x6, .x7, .x11] sJ t := SymState.regsPreserved vgPres sJ _
-  have hm : MemEqOutside [(0x1240, 0x1250), (0x4680, 0x4688)] sJ t := by
-    apply SymState.memEqOutside
-    intro kv hkv a ha
-    have ha1 := ha (0x1240, 0x1250) (by simp)
-    have ha2 := ha (0x4680, 0x4688) (by simp)
-    simp only [vgSym.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-    rcases hkv with rfl | rfl | rfl <;>
-      (simp only [Addr.eval, E.eval]; intro heq; rw [heq] at ha1 ha2; revert ha1 ha2; decide)
-  have hd0J : sJ.getMem 0x1240#64 = hMsgW0 mAns := (hmJ _).trans hd0
-  have hd1J : sJ.getMem 0x1248#64 = hMsgW1 mAns := (hmJ _).trans hd1
-  have hn0J : sJ.getMem 0x4680#64 = nodeLo0 (gcSplice w 0) := (hmJ _).trans hn0
-  have hc := gateC16_lt mAns
-  refine ⟨t, Steps.of_eq (hstJ.trans hst) rfl rfl, ?_, ?_, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
-  · simp only [ht, SymState.toState_pc, vgSym.res, E.eval]; decide
-  · rw [hregs .x1 (by decide)]; exact jal_ra s _ _
-  · show t.getMem 0x1240#64 = _
-    simp only [ht, SymState.toState_getMem, vgSym.res, memEval, Addr.eval, E.eval, BinOp.eval,
-      BitVec.reduceEq, ↓reduceIte, hd0J]
-    rw [hMsgW0_gateClear]; rfl
-  · show t.getMem 0x1248#64 = _
-    simp only [ht, SymState.toState_getMem, vgSym.res, memEval, Addr.eval, E.eval, BinOp.eval,
-      BitVec.reduceEq, ↓reduceIte, hd1J]
-    rw [hMsgW1_gateClear]; rfl
-  · rw [show ADDR_DIG + 16#64 = 0x1250#64 by decide, hm 0x1250#64 (by intro rng hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide),
-      hmJ, show (0x1250#64 : Word) = ADDR_DIG + 16#64 by decide, hd2, hMsgW2_gateXor]
-  · rw [show ADDR_DIG + 24#64 = 0x1258#64 by decide, hm 0x1258#64 (by intro rng hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide),
-      hmJ, show (0x1258#64 : Word) = ADDR_DIG + 24#64 by decide, hd3, hMsgW3_gateXor]
-  · rw [show narrW 180 0 = 0x4680#64 by decide]
-    simp only [ht, SymState.toState_getMem, vgSym.res, memEval, Addr.eval, E.eval, BinOp.eval,
-      BitVec.reduceEq, ↓reduceIte, hn0J, hd0J, hd1J]
-    rw [← nodeLo0_gcSplice_or hw hc, ← gateC16_word mAns]; rfl
-  · rw [show narrW 180 8 = 0x4688#64 by decide, hm 0x4688#64 (by intro rng hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide),
-      hmJ, show (0x4688#64 : Word) = narrW 180 8 by decide, hn8, nodeLo1_gcSplice hw hc]
-  · rw [show narrW 180 16 = 0x4690#64 by decide, hm 0x4690#64 (by intro rng hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide),
-      hmJ, show (0x4690#64 : Word) = narrW 180 16 by decide, hn16, nodeHiBit_gcSplice hw hc]
-  · intro r hr
-    rw [hregs r (fun h => hr (by simp at h ⊢; tauto)), jal_getReg s _ _ r (fun h => hr (by simp at h ⊢; tauto))]
-  · intro a ha; rw [hm a ha, hmJ]
 
 private theorem ver_fail_eq : AutoLayout.VR_PC_ver_fail = TP 343 := by decide
 
@@ -621,13 +538,9 @@ private theorem verify_phase_pk (s₀ : MachineState) (pk : PublicKey)
 
 private theorem htSafe_bgs : HtSafe verBgsFtsMem := by unfold HtSafe verBgsFtsMem; decide
 
-private theorem htLoopMax_four :
-    htLoopMaxSteps 4 0 = 66807 ∧ htLoopMaxCycles 4 0 = 326635 := by
-  decide
-
 private theorem verify_tail (s₀ : MachineState) (pk : PublicKey)
     (hpk₀ : ∀ k < 2, s₀.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64)
-    (p : ParsedSig) (hp : EncodableFull p) (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val)
+    (p : ParsedSig) (hp : Encodable p) (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24)
     (ans : BitVec 256) (gd : GoodDigest) (hdec : decodeHMsg ans = some gd)
     (s : MachineState) (hpc : s.pc = TP 30) (hsp : s.getReg .x2 = SP_INIT)
     (hdig : DigValid ans s) (hinv : HtInv p s) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s)
@@ -639,8 +552,8 @@ private theorem verify_tail (s₀ : MachineState) (pk : PublicKey)
         match topRes with
         | none => pure none
         | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none)
-      106000
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 445000) := by
+      92800
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 429900) := by
   have hnbgs : NarrBgsAt s p := fun i hi => by
     have hnc : narrCarryLayer i = none := by
       unfold narrCarryLayer
@@ -684,11 +597,10 @@ private theorem verify_tail (s₀ : MachineState) (pk : PublicKey)
 
 private theorem htSafe_er : HtSafe bgsExtractRanksMem := by unfold HtSafe bgsExtractRanksMem; decide
 
-private theorem verify_phase2_chk (s₀ : MachineState) (pk : PublicKey)
+private theorem verify_phase2 (s₀ : MachineState) (pk : PublicKey)
     (hpk₀ : ∀ k < 2, s₀.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64)
-    (p : ParsedSig) (hp : EncodableFull p) (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val) (mAns : BitVec 256)
-    (s : MachineState) (hpc : s.pc = AutoLayout.VR_PC_bgs_check_hmsg) (hra : s.getReg .x1 = TP 28)
-    (hsp : s.getReg .x2 = SP_INIT)
+    (p : ParsedSig) (hp : Encodable p) (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24) (mAns : BitVec 256)
+    (s : MachineState) (hpc : s.pc = TP 27) (hsp : s.getReg .x2 = SP_INIT)
     (hdig : DigValid mAns s) (hinv : HtInv p s) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s)
     (hsel : SelTableAt s) (hinp : InputsIntact s₀ s) :
     SimRun verifyImage s
@@ -700,18 +612,24 @@ private theorem verify_phase2_chk (s₀ : MachineState) (pk : PublicKey)
            match topRes with
            | none => pure none
            | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none)
-      106400
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 445600) := by
+      140718
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 478018) := by
   have hsubChk : CodeAt verifyImage (TP 28) vrBlkHMsgChk :=
     CodeAt.sub codeAt_verifyTop 28 1 (by rw [verifyTopCode_len]; decide)
   obtain ⟨hd0, hd1, hd2, hd3⟩ := hdig
-  -- `bgs_check_hmsg` (≤ 42 steps), entered from `vgate` with `ra = TP 28`
+  -- jal bgs_check_hmsg (word 27) + `bgs_check_hmsg` (≤ 42 steps)
+  have hstJ := vrCallChk s hpc
+  set sC0 := (s.setReg .x1 (TP 28)).setPC AutoLayout.VR_PC_bgs_check_hmsg with hsC0
+  have hmemC0 : ∀ a, sC0.getMem a = s.getMem a := memEq_jal s _ _
   obtain ⟨kCh, cCh, sC1, hkCh, hcCh, hstCh, hpcC1, hsC1_a0, hregsCh, hmemCh⟩ :=
-    bgsCheckHMsg_spec codeAt_bgsCheckHMsg_verify mAns s hpc hd0 hd1 hd2 hd3
-  have hpcC1' : sC1.pc = TP 28 := by rw [hpcC1, hra] <;> decide
-  have hmemC1 : ∀ a, sC1.getMem a = s.getMem a := fun a => hmemCh a
+    bgsCheckHMsg_spec codeAt_bgsCheckHMsg_verify mAns sC0 (jal_pc s _ _)
+      (by rw [hmemC0]; exact hd0) (by rw [hmemC0]; exact hd1) (by rw [hmemC0]; exact hd2)
+      (by rw [hmemC0]; exact hd3)
+  have hraC0 : sC0.getReg .x1 = TP 28 := jal_ra s _ _
+  have hpcC1' : sC1.pc = TP 28 := by rw [hpcC1, hraC0] <;> decide
+  have hmemC1 : ∀ a, sC1.getMem a = s.getMem a := fun a => (hmemCh a).trans (hmemC0 a)
   have hspC1 : sC1.getReg .x2 = SP_INIT :=
-    (hregsCh .x2 (by unfold bgsCheckHMsgClob; decide)).trans hsp
+    (hregsCh .x2 (by unfold bgsCheckHMsgClob; decide)).trans ((jal_getReg s _ _ .x2 (by decide)).trans hsp)
   -- beqz a0, ver_fail (word 28)
   have hstChk : Steps verifyImage sC1 1 1 _ :=
     symRun_reloc vrSymHMsgChk vrIndepHMsgChk hsubChk sC1 hpcC1' trivial
@@ -720,8 +638,8 @@ private theorem verify_phase2_chk (s₀ : MachineState) (pk : PublicKey)
   have hregs7 : RegsPreserved [] sC1 s7 := SymState.regsPreserved vrPresHMsgChk sC1 _
   have hmem7 : ∀ a, s7.getMem a = s.getMem a := fun a =>
     (SymState.memEq_of_nil vrMemNilHMsgChk sC1 _ a).trans (hmemC1 a)
-  have hChkAll : Steps verifyImage s (kCh + 1) (cCh + 1) s7 :=
-    Steps.of_eq (hstCh.trans hstChk) (by omega) (by omega)
+  have hChkAll : Steps verifyImage s (1 + kCh + 1) (1 + cCh + 1) s7 :=
+    Steps.of_eq ((hstJ.trans hstCh).trans hstChk) (by omega) (by omega)
   have hiff := decodeHMsg_isSome_iff_gateOk mAns
   cases hdm : decodeHMsg mAns with
   | none =>
@@ -743,14 +661,17 @@ private theorem verify_phase2_chk (s₀ : MachineState) (pk : PublicKey)
       simp only [hs7_def, SymState.toState_pc, vrSymHMsgChk.res, E.eval, CmpOp.eval, hsC1_a0',
         show (1#64 == 0#64) = false by decide, Bool.false_eq_true, ↓reduceIte]
         <;> decide
-    -- jal bgs_extract_ranks (word 29) + `bgs_extract_ranks` (160 steps, 214 cycles)
+    -- jal bgs_extract_ranks (word 29) + `bgs_extract_ranks` with its checked lookup bound
     have hstJE := vrCallEr s7 hpc7
     set s8 := (s7.setReg .x1 (TP 30)).setPC AutoLayout.VR_PC_bgs_extract_ranks with hs8
     have hmem8 : ∀ a, s8.getMem a = s.getMem a := fun a => (memEq_jal s7 _ _ a).trans (hmem7 a)
     have hsel8 : SelTableAt s8 := hsel.of_getMem_eq (fun a _ => hmem8 a)
-    obtain ⟨s9, hst9, hpc9, hranks9, hregs9, hmem9⟩ :=
-      bgsExtractRanks_spec codeAt_bgsExtractRanks_verify mAns s8 (jal_pc s7 _ _)
-        (by rw [hmem8]; exact hd2) (by rw [hmem8]; exact hd3) hsel8
+    have hsp8 : s8.getReg .x2 = SEL_BASE :=
+      (jal_getReg s7 _ _ .x2 (by decide)).trans ((hregs7 .x2 (by decide)).trans hspC1)
+    obtain ⟨s9, lookup, hst9, hlookup, hpc9, hranks9, hregs9, hmem9⟩ :=
+      bgsExtractRanks_spec (gammaBase := 0x23b4#64) (call := 0x7e4002ef#32) (off := 0x7e4#21)
+        codeAt_bgsExtractRanks_verify rfl rfl codeAt_gammaSelect_verify mAns s8 (jal_pc s7 _ _)
+        (by rw [hmem8]; exact hd2) (by rw [hmem8]; exact hd3) hsel8 hsp8
     have hra8 : s8.getReg .x1 = TP 30 := jal_ra s7 _ _
     have hpc9' : s9.pc = TP 30 := by rw [hpc9, hra8] <;> decide
     have hm9 : MemEqOutside bgsExtractRanksMem s s9 := fun a ha => (hmem9 a ha).trans (hmem8 a)
@@ -761,7 +682,9 @@ private theorem verify_phase2_chk (s₀ : MachineState) (pk : PublicKey)
         ((jal_getReg s7 _ _ .x2 (by decide)).trans ((hregs7 .x2 (by decide)).trans hspC1))
     have hdig9 : DigValid mAns s9 :=
       DigValid.of_memEqOutside ⟨hd0, hd1, hd2, hd3⟩ hm9 (by unfold bgsExtractRanksMem; decide)
-    have hPre : Steps verifyImage s (kCh + 1 + 1 + 160) (cCh + 1 + 1 + 214) s9 :=
+    have hlookup' : lookup ≤ 47592 := by
+      simpa [RANK_LOOKUP_MAX, gammaMaxGapCycles] using hlookup
+    have hPre : Steps verifyImage s (1 + kCh + 1 + 1 + (86 + lookup)) (1 + cCh + 1 + 1 + (140 + lookup)) s9 :=
       Steps.of_eq ((hChkAll.trans hstJE).trans hst9) (by omega) (by omega)
     refine (SimRun.steps_then hPre
       (verify_tail s₀ pk hpk₀ p hp hctrs mAns gd hdm s9 hpc9' hsp9 hdig9
@@ -772,75 +695,6 @@ private theorem verify_phase2_chk (s₀ : MachineState) (pk : PublicKey)
         (hinp.of_memEqOutside hm9 (by unfold bgsExtractRanksMem; decide)))).conseq (by omega) ?_
     rintro t res c ⟨c', ⟨hh, hcy⟩, _, rfl⟩ _
     exact ⟨hh, by simp only [ExecCost.add]; omega⟩
-
-private theorem ctrsHtAt_gcSplice {p : ParsedSig} {c c' : Nat} {s : MachineState}
-    (h : CtrsHtAt (gcSpliceSig p c) s) : CtrsHtAt (gcSpliceSig p c') s := h
-
-private theorem ctrsHt_lt_gcSplice {p : ParsedSig} {c : Nat} (h : ∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val) :
-    ∀ l : Fin D_LAYERS, (gcSpliceSig p c).ctrsHt l < htWireRadix l.val := h
-
-set_option maxRecDepth 100000 in
-/-- Phase 2 from word `27` (gate carry): `vgate` splices `c16 = gateC16 mAns` into `NARR[180]` and clears it in
-    `DIG`, then `verify_phase2_chk` on `gcSpliceSig p0 c16` and `gateXor c16 mAns` (`decodeHMsgLo mAns`). -/
-private theorem verify_phase2 (s₀ : MachineState) (pk : PublicKey)
-    (hpk₀ : ∀ k < 2, s₀.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64)
-    (p0 : ParsedSig) (hp0 : Encodable p0) (hctrs : ∀ l : Fin D_LAYERS, p0.ctrsHt l < htWireRadix l.val) (mAns : BitVec 256)
-    (s : MachineState) (hpc : s.pc = TP 27) (hsp : s.getReg .x2 = SP_INIT)
-    (hdig : DigValid mAns s) (hinv : HtInv (gcSpliceSig p0 0) s) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s)
-    (hsel : SelTableAt s) (hinp : InputsIntact s₀ s) :
-    SimRun verifyImage s
-      (match decodeHMsgLo mAns with
-       | none => pure none
-       | some gd => do
-           let children ← bgsVerifyFtsM gd (bgsNodesOf (gcSpliceSig p0 (gateC16 mAns)))
-           let topRes ← verifyHtLoop (gcSpliceSig p0 (gateC16 mAns)) D_LAYERS gd.pos.toNat children
-           match topRes with
-           | none => pure none
-           | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none)
-      106425
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 445625) := by
-  have hw : InGC (narrNodeOf p0 180) := inGC_of_encodable hp0
-  have hc := gateC16_lt mAns
-  have hn180 : NarrAt s 180 (gcSplice (narrNodeOf p0 180) 0) := by
-    have h := hinv.1 180 (by decide)
-    unfold NarrAtVer at h
-    rw [show narrCarryLayer 180 = none by decide, narrNodeOf_gcSpliceSig, if_pos rfl] at h
-    exact h
-  obtain ⟨t, hst, hpcT, hraT, hdigT, hnT, hregsT, hm⟩ := vgate_spec mAns _ hw s hpc hdig hn180
-  have hal : ∀ rng ∈ [((0x1240 : Nat), (0x1250 : Nat)), (0x4680, 0x4688)], rng.1 % 8 = 0 ∧ rng.2 % 8 = 0 := by
-    decide
-  have hinvT : HtInv (gcSpliceSig p0 (gateC16 mAns)) t := by
-    refine ⟨fun i hi => ?_, VerHtLoop.htParams_of_memEqOutside hinv.2.1 hm (by intro rng hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega),
-      ctrsHt_of_memEqOutside (ctrsHtAt_gcSplice hinv.2.2) hm (by intro rng hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega)⟩
-    by_cases h180 : i = 180
-    · subst h180
-      unfold NarrAtVer
-      rw [show narrCarryLayer 180 = none by decide, narrNodeOf_gcSpliceSig, if_pos rfl]
-      exact hnT
-    · have hprev := hinv.1 i hi
-      rw [narrNodeOf_gcSpliceSig, if_neg h180] at hprev ⊢
-      have hiN : i < 181 := hi
-      have hsame : ∀ off < 24, t.getMem (narrW i off) = s.getMem (narrW i off) := fun off hoff => by
-        have hN : (narrW i off).toNat = 0x3000 + 32 * i + off := narrW_toNat (by unfold N_NARR; omega) (by omega)
-        exact hm (narrW i off) (by
-          intro rng hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl <;> (dsimp only; omega))
-      unfold NarrAtVer at hprev ⊢
-      cases hcl : narrCarryLayer i with
-      | some l => rw [hcl] at hprev; exact ⟨(hsame 0 (by norm_num)).trans hprev.1, (hsame 8 (by norm_num)).trans hprev.2.1,
-                         (hsame 16 (by norm_num)).trans hprev.2.2⟩
-      | none => rw [hcl] at hprev; exact ⟨(hsame 0 (by norm_num)).trans hprev.1, (hsame 8 (by norm_num)).trans hprev.2.1,
-                       (hsame 16 (by norm_num)).trans hprev.2.2⟩
-  refine (SimRun.steps_then hst (verify_phase2_chk s₀ pk hpk₀ (gcSpliceSig p0 (gateC16 mAns))
-      (encodableFull_gcSpliceSig hp0 hc) hctrs (gateXor (gateC16 mAns) mAns) t hpcT hraT
-      (by rw [hregsT .x2 (by decide), hsp]) hdigT hinvT
-      (ccap_of_memEqOutside hccap hm hal (by intro rng hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega))
-      (dp_of_memEqOutside hdp hm hal (by intro rng hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega))
-      (hsel.of_memEqOutside hm (by intro rng hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-                                   rcases hr with rfl | rfl <;> (unfold SEL_LO; decide)))
-      (hinp.of_memEqOutside hm (by intro rng hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega)))).conseq (by omega) ?_
-  rintro t' res c ⟨c', ⟨hh, hcy⟩, _, rfl⟩ _
-  exact ⟨hh, by simp only [ExecCost.add]; omega⟩
 
 /-! ============================================================================
     SECTION 8: `R` and `H_msg` (words `4..26`), then phase 2
@@ -862,23 +716,23 @@ private theorem writeHash_memEqOutside_dig (s : MachineState) (mAns : BitVec 256
 private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : PublicKey)
     (hpk₀ : ∀ k < 2, s₀.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64)
     (hmsg₀ : ∀ k < 4, s₀.getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) = msg.extractLsb' (64 * k) 64)
-    (p0 : ParsedSig) (hp0 : Encodable p0) (hctrs : ∀ l : Fin D_LAYERS, p0.ctrsHt l < htWireRadix l.val)
+    (p : ParsedSig) (hp : Encodable p) (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24)
     (s : MachineState) (hpc : s.pc = TP 4) (hsp : s.getReg .x2 = SP_INIT)
-    (hinv : HtInv (gcSpliceSig p0 0) s) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s)
+    (hinv : HtInv p s) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s)
     (hsel : SelTableAt s) (hinp : InputsIntact s₀ s) :
     SimRun verifyImage s
       (do
-        let hAns ← hQuery (wireHMsg p0.r msg)
-        match decodeHMsgLo hAns with
+        let hAns ← hQuery (wireHMsg p.r msg)
+        match decodeHMsg hAns with
         | none => pure none
         | some gd => do
-            let children ← bgsVerifyFtsM gd (bgsNodesOf (gcSpliceSig p0 (gateC16 hAns)))
-            let topRes ← verifyHtLoop (gcSpliceSig p0 (gateC16 hAns)) D_LAYERS gd.pos.toNat children
+            let children ← bgsVerifyFtsM gd (bgsNodesOf p)
+            let topRes ← verifyHtLoop p D_LAYERS gd.pos.toNat children
             match topRes with
             | none => pure none
             | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none)
-      106825
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 446625) := by
+      141118
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 479018) := by
   have hsubRI : CodeAt verifyImage (TP 4) vrBlkRIdx :=
     CodeAt.sub codeAt_verifyTop 4 1 (by rw [verifyTopCode_len]; decide)
   have hsubHM : CodeAt verifyImage (TP 6) vrBlkHMsg :=
@@ -895,15 +749,14 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
   set s2 := (s1.setReg .x1 (TP 6)).setPC AutoLayout.VR_PC_read_sig_node with hs2_def
   have hmem2 : ∀ a, s2.getMem a = s.getMem a := fun a => (memEq_jal s1 _ _ a).trans (hmem1 a)
   have hs2_10 : s2.getReg .x10 = BitVec.ofNat 64 12 := (jal_getReg s1 _ _ .x10 (by decide)).trans hs1_10
-  have hnarr2 : NarrAt s2 12 (narrNodeOf (gcSpliceSig p0 0) 12) := by
+  have hnarr2 : NarrAt s2 12 (narrNodeOf p 12) := by
     have h := hinv.1.narrAt_lt141 (i := 12) (by decide)
     exact ⟨(hmem2 _).trans h.1, (hmem2 _).trans h.2.1, (hmem2 _).trans h.2.2⟩
   obtain ⟨s3, hst3, hpc3, h14, h15, h16, hmem3, hregs3⟩ :=
     readSigNode_narr codeAt_readSigNode_verify s2 (jal_pc s1 _ _) 12 (by decide) hs2_10 _ hnarr2
-  have hR : narrNodeOf (gcSpliceSig p0 0) 12 = p0.r.setWidth 129 := by
-    rw [narrNodeOf_gcSpliceSig, if_neg (by decide)]; exact narrNodeOf_R p0
+  have hR : narrNodeOf p 12 = p.r.setWidth 129 := narrNodeOf_R p
   rw [hR] at h14 h15 h16
-  obtain ⟨hr0, hr1, hr2⟩ := rVal_hmsg_regs p0.r
+  obtain ⟨hr0, hr1, hr2⟩ := rVal_hmsg_regs p.r
   rw [hr0] at h14; rw [hr1] at h15; rw [hr2] at h16
   have hra2 : s2.getReg .x1 = TP 6 := jal_ra s1 _ _
   have hpc3' : s3.pc = TP 6 := by rw [hpc3, hra2] <;> decide
@@ -938,7 +791,7 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
       (by decide) (by decide)
   have hinp3 : InputsIntact s₀ s3 := hinp.of_memEq hmem3'
   have hsh8 : (8#64 : Word).toNat % 64 = 8 := rfl
-  have hquery : hashInput s4 = wireHMsg p0.r msg := by
+  have hquery : hashInput s4 = wireHMsg p.r msg := by
     rw [hashInput_eq_mkQuery s4 ADDR_HBUF 1 le_rfl hs4_10 hs4_11 (by decide) (by decide)]
     unfold wireHMsg
     apply mkQuery_congr; intro j hj
@@ -976,8 +829,8 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
       simp only [hs4_def, SymState.toState_getMem, vrSymHMsg.res, memEval, Addr.eval, E.eval,
         BitVec.reduceEq, Nat.reduceEqDiff, ↓reduceIte]
   -- invariants at s4
-  have hinv3 : HtInv (gcSpliceSig p0 0) s3 := hinv.of_memEq hmem3'
-  have hinv4 : HtInv (gcSpliceSig p0 0) s4 := hinv3.of_memEqOutside hm4 htSafe_hbuf
+  have hinv3 : HtInv p s3 := hinv.of_memEq hmem3'
+  have hinv4 : HtInv p s4 := hinv3.of_memEqOutside hm4 htSafe_hbuf
   have hal_hbuf : ∀ rng ∈ [((0x1000 : Nat), (0x1040 : Nat))], rng.1 % 8 = 0 ∧ rng.2 % 8 = 0 := by decide
   have hccap4 : CCapTableAt s4 :=
     ccap_of_memEqOutside (ccap_of_memEq hccap hmem3') hm4 hal_hbuf (by decide)
@@ -989,8 +842,8 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
   have hPre : Steps verifyImage s (1 + 1 + 7 + 20) (1 + 1 + 7 + 20) s4 :=
     Steps.of_eq (((hst1.trans hstJ).trans hst3).trans hst4) (by omega) (by omega)
   have hHMsgRun := SimRun.steps_then hPre (SimRun.of_hash hfEcall hs4_5 hvalid hquery)
-  refine (SimRun.bind hHMsgRun (m₂ := 106425)
-    (P₂ := fun _ _ _ t o c => HaltOut t o ∧ c.cycles ≤ 445625)
+  refine (SimRun.bind hHMsgRun (m₂ := 140718)
+    (P₂ := fun _ _ _ t o c => HaltOut t o ∧ c.cycles ≤ 478018)
     (fun sHash mAns _ ⟨_, ⟨hsHash_eq, _⟩, _, _⟩ _ => by
       subst hsHash_eq
       have hpcH : (writeHash s4 mAns).pc = TP 27 := by rw [writeHash_pc, hpc4]; decide
@@ -1002,7 +855,7 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
       have hmH := writeHash_memEqOutside_dig s4 mAns hs4_12
       have hal_dig : ∀ rng ∈ [((0x1240 : Nat), (0x1260 : Nat))], rng.1 % 8 = 0 ∧ rng.2 % 8 = 0 := by
         decide
-      exact verify_phase2 s₀ pk hpk₀ p0 hp0 hctrs mAns (writeHash s4 mAns) hpcH hspH hdigH
+      exact verify_phase2 s₀ pk hpk₀ p hp hctrs mAns (writeHash s4 mAns) hpcH hspH hdigH
         (hinv4.of_memEqOutside hmH htSafe_dig)
         (ccap_of_memEqOutside hccap4 hmH hal_dig (by decide))
         (dp_of_memEqOutside hdp4 hmH hal_dig (by decide))
@@ -1022,134 +875,29 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
     `+ 1 + (1 + 7) + 20 + 130` (`R`, `H_msg` block and compression)
     `+ (1 + 42) + 1 + (1 + 214)` (`check_hmsg`, `beqz`, `extract_ranks`)
     `+ 112,254 + (1 + 311,809) + 9` (BGS FTS, HT loop, PK check) `+ 1` (halting `ecall`). -/
-def VERIFY_CYCLES_MAX : Nat := 512000
+def VERIFY_CYCLES_MAX : Nat := 542518
 
 theorem verify_cycles_max_le : VERIFY_CYCLES_MAX ≤ C_LIMIT := by decide
 
-/-- Byte-147 widening stub (`TP 0` → `VR_PC_widen` → `0x22f8`): moves byte `147` (`227`) to byte `2891`
-    (`2971`) and clears byte `147`, reconstructing `PublicWire.widen w` in the `SIG` buffer in 5 steps. -/
-private theorem widen_spec (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES) :
-    ∃ sW : MachineState,
-      Steps verifyImage (initialState submission .verify (msg, pk, w)) 5 5 sW ∧
-      sW.pc = 0x248c#64 ∧
-      sW.getReg .x2 = SP_INIT ∧
-      SelTableAt sW ∧
-      SigBytesAt sW (PublicWire.widen w) ∧
-      (∀ k < 2, sW.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64) ∧
-      (∀ k < 4, sW.getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) = msg.extractLsb' (64 * k) 64) := by
-  set s₀ := initialState submission .verify (msg, pk, w) with hs₀_def
-  have hsubJW : CodeAt verifyImage (TP 0) vrBlkJumpW :=
-    CodeAt.sub codeAt_verifyTop 0 1 (by rw [verifyTopCode_len]; decide)
-  have hst0 : Steps verifyImage s₀ 1 1 _ :=
-    symRun_reloc vrSymJumpW vrIndepJumpW hsubJW s₀ (by rw [initialState_verify_pc]; decide) trivial
-  set s0a := vrSymJumpW.res.st.toState s₀ (vrSymJumpW.res.pc.eval s₀ + (TP 0 - 0x1000#64)) with hs0a_def
-  have hpc0a : s0a.pc = VR_PC_widen := by
-    simp only [hs0a_def, SymState.toState_pc, vrSymJumpW.res, E.eval, VR_PC_widen]; decide
-  have hregs0a : RegsPreserved [] s₀ s0a := SymState.regsPreserved vrPresJumpW s₀ _
-  have hm0a : ∀ a, s0a.getMem a = s₀.getMem a := SymState.memEq_of_nil vrMemNilJumpW s₀ _
-  have hsubW : CodeAt verifyImage VR_PC_widen vrBlkWiden :=
-    CodeAt.sub AutoLayout.codeAt_VR_stubs 13 4 (by decide)
-  have hstW : Steps verifyImage s0a 4 4 _ := symRun_reloc vrSymWiden vrIndepWiden hsubW s0a hpc0a trivial
-  set sW := vrSymWiden.res.st.toState s0a (vrSymWiden.res.pc.eval s0a + (VR_PC_widen - 0x1000#64)) with hsW_def
-  have hpcW : sW.pc = 0x248c#64 := by
-    simp only [hsW_def, SymState.toState_pc, vrSymWiden.res, E.eval, VR_PC_widen]; decide
-  have hregsW : RegsPreserved [.x5, .x6] s0a sW := SymState.regsPreserved vrPresWiden s0a _
-  have hspW : sW.getReg .x2 = SP_INIT := by
-    rw [hregsW .x2 (by decide), hregs0a .x2 (by simp), initialState_verify_sp]
-  have htrunc : ((extractByte (s₀.getMem 224#64) 3).zeroExtend 64).truncate 8 =
-      extractByte (s₀.getMem 224#64) 3 := by
-    apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [hi]
-  have hmemW : ∀ a : Word, sW.getMem a =
-      if a = 224#64 then replaceByte (s₀.getMem 224#64) 3 0#8
-      else if a = 2968#64 then replaceByte (s₀.getMem 2968#64) 1 (extractByte (s₀.getMem 224#64) 3)
-      else s₀.getMem a := by
-    intro a
-    simp only [hsW_def, SymState.toState_getMem, vrSymWiden.res, memEval, Addr.eval, E.eval, UnOp.eval, BinOp.eval,
-      hm0a]
-    split_ifs with h1 h2
-    · subst h1; rfl
-    · subst h2; exact congrArg (replaceByte (s₀.getMem 2968#64) 1) htrunc
-    · rfl
-  let sMid : MachineState := s₀.setMem 2968#64 (replaceByte (s₀.getMem 2968#64) 1 (extractByte (s₀.getMem 224#64) 3))
-  have hmMid : ∀ a : Word, sMid.getMem a =
-      if a = 2968#64 then replaceByte (s₀.getMem 2968#64) 1 (extractByte (s₀.getMem 224#64) 3)
-      else s₀.getMem a := fun a => by
-    dsimp only [sMid]
-    by_cases ha : a = 2968#64
-    · subst ha; rw [if_pos rfl, MachineState.getMem_setMem_eq]
-    · rw [if_neg ha, MachineState.getMem_setMem_ne ha]
-  have hmWMid : ∀ a : Word, sW.getMem a =
-      if a = 224#64 then replaceByte (sMid.getMem 224#64) 3 0#8 else sMid.getMem a := fun a => by
-    by_cases ha : a = 224#64
-    · subst ha; simp [hmemW, hmMid]
-    · simp [hmemW, hmMid, ha]
-  have hgb1 := getByte_replaceByte_single s₀ sMid 2968#64 1 (by decide)
-    (extractByte (s₀.getMem 224#64) 3) (by decide) (by decide) hmMid
-  have hgb2 := getByte_replaceByte_single sMid sW 224#64 3 (by decide) 0#8 (by decide) (by decide) hmWMid
-  have hsigW : SigBytesAt sW (PublicWire.widen w) := by
-    refine sigBytesAt_widen s₀ sW w (initialState_verify_pubBytes msg pk w) ?_ ?_ ?_
-    · rw [hgb2 2969#64, if_neg (by decide), hgb1 2969#64, if_pos (by decide)]; rfl
-    · rw [hgb2 227#64, if_pos (by decide)]
-    · intro j hjP hne147
-      rw [hgb2, if_neg, hgb1, if_neg]
-      · intro heq
-        have hv := congrArg BitVec.toNat heq
-        rw [bv_ofNat_toNat_of_lt (by unfold PUB_BYTES at hjP; omega)] at hv
-        have h2971 : ((2968#64 : Word) + BitVec.ofNat 64 1).toNat = 2969 := by decide
-        unfold PUB_BYTES at hjP; omega
-      · intro heq
-        have hv := congrArg BitVec.toNat heq
-        rw [bv_ofNat_toNat_of_lt (by unfold PUB_BYTES at hjP; omega)] at hv
-        have h227 : ((224#64 : Word) + BitVec.ofNat 64 3).toNat = 227 := by decide
-        omega
-  have hselW : SelTableAt sW := (initialState_verify_sel msg pk w).of_getMem_eq (fun a ha => by
-    rw [hmemW a, if_neg, if_neg]
-    · intro h; subst h; unfold SEL_LO at ha; revert ha; decide
-    · intro h; subst h; unfold SEL_LO at ha; revert ha; decide)
-  have hpkW : ∀ k < 2, sW.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64 := fun k hk => by
-    rw [hmemW, if_neg, if_neg]
-    · exact initialState_verify_pk msg pk w k hk
-    · interval_cases k <;> decide
-    · interval_cases k <;> decide
-  have hmsgW : ∀ k < 4, sW.getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) = msg.extractLsb' (64 * k) 64 := fun k hk => by
-    rw [hmemW, if_neg, if_neg]
-    · exact initialState_verify_msg msg pk w k hk
-    · interval_cases k <;> decide
-    · interval_cases k <;> decide
-  exact ⟨sW, Steps.of_eq (hst0.trans hstW) rfl rfl, hpcW, hspW, hselW, hsigW, hpkW, hmsgW⟩
-
-/-- Master `SimRun` from the post-widen state `s₀` at `0x22f8` (`jal ra, init_tables`). -/
+/-- Master `SimRun` from an abstract initial state `s₀` (keeps `initialState` out of the kernel). -/
 private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES)
     (s₀ : MachineState)
-    (hpc₀ : s₀.pc = 0x248c#64)
+    (hpc₀ : s₀.pc = 0x1000#64)
     (hsp₀ : s₀.getReg .x2 = SP_INIT)
     (hsel₀ : SelTableAt s₀)
     (hsig₀ : SigBytesAt s₀ sig)
     (hpk₀ : ∀ k < 2, s₀.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64)
     (hmsg₀ : ∀ k < 4, s₀.getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) = msg.extractLsb' (64 * k) 64) :
     SimRun verifyImage s₀ (verifyIdeal (msg, pk, sig))
-      175000
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 6 ≤ VERIFY_CYCLES_MAX) := by
-  -- (a) jal init_tables + init_tables + j TP 1 (1 + 245 + 1 steps, 1 + 269 + 1 cycles)
-  have hstJ1 := vrCallIT s₀ hpc₀
-  set sA := (s₀.setReg .x1 0x2490#64).setPC AutoLayout.VR_PC_init_tables with hsA
-  obtain ⟨s1a, hst1a, hpc1a, hccap1a, hpar1a, hregs1a, hmem1a⟩ :=
+      207518
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 1 ≤ VERIFY_CYCLES_MAX) := by
+  -- (a) jal init_tables + init_tables (209 steps, 221 cycles)
+  have hstJ1 := vrCallIT s₀ (by rw [hpc₀]; decide)
+  set sA := (s₀.setReg .x1 (TP 1)).setPC AutoLayout.VR_PC_init_tables with hsA
+  obtain ⟨s1, hst1, hpc1, hccap1, hpar1, hregs1, hmem1⟩ :=
     initTables_spec codeAt_initTables_verify sA (jal_pc s₀ _ _)
-  have hraA : sA.getReg .x1 = 0x2490#64 := jal_ra s₀ _ _
-  have hpc1a' : s1a.pc = 0x2490#64 := by rw [hpc1a, hraA] <;> decide
-  have hsubJB : CodeAt verifyImage 0x2490#64 vrBlkJumpB :=
-    CodeAt.sub AutoLayout.codeAt_VR_stubs 18 1 (by decide)
-  have hst1b : Steps verifyImage s1a 1 1 _ := symRun_reloc vrSymJumpB vrIndepJumpB hsubJB s1a hpc1a' trivial
-  set s1 := vrSymJumpB.res.st.toState s1a (vrSymJumpB.res.pc.eval s1a + (0x2490#64 - 0x1000#64)) with hs1_def
-  have hst1 : Steps verifyImage sA (245 + 1) (269 + 1) s1 := hst1a.trans hst1b
-  have hpc1' : s1.pc = TP 1 := by
-    simp only [hs1_def, SymState.toState_pc, vrSymJumpB.res, E.eval]; decide
-  have hm1a1 : ∀ a, s1.getMem a = s1a.getMem a := SymState.memEq_of_nil vrMemNilJumpB s1a _
-  have hccap1 : CCapTableAt s1 := ccap_of_memEq hccap1a hm1a1
-  have hpar1 : HtParamsTableAt s1 := htParams_of_memEq hpar1a hm1a1
-  have hregs1b : RegsPreserved [] s1a s1 := SymState.regsPreserved vrPresJumpB s1a _
-  have hregs1 : RegsPreserved initTablesClob sA s1 := fun r hr => (hregs1b r (by simp)).trans (hregs1a r hr)
-  have hmem1 : MemEqOutside initTablesMem sA s1 := fun a ha => (hm1a1 a).trans (hmem1a a ha)
+  have hraA : sA.getReg .x1 = TP 1 := jal_ra s₀ _ _
+  have hpc1' : s1.pc = TP 1 := by rw [hpc1, hraA] <;> decide
   -- (b) jal bgs_build_dp + bgs_build_dp (≤ 15429)
   have hstJ2 := vrCallDp s1 hpc1'
   set sB := (s1.setReg .x1 (TP 2)).setPC AutoLayout.VR_PC_bgs_build_dp with hsB
@@ -1216,7 +964,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
   set s3b := vrSymPadChk.res.st.toState s3 (vrSymPadChk.res.pc.eval s3 + (TP 3 - 0x1000#64)) with hs3b
   have hregs3b : RegsPreserved [] s3 s3b := SymState.regsPreserved vrPresPadChk s3 _
   have hmem3b : ∀ a, s3b.getMem a = s3.getMem a := SymState.memEq_of_nil vrMemNilPadChk s3 _
-  have hPre3 : Steps verifyImage s₀ (1 + (245 + 1) + 1 + kDp + 1 + k3 + 1) (1 + (269 + 1) + 1 + cDp + 1 + c3 + 1) s3b :=
+  have hPre3 : Steps verifyImage s₀ (1 + 245 + 1 + kDp + 1 + k3 + 1) (1 + 269 + 1 + cDp + 1 + c3 + 1) s3b :=
     Steps.of_eq ((((((hstJ1.trans hst1).trans hstJ2).trans hst2).trans hstJ3).trans hst3).trans hstPad)
       (by omega) (by omega)
   unfold verifyIdeal
@@ -1236,7 +984,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
     have hpc3b : s3b.pc = TP 4 := by
       simp only [hs3b, SymState.toState_pc, vrSymPadChk.res, E.eval, CmpOp.eval, ha0]
         <;> decide
-    have hinv3b : HtInv (gcSpliceSig p 0) s3b := by
+    have hinv3b : HtInv p s3b := by
       refine HtInv.of_memEq ⟨hnarr3, hpar3, fun l => ?_⟩ hmem3b
       rw [← ctrW_eq]; exact hctr3 l
     refine (SimRun.steps_then hPre3
@@ -1253,28 +1001,26 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
     SECTION 10: Entry Adapter, `verify_execSim` & Certificate Theorems
     ============================================================================ -/
 
-/-- Entry adapter from `initialState submission .verify` to the post-widen master simulation. -/
-private theorem verify_simRun (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES) :
-    SimRun verifyImage (initialState submission .verify (msg, pk, w))
-      (PublicScheme.publicProgram .verify (msg, pk, w)) 175005
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 1 ≤ VERIFY_CYCLES_MAX) := by
-  obtain ⟨sW, hstW, hpcW, hspW, hselW, hsigW, hpkW, hmsgW⟩ := widen_spec msg pk w
-  refine (SimRun.steps_then hstW
-    (verify_simRun_aux msg pk (PublicWire.widen w) sW hpcW hspW hselW hsigW hpkW hmsgW)).conseq
-    le_rfl ?_
-  rintro t o c ⟨c', ⟨hh, hcy⟩, _, rfl⟩ _
-  exact ⟨hh, by simp only [ExecCost.add]; omega⟩
+/-- Entry adapter from `initialState submission .verify` to the abstract-state master simulation. -/
+private theorem verify_simRun (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES) :
+    SimRun verifyImage (initialState submission .verify (msg, pk, sig)) (verifyIdeal (msg, pk, sig)) 207518
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 1 ≤ VERIFY_CYCLES_MAX) :=
+  verify_simRun_aux msg pk sig _
+    (initialState_verify_pc msg pk sig) (initialState_verify_sp msg pk sig)
+    (initialState_verify_sel msg pk sig) (initialState_verify_sigBytes msg pk sig)
+    (fun k hk => initialState_verify_pk msg pk sig k hk)
+    (fun k hk => initialState_verify_msg msg pk sig k hk)
 
-/-- Lockstep simulation with the proved worst-case cycle count `VERIFY_CYCLES_MAX = 512,000`. -/
+/-- Lockstep simulation with the proved worst-case cycle count `VERIFY_CYCLES_MAX = 482,953`. -/
 theorem verify_execSim_tight (input : Input submission.sizes .verify) :
     ExecSim (fun e idealOut blks _calls =>
       (if e.exit = .success then some () else none) = idealOut ∧
       e.compressions = blks ∧
       e.cycles ≤ VERIFY_CYCLES_MAX)
       (Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify input))
-      (PublicScheme.publicProgram .verify input) := by
-  rcases input with ⟨msg, pk, w⟩
-  refine (verify_simRun msg pk w).halt (by decide : 175005 + 1 ≤ CYCLE_LIMIT) ?_
+      (verifyIdeal input) := by
+  rcases input with ⟨msg, pk, sig⟩
+  refine (verify_simRun msg pk sig).halt (by decide : 207518 + 1 ≤ CYCLE_LIMIT) ?_
   intro t idealOut c ⟨⟨hf, hx5, hout⟩, hcy⟩ _
   refine ⟨hf, hx5, ?_, rfl, hcy⟩
   by_cases h0 : t.getReg .x10 = 0#64
@@ -1288,7 +1034,7 @@ theorem verify_execSim (input : Input submission.sizes .verify) :
       e.compressions = blks ∧
       e.cycles ≤ C_LIMIT)
       (Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify input))
-      (PublicScheme.publicProgram .verify input) :=
+      (verifyIdeal input) :=
   (verify_execSim_tight input).conseq fun _ _ _ _ ⟨h1, h2, h3⟩ => ⟨h1, h2, le_trans h3 verify_cycles_max_le⟩
 
 /-! ### Exported `Certificate` Verification Requirements
@@ -1313,40 +1059,42 @@ private theorem calls_run_verify (h : Hash) (sub : Submission) (input : Input su
   simp only [Security.FiniteTable.calls_pure, Nat.add_zero]
   rfl
 
+private theorem idealProgram_verify (input : Input submission.sizes .verify) :
+    idealProgram .verify input = verifyIdeal input := rfl
+
 private theorem image_verify : submission.image .verify = verifyImage := rfl
 
 theorem verify_output (h : Hash) (input : Input submission.sizes .verify) :
     (evalWithAnswerFn h (submission.run .verify input)).output =
-      evalWithAnswerFn h (PublicScheme.publicProgram .verify input) := by
-  rw [(run_verify_eval_fields h submission input).1, image_verify]
+      evalWithAnswerFn h (idealProgram .verify input) := by
+  rw [(run_verify_eval_fields h submission input).1, image_verify, idealProgram_verify]
   exact ((verify_execSim input).eval h).1
 
 theorem verify_compressions (h : Hash) (input : Input submission.sizes .verify) :
     (evalWithAnswerFn h (submission.run .verify input)).compressions =
-      compBlocks h (PublicScheme.publicProgram .verify input) := by
-  rw [(run_verify_eval_fields h submission input).2.1, image_verify]
+      compBlocks h (idealProgram .verify input) := by
+  rw [(run_verify_eval_fields h submission input).2.1, image_verify, idealProgram_verify]
   exact ((verify_execSim input).eval h).2.1
 
 theorem verify_calls (h : Hash) (input : Input submission.sizes .verify) :
-    calls h (PublicScheme.publicProgram .verify input) ≤ calls h (submission.run .verify input) := by
-  rw [calls_run_verify, image_verify]
+    calls h (idealProgram .verify input) ≤ calls h (submission.run .verify input) := by
+  rw [calls_run_verify, image_verify, idealProgram_verify]
   exact le_of_eq ((verify_execSim input).hashCalls_eq h).symm
 
-/-- Sharper than the certificate needs: `≤ 560,000` cycles (`< 578,200 = C_LIMIT`). -/
+/-- Sharper than the certificate needs: `≤ 482,953` cycles (`83.3 %` of `C_LIMIT`). -/
 theorem verify_cycles_tight : submission.VerificationCycles VERIFY_CYCLES_MAX := by
   intro h input
   rw [(run_verify_eval_fields h submission input).2.2, image_verify]
   exact ((verify_execSim_tight input).eval h).2.2
 
-theorem verify_cycles : submission.VerificationCycles 577800 :=
+theorem verify_cycles : submission.VerificationCycles 578400 :=
   fun h input => le_trans (verify_cycles_tight h input) verify_cycles_max_le
 
 theorem verify_compressionLimit : submission.VerificationCompressionLimit := by
   intro h input
-  rw [verify_compressions h input]
-  rcases input with ⟨msg, pk, w⟩
-  have hle : compBlocks h (verifyIdeal (msg, pk, PublicWire.widen w)) ≤ VERIFY_MAX_BLOCKS :=
-    compBlocks_verifyIdeal_le h _
+  rw [verify_compressions h input, idealProgram_verify]
+  have hle : compBlocks h (verifyIdeal input) ≤ VERIFY_MAX_BLOCKS :=
+    compBlocks_verifyIdeal_le h input
   exact le_trans (Nat.mul_le_mul_left VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR hle)
     verify_blocks_le
 

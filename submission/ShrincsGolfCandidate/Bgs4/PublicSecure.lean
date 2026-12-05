@@ -2,10 +2,10 @@ import ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 import ShrincsGolfCandidate.Bgs4.PublicScheme
 
 /-!
-# Security of the transmitted format (`2,889 B`)
+# Security of the transmitted format (`2,891 B`)
 
-`IdealSecure idealProgram` (the internal `2,890 B` wire) implies `IdealSecure publicProgram` (the
-transmitted `2,889 B` format), by an exact per-oracle reduction.
+`IdealSecure idealProgram` (the internal `2,892 B` wire) implies `IdealSecure publicProgram` (the
+transmitted `2,891 B` format), by an exact per-oracle reduction.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.PublicSecure

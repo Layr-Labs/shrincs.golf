@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsSignMain
-import ShrincsGolfCandidate.Bgs4.GateDecPos
 
 /-!
 # `S = 2,899 B` Completeness under capped memoized path rejection (SIGN-CAP: `REJ_CAP = 14`, `T = 2^25`)
@@ -18,12 +17,6 @@ message fails only if
   probability `≤ ∏ |β_i| / #good` (`card_EB_le`, induction over the trial list). Annealed over the `H_wots` table,
   `Pr[all blocks of β bad] ≤ 2^(-30 · #distinct(β))`, and the pattern sum is `≤ Ncap 15 0 / G0^15`
   (`patsum_le`, an integer potential); with the `2^256` messages this is `≤ 2^-129` (`2^-132.7` exactly).
-
-Gate carry (`S = 2,890 B`): the signer accepts `decodeHMsgT tbl = decodeHMsg ∘ gateRelabelT tbl` with the top table
-`tbl = tblFix sk glo` (fixed by the structure answers, canonical: `topCanon_tblFix`), and `signHtLoopEG` agrees with
-`signHtLoopE` there (`evalWithAnswerFn_signHtLoopEG_gd`). A failed run at `(gm, gw)` gives the events above at
-`(gateRelabelT tbl ∘ gm, gw)` (`fail_cases`); `gm ↦ gateRelabelT tbl ∘ gm` is an involution, so the count is unchanged
-(`fiber_bound`, same acceptance mass).
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Budgets
@@ -118,38 +111,35 @@ theorem layerFails_iff (h : Hash) (skSeed : BitVec 128) (l pos : Nat) :
   unfold layerFails canonSearchM
   exact eval_resSearch_eq_none_iff h _ l _ _ _ _ _ _
 
-private theorem signTryLoop_succ_eq' (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (r0 : RVal)
-    (msg : Message) (fuel i : Nat) :
-    signTryLoop skSeed tbl r0 msg (fuel + 1) i = (do
+private theorem signTryLoop_succ_eq' (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (fuel i : Nat) :
+    signTryLoop skSeed r0 msg (fuel + 1) i = (do
       let ans ← hQuery (wireHMsg (rAt r0 i) msg)
-      match decodeHMsgT tbl ans with
-      | none => signTryLoop skSeed tbl r0 msg fuel (i + 1)
+      match decodeHMsg ans with
+      | none => signTryLoop skSeed r0 msg fuel (i + 1)
       | some gd => do
           let (children, fts) ← bgsSignFtsM skSeed gd
-          let htRes ← signHtLoopEG skSeed tbl D_LAYERS gd.pos.toNat children [] [] [] []
+          let htRes ← signHtLoopE skSeed D_LAYERS gd.pos.toNat children [] [] [] []
           match sumRight htRes with
-          | none => signTryLoop skSeed tbl r0 msg fuel (i + 1)
+          | none => signTryLoop skSeed r0 msg fuel (i + 1)
           | some res => pure (some (rAt r0 i, fts, res))) := by
   rw [signTryLoop]
   congr 1; funext ans
-  cases decodeHMsgT tbl ans with
+  cases decodeHMsg ans with
   | none => rfl
   | some gd =>
     dsimp only
     congr 1; funext x
     rcases x with ⟨children, fts⟩
     dsimp only
-    rw [← signHtLoopEG_map, bind_map_left]
+    rw [← signHtLoopE_map, bind_map_left]
     rfl
 
-/-- **Success criterion** (gate carry: the table signer with the canonical top table). If some trial
-    `i ∈ [i0, i0 + fuel)` is accepted by `decodeHMsgT tbl` at a position none of whose four layer searches fails, the
-    (frozen) trial loop returns a signature (`signHtLoopEG ↔ signHtLoopE`: `evalWithAnswerFn_signHtLoopEG_gd`). -/
-theorem eval_signTryLoop_isSome_of_good (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256)
-    (htbl : TopCanon h skSeed tbl) (r0 : RVal) (msg : Message) :
-    ∀ fuel i0, (∃ i gd, i0 ≤ i ∧ i < i0 + fuel ∧ decodeHMsgT tbl (h (wireHMsg (rAt r0 i) msg)) = some gd ∧
+/-- **Success criterion.** If some trial `i ∈ [i0, i0 + fuel)` decodes to a position none of whose four layer
+    searches fails, the (frozen) trial loop returns a signature. -/
+theorem eval_signTryLoop_isSome_of_good (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Message) :
+    ∀ fuel i0, (∃ i gd, i0 ≤ i ∧ i < i0 + fuel ∧ decodeHMsg (h (wireHMsg (rAt r0 i) msg)) = some gd ∧
       ∀ l, l < D_LAYERS → ¬ layerFails h skSeed l gd.pos.toNat) →
-      (evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg fuel i0)).isSome := by
+      (evalWithAnswerFn h (signTryLoop skSeed r0 msg fuel i0)).isSome := by
   intro fuel
   induction fuel with
   | zero => rintro i0 ⟨i, gd, h1, h2, _⟩; omega
@@ -157,7 +147,7 @@ theorem eval_signTryLoop_isSome_of_good (h : Hash) (skSeed : BitVec 128) (tbl : 
     rintro i0 ⟨i, gd, h1, h2, hdec, hgood⟩
     rw [signTryLoop_succ_eq']
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
-    cases hd : decodeHMsgT tbl (h (wireHMsg (rAt r0 i0) msg)) with
+    cases hd : decodeHMsg (h (wireHMsg (rAt r0 i0) msg)) with
     | none =>
       have hne : i ≠ i0 := by intro heq; subst heq; rw [hd] at hdec; exact absurd hdec (by simp)
       exact ih (i0 + 1) ⟨i, gd, by omega, by omega, hdec, hgood⟩
@@ -168,7 +158,6 @@ theorem eval_signTryLoop_isSome_of_good (h : Hash) (skSeed : BitVec 128) (tbl : 
       generalize evalWithAnswerFn h (bgsSignFtsM skSeed gd0) = res at hch
       rcases res with ⟨children, fts⟩
       dsimp only at hch ⊢
-      rw [evalWithAnswerFn_signHtLoopEG_gd h skSeed tbl htbl gd0 children]
       have hc := signHtLoopE_root_canon h skSeed gd0.pos.toNat children hch
       cases hE : evalWithAnswerFn h (signHtLoopE skSeed D_LAYERS gd0.pos.toNat children [] [] [] []) with
       | inl l =>
@@ -480,18 +469,6 @@ theorem carryFix_lt (glo : Dlo sk → BitVec 256) (l pos : Nat) : carryFix sk gl
 theorem canonCarry_hOf (glo : Dlo sk → BitVec 256) (gm gw) (l pos : Nat) :
     canonCarry (hOf sk glo gm gw) (skSeedOf sk) l pos = carryFix sk glo l pos :=
   canonCarry_congr (fun q hq => hOf_tag_lt3 sk glo gm gw q (by omega)) _ l pos
-
-/-- Gate carry: the top table is fixed by the structure answers (`topTableM` asks circuit / `PRF` queries only). -/
-noncomputable def tblFix (glo : Dlo sk → BitVec 256) : Nat → Nat → BitVec 256 :=
-  evalWithAnswerFn (hLo sk glo) (topTableM (skSeedOf sk))
-
-theorem tbl_hOf (glo : Dlo sk → BitVec 256) (gm gw) :
-    evalWithAnswerFn (hOf sk glo gm gw) (topTableM (skSeedOf sk)) = tblFix sk glo :=
-  evalWithAnswerFn_congr_of_onlyQueries (onlyQueries_topTableM _) (fun q hq => hOf_tag_lt3 sk glo gm gw q (by omega))
-
-theorem topCanon_tblFix (glo : Dlo sk → BitVec 256) (gm gw) :
-    TopCanon (hOf sk glo gm gw) (skSeedOf sk) (tblFix sk glo) := by
-  rw [← tbl_hOf sk glo gm gw]; exact topTable_canon _ _
 
 /-- Number of layer-`l` prefixes. -/
 def nL (l : Nat) : Nat := POS_LIMIT / 2 ^ htBitOffset l
@@ -1804,57 +1781,55 @@ theorem card_gw_allBad (glo : Dlo sk → BitVec 256) (β : List (Nat × Nat)) (h
     _ = qq ^ β.toFinset.card := by rw [Finset.prod_const]
 
 /-- **SIGN-CAP link.** A failed capped trial loop either meets no good answer in its range, or hits a valid
-    pattern of `REJ_CAP + 1 - k` blocks, in order, before its first good answer. Gate carry: with the canonical top
-    table `T`, the trial answers are read through the signer's relabeling (`decodeHMsgT T = decodeHMsg ∘ gateRelabelT T`). -/
+    pattern of `REJ_CAP + 1 - k` blocks, in order, before its first good answer. -/
 theorem cap_link (glo : Dlo sk → BitVec 256) (gm : Dm sk → BitVec 256) (gw : Dw sk → BitVec 256)
-    (msg : Message) (T : Nat → Nat → BitVec 256) (hT : TopCanon (hOf sk glo gm gw) (skSeedOf sk) T) :
+    (msg : Message) :
     ∀ fuel i m k, MemoSound (hOf sk glo gm gw) (skSeedOf sk) m → k ≤ REJ_CAP →
-      evalWithAnswerFn (hOf sk glo gm gw) (signTryLoopMemo (skSeedOf sk) T (rFix sk glo msg) msg fuel i m k) = none →
+      evalWithAnswerFn (hOf sk glo gm gw) (signTryLoopMemo (skSeedOf sk) (rFix sk glo msg) msg fuel i m k) = none →
       (∀ c, i ≤ c → c < i + fuel →
-        ¬ DecPos (goodPos sk glo gw) (gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg)))) ∨
+        ¬ DecPos (goodPos sk glo gw) (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg))) ∨
       ∃ β ∈ Pats m (REJ_CAP + 1 - k), EB (DecPos (goodPos sk glo gw))
         (β.map (fun b => DecPos (hitPos sk glo gw b)))
-        ((List.range' i fuel).map (fun c => gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg)))) := by
+        ((List.range' i fuel).map (fun c => hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg))) := by
   intro fuel
   induction fuel with
   | zero => intro i m k _ _ _; left; intro c h1 h2; omega
   | succ fuel ih =>
     intro i m k hm hk hnone
-    have notGood : ∀ gd, decodeHMsg (gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg))) = some gd →
+    have notGood : ∀ gd, decodeHMsg (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg)) = some gd →
         (∃ l, l < D_LAYERS ∧ layerFails (hOf sk glo gm gw) (skSeedOf sk) l gd.pos.toNat) →
-        ¬ DecPos (goodPos sk glo gw) (gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg))) := by
+        ¬ DecPos (goodPos sk glo gw) (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg)) := by
       rintro gd hd ⟨l, hl, hf⟩ ⟨gd', hd', hgood⟩
       rw [hd] at hd'
       cases hd'
       exact hgood l hl ((layerFails_hOf_m sk glo gm (fun _ => 0) gw gd.inRange).mp hf)
-    have extL : ¬ DecPos (goodPos sk glo gw) (gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg))) →
+    have extL : ¬ DecPos (goodPos sk glo gw) (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg)) →
         (∀ c, i + 1 ≤ c → c < i + 1 + fuel →
-          ¬ DecPos (goodPos sk glo gw) (gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg)))) →
+          ¬ DecPos (goodPos sk glo gw) (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg))) →
         (∀ c, i ≤ c → c < i + (fuel + 1) →
-          ¬ DecPos (goodPos sk glo gw) (gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg)))) := by
+          ¬ DecPos (goodPos sk glo gw) (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg))) := by
       intro hnu hall c hc1 hc2
       by_cases hci : c = i
       · rw [hci]; exact hnu
       · exact hall c (by omega) (by omega)
     have extR : ∀ β : List (Nat × Nat),
-        ¬ DecPos (goodPos sk glo gw) (gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg))) →
+        ¬ DecPos (goodPos sk glo gw) (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg)) →
         EB (DecPos (goodPos sk glo gw)) (β.map (fun b => DecPos (hitPos sk glo gw b)))
-          ((List.range' (i + 1) fuel).map (fun c => gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg)))) →
+          ((List.range' (i + 1) fuel).map (fun c => hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg))) →
         EB (DecPos (goodPos sk glo gw)) (β.map (fun b => DecPos (hitPos sk glo gw b)))
-          (gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg)) ::
-            (List.range' (i + 1) fuel).map (fun c => gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg)))) := by
+          (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg) ::
+            (List.range' (i + 1) fuel).map (fun c => hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) c) msg))) := by
       intro β hnu hE
       cases β with
       | nil => trivial
       | cons b β => exact Or.inr ⟨hnu, hE⟩
     rw [List.range'_succ, List.map_cons]
-    have hTrel : ∀ u, decodeHMsgT T u = decodeHMsg (gateRelabelT T u) := fun _ => rfl
     unfold signTryLoopMemo at hnone
-    simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, hTrel] at hnone
-    cases hd : decodeHMsg (gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg))) with
+    simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hnone
+    cases hd : decodeHMsg (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg)) with
     | none =>
       rw [hd] at hnone
-      have hnu : ¬ DecPos (goodPos sk glo gw) (gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg))) := by
+      have hnu : ¬ DecPos (goodPos sk glo gw) (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg)) := by
         rintro ⟨gd', hd', _⟩; rw [hd] at hd'; cases hd'
       rcases ih (i + 1) m k hm hk hnone with hall | ⟨β, hβ, hE⟩
       · exact Or.inl (extL hnu hall)
@@ -1874,7 +1849,6 @@ theorem cap_link (glo : Dlo sk → BitVec 256) (gm : Dm sk → BitVec 256) (gw :
         generalize evalWithAnswerFn (hOf sk glo gm gw) (bgsSignFtsM (skSeedOf sk) gd) = res at hch hnone
         rcases res with ⟨children, fts⟩
         dsimp only at hch hnone
-        rw [evalWithAnswerFn_signHtLoopEG_gd (hOf sk glo gm gw) (skSeedOf sk) T hT gd children] at hnone
         have hc := signHtLoopE_root_canon (hOf sk glo gm gw) (skSeedOf sk) gd.pos.toNat children hch
         cases hE : evalWithAnswerFn (hOf sk glo gm gw)
             (signHtLoopE (skSeedOf sk) D_LAYERS gd.pos.toNat children [] [] [] []) with
@@ -1885,7 +1859,7 @@ theorem cap_link (glo : Dlo sk → BitVec 256) (gm : Dm sk → BitVec 256) (gw :
           obtain ⟨hl, hf⟩ := hc
           have hnu := notGood gd hd ⟨l, hl, hf⟩
           have hhit : DecPos (hitPos sk glo gw (l, memoIdx l gd.pos.toNat))
-              (gateRelabelT T (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg))) :=
+              (hOf sk glo gm gw (wireHMsg (rAt (rFix sk glo msg) i) msg)) :=
             ⟨gd, hd, rfl, (layerFails_hOf_m sk glo gm (fun _ => 0) gw gd.inRange).mp hf⟩
           have hB : (l, memoIdx l gd.pos.toNat) ∈ Blocks := mem_Blocks.mpr ⟨hl, memoIdx_lt hl gd.inRange⟩
           have hok : okB m (l, memoIdx l gd.pos.toNat) := by
@@ -1911,13 +1885,13 @@ theorem cap_link (glo : Dlo sk → BitVec 256) (gm : Dm sk → BitVec 256) (gw :
 /-- A failed capped `signIdeal` has a failed trial loop. -/
 theorem signIdeal_loop_none (h : Hash) (sk' : SecretKey) (msg : Message)
     (hn : evalWithAnswerFn h (signIdeal (sk', msg)) = none) :
-    evalWithAnswerFn h (signTryLoopMemo (skSeedOf sk') (evalWithAnswerFn h (topTableM (skSeedOf sk')))
-      (rOfAns (h (wirePrfMsg (skPrfOf sk') msg))) msg M_FTS 0 MemoPR.empty 0) = none := by
+    evalWithAnswerFn h (signTryLoopMemo (skSeedOf sk') (rOfAns (h (wirePrfMsg (skPrfOf sk') msg))) msg M_FTS 0
+      MemoPR.empty 0) = none := by
   unfold signIdeal at hn
   dsimp only at hn
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hn
-  cases hr : evalWithAnswerFn h (signTryLoopMemo (skSeedOf sk') (evalWithAnswerFn h (topTableM (skSeedOf sk')))
-      (rOfAns (h (wirePrfMsg (skPrfOf sk') msg))) msg M_FTS 0 MemoPR.empty 0) with
+  cases hr : evalWithAnswerFn h (signTryLoopMemo (skSeedOf sk') (rOfAns (h (wirePrfMsg (skPrfOf sk') msg))) msg
+      M_FTS 0 MemoPR.empty 0) with
   | none => rfl
   | some res =>
     rw [hr] at hn
@@ -1958,13 +1932,11 @@ def CapEv (glo : Dlo sk → BitVec 256) (msg : Message) (gm : Dm sk → BitVec 2
   ∃ β ∈ Pats MemoPR.empty (REJ_CAP + 1), EB (DecPos (goodPos sk glo gw))
     (β.map (fun b => DecPos (hitPos sk glo gw b))) ((qsm sk glo msg).map gm)
 
-/-- A failed run has a message with no good trial answer, or a message whose cap event holds (gate carry: both
-    read the `H_msg` table through the signer's relabeling `gateRelabelT (tblFix sk glo)`). -/
+/-- A failed run has a message with no good trial answer, or a message whose cap event holds. -/
 theorem fail_cases (href : OutputRefines) (glo : Dlo sk → BitVec 256) (gm : Dm sk → BitVec 256)
     (gw : Dw sk → BitVec 256)
     (hf : evalWithAnswerFn (hOf sk glo gm gw) (submission.everyMessageSucceeds sk) = false) :
-    ∃ msg, (∀ q ∈ Smsg sk glo msg, BadM sk glo gw (gateRelabelT (tblFix sk glo) (gm q))) ∨
-      CapEv sk glo msg (fun q => gateRelabelT (tblFix sk glo) (gm q)) gw := by
+    ∃ msg, (∀ q ∈ Smsg sk glo msg, BadM sk glo gw (gm q)) ∨ CapEv sk glo msg gm gw := by
   by_contra hcon
   push_neg at hcon
   have htrue := evalWithAnswerFn_everyMessageSucceeds_of_good href (hOf sk glo gm gw) sk (fun msg => by
@@ -1975,9 +1947,8 @@ theorem fail_cases (href : OutputRefines) (glo : Dlo sk → BitVec 256) (gm : Dm
       have hloop := signIdeal_loop_none (hOf sk glo gm gw) sk msg hsome
       have hr : rOfAns (hOf sk glo gm gw (wirePrfMsg (skPrfOf sk) msg)) = rFix sk glo msg := by
         rw [hOf_tag_lt3 sk glo gm gw _ (by rw [queryTag_wirePrfMsg]; decide)]; rfl
-      rw [hr, tbl_hOf] at hloop
-      rcases cap_link sk glo gm gw msg (tblFix sk glo) (topCanon_tblFix sk glo gm gw) M_FTS 0 MemoPR.empty 0
-          (memoSound_empty _ _) (Nat.zero_le _) hloop with
+      rw [hr] at hloop
+      rcases cap_link sk glo gm gw msg M_FTS 0 MemoPR.empty 0 (memoSound_empty _ _) (Nat.zero_le _) hloop with
         hall | ⟨β, hβ, hE⟩
       · obtain ⟨q, hq, hnb⟩ := (hcon msg).1
         apply hnb
@@ -1986,13 +1957,7 @@ theorem fail_cases (href : OutputRefines) (glo : Dlo sk → BitVec 256) (gm : Dm
         apply badM_of_not_good
         rw [← hOf_m sk glo gm gw _ (memDm sk glo msg hc')]
         exact hall c (Nat.zero_le _) (by omega)
-      · refine (hcon msg).2 ?_
-        unfold CapEv
-        refine ⟨β, hβ, ?_⟩
-        have hmap : (qsm sk glo msg).map (fun q => gateRelabelT (tblFix sk glo) (gm q)) =
-            ((qsm sk glo msg).map gm).map (gateRelabelT (tblFix sk glo)) := by rw [List.map_map]; rfl
-        rw [hmap, qsm_map sk glo gm gw msg, List.map_map]
-        exact hE)
+      · exact (hcon msg).2 (by unfold CapEv; exact ⟨β, hβ, by rw [qsm_map sk glo gm gw msg]; exact hE⟩))
   rw [htrue] at hf; cases hf
 
 set_option exponentiation.threshold 2000 in
@@ -2041,20 +2006,9 @@ theorem fiber_bound (href : OutputRefines) (glo : Dlo sk → BitVec 256) :
     Finset.univ.filter fun p => ¬ ConcBad sk glo p.2 ∧ ∀ q ∈ Smsg sk glo msg, BadM sk glo p.2 (p.1 q)
   let CP : Message → Finset ((Dm sk → BitVec 256) × (Dw sk → BitVec 256)) := fun msg =>
     Finset.univ.filter fun p => ¬ ConcBad sk glo p.2 ∧ CapEv sk glo msg p.1 p.2
-  -- gate carry: change of variables `gm ↦ gateRelabelT (tblFix sk glo) ∘ gm` (an involution of the `H_msg` table)
-  let relP : (Dm sk → BitVec 256) × (Dw sk → BitVec 256) → (Dm sk → BitVec 256) × (Dw sk → BitVec 256) :=
-    fun p => (fun q => gateRelabelT (tblFix sk glo) (p.1 q), p.2)
-  have hrelInj : ∀ s : Finset ((Dm sk → BitVec 256) × (Dw sk → BitVec 256)), Set.InjOn relP s := by
-    intro s p _ p' _ hpp
-    have h1 : (relP p).1 = (relP p').1 := congrArg Prod.fst hpp
-    have h2 : (relP p).2 = (relP p').2 := congrArg Prod.snd hpp
-    refine Prod.ext (funext fun q => ?_) h2
-    have hq := congrFun h1 q
-    dsimp only [relP] at hq
-    rw [← gateRelabelT_invol (tblFix sk glo) (p.1 q), hq, gateRelabelT_invol]
-  have hsub : ∀ p ∈ (Finset.univ.filter fun p : (Dm sk → BitVec 256) × (Dw sk → BitVec 256) =>
-      evalWithAnswerFn (hOf sk glo p.1 p.2) (submission.everyMessageSucceeds sk) = false),
-      relP p ∈ (Finset.univ.filter fun p : (Dm sk → BitVec 256) × (Dw sk → BitVec 256) => ConcBad sk glo p.2) ∪
+  have hsub : (Finset.univ.filter fun p : (Dm sk → BitVec 256) × (Dw sk → BitVec 256) =>
+      evalWithAnswerFn (hOf sk glo p.1 p.2) (submission.everyMessageSucceeds sk) = false) ⊆
+      (Finset.univ.filter fun p : (Dm sk → BitVec 256) × (Dw sk → BitVec 256) => ConcBad sk glo p.2) ∪
       (Finset.univ : Finset Message).biUnion (fun msg => NG msg ∪ CP msg) := by
     intro p hp
     rw [Finset.mem_filter] at hp
@@ -2262,7 +2216,7 @@ theorem fiber_bound (href : OutputRefines) (glo : Dlo sk → BitVec 256) :
         evalWithAnswerFn (hOf sk glo p.1 p.2) (submission.everyMessageSucceeds sk) = false).card : ENNReal)
       ≤ ((Finset.univ.filter fun p : (Dm sk → BitVec 256) × (Dw sk → BitVec 256) => ConcBad sk glo p.2).card : ENNReal) +
         ∑ msg : Message, (((NG msg).card : ENNReal) + ((CP msg).card : ENNReal)) := by
-        have h1 := Finset.card_le_card_of_injOn relP hsub (hrelInj _)
+        have h1 := Finset.card_le_card hsub
         have h2 := Finset.card_union_le
           (Finset.univ.filter fun p : (Dm sk → BitVec 256) × (Dw sk → BitVec 256) => ConcBad sk glo p.2)
           ((Finset.univ : Finset Message).biUnion (fun msg => NG msg ∪ CP msg))

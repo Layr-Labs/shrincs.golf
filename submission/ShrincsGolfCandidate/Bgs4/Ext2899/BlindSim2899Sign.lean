@@ -108,7 +108,6 @@ abbrev signIdealMemo : SignProg := signIdeal
 theorem queryTrace_eq_queriedOn (h : Hash) {α : Type} (oa : OracleComp HashSpec α) :
     queryTrace h oa = queriedOn h oa := rfl
 
-attribute [local irreducible] topTableM signTryLoopMemo signTryLoop in
 /-- (b) for `Scheme.signIdeal`: its trace is a sublist of the plain signer's. -/
 theorem queriedOn_signIdealMemo_sublist (h : Hash) (x : SecretKey × Message) :
     (queriedOn h (signIdealMemo x)).Sublist (queriedOn h (signPlain x)) := by
@@ -117,15 +116,11 @@ theorem queriedOn_signIdealMemo_sublist (h : Hash) (x : SecretKey × Message) :
   unfold signIdealMemo signPlain signIdeal signIdealPlain
   rw [queryTrace_query_bind, queryTrace_query_bind]
   refine List.Sublist.cons_cons _ ?_
-  apply queryTrace_bind_sublist
-  have htbl := topTable_canon h (skSeedOf sk)
-  generalize evalWithAnswerFn h (topTableM (skSeedOf sk)) = tbl at htbl ⊢
-  try dsimp only
   rw [queryTrace_bind, queryTrace_bind]
   have hm := memoSound_empty h (skSeedOf sk)
-  have hsub := queryTrace_signTryLoopMemo_sublist h (skSeedOf sk) _ htbl
-    (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg M_FTS 0 MemoPR.empty 0 hm
-  rcases evalWithAnswerFn_signTryLoopMemo_eq h (skSeedOf sk) _ htbl (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg
+  have hsub := queryTrace_signTryLoopMemo_sublist h (skSeedOf sk) (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg
+    M_FTS 0 MemoPR.empty 0 hm
+  rcases evalWithAnswerFn_signTryLoopMemo_eq h (skSeedOf sk) (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg
       M_FTS 0 MemoPR.empty 0 hm with h0 | heq
   · rw [h0]
     exact List.Sublist.append hsub (List.nil_sublist _)

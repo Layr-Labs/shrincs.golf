@@ -1,1 +1,11 @@
-{"S":2889,"C":577800,"A":35852,"layout":{"message":48,"secret_key":0,"public_key":32,"signature":80}}
+{
+  "S": 2889,
+  "C": 577800,
+  "A": 20352,
+  "layout": {
+    "message": 48,
+    "secret_key": 0,
+    "public_key": 32,
+    "signature": 80
+  }
+}

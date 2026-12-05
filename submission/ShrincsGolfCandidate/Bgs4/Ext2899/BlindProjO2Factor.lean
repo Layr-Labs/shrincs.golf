@@ -190,10 +190,10 @@ noncomputable def detachedQueryPure (baseH : Hash) (ω : FullSecrets M_FTS M_WOT
   | some ans => pure (ans, st)
   | none =>
       if (hMsgFrame q).isSome then
-        pure (detAns ω q (baseH q), recordBadDet ω st q (baseH q))
+        pure (baseH q, recordBadDet ω st q (baseH q))
       else do
         let y ← (liftM (World.query (.inr q)) : OracleComp World (BitVec 256))
-        pure (detAns ω q y, recordBadDet ω st q y)
+        pure (y, recordBadDet ω st q y)
 
 noncomputable def detachedRunHashPure {α : Type} (baseH : Hash) (ω : FullSecrets M_FTS M_WOTS) :
     OracleComp HashSpec α → DetState → OracleComp World (α × DetState) :=
@@ -303,7 +303,7 @@ theorem simulateQ_fixed_detachedInteract_eq_pure {α : Type} {sgn : SignProg}
       · rw [simulateQ_bind, simulateQ_fixed_signStepDet, pure_bind]
         have hsp : signStepDetFixed sgn ω base st msg = signStepDetPure sgn baseH ω st msg := by
           unfold signStepDetFixed signStepDetPure
-          have hc := prSearch_congr (ω₁ := ω) (ω₂ := ω) hHw rfl rfl msg M_FTS 0
+          have hc := prSearch_congr (ω₁ := ω) (ω₂ := ω) hHw rfl rfl rfl msg M_FTS 0
           rw [hc.1, hc.2, eval_sgn_fullOverlay_eq hI hCap hHw ω msg]
         rw [hsp]
         exact ih _ (rem - 1) (srem - 1) _
@@ -370,14 +370,14 @@ theorem footprint_detachedFinalPure_subset (sgn : SignProg) (baseH : Hash)
       | none =>
         by_cases hh : (hMsgFrame q).isSome
         · rw [if_pos hh, pure_bind] at hr
-          have h1 := Finset.mem_filter.mp (ih (detAns ω q (baseH q)) _ hr)
-          exact Finset.mem_filter.mpr ⟨(mem_footprint_query_inr q _ r).mpr (Or.inr ⟨detAns ω q (baseH q), h1.1⟩), h1.2⟩
+          have h1 := Finset.mem_filter.mp (ih (baseH q) _ hr)
+          exact Finset.mem_filter.mpr ⟨(mem_footprint_query_inr q _ r).mpr (Or.inr ⟨baseH q, h1.1⟩), h1.2⟩
         · rw [if_neg hh] at hr
           simp only [bind_assoc, pure_bind] at hr
           rcases (mem_footprint_query_inr q _ r).mp hr with rfl | ⟨y, hy⟩
           · exact Finset.mem_filter.mpr ⟨(mem_footprint_query_inr r _ r).mpr (Or.inl rfl), by simpa using hh⟩
-          · have h1 := Finset.mem_filter.mp (ih (detAns ω q y) _ hy)
-            exact Finset.mem_filter.mpr ⟨(mem_footprint_query_inr q _ r).mpr (Or.inr ⟨detAns ω q y, h1.1⟩), h1.2⟩
+          · have h1 := Finset.mem_filter.mp (ih y _ hy)
+            exact Finset.mem_filter.mpr ⟨(mem_footprint_query_inr q _ r).mpr (Or.inr ⟨y, h1.1⟩), h1.2⟩
   have hint : ∀ {α : Type} (p : OracleComp (World + SigningSpec bgs4Sizes) α) rem srem st,
       footprint (detachedInteractPure sgn baseH ω p rem srem st) ⊆
         (interactFootprint p rem).filter (fun r => (hMsgFrame r).isNone) := by
@@ -417,12 +417,12 @@ theorem footprint_detachedFinalPure_subset (sgn : SignProg) (baseH : Hash)
             | some ans => rw [pure_bind] at hr; exact hlift ans st hr
             | none =>
               by_cases hh : (hMsgFrame hq).isSome
-              · rw [if_pos hh, pure_bind] at hr; exact hlift (detAns ω hq (baseH hq)) _ hr
+              · rw [if_pos hh, pure_bind] at hr; exact hlift (baseH hq) _ hr
               · rw [if_neg hh] at hr
                 simp only [bind_assoc, pure_bind] at hr
                 rcases (mem_footprint_query_inr hq _ r).mp hr with rfl | ⟨y, hy⟩
                 · exact ⟨Finset.mem_insert_self _ _, by simpa using hh⟩
-                · exact hlift (detAns ω hq y) _ hy
+                · exact hlift y _ hy
       | inr msg =>
         change r ∈ footprint (if rem = 0 ∨ srem = 0 then pure (none, st) else
             let p := signStepDetPure sgn baseH ω st msg

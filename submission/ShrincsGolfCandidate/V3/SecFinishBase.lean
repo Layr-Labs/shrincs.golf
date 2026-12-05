@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.V3.Security
 import ShrincsGolfCandidate.V3.SecPlantedTransfer
+import ShrincsGolfCandidate.V3.SecShort
 
 namespace ShrincsGolfCandidate.V3.SecFinish
 
@@ -1085,7 +1086,7 @@ noncomputable def queryGame (a : V3Adversary) (pk : PublicKey) :
     OracleComp GameSpec (Option (Forgery Images.submission.sizes) × Bool) := do
   let f ← a pk
   let some f := f | return (none, false)
-  let accepted ← liftHash (SecFinalTransfer.verifyOracle f.message pk (decodeSig f.signature))
+  let accepted ← liftHash (SecFinalTransfer.verifyRecOracle f.message pk (decodeSig f.signature))
   return (some f, accepted)
 
 def Won (out : Option (Forgery Images.submission.sizes) × Bool) (log : GameLog) : Prop :=
@@ -1167,12 +1168,13 @@ theorem score_from_spec (h : Hash) (sk : SecretKey) (a : V3Adversary) :
   · simp only [idealRun, construct_pure, map_pure, StateT.run_pure]
     simp [winningScore, score, Won]
   · rw [idealRun_bind, idealRun_hash, pure_bind]
+    have room := (decodeSig_base f.signature).1
     simp only [idealRun, construct_pure, map_pure, StateT.run_bind, StateT.run_pure,
-      SecTransfer.entry_run, Security.entries, SecFinalTransfer.eval_verifyOracle,
+      SecTransfer.entry_run, Security.entries, SecFinalTransfer.eval_verifyRecOracle _ _ _ _ room,
       pure_bind, winningScore, Function.comp_def, score, Won, SigningLog.Contains, List.mem_reverse]
-    rcases accept : v3VerifyStructF h f.message pk (decodeSig f.signature) with _ | _
+    rcases accept : v3VerifyRecF h f.message pk (decodeSig f.signature) with _ | _
     · simp
-    · rw [SecFinalTransfer.hashCalls_verifyOracle_of_accept h sk f.message _ accept]
+    · rw [SecFinalTransfer.hashCalls_verifyRecOracle_of_accept h f.message _ _ room accept]
       simp
 
 theorem ideal_event (h : Hash) (sk : SecretKey) (a : V3Adversary) (Q : Nat) :
@@ -1538,29 +1540,27 @@ theorem raw_certified (history : List HMsgDecoded) (s : SecAdvance.State)
       exact ok p z cached covered
 
 theorem terminal_clear (base : Hash) (sk : SecretKey) (msg : Message)
-    (wire : Bytes 2944) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
+    (wire : Bytes 2943) (s : Sig) (rep : encodeSig s = wire) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)
     (coherent : SecAdvance.Coherent state) (certified : CertifiedDigestCache history state)
     (accept : v3VerifyStructF (signedHash base sk state) msg
-      (v3KeygenF (signedHash base sk state) sk) (decodeSig wire) = true)
-    (audit : Extraction.VerificationAudit (signedHash base sk state) sk msg (decodeSig wire))
+      (v3KeygenF (signedHash base sk state) sk) s = true)
+    (audit : Extraction.VerificationAudit (signedHash base sk state) sk msg s)
     (exposure : let h := signedHash base sk state
-      Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg (decodeSig wire))
-        (decodeSig wire))
+      Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg s)
+        s)
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF (signedHash base sk state) sk e.1).map encodeSig)
     (attempt : ∀ m r, state.signed m = some r → ∃ e ∈ log, e.1 = m)
-    (cached : let s := decodeSig wire
-      let q := reqHMsg s.ctrFts.toNat s.rand msg
+    (cached : let q := reqHMsg s.ctrFts.toNat s.rand msg
       state.cache q = some ((signedHash base sk state) q)) : False := by
   let h := signedHash base sk state
-  let s := decodeSig wire
   let q := reqHMsg s.ctrFts.toNat s.rand msg
   have covered : CoveredAnswer history (h q) :=
     ⟨(Extraction.verification_path h sk msg s accept).1,
       Extraction.bgs_covered_of_exposures _ _ _ _ _ exposure⟩
   obtain ⟨m, row, assigned, c, active, addr⟩ := certified q (h q) cached covered
   obtain ⟨e, mem, hm⟩ := attempt m row assigned
-  apply fresh_hmsg_unprogrammed h sk msg wire log accept audit fresh logged
+  apply fresh_hmsg_unprogrammed h sk msg wire s rep log accept audit fresh logged
   refine ⟨e, mem, c.val, ?_⟩
   rw [hm]
   dsimp only [h]

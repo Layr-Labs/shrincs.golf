@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.V3.Images
-import ShrincsGolfCandidate.V3.Spec
+import ShrincsGolfCandidate.V3.LongSpec
 import ShrincsGolfCandidate.V3.RvTactic
 
 namespace ShrincsGolfCandidate.V3.SignCommon
@@ -79,10 +79,10 @@ theorem fetch_of_pc (image : Image) {s t : MachineState} (h : s.pc = t.pc) :
 
 /-- Fixed hash-buffer registers during the signing loops. -/
 def hashBases : SymState :=
-  { SymState.init with regs := (RegFile.init.set .x31 (.c 0x2000)).set .x3 (.c 0x2200) }
+  { SymState.init with regs := (RegFile.init.set .x10 (.c 0x2000)).set .x12 (.c 0x2200) }
 
 theorem hashBases_toState (s : MachineState) (pc : Word)
-    (hin : s.getReg .x31 = 0x2000) (hout : s.getReg .x3 = 0x2200) :
+    (hin : s.getReg .x10 = 0x2000) (hout : s.getReg .x12 = 0x2200) :
     hashBases.toState s pc = s.setPC pc := by
   apply MachineState.ext' <;> try rfl
   funext r
@@ -239,7 +239,7 @@ theorem readBuffer_extract_word (s : MachineState) (a n i : Nat)
 theorem readSignature (s : MachineState) (sig : Spec.Sig)
     (nodes : ∀ i : Fin 182, MemNode s (128 + 16 * i.val) (Spec.sigNode sig i))
     (tail : ∀ i : Fin 4, MemWord s (3040 + 8 * i.val) (Spec.sigTailWord sig i)) :
-    readBuffer s 128 2944 = Spec.encodeSig sig := by
+    readBuffer s 128 2944 = Spec.encodeSigLong sig := by
   apply readBuffer_packWords s 128 (Spec.sigWord sig) (by decide) (by decide)
   intro i
   unfold Spec.sigWord
@@ -330,7 +330,7 @@ theorem word_ne_of_toNat_gt {a b : Word} (h : b.toNat < a.toNat) : a ≠ b :=
 theorem hashBasesSteps {cfg : Config} {start stop : Word} {fuel : Nat} {r : Result}
     (checked : pathRun cfg Images.signImage stop fuel start hashBases = some r)
     {s : MachineState} (hpc : s.pc = start)
-    (hin : s.getReg .x31 = 0x2000) (hout : s.getReg .x3 = 0x2200) (hm : r.obligs s) :
+    (hin : s.getReg .x10 = 0x2000) (hout : s.getReg .x12 = 0x2200) (hm : r.obligs s) :
     Steps Images.signImage s r.steps r.cycles (r.toState s) := by
   have hs := (pathRun_sound cfg Images.signImage stop s _ _ _ _ checked
     ((Oblig.all_iff s _).mp hm)).1

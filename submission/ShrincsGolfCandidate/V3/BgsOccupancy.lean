@@ -2,17 +2,8 @@ import ShrincsGolf
 import ShrincsGolfCandidate.V3.BgsCode
 import Mathlib.Data.Rat.Defs
 import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Fintype.Powerset
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
-import ShrincsGolfCandidate.V3.NumericBounds
+import Mathlib.Tactic
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Exp
 
 /-!
@@ -2480,7 +2471,7 @@ private theorem zero_hits : (1 - treeRate) ^ signatures ≤ 2331 / 10 ^ 8 := by
         rw [← Real.exp_nat_mul]
         congr 1
         norm_num [treeRate, HT_TOTAL_TREES]
-      _ ≤ _ := NumericBounds.exp_neg_one_upper.le.trans (by norm_num)
+      _ ≤ _ := Real.exp_neg_one_lt_d9.le.trans (by norm_num)
   have hq : (1 - treeRate) ^ HT_TOTAL_TREES ≤ 36788 / 100000 := by
     apply (Rat.cast_le (K := ℝ)).mp
     push_cast

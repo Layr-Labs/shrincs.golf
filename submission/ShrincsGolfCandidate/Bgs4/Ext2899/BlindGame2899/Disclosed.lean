@@ -44,7 +44,7 @@ private theorem siblingIdx_div_two (n : Nat) : siblingIdx n / 2 = n / 2 := by
 
 theorem disclosed_topRootSite (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) :
     Disclosed2899 sd sw (.inr topRootSite) :=
-  Or.inl rfl
+  Or.inl (Or.inl rfl)
 
 theorem disclosed_htDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
     (w : WotsLeaf) (ci : Fin (htL w.l.val)) (st : Nat) (hst : st ≤ htW w.l.val - 1)
@@ -241,10 +241,10 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
         rw [show htHeight l.val - h.val = (htHeight l.val - 1 - h.val) + 1 by omega, pow_succ, Nat.mul_comm]
       omega
     have h0 := hp (.inr (htTreeLabel l tree h.val (2 * idx.val) (by omega) h2lt)) (by simp [parents])
-    right
     rcases h with ⟨hv, hlt⟩
     cases hv with
     | zero =>
+      right
       simp only [htTreeLabel, Disclosed2899] at h0
       rcases h0 with ⟨lf', hsw, hEq | hSib⟩
       · exact ⟨lf', hsw, Or.inl (by simp only [Nat.zero_add, pow_one]; omega)⟩
@@ -253,15 +253,36 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
         exact ⟨lf', hsw, Or.inl (by simp only [Nat.zero_add, pow_one]; omega)⟩
     | succ k =>
       simp only [htTreeLabel, Disclosed2899] at h0
-      rcases h0 with htop | ⟨lf', hsw, hEq | ⟨_, hSib⟩⟩
+      rcases h0 with (htop | hgate) | ⟨lf', hsw, hEq | ⟨_, hSib⟩⟩
       · exfalso
         simp only [topRootSite, Site.htH.injEq] at htop
         rcases htop with ⟨rfl, _, hheq, _⟩
         have hkv : k = 8 := by simpa [htHeight] using congrArg Fin.val (eq_of_heq hheq)
         simp [htHeight] at hlt; omega
-      · refine ⟨lf', hsw, Or.inl ?_⟩
+      · -- gate child (gate carry): the parent is the top root
+        obtain ⟨hl3, hk8⟩ := hgate
+        left; left
+        unfold GC_LEVEL at hk8
+        have hk : k = 7 := by omega
+        subst hk
+        have hl : l = ⟨3, by decide⟩ := Fin.ext hl3
+        subst hl
+        have htv : tree.val = 0 := by
+          have h1 : tree.val < 1 := tree.isLt
+          omega
+        have ht : tree = ⟨0, by decide⟩ := Fin.ext htv
+        subst ht
+        have hiv : idx.val = 0 := by
+          have h1 : idx.val < 1 := idx.isLt
+          omega
+        have hi : idx = ⟨0, Nat.two_pow_pos _⟩ := Fin.ext hiv
+        subst hi
+        rfl
+      · right
+        refine ⟨lf', hsw, Or.inl ?_⟩
         rw [pow_succ, ← Nat.div_div_eq_div_mul, hEq]; omega
-      · refine ⟨lf', hsw, Or.inl ?_⟩
+      · right
+        refine ⟨lf', hsw, Or.inl ?_⟩
         have hdiv := congrArg (· / 2) hSib
         rw [siblingIdx_div_two] at hdiv
         dsimp only at hdiv ⊢
@@ -295,11 +316,12 @@ theorem disclosed_htTreeLabel_signed (sd : List GoodDigest) (sw : WotsLeaf → O
     exact ⟨leaf', hsw⟩
   | succ h =>
     simp only [htTreeLabel] at hd
-    rcases hd with htop | ⟨leaf', hsw, _⟩
+    rcases hd with (htop | ⟨hg, _⟩) | ⟨leaf', hsw, _⟩
     · exfalso
       simp only [topRootSite, Site.htH.injEq] at htop
       have := congrArg Fin.val htop.1
       dsimp only at this; omega
+    · exact absurd hg (by omega)
     · exact ⟨leaf', hsw⟩
 
 /-- Merged `H_wots`: for an unsigned WOTS leaf `w` (`sw w = none`), neither child of the planted input pair

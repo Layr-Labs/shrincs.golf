@@ -229,7 +229,7 @@ theorem KG_PC_hbt_tree_done_eq_images : KG_PC_hbt_tree_done = Images.KG_PC_hbt_t
 theorem KG_PC_hbt_pad_leaf_eq_images : KG_PC_hbt_pad_leaf = Images.KG_PC_hbt_pad_leaf := rfl
 theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
-def SG_WORDS : Nat := 1538
+def SG_WORDS : Nat := 1683
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 def SG_PC_start : BitVec 64 := 0x1000#64
@@ -343,6 +343,14 @@ def SG_PC_mr_no_mark : BitVec 64 := 0x2744#64
 def SG_PC_mr_inc : BitVec 64 := 0x2758#64
 def SG_PC_hbt_pad_leaf : BitVec 64 := 0x2764#64
 def SG_PC_hpl_zero : BitVec 64 := 0x27f4#64
+-- gate-carry stubs (appended, `msign`)
+def SG_PC_gx : BitVec 64 := 0x2808#64
+def SG_PC_gtree : BitVec 64 := 0x2850#64
+def SG_PC_gcp : BitVec 64 := 0x2860#64
+def SG_PC_gl3 : BitVec 64 := 0x28c0#64
+def SG_PC_gcpk : BitVec 64 := 0x28e8#64
+def SG_PC_ttab : BitVec 64 := 0x2918#64
+def SG_PC_gleaft : BitVec 64 := 0x2a28#64
 
 def SG_IDX_start : Nat := 0
 def SG_LEN_start : Nat := 308
@@ -1005,7 +1013,7 @@ theorem SG_PC_mr_inc_eq_images : SG_PC_mr_inc = Images.SG_PC_mr_inc := rfl
 theorem SG_PC_hbt_pad_leaf_eq_images : SG_PC_hbt_pad_leaf = Images.SG_PC_hbt_pad_leaf := rfl
 theorem SG_PC_hpl_zero_eq_images : SG_PC_hpl_zero = Images.SG_PC_hpl_zero := rfl
 
-def VR_WORDS : Nat := 1165
+def VR_WORDS : Nat := 1200
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 def VR_PC_start : BitVec 64 := 0x1000#64

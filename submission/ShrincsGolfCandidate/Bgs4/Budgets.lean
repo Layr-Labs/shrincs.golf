@@ -1,20 +1,22 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsCompleteness
 
 /-!
-# `S = 2,883 B` Budgets (`bgs9l5-2883`): Completeness and Compression Budgets — COMPLETE
+# `S = 2,881 B` Budgets (`9L5` + gate carry, `HT_CANDS = 3`): Completeness and Compression Budgets
 
 Under the RV64IM refinement contracts `OutputRefines` / `CompRefines` (the images compute `idealProgram` and spend
-exactly `compBlocks`), for the memoized-path-rejection signer (`9L5` butterfly, `K = 2300`, `htN 3 = 418`):
+exactly `compBlocks`), for the memoized-path-rejection signer (`9L5` butterfly, `K = 2300`, `htN 3 = 418`) with the
+gate carry (the top tree is built once before the `H_msg` loop, `topTableM`; `decodeHMsgT` acceptance):
 
 * `submission_completeness` — `submission.Completeness` (`≥ 1 - 2^-128` over all `2^256` messages, every key).
   Proof (`BudgetsCompleteness`): the memo never changes the returned signature (`Scheme.evalWithAnswerFn_signIdeal_eq_plain`);
   concentration of the shared rejected-path sets by a union bound over `n_l/16`-subsets of prefixes (`≤ 4 · 2^-362`,
   no i.i.d. assumption), message no-good-trial tail `≤ 2^-150`, and capped pattern tail `≤ 2^-129`; total `≤ 2^-128`.
 * `submission_compressionBudgets` — `submission.CompressionBudgets`:
-  keygen `394,507 ≤ 395,263` (deterministic); sign `E[2^(16 N / 3,744,996)] ≤ 65133.66 ≤ 2^16`
-  (`BudgetsSign*`: lazy-oracle moment with a potential over the number of path rejections).
-* `submission_verificationCompressionLimit` — every verify run spends `≤ 2,364` blocks and
-  `5024 · 2364 ≤ 4121 · 2883`.
+  keygen `394,507 ≤ 395,263` (deterministic); sign `E[2^(16 N / 3,744,996)] ≤ 65315.48 ≤ 2^16`
+  (`BudgetsSign*`: `PRF_msg` × top table `zSign^394506` × a lazy-oracle moment with a potential over the number of
+  path rejections, each attempt's layer `3` = `leafSkipM ≤ 941`).
+* `submission_verificationCompressionLimit` — every verify run spends `≤ 2,360` blocks (`HT_CANDS = 3`) and
+  `5024 · 2360 ≤ 4121 · 2881`.
 
 The un-memoized (frozen v1) signer's SIGN budget is false (`sign_retry_ratio_gt_one`; and a layer-3-only memo is
 false too, `analysis/lb_l3only.py`), which is why `signIdeal` memoizes layers 2 and 3.
@@ -192,7 +194,7 @@ theorem submission_keygenBudget (hcomp : CompRefines) :
   exact moment_of_bound COMPRESSION_TAIL_PARAMETER BUDGET_KEYGEN KEYGEN_PAD_BLOCKS
     (by unfold BUDGET_KEYGEN; norm_num) keygen_pad_blocks_le
 
-/-- **Verification compression limit**: every verify input spends `≤ 2,364` blocks, `5024 · 2364 ≤ 4121 · 2883`. -/
+/-- **Verification compression limit**: every verify input spends `≤ 2,360` blocks, `5024 · 2360 ≤ 4121 · 2881`. -/
 theorem submission_verificationCompressionLimit (hcomp : CompRefines) :
     submission.VerificationCompressionLimit := by
   intro h input

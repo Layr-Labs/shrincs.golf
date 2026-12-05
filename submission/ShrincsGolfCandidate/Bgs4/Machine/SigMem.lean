@@ -3,18 +3,18 @@ import ShrincsGolfCandidate.Bgs4.Machine.Base
 import ShrincsGolfCandidate.Bgs4.Machine.BgsTree
 
 /-!
-# `S = 2,883 B` signature codec kernels (`SigMem.lean`)
+# `S = 2,881 B` signature codec kernels (`SigMem.lean`)
 
-Port of `SigMem.lean` onto the `bgs9l5-2883` (`9L5` Butterfly, `S = PUB = 2,883 B`) images.
+Port of `SigMem.lean` onto the `bgs9l5-2883` (`9L5` Butterfly) images, gate-carry layout `S = PUB = 2,881 B`.
 RV64IM specs of the split mixed-radix codec kernels, tied to `Security.WaveD.FracCodec`:
-1. `LimbsAt`: the `37` `UInt32` limbs of `SMALL` (`1,181` bits: limbs `0..35` = bytes `[0, 144)`, limb `36` =
-   bits `[1152, 1181)`) at `LIMBS = 0x4800` (`getWord32` view).
+1. `LimbsAt`: the `37` `UInt32` limbs of `SMALL` (`1,183` bits: limbs `0..35` = bytes `[0, 144)`, limb `36` =
+   bits `[1152, 1183)`) at `LIMBS = 0x4800` (`getWord32` view).
 2. `divModLimbs_spec` (`divmod_limbs`, verify, `15` insns): `LIMBS ← (divModLimbs32 D ls).1`, `a0 ← rem`
    (one long-division pass, most significant limb first; `339` steps, `561` cycles).
 3. `mulAddLimbs_spec` (`muladd_limbs`, sign, `12` insns): `LIMBS ← (mulAddLimbs32 D ls c).1`,
    `a1 ← carry` (Horner step, low limb first; `300` steps, `411` cycles).
 4. `getBits_spec` (`get_bits`, verify, `15` insns): an `n ≤ 64`-bit window of the signature bit stream at
-   `SIG = 80` (the raw stream starts at the unaligned bit `1181`).
+   `SIG = 80` (the raw stream starts at the unaligned bit `1183`).
 5. `putBits_spec` (`put_bits`, sign, `20` insns): OR an `n`-bit value into the `WBUF = 0x5000` bit stream.
 `get_bits` / `put_bits` are byte-identical to Wave D; `divmod_limbs` / `muladd_limbs` differ only in the
 limb count (`37`) and start address (`0x4890`).

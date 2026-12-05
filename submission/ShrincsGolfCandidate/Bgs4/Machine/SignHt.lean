@@ -51,7 +51,7 @@ shrincs_block tSymBr := symRun {} (hb 266 1) 0x1000#64 4
 shrincs_block tSymNx := symRun {} (hb 267 2) 0x1000#64 6
 shrincs_block tSymJ := symRun {} (hb 269 1) 0x1000#64 4
 shrincs_block tSymOk1 := symRun {} (hb 270 7) 0x1000#64 10
-shrincs_block tSymRed := symRun {} (hb 1536 4) 0x1000#64 8
+shrincs_block tSymRed := symRun {} (hb 454 4) 0x1000#64 8
 shrincs_block tSymOk2 := symRun {} (hb 277 7) 0x1000#64 10
 shrincs_block tSymPost := symRun {} (hb 285 4) 0x1000#64 8
 
@@ -63,7 +63,7 @@ theorem tIndepBr : allPcIndep (hb 266 1) = true := rfl
 theorem tIndepNx : allPcIndep (hb 267 2) = true := rfl
 theorem tIndepJ : allPcIndep (hb 269 1) = true := rfl
 theorem tIndepOk1 : allPcIndep (hb 270 7) = true := rfl
-theorem tIndepRed : allPcIndep (hb 1536 4) = true := rfl
+theorem tIndepRed : allPcIndep (hb 454 4) = true := rfl
 theorem tIndepOk2 : allPcIndep (hb 277 7) = true := rfl
 theorem tIndepPost : allPcIndep (hb 285 4) = true := rfl
 
@@ -98,7 +98,7 @@ theorem tcBr : CodeAt signImage 0x1428#64 (hb 266 1) := CodeAt.of_take (by decid
 theorem tcNx : CodeAt signImage 0x142c#64 (hb 267 2) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem tcJ : CodeAt signImage 0x1434#64 (hb 269 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem tcOk1 : CodeAt signImage 0x1438#64 (hb 270 7) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem tcRed : CodeAt signImage 0x2800#64 (hb 1536 4) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem tcRed : CodeAt signImage 0x1718#64 (hb 454 4) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem tcOk2 : CodeAt signImage 0x1454#64 (hb 277 7) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem tcCbt : CodeAt signImage 0x1470#64 (hb 284 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem tcPost : CodeAt signImage 0x1474#64 (hb 285 4) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -597,7 +597,7 @@ theorem hwOk (sk : SecretKey) (msg : Message) (l ctr sI : Nat) (hl : l < 4) (hct
         | (simp only [Result.obligs, tSymOk1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hx3]; decide)
   have hst1 := symRun_reloc tSymOk1 tIndepOk1 tcOk1 s hpc hobl
   set s1 := tSymOk1.res.st.toState s (tSymOk1.res.pc.eval s + (0x1438#64 - 0x1000#64))
-  have hpc1 : s1.pc = 0x2800#64 := by simp only [s1, SymState.toState_pc, tSymOk1.res, E.eval]; decide
+  have hpc1 : s1.pc = 0x1718#64 := by simp only [s1, SymState.toState_pc, tSymOk1.res, E.eval]; decide
   have hregs1 : RegsPreserved [.x5, .x6] s s1 := SymState.regsPreserved tPresOk1 s _
   have haddr : ((s.getReg .x3 + 1#64) <<< 3 + 4944#64) = BitVec.ofNat 64 (0x1350 + 8 * (1 + l)) := by
     rw [hx3]; exact ctrs_addr l hl
@@ -618,7 +618,7 @@ theorem hwOk (sk : SecretKey) (msg : Message) (l ctr sI : Nat) (hl : l < 4) (hct
     exact accessValid_of_nat _ 8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega)
       (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
   have hstR := symRun_reloc tSymRed tIndepRed tcRed s1 hpc1 hoblR
-  set sR := tSymRed.res.st.toState s1 (tSymRed.res.pc.eval s1 + (0x2800#64 - 0x1000#64))
+  set sR := tSymRed.res.st.toState s1 (tSymRed.res.pc.eval s1 + (0x1718#64 - 0x1000#64))
   have hpcR : sR.pc = 0x1454#64 := by simp only [sR, SymState.toState_pc, tSymRed.res, E.eval]; decide
   have hregsR : RegsPreserved [.x6, .x8] s1 sR := SymState.regsPreserved tPresRed s1 _
   have hmA : sR.getMem (BitVec.ofNat 64 (0x1350 + 8 * (1 + l))) = BitVec.ofNat 64 (ctr % htWireRadix l) := by

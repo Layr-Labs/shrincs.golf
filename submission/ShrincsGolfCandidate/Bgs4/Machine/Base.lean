@@ -717,7 +717,7 @@ def bgsExtractRanksCodeFor (call : BitVec 32) : List (BitVec 32) := [
   0x00239393#32, 0x002383b3#32, 0x0023de03#32, call, 0x00759023#32, 0xfc0e9ce3#32,
   0x00008067#32
 ]
-def bgsExtractRanksCode : List (BitVec 32) := bgsExtractRanksCodeFor 0x5c9002ef#32
+def bgsExtractRanksCode : List (BitVec 32) := bgsExtractRanksCodeFor 0xce1ff2ef#32
 def decodeWotsCode       : List (BitVec 32) := AutoLayout.SG_CODE_decode_wots
 def runChainCode         : List (BitVec 32) := AutoLayout.KG_CODE_run_chain
 def houtRedCode          : List (BitVec 32) := AutoLayout.KG_CODE_hout_red
@@ -761,15 +761,15 @@ theorem codeAt_bgsExtractRanks_sign : CodeAt signImage AutoLayout.SG_PC_bgs_extr
 
 set_option maxRecDepth 100000 in
 theorem codeAt_bgsExtractRanks_verify :
-    CodeAt verifyImage AutoLayout.VR_PC_bgs_extract_ranks (bgsExtractRanksCodeFor 0x74c002ef#32) :=
+    CodeAt verifyImage AutoLayout.VR_PC_bgs_extract_ranks (bgsExtractRanksCodeFor 0xcfdff2ef#32) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_sign : CodeAt signImage 0x283c#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_sign : CodeAt signImage 0x1754#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x2250#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x1800#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_decodeWots_sign : CodeAt signImage AutoLayout.SG_PC_decode_wots decodeWotsCode :=

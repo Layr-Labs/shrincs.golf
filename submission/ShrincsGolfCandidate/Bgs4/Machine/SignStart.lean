@@ -237,8 +237,8 @@ theorem bv_ofNat_toNat_self (x : Word) : BitVec.ofNat 64 x.toNat = x :=
 
 theorem rAt_zero (r0 : RVal) : rAt r0 0 = r0 := by simp [rAt]
 
-def START_STEPS : Nat := 1 + 209 + 1 + 15429 + 21 + 1 + 21
-def START_CYCLES : Nat := 1 + 221 + 1 + 15429 + 21 + ORACLE_QUERY_RISCV_CYCLES + 21
+def START_STEPS : Nat := 1 + 161 + 1 + 15429 + 21 + 1 + 21
+def START_CYCLES : Nat := 1 + 173 + 1 + 15429 + 21 + ORACLE_QUERY_RISCV_CYCLES + 21
 
 theorem start_spec (sk : SecretKey) (msg : Message) :
     SimRun signImage (initialState submission .sign (sk, msg)) (hQuery (wirePrfMsg (skPrfOf sk) msg)) START_STEPS
@@ -343,7 +343,7 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
     have hcases : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 := by omega
     rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp [s5, sSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, TAG_PRF_MSG, hp0, hp8, hg0, hg1, hg2, hg3]
-  have hPre : Steps signImage s0 (1 + 209 + 1 + k4 + 21) (1 + 221 + 1 + c4 + 21) s5 :=
+  have hPre : Steps signImage s0 (1 + 161 + 1 + k4 + 21) (1 + 173 + 1 + c4 + 21) s5 :=
     Steps.of_eq (hj0.trans (hst2.trans (hj1.trans (hst4.trans hst5)))) (by simp [sSymPrf.res]; omega)
       (by simp [sSymPrf.res]; omega)
   have hPreHash := SimRun.steps_then hPre (SimRun.of_hash hfE hs5_x5 hvalid hquery)
@@ -482,7 +482,7 @@ theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (r : RVal) (i : Nat) (ans :
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by
     simp only [s1, MachineState.getMem_setPC, MachineState.getMem_setReg]
   obtain ⟨s2, lookup, hst2, hlookup, hpc2, hranks2, hregs2, hmem2⟩ :=
-    bgsExtractRanks_spec (gammaBase := 0x2834#64) (call := 0x5c9002ef#32) (off := 0xdc8#21)
+    bgsExtractRanks_spec (gammaBase := 0x174c#64) (call := 0xce1ff2ef#32) (off := 0x1ffce0#21)
       codeAt_bgsExtractRanks_sign rfl rfl codeAt_gammaSelect_sign ans s1 rfl ((hs1m _).trans hdig.2.2.1)
       ((hs1m _).trans hdig.2.2.2) (hstat.sel.of_getMem_eq fun a _ => hs1m a) hstat.sp
   have hpc2' : s2.pc = 0x1130#64 := by

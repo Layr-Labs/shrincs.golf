@@ -245,7 +245,7 @@ theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
 /-! ## `sign`: 1574 words (6296 B) -/
 
-def SG_WORDS : Nat := 1573
+def SG_WORDS : Nat := 1536
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 
@@ -371,8 +371,8 @@ theorem codeAt_SG_start : CodeAt signImage SG_PC_start SG_CODE_start :=
       from rfl) ▸ List.take_prefix _ _⟩
 
 def SG_IDX_init_tables : Nat := 293
-def SG_LEN_init_tables : Nat := 209
-def SG_CODE_init_tables : List (BitVec 32) := (signCode.drop 293).take 209
+def SG_LEN_init_tables : Nat := 161
+def SG_CODE_init_tables : List (BitVec 32) := (signCode.drop 293).take 161
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_init_tables : CodeAt signImage SG_PC_init_tables SG_CODE_init_tables :=
   ⟨by decide, by decide, by decide,
@@ -595,8 +595,8 @@ def SG_BB_start_58 : Nat × Nat := (285, 4)  -- branch-terminated @ +285
 def SG_BB_start_59 : Nat × Nat := (289, 1)  -- call @ +289
 def SG_BB_start_60 : Nat × Nat := (290, 2)  -- straight @ +290
 def SG_BB_start_61 : Nat × Nat := (292, 1)  -- ecall @ +292
-def SG_BB_init_tables_0 : Nat × Nat := (293, 208)  -- straight @ +0
-def SG_BB_init_tables_1 : Nat × Nat := (501, 1)  -- ret @ +208
+def SG_BB_init_tables_0 : Nat × Nat := (293, 160)  -- straight @ +0
+def SG_BB_init_tables_1 : Nat × Nat := (453, 1)  -- ret @ +208
 def SG_BB_bgs_build_dp_0 : Nat × Nat := (502, 3)  -- straight @ +0
 def SG_BB_bgs_build_dp_1 : Nat × Nat := (505, 4)  -- branch-terminated @ +3
 def SG_BB_bgs_build_dp_2 : Nat × Nat := (509, 7)  -- straight @ +7
@@ -1022,7 +1022,7 @@ theorem SG_PC_hpl_zero_eq_images : SG_PC_hpl_zero = Images.SG_PC_hpl_zero := rfl
 
 /-! ## `verify`: 1200 words (4800 B) -/
 
-def VR_WORDS : Nat := 1194
+def VR_WORDS : Nat := 1150
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 
@@ -1115,8 +1115,8 @@ theorem codeAt_VR_start : CodeAt verifyImage VR_PC_start VR_CODE_start :=
       from rfl) ▸ List.take_prefix _ _⟩
 
 def VR_IDX_init_tables : Nat := 329
-def VR_LEN_init_tables : Nat := 209
-def VR_CODE_init_tables : List (BitVec 32) := (verifyCode.drop 329).take 209
+def VR_LEN_init_tables : Nat := 161
+def VR_CODE_init_tables : List (BitVec 32) := (verifyCode.drop 329).take 161
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_init_tables : CodeAt verifyImage VR_PC_init_tables VR_CODE_init_tables :=
   ⟨by decide, by decide, by decide,
@@ -1326,8 +1326,8 @@ def VR_BB_start_72 : Nat × Nat := (323, 2)  -- straight @ +323
 def VR_BB_start_73 : Nat × Nat := (325, 1)  -- ecall @ +325
 def VR_BB_start_74 : Nat × Nat := (326, 2)  -- straight @ +326
 def VR_BB_start_75 : Nat × Nat := (328, 1)  -- ecall @ +328
-def VR_BB_init_tables_0 : Nat × Nat := (329, 208)  -- straight @ +0
-def VR_BB_init_tables_1 : Nat × Nat := (537, 1)  -- ret @ +208
+def VR_BB_init_tables_0 : Nat × Nat := (329, 160)  -- straight @ +0
+def VR_BB_init_tables_1 : Nat × Nat := (489, 1)  -- ret @ +208
 def VR_BB_bgs_build_dp_0 : Nat × Nat := (538, 3)  -- straight @ +0
 def VR_BB_bgs_build_dp_1 : Nat × Nat := (541, 4)  -- branch-terminated @ +3
 def VR_BB_bgs_build_dp_2 : Nat × Nat := (545, 7)  -- straight @ +7

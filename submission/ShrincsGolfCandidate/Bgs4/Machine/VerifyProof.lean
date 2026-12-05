@@ -419,7 +419,7 @@ private theorem initialState_verify_msg (msg : Message) (pk : PublicKey) (sig : 
     ============================================================================ -/
 
 /-- The loader appended to the verifier (`0x21f8`, `verifyCode` words `1150..1166`). -/
-private def vrBlkLoader : List (BitVec 32) := (verifyCode.drop 1150).take 12
+private def vrBlkLoader : List (BitVec 32) := (verifyCode.drop 490).take 12
 private def vrBlkPadChk : List (BitVec 32) := (verifyTopCode.drop 3).take 1
 private def vrBlkRIdx   : List (BitVec 32) := (verifyTopCode.drop 4).take 1
 private def vrBlkHMsg   : List (BitVec 32) := (verifyTopCode.drop 6).take 20
@@ -441,7 +441,7 @@ shrincs_block vrSymFail    := symRun {} vrBlkFail    0x1000#64 8
 
 private theorem vrIndepLoader  : allPcIndep vrBlkLoader  = true := rfl
 private theorem vrPresLoader : regFilePreserved [.x1, .x5, .x6, .x7] vrSymLoader.res.st.regs = true := rfl
-private theorem codeAt_loader : CodeAt verifyImage 0x21f8#64 vrBlkLoader :=
+private theorem codeAt_loader : CodeAt verifyImage 0x17a8#64 vrBlkLoader :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 private theorem vrIndepPadChk  : allPcIndep vrBlkPadChk  = true := rfl
 private theorem vrIndepRIdx    : allPcIndep vrBlkRIdx    = true := rfl
@@ -739,7 +739,7 @@ private theorem verify_phase2 (s₀ : MachineState) (pk : PublicKey)
     have hsp8 : s8.getReg .x2 = SEL_BASE :=
       (jal_getReg s7 _ _ .x2 (by decide)).trans ((hregs7 .x2 (by decide)).trans hspC1)
     obtain ⟨s9, lookup, hst9, hlookup, hpc9, hranks9, hregs9, hmem9⟩ :=
-      bgsExtractRanks_spec (gammaBase := 0x2248#64) (call := 0x74c002ef#32) (off := 0x74c#21)
+      bgsExtractRanks_spec (gammaBase := 0x17f8#64) (call := 0xcfdff2ef#32) (off := 0x1ffcfc#21)
         codeAt_bgsExtractRanks_verify rfl rfl codeAt_gammaSelect_verify mAns s8 (jal_pc s7 _ _)
         (by rw [hmem8]; exact hd2) (by rw [hmem8]; exact hd3) hsel8 hsp8
     have hra8 : s8.getReg .x1 = TP 30 := jal_ra s7 _ _
@@ -1037,7 +1037,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
   set s3b := vrSymPadChk.res.st.toState s3 (vrSymPadChk.res.pc.eval s3 + (TP 3 - 0x1000#64)) with hs3b
   have hregs3b : RegsPreserved [] s3 s3b := SymState.regsPreserved vrPresPadChk s3 _
   have hmem3b : ∀ a, s3b.getMem a = s3.getMem a := SymState.memEq_of_nil vrMemNilPadChk s3 _
-  have hPre3 : Steps verifyImage s₀ (209 + 1 + kDp + 1 + k3 + 1) (221 + 1 + cDp + 1 + c3 + 1) s3b :=
+  have hPre3 : Steps verifyImage s₀ (161 + 1 + kDp + 1 + k3 + 1) (173 + 1 + cDp + 1 + c3 + 1) s3b :=
     Steps.of_eq (((((hst1.trans hstJ2).trans hst2).trans hstJ3).trans hst3).trans hstPad)
       (by omega) (by omega)
   unfold verifyIdeal
@@ -1097,15 +1097,15 @@ private theorem loader_steps (s : MachineState) (hpc : s.pc = 0x1000#64) :
         if a = 2976#64 then s.getMem 2976#64 ||| (((s.getMem 224#64 >>> 19) &&& 32767#64) <<< 8)
         else if a = 224#64 then s.getMem 224#64 ^^^ (((s.getMem 224#64 >>> 19) &&& 32767#64) <<< 19)
         else s.getMem a := by
-  have hstE : Steps verifyImage s 1 1 ((s.setReg .x1 (TP 1)).setPC 0x21f8#64) :=
-    Steps.of_jal_ra_code codeAt_verifyTop 0 0x1f8010ef#32 _ rfl rfl _ _ rfl (by decide) s (by rw [hpc]; decide)
-  set s1 := (s.setReg .x1 (TP 1)).setPC 0x21f8#64 with hs1d
-  have hpc1 : s1.pc = 0x21f8#64 := rfl
+  have hstE : Steps verifyImage s 1 1 ((s.setReg .x1 (TP 1)).setPC 0x17a8#64) :=
+    Steps.of_jal_ra_code codeAt_verifyTop 0 0x7a8000ef#32 _ rfl rfl _ _ rfl (by decide) s (by rw [hpc]; decide)
+  set s1 := (s.setReg .x1 (TP 1)).setPC 0x17a8#64 with hs1d
+  have hpc1 : s1.pc = 0x17a8#64 := rfl
   have hregs1 : RegsPreserved [.x1] s s1 := fun r hr => jal_getReg s _ _ r hr
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := memEq_jal s _ _
   have hstL : Steps verifyImage s1 12 12 _ :=
     symRun_reloc vrSymLoader vrIndepLoader codeAt_loader s1 hpc1 trivial
-  set t := vrSymLoader.res.st.toState s1 (vrSymLoader.res.pc.eval s1 + (0x21f8#64 - 0x1000#64)) with htd
+  set t := vrSymLoader.res.st.toState s1 (vrSymLoader.res.pc.eval s1 + (0x17a8#64 - 0x1000#64)) with htd
   have hsh30 : (30#64 : Word).toNat % 64 = 30 := rfl
   have hsh49 : (49#64 : Word).toNat % 64 = 49 := rfl
   have hsh19 : (19#64 : Word).toNat % 64 = 19 := rfl

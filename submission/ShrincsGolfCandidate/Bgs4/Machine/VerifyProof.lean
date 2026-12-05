@@ -468,10 +468,8 @@ private def vrBlkA38B    : List (BitVec 32) := (verifyTopCode.drop 29).take 6
 private def vrBlkA38C    : List (BitVec 32) := (verifyTopCode.drop 35).take 4
 private def vrBlkWdp0    : List (BitVec 32) := (verifyTopCode.drop 40).take 1
 private def vrBlkWdp1    : List (BitVec 32) := (verifyTopCode.drop 42).take 1
-private def vrBlkPk0     : List (BitVec 32) := (verifyTopCode.drop 338).take 4
-private def vrBlkPk1     : List (BitVec 32) := (verifyTopCode.drop 342).take 3
-private def vrBlkOk      : List (BitVec 32) := (verifyTopCode.drop 345).take 2
-private def vrBlkFail    : List (BitVec 32) := (verifyTopCode.drop 348).take 2
+private def vrBlkPk0     : List (BitVec 32) := (verifyTopCode.drop 310).take 4
+private def vrBlkFail    : List (BitVec 32) := (verifyTopCode.drop 318).take 2
 
 shrincs_block vrSymPadChk  := symRun {} vrBlkPadChk  0x1000#64 8
 shrincs_block vrSymRIdx    := symRun {} vrBlkRIdx    0x1000#64 8
@@ -485,8 +483,7 @@ shrincs_block vrSymA38C    := symRun {} vrBlkA38C    0x1000#64 8
 shrincs_block vrSymWdp0    := symRun {} vrBlkWdp0    0x1000#64 4
 shrincs_block vrSymWdp1    := symRun {} vrBlkWdp1    0x1000#64 4
 shrincs_block vrSymPk0     := symRun {} vrBlkPk0     0x1000#64 10
-shrincs_block vrSymPk1     := symRun {} vrBlkPk1     0x1000#64 8
-shrincs_block vrSymOk      := symRun {} vrBlkOk      0x1000#64 8
+shrincs_block vrSymPk1 := pathRun {} verifyImage (TP 320) 8 (TP 314) SymState.init
 shrincs_block vrSymFail    := symRun {} vrBlkFail    0x1000#64 8
 
 private theorem vrIndepPadChk  : allPcIndep vrBlkPadChk  = true := rfl
@@ -497,8 +494,6 @@ private theorem vrIndepA38C    : allPcIndep vrBlkA38C    = true := rfl
 private theorem vrIndepWdp0    : allPcIndep vrBlkWdp0    = true := rfl
 private theorem vrIndepWdp1    : allPcIndep vrBlkWdp1    = true := rfl
 private theorem vrIndepPk0     : allPcIndep vrBlkPk0     = true := rfl
-private theorem vrIndepPk1     : allPcIndep vrBlkPk1     = true := rfl
-private theorem vrIndepOk      : allPcIndep vrBlkOk      = true := rfl
 private theorem vrIndepFail    : allPcIndep vrBlkFail    = true := rfl
 
 private theorem vrPresPadChk  : regFilePreserved [] vrSymPadChk.res.st.regs = true := rfl
@@ -513,7 +508,6 @@ private theorem vrPresA38C    : regFilePreserved [.x10, .x15, .x16, .x28] vrSymA
 private theorem vrPresWdp0    : regFilePreserved [.x10] vrSymWdp0.res.st.regs = true := rfl
 private theorem vrPresWdp1    : regFilePreserved [.x10] vrSymWdp1.res.st.regs = true := rfl
 private theorem vrPresPk0     : regFilePreserved [.x5, .x6, .x7] vrSymPk0.res.st.regs = true := rfl
-private theorem vrPresPk1     : regFilePreserved [.x5, .x7] vrSymPk1.res.st.regs = true := rfl
 
 private theorem vrMemNilPadChk  : vrSymPadChk.res.st.mem  = [] := rfl
 private theorem vrMemNilRIdx    : vrSymRIdx.res.st.mem    = [] := rfl
@@ -524,7 +518,6 @@ private theorem vrMemNilA38C    : vrSymA38C.res.st.mem    = [] := rfl
 private theorem vrMemNilWdp0    : vrSymWdp0.res.st.mem    = [] := rfl
 private theorem vrMemNilWdp1    : vrSymWdp1.res.st.mem    = [] := rfl
 private theorem vrMemNilPk0     : vrSymPk0.res.st.mem     = [] := rfl
-private theorem vrMemNilPk1     : vrSymPk1.res.st.mem     = [] := rfl
 
 private theorem vrCallIT : ∀ s : MachineState, s.pc = TP 0 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 1)).setPC VerLayout.VR_PC_init_tables) :=
@@ -570,20 +563,20 @@ private theorem vrCallEr : ∀ s : MachineState, s.pc = TP 44 →
     SECTION 4: `ver_fail` (words `367..369`)
     ============================================================================ -/
 
-private theorem ver_fail_eq : VerLayout.VR_PC_ver_fail = TP 348 := by decide
+private theorem ver_fail_eq : VerLayout.VR_PC_ver_fail = TP 318 := by decide
 
 private theorem verFail_steps (s : MachineState) (hpc : s.pc = VerLayout.VR_PC_ver_fail) :
     ∃ t : MachineState, Steps verifyImage s 2 2 t ∧
       fetch verifyImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 1#64 := by
-  have hsub : CodeAt verifyImage (TP 348) vrBlkFail :=
-    CodeAt.sub codeAt_verifyTop 348 2 (by rw [verifyTopCode_len]; decide)
-  have hpc' : s.pc = TP 348 := hpc.trans ver_fail_eq
+  have hsub : CodeAt verifyImage (TP 318) vrBlkFail :=
+    CodeAt.sub codeAt_verifyTop 318 2 (by rw [verifyTopCode_len]; decide)
+  have hpc' : s.pc = TP 318 := hpc.trans ver_fail_eq
   have hst : Steps verifyImage s 2 2 _ := symRun_reloc vrSymFail vrIndepFail hsub s hpc' trivial
-  set t := vrSymFail.res.st.toState s (vrSymFail.res.pc.eval s + (TP 348 - 0x1000#64)) with ht
-  have htpc : t.pc = TP 350 := by
+  set t := vrSymFail.res.st.toState s (vrSymFail.res.pc.eval s + (TP 318 - 0x1000#64)) with ht
+  have htpc : t.pc = TP 320 := by
     simp only [ht, SymState.toState_pc, vrSymFail.res, E.eval] <;> decide
   refine ⟨t, hst, ?_, ?_, ?_⟩
-  · rw [top_fetch_eq 350 _ rfl t htpc, decode_ecall]
+  · rw [top_fetch_eq 320 _ rfl t htpc, decode_ecall]
   · simp [ht, vrSymFail.res, RegFile.get, E.eval]
   · simp [ht, vrSymFail.res, RegFile.get, E.eval]
 
@@ -823,18 +816,14 @@ private theorem verify_phase_pk (s₀ : MachineState) (pk : PublicKey)
     (hinp : InputsIntact s₀ s)
     (hmatch : match htRes with
       | none => s.pc = VerLayout.VR_PC_ver_fail
-      | some topRoot => s.pc = TP 338 ∧ HoutAt s topRoot) :
+      | some topRoot => s.pc = TP 310 ∧ HoutAt s topRoot) :
     SimRun verifyImage s
       (match htRes with
        | none => pure none
        | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none) 9
       (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 9) := by
-  have hsubPk0 : CodeAt verifyImage (TP 338) vrBlkPk0 :=
-    CodeAt.sub codeAt_verifyTop 338 4 (by rw [verifyTopCode_len]; decide)
-  have hsubPk1 : CodeAt verifyImage (TP 342) vrBlkPk1 :=
-    CodeAt.sub codeAt_verifyTop 342 3 (by rw [verifyTopCode_len]; decide)
-  have hsubOk : CodeAt verifyImage (TP 345) vrBlkOk :=
-    CodeAt.sub codeAt_verifyTop 345 2 (by rw [verifyTopCode_len]; decide)
+  have hsubPk0 : CodeAt verifyImage (TP 310) vrBlkPk0 :=
+    CodeAt.sub codeAt_verifyTop 310 4 (by rw [verifyTopCode_len]; decide)
   have hpk0 : s.getMem 32#64 = pk.extractLsb' 0 64 := by
     rw [hinp 32#64 (by decide)]; simpa [LAYOUT_PK] using hpk₀ 0 (by decide)
   have hpk1 : s.getMem 40#64 = pk.extractLsb' 64 64 := by
@@ -851,7 +840,7 @@ private theorem verify_phase_pk (s₀ : MachineState) (pk : PublicKey)
     have hh8 : s.getMem 4616#64 = topRoot.extractLsb' 64 64 := by
       rw [show (4616#64 : Word) = ADDR_HOUT + 8#64 by decide]; exact hH8
     have hstPk0 : Steps verifyImage s 4 4 _ := symRun_reloc vrSymPk0 vrIndepPk0 hsubPk0 s hpc trivial
-    set s1 := vrSymPk0.res.st.toState s (vrSymPk0.res.pc.eval s + (TP 338 - 0x1000#64)) with hs1_def
+    set s1 := vrSymPk0.res.st.toState s (vrSymPk0.res.pc.eval s + (TP 310 - 0x1000#64)) with hs1_def
     have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil vrMemNilPk0 s _
     have hs1_6 : s1.getReg .x6 = 0x1000#64 := by simp [hs1_def, vrSymPk0.res, RegFile.get, E.eval]
     have hpk1' : s1.getMem 40#64 = pk.extractLsb' 64 64 := by rw [hmem1, hpk1]
@@ -859,43 +848,33 @@ private theorem verify_phase_pk (s₀ : MachineState) (pk : PublicKey)
     have ha520 : (4096#64 : Word) + 520#64 = 4616#64 := by decide
     have ha40 : (0#64 : Word) + 40#64 = 40#64 := by decide
     by_cases hlo0 : topRoot.extractLsb' 0 64 = pk.extractLsb' 0 64
-    · have hpc1 : s1.pc = TP 342 := by
+    · have hpc1 : s1.pc = TP 314 := by
         simp only [hs1_def, SymState.toState_pc, vrSymPk0.res, E.eval, CmpOp.eval, BinOp.eval, hh0, hpk0, hlo0,
           bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
           <;> decide
       have hoblPk1 : vrSymPk1.res.obligs s1 := by
         simp only [Result.obligs, vrSymPk1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hs1_6]
         decide
-      have hstPk1 : Steps verifyImage s1 3 3 _ := symRun_reloc vrSymPk1 vrIndepPk1 hsubPk1 s1 hpc1 hoblPk1
-      set s2 := vrSymPk1.res.st.toState s1 (vrSymPk1.res.pc.eval s1 + (TP 342 - 0x1000#64)) with hs2_def
-      by_cases hlo1 : topRoot.extractLsb' 64 64 = pk.extractLsb' 64 64
-      · have hpk_eq : pkRootOf topRoot = pk := (pkRootOf_eq_iff topRoot pk).mpr ⟨hlo0, hlo1⟩
-        simp only [hpk_eq, ↓reduceIte]
-        have hpc2 : s2.pc = TP 345 := by
-          simp only [hs2_def, SymState.toState_pc, vrSymPk1.res, E.eval, CmpOp.eval, BinOp.eval, hs1_6,
-            ha520, hh8', hpk1', hlo1, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
-            <;> decide
-        have hstOk : Steps verifyImage s2 2 2 _ := symRun_reloc vrSymOk vrIndepOk hsubOk s2 hpc2 trivial
-        set s3 := vrSymOk.res.st.toState s2 (vrSymOk.res.pc.eval s2 + (TP 345 - 0x1000#64)) with hs3_def
-        have hpc3 : s3.pc = TP 347 := by
-          simp only [hs3_def, SymState.toState_pc, vrSymOk.res, E.eval] <;> decide
-        have hOkSteps : Steps verifyImage s 9 9 s3 :=
-          Steps.of_eq ((hstPk0.trans hstPk1).trans hstOk) rfl rfl
-        refine (SimRun.of_steps_val (some ()) hOkSteps).conseq le_rfl ?_
-        rintro t res c ⟨rfl, rfl, rfl⟩ _
-        refine ⟨⟨by rw [top_fetch_eq 347 _ rfl s3 hpc3, decode_ecall],
-          by simp [hs3_def, vrSymOk.res, RegFile.get, E.eval],
-          by simp [hs3_def, vrSymOk.res, RegFile.get, E.eval]⟩, by simp⟩
-      · have hpk_ne : pkRootOf topRoot ≠ pk := fun h => hlo1 ((pkRootOf_eq_iff topRoot pk).mp h).2
-        simp only [hpk_ne, ↓reduceIte]
-        have hpc2 : s2.pc = VerLayout.VR_PC_ver_fail := by
-          simp only [hs2_def, SymState.toState_pc, vrSymPk1.res, E.eval, CmpOp.eval, BinOp.eval, hs1_6,
-            ha520, hh8', hpk1', bne_iff_ne.mpr hlo1, ↓reduceIte]
-            <;> decide
-        have hP01 : Steps verifyImage s 7 7 s2 := Steps.of_eq (hstPk0.trans hstPk1) rfl rfl
-        refine (SimRun.steps_then hP01 (verFail_simRun s2 hpc2)).conseq (by omega) ?_
-        rintro t res c ⟨c', ⟨hh, rfl, rfl⟩, _, rfl⟩ _
-        exact ⟨hh, by simp [ExecCost.add]⟩
+      have hstPk1 : Steps verifyImage s1 5 5 _ := VerPath.steps vrSymPk1 hpc1 hoblPk1
+      set t := vrSymPk1.res.st.toState s1 (vrSymPk1.res.pc.eval s1) with ht
+      have htpc : t.pc = TP 320 := by
+        simp only [ht, SymState.toState_pc, vrSymPk1.res, E.eval]
+        rfl
+      have ht5 : t.getReg .x5 = 1#64 := by simp [ht, vrSymPk1.res, RegFile.get, E.eval]
+      have hta0 : t.getReg .x10 = topRoot.extractLsb' 64 64 ^^^ pk.extractLsb' 64 64 := by
+        simp only [ht, SymState.toState_getReg, vrSymPk1.res, RegFile.get, E.eval, BinOp.eval,
+          Addr.eval, hs1_6, ha520, hh8', ha40, hpk1']
+      have hpk_eq : pkRootOf topRoot = pk ↔ topRoot.extractLsb' 64 64 = pk.extractLsb' 64 64 :=
+        ⟨fun h => ((pkRootOf_eq_iff topRoot pk).mp h).2,
+          fun h => (pkRootOf_eq_iff topRoot pk).mpr ⟨hlo0, h⟩⟩
+      have hfinish : SimRun verifyImage s (pure (if pkRootOf topRoot = pk then some () else none)) 9
+          (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 9) := by
+        have hs : Steps verifyImage s 9 9 t := Steps.of_eq (hstPk0.trans hstPk1) rfl rfl
+        refine (SimRun.of_steps_val _ hs).conseq le_rfl ?_
+        rintro _ _ _ ⟨rfl, rfl, rfl⟩ _
+        refine ⟨⟨by rw [top_fetch_eq 320 _ rfl t htpc, decode_ecall], ht5, ?_⟩, by simp⟩
+        simp only [hta0, BitVec.xor_eq_zero_iff, hpk_eq]
+      simpa only [apply_ite] using hfinish
     · have hpk_ne : pkRootOf topRoot ≠ pk := fun h => hlo0 ((pkRootOf_eq_iff topRoot pk).mp h).1
       simp only [hpk_ne, ↓reduceIte]
       have hpc1 : s1.pc = VerLayout.VR_PC_ver_fail := by
@@ -930,7 +909,7 @@ private theorem verify_tail (s₀ : MachineState) (pk : PublicKey)
         | none => pure none
         | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none)
       105000
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 438332) := by
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 438669) := by
   have hnbgs : NarrBgsAt s p' := fun i hi => by
     have hnc : narrCarryLayer i = none := by
       unfold narrCarryLayer
@@ -988,7 +967,7 @@ private theorem verify_wotsDp_and_ranks (s₀ : MachineState) (p' : ParsedSig) (
     (hwz0_8 : WotsDpZeroed 0 s8) (hwz1_8 : WotsDpZeroed 1 s8)
     (hccap8 : CCapTableAt s8) (hdp8 : BgsDpTableAt s8) (hsel8 : VerifySelTableAt s8) (hinp8 : InputsIntact s₀ s8) :
     ∃ (kWR cWR : Nat) (s9 : MachineState),
-      kWR ≤ 144000 ∧ cWR ≤ 96868 ∧
+      kWR ≤ 144000 ∧ cWR ≤ 97484 ∧
       Steps verifyImage s8 kWR cWR s9 ∧
       s9.pc = TP 45 ∧ s9.getReg .x2 = SP_INIT ∧
       s9.getMem ADDR_POS = BitVec.ofNat 64 gd.pos.toNat ∧
@@ -1073,7 +1052,7 @@ private theorem verify_wotsDp_and_ranks (s₀ : MachineState) (p' : ParsedSig) (
   have hm8g : ∀ a, s8g.getMem a = s8f.getMem a := memEq_jal s8f _ _
   have hsp8g : s8g.getReg .x2 = VERIFY_SEL_BASE := (jal_getReg s8f _ _ .x2 (by decide)).trans hsp8f
   obtain ⟨s9, kEr, hst9, hkEr, hpc9, hranks9, hregs9, hmem9⟩ :=
-    VerifyRanks.compactBgsExtractRanks_spec (gammaBase := 0x2678#64)
+    VerifyRanks.compactBgsExtractRanks_spec (gammaBase := 0x25ec#64)
       codeAt_bgsExtractRanks_verify rfl rfl rfl codeAt_gammaSelect_verify mAns s8g rfl
       (by rw [hm8g]; exact hdig8f.2.2.1) (by rw [hm8g]; exact hdig8f.2.2.2)
       (hsel8f.of_getMem_eq fun a _ => hm8g a) hsp8g
@@ -1085,7 +1064,7 @@ private theorem verify_wotsDp_and_ranks (s₀ : MachineState) (p' : ParsedSig) (
     rw [hm9 ADDR_POS (by unfold bgsExtractRanksMem; decide), hpos8f]
   have hd1_9 : s9.getMem (ADDR_DIG + 8#64) = hMsgW1 mAns :=
     (DigValid.of_memEqOutside hdig8f hm9 (by unfold bgsExtractRanksMem; decide)).2.1
-  have hrlm : 8 * VerifyRanks.VERIFY_RANK_LOOKUP_MAX = 33480 := by decide
+  have hrlm : 8 * VerifyRanks.VERIFY_RANK_LOOKUP_MAX = 34096 := by decide
   have hwdp0S : wotsBuildDpMaxSteps 0 = 32225 := rfl
   have hwdp1S : wotsBuildDpMaxSteps 1 = 25667 := rfl
   have hwdp0C : wotsBuildDpMaxCycles 0 = 35255 := rfl
@@ -1122,7 +1101,7 @@ private theorem verify_phase2 (s₀ : MachineState) (pk : PublicKey)
                | none => pure none
                | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none)
       250000
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 535279) := by
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 536232) := by
   have hsubChk : CodeAt verifyImage (TP 25) vrBlkHMsgChk :=
     CodeAt.sub codeAt_verifyTop 25 1 (by rw [verifyTopCode_len]; decide)
   have hsubW0 : CodeAt verifyImage (TP 40) vrBlkWdp0 :=
@@ -1308,7 +1287,7 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
                 | none => pure none
                 | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none)
       250100
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 535440) := by
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 536393) := by
   have hsubRI : CodeAt verifyImage (TP 4) vrBlkRIdx :=
     CodeAt.sub codeAt_verifyTop 4 1 (by rw [verifyTopCode_len]; decide)
 
@@ -1417,7 +1396,7 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
     Steps.of_eq (((hst1.trans hstJ).trans hst3).trans hst4) (by omega) (by omega)
   have hHMsgRun := SimRun.steps_then hPre (SimRun.of_hash hfEcall hs4_5 hvalid hquery)
   refine (SimRun.bind hHMsgRun (m₂ := 250000)
-    (P₂ := fun _ _ _ t o c => HaltOut t o ∧ c.cycles ≤ 535279)
+    (P₂ := fun _ _ _ t o c => HaltOut t o ∧ c.cycles ≤ 536232)
     (fun sHash mAns _ ⟨_, ⟨hsHash_eq, _⟩, _, _⟩ _ => by
       subst hsHash_eq
       have hpcH : (writeHash s4 mAns).pc = TP 24 := by rw [writeHash_pc, hpc4]; decide
@@ -1445,7 +1424,7 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
     ============================================================================ -/
 
 /-- Worst-case cycle bound, including the final halting instruction. -/
-def VERIFY_CYCLES_MAX : Nat := 575853
+def VERIFY_CYCLES_MAX : Nat := 576432
 
 theorem verify_cycles_max_le : VERIFY_CYCLES_MAX ≤ C_LIMIT := by decide
 

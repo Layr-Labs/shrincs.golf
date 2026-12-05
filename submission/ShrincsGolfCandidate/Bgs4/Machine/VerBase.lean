@@ -3109,13 +3109,13 @@ Two instances: `x = s8` in `ht_build_tree` (keygen `0x1278`, sign `0x2195`), `x 
 def chainIdxNat (l ob s1 ci : Nat) : Nat := if ci = s1 then 8 + l else ob + ci - (if s1 < ci then 1 else 0)
 
 set_option maxRecDepth 100000 in
-def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 1052).take 7
+def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 1022).take 7
 
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x2070#64 chainIdxVerCode :=
+theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1ff8#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
-theorem chainIdx_pc_verify : (0x2070#64 : Word) + 28#64 = VerLayout.VR_PC_hvt_ci_done := rfl
+theorem chainIdx_pc_verify : (0x1ff8#64 : Word) + 28#64 = VerLayout.VR_PC_hvt_ci_done := rfl
 
 set_option maxRecDepth 100000 in
 private def civBlk0 : List (BitVec 32) := (chainIdxVerCode.drop 0).take 4

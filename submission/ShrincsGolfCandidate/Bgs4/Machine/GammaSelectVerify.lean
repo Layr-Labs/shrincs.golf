@@ -79,9 +79,9 @@ private def frag (i n : Nat) : List (BitVec 32) := (gammaSelectVerifyCode.drop i
     appended body uses the original instruction indices starting at two. -/
 private theorem bodySub {image : Image} {base : Word}
     (code : CodeAt image (offset base 2) (gammaSelectVerifyCode.drop 2))
-    (i len : Nat) (hi : 2 ≤ i) (hlen : i + len ≤ 54) :
+    (i len : Nat) (hi : 2 ≤ i) (hlen : i + len ≤ 51) :
     CodeAt image (offset base i) (frag i len) := by
-  have hc : (gammaSelectVerifyCode.drop 2).length = 52 := rfl
+  have hc : (gammaSelectVerifyCode.drop 2).length = 49 := rfl
   have hs := CodeAt.sub code (i - 2) len (by rw [hc]; omega)
   have he : 2 + (i - 2) = i := by omega
   rw [offset_add, List.drop_drop, he] at hs
@@ -104,9 +104,9 @@ private theorem symRegs {clob : List Reg} {s : MachineState} {p : Word} {r : Res
     RegsPreserved clob s (r.st.toState s p) :=
   SymState.regsPreserved hr s p
 
-private theorem shr5 (p : Word) : p >>> 5 = BitVec.ofNat 64 (p.toNat / 32) := by
+private theorem anchorResidueWord (p : Word) : p >>> 11 = BitVec.ofNat 64 (VerifyGamma.anchorBitOffset p) := by
   apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, bv_ofNat_toNat_of_lt
+  rw [VerifyGamma.anchorBitOffset, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, bv_ofNat_toNat_of_lt
     (lt_of_le_of_lt (Nat.div_le_self _ _) p.isLt)]
 
 private theorem word_nonzero {n : Nat} (hn : n < 256) (hpos : n ≠ 0) :
@@ -206,7 +206,7 @@ private theorem anchorRun {image : Image} {base : Word}
     (idx : s.getReg .x31 = BitVec.ofNat 64 k)
     (pos : s.getReg .x28 = (VerifyGamma.gammaAnchor (k / 256)).pos) (tab : VerifySelTableAt s) :
     ∃ t, Run Clob image s t 3 ∧
-      t.pc = (if k % 256 = 0 then offset base 23 else offset base 5) ∧
+      t.pc = (if k % 256 = 0 then offset base 20 else offset base 5) ∧
       t.getReg .x28 = (VerifyGamma.gammaAnchor (k / 256)).pos ∧
       t.getReg .x7 = (VerifyGamma.gammaAnchor (k / 256)).rank ∧ t.getReg .x31 = BitVec.ofNat 64 (k % 256) := by
   let i := 4 * (k / 256)
@@ -243,7 +243,7 @@ private theorem anchorRun {image : Image} {base : Word}
   · simp only [s4, SymState.toState_pc, symAnchorFinish.res, E.eval, BinOp.eval, CmpOp.eval, idx3, word_mod256 k hk]
     by_cases hz : k % 256 = 0
     · simp only [hz, show (BitVec.ofNat 64 0 == 0#64) = true from rfl, ↓reduceIte]
-      exact relocate base 3 80#64
+      exact relocate base 3 68#64
     · simp only [hz, beq_eq_false_iff_ne.mpr (word_nonzero (n := k % 256) (by omega) hz), Bool.false_eq_true, ↓reduceIte]
       exact relocate base 3 8#64
   · simp only [s4, SymState.toState_getReg, symAnchorFinish.res, RegFile.get, E.eval, BinOp.eval, idx3, word_mod256 k hk]
@@ -317,7 +317,6 @@ private structure BufferAt (s : MachineState) (b : VerifyGamma.Buffer) : Prop wh
   count : s.getReg .x13 = BitVec.ofNat 64 b.count - 19#64
   length : b.count ≤ 50
   idx : b.index < 393
-  ctz : s.getReg .x15 = VerifyGamma.zeroCountTable
 
 private theorem tableWord {s : MachineState} (tab : VerifySelTableAt s) (i : Nat) (hi : i < 393) :
     (s.getWord32 (VERIFY_SEL_BASE + BitVec.ofNat 64 (84 + 4 * i))).zeroExtend 64 = VerifyGamma.streamWord i := by
@@ -353,68 +352,77 @@ private theorem loadStreamWord {image : Image} {base : Word} {rd : Reg}
   · change ((s.setReg rd _).setPC _).getReg rd = _
     rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq hrd, addr, tableWord tab _ hj]
 
-shrincs_block symInitPre := symRun {} (frag 5 3) 0x1000#64 4
-shrincs_block symInitPost := symRun {} (frag 9 6) 0x1000#64 7
+shrincs_block symInitPre := symRun {} (frag 5 2) 0x1000#64 4
+shrincs_block symInitPost := symRun {} (frag 8 4) 0x1000#64 7
 
-private theorem wordMod32 (p : Word) : p &&& 31#64 = BitVec.ofNat 64 (p.toNat % 32) := by
+private theorem anchorOffsetWord (p : Word) : p &&& 2044#64 =
+    BitVec.ofNat 64 (4 * VerifyGamma.anchorWordIndex p) := by
+  have hrem : (p &&& 2044#64).toNat % 4 = 0 := by
+    rw [BitVec.toNat_and, show (2044#64 : Word).toNat = 2044 by rfl,
+      show (4 : Nat) = 2 ^ 2 by decide, Nat.and_mod_two_pow]
+    simp
+  have hlt : (p &&& 2044#64).toNat < 2 ^ 64 := (p &&& 2044#64).isLt
   apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_and, show (31#64 : Word).toNat = 2 ^ 5 - 1 from rfl,
-    Nat.and_two_pow_sub_one_eq_mod, bv_ofNat_toNat_of_lt (by omega)]
+  unfold VerifyGamma.anchorWordIndex
+  rw [bv_ofNat_toNat_of_lt (by omega)]
+  omega
+
+private theorem gammaAnchor_pos_lt (b : Nat) : (VerifyGamma.gammaAnchor b).pos.toNat < 65536 := by
+  change ((VerifyGamma.gammaHalfword (4 * b + 2)).setWidth 64).toNat < 65536
+  rw [BitVec.toNat_setWidth_of_le (by decide)]
+  exact (VerifyGamma.gammaHalfword (4 * b + 2)).isLt
 
 private def InitClob : List Reg := [.x12, .x13, .x14, .x15, .x28]
 
 private theorem bufferInit {image : Image} {base : Word}
     (code : CodeAt image (offset base 2) (gammaSelectVerifyCode.drop 2))
-    (s : MachineState) (p : Word) (hp : p.toNat / 32 < 393) (pc : s.pc = offset base 5)
+    (s : MachineState) (p : Word) (hp : VerifyGamma.anchorWordIndex p < 393) (hw : p.toNat < 65536) (pc : s.pc = offset base 5)
     (p28 : s.getReg .x28 = p) (hbase : s.getReg .x2 = VERIFY_SEL_BASE) (tab : VerifySelTableAt s) :
-    ∃ t, Run InitClob image s t 10 ∧ t.pc = offset base 15 ∧ BufferAt t (VerifyGamma.startBuffer p) := by
+    ∃ t, Run InitClob image s t 7 ∧ t.pc = offset base 12 ∧ BufferAt t (VerifyGamma.startBuffer p) := by
   have pre := traceRun (clob := [.x14])
-    (symRun_reloc symInitPre rfl (bodySub code 5 3 (by decide) (by decide)) s pc trivial) rfl rfl
+    (symRun_reloc symInitPre rfl (bodySub code 5 2 (by decide) (by decide)) s pc trivial) rfl rfl
   let u := traceState base 5 s symInitPre.res
-  have upc : u.pc = offset base 8 := relocate base 5 12#64
-  have uptr : u.getReg .x14 = VERIFY_SEL_BASE + BitVec.ofNat 64 (4 * (p.toNat / 32)) := by
+  have upc : u.pc = offset base 7 := relocate base 5 8#64
+  have uptr : u.getReg .x14 = VERIFY_SEL_BASE + BitVec.ofNat 64 (4 * (VerifyGamma.anchorWordIndex p)) := by
     simp only [u, traceState, SymState.toState_getReg, symInitPre.res, RegFile.get, E.eval, BinOp.eval,
-      p28, hbase, show (5#64 : Word).toNat % 64 = 5 from rfl,
-      show (2#64 : Word).toNat % 64 = 2 from rfl, shr5, bv_ofNat_shl]
-    rw [Nat.mul_comm, BitVec.add_comm]; rfl
-  obtain ⟨v, ld, vpc, vword⟩ := loadStreamWord (rd := .x12) code 8 (p.toNat / 32) hp (by decide) _ rfl rfl (by decide) u upc uptr (pre.table tab)
+      p28, hbase, anchorOffsetWord]
+    rw [BitVec.add_comm]
+  obtain ⟨v, ld, vpc, vword⟩ := loadStreamWord (rd := .x12) code 7 (VerifyGamma.anchorWordIndex p) hp (by decide) _ rfl rfl (by decide) u upc uptr (pre.table tab)
   have post := traceRun (clob := [.x12, .x13, .x15, .x28])
-    (symRun_reloc symInitPost rfl (bodySub code 9 6 (by decide) (by decide)) v vpc trivial) rfl rfl
-  let t := traceState base 9 v symInitPost.res
+    (symRun_reloc symInitPost rfl (bodySub code 8 4 (by decide) (by decide)) v vpc trivial) rfl rfl
+  let t := traceState base 8 v symInitPost.res
   have off : v.getReg .x28 = p := (ld.regs .x28 (by decide)).trans ((pre.regs .x28 (by decide)).trans p28)
   refine ⟨t, ((pre.mono (clob' := InitClob) (by decide)).trans (ld.mono (by decide))).trans (post.mono (by decide)),
-    relocate base 9 24#64, ?_⟩
-  refine ⟨(post.regs .x14 (by decide)).trans ((ld.regs .x14 (by decide)).trans uptr), ?_, ?_, by change 32 - p.toNat % 32 ≤ 50; omega, hp, ?_⟩
+    relocate base 8 16#64, ?_⟩
+  refine ⟨(post.regs .x14 (by decide)).trans ((ld.regs .x14 (by decide)).trans uptr), ?_, ?_, by change 32 - VerifyGamma.anchorBitOffset p ≤ 50; omega, hp⟩
   · simp only [t, traceState, SymState.toState_getReg, symInitPost.res, RegFile.get, E.eval, BinOp.eval,
-      off, vword, VerifyGamma.startBuffer, wordMod32]
-    rw [wordCountBits (p.toNat % 32) (by omega)]
+      off, vword, VerifyGamma.startBuffer, show (11#64 : Word).toNat % 64 = 11 from rfl, anchorResidueWord]
+    rw [wordCountBits (VerifyGamma.anchorBitOffset p) (by unfold VerifyGamma.anchorBitOffset; omega)]
   · simp only [t, traceState, SymState.toState_getReg, symInitPost.res, RegFile.get, E.eval, BinOp.eval,
-      off, VerifyGamma.startBuffer, wordMod32]
-    rw [← countBias_sub 32 (p.toNat % 32) (by omega)]
+      off, VerifyGamma.startBuffer, show (11#64 : Word).toNat % 64 = 11 from rfl, anchorResidueWord]
+    rw [← countBias_sub 32 (VerifyGamma.anchorBitOffset p) (by unfold VerifyGamma.anchorBitOffset; omega)]
     rfl
-  · rfl
 
-shrincs_block symRefillChoice := symRun {} (frag 15 1) 0x1000#64 2
-shrincs_block symRefillPtr := symRun {} (frag 47 1) 0x1000#64 2
-shrincs_block symRefillTail := symRun {} (frag 49 5) 0x1000#64 6
+shrincs_block symRefillChoice := symRun {} (frag 12 1) 0x1000#64 2
+shrincs_block symRefillPtr := symRun {} (frag 44 1) 0x1000#64 2
+shrincs_block symRefillTail := symRun {} (frag 46 5) 0x1000#64 6
 
 private def RefillClob : List Reg := [.x12, .x13, .x14, .x28, .x30]
 
 private theorem refillRun {image : Image} {base : Word}
     (code : CodeAt image (offset base 2) (gammaSelectVerifyCode.drop 2))
-    (s : MachineState) (pc : s.pc = offset base 15) (tab : VerifySelTableAt s)
+    (s : MachineState) (pc : s.pc = offset base 12) (tab : VerifySelTableAt s)
     {b u : VerifyGamma.Buffer} {k : Nat} (buf : BufferAt s b)
     (hr : VerifyGamma.refill b = some (u, k)) :
-    ∃ t, Run RefillClob image s t k ∧ t.pc = offset base 16 ∧ BufferAt t u := by
+    ∃ t, Run RefillClob image s t k ∧ t.pc = offset base 13 ∧ BufferAt t u := by
   have choice := traceRun (clob := [])
-    (symRun_reloc symRefillChoice rfl (bodySub code 15 1 (by decide) (by decide)) s pc trivial) rfl rfl
-  let a := traceState base 15 s symRefillChoice.res
+    (symRun_reloc symRefillChoice rfl (bodySub code 12 1 (by decide) (by decide)) s pc trivial) rfl rfl
+  let a := traceState base 12 s symRefillChoice.res
   have abuf : BufferAt a b := by
-    refine ⟨?_, ?_, ?_, buf.length, buf.idx, ?_⟩
+    refine ⟨?_, ?_, ?_, buf.length, buf.idx⟩
     · exact (choice.regs .x14 (by decide)).trans buf.ptr
     · exact (choice.regs .x12 (by decide)).trans buf.bits
     · exact (choice.regs .x13 (by decide)).trans buf.count
-    · exact (choice.regs .x15 (by decide)).trans buf.ctz
   have neg := signedBias b.count (by have := buf.length; omega)
   unfold VerifyGamma.refill at hr
   by_cases many : b.count < 19
@@ -422,50 +430,49 @@ private theorem refillRun {image : Image} {base : Word}
     by_cases valid : b.index + 1 < 393
     · rw [if_pos valid] at hr
       cases hr
-      have apc : a.pc = offset base 47 := by
+      have apc : a.pc = offset base 44 := by
         simp only [a, traceState, SymState.toState_pc, symRefillChoice.res, E.eval, CmpOp.eval,
           buf.count, neg, many, decide_true, ↓reduceIte]
-        exact relocate base 15 128#64
+        exact relocate base 12 128#64
       have advance := traceRun (clob := [.x14])
-        (symRun_reloc symRefillPtr rfl (bodySub code 47 1 (by decide) (by decide)) a apc trivial) rfl rfl
-      let a' := traceState base 47 a symRefillPtr.res
-      have apc' : a'.pc = offset base 48 := relocate base 47 4#64
+        (symRun_reloc symRefillPtr rfl (bodySub code 44 1 (by decide) (by decide)) a apc trivial) rfl rfl
+      let a' := traceState base 44 a symRefillPtr.res
+      have apc' : a'.pc = offset base 45 := relocate base 44 4#64
       have aptr' : a'.getReg .x14 = VERIFY_SEL_BASE + BitVec.ofNat 64 (4 * (b.index + 1)) := by
         simp only [a', traceState, SymState.toState_getReg, symRefillPtr.res, RegFile.get, E.eval, BinOp.eval, abuf.ptr]
         rw [BitVec.add_assoc, show (4#64 : Word) = BitVec.ofNat 64 4 from rfl, bv_ofNat_add]
         congr 2
       have before := (choice.mono (clob' := RefillClob) (by decide)).trans (advance.mono (by decide))
-      obtain ⟨v, ld, vpc, vword⟩ := loadStreamWord (rd := .x28) code 48 (b.index + 1) valid (by decide) _ rfl rfl (by decide) a' apc' aptr' (before.table tab)
+      obtain ⟨v, ld, vpc, vword⟩ := loadStreamWord (rd := .x28) code 45 (b.index + 1) valid (by decide) _ rfl rfl (by decide) a' apc' aptr' (before.table tab)
       have tail := traceRun (clob := [.x12, .x13, .x28, .x30])
-        (symRun_reloc symRefillTail rfl (bodySub code 49 5 (by decide) (by decide)) v vpc trivial) rfl rfl
-      let t := traceState base 49 v symRefillTail.res
+        (symRun_reloc symRefillTail rfl (bodySub code 46 5 (by decide) (by decide)) v vpc trivial) rfl rfl
+      let t := traceState base 46 v symRefillTail.res
       have h12 := (ld.regs .x12 (by decide)).trans ((advance.regs .x12 (by decide)).trans abuf.bits)
       have h13 := (ld.regs .x13 (by decide)).trans ((advance.regs .x13 (by decide)).trans abuf.count)
       have cntOff : (BitVec.ofNat 64 b.count - 19#64) + 19#64 = BitVec.ofNat 64 b.count := by abel
       have regCt : (t.getReg .x13) = BitVec.ofNat 64 (b.count + 32) - 19#64 := by
         simp only [t, traceState, SymState.toState_getReg, symRefillTail.res, RegFile.get, E.eval, BinOp.eval, h13, countBias_add]
-      have hpcT : t.pc = offset base 16 := by
+      have hpcT : t.pc = offset base 13 := by
         simp only [t, traceState, SymState.toState_pc, symRefillTail.res, E.eval, BinOp.eval]
-        exact relocate base 49 (-132#64)
+        exact relocate base 46 (-132#64)
       have run := (before.trans (ld.mono (by decide))).trans (tail.mono (by decide))
       refine ⟨t, run, hpcT, ⟨(tail.regs .x14 (by decide)).trans ((ld.regs .x14 (by decide)).trans aptr'), ?_,
-        regCt, by change b.count + 32 ≤ 50; omega, valid,
-        (tail.regs .x15 (by decide)).trans ((ld.regs .x15 (by decide)).trans ((advance.regs .x15 (by decide)).trans abuf.ctz))⟩⟩
+        regCt, by change b.count + 32 ≤ 50; omega, valid⟩⟩
       simp only [t, traceState, SymState.toState_getReg, symRefillTail.res, RegFile.get, E.eval, BinOp.eval,
         h12, h13, cntOff, vword]
       rw [wordCountBits b.count (by omega)]
     · simp [valid] at hr
   · rw [if_neg many] at hr
     cases hr
-    have apc : a.pc = offset base 16 := by
+    have apc : a.pc = offset base 13 := by
       simp only [a, traceState, SymState.toState_pc, symRefillChoice.res, E.eval, CmpOp.eval,
         buf.count, neg, many, decide_false, Bool.false_eq_true, ↓reduceIte]
-      exact relocate base 15 4#64
+      exact relocate base 12 4#64
     exact ⟨a, choice.mono (by decide), apc, abuf⟩
 
-shrincs_block symNibble := symRun {} (frag 25 2) 0x1000#64 3
-shrincs_block symSkipNibble := symRun {} (frag 27 3) 0x1000#64 4
-shrincs_block symSmallNibble := symRun {} (frag 30 6) 0x1000#64 7
+shrincs_block symPair := symRun {} (frag 23 2) 0x1000#64 3
+shrincs_block symSkipPair := symRun {} (frag 25 3) 0x1000#64 4
+shrincs_block symSmallPair := symRun {} (frag 28 5) 0x1000#64 7
 
 private theorem word_nonzero64 {n : Nat} (hn : n < 2 ^ 64) (hpos : n ≠ 0) :
     BitVec.ofNat 64 n ≠ 0#64 := by
@@ -474,94 +481,86 @@ private theorem word_nonzero64 {n : Nat} (hn : n < 2 ^ 64) (hpos : n ≠ 0) :
   have h' := congrArg BitVec.toNat h
   rwa [bv_ofNat_toNat_of_lt hn] at h'
 
-private theorem nibbleRun {image : Image} {base : Word}
+private theorem pairRun {image : Image} {base : Word}
     (code : CodeAt image (offset base 2) (gammaSelectVerifyCode.drop 2)) :
     ∀ (fuel z : Nat) (bits : Word) (p : VerifyGamma.Prefix) (s : MachineState),
-      z + 4 * fuel ≤ 12 → VerifyGamma.scanNibbles fuel z bits = some p → s.pc = offset base 25 →
+      z + 2 * fuel ≤ 12 → VerifyGamma.scanPairs fuel z bits = some p → s.pc = offset base 23 →
       s.getReg .x12 = bits → s.getReg .x30 = BitVec.ofNat 64 z →
-      s.getReg .x15 = VerifyGamma.zeroCountTable →
-      ∃ t, Run [.x12, .x28, .x30] image s t (p.cost + 6) ∧ t.pc = offset base 36 ∧
+      ∃ t, Run [.x12, .x28, .x30] image s t (p.cost + 5) ∧ t.pc = offset base 33 ∧
         t.getReg .x12 = p.bits ∧ t.getReg .x30 = BitVec.ofNat 64 p.zeros := by
   intro fuel
   induction fuel with
-  | zero => intro z bits p s hz h; simp [VerifyGamma.scanNibbles] at h
+  | zero => intro z bits p s hz h; simp [VerifyGamma.scanPairs] at h
   | succ fuel ih =>
-    intro z bits p s hz h pc s12 s30 s15
-    let nib := (bits &&& 15#64).toNat
-    have hbNib : nib < 16 := by
-      change bits.toNat &&& (2 ^ 4 - 1) < 16
+    intro z bits p s hz h pc s12 s30
+    let pair := (bits &&& 3#64).toNat
+    have hPairLt : pair < 4 := by
+      change bits.toNat &&& (2 ^ 2 - 1) < 4
       rw [Nat.and_two_pow_sub_one_eq_mod]
       omega
-    have nibWord : bits &&& 15#64 = BitVec.ofNat 64 nib := by simp [nib]
+    have pairWord : bits &&& 3#64 = BitVec.ofNat 64 pair := by simp [pair]
     have read := traceRun (clob := [.x28])
-      (symRun_reloc symNibble rfl (bodySub code 25 2 (by decide) (by decide)) s pc trivial) rfl rfl
-    let u := traceState base 25 s symNibble.res
-    have u28 : u.getReg .x28 = BitVec.ofNat 64 nib := by
-      simp only [u, traceState, SymState.toState_getReg, symNibble.res, RegFile.get, E.eval, BinOp.eval, s12, nibWord]
+      (symRun_reloc symPair rfl (bodySub code 23 2 (by decide) (by decide)) s pc trivial) rfl rfl
+    let u := traceState base 23 s symPair.res
+    have u28 : u.getReg .x28 = BitVec.ofNat 64 pair := by
+      simp only [u, traceState, SymState.toState_getReg, symPair.res, RegFile.get, E.eval, BinOp.eval, s12, pairWord]
     have u12 : u.getReg .x12 = bits := (read.regs .x12 (by decide)).trans s12
     have u30 : u.getReg .x30 = BitVec.ofNat 64 z := (read.regs .x30 (by decide)).trans s30
-    have u15 : u.getReg .x15 = VerifyGamma.zeroCountTable := (read.regs .x15 (by decide)).trans s15
-    unfold VerifyGamma.scanNibbles at h
-    change (if nib = 0 then _ else _) = some p at h
-    by_cases hn : nib = 0
+    unfold VerifyGamma.scanPairs at h
+    change (if pair = 0 then _ else _) = some p at h
+    by_cases hn : pair = 0
     · rw [if_pos hn] at h
-      cases eq : VerifyGamma.scanNibbles fuel (z + 4) (bits >>> 4) with
+      cases eq : VerifyGamma.scanPairs fuel (z + 2) (bits >>> 2) with
       | none => simp [eq] at h
       | some mid =>
         rw [eq] at h
         cases h
-        have upc : u.pc = offset base 27 := by
-          simp only [u, traceState, SymState.toState_pc, symNibble.res, E.eval, CmpOp.eval, BinOp.eval,
-            s12, nibWord, hn, show BitVec.ofNat 64 0 = 0#64 from rfl,
+        have upc : u.pc = offset base 25 := by
+          simp only [u, traceState, SymState.toState_pc, symPair.res, E.eval, CmpOp.eval, BinOp.eval,
+            s12, pairWord, hn, show BitVec.ofNat 64 0 = 0#64 from rfl,
             beq_self_eq_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-          exact relocate base 25 8#64
+          exact relocate base 23 8#64
         have skip := traceRun (clob := [.x12, .x30])
-          (symRun_reloc symSkipNibble rfl (bodySub code 27 3 (by decide) (by decide)) u upc trivial) rfl rfl
-        let v := traceState base 27 u symSkipNibble.res
-        have vpc : v.pc = offset base 25 := relocate base 27 (-8#64)
-        have v12 : v.getReg .x12 = bits >>> 4 := by
-          simp only [v, traceState, SymState.toState_getReg, symSkipNibble.res, RegFile.get, E.eval, BinOp.eval,
-            u12, show (4#64 : Word).toNat % 64 = 4 from rfl]
-        have v30 : v.getReg .x30 = BitVec.ofNat 64 (z + 4) := by
-          simp only [v, traceState, SymState.toState_getReg, symSkipNibble.res, RegFile.get, E.eval, BinOp.eval, u30]
-          exact bv_ofNat_add z 4
-        obtain ⟨t, finish, tpc, t12, t30⟩ := ih (z + 4) (bits >>> 4) _ v (by omega) eq vpc v12 v30
-          ((skip.regs .x15 (by decide)).trans u15)
+          (symRun_reloc symSkipPair rfl (bodySub code 25 3 (by decide) (by decide)) u upc trivial) rfl rfl
+        let v := traceState base 25 u symSkipPair.res
+        have vpc : v.pc = offset base 23 := relocate base 25 (-8#64)
+        have v12 : v.getReg .x12 = bits >>> 2 := by
+          simp only [v, traceState, SymState.toState_getReg, symSkipPair.res, RegFile.get, E.eval, BinOp.eval,
+            u12, show (2#64 : Word).toNat % 64 = 2 from rfl]
+        have v30 : v.getReg .x30 = BitVec.ofNat 64 (z + 2) := by
+          simp only [v, traceState, SymState.toState_getReg, symSkipPair.res, RegFile.get, E.eval, BinOp.eval, u30]
+          exact bv_ofNat_add z 2
+        obtain ⟨t, finish, tpc, t12, t30⟩ := ih (z + 2) (bits >>> 2) _ v (by omega) eq vpc v12 v30
         have pre := (read.mono (clob' := [.x12, .x28, .x30]) (by decide)).trans (skip.mono (by decide))
-        exact ⟨t, (pre.trans finish).of_eq (by change 2 + 3 + (mid.cost + 6) = 5 + mid.cost + 6; omega), tpc, t12, t30⟩
+        exact ⟨t, (pre.trans finish).of_eq (by change 2 + 3 + (mid.cost + 5) = 5 + mid.cost + 5; omega), tpc, t12, t30⟩
     · rw [if_neg hn] at h
       cases h
-      have upc : u.pc = offset base 30 := by
-        simp only [u, traceState, SymState.toState_pc, symNibble.res, E.eval, CmpOp.eval, BinOp.eval,
-          s12, nibWord, bne_iff_ne.mpr (word_nonzero64 (by omega) hn), ↓reduceIte]
-        exact relocate base 25 20#64
+      have upc : u.pc = offset base 28 := by
+        simp only [u, traceState, SymState.toState_pc, symPair.res, E.eval, CmpOp.eval, BinOp.eval,
+          s12, pairWord, bne_iff_ne.mpr (word_nonzero64 (by omega) hn), ↓reduceIte]
+        exact relocate base 23 20#64
       have decode := traceRun (clob := [.x12, .x28, .x30])
-        (symRun_reloc symSmallNibble rfl (bodySub code 30 6 (by decide) (by decide)) u upc trivial) rfl rfl
-      let t := traceState base 30 u symSmallNibble.res
-      let low := ((VerifyGamma.zeroCountTable >>> (2 * nib)) &&& 3#64).toNat
-      have hl : low < 4 := by
+        (symRun_reloc symSmallPair rfl (bodySub code 28 5 (by decide) (by decide)) u upc trivial) rfl rfl
+      let t := traceState base 28 u symSmallPair.res
+      let low := 1 - pair % 2
+      have hl : low < 2 := by dsimp [low]; omega
+      have hlword : (BitVec.ofNat 64 pair &&& 1#64) ^^^ 1#64 = BitVec.ofNat 64 low := by
         dsimp only [low]
-        rw [BitVec.toNat_and, show (3#64 : Word).toNat = 2 ^ 2 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
-        omega
-      have hlword : (VerifyGamma.zeroCountTable >>> (2 * nib)) &&& 3#64 = BitVec.ofNat 64 low := by
-        apply BitVec.eq_of_toNat_eq
-        rw [bv_ofNat_toNat_of_lt (by omega)]
-      have hnshift : ((BitVec.ofNat 64 nib) <<< 1).toNat % 64 = 2 * nib := by
-        rw [bv_ofNat_shl, show nib * 2 ^ 1 = 2 * nib by omega]; exact wordCountBits _ (by omega)
+        interval_cases pair <;> rfl
       have ht12 : t.getReg .x12 = bits >>> (low + 1) := by
-        simp only [t, traceState, SymState.toState_getReg, symSmallNibble.res, RegFile.get, E.eval, BinOp.eval,
-          u12, u15, u28, show (1#64 : Word).toNat % 64 = 1 from rfl, hnshift, hlword]
+        simp only [t, traceState, SymState.toState_getReg, symSmallPair.res, RegFile.get, E.eval, BinOp.eval,
+          u12, u28, hlword]
         rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add, wordCountBits _ (by omega)]
       have ht30 : t.getReg .x30 = BitVec.ofNat 64 (z + low) := by
-        simp only [t, traceState, SymState.toState_getReg, symSmallNibble.res, RegFile.get, E.eval, BinOp.eval,
-          u30, u15, u28, show (1#64 : Word).toNat % 64 = 1 from rfl, hnshift, hlword, bv_ofNat_add]
-      exact ⟨t, (read.mono (by decide)).trans decode, relocate base 30 24#64, ht12, ht30⟩
+        simp only [t, traceState, SymState.toState_getReg, symSmallPair.res, RegFile.get, E.eval, BinOp.eval,
+          u30, u28, hlword, bv_ofNat_add]
+      exact ⟨t, (read.mono (by decide)).trans decode, relocate base 28 20#64, ht12, ht30⟩
 
-shrincs_block symGapBranch := symRun {} (frag 16 2) 0x1000#64 3
-shrincs_block symUnitGap := symRun {} (frag 18 3) 0x1000#64 4
-shrincs_block symNonunitStart := symRun {} (frag 24 1) 0x1000#64 2
-shrincs_block symNonunitEnd := symRun {} (frag 36 11) 0x1000#64 12
-shrincs_block symNextGap := symRun {} (frag 21 2) 0x1000#64 3
+shrincs_block symGapBranch := symRun {} (frag 13 2) 0x1000#64 3
+shrincs_block symUnitGap := symRun {} (frag 15 3) 0x1000#64 4
+shrincs_block symNonunitStart := symRun {} (frag 21 2) 0x1000#64 3
+shrincs_block symNonunitEnd := symRun {} (frag 33 11) 0x1000#64 12
+shrincs_block symNextGap := symRun {} (frag 18 2) 0x1000#64 3
 
 private theorem maskedBit (b : Word) (h : ¬ b &&& 1#64 = 1#64) : b &&& 1#64 = 0#64 := by
   have range : (b &&& 1#64).toNat < 2 := by
@@ -582,36 +581,36 @@ private theorem advanceBufferLength {b u : VerifyGamma.Buffer} {k : Nat} (h : Ve
 
 private theorem nextGap {image : Image} {base : Word}
     (code : CodeAt image (offset base 2) (gammaSelectVerifyCode.drop 2))
-    (s : MachineState) (pc : s.pc = offset base 21)
+    (s : MachineState) (pc : s.pc = offset base 18)
     (n : Nat) (hn : n < 256) (cnt : s.getReg .x31 = BitVec.ofNat 64 (n + 1)) :
     ∃ t, Run [.x31] image s t 2 ∧
-      t.pc = offset base (if n = 0 then 23 else 15) ∧ t.getReg .x31 = BitVec.ofNat 64 n := by
+      t.pc = offset base (if n = 0 then 20 else 12) ∧ t.getReg .x31 = BitVec.ofNat 64 n := by
   have run := traceRun (clob := [.x31])
-    (symRun_reloc symNextGap rfl (bodySub code 21 2 (by decide) (by decide)) s pc trivial) rfl rfl
-  let t := traceState base 21 s symNextGap.res
+    (symRun_reloc symNextGap rfl (bodySub code 18 2 (by decide) (by decide)) s pc trivial) rfl rfl
+  let t := traceState base 18 s symNextGap.res
   refine ⟨t, run, ?_, ?_⟩
   · simp only [t, traceState, SymState.toState_pc, symNextGap.res, E.eval, BinOp.eval, CmpOp.eval, cnt, wordDec]
     by_cases hz : n = 0
     · subst n; simp only [beq_self_eq_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-      exact relocate base 21 8#64
+      exact relocate base 18 8#64
     · simp only [hz, bne_iff_ne.mpr (word_nonzero64 (by omega) hz), ↓reduceIte]
-      exact relocate base 21 (-24#64)
+      exact relocate base 18 (-24#64)
   · simp only [t, traceState, SymState.toState_getReg, symNextGap.res, RegFile.get, E.eval, BinOp.eval, cnt, wordDec]
 
 private theorem bufferPreserved {clob : List Reg} {image : Image} {s t : MachineState} {k : Nat}
     (run : Run clob image s t k) {b : VerifyGamma.Buffer} (buf : BufferAt s b)
-    (h12 : .x12 ∉ clob) (h13 : .x13 ∉ clob) (h14 : .x14 ∉ clob) (h15 : .x15 ∉ clob) : BufferAt t b :=
+    (h12 : .x12 ∉ clob) (h13 : .x13 ∉ clob) (h14 : .x14 ∉ clob) : BufferAt t b :=
   ⟨(run.regs .x14 h14).trans buf.ptr, (run.regs .x12 h12).trans buf.bits, (run.regs .x13 h13).trans buf.count,
-    buf.length, buf.idx, (run.regs .x15 h15).trans buf.ctz⟩
+    buf.length, buf.idx⟩
 
 private theorem gapRun {image : Image} {base : Word}
     (code : CodeAt image (offset base 2) (gammaSelectVerifyCode.drop 2))
     (n : Nat) (hn : n < 256) (s : MachineState) (c out : VerifyGamma.Cursor)
-    (h : VerifyGamma.gammaAdvance c = some out) (pc : s.pc = offset base 15)
+    (h : VerifyGamma.gammaAdvance c = some out) (pc : s.pc = offset base 12)
     (buf : BufferAt s c.buffer) (rank : s.getReg .x7 = c.rank)
     (rem : s.getReg .x31 = BitVec.ofNat 64 (n + 1)) (tab : VerifySelTableAt s) :
     ∃ t k, Run Clob image s t k ∧ out.cost = c.cost + k ∧
-      t.pc = offset base (if n = 0 then 23 else 15) ∧
+      t.pc = offset base (if n = 0 then 20 else 12) ∧
       BufferAt t out.buffer ∧ t.getReg .x7 = out.rank ∧ t.getReg .x31 = BitVec.ofNat 64 n := by
   cases hr : VerifyGamma.refill c.buffer with
   | none => simp [VerifyGamma.gammaAdvance, hr] at h
@@ -621,9 +620,9 @@ private theorem gapRun {image : Image} {base : Word}
     obtain ⟨u, hU, upc, ubuf⟩ := refillRun code s pc tab buf hr
     have hbmax := ubuf.length
     have hBranch := traceRun (clob := [.x28])
-      (symRun_reloc symGapBranch rfl (bodySub code 16 2 (by decide) (by decide)) u upc trivial) rfl rfl
-    let v := traceState base 16 u symGapBranch.res
-    have vbuf : BufferAt v b := bufferPreserved hBranch ubuf (by decide) (by decide) (by decide) (by decide)
+      (symRun_reloc symGapBranch rfl (bodySub code 13 2 (by decide) (by decide)) u upc trivial) rfl rfl
+    let v := traceState base 13 u symGapBranch.res
+    have vbuf : BufferAt v b := bufferPreserved hBranch ubuf (by decide) (by decide) (by decide)
     have vrank : v.getReg .x7 = c.rank := (hBranch.regs .x7 (by decide)).trans ((hU.regs .x7 (by decide)).trans rank)
     have vrem : v.getReg .x31 = BitVec.ofNat 64 (n + 1) :=
       (hBranch.regs .x31 (by decide)).trans ((hU.regs .x31 (by decide)).trans rem)
@@ -635,17 +634,17 @@ private theorem gapRun {image : Image} {base : Word}
     · rw [if_pos hbit] at h
       change some _ = some out at h
       cases h
-      have vpc : v.pc = offset base 18 := by
+      have vpc : v.pc = offset base 15 := by
         simp only [v, traceState, SymState.toState_pc, symGapBranch.res, E.eval, CmpOp.eval, BinOp.eval, ubuf.bits,
           hbit, show (1#64 == 0#64) = false from rfl, Bool.false_eq_true, ↓reduceIte]
-        exact relocate base 16 8#64
+        exact relocate base 13 8#64
       have hUnit := traceRun (clob := [.x7, .x12, .x13])
-        (symRun_reloc symUnitGap rfl (bodySub code 18 3 (by decide) (by decide)) v vpc trivial) rfl rfl
-      let w := traceState base 18 v symUnitGap.res
-      have wpc : w.pc = offset base 21 := relocate base 18 12#64
+        (symRun_reloc symUnitGap rfl (bodySub code 15 3 (by decide) (by decide)) v vpc trivial) rfl rfl
+      let w := traceState base 15 v symUnitGap.res
+      have wpc : w.pc = offset base 18 := relocate base 15 12#64
       have wbuf : BufferAt w { b with bits := b.bits >>> 1, count := b.count - 1 } := by
         refine ⟨(hUnit.regs .x14 (by decide)).trans vbuf.ptr, ?_, ?_, by change b.count - 1 ≤ 50; omega,
-          vbuf.idx, (hUnit.regs .x15 (by decide)).trans vbuf.ctz⟩
+          vbuf.idx⟩
         · simp only [w, traceState, SymState.toState_getReg, symUnitGap.res, RegFile.get, E.eval, BinOp.eval, vbuf.bits, show (1#64 : Word).toNat % 64 = 1 from rfl]
         · simp only [w, traceState, SymState.toState_getReg, symUnitGap.res, RegFile.get, E.eval, BinOp.eval, vbuf.count]
           change (BitVec.ofNat 64 b.count - 19#64) + 18446744073709551615#64 = BitVec.ofNat 64 (b.count - 1) - 19#64
@@ -653,12 +652,12 @@ private theorem gapRun {image : Image} {base : Word}
           exact countBias_sub b.count 1 (by omega)
       obtain ⟨t, hEnd, tpc, t31⟩ := nextGap code w wpc n hn ((hUnit.regs .x31 (by decide)).trans vrem)
       refine ⟨t, extra + 7, ((hPre.trans (hUnit.mono (by decide))).trans (hEnd.mono (by decide))).of_eq ?_, by change c.cost + extra + 7 = c.cost + (extra + 7); omega,
-        tpc, bufferPreserved hEnd wbuf (by decide) (by decide) (by decide) (by decide), ?_, t31⟩
+        tpc, bufferPreserved hEnd wbuf (by decide) (by decide) (by decide), ?_, t31⟩
       · change extra + 2 + 3 + 2 = extra + 7; omega
       · rw [hEnd.regs .x7 (by decide)]
         simp only [w, traceState, SymState.toState_getReg, symUnitGap.res, RegFile.get, E.eval, BinOp.eval, vrank]
     · rw [if_neg hbit] at h
-      cases hp : VerifyGamma.scanNibbles 3 0 b.bits with
+      cases hp : VerifyGamma.scanPairs 5 1 (b.bits >>> 1) with
       | none => simp [hp] at h
       | some pref =>
         rw [hp] at h
@@ -667,24 +666,25 @@ private theorem gapRun {image : Image} {base : Word}
         · rw [if_pos hcount] at h
           change some _ = some out at h
           cases h
-          have vpc : v.pc = offset base 24 := by
+          have vpc : v.pc = offset base 21 := by
             simp only [v, traceState, SymState.toState_pc, symGapBranch.res, E.eval, CmpOp.eval, BinOp.eval, ubuf.bits,
               maskedBit _ hbit, beq_self_eq_true, ↓reduceIte]
-            exact relocate base 16 32#64
-          have hSet := traceRun (clob := [.x30])
-            (symRun_reloc symNonunitStart rfl (bodySub code 24 1 (by decide) (by decide)) v vpc trivial) rfl rfl
-          let w := traceState base 24 v symNonunitStart.res
-          have wpc : w.pc = offset base 25 := relocate base 24 4#64
-          have w12 : w.getReg .x12 = b.bits := (hSet.regs .x12 (by decide)).trans vbuf.bits
-          have w15 : w.getReg .x15 = VerifyGamma.zeroCountTable := (hSet.regs .x15 (by decide)).trans vbuf.ctz
-          have w30 : w.getReg .x30 = BitVec.ofNat 64 0 := by
+            exact relocate base 13 32#64
+          have hSet := traceRun (clob := [.x12, .x30])
+            (symRun_reloc symNonunitStart rfl (bodySub code 21 2 (by decide) (by decide)) v vpc trivial) rfl rfl
+          let w := traceState base 21 v symNonunitStart.res
+          have wpc : w.pc = offset base 23 := relocate base 21 8#64
+          have w12 : w.getReg .x12 = b.bits >>> 1 := by
+            simp only [w, traceState, SymState.toState_getReg, symNonunitStart.res, RegFile.get, E.eval, BinOp.eval,
+              vbuf.bits, show (1#64 : Word).toNat % 64 = 1 from rfl]
+          have w30 : w.getReg .x30 = BitVec.ofNat 64 1 := by
             simp only [w, traceState, SymState.toState_getReg, symNonunitStart.res, RegFile.get, E.eval, BinOp.eval]
-          obtain ⟨q, hNibble, qpc, q12, q30⟩ := nibbleRun code 3 0 b.bits pref w (by decide) hp wpc w12 w30 w15
+          obtain ⟨q, hPair, qpc, q12, q30⟩ := pairRun code 5 1 (b.bits >>> 1) pref w (by decide) hp wpc w12 w30
           have hPayload := traceRun (clob := [.x7, .x12, .x13, .x28, .x30])
-            (symRun_reloc symNonunitEnd rfl (bodySub code 36 11 (by decide) (by decide)) q qpc trivial) rfl rfl
-          let y := traceState base 36 q symNonunitEnd.res
-          have ypc : y.pc = offset base 21 := relocate base 36 (-60#64)
-          have hMid := (hSet.mono (clob' := [.x12, .x28, .x30]) (by decide)).trans hNibble
+            (symRun_reloc symNonunitEnd rfl (bodySub code 33 11 (by decide) (by decide)) q qpc trivial) rfl rfl
+          let y := traceState base 33 q symNonunitEnd.res
+          have ypc : y.pc = offset base 18 := relocate base 33 (-60#64)
+          have hMid := (hSet.mono (clob' := [.x12, .x28, .x30]) (by decide)).trans hPair
           have q13 : q.getReg .x13 = BitVec.ofNat 64 b.count - 19#64 := (hMid.regs .x13 (by decide)).trans vbuf.count
           have q7 : q.getReg .x7 = c.rank := (hMid.regs .x7 (by decide)).trans vrank
           have zerosShift := wordCountBits pref.zeros (by omega)
@@ -693,8 +693,7 @@ private theorem gapRun {image : Image} {base : Word}
             congr 1; omega
           have ybuf : BufferAt y { b with bits := pref.bits >>> pref.zeros, count := b.count - (2 * pref.zeros + 1) } := by
             refine ⟨(hPayload.regs .x14 (by decide)).trans ((hMid.regs .x14 (by decide)).trans vbuf.ptr), ?_, ?_,
-              by change b.count - (2 * pref.zeros + 1) ≤ 50; omega, vbuf.idx,
-              (hPayload.regs .x15 (by decide)).trans ((hNibble.regs .x15 (by decide)).trans w15)⟩
+              by change b.count - (2 * pref.zeros + 1) ≤ 50; omega, vbuf.idx⟩
             · simp only [y, traceState, SymState.toState_getReg, symNonunitEnd.res, RegFile.get, E.eval, BinOp.eval,
                 q12, q30, zerosShift]
             · simp only [y, traceState, SymState.toState_getReg, symNonunitEnd.res, RegFile.get, E.eval, BinOp.eval,
@@ -703,8 +702,8 @@ private theorem gapRun {image : Image} {base : Word}
             ((hPayload.regs .x31 (by decide)).trans ((hMid.regs .x31 (by decide)).trans vrem))
           have full := ((hPre.trans (hMid.mono (by decide))).trans (hPayload.mono (by decide))).trans (hEnd.mono (by decide))
           refine ⟨t, extra + 22 + pref.cost, full.of_eq ?_, ?_, tpc,
-            bufferPreserved hEnd ybuf (by decide) (by decide) (by decide) (by decide), ?_, t31⟩
-          · change extra + 2 + (1 + (pref.cost + 6)) + 11 + 2 = extra + 22 + pref.cost; omega
+            bufferPreserved hEnd ybuf (by decide) (by decide) (by decide), ?_, t31⟩
+          · change extra + 2 + (2 + (pref.cost + 5)) + 11 + 2 = extra + 22 + pref.cost; omega
           · change c.cost + extra + 22 + pref.cost = c.cost + (extra + 22 + pref.cost); omega
           · rw [hEnd.regs .x7 (by decide)]
             simp only [y, traceState, SymState.toState_getReg, symNonunitEnd.res, RegFile.get, E.eval, BinOp.eval,
@@ -714,9 +713,9 @@ private theorem gapRun {image : Image} {base : Word}
 private theorem walkRun {image : Image} {base : Word}
     (code : CodeAt image (offset base 2) (gammaSelectVerifyCode.drop 2)) :
     ∀ (n : Nat) (c out : VerifyGamma.Cursor) (s : MachineState), n < 256 →
-      VerifyGamma.gammaWalk n c = some out → s.pc = offset base (if n = 0 then 23 else 15) →
+      VerifyGamma.gammaWalk n c = some out → s.pc = offset base (if n = 0 then 20 else 12) →
       BufferAt s c.buffer → s.getReg .x7 = c.rank → s.getReg .x31 = BitVec.ofNat 64 n → VerifySelTableAt s →
-      ∃ t k, Run Clob image s t k ∧ out.cost = c.cost + k ∧ t.pc = offset base 23 ∧ t.getReg .x7 = out.rank := by
+      ∃ t k, Run Clob image s t k ∧ out.cost = c.cost + k ∧ t.pc = offset base 20 ∧ t.getReg .x7 = out.rank := by
   intro n
   induction n with
   | zero =>
@@ -746,12 +745,12 @@ theorem selectRun {image : Image} {base : Word}
   obtain ⟨ip, out, spec, hout, cost⟩ := VerifyGamma.gammaLookup_spec k hk
   obtain ⟨u, uRun, upc, upos, urank, urem⟩ := anchorRun code k hk pc block idx pos tab
   have doReturn (v : MachineState) (n : Nat) (run : Run Clob image s v n)
-      (vpc : v.pc = offset base 23) (vr : (v.getReg .x7).toNat = d180Sel k) (hn : n ≤ 4173) :
+      (vpc : v.pc = offset base 20) (vr : (v.getReg .x7).toNat = d180Sel k) (hn : n ≤ 4250) :
       ∃ t n, Steps image s n n t ∧ n ≤ 4 + VerifyGamma.gammaMaxGapCycles ∧
         t.pc = s.getReg .x5 &&& ~~~1#64 ∧ (t.getReg .x7).toNat = d180Sel k ∧
         RegsPreserved Clob s t ∧ (∀ a, t.getMem a = s.getMem a) := by
     have hf : fetch image v = some (.base (.JALR .x0 .x5 0#12)) :=
-      (bodyFetch code 23 (by decide) _ rfl v vpc).trans rfl
+      (bodyFetch code 20 (by decide) _ rfl v vpc).trans rfl
     let t := v.setPC (v.getReg .x5 &&& ~~~1#64)
     have st : Steps image v 1 1 t := Steps.step hf
       (by simp [t, ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12])
@@ -766,7 +765,7 @@ theorem selectRun {image : Image} {base : Word}
       rw [← eq] at hout
       exact doReturn u 3 uRun (by simpa [hrem] using upc) (by rw [urank]; exact hout) (by decide)
   | succ n =>
-      obtain ⟨v, rv, vpc, vbuf⟩ := bufferInit code u _ ip (by simpa [hrem] using upc) upos
+      obtain ⟨v, rv, vpc, vbuf⟩ := bufferInit code u _ ip (gammaAnchor_pos_lt _) (by simpa [hrem] using upc) upos
         ((uRun.regs .x2 (by decide)).trans hbase) (uRun.table tab)
       have pre := uRun.trans (rv.mono (by decide))
       obtain ⟨w, n', wRun, wcost, wpc, wrank⟩ := walkRun code (n + 1) _ out v (by omega)

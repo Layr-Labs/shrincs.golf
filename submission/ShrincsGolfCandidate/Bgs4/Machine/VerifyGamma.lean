@@ -26,9 +26,14 @@ def streamWord (i : Nat) : Word :=
   let off := 84 + 4 * i
   (tableByte (off + 3) ++ tableByte (off + 2) ++ tableByte (off + 1) ++ tableByte off).zeroExtend 64
 
+/-- Anchors store the aligned byte offset in the low eleven bits and the bit index in the high five. -/
+def anchorWordIndex (p : Word) : Nat := (p &&& 2044#64).toNat / 4
+
+def anchorBitOffset (p : Word) : Nat := p.toNat / 2048
+
 def startBuffer (p : Word) : Buffer :=
-  let i := p.toNat / 32
-  let r := p.toNat % 32
+  let i := anchorWordIndex p
+  let r := anchorBitOffset p
   ⟨i, streamWord i >>> r, 32 - r⟩
 
 def refill (b : Buffer) : Option (Buffer × Nat) :=
@@ -43,16 +48,14 @@ structure Prefix where
   zeros : Nat
   cost : Nat
 
-def zeroCountTable : Word := 0x12131210#64
-
-def scanNibbles : Nat → Nat → Word → Option Prefix
+def scanPairs : Nat → Nat → Word → Option Prefix
   | 0, _, _ => none
   | fuel + 1, zeros, bits =>
-    let nibble := (bits &&& 15#64).toNat
-    if nibble = 0 then
-      (scanNibbles fuel (zeros + 4) (bits >>> 4)).map fun out => { out with cost := 5 + out.cost }
+    let pair := (bits &&& 3#64).toNat
+    if pair = 0 then
+      (scanPairs fuel (zeros + 2) (bits >>> 2)).map fun out => { out with cost := 5 + out.cost }
     else
-      let last := ((zeroCountTable >>> (2 * nibble)) &&& 3#64).toNat
+      let last := 1 - pair % 2
       some ⟨bits >>> (last + 1), zeros + last, 2⟩
 
 def gammaAdvance (c : Cursor) : Option Cursor := do
@@ -60,7 +63,7 @@ def gammaAdvance (c : Cursor) : Option Cursor := do
   if b.bits &&& 1#64 = 1#64 then
     pure ⟨{ b with bits := b.bits >>> 1, count := b.count - 1 }, c.rank + 1#64, c.cost + refillCost + 7⟩
   else
-    let p ← scanNibbles 3 0 b.bits
+    let p ← scanPairs 5 1 (b.bits >>> 1)
     if 2 * p.zeros + 1 ≤ b.count then
       let base := (1#64 : Word) <<< p.zeros
       let gap := base + (p.bits &&& (base - 1#64))
@@ -72,10 +75,10 @@ def gammaWalk : Nat → Cursor → Option Cursor
   | 0, c => some c
   | n + 1, c => (gammaAdvance c).bind (gammaWalk n)
 
-def gammaMaxGapCycles : Nat := 4170
+def gammaMaxGapCycles : Nat := 4247
 
 def gammaCheckRow (i : Nat) (c : Cursor) : Bool :=
-  c.rank.toNat == d180SelN i && c.cost ≤ 4160
+  c.rank.toNat == d180SelN i && c.cost ≤ 4240
 
 def gammaCheckFrom : Nat → Nat → Cursor → Bool
   | 0, i, c => gammaCheckRow i c
@@ -91,7 +94,7 @@ def anchorCursor (block : Nat) : Cursor :=
 
 def gammaCheckBlock (b : Nat) : Bool :=
   if b < 21 then
-    (gammaAnchor b).pos.toNat / 32 < 393 &&
+    anchorWordIndex (gammaAnchor b).pos < 393 &&
       gammaCheckFrom (min 255 (5351 - 256 * b)) (256 * b) (anchorCursor b)
   else true
 
@@ -123,9 +126,9 @@ theorem gammaCheckFrom_spec {fuel i : Nat} {c : Cursor}
 
 /-- The checked walk returns the corresponding rank with a bound on the exact buffer operations. -/
 theorem gammaLookup_spec (k : Nat) (hk : k < 5352) :
-    (gammaAnchor (k / 256)).pos.toNat / 32 < 393 ∧
+    anchorWordIndex (gammaAnchor (k / 256)).pos < 393 ∧
     ∃ out, gammaWalk (k % 256) (anchorCursor (k / 256)) = some out ∧
-      out.rank.toNat = d180Sel k ∧ out.cost ≤ 4160 := by
+      out.rank.toNat = d180Sel k ∧ out.cost ≤ 4240 := by
   have hb : k / 256 < 21 := by omega
   have hi : 256 * (k / 256) + k % 256 = k := Nat.div_add_mod k 256
   have hblock := allBelow_spec gammaCheckBlock 5 0 gammaCheck (k / 256) (by omega)

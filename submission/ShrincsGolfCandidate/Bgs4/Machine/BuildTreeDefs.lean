@@ -59,13 +59,13 @@ theorem hbtSeg6_len : hbtSeg6.length = 69 := rfl
 set_option maxRecDepth 8000 in
 theorem hbtSeg7_len : hbtSeg7.length = 11 := rfl
 
-/-- EXT-PAD: the appended `hbt_pad_leaf` routine, words `0..39` (identical in `keygen` and `sign`; word `40`,
+/-- EXT-PAD: the appended `hbt_pad_leaf` routine, words `0..23` (identical in `keygen` and `sign`; word `24`,
     `j hbt_wl`, is image-specific and is the layout field `hPad`). Entered from `ht_build_tree` rel `15`
     (`bgeu s6, N, hbt_pad_leaf`, also image-specific). -/
-def hbtPadCode : List (BitVec 32) := (keygenCode.drop 322).take 40
+def hbtPadCode : List (BitVec 32) := (keygenCode.drop 322).take 24
 
 set_option maxRecDepth 8000 in
-theorem hbtPadCode_len : hbtPadCode.length = 40 := rfl
+theorem hbtPadCode_len : hbtPadCode.length = 24 := rfl
 
 set_option maxRecDepth 100000 in
 /-- Wave 9B: the `13`-instruction `L3_CACHE` hook inserted at `rel 159` (`hbt_no_auth`) in `signImage`. -/
@@ -118,7 +118,7 @@ structure HtBuildTreeLayout (image : Image) (base rcBase wsnBase hrBase : Word) 
     (∀ s, s.pc = base + BitVec.ofNat 64 (4 * 15) →
       Steps image s 1 1 (s.setPC (if BitVec.ult (s.getReg .x22) (s.getReg .x5)
         then base + BitVec.ofNat 64 (4 * 16) else pb))) ∧
-    (∀ s, s.pc = pb + BitVec.ofNat 64 (4 * 40) →
+    (∀ s, s.pc = pb + BitVec.ofNat 64 (4 * 24) →
       Steps image s 1 1 (s.setPC (base + BitVec.ofNat 64 (4 * 111))))
 
 theorem bv_reloc_idx (base : Word) (i j : Nat) :
@@ -330,10 +330,10 @@ theorem htBuildTreeLayout_keygen :
         show KG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 15) + signExtend13 0x384#13 =
           KG_PC_hbt_pad_leaf by decide] at h,
     fun s hpc => by
-      have hf : fetch keygenImage s = some (.base (.JAL .x0 0x1ffd5c#21)) := by
-        rw [fetch_at_word (idx := 362) rfl s (by simpa [KG_PC_hbt_pad_leaf] using hpc) (by decide)]; rfl
+      have hf : fetch keygenImage s = some (.base (.JAL .x0 0x1ffd9c#21)) := by
+        rw [fetch_at_word (idx := 346) rfl s (by simpa [KG_PC_hbt_pad_leaf] using hpc) (by decide)]; rfl
       have h := Steps.of_j0 hf
-      rwa [hpc, show KG_PC_hbt_pad_leaf + BitVec.ofNat 64 (4 * 40) + signExtend21 0x1ffd5c#21 =
+      rwa [hpc, show KG_PC_hbt_pad_leaf + BitVec.ofNat 64 (4 * 24) + signExtend21 0x1ffd9c#21 =
           KG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 111) by decide] at h⟩
 
 set_option maxRecDepth 100000 in
@@ -405,10 +405,10 @@ theorem htBuildTreeLayout_sign :
         show AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 15) + signExtend13 0x6f4#13 =
           AutoLayout.SG_PC_hbt_pad_leaf by decide] at h,
     fun s hpc => by
-      have hf : fetch signImage s = some (.base (.JAL .x0 0x1ff9ec#21)) := by
-        rw [fetch_at_word (idx := 1831) rfl s (by simpa [AutoLayout.SG_PC_hbt_pad_leaf] using hpc) (by decide)]; rfl
+      have hf : fetch signImage s = some (.base (.JAL .x0 0x1ffa2c#21)) := by
+        rw [fetch_at_word (idx := 1815) rfl s (by simpa [AutoLayout.SG_PC_hbt_pad_leaf] using hpc) (by decide)]; rfl
       have h := Steps.of_j0 hf
-      rwa [hpc, show AutoLayout.SG_PC_hbt_pad_leaf + BitVec.ofNat 64 (4 * 40) + signExtend21 0x1ff9ec#21 =
+      rwa [hpc, show AutoLayout.SG_PC_hbt_pad_leaf + BitVec.ofNat 64 (4 * 24) + signExtend21 0x1ffa2c#21 =
           AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 111) by decide] at h⟩
 
 

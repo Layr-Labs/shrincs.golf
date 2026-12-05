@@ -11,7 +11,7 @@ open ShrincsGolf ShrincsGolf.Riscv ShrincsGolfCandidate.Bgs4.TV.Machine.Images S
 
 /-! ## Verifier instruction layout -/
 
-def VR_WORDS : Nat := 1492
+def VR_WORDS : Nat := 1490
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 
@@ -108,31 +108,31 @@ def VR_PC_hvt_done : BitVec 64 := 0x224c#64
 def VR_PC_store_child : BitVec 64 := 0x2250#64
 def VR_PC_sc_right : BitVec 64 := 0x2278#64
 def VR_PC_get_bits : BitVec 64 := 0x227c#64
-def VR_PC_divmod_limbs : BitVec 64 := 0x22b8#64
-def VR_PC_dml_loop : BitVec 64 := 0x22d4#64
-def VR_PC_check_zero_limbs : BitVec 64 := 0x2300#64
-def VR_PC_czl_loop : BitVec 64 := 0x2314#64
-def VR_PC_unpack_66_5_stage : BitVec 64 := 0x232c#64
-def VR_PC_u66_ch : BitVec 64 := 0x233c#64
-def VR_PC_u66_sp : BitVec 64 := 0x2350#64
-def VR_PC_unpack_sig : BitVec 64 := 0x2380#64
-def VR_PC_us_lcp : BitVec 64 := 0x23ac#64
-def VR_PC_us_ctr : BitVec 64 := 0x23d0#64
-def VR_PC_us_chunk0 : BitVec 64 := 0x2468#64
-def VR_PC_us_split0 : BitVec 64 := 0x247c#64
-def VR_PC_us_sp3 : BitVec 64 := 0x2508#64
-def VR_PC_us_walk : BitVec 64 := 0x2544#64
-def VR_PC_us_c0 : BitVec 64 := 0x25c8#64
-def VR_PC_us_c1 : BitVec 64 := 0x25d4#64
-def VR_PC_us_c2 : BitVec 64 := 0x25e0#64
-def VR_PC_us_c3 : BitVec 64 := 0x25ec#64
-def VR_PC_us_c38 : BitVec 64 := 0x25f8#64
-def VR_PC_us_carry : BitVec 64 := 0x2600#64
-def VR_PC_us_r : BitVec 64 := 0x262c#64
-def VR_PC_us_put : BitVec 64 := 0x2644#64
-def VR_PC_us_fail : BitVec 64 := 0x265c#64
-def VR_PC_us_ret : BitVec 64 := 0x2660#64
-def VR_PC_gamma_select_body : BitVec 64 := 0x2680#64
+def VR_PC_divmod_limbs : BitVec 64 := 0x22b0#64
+def VR_PC_dml_loop : BitVec 64 := 0x22cc#64
+def VR_PC_check_zero_limbs : BitVec 64 := 0x22f8#64
+def VR_PC_czl_loop : BitVec 64 := 0x230c#64
+def VR_PC_unpack_66_5_stage : BitVec 64 := 0x2324#64
+def VR_PC_u66_ch : BitVec 64 := 0x2334#64
+def VR_PC_u66_sp : BitVec 64 := 0x2348#64
+def VR_PC_unpack_sig : BitVec 64 := 0x2378#64
+def VR_PC_us_lcp : BitVec 64 := 0x23a4#64
+def VR_PC_us_ctr : BitVec 64 := 0x23c8#64
+def VR_PC_us_chunk0 : BitVec 64 := 0x2460#64
+def VR_PC_us_split0 : BitVec 64 := 0x2474#64
+def VR_PC_us_sp3 : BitVec 64 := 0x2500#64
+def VR_PC_us_walk : BitVec 64 := 0x253c#64
+def VR_PC_us_c0 : BitVec 64 := 0x25c0#64
+def VR_PC_us_c1 : BitVec 64 := 0x25cc#64
+def VR_PC_us_c2 : BitVec 64 := 0x25d8#64
+def VR_PC_us_c3 : BitVec 64 := 0x25e4#64
+def VR_PC_us_c38 : BitVec 64 := 0x25f0#64
+def VR_PC_us_carry : BitVec 64 := 0x25f8#64
+def VR_PC_us_r : BitVec 64 := 0x2624#64
+def VR_PC_us_put : BitVec 64 := 0x263c#64
+def VR_PC_us_fail : BitVec 64 := 0x2654#64
+def VR_PC_us_ret : BitVec 64 := 0x2658#64
+def VR_PC_gamma_select_body : BitVec 64 := 0x2678#64
 
 def VR_IDX_start : Nat := 0
 def VR_LEN_start : Nat := 351
@@ -298,53 +298,53 @@ theorem codeAt_VR_store_child : CodeAt verifyImage VR_PC_store_child VR_CODE_sto
       from rfl) ▸ List.take_prefix _ _⟩
 
 def VR_IDX_get_bits : Nat := 1183
-def VR_LEN_get_bits : Nat := 15
-def VR_CODE_get_bits : List (BitVec 32) := (verifyCode.drop 1183).take 15
+def VR_LEN_get_bits : Nat := 13
+def VR_CODE_get_bits : List (BitVec 32) := (verifyCode.drop 1183).take 13
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_get_bits : CodeAt verifyImage VR_PC_get_bits VR_CODE_get_bits :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_get_bits.toNat - 0x1000) / 4)).take VR_CODE_get_bits.length = VR_CODE_get_bits
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_divmod_limbs : Nat := 1198
+def VR_IDX_divmod_limbs : Nat := 1196
 def VR_LEN_divmod_limbs : Nat := 18
-def VR_CODE_divmod_limbs : List (BitVec 32) := (verifyCode.drop 1198).take 18
+def VR_CODE_divmod_limbs : List (BitVec 32) := (verifyCode.drop 1196).take 18
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_divmod_limbs : CodeAt verifyImage VR_PC_divmod_limbs VR_CODE_divmod_limbs :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_divmod_limbs.toNat - 0x1000) / 4)).take VR_CODE_divmod_limbs.length = VR_CODE_divmod_limbs
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_check_zero_limbs : Nat := 1216
+def VR_IDX_check_zero_limbs : Nat := 1214
 def VR_LEN_check_zero_limbs : Nat := 11
-def VR_CODE_check_zero_limbs : List (BitVec 32) := (verifyCode.drop 1216).take 11
+def VR_CODE_check_zero_limbs : List (BitVec 32) := (verifyCode.drop 1214).take 11
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_check_zero_limbs : CodeAt verifyImage VR_PC_check_zero_limbs VR_CODE_check_zero_limbs :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_check_zero_limbs.toNat - 0x1000) / 4)).take VR_CODE_check_zero_limbs.length = VR_CODE_check_zero_limbs
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_unpack_66_5_stage : Nat := 1227
+def VR_IDX_unpack_66_5_stage : Nat := 1225
 def VR_LEN_unpack_66_5_stage : Nat := 21
-def VR_CODE_unpack_66_5_stage : List (BitVec 32) := (verifyCode.drop 1227).take 21
+def VR_CODE_unpack_66_5_stage : List (BitVec 32) := (verifyCode.drop 1225).take 21
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_unpack_66_5_stage : CodeAt verifyImage VR_PC_unpack_66_5_stage VR_CODE_unpack_66_5_stage :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_unpack_66_5_stage.toNat - 0x1000) / 4)).take VR_CODE_unpack_66_5_stage.length = VR_CODE_unpack_66_5_stage
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_unpack_sig : Nat := 1248
+def VR_IDX_unpack_sig : Nat := 1246
 def VR_LEN_unpack_sig : Nat := 187
-def VR_CODE_unpack_sig : List (BitVec 32) := (verifyCode.drop 1248).take 187
+def VR_CODE_unpack_sig : List (BitVec 32) := (verifyCode.drop 1246).take 187
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_unpack_sig : CodeAt verifyImage VR_PC_unpack_sig VR_CODE_unpack_sig :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_unpack_sig.toNat - 0x1000) / 4)).take VR_CODE_unpack_sig.length = VR_CODE_unpack_sig
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_gamma_select_body : Nat := 1440
+def VR_IDX_gamma_select_body : Nat := 1438
 def VR_LEN_gamma_select_body : Nat := 52
-def VR_CODE_gamma_select_body : List (BitVec 32) := (verifyCode.drop 1440).take 52
+def VR_CODE_gamma_select_body : List (BitVec 32) := (verifyCode.drop 1438).take 52
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_gamma_select_body : CodeAt verifyImage VR_PC_gamma_select_body VR_CODE_gamma_select_body :=
   ⟨by decide, by decide, by decide,

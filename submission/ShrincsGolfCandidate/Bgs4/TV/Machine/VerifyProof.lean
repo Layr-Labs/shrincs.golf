@@ -1073,7 +1073,7 @@ private theorem verify_wotsDp_and_ranks (s₀ : MachineState) (p' : ParsedSig) (
   have hm8g : ∀ a, s8g.getMem a = s8f.getMem a := memEq_jal s8f _ _
   have hsp8g : s8g.getReg .x2 = VERIFY_SEL_BASE := (jal_getReg s8f _ _ .x2 (by decide)).trans hsp8f
   obtain ⟨s9, kEr, hst9, hkEr, hpc9, hranks9, hregs9, hmem9⟩ :=
-    VerifyRanks.compactBgsExtractRanks_spec (gammaBase := 0x2678#64)
+    VerifyRanks.compactBgsExtractRanks_spec (gammaBase := 0x2670#64)
       codeAt_bgsExtractRanks_verify rfl rfl rfl codeAt_gammaSelect_verify mAns s8g rfl
       (by rw [hm8g]; exact hdig8f.2.2.1) (by rw [hm8g]; exact hdig8f.2.2.2)
       (hsel8f.of_getMem_eq fun a _ => hm8g a) hsp8g

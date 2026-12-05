@@ -16,7 +16,7 @@ RV64IM specs of the split mixed-radix codec kernels, tied to `Security.WaveD.Fra
 4. `unpack665Stage_spec` (`unpack_66_5_stage`, verify, `21` insns): `n_chunks` iterations of `divmod_limbs(66^5, n_limbs)`
    + 5-digit base-66 byte split to `s1` (`n_chunks * (9*n_limbs + 46) + 8` steps, `n_chunks * (15*n_limbs + 76) + 8` cycles).
 5. `mulAddLimbs_spec` (`muladd_limbs`, sign, `12` insns): `LIMBS ← (mulAddLimbs32 D ls c).1`, `a1 ← carry`.
-6. `getBits_spec` (`get_bits`, verify, `15` insns): `n ≤ 64`-bit window of `SIG = 80`.
+6. `getBits_spec` (`get_bits`, verify, `13` insns): `n ≤ 64`-bit window of `SIG = 80`.
 7. `putBits_spec` (`put_bits`, sign, `20` insns): OR an `n`-bit value into `WBUF = 0x5000`.
 -/
 
@@ -1332,16 +1332,16 @@ theorem unpack665Stage_spec
       rw [MachineState.getMem_setPC, hmE, hfrL wa hwa1, hu_mem_out wa hwa2],
     fun r hr => by rw [MachineState.getReg_setPC]; exact hregs r hr⟩
 
-/-! ### 4. `get_bits` (`15` insns, verify): `a2 ← SIG bits [a0, a0 + a1)` -/
+/-! ### 4. `get_bits` (`13` insns, verify): `a2 ← SIG bits [a0, a0 + a1)` -/
 
 set_option maxRecDepth 100000 in
-private def gbBlk0 : List (BitVec 32) := (getBitsCode.drop 0).take 14
+private def gbBlk0 : List (BitVec 32) := (getBitsCode.drop 0).take 12
 set_option maxRecDepth 100000 in
 shrincs_block gbSym0 := symRun {} gbBlk0 0x1000#64 20
 set_option maxRecDepth 100000 in
 private theorem gbIndep0 : allPcIndep gbBlk0 = true := rfl
 
-/-- Registers clobbered by `get_bits` (`t0..t4`, `a2`). -/
+/-- Registers clobbered by `get_bits` (`t0..t4`, `a2`; `t3` is no longer written). -/
 def getBitsClob : List Reg := [.x5, .x6, .x7, .x12, .x28, .x29]
 set_option maxRecDepth 100000 in
 private theorem gbPres0 : regFilePreserved getBitsClob gbSym0.res.st.regs = true := rfl
@@ -1351,11 +1351,28 @@ private theorem gbMem0 : gbSym0.res.st.mem = [] := rfl
 private theorem xor63_toNat (r : Nat) (h : r < 64) : (BitVec.ofNat 64 r ^^^ 63#64).toNat = 63 - r := by
   interval_cases r <;> rfl
 
+/-- `xori t4, a0, 63` as a shift amount: `(pos ^ 63) mod 64 = 63 - pos mod 64`. -/
+private theorem xor63_mod (pos : Nat) (hpos : pos < 2 ^ 64) :
+    (BitVec.ofNat 64 pos ^^^ 63#64).toNat % 64 = 63 - pos % 64 := by
+  have hr : pos % 64 < 64 := Nat.mod_lt _ (by decide)
+  have h := xor63_toNat (pos % 64) hr
+  rw [BitVec.toNat_xor, bv_ofNat_toNat_of_lt (by omega)] at h
+  rw [BitVec.toNat_xor, bv_ofNat_toNat_of_lt hpos]
+  rw [show (63#64 : Word).toNat = 63 from rfl] at h ⊢
+  rw [← h]; exact Nat.xor_mod_two_pow (n := 6)
+
 private theorem and63 (pos : Nat) (hpos : pos < 2 ^ 64) : BitVec.ofNat 64 pos &&& 63#64 = BitVec.ofNat 64 (pos % 64) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_and, bv_ofNat_toNat_of_lt hpos, BitVec.toNat_ofNat (w := 64) (x := pos % 64),
     Nat.mod_eq_of_lt (show pos % 64 < 2 ^ 64 by omega)]
   have := Nat.and_two_pow_sub_one_eq_mod pos 6; simpa using this
+
+/-- `neg t4, a1` as a shift amount: `(-n) mod 64 = 64 - n` for `1 ≤ n ≤ 64`. -/
+private theorem neg_mod64 (n : Nat) (hn1 : 1 ≤ n) (hn : n ≤ 64) :
+    (0#64 - BitVec.ofNat 64 n).toNat % 64 = 64 - n := by
+  rw [BitVec.toNat_sub, bv_ofNat_toNat_of_lt (by omega)]
+  simp only [BitVec.toNat_ofNat, Nat.zero_mod, Nat.add_zero]
+  omega
 
 private theorem shl_shl_toNat (B : Word) (r : Nat) (hr : r < 64) :
     ((B <<< 1) <<< (63 - r)).toNat = (B.toNat % 2 ^ r) * 2 ^ (64 - r) := by
@@ -1384,17 +1401,17 @@ def sigDwB (s : MachineState) (pos : Nat) : Nat := (s.getMem (BitVec.ofNat 64 (8
 
 set_option maxRecDepth 100000 in
 /-- **`get_bits` spec**: `a2 ← ((A + 2^64·B) >> (pos mod 64)) mod 2^n` for the two aligned signature dwords
-    `A, B` covering bit `pos` (`1 ≤ n ≤ 64`). `15` steps, no memory writes. -/
+    `A, B` covering bit `pos` (`1 ≤ n ≤ 64`). `13` steps, no memory writes. -/
 theorem getBits_spec {image : Image} {base : Word} (hcode : CodeAt image base getBitsCode)
     (s : MachineState) (hpc : s.pc = base) (pos n : Nat) (hpos : pos < 2 ^ 20) (hn1 : 1 ≤ n) (hn : n ≤ 64)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 pos) (ha1 : s.getReg .x11 = BitVec.ofNat 64 n) :
-    ∃ t : MachineState, Steps image s 15 15 t ∧
+    ∃ t : MachineState, Steps image s 13 13 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x12 = BitVec.ofNat 64 (((sigDwA s pos + 2 ^ 64 * sigDwB s pos) / 2 ^ (pos % 64)) % 2 ^ n) ∧
       RegsPreserved getBitsClob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hsub : CodeAt image base gbBlk0 := by
-    have := CodeAt.sub hcode 0 14 (by decide); simpa [gbBlk0] using this
+    have := CodeAt.sub hcode 0 12 (by decide); simpa [gbBlk0] using this
   have haddr : ∀ k, k < 128 → (BitVec.ofNat 64 pos >>> 6) <<< 3 + BitVec.ofNat 64 k =
       BitVec.ofNat 64 (k + 8 * (pos / 64)) := by
     intro k hk
@@ -1412,9 +1429,9 @@ theorem getBits_spec {image : Image} {base : Word} (hcode : CodeAt image base ge
         (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)⟩
   have hst := symRun_reloc gbSym0 gbIndep0 hsub s hpc hobl
   set u := gbSym0.res.st.toState s (gbSym0.res.pc.eval s + (base - 0x1000#64)) with hu
-  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 14) := by
-    simp only [hu, SymState.toState_pc, gbSym0.res, E.eval]; exact bv_reloc_pc0 base (BitVec.ofNat 64 (4 * 14))
-  have hret := Steps.of_ret hcode 14 rfl u hupc
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 12) := by
+    simp only [hu, SymState.toState_pc, gbSym0.res, E.eval]; exact bv_reloc_pc0 base (BitVec.ofNat 64 (4 * 12))
+  have hret := Steps.of_ret hcode 12 rfl u hupc
   have hregs : RegsPreserved getBitsClob s u := SymState.regsPreserved gbPres0 s _
   set A := s.getMem (BitVec.ofNat 64 (80 + 8 * (pos / 64))) with hA
   set B := s.getMem (BitVec.ofNat 64 (88 + 8 * (pos / 64))) with hB
@@ -1428,16 +1445,11 @@ theorem getBits_spec {image : Image} {base : Word} (hcode : CodeAt image base ge
       exact lt_of_lt_of_le this (Nat.pow_le_pow_right (by decide) (by omega))
     have := nat_lor_eq_add_of_shift (b := B.toNat % 2 ^ r) hlt
     rwa [Nat.shiftLeft_eq] at this
-  have hsubn : (64#64 : Word) - BitVec.ofNat 64 n = BitVec.ofNat 64 (64 - n) := by
-    rw [show (64#64 : Word) = BitVec.ofNat 64 64 from rfl]; exact bv_ofNat_sub hn (by decide)
   have hu12 : u.getReg .x12 = ((A >>> r ||| ((B <<< 1) <<< (63 - r))) <<< (64 - n)) >>> (64 - n) := by
-    simp only [hu, SymState.toState_getReg, gbSym0.res, RegFile.get, E.eval, BinOp.eval, ha0, ha1, h6, h3, h1,
-      and63 pos (by omega), hsubn]
+    simp only [hu, SymState.toState_getReg, gbSym0.res, RegFile.get, E.eval, BinOp.eval, ha0, ha1, h6, h3, h1]
     rw [show (88#64 : Word) = BitVec.ofNat 64 88 from rfl, show (80#64 : Word) = BitVec.ofNat 64 80 from rfl,
-      haddr 88 (by decide), haddr 80 (by decide), bv_ofNat_toNat_of_lt (n := pos % 64) (by omega),
-      xor63_toNat _ hr64, bv_ofNat_toNat_of_lt (n := 64 - n) (by omega),
-      Nat.mod_eq_of_lt (by omega : 64 - n < 64), Nat.mod_eq_of_lt hr64, Nat.mod_eq_of_lt (by omega : 63 - r < 64),
-      show 80 + 8 * (pos / 64) = 80 + 8 * (pos / 64) from rfl]
+      haddr 88 (by decide), haddr 80 (by decide), xor63_mod pos (by omega), neg_mod64 n hn1 hn,
+      bv_ofNat_toNat_of_lt (n := pos) (by omega)]
   refine ⟨_, Steps.of_eq (hst.trans hret) rfl rfl, ?_, ?_, ?_, ?_⟩
   · change u.getReg .x1 &&& ~~~1#64 = _; rw [hregs .x1 (by decide)]
   · rw [MachineState.getReg_setPC, hu12]

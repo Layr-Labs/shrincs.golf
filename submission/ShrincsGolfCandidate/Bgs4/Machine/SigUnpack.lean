@@ -33,30 +33,38 @@ set_option linter.unnecessarySeqFocus false
 set_option maxRecDepth 10000
 
 def usLit : List (BitVec 32) := [
-  0xff010113#32, 0x00113023#32, 0x0140006f#32, 0x03700a93#32, 0x2040006f#32, 0x00000293#32, 0x00000293#32, 0x05000293#32,
-  0x00005337#32, 0x80030313#32, 0x02600393#32, 0x0002ee03#32, 0x01c32023#32, 0x00428293#32, 0x00430313#32, 0xfff38393#32,
-  0xfe0396e3#32, 0xc11ff06f#32, 0x02700593#32, 0x00000493#32, 0x00749293#32, 0x00003337#32, 0xc0030313#32, 0x006282b3#32,
-  0x0402b503#32, 0xed5ff0ef#32, 0x00349293#32, 0x00001337#32, 0x35830313#32, 0x006282b3#32, 0x00a2b023#32, 0x00148493#32,
-  0x00400293#32, 0xfc54c6e3#32, 0x000054b7#32, 0x0000b537#32, 0xe8750513#32, 0xea5ff0ef#32, 0x9ca49023#32, 0x0000b537#32,
-  0xe8750513#32, 0xe95ff0ef#32, 0x9ca49123#32, 0x0000b537#32, 0x88150513#32, 0xe85ff0ef#32, 0x9ca49223#32, 0x0000b537#32,
-  0x88150513#32, 0xe75ff0ef#32, 0x9ca49323#32, 0x00005537#32, 0xf5450513#32, 0xe65ff0ef#32, 0x9ca49423#32, 0x000054b7#32,
-  0x90048493#32, 0x00400913#32, 0x08d2e537#32, 0x93150513#32, 0xe49ff0ef#32, 0x21100293#32, 0x00300393#32, 0x02557333#32,
-  0x00649023#32, 0x02555533#32, 0x00248493#32, 0xfff38393#32, 0xfe0396e3#32, 0xfff90913#32, 0xfc0918e3#32, 0x01f00513#32,
-  0x00800593#32, 0xe5dff0ef#32, 0x1a051a63#32, 0x00a00513#32, 0x01f00593#32, 0xe79ff0ef#32, 0x01600513#32, 0x00900593#32,
-  0xe41ff0ef#32, 0x18051c63#32, 0x00a00513#32, 0x01600593#32, 0xe5dff0ef#32, 0x00c00513#32, 0x00a00593#32, 0xe25ff0ef#32,
-  0x16051e63#32, 0x00c00513#32, 0x00c00593#32, 0xe41ff0ef#32, 0x00043537#32, 0x0c150513#32, 0x00c00593#32, 0xdbdff0ef#32,
-  0x04100293#32, 0x00300393#32, 0x02557333#32, 0x00648023#32, 0x02555533#32, 0x00148493#32, 0xfff38393#32, 0xfe0396e3#32,
-  0x00000513#32, 0x00c00593#32, 0xdd9ff0ef#32, 0x12051863#32, 0x00000493#32, 0x4db00913#32, 0x000059b7#32, 0x90098993#32,
-  0x0b500a13#32, 0x00090513#32, 0x04000593#32, 0xd31ff0ef#32, 0x00060713#32, 0x00c00293#32, 0x0c548a63#32, 0x09000293#32,
-  0x06548463#32, 0x09900293#32, 0x06548663#32, 0x0a200293#32, 0x06548863#32, 0x0ac00293#32, 0x06548a63#32, 0x0b400293#32,
-  0x06548c63#32, 0x00d4b313#32, 0xe00312e3#32, 0x08d4b293#32, 0x03928a93#32, 0x04090513#32, 0x000a8593#32, 0xce1ff0ef#32,
-  0x1600006f#32, 0x00198993#32, 0x01529333#32, 0x006667b3#32, 0x04000393#32, 0x415383b3#32, 0x0072d833#32, 0x01590933#32,
-  0x04090913#32, 0x0800006f#32, 0x00000293#32, 0x02000a93#32, 0x0300006f#32, 0x00200293#32, 0x02000a93#32, 0x0240006f#32,
-  0x00400293#32, 0x02000a93#32, 0x0180006f#32, 0x00600293#32, 0x02000a93#32, 0x00c0006f#32, 0x00800293#32, 0x02000a93#32,
-  0x00005337#32, 0x9c030313#32, 0x00530333#32, 0x00035803#32, 0x04090513#32, 0x000a8593#32, 0xc65ff0ef#32, 0x00060793#32,
-  0x01590933#32, 0x04090913#32, 0x01c0006f#32, 0x04090513#32, 0x01e00593#32, 0xc49ff0ef#32, 0x00060793#32, 0x00000813#32,
-  0x05e90913#32, 0x00048513#32, 0x9adff0ef#32, 0x00148493#32, 0xef44cae3#32, 0x00000513#32, 0x0080006f#32, 0x00100513#32,
-  0x00013083#32, 0x01010113#32, 0x00008067#32
+  0xff010113#32, 0x00113023#32, 0x0140006f#32, 0x03700a93#32, 0x2040006f#32, 0x00000293#32,
+  0x00000293#32, 0x05000293#32, 0x00005337#32, 0x80030313#32, 0x02600393#32, 0x0002ee03#32,
+  0x01c32023#32, 0x00428293#32, 0x00430313#32, 0xfff38393#32, 0xfe0396e3#32, 0xc19ff06f#32,
+  0x02700593#32, 0x00000493#32, 0x00749293#32, 0x00003337#32, 0xc0030313#32, 0x006282b3#32,
+  0x0402b503#32, 0xed5ff0ef#32, 0x00349293#32, 0x00001337#32, 0x35830313#32, 0x006282b3#32,
+  0x00a2b023#32, 0x00148493#32, 0x00400293#32, 0xfc54c6e3#32, 0x000054b7#32, 0x0000b537#32,
+  0xe8750513#32, 0xea5ff0ef#32, 0x9ca49023#32, 0x0000b537#32, 0xe8750513#32, 0xe95ff0ef#32,
+  0x9ca49123#32, 0x0000b537#32, 0x88150513#32, 0xe85ff0ef#32, 0x9ca49223#32, 0x0000b537#32,
+  0x88150513#32, 0xe75ff0ef#32, 0x9ca49323#32, 0x00005537#32, 0xf5450513#32, 0xe65ff0ef#32,
+  0x9ca49423#32, 0x000054b7#32, 0x90048493#32, 0x00400913#32, 0x08d2e537#32, 0x93150513#32,
+  0xe49ff0ef#32, 0x21100293#32, 0x00300393#32, 0x02557333#32, 0x00649023#32, 0x02555533#32,
+  0x00248493#32, 0xfff38393#32, 0xfe0396e3#32, 0xfff90913#32, 0xfc0918e3#32, 0x01f00513#32,
+  0x00800593#32, 0xe5dff0ef#32, 0x1a051a63#32, 0x00a00513#32, 0x01f00593#32, 0xe79ff0ef#32,
+  0x01600513#32, 0x00900593#32, 0xe41ff0ef#32, 0x18051c63#32, 0x00a00513#32, 0x01600593#32,
+  0xe5dff0ef#32, 0x00c00513#32, 0x00a00593#32, 0xe25ff0ef#32, 0x16051e63#32, 0x00c00513#32,
+  0x00c00593#32, 0xe41ff0ef#32, 0x00043537#32, 0x0c150513#32, 0x00c00593#32, 0xdbdff0ef#32,
+  0x04100293#32, 0x00300393#32, 0x02557333#32, 0x00648023#32, 0x02555533#32, 0x00148493#32,
+  0xfff38393#32, 0xfe0396e3#32, 0x00000513#32, 0x00c00593#32, 0xdd9ff0ef#32, 0x12051863#32,
+  0x00000493#32, 0x4db00913#32, 0x000059b7#32, 0x90098993#32, 0x0b500a13#32, 0x00090513#32,
+  0x04000593#32, 0xd31ff0ef#32, 0x00060713#32, 0x00c00293#32, 0x0c548a63#32, 0x09000293#32,
+  0x06548463#32, 0x09900293#32, 0x06548663#32, 0x0a200293#32, 0x06548863#32, 0x0ac00293#32,
+  0x06548a63#32, 0x0b400293#32, 0x06548c63#32, 0x00d4b313#32, 0xe00312e3#32, 0x08d4b293#32,
+  0x03928a93#32, 0x04090513#32, 0x000a8593#32, 0xce1ff0ef#32, 0x1600006f#32, 0x00198993#32,
+  0x01529333#32, 0x006667b3#32, 0x04000393#32, 0x415383b3#32, 0x0072d833#32, 0x01590933#32,
+  0x04090913#32, 0x0800006f#32, 0x00000293#32, 0x02000a93#32, 0x0300006f#32, 0x00200293#32,
+  0x02000a93#32, 0x0240006f#32, 0x00400293#32, 0x02000a93#32, 0x0180006f#32, 0x00600293#32,
+  0x02000a93#32, 0x00c0006f#32, 0x00800293#32, 0x02000a93#32, 0x00005337#32, 0x9c030313#32,
+  0x00530333#32, 0x00035803#32, 0x04090513#32, 0x000a8593#32, 0xc65ff0ef#32, 0x00060793#32,
+  0x01590933#32, 0x04090913#32, 0x01c0006f#32, 0x04090513#32, 0x01e00593#32, 0xc49ff0ef#32,
+  0x00060793#32, 0x00000813#32, 0x05e90913#32, 0x00048513#32, 0x9b5ff0ef#32, 0x00148493#32,
+  0xef44cae3#32, 0x00000513#32, 0x0080006f#32, 0x00100513#32, 0x00013083#32, 0x01010113#32,
+  0x00008067#32
 ]
 
 def usB0 : List (BitVec 32) := (usLit.drop 0).take 3
@@ -405,9 +413,9 @@ theorem UsFrame.htParams {s0 u : MachineState} (hsp : SpOK (s0.getReg .x2)) (h :
 
 /-! ### Call helpers -/
 
-theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x2650 + 4 * k := by
+theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x2634 + 4 * k := by
   rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega),
-    show (US : Word).toNat = 0x2650 from rfl]; omega
+    show (US : Word).toNat = 0x2634 from rfl]; omega
 
 theorem pcU_even {k : Nat} (hk : k < 1000) : pcU k &&& ~~~1#64 = pcU k :=
   and_not1_of_even (by rw [pcU_toNat hk]; omega)
@@ -662,9 +670,9 @@ theorem us_lcp_loop (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : Byte
 private def topJump : List (BitVec 32) := (usLit.drop 17).take 1
 shrincs_block topJumpRun := symRun {} topJump 0x1000#64 1
 private def topCopy : List (BitVec 32) :=
-  [0x0002be03#32, 0x025e1e13#32, 0x025e5e13#32, 0x01c33023#32, 0x3e40006f#32]
+  [0x0002be03#32, 0x025e1e13#32, 0x025e5e13#32, 0x01c33023#32, 0x3dc0006f#32]
 shrincs_block topCopyRun := symRun {} topCopy 0x1000#64 5
-private theorem codeAt_topCopy : CodeAt verifyImage 0x22a4#64 topCopy :=
+private theorem codeAt_topCopy : CodeAt verifyImage 0x2290#64 topCopy :=
   CodeAt.of_take (by decide) (by decide) (by decide) (by decide +kernel)
 
 theorem us_p1 (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : Bytes S_BYTES) (hsig : SigBitsAt s0 sig)
@@ -687,7 +695,7 @@ theorem us_p1 (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : Bytes S_BY
   have sj := symRun_reloc topJumpRun (by decide : allPcIndep topJump = true)
     (CodeAt.sub codeAt_us 17 1 (by decide)) u1 hpc1 trivial
   set vj := topJumpRun.res.st.toState u1 (topJumpRun.res.pc.eval u1 + (pcU 17 - 0x1000#64)) with hvj
-  have pcj : vj.pc = 0x22a4#64 := by simp only [hvj, SymState.toState_pc, topJumpRun.res, E.eval]; decide
+  have pcj : vj.pc = 0x2290#64 := by simp only [hvj, SymState.toState_pc, topJumpRun.res, E.eval]; decide
   have rj : RegsPreserved [] u1 vj := SymState.regsPreserved (by rfl : regFilePreserved [] topJumpRun.res.st.regs = true) u1 _
   have mj : ∀ a, vj.getMem a = u1.getMem a := SymState.memEq_of_nil (by rfl : topJumpRun.res.st.mem = []) u1 _
   have frj := hfr1.step hsp (c := []) (by decide) (by decide) rj (fun a _ => mj a)
@@ -696,7 +704,7 @@ theorem us_p1 (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : Bytes S_BY
   have obl : topCopyRun.res.obligs vj := by
     simp only [Result.obligs, topCopyRun.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, x5j, x6j] <;> decide
   have sc := symRun_reloc topCopyRun (by decide : allPcIndep topCopy = true) codeAt_topCopy vj pcj obl
-  set u2 := topCopyRun.res.st.toState vj (topCopyRun.res.pc.eval vj + (0x22a4#64 - 0x1000#64)) with hu2
+  set u2 := topCopyRun.res.st.toState vj (topCopyRun.res.pc.eval vj + (0x2290#64 - 0x1000#64)) with hu2
   have hpc2 : u2.pc = pcU 18 := by simp only [hu2, SymState.toState_pc, topCopyRun.res, E.eval]; decide
   have hr2 : RegsPreserved [.x28] vj u2 := SymState.regsPreserved
     (by rfl : regFilePreserved [.x28] topCopyRun.res.st.regs = true) vj _
@@ -1988,7 +1996,7 @@ theorem us_walk_iter (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : Byt
     have hm1pc : m1.pc = pcU 178 := by simp only [hm1_d, SymState.toState_pc, usS177.res, E.eval]; decide
     have hmfr1 := hmfr.step hsp (c := [.x10]) (by decide) (by decide) hrA (fun a _ => hmA a)
     obtain ⟨m2, hsB, hm2pc, hw0, hw8, hw16, hrB, hmB, hmfr2⟩ :=
-      us_call_wsn_raw s0 hsp 178 0x9adff0ef#32 0x1ff9ac#21 rfl rfl (by decide) (by norm_num) m1 hm1pc hmfr1
+      us_call_wsn_raw s0 hsp 178 0x9b5ff0ef#32 0x1ff9b4#21 rfl rfl (by decide) (by norm_num) m1 hm1pc hmfr1
         i (by unfold N_NARR; omega)
         (by simp only [hm1_d, SymState.toState_getReg, usS177.res, RegFile.get, E.eval, hm9])
         v14 v15 v16 ((hrA .x14 (by decide)).trans hm14) ((hrA .x15 (by decide)).trans hm15) ((hrA .x16 (by decide)).trans hm16)

@@ -1726,23 +1726,23 @@ theorem MemEqOutside.getWord32 {ranges : List (Nat × Nat)} {s t : MachineState}
 
 /-! ### D180 select table frame (`SelTableAt`)
 
-`initialState` loads `d180GammaData` (`2,195` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
-`dataBase = SEL_BASE = 0xfff760` with `writeBytesAsWords`; no image stores into `[0xfff760, 2^24)` (the
+`initialState` loads `d180GammaData` (`10,704` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
+`dataBase = SEL_BASE = 0xfff8f0` with `writeBytesAsWords`; no image stores into `[0xfff8f0, 2^24)` (the
 stack grows down from `SEL_BASE`). `SelTableAt s` says the table bytes are intact in `s`. It is established by
 `SelTableAt.of_writeBytesAsWords`, survives the input loads below it (`SelTableAt.writeBytesAsWords_below`)
 and the `.x2` setup (`SelTableAt.setReg`), and is carried across any run whose memory frame lies below
-`0xfff760` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`). -/
+`0xfff8f0` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`). -/
 
 /-- First byte address of the D180 select table (`= SEL_BASE.toNat = dataBase signImage`). -/
-def SEL_LO : Nat := 0xfff760
+def SEL_LO : Nat := 0xfff8f0
 
 theorem SEL_BASE_toNat : SEL_BASE.toNat = SEL_LO := rfl
 
-/-- The `2,195`-byte D180 select table is intact at `SEL_BASE`. -/
+/-- The `10,704`-byte D180 select table is intact at `SEL_BASE`. -/
 def SelTableAt (s : MachineState) : Prop :=
-  ∀ i < 2195, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
+  ∀ i < 1808, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
 
-theorem sel_addr_toNat (i : Nat) (hi : i < 2195) :
+theorem sel_addr_toNat (i : Nat) (hi : i < 1808) :
     (SEL_BASE + BitVec.ofNat 64 i).toNat = SEL_LO + i := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, SEL_BASE_toNat, SEL_LO]; omega
 
@@ -1754,7 +1754,7 @@ theorem SelTableAt.of_writeBytesAsWords (s : MachineState) :
     (by rw [SEL_BASE_toNat, hlen]; decide) i (by omega)]
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
 
-/-- Any state transformation that leaves every dword at `≥ 0xfff760` alone preserves the table. -/
+/-- Any state transformation that leaves every dword at `≥ 0xfff8f0` alone preserves the table. -/
 theorem SelTableAt.of_getMem_eq {s t : MachineState} (h : SelTableAt s)
     (heq : ∀ a : Word, SEL_LO ≤ a.toNat → t.getMem a = s.getMem a) : SelTableAt t := by
   intro i hi
@@ -1776,7 +1776,7 @@ theorem SelTableAt.setPC {s : MachineState} (h : SelTableAt s) (p : Word) :
     SelTableAt (s.setPC p) :=
   h.of_getMem_eq fun _ _ => MachineState.getMem_setPC
 
-/-- Loading an input buffer that ends at or below `0xfff760` keeps the table. -/
+/-- Loading an input buffer that ends at or below `0xfff8f0` keeps the table. -/
 theorem SelTableAt.writeBytesAsWords_below {s : MachineState} (h : SelTableAt s)
     (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ SEL_LO) :
     SelTableAt (s.writeBytesAsWords base bs) := by
@@ -3127,7 +3127,7 @@ theorem runChain_cost_le (thr start n : Nat) :
 /-! ### 4.4 Inline `chain_idx` (`7` insns): HT chain `ci` → `NARR` index
 
 `a0 ← 8 + l` if `ci = step1Idx` (`CTRS[6]`), else `OB_l + ci − [ci > step1Idx]` (`s1 = l`, `s5 = OB_l`).
-Two instances: `x = s8` in `ht_build_tree` (keygen `0x1278`, sign `0x2195`), `x = s6` in `ht_ver_tree`
+Two instances: `x = s8` in `ht_build_tree` (keygen `0x1278`, sign `0x2208`), `x = s6` in `ht_ver_tree`
 (verify `0x1d64`). Both fall through to the `done` label at `base + 28`. -/
 
 /-- `NARR` index of HT chain `ci` of layer `l` (`ob = OB_l`, `s1 = step1Idx`). -/
@@ -3135,20 +3135,20 @@ def chainIdxNat (l ob s1 ci : Nat) : Nat := if ci = s1 then 8 + l else ob + ci -
 
 def chainIdxBuildCode : List (BitVec 32) := (keygenCode.drop 158).take 7
 set_option maxRecDepth 100000 in
-def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 1222).take 7
+def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 1207).take 7
 
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1278#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x281c#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x27dc#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x2318#64 chainIdxVerCode :=
+theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x22dc#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem chainIdx_pc_keygen : (0x1278#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x281c#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_verify : (0x2318#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
+theorem chainIdx_pc_sign : (0x27dc#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_verify : (0x22dc#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4
 private def cibBlk1 : List (BitVec 32) := (chainIdxBuildCode.drop 4).take 3
@@ -3364,7 +3364,7 @@ theorem addModR_nat (lo0 hi : Nat) (hlo : lo0 < 2 ^ 64) (hhi : hi < 2 ^ 30) :
 
 set_option maxRecDepth 100000 in
 /-- The counter-increment code (`sign_hmsg_next`, first `5` insns). -/
-def addModRCode : List (BitVec 32) := (signCode.drop 89).take 5
+def addModRCode : List (BitVec 32) := (signCode.drop 88).take 5
 
 set_option maxRecDepth 100000 in
 theorem codeAt_addModR_sign : CodeAt signImage AutoLayout.SG_PC_sign_hmsg_next addModRCode :=

@@ -397,18 +397,18 @@ theorem htBuildTreeLayout_sign :
   hPad := ⟨AutoLayout.SG_PC_hbt_pad_leaf,
     CodeAt.of_take (by decide) (by decide) (by rw [hbtPadCode_len]; decide) rfl,
     fun s hpc => by
-      have hf : fetch signImage s = some (.base (.BGEU .x22 .x5 0x740#13)) := by
+      have hf : fetch signImage s = some (.base (.BGEU .x22 .x5 0x73c#13)) := by
         rw [fetch_at_word (idx := 1482) rfl s (by simpa [AutoLayout.SG_PC_ht_build_tree] using hpc) (by decide)]; rfl
       have h := Steps.of_bgeu hf
       rwa [hpc, show AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 15) + 4#64 =
           AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 16) by decide,
-        show AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 15) + signExtend13 0x740#13 =
+        show AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 15) + signExtend13 0x73c#13 =
           AutoLayout.SG_PC_hbt_pad_leaf by decide] at h,
     fun s hpc => by
-      have hf : fetch signImage s = some (.base (.JAL .x0 0x1ff9a0#21)) := by
-        rw [fetch_at_word (idx := 1986) rfl s (by simpa [AutoLayout.SG_PC_hbt_pad_leaf] using hpc) (by decide)]; rfl
+      have hf : fetch signImage s = some (.base (.JAL .x0 0x1ff9a4#21)) := by
+        rw [fetch_at_word (idx := 1985) rfl s (by simpa [AutoLayout.SG_PC_hbt_pad_leaf] using hpc) (by decide)]; rfl
       have h := Steps.of_j0 hf
-      rwa [hpc, show AutoLayout.SG_PC_hbt_pad_leaf + BitVec.ofNat 64 (4 * 40) + signExtend21 0x1ff9a0#21 =
+      rwa [hpc, show AutoLayout.SG_PC_hbt_pad_leaf + BitVec.ofNat 64 (4 * 40) + signExtend21 0x1ff9a4#21 =
           AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 111) by decide] at h⟩
 
 

@@ -132,7 +132,7 @@ theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
 /-! ## `signImage`: 2218 words (8872 B) -/
 
-def SG_WORDS : Nat := 2218
+def SG_WORDS : Nat := 2217
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 
@@ -286,28 +286,28 @@ def SG_PC_mh_ret : BitVec 64 := 0x2e08#64
 def SG_PC_memo_reject : BitVec 64 := 0x2e10#64
 def SG_PC_mr_set : BitVec 64 := 0x2e24#64
 def SG_PC_mr_done : BitVec 64 := 0x2e44#64
-def SG_PC_rej_cap : BitVec 64 := 0x2e48#64
-def SG_PC_rc_inc : BitVec 64 := 0x2e5c#64
-def SG_PC_hbt_pad_leaf : BitVec 64 := 0x2e68#64
-def SG_PC_hpl_zero : BitVec 64 := 0x2ef8#64
-def SG_PC_ht_build_one_leaf : BitVec 64 := 0x2f0c#64
-def SG_PC_hbol_chain_loop : BitVec 64 := 0x2f28#64
-def SG_PC_hbol_odd : BitVec 64 := 0x2fc0#64
-def SG_PC_hbol_seed_ok : BitVec 64 := 0x2fd0#64
-def SG_PC_hbol_cp : BitVec 64 := 0x3058#64
-def SG_PC_hbol_zp : BitVec 64 := 0x3084#64
-def SG_PC_hbol_zp_done : BitVec 64 := 0x3090#64
-def SG_PC_ht_sign_l3_leaf : BitVec 64 := 0x30c0#64
-def SG_PC_hsl3_chain : BitVec 64 := 0x30e0#64
-def SG_PC_hsl3_odd : BitVec 64 := 0x3178#64
-def SG_PC_hsl3_seed_ok : BitVec 64 := 0x3188#64
-def SG_PC_hsl3_put : BitVec 64 := 0x31e0#64
-def SG_PC_hsl3_auth : BitVec 64 := 0x31f4#64
-def SG_PC_gamma_select_body : BitVec 64 := 0x3250#64
-def SG_PC_gs_gap : BitVec 64 := 0x325c#64
-def SG_PC_gs_bit : BitVec 64 := 0x3264#64
-def SG_PC_gs_nz : BitVec 64 := 0x3290#64
-def SG_PC_gs_ret : BitVec 64 := 0x32a4#64
+def SG_PC_rej_cap : BitVec 64 := 0x2e44#64
+def SG_PC_rc_inc : BitVec 64 := 0x2e58#64
+def SG_PC_hbt_pad_leaf : BitVec 64 := 0x2e64#64
+def SG_PC_hpl_zero : BitVec 64 := 0x2ef4#64
+def SG_PC_ht_build_one_leaf : BitVec 64 := 0x2f08#64
+def SG_PC_hbol_chain_loop : BitVec 64 := 0x2f24#64
+def SG_PC_hbol_odd : BitVec 64 := 0x2fbc#64
+def SG_PC_hbol_seed_ok : BitVec 64 := 0x2fcc#64
+def SG_PC_hbol_cp : BitVec 64 := 0x3054#64
+def SG_PC_hbol_zp : BitVec 64 := 0x3080#64
+def SG_PC_hbol_zp_done : BitVec 64 := 0x308c#64
+def SG_PC_ht_sign_l3_leaf : BitVec 64 := 0x30bc#64
+def SG_PC_hsl3_chain : BitVec 64 := 0x30dc#64
+def SG_PC_hsl3_odd : BitVec 64 := 0x3174#64
+def SG_PC_hsl3_seed_ok : BitVec 64 := 0x3184#64
+def SG_PC_hsl3_put : BitVec 64 := 0x31dc#64
+def SG_PC_hsl3_auth : BitVec 64 := 0x31f0#64
+def SG_PC_gamma_select_body : BitVec 64 := 0x324c#64
+def SG_PC_gs_gap : BitVec 64 := 0x3258#64
+def SG_PC_gs_bit : BitVec 64 := 0x3260#64
+def SG_PC_gs_nz : BitVec 64 := 0x328c#64
+def SG_PC_gs_ret : BitVec 64 := 0x32a0#64
 
 def SG_IDX_start : Nat := 0
 def SG_LEN_start : Nat := 355
@@ -509,44 +509,44 @@ theorem codeAt_SG_pack_sig : CodeAt signImage SG_PC_pack_sig SG_CODE_pack_sig :=
       from rfl) ▸ List.take_prefix _ _⟩
 
 def SG_IDX_memo_hmsg : Nat := 1891
-def SG_LEN_memo_hmsg : Nat := 55
-def SG_CODE_memo_hmsg : List (BitVec 32) := (signCode.drop 1891).take 55
+def SG_LEN_memo_hmsg : Nat := 54
+def SG_CODE_memo_hmsg : List (BitVec 32) := (signCode.drop 1891).take 54
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_memo_hmsg : CodeAt signImage SG_PC_memo_hmsg SG_CODE_memo_hmsg :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_memo_hmsg.toNat - 0x1000) / 4)).take SG_CODE_memo_hmsg.length = SG_CODE_memo_hmsg
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_hbt_pad_leaf : Nat := 1946
+def SG_IDX_hbt_pad_leaf : Nat := 1945
 def SG_LEN_hbt_pad_leaf : Nat := 41
-def SG_CODE_hbt_pad_leaf : List (BitVec 32) := (signCode.drop 1946).take 41
+def SG_CODE_hbt_pad_leaf : List (BitVec 32) := (signCode.drop 1945).take 41
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_hbt_pad_leaf : CodeAt signImage SG_PC_hbt_pad_leaf SG_CODE_hbt_pad_leaf :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_hbt_pad_leaf.toNat - 0x1000) / 4)).take SG_CODE_hbt_pad_leaf.length = SG_CODE_hbt_pad_leaf
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_ht_build_one_leaf : Nat := 1987
+def SG_IDX_ht_build_one_leaf : Nat := 1986
 def SG_LEN_ht_build_one_leaf : Nat := 109
-def SG_CODE_ht_build_one_leaf : List (BitVec 32) := (signCode.drop 1987).take 109
+def SG_CODE_ht_build_one_leaf : List (BitVec 32) := (signCode.drop 1986).take 109
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_ht_build_one_leaf : CodeAt signImage SG_PC_ht_build_one_leaf SG_CODE_ht_build_one_leaf :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_ht_build_one_leaf.toNat - 0x1000) / 4)).take SG_CODE_ht_build_one_leaf.length = SG_CODE_ht_build_one_leaf
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_ht_sign_l3_leaf : Nat := 2096
+def SG_IDX_ht_sign_l3_leaf : Nat := 2095
 def SG_LEN_ht_sign_l3_leaf : Nat := 100
-def SG_CODE_ht_sign_l3_leaf : List (BitVec 32) := (signCode.drop 2096).take 100
+def SG_CODE_ht_sign_l3_leaf : List (BitVec 32) := (signCode.drop 2095).take 100
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_ht_sign_l3_leaf : CodeAt signImage SG_PC_ht_sign_l3_leaf SG_CODE_ht_sign_l3_leaf :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_ht_sign_l3_leaf.toNat - 0x1000) / 4)).take SG_CODE_ht_sign_l3_leaf.length = SG_CODE_ht_sign_l3_leaf
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_gamma_select_body : Nat := 2196
+def SG_IDX_gamma_select_body : Nat := 2195
 def SG_LEN_gamma_select_body : Nat := 22
-def SG_CODE_gamma_select_body : List (BitVec 32) := (signCode.drop 2196).take 22
+def SG_CODE_gamma_select_body : List (BitVec 32) := (signCode.drop 2195).take 22
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_gamma_select_body : CodeAt signImage SG_PC_gamma_select_body SG_CODE_gamma_select_body :=
   ⟨by decide, by decide, by decide,

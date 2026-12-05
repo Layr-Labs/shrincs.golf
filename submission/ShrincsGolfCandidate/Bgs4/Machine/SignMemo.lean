@@ -5,12 +5,13 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsTree
 /-!
 # Memo & rejection-cap stubs of the Wave 9B (`S = 2,888 B`) signer (`SignMemo.lean`)
 
-`signCode[1891..1946)` (`0x2d8c..0x2e68`), 55 words:
+`signCode[1891..1945)` (`0x2d8c..0x2e64`), 54 words:
 - `memo_hmsg` (`0x2d8c`, words `0..32`): calls `bgs_check_hmsg`, checks Joint `X49` target carry against
   `ADDR_TC0` / `ADDR_TC1`, checks `BAD_L3[leaf3]` (`0x1D000`) and `BAD_L2[pos >> 18]` (`0x10000`, reading `pos`
   from `ADDR_POS = 0x1388`), returns `a0 = 1` iff `memoAccept l3Cache m ans`.
-- `memo_reject` (`0x2e10`, words `33..46`): sets `BAD_L2[tp]` (`gp = 2`) or `BAD_L3[tp]` (`gp = 3`), then `j rej_cap`.
-- `rej_cap` (`0x2e48`, words `47..54`): compares `REJ_CNT` (`0x1D038`) to `REJ_CAP = 19`; if equal jumps to
+- `memo_reject` (`0x2e10`, words `33..45`): sets `BAD_L2[tp]` (`gp = 2`) or `BAD_L3[tp]` (`gp = 3`), then falls
+  through into `rej_cap` (`gp < 2` branches there directly).
+- `rej_cap` (`0x2e44`, words `46..53`): compares `REJ_CNT` (`0x1D038`) to `REJ_CAP = 19`; if equal jumps to
   `sign_fail`, else increments and jumps to `sign_reject`.
 -/
 
@@ -32,7 +33,7 @@ set_option linter.unusedSimpArgs false
 
 /-! ### 1. Code slice, blocks -/
 
-/-- `signCode[1891..1946)`: `memo_hmsg` (`0..32`), `memo_reject` (`33..46`), `rej_cap` (`47..54`). -/
+/-- `signCode[1891..1945)`: `memo_hmsg` (`0..32`), `memo_reject` (`33..45`), `rej_cap` (`46..53`). -/
 def memoCode : List (BitVec 32) := [
   0x00008893#32, 0xbd1fe0ef#32, 0x06050a63#32, 0x000012b7#32, 0x39028293#32,
   0x10000313#32, 0x00666463#32, 0x00828293#32, 0x0002b283#32, 0x04559a63#32,
@@ -43,10 +44,10 @@ def memoCode : List (BitVec 32) := [
   0x00000513#32, 0x00088093#32, 0x00008067#32, 0x00200293#32, 0x0251c863#32,
   0x00010337#32, 0x00518463#32, 0x0001d337#32, 0x00625393#32, 0x00339393#32,
   0x00730333#32, 0x00033383#32, 0x00100e13#32, 0x004e1e33#32, 0x01c3e3b3#32,
-  0x00733023#32, 0x0040006f#32, 0x0001d337#32, 0x03833383#32, 0x01300e13#32,
-  0x01c39463#32, 0xb28fe06f#32, 0x00138393#32, 0x02733c23#32, 0xb28fe06f#32]
+  0x00733023#32, 0x0001d337#32, 0x03833383#32, 0x01300e13#32,
+  0x01c39463#32, 0xb2cfe06f#32, 0x00138393#32, 0x02733c23#32, 0xb2cfe06f#32]
 
-theorem memoCode_len : memoCode.length = 55 := rfl
+theorem memoCode_len : memoCode.length = 54 := rfl
 
 /-- `PC` of `memoCode[0]` (`AutoLayout.SG_PC_memo_hmsg`). -/
 abbrev MH0 : Word := 0x2d8c#64
@@ -57,13 +58,13 @@ theorem MR0_eq : MH0 + BitVec.ofNat 64 (4 * 33) = AutoLayout.SG_PC_memo_reject :
 set_option maxRecDepth 8000 in
 private theorem memoCode_take_eq :
     (signImage.code.drop ((MH0.toNat - 0x1000) / 4)).take memoCode.length = memoCode := by
-  change (signCode.drop 1891).take 55 = memoCode
+  change (signCode.drop 1891).take 54 = memoCode
   rfl
 
 theorem codeAt_memo : CodeAt signImage MH0 memoCode :=
   CodeAt.of_take (by decide) (by decide) (by rw [memoCode_len]; decide) memoCode_take_eq
 
-theorem memoSub (i len : Nat) (h : i + len ≤ 55) :
+theorem memoSub (i len : Nat) (h : i + len ≤ 54) :
     CodeAt signImage (MH0 + BitVec.ofNat 64 (4 * i)) ((memoCode.drop i).take len) :=
   CodeAt.sub codeAt_memo i len (by rw [memoCode_len]; exact h)
 
@@ -80,7 +81,6 @@ def mBlkR0    : List (BitVec 32) := (memoCode.drop 33).take 2
 def mBlkR1    : List (BitVec 32) := (memoCode.drop 35).take 2
 def mBlkR2    : List (BitVec 32) := (memoCode.drop 37).take 1
 def mBlkSet   : List (BitVec 32) := (memoCode.drop 38).take 8
-def mBlkJ     : List (BitVec 32) := (memoCode.drop 46).take 1
 
 shrincs_block mSymA     := symRun {} mBlkA     0x1000#64 4
 shrincs_block mSymB     := symRun {} mBlkB     0x1000#64 4
@@ -95,7 +95,6 @@ shrincs_block mSymR0    := symRun {} mBlkR0    0x1000#64 6
 shrincs_block mSymR1    := symRun {} mBlkR1    0x1000#64 6
 shrincs_block mSymR2    := symRun {} mBlkR2    0x1000#64 4
 shrincs_block mSymSet   := symRun {} mBlkSet   0x1000#64 12
-shrincs_block mSymJ     := symRun {} mBlkJ     0x1000#64 4
 
 theorem mIndepA     : allPcIndep mBlkA     = true := rfl
 theorem mIndepB     : allPcIndep mBlkB     = true := rfl
@@ -110,7 +109,6 @@ theorem mIndepR0    : allPcIndep mBlkR0    = true := rfl
 theorem mIndepR1    : allPcIndep mBlkR1    = true := rfl
 theorem mIndepR2    : allPcIndep mBlkR2    = true := rfl
 theorem mIndepSet   : allPcIndep mBlkSet   = true := rfl
-theorem mIndepJ     : allPcIndep mBlkJ     = true := rfl
 
 theorem mPresA     : regFilePreserved [.x17] mSymA.res.st.regs = true := rfl
 theorem mPresB     : regFilePreserved [] mSymB.res.st.regs = true := rfl
@@ -125,7 +123,6 @@ theorem mPresR0    : regFilePreserved [.x5] mSymR0.res.st.regs = true := rfl
 theorem mPresR1    : regFilePreserved [.x6] mSymR1.res.st.regs = true := rfl
 theorem mPresR2    : regFilePreserved [.x6] mSymR2.res.st.regs = true := rfl
 theorem mPresSet   : regFilePreserved [.x6, .x7, .x28] mSymSet.res.st.regs = true := rfl
-theorem mPresJ     : regFilePreserved [] mSymJ.res.st.regs = true := rfl
 
 theorem mMemNilA     : mSymA.res.st.mem = [] := rfl
 theorem mMemNilB     : mSymB.res.st.mem = [] := rfl
@@ -139,13 +136,12 @@ theorem mMemNilRet   : mSymRet.res.st.mem = [] := rfl
 theorem mMemNilR0    : mSymR0.res.st.mem = [] := rfl
 theorem mMemNilR1    : mSymR1.res.st.mem = [] := rfl
 theorem mMemNilR2    : mSymR2.res.st.mem = [] := rfl
-theorem mMemNilJ     : mSymJ.res.st.mem = [] := rfl
 
-/-! SIGN-CAP `rej_cap` (words `47..54`): `lui t1, 0x1d; ld t2, 56(t1); li t3, 19; bne t2, t3, rc_inc; j sign_fail;
+/-! SIGN-CAP `rej_cap` (words `46..53`): `lui t1, 0x1d; ld t2, 56(t1); li t3, 19; bne t2, t3, rc_inc; j sign_fail;
 `rc_inc: addi t2, t2, 1; sd t2, 56(t1); j sign_reject`. -/
-def rBlkA : List (BitVec 32) := (memoCode.drop 47).take 4
-def rBlkF : List (BitVec 32) := (memoCode.drop 51).take 1
-def rBlkI : List (BitVec 32) := (memoCode.drop 52).take 3
+def rBlkA : List (BitVec 32) := (memoCode.drop 46).take 4
+def rBlkF : List (BitVec 32) := (memoCode.drop 50).take 1
+def rBlkI : List (BitVec 32) := (memoCode.drop 51).take 3
 
 shrincs_block rSymA := symRun {} rBlkA 0x1000#64 8
 shrincs_block rSymF := symRun {} rBlkF 0x1000#64 4
@@ -701,12 +697,12 @@ theorem memoHMsg_spec (ans : BitVec 256) (l3Cache : MerkleTree) (m : MemoPR) (s 
 
 def memoRejectClob : List Reg := [.x5, .x6, .x7, .x28]
 
-/-- Set bit `i` of the bitmap at `b` in `s` (`mBlkSet` + `mBlkJ`). -/
+/-- Set bit `i` of the bitmap at `b` in `s` (`mBlkSet`, which falls through into `rej_cap`). -/
 private theorem memo_setBit (s : MachineState) (b i : Nat) (hb : b < 2 ^ 32) (hb8 : b % 8 = 0)
     (hi : b + 8 * (i / 64) + 8 ≤ MEMORY_BYTES)
     (hpc : s.pc = MH0 + BitVec.ofNat 64 (4 * 38))
     (hx6 : s.getReg .x6 = BitVec.ofNat 64 b) (hx4 : s.getReg .x4 = BitVec.ofNat 64 i) (hi64 : i < 2 ^ 64) :
-    ∃ t : MachineState, Steps signImage s 9 9 t ∧ t.pc = AutoLayout.SG_PC_rej_cap ∧
+    ∃ t : MachineState, Steps signImage s 8 8 t ∧ t.pc = AutoLayout.SG_PC_rej_cap ∧
       RegsPreserved [.x6, .x7, .x28] s t ∧
       (∀ a, t.getMem a = if a = memoW b (i / 64) then s.getMem a ||| (1#64 <<< (i % 64)) else s.getMem a) := by
   have hiw : (BitVec.ofNat 64 i : Word).toNat = i := by rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt hi64
@@ -720,18 +716,12 @@ private theorem memo_setBit (s : MachineState) (b i : Nat) (hb : b < 2 ^ 32) (hb
       and_self]
     exact accessValid_of_nat _ 8 (by rw [hwa]; omega) (by rw [hwa]; omega)
   have hst0 := symRun_reloc mSymSet mIndepSet (memoSub 38 8 (by decide)) s hpc hobl
-  set s1 := mSymSet.res.st.toState s (mSymSet.res.pc.eval s + (MH0 + BitVec.ofNat 64 (4 * 38) - 0x1000#64))
-  have hpc1 : s1.pc = MH0 + BitVec.ofNat 64 (4 * 46) := by
-    simp only [s1, SymState.toState_pc, mSymSet.res, E.eval]; decide
-  have hst1 := symRun_reloc mSymJ mIndepJ (memoSub 46 1 (by decide)) s1 hpc1 trivial
-  set t := mSymJ.res.st.toState s1 (mSymJ.res.pc.eval s1 + (MH0 + BitVec.ofNat 64 (4 * 46) - 0x1000#64))
-  refine ⟨t, Steps.of_eq (hst0.trans hst1) (by simp [mSymSet.res, mSymJ.res]) (by simp [mSymSet.res, mSymJ.res]),
-    ?_, ?_, ?_⟩
-  · simp only [t, SymState.toState_pc, mSymJ.res, E.eval]; decide
-  · exact (SymState.regsPreserved mPresSet s _).trans (SymState.regsPreserved mPresJ s1 _) (fun _ h => h) (by simp)
+  set t := mSymSet.res.st.toState s (mSymSet.res.pc.eval s + (MH0 + BitVec.ofNat 64 (4 * 38) - 0x1000#64))
+  refine ⟨t, Steps.of_eq hst0 (by simp [mSymSet.res]) (by simp [mSymSet.res]), ?_, ?_, ?_⟩
+  · simp only [t, SymState.toState_pc, mSymSet.res, E.eval]; decide
+  · exact SymState.regsPreserved mPresSet s _
   · intro a
-    rw [SymState.memEq_of_nil mMemNilJ s1 _ a]
-    simp only [s1, SymState.toState_getMem, mSymSet.res, memEval, Addr.eval, E.eval, BinOp.eval, hx6, hx4,
+    simp only [t, SymState.toState_getMem, mSymSet.res, memEval, Addr.eval, E.eval, BinOp.eval, hx6, hx4,
       show (6#64 : Word).toNat % 64 = 6 from rfl, show (3#64 : Word).toNat % 64 = 3 from rfl, haddr, hiw]
     by_cases ha : a = memoW b (i / 64)
     · subst ha; simp
@@ -800,6 +790,8 @@ private theorem memoAt_setBit {s t : MachineState} {m : MemoPR} (hm : MemoAt s m
         have : j ≠ memoIdx 3 pos := by omega
         simpa [memoBit, memoAdd, this] using hm.l3 j hj
 
+private theorem RC0_eq' : MH0 + BitVec.ofNat 64 (4 * 46) = AutoLayout.SG_PC_rej_cap := by decide
+
 /-- `memo_reject` at layer `l < 4` (`gp = l`, `tp = memoIdx l pos`): updates `MemoAt s m` to `memoAdd m l pos`,
     touches only `[0x10000, 0x1D038)`, and jumps to `rej_cap` in at most `14` steps. -/
 theorem memoReject_spec (l pos : Nat) (m : MemoPR) (s : MachineState) (hl : l < 4) (hp : pos < POS_LIMIT)
@@ -820,26 +812,22 @@ theorem memoReject_spec (l pos : Nat) (m : MemoPR) (s : MachineState) (hl : l < 
   have hs1_x4 : s1.getReg .x4 = BitVec.ofNat 64 (memoIdx l pos) := (hregs1 .x4 (by decide)).trans hx4
   have hlt : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by omega
   rcases hlt with rfl | rfl | rfl | rfl
-  · -- `l = 0`: `blt` taken → `mr_done` (`j rej_cap`)
+  · -- `l = 0`: `blt` taken → `rej_cap`
     have hpc1 : s1.pc = MH0 + BitVec.ofNat 64 (4 * 46) := by
       simp only [s1, SymState.toState_pc, mSymR0.res, E.eval, CmpOp.eval, hx3]; decide
-    have hst2 := symRun_reloc mSymJ mIndepJ (memoSub 46 1 (by decide)) s1 hpc1 trivial
-    set t := mSymJ.res.st.toState s1 (mSymJ.res.pc.eval s1 + (MH0 + BitVec.ofNat 64 (4 * 46) - 0x1000#64))
-    refine ⟨3, t, by omega, Steps.of_eq (hst1.trans hst2) (by simp [mSymR0.res, mSymJ.res]) (by simp [mSymR0.res, mSymJ.res]),
-      by simp only [t, SymState.toState_pc, mSymJ.res, E.eval]; decide, ?_, ?_, ?_⟩
-    · simpa [memoAdd] using hmemo.of_getMem_eq fun a _ _ => (SymState.memEq_of_nil mMemNilJ s1 _ a).trans (hmem1 a)
-    · exact (hregs1.mono (by decide)).trans (SymState.regsPreserved mPresJ s1 _) (fun _ h => h) (by simp)
-    · intro a _; exact (SymState.memEq_of_nil mMemNilJ s1 _ a).trans (hmem1 a)
-  · -- `l = 1`: `blt` taken → `mr_done`
+    refine ⟨2, s1, by omega, Steps.of_eq hst1 (by simp [mSymR0.res]) (by simp [mSymR0.res]),
+      hpc1.trans RC0_eq', ?_, ?_, ?_⟩
+    · simpa [memoAdd] using hmemo.of_getMem_eq fun a _ _ => hmem1 a
+    · exact hregs1.mono (by decide)
+    · intro a _; exact hmem1 a
+  · -- `l = 1`: `blt` taken → `rej_cap`
     have hpc1 : s1.pc = MH0 + BitVec.ofNat 64 (4 * 46) := by
       simp only [s1, SymState.toState_pc, mSymR0.res, E.eval, CmpOp.eval, hx3]; decide
-    have hst2 := symRun_reloc mSymJ mIndepJ (memoSub 46 1 (by decide)) s1 hpc1 trivial
-    set t := mSymJ.res.st.toState s1 (mSymJ.res.pc.eval s1 + (MH0 + BitVec.ofNat 64 (4 * 46) - 0x1000#64))
-    refine ⟨3, t, by omega, Steps.of_eq (hst1.trans hst2) (by simp [mSymR0.res, mSymJ.res]) (by simp [mSymR0.res, mSymJ.res]),
-      by simp only [t, SymState.toState_pc, mSymJ.res, E.eval]; decide, ?_, ?_, ?_⟩
-    · simpa [memoAdd] using hmemo.of_getMem_eq fun a _ _ => (SymState.memEq_of_nil mMemNilJ s1 _ a).trans (hmem1 a)
-    · exact (hregs1.mono (by decide)).trans (SymState.regsPreserved mPresJ s1 _) (fun _ h => h) (by simp)
-    · intro a _; exact (SymState.memEq_of_nil mMemNilJ s1 _ a).trans (hmem1 a)
+    refine ⟨2, s1, by omega, Steps.of_eq hst1 (by simp [mSymR0.res]) (by simp [mSymR0.res]),
+      hpc1.trans RC0_eq', ?_, ?_, ?_⟩
+    · simpa [memoAdd] using hmemo.of_getMem_eq fun a _ _ => hmem1 a
+    · exact hregs1.mono (by decide)
+    · intro a _; exact hmem1 a
   · -- `l = 2`: `beq` taken → `mr_set` with `t1 = 0x10000`
     have hpc1 : s1.pc = MH0 + BitVec.ofNat 64 (4 * 35) := by
       simp only [s1, SymState.toState_pc, mSymR0.res, E.eval, CmpOp.eval, hx3]; decide
@@ -855,7 +843,7 @@ theorem memoReject_spec (l pos : Nat) (m : MemoPR) (s : MachineState) (hl : l < 
     obtain ⟨t, hst3, hpct, hrgt, hmt⟩ := memo_setBit s2 BAD_L2_BASE (memoIdx 2 pos) (by decide) (by decide)
       (by unfold BAD_L2_BASE MEMORY_BYTES; omega) hpc2 (by simp [s2, mSymR1.res, RegFile.get, E.eval]; rfl)
       ((hregs2 .x4 (by decide)).trans hs1_x4) (by unfold BAD_L2_BITS at hi; omega)
-    refine ⟨13, t, by omega, Steps.of_eq ((hst1.trans hst2).trans hst3)
+    refine ⟨12, t, by omega, Steps.of_eq ((hst1.trans hst2).trans hst3)
       (by simp [mSymR0.res, mSymR1.res]) (by simp [mSymR0.res, mSymR1.res]), hpct, ?_, ?_, ?_⟩
     · exact memoAt_setBit hmemo 2 pos (Or.inl rfl) hp (fun a => by rw [hmt, hmem2, hmem1]; rfl)
     · exact ((hregs1.mono (by decide)).trans (hregs2.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
@@ -885,7 +873,7 @@ theorem memoReject_spec (l pos : Nat) (m : MemoPR) (s : MachineState) (hl : l < 
     obtain ⟨t, hst4, hpct, hrgt, hmt⟩ := memo_setBit s3 BAD_L3_BASE (memoIdx 3 pos) (by decide) (by decide)
       (by unfold BAD_L3_BASE MEMORY_BYTES; omega) hpc3 (by simp [s3, mSymR2.res, RegFile.get, E.eval]; rfl)
       ((hregs3 .x4 (by decide)).trans ((hregs2 .x4 (by decide)).trans hs1_x4)) (by unfold BAD_L3_BITS at hi; omega)
-    refine ⟨14, t, le_rfl, Steps.of_eq (((hst1.trans hst2).trans hst3).trans hst4)
+    refine ⟨13, t, by omega, Steps.of_eq (((hst1.trans hst2).trans hst3).trans hst4)
       (by simp [mSymR0.res, mSymR1.res, mSymR2.res]) (by simp [mSymR0.res, mSymR1.res, mSymR2.res]), hpct, ?_, ?_, ?_⟩
     · exact memoAt_setBit hmemo 3 pos (Or.inr rfl) hp (fun a => by rw [hmt, hmem3, hmem2, hmem1]; rfl)
     · exact (((hregs1.mono (by decide)).trans (hregs2.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
@@ -901,7 +889,7 @@ theorem memoReject_spec (l pos : Nat) (m : MemoPR) (s : MachineState) (hl : l < 
 /-- `REJ_CNT`: the `u64` count of non-skipped path rejections (`0x1D038`, zero at sign entry). -/
 abbrev REJ_CNT : Word := 0x1D038#64
 
-theorem RC0_eq : MH0 + BitVec.ofNat 64 (4 * 47) = AutoLayout.SG_PC_rej_cap := by decide
+theorem RC0_eq : MH0 + BitVec.ofNat 64 (4 * 46) = AutoLayout.SG_PC_rej_cap := by decide
 
 /-- `rej_cap` with `REJ_CNT = k ≤ REJ_CAP` (`19`): at `k = REJ_CAP` it jumps to `sign_fail`, otherwise it stores
     `k + 1` and jumps to `sign_reject`. -/
@@ -911,15 +899,15 @@ theorem rejCap_spec (k : Nat) (s : MachineState) (hpc : s.pc = AutoLayout.SG_PC_
       (if k = REJ_CAP then t.pc = AutoLayout.SG_PC_sign_fail
         else t.pc = AutoLayout.SG_PC_sign_reject ∧ t.getMem REJ_CNT = BitVec.ofNat 64 (k + 1)) ∧
       RegsPreserved [.x6, .x7, .x28] s t ∧ MemEqOutside [(0x1D038, 0x1D040)] s t := by
-  have hpc0 : s.pc = MH0 + BitVec.ofNat 64 (4 * 47) := by rw [hpc]; decide
+  have hpc0 : s.pc = MH0 + BitVec.ofNat 64 (4 * 46) := by rw [hpc]; decide
   have hobl : rSymA.res.obligs s := by
     simp only [Result.obligs, rSymA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
     all_goals first
       | decide
       | exact accessValid_of_nat _ 8 (by decide) (by decide)
       | simp
-  have hst0 := symRun_reloc rSymA rIndepA (memoSub 47 4 (by decide)) s hpc0 hobl
-  set s1 := rSymA.res.st.toState s (rSymA.res.pc.eval s + (MH0 + BitVec.ofNat 64 (4 * 47) - 0x1000#64)) with hs1
+  have hst0 := symRun_reloc rSymA rIndepA (memoSub 46 4 (by decide)) s hpc0 hobl
+  set s1 := rSymA.res.st.toState s (rSymA.res.pc.eval s + (MH0 + BitVec.ofNat 64 (4 * 46) - 0x1000#64)) with hs1
   have hregs1 : RegsPreserved [.x6, .x7, .x28] s s1 := SymState.regsPreserved rPresA s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rMemNilA s _
   have hcnt' : s.getMem 118840#64 = BitVec.ofNat 64 k := hcnt
@@ -929,10 +917,10 @@ theorem rejCap_spec (k : Nat) (s : MachineState) (hpc : s.pc = AutoLayout.SG_PC_
   have hklt : k < 2 ^ 64 := by unfold REJ_CAP at hk; omega
   by_cases hkc : k = REJ_CAP
   · have hk19 : k = 19 := hkc
-    have hpc1 : s1.pc = MH0 + BitVec.ofNat 64 (4 * 51) := by
+    have hpc1 : s1.pc = MH0 + BitVec.ofNat 64 (4 * 50) := by
       simp only [s1, SymState.toState_pc, rSymA.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, hcnt', hk19]
       decide
-    have hstF := symRun_reloc rSymF rIndepF (memoSub 51 1 (by decide)) s1 hpc1 trivial
+    have hstF := symRun_reloc rSymF rIndepF (memoSub 50 1 (by decide)) s1 hpc1 trivial
     refine ⟨5, _, by omega, Steps.of_eq (hst0.trans hstF) rfl rfl, ?_, ?_, ?_⟩
     · rw [if_pos hkc]; simp only [SymState.toState_pc, rSymF.res, E.eval]; decide
     · exact hregs1.trans (SymState.regsPreserved rPresF s1 _) (fun _ h => h) (by simp)
@@ -940,7 +928,7 @@ theorem rejCap_spec (k : Nat) (s : MachineState) (hpc : s.pc = AutoLayout.SG_PC_
   · have hne : BitVec.ofNat 64 k ≠ 19#64 := by
       intro h; have h2 := congrArg BitVec.toNat h
       rw [bv_ofNat_toNat_of_lt hklt] at h2; exact hkc (by unfold REJ_CAP; simpa using h2)
-    have hpc1 : s1.pc = MH0 + BitVec.ofNat 64 (4 * 52) := by
+    have hpc1 : s1.pc = MH0 + BitVec.ofNat 64 (4 * 51) := by
       simp only [s1, SymState.toState_pc, rSymA.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, hcnt', hne,
         bne_iff_ne, ne_eq, not_false_eq_true, decide_true, decide_false, ↓reduceIte]
       first | decide | (simp [hne]; decide) | simp [hne]
@@ -950,8 +938,8 @@ theorem rejCap_spec (k : Nat) (s : MachineState) (hpc : s.pc = AutoLayout.SG_PC_
         | decide
         | exact accessValid_of_nat _ 8 (by decide) (by decide)
         | simp
-    have hstI := symRun_reloc rSymI rIndepI (memoSub 52 3 (by decide)) s1 hpc1 hoblI
-    set s2 := rSymI.res.st.toState s1 (rSymI.res.pc.eval s1 + (MH0 + BitVec.ofNat 64 (4 * 52) - 0x1000#64)) with hs2
+    have hstI := symRun_reloc rSymI rIndepI (memoSub 51 3 (by decide)) s1 hpc1 hoblI
+    set s2 := rSymI.res.st.toState s1 (rSymI.res.pc.eval s1 + (MH0 + BitVec.ofNat 64 (4 * 51) - 0x1000#64)) with hs2
     have hmem2 : ∀ a, s2.getMem a = if a = 118840#64 then BitVec.ofNat 64 (k + 1) else s1.getMem a := by
       intro a
       simp only [s2, SymState.toState_getMem, rSymI.res, memEval, Addr.eval, E.eval, BinOp.eval, hx6, hx7]

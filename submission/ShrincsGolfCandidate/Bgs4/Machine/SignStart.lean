@@ -119,15 +119,19 @@ theorem pc_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec
 
 theorem initialState_sign_eq (sk : SecretKey) (msg : Message) :
     initialState submission .sign (sk, msg) =
-      (((Riscv.initialMachine.writeBytesAsWords 0xfff470#64 selStreamData).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
-        48#64 (bytes msg)).setReg .x2 0xfff470#64 := by
+      (((Riscv.initialMachine.writeBytesAsWords 0xfff800#64 selStreamData).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
+        48#64 (bytes msg)).setReg .x2 0xfff800#64 := by
   unfold initialState inputBuffers
   simp only [submission, bgs4Layout, LAYOUT_SK, LAYOUT_MSG, List.foldl_cons, List.foldl_nil, signImage_data,
     dataBase_sign]
 
+theorem initialState_sign_sp (sk : SecretKey) (msg : Message) :
+    (initialState submission .sign (sk, msg)).getReg .x2 = 0xfff800#64 := by
+  rw [initialState_sign_eq, MachineState.getReg_setReg_eq (by decide)]
+
 private theorem bytes_len {n : Nat} (v : Bytes n) : (bytes v).length = n := by simp [bytes]
 
-/-- What `initialState` provides: the compressed select stream at `0xfff470` and the inputs. -/
+/-- What `initialState` provides: the compressed select stream at `0xfff800` and the inputs. -/
 structure SignInit0 (sk : SecretKey) (msg : Message) (s : MachineState) : Prop where
   stream : SelDecode.StreamAt s
   seed : SkSeedAt s (skSeedOf sk)
@@ -170,7 +174,7 @@ theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
   have hsk_len := bytes_len sk
   have hmsg_len := bytes_len msg
   have hsel_len := selStreamData_length
-  set s1 := Riscv.initialMachine.writeBytesAsWords 0xfff470#64 selStreamData
+  set s1 := Riscv.initialMachine.writeBytesAsWords 0xfff800#64 selStreamData
   set s2 := s1.writeBytesAsWords 0#64 (bytes sk)
   set s3 := s2.writeBytesAsWords 48#64 (bytes msg)
   -- words of the secret key survive the message write
@@ -194,7 +198,7 @@ theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
   · change s3.pc = _
     rw [pc_writeBytesAsWords, pc_writeBytesAsWords, pc_writeBytesAsWords]; rfl
   · intro i hi
-    have hlow : ∀ a : Word, 0xfff470 ≤ a.toNat → (s3.setReg .x2 0xfff470#64).getMem a = s1.getMem a := by
+    have hlow : ∀ a : Word, 0xfff800 ≤ a.toNat → (s3.setReg .x2 0xfff800#64).getMem a = s1.getMem a := by
       intro a ha
       rw [MachineState.getMem_setReg]
       rw [getMem_writeBytesAsWords_ne s2 48#64 (bytes msg) a (by
@@ -205,14 +209,14 @@ theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
         intro j hj heq; rw [hsk_len] at hj
         rw [heq, show (0#64 : Word) = BitVec.ofNat 64 0 from rfl, toNat_add_small 0 (8 * j) (by omega)] at ha
         omega)]
-    have haddr : BitVec.ofNat 64 (SelDecode.SB + i) = 0xfff470#64 + BitVec.ofNat 64 i := by
+    have haddr : BitVec.ofNat 64 (SelDecode.SB + i) = 0xfff800#64 + BitVec.ofNat 64 i := by
       apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_ofNat, show (0xfff470#64 : Word) = BitVec.ofNat 64 0xfff470 from rfl,
-        toNat_add_small 0xfff470 i (by omega)]
+      rw [BitVec.toNat_ofNat, show (0xfff800#64 : Word) = BitVec.ofNat 64 0xfff800 from rfl,
+        toNat_add_small 0xfff800 i (by omega)]
       unfold SelDecode.SB; omega
     unfold MachineState.getByte
-    rw [hlow _ (by rw [alignToDword_toNat, haddr, show (0xfff470#64 : Word) = BitVec.ofNat 64 0xfff470 from rfl,
-      toNat_add_small 0xfff470 i (by omega)]; omega)]
+    rw [hlow _ (by rw [alignToDword_toNat, haddr, show (0xfff800#64 : Word) = BitVec.ofNat 64 0xfff800 from rfl,
+      toNat_add_small 0xfff800 i (by omega)]; omega)]
     change (s1.getByte _).toNat = _
     rw [haddr, getByte_writeBytesAsWords_eq _ _ _ (by decide) (by rw [hsel_len]; decide) i (by omega),
       ← SelDecode.bytesNat_stream, ← SelDecode.getD_toNat _ _ (by omega),
@@ -247,10 +251,10 @@ theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
       intro j hj heq; rw [hsk_len] at hj
       rw [heq, show (0#64 : Word) = BitVec.ofNat 64 0 from rfl, toNat_add_small 0 (8 * j) (by omega)] at ha1
       omega)]
-    rw [getMem_writeBytesAsWords_ne _ 0xfff470#64 selStreamData a (by
+    rw [getMem_writeBytesAsWords_ne _ 0xfff800#64 selStreamData a (by
       intro j hj heq; rw [hsel_len] at hj
-      rw [heq, show (0xfff470#64 : Word) = BitVec.ofNat 64 0xfff470 from rfl,
-        toNat_add_small 0xfff470 (8 * j) (by omega)] at ha2
+      rw [heq, show (0xfff800#64 : Word) = BitVec.ofNat 64 0xfff800 from rfl,
+        toNat_add_small 0xfff800 (8 * j) (by omega)] at ha2
       omega)]
     rfl
 
@@ -266,9 +270,11 @@ theorem sPresPost : regFilePreserved [.x6, .x8, .x9, .x19, .x21, .x28] sSymPost.
 theorem sMemNilPost : sSymPost.res.st.mem = [] := rfl
 
 theorem codeAt_c0 : CodeAt signImage 0x1000#64 (sb 0 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_selDec_sign : CodeAt signImage 0x2834#64 SelDecode.decBody :=
+theorem codeAt_selDec_sign : CodeAt signImage 0x2840#64 SelDecode.decA :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_selDecJal_sign : CodeAt signImage (0x2834#64 + 176#64) [0xbb1fe06f#32] :=
+theorem codeAt_selDecJal_sign : CodeAt signImage (0x2840#64 + 84#64) [0xc01fe06f#32] :=
+  CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_selDecB_sign : CodeAt signImage (0x2840#64 + 88#64) SelDecode.decB :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem codeAt_c1 : CodeAt signImage 0x1004#64 (sb 1 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem codeAt_prf : CodeAt signImage 0x1008#64 (sb 2 21) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -280,8 +286,8 @@ theorem bv_ofNat_toNat_self (x : Word) : BitVec.ofNat 64 x.toNat = x :=
 
 theorem rAt_zero (r0 : RVal) : rAt r0 0 = r0 := by simp [rAt]
 
-def START_STEPS : Nat := 1 + 68857 + 209 + 1 + 15429 + 21 + 1 + 21
-def START_CYCLES : Nat := 1 + 68857 + 221 + 1 + 15429 + 21 + ORACLE_QUERY_RISCV_CYCLES + 21
+def START_STEPS : Nat := 1 + 42898 + 209 + 1 + 15429 + 21 + 1 + 21
+def START_CYCLES : Nat := 1 + 42898 + 221 + 1 + 15429 + 21 + ORACLE_QUERY_RISCV_CYCLES + 21
 
 theorem start_spec (sk : SecretKey) (msg : Message) :
     SimRun signImage (initialState submission .sign (sk, msg)) (hQuery (wirePrfMsg (skPrfOf sk) msg)) START_STEPS
@@ -293,11 +299,13 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
   obtain ⟨hpcI, hinitI⟩ := initialState_sign_props sk msg
   set sI := initialState submission .sign (sk, msg)
   -- 0. `call sel_decode`: expand the select table in place, then tail-jump to `init_tables` (`ra = 0x1004`)
-  have hjI : Steps signImage sI 1 1 ((sI.setReg .x1 0x1004#64).setPC 0x2834#64) :=
-    Steps.of_jal_ra_code codeAt_c0 0 0x035010ef#32 _ rfl rfl _ _ rfl (by decide) sI (by rw [hpcI]; rfl)
+  have hjI : Steps signImage sI 1 1 ((sI.setReg .x1 0x1004#64).setPC 0x2840#64) :=
+    Steps.of_jal_ra_code codeAt_c0 0 0x041010ef#32 _ rfl rfl _ _ rfl (by decide) sI (by rw [hpcI]; rfl)
   obtain ⟨s0, hstD, hpcD, hx2D, hselD, hregsD, hmemD⟩ := SelDecode.decoder_spec codeAt_selDec_sign
-    codeAt_selDecJal_sign rfl _ rfl (hinitI.setReg_setPC .x1 0x1004#64 0x2834#64).stream
-  have hinit : SignInit sk msg s0 := (hinitI.setReg_setPC .x1 0x1004#64 0x2834#64).toSignInit hx2D hselD
+    codeAt_selDecJal_sign rfl codeAt_selDecB_sign _ rfl
+    (by rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), initialState_sign_sp])
+    (hinitI.setReg_setPC .x1 0x1004#64 0x2840#64).stream
+  have hinit : SignInit sk msg s0 := (hinitI.setReg_setPC .x1 0x1004#64 0x2840#64).toSignInit hx2D hselD
     (fun a ha => hmemD a (fun r hr => by simp at hr; subst hr; left; unfold SelDecode.SL; omega))
   have hx1D : s0.getReg .x1 = 0x1004#64 := by
     rw [hregsD .x1 (by decide), MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]

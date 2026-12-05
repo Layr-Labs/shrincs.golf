@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.V3.R2aVerifyCommon
 # R2a verifier input: the wire unpack, H_MSG and its digest checks
 
 The frozen-v3 entry calls the wire unpack (`VerifyUnpack`), which leaves the V3 slot layout,
-masks and counters in memory and jumps to the H_MSG request at `0x10d8`. The H_MSG gate is
+masks and counters in memory and jumps to the H_MSG request at `0x1004`. The H_MSG gate is
 `delta = 182018` and the partial top tree has `448` leaves.
 -/
 
@@ -77,14 +77,14 @@ private theorem not_decide_branch (p : Prop) [Decidable p] (yes no : Word) :
     (if !decide p then no else yes) = (if p then yes else no) := by
   by_cases h : p <;> simp [h]
 
-shrincs_block messageRequest := pathRun {} image 0 23 0x10d8 (pin (pin SymState.init .x31 0x2000) .x3 0x2200)
-shrincs_block reject := pathRun {} image 0 3 0x1f60 SymState.init
+shrincs_block messageRequest := pathRun {} image 0 23 0x1004 (pin (pin SymState.init .x10 0x2000) .x12 0x2200)
+shrincs_block reject := pathRun {} image 0 3 0x1d00 SymState.init
 
 theorem message_input_frame (s : MachineState) (a : Word) (ha : a.toNat < 0x2000) :
     (messageRequest.res.toState s).getMem a = s.getMem a :=
   result_frame_outside_constants messageRequest.res s 0x2000 0x2430 a (Or.inl ha) (by decide)
 
-theorem halt_reject (s : MachineState) (pc : s.pc = 0x1f60) :
+theorem halt_reject (s : MachineState) (pc : s.pc = 0x1d00) :
     let t := reject.res.toState s
     Steps image s 2 2 t ∧ fetch image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 1 :=
   ⟨path_steps reject trivial (init_entry s pc), path_ecall reject trivial rfl, rfl, rfl⟩
@@ -218,25 +218,25 @@ theorem message_packet (msg : Message) (pk : PublicKey) (sig : Wire) :
   rw [sr0, sr1, wm0, wm1, wm2, wm3, ctr, hmsgHeader]
   rfl
 
-/-- From the unpacked state at `0x10d8`, the verifier issues H_MSG on the salt, counter and message. -/
+/-- From the unpacked state at `0x1004`, the verifier issues H_MSG on the salt, counter and message. -/
 theorem hmsg_trace (answer : Tape) (msg : Message) (pk : PublicKey) (sig : Wire) :
     let q := reqHMsg (R2aSigWire.decodeSig sig).ctrFts.toNat (R2aSigWire.decodeSig sig).rand msg
     let s := unpacked msg pk sig
     let t := messageRequest.res.toState s
-    Trace image answer 0 s 23 152 1 1 (writeHash t (answer 0 q)) := by
+    Trace image answer 0 s 22 151 1 1 (writeHash t (answer 0 q)) := by
   intro q s t
   have post := VerifyUnpack.post_accept msg pk sig
-  have path : Steps image s 22 22 t := path_steps messageRequest trivial
+  have path : Steps image s 21 21 t := path_steps messageRequest trivial
     (pin_entry (pin_entry (init_entry s (VerifyUnpack.pc_c VerifyUnpack.exit_pc _)) post.t6) post.gp)
   exact Trace.ordinary path
     (Trace.oneHash (path_ecall messageRequest trivial rfl) rfl
       (hashArguments_digest _ rfl rfl rfl) (message_packet msg pk sig) (by change 0 < 6; decide))
 
 
-shrincs_block checkWord0 := symRunAux {} (Images.verifyCode.drop 77) 0x1134 8 SymState.init
-shrincs_block checkIndex := symRunAux {} (Images.verifyCode.drop 85) 0x1154 4 SymState.init
-shrincs_block checkWord2 := symRunAux {} (Images.verifyCode.drop 89) 0x1164 10 (pin SymState.init .x8 0x2220)
-shrincs_block checkWord3 := symRunAux {} (Images.verifyCode.drop 99) 0x118c 10 (pin SymState.init .x8 0x2220)
+shrincs_block checkWord0 := symRunAux {} (Images.verifyCode.drop 23) 0x105c 8 (pin SymState.init .x12 0x2220)
+shrincs_block checkIndex := symRunAux {} (Images.verifyCode.drop 31) 0x107c 4 SymState.init
+shrincs_block checkWord2 := symRunAux {} (Images.verifyCode.drop 35) 0x108c 10 (pin SymState.init .x8 0x2220)
+shrincs_block checkWord3 := symRunAux {} (Images.verifyCode.drop 45) 0x10b4 10 (pin SymState.init .x8 0x2220)
 
 private theorem extractMasked (w : Word) (k n : Nat) (hn : n ≤ 64) :
     ((w >>> k) &&& BitVec.ofNat 64 (2 ^ n - 1)).toNat = (w.toNat / 2 ^ k) % 2 ^ n := by
@@ -259,66 +259,67 @@ structure DigestWords (s : MachineState) (digest : BitVec 256) : Prop where
   word1 : s.getReg .x6 = digest.extractLsb' 64 64
   word2 : (s.getReg .x28).toNat = (digest.extractLsb' 128 64).toNat % 2 ^ 52
   word3 : (s.getReg .x29).toNat = (digest.extractLsb' 192 64).toNat % 2 ^ 51
-  idx3 : (s.getReg .x12).toNat = ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512
+  idx3 : (s.getReg .x3).toNat = ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512
 
 /-- The four acceptance branches leave the digest words and partial-tree index ready for decoding. -/
 theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
-    (pc : s.pc = 0x1130) (target : s.getReg .x12 = 0x2220) :
+    (pc : s.pc = 0x1058) (target : s.getReg .x12 = 0x2220) :
     ∃ k t, k ≤ 32 ∧ Steps image (writeHash s digest) k k t ∧
-      t.pc = (if hmsgAccept digest then 0x11b4 else 0x1f60) ∧
+      t.pc = (if hmsgAccept digest then 0x10dc else 0x1d00) ∧
       (∀ a : Word, t.getMem a = (writeHash s digest).getMem a) ∧
-      t.getReg .x31 = s.getReg .x31 ∧ t.getReg .x3 = s.getReg .x3 ∧
+      t.getReg .x10 = s.getReg .x10 ∧ t.getReg .x12 = 0x2200 ∧
       (hmsgAccept digest = true → DigestWords t digest) := by
   let after := writeHash s digest
   let t0 := checkWord0.res.toState after
-  have apc : after.pc = 0x1134 := by change s.pc + 4 = _; rw [pc]; rfl
+  have apc : after.pc = 0x105c := by change s.pc + 4 = _; rw [pc]; rfl
   have b0 : Steps image after 8 8 t0 := block_steps checkWord0
-    (codeAt_drop image 0x1134 77 rfl (by decide)) trivial (init_entry after apc)
+    (codeAt_drop image 0x105c 23 rfl (by decide)) trivial
+    (pin_entry (init_entry after apc) ((writeHash_reg s digest .x12).trans target))
   have ws (a : Word) := writeHash_words s digest 0x2220 target a
   have w0 : after.getMem 0x2220 = digest.extractLsb' 0 64 := by rw [ws]; rfl
   have w1 : after.getMem 0x2228 = digest.extractLsb' 64 64 := by rw [ws]; rfl
   have w2 : after.getMem 0x2230 = digest.extractLsb' 128 64 := by rw [ws]; rfl
   have w3 : after.getMem 0x2238 = digest.extractLsb' 192 64 := by rw [ws]; rfl
-  have a0 : t0.pc = (if (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA then 0x1154 else 0x1f60) := by
+  have a0 : t0.pc = (if (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA then 0x107c else 0x1d00) := by
     change (if !decide (((after.getMem 0x2220 <<< (32 : Nat)) >>> (32 : Nat)).toNat < BGS_DELTA)
-      then (0x1f60 : Word) else 0x1154) = _
+      then (0x1d00 : Word) else 0x107c) = _
     rw [w0, lowBits _ 32 (by decide)]
     exact not_decide_branch _ _ _
   by_cases accept0 : (digest.extractLsb' 0 64).toNat % 2 ^ 32 < BGS_DELTA
   · let t1 := checkIndex.res.toState t0
     have path1 : Steps image t0 4 4 t1 := block_steps checkIndex
-      (codeAt_drop image 0x1154 85 rfl (by decide)) trivial (init_entry t0 (a0.trans (if_pos accept0)))
-    have i3 : (t1.getReg .x12).toNat = ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 := by
+      (codeAt_drop image 0x107c 31 rfl (by decide)) trivial (init_entry t0 (a0.trans (if_pos accept0)))
+    have i3 : (t1.getReg .x3).toNat = ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 := by
       change ((after.getMem 0x2220 >>> (32 : Nat)) &&& BitVec.ofNat 64 (2 ^ 9 - 1)).toNat = _
       rw [w0, extractMasked _ 32 9 (by decide)]
       rfl
-    have a1 : t1.pc = (if ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 448 then 0x1164 else 0x1f60) := by
-      change (if !decide ((t1.getReg .x12).toNat < 448) then (0x1f60 : Word) else 0x1164) = _
+    have a1 : t1.pc = (if ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 448 then 0x108c else 0x1d00) := by
+      change (if !decide ((t1.getReg .x3).toNat < 448) then (0x1d00 : Word) else 0x108c) = _
       rw [i3]
       exact not_decide_branch _ _ _
     by_cases accept1 : ((digest.extractLsb' 0 64).toNat / 2 ^ 32) % 512 < 448
     · let t2 := checkWord2.res.toState t1
       have path2 : Steps image t1 10 10 t2 := block_steps checkWord2
-        (codeAt_drop image 0x1164 89 rfl (by decide)) trivial
+        (codeAt_drop image 0x108c 35 rfl (by decide)) trivial
         (pin_entry (init_entry t1 (a1.trans (if_pos accept1))) rfl)
       have rem2 : (t2.getReg .x28).toNat = (digest.extractLsb' 128 64).toNat % 2 ^ 52 := by
         change ((after.getMem 0x2230 <<< (12 : Nat)) >>> (12 : Nat)).toNat = _
         rw [w2, lowBits _ 12 (by decide)]
-      have a2 : t2.pc = (if (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4 then 0x118c else 0x1f60) := by
-        change (if !decide ((t2.getReg .x28).toNat < BGS_N6_4) then (0x1f60 : Word) else 0x118c) = _
+      have a2 : t2.pc = (if (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4 then 0x10b4 else 0x1d00) := by
+        change (if !decide ((t2.getReg .x28).toNat < BGS_N6_4) then (0x1d00 : Word) else 0x10b4) = _
         rw [rem2]
         exact not_decide_branch _ _ _
       by_cases accept2 : (digest.extractLsb' 128 64).toNat % 2 ^ 52 < BGS_N6_4
       · let t3 := checkWord3.res.toState t2
         have path3 : Steps image t2 10 10 t3 := block_steps checkWord3
-          (codeAt_drop image 0x118c 99 rfl (by decide)) trivial
+          (codeAt_drop image 0x10b4 45 rfl (by decide)) trivial
           (pin_entry (init_entry t2 (a2.trans (if_pos accept2))) rfl)
         have rem3 : (t3.getReg .x29).toNat = (digest.extractLsb' 192 64).toNat % 2 ^ 51 := by
           change ((after.getMem 0x2238 <<< (13 : Nat)) >>> (13 : Nat)).toNat = _
           rw [w3, lowBits _ 13 (by decide)]
         refine ⟨32, t3, by decide, ((b0.trans path1).trans path2).trans path3, ?_, fun _ => rfl,
           rfl, rfl, fun _ => ⟨w0, w1, rem2, rem3, i3⟩⟩
-        change (if !decide ((t3.getReg .x29).toNat < BGS_N6_3_N5) then (0x1f60 : Word) else 0x11b4) = _
+        change (if !decide ((t3.getReg .x29).toNat < BGS_N6_3_N5) then (0x1d00 : Word) else 0x10dc) = _
         rw [rem3, not_decide_branch]
         by_cases accept3 : (digest.extractLsb' 192 64).toNat % 2 ^ 51 < BGS_N6_3_N5
         · rw [if_pos accept3, if_pos ((hmsgAccept_iff digest).mpr ⟨⟨⟨accept0, accept1⟩, accept2⟩, accept3⟩)]
@@ -333,10 +334,10 @@ theorem hmsg_checks (s : MachineState) (digest : BitVec 256)
     refine ⟨8, t0, by decide, b0, ?_, fun _ => rfl, rfl, rfl, fun eq => (failed eq).elim⟩
     rw [a0, if_neg accept0, if_neg failed]
 
-shrincs_block unpackDigest := pathRun {} image 0x12cc 71 0x11b4 SymState.init
+shrincs_block unpackDigest := pathRun {} image 0x11dc 71 0x10dc (pin SymState.init .x12 0x2200)
 
 structure DigestDecoded (s : MachineState) (digest : BitVec 256) : Prop where
-  pc : s.pc = 0x12cc
+  pc : s.pc = 0x11dc
   tree : s.getReg .x8 = BitVec.ofNat 64 (decodeHMsg digest).treeIdx.val
   owner : s.getReg .x9 = BitVec.ofNat 64 (decodeHMsg digest).uIdx.val
   childLo : s.getReg .x18 = 0
@@ -384,9 +385,9 @@ private theorem digestTree (s : MachineState) (d : BitVec 256) (words : DigestWo
     rw [words.word0, naturalWord ((w0 >>> (41 : Nat)) &&& 511)]
     congr 1
     exact extractMasked w0 41 9 (by decide)
-  have v3 : s.getReg .x12 = BitVec.ofNat 64 idx3 := (naturalWord _).trans (congrArg (BitVec.ofNat 64) words.idx3)
+  have v3 : s.getReg .x3 = BitVec.ofNat 64 idx3 := (naturalWord _).trans (congrArg (BitVec.ofNat 64) words.idx3)
   change (s.getReg .x6 &&& 511) ||| (((s.getReg .x5 >>> (50 : Nat)) &&& 1023) <<< (9 : Nat)) |||
-    (((s.getReg .x5 >>> (41 : Nat)) &&& 511) <<< (19 : Nat)) ||| (s.getReg .x12 <<< (28 : Nat)) = _
+    (((s.getReg .x5 >>> (41 : Nat)) &&& 511) <<< (19 : Nat)) ||| (s.getReg .x3 <<< (28 : Nat)) = _
   rw [v0, v1, v2, v3, word_or_shift _ _ _ h0 (lt_trans (show idx0 + idx1 * 2 ^ 9 < 2 ^ 19 by omega) (by decide)),
     word_or_shift _ _ _ (by omega) (lt_trans (show idx0 + idx1 * 2 ^ 9 + idx2 * 2 ^ 19 < 2 ^ 28 by omega) (by decide)),
     word_or_shift _ _ _ (by omega)
@@ -394,15 +395,15 @@ private theorem digestTree (s : MachineState) (d : BitVec 256) (words : DigestWo
   change BitVec.ofNat 64 _ = BitVec.ofNat 64 (idx0 + 2 ^ 9 * idx1 + 2 ^ 19 * idx2 + 2 ^ 28 * (if idx3 < 448 then idx3 else 0))
   rw [if_pos h3, Nat.mul_comm (2 ^ 9), Nat.mul_comm (2 ^ 19), Nat.mul_comm (2 ^ 28)]
 
-theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x11b4)
-    (words : DigestWords s digest) (accept : hmsgAccept digest = true) :
+theorem hmsg_decode (s : MachineState) (digest : BitVec 256) (pc : s.pc = 0x10dc)
+    (words : DigestWords s digest) (accept : hmsgAccept digest = true) (hg : s.getReg .x12 = 0x2200) :
     let t := unpackDigest.res.toState s
-    Steps image s 70 112 t ∧ DigestDecoded t digest ∧
-      t.getReg .x31 = s.getReg .x31 ∧ t.getReg .x3 = s.getReg .x3 ∧
+    Steps image s 64 106 t ∧ DigestDecoded t digest ∧
+      t.getReg .x10 = s.getReg .x10 ∧ t.getReg .x12 = s.getReg .x12 ∧
       ∀ a : Word, a.toNat < 0x2260 ∨ (0x22e0 ≤ a.toNat ∧ a ≠ 0x24d0) → t.getMem a = s.getMem a := by
   intro t
-  refine ⟨path_steps unpackDigest trivial (init_entry s pc),
-    ⟨rfl, digestTree s digest words accept, ?_, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl, rfl, ?_⟩
+  refine ⟨path_steps unpackDigest trivial (pin_entry (init_entry s pc) hg),
+    ⟨rfl, digestTree s digest words accept, ?_, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl, hg.symm, ?_⟩
   · change s.getReg .x5 >>> (60 : Nat) = _
     rw [words.word0]
     apply BitVec.eq_of_toNat_eq

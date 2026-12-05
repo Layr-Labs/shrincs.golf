@@ -10,13 +10,13 @@ open Requests SignFtsRefinement SignBgsRefinement SignBgsSignature SignBgsRounds
 open R2a.BgsCode
 
 structure BgsStageResult (h : Hash) (seed rand : Node) (d : HMsgDecoded) (ctr : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x1b40
+  pc : s.pc = 0x1a3c
   layer : MemWord s 0x2480 0
   address : MemWord s 0x2478 (BitVec.ofNat 64 d.treeIdx.val)
   root : MemRoot s 0x2240 (R2a.Spec.bgsRootF h seed (BitVec.ofNat 64 d.treeIdx.val))
   seedMem : MemNode s 0 seed
-  inputBase : s.getReg .x31 = 0x2000
-  outputBase : s.getReg .x3 = 0x2200
+  inputBase : s.getReg .x10 = 0x2000
+  outputBase : s.getReg .x12 = 0x2200
   randMem : MemNode s 128 rand
   top : ∀ i : Fin 4, MemNode s (144 + 16 * i.val) (R2a.Spec.bgsSignUPathF h seed (BitVec.ofNat 64 d.treeIdx.val) d.uIdx.val i)
   guard6 : ∀ i : Fin 7, MemNode s (208 + 112 * i.val) (node129To128 (signedRound6 h seed d i).guard)
@@ -98,8 +98,8 @@ theorem bgsStage (h : Hash) (s : MachineState) (r seed : Node) (f : Nat) (msg : 
     obtain ⟨hv0, hv1, hv2, hv3⟩ := hcv
     obtain ⟨hw0, hw1, hw2, hw3⟩ := hcw
     obtain ⟨ht0, ht1, ht2, ht3⟩ := hct
-    exact ⟨by change 120 + cv.steps + cw.steps + ct.steps ≤ _; omega,
-      by change 162 + cv.cycles + cw.cycles + ct.cycles ≤ _; omega,
+    exact ⟨by change 118 + cv.steps + cw.steps + ct.steps ≤ _; omega,
+      by change 160 + cv.cycles + cw.cycles + ct.cycles ≤ _; omega,
       by change 0 + cv.blocks + cw.blocks + ct.blocks = _; omega,
       by change 0 + cv.calls + cw.calls + ct.calls = _; omega⟩
   · intro j

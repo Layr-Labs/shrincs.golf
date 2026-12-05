@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.V3.SignCommon
+import ShrincsGolfCandidate.V3.RvCommon
 
 set_option Elab.async false
 
@@ -38,12 +39,12 @@ def r2aFindFts (h : Hash) (r : Node) (f : Nat) (msg : Message) : Option Nat :=
   Spec.findCtrAux (fun i => r2aAccept (h (reqHMsg f (foldSalt r i) msg))) (r2aGm + 1) 0
 
 shrincs_block prfMsgSetup := pathRun {} Images.signImage 0 32 0x1000 SymState.init
-shrincs_block ftsSetup := pathRun {} Images.signImage 0x10d8 40 0x1080 hashBases
+shrincs_block ftsSetup := pathRun {} Images.signImage 0x10c8 40 0x1070 hashBases
 
 structure FtsReady (r : Node) (f : Nat) (msg : Message) (ctr : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x10d8
-  inputBase : s.getReg .x31 = 0x2000
-  outputBase : s.getReg .x3 = 0x2200
+  pc : s.pc = 0x10c8
+  inputBase : s.getReg .x10 = 0x2000
+  outputBase : s.getReg .x12 = 0x2200
   randLo : s.getReg .x8 = r.1
   randHi : s.getReg .x9 = r.2
   counter : s.getReg .x18 = BitVec.ofNat 64 ctr
@@ -184,10 +185,11 @@ theorem signEntry (h : Hash) (sk : SecretKey) (msg : Message) :
   · exact hseed.2
   · intro i; fin_cases i <;> rfl
 
-shrincs_block ftsRequest := pathRun {} Images.signImage 0 20 0x10d8 hashBases
-shrincs_block ftsTestLow := symRunAux {} (signSlice 0x1128 6) 0x1128 6 SymState.init
+shrincs_block ftsRequest := pathRun {} Images.signImage 0 20 0x10c8 hashBases
 private def digestBase : SymState :=
   { SymState.init with regs := RegFile.init.set .x6 (.c 0x2220) }
+shrincs_block ftsRestore := symRunAux {} (signSlice 0x1110 2) 0x1110 2 (RvCommon.pin SymState.init .x12 0x2220)
+shrincs_block ftsTestLow := symRunAux {} (signSlice 0x1118 4) 0x1118 4 digestBase
 
 private theorem digestBase_toState (s : MachineState) (pc : Word)
     (hp : s.pc = pc) (hreg : s.getReg .x6 = 0x2220) : digestBase.toState s pc = s := by
@@ -197,11 +199,11 @@ private theorem digestBase_toState (s : MachineState) (pc : Word)
   cases r
   all_goals first | rfl | exact hreg.symm
 
-shrincs_block ftsTestIndex := symRunAux {} (signSlice 0x1140 3) 0x1140 3 SymState.init
-shrincs_block ftsTestW2 := symRunAux {} (signSlice 0x114c 4) 0x114c 4 digestBase
-shrincs_block ftsTestW3 := symRunAux {} (signSlice 0x115c 4) 0x115c 4 digestBase
-shrincs_block ftsAtLimit := symRunAux {} (signSlice 0x116c 1) 0x116c 1 SymState.init
-shrincs_block ftsIncrement := pathRun {} Images.signImage 0x10d8 3 0x1174 SymState.init
+shrincs_block ftsTestIndex := symRunAux {} (signSlice 0x1128 3) 0x1128 3 SymState.init
+shrincs_block ftsTestW2 := symRunAux {} (signSlice 0x1134 4) 0x1134 4 digestBase
+shrincs_block ftsTestW3 := symRunAux {} (signSlice 0x1144 4) 0x1144 4 digestBase
+shrincs_block ftsAtLimit := symRunAux {} (signSlice 0x1154 1) 0x1154 1 SymState.init
+shrincs_block ftsIncrement := pathRun {} Images.signImage 0x10c8 3 0x115c SymState.init
 
 private theorem ftsRequest_words (s : MachineState) (i : Fin 8) :
     MemWord (ftsRequest.res.toState s) (0x2000 + 8 * i.val)
@@ -263,8 +265,8 @@ private theorem ftsRequest_hash (h : Hash) (s : MachineState) (r : Node) (f : Na
     exact hh
 
 private structure FtsPreserved (s t : MachineState) : Prop where
-  inputBase : t.getReg .x31 = s.getReg .x31
-  outputBase : t.getReg .x3 = s.getReg .x3
+  inputBase : t.getReg .x10 = s.getReg .x10
+  outputBase : t.getReg .x12 = s.getReg .x12
   randLo : t.getReg .x8 = s.getReg .x8
   randHi : t.getReg .x9 = s.getReg .x9
   delta : t.getReg .x19 = s.getReg .x19
@@ -285,7 +287,7 @@ private theorem FtsPreserved.trans {s t u : MachineState}
 
 private theorem FtsPreserved.ready {r : Node} {f : Nat} {msg : Message} {i j : Nat} {s t : MachineState}
     (hs : FtsReady r f msg i s) (h : FtsPreserved s t)
-    (hp : t.pc = 0x10d8) (hc : t.getReg .x18 = BitVec.ofNat 64 j) :
+    (hp : t.pc = 0x10c8) (hc : t.getReg .x18 = BitVec.ofNat 64 j) :
     FtsReady r f msg j t := by
   refine ⟨hp, h.inputBase.trans hs.inputBase, h.outputBase.trans hs.outputBase,
     h.randLo.trans hs.randLo, h.randHi.trans hs.randHi, hc, h.delta.trans hs.delta,
@@ -317,20 +319,20 @@ theorem maskShift (x : Word) (i k : Nat) (hk : 2 ^ k < 2 ^ 64) :
 private def masked (n : Nat) (x : Word) : Word := (x <<< (64 - n)) >>> (64 - n)
 
 structure DigestRegs (s : MachineState) (d : BitVec 256) : Prop where
-  index3 : s.getReg .x12 = BitVec.ofNat 64 (((d.extractLsb' 0 64).toNat / 2 ^ 32) % 512)
+  index3 : s.getReg .x3 = BitVec.ofNat 64 (((d.extractLsb' 0 64).toNat / 2 ^ 32) % 512)
   word2 : s.getReg .x28 = masked 52 (d.extractLsb' 128 64)
   word3 : s.getReg .x29 = masked 51 (d.extractLsb' 192 64)
 
 private theorem ftsDecision (h : Hash) (s : MachineState) (d : BitVec 256)
-    (hp : s.pc = 0x1128) (hd : FtsDigest s d)
+    (hp : s.pc = 0x1118) (hx6 : s.getReg .x6 = 0x2220) (hd : FtsDigest s d)
     (hdelta : s.getReg .x19 = BitVec.ofNat 64 r2aDelta)
     (hindex : s.getReg .x23 = BitVec.ofNat 64 r2aIndex)
     (hlimit2 : s.getReg .x20 = BitVec.ofNat 64 BGS_N6_4)
     (hlimit3 : s.getReg .x21 = BitVec.ofNat 64 BGS_N6_3_N5) :
-    ∃ t c, Segment h s t c ∧ c.Fits 17 17 0 0 ∧ FtsPreserved s t ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 15 15 0 0 ∧ FtsPreserved s t ∧
       t.getReg .x18 = s.getReg .x18 ∧ FtsDigest t d ∧
-      t.pc = (if r2aAccept d then 0x117c else 0x116c) ∧
-      (t.pc = 0x117c → DigestRegs t d) := by
+      t.pc = (if r2aAccept d then 0x1164 else 0x1154) ∧
+      (t.pc = 0x1164 → DigestRegs t d) := by
   let x := d.extractLsb' 0 64
   let y := d.extractLsb' 128 64
   let z := d.extractLsb' 192 64
@@ -339,12 +341,12 @@ private theorem ftsDecision (h : Hash) (s : MachineState) (d : BitVec 256)
   have hz : s.getMem 0x2238 = z := hd.word3
   let t₁ := ftsTestLow.res.toState s
   have h₁ := Segment.ordinary h (signBlockSteps ftsTestLow (s := s)
-    (signSlice_code (by decide) (by decide) (by decide)) (hp ▸ SymState.init_toState s) trivial)
+    (signSlice_code (by decide) (by decide) (by decide)) (digestBase_toState s _ hp hx6) trivial)
   have hs₁ : FtsPreserved s t₁ := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun _ _ _ => rfl⟩
   have hd₁ : FtsDigest t₁ d := ⟨hd.word0, hd.word1, hd.word2, hd.word3⟩
-  have hp₁ : t₁.pc = if x.toNat % 2 ^ 32 < r2aDelta then 0x1140 else 0x116c := by
+  have hp₁ : t₁.pc = if x.toNat % 2 ^ 32 < r2aDelta then 0x1128 else 0x1154 := by
     change (if !BitVec.ult (masked 32 (s.getMem 0x2220)) (s.getReg .x19)
-      then (0x116c : Word) else 0x1140) = _
+      then (0x1154 : Word) else 0x1128) = _
     rw [hx, hdelta]
     simp only [BitVec.ult, masked, low_toNat _ _ (by decide : 32 ≤ 64),
       word_toNat_of_lt _ (by decide : r2aDelta < 2 ^ 64)]
@@ -357,12 +359,12 @@ private theorem ftsDecision (h : Hash) (s : MachineState) (d : BitVec 256)
     have hs₂ : FtsPreserved s t₂ := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun _ _ _ => rfl⟩
     have hd₂ : FtsDigest t₂ d := ⟨hd.word0, hd.word1, hd.word2, hd.word3⟩
     let ix := (x.toNat / 2 ^ 32) % 512
-    have hix : t₂.getReg .x12 = BitVec.ofNat 64 ix := by
+    have hix : t₂.getReg .x3 = BitVec.ofNat 64 ix := by
       change ((s.getMem 0x2220 >>> 32) &&& 511) = _
       rw [hx]
       exact maskShift x 32 9 (by decide)
-    have hp₂ : t₂.pc = if ix < r2aIndex then 0x114c else 0x116c := by
-      change (if !BitVec.ult (t₂.getReg .x12) (s.getReg .x23) then (0x116c : Word) else 0x114c) = _
+    have hp₂ : t₂.pc = if ix < r2aIndex then 0x1134 else 0x1154 := by
+      change (if !BitVec.ult (t₂.getReg .x3) (s.getReg .x23) then (0x1154 : Word) else 0x1134) = _
       rw [hix, hindex]
       have hlt : ix < 512 := Nat.mod_lt _ (by decide)
       simp only [BitVec.ult, word_toNat_of_lt _ (hlt.trans (by decide : 512 < 2 ^ 64)),
@@ -375,9 +377,9 @@ private theorem ftsDecision (h : Hash) (s : MachineState) (d : BitVec 256)
         (signSlice_code (by decide) (by decide) (by decide)) (digestBase_toState t₂ _ hp₂ rfl) trivial)
       have hs₃ : FtsPreserved s t₃ := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun _ _ _ => rfl⟩
       have hd₃ : FtsDigest t₃ d := ⟨hd.word0, hd.word1, hd.word2, hd.word3⟩
-      have hp₃ : t₃.pc = if y.toNat % 2 ^ 52 < BGS_N6_4 then 0x115c else 0x116c := by
+      have hp₃ : t₃.pc = if y.toNat % 2 ^ 52 < BGS_N6_4 then 0x1144 else 0x1154 := by
         change (if !BitVec.ult (masked 52 (s.getMem 0x2230)) (s.getReg .x20)
-          then (0x116c : Word) else 0x115c) = _
+          then (0x1154 : Word) else 0x1144) = _
         rw [hy, hlimit2]
         simp only [BitVec.ult, masked, low_toNat _ _ (by decide : 52 ≤ 64),
           word_toNat_of_lt _ (by decide : BGS_N6_4 < 2 ^ 64)]
@@ -397,7 +399,7 @@ private theorem ftsDecision (h : Hash) (s : MachineState) (d : BitVec 256)
         refine ⟨t₄, _, ((h₁.trans h₂).trans h₃).trans h₄, by decide, hs₄, rfl, hd₄, ?_, ?_⟩
         · rw [haccept]
           change (if BitVec.ult (masked 51 (s.getMem 0x2238)) (s.getReg .x21)
-            then (0x117c : Word) else 0x116c) = _
+            then (0x1164 : Word) else 0x1154) = _
           rw [hz, hlimit3]
           simp only [BitVec.ult, masked, low_toNat _ _ (by decide : 51 ≤ 64),
             word_toNat_of_lt _ (by decide : BGS_N6_3_N5 < 2 ^ 64)]
@@ -427,21 +429,21 @@ private theorem ftsDecision (h : Hash) (s : MachineState) (d : BitVec 256)
 
 /-- Machine state on acceptance, before unpacking the selected digest. -/
 structure FtsAccepted (h : Hash) (r : Node) (f : Nat) (msg : Message) (ctr : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x117c
+  pc : s.pc = 0x1164
   counter : s.getReg .x18 = BitVec.ofNat 64 ctr
   withinLimit : ctr ≤ r2aGm
   digest : FtsDigest s (h (reqHMsg f (foldSalt r ctr) msg))
   regs : DigestRegs s (h (reqHMsg f (foldSalt r ctr) msg))
   accept : r2aAccept (h (reqHMsg f (foldSalt r ctr) msg)) = true
-  inputBase : s.getReg .x31 = 0x2000
-  outputBase : s.getReg .x3 = 0x2200
+  inputBase : s.getReg .x10 = 0x2000
+  outputBase : s.getReg .x12 = 0x2200
   header : s.getReg .x24 = w0HMsg f
   randLo : s.getReg .x8 = r.1
 
 private theorem ftsLimit_pc (s : MachineState) (ctr : Nat) (hc : ctr ≤ r2aGm)
     (hi : s.getReg .x18 = BitVec.ofNat 64 ctr) (hmax : s.getReg .x22 = BitVec.ofNat 64 r2aGm) :
-    (ftsAtLimit.res.toState s).pc = if ctr = r2aGm then 0x1170 else 0x1174 := by
-  change (if !(s.getReg .x18 == s.getReg .x22) then (0x1174 : Word) else 0x1170) = _
+    (ftsAtLimit.res.toState s).pc = if ctr = r2aGm then 0x1158 else 0x115c := by
+  change (if !(s.getReg .x18 == s.getReg .x22) then (0x115c : Word) else 0x1158) = _
   rw [hi, hmax]
   by_cases he : ctr = r2aGm
   · simp [he]
@@ -453,30 +455,35 @@ private theorem ftsTrial (h : Hash) (r : Node) (f : Nat) (msg : Message) (ctr : 
     (hc : ctr ≤ r2aGm) (hs : FtsReady r f msg ctr s) :
     ∃ t c, Segment h s t c ∧ c.Fits 40 169 1 1 ∧ Frame s t ftsScratch ∧
       (if r2aAccept (h (reqHMsg f (foldSalt r ctr) msg)) then FtsAccepted h r f msg ctr t
-       else if ctr = r2aGm then t.pc = 0x1170 else FtsReady r f msg (ctr + 1) t) := by
+       else if ctr = r2aGm then t.pc = 0x1158 else FtsReady r f msg (ctr + 1) t) := by
   let pre := ftsRequest.res.toState s
   let d := h (reqHMsg f (foldSalt r ctr) msg)
   let post := writeHash pre d
   have hreq := Segment.ordinary h (hashBasesSteps ftsRequest hs.pc hs.inputBase hs.outputBase trivial)
   have hecall := ftsRequest_hash h s r f msg ctr hs
-  have hprefix : Segment h s post ⟨20, 149, 1, 1⟩ := hreq.trans hecall
-  have hp : FtsPreserved s post :=
+  have h0 : post.getReg .x12 = 0x2220 := (RvCommon.writeHash_reg pre d .x12).trans rfl
+  let post' := ftsRestore.res.toState post
+  have hrest := Segment.ordinary h (signBlockSteps ftsRestore (s := post)
+    (signSlice_code (by decide) (by decide) (by decide))
+    (RvCommon.pin_entry (RvCommon.init_entry post rfl) h0) trivial)
+  have hprefix : Segment h s post' ⟨20, 149, 1, 1⟩ := (hreq.trans hecall).trans hrest
+  have hp : FtsPreserved s post' :=
     ⟨hs.inputBase.symm, hs.outputBase.symm, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      (ftsRequest_frame s).trans (ftsHash_frame pre d rfl)⟩
-  have hd : FtsDigest post d := ⟨rfl, rfl, rfl, rfl⟩
-  obtain ⟨u, c, hu, hcost, hs', hctr, hd', hpc, hregs⟩ := ftsDecision h post d rfl hd hs.delta hs.indexLimit hs.codewordLimit2 hs.codewordLimit3
+      ((ftsRequest_frame s).trans (ftsHash_frame pre d rfl)).trans (fun _ _ _ => rfl)⟩
+  have hd : FtsDigest post' d := ⟨rfl, rfl, rfl, rfl⟩
+  obtain ⟨u, c, hu, hcost, hs', hctr, hd', hpc, hregs⟩ := ftsDecision h post' d rfl rfl hd hs.delta hs.indexLimit hs.codewordLimit2 hs.codewordLimit3
   have hctr' : u.getReg .x18 = BitVec.ofNat 64 ctr := hctr.trans hs.counter
   have hpres := hp.trans hs'
   have hseg := hprefix.trans hu
   have hcost' := Cost.Fits.add (show (⟨20, 149, 1, 1⟩ : Cost).Fits 20 149 1 1 by decide) hcost
   by_cases ha : r2aAccept d = true
-  · have hpc' : u.pc = 0x117c := by simpa [ha] using hpc
+  · have hpc' : u.pc = 0x1164 := by simpa [ha] using hpc
     have hend : FtsAccepted h r f msg ctr u :=
       ⟨hpc', hctr', hc, hd', hregs hpc', ha,
         hpres.inputBase.trans hs.inputBase, hpres.outputBase.trans hs.outputBase,
         hpres.header.trans hs.header, hpres.randLo.trans hs.randLo⟩
     exact ⟨u, _, hseg, hcost'.relax (by decide) (by decide), hpres.outside, if_pos ha ▸ hend⟩
-  · have hpc' : u.pc = 0x116c := by simpa [ha] using hpc
+  · have hpc' : u.pc = 0x1154 := by simpa [ha] using hpc
     let v := ftsAtLimit.res.toState u
     have hlim := Segment.ordinary h (signBlockSteps ftsAtLimit (s := u)
       (signSlice_code (by decide) (by decide) (by decide)) (hpc' ▸ SymState.init_toState u) trivial)
@@ -487,7 +494,7 @@ private theorem ftsTrial (h : Hash) (r : Node) (f : Nat) (msg : Message) (ctr : 
     · refine ⟨v, _, hseg.trans hlim, (hcost'.add hlimCost).relax (by decide) (by decide),
         (hpres.trans hv).outside, ?_⟩
       simpa only [d, ha, Bool.false_eq_true, if_false, hlast, if_true] using hpcv
-    · have hpcv' : v.pc = 0x1174 := hpcv.trans (if_neg hlast)
+    · have hpcv' : v.pc = 0x115c := hpcv.trans (if_neg hlast)
       let w := ftsIncrement.res.toState v
       have hw := Segment.ordinary h (blockSteps ftsIncrement hpcv' trivial)
       have hwCost : (⟨2, 2, 0, 0⟩ : Cost).Fits 2 2 0 0 := by decide
@@ -497,7 +504,7 @@ private theorem ftsTrial (h : Hash) (r : Node) (f : Nat) (msg : Message) (ctr : 
         change u.getReg .x18 + 1 = _
         rw [hctr']
         exact word_addNat ctr 1
-      refine ⟨w, _, (hseg.trans hlim).trans hw, (hcost'.add hlimCost).add hwCost,
+      refine ⟨w, _, (hseg.trans hlim).trans hw, ((hcost'.add hlimCost).add hwCost).relax (by decide) (by decide),
         hkeep.outside, ?_⟩
       simpa only [d, ha, Bool.false_eq_true, if_false, hlast] using hkeep.ready hs rfl hcount
 
@@ -507,12 +514,12 @@ theorem ftsGrind (h : Hash) (r : Node) (f : Nat) (msg : Message) (s : MachineSta
     ∃ t c, Segment h s t c ∧ c.Fits (40 * tries) (169 * tries) tries tries ∧
       Frame s t (fun a => 0x2000 ≤ a ∧ a < 0x2240) ∧
       match r2aFindFts h r f msg with
-      | none => t.pc = 0x1170
+      | none => t.pc = 0x1158
       | some ctr => FtsAccepted h r f msg ctr t := by
   let accept := fun i => r2aAccept (h (reqHMsg f (foldSalt r i) msg))
   let ready := fun i t => Frame s t ftsScratch ∧ FtsReady r f msg i t
   let found := fun i t => Frame s t ftsScratch ∧ FtsAccepted h r f msg i t
-  let failed := fun t : MachineState => Frame s t ftsScratch ∧ t.pc = 0x1170
+  let failed := fun t : MachineState => Frame s t ftsScratch ∧ t.pc = 0x1158
   have htrial (i : Nat) (t : MachineState) (hi : i ≤ r2aGm) (ht : ready i t) :
       ∃ u c, Segment h t u c ∧ c.Fits 40 169 1 1 ∧
         (if accept i then found i u else if i = r2aGm then failed u else ready (i + 1) u) := by
@@ -537,9 +544,9 @@ theorem ftsGrind (h : Hash) (r : Node) (f : Nat) (msg : Message) (s : MachineSta
   refine ⟨t, c, ht, hc, ?_⟩
   cases hcase : r2aFindFts h r f msg <;> rw [hcase] at he <;> exact he
 
-shrincs_block ftsFail := pathRun {} Images.signImage 0 4 0x1170 SymState.init
+shrincs_block ftsFail := pathRun {} Images.signImage 0 4 0x1158 SymState.init
 
-theorem ftsFail_exec {s : MachineState} (hp : s.pc = 0x1170) (fuel : Nat) :
+theorem ftsFail_exec {s : MachineState} (hp : s.pc = 0x1158) (fuel : Nat) :
     execute Images.signImage (fuel + 4) s =
       pure ⟨.failure, ftsFail.res.toState s, 4, 0⟩ := by
   have hs : Steps Images.signImage s 3 3 (ftsFail.res.toState s) := blockSteps ftsFail hp trivial

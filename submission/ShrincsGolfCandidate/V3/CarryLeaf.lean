@@ -32,19 +32,19 @@ private theorem scratchFrame {r : Result} (s : MachineState) (h : writesScratch 
   have hb : p.1.base = none := by cases he : p.1.base <;> simp_all
   simpa only [Addr.eval, hb] using hw.2
 
-shrincs_block xmssParentBranch := symRunAux {} (signSlice 0x2150 1) 0x2150 1 SymState.init
-shrincs_block xmssParentRequest := pathRun {noAlias := true} Images.signImage 0 27 0x2154 hashBases
-shrincs_block xmssParentStore := pathRun {} Images.signImage 0x2150 25 0x21c0 hashBases
+shrincs_block xmssParentBranch := symRunAux {} (signSlice 0x1f4c 1) 0x1f4c 1 SymState.init
+shrincs_block xmssParentRequest := pathRun {noAlias := true} Images.signImage 0 27 0x1f50 hashBases
+shrincs_block xmssParentStore := pathRun {} Images.signImage 0x1f4c 25 0x1fb4 hashBases
 
 structure XmssParentReady (l : Fin 4) (tree : Word) (height p count : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x2150
+  pc : s.pc = 0x1f4c
   layer : s.getReg .x8 = BitVec.ofNat 64 l.val
   treeReg : s.getReg .x9 = tree
   heightReg : s.getReg .x22 = BitVec.ofNat 64 height
   parent : s.getReg .x23 = BitVec.ofNat 64 p
   countReg : s.getReg .x24 = BitVec.ofNat 64 count
-  inputBase : s.getReg .x31 = 0x2000
-  outputBase : s.getReg .x3 = 0x2200
+  inputBase : s.getReg .x10 = 0x2000
+  outputBase : s.getReg .x12 = 0x2200
 
 private def xmssHeader (l h p : Word) : Word :=
   32 ||| (l <<< 8) ||| (h <<< 12) ||| (p <<< 16)
@@ -159,8 +159,8 @@ private theorem xmssRequest_hash (h : Hash) (l : Fin 4) (tree : Word) (height p 
 private theorem xmssParentBranch_pc (s : MachineState) (p count : Nat)
     (hp : s.getReg .x23 = BitVec.ofNat 64 p) (hc : s.getReg .x24 = BitVec.ofNat 64 count)
     (hsmall : p ≤ count) (hcount : count ≤ 512) :
-    (xmssParentBranch.res.toState s).pc = if p < count then 0x2154 else 0x1c50 := by
-  change (if !BitVec.ult (s.getReg .x23) (s.getReg .x24) then (0x1c50 : Word) else 0x2154) = _
+    (xmssParentBranch.res.toState s).pc = if p < count then 0x1f50 else 0x1b44 := by
+  change (if !BitVec.ult (s.getReg .x23) (s.getReg .x24) then (0x1b44 : Word) else 0x1f50) = _
   have hb : count < 2 ^ 64 := hcount.trans_lt (by decide)
   rw [hp, hc]
   simp only [BitVec.ult, word_toNat_of_lt _ (hsmall.trans_lt hb), word_toNat_of_lt _ hb]
@@ -219,7 +219,7 @@ private theorem xmssParentStep (h : Hash) (l : Fin 4) (tree : Word)
       MemRoot t 0x2200 (h (reqXmssNode l.val height p tree left right)) ∧
       t.getReg .x20 = s.getReg .x20 ∧ t.getReg .x21 = s.getReg .x21 ∧ t.getReg .x19 = s.getReg .x19 ∧ Frame s t (fun a => wotsScratch a ∨ a = 0x5000 + 16 * p ∨ a = 0x5000 + 16 * p + 8) := by
   let b := xmssParentBranch.res.toState s
-  have hbranch : b.pc = 0x2154 :=
+  have hbranch : b.pc = 0x1f50 :=
     (xmssParentBranch_pc s p count hs.parent hs.countReg hp.le hc).trans (if_pos hp)
   have h₁ := Segment.ordinary h (signBlockSteps xmssParentBranch (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hs.pc ▸ SymState.init_toState s) trivial)
@@ -258,13 +258,13 @@ private theorem xmssParentStep (h : Hash) (l : Fin 4) (tree : Word)
   exact word_addNat p 1
 
 structure XmssRowEnd (l : Fin 4) (tree : Word) (height count : Nat) (s t : MachineState) : Prop where
-  pc : t.pc = 0x1c50
+  pc : t.pc = 0x1b44
   layer : t.getReg .x8 = BitVec.ofNat 64 l.val
   treeReg : t.getReg .x9 = tree
   heightReg : t.getReg .x22 = BitVec.ofNat 64 height
   countReg : t.getReg .x24 = BitVec.ofNat 64 count
-  inputBase : t.getReg .x31 = 0x2000
-  outputBase : t.getReg .x3 = 0x2200
+  inputBase : t.getReg .x10 = 0x2000
+  outputBase : t.getReg .x12 = 0x2200
   target : t.getReg .x20 = s.getReg .x20
   sigPtr : t.getReg .x21 = s.getReg .x21
   active : t.getReg .x19 = s.getReg .x19
@@ -323,7 +323,7 @@ theorem xmssMergeRow (h : Hash) (seed : Node) (l : Fin 4) (tree : Word)
     fun q hq => absurd hq (by omega)⟩
   obtain ⟨t, c, ht, hcost, hend⟩ := countedLoop h inv 46 178 1 1 advance s hinit
   let u := xmssParentBranch.res.toState t
-  have hp : u.pc = 0x1c50 :=
+  have hp : u.pc = 0x1b44 :=
     (xmssParentBranch_pc t count count hend.1.parent hend.1.countReg le_rfl hc).trans (if_neg (by omega))
   have hu : Segment h t u ⟨1, 1, 0, 0⟩ := Segment.ordinary h
     (signBlockSteps xmssParentBranch (s := t) (signSlice_code (by decide) (by decide) (by decide))
@@ -338,15 +338,15 @@ theorem xmssMergeRow (h : Hash) (seed : Node) (l : Fin 4) (tree : Word)
   have hr := hend.2.2.2.2.2.2 0 (by omega)
   exact ⟨hr.1, hr.2.1, hr.2.2.1, hr.2.2.2⟩
 
-shrincs_block xmssOddBranch := symRunAux {} (signSlice 0x1c50 2) 0x1c50 2 SymState.init
-shrincs_block xmssPromote := pathRun {} Images.signImage 0x1c80 11 0x1c58 SymState.init
-shrincs_block xmssAdvance := pathRun {} Images.signImage 0x2108 5 0x1c80 SymState.init
-shrincs_block xmssFinish := pathRun {} Images.signImage 0x1cbc 25 0x1c90 hashBases
+shrincs_block xmssOddBranch := symRunAux {} (signSlice 0x1b44 2) 0x1b44 2 SymState.init
+shrincs_block xmssPromote := pathRun {} Images.signImage 0x1b74 11 0x1b4c SymState.init
+shrincs_block xmssAdvance := pathRun {} Images.signImage 0x1f04 5 0x1b74 SymState.init
+shrincs_block xmssFinish := pathRun {} Images.signImage 0x1b90 25 0x1b84 hashBases
 
 private theorem xmssOddBranch_pc (s : MachineState) (n : Nat)
     (hn : n ≤ 1024) (hcount : s.getReg .x19 = BitVec.ofNat 64 n) :
-    (xmssOddBranch.res.toState s).pc = if n % 2 = 0 then 0x1c80 else 0x1c58 := by
-  change (if (s.getReg .x19 &&& 1#64) == 0#64 then (0x1c80 : Word) else 0x1c58) = _
+    (xmssOddBranch.res.toState s).pc = if n % 2 = 0 then 0x1b74 else 0x1b4c := by
+  change (if (s.getReg .x19 &&& 1#64) == 0#64 then (0x1b74 : Word) else 0x1b4c) = _
   have hm := htLeafWord n (hn.trans_lt (by decide)) 1 (by decide)
   have he : BitVec.ofNat 64 (2 ^ 1 - 1) = 1#64 := by decide
   rw [he] at hm
@@ -363,12 +363,12 @@ private theorem xmssPred_word (n : Nat) (hn : 0 < n) :
     show (1#64 + (-1 : Word)) = (0 : Word) by decide, add_zero]
 
 private theorem xmssPromote_steps (s : MachineState) (n : Nat) (node : Node)
-    (hp : s.pc = 0x1c58) (hn : 1 < n) (hb : n ≤ 1024)
+    (hp : s.pc = 0x1b4c) (hn : 1 < n) (hb : n ≤ 1024)
     (hcount : s.getReg .x19 = BitVec.ofNat 64 n)
     (hpairs : s.getReg .x24 = BitVec.ofNat 64 (n / 2))
     (hnode : MemNode s (0x5000 + 16 * (n - 1)) node) :
     let t := xmssPromote.res.toState s
-    Steps Images.signImage s 10 10 t ∧ t.pc = 0x1c80 ∧
+    Steps Images.signImage s 10 10 t ∧ t.pc = 0x1b74 ∧
       MemNode t (0x5000 + 16 * (n / 2)) node ∧
       Frame s t (fun a => a = 0x5000 + 16 * (n / 2) ∨ a = 0x5000 + 16 * (n / 2) + 8) := by
   let src := 0x5000 + 16 * (n - 1)
@@ -434,11 +434,11 @@ theorem xmssPromoteOdd (h : Hash) (seed : Node) (l : Fin 4) (tree : Word)
     (hs : s.getReg .x19 = BitVec.ofNat 64 n)
     (children : NodeRow s 0x5000 n (R2a.Spec.xmssNodeF h seed l tree height))
     (parents : NodeRow t 0x5000 (n / 2) (R2a.Spec.xmssNodeF h seed l tree (height + 1))) :
-    ∃ u c, Segment h t u c ∧ c.Fits 12 12 0 0 ∧ u.pc = 0x1c80 ∧
+    ∃ u c, Segment h t u c ∧ c.Fits 12 12 0 0 ∧ u.pc = 0x1b74 ∧
       u.getReg .x8 = BitVec.ofNat 64 l.val ∧ u.getReg .x9 = tree ∧
       u.getReg .x19 = BitVec.ofNat 64 n ∧ u.getReg .x22 = BitVec.ofNat 64 (height + 1) ∧
       u.getReg .x20 = t.getReg .x20 ∧ u.getReg .x21 = t.getReg .x21 ∧
-      u.getReg .x31 = 0x2000 ∧ u.getReg .x3 = 0x2200 ∧
+      u.getReg .x10 = 0x2000 ∧ u.getReg .x12 = 0x2200 ∧
       NodeRow u 0x5000 ((n + 1) / 2) (R2a.Spec.xmssNodeF h seed l tree (height + 1)) ∧
       Frame t u (fun a => a = 0x5000 + 16 * (n / 2) ∨ a = 0x5000 + 16 * (n / 2) + 8) := by
   let v := xmssOddBranch.res.toState t
@@ -476,13 +476,13 @@ theorem xmssPromoteOdd (h : Hash) (seed : Node) (l : Fin 4) (tree : Word)
 
 /-- Copy the raw 256-bit XMSS root from the hash output to the digest input of the next layer. -/
 theorem xmssFinish_steps {s : MachineState} {l : Fin 4} {root : BitVec 256}
-    (hp : s.pc = 0x1c90) (hl : s.getReg .x8 = BitVec.ofNat 64 l.val)
-    (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200)
+    (hp : s.pc = 0x1b84) (hl : s.getReg .x8 = BitVec.ofNat 64 l.val)
+    (hi : s.getReg .x10 = 0x2000) (ho : s.getReg .x12 = 0x2200)
     (hr : MemRoot s 0x2200 root) :
     let t := xmssFinish.res.toState s
-    Steps Images.signImage s 16 16 t ∧ t.pc = 0x1cbc ∧
+    Steps Images.signImage s 12 12 t ∧ t.pc = 0x1b90 ∧
       MemRoot t 0x2240 root ∧ MemWord t 0x2480 (BitVec.ofNat 64 (l.val + 1)) ∧
-      t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.getReg .x10 = 0x2000 ∧ t.getReg .x12 = 0x2200 ∧
       Frame s t (fun a => a = 0x2240 ∨ a = 0x2248 ∨ a = 0x2250 ∨ a = 0x2258 ∨ a = 0x2480) := by
   refine ⟨hashBasesSteps xmssFinish hp hi ho trivial, rfl, ⟨hr.1, hr.2.1, hr.2.2.1, hr.2.2.2⟩, ?_, rfl, rfl,
     Frame.of_constant_writes s xmssFinish.res _ (by decide +kernel)⟩
@@ -490,20 +490,20 @@ theorem xmssFinish_steps {s : MachineState} {l : Fin 4} {root : BitVec 256}
   rw [hl]
   exact word_addNat l.val 1
 
-shrincs_block xmssCapture := pathRun {noAlias := true} Images.signImage 0x2140 9 0x2118 SymState.init
-shrincs_block xmssAuthChoice := symRunAux {} (signSlice 0x2110 2) 0x2110 2 SymState.init
-shrincs_block xmssAuthZero := pathRun {} Images.signImage 0x2140 3 0x2138 SymState.init
-shrincs_block xmssPairsInit := pathRun {} Images.signImage 0x2150 5 0x2140 SymState.init
-shrincs_block xmssLevelBranch := symRunAux {} (signSlice 0x2108 2) 0x2108 2 SymState.init
+shrincs_block xmssCapture := pathRun {noAlias := true} Images.signImage 0x1f3c 9 0x1f14 SymState.init
+shrincs_block xmssAuthChoice := symRunAux {} (signSlice 0x1f0c 2) 0x1f0c 2 SymState.init
+shrincs_block xmssAuthZero := pathRun {} Images.signImage 0x1f3c 3 0x1f34 SymState.init
+shrincs_block xmssPairsInit := pathRun {} Images.signImage 0x1f4c 5 0x1f3c SymState.init
+shrincs_block xmssLevelBranch := symRunAux {} (signSlice 0x1f04 2) 0x1f04 2 SymState.init
 
 /-- Save the sibling for this XMSS level and initialize the parent index. -/
 private theorem xmssCapture_steps (s : MachineState) (idx dst : Nat) (node : Node)
-    (hp : s.pc = 0x2118) (hi : s.getReg .x5 = BitVec.ofNat 64 idx)
+    (hp : s.pc = 0x1f14) (hi : s.getReg .x5 = BitVec.ofNat 64 idx)
     (hd : s.getReg .x21 = BitVec.ofNat 64 dst) (hidx : idx < 1024)
     (halign : dst % 8 = 0) (hbound : dst + 16 ≤ 0xbe0)
     (hm : MemNode s (0x5000 + 16 * idx) node) :
     let t := xmssCapture.res.toState s
-    Steps Images.signImage s 8 8 t ∧ t.pc = 0x2140 ∧ MemNode t dst node ∧
+    Steps Images.signImage s 8 8 t ∧ t.pc = 0x1f3c ∧ MemNode t dst node ∧
       Frame s t (fun a => a = dst ∨ a = dst + 8) := by
   let t := xmssCapture.res.toState s
   let a := 0x5000 + 16 * idx
@@ -579,7 +579,7 @@ private theorem xmssAuthChoice_pc (s : MachineState) (idx n : Nat)
     (hcount : s.getReg .x19 = BitVec.ofNat 64 n) :
     let t := xmssAuthChoice.res.toState s
     t.getReg .x5 = BitVec.ofNat 64 (idx ^^^ 1) ∧
-      t.pc = if idx ^^^ 1 < n then 0x2118 else 0x2138 := by
+      t.pc = if idx ^^^ 1 < n then 0x1f14 else 0x1f34 := by
   let t := xmssAuthChoice.res.toState s
   have ha : idx ^^^ 1 < 1024 := sibling_lt (k := 9) hi
   have hx : t.getReg .x5 = BitVec.ofNat 64 (idx ^^^ 1) := by
@@ -587,13 +587,13 @@ private theorem xmssAuthChoice_pc (s : MachineState) (idx n : Nat)
     rw [hidx]
     exact word_xor_ofNat _ _ (hi.trans (by decide)) (by decide)
   refine ⟨hx, ?_⟩
-  change (if !BitVec.ult (t.getReg .x5) (s.getReg .x19) then (0x2138 : Word) else 0x2118) = _
+  change (if !BitVec.ult (t.getReg .x5) (s.getReg .x19) then (0x1f34 : Word) else 0x1f14) = _
   rw [hx, hcount]
   simp only [BitVec.ult, word_toNat_of_lt _ (ha.trans (by decide)),
     word_toNat_of_lt _ (hn.trans_lt (by decide))]
   split <;> simp_all
 
-private theorem xmssZero_steps (s : MachineState) (dst : Nat) (hp : s.pc = 0x2138)
+private theorem xmssZero_steps (s : MachineState) (dst : Nat) (hp : s.pc = 0x1f34)
     (hd : s.getReg .x21 = BitVec.ofNat 64 dst) (halign : dst % 8 = 0) (hbound : dst + 16 ≤ 0xbe0) :
     let t := xmssAuthZero.res.toState s
     Steps Images.signImage s 2 2 t ∧
@@ -620,13 +620,13 @@ structure XmssLevelState (l : Fin 4) (tree : Word) (height n idx dst : Nat) (s :
   treeReg : s.getReg .x9 = tree
   heightReg : s.getReg .x22 = BitVec.ofNat 64 height
   countReg : s.getReg .x19 = BitVec.ofNat 64 n
-  inputBase : s.getReg .x31 = 0x2000
-  outputBase : s.getReg .x3 = 0x2200
+  inputBase : s.getReg .x10 = 0x2000
+  outputBase : s.getReg .x12 = 0x2200
   target : s.getReg .x20 = BitVec.ofNat 64 idx
   sigPtr : s.getReg .x21 = BitVec.ofNat 64 dst
 
 private theorem xmssAuthSlot (h : Hash) (l : Fin 4) (tree : Word) (height n idx dst : Nat)
-    (s : MachineState) (hp : s.pc = 0x2110) (hs : XmssLevelState l tree (height + 1) n idx dst s)
+    (s : MachineState) (hp : s.pc = 0x1f0c) (hs : XmssLevelState l tree (height + 1) n idx dst s)
     (hi : idx < 1024) (hn : n ≤ 1024) (halign : dst % 8 = 0) (hbound : dst + 16 ≤ 0xbe0)
     (nodes : Nat → Node) (hrow : NodeRow s 0x5000 n nodes) :
     ∃ t c, Segment h s t c ∧ c.Fits 14 14 0 0 ∧
@@ -641,7 +641,7 @@ private theorem xmssAuthSlot (h : Hash) (l : Fin 4) (tree : Word) (height n idx 
   have hc := Segment.ordinary h (signBlockSteps xmssAuthChoice (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hp ▸ SymState.init_toState s) trivial)
   obtain ⟨hsib, hpu⟩ := xmssAuthChoice_pc s idx n hi hn hs.target hs.countReg
-  have ready : ∃ v c, Segment h s v c ∧ c.Fits 10 10 0 0 ∧ v.pc = 0x2140 ∧
+  have ready : ∃ v c, Segment h s v c ∧ c.Fits 10 10 0 0 ∧ v.pc = 0x1f3c ∧
       XmssLevelState l tree (height + 1) n idx dst v ∧ MemNode v dst node ∧
       Frame s v (fun a => a = dst ∨ a = dst + 8) := by
     by_cases hlt : sib < n
@@ -678,13 +678,13 @@ private theorem xmssAuthSlot (h : Hash) (l : Fin 4) (tree : Word) (height n idx 
 
 private theorem xmssLevelBranch_pc (s : MachineState) (n : Nat)
     (hc : s.getReg .x19 = BitVec.ofNat 64 n) (hb : n ≤ 1024) :
-    (xmssLevelBranch.res.toState s).pc = if n ≤ 1 then 0x1c90 else 0x2110 := by
-  change (if !BitVec.ult 1#64 (s.getReg .x19) then (0x1c90 : Word) else 0x2110) = _
+    (xmssLevelBranch.res.toState s).pc = if n ≤ 1 then 0x1b84 else 0x1f0c := by
+  change (if !BitVec.ult 1#64 (s.getReg .x19) then (0x1b84 : Word) else 0x1f0c) = _
   rw [hc]
   simp only [BitVec.ult, word_toNat_of_lt _ (hb.trans_lt (by decide)), show (1#64).toNat = 1 from rfl]
   split <;> simp_all
 
-private theorem xmssLevelBranch_steps (h : Hash) (s : MachineState) (hp : s.pc = 0x2108) :
+private theorem xmssLevelBranch_steps (h : Hash) (s : MachineState) (hp : s.pc = 0x1f04) :
     Segment h s (xmssLevelBranch.res.toState s) ⟨2, 2, 0, 0⟩ :=
   Segment.ordinary h (signBlockSteps xmssLevelBranch (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hp ▸ SymState.init_toState s) trivial)
@@ -721,14 +721,14 @@ private def xmssLevelWrites (dst a : Nat) : Prop :=
 
 /-- Save this level's authentication node and fold the active row in place. -/
 theorem xmssLevel_steps (h : Hash) (seed : Node) (l : Fin 4) (tree : Word)
-    (height idx dst : Nat) (s : MachineState) (hp : s.pc = 0x2108) (hh : height < htH l)
+    (height idx dst : Nat) (s : MachineState) (hp : s.pc = 0x1f04) (hh : height < htH l)
     (hs : XmssLevelState l tree (height + 1) (R2a.Spec.xmssLevelCount (htN l) height) idx dst s)
     (hi : idx < 1024) (ha : dst % 8 = 0) (hd : dst + 16 ≤ 0xbe0)
     (rows : NodeRow s 0x5000 (R2a.Spec.xmssLevelCount (htN l) height) (R2a.Spec.xmssNodeF h seed l tree height)) :
     let n := R2a.Spec.xmssLevelCount (htN l) height
     let sib := idx ^^^ 1
     ∃ t c, Segment h s t c ∧ c.Fits (46 * (n / 2) + 33) (178 * (n / 2) + 33) (n / 2) (n / 2) ∧
-      t.pc = 0x2108 ∧ XmssLevelState l tree (height + 2) (R2a.Spec.xmssLevelCount (htN l) (height + 1))
+      t.pc = 0x1f04 ∧ XmssLevelState l tree (height + 2) (R2a.Spec.xmssLevelCount (htN l) (height + 1))
         (idx / 2) (dst + 16) t ∧
       NodeRow t 0x5000 (R2a.Spec.xmssLevelCount (htN l) (height + 1)) (R2a.Spec.xmssNodeF h seed l tree (height + 1)) ∧
       MemNode t dst (if sib < n then R2a.Spec.xmssNodeF h seed l tree height sib else (0#64, 0#64)) ∧
@@ -740,7 +740,7 @@ theorem xmssLevel_steps (h : Hash) (seed : Node) (l : Fin 4) (tree : Word)
   have hn' : 1 < n := xmssCount_large l height hh
   have hh' : height < 15 := hh.trans_le (by fin_cases l <;> decide)
   have hu := xmssLevelBranch_steps h s hp
-  have hpu : u.pc = 0x2110 :=
+  have hpu : u.pc = 0x1f0c :=
     (xmssLevelBranch_pc s n hs.countReg hn).trans (if_neg (Nat.not_le_of_lt hn'))
   obtain ⟨v, ca, hv, hac, hvReady, hvCount, hvIdx, hvDst, hvSlot, hvFrame⟩ :=
     xmssAuthSlot h l tree height n idx dst u hpu
@@ -809,15 +809,15 @@ theorem xmssLevels (h : Hash) (seed : Node) (l : Fin 4) (tree : Word)
     (sig target : Nat) (htarget : target < htN l)
     (hsig : sig + 16 * htH l ≤ 0xbe0) (ha : sig % 8 = 0) :
     ∀ (rem level : Nat) (s : MachineState), level + rem = htH l →
-    s.pc = 0x2108 →
+    s.pc = 0x1f04 →
     XmssLevelState l tree (level + 1) (R2a.Spec.xmssLevelCount (htN l) level)
       (target / 2 ^ level) (sig + 16 * level) s →
     NodeRow s 0x5000 (R2a.Spec.xmssLevelCount (htN l) level) (R2a.Spec.xmssNodeF h seed l tree level) →
     (level = htH l → MemRoot s 0x2200 (R2a.Spec.xmssRootF h seed l tree)) →
     let links := R2a.Spec.xmssLevelCount (htN l) level - 1
     ∃ t c, Segment h s t c ∧ c.Fits (33 * rem + 46 * links + 2) (33 * rem + 178 * links + 2) links links ∧
-      t.pc = 0x1c90 ∧ t.getReg .x8 = BitVec.ofNat 64 l.val ∧
-      t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
+      t.pc = 0x1b84 ∧ t.getReg .x8 = BitVec.ofNat 64 l.val ∧
+      t.getReg .x10 = 0x2000 ∧ t.getReg .x12 = 0x2200 ∧
       MemRoot t 0x2200 (R2a.Spec.xmssRootF h seed l tree) ∧
       (∀ i : Fin (htH l), level ≤ i.val → MemNode t (sig + 16 * i.val) (R2a.Spec.xmssAuthF h seed l tree target i)) ∧
       Frame s t (fun a => wotsScratch a ∨ (0x5000 ≤ a ∧ a < 0x9000) ∨
@@ -830,7 +830,7 @@ theorem xmssLevels (h : Hash) (seed : Node) (l : Fin 4) (tree : Word)
     subst level
     let t := xmssLevelBranch.res.toState s
     have hc : s.getReg .x19 = BitVec.ofNat 64 1 := by simpa only [R2a.Spec.xmssLevelCount_top] using hr.countReg
-    have hpc : t.pc = 0x1c90 := (xmssLevelBranch_pc s 1 hc (by decide)).trans (if_pos (by decide))
+    have hpc : t.pc = 0x1b84 := (xmssLevelBranch_pc s 1 hc (by decide)).trans (if_pos (by decide))
     have hroot := hrt rfl
     refine ⟨t, ⟨2, 2, 0, 0⟩, xmssLevelBranch_steps h s hp, ?_, hpc, hr.layer, hr.inputBase, hr.outputBase,
       ⟨hroot.1, hroot.2.1, hroot.2.2.1, hroot.2.2.2⟩, ?_, Frame.refl _ _⟩
@@ -895,8 +895,8 @@ theorem xmssLevels (h : Hash) (seed : Node) (l : Fin 4) (tree : Word)
       · exact Or.inr (Or.inl hw)
       · exact Or.inr (Or.inr (by omega))
 
-shrincs_block wotsLinkRequest := pathRun {} Images.signImage 0 22 0x1f90 hashBases
-shrincs_block wotsLinkReturn := pathRun {} Images.signImage 0x1f34 20 0x1fe8 hashBases
+shrincs_block wotsLinkRequest := pathRun {} Images.signImage 0 22 0x1dac hashBases
+shrincs_block wotsLinkReturn := pathRun {} Images.signImage 0x1d50 20 0x1dfc hashBases
 
 private def wotsLinkSavedRegs : List Reg := [.x13, .x19, .x20, .x22, .x23]
 
@@ -917,8 +917,8 @@ structure WotsLinkReady (l : Fin 4) (tree : Word) (lf chain step : Nat)
   currentLo : s.getReg .x26 = cur.1
   currentHi : s.getReg .x27 = cur.2.1
   currentTop : s.getReg .x15 = topBit64 cur.2.2
-  inputBase : s.getReg .x31 = 0x2000
-  outputBase : s.getReg .x3 = 0x2200
+  inputBase : s.getReg .x10 = 0x2000
+  outputBase : s.getReg .x12 = 0x2200
 
 private def wotsLinkHeader (l f c st : Word) : Word :=
   24 ||| (l <<< 8) ||| (f <<< 12) ||| (c <<< 24) ||| (st <<< 32)
@@ -951,9 +951,9 @@ private abbrev linkScratch (a : Nat) := (0x2000 ≤ a ∧ a < 0x2040) ∨ (0x220
 
 /-- Hash a WOTS chain link and return to the signature capture test. -/
 theorem wotsLink_steps (h : Hash) (l : Fin 4) (tree : Word) (lf chain step : Nat) (cur : Node129)
-    (s : MachineState) (hpc : s.pc = 0x1f90) (hs : WotsLinkReady l tree lf chain step cur s)
+    (s : MachineState) (hpc : s.pc = 0x1dac) (hs : WotsLinkReady l tree lf chain step cur s)
     (hl : lf < 4096) (hc : chain < 23) (hstep : step < 74) :
-    ∃ t c, Segment h s t c ∧ c.Fits 37 169 1 1 ∧ t.pc = 0x1f34 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 37 169 1 1 ∧ t.pc = 0x1d50 ∧
       WotsLinkReady l tree lf chain (step + 1) (loNode129 (h (reqWotsStep l.val lf chain step tree cur))) t ∧
       WotsLinkStable s t ∧ Frame s t (fun a => (0x2000 ≤ a ∧ a < 0x2040) ∨ (0x2200 ≤ a ∧ a < 0x2220)) := by
   let pre := wotsLinkRequest.res.toState s
@@ -989,15 +989,15 @@ theorem wotsLink_steps (h : Hash) (l : Fin 4) (tree : Word) (lf chain step : Nat
     simp only [wotsLinkSavedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> rfl
 
-shrincs_block wotsPrfRequest := pathRun {} Images.signImage 0 23 0x1ec0 hashBases
+shrincs_block wotsPrfRequest := pathRun {} Images.signImage 0 23 0x1ce4 hashBases
 
 structure WotsPrfRegs (l : Fin 4) (tree : Word) (lf p : Nat) (s : MachineState) : Prop where
   layer : s.getReg .x8 = BitVec.ofNat 64 l.val
   treeReg : s.getReg .x9 = tree
   leafReg : s.getReg .x18 = BitVec.ofNat 64 lf
   chainReg : s.getReg .x21 = BitVec.ofNat 64 p
-  inputBase : s.getReg .x31 = 0x2000
-  outputBase : s.getReg .x3 = 0x2200
+  inputBase : s.getReg .x10 = 0x2000
+  outputBase : s.getReg .x12 = 0x2200
 
 private def wotsPrfHeader (l f p : Word) : Word :=
   5 ||| (l <<< 8) ||| (f <<< 12) ||| (p <<< 24)
@@ -1027,11 +1027,11 @@ abbrev wotsPrfScratch (a : Nat) := 0x2000 ≤ a ∧ a < 0x2220
 
 /-- Derive the 129-bit secret at the start of one WOTS chain. -/
 theorem wotsPrf_steps (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word) (lf p : Nat) (seed : Node)
-    (hp : s.pc = 0x1ec0) (hs : WotsPrfRegs l tree lf p s)
+    (hp : s.pc = 0x1ce4) (hs : WotsPrfRegs l tree lf p s)
     (hl : lf < 4096) (hp' : p < 23) (hk : MemNode s 0 seed) :
     let q := reqPrfWots l.val lf p tree seed
     let t := writeHash (wotsPrfRequest.res.toState s) (h q)
-    Segment h s t ⟨23, 152, 1, 1⟩ ∧ t.pc = 0x1f1c ∧
+    Segment h s t ⟨21, 150, 1, 1⟩ ∧ t.pc = 0x1d38 ∧
       WotsPrfRegs l tree lf p t ∧
       MemNode t 0x2200 (rawNode (h q)) ∧ MemWord t 0x2210 ((h q).extractLsb' 128 64) ∧
       t.getReg .x22 = s.getReg .x22 ∧ t.getReg .x23 = s.getReg .x23 ∧
@@ -1062,15 +1062,15 @@ theorem wotsPrf_steps (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word) (l
   exact ⟨hpre.trans he, rfl, ⟨hs.layer, hs.treeReg, hs.leafReg, hs.chainReg, rfl, rfl⟩,
     ⟨rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, hf₁.trans hf₂⟩
 
-shrincs_block wotsPrfReturn := pathRun {} Images.signImage 0x1f34 20 0x1f1c hashBases
+shrincs_block wotsPrfReturn := pathRun {} Images.signImage 0x1d50 20 0x1d38 hashBases
 
 set_option maxRecDepth 8192 in
 theorem wotsPrfInit (h : Hash) (l : Fin 4) (tree : Word) (lf chain : Nat)
-    (seed : Node) (s : MachineState) (hp : s.pc = 0x1ec0)
+    (seed : Node) (s : MachineState) (hp : s.pc = 0x1ce4)
     (hs : WotsPrfRegs l tree lf chain s) (hl : lf < 4096) (hc : chain < 23)
     (hk : MemNode s 0 seed) (hw : s.getReg .x22 = BitVec.ofNat 64 (htW l)) :
     let node := R2a.Spec.wotsSkF h seed l tree lf chain
-    ∃ t c, Segment h s t c ∧ c.Fits 38 170 1 1 ∧ t.pc = 0x1f34 ∧
+    ∃ t c, Segment h s t c ∧ c.Fits 38 170 1 1 ∧ t.pc = 0x1d50 ∧
       WotsLinkReady l tree lf chain 0 node t ∧
       t.getReg .x13 = BitVec.ofNat 64 (htW l - 1) ∧
       t.getReg .x22 = s.getReg .x22 ∧ t.getReg .x23 = s.getReg .x23 ∧
@@ -1100,33 +1100,34 @@ theorem wotsPrfInit (h : Hash) (l : Fin 4) (tree : Word) (lf chain : Nat)
   fin_cases l <;> decide
 
 private def xmssInitSig (l : Fin 4) : SymState :=
-  { SymState.init with regs := RegFile.init.set .x8 (.c (BitVec.ofNat 64 l.val)) }
+  { SymState.init with regs := (RegFile.init.set .x8 (.c (BitVec.ofNat 64 l.val))).set .x12 (.c 0x2200) }
 
-shrincs_block xmssInit0 := pathRun {} Images.signImage 0x1ea8 20 0x1e60 (xmssInitSig 0)
-shrincs_block xmssInit1 := pathRun {} Images.signImage 0x1ea8 20 0x1e60 (xmssInitSig 1)
-shrincs_block xmssInit2 := pathRun {} Images.signImage 0x1ea8 20 0x1e60 (xmssInitSig 2)
-shrincs_block xmssInit3 := pathRun {} Images.signImage 0x1ea8 20 0x1e60 (xmssInitSig 3)
+shrincs_block xmssInit0 := pathRun {} Images.signImage 0x1ccc 20 0x1c9c (xmssInitSig 0)
+shrincs_block xmssInit1 := pathRun {} Images.signImage 0x1ccc 20 0x1c9c (xmssInitSig 1)
+shrincs_block xmssInit2 := pathRun {} Images.signImage 0x1ccc 20 0x1c9c (xmssInitSig 2)
+shrincs_block xmssInit3 := pathRun {} Images.signImage 0x1ccc 20 0x1c9c (xmssInitSig 3)
 
 def xmssInitResult (l : Fin 4) : Result :=
   ![xmssInit0.res, xmssInit1.res, xmssInit2.res, xmssInit3.res] l
 
 theorem xmssInit_checked (l : Fin 4) :
-    pathRun {} Images.signImage 0x1ea8 20 0x1e60 (xmssInitSig l) = some (xmssInitResult l) := by
+    pathRun {} Images.signImage 0x1ccc 20 0x1c9c (xmssInitSig l) = some (xmssInitResult l) := by
   fin_cases l
   · exact xmssInit0
   · exact xmssInit1
   · exact xmssInit2
   · exact xmssInit3
 
-theorem xmssInit_state (l : Fin 4) (s : MachineState) (hp : s.pc = 0x1e60)
-    (hl : s.getReg .x8 = BitVec.ofNat 64 l.val) : (xmssInitSig l).toState s 0x1e60 = s := by
+theorem xmssInit_state (l : Fin 4) (s : MachineState) (hp : s.pc = 0x1c9c)
+    (hl : s.getReg .x8 = BitVec.ofNat 64 l.val) (ho : s.getReg .x12 = 0x2200) :
+    (xmssInitSig l).toState s 0x1c9c = s := by
   rw [← hp]
   apply MachineState.ext' <;> try rfl
   funext r
   cases r
-  all_goals first | rfl | exact hl.symm
+  all_goals first | rfl | exact hl.symm | exact ho.symm
 
-structure XmssLeavesReady (l : Fin 4) (tree : Word) (i target : Nat) (s : MachineState) (atPC : Word := 0x1ea8) : Prop where
+structure XmssLeavesReady (l : Fin 4) (tree : Word) (i target : Nat) (s : MachineState) (atPC : Word := 0x1ccc) : Prop where
   pc : s.pc = atPC
   layer : s.getReg .x8 = BitVec.ofNat 64 l.val
   treeReg : s.getReg .x9 = tree
@@ -1135,16 +1136,16 @@ structure XmssLeavesReady (l : Fin 4) (tree : Word) (i target : Nat) (s : Machin
   targetReg : s.getReg .x20 = BitVec.ofNat 64 target
   width : s.getReg .x22 = BitVec.ofNat 64 (htW l)
   chains : s.getReg .x23 = BitVec.ofNat 64 (htL l)
-  inputBase : s.getReg .x31 = 0x2000
-  outputBase : s.getReg .x3 = 0x2200
+  inputBase : s.getReg .x10 = 0x2000
+  outputBase : s.getReg .x12 = 0x2200
 
 private def compressEntry (l : Fin 4) : SymState :=
   { hashBases with regs := hashBases.regs.set .x23 (.c (BitVec.ofNat 64 (htL l))) }
 
-private theorem compressEntry_toState (s : MachineState) (l : Fin 4) (hp : s.pc = 0x2038)
-    (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200)
+private theorem compressEntry_toState (s : MachineState) (l : Fin 4) (hp : s.pc = 0x1e4c)
+    (hi : s.getReg .x10 = 0x2000) (ho : s.getReg .x12 = 0x2200)
     (hn : s.getReg .x23 = BitVec.ofNat 64 (htL l)) :
-    (compressEntry l).toState s 0x2038 = s := by
+    (compressEntry l).toState s 0x1e4c = s := by
   rw [← hp]
   apply MachineState.ext' <;> try rfl
   funext r
@@ -1152,19 +1153,19 @@ private theorem compressEntry_toState (s : MachineState) (l : Fin 4) (hp : s.pc 
   all_goals first | rfl | exact hi.symm | exact ho.symm | exact hn.symm
 
 set_option maxRecDepth 8192 in
-shrincs_block compress0 := pathRun {} Images.signImage 0 700 0x2038 (compressEntry 0)
+shrincs_block compress0 := pathRun {} Images.signImage 0 700 0x1e4c (compressEntry 0)
 set_option maxRecDepth 8192 in
-shrincs_block compress1 := pathRun {} Images.signImage 0 700 0x2038 (compressEntry 1)
+shrincs_block compress1 := pathRun {} Images.signImage 0 700 0x1e4c (compressEntry 1)
 set_option maxRecDepth 8192 in
-shrincs_block compress2 := pathRun {} Images.signImage 0 700 0x2038 (compressEntry 2)
+shrincs_block compress2 := pathRun {} Images.signImage 0 700 0x1e4c (compressEntry 2)
 set_option maxRecDepth 8192 in
-shrincs_block compress3 := pathRun {} Images.signImage 0 700 0x2038 (compressEntry 3)
+shrincs_block compress3 := pathRun {} Images.signImage 0 700 0x1e4c (compressEntry 3)
 
 private def compressResult (l : Fin 4) : Result :=
   ![compress0.res, compress1.res, compress2.res, compress3.res] l
 
 private theorem compress_checked (l : Fin 4) :
-    pathRun {} Images.signImage 0 700 0x2038 (compressEntry l) = some (compressResult l) := by
+    pathRun {} Images.signImage 0 700 0x1e4c (compressEntry l) = some (compressResult l) := by
   fin_cases l
   · exact compress0
   · exact compress1
@@ -1297,20 +1298,20 @@ private theorem compressQuery (l : Fin 4) (leaf : Nat) (tree : Word) (s : Machin
 abbrev wotsCompressWrites (a : Nat) : Prop :=
   (0x2000 ≤ a ∧ a < 0x21c0) ∨ (0x2200 ≤ a ∧ a < 0x2220)
 
-private def xmssLeafRegs : List Reg := [.x3, .x8, .x9, .x18, .x19, .x20, .x31]
+private def xmssLeafRegs : List Reg := [.x12, .x8, .x9, .x18, .x19, .x20, .x10]
 
 /-- Zero-pad the WOTS endpoints to six (or seven) blocks and issue the leaf compression query. -/
 theorem wotsCompress_steps (h : Hash) (l : Fin 4) (leaf : Nat) (tree : Word) (s : MachineState)
-    (hp : s.pc = 0x2038)
+    (hp : s.pc = 0x1e4c)
     (hLayer : s.getReg .x8 = BitVec.ofNat 64 l.val) (hLeaf : s.getReg .x18 = BitVec.ofNat 64 leaf)
     (hTree : s.getReg .x9 = tree) (hl : leaf < 4096)
-    (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200)
+    (hi : s.getReg .x10 = 0x2000) (ho : s.getReg .x12 = 0x2200)
     (hn : s.getReg .x23 = BitVec.ofNat 64 (htL l))
     (ends : Fin (htL l) → Node129) (hm : ∀ i : Fin (htL l), MemNode s (0x3800 + 16 * i.val) (node129To128 (ends i)))
     (htop : MemWord s 0x24c8 (wotsTopMask ends)) :
     let query := reqWotsCompress (htL l) (htL_le_23 l) l.val leaf tree ends
     let t := writeHash ((compressResult l).toState s) (h query)
-    ∃ c, Segment h s t c ∧ c.Fits 701 1700 (htCB l) 1 ∧ t.pc = 0x20c0 ∧ MemRoot t 0x2200 (h query) ∧
+    ∃ c, Segment h s t c ∧ c.Fits 701 1700 (htCB l) 1 ∧ t.pc = 0x1ec4 ∧ MemRoot t 0x2200 (h query) ∧
       (∀ r ∈ xmssLeafRegs, t.getReg r = s.getReg r) ∧ Frame s t wotsCompressWrites := by
   dsimp only
   let pre := (compressResult l).toState s
@@ -1364,18 +1365,18 @@ theorem wotsTopMask_snoc {k : Nat} (ends : Fin (k + 1) → Node129) (hk : k < 64
     rw [Fin.sum_univ_castSucc] at h
     exact lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (Nat.succ_le_of_lt hk))
 
-shrincs_block wotsEndpoint := pathRun {noAlias := true} Images.signImage 0x1ebc 15 0x2000 SymState.init
+shrincs_block wotsEndpoint := pathRun {noAlias := true} Images.signImage 0x1ce0 15 0x1e14 SymState.init
 
 private def wotsEndpointWrites (chain a : Nat) : Prop :=
   a = 0x3800 + 16 * chain ∨ a = 0x3800 + 16 * chain + 8 ∨ a = 0x24c8
 
 /-- Save the endpoint and append its high bit to the mask used by WOTS compression. -/
 theorem wotsEndpoint_steps (s : MachineState) (chain : Nat) (node : Node129)
-    (hp : s.pc = 0x2000) (hc : s.getReg .x21 = BitVec.ofNat 64 chain) (hch : chain < 23)
+    (hp : s.pc = 0x1e14) (hc : s.getReg .x21 = BitVec.ofNat 64 chain) (hch : chain < 23)
     (hlo : s.getReg .x26 = node.1) (hhi : s.getReg .x27 = node.2.1)
     (htop : s.getReg .x15 = topBit64 node.2.2) :
     let t := wotsEndpoint.res.toState s
-    Steps Images.signImage s 14 14 t ∧ t.pc = 0x1ebc ∧ t.getReg .x21 = BitVec.ofNat 64 (chain + 1) ∧
+    Steps Images.signImage s 14 14 t ∧ t.pc = 0x1ce0 ∧ t.getReg .x21 = BitVec.ofNat 64 (chain + 1) ∧
       MemNode t (0x3800 + 16 * chain) (node129To128 node) ∧
       MemWord t 0x24c8 (s.getMem 0x24c8 ||| (topBit64 node.2.2 <<< chain)) ∧
       Frame s t (wotsEndpointWrites chain) := by
@@ -1437,10 +1438,10 @@ theorem wotsEndpoint_steps (s : MachineState) (chain : Nat) (node : Node129)
       if_neg (word_neNat hj h1 (fun e => hout (Or.inr (Or.inl e)))),
       if_neg (word_neNat hj h0 (fun e => hout (Or.inl e)))]
 
-shrincs_block wotsTarget := symRunAux {} (signSlice 0x1f34 1) 0x1f34 1 SymState.init
-shrincs_block wotsAtCapture := symRunAux {} (signSlice 0x1f38 6) 0x1f38 6 SymState.init
-shrincs_block wotsCapture := pathRun {noAlias := true} Images.signImage 0x1f8c 16 0x1f50 SymState.init
-shrincs_block wotsChainDone := symRunAux {} (signSlice 0x1f8c 1) 0x1f8c 1 SymState.init
+shrincs_block wotsTarget := symRunAux {} (signSlice 0x1d50 1) 0x1d50 1 SymState.init
+shrincs_block wotsAtCapture := symRunAux {} (signSlice 0x1d54 6) 0x1d54 6 SymState.init
+shrincs_block wotsCapture := pathRun {noAlias := true} Images.signImage 0x1da8 16 0x1d6c SymState.init
+shrincs_block wotsChainDone := symRunAux {} (signSlice 0x1da8 1) 0x1da8 1 SymState.init
 
 structure WotsLinkControl (target limit capture sig chain : Nat) (s : MachineState) : Prop where
   targetReg : s.getReg .x20 = BitVec.ofNat 64 target
@@ -1537,7 +1538,7 @@ private theorem wotsAtCapture_pc (s : MachineState) (chain step capture limit : 
     (hmem : MemWord s (0x2320 + 8 * chain) (BitVec.ofNat 64 capture))
     (hch : chain < 23) (hs : step ≤ limit) (hc : capture ≤ limit) (hlim : limit < 74) :
     wotsAtCapture.res.obligs s ∧
-      (wotsAtCapture.res.toState s).pc = if step = capture then 0x1f50 else 0x1f8c := by
+      (wotsAtCapture.res.toState s).pc = if step = capture then 0x1d6c else 0x1da8 := by
   have haddr : (s.getReg .x21 <<< 3) + 0x2320#64 = BitVec.ofNat 64 (0x2320 + 8 * chain) := by
     rw [hchain, word_shiftNat, show (0x2320#64 : Word) = BitVec.ofNat 64 0x2320 from rfl, word_addNat]
     congr 1
@@ -1546,7 +1547,7 @@ private theorem wotsAtCapture_pc (s : MachineState) (chain step capture limit : 
   · change accessValid ((s.getReg .x21 <<< 3) + 0x2320#64) 8 = true
     rw [haddr]
     exact word_access (by unfold MEMORY_BYTES; omega) (by omega)
-  · change (if s.getReg .x14 != s.getMem ((s.getReg .x21 <<< 3) + 0x2320#64) then (0x1f8c : Word) else 0x1f50) = _
+  · change (if s.getReg .x14 != s.getMem ((s.getReg .x21 <<< 3) + 0x2320#64) then (0x1da8 : Word) else 0x1d6c) = _
     rw [haddr, hstep, show s.getMem (BitVec.ofNat 64 (0x2320 + 8 * chain)) = _ from hmem]
     by_cases he : step = capture
     · simp [he]
@@ -1557,8 +1558,8 @@ private theorem wotsAtCapture_pc (s : MachineState) (chain step capture limit : 
 private theorem wotsChainDone_pc (s : MachineState) (step limit : Nat)
     (hs : s.getReg .x14 = BitVec.ofNat 64 step) (hl : s.getReg .x13 = BitVec.ofNat 64 limit)
     (hb : step ≤ limit) (hlim : limit < 74) :
-    (wotsChainDone.res.toState s).pc = if step < limit then 0x1f90 else 0x2000 := by
-  change (if !BitVec.ult (s.getReg .x14) (s.getReg .x13) then (0x2000 : Word) else 0x1f90) = _
+    (wotsChainDone.res.toState s).pc = if step < limit then 0x1dac else 0x1e14 := by
+  change (if !BitVec.ult (s.getReg .x14) (s.getReg .x13) then (0x1e14 : Word) else 0x1dac) = _
   rw [hs, hl]
   have hl' : limit < 2 ^ 64 := hlim.trans (by decide)
   simp only [BitVec.ult, word_toNat_of_lt _ (hb.trans_lt hl'), word_toNat_of_lt _ hl']
@@ -1566,13 +1567,13 @@ private theorem wotsChainDone_pc (s : MachineState) (step limit : Nat)
 
 private theorem wotsLinkOfCaptured (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     (lf chain step target limit capture sig : Nat) (cur : Node129)
-    (hp : s.pc = 0x1f34) (hs : WotsLinkReady l tree lf chain step cur s)
+    (hp : s.pc = 0x1d50) (hs : WotsLinkReady l tree lf chain step cur s)
     (hc : WotsLinkControl target limit capture sig chain s)
     (hlf : lf < 4096) (htarget : target < 4096) (hch : chain < 23)
     (hstep : step ≤ limit) (hcap : lf = target → capture ≤ limit) (hlim : limit < 74)
     (ha : sig % 8 = 0) (hd : sig + 16 * chain + 16 ≤ 0xbe0) :
     ∃ t c, Segment h s t c ∧ c.Fits 23 23 0 0 ∧
-      t.pc = (if step < limit then 0x1f90 else 0x2000) ∧
+      t.pc = (if step < limit then 0x1dac else 0x1e14) ∧
       WotsLinkReady l tree lf chain step cur t ∧ WotsLinkControl target limit capture sig chain t ∧
       WotsLinkStable s t ∧
       (if lf = target ∧ step = capture then WotsCaptured t l sig chain (wotsTopWord s l) cur else True) ∧
@@ -1580,20 +1581,20 @@ private theorem wotsLinkOfCaptured (h : Hash) (s : MachineState) (l : Fin 4) (tr
   let u := wotsTarget.res.toState s
   have hu := Segment.ordinary h (signBlockSteps wotsTarget (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hp ▸ SymState.init_toState s) trivial)
-  have hpu : u.pc = if lf = target then 0x1f38 else 0x1f8c := by
-    change (if s.getReg .x18 != s.getReg .x20 then (0x1f8c : Word) else 0x1f38) = _
+  have hpu : u.pc = if lf = target then 0x1d54 else 0x1da8 := by
+    change (if s.getReg .x18 != s.getReg .x20 then (0x1da8 : Word) else 0x1d54) = _
     rw [hs.leafReg, hc.targetReg]
     by_cases he : lf = target
     · simp [he]
     · have hne := word_neNat (hlf.trans (by decide)) (htarget.trans (by decide)) he
       simp [he, hne]
   have finish (v : MachineState) (c : Cost) (hv : Segment h s v c) (hcost : c.Fits 22 22 0 0)
-      (hpv : v.pc = 0x1f8c) (hr : WotsLinkReady l tree lf chain step cur v)
+      (hpv : v.pc = 0x1da8) (hr : WotsLinkReady l tree lf chain step cur v)
       (hctl : WotsLinkControl target limit capture sig chain v) (hst : WotsLinkStable s v)
       (hm : if lf = target ∧ step = capture then WotsCaptured v l sig chain (wotsTopWord s l) cur else True)
       (hf : Frame s v (fun a => lf = target ∧ step = capture ∧ wotsSignatureWrites l sig chain a)) :
       ∃ t c, Segment h s t c ∧ c.Fits 23 23 0 0 ∧
-        t.pc = (if step < limit then 0x1f90 else 0x2000) ∧
+        t.pc = (if step < limit then 0x1dac else 0x1e14) ∧
         WotsLinkReady l tree lf chain step cur t ∧ WotsLinkControl target limit capture sig chain t ∧
         WotsLinkStable s t ∧
         (if lf = target ∧ step = capture then WotsCaptured t l sig chain (wotsTopWord s l) cur else True) ∧
@@ -1655,20 +1656,20 @@ private theorem wotsLinkOfCaptured (h : Hash) (s : MachineState) (l : Fin 4) (tr
 /-- Evaluate every WOTS chain link and retain the node for the selected digit. -/
 theorem wotsChainLoop (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     (lf chain target limit capture sig : Nat) (start : Node129)
-    (hp : s.pc = 0x1f34) (hs : WotsLinkReady l tree lf chain 0 start s)
+    (hp : s.pc = 0x1d50) (hs : WotsLinkReady l tree lf chain 0 start s)
     (hctl : WotsLinkControl target limit capture sig chain s)
     (hlf : lf < 4096) (htarget : target < 4096) (hch : chain < 23) (hcap : lf = target → capture ≤ limit)
     (hlim : limit < 74) (halign : sig % 8 = 0) (hbound : sig + 16 * chain + 16 ≤ 0xbe0) :
     let node := R2a.Spec.wotsChainF h l lf chain tree start 0
     ∃ t c, Segment h s t c ∧ c.Fits (60 * limit + 23) (192 * limit + 23) limit limit ∧
-      t.pc = 0x2000 ∧ WotsLinkReady l tree lf chain limit (node limit) t ∧
+      t.pc = 0x1e14 ∧ WotsLinkReady l tree lf chain limit (node limit) t ∧
       WotsLinkControl target limit capture sig chain t ∧ WotsLinkStable s t ∧
       (lf = target → WotsCaptured t l sig chain (wotsTopWord s l) (node capture)) ∧
       Frame s t (fun a => linkScratch a ∨ lf = target ∧ wotsSignatureWrites l sig chain a) := by
   let node := R2a.Spec.wotsChainF h l lf chain tree start 0
   let written := fun a => linkScratch a ∨ lf = target ∧ wotsSignatureWrites l sig chain a
   let inv := fun i t =>
-    t.pc = 0x1f34 ∧ WotsLinkReady l tree lf chain i (node i) t ∧
+    t.pc = 0x1d50 ∧ WotsLinkReady l tree lf chain i (node i) t ∧
     WotsLinkControl target limit capture sig chain t ∧ WotsLinkStable s t ∧
     (lf = target → capture < i → WotsCaptured t l sig chain (wotsTopWord s l) (node capture)) ∧
     (capture ≥ i → wotsTopWord t l = wotsTopWord s l) ∧ Frame s t written
@@ -1736,10 +1737,10 @@ theorem wotsChainLoop (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
       hdone.2.2.2.2.2.2.trans (widen hframe)⟩
   simpa only [Nat.one_mul, Nat.add_zero] using hc.add hcost
 
-shrincs_block wotsChainBranch := symRunAux {} (signSlice 0x1ebc 1) 0x1ebc 1 SymState.init
+shrincs_block wotsChainBranch := symRunAux {} (signSlice 0x1ce0 1) 0x1ce0 1 SymState.init
 
 structure WotsRowReady (l : Fin 4) (tree : Word) (lf chain target : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x1ebc
+  pc : s.pc = 0x1ce0
   regs : WotsPrfRegs l tree lf chain s
   targetReg : s.getReg .x20 = BitVec.ofNat 64 target
   count : s.getReg .x19 = BitVec.ofNat 64 (htN l)
@@ -1749,8 +1750,8 @@ structure WotsRowReady (l : Fin 4) (tree : Word) (lf chain target : Nat) (s : Ma
 private theorem wotsChainBranch_pc (s : MachineState) (l : Fin 4) (i : Nat)
     (hi : s.getReg .x21 = BitVec.ofNat 64 i) (hl : s.getReg .x23 = BitVec.ofNat 64 (htL l))
     (hsmall : i ≤ htL l) :
-    (wotsChainBranch.res.toState s).pc = if i < htL l then 0x1ec0 else 0x2038 := by
-  change (if !BitVec.ult (s.getReg .x21) (s.getReg .x23) then (0x2038 : Word) else 0x1ec0) = _
+    (wotsChainBranch.res.toState s).pc = if i < htL l then 0x1ce4 else 0x1e4c := by
+  change (if !BitVec.ult (s.getReg .x21) (s.getReg .x23) then (0x1e4c : Word) else 0x1ce4) = _
   have hb : htL l < 2 ^ 64 := (htL_le_23 l).trans_lt (by decide)
   rw [hi, hl]
   simp only [BitVec.ult, word_toNat_of_lt _ (hsmall.trans_lt hb), word_toNat_of_lt _ hb]
@@ -1773,7 +1774,7 @@ private theorem wotsRowStep (h : Hash) (s : MachineState) (l : Fin 4) (tree : Wo
       (lf = target → WotsCaptured t l sig chain (wotsTopWord s l) (node digit)) ∧
       Frame s t (wotsRowLocalWrites l sig lf target chain) := by
   let b := wotsChainBranch.res.toState s
-  have hp : b.pc = 0x1ec0 :=
+  have hp : b.pc = 0x1ce4 :=
     (wotsChainBranch_pc s l chain hs.regs.chainReg hs.chains hci.le).trans (if_pos hci)
   have hb : Segment h s b ⟨1, 1, 0, 0⟩ :=
     Segment.ordinary h (signBlockSteps wotsChainBranch (s := s)
@@ -1859,7 +1860,7 @@ theorem wotsRows (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     let saved := fun i : Fin (htL l) => node i.val (digit i.val)
     ∃ t c, Segment h s t c ∧ c.Fits ((76 + 60 * (htW l - 1)) * htL l + 1)
         ((208 + 192 * (htW l - 1)) * htL l + 1) (htW l * htL l) (htW l * htL l) ∧
-      t.pc = 0x2038 ∧ WotsRowReady l tree lf (htL l) target (t.setPC 0x1ebc) ∧
+      t.pc = 0x1e4c ∧ WotsRowReady l tree lf (htL l) target (t.setPC 0x1ce0) ∧
       (∀ j : Fin (htL l), MemNode t (0x3800 + 16 * j.val) (node129To128 (ends j))) ∧
       MemWord t 0x24c8 (wotsTopMask ends) ∧
       (lf = target → (∀ j : Fin (htL l), MemNode t (sig + 16 * j.val) (node129To128 (saved j))) ∧
@@ -1937,7 +1938,7 @@ theorem wotsRows (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     Frame.refl _ _⟩
   obtain ⟨u, c, hu, hc, hdone⟩ := countedLoop h inv _ _ _ _ step s init
   let t := wotsChainBranch.res.toState u
-  have hpc : t.pc = 0x2038 :=
+  have hpc : t.pc = 0x1e4c :=
     (wotsChainBranch_pc u l _ hdone.1.regs.chainReg hdone.1.chains le_rfl).trans (if_neg (Nat.lt_irrefl _))
   have ht : Segment h u t ⟨1, 1, 0, 0⟩ := Segment.ordinary h (signBlockSteps wotsChainBranch (s := u)
     (signSlice_code (by decide) (by decide) (by decide)) (hdone.1.pc ▸ SymState.init_toState u) trivial)
@@ -1951,13 +1952,13 @@ theorem wotsRows (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     exact ⟨fun j => ⟨((hdone.2.2.2.1 he).1 j.val j.isLt).1, ((hdone.2.2.2.1 he).1 j.val j.isLt).2⟩,
       (hdone.2.2.2.1 he).2⟩
 
-shrincs_block xmssLeafBranch := symRunAux {} (signSlice 0x1ea8 1) 0x1ea8 1 SymState.init
-shrincs_block xmssSkipTest := pathRun {} Images.signImage 0x25ec 4 0x1eac SymState.init
-shrincs_block xmssSkipBranch := symRunAux {} (signSlice 0x25ec 1) 0x25ec 1 SymState.init
-shrincs_block xmssSkipLeaf := pathRun {} Images.signImage 0x1ea8 4 0x25f0 SymState.init
-shrincs_block xmssLeafPrepare := pathRun {} Images.signImage 0x1ebc 8 0x25f8 SymState.init
-shrincs_block xmssLeafStore := pathRun {} Images.signImage 0x20e0 25 0x20c0 hashBases
-shrincs_block xmssMergeStart := pathRun {} Images.signImage 0x2108 10 0x20e4 SymState.init
+shrincs_block xmssLeafBranch := symRunAux {} (signSlice 0x1ccc 1) 0x1ccc 1 SymState.init
+shrincs_block xmssSkipTest := pathRun {} Images.signImage 0x2368 4 0x1cd0 SymState.init
+shrincs_block xmssSkipBranch := symRunAux {} (signSlice 0x2368 1) 0x2368 1 SymState.init
+shrincs_block xmssSkipLeaf := pathRun {} Images.signImage 0x1ccc 4 0x236c SymState.init
+shrincs_block xmssLeafPrepare := pathRun {} Images.signImage 0x1ce0 8 0x2374 SymState.init
+shrincs_block xmssLeafStore := pathRun {} Images.signImage 0x1ee4 25 0x1ec4 hashBases
+shrincs_block xmssMergeStart := pathRun {} Images.signImage 0x1f04 10 0x1ee8 hashBases
 
 theorem htLeafCount_le (l : Fin 4) : htN l ≤ 1024 := by
   fin_cases l <;> decide
@@ -1976,8 +1977,8 @@ theorem sibling_ne (lf : Nat) : lf ^^^ 1 ≠ lf := by
 private theorem xmssLeafBranch_pc (s : MachineState) (l : Fin 4) (lf : Nat)
     (hl : s.getReg .x18 = BitVec.ofNat 64 lf) (hc : s.getReg .x19 = BitVec.ofNat 64 (htN l))
     (hb : lf ≤ htN l) :
-    (xmssLeafBranch.res.toState s).pc = if lf < htN l then 0x1eac else 0x20e4 := by
-  change (if !BitVec.ult (s.getReg .x18) (s.getReg .x19) then (0x20e4 : Word) else 0x1eac) = _
+    (xmssLeafBranch.res.toState s).pc = if lf < htN l then 0x1cd0 else 0x1ee8 := by
+  change (if !BitVec.ult (s.getReg .x18) (s.getReg .x19) then (0x1ee8 : Word) else 0x1cd0) = _
   rw [hl, hc]
   have h := (htLeafCount_le l).trans_lt (by decide : 1024 < 2 ^ 64)
   simp only [BitVec.ult, word_toNat_of_lt _ (hb.trans_lt h), word_toNat_of_lt _ h]
@@ -1988,14 +1989,14 @@ private theorem xmssSkip_pc (s : MachineState) (lf target : Nat)
     (hl : s.getReg .x18 = BitVec.ofNat 64 lf) (ht : s.getReg .x20 = BitVec.ofNat 64 target)
     (hlf : lf < 4096) (htg : target < 4096) :
     (xmssSkipBranch.res.toState (xmssSkipTest.res.toState s)).pc =
-      if lf = target ^^^ 1 then 0x25f0 else 0x25f8 := by
+      if lf = target ^^^ 1 then 0x236c else 0x2374 := by
   have hx : (xmssSkipTest.res.toState s).getReg .x5 = BitVec.ofNat 64 (target ^^^ 1) := by
     change s.getReg .x20 ^^^ 1 = _
     rw [ht]
     exact word_xor_ofNat target 1 (htg.trans (by decide)) (by decide)
   have hy : (xmssSkipTest.res.toState s).getReg .x18 = BitVec.ofNat 64 lf := hl
   change (if (xmssSkipTest.res.toState s).getReg .x18 != (xmssSkipTest.res.toState s).getReg .x5
-    then (0x25f8 : Word) else 0x25f0) = _
+    then (0x2374 : Word) else 0x236c) = _
   rw [hx, hy]
   have hb : target ^^^ 1 < 2 ^ 64 := (Nat.xor_lt_two_pow (htg.trans (by decide)) (by decide))
   by_cases he : lf = target ^^^ 1
@@ -2003,11 +2004,11 @@ private theorem xmssSkip_pc (s : MachineState) (lf target : Nat)
   · have hne := word_neNat (hlf.trans (by decide)) hb he
     rw [if_neg he, if_pos (bne_iff_ne.mpr hne)]
 
-private theorem xmssSkip_steps (s : MachineState) (hp : s.pc = 0x1eac) :
+private theorem xmssSkip_steps (s : MachineState) (hp : s.pc = 0x1cd0) :
     Steps Images.signImage s 3 3 (xmssSkipBranch.res.toState (xmssSkipTest.res.toState s)) :=
   (blockSteps xmssSkipTest hp trivial).trans (signBlockSteps xmssSkipBranch
     (s := xmssSkipTest.res.toState s) (signSlice_code (by decide) (by decide) (by decide))
-    ((show (xmssSkipTest.res.toState s).pc = 0x25ec from rfl) ▸ SymState.init_toState _) trivial)
+    ((show (xmssSkipTest.res.toState s).pc = 0x2368 from rfl) ▸ SymState.init_toState _) trivial)
 
 /-- Skip the level-0 sibling of the target leaf; the prepass already stored it. -/
 theorem xmssLeafSkip (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word) (lf target : Nat)
@@ -2022,7 +2023,7 @@ theorem xmssLeafSkip (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word) (lf
   have hb : Segment h s b ⟨1, 1, 0, 0⟩ := Segment.ordinary h (signBlockSteps xmssLeafBranch (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hs.pc ▸ SymState.init_toState s) trivial)
   have hlf : lf < 4096 := (hli.trans_le (htLeafCount_le l)).trans (by decide)
-  have hp2 : b2.pc = 0x25f0 :=
+  have hp2 : b2.pc = 0x236c :=
     (xmssSkip_pc b lf target hs.index hs.targetReg hlf htarget).trans (if_pos hskip)
   have run : Steps Images.signImage b 5 5 t := (xmssSkip_steps b hp).trans (blockSteps xmssSkipLeaf hp2 trivial)
   refine ⟨t, _, hb.trans (Segment.ordinary h run), by decide,
@@ -2033,12 +2034,12 @@ theorem xmssLeafSkip (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word) (lf
   exact word_addNat lf 1
 
 private theorem xmssLeafStore_steps (s : MachineState) (lf : Nat) (ans : BitVec 256)
-    (hp : s.pc = 0x20c0) (hl : s.getReg .x18 = BitVec.ofNat 64 lf) (hb : lf < 1024)
+    (hp : s.pc = 0x1ec4) (hl : s.getReg .x18 = BitVec.ofNat 64 lf) (hb : lf < 1024)
     (hn : MemRoot s 0x2200 ans)
-    (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200) :
+    (hi : s.getReg .x10 = 0x2000) (ho : s.getReg .x12 = 0x2200) :
     let dst := 0x5000 + 16 * lf
     let t := xmssLeafStore.res.toState s
-    Steps Images.signImage s 17 20 t ∧ t.pc = 0x20e0 ∧ t.getReg .x18 = BitVec.ofNat 64 (lf + 1) ∧
+    Steps Images.signImage s 17 20 t ∧ t.pc = 0x1ee4 ∧ t.getReg .x18 = BitVec.ofNat 64 (lf + 1) ∧
       MemNode t dst (loNode ans) ∧ Frame s t (fun a => a = dst ∨ a = dst + 8) := by
   let dst := 0x5000 + 16 * lf
   let t := xmssLeafStore.res.toState s
@@ -2099,7 +2100,7 @@ theorem xmssLeafCore (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     (halign : sig % 8 = 0) (hmin : 16 ≤ sig) (hbound : sig + 16 * htL l ≤ 0xbe0)
     (hinit : lf = target → wotsTopWord s l = 0) :
     ∃ t c, Segment h s t c ∧ c.Fits ((xmssLeafCost l).steps - 4) ((xmssLeafCost l).cycles - 4)
-        (xmssLeafCost l).blocks (xmssLeafCost l).calls ∧ XmssLeavesReady l tree (lf + 1) target t 0x20e0 ∧
+        (xmssLeafCost l).blocks (xmssLeafCost l).calls ∧ XmssLeavesReady l tree (lf + 1) target t 0x1ee4 ∧
       MemWord t 0x2200 (R2a.Spec.xmssNodeF h seed l tree 0 lf).1 ∧
       MemNode t (0x5000 + 16 * lf) (R2a.Spec.xmssNodeF h seed l tree 0 lf) ∧
       (lf = target → XmssSaved l sig (wotsSavedNode h l tree seed target digit) t) ∧
@@ -2111,7 +2112,7 @@ theorem xmssLeafCore (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
   have hb : Segment h s b ⟨1, 1, 0, 0⟩ := Segment.ordinary h (signBlockSteps xmssLeafBranch (s := s)
     (signSlice_code (by decide) (by decide) (by decide)) (hs.pc ▸ SymState.init_toState s) trivial)
   have hl := hli.trans_le (htLeafCount_le l)
-  have hp2 : b2.pc = 0x25f8 :=
+  have hp2 : b2.pc = 0x2374 :=
     (xmssSkip_pc b lf target hs.index hs.targetReg (hl.trans (by decide)) htarget).trans (if_neg hgo)
   have hu : Segment h b u ⟨8, 8, 0, 0⟩ :=
     Segment.ordinary h ((xmssSkip_steps b hp).trans (blockSteps xmssLeafPrepare hp2 trivial))
@@ -2138,8 +2139,8 @@ theorem xmssLeafCore (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
       hv.regs.inputBase hv.regs.outputBase hv.chains ends hends hmask
   let t := xmssLeafStore.res.toState w
   have hidx : w.getReg .x18 = BitVec.ofNat 64 lf := (hregs .x18 (by decide)).trans hv.regs.leafReg
-  have hwi : w.getReg .x31 = 0x2000 := (hregs .x31 (by decide)).trans hv.regs.inputBase
-  have hwo : w.getReg .x3 = 0x2200 := (hregs .x3 (by decide)).trans hv.regs.outputBase
+  have hwi : w.getReg .x10 = 0x2000 := (hregs .x10 (by decide)).trans hv.regs.inputBase
+  have hwo : w.getReg .x12 = 0x2200 := (hregs .x12 (by decide)).trans hv.regs.outputBase
   obtain ⟨hwt, hpt, hti, htn, hft⟩ := xmssLeafStore_steps w lf (h q) hpw hidx hl hnode hwi hwo
   have hwidth : w.getReg .x22 = v.getReg .x22 := by fin_cases l <;> rfl
   have hchains : w.getReg .x23 = v.getReg .x23 := by
@@ -2153,8 +2154,8 @@ theorem xmssLeafCore (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
   refine ⟨t, _, (((hb.trans hu).trans huv).trans hvw).trans (Segment.ordinary h hwt), ?_,
     ⟨hpt, (hregs .x8 (by decide)).trans hv.regs.layer, (hregs .x9 (by decide)).trans hv.regs.treeReg, hti,
       (hregs .x19 (by decide)).trans hv.count, (hregs .x20 (by decide)).trans hv.targetReg,
-      hwidth.trans hv.width, hchains.trans hv.chains, (show t.getReg .x31 = 0x2000 from rfl),
-      (show t.getReg .x3 = 0x2200 from rfl)⟩,
+      hwidth.trans hv.width, hchains.trans hv.chains, (show t.getReg .x10 = 0x2000 from rfl),
+      (show t.getReg .x12 = 0x2200 from rfl)⟩,
     (hft _ (by decide) (by omega)).trans hnode.1, htn, ?_, (hf₁.trans hf₂).trans hf₃⟩
   · have hbC : (⟨1, 1, 0, 0⟩ : Cost).Fits 1 1 0 0 := by decide
     have huC : (⟨8, 8, 0, 0⟩ : Cost).Fits 8 8 0 0 := by decide
@@ -2175,23 +2176,23 @@ theorem xmssLeafCore (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     · exact (hft _ (hsml.trans (by decide)) (by omega)).trans
         ((hfw _ (hsml.trans (by decide)) (by unfold wotsCompressWrites; omega)).trans htop)
 
-shrincs_block leafToRoute := pathRun {} Images.signImage 0x22c0 2 0x20e0 SymState.init
-shrincs_block leafRoute := symRunAux {} (signSlice 0x22c0 2) 0x22c0 2 SymState.init
-shrincs_block leafAgain := pathRun {} Images.signImage 0x1ea8 2 0x22c8 SymState.init
+shrincs_block leafToRoute := pathRun {} Images.signImage 0x20b4 2 0x1ee4 SymState.init
+shrincs_block leafRoute := symRunAux {} (signSlice 0x20b4 2) 0x20b4 2 SymState.init
+shrincs_block leafAgain := pathRun {} Images.signImage 0x1ccc 2 0x20bc SymState.init
 
 def routeState (s : MachineState) := leafRoute.res.toState (leafToRoute.res.toState s)
 
-theorem route_steps (s : MachineState) (pc : s.pc = 0x20e0) :
+theorem route_steps (s : MachineState) (pc : s.pc = 0x1ee4) :
     Steps Images.signImage s 3 3 (routeState s) := by
   have a := blockSteps leafToRoute pc trivial
-  have e : (leafToRoute.res.toState s).pc = 0x22c0 := rfl
+  have e : (leafToRoute.res.toState s).pc = 0x20b4 := rfl
   have b := signBlockSteps leafRoute (s := leafToRoute.res.toState s)
     (signSlice_code (by decide) (by decide) (by decide)) (e ▸ SymState.init_toState _) trivial
   exact a.trans b
 
 theorem route_pc (s : MachineState) (target : Nat) (ht : target < 4096)
     (hr : s.getReg .x20 = BitVec.ofNat 64 target) :
-    (routeState s).pc = if target = 1024 then 0x22cc else 0x22c8 := by
+    (routeState s).pc = if target = 1024 then 0x20c0 else 0x20bc := by
   change (if s.getReg .x20 == 1024 then _ else _) = _
   rw [hr]
   by_cases eq : target = 1024
@@ -2219,7 +2220,7 @@ theorem xmssLeaf_steps (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
       hbound hinit
   let v := routeState u
   let t := leafAgain.res.toState v
-  have pcv : v.pc = 0x22c8 := (route_pc u target short ready.targetReg).trans (if_neg (by omega))
+  have pcv : v.pc = 0x20bc := (route_pc u target short ready.targetReg).trans (if_neg (by omega))
   have route : Steps Images.signImage u 4 4 t :=
     (route_steps u ready.pc).trans (blockSteps leafAgain pcv trivial)
   refine ⟨t,_,run.trans (Segment.ordinary h route),?_,⟨rfl,ready.layer,ready.treeReg,ready.index,
@@ -2245,7 +2246,7 @@ theorem xmssLeaves (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     (hsib : MemNode s (0x5000 + 16 * (target ^^^ 1)) (R2a.Spec.xmssNodeF h seed l tree 0 (target ^^^ 1))) :
     ∃ t c, Segment h s t c ∧ c.Fits ((xmssLeafCost l).steps * (htN l - 1) + 16)
         ((xmssLeafCost l).cycles * (htN l - 1) + 16)
-        ((xmssLeafCost l).blocks * (htN l - 1)) ((xmssLeafCost l).calls * (htN l - 1)) ∧ t.pc = 0x2108 ∧
+        ((xmssLeafCost l).blocks * (htN l - 1)) ((xmssLeafCost l).calls * (htN l - 1)) ∧ t.pc = 0x1f04 ∧
       XmssLevelState l tree 1 (htN l) target (sig + 16 * htL l) t ∧
       NodeRow t 0x5000 (htN l) (R2a.Spec.xmssNodeF h seed l tree 0) ∧
       XmssSaved l sig (wotsSavedNode h l tree seed target digit) t ∧ Frame s t (xmssRowsWrites l sig) := by
@@ -2346,7 +2347,7 @@ theorem xmssLeaves (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
   have hu : Segment h t3 u ⟨1, 1, 0, 0⟩ := Segment.ordinary h (signBlockSteps xmssLeafBranch (s := t3)
     (signSlice_code (by decide) (by decide) (by decide)) (hdone.1.pc ▸ SymState.init_toState t3) trivial)
   let v := xmssMergeStart.res.toState u
-  have hv : Segment h u v ⟨9, 9, 0, 0⟩ := Segment.ordinary h (blockSteps xmssMergeStart hpu trivial)
+  have hv : Segment h u v ⟨7, 7, 0, 0⟩ := Segment.ordinary h (hashBasesSteps xmssMergeStart hpu hdone.1.inputBase hdone.1.outputBase trivial)
   have hd' : v.getReg .x21 = BitVec.ofNat 64 (sig + 16 * htL l) := by
     change t3.getMem 0x24a8#64 + (t3.getMem 0x2498#64 <<< 4) = _
     have hs' := (hdone.2.2.2.2 0x24a8 (by decide) (by unfold xmssRowsWrites; omega)).trans hsg
@@ -2356,7 +2357,7 @@ theorem xmssLeaves (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     omega
   have hsav := hdone.2.2.1 htarget
   refine ⟨v, _, (((ht1.trans ht2).trans ht3).trans hu).trans hv, ?_, rfl,
-    ⟨hdone.1.layer, hdone.1.treeReg, rfl, hdone.1.count, hdone.1.inputBase, hdone.1.outputBase,
+    ⟨hdone.1.layer, hdone.1.treeReg, rfl, hdone.1.count, rfl, rfl,
       hdone.1.targetReg, hd'⟩, fun i hi => ⟨(hdone.2.1 i hi (Or.inl hi)).1, (hdone.2.1 i hi (Or.inl hi)).2⟩,
     ⟨fun i => ⟨(hsav.low i).1, (hsav.low i).2⟩, hsav.top⟩, hdone.2.2.2.2⟩
   have hsplit : sib + (htN l - (sib + 1)) = htN l - 1 := by omega

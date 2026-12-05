@@ -13,13 +13,13 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-shrincs_block initChains := pathRun {} image 0x1c9c 6 0x1c88 SymState.init
-shrincs_block chainBranch := symRunAux {} (Images.verifyCode.drop 807) 0x1c9c 1 SymState.init
-shrincs_block readChain := pathRun {noAlias := true} image 0x1cec 20 0x1ca0 SymState.init
-shrincs_block writeEnd := pathRun {noAlias := true} image 0x1c9c 18 0x1d78 SymState.init
+shrincs_block initChains := pathRun {} image 0x1a88 6 0x1a74 SymState.init
+shrincs_block chainBranch := symRunAux {} (Images.verifyCode.drop 674) 0x1a88 1 SymState.init
+shrincs_block readChain := pathRun {noAlias := true} image 0x1ad8 20 0x1a8c SymState.init
+shrincs_block writeEnd := pathRun {noAlias := true} image 0x1a88 18 0x1b4c (pin SymState.init .x12 0x2200)
 
 structure ChainsHead (s : MachineState) (layer : Fin 4) (treeIdx chain : Nat) : Prop where
-  pc : s.pc = 0x1c9c
+  pc : s.pc = 0x1a88
   regs : ChainRegs s layer treeIdx
   chainReg : s.getReg .x21 = BitVec.ofNat 64 chain
   stepLimit : s.getReg .x22 = BitVec.ofNat 64 (htW layer - 1)
@@ -35,7 +35,7 @@ private def ChainFrameMem (s t : MachineState) : Prop :=
     t.getMem a = s.getMem a
 
 theorem init_chains (s : MachineState) (l : Fin 4) (treeIdx : Nat)
-    (pc : s.pc = 0x1c88) (st : ChainRegs s l treeIdx) :
+    (pc : s.pc = 0x1a74) (st : ChainRegs s l treeIdx) :
     let t := initChains.res.toState s
     Steps image s 5 5 t ∧ ChainsHead t l treeIdx 0 ∧ t.getMem 0x24c8 = 0 ∧ ChainFrameMem s t := by
   intro t
@@ -47,9 +47,9 @@ theorem init_chains (s : MachineState) (l : Fin 4) (treeIdx : Nat)
 
 theorem chains_branch_pc {s : MachineState} {layer : Fin 4} {treeIdx chain : Nat}
     (st : ChainsHead s layer treeIdx chain) (hc : chain ≤ htL layer) :
-    (chainBranch.res.toState s).pc = if chain < htL layer then 0x1ca0 else 0x1dbc := by
+    (chainBranch.res.toState s).pc = if chain < htL layer then 0x1a8c else 0x1b80 := by
   have n := htL_le_23 layer
-  change (if !BitVec.ult (s.getReg .x21) (s.getReg .x20) then (0x1dbc : Word) else 0x1ca0) = _
+  change (if !BitVec.ult (s.getReg .x21) (s.getReg .x20) then (0x1b80 : Word) else 0x1a8c) = _
   rw [st.chainReg, st.regs.chainCount, wordUlt (by omega) (by omega)]
   by_cases h : chain < htL layer <;> simp [h]
 
@@ -172,7 +172,7 @@ theorem chain_step (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4}
     (sigTop : ((s.getMem (topAddr l) >>> chain) &&& 1) = topBit64 sigNode.2.2) :
     let n := htW l - 1 - digit
     let out := wotsChainOn answer l (htLeafIdx treeIdx l) chain (htTreeAddr treeIdx l) n i digit sigNode
-    ∃ t, Trace image answer i s (44 * n + 38) (176 * n + 38) n n t ∧
+    ∃ t, Trace image answer i s (38 * n + 34) (170 * n + 34) n n t ∧
       ChainsHead t l treeIdx (chain + 1) ∧ ChainFrameMem s t ∧
       t.getMem 0x24c8 = s.getMem 0x24c8 ||| (topBit64 out.2.2 <<< chain) ∧
       ∀ a : Word, 0x3800 ≤ a.toNat → t.getMem a =
@@ -183,7 +183,7 @@ theorem chain_step (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4}
   have countLt := htL_le_23 l
   have bound : chain < 23 := by omega
   have br : Steps image s 1 1 b := block_steps chainBranch
-    (codeAt_drop image 0x1c9c 807 rfl (by decide)) trivial (init_entry s st.pc)
+    (codeAt_drop image 0x1a88 674 rfl (by decide)) trivial (init_entry s st.pc)
   have read : Steps image b 19 19 entry := path_steps readChain (chain_read_oblig st hc)
     (init_entry b ((chains_branch_pc st hc.le).trans (if_pos hc)))
   have sigAddr : s.getReg .x27 + (s.getReg .x21 <<< 4) = BitVec.ofNat 64 (0x80 + htSigOffR2a l + 16 * chain) := by
@@ -216,7 +216,7 @@ theorem chain_step (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4}
       n i digit (by dsimp only [n]; omega) entry sigNode entryHead
   obtain ⟨valid, write⟩ := end_write chainReg bound value flag
   let t := writeEnd.res.toState m
-  have store : Steps image m 17 17 t := path_steps writeEnd valid (init_entry m pc)
+  have store : Steps image m 13 13 t := path_steps writeEnd valid (pin_entry (init_entry m pc) dst)
   have whole := Trace.ordinary (br.trans read) (loop.trans (.ofSteps store))
   have mem (a : Word) (ha : a.toNat < 0x2000 ∨ 0x2040 ≤ a.toNat)
       (hb : a.toNat < 0x2200 ∨ 0x2220 ≤ a.toNat) (hn : a ≠ 0x24c8) (ht : a ≠ 0x24d8) :
@@ -226,7 +226,7 @@ theorem chain_step (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4}
       if a = 0x24d8 then _ else s.getMem a) = _
     rw [if_neg ht]
   refine ⟨t, whole.costs (by omega) (by omega) rfl rfl, ?_, ?_, ?_, ?_⟩
-  · refine ⟨rfl, ⟨src, dst, layerReg, ta,
+  · refine ⟨rfl, ⟨src, rfl, layerReg, ta,
       (frame.regs .x18 (by decide)).trans st.regs.heightReg,
       (frame.regs .x19 (by decide)).trans st.regs.radix,
       (frame.regs .x20 (by decide)).trans st.regs.chainCount, leafReg, ?_,
@@ -341,7 +341,7 @@ theorem chains_run (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4} {tre
     (mask₀ : s.getMem 0x24c8 = 0)
     (n : Nat) (hn : n ≤ htL l) :
     let calls := chainCalls l lo hi n
-    ∃ t, Trace image answer i s (44 * calls + 38 * n) (176 * calls + 38 * n) calls calls t ∧
+    ∃ t, Trace image answer i s (38 * calls + 34 * n) (170 * calls + 34 * n) calls calls t ∧
       ChainsHead t l treeIdx n ∧ ChainFrameMem s t ∧
       t.getMem 0x24c8 = wotsTopMask (fun j : Fin n => chainEndOn answer i l treeIdx lo hi sig ⟨j.val, by omega⟩) ∧
       ∀ j : Fin (htL l), nodeAt t (endAddr j.val) =

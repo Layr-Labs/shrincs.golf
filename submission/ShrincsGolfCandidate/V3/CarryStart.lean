@@ -10,15 +10,18 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon
 open R2a.Requests R2a.Digits R2a.BgsCode R2aSigner R2aHtLayout
 
 private def layerStart (l : Fin 4) : SymState :=
-  { SymState.init with mem := [(⟨none, 0x2480⟩, .c (BitVec.ofNat 64 l.val))] }
+  { SymState.init with
+    regs := (RegFile.init.set .x12 (.c 0x2200))
+    mem := [(⟨none, 0x2480⟩, .c (BitVec.ofNat 64 l.val))] }
 
 private theorem layerStart_toState (s : MachineState) (l : Fin 4)
-    (hp : s.pc = 0x1b40) (hl : MemWord s 0x2480 (BitVec.ofNat 64 l.val)) :
-    (layerStart l).toState s 0x1b40 = s := by
+    (hp : s.pc = 0x1a3c) (hl : MemWord s 0x2480 (BitVec.ofNat 64 l.val))
+    (hg : s.getReg .x12 = 0x2200) :
+    (layerStart l).toState s 0x1a3c = s := by
   rw [← hp]
   apply MachineState.ext' <;> try rfl
   · funext r
-    cases r <;> rfl
+    cases r <;> first | rfl | exact hg.symm
   · funext a
     change (if a = (0x2480 : Word) then BitVec.ofNat 64 l.val else s.getMem a) = s.getMem a
     split
@@ -27,16 +30,16 @@ private theorem layerStart_toState (s : MachineState) (l : Fin 4)
       exact hl.symm
     · rfl
 
-shrincs_block htStart0 := pathRun {} Images.signImage 0x1d6c 95 0x1b40 (layerStart 0)
-shrincs_block htStart1 := pathRun {} Images.signImage 0x1d6c 95 0x1b40 (layerStart 1)
-shrincs_block htStart2 := pathRun {} Images.signImage 0x1d6c 95 0x1b40 (layerStart 2)
-shrincs_block htStart3 := pathRun {} Images.signImage 0x1d6c 95 0x1b40 (layerStart 3)
+shrincs_block htStart0 := pathRun {} Images.signImage 0x1bd4 95 0x1a3c (layerStart 0)
+shrincs_block htStart1 := pathRun {} Images.signImage 0x1bd4 95 0x1a3c (layerStart 1)
+shrincs_block htStart2 := pathRun {} Images.signImage 0x1bd4 95 0x1a3c (layerStart 2)
+shrincs_block htStart3 := pathRun {} Images.signImage 0x1bd4 95 0x1a3c (layerStart 3)
 
 private def htStartResult (l : Fin 4) : Result :=
   ![htStart0.res, htStart1.res, htStart2.res, htStart3.res] l
 
 private theorem htStart_checked (l : Fin 4) :
-    pathRun {} Images.signImage 0x1d6c 95 0x1b40 (layerStart l) = some (htStartResult l) := by
+    pathRun {} Images.signImage 0x1bd4 95 0x1a3c (layerStart l) = some (htStartResult l) := by
   fin_cases l
   · exact htStart0
   · exact htStart1
@@ -58,10 +61,10 @@ structure HtParams (l : Fin 4) (s : MachineState) (original : Bool := false) : P
 
 structure PreReady (l : Fin 4) (tree : Word) (leaf : Nat) (child : BitVec 256)
     (s : MachineState) : Prop where
-  pc : s.pc = 0x1d6c
+  pc : s.pc = 0x1bd4
   params : HtParams l s true
-  inputBase : s.getReg .x31 = 0x2000
-  outputBase : s.getReg .x3 = 0x2200
+  inputBase : s.getReg .x10 = 0x2000
+  outputBase : s.getReg .x12 = 0x2200
   childMem : MemRoot s 0x2240 child
   treeReg : s.getReg .x9 = tree
   treeMem : MemWord s 0x2478 tree
@@ -69,10 +72,10 @@ structure PreReady (l : Fin 4) (tree : Word) (leaf : Nat) (child : BitVec 256)
 
 structure WotsReady (l : Fin 4) (tree : Word) (leaf ctr target : Nat) (child : BitVec 256)
     (s : MachineState) : Prop where
-  pc : s.pc = 0x1d70
+  pc : s.pc = 0x1bd8
   params : HtParams l s
-  inputBase : s.getReg .x31 = 0x2000
-  outputBase : s.getReg .x3 = 0x2200
+  inputBase : s.getReg .x10 = 0x2000
+  outputBase : s.getReg .x12 = 0x2200
   childMem : MemRoot s 0x2240 child
   treeReg : s.getReg .x9 = tree
   treeMem : MemWord s 0x2478 tree
@@ -98,24 +101,24 @@ private theorem htStart_leaf (l : Fin 4) (s : MachineState) :
   fin_cases l <;> rfl
 
 private theorem htStart_pc (l : Fin 4) (s : MachineState) :
-    ((htStartResult l).toState s).pc = 0x1d6c := by
+    ((htStartResult l).toState s).pc = 0x1bd4 := by
   fin_cases l <;> rfl
 
 /-- Load the layer parameters, split off the current leaf index, and initialize WOTS grinding. -/
 theorem startLayer (l : Fin 4) (idx : Fin HT_TOTAL_TREES) (child : BitVec 256) (s : MachineState)
-    (hp : s.pc = 0x1b40)
+    (hp : s.pc = 0x1a3c)
     (hl : MemWord s 0x2480 (BitVec.ofNat 64 l.val))
     (ht : MemWord s 0x2478 (BitVec.ofNat 64 (idx.val / 2 ^ R2a.Spec.layerShift l)))
-    (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200)
+    (hi : s.getReg .x10 = 0x2000) (ho : s.getReg .x12 = 0x2200)
     (hc : MemRoot s 0x2240 child) :
     ∃ (t : MachineState) (c : Cost), Steps Images.signImage s c.steps c.cycles t ∧ c.Fits 95 95 0 0 ∧
       PreReady l (R2a.Spec.htTreeAddr idx.val l) (R2a.Spec.htLeafIdx idx.val l) child t ∧
       Frame s t (fun a => 0x2478 ≤ a ∧ a < 0x24e8) := by
   let t := (htStartResult l).toState s
   have hobl : (htStartResult l).obligs s := by fin_cases l <;> trivial
-  have hr := (pathRun_sound {} Images.signImage 0x1d6c s _ _ _ _ (htStart_checked l)
+  have hr := (pathRun_sound {} Images.signImage 0x1bd4 s _ _ _ _ (htStart_checked l)
     ((Oblig.all_iff s _).mp hobl)).1
-  rw [layerStart_toState s l hp hl] at hr
+  rw [layerStart_toState s l hp hl ho] at hr
   have hb : idx.val / 2 ^ R2a.Spec.layerShift l < 2 ^ 64 :=
     (Nat.div_le_self _ _).trans_lt (idx.isLt.trans (by decide))
   have htree : s.getMem 0x2478 >>> htH l = R2a.Spec.htTreeAddr idx.val l := by
@@ -128,8 +131,8 @@ theorem startLayer (l : Fin 4) (idx : Fin HT_TOTAL_TREES) (child : BitVec 256) (
     exact htLeafWord _ hb _ (by fin_cases l <;> decide)
   have hc' : MemRoot t 0x2240 child := by
     fin_cases l <;> exact ⟨hc.1, hc.2.1, hc.2.2.1, hc.2.2.2⟩
-  have hi' : t.getReg .x31 = 0x2000 := by fin_cases l <;> exact hi
-  have ho' : t.getReg .x3 = 0x2200 := by fin_cases l <;> exact ho
+  have hi' : t.getReg .x10 = 0x2000 := by fin_cases l <;> exact hi
+  have ho' : t.getReg .x12 = 0x2200 := by fin_cases l <;> first | exact ho | rfl
   have htree' := htStart_tree l s
   have hleaf' := htStart_leaf l s
   dsimp only at hleaf'
@@ -145,21 +148,21 @@ theorem startLayer (l : Fin 4) (idx : Fin HT_TOTAL_TREES) (child : BitVec 256) (
 
 private def inputStart (l : Fin 4) := RvCommon.pin SymState.init .x8 (BitVec.ofNat 64 l.val)
 
-shrincs_block preSibling0 := pathRun {} Images.signImage 0x1ea8 70 0x1d6c (inputStart 0)
-shrincs_block preSibling1 := pathRun {} Images.signImage 0x1ea8 70 0x1d6c (inputStart 1)
-shrincs_block preSibling2 := pathRun {} Images.signImage 0x1ea8 70 0x1d6c (inputStart 2)
-shrincs_block preSibling3 := pathRun {} Images.signImage 0x1ea8 70 0x1d6c (inputStart 3)
+shrincs_block preSibling0 := pathRun {} Images.signImage 0x1ccc 70 0x1bd4 (inputStart 0)
+shrincs_block preSibling1 := pathRun {} Images.signImage 0x1ccc 70 0x1bd4 (inputStart 1)
+shrincs_block preSibling2 := pathRun {} Images.signImage 0x1ccc 70 0x1bd4 (inputStart 2)
+shrincs_block preSibling3 := pathRun {} Images.signImage 0x1ccc 70 0x1bd4 (inputStart 3)
 
 private def preResult : Fin 4 → Result := ![preSibling0.res,preSibling1.res,preSibling2.res,preSibling3.res]
 private theorem pre_checked (l : Fin 4) :
-    pathRun {} Images.signImage 0x1ea8 70 0x1d6c (inputStart l) = some (preResult l) := by
+    pathRun {} Images.signImage 0x1ccc 70 0x1bd4 (inputStart l) = some (preResult l) := by
   fin_cases l
   · exact preSibling0
   · exact preSibling1
   · exact preSibling2
   · exact preSibling3
 
-shrincs_block afterSibling := pathRun {} Images.signImage 0x1d70 22 0x22cc (RvCommon.pin SymState.init .x3 0x2200)
+shrincs_block afterSibling := pathRun {} Images.signImage 0x1bd8 22 0x20c0 (RvCommon.pin SymState.init .x12 0x2200)
 
 theorem firstSibling (h : Hash) (seed : Node) (l : Fin 4) (tree : Word) (lf : Nat) (hl : lf < htN l) :
     R2a.Spec.xmssAuthF h seed l tree lf (R2a.Spec.authZero l) = R2a.Spec.xmssNodeF h seed l tree 0 (lf ^^^ 1) := by
@@ -223,7 +226,7 @@ theorem prepass (h : Hash) (l : Fin 4) (tree : Word) (lf : Nat) (seed : Node) (c
       (fun eq => (separate eq).elim) bounds.1 bounds.2.1 line (fun eq => (separate eq).elim)
   let r := routeState u
   have route := route_steps u post.pc
-  have rpc : r.pc = 0x22cc := (route_pc u 1024 (by decide) post.targetReg).trans (if_pos rfl)
+  have rpc : r.pc = 0x20c0 := (route_pc u 1024 (by decide) post.targetReg).trans (if_pos rfl)
   let out := afterSibling.res.toState r
   have finish : Steps Images.signImage r 18 18 out :=
     RvCommon.path_steps afterSibling trivial (RvCommon.pin_entry (RvCommon.init_entry r rpc) post.outputBase)

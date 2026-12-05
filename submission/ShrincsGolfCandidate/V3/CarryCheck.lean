@@ -10,9 +10,9 @@ set_option maxRecDepth 8192
 set_option linter.unusedSimpArgs false
 set_option backward.isDefEq.respectTransparency false
 
-def Side.accept : Side → Word | .sign => 0x1e60 | .verify => 0x1c88
-def Side.reject : Side → Word | .sign => 0x1e50 | .verify => 0x1f60
-def Side.jump : Side → Word | .sign => 0x23a0 | .verify => 0x20a0
+def Side.accept : Side → Word | .sign => 0x1c9c | .verify => 0x1a74
+def Side.reject : Side → Word | .sign => 0x1c8c | .verify => 0x1d00
+def Side.jump : Side → Word | .sign => 0x2194 | .verify => 0x1dbc
 
 private abbrev slice (side : Side) := (side.image.code.drop ((side.stop.toNat-0x1000)/4)).take 22
 private def checkEntry (l : Fin 4) := RvCommon.pin SymState.init .x28 (BitVec.ofNat 64 (lastAddr l))

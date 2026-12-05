@@ -1189,7 +1189,7 @@ theorem observe_blindStep_trace (g : BlindCore.Table Address)
     obtain ⟨_, fees, _⟩ := observeLeft (.inr msg) id head (by rw [headMapped]; exact headRun)
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
-    let f : Option (Bytes 2944) × Nat × SecBlindGame.State Address →
+    let f : Option (Bytes 2943) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else
@@ -1354,13 +1354,11 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
     (p : OracleComp SecAdvance.TapeSpec α) (digest : DigestOnly p) (tape : List Row)
     (out : TapeObservation α) (run : out ∈ support (tapeObserve history p (SecAdvance.initial, tape)))
     (noCoverage : out.coverage.hit = false) (noAdvance : out.advanced = false)
-    (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2944) (log : GameLog)
-    (read : let s := decodeSig wire
-      reqHMsg s.ctrFts.toNat s.rand msg ∈ out.coverage.calls)
+    (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2943) (s : Sig) (rep : encodeSig s = wire) (log : GameLog)
+    (read : reqHMsg s.ctrFts.toNat s.rand msg ∈ out.coverage.calls)
     (fresh : ¬ log.Contains msg wire)
     (attempt : ∀ m r, out.coverage.state.1.signed m = some r → ∃ e ∈ log, e.1 = m)
     (checks : let h := signedHash base sk out.coverage.state.1
-      let s := decodeSig wire
       v3VerifyStructF h msg (v3KeygenF h sk) s = true ∧
         VerificationAuditAtWidth h sk msg s ∧
         BgsExposureAudit h (skSeedOf sk) history (decipher h msg s) s ∧
@@ -1370,9 +1368,8 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
   obtain ⟨_, cached⟩ := tapeObserve_clear_calls history p (SecAdvance.initial, tape) out run noAdvance
   obtain ⟨value, readback⟩ := cached _ read
   obtain ⟨accepted, audit, exposure, logged⟩ := checks
-  apply terminal_clear_atWidth base sk msg wire log out.coverage.state.1 history coherent certified
+  apply terminal_clear_atWidth base sk msg wire s rep log out.coverage.state.1 history coherent certified
     accepted audit exposure fresh logged attempt
-  let s := decodeSig wire
   let q := reqHMsg s.ctrFts.toNat s.rand msg
   change out.coverage.state.1.cache q = some ((signedHash base sk out.coverage.state.1) q)
   rw [signedHash_digest base sk out.coverage.state.1 q (tagOf_reqHMsg ..) value readback]

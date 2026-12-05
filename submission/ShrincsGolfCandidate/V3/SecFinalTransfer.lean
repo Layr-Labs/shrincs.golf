@@ -275,17 +275,17 @@ def htLayerOracle (t : Nat) (l : Fin 4) (s : HtLayerSig l) (cur : Node) :
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
   let d ← queryNodeHash (reqWotsDigest l.val lf s.ctr.toNat tree cur)
-  if !wotsAccept l d.1 d.2 then pure none
+  if !wotsValidC l d.1 d.2 then pure none
   else
     let ends ← gather (htL l) fun c =>
-      let st := extractDigit l d.1 d.2 c
+      let st := extractDigitC l d.1 d.2 c
       chainOracle (chainRequest (w0WotsStep l.val lf c.val) tree) (s.wots c) st (htW l - 1 - st)
     let leaf ← queryNodeHash (reqWotsCompress (htL l) (htL_le_22 l) l.val lf tree ends)
-    xmssOracle l tree lf leaf s.auth (htH l)
+    xmssOracle l tree lf leaf (splicedAuth l s d) (htH l)
 
 theorem eval_htLayerOracle (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l) (cur : Node) :
-    evalWithAnswerFn h (htLayerOracle t l s cur) = v3VerifyHtLayerF h t l s cur := by
-  unfold htLayerOracle v3VerifyHtLayerF
+    evalWithAnswerFn h (htLayerOracle t l s cur) = v3VerifyHtLayerCF h t l s cur := by
+  unfold htLayerOracle v3VerifyHtLayerCF
   rw [evalWithAnswerFn_bind, eval_queryNodeHash]
   dsimp only [loNode]
   split
@@ -296,7 +296,7 @@ theorem eval_htLayerOracle (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l) (
     let tree := htTreeAddr t l
     let answer := h (reqWotsDigest l.val lf s.ctr.toNat tree cur)
     let digit (c : Fin (htL l)) :=
-      extractDigit l (answer.extractLsb' 0 64) (answer.extractLsb' 64 64) c
+      extractDigitC l (answer.extractLsb' 0 64) (answer.extractLsb' 64 64) c
     have endpoints :
         (fun c : Fin (htL l) => evalWithAnswerFn h
           (chainOracle (chainRequest (w0WotsStep l.val lf c.val) tree) (s.wots c)
@@ -308,7 +308,7 @@ theorem eval_htLayerOracle (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l) (
     exact congrArg (fun ends : Fin (htL l) → Node129 =>
       xmssClimbOptF h l tree lf
         (loNode (h (reqWotsCompress (htL l) (htL_le_22 l) l.val lf tree ends)))
-        s.auth (htH l)) endpoints
+        (splicedAuth l s (answer.extractLsb' 0 64, answer.extractLsb' 64 64)) (htH l)) endpoints
 
 def bgsEdgeOracle6 (tree : BitVec 64) (ri : Fin 7) (ow lf : Nat) (e : Fin 7 → Nat)
     (sg : BgsRound6Sig) (leaf : Node129) : (k : Nat) → OracleComp HashSpec Node129
@@ -480,7 +480,7 @@ def htOracle (t : Nat) (s : Sig) :
 def htVerify (h : Hash) (t : Nat) (s : Sig) : List (Fin 4) → Node → Option Node
   | [], cur => some cur
   | l :: ls, cur =>
-    (v3VerifyHtLayerF h t l (s.ht l) cur).bind (htVerify h t s ls)
+    (v3VerifyHtLayerCF h t l (s.ht l) cur).bind (htVerify h t s ls)
 
 theorem eval_htOracle (h : Hash) (t : Nat) (s : Sig) (layers : List (Fin 4)) (cur : Node) :
     evalWithAnswerFn h (htOracle t s layers cur) = htVerify h t s layers cur := by
@@ -488,7 +488,7 @@ theorem eval_htOracle (h : Hash) (t : Nat) (s : Sig) (layers : List (Fin 4)) (cu
   | nil => rfl
   | cons l ls ih =>
     rw [htOracle, evalWithAnswerFn_bind, eval_htLayerOracle, htVerify]
-    cases v3VerifyHtLayerF h t l (s.ht l) cur with
+    cases v3VerifyHtLayerCF h t l (s.ht l) cur with
     | none => rfl
     | some r => exact ih r
 
@@ -507,34 +507,34 @@ def verifyOracle (msg : Message) (pk : PublicKey) (s : Sig) : OracleComp HashSpe
 private theorem htVerify_accept_cons (h : Hash) (t : Nat) (s : Sig) (p : PublicKey)
     (l : Fin 4) (ls : List (Fin 4)) (x : Node) :
     acceptRoot p (htVerify h t s (l :: ls) x) =
-      match v3VerifyHtLayerF h t l (s.ht l) x with
+      match v3VerifyHtLayerCF h t l (s.ht l) x with
       | none => false
       | some r => acceptRoot p (htVerify h t s ls r) := by
   rw [htVerify]
-  cases v3VerifyHtLayerF h t l (s.ht l) x <;> rfl
+  cases v3VerifyHtLayerCF h t l (s.ht l) x <;> rfl
 
 private theorem htVerify_accept_nil (h : Hash) (t : Nat) (s : Sig) (p : PublicKey) (x : Node) :
     acceptRoot p (htVerify h t s [] x) = decide (x = unpackNode16 p) := rfl
 
 private theorem htVerify_match (h : Hash) (t : Nat) (s : Sig) (p : PublicKey) (b : Node) :
     acceptRoot p (htVerify h t s [0, 1, 2, 3] b) =
-      (match v3VerifyHtLayerF h t 0 (s.ht 0) b with
+      (match v3VerifyHtLayerCF h t 0 (s.ht 0) b with
       | none => false
       | some r0 =>
-        match v3VerifyHtLayerF h t 1 (s.ht 1) r0 with
+        match v3VerifyHtLayerCF h t 1 (s.ht 1) r0 with
         | none => false
         | some r1 =>
-          match v3VerifyHtLayerF h t 2 (s.ht 2) r1 with
+          match v3VerifyHtLayerCF h t 2 (s.ht 2) r1 with
           | none => false
           | some r2 =>
-            match v3VerifyHtLayerF h t 3 (s.ht 3) r2 with
+            match v3VerifyHtLayerCF h t 3 (s.ht 3) r2 with
             | none => false
             | some r3 => decide (r3 = unpackNode16 p)) := by
   simp only [htVerify_accept_cons, htVerify_accept_nil]
 
 theorem eval_verifyOracle (h : Hash) (msg : Message) (pk : PublicKey) (s : Sig) :
-    evalWithAnswerFn h (verifyOracle msg pk s) = v3VerifyStructF h msg pk s := by
-  unfold verifyOracle v3VerifyStructF
+    evalWithAnswerFn h (verifyOracle msg pk s) = v3VerifyStructCF h msg pk s := by
+  unfold verifyOracle v3VerifyStructCF
   rw [evalWithAnswerFn_bind, eval_queryH]
   dsimp only
   split
@@ -644,24 +644,23 @@ private def layerCost (t : Nat) (l : Fin 4) : Nat :=
 
 theorem hashCalls_htLayerOracle_of_some (h : Hash) (t : Fin HT_TOTAL_TREES) (l : Fin 4)
     (s : HtLayerSig l) (child root : Node)
-    (ok : v3VerifyHtLayerF h t.val l s child = some root) :
+    (ok : v3VerifyHtLayerCF h t.val l s child = some root) :
     hashCalls h (htLayerOracle t.val l s child) = layerCost t.val l := by
   rw [← eval_htLayerOracle] at ok
   unfold htLayerOracle at ok ⊢
   rw [evalWithAnswerFn_bind, eval_queryNodeHash] at ok
   rw [hashCalls_bind, hashCalls_node, eval_queryNodeHash]
   let d := loNode (h (reqWotsDigest l.val (htLeafIdx t.val l) s.ctr.toNat (htTreeAddr t.val l) child))
-  by_cases ha : wotsAccept l d.1 d.2 = true
-  · have no : ¬(!wotsAccept l d.1 d.2) = true := by simp [ha]
+  by_cases ha : wotsValidC l d.1 d.2 = true
+  · have no : ¬(!wotsValidC l d.1 d.2) = true := by simp [ha]
     rw [if_neg no] at ok ⊢
     rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, eval_xmssOracle] at ok
     rw [hashCalls_bind, hashCalls_gather, hashCalls_bind, hashCalls_node,
       hashCalls_xmss_of_some _ _ _ _ _ _ _ le_rfl _ ok, xmssHashes_actual]
-    simp only [wotsAccept, Bool.and_eq_true, decide_eq_true_eq] at ha
     simp only [hashCalls_chain, layerCost]
-    rw [verify_steps_sum _ _ _ ha.2]
+    rw [verify_steps_sumC _ _ _ ha]
     omega
-  · have no : (!wotsAccept l d.1 d.2) = true := by simpa using ha
+  · have no : (!wotsValidC l d.1 d.2) = true := by simpa using ha
     rw [if_pos no] at ok
     cases ok
 
@@ -773,7 +772,7 @@ private theorem hashCalls_htOracle_of_some (h : Hash) (t : Fin HT_TOTAL_TREES) (
   | nil => rfl
   | cons l ls ih =>
     rw [htOracle, hashCalls_bind, eval_htLayerOracle]
-    cases hs : v3VerifyHtLayerF h t.val l (s.ht l) x with
+    cases hs : v3VerifyHtLayerCF h t.val l (s.ht l) x with
     | none =>
       rw [htVerify, hs] at ok
       cases ok
@@ -783,34 +782,34 @@ private theorem hashCalls_htOracle_of_some (h : Hash) (t : Fin HT_TOTAL_TREES) (
       exact congrArg (layerCost t.val l + ·) (ih r ok)
 
 theorem hashCalls_verifyOracle_of_accept (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
-    (ok : v3VerifyStructF h msg (v3KeygenF h sk) s = true) :
-    hashCalls h (verifyOracle msg (v3KeygenF h sk) s) = verifyCallsF h msg s := by
+    (ok : v3VerifyStructCF h msg (v3KeygenF h sk) s = true) :
+    hashCalls h (verifyOracle msg (v3KeygenF h sk) s) = verifyCallsCF h msg s := by
   obtain ⟨accept, r0, r1, r2, path⟩ := verification_path h sk msg s ok
   let d := decipher h msg s
   let rb := bgsVerifyF h d s.uPath s.bgs6 s.bgs7
   let root := unpackNode16 (v3KeygenF h sk)
   let t := d.treeIdx
   obtain ⟨h0, h1, h2, h3⟩ := path
-  change v3VerifyHtLayerF h t.val 0 (s.ht 0) rb = some r0 at h0
-  change v3VerifyHtLayerF h t.val 1 (s.ht 1) r0 = some r1 at h1
-  change v3VerifyHtLayerF h t.val 2 (s.ht 2) r1 = some r2 at h2
-  change v3VerifyHtLayerF h t.val 3 (s.ht 3) r2 = some root at h3
+  change v3VerifyHtLayerCF h t.val 0 (s.ht 0) rb = some r0 at h0
+  change v3VerifyHtLayerCF h t.val 1 (s.ht 1) r0 = some r1 at h1
+  change v3VerifyHtLayerCF h t.val 2 (s.ht 2) r1 = some r2 at h2
+  change v3VerifyHtLayerCF h t.val 3 (s.ht 3) r2 = some root at h3
   have layers : htVerify h t.val s [0, 1, 2, 3] rb = some root := by
     simp only [htVerify, h0, h1, h2, h3, Option.bind]
   have no : ¬(!hmsgAccept (h (reqHMsg s.ctrFts.toNat s.rand msg))) = true := by simp [accept]
-  unfold verifyOracle verifyCallsF
+  unfold verifyOracle verifyCallsCF
   rw [hashCalls_bind, hashCalls_queryH, eval_queryH]
   dsimp only
   rw [if_neg no, if_neg no, hashCalls_bind, hashCalls_bgsOracle, eval_bgsOracle, hashCalls_map]
   rw [show decodeHMsg (h (reqHMsg s.ctrFts.toNat s.rand msg)) = d from rfl]
   rw [hashCalls_htOracle_of_some h t s _ rb root layers]
-  change _ = 491 + (match v3VerifyHtLayerF h t.val 0 (s.ht 0) rb with
+  change _ = 491 + (match v3VerifyHtLayerCF h t.val 0 (s.ht 0) rb with
     | none => 1
-    | some a => 485 + match v3VerifyHtLayerF h t.val 1 (s.ht 1) a with
+    | some a => 485 + match v3VerifyHtLayerCF h t.val 1 (s.ht 1) a with
       | none => 1
-      | some b => 424 + match v3VerifyHtLayerF h t.val 2 (s.ht 2) b with
+      | some b => 424 + match v3VerifyHtLayerCF h t.val 2 (s.ht 2) b with
         | none => 1
-        | some c => 565 + match v3VerifyHtLayerF h t.val 3 (s.ht 3) c with
+        | some c => 565 + match v3VerifyHtLayerCF h t.val 3 (s.ht 3) c with
           | none => 1
           | some _ => if htLeafIdx t.val 3 < 256 then 421 else 420)
   simp only [h0, h1, h2, h3]

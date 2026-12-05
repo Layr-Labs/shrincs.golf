@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.V3.SecCodec
 import ShrincsGolfCandidate.V3.BgsOccupancy
+import ShrincsGolfCandidate.V3.CarryFacts
 
 namespace ShrincsGolfCandidate.V3.Extraction
 
@@ -940,7 +941,7 @@ def chainNode (h : Hash) (sk : Node) (l : Fin 4) (lf : Nat) (tree : BitVec 64)
 
 def wotsEnds (h : Hash) (l : Fin 4) (lf : Nat) (tree : BitVec 64)
     (s : HtLayerSig l) (dig : Node) (c : Fin (htL l)) : Node129 :=
-  let step := extractDigit l dig.1 dig.2 c
+  let step := extractDigitC l dig.1 dig.2 c
   wotsChainF h l lf c.val tree (s.wots c) step (htW l - 1 - step)
 
 def htLayerChecks (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
@@ -951,51 +952,51 @@ def htLayerChecks (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l
   let comp := reqWotsCompress (htL l) (htL_le_22 l) l.val lf tree
   let read := comp (wotsEnds h l lf tree s dig)
   let canon := comp (fun c => chainNode h sk l lf tree c (htW l - 1))
-  (read, canon) :: (xmssChecks h sk l tree lf (loNode (h read)) s.auth ++
+  (read, canon) :: (xmssChecks h sk l tree lf (loNode (h read)) (splicedAuth l s dig) ++
     (List.finRange (htL l)).flatMap fun c =>
-      let step := extractDigit l dig.1 dig.2 c
+      let step := extractDigitC l dig.1 dig.2 c
       chainChecks h (chainRequest (w0WotsStep l.val lf c.val) tree) (s.wots c)
         (chainNode h sk l lf tree c step) step (htW l - 1 - step))
 
 theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (child : Node) (within : t < HT_TOTAL_TREES)
     (clear : Clear h (htLayerChecks h sk t l s child))
-    (ok : v3VerifyHtLayerF h t l s child = some (xmssRootF h sk l (htTreeAddr t l))) :
+    (ok : v3VerifyHtLayerCF h t l s child = some (xmssRootF h sk l (htTreeAddr t l))) :
     let lf := htLeafIdx t l
     let tree := htTreeAddr t l
     let dig := wotsDigestNode h l lf s.ctr.toNat tree child
-    wotsAccept l dig.1 dig.2 = true ∧ s.auth = xmssAuthF h sk l tree lf ∧
-      ∀ c, s.wots c = chainNode h sk l lf tree c (extractDigit l dig.1 dig.2 c) := by
+    wotsValidC l dig.1 dig.2 = true ∧ splicedAuth l s dig = xmssAuthF h sk l tree lf ∧
+      ∀ c, s.wots c = chainNode h sk l lf tree c (extractDigitC l dig.1 dig.2 c) := by
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
   let dig := wotsDigestNode h l lf s.ctr.toNat tree child
   let comp := reqWotsCompress (htL l) (htL_le_22 l) l.val lf tree
   let read := comp (wotsEnds h l lf tree s dig)
   let canonEnds := fun c => chainNode h sk l lf tree c (htW l - 1)
-  have he : v3VerifyHtLayerF h t l s child =
-      if wotsAccept l dig.1 dig.2 then
-        xmssClimbOptF h l tree lf (loNode (h read)) s.auth (htH l)
+  have he : v3VerifyHtLayerCF h t l s child =
+      if wotsValidC l dig.1 dig.2 then
+        xmssClimbOptF h l tree lf (loNode (h read)) (splicedAuth l s dig) (htH l)
       else none := by
-    unfold v3VerifyHtLayerF
+    unfold v3VerifyHtLayerCF
     dsimp only [Bind.bind, Option.bind, Pure.pure]
-    change (if !wotsAccept l dig.1 dig.2 then none
-      else xmssClimbOptF h l tree lf (loNode (h read)) s.auth (htH l)) = _
-    cases wotsAccept l dig.1 dig.2 <;> rfl
+    change (if !wotsValidC l dig.1 dig.2 then none
+      else xmssClimbOptF h l tree lf (loNode (h read)) (splicedAuth l s dig) (htH l)) = _
+    cases wotsValidC l dig.1 dig.2 <;> rfl
   rw [he] at ok
   split at ok
   next accept =>
     have hc : lf < htN l := htLeafIdx_lt_htN ⟨t, within⟩ l
-    have ta : Clear h (xmssChecks h sk l tree lf (loNode (h read)) s.auth) :=
+    have ta : Clear h (xmssChecks h sk l tree lf (loNode (h read)) (splicedAuth l s dig)) :=
       (Clear.cons clear).2.append.1
     obtain ⟨hl, ha⟩ := xmss_extract h sk l tree lf _ _ hc ta ok
     have leafEq : loNode (h read) = loNode (h (comp canonEnds)) := hl
     have ends := wotsCompress_payload_injective _ _ _ _ _ ((Clear.cons clear).1 leafEq)
     refine ⟨accept, ha, fun c => ?_⟩
-    let d := extractDigit l dig.1 dig.2 c
+    let d := extractDigitC l dig.1 dig.2 c
     let req := chainRequest (w0WotsStep l.val lf c.val) tree
     let x := chainNode h sk l lf tree c d
     let n := htW l - 1 - d
-    have hd : d ≤ htW l - 1 := extractDigit_le_w_sub_one l dig.1 dig.2 c
+    have hd : d ≤ htW l - 1 := by have := extractDigitC_lt l dig.1 dig.2 accept c; omega
     have ep : chain h req x d n = canonEnds c := by
       unfold req
       rw [wots_chain]
@@ -1033,94 +1034,105 @@ private theorem wots_digest_input {l : Fin 4} {lf a b : Nat} {tree : BitVec 64} 
     Nat.mod_eq_of_lt (bound a ha), Nat.mod_eq_of_lt (bound b hb)] at header
   exact ⟨by omega, Prod.ext hw.2.2.1 hw.2.2.2.1⟩
 
-private theorem wots_pos_chain (l : Fin 4) (dig : Node) (ok : wotsAccept l dig.1 dig.2 = true) :
-    ∃ c, extractDigit l dig.1 dig.2 c < htW l - 1 := by
-  have hs : digitSum l dig.1 dig.2 = htTargetSum l := by
-    simp only [wotsAccept, Bool.and_eq_true, decide_eq_true_eq] at ok
-    exact ok.2
-  have sum := verify_steps_sum l dig.1 dig.2 hs
-  by_contra hn
-  push Not at hn
-  have hz (c : Fin (htL l)) : htW l - 1 - extractDigit l dig.1 dig.2 c = 0 :=
-    Nat.sub_eq_zero_of_le (hn c)
-  simp only [hz, Finset.sum_const_zero] at sum
-  have hp : htL l * (htW l - 1) - htTargetSum l ≠ 0 := by fin_cases l <;> decide
-  exact hp sum.symm
-
 /-- At every spent WOTS coordinate, an exposed label must come from an honest grind
-    whose chain starts no later than the submitted chain. -/
-def WotsExposed (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
+    whose chain starts no later than the submitted chain. The honest grind targets the
+    carried bits of the honest level-0 sibling. -/
+def WotsExposed (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (claim canonical : Node) : Prop :=
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
   let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
-  ∀ c, extractDigit l dig.1 dig.2 c < htW l - 1 →
-    ∃ ctr, findWotsCtrF h l lf tree canonical = some ctr ∧
+  ∀ c, extractDigitC l dig.1 dig.2 c < htW l - 1 →
+    ∃ ctr, findWotsCtrCF h l lf tree canonical (htTargetCF h sk l tree lf) = some ctr ∧
       let g := wotsDigestNode h l lf ctr tree canonical
-      extractDigit l g.1 g.2 c ≤ extractDigit l dig.1 dig.2 c
+      extractDigitC l g.1 g.2 c ≤ extractDigitC l dig.1 dig.2 c
 
-def WotsDigestBinding (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
+def WotsDigestBinding (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (claim canonical : Node) : Prop :=
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
-  ∀ ctr, findWotsCtrF h l lf tree canonical = some ctr →
+  ∀ ctr, findWotsCtrCF h l lf tree canonical (htTargetCF h sk l tree lf) = some ctr →
     wotsDigestNode h l lf s.ctr.toNat tree claim = wotsDigestNode h l lf ctr tree canonical →
     reqWotsDigest l.val lf s.ctr.toNat tree claim = reqWotsDigest l.val lf ctr tree canonical
 
 theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (claim canonical : Node) (within : t < HT_TOTAL_TREES)
-    (ok : v3VerifyHtLayerF h t l s claim = some (xmssRootF h sk l (htTreeAddr t l)))
+    (cleared : carryTarget l (s.auth (authZero l)) = 0)
+    (ok : v3VerifyHtLayerCF h t l s claim = some (xmssRootF h sk l (htTreeAddr t l)))
     (clear : Clear h (htLayerChecks h sk t l s claim))
-    (exposed : WotsExposed h t l s claim canonical)
-    (binding : WotsDigestBinding h t l s claim canonical) :
+    (exposed : WotsExposed h sk t l s claim canonical)
+    (binding : WotsDigestBinding h sk t l s claim canonical) :
     claim = canonical ∧
-      v3SignHtLayerF h sk t l canonical = some (s, xmssRootF h sk l (htTreeAddr t l)) := by
+      v3SignHtLayerCF h sk t l canonical = some (s, xmssRootF h sk l (htTreeAddr t l)) := by
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
   let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
-  obtain ⟨accept, auth, chains⟩ := wots_chain_fields h sk t l s claim within clear ok
-  obtain ⟨c, hc⟩ := wots_pos_chain l dig accept
+  let A := xmssAuthF h sk l tree lf
+  let target := carryTarget l (A (authZero l))
+  obtain ⟨valid, auth, chains⟩ := wots_chain_fields h sk t l s claim within clear ok
+  have splice0 : carrySplice l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = A (authZero l) := by
+    have h0 := congrFun auth (authZero l)
+    simpa only [splicedAuth, Function.update_self] using h0
+  have hpay : payloadC l dig.1 dig.2 = target := by
+    have h1 := congrArg (carryTarget l) splice0
+    rw [carryTarget_carrySplice] at h1
+    have hlt : payloadC l dig.1 dig.2 < 2 ^ htP l := by
+      simp only [wotsValidC, Bool.and_eq_true, decide_eq_true_eq] at valid
+      exact valid.1.1.2
+    rw [Nat.mod_eq_of_lt hlt] at h1
+    exact h1
+  have acceptDig : wotsAcceptC l dig.1 dig.2 target = true := by
+    simp only [wotsAcceptC, hpay, decide_true, Bool.and_true]
+    exact valid
+  obtain ⟨c, hc⟩ := wots_pos_chainC l dig valid
   obtain ⟨ctr, found, _⟩ := exposed c hc
   let honest := wotsDigestNode h l lf ctr tree canonical
   have fo := findCtrAux_some _ _ _ _ found
-  have accepted : wotsAccept l honest.1 honest.2 = true := fo.2.2.1
+  have accepted : wotsAcceptC l honest.1 honest.2 target = true := fo.2.2.1
+  have hvalid : wotsValidC l honest.1 honest.2 = true := by
+    simp only [wotsAcceptC, Bool.and_eq_true] at accepted; exact accepted.1
   have hle (j : Fin (htL l)) :
-      extractDigit l honest.1 honest.2 j ≤ extractDigit l dig.1 dig.2 j := by
-    by_cases hj : extractDigit l dig.1 dig.2 j < htW l - 1
+      extractDigitC l honest.1 honest.2 j ≤ extractDigitC l dig.1 dig.2 j := by
+    by_cases hj : extractDigitC l dig.1 dig.2 j < htW l - 1
     · obtain ⟨ctr', found', h⟩ := exposed j hj
       rw [found, Option.some.injEq] at found'
       subst ctr'
       exact h
-    · exact (extractDigit_le_w_sub_one l honest.1 honest.2 j).trans (Nat.le_of_not_gt hj)
-  have hw : honest = dig := by
-    obtain ⟨lo, hi⟩ := wots_incomparable l accepted accept hle
-    exact Prod.ext lo hi
+    · have := extractDigitC_lt l honest.1 honest.2 hvalid j
+      omega
+  have hw : honest = dig := wots_incomparableC l target (p := honest) (q := dig) accepted acceptDig hle
   have hctr : ctr < 2 ^ 24 := Nat.lt_of_lt_of_le fo.2.1 (by fin_cases l <;> decide : 0 + (htGm l + 1) ≤ 2 ^ 24)
   have shr : 2 ^ htCtrBits l ≤ 2 ^ 24 := by fin_cases l <;> decide
   have ⟨hc', hclaim⟩ := wots_digest_input (binding ctr found hw.symm)
     (s.ctr.isLt.trans_le shr) hctr
   refine ⟨hclaim, ?_⟩
-  unfold v3SignHtLayerF
-  dsimp only [Bind.bind, Option.bind, Pure.pure]
-  change (findWotsCtrF h l lf tree canonical >>= _) = _
-  rw [found]
+  have hauth : Function.update A (authZero l) (carryClear l (A (authZero l))) = s.auth := by
+    funext k
+    by_cases hk : k = authZero l
+    · subst hk
+      rw [Function.update_self, ← splice0, carryClear_carrySplice l _ cleared]
+    · rw [Function.update_of_ne hk]
+      have hk' := congrFun auth k
+      simp only [splicedAuth, Function.update_of_ne hk] at hk'
+      exact hk'.symm
   have hctrEq : BitVec.ofNat (htCtrBits l) ctr = s.ctr := by
     rw [← hc']
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt s.ctr.isLt]
-  change some ((⟨fun j => chainNode h sk l lf tree j (extractDigit l honest.1 honest.2 j),
-    xmssAuthF h sk l tree lf, BitVec.ofNat (htCtrBits l) ctr⟩ : HtLayerSig l),
-    xmssRootF h sk l tree) = some (s, xmssRootF h sk l tree)
-  have fields : (⟨fun j => chainNode h sk l lf tree j (extractDigit l honest.1 honest.2 j),
-      xmssAuthF h sk l tree lf, BitVec.ofNat (htCtrBits l) ctr⟩ : HtLayerSig l) = s := by
-    have hwots : (fun j => chainNode h sk l lf tree j (extractDigit l honest.1 honest.2 j)) =
-        s.wots := by
-      rw [hw]
-      exact funext fun j => (chains j).symm
-    cases s
-    congr
-    exact auth.symm
-  rw [fields]
+  have hwots : (fun j => chainNode h sk l lf tree j (extractDigitC l honest.1 honest.2 j)) =
+      s.wots := by
+    rw [hw]
+    exact funext fun j => (chains j).symm
+  unfold v3SignHtLayerCF
+  dsimp only [Bind.bind, Option.bind, Pure.pure]
+  change (findWotsCtrCF h l lf tree canonical target >>= _) = _
+  have found' : findWotsCtrCF h l lf tree canonical target = some ctr := found
+  rw [found']
+  change some ((⟨fun j => chainNode h sk l lf tree j (extractDigitC l honest.1 honest.2 j),
+    Function.update A (authZero l) (carryClear l (A (authZero l))),
+    BitVec.ofNat (htCtrBits l) ctr⟩ : HtLayerSig l), xmssRootF h sk l tree) =
+    some (s, xmssRootF h sk l tree)
+  rw [hwots, hauth, hctrEq]
 
 def decipher (h : Hash) (msg : Message) (sig : Sig) : HMsgDecoded :=
   decodeHMsg (h (reqHMsg sig.ctrFts.toNat sig.rand msg))
@@ -1135,13 +1147,13 @@ def htInput (h : Hash) (sk : Node) (d : HMsgDecoded) (l : Fin 4) : Node :=
 def VerifyPath (h : Hash) (sk : SecretKey) (d : HMsgDecoded) (s : Sig) (r0 r1 r2 : Node) : Prop :=
   let t := d.treeIdx.val
   let rb := bgsVerifyF h d s.uPath s.bgs6 s.bgs7
-  v3VerifyHtLayerF h t 0 (s.ht 0) rb = some r0 ∧
-  v3VerifyHtLayerF h t 1 (s.ht 1) r0 = some r1 ∧
-  v3VerifyHtLayerF h t 2 (s.ht 2) r1 = some r2 ∧
-  v3VerifyHtLayerF h t 3 (s.ht 3) r2 = some (unpackNode16 (v3KeygenF h sk))
+  v3VerifyHtLayerCF h t 0 (s.ht 0) rb = some r0 ∧
+  v3VerifyHtLayerCF h t 1 (s.ht 1) r0 = some r1 ∧
+  v3VerifyHtLayerCF h t 2 (s.ht 2) r1 = some r2 ∧
+  v3VerifyHtLayerCF h t 3 (s.ht 3) r2 = some (unpackNode16 (v3KeygenF h sk))
 
 theorem verification_path (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
-    (accepted : v3VerifyStructF h msg (v3KeygenF h sk) s = true) :
+    (accepted : v3VerifyStructCF h msg (v3KeygenF h sk) s = true) :
     hmsgAccept (h (reqHMsg s.ctrFts.toNat s.rand msg)) = true ∧
       ∃ r0 r1 r2, VerifyPath h sk (decipher h msg s) s r0 r1 r2 := by
   let ans := h (reqHMsg s.ctrFts.toNat s.rand msg)
@@ -1150,25 +1162,25 @@ theorem verification_path (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
   have ha : hmsgAccept ans = true := by
     by_contra hn
     have hn' : hmsgAccept ans = false := Bool.eq_false_of_not_eq_true hn
-    unfold v3VerifyStructF at accepted
+    unfold v3VerifyStructCF at accepted
     change (if !hmsgAccept ans then false else _) = true at accepted
     rw [hn'] at accepted
     cases accepted
   refine ⟨ha, ?_⟩
-  unfold v3VerifyStructF at accepted
+  unfold v3VerifyStructCF at accepted
   change (if !hmsgAccept ans then false else _) = true at accepted
   rw [ha] at accepted
   simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at accepted
-  change (match v3VerifyHtLayerF h d.treeIdx.val 0 (s.ht 0) rb with
+  change (match v3VerifyHtLayerCF h d.treeIdx.val 0 (s.ht 0) rb with
     | none => false
     | some a =>
-      match v3VerifyHtLayerF h d.treeIdx.val 1 (s.ht 1) a with
+      match v3VerifyHtLayerCF h d.treeIdx.val 1 (s.ht 1) a with
       | none => false
       | some b =>
-        match v3VerifyHtLayerF h d.treeIdx.val 2 (s.ht 2) b with
+        match v3VerifyHtLayerCF h d.treeIdx.val 2 (s.ht 2) b with
         | none => false
         | some c =>
-          match v3VerifyHtLayerF h d.treeIdx.val 3 (s.ht 3) c with
+          match v3VerifyHtLayerCF h d.treeIdx.val 3 (s.ht 3) c with
           | none => false
           | some e => decide (e = unpackNode16 (v3KeygenF h sk))) = true at accepted
   split at accepted
@@ -1189,8 +1201,8 @@ theorem verification_path (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
 structure LayerAudit (h : Hash) (sk : Node) (d : HMsgDecoded) (l : Fin 4)
     (s : HtLayerSig l) (claim : Node) : Prop where
   clear : Clear h (htLayerChecks h sk d.treeIdx.val l s claim)
-  exposed : WotsExposed h d.treeIdx.val l s claim (htInput h sk d l)
-  binding : WotsDigestBinding h d.treeIdx.val l s claim (htInput h sk d l)
+  exposed : WotsExposed h sk d.treeIdx.val l s claim (htInput h sk d l)
+  binding : WotsDigestBinding h sk d.treeIdx.val l s claim (htInput h sk d l)
 
 structure VerificationAudit (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig) : Prop where
   bgs : Clear h (bgsChecks h (skSeedOf sk) (decipher h msg s) s.uPath s.bgs6 s.bgs7)
@@ -1208,13 +1220,14 @@ theorem ht_top_tree (d : HMsgDecoded) : htTreeAddr d.treeIdx.val (3 : Fin 4) = 0
   rw [h]
 
 theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
-    (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
+    (accept : v3VerifyStructCF h msg (v3KeygenF h sk) s = true)
+    (cleared : CarryCleared s)
     (audit : VerificationAudit h sk msg s) :
     let d := decipher h msg s
     s.uPath = bgsSignUPathF h (skSeedOf sk) (bgsTree d) d.uIdx.val ∧
     s.bgs6 = honestRound6 h (skSeedOf sk) d ∧
     s.bgs7 = honestRound5 h (skSeedOf sk) d ∧
-    ∀ l, v3SignHtLayerF h (skSeedOf sk) d.treeIdx.val l (htInput h (skSeedOf sk) d l) =
+    ∀ l, v3SignHtLayerCF h (skSeedOf sk) d.treeIdx.val l (htInput h (skSeedOf sk) d l) =
       some (s.ht l, htRoot h (skSeedOf sk) d l) := by
   let d := decipher h msg s
   let ss := skSeedOf sk
@@ -1229,9 +1242,9 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     rw [unpackNode16_packNode16, ht_top_tree]
     rfl
   have pull (l : Fin 4) (q : Node) (prec : LayerAudit h ss d l (s.ht l) q)
-      (step : v3VerifyHtLayerF h d.treeIdx.val l (s.ht l) q = some (root l)) :
-      q = input l ∧ v3SignHtLayerF h ss d.treeIdx.val l (input l) = some (s.ht l, root l) :=
-    ht_layer_extract h ss d.treeIdx.val l (s.ht l) q (input l) d.treeIdx.isLt step
+      (step : v3VerifyHtLayerCF h d.treeIdx.val l (s.ht l) q = some (root l)) :
+      q = input l ∧ v3SignHtLayerCF h ss d.treeIdx.val l (input l) = some (s.ht l, root l) :=
+    ht_layer_extract h ss d.treeIdx.val l (s.ht l) q (input l) d.treeIdx.isLt (cleared l) step
       prec.clear prec.exposed prec.binding
   rw [htop] at top
   obtain ⟨ec, s3⟩ := pull 3 c a3 top
@@ -1253,24 +1266,25 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
   · exact s3
 
 theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
-    (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
+    (accept : v3VerifyStructCF h msg (v3KeygenF h sk) s = true)
+    (cleared : CarryCleared s)
     (audit : VerificationAudit h sk msg s)
     (rand : s.rand = loNode (h (reqPrfMsg (skPrfOf sk) msg)))
     (counter : findFtsCtrF h s.rand msg = some s.ctrFts.toNat) :
-    v3SignStructF h sk msg = some s := by
+    v3SignStructCF h sk msg = some s := by
   let d := decipher h msg s
   let ss := skSeedOf sk
   let root := htRoot h ss d
   let input := htInput h ss d
-  obtain ⟨u, rounds6, round7, layers⟩ := accepted_fields h sk msg s accept audit
-  unfold v3SignStructF
+  obtain ⟨u, rounds6, round7, layers⟩ := accepted_fields h sk msg s accept cleared audit
+  unfold v3SignStructCF
   dsimp only [Bind.bind, Option.bind, Pure.pure]
   rw [← rand, counter]
   dsimp only
-  change ((v3SignHtLayerF h ss d.treeIdx.val 0 (input 0)).bind fun
-    | (l0, r0) => (v3SignHtLayerF h ss d.treeIdx.val 1 r0).bind fun
-      | (l1, r1) => (v3SignHtLayerF h ss d.treeIdx.val 2 r1).bind fun
-        | (l2, r2) => (v3SignHtLayerF h ss d.treeIdx.val 3 r2).bind fun
+  change ((v3SignHtLayerCF h ss d.treeIdx.val 0 (input 0)).bind fun
+    | (l0, r0) => (v3SignHtLayerCF h ss d.treeIdx.val 1 r0).bind fun
+      | (l1, r1) => (v3SignHtLayerCF h ss d.treeIdx.val 2 r1).bind fun
+        | (l2, r2) => (v3SignHtLayerCF h ss d.treeIdx.val 3 r2).bind fun
           | (l3, _) => some ({
               rand := s.rand
               uPath := bgsSignUPathF h ss (bgsTree d) d.uIdx.val
@@ -1286,10 +1300,10 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
   have l1 := layers 1
   have l2 := layers 2
   have l3 := layers 3
-  change v3SignHtLayerF h ss d.treeIdx.val 0 (input 0) = some (s.ht 0, root 0) at l0
-  change v3SignHtLayerF h ss d.treeIdx.val 1 (root 0) = some (s.ht 1, root 1) at l1
-  change v3SignHtLayerF h ss d.treeIdx.val 2 (root 1) = some (s.ht 2, root 2) at l2
-  change v3SignHtLayerF h ss d.treeIdx.val 3 (root 2) = some (s.ht 3, root 3) at l3
+  change v3SignHtLayerCF h ss d.treeIdx.val 0 (input 0) = some (s.ht 0, root 0) at l0
+  change v3SignHtLayerCF h ss d.treeIdx.val 1 (root 0) = some (s.ht 1, root 1) at l1
+  change v3SignHtLayerCF h ss d.treeIdx.val 2 (root 1) = some (s.ht 2, root 2) at l2
+  change v3SignHtLayerCF h ss d.treeIdx.val 3 (root 2) = some (s.ht 3, root 3) at l3
   rw [l0]
   simp only [Option.bind]
   rw [l1]
@@ -1467,17 +1481,17 @@ theorem bgs_round_edge_use5 (h : Hash) (sk : Node) (tree : BitVec 64) (ow lf : N
 theorem wots_chain_use (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (claim : Node) (c : Fin (htL l))
     (short : let dig := wotsDigestNode h l (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim
-      extractDigit l dig.1 dig.2 c < htW l - 1) :
+      extractDigitC l dig.1 dig.2 c < htW l - 1) :
     let lf := htLeafIdx t l
     let tree := htTreeAddr t l
     let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
-    let step := extractDigit l dig.1 dig.2 c
+    let step := extractDigitC l dig.1 dig.2 c
     ∃ p ∈ htLayerChecks h sk t l s claim,
       p.1 = reqWotsStep l.val lf c.val step tree (s.wots c) := by
   let lf := htLeafIdx t l
   let tree := htTreeAddr t l
   let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
-  let step := extractDigit l dig.1 dig.2 c
+  let step := extractDigitC l dig.1 dig.2 c
   let req := chainRequest (w0WotsStep l.val lf c.val) tree
   let canon := chainNode h sk l lf tree c step
   have hs : 0 < htW l - 1 - step := Nat.sub_pos_of_lt short

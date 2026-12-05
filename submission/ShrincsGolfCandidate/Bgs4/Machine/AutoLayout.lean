@@ -130,9 +130,9 @@ theorem KG_PC_hbt_tree_done_eq_images : KG_PC_hbt_tree_done = Images.KG_PC_hbt_t
 theorem KG_PC_hbt_pad_leaf_eq_images : KG_PC_hbt_pad_leaf = Images.KG_PC_hbt_pad_leaf := rfl
 theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
-/-! ## `signImage`: 2218 words (8872 B) -/
+/-! ## `signImage`: 2219 words (8876 B) -/
 
-def SG_WORDS : Nat := 2218
+def SG_WORDS : Nat := 2219
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 
@@ -545,8 +545,8 @@ theorem codeAt_SG_ht_sign_l3_leaf : CodeAt signImage SG_PC_ht_sign_l3_leaf SG_CO
       from rfl) ▸ List.take_prefix _ _⟩
 
 def SG_IDX_gamma_select_body : Nat := 2196
-def SG_LEN_gamma_select_body : Nat := 22
-def SG_CODE_gamma_select_body : List (BitVec 32) := (signCode.drop 2196).take 22
+def SG_LEN_gamma_select_body : Nat := 23
+def SG_CODE_gamma_select_body : List (BitVec 32) := (signCode.drop 2196).take 23
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_gamma_select_body : CodeAt signImage SG_PC_gamma_select_body SG_CODE_gamma_select_body :=
   ⟨by decide, by decide, by decide,
@@ -726,9 +726,9 @@ theorem SG_PC_gs_bit_eq_images : SG_PC_gs_bit = Images.SG_PC_gs_bit := rfl
 theorem SG_PC_gs_nz_eq_images : SG_PC_gs_nz = Images.SG_PC_gs_nz := rfl
 theorem SG_PC_gs_ret_eq_images : SG_PC_gs_ret = Images.SG_PC_gs_ret := rfl
 
-/-! ## `verifyImage`: 1637 words (6548 B) -/
+/-! ## `verifyImage`: 1638 words (6552 B) -/
 
-def VR_WORDS : Nat := 1637
+def VR_WORDS : Nat := 1638
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 
@@ -1064,8 +1064,8 @@ theorem codeAt_VR_unpack_sig : CodeAt verifyImage VR_PC_unpack_sig VR_CODE_unpac
       from rfl) ▸ List.take_prefix _ _⟩
 
 def VR_IDX_gamma_select_body : Nat := 1615
-def VR_LEN_gamma_select_body : Nat := 22
-def VR_CODE_gamma_select_body : List (BitVec 32) := (verifyCode.drop 1615).take 22
+def VR_LEN_gamma_select_body : Nat := 23
+def VR_CODE_gamma_select_body : List (BitVec 32) := (verifyCode.drop 1615).take 23
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_gamma_select_body : CodeAt verifyImage VR_PC_gamma_select_body VR_CODE_gamma_select_body :=
   ⟨by decide, by decide, by decide,

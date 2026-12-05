@@ -245,7 +245,7 @@ theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
       omega)]
     rw [getMem_writeBytesAsWords_ne _ SEL_BASE d180GammaData a (by
       intro j hj heq; rw [hsel_len] at hj
-      rw [heq, show SEL_BASE = BitVec.ofNat 64 0xfff760 from rfl, toNat_add_small 0xfff760 (8 * j) (by omega)] at ha2
+      rw [heq, show SEL_BASE = BitVec.ofNat 64 0xfff870 from rfl, toNat_add_small 0xfff870 (8 * j) (by omega)] at ha2
       unfold SEL_LO at ha2; omega)]
     rfl
 
@@ -899,7 +899,7 @@ def RanksAt (s : MachineState) (ans : BitVec 256) : Prop :=
     (s.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val
 
 def HMSG_OK_MAX_STEPS  : Nat := 107 + 8 * RANK_LOOKUP_MAX
-def HMSG_OK_MAX_CYCLES : Nat := 161 + 8 * RANK_LOOKUP_MAX
+def HMSG_OK_MAX_CYCLES : Nat := 209 + 8 * RANK_LOOKUP_MAX
 
 theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r : RVal) (i : Nat)
     (ans : BitVec 256) (m : MemoPR) (s : MachineState)
@@ -988,7 +988,7 @@ theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r :
     (hm05 ADDR_POS (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> decide)).trans hpos
   have hdig5_1 : s5.getMem 0x1248#64 = hMsgW1 ans :=
     (hm05 0x1248#64 (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> decide)).trans hdig.2.1
-  refine ⟨1 + (78 + costEr) + 10 + 1 + 7 + 10, 1 + (132 + costEr) + 10 + 1 + 7 + 10, s6,
+  refine ⟨1 + (78 + costEr) + 10 + 1 + 7 + 10, 1 + (180 + costEr) + 10 + 1 + 7 + 10, s6,
     by unfold HMSG_OK_MAX_STEPS; omega, by unfold HMSG_OK_MAX_CYCLES; omega,
     Steps.of_eq (hj0.trans (hst2.trans (hst3.trans (hj4.trans (hst5.trans hst6)))))
       (by simp [oSymSave.res, oSymPre.res]; omega) (by simp [oSymSave.res, oSymPre.res]; omega),

@@ -1726,23 +1726,23 @@ theorem MemEqOutside.getWord32 {ranges : List (Nat × Nat)} {s t : MachineState}
 
 /-! ### D180 select table frame (`SelTableAt`)
 
-`initialState` loads `d180GammaData` (`2,195` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
-`dataBase = SEL_BASE = 0xfff760` with `writeBytesAsWords`; no image stores into `[0xfff760, 2^24)` (the
+`initialState` loads `d180GammaData` (`1,935` B, block-55 Elias-gamma gaps and anchor pairs) at
+`dataBase = SEL_BASE = 0xfff870` with `writeBytesAsWords`; no image stores into `[0xfff870, 2^24)` (the
 stack grows down from `SEL_BASE`). `SelTableAt s` says the table bytes are intact in `s`. It is established by
 `SelTableAt.of_writeBytesAsWords`, survives the input loads below it (`SelTableAt.writeBytesAsWords_below`)
 and the `.x2` setup (`SelTableAt.setReg`), and is carried across any run whose memory frame lies below
-`0xfff760` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`). -/
+`0xfff870` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`). -/
 
 /-- First byte address of the D180 select table (`= SEL_BASE.toNat = dataBase signImage`). -/
-def SEL_LO : Nat := 0xfff760
+def SEL_LO : Nat := 0xfff870
 
 theorem SEL_BASE_toNat : SEL_BASE.toNat = SEL_LO := rfl
 
-/-- The `2,195`-byte D180 select table is intact at `SEL_BASE`. -/
+/-- The `1,935`-byte D180 gamma table is intact at `SEL_BASE`. -/
 def SelTableAt (s : MachineState) : Prop :=
-  ∀ i < 2195, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
+  ∀ i < 1935, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
 
-theorem sel_addr_toNat (i : Nat) (hi : i < 2195) :
+theorem sel_addr_toNat (i : Nat) (hi : i < 1935) :
     (SEL_BASE + BitVec.ofNat 64 i).toNat = SEL_LO + i := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, SEL_BASE_toNat, SEL_LO]; omega
 
@@ -1754,7 +1754,7 @@ theorem SelTableAt.of_writeBytesAsWords (s : MachineState) :
     (by rw [SEL_BASE_toNat, hlen]; decide) i (by omega)]
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
 
-/-- Any state transformation that leaves every dword at `≥ 0xfff760` alone preserves the table. -/
+/-- Any state transformation that leaves every dword at `≥ 0xfff870` alone preserves the table. -/
 theorem SelTableAt.of_getMem_eq {s t : MachineState} (h : SelTableAt s)
     (heq : ∀ a : Word, SEL_LO ≤ a.toNat → t.getMem a = s.getMem a) : SelTableAt t := by
   intro i hi
@@ -1776,7 +1776,7 @@ theorem SelTableAt.setPC {s : MachineState} (h : SelTableAt s) (p : Word) :
     SelTableAt (s.setPC p) :=
   h.of_getMem_eq fun _ _ => MachineState.getMem_setPC
 
-/-- Loading an input buffer that ends at or below `0xfff760` keeps the table. -/
+/-- Loading an input buffer that ends at or below `0xfff870` keeps the table. -/
 theorem SelTableAt.writeBytesAsWords_below {s : MachineState} (h : SelTableAt s)
     (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ SEL_LO) :
     SelTableAt (s.writeBytesAsWords base bs) := by
@@ -3127,7 +3127,7 @@ theorem runChain_cost_le (thr start n : Nat) :
 /-! ### 4.4 Inline `chain_idx` (`7` insns): HT chain `ci` → `NARR` index
 
 `a0 ← 8 + l` if `ci = step1Idx` (`CTRS[6]`), else `OB_l + ci − [ci > step1Idx]` (`s1 = l`, `s5 = OB_l`).
-Two instances: `x = s8` in `ht_build_tree` (keygen `0x1278`, sign `0x2195`), `x = s6` in `ht_ver_tree`
+Two instances: `x = s8` in `ht_build_tree` (keygen `0x1278`, sign `0x2208`), `x = s6` in `ht_ver_tree`
 (verify `0x1d64`). Both fall through to the `done` label at `base + 28`. -/
 
 /-- `NARR` index of HT chain `ci` of layer `l` (`ob = OB_l`, `s1 = step1Idx`). -/

@@ -2,13 +2,13 @@ import ShrincsGolfCandidate.Bgs4.Params
 import ShrincsGolfCandidate.Bgs4.D180GammaData
 
 /-!
-# Wave 9B Tier 1B RV64IM Program Images (`S = 2888` B, `C = 577600`, `A_base = 21262` B, `A_compact = 20294` B)
+# Wave 9B Tier 1B RV64IM Program Images (`S = 2888` B, `C = 577600`, `A_base = 20750` B, `A_compact = 19782` B)
 
 - `keygenImage`: 363 instructions (1452 bytes), `data = []` (replaced by `CompactKeygenBgs4` 484 B).
-- `signImage`:   2218 instructions + 2195 B `d180GammaData` (11067 bytes).
-- `verifyImage`: 1637 instructions + 2195 B `d180GammaData` (8743 bytes).
-- `data` of sign/verify = `d180GammaData` (`blk = 32`, `168` anchors, `2,195 B`; 2,208 B allocation),
-  loaded at `dataBase = SEL_BASE = 0xfff760`; `sp` starts there too.
+- `signImage`:   2219 instructions + 1935 B `d180GammaData` (10811 bytes).
+- `verifyImage`: 1638 instructions + 1935 B `d180GammaData` (8487 bytes).
+- `data` of sign/verify = `d180GammaData` (`blk = 55`, `98` anchors, `1,935 B` 16-byte base aligned),
+  loaded at `dataBase = SEL_BASE = 0xfff870`; `sp` starts there too.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.Images
@@ -152,8 +152,8 @@ def signCode : List (BitVec 32) := [
   0x00be1e13#32, 0x51be0e13#32, 0x00be1e13#32, 0x53fe0e13#32, 0x00be1e13#32, 0x1a2e0e13#32, 0x00be1e13#32, 0x03c3f3b3#32,
   0x00000e93#32, 0x00400f13#32, 0x02a3ffb3#32, 0x001e9593#32, 0x00b305b3#32, 0x01f59023#32, 0x02a3d3b3#32, 0x001e8e93#32,
   0xffeec4e3#32, 0x0182b383#32, 0x03c3f3b3#32, 0x00800f13#32, 0x02a3ffb3#32, 0x001e9593#32, 0x00b305b3#32, 0x01f59023#32,
-  0x02a3d3b3#32, 0x001e8e93#32, 0xffeec4e3#32, 0xfffe8e93#32, 0x001e9593#32, 0x00b305b3#32, 0x0005df83#32, 0x005fd393#32,
-  0x00239393#32, 0x002383b3#32, 0x0023de03#32, 0x784012ef#32, 0x00759023#32, 0xfc0e9ce3#32, 0x00008067#32, 0x00751293#32,
+  0x02a3d3b3#32, 0x001e8e93#32, 0xffeec4e3#32, 0xfffe8e93#32, 0x001e9593#32, 0x00b305b3#32, 0x0005df83#32, 0x03700713#32,
+  0x02efd3b3#32, 0x00239393#32, 0x002383b3#32, 0x784012ef#32, 0x00759023#32, 0xfc0e9ce3#32, 0x00008067#32, 0x00751293#32,
   0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x00001337#32, 0x20030313#32, 0x00033703#32, 0x00833783#32, 0x01034803#32,
   0x03881393#32, 0x0087de13#32, 0x01c3e3b3#32, 0x0302be03#32, 0x03c3d8b3#32, 0x0382be83#32, 0x091ee463#32, 0x0202bf03#32,
   0x0282bf83#32, 0x03e885b3#32, 0x03e8b3b3#32, 0x03f886b3#32, 0x03f8be33#32, 0x007686b3#32, 0x0076b3b3#32, 0x007e0e33#32,
@@ -341,10 +341,10 @@ def signCode : List (BitVec 32) := [
   0x8a8ff0ef#32, 0x001c0c13#32, 0xefac4ce3#32, 0x00000c13#32, 0x00900c93#32, 0x00900293#32, 0x418282b3#32, 0x00100313#32,
   0x00531333#32, 0x018a53b3#32, 0x0013c393#32, 0x00730333#32, 0x00531313#32, 0x000802b7#32, 0x006282b3#32, 0x0002b703#32,
   0x0082b783#32, 0x0102b803#32, 0x01840533#32, 0x85cff0ef#32, 0x001c0c13#32, 0xfd9c40e3#32, 0x00013083#32, 0x00813b03#32,
-  0x01013c03#32, 0x01813c83#32, 0x02010113#32, 0x00008067#32, 0x0003d383#32, 0x01ffff93#32, 0x040f8663#32, 0x00100f13#32,
-  0x00000513#32, 0x003e5613#32, 0x00260633#32, 0x2a064603#32, 0x007e7713#32, 0x00e65633#32, 0x00167613#32, 0x001e0e13#32,
-  0x00151513#32, 0x00c50533#32, 0x00051463#32, 0x002f0f13#32, 0xffff0f13#32, 0xfc0f18e3#32, 0x00a383b3#32, 0xffff8f93#32,
-  0xfa0f9ee3#32, 0x00028067#32
+  0x01013c03#32, 0x01813c83#32, 0x02010113#32, 0x00008067#32, 0x0023de03#32, 0x0003d383#32, 0x02efffb3#32, 0x040f8663#32,
+  0x00100f13#32, 0x00000513#32, 0x003e5613#32, 0x00260633#32, 0x18864603#32, 0x007e7713#32, 0x00e65633#32, 0x00167613#32,
+  0x001e0e13#32, 0x00151513#32, 0x00c50533#32, 0x00051463#32, 0x002f0f13#32, 0xffff0f13#32, 0xfc0f18e3#32, 0x00a383b3#32,
+  0xffff8f93#32, 0xfa0f9ee3#32, 0x00028067#32
 ]
 
 def verifyCode : List (BitVec 32) := [
@@ -435,8 +435,8 @@ def verifyCode : List (BitVec 32) := [
   0x51be0e13#32, 0x00be1e13#32, 0x53fe0e13#32, 0x00be1e13#32, 0x1a2e0e13#32, 0x00be1e13#32, 0x03c3f3b3#32, 0x00000e93#32,
   0x00400f13#32, 0x02a3ffb3#32, 0x001e9593#32, 0x00b305b3#32, 0x01f59023#32, 0x02a3d3b3#32, 0x001e8e93#32, 0xffeec4e3#32,
   0x0182b383#32, 0x03c3f3b3#32, 0x00800f13#32, 0x02a3ffb3#32, 0x001e9593#32, 0x00b305b3#32, 0x01f59023#32, 0x02a3d3b3#32,
-  0x001e8e93#32, 0xffeec4e3#32, 0xfffe8e93#32, 0x001e9593#32, 0x00b305b3#32, 0x0005df83#32, 0x005fd393#32, 0x00239393#32,
-  0x002383b3#32, 0x0023de03#32, 0x635002ef#32, 0x00759023#32, 0xfc0e9ce3#32, 0x00008067#32, 0x00751293#32, 0x00003337#32,
+  0x001e8e93#32, 0xffeec4e3#32, 0xfffe8e93#32, 0x001e9593#32, 0x00b305b3#32, 0x0005df83#32, 0x03700713#32, 0x02efd3b3#32,
+  0x00239393#32, 0x002383b3#32, 0x635002ef#32, 0x00759023#32, 0xfc0e9ce3#32, 0x00008067#32, 0x00751293#32, 0x00003337#32,
   0xc0030313#32, 0x006282b3#32, 0x00001337#32, 0x20030313#32, 0x00033703#32, 0x00833783#32, 0x01034803#32, 0x03881393#32,
   0x0087de13#32, 0x01c3e3b3#32, 0x0302be03#32, 0x03c3d8b3#32, 0x0382be83#32, 0x091ee463#32, 0x0202bf03#32, 0x0282bf83#32,
   0x03e885b3#32, 0x03e8b3b3#32, 0x03f886b3#32, 0x03f8be33#32, 0x007686b3#32, 0x0076b3b3#32, 0x007e0e33#32, 0x01c86a63#32,
@@ -549,16 +549,17 @@ def verifyCode : List (BitVec 32) := [
   0x02b00a93#32, 0x00c0006f#32, 0x00800293#32, 0x02a00a93#32, 0x00005337#32, 0x9c030313#32, 0x00530333#32, 0x00035803#32,
   0x04090513#32, 0x000a8593#32, 0xc65ff0ef#32, 0x00060793#32, 0x01590933#32, 0x04090913#32, 0x01c0006f#32, 0x04090513#32,
   0x01e00593#32, 0xc49ff0ef#32, 0x00060793#32, 0x00000813#32, 0x05e90913#32, 0x00048513#32, 0x9adff0ef#32, 0x00148493#32,
-  0xef44cae3#32, 0x00000513#32, 0x0080006f#32, 0x00100513#32, 0x00013083#32, 0x01010113#32, 0x00008067#32, 0x0003d383#32,
-  0x01ffff93#32, 0x040f8663#32, 0x00100f13#32, 0x00000513#32, 0x003e5613#32, 0x00260633#32, 0x2a064603#32, 0x007e7713#32,
-  0x00e65633#32, 0x00167613#32, 0x001e0e13#32, 0x00151513#32, 0x00c50533#32, 0x00051463#32, 0x002f0f13#32, 0xffff0f13#32,
-  0xfc0f18e3#32, 0x00a383b3#32, 0xffff8f93#32, 0xfa0f9ee3#32, 0x00028067#32
+  0xef44cae3#32, 0x00000513#32, 0x0080006f#32, 0x00100513#32, 0x00013083#32, 0x01010113#32, 0x00008067#32, 0x0023de03#32,
+  0x0003d383#32, 0x02efffb3#32, 0x040f8663#32, 0x00100f13#32, 0x00000513#32, 0x003e5613#32, 0x00260633#32, 0x18864603#32,
+  0x007e7713#32, 0x00e65633#32, 0x00167613#32, 0x001e0e13#32, 0x00151513#32, 0x00c50533#32, 0x00051463#32, 0x002f0f13#32,
+  0xffff0f13#32, 0xfc0f18e3#32, 0x00a383b3#32, 0xffff8f93#32, 0xfa0f9ee3#32, 0x00028067#32
 ]
 
 def gammaSelectCode : List (BitVec 32) := [
-  0x002383b3#32, 0x0023de03#32, 0x0003d383#32, 0x01ffff93#32, 0x040f8663#32, 0x00100f13#32, 0x00000513#32, 0x003e5613#32,
-  0x00260633#32, 0x2a064603#32, 0x007e7713#32, 0x00e65633#32, 0x00167613#32, 0x001e0e13#32, 0x00151513#32, 0x00c50533#32,
-  0x00051463#32, 0x002f0f13#32, 0xffff0f13#32, 0xfc0f18e3#32, 0x00a383b3#32, 0xffff8f93#32, 0xfa0f9ee3#32, 0x00028067#32
+  0x00239393#32, 0x002383b3#32, 0x0023de03#32, 0x0003d383#32, 0x02efffb3#32, 0x040f8663#32, 0x00100f13#32, 0x00000513#32,
+  0x003e5613#32, 0x00260633#32, 0x18864603#32, 0x007e7713#32, 0x00e65633#32, 0x00167613#32, 0x001e0e13#32, 0x00151513#32,
+  0x00c50533#32, 0x00051463#32, 0x002f0f13#32, 0xffff0f13#32, 0xfc0f18e3#32, 0x00a383b3#32, 0xffff8f93#32, 0xfa0f9ee3#32,
+  0x00028067#32
 ]
 
 def keygenImage : Image := ⟨keygenCode, []⟩
@@ -566,15 +567,15 @@ def signImage   : Image := ⟨signCode, d180GammaData⟩
 def verifyImage : Image := ⟨verifyCode, d180GammaData⟩
 
 /-- Address of the D180 gamma table (= contract `dataBase` of sign / verify, = initial `sp`). -/
-def SEL_BASE : Word := 0xfff760#64
+def SEL_BASE : Word := 0xfff870#64
 
 theorem signImage_data : signImage.data = d180GammaData := rfl
 theorem verifyImage_data : verifyImage.data = d180GammaData := rfl
 
-theorem dataBase_sign : Riscv.dataBase signImage = 0xfff760 := by
+theorem dataBase_sign : Riscv.dataBase signImage = 0xfff870 := by
   rw [Riscv.dataBase, signImage_data, d180GammaData_length]; rfl
 
-theorem dataBase_verify : Riscv.dataBase verifyImage = 0xfff760 := by
+theorem dataBase_verify : Riscv.dataBase verifyImage = 0xfff870 := by
   rw [Riscv.dataBase, verifyImage_data, d180GammaData_length]; rfl
 
 theorem dataBase_keygen : Riscv.dataBase keygenImage = 0x1000000 := rfl
@@ -595,15 +596,15 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 8000 in
 theorem image_sizes :
     keygenImage.byteSize = 1452 ∧
-    signImage.byteSize = 11067 ∧
-    verifyImage.byteSize = 8743 := by
+    signImage.byteSize = 10811 ∧
+    verifyImage.byteSize = 8487 := by
   refine ⟨rfl, ?_, ?_⟩ <;> decide +kernel
 
 set_option maxRecDepth 8000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize +
     (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 21262 := by
+    (submission.image .verify).byteSize = 20750 := by
   decide +kernel
 
 set_option maxRecDepth 8000 in

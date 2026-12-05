@@ -331,24 +331,29 @@ theorem localize_forgery2899 {h : Hash} {v : CircuitVals} {disclosed : Label →
     (hver : evalWithAnswerFn h (verifyIdeal (msg, pkRootOf (v.av topRootSite), sig)) = some ()) :
     ∃ (p : ParsedSig) (gd : GoodDigest) (ctrs : Fin D_LAYERS → Nat) (cws : Fin D_LAYERS → WotsDigits),
       decodeSig sig = some p ∧
-      decodeHMsg (h (wireHMsg p.r msg)) = some gd ∧
+      decodeHMsgV v (h (wireHMsg p.r msg)) = some gd ∧
       bgsDigestCoveredGT signedDigests gd ∧
       (∀ l : Fin D_LAYERS, signedWots (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩) = some (ctrs l, cws l)) ∧
-      p = canonicalParsedSig v gd cws p.r ctrs ∧
-      sig = encodeSig (canonicalParsedSig v gd cws p.r ctrs) := by
+      p = gcStripSig (canonicalParsedSig v gd cws p.r ctrs) ∧
+      sig = encodeSig (gcStripSig (canonicalParsedSig v gd cws p.r ctrs)) := by
   unfold verifyIdeal at hver
   dsimp only at hver
   cases hdec : decodeSig sig with
   | none => rw [hdec] at hver; simp at hver
-  | some p =>
+  | some p0 =>
     rw [hdec] at hver
     dsimp only at hver
     rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hver
-    cases hmsg : decodeHMsg (h (wireHMsg p.r msg)) with
+    cases hmsg : decodeHMsgLo (h (wireHMsg p0.r msg)) with
     | none => rw [hmsg] at hver; simp at hver
     | some gd =>
       rw [hmsg] at hver
       dsimp only at hver
+      have henc0 := decodeSig_encodable hdec
+      set c16 := gateC16 (h (wireHMsg p0.r msg)) with hc16_def
+      have hc16lt : c16 < 2 ^ 16 := gateC16_lt _
+      set p := gcSpliceSig p0 c16 with hp_def
+      have hp0 : p0 = gcStripSig p := (gcStripSig_gcSpliceSig henc0 hc16lt).symm
       rw [evalWithAnswerFn_bind] at hver
       set frRoot := evalWithAnswerFn h (bgsVerifyFtsM gd (bgsNodesOf p)) with hfr_def
       rw [evalWithAnswerFn_bind] at hver
@@ -359,9 +364,7 @@ theorem localize_forgery2899 {h : Hash} {v : CircuitVals} {disclosed : Label →
         dsimp only at hver
         split_ifs at hver with htop
         · let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
-          have henc := decodeSig_encodable hdec
-          have hctr24 : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24 := fun l =>
-            lt_of_lt_of_le (henc.1 l) (le_trans (htMaxCtr_le l.val) (by decide))
+          have hctr24 : ∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val := fun l => henc0.1 l
           obtain ⟨hfrEq, hhtAll⟩ := verifyHtLoop_backward hrun.toUniv p hctr24 pos gd.inRange frRoot topRoot hht htop
           obtain ⟨hcov, hbgsLayers, hbgsAuth⟩ := bgsVerifyFtsM_backward2899 hrun gd (bgsNodesOf p)
             (by rw [← hfr_def]; exact hfrEq)
@@ -370,7 +373,7 @@ theorem localize_forgery2899 {h : Hash} {v : CircuitVals} {disclosed : Label →
           have hlayerSpec : ∀ l : Fin D_LAYERS,
               let w := wotsLeafOfPos l pos
               signedWots w = some (ctrs l, cws l) ∧
-              p.ctrsHt l = ctrs l ∧
+              p.ctrsHt l = ctrs l % htWireRadix l.val ∧
               reconstructWotsChains l.val (cws l) (htStep1Of p l.val) (htOthersOf p l.val) =
                 htSavedChains v l w.tree w.leaf (cws l) ∧
               htAuthOf p l.val = htAuthPiece v pos l :=
@@ -394,9 +397,26 @@ theorem localize_forgery2899 {h : Hash} {v : CircuitVals} {disclosed : Label →
           have hbgsAll := bgsSlices_eq_canonical v gd (bgsNodesOf p) hbgsLayers hbgsAuth
           have hpEq : p = canonicalParsedSig v gd cws p.r ctrs :=
             parsedSig_eq_canonical hbgsAll hpieces (fun l => (hlayerSpec l).2.1)
-          refine ⟨p, gd, ctrs, cws, rfl, hmsg, hcov, fun l => (hlayerSpec l).1, hpEq, ?_⟩
-          rw [← hpEq]
-          exact (encodeSig_of_decodeSig hdec).symm
+          have h39 : p.merkle ⟨GC_SLOT, by decide⟩ = gcNodeV v pos := by
+            have hA3 := (hpieces ⟨3, by decide⟩).2.2
+            have := congrArg (fun xs : List Node => xs.getD GC_LEVEL 0) hA3
+            simp only at this
+            rw [getD_htAuthOf p (by decide) (by decide), htAuthPiece_three_gc] at this
+            exact this
+          have hcT : c16 = gateTgtV v pos := by
+            have := gcTargetOf_gcSpliceSig henc0 hc16lt
+            rw [← this]; unfold gcTargetOf gateTgtV; rw [← hp_def, h39]
+          have hposAns : (⟨(extractPos (h (wireHMsg p0.r msg))).toNat, (extractPos (h (wireHMsg p0.r msg))).isLt⟩ :
+              Fin (2 ^ H_TOTAL)) = pos := by
+            apply Fin.ext
+            show (extractPos (h (wireHMsg p0.r msg))).toNat = gd.pos.toNat
+            unfold decodeHMsgLo at hmsg
+            rw [decodeHMsg_pos hmsg, extractPos_gateXor]
+          have hV : decodeHMsgV v (h (wireHMsg p0.r msg)) = some gd := by
+            unfold decodeHMsgV; rw [hposAns, ← hcT]; exact hmsg
+          refine ⟨p0, gd, ctrs, cws, rfl, hV, hcov, fun l => (hlayerSpec l).1, ?_, ?_⟩
+          · rw [hp0]; exact congrArg gcStripSig hpEq
+          · rw [← encodeSig_of_decodeSig hdec, hp0]; exact congrArg (fun q => encodeSig (gcStripSig q)) hpEq
         · simp at hver
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899

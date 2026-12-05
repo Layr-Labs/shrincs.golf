@@ -132,7 +132,7 @@ theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
 /-! ## `signImage`: 1749 words (6996 B) -/
 
-def SG_WORDS : Nat := 1771
+def SG_WORDS : Nat := 1931
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 
@@ -565,7 +565,7 @@ theorem SG_PC_hbol_zp_done_eq_images : SG_PC_hbol_zp_done = Images.SG_PC_hbol_zp
 
 /-! ## `verifyImage`: 1263 words (5052 B) -/
 
-def VR_WORDS : Nat := 1285
+def VR_WORDS : Nat := 1317
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 
@@ -879,5 +879,19 @@ theorem VR_PC_us_r_eq_images : VR_PC_us_r = Images.VR_PC_us_r := rfl
 theorem VR_PC_us_put_eq_images : VR_PC_us_put = Images.VR_PC_us_put := rfl
 theorem VR_PC_us_fail_eq_images : VR_PC_us_fail = Images.VR_PC_us_fail := rfl
 theorem VR_PC_us_ret_eq_images : VR_PC_us_ret = Images.VR_PC_us_ret := rfl
+
+/-! ## Appended `S = 2,891 B` stubs (`signStubs` at `0x2dbc`, `verifyStubs` at `0x2448`) -/
+
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_stubs : CodeAt signImage SG_PC_hwots_none signStubs :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_hwots_none.toNat - 0x1000) / 4)).take signStubs.length = signStubs
+      from by decide) ▸ List.take_prefix _ _⟩
+
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_stubs : CodeAt verifyImage VR_PC_ht_retry verifyStubs :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_ht_retry.toNat - 0x1000) / 4)).take verifyStubs.length = verifyStubs
+      from by decide) ▸ List.take_prefix _ _⟩
 
 end ShrincsGolfCandidate.Bgs4.Machine.AutoLayout

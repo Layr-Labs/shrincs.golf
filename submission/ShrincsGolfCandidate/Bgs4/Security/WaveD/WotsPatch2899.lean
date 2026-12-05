@@ -644,6 +644,48 @@ theorem decodeHWotsTarget_eq_decodeHWots0_symm (l c : Nat) (hc : c < htCarryT l)
     decodeHWotsTarget l c y = decodeHWots0 l ((carryShift l c).symm y) := by
   rw [← decodeHWotsTarget_carryShift l c hc ((carryShift l c).symm y), Equiv.apply_symm_apply]
 
+theorem decodeHWotsCarry_isNone_carryShift (l c : Nat) (y : BitVec 256) :
+    (decodeHWotsCarry l (carryShift l c y) = none) ↔ (decodeHWotsCarry l y = none) := by
+  have hW0 := htW0_pos l; have hW1 := htW1_pos l
+  have hw0_cs : (hWotsW0 (carryShift l c y)).toNat = carryShiftW0 l (c % htCarryT0 l) (hWotsW0 y).toNat := by
+    change (hWotsW0 (carryShiftFn l (c % htCarryT0 l) (c / htCarryT0 l) y)).toNat = _
+    unfold carryShiftFn
+    rw [hWotsW0_hwBuild, Nat.mod_eq_of_lt (carryShiftW0_lt64 (hWotsW0 y).isLt)]
+  have hw1_cs : (hWotsW1 (carryShift l c y)).toNat = carryShiftW1 l (c / htCarryT0 l) (hWotsW1 y).toNat := by
+    change (hWotsW1 (carryShiftFn l (c % htCarryT0 l) (c / htCarryT0 l) y)).toNat = _
+    unfold carryShiftFn
+    rw [hWotsW1_hwBuild, Nat.mod_eq_of_lt (carryShiftW1_lt72 (hWotsW1 y).isLt)]
+  unfold decodeHWotsCarry
+  rw [hw0_cs, hw1_cs]
+  dsimp only
+  by_cases h0 : (hWotsW0 y).toNat < htCarryT0 l * htW0 l
+  · by_cases h1 : (hWotsW1 y).toNat < WOTS_HIT_K * htCarryT1 l * htW1 l
+    · have h0' : carryShiftW0 l (c % htCarryT0 l) (hWotsW0 y).toNat < htCarryT0 l * htW0 l :=
+        carryShiftW0_lt_cap h0
+      have h1' : carryShiftW1 l (c / htCarryT0 l) (hWotsW1 y).toNat < WOTS_HIT_K * htCarryT1 l * htW1 l :=
+        carryShiftW1_lt_cap h1
+      rw [if_pos ⟨h0', h1'⟩, if_pos ⟨h0, h1⟩]
+      have hm0 : carryShiftW0 l (c % htCarryT0 l) (hWotsW0 y).toNat % htW0 l = (hWotsW0 y).toNat % htW0 l := by
+        unfold carryShiftW0; rw [if_pos h0, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (Nat.mod_lt _ hW0)]
+      have hm1 : carryShiftW1 l (c / htCarryT0 l) (hWotsW1 y).toNat % htW1 l = (hWotsW1 y).toNat % htW1 l := by
+        unfold carryShiftW1; rw [if_pos h1]; dsimp only
+        rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (Nat.mod_lt _ hW1)]
+      rw [hm0, hm1]
+      cases unrankWotsCarry l ((hWotsW0 y).toNat % htW0 l) ((hWotsW1 y).toNat % htW1 l) with
+      | none => simp
+      | some v => dsimp only; split_ifs <;> simp
+    · have h1' : ¬ carryShiftW1 l (c / htCarryT0 l) (hWotsW1 y).toNat < WOTS_HIT_K * htCarryT1 l * htW1 l := by
+        unfold carryShiftW1; rw [if_neg h1]; exact h1
+      rw [if_neg (fun h => h1' h.2), if_neg (fun h => h1 h.2)]
+  · have h0' : ¬ carryShiftW0 l (c % htCarryT0 l) (hWotsW0 y).toNat < htCarryT0 l * htW0 l := by
+      unfold carryShiftW0; rw [if_neg h0]; exact h0
+    rw [if_neg (fun h => h0' h.1), if_neg (fun h => h0 h.1)]
+
+theorem decodeHWotsCarry_isNone_carryShift_symm (l c : Nat) (y : BitVec 256) :
+    (decodeHWotsCarry l ((carryShift l c).symm y) = none) ↔ (decodeHWotsCarry l y = none) := by
+  have := decodeHWotsCarry_isNone_carryShift l c ((carryShift l c).symm y)
+  simpa only [Equiv.apply_symm_apply] using this.symm
+
 /-- Re-encode a carry-`0` 256-bit `H_wots` answer at layer `l` to decode to `v`, keeping its top `120` bits and
     its hit-multiplicity index `w1' / (T1 * W1) < 489`. -/
 def reencodeWots (l : Nat) (y : BitVec 256) (v : ValidWots l) : BitVec 256 :=
@@ -751,8 +793,7 @@ theorem patchWots_law (l : Nat) (M : Nat) :
 
 /-! ### 3b. `Disclosed2899`: the upward-closed disclosure predicate at the 2,899 B labels -/
 
-/-- Upward-closed disclosure set D+: the old signed-path disclosure, the public
-root, and both height-8 top nodes, fixed before any H_MSG query or signing trial. -/
+/-- Exact upward-closed set of disclosed circuit labels given `sd` and `sw`. -/
 def Disclosed2899 (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) : Label → Prop
   | .inl (.bgs pos layer owner leaf) =>
       ∃ gd ∈ sd, gd.pos.toNat = pos.val ∧ openOwner gd layer = owner ∧ gd.leaves layer = leaf ∧
@@ -798,7 +839,7 @@ def Disclosed2899 (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsD
       ∃ leaf' : Fin (2 ^ htHeight l.val), (sw ⟨l, tree, leaf'⟩).isSome ∧
         (leaf'.val = leaf.val ∨ siblingIdx leaf'.val = leaf.val)
   | .inr (.htH l tree h idx) =>
-      (Site.htH l tree h idx = topRootSite ∨ (l.val = 3 ∧ h.val = 7)) ∨
+      (Site.htH l tree h idx = topRootSite ∨ (l.val = 3 ∧ h.val + 1 = GC_LEVEL)) ∨
       ∃ leaf' : Fin (2 ^ htHeight l.val), (sw ⟨l, tree, leaf'⟩).isSome ∧
         (leaf'.val / 2 ^ (h.val + 1) = idx.val ∨
          (h.val + 1 < htHeight l.val ∧ siblingIdx (leaf'.val / 2 ^ (h.val + 1)) = idx.val))
@@ -1031,20 +1072,20 @@ theorem pair_site_all_or_none (sd : List GoodDigest) (sw : WotsLeaf → Option (
         exact this
       have key : Disclosed2899 sd sw (.inr (.htH l tree ⟨k, by omega⟩ ⟨2 * idx.val, Nat.lt_of_succ_lt hidx2⟩)) ↔
           Disclosed2899 sd sw (.inr (.htH l tree ⟨k, by omega⟩ ⟨2 * idx.val + 1, hidx2⟩)) := by
-        by_cases hc : l.val = 3 ∧ k = 7
-        · simp [Disclosed2899, hc.1, hc.2]
-        simp only [Disclosed2899, Fin.val_mk, hc, or_false]
+        simp only [Disclosed2899]
         constructor
-        · rintro (htop | ⟨lf, hs, hx⟩)
+        · rintro ((htop | hgate) | ⟨lf, hs, hx⟩)
           · exact absurd htop (hneTop _ _)
+          · exact Or.inl (Or.inr hgate)
           · refine Or.inr ⟨lf, hs, ?_⟩
             have hx' : (lf.val / 2 ^ (k + 1) = 2 * idx.val ∨ siblingIdx (lf.val / 2 ^ (k + 1)) = 2 * idx.val) := by
               rcases hx with h | ⟨_, h⟩ <;> [exact Or.inl h; exact Or.inr h]
             rcases (sib_pair_iff idx.val _).mp hx' with h | h
             · exact Or.inl h
             · exact Or.inr ⟨hkH, h⟩
-        · rintro (htop | ⟨lf, hs, hx⟩)
+        · rintro ((htop | hgate) | ⟨lf, hs, hx⟩)
           · exact absurd htop (hneTop _ _)
+          · exact Or.inl (Or.inr hgate)
           · refine Or.inr ⟨lf, hs, ?_⟩
             have hx' : (lf.val / 2 ^ (k + 1) = 2 * idx.val + 1 ∨
                 siblingIdx (lf.val / 2 ^ (k + 1)) = 2 * idx.val + 1) := by

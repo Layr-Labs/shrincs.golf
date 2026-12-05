@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsCompleteness
+import ShrincsGolfCandidate.Bgs4.GateDecPos
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899Sign
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Trim
 
@@ -13,6 +14,11 @@ Pr[= true | (simulateQ shared (gameTrimmed idealProgram Q adv)).run' ∅] ≤
   Pr[= true | (simulateQ shared (gameTrimmed (progWith signPlain) Q adv)).run' ∅] +
     ENNReal.ofReal ((1 / 2 : ℝ) ^ 135)
 ```
+
+Gate carry (`S = 2,890 B`): the signer accepts a trial answer `u` iff `decodeHMsgT tbl u` is `some _`, where
+`tbl` is the top table. On the cap domain the table is `tblFix' sk D glo`, fixed by the structure answers
+(`tbl_hOf'`, `topCanon_tblFix'`). The good / hit events count `DecPosT tbl` answers, and `card_decPosT_eq`
+(GateDecPos: the position-preserving involution `gateRelabelT tbl`) gives the same counts as `DecPos`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.CapReduce
@@ -102,21 +108,21 @@ theorem nL_dvd32 {l : Nat} (hl : l < D_LAYERS) : nL l = 32 * (nL l / 32) ∧ 13 
   rcases hcases with rfl | rfl | rfl | rfl <;> decide
 
 theorem conc_tail32 {l : Nat} (hl : l < D_LAYERS) :
-    ((nL l).choose (nL l / 32) : ENNReal) * failMass (decodeHWotsTarget l 0) ^ ((nL l / 32) * htMaxCtr l) ≤
+    ((nL l).choose (nL l / 32) : ENNReal) * resFailBound l ^ (nL l / 32) ≤
       ENNReal.ofReal ((1 / 2) ^ 299) := by
   obtain ⟨h32, h13⟩ := nL_dvd32 hl
   set k := nL l / 32 with hk
-  rw [failMass_decodeHWotsTarget_eq, mul_comm k, pow_mul, ← ENNReal.ofReal_pow (fmR_nonneg l),
-    ← ENNReal.ofReal_pow (pow_nonneg (fmR_nonneg l) _), ← ENNReal.ofReal_natCast,
+  have hrb0 : 0 ≤ resFailBoundR l := add_nonneg (by positivity)
+    (pow_nonneg (resClassFailR_nonneg l HT_CANDS) _)
+  rw [resFailBound_eq_ofReal, ← ENNReal.ofReal_pow hrb0, ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
   apply ENNReal.ofReal_le_ofReal
-  have hR : fmR l ^ htMaxCtr l ≤ (1 / 2) ^ 30 := by
+  have hR : resFailBoundR l ≤ (1 / 2) ^ 30 := by
     have := ht_range_fail l hl; unfold PR_BITS at this; exact this
   have hch := choose_div32_le (nL l) h32
-  calc ((nL l).choose k : ℝ) * (fmR l ^ htMaxCtr l) ^ k
+  calc ((nL l).choose k : ℝ) * resFailBoundR l ^ k
       ≤ (2 : ℝ) ^ (7 * k) * ((1 / 2) ^ 30) ^ k :=
-        mul_le_mul hch (pow_le_pow_left₀ (pow_nonneg (fmR_nonneg l) _) hR k)
-          (pow_nonneg (pow_nonneg (fmR_nonneg l) _) _) (by positivity)
+        mul_le_mul hch (pow_le_pow_left₀ hrb0 hR k) (pow_nonneg hrb0 _) (by positivity)
     _ = ((1 / 2 : ℝ) ^ 23) ^ k := by rw [pow_mul, ← mul_pow]; norm_num
     _ ≤ ((1 / 2 : ℝ) ^ 23) ^ 13 := pow_le_pow_of_le_one (by positivity) (by norm_num) h13
     _ = (1 / 2 : ℝ) ^ 299 := by rw [← pow_mul]
@@ -155,21 +161,23 @@ theorem total_cap_tail :
 
 /-! ### 3. `signIdeal ≠ signIdealPlain` ⇒ `CapEv` -/
 
-private theorem signTryLoop_none_of_all_bad (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Message) :
+private theorem signTryLoop_none_of_all_bad (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256)
+    (htbl : TopCanon h skSeed tbl) (r0 : RVal) (msg : Message) :
     ∀ fuel i,
-      (∀ c, i ≤ c → c < i + fuel → ∀ gd, decodeHMsg (h (wireHMsg (rAt r0 c) msg)) = some gd →
+      (∀ c, i ≤ c → c < i + fuel → ∀ gd, decodeHMsgT tbl (h (wireHMsg (rAt r0 c) msg)) = some gd →
         ∃ l, l < D_LAYERS ∧ layerFails h skSeed l gd.pos.toNat) →
-      evalWithAnswerFn h (signTryLoop skSeed r0 msg fuel i) = none := by
+      evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg fuel i) = none := by
   intro fuel
   induction fuel with
   | zero => intro i _; rfl
   | succ fuel ih =>
     intro i hall
     simp only [signTryLoop, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
-    cases hd : decodeHMsg (h (wireHMsg (rAt r0 i) msg)) with
+    cases hd : decodeHMsgT tbl (h (wireHMsg (rAt r0 i) msg)) with
     | none => exact ih (i + 1) (fun c h1 h2 => hall c (by omega) (by omega))
     | some gd =>
       simp only [evalWithAnswerFn_bind]
+      rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
       obtain ⟨l, hl, hf⟩ := hall i le_rfl (by omega) gd hd
       have hcanon := evalWithAnswerFn_signHtLoopE_canon h skSeed gd.pos.toNat D_LAYERS gd.pos.toNat
         (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] [] le_rfl
@@ -190,14 +198,32 @@ private theorem signTryLoop_none_of_all_bad (h : Hash) (skSeed : BitVec 128) (r0
 
 theorem signIdealPlain_none_of_all_bad (h : Hash) (sk : SecretKey) (msg : Message)
     (hall : ∀ c, c < M_FTS → ∀ gd,
-      decodeHMsg (h (wireHMsg (rAt (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) c) msg)) = some gd →
+      decodeHMsgT (evalWithAnswerFn h (topTableM (skSeedOf sk)))
+        (h (wireHMsg (rAt (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) c) msg)) = some gd →
       ∃ l, l < D_LAYERS ∧ layerFails h (skSeedOf sk) l gd.pos.toNat) :
     evalWithAnswerFn h (signIdealPlain (sk, msg)) = none := by
   unfold signIdealPlain
   dsimp only
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
-  rw [signTryLoop_none_of_all_bad h (skSeedOf sk) _ msg M_FTS 0 (fun c _ hc => hall c (by omega))]
+  rw [signTryLoop_none_of_all_bad h (skSeedOf sk) _ (topTable_canon h (skSeedOf sk)) _ msg M_FTS 0
+    (fun c _ hc => hall c (by omega))]
   rfl
+
+/-- A failed capped `signIdeal` has a failed trial loop (gate carry: the loop runs on the top table). -/
+private theorem signIdeal_loopT_none (h : Hash) (sk' : SecretKey) (msg : Message)
+    (hn : evalWithAnswerFn h (signIdeal (sk', msg)) = none) :
+    evalWithAnswerFn h (signTryLoopMemo (skSeedOf sk') (evalWithAnswerFn h (topTableM (skSeedOf sk')))
+      (rOfAns (h (wirePrfMsg (skPrfOf sk') msg))) msg M_FTS 0 MemoPR.empty 0) = none := by
+  unfold signIdeal at hn
+  dsimp only at hn
+  simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hn
+  cases hr : evalWithAnswerFn h (signTryLoopMemo (skSeedOf sk') (evalWithAnswerFn h (topTableM (skSeedOf sk')))
+      (rOfAns (h (wirePrfMsg (skPrfOf sk') msg))) msg M_FTS 0 MemoPR.empty 0) with
+  | none => rfl
+  | some res =>
+    rw [hr] at hn
+    rcases res with ⟨r, fts, s1s, oths, auths, ctrsHt⟩
+    simp at hn
 
 /-! ### 4. Pointwise agreement of `gameTrimmedWithSk` -/
 
@@ -380,7 +406,19 @@ theorem canonCarry_hOf' (glo gm gw) (l pos : Nat) :
     canonCarry (hOf' D glo gm gw) (skSeedOf sk) l pos = carryFix' sk D glo l pos :=
   canonCarry_congr (fun q hq => hOf'_tag_lt3 D glo gm gw q (by omega)) _ l pos
 
-theorem memQB' (hHt : Q_ht ⊆ D) {l x c : Nat} (hl : l < D_LAYERS) (hx : x < nL l) (hc : c < htMaxCtr l) (ch : Node × Node) :
+/-- Gate carry: the top table on the cap domain, fixed by the structure answers (`topTableM` asks circuit / `PRF`
+    queries only). -/
+noncomputable def tblFix' (glo : Dlo' D → BitVec 256) : Nat → Nat → BitVec 256 :=
+  evalWithAnswerFn (hLo' D glo) (topTableM (skSeedOf sk))
+
+theorem tbl_hOf' (glo gm gw) :
+    evalWithAnswerFn (hOf' D glo gm gw) (topTableM (skSeedOf sk)) = tblFix' sk D glo :=
+  evalWithAnswerFn_congr_of_onlyQueries (onlyQueries_topTableM _) (fun q hq => hOf'_tag_lt3 D glo gm gw q (by omega))
+
+theorem topCanon_tblFix' (glo gm gw) : TopCanon (hOf' D glo gm gw) (skSeedOf sk) (tblFix' sk D glo) := by
+  rw [← tbl_hOf' sk D glo gm gw]; exact topTable_canon _ _
+
+theorem memQB' (hHt : Q_ht ⊆ D) {l x c : Nat} (hl : l < D_LAYERS) (hx : x < nL l) (hc : c < HT_RES_SPACE) (ch : Node × Node) :
     wireHWots l (htTree l (x * 2 ^ htBitOffset l)) (htLeaf l (x * 2 ^ htBitOffset l)) c ch.1 ch.2 ∈ Dw' D := by
   have hD : _ ∈ D := hHt (mem_Q_ht hl (rep_lt hl hx) hc ch.1 ch.2)
   have ht := queryTag_wireHWots l (htTree l (x * 2 ^ htBitOffset l)) (htLeaf l (x * 2 ^ htBitOffset l)) c ch.1 ch.2
@@ -388,88 +426,79 @@ theorem memQB' (hHt : Q_ht ⊆ D) {l x c : Nat} (hl : l < D_LAYERS) (hx : x < nL
   · rw [ht]; unfold TAG_H_WOTS; omega
   · rw [ht]; unfold TAG_H_WOTS TAG_H_MSG; omega
 
-noncomputable def QB' (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (l x : Nat) : Finset (Dw' D) :=
-  if h : l < D_LAYERS ∧ x < nL l then
-    (Finset.range (htMaxCtr l)).attach.image fun c =>
-      ⟨wireHWots l (htTree l (x * 2 ^ htBitOffset l)) (htLeaf l (x * 2 ^ htBitOffset l)) c.1
-        (chFix' sk D glo l (x * 2 ^ htBitOffset l)).1 (chFix' sk D glo l (x * 2 ^ htBitOffset l)).2,
-        memQB' D hHt h.1 h.2 (Finset.mem_range.mp c.2) _⟩
-  else ∅
+noncomputable def dummyDw' (hHt : Q_ht ⊆ D) : Dw' D :=
+  ⟨wireHWots 0 (htTree 0 (0 * 2 ^ htBitOffset 0)) (htLeaf 0 (0 * 2 ^ htBitOffset 0)) 0 0 0,
+    memQB' D hHt (l := 0) (x := 0) (c := 0) (by unfold D_LAYERS; omega)
+      (by unfold nL POS_LIMIT HT_INST htBitOffset; norm_num)
+      (by unfold HT_RES_SPACE HT_CANDS; norm_num) (0, 0)⟩
 
-theorem mem_QB' (hHt : Q_ht ⊆ D) {glo : Dlo' D → BitVec 256} {l x : Nat} (hl : l < D_LAYERS) (hx : x < nL l) (q : Dw' D) :
-    q ∈ QB' sk D hHt glo l x ↔ ∃ c, c < htMaxCtr l ∧ q.1 = wireHWots l (htTree l (x * 2 ^ htBitOffset l))
-      (htLeaf l (x * 2 ^ htBitOffset l)) c (chFix' sk D glo l (x * 2 ^ htBitOffset l)).1
-      (chFix' sk D glo l (x * 2 ^ htBitOffset l)).2 := by
-  unfold QB'
-  rw [dif_pos ⟨hl, hx⟩, Finset.mem_image]
-  constructor
-  · rintro ⟨⟨c, hc⟩, _, rfl⟩; exact ⟨c, Finset.mem_range.mp hc, rfl⟩
-  · rintro ⟨c, hc, hq⟩; exact ⟨⟨c, Finset.mem_range.mpr hc⟩, Finset.mem_attach _ _, Subtype.ext hq.symm⟩
+noncomputable def qBlock' (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (l x c : Nat) : Dw' D :=
+  if h : l < D_LAYERS ∧ x < nL l ∧ c < HT_RES_SPACE then
+    ⟨wireHWots l (htTree l (x * 2 ^ htBitOffset l)) (htLeaf l (x * 2 ^ htBitOffset l)) c
+      (chFix' sk D glo l (x * 2 ^ htBitOffset l)).1 (chFix' sk D glo l (x * 2 ^ htBitOffset l)).2,
+      memQB' D hHt h.1 h.2.1 h.2.2 _⟩
+  else dummyDw' D hHt
 
-theorem QB'_card (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) {l x : Nat} (hl : l < D_LAYERS) (hx : x < nL l) :
-    (QB' sk D hHt glo l x).card = htMaxCtr l := by
-  unfold QB'
-  rw [dif_pos ⟨hl, hx⟩, Finset.card_image_of_injective _ ?_]
-  · simp
-  · rintro ⟨c1, hc1⟩ ⟨c2, hc2⟩ heq
-    have hq := congrArg Subtype.val heq; dsimp only at hq
-    have hl16 : l < 16 := lt_of_lt_of_le hl (by unfold D_LAYERS; decide)
-    have hp := pos_lt_pow37 (rep_lt hl hx)
-    exact Subtype.ext (wireHWots_inj hl16 hl16 (htTree_lt hp) (htTree_lt hp) (htLeaf_lt hl) (htLeaf_lt hl)
-      (lt_trans (Finset.mem_range.mp hc1) (htMaxCtr_lt_pow24 l))
-      (lt_trans (Finset.mem_range.mp hc2) (htMaxCtr_lt_pow24 l)) hq).2.2.2.1
-
-theorem QB'_disj (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) {l : Nat} (hl : l < D_LAYERS) :
-    ∀ x y, x < nL l → y < nL l → x ≠ y → Disjoint (QB' sk D hHt glo l x) (QB' sk D hHt glo l y) := by
-  intro x y hx hy hxy
-  rw [Finset.disjoint_left]; intro q hqx hqy
-  obtain ⟨c1, hc1, h1⟩ := (mem_QB' sk D hHt hl hx q).mp hqx
-  obtain ⟨c2, hc2, h2⟩ := (mem_QB' sk D hHt hl hy q).mp hqy
-  rw [h1] at h2
+theorem qBlock'_inj (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) {l x c1 c2 : Nat} (hl : l < D_LAYERS) (hx : x < nL l)
+    (hc1 : c1 < HT_RES_SPACE) (hc2 : c2 < HT_RES_SPACE)
+    (heq : qBlock' sk D hHt glo l x c1 = qBlock' sk D hHt glo l x c2) : c1 = c2 := by
+  unfold qBlock' at heq
+  rw [dif_pos ⟨hl, hx, hc1⟩, dif_pos ⟨hl, hx, hc2⟩] at heq
+  have hq := congrArg Subtype.val heq; dsimp only at hq
   have hl16 : l < 16 := lt_of_lt_of_le hl (by unfold D_LAYERS; decide)
-  have hpx := pos_lt_pow37 (rep_lt hl hx); have hpy := pos_lt_pow37 (rep_lt hl hy)
-  obtain ⟨-, htt, hlf, -⟩ := wireHWots_inj hl16 hl16 (htTree_lt hpx) (htTree_lt hpy) (htLeaf_lt hl) (htLeaf_lt hl)
-    (lt_trans hc1 (htMaxCtr_lt_pow24 l)) (lt_trans hc2 (htMaxCtr_lt_pow24 l)) h2
-  apply hxy
-  have hpre := prefix_eq_tree_leaf l (x * 2 ^ htBitOffset l)
-  have hpre' := prefix_eq_tree_leaf l (y * 2 ^ htBitOffset l)
-  rw [rep_div] at hpre hpre'; rw [hpre, hpre', htt, hlf]
+  have hp := pos_lt_pow37 (rep_lt hl hx)
+  exact (wireHWots_inj hl16 hl16 (htTree_lt hp) (htTree_lt hp) (htLeaf_lt hl) (htLeaf_lt hl)
+    (lt_trans hc1 (by unfold HT_RES_SPACE HT_CANDS; norm_num))
+    (lt_trans hc2 (by unfold HT_RES_SPACE HT_CANDS; norm_num)) hq).2.2.2.1
 
-theorem QB'_disj_all (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) {b b' : Nat × Nat} (hb : b ∈ Blocks) (hb' : b' ∈ Blocks)
-    (hne : b ≠ b') : Disjoint (QB' sk D hHt glo b.1 b.2) (QB' sk D hHt glo b'.1 b'.2) := by
-  obtain ⟨l1, x1⟩ := b; obtain ⟨l2, x2⟩ := b'
-  have hb1 := mem_Blocks.mp hb; have hb2 := mem_Blocks.mp hb'; dsimp only at hb1 hb2 ⊢
-  rw [Finset.disjoint_left]; intro q h1 h2
-  obtain ⟨c1, hc1, e1⟩ := (mem_QB' sk D hHt hb1.1 hb1.2 q).mp h1
-  obtain ⟨c2, hc2, e2⟩ := (mem_QB' sk D hHt hb2.1 hb2.2 q).mp h2
-  rw [e1] at e2
-  have hl16 : l1 < 16 := lt_of_lt_of_le hb1.1 (by unfold D_LAYERS; decide)
-  have hl16' : l2 < 16 := lt_of_lt_of_le hb2.1 (by unfold D_LAYERS; decide)
-  have hpx := pos_lt_pow37 (rep_lt hb1.1 hb1.2); have hpy := pos_lt_pow37 (rep_lt hb2.1 hb2.2)
-  obtain ⟨hll, htt, hlf, -⟩ := wireHWots_inj hl16 hl16' (htTree_lt hpx) (htTree_lt hpy) (htLeaf_lt hb1.1)
-    (htLeaf_lt hb2.1) (lt_trans hc1 (htMaxCtr_lt_pow24 _)) (lt_trans hc2 (htMaxCtr_lt_pow24 _)) e2
+theorem qBlock'_disj (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) {l1 x1 l2 x2 c1 c2 : Nat}
+    (hl1 : l1 < D_LAYERS) (hx1 : x1 < nL l1) (hl2 : l2 < D_LAYERS) (hx2 : x2 < nL l2)
+    (hne : (l1, x1) ≠ (l2, x2)) (hc1 : c1 < HT_RES_SPACE) (hc2 : c2 < HT_RES_SPACE) :
+    qBlock' sk D hHt glo l1 x1 c1 ≠ qBlock' sk D hHt glo l2 x2 c2 := by
+  intro heq
+  unfold qBlock' at heq
+  rw [dif_pos ⟨hl1, hx1, hc1⟩, dif_pos ⟨hl2, hx2, hc2⟩] at heq
+  have hq := congrArg Subtype.val heq; dsimp only at hq
+  have hl16 : l1 < 16 := lt_of_lt_of_le hl1 (by unfold D_LAYERS; decide)
+  have hl26 : l2 < 16 := lt_of_lt_of_le hl2 (by unfold D_LAYERS; decide)
+  have hp1 := pos_lt_pow37 (rep_lt hl1 hx1); have hp2 := pos_lt_pow37 (rep_lt hl2 hx2)
+  obtain ⟨hll, htt, hlf, -⟩ := wireHWots_inj hl16 hl26 (htTree_lt hp1) (htTree_lt hp2)
+    (htLeaf_lt hl1) (htLeaf_lt hl2)
+    (lt_trans hc1 (by unfold HT_RES_SPACE HT_CANDS; norm_num))
+    (lt_trans hc2 (by unfold HT_RES_SPACE HT_CANDS; norm_num)) hq
   subst hll; apply hne
-  have hpre := prefix_eq_tree_leaf l1 (x1 * 2 ^ htBitOffset l1)
-  have hpre' := prefix_eq_tree_leaf l1 (x2 * 2 ^ htBitOffset l1)
-  rw [rep_div] at hpre hpre'; rw [hpre, hpre', htt, hlf]
+  have hpre1 := prefix_eq_tree_leaf l1 (x1 * 2 ^ htBitOffset l1)
+  have hpre2 := prefix_eq_tree_leaf l1 (x2 * 2 ^ htBitOffset l1)
+  rw [rep_div] at hpre1 hpre2
+  exact Prod.ext rfl (by rw [hpre1, hpre2, htt, hlf])
+
+def blockBadRaw' (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) (l x : Nat) : Prop :=
+  resSearchFails l (carryFix' sk D glo l (x * 2 ^ htBitOffset l)) (htWireRadix l) HT_CANDS (htMaxCtr l) 0 0
+    (fun c => gw (qBlock' sk D hHt glo l x c)) = true
 
 theorem layerFails_iff_QB' (hHt : Q_ht ⊆ D) (glo gm gw) {l x : Nat} (hl : l < D_LAYERS) (hx : x < nL l) :
     layerFails (hOf' D glo gm gw) (skSeedOf sk) l (x * 2 ^ htBitOffset l) ↔
-      ∀ q ∈ QB' sk D hHt glo l x,
-        decodeHWotsTarget l (carryFix' sk D glo l (x * 2 ^ htBitOffset l)) (gw q) = none := by
+      blockBadRaw' sk D hHt glo gw l x := by
   rw [layerFails_iff, canonCur_hOf' sk D glo gm gw (rep_lt hl hx), canonCarry_hOf' sk D glo gm gw l _]
-  constructor
-  · intro hall q hq
-    obtain ⟨c, hc, hqc⟩ := (mem_QB' sk D hHt hl hx q).mp hq
-    rw [← hOf'_w D glo gm gw q.1 q.2, hqc]; exact hall c hc
-  · intro hall c hc
-    have hm := memQB' D hHt hl hx hc (chFix' sk D glo l (x * 2 ^ htBitOffset l))
-    rw [hOf'_w D glo gm gw _ hm]
-    exact hall ⟨_, hm⟩ ((mem_QB' sk D hHt hl hx _).mpr ⟨c, hc, rfl⟩)
+  unfold blockBadRaw'
+  have hfeq : ∀ r' j', r' < htWireRadix l → j' < HT_CANDS → (0 < r' ∨ (r' = 0 ∧ 0 ≤ j')) →
+      hOf' D glo gm gw (wireHWots l (htTree l (x * 2 ^ htBitOffset l)) (htLeaf l (x * 2 ^ htBitOffset l))
+        (r' + j' * htWireRadix l) (chFix' sk D glo l (x * 2 ^ htBitOffset l)).1
+        (chFix' sk D glo l (x * 2 ^ htBitOffset l)).2) =
+      gw (qBlock' sk D hHt glo l x (r' + j' * htWireRadix l)) := by
+    intro r' j' hr' hj' _
+    have hc : r' + j' * htWireRadix l < HT_RES_SPACE := by
+      rw [htWireRadix_eq l] at hr' ⊢; unfold HT_RES_SPACE
+      have : j' * 278528 + 278528 ≤ HT_CANDS * 278528 := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hj'
+      omega
+    rw [hOf'_w D glo gm gw _ (memQB' D hHt hl hx hc _)]
+    unfold qBlock'; rw [dif_pos ⟨hl, hx, hc⟩]
+  rw [resSearchFails_congr l _ (htWireRadix l) HT_CANDS (htMaxCtr l) 0 0 _
+    (fun c => gw (qBlock' sk D hHt glo l x c)) hfeq (by unfold HT_CANDS; omega)]
 
+open Classical in
 noncomputable def badSet' (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) (l : Nat) : Finset Nat :=
-  (Finset.range (nL l)).filter (fun x => ∀ q ∈ QB' sk D hHt glo l x,
-    decodeHWotsTarget l (carryFix' sk D glo l (x * 2 ^ htBitOffset l)) (gw q) = none)
+  (Finset.range (nL l)).filter (fun x => blockBadRaw' sk D hHt glo gw l x)
 
 def ConcBad32' (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) : Prop :=
   ∃ l, l < D_LAYERS ∧ nL l / 32 ≤ (badSet' sk D hHt glo gw l).card
@@ -528,7 +557,7 @@ def hitPos' (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) (b : Nat �
   pos / 2 ^ htBitOffset b.1 = b.2 ∧ layerFails (hOf' D glo (fun _ => 0) gw) (skSeedOf sk) b.1 pos
 
 def blockBad' (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) (b : Nat × Nat) : Prop :=
-  ∀ q ∈ QB' sk D hHt glo b.1 b.2, decodeHWotsTarget b.1 (carryFix' sk D glo b.1 (b.2 * 2 ^ htBitOffset b.1)) (gw q) = none
+  blockBadRaw' sk D hHt glo gw b.1 b.2
 
 open Classical in
 theorem good'_card_ge (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) (hE : ¬ ConcBad32' sk D hHt glo gw) :
@@ -543,7 +572,8 @@ theorem good'_card_ge (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw'
 
 open Classical in
 theorem card_good'_ne_zero (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) (hE : ¬ ConcBad32' sk D hHt glo gw) :
-    Fintype.card {u : BitVec 256 // DecPos (goodPos' sk D glo gw) u} ≠ 0 := by
+    Fintype.card {u : BitVec 256 // DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw) u} ≠ 0 := by
+  rw [card_decPosT_eq (tblFix' sk D glo) (goodPos' sk D glo gw) (DecPos (goodPos' sk D glo gw)) (fun _ => Iff.rfl)]
   have h : Fintype.card {u : BitVec 256 // DecPos (goodPos' sk D glo gw) u} =
       HMSG_MULT * ((2 ^ 51 * BGS_NP ^ 8) * ((Finset.range POS_LIMIT).filter (goodPos' sk D glo gw)).card) := by
     exact_mod_cast card_decode_pos (goodPos' sk D glo gw)
@@ -557,10 +587,12 @@ theorem card_good'_ne_zero (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw 
 open Classical in
 theorem rr'_le (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) (hE : ¬ ConcBad32' sk D hHt glo gw)
     (b : Nat × Nat) (hb : b ∈ Blocks) :
-    (Fintype.card {u : BitVec 256 // DecPos (hitPos' sk D glo gw b) u} : ENNReal) /
-        (Fintype.card {u : BitVec 256 // DecPos (goodPos' sk D glo gw) u} : ENNReal) ≤
+    (Fintype.card {u : BitVec 256 // DecPosT (tblFix' sk D glo) (hitPos' sk D glo gw b) u} : ENNReal) /
+        (Fintype.card {u : BitVec 256 // DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw) u} : ENNReal) ≤
       (if blockBad' sk D hHt glo gw b then (bw b : ENNReal) else 0) * ((POS_LIMIT - POS_LIMIT / 8 : Nat) : ENNReal)⁻¹ := by
   have hb' := mem_Blocks.mp hb
+  rw [card_decPosT_eq (tblFix' sk D glo) (hitPos' sk D glo gw b) (DecPos (hitPos' sk D glo gw b)) (fun _ => Iff.rfl),
+    card_decPosT_eq (tblFix' sk D glo) (goodPos' sk D glo gw) (DecPos (goodPos' sk D glo gw)) (fun _ => Iff.rfl)]
   rw [card_decode_pos, card_decode_pos, ← mul_assoc, ← mul_assoc]
   have hC0 : (HMSG_MULT : ENNReal) * ((2 ^ 51 * BGS_NP ^ 8 : Nat) : ENNReal) ≠ 0 := by
     have hM : 0 < HMSG_MULT := by unfold HMSG_MULT T_GATE BGS_Q4; norm_num
@@ -585,39 +617,35 @@ theorem rr'_le (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → 
       rw [hempty, Finset.card_empty, Nat.cast_zero]
   · apply ENNReal.inv_le_inv.mpr; exact_mod_cast good'_card_ge sk D hHt glo gw hE
 
-def BadQ' (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (S : Finset (Nat × Nat)) (q : Dw' D) (u : BitVec 256) : Prop :=
-  ∀ b ∈ S, q ∈ QB' sk D hHt glo b.1 b.2 →
-    decodeHWotsTarget b.1 (carryFix' sk D glo b.1 (b.2 * 2 ^ htBitOffset b.1)) u = none
-
 open Classical in
 theorem card_gw'_allBad (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (β : List (Nat × Nat)) (hβ : ∀ b ∈ β, b ∈ Blocks) :
     (Fintype.card {gw : Dw' D → BitVec 256 // ∀ b ∈ β, blockBad' sk D hHt glo gw b} : ENNReal) ≤
       qq ^ β.toFinset.card * Fintype.card (Dw' D → BitVec 256) := by
   have hS : ∀ b ∈ β.toFinset, b ∈ Blocks := fun b hb => hβ b (List.mem_toFinset.mp hb)
-  have hsub : Fintype.card {gw : Dw' D → BitVec 256 // ∀ b ∈ β, blockBad' sk D hHt glo gw b} ≤
-      Fintype.card {gw : Dw' D → BitVec 256 //
-        ∀ q ∈ β.toFinset.biUnion (fun b => QB' sk D hHt glo b.1 b.2), BadQ' sk D hHt glo β.toFinset q (gw q)} := by
-    apply Fintype.card_subtype_mono
-    intro gw hgw q _ b hb hq; exact hgw b (List.mem_toFinset.mp hb) q hq
-  have hprod : ∏ q ∈ β.toFinset.biUnion (fun b => QB' sk D hHt glo b.1 b.2),
-      (Fintype.card {u : BitVec 256 // BadQ' sk D hHt glo β.toFinset q u} : ENNReal) / 2 ^ 256 ≤ qq ^ β.toFinset.card := by
-    rw [Finset.prod_biUnion (fun b hb b' hb' hne => QB'_disj_all sk D hHt glo (hS b hb) (hS b' hb') hne),
-      ← Finset.prod_const qq]
-    apply Finset.prod_le_prod'; intro b hb; have hbB := mem_Blocks.mp (hS b hb)
-    calc ∏ q ∈ QB' sk D hHt glo b.1 b.2,
-            (Fintype.card {u : BitVec 256 // BadQ' sk D hHt glo β.toFinset q u} : ENNReal) / 2 ^ 256
-        ≤ ∏ _q ∈ QB' sk D hHt glo b.1 b.2, failMass (decodeHWotsTarget b.1 0) := by
-          apply Finset.prod_le_prod'; intro q hq
-          rw [← failMass_decodeHWotsTarget_eq_zero b.1 _ (carryFix'_lt sk D glo b.1 _), failMass_eq_card_subtype]
-          apply ENNReal.div_le_div_right
-          exact_mod_cast Fintype.card_subtype_mono _ _ (fun u (hu : BadQ' sk D hHt glo β.toFinset q u) => hu b hb hq)
-      _ = failMass (decodeHWotsTarget b.1 0) ^ htMaxCtr b.1 := by rw [Finset.prod_const, QB'_card sk D hHt glo hbB.1 hbB.2]
-      _ ≤ qq := fm_pow_le_qq hbB.1
-  calc _ ≤ (Fintype.card {gw : Dw' D → BitVec 256 //
-          ∀ q ∈ β.toFinset.biUnion (fun b => QB' sk D hHt glo b.1 b.2), BadQ' sk D hHt glo β.toFinset q (gw q)} : ENNReal) := by
-        exact_mod_cast hsub
-    _ = _ := card_fun_forall_dep _ (BadQ' sk D hHt glo β.toFinset)
-    _ ≤ _ := by gcongr
+  have hEq : Fintype.card {gw : Dw' D → BitVec 256 // ∀ b ∈ β, blockBad' sk D hHt glo gw b} =
+      Fintype.card {gw : Dw' D → BitVec 256 // ∀ b ∈ β.toFinset,
+        resSearchFails b.1 (carryFix' sk D glo b.1 (b.2 * 2 ^ htBitOffset b.1)) (htWireRadix b.1) HT_CANDS
+          (htMaxCtr b.1) 0 0 (fun c => gw (qBlock' sk D hHt glo b.1 b.2 c)) = true} :=
+    @Fintype.card_congr _ _ _ _ (Equiv.subtypeEquivRight fun gw => by simp [blockBad', blockBadRaw'])
+  rw [hEq]
+  have hbound := card_forall_resSearchFails_le (α := Dw' D) β.toFinset (fun b => b.1)
+    (fun b => carryFix' sk D glo b.1 (b.2 * 2 ^ htBitOffset b.1)) (fun b c => qBlock' sk D hHt glo b.1 b.2 c)
+    (fun b _ => carryFix'_lt sk D glo b.1 _)
+    (fun b hb c1 c2 hc1 hc2 => by
+      have hbB := mem_Blocks.mp (hS b hb)
+      rw [htWireRadix_eq b.1] at hc1 hc2
+      exact qBlock'_inj sk D hHt glo hbB.1 hbB.2 hc1 hc2)
+    (fun b1 hb1 b2 hb2 hne c1 c2 hc1 hc2 => by
+      have hb1B := mem_Blocks.mp (hS b1 hb1)
+      have hb2B := mem_Blocks.mp (hS b2 hb2)
+      rw [htWireRadix_eq b1.1] at hc1; rw [htWireRadix_eq b2.1] at hc2
+      exact qBlock'_disj sk D hHt glo hb1B.1 hb1B.2 hb2B.1 hb2B.2 hne hc1 hc2)
+  have hcardInst : ∀ {γ : Type} (i₁ i₂ : Fintype γ), @Fintype.card γ i₁ = @Fintype.card γ i₂ :=
+    fun i₁ i₂ => @Fintype.card_congr _ _ i₁ i₂ (Equiv.refl _)
+  refine le_trans (by exact_mod_cast le_of_eq (hcardInst _ _)) (hbound.trans (mul_le_mul' ?_ le_rfl))
+  calc ∏ b ∈ β.toFinset, resFailBound b.1
+      ≤ ∏ _b ∈ β.toFinset, qq := Finset.prod_le_prod' fun b hb => resFailBound_le_qq (mem_Blocks.mp (hS b hb)).1
+    _ = qq ^ β.toFinset.card := by rw [Finset.prod_const]
 
 noncomputable def qsm' (hFts : Q_fts ⊆ D) (glo : Dlo' D → BitVec 256) (msg : Message) : List (Dm' D) :=
   (List.range' 0 M_FTS).pmap
@@ -641,51 +669,61 @@ theorem qsm'_map (hFts : Q_fts ⊆ D) (glo gm gw) (msg : Message) :
 attribute [irreducible] qsm'
 
 def CapEv' (hFts : Q_fts ⊆ D) (glo : Dlo' D → BitVec 256) (msg : Message) (gm : Dm' D → BitVec 256) (gw : Dw' D → BitVec 256) : Prop :=
-  ∃ β ∈ Pats MemoPR.empty (REJ_CAP + 1), EB (DecPos (goodPos' sk D glo gw))
-    (β.map (fun b => DecPos (hitPos' sk D glo gw b))) ((qsm' sk D hFts glo msg).map gm)
+  ∃ β ∈ Pats MemoPR.empty (REJ_CAP + 1), EB (DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw))
+    (β.map (fun b => DecPosT (tblFix' sk D glo) (hitPos' sk D glo gw b))) ((qsm' sk D hFts glo msg).map gm)
 
 theorem cap_link' (glo gm gw) (msg : Message) :
     ∀ fuel i m k, MemoSound (hOf' D glo gm gw) (skSeedOf sk) m → k ≤ REJ_CAP →
-      evalWithAnswerFn (hOf' D glo gm gw) (signTryLoopMemo (skSeedOf sk) (rFix' sk D glo msg) msg fuel i m k) = none →
+      evalWithAnswerFn (hOf' D glo gm gw)
+        (signTryLoopMemo (skSeedOf sk) (tblFix' sk D glo) (rFix' sk D glo msg) msg fuel i m k) = none →
       (∀ c, i ≤ c → c < i + fuel →
-        ¬ DecPos (goodPos' sk D glo gw) (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) c) msg))) ∨
-      ∃ β ∈ Pats m (REJ_CAP + 1 - k), EB (DecPos (goodPos' sk D glo gw))
-        (β.map (fun b => DecPos (hitPos' sk D glo gw b)))
+        ¬ DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw) (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) c) msg))) ∨
+      ∃ β ∈ Pats m (REJ_CAP + 1 - k), EB (DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw))
+        (β.map (fun b => DecPosT (tblFix' sk D glo) (hitPos' sk D glo gw b)))
         ((List.range' i fuel).map (fun c => hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) c) msg))) := by
   intro fuel
   induction fuel with
   | zero => intro i m k _ _ _; left; intro c h1 h2; omega
   | succ fuel ih =>
     intro i m k hm hk hnone
-    have notGood : ∀ gd, decodeHMsg (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) = some gd →
+    have notGood : ∀ gd,
+        decodeHMsgT (tblFix' sk D glo) (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) = some gd →
         (∃ l, l < D_LAYERS ∧ layerFails (hOf' D glo gm gw) (skSeedOf sk) l gd.pos.toNat) →
-        ¬ DecPos (goodPos' sk D glo gw) (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) := by
+        ¬ DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw)
+          (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) := by
       rintro gd hd ⟨l, hl, hf⟩ ⟨gd', hd', hgood⟩
       rw [hd] at hd'; cases hd'
       exact hgood l hl ((layerFails_hOf'_m sk D glo gm (fun _ => 0) gw gd.inRange).mp hf)
-    have extL : ¬ DecPos (goodPos' sk D glo gw) (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) →
+    have extL : ¬ DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw)
+          (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) →
         (∀ c, i + 1 ≤ c → c < i + 1 + fuel →
-          ¬ DecPos (goodPos' sk D glo gw) (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) c) msg))) →
+          ¬ DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw)
+            (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) c) msg))) →
         (∀ c, i ≤ c → c < i + (fuel + 1) →
-          ¬ DecPos (goodPos' sk D glo gw) (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) c) msg))) := by
+          ¬ DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw)
+            (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) c) msg))) := by
       intro hnu hall c hc1 hc2
       by_cases hci : c = i
       · subst hci; exact hnu
       · exact hall c (by omega) (by omega)
-    have extR : ∀ β : List (Nat × Nat), ¬ DecPos (goodPos' sk D glo gw) (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) →
-        EB (DecPos (goodPos' sk D glo gw)) (β.map (fun b => DecPos (hitPos' sk D glo gw b)))
+    have extR : ∀ β : List (Nat × Nat), ¬ DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw)
+          (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) →
+        EB (DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw))
+          (β.map (fun b => DecPosT (tblFix' sk D glo) (hitPos' sk D glo gw b)))
           ((List.range' (i + 1) fuel).map (fun c => hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) c) msg))) →
-        EB (DecPos (goodPos' sk D glo gw)) (β.map (fun b => DecPos (hitPos' sk D glo gw b)))
+        EB (DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw))
+          (β.map (fun b => DecPosT (tblFix' sk D glo) (hitPos' sk D glo gw b)))
           (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg) ::
             (List.range' (i + 1) fuel).map (fun c => hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) c) msg))) := by
       intro β hnu hE; cases β with | nil => trivial | cons b β => exact Or.inr ⟨hnu, hE⟩
     rw [List.range'_succ, List.map_cons]
     unfold signTryLoopMemo at hnone
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hnone
-    cases hd : decodeHMsg (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) with
+    cases hd : decodeHMsgT (tblFix' sk D glo) (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) with
     | none =>
       rw [hd] at hnone
-      have hnu : ¬ DecPos (goodPos' sk D glo gw) (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) := by
+      have hnu : ¬ DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw)
+          (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) := by
         rintro ⟨gd, hgd, _⟩; rw [hd] at hgd; cases hgd
       rcases ih (i + 1) m k hm hk hnone with hall | ⟨β, hβ, hE⟩
       · exact Or.inl (extL hnu hall)
@@ -700,6 +738,8 @@ theorem cap_link' (glo gm gw) (msg : Message) :
         · exact Or.inr ⟨β, hβ, extR β hnu hE⟩
       · rw [if_neg hsk] at hnone
         simp only [evalWithAnswerFn_bind] at hnone
+        rw [evalWithAnswerFn_signHtLoopEG_gd (hOf' D glo gm gw) (skSeedOf sk) (tblFix' sk D glo)
+          (topCanon_tblFix' sk D glo gm gw) gd] at hnone
         have hcanon := evalWithAnswerFn_signHtLoopE_canon (hOf' D glo gm gw) (skSeedOf sk) gd.pos.toNat
           D_LAYERS gd.pos.toNat (evalWithAnswerFn (hOf' D glo gm gw) (bgsSignFtsM (skSeedOf sk) gd)).1
           [] [] [] [] le_rfl (by simp [htBitOffset]) (fun _ => by
@@ -712,7 +752,7 @@ theorem cap_link' (glo gm gw) (msg : Message) :
           rw [he] at hnone hcanon; dsimp only at hnone
           obtain ⟨_, hl, hf⟩ := hcanon
           have hnu := notGood gd hd ⟨l, hl, hf⟩
-          have hhit : DecPos (hitPos' sk D glo gw (l, memoIdx l gd.pos.toNat))
+          have hhit : DecPosT (tblFix' sk D glo) (hitPos' sk D glo gw (l, memoIdx l gd.pos.toNat))
               (hOf' D glo gm gw (wireHMsg (rAt (rFix' sk D glo msg) i) msg)) :=
             ⟨gd, hd, rfl, (layerFails_hOf'_m sk D glo gm (fun _ => 0) gw gd.inRange).mp hf⟩
           have hB : (l, memoIdx l gd.pos.toNat) ∈ Blocks := mem_Blocks.mpr ⟨hl, by
@@ -745,10 +785,10 @@ theorem sign_ne_implies_CapEv' (hFts : Q_fts ⊆ D) (glo gm gw) (msg : Message)
     rcases evalWithAnswerFn_signIdeal_eq_plain (hOf' D glo gm gw) (sk, msg) with h1 | h2
     · exact h1
     · exact absurd h2 hne
-  have hloop := signIdeal_loop_none (hOf' D glo gm gw) sk msg hnone
+  have hloop := signIdeal_loopT_none (hOf' D glo gm gw) sk msg hnone
   have hr : rOfAns (hOf' D glo gm gw (wirePrfMsg (skPrfOf sk) msg)) = rFix' sk D glo msg := by
     rw [hOf'_tag_lt3 D glo gm gw _ (by rw [queryTag_wirePrfMsg]; decide)]; rfl
-  rw [hr] at hloop
+  rw [hr, tbl_hOf' sk D glo gm gw] at hloop
   rcases cap_link' sk D glo gm gw msg M_FTS 0 MemoPR.empty 0 (memoSound_empty _ _) (Nat.zero_le _) hloop with
     hall | ⟨β, hβ, hE⟩
   · exfalso
@@ -756,7 +796,7 @@ theorem sign_ne_implies_CapEv' (hFts : Q_fts ⊆ D) (glo gm gw) (msg : Message)
     rw [hnone]
     symm
     refine signIdealPlain_none_of_all_bad (hOf' D glo gm gw) sk msg fun c hc gd hd => ?_
-    rw [hr] at hd
+    rw [hr, tbl_hOf' sk D glo gm gw] at hd
     have hnot := hall c (Nat.zero_le _) (by omega)
     by_contra hgood
     apply hnot
@@ -792,14 +832,48 @@ theorem fiber_bound_cap32 (hFts : Q_fts ⊆ D) (hHt : Q_ht ⊆ D) (glo : Dlo' D 
       ((Finset.univ.filter fun gw : Dw' D → BitVec 256 => nL l / 32 ≤ (badSet' sk D hHt glo gw l).card).card : ENNReal) ≤
         ENNReal.ofReal ((1 / 2) ^ 299) * Bw := by
     intro l hl
-    have h := ratio_count_ge_dep (α := Dw' D) (nL l) (nL l / 32) (htMaxCtr l) (QB' sk D hHt glo l)
-      (fun x hx => QB'_card sk D hHt glo hl hx) (QB'_disj sk D hHt glo hl)
-      (fun x => decodeHWotsTarget l (carryFix' sk D glo l (x * 2 ^ htBitOffset l)))
-      (failMass (decodeHWotsTarget l 0))
-      (fun x _ => le_of_eq (failMass_decodeHWotsTarget_eq_zero l _ (carryFix'_lt sk D glo l _)))
-      (fun gw => badSet' sk D hHt glo gw l)
-      (fun gw x => by simp only [badSet', Finset.mem_filter, Finset.mem_range])
-    exact le_trans h (mul_le_mul' (conc_tail32 hl) le_rfl)
+    set k := nL l / 32
+    have hsub : (Finset.univ.filter fun gw : Dw' D → BitVec 256 => k ≤ (badSet' sk D hHt glo gw l).card) ⊆
+        ((Finset.range (nL l)).powersetCard k).biUnion
+          (fun S => Finset.univ.filter fun gw : Dw' D → BitVec 256 => ∀ x ∈ S, blockBadRaw' sk D hHt glo gw l x) := by
+      intro gw hg
+      rw [Finset.mem_filter] at hg
+      obtain ⟨S, hS, hcard⟩ := Finset.exists_subset_card_eq hg.2
+      rw [Finset.mem_biUnion]
+      refine ⟨S, Finset.mem_powersetCard.mpr ⟨fun x hx => (Finset.mem_filter.mp (show x ∈ (Finset.range (nL l)).filter (fun x => blockBadRaw' sk D hHt glo gw l x) from hS hx)).1, hcard⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun x hx => (Finset.mem_filter.mp (show x ∈ (Finset.range (nL l)).filter (fun x => blockBadRaw' sk D hHt glo gw l x) from hS hx)).2⟩⟩
+    have hSbound : ∀ S ∈ (Finset.range (nL l)).powersetCard k,
+        ((Finset.univ.filter fun gw : Dw' D → BitVec 256 => ∀ x ∈ S, blockBadRaw' sk D hHt glo gw l x).card : ENNReal) ≤
+          resFailBound l ^ k * Bw := by
+      intro S hS
+      rw [Finset.mem_powersetCard] at hS
+      rw [← Fintype.card_subtype (p := fun gw : Dw' D → BitVec 256 => ∀ x ∈ S, blockBadRaw' sk D hHt glo gw l x)]
+      have hb := card_forall_resSearchFails_le (α := Dw' D) S (fun _ => l)
+        (fun x => carryFix' sk D glo l (x * 2 ^ htBitOffset l)) (fun x c => qBlock' sk D hHt glo l x c)
+        (fun x _ => carryFix'_lt sk D glo l _)
+        (fun x hx c1 c2 hc1 hc2 => by
+          rw [htWireRadix_eq l] at hc1 hc2
+          exact qBlock'_inj sk D hHt glo hl (Finset.mem_range.mp (hS.1 hx)) hc1 hc2)
+        (fun x1 hx1 x2 hx2 hne c1 c2 hc1 hc2 => by
+          rw [htWireRadix_eq l] at hc1 hc2
+          exact qBlock'_disj sk D hHt glo hl (Finset.mem_range.mp (hS.1 hx1)) hl (Finset.mem_range.mp (hS.1 hx2))
+            (fun h => hne (congrArg Prod.snd h)) hc1 hc2)
+      rw [Finset.prod_const, hS.2] at hb
+      have hcardInst : ∀ {γ : Type} (i₁ i₂ : Fintype γ), @Fintype.card γ i₁ = @Fintype.card γ i₂ :=
+        fun i₁ i₂ => @Fintype.card_congr _ _ i₁ i₂ (Equiv.refl _)
+      exact le_trans (by exact_mod_cast le_of_eq (hcardInst _ _)) hb
+    have hcardLe : ((Finset.univ.filter fun gw : Dw' D → BitVec 256 => k ≤ (badSet' sk D hHt glo gw l).card).card : ENNReal) ≤
+        ((nL l).choose k : ENNReal) * resFailBound l ^ k * Bw := by
+      calc _ ≤ ((((Finset.range (nL l)).powersetCard k).biUnion
+              (fun S => Finset.univ.filter fun gw : Dw' D → BitVec 256 => ∀ x ∈ S, blockBadRaw' sk D hHt glo gw l x)).card : ENNReal) := by
+            exact_mod_cast Finset.card_le_card hsub
+        _ ≤ ∑ S ∈ (Finset.range (nL l)).powersetCard k,
+              ((Finset.univ.filter fun gw : Dw' D → BitVec 256 => ∀ x ∈ S, blockBadRaw' sk D hHt glo gw l x).card : ENNReal) := by
+            rw [← Nat.cast_sum]; exact_mod_cast Finset.card_biUnion_le
+        _ ≤ ∑ _S ∈ (Finset.range (nL l)).powersetCard k, resFailBound l ^ k * Bw := Finset.sum_le_sum hSbound
+        _ = ((nL l).choose k : ENNReal) * resFailBound l ^ k * Bw := by
+            rw [Finset.sum_const, nsmul_eq_mul, Finset.card_powersetCard, Finset.card_range, mul_assoc]
+    exact le_trans hcardLe (mul_le_mul' (conc_tail32 hl) le_rfl)
   have hconcGw : ((Finset.univ.filter fun gw : Dw' D → BitVec 256 => ConcBad32' sk D hHt glo gw).card : ENNReal) ≤
       (D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 299) * Bw) := by
     have hU : (Finset.univ.filter fun gw : Dw' D → BitVec 256 => ConcBad32' sk D hHt glo gw) ⊆
@@ -845,15 +919,18 @@ theorem fiber_bound_cap32 (hFts : Q_fts ⊆ D) (hHt : Q_ht ⊆ D) (glo : Dlo' D 
       · have hsubβ : (Finset.univ.filter fun gm : Dm' D → BitVec 256 =>
             ¬ ConcBad32' sk D hHt glo (gm, gw).2 ∧ CapEv' sk D hFts glo msg (gm, gw).1 (gm, gw).2) ⊆
             (Pats MemoPR.empty (REJ_CAP + 1)).biUnion (fun β => Finset.univ.filter fun gm : Dm' D → BitVec 256 =>
-              EB (DecPos (goodPos' sk D glo gw)) (β.map (fun b => DecPos (hitPos' sk D glo gw b)))
+              EB (DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw))
+                (β.map (fun b => DecPosT (tblFix' sk D glo) (hitPos' sk D glo gw b)))
                 ((qsm' sk D hFts glo msg).map gm)) := by
           intro gm hgm; obtain ⟨β, hβ, hE⟩ := (Finset.mem_filter.mp hgm).2.2
           exact Finset.mem_biUnion.mpr ⟨β, hβ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hE⟩⟩
         refine le_trans (Nat.cast_le.mpr ((Finset.card_le_card hsubβ).trans Finset.card_biUnion_le)) ?_
         rw [Nat.cast_sum]; refine Finset.sum_le_sum fun β hβ => ?_
         obtain ⟨hlen, hβB⟩ := Pats_props _ _ β hβ; rw [← Fintype.card_subtype]
-        have hEB := card_EB_le (α := Dm' D) (DecPos (goodPos' sk D glo gw)) (card_good'_ne_zero sk D hHt glo gw hC)
-          (qsm' sk D hFts glo msg) (qsm'_nodup sk D hFts glo msg) (β.map (fun b => DecPos (hitPos' sk D glo gw b)))
+        have hEB := card_EB_le (α := Dm' D) (DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw))
+          (card_good'_ne_zero sk D hHt glo gw hC)
+          (qsm' sk D hFts glo msg) (qsm'_nodup sk D hFts glo msg)
+          (β.map (fun b => DecPosT (tblFix' sk D glo) (hitPos' sk D glo gw b)))
           (fun A' hA' u hu hg => by
             obtain ⟨b, hbm, rfl⟩ := List.mem_map.mp hA'
             obtain ⟨gd, hd, _, hf⟩ := hu; obtain ⟨gd', hd', hgood⟩ := hg
@@ -861,8 +938,8 @@ theorem fiber_bound_cap32 (hFts : Q_fts ⊆ D) (hHt : Q_ht ⊆ D) (glo : Dlo' D 
         rw [List.map_map] at hEB; refine hEB.trans ?_
         have hprod := prod_ite_le' (blockBad' sk D hHt glo gw) (fun b => (bw b : ENNReal))
           ((fun A' => (Fintype.card {u : BitVec 256 // A' u} : ENNReal) /
-            (Fintype.card {u : BitVec 256 // DecPos (goodPos' sk D glo gw) u} : ENNReal)) ∘
-              (fun b => DecPos (hitPos' sk D glo gw b))) G0inv β (REJ_CAP + 1) hlen
+            (Fintype.card {u : BitVec 256 // DecPosT (tblFix' sk D glo) (goodPos' sk D glo gw) u} : ENNReal)) ∘
+              (fun b => DecPosT (tblFix' sk D glo) (hitPos' sk D glo gw b))) G0inv β (REJ_CAP + 1) hlen
           (fun b hb => rr'_le sk D hHt glo gw hC b (hβB b hb))
         calc _ ≤ ((if ∀ b ∈ β, blockBad' sk D hHt glo gw b then (β.map (fun b => (bw b : ENNReal))).prod else 0) *
               G0inv ^ (REJ_CAP + 1)) * A := mul_le_mul' hprod le_rfl

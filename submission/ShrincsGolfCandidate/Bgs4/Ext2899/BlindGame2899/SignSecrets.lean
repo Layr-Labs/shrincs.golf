@@ -39,13 +39,12 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1200000
 
-attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt
+attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt overlayResSearchAux resSearchFirstAux inResPrefixAux
 
 /-- Planted result of the layer-`l` `H_wots` search at position `pos`. -/
 noncomputable def plantedWots {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (l : Fin D_LAYERS)
     (pos : Fin (2 ^ H_TOTAL)) : Option (Nat × WotsDigits) :=
-  firstSome (decodeHWots0 l.val) (htSearchCap mWots l.val)
-    (vecPrefix (htSearchCap mWots l.val) (htSearchCap_le mWots l.val) (ω.wotsRaw (wotsLeafOfPos l pos)))
+  resSearchFirst l.val mWots (ω.wotsRaw (wotsLeafOfPos l pos))
 
 /-- One PR trial from secrets: `H_msg` from `base` at `R_i`, then the four planted searches. -/
 noncomputable def trialFromSecrets {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
@@ -57,8 +56,8 @@ noncomputable def trialFromSecrets {mFts mWots : Nat} (base : Hash) (ω : FullSe
       match plantedWots ω ⟨0, by decide⟩ pos, plantedWots ω ⟨1, by decide⟩ pos,
           plantedWots ω ⟨2, by decide⟩ pos, plantedWots ω ⟨3, by decide⟩ pos with
       | some (c0, cw0), some (c1, cw1), some (c2, cw2), some (c3, cw3) =>
-          some (encodeSig (canonicalParsedSig ω.v gd ![cw0, cw1, cw2, cw3]
-            (rAt (rOfAns (ω.prfMsg msg)) i) ![c0, c1, c2, c3]))
+          some (encodeSig (gcStripSig (canonicalParsedSig ω.v gd ![cw0, cw1, cw2, cw3]
+            (rAt (rOfAns (ω.prfMsg msg)) i) ![c0, c1, c2, c3])))
       | _, _, _, _ => none
 
 /-- The PR retry loop from secrets: the first accepted trial in `[i, i + fuel)`. -/
@@ -86,7 +85,7 @@ theorem trialFromSecrets_some {mFts mWots : Nat} {base : Hash} {ω : FullSecrets
     ∃ (gd : GoodDigest) (ctrs : Fin D_LAYERS → Nat) (cws : Fin D_LAYERS → WotsDigits),
       decodeHMsg (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) = some gd ∧
       (∀ l : Fin D_LAYERS, plantedWots ω l ⟨gd.pos.toNat, gd.pos.isLt⟩ = some (ctrs l, cws l)) ∧
-      sig = encodeSig (canonicalParsedSig ω.v gd cws (rAt (rOfAns (ω.prfMsg msg)) i) ctrs) := by
+      sig = encodeSig (gcStripSig (canonicalParsedSig ω.v gd cws (rAt (rOfAns (ω.prfMsg msg)) i) ctrs)) := by
   unfold trialFromSecrets at h
   cases hd : decodeHMsg (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
   | none => rw [hd] at h; cases h
@@ -119,7 +118,7 @@ theorem trialFromSecrets_of_accept {mFts mWots : Nat} {base : Hash} {ω : FullSe
     (hd : decodeHMsg (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) = some gd)
     (hS : ∀ l : Fin D_LAYERS, plantedWots ω l ⟨gd.pos.toNat, gd.pos.isLt⟩ = some (ctrs l, cws l)) :
     trialFromSecrets base ω msg i =
-      some (encodeSig (canonicalParsedSig ω.v gd cws (rAt (rOfAns (ω.prfMsg msg)) i) ctrs)) := by
+      some (encodeSig (gcStripSig (canonicalParsedSig ω.v gd cws (rAt (rOfAns (ω.prfMsg msg)) i) ctrs))) := by
   unfold trialFromSecrets
   rw [hd]
   dsimp only
@@ -218,29 +217,28 @@ private theorem firstSome_carryShift (l carry : Nat) (hc : carry < htCarryT l) :
 theorem honestWotsSearch_fullOverlay {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WOTS)
     (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_LAYERS) :
     honestWotsSearch (fullOverlay base ω) ω.v (wotsLeafOfPos l pos) = plantedWots ω l pos := by
-  unfold honestWotsSearch plantedWots
+  unfold honestWotsSearch plantedWots resSearchFirst
   let w := wotsLeafOfPos l pos
-  let k := htSearchCap M_WOTS l.val
-  have hkEq : htMaxCtr l.val = k := (htSearchCap_M_WOTS l.val l.isLt).symm
-  let raw0 : Fin k → BitVec 256 := vecPrefix k (htSearchCap_le M_WOTS l.val) (ω.wotsRaw w)
+  let k := htResCap M_WOTS
+  have hkEq : k = HT_CANDS * htWireRadix w.l.val := by
+    rw [htWireRadix_eq w.l.val]; exact htResCap_M_WOTS
+  let raw0 : Fin k → BitVec 256 := vecPrefix k (htResCap_le M_WOTS) (ω.wotsRaw w)
   let rawC : Fin k → BitVec 256 := fun i => carryShift w.l.val (auth0CarryOf ω.v w) (raw0 i)
-  have hev := eval_searchLoop_eq_firstSome (fullOverlay base ω)
+  have hev := eval_resSearch_eq_resSearchFirstAux (fullOverlay base ω)
     (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2)
-    (decodeHWotsTarget w.l.val (auth0CarryOf ω.v w)) k 0 rawC
-    (fun c hc => by
-      rw [Nat.zero_add]
-      have hc0 : inSearchPrefix (decodeHWots0 w.l.val) k raw0 c.val := by
-        refine ⟨hc.1, fun j hj => ?_⟩
-        have h := hc.2 j hj
-        rwa [decodeHWotsTarget_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)] at h
-      exact fullOverlay_wireHWots M_WOTS_le_pow24 base ω w c hc0)
-  change evalWithAnswerFn (fullOverlay base ω) (searchLoop
-      (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2)
-      (decodeHWotsTarget w.l.val (auth0CarryOf ω.v w)) (htMaxCtr l.val) 0) = _
-  have hmap0 : ∀ o : Option (Nat × WotsDigits), (fun p : Nat × WotsDigits => (0 + p.1, p.2)) <$> o = o := by
-    intro o; cases o <;> simp
-  rw [hkEq, hev, hmap0]
-  exact firstSome_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w) k raw0
+    (decodeHWotsCarry w.l.val) (auth0CarryOf ω.v w) (htWireRadix w.l.val) HT_CANDS (by decide)
+    (htMaxCtr w.l.val) 0 0 k rawC (by decide) (by simpa using hkEq)
+    (fun idx hc => by
+      simp only [Nat.zero_mul, Nat.zero_add] at hc ⊢
+      have hc0 : inResSearchPrefix w.l.val M_WOTS (ω.wotsRaw w)
+          (ctrOfResIdx (htWireRadix w.l.val) HT_CANDS idx.val) :=
+        (inResPrefixAux_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)
+          (htWireRadix w.l.val) HT_CANDS (htMaxCtr w.l.val) k 0 raw0 _).mp hc
+      exact fullOverlay_wireHWots base ω w idx hc0)
+  simp only [Nat.zero_mul, Nat.zero_add] at hev
+  rw [hev]
+  exact resSearchFirstAux_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)
+    (htWireRadix w.l.val) HT_CANDS (htMaxCtr w.l.val) k 0 raw0
 
 /-- EXT-8's `TrialRejected` under `fullOverlay` is "the secret trial returns `none`". -/
 theorem trialRejected_iff {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WOTS) (msg : Message) (i : Nat) :
@@ -248,24 +246,25 @@ theorem trialRejected_iff {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WO
       trialFromSecrets base ω msg i = none := by
   rw [trialFromSecrets_eq_none_iff]
   unfold TrialRejected
-  simp only [fullOverlay_wireHMsg, honestWotsSearch_fullOverlay]
+  simp only [decodeHMsgV_fullOverlay_wireHMsg, honestWotsSearch_fullOverlay]
 
 attribute [local irreducible] bgsSignFtsM signHtLoop
 
 /-- Signer side: if every trial in `[i0, j)` is rejected and trial `j` is accepted, the honest retry loop succeeds. -/
 theorem signTryLoop_isSome_of_accept {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
-    (hag : AgreesOnCircuit h skSeed v) (r0 : RVal) (msg : Message) {j : Nat} {gd : GoodDigest}
-    (hdj : decodeHMsg (h (wireHMsg (rAt r0 j) msg)) = some gd)
+    (hag : AgreesOnCircuit h skSeed v) {tbl : Nat → Nat → BitVec 256} (htbl : TopCanon h skSeed tbl)
+    (r0 : RVal) (msg : Message) {j : Nat} {gd : GoodDigest}
+    (hdj : decodeHMsgV v (h (wireHMsg (rAt r0 j) msg)) = some gd)
     (haj : ∀ l : Fin D_LAYERS, (honestWotsSearch h v (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩)).isSome) :
     ∀ fuel i0, i0 ≤ j → j < i0 + fuel → (∀ k, i0 ≤ k → k < j → TrialRejected h v r0 msg k) →
-      (evalWithAnswerFn h (signTryLoop skSeed r0 msg fuel i0)).isSome := by
+      (evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg fuel i0)).isSome := by
   intro fuel
   induction fuel with
   | zero => intro i0 h1 h2 _; omega
   | succ fuel ih =>
     intro i0 h1 h2 hrej
     unfold signTryLoop
-    simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, decodeHMsgT_eq_V hag htbl]
     by_cases hij : i0 = j
     · subst hij
       rw [hdj]
@@ -273,6 +272,7 @@ theorem signTryLoop_isSome_of_accept {h : Hash} {skSeed : BitVec 128} {v : Circu
       simp only [evalWithAnswerFn_bind]
       rw [eval_bgsSignFtsM_honest hag gd]
       dsimp only
+      rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
       cases hht : evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat
           (forestChildren v ⟨gd.pos.toNat, gd.pos.isLt⟩) [] [] [] []) with
       | none =>
@@ -284,13 +284,14 @@ theorem signTryLoop_isSome_of_accept {h : Hash} {skSeed : BitVec 128} {v : Circu
         simp
     · have hrejI := hrej i0 le_rfl (by omega)
       have ihI := ih (i0 + 1) (by omega) (by omega) (fun k hk1 hk2 => hrej k (by omega) hk2)
-      cases hdec : decodeHMsg (h (wireHMsg (rAt r0 i0) msg)) with
+      cases hdec : decodeHMsgV v (h (wireHMsg (rAt r0 i0) msg)) with
       | none => exact ihI
       | some gd0 =>
         dsimp only
         simp only [evalWithAnswerFn_bind]
         rw [eval_bgsSignFtsM_honest hag gd0]
         dsimp only
+        rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd0]
         cases hht : evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd0.pos.toNat
             (forestChildren v ⟨gd0.pos.toNat, gd0.pos.isLt⟩) [] [] [] []) with
         | none => exact ihI
@@ -304,13 +305,14 @@ theorem signTryLoop_isSome_of_accept {h : Hash} {skSeed : BitVec 128} {v : Circu
 
 /-- `signIdealPlain` succeeds as soon as its retry loop does. -/
 theorem signIdealPlain_isSome_of_loop {h : Hash} {sk : SecretKey} {msg : Message}
-    (hl : (evalWithAnswerFn h (signTryLoop (skSeedOf sk) (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg
-      M_FTS 0)).isSome) :
+    (hl : (evalWithAnswerFn h (signTryLoop (skSeedOf sk) (evalWithAnswerFn h (topTableM (skSeedOf sk)))
+      (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg M_FTS 0)).isSome) :
     (evalWithAnswerFn h (signIdealPlain (sk, msg))).isSome := by
   unfold signIdealPlain
   dsimp only
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
-  cases ht : evalWithAnswerFn h (signTryLoop (skSeedOf sk) (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg M_FTS 0) with
+  cases ht : evalWithAnswerFn h (signTryLoop (skSeedOf sk) (evalWithAnswerFn h (topTableM (skSeedOf sk)))
+      (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg M_FTS 0) with
   | none => rw [ht] at hl; cases hl
   | some res =>
     rcases res with ⟨r, fts, s1s, oths, auths, ctrsHt⟩
@@ -328,7 +330,7 @@ theorem eval_signIdeal_fullOverlay_some (base : Hash) (ω : FullSecrets M_FTS M_
     rw [fullOverlay_wirePrfMsg]
   obtain ⟨i, gd, ctrs, cws, hi, hrej, hd, hS, hsig⟩ := eval_signIdeal_honest hag hsg
   simp only [hr] at hrej hd hsig
-  rw [fullOverlay_wireHMsg] at hd
+  rw [decodeHMsgV_fullOverlay_wireHMsg] at hd
   have hS' : ∀ l : Fin D_LAYERS, plantedWots ω l ⟨gd.pos.toNat, gd.pos.isLt⟩ = some (ctrs l, cws l) :=
     fun l => (honestWotsSearch_fullOverlay base ω _ l).symm.trans (hS l)
   have htri : trialFromSecrets base ω msg i = some sig := by
@@ -348,7 +350,7 @@ theorem eval_signIdealPlain_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_
   | some sig =>
     obtain ⟨i, gd, ctrs, cws, hi, hrej, hd, hS, hsig⟩ := eval_signIdealPlain_honest hag hsg
     simp only [hr] at hrej hd hsig
-    rw [fullOverlay_wireHMsg] at hd
+    rw [decodeHMsgV_fullOverlay_wireHMsg] at hd
     have hS' : ∀ l : Fin D_LAYERS, plantedWots ω l ⟨gd.pos.toNat, gd.pos.isLt⟩ = some (ctrs l, cws l) :=
       fun l => (honestWotsSearch_fullOverlay base ω _ l).symm.trans (hS l)
     have htri : trialFromSecrets base ω msg i = some sig := by
@@ -364,12 +366,12 @@ theorem eval_signIdealPlain_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_
       exfalso
       obtain ⟨j, _, hj, hrej, hjs⟩ := signLoopFromSecrets_some base ω msg M_FTS 0 sig hsl
       obtain ⟨gd, ctrs, cws, hd, hS, _⟩ := trialFromSecrets_some hjs
-      have hd' : decodeHMsg ((fullOverlay base ω) (wireHMsg (rAt r0 j) msg)) = some gd := by
-        rw [fullOverlay_wireHMsg]; exact hd
+      have hd' : decodeHMsgV ω.v ((fullOverlay base ω) (wireHMsg (rAt r0 j) msg)) = some gd := by
+        rw [decodeHMsgV_fullOverlay_wireHMsg]; exact hd
       have haj : ∀ l : Fin D_LAYERS,
           (honestWotsSearch (fullOverlay base ω) ω.v (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩)).isSome := by
         intro l; rw [honestWotsSearch_fullOverlay, hS l]; rfl
-      have hloop := signTryLoop_isSome_of_accept hag r0 msg hd' haj M_FTS 0 (Nat.zero_le _) (by omega)
+      have hloop := signTryLoop_isSome_of_accept hag (topTable_canon _ _) r0 msg hd' haj M_FTS 0 (Nat.zero_le _) (by omega)
         (fun k _ hk => (trialRejected_iff base ω msg k).2 (hrej k (Nat.zero_le _) hk))
       rw [← hr] at hloop
       have hsome := signIdealPlain_isSome_of_loop hloop

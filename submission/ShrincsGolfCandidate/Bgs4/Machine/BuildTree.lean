@@ -533,8 +533,8 @@ theorem keygen_output (h : Hash) (sk : SecretKey) :
   unfold Submission.run
   rw [show submission.image .keygen = keygenImage from rfl, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
   dsimp only
-  rw [if_pos hexit, show submission.sizes = bgs4Sizes from rfl, show submission.layout = bgs4Layout from rfl,
-    ← hout, show idealProgram .keygen sk = keygenIdeal sk from rfl]
+  rw [if_pos hexit]
+  exact hout.symm
 
 /-! Field lemmas for `Submission.run`, stated for an abstract `sub` so that no defeq check can
 unfold the concrete RISC-V execution (doing so on `submission` blows past 10 GiB RSS). -/

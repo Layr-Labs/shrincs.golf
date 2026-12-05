@@ -929,7 +929,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     unfold treehashM
     by_cases hpres : baseIdx < htN layer
     · rw [if_pos hpres]
-      have hleaf := hbtLeaf_spec lay.toLeaf skSeed layer tree baseIdx ob s1 targetLeaf saveV sp
+      have hleaf := hbtLeaf_spec lay skSeed layer tree baseIdx ob s1 targetLeaf saveV sp
         hl hbi_lt (fun x hx => lt_of_lt_of_le (htl_lt x hx) (by omega))
         (fun h hl3 => hnsk hl3 baseIdx h (by simp)) hpres hsp_al hsp_lo hsp_hi
         s hpc hsp hs1 hs2 hs4 hs5 (by simpa using hs6) hs10 hs11 hs17 hsk0 hsk1 hN
@@ -1013,7 +1013,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
         by simp only [ExecCost.add, subtreeMaxCycles]; omega⟩
     · -- EXT-PAD SECRET PAD LEAF (`htN layer ≤ baseIdx`): `padLeafM` (PRF pair `0` + 2-endpoint WOTS leaf)
       rw [if_neg hpres]
-      have hpadL := hbtPadLeaf_spec lay.toLeaf skSeed layer tree baseIdx hl hbi_lt hpres s hpc hs1 hs2
+      have hpadL := hbtPadLeaf_spec lay skSeed layer tree baseIdx hl hbi_lt hpres s hpc hs1 hs2
         (by simpa using hs6) hs10 hsk0 hsk1 hN
       refine (SimRun.bind (ideal₂ := fun nd => pure (nd, ([] : List Node), ([] : List Node))) (m₂ := 16)
         (P₂ := fun _ _ _ t res c2 =>

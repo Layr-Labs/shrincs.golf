@@ -506,8 +506,7 @@ noncomputable def sampleRem (D : Finset Query) (sd : List GoodDigest)
 /-- Fixed WOTS target `(ctr, cw)` determined solely by `wotsRaw w`. -/
 noncomputable def wotsTarget (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (w : WotsLeaf) :
     Option (Nat × WotsDigits) :=
-  firstSome (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
-    (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (wotsRaw w))
+  resSearchFirst w.l.val M_WOTS (wotsRaw w)
 
 /-- Per-query non-`H_msg` bad event (checked on fresh `y` and secrets `(sk, v)`). -/
 def queryBadO (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (sd : List GoodDigest)

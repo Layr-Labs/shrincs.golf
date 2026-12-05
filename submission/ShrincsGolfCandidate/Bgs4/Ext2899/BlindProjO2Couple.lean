@@ -187,8 +187,9 @@ noncomputable def lazyQuery (baseH : Hash) (wotsRaw : WotsLeaf → Fin M_WOTS �
     | none =>
       match hMsgFrame q with
       | some (r, m) =>
-          if q ∈ ls.seenCase2 then pure (baseH q, ls)
-          else pure (baseH q, { ls with seenCase2 := q :: ls.seenCase2, tag3 := (r, m, baseH q) :: ls.tag3 })
+          if q ∈ ls.seenCase2 then pure (gateRelabelV ls.v (baseH q), ls)
+          else pure (gateRelabelV ls.v (baseH q),
+            { ls with seenCase2 := q :: ls.seenCase2, tag3 := (r, m, baseH q) :: ls.tag3 })
       | none =>
           match ls.cache q with
           | some y => pure (y, ls)
@@ -219,8 +220,8 @@ noncomputable def lazySignStep (D : Finset Query) (sgn : SignProg) (baseH : Hash
           let sd' := gd :: lsH.sd
           let sw' := updateSw4 lsH.sw pos ![c0, c1, c2, c3] ![cw0, cw1, cw2, cw3]
           let v1 ← revealStep D ls.sd ls.sw sd' sw' ls.v
-          let sig := encodeSig (canonicalParsedSig v1 gd ![cw0, cw1, cw2, cw3]
-            (rAt (rOfAns (prfMsg msg)) j) ![c0, c1, c2, c3])
+          let sig := encodeSig (gcStripSig (canonicalParsedSig v1 gd ![cw0, cw1, cw2, cw3]
+            (rAt (rOfAns (prfMsg msg)) j) ![c0, c1, c2, c3]))
           pure (some sig, { lsH with
             sd := sd'
             sw := sw'
@@ -356,10 +357,34 @@ theorem lazySignStep_preserves_inv {D : Finset Query} {sgn : SignProg} {baseH : 
                 have := (hinv.hsw _ p hp).symm.trans (hwt l)
                 exact Option.some.inj this
               have hval : ∀ l : Fin D_LAYERS, wotsValid l.val (![cw0, cw1, cw2, cw3] l) := by
+                have hAux : ∀ (l : Nat) (fuel rem t0 : Nat) (raw : Fin rem → BitVec 256) (c : Nat) (v : WotsDigits),
+                    resSearchFirstAux (decodeHWotsCarry l) 0 (htWireRadix l) HT_CANDS fuel rem t0 raw = some (c, v) →
+                    wotsValid l v := by
+                  intro l fuel
+                  induction fuel with
+                  | zero => intro _ _ _ _ _ h; cases h
+                  | succ fuel ih =>
+                    intro rem t0 raw c v h
+                    cases rem with
+                    | zero => cases h
+                    | succ rem =>
+                      unfold resSearchFirstAux at h
+                      cases hd : decodeHWotsCarry l (raw 0) with
+                      | none => rw [hd] at h; exact ih rem (t0 + 1) _ c v h
+                      | some vc =>
+                        rcases vc with ⟨v0, c0⟩
+                        rw [hd] at h; dsimp only at h
+                        by_cases hc : c0 = 0
+                        · rw [if_pos hc] at h
+                          have hveq : v0 = v := (Prod.mk.inj (Option.some.inj h)).2
+                          subst hveq; exact decodeHWotsCarry_valid hd
+                        · rw [if_neg hc] at h
+                          split_ifs at h
+                          exact ih _ _ _ c v h
                 intro l
-                have hs := firstSome_some_spec (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ _ _ (hwt l)
-                obtain ⟨_, hdec, _⟩ := hs
-                exact decodeHWots0_valid hdec
+                have h2 := hwt l
+                unfold wotsTarget resSearchFirst at h2
+                exact hAux l.val _ _ _ _ (![c0, c1, c2, c3] l) (![cw0, cw1, cw2, cw3] l) h2
               refine ⟨⟨signedConsistent_updateSw4 hinv.hcons gd _ _ hagree hval, ?_, hinv.hcache, hinv.hcnt⟩, rfl⟩
               intro w p hp
               dsimp only at hp
@@ -426,6 +451,23 @@ theorem allowedAns_reconstructDet_congr (ω : FullSecrets M_FTS M_WOTS) (ls : La
     allowedAns ω (reconstructDet ls sk₁ v₁) q = allowedAns ω (reconstructDet ls sk₂ v₂) q := by
   unfold allowedAns reconstructDet; rfl
 
+/-- Gate carry: the gate sites (the two top-tree level-`8` nodes) are always disclosed, so every resampled secret
+    relabels `H_msg` answers exactly as the lazy state does. -/
+theorem gateRelabelV_congr_disclosed {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
+    {v1 v2 : CircuitVals} (h : vAgreeOn (Disclosed2899 sd sw) v1 v2) (x : BitVec 256) :
+    gateRelabelV v1 x = gateRelabelV v2 x := by
+  have key : ∀ (j : Nat) (hj : j < 2 ^ (htHeight 3 - GC_LEVEL)),
+      v1.raw (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ GC_LEVEL j (by decide) hj) =
+      v2.raw (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ GC_LEVEL j (by decide) hj) := by
+    intro j hj
+    unfold CircuitVals.raw zeroSite
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    apply h.2
+    simp only [htTreeLabel, GC_LEVEL, Disclosed2899]
+    left; right; constructor <;> first | rfl | trivial
+  unfold gateRelabelV gateTgtV gcNodeV
+  rw [key]
+
 theorem lazyQuery_couple {D : Finset Query} {baseH : Hash} {prfMsg : Message → BitVec 256}
     {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256} {ls : LazySt} (hinv : LazyInv wotsRaw ls)
     (q : Query) :
@@ -465,13 +507,19 @@ theorem lazyQuery_couple {D : Finset Query} {baseH : Hash} {prfMsg : Message →
         have : recordBadDet (⟨p.1, p.2, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS)
             (reconstructDet ls p.1 p.2) q (baseH q) = reconstructDet ls p.1 p.2 := by
           unfold recordBadDet; exact if_pos hmem
-        rw [this]
+        have hdA : detAns (⟨p.1, p.2, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) q (baseH q) =
+            gateRelabelV ls.v (baseH q) :=
+          (detAns_of_hMsg _ _ hh).trans (gateRelabelV_congr_disclosed (vAgreeOn_of_mem_support_sampleRem hp) _)
+        rw [this, hdA]
       · rw [if_neg hmem]; simp only [pure_bind]
         apply evalSPMF_bind_congr_support; intro p hp
         unfold detachedQueryPure
         rw [hall p hp, hla, if_pos (by simp [hh])]
         simp only [simulateQ_pure, StateT.run_pure, pure_bind]
-        rw [recordBadDet_reconstructDet_hMsg hmem hh]
+        have hdA : detAns (⟨p.1, p.2, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) q (baseH q) =
+            gateRelabelV ls.v (baseH q) :=
+          (detAns_of_hMsg _ _ hh).trans (gateRelabelV_congr_disclosed (vAgreeOn_of_mem_support_sampleRem hp) _)
+        rw [recordBadDet_reconstructDet_hMsg hmem hh, hdA]
     | none =>
       have hnotSome : ¬ (hMsgFrame q).isSome := by simp [hh]
       cases hc : ls.cache q with
@@ -493,7 +541,7 @@ theorem lazyQuery_couple {D : Finset Query} {baseH : Hash} {prfMsg : Message →
         have : recordBadDet (⟨p.1, p.2, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS)
             (reconstructDet ls p.1 p.2) q y = reconstructDet ls p.1 p.2 := by
           unfold recordBadDet; exact if_pos hmem
-        rw [this]
+        rw [this, detAns_of_none _ _ hh]
       | none =>
         have hnot : q ∉ ls.seenCase2 := (hinv.hcache q (by simp [hh])).mp hc
         simp only [bind_assoc, pure_bind]
@@ -509,7 +557,7 @@ theorem lazyQuery_couple {D : Finset Query} {baseH : Hash} {prfMsg : Message →
         rw [hsh]
         simp only [bind_assoc, pure_bind]
         apply evalSPMF_bind_congr' _; intro y
-        rw [recordBadDet_reconstructDet_nonHMsg hnot hh]
+        rw [recordBadDet_reconstructDet_nonHMsg hnot hh, detAns_of_none _ _ hh]
 
 theorem lazySignStep_couple {D : Finset Query} {sgn : SignProg} {baseH : Hash}
     {prfMsg : Message → BitVec 256} {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256}
@@ -520,34 +568,19 @@ theorem lazySignStep_couple {D : Finset Query} {sgn : SignProg} {baseH : Hash}
       𝒮[lazySignStep D sgn baseH prfMsg wotsRaw ls msg >>= fun res =>
         sampleRem D res.2.sd res.2.sw res.2.v >>= fun p =>
           pure (((res.1, reconstructDet res.2 p.1 p.2), res.2.cache), p)] := by
-  have hpr1 : ∀ p : SecretKey × CircuitVals, p ∈ support (sampleRem D ls.sd ls.sw ls.v) →
+  have hpr1 : ∀ p : SecretKey × CircuitVals,
       evalWithAnswerFn baseH (prSearch (⟨p.1, p.2, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) msg M_FTS 0) =
         evalWithAnswerFn baseH (prSearch (⟨0, ls.v, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) msg M_FTS 0) :=
-    fun p hp => (prSearch_congr (ω₁ := ⟨p.1, p.2, prfMsg, wotsRaw⟩) (ω₂ := ⟨0, ls.v, prfMsg, wotsRaw⟩)
-      (fun _ _ => rfl) rfl rfl
-      (topPair_congr_of_disclosed (vAgreeOn_of_mem_support_sampleRem hp)) msg M_FTS 0).1
-  have hpr2 : ∀ p : SecretKey × CircuitVals, p ∈ support (sampleRem D ls.sd ls.sw ls.v) →
+    fun p => (prSearch_congr (ω₁ := ⟨p.1, p.2, prfMsg, wotsRaw⟩) (ω₂ := ⟨0, ls.v, prfMsg, wotsRaw⟩)
+      (fun _ _ => rfl) rfl rfl msg M_FTS 0).1
+  have hpr2 : ∀ p : SecretKey × CircuitVals,
       queriedOn baseH (prSearch (⟨p.1, p.2, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) msg M_FTS 0) =
         queriedOn baseH (prSearch (⟨0, ls.v, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) msg M_FTS 0) :=
-    fun p hp => (prSearch_congr (ω₁ := ⟨p.1, p.2, prfMsg, wotsRaw⟩) (ω₂ := ⟨0, ls.v, prfMsg, wotsRaw⟩)
-      (fun _ _ => rfl) rfl rfl
-      (topPair_congr_of_disclosed (vAgreeOn_of_mem_support_sampleRem hp)) msg M_FTS 0).2
+    fun p => (prSearch_congr (ω₁ := ⟨p.1, p.2, prfMsg, wotsRaw⟩) (ω₂ := ⟨0, ls.v, prfMsg, wotsRaw⟩)
+      (fun _ _ => rfl) rfl rfl msg M_FTS 0).2
   have hacc : signAccepts sgn baseH prfMsg wotsRaw msg = true := rfl
-  trans 𝒮[sampleRem D ls.sd ls.sw ls.v >>= fun p =>
-    let ω : FullSecrets M_FTS M_WOTS := ⟨p.1, p.2, prfMsg, wotsRaw⟩
-    let st := reconstructDet ls p.1 p.2
-    let ω0 : FullSecrets M_FTS M_WOTS := ⟨0, ls.v, prfMsg, wotsRaw⟩
-    let found := evalWithAnswerFn baseH (prSearch ω0 msg M_FTS 0)
-    let htrace := queriedOn baseH (prSearch ω0 msg M_FTS 0)
-    let out := if signAccepts sgn baseH prfMsg wotsRaw msg then
-      found.bind (fun q => plantedSig ω msg q.1 q.2) else none
-    pure ((signFromFound ω { st with honestH := htrace ++ st.honestH } msg found out, ls.cache), p)]
-  · apply evalSPMF_bind_congr_support
-    intro p hp
-    dsimp only [signStepDetPure]
-    rw [hpr1 p hp, hpr2 p hp]
-  unfold lazySignStep signFromFound plantedSig
-  simp only [hacc, plantedWots_eq_wotsTarget, if_true]
+  unfold lazySignStep signStepDetPure signFromFound plantedSig
+  simp only [hpr1, hpr2, hacc, plantedWots_eq_wotsTarget, if_true]
   cases hf : evalWithAnswerFn baseH (prSearch (⟨0, ls.v, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) msg M_FTS 0) with
   | none =>
     simp only [Option.bind_none, pure_bind]

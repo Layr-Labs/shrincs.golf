@@ -30,7 +30,7 @@ set_option maxHeartbeats 1200000
 
 theorem M_FTS_lt_pow32 : M_FTS < 2 ^ 32 := by decide
 
-attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt
+attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt overlayResSearchAux resSearchFirstAux inResPrefixAux
 
 /-- All ancestor sites of `s` (including `s` itself), defined by well-founded recursion on `labelDepth`. -/
 noncomputable def siteAncestors (s : Site) : Finset Site := by
@@ -250,21 +250,47 @@ noncomputable def sampleFullSecrets (mFts mWots : Nat) (D : Finset Query) :
     Pr[⊥ | sampleFullSecrets mFts mWots D] = 0 := by
   simp [sampleFullSecrets]
 
+/-- Gate carry: an `H_msg` answer read in the circuit's gate-target coordinates (an involution, `gateRelabelV_invol`). -/
+noncomputable def gateRelabelV (v : CircuitVals) (x : BitVec 256) : BitVec 256 :=
+  gateXor (gateTgtV v ⟨(extractPos x).toNat, (extractPos x).isLt⟩) x
+
+theorem gateRelabelV_invol (v : CircuitVals) (x : BitVec 256) : gateRelabelV v (gateRelabelV v x) = x := by
+  unfold gateRelabelV
+  have hp : (⟨(extractPos (gateXor (gateTgtV v ⟨(extractPos x).toNat, (extractPos x).isLt⟩) x)).toNat,
+      (extractPos (gateXor (gateTgtV v ⟨(extractPos x).toNat, (extractPos x).isLt⟩) x)).isLt⟩ :
+        Fin (2 ^ H_TOTAL)) = ⟨(extractPos x).toNat, (extractPos x).isLt⟩ :=
+    Fin.ext (by rw [extractPos_gateXor])
+  rw [hp, gateXor_gateXor]
+
+theorem decodeHMsgV_gateRelabelV (v : CircuitVals) (x : BitVec 256) :
+    decodeHMsgV v (gateRelabelV v x) = decodeHMsg x := by
+  show decodeHMsg (gateRelabelV v (gateRelabelV v x)) = decodeHMsg x
+  rw [gateRelabelV_invol]
+
+private theorem hMsgFrame_none_of_tag {q : Query} (h : queryTag q ≠ TAG_H_MSG) : hMsgFrame q = none := by
+  cases hm : hMsgFrame q with
+  | none => rfl
+  | some r => exact absurd (queryTag_of_hMsgFrame hm) h
+
 /-- Full overlay of `ω : FullSecrets mFts mWots` on top of an arbitrary base hash function `base`
-    (`PRF_msg`, `H_wots` search prefixes, `PRF` seeds and canonical circuit sites; `H_msg` is `base`). -/
+    (`PRF_msg`, `H_wots` search prefixes, `PRF` seeds and canonical circuit sites; gate carry: `H_msg` is `base`
+    read in the circuit's gate-target coordinates, `gateRelabelV ω.v`). -/
 noncomputable def fullOverlay {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots) (q : Query) : BitVec 256 := by
   classical
   exact
+    match hMsgFrame q with
+    | some _ => gateRelabelV ω.v (base q)
+    | none =>
     match prfMsgFrame (skPrfOf ω.sk) q with
     | some msg => ω.prfMsg msg
     | none =>
       match wotsFrame q with
       | some (w, c, lt, rt) =>
           if h : (lt, rt) = honestMsgPair ω.v w ∧
-              inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
-                (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
+              inResSearchPrefix w.l.val mWots (ω.wotsRaw w) c then
             carryShift w.l.val (auth0CarryOf ω.v w)
-              (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.1 (htSearchCap_le mWots w.l.val)⟩)
+              (ω.wotsRaw w ⟨resIdxOfCtr (htWireRadix w.l.val) HT_CANDS c,
+                lt_of_lt_of_le (inResSearchPrefix_lt h.2).2 (htResCap_le mWots)⟩)
           else base q
       | none => circuitOverlay base (skSeedOf ω.sk) ω.v q
 
@@ -279,7 +305,8 @@ theorem fullOverlay_of_queryTag_lt_two {mFts mWots : Nat} (base : Hash) (ω : Fu
     cases h : wotsFrame q with
     | none => rfl
     | some r => have := queryTag_of_wotsFrame h; simp [TAG_H_WOTS] at this; omega
-  unfold fullOverlay; rw [h2, h4]
+  have h3 : hMsgFrame q = none := hMsgFrame_none_of_tag (by simp [TAG_H_MSG]; omega)
+  unfold fullOverlay; rw [h3, h2, h4]
 
 theorem fullOverlay_agrees {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots) :
     AgreesOnCircuit (fullOverlay base ω) (skSeedOf ω.sk) ω.v := by
@@ -306,50 +333,41 @@ theorem fullOverlay_agrees {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mF
 theorem fullOverlay_of_prfMsgFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
     {q : Query} {msg : Message} (h : prfMsgFrame (skPrfOf ω.sk) q = some msg) :
     fullOverlay base ω q = ω.prfMsg msg := by
-  unfold fullOverlay; rw [h]
+  have h3 : hMsgFrame q = none := hMsgFrame_none_of_tag (by
+    rw [(queryTag_of_prfMsgFrame h).1]; simp [TAG_PRF_MSG, TAG_H_MSG])
+  unfold fullOverlay; rw [h3, h]
 
-/-- `H_msg` is never planted: the eager overlay answers every `H_msg` query from `base`. -/
+/-- `H_msg` is never planted: the eager overlay answers every `H_msg` query by `base` in gate-target coordinates. -/
 theorem fullOverlay_of_hMsgFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
     {q : Query} {res : RVal × Message} (h : hMsgFrame q = some res) :
-    fullOverlay base ω q = base q := by
-  have htag : queryTag q = TAG_H_MSG := queryTag_of_hMsgFrame h
-  have h2 : prfMsgFrame (skPrfOf ω.sk) q = none := by
-    cases hp : prfMsgFrame (skPrfOf ω.sk) q with
-    | none => rfl
-    | some m => have := (queryTag_of_prfMsgFrame hp).1; rw [htag] at this; simp [TAG_H_MSG, TAG_PRF_MSG] at this
-  have h4 : wotsFrame q = none := by
-    cases hw : wotsFrame q with
-    | none => rfl
-    | some r => have := queryTag_of_wotsFrame hw; rw [htag] at this; simp [TAG_H_WOTS, TAG_H_MSG] at this
-  have hp : prfFrame (skSeedOf ω.sk) q = none := by
-    cases hp : prfFrame (skSeedOf ω.sk) q with
-    | none => rfl
-    | some r => have := queryTag_eq_prf_of_prfFrame hp; rw [htag] at this; simp [TAG_H_MSG, TAG_PRF] at this
-  have hf : frame q = none := by
-    cases hf : frame q with
-    | none => rfl
-    | some r => have := queryTag_eq_zero_of_frame hf; rw [htag] at this; simp [TAG_H_MSG, TAG_CIRCUIT] at this
-  unfold fullOverlay; rw [h2, h4]; unfold circuitOverlay; rw [hp, hf]
+    fullOverlay base ω q = gateRelabelV ω.v (base q) := by
+  unfold fullOverlay; rw [h]
+
+/-- The overlay reads `base` only at the queried point. -/
+theorem fullOverlay_congr_base {mFts mWots : Nat} {base1 base2 : Hash} (ω : FullSecrets mFts mWots) {q : Query}
+    (hb : base1 q = base2 q) : fullOverlay base1 ω q = fullOverlay base2 ω q := by
+  unfold fullOverlay circuitOverlay
+  simp only [hb]
 
 theorem fullOverlay_of_wotsFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
     {q : Query} {w : WotsLeaf} {c : Nat} {lt rt : Node} (h : wotsFrame q = some (w, c, lt, rt)) :
     fullOverlay base ω q =
       letI := Classical.propDecidable
       if hc : (lt, rt) = honestMsgPair ω.v w ∧
-          inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
-            (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
+          inResSearchPrefix w.l.val mWots (ω.wotsRaw w) c then
         carryShift w.l.val (auth0CarryOf ω.v w)
-          (ω.wotsRaw w ⟨c, lt_of_lt_of_le hc.2.1 (htSearchCap_le mWots w.l.val)⟩)
+          (ω.wotsRaw w ⟨resIdxOfCtr (htWireRadix w.l.val) HT_CANDS c,
+            lt_of_lt_of_le (inResSearchPrefix_lt hc.2).2 (htResCap_le mWots)⟩)
       else base q := by
   have htag : queryTag q = TAG_H_WOTS := queryTag_of_wotsFrame h
   have h2 : prfMsgFrame (skPrfOf ω.sk) q = none := by
     cases hp : prfMsgFrame (skPrfOf ω.sk) q with
     | none => rfl
     | some m => have := (queryTag_of_prfMsgFrame hp).1; rw [htag] at this; simp [TAG_H_WOTS, TAG_PRF_MSG] at this
-  unfold fullOverlay; rw [h2, h]; dsimp only
+  have h3 : hMsgFrame q = none := hMsgFrame_none_of_tag (by rw [htag]; simp [TAG_H_WOTS, TAG_H_MSG])
+  unfold fullOverlay; rw [h3, h2, h]; dsimp only
   by_cases hc : (lt, rt) = honestMsgPair ω.v w ∧
-      inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
-        (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c
+      inResSearchPrefix w.l.val mWots (ω.wotsRaw w) c
   · rw [dif_pos hc, dif_pos hc]
   · rw [dif_neg hc, dif_neg hc]
 
@@ -360,23 +378,40 @@ theorem fullOverlay_wirePrfMsg {mFts mWots : Nat} (base : Hash) (ω : FullSecret
 
 theorem fullOverlay_wireHMsg {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
     (r : RVal) (msg : Message) :
-    fullOverlay base ω (wireHMsg r msg) = base (wireHMsg r msg) :=
+    fullOverlay base ω (wireHMsg r msg) = gateRelabelV ω.v (base (wireHMsg r msg)) :=
   fullOverlay_of_hMsgFrame base ω (hMsgFrame_wireHMsg r msg)
 
-theorem fullOverlay_wireHWots {mFts mWots : Nat} (hmWots : mWots ≤ 2 ^ 24)
+/-- Gate carry: the signer-side decode of an overlay `H_msg` answer is the fixed decode of `base`'s answer. -/
+theorem decodeHMsgV_fullOverlay_wireHMsg {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
+    (r : RVal) (msg : Message) :
+    decodeHMsgV ω.v (fullOverlay base ω (wireHMsg r msg)) = decodeHMsg (base (wireHMsg r msg)) := by
+  rw [fullOverlay_wireHMsg, decodeHMsgV_gateRelabelV]
+
+theorem fullOverlay_wireHWots {mFts mWots : Nat}
     (base : Hash) (ω : FullSecrets mFts mWots) (w : WotsLeaf)
-    (c : Fin (htSearchCap mWots w.l.val))
-    (hc : inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
-      (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c.val) :
-    fullOverlay base ω (wireHWots w.l.val w.tree.val w.leaf.val c.val (honestMsgPair ω.v w).1
-        (honestMsgPair ω.v w).2) =
+    (idx : Fin (htResCap mWots))
+    (hc : inResSearchPrefix w.l.val mWots (ω.wotsRaw w)
+      (ctrOfResIdx (htWireRadix w.l.val) HT_CANDS idx.val)) :
+    fullOverlay base ω (wireHWots w.l.val w.tree.val w.leaf.val
+        (ctrOfResIdx (htWireRadix w.l.val) HT_CANDS idx.val)
+        (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2) =
       carryShift w.l.val (auth0CarryOf ω.v w)
-        (ω.wotsRaw w ⟨c.val, lt_of_lt_of_le c.isLt (htSearchCap_le mWots w.l.val)⟩) := by
-  have hc24 : c.val < 2 ^ 24 := lt_of_lt_of_le (lt_of_lt_of_le c.isLt (htSearchCap_le mWots w.l.val)) hmWots
-  have hf : wotsFrame (wireHWots w.l.val w.tree.val w.leaf.val c.val (honestMsgPair ω.v w).1
-      (honestMsgPair ω.v w).2) = some (w, c.val, (honestMsgPair ω.v w).1, (honestMsgPair ω.v w).2) := by
+        (ω.wotsRaw w ⟨idx.val, lt_of_lt_of_le idx.isLt (htResCap_le mWots)⟩) := by
+  have hltSpace : idx.val < HT_CANDS * htWireRadix w.l.val := by
+    rw [htWireRadix_eq w.l.val]; exact lt_of_lt_of_le idx.isLt (htResCap_le_space mWots)
+  have hc24 : ctrOfResIdx (htWireRadix w.l.val) HT_CANDS idx.val < 2 ^ 24 :=
+    lt_trans (inResSearchPrefix_lt hc).1 (by decide : HT_RES_SPACE < 2 ^ 24)
+  have hf : wotsFrame (wireHWots w.l.val w.tree.val w.leaf.val
+      (ctrOfResIdx (htWireRadix w.l.val) HT_CANDS idx.val)
+      (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2) =
+      some (w, ctrOfResIdx (htWireRadix w.l.val) HT_CANDS idx.val,
+        (honestMsgPair ω.v w).1, (honestMsgPair ω.v w).2) := by
     rw [wotsFrame_wireHWots w, Nat.mod_eq_of_lt hc24]
   rw [fullOverlay_of_wotsFrame base ω hf, dif_pos ⟨rfl, hc⟩]
+  have hidxEq : resIdxOfCtr (htWireRadix w.l.val) HT_CANDS
+      (ctrOfResIdx (htWireRadix w.l.val) HT_CANDS idx.val) = idx.val :=
+    resIdxOfCtr_ctrOfResIdx (htWireRadix_pos w.l.val) (by decide) hltSpace
+  congr 1; congr 1; exact Fin.ext hidxEq
 
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899

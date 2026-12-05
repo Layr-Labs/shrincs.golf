@@ -224,8 +224,8 @@ noncomputable def plantedSig {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (m
   match plantedWots ω ⟨0, by decide⟩ pos, plantedWots ω ⟨1, by decide⟩ pos,
       plantedWots ω ⟨2, by decide⟩ pos, plantedWots ω ⟨3, by decide⟩ pos with
   | some (c0, cw0), some (c1, cw1), some (c2, cw2), some (c3, cw3) =>
-      some (encodeSig (canonicalParsedSig ω.v gd ![cw0, cw1, cw2, cw3]
-        (rAt (rOfAns (ω.prfMsg msg)) j) ![c0, c1, c2, c3]))
+      some (encodeSig (gcStripSig (canonicalParsedSig ω.v gd ![cw0, cw1, cw2, cw3]
+        (rAt (rOfAns (ω.prfMsg msg)) j) ![c0, c1, c2, c3])))
   | _, _, _, _ => none
 
 theorem trialFromSecrets_eq_plantedSig {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
@@ -409,10 +409,10 @@ noncomputable def allowedAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (s
       match wotsFrame q with
       | some (w, c, lt, rt) =>
           if h : (st.sw w).isSome ∧ (lt, rt) = honestMsgPair ω.v w ∧
-              inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
-                (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
+              inResSearchPrefix w.l.val mWots (ω.wotsRaw w) c then
             some (carryShift w.l.val (auth0CarryOf ω.v w)
-              (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩))
+              (ω.wotsRaw w ⟨resIdxOfCtr (htWireRadix w.l.val) HT_CANDS c,
+                lt_of_lt_of_le (inResSearchPrefix_lt h.2.2).2 (htResCap_le mWots)⟩))
           else none
       | none => none
 
@@ -450,6 +450,21 @@ noncomputable def recordBadDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) 
                 let ndHit : Bool := decide (st.sw w = none ∧ (lt, rt) = honestMsgPair ω.v w)
                 { st0 with badNow := st.badNow || ndHit, tag4Ans := (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm y) :: st.tag4Ans }
             | none => st0
+
+/-- Gate carry: the answer handed to the adversary for a Case-2 query. `H_msg` answers are read in the circuit's
+    gate-target coordinates (`gateRelabelV`, as `fullOverlay` does); the recorded `tag3` value stays the raw one. -/
+noncomputable def detAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (q : Query) (y : BitVec 256) : BitVec 256 :=
+  match hMsgFrame q with
+  | some _ => gateRelabelV ω.v y
+  | none => y
+
+theorem detAns_of_none {mFts mWots : Nat} (ω : FullSecrets mFts mWots) {q : Query} (y : BitVec 256)
+    (h : hMsgFrame q = none) : detAns ω q y = y := by
+  unfold detAns; rw [h]
+
+theorem detAns_of_hMsg {mFts mWots : Nat} (ω : FullSecrets mFts mWots) {q : Query} {res : RVal × Message}
+    (y : BitVec 256) (h : hMsgFrame q = some res) : detAns ω q y = gateRelabelV ω.v y := by
+  unfold detAns; rw [h]
 
 /-- The `H_msg` part of the final bad event: the answer decodes to a digest that the signed digests cover in the true
     sense (`bgsDigestCoveredGT`) and the point is not its message's signature point. -/
@@ -564,7 +579,7 @@ noncomputable def detachedQuery {mFts mWots : Nat} (ω : FullSecrets mFts mWots)
   | some ans => pure (ans, st)
   | none => do
       let y ← (liftM (World.query (.inr q)) : OracleComp World (BitVec 256))
-      pure (y, recordBadDet ω st q y)
+      pure (detAns ω q y, recordBadDet ω st q y)
 
 /-- Run a `HashSpec` computation (cut verification) through `detachedQuery`. -/
 noncomputable def detachedRunHash {α : Type} {mFts mWots : Nat} (ω : FullSecrets mFts mWots) :
@@ -695,7 +710,7 @@ private theorem footprint_detachedRunHash_subset {α : Type} {mFts mWots : Nat} 
       intro r hr
       rcases (mem_footprint_query_inr q _ r).mp hr with rfl | ⟨v, hv⟩
       · exact (mem_footprint_query_inr r _ r).mpr (Or.inl rfl)
-      · exact (mem_footprint_query_inr q _ r).mpr (Or.inr ⟨v, ih v _ hv⟩)
+      · exact (mem_footprint_query_inr q _ r).mpr (Or.inr ⟨detAns ω q v, ih (detAns ω q v) _ hv⟩)
 
 /-- The line search only touches `H_msg` queries. -/
 private theorem footprint_honestRunHash_prSearch {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (msg : Message) :
@@ -819,7 +834,7 @@ private theorem footprint_detachedInteract_subset {α : Type} {mFts mWots : Nat}
             intro r hr
             rcases (mem_footprint_query_inr hq _ r).mp hr with rfl | ⟨v, hv⟩
             · exact Finset.mem_union_left _ (Finset.mem_insert_self r _)
-            · exact hlift v r _ hv
+            · exact hlift (detAns ω hq v) r _ hv
     | inr msg =>
       change footprint (if rem = 0 ∨ srem = 0 then pure (none, st)
           else signStepDet sgn ω st msg >>= fun p => detachedInteract sgn ω (k p.1) (rem - 1) (srem - 1) p.2) ⊆

@@ -99,6 +99,8 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             split_ifs at hal with hcond
             exact ⟨hcond.1, fun u hu => hsd2.symm ▸ hsw2.symm ▸ hcond.2 u hu⟩
           · obtain ⟨hfo, hnoMatch, _, _⟩ := hseenInv q hseen
+            rw [detAns_of_none ω _ (hMsgFrame_none_of_tag' (by
+              rw [queryTag_eq_zero_of_frame hfr]; simp [TAG_CIRCUIT, TAG_H_MSG]))] at hfo
             change h q = base q at hfo
             rw [hfo] at hmatch
             exact absurd hmatch (hnoMatch s xs hfr)
@@ -115,23 +117,43 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             rw [h0, hwf] at hal; dsimp only at hal
             split_ifs at hal with hcond
             injection hal with hans
-            have hdec' : decodeHWots0 w.l.val (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val)
-                (ω.wotsRaw w) ⟨c, hcond.2.2.1⟩) = some cw0 := by
-              change decodeHWots0 w.l.val (ω.wotsRaw w ⟨c, lt_of_lt_of_le hcond.2.2.1
-                (htSearchCap_le M_WOTS w.l.val)⟩) = some cw0
-              rw [← decodeHWotsTarget_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w), hans]
-              exact hdec
-            have hf1 := firstSome_eq_of_inSearchPrefix_some (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
-              (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (ω.wotsRaw w)) c cw0
-              hcond.2.2 hdec'
+            let idx : Fin (htResCap M_WOTS) :=
+              ⟨resIdxOfCtr (htWireRadix w.l.val) HT_CANDS c, (inResSearchPrefix_lt hcond.2.2).2⟩
+            have hcSpace : c < HT_CANDS * htWireRadix w.l.val := by
+              rw [htWireRadix_eq]; exact (inResSearchPrefix_lt hcond.2.2).1
+            have hctrIdx : ctrOfResIdx (htWireRadix w.l.val) HT_CANDS (0 + idx.val) = c := by
+              simp only [Nat.zero_add]
+              exact ctrOfResIdx_resIdxOfCtr (htWireRadix_pos _) (by decide) hcSpace
+            have hdec' : decodeHWotsCarry w.l.val (vecPrefix (htResCap M_WOTS) (htResCap_le M_WOTS)
+                (ω.wotsRaw w) idx) = some (cw0, 0) := by
+              apply (decodeHWotsTarget_some_iff w.l.val 0 _ cw0).mp
+              change decodeHWots0 w.l.val _ = some cw0
+              rw [← decodeHWotsTarget_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)]
+              change decodeHWotsTarget w.l.val (auth0CarryOf ω.v w)
+                (carryShift w.l.val (auth0CarryOf ω.v w)
+                  (ω.wotsRaw w ⟨resIdxOfCtr (htWireRadix w.l.val) HT_CANDS c,
+                    lt_of_lt_of_le (inResSearchPrefix_lt hcond.2.2).2 (htResCap_le M_WOTS)⟩)) = some cw0
+              rw [hans]; exact hdec
+            have hbound : 0 + htResCap M_WOTS ≤ HT_CANDS * htWireRadix w.l.val := by
+              rw [Nat.zero_add, htWireRadix_eq]; exact htResCap_le_space M_WOTS
+            have hf1 : resSearchFirst w.l.val M_WOTS (ω.wotsRaw w) = some (c, cw0) := by
+              unfold resSearchFirst
+              have h := resSearchFirstAux_eq_of_inResPrefixAux_some (decodeHWotsCarry w.l.val) 0
+                (htWireRadix w.l.val) HT_CANDS (htWireRadix_pos _) (by decide)
+                (htMaxCtr w.l.val) (htResCap M_WOTS) 0
+                (vecPrefix (htResCap M_WOTS) (htResCap_le M_WOTS) (ω.wotsRaw w)) idx cw0
+                hbound (by rw [hctrIdx]; exact hcond.2.2) hdec'
+              rwa [hctrIdx] at h
             have hf2 := hdi2.hswRaw w ctr0 cw0 (hsw2 ▸ hsw)
             rw [hf1] at hf2; injection hf2 with hp
             rcases Prod.mk.inj hp with ⟨hcEq, _⟩
             have hc24 : ctr0 < 2 ^ 24 :=
-              lt_of_lt_of_le (lt_of_lt_of_le (hcEq ▸ hcond.2.2.1) (htSearchCap_le M_WOTS w.l.val)) M_WOTS_le_pow24
+              lt_trans (hcEq ▸ (inResSearchPrefix_lt hcond.2.2).1) (by decide : HT_RES_SPACE < 2 ^ 24)
             exact ⟨by rw [hcEq, Nat.mod_eq_of_lt hc24], hcond.2.1⟩
           · exfalso
             obtain ⟨hfo, _, _, hmem4⟩ := hseenInv q hseen
+            rw [detAns_of_none ω _ (hMsgFrame_none_of_tag' (by
+              rw [queryTag_of_wotsFrame hwf]; simp [TAG_H_WOTS, TAG_H_MSG]))] at hfo
             change h q = base q at hfo
             rw [hfo] at hdec
             have hmem := hmem4 w c lt rt hwf
@@ -145,8 +167,9 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
           rcases hQv with hal | hseen
           · rw [allowedAns_of_hMsgFrame ω st1 hmf] at hal; cases hal
           · obtain ⟨hfo, _, hmem3, _⟩ := hseenInv q hseen
-            change h q = base q at hfo
-            rw [hfo] at hdec
+            rw [detAns_of_hMsg ω _ hmf] at hfo
+            change h q = gateRelabelV ω.v (base q) at hfo
+            rw [hfo, decodeHMsgV_gateRelabelV] at hdec
             have hmem := hmem3 r m hmf
             have hall := List.any_eq_false.mp htag3F (r, m, base q) hmem
             have hpt : st2.sigPt m = some r := by
@@ -164,8 +187,8 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
               rw [hprf]
               exact (trialRejected_iff base ω m k).mpr (hrej k hk)
             · rw [hprf]
-              show decodeHMsg (fullOverlay base ω (wireHMsg (rAt (rOfAns (ω.prfMsg m)) j) m)) = some gdj
-              rw [fullOverlay_wireHMsg]; exact hdj
+              show decodeHMsgV ω.v (fullOverlay base ω (wireHMsg (rAt (rOfAns (ω.prfMsg m)) j) m)) = some gdj
+              rw [decodeHMsgV_fullOverlay_wireHMsg]; exact hdj
             · intro l
               rw [honestWotsSearch_fullOverlay base ω ⟨gdj.pos.toNat, gdj.pos.isLt⟩ l, hSj l]; rfl
             · rw [hprf]; exact hrj
@@ -213,7 +236,7 @@ theorem detachedInteract_fixed_bad_stays {β : Type} {sgn : SignProg} (hI : Sign
             obtain ⟨_, hbi0', hsd0', hsw0', hsp0', hlg0', _⟩ := recordBadDet_step ω base s hbi0 hq0 hal0
             have hdi0' := detInv_of_eq hdi0 hsd0' hsw0' hsp0' hlg0'
             have hbt0' := recordBadDet_badNow_mono ω s hq0 (base hq0) hbt0
-            exact ih0 (base hq0) (r0 - 1) s0 _ hdi0' hbi0' hbt0' r' hr'
+            exact ih0 (detAns ω hq0 (base hq0)) (r0 - 1) s0 _ hdi0' hbi0' hbt0' r' hr'
     | inr msg0 =>
       dsimp only at hr'
       by_cases hr0 : r0 = 0 ∨ s0 = 0
@@ -300,21 +323,21 @@ theorem fixed_interact_real_le_detached {α : Type} {sgn : SignProg} (hI : SignI
             set st1 := recordBadDet ω st hq (base hq)
             have hdi1 : DetInv ω base st1 := detInv_of_eq hdi hsd1 hsw1 hsp1 hlg1
             by_cases hnb1 : st1.badNow = false
-            · have hfo : fullOverlay base ω hq = base hq := (hstep hnb1).2
+            · have hfo : fullOverlay base ω hq = detAns ω hq (base hq) := (hstep hnb1).2
               rw [hfo, ← hlg1]
-              exact ih (base hq) (rem - 1) srem st1 hdi1 hbi1 kReal kDet hk
+              exact ih (detAns ω hq (base hq)) (rem - 1) srem st1 hdi1 hbi1 kReal kDet hk
             · have hbt1 : st1.badNow = true := by cases h : st1.badNow <;> simp [h] at hnb1 ⊢
               have hrhsOne : Pr[= true | simulateQ (fixed base)
-                  (detachedInteract sgn ω (k (base hq)) (rem - 1) srem st1) >>= kDet] = 1 := by
+                  (detachedInteract sgn ω (k (detAns ω hq (base hq))) (rem - 1) srem st1) >>= kDet] = 1 := by
                 rw [probOutput_bind_eq_tsum]
                 have hpt : ∀ r', Pr[= r' | simulateQ (fixed base)
-                    (detachedInteract sgn ω (k (base hq)) (rem - 1) srem st1)] * Pr[= true | kDet r'] =
-                    Pr[= r' | simulateQ (fixed base) (detachedInteract sgn ω (k (base hq)) (rem - 1) srem st1)] := by
+                    (detachedInteract sgn ω (k (detAns ω hq (base hq))) (rem - 1) srem st1)] * Pr[= true | kDet r'] =
+                    Pr[= r' | simulateQ (fixed base) (detachedInteract sgn ω (k (detAns ω hq (base hq))) (rem - 1) srem st1)] := by
                   intro r'
                   by_cases hr' : r' ∈ support (simulateQ (fixed base)
-                      (detachedInteract sgn ω (k (base hq)) (rem - 1) srem st1))
+                      (detachedInteract sgn ω (k (detAns ω hq (base hq))) (rem - 1) srem st1))
                   · obtain ⟨hdi', hbi', hbt'⟩ :=
-                      detachedInteract_fixed_bad_stays hI ω base (k (base hq)) (rem - 1) srem st1 hdi1 hbi1 hbt1
+                      detachedInteract_fixed_bad_stays hI ω base (k (detAns ω hq (base hq))) (rem - 1) srem st1 hdi1 hbi1 hbt1
                         r' hr'
                     rw [(hk r'.1 r'.2 hdi' hbi').2 hbt', mul_one]
                   · rw [probOutput_eq_zero _ r' hr', zero_mul]
@@ -351,6 +374,6 @@ theorem evalDetHash_badNow_mono {β : Type} {mFts mWots : Nat} (ω : FullSecrets
     rw [evalDetHash_query_bind]
     cases allowedAns ω s0 q0 with
     | some a => exact ih0 a s0 h
-    | none => exact ih0 (base q0) _ (recordBadDet_badNow_mono ω s0 q0 (base q0) h)
+    | none => exact ih0 (detAns ω q0 (base q0)) _ (recordBadDet_badNow_mono ω s0 q0 (base q0) h)
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899

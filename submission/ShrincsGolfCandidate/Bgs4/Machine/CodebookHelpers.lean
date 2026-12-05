@@ -4614,11 +4614,7 @@ theorem decodeWots_spec {image : Image} {base : Word}
     rw [hrK5 .x17 (by decide), hu7_17, hlast]
   have hu9_11 : u9.getReg .x11 = BitVec.ofNat 64 (Scheme.step1Idx l v) := by
     simp only [hu9, SymState.toState_getReg, dwSymOk.res, RegFile.get, E.eval, BinOp.eval, hu8_17, hu8_6]
-    generalize ADDR_DIGITS = a; generalize BitVec.ofNat 64 (Scheme.step1Idx l v) = x
-    first
-      | exact BitVec.add_sub_cancel_left a x
-      | (rw [BitVec.add_comm]; exact BitVec.add_sub_cancel x a)
-      | (rw [BitVec.sub_eq_add_neg, BitVec.add_comm a x, BitVec.add_assoc, BitVec.add_neg_eq_sub, BitVec.sub_self, BitVec.add_zero])
+    exact add_sub_cancel_left ADDR_DIGITS (BitVec.ofNat 64 (Scheme.step1Idx l v))
   have hbytes : ∀ i < htL l, (u9.getByte (ADDR_DIGITS + BitVec.ofNat 64 i)).toNat = wotsNat v i := by
     intro i hi
     have hbyte : u9.getByte (ADDR_DIGITS + BitVec.ofNat 64 i) = u6.getByte (ADDR_DIGITS + BitVec.ofNat 64 i) := by

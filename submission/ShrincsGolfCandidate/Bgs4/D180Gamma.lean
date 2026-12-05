@@ -23,7 +23,7 @@ structure GammaGap where
 def gammaRead : Nat → Word → Word → Word → Option GammaGap
   | 0, _, _, _ => none
   | fuel + 1, p, a, remaining =>
-      if p.toNat < 12608 then
+      if p.toNat < 12506 then
         let a' := (a <<< 1) + gammaBit p
         let next := (if a' = 0 then remaining + 2 else remaining) + (-1 : Word)
         let cost := if a' = 0 then 13 else 12

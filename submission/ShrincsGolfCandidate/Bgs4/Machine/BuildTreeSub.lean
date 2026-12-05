@@ -62,8 +62,8 @@ theorem bv_ofNat_xor_one (a : Nat) :
 
 
 /-- Auth-node check and conditional `write_sig_node` into `NARR[ab + h]` (`rel 137..143` → `rel 144`). -/
-theorem hbtAuthCheck_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem hbtAuthCheck_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (height h nodeIdx ab : Nat) (targetLeaf : Option Nat) (nd : Node)
     (hh1 : 1 ≤ height) (hh2 : height ≤ 10) (hh : h ≤ height) (hni : nodeIdx < 4096)
     (htl_lt : ∀ tl, targetLeaf = some tl → tl < 2 ^ height)
@@ -222,210 +222,13 @@ theorem hbtAuthCheck_spec {image : Image} {base rcBase wsnBase hrBase : Word} {c
         NarrEqExcept.of_eq hmemC1,
         fun _ _ hlt' _ => absurd hlt' hlt⟩
 
-/-- Wave 9B cache hook at `rel 159` when `cs = 0` (`keygen`) or `layer ≠ 3` (sign merged layers `0..2`):
-    skips `L3_CACHE` in `≤ 2` steps/cycles, clobbers only `t0`, touches no memory. -/
-theorem hbtCacheSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
-    (layer : Nat) (hl : layer < 16) (hskip : cs = 0 ∨ layer ≠ 3)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 159))
-    (hs1 : s.getReg .x9 = BitVec.ofNat 64 layer) :
-    ∃ (k : Nat) (t : MachineState),
-      Steps image s k k t ∧ k ≤ 2 ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (159 + cs)) ∧
-      RegsPreserved [.x5] s t ∧
-      (∀ a, t.getMem a = s.getMem a) := by
-  rcases lay.hCache with rfl | ⟨rfl, hcode⟩
-  · exact ⟨0, s, Steps.refl s, by omega, by simpa using hpc, RegsPreserved.refl _ s, fun _ => rfl⟩
-  · have hne3 : layer ≠ 3 := hskip.resolve_left (by decide)
-    have hsub : CodeAt image (base + BitVec.ofNat 64 (4 * 159)) hbtBlkCacheChk := by
-      simpa [hbtBlkCacheChk] using CodeAt.sub hcode 0 2 (by rw [hbtCacheCode_len]; decide)
-    have hst := symRun_reloc hbtSymCacheChk hbtIndepCacheChk hsub s hpc trivial
-    set t := hbtSymCacheChk.res.st.toState s (hbtSymCacheChk.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 159) - 0x1000#64))
-    have hne_bv : (BitVec.ofNat 64 layer != 3#64) = true := by
-      rw [bne_iff_ne]; intro heq
-      have h1 := congrArg BitVec.toNat heq
-      rw [bv_ofNat_toNat_small (by omega)] at h1; simp at h1; exact hne3 h1
-    refine ⟨2, t, hst, by omega, ?_, SymState.regsPreserved hbtPresCacheChk s _,
-      SymState.memEq_of_nil hbtMemNilCacheChk s _⟩
-    simp only [t, SymState.toState_pc, hbtSymCacheChk.res, E.eval, CmpOp.eval, hs1, hne_bv, ↓reduceIte]
-    exact bv_reloc_idx base 159 13
-
-/-- One `L3_CACHE` slot at `(h, idx)` (`0 ≤ h ≤ 9`, `idx < 2^(9 - h)`): 24 bytes at
-    `ADDR_L3_CACHE + 32 * (2^(9 - h) + idx)`. -/
-def L3CacheSlot (s : MachineState) (h idx : Nat) (nd : Node) : Prop :=
-  let a := ADDR_L3_CACHE + BitVec.ofNat 64 (32 * (2 ^ (9 - h) + idx))
-  s.getMem a = nodeLo0 nd ∧ s.getMem (a + 8#64) = nodeLo1 nd ∧
-  s.getMem (a + 16#64) = BitVec.ofNat 64 (nodeHiBit nd)
-
-theorem L3CacheSlot.of_memEq {s t : MachineState} {h idx : Nat} {nd : Node}
-    (h1 : L3CacheSlot s h idx nd)
-    (heq : ∀ k ∈ [0, 8, 16],
-      t.getMem (ADDR_L3_CACHE + BitVec.ofNat 64 (32 * (2 ^ (9 - h) + idx)) + BitVec.ofNat 64 k) =
-      s.getMem (ADDR_L3_CACHE + BitVec.ofNat 64 (32 * (2 ^ (9 - h) + idx)) + BitVec.ofNat 64 k)) :
-    L3CacheSlot t h idx nd := by
-  obtain ⟨ha, hb, hc⟩ := h1
-  exact ⟨by rw [← ha]; simpa using heq 0 (by decide), (heq 8 (by decide)).trans hb, (heq 16 (by decide)).trans hc⟩
-
-/-- Wave 9B cache hook at `rel 159` when `cs = 13` and `layer = 3`: writes `(a4, a5, a6)` to
-    `L3_CACHE[(1 << (9 - h)) + idx]` in `13` steps/cycles. -/
-theorem hbtCacheWrite_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase 13)
-    (h nodeIdx : Nat) (nd : Node) (hh : h ≤ 9) (hni : nodeIdx < 2 ^ (9 - h))
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 159))
-    (hs1 : s.getReg .x9 = 3#64)
-    (hs8 : s.getReg .x24 = BitVec.ofNat 64 h)
-    (hs9 : s.getReg .x25 = BitVec.ofNat 64 nodeIdx)
-    (ha4 : s.getReg .x14 = nodeLo0 nd)
-    (ha5 : s.getReg .x15 = nodeLo1 nd)
-    (ha6 : s.getReg .x16 = BitVec.ofNat 64 (nodeHiBit nd)) :
-    ∃ t : MachineState,
-      Steps image s 13 13 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (159 + 13)) ∧
-      L3CacheSlot t h nodeIdx nd ∧
-      RegsPreserved [.x5, .x6] s t ∧
-      MemEqOutside [(0x80000 + 32 * (2 ^ (9 - h) + nodeIdx), 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) + 24)] s t := by
-  have hcode : CodeAt image (base + BitVec.ofNat 64 (4 * 159)) hbtCacheCode :=
-    (lay.hCache.resolve_left (by decide)).2
-  have hsub0 : CodeAt image (base + BitVec.ofNat 64 (4 * 159)) hbtBlkCacheChk := by
-    simpa [hbtBlkCacheChk] using CodeAt.sub hcode 0 2 (by rw [hbtCacheCode_len]; decide)
-  have hsub1 : CodeAt image (base + BitVec.ofNat 64 (4 * 161)) hbtBlkCacheStore := by
-    have h1 := CodeAt.sub hcode 2 11 (by rw [hbtCacheCode_len])
-    have htake : (hbtCacheCode.drop 2).take 11 = hbtBlkCacheStore := rfl
-    rw [htake] at h1
-    simpa [BitVec.add_assoc, bv_ofNat_add] using h1
-  have hst0 := symRun_reloc hbtSymCacheChk hbtIndepCacheChk hsub0 s hpc trivial
-  set s1 := hbtSymCacheChk.res.st.toState s (hbtSymCacheChk.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 159) - 0x1000#64))
-  have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 161) := by
-    simp only [s1, SymState.toState_pc, hbtSymCacheChk.res, E.eval, CmpOp.eval, hs1,
-      show ((3#64 : Word) != 3#64) = false by decide, Bool.false_eq_true, ↓reduceIte]
-    exact bv_reloc_idx base 159 2
-  have hr0 : RegsPreserved [.x5] s s1 := SymState.regsPreserved hbtPresCacheChk s _
-  have hm0 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil hbtMemNilCacheChk s _
-  have hs1_24 : s1.getReg .x24 = BitVec.ofNat 64 h := (hr0 .x24 (by decide)).trans hs8
-  have hs1_25 : s1.getReg .x25 = BitVec.ofNat 64 nodeIdx := (hr0 .x25 (by decide)).trans hs9
-  have hs1_14 : s1.getReg .x14 = nodeLo0 nd := (hr0 .x14 (by decide)).trans ha4
-  have hs1_15 : s1.getReg .x15 = nodeLo1 nd := (hr0 .x15 (by decide)).trans ha5
-  have hs1_16 : s1.getReg .x16 = BitVec.ofNat 64 (nodeHiBit nd) := (hr0 .x16 (by decide)).trans ha6
-  have h2pow_le : 2 ^ (9 - h) ≤ 512 := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (show 9 - h ≤ 9 by omega)
-  have hslot_lt : 2 ^ (9 - h) + nodeIdx < 1024 := by omega
-  have hsub9 : (9#64 : Word) - BitVec.ofNat 64 h = BitVec.ofNat 64 (9 - h) := by
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_sub, show (9#64 : Word).toNat = 9 from rfl,
-      bv_ofNat_toNat_small (by omega), bv_ofNat_toNat_small (by omega)]
-    have : 2 ^ 64 - h + 9 = 2 ^ 64 + (9 - h) := by omega
-    rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
-  have hshl1 : (1#64 : Word) <<< ((9#64 - BitVec.ofNat 64 h).toNat % 64) = BitVec.ofNat 64 (2 ^ (9 - h)) := by
-    rw [hsub9, bv_ofNat_toNat_small (by omega), Nat.mod_eq_of_lt (by omega)]
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_shiftLeft, show (1#64 : Word).toNat = 1 from rfl, Nat.shiftLeft_eq, Nat.one_mul,
-      bv_ofNat_toNat_small (by omega), Nat.mod_eq_of_lt (by omega)]
-  have hsh5 : (1#64 <<< ((9#64 - BitVec.ofNat 64 h).toNat % 64) + BitVec.ofNat 64 nodeIdx) <<< ((5#64 : Word).toNat % 64) =
-      BitVec.ofNat 64 (32 * (2 ^ (9 - h) + nodeIdx)) := by
-    rw [hshl1, bv_ofNat_add]
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_shiftLeft, show ((5#64 : Word).toNat % 64) = 5 from rfl, Nat.shiftLeft_eq,
-      bv_ofNat_toNat_small (by omega), bv_ofNat_toNat_small (by omega)]
-    rw [show (2 ^ (9 - h) + nodeIdx) * 2 ^ 5 = 32 * (2 ^ (9 - h) + nodeIdx) by omega,
-      Nat.mod_eq_of_lt (by omega)]
-  set a0 := ADDR_L3_CACHE + BitVec.ofNat 64 (32 * (2 ^ (9 - h) + nodeIdx)) with ha0_def
-  have haddr0 : BitVec.ofNat 64 (32 * (2 ^ (9 - h) + nodeIdx)) + 524288#64 = a0 := by
-    rw [ha0_def, BitVec.add_comm]; rfl
-  have haddr8 : BitVec.ofNat 64 (32 * (2 ^ (9 - h) + nodeIdx)) + 524296#64 = a0 + 8#64 := by
-    rw [ha0_def, BitVec.add_comm ADDR_L3_CACHE, BitVec.add_assoc]; rfl
-  have haddr16 : BitVec.ofNat 64 (32 * (2 ^ (9 - h) + nodeIdx)) + 524304#64 = a0 + 16#64 := by
-    rw [ha0_def, BitVec.add_comm ADDR_L3_CACHE, BitVec.add_assoc]; rfl
-  have ha0_nat : a0.toNat = 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) := by
-    rw [ha0_def, BitVec.toNat_add, show ADDR_L3_CACHE.toNat = 0x80000 by decide, bv_ofNat_toNat_small (by omega)]
-    exact Nat.mod_eq_of_lt (by omega)
-  have ha8_nat : (a0 + 8#64).toNat = 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) + 8 := by
-    rw [BitVec.toNat_add, ha0_nat, show (8#64 : Word).toNat = 8 from rfl]; exact Nat.mod_eq_of_lt (by omega)
-  have ha16_nat : (a0 + 16#64).toNat = 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) + 16 := by
-    rw [BitVec.toNat_add, ha0_nat, show (16#64 : Word).toNat = 16 from rfl]; exact Nat.mod_eq_of_lt (by omega)
-  have hobl1 : hbtSymCacheStore.res.obligs s1 := by
-    simp only [Result.obligs, hbtSymCacheStore.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
-      hs1_24, hs1_25, hsh5, haddr0, haddr8, haddr16]
-    exact ⟨accessValid_of_nat _ 8 (by rw [ha16_nat]; unfold MEMORY_BYTES; omega) (by rw [ha16_nat]; omega),
-      accessValid_of_nat _ 8 (by rw [ha8_nat]; unfold MEMORY_BYTES; omega) (by rw [ha8_nat]; omega),
-      accessValid_of_nat _ 8 (by rw [ha0_nat]; unfold MEMORY_BYTES; omega) (by rw [ha0_nat]; omega)⟩
-  have hst1 := symRun_reloc hbtSymCacheStore hbtIndepCacheStore hsub1 s1 hpc1 hobl1
-  set t := hbtSymCacheStore.res.st.toState s1 (hbtSymCacheStore.res.pc.eval s1 + (base + BitVec.ofNat 64 (4 * 161) - 0x1000#64))
-  have hne0_8 : a0 ≠ a0 + 8#64 := fun heq => by have := congrArg BitVec.toNat heq; rw [ha0_nat, ha8_nat] at this; omega
-  have hne0_16 : a0 ≠ a0 + 16#64 := fun heq => by have := congrArg BitVec.toNat heq; rw [ha0_nat, ha16_nat] at this; omega
-  have hne8_16 : a0 + 8#64 ≠ a0 + 16#64 := fun heq => by have := congrArg BitVec.toNat heq; rw [ha8_nat, ha16_nat] at this; omega
-  refine ⟨t, Steps.of_eq (hst0.trans hst1) rfl rfl, ?_, ?_,
-    (hr0.mono (by decide)).trans (SymState.regsPreserved hbtPresCacheStore s1 _) (fun _ x => x) (fun _ x => x), ?_⟩
-  · simp only [t, SymState.toState_pc, hbtSymCacheStore.res, E.eval]
-    exact bv_reloc_idx base 161 11
-  · refine ⟨?_, ?_, ?_⟩
-    · simp only [t, SymState.toState_getMem, hbtSymCacheStore.res, memEval, Addr.eval, E.eval, BinOp.eval,
-        hs1_24, hs1_25, hs1_14, hsh5, haddr0, haddr8, haddr16, ← ha0_def, hne0_16, hne0_8, ↓reduceIte]
-    · simp only [t, SymState.toState_getMem, hbtSymCacheStore.res, memEval, Addr.eval, E.eval, BinOp.eval,
-        hs1_24, hs1_25, hs1_15, hsh5, haddr0, haddr8, haddr16, ← ha0_def, hne8_16, ↓reduceIte]
-    · simp only [t, SymState.toState_getMem, hbtSymCacheStore.res, memEval, Addr.eval, E.eval, BinOp.eval,
-        hs1_24, hs1_25, hs1_16, hsh5, haddr0, haddr8, haddr16, ← ha0_def, ↓reduceIte]
-  · intro a ha
-    rw [← hm0 a]
-    exact SymState.memEqOutside s1 _ (ranges := [(0x80000 + 32 * (2 ^ (9 - h) + nodeIdx), 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) + 24)])
-      (fun kv hkv b hb => by
-        have hb1 := hb (0x80000 + 32 * (2 ^ (9 - h) + nodeIdx), 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) + 24) (by simp)
-        simp only [hbtSymCacheStore.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-        rcases hkv with rfl | rfl | rfl
-        · simp only [Addr.eval, E.eval, BinOp.eval, hs1_24, hs1_25, hsh5, haddr16]
-          intro heq; rw [heq, ha16_nat] at hb1; omega
-        · simp only [Addr.eval, E.eval, BinOp.eval, hs1_24, hs1_25, hsh5, haddr8]
-          intro heq; rw [heq, ha8_nat] at hb1; omega
-        · simp only [Addr.eval, E.eval, BinOp.eval, hs1_24, hs1_25, hsh5, haddr0]
-          intro heq; rw [heq, ha0_nat] at hb1; omega) a ha
-
-/-- Combined `hbtAuthCheck_spec` + `hbtCacheSkip_spec` (`rel 152` → `rel (159 + cs)`). -/
-theorem hbtAuthCheckSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
-    (layer height h nodeIdx ab : Nat) (targetLeaf : Option Nat) (nd : Node)
-    (hl : layer < 16) (hskip : cs = 0 ∨ layer ≠ 3)
-    (hh1 : 1 ≤ height) (hh2 : height ≤ 10) (hh : h ≤ height) (hni : nodeIdx < 4096)
-    (htl_lt : ∀ tl, targetLeaf = some tl → tl < 2 ^ height)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 152))
-    (hs0 : s.getReg .x8 = BitVec.ofNat 64 ab)
-    (hs1 : s.getReg .x9 = BitVec.ofNat 64 layer)
-    (hs3 : s.getReg .x19 = BitVec.ofNat 64 height)
-    (hs4 : s.getReg .x20 = targetLeafWord targetLeaf)
-    (hs8 : s.getReg .x24 = BitVec.ofNat 64 h)
-    (hs9 : s.getReg .x25 = BitVec.ofNat 64 nodeIdx)
-    (ha4 : s.getReg .x14 = nodeLo0 nd)
-    (ha5 : s.getReg .x15 = nodeLo1 nd)
-    (ha6 : s.getReg .x16 = BitVec.ofNat 64 (nodeHiBit nd))
-    (hsave : ∀ tl, targetLeaf = some tl → h < height → nodeIdx = (tl / 2 ^ h) ^^^ 1 → ab + h < N_NARR) :
-    ∃ (k : Nat) (t : MachineState),
-      Steps image s k k t ∧ k ≤ 18 ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (159 + cs)) ∧
-      RegsPreserved [.x1, .x5, .x6, .x10] s t ∧
-      HighMemEqOutside [] s t ∧
-      TStackPreservedFrom 0 s t ∧
-      NarrEqExcept (fun j => ∃ tl, targetLeaf = some tl ∧ h < height ∧ nodeIdx = (tl / 2 ^ h) ^^^ 1 ∧ j = ab + h) s t ∧
-      (∀ tl, targetLeaf = some tl → h < height → nodeIdx = (tl / 2 ^ h) ^^^ 1 → NarrAt t (ab + h) nd) := by
-  obtain ⟨k1, s1, hst1, hk1, hpc1, hr1, hhm1, hts1, hna1, ha1⟩ :=
-    hbtAuthCheck_spec lay height h nodeIdx ab targetLeaf nd hh1 hh2 hh hni htl_lt
-      s hpc hs0 hs3 hs4 hs8 hs9 ha4 ha5 ha6 hsave
-  obtain ⟨k2, t, hst2, hk2, hpct, hr2, hmt⟩ :=
-    hbtCacheSkip_spec lay layer hl hskip s1 hpc1 ((hr1 .x9 (by decide)).trans hs1)
-  refine ⟨k1 + k2, t, hst1.trans hst2, by omega, hpct,
-    hr1.trans (hr2.mono (by decide)) (fun _ x => x) (fun _ x => x),
-    fun a ha hnot => (hmt a).trans (hhm1 a ha hnot),
-    fun j hj1 hj2 => by
-      obtain ⟨a0, a8, a16⟩ := hts1 j hj1 hj2
-      exact ⟨(hmt _).trans a0, (hmt _).trans a8, (hmt _).trans a16⟩,
-    fun a ha1 ha2 ha3 => (hmt a).trans (hna1 a ha1 ha2 ha3),
-    fun tl htl hh' hidx => by
-      obtain ⟨a0, a8, a16⟩ := ha1 tl htl hh' hidx
-      exact ⟨(hmt _).trans a0, (hmt _).trans a8, (hmt _).trans a16⟩⟩
-
 /-- Push left subtree root onto `TSTACK[h]` and advance `s6` to next leaf (`rel 144..154` + `193..194` → `10`). -/
-theorem hbtPushNext_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem hbtPushNext_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (height h baseIdx leaf : Nat) (nd : Node)
     (hh1 : 1 ≤ height) (hh2 : height ≤ 10) (hlt : h < height)
     (hbi : 2 * baseIdx < 4096) (hlf_next : leaf + 1 < 2 ^ height)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * (159 + cs)))
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 159))
     (hs3 : s.getReg .x19 = BitVec.ofNat 64 height)
     (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf)
     (hs7 : s.getReg .x23 = BitVec.ofNat 64 (2 ^ height))
@@ -443,29 +246,30 @@ theorem hbtPushNext_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
       t.getMem (ADDR_TSTACK + BitVec.ofNat 64 (32 * h + 16)) = BitVec.ofNat 64 (nodeHiBit nd) ∧
       RegsPreserved [.x5, .x6, .x22] s t ∧
       MemEqOutside [(0x1600 + 32 * h, 0x1600 + 32 * h + 24)] s t := by
-  have hsubNA0 := lay.seg6a_sub 0 1 (by decide)
-  have hsubNA1 := lay.seg6a_sub 1 2 (by decide)
-  have hsubPush := lay.seg6a_sub 3 8 (by decide)
+  have hsubNA0 := lay.seg6_sub 0 1 (by decide)
+  have hsubNA1 := lay.seg6_sub 1 2 (by decide)
+  have hsubPush := lay.seg6_sub 3 8 (by decide)
+  have hsubNext := lay.seg7_sub 2 2 (by decide)
   have hstNA0 := symRun_reloc hbtSymNoAuth0 hbtIndepNoAuth0 hsubNA0 s hpc trivial
-  set s1 := hbtSymNoAuth0.res.st.toState s (hbtSymNoAuth0.res.pc.eval s + (base + BitVec.ofNat 64 (4 * (159 + cs + 0)) - 0x1000#64))
+  set s1 := hbtSymNoAuth0.res.st.toState s (hbtSymNoAuth0.res.pc.eval s + (base + BitVec.ofNat 64 (4 * (159 + 0)) - 0x1000#64))
   have hne_h : BitVec.ofNat 64 h ≠ BitVec.ofNat 64 height := by
     intro heq; have := congrArg BitVec.toNat heq
     rw [bv_ofNat_toNat_small (by omega), bv_ofNat_toNat_small (by omega)] at this; omega
-  have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * (159 + cs + 1)) := by
+  have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * (159 + 1)) := by
     simp only [s1, SymState.toState_pc, hbtSymNoAuth0.res, E.eval, CmpOp.eval, hs8, hs3,
       beq_false_of_ne hne_h, Bool.false_eq_true, ↓reduceIte]
-    simpa [show 159 + cs + 0 + 1 = 159 + cs + 1 by omega] using bv_reloc_idx base (159 + cs + 0) 1
+    exact bv_reloc_idx base (159 + 0) 1
   have hregsNA0 : RegsPreserved [] s s1 := SymState.regsPreserved hbtPresNoAuth0 s _
   have hmemNA0 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil hbtMemNilNoAuth0 s _
   have hstNA1 := symRun_reloc hbtSymNoAuth1 hbtIndepNoAuth1 hsubNA1 s1 hpc1 trivial
-  set s2 := hbtSymNoAuth1.res.st.toState s1 (hbtSymNoAuth1.res.pc.eval s1 + (base + BitVec.ofNat 64 (4 * (159 + cs + 1)) - 0x1000#64))
+  set s2 := hbtSymNoAuth1.res.st.toState s1 (hbtSymNoAuth1.res.pc.eval s1 + (base + BitVec.ofNat 64 (4 * (159 + 1)) - 0x1000#64))
   have heven : (BitVec.ofNat 64 (2 * baseIdx) &&& 1#64) = 0#64 := by
     apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_and, bv_ofNat_toNat_small (by omega)]
     change (2 * baseIdx &&& 1) = 0; rw [Nat.and_one_is_mod]; omega
-  have hpc2 : s2.pc = base + BitVec.ofNat 64 (4 * (159 + cs + 3)) := by
+  have hpc2 : s2.pc = base + BitVec.ofNat 64 (4 * (159 + 3)) := by
     simp only [s2, SymState.toState_pc, hbtSymNoAuth1.res, E.eval, CmpOp.eval, BinOp.eval,
       hregsNA0 .x25 (by simp), hs9, heven, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
-    simpa [show 159 + cs + 1 + 2 = 159 + cs + 3 by omega] using bv_reloc_idx base (159 + cs + 1) 2
+    exact bv_reloc_idx base (159 + 1) 2
   have hregsNA1 : RegsPreserved [.x5] s1 s2 := SymState.regsPreserved hbtPresNoAuth1 s1 _
   have hmemNA1 : ∀ a, s2.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil hbtMemNilNoAuth1 s1 _ a).trans (hmemNA0 a)
   have hsh5 : (5#64 : Word).toNat % 64 = 5 := rfl
@@ -491,9 +295,9 @@ theorem hbtPushNext_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
       accessValid_of_nat _ 8 (by rw [hn8]; unfold MEMORY_BYTES; omega) (by rw [hn8]; omega),
       accessValid_of_nat _ 8 (by rw [hn0]; unfold MEMORY_BYTES; omega) (by rw [hn0]; omega)⟩
   have hstPush := symRun_reloc hbtSymPush hbtIndepPush hsubPush s2 hpc2 hoblPush
-  set s3 := hbtSymPush.res.st.toState s2 (hbtSymPush.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (159 + cs + 3)) - 0x1000#64))
-  have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * (229 + cs + 2)) := by
-    simp only [s3, SymState.toState_pc, hbtSymPush.res, E.eval]; simpa [show 159 + cs + 3 + 69 = 229 + cs + 2 by omega] using bv_reloc_idx base (159 + cs + 3) 69
+  set s3 := hbtSymPush.res.st.toState s2 (hbtSymPush.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (159 + 3)) - 0x1000#64))
+  have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * (229 + 2)) := by
+    simp only [s3, SymState.toState_pc, hbtSymPush.res, E.eval]; exact bv_reloc_idx base (159 + 3) 69
   have hregsPush : RegsPreserved [.x5, .x6] s2 s3 := SymState.regsPreserved hbtPresPush s2 _
   have hmemPush : MemEqOutside [(0x1600 + 32 * h, 0x1600 + 32 * h + 24)] s2 s3 := by
     apply SymState.memEqOutside s2 _
@@ -503,42 +307,35 @@ theorem hbtPushNext_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
     · simp only [Addr.eval, E.eval, BinOp.eval, hs2_24, hsh5, hts16]; intro heq; rw [heq, hn16] at h1; omega
     · simp only [Addr.eval, E.eval, BinOp.eval, hs2_24, hsh5, hts8]; intro heq; rw [heq, hn8] at h1; omega
     · simp only [Addr.eval, E.eval, BinOp.eval, hs2_24, hsh5, hts0]; intro heq; rw [heq, hn0] at h1; omega
-  have hstNext0 := symRun_reloc hbtSymNextLeaf0 hbtIndepNextLeaf0 lay.hSeg7_2 s3
-    (by rwa [show 4 * (231 + cs) = 4 * (229 + cs + 2) by omega]) trivial
-  set s4 := hbtSymNextLeaf0.res.st.toState s3 (hbtSymNextLeaf0.res.pc.eval s3 + (base + BitVec.ofNat 64 (4 * (231 + cs)) - 0x1000#64))
-  have hpc4 : s4.pc = base + BitVec.ofNat 64 (4 * (232 + cs)) := by
-    simp only [s4, SymState.toState_pc, hbtSymNextLeaf0.res, E.eval]; simpa [show 231 + cs + 1 = 232 + cs by omega] using bv_reloc_idx base (231 + cs) 1
-  have hstBlt := lay.hBltLeaf s4 hpc4
-  set t := s4.setPC (if BitVec.slt (s4.getReg .x22) (s4.getReg .x23) then base + BitVec.ofNat 64 (4 * 10) else base + BitVec.ofNat 64 (4 * (233 + cs)))
-  have hregsNext0 : RegsPreserved [.x22] s3 s4 := SymState.regsPreserved hbtPresNextLeaf0 s3 _
-  have hregsNext : RegsPreserved [.x22] s3 t := fun r hr => by rw [MachineState.getReg_setPC]; exact hregsNext0 r hr
-  have hmemNext : ∀ a, t.getMem a = s3.getMem a := fun a => by
-    rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hbtMemNilNextLeaf0 s3 _ a
+  have hstNext := symRun_reloc hbtSymNextLeaf hbtIndepNextLeaf hsubNext s3 hpc3 trivial
+  set t := hbtSymNextLeaf.res.st.toState s3 (hbtSymNextLeaf.res.pc.eval s3 + (base + BitVec.ofNat 64 (4 * (229 + 2)) - 0x1000#64))
+  have hregsNext : RegsPreserved [.x22] s3 t := SymState.regsPreserved hbtPresNextLeaf s3 _
+  have hmemNext : ∀ a, t.getMem a = s3.getMem a := SymState.memEq_of_nil hbtMemNilNextLeaf s3 _
   have h2pow_lt : 2 ^ height ≤ 1024 := Nat.pow_le_pow_right (by decide) hh2
   have hs3_22 : s3.getReg .x22 = BitVec.ofNat 64 leaf := by
     rw [hregsPush .x22 (by decide), hregsNA1 .x22 (by decide), hregsNA0 .x22 (by simp), hs6]
   have hs3_23 : s3.getReg .x23 = BitVec.ofNat 64 (2 ^ height) := by
     rw [hregsPush .x23 (by decide), hregsNA1 .x23 (by decide), hregsNA0 .x23 (by simp), hs7]
-  have hs4_22 : s4.getReg .x22 = BitVec.ofNat 64 (leaf + 1) := by
-    simp only [s4, SymState.toState_getReg, hbtSymNextLeaf0.res, RegFile.get, E.eval, BinOp.eval, hs3_22]
-    rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
-  have hs4_23 : s4.getReg .x23 = BitVec.ofNat 64 (2 ^ height) := (hregsNext0 .x23 (by decide)).trans hs3_23
-  have hslt_next : BitVec.slt (BitVec.ofNat 64 (leaf + 1)) (BitVec.ofNat 64 (2 ^ height)) = true := by
-    rw [bv_ofNat_slt_small (by omega) (by omega)]; exact decide_eq_true hlf_next
+  have hslt_next : BitVec.slt (BitVec.ofNat 64 leaf + 1#64) (BitVec.ofNat 64 (2 ^ height)) = true := by
+    rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add,
+      bv_ofNat_slt_small (by omega) (by omega)]; exact decide_eq_true hlf_next
   have hne0_16 : ADDR_TSTACK + BitVec.ofNat 64 (32 * h) ≠ ADDR_TSTACK + BitVec.ofNat 64 (32 * h + 16) := by
     intro heq; have := congrArg BitVec.toNat heq; rw [hn0, hn16] at this; omega
   have hne0_8 : ADDR_TSTACK + BitVec.ofNat 64 (32 * h) ≠ ADDR_TSTACK + BitVec.ofNat 64 (32 * h + 8) := by
     intro heq; have := congrArg BitVec.toNat heq; rw [hn0, hn8] at this; omega
   have hne8_16 : ADDR_TSTACK + BitVec.ofNat 64 (32 * h + 8) ≠ ADDR_TSTACK + BitVec.ofNat 64 (32 * h + 16) := by
     intro heq; have := congrArg BitVec.toNat heq; rw [hn8, hn16] at this; omega
-  refine ⟨t, Steps.of_eq ((((hstNA0.trans hstNA1).trans hstPush).trans hstNext0).trans hstBlt) rfl rfl, ?_, ?_, ?_, ?_, ?_,
+  refine ⟨t, Steps.of_eq (((hstNA0.trans hstNA1).trans hstPush).trans hstNext) rfl rfl, ?_, ?_, ?_, ?_, ?_,
     (((hregsNA0.mono (by simp)).trans (hregsNA1.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
       (hregsPush.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
       (hregsNext.mono (by decide)) (fun _ h => h) (fun _ h => h),
     fun a ha => by rw [hmemNext a, hmemPush a ha, hmemNA1 a]⟩
-  · change (if BitVec.slt (s4.getReg .x22) (s4.getReg .x23) then _ else _) = _
-    rw [hs4_22, hs4_23, hslt_next, if_pos rfl]
-  · rw [MachineState.getReg_setPC]; exact hs4_22
+  · simp only [t, SymState.toState_pc, hbtSymNextLeaf.res, E.eval, CmpOp.eval, BinOp.eval,
+      hs3_22, hs3_23, hslt_next, ↓reduceIte]
+    have := bv_reloc_sub base (229 + 2) 221 (by decide) (by decide)
+    simpa using this
+  · simp only [t, SymState.toState_getReg, hbtSymNextLeaf.res, RegFile.get, E.eval, BinOp.eval, hs3_22]
+    rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
   · rw [hmemNext]; simp only [s3, SymState.toState_getMem, hbtSymPush.res, memEval, Addr.eval, E.eval, BinOp.eval,
       hs2_24, hsh5, hts0, hts8, hts16, hne0_16, hne0_8, ↓reduceIte]
     rw [hregsNA1 .x14 (by decide), hregsNA0 .x14 (by simp), ha4]
@@ -595,12 +392,12 @@ theorem targetLeafWord_shr_ne (targetLeaf : Option Nat) (height h baseIdx : Nat)
 
 /-- Pop the left sibling from `TSTACK[h]` (`rel 159..161` + `170..179`): `t3..t5 ← left`, `s9 ← s9 >> 1`, then the
     merged-root test `bne s8, s3 - 1` goes to `rel 180` (top merge) or `hbt_mhash` (`rel 191`). -/
-theorem hbtMergeLoad_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem hbtMergeLoad_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (height h baseIdx : Nat) (left : Node)
     (hh1 : 1 ≤ height) (hh2 : height ≤ 10) (hlt : h < height)
     (hbi : 2 * baseIdx + 1 < 4096)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * (159 + cs)))
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 159))
     (hs3 : s.getReg .x19 = BitVec.ofNat 64 height)
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 h)
     (hs9 : s.getReg .x25 = BitVec.ofNat 64 (2 * baseIdx + 1))
@@ -609,35 +406,35 @@ theorem hbtMergeLoad_spec {image : Image} {base rcBase wsnBase hrBase : Word} {c
     (ht16 : s.getMem (ADDR_TSTACK + BitVec.ofNat 64 (32 * h + 16)) = BitVec.ofNat 64 (nodeHiBit left)) :
     ∃ t : MachineState,
       Steps image s 13 13 t ∧
-      t.pc = (if h + 1 = height then base + BitVec.ofNat 64 (4 * (159 + cs + 21)) else base + BitVec.ofNat 64 (4 * (159 + cs + 32))) ∧
+      t.pc = (if h + 1 = height then base + BitVec.ofNat 64 (4 * 180) else base + BitVec.ofNat 64 (4 * 191)) ∧
       t.getReg .x25 = BitVec.ofNat 64 baseIdx ∧
       t.getReg .x28 = nodeLo0 left ∧
       t.getReg .x29 = nodeLo1 left ∧
       t.getReg .x30 = BitVec.ofNat 64 (nodeHiBit left) ∧
       RegsPreserved [.x5, .x6, .x25, .x28, .x29, .x30] s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  have hsubNA0 := lay.seg6a_sub 0 1 (by decide)
-  have hsubNA1 := lay.seg6a_sub 1 2 (by decide)
+  have hsubNA0 := lay.seg6_sub 0 1 (by decide)
+  have hsubNA1 := lay.seg6_sub 1 2 (by decide)
   have hstNA0 := symRun_reloc hbtSymNoAuth0 hbtIndepNoAuth0 hsubNA0 s hpc trivial
-  set s1 := hbtSymNoAuth0.res.st.toState s (hbtSymNoAuth0.res.pc.eval s + (base + BitVec.ofNat 64 (4 * (159 + cs + 0)) - 0x1000#64))
+  set s1 := hbtSymNoAuth0.res.st.toState s (hbtSymNoAuth0.res.pc.eval s + (base + BitVec.ofNat 64 (4 * (159 + 0)) - 0x1000#64))
   have hne_h : BitVec.ofNat 64 h ≠ BitVec.ofNat 64 height := by
     intro heq; have := congrArg BitVec.toNat heq
     rw [bv_ofNat_toNat_small (by omega), bv_ofNat_toNat_small (by omega)] at this; omega
-  have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * (159 + cs + 1)) := by
+  have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * (159 + 1)) := by
     simp only [s1, SymState.toState_pc, hbtSymNoAuth0.res, E.eval, CmpOp.eval, hs8, hs3,
       beq_false_of_ne hne_h, Bool.false_eq_true, ↓reduceIte]
-    simpa [show 159 + cs + 0 + 1 = 159 + cs + 1 by omega] using bv_reloc_idx base (159 + cs + 0) 1
+    exact bv_reloc_idx base (159 + 0) 1
   have hregsNA0 : RegsPreserved [] s s1 := SymState.regsPreserved hbtPresNoAuth0 s _
   have hmemNA0 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil hbtMemNilNoAuth0 s _
   have hstNA1 := symRun_reloc hbtSymNoAuth1 hbtIndepNoAuth1 hsubNA1 s1 hpc1 trivial
-  set s2 := hbtSymNoAuth1.res.st.toState s1 (hbtSymNoAuth1.res.pc.eval s1 + (base + BitVec.ofNat 64 (4 * (159 + cs + 1)) - 0x1000#64))
+  set s2 := hbtSymNoAuth1.res.st.toState s1 (hbtSymNoAuth1.res.pc.eval s1 + (base + BitVec.ofNat 64 (4 * (159 + 1)) - 0x1000#64))
   have hodd : (BitVec.ofNat 64 (2 * baseIdx + 1) &&& 1#64) = 1#64 := by
     apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_and, bv_ofNat_toNat_small (by omega)]
     change (2 * baseIdx + 1 &&& 1) = 1; rw [Nat.and_one_is_mod]; omega
-  have hpc2 : s2.pc = base + BitVec.ofNat 64 (4 * (159 + cs + 11)) := by
+  have hpc2 : s2.pc = base + BitVec.ofNat 64 (4 * (159 + 11)) := by
     simp only [s2, SymState.toState_pc, hbtSymNoAuth1.res, E.eval, CmpOp.eval, BinOp.eval,
       hregsNA0 .x25 (by simp), hs9, hodd, show (1#64 != 0#64) = true by decide, ↓reduceIte]
-    simpa [show 159 + cs + 1 + 10 = 159 + cs + 11 by omega] using bv_reloc_idx base (159 + cs + 1) 10
+    exact bv_reloc_idx base (159 + 1) 10
   have hregsNA1 : RegsPreserved [.x5] s1 s2 := SymState.regsPreserved hbtPresNoAuth1 s1 _
   have hmemNA1 : ∀ a, s2.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil hbtMemNilNoAuth1 s1 _ a).trans (hmemNA0 a)
   have hsh5 : (5#64 : Word).toNat % 64 = 5 := rfl
@@ -656,7 +453,7 @@ theorem hbtMergeLoad_spec {image : Image} {base rcBase wsnBase hrBase : Word} {c
   have hn16 : (ADDR_TSTACK + BitVec.ofNat 64 (32 * h + 16)).toNat = 0x1600 + 32 * h + 16 := by
     simp only [ADDR_TSTACK, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   have hs2_24 : s2.getReg .x24 = BitVec.ofNat 64 h := by rw [hregsNA1 .x24 (by decide), hregsNA0 .x24 (by simp), hs8]
-  have hsubML := lay.seg6a_sub 11 10 (by decide)
+  have hsubML := lay.seg6_sub 11 10 (by decide)
   have hoblML : hbtSymMergeLoad.res.obligs s2 := by
     simp only [Result.obligs, hbtSymMergeLoad.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
       hs2_24, hsh5, hts0, hts8, hts16]
@@ -664,7 +461,7 @@ theorem hbtMergeLoad_spec {image : Image} {base rcBase wsnBase hrBase : Word} {c
       accessValid_of_nat _ 8 (by rw [hn8]; unfold MEMORY_BYTES; omega) (by rw [hn8]; omega),
       accessValid_of_nat _ 8 (by rw [hn0]; unfold MEMORY_BYTES; omega) (by rw [hn0]; omega)⟩
   have hstML := symRun_reloc hbtSymMergeLoad hbtIndepMergeLoad hsubML s2 hpc2 hoblML
-  set s3 := hbtSymMergeLoad.res.st.toState s2 (hbtSymMergeLoad.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (159 + cs + 11)) - 0x1000#64))
+  set s3 := hbtSymMergeLoad.res.st.toState s2 (hbtSymMergeLoad.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (159 + 11)) - 0x1000#64))
   have hregsML : RegsPreserved [.x5, .x6, .x25, .x28, .x29, .x30] s2 s3 :=
     SymState.regsPreserved hbtPresMergeLoad s2 _
   have hmemML : ∀ a, s3.getMem a = s.getMem a := fun a =>
@@ -684,14 +481,14 @@ theorem hbtMergeLoad_spec {image : Image} {base rcBase wsnBase hrBase : Word} {c
       rw [if_pos hlast]
       simp only [s3, SymState.toState_pc, hbtSymMergeLoad.res, E.eval, CmpOp.eval, BinOp.eval, hs2_24, hs2_19,
         hhm1, heq, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
-      simpa [show 159 + cs + 11 + 10 = 159 + cs + 21 by omega] using bv_reloc_idx base (159 + cs + 11) 10
+      exact bv_reloc_idx base (159 + 11) 10
     · have hne : BitVec.ofNat 64 h ≠ BitVec.ofNat 64 (height - 1) := by
         intro heq; have := congrArg BitVec.toNat heq
         rw [bv_ofNat_toNat_small (by omega), bv_ofNat_toNat_small (by omega)] at this; omega
       rw [if_neg hlast]
       simp only [s3, SymState.toState_pc, hbtSymMergeLoad.res, E.eval, CmpOp.eval, BinOp.eval, hs2_24, hs2_19,
         hhm1, bne_iff_ne.mpr hne, ↓reduceIte]
-      simpa [show 159 + cs + 11 + 21 = 159 + cs + 32 by omega] using bv_reloc_idx base (159 + cs + 11) 21
+      exact bv_reloc_idx base (159 + 11) 21
   · simp only [s3, SymState.toState_getReg, hbtSymMergeLoad.res, RegFile.get, E.eval, BinOp.eval, hs2_25]
     change BitVec.ofNat 64 (2 * baseIdx + 1) >>> 1 = BitVec.ofNat 64 baseIdx
     rw [bv_ofNat_shr (by omega)]; congr 1; omega
@@ -704,13 +501,13 @@ theorem hbtMergeLoad_spec {image : Image} {base rcBase wsnBase hrBase : Word} {c
 
 /-- `hbtMergeLoad_spec` followed by the merged-root test's second half (`rel 180..181`: `beq s1, 3`): when the
     merge is not a merged root (`layer ≠ 3 → h + 1 < height`) control reaches `hbt_mhash` (`rel 191`). -/
-theorem hbtMergeToMHash_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem hbtMergeToMHash_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (layer height h baseIdx : Nat) (left : Node)
     (hl : layer < 16) (hh1 : 1 ≤ height) (hh2 : height ≤ 10) (hlt : h < height)
     (hbi : 2 * baseIdx + 1 < 4096)
     (hmrg : layer ≠ 3 → h + 1 < height)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * (159 + cs)))
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 159))
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 layer)
     (hs3 : s.getReg .x19 = BitVec.ofNat 64 height)
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 h)
@@ -720,7 +517,7 @@ theorem hbtMergeToMHash_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     (ht16 : s.getMem (ADDR_TSTACK + BitVec.ofNat 64 (32 * h + 16)) = BitVec.ofNat 64 (nodeHiBit left)) :
     ∃ (k : Nat) (t : MachineState),
       Steps image s k k t ∧ k ≤ 15 ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (159 + cs + 32)) ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 191) ∧
       t.getReg .x25 = BitVec.ofNat 64 baseIdx ∧
       t.getReg .x28 = nodeLo0 left ∧
       t.getReg .x29 = nodeLo1 left ∧
@@ -733,9 +530,9 @@ theorem hbtMergeToMHash_spec {image : Image} {base rcBase wsnBase hrBase : Word}
   · rw [if_pos hlast] at hpc1
     have hl3 : layer = 3 := by
       by_contra hne; have := hmrg hne; omega
-    have hsubMC := lay.seg6a_sub 21 2 (by decide)
+    have hsubMC := lay.seg6_sub 21 2 (by decide)
     have hstMC := symRun_reloc hbtSymMergeChk hbtIndepMergeChk hsubMC t1 hpc1 trivial
-    set t2 := hbtSymMergeChk.res.st.toState t1 (hbtSymMergeChk.res.pc.eval t1 + (base + BitVec.ofNat 64 (4 * (159 + cs + 21)) - 0x1000#64))
+    set t2 := hbtSymMergeChk.res.st.toState t1 (hbtSymMergeChk.res.pc.eval t1 + (base + BitVec.ofNat 64 (4 * (159 + 21)) - 0x1000#64))
     have hregsMC : RegsPreserved [.x5] t1 t2 := SymState.regsPreserved hbtPresMergeChk t1 _
     have hmemMC : ∀ a, t2.getMem a = t1.getMem a := SymState.memEq_of_nil hbtMemNilMergeChk t1 _
     refine ⟨15, t2, Steps.of_eq (hst1.trans hstMC) rfl rfl, le_rfl, ?_,
@@ -745,22 +542,22 @@ theorem hbtMergeToMHash_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       fun a => (hmemMC a).trans (hmem1 a)⟩
     simp only [t2, SymState.toState_pc, hbtSymMergeChk.res, E.eval, CmpOp.eval, hregs1 .x9 (by decide), hs1, hl3,
       beq_self_eq_true, ↓reduceIte]
-    simpa [show 159 + cs + 21 + 11 = 159 + cs + 32 by omega] using bv_reloc_idx base (159 + cs + 21) 11
+    exact bv_reloc_idx base (159 + 21) 11
   · rw [if_neg hlast] at hpc1
     exact ⟨13, t1, hst1, by omega, hpc1, h25, h28, h29, h30, hregs1, hmem1⟩
 
 /-- Non-`skip_top` merge dispatch: from `hbt_no_auth` (`rel 159`, odd node) to `hbt_mh_go` (`rel 201`). The
     `skip_top` test (`rel 191..195`) falls through because `layer ≠ 3`, or the target is `none` (`s4 = -1`), or
     the target is outside the parent's subtree. -/
-theorem hbtMergeToGo_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem hbtMergeToGo_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (layer height h baseIdx : Nat) (left : Node) (targetLeaf : Option Nat)
     (hl : layer < 16) (hh1 : 1 ≤ height) (hh2 : height ≤ 10) (hlt : h < height)
     (hbi : 2 * baseIdx + 1 < 4096)
     (hmrg : layer ≠ 3 → h + 1 < height)
     (hnsk : layer = 3 → ∀ tl, targetLeaf = some tl → tl / 2 ^ (h + 1) ≠ baseIdx)
     (htl_lt : ∀ tl, targetLeaf = some tl → tl < 2 ^ height)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * (159 + cs)))
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 159))
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 layer)
     (hs3 : s.getReg .x19 = BitVec.ofNat 64 height)
     (hs4 : s.getReg .x20 = targetLeafWord targetLeaf)
@@ -771,7 +568,7 @@ theorem hbtMergeToGo_spec {image : Image} {base rcBase wsnBase hrBase : Word} {c
     (ht16 : s.getMem (ADDR_TSTACK + BitVec.ofNat 64 (32 * h + 16)) = BitVec.ofNat 64 (nodeHiBit left)) :
     ∃ (k : Nat) (t : MachineState),
       Steps image s k k t ∧ k ≤ 20 ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (159 + cs + 42)) ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 201) ∧
       t.getReg .x25 = BitVec.ofNat 64 baseIdx ∧
       t.getReg .x28 = nodeLo0 left ∧
       t.getReg .x29 = nodeLo1 left ∧
@@ -780,19 +577,19 @@ theorem hbtMergeToGo_spec {image : Image} {base rcBase wsnBase hrBase : Word} {c
       (∀ a, t.getMem a = s.getMem a) := by
   obtain ⟨k1, t1, hst1, hk1, hpc1, h25, h28, h29, h30, hregs1, hmem1⟩ :=
     hbtMergeToMHash_spec lay layer height h baseIdx left hl hh1 hh2 hlt hbi hmrg s hpc hs1 hs3 hs8 hs9 ht0 ht8 ht16
-  have hsubM0 := lay.seg6a_sub 32 2 (by decide)
+  have hsubM0 := lay.seg6_sub 32 2 (by decide)
   have hstM0 := symRun_reloc hbtSymMHash0 hbtIndepMHash0 hsubM0 t1 hpc1 trivial
-  set t2 := hbtSymMHash0.res.st.toState t1 (hbtSymMHash0.res.pc.eval t1 + (base + BitVec.ofNat 64 (4 * (159 + cs + 32)) - 0x1000#64))
+  set t2 := hbtSymMHash0.res.st.toState t1 (hbtSymMHash0.res.pc.eval t1 + (base + BitVec.ofNat 64 (4 * (159 + 32)) - 0x1000#64))
   have hregsM0 : RegsPreserved [.x5] t1 t2 := SymState.regsPreserved hbtPresMHash0 t1 _
   have hmemM0 : ∀ a, t2.getMem a = t1.getMem a := SymState.memEq_of_nil hbtMemNilMHash0 t1 _
   by_cases hl3 : layer = 3
-  · have hpc2 : t2.pc = base + BitVec.ofNat 64 (4 * (159 + cs + 34)) := by
+  · have hpc2 : t2.pc = base + BitVec.ofNat 64 (4 * (159 + 34)) := by
       simp only [t2, SymState.toState_pc, hbtSymMHash0.res, E.eval, CmpOp.eval, hregs1 .x9 (by decide), hs1, hl3,
         bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
-      simpa [show 159 + cs + 32 + 2 = 159 + cs + 34 by omega] using bv_reloc_idx base (159 + cs + 32) 2
-    have hsubM1 := lay.seg6a_sub 34 3 (by decide)
+      exact bv_reloc_idx base (159 + 32) 2
+    have hsubM1 := lay.seg6_sub 34 3 (by decide)
     have hstM1 := symRun_reloc hbtSymMHash1 hbtIndepMHash1 hsubM1 t2 hpc2 trivial
-    set t3 := hbtSymMHash1.res.st.toState t2 (hbtSymMHash1.res.pc.eval t2 + (base + BitVec.ofNat 64 (4 * (159 + cs + 34)) - 0x1000#64))
+    set t3 := hbtSymMHash1.res.st.toState t2 (hbtSymMHash1.res.pc.eval t2 + (base + BitVec.ofNat 64 (4 * (159 + 34)) - 0x1000#64))
     have hregsM1 : RegsPreserved [.x5] t2 t3 := SymState.regsPreserved hbtPresMHash1 t2 _
     have hmemM1 : ∀ a, t3.getMem a = t2.getMem a := SymState.memEq_of_nil hbtMemNilMHash1 t2 _
     have hshamt : (BitVec.ofNat 64 h + 1#64).toNat % 64 = h + 1 := by
@@ -811,7 +608,7 @@ theorem hbtMergeToGo_spec {image : Image} {base rcBase wsnBase hrBase : Word} {c
       hregsM0 .x20 (by decide), hregs1 .x20 (by decide), hs4,
       hregsM0 .x24 (by decide), hregs1 .x24 (by decide), hs8,
       hregsM0 .x25 (by decide), h25, hshamt, bne_iff_ne.mpr hne, ↓reduceIte]
-    simpa [show 159 + cs + 34 + 8 = 159 + cs + 42 by omega] using bv_reloc_idx base (159 + cs + 34) 8
+    exact bv_reloc_idx base (159 + 34) 8
   · have hne3 := bv_layer_ne_3 hl hl3
     refine ⟨k1 + 2, t2, Steps.of_eq (hst1.trans hstM0) rfl rfl, by omega, ?_,
       by rw [hregsM0 .x25 (by decide), h25], by rw [hregsM0 .x28 (by decide), h28],
@@ -820,40 +617,19 @@ theorem hbtMergeToGo_spec {image : Image} {base rcBase wsnBase hrBase : Word} {c
       fun a => (hmemM0 a).trans (hmem1 a)⟩
     simp only [t2, SymState.toState_pc, hbtSymMHash0.res, E.eval, CmpOp.eval, hregs1 .x9 (by decide), hs1,
       bne_iff_ne.mpr hne3, ↓reduceIte]
-    simpa [show 159 + cs + 32 + 10 = 159 + cs + 42 by omega] using bv_reloc_idx base (159 + cs + 32) 10
-
-private theorem hbtStepAd1 {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
-    (u : MachineState) (hupc : u.pc = base + BitVec.ofNat 64 (4 * (229 + cs))) :
-    Steps image u 2 2 ((u.setReg .x24 (u.getReg .x24 + 1#64)).setPC (base + BitVec.ofNat 64 (4 * 152))) := by
-  have hdec : decodeInstruction 0x001c0c13#32 = some (.base (.ADDI .x24 .x24 1#12)) := rfl
-  have hf : fetch image u = some (.base (.ADDI .x24 .x24 1#12)) := by
-    rw [CodeAt.fetch_at lay.hSeg7_0 0 0x001c0c13#32 rfl u
-      (by rw [hupc, show (BitVec.ofNat 64 (4 * 0)) = 0#64 from rfl, BitVec.add_zero]), hdec]
-  have hs : ordinaryStep u (.base (.ADDI .x24 .x24 1#12)) =
-      some ((u.setReg .x24 (u.getReg .x24 + 1#64)).setPC (u.pc + 4#64)) := by
-    simp only [ordinaryStep, wordResult, show signExtend12 1#12 = 1#64 by decide]; rfl
-  have h1 : Steps image u 1 1 ((u.setReg .x24 (u.getReg .x24 + 1#64)).setPC (u.pc + 4#64)) :=
-    Steps.step hf hs (Steps.refl _)
-  have hpc1 : ((u.setReg .x24 (u.getReg .x24 + 1#64)).setPC (u.pc + 4#64)).pc =
-      base + BitVec.ofNat 64 (4 * (230 + cs)) := by
-    change u.pc + 4#64 = _
-    rw [hupc, BitVec.add_assoc, show (4#64 : Word) = BitVec.ofNat 64 4 from rfl, bv_ofNat_add]
-    congr 1; congr 1; omega
-  have h2 := lay.hJmpClimb2 _ hpc1
-  simpa [MachineState.setPC] using Steps.of_eq (h1.trans h2) rfl rfl
+    exact bv_reloc_idx base (159 + 32) 10
 
 /-- Pop left sibling from `TSTACK[h]` and merge with right child (`rel 159..161` + `170..230` → `152`)
     lockstep-simulating `hQuery (wireH layer tree baseIdx h left right)` (non-merged-root, non-`skip_top`). -/
-theorem hbtMerge_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem hbtMerge_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (layer tree height h baseIdx : Nat) (left right : Node) (targetLeaf : Option Nat)
     (hl : layer < 16) (hh1 : 1 ≤ height) (hh2 : height ≤ 10) (hlt : h < height)
     (hbi : 2 * baseIdx + 1 < 4096)
     (hmrg : layer ≠ 3 → h + 1 < height)
     (hnsk : layer = 3 → ∀ tl, targetLeaf = some tl → tl / 2 ^ (h + 1) ≠ baseIdx)
     (htl_lt : ∀ tl, targetLeaf = some tl → tl < 2 ^ height)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * (159 + cs)))
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 159))
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 layer)
     (hs2 : s.getReg .x18 = BitVec.ofNat 64 tree)
     (hs3 : s.getReg .x19 = BitVec.ofNat 64 height)
@@ -881,13 +657,14 @@ theorem hbtMerge_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : 
   obtain ⟨k0, m0, hst0, hk0, hpc0, hm_25, hm_28, hm_29, hm_30, hregs0, hmem0⟩ :=
     hbtMergeToGo_spec lay layer height h baseIdx left targetLeaf hl hh1 hh2 hlt hbi hmrg hnsk htl_lt
       s hpc hs1 hs3 hs4 hs8 hs9 ht0 ht8 ht16
-  have hsubGo := lay.seg6b_sub 42 25 (by decide) (by decide)
+  have hsubGo := lay.seg6_sub 42 25 (by decide)
+  have hsubPost := lay.seg7_sub 0 2 (by decide)
   have hoblGo : hbtSymMhGo.res.obligs m0 := by
     simp [Result.obligs, hbtSymMhGo.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
   have hstGo := symRun_reloc hbtSymMhGo hbtIndepMhGo hsubGo m0 hpc0 hoblGo
-  set s3 := hbtSymMhGo.res.st.toState m0 (hbtSymMhGo.res.pc.eval m0 + (base + BitVec.ofNat 64 (4 * (159 + cs + 42)) - 0x1000#64))
-  have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * (226 + cs)) := by
-    simp only [s3, SymState.toState_pc, hbtSymMhGo.res, E.eval]; simpa [show 159 + cs + 42 + 25 = 226 + cs by omega] using bv_reloc_idx base (159 + cs + 42) 25
+  set s3 := hbtSymMhGo.res.st.toState m0 (hbtSymMhGo.res.pc.eval m0 + (base + BitVec.ofNat 64 (4 * (159 + 42)) - 0x1000#64))
+  have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * 226) := by
+    simp only [s3, SymState.toState_pc, hbtSymMhGo.res, E.eval]; exact bv_reloc_idx base (159 + 42) 25
   have hregsGo : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x30] m0 s3 :=
     SymState.regsPreserved hbtPresMhGo m0 _
   have hmemGo : MemEqOutside [(0x1000, 0x1040)] m0 s3 := by
@@ -897,7 +674,7 @@ theorem hbtMerge_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : 
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       (simp only [Addr.eval, E.eval, BinOp.eval]; intro heq; rw [heq] at h1; simp at h1)
   have hfEc : fetch image s3 = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at lay.hSeg6b 25 _ hbtSeg6b_25 s3 (by rw [hpc3, BitVec.add_assoc, bv_ofNat_add]; congr 1; congr 1; omega), decode_ecall]
+    rw [CodeAt.fetch_at lay.hSeg6 67 _ hbtSeg6_67 s3 (by rw [hpc3, BitVec.add_assoc, bv_ofNat_add]), decode_ecall]
   have hs3_5 : s3.getReg .x5 = 0#64 := by simp [s3, hbtSymMhGo.res, RegFile.get, E.eval]
   have hs3_10 : s3.getReg .x10 = ADDR_HBUF := by simp [s3, hbtSymMhGo.res, RegFile.get, E.eval, ADDR_HBUF]
   have hs3_11 : s3.getReg .x11 = BitVec.ofNat 64 (64 * 1) := by simp [s3, hbtSymMhGo.res, RegFile.get, E.eval]
@@ -938,32 +715,37 @@ theorem hbtMerge_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : 
     · simp [s3, SymState.toState_getMem, hbtSymMhGo.res, memEval, Addr.eval, E.eval, BinOp.eval, ADDR_HBUF, hm_15, nodesPayloadWord]
     · simp [s3, SymState.toState_getMem, hbtSymMhGo.res, memEval, Addr.eval, E.eval, BinOp.eval, ADDR_HBUF, nodesPayloadWord]
     · simp [s3, SymState.toState_getMem, hbtSymMhGo.res, memEval, Addr.eval, E.eval, BinOp.eval, ADDR_HBUF, nodesPayloadWord]
-  have hHR := hbtHashRed56_spec lay.hBaseAl (226 + cs) lay.hHoutRed
-    (by have h := lay.seg6b_sub 68 1 (by decide) (by decide); rw [hbtBlkRed56_seg6, show 4 * (159 + cs + 68) = 4 * (226 + cs + 1) by omega] at h; exact h)
-    (fun u hu => by have h := lay.hCallHR2 u (by rwa [show 226 + cs + 2 = 228 + cs by omega] at hu); rwa [show 229 + cs = 226 + cs + 3 by omega] at h) s3 hpc3 hfEc hs3_5 hval hq hs3_12
+  have hHR := hbtHashRed56_spec lay.hBaseAl 226 lay.hHoutRed
+    (by have h := lay.seg6_sub 68 1 (by decide); rwa [hbtBlkRed56_seg6] at h)
+    (fun u hu => lay.hCallHR2 u hu) s3 hpc3 hfEc hs3_5 hval hq hs3_12
   have hst_0_3 : Steps image s (k0 + 25) (k0 + 25) s3 := Steps.of_eq (hst0.trans hstGo) rfl rfl
   have hpost := (SimRun.steps_then hst_0_3 hHR).then_steps
-    (f := fun u => (u.setReg .x24 (u.getReg .x24 + 1#64)).setPC (base + BitVec.ofNat 64 (4 * 152)))
+    (f := fun u => hbtSymMergePost.res.st.toState u (hbtSymMergePost.res.pc.eval u + (base + BitVec.ofNat 64 (4 * (229 + 0)) - 0x1000#64)))
     (k := 2) (cyc := 2)
-    (fun u _ _ ⟨_, ⟨hupc, _⟩, _, _⟩ _ => hbtStepAd1 lay u (by rw [hupc, show 226 + cs + 3 = 229 + cs by omega]))
+    (fun u _ _ ⟨_, ⟨hupc, _⟩, _, _⟩ _ =>
+      Steps.of_eq (symRun_reloc hbtSymMergePost hbtIndepMergePost hsubPost u (by rw [hupc]) trivial) rfl rfl)
   refine hpost.conseq (m₂ := 65) (by omega) ?_
   rintro t ans c ⟨u, c', ⟨c'', ⟨hupc, h14, h15, h16, hhout, hr, hm, hcs, hcc⟩, _, rfl⟩, _, rfl, rfl⟩ _
-  have hregsPost : RegsPreserved [.x24] u ((u.setReg .x24 (u.getReg .x24 + 1#64)).setPC (base + BitVec.ofNat 64 (4 * 152))) := fun r hr' => by
-    rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by intro heq; subst heq; exact hr' (by decide))]
-  have hmemPost : ∀ a, ((u.setReg .x24 (u.getReg .x24 + 1#64)).setPC (base + BitVec.ofNat 64 (4 * 152))).getMem a = u.getMem a := fun a => by
-    rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
+  set pcPost := hbtSymMergePost.res.pc.eval u + (base + BitVec.ofNat 64 (4 * (229 + 0)) - 0x1000#64)
+  have hregsPost : RegsPreserved [.x24] u (hbtSymMergePost.res.st.toState u pcPost) :=
+    SymState.regsPreserved hbtPresMergePost u pcPost
+  have hmemPost : ∀ a, (hbtSymMergePost.res.st.toState u pcPost).getMem a = u.getMem a :=
+    SymState.memEq_of_nil hbtMemNilMergePost u pcPost
   have hregs_0_3 : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x25, .x28, .x29, .x30] s s3 :=
     hregs0.trans hregsGo (by decide) (by decide)
-  refine ⟨rfl, by rw [hregsPost .x14 (by decide), h14], by rw [hregsPost .x15 (by decide), h15],
+  refine ⟨?_, by rw [hregsPost .x14 (by decide), h14], by rw [hregsPost .x15 (by decide), h15],
     by rw [hregsPost .x16 (by decide), h16], hhout.of_eq hmemPost, ?_,
     by rw [hregsPost .x25 (by decide), hr .x25 (by decide), hregsGo .x25 (by decide), hm_25],
     (hregs_0_3.trans hr (by decide) (by decide)).trans (hregsPost.mono (by decide)) (fun _ h => h) (fun _ h => h),
     fun a ha => by
       rw [hmemPost a, hm a (fun r hr => by simp at hr; rw [hr]; exact ha _ (by simp)),
         hmemGo a (fun r hr => by simp at hr; rw [hr]; exact ha _ (by simp)), hmem0 a], ?_, ?_⟩
-  · rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide),
-      hr .x24 (by decide), hregsGo .x24 (by decide), hm_24,
-      show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
+  · simp only [pcPost, SymState.toState_pc, hbtSymMergePost.res, E.eval]
+    have := bv_reloc_sub base (229 + 0) 77 (by decide) (by decide)
+    simpa using this
+  · simp only [pcPost, SymState.toState_getReg, hbtSymMergePost.res, RegFile.get, E.eval, BinOp.eval,
+      hr .x24 (by decide), hregsGo .x24 (by decide), hm_24]
+    rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
   · simp only [ExecCost.add]; omega
   · simp only [ExecCost.add, hcc, blocks_wireH, ORACLE_QUERY_RISCV_CYCLES]; omega
 
@@ -1069,11 +851,11 @@ theorem hbtSubW_not_sib {targetLeaf : Option Nat} {layer ob ab s1 height k b j t
 /-- Post-order subtree induction (`rel 10` → `rel 144`): lockstep-simulates `Scheme.treehashM`
     on the height-`k` subtree rooted at `(k, baseIdx)`, preserving `TSTACK` slots `≥ k`, the saved
     stack frame `[sp - 48, sp - 8)`, and every `NARR` slot outside `hbtSubW`. -/
-theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (skSeed : BitVec 128) (layer tree height ob ab s1 : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat)) (sp : Word)
-    (hl : layer < 16) (hl4 : layer < 4) (hskip : cs = 0 ∨ layer ≠ 3) (hh1 : 1 ≤ height) (hh2 : height ≤ 10)
+    (hl : layer < 16) (hl4 : layer < 4) (hh1 : 1 ≤ height) (hh2 : height ≤ 10)
     (htl_lt : ∀ tl, targetLeaf = some tl → tl < 2 ^ height)
     (htl_pres : ∀ tl, targetLeaf = some tl → tl < htN layer)
     (hsp_al : sp.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp.toNat - 48) (hsp_hi : sp.toNat ≤ MEMORY_BYTES)
@@ -1108,7 +890,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
           (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = vf ci) →
       SimRun image s (treehashM skSeed layer tree targetLeaf saveV k baseIdx) (subtreeMaxSteps k)
         (fun t res cost =>
-          t.pc = base + BitVec.ofNat 64 (4 * (159 + cs)) ∧
+          t.pc = base + BitVec.ofNat 64 (4 * 159) ∧
           t.getReg .x22 = BitVec.ofNat 64 ((baseIdx + 1) * 2 ^ k - 1) ∧
           t.getReg .x24 = BitVec.ofNat 64 k ∧
           t.getReg .x25 = BitVec.ofNat 64 baseIdx ∧
@@ -1155,9 +937,9 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
           obtain ⟨hlt, hinj, _, _, hob, hs1b⟩ := hcfg baseIdx h
           obtain ⟨hct, vf, hvf, hdigs⟩ := hsave baseIdx h
           exact ⟨hlt, hinj, hob, hs1b, hct, vf, hvf, hdigs⟩)
-      refine (SimRun.bind (ideal₂ := fun r => pure (r.1, [], r.2)) (m₂ := 18)
+      refine (SimRun.bind (ideal₂ := fun r => pure (r.1, [], r.2)) (m₂ := 16)
         (P₂ := fun _ _ _ t res c2 =>
-          t.pc = base + BitVec.ofNat 64 (4 * (159 + cs)) ∧
+          t.pc = base + BitVec.ofNat 64 (4 * 159) ∧
           t.getReg .x22 = BitVec.ofNat 64 ((baseIdx + 1) * 2 ^ 0 - 1) ∧
           t.getReg .x24 = BitVec.ofNat 64 0 ∧
           t.getReg .x25 = BitVec.ofNat 64 baseIdx ∧
@@ -1176,15 +958,15 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
             (∀ h < 0, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0))) ∧
           (∀ tl, targetLeaf = some tl → 0 < height → tl / 2 ^ 0 = baseIdx ^^^ 1 →
             NarrAt t (ab + 0) (merkleNodeOf res.1)) ∧
-          ∃ kA, kA ≤ 18 ∧ c2 = ⟨kA, kA, 0, 0⟩)
+          ∃ kA, kA ≤ 16 ∧ c2 = ⟨kA, kA, 0, 0⟩)
         hleaf (fun s1' lRes c1 ⟨hs1_pc, hlen2, hs1_14, hs1_15, hs1_16, hs1_hout, hs1_22, hs1_24, hs1_25,
             hregsL, hhighL, hnarrL, hsvL, hstL, hcyL⟩ _ => by
           obtain ⟨kA, t, hstA, hkA, htpc, hregsA, hhighA, htsA, hnarrA, hauthA⟩ :=
-            hbtAuthCheckSkip_spec lay layer height 0 baseIdx ab targetLeaf (merkleNodeOf lRes.1) hl hskip hh1 hh2 (Nat.zero_le _) hbi_lt htl_lt
-              s1' hs1_pc (by rw [hregsL .x8 (by decide), hs0]) (by rw [hregsL .x9 (by decide), hs1]) (by rw [hregsL .x19 (by decide), hs3])
+            hbtAuthCheck_spec lay height 0 baseIdx ab targetLeaf (merkleNodeOf lRes.1) hh1 hh2 (Nat.zero_le _) hbi_lt htl_lt
+              s1' hs1_pc (by rw [hregsL .x8 (by decide), hs0]) (by rw [hregsL .x19 (by decide), hs3])
               (by rw [hregsL .x20 (by decide), hs4]) hs1_24 hs1_25 hs1_14 hs1_15 hs1_16
               (fun tl htl _ _ => by have := (hcfg tl htl).2.2.2.1; omega)
-          refine (SimRun.of_steps_val (lRes.1, [], lRes.2) hstA).conseq (m₂ := 18) hkA ?_
+          refine (SimRun.of_steps_val (lRes.1, [], lRes.2) hstA).conseq (m₂ := 16) hkA ?_
           rintro t' res c2 ⟨ht', rfl, rfl⟩ _
           subst t'
           have hhigh_all : HighMemEqOutside [(0x1000, 0x11c0), (0x1200, 0x1220), (0x2800, 0x2980), (0x2a00, 0x2a10),
@@ -1233,9 +1015,9 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
       rw [if_neg hpres]
       have hpadL := hbtPadLeaf_spec lay skSeed layer tree baseIdx hl hbi_lt hpres s hpc hs1 hs2
         (by simpa using hs6) hs10 hsk0 hsk1 hN
-      refine (SimRun.bind (ideal₂ := fun nd => pure (nd, ([] : List Node), ([] : List Node))) (m₂ := 18)
+      refine (SimRun.bind (ideal₂ := fun nd => pure (nd, ([] : List Node), ([] : List Node))) (m₂ := 16)
         (P₂ := fun _ _ _ t res c2 =>
-          t.pc = base + BitVec.ofNat 64 (4 * (159 + cs)) ∧
+          t.pc = base + BitVec.ofNat 64 (4 * 159) ∧
           t.getReg .x22 = BitVec.ofNat 64 ((baseIdx + 1) * 2 ^ 0 - 1) ∧
           t.getReg .x24 = BitVec.ofNat 64 0 ∧
           t.getReg .x25 = BitVec.ofNat 64 baseIdx ∧
@@ -1254,7 +1036,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
             (∀ h < 0, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0))) ∧
           (∀ tl, targetLeaf = some tl → 0 < height → tl / 2 ^ 0 = baseIdx ^^^ 1 →
             NarrAt t (ab + 0) (merkleNodeOf res.1)) ∧
-          ∃ kA, kA ≤ 18 ∧ c2 = ⟨kA, kA, 0, 0⟩)
+          ∃ kA, kA ≤ 16 ∧ c2 = ⟨kA, kA, 0, 0⟩)
         hpadL (fun s1' nd c1 ⟨hs1_pc, hs1_14, hs1_15, hs1_16, hs1_hout, hs1_22, hs1_24, hs1_25,
             hregsL, hmemL, hstL, hcyL⟩ _ => by
           have hL_disj : ∀ rng ∈ ([(0x1000, 0x11c0), (0x1200, 0x1220), (0x2800, 0x2980)] : List (Nat × Nat)),
@@ -1266,11 +1048,11 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
           have hnarrL : NarrEqExcept (hbtSubW targetLeaf layer ob ab s1 height 0 baseIdx) s s1' :=
             NarrEqExcept.of_memEqOutside hmemL hL_disj
           obtain ⟨kA, t, hstA, hkA, htpc, hregsA, hhighA, htsA, hnarrA, hauthA⟩ :=
-            hbtAuthCheckSkip_spec lay layer height 0 baseIdx ab targetLeaf (merkleNodeOf nd) hl hskip hh1 hh2 (Nat.zero_le _) hbi_lt htl_lt
-              s1' hs1_pc (by rw [hregsL .x8 (by decide), hs0]) (by rw [hregsL .x9 (by decide), hs1]) (by rw [hregsL .x19 (by decide), hs3])
+            hbtAuthCheck_spec lay height 0 baseIdx ab targetLeaf (merkleNodeOf nd) hh1 hh2 (Nat.zero_le _) hbi_lt htl_lt
+              s1' hs1_pc (by rw [hregsL .x8 (by decide), hs0]) (by rw [hregsL .x19 (by decide), hs3])
               (by rw [hregsL .x20 (by decide), hs4]) hs1_24 hs1_25 hs1_14 hs1_15 hs1_16
               (fun tl htl _ _ => by have := (hcfg tl htl).2.2.2.1; omega)
-          refine (SimRun.of_steps_val (nd, ([] : List Node), ([] : List Node)) hstA).conseq (m₂ := 18) hkA ?_
+          refine (SimRun.of_steps_val (nd, ([] : List Node), ([] : List Node)) hstA).conseq (m₂ := 16) hkA ?_
           rintro t' res c2 ⟨ht', rfl, rfl⟩ _
           subst t'
           have hhigh_all : HighMemEqOutside [(0x1000, 0x11c0), (0x1200, 0x1220), (0x2800, 0x2980), (0x2a00, 0x2a10),
@@ -1335,9 +1117,9 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
       (by rw [hs6, show 2 * baseIdx * 2 ^ k = baseIdx * 2 ^ (k + 1) by rw [pow_succ']; ring])
       hs7 hs10 hs11 hs17 hsk0 hsk1 hN hsave
     unfold treehashM
-    refine (SimRun.bind (m₂ := 13 + subtreeMaxSteps k + (65 + 18))
+    refine (SimRun.bind (m₂ := 13 + subtreeMaxSteps k + (65 + 16))
       (P₂ := fun _ _ _ t (res : BitVec 256 × List Node × List Node) c234 =>
-        t.pc = base + BitVec.ofNat 64 (4 * (159 + cs)) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 159) ∧
         t.getReg .x22 = BitVec.ofNat 64 ((baseIdx + 1) * 2 ^ (k + 1) - 1) ∧
         t.getReg .x24 = BitVec.ofNat 64 (k + 1) ∧
         t.getReg .x25 = BitVec.ofNat 64 baseIdx ∧
@@ -1356,8 +1138,8 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
           (∀ h < k + 1, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0))) ∧
         (∀ tl, targetLeaf = some tl → k + 1 < height → tl / 2 ^ (k + 1) = baseIdx ^^^ 1 →
           NarrAt t (ab + (k + 1)) (merkleNodeOf res.1)) ∧
-        c234.steps ≤ 13 + subtreeMaxSteps k + 65 + 18 ∧
-        c234.cycles ≤ 13 + subtreeMaxCycles k + 197 + 18)
+        c234.steps ≤ 13 + subtreeMaxSteps k + 65 + 16 ∧
+        c234.cycles ≤ 13 + subtreeMaxCycles k + 197 + 16)
       hleft (fun s1' lRes c1
       ⟨hs1_pc, hs1_22, hs1_24, hs1_25, hs1_14, hs1_15, hs1_16, hs1_hout, hregsL, hhighL, hnarrL, hstkL, htsL,
         hinL, hsibL, hstL, hcyL⟩ _ => by
@@ -1414,9 +1196,9 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
           exact ⟨by rw [hhigh_0_2.getMem_ctrs6 hsp_lo]; exact hct, vf, hvf, fun ci hci =>
             ⟨(hdigs ci hci).1, by rw [hhigh_0_2.getByte_digits hsp_lo (lt_of_lt_of_le hci (htL_le_24 layer))]; exact (hdigs ci hci).2⟩⟩)
       have hstepR := SimRun.steps_then hstPush hright
-      refine (SimRun.bind (m₂ := 65 + 18)
+      refine (SimRun.bind (m₂ := 65 + 16)
         (P₂ := fun _ _ _ t (res : BitVec 256 × List Node × List Node) c34 =>
-          t.pc = base + BitVec.ofNat 64 (4 * (159 + cs)) ∧
+          t.pc = base + BitVec.ofNat 64 (4 * 159) ∧
           t.getReg .x22 = BitVec.ofNat 64 ((baseIdx + 1) * 2 ^ (k + 1) - 1) ∧
           t.getReg .x24 = BitVec.ofNat 64 (k + 1) ∧
           t.getReg .x25 = BitVec.ofNat 64 baseIdx ∧
@@ -1435,7 +1217,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
             (∀ h < k + 1, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0))) ∧
           (∀ tl, targetLeaf = some tl → k + 1 < height → tl / 2 ^ (k + 1) = baseIdx ^^^ 1 →
             NarrAt t (ab + (k + 1)) (merkleNodeOf res.1)) ∧
-          c34.steps ≤ 65 + 18 ∧ c34.cycles ≤ 197 + 18)
+          c34.steps ≤ 65 + 16 ∧ c34.cycles ≤ 197 + 16)
         hstepR
         (fun s3 rRes c2 ⟨c2', ⟨hs3_pc, hs3_22, hs3_24, hs3_25, hs3_14, hs3_15, hs3_16, hs3_hout, hregsR, hhighR,
             hnarrR, hstkR, htsR, hinR, hsibR, hstR, hcyR⟩, _, hc2_eq⟩ _ => by
@@ -1448,9 +1230,9 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
             (by rw [hregs_0_3 .x19 (by decide), hs3]) (by rw [hregs_0_3 .x20 (by decide), hs4])
             hs3_24 hs3_25 hs3_14 hs3_15 hs3_16
             (hts_k.1.trans hs2_t0) (hts_k.2.1.trans hs2_t8) (hts_k.2.2.trans hs2_t16)
-          refine (SimRun.bind (m₂ := 18)
+          refine (SimRun.bind (m₂ := 16)
             (P₂ := fun _ _ _ t (res : BitVec 256 × List Node × List Node) c4 =>
-              t.pc = base + BitVec.ofNat 64 (4 * (159 + cs)) ∧
+              t.pc = base + BitVec.ofNat 64 (4 * 159) ∧
               t.getReg .x22 = BitVec.ofNat 64 ((baseIdx + 1) * 2 ^ (k + 1) - 1) ∧
               t.getReg .x24 = BitVec.ofNat 64 (k + 1) ∧
               t.getReg .x25 = BitVec.ofNat 64 baseIdx ∧
@@ -1469,14 +1251,14 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
                 (∀ h < k + 1, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0))) ∧
               (∀ tl, targetLeaf = some tl → k + 1 < height → tl / 2 ^ (k + 1) = baseIdx ^^^ 1 →
                 NarrAt t (ab + (k + 1)) (merkleNodeOf res.1)) ∧
-              ∃ kA, kA ≤ 18 ∧ c4 = ⟨kA, kA, 0, 0⟩)
+              ∃ kA, kA ≤ 16 ∧ c4 = ⟨kA, kA, 0, 0⟩)
             hmerge (fun s4 mAns c3 ⟨hs4_pc, hs4_14, hs4_15, hs4_16, hs4_hout, hs4_24, hs4_25, hregsM, hmemM, hc3s, hc3c⟩ _ => by
             have hregs_0_4 : RegsPreserved hbtBodyClob s s4 := hregs_0_3.trans hregsM (by decide) (by decide)
             -- 5. Auth-check at height `k + 1`, node `baseIdx`
             obtain ⟨kA, t, hstA, hkA, htpc, hregsA, hhighA, htsA, hnarrA, hauthA⟩ :=
-              hbtAuthCheckSkip_spec lay layer height (k + 1) baseIdx ab targetLeaf (merkleNodeOf mAns) hl hskip
+              hbtAuthCheck_spec lay height (k + 1) baseIdx ab targetLeaf (merkleNodeOf mAns)
                 hh1 hh2 hk_le (by omega) htl_lt s4 hs4_pc
-                (by rw [hregs_0_4 .x8 (by decide), hs0]) (by rw [hregs_0_4 .x9 (by decide), hs1])
+                (by rw [hregs_0_4 .x8 (by decide), hs0])
                 (by rw [hregs_0_4 .x19 (by decide), hs3]) (by rw [hregs_0_4 .x20 (by decide), hs4])
                 hs4_24 hs4_25 hs4_14 hs4_15 hs4_16
                 (fun tl htl hk1 _ => by have := (hcfg tl htl).2.2.2.1; omega)
@@ -1487,9 +1269,9 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
               | some tl =>
                   if tl / 2 ^ k = 2 * baseIdx then pure (root, lRes.2.1 ++ [merkleNodeOf rRes.1], lRes.2.2)
                   else if tl / 2 ^ k = 2 * baseIdx + 1 then pure (root, rRes.2.1 ++ [merkleNodeOf lRes.1], rRes.2.2)
-                  else pure (root, [], [])) 18 _
+                  else pure (root, [], [])) 16 _
             rw [treehashM_ret_eq targetLeaf k baseIdx root lRes rRes]
-            refine (SimRun.of_steps_val retVal hstA).conseq (m₂ := 18) hkA ?_
+            refine (SimRun.of_steps_val retVal hstA).conseq (m₂ := 16) hkA ?_
             rintro t' res c4 ⟨ht', rfl, rfl⟩ _
             subst t'
             have hmerge_disj : ∀ rng ∈ ([(0x1000, 0x1040), (0x1200, 0x1220)] : List (Nat × Nat)),
@@ -1582,12 +1364,12 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs 
                       inMerkle_merkleNodeOf _⟩
             · -- Case B: `k + 1 < height ∧ tl / 2^(k+1) = baseIdx ^^^ 1`
               intro tl htl hk1_lt hSib
-              rw [hret1]; exact hauthA tl htl hk1_lt (nat_xor_one_symm hSib))).conseq (m₂ := 65 + 18) le_rfl ?_
+              rw [hret1]; exact hauthA tl htl hk1_lt (nat_xor_one_symm hSib))).conseq (m₂ := 65 + 16) le_rfl ?_
           rintro t res c34 ⟨s4, mAns, c3, c4, ⟨_, _, _, _, _, _, _, _, _, hc3s, hc3c⟩, _,
             ⟨htpc, h22, h24, h25, h14, h15, h16, hho, hr, hhi, hna, hstk, hts, hc1, hc2, kA, hkA, rfl⟩, _, rfl⟩ _
           exact ⟨htpc, h22, h24, h25, h14, h15, h16, hho, hr, hhi, hna, hstk, hts, hc1, hc2,
             by simp only [ExecCost.add]; omega,
-            by simp only [ExecCost.add]; omega⟩)).conseq (m₂ := 13 + subtreeMaxSteps k + (65 + 18)) le_rfl ?_
+            by simp only [ExecCost.add]; omega⟩)).conseq (m₂ := 13 + subtreeMaxSteps k + (65 + 16)) le_rfl ?_
       rintro t res c234 ⟨s3, rRes, c2, c34, ⟨c2', ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hstR, hcyR⟩, _, rfl⟩, _,
         ⟨htpc, h22, h24, h25, h14, h15, h16, hho, hr, hhi, hna, hstk, hts, hc1, hc2, hst34, hcy34⟩, _, rfl⟩ _
       exact ⟨htpc, h22, h24, h25, h14, h15, h16, hho, hr, hhi, hna, hstk, hts, hc1, hc2,

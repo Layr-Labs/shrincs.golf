@@ -57,48 +57,48 @@ def bboCodeLit : List (BitVec 32) := [
   0x00033703#32, 0x00833783#32, 0x00000813#32, 0x30000513#32, 0x00c41393#32, 0x00756533#32,
   0x010b1393#32, 0x00756533#32, 0x00600393#32, 0x01c39393#32, 0x00756533#32, 0x00048593#32,
   0x000012b7#32, 0x32028293#32, 0x0062c603#32, 0xfff00693#32, 0x013b1a63#32, 0x000012b7#32,
-  0x30028293#32, 0x0062c683#32, 0x00040893#32, 0xe69ff0ef#32, 0x00001337#32, 0x40000293#32,
-  0x00c41393#32, 0x0072e2b3#32, 0x010b1393#32, 0x0072e2b3#32, 0x02881393#32, 0x0072e2b3#32,
-  0x00933423#32, 0x00e33823#32, 0x00f33c23#32, 0x02033823#32, 0x02033c23#32, 0x02090663#32,
+  0x30028293#32, 0x0062c683#32, 0x00040893#32, 0xe69ff0ef#32, 0x08090063#32, 0x00001337#32,
+  0x40000293#32, 0x00c41393#32, 0x0072e2b3#32, 0x010b1393#32, 0x0072e2b3#32, 0x02881393#32,
+  0x0072e2b3#32, 0x00933423#32, 0x00e33823#32, 0x00f33c23#32, 0x02033823#32, 0x02033c23#32,
   0x005b1393#32, 0x007903b3#32, 0x0003be03#32, 0x0083be83#32, 0x0103bf03#32, 0x03c33023#32,
-  0x03d33423#32, 0x029f1f13#32, 0x01e2e2b3#32, 0x00c0006f#32, 0x02033023#32, 0x02033423#32,
-  0x00533023#32, 0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32,
-  0x00000073#32, 0x03900513#32, 0xd69ff0ef#32, 0x00000c13#32, 0x000b0c93#32, 0x001cf293#32,
-  0x1a028863#32, 0x02e13c23#32, 0x04f13023#32, 0x05013423#32, 0x00500293#32, 0x41828d33#32,
-  0xfff00d93#32, 0x0009c663#32, 0x0189ddb3#32, 0x001dcd93#32, 0x000012b7#32, 0x60028293#32,
-  0x005c1313#32, 0x006282b3#32, 0x0002b703#32, 0x0082b783#32, 0x0102b803#32, 0x30000513#32,
-  0x00c41393#32, 0x00756533#32, 0xfffc8393#32, 0x01039393#32, 0x00756533#32, 0x01cd1393#32,
-  0x00756533#32, 0x00048593#32, 0x000012b7#32, 0x32028293#32, 0x01a282b3#32, 0x0002c603#32,
-  0xfff00693#32, 0xfffc8393#32, 0x01b39c63#32, 0x000012b7#32, 0x30028293#32, 0x01a282b3#32,
-  0x0002c683#32, 0x01aa08b3#32, 0xd35ff0ef#32, 0x000012b7#32, 0x60028293#32, 0x005c1313#32,
-  0x006282b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32, 0x03813703#32, 0x04013783#32,
-  0x04813803#32, 0x30000513#32, 0x00c41393#32, 0x00756533#32, 0x010c9393#32, 0x00756533#32,
-  0x01cd1393#32, 0x00756533#32, 0x00048593#32, 0x000012b7#32, 0x32028293#32, 0x01a282b3#32,
-  0x0002c603#32, 0xfff00693#32, 0x01bc9c63#32, 0x000012b7#32, 0x30028293#32, 0x01a282b3#32,
-  0x0002c683#32, 0x01aa08b3#32, 0xcbdff0ef#32, 0x000013b7#32, 0x60038393#32, 0x005c1313#32,
-  0x006383b3#32, 0x0003be03#32, 0x0083be83#32, 0x0103bf03#32, 0x001cdc93#32, 0x00001337#32,
-  0x50000293#32, 0x00c41393#32, 0x0072e2b3#32, 0x010c9393#32, 0x0072e2b3#32, 0x01cd1393#32,
-  0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32, 0x02981f13#32, 0x01e2e2b3#32, 0x00533023#32,
-  0x00933423#32, 0x01c33823#32, 0x01d33c23#32, 0x02e33023#32, 0x02f33423#32, 0x02033823#32,
-  0x02033c23#32, 0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32,
-  0x00000073#32, 0x01a03533#32, 0x03850513#32, 0xbb5ff0ef#32, 0x001c0c13#32, 0xe51ff06f#32,
+  0x03d33423#32, 0x029f1f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x00000293#32, 0x00001537#32,
+  0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03900513#32, 0xd75ff0ef#32,
+  0x00000c13#32, 0x000b0c93#32, 0x001cf293#32, 0x1a028863#32, 0x02e13c23#32, 0x04f13023#32,
+  0x05013423#32, 0x00500293#32, 0x41828d33#32, 0xfff00d93#32, 0x0009c663#32, 0x0189ddb3#32,
+  0x001dcd93#32, 0x000012b7#32, 0x60028293#32, 0x005c1313#32, 0x006282b3#32, 0x0002b703#32,
+  0x0082b783#32, 0x0102b803#32, 0x30000513#32, 0x00c41393#32, 0x00756533#32, 0xfffc8393#32,
+  0x01039393#32, 0x00756533#32, 0x01cd1393#32, 0x00756533#32, 0x00048593#32, 0x000012b7#32,
+  0x32028293#32, 0x01a282b3#32, 0x0002c603#32, 0xfff00693#32, 0xfffc8393#32, 0x01b39c63#32,
+  0x000012b7#32, 0x30028293#32, 0x01a282b3#32, 0x0002c683#32, 0x01aa08b3#32, 0xd41ff0ef#32,
   0x000012b7#32, 0x60028293#32, 0x005c1313#32, 0x006282b3#32, 0x00e2b023#32, 0x00f2b423#32,
-  0x0102b823#32, 0x001b0b13#32, 0xcb7b44e3#32, 0x00013083#32, 0x00813b03#32, 0x01013b83#32,
-  0x01813c03#32, 0x02013c83#32, 0x02813d03#32, 0x03013d83#32, 0x05010113#32, 0x00008067#32]
+  0x0102b823#32, 0x03813703#32, 0x04013783#32, 0x04813803#32, 0x30000513#32, 0x00c41393#32,
+  0x00756533#32, 0x010c9393#32, 0x00756533#32, 0x01cd1393#32, 0x00756533#32, 0x00048593#32,
+  0x000012b7#32, 0x32028293#32, 0x01a282b3#32, 0x0002c603#32, 0xfff00693#32, 0x01bc9c63#32,
+  0x000012b7#32, 0x30028293#32, 0x01a282b3#32, 0x0002c683#32, 0x01aa08b3#32, 0xcc9ff0ef#32,
+  0x000013b7#32, 0x60038393#32, 0x005c1313#32, 0x006383b3#32, 0x0003be03#32, 0x0083be83#32,
+  0x0103bf03#32, 0x001cdc93#32, 0x00001337#32, 0x50000293#32, 0x00c41393#32, 0x0072e2b3#32,
+  0x010c9393#32, 0x0072e2b3#32, 0x01cd1393#32, 0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32,
+  0x02981f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x00933423#32, 0x01c33823#32, 0x01d33c23#32,
+  0x02e33023#32, 0x02f33423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32, 0x00001537#32,
+  0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x01a03533#32, 0x03850513#32,
+  0xbc1ff0ef#32, 0x001c0c13#32, 0xe51ff06f#32, 0x000012b7#32, 0x60028293#32, 0x005c1313#32,
+  0x006282b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32, 0x001b0b13#32, 0xcb7b4ae3#32,
+  0x00013083#32, 0x00813b03#32, 0x01013b83#32, 0x01813c03#32, 0x02013c83#32, 0x02813d03#32,
+  0x03013d83#32, 0x05010113#32, 0x00008067#32]
 
-theorem bboCode_len : bboCodeLit.length = 234 := rfl
+theorem bboCode_len : bboCodeLit.length = 231 := rfl
 
 set_option maxRecDepth 8000 in
 private theorem bboCode_take_eq :
     (signImage.code.drop ((SG_PC_bgs_build_owner.toNat - 0x1000) / 4)).take bboCodeLit.length =
       bboCodeLit := by
-  change (signCode.drop 1233).take 234 = bboCodeLit
+  change (signCode.drop 742).take 231 = bboCodeLit
   rfl
 
 theorem codeAt_bgsBuildOwner_sign : CodeAt signImage SG_PC_bgs_build_owner bboCodeLit :=
   CodeAt.of_take (by decide) (by decide) (by rw [bboCode_len]; decide) bboCode_take_eq
 
-theorem bboSub (i len : Nat) (h : i + len ≤ 234) :
+theorem bboSub (i len : Nat) (h : i + len ≤ 231) :
     CodeAt signImage (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * i)) ((bboCodeLit.drop i).take len) :=
   CodeAt.sub codeAt_bgsBuildOwner_sign i len (by rw [bboCode_len]; exact h)
 
@@ -186,7 +186,7 @@ def bgsBuildOwnerMaxSteps : Nat := 10 + bboSubtreeSteps 5 + 11 + 9
 def bgsBuildOwnerMaxCycles : Nat := 10 + bboSubtreeCycles 5 + 11 + 9
 
 theorem bboSubtreeQueries_five : bboSubtreeQueries 1 5 = BGS_OWNER_BLOCKS := by decide
-theorem bboSubtreeQueries_five_bot : bboSubtreeQueries 1 5 = BGS_OWNER7_BLOCKS := by decide
+theorem bboSubtreeQueries_five_bot : bboSubtreeQueries 0 5 = BGS_OWNER7_BLOCKS := by decide
 /-- The machine's query count equals the scheme's (`Scheme.ownerBlocks`: `1501`, bottom layer `1437`). -/
 theorem bboSubtreeQueries_ownerBlocks (rNext : Option (List (BitVec 256))) :
     bboSubtreeQueries (leafHashBlocks rNext) 5 = ownerBlocks rNext := by
@@ -596,34 +596,33 @@ def bboBlkLgPre : List (BitVec 32) := (bboCodeLit.drop 50).take 12
 def bboBlkLgChk : List (BitVec 32) := (bboCodeLit.drop 63).take 2
 def bboBlkLgSvPre : List (BitVec 32) := (bboCodeLit.drop 65).take 2
 def bboBlkLgSvPost : List (BitVec 32) := (bboCodeLit.drop 68).take 1
-def bboBlkLfPre : List (BitVec 32) := (bboCodeLit.drop 70).take 13
-def bboBlkLfChk : List (BitVec 32) := (bboCodeLit.drop 83).take 1
-def bboBlkLfNext : List (BitVec 32) := (bboCodeLit.drop 84).take 10
-def bboBlkLfNoChild : List (BitVec 32) := (bboCodeLit.drop 94).take 2
-def bboBlkLfHash : List (BitVec 32) := (bboCodeLit.drop 96).take 6
-def bboBlkLfRedPre : List (BitVec 32) := (bboCodeLit.drop 103).take 1
-def bboBlkLfRedPost : List (BitVec 32) := (bboCodeLit.drop 105).take 2
-def bboBlkClimbChk : List (BitVec 32) := (bboCodeLit.drop 107).take 2
-def bboBlkClimbHdr : List (BitVec 32) := (bboCodeLit.drop 109).take 7
-def bboBlkClimbSt : List (BitVec 32) := (bboCodeLit.drop 116).take 2
-def bboBlkGlPreA : List (BitVec 32) := (bboCodeLit.drop 118).take 7
-def bboBlkGlPreB : List (BitVec 32) := (bboCodeLit.drop 125).take 12
-def bboBlkGlChk : List (BitVec 32) := (bboCodeLit.drop 138).take 3
-def bboBlkGlSvPre : List (BitVec 32) := (bboCodeLit.drop 141).take 3
-def bboBlkGlSvPost : List (BitVec 32) := (bboCodeLit.drop 145).take 1
-def bboBlkGrStore : List (BitVec 32) := (bboCodeLit.drop 147).take 7
-def bboBlkGrLoad : List (BitVec 32) := (bboCodeLit.drop 154).take 3
-def bboBlkGrPreB : List (BitVec 32) := (bboCodeLit.drop 157).take 11
-def bboBlkGrChk : List (BitVec 32) := (bboCodeLit.drop 169).take 2
-def bboBlkGrSvPre : List (BitVec 32) := (bboCodeLit.drop 171).take 3
-def bboBlkGrSvPost : List (BitVec 32) := (bboCodeLit.drop 175).take 1
-def bboBlkNodeA : List (BitVec 32) := (bboCodeLit.drop 177).take 8
-def bboBlkNodeB : List (BitVec 32) := (bboCodeLit.drop 185).take 12
-def bboBlkNodeC : List (BitVec 32) := (bboCodeLit.drop 197).take 13
-def bboBlkNodeRedPre : List (BitVec 32) := (bboCodeLit.drop 211).take 2
-def bboBlkNodeRedPost : List (BitVec 32) := (bboCodeLit.drop 214).take 2
-def bboBlkPush : List (BitVec 32) := (bboCodeLit.drop 216).take 9
-def bboBlkEpi : List (BitVec 32) := (bboCodeLit.drop 225).take 8
+def bboBlkLfChk : List (BitVec 32) := (bboCodeLit.drop 70).take 1
+def bboBlkLfPre : List (BitVec 32) := (bboCodeLit.drop 71).take 13
+def bboBlkLfNext : List (BitVec 32) := (bboCodeLit.drop 84).take 9
+def bboBlkLfHash : List (BitVec 32) := (bboCodeLit.drop 93).take 6
+def bboBlkLfRedPre : List (BitVec 32) := (bboCodeLit.drop 100).take 1
+def bboBlkLfRedPost : List (BitVec 32) := (bboCodeLit.drop 102).take 2
+def bboBlkClimbChk : List (BitVec 32) := (bboCodeLit.drop 104).take 2
+def bboBlkClimbHdr : List (BitVec 32) := (bboCodeLit.drop 106).take 7
+def bboBlkClimbSt : List (BitVec 32) := (bboCodeLit.drop 113).take 2
+def bboBlkGlPreA : List (BitVec 32) := (bboCodeLit.drop 115).take 7
+def bboBlkGlPreB : List (BitVec 32) := (bboCodeLit.drop 122).take 12
+def bboBlkGlChk : List (BitVec 32) := (bboCodeLit.drop 135).take 3
+def bboBlkGlSvPre : List (BitVec 32) := (bboCodeLit.drop 138).take 3
+def bboBlkGlSvPost : List (BitVec 32) := (bboCodeLit.drop 142).take 1
+def bboBlkGrStore : List (BitVec 32) := (bboCodeLit.drop 144).take 7
+def bboBlkGrLoad : List (BitVec 32) := (bboCodeLit.drop 151).take 3
+def bboBlkGrPreB : List (BitVec 32) := (bboCodeLit.drop 154).take 11
+def bboBlkGrChk : List (BitVec 32) := (bboCodeLit.drop 166).take 2
+def bboBlkGrSvPre : List (BitVec 32) := (bboCodeLit.drop 168).take 3
+def bboBlkGrSvPost : List (BitVec 32) := (bboCodeLit.drop 172).take 1
+def bboBlkNodeA : List (BitVec 32) := (bboCodeLit.drop 174).take 8
+def bboBlkNodeB : List (BitVec 32) := (bboCodeLit.drop 182).take 12
+def bboBlkNodeC : List (BitVec 32) := (bboCodeLit.drop 194).take 13
+def bboBlkNodeRedPre : List (BitVec 32) := (bboCodeLit.drop 208).take 2
+def bboBlkNodeRedPost : List (BitVec 32) := (bboCodeLit.drop 211).take 2
+def bboBlkPush : List (BitVec 32) := (bboCodeLit.drop 213).take 9
+def bboBlkEpi : List (BitVec 32) := (bboCodeLit.drop 222).take 8
 
 shrincs_block bboSymPrologue := symRun {} bboBlkPrologue 0x1000#64 16
 shrincs_block bboSymParity := symRun {} bboBlkParity 0x1000#64 4
@@ -638,7 +637,6 @@ shrincs_block bboSymLgSvPost := symRun {} bboBlkLgSvPost 0x1000#64 8
 shrincs_block bboSymLfChk := symRun {} bboBlkLfChk 0x1000#64 4
 shrincs_block bboSymLfPre := symRun {} bboBlkLfPre 0x1000#64 20
 shrincs_block bboSymLfNext := symRun {} bboBlkLfNext 0x1000#64 16
-shrincs_block bboSymLfNoChild := symRun {} bboBlkLfNoChild 0x1000#64 4
 shrincs_block bboSymLfHash := symRun {} bboBlkLfHash 0x1000#64 12
 shrincs_block bboSymLfRedPre := symRun {} bboBlkLfRedPre 0x1000#64 4
 shrincs_block bboSymLfRedPost := symRun {} bboBlkLfRedPost 0x1000#64 4
@@ -677,7 +675,6 @@ theorem bboIndepLgSvPost : allPcIndep bboBlkLgSvPost = true := rfl
 theorem bboIndepLfChk : allPcIndep bboBlkLfChk = true := rfl
 theorem bboIndepLfPre : allPcIndep bboBlkLfPre = true := rfl
 theorem bboIndepLfNext : allPcIndep bboBlkLfNext = true := rfl
-theorem bboIndepLfNoChild : allPcIndep bboBlkLfNoChild = true := rfl
 theorem bboIndepLfHash : allPcIndep bboBlkLfHash = true := rfl
 theorem bboIndepLfRedPre : allPcIndep bboBlkLfRedPre = true := rfl
 theorem bboIndepLfRedPost : allPcIndep bboBlkLfRedPost = true := rfl
@@ -716,7 +713,6 @@ theorem bboPresLgSvPost : regFilePreserved [.x17] bboSymLgSvPost.res.st.regs = t
 theorem bboPresLfChk : regFilePreserved [] bboSymLfChk.res.st.regs = true := rfl
 theorem bboPresLfPre : regFilePreserved [.x5, .x6, .x7] bboSymLfPre.res.st.regs = true := rfl
 theorem bboPresLfNext : regFilePreserved [.x5, .x7, .x28, .x29, .x30] bboSymLfNext.res.st.regs = true := rfl
-theorem bboPresLfNoChild : regFilePreserved [] bboSymLfNoChild.res.st.regs = true := rfl
 theorem bboPresLfHash : regFilePreserved [.x5, .x10, .x11, .x12] bboSymLfHash.res.st.regs = true := rfl
 theorem bboPresLfRedPre : regFilePreserved [.x10] bboSymLfRedPre.res.st.regs = true := rfl
 theorem bboPresLfRedPost : regFilePreserved [.x24, .x25] bboSymLfRedPost.res.st.regs = true := rfl
@@ -770,34 +766,34 @@ theorem bboMemNilNodeRedPost : bboSymNodeRedPost.res.st.mem = [] := rfl
 theorem bboMemNilEpi : bboSymEpi.res.st.mem = [] := rfl
 
 theorem bboEcallPrf  : bboCodeLit[34]?  = some 0x00000073#32 := rfl
-theorem bboEcallLeaf : bboCodeLit[102]? = some 0x00000073#32 := rfl
-theorem bboEcallNode : bboCodeLit[210]? = some 0x00000073#32 := rfl
-theorem bboRetCode   : bboCodeLit[233]? = some 0x00008067#32 := rfl
+theorem bboEcallLeaf : bboCodeLit[99]? = some 0x00000073#32 := rfl
+theorem bboEcallNode : bboCodeLit[207]? = some 0x00000073#32 := rfl
+theorem bboRetCode   : bboCodeLit[230]? = some 0x00008067#32 := rfl
 
 theorem bboCallBegLeaf : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 69) →
     Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 70))).setPC
       AutoLayout.SG_PC_bgs_edge_guard) :=
   Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 69 0xe69ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
-theorem bboCallBegLeft : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 146) →
-    Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 147))).setPC
+theorem bboCallBegLeft : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 143) →
+    Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 144))).setPC
       AutoLayout.SG_PC_bgs_edge_guard) :=
-  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 146 0xd35ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 143 0xd41ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
-theorem bboCallBegRight : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 176) →
-    Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 177))).setPC
+theorem bboCallBegRight : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 173) →
+    Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 174))).setPC
       AutoLayout.SG_PC_bgs_edge_guard) :=
-  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 176 0xcbdff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 173 0xcc9ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
-theorem bboCallRedLeaf : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) →
-    Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 105))).setPC
+theorem bboCallRedLeaf : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 101) →
+    Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 102))).setPC
       AutoLayout.SG_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 104 0xd69ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 101 0xd75ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
-theorem bboCallRedNode : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 213) →
-    Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 214))).setPC
+theorem bboCallRedNode : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 210) →
+    Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 211))).setPC
       AutoLayout.SG_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 213 0xbb5ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 210 0xbc1ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
 theorem bboLbuAt (idx : Nat) (w : BitVec 32) (rd rs1 : Reg) (off : BitVec 12)
     (hw : bboCodeLit[idx]? = some w)
@@ -927,7 +923,7 @@ theorem bboPrologue_spec (s : MachineState)
 
 theorem bboEpi_spec (sp0 : Word)
     (hsp_al : sp0.toNat % 8 = 0) (hsp_lo : 0x6050 ≤ sp0.toNat) (hsp_hi : sp0.toNat ≤ MEMORY_BYTES)
-    (s : MachineState) (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 225))
+    (s : MachineState) (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 222))
     (hsp : s.getReg .x2 = sp0 + 0xffffffffffffffb0#64) :
     ∃ t : MachineState,
       Steps signImage s 9 9 t ∧
@@ -946,8 +942,8 @@ theorem bboEpi_spec (sp0 : Word)
   have hsp1_nat : sp1.toNat = sp0.toNat - 80 := bv_add_neg80_toNat (by omega)
   have hsp1_al : sp1.toNat % 8 = 0 := by omega
   have hsp1_hi : sp1.toNat + 80 ≤ MEMORY_BYTES := by omega
-  have hsub : CodeAt signImage (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 225)) bboBlkEpi :=
-    CodeAt.sub codeAt_bgsBuildOwner_sign 225 8 (by rw [bboCode_len]; omega)
+  have hsub : CodeAt signImage (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 222)) bboBlkEpi :=
+    CodeAt.sub codeAt_bgsBuildOwner_sign 222 8 (by rw [bboCode_len]; omega)
   have hobl : bboSymEpi.res.obligs s := by
     dsimp only [Result.obligs, bboSymEpi.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
     rw [hsp]
@@ -960,10 +956,10 @@ theorem bboEpi_spec (sp0 : Word)
       by simpa using stack80_accessValid hsp1_al hsp1_hi (off := 0) rfl (by omega)⟩
   have hst0 := symRun_reloc bboSymEpi bboIndepEpi hsub s hpc hobl
   set s1 := bboSymEpi.res.st.toState s
-    (bboSymEpi.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 225) - 0x1000#64))
-  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 233) := by
+    (bboSymEpi.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 222) - 0x1000#64))
+  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 230) := by
     dsimp only [s1]; rw [SymState.toState_pc]; dsimp only [bboSymEpi.res, E.eval]; decide
-  have hst1 := Steps.of_ret codeAt_bgsBuildOwner_sign 233 bboRetCode s1 hpc1
+  have hst1 := Steps.of_ret codeAt_bgsBuildOwner_sign 230 bboRetCode s1 hpc1
   have hr0 : RegsPreserved [.x1, .x2, .x22, .x23, .x24, .x25, .x26, .x27] s s1 :=
     SymState.regsPreserved bboPresEpi s _
   have hm0 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil bboMemNilEpi s _
@@ -991,7 +987,7 @@ theorem bboEpi_spec (sp0 : Word)
 theorem bboPush_spec (slot leaf nidx : Nat) (nd : Node)
     (hslot : slot < 8) (hlf : leaf < 64) (hn : nidx < 64) (heven : nidx % 2 = 0)
     (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104))
     (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf)
     (hs7 : s.getReg .x23 = 64#64)
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 slot)
@@ -1003,21 +999,21 @@ theorem bboPush_spec (slot leaf nidx : Nat) (nd : Node)
       Steps signImage s 11 11 t ∧
       t.pc = (if leaf + 1 < 64
               then SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 10)
-              else SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 225)) ∧
+              else SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 222)) ∧
       t.getReg .x22 = BitVec.ofNat 64 (leaf + 1) ∧
       TStackSlot t slot nd ∧
       RegsPreserved [.x5, .x6, .x22] s t ∧
       MemEqOutside [(0x1600 + 32 * slot, 0x1600 + 32 * slot + 24)] s t := by
-  have hsubChk : CodeAt signImage (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107)) bboBlkClimbChk :=
-    CodeAt.sub codeAt_bgsBuildOwner_sign 107 2 (by rw [bboCode_len]; omega)
-  have hsubPush : CodeAt signImage (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 216)) bboBlkPush :=
-    CodeAt.sub codeAt_bgsBuildOwner_sign 216 9 (by rw [bboCode_len]; omega)
+  have hsubChk : CodeAt signImage (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104)) bboBlkClimbChk :=
+    CodeAt.sub codeAt_bgsBuildOwner_sign 104 2 (by rw [bboCode_len]; omega)
+  have hsubPush : CodeAt signImage (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 213)) bboBlkPush :=
+    CodeAt.sub codeAt_bgsBuildOwner_sign 213 9 (by rw [bboCode_len]; omega)
   have hoblChk : bboSymClimbChk.res.obligs s := by
     simp only [Result.obligs, bboSymClimbChk.res, Oblig.all]
   have hst0 := symRun_reloc bboSymClimbChk bboIndepClimbChk hsubChk s hpc hoblChk
   set s1 := bboSymClimbChk.res.st.toState s
-    (bboSymClimbChk.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) - 0x1000#64))
-  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 216) := by
+    (bboSymClimbChk.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) - 0x1000#64))
+  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 213) := by
     simp only [s1, SymState.toState_pc, bboSymClimbChk.res, E.eval, CmpOp.eval, BinOp.eval, hs9]
     rw [bv_and1_eq_mod2 (by omega), heven]; decide
   have hr0 : RegsPreserved [.x5] s s1 := SymState.regsPreserved bboPresClimbChk s _
@@ -1051,7 +1047,7 @@ theorem bboPush_spec (slot leaf nidx : Nat) (nd : Node)
     · simpa [BitVec.add_assoc, bv_ofNat_add] using tstack_accessValid hslot (off := 0)  rfl (by omega)
   have hst1 := symRun_reloc bboSymPush bboIndepPush hsubPush s1 hpc1 hoblPush
   set t := bboSymPush.res.st.toState s1
-    (bboSymPush.res.pc.eval s1 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 216) - 0x1000#64))
+    (bboSymPush.res.pc.eval s1 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 213) - 0x1000#64))
   have hr1 : RegsPreserved [.x5, .x6, .x22] s1 t := SymState.regsPreserved bboPresPush s1 _
   have hlt_slt : BitVec.slt (BitVec.ofNat 64 leaf + 1#64) 64#64 = decide (leaf + 1 < 64) := by
     rw [show (1#64 : Word) = BitVec.ofNat 64 1 by rfl, show (64#64 : Word) = BitVec.ofNat 64 64 by rfl,
@@ -1492,14 +1488,14 @@ theorem rpApp {c₁ c₂ : List Reg} {s t u : MachineState}
 
 /-- Leaf combine reduction: `li a0, 57; call hout_red; li s8, 0; mv s9, s6` (`idx 100..104`). -/
 theorem bboLfRed_spec (ans : BitVec 256) (leaf : Nat) (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 103))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 100))
     (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf)
     (h0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
     (h1 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
     (h2 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
     ∃ t : MachineState,
       Steps signImage s 19 22 t ∧
-      t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
+      t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) ∧
       t.getReg .x14 = nodeLo0 (chainNodeOf ans) ∧
       t.getReg .x15 = nodeLo1 (chainNodeOf ans) ∧
       t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) ∧
@@ -1507,18 +1503,18 @@ theorem bboLfRed_spec (ans : BitVec 256) (leaf : Nat) (s : MachineState)
       t.getReg .x25 = BitVec.ofNat 64 leaf ∧
       RegsPreserved bboRedClob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  have hst0 := symRun_reloc bboSymLfRedPre bboIndepLfRedPre (bboSub 103 1 (by omega)) s hpc
+  have hst0 := symRun_reloc bboSymLfRedPre bboIndepLfRedPre (bboSub 100 1 (by omega)) s hpc
     (by simp only [Result.obligs, bboSymLfRedPre.res, Oblig.all])
   set s1 := bboSymLfRedPre.res.st.toState s
-    (bboSymLfRedPre.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 103) - 0x1000#64))
-  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) := by
+    (bboSymLfRedPre.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 100) - 0x1000#64))
+  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 101) := by
     simp only [s1, SymState.toState_pc, bboSymLfRedPre.res, E.eval]; decide
   have hr1 : RegsPreserved [.x10] s s1 := SymState.regsPreserved bboPresLfRedPre s _
   have hm1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil bboMemNilLfRedPre s _
   have hs1_10 : s1.getReg .x10 = 57#64 := by
     simp only [s1, SymState.toState_getReg, bboSymLfRedPre.res, RegFile.get, E.eval]
   have hst1 := bboCallRedLeaf s1 hpc1
-  set s2 := (s1.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 105))).setPC
+  set s2 := (s1.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 102))).setPC
     AutoLayout.SG_PC_hout_red with hs2def
   have hr2 : RegsPreserved [.x1] s1 s2 :=
     (setReg_regsPreserved (by decide) s1 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
@@ -1528,13 +1524,13 @@ theorem bboLfRed_spec (ans : BitVec 256) (leaf : Nat) (s : MachineState)
     houtRed_chain_spec codeAt_houtRed_sign s2 rfl ans
       (by rw [hm2, hm1]; exact h0) (by rw [hm2, hm1]; exact h1) (by rw [hm2, hm1]; exact h2)
       (by rw [hr2 .x10 (by decide), hs1_10])
-  have hpc3' : s3.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 105) := by
+  have hpc3' : s3.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 102) := by
     rw [hpc3, hs2def, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]
     exact bv_and_not1_even (by decide)
-  have hst3 := symRun_reloc bboSymLfRedPost bboIndepLfRedPost (bboSub 105 2 (by omega)) s3 hpc3'
+  have hst3 := symRun_reloc bboSymLfRedPost bboIndepLfRedPost (bboSub 102 2 (by omega)) s3 hpc3'
     (by simp only [Result.obligs, bboSymLfRedPost.res, Oblig.all])
   set t := bboSymLfRedPost.res.st.toState s3
-    (bboSymLfRedPost.res.pc.eval s3 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 105) - 0x1000#64))
+    (bboSymLfRedPost.res.pc.eval s3 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 102) - 0x1000#64))
   have hr4 : RegsPreserved [.x24, .x25] s3 t := SymState.regsPreserved bboPresLfRedPost s3 _
   have hm4 : ∀ a, t.getMem a = s3.getMem a := SymState.memEq_of_nil bboMemNilLfRedPost s3 _
   have hs3_22 : s3.getReg .x22 = BitVec.ofNat 64 leaf := by
@@ -1548,13 +1544,48 @@ theorem bboLfRed_spec (ans : BitVec 256) (leaf : Nat) (s : MachineState)
   · simp only [t, SymState.toState_getReg, bboSymLfRedPost.res, RegFile.get, E.eval]
   · simp only [t, SymState.toState_getReg, bboSymLfRedPost.res, RegFile.get, E.eval, hs3_22]
 
+/-- Bottom layer (`R_next = 0`, bottom-leaf = guard top): `beqz s2, bbo_lf_done` (`idx 70 → 102`), then
+    `li s8, 0; mv s9, s6` (`idx 102..104`). The guard top stays in `a4..a6`; no query, no memory write. -/
+theorem bboLfBot_spec (leaf : Nat) (s : MachineState)
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 70))
+    (hs2 : s.getReg .x18 = 0#64)
+    (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf) :
+    ∃ t : MachineState,
+      Steps signImage s 3 3 t ∧
+      t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) ∧
+      t.getReg .x24 = 0#64 ∧
+      t.getReg .x25 = BitVec.ofNat 64 leaf ∧
+      RegsPreserved [.x24, .x25] s t ∧
+      (∀ a, t.getMem a = s.getMem a) := by
+  have hst0 := symRun_reloc bboSymLfChk bboIndepLfChk (bboSub 70 1 (by omega)) s hpc
+    (by simp only [Result.obligs, bboSymLfChk.res, Oblig.all])
+  set s1 := bboSymLfChk.res.st.toState s
+    (bboSymLfChk.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 70) - 0x1000#64))
+  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 102) := by
+    simp only [s1, SymState.toState_pc, bboSymLfChk.res, E.eval, CmpOp.eval, hs2, beq_self_eq_true,
+      ↓reduceIte]; decide
+  have hr1 : RegsPreserved [] s s1 := SymState.regsPreserved bboPresLfChk s _
+  have hm1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil bboMemNilLfChk s _
+  have hst1 := symRun_reloc bboSymLfRedPost bboIndepLfRedPost (bboSub 102 2 (by omega)) s1 hpc1
+    (by simp only [Result.obligs, bboSymLfRedPost.res, Oblig.all])
+  set t := bboSymLfRedPost.res.st.toState s1
+    (bboSymLfRedPost.res.pc.eval s1 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 102) - 0x1000#64))
+  have hr2 : RegsPreserved [.x24, .x25] s1 t := SymState.regsPreserved bboPresLfRedPost s1 _
+  have hm2 : ∀ a, t.getMem a = s1.getMem a := SymState.memEq_of_nil bboMemNilLfRedPost s1 _
+  have hs1_22 : s1.getReg .x22 = BitVec.ofNat 64 leaf := by rw [hr1 .x22 (by decide), hs6]
+  refine ⟨t, Steps.of_eq (hst0.trans hst1) rfl rfl, ?_, ?_, ?_,
+    hr1.trans hr2 (by simp) (fun _ h => h), fun a => by rw [hm2, hm1]⟩
+  · simp only [t, SymState.toState_pc, bboSymLfRedPost.res, E.eval]; decide
+  · simp only [t, SymState.toState_getReg, bboSymLfRedPost.res, RegFile.get, E.eval]
+  · simp only [t, SymState.toState_getReg, bboSymLfRedPost.res, RegFile.get, E.eval, hs1_22]
+
 /-- Registers clobbered by the node-merge `hout_red` sequence (`bboNodeRed_spec`; keeps `s9 = x25`). -/
 def bboNodeRedClob : List Reg := [.x1, .x6, .x7, .x10, .x14, .x15, .x16, .x24, .x28, .x29]
 
 /-- Node merge reduction: `sltu a0, zero, s10; addi a0, a0, 56; call hout_red; addi s8, s8, 1; j bbo_climb`
     (`idx 208..213 → 104`), giving `ownerRed h ans` (`s10 = j = 5 - h`). -/
 theorem bboNodeRed_spec (ans : BitVec 256) (h : Nat) (hh : h ≤ 5) (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 211))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 208))
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 h)
     (hs10 : s.getReg .x26 = BitVec.ofNat 64 (5 - h))
     (h0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
@@ -1562,18 +1593,18 @@ theorem bboNodeRed_spec (ans : BitVec 256) (h : Nat) (hh : h ≤ 5) (s : Machine
     (h2 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
     ∃ t : MachineState,
       Steps signImage s 20 23 t ∧
-      t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
+      t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) ∧
       t.getReg .x14 = nodeLo0 (ownerRed h ans) ∧
       t.getReg .x15 = nodeLo1 (ownerRed h ans) ∧
       t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed h ans)) ∧
       t.getReg .x24 = BitVec.ofNat 64 (h + 1) ∧
       RegsPreserved bboNodeRedClob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  have hst0 := symRun_reloc bboSymNodeRedPre bboIndepNodeRedPre (bboSub 211 2 (by omega)) s hpc
+  have hst0 := symRun_reloc bboSymNodeRedPre bboIndepNodeRedPre (bboSub 208 2 (by omega)) s hpc
     (by simp only [Result.obligs, bboSymNodeRedPre.res, Oblig.all])
   set s1 := bboSymNodeRedPre.res.st.toState s
-    (bboSymNodeRedPre.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 211) - 0x1000#64))
-  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 213) := by
+    (bboSymNodeRedPre.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 208) - 0x1000#64))
+  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 210) := by
     simp only [s1, SymState.toState_pc, bboSymNodeRedPre.res, E.eval]; decide
   have hr1 : RegsPreserved [.x10] s s1 := SymState.regsPreserved bboPresNodeRedPre s _
   have hm1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil bboMemNilNodeRedPre s _
@@ -1581,7 +1612,7 @@ theorem bboNodeRed_spec (ans : BitVec 256) (h : Nat) (hh : h ≤ 5) (s : Machine
     simp only [s1, SymState.toState_getReg, bboSymNodeRedPre.res, RegFile.get, E.eval, hs10]
     interval_cases h <;> first | rfl | decide
   have hst1 := bboCallRedNode s1 hpc1
-  set s2 := (s1.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 214))).setPC
+  set s2 := (s1.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 211))).setPC
     AutoLayout.SG_PC_hout_red with hs2def
   have hr2 : RegsPreserved [.x1] s1 s2 :=
     (setReg_regsPreserved (by decide) s1 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
@@ -1605,13 +1636,13 @@ theorem bboNodeRed_spec (ans : BitVec 256) (h : Nat) (hh : h ≤ 5) (s : Machine
         (by rw [hm2, hm1]; exact h0) (by rw [hm2, hm1]; exact h1) (by rw [hm2, hm1]; exact h2) hs2_10
       refine ⟨s3, a1, a2, ?_, ?_, ?_, a6, a7⟩ <;> simp only [ownerRed, if_neg h5] <;> assumption
   obtain ⟨s3, hst2, hpc3, h14, h15, h16, hr3, hm3⟩ := hred
-  have hpc3' : s3.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 214) := by
+  have hpc3' : s3.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 211) := by
     rw [hpc3, hs2def, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]
     exact bv_and_not1_even (by decide)
-  have hst3 := symRun_reloc bboSymNodeRedPost bboIndepNodeRedPost (bboSub 214 2 (by omega)) s3 hpc3'
+  have hst3 := symRun_reloc bboSymNodeRedPost bboIndepNodeRedPost (bboSub 211 2 (by omega)) s3 hpc3'
     (by simp only [Result.obligs, bboSymNodeRedPost.res, Oblig.all])
   set t := bboSymNodeRedPost.res.st.toState s3
-    (bboSymNodeRedPost.res.pc.eval s3 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 214) - 0x1000#64))
+    (bboSymNodeRedPost.res.pc.eval s3 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 211) - 0x1000#64))
   have hr4 : RegsPreserved [.x24] s3 t := SymState.regsPreserved bboPresNodeRedPost s3 _
   have hm4 : ∀ a, t.getMem a = s3.getMem a := SymState.memEq_of_nil bboMemNilNodeRedPost s3 _
   have hs3_24 : s3.getReg .x24 = BitVec.ofNat 64 h := by

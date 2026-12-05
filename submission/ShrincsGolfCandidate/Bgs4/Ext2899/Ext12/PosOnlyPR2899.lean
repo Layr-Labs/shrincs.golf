@@ -70,9 +70,11 @@ theorem guard_fst' {pos layer owner depth nodeIdx cap : Nat} {saveE : Option Nat
 
 /-- The node a leaf contributes (independent of what is opened). -/
 def leafK (pos layer owner leaf : Nat) (rNext : Option (List (BitVec 256))) (sd : Node) : Node :=
-  chainNodeOf (h (wireBgsLeaf pos 0 layer owner leaf
-    (evalWithAnswerFn h (bgsGuardChainM pos layer owner BGS_L leaf 0 (bgsCap BGS_L) sd))
-    (rNext.map fun rs => merkleNodeOf (rs.getD leaf 0))))
+  match rNext with
+  | none => evalWithAnswerFn h (bgsGuardChainM pos layer owner BGS_L leaf 0 (bgsCap BGS_L) sd)
+  | some rs => chainNodeOf (h (wireBgsLeaf pos 0 layer owner leaf
+      (evalWithAnswerFn h (bgsGuardChainM pos layer owner BGS_L leaf 0 (bgsCap BGS_L) sd))
+      (some (merkleNodeOf (rs.getD leaf 0)))))
 
 theorem leaf_fst (pos layer owner leaf : Nat) (rNext : Option (List (BitVec 256)))
     (tl : Option Nat) (cw : Option BgsDigits) (hcw : ValidCw cw) (sd : Node) :
@@ -81,7 +83,7 @@ theorem leaf_fst (pos layer owner leaf : Nat) (rNext : Option (List (BitVec 256)
   unfold bgsLeafOneM
   simp only [evalWithAnswerFn_bind]
   rw [guard_fst h pos layer owner BGS_L leaf (bgsCap BGS_L) _ sd ?hv]
-  · simp only [leafK, evalWithAnswerFn_bind, evalWithAnswerFn_pure, evalWithAnswerFn_hQuery]
+  · cases rNext <;> simp only [leafK, evalWithAnswerFn_bind, evalWithAnswerFn_pure, evalWithAnswerFn_hQuery]
   · intro v hv
     rcases tl with _ | t <;> rcases cw with _ | d
     · exact absurd hv (by simp)
@@ -216,8 +218,8 @@ theorem ftsChildren_pos_only (skSeed : BitVec 128) (gd1 gd2 : GoodDigest) (hp : 
 
 /-- The signer's path-rejection verdict for a decoded digest (`true` = the hypertree path passes). -/
 def pathOK (skSeed : BitVec 128) (gd : GoodDigest) : Bool :=
-  (evalWithAnswerFn h (signHtLoop skSeed (evalWithAnswerFn h (buildL3CacheM skSeed))
-    D_LAYERS gd.pos.toNat (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] [])).isSome
+  (evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1
+    [] [] [] [])).isSome
 
 /-- **Correction 4.**  Path rejection depends on the digest only through its position. -/
 theorem pathOK_pos_only (skSeed : BitVec 128) (gd1 gd2 : GoodDigest) (hp : gd1.pos = gd2.pos) :
@@ -226,31 +228,31 @@ theorem pathOK_pos_only (skSeed : BitVec 128) (gd1 gd2 : GoodDigest) (hp : gd1.p
   rw [ftsChildren_pos_only h skSeed gd1 gd2 hp, hp]
 
 /-- The trial loop rejects a decoded digest exactly when `pathOK` is `false`, and moves on to `R_{i+1}`. -/
-theorem signTryLoop_reject (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : MerkleTree)
-    (hl3 : l3Cache = evalWithAnswerFn h (buildL3CacheM skSeed)) (fuel i : Nat) (gd : GoodDigest)
-    (hdec : decodeHMsgTarget (l3CarryFn l3Cache) (h (wireHMsg (rAt r0 i) msg)) = some gd)
-    (hrej : pathOK h skSeed gd = false) :
-    evalWithAnswerFn h (signTryLoop skSeed r0 msg l3Cache (fuel + 1) i) =
-      evalWithAnswerFn h (signTryLoop skSeed r0 msg l3Cache fuel (i + 1)) := by
+theorem signTryLoop_reject (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (htbl : TopCanon h skSeed tbl)
+    (r0 : RVal) (msg : Message) (fuel i : Nat) (gd : GoodDigest)
+    (hdec : decodeHMsgT tbl (h (wireHMsg (rAt r0 i) msg)) = some gd) (hrej : pathOK h skSeed gd = false) :
+    evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg (fuel + 1) i) =
+      evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg fuel (i + 1)) := by
   simp only [signTryLoop, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, hdec]
+  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
   split
   · rfl
   · rename_i _ res heq
     unfold pathOK at hrej
-    rw [← hl3, heq] at hrej
+    rw [heq] at hrej
     simp at hrej
 
 /-- …and returns trial `R_i` when `pathOK` is `true`. -/
-theorem signTryLoop_accept (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : MerkleTree)
-    (hl3 : l3Cache = evalWithAnswerFn h (buildL3CacheM skSeed)) (fuel i : Nat) (gd : GoodDigest)
-    (hdec : decodeHMsgTarget (l3CarryFn l3Cache) (h (wireHMsg (rAt r0 i) msg)) = some gd)
-    (hacc : pathOK h skSeed gd = true) :
-    (evalWithAnswerFn h (signTryLoop skSeed r0 msg l3Cache (fuel + 1) i)).map (·.1) = some (rAt r0 i) := by
+theorem signTryLoop_accept (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (htbl : TopCanon h skSeed tbl)
+    (r0 : RVal) (msg : Message) (fuel i : Nat) (gd : GoodDigest)
+    (hdec : decodeHMsgT tbl (h (wireHMsg (rAt r0 i) msg)) = some gd) (hacc : pathOK h skSeed gd = true) :
+    (evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg (fuel + 1) i)).map (·.1) = some (rAt r0 i) := by
   simp only [signTryLoop, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, hdec]
+  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
   split
   · rename_i heq
     unfold pathOK at hacc
-    rw [← hl3, heq] at hacc
+    rw [heq] at hacc
     simp at hacc
   · simp
 

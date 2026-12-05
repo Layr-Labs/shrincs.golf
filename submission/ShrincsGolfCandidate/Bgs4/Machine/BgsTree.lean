@@ -15,7 +15,7 @@ Port onto the `9L5` (`S = 2,883 B`, `A = 21,464 B`) images.
    `narrNodeOf : ParsedSig → Nat → Node` (`R` as `p.r.setWidth 129`) and `NarrSigAt`, with the agreement
    lemmas against `SchemeCodec.bgsNodesOf` / `htStep1Of` / `htOthersOf` / `htAuthOf`.
 3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1cc0`,
-   `33` insns) against `Scheme.bgsGuardWithSave`, deriving `thr = [depth = 5]` from the header and,
+   `30` insns) against `Scheme.bgsGuardWithSave`, deriving `thr = [depth = 5]` from the header and,
    for `saveE = some v`, storing the mid node at `NARR[sigIdx]`.
 -/
 
@@ -166,7 +166,7 @@ theorem narrOfBgs_lt (k : Nat) (hk : k < 58) : narrOfBgs k < N_NARR := by
   unfold narrOfBgs narrEdge narrLeafGuard narrForestAuth N_NARR
   split_ifs <;> omega
 
-/-! ### 3. `bgs_edge_guard` (`0x1cc0`, `33` insns) ↔ `Scheme.bgsGuardWithSave` -/
+/-! ### 3. `bgs_edge_guard` (`0x1cc0`, `30` insns) ↔ `Scheme.bgsGuardWithSave` -/
 
 /-- Registers clobbered by `bgs_edge_guard`: `run_chain`'s set plus `a7` (left holding `thr`). -/
 def bgsEdgeGuardClob : List Reg := .x17 :: runChainClob
@@ -179,11 +179,11 @@ def bgsEdgeGuardMem (sp : Word) : List (Nat × Nat) :=
 def narrRange (idx : Nat) : Nat × Nat := (0x3000 + 32 * idx, 0x3000 + 32 * idx + 24)
 
 private def begCodeLit : List (BitVec 32) := [
-  0xfd010113#32, 0x00113023#32, 0x01c55293#32, 0xffb28293#32, 0x0012b293#32, 0x0406ca63#32,
-  0x00a13423#32, 0x00b13823#32, 0x00c13c23#32, 0x02d13023#32, 0x03113423#32, 0x00028893#32, 0x40d606b3#32,
-  0x00000613#32, 0xeb5ff0ef#32, 0x02813503#32, 0xf89ff0ef#32, 0x00813503#32, 0x01013583#32, 0x01813603#32,
-  0x02013683#32, 0x40d60633#32, 0xe95ff0ef#32, 0x00013083#32, 0x03010113#32, 0x00008067#32, 0x00028893#32,
-  0x00060693#32, 0x00000613#32, 0xe79ff0ef#32, 0x00013083#32, 0x03010113#32, 0x00008067#32]
+  0xfd010113#32, 0x00113023#32, 0x01c55293#32, 0xffb28293#32, 0x0012b293#32, 0x0406ca63#32, 0x00a13423#32,
+  0x00b13823#32, 0x00c13c23#32, 0x02d13023#32, 0x03113423#32, 0x00028893#32, 0x40d606b3#32, 0x00000613#32,
+  0xeb5ff0ef#32, 0x02813503#32, 0xf89ff0ef#32, 0x00813503#32, 0x01013583#32, 0x01813603#32, 0x02013683#32,
+  0x40d60633#32, 0xe95ff0ef#32, 0x00013083#32, 0x03010113#32, 0x00008067#32, 0x00028893#32, 0x00060693#32,
+  0x00000613#32, 0xfe5ff06f#32]
 
 set_option maxRecDepth 100000 in
 private theorem begCode_eq : bgsEdgeGuardCode = begCodeLit := rfl
@@ -196,16 +196,14 @@ private def begBlkSavePre1 : List (BitVec 32) := (begCodeLit.drop 6).take 8
 private def begBlkSaveMid  : List (BitVec 32) := (begCodeLit.drop 15).take 1
 private def begBlkSavePre2 : List (BitVec 32) := (begCodeLit.drop 17).take 5
 private def begBlkSaveEpi  : List (BitVec 32) := (begCodeLit.drop 23).take 2
-private def begBlkFullPre  : List (BitVec 32) := (begCodeLit.drop 26).take 3
-private def begBlkFullEpi  : List (BitVec 32) := (begCodeLit.drop 30).take 2
+private def begBlkFullPre  : List (BitVec 32) := (begCodeLit.drop 26).take 4
 
 shrincs_block begSymPrologue := symRun {} begBlkPrologue 0x1000#64 10
 shrincs_block begSymSavePre1 := symRun {} begBlkSavePre1 0x1000#64 12
 shrincs_block begSymSaveMid  := symRun {} begBlkSaveMid  0x1000#64 4
 shrincs_block begSymSavePre2 := symRun {} begBlkSavePre2 0x1000#64 8
 shrincs_block begSymSaveEpi  := symRun {} begBlkSaveEpi  0x1000#64 4
-shrincs_block begSymFullPre  := symRun {} begBlkFullPre  0x1000#64 6
-shrincs_block begSymFullEpi  := symRun {} begBlkFullEpi  0x1000#64 4
+shrincs_block begSymFullPre  := symRun {} begBlkFullPre  0x1000#64 8
 
 private theorem begIndepPrologue : allPcIndep begBlkPrologue = true := rfl
 private theorem begIndepSavePre1 : allPcIndep begBlkSavePre1 = true := rfl
@@ -213,7 +211,6 @@ private theorem begIndepSaveMid  : allPcIndep begBlkSaveMid  = true := rfl
 private theorem begIndepSavePre2 : allPcIndep begBlkSavePre2 = true := rfl
 private theorem begIndepSaveEpi  : allPcIndep begBlkSaveEpi  = true := rfl
 private theorem begIndepFullPre  : allPcIndep begBlkFullPre  = true := rfl
-private theorem begIndepFullEpi  : allPcIndep begBlkFullEpi  = true := rfl
 
 private theorem begPresPrologue : regFilePreserved [.x2, .x5] begSymPrologue.res.st.regs = true := rfl
 private theorem begPresSavePre1 : regFilePreserved [.x12, .x13, .x17] begSymSavePre1.res.st.regs = true := rfl
@@ -221,13 +218,11 @@ private theorem begPresSaveMid  : regFilePreserved [.x10] begSymSaveMid.res.st.r
 private theorem begPresSavePre2 : regFilePreserved [.x10, .x11, .x12, .x13] begSymSavePre2.res.st.regs = true := rfl
 private theorem begPresSaveEpi  : regFilePreserved [.x1, .x2] begSymSaveEpi.res.st.regs = true := rfl
 private theorem begPresFullPre  : regFilePreserved [.x12, .x13, .x17] begSymFullPre.res.st.regs = true := rfl
-private theorem begPresFullEpi  : regFilePreserved [.x1, .x2] begSymFullEpi.res.st.regs = true := rfl
 
 private theorem begMemNilSaveMid  : begSymSaveMid.res.st.mem = [] := rfl
 private theorem begMemNilSavePre2 : begSymSavePre2.res.st.mem = [] := rfl
 private theorem begMemNilSaveEpi  : begSymSaveEpi.res.st.mem = [] := rfl
 private theorem begMemNilFullPre  : begSymFullPre.res.st.mem = [] := rfl
-private theorem begMemNilFullEpi  : begSymFullEpi.res.st.mem = [] := rfl
 
 private theorem bv_and_not1_of_even {w : Word} (h : w.toNat % 2 = 0) : w &&& ~~~1#64 = w := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
@@ -281,13 +276,9 @@ private theorem begCallWSN : ∀ s, s.pc = EG + BitVec.ofNat 64 (4 * 16) →
 private theorem begCallRC2 : ∀ s, s.pc = EG + BitVec.ofNat 64 (4 * 22) →
     Steps signImage s 1 1 ((s.setReg .x1 (EG + BitVec.ofNat 64 (4 * 23))).setPC AutoLayout.SG_PC_run_chain) :=
   Steps.of_jal_ra_code codeAt_begLit 22 0xe95ff0ef#32 _ rfl rfl _ _ rfl (by decide)
-private theorem begCallRCFull : ∀ s, s.pc = EG + BitVec.ofNat 64 (4 * 29) →
-    Steps signImage s 1 1 ((s.setReg .x1 (EG + BitVec.ofNat 64 (4 * 30))).setPC AutoLayout.SG_PC_run_chain) :=
-  Steps.of_jal_ra_code codeAt_begLit 29 0xe79ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
-private theorem begCode_len : begCodeLit.length = 33 := rfl
+private theorem begCode_len : begCodeLit.length = 30 := rfl
 private theorem begRetSave : begCodeLit[25]? = some 0x00008067#32 := rfl
-private theorem begRetFull : begCodeLit[32]? = some 0x00008067#32 := rfl
 
 private theorem begSubPrologue : CodeAt signImage EG begBlkPrologue := by
   simpa [begBlkPrologue] using CodeAt.sub codeAt_begLit 0 6 (by rw [begCode_len]; omega)
@@ -300,9 +291,7 @@ private theorem begSubSavePre2 : CodeAt signImage (EG + BitVec.ofNat 64 (4 * 17)
 private theorem begSubSaveEpi : CodeAt signImage (EG + BitVec.ofNat 64 (4 * 23)) begBlkSaveEpi :=
   CodeAt.sub codeAt_begLit 23 2 (by rw [begCode_len]; omega)
 private theorem begSubFullPre : CodeAt signImage (EG + BitVec.ofNat 64 (4 * 26)) begBlkFullPre :=
-  CodeAt.sub codeAt_begLit 26 3 (by rw [begCode_len]; omega)
-private theorem begSubFullEpi : CodeAt signImage (EG + BitVec.ofNat 64 (4 * 30)) begBlkFullEpi :=
-  CodeAt.sub codeAt_begLit 30 2 (by rw [begCode_len]; omega)
+  CodeAt.sub codeAt_begLit 26 4 (by rw [begCode_len]; omega)
 
 private theorem stack48_accessValid {sp : Word} (hal : sp.toNat % 8 = 0)
     (hlo : 0x6000 ≤ sp.toNat) (hhi : sp.toNat ≤ MEMORY_BYTES)
@@ -392,9 +381,9 @@ private theorem begPrologue_spec (s : MachineState) (hpc : s.pc = EG)
 private theorem begFullPre_spec (s : MachineState)
     (hpc : s.pc = EG + BitVec.ofNat 64 (4 * 26)) :
     ∃ t : MachineState,
-      Steps signImage s 4 4 t ∧
+      Steps signImage s 5 5 t ∧
       t.pc = AutoLayout.SG_PC_run_chain ∧
-      t.getReg .x1 = EG + BitVec.ofNat 64 (4 * 30) ∧
+      t.getReg .x1 = EG + BitVec.ofNat 64 (4 * 23) ∧
       t.getReg .x12 = 0#64 ∧
       t.getReg .x13 = s.getReg .x12 ∧
       t.getReg .x17 = s.getReg .x5 ∧
@@ -403,12 +392,12 @@ private theorem begFullPre_spec (s : MachineState)
   have hst0 := symRun_reloc begSymFullPre begIndepFullPre begSubFullPre s hpc trivial
   set s1 := begSymFullPre.res.st.toState s
     (begSymFullPre.res.pc.eval s + (EG + BitVec.ofNat 64 (4 * 26) - 0x1000#64))
-  have hpc1 : s1.pc = EG + BitVec.ofNat 64 (4 * 29) := by
+  have hpc1 : s1.pc = EG + BitVec.ofNat 64 (4 * 22) := by
     simp only [s1, SymState.toState_pc, begSymFullPre.res, E.eval]; decide
-  have hst1 := begCallRCFull s1 hpc1
+  have hst1 := begCallRC2 s1 hpc1
   have hr0 : RegsPreserved [.x12, .x13, .x17] s s1 := SymState.regsPreserved begPresFullPre s _
   have hr1 : RegsPreserved [.x1] s1
-      ((s1.setReg .x1 (EG + BitVec.ofNat 64 (4 * 30))).setPC AutoLayout.SG_PC_run_chain) :=
+      ((s1.setReg .x1 (EG + BitVec.ofNat 64 (4 * 23))).setPC AutoLayout.SG_PC_run_chain) :=
     (setReg_regsPreserved (by decide) s1 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
   refine ⟨_, Steps.of_eq (hst0.trans hst1) rfl rfl, rfl,
     by rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)],
@@ -421,39 +410,6 @@ private theorem begFullPre_spec (s : MachineState)
     hr0.trans hr1 (by decide) (by decide),
     fun a => by rw [MachineState.getMem_setPC, MachineState.getMem_setReg,
                     SymState.memEq_of_nil begMemNilFullPre s _ a]⟩
-
-private theorem begFullEpi_spec (sp0 : Word)
-    (hsp_al : sp0.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp0.toNat) (hsp_hi : sp0.toNat ≤ MEMORY_BYTES)
-    (s : MachineState) (hpc : s.pc = EG + BitVec.ofNat 64 (4 * 30))
-    (hsp : s.getReg .x2 = sp0 + 0xffffffffffffffd0#64) :
-    ∃ t : MachineState,
-      Steps signImage s 3 3 t ∧
-      t.pc = s.getMem (sp0 + 0xffffffffffffffd0#64) &&& ~~~1#64 ∧
-      t.getReg .x1 = s.getMem (sp0 + 0xffffffffffffffd0#64) ∧
-      t.getReg .x2 = sp0 ∧
-      RegsPreserved [.x1, .x2] s t ∧
-      (∀ a, t.getMem a = s.getMem a) := by
-  have hobl : begSymFullEpi.res.obligs s := by
-    simp only [Result.obligs, begSymFullEpi.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hsp]
-    exact stack48_accessValid hsp_al hsp_lo hsp_hi (off := 0) rfl (by omega)
-  have hst0 := symRun_reloc begSymFullEpi begIndepFullEpi begSubFullEpi s hpc hobl
-  set s1 := begSymFullEpi.res.st.toState s
-    (begSymFullEpi.res.pc.eval s + (EG + BitVec.ofNat 64 (4 * 30) - 0x1000#64))
-  have hpc1 : s1.pc = EG + BitVec.ofNat 64 (4 * 32) := by
-    simp only [s1, SymState.toState_pc, begSymFullEpi.res, E.eval]; decide
-  have hst1 := Steps.of_ret codeAt_begLit 32 begRetFull s1 hpc1
-  have hs1_ra : s1.getReg .x1 = s.getMem (sp0 + 0xffffffffffffffd0#64) := by
-    simp only [s1, SymState.toState_getReg, begSymFullEpi.res, RegFile.get, E.eval, hsp]
-  have hs1_sp : s1.getReg .x2 = sp0 := by
-    simp only [s1, SymState.toState_getReg, begSymFullEpi.res, RegFile.get, E.eval, BinOp.eval, hsp]
-    exact bv_neg48_add48 sp0
-  have hr0 : RegsPreserved [.x1, .x2] s s1 := SymState.regsPreserved begPresFullEpi s _
-  refine ⟨_, Steps.of_eq (hst0.trans hst1) rfl rfl,
-    by change s1.getReg .x1 &&& ~~~1#64 = _; rw [hs1_ra],
-    by rw [MachineState.getReg_setPC, hs1_ra],
-    by rw [MachineState.getReg_setPC, hs1_sp],
-    hr0.trans (setPC_regsPreserved [] s1 _) (fun _ h => h) (by simp),
-    fun a => by rw [MachineState.getMem_setPC, SymState.memEq_of_nil begMemNilFullEpi s _ a]⟩
 
 private theorem begSavePre1_spec (sp0 : Word)
     (hsp_al : sp0.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp0.toNat) (hsp_hi : sp0.toNat ≤ MEMORY_BYTES)
@@ -696,7 +652,7 @@ private theorem guardThr_cases (depth : Nat) :
   · exact Or.inr ⟨h, by simp [h]⟩
 
 set_option maxHeartbeats 2000000 in
-/-- **`bgs_edge_guard` spec**: exact lockstep simulation of `bgs_edge_guard` (`0x1cc0`, `33` insns) against
+/-- **`bgs_edge_guard` spec**: exact lockstep simulation of `bgs_edge_guard` (`0x1cc0`, `30` insns) against
     `Scheme.bgsGuardWithSave`. `thr = [depth = 5]` is derived from the header; with `saveE = some v` the mid
     node is stored at `NARR[sigIdx]` and every other `NARR` slot is kept. -/
 theorem bgsEdgeGuard_spec
@@ -748,7 +704,7 @@ theorem bgsEdgeGuard_spec
     obtain ⟨s2, hstFP, hs2_pc, hs2_ra, hs2_a2, hs2_a3, hs2_a7, hregsFP, hmemFP⟩ := begFullPre_spec s1 hpc1
     have hregs_s2 : RegsPreserved [.x1, .x2, .x5, .x12, .x13, .x17] s s2 :=
       hregsP.trans hregsFP (by decide) (by decide)
-    have hPreSteps : Steps signImage s 10 10 s2 := Steps.of_eq (hstP.trans hstFP) rfl rfl
+    have hPreSteps : Steps signImage s 11 11 s2 := Steps.of_eq (hstP.trans hstFP) rfl rfl
     have hRC := runChain_spec codeAt_runChain_sign KIND_BGS_GUARD layer (bgsWord1 pos 0 owner)
       nodeIdx depth thr 0 cap nd (by decide) hl hni hd hthr_lt (by omega) s2 hs2_pc
       (by rw [hregs_s2 .x10 (by decide), ha0])
@@ -770,11 +726,11 @@ theorem bgsEdgeGuard_spec
         (∀ a, t.getMem a = u.getMem a))
       (k := 3) (cyc := 3) hRun1
       (fun u _ _ ⟨_, ⟨hupc, _, _, _, hregsRC, _, _⟩, _, _⟩ _ => by
-        have hupc' : u.pc = EG + BitVec.ofNat 64 (4 * 30) := by
-          rw [hupc, hs2_ra]; exact bv_and_not1_of_even (hpcRet 31)
+        have hupc' : u.pc = EG + BitVec.ofNat 64 (4 * 23) := by
+          rw [hupc, hs2_ra]; exact bv_and_not1_of_even (hpcRet 23)
         have hu_sp : u.getReg .x2 = sp1 := by
           rw [hregsRC .x2 (by decide), hregsFP .x2 (by decide), hs1_sp]
-        exact begFullEpi_spec sp0 hsp_al hsp_lo hsp_hi u hupc' hu_sp)
+        exact begSaveEpi_spec sp0 hsp_al hsp_lo hsp_hi u hupc' hu_sp)
     unfold bgsGuardWithSave
     rw [show (do let e ← bgsGuardChainM pos layer owner depth nodeIdx 0 cap nd; pure (e, (none : Option Node))) =
         (fun e => (e, (none : Option Node))) <$> bgsGuardChainM pos layer owner depth nodeIdx 0 cap nd by

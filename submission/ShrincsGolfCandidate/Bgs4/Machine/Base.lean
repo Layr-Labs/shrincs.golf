@@ -3076,7 +3076,7 @@ theorem runChain_cost_le (thr start n : Nat) :
 /-! ### 4.4 Inline `chain_idx` (`7` insns): HT chain `ci` → `NARR` index
 
 `a0 ← 9 + l` if `ci = step1Idx` (`CTRS[6]`), else `OB_l + ci − [ci > step1Idx]` (`s1 = l`, `s5 = OB_l`).
-Two instances: `x = s8` in `ht_build_tree` (keygen `0x1278`, sign `0x2220`), `x = s6` in `ht_ver_tree`
+Two instances: `x = s8` in `ht_build_tree` (keygen `0x1278`, sign `0x2214`), `x = s6` in `ht_ver_tree`
 (verify `0x1d90`). Both fall through to the `done` label at `base + 28`. -/
 
 /-- `NARR` index of HT chain `ci` of layer `l` (`ob = OB_l`, `s1 = step1Idx`). -/
@@ -3089,14 +3089,14 @@ def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 868).take 7
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1278#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x2220#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x2214#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1d90#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem chainIdx_pc_keygen : (0x1278#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x2220#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_sign : (0x2214#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
 theorem chainIdx_pc_verify : (0x1d90#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_rsn_ok := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4

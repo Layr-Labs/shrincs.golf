@@ -20,7 +20,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 18860 := by
+    (submission.image .verify).byteSize = 18812 := by
   have hk := ShrincsGolfCandidate.CompactKeygenBgs4.Compact.keygen_bytes
   have ⟨_, hs, hv⟩ := ShrincsGolfCandidate.Bgs4.Machine.Images.image_sizes
   have h1 : submission.image .keygen = ShrincsGolfCandidate.CompactKeygenBgs4.Compact.keygenImage := rfl

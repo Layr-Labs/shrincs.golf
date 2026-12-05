@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.D180GammaData
 /-!
 # Wave 9B Tier 1B RV64IM Program Images (`S = 2888` B, `C = 577600`, `A_base = 21288` B, `A_compact = 20320` B)
 
-- `keygenImage`: 363 instructions (1452 bytes), `data = []` (replaced by `CompactKeygenBgs4` 484 B).
+- `keygenImage`: 363 instructions (1452 bytes), `data = []` (replaced by `CompactKeygenBgs4` 436 B).
 - `signImage`:   2218 instructions + 2208 B `d180GammaData` (11080 bytes).
 - `verifyImage`: 1637 instructions + 2208 B `d180GammaData` (8756 bytes).
 - `data` of sign/verify = `d180GammaData` (`blk = 32`, `168` anchors, `2,208 B` 16-byte aligned),

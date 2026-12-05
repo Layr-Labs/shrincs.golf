@@ -19,17 +19,17 @@ Top-level lockstep simulation (`verify_execSim`) of
 verification requirements derived from it:
 `verify_output`, `verify_compressions`, `verify_calls`, `verify_cycles` (`≤ 579,600 = 2,898 · 200`),
 `verify_compressionLimit` (`≤ 2,368 ≤ 2,377` blocks) and `verify_termination` (`< CYCLE_LIMIT`).
-The sharper `verify_execSim_tight` / `verify_cycles_tight` give `≤ VERIFY_CYCLES_MAX = 491,638` cycles.
+The sharper `verify_execSim_tight` / `verify_cycles_tight` give `≤ VERIFY_CYCLES_MAX = 560,493` cycles.
 
-The transmitted signature is `2,898 B`. Word `0` jumps to the loader (`0x21f8`, `loader_spec`), which rebuilds the
+The transmitted signature is `2,898 B`. Word `0` links to the loader (`0x21f8`, `loader_spec`), which rebuilds the
 internal `2,899 B` wire `PublicWire.widen w` in the signature buffer (the hole bits `[1178, 1186)` move to the last
-byte) and enters `init_tables` with `ra = _start + 4`; everything after it is the proof for the internal wire.
+byte). The loader and select-table decoder preserve `ra = _start + 4` on the way to `init_tables`.
 
 `_start` (`VerTree.verifyTopCode`, 329 words) is covered as follows:
 
 | words | code | proof |
 |---|---|---|
-| `0`, loader | `j loader`; the loader ends in `j init_tables` with `ra = _start + 4` | `loader_spec` |
+| `0`, loader | `jal ra, loader`; the loader tail-jumps to the select-table decoder | `loader_spec` |
 | `1..2` | `init_tables`, `call bgs_build_dp`, `call unpack_sig` | `initTables_spec`, `bgsBuildDp_spec`, `SigUnpack.unpackSig_spec` |
 | `3` | `bnez a0, ver_fail` | `decodeSig sig = none` ↔ `a0 = 1` |
 | `4..26` | `li a0, 12; call read_sig_node`, the `H_msg` block in `HBUF`, `ecall` | `readSigNode_narr` (`NARR[12] = R`), `SimRun.of_hash` on `wireHMsg p.r msg` |
@@ -39,9 +39,9 @@ byte) and enters `init_tables` with `ra = _start + 4`; everything after it is th
 | `316..325` | PK check, `ecall` (accept) | `verify_phase_pk` |
 | `326..328` | `ver_fail` | `verFail_simRun` |
 
-Cycle budget (accept path, worst case): `18 + 221 + 1 + 15,429 + 1 + 42,807 + 1` (loader, tables, unpack)
+Cycle budget (accept path, worst case): `16 + 68,857 + 221 + 1 + 15,429 + 1 + 42,807 + 1` (loader, decoder, tables, unpack)
 `+ 1 + 1 + 7 + 20 + 130` (`R`, `H_msg`) `+ 1 + 42 + 1 + 1 + 214` (gate, ranks) `+ 112,254 + 320,478 + 9` (BGS, HT
-with four counter candidates per layer, PK) `+ 1` (halt) `= 491,638 ≤ 579,600`.
+with four counter candidates per layer, PK) `+ 1` (halt) `= 560,493 ≤ 579,600`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.VerifyProof
@@ -415,9 +415,8 @@ private theorem initialState_verify_msg (msg : Message) (pk : PublicKey) (sig : 
     SECTION 3: Symbolic Basic Blocks of `_start` (words `3..28`, `316..328`)
     ============================================================================ -/
 
-private def vrBlkEntry  : List (BitVec 32) := (verifyTopCode.drop 0).take 1
-/-- The loader appended to the verifier (`0x21f8`, `verifyCode` words `1150..1166`). -/
-private def vrBlkLoader : List (BitVec 32) := (verifyCode.drop 1150).take 17
+/-- The verifier loader (`0x21f8`, `verifyCode` words `1150..1164`). -/
+private def vrBlkLoader : List (BitVec 32) := (verifyCode.drop 1150).take 15
 private def vrBlkPadChk : List (BitVec 32) := (verifyTopCode.drop 3).take 1
 private def vrBlkRIdx   : List (BitVec 32) := (verifyTopCode.drop 4).take 1
 private def vrBlkHMsg   : List (BitVec 32) := (verifyTopCode.drop 6).take 20
@@ -427,7 +426,6 @@ private def vrBlkPk1    : List (BitVec 32) := (verifyTopCode.drop 320).take 3
 private def vrBlkOk     : List (BitVec 32) := (verifyTopCode.drop 323).take 2
 private def vrBlkFail   : List (BitVec 32) := (verifyTopCode.drop 326).take 2
 
-shrincs_block vrSymEntry   := symRun {} vrBlkEntry   0x1000#64 4
 shrincs_block vrSymLoader  := symRun {} vrBlkLoader  0x1000#64 24
 shrincs_block vrSymPadChk  := symRun {} vrBlkPadChk  0x1000#64 8
 shrincs_block vrSymRIdx    := symRun {} vrBlkRIdx    0x1000#64 8
@@ -438,11 +436,8 @@ shrincs_block vrSymPk1     := symRun {} vrBlkPk1     0x1000#64 8
 shrincs_block vrSymOk      := symRun {} vrBlkOk      0x1000#64 8
 shrincs_block vrSymFail    := symRun {} vrBlkFail    0x1000#64 8
 
-private theorem vrIndepEntry   : allPcIndep vrBlkEntry   = true := rfl
 private theorem vrIndepLoader  : allPcIndep vrBlkLoader  = true := rfl
-private theorem vrPresEntry  : regFilePreserved [] vrSymEntry.res.st.regs = true := rfl
-private theorem vrPresLoader : regFilePreserved [.x1, .x5, .x6, .x7] vrSymLoader.res.st.regs = true := rfl
-private theorem vrMemNilEntry : vrSymEntry.res.st.mem = [] := rfl
+private theorem vrPresLoader : regFilePreserved [.x5, .x6, .x7] vrSymLoader.res.st.regs = true := rfl
 private theorem codeAt_loader : CodeAt verifyImage 0x21f8#64 vrBlkLoader :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 private theorem vrIndepPadChk  : allPcIndep vrBlkPadChk  = true := rfl
@@ -467,10 +462,14 @@ private theorem vrMemNilHMsgChk : vrSymHMsgChk.res.st.mem = [] := rfl
 private theorem vrMemNilPk0     : vrSymPk0.res.st.mem = [] := rfl
 private theorem vrMemNilPk1     : vrSymPk1.res.st.mem = [] := rfl
 
-theorem codeAt_selDec_verify : CodeAt verifyImage 0x2264#64 SelDecode.decBody :=
+theorem codeAt_selDec_verify : CodeAt verifyImage 0x225c#64 SelDecode.decBody :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_selDecJal_verify : CodeAt verifyImage (0x2264#64 + 176#64) [0xa10ff06f#32] :=
+theorem codeAt_selDecJal_verify : CodeAt verifyImage (0x225c#64 + 176#64) [0xa18ff06f#32] :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
+
+private theorem vrCallLoader : ∀ s : MachineState, s.pc = TP 0 →
+    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 1)).setPC 0x21f8#64) :=
+  Steps.of_jal_ra_code codeAt_verifyTop 0 0x1f8010ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallDp : ∀ s : MachineState, s.pc = TP 1 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 2)).setPC AutoLayout.VR_PC_bgs_build_dp) :=
@@ -943,15 +942,15 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
     ============================================================================ -/
 
 /-- Proved worst-case `verify` cycle count (accept path; every reject path is cheaper):
-    `(18 + 221) + (1 + 15,429) + (1 + 42,807) + 1` (loader, tables, `unpack_sig`, `bnez`)
+    `(16 + 221) + (1 + 15,429) + (1 + 42,807) + 1` (loader, tables, `unpack_sig`, `bnez`)
     `+ 1 + (1 + 7) + 20 + 130` (`R`, `H_msg` block and compression)
     `+ (1 + 42) + 1 + (1 + 214)` (`check_hmsg`, `beqz`, `extract_ranks`)
     `+ 112,254 + (1 + 320,477) + 9` (BGS FTS, HT loop with four counter candidates per layer, PK check)
     `+ 1` (halting `ecall`). -/
-def VERIFY_CYCLES_MAX_TAIL : Nat := 491638
+def VERIFY_CYCLES_MAX_TAIL : Nat := 491636
 
 /-- Adds `SelDecode.DEC_CYCLES = 68,857` for the in-place select-table decoder run before `init_tables`. -/
-def VERIFY_CYCLES_MAX : Nat := 560495
+def VERIFY_CYCLES_MAX : Nat := 560493
 
 theorem verify_cycles_max_le : VERIFY_CYCLES_MAX ≤ C_LIMIT := by decide
 
@@ -969,7 +968,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
     (hmsg₀ : ∀ k < 4, s₀.getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) = msg.extractLsb' (64 * k) 64) :
     SimRun verifyImage s₀ (verifyIdeal (msg, pk, sig))
       139982
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 19 ≤ VERIFY_CYCLES_MAX_TAIL) := by
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 17 ≤ VERIFY_CYCLES_MAX_TAIL) := by
   -- (a) init_tables (209 steps, 221 cycles)
   obtain ⟨s1, hst1, hpc1, hccap1, hpar1, hregs1, hmem1⟩ :=
     initTables_spec codeAt_initTables_verify s₀ hpc₀
@@ -1093,43 +1092,40 @@ private theorem hole_move_bit (y x : Word) (b : Nat) (hb : b < 64) :
   interval_cases b <;>
     simp [BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_and, BitVec.getLsbD_ushiftRight]
 
-/-- The loader as a state transformer (`18` steps: `j loader` and its `17` instructions): it only changes the
-    dwords at `224` and `2976`, and enters `init_tables` with `ra = _start + 4`. -/
+/-- The loader as a state transformer (`16` steps: `jal ra, loader` and its `15` instructions): it only changes
+    the dwords at `224` and `2976`, and enters the select-table decoder with `ra = _start + 4`. -/
 private theorem loader_steps (s : MachineState) (hpc : s.pc = 0x1000#64) :
-    ∃ t : MachineState, Steps verifyImage s 18 18 t ∧ t.pc = 0x2264#64 ∧
+    ∃ t : MachineState, Steps verifyImage s 16 16 t ∧ t.pc = 0x225c#64 ∧
       t.getReg .x1 = TP 1 ∧ RegsPreserved [.x1, .x5, .x6, .x7] s t ∧
       ∀ a, t.getMem a =
         if a = 2976#64 then s.getMem 2976#64 ||| (((s.getMem 224#64 >>> 26) &&& 255#64) <<< 16)
         else if a = 224#64 then s.getMem 224#64 ^^^ (((s.getMem 224#64 >>> 26) &&& 255#64) <<< 26)
         else s.getMem a := by
-  have hsubE : CodeAt verifyImage (TP 0) vrBlkEntry :=
-    CodeAt.sub codeAt_verifyTop 0 1 (by rw [verifyTopCode_len]; decide)
-  have hstE : Steps verifyImage s 1 1 _ :=
-    symRun_reloc vrSymEntry vrIndepEntry hsubE s (by rw [hpc]; decide) trivial
-  set s1 := vrSymEntry.res.st.toState s (vrSymEntry.res.pc.eval s + (TP 0 - 0x1000#64)) with hs1d
-  have hpc1 : s1.pc = 0x21f8#64 := by simp only [hs1d, SymState.toState_pc, vrSymEntry.res, E.eval]; decide
-  have hregs1 : RegsPreserved [] s s1 := SymState.regsPreserved vrPresEntry s _
-  have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil vrMemNilEntry s _
-  have hstL : Steps verifyImage s1 17 17 _ :=
+  have hstE := vrCallLoader s hpc
+  set s1 := (s.setReg .x1 (TP 1)).setPC 0x21f8#64
+  have hpc1 : s1.pc = 0x21f8#64 := rfl
+  have hmem1 : ∀ a, s1.getMem a = s.getMem a := memEq_jal s _ _
+  have hstL : Steps verifyImage s1 15 15 _ :=
     symRun_reloc vrSymLoader vrIndepLoader codeAt_loader s1 hpc1 trivial
   set t := vrSymLoader.res.st.toState s1 (vrSymLoader.res.pc.eval s1 + (0x21f8#64 - 0x1000#64)) with htd
   have hsh26 : (26#64 : Word).toNat % 64 = 26 := rfl
   have hsh16 : (16#64 : Word).toNat % 64 = 16 := rfl
+  have hregsL : RegsPreserved [.x5, .x6, .x7] s1 t := SymState.regsPreserved vrPresLoader s1 _
   refine ⟨t, Steps.of_eq (hstE.trans hstL) rfl rfl, ?_, ?_, ?_, ?_⟩
   · simp only [htd, SymState.toState_pc, vrSymLoader.res, E.eval]; decide
-  · simp only [htd, SymState.toState_getReg, vrSymLoader.res, RegFile.get, E.eval]; decide
-  · exact (hregs1.mono (by decide)).trans (SymState.regsPreserved vrPresLoader s1 _) (fun _ h => h) (fun _ h => h)
+  · exact (hregsL .x1 (by decide)).trans (jal_ra s _ _)
+  · exact (regs_jal s _ _).trans hregsL (by simp) (by simp)
   · intro a
     simp only [htd, SymState.toState_getMem, vrSymLoader.res, memEval, Addr.eval, E.eval, BinOp.eval, hsh26,
       hsh16, hmem1]
 
-/-- **The loader**: from the contract's initial state on a transmitted signature `w`, `18` steps reach
-    `init_tables` with `ra = _start + 4`, the internal wire `PublicWire.widen w` in the signature buffer (dword
+/-- **The loader**: from the contract's initial state on a transmitted signature `w`, `16` steps reach
+    the decoder with `ra = _start + 4`, the internal wire `PublicWire.widen w` in the signature buffer (dword
     bit view) and everything else as loaded. -/
 private theorem loader_spec (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES) :
     ∃ sA : MachineState,
-      Steps verifyImage (initialState submission .verify (msg, pk, w)) 18 18 sA ∧
-      sA.pc = 0x2264#64 ∧ sA.getReg .x1 = TP 1 ∧
+      Steps verifyImage (initialState submission .verify (msg, pk, w)) 16 16 sA ∧
+      sA.pc = 0x225c#64 ∧ sA.getReg .x1 = TP 1 ∧
       SelDecode.StreamAt sA ∧ SigBitsAt sA (PublicWire.widen w) ∧
       (∀ k < 2, sA.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64) ∧
       (∀ k < 4, sA.getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) = msg.extractLsb' (64 * k) 64) := by
@@ -1229,7 +1225,7 @@ private theorem verify_simRun (msg : Message) (pk : PublicKey) (w : Bytes PUB_BY
   simp only [ExecCost.add]
   unfold VERIFY_CYCLES_MAX_TAIL at hcy; unfold VERIFY_CYCLES_MAX SelDecode.DEC_CYCLES SelDecode.LOOP_CYCLES; omega
 
-/-- Lockstep simulation with the proved worst-case cycle count `VERIFY_CYCLES_MAX = 560,495`. -/
+/-- Lockstep simulation with the proved worst-case cycle count `VERIFY_CYCLES_MAX = 560,493`. -/
 theorem verify_execSim_tight (input : Input submission.sizes .verify) :
     ExecSim (fun e idealOut blks _calls =>
       (if e.exit = .success then some () else none) = idealOut ∧

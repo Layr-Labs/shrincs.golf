@@ -1020,9 +1020,9 @@ theorem SG_PC_rc_inc_eq_images : SG_PC_rc_inc = Images.SG_PC_rc_inc := rfl
 theorem SG_PC_hbt_pad_leaf_eq_images : SG_PC_hbt_pad_leaf = Images.SG_PC_hbt_pad_leaf := rfl
 theorem SG_PC_hpl_zero_eq_images : SG_PC_hpl_zero = Images.SG_PC_hpl_zero := rfl
 
-/-! ## `verify`: 1150 words (4600 B) -/
+/-! ## `verify`: 1220 words (4880 B) -/
 
-def VR_WORDS : Nat := 1222
+def VR_WORDS : Nat := 1220
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 

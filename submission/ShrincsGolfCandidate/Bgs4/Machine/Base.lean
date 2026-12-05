@@ -762,6 +762,10 @@ def bgsExtractRanksCodeFor (call : BitVec 32) : List (BitVec 32) := [
   0x00008067#32
 ]
 def bgsExtractRanksCode : List (BitVec 32) := bgsExtractRanksCodeFor 0x020012ef#32
+def bgsExtractRanksSignCode : List (BitVec 32) :=
+  bgsExtractRanksCode.take 47 ++
+    [0x00000393#32, 0x00000e13#32, 0x00100f13#32, 0x000f8463#32] ++
+    bgsExtractRanksCode.drop 51
 def decodeWotsCode       : List (BitVec 32) := AutoLayout.SG_CODE_decode_wots
 def runChainCode         : List (BitVec 32) := AutoLayout.KG_CODE_run_chain
 def houtRedCode          : List (BitVec 32) := AutoLayout.KG_CODE_hout_red
@@ -800,7 +804,7 @@ set_option maxRecDepth 100000 in
 theorem codeAt_bgsCheckHMsg_verify : CodeAt verifyImage AutoLayout.VR_PC_bgs_check_hmsg bgsCheckHMsgCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_bgsExtractRanks_sign : CodeAt signImage AutoLayout.SG_PC_bgs_extract_ranks bgsExtractRanksCode :=
+theorem codeAt_bgsExtractRanks_sign : CodeAt signImage AutoLayout.SG_PC_bgs_extract_ranks bgsExtractRanksSignCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
@@ -809,7 +813,7 @@ theorem codeAt_bgsExtractRanks_verify :
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_sign : CodeAt signImage 0x29f4#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_sign : CodeAt signImage 0x29f4#64 (gammaLoopCode 0x00064603#32) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
@@ -1801,6 +1805,59 @@ theorem SelTableAt.writeBytesAsWords_below {s : MachineState} (h : SelTableAt s)
   have h1 := congrArg BitVec.toNat heq
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold SEL_LO at hb; omega : 8 * k < 2 ^ 64),
     Nat.mod_eq_of_lt (by unfold SEL_LO at hb; omega)] at h1
+  omega
+
+/-- First byte address of the signer’s D180 gamma stream. -/
+def SIGN_SEL_LO : Nat := 0xfff9d0
+
+theorem SIGN_SEL_BASE_toNat : SIGN_SEL_BASE.toNat = SIGN_SEL_LO := rfl
+
+/-- The `1,576`-byte D180 gamma stream is intact at `SIGN_SEL_BASE`. -/
+def SignTableAt (s : MachineState) : Prop :=
+  ∀ i < 1576, s.getByte (SIGN_SEL_BASE + BitVec.ofNat 64 i) = d180GammaStream.getD i 0#8
+
+theorem signSel_addr_toNat (i : Nat) (hi : i < 1576) :
+    (SIGN_SEL_BASE + BitVec.ofNat 64 i).toNat = SIGN_SEL_LO + i := by
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, SIGN_SEL_BASE_toNat, SIGN_SEL_LO]; omega
+
+theorem SignTableAt.of_writeBytesAsWords (s : MachineState) :
+    SignTableAt (s.writeBytesAsWords SIGN_SEL_BASE d180GammaStream) := by
+  intro i hi
+  have hlen := d180GammaStream_length
+  rw [getByte_writeBytesAsWords_eq s SIGN_SEL_BASE d180GammaStream (by rw [SIGN_SEL_BASE_toNat]; decide)
+    (by rw [SIGN_SEL_BASE_toNat, hlen]; decide) i (by omega)]
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
+
+/-- Any state transformation that leaves every dword at `≥ 0xfff9d0` alone preserves the table. -/
+theorem SignTableAt.of_getMem_eq {s t : MachineState} (h : SignTableAt s)
+    (heq : ∀ a : Word, SIGN_SEL_LO ≤ a.toNat → t.getMem a = s.getMem a) : SignTableAt t := by
+  intro i hi
+  rw [← h i hi]
+  unfold MachineState.getByte
+  rw [heq]
+  rw [alignToDword_toNat, signSel_addr_toNat i hi, SIGN_SEL_LO]; omega
+
+theorem SignTableAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
+    (h : SignTableAt s) (hm : MemEqOutside ranges s t) (hr : ∀ rng ∈ ranges, rng.2 ≤ SIGN_SEL_LO) :
+    SignTableAt t :=
+  h.of_getMem_eq fun a ha => hm a fun rng hrng => Or.inr (by have := hr rng hrng; omega)
+
+theorem SignTableAt.setReg {s : MachineState} (h : SignTableAt s) (r : Reg) (v : Word) :
+    SignTableAt (s.setReg r v) :=
+  h.of_getMem_eq fun _ _ => MachineState.getMem_setReg
+
+theorem SignTableAt.setPC {s : MachineState} (h : SignTableAt s) (p : Word) :
+    SignTableAt (s.setPC p) :=
+  h.of_getMem_eq fun _ _ => MachineState.getMem_setPC
+
+/-- Loading an input buffer that ends at or below `0xfff9d0` keeps the table. -/
+theorem SignTableAt.writeBytesAsWords_below {s : MachineState} (h : SignTableAt s)
+    (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ SIGN_SEL_LO) :
+    SignTableAt (s.writeBytesAsWords base bs) := by
+  refine h.of_getMem_eq fun a ha => getMem_writeBytesAsWords_ne s base bs a fun k hk heq => ?_
+  have h1 := congrArg BitVec.toNat heq
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold SIGN_SEL_LO at hb; omega : 8 * k < 2 ^ 64),
+    Nat.mod_eq_of_lt (by unfold SIGN_SEL_LO at hb; omega)] at h1
   omega
 
 theorem accessValid_of_nat (a : Word) (w : Nat) (h1 : a.toNat + w ≤ MEMORY_BYTES)

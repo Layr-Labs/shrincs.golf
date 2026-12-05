@@ -49,7 +49,7 @@ def psLit : List (BitVec 32) := [
   0x0782be83#32, 0xeccff0ef#32, 0x01d7d5b3#32, 0x03c5d5b3#32, 0x04100513#32,
   0x0024b293#32, 0x00028463#32, 0x02e00513#32, 0xeadff0ef#32, 0xfff48493#32,
   0xfc04d0e3#32, 0x00300493#32, 0x00749293#32, 0x00003337#32, 0xc0030313#32,
-  0x006282b3#32, 0x0402b503#32, 0x00349293#32, 0x00001337#32, 0x35830313#32,
+  0x006282b3#32, 0x00044537#32, 0x00349293#32, 0x00001337#32, 0x35830313#32,
   0x006282b3#32, 0x0002b583#32, 0xe75ff0ef#32, 0xfff48493#32, 0xfc04d8e3#32,
   0x000052b7#32, 0x80028293#32, 0x00005337#32, 0x02500393#32, 0x0002ee03#32,
   0x01c32023#32, 0x00428293#32, 0x00430313#32, 0xfff38393#32, 0xfe0396e3#32,
@@ -562,7 +562,7 @@ theorem smallRadix_node {i : Nat} (hi : i < 181) (hR : i ≠ 12) (hnc : narrCarr
 
 theorem smallRadices_getD_le {d : Nat} (hd : d < 184) : smallRadices.getD d 0 ≤ 2 ^ 23 := by
   by_cases h4 : d < 4
-  · rw [smallRadices_getD_lo h4]; exact htMaxCtr_le d
+  · rw [smallRadices_getD_lo h4]; exact le_trans (htWireRadix_le d) (htMaxCtr_le d)
   · by_cases h8 : d < 8
     · rw [show d = 4 + (d - 4) by omega, smallRadices_getD_sq (by omega)]
       have : d - 4 = 0 ∨ d - 4 = 1 ∨ d - 4 = 2 ∨ d - 4 = 3 := by omega
@@ -1139,19 +1139,17 @@ theorem ps_ctr_iter (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Parsed
     rw [bv_ofNat_shl, show (11328#64 : Word) = BitVec.ofNat 64 11328 from rfl, bv_ofNat_add]
     rw [show l * 2 ^ 7 + 11328 = 11328 + 128 * l by omega]
   have hobl : psS57.res.obligs u := by
-    simp only [Result.obligs, psS57.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h9, h7, h3]
-    rw [ctr_addr, hA7]
-    exact ⟨accessValid_of_nat _ 8 (by rw [ctrW_toNat hl]; unfold MEMORY_BYTES; omega) (by rw [ctrW_toNat hl]; omega),
-      accessValid_of_nat _ 8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega)
-        (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)⟩
+    simp only [Result.obligs, psS57.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h9, h3]
+    rw [ctr_addr]
+    exact accessValid_of_nat _ 8 (by rw [ctrW_toNat hl]; unfold MEMORY_BYTES; omega) (by rw [ctrW_toNat hl]; omega)
   have hst0 := symRun_reloc psS57 psI57 (CodeAt.sub codeAt_ps 57 10 (by decide)) u hpc hobl
   set u0 := psS57.res.st.toState u (psS57.res.pc.eval u + (pcP 57 - 0x1000#64)) with hu0
   have hr0 : RegsPreserved [.x5, .x6, .x10, .x11] u u0 := SymState.regsPreserved psP57 u _
   have hm0 : ∀ a, u0.getMem a = u.getMem a := SymState.memEq_of_nil psM57 u _
   have hu0pc : u0.pc = pcP 67 := by simp only [hu0, SymState.toState_pc, psS57.res, E.eval]; decide
   have hu0a0 : u0.getReg .x10 = BitVec.ofNat 64 (smallRadices.getD l 0) := by
-    simp only [hu0, SymState.toState_getReg, psS57.res, RegFile.get, E.eval, BinOp.eval, h9, h7]
-    rw [hp_radix_addr' l, hp6, smallRadices_getD_lo hl]
+    simp only [hu0, SymState.toState_getReg, psS57.res, RegFile.get, E.eval, BinOp.eval]
+    rw [smallRadices_getD_lo hl]; rfl
   have hu0a1 : u0.getReg .x11 = BitVec.ofNat 64 ((smallDigits p).getD l 0) := by
     simp only [hu0, SymState.toState_getReg, psS57.res, RegFile.get, E.eval, BinOp.eval, h9, h3]
     rw [ctr_addr, hfr.keep hsp (Or.inl (by rw [ctrW_toNat hl]; omega)), hctrs ⟨l, by unfold D_LAYERS; omega⟩,

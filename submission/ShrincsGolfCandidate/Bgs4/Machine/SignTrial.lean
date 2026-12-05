@@ -48,8 +48,9 @@ structure HtOut (s1s oths auths : List Node) (ctrs : List Nat) (t : MachineState
   s1 : ∀ l, l < 4 → NarrAt t (8 + l) (s1s.getD l 0)
   oth : ∀ j, j < 80 → NarrAt t (61 + j) (oths.getD j 0)
   auth : ∀ j, j < 37 → SigCodec.NarrAtSign t (144 + j) (auths.getD j 0)
-  ctr : ∀ l, l < 4 → t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l))) = BitVec.ofNat 64 (ctrs.getD l 0) ∧
-    ctrs.getD l 0 < htMaxCtr l
+  ctr : ∀ l, l < 4 → t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l))) =
+      BitVec.ofNat 64 (ctrs.getD l 0 % htWireRadix l) ∧
+    ctrs.getD l 0 < HT_RES_SPACE
 
 def HtGood (sk : SecretKey) (msg : Message) (pos HS HC : Nat) (s t : MachineState)
     (res : Sum Nat (List Node × List Node × List Node × List Nat)) (c : ExecCost) : Prop :=

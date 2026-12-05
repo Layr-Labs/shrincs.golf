@@ -39,7 +39,7 @@ def usLit : List (BitVec 32) := [
   0xff010113#32, 0x00113023#32, 0x05000293#32, 0x00005337#32, 0x80030313#32,
   0x02500393#32, 0x0002ee03#32, 0x01c32023#32, 0x00428293#32, 0x00430313#32,
   0xfff38393#32, 0xfe0396e3#32, 0x00032023#32, 0x00000493#32, 0x00749293#32,
-  0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x0402b503#32, 0xf79ff0ef#32,
+  0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x00044537#32, 0xf79ff0ef#32,
   0x00349293#32, 0x00001337#32, 0x35830313#32, 0x006282b3#32, 0x00a2b023#32,
   0x00148493#32, 0x00400293#32, 0xfc54c6e3#32, 0x00887537#32, 0xa4450513#32,
   0xf4dff0ef#32, 0x000054b7#32, 0x9c048493#32, 0x02e00293#32, 0x02557333#32,
@@ -616,13 +616,13 @@ theorem us_p1 (s : MachineState) (hpc : s.pc = pcU 0) (sig : Bytes S_BYTES) (hsi
 /-! ### Phase 2: peeling the four counters (`4 × 362 = 1,448` steps) -/
 
 def CtrsAt (u : MachineState) (V : Nat) : Prop :=
-  ∀ l < 4, u.getMem (ctrW l) = BitVec.ofNat 64 ((V / ctrProd l) % htMaxCtr l)
+  ∀ l < 4, u.getMem (ctrW l) = BitVec.ofNat 64 ((V / ctrProd l) % htWireRadix l)
 
 def CtrInv (s0 : MachineState) (V l : Nat) (u : MachineState) : Prop :=
   u.getReg .x9 = BitVec.ofNat 64 l ∧
   (∃ ls : List Nat, ls.length = N_LIMBS ∧ FracCodec.LimbsOK ls ∧ LimbsAt u ls ∧
     FracCodec.ofLimbs ls = V / ctrProd l) ∧
-  (∀ k < l, u.getMem (ctrW k) = BitVec.ofNat 64 ((V / ctrProd k) % htMaxCtr k)) ∧ UsFrame s0 u
+  (∀ k < l, u.getMem (ctrW k) = BitVec.ofNat 64 ((V / ctrProd k) % htWireRadix k)) ∧ UsFrame s0 u
 
 theorem hp_radix_addr (l : Nat) :
     (BitVec.ofNat 64 l <<< 7) + 11328#64 = ADDR_HT_PARAMS + BitVec.ofNat 64 (128 * l) + 64#64 := by
@@ -646,24 +646,20 @@ theorem us_ctr_iter (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (ht : HtPar
   have hA7 : (BitVec.ofNat 64 l <<< 7) + 11328#64 = BitVec.ofNat 64 (11328 + 128 * l) := by
     rw [bv_ofNat_shl, show (11328#64 : Word) = BitVec.ofNat 64 11328 from rfl, bv_ofNat_add]
     rw [show l * 2 ^ 7 + 11328 = 11328 + 128 * l by omega]
-  have hobl0 : usS14.res.obligs u := by
-    simp only [Result.obligs, usS14.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h9, h7]
-    rw [hA7]
-    exact accessValid_of_nat _ 8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega)
-      (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
+  have hobl0 : usS14.res.obligs u := trivial
   have hst0 := symRun_reloc usS14 usI14 (CodeAt.sub codeAt_us 14 5 (by decide)) u hpc hobl0
   set u0 := usS14.res.st.toState u (usS14.res.pc.eval u + (pcU 14 - 0x1000#64)) with hu0
   have hr0 : RegsPreserved [.x5, .x6, .x10] u u0 := SymState.regsPreserved usP14 u _
   have hm0 : ∀ a, u0.getMem a = u.getMem a := SymState.memEq_of_nil usM14 u _
   have hu0pc : u0.pc = pcU 19 := by simp only [hu0, SymState.toState_pc, usS14.res, E.eval]; decide
-  have hu0a0 : u0.getReg .x10 = BitVec.ofNat 64 (htMaxCtr l) := by
-    simp only [hu0, SymState.toState_getReg, usS14.res, RegFile.get, E.eval, BinOp.eval, h9, h7]
-    rw [hp_radix_addr l, hp6]
+  have hu0a0 : u0.getReg .x10 = BitVec.ofNat 64 (htWireRadix l) := by
+    simp only [hu0, SymState.toState_getReg, usS14.res, RegFile.get, E.eval, BinOp.eval]
+    unfold htWireRadix; decide
   have hfr0 := hfr.step hsp (c := [.x5, .x6, .x10]) (by decide) (by decide) hr0 (fun a _ => hm0 a)
-  have hD0 := htMaxCtr_pos l
-  have hDle : htMaxCtr l ≤ 2 ^ 32 := le_trans (htMaxCtr_le l) (by norm_num)
+  have hD0 := htWireRadix_pos l
+  have hDle : htWireRadix l ≤ 2 ^ 32 := le_trans (le_trans (htWireRadix_le l) (htMaxCtr_le l)) (by norm_num)
   obtain ⟨u1, hs1, hpc1, hla1, ha1, hr1, hm1, hfr1⟩ := us_call_divmod s0 hsp 19 0xf79ff0ef#32 0x1fff78#21 rfl rfl
-    (by decide) (by norm_num) u0 hu0pc hfr0 (htMaxCtr l) hD0 hDle ls hlen hok
+    (by decide) (by norm_num) u0 hu0pc hfr0 (htWireRadix l) hD0 hDle ls hlen hok
     (fun i hi => by rw [getWord32_congr hm0]; exact hla i hi) hu0a0
   have hu1x9 : u1.getReg .x9 = BitVec.ofNat 64 l := by rw [hr1 .x9 (by decide), hr0 .x9 (by decide), h9]
   have hobl2 : usS20.res.obligs u1 := by
@@ -2116,7 +2112,7 @@ theorem merkleSmallIdx_eq {i : Nat} (hi1 : 141 ≤ i) (hi2 : i < 181) :
 theorem decodeSig_wire {sig : Bytes S_BYTES} {p : ParsedSig} (h : decodeSig sig = some p) :
     sig.toNat % 2 ^ 1184 < smallRadices.prod ∧
     (∀ i < 181, narrNodeOf p i = wireNode sig (sig.toNat % 2 ^ 1184) i) ∧
-    (∀ l : Fin D_LAYERS, p.ctrsHt l = ((sig.toNat % 2 ^ 1184) / ctrProd l.val) % htMaxCtr l.val) := by
+    (∀ l : Fin D_LAYERS, p.ctrsHt l = ((sig.toNat % 2 ^ 1184) / ctrProd l.val) % htWireRadix l.val) := by
   obtain ⟨ds, hds, hr, hc, hs1, hch, hmk⟩ := decodeSig_fields h
   rw [extract0_toNat] at hds
   set V := sig.toNat % 2 ^ 1184 with hV

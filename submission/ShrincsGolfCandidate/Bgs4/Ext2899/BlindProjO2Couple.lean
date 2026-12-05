@@ -356,10 +356,34 @@ theorem lazySignStep_preserves_inv {D : Finset Query} {sgn : SignProg} {baseH : 
                 have := (hinv.hsw _ p hp).symm.trans (hwt l)
                 exact Option.some.inj this
               have hval : ∀ l : Fin D_LAYERS, wotsValid l.val (![cw0, cw1, cw2, cw3] l) := by
+                have hAux : ∀ (l : Nat) (fuel rem t0 : Nat) (raw : Fin rem → BitVec 256) (c : Nat) (v : WotsDigits),
+                    resSearchFirstAux (decodeHWotsCarry l) 0 (htWireRadix l) HT_CANDS fuel rem t0 raw = some (c, v) →
+                    wotsValid l v := by
+                  intro l fuel
+                  induction fuel with
+                  | zero => intro _ _ _ _ _ h; cases h
+                  | succ fuel ih =>
+                    intro rem t0 raw c v h
+                    cases rem with
+                    | zero => cases h
+                    | succ rem =>
+                      unfold resSearchFirstAux at h
+                      cases hd : decodeHWotsCarry l (raw 0) with
+                      | none => rw [hd] at h; exact ih rem (t0 + 1) _ c v h
+                      | some vc =>
+                        rcases vc with ⟨v0, c0⟩
+                        rw [hd] at h; dsimp only at h
+                        by_cases hc : c0 = 0
+                        · rw [if_pos hc] at h
+                          have hveq : v0 = v := (Prod.mk.inj (Option.some.inj h)).2
+                          subst hveq; exact decodeHWotsCarry_valid hd
+                        · rw [if_neg hc] at h
+                          split_ifs at h
+                          exact ih _ _ _ c v h
                 intro l
-                have hs := firstSome_some_spec (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ _ _ (hwt l)
-                obtain ⟨_, hdec, _⟩ := hs
-                exact decodeHWots0_valid hdec
+                have h2 := hwt l
+                unfold wotsTarget resSearchFirst at h2
+                exact hAux l.val _ _ _ _ (![c0, c1, c2, c3] l) (![cw0, cw1, cw2, cw3] l) h2
               refine ⟨⟨signedConsistent_updateSw4 hinv.hcons gd _ _ hagree hval, ?_, hinv.hcache, hinv.hcnt⟩, rfl⟩
               intro w p hp
               dsimp only at hp

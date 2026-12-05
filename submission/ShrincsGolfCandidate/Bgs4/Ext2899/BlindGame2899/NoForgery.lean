@@ -165,10 +165,11 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
         have hRes := hWots q w (ctr % 2 ^ 24) lt rt ctr0 cw0 hq (wotsFrame_wireHWots w ctr lt rt) hsw hdec
         have hsr := hswReal w ctr0 cw0 hsw
         unfold honestWotsSearch at hsr
-        obtain ⟨_, hctr0Lt, _⟩ := evalWithAnswerFn_searchLoop_some h_real _ _ (htMaxCtr w.l.val) 0 ctr0 cw0 hsr
+        obtain ⟨r0, j0, hr0, hj0, hctr0Eq, _⟩ :=
+          evalWithAnswerFn_resSearch_some h_real _ _ _ _ _ _ ctr0 cw0 (by decide) hsr
         have hc24 : ctr0 < 2 ^ 24 := by
-          rw [Nat.zero_add] at hctr0Lt
-          exact lt_of_lt_of_le hctr0Lt (le_trans (htMaxCtr_le _) (by decide))
+          rw [hctr0Eq]
+          exact lt_trans (htCand_lt w.l.val hr0 hj0) (by decide)
         exact ⟨hRes.1.trans (Nat.mod_eq_of_lt hc24), hRes.2⟩
       · exfalso
         have hfrNone : frame q = none := by

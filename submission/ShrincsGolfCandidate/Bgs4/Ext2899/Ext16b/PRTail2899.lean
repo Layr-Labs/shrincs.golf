@@ -272,14 +272,14 @@ noncomputable def Fω (D : Finset Query) (ω : SecretKey × (D → BitVec 256)) 
 
 /-- `D` contains every HT counter-search query the signer can ever make (any node values). -/
 def CoversWots (D : Finset Query) : Prop :=
-  ∀ (l : Fin 4) (x c : ℕ) (lt rt : Node), x < Ext12.prLeaves l → c < htRadix l.val →
+  ∀ (l : Fin 4) (x c : ℕ) (lt rt : Node), x < Ext12.prLeaves l → c < HT_RES_SPACE →
     wireHWots l.val (x / 2 ^ htHeight l.val) (x % 2 ^ htHeight l.val) c lt rt ∈ D
 
 /-- All HT counter-search queries (finite: `Node = BitVec 129`). -/
 noncomputable def wotsDom : Finset Query := by
   classical
   exact Finset.univ.biUnion fun l : Fin 4 =>
-    (Finset.range (Ext12.prLeaves l) ×ˢ Finset.range (htRadix l.val)).biUnion fun xc =>
+    (Finset.range (Ext12.prLeaves l) ×ˢ Finset.range HT_RES_SPACE).biUnion fun xc =>
       (Finset.univ : Finset (Node × Node)).image fun p =>
         wireHWots l.val (xc.1 / 2 ^ htHeight l.val) (xc.1 % 2 ^ htHeight l.val) xc.2 p.1 p.2
 
@@ -312,195 +312,119 @@ theorem htRadix_lt (l : Fin 4) : htRadix l.val < 2 ^ 24 := by fin_cases l <;> de
 abbrev WotsCoord (D : Finset Query) := {a : D // queryTag a.1 = TAG_H_WOTS}
 
 theorem wQ_mem {D : Finset Query} (hD : CoversWots D) (h : Hash) (s : BitVec 128) (l : Fin 4) {x c : ℕ}
-    (hx : x < Ext12.prLeaves l) (hc : c < htRadix l.val) : wQ h s l.val x c ∈ D :=
+    (hx : x < Ext12.prLeaves l) (hc : c < HT_RES_SPACE) : wQ h s l.val x c ∈ D :=
   hD l x c _ _ hx hc
 
-/-- The table coordinate of the `c`-th search query of leaf `x`. -/
-noncomputable def searchPt (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
-    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256)
-    (xc : {xc // xc ∈ S ×ˢ Finset.range (htRadix l.val)}) : WotsCoord D :=
-  ⟨⟨wQ (extend D ∅ g) s l.val xc.1.1 xc.1.2,
-    wQ_mem hD _ s l (Finset.mem_range.mp (hS (Finset.mem_product.mp xc.2).1))
-      (Finset.mem_range.mp (Finset.mem_product.mp xc.2).2)⟩, queryTag_wQ _ _ _ _ _⟩
-
-/-- The `H_wots` table coordinates read by the counter searches of the leaves `S` of layer `l` under table `g`. -/
-noncomputable def searchSet (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
-    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256) : Finset (WotsCoord D) :=
-  (S ×ˢ Finset.range (htRadix l.val)).attach.image (searchPt D hD s l S hS g)
-
-theorem card_searchSet (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
-    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256) :
-    (searchSet D hD s l S hS g).card = S.card * htRadix l.val := by
-  unfold searchSet
-  rw [Finset.card_image_of_injective, Finset.card_attach, Finset.card_product, Finset.card_range]
-  intro xc1 xc2 heq
-  have h1 := congrArg (fun a : WotsCoord D => a.1.1) heq
-  change wQ (extend D ∅ g) s l.val xc1.1.1 xc1.1.2 = wQ (extend D ∅ g) s l.val xc2.1.1 xc2.1.2 at h1
-  have hm1 := Finset.mem_product.mp xc1.2
-  have hm2 := Finset.mem_product.mp xc2.2
-  have hx1 := lt_trans (Finset.mem_range.mp (hS hm1.1)) (prLeaves_lt l)
-  have hx2 := lt_trans (Finset.mem_range.mp (hS hm2.1)) (prLeaves_lt l)
-  have hc1 := lt_trans (Finset.mem_range.mp hm1.2) (htRadix_lt l)
-  have hc2 := lt_trans (Finset.mem_range.mp hm2.2) (htRadix_lt l)
-  obtain ⟨ex, ec⟩ := wQ_inj l.isLt hx1 hx2 hc1 hc2 h1
-  exact Subtype.ext (Prod.ext ex ec)
-
-theorem searchSet_congr (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
-    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g g' : D → BitVec 256)
-    (hgg : ∀ a : D, ¬ queryTag a.1 = TAG_H_WOTS → g a = g' a) :
-    searchSet D hD s l S hS g = searchSet D hD s l S hS g' := by
-  have hh := extend_agree_t01 D hgg
-  have hpt : searchPt D hD s l S hS g = searchPt D hD s l S hS g' :=
-    funext fun xc => Subtype.ext (Subtype.ext (wQ_congr hh s l.val xc.1.1 xc.1.2))
-  unfold searchSet
-  rw [hpt]
-
-/-- The rejected `H_wots` answers of layer `l` at target carry `c`. -/
-def rejSetTarget (l c : ℕ) : Finset (BitVec 256) := Finset.univ.filter fun a => decodeHWotsTarget l c a = none
-
-theorem searchPt_inj (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
-    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256) :
-    Function.Injective (searchPt D hD s l S hS g) := by
-  intro xc1 xc2 heq
-  have h1 := congrArg (fun a : WotsCoord D => a.1.1) heq
-  change wQ (extend D ∅ g) s l.val xc1.1.1 xc1.1.2 = wQ (extend D ∅ g) s l.val xc2.1.1 xc2.1.2 at h1
-  have hm1 := Finset.mem_product.mp xc1.2
-  have hm2 := Finset.mem_product.mp xc2.2
-  have hx1 := lt_trans (Finset.mem_range.mp (hS hm1.1)) (prLeaves_lt l)
-  have hx2 := lt_trans (Finset.mem_range.mp (hS hm2.1)) (prLeaves_lt l)
-  have hc1 := lt_trans (Finset.mem_range.mp hm1.2) (htRadix_lt l)
-  have hc2 := lt_trans (Finset.mem_range.mp hm2.2) (htRadix_lt l)
-  obtain ⟨ex, ec⟩ := wQ_inj l.isLt hx1 hx2 hc1 hc2 h1
-  exact Subtype.ext (Prod.ext ex ec)
-
-/-- Coordinate-specific rejected set: for `a = searchPt … xc`, uses leaf `xc.1.1`'s carry `carryX`. -/
-noncomputable def rejSetAt (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
-    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256) (a : WotsCoord D) : Finset (BitVec 256) := by
-  classical
-  exact if h : ∃ xc, searchPt D hD s l S hS g xc = a then
-    rejSetTarget l.val (carryX (extend D ∅ g) s l.val (Classical.choose h).1.1)
-  else rejSetTarget l.val 0
-
-theorem rejSetAt_searchPt (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
-    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256)
-    (xc : {xc // xc ∈ S ×ˢ Finset.range (htRadix l.val)}) :
-    rejSetAt D hD s l S hS g (searchPt D hD s l S hS g xc) =
-      rejSetTarget l.val (carryX (extend D ∅ g) s l.val xc.1.1) := by
-  classical
-  unfold rejSetAt
-  have hex : ∃ xc', searchPt D hD s l S hS g xc' = searchPt D hD s l S hS g xc := ⟨xc, rfl⟩
-  rw [dif_pos hex]
-  have hch : Classical.choose hex = xc := searchPt_inj D hD s l S hS g (Classical.choose_spec hex)
-  rw [hch]
-
-theorem rejSetAt_card (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
-    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256) (a : WotsCoord D) :
-    (rejSetAt D hD s l S hS g a).card = rejCount l.val := by
-  classical
-  unfold rejSetAt
-  split_ifs with h
-  · exact card_decodeHWotsTarget_none l.val _ (carryX_lt _ _ _ _)
-  · exact card_decodeHWots0_none l.val
-
-theorem rejSetAt_congr (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
-    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g g' : D → BitVec 256)
-    (hgg : ∀ a : D, ¬ queryTag a.1 = TAG_H_WOTS → g a = g' a) :
-    rejSetAt D hD s l S hS g = rejSetAt D hD s l S hS g' := by
-  classical
-  have hh := extend_agree_t01 D hgg
-  have hpt : searchPt D hD s l S hS g = searchPt D hD s l S hS g' :=
-    funext fun xc => Subtype.ext (Subtype.ext (wQ_congr hh s l.val xc.1.1 xc.1.2))
-  have hcar : ∀ x, carryX (extend D ∅ g) s l.val x = carryX (extend D ∅ g') s l.val x :=
-    fun x => carryX_congr hh s l.val x
-  funext a
-  unfold rejSetAt
-  simp only [hpt, hcar]
-
-/-- All leaves of `S` fail ⟺ every read coordinate holds a rejected answer for its leaf's carry. -/
-theorem allFail_iff (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
-    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256) :
-    (∀ x ∈ S, FX (extend D ∅ g) s l x = true) ↔
-      ∀ a ∈ searchSet D hD s l S hS g, g a.1 ∈ rejSetAt D hD s l S hS g a := by
-  constructor
-  · intro H a ha
-    unfold searchSet at ha
-    obtain ⟨xc, _, rfl⟩ := Finset.mem_image.mp ha
-    rw [rejSetAt_searchPt]
-    have hm := Finset.mem_product.mp xc.2
-    have hfail := (FX_eq_true _ _ _ _).mp (H _ hm.1) xc.1.2 (Finset.mem_range.mp hm.2)
-    have hq : wQ (extend D ∅ g) s l.val xc.1.1 xc.1.2 ∈ D :=
-      wQ_mem hD _ s l (Finset.mem_range.mp (hS hm.1)) (Finset.mem_range.mp hm.2)
-    rw [extend_empty_apply D g (wQ (extend D ∅ g) s l.val xc.1.1 xc.1.2), dif_pos hq] at hfail
-    simp only [rejSetTarget, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact hfail
-  · intro H x hx
-    rw [FX_eq_true]
-    intro c hc
-    have hmem : ((x, c) : ℕ × ℕ) ∈ S ×ˢ Finset.range (htRadix l.val) :=
-      Finset.mem_product.mpr ⟨hx, Finset.mem_range.mpr hc⟩
-    have ha := H _ (Finset.mem_image_of_mem _ (Finset.mem_attach _ ⟨(x, c), hmem⟩))
-    rw [rejSetAt_searchPt] at ha
-    simp only [rejSetTarget, Finset.mem_filter, Finset.mem_univ, true_and] at ha
-    have hq : wQ (extend D ∅ g) s l.val x c ∈ D := wQ_mem hD _ s l (Finset.mem_range.mp (hS hx)) hc
-    rw [extend_empty_apply D g (wQ (extend D ∅ g) s l.val x c), dif_pos hq]
-    exact ha
-
-/-- **Exact all-fail count** (conditional on the non-`H_wots` answers, then summed over them):
-`#{g | all leaves of S fail} · 2^{256·|S|·R_l} = |D → V| · rej_l^{|S|·R_l}`. -/
-theorem card_allFail (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
+/-- Per-subset failure count via `Budgets.card_forall_resSearchFails_le` conditional on non-`H_wots` answers. -/
+theorem card_allFail_le (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
     (hS : S ⊆ Finset.range (Ext12.prLeaves l)) :
-    (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true).card *
-        (2 ^ 256) ^ (S.card * htRadix l.val) =
-      Fintype.card (D → BitVec 256) * rejCount l.val ^ (S.card * htRadix l.val) := by
-  have hf : (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true) =
-      Finset.univ.filter fun g : D → BitVec 256 =>
-        ∀ a ∈ searchSet D hD s l S hS g, g a.1 ∈ rejSetAt D hD s l S hS g a :=
-    Finset.filter_congr fun g _ => allFail_iff D hD s l S hS g
-  have hV : Fintype.card (BitVec 256) = 2 ^ 256 := card_bitVec_any 256
-  rw [hf, ← hV]
-  exact card_split_count_dep (fun a : D => queryTag a.1 = TAG_H_WOTS) (searchSet D hD s l S hS)
-    (rejSetAt D hD s l S hS) (S.card * htRadix l.val) (rejCount l.val)
-    (fun g g' hgg => searchSet_congr D hD s l S hS g g' hgg)
-    (fun g g' hgg => rejSetAt_congr D hD s l S hS g g' hgg)
-    (fun g => card_searchSet D hD s l S hS g)
-    (fun g a _ => rejSetAt_card D hD s l S hS g a)
-
-/-- **Independence conditional on all non-`H_wots` answers.** -/
-theorem card_allFail_fiber (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
-    (hS : S ⊆ Finset.range (Ext12.prLeaves l))
-    (gN : {a : D // ¬ queryTag a.1 = TAG_H_WOTS} → BitVec 256) :
-    (Finset.univ.filter fun gW : WotsCoord D → BitVec 256 =>
-        ∀ x ∈ S, FX (extend D ∅ ((splitFn (fun a : D => queryTag a.1 = TAG_H_WOTS)).symm (gW, gN))) s l x = true).card *
-        (2 ^ 256) ^ (S.card * htRadix l.val) =
-      rejCount l.val ^ (S.card * htRadix l.val) * (2 ^ 256) ^ Fintype.card (WotsCoord D) := by
-  set e := splitFn (V := BitVec 256) (fun a : D => queryTag a.1 = TAG_H_WOTS) with he
-  set A0 := searchSet D hD s l S hS (e.symm (default, gN)) with hA0
-  set B0 := rejSetAt D hD s l S hS (e.symm (default, gN)) with hB0
-  have hsym : ∀ (gW : WotsCoord D → BitVec 256) (a : WotsCoord D), (e.symm (gW, gN)) a.1 = gW a := by
-    intro gW a
-    show (if h : queryTag a.1.1 = TAG_H_WOTS then gW ⟨a.1, h⟩ else gN ⟨a.1, h⟩) = gW a
-    rw [dif_pos a.2]
-  have hneg : ∀ (gW : WotsCoord D → BitVec 256) (a : D), ¬ queryTag a.1 = TAG_H_WOTS →
-      (e.symm (gW, gN)) a = (e.symm (default, gN)) a := by
-    intro gW a ha
-    show (if h : queryTag a.1 = TAG_H_WOTS then gW ⟨a, h⟩ else gN ⟨a, h⟩) =
-      (if h : queryTag a.1 = TAG_H_WOTS then (default : WotsCoord D → BitVec 256) ⟨a, h⟩ else gN ⟨a, h⟩)
-    rw [dif_neg ha, dif_neg ha]
-  have key : ∀ gW : WotsCoord D → BitVec 256,
-      (∀ x ∈ S, FX (extend D ∅ (e.symm (gW, gN))) s l x = true) ↔ ∀ a ∈ A0, gW a ∈ B0 a := by
-    intro gW
-    refine (allFail_iff D hD s l S hS _).trans ?_
-    rw [searchSet_congr D hD s l S hS _ _ (hneg gW), rejSetAt_congr D hD s l S hS _ _ (hneg gW)]
-    exact forall₂_congr fun a _ => by rw [hsym gW a]
-  have hf : (Finset.univ.filter fun gW : WotsCoord D → BitVec 256 =>
-        ∀ x ∈ S, FX (extend D ∅ (e.symm (gW, gN))) s l x = true) =
-      Finset.univ.filter fun gW : WotsCoord D → BitVec 256 => ∀ a ∈ A0, gW a ∈ B0 a :=
-    Finset.filter_congr fun gW _ => key gW
-  have hcard : A0.card = S.card * htRadix l.val := card_searchSet D hD s l S hS _
-  have h := card_filter_forall_mem_dep A0 B0 (rejCount l.val) (fun a _ => rejSetAt_card D hD s l S hS _ a)
-  rw [hcard, card_bitVec_any] at h
-  rw [hf]
-  exact h
+    ((Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true).card : ℝ≥0∞) ≤
+      Budgets.resFailBound l.val ^ S.card * (Fintype.card (D → BitVec 256) : ℝ≥0∞) := by
+  classical
+  rcases S.eq_empty_or_nonempty with rfl | ⟨x0, hx0⟩
+  · simp only [Finset.card_empty, pow_zero, one_mul]
+    exact_mod_cast (Finset.card_filter_le _ _)
+  set π : D → Prop := fun a => queryTag a.1 = TAG_H_WOTS
+  set e := splitFn (V := BitVec 256) π
+  have h1 : (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true).card =
+      ∑ gN : {a : D // ¬ π a} → BitVec 256,
+        (Finset.univ.filter fun gW : WotsCoord D → BitVec 256 =>
+          ∀ x ∈ S, FX (extend D ∅ (e.symm (gW, gN))) s l x = true).card := by
+    have hcongr : (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true).card =
+        (Finset.univ.filter fun p : (WotsCoord D → BitVec 256) × ({a : D // ¬ π a} → BitVec 256) =>
+          ∀ x ∈ S, FX (extend D ∅ (e.symm p)) s l x = true).card := by
+      rw [← Fintype.card_subtype, ← Fintype.card_subtype]
+      exact Fintype.card_congr (e.subtypeEquiv fun g => by simp)
+    rw [hcongr, Finset.card_filter, ← Finset.univ_product_univ, Finset.sum_product, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun gN _ => by rw [Finset.card_filter]
+  have hfiber : ∀ gN : {a : D // ¬ π a} → BitVec 256,
+      ((Finset.univ.filter fun gW : WotsCoord D → BitVec 256 =>
+          ∀ x ∈ S, FX (extend D ∅ (e.symm (gW, gN))) s l x = true).card : ℝ≥0∞) ≤
+        Budgets.resFailBound l.val ^ S.card * (Fintype.card (WotsCoord D → BitVec 256) : ℝ≥0∞) := by
+    intro gN
+    let g0 : D → BitVec 256 := e.symm (default, gN)
+    let h0 : Hash := extend D ∅ g0
+    have hdummy : WotsCoord D :=
+      ⟨⟨wQ h0 s l.val x0 0, wQ_mem hD h0 s l (Finset.mem_range.mp (hS hx0)) (by decide)⟩, queryTag_wQ _ _ _ _ _⟩
+    let qOf : ℕ → ℕ → WotsCoord D := fun x c =>
+      if h : x < Ext12.prLeaves l ∧ c < HT_RES_SPACE then
+        ⟨⟨wQ h0 s l.val x c, wQ_mem hD h0 s l h.1 h.2⟩, queryTag_wQ _ _ _ _ _⟩
+      else hdummy
+    have heqPred : ∀ gW : WotsCoord D → BitVec 256,
+        (∀ x ∈ S, FX (extend D ∅ (e.symm (gW, gN))) s l x = true) ↔
+        (∀ x ∈ S, Budgets.resSearchFails l.val (carryX h0 s l.val x) (htWireRadix l.val) HT_CANDS
+          (htMaxCtr l.val) 0 0 (fun c => gW (qOf x c)) = true) := by
+      intro gW
+      have hneg : ∀ a : D, ¬ π a → e.symm (gW, gN) a = g0 a := by
+        intro a ha
+        show (if h : π a then gW ⟨a, h⟩ else gN ⟨a, h⟩) = (if h : π a then (default : WotsCoord D → BitVec 256) ⟨a, h⟩ else gN ⟨a, h⟩)
+        rw [dif_neg ha, dif_neg ha]
+      have ht01 := extend_agree_t01 D hneg
+      refine forall₂_congr fun x hx => ?_
+      rw [FX_eq_true]; unfold leafFail
+      rw [carryX_congr ht01 s l.val x]
+      have hfeq : ∀ r' j', r' < htWireRadix l.val → j' < HT_CANDS → (0 < r' ∨ (r' = 0 ∧ 0 ≤ j')) →
+          extend D ∅ (e.symm (gW, gN)) (wQ (extend D ∅ (e.symm (gW, gN))) s l.val x (r' + j' * htWireRadix l.val)) =
+          gW (qOf x (r' + j' * htWireRadix l.val)) := by
+        intro r' j' hr' hj' _
+        have hc : r' + j' * htWireRadix l.val < HT_RES_SPACE := by
+          rw [htWireRadix_eq l.val] at hr' ⊢; unfold HT_RES_SPACE
+          have : j' * 278528 + 278528 ≤ HT_CANDS * 278528 := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hj'
+          omega
+        have hxlt : x < Ext12.prLeaves l := Finset.mem_range.mp (hS hx)
+        rw [wQ_congr ht01 s l.val x (r' + j' * htWireRadix l.val)]
+        have hmem : wQ h0 s l.val x (r' + j' * htWireRadix l.val) ∈ D := wQ_mem hD h0 s l hxlt hc
+        rw [extend_empty_apply, dif_pos hmem]
+        have hsym : ∀ (a : D) (ha : π a), e.symm (gW, gN) a = gW ⟨a, ha⟩ := by
+          intro a ha
+          show (if h : π a then gW ⟨a, h⟩ else gN ⟨a, h⟩) = gW ⟨a, ha⟩
+          rw [dif_pos ha]
+        rw [hsym ⟨wQ h0 s l.val x (r' + j' * htWireRadix l.val), hmem⟩ (queryTag_wQ _ _ _ _ _)]
+        simp only [qOf]
+        rw [dif_pos (And.intro hxlt hc)]
+      rw [Budgets.resSearchFails_congr l.val _ (htWireRadix l.val) HT_CANDS (htMaxCtr l.val) 0 0 _
+        (fun c => gW (qOf x c)) hfeq (by unfold HT_CANDS; omega)]
+    rw [Finset.filter_congr (fun gW _ => heqPred gW), ← Fintype.card_subtype]
+    have hb := Budgets.card_forall_resSearchFails_le (α := WotsCoord D) S (fun _ => l.val)
+      (fun x => carryX h0 s l.val x) qOf
+      (fun x _ => carryX_lt h0 s l.val x)
+      (fun x hx c1 c2 hc1 hc2 heq => by
+        have hc1' : c1 < HT_RES_SPACE := hc1
+        have hc2' : c2 < HT_RES_SPACE := hc2
+        have hR : HT_RES_SPACE < 2 ^ 24 := by unfold HT_RES_SPACE HT_CANDS; norm_num
+        have hxlt := Finset.mem_range.mp (hS hx)
+        simp only [qOf] at heq
+        rw [dif_pos (And.intro hxlt hc1'), dif_pos (And.intro hxlt hc2')] at heq
+        have hq := congrArg (fun a : WotsCoord D => a.1.1) heq
+        exact (wQ_inj l.isLt (lt_trans hxlt (prLeaves_lt l)) (lt_trans hxlt (prLeaves_lt l))
+          (lt_trans hc1' hR) (lt_trans hc2' hR) hq).2)
+      (fun x1 hx1 x2 hx2 hne c1 c2 hc1 hc2 heq => by
+        have hc1' : c1 < HT_RES_SPACE := hc1
+        have hc2' : c2 < HT_RES_SPACE := hc2
+        have hR : HT_RES_SPACE < 2 ^ 24 := by unfold HT_RES_SPACE HT_CANDS; norm_num
+        have hx1lt := Finset.mem_range.mp (hS hx1)
+        have hx2lt := Finset.mem_range.mp (hS hx2)
+        simp only [qOf] at heq
+        rw [dif_pos (And.intro hx1lt hc1'), dif_pos (And.intro hx2lt hc2')] at heq
+        have hq := congrArg (fun a : WotsCoord D => a.1.1) heq
+        exact hne (wQ_inj l.isLt (lt_trans hx1lt (prLeaves_lt l)) (lt_trans hx2lt (prLeaves_lt l))
+          (lt_trans hc1' hR) (lt_trans hc2' hR) hq).1)
+    rw [Finset.prod_const] at hb
+    have hcardInst : ∀ {γ : Type} (i₁ i₂ : Fintype γ), @Fintype.card γ i₁ = @Fintype.card γ i₂ :=
+      fun i₁ i₂ => @Fintype.card_congr _ _ i₁ i₂ (Equiv.refl _)
+    exact le_trans (by exact_mod_cast le_of_eq (hcardInst _ _)) hb
+  rw [h1, Nat.cast_sum]
+  refine (Finset.sum_le_sum fun gN _ => hfiber gN).trans ?_
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have hcardProd : (Fintype.card ({a : D // ¬ π a} → BitVec 256) : ℝ≥0∞) *
+      (Fintype.card (WotsCoord D → BitVec 256) : ℝ≥0∞) = (Fintype.card (D → BitVec 256) : ℝ≥0∞) := by
+    rw [← Nat.cast_mul, mul_comm, ← Fintype.card_prod]
+    exact_mod_cast (Fintype.card_congr e).symm
+  rw [show (Fintype.card ({a : D // ¬ π a} → BitVec 256) : ℝ≥0∞) *
+      (Budgets.resFailBound l.val ^ S.card * (Fintype.card (WotsCoord D → BitVec 256) : ℝ≥0∞)) =
+      Budgets.resFailBound l.val ^ S.card *
+        ((Fintype.card ({a : D // ¬ π a} → BitVec 256) : ℝ≥0∞) * (Fintype.card (WotsCoord D → BitVec 256) : ℝ≥0∞)) by ring,
+    hcardProd]
 
 /-- Union bound over `k`-sets of leaves. -/
 theorem card_failCount_le (D : Finset Query) (s : BitVec 128) (l : Fin 4) (k : ℕ) :
@@ -531,41 +455,34 @@ theorem probEvent_tableDraw (D : Finset Query) (E : (D → BitVec 256) → Prop)
 theorem prob_failCount_fixedKey (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (k : ℕ) :
     Pr[fun g => k ≤ Ext12.failCount (FX (extend D ∅ g) s) l | tableDraw D] ≤
       ENNReal.ofReal (((Ext12.prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ 30)⁻¹) ^ k) := by
-  rw [probEvent_tableDraw]
-  refine ENNReal.ofReal_le_ofReal ?_
+  unfold tableDraw
+  rw [probEvent_uniformSample]
   set N : ℕ := Fintype.card (D → BitVec 256) with hNdef
-  set R : ℕ := htRadix l.val with hR
-  set q : ℝ := (rejCount l.val : ℝ) / 2 ^ 256 with hq
-  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast Fintype.card_pos
-  have hS : ∀ S ∈ (Finset.range (Ext12.prLeaves l)).powersetCard k,
-      (((Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true).card : ℕ) : ℝ) =
-        (N : ℝ) * q ^ (k * R) := by
-    intro S hSm
-    obtain ⟨hsub, hcard⟩ := Finset.mem_powersetCard.mp hSm
-    have hc := card_allFail D hD s l S hsub
-    rw [hcard] at hc
-    have hcR : ((((Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S,
-          FX (extend D ∅ g) s l x = true).card : ℕ) : ℝ) * ((2 : ℝ) ^ 256) ^ (k * R)) =
-        (N : ℝ) * (rejCount l.val : ℝ) ^ (k * R) := by exact_mod_cast hc
-    have h2 : ((2 : ℝ) ^ 256) ^ (k * R) ≠ 0 := by positivity
-    rw [hq, div_pow, ← mul_div_assoc, eq_div_iff h2]
-    exact hcR
-  have hsum := card_failCount_le D s l k
-  have hsumR : (((Finset.univ.filter fun g : D → BitVec 256 =>
-      k ≤ Ext12.failCount (FX (extend D ∅ g) s) l).card : ℕ) : ℝ) ≤
-      ∑ S ∈ (Finset.range (Ext12.prLeaves l)).powersetCard k, (N : ℝ) * q ^ (k * R) := by
-    rw [← Finset.sum_congr rfl hS]
-    exact_mod_cast hsum
-  rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_range, nsmul_eq_mul] at hsumR
-  have hq0 : 0 ≤ q := by rw [hq]; positivity
-  have hqR : q ^ R ≤ ((2 : ℝ) ^ 30)⁻¹ := rej_ratio_pow_le l.val l.isLt
-  have hpow : q ^ (k * R) ≤ (((2 : ℝ) ^ 30)⁻¹) ^ k := by
-    rw [mul_comm k R, pow_mul]
-    exact pow_le_pow_left₀ (pow_nonneg hq0 R) hqR k
-  rw [div_le_iff₀ hNpos]
-  calc _ ≤ ((Ext12.prLeaves l).choose k : ℝ) * ((N : ℝ) * q ^ (k * R)) := hsumR
-    _ = ((Ext12.prLeaves l).choose k : ℝ) * q ^ (k * R) * N := by ring
-    _ ≤ ((Ext12.prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ 30)⁻¹) ^ k * N := by gcongr
+  have hN0 : (N : ℝ≥0∞) ≠ 0 := by exact_mod_cast Fintype.card_pos.ne'
+  have hNt : (N : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+  have hsum : ((Finset.univ.filter fun g : D → BitVec 256 => k ≤ Ext12.failCount (FX (extend D ∅ g) s) l).card : ℝ≥0∞) ≤
+      ∑ S ∈ (Finset.range (Ext12.prLeaves l)).powersetCard k,
+        ((Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true).card : ℝ≥0∞) := by
+    rw [← Nat.cast_sum]; exact_mod_cast card_failCount_le D s l k
+  have hfb : Budgets.resFailBound l.val ≤ ENNReal.ofReal (((2 : ℝ) ^ 30)⁻¹) := by
+    rw [Budgets.resFailBound_eq_ofReal]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have h := Budgets.ht_range_fail l.val l.isLt
+    unfold PR_BITS at h
+    simpa [one_div, inv_pow] using h
+  have hbound : ((Finset.univ.filter fun g : D → BitVec 256 => k ≤ Ext12.failCount (FX (extend D ∅ g) s) l).card : ℝ≥0∞) ≤
+      (((Ext12.prLeaves l).choose k : ℕ) : ℝ≥0∞) * (ENNReal.ofReal (((2 : ℝ) ^ 30)⁻¹)) ^ k * (N : ℝ≥0∞) := by
+    refine hsum.trans ?_
+    refine (Finset.sum_le_sum (g := fun _ => (ENNReal.ofReal (((2 : ℝ) ^ 30)⁻¹)) ^ k * (N : ℝ≥0∞))
+      fun S hSm => ?_).trans ?_
+    · obtain ⟨hsub, hcard⟩ := Finset.mem_powersetCard.mp hSm
+      have hc := card_allFail_le D hD s l S hsub
+      rw [hcard] at hc
+      exact hc.trans (mul_le_mul' (pow_le_pow_left' hfb k) le_rfl)
+    · rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_range, nsmul_eq_mul, mul_assoc]
+  rw [ENNReal.div_le_iff_le_mul (Or.inl hN0) (Or.inl hNt)]
+  refine hbound.trans ?_
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_pow (by positivity)]
 
 /-- **`PRTailHyp` discharged** for the real game's key/oracle law (any `D` covering the counter searches). -/
 theorem prTailHyp_2899 (D : Finset Query) (hD : CoversWots D) : Ext12.PRTailHyp (keyOracleDraw D) (Fω D) := by
@@ -1014,8 +931,9 @@ theorem leafFail_congr_notHMsg {h h' : Hash} (hh : ∀ q, queryTag q ≠ TAG_H_M
   have hcar : carryX h skSeed l x = carryX h' skSeed l x := carryX_congr h01 skSeed l x
   unfold leafFail
   rw [hcar]
-  exact forall₂_congr fun c _ =>
-    Iff.of_eq (congrArg (fun a : BitVec 256 => decodeHWotsTarget l (carryX h' skSeed l x) a = none) (hw c))
+  rw [Budgets.resSearchFails_congr l _ (htWireRadix l) HT_CANDS (htMaxCtr l) 0 0 _
+    (fun c => h' (wQ h' skSeed l x c))
+    (fun r' j' _ _ _ => hw (r' + j' * htWireRadix l)) (by unfold HT_CANDS; omega)]
 
 /-- **Independence of the trials from the path verdict.**  `pathOK` reads no `H_msg` answer: two oracles that agree
 on every non-`H_msg` query give the same verdict (so the `H_msg` trial answers, at distinct inputs, are independent of

@@ -115,20 +115,38 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             rw [h0, hwf] at hal; dsimp only at hal
             split_ifs at hal with hcond
             injection hal with hans
-            have hdec' : decodeHWots0 w.l.val (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val)
-                (ω.wotsRaw w) ⟨c, hcond.2.2.1⟩) = some cw0 := by
-              change decodeHWots0 w.l.val (ω.wotsRaw w ⟨c, lt_of_lt_of_le hcond.2.2.1
-                (htSearchCap_le M_WOTS w.l.val)⟩) = some cw0
-              rw [← decodeHWotsTarget_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w), hans]
-              exact hdec
-            have hf1 := firstSome_eq_of_inSearchPrefix_some (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
-              (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (ω.wotsRaw w)) c cw0
-              hcond.2.2 hdec'
+            let idx : Fin (htResCap M_WOTS) :=
+              ⟨resIdxOfCtr (htWireRadix w.l.val) HT_CANDS c, (inResSearchPrefix_lt hcond.2.2).2⟩
+            have hcSpace : c < HT_CANDS * htWireRadix w.l.val := by
+              rw [htWireRadix_eq]; exact (inResSearchPrefix_lt hcond.2.2).1
+            have hctrIdx : ctrOfResIdx (htWireRadix w.l.val) HT_CANDS (0 + idx.val) = c := by
+              simp only [Nat.zero_add]
+              exact ctrOfResIdx_resIdxOfCtr (htWireRadix_pos _) (by decide) hcSpace
+            have hdec' : decodeHWotsCarry w.l.val (vecPrefix (htResCap M_WOTS) (htResCap_le M_WOTS)
+                (ω.wotsRaw w) idx) = some (cw0, 0) := by
+              apply (decodeHWotsTarget_some_iff w.l.val 0 _ cw0).mp
+              change decodeHWots0 w.l.val _ = some cw0
+              rw [← decodeHWotsTarget_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)]
+              change decodeHWotsTarget w.l.val (auth0CarryOf ω.v w)
+                (carryShift w.l.val (auth0CarryOf ω.v w)
+                  (ω.wotsRaw w ⟨resIdxOfCtr (htWireRadix w.l.val) HT_CANDS c,
+                    lt_of_lt_of_le (inResSearchPrefix_lt hcond.2.2).2 (htResCap_le M_WOTS)⟩)) = some cw0
+              rw [hans]; exact hdec
+            have hbound : 0 + htResCap M_WOTS ≤ HT_CANDS * htWireRadix w.l.val := by
+              rw [Nat.zero_add, htWireRadix_eq]; exact htResCap_le_space M_WOTS
+            have hf1 : resSearchFirst w.l.val M_WOTS (ω.wotsRaw w) = some (c, cw0) := by
+              unfold resSearchFirst
+              have h := resSearchFirstAux_eq_of_inResPrefixAux_some (decodeHWotsCarry w.l.val) 0
+                (htWireRadix w.l.val) HT_CANDS (htWireRadix_pos _) (by decide)
+                (htMaxCtr w.l.val) (htResCap M_WOTS) 0
+                (vecPrefix (htResCap M_WOTS) (htResCap_le M_WOTS) (ω.wotsRaw w)) idx cw0
+                hbound (by rw [hctrIdx]; exact hcond.2.2) hdec'
+              rwa [hctrIdx] at h
             have hf2 := hdi2.hswRaw w ctr0 cw0 (hsw2 ▸ hsw)
             rw [hf1] at hf2; injection hf2 with hp
             rcases Prod.mk.inj hp with ⟨hcEq, _⟩
             have hc24 : ctr0 < 2 ^ 24 :=
-              lt_of_lt_of_le (lt_of_lt_of_le (hcEq ▸ hcond.2.2.1) (htSearchCap_le M_WOTS w.l.val)) M_WOTS_le_pow24
+              lt_trans (hcEq ▸ (inResSearchPrefix_lt hcond.2.2).1) (by decide : HT_RES_SPACE < 2 ^ 24)
             exact ⟨by rw [hcEq, Nat.mod_eq_of_lt hc24], hcond.2.1⟩
           · exfalso
             obtain ⟨hfo, _, _, hmem4⟩ := hseenInv q hseen

@@ -39,13 +39,12 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1200000
 
-attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt
+attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt overlayResSearchAux resSearchFirstAux inResPrefixAux
 
 /-- Planted result of the layer-`l` `H_wots` search at position `pos`. -/
 noncomputable def plantedWots {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (l : Fin D_LAYERS)
     (pos : Fin (2 ^ H_TOTAL)) : Option (Nat × WotsDigits) :=
-  firstSome (decodeHWots0 l.val) (htSearchCap mWots l.val)
-    (vecPrefix (htSearchCap mWots l.val) (htSearchCap_le mWots l.val) (ω.wotsRaw (wotsLeafOfPos l pos)))
+  resSearchFirst l.val mWots (ω.wotsRaw (wotsLeafOfPos l pos))
 
 /-- One PR trial from secrets: `H_msg` from `base` at `R_i`, then the four planted searches. -/
 noncomputable def trialFromSecrets {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
@@ -218,29 +217,28 @@ private theorem firstSome_carryShift (l carry : Nat) (hc : carry < htCarryT l) :
 theorem honestWotsSearch_fullOverlay {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WOTS)
     (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_LAYERS) :
     honestWotsSearch (fullOverlay base ω) ω.v (wotsLeafOfPos l pos) = plantedWots ω l pos := by
-  unfold honestWotsSearch plantedWots
+  unfold honestWotsSearch plantedWots resSearchFirst
   let w := wotsLeafOfPos l pos
-  let k := htSearchCap M_WOTS l.val
-  have hkEq : htMaxCtr l.val = k := (htSearchCap_M_WOTS l.val l.isLt).symm
-  let raw0 : Fin k → BitVec 256 := vecPrefix k (htSearchCap_le M_WOTS l.val) (ω.wotsRaw w)
+  let k := htResCap M_WOTS
+  have hkEq : k = HT_CANDS * htWireRadix w.l.val := by
+    rw [htWireRadix_eq w.l.val]; exact htResCap_M_WOTS
+  let raw0 : Fin k → BitVec 256 := vecPrefix k (htResCap_le M_WOTS) (ω.wotsRaw w)
   let rawC : Fin k → BitVec 256 := fun i => carryShift w.l.val (auth0CarryOf ω.v w) (raw0 i)
-  have hev := eval_searchLoop_eq_firstSome (fullOverlay base ω)
+  have hev := eval_resSearch_eq_resSearchFirstAux (fullOverlay base ω)
     (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2)
-    (decodeHWotsTarget w.l.val (auth0CarryOf ω.v w)) k 0 rawC
-    (fun c hc => by
-      rw [Nat.zero_add]
-      have hc0 : inSearchPrefix (decodeHWots0 w.l.val) k raw0 c.val := by
-        refine ⟨hc.1, fun j hj => ?_⟩
-        have h := hc.2 j hj
-        rwa [decodeHWotsTarget_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)] at h
-      exact fullOverlay_wireHWots M_WOTS_le_pow24 base ω w c hc0)
-  change evalWithAnswerFn (fullOverlay base ω) (searchLoop
-      (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2)
-      (decodeHWotsTarget w.l.val (auth0CarryOf ω.v w)) (htMaxCtr l.val) 0) = _
-  have hmap0 : ∀ o : Option (Nat × WotsDigits), (fun p : Nat × WotsDigits => (0 + p.1, p.2)) <$> o = o := by
-    intro o; cases o <;> simp
-  rw [hkEq, hev, hmap0]
-  exact firstSome_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w) k raw0
+    (decodeHWotsCarry w.l.val) (auth0CarryOf ω.v w) (htWireRadix w.l.val) HT_CANDS (by decide)
+    (htMaxCtr w.l.val) 0 0 k rawC (by decide) (by simpa using hkEq)
+    (fun idx hc => by
+      simp only [Nat.zero_mul, Nat.zero_add] at hc ⊢
+      have hc0 : inResSearchPrefix w.l.val M_WOTS (ω.wotsRaw w)
+          (ctrOfResIdx (htWireRadix w.l.val) HT_CANDS idx.val) :=
+        (inResPrefixAux_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)
+          (htWireRadix w.l.val) HT_CANDS (htMaxCtr w.l.val) k 0 raw0 _).mp hc
+      exact fullOverlay_wireHWots base ω w idx hc0)
+  simp only [Nat.zero_mul, Nat.zero_add] at hev
+  rw [hev]
+  exact resSearchFirstAux_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)
+    (htWireRadix w.l.val) HT_CANDS (htMaxCtr w.l.val) k 0 raw0
 
 /-- EXT-8's `TrialRejected` under `fullOverlay` is "the secret trial returns `none`". -/
 theorem trialRejected_iff {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WOTS) (msg : Message) (i : Nat) :

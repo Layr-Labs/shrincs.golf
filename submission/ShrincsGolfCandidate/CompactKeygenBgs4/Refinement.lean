@@ -1792,8 +1792,8 @@ theorem keygen_output (h : Hash) (sk : SecretKey) :
   unfold Submission.run
   rw [show Compact.submission.image .keygen = Compact.keygenImage from rfl, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
   dsimp only
-  rw [if_pos hexit, show Compact.submission.sizes = bgs4Sizes from rfl, show Compact.submission.layout = bgs4Layout from rfl,
-    ← hout, show idealProgram .keygen sk = keygenIdeal sk from rfl]
+  rw [if_pos hexit]
+  exact hout.symm
 
 theorem keygen_termination (h : Hash) (sk : SecretKey) :
     (evalWithAnswerFn h (Compact.submission.run .keygen sk)).cycles < CYCLE_LIMIT := by

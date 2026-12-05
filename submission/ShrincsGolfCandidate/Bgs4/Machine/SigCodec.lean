@@ -338,7 +338,7 @@ theorem NarrSigAtVer.carried_at {s : MachineState} {p : ParsedSig}
 /-- Product of the first `l` counter radices. -/
 def ctrProd : Nat → Nat
   | 0 => 1
-  | l + 1 => ctrProd l * htMaxCtr l
+  | l + 1 => ctrProd l * htWireRadix l
 
 /-- Product of all four counter radices. -/
 def CTRP : Nat := ctrProd 4
@@ -346,7 +346,7 @@ def CTRP : Nat := ctrProd 4
 theorem ctrProd_pos (l : Nat) : 0 < ctrProd l := by
   induction l with
   | zero => decide
-  | succ l ih => exact Nat.mul_pos ih (htMaxCtr_pos l)
+  | succ l ih => exact Nat.mul_pos ih (htWireRadix_pos l)
 
 /-- Product of the first `l` carried `sq` radices (`[46, 46, 65, 65]`). -/
 def sqProd : Nat → Nat
@@ -383,14 +383,14 @@ theorem hiProd_succ (j : Nat) : hiProd (j + 1) = hiProd j * hiRad j := by
 
 set_option maxRecDepth 100000 in
 theorem smallRadices_eq :
-    smallRadices = [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3, 46, 46, 65, 65] ++
+    smallRadices = [htWireRadix 0, htWireRadix 1, htWireRadix 2, htWireRadix 3, 46, 46, 65, 65] ++
       (List.replicate 12 141 ++ List.replicate 164 67) := by
   decide +kernel
 
 theorem smallRadices_length : smallRadices.length = 184 := by
   rw [smallRadices_eq]; rfl
 
-theorem smallRadices_getD_lo {l : Nat} (hl : l < 4) : smallRadices.getD l 0 = htMaxCtr l := by
+theorem smallRadices_getD_lo {l : Nat} (hl : l < 4) : smallRadices.getD l 0 = htWireRadix l := by
   rw [smallRadices_eq]
   interval_cases l <;> rfl
 
@@ -400,7 +400,7 @@ theorem smallRadices_getD_sq {l : Nat} (hl : l < 4) : smallRadices.getD (4 + l) 
 
 theorem smallRadices_getD_hi {j : Nat} (hj : j < 176) : smallRadices.getD (8 + j) 0 = hiRad j := by
   rw [smallRadices_eq, List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp)]
-  have hl : [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3, 46, 46, 65, 65].length = 8 := rfl
+  have hl : [htWireRadix 0, htWireRadix 1, htWireRadix 2, htWireRadix 3, 46, 46, 65, 65].length = 8 := rfl
   rw [hl, show 8 + j - 8 = j by omega]
   unfold hiRad
   by_cases h12 : j < 12
@@ -453,7 +453,7 @@ theorem decode_getD : ∀ (rs : List Nat) (v i : Nat), i < rs.length →
 
 /-- Counter digit `l` of `decode smallRadices V`. -/
 theorem decode_small_lo (V : Nat) {l : Nat} (hl : l < 4) :
-    (FracCodec.decode smallRadices V).getD l 0 = (V / ctrProd l) % htMaxCtr l := by
+    (FracCodec.decode smallRadices V).getD l 0 = (V / ctrProd l) % htWireRadix l := by
   rw [decode_getD _ _ _ (by rw [smallRadices_length]; omega), smallRadices_take_lo (by omega),
     smallRadices_getD_lo hl]
 

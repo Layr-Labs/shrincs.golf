@@ -125,8 +125,8 @@ theorem trial_to_real {W FB DB : ENNReal} {w fb db : ℝ} (cs cn cd : Nat) {CS C
 
 /-! ### Growing regime -/
 
-noncomputable def ΩR : ℝ := 43791
-noncomputable def κR : ℝ := (3521 : ℝ) / 1000000000000
+noncomputable def ΩR : ℝ := 45252
+noncomputable def κR : ℝ := (5171 : ℝ) / 1000000000000
 noncomputable def LamR (j : Nat) : ℝ := zrR * (1 + κR * j)
 
 theorem κR_nonneg : 0 ≤ κR := by unfold κR; norm_num
@@ -171,7 +171,7 @@ theorem lam_pow_succ_le (j t : Nat) (ht : t ≤ M_FTS) : LamR (j + 1) ^ t ≤ 33
         (pow_nonneg (le_trans zero_le_one (lam_ge_one _)) _)
     _ = 33 / 20 * LamR j ^ t := mul_comm _ _
 
-theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 148 := by
+theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 150 := by
   have hk := κR_nonneg
   have hz1 := one_le_zrR
   calc LamR JJ ^ t ≤ LamR JJ ^ M_FTS := pow_le_pow_right₀ (lam_ge_one _) ht
@@ -183,21 +183,21 @@ theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 148 := b
           linarith [Real.add_one_le_exp (κR * JJ)]
     _ = Real.exp (M_FTS * (zrR - 1) + M_FTS * κR * JJ) := by
         rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]; ring_nf
-    _ ≤ Real.exp (148 * Real.log 2) := by
+    _ ≤ Real.exp (150 * Real.log 2) := by
         apply Real.exp_le_exp.mpr
         have hl := Real.log_two_gt_d9
         unfold M_FTS FTS_CTR_BITS zrR κR JJ
         norm_num
         nlinarith [hl]
-    _ = 2 ^ 148 := by
-        rw [show (148 : ℝ) * Real.log 2 = (((148 : Nat) : ℝ)) * Real.log 2 by norm_num, Real.exp_nat_mul,
+    _ = 2 ^ 150 := by
+        rw [show (150 : ℝ) * Real.log 2 = (((150 : Nat) : ℝ)) * Real.log 2 by norm_num, Real.exp_nat_mul,
           Real.exp_log (by norm_num)]
 
 set_option maxRecDepth 100000 in
 set_option exponentiation.threshold 1000 in
-theorem Ujt_JJ_eq : Ujt JJ = ΩR * 2 ^ 148 := by
+theorem Ujt_JJ_eq : Ujt JJ = ΩR * 2 ^ 150 := by
   rw [Ujt_JJ]; unfold ΩR
-  have h : (15625150927821672287855850222040710379334214352896 : ℕ) = 43791 * 2 ^ 148 := by norm_num
+  have h : (64585812590330096537649556689528553911592050229248 : ℕ) = 45252 * 2 ^ 150 := by norm_num
   exact_mod_cast h
 
 /-- Growing-regime constants: `(G2)` the danger weight fits `κ`, `(G3)` a fresh attempt stays below `W`. -/

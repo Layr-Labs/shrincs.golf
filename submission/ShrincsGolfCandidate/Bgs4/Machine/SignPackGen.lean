@@ -51,7 +51,7 @@ theorem Steps.det {image : Image} {s t t' : MachineState} {k c c' : Nat}
 /-! ### 1. Digit bounds without `Encodable` -/
 
 /-- Counters in range (the only value fact the control flow needs). -/
-def CtrsOK (p : ParsedSig) : Prop := ∀ l : Fin D_LAYERS, p.ctrsHt l < htMaxCtr l.val
+def CtrsOK (p : ParsedSig) : Prop := ∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val
 
 theorem node_div_lt (x : Node) (k : Nat) (hk : 97 ≤ k) : x.toNat / 2 ^ k < 2 ^ 32 := by
   apply Nat.div_lt_of_lt_mul
@@ -63,7 +63,7 @@ theorem smallDigits_lt32 (p : ParsedSig) (hc : CtrsOK p) {d : Nat} (hd : d < 184
   rw [smallDigits_getD p hd]
   unfold smallDigitAt
   split_ifs with h0 hsq h1 h2
-  · have := hc ⟨d, h0⟩; have := htMaxCtr_le d; dsimp only at *; omega
+  · have := hc ⟨d, h0⟩; have := htWireRadix_le d; have := htMaxCtr_le d; dsimp only at *; omega
   · dsimp only; split_ifs
     · exact node_div_lt _ (htCarryRawBits (d - 4)) (by
         have : d - 4 = 0 ∨ d - 4 = 1 ∨ d - 4 = 2 ∨ d - 4 = 3 := by omega
@@ -430,19 +430,17 @@ theorem ps_ctr_iter_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Pars
     rw [bv_ofNat_shl, show (11328#64 : Word) = BitVec.ofNat 64 11328 from rfl, bv_ofNat_add]
     rw [show l * 2 ^ 7 + 11328 = 11328 + 128 * l by omega]
   have hobl : psS57.res.obligs u := by
-    simp only [Result.obligs, psS57.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h9, h7, h3]
-    rw [ctr_addr, hA7]
-    exact ⟨accessValid_of_nat _ 8 (by rw [ctrW_toNat hl]; unfold MEMORY_BYTES; omega) (by rw [ctrW_toNat hl]; omega),
-      accessValid_of_nat _ 8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega)
-        (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)⟩
+    simp only [Result.obligs, psS57.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h9, h3]
+    rw [ctr_addr]
+    exact accessValid_of_nat _ 8 (by rw [ctrW_toNat hl]; unfold MEMORY_BYTES; omega) (by rw [ctrW_toNat hl]; omega)
   have hst0 := symRun_reloc psS57 psI57 (CodeAt.sub codeAt_ps 57 10 (by decide)) u hpc hobl
   set u0 := psS57.res.st.toState u (psS57.res.pc.eval u + (pcP 57 - 0x1000#64)) with hu0
   have hr0 : RegsPreserved [.x5, .x6, .x10, .x11] u u0 := SymState.regsPreserved psP57 u _
   have hm0 : ∀ a, u0.getMem a = u.getMem a := SymState.memEq_of_nil psM57 u _
   have hu0pc : u0.pc = pcP 67 := by simp only [hu0, SymState.toState_pc, psS57.res, E.eval]; decide
   have hu0a0 : u0.getReg .x10 = BitVec.ofNat 64 (smallRadices.getD l 0) := by
-    simp only [hu0, SymState.toState_getReg, psS57.res, RegFile.get, E.eval, BinOp.eval, h9, h7]
-    rw [hp_radix_addr' l, hp6, smallRadices_getD_lo hl]
+    simp only [hu0, SymState.toState_getReg, psS57.res, RegFile.get, E.eval, BinOp.eval]
+    rw [smallRadices_getD_lo hl]; rfl
   have hu0a1 : u0.getReg .x11 = BitVec.ofNat 64 ((smallDigits p).getD l 0) := by
     simp only [hu0, SymState.toState_getReg, psS57.res, RegFile.get, E.eval, BinOp.eval, h9, h3]
     rw [ctr_addr, hfr.keep hsp (Or.inl (by rw [ctrW_toNat hl]; omega)), hctrs ⟨l, by unfold D_LAYERS; omega⟩,
@@ -726,12 +724,7 @@ theorem final_halts (s : MachineState) (hpc : s.pc = 0x14b4#64) (p : ParsedSig) 
   obtain ⟨t1, hst1, hpc1⟩ := packSig_halts s1 rfl p hc hnarr1 hctrs1 ht1 hsp1
   have hpc1' : t1.pc = 0x14b8#64 := by
     rw [hpc1]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
-  have hst2 := symRun_reloc fSymRet fIndepRet codeAt_f290 t1 hpc1' trivial
-  set t := fSymRet.res.st.toState t1 (fSymRet.res.pc.eval t1 + (0x14b8#64 - 0x1000#64)) with ht_def
-  refine ⟨t, Steps.of_eq (hj.trans (hst1.trans hst2)) rfl rfl, ?_, ?_, ?_⟩
-  · rw [CodeAt.fetch_at codeAt_f292 0 _ rfl _ (by simp only [t, SymState.toState_pc, fSymRet.res, E.eval]; decide),
-      decode_ecall]
-  · simp [t, fSymRet.res, RegFile.get, E.eval]
-  · simp [t, fSymRet.res, RegFile.get, E.eval]
+  obtain ⟨t, hst2, hf, h5, h10, -, -⟩ := compact_steps t1 hpc1'
+  exact ⟨t, Steps.of_eq (hj.trans (hst1.trans hst2)) rfl rfl, hf, h5, h10⟩
 
 end ShrincsGolfCandidate.Bgs4.Machine.SignPackGen

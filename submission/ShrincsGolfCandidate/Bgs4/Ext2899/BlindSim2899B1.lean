@@ -409,10 +409,10 @@ noncomputable def allowedAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (s
       match wotsFrame q with
       | some (w, c, lt, rt) =>
           if h : (st.sw w).isSome ∧ (lt, rt) = honestMsgPair ω.v w ∧
-              inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
-                (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
+              inResSearchPrefix w.l.val mWots (ω.wotsRaw w) c then
             some (carryShift w.l.val (auth0CarryOf ω.v w)
-              (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩))
+              (ω.wotsRaw w ⟨resIdxOfCtr (htWireRadix w.l.val) HT_CANDS c,
+                lt_of_lt_of_le (inResSearchPrefix_lt h.2.2).2 (htResCap_le mWots)⟩))
           else none
       | none => none
 

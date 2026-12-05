@@ -66,7 +66,7 @@ private theorem pow_le_three_pow_mul_factorial : ∀ k : Nat, (k : ℝ) ^ k ≤ 
       _ = (3 : ℝ) ^ (k + 1) * ((k + 1).factorial : ℝ) := by
           rw [Nat.factorial_succ, Nat.cast_mul, pow_succ']; ring
 
-theorem choose_div32_le (n : Nat) (h32 : n = 32 * (n / 32)) :
+theorem choose_div32_le (n : Nat) (h32 : n ≤ 33 * (n / 32)) :
     (n.choose (n / 32) : ℝ) ≤ (2 : ℝ) ^ (7 * (n / 32)) := by
   set k := n / 32 with hk
   have h1 : (n.choose k : ℝ) * (k.factorial : ℝ) ≤ (n : ℝ) ^ k := by
@@ -84,28 +84,29 @@ theorem choose_div32_le (n : Nat) (h32 : n = 32 * (n / 32)) :
   by_cases hk0 : k = 0
   · rw [hk0]; simp
   · have hkpos : (0 : ℝ) < (k : ℝ) ^ k := pow_pos (by exact_mod_cast Nat.pos_of_ne_zero hk0) k
-    have hn : (n : ℝ) = 32 * (k : ℝ) := by exact_mod_cast h32
-    rw [hn, mul_pow] at h2
-    have h3 : (n.choose k : ℝ) * (k : ℝ) ^ k ≤ (96 : ℝ) ^ k * (k : ℝ) ^ k := by
+    have hn : (n : ℝ) ≤ 33 * (k : ℝ) := by exact_mod_cast h32
+    have h3 : (n.choose k : ℝ) * (k : ℝ) ^ k ≤ (99 : ℝ) ^ k * (k : ℝ) ^ k := by
       calc (n.choose k : ℝ) * (k : ℝ) ^ k
-          ≤ (3 : ℝ) ^ k * ((32 : ℝ) ^ k * (k : ℝ) ^ k) := h2
-        _ = ((3 : ℝ) * 32) ^ k * (k : ℝ) ^ k := by rw [mul_pow]; ring
-        _ = (96 : ℝ) ^ k * (k : ℝ) ^ k := by norm_num
-    have h4 : (n.choose k : ℝ) ≤ (96 : ℝ) ^ k := le_of_mul_le_mul_right h3 hkpos
-    calc (n.choose k : ℝ) ≤ (96 : ℝ) ^ k := h4
+          ≤ (3 : ℝ) ^ k * (n : ℝ) ^ k := h2
+        _ ≤ (3 : ℝ) ^ k * (33 * (k : ℝ)) ^ k :=
+            mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (Nat.cast_nonneg n) hn k) (by positivity)
+        _ = ((3 : ℝ) * 33) ^ k * (k : ℝ) ^ k := by rw [mul_pow, mul_pow]; ring
+        _ = (99 : ℝ) ^ k * (k : ℝ) ^ k := by norm_num
+    have h4 : (n.choose k : ℝ) ≤ (99 : ℝ) ^ k := le_of_mul_le_mul_right h3 hkpos
+    calc (n.choose k : ℝ) ≤ (99 : ℝ) ^ k := h4
       _ ≤ (128 : ℝ) ^ k := pow_le_pow_left₀ (by norm_num) (by norm_num) k
       _ = ((2 : ℝ) ^ 7) ^ k := by norm_num
       _ = (2 : ℝ) ^ (7 * k) := by rw [← pow_mul]
 
 theorem nL_dvd32 {l : Nat} (hl : l < D_LAYERS) :
-    nL l = 32 * (nL l / 32) ∧ 7 < htPrBits l ∧ 273 ≤ (htPrBits l - 7) * (nL l / 32) := by
+    nL l ≤ 33 * (nL l / 32) ∧ 7 < htPrBits l ∧ 273 ≤ (htPrBits l - 7) * (nL l / 32) := by
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl <;> decide
 
 theorem conc_tail32 {l : Nat} (hl : l < D_LAYERS) :
     ((nL l).choose (nL l / 32) : ENNReal) * failMass (decodeHWotsTarget l 0) ^ ((nL l / 32) * htMaxCtr l) ≤
       ENNReal.ofReal ((1 / 2) ^ 273) := by
-  obtain ⟨h32, h7, h299⟩ := nL_dvd32 hl
+  obtain ⟨h32, h7, h273⟩ := nL_dvd32 hl
   set k := nL l / 32 with hk
   rw [failMass_decodeHWotsTarget_eq, mul_comm k, pow_mul, ← ENNReal.ofReal_pow (fmR_nonneg l),
     ← ENNReal.ofReal_pow (pow_nonneg (fmR_nonneg l) _), ← ENNReal.ofReal_natCast,
@@ -122,11 +123,11 @@ theorem conc_tail32 {l : Nat} (hl : l < D_LAYERS) :
         mul_le_mul hch (pow_le_pow_left₀ (pow_nonneg (fmR_nonneg l) _) hR k)
           (pow_nonneg (pow_nonneg (fmR_nonneg l) _) _) (by positivity)
     _ = (1 / 2 : ℝ) ^ ((htPrBits l - 7) * k) := hsplit
-    _ ≤ (1 / 2 : ℝ) ^ 273 := pow_le_pow_of_le_one (by positivity) (by norm_num) h299
+    _ ≤ (1 / 2 : ℝ) ^ 273 := pow_le_pow_of_le_one (by positivity) (by norm_num) h273
 
 /-! ### 2. Tight cap certificate at `good ≥ 7/8 · POS_LIMIT` (`≤ 2⁻¹⁴⁶`, total `≤ 2⁻¹⁴⁵`) -/
 
-theorem cap_num32 : Ncap 35 0 * 2 ^ 402 ≤ (POS_LIMIT - POS_LIMIT / 8) ^ 35 := by
+theorem cap_num32 : Ncap 26 0 * 2 ^ 402 ≤ (POS_LIMIT - POS_LIMIT / 8) ^ 26 := by
   unfold POS_LIMIT HT_INST
   decide +kernel
 
@@ -137,15 +138,15 @@ theorem cap_tail32 :
   have hR : ENNReal.ofReal ((1 / 2) ^ 146) = ((2 : ENNReal) ^ 146)⁻¹ := by
     rw [ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_div_of_pos (by norm_num)]
     simp [ENNReal.inv_pow]
-  have hNe : ((Ncap 35 0 * 2 ^ 402 : Nat) : ENNReal) ≤ (((POS_LIMIT - POS_LIMIT / 8) ^ 35 : Nat) : ENNReal) := by
+  have hNe : ((Ncap 26 0 * 2 ^ 402 : Nat) : ENNReal) ≤ (((POS_LIMIT - POS_LIMIT / 8) ^ 26 : Nat) : ENNReal) := by
     exact_mod_cast hN
   rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat] at hNe
   generalize ((POS_LIMIT - POS_LIMIT / 8 : Nat) : ENNReal) = g at hNe ⊢
-  rw [show REJ_CAP + 1 = 35 from rfl, ← ENNReal.inv_pow, hR, ENNReal.le_inv_iff_mul_le]
-  generalize (Ncap 35 0 : ENNReal) = N at hNe ⊢
-  calc (2 : ENNReal) ^ 256 * ((g ^ 35)⁻¹ * N) * 2 ^ 146
-      = N * (2 ^ 256 * 2 ^ 146) * (g ^ 35)⁻¹ := by ring
-    _ = N * 2 ^ 402 * (g ^ 35)⁻¹ := by rw [← pow_add]
+  rw [show REJ_CAP + 1 = 26 from rfl, ← ENNReal.inv_pow, hR, ENNReal.le_inv_iff_mul_le]
+  generalize (Ncap 26 0 : ENNReal) = N at hNe ⊢
+  calc (2 : ENNReal) ^ 256 * ((g ^ 26)⁻¹ * N) * 2 ^ 146
+      = N * (2 ^ 256 * 2 ^ 146) * (g ^ 26)⁻¹ := by ring
+    _ = N * 2 ^ 402 * (g ^ 26)⁻¹ := by rw [← pow_add]
     _ ≤ 1 := by rw [← div_eq_mul_inv]; exact ENNReal.div_le_of_le_mul (by rw [one_mul]; exact hNe)
 
 set_option exponentiation.threshold 2000 in

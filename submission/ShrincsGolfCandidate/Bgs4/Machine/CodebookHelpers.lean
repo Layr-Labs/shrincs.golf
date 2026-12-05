@@ -1845,16 +1845,16 @@ private theorem hmsg_pos_word (ans : BitVec 256) (leaf3 : Nat) (hlf : leaf3 < ht
   · simp [h28, show ¬ (36 + i < 64) by omega, show i - 28 < 64 by omega]
 
 private theorem hmsg_x49_lim_word :
-    (562947840000000#64 : Word) = BitVec.ofNat 64 HMSG_X49_LIM := by decide
+    (562949943600000#64 : Word) = BitVec.ofNat 64 HMSG_X49_LIM := by decide
 
 private theorem hmsg_lim4_word :
     (0xffffd7b576743000#64 : Word) = BitVec.ofNat 64 BGS_LIM4 := by decide
 
 private theorem hmsg_tgate_word :
-    (0x0000000000c042c0#64 : Word) = BitVec.ofNat 64 T_GATE := by decide
+    (0x0000000000ab402d#64 : Word) = BitVec.ofNat 64 T_GATE := by decide
 
 private theorem hmsg_htn3_word :
-    (416#64 : Word) = BitVec.ofNat 64 (htN 3) := by decide
+    (418#64 : Word) = BitVec.ofNat 64 (htN 3) := by decide
 
 /-- Acceptance predicate of `bgs_check_hmsg` (Joint `X49`, exact match to `Codebook.decodeHMsgCarry`). -/
 def hmsgGateOk (ans : BitVec 256) : Prop :=
@@ -1944,7 +1944,7 @@ theorem bgsCheckHMsg_spec {image : Image} {base : Word}
   have hult0 : BitVec.ult
       (((hMsgW0 ans) >>> ((28#64 : Word).toNat % 64)) |||
         (((hMsgW1 ans) >>> ((51#64 : Word).toNat % 64)) <<< ((36#64 : Word).toNat % 64)))
-      562947840000000#64 = decide (hMsgX49 ans < HMSG_X49_LIM) := by
+      562949943600000#64 = decide (hMsgX49 ans < HMSG_X49_LIM) := by
     rw [hmsg_x49_word, hmsg_x49_lim_word, bv_ult_eq, bv_ofNat_toNat_of_lt hx49_lt64,
       bv_ofNat_toNat_of_lt hlim_lt64]
   by_cases hx : hMsgX49 ans < HMSG_X49_LIM
@@ -2024,16 +2024,16 @@ theorem bgsCheckHMsg_spec {image : Image} {base : Word}
         have hs4_pc : s4.pc = base + BitVec.ofNat 64 (4 * 45) := by
           simp only [s4, SymState.toState_pc, bchSymOk.res, E.eval, BinOp.eval, CmpOp.eval]
           exact bv_reloc_pc base (BitVec.ofNat 64 (4 * 31)) 0x38#64
-        have hq_eq : rv64_divu (BitVec.ofNat 64 (hMsgX49 ans)) 0x0000000000c042c0#64 =
+        have hq_eq : rv64_divu (BitVec.ofNat 64 (hMsgX49 ans)) 0x0000000000ab402d#64 =
             BitVec.ofNat 64 (hMsgX49 ans / T_GATE) := by
           rw [hmsg_tgate_word]
           exact rv64_divu_ofNat _ _ hx49_lt64 (by decide) (by decide)
         have hq_lt64 : hMsgX49 ans / T_GATE < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) hx49_lt64
-        have hlf_eq : rv64_remu (BitVec.ofNat 64 (hMsgX49 ans / T_GATE)) 416#64 =
+        have hlf_eq : rv64_remu (BitVec.ofNat 64 (hMsgX49 ans / T_GATE)) 418#64 =
             BitVec.ofNat 64 ((hMsgX49 ans / T_GATE) % htN 3) := by
           rw [hmsg_htn3_word]
           exact rv64_remu_ofNat _ _ hq_lt64 (by decide) (by decide)
-        have hcy_eq : rv64_divu (BitVec.ofNat 64 (hMsgX49 ans / T_GATE)) 416#64 =
+        have hcy_eq : rv64_divu (BitVec.ofNat 64 (hMsgX49 ans / T_GATE)) 418#64 =
             BitVec.ofNat 64 ((hMsgX49 ans / T_GATE) / htN 3) := by
           rw [hmsg_htn3_word]
           exact rv64_divu_ofNat _ _ hq_lt64 (by decide) (by decide)
@@ -2045,7 +2045,7 @@ theorem bgsCheckHMsg_spec {image : Image} {base : Word}
           have hlo := (extractPosLo28 ans).isLt
           have hlf : (hMsgX49 ans / T_GATE) % htN 3 < htN 3 := Nat.mod_lt _ (by decide)
           have hlt37 : (extractPosLo28 ans).toNat + ((hMsgX49 ans / T_GATE) % htN 3) * 2 ^ 28 < 2 ^ 37 := by
-            have : htN 3 = 416 := rfl; omega
+            have : htN 3 = 418 := rfl; omega
           rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt37]
         refine ⟨46, 55, t, by decide, by decide,
           Steps.of_eq (((hst0.trans hst1).trans hst2).trans (hstOk.trans hstRet)) rfl rfl,
@@ -2121,7 +2121,7 @@ def bgsExtractRanksClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x
 def bgsExtractRanksMem : List (Nat × Nat) := [(0x1330, 0x1340)]
 
 /-- Parameterized `bgs_extract_ranks` code (`47` words): only word `43` (`jal t0, gamma_select_body`)
-    differs between `signImage` (`0x784012ef#32`) and `verifyImage` (`0x635002ef#32`). -/
+    differs between `signImage` (`0x784012ef#32`) and `verifyImage` (`0x621002ef#32`). -/
 def bgsExtractRanksCodeFor (call : BitVec 32) : List (BitVec 32) :=
   (bgsExtractRanksSignCode.take 43) ++ [call] ++ (bgsExtractRanksSignCode.drop 44)
 
@@ -2129,7 +2129,7 @@ theorem bgsExtractRanksSignCode_eq :
     bgsExtractRanksSignCode = bgsExtractRanksCodeFor 0x784012ef#32 := by decide
 
 theorem bgsExtractRanksVerifyCode_eq :
-    bgsExtractRanksVerifyCode = bgsExtractRanksCodeFor 0x635002ef#32 := by decide
+    bgsExtractRanksVerifyCode = bgsExtractRanksCodeFor 0x621002ef#32 := by decide
 
 private def berBlkInit0 : List (BitVec 32) := (bgsExtractRanksSignCode.drop 0).take 18
 private def berBlkL0A   : List (BitVec 32) := (bgsExtractRanksSignCode.drop 18).take 3
@@ -2931,10 +2931,10 @@ theorem bgsExtractRanks_spec_verify
         (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val) ∧
       RegsPreserved bgsExtractRanksClob s t ∧
       MemEqOutside bgsExtractRanksMem s t :=
-  bgsExtractRanks_spec (gammaBase := 0x2934#64) (call := 0x635002ef#32) (off := 0xe34#21)
+  bgsExtractRanks_spec (gammaBase := 0x2920#64) (call := 0x621002ef#32) (off := 0xe20#21)
     (bgsExtractRanksVerifyCode_eq ▸ codeAt_bgsExtractRanks_verify)
     rfl (by decide)
-    (by rw [show GammaSelect.offset 0x2934#64 2 = AutoLayout.VR_PC_gamma_select_body by rfl]; exact codeAt_gammaSelect_verify)
+    (by rw [show GammaSelect.offset 0x2920#64 2 = AutoLayout.VR_PC_gamma_select_body by rfl]; exact codeAt_gammaSelect_verify)
     ans s hpc hm2 hm3 hsel hsp
 
 end ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers

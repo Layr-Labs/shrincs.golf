@@ -159,16 +159,16 @@ theorem queryTag_of_prfMsgFrame {skPrf : BitVec 128} {q : Query} {msg : Message}
   exact ⟨queryTag_wirePrfMsg skPrf msg, extractSkPrf_wirePrfMsg skPrf msg⟩
 
 /-- Reassemble the raw 94-bit `R` from words 1..2 of a `TAG_H_MSG` query (`R[0,64) ‖ R[64,94)`). -/
-def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 30 ++ w1)
+def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 29 ++ w1)
 
 theorem rOfWords_extract (r : RVal) :
-    rOfWords (r.extractLsb' 0 64) ((r.extractLsb' 64 30).setWidth 64) = r := by
+    rOfWords (r.extractLsb' 0 64) ((r.extractLsb' 64 29).setWidth 64) = r := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   simp only [rOfWords, BitVec.getLsbD_cast, BitVec.getLsbD_append]
   by_cases hlt : i < 64
   · simp [hlt]
-  · have h30 : i - 64 < 30 := by omega
-    simp [hlt, h30, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
+  · have h29 : i - 64 < 29 := by omega
+    simp [hlt, h29, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
 
 /-- Decidable inverse of `wireHMsg` (recovers the raw 94-bit `R` and `msg`). -/
 def hMsgFrame (q : Query) : Option (RVal × Message) :=
@@ -188,7 +188,7 @@ theorem hMsgFrame_wireHMsg (r : RVal) (msg : Message) :
   have hw : ∀ j, j < 8 → unpackWord (wireHMsg r msg).2 j =
       (if j = 0 then BitVec.ofNat 64 TAG_H_MSG
       else if j = 1 then r.extractLsb' 0 64
-      else if j = 2 then (r.extractLsb' 64 30).setWidth 64
+      else if j = 2 then (r.extractLsb' 64 29).setWidth 64
       else if j = 3 then msg.extractLsb' 0 64
       else if j = 4 then msg.extractLsb' 64 64
       else if j = 5 then msg.extractLsb' 128 64

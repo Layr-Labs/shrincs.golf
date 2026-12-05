@@ -1133,7 +1133,7 @@ theorem leaf_pres (pos l : Nat) (hl : l < 4) (hpos : pos < POS_LIMIT) :
   · simp only [htBitOffset, htHeight, htN]; omega
   · unfold HT_INST at hpos
     simp only [htBitOffset, htHeight, htN] at hpos ⊢
-    have hq : pos / 2 ^ 28 < 416 := by omega
+    have hq : pos / 2 ^ 28 < 418 := by omega
     rw [Nat.mod_eq_of_lt (by omega : pos / 2 ^ 28 < 2 ^ 9)]; exact hq
 
 /-- Byte range of `NARR[i..j]` (inclusive). -/

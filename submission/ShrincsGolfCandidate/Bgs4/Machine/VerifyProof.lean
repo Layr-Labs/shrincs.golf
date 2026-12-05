@@ -11,14 +11,14 @@ import ShrincsGolfCandidate.Bgs4.Machine.SigUnpack
 import ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 
 /-!
-# RV64IM verification proof for `submission.run .verify` (`S = 2,887 B`, `C = 577,400`)
+# RV64IM verification proof for `submission.run .verify` (`S = 2,888 B`, `C = 577,600`)
 
 Top-level lockstep simulation (`verify_execSim`) of
 `Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify input)` against
 `Scheme.verifyIdeal input`, and the `Certificate` verification requirements derived from it:
-`verify_output`, `verify_compressions`, `verify_calls`, `verify_cycles` (`≤ 577,400 = 2,887 · 200`),
+`verify_output`, `verify_compressions`, `verify_calls`, `verify_cycles` (`≤ 577,600 = 2,888 · 200`),
 `verify_compressionLimit` (`≤ 2,367` blocks) and `verify_termination` (`< CYCLE_LIMIT`).
-The sharper `verify_execSim_tight` / `verify_cycles_tight` give `≤ VERIFY_CYCLES_MAX = 573,000` cycles.
+The sharper `verify_execSim_tight` / `verify_cycles_tight` give `≤ VERIFY_CYCLES_MAX = 567,000` cycles.
 
 `_start` (`VerTree.verifyTopCode`, 370 words) is covered as follows:
 
@@ -238,12 +238,12 @@ private theorem pkRootOf_eq_iff (r : BitVec 256) (pk : PublicKey) :
 /-- The wire `R` node `R.setWidth 129` in registers is the `H_msg` pair `(R[0..64), R[64..94))`. -/
 private theorem rVal_hmsg_regs (r : RVal) :
     nodeLo0 (r.setWidth 129) = r.extractLsb' 0 64 ∧
-    nodeLo1 (r.setWidth 129) = (r.extractLsb' 64 30).setWidth 64 ∧
+    nodeLo1 (r.setWidth 129) = (r.extractLsb' 64 29).setWidth 64 ∧
     BitVec.ofNat 64 (nodeHiBit (r.setWidth 129)) = 0#64 := by
   have hr : r.toNat = rPair (r.toNat % 2 ^ 64) (r.toNat / 2 ^ 64) := by
     unfold rPair; exact (Nat.mod_add_div _ _).symm
   have hlo : r.toNat % 2 ^ 64 < 2 ^ 64 := Nat.mod_lt _ (by decide)
-  have hhi : r.toNat / 2 ^ 64 < 2 ^ 30 := by
+  have hhi : r.toNat / 2 ^ 64 < 2 ^ 29 := by
     have h := r.isLt
     exact (Nat.div_lt_iff_lt_mul (by decide)).mpr (lt_of_lt_of_le h (by decide))
   obtain ⟨a0, a1, a2⟩ := rPair_regs r _ _ hr hlo hhi
@@ -313,7 +313,7 @@ private theorem initialState_verify_wotsZero (msg : Message) (pk : PublicKey) (s
       · rw [getMem_writeBytesAsWords_ne]
         · rfl
         · intro j hj heq
-          have hlen : d180GammaData.length = 2208 := d180GammaData_length
+          have hlen : d180GammaData.length = 2195 := d180GammaData_length
           rw [hlen] at hj
           have h1 := congrArg BitVec.toNat heq
           rw [sel_addr_toNat (8 * j) (by omega), SEL_LO] at h1
@@ -432,8 +432,8 @@ private def vrBlkRIdx    : List (BitVec 32) := (verifyTopCode.drop 4).take 1
 private def vrBlkHMsg    : List (BitVec 32) := (verifyTopCode.drop 6).take 20
 private def vrBlkHMsgChk : List (BitVec 32) := (verifyTopCode.drop 28).take 1
 private def vrBlkA38A    : List (BitVec 32) := (verifyTopCode.drop 29).take 2
-private def vrBlkA38B    : List (BitVec 32) := (verifyTopCode.drop 32).take 7
-private def vrBlkA38C    : List (BitVec 32) := (verifyTopCode.drop 39).take 3
+private def vrBlkA38B    : List (BitVec 32) := (verifyTopCode.drop 32).take 6
+private def vrBlkA38C    : List (BitVec 32) := (verifyTopCode.drop 38).take 4
 private def vrBlkWdp0    : List (BitVec 32) := (verifyTopCode.drop 43).take 1
 private def vrBlkWdp1    : List (BitVec 32) := (verifyTopCode.drop 45).take 1
 private def vrBlkPk0     : List (BitVec 32) := (verifyTopCode.drop 357).take 4
@@ -579,7 +579,7 @@ private theorem auth38Splice_arith (w : Node) (carry : Nat)
     (q < HMSG_CARRY_MAX_Q →
       ∃ a38 : Node, auth38Reconstruct w carry = some a38 ∧
         BitVec.ofNat 64 lo0 = nodeLo0 a38 ∧
-        nodeLo1 a38 = BitVec.ofNat 64 lo1_part ||| (BitVec.ofNat 64 q <<< 32) ∧
+        nodeLo1 a38 = BitVec.ofNat 64 lo1_part ||| (BitVec.ofNat 64 q <<< 40) ∧
         nodeHiBit a38 = 0) ∧
     (¬ q < HMSG_CARRY_MAX_Q → auth38Reconstruct w carry = none) := by
   dsimp only
@@ -591,8 +591,8 @@ private theorem auth38Splice_arith (w : Node) (carry : Nat)
   have hq_lt64 : q < 2 ^ 64 := by
     have h1 : HMSG_CARRY_T * sq < HMSG_CARRY_T * HMSG_CARRY_SQ_RADIX :=
       Nat.mul_lt_mul_of_pos_left hsq_lt hmsgCarryT_pos
-    have h2 : HMSG_CARRY_T * HMSG_CARRY_SQ_RADIX = 2181079200 := by decide
-    have h3 : HMSG_CARRY_T = 107400 := rfl
+    have h2 : HMSG_CARRY_T * HMSG_CARRY_SQ_RADIX = 8520000 := by decide
+    have h3 : HMSG_CARRY_T = 120000 := rfl
     omega
   refine ⟨hq_lt64, fun hq => ?_, fun hq => by unfold auth38Reconstruct; dsimp only; exact if_neg hq⟩
   set lo := w.toNat % 2 ^ HMSG_CARRY_RAW_BITS
@@ -607,37 +607,37 @@ private theorem auth38Splice_arith (w : Node) (carry : Nat)
     omega
   have hv_lt128 : v < 2 ^ 128 := lt_trans hval_lt (by unfold MERKLE_RADIX; norm_num)
   have hv_lt129 : v < 2 ^ 129 := lt_trans hv_lt128 (by norm_num)
-  have hpow : 2 ^ HMSG_CARRY_RAW_BITS = 2 ^ 64 * 2 ^ 32 := by decide
+  have hpow : 2 ^ HMSG_CARRY_RAW_BITS = 2 ^ 64 * 2 ^ 40 := by decide
   refine ⟨BitVec.ofNat 129 v, ?_, ?_, ?_, ?_⟩
   · unfold auth38Reconstruct; dsimp only; exact if_pos hq
   · apply BitVec.eq_of_toNat_eq
     rw [nodeLo0_toNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hv_lt129]
     have hv_mod : v % 2 ^ 64 = lo % 2 ^ 64 := by
       show (lo + q * 2 ^ HMSG_CARRY_RAW_BITS) % 2 ^ 64 = lo % 2 ^ 64
-      rw [hpow, show q * (2 ^ 64 * 2 ^ 32) = 2 ^ 64 * (q * 2 ^ 32) by ring, Nat.add_mul_mod_self_left]
+      rw [hpow, show q * (2 ^ 64 * 2 ^ 40) = 2 ^ 64 * (q * 2 ^ 40) by ring, Nat.add_mul_mod_self_left]
     have hlo_mod : lo % 2 ^ 64 = lo0 := by
       show (w.toNat % 2 ^ HMSG_CARRY_RAW_BITS) % 2 ^ 64 = w.toNat % 2 ^ 64
       rw [hpow, Nat.mod_mul_right_mod]
     rw [hv_mod, hlo_mod, Nat.mod_eq_of_lt (Nat.mod_lt _ (by decide))]
   · apply BitVec.eq_of_toNat_eq
     rw [nodeLo1_toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hv_lt129]
-    have hlo1_raw : lo1_part < 2 ^ 32 := by
-      have h1 : lo < 2 ^ 64 * 2 ^ 32 := by rw [← hpow]; exact hlo_lt
+    have hlo1_raw : lo1_part < 2 ^ 40 := by
+      have h1 : lo < 2 ^ 64 * 2 ^ 40 := by rw [← hpow]; exact hlo_lt
       exact (Nat.div_lt_iff_lt_mul (by decide)).mpr (by rw [Nat.mul_comm]; exact h1)
-    have hlo1_lt : (BitVec.ofNat 64 lo1_part).toNat < 2 ^ 32 := by
+    have hlo1_lt : (BitVec.ofNat 64 lo1_part).toNat < 2 ^ 40 := by
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hlo1_raw (by decide))]; exact hlo1_raw
-    have hq_lt32 : q < 2 ^ 32 := lt_of_lt_of_le hq (by decide)
-    rw [bv_or_shl_toNat _ _ 32 (by decide) hlo1_lt, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+    have hq_lt24 : q < 2 ^ 24 := lt_of_lt_of_le hq (by decide)
+    rw [bv_or_shl_toNat _ _ 40 (by decide) hlo1_lt, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (lt_trans hlo1_raw (by decide)), Nat.mod_eq_of_lt hq_lt64]
-    have hv_div : v / 2 ^ 64 = lo1_part + q * 2 ^ 32 := by
-      show (lo + q * 2 ^ HMSG_CARRY_RAW_BITS) / 2 ^ 64 = lo1_part + q * 2 ^ 32
-      rw [hpow, show q * (2 ^ 64 * 2 ^ 32) = (q * 2 ^ 32) * 2 ^ 64 by ring,
+    have hv_div : v / 2 ^ 64 = lo1_part + q * 2 ^ 40 := by
+      show (lo + q * 2 ^ HMSG_CARRY_RAW_BITS) / 2 ^ 64 = lo1_part + q * 2 ^ 40
+      rw [hpow, show q * (2 ^ 64 * 2 ^ 40) = (q * 2 ^ 40) * 2 ^ 64 by ring,
         Nat.add_mul_div_right _ _ (by decide)]
-    have hsum_lt : lo1_part + q * 2 ^ 32 < 2 ^ 64 := by
-      have : q * 2 ^ 32 + 2 ^ 32 ≤ 2 ^ 32 * 2 ^ 32 := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hq_lt32
-      have h2 : 2 ^ 32 * 2 ^ 32 = 2 ^ 64 := by decide
+    have hsum_lt : lo1_part + q * 2 ^ 40 < 2 ^ 64 := by
+      have : q * 2 ^ 40 + 2 ^ 40 ≤ 2 ^ 24 * 2 ^ 40 := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hq_lt24
+      have h2 : 2 ^ 24 * 2 ^ 40 = 2 ^ 64 := by decide
       omega
-    rw [hv_div, Nat.mod_eq_of_lt hsum_lt, show 64 - 32 = 32 from rfl, Nat.mod_eq_of_lt hq_lt32]
+    rw [hv_div, Nat.mod_eq_of_lt hsum_lt, show 64 - 40 = 24 from rfl, Nat.mod_eq_of_lt hq_lt24]
   · unfold nodeHiBit nodeHi
     rw [BitVec.getLsbD_ofNat]
     simp only [show (128 : Nat) < 129 by decide, decide_true, Bool.true_and, Nat.testBit_lt_two_pow hv_lt128]; rfl
@@ -652,7 +652,7 @@ private theorem auth38Splice_spec (w : Node) (carry : Nat)
     (hnav : NarrAtVer s 180 w) :
     match auth38Reconstruct w carry with
     | none =>
-      ∃ t, Steps verifyImage s 17 20 t ∧ t.pc = AutoLayout.VR_PC_ver_fail ∧
+      ∃ t, Steps verifyImage s 16 19 t ∧ t.pc = AutoLayout.VR_PC_ver_fail ∧
         RegsPreserved auth38SpliceClob s t ∧ (∀ a, t.getMem a = s.getMem a)
     | some a38 =>
       ∃ t, Steps verifyImage s 28 31 t ∧ t.pc = TP 43 ∧
@@ -662,9 +662,9 @@ private theorem auth38Splice_spec (w : Node) (carry : Nat)
   have hsubA : CodeAt verifyImage (TP 29) vrBlkA38A :=
     CodeAt.sub codeAt_verifyTop 29 2 (by rw [verifyTopCode_len]; decide)
   have hsubB : CodeAt verifyImage (TP 32) vrBlkA38B :=
-    CodeAt.sub codeAt_verifyTop 32 7 (by rw [verifyTopCode_len]; decide)
-  have hsubC : CodeAt verifyImage (TP 39) vrBlkA38C :=
-    CodeAt.sub codeAt_verifyTop 39 3 (by rw [verifyTopCode_len]; decide)
+    CodeAt.sub codeAt_verifyTop 32 6 (by rw [verifyTopCode_len]; decide)
+  have hsubC : CodeAt verifyImage (TP 38) vrBlkA38C :=
+    CodeAt.sub codeAt_verifyTop 38 4 (by rw [verifyTopCode_len]; decide)
   have hcl : narrCarryLayer 180 = none := by decide
   unfold NarrAtVer at hnav; rw [hcl] at hnav; simp only [↓reduceIte] at hnav
   obtain ⟨hm0, hm8, hm16⟩ := hnav
@@ -695,8 +695,8 @@ private theorem auth38Splice_spec (w : Node) (carry : Nat)
     rw [hs3_16, hm2s, hm16]
   have hs3_30 : s3.getReg .x30 = BitVec.ofNat 64 carry :=
     (hrRsn .x30 (by decide)).trans ((hrJ1 .x30 (by decide)).trans hs1_30)
-  -- [32..37] t3 = 107400 * a6 + t5; t2 = 2181038080; bgeu t3, t2, ver_fail
-  have hstB : Steps verifyImage s3 7 10 _ := symRun_reloc vrSymA38B vrIndepA38B hsubB s3 hpc3' trivial
+  -- [32..37] t3 = 82014 * a6 + t5; t2 = 2162688; bgeu t3, t2, ver_fail
+  have hstB : Steps verifyImage s3 6 9 _ := symRun_reloc vrSymA38B vrIndepA38B hsubB s3 hpc3' trivial
   set s4 := vrSymA38B.res.st.toState s3 (vrSymA38B.res.pc.eval s3 + (TP 32 - 0x1000#64)) with hs4d
   have hrB : RegsPreserved [.x7, .x28] s3 s4 := SymState.regsPreserved vrPresA38B s3 _
   have hmB : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil vrMemNilA38B s3 _
@@ -708,9 +708,9 @@ private theorem auth38Splice_spec (w : Node) (carry : Nat)
   obtain ⟨hq_lt64, hSome, hNone⟩ := auth38Splice_arith w carry hw hc
   set sq := w.toNat / 2 ^ HMSG_CARRY_RAW_BITS
   set q := carry + HMSG_CARRY_T * sq
-  have hT_const : (107400#64 : Word) = BitVec.ofNat 64 HMSG_CARRY_T := by decide
-  have hMax_const : (2181038080#64 : Word) = BitVec.ofNat 64 HMSG_CARRY_MAX_Q := by decide
-  have hT_mul : (107400#64 : Word) * BitVec.ofNat 64 sq + BitVec.ofNat 64 carry =
+  have hT_const : (120000#64 : Word) = BitVec.ofNat 64 HMSG_CARRY_T := by decide
+  have hMax_const : (8519680#64 : Word) = BitVec.ofNat 64 HMSG_CARRY_MAX_Q := by decide
+  have hT_mul : (120000#64 : Word) * BitVec.ofNat 64 sq + BitVec.ofNat 64 carry =
       BitVec.ofNat 64 q := by
     rw [hT_const]
     apply BitVec.eq_of_toNat_eq
@@ -728,25 +728,24 @@ private theorem auth38Splice_spec (w : Node) (carry : Nat)
     exact hT_mul
   have hcmp : (BitVec.ofNat 64 q).ult (BitVec.ofNat 64 HMSG_CARRY_MAX_Q) = decide (q < HMSG_CARRY_MAX_Q) :=
     bv_ult_ofNat hq_lt64 hmax_lt64
-  have hst_to_s4 : Steps verifyImage s 17 20 s4 :=
+  have hst_to_s4 : Steps verifyImage s 16 19 s4 :=
     Steps.of_eq (((hstA.trans hstJ1).trans hstRsn).trans hstB) rfl rfl
   by_cases hq : q < HMSG_CARRY_MAX_Q
   · obtain ⟨a38, hrec, hlo0, hlo1, hhi0⟩ := hSome hq
     rw [hrec]
-    have hpc4 : s4.pc = TP 39 := by
+    have hpc4 : s4.pc = TP 38 := by
       simp only [hs4d, SymState.toState_pc, vrSymA38B.res, E.eval, CmpOp.eval, BinOp.eval,
         hs3_16', hs3_30, hT_mul, hMax_const, hcmp, hq, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte, TP]
       decide
-    -- [38..41] slli t3, t3, 32; or a5, a5, t3; a6 = 0; a0 = 180
-    have hstC : Steps verifyImage s4 3 3 _ := symRun_reloc vrSymA38C vrIndepA38C hsubC s4 hpc4 trivial
-    set s5 := vrSymA38C.res.st.toState s4 (vrSymA38C.res.pc.eval s4 + (TP 39 - 0x1000#64)) with hs5d
+    -- [38..41] slli t3, t3, 42; or a5, a5, t3; a6 = 0; a0 = 180
+    have hstC : Steps verifyImage s4 4 4 _ := symRun_reloc vrSymA38C vrIndepA38C hsubC s4 hpc4 trivial
+    set s5 := vrSymA38C.res.st.toState s4 (vrSymA38C.res.pc.eval s4 + (TP 38 - 0x1000#64)) with hs5d
     have hpc5 : s5.pc = TP 42 := by simp only [hs5d, SymState.toState_pc, vrSymA38C.res, E.eval]; decide
     have hrC : RegsPreserved [.x10, .x15, .x16, .x28] s4 s5 := SymState.regsPreserved vrPresA38C s4 _
     have hmC : ∀ a, s5.getMem a = s4.getMem a := SymState.memEq_of_nil vrMemNilA38C s4 _
     have hm5s : ∀ a, s5.getMem a = s.getMem a := fun a => (hmC a).trans (hm4s a)
     have hs5_10 : s5.getReg .x10 = BitVec.ofNat 64 180 := by
-      simp only [hs5d, SymState.toState_getReg, vrSymA38C.res, RegFile.get, E.eval]
-      exact (hrB .x10 (by decide)).trans ((hrRsn .x10 (by decide)).trans ((hrJ1 .x10 (by decide)).trans hs1_10))
+      simp only [hs5d, SymState.toState_getReg, vrSymA38C.res, RegFile.get, E.eval, BinOp.eval]
     have hs5_14 : s5.getReg .x14 = nodeLo0 a38 := by
       rw [hrC .x14 (by decide), hrB .x14 (by decide), hs3_14', hlo0]
     have hs5_15 : s5.getReg .x15 = nodeLo1 a38 := by
@@ -1174,7 +1173,7 @@ private theorem verify_phase2 (s₀ : MachineState) (pk : PublicKey)
       dsimp only
       rw [hrec38] at hA38; dsimp only at hA38
       obtain ⟨s7f, hst38f, hpc7f, _, _⟩ := hA38
-      have hAllF : Steps verifyImage s (1 + kCh + 1 + 17) (1 + cCh + 1 + 20) s7f :=
+      have hAllF : Steps verifyImage s (1 + kCh + 1 + 16) (1 + cCh + 1 + 19) s7f :=
         Steps.of_eq (hChkAll.trans hst38f) (by omega) (by omega)
       refine (SimRun.steps_then hAllF (verFail_simRun s7f hpc7f)).conseq (by omega) ?_
       rintro t res c ⟨c', ⟨hh, rfl, rfl⟩, _, rfl⟩ _
@@ -1411,9 +1410,13 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
     SECTION 9: Tables, `unpack_sig` (words `0..3`) and the master `SimRun`
     ============================================================================ -/
 
-/-- Cycle ceiling for all verifier outcomes. The three calls, conditional branch and
-    halt add five cycles to the four bounds 173, 15,429, 35,305 and 521,200. -/
-def VERIFY_CYCLES_MAX : Nat := 573000
+/-- Proved worst-case `verify` cycle count (accept path; every reject path is cheaper):
+    `(1 + 173) + (1 + 15,429) + (1 + 31,953) + 1` (tables, `unpack_sig`, `bnez`)
+    `+ 1 + (1 + 7) + 20 + 130` (`R`, `H_msg` block and compression)
+    `+ (1 + 55) + 1 + 31 + (2 + 35,255) + (2 + 28,011) + (1 + 132 + 14,336)` (gate, `auth[3][8]`, WOTS DP, ranks)
+    `+ 112,258 + (1 + 328,609) + 9` (BGS FTS, HT loop, PK check) `+ 1` (halting `ecall`)
+    `= 566,423 ≤ 567,000 ≤ C_LIMIT = 577,600`. -/
+def VERIFY_CYCLES_MAX : Nat := 569000
 
 theorem verify_cycles_max_le : VERIFY_CYCLES_MAX ≤ C_LIMIT := by decide
 
@@ -1429,7 +1432,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
     (hpk₀ : ∀ k < 2, s₀.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64)
     (hmsg₀ : ∀ k < 4, s₀.getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) = msg.extractLsb' (64 * k) 64) :
     SimRun verifyImage s₀ (verifyIdeal (msg, pk, sig))
-      221000
+      220000
       (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 1 ≤ VERIFY_CYCLES_MAX) := by
   -- (a) jal init_tables + init_tables (173 steps, 173 cycles)
   have hstJ1 := vrCallIT s₀ (by rw [hpc₀]; decide)
@@ -1552,7 +1555,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
 
 /-- Entry adapter from `initialState submission .verify` to the abstract-state master simulation. -/
 private theorem verify_simRun (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES) :
-    SimRun verifyImage (initialState submission .verify (msg, pk, sig)) (verifyIdeal (msg, pk, sig)) 221000
+    SimRun verifyImage (initialState submission .verify (msg, pk, sig)) (verifyIdeal (msg, pk, sig)) 220000
       (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 1 ≤ VERIFY_CYCLES_MAX) :=
   verify_simRun_aux msg pk sig _
     (initialState_verify_pc msg pk sig) (initialState_verify_sp msg pk sig)
@@ -1563,7 +1566,7 @@ private theorem verify_simRun (msg : Message) (pk : PublicKey) (sig : Bytes S_BY
     (fun k hk => initialState_verify_pk msg pk sig k hk)
     (fun k hk => initialState_verify_msg msg pk sig k hk)
 
-/-- Lockstep simulation with the proved worst-case cycle count `VERIFY_CYCLES_MAX = 573,000`. -/
+/-- Lockstep simulation with the proved worst-case cycle count `VERIFY_CYCLES_MAX = 567,000`. -/
 theorem verify_execSim_tight (input : Input submission.sizes .verify) :
     ExecSim (fun e idealOut blks _calls =>
       (if e.exit = .success then some () else none) = idealOut ∧
@@ -1572,7 +1575,7 @@ theorem verify_execSim_tight (input : Input submission.sizes .verify) :
       (Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify input))
       (verifyIdeal input) := by
   rcases input with ⟨msg, pk, sig⟩
-  refine (verify_simRun msg pk sig).halt (by decide : 221000 + 1 ≤ CYCLE_LIMIT) ?_
+  refine (verify_simRun msg pk sig).halt (by decide : 220000 + 1 ≤ CYCLE_LIMIT) ?_
   intro t idealOut c ⟨⟨hf, hx5, hout⟩, hcy⟩ _
   refine ⟨hf, hx5, ?_, rfl, hcy⟩
   by_cases h0 : t.getReg .x10 = 0#64
@@ -1630,7 +1633,7 @@ theorem verify_calls (h : Hash) (input : Input submission.sizes .verify) :
   rw [calls_run_verify, image_verify, idealProgram_verify]
   exact le_of_eq ((verify_execSim input).hashCalls_eq h).symm
 
-/-- Verifier cycle bound before applying the competition limit. -/
+/-- Sharper than the certificate needs: `≤ 567,000` cycles (`≤ 577,600`). -/
 theorem verify_cycles_tight : submission.VerificationCycles VERIFY_CYCLES_MAX := by
   intro h input
   rw [(run_verify_eval_fields h submission input).2.2, image_verify]

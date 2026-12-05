@@ -291,7 +291,7 @@ def wireHMsg (r : RVal) (msg : Message) : Query :=
   mkQuery 1 (by decide) fun w =>
     if w = 0 then BitVec.ofNat 64 TAG_H_MSG
     else if w = 1 then r.extractLsb' 0 64
-    else if w = 2 then (r.extractLsb' 64 30).setWidth 64
+    else if w = 2 then (r.extractLsb' 64 29).setWidth 64
     else if w = 3 then msg.extractLsb' 0 64
     else if w = 4 then msg.extractLsb' 64 64
     else if w = 5 then msg.extractLsb' 128 64
@@ -517,14 +517,14 @@ private theorem nodeHi_eq_of_bit' {x y : Node} (h : nodeHiBit x = nodeHiBit y) :
 
 private theorem bv94_eq_of_words {a b : RVal}
     (h0 : a.extractLsb' 0 64 = b.extractLsb' 0 64)
-    (h1 : (a.extractLsb' 64 30).setWidth 64 = (b.extractLsb' 64 30).setWidth 64) : a = b := by
+    (h1 : (a.extractLsb' 64 29).setWidth 64 = (b.extractLsb' 64 29).setWidth 64) : a = b := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   by_cases hlt : i < 64
   · have := congrArg (fun v : BitVec 64 => v.getLsbD i) h0
     simpa [hlt] using this
   · have := congrArg (fun v : BitVec 64 => v.getLsbD (i - 64)) h1
     have hsub : 64 + (i - 64) = i := by omega
-    simpa [show i - 64 < 64 by omega, show i - 64 < 30 by omega, hsub] using this
+    simpa [show i - 64 < 64 by omega, show i - 64 < 29 by omega, hsub] using this
 
 theorem wireHMsg_inj {r1 r2 : RVal} {m1 m2 : Message}
     (h : wireHMsg r1 m1 = wireHMsg r2 m2) : r1 = r2 ∧ m1 = m2 := by

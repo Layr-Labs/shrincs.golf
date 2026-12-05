@@ -145,7 +145,7 @@ theorem Sub_cache {c0 : RCache} {pos L : Nat} {c : RCache} (hs : Sub c0 pos L c)
 
 /-- Search-success MGF factors `S_l ≥ z·(1 - fm_l)/(1 - z·fm_l)` (rounded up; `htSf_step`). -/
 noncomputable def htSf (l : Nat) : ENNReal :=
-  if l < 2 then (1169070633 : ENNReal) / 1000000000 else (1176177520 : ENNReal) / 1000000000
+  if l < 2 then (1169070633 : ENNReal) / 1000000000 else (14702219 : ENNReal) / 12500000
 
 /-- Exponential moment bound of the HT layers `D_LAYERS - rem .. 3` of one attempt; layers `≥ L0` are fresh, the
     others crude; `X` bounds the continuation after a path rejection. -/
@@ -165,8 +165,8 @@ theorem htLeaf_lt_htN {l pos : Nat} (hl : l < D_LAYERS) (hpos : pos < POS_LIMIT)
   · exact Nat.mod_lt _ (by decide)
   · exact Nat.mod_lt _ (by decide)
   · exact Nat.mod_lt _ (by decide)
-  · show (pos / 2 ^ 28) % 2 ^ 9 < 416
-    have h1 : pos / 2 ^ 28 < 416 := Nat.div_lt_of_lt_mul (by unfold POS_LIMIT HT_INST at hpos; omega)
+  · show (pos / 2 ^ 28) % 2 ^ 9 < 418
+    have h1 : pos / 2 ^ 28 < 418 := Nat.div_lt_of_lt_mul (by unfold POS_LIMIT HT_INST at hpos; omega)
     rw [Nat.mod_eq_of_lt (by omega)]
     exact h1
 

@@ -38,7 +38,7 @@ set_option linter.unusedSimpArgs false
 /-- Memory every later phase still needs: `RSTATE`, the memo bitmaps + `REJ_CNT`, `NARR` slots `0..7`, `12..60`,
     `141..143`. -/
 def KeepRegion (a : Word) : Prop :=
-  (0x2b00 ≤ a.toNat ∧ a.toNat < 0x2b20) ∨ (0x10000 ≤ a.toNat ∧ a.toNat < 0x1D040) ∨
+  (0x2b00 ≤ a.toNat ∧ a.toNat < 0x2b20) ∨ (0x10000 ≤ a.toNat ∧ a.toNat < 0x1E040) ∨
   (0x3000 ≤ a.toNat ∧ a.toNat < 0x3100) ∨ (0x3180 ≤ a.toNat ∧ a.toNat < 0x37a0) ∨
   (0x41a0 ≤ a.toNat ∧ a.toNat < 0x41f8)
 
@@ -126,7 +126,7 @@ theorem narrOfBgs_range (k : Nat) (hk : k < 59) :
 
 /-- Addresses that the forest phase does not write. -/
 theorem fts_keep {s t : MachineState} (hm : MemEqOutside ftsMem s t) (a : Word)
-    (ha : (0x2b00 ≤ a.toNat ∧ a.toNat < 0x2b20) ∨ (0x10000 ≤ a.toNat ∧ a.toNat < 0x1D040) ∨
+    (ha : (0x2b00 ≤ a.toNat ∧ a.toNat < 0x2b20) ∨ (0x10000 ≤ a.toNat ∧ a.toNat < 0x1E040) ∨
       (0x3180 ≤ a.toNat ∧ a.toNat < 0x3198)) : t.getMem a = s.getMem a := by
   apply hm; intro r hr
   simp only [ftsMem, layerMem, SEL_LO, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -231,7 +231,7 @@ theorem trial_step (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r0 :
     dsimp only at hchild hfl hfn
     have hstat2 : SignStatic sk msg l3Cache t₂ :=
       hstat1.of_memEqOutside (by rw [hx2_2, hstat1.sp]) hmem2 keep_static_ranges
-    have hk12 : ∀ a : Word, ((0x2b00 ≤ a.toNat ∧ a.toNat < 0x2b20) ∨ (0x10000 ≤ a.toNat ∧ a.toNat < 0x1D040) ∨
+    have hk12 : ∀ a : Word, ((0x2b00 ≤ a.toNat ∧ a.toNat < 0x2b20) ∨ (0x10000 ≤ a.toNat ∧ a.toNat < 0x1E040) ∨
         (0x3180 ≤ a.toNat ∧ a.toNat < 0x3198)) → t₂.getMem a = s1.getMem a := fts_keep hmem2
     have hmemo2 : MemoAt t₂ m := hmemo1.of_getMem_eq fun a h1 h2 => hk12 a (by right; left; omega)
     have hH := hHt t₂ gd.pos.toNat (children) hpc2 hstat2 hx4_2 gd.inRange hchild

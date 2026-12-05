@@ -629,17 +629,17 @@ theorem carrySplice_arith (l : Nat) (hl : l < 4) (w : Node) (carry : Nat)
   have hsq : w.toNat / 2 ^ htCarryRawBits l < htCarrySqRadix l := hi_lt_of_inCarried hw
   have hq_lt64 : carry + htCarryT l * (w.toNat / 2 ^ htCarryRawBits l) < 2 ^ 64 := by
     have h1 : htCarryT l ≤ 60000 := by interval_cases l <;> decide
-    have h2 : htCarrySqRadix l ≤ 45000 := by interval_cases l <;> decide
+    have h2 : htCarrySqRadix l ≤ 2000 := by interval_cases l <;> decide
     have h3 : carry < 60000 := lt_of_lt_of_le hc h1
-    have h4 : w.toNat / 2 ^ htCarryRawBits l < 45000 := lt_of_lt_of_le hsq h2
-    have : htCarryT l * (w.toNat / 2 ^ htCarryRawBits l) ≤ 60000 * 45000 := Nat.mul_le_mul h1 (Nat.le_of_lt h4)
+    have h4 : w.toNat / 2 ^ htCarryRawBits l < 2000 := lt_of_lt_of_le hsq h2
+    have : htCarryT l * (w.toNat / 2 ^ htCarryRawBits l) ≤ 60000 * 2000 := Nat.mul_le_mul h1 (Nat.le_of_lt h4)
     omega
   refine ⟨hq_lt64, ?_, ?_⟩
   · intro hq
     refine ⟨BitVec.ofNat 129 (w.toNat % 2 ^ htCarryRawBits l +
         (carry + htCarryT l * (w.toNat / 2 ^ htCarryRawBits l)) * 2 ^ htCarryRawBits l), ?_, ?_, ?_, ?_⟩
     · unfold auth0Reconstruct; dsimp only; rw [if_pos hq]
-    · have hrb : htCarryRawBits l = 96 := by interval_cases l <;> decide
+    · have hrb : htCarryRawBits l = 104 ∨ htCarryRawBits l = 102 := by interval_cases l <;> decide
       have hmq : htCarryMaxQ l * 2 ^ htCarryRawBits l = MERKLE_RADIX := htCarryMaxQ_mul l
       have hlo_lt : w.toNat % 2 ^ htCarryRawBits l < 2 ^ htCarryRawBits l := Nat.mod_lt _ (by positivity)
       have hval_lt : w.toNat % 2 ^ htCarryRawBits l +
@@ -655,8 +655,8 @@ theorem carrySplice_arith (l : Nat) (hl : l < 4) (w : Node) (carry : Nat)
       apply BitVec.eq_of_toNat_eq
       rw [nodeLo0_toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hlt128 (by norm_num)),
         BitVec.toNat_ofNat]
-      rw [hrb]; omega
-    · have hrb : htCarryRawBits l = 96 := by interval_cases l <;> decide
+      rcases hrb with hrb | hrb <;> rw [hrb] <;> omega
+    · have hrb : htCarryRawBits l = 104 ∨ htCarryRawBits l = 102 := by interval_cases l <;> decide
       have hmq : htCarryMaxQ l * 2 ^ htCarryRawBits l = MERKLE_RADIX := htCarryMaxQ_mul l
       have hlo_lt : w.toNat % 2 ^ htCarryRawBits l < 2 ^ htCarryRawBits l := Nat.mod_lt _ (by positivity)
       have hval_lt : w.toNat % 2 ^ htCarryRawBits l +
@@ -671,13 +671,29 @@ theorem carrySplice_arith (l : Nat) (hl : l < 4) (w : Node) (carry : Nat)
         lt_trans hval_lt (by unfold MERKLE_RADIX; norm_num)
       apply BitVec.eq_of_toNat_eq
       rw [nodeLo1_toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hlt128 (by norm_num))]
-      rw [hrb] at hq hq_lt64 hmq hlo_lt hval_lt hlt128 ⊢
-      have hmax : htCarryMaxQ l ≤ 2 ^ 32 := by interval_cases l <;> decide
-      have hlo1_lt : (BitVec.ofNat 64 (w.toNat % 2 ^ 96 / 2 ^ 64)).toNat < 2 ^ 32 := by
-        rw [BitVec.toNat_ofNat]; omega
-      rw [show 96 - 64 = 32 by decide, bv_or_shl_toNat _ _ 32 (by decide) hlo1_lt,
-        BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hq_lt64]
-      omega
+      rcases hrb with hrb | hrb
+      · rw [hrb] at hq hq_lt64 hmq hlo_lt hval_lt hlt128 ⊢
+        have hq_lt24 : carry + htCarryT l * (w.toNat / 2 ^ 104) < 2 ^ 24 := by
+          have : htCarryMaxQ l ≤ 2 ^ 24 := by
+            interval_cases l <;> first | decide | (simp [htCarryRawBits] at hrb)
+          omega
+        rw [show 104 - 64 = 40 by decide]
+        have hlo1_lt : (BitVec.ofNat 64 (w.toNat % 2 ^ 104 / 2 ^ 64)).toNat < 2 ^ 40 := by
+          rw [BitVec.toNat_ofNat]; omega
+        rw [bv_or_shl_toNat _ _ 40 (by decide) hlo1_lt, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+          Nat.mod_eq_of_lt hq_lt64]
+        omega
+      · rw [hrb] at hq hq_lt64 hmq hlo_lt hval_lt hlt128 ⊢
+        have hq_lt26 : carry + htCarryT l * (w.toNat / 2 ^ 102) < 2 ^ 26 := by
+          have : htCarryMaxQ l ≤ 2 ^ 26 := by
+            interval_cases l <;> first | decide | (simp [htCarryRawBits] at hrb)
+          omega
+        rw [show 102 - 64 = 38 by decide]
+        have hlo1_lt : (BitVec.ofNat 64 (w.toNat % 2 ^ 102 / 2 ^ 64)).toNat < 2 ^ 38 := by
+          rw [BitVec.toNat_ofNat]; omega
+        rw [bv_or_shl_toNat _ _ 38 (by decide) hlo1_lt, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+          Nat.mod_eq_of_lt hq_lt64]
+        omega
     · have hmq : htCarryMaxQ l * 2 ^ htCarryRawBits l = MERKLE_RADIX := htCarryMaxQ_mul l
       have hlo_lt : w.toNat % 2 ^ htCarryRawBits l < 2 ^ htCarryRawBits l := Nat.mod_lt _ (by positivity)
       have hval_lt : w.toNat % 2 ^ htCarryRawBits l +

@@ -567,7 +567,7 @@ private theorem vrCallRcLf : ∀ s : MachineState, s.pc = TP 99 →
   Steps.of_jal_ra_code codeAt_verifyTop 99 0x05c010ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallHrLf : ∀ s : MachineState, s.pc = TP 125 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 126)).setPC AutoLayout.VR_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 125 0x7a0010ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 125 0x094010ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRcCur : ∀ s : MachineState, s.pc = TP 144 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 145)).setPC AutoLayout.VR_PC_run_chain) :=
   Steps.of_jal_ra_code codeAt_verifyTop 144 0x7a9000ef#32 _ rfl rfl _ _ rfl (by decide)
@@ -579,7 +579,7 @@ private theorem vrCallRcSib : ∀ s : MachineState, s.pc = TP 168 →
   Steps.of_jal_ra_code codeAt_verifyTop 168 0x749000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallHrNode : ∀ s : MachineState, s.pc = TP 207 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 208)).setPC AutoLayout.VR_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 207 0x658010ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 207 0x74d000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRsnU : ∀ s : MachineState, s.pc = TP 220 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 221)).setPC AutoLayout.VR_PC_read_sig_node) :=
   Steps.of_jal_ra_code codeAt_verifyTop 220 0x771000ef#32 _ rfl rfl _ _ rfl (by decide)
@@ -588,7 +588,7 @@ private theorem vrCallSc : ∀ s : MachineState, s.pc = TP 227 →
   Steps.of_jal_ra_code codeAt_verifyTop 227 0x17c010ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallHrU : ∀ s : MachineState, s.pc = TP 264 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 265)).setPC AutoLayout.VR_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 264 0x574010ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 264 0x669000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 /-! ### `call hout_red` (with `a0` already set) -/
 

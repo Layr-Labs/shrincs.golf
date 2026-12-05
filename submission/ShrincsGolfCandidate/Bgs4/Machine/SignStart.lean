@@ -294,7 +294,7 @@ theorem merkleNode_toNat_lt128 (tr : MerkleTree) :
   have hm : ∀ a : BitVec 256, (merkleNodeOf a).toNat < 2 ^ 128 := fun a => by
     rw [merkleNodeOf_def, BitVec.toNat_ofNat]
     have h1 := (a.extractLsb' 0 120).isLt
-    have h2 : (a.extractLsb' 128 64).toNat % 132 < 132 := Nat.mod_lt _ (by decide)
+    have h2 : (a.extractLsb' 128 64).toNat % 130 < 130 := Nat.mod_lt _ (by decide)
     rw [Nat.mod_eq_of_lt (by omega)]
     omega
   cases tr with
@@ -331,13 +331,13 @@ private theorem htParams_of_getMem {s t : MachineState} (h : HtParamsTableAt s)
   · rw [heq _ (by rw [ha 120 (by decide)]; omega) (by rw [ha 120 (by decide)]; omega)]; exact hl'.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
 
 theorem auth38Carry_of_nodeLo1 {nd : Node} (hlt : nd.toNat < 2 ^ 128) :
-    rv64_remu (nodeLo1 nd >>> (32 : Nat)) (107400#64 : Word) = BitVec.ofNat 64 (auth38Carry nd) := by
-  have hrem : rv64_remu (nodeLo1 nd >>> (32 : Nat)) 107400#64 = (nodeLo1 nd >>> (32 : Nat)) % 107400#64 := by
+    rv64_remu (nodeLo1 nd >>> (40 : Nat)) (120000#64 : Word) = BitVec.ofNat 64 (auth38Carry nd) := by
+  have hrem : rv64_remu (nodeLo1 nd >>> (40 : Nat)) 120000#64 = (nodeLo1 nd >>> (40 : Nat)) % 120000#64 := by
     unfold rv64_remu; simp
   rw [hrem]
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_umod, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow,
-      show (107400#64 : Word).toNat = HMSG_CARRY_T from rfl,
+      show (120000#64 : Word).toNat = HMSG_CARRY_T from rfl,
       BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans (auth38Carry_lt nd) (by decide))]
   have hlo1 : (nodeLo1 nd).toNat = nd.toNat / 2 ^ 64 := by
     unfold nodeLo1
@@ -607,9 +607,9 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
       have hs7_r0 : s7.getMem 0x2b00#64 = ans.extractLsb' 0 64 := by
         simp only [s7, SymState.toState_getMem, sSymSaveL3.res, memEval, Addr.eval, E.eval]
         simp only [show (11008#64 : Word) ≠ 11016#64 from by decide, ite_false, ite_true, hw0]
-      have hs7_r1 : s7.getMem 0x2b08#64 = (ans.extractLsb' 64 64 <<< 34) >>> 34 := by
+      have hs7_r1 : s7.getMem 0x2b08#64 = (ans.extractLsb' 64 64 <<< 35) >>> 35 := by
         simp only [s7, SymState.toState_getMem, sSymSaveL3.res, memEval, Addr.eval, E.eval, BinOp.eval]
-        simp only [ite_true, hw1, show (34#64 : Word).toNat % 64 = 34 from rfl]
+        simp only [ite_true, hw1, show (35#64 : Word).toNat % 64 = 35 from rfl]
       have hsp7 : s7.getReg .x2 = SEL_BASE := by
         rw [hregs7 .x2 (by decide), hs6d, writeHash_getReg, hregs5 .x2 (by decide), hsp4f]
       have hm4f_7 : MemEqOutside [(0x1000, 0x1040), (0x1200, 0x1220), (0x2b00, 0x2b10)] s4f s7 := by
@@ -695,7 +695,7 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
           rw [hdisj_l3 0x2b00#64 (Or.inl (by decide)) (by
             intro r hr; simp [htBuildL3CacheMem, htBuildTreeMem, htBuildTreeScratchMem, SEL_BASE_toNat, SEL_LO] at hr
             rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide), hs7_r0]
-        have hs9_r1 : s9.getMem 0x2b08#64 = (ans.extractLsb' 64 64 <<< 34) >>> 34 := by
+        have hs9_r1 : s9.getMem 0x2b08#64 = (ans.extractLsb' 64 64 <<< 35) >>> 35 := by
           rw [hdisj_l3 0x2b08#64 (Or.inl (by decide)) (by
             intro r hr; simp [htBuildL3CacheMem, htBuildTreeMem, htBuildTreeScratchMem, SEL_BASE_toNat, SEL_LO] at hr
             rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide), hs7_r1]
@@ -725,7 +725,7 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
         have hs10_x8 : s10.getReg .x8 = ans.extractLsb' 0 64 := by
           simp only [s10, SymState.toState_getReg, sSymPostL3.res, RegFile.get, E.eval, Addr.eval]
           rw [show (11008#64 : Word) = 0x2b00#64 from rfl, hs9_r0]
-        have hs10_x9 : s10.getReg .x9 = (ans.extractLsb' 64 64 <<< 34) >>> 34 := by
+        have hs10_x9 : s10.getReg .x9 = (ans.extractLsb' 64 64 <<< 35) >>> 35 := by
           simp only [s10, SymState.toState_getReg, sSymPostL3.res, RegFile.get, E.eval, Addr.eval]
           rw [show (11016#64 : Word) = 0x2b08#64 from rfl, hs9_r1]
         have hs10_x19 : s10.getReg .x19 = 0#64 := by simp [s10, sSymPostL3.res, RegFile.get, E.eval]
@@ -737,12 +737,12 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
           · simp only [s10, SymState.toState_getMem, sSymPostL3.res, memEval, Addr.eval, E.eval, BinOp.eval, ADDR_TC0]
             simp only [show (5008#64 : Word) ≠ 5016#64 from by decide, ite_false, ite_true,
               show (524392#64 : Word) = 0x80068#64 from rfl, htc_r,
-              show (42#64 : Word).toNat % 64 = 42 from rfl]
+              show (40#64 : Word).toNat % 64 = 40 from rfl]
             exact auth38Carry_of_nodeLo1 hltR
           · simp only [s10, SymState.toState_getMem, sSymPostL3.res, memEval, Addr.eval, E.eval, BinOp.eval, ADDR_TC1]
             simp only [ite_true,
               show (524360#64 : Word) = 0x80048#64 from rfl, htc_l,
-              show (42#64 : Word).toNat % 64 = 42 from rfl]
+              show (40#64 : Word).toNat % 64 = 40 from rfl]
             exact auth38Carry_of_nodeLo1 hltL
         have hm4f_11 : ∀ a : Word, (a.toNat < 0x3000 ∨ 0x46c0 ≤ a.toNat) →
             (∀ r ∈ [(0x1000, 0x11c0), (0x1200, 0x1220), (0x1390, 0x13a0), (0x1600, 0x1740),
@@ -844,7 +844,7 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
         refine ⟨?_, hstat11, hmemo11, hcnt11, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · simp only [s11, SymState.toState_pc, hSymSetup.res, E.eval, CmpOp.eval, hs10_x28]; decide
         · rw [rAt_zero]
-          refine ⟨(ans.extractLsb' 0 64).toNat, ((ans.extractLsb' 64 64 <<< 34) >>> 34).toNat,
+          refine ⟨(ans.extractLsb' 0 64).toNat, ((ans.extractLsb' 64 64 <<< 35) >>> 35).toNat,
             (ans.extractLsb' 0 64).isLt, hhi, hrp.symm, ?_, ?_⟩
           · rw [hregs11 .x8 (by decide), hs10_x8, bv_ofNat_toNat_self]
           · rw [hregs11 .x9 (by decide), hs10_x9, bv_ofNat_toNat_self]

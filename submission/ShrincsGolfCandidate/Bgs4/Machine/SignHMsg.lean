@@ -117,7 +117,7 @@ theorem pc_setup : AutoLayout.SG_PC_sign_hmsg_setup = 0x1104#64 := rfl
 
 /-- `(s0, s1) = (x8, x9)` hold the 97-bit randomizer `r` as `lo + 2^64 hi`. -/
 def RRegs (s : MachineState) (r : RVal) : Prop :=
-  ∃ lo hi, lo < 2 ^ 64 ∧ hi < 2 ^ 30 ∧ rPair lo hi = r.toNat ∧
+  ∃ lo hi, lo < 2 ^ 64 ∧ hi < 2 ^ 29 ∧ rPair lo hi = r.toNat ∧
     s.getReg .x8 = BitVec.ofNat 64 lo ∧ s.getReg .x9 = BitVec.ofNat 64 hi
 
 /-- `HBUF[24..64)` holds the message words and a zero word (`H_msg` words `w3..w7`). -/
@@ -133,7 +133,7 @@ def MsgAt (s : MachineState) (msg : Message) : Prop :=
 
 /-- `RSTATE = 0x2b00` holds the trial's randomizer (`lo, hi, top = 0`) and index `i`. -/
 def RStateAt (s : MachineState) (r : RVal) (i : Nat) : Prop :=
-  ∃ lo hi, lo < 2 ^ 64 ∧ hi < 2 ^ 30 ∧ rPair lo hi = r.toNat ∧
+  ∃ lo hi, lo < 2 ^ 64 ∧ hi < 2 ^ 29 ∧ rPair lo hi = r.toNat ∧
     s.getMem 0x2b00#64 = BitVec.ofNat 64 lo ∧ s.getMem 0x2b08#64 = BitVec.ofNat 64 hi ∧
     s.getMem 0x2b18#64 = BitVec.ofNat 64 i
 
@@ -314,7 +314,7 @@ theorem hmsgNext_spec (r0 : RVal) (i : Nat) (s : MachineState)
   have hmem2 : ∀ a, t2.getMem a = t1.getMem a := SymState.memEq_of_nil hMemNilCnt t1 _
   have ht1_x19 : t1.getReg .x19 = BitVec.ofNat 64 i := (hregs1 .x19 (by decide)).trans hx19
   have ht1_x20 : t1.getReg .x20 = BitVec.ofNat 64 M_FTS := (hregs1 .x20 (by decide)).trans hx20
-  have hMF : M_FTS = 67108864 := rfl
+  have hMF : M_FTS = 33554432 := rfl
   have hx19' : t2.getReg .x19 = BitVec.ofNat 64 (i + 1) := by
     simp [t2, hSymCnt.res, RegFile.get, E.eval, BinOp.eval, ht1_x19, bv_ofNat_add]
   refine ⟨t2, Steps.of_eq (hst1.trans hst2) rfl rfl,

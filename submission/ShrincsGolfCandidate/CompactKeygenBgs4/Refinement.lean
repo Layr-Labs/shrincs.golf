@@ -117,7 +117,7 @@ private theorem block_steps {image : Image} {cfg : Config} {start : Word} {fuel 
 
 private theorem atPC (pc : Word) (i : Nat) (h : pc.toNat = 0x1000 + 4 * i) (hi : i ≤ 121) :
     CodeAt image pc (Compact.keygenCode.drop i) := by
-  have len : Compact.keygenCode.length = 128 := rfl
+  have len : Compact.keygenCode.length = 121 := rfl
   change _ ∧ _ ∧ _ ∧ Compact.keygenCode.drop i <+: Compact.keygenCode.drop _
   rw [h, show (0x1000 + 4 * i - 0x1000) / 4 = i by omega]
   exact ⟨by omega, by omega, by rw [List.length_drop, len]; omega, List.prefix_rfl⟩
@@ -151,7 +151,7 @@ shrincs_block pack := pathRun {} image 0x1178 16 0x1150 response
 
 shrincs_block chainSetup := pathRun {} image 0x1190 16 0x117c gp
 shrincs_block chainRequest := pathRun {} image 0 16 0x1190 gp
-shrincs_block chainReduce := pathRun {} image 0x11dc 24 0x11b0 response
+shrincs_block chainReduce := pathRun {} image 0x11dc 16 0x11b0 response
 shrincs_block chainTest := symRunAux {} (Compact.keygenCode.drop 119) 0x11dc 1 SymState.init
 
 private theorem pack_return (pc : Word) (h : pc.toNat % 4 = 0) :
@@ -418,19 +418,19 @@ private theorem PrfPrefix_steps {s : MachineState} {seed leaf pair sp ret}
 
 private theorem prfChoose {s : MachineState} {leaf : Nat}
     (pc : s.pc = 0x10d0) (idx : s.getReg .x19 = BitVec.ofNat 64 leaf)
-    (bound : s.getReg .x6 = 416#64) (hl : leaf < 512) :
+    (bound : s.getReg .x6 = 418#64) (hl : leaf < 512) :
     let t := prfBranch.res.toState s
-    Steps image s 1 1 t ∧ t.pc = (if leaf < 416 then 0x10d4 else 0x112c) := by
+    Steps image s 1 1 t ∧ t.pc = (if leaf < 418 then 0x10d4 else 0x112c) := by
   dsimp only
   refine ⟨block_steps prfBranch (atPC _ 52 rfl (by decide)) trivial (entry s pc), ?_⟩
   change (if !(BitVec.ult (s.getReg .x19) (s.getReg .x6)) then 0x112c else 0x10d4) = _
   rw [idx, bound]
-  rw [wordUlt (a := leaf) (b := 416) (by omega) (by decide)]
-  by_cases h : leaf < 416 <;> simp [h]
+  rw [wordUlt (a := leaf) (b := 418) (by omega) (by decide)]
+  by_cases h : leaf < 418 <;> simp [h]
 
 private theorem prfActive {s : MachineState} {seed leaf pair sp ret ends}
     (lk : LeafFixed s seed leaf sp ret) (table : EndTable s ends) (size : ends.length = 2*pair)
-    (pc : s.pc = 0x10b4) (hl : leaf < 416) (hp : pair < 11) :
+    (pc : s.pc = 0x10b4) (hl : leaf < 418) (hp : pair < 11) :
     Run s (hQuery (wirePrfHt 3 0 leaf pair seed)) 15 144
       (fun t ans =>
         t.pc = 0x10e4 ∧ LeafFixed t seed leaf sp ret ∧ EndTable t ends ∧
@@ -532,7 +532,7 @@ private theorem table_append {s t : MachineState} {ends : List Node} (e : Node)
 private def chainClob : List Reg :=
   [.x6,.x7,.x10,.x13,.x14,.x15,.x16,.x28,.x29,.x30,.x31]
 
--- The first reduction keeps 119 low bits. Later reductions keep 121.
+-- Round zero uses divisor 141. All later rounds use 134.
 private structure ChainReady (s : MachineState) (seed : BitVec 128)
     (leaf ci k : Nat) (nd : Node) (ret : Word) : Prop where
   env : Env s seed
@@ -544,8 +544,7 @@ private structure ChainReady (s : MachineState) (seed : BitVec 128)
   hdr : s.getReg .x28 = packHdr0 TAG_CIRCUIT KIND_F_HT 3 leaf ci 0 0
   step : s.getReg .x29 = BitVec.ofNat 64 k
   limit : s.getReg .x30 = 42#64
-  divisor : s.getReg .x31 = if k = 0 then 529#64 else 130#64
-  shift : s.getReg .x13 = if k = 0 then 9#64 else 7#64
+  divisor : s.getReg .x31 = if k = 0 then 133#64 else 130#64
 
 private theorem fixedChainRet (s : MachineState) (pc : s.pc = 0x11e0) :
     Steps image s 1 1 (s.setPC (s.getReg .x8 &&& ~~~1#64)) := by
@@ -557,8 +556,8 @@ private theorem fixedChainRet (s : MachineState) (pc : s.pc = 0x11e0) :
 
 private theorem fixedChainStep {s : MachineState} {seed leaf ci k nd ret}
     (pc : s.pc = 0x1190) (ok : ChainReady s seed leaf ci k nd ret)
-    (hl : leaf < 416) (hc : ci < 22) (hk : k < 42) :
-    Run s (hQuery (wireCircuit 1 (by decide) KIND_F_HT 3 0 leaf ci k [nd])) 24 156
+    (hl : leaf < 418) (hc : ci < 22) (hk : k < 42) :
+    Run s (hQuery (wireCircuit 1 (by decide) KIND_F_HT 3 0 leaf ci k [nd])) 20 152
       (fun t a => t.pc = (if k+1 = 42 then 0x11e0 else 0x1190) ∧
         ChainReady t seed leaf ci (k+1) (rcRed 1 k a) ret ∧
         RegsPreserved chainClob s t ∧ MemEqOutside chainScratch s t) := by
@@ -590,13 +589,13 @@ private theorem fixedChainStep {s : MachineState} {seed leaf ci k nd ret}
     · exact (before 0x1030 (by decide)).trans (ok.env.clean 0x1030 (by decide))
     · exact (before 0x1038 (by decide)).trans (ok.env.clean 0x1038 (by decide))
   rw [← bind_pure (hQuery (wireCircuit 1 (by decide) KIND_F_HT 3 0 leaf ci k [nd]))]
-  refine Run.pre pre (((Run.hash fetchCall service valid packet).bind (k' := 16) (c' := 19)) ?_)
+  refine Run.pre pre (((Run.hash fetchCall service valid packet).bind (k' := 12) (c' := 15)) ?_)
   intro u a he
   subst u
   let u := writeHash call a
   let v := chainReduce.res.toState u
   let t := chainTest.res.toState v
-  have dec : Steps image u 15 18 v := path_steps chainReduce trivial (pin_entry (entry _ rfl) h12)
+  have dec : Steps image u 11 14 v := path_steps chainReduce trivial (pin_entry (entry _ rfl) h12)
   have br : Steps image v 1 1 t :=
     block_steps chainTest (atPC _ 119 rfl (by decide)) trivial (entry v rfl)
   have ct : v.getReg .x29 = BitVec.ofNat 64 (k+1) := by
@@ -616,11 +615,10 @@ private theorem fixedChainStep {s : MachineState} {seed leaf ci k nd ret}
       t.getReg .x15 = nodeLo1 (rcRed 1 k a) ∧
       t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (rcRed 1 k a)) := by
     change u.getMem 0x1200 = _ ∧
-      (((u.getMem 0x1208 <<< ((s.getReg .x13).toNat % 64)) >>> ((s.getReg .x13).toNat % 64)) |||
-        (rv64_remu (u.getMem 0x1210) (s.getReg .x31) <<< ((0#64 - s.getReg .x13).toNat % 64))) = _ ∧
-      (rv64_remu (u.getMem 0x1210) (s.getReg .x31) >>> ((s.getReg .x13).toNat % 64)) = _
+      (((u.getMem 0x1208 <<< 7) >>> 7) ||| (rv64_remu (u.getMem 0x1210) (s.getReg .x31) <<< 57)) = _ ∧
+      (rv64_remu (u.getMem 0x1210) (s.getReg .x31) >>> 7) = _
     rw [show u.getMem 0x1200 = _ from hw.1, show u.getMem 0x1208 = _ from hw.2.1,
-      show u.getMem 0x1210 = _ from hw.2.2.1, ok.divisor, ok.shift]
+      show u.getMem 0x1210 = _ from hw.2.2.1, ok.divisor]
     simp only [rcRed, first]
     split
     · obtain ⟨lo, hi, bit⟩ := step1NodeOf_regs a
@@ -649,8 +647,7 @@ private theorem fixedChainStep {s : MachineState} {seed leaf ci k nd ret}
   refine (Run.done a (dec.trans br)).weaken le_rfl le_rfl ?_
   rintro _ _ ⟨rfl,rfl⟩
   exact ⟨nextPC, ⟨env, ok.link, ok.source, value.1,
-    value.2.1, value.2.2, ok.hdr, ct, ok.limit, (if_neg (show k+1 ≠ 0 by omega)).symm,
-    (if_neg (show k+1 ≠ 0 by omega)).symm⟩, regs, mem⟩
+    value.2.1, value.2.2, ok.hdr, ct, ok.limit, (if_neg (show k+1 ≠ 0 by omega)).symm⟩, regs, mem⟩
 
 private def ChainPost (s t : MachineState) (ret : Word) (e : Node) : Prop :=
   t.pc = ret ∧ (t.getReg .x14,t.getReg .x15) = nodeWords e ∧
@@ -658,10 +655,10 @@ private def ChainPost (s t : MachineState) (ret : Word) (e : Node) : Prop :=
     RegsPreserved chainClob s t ∧ MemEqOutside chainScratch s t
 
 private theorem fixedChainLoop (seed : BitVec 128) (leaf ci : Nat) (ret : Word)
-    (hl : leaf < 416) (hc : ci < 22) (aligned : ret.toNat % 4 = 0) :
+    (hl : leaf < 418) (hc : ci < 22) (aligned : ret.toNat % 4 = 0) :
     ∀ (n k : Nat) (nd : Node) (s : MachineState), k+n = 42 →
       s.pc = (if n = 0 then 0x11e0 else 0x1190) → ChainReady s seed leaf ci k nd ret →
-      Run s (chainWireM KIND_F_HT 3 0 leaf ci 1 k n nd) (24*n+1) (156*n+1)
+      Run s (chainWireM KIND_F_HT 3 0 leaf ci 1 k n nd) (20*n+1) (152*n+1)
         (fun t e => ChainPost s t ret e) := by
   intro n
   induction n with
@@ -676,7 +673,7 @@ private theorem fixedChainLoop (seed : BitVec 128) (leaf ci : Nat) (ret : Word)
     intro k nd s total pc ok
     have hk : k < 42 := by omega
     simp only [chainWireM]
-    refine ((fixedChainStep pc ok hl hc hk).bind (k' := 24*n+1) (c' := 156*n+1)
+    refine ((fixedChainStep pc ok hl hc hk).bind (k' := 20*n+1) (c' := 152*n+1)
       (fun t a post => ?_)).weaken (by omega) (by omega) (fun _ _ h => h)
     obtain ⟨hpc, ready, regs, mem⟩ := post
     have remain : k+1+n = 42 := by omega
@@ -687,20 +684,20 @@ private theorem fixedChainLoop (seed : BitVec 128) (leaf ci : Nat) (ret : Word)
         mem.trans h.2.2.2.2⟩)
 
 private theorem runFixedChain {s : MachineState} {seed leaf ci ret}
-    (pc : s.pc = 0x117c) (env : Env s seed) (hl : leaf < 416) (hc : ci < 22)
+    (pc : s.pc = 0x117c) (env : Env s seed) (hl : leaf < 418) (hc : ci < 22)
     (aligned : ret.toNat % 4 = 0) (link : s.getReg .x8 = ret)
     (hdr : s.getReg .x10 = packHdr0 TAG_CIRCUIT KIND_F_HT 3 leaf ci 0 0) (nd : Node)
     (lo : s.getReg .x14 = nodeLo0 nd) (hi : s.getReg .x15 = nodeLo1 nd)
     (bit : s.getReg .x16 = BitVec.ofNat 64 (nodeHiBit nd)) :
     Run s (chainM 3 0 leaf ci 0 42 nd) 1106 6650 (fun t e => ChainPost s t ret e) := by
   let t := chainSetup.res.toState s
-  have pre : Steps image s 8 8 t := path_steps chainSetup trivial (gp_entry env pc)
+  have pre : Steps image s 5 5 t := path_steps chainSetup trivial (gp_entry env pc)
   have regs : RegsPreserved chainClob s t := by
     intro r hr
     cases r <;> first | rfl | exact env.gp.symm | (exfalso; exact hr (by decide))
   have ready : ChainReady t seed leaf ci 0 nd ret :=
     ⟨env.keep (regs _ (by decide)) (regs _ (by decide)) (regs _ (by decide)) env.response env.requestLen (fun _ _ => rfl), link,
-      rfl, lo, hi, bit, hdr, rfl, rfl, rfl, rfl⟩
+      rfl, lo, hi, bit, hdr, rfl, rfl, rfl⟩
   have run := fixedChainLoop seed leaf ci ret hl hc aligned 42 0 nd t rfl rfl ready
   rw [chainWireM_F] at run
   exact (Run.pre pre run).weaken (by decide) (by decide) (fun _ _ h =>
@@ -708,7 +705,7 @@ private theorem runFixedChain {s : MachineState} {seed leaf ci ret}
 
 private theorem runOneChain {s : MachineState} {seed leaf sp ret ends}
     (lk : LeafFixed s seed leaf sp ret) (tab : EndTable s ends)
-    (pc : s.pc = 0x10e4) (hl : leaf < 416) (hc : ends.length < 22) (w : BitVec 128)
+    (pc : s.pc = 0x10e4) (hl : leaf < 418) (hc : ends.length < 22) (w : BitVec 128)
     (seedRegs : (s.getReg .x14,s.getReg .x15) = nodeWords (seedNode w)) :
     Run s (chainM 3 0 leaf ends.length 0 42 (seedNode w)) 1122 6671
       (fun t e => t.pc = 0x1114 ∧ LeafFixed t seed leaf sp ret ∧ EndTable t (ends ++ [e]) ∧
@@ -897,7 +894,7 @@ private theorem closePair {s : MachineState} {seed leaf sp ret ends : _}
       decide))) hm,
       tab.keep c rfl rfl (fun _ _ _ => rfl),hm⟩
 
-private theorem pairLoop (seed : BitVec 128) (leaf : Nat) (sp ret : Word) (hl : leaf < 416) :
+private theorem pairLoop (seed : BitVec 128) (leaf : Nat) (sp ret : Word) (hl : leaf < 418) :
     ∀ rem pair (ends : List Node) (s : MachineState), pair + rem = 11 → ends.length = 2*pair →
       s.pc = (if rem = 0 then 0x1134 else 0x10b4) →
       LeafFixed s seed leaf sp ret → EndTable s ends →
@@ -1099,7 +1096,7 @@ private theorem leafHash {s : MachineState} {seed leaf sp ret} {ends : List Node
 
 private theorem activeLeafHash {s : MachineState} {seed leaf sp ret ends}
     (lk : LeafFixed s seed leaf sp ret) (tab : EndTable s ends) (len : ends.length = 22)
-    (hl : leaf < 416) (retAl : ret.toNat % 4 = 0) (spMin : 0x2000 ≤ sp.toNat)
+    (hl : leaf < 418) (retAl : ret.toNat % 4 = 0) (spMin : 0x2000 ≤ sp.toNat)
     (pc : s.pc = 0x1134) :
     Run s (hQuery (wireWotsLeaf 3 0 leaf ends) >>= fun a => pure (a, ([] : List Node))) 19 801
       (fun z r => TreePost s z seed 0 leaf sp ret r.1 ∧ r.2 = []) := by
@@ -1132,7 +1129,7 @@ private theorem activeLeafHash {s : MachineState} {seed leaf sp ret ends}
 
 private theorem padLeaf {s : MachineState} {seed leaf sp ret}
     (lk : LeafFixed s seed leaf sp ret) (idx : s.getReg .x22 = 0#64) (mask : s.getReg .x25 = 0#64)
-    (pc : s.pc = 0x10b4) (lo : 416 ≤ leaf) (hl : leaf < 512)
+    (pc : s.pc = 0x10b4) (lo : 418 ≤ leaf) (hl : leaf < 512)
     (retAl : ret.toNat % 4 = 0) (spMin : 0x2000 ≤ sp.toNat) :
     Run s (padLeafM seed 3 0 leaf >>= fun a => pure (a, ([] : List Node))) 31 942
       (fun z r => TreePost s z seed 0 leaf sp ret r.1 ∧ r.2 = []) := by
@@ -1198,8 +1195,8 @@ private theorem leafRun {s : MachineState} {seed : BitVec 128} {b : Nat} {sp ret
   have frame (z : MachineState) (raw : BitVec 256) (r : TreePost t z seed 0 b sp ret raw) :
       TreePost s z seed 0 b sp ret raw :=
     { r with frame := fun a ha => r.frame a ha }
-  simp only [treehashM, show htN 3 = 416 from rfl]
-  by_cases act : b < 416
+  simp only [treehashM, show htN 3 = 418 from rfl]
+  by_cases act : b < 418
   · rw [if_pos act]
     simp only [leafM, bind_assoc, pure_bind, show htL 3 = 22 from rfl, show htW 3 - 1 = 42 from rfl]
     have tab : EndTable t [] := ⟨rfl, rfl, by simp⟩

@@ -63,7 +63,7 @@ def bboCodeLit : List (BitVec 32) := [
   0x005b1393#32, 0x007903b3#32, 0x0003be03#32, 0x0083be83#32, 0x0103bf03#32, 0x03c33023#32,
   0x03d33423#32, 0x029f1f13#32, 0x01e2e2b3#32, 0x00c0006f#32, 0x02033023#32, 0x02033423#32,
   0x00533023#32, 0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32,
-  0x00000073#32, 0x03900513#32, 0x5c5000ef#32, 0x00000c13#32, 0x000b0c93#32, 0x001cf293#32,
+  0x00000073#32, 0x03900513#32, 0xd69ff0ef#32, 0x00000c13#32, 0x000b0c93#32, 0x001cf293#32,
   0x1a028863#32, 0x02e13c23#32, 0x04f13023#32, 0x05013423#32, 0x00500293#32, 0x41828d33#32,
   0xfff00d93#32, 0x0009c663#32, 0x0189ddb3#32, 0x001dcd93#32, 0x000012b7#32, 0x60028293#32,
   0x005c1313#32, 0x006282b3#32, 0x0002b703#32, 0x0082b783#32, 0x0102b803#32, 0x30000513#32,
@@ -81,7 +81,7 @@ def bboCodeLit : List (BitVec 32) := [
   0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32, 0x02981f13#32, 0x01e2e2b3#32, 0x00533023#32,
   0x00933423#32, 0x01c33823#32, 0x01d33c23#32, 0x02e33023#32, 0x02f33423#32, 0x02033823#32,
   0x02033c23#32, 0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32,
-  0x00000073#32, 0x01a03533#32, 0x03850513#32, 0x411000ef#32, 0x001c0c13#32, 0xe51ff06f#32,
+  0x00000073#32, 0x01a03533#32, 0x03850513#32, 0xbb5ff0ef#32, 0x001c0c13#32, 0xe51ff06f#32,
   0x000012b7#32, 0x60028293#32, 0x005c1313#32, 0x006282b3#32, 0x00e2b023#32, 0x00f2b423#32,
   0x0102b823#32, 0x001b0b13#32, 0xcb7b44e3#32, 0x00013083#32, 0x00813b03#32, 0x01013b83#32,
   0x01813c03#32, 0x02013c83#32, 0x02813d03#32, 0x03013d83#32, 0x05010113#32, 0x00008067#32]
@@ -792,12 +792,12 @@ theorem bboCallBegRight : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 
 theorem bboCallRedLeaf : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) →
     Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 105))).setPC
       AutoLayout.SG_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 104 0x5c5000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 104 0xd69ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
 theorem bboCallRedNode : ∀ s, s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 213) →
     Steps signImage s 1 1 ((s.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 214))).setPC
       AutoLayout.SG_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 213 0x411000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_bgsBuildOwner_sign 213 0xbb5ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
 theorem bboLbuAt (idx : Nat) (w : BitVec 32) (rd rs1 : Reg) (off : BitVec 12)
     (hw : bboCodeLit[idx]? = some w)

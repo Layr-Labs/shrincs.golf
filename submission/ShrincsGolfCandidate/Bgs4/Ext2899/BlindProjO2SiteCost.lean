@@ -164,15 +164,14 @@ theorem sampleFnOnto_eval_two {α β : Type} [DecidableEq α] (L : List α) (hnd
 /-! ### 2. Point-mass constants and arithmetic bounds against `c2899` -/
 
 noncomputable def mS : ℝ≥0∞ := fr 1 (2 ^ 128)
-noncomputable def m1 : ℝ≥0∞ := fr 1 (529 * 2 ^ 119) + fr 1 (2 ^ 183)
+noncomputable def m1 : ℝ≥0∞ := fr 1 (133 * 2 ^ 121) + fr 1 (2 ^ 185)
 noncomputable def mC : ℝ≥0∞ := fr 1 (130 * 2 ^ 121) + fr 1 (2 ^ 185)
 noncomputable def mA : ℝ≥0∞ := fr 1 (130 * 2 ^ 120) + fr 1 (2 ^ 184)
 noncomputable def mW : ℝ≥0∞ := fr 504 (2 ^ 136)
 
 theorem m1_le_mC : m1 ≤ mC := by
   unfold m1 mC
-  rw [fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
-  exact fr_le_fr (by positivity) (by positivity) (by norm_num)
+  exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num)) le_rfl
 
 theorem mC_le_mA : mC ≤ mA := by
   unfold mC mA
@@ -350,9 +349,9 @@ theorem signedConsistent_leaf_lt_htN {sd : List GoodDigest}
     exact Nat.mod_lt _ (by decide)
   · simp [wotsLeafOfPos, htN, htLeaf, htHeight]
     exact Nat.mod_lt _ (by decide)
-  · have hin : gd.pos.toNat < 416 * 2 ^ 28 := by simpa [POS_LIMIT, HT_INST] using gd.inRange
+  · have hin : gd.pos.toNat < 418 * 2 ^ 28 := by simpa [POS_LIMIT, HT_INST] using gd.inRange
     simp only [wotsLeafOfPos, htN, htLeaf, htHeight, htBitOffset]
-    have hdiv : gd.pos.toNat / 2 ^ 28 < 416 := by omega
+    have hdiv : gd.pos.toNat / 2 ^ 28 < 418 := by omega
     rw [Nat.mod_eq_of_lt (by omega : gd.pos.toNat / 2 ^ 28 < 2 ^ 9)]
     exact hdiv
 

@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.Bgs4.SurvivorConcentration2887
 import ShrincsGolfCandidate.Bgs4.Ext2899.Ext12.PairBridge2899
 import ShrincsGolfCandidate.Ext2899.RhoB3.VarDecomp
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTailBridge2899
@@ -47,33 +46,33 @@ open scoped ENNReal BigOperators
 
 /-! ### 1. `ρ` certificates at the capped loads (`decide +kernel`, RHO-B3's `rho_of_cert` form) -/
 
-/-- Capped load, `M_PR` instances: exact ratio `0.9861029`, certified `1135029/10^6`. -/
+/-- Capped load, `M_PR` instances: exact ratio `0.9861029`, certified `1288240/10^6`. -/
 theorem rhoCert_cap_pr :
-    (gridSumW (pmfCapUb320 110000000000) pnD180 tkD180 104 0 rhoGridB3 +
-        tailUbN 110000000000 N_CAP 105 * pairDen tkD180 104) * 1000000 ≤
-      1135029 * 110000000000 * 184530145793364 ^ 2 * pairDen tkD180 104 := by
+    (gridSumW (pmfCapUb320 110314000000) pnD180 tkD180 104 0 rhoGridB3 +
+        tailUbN 110314000000 N_CAP 105 * pairDen tkD180 104) * 1000000 ≤
+      1288240 * 110314000000 * 184530145793364 ^ 2 * pairDen tkD180 104 := by
   decide +kernel
 
-/-- Load `2^40 + 2^32`, `M_PR`: exact ratio `1.0061770`, certified `1006178/10^6`. -/
+/-- Load `2^40 + 2^32`, `M_PR`: exact ratio `1.0061770`, certified `974141/10^6`. -/
 theorem rhoCert_e32_pr :
-    (gridSumW (pmfConvUb320 110000000000 32) pnD180 tkD180 104 0 rhoGridB3 +
-        tailUbN 110000000000 N_E32 105 * pairDen tkD180 104) * 1000000 ≤
-      1006178 * 110000000000 * 184530145793364 ^ 2 * pairDen tkD180 104 := by
+    (gridSumW (pmfConvUb320 110314000000 32) pnD180 tkD180 104 0 rhoGridB3 +
+        tailUbN 110314000000 N_E32 105 * pairDen tkD180 104) * 1000000 ≤
+      974141 * 110314000000 * 184530145793364 ^ 2 * pairDen tkD180 104 := by
   decide +kernel
 
-/-- Capped load, `inst_cov`: exact ratio `0.8315258`, certified `956361/10^6`. -/
+/-- Capped load, `inst_cov`: exact ratio `0.8315258`, certified `1120477/10^6`. -/
 theorem rhoCert_cap_cov :
     (gridSumW (pmfCapUb320 111669149280) pnD180 tkD180 104 0 rhoGridB3 +
         tailUbN 111669149280 N_CAP 105 * pairDen tkD180 104) * 1000000 ≤
-      956361 * 111669149280 * 184530145793364 ^ 2 * pairDen tkD180 104 := by
+      1120477 * 111669149280 * 184530145793364 ^ 2 * pairDen tkD180 104 := by
   decide +kernel
 
 theorem rho_cap_pr (P : ℕ → ℝ) (hP0 : P 0 = 0) (hP1 : ∀ q, P q ≤ 1) (hPm : Monotone P)
     (hPub : ∀ q, 1 ≤ q → q ≤ 104 → P q ≤ (pairNum tkD180 q : ℝ) / pairDen tkD180 q)
     {m n : ℕ} (hm : M_PR ≤ m) (hn : n ≤ N_CAP) :
-    (1 / (m : ℝ)) * avg (1 / (m : ℝ)) n P ≤ (1135029 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 := by
-  have h := rho_of_cert (wt := pmfCapUb320 110000000000) (inst0 := 110000000000) (n0 := N_CAP)
-    (tw := tailUbN 110000000000 N_CAP 105) (rn := 1135029) (rd := 1000000) (mu := 184530145793364)
+    (1 / (m : ℝ)) * avg (1 / (m : ℝ)) n P ≤ (1288240 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 := by
+  have h := rho_of_cert (wt := pmfCapUb320 110314000000) (inst0 := 110314000000) (n0 := N_CAP)
+    (tw := tailUbN 110314000000 N_CAP 105) (rn := 1288240) (rd := 1000000) (mu := 184530145793364)
     (by norm_num) (by norm_num) (fun j => pmfCapUb320_le (by norm_num) j)
     (avg_tail_le_tailUbN (by norm_num) _ 105) rhoCert_cap_pr P hP0 hP1 hPm hPub hm hn
   simpa only [Nat.cast_ofNat] using h
@@ -81,9 +80,9 @@ theorem rho_cap_pr (P : ℕ → ℝ) (hP0 : P 0 = 0) (hP1 : ∀ q, P q ≤ 1) (h
 theorem rho_e32_pr (P : ℕ → ℝ) (hP0 : P 0 = 0) (hP1 : ∀ q, P q ≤ 1) (hPm : Monotone P)
     (hPub : ∀ q, 1 ≤ q → q ≤ 104 → P q ≤ (pairNum tkD180 q : ℝ) / pairDen tkD180 q)
     {m n : ℕ} (hm : M_PR ≤ m) (hn : n ≤ N_E32) :
-    (1 / (m : ℝ)) * avg (1 / (m : ℝ)) n P ≤ (1006178 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 := by
-  have h := rho_of_cert (wt := pmfConvUb320 110000000000 32) (inst0 := 110000000000) (n0 := N_E32)
-    (tw := tailUbN 110000000000 N_E32 105) (rn := 1006178) (rd := 1000000) (mu := 184530145793364)
+    (1 / (m : ℝ)) * avg (1 / (m : ℝ)) n P ≤ (974141 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 := by
+  have h := rho_of_cert (wt := pmfConvUb320 110314000000 32) (inst0 := 110314000000) (n0 := N_E32)
+    (tw := tailUbN 110314000000 N_E32 105) (rn := 974141) (rd := 1000000) (mu := 184530145793364)
     (by norm_num) (by norm_num) (fun j => pmfE32Ub320_le (by norm_num) j)
     (avg_tail_le_tailUbN (by norm_num) _ 105) rhoCert_e32_pr P hP0 hP1 hPm hPub hm hn
   simpa only [Nat.cast_ofNat] using h
@@ -91,9 +90,9 @@ theorem rho_e32_pr (P : ℕ → ℝ) (hP0 : P 0 = 0) (hP1 : ∀ q, P q ≤ 1) (h
 theorem rho_cap_cov (P : ℕ → ℝ) (hP0 : P 0 = 0) (hP1 : ∀ q, P q ≤ 1) (hPm : Monotone P)
     (hPub : ∀ q, 1 ≤ q → q ≤ 104 → P q ≤ (pairNum tkD180 q : ℝ) / pairDen tkD180 q)
     {m n : ℕ} (hm : INST_COV ≤ m) (hn : n ≤ N_CAP) :
-    (1 / (m : ℝ)) * avg (1 / (m : ℝ)) n P ≤ (956361 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 := by
+    (1 / (m : ℝ)) * avg (1 / (m : ℝ)) n P ≤ (1120477 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 := by
   have h := rho_of_cert (wt := pmfCapUb320 111669149280) (inst0 := 111669149280) (n0 := N_CAP)
-    (tw := tailUbN 111669149280 N_CAP 105) (rn := 956361) (rd := 1000000) (mu := 184530145793364)
+    (tw := tailUbN 111669149280 N_CAP 105) (rn := 1120477) (rd := 1000000) (mu := 184530145793364)
     (by norm_num) (by norm_num) (fun j => pmfCapUb320_le (by norm_num) j)
     (avg_tail_le_tailUbN (by norm_num) _ 105) rhoCert_cap_cov P hP0 hP1 hPm hPub hm hn
   simpa only [Nat.cast_ofNat] using h
@@ -111,7 +110,7 @@ theorem var_cap_pr (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0�
     (expectedValue (sampleList (digestD posD sampleBgsBody) n)
         (fun t => covDen posD sampleBgsBody cov9 t ^ 2)).toReal -
       (expectedValue (sampleList (digestD posD sampleBgsBody) n) (covDen posD sampleBgsBody cov9)).toReal ^ 2 ≤
-      (1135029 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 :=
+      (1288240 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 :=
   (VarDecomp.var_covDen_le posD sampleBgsBody cov9 hpos (le_trans (by unfold M_PR; norm_num) hN) cov9_mono n).trans
     (rho_cap_pr (pairCoverR sampleBgsBody cov9) (VarDecomp.pairCoverR_zero sampleBgsBody cov9_nil)
       (VarDecomp.pairCoverR_le_one sampleBgsBody) (VarDecomp.pairCoverR_mono sampleBgsBody cov9_mono)
@@ -122,7 +121,7 @@ theorem var_e32_pr (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0�
     (expectedValue (sampleList (digestD posD sampleBgsBody) n)
         (fun t => covDen posD sampleBgsBody cov9 t ^ 2)).toReal -
       (expectedValue (sampleList (digestD posD sampleBgsBody) n) (covDen posD sampleBgsBody cov9)).toReal ^ 2 ≤
-      (1006178 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 :=
+      (974141 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 :=
   (VarDecomp.var_covDen_le posD sampleBgsBody cov9 hpos (le_trans (by unfold M_PR; norm_num) hN) cov9_mono n).trans
     (rho_e32_pr (pairCoverR sampleBgsBody cov9) (VarDecomp.pairCoverR_zero sampleBgsBody cov9_nil)
       (VarDecomp.pairCoverR_le_one sampleBgsBody) (VarDecomp.pairCoverR_mono sampleBgsBody cov9_mono)
@@ -134,7 +133,7 @@ theorem var_cap_cov (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0�
     (expectedValue (sampleList (digestD posD sampleBgsBody) n)
         (fun t => covDen posD sampleBgsBody cov9 t ^ 2)).toReal -
       (expectedValue (sampleList (digestD posD sampleBgsBody) n) (covDen posD sampleBgsBody cov9)).toReal ^ 2 ≤
-      (956361 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 :=
+      (1120477 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2 :=
   (VarDecomp.var_covDen_le posD sampleBgsBody cov9 hpos (le_trans (by unfold INST_COV; norm_num) hN) cov9_mono
     n).trans
     (rho_cap_cov (pairCoverR sampleBgsBody cov9) (VarDecomp.pairCoverR_zero sampleBgsBody cov9_nil)
@@ -299,28 +298,28 @@ noncomputable def c2899 : ℝ := (2 ^ 58 + 65) / (65 * 2 ^ 179)
 
 /-- `Pr[decodeHMsgTarget accepts]`: `T_GATE · Q4² · 5352^8 · 2^51 · HT_INST / 2^256` (`T_GATE = 16,500,000`). -/
 noncomputable def aAcc : ℝ :=
-  1078129407595637189733630768475712395954274503379434288617427776307200000 / 2 ^ 256
+  964929425492638010605238127252217756779545208613735217899571200665845760 / 2 ^ 256
 
 theorem aAcc_eq : aAcc = (covFactor2899Q : ℝ) := by
   unfold aAcc covFactor2899Q HMSG_MULT T_GATE BGS_Q4 D180.BGS_NK HT_INST
   push_cast
   norm_num
 
-/-- Variance bound at `M_PR`, capped load (`1135029/10^6 · μ̂²`). -/
-noncomputable def V_cap_pr : ℝ := (1135029 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
-noncomputable def mu_cap_pr : ℝ := (227232057396513 : ℝ) / 2 ^ 160
+/-- Variance bound at `M_PR`, capped load (`1288240/10^6 · μ̂²`). -/
+noncomputable def V_cap_pr : ℝ := (1288240 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
+noncomputable def mu_cap_pr : ℝ := (250937664612325 : ℝ) / 2 ^ 160
 /-- The certified max-form value `B` (`0.99849709 · 2^-127`, `gtRouteB = 0`). -/
-noncomputable def B_cap_pr : ℝ := 9441747968817680841942 / 2 ^ 200
+noncomputable def B_cap_pr : ℝ := 9428567721481976712396 / 2 ^ 200
 /-- `m₂ = V + μ_cap²`. -/
 noncomputable def M2_cap_pr : ℝ := V_cap_pr + mu_cap_pr ^ 2
 
-noncomputable def V_e32_pr : ℝ := (1006178 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
-noncomputable def mu_e32_pr : ℝ := (207162732006069 : ℝ) / 2 ^ 160
-noncomputable def B_e32_pr : ℝ := 9422376284750616648722 / 2 ^ 200
+noncomputable def V_e32_pr : ℝ := (974141 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
+noncomputable def mu_e32_pr : ℝ := (202521625693507 : ℝ) / 2 ^ 160
+noncomputable def B_e32_pr : ℝ := 9391809257565182853391 / 2 ^ 200
 
-noncomputable def V_cap_cov : ℝ := (956361 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
-noncomputable def mu_cap_cov : ℝ := (201557978117600 : ℝ) / 2 ^ 160
-noncomputable def B_cap_cov : ℝ := 9415486536515372594811 / 2 ^ 200
+noncomputable def V_cap_cov : ℝ := (1120477 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
+noncomputable def mu_cap_cov : ℝ := (227608188298172 : ℝ) / 2 ^ 160
+noncomputable def B_cap_cov : ℝ := 9408775543774442768598 / 2 ^ 200
 noncomputable def M2_cap_cov : ℝ := V_cap_cov + mu_cap_cov ^ 2
 
 theorem formula_le {c aA μC V s B : ℝ} (hs0 : 0 ≤ s) (hX : aA ^ 2 * V + (c - aA * μC) ^ 2 ≤ s ^ 2)
@@ -330,17 +329,17 @@ theorem formula_le {c aA μC V s B : ℝ} (hs0 : 0 ≤ s) (hX : aA ^ 2 * V + (c 
 
 theorem B_cap_pr_ok : (c2899 + aAcc * mu_cap_pr + √(aAcc ^ 2 * V_cap_pr + (c2899 - aAcc * mu_cap_pr) ^ 2)) / 2 ≤
     B_cap_pr := by
-  refine formula_le (s := 7257789541724072495047 / 2 ^ 200) (by positivity) ?_ ?_ <;>
+  refine formula_le (s := 7258476477449203540431 / 2 ^ 200) (by positivity) ?_ ?_ <;>
     (norm_num [c2899, aAcc, mu_cap_pr, V_cap_pr, B_cap_pr])
 
 theorem B_e32_pr_ok : (c2899 + aAcc * mu_e32_pr + √(aAcc ^ 2 * V_e32_pr + (c2899 - aAcc * mu_e32_pr) ^ 2)) / 2 ≤
     B_e32_pr := by
-  refine formula_le (s := 7424504905436187563860 / 2 ^ 200) (by positivity) ?_ ?_ <;>
+  refine formula_le (s := 7628574059169705639232 / 2 ^ 200) (by positivity) ?_ ?_ <;>
     (norm_num [c2899, aAcc, mu_e32_pr, V_e32_pr, B_e32_pr])
 
 theorem B_cap_cov_ok :
     (c2899 + aAcc * mu_cap_cov + √(aAcc ^ 2 * V_cap_cov + (c2899 - aAcc * mu_cap_cov) ^ 2)) / 2 ≤ B_cap_cov := by
-  refine formula_le (s := 7468103801304858523460 / 2 ^ 200) (by positivity) ?_ ?_ <;>
+  refine formula_le (s := 7432649678917506555729 / 2 ^ 200) (by positivity) ?_ ?_ <;>
     (norm_num [c2899, aAcc, mu_cap_cov, V_cap_cov, B_cap_cov])
 
 theorem aAcc_pos : 0 < aAcc := by unfold aAcc; norm_num
@@ -357,11 +356,11 @@ variable {G : Type} [DecidableEq G]
 `B = B_cap_pr` (`0.97622826 · 2^-127`), on every digest law that is uniform on `≥ M_PR` positions × body. -/
 theorem maxFormHyp_2899 (P : R97.Prm G GoodDigest) (hU : UnifDigest P.dist M_PR)
     (hacc : aOf P ≤ ENNReal.ofReal aAcc) (hT : RhoB2.TKSound dig9 tkD180) :
-    R97.MaxFormHyp P bgsDigestCovered (2 ^ 40) (2 ^ 34 + 2 ^ 22) (ENNReal.ofReal c2899)
+    R97.MaxFormHyp P bgsDigestCovered (2 ^ 40) (2 ^ 35 + 2 ^ 22) (ENNReal.ofReal c2899)
       (ENNReal.ofReal B_cap_pr) := by
   obtain ⟨Pos, i1, i2, posD, ι, hι, hpos, hm, hd⟩ := hU
-  have hn : 2 ^ 40 + (2 ^ 34 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
-  have h := maxFormHyp_core posD ι hι P hd (L := 2 ^ 40) (N := 2 ^ 34 + 2 ^ 22)
+  have hn : 2 ^ 40 + (2 ^ 35 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
+  have h := maxFormHyp_core posD ι hι P hd (L := 2 ^ 40) (N := 2 ^ 35 + 2 ^ 22)
     (firstMoment_cap_pr posD hpos hm hn) (var_cap_pr posD hpos hm hT hn) (by positivity)
     (by positivity) aAcc_pos aAcc_le_one c2899_nonneg hacc
   unfold R97.MaxFormHyp at h ⊢
@@ -370,9 +369,9 @@ theorem maxFormHyp_2899 (P : R97.Prm G GoodDigest) (hU : UnifDigest P.dist M_PR)
 /-- **`Cov2Hyp` for `2,899 B`**: `m₂ = M2_cap_pr = V_cap_pr + μ_cap²`. -/
 theorem cov2Hyp_2899 (P : R97.Prm G GoodDigest) (hU : UnifDigest P.dist M_PR)
     (hT : RhoB2.TKSound dig9 tkD180) :
-    R97.Cov2Hyp P bgsDigestCovered (2 ^ 40) (2 ^ 34 + 2 ^ 22) (ENNReal.ofReal M2_cap_pr) := by
+    R97.Cov2Hyp P bgsDigestCovered (2 ^ 40) (2 ^ 35 + 2 ^ 22) (ENNReal.ofReal M2_cap_pr) := by
   obtain ⟨Pos, i1, i2, posD, ι, hι, hpos, hm, hd⟩ := hU
-  have hn : 2 ^ 40 + (2 ^ 34 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
+  have hn : 2 ^ 40 + (2 ^ 35 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
   exact cov2Hyp_core posD ι hι P hd (firstMoment_cap_pr posD hpos hm hn) (var_cap_pr posD hpos hm hT hn)
     (by norm_num [V_cap_pr])
 
@@ -392,11 +391,11 @@ theorem maxFormHyp_2899_e32 (P : R97.Prm G GoodDigest) (hU : UnifDigest P.dist M
 `B = B_cap_cov` (`0.97229263 · 2^-127`). -/
 theorem maxFormHyp_2899_cov (P : R97.Prm G GoodDigest) (hU : UnifDigest P.dist INST_COV)
     (hacc : aOf P ≤ ENNReal.ofReal aAcc) (hT : RhoB2.TKSound dig9 tkD180) :
-    R97.MaxFormHyp P bgsDigestCovered (2 ^ 40) (2 ^ 34 + 2 ^ 22) (ENNReal.ofReal c2899)
+    R97.MaxFormHyp P bgsDigestCovered (2 ^ 40) (2 ^ 35 + 2 ^ 22) (ENNReal.ofReal c2899)
       (ENNReal.ofReal B_cap_cov) := by
   obtain ⟨Pos, i1, i2, posD, ι, hι, hpos, hm, hd⟩ := hU
-  have hn : 2 ^ 40 + (2 ^ 34 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
-  have h := maxFormHyp_core posD ι hι P hd (L := 2 ^ 40) (N := 2 ^ 34 + 2 ^ 22)
+  have hn : 2 ^ 40 + (2 ^ 35 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
+  have h := maxFormHyp_core posD ι hι P hd (L := 2 ^ 40) (N := 2 ^ 35 + 2 ^ 22)
     (firstMoment_cap_cov posD hpos hm hn) (var_cap_cov posD hpos hm hT hn) (by positivity)
     (by positivity) aAcc_pos aAcc_le_one c2899_nonneg hacc
   unfold R97.MaxFormHyp at h ⊢
@@ -404,9 +403,9 @@ theorem maxFormHyp_2899_cov (P : R97.Prm G GoodDigest) (hU : UnifDigest P.dist I
 
 theorem cov2Hyp_2899_cov (P : R97.Prm G GoodDigest) (hU : UnifDigest P.dist INST_COV)
     (hT : RhoB2.TKSound dig9 tkD180) :
-    R97.Cov2Hyp P bgsDigestCovered (2 ^ 40) (2 ^ 34 + 2 ^ 22) (ENNReal.ofReal M2_cap_cov) := by
+    R97.Cov2Hyp P bgsDigestCovered (2 ^ 40) (2 ^ 35 + 2 ^ 22) (ENNReal.ofReal M2_cap_cov) := by
   obtain ⟨Pos, i1, i2, posD, ι, hι, hpos, hm, hd⟩ := hU
-  have hn : 2 ^ 40 + (2 ^ 34 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
+  have hn : 2 ^ 40 + (2 ^ 35 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
   exact cov2Hyp_core posD ι hι P hd (firstMoment_cap_cov posD hpos hm hn) (var_cap_cov posD hpos hm hT hn)
     (by norm_num [V_cap_cov])
 
@@ -415,7 +414,7 @@ end Concrete
 /-! ### 6. O5: the numeric closure -/
 
 /-- AM-GM weight `θ = 2^-80` (any fixed `θ` is allowed by EXT-10's theorem). -/
-noncomputable def θ2899 : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 82)⁻¹
+noncomputable def θ2899 : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 83)⁻¹
 
 theorem θ2899_ne_zero : θ2899 ≠ 0 := ENNReal.inv_ne_zero.mpr (by simp)
 theorem θ2899_ne_top : θ2899 ≠ ⊤ := ENNReal.inv_ne_top.mpr (by simp)
@@ -429,10 +428,10 @@ theorem ennreal_two_pow (k : ℕ) : ((2 : ℝ≥0∞) ^ k) = ENNReal.ofReal ((2 
 /-- **O5, generic per-query form.**  If `B + 2^-367 + 2^-80·2^-96·(1 + 2^31) + 2^80·m₂ + e ≤ 2^-127` then, for every
 `Q ≥ 1`, `q ≤ 2^-96`, `Q q ≤ 2^31` and `ε ≤ e`:
 `Q·B + e^-255 + θ(Qq + (Qq)²) + θ⁻¹ m₂ + ε ≤ Q / 2^127` with `θ = 2^-80`. -/
-theorem O5_of_perQuery (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
-    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) {B M2 e : ℝ} (hB : 0 ≤ B) (hM : 0 ≤ M2) (he : 0 ≤ e)
+theorem O5_of_perQuery (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 92)⁻¹)
+    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 35) {B M2 e : ℝ} (hB : 0 ≤ B) (hM : 0 ≤ M2) (he : 0 ≤ e)
     (hε : ε ≤ ENNReal.ofReal e)
-    (hsum : B + ((2 : ℝ) ^ 367)⁻¹ + ((2 : ℝ) ^ 82)⁻¹ * ((2 : ℝ) ^ 93)⁻¹ * (1 + 2 ^ 34) + 2 ^ 82 * M2 + e ≤
+    (hsum : B + ((2 : ℝ) ^ 367)⁻¹ + ((2 : ℝ) ^ 83)⁻¹ * ((2 : ℝ) ^ 92)⁻¹ * (1 + 2 ^ 35) + 2 ^ 83 * M2 + e ≤
       ((2 : ℝ) ^ 127)⁻¹) :
     (Q : ℝ≥0∞) * ENNReal.ofReal B + ENNReal.ofReal (Real.exp (-255)) +
         (θ2899 * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ2899⁻¹ * ENNReal.ofReal M2) + ε ≤
@@ -442,24 +441,24 @@ theorem O5_of_perQuery (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤
   have hle1 : ∀ a : ℝ≥0∞, a ≤ x * a := fun a => by
     calc a = 1 * a := (one_mul a).symm
       _ ≤ x * a := mul_le_mul' hx1 le_rfl
-  set q0 : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 93)⁻¹ with hq0def
+  set q0 : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 92)⁻¹ with hq0def
   have hτ : ENNReal.ofReal (Real.exp (-255)) ≤ x * ((2 : ℝ≥0∞) ^ 367)⁻¹ :=
     EarlyTail.ofReal_exp_neg255_le.trans (hle1 _)
   have hxq : x * q ≤ x * q0 := mul_le_mul' le_rfl hq0
-  have hsq : (x * q) ^ 2 ≤ 2 ^ 34 * (x * q0) := by
+  have hsq : (x * q) ^ 2 ≤ 2 ^ 35 * (x * q0) := by
     rw [sq]; exact mul_le_mul' hQq hxq
-  have hθ : θ2899 * (x * q + (x * q) ^ 2) ≤ x * (θ2899 * q0 * (1 + 2 ^ 34)) := by
-    calc θ2899 * (x * q + (x * q) ^ 2) ≤ θ2899 * (x * q0 + 2 ^ 34 * (x * q0)) :=
+  have hθ : θ2899 * (x * q + (x * q) ^ 2) ≤ x * (θ2899 * q0 * (1 + 2 ^ 35)) := by
+    calc θ2899 * (x * q + (x * q) ^ 2) ≤ θ2899 * (x * q0 + 2 ^ 35 * (x * q0)) :=
           mul_le_mul' le_rfl (add_le_add hxq hsq)
-      _ = x * (θ2899 * q0 * (1 + 2 ^ 34)) := by ring
+      _ = x * (θ2899 * q0 * (1 + 2 ^ 35)) := by ring
   have hm : θ2899⁻¹ * ENNReal.ofReal M2 ≤ x * (θ2899⁻¹ * ENNReal.ofReal M2) := hle1 _
   have hεx : ε ≤ x * ENNReal.ofReal e := hε.trans (hle1 _)
-  have hS : ENNReal.ofReal B + ((2 : ℝ≥0∞) ^ 367)⁻¹ + θ2899 * q0 * (1 + 2 ^ 34) +
+  have hS : ENNReal.ofReal B + ((2 : ℝ≥0∞) ^ 367)⁻¹ + θ2899 * q0 * (1 + 2 ^ 35) +
       θ2899⁻¹ * ENNReal.ofReal M2 + ENNReal.ofReal e ≤ ((2 : ℝ≥0∞) ^ 127)⁻¹ := by
-    have e1 : θ2899⁻¹ = ENNReal.ofReal ((2 : ℝ) ^ 82) := by unfold θ2899; rw [inv_inv, ennreal_two_pow]
-    have e2 : (1 + 2 ^ 34 : ℝ≥0∞) = ENNReal.ofReal (1 + 2 ^ 34) := by
+    have e1 : θ2899⁻¹ = ENNReal.ofReal ((2 : ℝ) ^ 83) := by unfold θ2899; rw [inv_inv, ennreal_two_pow]
+    have e2 : (1 + 2 ^ 35 : ℝ≥0∞) = ENNReal.ofReal (1 + 2 ^ 35) := by
       rw [ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_one, ennreal_two_pow]
-    rw [e1, e2, hq0def, θ2899, ennreal_inv_two_pow 367, ennreal_inv_two_pow 82, ennreal_inv_two_pow 93,
+    rw [e1, e2, hq0def, θ2899, ennreal_inv_two_pow 367, ennreal_inv_two_pow 83, ennreal_inv_two_pow 92,
       ennreal_inv_two_pow 127,
       ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
       ← ENNReal.ofReal_mul (by positivity),
@@ -469,9 +468,9 @@ theorem O5_of_perQuery (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤
   calc x * ENNReal.ofReal B + ENNReal.ofReal (Real.exp (-255)) +
         (θ2899 * (x * q + (x * q) ^ 2) + θ2899⁻¹ * ENNReal.ofReal M2) + ε
       ≤ x * ENNReal.ofReal B + x * ((2 : ℝ≥0∞) ^ 367)⁻¹ +
-        (x * (θ2899 * q0 * (1 + 2 ^ 34)) + x * (θ2899⁻¹ * ENNReal.ofReal M2)) + x * ENNReal.ofReal e := by
+        (x * (θ2899 * q0 * (1 + 2 ^ 35)) + x * (θ2899⁻¹ * ENNReal.ofReal M2)) + x * ENNReal.ofReal e := by
         exact add_le_add (add_le_add (add_le_add le_rfl hτ) (add_le_add hθ hm)) hεx
-    _ = x * (ENNReal.ofReal B + ((2 : ℝ≥0∞) ^ 367)⁻¹ + θ2899 * q0 * (1 + 2 ^ 34) +
+    _ = x * (ENNReal.ofReal B + ((2 : ℝ≥0∞) ^ 367)⁻¹ + θ2899 * q0 * (1 + 2 ^ 35) +
           θ2899⁻¹ * ENNReal.ofReal M2 + ENNReal.ofReal e) := by ring
     _ ≤ x * ((2 : ℝ≥0∞) ^ 127)⁻¹ := mul_le_mul' le_rfl hS
     _ = x / 2 ^ 127 := (div_eq_mul_inv _ _).symm
@@ -480,11 +479,11 @@ theorem inv_two_pow_367_le : ((2 : ℝ) ^ 367)⁻¹ ≤ ((2 : ℝ) ^ 200)⁻¹ :
   inv_anti₀ (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
 
 /-- Path-rejection error budget `ε_PR = 2^-160` (§7). -/
-noncomputable def epsPR : ℝ := ((2 : ℝ) ^ 145)⁻¹
+noncomputable def epsPR : ℝ := ((2 : ℝ) ^ 149)⁻¹
 
 /-- **O5 for Wave 9B Tier 1B (`gtRouteB = 0`)**: `ε ≤ 2·epsPR + 2^-145` (`0.998597 · 2^-127 ≤ 2^-127`). -/
-theorem O5_2899_cap (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
-    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) (hε : ε ≤ ENNReal.ofReal (2 * epsPR + (1 / 2 : ℝ) ^ 145)) :
+theorem O5_2899_cap (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 92)⁻¹)
+    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 35) (hε : ε ≤ ENNReal.ofReal (2 * epsPR + (1 / 2 : ℝ) ^ 145)) :
     (Q : ℝ≥0∞) * ENNReal.ofReal B_cap_pr + ENNReal.ofReal (Real.exp (-255)) +
         (θ2899 * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ2899⁻¹ * ENNReal.ofReal M2_cap_pr) + ε ≤
       (Q : ℝ≥0∞) / 2 ^ 127 :=
@@ -494,16 +493,16 @@ theorem O5_2899_cap (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((
       (by unfold B_cap_pr M2_cap_pr V_cap_pr mu_cap_pr epsPR; norm_num))
 
 /-- **O5 for `2,899 B`** (main case: `B_cap_pr`, `m₂ = M2_cap_pr`, path-rejection error `ε ≤ 2^-160`). -/
-theorem O5_2899 (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
-    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) (hε : ε ≤ ENNReal.ofReal epsPR) :
+theorem O5_2899 (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 92)⁻¹)
+    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 35) (hε : ε ≤ ENNReal.ofReal epsPR) :
     (Q : ℝ≥0∞) * ENNReal.ofReal B_cap_pr + ENNReal.ofReal (Real.exp (-255)) +
         (θ2899 * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ2899⁻¹ * ENNReal.ofReal M2_cap_pr) + ε ≤
       (Q : ℝ≥0∞) / 2 ^ 127 :=
   O5_2899_cap Q hQ hq0 hQq (hε.trans (ENNReal.ofReal_le_ofReal (by unfold epsPR; norm_num)))
 
 /-- O5 for the no-rejection model (`B_cap_cov`, `ε = 0`): per-query `0.97230233 · 2^-127`. -/
-theorem O5_2899_cov (Q : ℕ) (hQ : 1 ≤ Q) {q : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
-    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) :
+theorem O5_2899_cov (Q : ℕ) (hQ : 1 ≤ Q) {q : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 92)⁻¹)
+    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 35) :
     (Q : ℝ≥0∞) * ENNReal.ofReal B_cap_cov + ENNReal.ofReal (Real.exp (-255)) +
         (θ2899 * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ2899⁻¹ * ENNReal.ofReal M2_cap_cov) + 0 ≤
       (Q : ℝ≥0∞) / 2 ^ 127 :=
@@ -523,18 +522,18 @@ def prW : Fin 4 → ℕ
 
 /-- Number of HT leaves of layer `l` (`HT_INST / prW l`). -/
 def prLeaves : Fin 4 → ℕ
-  | 0 => 111669149696
-  | 1 => 218103808
-  | 2 => 425984
-  | 3 => 416
+  | 0 => 112206020608
+  | 1 => 219152384
+  | 2 => 428032
+  | 3 => 418
 
 /-- Per-layer failure thresholds used for the tail: fewer than `prT l` failed leaves at every layer forces
-`|survivors| ≥ M_PR` (`Σ prW l · (prT l - 1) = 1,658,577,279 ≤ HT_INST − M_PR = 1,669,149,696`). -/
+`|survivors| ≥ M_PR` (`Σ prW l · (prT l - 1) = 1,621,610,983 ≤ HT_INST − M_PR = 1,669,149,696`). -/
 def prT : Fin 4 → ℕ
-  | 0 => 30000000
-  | 1 => 10000
-  | 2 => 50
-  | 3 => 7
+  | 0 => 4654054
+  | 1 => 2378
+  | 2 => 25
+  | 3 => 8
 
 theorem prLeaves_mul (l : Fin 4) : prLeaves l * prW l = HT_INST := by
   fin_cases l <;> rfl
@@ -599,11 +598,13 @@ theorem lost_le (F : Fin 4 → ℕ → Bool) :
   unfold survivors
   omega
 
-/-- Joint failure law on distinct leaves of a layer. -/
+/-- **The path-rejection law (named hypothesis, scheme side).**  For every layer `l` and every `k`, the number of
+failed HT leaves of layer `l` is `≥ k` with probability at most `C(prLeaves l, k) · (2^-30)^k`.  This is the union
+bound over `k`-sets of leaves when each leaf's counter search fails with probability `≤ 2^-30` independently of the
+other leaves (distinct `H_wots` inputs); `prTail_of_binom` shows it for a binomial count. -/
 def PRTailHyp {Ω : Type} (σ : ProbComp Ω) (F : Ω → Fin 4 → ℕ → Bool) : Prop :=
-  ∀ (l : Fin 4) (S : Finset ℕ), S ⊆ Finset.range (prLeaves l) →
-    Pr[fun ω => ∀ x ∈ S, F ω l x = true | σ] ≤
-      (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ S.card
+  ∀ (l : Fin 4) (k : ℕ), Pr[fun ω => k ≤ failCount (F ω) l | σ] ≤
+    ENNReal.ofReal (((prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ htPrBits l.val)⁻¹) ^ k)
 
 /-- Non-vacuity: a `Bin(n, p)` count with `p ≤ 2^-b` satisfies the tail. -/
 theorem prTail_of_binom {b : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ ((2 : ℝ) ^ b)⁻¹) (n k : ℕ) :
@@ -687,94 +688,8 @@ theorem tail_num {n k b E : ℕ} (h : n ^ k * 2 ^ E ≤ k.factorial * 2 ^ (b * k
     _ ≤ 1 * ((2 : ℝ) ^ E)⁻¹ := mul_le_mul_of_nonneg_right ((div_le_one hD).mpr hh) (by positivity)
     _ = ((2 : ℝ) ^ E)⁻¹ := one_mul _
 
-private def momentOrder : Fin 4 → ℕ
-  | 0 => 2048
-  | 1 => 512
-  | 2 => 50
-  | 3 => 7
-
-private theorem choose_ratio_of_power {n K m b E : ℕ}
-    (h : n ^ m * 2 ^ E ≤ (K + 1 - m) ^ m * 2 ^ (b * m)) :
-    n.choose m * 2 ^ E ≤ K.choose m * 2 ^ (b * m) := by
-  apply Nat.le_of_mul_le_mul_left _ m.factorial_pos
-  simpa only [← Nat.descFactorial_eq_factorial_mul_choose, ← Nat.mul_assoc] using
-    ((Nat.mul_le_mul_right (2 ^ E) (Nat.descFactorial_le_pow n m)).trans
-      (h.trans (Nat.mul_le_mul_right _ (Nat.pow_sub_le_descFactorial K m))))
-
-private theorem choose_le_of_factorial {n m b E : ℕ}
-    (h : n ^ m * 2 ^ E ≤ m.factorial * 2 ^ (b * m)) :
-    n.choose m * 2 ^ E ≤ 2 ^ (b * m) := by
-  apply Nat.le_of_mul_le_mul_left _ m.factorial_pos
-  simpa only [← Nat.mul_assoc, ← Nat.descFactorial_eq_factorial_mul_choose] using
-    (Nat.mul_le_mul_right (2 ^ E) (Nat.descFactorial_le_pow n m)).trans h
-
-private theorem threshold_order_cert {n K m b E : ℕ} (hK : K = m)
-    (h : n ^ m * 2 ^ E ≤ m.factorial * 2 ^ (b * m)) :
-    n.choose m * 2 ^ E ≤ K.choose m * 2 ^ (b * m) := by
-  subst K
-  rw [Nat.choose_self, one_mul]
-  exact choose_le_of_factorial h
-
-private theorem moment_num (l : Fin 4) :
-    (prLeaves l).choose (momentOrder l) * 2 ^ 147 ≤
-      (prT l).choose (momentOrder l) * 2 ^ (htPrBits l.val * momentOrder l) := by
-  fin_cases l
-  · apply choose_ratio_of_power; decide +kernel
-  · apply choose_ratio_of_power; decide +kernel
-  · apply threshold_order_cert rfl
-    decide +kernel
-  · apply threshold_order_cert rfl
-    decide +kernel
-
-/-- Take the factorial moment under the actual key law, including nonuniform draws. -/
-private theorem layer_tail {Ω : Type} (σ : ProbComp Ω) (F : Ω → Fin 4 → ℕ → Bool)
-    (h : PRTailHyp σ F) (l : Fin 4) :
-    Pr[fun ω => prT l ≤ failCount (F ω) l | σ] ≤ ENNReal.ofReal (((2 : ℝ) ^ 147)⁻¹) := by
-  classical
-  let n := prLeaves l
-  let K := prT l
-  let m := momentOrder l
-  let b := htPrBits l.val
-  let C := K.choose m
-  let t := (Finset.range n).powersetCard m
-  have hm : m ≤ K := by fin_cases l <;> decide
-  have hpos : 0 < C := Nat.choose_pos hm
-  apply (ENNReal.mul_le_mul_iff_right (a := (C : ℝ≥0∞)) (by exact_mod_cast hpos.ne') (by simp)).mp
-  have hc : (C : ℝ≥0∞) * Pr[fun ω => K ≤ failCount (F ω) l | σ] ≤
-      ∑ S ∈ t, Pr[fun ω => ∀ x ∈ S, F ω l x = true | σ] := by
-    simp only [probEvent_eq_ev_ind]
-    rw [← D180.Occ2899.expectedValue_const_mul, ← expectedValue_finsetSum]
-    apply expectedValue_mono
-    intro ω
-    let failed := (Finset.range n).filter fun x => F ω l x = true
-    have heq : t.filter (fun S => ∀ x ∈ S, F ω l x = true) = failed.powersetCard m := by
-      ext S
-      simp only [t, failed, Finset.mem_filter, Finset.mem_powersetCard,
-        Finset.subset_iff, Finset.mem_range]
-      aesop
-    have hs : (∑ S ∈ t, VarDecomp.ind (∀ x ∈ S, F ω l x = true)) =
-        (failed.card.choose m : ℝ≥0∞) := by
-      rw [← Finset.card_powersetCard, ← heq, Finset.card_filter, Nat.cast_sum]
-      apply Finset.sum_congr rfl
-      intro S _
-      by_cases hS : ∀ x ∈ S, F ω l x = true <;> simp [VarDecomp.ind, hS]
-    rw [hs]
-    by_cases hk : K ≤ failCount (F ω) l
-    · rw [show VarDecomp.ind (K ≤ failCount (F ω) l) = 1 by unfold VarDecomp.ind; rw [if_pos hk], mul_one]
-      exact_mod_cast Nat.choose_le_choose m hk
-    · rw [VarDecomp.ind_false hk, mul_zero]; exact bot_le
-  refine hc.trans ((Finset.sum_le_sum (g := fun _ => (ENNReal.ofReal (((2 : ℝ) ^ b)⁻¹)) ^ m)
-    fun S hS => ?_).trans ?_)
-  · obtain ⟨hsub, hcard⟩ := Finset.mem_powersetCard.mp hS
-    simpa only [hcard] using h l S hsub
-  · rw [Finset.sum_const, nsmul_eq_mul, show t.card = n.choose m by
-        simp [t], ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (by positivity),
-        ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_natCast,
-        ← ENNReal.ofReal_mul (by positivity)]
-    apply ENNReal.ofReal_le_ofReal
-    rw [inv_pow, ← pow_mul, ← div_eq_mul_inv, ← div_eq_mul_inv,
-      div_le_div_iff₀ (by positivity) (by positivity)]
-    exact_mod_cast moment_num l
+theorem tailNat2 : 428032 ^ 25 * 2 ^ 160 ≤ Nat.factorial 25 * 2 ^ (22 * 25) := by decide +kernel
+theorem tailNat3 : 418 ^ 8 * 2 ^ 169 ≤ Nat.factorial 8 * 2 ^ (28 * 8) := by decide +kernel
 
 theorem probEvent_le_sum4 {Ω : Type} (σ : ProbComp Ω) (E : Ω → Prop) (A : Fin 4 → Ω → Prop)
     (h : ∀ ω, E ω → ∃ l, A l ω) : Pr[E | σ] ≤ ∑ l : Fin 4, Pr[A l | σ] := by
@@ -791,7 +706,128 @@ theorem probEvent_le_sum4 {Ω : Type} (σ : ProbComp Ω) (E : Ω → Prop) (A : 
         Finset.single_le_sum (f := fun l' => VarDecomp.ind (A l' ω)) (fun _ _ => by simp) (Finset.mem_univ l)
   · rw [VarDecomp.ind_false hE]; simp
 
-/-- **Surviving-count tail**: `Pr_key[|survivors| < M_PR] ≤ 2^-160`. -/
+private theorem choose_mul_pow_le {n k : ℕ} (hk : k ≤ n) (t : ℝ) (ht : 0 < t) :
+    (n.choose k : ℝ) * t ^ k ≤ (1 + t) ^ n := by
+  rw [add_comm, add_pow]
+  have hmem : k ∈ Finset.range (n + 1) := Finset.mem_range.mpr (Nat.lt_succ_of_le hk)
+  have hle := Finset.single_le_sum (f := fun j => t ^ j * 1 ^ (n - j) * (n.choose j : ℝ))
+    (fun j _ => by positivity) hmem
+  simpa [mul_comm, mul_left_comm, mul_assoc] using hle
+
+private theorem one_add_le_exp_cubic {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    1 + t ≤ Real.exp (t - t ^ 2 / 2 + t ^ 3) := by
+  set u : ℝ := t - t ^ 2 / 2 + t ^ 3 with hu
+  have hu0 : 0 ≤ u := by rw [hu]; nlinarith [sq_nonneg t]
+  have hexp := Real.sum_le_exp_of_nonneg hu0 3
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, pow_zero, pow_one,
+    Nat.cast_one, Nat.cast_ofNat, div_one, zero_add] at hexp
+  have hpoly : 1 + t ≤ 1 + u + u ^ 2 / 2 := by
+    rw [hu]
+    have hdiff : (1 + (t - t ^ 2 / 2 + t ^ 3) + (t - t ^ 2 / 2 + t ^ 3) ^ 2 / 2) - (1 + t) =
+        t ^ 3 * ((1 - t ^ 2) / 2 + 9 * t / 8 + t ^ 3 / 2) := by ring
+    have h1 : 0 ≤ 1 - t ^ 2 := by nlinarith
+    have h2 : 0 ≤ t ^ 3 * ((1 - t ^ 2) / 2 + 9 * t / 8 + t ^ 3 / 2) := by positivity
+    linarith
+  linarith
+
+private theorem exp_neg_mul_log_two (E : ℕ) :
+    Real.exp (-(E : ℝ) * Real.log 2) = ((2 : ℝ) ^ E)⁻¹ := by
+  rw [neg_mul, Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num)]
+
+/-- Binomial-theorem Chernoff tail bound (cubic log bound), used for layer 0 (`E = 150`). -/
+theorem tail_binom_cubic {n k b E : ℕ} (hk0 : 0 < k) (hkn : k ≤ n)
+    (harith : (n : ℝ) * ((k : ℝ) / n - ((k : ℝ) / n) ^ 2 / 2 + ((k : ℝ) / n) ^ 3) +
+        (k : ℝ) * (2.7182818286 * ((n : ℝ) / ((k : ℝ) * 2 ^ b)) - 2) ≤ -(E : ℝ) * 0.6931471808) :
+    (n.choose k : ℝ) * (((2 : ℝ) ^ b)⁻¹) ^ k ≤ ((2 : ℝ) ^ E)⁻¹ := by
+  have hkpos : (0 : ℝ) < k := by exact_mod_cast hk0
+  have hnpos : (0 : ℝ) < n := by exact_mod_cast (lt_of_lt_of_le hk0 hkn)
+  set t : ℝ := (k : ℝ) / n with htdef
+  set x : ℝ := (n : ℝ) / ((k : ℝ) * 2 ^ b) with hxdef
+  have ht0 : 0 < t := div_pos hkpos hnpos
+  have ht1 : t ≤ 1 := (div_le_one hnpos).mpr (by exact_mod_cast hkn)
+  have hx0 : 0 < x := by positivity
+  have htx : t * x = ((2 : ℝ) ^ b)⁻¹ := by
+    rw [htdef, hxdef]; field_simp
+  have h1 : (n.choose k : ℝ) * (((2 : ℝ) ^ b)⁻¹) ^ k ≤ (1 + t) ^ n * x ^ k := by
+    rw [← htx, mul_pow, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (choose_mul_pow_le hkn t ht0) (by positivity)
+  have h2 : (1 + t) ^ n ≤ Real.exp ((n : ℝ) * (t - t ^ 2 / 2 + t ^ 3)) := by
+    rw [Real.exp_nat_mul]
+    exact pow_le_pow_left₀ (by positivity) (one_add_le_exp_cubic ht0.le ht1) n
+  have hlogx : Real.log x ≤ 2.7182818286 * x - 2 := by
+    have he1 : Real.exp 1 * x > 0 := by positivity
+    have hlog1 : Real.log (Real.exp 1 * x) = 1 + Real.log x := by
+      rw [Real.log_mul (Real.exp_pos 1).ne' hx0.ne', Real.log_exp]
+    have hsub := Real.log_le_sub_one_of_pos he1
+    have heub := Real.exp_one_lt_d9
+    nlinarith
+  have h3 : x ^ k ≤ Real.exp ((k : ℝ) * (2.7182818286 * x - 2)) := by
+    calc x ^ k = (Real.exp (Real.log x)) ^ k := by rw [Real.exp_log hx0]
+      _ = Real.exp ((k : ℝ) * Real.log x) := (Real.exp_nat_mul _ _).symm
+      _ ≤ Real.exp ((k : ℝ) * (2.7182818286 * x - 2)) :=
+          Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hlogx hkpos.le)
+  have hln2 : -(E : ℝ) * 0.6931471808 ≤ -(E : ℝ) * Real.log 2 := by
+    have h := Real.log_two_lt_d9
+    nlinarith [show (0 : ℝ) ≤ (E : ℝ) by positivity]
+  calc (n.choose k : ℝ) * (((2 : ℝ) ^ b)⁻¹) ^ k
+      ≤ (1 + t) ^ n * x ^ k := h1
+    _ ≤ Real.exp ((n : ℝ) * (t - t ^ 2 / 2 + t ^ 3)) * Real.exp ((k : ℝ) * (2.7182818286 * x - 2)) :=
+        mul_le_mul h2 h3 (by positivity) (Real.exp_pos _).le
+    _ = Real.exp ((n : ℝ) * (t - t ^ 2 / 2 + t ^ 3) + (k : ℝ) * (2.7182818286 * x - 2)) :=
+        (Real.exp_add _ _).symm
+    _ ≤ Real.exp (-(E : ℝ) * Real.log 2) := Real.exp_le_exp.mpr (harith.trans hln2)
+    _ = ((2 : ℝ) ^ E)⁻¹ := exp_neg_mul_log_two E
+
+/-- Binomial-theorem Chernoff tail bound (rate `r`), used for layer 1 (`E = 155`). -/
+theorem tail_binom_rate {n k b E : ℕ} {r : ℝ} (hk0 : 0 < k) (hkn : k ≤ n) (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
+    (hrate : 2.7182818286 * ((n : ℝ) / ((k : ℝ) * 2 ^ b)) * (1 + r + r ^ 2 / 2 + r ^ 3 / 6 + r ^ 4 * 5 / 96) ≤ 1)
+    (hexp : (E : ℝ) * 0.6931471808 ≤ (k : ℝ) * r) :
+    (n.choose k : ℝ) * (((2 : ℝ) ^ b)⁻¹) ^ k ≤ ((2 : ℝ) ^ E)⁻¹ := by
+  have hkpos : (0 : ℝ) < k := by exact_mod_cast hk0
+  have hnpos : (0 : ℝ) < n := by exact_mod_cast (lt_of_lt_of_le hk0 hkn)
+  set t : ℝ := (k : ℝ) / n with htdef
+  set x : ℝ := (n : ℝ) / ((k : ℝ) * 2 ^ b) with hxdef
+  have ht0 : 0 < t := div_pos hkpos hnpos
+  have hx0 : 0 < x := by positivity
+  have htx : t * x = ((2 : ℝ) ^ b)⁻¹ := by
+    rw [htdef, hxdef]; field_simp
+  have h1 : (n.choose k : ℝ) * (((2 : ℝ) ^ b)⁻¹) ^ k ≤ (1 + t) ^ n * x ^ k := by
+    rw [← htx, mul_pow, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (choose_mul_pow_le hkn t ht0) (by positivity)
+  have h2 : (1 + t) ^ n ≤ (Real.exp 1) ^ k := by
+    calc (1 + t) ^ n ≤ (Real.exp t) ^ n := pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp t]) n
+      _ = Real.exp ((n : ℝ) * t) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp ((k : ℝ) * 1) := by congr 1; rw [htdef]; field_simp
+      _ = (Real.exp 1) ^ k := Real.exp_nat_mul 1 k
+  have hexpr : Real.exp r ≤ 1 + r + r ^ 2 / 2 + r ^ 3 / 6 + r ^ 4 * 5 / 96 := by
+    have habs : |r| ≤ 1 := by rwa [abs_of_nonneg hr0]
+    have hb := (abs_sub_le_iff.mp (Real.exp_bound habs (n := 4) (by norm_num))).1
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, abs_of_nonneg hr0] at hb
+    norm_num at hb
+    linarith
+  have hex_le : Real.exp 1 * x ≤ Real.exp (-r) := by
+    rw [Real.exp_neg, le_inv_comm₀ (by positivity) (Real.exp_pos r)]
+    have heub := Real.exp_one_lt_d9
+    have hm1 : Real.exp 1 * x ≤ 2.7182818286 * x := mul_le_mul_of_nonneg_right heub.le hx0.le
+    have hm2 : Real.exp 1 * x * Real.exp r ≤
+        2.7182818286 * x * (1 + r + r ^ 2 / 2 + r ^ 3 / 6 + r ^ 4 * 5 / 96) :=
+      mul_le_mul hm1 hexpr (Real.exp_pos r).le (by positivity)
+    have hmul : Real.exp 1 * x * Real.exp r ≤ 1 := hm2.trans hrate
+    rw [inv_eq_one_div, le_div_iff₀ (by positivity)]
+    linarith
+  have hln2 : -(k : ℝ) * r ≤ -(E : ℝ) * Real.log 2 := by
+    have h := Real.log_two_lt_d9
+    nlinarith [show (0 : ℝ) ≤ (E : ℝ) by positivity]
+  calc (n.choose k : ℝ) * (((2 : ℝ) ^ b)⁻¹) ^ k
+      ≤ (1 + t) ^ n * x ^ k := h1
+    _ ≤ (Real.exp 1) ^ k * x ^ k := mul_le_mul_of_nonneg_right h2 (by positivity)
+    _ = (Real.exp 1 * x) ^ k := (mul_pow _ _ _).symm
+    _ ≤ (Real.exp (-r)) ^ k := pow_le_pow_left₀ (by positivity) hex_le k
+    _ = Real.exp (-(k : ℝ) * r) := by rw [← Real.exp_nat_mul]; congr 1; ring
+    _ ≤ Real.exp (-(E : ℝ) * Real.log 2) := Real.exp_le_exp.mpr hln2
+    _ = ((2 : ℝ) ^ E)⁻¹ := exp_neg_mul_log_two E
+
+/-- **Surviving-count tail**: `Pr_key[|survivors| < M_PR] ≤ 2^-149`. -/
 theorem pr_tail {Ω : Type} (σ : ProbComp Ω) (F : Ω → Fin 4 → ℕ → Bool) (h : PRTailHyp σ F) :
     Pr[fun ω => (survivors (F ω)).card < M_PR | σ] ≤ ENNReal.ofReal epsPR := by
   have hcov : ∀ ω, (survivors (F ω)).card < M_PR → ∃ l, prT l ≤ failCount (F ω) l := by
@@ -804,16 +840,25 @@ theorem pr_tail {Ω : Type} (σ : ProbComp Ω) (F : Ω → Fin 4 → ℕ → Boo
     have h2 := hno 2
     have h3 := hno 3
     simp only [Fin.sum_univ_four, prW, prT] at hl h0 h1 h2 h3
-    have hH : HT_INST = 111669149696 := rfl
-    have hM : M_PR = 110000000000 := rfl
+    have hH : HT_INST = 112206020608 := rfl
+    have hM : M_PR = 110314000000 := rfl
     omega
   refine (probEvent_le_sum4 σ _ (fun l ω => prT l ≤ failCount (F ω) l) hcov).trans ?_
-  refine (Finset.sum_le_sum fun l _ => layer_tail σ F h l).trans ?_
-  simp only [Fin.sum_univ_four]
-  rw [← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity),
+  refine (Finset.sum_le_sum fun l _ => h l (prT l)).trans ?_
+  simp only [Fin.sum_univ_four, prT, prLeaves, htPrBits]
+  have t0 : ((112206020608 : ℕ).choose 4654054 : ℝ) * (((2 : ℝ) ^ 16)⁻¹) ^ 4654054 ≤ ((2 : ℝ) ^ 150)⁻¹ :=
+    tail_binom_cubic (by norm_num) (by norm_num) (by norm_num)
+  have t1 : ((219152384 : ℕ).choose 2378 : ℝ) * (((2 : ℝ) ^ 18)⁻¹) ^ 2378 ≤ ((2 : ℝ) ^ 155)⁻¹ :=
+    tail_binom_rate (r := (453 : ℝ) / 10000) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num)
+  have t2 := tail_num tailNat2
+  have t3 := tail_num tailNat3
+  rw [← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
-  exact ENNReal.ofReal_le_ofReal (by unfold epsPR; norm_num)
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hsum : ((2 : ℝ) ^ 150)⁻¹ + ((2 : ℝ) ^ 155)⁻¹ + ((2 : ℝ) ^ 160)⁻¹ + ((2 : ℝ) ^ 169)⁻¹ ≤ epsPR := by
+    unfold epsPR; norm_num
+  exact le_trans (add_le_add (add_le_add (add_le_add t0 t1) t2) t3) hsum
 
 /-- **Key averaging**: if the per-key failure probability is `≤ β` on good keys, `≤ 1` always, and bad keys have
 probability `≤ ε`, the key-averaged failure probability is `≤ β + ε`. -/
@@ -842,14 +887,14 @@ theorem bgsDigestCovered_mono' : ∀ (l1 l2 : List GoodDigest) (g : GoodDigest),
     (∀ y ∈ l1, y ∈ l2) → bgsDigestCovered l1 g → bgsDigestCovered l2 g :=
   fun _ _ _ hsub hc => bgsDigestCovered_mono hsub hc
 
-theorem q_ne_top {q : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹) : q ≠ ⊤ :=
+theorem q_ne_top {q : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 92)⁻¹) : q ≠ ⊤ :=
   ne_top_of_le_ne_top (ENNReal.inv_ne_top.mpr (by simp)) hq0
 
 /-- **Fixed key, `2,899 B`**: for a digest law uniform on `≥ M_PR` positions × body,
 `Pr[detBad | detGame P adv Q 2^40] ≤ Q / 2^127`.  Remaining hypotheses: `hacc`, `hoth`, `hFM` (EXT-10 / O2),
 `hT` (RHO-B1 tables). -/
 theorem ideal_secure_2899_fixedKey (P : R97.Prm G GoodDigest) (adv : R97.Adv G Msg GoodDigest) (Q : ℕ)
-    (hQ : 1 ≤ Q) {q : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
+    (hQ : 1 ≤ Q) {q : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 92)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 35)
     (hU : UnifDigest P.dist M_PR) (hacc : aOf P ≤ ENNReal.ofReal aAcc)
     (hoth : expectedValue P.oth (fun b => R97.ind (b = true)) ≤ ENNReal.ofReal c2899)
     (hFM : R97.DetFMHyp P adv Q (2 ^ 40) q) (hT : RhoB2.TKSound dig9 tkD180) :
@@ -865,7 +910,7 @@ the failed HT leaves `F ω` and hence the surviving set `survivors (F ω)`; the 
 (`hdist`).  Then `E_ω[Pr[detBad | detGame (P ω) (adv ω) Q 2^40]] ≤ Q / 2^127`. -/
 theorem ideal_secure_2899_keyavg {Ω : Type} (σ : ProbComp Ω) (F : Ω → Fin 4 → ℕ → Bool) (hPR : PRTailHyp σ F)
     (P : Ω → R97.Prm G GoodDigest) (adv : Ω → R97.Adv G Msg GoodDigest) (Q : ℕ) (hQ : 1 ≤ Q) {q : ℝ≥0∞}
-    (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
+    (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 92)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 35)
     (hdist : ∀ ω, UnifDigest (P ω).dist (survivors (F ω)).card)
     (hacc : ∀ ω, aOf (P ω) ≤ ENNReal.ofReal aAcc)
     (hoth : ∀ ω, expectedValue (P ω).oth (fun b => R97.ind (b = true)) ≤ ENNReal.ofReal c2899)
@@ -911,11 +956,11 @@ theorem var_cap_pr_hB2 {Pos : Type} [Fintype Pos] [DecidableEq Pos] (posD : Prob
 
 theorem maxFormHyp_2899_hB2 {G : Type} [DecidableEq G] (P : R97.Prm G GoodDigest)
     (hU : UnifDigest P.dist M_PR) (hacc : aOf P ≤ ENNReal.ofReal aAcc) (hB2 : HB2Hyp) :
-    R97.MaxFormHyp P bgsDigestCovered (2 ^ 40) (2 ^ 34 + 2 ^ 22) (ENNReal.ofReal c2899)
+    R97.MaxFormHyp P bgsDigestCovered (2 ^ 40) (2 ^ 35 + 2 ^ 22) (ENNReal.ofReal c2899)
       (ENNReal.ofReal B_cap_pr) := by
   obtain ⟨Pos, i1, i2, posD, ι, hι, hpos, hm, hd⟩ := hU
-  have hn : 2 ^ 40 + (2 ^ 34 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
-  have h := maxFormHyp_core posD ι hι P hd (L := 2 ^ 40) (N := 2 ^ 34 + 2 ^ 22)
+  have hn : 2 ^ 40 + (2 ^ 35 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
+  have h := maxFormHyp_core posD ι hι P hd (L := 2 ^ 40) (N := 2 ^ 35 + 2 ^ 22)
     (firstMoment_cap_pr posD hpos hm hn) (var_cap_pr_hB2 posD hpos hm hB2 hn) (by norm_num)
     (by norm_num [V_cap_pr]) aAcc_pos aAcc_le_one c2899_nonneg hacc
   unfold R97.MaxFormHyp at h ⊢
@@ -923,9 +968,9 @@ theorem maxFormHyp_2899_hB2 {G : Type} [DecidableEq G] (P : R97.Prm G GoodDigest
 
 theorem cov2Hyp_2899_hB2 {G : Type} [DecidableEq G] (P : R97.Prm G GoodDigest)
     (hU : UnifDigest P.dist M_PR) (hB2 : HB2Hyp) :
-    R97.Cov2Hyp P bgsDigestCovered (2 ^ 40) (2 ^ 34 + 2 ^ 22) (ENNReal.ofReal M2_cap_pr) := by
+    R97.Cov2Hyp P bgsDigestCovered (2 ^ 40) (2 ^ 35 + 2 ^ 22) (ENNReal.ofReal M2_cap_pr) := by
   obtain ⟨Pos, i1, i2, posD, ι, hι, hpos, hm, hd⟩ := hU
-  have hn : 2 ^ 40 + (2 ^ 34 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
+  have hn : 2 ^ 40 + (2 ^ 35 + 2 ^ 22) ≤ N_CAP := by unfold N_CAP; norm_num
   exact cov2Hyp_core posD ι hι P hd (firstMoment_cap_pr posD hpos hm hn) (var_cap_pr_hB2 posD hpos hm hB2 hn)
     (by norm_num [V_cap_pr])
 

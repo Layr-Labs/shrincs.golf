@@ -2403,12 +2403,12 @@ private theorem bv256_ext_words {a b : BitVec 256}
 
 theorem htLeaf3_of_goodDigest (gd : GoodDigest) : htLeaf 3 gd.pos.toNat = gd.pos.toNat / 2 ^ 28 := by
   change (gd.pos.toNat / 2 ^ 28) % 2 ^ 9 = gd.pos.toNat / 2 ^ 28
-  have hlt : gd.pos.toNat / 2 ^ 28 < 416 := by
+  have hlt : gd.pos.toNat / 2 ^ 28 < 418 := by
     have := gd.inRange; unfold POS_LIMIT HT_INST at this; omega
   exact Nat.mod_eq_of_lt (by omega)
 
 theorem goodDigest_leaf3_lt (gd : GoodDigest) : gd.pos.toNat / 2 ^ 28 < htN 3 := by
-  change gd.pos.toNat / 2 ^ 28 < 416
+  change gd.pos.toNat / 2 ^ 28 < 418
   have := gd.inRange; unfold POS_LIMIT HT_INST at this; omega
 
 private theorem x49_encode_lt (gd : GoodDigest) {c : Nat} (hc : c < HMSG_CARRY_T) (fb : HMsgFiber) :

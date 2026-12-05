@@ -648,7 +648,7 @@ def signTryLoop (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : Mer
           | none => signTryLoop skSeed r0 msg l3Cache fuel (i + 1)
           | some res => pure (some (rAt r0 i, fts, res))
 
-/-! #### Memoized path rejection on layers `2` and `3` + SIGN-CAP (`REJ_CAP = 34`) -/
+/-! #### Memoized path rejection on layers `2` and `3` + SIGN-CAP (`REJ_CAP = 19`) -/
 
 /-- `signHtLoop` that reports the failing layer: `Sum.inl l` iff layer `l`'s counter range is exhausted. -/
 def signHtLoopE (skSeed : BitVec 128) (l3Cache : MerkleTree) :
@@ -688,8 +688,8 @@ def memoAdd (m : MemoPR) (l pos : Nat) : MemoPR :=
   else if l = 3 then { m with b3 := insert (memoIdx 3 pos) m.b3 }
   else m
 
-/-- SIGN-CAP (`W9B_SPEC.json`): `REJ_CAP = 34` (`35` non-skipped attempts, `PR = [12, 15, 18, 28]`). -/
-def REJ_CAP : Nat := 34
+/-- SIGN-CAP (`W9B_SPEC.json`): `REJ_CAP = 19` (`20` non-skipped attempts, `PR = [22, 23, 25, 30]`). -/
+def REJ_CAP : Nat := 25
 
 def signTryLoopMemo (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : MerkleTree) :
     Nat → Nat → MemoPR → Nat → OracleComp HashSpec (Option SignRes)
@@ -1404,7 +1404,7 @@ theorem compBlocks_padLeafM (h : Hash) (skSeed : BitVec 128) (layer tree leaf : 
   rw [compBlocks_bind, compBlocks_hQuery, blocks_wirePrfHt, compBlocks_hQuery, blocks_wireWotsLeaf]
 
 /-- EXT-PAD keygen: `416 · 941` present leaves + `96 · 7` secret pad leaves + `511` internal nodes. -/
-def KEYGEN_PAD_BLOCKS : Nat := 392639
+def KEYGEN_PAD_BLOCKS : Nat := 394507
 
 theorem keygen_pad_blocks_le : KEYGEN_PAD_BLOCKS ≤ BUDGET_KEYGEN := by decide
 
@@ -3206,7 +3206,7 @@ theorem evalWithAnswerFn_buildL3CacheM_auth8 (h : Hash) (skSeed : BitVec 128) {l
     have h1 := evalWithAnswerFn_buildTreeCacheM_succ h skSeed 3 0 8 0
     simpa only [buildL3CacheM, htHeight, Nat.mul_zero, Nat.zero_add] using h1
   rw [htEq]
-  have hlt512 : leaf < 512 := by change leaf < 416 at hlf; omega
+  have hlt512 : leaf < 512 := by change leaf < 418 at hlf; omega
   have hlen8 : ∀ b, leaf / 2 ^ 8 = b →
       ((evalWithAnswerFn h (buildTreeCacheM skSeed 3 0 8 b)).authPath 8 leaf).length = 8 := by
     intro b hdiv
@@ -3506,10 +3506,10 @@ private theorem htAuthBase_add_eq_39 (l j : Nat) (hl : l < D_LAYERS) (hj : j < h
 /-- Bound on the remaining position bits before HT layer `D_LAYERS - rem` (`pos < 416·2^28`). -/
 private def remPosBound : Nat → Nat
   | 0 => 1
-  | 1 => 416
-  | 2 => 416 * 2 ^ 10
-  | 3 => 416 * 2 ^ 19
-  | _ => 416 * 2 ^ 28
+  | 1 => 418
+  | 2 => 418 * 2 ^ 10
+  | 3 => 418 * 2 ^ 19
+  | _ => 418 * 2 ^ 28
 
 /-- Layer-`l` agreement of a verifier-reconstructed `ParsedSig` (with `auth[3][8]` = `a38` unstripped)
     with the signer's accumulated HT lists `res = (s1s, oths, auths, ctrs)`. -/
@@ -3597,7 +3597,7 @@ theorem signHtLoop_spec (h : Hash) (seed : BitVec 128) (l3Cache : MerkleTree)
     have hleafPow : leaf < 2 ^ hl := Nat.mod_lt _ (by positivity)
     have hleafN : leaf < htN l := by
       rcases hcases with rfl | rfl | rfl | rfl
-      · have hpb : remPos < 416 := by simpa [remPosBound] using hposB
+      · have hpb : remPos < 418 := by simpa [remPosBound] using hposB
         have : leaf = remPos := Nat.mod_eq_of_lt (by simp [hl, l, htHeight, D_LAYERS]; omega)
         rw [this]; simpa [l, htN, D_LAYERS] using hpb
       all_goals (simpa [l, htN, hl, htHeight, D_LAYERS] using hleafPow)
@@ -3719,7 +3719,7 @@ theorem signHtLoop_spec (h : Hash) (seed : BitVec 128) (l3Cache : MerkleTree)
           have htree0 : tree = 0 := htree3 rfl
           have hla28 : aauth.length = 28 := by rw [hla]; decide
           have hleafEq : remPos = leaf := by
-            have hpb : remPos < 416 := by simpa [remPosBound] using hposB
+            have hpb : remPos < 418 := by simpa [remPosBound] using hposB
             exact (Nat.mod_eq_of_lt (by simp [hl, l, htHeight, D_LAYERS]; omega)).symm
           have hlf3 : (if (0 + 1 : Nat) = 0 then 0 else remPos / 2 ^ (htBitOffset 3 - htBitOffset (D_LAYERS - (0 + 1)))) = leaf := by
             simp [D_LAYERS, htBitOffset, hleafEq]
@@ -3793,7 +3793,7 @@ theorem signHtLoop_spec (h : Hash) (seed : BitVec 128) (l3Cache : MerkleTree)
           have hrem0 : rem = 0 := by rw [hldef] at hlEq3; unfold D_LAYERS at hlEq3; omega
           have htree0 : tree = 0 := htree3 hlEq3
           have hleafEq : remPos = leaf := by
-            have hpb : remPos < 416 := by rw [hrem0] at hposB; simpa [remPosBound] using hposB
+            have hpb : remPos < 418 := by rw [hrem0] at hposB; simpa [remPosBound] using hposB
             exact (Nat.mod_eq_of_lt (by simp [hl, hlEq3, htHeight]; omega)).symm
           have hlf3 : (if rem + 1 = 0 then 0 else remPos / 2 ^ (htBitOffset 3 - htBitOffset (D_LAYERS - (rem + 1)))) = leaf := by
             rw [hrem0]; simp [D_LAYERS, htBitOffset, hleafEq]

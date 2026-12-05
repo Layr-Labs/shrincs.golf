@@ -49,7 +49,7 @@ def uCode : List (BitVec 32) := [
   0x01d56533#32, 0x02969693#32, 0x00d56533#32, 0x00a33023#32, 0x00433423#32, 0x00733823#32,
   0x01c33c23#32, 0x03e33023#32, 0x03f33423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32,
   0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03800513#32,
-  0x731010ef#32, 0x00519293#32, 0x005902b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32,
+  0x6d5000ef#32, 0x00519293#32, 0x005902b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32,
   0x00118193#32, 0xf691c0e3#32, 0x0019d993#32, 0x00140413#32, 0xf25ff06f#32, 0x00003337#32,
   0xa4030313#32, 0x00093383#32, 0x00733023#32, 0x00893383#32, 0x00733423#32, 0x01093383#32,
   0x00733823#32, 0x02093383#32, 0x02733023#32, 0x02893383#32, 0x02733423#32, 0x03093383#32,
@@ -154,7 +154,7 @@ theorem uCallWSN : ∀ s, s.pc = U0 + BitVec.ofNat 64 (4 * 10) →
 
 theorem uCallRed : ∀ s, s.pc = U0 + BitVec.ofNat 64 (4 * 48) →
     Steps signImage s 1 1 ((s.setReg .x1 (U0 + BitVec.ofNat 64 (4 * 49))).setPC AutoLayout.SG_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_u 48 0x731010ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_u 48 0x6d5000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 /-! ### 2. Array / wire helpers -/
 

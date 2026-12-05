@@ -40,7 +40,7 @@ def hbolCode : List (BitVec 32) := [
   0x0072e2b3#32, 0x010b1393#32, 0x0072e2b3#32, 0x028c9393#32, 0x0072e2b3#32, 0x00533023#32, 0x01233423#32, 0x000033b7#32,
   0x80038393#32, 0x01030e13#32, 0x004d1e93#32, 0x0003bf03#32, 0x01ee3023#32, 0x00838393#32, 0x008e0e13#32, 0xff8e8e93#32,
   0xfe0e96e3#32, 0x004d1593#32, 0x04f58593#32, 0xfc05f593#32, 0x00b30eb3#32, 0x01de7863#32, 0x000e3023#32, 0x008e0e13#32,
-  0xffde6ce3#32, 0x00000293#32, 0x00001537#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03800513#32, 0x200000ef#32,
+  0xffde6ce3#32, 0x00000293#32, 0x00001537#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03800513#32, 0x9a4ff0ef#32,
   0x00013083#32, 0x00813c03#32, 0x01013c83#32, 0x02010113#32, 0x00008067#32
 ]
 
@@ -102,8 +102,8 @@ theorem hbolCallRC (s : MachineState) (hpc : s.pc = HBOL + BitVec.ofNat 64 (4 * 
 
 theorem hbolCallHR (s : MachineState) (hpc : s.pc = HBOL + BitVec.ofNat 64 (4 * 103)) :
     Steps signImage s 1 1 ((s.setReg .x1 (HBOL + BitVec.ofNat 64 (4 * 104))).setPC AutoLayout.SG_PC_hout_red) :=
-  jal_step_of_word (w := 0x200000ef#32) (off := 0x200#21)
-    (CodeAt.fetch_at hbol_codeAt_all 103 0x200000ef#32 rfl s hpc)
+  jal_step_of_word (w := 0x9a4ff0ef#32) (off := 0x1ff1a4#21)
+    (CodeAt.fetch_at hbol_codeAt_all 103 0x9a4ff0ef#32 rfl s hpc)
     rfl hpc (by decide) (by decide)
 
 theorem hbolEcallPrf (s : MachineState) (hpc : s.pc = HBOL + BitVec.ofNat 64 (4 * 33)) :

@@ -464,54 +464,86 @@ theorem prTailHyp_sampleEnv (Q : ℕ) (adv : Adversary bgs4Sizes) :
     Ext12.PRTailHyp (sampleEnv (allDomain signPlain Q adv) adv) (fun E : ProjH.Env => Fwots E.e.wotsRaw) := by
   classical
   set D := allDomain signPlain Q adv with hD
-  intro l S hSsub
-  let k := S.card
-  have hScard : S.card = k := rfl
-  let event := fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true
-  change Pr[fun E : ProjH.Env => event E.e.wotsRaw | sampleEnv D adv] ≤ _
-  have hmap : Pr[fun E : ProjH.Env => event E.e.wotsRaw | sampleEnv D adv] =
-      Pr[event | (fun E : ProjH.Env => E.e.wotsRaw) <$> sampleEnv D adv] :=
-    (probEvent_map (mx := sampleEnv D adv) (f := fun E : ProjH.Env => E.e.wotsRaw) (q := event)).symm
-  rw [hmap]
-  set μ := sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS)
-  have hlaw : Pr[event | (fun E : ProjH.Env => E.e.wotsRaw) <$> sampleEnv D adv] = Pr[event | μ] := by
-    rw [R97.probEvent_eq_ev_ind, R97.probEvent_eq_ev_ind]
+  intro l k
+  have hlaw : Pr[fun E : ProjH.Env => k ≤ Ext12.failCount (Fwots E.e.wotsRaw) l | sampleEnv D adv] =
+      Pr[fun wotsRaw => k ≤ Ext12.failCount (Fwots wotsRaw) l |
+        sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS)] := by
+    have hcomp : Pr[fun E : ProjH.Env => k ≤ Ext12.failCount (Fwots E.e.wotsRaw) l | sampleEnv D adv] =
+        Pr[fun wotsRaw => k ≤ Ext12.failCount (Fwots wotsRaw) l |
+          (fun E : ProjH.Env => E.e.wotsRaw) <$> sampleEnv D adv] :=
+      (probEvent_map (mx := sampleEnv D adv) (f := fun E : ProjH.Env => E.e.wotsRaw)
+        (q := fun wotsRaw => k ≤ Ext12.failCount (Fwots wotsRaw) l)).symm
+    rw [hcomp, R97.probEvent_eq_ev_ind, R97.probEvent_eq_ev_ind]
     exact R97.ev_congr_S (sampleEnv_wotsRaw_law D adv) _
   rw [hlaw]
-  unfold event
-  let T : Finset WotsLeaf := S.attach.image fun x =>
-    wLeafOf l (Finset.mem_range.mp (hSsub x.2))
-  have hTcard : T.card = k := by
-    rw [Finset.card_image_of_injective]
-    · simpa using hScard
-    · intro a b hab
-      exact Subtype.ext (wLeafOf_inj l _ _ hab)
-  let Pfail : WotsLeaf → (Fin M_WOTS → BitVec 256) → Prop := fun _ v =>
-    (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
-      (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true
-  have hev : (fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true) =
-      (fun wotsRaw => ∀ w ∈ T, Pfail w (wotsRaw w)) := by
-    funext wotsRaw; apply propext
-    constructor
-    · intro h w hw
-      obtain ⟨⟨x, hx⟩, _, rfl⟩ := Finset.mem_image.mp hw
-      have hxlt : x < Ext12.prLeaves l := Finset.mem_range.mp (hSsub hx)
-      have hfx := h x hx
-      unfold Fwots at hfx
-      rwa [dif_pos hxlt] at hfx
-    · intro h x hx
-      have hxlt : x < Ext12.prLeaves l := Finset.mem_range.mp (hSsub hx)
-      have hwT : wLeafOf l hxlt ∈ T := Finset.mem_image.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩
-      unfold Fwots; rw [dif_pos hxlt]
-      exact h _ hwT
-  rw [hev]
-  have hnd : (listWots D).Nodup := listWots_nodup D
-  have hmem : ∀ w ∈ T, w ∈ listWots D := fun w _ => mem_listWots_allDomain signPlain Q adv w
-  rw [probEvent_sampleFn_forall (fun _ => 0) (sampleVec M_WOTS) Pfail (listWots D) hnd T hmem]
-  calc ∏ w ∈ T, Pr[Pfail w | sampleVec M_WOTS]
-      ≤ ∏ _w ∈ T, ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹) := Finset.prod_le_prod' fun _ _ => prob_wotsLeaf_fail l
-    _ = (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ T.card := by rw [Finset.prod_const]
-    _ = (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ k := by rw [hTcard]
+  set μ := sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS)
+  have hcov : ∀ wotsRaw, k ≤ Ext12.failCount (Fwots wotsRaw) l →
+      ∃ S ∈ (Finset.range (Ext12.prLeaves l)).powersetCard k, ∀ x ∈ S, Fwots wotsRaw l x = true := by
+    intro wotsRaw hk
+    unfold Ext12.failCount at hk
+    obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hk
+    exact ⟨S, Finset.mem_powersetCard.mpr ⟨hSsub.trans (Finset.filter_subset _ _), hScard⟩,
+      fun x hx => (Finset.mem_filter.mp (hSsub hx)).2⟩
+  have hunion : Pr[fun wotsRaw => k ≤ Ext12.failCount (Fwots wotsRaw) l | μ] ≤
+      ∑ S ∈ (Finset.range (Ext12.prLeaves l)).powersetCard k,
+        Pr[fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true | μ] := by
+    rw [R97.probEvent_eq_ev_ind]
+    simp only [R97.probEvent_eq_ev_ind]
+    rw [← expectedValue_finsetSum]
+    refine expectedValue_mono μ fun wotsRaw => ?_
+    by_cases hk : k ≤ Ext12.failCount (Fwots wotsRaw) l
+    · obtain ⟨S, hSm, hS⟩ := hcov wotsRaw hk
+      calc R97.ind (k ≤ Ext12.failCount (Fwots wotsRaw) l) ≤ 1 := by
+              unfold R97.ind; split_ifs <;> simp
+        _ = R97.ind (∀ x ∈ S, Fwots wotsRaw l x = true) := by
+              unfold R97.ind; rw [if_pos hS]
+        _ ≤ ∑ S' ∈ (Finset.range (Ext12.prLeaves l)).powersetCard k,
+              R97.ind (∀ x ∈ S', Fwots wotsRaw l x = true) :=
+            Finset.single_le_sum (f := fun S' => R97.ind (∀ x ∈ S', Fwots wotsRaw l x = true))
+              (fun _ _ => bot_le) hSm
+    · unfold R97.ind; rw [if_neg hk]; exact bot_le
+  refine hunion.trans ?_
+  have hSterm : ∀ S ∈ (Finset.range (Ext12.prLeaves l)).powersetCard k,
+      Pr[fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true | μ] ≤
+        (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ k := by
+    intro S hSm
+    obtain ⟨hSsub, hScard⟩ := Finset.mem_powersetCard.mp hSm
+    let T : Finset WotsLeaf := S.attach.image fun x =>
+      wLeafOf l (Finset.mem_range.mp (hSsub x.2))
+    have hTcard : T.card = k := by
+      rw [Finset.card_image_of_injective]
+      · simpa using hScard
+      · intro a b hab
+        exact Subtype.ext (wLeafOf_inj l _ _ hab)
+    let Pfail : WotsLeaf → (Fin M_WOTS → BitVec 256) → Prop := fun _ v =>
+      (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
+        (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true
+    have hev : (fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true) =
+        (fun wotsRaw => ∀ w ∈ T, Pfail w (wotsRaw w)) := by
+      funext wotsRaw; apply propext
+      constructor
+      · intro h w hw
+        obtain ⟨⟨x, hx⟩, _, rfl⟩ := Finset.mem_image.mp hw
+        have hxlt : x < Ext12.prLeaves l := Finset.mem_range.mp (hSsub hx)
+        have hfx := h x hx
+        unfold Fwots at hfx
+        rwa [dif_pos hxlt] at hfx
+      · intro h x hx
+        have hxlt : x < Ext12.prLeaves l := Finset.mem_range.mp (hSsub hx)
+        have hwT : wLeafOf l hxlt ∈ T := Finset.mem_image.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩
+        unfold Fwots; rw [dif_pos hxlt]
+        exact h _ hwT
+    rw [hev]
+    have hnd : (listWots D).Nodup := listWots_nodup D
+    have hmem : ∀ w ∈ T, w ∈ listWots D := fun w _ => mem_listWots_allDomain signPlain Q adv w
+    rw [probEvent_sampleFn_forall (fun _ => 0) (sampleVec M_WOTS) Pfail (listWots D) hnd T hmem]
+    calc ∏ w ∈ T, Pr[Pfail w | sampleVec M_WOTS]
+        ≤ ∏ _w ∈ T, ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹) := Finset.prod_le_prod' fun _ _ => prob_wotsLeaf_fail l
+      _ = (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ T.card := by rw [Finset.prod_const]
+      _ = (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ k := by rw [hTcard]
+  refine (Finset.sum_le_sum hSterm).trans ?_
+  rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_range, nsmul_eq_mul]
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_pow (by positivity)]
 
 /-! ### 4. Bad-key bound (`r97Cost ≤ 2`) and Good-key bound (`r97Cost ≤ β`) -/
 
@@ -603,7 +635,7 @@ theorem r97Cost_le_two {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
 
 noncomputable def beta2899 (Q : ℕ) : ℝ≥0∞ :=
   (Q : ℝ≥0∞) * ENNReal.ofReal Ext12.B_cap_pr + ENNReal.ofReal (Real.exp (-255)) +
-    (Ext12.θ2899 * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 93)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 93)⁻¹) ^ 2) +
+    (Ext12.θ2899 * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 92)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 92)⁻¹) ^ 2) +
       Ext12.θ2899⁻¹ * ENNReal.ofReal Ext12.M2_cap_pr)
 
 theorem r97Cost_Pfam_le_beta (E : ProjH.Env) (adv : Adversary bgs4Sizes) {Q : ℕ} (hQ : Q ≤ 2 ^ 127)
@@ -618,23 +650,23 @@ theorem r97Cost_Pfam_le_beta (E : ProjH.Env) (adv : Adversary bgs4Sizes) {Q : �
     have hacc_eq : P'.acc = (Pfam E.e).acc := rfl
     rw [Ext16b.aOf_eq, hacc_eq, ← Ext16b.aOf_eq]; exact aOf_Pfam_le E.e
   have hcovEq : covGT = Occ2899.bgsDigestCovered := BgsCoveredBridge2899.circuit_eq_occ
-  have hMF' : R97.MaxFormHyp P' Occ2899.bgsDigestCovered (2 ^ 40) (2 ^ 34 + 2 ^ 22)
+  have hMF' : R97.MaxFormHyp P' Occ2899.bgsDigestCovered (2 ^ 40) (2 ^ 35 + 2 ^ 22)
       (ENNReal.ofReal Ext12.c2899) (ENNReal.ofReal Ext12.B_cap_pr) :=
     Ext12.maxFormHyp_2899_hB2 P' hU hacc hB2_2899
-  have hC2' : R97.Cov2Hyp P' Occ2899.bgsDigestCovered (2 ^ 40) (2 ^ 34 + 2 ^ 22)
+  have hC2' : R97.Cov2Hyp P' Occ2899.bgsDigestCovered (2 ^ 40) (2 ^ 35 + 2 ^ 22)
       (ENNReal.ofReal Ext12.M2_cap_pr) :=
     Ext12.cov2Hyp_2899_hB2 P' hU hB2_2899
   have hdist : 𝒮[(Pfam E.e).dist] = 𝒮[P'.dist] := evalSPMF_distF_eq_prDigest E.e hS
-  have hMF : R97.MaxFormHyp (Pfam E.e) covGT L2899 (2 ^ 34 + 2 ^ 22) c2899
+  have hMF : R97.MaxFormHyp (Pfam E.e) covGT L2899 (2 ^ 35 + 2 ^ 22) c2899
       (ENNReal.ofReal Ext12.B_cap_pr) := by
     rw [hcovEq, c2899_eq_ofReal, L2899_eq]
     exact maxFormHyp_congr_dist (P1 := Pfam E.e) (P2 := P') rfl hdist hMF'
-  have hC2 : R97.Cov2Hyp (Pfam E.e) covGT L2899 (2 ^ 34 + 2 ^ 22)
+  have hC2 : R97.Cov2Hyp (Pfam E.e) covGT L2899 (2 ^ 35 + 2 ^ 22)
       (ENNReal.ofReal Ext12.M2_cap_pr) := by
     rw [hcovEq, L2899_eq]
     exact cov2Hyp_congr_dist (P1 := Pfam E.e) (P2 := P') hdist hC2'
-  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 94)) := fun _ _ => rfl
-  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 94)⁻¹ := by
+  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 93)) := fun _ _ => rfl
+  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 93)⁻¹ := by
     intro r
     rw [Pfam_r0Dist, P2899_r0Dist, probOutput_uniformSample]
     simp [G97]; norm_num
@@ -642,12 +674,12 @@ theorem r97Cost_Pfam_le_beta (E : ProjH.Env) (adv : Adversary bgs4Sizes) {Q : �
   have hcost := R97.Refined.r97Cost_le (Pfam E.e) covGT covGT_mono (Aof E adv Q) Q L2899
     hMF hFM hqt hQq hC2 Ext12.θ2899 Ext12.θ2899_ne_zero Ext12.θ2899_ne_top
   refine hcost.trans ?_
-  have hqle : (2 - (Pfam E.e).accProb) / 2 ^ 94 ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹ := by
+  have hqle : (2 - (Pfam E.e).accProb) / 2 ^ 93 ≤ ((2 : ℝ≥0∞) ^ 92)⁻¹ := by
     have hsub : 2 - (Pfam E.e).accProb ≤ (2 : ℝ≥0∞) := tsub_le_self
-    calc (2 - (Pfam E.e).accProb) / 2 ^ 94
-        ≤ 2 / 2 ^ 94 := ENNReal.div_le_div_right hsub _
-      _ = ((2 : ℝ≥0∞) ^ 93)⁻¹ := by
-          rw [show (2 : ℝ≥0∞) ^ 94 = 2 * 2 ^ 93 by rw [← pow_succ'],
+    calc (2 - (Pfam E.e).accProb) / 2 ^ 93
+        ≤ 2 / 2 ^ 93 := ENNReal.div_le_div_right hsub _
+      _ = ((2 : ℝ≥0∞) ^ 92)⁻¹ := by
+          rw [show (2 : ℝ≥0∞) ^ 93 = 2 * 2 ^ 92 by rw [← pow_succ'],
             ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num)),
             mul_comm ((2 : ℝ≥0∞)⁻¹), mul_assoc, ENNReal.inv_mul_cancel (by norm_num) (by norm_num), mul_one]
   unfold beta2899
@@ -692,12 +724,12 @@ theorem ideal_secure_2899_of_O (hO : BlindProjOCount signPlain) :
               sampleEnv D adv] := by
             rw [expectedValue_add, R97.ev_const, expectedValue_const_mul', R97.probEvent_eq_ev_ind]
         _ ≤ beta2899 Q + (2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR := by gcongr
-    have hQq : (Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 93)⁻¹ ≤ 2 ^ 34 := by
-      calc (Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 93)⁻¹
-          ≤ (2 : ℝ≥0∞) ^ 127 * ((2 : ℝ≥0∞) ^ 93)⁻¹ := by
+    have hQq : (Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 92)⁻¹ ≤ 2 ^ 35 := by
+      calc (Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 92)⁻¹
+          ≤ (2 : ℝ≥0∞) ^ 127 * ((2 : ℝ≥0∞) ^ 92)⁻¹ := by
             gcongr; exact_mod_cast hQ
-        _ = 2 ^ 34 := by
-            rw [show (2 : ℝ≥0∞) ^ 127 = 2 ^ 34 * 2 ^ 93 by rw [← pow_add],
+        _ = 2 ^ 35 := by
+            rw [show (2 : ℝ≥0∞) ^ 127 = 2 ^ 35 * 2 ^ 92 by rw [← pow_add],
               mul_assoc, ENNReal.mul_inv_cancel (by positivity) (by simp), mul_one]
     have hε : (2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) ≤
         ENNReal.ofReal (2 * Ext12.epsPR + (1 / 2 : ℝ) ^ 145) := by

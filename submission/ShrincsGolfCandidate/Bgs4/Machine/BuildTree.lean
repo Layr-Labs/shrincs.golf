@@ -446,7 +446,7 @@ theorem keygen_execSim (sk : SecretKey) :
     rcases hkv with rfl
     simp only [Addr.eval, E.eval]; intro heq; rw [heq] at h1; simp at h1
   have hN1 : s1.getMem (htNAddr 3) = BitVec.ofNat 64 (htN 3) := by
-    rw [show htNAddr 3 = 11728#64 from rfl, show htN 3 = 416 from rfl]
+    rw [show htNAddr 3 = 11728#64 from rfl, show htN 3 = 418 from rfl]
     simp [s1, kgSymPre.res, memEval, Addr.eval, E.eval]
   have hstCall : Steps keygenImage s1 1 1 ((s1.setReg .x1 0x1030#64).setPC KG_PC_ht_build_tree) :=
     jal_step_of_word (w := 0x11c000ef#32) (off := 0x0011c#21)

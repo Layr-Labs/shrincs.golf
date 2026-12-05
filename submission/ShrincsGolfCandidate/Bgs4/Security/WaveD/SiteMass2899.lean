@@ -197,13 +197,13 @@ theorem frac_red_fields (A k : Nat) (x : BitVec 256) (g : Node)
   · rw [Nat.add_mul_mod_self_right, Nat.mod_mod]
   · rw [Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hlo, Nat.zero_add]
 
-/-- **Step-1 slot** (`M_1 = 529·2¹¹⁹`): `≤ 1/(529·2¹¹⁹) + 2⁻¹⁸⁵`. -/
+/-- **Step-1 slot** (`M_1 = 137·2¹²¹`): `≤ 1/(137·2¹²¹) + 2⁻¹⁸⁵`. -/
 theorem probEvent_uniform_step1NodeOf_le (g : Node) :
     Pr[fun x : BitVec 256 => step1NodeOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      fr 1 (529 * 2 ^ 119) + fr 1 (2 ^ 183) := by
-  apply frac_mass_le 529 (by norm_num) (by norm_num) 119 9 rfl (g.toNat % 2 ^ 119) (g.toNat / 2 ^ 119)
+      fr 1 (133 * 2 ^ 121) + fr 1 (2 ^ 185) := by
+  apply frac_mass_le 133 (by norm_num) (by norm_num) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
   intro x hx; subst hx
-  exact frac_red_fields 529 119 x _ (step1NodeOf_toNat x)
+  exact frac_red_fields 133 121 x _ (step1NodeOf_toNat x)
 
 /-- **Chain node** (`M_c = 130·2¹²¹`): `≤ 1/(130·2¹²¹) + 2⁻¹⁸⁵`. -/
 theorem probEvent_uniform_chainNodeOf_le (g : Node) :
@@ -227,7 +227,7 @@ theorem frac_mass_le_151_chain (Q : BitVec 256 → Prop) [DecidablePred Q] (a b 
     Pr[Q | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ fr 1 (151 * 2 ^ 121) + fr 1 (2 ^ 185) :=
   frac_mass_le 151 (by norm_num) (by norm_num) 121 7 rfl a b Q hQ
 
-/-- **`H_wots` hit** (`504/2¹³⁶`, Unranked B1 Carry): `decodeHWotsTarget l c x = some v` w.p. `≤ 504/2¹³⁶`. -/
+/-- **`H_wots` hit** (`496/2¹³⁶`, Unranked B1 Carry): `decodeHWotsTarget l c x = some v` w.p. `≤ 496/2¹³⁶`. -/
 theorem probEvent_uniform_decodeHWotsTarget_le (l c : Nat) (v : WotsDigits) :
     Pr[fun x : BitVec 256 => decodeHWotsTarget l c x = some v | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
       fr WOTS_HIT_K (2 ^ 136) := by
@@ -297,21 +297,21 @@ theorem probEvent_uniform_decodeHWotsTarget_le (l c : Nat) (v : WotsDigits) :
 
 /-! ### The Wave 9B Tier 1B per-tag table at `c − 2⁻¹⁸²` -/
 
-/-- `c = 2/M_c + 2⁻¹⁷⁹ = (2⁵⁸ + 65)/(65·2¹⁷⁹)`. -/
+/-- `c = 2/M_c + 2⁻¹⁷⁹ = (2⁵⁷ + 33)/(33·2¹⁷⁹)`. -/
 def cNum : ℕ := 2 ^ 58 + 65
 def cDen : ℕ := 65 * 2 ^ 179
 
-/-- `c = 2/(130·2¹²¹) + 2⁻¹⁷⁹` exactly. -/
+/-- `c = 2/(132·2¹²¹) + 2⁻¹⁷⁹` exactly. -/
 theorem c_eq : (cNum : ℝ) / cDen = 2 / (130 * 2 ^ 121) + 1 / 2 ^ 179 := by
   unfold cNum cDen; push_cast; norm_num
 
-/-- The Tier 1B widths: `M_c = 130·2¹²¹`, `M_a = 130·2¹²⁰`, true-width step 1 `M_1 = 529·2¹¹⁹`, 128-bit
-    seeds / PK / PRF halves, 256-bit `H_wots` child roots, hit `504/2¹³⁶`. -/
+/-- The Tier 1B widths: `M_c = 132·2¹²¹`, `M_a = 132·2¹²⁰`, true-width step 1 `M_1 = 137·2¹²¹`, 128-bit
+    seeds / PK / PRF halves, 256-bit `H_wots` child roots, hit `496/2¹³⁶`. -/
 def widths2899 : Widths where
   Mc := 130 * 2 ^ 121
   Ma := 130 * 2 ^ 120
   Ms := 2 ^ 128
-  M1 := 529 * 2 ^ 119
+  M1 := 133 * 2 ^ 121
   Mpk := 2 ^ 128
   Mroot := 2 ^ 256
   Mprf := 2 ^ 128
@@ -321,7 +321,7 @@ def widths2899 : Widths where
 theorem widths2899_pos : widths2899.Pos := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [widths2899]
 
-/-- **Tag table** (one kernel `decide`): every non-`H_msg` tag costs `≤ c − 2⁻¹⁸² = (2⁶¹ + 455)/(65·2¹⁸²)`. -/
+/-- **Tag table** (one kernel `decide`): every non-`H_msg` tag costs `≤ c − 2⁻¹⁸² = (2⁶⁰ + 231)/(33·2¹⁸²)`. -/
 theorem table2899 : tableCheck widths2899 (2 ^ 61 + 455) (65 * 2 ^ 182) = true := by
   decide
 
@@ -340,25 +340,25 @@ theorem stepCost2899_biased (t : Tag) : tagCost widths2899 t + fr 1 (2 ^ 182) �
   rw [← slack_eq]
   exact add_le_add (stepCost2899 t) le_rfl
 
-/-- The step-1 row (`2⁻¹²⁸ + 1/(529·2¹¹⁹)`). -/
+/-- The step-1 row (`2⁻¹²⁸ + 1/(137·2¹²¹)`). -/
 theorem step1_row_le : tagCost widths2899 .chainSeed + fr 1 (2 ^ 182) ≤ fr cNum cDen :=
   stepCost2899_biased .chainSeed
 
-/-- The `H_wots` row (`2⁻²⁵⁶ + 504/2¹³⁶`). -/
+/-- The `H_wots` row (`2⁻²⁵⁶ + 496/2¹³⁶`). -/
 theorem hWots_row_le : tagCost widths2899 .hWots + fr 1 (2 ^ 182) ≤ fr cNum cDen :=
   stepCost2899_biased .hWots
 
-/-- Merkle-type node `lo + hi·2¹²⁰`, `hi = w2 % 130`: point mass `1/M_a + 2⁻¹⁸⁴`. -/
+/-- Merkle-type node `lo + hi·2¹²⁰`, `hi = w2 % 132`: point mass `1/M_a + 2⁻¹⁸⁴`. -/
 theorem merkle_bias_eq :
     (1 / 2 ^ 120 : ℝ) * (1 / 130 + 1 / 2 ^ 64) = 1 / (130 * 2 ^ 120) + 1 / 2 ^ 184 := by norm_num
 
-/-- Chain node `lo + hi·2¹²¹`, `hi = w2 % 130`: point mass `1/M_c + 2⁻¹⁸⁵`. -/
+/-- Chain node `lo + hi·2¹²¹`, `hi = w2 % 132`: point mass `1/M_c + 2⁻¹⁸⁵`. -/
 theorem chain_bias_eq :
     (1 / 2 ^ 121 : ℝ) * (1 / 130 + 1 / 2 ^ 64) = 1 / (130 * 2 ^ 121) + 1 / 2 ^ 185 := by norm_num
 
-/-- Step-1 node `lo + hi·2¹¹⁹`, `hi = w2 % 529`: point mass `1/M_1 + 2⁻¹⁸³`. -/
+/-- Step-1 node `lo + hi·2¹²¹`, `hi = w2 % 137`: point mass `1/M_1 + 2⁻¹⁸⁵`. -/
 theorem step1_bias_eq :
-    (1 / 2 ^ 119 : ℝ) * (1 / 529 + 1 / 2 ^ 64) = 1 / (529 * 2 ^ 119) + 1 / 2 ^ 183 := by norm_num
+    (1 / 2 ^ 121 : ℝ) * (1 / 133 + 1 / 2 ^ 64) = 1 / (133 * 2 ^ 121) + 1 / 2 ^ 185 := by norm_num
 
 /-- A pair guess of two biased values (`a, b ≤ 1/4`, bias `ε ≤ 2⁻¹⁸⁴`) gains at most `ε`, so a row
     (at most two reduced values) gains at most `3·2⁻¹⁸⁴ < 2⁻¹⁸²`. -/

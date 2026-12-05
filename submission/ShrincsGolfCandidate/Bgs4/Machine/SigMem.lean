@@ -89,7 +89,7 @@ theorem getMem_setWord32_ne (s : MachineState) (a : Word) (v : BitVec 32) (wa : 
 /-- Address of limb `i` (`LIMBS = 0x4800`). -/
 def limbA (i : Nat) : Word := BitVec.ofNat 64 (0x4800 + 4 * i)
 
-def N_LIMBS : Nat := 40
+def N_LIMBS : Nat := 38
 
 /-- The first `n` `SMALL` limbs `ls` are in memory at `LIMBS = 0x4800`. -/
 def LimbsAtN (s : MachineState) (n : Nat) (ls : List Nat) : Prop :=
@@ -725,11 +725,7 @@ theorem checkZeroLimbs_spec {image : Image} {base : Word} (hcode : CodeAt image 
 
 /-! ### 2c. `unpack_66_5_stage` (`21` insns, verify) -/
 
-def u66CodeLit : List (BitVec 32) := [
-  0xff010113#32, 0x00113023#32, 0x01213423#32, 0x00050913#32, 0x4528a537#32, 0x14150513#32, 0xf75ff0ef#32, 0x04100293#32,
-  0x00500393#32, 0x02557333#32, 0x00648023#32, 0x02555533#32, 0x00148493#32, 0xfff38393#32, 0xfe0396e3#32, 0xfff90913#32,
-  0xfc0918e3#32, 0x00013083#32, 0x00813903#32, 0x01010113#32, 0x00008067#32
-]
+def u66CodeLit : List (BitVec 32) := [0xff010113#32, 0x00113023#32, 0x01213423#32, 0x00050913#32, 0x4528a537#32, 0x14150513#32, 0xf75ff0ef#32, 0x04100293#32, 0x00500393#32, 0x02557333#32, 0x00648023#32, 0x02555533#32, 0x00148493#32, 0xfff38393#32, 0xfe0396e3#32, 0xfff90913#32, 0xfc0918e3#32, 0x00013083#32, 0x00813903#32, 0x01010113#32, 0x00008067#32]
 
 set_option maxRecDepth 100000 in
 theorem unpack665StageCode_eq : unpack665StageCode = u66CodeLit := rfl
@@ -988,7 +984,7 @@ private theorem u66_ch_iter (n_limbs ptr : Nat) (hn1 : 1 ≤ n_limbs) (hn : n_li
       RegsPreserved [.x1, .x5, .x6, .x7, .x9, .x10, .x18, .x28, .x29] u w := by
   have hcode : CodeAt verifyImage AutoLayout.VR_PC_unpack_66_5_stage u66CodeLit := by
     rw [← unpack665StageCode_eq]; exact codeAt_unpack665Stage_verify
-  -- [4..5] lui/addi a0 = 65^5 = 1160290625
+  -- [4..5] lui/addi a0 = 66^5 = 1252332576
   have hsubA : CodeAt verifyImage (AutoLayout.VR_PC_unpack_66_5_stage + 16#64) u66BlkDivArg :=
     CodeAt.sub hcode 4 2 (by decide)
   have hst1 := symRun_reloc u66SymDivArg u66IndepDivArg hsubA u hpc trivial
@@ -1014,7 +1010,7 @@ private theorem u66_ch_iter (n_limbs ptr : Nat) (hn1 : 1 ≤ n_limbs) (hn : n_li
     change u1.pc + signExtend21 0x1fff74#21 = _; rw [hu1pc]; decide
   have hu2_ra : u2.getReg .x1 &&& ~~~1#64 = AutoLayout.VR_PC_unpack_66_5_stage + 28#64 := by
     rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu1pc]; decide
-  -- divmod_limbs(65^5, n_limbs)
+  -- divmod_limbs(66^5, n_limbs)
   obtain ⟨u3, hst3, hu3pc, hlimbs3, hu3_10, hr3, hw3, hm3⟩ :=
     divModLimbs_spec codeAt_divModLimbs_verify u2 hu2pc (65 ^ 5) n_limbs (by decide) (by decide) hn1 hn
       ls hlen hok (LimbsAtN.of_getMem hn hlimbs fun a _ _ => hm2 a)
@@ -1022,7 +1018,7 @@ private theorem u66_ch_iter (n_limbs ptr : Nat) (hn1 : 1 ≤ n_limbs) (hn : n_li
   rw [hu2_ra] at hu3pc
   have hspec := FracCodec.divModLimbs32_spec (D := 65 ^ 5) (by decide) ls
   have hrem_eq : (FracCodec.divModLimbs32 (65 ^ 5) ls).2 = FracCodec.ofLimbs ls % 65 ^ 5 := hspec.2
-  -- [7..8] addi t0, zero, 65; addi t2, zero, 5
+  -- [7..8] addi t0, zero, 66; addi t2, zero, 5
   have hsubI : CodeAt verifyImage (AutoLayout.VR_PC_unpack_66_5_stage + 28#64) u66BlkSpInit :=
     CodeAt.sub hcode 7 2 (by decide)
   have hst4 := symRun_reloc u66SymSpInit u66IndepSpInit hsubI u3 hu3pc trivial
@@ -1183,7 +1179,7 @@ private theorem u66_ch_loop (n_limbs : Nat) (hn1 : 1 ≤ n_limbs) (hn : n_limbs 
         exact (hne2 a ha hne2').trans (hne1 a ha fun m hm => hne m (by omega))
 
 /-- **`unpack_66_5_stage` spec** on `verifyImage`:
-    runs `n_chunks` chunks of `divmod_limbs(65^5, n_limbs)` and writes `5 * n_chunks` base-65 digits
+    runs `n_chunks` chunks of `divmod_limbs(66^5, n_limbs)` and writes `5 * n_chunks` base-66 digits
     to `s1` (`ptr .. ptr + 5 * n_chunks - 1`), updating `LIMBS[0..n_limbs-1]` to `ofLimbs ls / 65^(5*n_chunks)`
     and `s1 ← ptr + 5 * n_chunks`. Preserves `ra`, `sp`, `s2`, `a1`! -/
 theorem unpack665Stage_spec
@@ -1335,10 +1331,9 @@ theorem unpack665Stage_spec
 
 /-! ### 3. `muladd_limbs` (`12` insns, sign) -/
 
-def maCodeLit : List (BitVec 32) := [
-  0x000052b7#32, 0x80028293#32, 0x02800393#32, 0x0002ee03#32, 0x02ae0e33#32, 0x00be0e33#32, 0x01c2a023#32, 0x020e5593#32,
-  0x00428293#32, 0xfff38393#32, 0xfe0392e3#32, 0x00008067#32
-]
+def maCodeLit : List (BitVec 32) := [0x000052b7#32, 0x80028293#32, 0x02600393#32, 0x0002ee03#32,
+  0x02ae0e33#32, 0x00be0e33#32, 0x01c2a023#32, 0x020e5593#32, 0x00428293#32, 0xfff38393#32,
+  0xfe0392e3#32, 0x00008067#32]
 
 set_option maxRecDepth 100000 in
 theorem mulAddLimbsCode_eq : mulAddLimbsCode = maCodeLit := rfl
@@ -1455,11 +1450,11 @@ private theorem ma_iter {image : Image} {base : Word} (hcode : CodeAt image base
   have hr4 : RegsPreserved [.x5, .x7, .x11] u3 w := SymState.regsPreserved maPresNext u3 _
   have hm4 : ∀ a, w.getMem a = u3.getMem a := SymState.memEq_of_nil maMemNext u3 _
   have hu3_5 : u3.getReg .x5 = limbA j := by rw [hr3 .x5 (by simp), hu2_5]
-  have hu3_7 : u3.getReg .x7 = BitVec.ofNat 64 (40 - j) := by
+  have hu3_7 : u3.getReg .x7 = BitVec.ofNat 64 (38 - j) := by
     rw [hr3 .x7 (by simp), hr2 .x7 (by decide), hr1 .x7 (by decide), h7]; rfl
   have hu3_28 : u3.getReg .x28 = BitVec.ofNat 64 t := by rw [hr3 .x28 (by simp), hu2_28]
-  have hk1bv : BitVec.ofNat 64 (40 - j) + 0xffffffffffffffff#64 = BitVec.ofNat 64 (40 - (j + 1)) := by
-    rw [show 40 - j = (40 - (j + 1)) + 1 by omega, bv_ofNat_add_neg1 (by omega)]
+  have hk1bv : BitVec.ofNat 64 (38 - j) + 0xffffffffffffffff#64 = BitVec.ofNat 64 (38 - (j + 1)) := by
+    rw [show 38 - j = (38 - (j + 1)) + 1 by omega, bv_ofNat_add_neg1 (by omega)]
   have hsh32 : (32#64 : Word).toNat % 64 = 32 := rfl
   have hw11 : w.getReg .x11 = BitVec.ofNat 64 (t / 2 ^ 32) := by
     simp only [hw, SymState.toState_getReg, maSymNext.res, RegFile.get, E.eval, BinOp.eval, hu3_28, hsh32]
@@ -1472,12 +1467,12 @@ private theorem ma_iter {image : Image} {base : Word} (hcode : CodeAt image base
   have hwpc : w.pc = (if j + 1 = N_LIMBS then base + 44#64 else base + 12#64) := by
     simp only [hw, SymState.toState_pc, maSymNext.res, E.eval, CmpOp.eval, BinOp.eval, hu3_7, hk1bv]
     unfold N_LIMBS
-    by_cases h0 : j + 1 = 40
-    · have h42 : 40 - (j + 1) = 0 := by omega
+    by_cases h0 : j + 1 = 38
+    · have h42 : 38 - (j + 1) = 0 := by omega
       rw [h42, if_pos h0]
       simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
       exact bv_reloc_pc base 28#64 16#64
-    · have hne : BitVec.ofNat 64 (40 - (j + 1)) ≠ 0#64 := by
+    · have hne : BitVec.ofNat 64 (38 - (j + 1)) ≠ 0#64 := by
         intro h; have := congrArg BitVec.toNat h; rw [bv_ofNat_toNat_of_lt (by omega)] at this; simp at this; omega
       simp only [bne_iff_ne.mpr hne, ↓reduceIte, if_neg h0]
       simpa using bv_reloc_pc base 28#64 0xfffffffffffffff0#64
@@ -1549,13 +1544,13 @@ private theorem ma_loop {image : Image} {base : Word} (hcode : CodeAt image base
       · rw [h11, hmal]
 
 /-- **`muladd_limbs` spec**: with limbs `ls` at `LIMBS`, `a0 = D ≤ 2^32` and `a1 = c < 2^32`, one Horner step
-    leaves `(mulAddLimbs32 D ls c).1` in `LIMBS` and the carry-out in `a1` (`324` steps, `444` cycles). -/
+    leaves `(mulAddLimbs32 D ls c).1` in `LIMBS` and the carry-out in `a1` (`308` steps, `422` cycles). -/
 theorem mulAddLimbs_spec {image : Image} {base : Word} (hcode : CodeAt image base mulAddLimbsCode)
     (s : MachineState) (hpc : s.pc = base)
     (D c : Nat) (hD : D ≤ 2 ^ 32) (hc : c < 2 ^ 32) (ls : List Nat) (hlen : ls.length = N_LIMBS)
     (hok : FracCodec.LimbsOK ls) (hlimbs : LimbsAt s ls)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 D) (ha1 : s.getReg .x11 = BitVec.ofNat 64 c) :
-    ∃ t : MachineState, Steps image s 324 444 t ∧
+    ∃ t : MachineState, Steps image s 308 422 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       LimbsAt t (FracCodec.mulAddLimbs32 D ls c).1 ∧
       t.getReg .x11 = BitVec.ofNat 64 (FracCodec.mulAddLimbs32 D ls c).2 ∧
@@ -1580,7 +1575,7 @@ theorem mulAddLimbs_spec {image : Image} {base : Word} (hcode : CodeAt image bas
       have : u.getWord32 (limbA i) = s.getWord32 (limbA i) := by unfold MachineState.getWord32; rw [hm0]
       rw [this]; exact hlimbs i hi
   obtain ⟨w, hstL, hwpc, hwords, hw11, _, hrL, hmL⟩ :=
-    ma_loop hcode D hD ls hlen hok 40 0 c [] u (by rfl) (by decide) hc hupc hinv
+    ma_loop hcode D hD ls hlen hok 38 0 c [] u (by rfl) (by decide) hc hupc hinv
   have hret := Steps.of_ret hcode 11 rfl w (by rw [hwpc]; try rfl)
   have hregs : RegsPreserved mulAddLimbsClob s w := hr0.trans hrL (by decide) (fun _ h => h)
   refine ⟨_, Steps.of_eq ((hst0.trans hstL).trans hret) rfl rfl, ?_, ?_, ?_, ?_, ?_⟩

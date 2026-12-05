@@ -57,10 +57,10 @@ def initTablesClob : List Reg := [.x5, .x6, .x7]
 /-- Memory ranges modified by `init_tables`: `ADDR_CCAP[0..8)` and `ADDR_HT_PARAMS[0..512)`. -/
 def initTablesMem : List (Nat × Nat) := [(0x1320, 0x1328), (0x2c00, 0x2e00)]
 
-private def compactInitBody : List (BitVec 32) := initTablesCode.take 135
+private def compactInitBody : List (BitVec 32) := initTablesCode.take 119
 
 set_option maxRecDepth 100000 in
-shrincs_block compactInitBlock := symRun {} compactInitBody 0x1000#64 136
+shrincs_block compactInitBlock := pathRun {} ⟨compactInitBody, []⟩ 0x11dc#64 260 0x1000#64 SymState.init
 
 private theorem compactInitCapsWord (s : MachineState) (pc : Word) :
     (compactInitBlock.res.st.toState s pc).getMem ADDR_CCAP = 0x0008070706050403#64 := by
@@ -116,19 +116,20 @@ set_option maxRecDepth 100000 in
 theorem initTables_spec {image : Image} {base : Word}
     (hcode : CodeAt image base initTablesCode) (s : MachineState) (hpc : s.pc = base) :
     ∃ t : MachineState,
-      Steps image s 136 148 t ∧
+      Steps image s 210 222 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       CCapTableAt t ∧
       HtParamsTableAt t ∧
       RegsPreserved initTablesClob s t ∧
       MemEqOutside initTablesMem s t := by
   have body : CodeAt image base compactInitBody := by
-    simpa [compactInitBody] using CodeAt.sub hcode 0 135 (by decide)
-  have run := symRun_reloc compactInitBlock rfl body s hpc trivial
+    simpa [compactInitBody] using CodeAt.sub hcode 0 119 (by decide)
+  have run := pathRun_reloc compactInitBlock rfl body s hpc (by
+    simp only [Result.obligs, compactInitBlock.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
   set u := compactInitBlock.res.st.toState s (compactInitBlock.res.pc.eval s + (base - 0x1000#64))
-  have upc : u.pc = base + BitVec.ofNat 64 (4 * 135) := by
-    exact bv_reloc_pc0 base (BitVec.ofNat 64 (4 * 135))
-  have ret := Steps.of_ret hcode 135 rfl u upc
+  have upc : u.pc = base + BitVec.ofNat 64 (4 * 119) := by
+    exact bv_reloc_pc0 base (BitVec.ofNat 64 (4 * 119))
+  have ret := Steps.of_ret hcode 119 rfl u upc
   have regs : RegsPreserved initTablesClob s u := SymState.regsPreserved (st := compactInitBlock.res.st) rfl s _
   set t := u.setPC (u.getReg .x1 &&& ~~~1#64)
   refine ⟨t, Steps.of_eq (run.trans ret) rfl rfl, ?_, ?_, ?_,

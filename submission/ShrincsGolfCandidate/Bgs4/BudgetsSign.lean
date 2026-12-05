@@ -145,7 +145,7 @@ theorem Sub_cache {c0 : RCache} {pos L : Nat} {c : RCache} (hs : Sub c0 pos L c)
 
 /-- Search-success MGF factors `S_l ≥ z·(1 - fm_l)/(1 - z·fm_l)` (rounded up; `htSf_step`). -/
 noncomputable def htSf (l : Nat) : ENNReal :=
-  if l < 2 then (1172267343 : ENNReal) / 1000000000 else (1179529239 : ENNReal) / 1000000000
+  if l < 2 then (1169070633 : ENNReal) / 1000000000 else (1176177520 : ENNReal) / 1000000000
 
 /-- Exponential moment bound of the HT layers `D_LAYERS - rem .. 3` of one attempt; layers `≥ L0` are fresh, the
     others crude; `X` bounds the continuation after a path rejection. -/

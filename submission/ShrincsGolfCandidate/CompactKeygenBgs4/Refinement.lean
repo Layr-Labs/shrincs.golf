@@ -6,6 +6,7 @@ namespace ShrincsGolfCandidate.CompactKeygenBgs4.Refinement
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open Bgs4 Bgs4.Wire Bgs4.Scheme Bgs4.Machine.Rv Bgs4.Machine.Base Bgs4.Machine.BuildTree
+open Bgs4.Machine.Images (ADDR_HOUT)
 open private initialState_keygen_props readBuffer_pk_eq_pkRoot
     evalWithAnswerFn_run_keygen_cycles from ShrincsGolfCandidate.Bgs4.Machine.BuildTree
 
@@ -114,58 +115,63 @@ private theorem block_steps {image : Image} {cfg : Config} {start : Word} {fuel 
   simpa only [ent] using
     (symRunAux_sound cfg image s _ _ _ _ _ run location ((Oblig.all_iff s _).mp obl)).1
 
-private theorem atPC (pc : Word) (i : Nat) (h : pc.toNat = 0x1000 + 4 * i) (hi : i ≤ 109) :
+private theorem atPC (pc : Word) (i : Nat) (h : pc.toNat = 0x1000 + 4 * i) (hi : i ≤ 121) :
     CodeAt image pc (Compact.keygenCode.drop i) := by
-  have len : Compact.keygenCode.length = 109 := rfl
+  have len : Compact.keygenCode.length = 128 := rfl
   change _ ∧ _ ∧ _ ∧ Compact.keygenCode.drop i <+: Compact.keygenCode.drop _
   rw [h, show (0x1000 + 4 * i - 0x1000) / 4 = i by omega]
   exact ⟨by omega, by omega, by rw [List.length_drop, len]; omega, List.prefix_rfl⟩
 
-private def gp := pin SymState.init .x3 0x3000
-private def response := pin SymState.init .x12 0x3200
+private def fixed := pin (pin SymState.init .x3 0x1000) .x9 0x3000
+private def gp := pin SymState.init .x3 0x1000
+private def response := pin SymState.init .x12 0x1200
 
-shrincs_block setup := pathRun {} image 0x1028 20 0x1000 SymState.init
-shrincs_block finish := pathRun {} image 0 12 0x1018 SymState.init
-shrincs_block treeBranch := symRunAux {} (Compact.keygenCode.drop 10) 0x1028 1 SymState.init
-shrincs_block left := pathRun {} image 0x1028 8 0x102c SymState.init
-shrincs_block right := pathRun {} image 0x1028 8 0x103c SymState.init
-shrincs_block merge := pathRun {} image 0 32 0x104c gp
-shrincs_block leaf := pathRun {} image 0x10a0 8 0x1090 gp
-shrincs_block prf := pathRun {} image 0 16 0x10a0 gp
-shrincs_block prfBranch := symRunAux {} (Compact.keygenCode.drop 47) 0x10bc 1 SymState.init
-shrincs_block padAfter := pathRun {} image 0x10e4 8 0x1118 response
-shrincs_block prfAfter := pathRun {} image 0x1120 8 0x10c0 response
-shrincs_block chain := pathRun {} image 0x112c 16 0x1120 SymState.init
-shrincs_block save := pathRun {} image 0x11b0 12 0x118c gp
-shrincs_block finishChains := symRunAux {} (Compact.keygenCode.drop 56) 0x10e0 1 SymState.init
-shrincs_block oddSeed := pathRun {} image 0x1120 8 0x10d4 SymState.init
-shrincs_block compressFull := pathRun {} image 0 16 0x10e4 (pin gp .x10 0x400)
-shrincs_block compressPad := pathRun {} image 0 16 0x10e4 (pin gp .x10 0x31f0)
-shrincs_block pack := pathRun {} image 0x1114 16 0x10f0 response
+shrincs_block setup := pathRun {} image 0x1030 20 0x1000 SymState.init
+shrincs_block finish := pathRun {} image 0 12 0x101c SymState.init
+shrincs_block treeBranch := symRunAux {} (Compact.keygenCode.drop 12) 0x1030 1 SymState.init
+shrincs_block left := pathRun {} image 0x1030 8 0x1034 SymState.init
+shrincs_block right := pathRun {} image 0x1030 8 0x1048 SymState.init
+shrincs_block merge := pathRun {} image 0 32 0x1058 fixed
+shrincs_block merged := pathRun {} image 0x1150 8 0x1094 SymState.init
+shrincs_block leaf := pathRun {} image 0x10b4 8 0x10a4 fixed
+shrincs_block prf := pathRun {} image 0 16 0x10b4 gp
+shrincs_block prfBranch := symRunAux {} (Compact.keygenCode.drop 52) 0x10d0 1 SymState.init
+shrincs_block padAfter := pathRun {} image 0x1138 8 0x112c response
+shrincs_block prfAfter := pathRun {} image 0x10e4 8 0x10d4 response
+shrincs_block chain := pathRun {} image 0x117c 16 0x10e4 SymState.init
+shrincs_block save := pathRun {} image 0x1114 12 0x10f4 gp
+shrincs_block finishChains := symRunAux {} (Compact.keygenCode.drop 69) 0x1114 1 SymState.init
+shrincs_block parity := pathRun {} image 0x111c 4 0x1118 SymState.init
+shrincs_block parityBranch := symRunAux {} (Compact.keygenCode.drop 71) 0x111c 1 SymState.init
+shrincs_block oddSeed := pathRun {} image 0x10e4 8 0x1120 SymState.init
+shrincs_block activeCompress := pathRun {} image 0x1138 4 0x1134 gp
+shrincs_block compressFull := pathRun {} image 0 16 0x1138 (pin gp .x10 0x1400)
+shrincs_block compressPad := pathRun {} image 0 16 0x1138 (pin gp .x10 0x11f0)
+shrincs_block pack := pathRun {} image 0x1178 16 0x1150 response
 
-shrincs_block chainSetup := pathRun {} image 0x113c 16 0x112c gp
-shrincs_block chainRequest := pathRun {} image 0 16 0x113c gp
-shrincs_block chainReduce := pathRun {} image 0x1188 16 0x115c response
-shrincs_block chainTest := symRunAux {} (Compact.keygenCode.drop 98) 0x1188 1 SymState.init
+shrincs_block chainSetup := pathRun {} image 0x1190 16 0x117c gp
+shrincs_block chainRequest := pathRun {} image 0 16 0x1190 gp
+shrincs_block chainReduce := pathRun {} image 0x11dc 24 0x11b0 response
+shrincs_block chainTest := symRunAux {} (Compact.keygenCode.drop 119) 0x11dc 1 SymState.init
 
 private theorem pack_return (pc : Word) (h : pc.toNat % 4 = 0) :
     pc &&& ~~~1#64 = pc := by
   simpa using bv_add_align4 pc h 0
 
-private theorem ret_step (s : MachineState) (pc : s.pc = 0x1114) :
+private theorem ret_step (s : MachineState) (pc : s.pc = 0x1178) :
     Steps image s 1 1 (s.setPC (s.getReg .x1 &&& ~~~1#64)) := by
-  have hf := fetch_at_word (image := image) (idx := 69) rfl s pc (by decide)
+  have hf := fetch_at_word (image := image) (idx := 94) rfl s pc (by decide)
   refine Steps.step hf ?_ (Steps.refl _)
   change ordinaryStep s (.base (.JALR .x0 .x1 0#12)) = _
   simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg,
     show signExtend12 0#12 = 0#64 by decide]
 
 private abbrev scratch : List (Nat × Nat) :=
-  [(0x3000,0x3008),(0x3010,0x3020),(0x3200,0x3220),(0x400,0x408),(0x410,0x570),
-   (0x3600,0x3608),(0x3610,0x3630),(0x31f0,0x31f8),(0,8)]
+  [(0x1000,0x1008),(0x1010,0x1020),(0x1200,0x1220),(0x1400,0x1408),(0x1410,0x1570),
+   (0x1600,0x1608),(0x1610,0x1630),(0x11f0,0x11f8),(0,8)]
 private abbrev chainScratch : List (Nat × Nat) :=
-  [(0x3000,0x3008),(0x3010,0x3020),(0x3200,0x3220)]
-private abbrev prfScratch : List (Nat × Nat) := [(0,8),(0x3200,0x3220)]
+  [(0x1000,0x1008),(0x1010,0x1020),(0x1200,0x1220)]
+private abbrev prfScratch : List (Nat × Nat) := [(0,8),(0x1200,0x1220)]
 
 private theorem MemEqOutside.grow {s t : MachineState} {small big : List (Nat × Nat)}
     (h : MemEqOutside small s t) (sub : ∀ e ∈ small, e ∈ big) : MemEqOutside big s t :=
@@ -202,15 +208,14 @@ private theorem hashFrame (s : MachineState) (ans : BitVec 256) (addr : Nat)
 -- These request words stay zero throughout the tree traversal. The pad packet's
 -- first four payload words share the HASH output buffer and are filled by its PRF.
 private def zeros : List Word :=
-  [0x3008,0x3020,0x3028,0x3030,0x3038,0x408,0x570,0x578,0x3608,0x3630,0x3638,0x31f8,8,32,40,48,56] ++
-    (List.range 42).map (fun i => BitVec.ofNat 64 (0x3220 + 8*i))
+  [0x1008,0x1020,0x1028,0x1030,0x1038,0x1408,0x1570,0x1578,0x1608,0x1630,0x1638,0x11f8,8,32,40,48,56] ++
+    (List.range 42).map (fun i => BitVec.ofNat 64 (0x1220 + 8*i))
 
--- The chain packet base supplies the layer bits. The response address also
--- carries the Merkle kind bit, so the merge can use it in the request header.
 private structure Env (s : MachineState) (seed : BitVec 128) : Prop where
-  gp : s.getReg .x3 = 0x3000#64
+  gp : s.getReg .x3 = 0x1000#64
+  layer : s.getReg .x9 = 0x3000#64
   service : s.getReg .x5 = 0#64
-  response : s.getReg .x12 = 0x3200#64
+  response : s.getReg .x12 = 0x1200#64
   requestLen : s.getReg .x11 = 64#64
   seed0 : s.getMem 16 = seed.extractLsb' 0 64
   seed1 : s.getMem 24 = seed.extractLsb' 64 64
@@ -228,16 +233,20 @@ private theorem outsideZeros (a : Word) (ha : a ∈ zeros) :
     rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega
 
 private theorem Env.keep {s t : MachineState} {seed : BitVec 128} (env : Env s seed)
-    (g : t.getReg .x3 = s.getReg .x3)
+    (g : t.getReg .x3 = s.getReg .x3) (l : t.getReg .x9 = s.getReg .x9)
     (svc : t.getReg .x5 = s.getReg .x5)
-    (dst : t.getReg .x12 = 0x3200#64) (len : t.getReg .x11 = 64#64) (m : MemEqOutside scratch s t) : Env t seed :=
-  ⟨g.trans env.gp, svc.trans env.service, dst, len,
+    (dst : t.getReg .x12 = 0x1200#64) (len : t.getReg .x11 = 64#64) (m : MemEqOutside scratch s t) : Env t seed :=
+  ⟨g.trans env.gp, l.trans env.layer, svc.trans env.service, dst, len,
     (m 16 (by decide)).trans env.seed0, (m 24 (by decide)).trans env.seed1,
     fun a ha => (m a (outsideZeros a ha)).trans (env.clean a ha)⟩
 
 private theorem gp_entry {s : MachineState} {seed : BitVec 128} {pc : Word}
     (env : Env s seed) (hp : s.pc = pc) : gp.toState s pc = s :=
   pin_entry (entry s hp) env.gp
+
+private theorem fixed_entry {s : MachineState} {seed : BitVec 128} {pc : Word}
+    (env : Env s seed) (hp : s.pc = pc) : fixed.toState s pc = s :=
+  pin_entry (pin_entry (entry s hp) env.gp) env.layer
 
 private theorem wordUlt {a b : Nat} (ha : a < 0x10000000) (hb : b < 0x10000000) :
     BitVec.ult (BitVec.ofNat 64 a) (BitVec.ofNat 64 b) = decide (a < b) := by
@@ -277,9 +286,10 @@ private theorem chainHdr (leaf ci : Nat) (hl : leaf < 512) (hc : ci < 22) :
     Nat.mod_eq_of_lt (by omega : ci < 32)]
 
 private theorem mergeHdr (idx h : Nat) (hi : idx < 512) (hh : h < 9) :
-    (((BitVec.ofNat 64 idx <<< 16) ||| 0x3200#64) ||| (BitVec.ofNat 64 h <<< 28)) =
+    (((BitVec.ofNat 64 idx <<< 16) ||| 0x3000#64) ||| (BitVec.ofNat 64 h <<< 28)) ||| 512#64 =
       packHdr0 TAG_CIRCUIT KIND_H_HT 3 idx h 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 idx <<< 16)]
+  rw [BitVec.or_comm _ (512#64 : Word), BitVec.or_comm _ (0x3000#64 : Word),
+    ← BitVec.or_assoc (512#64 : Word), ← BitVec.or_assoc (512#64 : Word)]
   change (BitVec.ofNat 64 0x3200 ||| (BitVec.ofNat 64 idx <<< 16)) |||
     (BitVec.ofNat 64 h <<< 28) = _
   rw [bv_or_shift_eq_add (by decide) (by decide) (by omega),
@@ -290,36 +300,30 @@ private theorem mergeHdr (idx h : Nat) (hi : idx < 512) (hh : h < 9) :
 private theorem merkle_hi_zero (a : BitVec 256) : nodeHiBit (merkleNodeOf a) = 0 := by
   rw [nodeHiBit_eq_div, merkleNodeOf_toNat]
   have low := (a.extractLsb' 0 120).isLt
-  have res := Nat.mod_lt (a.extractLsb' 128 64).toNat (by decide : 0 < 132)
+  have res := Nat.mod_lt (a.extractLsb' 128 64).toNat (by decide : 0 < 130)
   apply Nat.div_eq_of_lt
   omega
 
-private def ResponseAt (s : MachineState) (a : BitVec 256) : Prop :=
-  s.getMem 0x3200 = a.extractLsb' 0 64 ∧
-  s.getMem 0x3208 = a.extractLsb' 64 64 ∧
-  s.getMem 0x3210 = a.extractLsb' 128 64 ∧
-  s.getMem 0x3218 = a.extractLsb' 192 64
-
-private theorem pureReturn (s : MachineState) (raw : BitVec 256) (pc : s.pc = 0x10f0)
-    (dst : s.getReg .x12 = 0x3200#64) (hout : ResponseAt s raw) (div : s.getReg .x31 = 132#64) :
+private theorem pureReturn (s : MachineState) (raw : BitVec 256) (pc : s.pc = 0x1150)
+    (dst : s.getReg .x12 = 0x1200#64) (hout : HoutAt s raw) :
     let t := pack.res.toState s
     let u := t.setPC (t.getReg .x1 &&& ~~~1#64)
-    Steps image s 10 13 u ∧
+    Steps image s 11 14 u ∧
     u.getReg .x14 = nodeLo0 (merkleNodeOf raw) ∧ u.getReg .x15 = nodeLo1 (merkleNodeOf raw) ∧
     u.getReg .x14 = raw.extractLsb' 0 64 ∧ u.getReg .x28 = raw.extractLsb' 64 64 := by
   dsimp only
-  have prep : Steps image s 9 12 (pack.res.toState s) :=
+  have prep : Steps image s 10 13 (pack.res.toState s) :=
     path_steps pack trivial (pin_entry (entry s pc) dst)
   refine ⟨prep.trans (ret_step _ rfl), ?_, ?_, ?_, ?_⟩
   · exact hout.1.trans (merkleNodeOf_regs raw).1.symm
-  · change ((s.getMem 0x3208 <<< 8) >>> 8) ||| (rv64_remu (s.getMem 0x3210) (s.getReg .x31) <<< 56) = _
-    rw [show s.getMem 0x3208 = _ from hout.2.1, show s.getMem 0x3210 = _ from hout.2.2.1, div]
+  · change ((s.getMem 0x1208 <<< 8) >>> 8) ||| (rv64_remu (s.getMem 0x1210) 130#64 <<< 56) = _
+    rw [show s.getMem 0x1208 = _ from hout.2.1, show s.getMem 0x1210 = _ from hout.2.2.1]
     exact (merkleNodeOf_regs raw).2.1.symm
   · exact hout.1
   · exact hout.2.1
 
-private theorem houtFromHash (s : MachineState) (ans : BitVec 256) (hd : s.getReg .x12 = 0x3200#64) :
-    ResponseAt (writeHash s ans) ans := by
+private theorem houtFromHash (s : MachineState) (ans : BitVec 256) (hd : s.getReg .x12 = ADDR_HOUT) :
+    HoutAt (writeHash s ans) ans := by
   have h := writeHash_getMem_words s ans
   rw [hd] at h
   exact h
@@ -337,66 +341,33 @@ private theorem LeafFixed.keep {s t : MachineState} {seed : BitVec 128} {leaf : 
     (regs : RegsPreserved [.x6,.x7,.x8,.x10,.x13,.x14,.x15,.x16,.x17,
       .x20,.x21,.x22,.x25,.x28,.x29,.x30,.x31] s t)
     (mem : MemEqOutside scratch s t) : LeafFixed t seed leaf sp ret :=
-  ⟨h.env.keep (regs _ (by decide)) (regs _ (by decide))
+  ⟨h.env.keep (regs _ (by decide)) (regs _ (by decide)) (regs _ (by decide))
     ((regs _ (by decide)).trans h.env.response) ((regs _ (by decide)).trans h.env.requestLen) mem,
     (regs _ (by decide)).trans h.stack, (regs _ (by decide)).trans h.height,
     (regs _ (by decide)).trans h.index, (regs _ (by decide)).trans h.ret,
     (regs _ (by decide)).trans h.header⟩
 
 private abbrev payload (s : MachineState) (i : Nat) : Word × Word :=
-  (s.getMem (BitVec.ofNat 64 (0x410+16*i)), s.getMem (BitVec.ofNat 64 (0x418+16*i)))
+  (s.getMem (BitVec.ofNat 64 (0x1410+16*i)), s.getMem (BitVec.ofNat 64 (0x1418+16*i)))
 
 private abbrev nodeWords (a : Node) : Word × Word := (nodeLo0 a, nodeLo1 a)
 
--- Accumulate each endpoint bit in its final header position.
-private def packedLeafMask (ends : List Node) : Word :=
-  (BitVec.ofNat 64 (hiMaskOf ends) <<< 40) ||| 256#64
-
-private theorem orSwap (a b c : Word) : (a ||| b) ||| c = (a ||| c) ||| b := by
-  rw [BitVec.or_assoc a b c, BitVec.or_comm b c, ← BitVec.or_assoc]
-
-private theorem packedLeafMask_append (ends : List Node) (e : Node) (hc : ends.length < 22) :
-    packedLeafMask ends ||| (BitVec.ofNat 64 (nodeHiBit e) <<< (ends.length + 40)) =
-      packedLeafMask (ends ++ [e]) := by
-  let c := ends.length
-  have added : (BitVec.ofNat 64 (hiMaskOf ends)) ||| (BitVec.ofNat 64 (nodeHiBit e) <<< c) =
-      BitVec.ofNat 64 (hiMaskOf (ends ++ [e])) := by
-    rw [bv_or_shift_eq_add (hiMaskOf_lt_pow _) (by omega) (by
-      have small : nodeHiBit e < 2 := by unfold nodeHiBit; split <;> decide
-      have hp : 2^c ≤ 2^22 := Nat.pow_le_pow_right (by decide) (by omega)
-      have hle := Nat.mul_le_mul (Nat.le_of_lt small) hp
-      change nodeHiBit e * 2^c < 2^64
-      omega), hiMaskOf_append_singleton]
-  unfold packedLeafMask
-  rw [BitVec.shiftLeft_add, ← added, BitVec.shiftLeft_or_distrib]
-  exact orSwap _ _ _
-
-private def packedLeafHeader (leaf : Nat) (ends : List Node) : Word :=
-  packedLeafMask ends ||| leafHdr leaf
-
-private theorem packedLeafHeader_append (leaf : Nat) (ends : List Node) (e : Node) (hc : ends.length < 22) :
-    packedLeafHeader leaf ends ||| (BitVec.ofNat 64 (nodeHiBit e) <<< (ends.length + 40)) =
-      packedLeafHeader leaf (ends ++ [e]) := by
-  unfold packedLeafHeader
-  rw [orSwap (packedLeafMask ends) (leafHdr leaf) (BitVec.ofNat 64 (nodeHiBit e) <<< (ends.length + 40)),
-    packedLeafMask_append ends e hc]
-
-private structure EndTable (s : MachineState) (leaf : Nat) (ends : List Node) : Prop where
+private structure EndTable (s : MachineState) (ends : List Node) : Prop where
   index : s.getReg .x22 = BitVec.ofNat 64 ends.length
-  mask : s.getReg .x25 = packedLeafHeader leaf ends
+  mask : s.getReg .x25 = BitVec.ofNat 64 (hiMaskOf ends)
   words : ∀ i < ends.length, payload s i = nodeWords (ends.getD i 0)
 
-private theorem EndTable.keep {s t : MachineState} {leaf : Nat} {ends : List Node} (h : EndTable s leaf ends)
+private theorem EndTable.keep {s t : MachineState} {ends : List Node} (h : EndTable s ends)
     (hi : ends.length ≤ 22) (idx : t.getReg .x22 = s.getReg .x22) (mask : t.getReg .x25 = s.getReg .x25)
-    (mem : ∀ a : Word, 0x410 ≤ a.toNat → a.toNat < 0x570 → t.getMem a = s.getMem a) :
-    EndTable t leaf ends := by
+    (mem : ∀ a : Word, 0x1410 ≤ a.toNat → a.toNat < 0x1570 → t.getMem a = s.getMem a) :
+    EndTable t ends := by
   refine ⟨idx.trans h.index, mask.trans h.mask, fun i hlt => ?_⟩
   suffices payload t i = payload s i by rw [this, h.words i hlt]
   refine Prod.ext (mem _ ?_ ?_) (mem _ ?_ ?_) <;>
     rw [bv_ofNat_toNat_small (by omega)] <;> omega
 
 private theorem staticTable {s t : MachineState} (mem : MemEqOutside prfScratch s t)
-    (a : Word) (lo : 0x410 ≤ a.toNat) (hi : a.toNat < 0x570) : t.getMem a = s.getMem a := by
+    (a : Word) (lo : 0x1410 ≤ a.toNat) (hi : a.toNat < 0x1570) : t.getMem a = s.getMem a := by
   apply mem
   intro e he
   simp only [prfScratch, List.mem_cons, List.not_mem_nil, or_false] at he
@@ -406,18 +377,18 @@ private def PrfCall (s : MachineState) : MachineState := prf.res.toState s
 
 private theorem PrfPrefix_steps {s : MachineState} {seed leaf pair sp ret}
     (fixedRegs : LeafFixed s seed leaf sp ret)
-    (counter : s.getReg .x22 = BitVec.ofNat 64 (2 * pair)) (pc : s.pc = 0x10a0)
+    (counter : s.getReg .x22 = BitVec.ofNat 64 (2 * pair)) (pc : s.pc = 0x10b4)
     (hl : leaf < 512) (hp : pair < 11) :
     let call := PrfCall s
     Steps image s 6 6 call ∧ fetch image call = some (.base .ECALL) ∧
     call.getReg .x5 = 0#64 ∧ hashArgumentsValid call = true ∧
     hashInput call = wirePrfHt 3 0 leaf pair seed ∧
-    call.getReg .x12 = 0x3200#64 ∧ MemEqOutside [(0,8)] s call := by
+    call.getReg .x12 = 0x1200#64 ∧ MemEqOutside [(0,8)] s call := by
   dsimp only
   let call := PrfCall s
   have pre : Steps image s 6 6 call := path_steps prf trivial (gp_entry fixedRegs.env pc)
   have frame := staticFrame prf.res s [(0,8)] (by decide)
-  have dest : call.getReg .x12 = 0x3200#64 := fixedRegs.env.response
+  have dest : call.getReg .x12 = 0x1200#64 := fixedRegs.env.response
   have len : call.getReg .x11 = 64#64 := fixedRegs.env.requestLen
   have packet : hashInput call = wirePrfHt 3 0 leaf pair seed := by
     rw [hashInput_eq_mkQuery call 0 1 (by decide) rfl len (by decide) (by decide)]
@@ -442,30 +413,30 @@ private theorem PrfPrefix_steps {s : MachineState} {seed leaf pair sp ret}
     · exact zeroWord _ (by decide) (by decide)
     · exact zeroWord _ (by decide) (by decide)
   exact ⟨pre, path_ecall prf trivial rfl, fixedRegs.env.service,
-    hashArgumentsValid_of call 0 0x3200 1 rfl len dest (by decide) (by decide) (by decide) (by decide) (by decide),
+    hashArgumentsValid_of call 0 0x1200 1 rfl len dest (by decide) (by decide) (by decide) (by decide) (by decide),
     packet, dest, frame⟩
 
 private theorem prfChoose {s : MachineState} {leaf : Nat}
-    (pc : s.pc = 0x10bc) (idx : s.getReg .x19 = BitVec.ofNat 64 leaf)
+    (pc : s.pc = 0x10d0) (idx : s.getReg .x19 = BitVec.ofNat 64 leaf)
     (bound : s.getReg .x6 = 416#64) (hl : leaf < 512) :
     let t := prfBranch.res.toState s
-    Steps image s 1 1 t ∧ t.pc = (if leaf < 416 then 0x10c0 else 0x1118) := by
+    Steps image s 1 1 t ∧ t.pc = (if leaf < 416 then 0x10d4 else 0x112c) := by
   dsimp only
-  refine ⟨block_steps prfBranch (atPC _ 47 rfl (by decide)) trivial (entry s pc), ?_⟩
-  change (if !(BitVec.ult (s.getReg .x19) (s.getReg .x6)) then 0x1118 else 0x10c0) = _
+  refine ⟨block_steps prfBranch (atPC _ 52 rfl (by decide)) trivial (entry s pc), ?_⟩
+  change (if !(BitVec.ult (s.getReg .x19) (s.getReg .x6)) then 0x112c else 0x10d4) = _
   rw [idx, bound]
   rw [wordUlt (a := leaf) (b := 416) (by omega) (by decide)]
   by_cases h : leaf < 416 <;> simp [h]
 
 private theorem prfActive {s : MachineState} {seed leaf pair sp ret ends}
-    (lk : LeafFixed s seed leaf sp ret) (table : EndTable s leaf ends) (size : ends.length = 2*pair)
-    (pc : s.pc = 0x10a0) (hl : leaf < 416) (hp : pair < 11) :
+    (lk : LeafFixed s seed leaf sp ret) (table : EndTable s ends) (size : ends.length = 2*pair)
+    (pc : s.pc = 0x10b4) (hl : leaf < 416) (hp : pair < 11) :
     Run s (hQuery (wirePrfHt 3 0 leaf pair seed)) 15 144
       (fun t ans =>
-        t.pc = 0x1120 ∧ LeafFixed t seed leaf sp ret ∧ EndTable t leaf ends ∧
+        t.pc = 0x10e4 ∧ LeafFixed t seed leaf sp ret ∧ EndTable t ends ∧
         nodeWords (seedNode (ans.extractLsb' 0 128)) = (t.getReg .x14,t.getReg .x15) ∧
         nodeWords (seedNode (ans.extractLsb' 128 128)) = (t.getReg .x20,t.getReg .x21) ∧
-        MemEqOutside scratch s t ∧ t.getReg .x8 = 0x10d4) := by
+        MemEqOutside scratch s t) := by
   have hp0 := PrfPrefix_steps lk (by rw [table.index, size]) pc (by omega) hp
   obtain ⟨lead, fetchCall, service, valid, packet, dst, frame⟩ := hp0
   let call := PrfCall s
@@ -473,19 +444,19 @@ private theorem prfActive {s : MachineState} {seed leaf pair sp ret ends}
   have hq : q.blocks = 1 := rfl
   rw [← bind_pure (hQuery q)]
   refine (Run.pre lead ((Run.hash fetchCall service valid packet).bind
-    (k' := 6) (c' := 6) (fun u ans eq => ?_))).weaken
+    (k' := 5) (c' := 5) (fun u ans eq => ?_))).weaken
     (by decide) (by rw [hq] <;> decide) (fun _ _ h => h)
   subst u
   let u := writeHash call ans
   let v := prfBranch.res.toState u
   let t := prfAfter.res.toState v
   obtain ⟨pick, picked⟩ := prfChoose (s := u) rfl lk.index rfl (by omega)
-  have read : Steps image v 5 5 t :=
+  have read : Steps image v 4 4 t :=
     path_steps prfAfter trivial (pin_entry (entry _ (picked.trans (if_pos hl))) dst)
-  have after : Steps image u 6 6 t := pick.trans read
+  have after : Steps image u 5 5 t := pick.trans read
   have hmem : MemEqOutside prfScratch s t := by
     have f1 := MemEqOutside.grow frame (big := prfScratch) (by decide)
-    have f2 := MemEqOutside.grow (hashFrame call ans 0x3200 dst (by decide)) (big := prfScratch) (by decide)
+    have f2 := MemEqOutside.grow (hashFrame call ans 0x1200 dst (by decide)) (big := prfScratch) (by decide)
     exact (f1.trans f2).trans (staticFrame _ _ _ (by decide))
   have mem := MemEqOutside.grow hmem (big := scratch) (by decide)
   let changes : List Reg := [.x6,.x7,.x8,.x10,.x13,.x14,.x15,.x16,.x17,
@@ -509,7 +480,7 @@ private theorem prfActive {s : MachineState} {seed leaf pair sp ret ends}
   rw [dst] at hw
   refine (Run.done ans after).weaken le_rfl le_rfl ?_
   rintro _ _ ⟨rfl,rfl⟩
-  refine ⟨rfl, lk.keep reg mem, table.keep (by omega) rfl rfl (staticTable hmem), ?_, ?_, mem, rfl⟩
+  refine ⟨rfl, lk.keep reg mem, table.keep (by omega) rfl rfl (staticTable hmem), ?_, ?_, mem⟩
   · exact Prod.ext ((nodeLo0_seedNode_lo _).trans hw.1.symm) ((nodeLo1_seedNode_lo _).trans hw.2.1.symm)
   · exact Prod.ext ((nodeLo0_seedNode_hi _).trans hw.2.2.1.symm) ((nodeLo1_seedNode_hi _).trans hw.2.2.2.symm)
 
@@ -519,7 +490,7 @@ private theorem slot_addr (base c : Nat) :
   congr 1
   omega
 
-private theorem slot_ne (base j c : Nat) (hj : j < 22) (hc : c < 22) (hb : base ≤ 0x418)
+private theorem slot_ne (base j c : Nat) (hj : j < 22) (hc : c < 22) (hb : base ≤ 0x1418)
     (diff : j ≠ c) :
     (BitVec.ofNat 64 (base + 16*j) : Word) ≠ BitVec.ofNat 64 (base+16*c) :=
   ofNat64_ne (by omega) (by omega) (by omega)
@@ -527,21 +498,21 @@ private theorem slot_ne (base j c : Nat) (hj : j < 22) (hc : c < 22) (hb : base 
 private theorem seed_hi (w : BitVec 128) : nodeHiBit (seedNode w) = 0 := by
   exact nodeHiBit_seedNode w
 
-private theorem table_append {s t : MachineState} {leaf : Nat} {ends : List Node} (e : Node)
-    (ht : EndTable s leaf ends) (hc : ends.length < 22)
+private theorem table_append {s t : MachineState} {ends : List Node} (e : Node)
+    (ht : EndTable s ends) (hc : ends.length < 22)
     (idx : t.getReg .x22 = BitVec.ofNat 64 (ends.length + 1))
-    (mask : t.getReg .x25 = packedLeafHeader leaf (ends ++ [e]))
+    (mask : t.getReg .x25 = BitVec.ofNat 64 (hiMaskOf (ends ++ [e])))
     (mem : ∀ a : Word, t.getMem a =
-      if a = BitVec.ofNat 64 (0x418 + 16*ends.length) then nodeLo1 e
-      else if a = BitVec.ofNat 64 (0x410+16*ends.length) then nodeLo0 e else s.getMem a) :
-    EndTable t leaf (ends ++ [e]) := by
+      if a = BitVec.ofNat 64 (0x1418 + 16*ends.length) then nodeLo1 e
+      else if a = BitVec.ofNat 64 (0x1410+16*ends.length) then nodeLo0 e else s.getMem a) :
+    EndTable t (ends ++ [e]) := by
   refine ⟨by simpa using idx, mask, ?_⟩
   intro j hj
   have bound : j ≤ ends.length := by simp only [List.length_append, List.length_singleton] at hj; omega
   by_cases same : j = ends.length
   · subst j
-    have ne : (BitVec.ofNat 64 (0x410 + 16*ends.length) : Word) ≠
-        BitVec.ofNat 64 (0x418+16*ends.length) := ofNat64_ne (by omega) (by omega) (by omega)
+    have ne : (BitVec.ofNat 64 (0x1410 + 16*ends.length) : Word) ≠
+        BitVec.ofNat 64 (0x1418+16*ends.length) := ofNat64_ne (by omega) (by omega) (by omega)
     have hd : (ends ++ [e]).getD ends.length 0 = e := by
       simp [List.getD, List.getElem?_append]
     change (t.getMem _, t.getMem _) = nodeWords _
@@ -561,47 +532,48 @@ private theorem table_append {s t : MachineState} {leaf : Nat} {ends : List Node
 private def chainClob : List Reg :=
   [.x6,.x7,.x10,.x13,.x14,.x15,.x16,.x28,.x29,.x30,.x31]
 
--- Round zero uses divisor 137. All later rounds use 132.
+-- The first reduction keeps 119 low bits. Later reductions keep 121.
 private structure ChainReady (s : MachineState) (seed : BitVec 128)
     (leaf ci k : Nat) (nd : Node) (ret : Word) : Prop where
   env : Env s seed
   link : s.getReg .x8 = ret
-  source : s.getReg .x10 = 0x3000#64
+  source : s.getReg .x10 = 0x1000#64
   lo : s.getReg .x14 = nodeLo0 nd
   hi : s.getReg .x15 = nodeLo1 nd
   bit : s.getReg .x16 = BitVec.ofNat 64 (nodeHiBit nd)
   hdr : s.getReg .x28 = packHdr0 TAG_CIRCUIT KIND_F_HT 3 leaf ci 0 0
   step : s.getReg .x29 = BitVec.ofNat 64 k
   limit : s.getReg .x30 = 42#64
-  divisor : s.getReg .x31 = if k = 0 then 137#64 else 132#64
+  divisor : s.getReg .x31 = if k = 0 then 529#64 else 130#64
+  shift : s.getReg .x13 = if k = 0 then 9#64 else 7#64
 
-private theorem fixedChainRet (s : MachineState) (pc : s.pc = 0x11b0) :
+private theorem fixedChainRet (s : MachineState) (pc : s.pc = 0x11e0) :
     Steps image s 1 1 (s.setPC (s.getReg .x8 &&& ~~~1#64)) := by
-  have hf := fetch_at_word (image := image) (idx := 108) rfl s pc (by decide)
+  have hf := fetch_at_word (image := image) (idx := 120) rfl s pc (by decide)
   refine Steps.step hf ?_ (Steps.refl _)
   change ordinaryStep s (.base (.JALR .x0 .x8 0#12)) = _
   simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg,
     show signExtend12 0#12 = 0#64 by decide]
 
 private theorem fixedChainStep {s : MachineState} {seed leaf ci k nd ret}
-    (pc : s.pc = 0x113c) (ok : ChainReady s seed leaf ci k nd ret)
+    (pc : s.pc = 0x1190) (ok : ChainReady s seed leaf ci k nd ret)
     (hl : leaf < 416) (hc : ci < 22) (hk : k < 42) :
-    Run s (hQuery (wireCircuit 1 (by decide) KIND_F_HT 3 0 leaf ci k [nd])) 20 152
-      (fun t a => t.pc = (if k+1 = 42 then 0x118c else 0x113c) ∧
+    Run s (hQuery (wireCircuit 1 (by decide) KIND_F_HT 3 0 leaf ci k [nd])) 24 156
+      (fun t a => t.pc = (if k+1 = 42 then 0x11e0 else 0x1190) ∧
         ChainReady t seed leaf ci (k+1) (rcRed 1 k a) ret ∧
         RegsPreserved chainClob s t ∧ MemEqOutside chainScratch s t) := by
   let call := chainRequest.res.toState s
   have pre : Steps image s 7 7 call := path_steps chainRequest trivial (gp_entry ok.env pc)
   have fetchCall := path_ecall chainRequest (s := s) trivial rfl
-  have h10 : call.getReg .x10 = 0x3000#64 := ok.source
+  have h10 : call.getReg .x10 = 0x1000#64 := ok.source
   have h11 : call.getReg .x11 = 64#64 := ok.env.requestLen
-  have h12 : call.getReg .x12 = 0x3200#64 := ok.env.response
+  have h12 : call.getReg .x12 = 0x1200#64 := ok.env.response
   have service : call.getReg .x5 = 0#64 := ok.env.service
-  have valid := hashArgumentsValid_of call 0x3000 0x3200 1 h10 h11 h12
+  have valid := hashArgumentsValid_of call 0x1000 0x1200 1 h10 h11 h12
     (by decide) (by decide) (by decide) (by decide) (by decide)
   have before := staticFrame chainRequest.res s chainScratch (by decide)
   have packet : hashInput call = wireCircuit 1 (by decide) KIND_F_HT 3 0 leaf ci k [nd] := by
-    rw [hashInput_eq_mkQuery call 0x3000 1 (by decide) h10 h11 (by decide) (by decide)]
+    rw [hashInput_eq_mkQuery call 0x1000 1 (by decide) h10 h11 (by decide) (by decide)]
     unfold wireCircuit
     apply mkQuery_congr
     intro j hj
@@ -610,28 +582,28 @@ private theorem fixedChainStep {s : MachineState} {seed leaf ci k nd ret}
       rw [ok.step, ok.hdr, ok.bit, BitVec.or_comm _ (packHdr0 TAG_CIRCUIT KIND_F_HT 3 leaf ci 0 0)]
       exact packHdr0_step_hi_or KIND_F_HT 3 leaf ci k nd (by decide) (by decide)
         (by omega) (by omega) (by omega)
-    · exact (before 0x3008 (by decide)).trans (ok.env.clean 0x3008 (by decide))
+    · exact (before 0x1008 (by decide)).trans (ok.env.clean 0x1008 (by decide))
     · exact ok.lo
     · exact ok.hi
-    · exact (before 0x3020 (by decide)).trans (ok.env.clean 0x3020 (by decide))
-    · exact (before 0x3028 (by decide)).trans (ok.env.clean 0x3028 (by decide))
-    · exact (before 0x3030 (by decide)).trans (ok.env.clean 0x3030 (by decide))
-    · exact (before 0x3038 (by decide)).trans (ok.env.clean 0x3038 (by decide))
+    · exact (before 0x1020 (by decide)).trans (ok.env.clean 0x1020 (by decide))
+    · exact (before 0x1028 (by decide)).trans (ok.env.clean 0x1028 (by decide))
+    · exact (before 0x1030 (by decide)).trans (ok.env.clean 0x1030 (by decide))
+    · exact (before 0x1038 (by decide)).trans (ok.env.clean 0x1038 (by decide))
   rw [← bind_pure (hQuery (wireCircuit 1 (by decide) KIND_F_HT 3 0 leaf ci k [nd]))]
-  refine Run.pre pre (((Run.hash fetchCall service valid packet).bind (k' := 12) (c' := 15)) ?_)
+  refine Run.pre pre (((Run.hash fetchCall service valid packet).bind (k' := 16) (c' := 19)) ?_)
   intro u a he
   subst u
   let u := writeHash call a
   let v := chainReduce.res.toState u
   let t := chainTest.res.toState v
-  have dec : Steps image u 11 14 v := path_steps chainReduce trivial (pin_entry (entry _ rfl) h12)
+  have dec : Steps image u 15 18 v := path_steps chainReduce trivial (pin_entry (entry _ rfl) h12)
   have br : Steps image v 1 1 t :=
-    block_steps chainTest (atPC _ 98 rfl (by decide)) trivial (entry v rfl)
+    block_steps chainTest (atPC _ 119 rfl (by decide)) trivial (entry v rfl)
   have ct : v.getReg .x29 = BitVec.ofNat 64 (k+1) := by
     change s.getReg .x29 + 1#64 = _
     rw [ok.step, bv_ofNat_add]
-  have nextPC : t.pc = (if k+1 = 42 then 0x118c else 0x113c) := by
-    change (if (v.getReg .x29 != v.getReg .x30) then 0x113c else 0x118c) = _
+  have nextPC : t.pc = (if k+1 = 42 then 0x11e0 else 0x1190) := by
+    change (if (v.getReg .x29 != v.getReg .x30) then 0x1190 else 0x11e0) = _
     rw [ct, show v.getReg .x30 = 42#64 from ok.limit]
     by_cases h : k+1 = 42
     · simp [h]
@@ -643,11 +615,12 @@ private theorem fixedChainStep {s : MachineState} {seed leaf ci k nd ret}
   have value : t.getReg .x14 = nodeLo0 (rcRed 1 k a) ∧
       t.getReg .x15 = nodeLo1 (rcRed 1 k a) ∧
       t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (rcRed 1 k a)) := by
-    change u.getMem 0x3200 = _ ∧
-      (((u.getMem 0x3208 <<< 7) >>> 7) ||| (rv64_remu (u.getMem 0x3210) (s.getReg .x31) <<< 57)) = _ ∧
-      (rv64_remu (u.getMem 0x3210) (s.getReg .x31) >>> 7) = _
-    rw [show u.getMem 0x3200 = _ from hw.1, show u.getMem 0x3208 = _ from hw.2.1,
-      show u.getMem 0x3210 = _ from hw.2.2.1, ok.divisor]
+    change u.getMem 0x1200 = _ ∧
+      (((u.getMem 0x1208 <<< ((s.getReg .x13).toNat % 64)) >>> ((s.getReg .x13).toNat % 64)) |||
+        (rv64_remu (u.getMem 0x1210) (s.getReg .x31) <<< ((0#64 - s.getReg .x13).toNat % 64))) = _ ∧
+      (rv64_remu (u.getMem 0x1210) (s.getReg .x31) >>> ((s.getReg .x13).toNat % 64)) = _
+    rw [show u.getMem 0x1200 = _ from hw.1, show u.getMem 0x1208 = _ from hw.2.1,
+      show u.getMem 0x1210 = _ from hw.2.2.1, ok.divisor, ok.shift]
     simp only [rcRed, first]
     split
     · obtain ⟨lo, hi, bit⟩ := step1NodeOf_regs a
@@ -655,7 +628,7 @@ private theorem fixedChainStep {s : MachineState} {seed leaf ci k nd ret}
     · obtain ⟨lo, hi, bit⟩ := chainNodeOf_regs a
       exact ⟨lo.symm, hi.symm, bit.symm⟩
   have mem : MemEqOutside chainScratch s t :=
-    before.trans (MemEqOutside.grow (hashFrame call a 0x3200 h12 (by decide)) (by decide))
+    before.trans (MemEqOutside.grow (hashFrame call a 0x1200 h12 (by decide)) (by decide))
   have reqRegs : RegsPreserved (.x3 :: chainClob) s call := SymState.regsPreserved rfl s _
   have redRegs : RegsPreserved (.x12 :: chainClob) u v := SymState.regsPreserved rfl u _
   have testRegs : RegsPreserved chainClob v t := SymState.regsPreserved rfl v _
@@ -671,133 +644,124 @@ private theorem fixedChainStep {s : MachineState} {seed leaf ci k nd ret}
         have hred : r ∉ .x12 :: chainClob := by simp [d, hr]
         exact (testRegs r hr).trans ((redRegs r hred).trans
           ((writeHash_getReg call a r).trans (reqRegs r hreq)))
-  have env : Env t seed := ok.env.keep (regs _ (by decide)) (regs _ (by decide))
+  have env : Env t seed := ok.env.keep (regs _ (by decide)) (regs _ (by decide)) (regs _ (by decide))
     rfl ((regs _ (by decide)).trans ok.env.requestLen) (MemEqOutside.grow mem (by decide))
   refine (Run.done a (dec.trans br)).weaken le_rfl le_rfl ?_
   rintro _ _ ⟨rfl,rfl⟩
   exact ⟨nextPC, ⟨env, ok.link, ok.source, value.1,
-    value.2.1, value.2.2, ok.hdr, ct, ok.limit, (if_neg (show k+1 ≠ 0 by omega)).symm⟩, regs, mem⟩
+    value.2.1, value.2.2, ok.hdr, ct, ok.limit, (if_neg (show k+1 ≠ 0 by omega)).symm,
+    (if_neg (show k+1 ≠ 0 by omega)).symm⟩, regs, mem⟩
 
 private def ChainPost (s t : MachineState) (ret : Word) (e : Node) : Prop :=
   t.pc = ret ∧ (t.getReg .x14,t.getReg .x15) = nodeWords e ∧
     t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit e) ∧
-    RegsPreserved chainClob s t ∧ MemEqOutside chainScratch s t ∧ t.getReg .x31 = 132#64
+    RegsPreserved chainClob s t ∧ MemEqOutside chainScratch s t
 
 private theorem fixedChainLoop (seed : BitVec 128) (leaf ci : Nat) (ret : Word)
-    (hl : leaf < 416) (hc : ci < 22) :
+    (hl : leaf < 416) (hc : ci < 22) (aligned : ret.toNat % 4 = 0) :
     ∀ (n k : Nat) (nd : Node) (s : MachineState), k+n = 42 →
-      s.pc = (if n = 0 then 0x118c else 0x113c) → ChainReady s seed leaf ci k nd ret →
-      Run s (chainWireM KIND_F_HT 3 0 leaf ci 1 k n nd) (20*n+1) (152*n+1)
-        (fun t e => ChainPost s t 0x118c e) := by
+      s.pc = (if n = 0 then 0x11e0 else 0x1190) → ChainReady s seed leaf ci k nd ret →
+      Run s (chainWireM KIND_F_HT 3 0 leaf ci 1 k n nd) (24*n+1) (156*n+1)
+        (fun t e => ChainPost s t ret e) := by
   intro n
   induction n with
   | zero =>
     intro k nd s total pc ok
     simp only [chainWireM]
-    refine (Run.done nd (Steps.refl s)).weaken (by decide) (by decide) ?_
-    rintro t e ⟨ht, he⟩
-    subst t
-    subst e
-    have div : s.getReg .x31 = 132#64 :=
-      ok.divisor.trans (if_neg (show k ≠ 0 by omega))
-    exact ⟨pc,
-      Prod.ext ok.lo ok.hi, ok.bit, fun _ _ => rfl, fun _ _ => rfl, div⟩
+    refine (Run.done nd (fixedChainRet s pc)).weaken (by decide) (by decide) ?_
+    rintro _ _ ⟨rfl,rfl⟩
+    exact ⟨by change s.getReg .x8 &&& ~~~1#64 = ret; rw [ok.link, pack_return ret aligned],
+      Prod.ext ok.lo ok.hi, ok.bit, fun _ _ => rfl, fun _ _ => rfl⟩
   | succ n ih =>
     intro k nd s total pc ok
     have hk : k < 42 := by omega
     simp only [chainWireM]
-    refine ((fixedChainStep pc ok hl hc hk).bind (k' := 20*n+1) (c' := 152*n+1)
+    refine ((fixedChainStep pc ok hl hc hk).bind (k' := 24*n+1) (c' := 156*n+1)
       (fun t a post => ?_)).weaken (by omega) (by omega) (fun _ _ h => h)
     obtain ⟨hpc, ready, regs, mem⟩ := post
     have remain : k+1+n = 42 := by omega
-    have next : t.pc = (if n = 0 then 0x118c else 0x113c) := by
+    have next : t.pc = (if n = 0 then 0x11e0 else 0x1190) := by
       simp only [hpc, show (k+1 = 42) ↔ (n = 0) by omega]
     exact (ih (k+1) (rcRed 1 k a) t remain next ready).weaken le_rfl le_rfl
-      (fun _ _ h => by
-        obtain ⟨pc, words, bit, preserved, frame, divisor⟩ := h
-        exact ⟨pc, words, bit, regs.trans preserved (fun _ p => p) (fun _ p => p),
-          mem.trans frame, divisor⟩)
+      (fun _ _ h => ⟨h.1, h.2.1, h.2.2.1, regs.trans h.2.2.2.1 (fun _ p => p) (fun _ p => p),
+        mem.trans h.2.2.2.2⟩)
 
 private theorem runFixedChain {s : MachineState} {seed leaf ci ret}
-    (pc : s.pc = 0x112c) (env : Env s seed) (hl : leaf < 416) (hc : ci < 22)
-    (link : s.getReg .x8 = ret)
-    (hdr : s.getReg .x28 = packHdr0 TAG_CIRCUIT KIND_F_HT 3 leaf ci 0 0) (nd : Node)
+    (pc : s.pc = 0x117c) (env : Env s seed) (hl : leaf < 416) (hc : ci < 22)
+    (aligned : ret.toNat % 4 = 0) (link : s.getReg .x8 = ret)
+    (hdr : s.getReg .x10 = packHdr0 TAG_CIRCUIT KIND_F_HT 3 leaf ci 0 0) (nd : Node)
     (lo : s.getReg .x14 = nodeLo0 nd) (hi : s.getReg .x15 = nodeLo1 nd)
     (bit : s.getReg .x16 = BitVec.ofNat 64 (nodeHiBit nd)) :
-    Run s (chainM 3 0 leaf ci 0 42 nd) 1106 6650 (fun t e => ChainPost s t 0x118c e) := by
+    Run s (chainM 3 0 leaf ci 0 42 nd) 1106 6650 (fun t e => ChainPost s t ret e) := by
   let t := chainSetup.res.toState s
-  have pre : Steps image s 4 4 t := path_steps chainSetup trivial (gp_entry env pc)
+  have pre : Steps image s 8 8 t := path_steps chainSetup trivial (gp_entry env pc)
   have regs : RegsPreserved chainClob s t := by
     intro r hr
     cases r <;> first | rfl | exact env.gp.symm | (exfalso; exact hr (by decide))
   have ready : ChainReady t seed leaf ci 0 nd ret :=
-    ⟨env.keep (regs _ (by decide)) (regs _ (by decide)) env.response env.requestLen (fun _ _ => rfl), link,
-      rfl, lo, hi, bit, hdr, rfl, rfl, rfl⟩
-  have run := fixedChainLoop seed leaf ci ret hl hc 42 0 nd t rfl rfl ready
+    ⟨env.keep (regs _ (by decide)) (regs _ (by decide)) (regs _ (by decide)) env.response env.requestLen (fun _ _ => rfl), link,
+      rfl, lo, hi, bit, hdr, rfl, rfl, rfl, rfl⟩
+  have run := fixedChainLoop seed leaf ci ret hl hc aligned 42 0 nd t rfl rfl ready
   rw [chainWireM_F] at run
   exact (Run.pre pre run).weaken (by decide) (by decide) (fun _ _ h =>
-    by
-      obtain ⟨pc, words, bit, preserved, frame, divisor⟩ := h
-      exact ⟨pc, words, bit, regs.trans preserved (fun _ p => p) (fun _ p => p), frame, divisor⟩)
+    ⟨h.1, h.2.1, h.2.2.1, regs.trans h.2.2.2.1 (fun _ p => p) (fun _ p => p), h.2.2.2.2⟩)
 
-private theorem runOneChain {s : MachineState} {seed leaf sp ret ends next}
-    (lk : LeafFixed s seed leaf sp ret) (tab : EndTable s leaf ends)
-    (pc : s.pc = 0x1120) (hl : leaf < 416) (hc : ends.length < 22) (w : BitVec 128)
-    (link : s.getReg .x8 = next) (aligned : next.toNat % 4 = 0)
+private theorem runOneChain {s : MachineState} {seed leaf sp ret ends}
+    (lk : LeafFixed s seed leaf sp ret) (tab : EndTable s ends)
+    (pc : s.pc = 0x10e4) (hl : leaf < 416) (hc : ends.length < 22) (w : BitVec 128)
     (seedRegs : (s.getReg .x14,s.getReg .x15) = nodeWords (seedNode w)) :
     Run s (chainM 3 0 leaf ends.length 0 42 (seedNode w)) 1122 6671
-      (fun t e => t.pc = next ∧ LeafFixed t seed leaf sp ret ∧ EndTable t leaf (ends ++ [e]) ∧
-        t.getReg .x6 = 22#64 ∧ t.getReg .x20 = s.getReg .x20 ∧ t.getReg .x21 = s.getReg .x21 ∧
-        MemEqOutside scratch s t ∧ t.getReg .x10 = 0x400#64 ∧ t.getReg .x31 = 132#64) := by
+      (fun t e => t.pc = 0x1114 ∧ LeafFixed t seed leaf sp ret ∧ EndTable t (ends ++ [e]) ∧
+        t.getReg .x6 = 22#64 ∧ t.getReg .x20 = s.getReg .x20 ∧ t.getReg .x21 = s.getReg .x21 ∧ MemEqOutside scratch s t) := by
   let c := ends.length
   let call := chain.res.toState s
-  have pre : Steps image s 3 3 call := path_steps chain trivial (entry s pc)
-  have env : Env call seed := lk.env.keep rfl rfl lk.env.response lk.env.requestLen (fun _ _ => rfl)
-  have header : call.getReg .x28 = packHdr0 TAG_CIRCUIT KIND_F_HT 3 leaf c 0 0 := by
+  have pre : Steps image s 4 4 call := path_steps chain trivial (entry s pc)
+  have env : Env call seed := lk.env.keep rfl rfl rfl lk.env.response lk.env.requestLen (fun _ _ => rfl)
+  have header : call.getReg .x10 = packHdr0 TAG_CIRCUIT KIND_F_HT 3 leaf c 0 0 := by
     change (s.getReg .x22 <<< 28) ||| s.getReg .x24 = _
     rw [tab.index, lk.header]
     exact chainHdr leaf c (by omega) hc
-  have fixedRun := runFixedChain (s := call) (ret := next) rfl env hl hc
-    link header (seedNode w) (congrArg Prod.fst seedRegs) (congrArg Prod.snd seedRegs)
+  have fixedRun := runFixedChain (s := call) (ret := 0x10f4) rfl env hl hc (by decide)
+    rfl header (seedNode w) (congrArg Prod.fst seedRegs) (congrArg Prod.snd seedRegs)
     (by rw [seed_hi]; rfl)
   have run : Run call (chainM 3 0 leaf c 0 42 (seedNode w)) 1106 6650
-      (fun u e => u.pc = 0x118c ∧ (u.getReg .x14,u.getReg .x15) = nodeWords e ∧
-        u.getReg .x16 = BitVec.ofNat 64 (nodeHiBit e) ∧ RegsPreserved (.x17 :: chainClob) s u ∧
-        MemEqOutside chainScratch s u ∧ u.getReg .x31 = 132#64) := by
+      (fun u e => u.pc = 0x10f4 ∧ (u.getReg .x14,u.getReg .x15) = nodeWords e ∧
+        u.getReg .x16 = BitVec.ofNat 64 (nodeHiBit e) ∧ RegsPreserved (.x8 :: .x17 :: chainClob) s u ∧
+        MemEqOutside chainScratch s u) := by
     refine fixedRun.weaken le_rfl le_rfl ?_
-    rintro u e ⟨hpc, words, bit, regs, mem, div⟩
-    refine ⟨hpc, words, bit, ?_, mem, div⟩
+    rintro u e ⟨hpc, words, bit, regs, mem⟩
+    refine ⟨hpc, words, bit, ?_, mem⟩
     intro r hr
     rw [regs r (fun h => hr (by simp [h]))]
     cases r <;> first | rfl | (exfalso; exact hr (by decide))
   rw [← bind_pure (chainM 3 0 leaf c 0 42 (seedNode w))]
-  refine (Run.pre pre (run.bind (k' := 10) (c' := 10) fun u e h => ?_)).weaken (by decide) (by decide) (fun _ _ h => h)
-  obtain ⟨upc, elo, ebit, regs, hm, div⟩ := h
+  refine (Run.pre pre (run.bind (k' := 8) (c' := 8) fun u e h => ?_)).weaken (by decide) (by decide) (fun _ _ h => h)
+  obtain ⟨upc, elo, ebit, regs, hm⟩ := h
   let t := save.res.toState u
   have reg : u.getReg .x22 = BitVec.ofNat 64 c := (regs _ (by decide)).trans tab.index
-  have lo : (u.getReg .x22 <<< 4) + 0x410 = BitVec.ofNat 64 (0x410+16*c) := by
+  have lo : (u.getReg .x22 <<< 4) + 0x1410 = BitVec.ofNat 64 (0x1410+16*c) := by
     rw [reg]; exact slot_addr _ _
-  have hi : (u.getReg .x22 <<< 4) + 0x418 = BitVec.ofNat 64 (0x418+16*c) := by
+  have hi : (u.getReg .x22 <<< 4) + 0x1418 = BitVec.ofNat 64 (0x1418+16*c) := by
     rw [reg]; exact slot_addr _ _
   have valid : save.res.obligs u := by
-    change accessValid ((u.getReg .x22 <<< 4) + 0x418) 8 = true ∧
-      accessValid ((u.getReg .x22 <<< 4) + 0x410) 8 = true
+    change accessValid ((u.getReg .x22 <<< 4) + 0x1418) 8 = true ∧
+      accessValid ((u.getReg .x22 <<< 4) + 0x1410) 8 = true
     rw [hi, lo]
     constructor <;> (apply accessValid_of_nat _ 8 <;> rw [bv_ofNat_toNat_small (by omega)] <;>
       have hm : MEMORY_BYTES = 16777216 := rfl <;> omega)
-  have st : Steps image u 9 9 t :=
+  have st : Steps image u 8 8 t :=
     path_steps save valid (pin_entry (entry _ upc) ((regs _ (by decide)).trans lk.env.gp))
   have write (a : Word) : t.getMem a =
-      if a = BitVec.ofNat 64 (0x418+16*c) then nodeLo1 e
-      else if a = BitVec.ofNat 64 (0x410+16*c) then nodeLo0 e else u.getMem a := by
-    change (if a = (u.getReg .x22 <<< 4) + 0x418 then u.getReg .x15
-      else if a = (u.getReg .x22 <<< 4) + 0x410 then u.getReg .x14 else u.getMem a) = _
+      if a = BitVec.ofNat 64 (0x1418+16*c) then nodeLo1 e
+      else if a = BitVec.ofNat 64 (0x1410+16*c) then nodeLo0 e else u.getMem a := by
+    change (if a = (u.getReg .x22 <<< 4) + 0x1418 then u.getReg .x15
+      else if a = (u.getReg .x22 <<< 4) + 0x1410 then u.getReg .x14 else u.getMem a) = _
     have eLo : u.getReg .x14 = nodeLo0 e := congrArg Prod.fst elo
     have eHi : u.getReg .x15 = nodeLo1 e := congrArg Prod.snd elo
     rw [lo, hi, eLo, eHi]
   have frame : MemEqOutside scratch s t := by
     intro a ha
-    have outside := ha (0x410,0x570) (by decide)
+    have outside := ha (0x1410,0x1570) (by decide)
     rw [write, if_neg (by intro eq; rw [eq, bv_ofNat_toNat_small (by omega)] at outside; omega),
       if_neg (by intro eq; rw [eq, bv_ofNat_toNat_small (by omega)] at outside; omega)]
     exact hm a (fun x hx => ha x (by
@@ -813,137 +777,194 @@ private theorem runOneChain {s : MachineState} {seed leaf sp ret ends next}
   have ix : t.getReg .x22 = BitVec.ofNat 64 (c + 1) := by
     change u.getReg .x22 + BitVec.ofNat 64 1 = _
     rw [reg,bv_ofNat_add]
-  have mask : t.getReg .x25 = packedLeafHeader leaf (ends ++ [e]) := by
-    change u.getReg .x25 ||| BinOp.eval .sll (u.getReg .x16) (u.getReg .x22 + 40#64) = _
-    have shift : (u.getReg .x22 + 40#64).toNat % 64 = c + 40 := by
-      rw [reg, bv_ofNat_add, bv_ofNat_toNat_small (by omega), Nat.mod_eq_of_lt (by omega : c+40 < 64)]
-    simp only [BinOp.eval, shift, ebit, show u.getReg .x25 = _ from (regs _ (by decide)).trans tab.mask]
-    exact packedLeafHeader_append leaf ends e hc
-  have oldTable : EndTable u leaf ends :=
+  have mask : t.getReg .x25 = BitVec.ofNat 64 (hiMaskOf (ends ++ [e])) := by
+    change u.getReg .x25 ||| BinOp.eval .sll (u.getReg .x16) (u.getReg .x22) = _
+    simp only [BinOp.eval]
+    rw [reg, ebit, show u.getReg .x25 = _ from (regs _ (by decide)).trans tab.mask,
+      bv_ofNat_toNat_small (by omega), Nat.mod_eq_of_lt (by omega : c < 64),
+      bv_or_shift_eq_add (hiMaskOf_lt_pow _) (by omega) (by
+        have small : nodeHiBit e < 2 := by unfold nodeHiBit; split <;> decide
+        have hp : 2^c ≤ 2^22 := Nat.pow_le_pow_right (by decide) (by omega)
+        have hle := Nat.mul_le_mul (Nat.le_of_lt small) hp
+        change nodeHiBit e * 2^c < 2^64
+        omega), hiMaskOf_append_singleton]
+  have oldTable : EndTable u ends :=
     tab.keep (by omega) (regs _ (by decide)) (regs _ (by decide)) (fun addr lower upper =>
       hm addr (fun x hx => by
         simp only [chainScratch, List.mem_cons, List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl | rfl <;> dsimp only <;> omega))
-  have linkAtReturn : t.getReg .x8 = next := (regs _ (by decide)).trans link
-  refine (Run.done e (st.trans (fixedChainRet t rfl))).weaken le_rfl le_rfl ?_
+  refine (Run.done e st).weaken le_rfl le_rfl ?_
   rintro z result ⟨rfl, eq⟩
   subst result
-  refine ⟨?_, lk.keep savedRegs frame, table_append e oldTable hc ix mask write, rfl,
+  exact ⟨rfl, lk.keep savedRegs frame, table_append e oldTable hc ix mask write, rfl,
     show u.getReg .x20 = _ from regs _ (by decide),
-    show u.getReg .x21 = _ from regs _ (by decide), frame, rfl, div⟩
-  change t.getReg .x8 &&& ~~~1#64 = next
-  rw [linkAtReturn, pack_return next aligned]
+    show u.getReg .x21 = _ from regs _ (by decide), frame⟩
 
 private theorem openOdd {s : MachineState} {seed leaf sp ret ends : _}
-    (lk : LeafFixed s seed leaf sp ret) (tab : EndTable s leaf ends) (pc : s.pc = 0x10d4)
-    (c : ends.length < 22) (ans : BitVec 256)
+    (lk : LeafFixed s seed leaf sp ret) (tab : EndTable s ends) (pc : s.pc = 0x1114)
+    (limit : s.getReg .x6 = 22#64)
+    (odd : ends.length % 2 = 1) (c : ends.length < 22) (ans : BitVec 256)
     (seedRegs : (s.getReg .x20,s.getReg .x21) = nodeWords (seedNode (ans.extractLsb' 128 128))) :
-    let t := oddSeed.res.toState s
-    Steps image s 3 3 t ∧ t.pc = 0x1120 ∧ LeafFixed t seed leaf sp ret ∧ EndTable t leaf ends ∧
+    let a := finishChains.res.toState s
+    let b := parity.res.toState a
+    let u := parityBranch.res.toState b
+    let t := oddSeed.res.toState u
+    Steps image s 6 6 t ∧ t.pc = 0x10e4 ∧ LeafFixed t seed leaf sp ret ∧ EndTable t ends ∧
       (t.getReg .x14,t.getReg .x15) = nodeWords (seedNode (ans.extractLsb' 128 128)) ∧
-      MemEqOutside scratch s t ∧ t.getReg .x8 = 0x10e0 := by
+      MemEqOutside scratch s t := by
   dsimp only
-  let t := oddSeed.res.toState s
-  have prep : Steps image s 3 3 t := path_steps oddSeed trivial (entry s pc)
+  let a := finishChains.res.toState s
+  let b := parity.res.toState a
+  let u := parityBranch.res.toState b
+  let t := oddSeed.res.toState u
+  have p1 : Steps image s 1 1 a :=
+    block_steps finishChains (atPC _ 69 rfl (by decide)) trivial (entry s pc)
+  have pca : a.pc = 0x1118 := by
+    change (if s.getReg .x22 == s.getReg .x6 then (0x1134 : Word) else 0x1118) = _
+    rw [tab.index, limit]
+    have ne : BitVec.ofNat 64 ends.length ≠ 22#64 := ofNat64_ne (a := ends.length) (b := 22)
+      (by omega) (by decide) (by omega)
+    simp only [beq_false_of_ne ne, Bool.false_eq_true, if_false]
+  have p2 : Steps image a 1 1 b := path_steps parity trivial (entry a pca)
+  have p3 : Steps image b 1 1 u :=
+    block_steps parityBranch (atPC _ 71 rfl (by decide)) trivial (entry b rfl)
+  have parityReg : b.getReg .x6 = 1#64 := by
+    change s.getReg .x22 &&& 1#64 = _
+    apply BitVec.eq_of_toNat_eq
+    rw [tab.index, BitVec.toNat_and, bv_ofNat_toNat_small (by omega)]
+    change (ends.length &&& 1) = 1
+    rwa [Nat.and_one_is_mod]
+  have pcu : u.pc = 0x1120 := by
+    change (if b.getReg .x6 == 0#64 then (0x10b4 : Word) else 0x1120) = _
+    rw [parityReg]; rfl
+  have p4 : Steps image u 3 3 t := path_steps oddSeed trivial (entry u pcu)
   have hm : MemEqOutside scratch s t := fun _ _ => rfl
   have regs : RegsPreserved [.x6,.x7,.x8,.x10,.x13,.x14,.x15,.x16,.x17,
-      .x20,.x21,.x22,.x25,.x28,.x29,.x30,.x31] s t := SymState.regsPreserved rfl s _
-  exact ⟨prep, rfl, lk.keep regs hm, tab.keep (by omega) rfl rfl (fun _ _ _ => rfl), seedRegs, hm, rfl⟩
+      .x20,.x21,.x22,.x25,.x28,.x29,.x30,.x31] s t := by
+    intro r hr
+    cases r <;> first | rfl | (exfalso; exact hr (by decide))
+  exact ⟨p1.trans (p2.trans (p3.trans p4)), rfl, lk.keep regs hm,
+    tab.keep (by omega) rfl rfl (fun _ _ _ => rfl), seedRegs, hm⟩
 
 private theorem closePair {s : MachineState} {seed leaf sp ret ends : _}
-    (lk : LeafFixed s seed leaf sp ret) (tab : EndTable s leaf ends) (pc : s.pc = 0x10e0)
-    (limit : s.getReg .x6 = 22#64) (c : ends.length ≤ 22) :
-    ∃ t, Steps image s 1 1 t ∧
-      t.pc = (if ends.length = 22 then 0x10e4 else 0x10a0) ∧ LeafFixed t seed leaf sp ret ∧
-      EndTable t leaf ends ∧ MemEqOutside scratch s t ∧ t.getReg .x10 = s.getReg .x10 ∧ t.getReg .x31 = s.getReg .x31 := by
-  let t := finishChains.res.toState s
-  have step : Steps image s 1 1 t :=
-    block_steps finishChains (atPC _ 56 rfl (by decide)) trivial (entry s pc)
-  have next : t.pc = (if ends.length = 22 then 0x10e4 else 0x10a0) := by
-    change (if s.getReg .x22 != s.getReg .x6 then (0x10a0 : Word) else 0x10e4) = _
+    (lk : LeafFixed s seed leaf sp ret) (tab : EndTable s ends) (pc : s.pc = 0x1114)
+    (limit : s.getReg .x6 = 22#64)
+    (even : ends.length % 2 = 0) (c : ends.length ≤ 22) :
+    ∃ t, Steps image s (if ends.length = 22 then 1 else 3) (if ends.length = 22 then 1 else 3) t ∧
+      t.pc = (if ends.length = 22 then 0x1134 else 0x10b4) ∧ LeafFixed t seed leaf sp ret ∧
+      EndTable t ends ∧ MemEqOutside scratch s t := by
+  let a := finishChains.res.toState s
+  have p1 : Steps image s 1 1 a :=
+    block_steps finishChains (atPC _ 69 rfl (by decide)) trivial (entry s pc)
+  have pca : a.pc = if ends.length = 22 then 0x1134 else 0x1118 := by
+    change (if s.getReg .x22 == s.getReg .x6 then (0x1134 : Word) else 0x1118) = _
     rw [tab.index, limit]
     by_cases h : ends.length = 22
     · simp [h]
-    · have ne := ofNat64_ne (a := ends.length) (b := 22) (by omega) (by decide) h
-      simp only [bne_iff_ne.mpr ne, if_true, if_neg h]
-  have regs : RegsPreserved [] s t := SymState.regsPreserved rfl s _
-  exact ⟨t, step, next, lk.keep (fun r _ => regs r (List.not_mem_nil)) (fun _ _ => rfl),
-    tab.keep c rfl rfl (fun _ _ _ => rfl), fun _ _ => rfl, rfl, rfl⟩
+    · have ne : BitVec.ofNat 64 ends.length ≠ 22#64 := ofNat64_ne (a := ends.length) (b := 22)
+        (by omega) (by decide) h
+      simp only [beq_false_of_ne ne, Bool.false_eq_true, if_false, if_neg h]
+  by_cases h : ends.length = 22
+  · simp only [if_pos h] at pca ⊢
+    have hm : MemEqOutside scratch s a := fun _ _ => rfl
+    have regs : RegsPreserved [] s a := by
+      intro r _
+      cases r <;> rfl
+    exact ⟨a,p1,pca,lk.keep (fun r _ => regs r (List.not_mem_nil)) hm,
+      tab.keep c rfl rfl (fun _ _ _ => rfl),hm⟩
+  · simp only [if_neg h] at pca ⊢
+    let b := parity.res.toState a
+    let t := parityBranch.res.toState b
+    have p2 : Steps image a 1 1 b := path_steps parity trivial (entry a pca)
+    have p3 : Steps image b 1 1 t :=
+      block_steps parityBranch (atPC _ 71 rfl (by decide)) trivial (entry b rfl)
+    have parityReg : b.getReg .x6 = 0#64 := by
+      change s.getReg .x22 &&& 1#64 = _
+      apply BitVec.eq_of_toNat_eq
+      rw [tab.index, BitVec.toNat_and, bv_ofNat_toNat_small (by omega)]
+      change (ends.length &&& 1) = 0
+      rwa [Nat.and_one_is_mod]
+    have pct : t.pc = 0x10b4 := by
+      change (if b.getReg .x6 == 0#64 then (0x10b4 : Word) else 0x1120) = _
+      rw [parityReg]; rfl
+    have hm : MemEqOutside scratch s t := fun _ _ => rfl
+    have regs : RegsPreserved [.x6] s t := by
+      intro r hr
+      cases r <;> first | rfl | (exfalso; exact hr (by decide))
+    exact ⟨t,p1.trans (p2.trans p3),pct,lk.keep (fun r hr => regs r (fun h => hr (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      subst r
+      decide))) hm,
+      tab.keep c rfl rfl (fun _ _ _ => rfl),hm⟩
 
 private theorem pairLoop (seed : BitVec 128) (leaf : Nat) (sp ret : Word) (hl : leaf < 416) :
     ∀ rem pair (ends : List Node) (s : MachineState), pair + rem = 11 → ends.length = 2*pair →
-      s.pc = (if rem = 0 then 0x10e4 else 0x10a0) → (rem = 0 → s.getReg .x10 = 0x400#64 ∧ s.getReg .x31 = 132#64) →
-      LeafFixed s seed leaf sp ret → EndTable s leaf ends →
+      s.pc = (if rem = 0 then 0x1134 else 0x10b4) →
+      LeafFixed s seed leaf sp ret → EndTable s ends →
       Run s (leafM.goPairs seed 3 0 leaf none 22 42 pair rem ends.reverse [])
         (2400*rem) (14000*rem)
-        (fun t res => t.pc = 0x10e4 ∧ LeafFixed t seed leaf sp ret ∧ EndTable t leaf res.1 ∧
-          res.1.length = 22 ∧ res.2 = [] ∧ MemEqOutside scratch s t ∧ t.getReg .x10 = 0x400#64 ∧ t.getReg .x31 = 132#64) := by
+        (fun t res => t.pc = 0x1134 ∧ LeafFixed t seed leaf sp ret ∧ EndTable t res.1 ∧
+          res.1.length = 22 ∧ res.2 = [] ∧ MemEqOutside scratch s t) := by
   intro rem
   induction rem with
   | zero =>
-    intro pair ends s hpair hlen hpc src lk tab
+    intro pair ends s hpair hlen hpc lk tab
     simp only [leafM.goPairs, List.reverse_reverse, List.reverse_nil]
     refine (Run.done (ends, []) (Steps.refl s)).weaken (by decide) (by decide) ?_
     rintro t result ⟨heq, ansEq⟩
     subst t
     subst result
-    exact ⟨hpc,lk,tab,by change ends.length = 22; omega,rfl,MemEqOutside.refl _ s,src rfl⟩
+    exact ⟨hpc,lk,tab,by change ends.length = 22; omega,rfl,MemEqOutside.refl _ s⟩
   | succ rem ih =>
-    intro pair ends s hpair hlen hpc src lk tab
+    intro pair ends s hpair hlen hpc lk tab
     have bound : 2*pair+1 < 22 := by omega
     simp only [leafM.goPairs, chainWithSave, bind_assoc, pure_bind, if_pos bound]
     have lead := prfActive lk tab hlen (by simpa using hpc) hl (by omega)
     refine (lead.bind (k' := 2385 + 2400*rem) (c' := 13856 + 14000*rem) fun a ans ha => ?_).weaken
       (by omega) (by omega) (fun _ _ h => h)
-    obtain ⟨apc,alk,atab,alo,ahi,amem,alink⟩ := ha
-    have first := runOneChain alk atab apc hl (by omega) (ans.extractLsb' 0 128) alink (by decide) alo.symm
+    obtain ⟨apc,alk,atab,alo,ahi,amem⟩ := ha
+    have first := runOneChain alk atab apc hl (by omega) (ans.extractLsb' 0 128) alo.symm
     rw [hlen] at first
     refine (first.bind (k' := 1263 + 2400*rem) (c' := 7185 + 14000*rem) fun b even hb => ?_).weaken
       (by omega) (by omega) (fun _ _ h => h)
-    obtain ⟨bpc,blk,btab,_,b0,b1,bmem,_,_⟩ := hb
+    obtain ⟨bpc,blk,btab,blim,b0,b1,bmem⟩ := hb
     let ends1 := ends ++ [even]
     have len1 : ends1.length = 2*pair+1 := by simp [ends1,hlen]
     have bo : (b.getReg .x20,b.getReg .x21) = nodeWords (seedNode (ans.extractLsb' 128 128)) := by
       rw [b0,b1,ahi]
-    obtain ⟨openPath, opc, olk, otab, oseed, omem, olink⟩ :=
-      openOdd (ends := ends1) blk btab bpc (by omega) ans bo
-    have second := runOneChain (ends := ends1) olk otab opc hl (by omega) (ans.extractLsb' 128 128) olink (by decide) oseed
+    obtain ⟨openPath, opc, olk, otab, oseed, omem⟩ :=
+      openOdd (ends := ends1) blk btab bpc blim (by rw [len1]; omega) (by omega) ans bo
+    have second := runOneChain (ends := ends1) olk otab opc hl (by omega) (ans.extractLsb' 128 128) oseed
     rw [len1] at second
     have chain2 := second.pre openPath
     refine (chain2.bind (k' := 135 + 2400*rem) (c' := 508 + 14000*rem) fun d odd hd => ?_).weaken
       (by omega) (by omega) (fun _ _ h => h)
-    obtain ⟨dpc,dlk,dtab,dlim,_,_,dmem,dsrc,ddiv⟩ := hd
+    obtain ⟨dpc,dlk,dtab,dlim,_,_,dmem⟩ := hd
     let ends2 := ends1 ++ [odd]
     have len2 : ends2.length = 2*(pair+1) := by simp [ends2,len1] <;> omega
-    obtain ⟨last, lastPath, lpc, llk, ltab, lmem, lsrc, ldiv⟩ :=
-      closePair (ends := ends2) dlk dtab dpc dlim (by omega)
-    have lpc' : last.pc = if rem = 0 then 0x10e4 else 0x10a0 := by
+    obtain ⟨last, lastPath, lpc, llk, ltab, lmem⟩ :=
+      closePair (ends := ends2) dlk dtab dpc dlim (by rw [len2]; omega) (by omega)
+    have lpc' : last.pc = if rem = 0 then 0x1134 else 0x10b4 := by
       simpa only [show ends2.length = 22 ↔ rem = 0 by omega] using lpc
-    have after := ih (pair+1) ends2 last (by omega) len2 lpc' (fun _ => ⟨lsrc.trans dsrc, ldiv.trans ddiv⟩) llk ltab
+    have after := ih (pair+1) ends2 last (by omega) len2 lpc' llk ltab
     have reorder : ends2.reverse = odd :: even :: ends.reverse := by simp [ends2, ends1]
     rw [reorder] at after
+    have cap : (if ends2.length = 22 then 1 else 3) ≤ 3 := by split <;> decide
     refine (after.pre lastPath).weaken (by omega) (by omega) ?_
     intro z result hz
-    obtain ⟨zpc, zfixed, ztable, zlen, saved, zframe, zsrc, zdiv⟩ := hz
-    exact ⟨zpc, zfixed, ztable, zlen, saved,
-      amem.trans (bmem.trans (omem.trans (dmem.trans (lmem.trans zframe)))), zsrc, zdiv⟩
+    exact ⟨hz.1,hz.2.1,hz.2.2.1,hz.2.2.2.1,hz.2.2.2.2.1,
+      amem.trans (bmem.trans (omem.trans (dmem.trans (lmem.trans hz.2.2.2.2.2))))⟩
 
 private theorem leafPacketHeader (leaf : Nat) (ends : List Node) (hl : leaf < 512)
     (len : ends.length ≤ 22) :
-    packedLeafHeader leaf ends =
+    (((BitVec.ofNat 64 (hiMaskOf ends) <<< 40) ||| leafHdr leaf) ||| 256#64) =
       packHdr0 TAG_CIRCUIT KIND_WOTS_LEAF 3 leaf 0 0 (hiMaskOf ends) := by
   rw [← packHdr0_wotsLeaf 3 leaf ends (by decide) (by omega) (by omega)]
-  let bits : Word := BitVec.ofNat 64 (hiMaskOf ends) <<< 40
+  let mask : Word := BitVec.ofNat 64 (hiMaskOf ends) <<< 40
   let loc : Word := BitVec.ofNat 64 leaf <<< 16
-  change (bits ||| 256#64) ||| (0x3000#64 ||| loc) = ((256#64 ||| 0x3000#64) ||| loc) ||| bits
-  rw [BitVec.or_comm bits 256#64, orSwap 256#64 bits (0x3000#64 ||| loc),
-    ← BitVec.or_assoc 256#64 0x3000#64 loc]
-
--- The traversal enters a subtree at its first leaf and retains the index of
--- its last leaf on return. Only the transition to a right child advances it.
-private def firstLeafIndex (h b : Nat) : Nat := b * 2^h
-
-private def lastLeafIndex (h b : Nat) : Nat := (b+1) * 2^h - 1
+  change (mask ||| (0x3000#64 ||| loc)) ||| 256#64 = ((256#64 ||| 0x3000#64) ||| loc) ||| mask
+  rw [BitVec.or_comm _ (256#64 : Word), BitVec.or_comm mask (0x3000#64 ||| loc)]
+  simp only [BitVec.or_assoc]
 
 private structure TreePost (s t : MachineState) (seed : BitVec 128) (h b : Nat)
     (sp ret : Word) (raw : BitVec 256) : Prop where
@@ -951,38 +972,34 @@ private structure TreePost (s t : MachineState) (seed : BitVec 128) (h b : Nat)
   env : Env t seed
   stack : t.getReg .x2 = sp
   height : t.getReg .x18 = BitVec.ofNat 64 h
-  index : t.getReg .x19 = BitVec.ofNat 64 (lastLeafIndex h b)
+  index : t.getReg .x19 = BitVec.ofNat 64 b
   lo : t.getReg .x14 = nodeLo0 (merkleNodeOf raw)
   hi : t.getReg .x15 = nodeLo1 (merkleNodeOf raw)
   raw0 : t.getReg .x14 = raw.extractLsb' 0 64
   raw1 : t.getReg .x28 = raw.extractLsb' 64 64
-  divisor : t.getReg .x31 = 132#64
   frame : ∀ a : Word, sp.toNat ≤ a.toNat → t.getMem a = s.getMem a
 
-private theorem scratch_below (sp : Word) (hsp : 0x4000 ≤ sp.toNat) (a : Word) (ha : sp.toNat ≤ a.toNat) :
+private theorem scratch_below (sp : Word) (hsp : 0x2000 ≤ sp.toNat) (a : Word) (ha : sp.toNat ≤ a.toNat) :
     ∀ e ∈ scratch, a.toNat < e.1 ∨ e.2 ≤ a.toNat := by
   intro e he
-  have bound : ∀ e ∈ scratch, e.2 ≤ 0x4000 := by decide
+  have bound : ∀ e ∈ scratch, e.2 ≤ 0x2000 := by decide
   exact Or.inr ((bound e he).trans (hsp.trans ha))
 
 private theorem leafFinish {s t : MachineState} {seed leaf sp ret}
     (lk : LeafFixed s seed leaf sp ret) (retAl : ret.toNat % 4 = 0)
-    (hsp : 0x4000 ≤ sp.toNat) (hp : t.pc = 0x10f0)
-    (dst : t.getReg .x12 = 0x3200#64) (raw : BitVec 256) (hout : ResponseAt t raw)
-    (div : t.getReg .x31 = 132#64)
+    (hsp : 0x2000 ≤ sp.toNat) (hp : t.pc = 0x1150)
+    (dst : t.getReg .x12 = 0x1200#64) (raw : BitVec 256) (hout : HoutAt t raw)
     (mem : MemEqOutside scratch s t)
-    (g : t.getReg .x3 = s.getReg .x3)
+    (g : t.getReg .x3 = s.getReg .x3) (l : t.getReg .x9 = s.getReg .x9)
     (svc : t.getReg .x5 = s.getReg .x5)
     (st : t.getReg .x2 = s.getReg .x2) (height : t.getReg .x18 = s.getReg .x18)
     (index : t.getReg .x19 = s.getReg .x19) (link : t.getReg .x1 = s.getReg .x1) :
     Run t (pure (raw, ([] : List Node))) 11 14 (fun u r => TreePost s u seed 0 leaf sp ret r.1 ∧ r.2 = []) := by
-  obtain ⟨step, lo, hi, raw0, raw1⟩ := pureReturn t raw hp dst hout div
-  refine (Run.done (raw, []) step).weaken (by decide) (by decide) ?_
+  obtain ⟨step, lo, hi, raw0, raw1⟩ := pureReturn t raw hp dst hout
+  refine (Run.done (raw, []) step).weaken le_rfl le_rfl ?_
   rintro _ _ ⟨rfl, rfl⟩
-  have last : t.getReg .x19 = BitVec.ofNat 64 (lastLeafIndex 0 leaf) := by
-    simpa [lastLeafIndex] using index.trans lk.index
-  refine ⟨⟨?_, lk.env.keep g svc rfl rfl mem, st.trans lk.stack, height.trans lk.height,
-      last, lo, hi, raw0, raw1, div, fun a ha => mem a (scratch_below sp hsp a ha)⟩, rfl⟩
+  refine ⟨⟨?_, lk.env.keep g l svc rfl rfl mem, st.trans lk.stack, height.trans lk.height,
+      index.trans lk.index, lo, hi, raw0, raw1, fun a ha => mem a (scratch_below sp hsp a ha)⟩, rfl⟩
   change t.getReg .x1 &&& ~~~1#64 = ret
   rw [link, lk.ret, pack_return ret retAl]
 
@@ -997,17 +1014,16 @@ private theorem endpointWord_of_le {ends : List Node} (j : Nat) (h : ends.length
 
 private theorem leafHash {s : MachineState} {seed leaf sp ret} {ends : List Node} {src : Word}
     (lk : LeafFixed s seed leaf sp ret) (hl : leaf < 512) (len : ends.length ≤ 22)
-    (retAl : ret.toNat % 4 = 0) (hsp : 0x4000 ≤ sp.toNat) (pc : s.pc = 0x10e4)
-    (asrc : src = 0x400 ∨ src = 0x31f0) (hs : s.getReg .x10 = src)
-    (mask : s.getReg .x25 = packedLeafHeader leaf ends)
+    (retAl : ret.toNat % 4 = 0) (hsp : 0x2000 ≤ sp.toNat) (pc : s.pc = 0x1138)
+    (asrc : src = 0x1400 ∨ src = 0x11f0) (hs : s.getReg .x10 = src)
+    (mask : s.getReg .x25 = BitVec.ofNat 64 (hiMaskOf ends))
     (zero1 : s.getMem (src + 8) = 0#64)
-    (data : ∀ j < 46, s.getMem (src + BitVec.ofNat 64 (16+8*j)) = nodesPayloadWord ends j)
-    (div : s.getReg .x31 = 132#64) :
+    (data : ∀ j < 46, s.getMem (src + BitVec.ofNat 64 (16+8*j)) = nodesPayloadWord ends j) :
     Run s (hQuery (wireWotsLeaf 3 0 leaf ends) >>= fun a => pure (a, ([] : List Node))) 18 800
       (fun z r => TreePost s z seed 0 leaf sp ret r.1 ∧ r.2 = []) := by
-  let r := if src = 0x400 then compressFull.res else compressPad.res
+  let r := if src = 0x1400 then compressFull.res else compressPad.res
   let call := r.toState s
-  have lead : Steps image s 2 2 call := by
+  have lead : Steps image s 5 5 call := by
     rcases asrc with rfl | rfl
     · exact path_steps compressFull trivial (pin_entry (gp_entry lk.env pc) hs)
     · exact path_steps compressPad trivial (pin_entry (gp_entry lk.env pc) hs)
@@ -1017,24 +1033,24 @@ private theorem leafHash {s : MachineState} {seed leaf sp ret} {ends : List Node
     · exact path_ecall compressPad trivial rfl
   have h10 : call.getReg .x10 = src := by rcases asrc with rfl | rfl <;> rfl
   have h11 : call.getReg .x11 = BitVec.ofNat 64 (64 * 6) := by rcases asrc with rfl | rfl <;> rfl
-  have h12 : call.getReg .x12 = 0x3200#64 := by
+  have h12 : call.getReg .x12 = 0x1200#64 := by
     rcases asrc with rfl | rfl <;> exact lk.env.response
   have service : call.getReg .x5 = 0#64 := by
     rcases asrc with rfl | rfl <;> exact lk.env.service
   have al : src.toNat % 8 = 0 := by rcases asrc with rfl | rfl <;> decide
   have range : src.toNat + 64 * 6 ≤ MEMORY_BYTES := by rcases asrc with rfl | rfl <;> decide
-  have valid := hashArgumentsValid_of call src 0x3200 6 h10 h11 h12 (by decide) al range (by decide) (by decide)
+  have valid := hashArgumentsValid_of call src 0x1200 6 h10 h11 h12 (by decide) al range (by decide) (by decide)
   have word0 : call.getMem src = packHdr0 TAG_CIRCUIT KIND_WOTS_LEAF 3 leaf 0 0 (hiMaskOf ends) := by
-    have eq : call.getMem src = s.getReg .x25 := by
+    have eq : call.getMem src = ((s.getReg .x25 <<< 40) ||| s.getReg .x24) ||| 256#64 := by
       rcases asrc with rfl | rfl <;> rfl
-    rw [eq, mask]
+    rw [eq, mask, lk.header]
     exact leafPacketHeader leaf ends hl len
   have memOther (a : Word) (ne : a ≠ src) : call.getMem a = s.getMem a := by
     rcases asrc with rfl | rfl
-    · change (if a = 0x400 then _ else _) = _
+    · change (if a = 0x1400 then _ else _) = _
       rw [if_neg ne]
       rfl
-    · change (if a = 0x31f0 then _ else _) = _
+    · change (if a = 0x11f0 then _ else _) = _
       rw [if_neg ne]
       rfl
   have srcMem (j : Nat) (hj : j < 48) :
@@ -1068,48 +1084,56 @@ private theorem leafHash {s : MachineState} {seed leaf sp ret} {ends : List Node
     rw [if_neg one, show 8*j = 16 + 8*(j - 2) by omega]
     exact data (j-2) (by omega)
   refine (Run.pre lead ((Run.hash fetchCall service valid packet).bind (k' := 11) (c' := 14)
-      fun u ans eq => ?_)).weaken (by decide) (by change 2 + (130*6+14) ≤ 800; decide) (fun _ _ h => h)
+      fun u ans eq => ?_)).weaken (by decide) (by change 5 + (130*6+14) ≤ 800; decide) (fun _ _ h => h)
   subst u
   let u := writeHash call ans
   have memS : MemEqOutside scratch s call := by rcases asrc with rfl | rfl <;> exact staticFrame _ _ _ (by decide)
-  have frame := memS.trans (MemEqOutside.grow (hashFrame call ans 0x3200 h12 (by decide))
+  have frame := memS.trans (MemEqOutside.grow (hashFrame call ans 0x1200 h12 (by decide))
     (big := scratch) (by decide))
   exact leafFinish (t := u) lk retAl hsp (by rcases asrc with rfl | rfl <;> rfl) h12 (ans) (houtFromHash call ans h12)
-    (by rcases asrc with rfl | rfl <;> exact div) frame (by rcases asrc with rfl | rfl <;> exact lk.env.gp.symm)
+    frame (by rcases asrc with rfl | rfl <;> exact lk.env.gp.symm)
+    (by rcases asrc with rfl | rfl <;> rfl)
     (by rcases asrc with rfl | rfl <;> rfl) (by rcases asrc with rfl | rfl <;> rfl)
     (by rcases asrc with rfl | rfl <;> rfl) (by rcases asrc with rfl | rfl <;> rfl)
     (by rcases asrc with rfl | rfl <;> rfl)
 
 private theorem activeLeafHash {s : MachineState} {seed leaf sp ret ends}
-    (lk : LeafFixed s seed leaf sp ret) (tab : EndTable s leaf ends) (len : ends.length = 22)
-    (hl : leaf < 416) (retAl : ret.toNat % 4 = 0) (spMin : 0x4000 ≤ sp.toNat)
-    (pc : s.pc = 0x10e4) (src : s.getReg .x10 = 0x400#64) (div : s.getReg .x31 = 132#64) :
+    (lk : LeafFixed s seed leaf sp ret) (tab : EndTable s ends) (len : ends.length = 22)
+    (hl : leaf < 416) (retAl : ret.toNat % 4 = 0) (spMin : 0x2000 ≤ sp.toNat)
+    (pc : s.pc = 0x1134) :
     Run s (hQuery (wireWotsLeaf 3 0 leaf ends) >>= fun a => pure (a, ([] : List Node))) 19 801
       (fun z r => TreePost s z seed 0 leaf sp ret r.1 ∧ r.2 = []) := by
-  have data (j : Nat) (hj : j < 46) : s.getMem (0x400+BitVec.ofNat 64 (16+8*j)) = nodesPayloadWord ends j := by
+  let t := activeCompress.res.toState s
+  have pre : Steps image s 1 1 t := path_steps activeCompress trivial (gp_entry lk.env pc)
+  have sameMem : ∀ x, t.getMem x = s.getMem x := fun _ => rfl
+  have fixed' : LeafFixed t seed leaf sp ret :=
+    lk.keep (fun r hr => by cases r <;> first | rfl | exact lk.env.gp.symm | exact lk.env.response.symm | (exfalso; exact hr (by decide))) (fun _ _ => rfl)
+  have data (j : Nat) (hj : j < 46) : t.getMem (0x1400+BitVec.ofNat 64 (16+8*j)) = nodesPayloadWord ends j := by
     by_cases h : j < 44
     · have ii : j / 2 < ends.length := by omega
       rw [endpointWord_of_lt j ii]
       have m := tab.words (j/2) ii
       change (s.getMem _, s.getMem _) = _ at m
-      change s.getMem (BitVec.ofNat 64 0x400 + BitVec.ofNat 64 (16+8*j)) = _
+      rw [sameMem]
+      change s.getMem (BitVec.ofNat 64 0x1400 + BitVec.ofNat 64 (16+8*j)) = _
       rw [bv_ofNat_add]
       by_cases even : j % 2 = 0
-      · rw [if_pos even, show 0x400 + (16+8*j) = 0x410+16*(j/2) by omega]
+      · rw [if_pos even, show 0x1400 + (16+8*j) = 0x1410+16*(j/2) by omega]
         exact congrArg Prod.fst m
-      · rw [if_neg even, show 0x400 + (16+8*j) = 0x418+16*(j/2) by omega]
+      · rw [if_neg even, show 0x1400 + (16+8*j) = 0x1418+16*(j/2) by omega]
         exact congrArg Prod.snd m
-    · rw [endpointWord_of_le j (by omega)]
+    · rw [endpointWord_of_le j (by omega), sameMem]
       have jv : j = 44 ∨ j = 45 := by omega
       rcases jv with rfl | rfl <;> exact lk.env.clean _ (by decide)
-  have run := leafHash lk (by omega) (by omega : ends.length ≤ 22) retAl spMin pc
-    (Or.inl rfl) src tab.mask (lk.env.clean 0x408 (by decide)) data div
-  exact run.weaken (by decide) (by decide) (fun _ _ h => h)
+  have run := leafHash fixed' (by omega) (by omega : ends.length ≤ 22) retAl spMin rfl
+    (Or.inl rfl) rfl tab.mask (lk.env.clean 0x1408 (by decide)) data
+  exact (Run.pre pre run).weaken le_rfl le_rfl (fun z r h =>
+    ⟨{ h.1 with frame := fun a ha => (h.1.frame a ha).trans (sameMem a) }, h.2⟩)
 
 private theorem padLeaf {s : MachineState} {seed leaf sp ret}
-    (lk : LeafFixed s seed leaf sp ret) (idx : s.getReg .x22 = 0#64) (mask : s.getReg .x25 = packedLeafHeader leaf [])
-    (pc : s.pc = 0x10a0) (lo : 416 ≤ leaf) (hl : leaf < 512)
-    (retAl : ret.toNat % 4 = 0) (spMin : 0x4000 ≤ sp.toNat) (div : s.getReg .x31 = 132#64) :
+    (lk : LeafFixed s seed leaf sp ret) (idx : s.getReg .x22 = 0#64) (mask : s.getReg .x25 = 0#64)
+    (pc : s.pc = 0x10b4) (lo : 416 ≤ leaf) (hl : leaf < 512)
+    (retAl : ret.toNat % 4 = 0) (spMin : 0x2000 ≤ sp.toNat) :
     Run s (padLeafM seed 3 0 leaf >>= fun a => pure (a, ([] : List Node))) 31 942
       (fun z r => TreePost s z seed 0 leaf sp ret r.1 ∧ r.2 = []) := by
   have pre := PrfPrefix_steps (pair := 0) lk idx pc hl (by decide)
@@ -1124,10 +1148,10 @@ private theorem padLeaf {s : MachineState} {seed leaf sp ret}
   let t := padAfter.res.toState v
   let ends := [seedNode (ans.extractLsb' 0 128), seedNode (ans.extractLsb' 128 128)]
   obtain ⟨pick, picked⟩ := prfChoose (s := u) rfl lk.index rfl hl
-  have hpc : v.pc = 0x1118 := picked.trans (if_neg (by omega))
+  have hpc : v.pc = 0x112c := picked.trans (if_neg (by omega))
   have prep : Steps image u 3 3 t :=
     pick.trans (path_steps padAfter trivial (pin_entry (entry _ hpc) dst))
-  have hm := hashFrame call ans 0x3200 dst (by decide)
+  have hm := hashFrame call ans 0x1200 dst (by decide)
   have hm' : MemEqOutside scratch s t :=
     (MemEqOutside.grow frame (by decide)).trans (MemEqOutside.grow hm (by decide))
   have reg : RegsPreserved [.x6,.x7,.x8,.x10,.x13,.x14,.x15,.x16,.x17,
@@ -1135,7 +1159,7 @@ private theorem padLeaf {s : MachineState} {seed leaf sp ret}
     intro r hr
     cases r <;> first | rfl | exact lk.env.gp.symm | exact lk.env.response.symm | (exfalso; exact hr (by decide))
   have fixed' := lk.keep reg hm'
-  have data (j : Nat) (hj : j < 46) : t.getMem (0x31f0+BitVec.ofNat 64 (16+8*j)) = nodesPayloadWord ends j := by
+  have data (j : Nat) (hj : j < 46) : t.getMem (0x11f0+BitVec.ofNat 64 (16+8*j)) = nodesPayloadWord ends j := by
     have hw := writeHash_getMem_words call ans
     rw [dst] at hw
     by_cases h : j < 4
@@ -1149,36 +1173,28 @@ private theorem padLeaf {s : MachineState} {seed leaf sp ret}
       simp only [zeros, List.mem_append, List.mem_map, List.mem_range]
       right
       refine ⟨j-4, by omega, ?_⟩
-      change _ = BitVec.ofNat 64 0x31f0 + BitVec.ofNat 64 (16+8*j)
+      change _ = BitVec.ofNat 64 0x11f0 + BitVec.ofNat 64 (16+8*j)
       rw [bv_ofNat_add]
       congr 1
       omega
-  have m : t.getReg .x25 = packedLeafHeader leaf ends := by
-    change s.getReg .x25 = packedLeafHeader leaf ends
-    have same : packedLeafHeader leaf ends = packedLeafHeader leaf [] := by
-      unfold packedLeafHeader packedLeafMask
-      rw [hiMaskOf_pad2] <;> rfl
-    exact mask.trans same.symm
+  have m : t.getReg .x25 = BitVec.ofNat 64 (hiMaskOf ends) := by
+    rw [hiMaskOf_pad2]; exact mask
   have run := leafHash fixed' hl (show ends.length ≤ 22 by change 2 ≤ 22; decide) retAl spMin rfl
-    (Or.inr rfl) rfl m (fixed'.env.clean 0x31f8 (by decide)) data div
-  exact (Run.pre prep run).weaken (by decide) (by decide) (fun z r h =>
+    (Or.inr rfl) rfl m (fixed'.env.clean 0x11f8 (by decide)) data
+  exact (Run.pre prep run).weaken le_rfl le_rfl (fun z r h =>
     ⟨{ h.1 with frame := fun a ha => (h.1.frame a ha).trans (hm' a (scratch_below sp spMin a ha)) }, h.2⟩)
 
 private theorem leafRun {s : MachineState} {seed : BitVec 128} {b : Nat} {sp ret : Word}
-    (env : Env s seed) (pc : s.pc = 0x1090) (stack : s.getReg .x2 = sp)
+    (env : Env s seed) (pc : s.pc = 0x10a4) (stack : s.getReg .x2 = sp)
     (height : s.getReg .x18 = 0#64) (index : s.getReg .x19 = BitVec.ofNat 64 b)
-    (ra : s.getReg .x1 = ret) (retAl : ret.toNat % 4 = 0) (spMin : 0x4000 ≤ sp.toNat)
-    (bound : b < 512) (div : 0 < b → s.getReg .x31 = 132#64) :
+    (ra : s.getReg .x1 = ret) (retAl : ret.toNat % 4 = 0) (spMin : 0x2000 ≤ sp.toNat)
+    (bound : b < 512) :
     Run s (treehashM seed 3 0 none none 0 b) 28000 160000
       (fun z r => TreePost s z seed 0 b sp ret r.1) := by
   let t := leaf.res.toState s
-  have pre : Steps image s 4 4 t := path_steps leaf trivial (gp_entry env pc)
+  have pre : Steps image s 4 4 t := path_steps leaf trivial (fixed_entry env pc)
   have fixed' : LeafFixed t seed b sp ret :=
-    ⟨env.keep env.gp.symm rfl env.response env.requestLen (fun _ _ => rfl), stack, height, index, ra, by change (s.getReg .x19 <<< 16) ||| 0x3000#64 = _; rw [index, BitVec.or_comm]⟩
-  have mask : t.getReg .x25 = packedLeafHeader b [] := by
-    change ((s.getReg .x19 <<< 16) ||| 0x3000#64) ||| 256#64 = _
-    rw [index, BitVec.or_comm (BitVec.ofNat 64 b <<< 16) 0x3000#64]
-    exact BitVec.or_comm _ _
+    ⟨env.keep env.gp.symm env.layer.symm rfl env.response env.requestLen (fun _ _ => rfl), stack, height, index, ra, by change (s.getReg .x19 <<< 16) ||| 0x3000#64 = _; rw [index, BitVec.or_comm]⟩
   have frame (z : MachineState) (raw : BitVec 256) (r : TreePost t z seed 0 b sp ret raw) :
       TreePost s z seed 0 b sp ret raw :=
     { r with frame := fun a ha => r.frame a ha }
@@ -1186,13 +1202,13 @@ private theorem leafRun {s : MachineState} {seed : BitVec 128} {b : Nat} {sp ret
   by_cases act : b < 416
   · rw [if_pos act]
     simp only [leafM, bind_assoc, pure_bind, show htL 3 = 22 from rfl, show htW 3 - 1 = 42 from rfl]
-    have tab : EndTable t b [] := ⟨rfl, mask, by simp⟩
-    have pair := pairLoop seed b sp ret act 11 0 [] t (by decide) rfl rfl (by intro h; omega) fixed' tab
+    have tab : EndTable t [] := ⟨rfl, rfl, by simp⟩
+    have pair := pairLoop seed b sp ret act 11 0 [] t (by decide) rfl rfl fixed' tab
     refine (Run.pre pre (pair.bind (k' := 19) (c' := 801) fun u p hp => ?_)).weaken
       (by decide) (by decide) (fun _ _ h => h)
     rcases p with ⟨ends, saved⟩
-    obtain ⟨upc, uf, ut, len, rfl, umem, usrc, udiv⟩ := hp
-    have hash := activeLeafHash uf ut len act retAl spMin upc usrc udiv
+    obtain ⟨upc, uf, ut, len, rfl, umem⟩ := hp
+    have hash := activeLeafHash uf ut len act retAl spMin upc
     simp only [Prod.mk.injEq, bind_assoc, pure_bind] at *
     -- The mapped return retains the exact raw answer, and has no authentication path or saved chains.
     have adapt := hash.map (fun p => (p.1, ([] : List Node), p.2))
@@ -1202,7 +1218,7 @@ private theorem leafRun {s : MachineState} {seed : BitVec 128} {b : Nat} {sp ret
     obtain ⟨r, hr, rfl⟩ := hz
     exact frame z r.1 { hr.1 with frame := fun a ha => (hr.1.frame a ha).trans (umem a (scratch_below sp spMin a ha)) }
   · rw [if_neg act]
-    have pad := padLeaf fixed' rfl mask rfl (by omega) bound retAl spMin (div (by omega))
+    have pad := padLeaf fixed' rfl rfl rfl (by omega) bound retAl spMin
     have adapt := pad.map (fun p => (p.1, ([] : List Node), p.2))
     simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def] at adapt
     refine (Run.pre pre adapt).weaken (by decide) (by decide) ?_
@@ -1211,7 +1227,7 @@ private theorem leafRun {s : MachineState} {seed : BitVec 128} {b : Nat} {sp ret
     exact frame z r.1 hr.1
 
 private structure Stack (sp : Word) (h : Nat) : Prop where
-  lower : 0x4000 + 24*h ≤ sp.toNat
+  lower : 0x2000 + 24*h ≤ sp.toNat
   upper : sp.toNat ≤ MEMORY_BYTES
   aligned : sp.toNat % 8 = 0
 
@@ -1256,42 +1272,15 @@ private theorem nodeIndexBound (h b : Nat) (bound : (b+1)*2^h ≤ 512) : b < 512
   simp only [Nat.mul_one] at le
   omega
 
-private theorem leftIndex (h b : Nat) :
-    firstLeafIndex (h+1) b = firstLeafIndex h (2*b) := by
-  unfold firstLeafIndex
-  rw [Nat.pow_succ]
-  ring
+private theorem rightIndex (b : Nat) :
+    BitVec.ofNat 64 (2*b) + 1#64 = BitVec.ofNat 64 (2*b+1) :=
+  bv_ofNat_add _ _
 
-private theorem rightIndex (h b : Nat) :
-    BitVec.ofNat 64 (lastLeafIndex h (2*b)) + 1#64 =
-      BitVec.ofNat 64 (firstLeafIndex h (2*b+1)) := by
-  rw [bv_ofNat_add]
-  congr 1
-  unfold firstLeafIndex lastLeafIndex
-  have pos : 0 < (2*b+1) * 2^h := Nat.mul_pos (by omega) (Nat.two_pow_pos h)
-  omega
-
-private theorem rightLastLeaf (h b : Nat) :
-    lastLeafIndex h (2*b+1) = lastLeafIndex (h+1) b := by
-  unfold lastLeafIndex
-  rw [Nat.pow_succ]
-  congr 1
-  ring
-
-private theorem parentIndex (h b : Nat) (bound : (b+1)*2^(h+1) ≤ 512) :
-    BitVec.ofNat 64 (lastLeafIndex (h+1) b) >>> (h+1) = BitVec.ofNat 64 b := by
+private theorem parentIndex (b : Nat) (hb : b < 512) :
+    BitVec.ofNat 64 (2*b+1) >>> 1 = BitVec.ofNat 64 b := by
   apply BitVec.eq_of_toNat_eq
-  have hb : b < 512 := nodeIndexBound (h+1) b bound
-  have lastSmall : lastLeafIndex (h+1) b < 0x10000000 := by
-    unfold lastLeafIndex
-    omega
-  rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_small lastSmall, bv_ofNat_toNat_small (by omega),
-    Nat.shiftRight_eq_div_pow]
-  let d := 2^(h+1)
-  have pos : 0 < d := Nat.two_pow_pos _
-  change ((b+1)*d-1) / d = b
-  rw [show (b+1)*d-1 = d*b + (d-1) by rw [Nat.add_mul, Nat.one_mul, Nat.mul_comm b d]; omega,
-    Nat.mul_add_div pos, Nat.div_eq_of_lt (by omega), Nat.add_zero]
+  rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_small (by omega), bv_ofNat_toNat_small (by omega), Nat.shiftRight_eq_div_pow]
+  omega
 
 private theorem frameFromBeforePush {s t : MachineState} {sp : Word} {h : Nat}
     (stack : Stack sp (h+1))
@@ -1338,81 +1327,82 @@ private def treeMergeIdeal (b h : Nat) (left right : BitVec 256) :
 
 private theorem treeMerge {s : MachineState} {seed : BitVec 128} {b h : Nat} {sp ret : Word}
     (env : Env s seed) (stk : Stack sp (h+1)) (retAl : ret.toNat % 4 = 0)
-    (pc : s.pc = 0x104c) (spReg : s.getReg .x2 = childStack sp)
-    (height : s.getReg .x18 = BitVec.ofNat 64 h) (index : s.getReg .x19 = BitVec.ofNat 64 (lastLeafIndex (h+1) b))
-    (hb : b < 512) (hh : h < 9) (bound : (b+1)*2^(h+1) ≤ 512) (leftRaw rightRaw : BitVec 256)
+    (pc : s.pc = 0x1058) (spReg : s.getReg .x2 = childStack sp)
+    (height : s.getReg .x18 = BitVec.ofNat 64 h) (index : s.getReg .x19 = BitVec.ofNat 64 (2*b+1))
+    (hb : b < 512) (hh : h < 9) (leftRaw rightRaw : BitVec 256)
     (origin : MachineState)
     (earlier : ∀ a : Word, sp.toNat ≤ a.toNat → s.getMem a = origin.getMem a)
     (saved : s.getMem (childStack sp) = ret)
     (left0 : s.getMem (childStack sp + 8) = nodeLo0 (merkleNodeOf leftRaw))
     (left1 : s.getMem (childStack sp + 16) = nodeLo1 (merkleNodeOf leftRaw))
     (right0 : s.getReg .x14 = nodeLo0 (merkleNodeOf rightRaw))
-    (right1 : s.getReg .x15 = nodeLo1 (merkleNodeOf rightRaw)) (div : s.getReg .x31 = 132#64) :
+    (right1 : s.getReg .x15 = nodeLo1 (merkleNodeOf rightRaw)) :
     Run s (treeMergeIdeal b h leftRaw rightRaw) 32 170
       (fun z r => TreePost origin z seed (h+1) b sp ret r.1) := by
   unfold treeMergeIdeal
   let call := merge.res.toState s
   have obl : merge.res.obligs s := by
-    change accessValid (s.getReg .x2 + 16) 8 = true ∧ accessValid (s.getReg .x2 + 8) 8 = true ∧
-      accessValid (s.getReg .x2 + 0#64) 8 = true
+    change accessValid (s.getReg .x2 + 16) 8 = true ∧ accessValid (s.getReg .x2 + 8) 8 = true
     rw [spReg]
-    exact ⟨slotAccess stk (offset := 16) (by decide), slotAccess stk (offset := 8) (by decide),
-      slotAccess stk (offset := 0) (by decide)⟩
-  have lead : Steps image s 17 17 call := path_steps merge obl (gp_entry env pc)
+    exact ⟨slotAccess stk (offset := 16) (by decide), slotAccess stk (offset := 8) (by decide)⟩
+  have lead : Steps image s 14 14 call := path_steps merge obl (fixed_entry env pc)
   have fetchCall := path_ecall merge (s := s) obl rfl
-  have dst : call.getReg .x12 = 0x3200#64 := env.response
-  have hIdx : BinOp.eval .srl (s.getReg .x19) (s.getReg .x18 + 1#64) = BitVec.ofNat 64 b := by
-    change s.getReg .x19 >>> ((s.getReg .x18 + 1#64).toNat % 64) = _
-    rw [index, height, bv_ofNat_add, bv_ofNat_toNat_small (by omega),
-      Nat.mod_eq_of_lt (by omega : h+1 < 64)]
-    exact parentIndex h b bound
-  have head : call.getMem 0x3600 =
+  have dst : call.getReg .x12 = 0x1200#64 := env.response
+  have hIdx : (s.getReg .x19 >>> 1) = BitVec.ofNat 64 b := by rw [index]; exact parentIndex b hb
+  have head : call.getMem 0x1600 =
       packHdr0 TAG_CIRCUIT KIND_H_HT 3 b h 0 (hiMaskOf [merkleNodeOf leftRaw,merkleNodeOf rightRaw]) := by
     have maskZero : hiMaskOf [merkleNodeOf leftRaw,merkleNodeOf rightRaw] = 0 := by
       exact hiMaskOf_eq_zero _ (by intro x hx; simp at hx; rcases hx with rfl | rfl <;> apply merkle_hi_zero)
-    change (((BinOp.eval .srl (s.getReg .x19) (s.getReg .x18 + 1#64)) <<< 16) ||| s.getReg .x12) ||| (s.getReg .x18 <<< 28) = _
-    rw [hIdx, height, maskZero, env.response]
+    change ((((s.getReg .x19 >>> 1) <<< 16) ||| 0x3000#64) ||| (s.getReg .x18 <<< 28)) ||| 512#64 = _
+    rw [hIdx, height, maskZero]
     exact mergeHdr b h hb hh
   have packet : hashInput call = wireH 3 0 b h (merkleNodeOf leftRaw) (merkleNodeOf rightRaw) := by
-    rw [hashInput_eq_mkQuery call 0x3600 1 (by decide) rfl env.requestLen (by decide) (by decide)]
+    rw [hashInput_eq_mkQuery call 0x1600 1 (by decide) rfl env.requestLen (by decide) (by decide)]
     unfold wireH wireCircuit
     apply mkQuery_congr
     intro j hj
     interval_cases j
     · exact head
-    · exact env.clean 0x3608 (by decide)
+    · exact env.clean 0x1608 (by decide)
     · change s.getMem (s.getReg .x2 + 8) = _
       rw [spReg]; exact left0
     · change s.getMem (s.getReg .x2 + 16) = _
       rw [spReg]; exact left1
     · exact right0
     · exact right1
-    · exact env.clean 0x3630 (by decide)
-    · exact env.clean 0x3638 (by decide)
-  have valid := hashArgumentsValid_of call 0x3600 0x3200 1 rfl env.requestLen dst
+    · exact env.clean 0x1630 (by decide)
+    · exact env.clean 0x1638 (by decide)
+  have valid := hashArgumentsValid_of call 0x1600 0x1200 1 rfl env.requestLen dst
     (by decide) (by decide) (by decide) (by decide) (by decide)
-  refine (Run.pre lead ((Run.hash fetchCall env.service valid packet).bind (k' := 10) (c' := 13)
-    fun u ans eq => ?_)).weaken (by decide) (by change 17+(130*1+13) ≤ 170; decide) (fun _ _ hp => hp)
+  refine (Run.pre lead ((Run.hash fetchCall env.service valid packet).bind (k' := 15) (c' := 18)
+    fun u ans eq => ?_)).weaken (by decide) (by change 14+(130*1+18) ≤ 170; decide) (fun _ _ hp => hp)
   subst u
-  let t := writeHash call ans
+  let u := writeHash call ans
+  let t := merged.res.toState u
+  have rSp : u.getReg .x2 = childStack sp := spReg
+  have obl' : merged.res.obligs u := by
+    change accessValid (u.getReg .x2 + BitVec.ofNat 64 0) 8 = true
+    rw [rSp]
+    exact slotAccess stk (offset := 0) (by decide)
+  have post : Steps image u 4 4 t := path_steps merged obl' (entry _ rfl)
   have m1 := staticFrame merge.res s scratch (by decide)
-  have m2 := MemEqOutside.grow (hashFrame call ans 0x3200 dst (by decide)) (big := scratch) (by decide)
+  have m2 := MemEqOutside.grow (hashFrame call ans 0x1200 dst (by decide)) (big := scratch) (by decide)
   have m := m1.trans m2
   have retWord : t.getReg .x1 = ret := by
-    change s.getMem (s.getReg .x2) = ret
-    rw [spReg]
-    exact saved
+    change u.getMem (u.getReg .x2) = ret
+    rw [rSp]
+    exact (m _ (scratch_below _ (by have := stk.child.lower; omega) _ le_rfl)).trans saved
   have htSp : t.getReg .x2 = sp := by
-    change s.getReg .x2 + 24#64 = sp
-    rw [spReg, imm_32]
+    change u.getReg .x2 + 24#64 = sp
+    rw [rSp, imm_32]
   have htH : t.getReg .x18 = BitVec.ofNat 64 (h+1) := by
     change s.getReg .x18 + 1#64 = _
     rw [height, bv_ofNat_add]
-  have hout : ResponseAt t ans := houtFromHash call ans dst
-  obtain ⟨rpath, lo, hi, raw0, raw1⟩ := pureReturn t ans rfl dst hout div
-  refine (Run.done (ans, [], []) rpath).weaken le_rfl le_rfl ?_
+  have hout : HoutAt t ans := (houtFromHash call ans dst).of_eq (fun _ => rfl)
+  obtain ⟨rpath, lo, hi, raw0, raw1⟩ := pureReturn t ans rfl dst hout
+  refine (Run.done (ans, [], []) (post.trans rpath)).weaken le_rfl le_rfl ?_
   rintro _ _ ⟨rfl,rfl⟩
-  refine ⟨?_, env.keep env.gp.symm rfl rfl rfl m, htSp, htH, index, lo, hi, raw0, raw1, div,
+  refine ⟨?_, env.keep env.gp.symm env.layer.symm rfl rfl rfl m, htSp, htH, hIdx, lo, hi, raw0, raw1,
     fun a ha => (m a (scratch_below sp (by have := stk.lower; omega) a ha)).trans (earlier a ha)⟩
   change t.getReg .x1 &&& ~~~1#64 = ret
   rw [retWord, pack_return ret retAl]
@@ -1424,51 +1414,47 @@ private def treeCycles : Nat → Nat
   | 0 => 160001
   | h + 1 => 2 * treeCycles h + 180
 
--- The leftmost leaf initializes the divisor with a full chain. Every subsequent
--- leaf and both children of each merge return with the same divisor in t6.
 private def TreeRunner (seed : BitVec 128) (h : Nat) : Prop :=
     ∀ b (s : MachineState) (sp ret : Word), h ≤ 9 → (b+1)*2^h ≤ 512 → Stack sp h →
-      ret.toNat % 4 = 0 → s.pc = 0x1028 → s.getReg .x2 = sp →
-      s.getReg .x18 = BitVec.ofNat 64 h → s.getReg .x19 = BitVec.ofNat 64 (firstLeafIndex h b) →
-      s.getReg .x1 = ret → Env s seed → (0 < b → s.getReg .x31 = 132#64) →
+      ret.toNat % 4 = 0 → s.pc = 0x1030 → s.getReg .x2 = sp →
+      s.getReg .x18 = BitVec.ofNat 64 h → s.getReg .x19 = BitVec.ofNat 64 b →
+      s.getReg .x1 = ret → Env s seed →
       Run s (treehashM seed 3 0 none none h b) (treeSteps h) (treeCycles h)
         (fun z r => TreePost s z seed h b sp ret r.1)
 
 private theorem treeRun_zero (seed : BitVec 128) : TreeRunner seed 0 := by
   unfold TreeRunner
-  intro b s sp ret hh bound stk retAl pc spReg height idx ra env div
+  intro b s sp ret hh bound stk retAl pc spReg height idx ra env
   let t := treeBranch.res.toState s
   have p : Steps image s 1 1 t :=
-    block_steps treeBranch (atPC _ 10 rfl (by decide)) trivial (entry s pc)
-  have ht : t.pc = 0x1090 := by
-    change (if s.getReg .x18 == 0#64 then (0x1090 : Word) else 0x102c) = _
+    block_steps treeBranch (atPC _ 12 rfl (by decide)) trivial (entry s pc)
+  have ht : t.pc = 0x10a4 := by
+    change (if s.getReg .x18 == 0#64 then (0x10a4 : Word) else 0x1034) = _
     rw [height]; rfl
-  have e : Env t seed := env.keep rfl rfl env.response env.requestLen (fun _ _ => rfl)
+  have e : Env t seed := env.keep rfl rfl rfl env.response env.requestLen (fun _ _ => rfl)
   have leafBound : b < 512 := nodeIndexBound 0 b bound
   have sub : Run t (treehashM seed 3 0 none none 0 b) 28000 160000
       (fun z r => TreePost t z seed 0 b sp ret r.1) :=
-    leafRun e ht spReg height (by
-      change s.getReg .x19 = BitVec.ofNat 64 b
-      simpa [firstLeafIndex] using idx) ra retAl stk.lower leafBound div
+    leafRun e ht spReg height idx ra retAl stk.lower leafBound
   refine (Run.pre p sub).weaken (by decide) (by decide) ?_
   intro z r hp
   exact { hp with frame := fun a ha => hp.frame a ha }
 
 
 private theorem enterLeft {s : MachineState} {seed : BitVec 128} {b h : Nat} {sp ret : Word}
-    (hh : h+1 ≤ 9) (stk : Stack sp (h+1)) (pc : s.pc = 0x1028)
+    (hh : h+1 ≤ 9) (stk : Stack sp (h+1)) (pc : s.pc = 0x1030)
     (spReg : s.getReg .x2 = sp) (height : s.getReg .x18 = BitVec.ofNat 64 (h+1))
-    (idx : s.getReg .x19 = BitVec.ofNat 64 (firstLeafIndex (h+1) b)) (ra : s.getReg .x1 = ret) (env : Env s seed) :
-    ∃ l, Steps image s 5 5 l ∧ l.pc = 0x1028 ∧ l.getReg .x2 = childStack sp ∧
-      l.getReg .x18 = BitVec.ofNat 64 h ∧ l.getReg .x19 = BitVec.ofNat 64 (firstLeafIndex h (2*b)) ∧
-      l.getReg .x1 = 0x103c ∧ Env l seed ∧ l.getMem (childStack sp) = ret ∧
-      (∀ a : Word, a ≠ childStack sp → l.getMem a = s.getMem a) ∧ l.getReg .x31 = s.getReg .x31 := by
+    (idx : s.getReg .x19 = BitVec.ofNat 64 b) (ra : s.getReg .x1 = ret) (env : Env s seed) :
+    ∃ l, Steps image s 6 6 l ∧ l.pc = 0x1030 ∧ l.getReg .x2 = childStack sp ∧
+      l.getReg .x18 = BitVec.ofNat 64 h ∧ l.getReg .x19 = BitVec.ofNat 64 (2*b) ∧
+      l.getReg .x1 = 0x1048 ∧ Env l seed ∧ l.getMem (childStack sp) = ret ∧
+      (∀ a : Word, a ≠ childStack sp → l.getMem a = s.getMem a) := by
   let r := treeBranch.res.toState s
   let l := left.res.toState r
   have branch : Steps image s 1 1 r :=
-    block_steps treeBranch (atPC _ 10 rfl (by decide)) trivial (entry s pc)
-  have rpc : r.pc = 0x102c := by
-    change (if s.getReg .x18 == 0#64 then (0x1090 : Word) else 0x102c) = _
+    block_steps treeBranch (atPC _ 12 rfl (by decide)) trivial (entry s pc)
+  have rpc : r.pc = 0x1034 := by
+    change (if s.getReg .x18 == 0#64 then (0x10a4 : Word) else 0x1034) = _
     rw [height]
     simp only [beq_false_of_ne (ofNat64_ne (a := h+1) (b := 0) (by omega) (by decide) (by omega)),
       Bool.false_eq_true, if_false]
@@ -1476,7 +1462,7 @@ private theorem enterLeft {s : MachineState} {seed : BitVec 128} {b h : Nat} {sp
     change accessValid (s.getReg .x2 + (-24 : Word)) 8 = true
     rw [spReg]
     simpa only [BitVec.add_zero] using slotAccess stk (offset := 0) (by decide)
-  have lPre : Steps image r 4 4 l := path_steps left lObl (entry _ rpc)
+  have lPre : Steps image r 5 5 l := path_steps left lObl (entry _ rpc)
   have lWord (a : Word) : l.getMem a =
       if a = childStack sp then s.getReg .x1 else s.getMem a := by
     change (if a = s.getReg .x2 + (-24 : Word) then s.getReg .x1 else s.getMem a) = _
@@ -1490,47 +1476,47 @@ private theorem enterLeft {s : MachineState} {seed : BitVec 128} {b h : Nat} {sp
   have lH : l.getReg .x18 = BitVec.ofNat 64 h := by
     change s.getReg .x18 + 0xffffffffffffffff#64 = _
     rw [height, bv_ofNat_add_neg1 (n := h) (by omega)]
-  have lIndex : l.getReg .x19 = BitVec.ofNat 64 (firstLeafIndex h (2*b)) := by
-    change s.getReg .x19 = _
-    rw [idx, leftIndex]
+  have lIndex : l.getReg .x19 = BitVec.ofNat 64 (2*b) := by
+    change s.getReg .x19 <<< 1 = _
+    rw [idx, wordShl, Nat.mul_comm]; rfl
   have lEnv : Env l seed := by
-    refine ⟨env.gp, env.service, env.response, env.requestLen, (lFrame _ ?_).trans env.seed0, (lFrame _ ?_).trans env.seed1, ?_⟩
+    refine ⟨env.gp, env.layer, env.service, env.response, env.requestLen, (lFrame _ ?_).trans env.seed0, (lFrame _ ?_).trans env.seed1, ?_⟩
     · intro e
       have low := stk.child.lower
       rw [← e] at low
-      change 0x4000 + 24*h ≤ 16 at low
+      change 0x2000 + 24*h ≤ 16 at low
       omega
     · intro e
       have low := stk.child.lower
       rw [← e] at low
-      change 0x4000 + 24*h ≤ 24 at low
+      change 0x2000 + 24*h ≤ 24 at low
       omega
     · intro a ha
       refine (lFrame _ ?_).trans (env.clean a ha)
       intro e
       have low := stk.child.lower
       rw [← e] at low
-      have high : a.toNat < 0x4000 := by
+      have high : a.toNat < 0x2000 := by
         simp only [zeros, List.mem_append, List.mem_map, List.mem_range] at ha
         rcases ha with ha | ⟨i, hi, rfl⟩
         · simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
           rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
         · rw [bv_ofNat_toNat_small (by omega)]; omega
       omega
-  exact ⟨l, branch.trans lPre, rfl, lStack, lH, lIndex, rfl, lEnv, lSaved, lFrame, rfl⟩
+  exact ⟨l, branch.trans lPre, rfl, lStack, lH, lIndex, rfl, lEnv, lSaved, lFrame⟩
 
 private theorem enterRight {u : MachineState} {seed : BitVec 128} {b h : Nat} {sp : Word}
-    (stk : Stack sp (h+1)) (pc : u.pc = 0x103c)
+    (stk : Stack sp (h+1)) (pc : u.pc = 0x1048)
     (spReg : u.getReg .x2 = childStack sp) (height : u.getReg .x18 = BitVec.ofNat 64 h)
-    (idx : u.getReg .x19 = BitVec.ofNat 64 (lastLeafIndex h (2*b))) (env : Env u seed) :
-    ∃ v, Steps image u 4 4 v ∧ v.pc = 0x1028 ∧ v.getReg .x2 = childStack sp ∧
-      v.getReg .x18 = BitVec.ofNat 64 h ∧ v.getReg .x19 = BitVec.ofNat 64 (firstLeafIndex h (2*b+1)) ∧
-      v.getReg .x1 = 0x104c ∧ Env v seed ∧
+    (idx : u.getReg .x19 = BitVec.ofNat 64 (2*b)) (env : Env u seed) :
+    ∃ v, Steps image u 4 4 v ∧ v.pc = 0x1030 ∧ v.getReg .x2 = childStack sp ∧
+      v.getReg .x18 = BitVec.ofNat 64 h ∧ v.getReg .x19 = BitVec.ofNat 64 (2*b+1) ∧
+      v.getReg .x1 = 0x1058 ∧ Env v seed ∧
       (∀ a : Word, v.getMem a =
         if a = childStack sp + 16 then u.getReg .x15 else if a = childStack sp + 8 then
           u.getReg .x14 else u.getMem a) ∧
       (∀ a : Word, a ≠ childStack sp + 8 → a ≠ childStack sp + 16 → v.getMem a = u.getMem a) ∧
-      (∀ a : Word, sp.toNat ≤ a.toNat → v.getMem a = u.getMem a) ∧ v.getReg .x31 = u.getReg .x31 := by
+      (∀ a : Word, sp.toNat ≤ a.toNat → v.getMem a = u.getMem a) := by
   let v := right.res.toState u
   have rObl : right.res.obligs u := by
     change accessValid (u.getReg .x2 + 16) 8 = true ∧ accessValid (u.getReg .x2 + 8) 8 = true
@@ -1546,31 +1532,31 @@ private theorem enterRight {u : MachineState} {seed : BitVec 128} {b h : Nat} {s
   have rFrame (a : Word) (n₁ : a ≠ childStack sp + 8) (n₂ : a ≠ childStack sp + 16) :
       v.getMem a = u.getMem a := by
     rw [rWord, if_neg n₁, if_neg n₂]
-  have rIndex : v.getReg .x19 = BitVec.ofNat 64 (firstLeafIndex h (2*b+1)) := by
+  have rIndex : v.getReg .x19 = BitVec.ofNat 64 (2*b+1) := by
     change u.getReg .x19 + 1#64 = _
     rw [idx, rightIndex]
   have frameV := frameFromBeforePair stk rFrame
   have rEnv : Env v seed := by
-    have early (a : Word) (ha : a.toNat < 0x4000) : v.getMem a = u.getMem a := by
+    have early (a : Word) (ha : a.toNat < 0x2000) : v.getMem a = u.getMem a := by
       apply rFrame <;> intro e
       · rw [e] at ha
-        change (childStack sp + BitVec.ofNat 64 8).toNat < 0x4000 at ha
+        change (childStack sp + BitVec.ofNat 64 8).toNat < 0x2000 at ha
         have := childFrameWord stk (n := 8) (by decide)
         have := stk.child.lower
         omega
       · rw [e] at ha
-        change (childStack sp + BitVec.ofNat 64 16).toNat < 0x4000 at ha
+        change (childStack sp + BitVec.ofNat 64 16).toNat < 0x2000 at ha
         have := childFrameWord stk (n := 16) (by decide)
         have := stk.child.lower
         omega
-    refine ⟨env.gp, env.service, env.response, env.requestLen, (early _ (by decide)).trans env.seed0,
+    refine ⟨env.gp, env.layer, env.service, env.response, env.requestLen, (early _ (by decide)).trans env.seed0,
       (early _ (by decide)).trans env.seed1, fun a ha => (early _ ?_).trans (env.clean a ha)⟩
     simp only [zeros, List.mem_append, List.mem_map, List.mem_range] at ha
     rcases ha with ha | ⟨i, hi, rfl⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
       rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     · rw [bv_ofNat_toNat_small (by omega)]; omega
-  exact ⟨v, prep, rfl, spReg, height, rIndex, rfl, rEnv, rWord, rFrame, frameV, rfl⟩
+  exact ⟨v, prep, rfl, spReg, height, rIndex, rfl, rEnv, rWord, rFrame, frameV⟩
 
 private def treeRightIdeal (seed : BitVec 128) (h b : Nat) (left : BitVec 256 × List Node × List Node) :
     OracleComp HashSpec (BitVec 256 × List Node × List Node) :=
@@ -1589,8 +1575,8 @@ private theorem treehashM_unroll (seed : BitVec 128) (h b : Nat) :
 private theorem finishMerge {s l u v w : MachineState} {seed : BitVec 128} {b h : Nat} {sp ret : Word}
     (hh : h+1 ≤ 9) (bound : (b+1)*2^(h+1) ≤ 512) (stk : Stack sp (h+1))
     (retAl : ret.toNat % 4 = 0) (rawL rawR : BitVec 256)
-    (hp : TreePost l u seed h (2*b) (childStack sp) 0x103c rawL)
-    (hw : TreePost v w seed h (2*b+1) (childStack sp) 0x104c rawR)
+    (hp : TreePost l u seed h (2*b) (childStack sp) 0x1048 rawL)
+    (hw : TreePost v w seed h (2*b+1) (childStack sp) 0x1058 rawR)
     (rWord : ∀ a : Word, v.getMem a =
         if a = childStack sp + 16 then u.getReg .x15 else if a = childStack sp + 8 then
           u.getReg .x14 else u.getMem a)
@@ -1635,24 +1621,24 @@ private theorem finishMerge {s l u v w : MachineState} {seed : BitVec 128} {b h 
   have finished : Run w (treeMergeIdeal b h rawL rawR) 32 170
       (fun z r => TreePost s z seed (h+1) b sp ret r.1) :=
     treeMerge (s := w) (b := b) (h := h) (seed := seed) (sp := sp) (ret := ret)
-      hw.env stk retAl hw.pc hw.stack hw.height (by rw [hw.index, rightLastLeaf]) hb hh' bound rawL rawR
-      s beforeMerge keepRA got0 got1 hw.lo hw.hi hw.divisor
+      hw.env stk retAl hw.pc hw.stack hw.height hw.index hb hh' rawL rawR
+      s beforeMerge keepRA got0 got1 hw.lo hw.hi
   exact finished
 
 private theorem runRightSubtree {s l u : MachineState} {seed : BitVec 128} {b h : Nat} {sp ret : Word}
     (hh : h+1 ≤ 9) (bound : (b+1)*2^(h+1) ≤ 512) (stk : Stack sp (h+1)) (retAl : ret.toNat % 4 = 0)
     (ih : TreeRunner seed h) (rawL : BitVec 256) (authL savedL : List Node)
-    (hp : TreePost l u seed h (2*b) (childStack sp) 0x103c rawL)
+    (hp : TreePost l u seed h (2*b) (childStack sp) 0x1048 rawL)
     (lSaved : l.getMem (childStack sp) = ret)
     (lFrame : ∀ a : Word, a ≠ childStack sp → l.getMem a = s.getMem a) :
     Run u (treeRightIdeal seed h b (rawL, authL, savedL)) (treeSteps h + 36) (treeCycles h + 174)
       (fun z r => TreePost s z seed (h+1) b sp ret r.1) := by
   unfold TreeRunner at ih
   have cb := boundedChild bound
-  obtain ⟨v, prep, vPC, vSP, vH, rIndex, vRA, rEnv, rWord, rFrame, frameV, rDiv⟩ :=
+  obtain ⟨v, prep, vPC, vSP, vH, rIndex, vRA, rEnv, rWord, rFrame, frameV⟩ :=
     enterRight stk hp.pc hp.stack hp.height hp.index hp.env
-  have other := ih (2*b+1) v (childStack sp) 0x104c (by omega) cb.2 stk.child (by decide)
-    vPC vSP vH rIndex vRA rEnv (fun _ => rDiv.trans hp.divisor)
+  have other := ih (2*b+1) v (childStack sp) 0x1058 (by omega) cb.2 stk.child (by decide)
+    vPC vSP vH rIndex vRA rEnv
   let next (right : BitVec 256 × List Node × List Node) := treeMergeIdeal b h rawL right.1
   have rightAndMerge :
       Run v (treehashM seed 3 0 none none h (2*b+1) >>= next) (treeSteps h + 32) (treeCycles h + 170)
@@ -1670,12 +1656,11 @@ private theorem treeRun_succ (seed : BitVec 128) (h : Nat) (ih : TreeRunner seed
   unfold TreeRunner
   have subtree := ih
   unfold TreeRunner at subtree
-  intro b s sp ret hh bound stk retAl pc spReg height idx ra env div
-  obtain ⟨l, lPre, lPC, lSP, lH, lIndex, lRA, lEnv, lSaved, lFrame, lDiv⟩ :=
+  intro b s sp ret hh bound stk retAl pc spReg height idx ra env
+  obtain ⟨l, lPre, lPC, lSP, lH, lIndex, lRA, lEnv, lSaved, lFrame⟩ :=
     enterLeft hh stk pc spReg height idx ra env
   have cb := boundedChild bound
-  have first := subtree (2*b) l (childStack sp) 0x103c (by omega) cb.1 stk.child (by decide) lPC lSP lH lIndex lRA lEnv
-    (fun earlier => lDiv.trans (div (by omega)))
+  have first := subtree (2*b) l (childStack sp) 0x1048 (by omega) cb.1 stk.child (by decide) lPC lSP lH lIndex lRA lEnv
   rw [treehashM_unroll]
   refine (Run.pre lPre (first.bind (q := treeRightIdeal seed h b) (k' := treeSteps h + 36) (c' := treeCycles h + 174)
     fun u a hp => ?_)).weaken (by simp [treeSteps]; omega) (by simp [treeCycles]; omega) (fun _ _ hz => hz)
@@ -1742,9 +1727,9 @@ theorem keygen_execSim (sk : SecretKey) :
   obtain ⟨pc, sp, sk0, sk1⟩ := initialState_keygen_props sk
   change s.pc = 0x1000 at pc
   change s.getReg .x2 = BitVec.ofNat 64 MEMORY_BYTES at sp
-  have pre : Steps image s 6 6 t := path_steps setup trivial (entry s pc)
+  have pre : Steps image s 7 7 t := path_steps setup trivial (entry s pc)
   have env : Env t (skSeedOf sk) := by
-    refine ⟨rfl, loadedZeroReg sk .x5 (by decide), rfl, rfl, sk0, sk1, ?_⟩
+    refine ⟨rfl, rfl, loadedZeroReg sk .x5 (by decide), rfl, rfl, sk0, sk1, ?_⟩
     intro a ha
     rcases zeroAddrRange a ha with h | rfl
     · have ne : a ≠ 8 := by
@@ -1758,14 +1743,12 @@ theorem keygen_execSim (sk : SecretKey) :
   have stack : Stack (BitVec.ofNat 64 MEMORY_BYTES) 9 := ⟨by decide, by decide, by decide⟩
   have recurse := treeRun_root (skSeedOf sk)
   unfold TreeRunner at recurse
-  have run := recurse 0 t (BitVec.ofNat 64 MEMORY_BYTES) 0x1018
-    (by decide) (by decide) stack (by decide) rfl sp rfl (by
-      change (loaded sk).getReg .x19 = 0#64
-      exact loadedZeroReg sk .x19 (by decide)) rfl env (by intro h; omega)
-  have hs : Run s (treehashM (skSeedOf sk) 3 0 none none 9 0) (6 + treeSteps 9) (6 + treeCycles 9)
-      (fun z r => TreePost t z (skSeedOf sk) 9 0 (BitVec.ofNat 64 MEMORY_BYTES) 0x1018 r.1) :=
+  have run := recurse 0 t (BitVec.ofNat 64 MEMORY_BYTES) 0x101c
+    (by decide) (by decide) stack (by decide) rfl sp rfl (loadedZeroReg sk .x19 (by decide)) rfl env
+  have hs : Run s (treehashM (skSeedOf sk) 3 0 none none 9 0) (7 + treeSteps 9) (7 + treeCycles 9)
+      (fun z r => TreePost t z (skSeedOf sk) 9 0 (BitVec.ofNat 64 MEMORY_BYTES) 0x101c r.1) :=
     Run.pre pre run
-  have withFinish := SimRun.then_steps hs.sim (f := fun z => finish.res.toState z) (k := 5) (cyc := 5)
+  have withFinish := SimRun.then_steps hs.sim (f := fun z => finish.res.toState z) (k := 4) (cyc := 4)
     (fun z _ _ hz _ => path_steps finish trivial (entry z hz.1.pc))
   have assembled := withFinish.map (fun r => some (pkRootOf r.1))
   have ideal : (fun r : BitVec 256 × List Node × List Node => some (pkRootOf r.1)) <$>
@@ -1778,7 +1761,7 @@ theorem keygen_execSim (sk : SecretKey) :
   rintro z out cost ⟨r, ⟨u, base, ⟨post, bound⟩, _, rfl, rfl⟩, rfl⟩ _
   refine ⟨path_ecall finish trivial rfl, rfl, ?_, ?_, rfl, ?_⟩
   · rfl
-  · have fit : 6 + treeCycles 9 + 5 + 1 < CYCLE_LIMIT := by decide
+  · have fit : 7 + treeCycles 9 + 4 + 1 < CYCLE_LIMIT := by decide
     simp only [ExecCost.add]
     omega
   · have lo : (finish.res.toState u).getMem 32#64 = r.1.extractLsb' 0 64 := post.raw0

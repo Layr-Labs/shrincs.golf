@@ -567,17 +567,39 @@ theorem prob_failCount_fixedKey (D : Finset Query) (hD : CoversWots D) (s : BitV
     _ = ((Ext12.prLeaves l).choose k : ℝ) * q ^ (k * R) * N := by ring
     _ ≤ ((Ext12.prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ htPrBits l.val)⁻¹) ^ k * N := by gcongr
 
-/-- **`PRTailHyp` discharged** for the real game's key/oracle law (any `D` covering the counter searches). -/
+/-- Joint subset bound for the table conditional on the key seed. -/
+theorem prob_allFail_fixedKey (D : Finset Query) (hD : CoversWots D) (s : BitVec 128)
+    (l : Fin 4) (S : Finset ℕ) (hS : S ⊆ Finset.range (Ext12.prLeaves l)) :
+    Pr[fun g => ∀ x ∈ S, FX (extend D ∅ g) s l x = true | tableDraw D] ≤
+      (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ S.card := by
+  rw [probEvent_tableDraw, ← ENNReal.ofReal_pow (by positivity)]
+  apply ENNReal.ofReal_le_ofReal
+  let N := Fintype.card (D → BitVec 256)
+  let A := (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true).card
+  let R := htRadix l.val
+  let q : ℝ := (rejCount l.val : ℝ) / 2 ^ 256
+  have heq : (A : ℝ) * ((2 : ℝ) ^ 256) ^ (S.card * R) =
+      (N : ℝ) * (rejCount l.val : ℝ) ^ (S.card * R) := by
+    exact_mod_cast card_allFail D hD s l S hS
+  have hN : (N : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_pos.ne'
+  have hpow : (A : ℝ) / N = (q ^ R) ^ S.card := by
+    unfold q
+    rw [← pow_mul, Nat.mul_comm R S.card, div_pow]
+    apply (div_eq_div_iff hN (by positivity)).mpr
+    simpa only [mul_comm] using heq
+  exact hpow.le.trans (pow_le_pow_left₀ (by positivity) (rej_ratio_pow_le l.val l.isLt) S.card)
+
+/-- Average the joint subset law over the secret key. -/
 theorem prTailHyp_2899 (D : Finset Query) (hD : CoversWots D) : Ext12.PRTailHyp (keyOracleDraw D) (Fω D) := by
-  intro l k
+  intro l S hS
   unfold keyOracleDraw
   rw [probEvent_bind_eq_tsum]
-  set B := ENNReal.ofReal (((Ext12.prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ htPrBits l.val)⁻¹) ^ k)
+  let B := (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ S.card
   have hinner : ∀ sk : SecretKey,
-      Pr[fun ω => k ≤ Ext12.failCount (Fω D ω) l | tableDraw D >>= fun g => pure (sk, g)] ≤ B := by
+      Pr[fun ω => ∀ x ∈ S, Fω D ω l x = true | tableDraw D >>= fun g => pure (sk, g)] ≤ B := by
     intro sk
     rw [bind_pure_comp, probEvent_map]
-    exact prob_failCount_fixedKey D hD (skSeedOf sk) l k
+    exact prob_allFail_fixedKey D hD (skSeedOf sk) l S hS
   calc _ ≤ ∑' sk, Pr[= sk | ($ᵗ SecretKey : ProbComp SecretKey)] * B :=
         ENNReal.tsum_le_tsum fun sk => by gcongr; exact hinner sk
     _ = (∑' sk, Pr[= sk | ($ᵗ SecretKey : ProbComp SecretKey)]) * B := ENNReal.tsum_mul_right
@@ -878,12 +900,12 @@ theorem unifDigest_prmPR {G : Type} (base : R97.Prm G GoodDigest) (h : Hash) (sk
   exact unifDigest_prDigest (Ext12.survivors (FX h skSeed))
 
 theorem HMSG_aAcc_nat : HMSG_MULT * (HT_INST * bodyCard) =
-    1411836128994286796079754577765813851844883278234973473189488754688000000 := by
+    1078129407595637189733630768475712395954274503379434288617427776307200000 := by
   unfold HMSG_MULT T_GATE BGS_Q4 HT_INST bodyCard
   norm_num
 
 theorem HMSG_aAcc_num : ((HMSG_MULT * (HT_INST * bodyCard) : ℕ) : ℝ) =
-    1411836128994286796079754577765813851844883278234973473189488754688000000 := by
+    1078129407595637189733630768475712395954274503379434288617427776307200000 := by
   rw [HMSG_aAcc_nat]; norm_num
 
 /-- **`hacc` discharged**: `aOf (prmPR …) = HMSG_MULT·|S|·|Body| / 2^256 ≤ aAcc`. -/

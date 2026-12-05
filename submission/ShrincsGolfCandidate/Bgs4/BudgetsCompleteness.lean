@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Bgs4.SurvivorConcentration2887
 import ShrincsGolfCandidate.Bgs4.BudgetsSignMain
 
 /-!
@@ -233,7 +234,7 @@ theorem layerFails_congr_hash {h1 h2 : Hash} (heq : ∀ q, queryTag q ≠ TAG_H_
       (canonCur h2 skSeed l pos).2) := fun c => heq _ (by rw [queryTag_wireHWots]; decide)
   simp only [hq]
 
-/-- All `H_msg` trial queries (every counter `< M_FTS = 2^25`, randomizer, message). -/
+/-- All `H_msg` trial queries (every counter `< M_FTS = 2^26`, randomizer, message). -/
 noncomputable def Q_fts : Finset Query :=
   (Set.finite_range (fun x : Fin M_FTS × RVal × Message => wireHMsg (rAt x.2.1 x.1.val) x.2.2)).toFinset
 
@@ -612,37 +613,42 @@ theorem conc_tail {l : Nat} (hl : l < D_LAYERS) :
     ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
   apply ENNReal.ofReal_le_ofReal
   have hR : fmR l ^ htMaxCtr l ≤ (1 / 2) ^ htPrBits l := ht_range_fail l hl
-  have hch : ((nL l).choose k : ℝ) ≤ 2 ^ (16 * k) := by
-    rw [h16]; exact_mod_cast Nat.choose_le_two_pow (nL l) k
-  have hsub : 364 ≤ (htPrBits l - 16) * k := by
+  have hch : ((nL l).choose k : ℝ) ≤ 2 ^ (6 * k) := by
+    have hnat : (16 * k).choose k ≤ 2 ^ (6 * k) := by
+      calc _ ≤ 48 ^ k := SurvivorConcentration2887.choose16_le k
+        _ ≤ (2 ^ 6) ^ k := Nat.pow_le_pow_left (by decide) k
+        _ = _ := (pow_mul 2 6 k).symm
+    rw [h16] at hnat
+    exact_mod_cast hnat
+  have hsub : 364 ≤ (htPrBits l - 6) * k := by
     rw [hk]
     have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
     rcases hcases with rfl | rfl | rfl | rfl <;> (unfold htPrBits nL POS_LIMIT HT_INST htBitOffset; norm_num)
-  have hstep : (2 : ℝ) ^ 16 * (1 / 2) ^ htPrBits l = (1 / 2) ^ (htPrBits l - 16) := by
+  have hstep : (2 : ℝ) ^ 6 * (1 / 2) ^ htPrBits l = (1 / 2) ^ (htPrBits l - 6) := by
     have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
     rcases hcases with rfl | rfl | rfl | rfl <;> (unfold htPrBits; norm_num)
   calc ((nL l).choose k : ℝ) * (fmR l ^ htMaxCtr l) ^ k
-      ≤ 2 ^ (16 * k) * ((1 / 2) ^ htPrBits l) ^ k :=
+      ≤ 2 ^ (6 * k) * ((1 / 2) ^ htPrBits l) ^ k :=
         mul_le_mul hch (pow_le_pow_left₀ (pow_nonneg (fmR_nonneg l) _) hR k)
           (pow_nonneg (pow_nonneg (fmR_nonneg l) _) _) (by positivity)
-    _ = ((1 / 2) ^ (htPrBits l - 16)) ^ k := by rw [pow_mul, ← mul_pow, hstep]
-    _ = (1 / 2) ^ ((htPrBits l - 16) * k) := by rw [← pow_mul]
+    _ = ((1 / 2) ^ (htPrBits l - 6)) ^ k := by rw [pow_mul, ← mul_pow, hstep]
+    _ = (1 / 2) ^ ((htPrBits l - 6) * k) := by rw [← pow_mul]
     _ ≤ (1 / 2) ^ 364 := pow_le_pow_of_le_one (by positivity) (by norm_num) hsub
 
-/-- Sharpened `p_acc` certificate: `1.49 · 2^188 ≤ HMSG_PASS` (`p_acc ≥ 1.49 · 2^-17`). -/
-theorem pacc_cert149 : 149 * 2 ^ 188 ≤ 100 * HMSG_PASS := by
+/-- Sharpened `p_acc` certificate: `1.20 · 2^188 ≤ HMSG_PASS` (`p_acc ≥ 1.20 · 2^-17`). -/
+theorem pacc_cert120 : 120 * 2 ^ 188 ≤ 100 * HMSG_PASS := by
   unfold HMSG_PASS T_GATE HT_INST BGS_Q4 BGS_NP; norm_num
 
-/-- Per-message tail (no good trial): `2^256 · (1 - 3 p_acc/4)^(2^25) ≤ 2^-150`. -/
+/-- Per-message tail (no good trial): `2^256 · (1 - 3 p_acc/4)^(2^26) ≤ 2^-150`. -/
 theorem msg_tail :
     (2 : ENNReal) ^ 256 * ENNReal.ofReal (fmMsgR + pwR * ((POS_LIMIT / 4 : Nat) : ℝ)) ^ M_FTS ≤
       ENNReal.ofReal ((1 / 2) ^ 150) := by
   have hpw : pwR * (POS_LIMIT : ℝ) = (HMSG_PASS : ℝ) / 2 ^ 205 := by
     unfold pwR POS_LIMIT HMSG_PASS HMSG_MULT T_GATE HT_INST BGS_Q4 BGS_NP; norm_num
-  have hpacc : (149 : ℝ) / 100 / 2 ^ 17 ≤ (HMSG_PASS : ℝ) / 2 ^ 205 := by
-    have := pacc_cert149
+  have hpacc : (120 : ℝ) / 100 / 2 ^ 17 ≤ (HMSG_PASS : ℝ) / 2 ^ 205 := by
+    have := pacc_cert120
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    have h' : ((149 : ℝ) * 2 ^ 188) ≤ 100 * (HMSG_PASS : ℝ) := by exact_mod_cast this
+    have h' : ((120 : ℝ) * 2 ^ 188) ≤ 100 * (HMSG_PASS : ℝ) := by exact_mod_cast this
     nlinarith
   have hq : ((POS_LIMIT / 4 : Nat) : ℝ) = (POS_LIMIT : ℝ) / 4 := by
     unfold POS_LIMIT HT_INST; norm_num
@@ -650,7 +656,7 @@ theorem msg_tail :
   have hbase : fmMsgR + pwR * ((POS_LIMIT / 4 : Nat) : ℝ) = 1 - y := by
     have := fm_pw_sum
     rw [hq, hy]; linarith
-  have hy1 : (447 : ℝ) / 400 / 2 ^ 17 ≤ y := by rw [hy, hpw]; linarith
+  have hy1 : (360 : ℝ) / 400 / 2 ^ 17 ≤ y := by rw [hy, hpw]; linarith
   have hy0 : 0 ≤ 1 - y := by
     rw [← hbase]; exact add_nonneg fmMsgR_nonneg (mul_nonneg pwR_nonneg (Nat.cast_nonneg _))
   rw [hbase, ← ENNReal.ofReal_pow hy0, show (2 : ENNReal) ^ 256 = ENNReal.ofReal (2 ^ 256) by
@@ -923,12 +929,12 @@ theorem sum_Pats_succ (m : MemoPR) (n : Nat) (f : List (Nat × Nat) → ENNReal)
 
 attribute [irreducible] Pats Blocks
 
-/-- Integer potential: `Ncap 0 j = 1`, `Ncap (n+1) j = (30075 + 512 j) Ncap n j + 13312 Ncap n (j+1)`
-    (`30075 = 19 + 26624 + 3328 + 104`: repeat weight of `≤ 19` layer-`0` blocks plus fresh layers `0, 2, 3`;
-    `512 j`: repeats of `j` layer-`1` blocks; `13312 = HT_INST / 2^23` for fresh layer `1`). -/
+/-- Integer potential: `Ncap 0 j = 1`, `Ncap (n+1) j = (27689410 + 512 j) Ncap n j + 3407872 Ncap n (j+1)`
+    (`27689410 = 34 + 27262976 + 425984 + 416`: repeat weight of `≤ 34` layer-`0` blocks plus fresh layers `0, 2, 3`;
+    `512 j`: repeats of `j` layer-`1` blocks; `3407872 = HT_INST / 2^23` for fresh layer `1`). -/
 def Ncap : Nat → Nat → Nat
   | 0, _ => 1
-  | n + 1, j => (30075 + 512 * j) * Ncap n j + 13312 * Ncap n (j + 1)
+  | n + 1, j => (27689410 + 512 * j) * Ncap n j + 3407872 * Ncap n (j + 1)
 
 /-- Number of positions under a block (`2^offset_l`). -/
 def bw (b : Nat × Nat) : Nat := 2 ^ htBitOffset b.1
@@ -978,27 +984,27 @@ theorem sum_Blocks (g : Nat → ENNReal) :
     ext x; simp only [Finset.mem_filter, Finset.mem_range]; omega
   rw [hfil, Finset.card_range]
 
-/-- Fresh-layer weight `POS_LIMIT · 2^(-htPrBits l)` (`[26624, 13312, 3328, 104]`). -/
+/-- Fresh-layer weight `POS_LIMIT · 2^(-htPrBits l)` (`[27262976, 3407872, 425984, 416]`). -/
 def freshLayerWt : Nat → Nat
-  | 0 => 26624
-  | 1 => 13312
-  | 2 => 3328
-  | _ => 104
+  | 0 => 27262976
+  | 1 => 3407872
+  | 2 => 425984
+  | _ => 416
 
 theorem pos_qq {l : Nat} (hl : l < D_LAYERS) : (POS_LIMIT : ENNReal) * qq l = (freshLayerWt l : ENNReal) := by
   unfold qq freshLayerWt
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl
-  · have h : (POS_LIMIT : ENNReal) = 26624 * 2 ^ htPrBits 0 := by unfold POS_LIMIT HT_INST htPrBits; norm_num
+  · have h : (POS_LIMIT : ENNReal) = 27262976 * 2 ^ htPrBits 0 := by unfold POS_LIMIT HT_INST htPrBits; norm_num
     rw [h, mul_assoc, ENNReal.mul_inv_cancel (pow_ne_zero _ two_ne_zero)
       (ENNReal.pow_ne_top ENNReal.ofNat_ne_top), mul_one]; norm_num
-  · have h : (POS_LIMIT : ENNReal) = 13312 * 2 ^ htPrBits 1 := by unfold POS_LIMIT HT_INST htPrBits; norm_num
+  · have h : (POS_LIMIT : ENNReal) = 3407872 * 2 ^ htPrBits 1 := by unfold POS_LIMIT HT_INST htPrBits; norm_num
     rw [h, mul_assoc, ENNReal.mul_inv_cancel (pow_ne_zero _ two_ne_zero)
       (ENNReal.pow_ne_top ENNReal.ofNat_ne_top), mul_one]; norm_num
-  · have h : (POS_LIMIT : ENNReal) = 3328 * 2 ^ htPrBits 2 := by unfold POS_LIMIT HT_INST htPrBits; norm_num
+  · have h : (POS_LIMIT : ENNReal) = 425984 * 2 ^ htPrBits 2 := by unfold POS_LIMIT HT_INST htPrBits; norm_num
     rw [h, mul_assoc, ENNReal.mul_inv_cancel (pow_ne_zero _ two_ne_zero)
       (ENNReal.pow_ne_top ENNReal.ofNat_ne_top), mul_one]; norm_num
-  · have h : (POS_LIMIT : ENNReal) = 104 * 2 ^ htPrBits 3 := by unfold POS_LIMIT HT_INST htPrBits; norm_num
+  · have h : (POS_LIMIT : ENNReal) = 416 * 2 ^ htPrBits 3 := by unfold POS_LIMIT HT_INST htPrBits; norm_num
     rw [h, mul_assoc, ENNReal.mul_inv_cancel (pow_ne_zero _ two_ne_zero)
       (ENNReal.pow_ne_top ENNReal.ofNat_ne_top), mul_one]; norm_num
 
@@ -1010,7 +1016,7 @@ open Classical in
 /-- **Pattern sum.** `∑_{β ∈ Pats m n} ∏ |β_i| · qpow D β ≤ Ncap n j` under the seen-set invariants. -/
 theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Nat),
     (∀ b ∈ D, b.1 = 2 → b.2 ∈ m.b2) → (∀ b ∈ D, b.1 = 3 → b.2 ∈ m.b3) → (∀ b ∈ D, b.1 < D_LAYERS) →
-    WD D + n ≤ 512 * j + 20 →
+    WD D + n ≤ 512 * j + 35 →
     ∑ β ∈ Pats m n, (β.map (fun b => (bw b : ENNReal))).prod * qpow D β ≤ (Ncap n j : ENNReal) := by
   intro n
   induction n with
@@ -1042,7 +1048,7 @@ theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Na
         intro x hx; rcases Finset.mem_insert.mp hx with rfl | hxD
         · exact hbl
         · exact hL x hxD
-      have hW' : WD (insert b D) + n ≤ 512 * j' b + 20 := by
+      have hW' : WD (insert b D) + n ≤ 512 * j' b + 35 := by
         by_cases hbD : b ∈ D
         · rw [Finset.insert_eq_of_mem hbD]
           have : j' b = j := if_neg (fun h => h.1 hbD)
@@ -1072,7 +1078,7 @@ theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Na
     -- repeats: b ∈ D and okB m ⇒ b.1 < 2
     have hrep : ∑ b ∈ (Blocks.filter (okB m)).filter (fun b => b ∈ D),
         (bw b : ENNReal) * (if b ∈ D then 1 else qq b.1) * (Ncap n (j' b) : ENNReal) ≤
-          ((512 * j + 19 : Nat) : ENNReal) * (Ncap n j : ENNReal) := by
+          ((512 * j + 34 : Nat) : ENNReal) * (Ncap n j : ENNReal) := by
       have hsub : (Blocks.filter (okB m)).filter (fun b => b ∈ D) ⊆ D.filter (fun b => b.1 < 2) := by
         intro b hb
         obtain ⟨hbM, hbD⟩ := Finset.mem_filter.mp hb
@@ -1095,8 +1101,8 @@ theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Na
             Finset.sum_le_sum_of_subset hsub
         _ = (WD D : ENNReal) * (Ncap n j : ENNReal) := by
             rw [← Finset.sum_mul, WD, Nat.cast_sum]
-        _ ≤ ((512 * j + 19 : Nat) : ENNReal) * (Ncap n j : ENNReal) := by
-            gcongr; exact_mod_cast (show WD D ≤ 512 * j + 19 by omega)
+        _ ≤ ((512 * j + 34 : Nat) : ENNReal) * (Ncap n j : ENNReal) := by
+            gcongr; exact_mod_cast (show WD D ≤ 512 * j + 34 by omega)
     -- fresh blocks
     have hfresh : ∑ b ∈ (Blocks.filter (okB m)).filter (fun b => ¬ b ∈ D),
         (bw b : ENNReal) * (if b ∈ D then 1 else qq b.1) * (Ncap n (j' b) : ENNReal) ≤
@@ -1116,8 +1122,8 @@ theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Na
         _ ≤ _ := Finset.sum_le_sum_of_subset ((Finset.filter_subset _ _).trans (Finset.filter_subset _ _))
     have hBl : ∑ b ∈ Blocks, ((2 ^ htBitOffset b.1 : Nat) : ENNReal) * qq b.1 *
         (Ncap n (if b.1 = 1 then j + 1 else j) : ENNReal) =
-          26624 * (Ncap n j : ENNReal) + 13312 * (Ncap n (j + 1) : ENNReal) + 3328 * (Ncap n j : ENNReal) +
-            104 * (Ncap n j : ENNReal) := by
+          27262976 * (Ncap n j : ENNReal) + 3407872 * (Ncap n (j + 1) : ENNReal) + 425984 * (Ncap n j : ENNReal) +
+            416 * (Ncap n j : ENNReal) := by
       have e : ∀ l, l < D_LAYERS → (nL l : ENNReal) * (((2 ^ htBitOffset l : Nat) : ENNReal) * qq l *
           (Ncap n (if l = 1 then j + 1 else j) : ENNReal)) =
             (freshLayerWt l : ENNReal) * (Ncap n (if l = 1 then j + 1 else j) : ENNReal) := by
@@ -1127,14 +1133,14 @@ theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Na
         Finset.sum_congr rfl (fun l hl => e l (Finset.mem_range.mp hl))]
       simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, D_LAYERS, freshLayerWt]
       norm_num
-    calc _ ≤ ((512 * j + 19 : Nat) : ENNReal) * (Ncap n j : ENNReal) +
-          (26624 * (Ncap n j : ENNReal) + 13312 * (Ncap n (j + 1) : ENNReal) + 3328 * (Ncap n j : ENNReal) +
-            104 * (Ncap n j : ENNReal)) := add_le_add hrep (hfresh.trans (le_of_eq hBl))
+    calc _ ≤ ((512 * j + 34 : Nat) : ENNReal) * (Ncap n j : ENNReal) +
+          (27262976 * (Ncap n j : ENNReal) + 3407872 * (Ncap n (j + 1) : ENNReal) + 425984 * (Ncap n j : ENNReal) +
+            416 * (Ncap n j : ENNReal)) := add_le_add hrep (hfresh.trans (le_of_eq hBl))
       _ = (Ncap (n + 1) j : ENNReal) := by
           simp only [Ncap]; push_cast; ring
 
-/-- Numeric cap tail: `2^256 · Ncap 20 0 / G0^20 ≤ 2^-129` (`G0 = 3/4 · POS_LIMIT`, `+31.6b` slack!). -/
-theorem cap_num : Ncap 20 0 * 2 ^ 385 ≤ (POS_LIMIT - POS_LIMIT / 4) ^ 20 := by
+/-- Numeric cap tail: `2^256 · Ncap 35 0 / G0^35 ≤ 2^-129` (`G0 = 3/4 · POS_LIMIT`, `+31.6b` slack!). -/
+theorem cap_num : Ncap 35 0 * 2 ^ 385 ≤ (POS_LIMIT - POS_LIMIT / 4) ^ 35 := by
   unfold POS_LIMIT HT_INST
   decide +kernel
 
@@ -1348,7 +1354,7 @@ theorem memDm (glo : Dlo sk → BitVec 256) (msg : Message) {c : Nat} (hc : c < 
   refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨hD, ?_⟩, ht⟩
   rw [ht]; unfold TAG_H_MSG; omega
 
-/-- The `M_FTS = 2^25` trial queries of message `msg`. -/
+/-- The `M_FTS = 2^26` trial queries of message `msg`. -/
 noncomputable def Smsg (glo : Dlo sk → BitVec 256) (msg : Message) : Finset (Dm sk) :=
   (Finset.range M_FTS).attach.image fun c =>
     ⟨wireHMsg (rAt (rFix sk glo msg) c.1) msg, memDm sk glo msg (Finset.mem_range.mp c.2)⟩
@@ -1746,15 +1752,15 @@ theorem cap_tail :
   have hR : ENNReal.ofReal ((1 / 2) ^ 129) = ((2 : ENNReal) ^ 129)⁻¹ := by
     rw [ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_div_of_pos (by norm_num)]
     simp [ENNReal.inv_pow]
-  have hNe : ((Ncap 20 0 * 2 ^ 385 : Nat) : ENNReal) ≤ (((POS_LIMIT - POS_LIMIT / 4) ^ 20 : Nat) : ENNReal) := by
+  have hNe : ((Ncap 35 0 * 2 ^ 385 : Nat) : ENNReal) ≤ (((POS_LIMIT - POS_LIMIT / 4) ^ 35 : Nat) : ENNReal) := by
     exact_mod_cast hN
   rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat] at hNe
   generalize ((POS_LIMIT - POS_LIMIT / 4 : Nat) : ENNReal) = g at hNe ⊢
-  rw [show REJ_CAP + 1 = 20 from rfl, ← ENNReal.inv_pow, hR, ENNReal.le_inv_iff_mul_le]
-  generalize (Ncap 20 0 : ENNReal) = N at hNe ⊢
-  calc (2 : ENNReal) ^ 256 * ((g ^ 20)⁻¹ * N) * 2 ^ 129
-      = N * (2 ^ 256 * 2 ^ 129) * (g ^ 20)⁻¹ := by ring
-    _ = N * 2 ^ 385 * (g ^ 20)⁻¹ := by rw [← pow_add]
+  rw [show REJ_CAP + 1 = 35 from rfl, ← ENNReal.inv_pow, hR, ENNReal.le_inv_iff_mul_le]
+  generalize (Ncap 35 0 : ENNReal) = N at hNe ⊢
+  calc (2 : ENNReal) ^ 256 * ((g ^ 35)⁻¹ * N) * 2 ^ 129
+      = N * (2 ^ 256 * 2 ^ 129) * (g ^ 35)⁻¹ := by ring
+    _ = N * 2 ^ 385 * (g ^ 35)⁻¹ := by rw [← pow_add]
     _ ≤ 1 := by rw [← div_eq_mul_inv]; exact ENNReal.div_le_of_le_mul (by rw [one_mul]; exact hNe)
 
 open Classical in

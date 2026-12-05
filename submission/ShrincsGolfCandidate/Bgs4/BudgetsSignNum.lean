@@ -84,10 +84,10 @@ noncomputable def zTr : Nat → ℝ
 
 /-- `zSign^(htMaxCtr l)` (`[756428, 790811, 890297, 1068357]`). -/
 noncomputable def zRr : Nat → ℝ
-  | 0 => ((18381203 : ℝ) / 15625000 * 2 ^ 3)
-  | 1 => ((325088911 : ℝ) / 250000000 * 2 ^ 3)
-  | 2 => ((1746767387 : ℝ) / 1000000000 * 2 ^ 3)
-  | _ => ((370207557 : ℝ) / 250000000 * 2 ^ 4)
+  | 0 => ((834093633 : ℝ) / 500000000 * 2 ^ 1)
+  | 1 => ((1126521619 : ℝ) / 1000000000 * 2 ^ 2)
+  | 2 => ((25300549 : ℝ) / 15625000 * 2 ^ 2)
+  | _ => ((228994429 : ℝ) / 200000000 * 2 ^ 4)
 
 theorem zT_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htTreeCost l ≤ ENNReal.ofReal (zTr l) := by
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
@@ -121,16 +121,16 @@ theorem zSib_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htSibCost l ≤ ENNReal.
 theorem zR_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htMaxCtr l ≤ ENNReal.ofReal (zRr l) := by
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl
-  · exact zSign_pow_le _ 3 60 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
-  · exact zSign_pow_le _ 3 97 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
-  · exact zSign_pow_le _ 3 206 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
-  · exact zSign_pow_le _ 4 145 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · exact zSign_pow_le _ 1 189 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · exact zSign_pow_le _ 2 44 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · exact zSign_pow_le _ 2 178 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · exact zSign_pow_le _ 4 50 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
 
 theorem zTr_nonneg (l : Nat) : 0 ≤ zTr l := by unfold zTr; split <;> norm_num
 theorem zRr_nonneg (l : Nat) : 0 ≤ zRr l := by unfold zRr; split <;> norm_num
 
 /-- Exact search factors. -/
-noncomputable def Sr (l : Nat) : ℝ := if l < 2 then 1172267343 / 1000000000 else 1179529239 / 1000000000
+noncomputable def Sr (l : Nat) : ℝ := if l < 2 then 1169070633 / 1000000000 else 1176177520 / 1000000000
 
 theorem Sr_nonneg (l : Nat) : 0 ≤ Sr l := by unfold Sr; split_ifs <;> norm_num
 
@@ -234,10 +234,10 @@ theorem HB_le_hbR (L0 : Nat) {x : ℝ} (hx : 0 ≤ x) :
       exact mul_nonneg (zSibR_nonneg _) (mul_nonneg (zRr_nonneg _) (add_nonneg (mul_nonneg (zTr_nonneg _) ih2) hx))
 
 /-- Affine coefficients (exact): `hbR 0 4 x = a0 + b0 x` (fresh attempt), `hbR 2 4 x = a2 + b2 x` (danger). -/
-noncomputable def a0R : ℝ := ((3412818136625806872715692532748578304941087663325605277269914512519740796284075596431061 : ℝ) / 1953125000000000000000000000000000000000000000000000000000000000000000000000000000000)
-noncomputable def b0R : ℝ := ((4922082278639828347605019552190471311699689789768587337766938743439276295945993 : ℝ) / 65536000000000000000000000000000000000000000000000000000000000000000000000000000000)
-noncomputable def a2R : ℝ := ((14840068306800843622324147595353790060729264955279573467275477320103565952862771603137 : ℝ) / 119209289550781250000000000000000000000000000000000000000000000000000000000000000)
-noncomputable def b2R : ℝ := ((2872114875200397125707252026668006347172745848161789711893521793641598158088678181 : ℝ) / 4000000000000000000000000000000000000000000000000000000000000000000000000000000)
+noncomputable def a0R : ℝ := ((527338729525522346365130484514572681756483458219078710771808349258770314047730096461 : ℝ) / 305175781250000000000000000000000000000000000000000000000000000000000000000000000)
+noncomputable def b0R : ℝ := ((629381135358067712439940214874018778562062299434066433584219336469030598845501 : ℝ) / 163840000000000000000000000000000000000000000000000000000000000000000000000000000)
+noncomputable def a2R : ℝ := ((362545486589217684804310870312189021998645085851525477616815553352287941821125855623 : ℝ) / 19073486328125000000000000000000000000000000000000000000000000000000000000000000)
+noncomputable def b2R : ℝ := ((1148741301543807257119266654712440757182472527882728988746785764070172425372256343 : ℝ) / 10240000000000000000000000000000000000000000000000000000000000000000000000000000)
 
 theorem hbR0_eq (x : ℝ) : hbR 0 D_LAYERS x = a0R + b0R * x := by
   simp only [hbR, D_LAYERS, zSibR, Sr, zTr, zRr, htPrBits, a0R, b0R]

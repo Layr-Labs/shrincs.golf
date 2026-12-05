@@ -464,86 +464,54 @@ theorem prTailHyp_sampleEnv (Q : ℕ) (adv : Adversary bgs4Sizes) :
     Ext12.PRTailHyp (sampleEnv (allDomain signPlain Q adv) adv) (fun E : ProjH.Env => Fwots E.e.wotsRaw) := by
   classical
   set D := allDomain signPlain Q adv with hD
-  intro l k
-  have hlaw : Pr[fun E : ProjH.Env => k ≤ Ext12.failCount (Fwots E.e.wotsRaw) l | sampleEnv D adv] =
-      Pr[fun wotsRaw => k ≤ Ext12.failCount (Fwots wotsRaw) l |
-        sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS)] := by
-    have hcomp : Pr[fun E : ProjH.Env => k ≤ Ext12.failCount (Fwots E.e.wotsRaw) l | sampleEnv D adv] =
-        Pr[fun wotsRaw => k ≤ Ext12.failCount (Fwots wotsRaw) l |
-          (fun E : ProjH.Env => E.e.wotsRaw) <$> sampleEnv D adv] :=
-      (probEvent_map (mx := sampleEnv D adv) (f := fun E : ProjH.Env => E.e.wotsRaw)
-        (q := fun wotsRaw => k ≤ Ext12.failCount (Fwots wotsRaw) l)).symm
-    rw [hcomp, R97.probEvent_eq_ev_ind, R97.probEvent_eq_ev_ind]
+  intro l S hSsub
+  let k := S.card
+  have hScard : S.card = k := rfl
+  let event := fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true
+  change Pr[fun E : ProjH.Env => event E.e.wotsRaw | sampleEnv D adv] ≤ _
+  have hmap : Pr[fun E : ProjH.Env => event E.e.wotsRaw | sampleEnv D adv] =
+      Pr[event | (fun E : ProjH.Env => E.e.wotsRaw) <$> sampleEnv D adv] :=
+    (probEvent_map (mx := sampleEnv D adv) (f := fun E : ProjH.Env => E.e.wotsRaw) (q := event)).symm
+  rw [hmap]
+  set μ := sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS)
+  have hlaw : Pr[event | (fun E : ProjH.Env => E.e.wotsRaw) <$> sampleEnv D adv] = Pr[event | μ] := by
+    rw [R97.probEvent_eq_ev_ind, R97.probEvent_eq_ev_ind]
     exact R97.ev_congr_S (sampleEnv_wotsRaw_law D adv) _
   rw [hlaw]
-  set μ := sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS)
-  have hcov : ∀ wotsRaw, k ≤ Ext12.failCount (Fwots wotsRaw) l →
-      ∃ S ∈ (Finset.range (Ext12.prLeaves l)).powersetCard k, ∀ x ∈ S, Fwots wotsRaw l x = true := by
-    intro wotsRaw hk
-    unfold Ext12.failCount at hk
-    obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hk
-    exact ⟨S, Finset.mem_powersetCard.mpr ⟨hSsub.trans (Finset.filter_subset _ _), hScard⟩,
-      fun x hx => (Finset.mem_filter.mp (hSsub hx)).2⟩
-  have hunion : Pr[fun wotsRaw => k ≤ Ext12.failCount (Fwots wotsRaw) l | μ] ≤
-      ∑ S ∈ (Finset.range (Ext12.prLeaves l)).powersetCard k,
-        Pr[fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true | μ] := by
-    rw [R97.probEvent_eq_ev_ind]
-    simp only [R97.probEvent_eq_ev_ind]
-    rw [← expectedValue_finsetSum]
-    refine expectedValue_mono μ fun wotsRaw => ?_
-    by_cases hk : k ≤ Ext12.failCount (Fwots wotsRaw) l
-    · obtain ⟨S, hSm, hS⟩ := hcov wotsRaw hk
-      calc R97.ind (k ≤ Ext12.failCount (Fwots wotsRaw) l) ≤ 1 := by
-              unfold R97.ind; split_ifs <;> simp
-        _ = R97.ind (∀ x ∈ S, Fwots wotsRaw l x = true) := by
-              unfold R97.ind; rw [if_pos hS]
-        _ ≤ ∑ S' ∈ (Finset.range (Ext12.prLeaves l)).powersetCard k,
-              R97.ind (∀ x ∈ S', Fwots wotsRaw l x = true) :=
-            Finset.single_le_sum (f := fun S' => R97.ind (∀ x ∈ S', Fwots wotsRaw l x = true))
-              (fun _ _ => bot_le) hSm
-    · unfold R97.ind; rw [if_neg hk]; exact bot_le
-  refine hunion.trans ?_
-  have hSterm : ∀ S ∈ (Finset.range (Ext12.prLeaves l)).powersetCard k,
-      Pr[fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true | μ] ≤
-        (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ k := by
-    intro S hSm
-    obtain ⟨hSsub, hScard⟩ := Finset.mem_powersetCard.mp hSm
-    let T : Finset WotsLeaf := S.attach.image fun x =>
-      wLeafOf l (Finset.mem_range.mp (hSsub x.2))
-    have hTcard : T.card = k := by
-      rw [Finset.card_image_of_injective]
-      · simpa using hScard
-      · intro a b hab
-        exact Subtype.ext (wLeafOf_inj l _ _ hab)
-    let Pfail : WotsLeaf → (Fin M_WOTS → BitVec 256) → Prop := fun _ v =>
-      (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
-        (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true
-    have hev : (fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true) =
-        (fun wotsRaw => ∀ w ∈ T, Pfail w (wotsRaw w)) := by
-      funext wotsRaw; apply propext
-      constructor
-      · intro h w hw
-        obtain ⟨⟨x, hx⟩, _, rfl⟩ := Finset.mem_image.mp hw
-        have hxlt : x < Ext12.prLeaves l := Finset.mem_range.mp (hSsub hx)
-        have hfx := h x hx
-        unfold Fwots at hfx
-        rwa [dif_pos hxlt] at hfx
-      · intro h x hx
-        have hxlt : x < Ext12.prLeaves l := Finset.mem_range.mp (hSsub hx)
-        have hwT : wLeafOf l hxlt ∈ T := Finset.mem_image.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩
-        unfold Fwots; rw [dif_pos hxlt]
-        exact h _ hwT
-    rw [hev]
-    have hnd : (listWots D).Nodup := listWots_nodup D
-    have hmem : ∀ w ∈ T, w ∈ listWots D := fun w _ => mem_listWots_allDomain signPlain Q adv w
-    rw [probEvent_sampleFn_forall (fun _ => 0) (sampleVec M_WOTS) Pfail (listWots D) hnd T hmem]
-    calc ∏ w ∈ T, Pr[Pfail w | sampleVec M_WOTS]
-        ≤ ∏ _w ∈ T, ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹) := Finset.prod_le_prod' fun _ _ => prob_wotsLeaf_fail l
-      _ = (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ T.card := by rw [Finset.prod_const]
-      _ = (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ k := by rw [hTcard]
-  refine (Finset.sum_le_sum hSterm).trans ?_
-  rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_range, nsmul_eq_mul]
-  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_pow (by positivity)]
+  unfold event
+  let T : Finset WotsLeaf := S.attach.image fun x =>
+    wLeafOf l (Finset.mem_range.mp (hSsub x.2))
+  have hTcard : T.card = k := by
+    rw [Finset.card_image_of_injective]
+    · simpa using hScard
+    · intro a b hab
+      exact Subtype.ext (wLeafOf_inj l _ _ hab)
+  let Pfail : WotsLeaf → (Fin M_WOTS → BitVec 256) → Prop := fun _ v =>
+    (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
+      (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true
+  have hev : (fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true) =
+      (fun wotsRaw => ∀ w ∈ T, Pfail w (wotsRaw w)) := by
+    funext wotsRaw; apply propext
+    constructor
+    · intro h w hw
+      obtain ⟨⟨x, hx⟩, _, rfl⟩ := Finset.mem_image.mp hw
+      have hxlt : x < Ext12.prLeaves l := Finset.mem_range.mp (hSsub hx)
+      have hfx := h x hx
+      unfold Fwots at hfx
+      rwa [dif_pos hxlt] at hfx
+    · intro h x hx
+      have hxlt : x < Ext12.prLeaves l := Finset.mem_range.mp (hSsub hx)
+      have hwT : wLeafOf l hxlt ∈ T := Finset.mem_image.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩
+      unfold Fwots; rw [dif_pos hxlt]
+      exact h _ hwT
+  rw [hev]
+  have hnd : (listWots D).Nodup := listWots_nodup D
+  have hmem : ∀ w ∈ T, w ∈ listWots D := fun w _ => mem_listWots_allDomain signPlain Q adv w
+  rw [probEvent_sampleFn_forall (fun _ => 0) (sampleVec M_WOTS) Pfail (listWots D) hnd T hmem]
+  calc ∏ w ∈ T, Pr[Pfail w | sampleVec M_WOTS]
+      ≤ ∏ _w ∈ T, ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹) := Finset.prod_le_prod' fun _ _ => prob_wotsLeaf_fail l
+    _ = (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ T.card := by rw [Finset.prod_const]
+    _ = (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ k := by rw [hTcard]
 
 /-! ### 4. Bad-key bound (`r97Cost ≤ 2`) and Good-key bound (`r97Cost ≤ β`) -/
 
@@ -593,7 +561,7 @@ theorem runO_snd_le {G Msg D : Type} [DecidableEq G] [DecidableEq Msg] (P : R97.
       exact Nat.succ_le_succ (ih rem srem s' q hq)
 
 theorem c2899_eq_ofReal : c2899 = ENNReal.ofReal Ext12.c2899 := by
-  change (((2 ^ 57 + 33 : ℕ) : ℝ≥0∞) / ((33 * 2 ^ 179 : ℕ) : ℝ≥0∞)) = ENNReal.ofReal Ext12.c2899
+  change (((2 ^ 58 + 65 : ℕ) : ℝ≥0∞) / ((65 * 2 ^ 179 : ℕ) : ℝ≥0∞)) = ENNReal.ofReal Ext12.c2899
   unfold Ext12.c2899
   rw [ENNReal.ofReal_div_of_pos (by positivity)]
   congr 1 <;> norm_num
@@ -793,7 +761,7 @@ theorem termination_2899 : Machine.Images.submission.Termination := by
   | verify => exact Machine.VerifyProof.verify_termination h input
 
 theorem certificate_of_O (hO : BlindProjOCount signPlain) :
-    ShrincsGolf.Certificate Machine.Images.submission 577600 where
+    ShrincsGolf.Certificate Machine.Images.submission 577400 where
   admission := Machine.Images.admission
   completeness := Budgets.submission_completeness output_refines_2899
   compressionBudgets := Budgets.submission_compressionBudgets output_refines_2899 comp_refines_2899

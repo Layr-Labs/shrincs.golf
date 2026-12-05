@@ -12,18 +12,10 @@ equal compressions and calls on every oracle path, failure iff the ideal returns
 signature buffer equals `encodeSig (mkOfRes x)` whenever that `ParsedSig` is `Encodable` (which holds for every
 honest output, `SignFinal.encodable_of_signTryLoopMemo`).
 
-**Why the four `Certificate` theorems are not derived here.** They run the machine with fuel `CYCLE_LIMIT = 2^36`.
-`SIGN_STEPS` charges a full attempt (forest + hypertree, `> 3·10^7` steps) to each of the `M_FTS = 2^27` trials,
-because the program has no cap on path rejections: an oracle that accepts every `H_msg` and rejects every layer-0
-`H_wots` makes all `2^27` trials full attempts (layer 0 is never memoized). `sign_termination`,
-`sign_compressions` and `sign_calls` are false for that oracle (see `SIGNPROOF_TERMINATION_BLOCKER.md`), so
-`SIGN_STEPS HS + 1 ≤ CYCLE_LIMIT` cannot hold. With a cap of `K` rejected attempts in program and ideal,
-`ATT HS * fuel` becomes `K · ATT HS + M_FTS · (TRIAL_STEPS + 7)` and the same composition closes.
-
-**SIGN-CAP (this version).** The program now fails on the `REJ_CAP + 1 = 15`-th non-skipped rejection (`rej_cap`
-stub, `REJ_CNT` at `0x1D038`) and runs `M_FTS = 2^25` trials, so the budget is `LB HS M_FTS 0 =
-TRS · 2^25 + EXS HS · 15` (`SignTrial.loop_core`), `SIGN_CYCLES < 2^36` (`sign_cycles_lt`), and the four
-`Certificate` theorems are derived at fuel `CYCLE_LIMIT` (section at the end).
+The signer performs at most `M_FTS = 2^26` trials. Its rejection counter permits
+at most `REJ_CAP + 1 = 35` expensive attempts. The cycle proof charges the trial
+cost to every trial and the extra forest and hypertree cost to each expensive
+attempt. The resulting bound is checked against `2^36` in `sign_cycles_lt`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.SignProof
@@ -70,8 +62,8 @@ theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
     in `NARR`: the halting `ecall` is reached after exactly `FK` steps, and the buffer is `encodeSig` when the wire view
     is `Encodable`. Discharged by `finalGen`. -/
 def FinalGen (FK FC : Nat) : Prop :=
-  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x1570#64 →
-    TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SIGN_SEL_BASE → PackScratchZero s →
+  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x157c#64 →
+    TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SEL_BASE →
     (∀ l : Fin D_LAYERS, s.getMem (SigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0)) →
     (∀ l : Fin D_LAYERS, ctrs.getD l.val 0 < htMaxCtr l.val) →
     SigCodec.NarrSigAtSign s (mkParsedSig r fts s1s oths auths ctrs) →
@@ -83,11 +75,12 @@ def FinalGen (FK FC : Nat) : Prop :=
 /-- **`FinalGen` holds** with the exact final-phase constants: `SignPackGen.final_halts` gives the halting run on any
     wire nodes, and by determinism it is `SignFinal.final_spec`'s run whenever the view is `Encodable`. -/
 theorem finalGen : FinalGen SignFinal.FINAL_STEPS SignFinal.FINAL_CYCLES := by
-  intro s ctrs r fts s1s oths auths hpc ht hsp hz hctr hrange hnarr
-  have hc : SignPackGen.CtrsOK (mkParsedSig r fts s1s oths auths ctrs) := fun l => hrange l
-  obtain ⟨t, hst, hf, h5, h10⟩ := SignPackGen.final_halts s hpc _ hc hnarr hctr ht hsp hz
+  intro s ctrs r fts s1s oths auths hpc ht hsp hctr hrange hnarr
+  have hc : SignPackGen.CtrsOK (mkParsedSig r fts s1s oths auths ctrs) :=
+    SignPackGen.ctrsOK_of_narr hnarr (fun l => hrange l)
+  obtain ⟨t, hst, hf, h5, h10⟩ := SignPackGen.final_halts s hpc _ hc hnarr hctr ht hsp
   refine ⟨t, hst, hf, h5, h10, fun henc => ?_⟩
-  obtain ⟨t', hst', _, _, _, hbuf⟩ := SignFinal.final_spec s hpc _ henc hnarr hctr ht hsp hz
+  obtain ⟨t', hst', _, _, _, hbuf⟩ := SignFinal.final_spec s hpc _ henc hnarr hctr ht hsp
   rw [(SignPackGen.Steps.det hst hst').1]; exact hbuf
 
 /-- The relation the machine run satisfies against `signIdealRes`. -/
@@ -150,7 +143,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
           rcases (show l.val = 0 ∨ l.val = 1 ∨ l.val = 2 ∨ l.val = 3 by omega) with h | h | h | h <;>
             rw [h] <;> decide
         rw [← ha]; exact h
-      obtain ⟨u, hst, hf, h5, h10, hbuf⟩ := hFin t ctrs r fts s1s oths auths hpc hstat.ht hstat.sp hstat.packZero hctr
+      obtain ⟨u, hst, hf, h5, h10, hbuf⟩ := hFin t ctrs r fts s1s oths auths hpc hstat.ht hstat.sp hctr
         (fun l => (hout.ctr l.val l.isLt).2) (SignFinal.narrSigAt_mkParsedSig hR hfts hout.s1 hout.oth hout.auth)
       refine ⟨FK, FC, u, by omega, hst, ⟨hf, h5, fun h => (by cases h), fun x' hx' => ?_, ?_⟩⟩
       · cases hx'
@@ -162,7 +155,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
 
 theorem keep_outside_htMem (a : Word) (h : KeepRegion a) : ∀ rng ∈ SignHt.htMem, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat := by
   intro rng hr
-  simp only [SignHt.htMem, SignHtPre.narrRng, SIGN_SEL_LO, List.mem_cons, List.mem_nil_iff, or_false] at hr
+  simp only [SignHt.htMem, SignHtPre.narrRng, SEL_LO, List.mem_cons, List.mem_nil_iff, or_false] at hr
   unfold KeepRegion at h
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; omega)
 

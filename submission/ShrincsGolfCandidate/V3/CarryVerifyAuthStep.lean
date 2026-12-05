@@ -19,7 +19,7 @@ theorem xmss_step (answer : Tape) (i : Nat) {s : MachineState} {layer : Fin 4}
     (head : XmssHead s layer height index ptr tree node) (hh : height ≤ htH layer)
     (heightPos : 0 < height) (available : (index ^^^ 1) < xmssLevelCount (htN layer) (height - 1))
     (hi : index < 1024) (align : ptr % 8 = 0) (bound : ptr + 16 ≤ 0x2000) :
-    let k := if index % 2 = 0 then 53 else 52
+    let k := if index % 2 = 0 then 52 else 51
     ∃ t, Trace image answer i s k (135 + k) 1 1 t ∧
       XmssHead t layer (height + 1) (index / 2) (ptr + 16) tree
         (loNode (answer i (xmssQuery layer height index tree node (CarryAuth.read s height ptr)))) ∧
@@ -33,13 +33,13 @@ theorem xmss_step (answer : Tape) (i : Nat) {s : MachineState} {layer : Fin 4}
   let call := (xmssPut (decide (index % 2 = 0))).toState r
   let after := writeHash call (answer i q)
   let t := xmssAnswer.res.toState after
-  have go : b.pc = 0x1e6c := (xmssBranch_pc head (by omega)).trans (if_pos hh)
-  have authPath : Steps image b 11 14 read := read_eq.symm ▸ CarryAuth.steps b go ptr head.ptrReg align bound
-  have target : read.pc = 0x1e88 := by rw [read_eq]; exact (xmss_auth_pc head hi).trans (if_pos available)
+  have go : b.pc = 0x1ce8 := (xmssBranch_pc head (by omega)).trans (if_pos hh)
+  have authPath : Steps image b 10 13 read := read_eq.symm ▸ CarryAuth.steps b go ptr head.ptrReg align bound
+  have target : read.pc = 0x1bc0 := by rw [read_eq]; exact (xmss_auth_pc head hi).trans (if_pos available)
   have readPath : Steps image read 12 12 r :=
-    block_steps xmssRead (codeAt_drop image 0x1e88 930 rfl (by decide))
+    block_steps xmssRead (codeAt_drop image 0x1bc0 752 rfl (by decide))
       trivial (hashBases_entry read _ target head.source head.dest)
-  have choosePc : r.pc = if index % 2 = 0 then 0x1eb8 else 0x1ecc := by
+  have choosePc : r.pc = if index % 2 = 0 then 0x1bf0 else 0x1c04 := by
     change (xmssRead.res.toState read).pc = _
     rw [read_eq]; exact xmss_read_pc s index head.indexReg hi
   have packet : hashInput call = q := by
@@ -48,11 +48,11 @@ theorem xmss_step (answer : Tape) (i : Nat) {s : MachineState} {layer : Fin 4}
   have nd : call.getReg .x12 = 0x2200 := by
     by_cases h : index % 2 = 0 <;> simp only [call, xmssPut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have digest (a : Word) := writeHash_words call (answer i q) 0x2200 nd a
-  have callPc : call.pc = 0x1ef4 := by
+  have callPc : call.pc = 0x1c2c := by
     by_cases h : index % 2 = 0 <;> simp only [call, xmssPut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have fetchCall : fetch image call = some (.base .ECALL) :=
     (show fetch image call = fetch image (initialMachine.setPC call.pc) from rfl).trans
-      (callPc.symm ▸ (rfl : fetch image (initialMachine.setPC 0x1ef4) = some (.base .ECALL)))
+      (callPc.symm ▸ (rfl : fetch image (initialMachine.setPC 0x1c2c) = some (.base .ECALL)))
   have service : call.getReg .x5 = 0 := by
     by_cases h : index % 2 = 0 <;> simp only [call, xmssPut, h, decide_true, decide_false, if_true, if_false, Bool.false_eq_true] <;> rfl
   have srcArg : call.getReg .x10 = 0x2000 := by
@@ -77,18 +77,18 @@ theorem xmss_step (answer : Tape) (i : Nat) {s : MachineState} {layer : Fin 4}
     rw [callPc]
     rfl)) dstAfter)
   have before := (xmssBranch_path s head.pc).trans (authPath.trans readPath)
-  have full : ∃ k, (k = if index % 2 = 0 then 53 else 52) ∧ Trace image answer i s k (135 + k) 1 1 t := by
+  have full : ∃ k, (k = if index % 2 = 0 then 52 else 51) ∧ Trace image answer i s k (135 + k) 1 1 t := by
     by_cases parity : index % 2 = 0
     · have eq : call = xmssEven.res.toState r := by simp only [call, xmssPut, parity, decide_true, decide_false, if_true, if_false, Bool.false_eq_true]
       have hpath : Steps image r 11 11 call := by
         rw [eq]
         exact path_steps xmssEven trivial (hashBases_entry r _ (choosePc.trans (if_pos parity)) rfl rfl)
-      exact ⟨53, (if_pos parity).symm, Trace.ordinary (before.trans hpath) (hd.trans (.ofSteps finish))⟩
+      exact ⟨52, (if_pos parity).symm, Trace.ordinary (before.trans hpath) (hd.trans (.ofSteps finish))⟩
     · have eq : call = xmssOdd.res.toState r := by simp only [call, xmssPut, parity, decide_true, decide_false, if_true, if_false, Bool.false_eq_true]
       have hpath : Steps image r 10 10 call := by
         rw [eq]
         exact path_steps xmssOdd trivial (hashBases_entry r _ (choosePc.trans (if_neg parity)) rfl rfl)
-      exact ⟨52, (if_neg parity).symm, Trace.ordinary (before.trans hpath) (hd.trans (.ofSteps finish))⟩
+      exact ⟨51, (if_neg parity).symm, Trace.ordinary (before.trans hpath) (hd.trans (.ofSteps finish))⟩
   obtain ⟨k, hk, trace⟩ := full
   subst k
   have w0 : after.getMem 0x2200 = (answer i q).extractLsb' 0 64 := by rw [digest]; rfl

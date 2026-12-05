@@ -43,27 +43,27 @@ theorem first_merged (l : Fin 4) (n : Node) (p : Nat) (hp : p < 2^htP l)
   change BitVec.ofNat 64 _ = BitVec.ofNat 64 (n.1.toNat / 2^htP l * 2^htP l + p % 2^htP l)
   rw [Nat.mod_eq_of_lt hp,Nat.add_comm]
 
-shrincs_block firstWord := pathRun {} Images.verifyImage 0x1e70 10 0x1e6c SymState.init
-shrincs_block readRest := symRunAux {} (Images.verifyCode.drop 924) 0x1e70 3 SymState.init
+shrincs_block firstWord := pathRun {} Images.verifyImage 0x1ba8 10 0x1ce8 SymState.init
+shrincs_block readRest := symRunAux {} (Images.verifyCode.drop 746) 0x1ba8 3 SymState.init
 
 def state (s : MachineState) : MachineState := readRest.res.toState (firstWord.res.toState s)
 
-theorem steps (s : MachineState) (pc : s.pc = 0x1e6c) (ptr : Nat)
+theorem steps (s : MachineState) (pc : s.pc = 0x1ce8) (ptr : Nat)
     (reg : s.getReg .x21 = BitVec.ofNat 64 ptr) (align : ptr % 8 = 0) (bound : ptr+16 ≤ 0x2000) :
-    Steps Images.verifyImage s 11 14 (state s) := by
+    Steps Images.verifyImage s 10 13 (state s) := by
   let t := firstWord.res.toState s
   have small : MEMORY_BYTES = 16777216 := rfl
   have readLo : firstWord.res.obligs s := by
     simp only [firstWord.res, Result.obligs, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]
     change accessValid (s.getReg .x21) 8 = true
     rw [reg]; exact word_access (by omega) align
-  have a : Steps Images.verifyImage s 8 11 t := RvCommon.path_steps firstWord readLo (RvCommon.init_entry s pc)
+  have a : Steps Images.verifyImage s 7 10 t := RvCommon.path_steps firstWord readLo (RvCommon.init_entry s pc)
   have readHi : readRest.res.obligs t := by
     simp only [readRest.res, Result.obligs, Oblig.all, Oblig.holds, Addr.eval,E.eval]
     change accessValid (s.getReg .x21 + BitVec.ofNat 64 8) 8 = true
     rw [reg,word_addNat]; exact word_access (by omega) (by omega)
   have b : Steps Images.verifyImage t 3 3 (state s) := RvCommon.block_steps readRest
-    (RvCommon.codeAt_drop Images.verifyImage 0x1e70 924 rfl (by decide)) readHi (RvCommon.init_entry t rfl)
+    (RvCommon.codeAt_drop Images.verifyImage 0x1ba8 746 rfl (by decide)) readHi (RvCommon.init_entry t rfl)
   exact a.trans b
 
 theorem low (s : MachineState) (height ptr : Nat) (bound : height < 2^64)

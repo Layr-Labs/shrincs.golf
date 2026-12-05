@@ -48,7 +48,7 @@ structure Head (start : MachineState) (r : Node) (m : Message) (c n : Nat) (s : 
   preserves : Protected start s
 
 structure Accepted (start : MachineState) (d : BitVec 256) (t : MachineState) : Prop where
-  pc : t.pc = 0x11b4
+  pc : t.pc = 0x10dc
   src : t.getReg .x31 = 0x2000
   dst : t.getReg .x3 = 0x2200
   words : DigestWords t d
@@ -67,7 +67,7 @@ private theorem trial (h : Hash) (start : MachineState) (r : Node) (m : Message)
     ∃ k cy t, k ≤ 46 ∧ cy ≤ 174 ∧
       Trace Images.verifyImage (fun _ => h) i s k cy 1 1 t ∧
       (if ftsPass h r m c then Accepted start (h (reqHMsg c r m)) t
-       else if n = 0 then t.pc = 0x1f60 else Head start r m (c+1) (n-1) t) := by
+       else if n = 0 then t.pc = 0x1c8c else Head start r m (c+1) (n-1) t) := by
   let q := reqHMsg c r m
   let d := h q
   let hashed := writeHash s d
@@ -138,7 +138,7 @@ theorem message_trace (h : Hash) (msg : Message) (pk : PublicKey) (w : Short) :
     ∃ k cy t, k ≤ 240 ∧ cy ≤ 640 ∧
       Trace Images.verifyImage (fun _ => h) 0 source k cy tries tries t ∧
       (match ftsRecCtr h msg sig with
-       | none => t.pc = 0x1f60
+       | none => t.pc = 0x1c8c
        | some c => Accepted call (h (reqHMsg c sig.rand msg)) t) := by
   intro sig source call tries
   have pre : Steps Images.verifyImage source 97 115 call :=

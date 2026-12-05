@@ -156,7 +156,7 @@ theorem layerOn_bounds (answer : Tape) (i : Nat) (treeIdx : Fin R2a.BgsCode.HT_T
     exact ⟨by decide, by unfold acceptedCalls; omega, fun h => by contradiction⟩
 
 structure NextLayer (s : MachineState) (l : Fin 4) (treeIdx : Nat) (root : BitVec 256) : Prop where
-  pc : s.pc = 0x19b8
+  pc : s.pc = 0x1808
   src : s.getReg .x31 = 0x2000
   dst : s.getReg .x3 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 (l.val + 1)
@@ -207,7 +207,7 @@ theorem layer_run (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4} {tree
     (clear : carryTarget l (sig.auth (authZero l)) = 0) :
     let out := layerOn answer i treeIdx l sig cur
     ∃ k c t, k ≤ 27000 ∧ c ≤ 105000 ∧ VTrace image answer i s k c out.comps out.calls t ∧
-      (match out.node with | none => t.pc = 0x1f60 | some root => NextLayer t l treeIdx root) ∧ HtFrame s t := by
+      (match out.node with | none => t.pc = 0x1c8c | some root => NextLayer t l treeIdx root) ∧ HtFrame s t := by
   intro out
   let q := reqWotsDigest l.val (htLeafIdx treeIdx l) sig.ctr.toNat (htTreeAddr treeIdx l) cur
   let d := loNode (answer i q)
@@ -215,7 +215,7 @@ theorem layer_run (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4} {tree
     have size : htCtrBits l ≤ 24 := by fin_cases l <;> decide
     exact sig.ctr.isLt.trans_le (Nat.pow_le_pow_right (by decide) size)
   obtain ⟨k0, c0, b, k0b, c0b, pre, checkHead, regs, mem0⟩ := digest_run answer i head ht ctrBound
-  obtain ⟨kd, cd, checked, kdb, cdb, checkPath, checkPc, checkFrame, decodedPayload, computed⟩ := digits_check checkHead
+  obtain ⟨kd, cd, checked, kdb, cdb, checkPath, checkPc, checkFrame, decodedPayload, computed⟩ := digits_check checkHead regs.dst
   have checkKeep : HtFrame s checked := fun a ha =>
     (checkFrame.2 a (by omega)).trans (mem0 a (by omega) (htInput_ne a ha _ (by decide)))
   have before := pre.trans (Trace.ofSteps checkPath)
@@ -344,7 +344,7 @@ theorem layer_run (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4} {tree
         rw [show htH l + 1 = htH l - 1 + 1 + 1 by omega]; exact head1)
       let m := xmssExit.res.toState (xmssBranch.res.toState t1)
       let t := commitLayer.res.toState m
-      have save : Steps image m 14 14 t := path_steps commitLayer trivial (pin_entry (init_entry m fpc) dst)
+      have save : Steps image m 13 13 t := path_steps commitLayer trivial (pin_entry (init_entry m fpc) dst)
       have rawM : RawAt m 0x2200 (top nd) := by
         refine ⟨?_, ?_, ?_, ?_⟩
         · rw [same]; exact raw1.w0

@@ -10,7 +10,7 @@ set_option maxHeartbeats 1500000
 set_option linter.unusedSimpArgs false
 set_option backward.isDefEq.respectTransparency false
 
-shrincs_block packBlock := pathRun {} Images.signImage 0x129c 50 0x1298 SymState.init
+shrincs_block packBlock := pathRun {} Images.signImage 0x124c 50 0x124c SymState.init
 shrincs_block unpackBlock := pathRun {} Images.verifyImage 0x1004 50 0x1000 SymState.init
 
 def Words {n : Nat} (s : MachineState) (b : Bytes n) : Prop :=
@@ -228,7 +228,7 @@ theorem unpackWords {s : MachineState} {b : Bytes 2938} (hs : Words s b) :
   exact ((unpackFrame s) _ (by omega) (by unfold changed; omega)).trans (hs _ hj)
 
 
-theorem packSteps (s : MachineState) (pc : s.pc = 0x1298) :
+theorem packSteps (s : MachineState) (pc : s.pc = 0x124c) :
     Steps Images.signImage s packBlock.res.steps packBlock.res.cycles (packBlock.res.toState s) :=
   blockSteps packBlock pc trivial
 

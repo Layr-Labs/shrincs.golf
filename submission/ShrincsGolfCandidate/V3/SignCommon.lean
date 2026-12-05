@@ -327,6 +327,30 @@ theorem word_ne_of_toNat_lt {a b : Word} (h : a.toNat < b.toNat) : a ≠ b :=
 theorem word_ne_of_toNat_gt {a b : Word} (h : b.toNat < a.toNat) : a ≠ b :=
   Ne.symm (word_ne_of_toNat_lt h)
 
+/-- Start state that knows only `gp` (`x3 = 0x2200`), which the signer pins at entry. -/
+def gpBase : SymState :=
+  { SymState.init with regs := RegFile.init.set .x3 (.c 0x2200) }
+
+theorem gpBase_toState (s : MachineState) (pc : Word) (hout : s.getReg .x3 = 0x2200) :
+    gpBase.toState s pc = s.setPC pc := by
+  apply MachineState.ext' <;> try rfl
+  funext r
+  cases r
+  all_goals first | rfl | exact hout.symm
+
+theorem gpBase_entry {s : MachineState} {pc : Word} (hp : s.pc = pc) (hout : s.getReg .x3 = 0x2200) :
+    gpBase.toState s pc = s := by
+  rw [gpBase_toState s pc hout, ← hp, setPC_self]
+
+theorem gpSteps {cfg : Config} {start stop : Word} {fuel : Nat} {r : Result}
+    (checked : pathRun cfg Images.signImage stop fuel start gpBase = some r)
+    {s : MachineState} (hpc : s.pc = start)
+    (hout : s.getReg .x3 = 0x2200) (hm : r.obligs s) :
+    Steps Images.signImage s r.steps r.cycles (r.toState s) := by
+  have hs := (pathRun_sound cfg Images.signImage stop s _ _ _ _ checked
+    ((Oblig.all_iff s _).mp hm)).1
+  rwa [gpBase_toState s _ hout, ← hpc, setPC_self] at hs
+
 theorem hashBasesSteps {cfg : Config} {start stop : Word} {fuel : Nat} {r : Result}
     (checked : pathRun cfg Images.signImage stop fuel start hashBases = some r)
     {s : MachineState} (hpc : s.pc = start)

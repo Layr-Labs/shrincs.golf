@@ -1,14 +1,14 @@
 import ShrincsGolfCandidate.R2a.Completeness
 
 /-!
-# R2a Compression Budgets and Universal Resource Bounds (`S = 2920 B`, `C = 584000`, `A = 12560 B`)
+# R2a Compression Budgets and Universal Resource Bounds (`S = 2920 B`, `C = 584000`, `A = 10924 B`)
 
 Proves:
 - `r2a_compressionBudgets`: keygen deterministic bound (`395,135 ≤ 395,263`) and signing exponential
   moment bound `E[2^(16 * N_sign / 3,744,996)] ≤ 2^16` via independent domain splitting over
   `nonGrind`, `hmsgDomain`, and the four `wotsDomain l` searches (`Total MGF ≈ 64,971 ≤ 65,536`).
 - `r2a_completeness`: re-exported from `R2a.Completeness`.
-- Universal competition inequalities for frozen-v3 (`S = 2920`, `C = 584000`, `A = 12560`):
+- Universal competition inequalities for frozen-v3 (`S = 2920`, `C = 584000`, `A = 10924`):
   - `signature_bytes`, `layout_offsets`, `algorithm_bytes`, `admission`
   - `keygen_comps_le_budget`: `Spec.KEYGEN_COMPS ≤ BUDGET_KEYGEN`
   - `verification_cycle_limit`: `584000 ≤ Images.submission.sizes.signature * VERIFICATION_CYCLES_PER_BYTE`
@@ -43,13 +43,13 @@ theorem layout_offsets : Images.submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 128 } := rfl
 
 set_option maxRecDepth 10000 in
-/-- Exact frozen-v3 program byte sizes sum to `A = 12560` (`752 + 6356 + 5452`). -/
+/-- Exact frozen-v3 program byte sizes sum to `A = 10924` (`748 + 5580 + 4596`). -/
 theorem algorithm_bytes :
     (Images.submission.image .keygen).byteSize + (Images.submission.image .sign).byteSize +
-    (Images.submission.image .verify).byteSize = 12560 := by
+    (Images.submission.image .verify).byteSize = 10924 := by
   change ShrincsGolfCandidate.V3.Images.keygenImage.byteSize +
     ShrincsGolfCandidate.V3.Images.signImage.byteSize +
-    ShrincsGolfCandidate.V3.Images.verifyImage.byteSize = 12560
+    ShrincsGolfCandidate.V3.Images.verifyImage.byteSize = 10924
   rw [ShrincsGolfCandidate.V3.Images.keygen_bytes,
     ShrincsGolfCandidate.V3.Images.sign_bytes,
     ShrincsGolfCandidate.V3.Images.verify_bytes]

@@ -15,12 +15,12 @@ set_option linter.unusedSimpArgs false
 inductive Side | sign | verify deriving DecidableEq
 
 def Side.image : Side → Image | .sign => Images.signImage | .verify => Images.verifyImage
-def Side.start : Side → Word | .sign => 0x1dec | .verify => 0x1c28
-def Side.stop : Side → Word | .sign => 0x2350 | .verify => 0x205c
+def Side.start : Side → Word | .sign => 0x1c1c | .verify => 0x19b4
+def Side.stop : Side → Word | .sign => 0x2124 | .verify => 0x1d04
 
 private def entry (l : Fin 4) : SymState :=
-  { SymState.init with regs := ((RegFile.init.set .x19 (.c (BitVec.ofNat 64 (htW l)))).set
-     .x21 (.c (BitVec.ofNat 64 (htLLo l)))).set .x22 (.c (BitVec.ofNat 64 (htLHiC l))) }
+  { SymState.init with regs := (((RegFile.init.set .x19 (.c (BitVec.ofNat 64 (htW l)))).set
+     .x21 (.c (BitVec.ofNat 64 (htLLo l)))).set .x22 (.c (BitVec.ofNat 64 (htLHiC l)))).set .x3 (.c 0x2200) }
 
 shrincs_block sign0 := pathRun {} Side.sign.image Side.sign.stop 200 Side.sign.start (entry 0)
 shrincs_block sign1 := pathRun {} Side.sign.image Side.sign.stop 200 Side.sign.start (entry 1)
@@ -133,7 +133,7 @@ private theorem finalValues (side : Side) (l : Fin 4) (s : MachineState) :
 theorem scan (side : Side) (l : Fin 4) (s : MachineState) (pc : s.pc = side.start)
     (radix : s.getReg .x19 = BitVec.ofNat 64 (htW l))
     (low : s.getReg .x21 = BitVec.ofNat 64 (htLLo l))
-    (high : s.getReg .x22 = BitVec.ofNat 64 (htLHiC l)) :
+    (high : s.getReg .x22 = BitVec.ofNat 64 (htLHiC l)) (gp : s.getReg .x3 = 0x2200) :
     let r := result side l
     let t := r.toState s
     Steps side.image s r.steps r.cycles t ∧ r.steps ≤ 195 ∧ r.cycles ≤ 330 ∧
@@ -145,7 +145,7 @@ theorem scan (side : Side) (l : Fin 4) (s : MachineState) (pc : s.pc = side.star
     rw [← pc]
     apply MachineState.ext' <;> try rfl
     funext r
-    cases r <;> first | rfl | exact radix.symm | exact low.symm | exact high.symm
+    cases r <;> first | rfl | exact radix.symm | exact low.symm | exact high.symm | exact gp.symm
   have ob : (result side l).obligs s := by cases side <;> fin_cases l <;> trivial
   refine ⟨RvCommon.path_steps (checked side l) ob hentry, ?_, ?_, ?_, finalValues side l s, ?_, ?_⟩
   · cases side <;> fin_cases l <;> decide
@@ -154,6 +154,6 @@ theorem scan (side : Side) (l : Fin 4) (s : MachineState) (pc : s.pc = side.star
   · apply Frame.of_constant_writes
     cases side <;> fin_cases l <;> decide +kernel
   · intro r hr
-    cases side <;> fin_cases l <;> cases r <;> first | rfl | exact radix.symm | exact low.symm | exact high.symm | (simp [keepRegs] at hr)
+    cases side <;> fin_cases l <;> cases r <;> first | rfl | exact radix.symm | exact low.symm | exact high.symm | exact gp.symm | (simp [keepRegs] at hr)
 
 end ShrincsGolfCandidate.V3.CarryScan

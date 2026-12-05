@@ -246,19 +246,19 @@ private theorem vrMemNilHtPost   : vrSymHtPost.res.st.mem   = [] := rfl
 
 private theorem vrCallDw : ∀ s : MachineState, s.pc = TP 303 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 304)).setPC AutoLayout.VR_PC_decode_wots) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 303 0x72c000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 303 0x484000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallRsn : ∀ s : MachineState, s.pc = TP 309 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 310)).setPC AutoLayout.VR_PC_read_sig_node) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 309 0x189000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 309 0x6e0000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallWsn : ∀ s : MachineState, s.pc = TP 323 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 324)).setPC AutoLayout.VR_PC_write_sig_node) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 323 0x135000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 323 0x68c000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallVt : ∀ s : MachineState, s.pc = TP 328 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 329)).setPC AutoLayout.VR_PC_ht_ver_tree) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 328 0x159000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 328 0x6b0000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 /-! ### Hypertree-phase memory invariant -/
 

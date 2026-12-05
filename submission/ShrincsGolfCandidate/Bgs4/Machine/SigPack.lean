@@ -60,7 +60,7 @@ def psLit : List (BitVec 32) := [
   0x00d4b313#32, 0x03928593#32, 0x406585b3#32, 0x0180006f#32, 0x01e00593#32,
   0x0100006f#32, 0x02d00593#32, 0x0080006f#32, 0x02c00593#32, 0x04090513#32,
   0x00078613#32, 0xdf5ff0ef#32, 0x00b90933#32, 0x04090913#32, 0x00148493#32,
-  0xf934c0e3#32, 0x4540006f#32, 0x05000313#32, 0x000013b7#32, 0xb4a38393#32,
+  0xf934c0e3#32, 0x4e00006f#32, 0x05000313#32, 0x000013b7#32, 0xb4a38393#32,
   0x0002ce03#32, 0x01c30023#32, 0x00128293#32, 0x00130313#32, 0xfff38393#32,
   0xfe0396e3#32, 0x00013083#32, 0x01010113#32, 0x00008067#32]
 
@@ -266,8 +266,8 @@ abbrev pcP (k : Nat) : Word := PS + BitVec.ofNat 64 (4 * k)
 
 theorem codeAt_ps : CodeAt signImage PS psLit := psCode_eq ▸ codeAt_packSig_sign
 
-theorem pcP_toNat {k : Nat} (hk : k < 1000) : (pcP k).toNat = 0x2634 + 4 * k := by
-  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (PS : Word).toNat = 0x2634 from rfl]; omega
+theorem pcP_toNat {k : Nat} (hk : k < 1000) : (pcP k).toNat = 0x238c + 4 * k := by
+  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (PS : Word).toNat = 0x238c from rfl]; omega
 
 theorem pcP_even {k : Nat} (hk : k < 1000) : pcP k &&& ~~~1#64 = pcP k :=
   and_not1_of_even (by rw [pcP_toNat hk]; omega)
@@ -1814,14 +1814,14 @@ theorem pwsum_walk : pwsum 0 180 = 13463 := by decide +kernel
 
 /-! ### Gate carry: field `180` (slot `39`, `105` raw bits = `node >> 16`) by the stub `sf180` (sign words `1814..1825`) -/
 
-def sfLit : List (BitVec 32) := (signCode.drop 1814).take 12
+def sfLit : List (BitVec 32) := (signCode.drop 1679).take 12
 
-abbrev SF : Word := 0x2c58#64
+abbrev SF : Word := 0x2a3c#64
 abbrev pcF (k : Nat) : Word := SF + BitVec.ofNat 64 (4 * k)
 
 theorem codeAt_sf : CodeAt signImage SF sfLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
-theorem pcF_toNat {k : Nat} (hk : k < 1000) : (pcF k).toNat = 0x2c58 + 4 * k := by
+theorem pcF_toNat {k : Nat} (hk : k < 1000) : (pcF k).toNat = 0x2a3c + 4 * k := by
   simp only [pcF, SF, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
 
 theorem pcF_even {k : Nat} (hk : k < 1000) : pcF k &&& ~~~1#64 = pcF k :=
@@ -1913,7 +1913,7 @@ theorem ps_f180 (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : ParsedSig)
   have hu1pc : u1.pc = pcF 1 := by simp only [hu1, SymState.toState_pc, sfS0.res, E.eval]; decide
   have hfr1 := hfr0.step hsp (c := [.x10]) (by decide) (by decide) hr1 (fun a _ => hm1 a)
   -- sf1: `read_sig_node(180)` = the full node `x`
-  obtain ⟨u2, hs2, hpc2, h14, h15, h16, hr2, hm2, hfr2⟩ := sf_call_rsn s0 hsp 1 0x95cff0ef#32 0x1ff15c#21 rfl rfl
+  obtain ⟨u2, hs2, hpc2, h14, h15, h16, hr2, hm2, hfr2⟩ := sf_call_rsn s0 hsp 1 0x8d0ff0ef#32 0x1ff0d0#21 rfl rfl
     (by decide) (by norm_num) u1 hu1pc hfr1 180 (by decide)
     (by simp only [hu1, SymState.toState_getReg, sfS0.res, RegFile.get, E.eval] <;> try rfl) x
     (hfr1.narr hsp (by decide) hxn)
@@ -1927,7 +1927,7 @@ theorem ps_f180 (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : ParsedSig)
   have hu3pc : u3.pc = pcF 5 := by simp only [hu3, SymState.toState_pc, sfS2.res, E.eval]; decide
   have hfr3 := hfr2.step hsp (c := [.x10, .x11, .x12]) (by decide) (by decide) hr3 (fun a _ => hm3 a)
   -- sf5: `put_bits(wirePos 180, 48, lo0 >> 16)`
-  obtain ⟨u4, hs4, hpc4, hput1, hr4, hfr4⟩ := sf_call_putbits s0 hsp 5 0x979ff0ef#32 0x1ff978#21 rfl rfl
+  obtain ⟨u4, hs4, hpc4, hput1, hr4, hfr4⟩ := sf_call_putbits s0 hsp 5 0x8edff0ef#32 0x1ff8ec#21 rfl rfl
     (by decide) (by norm_num) u3 hu3pc hfr3 (wirePos 180) 48 (nodeLo0 x >>> 16) (by decide) (by norm_num) (by norm_num)
     (by simp only [hu3, SymState.toState_getReg, sfS2.res, RegFile.get, E.eval, hu2x18])
     (by simp only [hu3, SymState.toState_getReg, sfS2.res, RegFile.get, E.eval] <;> try rfl)
@@ -1949,7 +1949,7 @@ theorem ps_f180 (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : ParsedSig)
   have hu5pc : u5.pc = pcF 9 := by simp only [hu5, SymState.toState_pc, sfS6.res, E.eval]; decide
   have hfr5 := hfr4.step hsp (c := [.x10, .x11, .x12]) (by decide) (by decide) hr5 (fun a _ => hm5 a)
   -- sf9: `put_bits(wirePos 180 + 48, 57, lo1)`
-  obtain ⟨u6, hs6, hpc6, hput2, hr6, hfr6⟩ := sf_call_putbits s0 hsp 9 0x969ff0ef#32 0x1ff968#21 rfl rfl
+  obtain ⟨u6, hs6, hpc6, hput2, hr6, hfr6⟩ := sf_call_putbits s0 hsp 9 0x8ddff0ef#32 0x1ff8dc#21 rfl rfl
     (by decide) (by norm_num) u5 hu5pc hfr5 (wirePos 180 + 48) 57 (nodeLo1 x) (by decide) (by norm_num) (by norm_num)
     (by simp only [hu5, SymState.toState_getReg, sfS6.res, RegFile.get, E.eval, BinOp.eval, hu4x18]
         rw [show (48#64 : Word) = BitVec.ofNat 64 48 from rfl, bv_ofNat_add])

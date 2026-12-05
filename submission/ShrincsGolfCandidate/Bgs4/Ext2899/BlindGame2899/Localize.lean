@@ -1,19 +1,19 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.CoverGT
 
 /-!
-# `S = 2,883 B` blind game, §2-pre: the true verification-run invariant and forgery localization
+# `S = 2,899 B` blind game, §2-pre: the true verification-run invariant and forgery localization
 (`BlindGame2899/Localize.lean`)
 
-`Circuit.GoodVerificationRun` cannot hold with the true disclosure set (`CoverGT.not_goodRun_disclosed2899`):
+EXT-13. EXT-8's `GoodVerificationRun` cannot hold with the true disclosure set (`CoverGT.not_goodRun_disclosed2899`):
 its `bgsLeafDisclosed` field demands a prior at the *same* leaf for every disclosed leaf-guard label, but on the
-bottom BGS layer (`s = 8`) a prior at the *sibling* leaf with depth-4 digit `cap 4 = 5` discloses the guard top.
+bottom BGS layer a prior at the *sibling* leaf with depth-5 digit `cap 5` discloses the guard top.
 
-* `GoodVerificationRun2899`: `Circuit.GoodVerificationRun` with `bgsLeafDisclosed` widened by that alternative
-  (`s + 1 = BGS_R`, `st = bgsCap BGS_L`, sibling leaf, `e4 = cap 4`). All other fields match `Circuit`.
-* `GoodVerificationRun2899.toUniv`: every such run is a `Circuit.GoodVerificationRun` over the augmented digest
-  list `augDigests` (`sd` plus each digest's bottom-layer sibling copy) (so `Circuit`'s lower backward lemmas apply unchanged: `bgsVerifyLayerM_backward`,
+* `GoodVerificationRun2899`: EXT-8's structure with `bgsLeafDisclosed` widened by exactly that alternative
+  (`s + 1 = BGS_R`, `st = bgsCap BGS_L`, sibling leaf, `x5 = cap 5`). All other fields are EXT-8's verbatim.
+* `GoodVerificationRun2899.toUniv`: every such run is an EXT-8 `GoodVerificationRun` over the augmented digest
+  list `augDigests` (`sd` plus each digest's bottom-layer sibling copy) (so EXT-8's lower backward lemmas apply unchanged: `bgsVerifyLayerM_backward`,
   `bgsVerifyMerkleM_backward`, `verifyHtLoop_backward`; none of them reads `signedDigests`).
-* `bgsVerifyLayersM_backward2899`, `bgsVerifyFtsM_backward2899`, `localize_forgery2899`: `Circuit`'s proofs, re-run
+* `bgsVerifyLayersM_backward2899`, `bgsVerifyFtsM_backward2899`, `localize_forgery2899`: EXT-8's proofs, re-run
   with the widened field. The conclusion is the true coverage `bgsDigestCoveredGT`.
 -/
 
@@ -45,19 +45,19 @@ structure GoodVerificationRun2899 (h : Hash) (v : CircuitVals) (disclosed : Labe
     ctr % 2 ^ 24 = ctr0 ∧ (lt, rt) = honestMsgPair v w
   signedWotsValid : ∀ (w : WotsLeaf) (ctr0 : Nat) (cw0 : WotsDigits),
     signedWots w = some (ctr0, cw0) → wotsValid w.l.val cw0
-  bgsLeafDisclosed : ∀ (pos : Fin (2 ^ H_TOTAL)) (s : Fin BGS_R) (owner : Fin BGS_O_MID) (leaf : Fin BGS_T)
+  bgsLeafDisclosed : ∀ (pos : Fin (2 ^ H_TOTAL)) (s : Fin BGS_R) (owner leaf : Fin BGS_T)
       (st : Nat) (hst : st ≤ bgsCap BGS_L),
     disclosed (bgsLeafLabel pos s owner leaf st hst) →
     ∃ gd ∈ signedDigests, gd.pos.toNat = pos.val ∧ openOwner gd s = owner ∧
-      ((gd.leaves s = leaf ∧ bgsCap BGS_L - (layerCw gd s.val ⟨5, by decide⟩).val ≤ st) ∨
+      ((gd.leaves s = leaf ∧ bgsCap BGS_L - (layerCw gd s.val ⟨6, by decide⟩).val ≤ st) ∨
        (s.val + 1 = BGS_R ∧ st = bgsCap BGS_L ∧ siblingIdx (gd.leaves s).val = leaf.val ∧
-        (layerCw gd s.val ⟨4, by decide⟩).val = bgsCap 4))
-  bgsEdgeDisclosed : ∀ (pos : Fin (2 ^ H_TOTAL)) (s : Fin BGS_R) (owner : Fin BGS_O_MID)
+        (layerCw gd s.val ⟨5, by decide⟩).val = bgsCap 5))
+  bgsEdgeDisclosed : ∀ (pos : Fin (2 ^ H_TOTAL)) (s : Fin BGS_R) (owner : Fin BGS_T)
       (j : Fin BGS_L) (nodeIdx : Fin (2 ^ (j.val + 1))) (st : Nat) (hst : st ≤ bgsCap j.val),
     disclosed (bgsEdgeLabel pos s owner j nodeIdx st hst) →
     ∃ gd ∈ signedDigests, gd.pos.toNat = pos.val ∧ openOwner gd s = owner ∧
-      ((gd.leaves s).val / 2 ^ (4 - j.val) = nodeIdx.val ∨
-       (siblingIdx ((gd.leaves s).val / 2 ^ (4 - j.val)) = nodeIdx.val ∧
+      ((gd.leaves s).val / 2 ^ (5 - j.val) = nodeIdx.val ∨
+       (siblingIdx ((gd.leaves s).val / 2 ^ (5 - j.val)) = nodeIdx.val ∧
         bgsCap j.val - (layerCw gd s.val ⟨j.val, by have := j.isLt; unfold BGS_L at *; omega⟩).val ≤ st))
   htDisclosed : ∀ (w : WotsLeaf) (ci : Fin (htL w.l.val)) (st : Nat) (hst : st ≤ htW w.l.val - 1),
     disclosed (htChainLabel w.l w.tree w.leaf ci st hst) →
@@ -72,27 +72,20 @@ theorem withLeaf_leaves_self (gd : GoodDigest) (s : Fin BGS_R) (leaf : Fin BGS_T
     (withLeaf gd s leaf).leaves s = leaf := by
   simp [withLeaf]
 
-/-- Moving layer `s`'s leaf does not move layer `s`'s owner tree (which depends only on `uIdx` and layers `< s`). -/
+/-- Moving layer `s`'s leaf does not move layer `s`'s owner tree (which is read from layer `s - 1`). -/
 theorem openOwner_withLeaf (gd : GoodDigest) (s : Fin BGS_R) (leaf : Fin BGS_T) :
     openOwner (withLeaf gd s leaf) s = openOwner gd s := by
-  have haux : ∀ k ≤ s.val, openOwnerNat (withLeaf gd s leaf) k = openOwnerNat gd k := by
-    intro k
-    induction k with
-    | zero => intro _; rfl
-    | succ k ih =>
-      intro hk
-      have hk' : k < BGS_R := by have := s.isLt; omega
-      simp only [openOwnerNat, hk', ↓reduceDIte]
-      have hne : (⟨k, hk'⟩ : Fin BGS_R) ≠ s := by
-        intro hc; have := congrArg Fin.val hc; dsimp only at this; omega
-      have h1 : (withLeaf gd s leaf).leaves ⟨k, hk'⟩ = gd.leaves ⟨k, hk'⟩ := by
-        simp only [withLeaf, Function.update_of_ne hne]
-      rw [h1, ih (by omega)]
-  exact Fin.ext (haux s.val le_rfl)
+  unfold openOwner
+  split_ifs with h0
+  · rfl
+  · have hne : (⟨s.val - 1, by omega⟩ : Fin BGS_R) ≠ s := by
+      intro hc; have := congrArg Fin.val hc; dsimp only at this; omega
+    simp only [withLeaf]
+    rw [Function.update_of_ne hne]
 
 /-- `gd` with its bottom-layer leaf moved to the sibling leaf. -/
 def sibAug (gd : GoodDigest) : GoodDigest :=
-  withLeaf gd ⟨8, by decide⟩ ⟨siblingIdx (gd.leaves ⟨8, by decide⟩).val, siblingIdx_lt_32 (gd.leaves ⟨8, by decide⟩).isLt⟩
+  withLeaf gd ⟨7, by decide⟩ ⟨siblingIdx (gd.leaves ⟨7, by decide⟩).val, siblingIdx_lt_64 (gd.leaves ⟨7, by decide⟩).isLt⟩
 
 /-- `sd` plus every digest's bottom-layer sibling copy: the digest list EXT-8's run is instantiated on. -/
 def augDigests (sd : List GoodDigest) : List GoodDigest := sd ++ sd.map sibAug
@@ -115,12 +108,12 @@ theorem GoodVerificationRun2899.toUniv {h : Hash} {v : CircuitVals} {disclosed :
   bgsLeafDisclosed := by
     intro pos s owner leaf st hst hd
     obtain ⟨gd, hgd, hpos, hown, hcase⟩ := hrun.bgsLeafDisclosed pos s owner leaf st hst hd
-    rcases hcase with ⟨hlf, hle⟩ | ⟨hs8, hst8, hsib, _⟩
+    rcases hcase with ⟨hlf, hle⟩ | ⟨hs7, hst8, hsib, _⟩
     · exact ⟨gd, mem_augDigests_of_mem hgd, hpos, hown, hlf, hle⟩
-    · have hsEq : s = ⟨8, by decide⟩ := Fin.ext (by show s.val = 8; unfold BGS_R at hs8; omega)
+    · have hsEq : s = ⟨7, by decide⟩ := Fin.ext (by show s.val = 7; unfold BGS_R at hs7; omega)
       subst hsEq
-      have hleafEq : leaf = ⟨siblingIdx (gd.leaves ⟨8, by decide⟩).val,
-          siblingIdx_lt_32 (gd.leaves ⟨8, by decide⟩).isLt⟩ := Fin.ext hsib.symm
+      have hleafEq : leaf = ⟨siblingIdx (gd.leaves ⟨7, by decide⟩).val,
+          siblingIdx_lt_64 (gd.leaves ⟨7, by decide⟩).isLt⟩ := Fin.ext hsib.symm
       subst hleafEq
       refine ⟨sibAug gd, sibAug_mem_augDigests hgd, hpos, ?_, withLeaf_leaves_self _ _ _, ?_⟩
       · unfold sibAug; rw [openOwner_withLeaf]; exact hown
@@ -189,9 +182,16 @@ theorem bgsVerifyLayersM_backward2899 {h : Hash} {v : CircuitVals} {disclosed : 
     let s : Fin BGS_R := ⟨rem, hsLt⟩
     unfold bgsVerifyLayersM at heq
     simp only [hsLt, ↓reduceDIte, evalWithAnswerFn_bind] at heq
-    have hopen : openOwnerNat gd rem = (bgsOpenOwner gd s).val := rfl
+    have hopen : (if hs : rem = 0 then gd.uIdx.val
+        else if hsLt' : rem - 1 < BGS_R then (gd.leaves ⟨rem - 1, hsLt'⟩).val
+        else 0) = (bgsOpenOwner gd s).val := by
+      simp only [bgsOpenOwner, openOwner, s]
+      by_cases h0 : rem = 0
+      · simp [h0]
+      · have h1 : rem - 1 < BGS_R := by omega
+        simp [h0, h1]
     set layerRoot := evalWithAnswerFn h (bgsVerifyLayerM gd.pos.toNat rem
-      (openOwnerNat gd rem)
+      (if hs : rem = 0 then gd.uIdx.val else if hsLt' : rem - 1 < BGS_R then (gd.leaves ⟨rem - 1, hsLt'⟩).val else 0)
       (gd.leaves ⟨rem, hsLt⟩).val (layerCw gd rem) childOpt
       (sliceNodes nodes (bgsLayerSigBase rem) (BGS_L + 1)))
     have hih := ih (by omega) (some layerRoot) (fun hc => by unfold BGS_R at hc hrem; omega) (fun _ => ⟨layerRoot, rfl⟩) heq
@@ -218,47 +218,38 @@ theorem bgsVerifyLayersM_backward2899 {h : Hash} {v : CircuitVals} {disclosed : 
           hrun.bgsLeafDisclosed pos s (bgsOpenOwner gd s) (gd.leaves s) _ (Nat.sub_le _ _) hleafDisc
         have hown' : openOwner sd s = openOwner gd s :=
           Fin.ext (by simpa [bgsOpenOwner] using congrArg Fin.val hownEq)
-        have h1 : (layerCw gd s.val ⟨5, by decide⟩).val ≤ 8 := layerCw_cap gd s.val ⟨5, by decide⟩
-        rcases hcase with ⟨hlfEq, hstLe⟩ | ⟨hs8, hst8, hsib, h4⟩
+        have h1 : (layerCw gd s.val ⟨6, by decide⟩).val ≤ 8 := layerCw_cap gd s.val ⟨6, by decide⟩
+        rcases hcase with ⟨hlfEq, hstLe⟩ | ⟨hs7, hst8, hsib, h5⟩
         · left
           refine ⟨sd, hmem, BitVec.eq_of_toNat_eq hposEq, hown', hlfEq, ?_⟩
-          have h2 : (layerCw sd s.val ⟨5, by decide⟩).val ≤ 8 := layerCw_cap sd s.val ⟨5, by decide⟩
-          change bgsCap BGS_L - (layerCw sd s.val ⟨5, by decide⟩).val ≤
-              bgsCap BGS_L - (layerCw gd s.val ⟨5, by decide⟩).val at hstLe
-          have hcap5 : bgsCap BGS_L = 8 := rfl
+          have h2 : (layerCw sd s.val ⟨6, by decide⟩).val ≤ 8 := layerCw_cap sd s.val ⟨6, by decide⟩
+          change bgsCap BGS_L - (layerCw sd s.val ⟨6, by decide⟩).val ≤
+              bgsCap BGS_L - (layerCw gd s.val ⟨6, by decide⟩).val at hstLe
+          have hcap6 : bgsCap BGS_L = 8 := rfl
           omega
         · right
-          have hcap5 : bgsCap BGS_L = 8 := rfl
-          refine ⟨hs8, by omega, sd, hmem, BitVec.eq_of_toNat_eq hposEq, hown', hsib, h4⟩
+          have hcap6 : bgsCap BGS_L = 8 := rfl
+          refine ⟨hs7, by omega, sd, hmem, BitVec.eq_of_toNat_eq hposEq, hown', hsib, h5⟩
       · intro j
-        have hj6 : j.val < 6 := by have := j.isLt; unfold BGS_L at *; omega
+        have hj7 : j.val < 7 := by have := j.isLt; unfold BGS_L at *; omega
         have hdiscJ := hedgeDisc j
         obtain ⟨sd, hmem, hposEq, hownEq, hdisj⟩ := hrun.bgsEdgeDisclosed pos s (bgsOpenOwner gd s) j _ _ (Nat.sub_le _ _) hdiscJ
         refine ⟨sd, hmem, BitVec.eq_of_toNat_eq hposEq, Fin.ext (by simpa [bgsOpenOwner] using congrArg Fin.val hownEq), ?_⟩
         rcases hdisj with hon | ⟨hsibEq, hstLe⟩
         · exact Or.inl (by simpa [BGS_L] using hon)
         · right
-          have hdivEq : (sd.leaves s).val / 2 ^ (4 - j.val) = (gd.leaves s).val / 2 ^ (4 - j.val) :=
+          have hdivEq : (sd.leaves s).val / 2 ^ (5 - j.val) = (gd.leaves s).val / 2 ^ (5 - j.val) :=
             siblingIdx_inj (by simpa [BGS_L] using hsibEq)
           refine ⟨hdivEq, ?_⟩
-          have h1 := layerCw_cap gd s.val ⟨j.val, hj6⟩
-          have h2 := layerCw_cap sd s.val ⟨j.val, hj6⟩
+          have h1 := layerCw_cap gd s.val ⟨j.val, hj7⟩
+          have h2 := layerCw_cap sd s.val ⟨j.val, hj7⟩
           dsimp only at h1 h2
-          change bgsCap j.val - (layerCw sd s.val ⟨j.val, hj6⟩).val ≤
-              bgsCap j.val - (layerCw gd s.val ⟨j.val, hj6⟩).val at hstLe
+          change bgsCap j.val - (layerCw sd s.val ⟨j.val, hj7⟩).val ≤
+              bgsCap j.val - (layerCw gd s.val ⟨j.val, hj7⟩).val at hstLe
           omega
     refine ⟨?_, ?_⟩
     · intro hlt
-      obtain ⟨cr, hcr, hcrEq⟩ := hchild hlt
-      refine ⟨cr, hcr, ?_⟩
-      have hownNext : (⟨(gd.leaves s).val + 32 * ((bgsOpenOwner gd s).val % 4), by
-          have hl : (gd.leaves s).val < 32 := (gd.leaves s).isLt
-          change (gd.leaves s).val + 32 * ((bgsOpenOwner gd s).val % 4) < 128; omega⟩ : Fin BGS_O_MID) =
-          bgsOpenOwner gd ⟨rem + 1, hlt⟩ := by
-        apply Fin.ext
-        simp only [bgsOpenOwner, openOwner, openOwnerNat, s, hsLt, ↓reduceDIte]
-      rw [hownNext] at hcrEq
-      exact hcrEq
+      exact hchild hlt
     · intro s' hs'
       by_cases hseq : s'.val = rem
       · have hsEq : s' = s := Fin.ext hseq
@@ -277,33 +268,33 @@ theorem bgsVerifyFtsM_backward2899 {h : Hash} {v : CircuitVals} {disclosed : Lab
   let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
   unfold bgsVerifyFtsM at hfts
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure] at hfts
-  obtain ⟨a0, a1, a2, a3, hA⟩ : ∃ a0 a1 a2 a3 : Node, sliceNodes nodes BGS_OTREE_SIG_BASE BGS_U = [a0, a1, a2, a3] :=
-    ⟨_, _, _, _, rfl⟩
+  obtain ⟨a0, a1, a2, hA⟩ : ∃ a0 a1 a2 : Node, sliceNodes nodes BGS_OTREE_SIG_BASE BGS_U = [a0, a1, a2] :=
+    ⟨_, _, _, rfl⟩
   rw [hA] at hfts
-  simp only [show BGS_U - 1 = 3 from rfl, List.take, List.getD_cons_succ, List.getD_cons_zero] at hfts
+  simp only [show BGS_U - 1 = 2 from rfl, List.take, List.getD_cons_succ, List.getD_cons_zero] at hfts
   set owner0Root := evalWithAnswerFn h (bgsVerifyLayersM gd nodes BGS_R none)
-  set top := evalWithAnswerFn h (bgsVerifyMerkleM gd.pos.toNat 0 gd.uIdx.val [a0, a1, a2] owner0Root)
-  have hidx2 : gd.uIdx.val / 2 ^ 3 < 2 := by
+  set top := evalWithAnswerFn h (bgsVerifyMerkleM gd.pos.toNat 0 gd.uIdx.val [a0, a1] owner0Root)
+  have hidx2 : gd.uIdx.val / 2 ^ 2 < 2 := by
     have := gd.uIdx.isLt; simp only [BGS_O] at this; omega
-  have hfnM : ∀ (a b : Nat) (ha : a < 2 ^ (BGS_U - 3)) (hb : b < 2 ^ (BGS_U - 3)), a = b →
-      labelNode v (.inr (bgsMerkleSite pos 3 a (by decide) ha)) = labelNode v (.inr (bgsMerkleSite pos 3 b (by decide) hb)) := by
+  have hfnM : ∀ (a b : Nat) (ha : a < 2 ^ (BGS_U - 2)) (hb : b < 2 ^ (BGS_U - 2)), a = b →
+      labelNode v (.inr (bgsMerkleSite pos 2 a (by decide) ha)) = labelNode v (.inr (bgsMerkleSite pos 2 b (by decide) hb)) := by
     rintro a _ _ _ rfl; rfl
-  have hts : merkleNodeOf top = labelNode v (.inr (bgsMerkleSite pos 3 (gd.uIdx.val / 2 ^ 3) (by decide)
+  have hts : merkleNodeOf top = labelNode v (.inr (bgsMerkleSite pos 2 (gd.uIdx.val / 2 ^ 2) (by decide)
         (by simpa [BGS_U] using hidx2))) ∧
-      a3 = labelNode v (.inr (bgsMerkleSite pos 3 (siblingIdx (gd.uIdx.val / 2 ^ 3)) (by decide)
-        (by have : siblingIdx (gd.uIdx.val / 2 ^ 3) < 2 := by unfold siblingIdx; split_ifs <;> omega
+      a2 = labelNode v (.inr (bgsMerkleSite pos 2 (siblingIdx (gd.uIdx.val / 2 ^ 2)) (by decide)
+        (by have : siblingIdx (gd.uIdx.val / 2 ^ 2) < 2 := by unfold siblingIdx; split_ifs <;> omega
             simpa [BGS_U] using this))) := by
     unfold mergedChildren forestChildren at hfts
-    have h01 : gd.uIdx.val / 2 ^ 3 = 0 ∨ gd.uIdx.val / 2 ^ 3 = 1 := by
-      generalize gd.uIdx.val / 2 ^ 3 = q at hidx2 ⊢; omega
+    have h01 : gd.uIdx.val / 2 ^ 2 = 0 ∨ gd.uIdx.val / 2 ^ 2 = 1 := by
+      generalize gd.uIdx.val / 2 ^ 2 = q at hidx2 ⊢; omega
     rcases h01 with h0 | h1
-    · simp only [show BGS_U - 1 = 3 from rfl, h0, Nat.zero_mod, ↓reduceIte, Prod.mk.injEq] at hfts
+    · simp only [show BGS_U - 1 = 2 from rfl, h0, Nat.zero_mod, ↓reduceIte, Prod.mk.injEq] at hfts
       refine ⟨hfts.1.trans (hfnM _ _ _ _ h0.symm), hfts.2.trans (hfnM _ _ _ _ ?_)⟩
       rw [h0]; rfl
-    · simp only [show BGS_U - 1 = 3 from rfl, h1, Nat.one_mod, one_ne_zero, ↓reduceIte, Prod.mk.injEq] at hfts
+    · simp only [show BGS_U - 1 = 2 from rfl, h1, Nat.one_mod, one_ne_zero, ↓reduceIte, Prod.mk.injEq] at hfts
       refine ⟨hfts.2.trans (hfnM _ _ _ _ h1.symm), hfts.1.trans (hfnM _ _ _ _ ?_)⟩
       rw [h1]; rfl
-  have hm := bgsVerifyMerkleM_backward hrun.toUniv pos gd.uIdx [a0, a1, a2] 0 rfl owner0Root
+  have hm := bgsVerifyMerkleM_backward hrun.toUniv pos gd.uIdx [a0, a1] 0 rfl owner0Root
     (by simp only [pow_zero, Nat.div_one]; exact hts.1)
   have howner0 : siteRed (bgsOwnerRootSite pos ⟨0, by decide⟩ ⟨gd.uIdx.val, lt_of_lt_of_le gd.uIdx.isLt (by decide)⟩)
       (evalWithAnswerFn h (bgsVerifyLayersM gd nodes BGS_R none)) =
@@ -314,16 +305,16 @@ theorem bgsVerifyFtsM_backward2899 {h : Hash} {v : CircuitVals} {disclosed : Lab
   refine ⟨fun s => (hl.2 s s.isLt).1, fun s => (hl.2 s s.isLt).2, ?_⟩
   rw [hA]
   unfold bgsMerkleAuthPath
-  have hU := map_finRange_congr13 (show BGS_U = 3 + 1 from rfl)
+  have hU := map_finRange_congr13 (show BGS_U = 2 + 1 from rfl)
     (fun h : Fin BGS_U => labelNode v (.inr (bgsMerkleSite pos h.val (siblingIdx (gd.uIdx.val / 2 ^ h.val))
       (le_of_lt h.isLt) (siblingIdx_div_pow_lt (by simpa [BGS_O, BGS_U] using gd.uIdx.isLt) h.isLt))))
-    (fun h : Fin (3 + 1) => labelNode v (.inr (bgsMerkleSite pos h.val
-      (siblingIdx (gd.uIdx.val / 2 ^ h.val)) (by have := h.isLt; have : BGS_U = 4 := rfl; omega)
+    (fun h : Fin (2 + 1) => labelNode v (.inr (bgsMerkleSite pos h.val
+      (siblingIdx (gd.uIdx.val / 2 ^ h.val)) (by have := h.isLt; have : BGS_U = 3 := rfl; omega)
       (siblingIdx_div_pow_lt (by simpa [BGS_O, BGS_U] using gd.uIdx.isLt)
-        (by have := h.isLt; have : BGS_U = 4 := rfl; omega)))))
+        (by have := h.isLt; have : BGS_U = 3 := rfl; omega)))))
     (fun _ _ _ => rfl)
   refine Eq.trans ?_ hU.symm
-  rw [map_finRange_succ13, show [a0, a1, a2, a3] = [a0, a1, a2] ++ [a3] from rfl, hts.2]
+  rw [map_finRange_succ13, show [a0, a1, a2] = [a0, a1] ++ [a2] from rfl, hts.2]
   congr 1
   rw [hm.2]
   apply map_finRange_congr13 (by simp)

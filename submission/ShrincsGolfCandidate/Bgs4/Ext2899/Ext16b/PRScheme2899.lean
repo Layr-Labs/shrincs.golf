@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.Ext12.PosOnlyPR2899
 
 /-!
-# EXT-16B · `PRScheme2899`: the scheme side of path rejection (`9L5-2883` `Scheme.lean`)
+# EXT-16B · `PRScheme2899`: the scheme side of path rejection (EXT-6 `Scheme.lean`, SHA-256 `fae8303d…`)
 
 Everything here is deterministic: it holds for every hash function `h : Hash`.
 
@@ -264,7 +264,7 @@ theorem dep_bgsOwnerSubtreeM (skSeed : BitVec 128) (pos layer owner : Nat) (rNex
 theorem dep_bgsOwnerTreeM (skSeed : BitVec 128) (pos layer owner : Nat) (rNext : Option (List (BitVec 256)))
     (tl : Option Nat) (cw : Option BgsDigits) :
     DepOn T01 (bgsOwnerTreeM skSeed pos layer owner rNext tl cw) :=
-  dep_bgsOwnerSubtreeM skSeed pos layer owner rNext tl cw 4 0
+  dep_bgsOwnerSubtreeM skSeed pos layer owner rNext tl cw 5 0
 
 theorem dep_bgsMerklePairM (pos hgt : Nat) :
     ∀ n (cur : List (BitVec 256)), cur.length ≤ n → ∀ idx acc, DepOn T01 (bgsMerklePairM pos hgt idx cur acc) := by
@@ -301,7 +301,7 @@ theorem canonBgsLayerRoots_congr {h h' : Hash} (hh : ∀ q, T01 q → h q = h' q
   | zero =>
     simp only [canonBgsLayerRoots]
     refine List.map_congr_left fun owner _ => ?_
-    rw [dep_bgsOwnerTreeM skSeed pos 8 owner none none none h h' hh]
+    rw [dep_bgsOwnerTreeM skSeed pos 7 owner none none none h h' hh]
   | succ k ih =>
     simp only [canonBgsLayerRoots]
     rw [ih]
@@ -312,7 +312,7 @@ theorem canonForestChildren_congr {h h' : Hash} (hh : ∀ q, T01 q → h q = h' 
     canonForestChildren h skSeed pos = canonForestChildren h' skSeed pos := by
   have htop : canonForestTop h skSeed pos = canonForestTop h' skSeed pos := by
     unfold canonForestTop
-    rw [canonBgsLayerRoots_congr hh skSeed pos 8, dep_bgsMerkleReduceM _ _ _ _ _ _ h h' hh]
+    rw [canonBgsLayerRoots_congr hh skSeed pos 7, dep_bgsMerkleReduceM _ _ _ _ _ _ h h' hh]
   unfold canonForestChildren
   rw [htop]
 

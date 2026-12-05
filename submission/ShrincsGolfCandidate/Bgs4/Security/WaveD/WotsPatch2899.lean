@@ -1,21 +1,21 @@
 import ShrincsGolfCandidate.Bgs4.Security.Circuit
 
 /-!
-# `S = 2,883 B`: `H_wots` patching law (`474`-multiplicity decoder) and the pair-site lemma (`WotsPatch2899.lean`)
+# `S = 2,899 B`: `H_wots` patching law (`489`-multiplicity decoder) and the pair-site lemma (`WotsPatch2899.lean`)
 
-Companion of `Security/Circuit.lean` for the blind game (`BlindGameR97` / `BlindBoundMaxForm`):
+EXT-8 companion of `Security/Circuit.lean` for EXT-3's blind game (`BlindGameR97` / `BlindBoundMaxForm`):
 
 1. **Generic sampling / patching** (self-contained copies of the Wave D §4a/§4b primitives, so this module does
    not depend on `BlindGame`): `sampleVec`, `patchAt`, `patchAt_law` (patching the first decoding entry of a
    uniform search vector with an independent target preserves the law) and `reencode_single_law` (a decoder
    whose accepted answers factor as `value × fiber` re-encodes uniformly).
-2. **`H_wots` at the 2,883 B decoder** (`decodeHWots`: hit `474/2^136`, `w1' = ans[64,136)` 72-bit, top 120 bits
+2. **`H_wots` at the 2,899 B decoder** (`decodeHWots`: hit `489/2^136`, `w1' = ans[64,136)` 72-bit, top 120 bits
    free): `ValidWots`, `sampleValidWots` (uniform over the `N_HTX l` accepted codewords), `reencodeWots`,
-   `decodeValidWots`, **`wotsAcceptEquiv`** (`accepted answers ≃ codeword × (Fin 474 × BitVec 120)`) and
+   `decodeValidWots`, **`wotsAcceptEquiv`** (`accepted answers ≃ codeword × (Fin 489 × BitVec 120)`) and
    **`patchWots_law`**.
-3. **`Disclosed2899`**: the Wave D upward-closed disclosure predicate ported to the 2,883 B labels (D180
-   `layerCw`; on the bottom BGS layer the sibling leaf's guard top is disclosed when the depth-4 edge digit is
-   `cap 4`, because bottom leaf = guard top), and the **pair-site lemma** `pair_site_all_or_none` /
+3. **`Disclosed2899`**: the Wave D upward-closed disclosure predicate ported to the 2,899 B labels (D180
+   `layerCw`; on the bottom BGS layer the sibling leaf's guard top is disclosed when the depth-5 edge digit is
+   `cap 5`, because bottom leaf = guard top), and the **pair-site lemma** `pair_site_all_or_none` /
    **`pair_site_undisclosed_ne_one`**: at `bgsNode`, `bgsMerkle`, `htLeaf`, `htH` the parents are disclosed all
    together or not at all, so the number of undisclosed parents is never exactly `1`.
 -/
@@ -242,7 +242,7 @@ theorem reencode_single_law {B F : Type} [DecidableEq F] (dec : BitVec 256 → O
     rw [tsum_eq_single z (fun y hy => by simp [hy])]
     simp
 
-/-! ### 3. `H_wots` at the 2,883 B decoder (`474`-multiplicity) -/
+/-! ### 3. `H_wots` at the 2,899 B decoder (`489`-multiplicity) -/
 
 /-- Accepted Method-B WOTS+C codewords at HT layer `l` (`wotsValidX l v`: valid, `≤ 1` step-1 digit). -/
 abbrev ValidWots (l : Nat) := { v : WotsDigits // wotsValidX l v }
@@ -272,7 +272,7 @@ theorem probOutput_sampleValidWots (l : Nat) (v : ValidWots l) :
   rw [Nat.sub_add_cancel (N_HTX_pos l)]
 
 /-- Re-encode a 256-bit `H_wots` answer at layer `l` to decode to `v`, keeping its top `120` bits and
-    its hit-multiplicity index `w1' / W1 < 474`. -/
+    its hit-multiplicity index `w1' / W1 < 489`. -/
 def reencodeWots (l : Nat) (y : BitVec 256) (v : ValidWots l) : BitVec 256 :=
   hwBuild (y.extractLsb' 136 120) (wotsEnc0 l v.1) (wotsEnc1 l v.1 + htW1 l * ((hWotsW1 y).toNat / htW1 l))
 
@@ -308,7 +308,7 @@ theorem decodeValidWots_reencodeWots (l : Nat) (y : BitVec 256) (v v0 : ValidWot
   have hy' := (decodeValidWots_eq_some_iff l y v0).mp hy
   exact decodeHWots_hwBuild l _ v.2 (hitIdx_lt (by rw [hy']; rfl))
 
-/-- The accepted `H_wots` answers split as codeword × (multiplicity index `< 474` × top 120 bits). -/
+/-- The accepted `H_wots` answers split as codeword × (multiplicity index `< 489` × top 120 bits). -/
 noncomputable def wotsAcceptEquiv (l : Nat) :
     {a : BitVec 256 // (decodeValidWots l a).isSome = true} ≃ ValidWots l × (Fin WOTS_HIT_K × BitVec 120) where
   toFun a := (Option.get _ a.2, ⟨(hWotsW1 a.1).toNat / htW1 l, hitIdx_lt (by
@@ -357,7 +357,7 @@ theorem patchWots_law (l : Nat) (M : Nat) :
   · intro y hy b
     rfl
 
-/-! ### 3b. `Disclosed2899`: the upward-closed disclosure predicate at the 2,883 B labels -/
+/-! ### 3b. `Disclosed2899`: the upward-closed disclosure predicate at the 2,899 B labels -/
 
 /-- Exact upward-closed set of disclosed circuit labels given `sd` and `sw`. -/
 def Disclosed2899 (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) : Label → Prop
@@ -369,16 +369,16 @@ def Disclosed2899 (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsD
         ((gd.leaves layer = leaf ∧
           bgsCap BGS_L - (layerCw gd layer.val ⟨BGS_L, by decide⟩).val ≤ step.val + 1) ∨
          (layer.val + 1 = BGS_R ∧ step.val + 1 = bgsCap BGS_L ∧ siblingIdx (gd.leaves layer).val = leaf.val ∧
-          (layerCw gd layer.val ⟨4, by decide⟩).val = bgsCap 4))
+          (layerCw gd layer.val ⟨5, by decide⟩).val = bgsCap 5))
   | .inr (.bgsLeaf pos layer owner leaf) =>
       ∃ gd ∈ sd, gd.pos.toNat = pos.val ∧ openOwner gd layer = owner ∧
         (gd.leaves layer = leaf ∨
           (siblingIdx (gd.leaves layer).val = leaf.val ∧
-            (layerCw gd layer.val ⟨4, by decide⟩).val = bgsCap 4))
+            (layerCw gd layer.val ⟨5, by decide⟩).val = bgsCap 5))
   | .inr (.bgsEdgeChain pos layer owner depth nodeIdx step) =>
       ∃ gd ∈ sd, gd.pos.toNat = pos.val ∧ openOwner gd layer = owner ∧
-        ((gd.leaves layer).val / 2 ^ (4 - depth.val) = nodeIdx.val ∨
-         (siblingIdx ((gd.leaves layer).val / 2 ^ (4 - depth.val)) = nodeIdx.val ∧
+        ((gd.leaves layer).val / 2 ^ (5 - depth.val) = nodeIdx.val ∨
+         (siblingIdx ((gd.leaves layer).val / 2 ^ (5 - depth.val)) = nodeIdx.val ∧
            bgsCap depth.val - (layerCw gd layer.val ⟨depth.val, lt_trans depth.isLt (by decide)⟩).val ≤ step.val + 1))
   | .inr (.bgsNode pos layer owner depth nodeIdx) =>
       ∃ gd ∈ sd, gd.pos.toNat = pos.val ∧
@@ -455,16 +455,16 @@ theorem pair_site_all_or_none (sd : List GoodDigest) (sw : WotsLeaf → Option (
       constructor
       · rintro ⟨gd, hm, hp, ho, hx⟩
         refine ⟨gd, hm, hp, ho, ?_⟩
-        have hx' : ((gd.leaves layer).val / 2 ^ (4 - depth.val) = 2 * idx.val ∨
-            siblingIdx ((gd.leaves layer).val / 2 ^ (4 - depth.val)) = 2 * idx.val) := by
+        have hx' : ((gd.leaves layer).val / 2 ^ (5 - depth.val) = 2 * idx.val ∨
+            siblingIdx ((gd.leaves layer).val / 2 ^ (5 - depth.val)) = 2 * idx.val) := by
           rcases hx with h | ⟨h, _⟩ <;> [exact Or.inl h; exact Or.inr h]
         rcases (sib_pair_iff idx.val _).mp hx' with h | h
         · exact Or.inl h
         · exact Or.inr ⟨h, by omega⟩
       · rintro ⟨gd, hm, hp, ho, hx⟩
         refine ⟨gd, hm, hp, ho, ?_⟩
-        have hx' : ((gd.leaves layer).val / 2 ^ (4 - depth.val) = 2 * idx.val + 1 ∨
-            siblingIdx ((gd.leaves layer).val / 2 ^ (4 - depth.val)) = 2 * idx.val + 1) := by
+        have hx' : ((gd.leaves layer).val / 2 ^ (5 - depth.val) = 2 * idx.val + 1 ∨
+            siblingIdx ((gd.leaves layer).val / 2 ^ (5 - depth.val)) = 2 * idx.val + 1) := by
           rcases hx with h | ⟨h, _⟩ <;> [exact Or.inl h; exact Or.inr h]
         rcases (sib_pair_iff idx.val _).mpr hx' with h | h
         · exact Or.inl h
@@ -484,9 +484,9 @@ theorem pair_site_all_or_none (sd : List GoodDigest) (sw : WotsLeaf → Option (
   | bgsMerkle pos h idx =>
     rcases h with ⟨_ | k, hk⟩
     · have key : Disclosed2899 sd sw (.inr (bgsOwnerRootSite pos ⟨0, by decide⟩ ⟨2 * idx.val, by
-            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_O_MID]; simp only [BGS_U] at this; omega⟩)) ↔
+            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_T]; simp only [BGS_U] at this; omega⟩)) ↔
           Disclosed2899 sd sw (.inr (bgsOwnerRootSite pos ⟨0, by decide⟩ ⟨2 * idx.val + 1, by
-            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_O_MID]; simp only [BGS_U] at this; omega⟩)) := by
+            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_T]; simp only [BGS_U] at this; omega⟩)) := by
         simp only [bgsOwnerRootSite, Disclosed2899, ↓reduceIte, and_true]
         constructor
         · rintro ⟨gd, hm, hp, hx⟩
@@ -495,22 +495,22 @@ theorem pair_site_all_or_none (sd : List GoodDigest) (sw : WotsLeaf → Option (
               2 * idx.val) := by
             rcases hx with h | ⟨_, h⟩
             · exact Or.inl (congrArg Fin.val h)
-            · right; simpa [openOwner, openOwnerNat] using h
+            · right; simpa [openOwner] using h
           rcases (sib_pair_iff idx.val _).mp hx' with h | h
           · exact Or.inl (Fin.ext h)
-          · exact Or.inr ⟨trivial, by simpa [openOwner, openOwnerNat] using h⟩
+          · exact Or.inr ⟨trivial, by simpa [openOwner] using h⟩
         · rintro ⟨gd, hm, hp, hx⟩
           refine ⟨gd, hm, hp, ?_⟩
           have hx' : ((openOwner gd ⟨0, by decide⟩).val = 2 * idx.val + 1 ∨
               siblingIdx (openOwner gd ⟨0, by decide⟩).val = 2 * idx.val + 1) := by
             rcases hx with h | ⟨_, h⟩
             · exact Or.inl (congrArg Fin.val h)
-            · right; simpa [openOwner, openOwnerNat] using h
+            · right; simpa [openOwner] using h
           rcases (sib_pair_iff idx.val _).mpr hx' with h | h
           · exact Or.inl (Fin.ext h)
-          · exact Or.inr ⟨trivial, by simpa [openOwner, openOwnerNat] using h⟩
+          · exact Or.inr ⟨trivial, by simpa [openOwner] using h⟩
       by_cases hD : Disclosed2899 sd sw (.inr (bgsOwnerRootSite pos ⟨0, by decide⟩ ⟨2 * idx.val, by
-            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_O_MID]; simp only [BGS_U] at this; omega⟩))
+            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_T]; simp only [BGS_U] at this; omega⟩))
       · left; intro u hu
         simp only [parents, bgsMerkleSite, List.mem_cons, List.not_mem_nil, or_false] at hu
         rcases hu with rfl | rfl

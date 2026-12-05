@@ -1,9 +1,9 @@
 import ShrincsGolfCandidate.Bgs4.Security.Circuit
 
 /-!
-# `S = 2,883 B` blind game, §1: exact query framing and secret extraction (`BlindGame2899/Frame.lean`)
+# `S = 2,899 B` blind game, §1: exact query framing and secret extraction (`BlindGame2899/Frame.lean`)
 
-Port of `BlindGame` §1 onto `9L5-2883` (`Scheme` and `Circuit`).
+EXT-13 port of Wave D's `Security/BlindGame.lean` §1 onto EXT-6's 2,899 B core and EXT-8's `Circuit`.
 Two frames change shape relative to Wave D:
 
 * `hMsgFrame` recovers the raw 97-bit `R : RVal` (words 1..2: `R[0,64)`, `R[64,97)`) instead of a `Node`.
@@ -341,7 +341,7 @@ def prfSeedsFromFields (kind layer word1 idx1 idx2 : Nat) : List Seed :=
     if hlay : layer < BGS_R then
       if hpos : pos < 2 ^ H_TOTAL then
         if hbkt : bkt = 0 then
-          if hown : owner < BGS_O_MID then
+          if hown : owner < BGS_T then
             if hp : idx1 < BGS_T / 2 then
               [.bgs ⟨pos, hpos⟩ ⟨layer, hlay⟩ ⟨owner, hown⟩ ⟨2 * idx1, by unfold BGS_T at *; omega⟩,
                .bgs ⟨pos, hpos⟩ ⟨layer, hlay⟩ ⟨owner, hown⟩ ⟨2 * idx1 + 1, by unfold BGS_T at *; omega⟩]
@@ -388,7 +388,7 @@ private theorem prfSeedsFromFields_mem_of_prfFrameFromFields {skSeed : BitVec 12
       · rw [dif_pos hpos] at hf ⊢
         by_cases hbkt : (word1 / 2 ^ 40) % 2 ^ 8 = 0
         · rw [dif_pos hbkt] at hf ⊢
-          by_cases hown : word1 / 2 ^ 48 < BGS_O_MID
+          by_cases hown : word1 / 2 ^ 48 < BGS_T
           · rw [dif_pos hown] at hf ⊢
             by_cases hp : idx1 < BGS_T / 2
             · rw [dif_pos hp] at hf ⊢

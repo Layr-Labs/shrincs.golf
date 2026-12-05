@@ -2,11 +2,14 @@ import ShrincsGolfCandidate.Bgs4.Scheme
 import ShrincsGolfCandidate.Bgs4.PublicWire
 
 /-!
-# Programs on the transmitted format (`2,883 B`)
+# Programs on the transmitted format (`2,898 B`)
 
-`publicProgram` wraps `Scheme.idealProgram` with the identity wire transform of `PublicWire`
-(`PUB_BYTES = S_BYTES = 2,883`, `widen := id`, `compact := id`, `Normalized _ := True`).
-Key generation, signing, and verification are unchanged and make the exact same hash calls.
+`publicProgram` is `Scheme.idealProgram` behind the wire transform of `PublicWire`: the signer's wire is
+compacted, a received signature is widened before verification. Key generation is unchanged. The transform
+makes no hash calls, so evaluation, compression blocks and oracle calls are those of the ideal programs.
+
+An encodable signature has a zero hole (`encodeSig_normalized`): the `SMALL` value is below `2^1171`
+because the counter radices are `htWireRadix`. Hence widening a compacted honest signature returns it.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.PublicScheme
@@ -15,6 +18,7 @@ open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.PublicWire
+open ShrincsGolfCandidate.Bgs4.Security.WaveD
 
 /-- The three programs on the transmitted signature format. -/
 def publicProgram : (p : Program) → Input pubSizes p → OracleComp HashSpec (Option (Output pubSizes p))
@@ -22,8 +26,26 @@ def publicProgram : (p : Program) → Input pubSizes p → OracleComp HashSpec (
   | .sign, input => (Option.map compact) <$> signIdeal input
   | .verify, (msg, pk, w) => verifyIdeal (msg, pk, widen w)
 
-/-- Every encodable signature is normalized (`Normalized _ := True`). -/
-theorem encodeSig_normalized {p : ParsedSig} (_hp : Encodable p) : Normalized (encodeSig p) := trivial
+set_option maxRecDepth 100000 in
+/-- With the transmitted counter radices the `SMALL` value has at most `1,171` bits. -/
+theorem smallRadices_prod_lt_hole : smallRadices.prod < 2 ^ 1171 := by decide +kernel
+
+theorem smallOf_lt_hole {p : ParsedSig} (hp : Encodable p) : smallOf p < 2 ^ 1171 :=
+  lt_of_lt_of_le (FracCodec.encode_lt (valid_smallDigits hp)) smallRadices_prod_lt_hole.le
+
+/-- The hole of an encodable signature is zero. -/
+theorem encodeSig_normalized {p : ParsedSig} (hp : Encodable p) : Normalized (encodeSig p) := by
+  constructor
+  · apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    rw [BitVec.getLsbD_extractLsb', getLsbD_encodeSig _ _ (by unfold S_BYTES; omega)]
+    have hlt : 1171 + i < 1186 := by omega
+    simp only [hi, decide_true, Bool.true_and, sigBit, hlt, if_true]
+    rw [show (0 : BitVec 15).getLsbD i = false by simp]
+    exact Nat.testBit_lt_two_pow (lt_of_lt_of_le (smallOf_lt_hole hp)
+      (Nat.pow_le_pow_right (by decide) (Nat.le_add_right 1171 i)))
+  · rw [getLsbD_encodeSig _ _ (by decide)]
+    simp [sigBit]
 
 theorem widen_compact_encodeSig {p : ParsedSig} (hp : Encodable p) :
     widen (compact (encodeSig p)) = encodeSig p :=
@@ -53,9 +75,14 @@ theorem decodes_of_verify (h : Hash) (msg : Message) (pk : PublicKey) (sig : Byt
     simp only [hd, evalWithAnswerFn_pure] at hv
     cases hv
 
-/-- Every signature the ideal signer returns is normalized (`Normalized _ := True`). -/
-theorem sign_normalized (_h : Hash) (_input : SecretKey × Message) (sig : Bytes S_BYTES)
-    (_hs : evalWithAnswerFn _h (signIdeal _input) = some sig) : Normalized sig := trivial
+/-- Every signature the ideal signer returns has a zero hole. -/
+theorem sign_normalized (h : Hash) (input : SecretKey × Message) (sig : Bytes S_BYTES)
+    (hs : evalWithAnswerFn h (signIdeal input) = some sig) : Normalized sig := by
+  obtain ⟨sk, msg⟩ := input
+  obtain ⟨pk, hpk⟩ := keygen_exists h sk
+  obtain ⟨p, hp⟩ := decodes_of_verify h msg pk sig (honest_correct h sk msg pk sig hpk hs)
+  rw [← encodeSig_of_decodeSig hp]
+  exact encodeSig_normalized (decodeSig_encodable hp)
 
 theorem widen_compact_sign (h : Hash) (input : SecretKey × Message) (sig : Bytes S_BYTES)
     (hs : evalWithAnswerFn h (signIdeal input) = some sig) : widen (compact sig) = sig :=

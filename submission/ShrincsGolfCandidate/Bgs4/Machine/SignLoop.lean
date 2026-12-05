@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Machine.SignStart
 
 /-!
-# `S = 2,883 B` signer: the trial-loop invariant and its glue chains (`SignLoop.lean`)
+# `S = 2,899 B` signer: the trial-loop invariant and its glue chains (`SignLoop.lean`)
 
 - `LoopInv`: the state at `sign_hmsg_loop` (word 45) before trial `i` with memo `m`.
 - `next_chain`: a trial that is not accepted (`sign_hmsg_next`): back to `LoopInv (i+1) m`, or `sign_fail`.
@@ -86,11 +86,11 @@ theorem reject_chain (sk : SecretKey) (msg : Message) (r0 : RVal) (i : Nat) (m :
     exact ⟨k1 + n2, s1, by omega, hst1.trans hst2, by rw [if_pos hkc]; exact hcase⟩
   rw [if_neg hkc] at hcase
   obtain ⟨hpc1', hcnt1⟩ := hcase
-  have hmem12 : MemEqOutside [memoRange, (0x1E038, 0x1E040)] s s1 := by
+  have hmem12 : MemEqOutside [memoRange, (0x1D038, 0x1D040)] s s1 := by
     intro a ha
     rw [hmem2 a (fun r hr => by simp at hr; subst hr; exact ha _ (by simp)),
       hmem1 a (fun r hr => by simp at hr; subst hr; exact ha _ (by simp))]
-  have hfar1 : ∀ a : Word, (a.toNat < 0x10000 ∨ 0x1E040 ≤ a.toNat) → s1.getMem a = s.getMem a := fun a ha =>
+  have hfar1 : ∀ a : Word, (a.toNat < 0x10000 ∨ 0x1D040 ≤ a.toNat) → s1.getMem a = s.getMem a := fun a ha =>
     hmem12 a (fun r hr => by
       simp [memoRange] at hr; rcases hr with rfl | rfl <;> (dsimp only; omega))
   have hregs12 : RegsPreserved memoRejectClob s s1 :=

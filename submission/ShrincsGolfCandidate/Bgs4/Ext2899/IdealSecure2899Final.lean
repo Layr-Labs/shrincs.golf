@@ -225,13 +225,14 @@ theorem aOf_Pfam_le (ω : Sec) : Ext12.aOf (Pfam ω) ≤ ENNReal.ofReal Ext12.aA
   have hS : (Ext12.survivors (Fwots ω.wotsRaw)).card ≤ HT_INST := by
     have := Finset.card_le_univ (Ext12.survivors (Fwots ω.wotsRaw))
     rwa [Fintype.card_fin] at this
-  have hnum : HMSG_FIBER * ((Ext12.survivors (Fwots ω.wotsRaw)).card * Ext16b.bodyCard) ≤
-      HMSG_FIBER * (HT_INST * Ext16b.bodyCard) := by gcongr
+  have hnum : HMSG_MULT * ((Ext12.survivors (Fwots ω.wotsRaw)).card * Ext16b.bodyCard) ≤
+      HMSG_MULT * (HT_INST * Ext16b.bodyCard) := by gcongr
   have h256 : (0 : ℝ) < ((2 ^ 256 : ℕ) : ℝ) := by positivity
   rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast ((2 ^ 256 : ℕ)), ← ENNReal.ofReal_div_of_pos h256]
   refine ENNReal.ofReal_le_ofReal ?_
-  rw [Ext16b.aAcc_eq_hmsg]
-  rw [div_le_div_iff_of_pos_right (by positivity)]
+  unfold Ext12.aAcc
+  rw [show ((2 ^ 256 : ℕ) : ℝ) = (2 : ℝ) ^ 256 by norm_num]
+  rw [div_le_div_iff_of_pos_right (by positivity), ← Ext16b.HMSG_aAcc_num]
   exact_mod_cast hnum
 
 /-! ### 3. `PRTailHyp` for `sampleEnv` via i.i.d. `sampleVec` -/
@@ -594,7 +595,7 @@ theorem runO_snd_le {G Msg D : Type} [DecidableEq G] [DecidableEq Msg] (P : R97.
       exact Nat.succ_le_succ (ih rem srem s' q hq)
 
 theorem c2899_eq_ofReal : c2899 = ENNReal.ofReal Ext12.c2899 := by
-  change (((2 ^ 58 + 69 : ℕ) : ℝ≥0∞) / ((69 * 2 ^ 179 : ℕ) : ℝ≥0∞)) = ENNReal.ofReal Ext12.c2899
+  change (((2 ^ 58 + 67 : ℕ) : ℝ≥0∞) / ((67 * 2 ^ 179 : ℕ) : ℝ≥0∞)) = ENNReal.ofReal Ext12.c2899
   unfold Ext12.c2899
   rw [ENNReal.ofReal_div_of_pos (by positivity)]
   congr 1 <;> norm_num
@@ -731,26 +732,26 @@ theorem ideal_secure_2899_of_O (hO : BlindProjOCount signPlain) :
         _ = 2 ^ 31 := by
             rw [show (2 : ℝ≥0∞) ^ 127 = 2 ^ 31 * 2 ^ 96 by rw [← pow_add],
               mul_assoc, ENNReal.mul_inv_cancel (by positivity) (by simp), mul_one]
-    have hε : (2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR + ENNReal.ofReal ((1 / 2 : ℝ) ^ 138) ≤
-        ENNReal.ofReal (2 * Ext12.epsPR + (1 / 2 : ℝ) ^ 138) := by
+    have hε : (2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR + ENNReal.ofReal ((1 / 2 : ℝ) ^ 135) ≤
+        ENNReal.ofReal (2 * Ext12.epsPR + (1 / 2 : ℝ) ^ 135) := by
       rw [ENNReal.ofReal_add (by unfold Ext12.epsPR; positivity) (by positivity),
         ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
     have hO5 := Ext16.O5_2899_GT_cap Q hQ1 le_rfl hQq hε
     have hchain : Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-        beta2899 Q + ((2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR + ENNReal.ofReal ((1 / 2 : ℝ) ^ 138)) := by
+        beta2899 Q + ((2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR + ENNReal.ofReal ((1 / 2 : ℝ) ^ 135)) := by
       calc Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv]
           ≤ Pr[= true | (simulateQ shared (gameTrimmed idealProgram Q adv)).run' ∅] := h1
         _ ≤ Pr[= true | (simulateQ shared (gameTrimmed (progWith signPlain) Q adv)).run' ∅] +
-              ENNReal.ofReal ((1 / 2 : ℝ) ^ 138) := h2
+              ENNReal.ofReal ((1 / 2 : ℝ) ^ 135) := h2
         _ ≤ Pr[= true | sampleFullSecrets M_FTS M_WOTS D >>= fun ω =>
               (simulateQ shared (detachedGame signPlain ω Q adv)).run' ∅] +
-              ENNReal.ofReal ((1 / 2 : ℝ) ^ 138) := add_le_add h3 le_rfl
+              ENNReal.ofReal ((1 / 2 : ℝ) ^ 135) := add_le_add h3 le_rfl
         _ ≤ expectedValue (sampleEnv D adv)
               (fun E : ProjH.Env => R97.Refined.r97Cost (Pfam E.e) covGT c2899 (Aof E adv Q) Q L2899) +
-              ENNReal.ofReal ((1 / 2 : ℝ) ^ 138) := add_le_add h4 le_rfl
-        _ ≤ (beta2899 Q + (2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR) + ENNReal.ofReal ((1 / 2 : ℝ) ^ 138) :=
+              ENNReal.ofReal ((1 / 2 : ℝ) ^ 135) := add_le_add h4 le_rfl
+        _ ≤ (beta2899 Q + (2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR) + ENNReal.ofReal ((1 / 2 : ℝ) ^ 135) :=
             add_le_add havg le_rfl
-        _ = beta2899 Q + ((2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR + ENNReal.ofReal ((1 / 2 : ℝ) ^ 138)) := add_assoc _ _ _
+        _ = beta2899 Q + ((2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR + ENNReal.ofReal ((1 / 2 : ℝ) ^ 135)) := add_assoc _ _ _
     exact hchain.trans (by simpa [SECURITY_BITS, beta2899] using hO5)
   · have hge : (2 ^ 127 : ℕ) ≤ Q := Nat.le_of_not_le hQ
     have hge' : (2 : ℝ≥0∞) ^ 127 ≤ (Q : ℝ≥0∞) := by exact_mod_cast hge
@@ -792,11 +793,11 @@ theorem termination_2899 : Machine.Images.submission.Termination := by
   | sign   => exact Machine.SignProof.sign_termination h input
   | verify => exact Machine.VerifyProof.verify_termination h input
 
-/-- The certificate of the submitted programs. They work on the transmitted `2,883 B` format
-    (`PublicScheme.publicProgram`); its security is the security of the internal `2,883 B` format
+/-- The certificate of the submitted programs. They work on the transmitted `2,898 B` format
+    (`PublicScheme.publicProgram`); its security is the security of the internal `2,899 B` format
     (`ideal_secure_2899_of_O`) transported by `PublicSecure.publicSecure`. -/
 theorem certificate_of_O (hO : BlindProjOCount signPlain) :
-    ShrincsGolf.Certificate Machine.Images.submission 576600 where
+    ShrincsGolf.Certificate Machine.Images.submission 579400 where
   admission := Machine.Images.admission
   completeness := Budgets.submission_completeness output_refines_2899
   compressionBudgets := Budgets.submission_compressionBudgets output_refines_2899 comp_refines_2899

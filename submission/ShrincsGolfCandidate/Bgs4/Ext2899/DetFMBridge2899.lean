@@ -230,12 +230,12 @@ theorem detFMHyp_of_adaptiveEarlyHit (P : Prm G D) (d : G) (hline : ∀ r i, P.l
           exact perStream_le P.accProb hp0 hp1 d P.T _ Q (qb_toG _ adv Q L _ ρ) j
       _ = (Q.choose j : ℝ≥0∞) * ((2 - P.accProb) / (Fintype.card G : ℝ≥0∞)) ^ j := ev_const _ _
 
-/-! ### 4. The `S = 2,883 B (bgs9l5-2883)` instance -/
+/-! ### 4. The `S = 2,899 B` instance -/
 
-/-- **`S = 2,883 B` (`bgs9l5-2883`) instance.** `G = ZMod 2^97` (counter mode `R_i = R₀ + i`,
-    `d = 1`), `Msg = Message = Bytes 32`, `R₀` uniform, `p = P.accProb`, at most `Q ≤ 2^127`
-    queries: `DetFMHyp` holds at `q = (2 − p)/2^97`, `q ≠ ⊤`, and `Q·q ≤ 2^31` (EXT-2's
-    `Qq_le_design` for `p > 0`; direct for the degenerate `p = 0`). -/
+/-- **`S = 2,899 B` instance.** `G = ZMod 2^97` (counter mode `R_i = R₀ + i`, `d = 1`),
+    `Msg = Message = Bytes 32`, `R₀` uniform, `p = P.accProb`, at most `Q ≤ 2^127` queries:
+    `DetFMHyp` holds at `q = (2 − p)/2^97`, `q ≠ ⊤`, and `Q·q ≤ 2^31` (EXT-2's `Qq_le_design` for
+    `p > 0`; direct for the degenerate `p = 0`). -/
 theorem detFMHyp_2899 {D : Type} (P : Prm (ZMod (2 ^ 97)) D)
     (hline : ∀ r i, P.line r i = r + (i : ZMod (2 ^ 97)))
     (hr0 : ∀ r, Pr[= r | P.r0Dist] = ((2 : ℝ≥0∞) ^ 97)⁻¹)
@@ -271,9 +271,8 @@ theorem detFMHyp_2899 {D : Type} (P : Prm (ZMod (2 ^ 97)) D)
     calc (Q : ℝ≥0∞) * ((2 - P.accProb) / 2 ^ 97) ≤ ENNReal.ofReal (2 ^ 31) := h1
       _ = 2 ^ 31 := by rw [ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
 
-/-- **O1 closed for `S = 2,883 B` (`bgs9l5-2883`).** EXT-10's averaged max-form bound with its
-    only early-hit hypothesis (`DetFMHyp`, `q ≠ ⊤`, `Q·q ≤ 2^31`) discharged by EXT-2 through
-    `detFMHyp_2899`. -/
+/-- **O1 closed for `S = 2,899 B`.** EXT-10's averaged max-form bound with its only early-hit
+    hypothesis (`DetFMHyp`, `q ≠ ⊤`, `Q·q ≤ 2^31`) discharged by EXT-2 through `detFMHyp_2899`. -/
 theorem ideal_secure_maxform_r97_avg_2899 {D : Type} (P : Prm (ZMod (2 ^ 97)) D)
     (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)

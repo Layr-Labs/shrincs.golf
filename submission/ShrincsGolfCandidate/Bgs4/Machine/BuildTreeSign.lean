@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Machine.BuildTree
 
 /-!
-# `S = 2,883 B` (`9L5`) `ht_build_tree` on the merged layers `0..2` (`BuildTreeSign`)
+# `S = 2,899 B` `ht_build_tree` on the merged layers `0..2` (`BuildTreeSign`)
 
 Sign-side companion of `BuildTree.lean` (not needed by `Certificate` through `keygen`; consumed by `SignProof`).
 - `hbtPrologue_spec` / `hbtEpilogue_spec`: the `rel 0..9` prologue and the `hbt_tree_done` epilogue (`rel 233..239`).
@@ -378,7 +378,7 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
     (hsk1 : s.getMem 24#64 = skSeed.extractLsb' 64 64)
     (hN : s.getMem (htNAddr layer) = BitVec.ofNat 64 (htN layer))
     (hsave : ∀ tl, targetLeaf = some tl →
-      sI < htL layer ∧ 9 + layer < ob ∧ ob + htL layer - 1 ≤ ab ∧ ab + height ≤ N_NARR ∧
+      sI < htL layer ∧ 8 + layer < ob ∧ ob + htL layer - 1 ≤ ab ∧ ab + height ≤ N_NARR ∧
       s.getMem (ADDR_CTRS + 48#64) = BitVec.ofNat 64 sI ∧
       ∃ vf, saveV = some vf ∧ ∀ ci < htL layer, vf ci ≤ htW layer - 1 ∧
         (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = vf ci) :
@@ -387,7 +387,7 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
       (fun t res cost =>
         HbtMergedPost s targetLeaf layer ob ab sI height t res ∧
         cost.steps ≤ htBuildTreeMaxSteps height ∧
-        cost.cycles ≤ htBuildTreeMaxCycles height) := by
+        cost.cycles ≤ htBuildTreeMaxCycles layer height) := by
   obtain ⟨k, rfl⟩ : ∃ k, height = k + 1 := ⟨height - 1, by omega⟩
   have hl : layer < 16 := by omega
   obtain ⟨s1, hstPro, hpc1, hregsPro, hmemPro, hsp_saved, hs1_2, hs1_22, hs1_23, hs1_17⟩ :=
@@ -440,7 +440,7 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
     (SimRun.bind (m₂ := 13 + subtreeMaxSteps k + 31)
       (P₂ := fun _ _ _ t res c =>
         HbtMergedPost s targetLeaf layer ob ab sI (k + 1) t res ∧
-        c.steps ≤ 13 + subtreeMaxSteps k + 31 ∧ c.cycles ≤ 13 + subtreeMaxCycles k + 31)
+        c.steps ≤ 13 + subtreeMaxSteps k + 31 ∧ c.cycles ≤ 13 + subtreeMaxCycles layer k + 31)
       hleft (fun u1 lRes c1
         ⟨hu1_pc, hu1_22, hu1_24, hu1_25, hu1_14, hu1_15, hu1_16, _, hregsL, hhighL, hnarrL, hstkL, htsL,
           hinL, hsibL, hstL, hcyL⟩ _ => by

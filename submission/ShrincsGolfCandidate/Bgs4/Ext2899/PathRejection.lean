@@ -1,29 +1,27 @@
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
 import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic
 
 /-!
 # EXT-4 `PathRejection`: path rejection `PR 2^-30` keeps completeness and soundness
 
 Model (matches `wave_e_linear/wel.py` / `wave_e_redteam/wel_mf.py`, `pr = 30`):
-the honest signer draws `H_msg` trials `ω ~ μ` (counter `< M_FTS`: `2^27` for `8L4` designs, `2^25` for
-`9L5-2883`) and **accepts** a trial iff the digest is good (probability `p_acc`) **and** its hypertree
-path passes (`d = 4` WOTS counter searches, each failing with probability `≤ 2^-30`, so a good digest's
-path fails with probability `≤ δ = 4 / 2^30`). On reject it retries with the next counter.
+the honest signer draws `H_msg` trials `ω ~ μ` (counter `< 2^27`) and **accepts** a trial iff the digest is
+good (probability `p_acc`) **and** its hypertree path passes (`d = 4` WOTS counter searches, each failing with
+probability `≤ 2^-30`, so a good digest's path fails with probability `≤ δ = 4 / 2^30`). On reject it retries
+with the next counter.
 
 1. **Retry law** (`retry_none`, `retry_some`, `retry_some_eq_of_eq`): `retry μ P k` (at most `k` trials) fails
    with probability exactly `q^k`, `q = μ{¬P}`, and outputs `ω` with probability `1_P(ω) · μ ω · Σ_{i<k} q^i`.
    So the output, given success, is `μ` conditioned on `P` (for uniform `μ`: uniform on `P`, every accepted
    outcome has the same probability). This is the conditioned / retried sampling equivalence: an adversary who
    sees the signatures sees i.i.d. draws of `μ | P`, whatever the retry count.
-2. **Completeness** (`pr_completeness` for `2^27` trials and `pr_completeness_2883` for `2^25` trials):
-   for `9L5-2883` (`BGS_R = 9`, `BGS_L = 5`, `BGS_N = 6804`, `BGS_NP = 2300`, `T_GATE = 15460000`, `BGS_Q5 = 286`,
-   `BGS_Q4 = 659186`, `HT_INST = 112206020608`), `p_acc ≥ 1.50 · 2^-17 ≥ 1.49 · 2^-17` (`pacc150_D180_2883`,
-   `pacc_D180_2883`) and with `δ ≤ 4 / 2^30` and `M_FTS = 2^25` trials, `2^256 · (1 - s)^(2^25) ≤ 2^-256 ≤ 2^-128`.
+2. **Completeness** (`pr_completeness`): with `p_acc ≥ 2^-17`, `δ ≤ 4/2^30` and `2^27` trials,
+   `2^256 · (1 - s)^(2^27) ≤ 2^-384 ≤ 2^-128` for the per-trial success `s ≥ p_acc (1 - δ)`.
+   The design `p_acc` lower bounds are kernel-checked (`pacc_*`).
 3. **Soundness** (`binAvg_mono_p`, `binAvg_inst_mono`): rejecting the bad paths leaves the accepted digests
-   uniform on the surviving instances (retry law), `m ≥ inst_cov = ⌊inst (1 - δ)⌋` of them (`112206020190` for
-   `9L5-2883`). The load at a surviving instance is `Bin(n, 1/m)`, and for every monotone coverage bound `f`,
+   uniform on the surviving instances (retry law), `m ≥ inst_cov = ⌊inst (1 - δ)⌋` of them. The load at a
+   surviving instance is `Bin(n, 1/m)`, and for every monotone coverage bound `f`,
    `E_{Bin(n, 1/m)} f ≤ E_{Bin(n, 1/inst_cov)} f`. So evaluating the occupancy certificate at `inst_cov`
    (what `BgsOccupancy*_*.lean` do) is sound under path rejection. The `1/(1-δ)` density bound
    (`cond_density_le`) covers the conditioning on the target side (`covscale` in the evaluators).
@@ -137,49 +135,8 @@ theorem pr_completeness {s : ℝ} (hs0 : (1 / 2 ^ 17 : ℝ) * (1 - 4 / 2 ^ 30) �
 theorem completeness_le_2pow128 : (1 / 2 ^ 384 : ℝ) ≤ 1 / 2 ^ 128 :=
   one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
 
-/-- `9L5-2883` completeness (`M_FTS = 2^25`, `p_acc ≥ 1.49 · 2^-17`, `δ ≤ 4 / 2^30`):
-    `2^256 · (1 - s)^(2^25) ≤ 2^-256 ≤ 2^-128`. -/
-theorem pr_completeness_2883 {s : ℝ}
-    (hs0 : (149 / 100 : ℝ) / 2 ^ 17 * (1 - 4 / 2 ^ 30) ≤ s) (hs1 : s ≤ 1) :
-    (2 : ℝ) ^ 256 * (1 - s) ^ (2 ^ 25) ≤ 1 / 2 ^ 256 := by
-  have hsn : (381 : ℝ) ≤ s * 2 ^ 25 := by
-    have : (381 : ℝ) ≤ (149 / 100 : ℝ) / 2 ^ 17 * (1 - 4 / 2 ^ 30) * 2 ^ 25 := by norm_num
-    nlinarith
-  have h1 : (1 - s) ^ (2 ^ 25) ≤ Real.exp (-s) ^ (2 ^ 25) :=
-    pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-s)]) _
-  have h2 : Real.exp (-s) ^ (2 ^ 25) = Real.exp (-(s * 2 ^ 25)) := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
-  have h3 : Real.exp (-(s * 2 ^ 25)) ≤ Real.exp (-381) := Real.exp_le_exp.mpr (by linarith)
-  have hl2 := Real.log_two_lt_d9
-  have h256eq : (2 : ℝ) ^ 256 = Real.exp (256 * Real.log 2) := by
-    rw [show (256 : ℝ) * Real.log 2 = ((256 : ℕ) : ℝ) * Real.log 2 by norm_num,
-      Real.exp_nat_mul, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
-  have hinv256 : Real.exp (-(256 * Real.log 2)) = 1 / 2 ^ 256 := by
-    rw [Real.exp_neg, ← h256eq, one_div]
-  calc (2 : ℝ) ^ 256 * (1 - s) ^ (2 ^ 25)
-      ≤ 2 ^ 256 * Real.exp (-381) :=
-        mul_le_mul_of_nonneg_left (h1.trans (h2.le.trans h3)) (by positivity)
-    _ = Real.exp (256 * Real.log 2 - 381) := by
-        rw [h256eq, ← Real.exp_add, sub_eq_add_neg]
-    _ ≤ Real.exp (-(256 * Real.log 2)) := by
-        apply Real.exp_le_exp.mpr; norm_num at hl2; linarith
-    _ = 1 / 2 ^ 256 := hinv256
-
-theorem completeness_2883_le_2pow128 : (1 / 2 ^ 256 : ℝ) ≤ 1 / 2 ^ 128 :=
-  one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
-
-/-- `p_acc` lower bounds for `bgs9l5-2883` (`9L5` Butterfly):
-    `p_acc = T_GATE · (Q5 · N'^5) · (Q4 · N'^4) · inst / 2^205`
-    (`T_GATE = 15460000`, `Q5 = 286`, `Q4 = 659186`, `N' = 2300`, `inst = 512·512·1024·418`). -/
-theorem pacc_D180_2883 :
-    2 ^ 205 ≤ 2 ^ 17 * (15460000 * (286 * 2300 ^ 5) * (659186 * 2300 ^ 4) * (512 * 512 * 1024 * 418)) := by
-  decide +kernel
-
-theorem pacc150_D180_2883 :
-    150 * 2 ^ 205 ≤ 100 * 2 ^ 17 * (15460000 * (286 * 2300 ^ 5) * (659186 * 2300 ^ 4) * (512 * 512 * 1024 * 418)) := by
-  decide +kernel
-
-/-- Legacy `p_acc ≥ 2^-17` checks for the three EXT-4 `8L4` designs. -/
+/-- `p_acc ≥ 2^-17` for the three EXT-4 designs:
+    `p_acc = T_GATE · (Q4 · N'^4)^2 · inst / 2^(128 + H + 41)` (`wel.py` `acc_room`, unranked). -/
 theorem pacc_D180_2904 :
     2 ^ (128 + 37 + 41) ≤ 2 ^ 17 * (31329704 * (22483 * 5352 ^ 4) ^ 2 * (512 * 512 * 1024 * 416)) := by
   decide +kernel
@@ -204,23 +161,6 @@ theorem pr_completeness_of_pacc {num den : ℕ} (hden : 0 < den) (hcert : den �
   have hp1 : (num / den : ℝ) ≤ 1 := by
     rw [div_le_one (by exact_mod_cast hden)]; exact_mod_cast hle
   calc (1 / 2 ^ 17 : ℝ) * (1 - 4 / 2 ^ 30) ≤ (num / den : ℝ) * (1 - δ) := by
-        apply mul_le_mul hp (by linarith) (by norm_num) (by positivity)
-    _ ≤ s := hs
-
-/-- The `9L5-2883` completeness statement (`2^25` trials), from a `Nat` `p_acc` certificate `1.49 · 2^-17`. -/
-theorem pr_completeness_of_pacc_2883 {num den : ℕ} (hden : 0 < den)
-    (hcert : 149 * den ≤ 100 * 2 ^ 17 * num) (hle : num ≤ den)
-    {δ s : ℝ} (_hδ0 : 0 ≤ δ) (hδ : δ ≤ 4 / 2 ^ 30) (hs : (num / den : ℝ) * (1 - δ) ≤ s) (hs1 : s ≤ 1) :
-    (2 : ℝ) ^ 256 * (1 - s) ^ (2 ^ 25) ≤ 1 / 2 ^ 256 := by
-  apply pr_completeness_2883 _ hs1
-  have hp : (149 / 100 : ℝ) / 2 ^ 17 ≤ (num / den : ℝ) := by
-    have hden' : (0 : ℝ) < den := by exact_mod_cast hden
-    have hc' : (149 : ℝ) * den ≤ 100 * 2 ^ 17 * num := by exact_mod_cast hcert
-    rw [div_div, div_le_div_iff₀ (by positivity) hden']
-    linarith
-  have _ : (num / den : ℝ) ≤ 1 := by
-    rw [div_le_one (by exact_mod_cast hden)]; exact_mod_cast hle
-  calc (149 / 100 : ℝ) / 2 ^ 17 * (1 - 4 / 2 ^ 30) ≤ (num / den : ℝ) * (1 - δ) := by
         apply mul_le_mul hp (by linarith) (by norm_num) (by positivity)
     _ ≤ s := hs
 
@@ -291,12 +231,9 @@ theorem cond_density_le {w wA δ : ℚ} (hw : 0 ≤ w) (hδ : δ < 1) (hA : 1 - 
     w / wA ≤ w / (1 - δ) :=
   div_le_div_of_nonneg_left hw (by linarith) hA
 
-/-- The surviving instance count used by the occupancy certificates: `⌊inst (1 - 4/2^30)⌋`.
-    For `9L5-2883` (`HT_INST = 512·512·1024·418 = 112206020608`), `inst_cov = 112206020190`. -/
-theorem inst_cov_D180 : (112206020190 : ℚ) ≤ 112206020608 * (1 - 4 / 2 ^ 30) := by norm_num
-theorem inst_cov_D180_floor : 112206020608 * (1 - 4 / 2 ^ 30 : ℚ) < 112206020191 := by norm_num
-theorem inst_cov_D180_2883 : (112206020190 : ℚ) ≤ 112206020608 * (1 - 4 / 2 ^ 30) := inst_cov_D180
-theorem inst_cov_D180_2883_floor : 112206020608 * (1 - 4 / 2 ^ 30 : ℚ) < 112206020191 := inst_cov_D180_floor
+/-- The surviving instance count used by the occupancy certificates: `⌊inst (1 - 4/2^30)⌋`. -/
+theorem inst_cov_D180 : (111669149280 : ℚ) ≤ 111669149696 * (1 - 4 / 2 ^ 30) := by norm_num
+theorem inst_cov_D180_floor : 111669149696 * (1 - 4 / 2 ^ 30 : ℚ) < 111669149281 := by norm_num
 theorem inst_cov_U3 : (109924318822 : ℚ) ≤ 109924319232 * (1 - 4 / 2 ^ 30) := by norm_num
 theorem inst_cov_U3_floor : 109924319232 * (1 - 4 / 2 ^ 30 : ℚ) < 109924318823 := by norm_num
 
@@ -306,11 +243,7 @@ end ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection
 #print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.retry_some
 #print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.retry_some_eq_of_eq
 #print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.pr_completeness
-#print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.pr_completeness_2883
 #print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.pr_completeness_of_pacc
-#print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.pr_completeness_of_pacc_2883
-#print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.pacc_D180_2883
-#print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.pacc150_D180_2883
-#print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.inst_cov_D180
+#print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.pacc_D180_2899
 #print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.binAvg_mono_p
 #print axioms ShrincsGolfCandidate.Bgs4.Ext2899.PathRejection.binAvg_inst_mono

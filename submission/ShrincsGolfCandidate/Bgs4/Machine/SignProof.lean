@@ -70,8 +70,8 @@ theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
     in `NARR`: the halting `ecall` is reached after exactly `FK` steps, and the buffer is `encodeSig` when the wire view
     is `Encodable`. Discharged by `finalGen`. -/
 def FinalGen (FK FC : Nat) : Prop :=
-  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x157c#64 →
-    TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SEQ_BASE →
+  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x1570#64 →
+    TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SEL_BASE →
     (∀ l : Fin D_LAYERS, s.getMem (SigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0)) →
     (∀ l : Fin D_LAYERS, ctrs.getD l.val 0 < htMaxCtr l.val) →
     SigCodec.NarrSigAtSign s (mkParsedSig r fts s1s oths auths ctrs) →
@@ -162,7 +162,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
 
 theorem keep_outside_htMem (a : Word) (h : KeepRegion a) : ∀ rng ∈ SignHt.htMem, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat := by
   intro rng hr
-  simp only [SignHt.htMem, SignHtPre.narrRng, SEQ_LO, List.mem_cons, List.mem_nil_iff, or_false] at hr
+  simp only [SignHt.htMem, SignHtPre.narrRng, SEL_LO, List.mem_cons, List.mem_nil_iff, or_false] at hr
   unfold KeepRegion at h
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; omega)
 

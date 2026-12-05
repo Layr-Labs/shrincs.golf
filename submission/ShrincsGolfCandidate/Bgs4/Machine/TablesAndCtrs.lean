@@ -572,10 +572,10 @@ theorem initTables_spec {image : Image} {base : Word}
 
 /-! ### Compact straight-line table initialization -/
 
-private def compactInitBody : List (BitVec 32) := compactInitTablesCode.take 156
+private def compactInitBody : List (BitVec 32) := compactInitTablesCode.take 120
 
 set_option maxRecDepth 100000 in
-shrincs_block compactInitBlock := symRun {} compactInitBody 0x1000#64 157
+shrincs_block compactInitBlock := symRun {} compactInitBody 0x1000#64 121
 
 private theorem compactInitCapsWord (s : MachineState) (pc : Word) :
     (compactInitBlock.res.st.toState s pc).getMem ADDR_CCAP = 0x0008070706050403#64 := by
@@ -631,19 +631,19 @@ set_option maxRecDepth 100000 in
 theorem compactInitTables_spec {image : Image} {base : Word}
     (hcode : CodeAt image base compactInitTablesCode) (s : MachineState) (hpc : s.pc = base) :
     ∃ t : MachineState,
-      Steps image s 157 169 t ∧
+      Steps image s 121 169 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       CCapTableAt t ∧
       HtParamsTableAt t ∧
       RegsPreserved initTablesClob s t ∧
       MemEqOutside initTablesMem s t := by
   have body : CodeAt image base compactInitBody := by
-    simpa [compactInitBody] using CodeAt.sub hcode 0 156 (by decide)
+    simpa [compactInitBody] using CodeAt.sub hcode 0 120 (by decide)
   have run := symRun_reloc compactInitBlock rfl body s hpc trivial
   set u := compactInitBlock.res.st.toState s (compactInitBlock.res.pc.eval s + (base - 0x1000#64))
-  have upc : u.pc = base + BitVec.ofNat 64 (4 * 156) := by
-    exact bv_reloc_pc0 base (BitVec.ofNat 64 (4 * 156))
-  have ret := Steps.of_ret hcode 156 rfl u upc
+  have upc : u.pc = base + BitVec.ofNat 64 (4 * 120) := by
+    exact bv_reloc_pc0 base (BitVec.ofNat 64 (4 * 120))
+  have ret := Steps.of_ret hcode 120 rfl u upc
   have regs : RegsPreserved initTablesClob s u := SymState.regsPreserved (st := compactInitBlock.res.st) rfl s _
   set t := u.setPC (u.getReg .x1 &&& ~~~1#64)
   refine ⟨t, Steps.of_eq (run.trans ret) rfl rfl, ?_, ?_, ?_,

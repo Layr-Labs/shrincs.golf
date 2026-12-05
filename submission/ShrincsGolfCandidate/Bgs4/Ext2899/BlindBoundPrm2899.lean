@@ -4,19 +4,18 @@ import ShrincsGolfCandidate.Bgs4.Security.WaveD.SiteMass2899
 import ShrincsGolfCandidate.Bgs4.Security.Circuit
 
 /-!
-# EXT-15A · The concrete `bgs9l5-2883` (`S = 2,883 B`) instance of EXT-10's `R97.Prm` (`BlindBoundPrm2899.lean`)
+# EXT-15A · The concrete `S = 2,899 B` instance of EXT-10's `R97.Prm` (`BlindBoundPrm2899.lean`)
 
 EXT-10's abstract `H_msg` game (`R97.Prm G D`, `R97.run`, `R97.detGame`) is instantiated here with the
-`bgs9l5-2883` (`9L5`, `S = 2,883 B`) objects (retaining the `2899` symbol names for downstream compatibility).
-Every field is concrete:
+2,899 B objects. Every field is concrete:
 
 | field | value | bridge to the scheme |
 |---|---|---|
 | `G` | `G97 = ZMod 2^97` | `rEquiv : G97 ≃ RVal` (`RVal = BitVec 97`), `toR_lineG`: `line` is `rAt` |
 | `line r i` | `r + i` | `toR (lineG r i) = rAt (toR r) i`; also `r + i • 1` (EXT-2's `off 1` form) |
-| `T` | `M_FTS = 2^25` | the trial cap of `signTryLoop` |
+| `T` | `M_FTS = 2^27` | the trial cap of `signTryLoop` |
 | `r0Dist` | `$ᵗ G97` (uniform) | `r0_scheme_law`: equals `ofR ∘ rOfAns` of a uniform 256-bit `PRF_msg` answer |
-| `acc` | `(decodeHMsg a).isSome`, `a ← $ᵗ BitVec 256` | `Pr[acc] = |GoodDigest| · HMSG_FIBER / 2^256` |
+| `acc` | `(decodeHMsg a).isSome`, `a ← $ᵗ BitVec 256` | `Pr[acc] = |GoodDigest| · HMSG_MULT / 2^256` |
 | `dist` | `$ᵗ GoodDigest` (uniform) | `hmsg_decode_law`: `acc` then `dist` **is** `decodeHMsg` of a uniform answer |
 | `oth` | `othCoin`, `Pr[true] = c_2899` exactly | `perTag_le_oth`: every non-`H_msg` tag row `+ 2⁻¹⁸²` is `≤ E[oth]` |
 | `covered` | `cov2899 = Circuit.bgsDigestCovered` (EXT-8) | `cov2899_mono`; `cov2899_samePos` |
@@ -25,7 +24,7 @@ and `Ycov P2899 covered C` is exactly the coverage density `Pr[decodeHMsg a = so
 uniform 256-bit answer (EXT-9's `coverageDensity` shape, `Ycov_P2899`), while `cov P2899 covered t` is
 `Pr[covered t | uniform GoodDigest]` (EXT-9's `Pr[bgsDigestCovered | sampleGoodDigest]`, `cov_P2899`).
 
-The per-other-query charge is EXT-8's `c_2899 = (2^58 + 69)/(69·2^179) = 2/M_c + 2⁻¹⁷⁹` (`c2899`), and
+The per-other-query charge is EXT-8's `c_2899 = (2^58 + 67)/(67·2^179) = 2/M_c + 2⁻¹⁷⁹` (`c2899`), and
 `stepCost2899_biased` is re-exported as `perTag_le_c2899` / `perTag_le_oth` for all nine `Kernel.Tag`
 rows (`allTags`). `c2899_le` shows `c_2899 ≤ 2⁻¹²⁷`, so the per-query budget fits.
 
@@ -160,7 +159,7 @@ noncomputable instance sampleable_goodDigest : SampleableType GoodDigest :=
 noncomputable def distGD : ProbComp GoodDigest := $ᵗ GoodDigest
 
 /-- `|GoodDigest|` as a natural number. -/
-def cardGD : ℕ := HT_INST * 2 ^ 49 * BGS_NP ^ 9
+def cardGD : ℕ := HT_INST * 2 ^ 51 * BGS_NP ^ 8
 
 theorem card_GD : Fintype.card GoodDigest = cardGD := card_goodDigest
 
@@ -179,10 +178,12 @@ theorem probOutput_decode (o : Option GoodDigest) :
   rw [probOutput_map, probEvent_uniformSample, card_bitVec_any]
 
 theorem probOutput_accHMsg_true :
-    Pr[= true | accHMsg] = ((cardGD * HMSG_FIBER : ℕ) : ℝ≥0∞) / ((2 ^ 256 : ℕ) : ℝ≥0∞) := by
+    Pr[= true | accHMsg] = ((cardGD * HMSG_MULT : ℕ) : ℝ≥0∞) / ((2 ^ 256 : ℕ) : ℝ≥0∞) := by
   unfold accHMsg
   rw [probOutput_map]
-  rw [probEvent_uniformSample, card_bitVec_any, card_decodeHMsg_some_eq_fiber]
+  have hpred : (fun a : BitVec 256 => (decodeHMsg a).isSome = true) =
+      (fun a : BitVec 256 => (decodeHMsg a).isSome = true) := rfl
+  rw [probEvent_uniformSample, card_bitVec_any, card_decodeHMsg_some_eq_mult]
   rfl
 
 theorem probOutput_accHMsg_false :
@@ -224,14 +225,14 @@ theorem ennreal_cancel (a M d : ℝ≥0∞) (ha0 : a ≠ 0) (hat : a ≠ ⊤) : 
 
 instance neZero_cDen : NeZero cDen := ⟨by unfold cDen; positivity⟩
 
-/-- EXT-8's per-query cap `c_2899 = (2^58 + 69)/(69·2^179) = 2/M_c + 2⁻¹⁷⁹`. -/
+/-- EXT-8's per-query cap `c_2899 = (2^58 + 67)/(67·2^179) = 2/M_c + 2⁻¹⁷⁹`. -/
 noncomputable def c2899 : ℝ≥0∞ := fr cNum cDen
 
 /-- The `other`-query coin: `true` with probability exactly `c_2899`. -/
 noncomputable def othCoin : ProbComp Bool :=
   (fun x : Fin cDen => decide (x.val < cNum)) <$> ($ᵗ Fin cDen)
 
-/-- **The `bgs9l5-2883` (`S = 2,883 B`) parameters of EXT-10's `R97` model.** -/
+/-- **The `S = 2,899 B` parameters of EXT-10's `R97` model.** -/
 noncomputable def P2899 : Prm G97 GoodDigest where
   line := lineG
   T := M_FTS
@@ -266,7 +267,7 @@ theorem hmsg_decode_law :
     rw [probOutput_accHMsg_true, probOutput_distGD, Nat.cast_mul]
     exact (ennreal_cancel _ _ _ (by exact_mod_cast cardGD_pos.ne') (ENNReal.natCast_ne_top _)).symm
 
-theorem probOutput_P2899_acc : Pr[= true | P2899.acc] = ((cardGD * HMSG_FIBER : ℕ) : ℝ≥0∞) / ((2 ^ 256 : ℕ) : ℝ≥0∞) :=
+theorem probOutput_P2899_acc : Pr[= true | P2899.acc] = ((cardGD * HMSG_MULT : ℕ) : ℝ≥0∞) / ((2 ^ 256 : ℕ) : ℝ≥0∞) :=
   probOutput_accHMsg_true
 
 /-! ### 4. `Ycov` and `cov` of the concrete instance -/
@@ -371,7 +372,7 @@ theorem c2899_le : c2899 ≤ ((2 : ℝ≥0∞) ^ 127)⁻¹ := by
 
 /-! ### 6. The coverage predicate -/
 
-/-- EXT-8's covering relation (`Circuit.bgsDigestCovered`, `Circuit.lean:3816`). -/
+/-- EXT-8's covering relation (`Circuit.bgsDigestCovered`, `Circuit.lean:3739`). -/
 def cov2899 : List GoodDigest → GoodDigest → Prop := Security.Circuit.bgsDigestCovered
 
 /-- EXT-10's `hmono` for `cov2899`. -/

@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsSignPot
 
 /-!
-# `S = 2,883 B` SIGN compression budget: assembly (`bgs9l5-2883`)
+# `S = 2,899 B` SIGN compression budget: assembly (EXT-11)
 
 `V_signIdeal_le : V zSign (signIdeal (sk, msg)) ∅ ≤ 2^16` for every key and message, i.e.
 `E_RO[2^(16 · N_sign / BUDGET_SIGN)] ≤ 2^16` for the memoized signer. The potential is
@@ -88,7 +88,7 @@ theorem a2R_nonneg : 0 ≤ a2R := by unfold a2R; norm_num
 theorem b2R_nonneg : 0 ≤ b2R := by unfold b2R; norm_num
 
 theorem fm_pw_sum : fmMsgR + pwR * (POS_LIMIT : ℝ) = 1 := by
-  unfold fmMsgR pwR POS_LIMIT HMSG_PASS HMSG_MULT T_GATE HT_INST BGS_Q5 BGS_Q4 BGS_NP
+  unfold fmMsgR pwR POS_LIMIT HMSG_PASS HMSG_MULT T_GATE HT_INST BGS_Q4 BGS_NP
   norm_num
 
 /-- Generic conversion of one trial's bound to `ℝ`. -/
@@ -124,8 +124,8 @@ theorem trial_to_real {W FB DB : ENNReal} {w fb db : ℝ} (cs cn cd : Nat) {CS C
 
 /-! ### Growing regime -/
 
-noncomputable def ΩR : ℝ := 48315
-noncomputable def κR : ℝ := (6473 : ℝ) / 1000000000000
+noncomputable def ΩR : ℝ := 48006
+noncomputable def κR : ℝ := (11619 : ℝ) / 1000000000000
 noncomputable def LamR (j : Nat) : ℝ := zrR * (1 + κR * j)
 
 theorem κR_nonneg : 0 ≤ κR := by unfold κR; norm_num
@@ -152,7 +152,7 @@ theorem exp_half_le : Real.exp (1 / 2) ≤ 33 / 20 := by
   nlinarith [Real.exp_pos (1 / 2)]
 
 theorem M_kappa_le : (M_FTS : ℝ) * κR ≤ 1 / 2 := by
-  unfold M_FTS κR; norm_num
+  unfold M_FTS FTS_CTR_BITS κR; norm_num
 
 theorem one_add_kappa_pow_le (t : Nat) (ht : t ≤ M_FTS) : (1 + κR) ^ t ≤ 33 / 20 := by
   have hk := κR_nonneg
@@ -170,7 +170,7 @@ theorem lam_pow_succ_le (j t : Nat) (ht : t ≤ M_FTS) : LamR (j + 1) ^ t ≤ 33
         (pow_nonneg (le_trans zero_le_one (lam_ge_one _)) _)
     _ = 33 / 20 * LamR j ^ t := mul_comm _ _
 
-theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 176 := by
+theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 202 := by
   have hk := κR_nonneg
   have hz1 := one_le_zrR
   calc LamR JJ ^ t ≤ LamR JJ ^ M_FTS := pow_le_pow_right₀ (lam_ge_one _) ht
@@ -182,26 +182,26 @@ theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 176 := b
           linarith [Real.add_one_le_exp (κR * JJ)]
     _ = Real.exp (M_FTS * (zrR - 1) + M_FTS * κR * JJ) := by
         rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]; ring_nf
-    _ ≤ Real.exp (176 * Real.log 2) := by
+    _ ≤ Real.exp (202 * Real.log 2) := by
         apply Real.exp_le_exp.mpr
         have hl := Real.log_two_gt_d9
-        unfold M_FTS zrR κR JJ
+        unfold M_FTS FTS_CTR_BITS zrR κR JJ
         norm_num
         nlinarith [hl]
-    _ = 2 ^ 176 := by
-        rw [show (176 : ℝ) * Real.log 2 = (((176 : Nat) : ℝ)) * Real.log 2 by norm_num, Real.exp_nat_mul,
+    _ = 2 ^ 202 := by
+        rw [show (202 : ℝ) * Real.log 2 = (((202 : Nat) : ℝ)) * Real.log 2 by norm_num, Real.exp_nat_mul,
           Real.exp_log (by norm_num)]
 
 set_option maxRecDepth 100000 in
 set_option exponentiation.threshold 1000 in
-theorem Ujt_JJ_eq : Ujt JJ = ΩR * 2 ^ 176 := by
+theorem Ujt_JJ_eq : Ujt JJ = ΩR * 2 ^ 202 := by
   rw [Ujt_JJ]; unfold ΩR
-  have h : (4627657628558463761973971038547949262908711293018796195840 : ℕ) = 48315 * 2 ^ 176 := by norm_num
+  have h : (308570671010788348670669728819719407586723507678147011405911425024 : ℕ) = 48006 * 2 ^ 202 := by norm_num
   exact_mod_cast h
 
 /-- Growing-regime constants: `(G2)` the danger weight fits `κ`, `(G3)` a fresh attempt stays below `W`. -/
 theorem growing_G2 : pwR * 512 * (zFr * (a2R / ΩR + b2R * (33 / 20))) ≤ κR := by
-  unfold pwR zFr a2R b2R ΩR κR HMSG_MULT T_GATE BGS_Q5 BGS_Q4 BGS_NP; norm_num
+  unfold pwR zFr a2R b2R ΩR κR HMSG_MULT T_GATE BGS_Q4 BGS_NP; norm_num
 
 theorem growing_G3 : zFr * a0R / ΩR + zFr * b0R * (33 / 20) ≤ 1 := by
   unfold zFr a0R b0R ΩR; norm_num

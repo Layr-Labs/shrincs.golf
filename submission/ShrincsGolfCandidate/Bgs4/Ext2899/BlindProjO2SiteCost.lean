@@ -164,10 +164,10 @@ theorem sampleFnOnto_eval_two {α β : Type} [DecidableEq α] (L : List α) (hnd
 /-! ### 2. Point-mass constants and arithmetic bounds against `c2899` -/
 
 noncomputable def mS : ℝ≥0∞ := fr 1 (2 ^ 128)
-noncomputable def m1 : ℝ≥0∞ := fr 1 (150 * 2 ^ 121) + fr 1 (2 ^ 185)
-noncomputable def mC : ℝ≥0∞ := fr 1 (138 * 2 ^ 121) + fr 1 (2 ^ 185)
-noncomputable def mA : ℝ≥0∞ := fr 1 (138 * 2 ^ 120) + fr 1 (2 ^ 184)
-noncomputable def mW : ℝ≥0∞ := fr WOTS_HIT_K (2 ^ 136)
+noncomputable def m1 : ℝ≥0∞ := fr 1 (141 * 2 ^ 121) + fr 1 (2 ^ 185)
+noncomputable def mC : ℝ≥0∞ := fr 1 (134 * 2 ^ 121) + fr 1 (2 ^ 185)
+noncomputable def mA : ℝ≥0∞ := fr 1 (134 * 2 ^ 120) + fr 1 (2 ^ 184)
+noncomputable def mW : ℝ≥0∞ := fr 489 (2 ^ 136)
 
 theorem m1_le_mC : m1 ≤ mC := by
   unfold m1 mC
@@ -197,8 +197,8 @@ private theorem mA_sq_le : mA * mA ≤ fr 1 (2 ^ 254) := by
 
 theorem mC_add_mC_le_c2899 : mC + mC ≤ c2899 := by
   unfold mC c2899 cNum cDen
-  rw [show fr 1 (138 * 2 ^ 121) + fr 1 (2 ^ 185) + (fr 1 (138 * 2 ^ 121) + fr 1 (2 ^ 185)) =
-      (fr 1 (138 * 2 ^ 121) + fr 1 (138 * 2 ^ 121)) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185)) by ring]
+  rw [show fr 1 (134 * 2 ^ 121) + fr 1 (2 ^ 185) + (fr 1 (134 * 2 ^ 121) + fr 1 (2 ^ 185)) =
+      (fr 1 (134 * 2 ^ 121) + fr 1 (134 * 2 ^ 121)) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185)) by ring]
   rw [fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity),
     fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
@@ -220,7 +220,7 @@ theorem mS_le_c2899 : mS ≤ c2899 := mS_le_mA.trans mA_le_c2899
 
 theorem mW_add_mA_sq_le_c2899 : mW + mA * mA ≤ c2899 := by
   refine le_trans (add_le_add le_rfl mA_sq_le) ?_
-  unfold mW WOTS_HIT_K c2899 cNum cDen
+  unfold mW c2899 cNum cDen
   rw [fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
@@ -349,16 +349,16 @@ theorem signedConsistent_leaf_lt_htN {sd : List GoodDigest}
     exact Nat.mod_lt _ (by decide)
   · simp [wotsLeafOfPos, htN, htLeaf, htHeight]
     exact Nat.mod_lt _ (by decide)
-  · have hin : gd.pos.toNat < 418 * 2 ^ 28 := by simpa [POS_LIMIT, HT_INST] using gd.inRange
+  · have hin : gd.pos.toNat < 416 * 2 ^ 28 := by simpa [POS_LIMIT, HT_INST] using gd.inRange
     simp only [wotsLeafOfPos, htN, htLeaf, htHeight, htBitOffset]
-    have hdiv : gd.pos.toNat / 2 ^ 28 < 418 := by omega
+    have hdiv : gd.pos.toNat / 2 ^ 28 < 416 := by omega
     rw [Nat.mod_eq_of_lt (by omega : gd.pos.toNat / 2 ^ 28 < 2 ^ 9)]
     exact hdiv
 
 /-- For `bgsLeaf`, if any parent is undisclosed then the guard-end parent (`chainNodeOf`) is undisclosed. -/
 theorem bgsLeaf_guardEnd_undisclosed (sd : List GoodDigest)
     (sw : WotsLeaf → Option (Nat × WotsDigits))
-    (pos : Fin (2 ^ H_TOTAL)) (layer : Fin BGS_R) (owner : Fin BGS_O_MID) (leaf : Fin BGS_T)
+    (pos : Fin (2 ^ H_TOTAL)) (layer : Fin BGS_R) (owner leaf : Fin BGS_T)
     (h : ∃ u ∈ parents (.bgsLeaf pos layer owner leaf), ¬ Disclosed2899 sd sw u) :
     ¬ Disclosed2899 sd sw
       (.inr (.bgsLeafChain pos layer owner leaf ⟨bgsCap BGS_L - 1, by decide⟩)) := by
@@ -374,12 +374,10 @@ theorem bgsLeaf_guardEnd_undisclosed (sd : List GoodDigest)
       rcases hgd with ⟨gd, hmem, hpos, hown, ⟨hlf, _⟩ | ⟨hlast, _⟩⟩
       · simp only [bgsOwnerRootSite, Disclosed2899, ↓reduceIte]
         refine ⟨gd, hmem, hpos, Or.inl ?_, trivial⟩
-        apply Fin.ext
-        show openOwnerNat gd (layer.val + 1) = leaf.val + 32 * (owner.val % 4)
-        simp only [openOwnerNat, layer.isLt, ↓reduceDIte]
-        have h1 : (gd.leaves layer).val = leaf.val := congrArg Fin.val hlf
-        have h2 : openOwnerNat gd layer.val = owner.val := congrArg Fin.val hown
-        rw [h1, h2]
+        unfold openOwner
+        have hne : layer.val + 1 ≠ 0 := by omega
+        simp only [hne, ↓reduceDIte, Nat.add_sub_cancel]
+        exact hlf
       · omega
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
     subst hu

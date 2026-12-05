@@ -2,12 +2,11 @@ import ShrincsGolfCandidate.Bgs4.Machine.Base
 import ShrincsGolfCandidate.Bgs4.PublicWire
 
 /-!
-# Signer: the transmitted signature buffer (`SignCompact.lean`)
+# Signer: the transmitted signature buffer after the compaction stub (`SignCompact.lean`)
 
-For `bgs9l5-2883`, `PUB_BYTES = S_BYTES = 2,883` directly (`PublicWire.compact` is the identity and
-`pack_sig` writes all `2,883` bytes to `SIG = 80` with no post-pack compaction stub). `readBuffer_compact`
-transfers `readBuffer t1 80 S_BYTES = sig` across memory-preserving exit instructions (`li`/`ecall`) to
-`readBuffer t 80 PUB_BYTES = PublicWire.compact sig`.
+`pack_sig` leaves the internal `2,899`-byte wire at `SIG = 80`. The stub at `0x2810` inserts bits `8..22`
+of the dword at `2976` into bits `19..33` of the dword at `224`, filling signature bits `1171..1185`.
+The first `2,897` bytes are `PublicWire.compact` of the internal wire; the zero pad is omitted.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.SignCompact
@@ -30,30 +29,66 @@ theorem readBuffer_dword (s : MachineState) (n i : Nat) (hi : i < 8 * n) (hn : n
   simp only [h8, decide_true, Bool.true_and]
   rw [show (80#64 : Word) = BitVec.ofNat 64 80 from rfl, bv_ofNat_add]
 
-theorem getLsbD_255 (k : Nat) : (255#64 : Word).getLsbD k = decide (k < 8) := by
-  rw [BitVec.getLsbD_ofNat, show (255 : Nat) = 2 ^ 8 - 1 from rfl, Nat.testBit_two_pow_sub_one]
-  by_cases h : k < 8
+theorem getLsbD_32767 (k : Nat) : (32767#64 : Word).getLsbD k = decide (k < 15) := by
+  rw [BitVec.getLsbD_ofNat, show (32767 : Nat) = 2 ^ 15 - 1 from rfl, Nat.testBit_two_pow_sub_one]
+  by_cases h : k < 15
   · simp [h]; omega
   · simp [h]
 
-/-- Equal memory implies equal `readBuffer s 80 n` (`n ≤ 65536`). -/
-theorem readBuffer_memEq (t1 t : MachineState) (n : Nat) (hn : n ≤ 65536)
-    (hmem : ∀ a : Word, t.getMem a = t1.getMem a) :
-    readBuffer t 80 n = readBuffer t1 80 n := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  rw [readBuffer_dword t n i hi hn, hmem _, ← readBuffer_dword t1 n i hi hn]
-
-/-- The transmitted `2,883`-byte buffer when memory is preserved after `pack_sig`. -/
-theorem readBuffer_compact (t1 t : MachineState) (sig : Bytes S_BYTES) (_hn : PublicWire.Normalized sig)
+/-- The transmitted buffer after the compaction stub. -/
+theorem readBuffer_compact (t1 t : MachineState) (sig : Bytes S_BYTES) (hn : PublicWire.Normalized sig)
     (hbuf : readBuffer t1 80 S_BYTES = sig)
-    (hmem : ∀ a : Word, t.getMem a = t1.getMem a) :
+    (h224 : t.getMem 224#64 = t1.getMem 224#64 ||| (((t1.getMem 2976#64 >>> 8) &&& 32767#64) <<< 19))
+    (hoth : ∀ a : Word, a ≠ 224#64 → t.getMem a = t1.getMem a) :
     readBuffer t 80 PUB_BYTES = PublicWire.compact sig := by
+  have hbit : ∀ k, k < 8 * S_BYTES →
+      (t1.getMem (BitVec.ofNat 64 (80 + 8 * (k / 64)))).getLsbD (k % 64) = sig.getLsbD k := by
+    intro k hk
+    rw [← readBuffer_dword t1 S_BYTES k hk (by decide), hbuf]
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
-  have hi' : i < 8 * S_BYTES := by simpa [PUB_BYTES, S_BYTES] using hi
-  rw [readBuffer_dword t PUB_BYTES i hi (by unfold PUB_BYTES; decide),
-    hmem _, ← readBuffer_dword t1 S_BYTES i hi' (by unfold S_BYTES; decide),
-    hbuf, PublicWire.compact_getLsbD]
+  have hi' : i < 23176 := by unfold PUB_BYTES at hi; omega
+  rw [readBuffer_dword t PUB_BYTES i (by unfold PUB_BYTES; omega) (by decide), PublicWire.compact_getLsbD]
+  by_cases hw : i / 64 = 18
+  · have hj : i % 64 = i - 1152 := by omega
+    have hlo : 1152 ≤ i := by omega
+    have hhi : i < 1216 := by omega
+    have haddr : (BitVec.ofNat 64 (80 + 8 * (i / 64)) : Word) = 224#64 := by rw [hw]
+    have h1 : (t1.getMem 224#64).getLsbD (i % 64) = sig.getLsbD i := by
+      have h := hbit i (by unfold S_BYTES; omega)
+      rwa [haddr] at h
+    rw [haddr, h224, BitVec.getLsbD_or, h1, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_and,
+      BitVec.getLsbD_ushiftRight, getLsbD_32767, hj]
+    by_cases ha : i < 1171
+    · rw [if_pos ha]
+      simp only [show i - 1152 < 19 by omega, decide_true, Bool.not_true, Bool.and_false, Bool.false_and,
+        Bool.or_false]
+    · rw [if_neg ha]
+      by_cases hb : i < 1186
+      · rw [if_pos hb]
+        have hz : sig.getLsbD i = false := by
+          have bit := congrArg (fun v : BitVec 15 => v.getLsbD (i - 1171)) hn.1
+          simp only [BitVec.getLsbD_extractLsb', show i - 1171 < 15 by omega, decide_true, Bool.true_and,
+            show 1171 + (i - 1171) = i by omega] at bit
+          rw [bit]; simp
+        have hb2 := hbit (i - 1171 + 23176) (by unfold S_BYTES; omega)
+        rw [show (i - 1171 + 23176) / 64 = 362 by omega, show (i - 1171 + 23176) % 64 = 8 + (i - 1152 - 19) by omega]
+          at hb2
+        rw [show (BitVec.ofNat 64 (80 + 8 * 362) : Word) = 2976#64 from rfl] at hb2
+        rw [hz, hb2]
+        simp only [show i - 1152 < 64 by omega, show ¬ (i - 1152 < 19) by omega, show i - 1152 - 19 < 15 by omega,
+          decide_true, decide_false, Bool.not_false, Bool.true_and, Bool.and_true, Bool.false_or]
+      · rw [if_neg hb, if_pos hi']
+        simp only [show ¬ (i - 1152 - 19 < 15) by omega, decide_false, Bool.and_false, Bool.or_false]
+  · have hne : (BitVec.ofNat 64 (80 + 8 * (i / 64)) : Word) ≠ 224#64 := by
+      intro h
+      have h' := congrArg BitVec.toNat h
+      rw [bv_ofNat_toNat_of_lt (by omega)] at h'
+      have : (224#64 : Word).toNat = 224 := rfl
+      omega
+    rw [hoth _ hne, hbit i (by unfold S_BYTES; omega)]
+    by_cases ha : i < 1171
+    · rw [if_pos ha]
+    · rw [if_neg ha, if_neg (by omega), if_pos hi']
 
 end ShrincsGolfCandidate.Bgs4.Machine.SignCompact

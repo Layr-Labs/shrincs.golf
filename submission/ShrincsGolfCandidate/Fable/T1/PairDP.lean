@@ -1,195 +1,179 @@
-import ShrincsGolfCandidate.Fable.T1.RhoKernelsD180
-
 /-!
-# FABLE-T1 · `PairDP`: exact-step 4-state Butterfly PairDP `(Vs, Vts, Vtd, Vtd_sat)` (`9L5`, `mc2 = 7, Kc = 8`)
+# FABLE-T1 · Exact-integer pair-chain evaluator (kernel-computable, no rounding)
+
+`pairNum T q` is the exact numerator of the collapsed two-target ("pair") chain at load `q`:
+
+    P_same(q) ≤ pairNum T q / pairDen T q,     pairDen T q = 2^(u (q+1)) · (64^(q+1) · 63 · B²)^8,  B = 2^K,
+
+for one-layer transition kernels `T` (integer upper bounds, weights folded in; `py/pair_exact.py` is the
+bit-identical Python mirror and documents every kernel).
+
+State spaces (exact `m_cut` saturation collapse): a tree holding more than `m_cut = 10` visitors has local
+coverage factor `1` by the certified convention, so its visitors are indistinguishable from outsiders and
+the state is `min(n, 11)`:
+
+* same-tree states `n ∈ {0..11}` (`List Nat`, index 11 = saturated);
+* two-tree states `(n1, n2) ∈ {0..cap+1}²`, `cap = 10` at layer 0 and `cap = mc2` at layers `≥ 1`
+  (tables clamped to `1` above `mc2` there: an upper bound).
+
+`step1 w` / `step2 w` add one free visitor (it reaches a given next tree with probability `1/64`, or
+`1/2^u` for the first-tree choice), numerators over the common denominator.  A layer is
+`value[state] = Σ kernel[state][seed] · (free^(q - |state|) next)[seed]`: plain dot products.
+
+Structural recursion over `Nat`/`List` only, so the kernel evaluates it with GMP arithmetic
+(`decide +kernel`).  No `sorry`, no `native_decide`, no `bv_decide`.
 -/
 
 namespace ShrincsGolfCandidate.Fable.T1.PairDP
 
-open ShrincsGolfCandidate.Fable.T1.RhoKernelsD180
-
-def SCALE_DP : Nat := 2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576
-def B96 : Nat := 79228162514264337593543950336
-def B96sq : Nat := 6277101735386680763835789423207666416102355444464034512896
-def divCeil (a b : Nat) : Nat := (a + b - 1) / b
-
+/-- Saturating shift: `(up l)[i] = l[min (i+1) (length-1)]`. -/
 def up {α : Type} : List α → List α
-  | [] => [] | [x] => [x] | _ :: y :: ys => y :: up (y :: ys)
+  | [] => []
+  | [x] => [x]
+  | _ :: y :: ys => y :: up (y :: ys)
+
 def lin2 (w : Nat) : List Nat → List Nat → List Nat
-  | a :: as, b :: bs => (w * a + b) :: lin2 w as bs | _, _ => []
+  | a :: as, b :: bs => (w * a + b) :: lin2 w as bs
+  | _, _ => []
+
+/-- `(step1 w V)[p] = w · V[p] + V[p+1]` (saturating). -/
 def step1 (w : Nat) (V : List Nat) : List Nat := lin2 w V (up V)
+
 def lin3 (w : Nat) : List Nat → List Nat → List Nat → List Nat
-  | a :: as, b :: bs, c :: cs => (w * a + b + c) :: lin3 w as bs cs | _, _, _ => []
+  | a :: as, b :: bs, c :: cs => (w * a + b + c) :: lin3 w as bs cs
+  | _, _, _ => []
+
 def rows2 (w : Nat) : List (List Nat) → List (List Nat) → List (List Nat)
-  | r :: rs, r' :: rs' => lin3 w r r' (up r) :: rows2 w rs rs' | _, _ => []
+  | r :: rs, r' :: rs' => lin3 w r r' (up r) :: rows2 w rs rs'
+  | _, _ => []
+
+/-- `(step2 w M)[p][r] = w · M[p][r] + M[p+1][r] + M[p][r+1]` (saturating). -/
 def step2 (w : Nat) (M : List (List Nat)) : List (List Nat) := rows2 w M (up M)
-def addRow3 : List Nat → List Nat → List Nat
-  | a :: as, b :: bs => (a + 3 * b) :: addRow3 as bs | _, _ => []
-def addMat3 : List (List Nat) → List (List Nat) → List (List Nat)
-  | a :: as, b :: bs => addRow3 a b :: addMat3 as bs | _, _ => []
+
 def iter {α : Type} (f : α → α) : Nat → α → α
-  | 0, x => x | n + 1, x => iter f n (f x)
+  | 0, x => x
+  | n + 1, x => iter f n (f x)
+
 def scanRev {α : Type} (f : α → α) : Nat → α → List α → List α
-  | 0, x, acc => x :: acc | n + 1, x, acc => scanRev f n (f x) (x :: acc)
+  | 0, x, acc => x :: acc
+  | n + 1, x, acc => scanRev f n (f x) (x :: acc)
+
+/-- `[f^q V, f^(q-1) V, …, f^(q - min q k) V]`: entry `n` is `f^(q-n) V`. -/
 def wins {α : Type} (f : α → α) (q k : Nat) (V : α) : List α :=
-  let km := min q k
-  scanRev f km (iter f (q - km) V) []
+  scanRev f (q - (q - k)) (iter f (q - k) V) []
 
-def scanRemTd (q k : Nat) (V : List (List Nat)) : List (List (List Nat)) :=
-  let rec go : Nat → Nat → List (List Nat) → List (List (List Nat)) → List (List (List Nat))
-    | 0, _, cur, acc => cur :: acc
-    | step + 1, rem, cur, acc =>
-      let acc' := if step + 1 ≤ k then cur :: acc else acc
-      let nxt := if rem < 12 then step2 30 cur else step2 122 cur
-      go step (rem + 1) nxt acc'
-  go q 0 V []
+def dot : List Nat → List Nat → Nat
+  | a :: as, b :: bs => a * b + dot as bs
+  | _, _ => 0
 
-def dot : List Nat → List Nat → Nat | a :: as, b :: bs => a * b + dot as bs | _, _ => 0
-def dot2 : List (List Nat) → List (List Nat) → Nat | a :: as, b :: bs => dot a b + dot2 as bs | _, _ => 0
+def dot2 : List (List Nat) → List (List Nat) → Nat
+  | a :: as, b :: bs => dot a b + dot2 as bs
+  | _, _ => 0
 
-def dot2_11 (k : List (List Nat)) (w : List (List Nat)) : Nat :=
-  let rec goRows : List (List Nat) → List (List Nat) → Nat
-    | kr :: krs, wr :: wrs => dot kr (wr.drop 1) + goRows krs wrs
-    | _, _ => 0
-  goRows k (w.drop 1)
+def hd1 (V : List Nat) : Nat := V.headD 0
+def hd2 (M : List (List Nat)) : Nat := (M.headD []).headD 0
 
-def dot2_10 (k : List (List Nat)) (w : List (List Nat)) : Nat :=
-  dot2 k (w.drop 1)
+/-- One-layer transition kernels (weights folded in), all indexed by the visitor counts of the trees. -/
+structure TK where
+  /-- first-tree bits (`2^u` first trees) -/
+  u : Nat
+  /-- table scale bits (`B = 2^K`) -/
+  K : Nat
+  /-- two-tree cap at layers `≥ 1` -/
+  mc2 : Nat
+  /-- `S1[n][v] = C(n,v) 63^(n-v) fUb n v` -/
+  S1 : List (List Nat)
+  /-- `S2[n][v] = C(n,v) 63^(n-v) f2Ub n v` -/
+  S2 : List (List Nat)
+  /-- same-tree split: `SJ[n][p][r]`, seeds `(p, r)` of the two next trees -/
+  SJ : List (List (List Nat))
+  /-- two-tree merge: `M[n1][n2][t]`, seed `t` of the common next tree -/
+  M : List (List (List Nat))
+  /-- two-tree split: `X[n1][n2][p][r]` -/
+  X : List (List (List (List Nat)))
+  /-- one-sided two-tree split (other tree free): `XA[n][p][r]` -/
+  XA : List (List (List Nat))
+  /-- transpose of `XA` -/
+  XB : List (List (List Nat))
 
-def dotS1Td (s1 : List Nat) (wts wtd : List (List Nat)) : Nat :=
-  let rec go : List Nat → List (List Nat) → List (List Nat) → Nat
-    | s :: ss, rt :: rts, rd :: rds => s * (rt.headD 0 + 3 * rd.headD 0) + go ss rts rds
-    | _, _, _ => 0
-  go s1 (wts.drop 1) (wtd.drop 1)
+/-- Same-tree values for `n = 1, 2, …` (lists aligned at `n = 1`; missing window ⇒ `q < n` ⇒ `0`). -/
+def sameRow (B : Nat) : List (List Nat) → List (List (List Nat)) → List (List Nat) →
+    List (List (List Nat)) → List Nat
+  | s :: ss, j :: js, a :: as, w :: ws => 63 * B * (dot s a + dot2 j w) :: sameRow B ss js as ws
+  | _ :: ss, _ :: js, _, _ => 0 :: sameRow B ss js [] []
+  | _, _, _, _ => []
 
-def mkSym9 (rows7 : List (List Nat)) (b8 : List Nat) (v88 : Nat) : List (List Nat) :=
-  let c (r : List Nat) (i : Nat) := r.getD i 0
-  let r1 := rows7.getD 0 []; let r2 := rows7.getD 1 []; let r3 := rows7.getD 2 []
-  let r4 := rows7.getD 3 []; let r5 := rows7.getD 4 []; let r6 := rows7.getD 5 []; let r7 := rows7.getD 6 []
-  [[0,0,0,0,0,0,0,0,0],
-   0 :: r1 ++ [c b8 0],
-   [0, c r1 1] ++ r2 ++ [c b8 1],
-   [0, c r1 2, c r2 1] ++ r3 ++ [c b8 2],
-   [0, c r1 3, c r2 2, c r3 1] ++ r4 ++ [c b8 3],
-   [0, c r1 4, c r2 3, c r3 2, c r4 1] ++ r5 ++ [c b8 4],
-   [0, c r1 5, c r2 4, c r3 3, c r4 2, c r5 1] ++ r6 ++ [c b8 5],
-   [0, c r1 6, c r2 5, c r3 4, c r4 3, c r5 2, c r6 1] ++ r7 ++ [c b8 6],
-   0 :: b8 ++ [v88]]
+/-- Two-tree values `(n1, n2)` for `n2 = 1..c` (windows aligned at `n1 + 1`). -/
+def pairRow : Nat → List (List Nat) → List (List (List Nat)) → List (List Nat) →
+    List (List (List Nat)) → List Nat
+  | 0, _, _, _, _ => []
+  | c + 1, m :: ms, x :: xs, a :: as, w :: ws => 63 * (dot m a + dot2 x w) :: pairRow c ms xs as ws
+  | c + 1, _ :: ms, _ :: xs, _, _ => 0 :: pairRow c ms xs [] []
+  | _ + 1, _, _, _, _ => []
 
-def stepLayer (q : Nat) (densVs : List Nat) (densTs : List (List Nat)) (densTd : List (List Nat))
-    (dens32 : List (List Nat)) (densB8 : List Nat) (denSat : Nat)
-    (st : List Nat × List (List Nat) × List (List Nat) × List (List Nat))
-    : List Nat × List (List Nat) × List (List Nat) × List (List Nat) :=
-  let (Vs, Vts, Vtd, VtdSat) := st
-  let w1 := wins (step1 127) q 14 Vs
-  let w2ts128 := wins (step2 126) q 14 Vts
-  let w2td128 := wins (step2 126) q 14 Vtd
-  let Wunsat := addMat3 Vts Vtd
-  let wtdKE := scanRemTd q 14 Wunsat
-  let wtd32 := wins (step2 30) q 14 Wunsat
-  let w1sat := wins (step1 31) q 7 Vs
-  let w2tss := wins (step2 30) q 7 Vts
-  let w2tdss := wins (step2 30) q 7 VtdSat
-  let sat1 := (w1sat.headD []).headD 0
-  let satTs := ((w2tss.headD []).headD []).headD 0
-  let satTd := ((w2tdss.headD []).headD []).headD 0
-  let satSame := min SCALE_DP (divCeil (sat1 + 7 * satTs + 24 * satTd) (32 * denSat))
-  let satDiff := min SCALE_DP (divCeil (satTs + 3 * satTd) (4 * denSat))
-  let nVs := 0 :: (List.range' 1 10).map (fun n =>
-    if n ≤ min q 10 then
-      let a2 := dot (tkD180_S2_4.getD n []) ((w1.getD n []).drop 1)
-      let aj := dot2_11 (tkD180_SJts.getD n []) (w2ts128.getD n []) + dot2_11 (tkD180_SJtd.getD n []) (w2td128.getD n [])
-      min SCALE_DP (divCeil (a2 + aj) (densVs.getD n 1))
-    else 0) ++ [if 11 ≤ q then satSame else 0]
-  let triTs := (List.range 7).map fun i =>
-    let n1 := i + 1
-    let mRow := tkD180_M_tri.getD i []; let xtsRow := tkD180_Xts_tri.getD i []
-    let xtdRow := tkD180_Xtd_tri.getD i []; let dRow := densTs.getD i []
-    (List.range (7 - i)).map fun j =>
-      let rem := 2 * n1 + j
-      if rem ≤ q then
-        let aM := dot (mRow.getD j []) ((w1.getD rem []).drop 1)
-        let aX := dot2_11 (xtsRow.getD j []) (w2ts128.getD rem []) + dot2_11 (xtdRow.getD j []) (w2td128.getD rem [])
-        min SCALE_DP (divCeil (aM + aX) (dRow.getD j 1))
-      else 0
-  let triTd := (List.range 7).map fun i =>
-    let n1 := i + 1
-    let pRow := tkD180_P11_tri.getD i []; let dRow := densTd.getD i []
-    (List.range (7 - i)).map fun j =>
-      let rem := 2 * n1 + j
-      if rem ≤ q then
-        let aP := dot2_11 (pRow.getD j []) (wtdKE.getD rem [])
-        min SCALE_DP (divCeil aP (dRow.getD j 1))
-      else 0
-  let triTds := (List.range 7).map fun i =>
-    let n1 := i + 1
-    let pRow := tkD180_P11_tri.getD i []; let dRow := dens32.getD i []
-    (List.range (7 - i)).map fun j =>
-      let rem := 2 * n1 + j
-      if rem ≤ q then
-        let aP := dot2_11 (pRow.getD j []) (wtd32.getD rem [])
-        min SCALE_DP (divCeil aP (dRow.getD j 1))
-      else 0
-  let b8Ts := (List.range 7).map fun i =>
-    let n1 := i + 1
-    if n1 + 8 ≤ q then
-      let a1 := dot (tkD180_S1a_1.getD n1 []) ((w1sat.getD n1 []).drop 1)
-      let wts := w2tss.getD n1 []; let wtd := w2tdss.getD n1 []
-      let ax := dot2_10 (tkD180_XAs.getD n1 []) wts + dot2_10 (tkD180_XAd.getD n1 []) wtd
-      min SCALE_DP (divCeil (a1 + ax) (128 * densB8.getD i 1))
-    else 0
-  let b8Td := (List.range 7).map fun i =>
-    let n1 := i + 1
-    if n1 + 8 ≤ q then
-      min SCALE_DP (divCeil (dotS1Td (tkD180_S1_1.getD n1 []) (w2tss.getD n1 []) (w2tdss.getD n1 [])) (4 * densB8.getD i 1))
-    else 0
-  let v88ts := if 16 ≤ q then satSame else 0
-  let v88td := if 16 ≤ q then satDiff else 0
-  (nVs, mkSym9 triTs b8Ts v88ts, mkSym9 triTd b8Td v88td, mkSym9 triTds b8Td v88td)
+/-- One tree saturated / free, the other holds `n` visitors (window aligned at `n`). -/
+def oneSided (B : Nat) (s : List Nat) (xa : List (List Nat)) : List (List Nat) →
+    List (List (List Nat)) → Nat
+  | a :: _, w :: _ => 63 * B * (dot s a + dot2 xa w)
+  | _, _ => 0
 
-def densFor (q : Nat) :=
-  let denSat := 32 ^ q
-  let densVs := (List.range 11).map fun n => 128 * 32 ^ n * B96 * 128 ^ (q - n)
-  let densTs := (List.range 7).map fun i =>
-    let n1 := i + 1
-    (List.range (7 - i)).map fun j =>
-      let rem := 2 * n1 + j
-      if rem ≤ q then 128 * 32 ^ rem * B96sq * 128 ^ (q - rem) else 1
-  let densTd := (List.range 7).map fun i =>
-    let n1 := i + 1
-    (List.range (7 - i)).map fun j =>
-      let rem := 2 * n1 + j
-      if rem ≤ q then
-        let r := q - rem
-        4 * 32 ^ rem * B96sq * (32 ^ (min r 12) * 124 ^ (r - min r 12))
-      else 1
-  let dens32 := (List.range 7).map fun i =>
-    let n1 := i + 1
-    (List.range (7 - i)).map fun j =>
-      let rem := 2 * n1 + j
-      if rem ≤ q then 4 * 32 ^ rem * B96sq * 32 ^ (q - rem) else 1
-  let densB8 := (List.range 7).map fun i =>
-    let n1 := i + 1
-    32 ^ n1 * B96 * 32 ^ (q - n1)
-  (densVs, densTs, densTd, dens32, densB8, denSat)
+def satRow (B : Nat) : Nat → List (List Nat) → List (List (List Nat)) → List (List Nat) →
+    List (List (List Nat)) → List Nat
+  | 0, _, _, _, _ => []
+  | c + 1, s :: ss, xb :: xbs, a :: as, w :: ws =>
+      63 * B * (dot s a + dot2 xb w) :: satRow B c ss xbs as ws
+  | c + 1, _ :: ss, _ :: xbs, _, _ => 0 :: satRow B c ss xbs [] []
+  | _ + 1, _, _, _, _ => []
 
-def initSt : List Nat × List (List Nat) × List (List Nat) × List (List Nat) :=
-  (List.replicate 12 SCALE_DP, List.replicate 9 (List.replicate 9 SCALE_DP),
-   List.replicate 9 (List.replicate 9 SCALE_DP), List.replicate 9 (List.replicate 9 SCALE_DP))
+/-- Rows `n1 = 1..c` of the two-tree array (all lists aligned at `n1`). -/
+def pairRows (B cap : Nat) : Nat → List (List (List Nat)) → List (List (List (List Nat))) →
+    List (List Nat) → List (List (List Nat)) → List (List Nat) → List (List (List Nat)) →
+    List (List Nat)
+  | 0, _, _, _, _, _, _ => []
+  | c + 1, m :: ms, x :: xs, s :: ss, xa :: xas, w1, w2 =>
+      (0 :: (pairRow cap m.tail x.tail w1.tail w2.tail ++ [oneSided B s xa w1 w2])) ::
+        pairRows B cap c ms xs ss xas w1.tail w2.tail
+  | _ + 1, _, _, _, _, _, _ => []
 
-def step3 (q : Nat) (st : List Nat × List (List Nat) × List (List Nat) × List (List Nat)) :=
-  let (dVs, dTs, dTd, d32, dB8, dSat) := densFor q
-  iter (stepLayer q dVs dTs dTd d32 dB8 dSat) 3 st
+/-- One backward layer: `(Vs, Vt)` of the next layer ↦ `(Vs, Vt)` of this layer (`cap` = its two-tree cap). -/
+def layer (T : TK) (q cap : Nat) (Vs : List Nat) (Vt : List (List Nat)) :
+    List Nat × List (List Nat) :=
+  let B := 2 ^ T.K
+  let w1 := wins (step1 63) q 20 Vs
+  let w2 := wins (step2 62) q 20 Vt
+  let sat := 63 * B * B * (hd1 (w1.headD []) + 63 * hd2 (w2.headD []))
+  (0 :: (sameRow B T.S2.tail T.SJ.tail w1.tail w2.tail ++ [sat]),
+   List.replicate (cap + 2) 0 ::
+     (pairRows B cap cap T.M.tail T.X.tail T.S1.tail T.XA.tail w1.tail w2.tail ++
+       [0 :: (satRow B cap T.S1.tail T.XB.tail w1.tail w2.tail ++ [sat])]))
 
-def finish3 (q : Nat) (st : List Nat × List (List Nat) × List (List Nat) × List (List Nat)) : Nat :=
-  let (dVs, dTs, dTd, d32, dB8, dSat) := densFor q
-  let (Vs, Vts, Vtd, _) := iter (stepLayer q dVs dTs dTd d32 dB8 dSat) 3 st
-  let top_s := (iter (step1 15) q Vs).headD 0
-  let top_ts := ((iter (step2 14) q Vts).headD []).headD 0
-  let top_td := ((iter (step2 14) q Vtd).headD []).headD 0
-  divCeil (top_s + 3 * top_ts + 12 * top_td) (16 * 16 ^ q)
+/-- The 8 layers, from the last (`s = 7`) down to the first (`s = 0`, two-tree cap 10). -/
+def layers (T : TK) (q : Nat) : Nat → List Nat × List (List Nat) → List Nat × List (List Nat)
+  | 0, x => x
+  | s + 1, x => layers T q s (layer T q (if s = 0 then 10 else T.mc2) x.1 x.2)
 
-def pairNum (q : Nat) : Nat := finish3 q (step3 q (step3 q initSt))
-def pairDen (_q : Nat) : Nat := SCALE_DP
+/-- Exact numerator of `P_same(q)` over `pairDen T q`. -/
+def pairNum (T : TK) (q : Nat) : Nat :=
+  let v := layers T q 8 (List.replicate 12 1, List.replicate (T.mc2 + 2) (List.replicate (T.mc2 + 2) 1))
+  hd1 (iter (step1 (2 ^ T.u - 1)) q v.1) + (2 ^ T.u - 1) * hd2 (iter (step2 (2 ^ T.u - 2)) q v.2)
+
+def pairDen (T : TK) (q : Nat) : Nat :=
+  2 ^ (T.u * (q + 1)) * (64 ^ (q + 1) * 63 * (2 ^ T.K) ^ 2) ^ 8
+
+def singleRow : List (List Nat) → List (List Nat) → List Nat
+  | s :: ss, a :: as => dot s a :: singleRow ss as
+  | _ :: ss, _ => 0 :: singleRow ss []
+  | _, _ => []
+
+/-- Single-chain layer (certified convention, same collapse). -/
+def layer1 (T : TK) (q : Nat) (V : List Nat) : List Nat :=
+  let w1 := wins (step1 63) q 10 V
+  0 :: (singleRow T.S1.tail w1.tail ++ [2 ^ T.K * hd1 (w1.headD [])])
+
+/-- Exact numerator of the single-target coverage `E1(q)` over `singleDen T q`. -/
+def singleNum (T : TK) (q : Nat) : Nat :=
+  hd1 (iter (step1 (2 ^ T.u - 1)) q (iter (layer1 T q) 8 (List.replicate 12 1)))
+
+def singleDen (T : TK) (q : Nat) : Nat := 2 ^ (T.u * q) * (64 ^ q * 2 ^ T.K) ^ 8
 
 end ShrincsGolfCandidate.Fable.T1.PairDP

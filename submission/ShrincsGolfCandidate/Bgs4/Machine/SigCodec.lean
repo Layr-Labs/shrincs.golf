@@ -2,20 +2,20 @@ import ShrincsGolfCandidate.Bgs4.Machine.SigMem
 import ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
 
 /-!
-# `S = 2,883 B` codec bridges (`SigCodec.lean`)
+# `S = 2,899 B` codec bridges (`SigCodec.lean`)
 
 Machine-independent glue between the RV64IM codec kernels (`SigMem.lean`) and `Scheme.decodeSig` /
-`Scheme.encodeSig` (`SchemeCodec.lean`):
-1. `SigBytesAt` / `SigBitsAt`: the signature at `SIG = 80` (byte view and the dword-bit view `get_bits` reads);
-   `getBits_sigWin` turns a `get_bits` window into `sigWin sig pos n`.
+`Scheme.encodeSig` (`SchemeCodec.lean`, `CONTRACT_2899.md` §7–§8):
+1. `SigBytesAt` / `SigBitsAt`: the signature at `SIG = 80` (byte view, as the loader writes it, and the
+   dword-bit view `get_bits` reads); `getBits_sigWin` turns a `get_bits` window into `sigWin sig pos n`.
 2. Wire nodes in register form: `node121_regs` (slot / Merkle, `lo` = 121 bits, `nb = 57`), `node122_regs`
    (chain, `lo` = 122 bits, `nb = 58`), `rNode_regs` (`R`, raw 97 bits), and `hiDigit_regs` (`pack_sig`).
-3. `SMALL` radices: `smallRadices = htWireRadix 0..3 ++ 13 × [150] ++ 166 × [69]` (the same list as
-   `FracCodec.Inst2899.smallRadices 69 150`), the digit formula `decode_getD`, prefix products
+3. `SMALL` radices: `smallRadices = htWireRadix 0..3 ++ 12 × [141] ++ 168 × [67]` (the same list as
+   `FracCodec.Inst2899.smallRadices 67 141`), the digit formula `decode_getD`, prefix products
    (`smallRadices_take_lo` / `smallRadices_take_hi`: `CTRP · hiProd j`) and the chunked-division digits
-   (`chunkDigit`): `4` counters, `3` chunks of `150⁴` (+ `1` digit), `33` chunks of `69⁵` (+ `1` digit).
-4. Limb vectors (`limbsOfNat`, `ofLimbs_getD`, `smallLimb_lo` / `smallLimb_36`: `SMALL` = `37` limbs,
-   limb `36` = bits `[1152, 1181)`).
+   (`chunkDigit`): `4` counters, `3` chunks of `141⁴`, `42` chunks of `67⁴`.
+4. Limb vectors (`limbsOfNat`, `ofLimbs_getD`, `smallLimb_lo` / `smallLimb_37`: `SMALL` = `38` limbs,
+   limb `37` = bits `[1184, 1186)`).
 5. Horner suffixes (`encode_drop_succ`, `encode_drop_lt`) for `pack_sig`'s `muladd_limbs` chain.
 6. Wire positions (`wirePos`, `wireW`, `hcount`) and `sigBit_wire`: bit `wirePos i + j` of `encodeSig p` is
    bit `j` of `NARR[i]`.
@@ -72,9 +72,9 @@ theorem SigBitsAt.of_bytes {s : MachineState} {sig : Bytes S_BYTES} (h : SigByte
   rw [show (i / 8) % 8 * 8 + i % 8 = i % 64 by omega, show 8 * (i / 8) + i % 8 = i by omega] at hb
   exact hb
 
-/-- `SigBitsAt` survives any memory frame that keeps the dwords `[80, 2968)` (`361` dwords). -/
+/-- `SigBitsAt` survives any memory frame that keeps the dwords `[80, 2984)` (`363` dwords). -/
 theorem SigBitsAt.of_getMem {s t : MachineState} {sig : Bytes S_BYTES} (h : SigBitsAt s sig)
-    (hm : ∀ a : Word, 80 ≤ a.toNat → a.toNat < 2968 → t.getMem a = s.getMem a) : SigBitsAt t sig := by
+    (hm : ∀ a : Word, 80 ≤ a.toNat → a.toNat < 2984 → t.getMem a = s.getMem a) : SigBitsAt t sig := by
   intro i hi
   unfold S_BYTES at hi
   rw [hm _ (by unfold sigDw; rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
@@ -191,7 +191,7 @@ theorem node122_regs (sig : Bytes S_BYTES) (pos d : Nat) (hd : d < 128) :
     congr 1
     omega
 
-/-- The raw `97`-bit `R` wire node (`NARR[13] = R.setWidth 129`) in register form. -/
+/-- The raw `97`-bit `R` wire node (`NARR[12] = R.setWidth 129`) in register form. -/
 theorem rNode_regs (sig : Bytes S_BYTES) (pos : Nat) :
     nodeLo0 ((sig.extractLsb' pos 97).setWidth 129) = BitVec.ofNat 64 (sigWin sig pos 64) ∧
     nodeLo1 ((sig.extractLsb' pos 97).setWidth 129) = BitVec.ofNat 64 (sigWin sig (pos + 64) 33) ∧
@@ -241,11 +241,11 @@ theorem ctrProd_pos (l : Nat) : 0 < ctrProd l := by
   | zero => decide
   | succ l ih => exact Nat.mul_pos ih (htWireRadix_pos l)
 
-/-- Radix of hi digit `j` (`SMALL` digit `4 + j`): `150` for the `13` slot digits, then `69`. -/
-def hiRad (j : Nat) : Nat := if j < 13 then 150 else 69
+/-- Radix of hi digit `j` (`SMALL` digit `4 + j`): `141` for the `12` slot digits, then `67`. -/
+def hiRad (j : Nat) : Nat := if j < 12 then 141 else 67
 
 /-- Product of the first `j` hi radices. -/
-def hiProd (j : Nat) : Nat := if j ≤ 13 then 150 ^ j else 150 ^ 13 * 69 ^ (j - 13)
+def hiProd (j : Nat) : Nat := if j ≤ 12 then 141 ^ j else 141 ^ 12 * 67 ^ (j - 12)
 
 theorem hiRad_pos (j : Nat) : 0 < hiRad j := by unfold hiRad; split_ifs <;> norm_num
 
@@ -253,34 +253,34 @@ theorem hiProd_pos (j : Nat) : 0 < hiProd j := by unfold hiProd; split_ifs <;> p
 
 theorem hiProd_succ (j : Nat) : hiProd (j + 1) = hiProd j * hiRad j := by
   unfold hiProd hiRad
-  by_cases h1 : j < 13
+  by_cases h1 : j < 12
   · rw [if_pos (by omega), if_pos (by omega), if_pos h1, pow_succ]
-  · by_cases h2 : j = 13
+  · by_cases h2 : j = 12
     · subst h2; rw [if_neg (by omega), if_pos le_rfl, if_neg (by omega)]; norm_num
-    · rw [if_neg (by omega), if_neg (by omega), if_neg h1, show j + 1 - 13 = (j - 13) + 1 by omega]; ring
+    · rw [if_neg (by omega), if_neg (by omega), if_neg h1, show j + 1 - 12 = (j - 12) + 1 by omega]; ring
 
 set_option maxRecDepth 100000 in
 theorem smallRadices_eq :
     smallRadices = [htWireRadix 0, htWireRadix 1, htWireRadix 2, htWireRadix 3] ++
-      (List.replicate 13 150 ++ List.replicate 166 69) := by
+      (List.replicate 12 141 ++ List.replicate 168 67) := by
   decide +kernel
 
-theorem smallRadices_length : smallRadices.length = 183 := by
+theorem smallRadices_length : smallRadices.length = 184 := by
   rw [smallRadices_eq]; rfl
 
 theorem smallRadices_getD_lo {l : Nat} (hl : l < 4) : smallRadices.getD l 0 = htWireRadix l := by
   rw [smallRadices_eq]
   interval_cases l <;> rfl
 
-theorem smallRadices_getD_hi {j : Nat} (hj : j < 179) : smallRadices.getD (4 + j) 0 = hiRad j := by
+theorem smallRadices_getD_hi {j : Nat} (hj : j < 180) : smallRadices.getD (4 + j) 0 = hiRad j := by
   rw [smallRadices_eq, List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp)]
   have hl : [htWireRadix 0, htWireRadix 1, htWireRadix 2, htWireRadix 3].length = 4 := rfl
   rw [hl, show 4 + j - 4 = j by omega]
   unfold hiRad
-  by_cases h13 : j < 13
-  · rw [List.getElem?_append_left (by simp; omega), List.getElem?_replicate, if_pos h13, if_pos h13]; rfl
+  by_cases h12 : j < 12
+  · rw [List.getElem?_append_left (by simp; omega), List.getElem?_replicate, if_pos h12, if_pos h12]; rfl
   · rw [List.getElem?_append_right (by simp; omega), List.length_replicate, List.getElem?_replicate,
-      if_pos (by omega), if_neg h13]; rfl
+      if_pos (by omega), if_neg h12]; rfl
 
 /-- `(l.take (n + 1)).prod = (l.take n).prod * l[n]`. -/
 theorem prod_take_succ_getD : ∀ (l : List Nat) (n : Nat), n < l.length →
@@ -298,27 +298,26 @@ theorem smallRadices_take_lo {l : Nat} (hl : l ≤ 4) : (smallRadices.take l).pr
     rw [prod_take_succ_getD _ _ (by rw [smallRadices_length]; omega), ih (by omega),
       smallRadices_getD_lo (by omega)]; rfl
 
-theorem smallRadices_take_hi {j : Nat} (hj : j ≤ 179) : (smallRadices.take (4 + j)).prod = CTRP * hiProd j := by
+theorem smallRadices_take_hi {j : Nat} (hj : j ≤ 180) : (smallRadices.take (4 + j)).prod = CTRP * hiProd j := by
   induction j with
   | zero => rw [smallRadices_take_lo le_rfl]; simp [CTRP, hiProd]
   | succ j ih =>
     rw [show 4 + (j + 1) = (4 + j) + 1 by omega, prod_take_succ_getD _ _ (by rw [smallRadices_length]; omega),
       ih (by omega), smallRadices_getD_hi (by omega), hiProd_succ, Nat.mul_assoc]
 
-theorem smallRadices_prod : smallRadices.prod = CTRP * hiProd 179 := by
-  rw [← smallRadices_take_hi (le_refl 179), List.take_of_length_le (by rw [smallRadices_length])]
+theorem smallRadices_prod : smallRadices.prod = CTRP * hiProd 180 := by
+  rw [← smallRadices_take_hi (le_refl 180), List.take_of_length_le (by rw [smallRadices_length])]
 
 /-- `FracCodec.Inst2899` bridge: the counter radices are `Inst2899.CTR_RADICES`, `smallRadices` is the contract list
-    `Inst2899.smallRadices 69 150`, its product is `CTRP · 150^(4·3 + 1) · 69^(5·33 + 1)` (the `3` base-`150`
-    chunks + `1` digit, and `33` base-`69` chunks + `1` digit `unpack_sig` divides by), and both chunk divisors
-    fit a `32`-bit `divu`. -/
+    `Inst2899.smallRadices 67 141`, its product is `CTRP · 141^(4·3) · 67^(4·42)` (the `3` base-`141` and `42`
+    base-`67` chunks `unpack_sig` divides by), and both chunk divisors fit a `32`-bit `divu`. -/
 theorem smallRadices_inst2899 :
     [htWireRadix 0, htWireRadix 1, htWireRadix 2, htWireRadix 3] = FracCodec.Inst2899.CTR_RADICES ∧
-    smallRadices = FracCodec.Inst2899.smallRadices 69 150 ∧
-    smallRadices.prod = CTRP * (150 ^ (4 * 3 + 1) * 69 ^ (5 * 33 + 1)) ∧
-    (150 : Nat) ^ 4 = 506250000 ∧ (69 : Nat) ^ 5 = 1564031349 ∧ (150 : Nat) ^ 4 ≤ 2 ^ 32 ∧ (69 : Nat) ^ 5 ≤ 2 ^ 32 := by
+    smallRadices = FracCodec.Inst2899.smallRadices 67 141 ∧
+    smallRadices.prod = CTRP * (141 ^ (4 * 3) * 67 ^ (4 * 42)) ∧
+    (141 : Nat) ^ 4 = 395254161 ∧ (67 : Nat) ^ 4 = 20151121 ∧ (141 : Nat) ^ 4 ≤ 2 ^ 32 ∧ (67 : Nat) ^ 4 ≤ 2 ^ 32 := by
   refine ⟨by decide, smallRadices_eq_inst, ?_, FracCodec.Inst2899.chunking.2.1, FracCodec.Inst2899.chunking.2.2,
-    FracCodec.Inst2899.chunk_fits.2.2.2.1, FracCodec.Inst2899.chunk_fits.2.2.1⟩
+    FracCodec.Inst2899.chunk_fits.2.2.2.1, FracCodec.Inst2899.chunk_fits.2.1⟩
   rw [smallRadices_prod]; unfold hiProd; rw [if_neg (by norm_num)]; try rfl
 
 /-- Digit `i` of a mixed-radix decode. -/
@@ -341,30 +340,30 @@ def hdig (V j : Nat) : Nat := (V / (CTRP * hiProd j)) % hiRad j
 
 theorem hdig_lt (V j : Nat) : hdig V j < hiRad j := Nat.mod_lt _ (hiRad_pos j)
 
-theorem hdig_lt150 (V j : Nat) : hdig V j < 150 :=
+theorem hdig_lt141 (V j : Nat) : hdig V j < 141 :=
   lt_of_lt_of_le (hdig_lt V j) (by unfold hiRad; split_ifs <;> norm_num)
 
 /-- Hi digit `j` (`SMALL` digit `4 + j`) of `decode smallRadices V`. -/
-theorem decode_small_hi (V : Nat) {j : Nat} (hj : j < 179) :
+theorem decode_small_hi (V : Nat) {j : Nat} (hj : j < 180) :
     (FracCodec.decode smallRadices V).getD (4 + j) 0 = hdig V j := by
   rw [decode_getD _ _ _ (by rw [smallRadices_length]; omega), smallRadices_take_hi (by omega),
     smallRadices_getD_hi hj]; rfl
 
-/-- Slot hi digits (`j < 13`, base `150`). -/
-theorem hdig_g0 (V : Nat) {j : Nat} (hj : j < 13) : hdig V j = (V / (CTRP * 150 ^ j)) % 150 := by
+/-- Slot hi digits (`j < 12`, base `141`). -/
+theorem hdig_g0 (V : Nat) {j : Nat} (hj : j < 12) : hdig V j = (V / (CTRP * 141 ^ j)) % 141 := by
   unfold hdig hiProd hiRad; rw [if_pos (by omega), if_pos hj]
 
-/-- Chain / Merkle hi digits (`13 ≤ j`, base `69`). -/
-theorem hdig_g1 (V : Nat) {j : Nat} (hj : 13 ≤ j) :
-    hdig V j = (V / (CTRP * 150 ^ 13 * 69 ^ (j - 13))) % 69 := by
+/-- Chain / Merkle hi digits (`12 ≤ j`, base `67`). -/
+theorem hdig_g1 (V : Nat) {j : Nat} (hj : 12 ≤ j) :
+    hdig V j = (V / (CTRP * 141 ^ 12 * 67 ^ (j - 12))) % 67 := by
   unfold hdig hiProd hiRad
-  by_cases h : j = 13
+  by_cases h : j = 12
   · subst h; rw [if_pos le_rfl, if_neg (by omega)]; simp
   · rw [if_neg (by omega), if_neg (by omega), Nat.mul_assoc]
 
-/-- Digit `m < w` of a base-`B` chunk `Q mod B^w`. -/
-theorem chunkDigit (B w Q m : Nat) (hm : m < w) : ((Q % B ^ w) / B ^ m) % B = (Q / B ^ m) % B := by
-  rw [show B ^ w = B ^ m * B ^ (w - m) by rw [← pow_add]; congr 1; omega, Nat.mod_mul_right_div_self]
+/-- Digit `m < 4` of a base-`B` chunk `Q mod B⁴`. -/
+theorem chunkDigit (B Q m : Nat) (hm : m < 4) : ((Q % B ^ 4) / B ^ m) % B = (Q / B ^ m) % B := by
+  rw [show B ^ 4 = B ^ m * B ^ (4 - m) by rw [← pow_add]; congr 1; omega, Nat.mod_mul_right_div_self]
   exact Nat.mod_mod_of_dvd _ (dvd_pow_self B (by omega))
 
 /-! ### 4. Limb vectors -/
@@ -437,18 +436,18 @@ theorem ofLimbs_eq_zero_iff : ∀ (ls : List Nat),
         simpa using h (i + 1) (by simpa using hi)
       rw [h0, (ofLimbs_eq_zero_iff ls).mpr hr]; simp
 
-/-- The initial `SMALL` limbs: `V = SIG bits [0, 1181)`; limbs `0..35` are `SIG` words, limb `36` is the
-    `29`-bit field `[1152, 1181)`. -/
-theorem smallLimb_lo (x : Nat) {i : Nat} (hi : i ≤ 35) :
-    ((x % 2 ^ 1181) / 2 ^ (32 * i)) % 2 ^ 32 = (x / 2 ^ (32 * i)) % 2 ^ 32 := by
-  rw [show (2 : Nat) ^ 1181 = 2 ^ (32 * i) * 2 ^ (1181 - 32 * i) by rw [← pow_add]; congr 1; omega,
+/-- The initial `SMALL` limbs: `V = SIG bits [0, 1186)`; limbs `0..36` are `SIG` words, limb `37` is the
+    `2`-bit field `[1184, 1186)`. -/
+theorem smallLimb_lo (x : Nat) {i : Nat} (hi : i ≤ 36) :
+    ((x % 2 ^ 1186) / 2 ^ (32 * i)) % 2 ^ 32 = (x / 2 ^ (32 * i)) % 2 ^ 32 := by
+  rw [show (2 : Nat) ^ 1186 = 2 ^ (32 * i) * 2 ^ (1186 - 32 * i) by rw [← pow_add]; congr 1; omega,
     Nat.mod_mul_right_div_self]
   exact Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega))
 
-theorem smallLimb_36 (x : Nat) :
-    ((x % 2 ^ 1181) / 2 ^ (32 * 36)) % 2 ^ 32 = (x / 2 ^ 1152) % 2 ^ 29 := by
-  rw [show (2 : Nat) ^ 1181 = 2 ^ (32 * 36) * 2 ^ 29 by rw [← pow_add], Nat.mod_mul_right_div_self,
-    show 32 * 36 = 1152 by norm_num]
+theorem smallLimb_37 (x : Nat) :
+    ((x % 2 ^ 1186) / 2 ^ (32 * 37)) % 2 ^ 32 = (x / 2 ^ 1184) % 2 ^ 2 := by
+  rw [show (2 : Nat) ^ 1186 = 2 ^ (32 * 37) * 2 ^ 2 by rw [← pow_add], Nat.mod_mul_right_div_self,
+    show 32 * 37 = 1184 by norm_num]
   exact Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt _ (by norm_num)) (by norm_num))
 
 /-! ### 5. Horner suffixes -/
@@ -476,10 +475,10 @@ theorem encode_drop_lt {rs xs : List Nat} (hv : FracCodec.valid rs xs = true) (h
     exact Nat.le_mul_of_pos_left _ (FracCodec.prod_pos (fun r hr => hpos r (List.mem_of_mem_take hr)))
   omega
 
-theorem smallDigits_length (p : ParsedSig) : (smallDigits p).length = 183 := by
+theorem smallDigits_length (p : ParsedSig) : (smallDigits p).length = 184 := by
   rw [smallDigits, List.length_ofFn]
 
-theorem smallDigits_getD (p : ParsedSig) {i : Nat} (hi : i < 183) : (smallDigits p).getD i 0 = smallDigitAt p i := by
+theorem smallDigits_getD (p : ParsedSig) {i : Nat} (hi : i < 184) : (smallDigits p).getD i 0 = smallDigitAt p i := by
   rw [smallDigits, List.getD_eq_getElem?_getD, List.getElem?_ofFn, dif_pos hi]; rfl
 
 theorem smallDigits_getD_lo (p : ParsedSig) {l : Nat} (hl : l < 4) :
@@ -490,92 +489,92 @@ theorem smallDigits_getD_lo (p : ParsedSig) {l : Nat} (hl : l < 4) :
 
 /-! ### 6. Wire positions and `sigBit` -/
 
-/-- First bit of wire node `i` (`NARR` order) in the raw stream: `13 × 121` slot `lo`, `R` (`97`),
-    `125 × 122` chain `lo`, `41 × 121` Merkle `lo`. -/
+/-- First bit of wire node `i` (`NARR` order) in the raw stream: `12 × 121` slot `lo`, `R` (`97`),
+    `128 × 122` chain `lo`, `40 × 121` Merkle `lo`. -/
 def wirePos (i : Nat) : Nat :=
-  if i ≤ 13 then 1181 + 121 * i else if i < 139 then 2851 + 122 * (i - 14) else 18101 + 121 * (i - 139)
+  if i ≤ 12 then 1186 + 121 * i else if i < 141 then 2735 + 122 * (i - 13) else 18351 + 121 * (i - 141)
 
 /-- `lo` width beyond the first dword of a FRAC wire node: `57` slot / Merkle, `58` chain. -/
-def wireNb (i : Nat) : Nat := if i < 13 then 57 else if i < 139 then 58 else 57
+def wireNb (i : Nat) : Nat := if i < 13 then 57 else if i < 141 then 58 else 57
 
 /-- Raw-stream width of wire node `i`: `97` for `R`, `64 + wireNb i` otherwise. -/
-def wireW (i : Nat) : Nat := if i = 13 then 97 else 64 + wireNb i
+def wireW (i : Nat) : Nat := if i = 12 then 97 else 64 + wireNb i
 
-/-- Number of hi digits among wire nodes `0..n-1` (`R` = node `13` has none). -/
-def hcount (n : Nat) : Nat := if n ≤ 13 then n else n - 1
+/-- Number of hi digits among wire nodes `0..n-1` (`R` = node `12` has none). -/
+def hcount (n : Nat) : Nat := if n ≤ 12 then n else n - 1
 
 theorem wireNb_cases (i : Nat) : wireNb i = 57 ∨ wireNb i = 58 := by unfold wireNb; split_ifs <;> simp
 
-theorem wirePos_succ {i : Nat} (hi : i < 180) : wirePos (i + 1) = wirePos i + wireW i := by
+theorem wirePos_succ {i : Nat} (hi : i < 181) : wirePos (i + 1) = wirePos i + wireW i := by
   unfold wirePos wireW wireNb; split_ifs <;> omega
 
 theorem wireW_ge (i : Nat) : 97 ≤ wireW i := by unfold wireW wireNb; split_ifs <;> omega
 
-theorem hcount_succ {i : Nat} (hR : i ≠ 13) : hcount (i + 1) = hcount i + 1 := by
+theorem hcount_succ {i : Nat} (hR : i ≠ 12) : hcount (i + 1) = hcount i + 1 := by
   unfold hcount; split_ifs <;> omega
 
-theorem wirePos_le {i : Nat} (hi : i ≤ 180) : wirePos i ≤ 23062 := by
+theorem wirePos_le {i : Nat} (hi : i ≤ 181) : wirePos i ≤ 23191 := by
   unfold wirePos; split_ifs <;> omega
 
-theorem wirePos_180 : wirePos 180 = 23062 := by decide
+theorem wirePos_181 : wirePos 181 = 23191 := by decide
 
-theorem wirePos_ge {i : Nat} : 1181 ≤ wirePos i := by
+theorem wirePos_ge {i : Nat} : 1186 ≤ wirePos i := by
   unfold wirePos; split_ifs <;> omega
 
-theorem wirePos_0 : wirePos 0 = 1181 := rfl
+theorem wirePos_0 : wirePos 0 = 1186 := rfl
 
-theorem sigBit_small (p : ParsedSig) {b : Nat} (hb : b < 1181) : sigBit p b = (smallOf p).testBit b := by
+theorem sigBit_small (p : ParsedSig) {b : Nat} (hb : b < 1186) : sigBit p b = (smallOf p).testBit b := by
   simp [sigBit, hb]
 
-theorem sigBit_pad (p : ParsedSig) {b : Nat} (hb : 23062 ≤ b) : sigBit p b = false := by
+theorem sigBit_pad (p : ParsedSig) {b : Nat} (hb : 23191 ≤ b) : sigBit p b = false := by
   unfold sigBit
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
 /-- Bit `j` of wire node `i` (`j < wireW i`) is `sigBit p (wirePos i + j)`. -/
-theorem sigBit_wire (p : ParsedSig) {i j : Nat} (hi : i < 180) (hj : j < wireW i) :
+theorem sigBit_wire (p : ParsedSig) {i j : Nat} (hi : i < 181) (hj : j < wireW i) :
     sigBit p (wirePos i + j) = (narrNodeOf p i).getLsbD j := by
   unfold wireW wireNb at hj
-  by_cases h13 : i < 13
-  · have hw : wirePos i = 1181 + 121 * i := by unfold wirePos; rw [if_pos (by omega)]
+  by_cases h12 : i < 12
+  · have hw : wirePos i = 1186 + 121 * i := by unfold wirePos; rw [if_pos (by omega)]
     have e : narrNodeOf p i = p.step1 ⟨i, by unfold STEP1_SLOTS; omega⟩ := by
-      unfold narrNodeOf; rw [dif_pos h13]
+      unfold narrNodeOf; rw [dif_pos h12]
     rw [if_neg (by omega), if_pos (by omega)] at hj
     rw [hw, e]
-    have hk : (1181 + 121 * i + j - 1181) / 121 = i := by omega
-    have hm : (1181 + 121 * i + j - 1181) % 121 = j := by omega
-    simp only [sigBit, show ¬ (1181 + 121 * i + j < 1181) by omega, show 1181 + 121 * i + j < 2754 by omega,
+    have hk : (1186 + 121 * i + j - 1186) / 121 = i := by omega
+    have hm : (1186 + 121 * i + j - 1186) % 121 = j := by omega
+    simp only [sigBit, show ¬ (1186 + 121 * i + j < 1186) by omega, show 1186 + 121 * i + j < 2638 by omega,
       ↓reduceIte, hk, hm, show i < STEP1_SLOTS by unfold STEP1_SLOTS; omega, ↓reduceDIte]
-  · by_cases hR : i = 13
+  · by_cases hR : i = 12
     · subst hR
       rw [if_pos rfl] at hj
-      rw [show narrNodeOf p 13 = p.r.setWidth 129 from narrNodeOf_R p, BitVec.getLsbD_setWidth,
-        show wirePos 13 = 2754 from rfl]
-      simp only [sigBit, show ¬ (2754 + j < 1181) by omega, show ¬ (2754 + j < 2754) by omega,
-        show 2754 + j < 2851 by omega, ↓reduceIte, Nat.add_sub_cancel_left, show j < 129 by omega,
+      rw [show narrNodeOf p 12 = p.r.setWidth 129 from narrNodeOf_R p, BitVec.getLsbD_setWidth,
+        show wirePos 12 = 2638 from rfl]
+      simp only [sigBit, show ¬ (2638 + j < 1186) by omega, show ¬ (2638 + j < 2638) by omega,
+        show 2638 + j < 2735 by omega, ↓reduceIte, Nat.add_sub_cancel_left, show j < 129 by omega,
         decide_true, Bool.true_and]
-    · by_cases h139 : i < 139
-      · have hw : wirePos i = 2851 + 122 * (i - 14) := by unfold wirePos; rw [if_neg (by omega), if_pos h139]
-        have e : narrNodeOf p i = p.chains ⟨i - 14, by unfold CHAIN_SLOTS; omega⟩ := by
-          unfold narrNodeOf; rw [dif_neg h13, if_neg hR, dif_pos h139]
-        rw [if_neg hR, if_neg (by omega), if_pos h139] at hj
+    · by_cases h141 : i < 141
+      · have hw : wirePos i = 2735 + 122 * (i - 13) := by unfold wirePos; rw [if_neg (by omega), if_pos h141]
+        have e : narrNodeOf p i = p.chains ⟨i - 13, by unfold CHAIN_SLOTS; omega⟩ := by
+          unfold narrNodeOf; rw [dif_neg h12, if_neg hR, dif_pos h141]
+        rw [if_neg hR, if_neg (by omega), if_pos h141] at hj
         rw [hw, e]
-        have hk : (2851 + 122 * (i - 14) + j - 2851) / 122 = i - 14 := by omega
-        have hm : (2851 + 122 * (i - 14) + j - 2851) % 122 = j := by omega
-        simp only [sigBit, show ¬ (2851 + 122 * (i - 14) + j < 1181) by omega,
-          show ¬ (2851 + 122 * (i - 14) + j < 2754) by omega, show ¬ (2851 + 122 * (i - 14) + j < 2851) by omega,
-          show 2851 + 122 * (i - 14) + j < 18101 by omega, ↓reduceIte, hk, hm,
-          show i - 14 < CHAIN_SLOTS by unfold CHAIN_SLOTS; omega, ↓reduceDIte]
-      · have hw : wirePos i = 18101 + 121 * (i - 139) := by unfold wirePos; rw [if_neg (by omega), if_neg h139]
-        have e : narrNodeOf p i = p.merkle ⟨i - 139, by unfold MERKLE_SLOTS; omega⟩ := by
-          unfold narrNodeOf; rw [dif_neg h13, if_neg hR, dif_neg h139, dif_pos hi]
-        rw [if_neg hR, if_neg (by omega), if_neg h139] at hj
+        have hk : (2735 + 122 * (i - 13) + j - 2735) / 122 = i - 13 := by omega
+        have hm : (2735 + 122 * (i - 13) + j - 2735) % 122 = j := by omega
+        simp only [sigBit, show ¬ (2735 + 122 * (i - 13) + j < 1186) by omega,
+          show ¬ (2735 + 122 * (i - 13) + j < 2638) by omega, show ¬ (2735 + 122 * (i - 13) + j < 2735) by omega,
+          show 2735 + 122 * (i - 13) + j < 18351 by omega, ↓reduceIte, hk, hm,
+          show i - 13 < CHAIN_SLOTS by unfold CHAIN_SLOTS; omega, ↓reduceDIte]
+      · have hw : wirePos i = 18351 + 121 * (i - 141) := by unfold wirePos; rw [if_neg (by omega), if_neg h141]
+        have e : narrNodeOf p i = p.merkle ⟨i - 141, by unfold MERKLE_SLOTS; omega⟩ := by
+          unfold narrNodeOf; rw [dif_neg h12, if_neg hR, dif_neg h141, dif_pos hi]
+        rw [if_neg hR, if_neg (by omega), if_neg h141] at hj
         rw [hw, e]
-        have hk : (18101 + 121 * (i - 139) + j - 18101) / 121 = i - 139 := by omega
-        have hm : (18101 + 121 * (i - 139) + j - 18101) % 121 = j := by omega
-        simp only [sigBit, show ¬ (18101 + 121 * (i - 139) + j < 1181) by omega,
-          show ¬ (18101 + 121 * (i - 139) + j < 2754) by omega, show ¬ (18101 + 121 * (i - 139) + j < 2851) by omega,
-          show ¬ (18101 + 121 * (i - 139) + j < 18101) by omega, show 18101 + 121 * (i - 139) + j < 23062 by omega,
-          ↓reduceIte, hk, hm, show i - 139 < MERKLE_SLOTS by unfold MERKLE_SLOTS; omega, ↓reduceDIte]
+        have hk : (18351 + 121 * (i - 141) + j - 18351) / 121 = i - 141 := by omega
+        have hm : (18351 + 121 * (i - 141) + j - 18351) % 121 = j := by omega
+        simp only [sigBit, show ¬ (18351 + 121 * (i - 141) + j < 1186) by omega,
+          show ¬ (18351 + 121 * (i - 141) + j < 2638) by omega, show ¬ (18351 + 121 * (i - 141) + j < 2735) by omega,
+          show ¬ (18351 + 121 * (i - 141) + j < 18351) by omega, show 18351 + 121 * (i - 141) + j < 23191 by omega,
+          ↓reduceIte, hk, hm, show i - 141 < MERKLE_SLOTS by unfold MERKLE_SLOTS; omega, ↓reduceDIte]
 
 theorem nodeLo0_getLsbD (N : Node) {j : Nat} (hj : j < 64) : (nodeLo0 N).getLsbD j = N.getLsbD j := by
   simp [nodeLo0, BitVec.getLsbD_extractLsb', hj]
@@ -762,19 +761,19 @@ theorem bv_ult_ofNat {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     BitVec.ult (BitVec.ofNat 64 a) (BitVec.ofNat 64 b) = decide (a < b) := by
   unfold BitVec.ult; rw [bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb]
 
-/-- `sltiu t0, s1, 139; sltiu t1, s1, 13; addi t, t0, 57; sub t, t, t1` (`kind_nb`) computes `wireNb s1`. -/
+/-- `sltiu t0, s1, 141; sltiu t1, s1, 13; addi t, t0, 57; sub t, t, t1` (`kind_nb`) computes `wireNb s1`. -/
 theorem kindNb_eval (i : Nat) (hi : i < 2 ^ 63) :
-    BinOp.eval .sub (BinOp.eval .add (BinOp.eval .sltu (BitVec.ofNat 64 i) 139#64) 57#64)
+    BinOp.eval .sub (BinOp.eval .add (BinOp.eval .sltu (BitVec.ofNat 64 i) 141#64) 57#64)
       (BinOp.eval .sltu (BitVec.ofNat 64 i) 13#64) = BitVec.ofNat 64 (wireNb i) := by
   simp only [BinOp.eval]
-  rw [show (139#64 : Word) = BitVec.ofNat 64 139 from rfl, show (13#64 : Word) = BitVec.ofNat 64 13 from rfl,
+  rw [show (141#64 : Word) = BitVec.ofNat 64 141 from rfl, show (13#64 : Word) = BitVec.ofNat 64 13 from rfl,
     bv_ult_ofNat (by omega) (by norm_num), bv_ult_ofNat (by omega) (by norm_num)]
   unfold wireNb
   by_cases h13 : i < 13
-  · simp only [h13, show i < 139 by omega, decide_true, ↓reduceIte]; decide
-  · by_cases h139 : i < 139
-    · simp only [h13, h139, decide_true, decide_false, ↓reduceIte, Bool.false_eq_true]; decide
-    · simp only [h13, h139, decide_false, ↓reduceIte, Bool.false_eq_true]; decide
+  · simp only [h13, show i < 141 by omega, decide_true, ↓reduceIte]; decide
+  · by_cases h141 : i < 141
+    · simp only [h13, h141, decide_true, decide_false, ↓reduceIte, Bool.false_eq_true]; decide
+    · simp only [h13, h141, decide_false, ↓reduceIte, Bool.false_eq_true]; decide
 
 /-- `sltiu t1, s1, 13` is the slot flag (`1` iff `i < 13`). -/
 theorem sltu13_eval (i : Nat) (hi : i < 2 ^ 63) :

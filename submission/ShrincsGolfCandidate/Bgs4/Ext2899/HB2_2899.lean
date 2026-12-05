@@ -18,7 +18,7 @@ private theorem pcwKeep_eq (r : Fin BGS_N) :
     have := r.isLt; unfold BGS_N at this; omega)]
 
 private theorem bgsCap_eq : ∀ j, D180.bgsCap j = ShrincsGolfCandidate.Bgs4.bgsCap j
-  | 0 => rfl | 1 => rfl | 2 => rfl | 3 => rfl | 4 => rfl | _ + 5 => rfl
+  | 0 => rfl | 1 => rfl | 2 => rfl | 3 => rfl | 4 => rfl | 5 => rfl | _ + 6 => rfl
 
 private theorem convSpec_eq {f g : ℕ → ℕ} (hfg : ∀ s, f s = g s) (k s : ℕ) :
     D180.Codebook.convSpec k f s = ShrincsGolfCandidate.Bgs4.Codebook.convSpec k g s := by
@@ -30,7 +30,7 @@ private theorem bgsDp_eq : ∀ m s, D180.Codebook.bgsDp m s = ShrincsGolfCandida
   | 0, _ => rfl
   | m + 1, s => by
     unfold D180.Codebook.bgsDp ShrincsGolfCandidate.Bgs4.Codebook.bgsDp
-    rw [bgsCap_eq (5 - m)]
+    rw [bgsCap_eq (6 - m)]
     exact convSpec_eq (bgsDp_eq m) _ s
 
 private theorem bgsUnrankStep_eq (m_rem rem : ℕ) :
@@ -62,9 +62,9 @@ private theorem bgsUnrankRec_eq :
   | m + 2, rem, r, i => by
     unfold D180.Codebook.bgsUnrankRec ShrincsGolfCandidate.Bgs4.Codebook.bgsUnrankRec
     dsimp only
-    rw [bgsCap_eq (5 - (m + 1)), bgsUnrankStep_eq (m + 1) rem]
+    rw [bgsCap_eq (6 - (m + 1)), bgsUnrankStep_eq (m + 1) rem]
     cases ShrincsGolfCandidate.Bgs4.Codebook.bgsUnrankStep (m + 1) rem r 0
-        (ShrincsGolfCandidate.Bgs4.bgsCap (5 - (m + 1)) + 1) with
+        (ShrincsGolfCandidate.Bgs4.bgsCap (6 - (m + 1)) + 1) with
     | mk d r' =>
       dsimp only
       split_ifs
@@ -85,59 +85,46 @@ private noncomputable def eCode : Fin BGS_NK ≃ ShrincsGolfCandidate.RhoGlue.D1
 
 attribute [local irreducible] D180.Codebook.bgsUnrankRec ShrincsGolfCandidate.Bgs4.Codebook.bgsUnrankRec
 
-private theorem bgsUnrank_val_eq (r : Fin BGS_N) (i : Fin 6) :
+private theorem bgsUnrank_val_eq (r : Fin BGS_N) (i : Fin 7) :
     (D180.Codebook.bgsUnrank r i).val = (ShrincsGolfCandidate.Bgs4.Codebook.bgsUnrank r i).val := by
   unfold D180.Codebook.bgsUnrank ShrincsGolfCandidate.Bgs4.Codebook.bgsUnrank
-  exact bgsUnrankRec_eq 6 BGS_E r.val i
+  exact bgsUnrankRec_eq 7 BGS_E r.val i
 
 private theorem digK_eCode (k : Fin BGS_NK) :
     ShrincsGolfCandidate.RhoGlue.D180.digK (eCode k) = Ext12.dig9 k := by
   funext i
   have h1 : (eCode k).val = ShrincsGolfCandidate.Bgs4.Codebook.d180SelFin k := rfl
-  unfold ShrincsGolfCandidate.RhoGlue.D180.digK Ext12.dig9 ShrincsGolfCandidate.Bgs4.Codebook.d180Unrank
+  unfold ShrincsGolfCandidate.RhoGlue.D180.digK D180.RhoB1.digv
+    Ext12.dig9 ShrincsGolfCandidate.Bgs4.Codebook.d180Unrank
   rw [h1]
   exact bgsUnrank_val_eq (ShrincsGolfCandidate.Bgs4.Codebook.d180SelFin k) i
 
 private noncomputable def eBody :
-    ShrincsGolfCandidate.RhoB2.Body 16 (Fin BGS_NK) ≃
-    ShrincsGolfCandidate.RhoB2.Body 16 ShrincsGolfCandidate.RhoGlue.D180.KC :=
-  Equiv.prodCongr (Equiv.refl (Fin 16))
-    (Equiv.prodCongr (Equiv.refl (Fin 9 → Fin 32)) (Equiv.arrowCongr (Equiv.refl (Fin 9)) eCode))
+    ShrincsGolfCandidate.RhoB2.Body 8 (Fin BGS_NK) ≃
+    ShrincsGolfCandidate.RhoB2.Body 8 ShrincsGolfCandidate.RhoGlue.D180.KC :=
+  Equiv.prodCongr (Equiv.refl (Fin 8))
+    (Equiv.prodCongr (Equiv.refl (Fin 8 → Fin 64)) (Equiv.arrowCongr (Equiv.refl (Fin 8)) eCode))
 
-private theorem openOwnerNat_eBody (b : ShrincsGolfCandidate.RhoB2.Body 16 (Fin BGS_NK)) :
-    ∀ k : ℕ, ShrincsGolfCandidate.RhoB2.openOwnerNat (eBody b) k =
-      ShrincsGolfCandidate.RhoB2.openOwnerNat b k
-  | 0 => rfl
-  | k + 1 => by
-    simp only [ShrincsGolfCandidate.RhoB2.openOwnerNat]
-    split_ifs
-    · rw [openOwnerNat_eBody b k]; rfl
-    · rfl
-
-private theorem req_dig9_iff (l1 l2 : Fin 32) (c1 c2 : Fin BGS_NK) (i : Fin 6) :
+private theorem req_dig9_iff (l1 l2 : Fin 64) (c1 c2 : Fin BGS_NK) (i : Fin 7) :
     ShrincsGolfCandidate.RhoB2.req Ext12.dig9 (l1, c1) (l2, c2) i ↔
       ShrincsGolfCandidate.RhoB2.req ShrincsGolfCandidate.RhoGlue.D180.digK (l1, eCode c1) (l2, eCode c2) i := by
   unfold ShrincsGolfCandidate.RhoB2.req
   rw [digK_eCode c1, digK_eCode c2]
 
 private theorem coveredBy_dig9_iff {q : ℕ}
-    (pri : Fin q → ShrincsGolfCandidate.RhoB2.Body 16 (Fin BGS_NK))
-    (t : ShrincsGolfCandidate.RhoB2.Body 16 (Fin BGS_NK)) :
+    (pri : Fin q → ShrincsGolfCandidate.RhoB2.Body 8 (Fin BGS_NK))
+    (t : ShrincsGolfCandidate.RhoB2.Body 8 (Fin BGS_NK)) :
     ShrincsGolfCandidate.RhoB2.coveredBy Ext12.dig9 pri t ↔
       ShrincsGolfCandidate.RhoB2.coveredBy ShrincsGolfCandidate.RhoGlue.D180.digK
         (Equiv.arrowCongr (Equiv.refl (Fin q)) eBody pri) (eBody t) := by
-  unfold ShrincsGolfCandidate.RhoB2.coveredBy ShrincsGolfCandidate.RhoB2.coveredAtLayer
+  unfold ShrincsGolfCandidate.RhoB2.coveredBy
   refine forall_congr' fun s => forall_congr' fun i => exists_congr fun a => and_congr ?_ ?_
-  · change ShrincsGolfCandidate.RhoB2.openOwnerNat (pri a) s.val =
-      ShrincsGolfCandidate.RhoB2.openOwnerNat t s.val ↔
-      ShrincsGolfCandidate.RhoB2.openOwnerNat (eBody (pri a)) s.val =
-        ShrincsGolfCandidate.RhoB2.openOwnerNat (eBody t) s.val
-    rw [openOwnerNat_eBody, openOwnerNat_eBody]
+  · rfl
   · exact req_dig9_iff _ _ _ _ i
 
 private theorem pairCount_dig9_eq_digK (q : ℕ) :
-    ShrincsGolfCandidate.RhoB2.pairCount Ext12.dig9 16 q =
-      ShrincsGolfCandidate.RhoB2.pairCount ShrincsGolfCandidate.RhoGlue.D180.digK 16 q := by
+    ShrincsGolfCandidate.RhoB2.pairCount Ext12.dig9 8 q =
+      ShrincsGolfCandidate.RhoB2.pairCount ShrincsGolfCandidate.RhoGlue.D180.digK 8 q := by
   classical
   unfold ShrincsGolfCandidate.RhoB2.pairCount
   refine Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl (Fin q)) eBody) _ _ fun pri => ?_
@@ -155,18 +142,20 @@ private theorem pairCount_dig9_eq_digK (q : ℕ) :
     rw [if_neg h, if_neg h']
 
 private theorem exactPairCover_dig9_eq_digK (q : ℕ) :
-    ShrincsGolfCandidate.RhoB2.exactPairCover Ext12.dig9 16 q =
-      ShrincsGolfCandidate.RhoB2.exactPairCover ShrincsGolfCandidate.RhoGlue.D180.digK 16 q := by
+    ShrincsGolfCandidate.RhoB2.exactPairCover Ext12.dig9 8 q =
+      ShrincsGolfCandidate.RhoB2.exactPairCover ShrincsGolfCandidate.RhoGlue.D180.digK 8 q := by
   unfold ShrincsGolfCandidate.RhoB2.exactPairCover ShrincsGolfCandidate.RhoB2.pairCoverQ
-  have hcard : Fintype.card (ShrincsGolfCandidate.RhoB2.Body 16 (Fin BGS_NK)) =
-      Fintype.card (ShrincsGolfCandidate.RhoB2.Body 16 ShrincsGolfCandidate.RhoGlue.D180.KC) :=
+  have hcard : Fintype.card (ShrincsGolfCandidate.RhoB2.Body 8 (Fin BGS_NK)) =
+      Fintype.card (ShrincsGolfCandidate.RhoB2.Body 8 ShrincsGolfCandidate.RhoGlue.D180.KC) :=
     Fintype.card_congr eBody
   rw [pairCount_dig9_eq_digK q, hcard]
 
 theorem hB2_2899 : Ext12.HB2Hyp := by
   intro q _ _
   rw [Ext12.pairCoverR_eq, exactPairCover_dig9_eq_digK]
-  exact ShrincsGolfCandidate.RhoGlue.D180.exactPairCover_le_D180
+  have h := ShrincsGolfCandidate.RhoGlue.D180.exactPairCover_le_D180
     ShrincsGolfCandidate.RhoGlue.kernelFold_tkD180 q
+  rw [Ext12.tkD180_u_eq] at h
+  simpa using h
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly

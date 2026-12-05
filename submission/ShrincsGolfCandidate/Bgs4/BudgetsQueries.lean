@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsInfra
 
 /-!
-# `S = 2,883 B` Budgets: query tags, block bounds and path coverage of the `9L5` scheme (`bgs9l5-2883`)
+# `S = 2,899 B` Budgets: query tags, block bounds and path coverage of the 2,899 B scheme (EXT-11)
 
 * `OnlyQueries` tag lemmas for every forest / hypertree sub-program (circuit / `PRF` queries only: `tag < 2`).
 * Upper block counts of the signer's trees (`compBlocks_htLayerSignM_le`, layer `3` `skip_top` included).
@@ -111,7 +111,7 @@ theorem onlyQueries_bgsOwnerTreeM (skSeed : BitVec 128) (pos layer owner : Nat)
     (rNext : Option (List (BitVec 256))) (targetLeaf : Option Nat) (cw : Option BgsDigits) :
     OnlyQueries (fun q => queryTag q < 2)
       (bgsOwnerTreeM skSeed pos layer owner rNext targetLeaf cw) :=
-  onlyQueries_bgsOwnerSubtreeM skSeed pos layer owner rNext targetLeaf cw 4 0
+  onlyQueries_bgsOwnerSubtreeM skSeed pos layer owner rNext targetLeaf cw 5 0
 
 theorem onlyQueries_bgsBuildLayerOwnersM (skSeed : BitVec 128) (pos layer : Nat)
     (rNext : Option (List (BitVec 256))) (openOwner targetLeaf : Nat) (cw : BgsDigits) (nOwners : Nat) :
@@ -484,8 +484,14 @@ theorem compBlocks_treehashSkipM_le (h : Hash) (skSeed : BitVec 128) (layer tree
       have := ih (2 * base + 1) hR
       rw [Nat.add_mul, Nat.add_mul]; omega
 
-/-- Signer tree costs per layer (`Params.htTreeCost`): merged layers `664,062 / 664,062 / 964,606`, layer `3`
-    (`skip_top`, EXT-PAD secret pad leaves `94 · 7`) `≤ 394,507`. -/
+/-- Signer tree costs per layer: merged layers `664,062 / 664,062 / 964,606`, layer `3` (`skip_top`, EXT-PAD
+    secret pad leaves `96 · 7`) `≤ 392,639`. -/
+def htTreeCost : Nat → Nat
+  | 0 => 664062
+  | 1 => 664062
+  | 2 => 964606
+  | _ => 392639
+
 theorem compBlocks_htLayerSignM_le (h : Hash) (skSeed : BitVec 128) {l : Nat} (hl : l < D_LAYERS)
     (tree leaf : Nat) (vf : Nat → Nat) (hsv : validSaveV l (some vf)) (hleaf : leaf < htN l) :
     compBlocks h (htLayerSignM skSeed l tree leaf vf) ≤ htTreeCost l := by

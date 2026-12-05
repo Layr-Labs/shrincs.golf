@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Params
 
 /-!
-# `S = 2,883 B` Wire Framing and Domain Separation (`9L5`)
+# `S = 2,899 B` Wire Framing and Domain Separation (`CONTRACT_2899.md` §3)
 
 Every query format is the Wave D / Wave E one except `wireHMsg` (raw 97-bit `R`, `WAVE_D_2921_CONTRACT.md` §3:
 `w1 = r[0,64)`, `w2 = r[64,97)` zero-extended) and the merged `wireHWots` (Wave E §3.3: the two children
@@ -235,7 +235,7 @@ def wireH (layer tree nodeIdx height : Nat) (left right : Node) : Query :=
 abbrev wireHtF := wireF
 abbrev wireHtH := wireH
 
-/-- HT WOTS leaf compression: `htWotsLeafBlocks layer` blocks (`[6, 6, 6, 6]`). -/
+/-- HT WOTS leaf compression: `htWotsLeafBlocks layer` blocks (`[6, 6, 6, 7]`). -/
 def wireWotsLeaf (layer tree leaf : Nat) (endpoints : List Node) : Query :=
   wireCircuit (htWotsLeafBlocks layer) (one_le_htWotsLeafBlocks layer) KIND_WOTS_LEAF layer tree leaf 0 0 endpoints
 

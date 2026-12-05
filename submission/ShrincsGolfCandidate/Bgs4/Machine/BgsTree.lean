@@ -2,20 +2,20 @@ import ShrincsGolfCandidate.Bgs4.Scheme
 import ShrincsGolfCandidate.Bgs4.Machine.Base
 
 /-!
-# `S = 2,883 B` BGS helpers: chain bridges, `NARR` index maps, `bgs_edge_guard` (`BgsTree.lean`)
+# `S = 2,899 B` BGS helpers: chain bridges, `NARR` index maps, `bgs_edge_guard` (`BgsTree.lean`)
 
-Port onto the `9L5` (`S = 2,883 B`, `A = 21,464 B`) images.
+EXT-7 port of the Wave D `BgsTree.lean` onto the `2,899 B` images.
 1. Bridges from `Base.chainWireM` (`thr`-split `run_chain` ideal) to the scheme chains:
    `chainWireM_eq_bgsGuardChainM` (BGS guards, `thr = [depth = BGS_L]`: leaf guards reduce step `0` with
    `step1NodeOf`, every other step with `chainNodeOf`, `Scheme.guardRed`) and `chainWireM_eq_chainM`
    (HT `F` chains, `thr = 1`, `Scheme.chainRed`).
-2. `NARR` wire-order index maps (`narrLeafGuard s = s`, `narrStep1Ht l = 9 + l`,
-   `NARR_R = 13`, `narrEdge s j = 14 + 5 s + j`, `narrHtOther l i = 14 + htOthBase l + i` (`OB = 59, 78, 97,
-   118`), `narrForestAuth h = 139 + h`, `narrHtAuth l h = 139 + htAuthBase l + h` (`AB = 143, 152, 161, 171`)),
+2. `NARR` wire-order index maps (`CONTRACT_2899.md` §8: `narrLeafGuard s = s`, `narrStep1Ht l = 8 + l`,
+   `NARR_R = 12`, `narrEdge s j = 13 + 6 s + j`, `narrHtOther l i = 13 + htOthBase l + i` (`OB = 61, 80, 99,
+   120`), `narrForestAuth h = 141 + h`, `narrHtAuth l h = 141 + htAuthBase l + h` (`AB = 144, 153, 162, 172`)),
    `narrNodeOf : ParsedSig → Nat → Node` (`R` as `p.r.setWidth 129`) and `NarrSigAt`, with the agreement
    lemmas against `SchemeCodec.bgsNodesOf` / `htStep1Of` / `htOthersOf` / `htAuthOf`.
-3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1cc0`,
-   `33` insns) against `Scheme.bgsGuardWithSave`, deriving `thr = [depth = 5]` from the header and,
+3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1cb8`,
+   `33` insns) against `Scheme.bgsGuardWithSave`, deriving `thr = [depth = 6]` from the header and,
    for `saveE = some v`, storing the mid node at `NARR[sigIdx]`.
 -/
 
@@ -79,51 +79,51 @@ theorem chainWireM_eq_chainM (layer tree leaf chain : Nat) :
 
 /-! ### 2. `NARR` wire-order index maps -/
 
-def NARR_R : Nat := 13
+def NARR_R : Nat := 12
 def narrLeafGuard (s : Nat) : Nat := s
-def narrStep1Ht (l : Nat) : Nat := 9 + l
-def narrEdge (s j : Nat) : Nat := 14 + 5 * s + j
-def narrForestAuth (h : Nat) : Nat := 139 + h
-def narrHtOther (l i : Nat) : Nat := 14 + htOthBase l + i
-def narrHtAuth (l h : Nat) : Nat := 139 + htAuthBase l + h
+def narrStep1Ht (l : Nat) : Nat := 8 + l
+def narrEdge (s j : Nat) : Nat := 13 + 6 * s + j
+def narrForestAuth (h : Nat) : Nat := 141 + h
+def narrHtOther (l i : Nat) : Nat := 13 + htOthBase l + i
+def narrHtAuth (l h : Nat) : Nat := 141 + htAuthBase l + h
 
 /-- The node held at `NARR[i]` for a parsed signature (wire order). -/
 def narrNodeOf (p : ParsedSig) (i : Nat) : Node :=
-  if h1 : i < 13 then p.step1 ⟨i, by unfold STEP1_SLOTS; omega⟩
-  else if i = 13 then p.r.setWidth 129
-  else if h2 : i < 139 then p.chains ⟨i - 14, by unfold CHAIN_SLOTS; omega⟩
-  else if h3 : i < 180 then p.merkle ⟨i - 139, by unfold MERKLE_SLOTS; omega⟩
+  if h1 : i < 12 then p.step1 ⟨i, by unfold STEP1_SLOTS; omega⟩
+  else if i = 12 then p.r.setWidth 129
+  else if h2 : i < 141 then p.chains ⟨i - 13, by unfold CHAIN_SLOTS; omega⟩
+  else if h3 : i < 181 then p.merkle ⟨i - 141, by unfold MERKLE_SLOTS; omega⟩
   else 0
 
-/-- All `180` wire nodes of `p` are in `NARR`. -/
+/-- All `181` wire nodes of `p` are in `NARR`. -/
 def NarrSigAt (s : MachineState) (p : ParsedSig) : Prop := ∀ i < N_NARR, NarrAt s i (narrNodeOf p i)
 
 theorem narrNodeOf_R (p : ParsedSig) : narrNodeOf p NARR_R = p.r.setWidth 129 := by
   simp [narrNodeOf, NARR_R]
 
-theorem narrNodeOf_leafGuard (p : ParsedSig) {s : Nat} (hs : s < 9) :
+theorem narrNodeOf_leafGuard (p : ParsedSig) {s : Nat} (hs : s < 8) :
     narrNodeOf p (narrLeafGuard s) = p.step1 ⟨s, by unfold STEP1_SLOTS; omega⟩ := by
-  simp [narrNodeOf, narrLeafGuard, show s < 13 by omega]
+  simp [narrNodeOf, narrLeafGuard, show s < 12 by omega]
 
 theorem narrNodeOf_step1Ht (p : ParsedSig) {l : Nat} (hl : l < 4) :
     narrNodeOf p (narrStep1Ht l) = htStep1Of p l := by
-  simp [narrNodeOf, narrStep1Ht, htStep1Of, show 9 + l < 13 by omega, STEP1_SLOTS]
+  simp [narrNodeOf, narrStep1Ht, htStep1Of, show 8 + l < 12 by omega, STEP1_SLOTS]
 
-theorem narrNodeOf_edge (p : ParsedSig) {s j : Nat} (hs : s < 9) (hj : j < 5) :
-    narrNodeOf p (narrEdge s j) = p.chains ⟨5 * s + j, by unfold CHAIN_SLOTS; omega⟩ := by
+theorem narrNodeOf_edge (p : ParsedSig) {s j : Nat} (hs : s < 8) (hj : j < 6) :
+    narrNodeOf p (narrEdge s j) = p.chains ⟨6 * s + j, by unfold CHAIN_SLOTS; omega⟩ := by
   unfold narrNodeOf narrEdge
   rw [dif_neg (by omega), if_neg (by omega), dif_pos (by omega)]
   congr 2; omega
 
-theorem narrNodeOf_forestAuth (p : ParsedSig) {h : Nat} (hh : h < 4) :
+theorem narrNodeOf_forestAuth (p : ParsedSig) {h : Nat} (hh : h < 3) :
     narrNodeOf p (narrForestAuth h) = p.merkle ⟨h, by unfold MERKLE_SLOTS; omega⟩ := by
   unfold narrNodeOf narrForestAuth
   rw [dif_neg (by omega), if_neg (by omega), dif_neg (by omega), dif_pos (by omega)]
-  exact congrArg p.merkle (Fin.ext (show 139 + h - 139 = h by omega))
+  exact congrArg p.merkle (Fin.ext (show 141 + h - 141 = h by omega))
 
 theorem narrNodeOf_htOther (p : ParsedSig) {l i : Nat} (hl : l < 4) (hi : i < htL l - 1) :
     narrNodeOf p (narrHtOther l i) = (htOthersOf p l).getD i 0 := by
-  have hb : htOthBase l + (htL l - 1) ≤ CHAIN_SLOTS ∧ 45 ≤ htOthBase l := by
+  have hb : htOthBase l + (htL l - 1) ≤ CHAIN_SLOTS ∧ 48 ≤ htOthBase l := by
     rcases (show l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 by omega) with rfl | rfl | rfl | rfl <;>
       simp [htOthBase, htL, CHAIN_SLOTS]
   unfold narrNodeOf narrHtOther htOthersOf
@@ -135,7 +135,7 @@ theorem narrNodeOf_htOther (p : ParsedSig) {l i : Nat} (hl : l < 4) (hi : i < ht
 
 theorem narrNodeOf_htAuth (p : ParsedSig) {l h : Nat} (hl : l < 4) (hh : h < htHeight l) :
     narrNodeOf p (narrHtAuth l h) = (htAuthOf p l).getD h 0 := by
-  have hb : htAuthBase l + htHeight l ≤ MERKLE_SLOTS ∧ 4 ≤ htAuthBase l := by
+  have hb : htAuthBase l + htHeight l ≤ MERKLE_SLOTS ∧ 3 ≤ htAuthBase l := by
     rcases (show l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 by omega) with rfl | rfl | rfl | rfl <;>
       simp [htAuthBase, htHeight, MERKLE_SLOTS]
   unfold narrNodeOf narrHtAuth htAuthOf
@@ -143,30 +143,30 @@ theorem narrNodeOf_htAuth (p : ParsedSig) {l h : Nat} (hl : l < 4) (hh : h < htH
   rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hh]
   simp only [Option.map_some, Option.getD_some]
   rw [dif_pos (by omega)]
-  exact congrArg p.merkle (Fin.ext (show 139 + htAuthBase l + h - 139 = htAuthBase l + h by omega))
+  exact congrArg p.merkle (Fin.ext (show 141 + htAuthBase l + h - 141 = htAuthBase l + h by omega))
 
-/-- The logical BGS array (`bgsNodesOf`, `58` nodes) read from `NARR`: logical node `k < 54` of layer
-    `s = 8 - k / 6` is the edge guard `narrEdge s (k % 6)` (`k % 6 < 5`) or the leaf guard `narrLeafGuard s`;
-    `k = 54, 55, 56, 57` are the forest auth nodes. -/
+/-- The logical BGS array (`bgsNodesOf`, `59` nodes) read from `NARR`: logical node `k < 56` of layer
+    `s = 7 - k / 7` is the edge guard `narrEdge s (k % 7)` (`k % 7 < 6`) or the leaf guard `narrLeafGuard s`;
+    `k = 56, 57, 58` are the forest auth nodes. -/
 def narrOfBgs (k : Nat) : Nat :=
-  if k < 54 then (if k % 6 < 5 then narrEdge (8 - k / 6) (k % 6) else narrLeafGuard (8 - k / 6))
-  else narrForestAuth (k - 54)
+  if k < 56 then (if k % 7 < 6 then narrEdge (7 - k / 7) (k % 7) else narrLeafGuard (7 - k / 7))
+  else narrForestAuth (k - 56)
 
-theorem narrNodeOf_bgs (p : ParsedSig) (k : Fin TOTAL_NODES) (hk : k.val < 58) :
+theorem narrNodeOf_bgs (p : ParsedSig) (k : Fin TOTAL_NODES) (hk : k.val < 59) :
     narrNodeOf p (narrOfBgs k.val) = bgsNodesOf p k := by
   unfold narrOfBgs bgsNodesOf
-  by_cases h1 : k.val < 54
+  by_cases h1 : k.val < 56
   · rw [if_pos h1, dif_pos h1]
-    by_cases h2 : k.val % 6 < 5
+    by_cases h2 : k.val % 7 < 6
     · rw [if_pos h2, dif_pos h2, narrNodeOf_edge p (by omega) h2]
     · rw [if_neg h2, dif_neg h2, narrNodeOf_leafGuard p (by omega)]
   · rw [if_neg h1, dif_neg h1, dif_pos hk, narrNodeOf_forestAuth p (by omega)]
 
-theorem narrOfBgs_lt (k : Nat) (hk : k < 58) : narrOfBgs k < N_NARR := by
+theorem narrOfBgs_lt (k : Nat) (hk : k < 59) : narrOfBgs k < N_NARR := by
   unfold narrOfBgs narrEdge narrLeafGuard narrForestAuth N_NARR
   split_ifs <;> omega
 
-/-! ### 3. `bgs_edge_guard` (`0x1cc0`, `33` insns) ↔ `Scheme.bgsGuardWithSave` -/
+/-! ### 3. `bgs_edge_guard` (`0x1b1c`, `34` insns) ↔ `Scheme.bgsGuardWithSave` -/
 
 /-- Registers clobbered by `bgs_edge_guard`: `run_chain`'s set plus `a7` (left holding `thr`). -/
 def bgsEdgeGuardClob : List Reg := .x17 :: runChainClob
@@ -179,7 +179,7 @@ def bgsEdgeGuardMem (sp : Word) : List (Nat × Nat) :=
 def narrRange (idx : Nat) : Nat × Nat := (0x3000 + 32 * idx, 0x3000 + 32 * idx + 24)
 
 private def begCodeLit : List (BitVec 32) := [
-  0xfd010113#32, 0x00113023#32, 0x01c55293#32, 0xffb28293#32, 0x0012b293#32, 0x0406ca63#32,
+  0xfd010113#32, 0x00113023#32, 0x01c55293#32, 0xffa28293#32, 0x0012b293#32, 0x0406ca63#32,
   0x00a13423#32, 0x00b13823#32, 0x00c13c23#32, 0x02d13023#32, 0x03113423#32, 0x00028893#32, 0x40d606b3#32,
   0x00000613#32, 0xeb5ff0ef#32, 0x02813503#32, 0xf89ff0ef#32, 0x00813503#32, 0x01013583#32, 0x01813603#32,
   0x02013683#32, 0x40d60633#32, 0xe95ff0ef#32, 0x00013083#32, 0x03010113#32, 0x00008067#32, 0x00028893#32,
@@ -341,7 +341,7 @@ def guardThr (depth : Nat) : Nat := if depth = BGS_L then 1 else 0
 private theorem thr_of_hdr (kind layer idx1 depth : Nat) (hk : kind < 16) (hl : layer < 16) (hi1 : idx1 < 4096)
     (hd : depth < 32) :
     BinOp.eval .sltu (BinOp.eval .add (BinOp.eval .srl
-        (packHdr0 TAG_CIRCUIT kind layer idx1 depth 0 0) 28#64) 18446744073709551611#64) 1#64 =
+        (packHdr0 TAG_CIRCUIT kind layer idx1 depth 0 0) 28#64) 18446744073709551610#64) 1#64 =
       BitVec.ofNat 64 (guardThr depth) := by
   have h1 : BinOp.eval .srl (packHdr0 TAG_CIRCUIT kind layer idx1 depth 0 0) 28#64 = BitVec.ofNat 64 depth := by
     simp only [BinOp.eval, packHdr0, TAG_CIRCUIT]
@@ -679,9 +679,9 @@ private theorem rc_cost_bounds {thr start n : Nat} {c : ExecCost}
     c.steps ≤ 14 + 26 * n ∧ c.cycles ≤ 14 + 158 * n ∧ c.blocks = n ∧ c.calls = n := by
   subst h; exact runChain_cost_le thr start n
 
-/-- `NarrAt` survives any run whose memory frame avoids `NARR = [0x3000, 0x4680)`. -/
+/-- `NarrAt` survives any run whose memory frame avoids `NARR = [0x3000, 0x46a0)`. -/
 theorem NarrAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState} {j : Nat} {nd : Node}
-    (hj : j < N_NARR) (hm : MemEqOutside ranges s t) (hr : ∀ r ∈ ranges, r.2 ≤ 0x3000 ∨ 0x4680 ≤ r.1)
+    (hj : j < N_NARR) (hm : MemEqOutside ranges s t) (hr : ∀ r ∈ ranges, r.2 ≤ 0x3000 ∨ 0x46a0 ≤ r.1)
     (h : NarrAt s j nd) : NarrAt t j nd := by
   have key : ∀ k, k < 32 → t.getMem (narrW j k) = s.getMem (narrW j k) := fun k hk =>
     hm _ (fun r hrr => by
@@ -696,8 +696,8 @@ private theorem guardThr_cases (depth : Nat) :
   · exact Or.inr ⟨h, by simp [h]⟩
 
 set_option maxHeartbeats 2000000 in
-/-- **`bgs_edge_guard` spec**: exact lockstep simulation of `bgs_edge_guard` (`0x1cc0`, `33` insns) against
-    `Scheme.bgsGuardWithSave`. `thr = [depth = 5]` is derived from the header; with `saveE = some v` the mid
+/-- **`bgs_edge_guard` spec**: exact lockstep simulation of `bgs_edge_guard` (`0x1cb8`, `33` insns) against
+    `Scheme.bgsGuardWithSave`. `thr = [depth = 6]` is derived from the header; with `saveE = some v` the mid
     node is stored at `NARR[sigIdx]` and every other `NARR` slot is kept. -/
 theorem bgsEdgeGuard_spec
     (pos layer owner depth nodeIdx cap sigIdx : Nat)
@@ -741,7 +741,7 @@ theorem bgsEdgeGuard_spec
     begPrologue_spec s hpc hsp_al hsp_lo hsp_hi KIND_BGS_GUARD layer nodeIdx depth (by decide) hl hni hd ha0
   have hpcRet : ∀ k, (EG + BitVec.ofNat 64 (4 * k)).toNat % 2 = 0 := by
     intro k
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1cc0 from rfl]; omega
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1cb8 from rfl]; omega
   cases saveE with
   | none =>
     have hpc1 : s1.pc = EG + BitVec.ofNat 64 (4 * 26) := by simpa [hsave] using hs1_pc
@@ -950,7 +950,7 @@ theorem bgsEdgeGuard_spec
           rw [hmemE a, hmemRC2 a ha, hmemSP2 a]
         have hnarr_t : NarrAt t sigIdx mid :=
           NarrAt.of_memEqOutside hsig_lt hmem_u3_t (by intro r hr; simp [runChainMem] at hr; rcases hr with rfl | rfl <;> simp) hnarr
-        have hframe_u1 : ∀ r ∈ bgsEdgeGuardMem sp0, r.2 ≤ 0x3000 ∨ 0x4680 ≤ r.1 := by
+        have hframe_u1 : ∀ r ∈ bgsEdgeGuardMem sp0, r.2 ≤ 0x3000 ∨ 0x46a0 ≤ r.1 := by
           intro r hr; simp [bgsEdgeGuardMem] at hr; rcases hr with rfl | rfl | rfl <;> simp <;> omega
         refine ⟨by rw [htpc, hw_m0],
           by rw [hregsE .x14 (by decide), hw14],

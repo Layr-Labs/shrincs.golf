@@ -1,11 +1,12 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Overlay
 
 /-!
-# `S = 2,883 B` blind game, §4c (part 3): signing from secrets (`BlindGame2899/SignSecrets.lean`)
+# `S = 2,899 B` blind game, §4c (part 3): signing from secrets (`BlindGame2899/SignSecrets.lean`)
 
-The `bgs9l5-2883` signer (`Scheme.signTryLoop`) is a **PR retry loop**: trial `i` queries `H_msg` at `R_i = R_0 + i`
+EXT-13. Wave D's `signFromSecrets` ran one `H_msg` search (first decoding counter) and then the four WOTS searches.
+The 2,899 B signer (`Scheme.signTryLoop`) is a **PR retry loop**: trial `i` queries `H_msg` at `R_i = R_0 + i`
 (`R_0 = rOfAns (PRF_msg)`), and it is *accepted* only if the digest decodes **and** all four merged-input `H_wots`
-searches succeed; otherwise the signer moves on to trial `i + 1` (at most `M_FTS = 2^25` trials). So the secret-side
+searches succeed; otherwise the signer moves on to trial `i + 1` (at most `M_FTS = 2^27` trials). So the secret-side
 signer is redesigned rather than transcribed:
 
 * `plantedWots ω l pos`: the planted search result (`firstSome` over the planted prefix `ω.wotsRaw`);

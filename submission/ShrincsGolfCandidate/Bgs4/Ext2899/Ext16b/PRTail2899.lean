@@ -19,11 +19,9 @@ This file discharges them for the oracle distribution of the real game (EXT-13 /
 
 for any finite domain `D` that contains every HT counter-search query (`CoversWots D`; e.g. `D ∪ wotsDom`).
 
-* `PRTailHyp` (`prTailHyp_2899`).  `F ω l x = FX (extend D ∅ g) (skSeedOf sk) l x` is "leaf `x` of layer `l`
-  exhausts its counter range" (`leafFail`, = EXT-11's `layerFails`, = the signer's own `searchLoop` returning `none`).
-  For `bgs9l5-2883` (`9L5` Butterfly, `S = 2,883 B`, `htN = [512, 512, 1024, 418]`, `HT_INST = 112,206,020,608`,
-  `M_PR = 110,580,000,000`, `epsPR = 2^-160`, `htMaxCtr = [1208151, 1208151, 1136753, 1136753]`, `WOTS_HIT_K = 474`),
-  the proof is exact counting on the uniform table (§2):
+**`PRTailHyp`** (`prTailHyp_2899`).  `F ω l x = FX (extend D ∅ g) (skSeedOf sk) l x` is "leaf `x` of layer `l`
+exhausts its counter range" (`leafFail`, = EXT-11's `layerFails`, = the signer's own `searchLoop` returning `none`).
+The proof is exact counting on the uniform table (§2):
 1. split the table `g` into its `H_wots` part `gW` (tag 4) and the rest `gN` (`splitFn`);
 2. **conditional on `gN`** (all non-`H_wots` answers), the merged inputs `curX` are fixed (`PRScheme2899.curX_congr`:
    they read only tag-0/1 answers), so the `k·R_l` search queries of any `k` leaves form a fixed set of `H_wots`
@@ -37,11 +35,11 @@ every `h` (EXT-6 `Scheme`, `signHtLoop`).
 
 **`UnifDigest` / `hacc`** (§4).  `trialPR h skSeed a` is one `H_msg` trial under path rejection.  `trialPR_law`:
 `Pr[trial accepts with digest gd] = Pr[accPR] · Pr[= gd | prDigest S]` where `prDigest S` is the `UnifDigest`-shaped
-law on `S = survivors` (`unifDigest_prDigest`), from EXT-6's exact `sum_decodeHMsg_eq` (every digest has `HMSG_FIBER`
+law on `S = survivors` (`unifDigest_prDigest`), from EXT-6's exact `sum_decodeHMsg_eq` (every digest has `HMSG_MULT`
 preimages) and the survivor identification.  `trialLoop_law` shows that for **any** trial loop that draws fresh
 uniform answers and stops at the first acceptance or by any history-dependent rule (the `M_FTS` cap, an
 expensive-attempt cap, …) the accepted digest is distributed as `prDigest S` given success: the law does not depend on
-the loop's shape and survives a loop that may fail.  `aOf_prmPR_le`: `Pr[accPR] = HMSG_FIBER·|S|·2^49·2300^9/2^256
+the loop's shape and survives a loop that may fail.  `aOf_prmPR_le`: `Pr[accPR] = HMSG_MULT·|S|·2^51·5352^8/2^256
 ≤ aAcc`.  `prmPR base h skSeed` is `base` with `acc := accPR`, `dist := prDigest S`.
 
 No `sorry`, `admit`, `native_decide` or `bv_decide`.
@@ -516,10 +514,10 @@ def trialPR (h : Hash) (skSeed : BitVec 128) (a : BitVec 256) : Option GoodDiges
 noncomputable def accPR (h : Hash) (skSeed : BitVec 128) : ProbComp Bool :=
   (fun a => (trialPR h skSeed a).isSome) <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))
 
-/-- `#{a | decodeHMsg a = some gd ∧ P gd} = HMSG_FIBER · #{gd | P gd}` (EXT-6 `sum_decodeHMsg_eq`). -/
+/-- `#{a | decodeHMsg a = some gd ∧ P gd} = HMSG_MULT · #{gd | P gd}` (EXT-6 `sum_decodeHMsg_eq`). -/
 theorem card_decodeHMsg_filter (P : GoodDigest → Prop) [DecidablePred P] :
     (Finset.univ.filter fun a : BitVec 256 => ∃ gd, decodeHMsg a = some gd ∧ P gd).card =
-      HMSG_FIBER * (Finset.univ.filter P).card := by
+      HMSG_MULT * (Finset.univ.filter P).card := by
   have h := sum_decodeHMsg_eq (fun gd => if P gd then (1 : ℕ) else 0)
   rw [Finset.card_filter, Finset.card_filter, ← smul_eq_mul, ← h]
   refine Finset.sum_congr rfl fun a _ => ?_
@@ -571,8 +569,8 @@ noncomputable def gdEquiv : GoodDigest ≃ Fin HT_INST × BgsBody where
     obtain ⟨p, b⟩ := x
     exact Prod.ext (posIdx_toGD p b) (bodyOf_toGD p b)
 
-/-- `|BgsBody| = 16 · 32^9 · 2300^9 = 2^49 · 2300^9`. -/
-def bodyCard : ℕ := 2 ^ 49 * 2300 ^ 9
+/-- `|BgsBody| = 8 · 64^8 · 5352^8 = 2^51 · 5352^8`. -/
+def bodyCard : ℕ := 2 ^ 51 * 5352 ^ 8
 
 theorem card_bgsBody : Fintype.card BgsBody = bodyCard := by
   simp only [BgsBody, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin]
@@ -602,10 +600,10 @@ theorem card_pathOK (h : Hash) (skSeed : BitVec 128) :
     ext x; simp
   rw [hp, Finset.card_product, Finset.card_univ]
 
-/-- Exact single-trial output law: `Pr[trial = some gd] = HMSG_FIBER · [pathOK gd] / 2^256`. -/
+/-- Exact single-trial output law: `Pr[trial = some gd] = HMSG_MULT · [pathOK gd] / 2^256`. -/
 theorem probOutput_trialPR (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest) :
     Pr[= some gd | trialPR h skSeed <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
-      ((HMSG_FIBER * (if Ext12.PosOnly.pathOK h skSeed gd = true then 1 else 0) : ℕ) : ℝ≥0∞) /
+      ((HMSG_MULT * (if Ext12.PosOnly.pathOK h skSeed gd = true then 1 else 0) : ℕ) : ℝ≥0∞) /
         ((2 ^ 256 : ℕ) : ℝ≥0∞) := by
   rw [← probEvent_eq_eq_probOutput, probEvent_map, probEvent_uniformSample, card_bitVec_any]
   have hf : (Finset.univ.filter ((fun o => o = some gd) ∘ trialPR h skSeed)) =
@@ -630,10 +628,10 @@ theorem probOutput_trialPR (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest) :
       exact hp (hg.1 ▸ hg.2)
   rw [hf, card_decodeHMsg_filter, hc]
 
-/-- Exact per-trial acceptance probability: `Pr[accPR] = HMSG_FIBER · |S| · |Body| / 2^256`. -/
+/-- Exact per-trial acceptance probability: `Pr[accPR] = HMSG_MULT · |S| · |Body| / 2^256`. -/
 theorem probOutput_accPR (h : Hash) (skSeed : BitVec 128) :
     Pr[= true | accPR h skSeed] =
-      ((HMSG_FIBER * ((Ext12.survivors (FX h skSeed)).card * bodyCard) : ℕ) : ℝ≥0∞) / ((2 ^ 256 : ℕ) : ℝ≥0∞) := by
+      ((HMSG_MULT * ((Ext12.survivors (FX h skSeed)).card * bodyCard) : ℕ) : ℝ≥0∞) / ((2 ^ 256 : ℕ) : ℝ≥0∞) := by
   unfold accPR
   rw [← probEvent_eq_eq_probOutput, probEvent_map, probEvent_uniformSample, card_bitVec_any]
   have hf : (Finset.univ.filter ((fun o => o = true) ∘ fun a => (trialPR h skSeed a).isSome)) =
@@ -645,7 +643,7 @@ theorem probOutput_accPR (h : Hash) (skSeed : BitVec 128) :
 theorem probOutput_prDigest_mem {S : Finset (Fin HT_INST)} {gd : GoodDigest} (hgd : posIdx gd ∈ S) :
     Pr[= gd | prDigest S] = ((S.card : ℝ≥0∞))⁻¹ * (bodyCard : ℝ≥0∞)⁻¹ := by
   have hS : S.Nonempty := ⟨_, hgd⟩
-  have : Nonempty {p // p ∈ S} := ⟨⟨_, hgd⟩⟩
+  haveI : Nonempty {p // p ∈ S} := ⟨⟨_, hgd⟩⟩
   unfold prDigest
   rw [dif_pos hS]
   have hinj : Function.Injective (fun x : {p // p ∈ S} × BgsBody => toGD (Subtype.val x.1) x.2) := by
@@ -659,7 +657,10 @@ theorem probOutput_prDigest_mem {S : Finset (Fin HT_INST)} {gd : GoodDigest} (hg
       digestD (@uniformSample {p // p ∈ S} (SampleableType.ofFintype {p // p ∈ S})) sampleBgsBody] =
       Pr[= (⟨posIdx gd, hgd⟩ : {p // p ∈ S}) | @uniformSample {p // p ∈ S} (SampleableType.ofFintype {p // p ∈ S})] *
         Pr[= bodyOf gd | sampleBgsBody] := by
-    simp [digestD]
+    have := probOutput_bind_bind_prod_mk_eq_mul'
+      (@uniformSample {p // p ∈ S} (SampleableType.ofFintype {p // p ∈ S})) sampleBgsBody id id
+      (⟨posIdx gd, hgd⟩ : {p // p ∈ S}) (bodyOf gd)
+    simpa [digestD] using this
   rw [hd, @probOutput_uniformSample {p // p ∈ S} (SampleableType.ofFintype {p // p ∈ S}) _,
     Fintype.card_coe, probOutput_sampleBgsBody']
 
@@ -693,11 +694,11 @@ theorem trialPR_law (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest) :
     have e1 : (S.card : ℝ≥0∞) * (S.card : ℝ≥0∞)⁻¹ = 1 := ENNReal.mul_inv_cancel hs0 (ENNReal.natCast_ne_top _)
     have e2 : (bodyCard : ℝ≥0∞) * (bodyCard : ℝ≥0∞)⁻¹ = 1 := ENNReal.mul_inv_cancel hb0 (ENNReal.natCast_ne_top _)
     rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_one, mul_one, div_eq_mul_inv, div_eq_mul_inv]
-    calc (HMSG_FIBER : ℝ≥0∞) * ((2 ^ 256 : ℕ) : ℝ≥0∞)⁻¹
-        = (HMSG_FIBER : ℝ≥0∞) * ((2 ^ 256 : ℕ) : ℝ≥0∞)⁻¹ *
+    calc (HMSG_MULT : ℝ≥0∞) * ((2 ^ 256 : ℕ) : ℝ≥0∞)⁻¹
+        = (HMSG_MULT : ℝ≥0∞) * ((2 ^ 256 : ℕ) : ℝ≥0∞)⁻¹ *
             (((S.card : ℝ≥0∞) * (S.card : ℝ≥0∞)⁻¹) * ((bodyCard : ℝ≥0∞) * (bodyCard : ℝ≥0∞)⁻¹)) := by
           rw [e1, e2, mul_one, mul_one]
-      _ = (HMSG_FIBER : ℝ≥0∞) * ((S.card : ℝ≥0∞) * (bodyCard : ℝ≥0∞)) * ((2 ^ 256 : ℕ) : ℝ≥0∞)⁻¹ *
+      _ = (HMSG_MULT : ℝ≥0∞) * ((S.card : ℝ≥0∞) * (bodyCard : ℝ≥0∞)) * ((2 ^ 256 : ℕ) : ℝ≥0∞)⁻¹ *
             ((S.card : ℝ≥0∞)⁻¹ * (bodyCard : ℝ≥0∞)⁻¹) := by ring
   · rw [if_neg hp, Nat.mul_zero, Nat.cast_zero, ENNReal.zero_div]
     by_cases hS : S.Nonempty
@@ -732,34 +733,31 @@ theorem unifDigest_prmPR {G : Type} (base : R97.Prm G GoodDigest) (h : Hash) (sk
   rw [prmPR_dist]
   exact unifDigest_prDigest (Ext12.survivors (FX h skSeed))
 
-theorem HMSG_aAcc_nat : HMSG_FIBER * (HT_INST * bodyCard) =
-    1326416639098152746565187700813743829451008607518720000000000000000000000 := by
-  unfold HMSG_FIBER T_GATE BGS_Q5 BGS_Q4 HT_INST bodyCard
+theorem HMSG_aAcc_nat : HMSG_MULT * (HT_INST * bodyCard) =
+    1321293281159537191118510360642411416672077656477592325296699145136898048 := by
+  unfold HMSG_MULT T_GATE BGS_Q4 HT_INST bodyCard
   norm_num
 
-theorem HMSG_aAcc_num : ((HMSG_FIBER * (HT_INST * bodyCard) : ℕ) : ℝ) =
-    1326416639098152746565187700813743829451008607518720000000000000000000000 := by
+theorem HMSG_aAcc_num : ((HMSG_MULT * (HT_INST * bodyCard) : ℕ) : ℝ) =
+    1321293281159537191118510360642411416672077656477592325296699145136898048 := by
   rw [HMSG_aAcc_nat]; norm_num
 
-theorem aAcc_eq_hmsg : Ext12.aAcc = ((HMSG_FIBER * (HT_INST * bodyCard) : ℕ) : ℝ) / ((2 ^ 256 : ℕ) : ℝ) := by
-  unfold Ext12.aAcc
-  rw [HMSG_aAcc_num]
-  norm_num
-
-/-- **`hacc` discharged**: `aOf (prmPR …) = HMSG_FIBER·|S|·|Body| / 2^256 ≤ aAcc`. -/
+/-- **`hacc` discharged**: `aOf (prmPR …) = HMSG_MULT·|S|·|Body| / 2^256 ≤ aAcc`. -/
 theorem aOf_prmPR_le {G : Type} (base : R97.Prm G GoodDigest) (h : Hash) (skSeed : BitVec 128) :
     Ext12.aOf (prmPR base h skSeed) ≤ ENNReal.ofReal Ext12.aAcc := by
   rw [aOf_eq, prmPR_acc, probOutput_accPR]
   have hS : (Ext12.survivors (FX h skSeed)).card ≤ HT_INST := by
     have := Finset.card_le_univ (Ext12.survivors (FX h skSeed))
     rwa [Fintype.card_fin] at this
-  have hnum : HMSG_FIBER * ((Ext12.survivors (FX h skSeed)).card * bodyCard) ≤
-      HMSG_FIBER * (HT_INST * bodyCard) := by gcongr
+  have hnum : HMSG_MULT * ((Ext12.survivors (FX h skSeed)).card * bodyCard) ≤
+      HMSG_MULT * (HT_INST * bodyCard) := by gcongr
   have h256 : (0 : ℝ) < ((2 ^ 256 : ℕ) : ℝ) := by positivity
   rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast ((2 ^ 256 : ℕ)), ← ENNReal.ofReal_div_of_pos h256]
   refine ENNReal.ofReal_le_ofReal ?_
-  rw [aAcc_eq_hmsg]
-  gcongr
+  unfold Ext12.aAcc
+  rw [show ((2 ^ 256 : ℕ) : ℝ) = (2 : ℝ) ^ 256 by norm_num]
+  rw [div_le_div_iff_of_pos_right (by positivity), ← HMSG_aAcc_num]
+  exact_mod_cast hnum
 
 /-! ### 5. The law survives any trial-loop shape (capped loops that may fail included) -/
 
@@ -883,24 +881,25 @@ theorem pathOK_congr_notHMsg {h h' : Hash} (hh : ∀ q, queryTag q ≠ TAG_H_MSG
     (Iff.trans ?_ (pathOK_iff_leafFail h' skSeed gd).symm))
   exact forall₂_congr fun l _ => not_congr (leafFail_congr_notHMsg hh skSeed l _)
 
-/-! ### 6. EXT-12's key-averaged `2,883 B` bound with `PRTailHyp`, `hdist`, `hacc` discharged -/
+/-! ### 6. EXT-12's key-averaged `2,899 B` bound with `PRTailHyp`, `hdist`, `hacc` discharged -/
 
 section Final
 
 open ShrincsGolfCandidate.Ext2899.RhoB3
+open ShrincsGolfCandidate.Fable.T1.PairDP (tkD180)
 open ShrincsGolfCandidate.Bgs4.Ext2899.Occ2899 (bgsDigestCovered)
 open ShrincsGolfCandidate.Bgs4.Ext2899.Ext12
 
 /-- **`ideal_secure_2899_keyavg` for the real game's key/oracle law, with the three scheme-side hypotheses
 discharged.**  The signer's per-trial law is `prmPR (base ω) …` (`acc := accPR`, `dist := prDigest survivors`); what
-remains is exactly EXT-12's non-scheme hypotheses: `hoth`, `hFM` (EXT-10 / O2) and `hT` (RHO-B2). -/
+remains is exactly EXT-12's non-scheme hypotheses: `hoth`, `hFM` (EXT-10 / O2) and `hT` (RHO-B1). -/
 theorem ideal_secure_2899_keyavg_PR {G Msg : Type} [DecidableEq G] [DecidableEq Msg] (D : Finset Query)
     (hD : CoversWots D) (base : SecretKey × (D → BitVec 256) → R97.Prm G GoodDigest)
     (adv : SecretKey × (D → BitVec 256) → R97.Adv G Msg GoodDigest) (Q : ℕ) (hQ : 1 ≤ Q) {q : ℝ≥0∞}
     (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31)
     (hoth : ∀ ω, expectedValue (base ω).oth (fun b => R97.ind (b = true)) ≤ ENNReal.ofReal c2899)
     (hFM : ∀ ω, R97.DetFMHyp (prmPR (base ω) (extend D ∅ ω.2) (skSeedOf ω.1)) (adv ω) Q (2 ^ 40) q)
-    (hT : RhoB2.TKSound dig9) :
+    (hT : RhoB2.TKSound dig9 tkD180) :
     expectedValue (keyOracleDraw D) (fun ω => Pr[R97.detBad bgsDigestCovered |
         R97.detGame (prmPR (base ω) (extend D ∅ ω.2) (skSeedOf ω.1)) (adv ω) Q (2 ^ 40)]) ≤
       (Q : ℝ≥0∞) / 2 ^ 127 :=

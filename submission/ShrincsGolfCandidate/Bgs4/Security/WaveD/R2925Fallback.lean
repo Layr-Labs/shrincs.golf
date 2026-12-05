@@ -131,37 +131,4 @@ theorem pair_bias_le {a b ε : ℝ} (ha1 : a ≤ 1 / 4) (hb1 : b ≤ 1 / 4)
 
 theorem row_bias_lt : 3 * (1 / 2 ^ 184 : ℝ) < 1 / 2 ^ 182 := by norm_num
 
-/-! ## `bgs9l5-2883` (`S = 2,883 B`) comparison (`97`-bit `R`, `M_c = 138·2¹²¹`, `M_1 = 150·2¹²¹`) -/
-
-def cNum2883 : ℕ := 2 ^ 58 + 69
-def cDen2883 : ℕ := 69 * 2 ^ 179
-
-/-- `c_2883 = 2/(138·2¹²¹) + 2⁻¹⁷⁹` exactly. -/
-theorem c2883_eq : (cNum2883 : ℝ) / cDen2883 = 2 / (138 * 2 ^ 121) + 1 / 2 ^ 179 := by
-  unfold cNum2883 cDen2883; push_cast; norm_num
-
-/-- At a 97-bit `R`, the adaptive per-query charge `2/2⁹⁷` exceeds `c_2883`, so `bgs9l5-2883` uses
-    the variable-tape max-form hop (`BlindBoundMaxForm`). -/
-theorem r97_hit_exceeds_c2883 : (cNum2883 : ℝ) / cDen2883 < 2 / 2 ^ 97 := by
-  unfold cNum2883 cDen2883; push_cast
-  rw [div_lt_div_iff₀ (by positivity) (by positivity)]
-  norm_num
-
-/-- Merkle-type node `lo + hi·2¹²⁰` with `hi = w2 % 138`: point mass `1/M_a + 2⁻¹⁸⁴`. -/
-theorem merkle_bias_eq_2883 :
-    (1 / 2 ^ 120 : ℝ) * (1 / 138 + 1 / 2 ^ 64) = 1 / (138 * 2 ^ 120) + 1 / 2 ^ 184 := by norm_num
-
-/-- Chain node `lo + hi·2¹²¹` with `hi = w2 % 138`: point mass `1/M_c + 2⁻¹⁸⁵`. -/
-theorem chain_bias_eq_2883 :
-    (1 / 2 ^ 121 : ℝ) * (1 / 138 + 1 / 2 ^ 64) = 1 / (138 * 2 ^ 121) + 1 / 2 ^ 185 := by norm_num
-
-/-- Step-1 node `lo + hi·2¹²¹` with `hi = w2 % 150`: point mass `1/M_1 + 2⁻¹⁸⁵`. -/
-theorem step1_bias_eq_2883 :
-    (1 / 2 ^ 121 : ℝ) * (1 / 150 + 1 / 2 ^ 64) = 1 / (150 * 2 ^ 121) + 1 / 2 ^ 185 := by norm_num
-
-/-- Every non-`H_msg` tag of `bgs9l5-2883` plus the `2⁻¹⁸²` FRAC bias slack is `≤ c_2883`. -/
-theorem w2883_stepCost_biased (t : Tag) :
-    tagCost widths2883 t + fr 1 (2 ^ 182) ≤ fr cNum2883 cDen2883 :=
-  bgs9l5_stepCost_biased t
-
 end ShrincsGolfCandidate.Bgs4.Security.WaveD.R2925

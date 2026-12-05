@@ -2,10 +2,10 @@ import ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 import ShrincsGolfCandidate.Bgs4.PublicScheme
 
 /-!
-# Security of the transmitted format (`2,883 B`)
+# Security of the transmitted format (`2,898 B`)
 
-`IdealSecure idealProgram` (the internal `2,883 B` wire) implies `IdealSecure publicProgram` (the
-transmitted `2,883 B` format), by a reduction that is exact for every fixed oracle:
+`IdealSecure idealProgram` (the internal `2,899 B` wire) implies `IdealSecure publicProgram` (the
+transmitted `2,898 B` format), by a reduction that is exact for every fixed oracle:
 
 1. `normProgram` is `idealProgram` whose signer returns `widen (compact s)` instead of `s`. Every signature
    the ideal signer returns is normalized (`PublicScheme.sign_normalized`, from `honest_correct` and the decoder), so

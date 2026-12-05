@@ -3,16 +3,19 @@ import ShrincsGolfCandidate.Bgs4.Security.WaveD.WotsPatch2899
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Frame
 
 /-!
-# `S = 2,883 B` blind game, §4a–§4b: sampling primitives, search-prefix overlay, patching laws
+# `S = 2,899 B` blind game, §4a–§4b: sampling primitives, search-prefix overlay, patching laws
 (`BlindGame2899/Patch.lean`)
 
-Port of `BlindGame.lean` §4a–§4b. The primitives `Security/WaveD/WotsPatch2899.lean` ships
-are **consumed, not re-declared**: `sampleVec`, `patchAt`, `patchAt_law`,
+EXT-13 port of Wave D's `BlindGame.lean` §4a–§4b. The primitives EXT-8 already ships in
+`Security/WaveD/WotsPatch2899.lean` are **consumed, not re-declared**: `sampleVec`, `patchAt`, `patchAt_law`,
 `reencode_single_law`, `ValidWots`, `sampleValidWots`, `reencodeWots`, `decodeValidWots`, `wotsAcceptEquiv`
-(`Fin 474 × BitVec 120` fibres) and `patchWots_law` (generic over `WOTS_HIT_K = 474`).
-This module adds the remaining §4a–§4b content: `sampleFn` and its
+(`Fin 489 × BitVec 120` fibres) and `patchWots_law` (Wave D's text for these is identical, except for the
+489-multiplicity `H_wots` decoder). This module adds Wave D's remaining §4a–§4b content: `sampleFn` and its
 absorption laws, the `tableDraw` absorption laws, `firstSome` / `inSearchPrefix` / `overlaySearch_law`, the
 `vecPrefix` split/merge laws and `patchWotsPrefix_law`.
+
+Wave D's `H_msg` patching law (`patchFts_law`) is not used anywhere downstream in Wave D (`H_msg` is never planted
+by `fullOverlay`); its 2,899 B port lives in `PatchFts.lean`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899

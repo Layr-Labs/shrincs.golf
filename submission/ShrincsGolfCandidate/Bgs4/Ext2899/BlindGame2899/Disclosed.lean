@@ -2,18 +2,18 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Localize
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Frame
 
 /-!
-# `S = 2,883 B` blind game, §2: `Disclosed2899`, `disclosed_of_parents`, `no_forgery_when_good`
+# `S = 2,899 B` blind game, §2: `Disclosed2899`, `disclosed_of_parents`, `no_forgery_when_good`
 (`BlindGame2899/Disclosed.lean`)
 
-Port of `BlindGame.lean` §2 onto the `9L5-2883` (`S = 2,883 B`) circuit.
+EXT-13 port of Wave D's `BlindGame.lean` §2 onto EXT-8's 2,899 B circuit.
 
-* The disclosure predicate is `WotsPatch2899.Disclosed2899` (D180 `layerCw`, plus the bottom-layer
+* The disclosure predicate is EXT-8's `WotsPatch2899.Disclosed2899` (D180 `layerCw`, plus the bottom-layer
   sibling guard-top clause).
 * `disclosed_bgsLeafDisclosed` / `disclosed_bgsEdgeDisclosed` / `disclosed_htDisclosed`: `Disclosed2899` meets the
-  fields of the **widened** run `GoodVerificationRun2899` (`Localize.lean`). It does **not** meet `Circuit`'s field:
+  fields of the **widened** run `GoodVerificationRun2899` (`Localize.lean`). It does **not** meet EXT-8's field:
   `CoverGT.not_goodRun_disclosed2899`.
 * `disclosed_of_parents`: `Disclosed2899` is upward closed (if every parent of a site is disclosed, so is the site).
-* `no_forgery_when_good`: merged `H_wots` (`honestWotsSearch`,
+* `no_forgery_when_good`: Wave D's theorem with the 2,899 B changes: merged `H_wots` (`honestWotsSearch`,
   `honestMsgPair`), the PR retry loop (the forger's `R` must be the honest signer's first *accepted* trial
   `R_i = R_0 + i`), and the true coverage `bgsDigestCoveredGT` in the `H_msg` hypothesis.
 -/
@@ -61,66 +61,66 @@ theorem disclosed_htDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (
 
 /-- `Disclosed2899` meets the widened leaf-guard field of `GoodVerificationRun2899`. -/
 theorem disclosed_bgsLeafDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
-    (pos : Fin (2 ^ H_TOTAL)) (layer : Fin BGS_R) (owner : Fin BGS_O_MID) (leaf : Fin BGS_T)
+    (pos : Fin (2 ^ H_TOTAL)) (layer : Fin BGS_R) (owner leaf : Fin BGS_T)
     (st : Nat) (hst : st ≤ bgsCap BGS_L)
     (hd : Disclosed2899 sd sw (bgsLeafLabel pos layer owner leaf st hst)) :
     ∃ gd ∈ sd, gd.pos.toNat = pos.val ∧ openOwner gd layer = owner ∧
-      ((gd.leaves layer = leaf ∧ bgsCap BGS_L - (layerCw gd layer.val ⟨5, by decide⟩).val ≤ st) ∨
+      ((gd.leaves layer = leaf ∧ bgsCap BGS_L - (layerCw gd layer.val ⟨6, by decide⟩).val ≤ st) ∨
        (layer.val + 1 = BGS_R ∧ st = bgsCap BGS_L ∧ siblingIdx (gd.leaves layer).val = leaf.val ∧
-        (layerCw gd layer.val ⟨4, by decide⟩).val = bgsCap 4)) := by
+        (layerCw gd layer.val ⟨5, by decide⟩).val = bgsCap 5)) := by
   cases st with
   | zero =>
     rcases hd with ⟨gd, hmem, hpos, hown, hlf, hcap⟩
-    have hcap' : (layerCw gd layer.val ⟨5, by decide⟩).val = bgsCap BGS_L := hcap
+    have hcap' : (layerCw gd layer.val ⟨6, by decide⟩).val = bgsCap BGS_L := hcap
     exact ⟨gd, hmem, hpos, hown, Or.inl ⟨hlf, by omega⟩⟩
   | succ k =>
-    rcases hd with ⟨gd, hmem, hpos, hown, ⟨hlf, hle⟩ | ⟨h8, hk, hsib, h4⟩⟩
+    rcases hd with ⟨gd, hmem, hpos, hown, ⟨hlf, hle⟩ | ⟨h7, hk, hsib, h5⟩⟩
     · exact ⟨gd, hmem, hpos, hown, Or.inl ⟨hlf, hle⟩⟩
-    · exact ⟨gd, hmem, hpos, hown, Or.inr ⟨h8, hk, hsib, h4⟩⟩
+    · exact ⟨gd, hmem, hpos, hown, Or.inr ⟨h7, hk, hsib, h5⟩⟩
 
 /-- `Disclosed2899` meets the edge-guard field (with the bottom layer's guard-top start node). -/
 theorem disclosed_bgsEdgeDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
-    (pos : Fin (2 ^ H_TOTAL)) (layer : Fin BGS_R) (owner : Fin BGS_O_MID)
+    (pos : Fin (2 ^ H_TOTAL)) (layer : Fin BGS_R) (owner : Fin BGS_T)
     (depth : Fin BGS_L) (nodeIdx : Fin (2 ^ (depth.val + 1))) (st : Nat) (hst : st ≤ bgsCap depth.val)
     (hd : Disclosed2899 sd sw (bgsEdgeLabel pos layer owner depth nodeIdx st hst)) :
     ∃ gd ∈ sd, gd.pos.toNat = pos.val ∧ openOwner gd layer = owner ∧
-      ((gd.leaves layer).val / 2 ^ (4 - depth.val) = nodeIdx.val ∨
-        (siblingIdx ((gd.leaves layer).val / 2 ^ (4 - depth.val)) = nodeIdx.val ∧
+      ((gd.leaves layer).val / 2 ^ (5 - depth.val) = nodeIdx.val ∨
+        (siblingIdx ((gd.leaves layer).val / 2 ^ (5 - depth.val)) = nodeIdx.val ∧
           bgsCap depth.val - (layerCw gd layer.val ⟨depth.val, lt_trans depth.isLt (by decide)⟩).val ≤ st)) := by
   cases st with
   | zero =>
     unfold bgsEdgeLabel at hd
     dsimp only at hd
-    by_cases h4 : depth.val = 4
-    · rw [dif_pos h4] at hd
-      have hfin : (⟨depth.val, lt_trans depth.isLt (by decide)⟩ : Fin 6) = ⟨4, by decide⟩ := Fin.ext h4
+    by_cases h5 : depth.val = 5
+    · rw [dif_pos h5] at hd
+      have hfin : (⟨depth.val, lt_trans depth.isLt (by decide)⟩ : Fin 7) = ⟨5, by decide⟩ := Fin.ext h5
       by_cases hl : layer.val + 1 < BGS_R
       · rw [if_pos hl] at hd
         rcases hd with ⟨gd, hmem, hpos, hown, hlf | ⟨hsib, hcap⟩⟩
         · refine ⟨gd, hmem, hpos, hown, Or.inl ?_⟩
-          simp [h4, congrArg Fin.val hlf]
+          simp [h5, congrArg Fin.val hlf]
         · refine ⟨gd, hmem, hpos, hown, Or.inr ⟨?_, ?_⟩⟩
-          · simpa [h4] using hsib
-          · rw [hfin, hcap]; simp [h4]
+          · simpa [h5] using hsib
+          · rw [hfin, hcap]; simp [h5]
       · rw [if_neg hl] at hd
         rcases hd with ⟨gd, hmem, hpos, hown, ⟨hlf, _⟩ | ⟨_, _, hsib, hcap⟩⟩
         · refine ⟨gd, hmem, hpos, hown, Or.inl ?_⟩
-          simp [h4, congrArg Fin.val hlf]
+          simp [h5, congrArg Fin.val hlf]
         · refine ⟨gd, hmem, hpos, hown, Or.inr ⟨?_, ?_⟩⟩
-          · simpa [h4] using hsib
-          · rw [hfin, hcap]; simp [h4]
-    · rw [dif_neg h4] at hd
+          · simpa [h5] using hsib
+          · rw [hfin, hcap]; simp [h5]
+    · rw [dif_neg h5] at hd
       rcases hd with ⟨gd, hmem, hpos, hown⟩
       have hne0 : ¬ ((⟨depth.val + 1, by have := depth.isLt; unfold BGS_L at *; omega⟩ : Fin BGS_L).val = 0) := by
         dsimp only; omega
       rw [if_neg hne0] at hown
       rcases hown with ⟨hownEq, hEq | ⟨hsib, hcap⟩⟩
       · refine ⟨gd, hmem, hpos, hownEq, Or.inl ?_⟩
-        simpa [show BGS_L - (depth.val + 1) = 4 - depth.val by unfold BGS_L; omega] using hEq
+        simpa [show BGS_L - (depth.val + 1) = 5 - depth.val by unfold BGS_L; omega] using hEq
       · refine ⟨gd, hmem, hpos, hownEq, Or.inr ⟨?_, ?_⟩⟩
-        · simpa [show BGS_L - (depth.val + 1) = 4 - depth.val by unfold BGS_L; omega] using hsib
+        · simpa [show BGS_L - (depth.val + 1) = 5 - depth.val by unfold BGS_L; omega] using hsib
         · simp only [show depth.val + 1 - 1 = depth.val by omega] at hcap
-          have hfin : (⟨depth.val, by have := depth.isLt; unfold BGS_L at *; omega⟩ : Fin 6) =
+          have hfin : (⟨depth.val, by have := depth.isLt; unfold BGS_L at *; omega⟩ : Fin 7) =
               ⟨depth.val, lt_trans depth.isLt (by decide)⟩ := rfl
           rw [hfin] at hcap
           rw [hcap, Nat.sub_self]
@@ -162,21 +162,21 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
     rcases h0 with ⟨gd, hm, hp', ho, hEq | ⟨hsib, _⟩⟩
     · have hdiv : (gd.leaves layer).val / 2 ^ (BGS_L - depth.val) = idx.val := by
         have hdl := depth.isLt; unfold BGS_L at hdl
-        have hpow : 2 ^ (BGS_L - depth.val) = 2 ^ (4 - depth.val) * 2 := by
-          rw [show BGS_L - depth.val = (4 - depth.val) + 1 by unfold BGS_L; omega, pow_succ]
+        have hpow : 2 ^ (BGS_L - depth.val) = 2 ^ (5 - depth.val) * 2 := by
+          rw [show BGS_L - depth.val = (5 - depth.val) + 1 by unfold BGS_L; omega, pow_succ]
         rw [hpow, ← Nat.div_div_eq_div_mul, hEq]; dsimp only; omega
       by_cases h0 : depth.val = 0
       · exact ⟨gd, hm, hp', by rw [if_pos h0]; exact ⟨Or.inl ho, Nat.lt_one_iff.mp (lt_of_lt_of_eq idx.isLt (by rw [h0, pow_zero]))⟩⟩
       · exact ⟨gd, hm, hp', by rw [if_neg h0]; exact ⟨ho, Or.inl hdiv⟩⟩
-    · have hdiv2 : ((gd.leaves layer).val / 2 ^ (4 - depth.val)) / 2 = idx.val := by
+    · have hdiv2 : ((gd.leaves layer).val / 2 ^ (5 - depth.val)) / 2 = idx.val := by
         have := congrArg (· / 2) hsib
         rw [siblingIdx_div_two] at this
         dsimp only at this
         omega
       have hdiv : (gd.leaves layer).val / 2 ^ (BGS_L - depth.val) = idx.val := by
         have hdl := depth.isLt; unfold BGS_L at hdl
-        have hpow : 2 ^ (BGS_L - depth.val) = 2 ^ (4 - depth.val) * 2 := by
-          rw [show BGS_L - depth.val = (4 - depth.val) + 1 by unfold BGS_L; omega, pow_succ]
+        have hpow : 2 ^ (BGS_L - depth.val) = 2 ^ (5 - depth.val) * 2 := by
+          rw [show BGS_L - depth.val = (5 - depth.val) + 1 by unfold BGS_L; omega, pow_succ]
         rw [hpow, ← Nat.div_div_eq_div_mul]; exact hdiv2
       by_cases h0 : depth.val = 0
       · exact ⟨gd, hm, hp', by rw [if_pos h0]; exact ⟨Or.inl ho, Nat.lt_one_iff.mp (lt_of_lt_of_eq idx.isLt (by rw [h0, pow_zero]))⟩⟩
@@ -195,7 +195,7 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
       rcases h0 with ⟨gd, hm, hp', hown, _⟩
       rcases hown with hEq | ⟨_, hSib⟩
       · have hEqv : gd.uIdx.val = 2 * idx.val := by
-          have := congrArg Fin.val hEq; simpa [openOwner, openOwnerNat] using this
+          have := congrArg Fin.val hEq; simpa [openOwner] using this
         exact ⟨gd, hm, hp', Or.inl (by simp only [Nat.zero_add, pow_one]; omega)⟩
       · have hdiv := congrArg (· / 2) hSib
         rw [siblingIdx_div_two] at hdiv

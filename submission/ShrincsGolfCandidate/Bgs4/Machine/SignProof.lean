@@ -2,15 +2,17 @@ import ShrincsGolfCandidate.Bgs4.Machine.SignTrial
 import ShrincsGolfCandidate.Bgs4.Machine.SignPackGen
 import ShrincsGolfCandidate.Bgs4.Machine.SignHt
 import ShrincsGolfCandidate.Bgs4.Security.FiniteTable
+import ShrincsGolfCandidate.Bgs4.PublicScheme
 
 /-!
-# `S = 2,899 B` signer: top-level lockstep simulation (`SignProof.lean`)
+# `S = 2,898 B` signer: top-level lockstep simulation (`SignProof.lean`)
 
 `sign_execSim_fuel`: for every machine fuel `F ≥ SIGN_STEPS HS + 1`, `Riscv.execute signImage F (initialState …)`
 lockstep-simulates `signIdealRes sk msg` (the EXT-11 memoized `signIdeal` before its final `encodeSig` map):
 equal compressions and calls on every oracle path, failure iff the ideal returns `none`, and on `some x` the
-signature buffer equals `encodeSig (mkOfRes x)` whenever that `ParsedSig` is `Encodable` (which holds for every
-honest output, `SignFinal.encodable_of_signTryLoopMemo`).
+transmitted signature buffer (`2,898` bytes) equals `PublicWire.compact (encodeSig (mkOfRes x))` whenever that
+`ParsedSig` is `Encodable` (which holds for every honest output, `SignFinal.encodable_of_signTryLoopMemo`). The
+hypertree counters reach `pack_sig` reduced modulo the wire radix (`SignHt.hwOk`).
 
 **Why the four `Certificate` theorems are not derived here.** They run the machine with fuel `CYCLE_LIMIT = 2^36`.
 `SIGN_STEPS` charges a full attempt (forest + hypertree, `> 3·10^7` steps) to each of the `M_FTS = 2^27` trials,
@@ -65,25 +67,26 @@ theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
   congr 1; funext res
   rcases res with _ | ⟨r, fts, s1s, oths, auths, ctrs⟩ <;> rfl
 
-/-- The `Encodable`-independent end of the signer (`call pack_sig` + halt), for in-range counters and ANY wire nodes
-    in `NARR`: the halting `ecall` is reached after exactly `FK` steps, and the buffer is `encodeSig` when the wire view
-    is `Encodable`. Discharged by `finalGen`. -/
+/-- The `Encodable`-independent end of the signer (`call pack_sig`, compaction stub, halt), for reduced counters and
+    ANY wire nodes in `NARR`: the halting `ecall` is reached after exactly `FK` steps, and the transmitted buffer is
+    `PublicWire.compact (encodeSig …)` when the wire view is `Encodable`. Discharged by `finalGen`. -/
 def FinalGen (FK FC : Nat) : Prop :=
   ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x1484#64 →
     TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SEL_BASE →
-    (∀ l : Fin D_LAYERS, s.getMem (SigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0)) →
-    (∀ l : Fin D_LAYERS, ctrs.getD l.val 0 < htMaxCtr l.val) →
+    (∀ l : Fin D_LAYERS, s.getMem (SigCodec.ctrW l.val) =
+      BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val)) →
     BgsTree.NarrSigAt s (mkParsedSig r fts s1s oths auths ctrs) →
     ∃ t, Steps signImage s FK FC t ∧ fetch signImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧
       t.getReg .x10 = 0#64 ∧
       (Encodable (mkParsedSig r fts s1s oths auths ctrs) →
-        readBuffer t 80 S_BYTES = encodeSig (mkParsedSig r fts s1s oths auths ctrs))
+        readBuffer t 80 PUB_BYTES = PublicWire.compact (encodeSig (mkParsedSig r fts s1s oths auths ctrs)))
 
 /-- **`FinalGen` holds** with the exact final-phase constants: `SignPackGen.final_halts` gives the halting run on any
     wire nodes, and by determinism it is `SignFinal.final_spec`'s run whenever the view is `Encodable`. -/
 theorem finalGen : FinalGen SignFinal.FINAL_STEPS SignFinal.FINAL_CYCLES := by
-  intro s ctrs r fts s1s oths auths hpc ht hsp hctr hrange hnarr
-  have hc : SignPackGen.CtrsOK (mkParsedSig r fts s1s oths auths ctrs) := fun l => hrange l
+  intro s ctrs r fts s1s oths auths hpc ht hsp hctr hnarr
+  have hc : SignPackGen.CtrsOK (mkParsedSig r fts s1s oths auths ctrs) := fun l =>
+    lt_of_lt_of_le (Nat.mod_lt _ (htWireRadix_pos l.val)) (htWireRadix_le l.val)
   obtain ⟨t, hst, hf, h5, h10⟩ := SignPackGen.final_halts s hpc _ hc hnarr hctr ht hsp
   refine ⟨t, hst, hf, h5, h10, fun henc => ?_⟩
   obtain ⟨t', hst', _, _, _, hbuf⟩ := SignFinal.final_spec s hpc _ henc hnarr hctr ht hsp
@@ -94,7 +97,7 @@ def SignRel (B : Nat) (e : Execution) (res : Option SignRes) (blks _calls : Nat)
   e.compressions = blks ∧ e.cycles ≤ B ∧
   (res = none → e.exit = .failure) ∧
   (∀ x, res = some x → e.exit = .success ∧
-    (Encodable (mkOfRes x) → readBuffer e.state 80 S_BYTES = encodeSig (mkOfRes x)))
+    (Encodable (mkOfRes x) → readBuffer e.state 80 PUB_BYTES = PublicWire.compact (encodeSig (mkOfRes x))))
 
 /-- SIGN-CAP budget: entry, `M_FTS` cheap trials and at most `REJ_CAP + 1` expensive attempts (`LB`), pack + halt. -/
 def SIGN_STEPS (HS FK : Nat) : Nat := START_STEPS + LB HS M_FTS 0 + (FK + 2)
@@ -124,7 +127,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
       fetch signImage u = some (.base .ECALL) ∧ u.getReg .x5 = 1#64 ∧
       (res = none → u.getReg .x10 = 1#64) ∧
       (∀ x, res = some x → u.getReg .x10 = 0#64 ∧
-        (Encodable (mkOfRes x) → readBuffer u 80 S_BYTES = encodeSig (mkOfRes x))) ∧
+        (Encodable (mkOfRes x) → readBuffer u 80 PUB_BYTES = PublicWire.compact (encodeSig (mkOfRes x)))) ∧
       c.cycles ≤ START_CYCLES + LBC HC M_FTS 0 + (FC + 2)) hL ?_
   · refine SimRun.halt hT (by unfold SIGN_STEPS at hF; exact hF) ?_
     rintro t res c ⟨hf, hx5, hnone, hsome, hcy⟩ _
@@ -140,7 +143,8 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
     | some x =>
       obtain ⟨r, fts, s1s, oths, auths, ctrs⟩ := x
       obtain ⟨hpc, hstat, hR, hfl, hfts, hout⟩ := hg
-      have hctr : ∀ l : Fin D_LAYERS, t.getMem (SigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0) := by
+      have hctr : ∀ l : Fin D_LAYERS, t.getMem (SigCodec.ctrW l.val) =
+          BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val) := by
         intro l
         have h := (hout.ctr l.val l.isLt).1
         have ha : ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l.val)) = SigCodec.ctrW l.val := by
@@ -149,7 +153,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
             rw [h] <;> decide
         rw [← ha]; exact h
       obtain ⟨u, hst, hf, h5, h10, hbuf⟩ := hFin t ctrs r fts s1s oths auths hpc hstat.ht hstat.sp hctr
-        (fun l => (hout.ctr l.val l.isLt).2) (SignFinal.narrSigAt_mkParsedSig hR hfts hout.s1 hout.oth hout.auth)
+        (SignFinal.narrSigAt_mkParsedSig hR hfts hout.s1 hout.oth hout.auth)
       refine ⟨FK, FC, u, by omega, hst, ⟨hf, h5, fun h => (by cases h), fun x' hx' => ?_, ?_⟩⟩
       · cases hx'
         exact ⟨h10, hbuf⟩
@@ -207,7 +211,8 @@ theorem encodable_of_signIdealRes (h : Hash) (sk : SecretKey) (msg : Message) (x
 /-- **Fuel-parametric sign refinement, per oracle.** For every hash `h` and every machine fuel
     `F ≥ SIGN_STEPS HT_STEPS FK + 1` (`FinalGen FK FC` assumed): the run's compressions and hash calls equal
     `signIdeal`'s exactly, its cycles are `≤ SIGN_CYCLES`, it fails iff `signIdeal` returns `none`, and on
-    `some out` it succeeds with `out` in the 2,899-byte signature buffer. `Encodable` is discharged per oracle. -/
+    `some out` it succeeds with `PublicWire.compact out` in the 2,898-byte signature buffer. `Encodable` is
+    discharged per oracle. -/
 theorem sign_eval_fuel (sk : SecretKey) (msg : Message) (FK FC : Nat) (hFin : FinalGen FK FC) (F : Nat)
     (hF : SIGN_STEPS SignHt.HT_STEPS FK + 1 ≤ F) (h : Hash) :
     (evalWithAnswerFn h (Riscv.execute signImage F (initialState submission .sign (sk, msg)))).compressions =
@@ -221,7 +226,7 @@ theorem sign_eval_fuel (sk : SecretKey) (msg : Message) (FK FC : Nat) (hFin : Fi
       (∀ out, evalWithAnswerFn h (signIdeal (sk, msg)) = some out →
         (evalWithAnswerFn h (Riscv.execute signImage F (initialState submission .sign (sk, msg)))).exit = .success ∧
         readBuffer (evalWithAnswerFn h (Riscv.execute signImage F (initialState submission .sign (sk, msg)))).state
-          80 S_BYTES = out) := by
+          80 PUB_BYTES = PublicWire.compact out) := by
   have hsim := sign_execSim sk msg FK FC hFin F hF
   obtain ⟨hcomp, hcyc, hnone, hsome⟩ := hsim.eval h
   refine ⟨by rw [hcomp, qBlocks_signIdeal], by rw [hsim.hashCalls_eq h, hashCalls_signIdeal], hcyc, ?_, ?_⟩
@@ -290,36 +295,49 @@ private theorem calls_run_sign (h : Hash) (sub : Submission) (input : Input sub.
 
 private theorem idealProgram_sign (input : SecretKey × Message) : idealProgram .sign input = signIdeal input := rfl
 
+private theorem publicProgram_sign (input : SecretKey × Message) :
+    PublicScheme.publicProgram .sign input = (Option.map PublicWire.compact) <$> signIdeal input := rfl
+
 theorem sign_output_of (hFin : FinalGen SignFinal.FINAL_STEPS SignFinal.FINAL_CYCLES) (h : Hash)
     (input : Input submission.sizes .sign) :
-    (evalWithAnswerFn h (submission.run .sign input)).output = evalWithAnswerFn h (idealProgram .sign input) := by
+    (evalWithAnswerFn h (submission.run .sign input)).output =
+      evalWithAnswerFn h (PublicScheme.publicProgram .sign input) := by
   rcases input with ⟨sk, msg⟩
   obtain ⟨_, _, _, hnone, hsome⟩ := sign_eval_fuel sk msg _ _ hFin CYCLE_LIMIT sign_steps_lt h
-  rw [run_sign_output h submission (sk, msg), show submission.image .sign = signImage from rfl, idealProgram_sign]
+  have hpub : evalWithAnswerFn h (PublicScheme.publicProgram .sign (sk, msg)) =
+      Option.map PublicWire.compact (evalWithAnswerFn h (signIdeal (sk, msg))) :=
+    PublicScheme.eval_public_sign h (sk, msg)
+  rw [run_sign_output h submission (sk, msg), show submission.image .sign = signImage from rfl]
   cases hI : evalWithAnswerFn h (signIdeal (sk, msg)) with
-  | none => rw [hnone hI, if_neg (by decide)]; exact hI.symm
+  | none =>
+    rw [hnone hI, if_neg (by decide)]
+    exact (hpub.trans (congrArg (Option.map PublicWire.compact) hI)).symm
   | some out =>
     obtain ⟨hex, hbuf⟩ := hsome out hI
     rw [hex, if_pos rfl]
-    exact (congrArg some hbuf).trans hI.symm
+    exact (congrArg some hbuf).trans (hpub.trans (congrArg (Option.map PublicWire.compact) hI)).symm
 
 theorem sign_compressions_of (hFin : FinalGen SignFinal.FINAL_STEPS SignFinal.FINAL_CYCLES) (h : Hash)
     (input : Input submission.sizes .sign) :
-    (evalWithAnswerFn h (submission.run .sign input)).compressions = compBlocks h (idealProgram .sign input) := by
+    (evalWithAnswerFn h (submission.run .sign input)).compressions =
+      compBlocks h (PublicScheme.publicProgram .sign input) := by
   rcases input with ⟨sk, msg⟩
   obtain ⟨hcomp, _, _, _, _⟩ := sign_eval_fuel sk msg _ _ hFin CYCLE_LIMIT sign_steps_lt h
   rw [run_sign_compressions h submission (sk, msg), show submission.image .sign = signImage from rfl, hcomp,
-    idealProgram_sign]
+    PublicScheme.compBlocks_public_sign]
   exact qBlocks_eq_compBlocks' h _
 
 theorem sign_calls_of (hFin : FinalGen SignFinal.FINAL_STEPS SignFinal.FINAL_CYCLES) (h : Hash)
     (input : Input submission.sizes .sign) :
-    Security.FiniteTable.calls h (idealProgram .sign input) ≤ Security.FiniteTable.calls h (submission.run .sign input) := by
+    Security.FiniteTable.calls h (PublicScheme.publicProgram .sign input) ≤
+      Security.FiniteTable.calls h (submission.run .sign input) := by
   rcases input with ⟨sk, msg⟩
   obtain ⟨_, hcalls, _, _, _⟩ := sign_eval_fuel sk msg _ _ hFin CYCLE_LIMIT sign_steps_lt h
-  rw [calls_eq_hashCalls', idealProgram_sign, calls_run_sign h submission (sk, msg),
+  have e : Security.FiniteTable.calls h (PublicScheme.publicProgram .sign (sk, msg)) =
+      Security.FiniteTable.calls h (signIdeal (sk, msg)) :=
+    Security.FiniteTable.calls_map h (Option.map PublicWire.compact) (signIdeal (sk, msg))
+  rw [e, calls_eq_hashCalls', calls_run_sign h submission (sk, msg),
     show submission.image .sign = signImage from rfl, hcalls]
-  exact le_rfl
 
 theorem sign_termination_of (hFin : FinalGen SignFinal.FINAL_STEPS SignFinal.FINAL_CYCLES) (h : Hash)
     (input : Input submission.sizes .sign) :
@@ -329,18 +347,21 @@ theorem sign_termination_of (hFin : FinalGen SignFinal.FINAL_STEPS SignFinal.FIN
   rw [run_sign_cycles h submission (sk, msg), show submission.image .sign = signImage from rfl]
   exact lt_of_le_of_lt hcyc sign_cycles_lt
 
-/-! ### The four `Certificate` sign theorems (unconditional) -/
+/-! ### The four `Certificate` sign theorems (unconditional), against the transmitted-format program -/
 
 theorem sign_output (h : Hash) (input : Input submission.sizes .sign) :
-    (evalWithAnswerFn h (submission.run .sign input)).output = evalWithAnswerFn h (idealProgram .sign input) :=
+    (evalWithAnswerFn h (submission.run .sign input)).output =
+      evalWithAnswerFn h (PublicScheme.publicProgram .sign input) :=
   sign_output_of finalGen h input
 
 theorem sign_compressions (h : Hash) (input : Input submission.sizes .sign) :
-    (evalWithAnswerFn h (submission.run .sign input)).compressions = compBlocks h (idealProgram .sign input) :=
+    (evalWithAnswerFn h (submission.run .sign input)).compressions =
+      compBlocks h (PublicScheme.publicProgram .sign input) :=
   sign_compressions_of finalGen h input
 
 theorem sign_calls (h : Hash) (input : Input submission.sizes .sign) :
-    Security.FiniteTable.calls h (idealProgram .sign input) ≤ Security.FiniteTable.calls h (submission.run .sign input) :=
+    Security.FiniteTable.calls h (PublicScheme.publicProgram .sign input) ≤
+      Security.FiniteTable.calls h (submission.run .sign input) :=
   sign_calls_of finalGen h input
 
 theorem sign_termination (h : Hash) (input : Input submission.sizes .sign) :

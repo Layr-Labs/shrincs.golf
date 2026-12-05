@@ -10,7 +10,7 @@ Machine-independent glue between the RV64IM codec kernels (`SigMem.lean`) and `S
    dword-bit view `get_bits` reads); `getBits_sigWin` turns a `get_bits` window into `sigWin sig pos n`.
 2. Wire nodes in register form: `node121_regs` (slot / Merkle, `lo` = 121 bits, `nb = 57`), `node122_regs`
    (chain, `lo` = 122 bits, `nb = 58`), `rNode_regs` (`R`, raw 97 bits), and `hiDigit_regs` (`pack_sig`).
-3. `SMALL` radices: `smallRadices = htMaxCtr 0..3 ++ 12 × [141] ++ 168 × [67]` (the same list as
+3. `SMALL` radices: `smallRadices = htWireRadix 0..3 ++ 12 × [141] ++ 168 × [67]` (the same list as
    `FracCodec.Inst2899.smallRadices 67 141`), the digit formula `decode_getD`, prefix products
    (`smallRadices_take_lo` / `smallRadices_take_hi`: `CTRP · hiProd j`) and the chunked-division digits
    (`chunkDigit`): `4` counters, `3` chunks of `141⁴`, `42` chunks of `67⁴`.
@@ -231,7 +231,7 @@ theorem hiDigit_regs (N : Node) (nb : Nat) (hnb : nb = 57 ∨ nb = 58) :
 /-- Product of the first `l` counter radices. -/
 def ctrProd : Nat → Nat
   | 0 => 1
-  | l + 1 => ctrProd l * htMaxCtr l
+  | l + 1 => ctrProd l * htWireRadix l
 
 /-- Product of all four counter radices. -/
 def CTRP : Nat := ctrProd 4
@@ -239,7 +239,7 @@ def CTRP : Nat := ctrProd 4
 theorem ctrProd_pos (l : Nat) : 0 < ctrProd l := by
   induction l with
   | zero => decide
-  | succ l ih => exact Nat.mul_pos ih (htMaxCtr_pos l)
+  | succ l ih => exact Nat.mul_pos ih (htWireRadix_pos l)
 
 /-- Radix of hi digit `j` (`SMALL` digit `4 + j`): `141` for the `12` slot digits, then `67`. -/
 def hiRad (j : Nat) : Nat := if j < 12 then 141 else 67
@@ -261,20 +261,20 @@ theorem hiProd_succ (j : Nat) : hiProd (j + 1) = hiProd j * hiRad j := by
 
 set_option maxRecDepth 100000 in
 theorem smallRadices_eq :
-    smallRadices = [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3] ++
+    smallRadices = [htWireRadix 0, htWireRadix 1, htWireRadix 2, htWireRadix 3] ++
       (List.replicate 12 141 ++ List.replicate 168 67) := by
   decide +kernel
 
 theorem smallRadices_length : smallRadices.length = 184 := by
   rw [smallRadices_eq]; rfl
 
-theorem smallRadices_getD_lo {l : Nat} (hl : l < 4) : smallRadices.getD l 0 = htMaxCtr l := by
+theorem smallRadices_getD_lo {l : Nat} (hl : l < 4) : smallRadices.getD l 0 = htWireRadix l := by
   rw [smallRadices_eq]
   interval_cases l <;> rfl
 
 theorem smallRadices_getD_hi {j : Nat} (hj : j < 180) : smallRadices.getD (4 + j) 0 = hiRad j := by
   rw [smallRadices_eq, List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp)]
-  have hl : [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3].length = 4 := rfl
+  have hl : [htWireRadix 0, htWireRadix 1, htWireRadix 2, htWireRadix 3].length = 4 := rfl
   rw [hl, show 4 + j - 4 = j by omega]
   unfold hiRad
   by_cases h12 : j < 12
@@ -312,7 +312,7 @@ theorem smallRadices_prod : smallRadices.prod = CTRP * hiProd 180 := by
     `Inst2899.smallRadices 67 141`, its product is `CTRP · 141^(4·3) · 67^(4·42)` (the `3` base-`141` and `42`
     base-`67` chunks `unpack_sig` divides by), and both chunk divisors fit a `32`-bit `divu`. -/
 theorem smallRadices_inst2899 :
-    [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3] = FracCodec.Inst2899.CTR_RADICES ∧
+    [htWireRadix 0, htWireRadix 1, htWireRadix 2, htWireRadix 3] = FracCodec.Inst2899.CTR_RADICES ∧
     smallRadices = FracCodec.Inst2899.smallRadices 67 141 ∧
     smallRadices.prod = CTRP * (141 ^ (4 * 3) * 67 ^ (4 * 42)) ∧
     (141 : Nat) ^ 4 = 395254161 ∧ (67 : Nat) ^ 4 = 20151121 ∧ (141 : Nat) ^ 4 ≤ 2 ^ 32 ∧ (67 : Nat) ^ 4 ≤ 2 ^ 32 := by
@@ -331,7 +331,7 @@ theorem decode_getD : ∀ (rs : List Nat) (v i : Nat), i < rs.length →
 
 /-- Counter digit `l` of `decode smallRadices V`. -/
 theorem decode_small_lo (V : Nat) {l : Nat} (hl : l < 4) :
-    (FracCodec.decode smallRadices V).getD l 0 = (V / ctrProd l) % htMaxCtr l := by
+    (FracCodec.decode smallRadices V).getD l 0 = (V / ctrProd l) % htWireRadix l := by
   rw [decode_getD _ _ _ (by rw [smallRadices_length]; omega), smallRadices_take_lo (by omega),
     smallRadices_getD_lo hl]
 

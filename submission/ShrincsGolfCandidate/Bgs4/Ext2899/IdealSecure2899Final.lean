@@ -9,6 +9,7 @@ import ShrincsGolfCandidate.Bgs4.Budgets
 import ShrincsGolfCandidate.Bgs4.Machine.BuildTree
 import ShrincsGolfCandidate.Bgs4.Machine.VerifyProof
 import ShrincsGolfCandidate.Bgs4.Machine.SignProof
+import ShrincsGolfCandidate.Bgs4.PublicSecure
 
 /-!
 # `IdealSecure2899Final`: Complete `IdealSecure` & `Certificate` assembly modulo `BlindProjOCount signPlain`
@@ -778,7 +779,7 @@ theorem comp_refines_2899 : Budgets.CompRefines := by
 
 theorem calls_dom_2899 :
     ∀ (h : Hash) (p : Program) (input : Input Machine.Images.submission.sizes p),
-      calls h (idealProgram p input) ≤ calls h (Machine.Images.submission.run p input) := by
+      calls h (PublicScheme.publicProgram p input) ≤ calls h (Machine.Images.submission.run p input) := by
   intro h p input
   cases p with
   | keygen => exact Machine.BuildTree.keygen_calls h input
@@ -792,16 +793,19 @@ theorem termination_2899 : Machine.Images.submission.Termination := by
   | sign   => exact Machine.SignProof.sign_termination h input
   | verify => exact Machine.VerifyProof.verify_termination h input
 
+/-- The certificate of the submitted programs. They work on the transmitted `2,898 B` format
+    (`PublicScheme.publicProgram`); its security is the security of the internal `2,899 B` format
+    (`ideal_secure_2899_of_O`) transported by `PublicSecure.publicSecure`. -/
 theorem certificate_of_O (hO : BlindProjOCount signPlain) :
-    ShrincsGolf.Certificate Machine.Images.submission 579800 where
+    ShrincsGolf.Certificate Machine.Images.submission 579600 where
   admission := Machine.Images.admission
   completeness := Budgets.submission_completeness output_refines_2899
   compressionBudgets := Budgets.submission_compressionBudgets output_refines_2899 comp_refines_2899
   verificationCycles := Machine.VerifyProof.verify_cycles
   verificationCycleLimit := by decide
   verificationCompressionLimit := Machine.VerifyProof.verify_compressionLimit
-  security := submission_security_of_ideal Machine.Images.submission.layout Machine.Images.submission.image
-    (ideal_secure_2899_of_O hO) output_refines_2899 calls_dom_2899
+  security := security_of_ideal (sub := Machine.Images.submission) (ideal := PublicScheme.publicProgram)
+    (PublicSecure.publicSecure (ideal_secure_2899_of_O hO)) output_refines_2899 calls_dom_2899
   termination := termination_2899
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly

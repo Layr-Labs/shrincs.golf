@@ -359,8 +359,7 @@ theorem localize_forgery2899 {h : Hash} {v : CircuitVals} {disclosed : Label →
         split_ifs at hver with htop
         · let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
           have henc := decodeSig_encodable hdec
-          have hctr24 : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24 := fun l =>
-            lt_of_lt_of_le (henc.1 l) (le_trans (htMaxCtr_le l.val) (by decide))
+          have hctr24 : ∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val := fun l => henc.1 l
           obtain ⟨hfrEq, hhtAll⟩ := verifyHtLoop_backward hrun.toUniv p hctr24 pos gd.inRange frRoot topRoot hht htop
           obtain ⟨hcov, hbgsLayers, hbgsAuth⟩ := bgsVerifyFtsM_backward2899 hrun gd (bgsNodesOf p)
             (by rw [← hfr_def]; exact hfrEq)
@@ -369,7 +368,7 @@ theorem localize_forgery2899 {h : Hash} {v : CircuitVals} {disclosed : Label →
           have hlayerSpec : ∀ l : Fin D_LAYERS,
               let w := wotsLeafOfPos l pos
               signedWots w = some (ctrs l, cws l) ∧
-              p.ctrsHt l = ctrs l ∧
+              p.ctrsHt l = ctrs l % htWireRadix l.val ∧
               reconstructWotsChains l.val (cws l) (htStep1Of p l.val) (htOthersOf p l.val) =
                 htSavedChains v l w.tree w.leaf (cws l) ∧
               htAuthOf p l.val = htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl :=

@@ -2,12 +2,12 @@ import ShrincsGolfCandidate.Bgs4.Params
 import ShrincsGolfCandidate.Bgs4.D180GammaData
 
 /-!
-# Wave 9B Tier 1B RV64IM Program Images (`S = 2888` B, `C = 577600`, `A_base = 21288` B, `A_compact = 20320` B)
+# Wave 9B Tier 1B RV64IM Program Images (`S = 2888` B, `C = 577600`, `A_base = 21262` B, `A_compact = 20294` B)
 
 - `keygenImage`: 363 instructions (1452 bytes), `data = []` (replaced by `CompactKeygenBgs4` 484 B).
-- `signImage`:   2218 instructions + 2208 B `d180GammaData` (11080 bytes).
-- `verifyImage`: 1637 instructions + 2208 B `d180GammaData` (8756 bytes).
-- `data` of sign/verify = `d180GammaData` (`blk = 32`, `168` anchors, `2,208 B` 16-byte aligned),
+- `signImage`:   2218 instructions + 2195 B `d180GammaData` (11067 bytes).
+- `verifyImage`: 1637 instructions + 2195 B `d180GammaData` (8743 bytes).
+- `data` of sign/verify = `d180GammaData` (`blk = 32`, `168` anchors, `2,195 B`; 2,208 B allocation),
   loaded at `dataBase = SEL_BASE = 0xfff760`; `sp` starts there too.
 -/
 
@@ -595,15 +595,15 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 8000 in
 theorem image_sizes :
     keygenImage.byteSize = 1452 ∧
-    signImage.byteSize = 11080 ∧
-    verifyImage.byteSize = 8756 := by
+    signImage.byteSize = 11067 ∧
+    verifyImage.byteSize = 8743 := by
   refine ⟨rfl, ?_, ?_⟩ <;> decide +kernel
 
 set_option maxRecDepth 8000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize +
     (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 21288 := by
+    (submission.image .verify).byteSize = 21262 := by
   decide +kernel
 
 set_option maxRecDepth 8000 in

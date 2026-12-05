@@ -4,21 +4,11 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerEdge
 import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase
 
 /-!
-# `S = 2,883 B` inline signer forest reduce (`BgsMerkleReduce.lean`)
+# BGS signer forest reduction
 
-`sign`'s `_start` words `154..226` (`0x1268..0x138c`): `li s0, 0; li s1, 16; mv s3, s6`, then the level loop
-`sign_u_level` (`0x1274`) / pair loop `sign_u_pair` (`0x12a4`) and the merged exit `sign_u_merged` (`0x1354`):
-
-- each level `h` writes the sibling `merkleNodeOf cur[idx ^^^ 1]` to `NARR[139 + h]` (`write_sig_node`);
-- levels `h = 0, 1, 2` pair the `R` array in place: `wireBgsMerkle pos 0 h gp (merkleNodeOf a) (merkleNodeOf b)`,
-  `hout_red(56)`, store at slot `gp`;
-- level `h = u - 1 = 3` jumps to `sign_u_merged`, which copies the two remaining nodes to `CHILD` (`0x2a40`):
-  the forest root is never hashed (merged `H_wots`).
-
-`bgsMerkleReduce_spec` simulates this against `Scheme.bgsMerkleReduceM pos 3 0 uIdx roots []` in exact query
-lockstep (`14` queries) and exposes exactly what `Scheme.bgsSignFtsM` consumes: the three auth nodes `res.2` at
-`NARR[139], NARR[140], NARR[141]`, the fourth auth node `merkleNodeOf (res.1.getD (uIdx / 8 ^^^ 1) 0)` at `NARR[142]`,
-and the merged children `(merkleNodeOf res.1[0], merkleNodeOf res.1[1])` at `CHILD`.
+The signer reduces the 16 layer-zero owner roots through three hashed levels. On each level it saves the
+authentication sibling, then advances the selected index. At the final level it saves the fourth sibling
+and writes the two remaining children to `CHILD` for the hypertree.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.BgsMerkleReduce
@@ -37,19 +27,19 @@ open ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase
 set_option maxRecDepth 4000
 set_option linter.unusedSimpArgs false
 
-/-! ### 1. Code slice (`signCode[154..227)`), blocks, calls -/
+/-! ### 1. Code slice (`signCode[141..214)`), blocks, calls -/
 
-/-- `_start` words `154..226` of `signImage` (`0x1268..0x138c`). -/
+/-- `_start` words `146..218` of `signImage` (`0x1248..0x136c`). -/
 def uCode : List (BitVec 32) := [
   0x00000413#32, 0x01000493#32, 0x000b0993#32, 0x0019c293#32, 0x00529293#32, 0x005902b3#32,
-  0x0002b703#32, 0x0082b783#32, 0x0102b803#32, 0x08b40513#32, 0x1f9000ef#32, 0x00300293#32,
+  0x0002b703#32, 0x0082b783#32, 0x0102b803#32, 0x08b40513#32, 0x179000ef#32, 0x00300293#32,
   0x0a540e63#32, 0x0014d493#32, 0x00000193#32, 0x00619293#32, 0x005902b3#32, 0x0002b383#32,
   0x0082be03#32, 0x0102be83#32, 0x0202bf03#32, 0x0282bf83#32, 0x0302b683#32, 0x00001337#32,
-  0x60000293#32, 0x01019593#32, 0x00b2e2b3#32, 0x01c41593#32, 0x00b2e2b3#32, 0x028e9e93#32,
-  0x01d2e2b3#32, 0x02969693#32, 0x00d2e2b3#32, 0x00533023#32, 0x00433423#32, 0x00733823#32,
+  0x60000513#32, 0x01019593#32, 0x00b56533#32, 0x01c41593#32, 0x00b56533#32, 0x028e9e93#32,
+  0x01d56533#32, 0x02969693#32, 0x00d56533#32, 0x00a33023#32, 0x00433423#32, 0x00733823#32,
   0x01c33c23#32, 0x03e33023#32, 0x03f33423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32,
   0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03800513#32,
-  0x125000ef#32, 0x00519293#32, 0x005902b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32,
+  0x0a5000ef#32, 0x00519293#32, 0x005902b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32,
   0x00118193#32, 0xf691c0e3#32, 0x0019d993#32, 0x00140413#32, 0xf25ff06f#32, 0x00003337#32,
   0xa4030313#32, 0x00093383#32, 0x00733023#32, 0x00893383#32, 0x00733423#32, 0x01093383#32,
   0x00733823#32, 0x02093383#32, 0x02733023#32, 0x02893383#32, 0x02733423#32, 0x03093383#32,
@@ -57,13 +47,13 @@ def uCode : List (BitVec 32) := [
 
 theorem uCode_len : uCode.length = 73 := rfl
 
-/-- `PC` of `uCode[0]` (`signCode[154]`). -/
-abbrev U0 : Word := 0x1268#64
+/-- `PC` of `uCode[0]` (`signCode[146]`). -/
+abbrev U0 : Word := 0x1248#64
 
 set_option maxRecDepth 8000 in
 private theorem uCode_take_eq :
     (signImage.code.drop ((U0.toNat - 0x1000) / 4)).take uCode.length = uCode := by
-  change (signCode.drop 154).take 73 = uCode
+  change (signCode.drop 146).take 73 = uCode
   rfl
 
 theorem codeAt_u : CodeAt signImage U0 uCode :=
@@ -150,11 +140,11 @@ theorem uEcall : uCode[46]? = some 0x00000073#32 := rfl
 theorem uCallWSN : ∀ s, s.pc = U0 + BitVec.ofNat 64 (4 * 10) →
     Steps signImage s 1 1 ((s.setReg .x1 (U0 + BitVec.ofNat 64 (4 * 11))).setPC
       AutoLayout.SG_PC_write_sig_node) :=
-  Steps.of_jal_ra_code codeAt_u 10 0x1f9000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_u 10 0x179000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 theorem uCallRed : ∀ s, s.pc = U0 + BitVec.ofNat 64 (4 * 48) →
     Steps signImage s 1 1 ((s.setReg .x1 (U0 + BitVec.ofNat 64 (4 * 49))).setPC AutoLayout.SG_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_u 48 0x125000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_u 48 0x0a5000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 /-! ### 2. Array / wire helpers -/
 
@@ -733,8 +723,7 @@ theorem uMerged_spec (ptr : Word) (hp : PtrOk ptr) (c0 c1 : BitVec 256) (s : Mac
       (∀ a : Word, (a.toNat < 0x2a40 ∨ 0x2a78 ≤ a.toNat) → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x6, .x7] s t := by
   have hCh : ADDR_CHILD.toNat = 0x2a40 := rfl
-  have hp1 := hp.2.1
-  have hp2 := hp.2.2
+  have hp2 := hp.2.1
   -- `ptr + off` never meets `CHILD`
   have hpc_ne : ∀ (off c : Nat), off ≤ 48 → c ≤ 48 → ptr + BitVec.ofNat 64 off ≠ ADDR_CHILD + BitVec.ofNat 64 c :=
     fun off c ho hc h => by
@@ -815,7 +804,7 @@ theorem uMerged_spec (ptr : Word) (hp : PtrOk ptr) (c0 c1 : BitVec 256) (s : Mac
       (by decide)).trans hr48 (c := [.x6, .x7]) (by decide) (by decide)
 
 
-/-! ### 5. `sign_u_level` head: sibling auth node → `NARR[139 + h]`, `beq s0, 3` -/
+/-! ### 5. `sign_u_level` head: sibling auth node → `NARR[139 + h]`, `beq s0, 2` -/
 
 theorem getD_rev_cons_lt' {α : Type} {acc : List α} {x d : α} {k : Nat} (hk : k < acc.length) :
     (x :: acc).reverse.getD k d = acc.reverse.getD k d := by
@@ -908,9 +897,9 @@ private theorem uLvlHead_spec (ptr : Word) (hp : PtrOk ptr) (h idx : Nat) (cur :
     ⟨by rw [hm4]; exact hnarr.1, by rw [hm4]; exact hnarr.2.1, by rw [hm4]; exact hnarr.2.2⟩,
     fun j nd' hj hne hjs => ?_, fun a ha => ?_, ?_⟩
   · simp only [t, SymState.toState_pc, uSymLvlChk.res, E.eval, CmpOp.eval, hs3_8, hbeq]
-    by_cases h3 : h = 3
-    · simp only [h3, decide_true, ↓reduceIte]; decide
-    · simp only [h3, decide_false, Bool.false_eq_true, ↓reduceIte]; decide
+    by_cases h2 : h = 3
+    · simp only [h2, decide_true, ↓reduceIte]; decide
+    · simp only [h2, decide_false, Bool.false_eq_true, ↓reduceIte]; decide
   · have hj2 : NarrAt s2 j nd' := by
       obtain ⟨e0, e8, e16⟩ := hjs
       exact ⟨by rw [hm2, hm1, e0], by rw [hm2, hm1, e8], by rw [hm2, hm1, e16]⟩
@@ -939,10 +928,9 @@ def uLvlCycles : Nat → Nat
   | r + 1 => 22 + 188 * 2 ^ (r + 1) + uLvlCycles r
 
 private theorem narr_frame_ok (ptr : Word) (hp : PtrOk ptr) :
-    ∀ r ∈ uPairMem ptr, r.2 ≤ 0x3000 ∨ 0x4680 ≤ r.1 := by
+    ∀ r ∈ uPairMem ptr, r.2 ≤ 0x3000 ∨ 0x46a0 ≤ r.1 := by
   intro r hr
   have := hp.2.1
-  have := hp.2.2
   simp only [uPairMem, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl <;> (dsimp only) <;> omega
 
@@ -973,8 +961,8 @@ theorem uLevel_spec (pos : Nat) (ptr : Word) (hp : PtrOk ptr) :
   induction rem with
   | zero =>
     intro h idx cur auth s hh hlen hidx hauth hpc hx4 hx8 hx9 hx19 hx18 hslots hnarr
-    have h3 : h = 3 := by omega
-    subst h3
+    have h2 : h = 3 := by omega
+    subst h2
     have hidx2 : idx < 2 := by simpa using hidx
     have hlen2 : cur.length = 2 := by simpa using hlen
     have hsib : idx ^^^ 1 < 2 := by interval_cases idx <;> decide
@@ -983,9 +971,9 @@ theorem uLevel_spec (pos : Nat) (ptr : Word) (hp : PtrOk ptr) :
         (hslots _ (by omega))
     rw [if_pos rfl] at hpc1
     have hkeep1 : ∀ k, k < 2 → SlotAt t1 ptr k (cur.getD k 0) := fun k hk =>
-      slot_keep (hf1 _ (Or.inr (by have := hp.2.1; rw [arr_toNat hp (by omega)]; omega)))
-        (hf1 _ (Or.inr (by have := hp.2.1; rw [arr_toNat hp (by omega)]; omega)))
-        (hf1 _ (Or.inr (by have := hp.2.1; rw [arr_toNat hp (by omega)]; omega))) (hslots k (by omega))
+      slot_keep (hf1 _ (Or.inr (by rw [arr_toNat hp (by omega)]; have := hp.2.1; omega)))
+        (hf1 _ (Or.inr (by rw [arr_toNat hp (by omega)]; have := hp.2.1; omega)))
+        (hf1 _ (Or.inr (by rw [arr_toNat hp (by omega)]; have := hp.2.1; omega))) (hslots k (by omega))
     obtain ⟨t, hst2, hpc2, hch, hf2, hr2⟩ :=
       uMerged_spec ptr hp (cur.getD 0 0) (cur.getD 1 0) t1 hpc1 (by rw [hr1 .x18 (by decide), hx18])
         (hkeep1 0 (by omega)) (hkeep1 1 (by omega))
@@ -1009,12 +997,12 @@ theorem uLevel_spec (pos : Nat) (ptr : Word) (hp : PtrOk ptr) :
     have hpow : 2 ^ (rem + 1 + 1) = 2 * 2 ^ (rem + 1) := by rw [pow_succ]; ring
     have hhalf : 2 ^ (rem + 1) ≤ 8 := by interval_cases rem <;> decide
     have hhalf1 : 1 ≤ 2 ^ (rem + 1) := Nat.one_le_two_pow
-    have hidx16 : idx < 16 := by interval_cases rem <;> simp at hidx <;> omega
+    have hidx8 : idx < 16 := by interval_cases rem <;> simp at hidx <;> omega
     have hsib : idx ^^^ 1 < cur.length := by
       rw [hlen]
       interval_cases rem <;> simp at hidx ⊢ <;> interval_cases idx <;> decide
     obtain ⟨t1, hst1, hpc1, hn1, ho1, hf1, hr1⟩ :=
-      uLvlHead_spec ptr hp h idx cur (by omega) hidx16 hsib s hpc hx8 hx19 hx18 (hslots _ hsib)
+      uLvlHead_spec ptr hp h idx cur (by omega) hidx8 hsib s hpc hx8 hx19 hx18 (hslots _ hsib)
     rw [if_neg (by omega)] at hpc1
     -- LvlMid: `srli s1, s1, 1; li gp, 0`
     have hstM := symRun_reloc uSymLvlMid uIndepLvlMid (uSub 13 2 (by omega)) t1 hpc1
@@ -1034,9 +1022,9 @@ theorem uLevel_spec (pos : Nat) (ptr : Word) (hp : PtrOk ptr) :
     have ht2_3 : t2.getReg .x3 = BitVec.ofNat 64 0 := by
       simp only [t2, SymState.toState_getReg, uSymLvlMid.res, RegFile.get, E.eval]
     have hslots2 : ∀ k, k < cur.length → SlotAt t2 ptr k (cur.getD k 0) := fun k hk =>
-      slot_keep (by rw [hmM]; exact hf1 _ (Or.inr (by have := hp.2.1; rw [arr_toNat hp (by rw [hlen] at hk; omega)]; omega)))
-        (by rw [hmM]; exact hf1 _ (Or.inr (by have := hp.2.1; rw [arr_toNat hp (by rw [hlen] at hk; omega)]; omega)))
-        (by rw [hmM]; exact hf1 _ (Or.inr (by have := hp.2.1; rw [arr_toNat hp (by rw [hlen] at hk; omega)]; omega)))
+      slot_keep (by rw [hmM]; exact hf1 _ (Or.inr (by rw [arr_toNat hp (by rw [hlen] at hk; omega)]; have := hp.2.1; omega)))
+        (by rw [hmM]; exact hf1 _ (Or.inr (by rw [arr_toNat hp (by rw [hlen] at hk; omega)]; have := hp.2.1; omega)))
+        (by rw [hmM]; exact hf1 _ (Or.inr (by rw [arr_toNat hp (by rw [hlen] at hk; omega)]; have := hp.2.1; omega)))
         (hslots k hk)
     have hMst : uSymLvlMid.res.steps = 2 := rfl
     have hMcy : uSymLvlMid.res.cycles = 2 := rfl
@@ -1105,10 +1093,10 @@ theorem uLevel_spec (pos : Nat) (ptr : Word) (hp : PtrOk ptr) :
             exact slot_keep (by rw [hmN]) (by rw [hmN]) (by rw [hmN]) this)
           hnarr4
         refine (SimRun.steps_then hstN hrec).conseq le_rfl ?_
-        rintro t res c ⟨c', ⟨htpc, hl1, hl2, hn, h142, hchild, hrT, hmT, hst', hcy', hbl', hca'⟩, _, rfl⟩ _
+        rintro t res c ⟨c', ⟨htpc, hl1, hl2, hn, h143, hchild, hrT, hmT, hst', hcy', hbl', hca'⟩, _, rfl⟩ _
         have hdiv : idx / 2 ^ (rem + 1) = idx / 2 / 2 ^ rem := by
           rw [Nat.div_div_eq_div_mul, pow_succ, Nat.mul_comm]
-        refine ⟨htpc, hl1, hl2, hn, by rw [hdiv]; exact h142, hchild,
+        refine ⟨htpc, hl1, hl2, hn, by rw [hdiv]; exact h143, hchild,
           hr_s_t4.trans hrT (fun _ h => h) (fun _ h => h), ?_, ?_, ?_, ?_, ?_⟩
         · have hm_t2_t4 : MemEqOutside (uLvlMem ptr) t2 t4 := fun a ha => by
             rw [hmN a, h3m a (fun r hr => by
@@ -1127,8 +1115,8 @@ theorem uLevel_spec (pos : Nat) (ptr : Word) (hp : PtrOk ptr) :
         · simp only [ExecCost.add, hbl'] <;> omega
         · simp only [ExecCost.add, hca'] <;> omega))).conseq (by simp only [uLvlSteps]; omega) ?_
     rintro t res cost ⟨c0, ⟨t3, nxt, cP, cR, ⟨_, _, _, _, _, hPst, hPcy, hPbl, hPca⟩, _,
-      ⟨htpc, hl1, hl2, hn, h142, hchild, hrT, hmT, hRst, hRcy, hRbl, hRca⟩, _, rfl⟩, _, rfl⟩ _
-    refine ⟨htpc, hl1, hl2, hn, h142, hchild, hrT, hmT, ?_, ?_, ?_, ?_⟩
+      ⟨htpc, hl1, hl2, hn, h143, hchild, hrT, hmT, hRst, hRcy, hRbl, hRca⟩, _, rfl⟩, _, rfl⟩ _
+    refine ⟨htpc, hl1, hl2, hn, h143, hchild, hrT, hmT, ?_, ?_, ?_, ?_⟩
     · simp only [ExecCost.add, hPst, hRst, uLvlSteps]; omega
     · simp only [ExecCost.add, hPcy, hRcy, uLvlCycles]; omega
     · simp only [ExecCost.add, hPbl, hRbl]; rw [hpow]; omega
@@ -1137,15 +1125,15 @@ theorem uLevel_spec (pos : Nat) (ptr : Word) (hp : PtrOk ptr) :
 
 /-! ### 7. Top level: `li s0, 0; li s1, 16; mv s3, s6` + the `u - 1 = 3` reduce levels + merged exit -/
 
-theorem uLvlSteps_three : 3 + uLvlSteps 3 = 884 := by decide
-theorem uLvlCycles_three : 3 + uLvlCycles 3 = 2732 := by decide
+theorem uLvlSteps_two : 3 + uLvlSteps 3 = 884 := by decide
+theorem uLvlCycles_two : 3 + uLvlCycles 3 = 2732 := by decide
 
-/-- **Inline signer forest reduce** (`sign` `_start` words `154..226`, `0x1268 → 0x138c`). From the layer-0
+/-- **Inline signer forest reduce** (`sign` `_start` words `146..218`, `0x1248 → 0x136c`). From the layer-0
     owner roots `roots` (`R` array at `s2 = ptr`, `merkleNodeOf` form, as `bgs_build_owner` leaves them) and
     `s6 = uIdx`, it runs `Scheme.bgsMerkleReduceM pos (BGS_U - 1) 0 uIdx roots []` in exact query lockstep
     (`14` `wireBgsMerkle` queries) and leaves exactly what `Scheme.bgsSignFtsM` consumes:
-    - the three auth nodes `res.2` at `NARR[narrForestAuth 0..2]`;
-    - the fourth auth node `merkleNodeOf (res.1.getD (uIdx / 2 ^ (BGS_U - 1) ^^^ 1) 0)` at `NARR[narrForestAuth 3]`;
+    - the two auth nodes `res.2` at `NARR[narrForestAuth 0]`, `NARR[narrForestAuth 1]`;
+    - the third auth node `merkleNodeOf (res.1.getD (uIdx / 2 ^ (BGS_U - 1) ^^^ 1) 0)` at `NARR[narrForestAuth 3]`;
     - the merged forest-root children `(merkleNodeOf res.1[0], merkleNodeOf res.1[1])` at `CHILD`.
     `884` steps, `2732` cycles. -/
 theorem bgsMerkleReduce_spec (pos uIdx : Nat) (roots : List (BitVec 256)) (ptr : Word) (s : MachineState)
@@ -1190,9 +1178,9 @@ theorem bgsMerkleReduce_spec (pos uIdx : Nat) (roots : List (BitVec 256)) (ptr :
       exact ⟨by rw [hm1]; exact e0, by rw [hm1]; exact e8, by rw [hm1]; exact e16⟩)
     (fun i hi => absurd hi (by omega))
   refine (SimRun.steps_then hst0 hLvl).conseq (by omega) ?_
-  rintro t res c ⟨c', ⟨htpc, hl1, hl2, hn, h142, hch, hrT, hmT, hst', hcy', hbl', hca'⟩, _, rfl⟩ _
+  rintro t res c ⟨c', ⟨htpc, hl1, hl2, hn, h143, hch, hrT, hmT, hst', hcy', hbl', hca'⟩, _, rfl⟩ _
   refine ⟨htpc, hl1, hl2, fun i hi => by simpa [narrForestAuth] using hn i hi,
-    by simpa [narrForestAuth] using h142, hch,
+    by simpa [narrForestAuth] using h143, hch,
     hr1.trans hrT (by decide) (fun _ h => h), fun a ha => by rw [hmT a ha, hm1], ?_, ?_, ?_, ?_⟩
   · simp only [ExecCost.add, hst', hInitSt]
   · simp only [ExecCost.add, hcy', hInitCy]

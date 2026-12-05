@@ -2,11 +2,10 @@ import ShrincsGolfCandidate.Bgs4.Scheme
 import ShrincsGolfCandidate.Bgs4.PublicWire
 
 /-!
-# Programs on the transmitted format (`2,883 B`)
+# Programs on the transmitted format (`2,882 B`)
 
-`publicProgram` wraps `Scheme.idealProgram` with the identity wire transform of `PublicWire`
-(`PUB_BYTES = S_BYTES = 2,883`, `widen := id`, `compact := id`, `Normalized _ := True`).
-Key generation, signing, and verification are unchanged and make the exact same hash calls.
+Since `PUB_BYTES = S_BYTES = 2,882`, `PublicWire.widen = id` and `PublicWire.compact = id`.
+This module preserves the exact `PublicScheme` API expected by `PublicSecure`, `Budgets`, and `Machine`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.PublicScheme
@@ -15,6 +14,7 @@ open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.PublicWire
+open ShrincsGolfCandidate.Bgs4.Security.WaveD
 
 /-- The three programs on the transmitted signature format. -/
 def publicProgram : (p : Program) → Input pubSizes p → OracleComp HashSpec (Option (Output pubSizes p))
@@ -22,14 +22,11 @@ def publicProgram : (p : Program) → Input pubSizes p → OracleComp HashSpec (
   | .sign, input => (Option.map compact) <$> signIdeal input
   | .verify, (msg, pk, w) => verifyIdeal (msg, pk, widen w)
 
-/-- Every encodable signature is normalized (`Normalized _ := True`). -/
+/-- Every encodable signature is normalized (`Normalized _ = True`). -/
 theorem encodeSig_normalized {p : ParsedSig} (_hp : Encodable p) : Normalized (encodeSig p) := trivial
 
-theorem widen_compact_encodeSig {p : ParsedSig} (hp : Encodable p) :
-    widen (compact (encodeSig p)) = encodeSig p :=
-  widen_compact _ (encodeSig_normalized hp)
-
-/-! ### Honest signatures are normalized -/
+theorem widen_compact_encodeSig {p : ParsedSig} (_hp : Encodable p) :
+    widen (compact (encodeSig p)) = encodeSig p := rfl
 
 theorem keygen_exists (h : Hash) (sk : SecretKey) :
     ∃ pk, evalWithAnswerFn h (keygenIdeal sk) = some pk := by
@@ -41,7 +38,6 @@ theorem keygen_exists (h : Hash) (sk : SecretKey) :
     exact ⟨pkRootOf root, rfl⟩
   exact aux _
 
-/-- A signature the verifier accepts decodes. -/
 theorem decodes_of_verify (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES)
     (hv : evalWithAnswerFn h (verifyIdeal (msg, pk, sig)) = some ()) :
     ∃ p, decodeSig sig = some p := by
@@ -53,13 +49,11 @@ theorem decodes_of_verify (h : Hash) (msg : Message) (pk : PublicKey) (sig : Byt
     simp only [hd, evalWithAnswerFn_pure] at hv
     cases hv
 
-/-- Every signature the ideal signer returns is normalized (`Normalized _ := True`). -/
 theorem sign_normalized (_h : Hash) (_input : SecretKey × Message) (sig : Bytes S_BYTES)
     (_hs : evalWithAnswerFn _h (signIdeal _input) = some sig) : Normalized sig := trivial
 
-theorem widen_compact_sign (h : Hash) (input : SecretKey × Message) (sig : Bytes S_BYTES)
-    (hs : evalWithAnswerFn h (signIdeal input) = some sig) : widen (compact sig) = sig :=
-  widen_compact sig (sign_normalized h input sig hs)
+theorem widen_compact_sign (_h : Hash) (_input : SecretKey × Message) (sig : Bytes S_BYTES)
+    (_hs : evalWithAnswerFn _h (signIdeal _input) = some sig) : widen (compact sig) = sig := rfl
 
 /-! ### Evaluation of the public programs -/
 

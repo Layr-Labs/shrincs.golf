@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsQueries
 
 /-!
-# `S = 2,883 B` SIGN compression budget under memoized path rejection (`bgs9l5-2883`)
+# `S = 2,899 B` SIGN compression budget under memoized path rejection (EXT-11)
 
 `E[2^(16 · N_sign / BUDGET_SIGN)] ≤ 2^16` for the memoized signer (`Scheme.signTryLoopMemo`, layers `2, 3`).
 SIGN-CAP (`REJ_CAP = 14`): the extra rejection count `k` only adds the branch `pure none` (moment `1 ≤ W`).
@@ -145,7 +145,7 @@ theorem Sub_cache {c0 : RCache} {pos L : Nat} {c : RCache} (hs : Sub c0 pos L c)
 
 /-- Search-success MGF factors `S_l ≥ z·(1 - fm_l)/(1 - z·fm_l)` (rounded up; `htSf_step`). -/
 noncomputable def htSf (l : Nat) : ENNReal :=
-  if l < 2 then (603953 : ENNReal) / 500000 else (238649 : ENNReal) / 200000
+  if l < 2 then (1181613 : ENNReal) / 1000000 else (1166409 : ENNReal) / 1000000
 
 /-- Exponential moment bound of the HT layers `D_LAYERS - rem .. 3` of one attempt; layers `≥ L0` are fresh, the
     others crude; `X` bounds the continuation after a path rejection. -/
@@ -164,8 +164,8 @@ theorem htLeaf_lt_htN {l pos : Nat} (hl : l < D_LAYERS) (hpos : pos < POS_LIMIT)
   · exact Nat.mod_lt _ (by decide)
   · exact Nat.mod_lt _ (by decide)
   · exact Nat.mod_lt _ (by decide)
-  · show (pos / 2 ^ 28) % 2 ^ 9 < 418
-    have h1 : pos / 2 ^ 28 < 418 := Nat.div_lt_of_lt_mul (by unfold POS_LIMIT HT_INST at hpos; omega)
+  · show (pos / 2 ^ 28) % 2 ^ 9 < 416
+    have h1 : pos / 2 ^ 28 < 416 := Nat.div_lt_of_lt_mul (by unfold POS_LIMIT HT_INST at hpos; omega)
     rw [Nat.mod_eq_of_lt (by omega)]
     exact h1
 
@@ -304,8 +304,8 @@ theorem loopInv_init (r0 : RVal) (msg : Message) (c : RCache)
 theorem wireHMsg_rAt_ne {r0 : RVal} {msg : Message} {k i : Nat} (hk : k < M_FTS) (hi : i < M_FTS) (hki : k ≠ i) :
     wireHMsg (rAt r0 k) msg ≠ wireHMsg (rAt r0 i) msg := by
   intro heq
-  exact hki (rAt_inj (by unfold M_FTS at hk; exact lt_of_lt_of_le hk (by norm_num))
-    (by unfold M_FTS at hi; exact lt_of_lt_of_le hi (by norm_num))
+  exact hki (rAt_inj (by unfold M_FTS FTS_CTR_BITS at hk; exact lt_of_lt_of_le hk (by norm_num))
+    (by unfold M_FTS FTS_CTR_BITS at hi; exact lt_of_lt_of_le hi (by norm_num))
     (wireHMsg_inj heq).1)
 
 theorem covL_ne_wireHMsg {l pos : Nat} {q : Query} (hq : covL l pos q) (r : RVal) (msg : Message) :
@@ -435,13 +435,9 @@ theorem loopInv_fail {r0 : RVal} {msg : Message} {c0 c' : RCache} {m : MemoPR} {
 
 /-! ### 4. One trial: a uniform `H_msg` answer, split by its decoded position -/
 
-/-- Weight of one in-range position under a uniform `H_msg` answer: `HMSG_MULT · 2^51 · 2300^8 / 2^256`
+/-- Weight of one in-range position under a uniform `H_msg` answer: `HMSG_MULT · 2^49 · 1120^9 / 2^256`
     (`= p_acc / POS_LIMIT`). -/
-noncomputable def posWeight : ENNReal := ((HMSG_MULT * (2 ^ 51 * BGS_NP ^ 8) : Nat) : ENNReal) / 2 ^ 256
-
-theorem hmsg_fiber_mul_card :
-    HMSG_FIBER * (2 ^ 49 * BGS_NP ^ 9) = HMSG_MULT * (2 ^ 51 * BGS_NP ^ 8) := by
-  unfold HMSG_FIBER HMSG_MULT; ring
+noncomputable def posWeight : ENNReal := ((HMSG_MULT * (2 ^ 49 * BGS_NP ^ 9) : Nat) : ENNReal) / 2 ^ 256
 
 theorem sum_goodDigest_pos (B : Nat → ENNReal) :
     ∑ gd : GoodDigest, B gd.pos.toNat = ((2 ^ 49 * BGS_NP ^ 9 : Nat) : ENNReal) *
@@ -487,14 +483,14 @@ theorem ev_decodeHMsg_le (f : BitVec 256 → ENNReal) (A : ENNReal) (B : Nat →
       ((Finset.univ.filter fun u : BitVec 256 => decodeHMsg u = none).card : ENNReal) * A := by
     rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
   have h2 : ∑ u : BitVec 256, ∑ gd : GoodDigest, (if decodeHMsg u = some gd then B gd.pos.toNat else 0) =
-      (HMSG_FIBER : ENNReal) * ∑ gd : GoodDigest, B gd.pos.toNat := by
+      (HMSG_MULT : ENNReal) * ∑ gd : GoodDigest, B gd.pos.toNat := by
     rw [Finset.sum_comm, Finset.mul_sum]
     refine Finset.sum_congr rfl fun gd _ => ?_
     rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul,
       card_decodeHMsg_fiber]
   have hsumG : ∑ u : BitVec 256, G u =
       ((Finset.univ.filter fun u : BitVec 256 => decodeHMsg u = none).card : ENNReal) * A +
-        (HMSG_FIBER : ENNReal) * ∑ gd : GoodDigest, B gd.pos.toNat := by
+        (HMSG_MULT : ENNReal) * ∑ gd : GoodDigest, B gd.pos.toNat := by
     simp only [G]
     rw [Finset.sum_add_distrib, h1, h2]
   rw [hE, ← Finset.mul_sum]
@@ -506,12 +502,13 @@ theorem ev_decodeHMsg_le (f : BitVec 256 → ENNReal) (A : ENNReal) (B : Nat →
             (((Finset.univ.filter fun u : BitVec 256 => decodeHMsg u = none).card : ENNReal) * A) =
             failMass decodeHMsg * A := by
           rw [failMass, ENNReal.div_eq_inv_mul, mul_assoc]
-        have e2 : (2 ^ 256 : ENNReal)⁻¹ * ((HMSG_FIBER : ENNReal) *
+        have e2 : (2 ^ 256 : ENNReal)⁻¹ * ((HMSG_MULT : ENNReal) *
             (((2 ^ 49 * BGS_NP ^ 9 : Nat) : ENNReal) * ∑ pos ∈ Finset.range POS_LIMIT, B pos)) =
             posWeight * ∑ pos ∈ Finset.range POS_LIMIT, B pos := by
-          rw [posWeight, ENNReal.div_eq_inv_mul, ← mul_assoc (HMSG_FIBER : ENNReal), ← Nat.cast_mul,
-            hmsg_fiber_mul_card, Nat.cast_mul, Nat.cast_mul]
-          ring
+          rw [posWeight, ENNReal.div_eq_inv_mul,
+            show ((HMSG_MULT * (2 ^ 49 * BGS_NP ^ 9) : Nat) : ENNReal) =
+              (HMSG_MULT : ENNReal) * ((2 ^ 49 * BGS_NP ^ 9 : Nat) : ENNReal) from Nat.cast_mul _ _,
+            mul_assoc, mul_assoc]
         rw [hsumG, sum_goodDigest_pos, mul_add, e1, e2]
 
 /-- **One attempt** (forest, then HT layers) at the in-range position of `gd`, from a cache in which the searches of

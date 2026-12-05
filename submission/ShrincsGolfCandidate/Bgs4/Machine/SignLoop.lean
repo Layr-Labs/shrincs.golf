@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Machine.SignStart
 
 /-!
-# `S = 2,883 B` signer: the trial-loop invariant and its glue chains (`SignLoop.lean`)
+# `S = 2,882 B` signer: the trial-loop invariant and its glue chains (`SignLoop.lean`)
 
 - `LoopInv`: the state at `sign_hmsg_loop` (word 45) before trial `i` with memo `m`.
 - `next_chain`: a trial that is not accepted (`sign_hmsg_next`): back to `LoopInv (i+1) m`, or `sign_fail`.
@@ -64,8 +64,8 @@ theorem next_chain (sk : SecretKey) (msg : Message) (r0 : RVal) (i : Nat) (m : M
       exact ⟨(hmem _).trans h1, (hmem _).trans h2, (hmem _).trans h3, (hmem _).trans h4, (hmem _).trans h5⟩
   · rwa [if_neg hlt] at hpc'
 
-/-- An attempt rejected at HT layer `l`: `memo_reject` records it, `rej_cap` counts it (SIGN-CAP: the
-    `REJ_CAP + 1`-th rejection fails), `sign_reject` restores `R_i, i`, then `sign_hmsg_next`. -/
+/-- An attempt rejected at HT layer `l`: check the rejection cap, increment the count,
+    update the bitmap, restore `R_i, i`, and advance to the next trial. -/
 theorem reject_chain (sk : SecretKey) (msg : Message) (r0 : RVal) (i : Nat) (m : MemoPR) (l pos k : Nat)
     (s : MachineState) (hpc : s.pc = AutoLayout.SG_PC_memo_reject) (hl : l < 4) (hpos : pos < POS_LIMIT)
     (hgp : s.getReg .x3 = BitVec.ofNat 64 l) (htp : s.getReg .x4 = BitVec.ofNat 64 (memoIdx l pos))
@@ -77,29 +77,34 @@ theorem reject_chain (sk : SecretKey) (msg : Message) (r0 : RVal) (i : Nat) (m :
         else t.getMem REJ_CNT = BitVec.ofNat 64 (k + 1) ∧
           (if i + 1 < M_FTS then LoopInv sk msg r0 (i + 1) (memoAdd m l pos) t
             else t.pc = AutoLayout.SG_PC_sign_fail)) := by
-  obtain ⟨k1, s0, hk1, hst1, hpc1, hmemo1, hregs1, hmem1⟩ := memoReject_spec m l pos s hpc hl hpos hgp htp hmemo
-  have hcnt0 : s0.getMem REJ_CNT = BitVec.ofNat 64 k :=
-    (hmem1 _ (fun r hr => by simp [memoRange] at hr; subst hr; right; decide)).trans hcnt
-  obtain ⟨n2, s1, hn2, hst2, hcase, hregs2, hmem2⟩ := rejCap_spec k s0 hpc1 hk hcnt0
+  have hcap : s.pc = AutoLayout.SG_PC_rej_cap := by
+    rw [hpc]; rfl
+  obtain ⟨n1, s0, hn1, hst1, hcase, hregs1, hmem1⟩ := rejCap_spec k s hcap hk hcnt
   by_cases hkc : k = REJ_CAP
   · rw [if_pos hkc] at hcase
-    exact ⟨k1 + n2, s1, by omega, hst1.trans hst2, by rw [if_pos hkc]; exact hcase⟩
+    exact ⟨n1, s0, by omega, hst1, by rw [if_pos hkc]; exact hcase⟩
   rw [if_neg hkc] at hcase
-  obtain ⟨hpc1', hcnt1⟩ := hcase
-  have hmem12 : MemEqOutside [memoRange, (0x1E038, 0x1E040)] s s1 := by
+  obtain ⟨hpc0, hcnt0⟩ := hcase
+  have hmemo0 : MemoAt s0 m :=
+    hmemo.of_memEqOutside hmem1 (by intro r hr; simp at hr; subst hr; right; decide)
+  obtain ⟨n2, s1, hn2, hst2, hpc1', hmemo1', hregs2, hmem2⟩ :=
+    memoReject_spec m l pos s0 hpc0 hl hpos
+      ((hregs1 .x3 (by decide)).trans hgp) ((hregs1 .x4 (by decide)).trans htp) hmemo0
+  have hcnt1 : s1.getMem REJ_CNT = BitVec.ofNat 64 (k + 1) :=
+    (hmem2 _ (fun r hr => by simp [memoRange] at hr; subst hr; right; decide)).trans hcnt0
+  have hmem12 : MemEqOutside [memoRange, (0x1D038, 0x1D040)] s s1 := by
     intro a ha
     rw [hmem2 a (fun r hr => by simp at hr; subst hr; exact ha _ (by simp)),
       hmem1 a (fun r hr => by simp at hr; subst hr; exact ha _ (by simp))]
-  have hfar1 : ∀ a : Word, (a.toNat < 0x10000 ∨ 0x1E040 ≤ a.toNat) → s1.getMem a = s.getMem a := fun a ha =>
+  have hfar1 : ∀ a : Word, (a.toNat < 0x10000 ∨ 0x1D040 ≤ a.toNat) → s1.getMem a = s.getMem a := fun a ha =>
     hmem12 a (fun r hr => by
       simp [memoRange] at hr; rcases hr with rfl | rfl <;> (dsimp only; omega))
   have hregs12 : RegsPreserved memoRejectClob s s1 :=
-    hregs1.trans hregs2 (fun _ h => h) (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> simp [memoRejectClob])
+    hregs1.trans hregs2
+      (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> simp [memoRejectClob]) (fun _ h => h)
   have hstat1 : SignStatic sk msg s1 :=
     hstat.of_memEqOutside (hregs12 .x2 (by decide)) hmem12
       (by intro r hr; simp [memoRange] at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SEL_LO])
-  have hmemo1' : MemoAt s1 (memoAdd m l pos) :=
-    hmemo1.of_memEqOutside hmem2 (by intro r hr; simp at hr; subst hr; right; decide)
   have hrs1 : RStateAt s1 (rAt r0 i) i := by
     obtain ⟨lo, hi', hlo, hhi, hrp, h0, h8, h24⟩ := hrs
     exact ⟨lo, hi', hlo, hhi, hrp, (hfar1 _ (by left; decide)).trans h0, (hfar1 _ (by left; decide)).trans h8,
@@ -115,7 +120,7 @@ theorem reject_chain (sk : SecretKey) (msg : Message) (r0 : RVal) (i : Nat) (m :
     (hmem3 _ (fun r hr => by simp at hr; subst hr; right; decide)).trans hcnt1
   obtain ⟨t, hst4, hmem4, hnext⟩ := next_chain sk msg r0 i (memoAdd m l pos) s2 hpc2 hstat2 hmemo2 hr2 hx19 hx18
     hx20 hx21' hbuf2 hi
-  refine ⟨k1 + n2 + 20 + 7, t, by omega, Steps.of_eq (hst1.trans (hst2.trans (hst3.trans hst4))) (by omega) (by omega),
+  refine ⟨n1 + n2 + 20 + 7, t, by omega, Steps.of_eq (hst1.trans (hst2.trans (hst3.trans hst4))) (by omega) (by omega),
     ?_⟩
   rw [if_neg hkc]
   exact ⟨(hmem4 _).trans hcnt2, hnext⟩

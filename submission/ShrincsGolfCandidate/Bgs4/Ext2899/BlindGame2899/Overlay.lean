@@ -1,9 +1,9 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Patch
 
 /-!
-# `S = 2,899 B` blind game, §4c (part 1): finite domains, `FullSecrets`, `fullOverlay` (`BlindGame2899/Overlay.lean`)
+# `S = 2,882 B` blind game, §4c (part 1): finite domains, `FullSecrets`, `fullOverlay` (`BlindGame2899/Overlay.lean`)
 
-EXT-13 port of Wave D's `BlindGame.lean` §4c (domain extraction and the eager overlay). 2,899 B changes:
+EXT-13 port of Wave D's `BlindGame.lean` §4c (domain extraction and the eager overlay). 2,882 B changes:
 
 * `wotsFrame` returns the merged `H_wots` input pair, so `fullOverlay` plants the search prefix of WOTS leaf `w`
   exactly on the queries `wireHWots w … c lt rt` with `(lt, rt) = honestMsgPair ω.v w` (EXT-8's merged input:

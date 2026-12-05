@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Scheme
 
 /-!
-# EXT-12 · `PosOnlyPR2899`: path rejection depends only on the position (`9L5-2883` Butterfly `Scheme`)
+# EXT-12 · `PosOnlyPR2899`: path rejection depends only on the position (correction 4), from EXT-6's `Scheme`
 
 EXT-6's signer (`Scheme.signTryLoop`) accepts an `H_msg` trial `R_i` iff `decodeHMsg` accepts its answer (the 40-bit
 gate, the two rank words and the position range) **and** `signHtLoop skSeed D_LAYERS gd.pos.toNat children …` succeeds,
@@ -70,11 +70,9 @@ theorem guard_fst' {pos layer owner depth nodeIdx cap : Nat} {saveE : Option Nat
 
 /-- The node a leaf contributes (independent of what is opened). -/
 def leafK (pos layer owner leaf : Nat) (rNext : Option (List (BitVec 256))) (sd : Node) : Node :=
-  match rNext with
-  | none => evalWithAnswerFn h (bgsGuardChainM pos layer owner BGS_L leaf 0 (bgsCap BGS_L) sd)
-  | some rs => chainNodeOf (h (wireBgsLeaf pos 0 layer owner leaf
-      (evalWithAnswerFn h (bgsGuardChainM pos layer owner BGS_L leaf 0 (bgsCap BGS_L) sd))
-      (some (merkleNodeOf (rs.getD (leaf + 32 * (owner % 4)) 0)))))
+  chainNodeOf (h (wireBgsLeaf pos 0 layer owner leaf
+    (evalWithAnswerFn h (bgsGuardChainM pos layer owner BGS_L leaf 0 (bgsCap BGS_L) sd))
+    (rNext.map fun rs => merkleNodeOf (rs.getD ((owner % BGS_F) * BGS_T + leaf) 0))))
 
 theorem leaf_fst (pos layer owner leaf : Nat) (rNext : Option (List (BitVec 256)))
     (tl : Option Nat) (cw : Option BgsDigits) (hcw : ValidCw cw) (sd : Node) :
@@ -83,7 +81,7 @@ theorem leaf_fst (pos layer owner leaf : Nat) (rNext : Option (List (BitVec 256)
   unfold bgsLeafOneM
   simp only [evalWithAnswerFn_bind]
   rw [guard_fst h pos layer owner BGS_L leaf (bgsCap BGS_L) _ sd ?hv]
-  · cases rNext <;> simp only [leafK, evalWithAnswerFn_bind, evalWithAnswerFn_pure, evalWithAnswerFn_hQuery]
+  · cases rNext <;> simp only [leafK, Option.map, evalWithAnswerFn_bind, evalWithAnswerFn_pure, evalWithAnswerFn_hQuery]
   · intro v hv
     rcases tl with _ | t <;> rcases cw with _ | d
     · exact absurd hv (by simp)

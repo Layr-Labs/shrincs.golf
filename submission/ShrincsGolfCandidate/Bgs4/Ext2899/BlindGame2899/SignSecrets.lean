@@ -1,11 +1,12 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Overlay
 
 /-!
-# `S = 2,883 B` blind game, §4c (part 3): signing from secrets (`BlindGame2899/SignSecrets.lean`)
+# `S = 2,882 B` blind game, §4c (part 3): signing from secrets (`BlindGame2899/SignSecrets.lean`)
 
-The `bgs9l5-2883` signer (`Scheme.signTryLoop`) is a **PR retry loop**: trial `i` queries `H_msg` at `R_i = R_0 + i`
+EXT-13. Wave D's `signFromSecrets` ran one `H_msg` search (first decoding counter) and then the four WOTS searches.
+The 2,882 B signer (`Scheme.signTryLoop`) is a **PR retry loop**: trial `i` queries `H_msg` at `R_i = R_0 + i`
 (`R_0 = rOfAns (PRF_msg)`), and it is *accepted* only if the digest decodes **and** all four merged-input `H_wots`
-searches succeed; otherwise the signer moves on to trial `i + 1` (at most `M_FTS = 2^25` trials). So the secret-side
+searches succeed; otherwise the signer moves on to trial `i + 1` (at most `M_FTS = 2^27` trials). So the secret-side
 signer is redesigned rather than transcribed:
 
 * `plantedWots ω l pos`: the planted search result (`firstSome` over the planted prefix `ω.wotsRaw`);
@@ -295,7 +296,7 @@ theorem signIdealPlain_isSome_of_loop {h : Hash} {sk : SecretKey} {msg : Message
     rcases res with ⟨r, fts, s1s, oths, auths, ctrsHt⟩
     rfl
 
-/-- **Soundness of `signIdeal` against `fullOverlay`** (2,899 B, SIGN-CAP `K = 14`):
+/-- **Soundness of `signIdeal` against `fullOverlay`** (2,882 B, SIGN-CAP `K = 14`):
     whenever `signIdeal` returns `some sig`, `signFromSecrets` returns `some sig`. -/
 theorem eval_signIdeal_fullOverlay_some (base : Hash) (ω : FullSecrets M_FTS M_WOTS) (msg : Message)
     {sig : Bytes S_BYTES}
@@ -316,7 +317,7 @@ theorem eval_signIdeal_fullOverlay_some (base : Hash) (ω : FullSecrets M_FTS M_
     (fun k _ hk => (trialRejected_iff base ω msg k).1 (hrej k hk))
 
 
-/-- **`signIdealPlain` against `fullOverlay` is `signFromSecrets`** (2,899 B, PR retry loop). -/
+/-- **`signIdealPlain` against `fullOverlay` is `signFromSecrets`** (2,882 B, PR retry loop). -/
 theorem eval_signIdealPlain_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_WOTS) (msg : Message) :
     evalWithAnswerFn (fullOverlay base ω) (signIdealPlain (ω.sk, msg)) = signFromSecrets base ω msg := by
   have hag : AgreesOnCircuit (fullOverlay base ω) (skSeedOf ω.sk) ω.v := fullOverlay_agrees base ω

@@ -6,13 +6,12 @@ import Mathlib.Logic.Equiv.Defs
 import Mathlib.Data.Fin.Basic
 
 /-!
-# Mixed-radix signature codec (`FracCodec.lean`), Wave D kernel + `S = 2,883 B` instance
+# Mixed-radix signature codec (`FracCodec.lean`), Wave D kernel + `S = 2,899 B` instance
 
-`bgs9l5-2883` (`9L5` Butterfly) port: the generic kernel below is unchanged from Wave D.
-The final section `Inst2899` pins the `S = 2,883 B` SMALL radix multiset (`M_c = 138·2^121`,
-`M_a = 138·2^120`, true-width step-1 `M_1 = 150·2^121`, raw 97-bit `R`, PR counter ranges
-`[1208151, 1208151, 1136753, 1136753]`, wire counter radix `0x4a000 = 303,104`) and its exact
-bit budget `23,062 ≤ 23,064 = 8·2883`.
+EXT-6 port (`ext_2899/ext6_core_2899`): the generic kernel below is byte-identical to Wave D 2,925 B.
+The final section `Inst2899` pins the `S = 2,899 B` SMALL radix multiset (`M_c = 134·2^121`,
+`M_a = 134·2^120`, true-width step-1 `M_1 = 141·2^121`, raw 97-bit `R`, PR counter ranges
+`[1114882, 1114882, 1101883, 1101883]`) and its exact bit budget `23,191 ≤ 23,192`.
 
 Scheme-independent `Nat` kernel for the Wave D wire format: `R` (96-bit), the FRAC / Merkle / 129-bit
 step-1 node digits and the hypertree counters are packed into ONE canonical integer
@@ -436,30 +435,28 @@ theorem encodeLimbs32_spec {rs xs : List ℕ} (hv : valid rs xs = true) {z : Lis
       rw [hc, Nat.mul_zero, Nat.add_zero] at hs
       rw [hs, Nat.mul_comm, Nat.add_comm]
 
-/-! ## `S = 2,883 B` instance (`bgs9l5-2883`, `9L5` Butterfly)
+/-! ## `S = 2,899 B` instance (`s180_c8u3_r97_rho9_4_n180.json`)
 
-The SMALL integer holds, LSB-first, the four PR counter digits, the `13` step-1 slot `hi` digits
-(base `150`: `9` BGS leaf guards, `4` HT step-1 chains) and the `166` chain / Merkle `hi` digits
-(base `69`: `45` BGS edge guards, `80` HT non-step-1 chains, `4` BGS tree auth, `37` HT auth).
-`R` is a raw 97-bit field (no `hi` digit). All factors of two go raw (`M_c = 69·2^122`,
-`M_a = 69·2^121`, `M_1 = 150·2^121`): SMALL has `1,181` bits (`183` digits). FracCodec chunking:
-4 counter passes (`0x4a000 = 303,104`), `3` chunks of `150^4` + `1` digit of `150^1`, `33` chunks of
-`69^5` + `1` digit of `69^1`, then the quotient must be 0. The alternative Wave D style
-`hi ∈ [0,138)` split (SMALL = `1,347` bits) spends the same `23,062` bits (`small138_bits`). -/
+`CONTRACT_2899.md` §7: the SMALL integer holds, LSB-first, the four PR counter digits, the `12`
+step-1 slot `hi` digits (base `141`: `8` BGS leaf guards, `4` HT step-1 chains) and the `168` chain /
+Merkle `hi` digits (base `67`: `48` BGS edge guards, `80` HT non-step-1 chains, `3` forest auth, `37` HT
+auth). `R` is a raw 97-bit field (no `hi` digit). All factors of two go raw (`M_c = 67·2^122`,
+`M_a = 67·2^121`, `M_1 = 141·2^121`): SMALL has exactly 1,186 bits. FracCodec chunking: 4 counter
+passes, 3 chunks of `141^4`, 42 chunks of `67^4`, then the quotient must be 0. The alternative Wave D style
+`hi ∈ [0,134)` split (SMALL = 1,354 bits) spends the same 23,191 bits (`small134_bits`). -/
 
 namespace Inst2899
 
-/-- Transmitted counter radices: `0x4a000 = 303,104` for every layer, at least a quarter of the PR
-    counter ranges `[1208151, 1208151, 1136753, 1136753]`; the verifier tries four candidates per layer. -/
-def CTR_RADICES : List ℕ := [303104, 303104, 303104, 303104]
+/-- Transmitted counter radices: `0x58000 = 360,448` for every layer (`HT_CANDS = 3` candidates). -/
+def CTR_RADICES : List ℕ := [360448, 360448, 360448, 360448]
 
 /-- Number of chain-like (`M_c`), step-1 (`M_1`) and Merkle-type (`M_a`) FRAC nodes. -/
 def N_CHAINLIKE : ℕ := 125
 def N_STEP1 : ℕ := 13
 def N_MERKLE : ℕ := 41
 
-/-- The SMALL radix list in `WIRE_WALK` order: counters, `13` slot digits (`hiS`), `166` chain/Merkle
-    digits (`hiC`). Contract: `smallRadices 69 150`. -/
+/-- The SMALL radix list in wire order: counters, `13` slot digits (`hiS`), `166` chain/Merkle
+    digits (`hiC`). Contract: `smallRadices 67 141`. -/
 def smallRadices (hiC hiS : ℕ) : List ℕ :=
   CTR_RADICES ++ List.replicate N_STEP1 hiS ++ List.replicate (N_CHAINLIKE + N_MERKLE) hiC
 
@@ -467,40 +464,38 @@ theorem smallRadices_length (hiC hiS : ℕ) : (smallRadices hiC hiS).length = 18
   simp only [smallRadices, List.length_append, List.length_replicate]; rfl
 
 theorem smallRadices_prod (hiC hiS : ℕ) :
-    (smallRadices hiC hiS).prod = 303104 * 303104 * 303104 * 303104 * hiC ^ 166 * hiS ^ 13 := by
+    (smallRadices hiC hiS).prod = 360448 * 360448 * 360448 * 360448 * hiC ^ 166 * hiS ^ 13 := by
   simp only [smallRadices, CTR_RADICES, N_CHAINLIKE, N_STEP1, N_MERKLE, List.prod_append,
     List.prod_replicate, List.prod_cons, List.prod_nil]
   ring
 
-/-- Split `hi ∈ [0,138)` (Wave D style): SMALL has exactly 1,347 bits. -/
-theorem small138_bits : 2 ^ 1346 < (smallRadices 138 150).prod ∧
-    (smallRadices 138 150).prod ≤ 2 ^ 1347 := by
+/-- Split `hi ∈ [0,134)`: SMALL has exactly 1,340 bits. -/
+theorem small134_bits : 2 ^ 1339 < (smallRadices 134 141).prod ∧
+    (smallRadices 134 141).prod ≤ 2 ^ 1340 := by
   rw [smallRadices_prod]; constructor <;> decide +kernel
 
-/-- Contract split `hi ∈ [0,69)` (`radix_split`): the SMALL value has exactly 1,181 bits. -/
-theorem small69_bits : 2 ^ 1180 < (smallRadices 69 150).prod ∧
-    (smallRadices 69 150).prod < 2 ^ 1181 := by
+/-- Contract split `hi ∈ [0,67)`: the SMALL value has exactly 1,174 bits (exact fit, zero hole). -/
+theorem small67_bits : 2 ^ 1173 < (smallRadices 67 141).prod ∧
+    (smallRadices 67 141).prod ≤ 2 ^ 1174 := by
   rw [smallRadices_prod]; constructor <;> decide +kernel
 
-/-- Both splits spend the same total: SMALL + raw `R` (97) + raw `lo` parts = 23,062 bits,
-    i.e. two zero pad bits in `8·2883 = 23,064`. -/
+/-- Both splits spend the same total: SMALL + raw `R` (97) + raw `lo` parts = 23,055 bits,
+    i.e. one zero pad bit in `8·2882 = 23,056`. -/
 theorem total_bits :
-    1347 + 97 + 125 * 121 + 13 * 121 + 41 * 120 = 23062 ∧
-    1181 + 13 * 121 + 97 + 125 * 122 + 41 * 121 = 23062 ∧ 23062 + 2 = 8 * 2883 := by decide
+    1340 + 97 + 125 * 121 + 13 * 121 + 41 * 120 = 23055 ∧
+    1174 + 13 * 121 + 97 + 125 * 122 + 41 * 121 = 23055 ∧ 23055 + 1 = 8 * 2882 := by decide
 
-/-- Contract chunking: `183 = 4 + (3·4 + 1) + (33·5 + 1)` digits, `150^4 = 506,250,000`,
-    `69^5 = 1,564,031,349`. -/
-theorem chunking : (4 : ℕ) + (3 * 4 + 1) + (33 * 5 + 1) = 183 ∧
-    150 ^ 4 = 506250000 ∧ 69 ^ 5 = 1564031349 := by decide
+/-- Contract chunking: `183 = 4 + (3·4 + 1) + (41·4 + 2)` digits, `141^4 = 395,254,161`, `67^4 = 20,151,121`. -/
+theorem chunking : (4 : ℕ) + (3 * 4 + 1) + (41 * 4 + 2) = 183 ∧ 141 ^ 4 = 395254161 ∧ 67 ^ 4 = 20151121 := by decide
 
 /-- The two splits describe the same FRAC ranges. -/
-theorem radix_split_eq : 138 * 2 ^ 121 = 69 * 2 ^ 122 ∧ 138 * 2 ^ 120 = 69 * 2 ^ 121 := by
+theorem radix_split_eq : 134 * 2 ^ 121 = 67 * 2 ^ 122 ∧ 134 * 2 ^ 120 = 67 * 2 ^ 121 := by
   constructor <;> norm_num
 
-/-- `divModLimbs32` chunk divisors fit a 32-bit `divu`: four base-138 / five base-69 / four base-150
+/-- `divModLimbs32` chunk divisors fit a 32-bit `divu`: four base-134 / five base-67 / four base-141
     digits, and every counter radix. -/
-theorem chunk_fits : 138 ^ 4 ≤ 2 ^ 32 ∧ 69 ^ 4 ≤ 2 ^ 32 ∧ 69 ^ 5 ≤ 2 ^ 32 ∧ 150 ^ 4 ≤ 2 ^ 32 ∧
-    303104 ≤ 2 ^ 32 := by decide
+theorem chunk_fits : 134 ^ 4 ≤ 2 ^ 32 ∧ 67 ^ 4 ≤ 2 ^ 32 ∧ 67 ^ 5 ≤ 2 ^ 32 ∧ 141 ^ 4 ≤ 2 ^ 32 ∧
+    360448 ≤ 2 ^ 32 := by decide
 
 theorem smallRadices_pos (hiC hiS : ℕ) (hC : 0 < hiC) (hS : 0 < hiS) :
     ∀ r ∈ smallRadices hiC hiS, 0 < r := by

@@ -1,11 +1,20 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.Codebook
 
 /-!
-# Wave C-PCW local owner-tree coverage: definitions and kernel-algorithm correctness (`9L5`)
+# Wave C-PCW local owner-tree coverage: definitions and kernel-algorithm correctness
 
-The `{0,1}` PCW gate restricts BGS-CC codewords to the `BGS_NK = 2300` ranks with `pcwKeep`.
-This file defines the exact inclusion–exclusion numerator `ieLocalSum m v` over the *kept* code
-(`c = [5,6,7,6,5,8]`, `E = 14`, `T = 32` leaves) and proves that `dfsL` computes it.
+The `{0,1}` PCW gate restricts BGS-CC codewords to the `BGS_NK = 1120` ranks with `pcwKeep`.
+This file defines the exact inclusion–exclusion numerator `ieLocalSum m v` over the *kept* code and
+proves that a kernel-friendly evaluator computes it:
+
+1. **Grouping** (`ieLocalSum_eq_gSum`): the `(codeword, S)` double sum collapses onto grouped digit
+   vectors `g` (`g i = e i` on `S`, `0` off `S`) with multiplicity `Mgrp g`.
+2. **Spread bitsets**: every kept-codeword predicate is a `Nat` with one `14`-bit field per kept
+   codeword; `&&&` is conjunction and `% (2^14 - 1)` is the count (`spreadL_*` lemmas).
+3. **DFS** (`dfsL`): a depth-first walk over the grouped vectors sharing prefix conjunctions, with
+   leaf-parent collapse on coordinate `6`; `dfsL_getD` identifies each output coordinate with the
+   grouped sum (`specSum`) for one `(m, v)`.
+
 No `sorry`, no `native_decide`, no `bv_decide`.
 -/
 
@@ -16,16 +25,16 @@ open scoped BigOperators
 
 set_option linter.constructorNameAsVariable false
 
-/-! ### 1. Owner-tree predicates (`Fin 32`, `Fin 5` edges, leaf coordinate `5`) -/
+/-! ### 1. Owner-tree predicates -/
 
-/-- Leaves `a, b ∈ Fin 32` share their root-to-depth-`j` tree prefix (`j = 0..5`). -/
+/-- Leaves `a, b ∈ Fin 32` share their root-to-depth-`j` tree prefix (`j = 0..6`). -/
 def sharesPrefix (j : Nat) (a b : Fin 32) : Prop :=
   a.val / 2 ^ (5 - j) = b.val / 2 ^ (5 - j)
 
 instance (j : Nat) (a b : Fin 32) : Decidable (sharesPrefix j a b) := by
   unfold sharesPrefix; infer_instance
 
-/-- Leaves `a, b ∈ Fin 32` diverge at tree depth `j ∈ Fin 5` (`j = 0`: root split, `j = 4`: sibling leaf). -/
+/-- Leaves `a, b ∈ Fin 32` diverge at tree depth `j ∈ Fin 5` (`j = 0`: root split, `j = 5`: sibling leaf). -/
 def divergesAt (j : Fin 5) (a b : Fin 32) : Prop :=
   sharesPrefix j.val a b ∧ ¬ sharesPrefix (j.val + 1) a b
 
@@ -38,7 +47,9 @@ def otherLeaves (target : Fin 32) : Finset (Fin 32) :=
 theorem card_otherLeaves (target : Fin 32) : (otherLeaves target).card = 31 := by
   simp [otherLeaves]
 
-/-- Prior `(a, x)` covers requirement `i ∈ Fin 6` of target `(ℓ*, e)` in an owner tree. -/
+/-- Prior `(a, x)` covers requirement `i ∈ Fin 6` of target `(ℓ*, e)` in an owner tree:
+    - `i < 6`: sibling edge at depth `i + 1` (opened outright if diverging at `i`, or via chain if sharing depth `i + 1`).
+    - `i = 6`: leaf guard chain (opened only at the target leaf `a = ℓ*` with `e 6 ≤ x 6`). -/
 def priorCoversReq (target prior : Fin 32 × BgsDigits) (i : Fin 6) : Prop :=
   if hi : i.val < 5 then
     divergesAt ⟨i.val, hi⟩ prior.1 target.1 ∨
@@ -150,17 +161,21 @@ theorem card_divergesAt (target : Fin 32) (j : Fin 5) :
 
 /-! ### 2. PCW-kept code, local counts and the inclusion–exclusion numerator -/
 
+/-- Ranks accepted by the PCW gate. -/
 def keptRanks : Finset (Fin BGS_N) := Finset.univ.filter fun r => pcwKeep r.val = true
 
 theorem card_keptRanks : keptRanks.card = BGS_NK := card_pcwKeep
 
+/-- Number of kept codewords `x` with `x_i < e_i` for all `i ∈ S`. -/
 def A_count (e : BgsDigits) (S : Finset (Fin 6)) : Nat :=
   (keptRanks.filter fun x => ∀ i ∈ S, (bgsUnrank x i).val < (e i).val).card
 
+/-- Number of `(otherLeaf, kept codeword)` pairs failing every requirement in `S`. -/
 def D_count (e : BgsDigits) (S : Finset (Fin 6)) : Nat :=
   ∑ j : Fin 5, if (⟨j.val, by omega⟩ : Fin 6) ∈ S then 0
     else 2 ^ (4 - j.val) * A_count e (S.filter fun i : Fin 6 => i.val < j.val)
 
+/-- Exact inclusion–exclusion numerator for `(m, v)` in one owner tree over the kept code. -/
 def ieLocalSum (m v : Nat) : Int :=
   ∑ r ∈ keptRanks, ∑ S : Finset (Fin 6),
     (-1 : Int) ^ S.card * (A_count (bgsUnrank r) S : Int) ^ v * (D_count (bgsUnrank r) S : Int) ^ (m - v)
@@ -208,17 +223,17 @@ theorem D_count_eq_card_otherFailing (target : Fin 32) (e : BgsDigits) (S : Fins
   unfold D_count
   apply Finset.sum_congr rfl
   intro j _
-  let j6 : Fin 6 := ⟨j.val, by omega⟩
-  by_cases hjS : j6 ∈ S
+  let j7 : Fin 6 := ⟨j.val, by omega⟩
+  by_cases hjS : j7 ∈ S
   · rw [if_pos hjS]
     rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     intro ⟨a, x⟩ hmem hfail
     simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
-    have hcov : priorCoversReq (target, e) (a, bgsUnrank x) j6 := by
+    have hcov : priorCoversReq (target, e) (a, bgsUnrank x) j7 := by
       unfold priorCoversReq
-      simp only [j6, j.isLt, ↓reduceDIte]
+      simp only [j7, j.isLt, ↓reduceDIte]
       exact Or.inl hmem.1
-    exact hfail j6 hjS hcov
+    exact hfail j7 hjS hcov
   · rw [if_neg hjS]
     have heqF : F j = (Finset.univ.filter fun a : Fin 32 => divergesAt j a target) ×ˢ
         (keptRanks.filter fun x : Fin BGS_N =>
@@ -229,43 +244,52 @@ theorem D_count_eq_card_otherFailing (target : Fin 32) (e : BgsDigits) (S : Fins
       · rintro ⟨⟨hdiv, hx⟩, hfail⟩
         refine ⟨hdiv, hx, fun i hi => ?_⟩
         obtain ⟨hiS, hilt⟩ := hi
-        have hi5 : i.val < 5 := by omega
+        have hi6 : i.val < 5 := by omega
         have hnf := hfail i hiS
         unfold priorCoversReq at hnf
-        simp only [hi5, ↓reduceDIte, not_or, not_and, not_le] at hnf
-        exact hnf.2 (sharesPrefix_of_divergesAt_lt a target j ⟨i.val, hi5⟩ hdiv hilt)
+        simp only [hi6, ↓reduceDIte, not_or, not_and, not_le] at hnf
+        exact hnf.2 (sharesPrefix_of_divergesAt_lt a target j ⟨i.val, hi6⟩ hdiv hilt)
       · rintro ⟨hdiv, hx, hlt⟩
         refine ⟨⟨hdiv, hx⟩, fun i hiS hcov => ?_⟩
         unfold priorCoversReq at hcov
-        by_cases hi5 : i.val < 5
-        · simp only [hi5, ↓reduceDIte] at hcov
+        by_cases hi6 : i.val < 5
+        · simp only [hi6, ↓reduceDIte] at hcov
           rcases lt_trichotomy i.val j.val with hilt | hieq | higt
           · rcases hcov with hdi | ⟨_, hle⟩
-            · exact not_divergesAt_of_ne a target j ⟨i.val, hi5⟩ hdiv (Fin.ne_of_val_ne (by dsimp only; omega)) hdi
+            · exact not_divergesAt_of_ne a target j ⟨i.val, hi6⟩ hdiv (Fin.ne_of_val_ne (by dsimp only; omega)) hdi
             · have := hlt i ⟨hiS, hilt⟩; omega
-          · have : i = j6 := Fin.ext hieq
+          · have : i = j7 := Fin.ext hieq
             exact hjS (this ▸ hiS)
           · rcases hcov with hdi | ⟨hsp, _⟩
-            · exact not_divergesAt_of_ne a target j ⟨i.val, hi5⟩ hdiv (Fin.ne_of_val_ne (by dsimp only; omega)) hdi
-            · exact not_sharesPrefix_of_divergesAt_gt a target j ⟨i.val, hi5⟩ hdiv higt hsp
-        · simp only [hi5, ↓reduceDIte] at hcov
+            · exact not_divergesAt_of_ne a target j ⟨i.val, hi6⟩ hdiv (Fin.ne_of_val_ne (by dsimp only; omega)) hdi
+            · exact not_sharesPrefix_of_divergesAt_gt a target j ⟨i.val, hi6⟩ hdiv higt hsp
+        · simp only [hi6, ↓reduceDIte] at hcov
           exact (Finset.mem_erase.mp (divergesAt_mem_otherLeaves hdiv)).1 hcov.1
     rw [heqF, Finset.card_product, card_divergesAt target j]
     rfl
 
 /-! ### 3. Grouping `(codeword, S)` pairs by `g = e · 1_S` -/
 
+/-- Grid of grouped digit vectors (`g i ∈ [0, c_i]`; `g i = 0` means `i ∉ S`). -/
 def gGrid : Finset (Fin 6 → Nat) := Fintype.piFinset fun i => Finset.range (bgsCap i.val + 1)
+
 def gSupp (g : Fin 6 → Nat) : Finset (Fin 6) := Finset.univ.filter fun i => g i ≠ 0
+
 def Agrp (g : Fin 6 → Nat) : Nat :=
   (keptRanks.filter fun x => ∀ i, g i ≠ 0 → (bgsUnrank x i).val < g i).card
+
 def Mgrp (g : Fin 6 → Nat) : Nat :=
   (keptRanks.filter fun x => ∀ i, g i ≠ 0 → (bgsUnrank x i).val = g i).card
+
 def gTrunc (g : Fin 6 → Nat) (j : Nat) : Fin 6 → Nat := fun i => if i.val < j then g i else 0
+
 def Dgrp (g : Fin 6 → Nat) : Nat :=
   ∑ j : Fin 5, if g ⟨j.val, by omega⟩ ≠ 0 then 0 else 2 ^ (4 - j.val) * Agrp (gTrunc g j.val)
+
 def gSum (m v : Nat) : Int :=
   ∑ g ∈ gGrid, (-1 : Int) ^ (gSupp g).card * (Mgrp g : Int) * (Agrp g : Int) ^ v * (Dgrp g : Int) ^ (m - v)
+
+/-- Grouped vector of a `(rank, S)` pair. -/
 def gOf (r : Fin BGS_N) (S : Finset (Fin 6)) : Fin 6 → Nat :=
   fun i => if i ∈ S then (bgsUnrank r i).val else 0
 
@@ -343,7 +367,7 @@ theorem ieLocalSum_eq_gSum (m v : Nat) (hv : 1 ≤ v) : ieLocalSum m v = gSum m 
       gOf p.1 p.2 ∈ gGrid := fun p _ => gOf_mem p.1 p.2
   rw [← Finset.sum_fiberwise_of_maps_to hmaps]
   apply Finset.sum_congr rfl
-  intro g _
+  intro g hg
   set fib := ((keptRanks ×ˢ (Finset.univ : Finset (Finset (Fin 6)))).filter good).filter
     (fun p => gOf p.1 p.2 = g) with hfib
   have hconst : ∀ p ∈ fib, T p =
@@ -386,15 +410,17 @@ theorem ieLocalSum_eq_gSum (m v : Nat) (hv : 1 ≤ v) : ieLocalSum m v = gSum m 
       obtain ⟨⟨_, hgd⟩, hpg⟩ := hp
       show (p.1, gSupp g) = p
       rw [← hpg, gSupp_gOf p.1 p.2 hgd]
-    · intro _ _; rfl
+    · intro r _; rfl
   rw [hcard]; ring
 
 /-! ### 4. Spread bitsets: one `14`-bit field per kept codeword -/
 
+/-- Little-endian base-`2^14` number with fields `xs`. -/
 def spreadL : List Nat → Nat
   | [] => 0
   | x :: xs => x + 2 ^ 14 * spreadL xs
 
+/-- Field sum of a spread number (exact while the sum is `< 2^14 - 1`). -/
 def pop (X : Nat) : Nat := X % 16383
 
 theorem spreadL_mod (xs : List Nat) : spreadL xs % 16383 = xs.sum % 16383 := by
@@ -405,6 +431,7 @@ theorem spreadL_mod (xs : List Nat) : spreadL xs % 16383 = xs.sum % 16383 := by
     rw [show x + 2 ^ 14 * spreadL xs = (x + spreadL xs) + 16383 * spreadL xs by ring,
       Nat.add_mul_mod_self_left, Nat.add_mod, ih, ← Nat.add_mod]
 
+/-- Bitset of a Boolean predicate over a list (field `1` where it holds). -/
 def bitsOf {α : Type} (l : List α) (p : α → Bool) : Nat :=
   spreadL (l.map fun r => if p r then 1 else 0)
 
@@ -419,6 +446,10 @@ theorem pop_bitsOf {α : Type} (l : List α) (p : α → Bool) (hl : l.length < 
       cases p a <;> simp; omega
   unfold pop bitsOf
   rw [spreadL_mod, hsum, Nat.mod_eq_of_lt (lt_of_le_of_lt (List.countP_le_length) hl)]
+
+private theorem bit_mul_testBit (x y n : Nat) (hx : x ≤ 1) (hy : y ≤ 1) :
+    (x * y).testBit n = (x.testBit n && y.testBit n) := by
+  interval_cases x <;> interval_cases y <;> simp
 
 private theorem land_field (a b X Y : Nat) (ha : a < 2 ^ 14) (hb : b < 2 ^ 14) (hab : a &&& b < 2 ^ 14) :
     (a + 2 ^ 14 * X) &&& (b + 2 ^ 14 * Y) = (a &&& b) + 2 ^ 14 * (X &&& Y) := by
@@ -483,6 +514,7 @@ private theorem shift_field (a X M : Nat) (ha : a < 2 ^ 14) :
       simp only [hn, h1, ↓reduceIte, Nat.testBit_and, Nat.testBit_shiftRight]
       congr 2; omega
 
+/-- Threshold extraction: fields `[k ≤ x]` from digit fields `x ≤ 9` (for `k ≤ 10`). -/
 theorem spreadL_ge {α : Type} (l : List α) (d : α → Nat) (hd : ∀ r ∈ l, d r ≤ 9) (k : Nat) (hk : k ≤ 10) :
     ((spreadL (l.map d) + (2 ^ 13 - k) * bitsOf l (fun _ => true)) >>> 13) &&& bitsOf l (fun _ => true) =
       bitsOf l (fun r => decide (k ≤ d r)) := by
@@ -499,15 +531,17 @@ theorem spreadL_ge {α : Type} (l : List α) (d : α → Nat) (hd : ∀ r ∈ l,
     · simp only [hka, decide_true, ↓reduceIte]; omega
     · simp only [hka, decide_false, Bool.false_eq_true, ↓reduceIte]; omega
 
-/-! ### 5. Kept codeword table semantics and digit-field table -/
+/-! ### 5. The kept list, digit fields and the precomputed `P`/`Q` table -/
 
+/-- Kept ranks in increasing order. -/
 def keptList : List Nat := (List.range BGS_N).filter fun r => pcwMask.testBit r
 
 set_option maxRecDepth 200000 in
-theorem keptList_length : keptList.length = 2300 := by decide +kernel
+theorem keptList_length : keptList.length = 1120 := by decide +kernel
 
 attribute [irreducible] keptList
 
+/-- Digit `i` of codeword rank `r` (`0` outside range). -/
 def digNat (r i : Nat) : Nat :=
   if h : r < BGS_N then (if hi : i < 6 then (bgsUnrank ⟨r, h⟩ ⟨i, hi⟩).val else 0) else 0
 
@@ -526,6 +560,7 @@ private theorem finset_sum_range_eq_list (n : Nat) (f : Nat → Nat) :
   | zero => rfl
   | succ n ih => rw [Finset.sum_range_succ, ih, List.range_succ, List.map_append, List.sum_append]; simp
 
+/-- Finset counts over kept ranks are list counts over `keptList`. -/
 theorem card_keptRanks_filter (q : Nat → Bool) :
     (keptRanks.filter fun x => q x.val = true).card = keptList.countP q := by
   unfold keptRanks keptList
@@ -545,6 +580,7 @@ theorem card_keptRanks_filter (q : Nat → Bool) :
     rcases Bool.eq_false_or_eq_true (pcwMask.testBit a) with h1 | h1 <;>
       rcases Bool.eq_false_or_eq_true (q a) with h2 | h2 <;> simp [h1, h2, Nat.add_comm]
 
+/-- Digit-field table: `dig i = spreadL (digits i of kept codewords)`, `ones = bitsOf true`. -/
 structure BTab where
   dig : Nat → Nat
   ones : Nat
@@ -553,9 +589,11 @@ def BTab.Valid (tb : BTab) : Prop :=
   tb.ones = bitsOf keptList (fun _ => true) ∧
     ∀ i < 6, tb.dig i = spreadL (keptList.map fun r => digNat r i)
 
+/-- `P k c` = fields `[digit k < c]`. -/
 def BTab.P (tb : BTab) (k c : Nat) : Nat :=
   tb.ones - (((tb.dig k + (2 ^ 13 - c) * tb.ones) >>> 13) &&& tb.ones)
 
+/-- `Q k c` = fields `[digit k = c]`. -/
 def BTab.Q (tb : BTab) (k c : Nat) : Nat := tb.P k (c + 1) - tb.P k c
 
 theorem BTab.P_eq {tb : BTab} (hv : tb.Valid) {k c : Nat} (hk : k < 6) (hc : c ≤ 10) :
@@ -577,6 +615,7 @@ theorem BTab.Q_eq {tb : BTab} (hv : tb.Valid) {k c : Nat} (hk : k < 6) (hc : c �
   rw [← h]; congr 1; unfold bitsOf; congr 1; apply List.map_congr_left; intro r _
   by_cases h1 : digNat r k < c <;> by_cases h2 : digNat r k = c <;> simp [h1, h2] <;> omega
 
+/-- Precomputed `(P k c, Q k c)` for `k < 6`, `1 ≤ c ≤ c_k`. -/
 def mkPQ (tb : BTab) : List (List (Nat × Nat)) :=
   (List.range 6).map fun k => (List.range' 1 (bgsCap k)).map fun c => (tb.P k c, tb.Q k c)
 
@@ -603,6 +642,7 @@ theorem pqQ_mkPQ {tb : BTab} (hv : tb.Valid) {k c : Nat} (hk : k < 6) (hc1 : 1 �
 
 /-! ### 6. DFS evaluator and its grouped-sum specification -/
 
+/-- Coordinate `k` of a grouped vector (`0` for `k ≥ 7`). -/
 def gv (t : Fin 6 → Nat) (k : Nat) : Nat := if h : k < 6 then t ⟨k, h⟩ else 0
 
 def stepA (pq : List (List (Nat × Nat))) (k c Am : Nat) : Nat := if c = 0 then Am else Am &&& pqP pq k c
@@ -627,6 +667,7 @@ def nzc : Nat → Nat → (Fin 6 → Nat) → Nat
   | 0, _, _ => 0
   | n + 1, k, t => (if gv t k = 0 then 0 else 1) + nzc n (k + 1) t
 
+/-- Grouped vectors that vanish below coordinate `k`. -/
 def Tset (k : Nat) : Finset (Fin 6 → Nat) :=
   Fintype.piFinset fun i => if k ≤ i.val then Finset.range (bgsCap i.val + 1) else {0}
 
@@ -761,6 +802,7 @@ theorem specSum_zero (pq : List (List (Nat × Nat))) (n k Am D : Nat) (sgn : Int
 
 /-! #### The list-valued DFS (kernel evaluator) -/
 
+/-- The `27` pairs `(m, v)`, `1 ≤ v ≤ min(m, 3)`, `m ≤ 10`. -/
 def PAIRS : List (Nat × Nat) :=
   [(1, 1), (2, 1), (2, 2), (3, 1), (3, 2), (3, 3), (4, 1), (4, 2), (4, 3), (5, 1), (5, 2), (5, 3),
    (6, 1), (6, 2), (6, 3), (7, 1), (7, 2), (7, 3), (8, 1), (8, 2), (8, 3), (9, 1), (9, 2), (9, 3),
@@ -773,7 +815,7 @@ def accLeaf (w : Int × Int × Int) (D : Nat) : List Int :=
 
 def accAdd (a b : List Int) : List Int := List.zipWith (· + ·) a b
 
-/-- One leaf-guard value `c ≥ 1` on coordinate `5`. -/
+/-- One leaf-guard value `c ≥ 1` on coordinate `6`. -/
 def leafStep (pq : List (List (Nat × Nat))) (Am Em : Nat) (sgn : Int) (w : Int × Int × Int) (c : Nat) :
     Int × Int × Int :=
   let E2 := Em &&& pqQ pq 5 c
@@ -782,13 +824,13 @@ def leafStep (pq : List (List (Nat × Nat))) (Am Em : Nat) (sgn : Int) (w : Int 
     let A : Int := pop (Am &&& pqP pq 5 c)
     (w.1 - sgn * M * A, w.2.1 - sgn * M * A ^ 2, w.2.2 - sgn * M * A ^ 3)
 
-/-- Leaf-parent collapse: `Σ_c sign · mult · A^v` for `v = 1, 2, 3` over coordinate `5`. -/
+/-- Leaf-parent collapse: `Σ_c sign · mult · A^v` for `v = 1, 2, 3` over coordinate `6`. -/
 def leafW (pq : List (List (Nat × Nat))) (Am Em : Nat) (sgn : Int) : Int × Int × Int :=
   let M0 : Int := pop Em
   let A0 : Int := pop Am
-  (List.range' 1 8).foldl (leafStep pq Am Em sgn) (sgn * M0 * A0, sgn * M0 * A0 ^ 2, sgn * M0 * A0 ^ 3)
+  (List.range' 1 9).foldl (leafStep pq Am Em sgn) (sgn * M0 * A0, sgn * M0 * A0 ^ 2, sgn * M0 * A0 ^ 3)
 
-/-- DFS over coordinates `k .. 5` (`n = 5 - k` levels above the leaf parent). -/
+/-- DFS over coordinates `k .. 6` (`n = 6 - k` levels above the leaf parent). -/
 def dfsL (pq : List (List (Nat × Nat))) : Nat → Nat → Nat → Nat → Nat → Int → List Int
   | 0, _, Am, Em, D, sgn => accLeaf (leafW pq Am Em sgn) D
   | n + 1, k, Am, Em, D, sgn =>
@@ -872,6 +914,7 @@ private theorem getD_accLeaf (w : Int × Int × Int) (D i : Nat) (hi : i < 27) :
     List.getElem?_eq_getElem (by simp [PAIRS]; omega)]
   rfl
 
+/-- **DFS correctness**: output coordinate `i` is the grouped sum for `(m, v) = PAIRS[i]`. -/
 theorem dfsL_getD (pq : List (List (Nat × Nat))) : ∀ (n k : Nat), k + n = 5 →
     ∀ (Am Em D : Nat) (sgn : Int) (i : Nat), i < 27 →
     (dfsL pq n k Am Em D sgn).getD i 0 =
@@ -881,7 +924,7 @@ theorem dfsL_getD (pq : List (List (Nat × Nat))) : ∀ (n k : Nat), k + n = 5 �
     obtain ⟨hv1, hv3, -, -⟩ := PAIRS_valid i hi
     simp only [dfsL]
     rw [getD_accLeaf _ _ _ hi, specSum_step pq 0 5 Am Em D sgn _ _ (by decide),
-      show bgsCap 5 = 8 from rfl, sum_range_succ_list]
+      show bgsCap 5 = 9 from rfl, sum_range_succ_list]
     generalize PAIRS.getD i (0, 0) = mv at hv1 hv3 ⊢
     obtain ⟨m, v⟩ := mv
     simp only at hv1 hv3 ⊢
@@ -902,13 +945,13 @@ theorem dfsL_getD (pq : List (List (Nat × Nat))) : ∀ (n k : Nat), k + n = 5 �
       have hc0 : c ≠ 0 := by simp [List.mem_range'] at hc; omega
       simp only [stepS, stepA, stepE, hc0, ↓reduceIte]; ring
   | n + 1, k, hk, Am, Em, D, sgn, i, hi => by
-    have hk5 : k < 5 := by omega
+    have hk6 : k < 5 := by omega
     rw [specSum_step pq (n + 1) k Am Em D sgn _ _ (by omega), sum_range_succ_list]
     have hz := dfsL_getD pq n (k + 1) (by omega) Am Em (D + 2 ^ (4 - k) * pop Am) sgn i hi
     have h0 : specSum pq (n + 1) (k + 1) (stepA pq k 0 Am) (stepE pq k 0 Em) (stepD k 0 Am D) (stepS 0 sgn)
         (PAIRS.getD i (0, 0)).1 (PAIRS.getD i (0, 0)).2 =
           (dfsL pq n (k + 1) Am Em (D + 2 ^ (4 - k) * pop Am) sgn).getD i 0 := by
-      rw [hz]; simp [stepA, stepE, stepD, stepS, hk5]
+      rw [hz]; simp [stepA, stepE, stepD, stepS, hk6]
     rw [h0]
     simp only [dfsL]
     have hmem : ∀ c ∈ List.range' 1 (bgsCap k), c ≠ 0 := by
@@ -993,10 +1036,10 @@ theorem Pt_bitsOf (pq : List (List (Nat × Nat))) (l : List Nat)
     by_cases h0 : gv t k = 0
     · rw [if_pos h0, Pt_bitsOf pq l hP t ht n (k + 1) p]
       congr 1; funext r; rw [pOK, h0]; simp
-    · have hk6 : k < 6 := by
+    · have hk7 : k < 6 := by
         by_contra hk; exact h0 (by simp [gv, show ¬ k < 6 by omega])
       have hb : (gv t k == 0) = false := by simp [h0]
-      rw [if_neg h0, hP k (gv t k) hk6 (by omega) (ht k), bitsOf_land, Pt_bitsOf pq l hP t ht n (k + 1)]
+      rw [if_neg h0, hP k (gv t k) hk7 (by omega) (ht k), bitsOf_land, Pt_bitsOf pq l hP t ht n (k + 1)]
       congr 1; funext r; rw [pOK, hb, Bool.false_or, Bool.and_assoc]
 
 theorem Qt_bitsOf (pq : List (List (Nat × Nat))) (l : List Nat)
@@ -1010,10 +1053,10 @@ theorem Qt_bitsOf (pq : List (List (Nat × Nat))) (l : List Nat)
     by_cases h0 : gv t k = 0
     · rw [if_pos h0, Qt_bitsOf pq l hQ t ht n (k + 1) p]
       congr 1; funext r; rw [qOK, h0]; simp
-    · have hk6 : k < 6 := by
+    · have hk7 : k < 6 := by
         by_contra hk; exact h0 (by simp [gv, show ¬ k < 6 by omega])
       have hb : (gv t k == 0) = false := by simp [h0]
-      rw [if_neg h0, hQ k (gv t k) hk6 (by omega) (ht k), bitsOf_land, Qt_bitsOf pq l hQ t ht n (k + 1)]
+      rw [if_neg h0, hQ k (gv t k) hk7 (by omega) (ht k), bitsOf_land, Qt_bitsOf pq l hQ t ht n (k + 1)]
       congr 1; funext r; rw [qOK, hb, Bool.false_or, Bool.and_assoc]
 
 theorem Dt_eq_sum (pq : List (List (Nat × Nat))) : ∀ (n k Am : Nat) (t : Fin 6 → Nat),
@@ -1044,14 +1087,14 @@ private theorem countP_pOK (t : Fin 6 → Nat) (j : Nat) (hj : j ≤ 6) :
     · simp only [Nat.zero_add, hgv] at h1; exact absurd (by simp [gTrunc, hij, h1]) hi
     · simp only [Nat.zero_add, hgv, digNat_fin] at h1; simpa [gTrunc, hij] using h1
   · intro h j' hj'
-    have hj6 : j' < 6 := by omega
-    have hgv : gv t j' = t ⟨j', hj6⟩ := by simp [gv, hj6]
+    have hj7 : j' < 6 := by omega
+    have hgv : gv t j' = t ⟨j', hj7⟩ := by simp [gv, hj7]
     simp only [Nat.zero_add, hgv]
-    by_cases ht0 : t ⟨j', hj6⟩ = 0
+    by_cases ht0 : t ⟨j', hj7⟩ = 0
     · exact Or.inl ht0
     · right
-      have := h ⟨j', hj6⟩ (by simp [gTrunc, hj', ht0])
-      have hd : digNat x.val j' = (bgsUnrank x ⟨j', hj6⟩).val := digNat_fin x ⟨j', hj6⟩
+      have := h ⟨j', hj7⟩ (by simp [gTrunc, hj', ht0])
+      have hd : digNat x.val j' = (bgsUnrank x ⟨j', hj7⟩).val := digNat_fin x ⟨j', hj7⟩
       rw [hd]; simpa [gTrunc, hj'] using this
 
 private theorem countP_qOK (t : Fin 6 → Nat) : keptList.countP (qOK 6 0 t) = Mgrp t := by
@@ -1117,11 +1160,11 @@ theorem gSum_eq_specSum {tb : BTab} (hv : tb.Valid) (m v : Nat) :
     rw [hR, Finset.sum_range_succ]
     simp only [show ¬ ((5 : Nat) < 5) by decide, and_false, ↓reduceIte, add_zero]
     apply Finset.sum_congr rfl; intro j hj
-    have hj5 : j < 5 := Finset.mem_range.mp hj
+    have hj6 : j < 5 := Finset.mem_range.mp hj
     rw [Pt_bitsOf _ _ hP t hcap, pop_keptList]
     simp only [Bool.true_and]
     rw [countP_pOK t j (by omega)]
-    by_cases h0 : gv t j = 0 <;> simp [h0, hj5]
+    by_cases h0 : gv t j = 0 <;> simp [h0, hj6]
   rw [hD]
 
 /-! ### 8. Two-level slicing of the top-level grouped sum -/

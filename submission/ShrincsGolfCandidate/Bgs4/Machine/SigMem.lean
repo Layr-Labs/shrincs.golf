@@ -1,24 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Scheme
 import ShrincsGolfCandidate.Bgs4.Machine.Base
-import ShrincsGolfCandidate.Bgs4.Machine.BgsTree
 
-/-!
-# `S = 2,883 B` signature codec kernels (`SigMem.lean`)
-
-Port of `SigMem.lean` onto the `bgs9l5-2883` (`9L5` Butterfly, `S = PUB = 2,883 B`) images.
-RV64IM specs of the split mixed-radix codec kernels, tied to `Security.WaveD.FracCodec`:
-1. `LimbsAt`: the `37` `UInt32` limbs of `SMALL` (`1,181` bits: limbs `0..35` = bytes `[0, 144)`, limb `36` =
-   bits `[1152, 1181)`) at `LIMBS = 0x4800` (`getWord32` view).
-2. `divModLimbs_spec` (`divmod_limbs`, verify, `15` insns): `LIMBS ← (divModLimbs32 D ls).1`, `a0 ← rem`
-   (one long-division pass, most significant limb first; `339` steps, `561` cycles).
-3. `mulAddLimbs_spec` (`muladd_limbs`, sign, `12` insns): `LIMBS ← (mulAddLimbs32 D ls c).1`,
-   `a1 ← carry` (Horner step, low limb first; `300` steps, `411` cycles).
-4. `getBits_spec` (`get_bits`, verify, `15` insns): an `n ≤ 64`-bit window of the signature bit stream at
-   `SIG = 80` (the raw stream starts at the unaligned bit `1181`).
-5. `putBits_spec` (`put_bits`, sign, `20` insns): OR an `n`-bit value into the `WBUF = 0x5000` bit stream.
-`get_bits` / `put_bits` are byte-identical to Wave D; `divmod_limbs` / `muladd_limbs` differ only in the
-limb count (`37`) and start address (`0x4890`).
--/
+/-! # Machine refinements for signature codec memory operations -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.SigMem
 
@@ -350,11 +333,11 @@ theorem divModLimbs_spec {image : Image} {base : Word} (hcode : CodeAt image bas
   have hm0 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil dmMemInit s _
   have hupc : u.pc = base + 16#64 := by
     simp only [hu, SymState.toState_pc, dmSymInit.res, E.eval]; exact bv_reloc_pc0 base 16#64
-  have hdrop37 : ls.drop 37 = [] := by rw [List.drop_eq_nil_iff]; unfold N_LIMBS at hlen; omega
+  have hdrop42 : ls.drop 37 = [] := by rw [List.drop_eq_nil_iff]; unfold N_LIMBS at hlen; omega
   have hinv : DmInv D ls 37 u := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [hu, SymState.toState_getReg, dmSymInit.res, RegFile.get, E.eval]
-    · simp only [hu, SymState.toState_getReg, dmSymInit.res, RegFile.get, E.eval, hdrop37]; rfl
+    · simp only [hu, SymState.toState_getReg, dmSymInit.res, RegFile.get, E.eval, hdrop42]; rfl
     · simp only [hu, SymState.toState_getReg, dmSymInit.res, RegFile.get, E.eval]
     · rw [hr0 .x10 (by decide), ha0]
     · intro i hi

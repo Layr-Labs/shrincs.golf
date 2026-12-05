@@ -1,11 +1,11 @@
 import ShrincsGolfCandidate.Bgs4.Machine.SignMemo
 
 /-!
-# `S = 2,883 B` signer: the `H_msg` trial loop of `_start` (`SignHMsg.lean`)
+# `S = 2,882 B` signer: the `H_msg` trial loop of `_start` (`SignHMsg.lean`)
 
 `signCode[33..75)` (`0x1084..0x112c`):
 
-- `sign_hmsg_setup` (word 33): `HBUF[24..64) ← msg, 0`, `s2 = HBUF`, `s4 = T_FTS = 2^25`, `bnez t3, next`;
+- `sign_hmsg_setup` (word 33): `HBUF[24..64) ← msg, 0`, `s2 = HBUF`, `s4 = M_FTS = 2^25`, `bnez t3, next`;
 - `sign_hmsg_loop` (word 45): `HBUF[0..24) ← 3, R_lo, R_hi`, `ecall` (`H_msg` → `DIG = 0x1240`), `call memo_hmsg`,
   `bnez a0, sign_hmsg_ok`;
 - `sign_hmsg_next` (word 57): `R ← R + 1 mod 2^97` (`addModR`), `s3 ← s3 + 1`, `blt s3, s4, sign_hmsg_loop`;
@@ -237,7 +237,7 @@ theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (s : MachineState
   have hdig2 : DigAt s2 ans := ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2⟩
   -- 3. `call memo_hmsg`
   have hjal : Steps signImage s2 1 1 ((s2.setReg .x1 0x10e0#64).setPC AutoLayout.SG_PC_memo_hmsg) :=
-    Steps.of_jal_ra_code codeAt_call 0 0x5c8010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
+    Steps.of_jal_ra_code codeAt_call 0 0x538010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
   set s3 := (s2.setReg .x1 0x10e0#64).setPC AutoLayout.SG_PC_memo_hmsg
   have hs3_mem : ∀ a, s3.getMem a = s2.getMem a := fun a => by
     simp only [s3, MachineState.getMem_setPC, MachineState.getMem_setReg]

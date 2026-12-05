@@ -430,7 +430,7 @@ theorem Pfam_dist (ω : Sec) : (Pfam ω).dist = distF ω := rfl
 
 theorem card_accF_true (ω : Sec) :
     (Finset.univ.filter fun a : BitVec 256 => accF ω a = true).card =
-      HMSG_FIBER * (Finset.univ.filter fun gd : GoodDigest => accOK ω gd = true).card := by
+      HMSG_MULT * (Finset.univ.filter fun gd : GoodDigest => accOK ω gd = true).card := by
   have h := sum_decodeHMsg_eq (fun gd => if accOK ω gd = true then (1 : ℕ) else 0)
   rw [Finset.card_filter, Finset.card_filter, ← smul_eq_mul, ← h]
   refine Finset.sum_congr rfl fun a _ => ?_
@@ -455,7 +455,7 @@ theorem probOutput_distF (ω : Sec) (gd : GoodDigest) (hne : ∃ gd0 : GoodDiges
     obtain ⟨gd0, hgd0⟩ := hne
     have hcard := card_decodeHMsg_fiber gd0
     have hpos : 0 < (Finset.univ.filter fun a : BitVec 256 => decodeHMsg a = some gd0).card := by
-      rw [hcard]; unfold HMSG_FIBER T_GATE BGS_Q5 BGS_Q4; decide
+      rw [hcard]; unfold HMSG_MULT T_GATE BGS_Q4; decide
     obtain ⟨a0, ha0⟩ := Finset.card_pos.mp hpos
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha0
     exact ⟨a0, by simp [accF, decFam, ha0, hgd0]⟩
@@ -502,9 +502,9 @@ theorem probOutput_distF (ω : Sec) (gd : GoodDigest) (hne : ∃ gd0 : GoodDiges
         Finset.univ.filter fun a : BitVec 256 => decodeHMsg a = some gd := by
       ext a; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hok, and_true]
     rw [hfilt, card_decodeHMsg_fiber gd, hNdef, card_accF_true ω, Nat.cast_mul, ENNReal.mul_inv]
-    · have hm0 : (HMSG_FIBER : ℝ≥0∞) ≠ 0 := by unfold HMSG_FIBER T_GATE BGS_Q5 BGS_Q4; norm_num
+    · have hm0 : (HMSG_MULT : ℝ≥0∞) ≠ 0 := by unfold HMSG_MULT T_GATE BGS_Q5 BGS_Q4; norm_num
       rw [← mul_assoc, ENNReal.mul_inv_cancel hm0 (ENNReal.natCast_ne_top _), one_mul]
-    · left; unfold HMSG_FIBER T_GATE BGS_Q5 BGS_Q4; norm_num
+    · left; unfold HMSG_MULT T_GATE BGS_Q5 BGS_Q4; norm_num
     · left; exact ENNReal.natCast_ne_top _
   · rw [if_neg hok]
     have hemp : (Finset.univ.filter fun a : BitVec 256 => decodeHMsg a = some gd ∧ accOK ω gd = true) = ∅ := by

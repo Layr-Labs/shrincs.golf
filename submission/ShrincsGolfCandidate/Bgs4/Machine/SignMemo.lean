@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsTree
 /-!
 # Memo & rejection-cap stubs of the Wave 9B (`S = 2,888 B`) signer (`SignMemo.lean`)
 
-`signCode[1891..1946)` (`0x2d8c..0x2e68`), 55 words:
+`signCode[1700..1755)` (`0x2d8c..0x2e68`), 55 words:
 - `memo_hmsg` (`0x2d8c`, words `0..32`): calls `bgs_check_hmsg`, checks Joint `X49` target carry against
   `ADDR_TC0` / `ADDR_TC1`, checks `BAD_L3[leaf3]` (`0x1D000`) and `BAD_L2[pos >> 18]` (`0x10000`, reading `pos`
   from `ADDR_POS = 0x1388`), returns `a0 = 1` iff `memoAccept l3Cache m ans`.
@@ -32,9 +32,9 @@ set_option linter.unusedSimpArgs false
 
 /-! ### 1. Code slice, blocks -/
 
-/-- `signCode[1891..1946)`: `memo_hmsg` (`0..32`), `memo_reject` (`33..46`), `rej_cap` (`47..54`). -/
+/-- `signCode[1700..1755)`: `memo_hmsg` (`0..32`), `memo_reject` (`33..46`), `rej_cap` (`47..54`). -/
 def memoCode : List (BitVec 32) := [
-  0x00008893#32, 0xbd1fe0ef#32, 0x06050a63#32, 0x000012b7#32, 0x39028293#32,
+  0x00008893#32, 0xc35fe0ef#32, 0x06050a63#32, 0x000012b7#32, 0x39028293#32,
   0x10000313#32, 0x00666463#32, 0x00828293#32, 0x0002b283#32, 0x04559a63#32,
   0x00665293#32, 0x00329293#32, 0x0001d5b7#32, 0x00b282b3#32, 0x0002b283#32,
   0x00c2d2b3#32, 0x0012f293#32, 0x02029a63#32, 0x000012b7#32, 0x38828293#32,
@@ -44,12 +44,12 @@ def memoCode : List (BitVec 32) := [
   0x00010337#32, 0x00518463#32, 0x0001d337#32, 0x00625393#32, 0x00339393#32,
   0x00730333#32, 0x00033383#32, 0x00100e13#32, 0x004e1e33#32, 0x01c3e3b3#32,
   0x00733023#32, 0x0040006f#32, 0x0001d337#32, 0x03833383#32, 0x01300e13#32,
-  0x01c39463#32, 0xb28fe06f#32, 0x00138393#32, 0x02733c23#32, 0xb28fe06f#32]
+  0x01c39463#32, 0xe20fe06f#32, 0x00138393#32, 0x02733c23#32, 0xe20fe06f#32]
 
 theorem memoCode_len : memoCode.length = 55 := rfl
 
 /-- `PC` of `memoCode[0]` (`AutoLayout.SG_PC_memo_hmsg`). -/
-abbrev MH0 : Word := 0x2d8c#64
+abbrev MH0 : Word := 0x2a90#64
 
 theorem MH0_eq : MH0 = AutoLayout.SG_PC_memo_hmsg := rfl
 theorem MR0_eq : MH0 + BitVec.ofNat 64 (4 * 33) = AutoLayout.SG_PC_memo_reject := by decide
@@ -57,7 +57,7 @@ theorem MR0_eq : MH0 + BitVec.ofNat 64 (4 * 33) = AutoLayout.SG_PC_memo_reject :
 set_option maxRecDepth 8000 in
 private theorem memoCode_take_eq :
     (signImage.code.drop ((MH0.toNat - 0x1000) / 4)).take memoCode.length = memoCode := by
-  change (signCode.drop 1891).take 55 = memoCode
+  change (signCode.drop 1700).take 55 = memoCode
   rfl
 
 theorem codeAt_memo : CodeAt signImage MH0 memoCode :=
@@ -383,7 +383,7 @@ theorem memoHMsg_spec (ans : BitVec 256) (l3Cache : MerkleTree) (m : MemoPR) (s 
     (hm2 : s.getMem (ADDR_DIG + 16#64) = hMsgW2 ans)
     (hm3 : s.getMem (ADDR_DIG + 24#64) = hMsgW3 ans)
     (htc : TargetCarryAt s l3Cache)
-    (hmemo : MemoAt s m) :
+    (hmemo : MemoAt s m) (hsp : s.getReg .x2 = SEL_BASE) (hsel : SelTableAt s) :
     ∃ (k c : Nat) (t : MachineState),
       k ≤ 79 ∧ c ≤ 88 ∧
       Steps signImage s k c t ∧
@@ -404,13 +404,16 @@ theorem memoHMsg_spec (ans : BitVec 256) (l3Cache : MerkleTree) (m : MemoPR) (s 
   -- 2. `call bgs_check_hmsg`
   have hjal : Steps signImage s1 1 1
       ((s1.setReg .x1 (MH0 + BitVec.ofNat 64 (4 * 2))).setPC AutoLayout.SG_PC_bgs_check_hmsg) :=
-    Steps.of_jal_ra_code codeAt_memo 1 0xbd1fe0ef#32 _ rfl rfl _ _ rfl (by decide) s1 hpc1
+    Steps.of_jal_ra_code codeAt_memo 1 0xc35fe0ef#32 _ rfl rfl _ _ rfl (by decide) s1 hpc1
   set s2 := (s1.setReg .x1 (MH0 + BitVec.ofNat 64 (4 * 2))).setPC AutoLayout.SG_PC_bgs_check_hmsg
   have hs2_mem : ∀ a, s2.getMem a = s.getMem a := fun a => by
     simp only [s2, MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hmem1 a
   obtain ⟨k3, c3, s3, hk3, hc3, hst3, hpc3, hx10_3, hok3, _, hregs3, hmem3⟩ :=
     bgsCheckHMsg_spec codeAt_bgsCheckHMsg_sign ans s2 rfl
       ((hs2_mem _).trans hm0) ((hs2_mem _).trans hm1) ((hs2_mem _).trans hm2) ((hs2_mem _).trans hm3)
+      (by simp only [s2, MachineState.getReg_setPC]
+          rw [MachineState.getReg_setReg_ne _ .x1 .x2 _ (by decide), hregs1 .x2 (by decide), hsp])
+      (hsel.of_getMem_eq fun a _ => hs2_mem a)
   have hpc3' : s3.pc = MH0 + BitVec.ofNat 64 (4 * 2) := by
     rw [hpc3]; simp only [s2, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
   have hs3_x17 : s3.getReg .x17 = s.getReg .x1 := by

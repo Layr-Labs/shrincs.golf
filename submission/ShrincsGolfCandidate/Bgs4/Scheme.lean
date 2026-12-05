@@ -648,7 +648,7 @@ def signTryLoop (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : Mer
           | none => signTryLoop skSeed r0 msg l3Cache fuel (i + 1)
           | some res => pure (some (rAt r0 i, fts, res))
 
-/-! #### Memoized path rejection on layers `2` and `3` + SIGN-CAP (`REJ_CAP = 19`) -/
+/-! #### Memoized path rejection on layers `2` and `3` + SIGN-CAP (`REJ_CAP = 34`) -/
 
 /-- `signHtLoop` that reports the failing layer: `Sum.inl l` iff layer `l`'s counter range is exhausted. -/
 def signHtLoopE (skSeed : BitVec 128) (l3Cache : MerkleTree) :
@@ -688,8 +688,8 @@ def memoAdd (m : MemoPR) (l pos : Nat) : MemoPR :=
   else if l = 3 then { m with b3 := insert (memoIdx 3 pos) m.b3 }
   else m
 
-/-- SIGN-CAP (`W9B_SPEC.json`): `REJ_CAP = 19` (`20` non-skipped attempts, `PR = [22, 23, 25, 30]`). -/
-def REJ_CAP : Nat := 19
+/-- SIGN-CAP (`W9B_SPEC.json`): `REJ_CAP = 34` (`35` non-skipped attempts, `PR = [12, 15, 18, 28]`). -/
+def REJ_CAP : Nat := 34
 
 def signTryLoopMemo (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : MerkleTree) :
     Nat → Nat → MemoPR → Nat → OracleComp HashSpec (Option SignRes)

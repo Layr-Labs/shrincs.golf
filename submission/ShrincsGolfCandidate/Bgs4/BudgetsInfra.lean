@@ -402,13 +402,13 @@ theorem failMass_decodeHMsg0 :
 theorem pacc_cert : 2 ^ 188 ≤ HMSG_PASS := by
   unfold HMSG_PASS T_GATE HT_INST BGS_Q4 BGS_NP; decide +kernel
 
-/-- Accepted `H_wots` outputs at layer `l`, over `2^136`: `489 · N_HTX l`. -/
+/-- Accepted `H_wots` outputs at layer `l`, over `2^136`: `504 · N_HTX l`. -/
 def N_ACC (l : Nat) : Nat := WOTS_HIT_K * N_HTX l
 
-theorem N_ACC_0 : N_ACC 0 = 496 * N_HTX_0 := rfl
-theorem N_ACC_1 : N_ACC 1 = 496 * N_HTX_0 := rfl
-theorem N_ACC_2 : N_ACC 2 = 496 * N_HTX_2 := rfl
-theorem N_ACC_ge3 {l : Nat} (hl : 3 ≤ l) : N_ACC l = 496 * N_HTX_3 := by
+theorem N_ACC_0 : N_ACC 0 = 504 * N_HTX_0 := rfl
+theorem N_ACC_1 : N_ACC 1 = 504 * N_HTX_0 := rfl
+theorem N_ACC_2 : N_ACC 2 = 504 * N_HTX_2 := rfl
+theorem N_ACC_ge3 {l : Nat} (hl : 3 ≤ l) : N_ACC l = 504 * N_HTX_3 := by
   unfold N_ACC N_HTX WOTS_HIT_K
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 

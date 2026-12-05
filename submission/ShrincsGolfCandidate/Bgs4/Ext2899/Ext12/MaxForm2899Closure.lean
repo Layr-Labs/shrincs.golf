@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Bgs4.SurvivorConcentration2887
 import ShrincsGolfCandidate.Bgs4.Ext2899.Ext12.PairBridge2899
 import ShrincsGolfCandidate.Ext2899.RhoB3.VarDecomp
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTailBridge2899
@@ -294,11 +295,11 @@ end R97Iface
 /-! ### 4. The concrete constants and the numeric max-form values -/
 
 /-- Tier 1B per-tag constant `c = (2^57 + 33)/(33 · 2^179)` (`stepCost2899_biased`, radix-132 bias included). -/
-noncomputable def c2899 : ℝ := (2 ^ 57 + 33) / (33 * 2 ^ 179)
+noncomputable def c2899 : ℝ := (2 ^ 58 + 65) / (65 * 2 ^ 179)
 
 /-- `Pr[decodeHMsgTarget accepts]`: `T_GATE · Q4² · 5352^8 · 2^51 · HT_INST / 2^256` (`T_GATE = 16,500,000`). -/
 noncomputable def aAcc : ℝ :=
-  1411836128994286796079754577765813851844883278234973473189488754688000000 / 2 ^ 256
+  1078129407595637189733630768475712395954274503379434288617427776307200000 / 2 ^ 256
 
 theorem aAcc_eq : aAcc = (covFactor2899Q : ℝ) := by
   unfold aAcc covFactor2899Q HMSG_MULT T_GATE BGS_Q4 D180.BGS_NK HT_INST
@@ -309,17 +310,17 @@ theorem aAcc_eq : aAcc = (covFactor2899Q : ℝ) := by
 noncomputable def V_cap_pr : ℝ := (1135029 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
 noncomputable def mu_cap_pr : ℝ := (227232057396513 : ℝ) / 2 ^ 160
 /-- The certified max-form value `B` (`0.99849709 · 2^-127`, `gtRouteB = 0`). -/
-noncomputable def B_cap_pr : ℝ := 9430538395153380875947 / 2 ^ 200
+noncomputable def B_cap_pr : ℝ := 9441747968817680841942 / 2 ^ 200
 /-- `m₂ = V + μ_cap²`. -/
 noncomputable def M2_cap_pr : ℝ := V_cap_pr + mu_cap_pr ^ 2
 
 noncomputable def V_e32_pr : ℝ := (1006178 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
 noncomputable def mu_e32_pr : ℝ := (207162732006069 : ℝ) / 2 ^ 160
-noncomputable def B_e32_pr : ℝ := 9391281494786753357237 / 2 ^ 200
+noncomputable def B_e32_pr : ℝ := 9422376284750616648722 / 2 ^ 200
 
 noncomputable def V_cap_cov : ℝ := (956361 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
 noncomputable def mu_cap_cov : ℝ := (201557978117600 : ℝ) / 2 ^ 160
-noncomputable def B_cap_cov : ℝ := 9377717097517170445025 / 2 ^ 200
+noncomputable def B_cap_cov : ℝ := 9415486536515372594811 / 2 ^ 200
 noncomputable def M2_cap_cov : ℝ := V_cap_cov + mu_cap_cov ^ 2
 
 theorem formula_le {c aA μC V s B : ℝ} (hs0 : 0 ≤ s) (hX : aA ^ 2 * V + (c - aA * μC) ^ 2 ≤ s ^ 2)
@@ -329,17 +330,17 @@ theorem formula_le {c aA μC V s B : ℝ} (hs0 : 0 ≤ s) (hX : aA ^ 2 * V + (c 
 
 theorem B_cap_pr_ok : (c2899 + aAcc * mu_cap_pr + √(aAcc ^ 2 * V_cap_pr + (c2899 - aAcc * mu_cap_pr) ^ 2)) / 2 ≤
     B_cap_pr := by
-  refine formula_le (s := 6656232716110483371775 / 2 ^ 200) (by positivity) ?_ ?_ <;>
+  refine formula_le (s := 7257789541724072495047 / 2 ^ 200) (by positivity) ?_ ?_ <;>
     (norm_num [c2899, aAcc, mu_cap_pr, V_cap_pr, B_cap_pr])
 
 theorem B_e32_pr_ok : (c2899 + aAcc * mu_e32_pr + √(aAcc ^ 2 * V_e32_pr + (c2899 - aAcc * mu_e32_pr) ^ 2)) / 2 ≤
     B_e32_pr := by
-  refine formula_le (s := 6846772016604451906710 / 2 ^ 200) (by positivity) ?_ ?_ <;>
+  refine formula_le (s := 7424504905436187563860 / 2 ^ 200) (by positivity) ?_ ?_ <;>
     (norm_num [c2899, aAcc, mu_e32_pr, V_e32_pr, B_e32_pr])
 
 theorem B_cap_cov_ok :
     (c2899 + aAcc * mu_cap_cov + √(aAcc ^ 2 * V_cap_cov + (c2899 - aAcc * mu_cap_cov) ^ 2)) / 2 ≤ B_cap_cov := by
-  refine formula_le (s := 6894781592985613432481 / 2 ^ 200) (by positivity) ?_ ?_ <;>
+  refine formula_le (s := 7468103801304858523460 / 2 ^ 200) (by positivity) ?_ ?_ <;>
     (norm_num [c2899, aAcc, mu_cap_cov, V_cap_cov, B_cap_cov])
 
 theorem aAcc_pos : 0 < aAcc := by unfold aAcc; norm_num
@@ -479,7 +480,7 @@ theorem inv_two_pow_367_le : ((2 : ℝ) ^ 367)⁻¹ ≤ ((2 : ℝ) ^ 200)⁻¹ :
   inv_anti₀ (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
 
 /-- Path-rejection error budget `ε_PR = 2^-160` (§7). -/
-noncomputable def epsPR : ℝ := ((2 : ℝ) ^ 160)⁻¹
+noncomputable def epsPR : ℝ := ((2 : ℝ) ^ 145)⁻¹
 
 /-- **O5 for Wave 9B Tier 1B (`gtRouteB = 0`)**: `ε ≤ 2·epsPR + 2^-145` (`0.998597 · 2^-127 ≤ 2^-127`). -/
 theorem O5_2899_cap (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
@@ -528,11 +529,11 @@ def prLeaves : Fin 4 → ℕ
   | 3 => 416
 
 /-- Per-layer failure thresholds used for the tail: fewer than `prT l` failed leaves at every layer forces
-`|survivors| ≥ M_PR` (`Σ prW l · (prT l - 1) = 1,621,610,983 ≤ HT_INST − M_PR = 1,669,149,696`). -/
+`|survivors| ≥ M_PR` (`Σ prW l · (prT l - 1) = 1,658,577,279 ≤ HT_INST − M_PR = 1,669,149,696`). -/
 def prT : Fin 4 → ℕ
-  | 0 => 200000
-  | 1 => 300
-  | 2 => 31
+  | 0 => 30000000
+  | 1 => 10000
+  | 2 => 50
   | 3 => 7
 
 theorem prLeaves_mul (l : Fin 4) : prLeaves l * prW l = HT_INST := by
@@ -598,13 +599,11 @@ theorem lost_le (F : Fin 4 → ℕ → Bool) :
   unfold survivors
   omega
 
-/-- **The path-rejection law (named hypothesis, scheme side).**  For every layer `l` and every `k`, the number of
-failed HT leaves of layer `l` is `≥ k` with probability at most `C(prLeaves l, k) · (2^-30)^k`.  This is the union
-bound over `k`-sets of leaves when each leaf's counter search fails with probability `≤ 2^-30` independently of the
-other leaves (distinct `H_wots` inputs); `prTail_of_binom` shows it for a binomial count. -/
+/-- Joint failure law on distinct leaves of a layer. -/
 def PRTailHyp {Ω : Type} (σ : ProbComp Ω) (F : Ω → Fin 4 → ℕ → Bool) : Prop :=
-  ∀ (l : Fin 4) (k : ℕ), Pr[fun ω => k ≤ failCount (F ω) l | σ] ≤
-    ENNReal.ofReal (((prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ htPrBits l.val)⁻¹) ^ k)
+  ∀ (l : Fin 4) (S : Finset ℕ), S ⊆ Finset.range (prLeaves l) →
+    Pr[fun ω => ∀ x ∈ S, F ω l x = true | σ] ≤
+      (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ S.card
 
 /-- Non-vacuity: a `Bin(n, p)` count with `p ≤ 2^-b` satisfies the tail. -/
 theorem prTail_of_binom {b : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ ((2 : ℝ) ^ b)⁻¹) (n k : ℕ) :
@@ -688,8 +687,94 @@ theorem tail_num {n k b E : ℕ} (h : n ^ k * 2 ^ E ≤ k.factorial * 2 ^ (b * k
     _ ≤ 1 * ((2 : ℝ) ^ E)⁻¹ := mul_le_mul_of_nonneg_right ((div_le_one hD).mpr hh) (by positivity)
     _ = ((2 : ℝ) ^ E)⁻¹ := one_mul _
 
-theorem tailNat2 : 425984 ^ 31 * 2 ^ 300 ≤ Nat.factorial 31 * 2 ^ (25 * 31) := by decide +kernel
-theorem tailNat3 : 416 ^ 7 * 2 ^ 161 ≤ Nat.factorial 7 * 2 ^ (30 * 7) := by decide +kernel
+private def momentOrder : Fin 4 → ℕ
+  | 0 => 2048
+  | 1 => 512
+  | 2 => 50
+  | 3 => 7
+
+private theorem choose_ratio_of_power {n K m b E : ℕ}
+    (h : n ^ m * 2 ^ E ≤ (K + 1 - m) ^ m * 2 ^ (b * m)) :
+    n.choose m * 2 ^ E ≤ K.choose m * 2 ^ (b * m) := by
+  apply Nat.le_of_mul_le_mul_left _ m.factorial_pos
+  simpa only [← Nat.descFactorial_eq_factorial_mul_choose, ← Nat.mul_assoc] using
+    ((Nat.mul_le_mul_right (2 ^ E) (Nat.descFactorial_le_pow n m)).trans
+      (h.trans (Nat.mul_le_mul_right _ (Nat.pow_sub_le_descFactorial K m))))
+
+private theorem choose_le_of_factorial {n m b E : ℕ}
+    (h : n ^ m * 2 ^ E ≤ m.factorial * 2 ^ (b * m)) :
+    n.choose m * 2 ^ E ≤ 2 ^ (b * m) := by
+  apply Nat.le_of_mul_le_mul_left _ m.factorial_pos
+  simpa only [← Nat.mul_assoc, ← Nat.descFactorial_eq_factorial_mul_choose] using
+    (Nat.mul_le_mul_right (2 ^ E) (Nat.descFactorial_le_pow n m)).trans h
+
+private theorem threshold_order_cert {n K m b E : ℕ} (hK : K = m)
+    (h : n ^ m * 2 ^ E ≤ m.factorial * 2 ^ (b * m)) :
+    n.choose m * 2 ^ E ≤ K.choose m * 2 ^ (b * m) := by
+  subst K
+  rw [Nat.choose_self, one_mul]
+  exact choose_le_of_factorial h
+
+private theorem moment_num (l : Fin 4) :
+    (prLeaves l).choose (momentOrder l) * 2 ^ 147 ≤
+      (prT l).choose (momentOrder l) * 2 ^ (htPrBits l.val * momentOrder l) := by
+  fin_cases l
+  · apply choose_ratio_of_power; decide +kernel
+  · apply choose_ratio_of_power; decide +kernel
+  · apply threshold_order_cert rfl
+    decide +kernel
+  · apply threshold_order_cert rfl
+    decide +kernel
+
+/-- Take the factorial moment under the actual key law, including nonuniform draws. -/
+private theorem layer_tail {Ω : Type} (σ : ProbComp Ω) (F : Ω → Fin 4 → ℕ → Bool)
+    (h : PRTailHyp σ F) (l : Fin 4) :
+    Pr[fun ω => prT l ≤ failCount (F ω) l | σ] ≤ ENNReal.ofReal (((2 : ℝ) ^ 147)⁻¹) := by
+  classical
+  let n := prLeaves l
+  let K := prT l
+  let m := momentOrder l
+  let b := htPrBits l.val
+  let C := K.choose m
+  let t := (Finset.range n).powersetCard m
+  have hm : m ≤ K := by fin_cases l <;> decide
+  have hpos : 0 < C := Nat.choose_pos hm
+  apply (ENNReal.mul_le_mul_iff_right (a := (C : ℝ≥0∞)) (by exact_mod_cast hpos.ne') (by simp)).mp
+  have hc : (C : ℝ≥0∞) * Pr[fun ω => K ≤ failCount (F ω) l | σ] ≤
+      ∑ S ∈ t, Pr[fun ω => ∀ x ∈ S, F ω l x = true | σ] := by
+    simp only [probEvent_eq_ev_ind]
+    rw [← D180.Occ2899.expectedValue_const_mul, ← expectedValue_finsetSum]
+    apply expectedValue_mono
+    intro ω
+    let failed := (Finset.range n).filter fun x => F ω l x = true
+    have heq : t.filter (fun S => ∀ x ∈ S, F ω l x = true) = failed.powersetCard m := by
+      ext S
+      simp only [t, failed, Finset.mem_filter, Finset.mem_powersetCard,
+        Finset.subset_iff, Finset.mem_range]
+      aesop
+    have hs : (∑ S ∈ t, VarDecomp.ind (∀ x ∈ S, F ω l x = true)) =
+        (failed.card.choose m : ℝ≥0∞) := by
+      rw [← Finset.card_powersetCard, ← heq, Finset.card_filter, Nat.cast_sum]
+      apply Finset.sum_congr rfl
+      intro S _
+      by_cases hS : ∀ x ∈ S, F ω l x = true <;> simp [VarDecomp.ind, hS]
+    rw [hs]
+    by_cases hk : K ≤ failCount (F ω) l
+    · rw [show VarDecomp.ind (K ≤ failCount (F ω) l) = 1 by unfold VarDecomp.ind; rw [if_pos hk], mul_one]
+      exact_mod_cast Nat.choose_le_choose m hk
+    · rw [VarDecomp.ind_false hk, mul_zero]; exact bot_le
+  refine hc.trans ((Finset.sum_le_sum (g := fun _ => (ENNReal.ofReal (((2 : ℝ) ^ b)⁻¹)) ^ m)
+    fun S hS => ?_).trans ?_)
+  · obtain ⟨hsub, hcard⟩ := Finset.mem_powersetCard.mp hS
+    simpa only [hcard] using h l S hsub
+  · rw [Finset.sum_const, nsmul_eq_mul, show t.card = n.choose m by
+        simp [t], ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (by positivity),
+        ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_natCast,
+        ← ENNReal.ofReal_mul (by positivity)]
+    apply ENNReal.ofReal_le_ofReal
+    rw [inv_pow, ← pow_mul, ← div_eq_mul_inv, ← div_eq_mul_inv,
+      div_le_div_iff₀ (by positivity) (by positivity)]
+    exact_mod_cast moment_num l
 
 theorem probEvent_le_sum4 {Ω : Type} (σ : ProbComp Ω) (E : Ω → Prop) (A : Fin 4 → Ω → Prop)
     (h : ∀ ω, E ω → ∃ l, A l ω) : Pr[E | σ] ≤ ∑ l : Fin 4, Pr[A l | σ] := by
@@ -723,24 +808,12 @@ theorem pr_tail {Ω : Type} (σ : ProbComp Ω) (F : Ω → Fin 4 → ℕ → Boo
     have hM : M_PR = 110000000000 := rfl
     omega
   refine (probEvent_le_sum4 σ _ (fun l ω => prT l ≤ failCount (F ω) l) hcov).trans ?_
-  refine (Finset.sum_le_sum fun l _ => h l (prT l)).trans ?_
-  simp only [Fin.sum_univ_four, prT, prLeaves, htPrBits]
-  have t0 : ((111669149696 : ℕ).choose 200000 : ℝ) * (((2 : ℝ) ^ 22)⁻¹) ^ 200000 ≤ ((2 : ℝ) ^ 300)⁻¹ :=
-    tail_stirling (by norm_num) (by norm_num) (by norm_num)
-  have t1 : ((218103808 : ℕ).choose 300 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 300 ≤ ((2 : ℝ) ^ 300)⁻¹ :=
-    tail_stirling (by norm_num) (by norm_num) (by norm_num)
-  have t2 := tail_num tailNat2
-  have t3 := tail_num tailNat3
-  rw [← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity),
+  refine (Finset.sum_le_sum fun l _ => layer_tail σ F h l).trans ?_
+  simp only [Fin.sum_univ_four]
+  rw [← ENNReal.ofReal_add (by positivity) (by positivity),
+    ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have h300 : ((2 : ℝ) ^ 300)⁻¹ ≤ ((2 : ℝ) ^ 164)⁻¹ :=
-    inv_anti₀ (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
-  have hsum : ((2 : ℝ) ^ 300)⁻¹ + ((2 : ℝ) ^ 300)⁻¹ + ((2 : ℝ) ^ 300)⁻¹ + ((2 : ℝ) ^ 161)⁻¹ ≤ epsPR := by
-    have h4 : ((2 : ℝ) ^ 164)⁻¹ + ((2 : ℝ) ^ 164)⁻¹ + ((2 : ℝ) ^ 164)⁻¹ + ((2 : ℝ) ^ 161)⁻¹ ≤ epsPR := by
-      unfold epsPR; norm_num
-    exact le_trans (add_le_add (add_le_add (add_le_add h300 h300) h300) le_rfl) h4
-  exact le_trans (add_le_add (add_le_add (add_le_add t0 t1) t2) t3) hsum
+  exact ENNReal.ofReal_le_ofReal (by unfold epsPR; norm_num)
 
 /-- **Key averaging**: if the per-key failure probability is `≤ β` on good keys, `≤ 1` always, and bad keys have
 probability `≤ ε`, the key-averaged failure probability is `≤ β + ε`. -/

@@ -56,13 +56,13 @@ def HtGood (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (pos HS HC : 
   (match res with
     | Sum.inl l => t.pc = AutoLayout.SG_PC_memo_reject ∧ l < 4 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧
         t.getReg .x4 = BitVec.ofNat 64 (memoIdx l pos)
-    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x1570#64 ∧ HtOut s1s oths auths ctrs t) ∧
+    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x157c#64 ∧ HtOut s1s oths auths ctrs t) ∧
   SignStatic sk msg l3Cache t ∧ (∀ a, KeepRegion a → t.getMem a = s.getMem a) ∧ c.steps ≤ HS ∧ c.cycles ≤ HC
 
 /-- What `SignHt.ht_spec` provides. -/
 def HtSpecHyp (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (HS HC : Nat) : Prop :=
   ∀ (s : MachineState) (pos : Nat) (cur : Node × Node),
-    s.pc = 0x13d4#64 → SignStatic sk msg l3Cache s → s.getReg .x4 = BitVec.ofNat 64 pos → pos < POS_LIMIT →
+    s.pc = 0x13dc#64 → SignStatic sk msg l3Cache s → s.getReg .x4 = BitVec.ofNat 64 pos → pos < POS_LIMIT →
     BgsMerkleReduce.ChildAt s cur.1 cur.2 →
     SimRun signImage s (signHtLoopE (skSeedOf sk) l3Cache D_LAYERS pos cur [] [] [] []) HS (HtGood sk msg l3Cache pos HS HC s)
 
@@ -72,7 +72,7 @@ def HtSpecHyp (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (HS HC : N
 def LoopGood (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (t : MachineState) : Option SignRes → Prop
   | none => t.pc = AutoLayout.SG_PC_sign_fail
   | some (r, fts, (s1s, oths, auths, ctrs)) =>
-      t.pc = 0x1570#64 ∧ SignStatic sk msg l3Cache t ∧ NarrAt t 12 (r.setWidth 129) ∧ fts.length = 59 ∧
+      t.pc = 0x157c#64 ∧ SignStatic sk msg l3Cache t ∧ NarrAt t 12 (r.setWidth 129) ∧ fts.length = 59 ∧
       (∀ k, k < 59 → NarrAt t (BgsTree.narrOfBgs k) (fts.getD k 0)) ∧ HtOut s1s oths auths ctrs t
 
 /-! SIGN-CAP budget: a cheap trial costs `TRS` steps (`TRC` cycles); at most `REJ_CAP + 1` trials run the
@@ -108,7 +108,7 @@ def Next (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r0 : RVal) (i 
 theorem keep_static_ranges : ∀ r ∈ ftsMem, StaticFree r := by
   intro r hr
   simp only [ftsMem, layerMem, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl) <;> simp [StaticFree, SIGN_SEL_LO]
+  rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl) <;> simp [StaticFree, SEL_LO]
 
 theorem narr_keep_region {s t : MachineState} {j : Nat} {nd : Node}
     (hk : ∀ a, KeepRegion a → t.getMem a = s.getMem a)
@@ -129,7 +129,7 @@ theorem fts_keep {s t : MachineState} (hm : MemEqOutside ftsMem s t) (a : Word)
     (ha : (0x2b00 ≤ a.toNat ∧ a.toNat < 0x2b20) ∨ (0x10000 ≤ a.toNat ∧ a.toNat < 0x1D040) ∨
       (0x3180 ≤ a.toNat ∧ a.toNat < 0x3198)) : t.getMem a = s.getMem a := by
   apply hm; intro r hr
-  simp only [ftsMem, layerMem, SIGN_SEL_LO, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  simp only [ftsMem, layerMem, SEL_LO, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl) <;> (dsimp only) <;> omega
 
 theorem trial_step (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r0 : RVal) (HS HC : Nat) (hHt : HtSpecHyp sk msg l3Cache HS HC)
@@ -160,7 +160,7 @@ theorem trial_step (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r0 :
   -- facts at `t` (after the trial)
   have hstatT : SignStatic sk msg l3Cache t :=
     hstat.of_memEqOutside (hregsT .x2 (by decide)) hmemT
-      (by intro r hr; simp [trialMem] at hr; rcases hr with rfl | rfl | rfl <;> simp [StaticFree, SIGN_SEL_LO])
+      (by intro r hr; simp [trialMem] at hr; rcases hr with rfl | rfl | rfl <;> simp [StaticFree, SEL_LO])
   have hmemoT : MemoAt t m :=
     hmemo.of_memEqOutside hmemT (by intro r hr; simp [trialMem] at hr; rcases hr with rfl | rfl | rfl <;> simp)
   have hrT : RRegs t (rAt r0 i) := by

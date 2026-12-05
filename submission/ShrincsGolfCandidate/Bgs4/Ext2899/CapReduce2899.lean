@@ -98,13 +98,13 @@ theorem choose_div32_le (n : Nat) (h32 : n = 32 * (n / 32)) :
       _ = (2 : ℝ) ^ (7 * k) := by rw [← pow_mul]
 
 theorem nL_dvd32 {l : Nat} (hl : l < D_LAYERS) :
-    nL l = 32 * (nL l / 32) ∧ 7 < htPrBits l ∧ 299 ≤ (htPrBits l - 7) * (nL l / 32) := by
+    nL l = 32 * (nL l / 32) ∧ 7 < htPrBits l ∧ 273 ≤ (htPrBits l - 7) * (nL l / 32) := by
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl <;> decide
 
 theorem conc_tail32 {l : Nat} (hl : l < D_LAYERS) :
     ((nL l).choose (nL l / 32) : ENNReal) * failMass (decodeHWotsTarget l 0) ^ ((nL l / 32) * htMaxCtr l) ≤
-      ENNReal.ofReal ((1 / 2) ^ 299) := by
+      ENNReal.ofReal ((1 / 2) ^ 273) := by
   obtain ⟨h32, h7, h299⟩ := nL_dvd32 hl
   set k := nL l / 32 with hk
   rw [failMass_decodeHWotsTarget_eq, mul_comm k, pow_mul, ← ENNReal.ofReal_pow (fmR_nonneg l),
@@ -122,11 +122,11 @@ theorem conc_tail32 {l : Nat} (hl : l < D_LAYERS) :
         mul_le_mul hch (pow_le_pow_left₀ (pow_nonneg (fmR_nonneg l) _) hR k)
           (pow_nonneg (pow_nonneg (fmR_nonneg l) _) _) (by positivity)
     _ = (1 / 2 : ℝ) ^ ((htPrBits l - 7) * k) := hsplit
-    _ ≤ (1 / 2 : ℝ) ^ 299 := pow_le_pow_of_le_one (by positivity) (by norm_num) h299
+    _ ≤ (1 / 2 : ℝ) ^ 273 := pow_le_pow_of_le_one (by positivity) (by norm_num) h299
 
 /-! ### 2. Tight cap certificate at `good ≥ 7/8 · POS_LIMIT` (`≤ 2⁻¹⁴⁶`, total `≤ 2⁻¹⁴⁵`) -/
 
-theorem cap_num32 : Ncap 20 0 * 2 ^ 402 ≤ (POS_LIMIT - POS_LIMIT / 8) ^ 20 := by
+theorem cap_num32 : Ncap 35 0 * 2 ^ 402 ≤ (POS_LIMIT - POS_LIMIT / 8) ^ 35 := by
   unfold POS_LIMIT HT_INST
   decide +kernel
 
@@ -137,20 +137,20 @@ theorem cap_tail32 :
   have hR : ENNReal.ofReal ((1 / 2) ^ 146) = ((2 : ENNReal) ^ 146)⁻¹ := by
     rw [ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_div_of_pos (by norm_num)]
     simp [ENNReal.inv_pow]
-  have hNe : ((Ncap 20 0 * 2 ^ 402 : Nat) : ENNReal) ≤ (((POS_LIMIT - POS_LIMIT / 8) ^ 20 : Nat) : ENNReal) := by
+  have hNe : ((Ncap 35 0 * 2 ^ 402 : Nat) : ENNReal) ≤ (((POS_LIMIT - POS_LIMIT / 8) ^ 35 : Nat) : ENNReal) := by
     exact_mod_cast hN
   rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat] at hNe
   generalize ((POS_LIMIT - POS_LIMIT / 8 : Nat) : ENNReal) = g at hNe ⊢
-  rw [show REJ_CAP + 1 = 20 from rfl, ← ENNReal.inv_pow, hR, ENNReal.le_inv_iff_mul_le]
-  generalize (Ncap 20 0 : ENNReal) = N at hNe ⊢
-  calc (2 : ENNReal) ^ 256 * ((g ^ 20)⁻¹ * N) * 2 ^ 146
-      = N * (2 ^ 256 * 2 ^ 146) * (g ^ 20)⁻¹ := by ring
-    _ = N * 2 ^ 402 * (g ^ 20)⁻¹ := by rw [← pow_add]
+  rw [show REJ_CAP + 1 = 35 from rfl, ← ENNReal.inv_pow, hR, ENNReal.le_inv_iff_mul_le]
+  generalize (Ncap 35 0 : ENNReal) = N at hNe ⊢
+  calc (2 : ENNReal) ^ 256 * ((g ^ 35)⁻¹ * N) * 2 ^ 146
+      = N * (2 ^ 256 * 2 ^ 146) * (g ^ 35)⁻¹ := by ring
+    _ = N * 2 ^ 402 * (g ^ 35)⁻¹ := by rw [← pow_add]
     _ ≤ 1 := by rw [← div_eq_mul_inv]; exact ENNReal.div_le_of_le_mul (by rw [one_mul]; exact hNe)
 
 set_option exponentiation.threshold 2000 in
 theorem total_cap_tail :
-    (D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 299) + ENNReal.ofReal ((1 / 2) ^ 146) ≤
+    (D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 273) + ENNReal.ofReal ((1 / 2) ^ 146) ≤
       ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := by
   have h4 : (D_LAYERS : ENNReal) = ENNReal.ofReal 4 := by unfold D_LAYERS; simp
   rw [h4, ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by positivity) (by positivity)]
@@ -807,7 +807,7 @@ theorem fiber_bound_cap32 (hFts : Q_fts ⊆ D) (hHt : Q_ht ⊆ D) (glo : Dlo' D 
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc, sign_ne_implies_CapEv' sk D hFts glo p.1 p.2 msg hne⟩
   have hlayer : ∀ l, l < D_LAYERS →
       ((Finset.univ.filter fun gw : Dw' D → BitVec 256 => nL l / 32 ≤ (badSet' sk D hHt glo gw l).card).card : ENNReal) ≤
-        ENNReal.ofReal ((1 / 2) ^ 299) * Bw := by
+        ENNReal.ofReal ((1 / 2) ^ 273) * Bw := by
     intro l hl
     have h := ratio_count_ge_dep (α := Dw' D) (nL l) (nL l / 32) (htMaxCtr l) (QB' sk D hHt glo l)
       (fun x hx => QB'_card sk D hHt glo hl hx) (QB'_disj sk D hHt glo hl)
@@ -818,7 +818,7 @@ theorem fiber_bound_cap32 (hFts : Q_fts ⊆ D) (hHt : Q_ht ⊆ D) (glo : Dlo' D 
       (fun gw x => by simp only [badSet', Finset.mem_filter, Finset.mem_range])
     exact le_trans h (mul_le_mul' (conc_tail32 hl) le_rfl)
   have hconcGw : ((Finset.univ.filter fun gw : Dw' D → BitVec 256 => ConcBad32' sk D hHt glo gw).card : ENNReal) ≤
-      (D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 299) * Bw) := by
+      (D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 273) * Bw) := by
     have hU : (Finset.univ.filter fun gw : Dw' D → BitVec 256 => ConcBad32' sk D hHt glo gw) ⊆
         (Finset.range D_LAYERS).biUnion (fun l => Finset.univ.filter
           fun gw : Dw' D → BitVec 256 => nL l / 32 ≤ (badSet' sk D hHt glo gw l).card) := by
@@ -828,12 +828,12 @@ theorem fiber_bound_cap32 (hFts : Q_fts ⊆ D) (hHt : Q_ht ⊆ D) (glo : Dlo' D 
       _ ≤ ∑ l ∈ Finset.range D_LAYERS, ((Finset.univ.filter
             fun gw : Dw' D → BitVec 256 => nL l / 32 ≤ (badSet' sk D hHt glo gw l).card).card : ENNReal) := by
           exact_mod_cast Finset.card_biUnion_le
-      _ ≤ ∑ _l ∈ Finset.range D_LAYERS, ENNReal.ofReal ((1 / 2) ^ 299) * Bw :=
+      _ ≤ ∑ _l ∈ Finset.range D_LAYERS, ENNReal.ofReal ((1 / 2) ^ 273) * Bw :=
           Finset.sum_le_sum fun l hl => hlayer l (Finset.mem_range.mp hl)
-      _ = (D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 299) * Bw) := by
+      _ = (D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 273) * Bw) := by
           rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   have hconc : ((Finset.univ.filter fun p : (Dm' D → BitVec 256) × (Dw' D → BitVec 256) =>
-      ConcBad32' sk D hHt glo p.2).card : ENNReal) ≤ A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 299) * Bw)) := by
+      ConcBad32' sk D hHt glo p.2).card : ENNReal) ≤ A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 273) * Bw)) := by
     rw [card_filter_prod]
     have hterm : ∀ gw : Dw' D → BitVec 256,
         (Finset.univ.filter fun gm : Dm' D → BitVec 256 => ConcBad32' sk D hHt glo (gm, gw).2).card =
@@ -917,13 +917,13 @@ theorem fiber_bound_cap32 (hFts : Q_fts ⊆ D) (hHt : Q_ht ⊆ D) (glo : Dlo' D 
               ConcBad32' sk D hHt glo p.2).card + ∑ msg : Message, (CP msg).card : Nat) : ENNReal) := by
               exact_mod_cast h1.trans (Nat.add_le_add_left h2 _)
           _ = _ := by simp only [Nat.cast_add, Nat.cast_sum]
-    _ ≤ A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 299) * Bw)) +
+    _ ≤ A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 273) * Bw)) +
         ∑ _msg : Message, G0inv ^ (REJ_CAP + 1) * (Ncap (REJ_CAP + 1) 0 : ENNReal) * (A * Bw) :=
         add_le_add hconc (Finset.sum_le_sum fun msg _ => hcapPart msg)
-    _ = ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 299) +
+    _ = ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 273) +
           (2 : ENNReal) ^ 256 * (G0inv ^ (REJ_CAP + 1) * (Ncap (REJ_CAP + 1) 0 : ENNReal))) * (A * Bw) := by
         rw [Finset.sum_const, nsmul_eq_mul, hcardMsg]; ring
-    _ ≤ ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 299) + ENNReal.ofReal ((1 / 2) ^ 146)) * (A * Bw) := by
+    _ ≤ ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 273) + ENNReal.ofReal ((1 / 2) ^ 146)) * (A * Bw) := by
         gcongr; exact cap_tail32
     _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) * (A * Bw) := by gcongr; exact total_cap_tail
 

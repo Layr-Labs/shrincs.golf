@@ -106,8 +106,8 @@ theorem tail_le_of_FM {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} 
 
 /-! ### The numbers at the cap `N = 2^31 + 2^20` -/
 
-theorem exp_w_le : Real.exp (1 / 2048 - (1 / 2048) ^ 2 / 2) ≤ 1 + 1 / 2048 := by
-  set x : ℝ := 1 / 2048 - (1 / 2048) ^ 2 / 2 with hx
+theorem exp_w_le : Real.exp (1 / 4096 - (1 / 4096) ^ 2 / 2) ≤ 1 + 1 / 4096 := by
+  set x : ℝ := 1 / 4096 - (1 / 4096) ^ 2 / 2 with hx
   have hx0 : 0 ≤ x := by rw [hx]; norm_num
   have hx1 : |x| ≤ 1 := by rw [abs_of_nonneg hx0, hx]; norm_num
   have hb := Real.exp_bound hx1 (n := 3) (by norm_num)
@@ -130,44 +130,44 @@ theorem exp_neg255_le : Real.exp (-255) ≤ 1 / 2 ^ 367 := by
 
 /-- The cap arithmetic: `(1 + wq)^Q/(1 + w)^(N+1) ≤ e^-255` for `w = 1/2048`, `Q·q ≤ 2^31`,
     `N = 2^31 + 2^20`. -/
-theorem cap_ratio_le (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31) :
-    (1 + ENNReal.ofReal (1 / 2048) * q) ^ Q / (1 + ENNReal.ofReal (1 / 2048)) ^ (2 ^ 31 + 2 ^ 20 + 1) ≤
+theorem cap_ratio_le (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) :
+    (1 + ENNReal.ofReal (1 / 4096) * q) ^ Q / (1 + ENNReal.ofReal (1 / 4096)) ^ (2 ^ 34 + 2 ^ 22 + 1) ≤
       ENNReal.ofReal (Real.exp (-255)) := by
   set qr := q.toReal with hqr
   have hq' : q = ENNReal.ofReal qr := (ENNReal.ofReal_toReal hq).symm
   have hqr0 : 0 ≤ qr := ENNReal.toReal_nonneg
-  have hQqr : (Q : ℝ) * qr ≤ 2 ^ 31 := by
+  have hQqr : (Q : ℝ) * qr ≤ 2 ^ 34 := by
     have h := ENNReal.toReal_mono (by norm_num) hQq
     rw [ENNReal.toReal_mul, ENNReal.toReal_natCast] at h
     simpa using h
-  set n : ℕ := 2 ^ 31 + 2 ^ 20 + 1 with hn
+  set n : ℕ := 2 ^ 34 + 2 ^ 22 + 1 with hn
   -- numerator
-  have hnum : (1 + ENNReal.ofReal (1 / 2048) * q) ^ Q = ENNReal.ofReal ((1 + qr / 2048) ^ Q) := by
+  have hnum : (1 + ENNReal.ofReal (1 / 4096) * q) ^ Q = ENNReal.ofReal ((1 + qr / 4096) ^ Q) := by
     rw [hq', ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_one,
       ← ENNReal.ofReal_add (by norm_num) (by positivity), ← ENNReal.ofReal_pow (by positivity)]
     congr 2; ring
-  have hnum_le : (1 + qr / 2048) ^ Q ≤ Real.exp (2 ^ 20) := by
-    calc (1 + qr / 2048) ^ Q ≤ Real.exp (qr / 2048) ^ Q := by
+  have hnum_le : (1 + qr / 4096) ^ Q ≤ Real.exp (2 ^ 22) := by
+    calc (1 + qr / 4096) ^ Q ≤ Real.exp (qr / 4096) ^ Q := by
           refine pow_le_pow_left₀ (by positivity) ?_ Q
-          linarith [Real.add_one_le_exp (qr / 2048)]
-      _ = Real.exp (Q * (qr / 2048)) := by rw [← Real.exp_nat_mul]
-      _ ≤ Real.exp (2 ^ 20) := by
+          linarith [Real.add_one_le_exp (qr / 4096)]
+      _ = Real.exp (Q * (qr / 4096)) := by rw [← Real.exp_nat_mul]
+      _ ≤ Real.exp (2 ^ 22) := by
           apply Real.exp_le_exp.mpr
           nlinarith
   -- denominator
-  have hden : (1 + ENNReal.ofReal (1 / 2048)) ^ n = ENNReal.ofReal ((1 + 1 / 2048) ^ n) := by
+  have hden : (1 + ENNReal.ofReal (1 / 4096)) ^ n = ENNReal.ofReal ((1 + 1 / 4096) ^ n) := by
     rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_add (by norm_num) (by norm_num),
       ← ENNReal.ofReal_pow (by norm_num)]
-  have hden_ge : Real.exp (n * (1 / 2048 - (1 / 2048) ^ 2 / 2)) ≤ (1 + 1 / 2048) ^ n := by
+  have hden_ge : Real.exp (n * (1 / 4096 - (1 / 4096) ^ 2 / 2)) ≤ (1 + 1 / 4096) ^ n := by
     rw [Real.exp_nat_mul]
     exact pow_le_pow_left₀ (Real.exp_pos _).le exp_w_le n
-  have hdpos : 0 < ((1 : ℝ) + 1 / 2048) ^ n := by positivity
+  have hdpos : 0 < ((1 : ℝ) + 1 / 4096) ^ n := by positivity
   rw [hnum, hden, ← ENNReal.ofReal_div_of_pos hdpos]
   apply ENNReal.ofReal_le_ofReal
-  calc (1 + qr / 2048) ^ Q / (1 + 1 / 2048) ^ n
-      ≤ Real.exp (2 ^ 20) / Real.exp (n * (1 / 2048 - (1 / 2048) ^ 2 / 2)) :=
+  calc (1 + qr / 4096) ^ Q / (1 + 1 / 4096) ^ n
+      ≤ Real.exp (2 ^ 22) / Real.exp (n * (1 / 4096 - (1 / 4096) ^ 2 / 2)) :=
         div_le_div₀ (Real.exp_pos _).le hnum_le (Real.exp_pos _) hden_ge
-    _ = Real.exp (2 ^ 20 - n * (1 / 2048 - (1 / 2048) ^ 2 / 2)) := by rw [Real.exp_sub]
+    _ = Real.exp (2 ^ 22 - n * (1 / 4096 - (1 / 4096) ^ 2 / 2)) := by rw [Real.exp_sub]
     _ ≤ Real.exp (-255) := by
         apply Real.exp_le_exp.mpr
         rw [hn]; push_cast; norm_num
@@ -175,9 +175,9 @@ theorem cap_ratio_le (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q : ℝ
 /-- **Chernoff tail at the cap.** With EXT-2's factorial moments at rate `q` and `Q·q ≤ 2^31`
     (the design: `Q ≤ 2^127`, `q = (2 − p)/2^97`), `Pr[2^31 + 2^20 < K] ≤ e^-255 ≤ 2^-367`. -/
 theorem tail_cap_le {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} {q : ℝ≥0∞}
-    (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31) :
-    Pr[fun x => 2 ^ 31 + 2 ^ 20 < K x | mx] ≤ ENNReal.ofReal (Real.exp (-255)) :=
-  (tail_le_of_FM h (ENNReal.ofReal (1 / 2048)) ENNReal.ofReal_ne_top (2 ^ 31 + 2 ^ 20)).trans (cap_ratio_le Q q hq hQq)
+    (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) :
+    Pr[fun x => 2 ^ 34 + 2 ^ 22 < K x | mx] ≤ ENNReal.ofReal (Real.exp (-255)) :=
+  (tail_le_of_FM h (ENNReal.ofReal (1 / 4096)) ENNReal.ofReal_ne_top (2 ^ 34 + 2 ^ 22)).trans (cap_ratio_le Q q hq hQq)
 
 theorem ofReal_exp_neg255_le : ENNReal.ofReal (Real.exp (-255)) ≤ (2 ^ 367 : ℝ≥0∞)⁻¹ := by
   calc ENNReal.ofReal (Real.exp (-255)) ≤ ENNReal.ofReal (1 / 2 ^ 367) :=

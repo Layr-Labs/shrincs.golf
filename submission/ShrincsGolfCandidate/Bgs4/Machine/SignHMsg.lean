@@ -117,7 +117,7 @@ theorem pc_setup : AutoLayout.SG_PC_sign_hmsg_setup = 0x1084#64 := rfl
 
 /-- `(s0, s1) = (x8, x9)` hold the 97-bit randomizer `r` as `lo + 2^64 hi`. -/
 def RRegs (s : MachineState) (r : RVal) : Prop :=
-  ∃ lo hi, lo < 2 ^ 64 ∧ hi < 2 ^ 33 ∧ rPair lo hi = r.toNat ∧
+  ∃ lo hi, lo < 2 ^ 64 ∧ hi < 2 ^ 30 ∧ rPair lo hi = r.toNat ∧
     s.getReg .x8 = BitVec.ofNat 64 lo ∧ s.getReg .x9 = BitVec.ofNat 64 hi
 
 /-- `HBUF[24..64)` holds the message words and a zero word (`H_msg` words `w3..w7`). -/
@@ -133,7 +133,7 @@ def MsgAt (s : MachineState) (msg : Message) : Prop :=
 
 /-- `RSTATE = 0x2b00` holds the trial's randomizer (`lo, hi, top = 0`) and index `i`. -/
 def RStateAt (s : MachineState) (r : RVal) (i : Nat) : Prop :=
-  ∃ lo hi, lo < 2 ^ 64 ∧ hi < 2 ^ 33 ∧ rPair lo hi = r.toNat ∧
+  ∃ lo hi, lo < 2 ^ 64 ∧ hi < 2 ^ 30 ∧ rPair lo hi = r.toNat ∧
     s.getMem 0x2b00#64 = BitVec.ofNat 64 lo ∧ s.getMem 0x2b08#64 = BitVec.ofNat 64 hi ∧
     s.getMem 0x2b18#64 = BitVec.ofNat 64 i
 
@@ -237,7 +237,7 @@ theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (s : MachineState
   have hdig2 : DigAt s2 ans := ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2⟩
   -- 3. `call memo_hmsg`
   have hjal : Steps signImage s2 1 1 ((s2.setReg .x1 0x10e0#64).setPC AutoLayout.SG_PC_memo_hmsg) :=
-    Steps.of_jal_ra_code codeAt_call 0 0x5c0010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
+    Steps.of_jal_ra_code codeAt_call 0 0x75c010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
   set s3 := (s2.setReg .x1 0x10e0#64).setPC AutoLayout.SG_PC_memo_hmsg
   have hs3_mem : ∀ a, s3.getMem a = s2.getMem a := fun a => by
     simp only [s3, MachineState.getMem_setPC, MachineState.getMem_setReg]

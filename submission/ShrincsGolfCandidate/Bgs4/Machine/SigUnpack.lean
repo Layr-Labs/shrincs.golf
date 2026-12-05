@@ -74,7 +74,7 @@ def usLit : List (BitVec 32) := [
   0x00005337#32, 0x9c030313#32, 0x00530333#32, 0x00035803#32, 0x04090513#32,
   0x000a8593#32, 0xc65ff0ef#32, 0x00060793#32, 0x01590933#32, 0x04090913#32,
   0x01c0006f#32, 0x04090513#32, 0x01e00593#32, 0xc49ff0ef#32, 0x00060793#32,
-  0x00000813#32, 0x05e90913#32, 0x00048513#32, 0x9adff0ef#32, 0x00148493#32,
+  0x00000813#32, 0x05e90913#32, 0x00048513#32, 0x9b5ff0ef#32, 0x00148493#32,
   0xef44cae3#32, 0x00000513#32, 0x0080006f#32, 0x00100513#32, 0x00013083#32,
   0x01010113#32, 0x00008067#32]
 
@@ -449,9 +449,9 @@ theorem UsFrame.htParams {s0 u : MachineState} (hsp : SpOK (s0.getReg .x2)) (h :
 
 /-! ### Call helpers -/
 
-theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x2650 + 4 * k := by
+theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x261c + 4 * k := by
   rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega),
-    show (US : Word).toNat = 0x2650 from rfl]; omega
+    show (US : Word).toNat = 0x261c from rfl]; omega
 
 theorem pcU_even {k : Nat} (hk : k < 1000) : pcU k &&& ~~~1#64 = pcU k :=
   and_not1_of_even (by rw [pcU_toNat hk]; omega)
@@ -2045,7 +2045,7 @@ theorem us_walk_iter (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : Byt
     have hm1pc : m1.pc = pcU 178 := by simp only [hm1_d, SymState.toState_pc, usS177.res, E.eval]; decide
     have hmfr1 := hmfr.step hsp (c := [.x10]) (by decide) (by decide) hrA (fun a _ => hmA a)
     obtain ⟨m2, hsB, hm2pc, hw0, hw8, hw16, hrB, hmB, hmfr2⟩ :=
-      us_call_wsn_raw s0 hsp 178 0x9adff0ef#32 0x1ff9ac#21 rfl rfl (by decide) (by norm_num) m1 hm1pc hmfr1
+      us_call_wsn_raw s0 hsp 178 0x9b5ff0ef#32 0x1ff9b4#21 rfl rfl (by decide) (by norm_num) m1 hm1pc hmfr1
         i (by unfold N_NARR; omega)
         (by simp only [hm1_d, SymState.toState_getReg, usS177.res, RegFile.get, E.eval, hm9])
         v14 v15 v16 ((hrA .x14 (by decide)).trans hm14) ((hrA .x15 (by decide)).trans hm15) ((hrA .x16 (by decide)).trans hm16)

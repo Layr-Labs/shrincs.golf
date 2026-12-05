@@ -2121,15 +2121,15 @@ def bgsExtractRanksClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x
 def bgsExtractRanksMem : List (Nat × Nat) := [(0x1330, 0x1340)]
 
 /-- Parameterized `bgs_extract_ranks` code (`47` words): only word `43` (`jal t0, gamma_select_body`)
-    differs between `signImage` (`0x784012ef#32`) and `verifyImage` (`0x635002ef#32`). -/
+    differs between `signImage` (`0x774012ef#32`) and `verifyImage` (`0x62d002ef#32`). -/
 def bgsExtractRanksCodeFor (call : BitVec 32) : List (BitVec 32) :=
   (bgsExtractRanksSignCode.take 43) ++ [call] ++ (bgsExtractRanksSignCode.drop 44)
 
 theorem bgsExtractRanksSignCode_eq :
-    bgsExtractRanksSignCode = bgsExtractRanksCodeFor 0x784012ef#32 := by decide
+    bgsExtractRanksSignCode = bgsExtractRanksCodeFor 0x774012ef#32 := by decide
 
 theorem bgsExtractRanksVerifyCode_eq :
-    bgsExtractRanksVerifyCode = bgsExtractRanksCodeFor 0x635002ef#32 := by decide
+    bgsExtractRanksVerifyCode = bgsExtractRanksCodeFor 0x62d002ef#32 := by decide
 
 private def berBlkInit0 : List (BitVec 32) := (bgsExtractRanksSignCode.drop 0).take 18
 private def berBlkL0A   : List (BitVec 32) := (bgsExtractRanksSignCode.drop 18).take 3
@@ -2912,10 +2912,10 @@ theorem bgsExtractRanks_spec_sign
         (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val) ∧
       RegsPreserved bgsExtractRanksClob s t ∧
       MemEqOutside bgsExtractRanksMem s t :=
-  bgsExtractRanks_spec (gammaBase := 0x3248#64) (call := 0x784012ef#32) (off := 0x1784#21)
+  bgsExtractRanks_spec (gammaBase := 0x322c#64) (call := 0x774012ef#32) (off := 0x1774#21)
     (bgsExtractRanksSignCode_eq ▸ codeAt_bgsExtractRanks_sign)
     rfl (by decide)
-    (by rw [show GammaSelect.offset 0x3248#64 2 = AutoLayout.SG_PC_gamma_select_body by rfl]; exact codeAt_gammaSelect_sign)
+    (by rw [show GammaSelect.offset 0x322c#64 2 = AutoLayout.SG_PC_gamma_select_body by rfl]; exact codeAt_gammaSelect_sign)
     ans s hpc hm2 hm3 hsel hsp
 
 /-- Instantiated `bgs_extract_ranks` spec for `verifyImage`. -/
@@ -2931,10 +2931,10 @@ theorem bgsExtractRanks_spec_verify
         (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val) ∧
       RegsPreserved bgsExtractRanksClob s t ∧
       MemEqOutside bgsExtractRanksMem s t :=
-  bgsExtractRanks_spec (gammaBase := 0x2934#64) (call := 0x635002ef#32) (off := 0xe34#21)
+  bgsExtractRanks_spec (gammaBase := 0x2918#64) (call := 0x62d002ef#32) (off := 0xe2c#21)
     (bgsExtractRanksVerifyCode_eq ▸ codeAt_bgsExtractRanks_verify)
     rfl (by decide)
-    (by rw [show GammaSelect.offset 0x2934#64 2 = AutoLayout.VR_PC_gamma_select_body by rfl]; exact codeAt_gammaSelect_verify)
+    (by rw [show GammaSelect.offset 0x2918#64 2 = AutoLayout.VR_PC_gamma_select_body by rfl]; exact codeAt_gammaSelect_verify)
     ans s hpc hm2 hm3 hsel hsp
 
 end ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers

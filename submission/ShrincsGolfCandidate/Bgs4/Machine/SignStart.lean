@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase
 /-!
 # `S = 2,899 B` signer: entry prefix and accept path of `_start` (`SignStart.lean`)
 
-- `SignStatic`: what every phase of the signer keeps intact (`sp = SEL_BASE`, the D180 select table, the
+- `SignStatic`: what every phase of the signer keeps intact (`sp = SIGN_SEL_BASE`, the D180 select table, the
   secret seed and message inputs, the `CCAP` / `HT_PARAMS` / BGS-DP tables), with a frame lemma.
 - `initialState` facts for the `sign` image (which carries the 1,744 B select table as data).
 - `start_spec`: `_start` words `0..45` (`init_tables`, `bgs_build_dp`, `PRF_msg`, first `sign_hmsg_setup`) against
@@ -35,8 +35,8 @@ set_option linter.unusedSimpArgs false
 
 /-- What every phase of the signer keeps intact. -/
 structure SignStatic (sk : SecretKey) (msg : Message) (s : MachineState) : Prop where
-  sp : s.getReg .x2 = SEL_BASE
-  sel : SelTableAt s
+  sp : s.getReg .x2 = SIGN_SEL_BASE
+  sel : SignTableAt s
   seed : SkSeedAt s (skSeedOf sk)
   msg : MsgAt s msg
   ccap : CCapTableAt s
@@ -46,7 +46,7 @@ structure SignStatic (sk : SecretKey) (msg : Message) (s : MachineState) : Prop 
 /-- A written range that avoids the inputs `[0, 80)`, the tables and the select table. -/
 def StaticFree (r : Nat × Nat) : Prop :=
   80 ≤ r.1 ∧ (r.2 ≤ 0x1320 ∨ 0x1328 ≤ r.1) ∧ (r.2 ≤ 0x1400 ∨ 0x1600 ≤ r.1) ∧
-    (r.2 ≤ 0x2c00 ∨ 0x2e00 ≤ r.1) ∧ r.2 ≤ SEL_LO
+    (r.2 ≤ 0x2c00 ∨ 0x2e00 ≤ r.1) ∧ r.2 ≤ SIGN_SEL_LO
 
 theorem getByte_of_getMem {s t : MachineState} {a : Word}
     (h : t.getMem (alignToDword a) = s.getMem (alignToDword a)) : t.getByte a = s.getByte a := by
@@ -120,8 +120,8 @@ theorem pc_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec
 
 theorem initialState_sign_eq (sk : SecretKey) (msg : Message) :
     initialState submission .sign (sk, msg) =
-      (((Riscv.initialMachine.writeBytesAsWords SEL_BASE d180V9Data).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
-        48#64 (bytes msg)).setReg .x2 SEL_BASE := by
+      (((Riscv.initialMachine.writeBytesAsWords SIGN_SEL_BASE d180GammaStream).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
+        48#64 (bytes msg)).setReg .x2 SIGN_SEL_BASE := by
   unfold initialState inputBuffers
   simp only [submission, bgs4Layout, LAYOUT_SK, LAYOUT_MSG, List.foldl_cons, List.foldl_nil, signImage_data,
     dataBase_sign]
@@ -129,19 +129,20 @@ theorem initialState_sign_eq (sk : SecretKey) (msg : Message) :
 
 /-- The three input-loading writes, before `x2` is set. -/
 private abbrev sLoad (sk : SecretKey) (msg : Message) : MachineState :=
-  ((Riscv.initialMachine.writeBytesAsWords SEL_BASE d180V9Data).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
+  ((Riscv.initialMachine.writeBytesAsWords SIGN_SEL_BASE d180GammaStream).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
     48#64 (bytes msg)
 
 private theorem bytes_len {n : Nat} (v : Bytes n) : (bytes v).length = n := by simp [bytes]
 
 /-- What `initialState` provides before `init_tables` / `bgs_build_dp` run. -/
 structure SignInit (sk : SecretKey) (msg : Message) (s : MachineState) : Prop where
-  sp : s.getReg .x2 = SEL_BASE
-  sel : SelTableAt s
+  sp : s.getReg .x2 = SIGN_SEL_BASE
+  sel : SignTableAt s
   seed : SkSeedAt s (skSeedOf sk)
   prf : s.getMem 0#64 = (skPrfOf sk).extractLsb' 0 64 ∧ s.getMem 8#64 = (skPrfOf sk).extractLsb' 64 64
   msg : MsgAt s msg
   zero : ∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x1D040 → s.getMem a = 0#64
+  dpZero : ∀ a : Word, 0x1400 ≤ a.toNat → a.toNat < 0x1600 → s.getMem a = 0#64
 
 private theorem toNat_add_small (b k : Nat) (hb : b + k < 2 ^ 64) :
     (BitVec.ofNat 64 b + BitVec.ofNat 64 k).toNat = b + k := by
@@ -153,8 +154,8 @@ theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
   rw [initialState_sign_eq]
   have hsk_len := bytes_len sk
   have hmsg_len := bytes_len msg
-  have hsel_len := d180V9Data_length
-  set s1 := Riscv.initialMachine.writeBytesAsWords SEL_BASE d180V9Data
+  have hsel_len := d180GammaStream_length
+  set s1 := Riscv.initialMachine.writeBytesAsWords SIGN_SEL_BASE d180GammaStream
   set s2 := s1.writeBytesAsWords 0#64 (bytes sk)
   set s3 := s2.writeBytesAsWords 48#64 (bytes msg)
   -- words of the secret key survive the message write
@@ -174,13 +175,13 @@ theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
     intro k hk
     exact getMem_of_getByte s3 48#64 msg (by decide) (by decide)
       (fun i hi => getByte_writeBytesAsWords_bytes s2 48#64 msg (by decide) (by decide) i hi) k (by omega)
-  refine ⟨?_, ⟨MachineState.getReg_setReg_eq (by decide), ?_, ?_, ?_, ?_, ?_⟩⟩
+  refine ⟨?_, ⟨MachineState.getReg_setReg_eq (by decide), ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · change s3.pc = _
     rw [pc_writeBytesAsWords, pc_writeBytesAsWords, pc_writeBytesAsWords]; rfl
-  · refine SelTableAt.setReg ?_ _ _
-    refine SelTableAt.writeBytesAsWords_below ?_ _ _ (by rw [hmsg_len]; decide)
-    refine SelTableAt.writeBytesAsWords_below ?_ _ _ (by rw [hsk_len]; decide)
-    exact SelTableAt.of_writeBytesAsWords _
+  · refine SignTableAt.setReg ?_ _ _
+    refine SignTableAt.writeBytesAsWords_below ?_ _ _ (by rw [hmsg_len]; decide)
+    refine SignTableAt.writeBytesAsWords_below ?_ _ _ (by rw [hsk_len]; decide)
+    exact SignTableAt.of_writeBytesAsWords _
   · constructor
     · rw [MachineState.getMem_setReg]
       have h := hskw 2 (by decide); rw [show BitVec.ofNat 64 (8 * 2) = 16#64 from rfl] at h; rw [h]
@@ -211,9 +212,24 @@ theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
       intro j hj heq; rw [hsk_len] at hj
       rw [heq, show (0#64 : Word) = BitVec.ofNat 64 0 from rfl, toNat_add_small 0 (8 * j) (by omega)] at ha1
       omega)]
-    rw [getMem_writeBytesAsWords_ne _ SEL_BASE d180V9Data a (by
+    rw [getMem_writeBytesAsWords_ne _ SIGN_SEL_BASE d180GammaStream a (by
       intro j hj heq; rw [hsel_len] at hj
-      rw [heq, show SEL_BASE = BitVec.ofNat 64 0xfffa00 from rfl, toNat_add_small 0xfffa00 (8 * j) (by omega)] at ha2
+      rw [heq, show SIGN_SEL_BASE = BitVec.ofNat 64 0xfff9d0 from rfl, toNat_add_small 0xfff9d0 (8 * j) (by omega)] at ha2
+      omega)]
+    rfl
+  · intro a ha1 ha2
+    rw [MachineState.getMem_setReg]
+    rw [getMem_writeBytesAsWords_ne s2 48#64 (bytes msg) a (by
+      intro j hj heq; rw [hmsg_len] at hj
+      rw [heq, show (48#64 : Word) = BitVec.ofNat 64 48 from rfl, toNat_add_small 48 (8 * j) (by omega)] at ha1
+      omega)]
+    rw [getMem_writeBytesAsWords_ne s1 0#64 (bytes sk) a (by
+      intro j hj heq; rw [hsk_len] at hj
+      rw [heq, show (0#64 : Word) = BitVec.ofNat 64 0 from rfl, toNat_add_small 0 (8 * j) (by omega)] at ha1
+      omega)]
+    rw [getMem_writeBytesAsWords_ne _ SIGN_SEL_BASE d180GammaStream a (by
+      intro j hj heq; rw [hsel_len] at hj
+      rw [heq, show SIGN_SEL_BASE = BitVec.ofNat 64 0xfff9d0 from rfl, toNat_add_small 0xfff9d0 (8 * j) (by omega)] at ha2
       omega)]
     rfl
 
@@ -265,8 +281,22 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
   have hccap3 : CCapTableAt s3 := by
     intro j hj; rw [← hccap2 j hj]; simp only [s3]; unfold MachineState.getByte
     rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
+  have zero3 : DpRowZero s3 := by
+    intro k hk
+    have ha := dpRowZero_addr k hk
+    simp only [s3]
+    rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hmem2 _ (by
+      intro range hr
+      simp only [initTablesMem, List.mem_cons, List.mem_nil_iff, or_false] at hr
+      rw [ha]
+      rcases hr with rfl | rfl
+      · right; omega
+      · left; omega)]
+    simp only [s1]
+    rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
+    exact hinit.dpZero _ (by rw [ha]; omega) (by rw [ha]; omega)
   obtain ⟨k4, c4, s4, hk4, hc4, hst4, hpc4, hdp4, hregs4, hmem4⟩ :=
-    bgsBuildDp_spec codeAt_bgsBuildDp_sign s3 rfl hccap3
+    compactBgsBuildDp_spec codeAt_bgsBuildDp_sign s3 rfl hccap3 zero3
   have hpc4' : s4.pc = 0x1008#64 := by
     rw [hpc4]; simp only [s3, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
   -- memory from `s0` to `s4`: only `[0x1320, 0x1328)`, `[0x1400, 0x1600)`, `[0x2c00, 0x2e00)` change
@@ -308,7 +338,7 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
       (key _ (by decide)).trans h16⟩
   have hlow4 : ∀ a : Word, a.toNat < 0x1320 → s4.getMem a = s0.getMem a := fun a ha =>
     hm04 a (fun r hr => by simp at hr; rcases hr with rfl | rfl | rfl <;> (left; simp; omega))
-  have hsp4 : s4.getReg .x2 = SEL_BASE := by
+  have hsp4 : s4.getReg .x2 = SIGN_SEL_BASE := by
     rw [hregs4 .x2 (by decide)]; simp only [s3, MachineState.getReg_setPC]
     rw [MachineState.getReg_setReg_ne _ .x1 .x2 _ (by decide), hregs2 .x2 (by decide)]
     simp only [s1, MachineState.getReg_setPC]
@@ -402,7 +432,7 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
   obtain ⟨hrp, hhi⟩ := rPair_split ans
   refine ⟨21, 21, s8, le_rfl, Steps.of_eq (hst7.trans hst8) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [s8, SymState.toState_pc, hSymSetup.res, E.eval, CmpOp.eval, hs7_x28]; decide
-  · exact hstat4.of_memEqOutside hsp8 hm48 (by intro r hr; simp at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SEL_LO])
+  · exact hstat4.of_memEqOutside hsp8 hm48 (by intro r hr; simp at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SIGN_SEL_LO])
   · refine MemoAt.empty fun a h1 h2 => ?_
     rw [hm48 a (fun r hr => by simp at hr; rcases hr with rfl | rfl <;> (right; simp; omega)),
       hm04 a (fun r hr => by simp at hr; rcases hr with rfl | rfl | rfl <;> (right; simp; omega))]
@@ -463,8 +493,8 @@ def RanksAt (s : MachineState) (ans : BitVec 256) : Prop :=
   ∀ idx : Fin BGS_R,
     (s.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val
 
-def HMSG_OK_STEPS : Nat := 28 + EXTRACT_STEPS
-def HMSG_OK_CYCLES : Nat := 28 + EXTRACT_CYCLES
+def HMSG_OK_STEPS : Nat := 28 + SIGN_EXTRACT_STEPS
+def HMSG_OK_CYCLES : Nat := 28 + SIGN_EXTRACT_CYCLES
 
 theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (r : RVal) (i : Nat) (ans : BitVec 256) (m : MemoPR)
     (s : MachineState) (hpc : s.pc = AutoLayout.SG_PC_sign_hmsg_ok) (hstat : SignStatic sk msg s)
@@ -486,8 +516,8 @@ theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (r : RVal) (i : Nat) (ans :
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by
     simp only [s1, MachineState.getMem_setPC, MachineState.getMem_setReg]
   obtain ⟨s2, lookup, hst2, hlookup, hpc2, hranks2, hregs2, hmem2⟩ :=
-    bgsExtractRanks_spec (selBase := 0x28ac#64) (call := 0x020012ef#32) (off := 0x1020#21)
-      codeAt_bgsExtractRanks_sign rfl rfl codeAt_v9Select_sign ans s1 rfl ((hs1m _).trans hdig.2.2.1)
+    bgsExtractRanksSign_spec (gammaBase := 0x2880#64)
+      codeAt_bgsExtractRanks_sign rfl codeAt_gammaSelect_sign ans s1 rfl ((hs1m _).trans hdig.2.2.1)
       ((hs1m _).trans hdig.2.2.2) (hstat.sel.of_getMem_eq fun a _ => hs1m a) hstat.sp
   have hpc2' : s2.pc = 0x1130#64 := by
     rw [hpc2]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
@@ -556,14 +586,14 @@ theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (r : RVal) (i : Nat) (ans :
     have e0 := hm05 0x1240#64 (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> simp)
     have e1 := hm05 0x1248#64 (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> simp)
     exact ⟨e0.trans hdig.1, e1.trans hdig.2.1⟩
-  refine ⟨s6, 97 + lookup, 157 + lookup, Steps.of_eq (hj0.trans (hst2.trans (hst3.trans (hj4.trans (hst5.trans hst6)))))
+  refine ⟨s6, 93 + lookup, 141 + lookup, Steps.of_eq (hj0.trans (hst2.trans (hst3.trans (hj4.trans (hst5.trans hst6)))))
     (by simp only [oSymSave.res, oSymPre.res]; omega) (by simp only [oSymSave.res, oSymPre.res]; omega),
-    by unfold HMSG_OK_STEPS EXTRACT_STEPS; omega, by unfold HMSG_OK_CYCLES EXTRACT_CYCLES; omega,
+    by unfold HMSG_OK_STEPS SIGN_EXTRACT_STEPS; omega, by unfold HMSG_OK_CYCLES SIGN_EXTRACT_CYCLES; omega,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hm06⟩
   · simp only [s6, SymState.toState_pc, oSymPre.res, E.eval]; decide
   · exact hstat.of_memEqOutside ((hregs6 .x2 (by decide)).trans hs5_x2) hm06
-      (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> simp [StaticFree, SEL_LO])
+      (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> simp [StaticFree, SIGN_SEL_LO])
   · exact hmemo.of_memEqOutside hm06 (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> simp)
   · refine ⟨?_, ?_, ?_, ?_⟩
     · exact (hm06 _ (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> simp [ADDR_DIG])).trans hdig.1

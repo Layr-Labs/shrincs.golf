@@ -48,13 +48,13 @@ theorem hbolCode_len : hbolCode.length = 109 := rfl
 /-- `hbolCode[r, r + n)`. -/
 def hbolSlice (r n : Nat) : List (BitVec 32) := (hbolCode.drop r).take n
 
-theorem hbolBase_eq : HBOL = 0x26f8#64 := rfl
+theorem hbolBase_eq : HBOL = 0x26e0#64 := rfl
 theorem hbolBase_al : HBOL.toNat % 4 = 0 := by decide
 
 set_option maxRecDepth 8000 in
 private theorem hbolCode_take_eq :
     (signImage.code.drop ((HBOL.toNat - 0x1000) / 4)).take hbolCode.length = hbolCode := by
-  change (signCode.drop 1470).take 109 = hbolCode
+  change (signCode.drop 1464).take 109 = hbolCode
   rfl
 
 theorem hbol_codeAt_all : CodeAt signImage HBOL hbolCode :=

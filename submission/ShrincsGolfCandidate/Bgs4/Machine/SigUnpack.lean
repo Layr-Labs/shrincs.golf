@@ -342,9 +342,9 @@ theorem us_p0 (s : MachineState) (hpc : s.pc = pcU 0) (sig : Bytes S_BYTES) (hsi
 
 /-! ### Call helpers (`call` + callee + return to `pcU (idx + 1)`) -/
 
-theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x1e70 + 4 * k := by
+theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x1de8 + 4 * k := by
   rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega),
-    show (US : Word).toNat = 0x1e70 from rfl]; omega
+    show (US : Word).toNat = 0x1de8 from rfl]; omega
 
 theorem pcU_even {k : Nat} (hk : k < 1000) : pcU k &&& ~~~1#64 = pcU k :=
   and_not1_of_even (by rw [pcU_toNat hk]; omega)

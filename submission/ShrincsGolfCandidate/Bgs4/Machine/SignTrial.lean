@@ -108,7 +108,7 @@ def Next (sk : SecretKey) (msg : Message) (r0 : RVal) (i : Nat) (m : MemoPR) (k 
 theorem keep_static_ranges : ∀ r ∈ ftsMem, StaticFree r := by
   intro r hr
   simp only [ftsMem, layerMem, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl) <;> simp [StaticFree, SIGN_SEL_LO]
+  rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl) <;> simp [StaticFree, SEL_LO]
 
 theorem narr_keep_region {s t : MachineState} {j : Nat} {nd : Node}
     (hk : ∀ a, KeepRegion a → t.getMem a = s.getMem a)
@@ -129,7 +129,7 @@ theorem fts_keep {s t : MachineState} (hm : MemEqOutside ftsMem s t) (a : Word)
     (ha : (0x2b00 ≤ a.toNat ∧ a.toNat < 0x2b20) ∨ (0x10000 ≤ a.toNat ∧ a.toNat < 0x1D040) ∨
       (0x3180 ≤ a.toNat ∧ a.toNat < 0x3198)) : t.getMem a = s.getMem a := by
   apply hm; intro r hr
-  simp only [ftsMem, layerMem, SIGN_SEL_LO, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  simp only [ftsMem, layerMem, SEL_LO, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl) <;> (dsimp only) <;> omega
 
 theorem trial_step (sk : SecretKey) (msg : Message) (r0 : RVal) (HS HC : Nat) (hHt : HtSpecHyp sk msg HS HC)
@@ -160,7 +160,7 @@ theorem trial_step (sk : SecretKey) (msg : Message) (r0 : RVal) (HS HC : Nat) (h
   -- facts at `t` (after the trial)
   have hstatT : SignStatic sk msg t :=
     hstat.of_memEqOutside (hregsT .x2 (by decide)) hmemT
-      (by intro r hr; simp [trialMem] at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SIGN_SEL_LO])
+      (by intro r hr; simp [trialMem] at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SEL_LO])
   have hmemoT : MemoAt t m :=
     hmemo.of_memEqOutside hmemT (by intro r hr; simp [trialMem] at hr; rcases hr with rfl | rfl <;> simp)
   have hrT : RRegs t (rAt r0 i) := by

@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerEdge
 /-!
 # `S = 2,899 B` `bgs_build_owner`: code slice, footprint, blocks, base specs (`BgsOwnerBase.lean`)
 
-`bgs_build_owner` (`SG_PC_bgs_build_owner = 0x1b9c`, `231` insns of `signImage`, words `743..974`) is Wave D's
+`bgs_build_owner` (`SG_PC_bgs_build_owner = 0x1d3c`, `231` insns of `signImage`, words `847..1078`) is Wave D's
 routine with one delta, the bottom-leaf = guard-top rule (`CONTRACT_2899.md` §5.3): right after the leaf guard
 call (`idx 69`) a new `beqz s2, bbo_lf_done` (`idx 70`) skips the whole `wireBgsLeaf` combine on the bottom layer
 (`R_next = 0`), so the leaf node is the guard top itself; Wave D's zero-`R_next` branch (`beqz s2, bbo_lf_bot`, the
@@ -44,7 +44,7 @@ set_option maxRecDepth 4000
     SECTION 1: Literal Code Slice, Footprint, Cycle Bounds, and Helpers
     ============================================================================ -/
 
-/-- Exact 231 RV64IM instructions of `bgs_build_owner` in `signImage` (`0x1b9c..0x1f38`, words `743..974`). -/
+/-- Exact 231 RV64IM instructions of `bgs_build_owner` in `signImage` (`0x1d3c..0x20d8`, words `847..1078`). -/
 def bboCodeLit : List (BitVec 32) := [
   0xfb010113#32, 0x00113023#32, 0x01613423#32, 0x01713823#32, 0x01813c23#32, 0x03913023#32,
   0x03a13423#32, 0x03b13823#32, 0x00000b13#32, 0x04000b93#32, 0x001b7293#32, 0x08029663#32,
@@ -92,7 +92,7 @@ set_option maxRecDepth 8000 in
 private theorem bboCode_take_eq :
     (signImage.code.drop ((SG_PC_bgs_build_owner.toNat - 0x1000) / 4)).take bboCodeLit.length =
       bboCodeLit := by
-  change (signCode.drop 743).take 231 = bboCodeLit
+  change (signCode.drop 709).take 231 = bboCodeLit
   rfl
 
 theorem codeAt_bgsBuildOwner_sign : CodeAt signImage SG_PC_bgs_build_owner bboCodeLit :=

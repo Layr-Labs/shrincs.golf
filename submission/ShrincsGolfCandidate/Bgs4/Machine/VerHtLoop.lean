@@ -16,7 +16,7 @@ children `cur : Node × Node` at `CHILD` (`VerTree.ChildAt`) and the wire nodes 
   (htOthersOf p l)` and `htAuthOf p l`;
 * merged layers (`l < 3`) leave the next children in `CHILD`; the top layer (`l = 3`) leaves the raw root in
   `HOUT` and exits to the PK check (word `316`);
-* the transmitted counter is `CTRS[l + 1] mod 0x45000`; on a `decode_wots` failure the retry stub at `0x223c` adds
+* the transmitted counter is `CTRS[l + 1] mod 0x45000`; on a `decode_wots` failure the retry stub at `0x20a4` adds
   `0x45000` to `CTRS[l + 1]` and re-runs the layer body while the candidate is below `4 · 0x45000`, else branches
   to `ver_fail`. This lockstep-simulates `Scheme.resolveHWots` (`htResolve_spec`): the layer fails exactly when the
   ideal returns `none`.
@@ -232,19 +232,19 @@ private theorem vrMemNilHtPost : vrSymHtPost.res.st.mem = [] := rfl
 
 private theorem vrCallDw : ∀ s : MachineState, s.pc = TP 303 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 304)).setPC AutoLayout.VR_PC_decode_wots) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 303 0x658000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 303 0x4c0000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallVt : ∀ s : MachineState, s.pc = TP 311 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 312)).setPC AutoLayout.VR_PC_ht_ver_tree) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 311 0x06d000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 311 0x6d4000ef#32 _ rfl rfl _ _ rfl (by decide)
 
-/-! ### The counter-retry stub (`0x223c`, `verifyCode` words `1167..1177`)
+/-! ### The counter-retry stub (`0x20a4`, `verifyCode` words `1065..1075`)
 
 `lui t0, 1; addi t0, t0, 856; slli t1, gp, 3; add t0, t0, t1; ld t1, 0(t0); lui t2, 0x45; add t1, t1, t2;
 sd t1, 0(t0); lui t2, 0x114; bltu t1, t2, ver_ht_loop; j ver_fail`. -/
 
-private def vrBlkRetry  : List (BitVec 32) := (verifyCode.drop 1167).take 10
-private def vrBlkRetryJ : List (BitVec 32) := (verifyCode.drop 1177).take 1
+private def vrBlkRetry  : List (BitVec 32) := (verifyCode.drop 1065).take 10
+private def vrBlkRetryJ : List (BitVec 32) := (verifyCode.drop 1075).take 1
 
 shrincs_block vrSymRetry  := symRun {} vrBlkRetry  0x1000#64 16
 shrincs_block vrSymRetryJ := symRun {} vrBlkRetryJ 0x1000#64 4
@@ -255,9 +255,9 @@ private theorem vrPresRetry  : regFilePreserved [.x5, .x6, .x7] vrSymRetry.res.s
 private theorem vrPresRetryJ : regFilePreserved [] vrSymRetryJ.res.st.regs = true := rfl
 private theorem vrMemNilRetryJ : vrSymRetryJ.res.st.mem = [] := rfl
 
-private theorem codeAt_retry : CodeAt verifyImage 0x223c#64 vrBlkRetry :=
+private theorem codeAt_retry : CodeAt verifyImage 0x20a4#64 vrBlkRetry :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
-private theorem codeAt_retryJ : CodeAt verifyImage 0x2264#64 vrBlkRetryJ :=
+private theorem codeAt_retryJ : CodeAt verifyImage 0x20cc#64 vrBlkRetryJ :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 /-! ### Hypertree-phase memory invariant -/
@@ -714,7 +714,7 @@ private theorem htDecode_steps (l : Nat) (wAns : BitVec 256) (u : MachineState)
     ∃ (s8 : MachineState) (n c : Nat), Steps verifyImage u n c s8 ∧ n ≤ 463 ∧ c ≤ 549 ∧
       RegsPreserved (.x1 :: decodeWotsClob) u s8 ∧ MemEqOutside decodeWotsMem u s8 ∧
       match decodeHWots l wAns with
-      | none => s8.pc = 0x223c#64
+      | none => s8.pc = 0x20a4#64
       | some vHt => s8.pc = TP 305 ∧ s8.getReg .x11 = BitVec.ofNat 64 (step1Idx l vHt) ∧
           ∀ ci < htL l, (s8.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = wotsNat vHt ci := by
   have hsubDw : CodeAt verifyImage (TP 302) vrBlkHtDw :=
@@ -762,7 +762,7 @@ private theorem htDecode_steps (l : Nat) (wAns : BitVec 256) (u : MachineState)
   cases hdw : decodeHWots l wAns with
   | none =>
     have h7_10 : s7.getReg .x10 = 0#64 := hdwNone hdw
-    show s8.pc = 0x223c#64
+    show s8.pc = 0x20a4#64
     simp only [hs8d, SymState.toState_pc, vrSymHtChk.res, E.eval, CmpOp.eval, h7_10,
       beq_self_eq_true, ↓reduceIte]
     decide
@@ -779,13 +779,13 @@ private theorem htDecode_steps (l : Nat) (wAns : BitVec 256) (u : MachineState)
         unfold MachineState.getByte; rw [hmem8]
       rw [hgb]; exact h7dig ci hci
 
-/-- The retry stub up to its `bltu` (`0x223c`, `10` instructions): `CTRS[l + 1] += 0x45000`, then back to
-    `ver_ht_loop` if the new candidate is below `4 · 0x45000`, else on to the `j ver_fail` at `0x2264`. -/
+/-- The retry stub up to its `bltu` (`0x20a4`, `10` instructions): `CTRS[l + 1] += 0x45000`, then back to
+    `ver_ht_loop` if the new candidate is below `4 · 0x45000`, else on to the `j ver_fail` at `0x20cc`. -/
 private theorem htRetry_steps (l cv : Nat) (s : MachineState) (hl : l < 4) (hcv : cv < 2 ^ 24)
-    (hpc : s.pc = 0x223c#64) (hs3 : s.getReg .x3 = BitVec.ofNat 64 l)
+    (hpc : s.pc = 0x20a4#64) (hs3 : s.getReg .x3 = BitVec.ofNat 64 l)
     (hcell : s.getMem (BitVec.ofNat 64 (0x1350 + 8 * (l + 1))) = BitVec.ofNat 64 cv) :
     ∃ t : MachineState, Steps verifyImage s 10 10 t ∧
-      t.pc = (if cv + 282624 < 1130496 then TP 251 else 0x2264#64) ∧
+      t.pc = (if cv + 282624 < 1130496 then TP 251 else 0x20cc#64) ∧
       RegsPreserved [.x5, .x6, .x7] s t ∧
       (∀ a, t.getMem a = if a = BitVec.ofNat 64 (0x1350 + 8 * (l + 1)) then BitVec.ofNat 64 (cv + 282624)
         else s.getMem a) := by
@@ -798,7 +798,7 @@ private theorem htRetry_steps (l cv : Nat) (s : MachineState) (hl : l < 4) (hcv 
     simp only [Result.obligs, vrSymRetry.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hs3, hsh3]
     interval_cases l <;> decide
   have hst : Steps verifyImage s 10 10 _ := symRun_reloc vrSymRetry vrIndepRetry codeAt_retry s hpc hobl
-  set t := vrSymRetry.res.st.toState s (vrSymRetry.res.pc.eval s + (0x223c#64 - 0x1000#64)) with htd
+  set t := vrSymRetry.res.st.toState s (vrSymRetry.res.pc.eval s + (0x20a4#64 - 0x1000#64)) with htd
   refine ⟨t, hst, ?_, SymState.regsPreserved vrPresRetry s _, ?_⟩
   · simp only [htd, SymState.toState_pc, vrSymRetry.res, E.eval, CmpOp.eval, BinOp.eval, hs3, hsh3, hcaddr,
       hcell, hsum]
@@ -904,7 +904,7 @@ private theorem htResolve_spec (l remPos : Nat) (cur : Node × Node) (c0 : Nat)
           by rw [hregs48 .x26 (by decide), hs4_26]⟩
       | none =>
         rw [hdw] at hmatch8
-        have hpc8 : s8.pc = 0x223c#64 := hmatch8
+        have hpc8 : s8.pc = 0x20a4#64 := hmatch8
         have hs8_3 : s8.getReg .x3 = BitVec.ofNat 64 l := by rw [hregs_s8 .x3 (by decide), hs3]
         have hcell8 : s8.getMem (BitVec.ofNat 64 (0x1350 + 8 * (l + 1))) =
             BitVec.ofNat 64 (c0 + k * htWireRadix l) := by
@@ -928,11 +928,11 @@ private theorem htResolve_spec (l remPos : Nat) (cur : Node × Node) (c0 : Nat)
         have hregs_s9 : RegsPreserved htAttClob s s9 := hregs_s8.trans hregs9 (fun _ h => h) (by decide)
         by_cases hf : fuel = 0
         · subst hf
-          have hpc9' : s9.pc = 0x2264#64 := by rw [hpc9, if_neg (by rw [hr]; omega)]
+          have hpc9' : s9.pc = 0x20cc#64 := by rw [hpc9, if_neg (by rw [hr]; omega)]
           -- `j ver_fail`
           have hstJ : Steps verifyImage s9 1 1 _ :=
             symRun_reloc vrSymRetryJ vrIndepRetryJ codeAt_retryJ s9 hpc9' trivial
-          set s10 := vrSymRetryJ.res.st.toState s9 (vrSymRetryJ.res.pc.eval s9 + (0x2264#64 - 0x1000#64))
+          set s10 := vrSymRetryJ.res.st.toState s9 (vrSymRetryJ.res.pc.eval s9 + (0x20cc#64 - 0x1000#64))
             with hs10d
           have hpc10 : s10.pc = AutoLayout.VR_PC_ver_fail := by
             simp only [hs10d, SymState.toState_pc, vrSymRetryJ.res, E.eval]; decide

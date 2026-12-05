@@ -342,12 +342,15 @@ theorem us_p0 (s : MachineState) (hpc : s.pc = pcU 0) (sig : Bytes S_BYTES) (hsi
 
 /-! ### Call helpers (`call` + callee + return to `pcU (idx + 1)`) -/
 
-theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x2010 + 4 * k := by
-  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega),
-    show (US : Word).toNat = 0x2010 from rfl]; omega
+theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = US.toNat + 4 * k := by
+  have hbase : US.toNat < 2 ^ 32 := by decide
+  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
 
 theorem pcU_even {k : Nat} (hk : k < 1000) : pcU k &&& ~~~1#64 = pcU k :=
-  and_not1_of_even (by rw [pcU_toNat hk]; omega)
+  and_not1_of_even (by
+    have aligned := codeAt_us.2.1
+    rw [pcU_toNat hk]
+    omega)
 
 theorem us_call_getbits (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : Bytes S_BYTES)
     (hsig : SigBitsAt s0 sig) (idx : Nat) (w : BitVec 32) (off : BitVec 21) (hw : usLit[idx]? = some w)

@@ -84,12 +84,14 @@ def splitFn (π : I → Prop) [DecidablePred π] : (I → V) ≃ ({i // π i} �
     · show (if hi : π b.1 then p1 ⟨b.1, hi⟩ else p2 ⟨b.1, hi⟩) = p2 b
       rw [dif_neg b.2]
 
-/-- Functions `W → V` constrained to a set `B` on a finite set `A0` of coordinates. -/
-theorem card_filter_forall_mem {W : Type} [Fintype W] [DecidableEq W] (A0 : Finset W) (B : Finset V) :
-    (Finset.univ.filter fun f : W → V => ∀ a ∈ A0, f a ∈ B).card * Fintype.card V ^ A0.card =
-      B.card ^ A0.card * Fintype.card V ^ Fintype.card W := by
-  have hpi : (Finset.univ.filter fun f : W → V => ∀ a ∈ A0, f a ∈ B) =
-      Fintype.piFinset fun a => if a ∈ A0 then B else Finset.univ := by
+/-- Functions `W → V` constrained, on a finite set `A0` of coordinates, to per-coordinate sets `B a` of one
+    common size `b`. -/
+theorem card_filter_forall_mem {W : Type} [Fintype W] [DecidableEq W] (A0 : Finset W) (B : W → Finset V)
+    (b : ℕ) (hB : ∀ a ∈ A0, (B a).card = b) :
+    (Finset.univ.filter fun f : W → V => ∀ a ∈ A0, f a ∈ B a).card * Fintype.card V ^ A0.card =
+      b ^ A0.card * Fintype.card V ^ Fintype.card W := by
+  have hpi : (Finset.univ.filter fun f : W → V => ∀ a ∈ A0, f a ∈ B a) =
+      Fintype.piFinset fun a => if a ∈ A0 then B a else Finset.univ := by
     ext f
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset]
     constructor
@@ -104,10 +106,11 @@ theorem card_filter_forall_mem {W : Type} [Fintype W] [DecidableEq W] (A0 : Fins
     ext a; simp
   have hsplit := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset W)) (fun a => a ∈ A0)
   rw [hcardA, Finset.card_univ] at hsplit
-  have hfun : (fun a : W => (if a ∈ A0 then B else (Finset.univ : Finset V)).card) =
-      fun a => if a ∈ A0 then B.card else Fintype.card V := by
+  have hfun : (fun a : W => (if a ∈ A0 then B a else (Finset.univ : Finset V)).card) =
+      fun a => if a ∈ A0 then (B a).card else Fintype.card V := by
     funext a; split_ifs <;> simp
-  rw [hpi, Fintype.card_piFinset, hfun, Finset.prod_ite, Finset.prod_const, Finset.prod_const, hcardA]
+  rw [hpi, Fintype.card_piFinset, hfun, Finset.prod_ite, hcardA, Finset.prod_congr rfl hB, Finset.prod_const,
+    Finset.prod_const]
   rw [mul_assoc, ← pow_add]
   congr 2
   omega
@@ -115,47 +118,55 @@ theorem card_filter_forall_mem {W : Type} [Fintype W] [DecidableEq W] (A0 : Fins
 /-- **Conditional count.**  If the constrained coordinate set `A g ⊆ {π}` depends on `g` only through its `¬π`
 coordinates and always has `m` elements, then `#{g | ∀ a ∈ A g, g a ∈ B} · |V|^m = |I → V| · |B|^m`. -/
 theorem card_split_count (π : I → Prop) [DecidablePred π] [Inhabited V]
-    (A : (I → V) → Finset {i // π i}) (B : Finset V) (m : ℕ)
+    (A : (I → V) → Finset {i // π i}) (B : (I → V) → {i // π i} → Finset V) (b m : ℕ)
     (hA : ∀ g g' : I → V, (∀ i, ¬ π i → g i = g' i) → A g = A g')
+    (hBdep : ∀ g g' : I → V, (∀ i, ¬ π i → g i = g' i) → B g = B g')
+    (hBcard : ∀ g, ∀ a ∈ A g, (B g a).card = b)
     (hm : ∀ g, (A g).card = m) :
-    (Finset.univ.filter fun g : I → V => ∀ a ∈ A g, g a.1 ∈ B).card * Fintype.card V ^ m =
-      Fintype.card (I → V) * B.card ^ m := by
+    (Finset.univ.filter fun g : I → V => ∀ a ∈ A g, g a.1 ∈ B g a).card * Fintype.card V ^ m =
+      Fintype.card (I → V) * b ^ m := by
   set e := splitFn (V := V) π with he
-  have h1 : (Finset.univ.filter fun g : I → V => ∀ a ∈ A g, g a.1 ∈ B).card =
+  have h1 : (Finset.univ.filter fun g : I → V => ∀ a ∈ A g, g a.1 ∈ B g a).card =
       (Finset.univ.filter fun p : ({i // π i} → V) × ({i // ¬ π i} → V) =>
-        ∀ a ∈ A (e.symm p), (e.symm p) a.1 ∈ B).card := by
+        ∀ a ∈ A (e.symm p), (e.symm p) a.1 ∈ B (e.symm p) a).card := by
     rw [← Fintype.card_subtype, ← Fintype.card_subtype]
     exact Fintype.card_congr (e.subtypeEquiv fun g => by simp)
   have h2 : (Finset.univ.filter fun p : ({i // π i} → V) × ({i // ¬ π i} → V) =>
-        ∀ a ∈ A (e.symm p), (e.symm p) a.1 ∈ B).card =
+        ∀ a ∈ A (e.symm p), (e.symm p) a.1 ∈ B (e.symm p) a).card =
       ∑ gN : {i // ¬ π i} → V, (Finset.univ.filter fun gW : {i // π i} → V =>
-        ∀ a ∈ A (e.symm (gW, gN)), (e.symm (gW, gN)) a.1 ∈ B).card := by
+        ∀ a ∈ A (e.symm (gW, gN)), (e.symm (gW, gN)) a.1 ∈ B (e.symm (gW, gN)) a).card := by
     rw [Finset.card_filter, ← Finset.univ_product_univ, Finset.sum_product, Finset.sum_comm]
     refine Finset.sum_congr rfl fun gN _ => ?_
     rw [Finset.card_filter]
   have h3 : ∀ (gN : {i // ¬ π i} → V) (gW : {i // π i} → V),
-      (∀ a ∈ A (e.symm (gW, gN)), (e.symm (gW, gN)) a.1 ∈ B) ↔
-        (∀ a ∈ A (e.symm (default, gN)), gW a ∈ B) := by
+      (∀ a ∈ A (e.symm (gW, gN)), (e.symm (gW, gN)) a.1 ∈ B (e.symm (gW, gN)) a) ↔
+        (∀ a ∈ A (e.symm (default, gN)), gW a ∈ B (e.symm (default, gN)) a) := by
     intro gN gW
     have hAeq : A (e.symm (gW, gN)) = A (e.symm (default, gN)) := by
       refine hA _ _ fun i hi => ?_
       show (if h : π i then gW ⟨i, h⟩ else gN ⟨i, h⟩) = (if h : π i then (default : {i // π i} → V) ⟨i, h⟩ else gN ⟨i, h⟩)
       rw [dif_neg hi, dif_neg hi]
-    rw [hAeq]
+    have hBeq : B (e.symm (gW, gN)) = B (e.symm (default, gN)) := by
+      refine hBdep _ _ fun i hi => ?_
+      show (if h : π i then gW ⟨i, h⟩ else gN ⟨i, h⟩) = (if h : π i then (default : {i // π i} → V) ⟨i, h⟩ else gN ⟨i, h⟩)
+      rw [dif_neg hi, dif_neg hi]
+    rw [hAeq, hBeq]
     refine forall₂_congr fun a _ => ?_
-    show (if h : π a.1 then gW ⟨a.1, h⟩ else gN ⟨a.1, h⟩) ∈ B ↔ gW a ∈ B
+    show (if h : π a.1 then gW ⟨a.1, h⟩ else gN ⟨a.1, h⟩) ∈ B (e.symm (default, gN)) a ↔
+      gW a ∈ B (e.symm (default, gN)) a
     rw [dif_pos a.2]
   have h4 : ∀ gN : {i // ¬ π i} → V,
       (Finset.univ.filter fun gW : {i // π i} → V =>
-        ∀ a ∈ A (e.symm (gW, gN)), (e.symm (gW, gN)) a.1 ∈ B).card * Fintype.card V ^ m =
-      B.card ^ m * Fintype.card V ^ Fintype.card {i // π i} := by
+        ∀ a ∈ A (e.symm (gW, gN)), (e.symm (gW, gN)) a.1 ∈ B (e.symm (gW, gN)) a).card * Fintype.card V ^ m =
+      b ^ m * Fintype.card V ^ Fintype.card {i // π i} := by
     intro gN
     have hf : (Finset.univ.filter fun gW : {i // π i} → V =>
-        ∀ a ∈ A (e.symm (gW, gN)), (e.symm (gW, gN)) a.1 ∈ B) =
-        Finset.univ.filter fun gW : {i // π i} → V => ∀ a ∈ A (e.symm (default, gN)), gW a ∈ B :=
+        ∀ a ∈ A (e.symm (gW, gN)), (e.symm (gW, gN)) a.1 ∈ B (e.symm (gW, gN)) a) =
+        Finset.univ.filter fun gW : {i // π i} → V =>
+          ∀ a ∈ A (e.symm (default, gN)), gW a ∈ B (e.symm (default, gN)) a :=
       Finset.filter_congr fun gW _ => h3 gN gW
     rw [hf, ← hm (e.symm (default, gN))]
-    exact card_filter_forall_mem _ B
+    exact card_filter_forall_mem _ (B (e.symm (default, gN))) b (hBcard _)
   rw [h1, h2, Finset.sum_mul, Finset.sum_congr rfl fun gN _ => h4 gN, Finset.sum_const, Finset.card_univ,
     smul_eq_mul, Fintype.card_fun, Fintype.card_fun]
   have hIW : Fintype.card {i // π i} + Fintype.card {i // ¬ π i} = Fintype.card I := by
@@ -264,6 +275,21 @@ theorem card_searchSet (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (
   obtain ⟨ex, ec⟩ := wQ_inj l.isLt hx1 hx2 hc1 hc2 h1
   exact Subtype.ext (Prod.ext ex ec)
 
+theorem searchPt_injective (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
+    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256) :
+    Function.Injective (searchPt D hD s l S hS g) := by
+  intro xc1 xc2 heq
+  have h1 := congrArg (fun a : WotsCoord D => a.1.1) heq
+  change wQ (extend D ∅ g) s l.val xc1.1.1 xc1.1.2 = wQ (extend D ∅ g) s l.val xc2.1.1 xc2.1.2 at h1
+  have hm1 := Finset.mem_product.mp xc1.2
+  have hm2 := Finset.mem_product.mp xc2.2
+  have hx1 := lt_trans (Finset.mem_range.mp (hS hm1.1)) (prLeaves_lt l)
+  have hx2 := lt_trans (Finset.mem_range.mp (hS hm2.1)) (prLeaves_lt l)
+  have hc1 := lt_trans (Finset.mem_range.mp hm1.2) (htRadix_lt l)
+  have hc2 := lt_trans (Finset.mem_range.mp hm2.2) (htRadix_lt l)
+  obtain ⟨ex, ec⟩ := wQ_inj l.isLt hx1 hx2 hc1 hc2 h1
+  exact Subtype.ext (Prod.ext ex ec)
+
 theorem searchSet_congr (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
     (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g g' : D → BitVec 256)
     (hgg : ∀ a : D, ¬ queryTag a.1 = TAG_H_WOTS → g a = g' a) :
@@ -274,13 +300,63 @@ theorem searchSet_congr (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) 
   unfold searchSet
   rw [hpt]
 
-/-- The rejected `H_wots` answers of layer `l`. -/
-def rejSet (l : ℕ) : Finset (BitVec 256) := Finset.univ.filter fun a => decodeHWots l a = none
+/-- The rejected `H_wots` answers at table coordinate `a`: those the carry decoder rejects for the target of the
+    leaf whose search reads `a` (every answer when no search of `S` reads `a`). -/
+noncomputable def rejAt (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
+    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256) (a : WotsCoord D) : Finset (BitVec 256) := by
+  classical
+  exact Finset.univ.filter fun u => ∀ xc : {xc // xc ∈ S ×ˢ Finset.range (htRadix l.val)},
+    searchPt D hD s l S hS g xc = a → decodeHWotsT l.val (tgX (extend D ∅ g) s l.val xc.1.1) u = none
 
-/-- All leaves of `S` fail ⟺ every read coordinate holds a rejected answer. -/
+theorem mem_rejAt_searchPt (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
+    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256)
+    (xc : {xc // xc ∈ S ×ˢ Finset.range (htRadix l.val)}) (u : BitVec 256) :
+    u ∈ rejAt D hD s l S hS g (searchPt D hD s l S hS g xc) ↔
+      decodeHWotsT l.val (tgX (extend D ∅ g) s l.val xc.1.1) u = none := by
+  classical
+  unfold rejAt
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  constructor
+  · intro H; exact H xc rfl
+  · intro H xc' heq
+    rw [searchPt_injective D hD s l S hS g heq]; exact H
+
+theorem card_rejAt (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
+    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256) :
+    ∀ a ∈ searchSet D hD s l S hS g, (rejAt D hD s l S hS g a).card = rejCount l.val := by
+  classical
+  intro a ha
+  unfold searchSet at ha
+  obtain ⟨xc, _, rfl⟩ := Finset.mem_image.mp ha
+  have hset : rejAt D hD s l S hS g (searchPt D hD s l S hS g xc) =
+      Finset.univ.filter (fun u : BitVec 256 =>
+        decodeHWotsT l.val (tgX (extend D ∅ g) s l.val xc.1.1) u = none) := by
+    ext u
+    rw [mem_rejAt_searchPt]
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  rw [hset]
+  exact card_decodeHWotsT_none l.val (tgX_lt (extend D ∅ g) s l.val xc.1.1)
+
+theorem rejAt_congr (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
+    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g g' : D → BitVec 256)
+    (hgg : ∀ a : D, ¬ queryTag a.1 = TAG_H_WOTS → g a = g' a) :
+    rejAt D hD s l S hS g = rejAt D hD s l S hS g' := by
+  classical
+  have hh := extend_agree_t01 D hgg
+  have hpt : searchPt D hD s l S hS g = searchPt D hD s l S hS g' :=
+    funext fun xc => Subtype.ext (Subtype.ext (wQ_congr hh s l.val xc.1.1 xc.1.2))
+  funext a
+  unfold rejAt
+  rw [hpt]
+  refine Finset.filter_congr fun u _ => ?_
+  refine forall_congr' fun xc => ?_
+  rw [tgX_congr hh s l.val xc.1.1]
+
+/-- All leaves of `S` fail ⟺ every read coordinate holds an answer rejected at that coordinate. -/
 theorem allFail_iff (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
     (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256) :
-    (∀ x ∈ S, FX (extend D ∅ g) s l x = true) ↔ ∀ a ∈ searchSet D hD s l S hS g, g a.1 ∈ rejSet l.val := by
+    (∀ x ∈ S, FX (extend D ∅ g) s l x = true) ↔
+      ∀ a ∈ searchSet D hD s l S hS g, g a.1 ∈ rejAt D hD s l S hS g a := by
   constructor
   · intro H a ha
     unfold searchSet at ha
@@ -290,7 +366,7 @@ theorem allFail_iff (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l :
     have hq : wQ (extend D ∅ g) s l.val xc.1.1 xc.1.2 ∈ D :=
       wQ_mem hD _ s l (Finset.mem_range.mp (hS hm.1)) (Finset.mem_range.mp hm.2)
     rw [extend_empty_apply D g (wQ (extend D ∅ g) s l.val xc.1.1 xc.1.2), dif_pos hq] at hfail
-    simp only [rejSet, Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [mem_rejAt_searchPt]
     exact hfail
   · intro H x hx
     rw [FX_eq_true]
@@ -298,7 +374,7 @@ theorem allFail_iff (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l :
     have hmem : ((x, c) : ℕ × ℕ) ∈ S ×ˢ Finset.range (htRadix l.val) :=
       Finset.mem_product.mpr ⟨hx, Finset.mem_range.mpr hc⟩
     have ha := H _ (Finset.mem_image_of_mem _ (Finset.mem_attach _ ⟨(x, c), hmem⟩))
-    simp only [rejSet, Finset.mem_filter, Finset.mem_univ, true_and] at ha
+    rw [mem_rejAt_searchPt] at ha
     have hq : wQ (extend D ∅ g) s l.val x c ∈ D := wQ_mem hD _ s l (Finset.mem_range.mp (hS hx)) hc
     rw [extend_empty_apply D g (wQ (extend D ∅ g) s l.val x c), dif_pos hq]
     exact ha
@@ -311,13 +387,16 @@ theorem card_allFail (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l 
         (2 ^ 256) ^ (S.card * htRadix l.val) =
       Fintype.card (D → BitVec 256) * rejCount l.val ^ (S.card * htRadix l.val) := by
   have hf : (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true) =
-      Finset.univ.filter fun g : D → BitVec 256 => ∀ a ∈ searchSet D hD s l S hS g, g a.1 ∈ rejSet l.val :=
+      Finset.univ.filter fun g : D → BitVec 256 =>
+        ∀ a ∈ searchSet D hD s l S hS g, g a.1 ∈ rejAt D hD s l S hS g a :=
     Finset.filter_congr fun g _ => allFail_iff D hD s l S hS g
-  have hrej : (rejSet l.val).card = rejCount l.val := card_decodeHWots_none l.val
   have hV : Fintype.card (BitVec 256) = 2 ^ 256 := card_bitVec_any 256
-  rw [hf, ← hrej, ← hV]
-  exact card_split_count (fun a : D => queryTag a.1 = TAG_H_WOTS) (searchSet D hD s l S hS) (rejSet l.val)
+  rw [hf, ← hV]
+  exact card_split_count (fun a : D => queryTag a.1 = TAG_H_WOTS) (searchSet D hD s l S hS)
+    (rejAt D hD s l S hS) (rejCount l.val)
     (S.card * htRadix l.val) (fun g g' hgg => searchSet_congr D hD s l S hS g g' hgg)
+    (fun g g' hgg => rejAt_congr D hD s l S hS g g' hgg)
+    (fun g => card_rejAt D hD s l S hS g)
     (fun g => card_searchSet D hD s l S hS g)
 
 /-- **Independence conditional on all non-`H_wots` answers.**  Fix every non-`H_wots` table entry `gN` (circuit, PRF,
@@ -333,6 +412,7 @@ theorem card_allFail_fiber (D : Finset Query) (hD : CoversWots D) (s : BitVec 12
       rejCount l.val ^ (S.card * htRadix l.val) * (2 ^ 256) ^ Fintype.card (WotsCoord D) := by
   set e := splitFn (V := BitVec 256) (fun a : D => queryTag a.1 = TAG_H_WOTS) with he
   set A0 := searchSet D hD s l S hS (e.symm (default, gN)) with hA0
+  set B0 := rejAt D hD s l S hS (e.symm (default, gN)) with hB0
   have hsym : ∀ (gW : WotsCoord D → BitVec 256) (a : WotsCoord D), (e.symm (gW, gN)) a.1 = gW a := by
     intro gW a
     show (if h : queryTag a.1.1 = TAG_H_WOTS then gW ⟨a.1, h⟩ else gN ⟨a.1, h⟩) = gW a
@@ -344,18 +424,23 @@ theorem card_allFail_fiber (D : Finset Query) (hD : CoversWots D) (s : BitVec 12
       (if h : queryTag a.1 = TAG_H_WOTS then (default : WotsCoord D → BitVec 256) ⟨a, h⟩ else gN ⟨a, h⟩)
     rw [dif_neg ha, dif_neg ha]
   have key : ∀ gW : WotsCoord D → BitVec 256,
-      (∀ x ∈ S, FX (extend D ∅ (e.symm (gW, gN))) s l x = true) ↔ ∀ a ∈ A0, gW a ∈ rejSet l.val := by
+      (∀ x ∈ S, FX (extend D ∅ (e.symm (gW, gN))) s l x = true) ↔ ∀ a ∈ A0, gW a ∈ B0 a := by
     intro gW
     refine (allFail_iff D hD s l S hS _).trans ?_
-    rw [hA gW]
+    have hB : rejAt D hD s l S hS (e.symm (gW, gN)) = B0 := by
+      refine rejAt_congr D hD s l S hS _ _ fun a ha => ?_
+      show (if h : queryTag a.1 = TAG_H_WOTS then gW ⟨a, h⟩ else gN ⟨a, h⟩) =
+        (if h : queryTag a.1 = TAG_H_WOTS then (default : WotsCoord D → BitVec 256) ⟨a, h⟩ else gN ⟨a, h⟩)
+      rw [dif_neg ha, dif_neg ha]
+    rw [hA gW, hB]
     exact forall₂_congr fun a _ => by rw [hsym gW a]
   have hf : (Finset.univ.filter fun gW : WotsCoord D → BitVec 256 =>
         ∀ x ∈ S, FX (extend D ∅ (e.symm (gW, gN))) s l x = true) =
-      Finset.univ.filter fun gW : WotsCoord D → BitVec 256 => ∀ a ∈ A0, gW a ∈ rejSet l.val :=
+      Finset.univ.filter fun gW : WotsCoord D → BitVec 256 => ∀ a ∈ A0, gW a ∈ B0 a :=
     Finset.filter_congr fun gW _ => key gW
   have hcard : A0.card = S.card * htRadix l.val := card_searchSet D hD s l S hS _
-  have h := card_filter_forall_mem A0 (rejSet l.val)
-  rw [hcard, card_bitVec_any, show (rejSet l.val).card = rejCount l.val from card_decodeHWots_none l.val] at h
+  have h := card_filter_forall_mem A0 B0 (rejCount l.val) (card_rejAt D hD s l S hS _)
+  rw [hcard, card_bitVec_any] at h
   rw [hf]
   exact h
 
@@ -869,7 +954,9 @@ theorem leafFail_congr_notHMsg {h h' : Hash} (hh : ∀ q, queryTag q ≠ TAG_H_M
     have e2 : ans h' (wQ h skSeed l x c) = ans h' (wQ h' skSeed l x c) := congrArg (ans h') hq
     exact e1.trans e2
   unfold leafFail
-  exact forall₂_congr fun c _ => Iff.of_eq (congrArg (fun a : BitVec 256 => decodeHWots l a = none) (hw c))
+  rw [tgX_congr h01 skSeed l x]
+  exact forall₂_congr fun c _ =>
+    Iff.of_eq (congrArg (fun a : BitVec 256 => decodeHWotsT l (tgX h' skSeed l x) a = none) (hw c))
 
 /-- **Independence of the trials from the path verdict.**  `pathOK` reads no `H_msg` answer: two oracles that agree
 on every non-`H_msg` query give the same verdict (so the `H_msg` trial answers, at distinct inputs, are independent of

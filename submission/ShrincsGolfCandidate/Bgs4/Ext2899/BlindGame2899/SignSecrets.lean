@@ -44,7 +44,7 @@ attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux 
 /-- Planted result of the layer-`l` `H_wots` search at position `pos`. -/
 noncomputable def plantedWots {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (l : Fin D_LAYERS)
     (pos : Fin (2 ^ H_TOTAL)) : Option (Nat × WotsDigits) :=
-  firstSome (decodeHWots l.val) (htSearchCap mWots l.val)
+  firstSome (decodeHWotsT l.val 0) (htSearchCap mWots l.val)
     (vecPrefix (htSearchCap mWots l.val) (htSearchCap_le mWots l.val) (ω.wotsRaw (wotsLeafOfPos l pos)))
 
 /-- One PR trial from secrets: `H_msg` from `base` at `R_i`, then the four planted searches. -/
@@ -210,17 +210,20 @@ theorem honestWotsSearch_fullOverlay {mFts : Nat} (base : Hash) (ω : FullSecret
   have hkEq : htMaxCtr l.val = k := (htSearchCap_M_WOTS l.val l.isLt).symm
   have hev := eval_searchLoop_eq_firstSome (fullOverlay base ω)
     (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2)
-    (decodeHWots w.l.val) k 0 (vecPrefix k (htSearchCap_le M_WOTS l.val) (ω.wotsRaw w))
+    (decodeHWotsT w.l.val (honestTarget ω.v w)) k 0 (vecPrefix k (htSearchCap_le M_WOTS l.val) (swapRaw ω w))
     (fun c hc => by
       rw [Nat.zero_add]
       exact fullOverlay_wireHWots M_WOTS_le_pow24 base ω w c hc)
   change evalWithAnswerFn (fullOverlay base ω) (searchLoop
       (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2)
-      (decodeHWots w.l.val) (htMaxCtr l.val) 0) = _
+      (decodeHWotsT w.l.val (honestTarget ω.v w)) (htMaxCtr l.val) 0) = _
   have hmap0 : ∀ o : Option (Nat × WotsDigits), (fun p : Nat × WotsDigits => (0 + p.1, p.2)) <$> o = o := by
     intro o; cases o <;> simp
   rw [hkEq, hev, hmap0]
-  rfl
+  exact firstSome_map_eq (decodeHWotsT w.l.val (honestTarget ω.v w)) (decodeHWotsT w.l.val 0)
+    (carrySwap w.l.val (honestTarget ω.v w))
+    (decodeHWotsT_carrySwap w.l.val (honestTarget_lt ω.v w)) k
+    (vecPrefix k (htSearchCap_le M_WOTS l.val) (ω.wotsRaw w))
 
 /-- EXT-8's `TrialRejected` under `fullOverlay` is "the secret trial returns `none`". -/
 theorem trialRejected_iff {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WOTS) (msg : Message) (i : Nat) :

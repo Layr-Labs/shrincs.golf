@@ -69,14 +69,14 @@ noncomputable def badNowStep (ch : Check) (sk : SecretKey) (v : CircuitVals) : B
         | none => false
 
 /-- `tag4Ans` entry produced by one non-`H_msg` check, if any. -/
-noncomputable def tag4Step (ch : Check) : Option (WotsLeaf × BitVec 256) :=
+noncomputable def tag4Step (v : CircuitVals) (ch : Check) : Option (WotsLeaf × BitVec 256) :=
   match frame ch.2.2.1 with
   | some _ => none
   | none =>
     if queryTag ch.2.2.1 = TAG_PRF ∨ queryTag ch.2.2.1 = TAG_PRF_MSG then none
     else
       match wotsFrame ch.2.2.1 with
-      | some (w, _, _, _) => some (w, ch.2.2.2)
+      | some (w, _, _, _) => some (w, carryNorm w.l.val (honestTarget v w) ch.2.2.2)
       | none => none
 
 /-- Exact `DetState` reconstructed from a `LazySt` and full secrets `(sk, v)`. -/
@@ -89,7 +89,7 @@ noncomputable def reconstructDet (ls : LazySt) (sk : SecretKey) (v : CircuitVals
     honestH := ls.honestH
     badNow := ls.checks.any (fun ch => badNowStep ch sk v)
     tag3 := ls.tag3
-    tag4Ans := ls.checks.filterMap tag4Step }
+    tag4Ans := ls.checks.filterMap (tag4Step v) }
 
 theorem reconstructDet_log (ls : LazySt) (sk : SecretKey) (v : CircuitVals) :
     (reconstructDet ls sk v).log = ls.log := rfl
@@ -356,9 +356,9 @@ theorem lazySignStep_preserves_inv {D : Finset Query} {sgn : SignProg} {baseH : 
                 exact Option.some.inj this
               have hval : ∀ l : Fin D_LAYERS, wotsValid l.val (![cw0, cw1, cw2, cw3] l) := by
                 intro l
-                have hs := firstSome_some_spec (decodeHWots l.val) (htSearchCap M_WOTS l.val) _ _ _ (hwt l)
+                have hs := firstSome_some_spec (decodeHWotsT l.val 0) (htSearchCap M_WOTS l.val) _ _ _ (hwt l)
                 obtain ⟨_, hdec, _⟩ := hs
-                exact decodeHWots_valid hdec
+                exact decodeHWotsT_valid hdec
               refine ⟨⟨signedConsistent_updateSw4 hinv.hcons gd _ _ hagree hval, ?_, hinv.hcache, hinv.hcnt⟩, rfl⟩
               intro w p hp
               dsimp only at hp

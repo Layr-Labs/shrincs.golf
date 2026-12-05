@@ -387,7 +387,7 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
       (fun t res cost =>
         HbtMergedPost s targetLeaf layer ob ab sI height t res ∧
         cost.steps ≤ htBuildTreeMaxSteps height ∧
-        cost.cycles ≤ htBuildTreeMaxCycles layer height) := by
+        cost.cycles ≤ htBuildTreeMaxCycles height) := by
   obtain ⟨k, rfl⟩ : ∃ k, height = k + 1 := ⟨height - 1, by omega⟩
   have hl : layer < 16 := by omega
   obtain ⟨s1, hstPro, hpc1, hregsPro, hmemPro, hsp_saved, hs1_2, hs1_22, hs1_23, hs1_17⟩ :=
@@ -440,7 +440,7 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
     (SimRun.bind (m₂ := 13 + subtreeMaxSteps k + 31)
       (P₂ := fun _ _ _ t res c =>
         HbtMergedPost s targetLeaf layer ob ab sI (k + 1) t res ∧
-        c.steps ≤ 13 + subtreeMaxSteps k + 31 ∧ c.cycles ≤ 13 + subtreeMaxCycles layer k + 31)
+        c.steps ≤ 13 + subtreeMaxSteps k + 31 ∧ c.cycles ≤ 13 + subtreeMaxCycles k + 31)
       hleft (fun u1 lRes c1
         ⟨hu1_pc, hu1_22, hu1_24, hu1_25, hu1_14, hu1_15, hu1_16, _, hregsL, hhighL, hnarrL, hstkL, htsL,
           hinL, hsibL, hstL, hcyL⟩ _ => by

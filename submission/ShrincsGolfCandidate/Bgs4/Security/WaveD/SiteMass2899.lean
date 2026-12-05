@@ -271,6 +271,50 @@ theorem probEvent_uniform_decodeHWots_le (l : Nat) (v : WotsDigits) :
     have : (2 : Nat) ^ 256 = 2 ^ 120 * 2 ^ 136 := by rw [← pow_add]
     rw [this]; ring_nf; exact le_rfl
 
+/-- **`H_wots` hit with the carry** (`489/2¹³⁶` for every codeword and target): `decodeHWotsT l t x = some v` w.p. `≤ 489/2¹³⁶`. -/
+theorem probEvent_uniform_decodeHWotsT_le (l t : Nat) (v : WotsDigits) :
+    Pr[fun x : BitVec 256 => decodeHWotsT l t x = some v | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
+      fr WOTS_HIT_K (2 ^ 136) := by
+  refine (probEvent_uniform_toNat_le 256
+    (fun n => n % 2 ^ 64 = (wotsEnc0 l v % htC0 l + htC0 l * t) ∧
+      ((n / 2 ^ 64) % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ (n / 2 ^ 64) % 2 ^ 72 % htW1 l = wotsEnc1 l v)) _ ?_).trans ?_
+  · intro x hx
+    obtain ⟨_, h0, h1, h2⟩ := (decodeHWotsT_some_iff l t x v).mp hx
+    simp only [hWotsW0, hWotsW1, toNat_extract, pow_zero, Nat.div_one] at h0 h1 h2
+    exact ⟨h0, h1, h2⟩
+  · have h256 : (2 : Nat) ^ 256 = 2 ^ 64 * 2 ^ 192 := by rw [← pow_add]
+    have hc := card_range_mul_filter (2 ^ 64) (fun a => a = (wotsEnc0 l v % htC0 l + htC0 l * t))
+      (fun m => m % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ m % 2 ^ 72 % htW1 l = wotsEnc1 l v) (2 ^ 192)
+    have h1 := card_filter_eq_le (2 ^ 64) ((wotsEnc0 l v % htC0 l + htC0 l * t))
+    have hc2 := card_range_mul_filter (2 ^ 72) (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v)
+      (fun _ => True) (2 ^ 120)
+    rw [← pow_add, card_true] at hc2
+    have hc2' : ((Finset.range (2 ^ 192)).filter
+        (fun m => m % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ m % 2 ^ 72 % htW1 l = wotsEnc1 l v)).card =
+        ((Finset.range (2 ^ 72)).filter
+          (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v)).card * 2 ^ 120 := by
+      simpa only [and_true] using hc2
+    have hwin : ((Finset.range (2 ^ 72)).filter
+        (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v)).card ≤ WOTS_HIT_K := by
+      by_cases hb : wotsEnc1 l v < htW1 l
+      · exact (HitMult.card_mod_window hb (wots_cap1 l)).le
+      · have : (Finset.range (2 ^ 72)).filter
+            (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v) = ∅ := by
+          apply Finset.filter_false_of_mem
+          intro y _ ⟨_, hy⟩
+          exact hb (hy ▸ Nat.mod_lt _ (htW1_pos l))
+        rw [this]; exact Nat.zero_le _
+    have hcard : ((Finset.range (2 ^ 256)).filter
+        (fun n => n % 2 ^ 64 = (wotsEnc0 l v % htC0 l + htC0 l * t) ∧
+          ((n / 2 ^ 64) % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ (n / 2 ^ 64) % 2 ^ 72 % htW1 l = wotsEnc1 l v))).card ≤
+        1 * (WOTS_HIT_K * 2 ^ 120) := by
+      rw [h256, hc, hc2']
+      exact Nat.mul_le_mul h1 (Nat.mul_le_mul_right _ hwin)
+    refine (fr_le_fr (by positivity) (by positivity) (Nat.mul_le_mul_right (2 ^ 256) hcard)).trans ?_
+    apply fr_le_fr (by positivity) (by positivity)
+    have : (2 : Nat) ^ 256 = 2 ^ 120 * 2 ^ 136 := by rw [← pow_add]
+    rw [this]; ring_nf; exact le_rfl
+
 /-! ### The 2,899 B per-tag table at `c − 2⁻¹⁸²` -/
 
 /-- `c = 2/M_c + 2⁻¹⁷⁹ = (2⁵⁸ + 67)/(67·2¹⁷⁹)`. -/

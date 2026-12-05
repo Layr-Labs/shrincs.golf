@@ -193,7 +193,8 @@ theorem submission_keygenBudget (hcomp : CompRefines) :
   exact moment_of_bound COMPRESSION_TAIL_PARAMETER BUDGET_KEYGEN KEYGEN_PAD_BLOCKS
     (by unfold BUDGET_KEYGEN; norm_num) keygen_pad_blocks_le
 
-/-- **Verification compression limit**: every verify input spends `≤ 2,368` blocks, `5024 · 2368 ≤ 4121 · 2898`. -/
+/-- **Verification compression limit**: every verify input (a transmitted signature `w`, verified as
+    `PublicWire.widen w`) spends `≤ 2,356` blocks, `5024 · 2356 ≤ 4121 · 2895` (cap `2,374`). -/
 theorem submission_verificationCompressionLimit (hcomp : CompRefines) :
     submission.VerificationCompressionLimit := by
   intro h input
@@ -201,6 +202,6 @@ theorem submission_verificationCompressionLimit (hcomp : CompRefines) :
   rw [hcomp h .verify (msg, pk, w)]
   have hle : compBlocks h (verifyIdeal (msg, pk, PublicWire.widen w)) ≤ VERIFY_MAX_BLOCKS :=
     compBlocks_verifyIdeal_le h (msg, pk, PublicWire.widen w)
-  exact le_trans (Nat.mul_le_mul_left VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR hle) verify_blocks_le
+  exact le_trans (Nat.mul_le_mul_left VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR hle) verify_blocks_le_pub
 
 end ShrincsGolfCandidate.Bgs4.Budgets

@@ -48,17 +48,18 @@ private def layer2 (D : Finset Query) (skPrf : BitVec 128)
       let q := wirePrfMsg skPrf msg
       if hq : q ∈ D then Function.update g2 ⟨q, hq⟩ (prfMsg msg) else g2
 
-private def layer4 (mWots : Nat) (D : Finset Query) (pr : WotsLeaf → Node × Node)
+private def layer4 (mWots : Nat) (D : Finset Query) (pr : WotsLeaf → Node × Node) (tg : WotsLeaf → Nat)
     (wotsRaw : WotsLeaf → Fin mWots → BitVec 256) (L : List WotsLeaf) (g : D → BitVec 256) :
     D → BitVec 256 :=
   match L with
   | [] => g
   | w :: rest =>
-      overlaySearchAux (decodeHWots w.l.val)
+      overlaySearchAux (decodeHWotsT w.l.val (tg w))
         (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (pr w).1 (pr w).2)
         D (htSearchCap mWots w.l.val) 0
-        (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (wotsRaw w))
-        (layer4 mWots D pr wotsRaw rest g)
+        (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val)
+          (fun i => carrySwap w.l.val (tg w) (wotsRaw w i)))
+        (layer4 mWots D pr tg wotsRaw rest g)
 
 private theorem wireHWots_inj_on_fuel {mWots k : Nat} (hmWots : mWots ≤ 2 ^ 24) (hk : k ≤ mWots)
     (w : WotsLeaf) (lt rt : Node)
@@ -76,16 +77,16 @@ private theorem wireHWots_inj_on_fuel {mWots k : Nat} (hmWots : mWots ≤ 2 ^ 24
   exact Fin.ext (wireHWots_inj hl hl htr htr hlf hlf hi hj heq).2.2.2.1
 
 private theorem layer4_apply_eq {mWots : Nat} (hmWots : mWots ≤ 2 ^ 24)
-    (D : Finset Query) (pr : WotsLeaf → Node × Node)
+    (D : Finset Query) (pr : WotsLeaf → Node × Node) (tg : WotsLeaf → Nat)
     (wotsRaw : WotsLeaf → Fin mWots → BitVec 256) (L : List WotsLeaf) (g : D → BitVec 256) (q : D) :
-    layer4 mWots D pr wotsRaw L g q =
+    layer4 mWots D pr tg wotsRaw L g q =
       match wotsFrame q.val with
       | some (w, c, lt, rt) =>
           letI := Classical.propDecidable
           if h : w ∈ L ∧ (lt, rt) = pr w ∧
-              inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
-                (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (wotsRaw w)) c then
-            wotsRaw w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩
+              inSearchPrefix (decodeHWotsT w.l.val (tg w)) (htSearchCap mWots w.l.val)
+                (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (fun i => carrySwap w.l.val (tg w) (wotsRaw w i))) c then
+            carrySwap w.l.val (tg w) (wotsRaw w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩)
           else g q
       | none => g q := by
   classical
@@ -97,11 +98,11 @@ private theorem layer4_apply_eq {mWots : Nat} (hmWots : mWots ≤ 2 ^ 24)
     unfold layer4
     let kw := htSearchCap mWots w.l.val
     have hkw : kw ≤ mWots := htSearchCap_le mWots w.l.val
-    rw [overlaySearchAux_apply_eq (decodeHWots w.l.val) _ D kw 0
-      (vecPrefix kw hkw (wotsRaw w)) _ (wireHWots_inj_on_fuel hmWots hkw w _ _) q]
+    rw [overlaySearchAux_apply_eq (decodeHWotsT w.l.val (tg w)) _ D kw 0
+      (vecPrefix kw hkw (fun i => carrySwap w.l.val (tg w) (wotsRaw w i))) _ (wireHWots_inj_on_fuel hmWots hkw w _ _) q]
     cases hw : wotsFrame q.val with
     | none =>
-      have hnot : ¬ ∃ c : Fin kw, inSearchPrefix (decodeHWots w.l.val) kw (vecPrefix kw hkw (wotsRaw w)) c.val ∧
+      have hnot : ¬ ∃ c : Fin kw, inSearchPrefix (decodeHWotsT w.l.val (tg w)) kw (vecPrefix kw hkw (fun i => carrySwap w.l.val (tg w) (wotsRaw w i))) c.val ∧
           q.val = wireHWots w.l.val w.tree.val w.leaf.val (0 + c.val) (pr w).1 (pr w).2 := by
         rintro ⟨c, _, heq⟩
         simp only [Nat.zero_add] at heq
@@ -112,19 +113,19 @@ private theorem layer4_apply_eq {mWots : Nat} (hmWots : mWots ≤ 2 ^ 24)
       rcases p with ⟨w', c', lt', rt'⟩
       dsimp only
       by_cases hhit : w' = w ∧ (lt', rt') = pr w ∧
-          inSearchPrefix (decodeHWots w.l.val) kw (vecPrefix kw hkw (wotsRaw w)) c'
+          inSearchPrefix (decodeHWotsT w.l.val (tg w)) kw (vecPrefix kw hkw (fun i => carrySwap w.l.val (tg w) (wotsRaw w i))) c'
       · rcases hhit with ⟨rfl, hpair, hcPref⟩
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj hpair
         have hqEq : q.val = wireHWots w'.l.val w'.tree.val w'.leaf.val c' (pr w').1 (pr w').2 :=
           (wireHWots_of_wotsFrame hw).1
-        have hex : ∃ c : Fin kw, inSearchPrefix (decodeHWots w'.l.val) kw (vecPrefix kw hkw (wotsRaw w')) c.val ∧
+        have hex : ∃ c : Fin kw, inSearchPrefix (decodeHWotsT w'.l.val (tg w')) kw (vecPrefix kw hkw (fun i => carrySwap w'.l.val (tg w') (wotsRaw w' i))) c.val ∧
             q.val = wireHWots w'.l.val w'.tree.val w'.leaf.val (0 + c.val) (pr w').1 (pr w').2 :=
           ⟨⟨c', hcPref.1⟩, hcPref, by simpa using hqEq⟩
         rw [dif_pos hex, dif_pos ⟨List.mem_cons_self, rfl, hcPref⟩]
         have hch : Classical.choose hex = ⟨c', hcPref.1⟩ :=
           wireHWots_inj_on_fuel hmWots hkw w' _ _ _ _ ((Classical.choose_spec hex).2.symm.trans (by simpa using hqEq))
         rw [hch]; rfl
-      · have hnot : ¬ ∃ c : Fin kw, inSearchPrefix (decodeHWots w.l.val) kw (vecPrefix kw hkw (wotsRaw w)) c.val ∧
+      · have hnot : ¬ ∃ c : Fin kw, inSearchPrefix (decodeHWotsT w.l.val (tg w)) kw (vecPrefix kw hkw (fun i => carrySwap w.l.val (tg w) (wotsRaw w i))) c.val ∧
             q.val = wireHWots w.l.val w.tree.val w.leaf.val (0 + c.val) (pr w).1 (pr w).2 := by
           rintro ⟨c, hcPref, heq⟩
           simp only [Nat.zero_add] at heq
@@ -136,12 +137,12 @@ private theorem layer4_apply_eq {mWots : Nat} (hmWots : mWots ≤ 2 ^ 24)
           exact hhit ⟨rfl, rfl, hcPref⟩
         rw [dif_neg hnot, ih, hw]; dsimp only
         by_cases hrest : w' ∈ rest ∧ (lt', rt') = pr w' ∧
-            inSearchPrefix (decodeHWots w'.l.val) (htSearchCap mWots w'.l.val)
-              (vecPrefix (htSearchCap mWots w'.l.val) (htSearchCap_le mWots w'.l.val) (wotsRaw w')) c'
+            inSearchPrefix (decodeHWotsT w'.l.val (tg w')) (htSearchCap mWots w'.l.val)
+              (vecPrefix (htSearchCap mWots w'.l.val) (htSearchCap_le mWots w'.l.val) (fun i => carrySwap w'.l.val (tg w') (wotsRaw w' i))) c'
         · rw [dif_pos hrest, dif_pos ⟨List.mem_cons_of_mem w hrest.1, hrest.2⟩]
         · have hnot' : ¬ (w' ∈ w :: rest ∧ (lt', rt') = pr w' ∧
-              inSearchPrefix (decodeHWots w'.l.val) (htSearchCap mWots w'.l.val)
-                (vecPrefix (htSearchCap mWots w'.l.val) (htSearchCap_le mWots w'.l.val) (wotsRaw w')) c') := by
+              inSearchPrefix (decodeHWotsT w'.l.val (tg w')) (htSearchCap mWots w'.l.val)
+                (vecPrefix (htSearchCap mWots w'.l.val) (htSearchCap_le mWots w'.l.val) (fun i => carrySwap w'.l.val (tg w') (wotsRaw w' i))) c') := by
             rintro ⟨hwm, hnd, hcp⟩
             rcases List.mem_cons.mp hwm with rfl | hwr
             · exact hhit ⟨rfl, hnd, hcp⟩
@@ -496,10 +497,11 @@ private theorem layer1_congr_at (D : Finset Query) (skSeed : BitVec 128) (sv : S
   rw [layer1_apply_eq D skSeed sv Q1 hnd, layer1_apply_eq D skSeed sv Q1 hnd, hg]
 
 private theorem peel_layer4 {α : Type} {mWots : Nat} (hmWots : mWots ≤ 2 ^ 24)
-    (D : Finset Query) (pr : WotsLeaf → Node × Node)
+    (D : Finset Query) (pr : WotsLeaf → Node × Node) (tg : WotsLeaf → Nat)
+    (htg : ∀ w, tg w < 2 ^ CARRY_BITS)
     (L : List WotsLeaf) (hnd : L.Nodup) (k : (D → BitVec 256) → ProbComp α) :
     𝒮[sampleFn L (fun _ => 0) (sampleVec mWots) >>= fun wotsRaw =>
-      tableDraw D >>= fun g => k (layer4 mWots D pr wotsRaw L g)] =
+      tableDraw D >>= fun g => k (layer4 mWots D pr tg wotsRaw L g)] =
     𝒮[tableDraw D >>= k] := by
   induction L generalizing k with
   | nil => simp [sampleFn, layer4]
@@ -508,7 +510,7 @@ private theorem peel_layer4 {α : Type} {mWots : Nat} (hmWots : mWots ≤ 2 ^ 24
     rcases hnd with ⟨hwNot, hndRest⟩
     simp only [sampleFn, layer4, bind_assoc, pure_bind]
     have hEq : ∀ (raw : Fin mWots → BitVec 256) (f : WotsLeaf → Fin mWots → BitVec 256) (g : D → BitVec 256),
-        layer4 mWots D pr (Function.update f w raw) rest g = layer4 mWots D pr f rest g := by
+        layer4 mWots D pr tg (Function.update f w raw) rest g = layer4 mWots D pr tg f rest g := by
       intro raw f g
       funext q
       rw [layer4_apply_eq hmWots, layer4_apply_eq hmWots]
@@ -526,38 +528,49 @@ private theorem peel_layer4 {α : Type} {mWots : Nat} (hmWots : mWots ≤ 2 ^ 24
     rw [evalSPMF_bind_bind_swap]
     have hinner : ∀ f : WotsLeaf → Fin mWots → BitVec 256,
         𝒮[sampleVec mWots >>= fun raw => tableDraw D >>= fun g =>
-          k (overlaySearchAux (decodeHWots w.l.val)
+          k (overlaySearchAux (decodeHWotsT w.l.val (tg w))
             (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (pr w).1 (pr w).2)
             D (htSearchCap mWots w.l.val) 0
-            (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) raw)
-            (layer4 mWots D pr f rest g))] =
-        𝒮[tableDraw D >>= fun g => k (layer4 mWots D pr f rest g)] := by
+            (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val)
+              (fun i => carrySwap w.l.val (tg w) (raw i)))
+            (layer4 mWots D pr tg f rest g))] =
+        𝒮[tableDraw D >>= fun g => k (layer4 mWots D pr tg f rest g)] := by
       intro f
       let kw := htSearchCap mWots w.l.val
       have hkw : kw ≤ mWots := htSearchCap_le mWots w.l.val
-      rw [sampleVec_prefix_map kw hkw (fun raw => tableDraw D >>= fun g =>
-        k (overlaySearchAux (decodeHWots w.l.val)
+      change 𝒮[sampleVec mWots >>= fun raw => (fun r : Fin kw → BitVec 256 => tableDraw D >>= fun g =>
+        k (overlaySearchAux (decodeHWotsT w.l.val (tg w))
           (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (pr w).1 (pr w).2)
-          D kw 0 raw (layer4 mWots D pr f rest g)))]
-      have hcomm : ∀ (raw : Fin kw → BitVec 256) (g : D → BitVec 256),
-          overlaySearchAux (decodeHWots w.l.val)
+          D kw 0 (fun i => carrySwap w.l.val (tg w) (r i)) (layer4 mWots D pr tg f rest g)))
+            (vecPrefix kw hkw raw)] = _
+      rw [sampleVec_prefix_map kw hkw (fun r : Fin kw → BitVec 256 => tableDraw D >>= fun g =>
+        k (overlaySearchAux (decodeHWotsT w.l.val (tg w))
+          (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (pr w).1 (pr w).2)
+          D kw 0 (fun i => carrySwap w.l.val (tg w) (r i)) (layer4 mWots D pr tg f rest g)))]
+      rw [sampleVec_map_bij (carrySwap w.l.val (tg w)) (carrySwap_bijective w.l.val (htg w)) kw
+        (fun raw => tableDraw D >>= fun g =>
+          k (overlaySearchAux (decodeHWotsT w.l.val (tg w))
             (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (pr w).1 (pr w).2)
-            D kw 0 raw (layer4 mWots D pr f rest g) =
-          layer4 mWots D pr f rest
-            (overlaySearchAux (decodeHWots w.l.val)
+            D kw 0 raw (layer4 mWots D pr tg f rest g)))]
+      have hcomm : ∀ (raw : Fin kw → BitVec 256) (g : D → BitVec 256),
+          overlaySearchAux (decodeHWotsT w.l.val (tg w))
+            (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (pr w).1 (pr w).2)
+            D kw 0 raw (layer4 mWots D pr tg f rest g) =
+          layer4 mWots D pr tg f rest
+            (overlaySearchAux (decodeHWotsT w.l.val (tg w))
               (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (pr w).1 (pr w).2)
               D kw 0 raw g) := by
         intro raw g; funext q
-        rw [overlaySearchAux_apply_eq (decodeHWots w.l.val) _ D kw 0 raw _ (wireHWots_inj_on_fuel hmWots hkw w _ _) q,
+        rw [overlaySearchAux_apply_eq (decodeHWotsT w.l.val (tg w)) _ D kw 0 raw _ (wireHWots_inj_on_fuel hmWots hkw w _ _) q,
             layer4_apply_eq hmWots, layer4_apply_eq hmWots,
-            overlaySearchAux_apply_eq (decodeHWots w.l.val) _ D kw 0 raw _ (wireHWots_inj_on_fuel hmWots hkw w _ _) q]
+            overlaySearchAux_apply_eq (decodeHWotsT w.l.val (tg w)) _ D kw 0 raw _ (wireHWots_inj_on_fuel hmWots hkw w _ _) q]
         cases hw : wotsFrame q.val with
         | none => rfl
         | some p =>
           rcases p with ⟨w', c', lt', rt'⟩
           by_cases hmem : w' ∈ rest
           · have hne : w' ≠ w := fun h => hwNot (h ▸ hmem)
-            have hnot : ¬ ∃ c : Fin kw, inSearchPrefix (decodeHWots w.l.val) kw raw c.val ∧
+            have hnot : ¬ ∃ c : Fin kw, inSearchPrefix (decodeHWotsT w.l.val (tg w)) kw raw c.val ∧
                 q.val = wireHWots w.l.val w.tree.val w.leaf.val (0 + c.val) (pr w).1 (pr w).2 := by
               rintro ⟨c, _, heq⟩
               simp only [Nat.zero_add] at heq
@@ -566,14 +579,14 @@ private theorem peel_layer4 {α : Type} {mWots : Nat} (hmWots : mWots ≤ 2 ^ 24
             rw [dif_neg hnot, dif_neg hnot]
           · simp only [hmem, false_and, ↓reduceDIte]
       simp_rw [hcomm]
-      exact overlaySearch_law (decodeHWots w.l.val) _ D kw 0 (wireHWots_inj_on_fuel hmWots hkw w _ _) (fun g => k (layer4 mWots D pr f rest g))
+      exact overlaySearch_law (decodeHWotsT w.l.val (tg w)) _ D kw 0 (wireHWots_inj_on_fuel hmWots hkw w _ _) (fun g => k (layer4 mWots D pr tg f rest g))
     rw [evalSPMF_bind_congr' _ hinner]
     exact ih hndRest k
 
 private theorem layer4_of_none {mWots : Nat} (hmWots : mWots ≤ 2 ^ 24)
-    (D : Finset Query) (pr : WotsLeaf → Node × Node) (wotsRaw : WotsLeaf → Fin mWots → BitVec 256)
+    (D : Finset Query) (pr : WotsLeaf → Node × Node) (tg : WotsLeaf → Nat) (wotsRaw : WotsLeaf → Fin mWots → BitVec 256)
     (L : List WotsLeaf) (g : D → BitVec 256) {q : D} (h : wotsFrame q.val = none) :
-    layer4 mWots D pr wotsRaw L g q = g q := by
+    layer4 mWots D pr tg wotsRaw L g q = g q := by
   rw [layer4_apply_eq hmWots, h]
 
 private theorem layer2_of_none (D : Finset Query) (skPrf : BitVec 128)
@@ -748,7 +761,7 @@ private theorem peel_layer0 {α : Type} (D : Finset Query) (sv : Seed → BitVec
 private theorem fullOverlay_eq_layers {mFts mWots : Nat}
     (hmWots : mWots ≤ 2 ^ 24) (D : Finset Query) (ω : FullSecrets mFts mWots) (g : D → BitVec 256) :
     (fun q : D => fullOverlay (extend D ∅ g) ω q.val) =
-      layer4 mWots D (honestMsgPair ω.v) ω.wotsRaw (listWots D)
+      layer4 mWots D (honestMsgPair ω.v) (honestTarget ω.v) ω.wotsRaw (listWots D)
         (layer2 D (skPrfOf ω.sk) ω.prfMsg (listMsg D)
           (layer0 D ω.v.sv ω.v.av (listSite D)
             (layer1 D (skSeedOf ω.sk) ω.v.sv
@@ -765,7 +778,7 @@ private theorem fullOverlay_eq_layers {mFts mWots : Nat}
       cases h : wotsFrame q.val with | none => rfl | some r =>
         have := queryTag_of_wotsFrame h; rw [htag] at this; simp [TAG_PRF_MSG, TAG_H_WOTS] at this
     have hmsg : msg ∈ listMsg D := (mem_listMsg D msg).mpr (mem_domMsg_of_prfMsgFrame q.property h2)
-    rw [fullOverlay_of_prfMsgFrame _ ω h2, layer4_of_none hmWots _ _ _ _ _ h4, layer2_apply_eq, h2]; dsimp only
+    rw [fullOverlay_of_prfMsgFrame _ ω h2, layer4_of_none hmWots _ _ _ _ _ _ h4, layer2_apply_eq, h2]; dsimp only
     rw [if_pos hmsg]
   | none =>
     cases h4 : wotsFrame q.val with
@@ -781,12 +794,12 @@ private theorem fullOverlay_eq_layers {mFts mWots : Nat}
       have hw : w ∈ listWots D := (mem_listWots D w).mpr (mem_domWots_of_wotsFrame q.property h4)
       rw [fullOverlay_of_wotsFrame _ ω h4, layer4_apply_eq hmWots, h4]
       dsimp only
-      by_cases hc : (lt, rt) = honestMsgPair ω.v w ∧ inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val) (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c
+      by_cases hc : (lt, rt) = honestMsgPair ω.v w ∧ inSearchPrefix (decodeHWotsT w.l.val (honestTarget ω.v w)) (htSearchCap mWots w.l.val) (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (swapRaw ω w)) c
       · rw [dif_pos hc, dif_pos ⟨hw, hc⟩]
       · rw [dif_neg hc, dif_neg (fun h => hc h.2), hext,
             layer2_of_none _ _ _ _ _ h2, layer0_of_none _ _ _ _ _ h0, layer1_of_none _ _ _ Q1 hQ1nd _ h1]
     | none =>
-      rw [layer4_of_none hmWots _ _ _ _ _ h4, layer2_of_none _ _ _ _ _ h2]
+      rw [layer4_of_none hmWots _ _ _ _ _ _ h4, layer2_of_none _ _ _ _ _ h2]
       have hfo : fullOverlay (extend D ∅ g) ω q.val = circuitOverlay (extend D ∅ g) (skSeedOf ω.sk) ω.v q.val := by
         unfold fullOverlay; rw [h2, h4]
       rw [hfo]
@@ -830,7 +843,7 @@ theorem fullOverlay_law {α : Type} {mFts mWots : Nat}
   have h4 : ∀ (sv : Seed → BitVec 128) (av : Site → BitVec 256) (prfMsg : Message → BitVec 256),
       𝒮[sampleFn (listWots D) (fun _ => 0) (sampleVec mWots) >>= fun wotsRaw =>
         tableDraw D >>= fun g =>
-        k (layer4 mWots D (honestMsgPair ⟨sv, av⟩) wotsRaw (listWots D)
+        k (layer4 mWots D (honestMsgPair ⟨sv, av⟩) (honestTarget ⟨sv, av⟩) wotsRaw (listWots D)
             (layer2 D (skPrfOf sk) prfMsg (listMsg D)
               (layer0 D sv av (listSite D) (layer1 D (skSeedOf sk) sv Q1 g))))] =
       𝒮[tableDraw D >>= fun g =>
@@ -838,19 +851,19 @@ theorem fullOverlay_law {α : Type} {mFts mWots : Nat}
             (layer0 D sv av (listSite D) (layer1 D (skSeedOf sk) sv Q1 g)))] := by
     intro sv av prfMsg
     have hcomm : ∀ (wotsRaw : WotsLeaf → Fin mWots → BitVec 256) (g : D → BitVec 256),
-        layer4 mWots D (honestMsgPair ⟨sv, av⟩) wotsRaw (listWots D)
+        layer4 mWots D (honestMsgPair ⟨sv, av⟩) (honestTarget ⟨sv, av⟩) wotsRaw (listWots D)
           (layer2 D (skPrfOf sk) prfMsg (listMsg D)
             (layer0 D sv av (listSite D) (layer1 D (skSeedOf sk) sv Q1 g))) =
         layer2 D (skPrfOf sk) prfMsg (listMsg D)
           (layer0 D sv av (listSite D)
-            (layer1 D (skSeedOf sk) sv Q1 (layer4 mWots D (honestMsgPair ⟨sv, av⟩) wotsRaw (listWots D) g))) := by
+            (layer1 D (skSeedOf sk) sv Q1 (layer4 mWots D (honestMsgPair ⟨sv, av⟩) (honestTarget ⟨sv, av⟩) wotsRaw (listWots D) g))) := by
       intro wotsRaw g; funext q
       cases hwf : wotsFrame q.val with
       | none =>
-        rw [layer4_of_none hmWots _ _ _ _ _ hwf]
+        rw [layer4_of_none hmWots _ _ _ _ _ _ hwf]
         exact layer2_congr_at _ _ _ _
           (layer0_congr_at _ _ _ _
-            (layer1_congr_at _ _ _ _ hQ1nd (layer4_of_none hmWots _ _ _ _ _ hwf).symm))
+            (layer1_congr_at _ _ _ _ hQ1nd (layer4_of_none hmWots _ _ _ _ _ _ hwf).symm))
       | some p =>
         have htag : queryTag q.val = TAG_H_WOTS := queryTag_of_wotsFrame hwf
         have h2 : prfMsgFrame (skPrfOf sk) q.val = none := by
@@ -866,7 +879,8 @@ theorem fullOverlay_law {α : Type} {mFts mWots : Nat}
             layer4_apply_eq hmWots, layer4_apply_eq hmWots, hwf]; dsimp only
         rw [layer2_of_none _ _ _ _ _ h2, layer0_of_none _ _ _ _ _ h0, layer1_of_none _ _ _ Q1 hQ1nd _ h1]
     simp_rw [hcomm]
-    exact peel_layer4 hmWots D (honestMsgPair ⟨sv, av⟩) (listWots D) (listWots_nodup D)
+    exact peel_layer4 hmWots D (honestMsgPair ⟨sv, av⟩) (honestTarget ⟨sv, av⟩)
+      (fun w => honestTarget_lt _ w) (listWots D) (listWots_nodup D)
       (fun g => k (layer2 D (skPrfOf sk) prfMsg (listMsg D)
         (layer0 D sv av (listSite D) (layer1 D (skSeedOf sk) sv Q1 g))))
   have h2 : ∀ (sv : Seed → BitVec 128) (av : Site → BitVec 256),

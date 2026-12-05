@@ -26,8 +26,8 @@ theorem HB_mono (L0 : Nat) : ∀ rem {X Y : ENNReal}, X ≤ Y → HB L0 rem X �
     intro X Y hXY
     unfold HB
     split_ifs
-    · exact add_le_add (mul_le_mul' le_rfl (mul_le_mul' le_rfl (ih hXY))) (mul_le_mul' le_rfl hXY)
-    · exact mul_le_mul' le_rfl (add_le_add (mul_le_mul' le_rfl (ih hXY)) hXY)
+    · exact mul_le_mul' le_rfl (add_le_add (mul_le_mul' le_rfl (mul_le_mul' le_rfl (ih hXY))) (mul_le_mul' le_rfl hXY))
+    · exact mul_le_mul' le_rfl (mul_le_mul' le_rfl (add_le_add (mul_le_mul' le_rfl (ih hXY)) hXY))
 
 theorem skip_card_le (m : MemoPR) :
     ((Finset.range POS_LIMIT).filter (fun pos => memoSkip m pos = true)).card ≤
@@ -124,8 +124,8 @@ theorem trial_to_real {W FB DB : ENNReal} {w fb db : ℝ} (cs cn cd : Nat) {CS C
 
 /-! ### Growing regime -/
 
-noncomputable def ΩR : ℝ := 48006
-noncomputable def κR : ℝ := (11619 : ℝ) / 1000000000000
+noncomputable def ΩR : ℝ := 43834
+noncomputable def κR : ℝ := (3525 : ℝ) / 1000000000000
 noncomputable def LamR (j : Nat) : ℝ := zrR * (1 + κR * j)
 
 theorem κR_nonneg : 0 ≤ κR := by unfold κR; norm_num
@@ -170,7 +170,7 @@ theorem lam_pow_succ_le (j t : Nat) (ht : t ≤ M_FTS) : LamR (j + 1) ^ t ≤ 33
         (pow_nonneg (le_trans zero_le_one (lam_ge_one _)) _)
     _ = 33 / 20 * LamR j ^ t := mul_comm _ _
 
-theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 202 := by
+theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 649 := by
   have hk := κR_nonneg
   have hz1 := one_le_zrR
   calc LamR JJ ^ t ≤ LamR JJ ^ M_FTS := pow_le_pow_right₀ (lam_ge_one _) ht
@@ -182,21 +182,21 @@ theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 202 := b
           linarith [Real.add_one_le_exp (κR * JJ)]
     _ = Real.exp (M_FTS * (zrR - 1) + M_FTS * κR * JJ) := by
         rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]; ring_nf
-    _ ≤ Real.exp (202 * Real.log 2) := by
+    _ ≤ Real.exp (649 * Real.log 2) := by
         apply Real.exp_le_exp.mpr
         have hl := Real.log_two_gt_d9
         unfold M_FTS FTS_CTR_BITS zrR κR JJ
         norm_num
         nlinarith [hl]
-    _ = 2 ^ 202 := by
-        rw [show (202 : ℝ) * Real.log 2 = (((202 : Nat) : ℝ)) * Real.log 2 by norm_num, Real.exp_nat_mul,
+    _ = 2 ^ 649 := by
+        rw [show (649 : ℝ) * Real.log 2 = (((649 : Nat) : ℝ)) * Real.log 2 by norm_num, Real.exp_nat_mul,
           Real.exp_log (by norm_num)]
 
 set_option maxRecDepth 100000 in
 set_option exponentiation.threshold 1000 in
-theorem Ujt_JJ_eq : Ujt JJ = ΩR * 2 ^ 202 := by
+theorem Ujt_JJ_eq : Ujt JJ = ΩR * 2 ^ 649 := by
   rw [Ujt_JJ]; unfold ΩR
-  have h : (308570671010788348670669728819719407586723507678147011405911425024 : ℕ) = 48006 * 2 ^ 202 := by norm_num
+  have h : (102394891280819868269525563476104483806909326534007488510468262312753575771865684254771293271698256864203267582898655872029045085571466725998288464019816210804653022492624821156829546159584066517598208 : ℕ) = 43834 * 2 ^ 649 := by norm_num
   exact_mod_cast h
 
 /-- Growing-regime constants: `(G2)` the danger weight fits `κ`, `(G3)` a fresh attempt stays below `W`. -/

@@ -5,12 +5,12 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsTree
 /-!
 # EXT-11 memo stubs of the `S = 2,899 B` signer (`SignMemo.lean`)
 
-`signCode[1343..1384)` (`0x24fc..0x25a0`), appended by EXT-11 after every pre-existing routine:
+`signCode[1447..1488)` (`0x269c..0x2740`), appended by EXT-11 after every pre-existing routine:
 
-- `memo_hmsg` (`0x24fc`, called from `_start` word 55 in place of `bgs_check_hmsg`):
+- `memo_hmsg` (`0x269c`, called from `_start` word 55 in place of `bgs_check_hmsg`):
   `a0 ← bgs_check_hmsg() ∧ ¬(BAD_L3[w0 >> 55] ∨ BAD_L2[w0 >> 45])`, where `w0 >> 55 = pos >> 28` and
   `w0 >> 45 = pos >> 18` (`pos = w0 >> 27`). This is `decodeHMsg ans ≠ none ∧ ¬ memoSkip m pos`.
-- `memo_reject` (`0x2568`, jumped to from `_start` word 269 when layer `gp`'s counter range is exhausted, with
+- `memo_reject` (`0x2708`, jumped to from `_start` word 269 when layer `gp`'s counter range is exhausted, with
   `tp = memoIdx gp pos`): sets `BAD_L2[tp]` (`gp = 2`) or `BAD_L3[tp]` (`gp = 3`), then `j sign_reject`.
   This is `memoAdd m gp pos`.
 
@@ -36,7 +36,7 @@ set_option linter.unusedSimpArgs false
 
 /-! ### 1. Code slice, blocks -/
 
-/-- `signCode[1343..1392)`: `memo_hmsg` (words `0..26`), `memo_reject` (words `27..40`) and the SIGN-CAP `rej_cap`
+/-- `signCode[1447..1496)`: `memo_hmsg` (words `0..26`), `memo_reject` (words `27..40`) and the SIGN-CAP `rej_cap`
     stub (words `41..48`). -/
 def memoCode : List (BitVec 32) := [
   0x00008893#32, 0xa58ff0ef#32, 0x04050e63#32, 0x000012b7#32, 0x24028293#32,
@@ -46,13 +46,13 @@ def memoCode : List (BitVec 32) := [
   0x00028463#32, 0x00000513#32, 0x00088093#32, 0x00008067#32, 0x00200293#32, 0x0251c863#32,
   0x00010337#32, 0x00518463#32, 0x0001d337#32, 0x00625393#32, 0x00339393#32, 0x00730333#32,
   0x00033383#32, 0x00100e13#32, 0x004e1e33#32, 0x01c3e3b3#32, 0x00733023#32, 0x0040006f#32,
-  0x0001d337#32, 0x03833383#32, 0x00e00e13#32, 0x01c39463#32, 0xb51fe06f#32, 0x00138393#32, 0x02733c23#32,
-  0xb51fe06f#32]
+  0x0001d337#32, 0x03833383#32, 0x00e00e13#32, 0x01c39463#32, 0x9b1fe06f#32, 0x00138393#32, 0x02733c23#32,
+  0x9b1fe06f#32]
 
 theorem memoCode_len : memoCode.length = 49 := rfl
 
 /-- `PC` of `memoCode[0]` (`AutoLayout.SG_PC_memo_hmsg`). -/
-abbrev MH0 : Word := 0x24fc#64
+abbrev MH0 : Word := 0x269c#64
 
 theorem MH0_eq : MH0 = AutoLayout.SG_PC_memo_hmsg := rfl
 theorem MR0_eq : MH0 + BitVec.ofNat 64 (4 * 27) = AutoLayout.SG_PC_memo_reject := by decide
@@ -60,7 +60,7 @@ theorem MR0_eq : MH0 + BitVec.ofNat 64 (4 * 27) = AutoLayout.SG_PC_memo_reject :
 set_option maxRecDepth 8000 in
 private theorem memoCode_take_eq :
     (signImage.code.drop ((MH0.toNat - 0x1000) / 4)).take memoCode.length = memoCode := by
-  change (signCode.drop 1343).take 49 = memoCode
+  change (signCode.drop 1447).take 49 = memoCode
   rfl
 
 theorem codeAt_memo : CodeAt signImage MH0 memoCode :=

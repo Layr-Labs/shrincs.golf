@@ -74,10 +74,10 @@ noncomputable def zTr : Nat → ℝ
 
 /-- `zSign^(htMaxCtr l)`. -/
 noncomputable def zRr : Nat → ℝ
-  | 0 => ((1554788940 : ℝ) / 1000000000 * 2 ^ 5)
-  | 1 => ((1554788940 : ℝ) / 1000000000 * 2 ^ 5)
-  | 2 => ((1554788940 : ℝ) / 1000000000 * 2 ^ 5)
-  | _ => ((1554788940 : ℝ) / 1000000000 * 2 ^ 5)
+  | 0 => ((850053177 : ℝ) / 500000000 * 2 ^ 4)
+  | 1 => ((850053177 : ℝ) / 500000000 * 2 ^ 4)
+  | 2 => ((32737349 : ℝ) / 20000000 * 2 ^ 4)
+  | _ => ((32737349 : ℝ) / 20000000 * 2 ^ 4)
 
 theorem zT_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htTreeCost l ≤ ENNReal.ofReal (zTr l) := by
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
@@ -90,16 +90,30 @@ theorem zT_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htTreeCost l ≤ ENNReal.o
 theorem zR_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htMaxCtr l ≤ ENNReal.ofReal (zRr l) := by
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl
-  · exact zSign_pow_le _ 5 163 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
-  · exact zSign_pow_le _ 5 163 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
-  · exact zSign_pow_le _ 5 163 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
-  · exact zSign_pow_le _ 5 163 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · exact zSign_pow_le _ 4 196 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · exact zSign_pow_le _ 4 196 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · exact zSign_pow_le _ 4 182 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · exact zSign_pow_le _ 4 182 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+
+/-- `zSign^(htLeafBlocks l)`: the sibling leaf before each search (`1,296` / `941` blocks, both `≤ 2/256` bit). -/
+noncomputable def zLr : ℝ := ((1005431 : ℝ) / 1000000 * 2 ^ 0)
+
+theorem zLr_nonneg : 0 ≤ zLr := by unfold zLr; norm_num
+
+theorem zL_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htLeafBlocks l ≤ ENNReal.ofReal zLr := by
+  have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
+  unfold zLr
+  rcases hcases with rfl | rfl | rfl | rfl
+  · exact zSign_pow_le _ 0 2 _ (by norm_num) (by unfold htLeafBlocks BUDGET_SIGN; norm_num) (by norm_num)
+  · exact zSign_pow_le _ 0 2 _ (by norm_num) (by unfold htLeafBlocks BUDGET_SIGN; norm_num) (by norm_num)
+  · exact zSign_pow_le _ 0 2 _ (by norm_num) (by unfold htLeafBlocks BUDGET_SIGN; norm_num) (by norm_num)
+  · exact zSign_pow_le _ 0 2 _ (by norm_num) (by unfold htLeafBlocks BUDGET_SIGN; norm_num) (by norm_num)
 
 theorem zTr_nonneg (l : Nat) : 0 ≤ zTr l := by unfold zTr; split <;> norm_num
 theorem zRr_nonneg (l : Nat) : 0 ≤ zRr l := by unfold zRr; split <;> norm_num
 
 /-- Exact search factors. -/
-noncomputable def Sr (l : Nat) : ℝ := if l < 2 then 1226726 / 1000000 else 1216435 / 1000000
+noncomputable def Sr (l : Nat) : ℝ := if l < 2 then 1188825 / 1000000 else 1186214 / 1000000
 
 theorem Sr_nonneg (l : Nat) : 0 ≤ Sr l := by unfold Sr; split_ifs <;> norm_num
 
@@ -175,14 +189,29 @@ theorem crude_step {l : Nat} (hl : l < D_LAYERS) {Y : ENNReal} {y x : ℝ} (hy :
         rw [← ENNReal.ofReal_mul (zTr_nonneg l), ← ENNReal.ofReal_add h1 hx,
           ← ENNReal.ofReal_mul (zRr_nonneg l)]
 
+theorem fresh_stepL {l : Nat} (hl : l < D_LAYERS) {Y : ENNReal} {y x : ℝ} (hy : 0 ≤ y) (hx : 0 ≤ x)
+    (hY : Y ≤ ENNReal.ofReal y) :
+    zSign ^ htLeafBlocks l * (htSf l * (zSign ^ htTreeCost l * Y) +
+        (zSign * failMass (decodeHWots l)) ^ htMaxCtr l * ENNReal.ofReal x) ≤
+      ENNReal.ofReal (zLr * (Sr l * (zTr l * y) + zRr l * (1 / 2) ^ 30 * x)) := by
+  rw [ENNReal.ofReal_mul zLr_nonneg]
+  exact mul_le_mul' (zL_le hl) (fresh_step hl hy hx hY)
+
+theorem crude_stepL {l : Nat} (hl : l < D_LAYERS) {Y : ENNReal} {y x : ℝ} (hy : 0 ≤ y) (hx : 0 ≤ x)
+    (hY : Y ≤ ENNReal.ofReal y) :
+    zSign ^ htLeafBlocks l * (zSign ^ htMaxCtr l * (zSign ^ htTreeCost l * Y + ENNReal.ofReal x)) ≤
+      ENNReal.ofReal (zLr * (zRr l * (zTr l * y + x))) := by
+  rw [ENNReal.ofReal_mul zLr_nonneg]
+  exact mul_le_mul' (zL_le hl) (crude_step hl hy hx hY)
+
 /-- Real mirror of `HB`. -/
 noncomputable def hbR (L0 : Nat) : Nat → ℝ → ℝ
   | 0, _ => 1
   | rem + 1, x =>
       if L0 ≤ D_LAYERS - (rem + 1) then
-        Sr (D_LAYERS - (rem + 1)) * (zTr (D_LAYERS - (rem + 1)) * hbR L0 rem x) +
-          zRr (D_LAYERS - (rem + 1)) * (1 / 2) ^ 30 * x
-      else zRr (D_LAYERS - (rem + 1)) * (zTr (D_LAYERS - (rem + 1)) * hbR L0 rem x + x)
+        zLr * (Sr (D_LAYERS - (rem + 1)) * (zTr (D_LAYERS - (rem + 1)) * hbR L0 rem x) +
+          zRr (D_LAYERS - (rem + 1)) * (1 / 2) ^ 30 * x)
+      else zLr * (zRr (D_LAYERS - (rem + 1)) * (zTr (D_LAYERS - (rem + 1)) * hbR L0 rem x + x))
 
 theorem HB_le_hbR (L0 : Nat) {x : ℝ} (hx : 0 ≤ x) :
     ∀ rem, rem ≤ D_LAYERS → HB L0 rem (ENNReal.ofReal x) ≤ ENNReal.ofReal (hbR L0 rem x) ∧ 0 ≤ hbR L0 rem x := by
@@ -195,25 +224,26 @@ theorem HB_le_hbR (L0 : Nat) {x : ℝ} (hx : 0 ≤ x) :
     have hl : D_LAYERS - (rem + 1) < D_LAYERS := by unfold D_LAYERS at *; omega
     unfold HB hbR
     split_ifs
-    · refine ⟨fresh_step hl ih2 hx ih1, ?_⟩
-      exact add_nonneg (mul_nonneg (Sr_nonneg _) (mul_nonneg (zTr_nonneg _) ih2))
-        (mul_nonneg (mul_nonneg (zRr_nonneg _) (by norm_num)) hx)
-    · refine ⟨crude_step hl ih2 hx ih1, ?_⟩
-      exact mul_nonneg (zRr_nonneg _) (add_nonneg (mul_nonneg (zTr_nonneg _) ih2) hx)
+    · refine ⟨fresh_stepL hl ih2 hx ih1, ?_⟩
+      exact mul_nonneg zLr_nonneg (add_nonneg (mul_nonneg (Sr_nonneg _) (mul_nonneg (zTr_nonneg _) ih2))
+        (mul_nonneg (mul_nonneg (zRr_nonneg _) (by norm_num)) hx))
+    · refine ⟨crude_stepL hl ih2 hx ih1, ?_⟩
+      exact mul_nonneg zLr_nonneg
+        (mul_nonneg (zRr_nonneg _) (add_nonneg (mul_nonneg (zTr_nonneg _) ih2) hx))
 
 /-- Affine coefficients (exact): `hbR 0 4 x = a0 + b0 x` (fresh attempt), `hbR 2 4 x = a2 + b2 x` (danger). -/
-noncomputable def a0R : ℝ := ((31151887064904083372482659946115247861562528825801572787473 : ℝ) / 4882812500000000000000000000000000000000000000000000000)
-noncomputable def b0R : ℝ := ((26177391504584673379159836101743566826159497603450117 : ℝ) / 327680000000000000000000000000000000000000000000000000000)
-noncomputable def a2R : ℝ := ((500417057399129113243173433634350259818580231786653689973644153 : ℝ) / 47683715820312500000000000000000000000000000000000000000)
-noncomputable def b2R : ℝ := ((56871107318400898789011384285717967257330965825993109630237837 : ℝ) / 3200000000000000000000000000000000000000000000000000000000)
+noncomputable def a0R : ℝ := ((1137214612673251111765671559806061461977792964810976843431513555932351946919304673 : ℝ) / 195312500000000000000000000000000000000000000000000000000000000000000000000000)
+noncomputable def b0R : ℝ := ((165303266248792841014893725062004146990515960850671049975774173384692283699 : ℝ) / 4194304000000000000000000000000000000000000000000000000000000000000000000000000)
+noncomputable def a2R : ℝ := ((363394859701696042228946394965856257391240665944240909340791469284418836418398209473956113 : ℝ) / 119209289550781250000000000000000000000000000000000000000000000000000000000000000000)
+noncomputable def b2R : ℝ := ((13779352096397448201168424806314197376772073694417396395159427523962531932053726876628419 : ℝ) / 2560000000000000000000000000000000000000000000000000000000000000000000000000000000000)
 
 theorem hbR0_eq (x : ℝ) : hbR 0 D_LAYERS x = a0R + b0R * x := by
-  simp only [hbR, D_LAYERS, Sr, zTr, zRr, a0R, b0R]
+  simp only [hbR, D_LAYERS, Sr, zTr, zRr, zLr, a0R, b0R]
   norm_num
   ring
 
 theorem hbR2_eq (x : ℝ) : hbR 2 D_LAYERS x = a2R + b2R * x := by
-  simp only [hbR, D_LAYERS, Sr, zTr, zRr, a2R, b2R]
+  simp only [hbR, D_LAYERS, Sr, zTr, zRr, zLr, a2R, b2R]
   norm_num
   ring
 

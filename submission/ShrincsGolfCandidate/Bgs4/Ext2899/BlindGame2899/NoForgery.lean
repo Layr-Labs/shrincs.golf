@@ -66,6 +66,28 @@ theorem decodeHWots_zero (l : Nat) : decodeHWots l (0#256) = none := by
     have hv : htV l ≠ 0 := by rcases l with _ | _ | _ | _ | n <;> simp [htV]
     omega
 
+theorem decodeHWotsT_zero (l t : Nat) : decodeHWotsT l t (0#256) = none := by
+  cases h : decodeHWotsT l t (0#256) with
+  | none => rfl
+  | some v =>
+    exfalso
+    obtain ⟨hvX, h0, _, h2⟩ := (decodeHWotsT_some_iff l t _ v).mp h
+    obtain ⟨hrv, hdv, hsplit⟩ := wotsEnc0_split l hvX.1
+    have hw0 : (hWotsW0 (0#256)).toNat = 0 := by simp [hWotsW0]
+    have e0 : wotsEnc0 l v % htC0 l = 0 := by rw [hw0] at h0; omega
+    have e1 : wotsEnc1 l v = 0 := by rw [← h2]; simp [hWotsW1]
+    have hu := unrank_wotsEnc l hvX.1
+    rw [hsplit, e0, e1] at hu
+    have hz : wotsSum (unrankWots l 0 0) = 0 := by
+      unfold wotsSum unrankWots wotsDigitOf
+      apply Finset.sum_eq_zero; intro i _
+      split_ifs <;> simp
+    have hs := wotsSum_add_carry l 0 (wotsEnc0 l v / htC0 l) 0 (htC0_pos l) hdv
+    rw [hu, hz, Nat.zero_add] at hs
+    have hV := hvX.1.2.2
+    have hv : htW l ≤ htV l := by rcases l with _ | _ | _ | _ | n <;> simp [htV, htW]
+    omega
+
 private theorem toNat_mod_two_siteRed (s : Site) (x : BitVec 256) :
     (siteRed s x).toNat % 2 = x.toNat % 2 := by
   have hs : ∀ y : BitVec 256, (step1NodeOf y).toNat % 2 = y.toNat % 2 := by
@@ -139,7 +161,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
       matchesSite v s (h_real q) →
       xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, Disclosed2899 sd sw u)
     (hWots : ∀ q w c lt rt ctr0 cw0, Q_ver q → wotsFrame q = some (w, c, lt, rt) →
-      sw w = some (ctr0, cw0) → decodeHWots w.l.val (h_real q) = some cw0 →
+      sw w = some (ctr0, cw0) → decodeHWotsT w.l.val (honestTarget v w) (h_real q) = some cw0 →
       c = ctr0 % 2 ^ 24 ∧ (lt, rt) = honestMsgPair v w)
     (hMsg : ∀ q r m gd, Q_ver q → hMsgFrame q = some (r, m) →
       decodeHMsg (h_real q) = some gd → bgsDigestCoveredGT sd gd →
@@ -193,7 +215,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
             have h0 := queryTag_eq_zero_of_frame hf
             have h4 := queryTag_wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt
             rw [h0] at h4; simp [TAG_CIRCUIT, TAG_H_WOTS] at h4
-        simp only [h_ver, hq, ↓reduceIte, hfrNone, decodeHWots_zero] at hdec
+        simp only [h_ver, hq, ↓reduceIte, hfrNone, decodeHWotsT_zero] at hdec
         cases hdec
     signedWotsValid := hcons.validWots
     htDisclosed := disclosed_htDisclosed sd sw

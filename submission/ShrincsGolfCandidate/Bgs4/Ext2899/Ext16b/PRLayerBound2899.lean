@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Codebook
+import ShrincsGolfCandidate.Bgs4.Carry
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -46,6 +47,21 @@ theorem card_decodeHWots_none (l : ℕ) :
     (fun a => (decodeHWots l a).isSome = true)
   have h3 : (Finset.univ.filter (fun a : BitVec 256 => ¬ (decodeHWots l a).isSome = true)) =
       Finset.univ.filter (fun a : BitVec 256 => decodeHWots l a = none) := by
+    ext a
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Bool.not_eq_true, Option.isSome_eq_false_iff,
+      Option.isNone_iff_eq_none]
+  rw [h3, Finset.card_univ, card_bitVec_any, h1] at h2
+  unfold rejCount accCount
+  omega
+
+/-- The carry decoder rejects the same number of answers for every target. -/
+theorem card_decodeHWotsT_none (l : ℕ) {t : ℕ} (ht : t < 2 ^ CARRY_BITS) :
+    (Finset.univ.filter (fun a : BitVec 256 => decodeHWotsT l t a = none)).card = rejCount l := by
+  have h1 := card_decodeHWotsT_some l ht
+  have h2 := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (BitVec 256)))
+    (fun a => (decodeHWotsT l t a).isSome = true)
+  have h3 : (Finset.univ.filter (fun a : BitVec 256 => ¬ (decodeHWotsT l t a).isSome = true)) =
+      Finset.univ.filter (fun a : BitVec 256 => decodeHWotsT l t a = none) := by
     ext a
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Bool.not_eq_true, Option.isSome_eq_false_iff,
       Option.isNone_iff_eq_none]

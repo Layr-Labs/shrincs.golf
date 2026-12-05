@@ -409,9 +409,9 @@ noncomputable def allowedAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (s
       match wotsFrame q with
       | some (w, c, lt, rt) =>
           if h : (st.sw w).isSome ∧ (lt, rt) = honestMsgPair ω.v w ∧
-              inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
-                (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
-            some (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩)
+              inSearchPrefix (decodeHWotsT w.l.val (honestTarget ω.v w)) (htSearchCap mWots w.l.val)
+                (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (swapRaw ω w)) c then
+            some (swapRaw ω w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩)
           else none
       | none => none
 
@@ -447,7 +447,8 @@ noncomputable def recordBadDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) 
             match wotsFrame q with
             | some (w, _, lt, rt) =>
                 let ndHit : Bool := decide (st.sw w = none ∧ (lt, rt) = honestMsgPair ω.v w)
-                { st0 with badNow := st.badNow || ndHit, tag4Ans := (w, y) :: st.tag4Ans }
+                let yN : BitVec 256 := carryNorm w.l.val (honestTarget ω.v w) y
+                { st0 with badNow := st.badNow || ndHit, tag4Ans := (w, yN) :: st.tag4Ans }
             | none => st0
 
 /-- The `H_msg` part of the final bad event: the answer decodes to a digest that the signed digests cover in the true

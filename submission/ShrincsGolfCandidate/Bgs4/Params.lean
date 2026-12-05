@@ -11,8 +11,8 @@ zero-leaf padding of the partial top tree, `skip_top` in sign, `WIRE_WALK` (§8)
 split SMALL codec (§7).
 
 Delta vs Wave D 2,925 B:
-- hypertree `(h, n, L, w, V)` = `(9,512,20,65,515), (9,512,20,65,515), (10,1024,22,43,395),
-  (9,416,22,43,395)` (`inst = 2^36.700`), PR counter ranges `[1298432, 1298432, 1249280, 1249280]`
+- hypertree `(h, n, L, w, V)` = `(9,512,20,65,524), (9,512,20,65,524), (10,1024,22,43,402),
+  (9,416,22,43,402)` (`inst = 2^36.700`), PR counter ranges `[1114882, 1114882, 1101883, 1101883]`
   (`PR 2^-30`: a path whose HT counter search fails is rejected and `H_msg` retried),
   `H_wots` hit `489 / 2^136` (72-bit `w1'`), merged `H_wots` (forest root and layer `0..2` roots not hashed);
 - forest `D180` (`c8_np5352`: caps `[3,4,5,6,7,7,8]`, `E = 16`, `N = 27,567`, `N' = 5,352` UNRANKED via
@@ -29,8 +29,7 @@ open ShrincsGolf
 /-! ### Competition objects & layout -/
 
 def S_BYTES : Nat := 2899
-/-- Claimed verification-cycle bound: `200` cycles per transmitted byte (`PUB_BYTES`). -/
-def C_LIMIT : Nat := 579400
+def C_LIMIT : Nat := 579800
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -38,13 +37,6 @@ def LAYOUT_MSG : Nat := 48
 def LAYOUT_SIG : Nat := 80
 
 def bgs4Sizes : Sizes := ⟨S_BYTES⟩
-
-/-- Transmitted signature bytes. The wire `Bytes S_BYTES` above is the format the programs work on
-    internally; its `SMALL` field has fifteen zero bits on top (`[1171, 1186)`, see `htWireRadix`).
-    The transmitted signature stores the last fifteen payload bits there and omits the zero pad (`PublicWire`). -/
-def PUB_BYTES : Nat := 2897
-
-def pubSizes : Sizes := ⟨PUB_BYTES⟩
 def bgs4Layout : Layout :=
   { message := LAYOUT_MSG, secretKey := LAYOUT_SK, publicKey := LAYOUT_PK, signature := LAYOUT_SIG }
 
@@ -116,10 +108,10 @@ def htW : Nat → Nat
 
 /-- Per-layer WOTS+C digit sum `V`. -/
 def htV : Nat → Nat
-  | 0 => 515
-  | 1 => 515
-  | 2 => 395
-  | _ => 395
+  | 0 => 524
+  | 1 => 524
+  | 2 => 402
+  | _ => 402
 
 /-- Number of base-`w` digits unpacked from the first 64-bit word (`⌈L/2⌉`: `10, 10, 11, 11`). -/
 def htL0 (l : Nat) : Nat := (htL l + 1) / 2
@@ -158,10 +150,10 @@ theorem htWotsLeafBlocks_words (l : Nat) : 2 + 2 * htL l ≤ 8 * htWotsLeafBlock
 /-- PR counter radix of hypertree layer `l` (`ctr_ht l ∈ [0, ⌊30·ln2/p_l⌋ + 1)`, mixed-radix packed in
     `SMALL`): a counter search exhausting its range rejects the path (`PR 2^-30`). -/
 def htRadix : Nat → Nat
-  | 0 => 1298432
-  | 1 => 1298432
-  | 2 => 1249280
-  | _ => 1249280
+  | 0 => 1114882
+  | 1 => 1114882
+  | 2 => 1101883
+  | _ => 1101883
 
 /-- Search counter cap of hypertree layer `l` (= its radix). -/
 def htMaxCtr (l : Nat) : Nat := htRadix l
@@ -175,37 +167,6 @@ theorem htMaxCtr_pos (l : Nat) : 0 < htMaxCtr l := by
   match l with
   | 0 | 1 | 2 => decide
   | _ + 3 => simp only [htMaxCtr, htRadix]; decide
-
-/-- Counter candidates the verifier tries per hypertree layer. -/
-def HT_CANDS : Nat := 14
-
-/-- Transmitted radix of the hypertree counters (`0x17000`, the same for every layer `l`). The signer
-    sends its counter modulo this radix; the verifier tries `c + k * htWireRadix l` for `k < HT_CANDS`
-    in order and takes the first whose `H_wots` answer decodes. The signer's counter is the first one
-    that decodes, so this recovers it. `HT_CANDS * htWireRadix l` covers the search range `htMaxCtr l`. -/
-def htWireRadix (_l : Nat) : Nat := 94208
-
-theorem htWireRadix_eq (l : Nat) : htWireRadix l = 94208 := rfl
-
-theorem htWireRadix_pos (l : Nat) : 0 < htWireRadix l := by
-  rw [htWireRadix_eq]; decide
-
-theorem htWireRadix_le (l : Nat) : htWireRadix l ≤ htMaxCtr l := by
-  match l with
-  | 0 | 1 | 2 => decide
-  | _ + 3 => simp only [htWireRadix, htMaxCtr, htRadix]; decide
-
-theorem htMaxCtr_le_cands (l : Nat) : htMaxCtr l ≤ HT_CANDS * htWireRadix l := by
-  match l with
-  | 0 | 1 | 2 => decide
-  | _ + 3 => simp only [htWireRadix, htMaxCtr, htRadix, HT_CANDS]; decide
-
-/-- Every candidate counter fits the 24-bit counter field of the `H_wots` header. -/
-theorem htCand_lt (l : Nat) {c k : Nat} (hc : c < htWireRadix l) (hk : k < HT_CANDS) :
-    c + k * htWireRadix l < 2 ^ 23 := by
-  have hr : htWireRadix l = 94208 := rfl
-  have hk' : k * htWireRadix l ≤ 13 * htWireRadix l := Nat.mul_le_mul_right _ (by unfold HT_CANDS at hk; omega)
-  omega
 
 /-- Path rejection exponent: a path fails with probability `≤ 4 · 2^-30` (`PR 2^-30`). -/
 def PR_BITS : Nat := 30
@@ -421,15 +382,14 @@ def KEYGEN_BLOCKS     : Nat := 391967
 /-- `1` (`PRF_msg`) + `680,366` (BGS graph) + `2,684,280` (HT trees `664062 + 664062 + 964606 + 391550`,
     layer 3 = `391,967 - 417` with `skip_top`). -/
 def SIGN_FIXED_BLOCKS : Nat := 3364647
-/-- `442 + (543 + 543 + 424 + 424)`: each layer may hash fourteen counter candidates;
-    cap `⌊4121·2897/5024⌋ = 2376`. -/
-def VERIFY_MAX_BLOCKS : Nat := 2376
+/-- `442 + (539 + 539 + 418 + 418)`; cap `⌊4121·2899/5024⌋ = 2377`. -/
+def VERIFY_MAX_BLOCKS : Nat := 2356
 
 theorem keygen_blocks_le : KEYGEN_BLOCKS ≤ BUDGET_KEYGEN := by decide
 theorem verify_blocks_le :
     VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * VERIFY_MAX_BLOCKS ≤
-      VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * PUB_BYTES := by decide
-theorem verify_cycles_limit : C_LIMIT ≤ PUB_BYTES * VERIFICATION_CYCLES_PER_BYTE := by decide
+      VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * S_BYTES := by decide
+theorem verify_cycles_limit : C_LIMIT ≤ S_BYTES * VERIFICATION_CYCLES_PER_BYTE := by decide
 
 /-! ### 129-bit internal nodes -/
 

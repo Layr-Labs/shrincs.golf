@@ -1,13 +1,16 @@
 import ShrincsGolfCandidate.Bgs4.Machine.SignHMsg
 import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase
+import ShrincsGolfCandidate.Bgs4.Machine.SelExpand
 
 /-!
 # `S = 2,883 B` signer: entry prefix and accept path of `_start` (`SignStart.lean`)
 
 - `SignStatic`: what every phase of the signer keeps intact (`sp = SEL_BASE`, the D180 select table, the
   secret seed and message inputs, the `CCAP` / `HT_PARAMS` / BGS-DP tables), with a frame lemma.
-- `initialState` facts for the `sign` image (which carries the 4,600 B select table as data).
-- `start_spec`: `_start` words `0..45` (`init_tables`, `bgs_build_dp`, `PRF_msg`, first `sign_hmsg_setup`) against
+- `initialState` facts for the `sign` image (which carries the `851`-B PCW keep mask as data at `0xfffca0`), and
+  `sign_entry`: word `0` calls `SELX` (`0x2808`, the last `19` words), whose `sel_expand` rebuilds the select table
+  at `SEL_BASE = 0xffe800` and sets `sp = SEL_BASE` before `j init_tables` (`SelExpand.selx_spec`).
+- `start_spec`: `_start` words `0..45` (`SELX`, `init_tables`, `bgs_build_dp`, `PRF_msg`, first `sign_hmsg_setup`) against
   `hQuery (wirePrfMsg skPrf msg)`, ending at `sign_hmsg_loop` with trial `0`, `R_0 = rOfAns ans`, an empty memo.
 -/
 
@@ -116,10 +119,16 @@ theorem pc_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec
       rw [MachineState.writeBytesAsWords]
       exact (ih _ (show ((b :: bs').drop 8).length < (b :: bs').length by simp) _ _).trans rfl
 
+/-- Entry `sp` and load address of the mask (`= dataBase signImage`). -/
+def SG_DB : Word := 0xfffca0#64
+
+/-- `SELX` (`sel_expand; j init_tables`), the last `19` words of `signImage`. -/
+def SG_SELX : Word := 0x2808#64
+
 theorem initialState_sign_eq (sk : SecretKey) (msg : Message) :
     initialState submission .sign (sk, msg) =
-      (((Riscv.initialMachine.writeBytesAsWords SEL_BASE d180SelData).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
-        48#64 (bytes msg)).setReg .x2 SEL_BASE := by
+      (((Riscv.initialMachine.writeBytesAsWords SG_DB pcwMaskData).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
+        48#64 (bytes msg)).setReg .x2 SG_DB := by
   unfold initialState inputBuffers
   simp only [submission, bgs4Layout, LAYOUT_SK, LAYOUT_MSG, List.foldl_cons, List.foldl_nil, signImage_data,
     dataBase_sign]
@@ -127,12 +136,21 @@ theorem initialState_sign_eq (sk : SecretKey) (msg : Message) :
 
 /-- The three input-loading writes, before `x2` is set. -/
 private abbrev sLoad (sk : SecretKey) (msg : Message) : MachineState :=
-  ((Riscv.initialMachine.writeBytesAsWords SEL_BASE d180SelData).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
+  ((Riscv.initialMachine.writeBytesAsWords SG_DB pcwMaskData).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
     48#64 (bytes msg)
 
 private theorem bytes_len {n : Nat} (v : Bytes n) : (bytes v).length = n := by simp [bytes]
 
-/-- What `initialState` provides before `init_tables` / `bgs_build_dp` run. -/
+/-- What `initialState` provides before `SELX` runs. -/
+structure SignLoad (sk : SecretKey) (msg : Message) (s : MachineState) : Prop where
+  sp : s.getReg .x2 = SG_DB
+  mask : ∀ j < 107, s.getMem (SG_DB + BitVec.ofNat 64 (8 * j)) = BitVec.ofNat 64 (SelExpand.mdw j)
+  seed : SkSeedAt s (skSeedOf sk)
+  prf : s.getMem 0#64 = (skPrfOf sk).extractLsb' 0 64 ∧ s.getMem 8#64 = (skPrfOf sk).extractLsb' 64 64
+  msg : MsgAt s msg
+  zero : ∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x1E040 → s.getMem a = 0#64
+
+/-- What holds at `init_tables` (after `SELX`), before `init_tables` / `bgs_build_dp` run. -/
 structure SignInit (sk : SecretKey) (msg : Message) (s : MachineState) : Prop where
   sp : s.getReg .x2 = SEL_BASE
   sel : SelTableAt s
@@ -147,12 +165,12 @@ private theorem toNat_add_small (b k : Nat) (hb : b + k < 2 ^ 64) :
 
 theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
     (initialState submission .sign (sk, msg)).pc = 0x1000#64 ∧
-      SignInit sk msg (initialState submission .sign (sk, msg)) := by
+      SignLoad sk msg (initialState submission .sign (sk, msg)) := by
   rw [initialState_sign_eq]
   have hsk_len := bytes_len sk
   have hmsg_len := bytes_len msg
-  have hsel_len := d180SelData_length
-  set s1 := Riscv.initialMachine.writeBytesAsWords SEL_BASE d180SelData
+  have hmask_len := pcwMaskData_length
+  set s1 := Riscv.initialMachine.writeBytesAsWords SG_DB pcwMaskData
   set s2 := s1.writeBytesAsWords 0#64 (bytes sk)
   set s3 := s2.writeBytesAsWords 48#64 (bytes msg)
   -- words of the secret key survive the message write
@@ -175,10 +193,13 @@ theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
   refine ⟨?_, ⟨MachineState.getReg_setReg_eq (by decide), ?_, ?_, ?_, ?_, ?_⟩⟩
   · change s3.pc = _
     rw [pc_writeBytesAsWords, pc_writeBytesAsWords, pc_writeBytesAsWords]; rfl
-  · refine SelTableAt.setReg ?_ _ _
-    refine SelTableAt.writeBytesAsWords_below ?_ _ _ (by rw [hmsg_len]; decide)
-    refine SelTableAt.writeBytesAsWords_below ?_ _ _ (by rw [hsk_len]; decide)
-    exact SelTableAt.of_writeBytesAsWords _
+  · intro j hj
+    have hj' : (SG_DB + BitVec.ofNat 64 (8 * j)).toNat = 0xfffca0 + 8 * j := by
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat, show SG_DB.toNat = 0xfffca0 from rfl]; omega
+    rw [MachineState.getMem_setReg,
+      SelExpand.getMem_wbaw_above s2 48#64 (bytes msg) (SG_DB + BitVec.ofNat 64 (8 * j)) (by rw [hj', hmsg_len]; simp <;> omega),
+      SelExpand.getMem_wbaw_above s1 0#64 (bytes sk) (SG_DB + BitVec.ofNat 64 (8 * j)) (by rw [hj', hsk_len]; simp <;> omega)]
+    exact SelExpand.mask_loaded _ SG_DB (by decide) j hj
   · constructor
     · rw [MachineState.getMem_setReg]
       have h := hskw 2 (by decide); rw [show BitVec.ofNat 64 (8 * 2) = 16#64 from rfl] at h; rw [h]
@@ -209,13 +230,51 @@ theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
       intro j hj heq; rw [hsk_len] at hj
       rw [heq, show (0#64 : Word) = BitVec.ofNat 64 0 from rfl, toNat_add_small 0 (8 * j) (by omega)] at ha1
       omega)]
-    rw [getMem_writeBytesAsWords_ne _ SEL_BASE d180SelData a (by
-      intro j hj heq; rw [hsel_len] at hj
-      rw [heq, show SEL_BASE = BitVec.ofNat 64 0xffee00 from rfl, toNat_add_small 0xffee00 (8 * j) (by omega)] at ha2
+    rw [getMem_writeBytesAsWords_ne _ SG_DB pcwMaskData a (by
+      intro j hj heq; rw [hmask_len] at hj
+      rw [heq, show SG_DB = BitVec.ofNat 64 0xfffca0 from rfl, toNat_add_small 0xfffca0 (8 * j) (by omega)] at ha2
       omega)]
     rfl
 
-/-! ### 3. Entry prefix: `init_tables`, `bgs_build_dp`, `PRF_msg`, first `sign_hmsg_setup` -/
+theorem codeAt_c0 : CodeAt signImage 0x1000#64 (sb 0 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+
+set_option maxRecDepth 100000 in
+theorem codeAt_selx : CodeAt signImage SG_SELX (SelExpand.selExpandCode ++ [0xc81fe06f#32]) :=
+  CodeAt.of_take (by decide) (by decide) (by decide) rfl
+
+/-- Steps from `initialState` to `init_tables`: `jal SELX`, `sel_expand` (`31,961`), `j init_tables`. -/
+def ENTRY_STEPS : Nat := 1 + (SelExpand.SE_STEPS + 1)
+
+/-- **Entry**: `jal SELX`, `sel_expand` and `j init_tables` reach `init_tables` with `ra = _start + 4`,
+    `sp = SEL_BASE`, the select table built and the inputs as loaded. -/
+theorem sign_entry (sk : SecretKey) (msg : Message) :
+    ∃ s1 : MachineState, Steps signImage (initialState submission .sign (sk, msg)) ENTRY_STEPS ENTRY_STEPS s1 ∧
+      s1.pc = AutoLayout.SG_PC_init_tables ∧ s1.getReg .x1 = 0x1004#64 ∧ SignInit sk msg s1 := by
+  obtain ⟨hpc0, hl⟩ := initialState_sign_props sk msg
+  set s0 := initialState submission .sign (sk, msg)
+  have hj0 : Steps signImage s0 1 1 ((s0.setReg .x1 0x1004#64).setPC SG_SELX) :=
+    Steps.of_jal_ra_code codeAt_c0 0 0x009010ef#32 _ rfl rfl _ _ rfl (by decide) s0 (by rw [hpc0]; rfl)
+  set s0' := (s0.setReg .x1 0x1004#64).setPC SG_SELX with hs0'
+  have hm0' : ∀ a, s0'.getMem a = s0.getMem a := fun a => by
+    rw [hs0', MachineState.getMem_setPC, MachineState.getMem_setReg]
+  have hsp0' : s0'.getReg .x2 = SG_DB := by
+    rw [hs0', MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ .x1 .x2 _ (by decide)]; exact hl.sp
+  obtain ⟨s1, hst1, hpc1, hsp1, hsel1, hregs1, hmem1⟩ :=
+    SelExpand.selx_spec 0xc81fe06f#32 _ AutoLayout.SG_PC_init_tables codeAt_selx rfl (by decide)
+      s0' rfl SG_DB hsp0' (by decide) (by decide) (by decide) (fun j hj => by rw [hm0']; exact hl.mask j hj)
+  have hlow : ∀ a : Word, a.toNat < SelExpand.TB_LO → s1.getMem a = s0.getMem a := fun a ha => by
+    rw [hmem1 a (Or.inl ha), hm0']
+  refine ⟨s1, Steps.of_eq (hj0.trans hst1) rfl rfl, hpc1, ?_, ⟨hsp1, hsel1, ?_, ?_, ?_, ?_⟩⟩
+  · rw [hregs1 .x1 (by decide), hs0', MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]
+  · exact ⟨(hlow 16#64 (by decide)).trans hl.seed.1, (hlow 24#64 (by decide)).trans hl.seed.2⟩
+  · exact ⟨(hlow 0#64 (by decide)).trans hl.prf.1, (hlow 8#64 (by decide)).trans hl.prf.2⟩
+  · exact ⟨(hlow 48#64 (by decide)).trans hl.msg.1, (hlow 56#64 (by decide)).trans hl.msg.2.1,
+      (hlow 64#64 (by decide)).trans hl.msg.2.2.1, (hlow 72#64 (by decide)).trans hl.msg.2.2.2⟩
+  · intro a h1 h2
+    rw [hlow a (by unfold SelExpand.TB_LO; omega)]
+    exact hl.zero a h1 h2
+
+/-! ### 3. Entry prefix: `SELX`, `init_tables`, `bgs_build_dp`, `PRF_msg`, first `sign_hmsg_setup` -/
 
 shrincs_block sSymPrf := symRun {} (sb 2 21) 0x1000#64 30
 shrincs_block sSymPost := symRun {} (sb 24 9) 0x1000#64 14
@@ -226,7 +285,6 @@ theorem sPresPrf : regFilePreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28] sSym
 theorem sPresPost : regFilePreserved [.x6, .x8, .x9, .x19, .x21, .x28] sSymPost.res.st.regs = true := rfl
 theorem sMemNilPost : sSymPost.res.st.mem = [] := rfl
 
-theorem codeAt_c0 : CodeAt signImage 0x1000#64 (sb 0 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem codeAt_c1 : CodeAt signImage 0x1004#64 (sb 1 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem codeAt_prf : CodeAt signImage 0x1008#64 (sb 2 21) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem codeAt_e23 : CodeAt signImage 0x105c#64 (sb 23 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -237,8 +295,8 @@ theorem bv_ofNat_toNat_self (x : Word) : BitVec.ofNat 64 x.toNat = x :=
 
 theorem rAt_zero (r0 : RVal) : rAt r0 0 = r0 := by simp [rAt]
 
-def START_STEPS : Nat := 1 + 204 + 1 + 11103 + 21 + 1 + 21
-def START_CYCLES : Nat := 1 + 204 + 1 + 11103 + 21 + ORACLE_QUERY_RISCV_CYCLES + 21
+def START_STEPS : Nat := 31963 + 204 + 1 + 11103 + 21 + 1 + 21
+def START_CYCLES : Nat := 31963 + 204 + 1 + 11103 + 21 + ORACLE_QUERY_RISCV_CYCLES + 21
 
 theorem start_spec (sk : SecretKey) (msg : Message) :
     SimRun signImage (initialState submission .sign (sk, msg)) (hQuery (wirePrfMsg (skPrfOf sk) msg)) START_STEPS
@@ -247,15 +305,11 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
         t.getMem 0x1E038#64 = 0#64 ∧ RRegs t (rAt (rOfAns ans) 0) ∧ t.getReg .x19 = BitVec.ofNat 64 0 ∧ t.getReg .x18 = 0x1000#64 ∧
         t.getReg .x20 = BitVec.ofNat 64 M_FTS ∧ t.getReg .x21 = 0#64 ∧ HBufMsg t msg ∧
         c.steps ≤ START_STEPS ∧ c.cycles ≤ START_CYCLES ∧ c.blocks = 1 ∧ c.calls = 1) := by
-  obtain ⟨hpc0, hinit⟩ := initialState_sign_props sk msg
   set s0 := initialState submission .sign (sk, msg)
-  -- 1. `call init_tables`
-  have hj0 : Steps signImage s0 1 1 ((s0.setReg .x1 0x1004#64).setPC AutoLayout.SG_PC_init_tables) :=
-    Steps.of_jal_ra_code codeAt_c0 0 0x4d0000ef#32 _ rfl rfl _ _ rfl (by decide) s0 (by rw [hpc0]; rfl)
-  set s1 := (s0.setReg .x1 0x1004#64).setPC AutoLayout.SG_PC_init_tables
-  obtain ⟨s2, hst2, hpc2, hccap2, hht2, hregs2, hmem2⟩ := initTables_spec codeAt_initTables_sign s1 rfl
-  have hpc2' : s2.pc = 0x1004#64 := by
-    rw [hpc2]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
+  -- 1. `call SELX` (`sel_expand; j init_tables`), `init_tables`
+  obtain ⟨s1, hj0, hpc1, hra1, hinit⟩ := sign_entry sk msg
+  obtain ⟨s2, hst2, hpc2, hccap2, hht2, hregs2, hmem2⟩ := initTables_spec codeAt_initTables_sign s1 hpc1
+  have hpc2' : s2.pc = 0x1004#64 := by rw [hpc2, hra1]; decide
   -- 2. `call bgs_build_dp`
   have hj1 : Steps signImage s2 1 1 ((s2.setReg .x1 0x1008#64).setPC AutoLayout.SG_PC_bgs_build_dp) :=
     Steps.of_jal_ra_code codeAt_c1 0 0x7fc000ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2']; rfl)
@@ -267,14 +321,13 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
     bgsBuildDp_spec codeAt_bgsBuildDp_sign s3 rfl hccap3
   have hpc4' : s4.pc = 0x1008#64 := by
     rw [hpc4]; simp only [s3, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
-  -- memory from `s0` to `s4`: only `[0x1320, 0x1328)`, `[0x1400, 0x1600)`, `[0x2c00, 0x2e00)` change
-  have hm04 : MemEqOutside [(0x1320, 0x1328), (0x1400, 0x1600), (0x2c00, 0x2e00)] s0 s4 := by
+  -- memory from `s1` to `s4`: only `[0x1320, 0x1328)`, `[0x1400, 0x1600)`, `[0x2c00, 0x2e00)` change
+  have hm04 : MemEqOutside [(0x1320, 0x1328), (0x1400, 0x1600), (0x2c00, 0x2e00)] s1 s4 := by
     intro a ha
     rw [hmem4 a (fun r hr => by simp [bgsBuildDpMem] at hr; subst hr; exact ha _ (by simp))]
     simp only [s3, MachineState.getMem_setPC, MachineState.getMem_setReg]
     rw [hmem2 a (fun r hr => by
       simp [initTablesMem] at hr; rcases hr with rfl | rfl <;> exact ha _ (by simp))]
-    simp only [s1, MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hccap4 : CCapTableAt s4 := by
     intro j hj; rw [← hccap3 j hj]; apply getByte_of_getMem
     apply hmem4; intro r hr; simp [bgsBuildDpMem] at hr; subst hr
@@ -302,13 +355,11 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
       (key _ (by decide)).trans h4, (key _ (by decide)).trans h5, (key _ (by decide)).trans h6,
       (key _ (by decide)).trans h7, (key _ (by decide)).trans h8, (key _ (by decide)).trans h9,
       (key _ (by decide)).trans h10, (key _ (by decide)).trans h11, (key _ (by decide)).trans h12⟩
-  have hlow4 : ∀ a : Word, a.toNat < 0x1320 → s4.getMem a = s0.getMem a := fun a ha =>
+  have hlow4 : ∀ a : Word, a.toNat < 0x1320 → s4.getMem a = s1.getMem a := fun a ha =>
     hm04 a (fun r hr => by simp at hr; rcases hr with rfl | rfl | rfl <;> (left; simp; omega))
   have hsp4 : s4.getReg .x2 = SEL_BASE := by
     rw [hregs4 .x2 (by decide)]; simp only [s3, MachineState.getReg_setPC]
-    rw [MachineState.getReg_setReg_ne _ .x1 .x2 _ (by decide), hregs2 .x2 (by decide)]
-    simp only [s1, MachineState.getReg_setPC]
-    rw [MachineState.getReg_setReg_ne _ .x1 .x2 _ (by decide)]; exact hinit.sp
+    rw [MachineState.getReg_setReg_ne _ .x1 .x2 _ (by decide), hregs2 .x2 (by decide)]; exact hinit.sp
   -- 3. `PRF_msg` block (21 steps) + `ecall`
   have hst5 := symRun_reloc sSymPrf sIndepPrf codeAt_prf s4 hpc4' trivial
   set s5 := sSymPrf.res.st.toState s4 (sSymPrf.res.pc.eval s4 + (0x1008#64 - 0x1000#64))
@@ -343,9 +394,10 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
     have hcases : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 := by omega
     rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp [s5, sSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, TAG_PRF_MSG, hp0, hp8, hg0, hg1, hg2, hg3]
-  have hPre : Steps signImage s0 (1 + 204 + 1 + k4 + 21) (1 + 204 + 1 + c4 + 21) s5 :=
-    Steps.of_eq (hj0.trans (hst2.trans (hj1.trans (hst4.trans hst5)))) (by simp [sSymPrf.res]; omega)
-      (by simp [sSymPrf.res]; omega)
+  have hPre : Steps signImage s0 (31963 + 204 + 1 + k4 + 21) (31963 + 204 + 1 + c4 + 21) s5 :=
+    Steps.of_eq (hj0.trans (hst2.trans (hj1.trans (hst4.trans hst5))))
+      (by simp [sSymPrf.res, ENTRY_STEPS, SelExpand.SE_STEPS]; omega)
+      (by simp [sSymPrf.res, ENTRY_STEPS, SelExpand.SE_STEPS]; omega)
   have hPreHash := SimRun.steps_then hPre (SimRun.of_hash hfE hs5_x5 hvalid hquery)
   refine (SimRun.then_steps_var (M := 21) hPreHash ?_).conseq (by unfold START_STEPS; omega)
     (fun _ _ _ h _ => h)

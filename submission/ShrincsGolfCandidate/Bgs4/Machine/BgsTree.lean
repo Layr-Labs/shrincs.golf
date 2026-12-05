@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.Base
 /-!
 # `S = 2,883 B` BGS helpers: chain bridges, `NARR` index maps, `bgs_edge_guard` (`BgsTree.lean`)
 
-Port onto the `9L5` (`S = 2,883 B`, `A = 21,464 B`) images.
+Port onto the `9L5` (`S = 2,883 B`, `A = 14,118 B`) images.
 1. Bridges from `Base.chainWireM` (`thr`-split `run_chain` ideal) to the scheme chains:
    `chainWireM_eq_bgsGuardChainM` (BGS guards, `thr = [depth = BGS_L]`: leaf guards reduce step `0` with
    `step1NodeOf`, every other step with `chainNodeOf`, `Scheme.guardRed`) and `chainWireM_eq_chainM`

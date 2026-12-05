@@ -520,19 +520,34 @@ theorem lazySignStep_couple {D : Finset Query} {sgn : SignProg} {baseH : Hash}
       𝒮[lazySignStep D sgn baseH prfMsg wotsRaw ls msg >>= fun res =>
         sampleRem D res.2.sd res.2.sw res.2.v >>= fun p =>
           pure (((res.1, reconstructDet res.2 p.1 p.2), res.2.cache), p)] := by
-  have hpr1 : ∀ p : SecretKey × CircuitVals,
+  have hpr1 : ∀ p : SecretKey × CircuitVals, p ∈ support (sampleRem D ls.sd ls.sw ls.v) →
       evalWithAnswerFn baseH (prSearch (⟨p.1, p.2, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) msg M_FTS 0) =
         evalWithAnswerFn baseH (prSearch (⟨0, ls.v, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) msg M_FTS 0) :=
-    fun p => (prSearch_congr (ω₁ := ⟨p.1, p.2, prfMsg, wotsRaw⟩) (ω₂ := ⟨0, ls.v, prfMsg, wotsRaw⟩)
-      (fun _ _ => rfl) rfl rfl msg M_FTS 0).1
-  have hpr2 : ∀ p : SecretKey × CircuitVals,
+    fun p hp => (prSearch_congr (ω₁ := ⟨p.1, p.2, prfMsg, wotsRaw⟩) (ω₂ := ⟨0, ls.v, prfMsg, wotsRaw⟩)
+      (fun _ _ => rfl) rfl rfl
+      (topPair_congr_of_disclosed (vAgreeOn_of_mem_support_sampleRem hp)) msg M_FTS 0).1
+  have hpr2 : ∀ p : SecretKey × CircuitVals, p ∈ support (sampleRem D ls.sd ls.sw ls.v) →
       queriedOn baseH (prSearch (⟨p.1, p.2, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) msg M_FTS 0) =
         queriedOn baseH (prSearch (⟨0, ls.v, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) msg M_FTS 0) :=
-    fun p => (prSearch_congr (ω₁ := ⟨p.1, p.2, prfMsg, wotsRaw⟩) (ω₂ := ⟨0, ls.v, prfMsg, wotsRaw⟩)
-      (fun _ _ => rfl) rfl rfl msg M_FTS 0).2
+    fun p hp => (prSearch_congr (ω₁ := ⟨p.1, p.2, prfMsg, wotsRaw⟩) (ω₂ := ⟨0, ls.v, prfMsg, wotsRaw⟩)
+      (fun _ _ => rfl) rfl rfl
+      (topPair_congr_of_disclosed (vAgreeOn_of_mem_support_sampleRem hp)) msg M_FTS 0).2
   have hacc : signAccepts sgn baseH prfMsg wotsRaw msg = true := rfl
-  unfold lazySignStep signStepDetPure signFromFound plantedSig
-  simp only [hpr1, hpr2, hacc, plantedWots_eq_wotsTarget, if_true]
+  trans 𝒮[sampleRem D ls.sd ls.sw ls.v >>= fun p =>
+    let ω : FullSecrets M_FTS M_WOTS := ⟨p.1, p.2, prfMsg, wotsRaw⟩
+    let st := reconstructDet ls p.1 p.2
+    let ω0 : FullSecrets M_FTS M_WOTS := ⟨0, ls.v, prfMsg, wotsRaw⟩
+    let found := evalWithAnswerFn baseH (prSearch ω0 msg M_FTS 0)
+    let htrace := queriedOn baseH (prSearch ω0 msg M_FTS 0)
+    let out := if signAccepts sgn baseH prfMsg wotsRaw msg then
+      found.bind (fun q => plantedSig ω msg q.1 q.2) else none
+    pure ((signFromFound ω { st with honestH := htrace ++ st.honestH } msg found out, ls.cache), p)]
+  · apply evalSPMF_bind_congr_support
+    intro p hp
+    dsimp only [signStepDetPure]
+    rw [hpr1 p hp, hpr2 p hp]
+  unfold lazySignStep signFromFound plantedSig
+  simp only [hacc, plantedWots_eq_wotsTarget, if_true]
   cases hf : evalWithAnswerFn baseH (prSearch (⟨0, ls.v, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS) msg M_FTS 0) with
   | none =>
     simp only [Option.bind_none, pure_bind]

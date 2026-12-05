@@ -700,51 +700,7 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 /-! ### Shared subroutine code slices and `CodeAt` witnesses (from `AutoLayout`) -/
 
-/-- The original field-by-field `init_tables` (245 instructions); no image uses it any more. -/
-def initTablesCode       : List (BitVec 32) := [
-  0x000012b7#32, 0x32028293#32, 0x00300313#32, 0x00628023#32, 0x00400313#32, 0x006280a3#32,
-  0x00500313#32, 0x00628123#32, 0x00600313#32, 0x006281a3#32, 0x00700313#32, 0x00628223#32,
-  0x00700313#32, 0x006282a3#32, 0x00800313#32, 0x00628323#32, 0x000032b7#32, 0xc0028293#32,
-  0x00900313#32, 0x0062b023#32, 0x01400313#32, 0x0062b423#32, 0x04100313#32, 0x0062b823#32,
-  0x20c00313#32, 0x0062bc23#32, 0x0ff00313#32, 0x0262b423#32, 0x02500313#32, 0x00b31313#32,
-  0x2ee30313#32, 0x00b31313#32, 0x6af30313#32, 0x00b31313#32, 0x74f30313#32, 0x00b31313#32,
-  0x45a30313#32, 0x00b31313#32, 0x28130313#32, 0x0262b823#32, 0x00110337#32, 0x30230313#32,
-  0x0462b023#32, 0x03d00313#32, 0x0462b423#32, 0x20000313#32, 0x0462b823#32, 0x00d00313#32,
-  0x0462bc23#32, 0x1d200393#32, 0x0672b023#32, 0x09000313#32, 0x0662b423#32, 0x00001337#32,
-  0x7aa30313#32, 0x0662b823#32, 0x02d00313#32, 0x0662bc23#32, 0x49900313#32, 0x00b31313#32,
-  0x2af30313#32, 0x00b31313#32, 0x7fd30313#32, 0x00b31313#32, 0x24830313#32, 0x00b31313#32,
-  0x24130313#32, 0x0262bc23#32, 0x1e900393#32, 0x02730333#32, 0x1d200393#32, 0x02730333#32,
-  0x0262b023#32, 0x000032b7#32, 0xc8028293#32, 0x00900313#32, 0x0062b023#32, 0x01400313#32,
-  0x0062b423#32, 0x04100313#32, 0x0062b823#32, 0x20c00313#32, 0x0062bc23#32, 0x0ff00313#32,
-  0x0262b423#32, 0x02500313#32, 0x00b31313#32, 0x2ee30313#32, 0x00b31313#32, 0x6af30313#32,
-  0x00b31313#32, 0x74f30313#32, 0x00b31313#32, 0x45a30313#32, 0x00b31313#32, 0x28130313#32,
-  0x0262b823#32, 0x00110337#32, 0x30230313#32, 0x0462b023#32, 0x05000313#32, 0x0462b423#32,
-  0x20000313#32, 0x0462b823#32, 0x00d00313#32, 0x0462bc23#32, 0x1d200393#32, 0x0672b023#32,
-  0x09900313#32, 0x0662b423#32, 0x00001337#32, 0x7aa30313#32, 0x0662b823#32, 0x02d00313#32,
-  0x0662bc23#32, 0x49900313#32, 0x00b31313#32, 0x2af30313#32, 0x00b31313#32, 0x7fd30313#32,
-  0x00b31313#32, 0x24830313#32, 0x00b31313#32, 0x24130313#32, 0x0262bc23#32, 0x1e900393#32,
-  0x02730333#32, 0x1d200393#32, 0x02730333#32, 0x0262b023#32, 0x000032b7#32, 0xd0028293#32,
-  0x00a00313#32, 0x0062b023#32, 0x01600313#32, 0x0062b423#32, 0x02b00313#32, 0x0062b823#32,
-  0x19200313#32, 0x0062bc23#32, 0x0f600313#32, 0x0262b423#32, 0x4cc00313#32, 0x00b31313#32,
-  0x3c330313#32, 0x00b31313#32, 0x55930313#32, 0x00b31313#32, 0x34b30313#32, 0x00b31313#32,
-  0x29930313#32, 0x0262b823#32, 0x0010d337#32, 0x03b30313#32, 0x0462b023#32, 0x06300313#32,
-  0x0462b423#32, 0x40000313#32, 0x0462b823#32, 0x35500313#32, 0x0462bc23#32, 0x00a00393#32,
-  0x0672b023#32, 0x0a200313#32, 0x0662b423#32, 0x00002337#32, 0x15230313#32, 0x0662b823#32,
-  0x02c00313#32, 0x0662bc23#32, 0x01900313#32, 0x00b31313#32, 0x65830313#32, 0x00b31313#32,
-  0x1dd30313#32, 0x00b31313#32, 0x60430313#32, 0x00b31313#32, 0x5a630313#32, 0x00b31313#32,
-  0x7b330313#32, 0x0262bc23#32, 0x1e900393#32, 0x02730333#32, 0x00a00393#32, 0x02730333#32,
-  0x0262b023#32, 0x000032b7#32, 0xd8028293#32, 0x00900313#32, 0x0062b023#32, 0x01600313#32,
-  0x0062b423#32, 0x02b00313#32, 0x0062b823#32, 0x19200313#32, 0x0062bc23#32, 0x0f600313#32,
-  0x0262b423#32, 0x4cc00313#32, 0x00b31313#32, 0x3c330313#32, 0x00b31313#32, 0x55930313#32,
-  0x00b31313#32, 0x34b30313#32, 0x00b31313#32, 0x29930313#32, 0x0262b823#32, 0x0010d337#32,
-  0x03b30313#32, 0x0462b023#32, 0x07800313#32, 0x0462b423#32, 0x1a000313#32, 0x0462b823#32,
-  0x35500313#32, 0x0462bc23#32, 0x00a00393#32, 0x0672b023#32, 0x0ac00313#32, 0x0662b423#32,
-  0x00002337#32, 0x15230313#32, 0x0662b823#32, 0x02c00313#32, 0x0662bc23#32, 0x01900313#32,
-  0x00b31313#32, 0x65830313#32, 0x00b31313#32, 0x1dd30313#32, 0x00b31313#32, 0x60430313#32,
-  0x00b31313#32, 0x5a630313#32, 0x00b31313#32, 0x7b330313#32, 0x0262bc23#32, 0x1e900393#32,
-  0x02730333#32, 0x00a00393#32, 0x02730333#32, 0x0262b023#32, 0x00008067#32
-]
-def compactInitTablesCode : List (BitVec 32) := AutoLayout.VR_CODE_init_tables
+def initTablesCode       : List (BitVec 32) := AutoLayout.SG_CODE_init_tables
 def bgsBuildDpCode       : List (BitVec 32) := AutoLayout.SG_CODE_bgs_build_dp
 def bgsUnrankCode        : List (BitVec 32) := AutoLayout.SG_CODE_bgs_unrank
 def bgsCheckHMsgCode     : List (BitVec 32) := AutoLayout.SG_CODE_bgs_check_hmsg
@@ -776,10 +732,10 @@ def divModLimbsCode      : List (BitVec 32) := AutoLayout.VR_CODE_divmod_limbs
 def unpackSigCode        : List (BitVec 32) := AutoLayout.VR_CODE_unpack_sig
 
 set_option maxRecDepth 100000 in
-theorem codeAt_initTables_sign : CodeAt signImage AutoLayout.SG_PC_init_tables compactInitTablesCode :=
+theorem codeAt_initTables_sign : CodeAt signImage AutoLayout.SG_PC_init_tables initTablesCode :=
   AutoLayout.codeAt_SG_init_tables
 set_option maxRecDepth 100000 in
-theorem codeAt_initTables_verify : CodeAt verifyImage AutoLayout.VR_PC_init_tables compactInitTablesCode :=
+theorem codeAt_initTables_verify : CodeAt verifyImage AutoLayout.VR_PC_init_tables initTablesCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_bgsBuildDp_sign : CodeAt signImage AutoLayout.SG_PC_bgs_build_dp bgsBuildDpCode :=
@@ -809,11 +765,11 @@ theorem codeAt_bgsExtractRanks_verify :
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_sign : CodeAt signImage 0x29f4#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_sign : CodeAt signImage 0x2b54#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x225c#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x23bc#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_decodeWots_sign : CodeAt signImage AutoLayout.SG_PC_decode_wots decodeWotsCode :=
@@ -1743,7 +1699,7 @@ theorem MemEqOutside.getWord32 {ranges : List (Nat × Nat)} {s t : MachineState}
 
 /-! ### D180 select table frame (`SelTableAt`)
 
-`initialState` loads `d180GammaData` (`1,732` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
+`initialState` loads `d180GammaData` (`1,744` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
 `dataBase = SEL_BASE = 0xfff930` with `writeBytesAsWords`; no image stores into `[0xfff930, 2^24)` (the
 stack grows down from `SEL_BASE`). `SelTableAt s` says the table bytes are intact in `s`. It is established by
 `SelTableAt.of_writeBytesAsWords`, survives the input loads below it (`SelTableAt.writeBytesAsWords_below`)
@@ -1755,11 +1711,11 @@ def SEL_LO : Nat := 0xfff930
 
 theorem SEL_BASE_toNat : SEL_BASE.toNat = SEL_LO := rfl
 
-/-- The `1,732`-byte D180 select table is intact at `SEL_BASE`. -/
+/-- The `1,744`-byte D180 select table is intact at `SEL_BASE`. -/
 def SelTableAt (s : MachineState) : Prop :=
-  ∀ i < 1732, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
+  ∀ i < 1744, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
 
-theorem sel_addr_toNat (i : Nat) (hi : i < 1732) :
+theorem sel_addr_toNat (i : Nat) (hi : i < 1744) :
     (SEL_BASE + BitVec.ofNat 64 i).toNat = SEL_LO + i := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, SEL_BASE_toNat, SEL_LO]; omega
 
@@ -3152,20 +3108,20 @@ def chainIdxNat (l ob s1 ci : Nat) : Nat := if ci = s1 then 8 + l else ob + ci -
 
 def chainIdxBuildCode : List (BitVec 32) := (keygenCode.drop 158).take 7
 set_option maxRecDepth 100000 in
-def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 845).take 7
+def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 933).take 7
 
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1278#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x21c4#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x2324#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1d34#64 chainIdxVerCode :=
+theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1e94#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem chainIdx_pc_keygen : (0x1278#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x21c4#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_verify : (0x1d34#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
+theorem chainIdx_pc_sign : (0x2324#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_verify : (0x1e94#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4
 private def cibBlk1 : List (BitVec 32) := (chainIdxBuildCode.drop 4).take 3

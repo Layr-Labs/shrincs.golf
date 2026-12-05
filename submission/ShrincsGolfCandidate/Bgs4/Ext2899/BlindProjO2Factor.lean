@@ -303,7 +303,7 @@ theorem simulateQ_fixed_detachedInteract_eq_pure {α : Type} {sgn : SignProg}
       · rw [simulateQ_bind, simulateQ_fixed_signStepDet, pure_bind]
         have hsp : signStepDetFixed sgn ω base st msg = signStepDetPure sgn baseH ω st msg := by
           unfold signStepDetFixed signStepDetPure
-          have hc := prSearch_congr (ω₁ := ω) (ω₂ := ω) hHw rfl rfl msg M_FTS 0
+          have hc := prSearch_congr (ω₁ := ω) (ω₂ := ω) hHw rfl rfl rfl msg M_FTS 0
           rw [hc.1, hc.2, eval_sgn_fullOverlay_eq hI hCap hHw ω msg]
         rw [hsp]
         exact ih _ (rem - 1) (srem - 1) _

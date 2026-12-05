@@ -330,7 +330,7 @@ theorem htBuildTree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       fun ci hci => (NarrEqExcept.of_eq (W := fun _ => False) hmem_s2_t).narrAt
         ((hcfg tl htl).1 ci hci) (fun h => h) (hCh ci hci),
       fun h hh => (NarrEqExcept.of_eq (W := fun _ => False) hmem_s2_t).narrAt
-        (by have := (hcfg tl htl).2.2.2.1; omega) (fun h => h) (hAu h hh)⟩
+        (by have := (hcfg tl htl).2.2.2.1; omega) (fun h => h) (hAu h hh).1⟩
 
 theorem HbtMemFrame.getMem_ge_sp {sp : Word} {W : Nat → Prop} {s t : MachineState}
     (h : HbtMemFrame sp W s t) (a : Word) (hge : sp.toNat ≤ a.toNat) (hsp : 0x46c0 ≤ sp.toNat) :
@@ -424,7 +424,7 @@ theorem keygen_execSim (sk : SecretKey) :
         exec.exit = .success ∧
         exec.cycles < CYCLE_LIMIT ∧
         exec.compressions = blks ∧
-        out = some (readOutput pubSizes bgs4Layout .keygen exec.state))
+        out = some (readOutput bgs4Sizes bgs4Layout .keygen exec.state))
       (Riscv.execute keygenImage CYCLE_LIMIT (initialState submission .keygen sk))
       (keygenIdeal sk) := by
   obtain ⟨hpc0, hsp0, hsk0, hsk1⟩ := initialState_keygen_props sk
@@ -533,9 +533,8 @@ theorem keygen_output (h : Hash) (sk : SecretKey) :
   unfold Submission.run
   rw [show submission.image .keygen = keygenImage from rfl, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
   dsimp only
-  rw [if_pos hexit, show submission.sizes = pubSizes from rfl, show submission.layout = bgs4Layout from rfl,
+  rw [if_pos hexit, show submission.sizes = bgs4Sizes from rfl, show submission.layout = bgs4Layout from rfl,
     ← hout, show idealProgram .keygen sk = keygenIdeal sk from rfl]
-  rfl
 
 /-! Field lemmas for `Submission.run`, stated for an abstract `sub` so that no defeq check can
 unfold the concrete RISC-V execution (doing so on `submission` blows past 10 GiB RSS). -/
@@ -576,7 +575,6 @@ theorem keygen_calls (h : Hash) (sk : SecretKey) :
   have heq := (keygen_execSim sk).hashCalls_eq h
   have himg : submission.image .keygen = keygenImage := rfl
   rw [calls_eq_hashCalls, idealProgram_keygen, calls_run_keygen h submission sk, himg, heq]
-  exact le_of_eq rfl
 
 theorem keygen_termination (h : Hash) (sk : SecretKey) :
     (evalWithAnswerFn h (submission.run .keygen sk)).cycles < CYCLE_LIMIT := by

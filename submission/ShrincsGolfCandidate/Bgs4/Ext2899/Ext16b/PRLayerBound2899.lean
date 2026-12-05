@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Bgs4.Codebook
-import ShrincsGolfCandidate.Bgs4.Carry
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -40,13 +39,13 @@ noncomputable def pAcc (l : ℕ) : ℝ := ((WOTS_HIT_K * N_HTX l : ℕ) : ℝ) /
 theorem accCount_le (l : ℕ) (hl : l < 4) : accCount l ≤ 2 ^ 256 := by
   interval_cases l <;> simp only [accCount, N_HTX, N_HTX_0, N_HTX_2, N_HTX_3, WOTS_HIT_K] <;> norm_num
 
-theorem card_decodeHWots_none (l : ℕ) :
-    (Finset.univ.filter (fun a : BitVec 256 => decodeHWots l a = none)).card = rejCount l := by
-  have h1 := card_decodeHWots_some l
+theorem card_decodeHWotsTarget_none (l c : ℕ) (hc : c < htCarryT l) :
+    (Finset.univ.filter (fun a : BitVec 256 => decodeHWotsTarget l c a = none)).card = rejCount l := by
+  have h1 := card_decodeHWotsTarget_some l c hc
   have h2 := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (BitVec 256)))
-    (fun a => (decodeHWots l a).isSome = true)
-  have h3 : (Finset.univ.filter (fun a : BitVec 256 => ¬ (decodeHWots l a).isSome = true)) =
-      Finset.univ.filter (fun a : BitVec 256 => decodeHWots l a = none) := by
+    (fun a => (decodeHWotsTarget l c a).isSome = true)
+  have h3 : (Finset.univ.filter (fun a : BitVec 256 => ¬ (decodeHWotsTarget l c a).isSome = true)) =
+      Finset.univ.filter (fun a : BitVec 256 => decodeHWotsTarget l c a = none) := by
     ext a
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Bool.not_eq_true, Option.isSome_eq_false_iff,
       Option.isNone_iff_eq_none]
@@ -54,20 +53,9 @@ theorem card_decodeHWots_none (l : ℕ) :
   unfold rejCount accCount
   omega
 
-/-- The carry decoder rejects the same number of answers for every target. -/
-theorem card_decodeHWotsT_none (l : ℕ) {t : ℕ} (ht : t < 2 ^ CARRY_BITS) :
-    (Finset.univ.filter (fun a : BitVec 256 => decodeHWotsT l t a = none)).card = rejCount l := by
-  have h1 := card_decodeHWotsT_some l ht
-  have h2 := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (BitVec 256)))
-    (fun a => (decodeHWotsT l t a).isSome = true)
-  have h3 : (Finset.univ.filter (fun a : BitVec 256 => ¬ (decodeHWotsT l t a).isSome = true)) =
-      Finset.univ.filter (fun a : BitVec 256 => decodeHWotsT l t a = none) := by
-    ext a
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Bool.not_eq_true, Option.isSome_eq_false_iff,
-      Option.isNone_iff_eq_none]
-  rw [h3, Finset.card_univ, card_bitVec_any, h1] at h2
-  unfold rejCount accCount
-  omega
+theorem card_decodeHWots0_none (l : ℕ) :
+    (Finset.univ.filter (fun a : BitVec 256 => decodeHWotsTarget l 0 a = none)).card = rejCount l :=
+  card_decodeHWotsTarget_none l 0 (htCarryT_pos l)
 
 theorem one_sub_pAcc (l : ℕ) (hl : l < 4) : 1 - pAcc l = (rejCount l : ℝ) / 2 ^ 256 := by
   unfold rejCount pAcc

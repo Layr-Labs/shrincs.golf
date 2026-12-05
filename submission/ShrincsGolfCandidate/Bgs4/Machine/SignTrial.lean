@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Bgs4.Machine.SignBgs
 import ShrincsGolfCandidate.Bgs4.Machine.SignLoop
+import ShrincsGolfCandidate.Bgs4.Machine.SigCodec
 
 /-!
 # `S = 2,899 B` signer: the memoized trial loop against `signTryLoopMemo` (`SignTrial.lean`)
@@ -46,7 +47,7 @@ structure HtOut (s1s oths auths : List Node) (ctrs : List Nat) (t : MachineState
   len : s1s.length = 4 ∧ oths.length = 80 ∧ auths.length = 37 ∧ ctrs.length = 4
   s1 : ∀ l, l < 4 → NarrAt t (8 + l) (s1s.getD l 0)
   oth : ∀ j, j < 80 → NarrAt t (61 + j) (oths.getD j 0)
-  auth : ∀ j, j < 37 → NarrAt t (144 + j) (auths.getD j 0)
+  auth : ∀ j, j < 37 → SigCodec.NarrAtSign t (144 + j) (auths.getD j 0)
   ctr : ∀ l, l < 4 → t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l))) = BitVec.ofNat 64 (ctrs.getD l 0) ∧
     ctrs.getD l 0 < htMaxCtr l
 
@@ -55,7 +56,7 @@ def HtGood (sk : SecretKey) (msg : Message) (pos HS HC : Nat) (s t : MachineStat
   (match res with
     | Sum.inl l => t.pc = AutoLayout.SG_PC_memo_reject ∧ l < 4 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧
         t.getReg .x4 = BitVec.ofNat 64 (memoIdx l pos)
-    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x1484#64 ∧ HtOut s1s oths auths ctrs t) ∧
+    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x14b4#64 ∧ HtOut s1s oths auths ctrs t) ∧
   SignStatic sk msg t ∧ (∀ a, KeepRegion a → t.getMem a = s.getMem a) ∧ c.steps ≤ HS ∧ c.cycles ≤ HC
 
 /-- What `SignHt.ht_spec` provides. -/
@@ -71,7 +72,7 @@ def HtSpecHyp (sk : SecretKey) (msg : Message) (HS HC : Nat) : Prop :=
 def LoopGood (sk : SecretKey) (msg : Message) (t : MachineState) : Option SignRes → Prop
   | none => t.pc = AutoLayout.SG_PC_sign_fail
   | some (r, fts, (s1s, oths, auths, ctrs)) =>
-      t.pc = 0x1484#64 ∧ SignStatic sk msg t ∧ NarrAt t 12 (r.setWidth 129) ∧ fts.length = 59 ∧
+      t.pc = 0x14b4#64 ∧ SignStatic sk msg t ∧ NarrAt t 12 (r.setWidth 129) ∧ fts.length = 59 ∧
       (∀ k, k < 59 → NarrAt t (BgsTree.narrOfBgs k) (fts.getD k 0)) ∧ HtOut s1s oths auths ctrs t
 
 /-! SIGN-CAP budget: a cheap trial costs `TRS` steps (`TRC` cycles); at most `REJ_CAP + 1` trials run the

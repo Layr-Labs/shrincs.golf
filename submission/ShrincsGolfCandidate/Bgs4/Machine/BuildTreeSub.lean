@@ -906,7 +906,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
           (∀ tl, targetLeaf = some tl → tl / 2 ^ k = baseIdx →
             res.2.1.length = k ∧ res.2.2.length = htL layer ∧
             (∀ ci < htL layer, NarrAt t (chainIdxNat layer ob s1 ci) (res.2.2.getD ci 0)) ∧
-            (∀ h < k, NarrAt t (ab + h) (res.2.1.getD h 0))) ∧
+            (∀ h < k, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0))) ∧
           (∀ tl, targetLeaf = some tl → k < height → tl / 2 ^ k = baseIdx ^^^ 1 →
             NarrAt t (ab + k) (merkleNodeOf res.1)) ∧
           cost.steps ≤ subtreeMaxSteps k ∧ cost.cycles ≤ subtreeMaxCycles k) := by
@@ -955,7 +955,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
           (∀ tl, targetLeaf = some tl → tl / 2 ^ 0 = baseIdx →
             res.2.1.length = 0 ∧ res.2.2.length = htL layer ∧
             (∀ ci < htL layer, NarrAt t (chainIdxNat layer ob s1 ci) (res.2.2.getD ci 0)) ∧
-            (∀ h < 0, NarrAt t (ab + h) (res.2.1.getD h 0))) ∧
+            (∀ h < 0, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0))) ∧
           (∀ tl, targetLeaf = some tl → 0 < height → tl / 2 ^ 0 = baseIdx ^^^ 1 →
             NarrAt t (ab + 0) (merkleNodeOf res.1)) ∧
           ∃ kA, kA ≤ 16 ∧ c2 = ⟨kA, kA, 0, 0⟩)
@@ -1033,7 +1033,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
           (∀ tl, targetLeaf = some tl → tl / 2 ^ 0 = baseIdx →
             res.2.1.length = 0 ∧ res.2.2.length = htL layer ∧
             (∀ ci < htL layer, NarrAt t (chainIdxNat layer ob s1 ci) (res.2.2.getD ci 0)) ∧
-            (∀ h < 0, NarrAt t (ab + h) (res.2.1.getD h 0))) ∧
+            (∀ h < 0, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0))) ∧
           (∀ tl, targetLeaf = some tl → 0 < height → tl / 2 ^ 0 = baseIdx ^^^ 1 →
             NarrAt t (ab + 0) (merkleNodeOf res.1)) ∧
           ∃ kA, kA ≤ 16 ∧ c2 = ⟨kA, kA, 0, 0⟩)
@@ -1135,7 +1135,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
         (∀ tl, targetLeaf = some tl → tl / 2 ^ (k + 1) = baseIdx →
           res.2.1.length = k + 1 ∧ res.2.2.length = htL layer ∧
           (∀ ci < htL layer, NarrAt t (chainIdxNat layer ob s1 ci) (res.2.2.getD ci 0)) ∧
-          (∀ h < k + 1, NarrAt t (ab + h) (res.2.1.getD h 0))) ∧
+          (∀ h < k + 1, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0))) ∧
         (∀ tl, targetLeaf = some tl → k + 1 < height → tl / 2 ^ (k + 1) = baseIdx ^^^ 1 →
           NarrAt t (ab + (k + 1)) (merkleNodeOf res.1)) ∧
         c234.steps ≤ 13 + subtreeMaxSteps k + 65 + 16 ∧
@@ -1214,7 +1214,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
           (∀ tl, targetLeaf = some tl → tl / 2 ^ (k + 1) = baseIdx →
             res.2.1.length = k + 1 ∧ res.2.2.length = htL layer ∧
             (∀ ci < htL layer, NarrAt t (chainIdxNat layer ob s1 ci) (res.2.2.getD ci 0)) ∧
-            (∀ h < k + 1, NarrAt t (ab + h) (res.2.1.getD h 0))) ∧
+            (∀ h < k + 1, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0))) ∧
           (∀ tl, targetLeaf = some tl → k + 1 < height → tl / 2 ^ (k + 1) = baseIdx ^^^ 1 →
             NarrAt t (ab + (k + 1)) (merkleNodeOf res.1)) ∧
           c34.steps ≤ 65 + 16 ∧ c34.cycles ≤ 197 + 16)
@@ -1248,7 +1248,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
               (∀ tl, targetLeaf = some tl → tl / 2 ^ (k + 1) = baseIdx →
                 res.2.1.length = k + 1 ∧ res.2.2.length = htL layer ∧
                 (∀ ci < htL layer, NarrAt t (chainIdxNat layer ob s1 ci) (res.2.2.getD ci 0)) ∧
-                (∀ h < k + 1, NarrAt t (ab + h) (res.2.1.getD h 0))) ∧
+                (∀ h < k + 1, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0))) ∧
               (∀ tl, targetLeaf = some tl → k + 1 < height → tl / 2 ^ (k + 1) = baseIdx ^^^ 1 →
                 NarrAt t (ab + (k + 1)) (merkleNodeOf res.1)) ∧
               ∃ kA, kA ≤ 16 ∧ c4 = ⟨kA, kA, 0, 0⟩)
@@ -1338,10 +1338,10 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
                 · rw [getD_append_sing, hlAuthLen]
                   by_cases hhk : h < k
                   · simp only [hhk, ↓reduceIte]
-                    exact hpresL _ _ (by omega) (by omega) (hlAu h hhk)
+                    exact ⟨hpresL _ _ (by omega) (by omega) (hlAu h hhk).1, (hlAu h hhk).2⟩
                   · have heqk : h = k := by omega
                     subst heqk; simp only [lt_irrefl, ↓reduceIte]
-                    exact hpres3 _ _ (by omega) (hnoAuth _) hrAu
+                    exact ⟨hpres3 _ _ (by omega) (hnoAuth _) hrAu, inMerkle_merkleNodeOf _⟩
               · -- `tl` in RIGHT child; LEFT child wrote auth `k`
                 have hneLR : tl / 2 ^ k ≠ 2 * baseIdx := by omega
                 have hret_eq : retVal = (root, rRes.2.1 ++ [merkleNodeOf lRes.1], rRes.2.2) := by
@@ -1354,13 +1354,14 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
                 · rw [getD_append_sing, hrAuthLen]
                   by_cases hhk : h < k
                   · simp only [hhk, ↓reduceIte]
-                    exact hpres3 _ _ (by omega) (hnoAuth _) (hrAu h hhk)
+                    exact ⟨hpres3 _ _ (by omega) (hnoAuth _) (hrAu h hhk).1, (hrAu h hhk).2⟩
                   · have heqk : h = k := by omega
                     subst heqk; simp only [lt_irrefl, ↓reduceIte]
-                    exact hpres3 _ _ (by omega) (hnoAuth _)
+                    exact ⟨hpres3 _ _ (by omega) (hnoAuth _)
                       (hnarrR.narrAt (by omega)
                         (hbtSubW_not_in htl hR (fun ci hci he => hcDisj ci hci h hk_lt he.symm) (fun h' hh' => by omega))
-                        ((hnarrPush (fun _ => False)).narrAt (by omega) (fun h => h) hlAu))
+                        ((hnarrPush (fun _ => False)).narrAt (by omega) (fun h => h) hlAu)),
+                      inMerkle_merkleNodeOf _⟩
             · -- Case B: `k + 1 < height ∧ tl / 2^(k+1) = baseIdx ^^^ 1`
               intro tl htl hk1_lt hSib
               rw [hret1]; exact hauthA tl htl hk1_lt (nat_xor_one_symm hSib))).conseq (m₂ := 65 + 16) le_rfl ?_

@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
 # `S = 2,899 B` inline BGS-CC FTS verify of `verify`'s `_start` (words `30..249`)
 
 The BGS verify climb and the forest Merkle reduce are inline code in `_start`. This file proves them against
-`Scheme.bgsVerifyFtsM` with the wire nodes in `NARR` (`NarrSigAt`):
+`Scheme.bgsVerifyFtsM` with the wire nodes in `NARR` (`NarrBgsAt`):
 
 * `verU_loop` / `verU_store`: forest auth climb (`ver_u_loop`, words `199..249`) ↔ `bgsVerifyMerkleM` over the
   lower `u - 1 = 2` levels, then the merged forest root: `store_child` writes
@@ -577,37 +577,37 @@ private theorem decode_lbu_x6_x5_0  : decodeInstruction 0x0002c303#32 = some (.b
 
 private theorem vrCallUr : ∀ s : MachineState, s.pc = TP 42 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 43)).setPC AutoLayout.VR_PC_bgs_unrank) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 42 0x065000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 42 0x139000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRsnLf : ∀ s : MachineState, s.pc = TP 59 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 60)).setPC AutoLayout.VR_PC_read_sig_node) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 59 0x441000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 59 0x571000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRcLf : ∀ s : MachineState, s.pc = TP 77 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 78)).setPC AutoLayout.VR_PC_run_chain) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 77 0x301000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 77 0x431000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallHrLf : ∀ s : MachineState, s.pc = TP 105 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 106)).setPC AutoLayout.VR_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 105 0x331000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 105 0x461000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRcCur : ∀ s : MachineState, s.pc = TP 124 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 125)).setPC AutoLayout.VR_PC_run_chain) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 124 0x245000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 124 0x375000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRsnSib : ∀ s : MachineState, s.pc = TP 129 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 130)).setPC AutoLayout.VR_PC_read_sig_node) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 129 0x329000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 129 0x459000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRcSib : ∀ s : MachineState, s.pc = TP 148 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 149)).setPC AutoLayout.VR_PC_run_chain) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 148 0x1e5000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 148 0x315000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallHrNode : ∀ s : MachineState, s.pc = TP 187 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 188)).setPC AutoLayout.VR_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 187 0x1e9000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 187 0x319000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallRsnU : ∀ s : MachineState, s.pc = TP 200 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 201)).setPC AutoLayout.VR_PC_read_sig_node) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 200 0x20d000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 200 0x33d000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallSc : ∀ s : MachineState, s.pc = TP 207 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 208)).setPC AutoLayout.VR_PC_store_child) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 207 0x419000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 207 0x549000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallHrU : ∀ s : MachineState, s.pc = TP 244 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 245)).setPC AutoLayout.VR_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 244 0x105000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 244 0x235000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 /-! ### `call hout_red` (with `a0` already set) -/
 
@@ -1935,12 +1935,16 @@ private theorem layerMem_aligned : ∀ rng ∈ verBgsLayerMem, rng.1 % 8 = 0 ∧
   intro rng hrng; simp only [verBgsLayerMem, List.mem_cons, List.not_mem_nil, or_false] at hrng
   rcases hrng with rfl | rfl | rfl <;> decide
 
+/-- The first `144` slots of `NARR` (`0..143`: all non-carried BGS slots + forest auth). -/
+def NarrBgsAt (s : MachineState) (p : ParsedSig) : Prop :=
+  ∀ i < 144, NarrAt s i (narrNodeOf p i)
+
 /-- Every BGS-phase invariant survives a `verBgsLayerMem` frame. -/
 theorem bgsInv_of_layerMem {s t : MachineState} {ans : BitVec 256} {p : ParsedSig}
-    (hm : MemEqOutside verBgsLayerMem s t) (hn : NarrSigAt s p) (hccap : CCapTableAt s)
+    (hm : MemEqOutside verBgsLayerMem s t) (hn : NarrBgsAt s p) (hccap : CCapTableAt s)
     (hdp : BgsDpTableAt s) (hranks : RanksAt ans s) :
-    NarrSigAt t p ∧ CCapTableAt t ∧ BgsDpTableAt t ∧ RanksAt ans t := by
-  refine ⟨fun i hi => NarrAt.of_memEqOutside hi hm (by
+    NarrBgsAt t p ∧ CCapTableAt t ∧ BgsDpTableAt t ∧ RanksAt ans t := by
+  refine ⟨fun i hi => NarrAt.of_memEqOutside (by unfold N_NARR; omega) hm (by
       intro r hr; simp only [verBgsLayerMem, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> decide) (hn i hi), ?_, ?_, ?_⟩
   · intro j hj
@@ -1981,7 +1985,7 @@ private theorem verBgsLayer_pre (ans : BitVec 256) (gd : GoodDigest) (hdec : dec
     (hx4 : s.getReg .x4 = BitVec.ofNat 64 gd.pos.toNat)
     (hx8 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hx27 : s.getReg .x27 = hMsgW1 ans)
-    (hnarr : NarrSigAt s p) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s) (hranks : RanksAt ans s) :
+    (hnarr : NarrBgsAt s p) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s) (hranks : RanksAt ans s) :
     let owner := layerOwner gd layer
     let leaf := (gd.leaves ⟨layer, hl⟩).val
     let cw := d180Unrank (gd.ranks ⟨layer, hl⟩)
@@ -2164,7 +2168,7 @@ private theorem verBgsLayer_pre (ans : BitVec 256) (gd : GoodDigest) (hdec : dec
   set s4a := (s3.setReg .x1 (TP 60)).setPC AutoLayout.VR_PC_read_sig_node with hs4ad
   have hnarr4a : NarrAt s4a layer (sigLayer.getD BGS_L 0) := by
     have hidx : layer < N_NARR := by unfold N_NARR; omega
-    have h0 := hnarr layer hidx
+    have h0 := hnarr layer (by omega)
     rw [show sigLayer.getD BGS_L 0 = narrNodeOf p layer by
       simp only [sigLayer]; rw [sigLayer_getD p hl8 (by unfold BGS_L; omega)]; simp [BGS_L]]
     have hm : MemEqOutside bgsUnrankMem s s4a := fun a ha => by rw [hs4ad, jal_mem, hmem_s2_s3, hmem_s2 a ha]
@@ -2597,7 +2601,7 @@ theorem verBgsLayer_spec (ans : BitVec 256) (gd : GoodDigest) (hdec : decodeHMsg
       | some cr => layer < 7 ∧ s.getReg .x23 = nodeLo0 (merkleNodeOf cr) ∧
           s.getReg .x24 = nodeLo1 (merkleNodeOf cr) ∧
           s.getReg .x25 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf cr)))
-    (hnarr : NarrSigAt s p) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s) (hranks : RanksAt ans s) :
+    (hnarr : NarrBgsAt s p) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s) (hranks : RanksAt ans s) :
     SimRun verifyImage s
       (bgsVerifyLayerM gd.pos.toNat layer (layerOwner gd layer) (gd.leaves ⟨layer, hl⟩).val
         (d180Unrank (gd.ranks ⟨layer, hl⟩)) childRoot
@@ -2630,7 +2634,7 @@ theorem verBgsLayer_spec (ans : BitVec 256) (gd : GoodDigest) (hdec : decodeHMsg
   have hsig_s : ∀ j < 6, NarrAt s (13 + 6 * layer + j) (sigLayer.getD j 0) := by
     intro j hj
     rw [hsigd, sigLayer_getD p hl8 (by omega), if_pos hj]
-    exact hnarr _ (by unfold N_NARR; omega)
+    exact hnarr _ (by omega)
   have hclimb6 := climb_six
   unfold bgsVerifyLayerM
   let PL : MachineState → BitVec 256 → ExecCost → Prop := fun t root c =>
@@ -2780,7 +2784,7 @@ private theorem verBgsLayers_loop (ans : BitVec 256) (gd : GoodDigest) (hdec : d
         | some cr => rem < 8 ∧ s.getReg .x23 = nodeLo0 (merkleNodeOf cr) ∧
             s.getReg .x24 = nodeLo1 (merkleNodeOf cr) ∧
             s.getReg .x25 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf cr))) →
-      NarrSigAt s p → CCapTableAt s → BgsDpTableAt s → RanksAt ans s →
+      NarrBgsAt s p → CCapTableAt s → BgsDpTableAt s → RanksAt ans s →
       SimRun verifyImage s (bgsVerifyLayersM gd (bgsNodesOf p) rem childRoot) (3545 * rem)
         (fun t root c =>
           t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 197) ∧
@@ -2861,7 +2865,7 @@ theorem verBgsFts_spec (ans : BitVec 256) (gd : GoodDigest) (hdec : decodeHMsg a
     (hpc : s.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 30))
     (hd0 : s.getMem ADDR_DIG = hMsgW0 ans)
     (hd1 : s.getMem (ADDR_DIG + 8#64) = hMsgW1 ans)
-    (hnarr : NarrSigAt s p) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s) (hranks : RanksAt ans s) :
+    (hnarr : NarrBgsAt s p) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s) (hranks : RanksAt ans s) :
     SimRun verifyImage s (bgsVerifyFtsM gd (bgsNodesOf p)) bgsFtsMaxSteps
       (fun t ch c =>
         t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 250) ∧
@@ -2896,7 +2900,7 @@ theorem verBgsFts_spec (ans : BitVec 256) (gd : GoodDigest) (hdec : decodeHMsg a
   have hs0_8 : s0.getReg .x8 = BitVec.ofNat 64 (8 - 1) := by simp [hs0d, vrSymFtsInit.res, RegFile.get, E.eval]
   have hs0_20 : s0.getReg .x20 = BitVec.ofNat 64 (13 + 6 * (8 - 1)) := by
     simp [hs0d, vrSymFtsInit.res, RegFile.get, E.eval]
-  have hnarr0 : NarrSigAt s0 p := fun i hi => ⟨by rw [hmem0]; exact (hnarr i hi).1,
+  have hnarr0 : NarrBgsAt s0 p := fun i hi => ⟨by rw [hmem0]; exact (hnarr i hi).1,
     by rw [hmem0]; exact (hnarr i hi).2.1, by rw [hmem0]; exact (hnarr i hi).2.2⟩
   have hccap0 : CCapTableAt s0 := fun j hj => by unfold MachineState.getByte; rw [hmem0]; exact hccap j hj
   have hdp0 : BgsDpTableAt s0 := fun m hm r hr => by unfold MachineState.getHalfword; rw [hmem0]; exact hdp m hm r hr
@@ -2923,9 +2927,9 @@ theorem verBgsFts_spec (ans : BitVec 256) (gd : GoodDigest) (hdec : decodeHMsg a
       have hs2_19 : s2.getReg .x19 = BitVec.ofNat 64 gd.uIdx.val := by
         simp only [hs2d, SymState.toState_getReg, vrSymUInit.res, RegFile.get, E.eval, hs1_18]
       have hs1_4 : s1.getReg .x4 = BitVec.ofNat 64 gd.pos.toNat := by rw [hregs1 .x4 (by decide), hs0_4]
-      have hnarr1 : NarrSigAt s1 p := (bgsInv_of_layerMem hmem1 hnarr0 hccap0 hdp0 hranks0).1
+      have hnarr1 : NarrBgsAt s1 p := (bgsInv_of_layerMem hmem1 hnarr0 hccap0 hdp0 hranks0).1
       have hnarr2 : ∀ i, i < 3 → NarrAt s2 (141 + i) (narrNodeOf p (141 + i)) := fun i hi => by
-        have h0 := hnarr1 (141 + i) (by unfold N_NARR; omega)
+        have h0 := hnarr1 (141 + i) (by omega)
         exact ⟨by rw [hmem2]; exact h0.1, by rw [hmem2]; exact h0.2.1, by rw [hmem2]; exact h0.2.2⟩
       have hloop := verU_loop gd.pos.toNat hpos37 (uAuth.take (BGS_U - 1)) 0
         gd.uIdx.val r0 s2 (by rw [List.length_take, hU3]; decide) (lt_of_lt_of_le gd.uIdx.isLt (by decide)) hpc2

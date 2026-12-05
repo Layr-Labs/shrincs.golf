@@ -961,7 +961,7 @@ def HbtSkipSubPost (base : Word) (layer ob ab s1 height tl : Nat) (sp : Word) (k
   res.1.length = k ∧
   res.2.length = htL layer ∧
   (∀ ci < htL layer, NarrAt t (chainIdxNat layer ob s1 ci) (res.2.getD ci 0)) ∧
-  (∀ h < k, NarrAt t (ab + h) (res.1.getD h 0))
+  (∀ h < k, NarrAt t (ab + h) (res.1.getD h 0) ∧ InMerkle (res.1.getD h 0))
 
 /-- `skip_top` subtree induction (`layer = 3`, the target `tl` lies in the subtree `(k, baseIdx)`): from
     `hbt_leaf_loop` to `hbt_no_auth`, lockstep-simulating `Scheme.treehashSkipM`. Sibling subtrees are built in
@@ -1181,10 +1181,10 @@ theorem hbtSkipSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
             · rw [getD_append_sing, hlAuthLen]
               by_cases hhk : h < k
               · simp only [hhk, ↓reduceIte]
-                exact hpresL _ _ (by omega) (by omega) (hlAu h hhk)
+                exact ⟨hpresL _ _ (by omega) (by omega) (hlAu h hhk).1, (hlAu h hhk).2⟩
               · have heqk : h = k := by omega
                 subst heqk; simp only [lt_irrefl, ↓reduceIte]
-                exact hpres3 _ _ (by omega) hrAu)).conseq (m₂ := 13 + subtreeMaxSteps k + 41) le_rfl ?_
+                exact ⟨hpres3 _ _ (by omega) hrAu, inMerkle_merkleNodeOf _⟩)).conseq (m₂ := 13 + subtreeMaxSteps k + 41) le_rfl ?_
         rintro t res c ⟨u3, rRes, c2, c3, ⟨c2', ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hstR, hcyR⟩, _, rfl⟩, _,
           ⟨hpost, hst3, hcy3⟩, _, rfl⟩ _
         exact ⟨hpost, by simp only [ExecCost.add]; omega, by simp only [ExecCost.add]; omega⟩)).conseq
@@ -1286,13 +1286,14 @@ theorem hbtSkipSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
             · rw [getD_append_sing, hrAuthLen]
               by_cases hhk : h < k
               · simp only [hhk, ↓reduceIte]
-                exact hpres3 _ _ (by omega) (hrAu h hhk)
+                exact ⟨hpres3 _ _ (by omega) (hrAu h hhk).1, (hrAu h hhk).2⟩
               · have heqk : h = k := by omega
                 subst heqk; simp only [lt_irrefl, ↓reduceIte]
-                exact hpres3 _ _ (by omega)
+                exact ⟨hpres3 _ _ (by omega)
                   (hnarrR.narrAt (by omega)
                     (hbtSubW_not_in rfl hR (fun ci hci he => hcDisj ci hci h hk_lt he.symm) (fun h' hh' => by omega))
-                    ((hnarrPush (fun _ => False)).narrAt (by omega) (fun h => h) hlAu)))).conseq
+                    ((hnarrPush (fun _ => False)).narrAt (by omega) (fun h => h) hlAu)),
+                  inMerkle_merkleNodeOf _⟩)).conseq
             (m₂ := 13 + subtreeMaxSteps k + 41) le_rfl ?_
         rintro t res c ⟨u3, rRes, c2, c3, ⟨c2', ⟨_, hstR, hcyR⟩, _, rfl⟩, _, ⟨hpost, hst3, hcy3⟩, _, rfl⟩ _
         exact ⟨hpost, by simp only [ExecCost.add]; omega, by simp only [ExecCost.add]; omega⟩)).conseq
@@ -1314,7 +1315,7 @@ def HbtSkipPost (s : MachineState) (layer ob ab sI height tl : Nat)
   res.1.length = height ∧
   res.2.length = htL layer ∧
   (∀ ci < htL layer, NarrAt t (chainIdxNat layer ob sI ci) (res.2.getD ci 0)) ∧
-  (∀ h < height, NarrAt t (ab + h) (res.1.getD h 0))
+  (∀ h < height, NarrAt t (ab + h) (res.1.getD h 0) ∧ InMerkle (res.1.getD h 0))
 
 /-- Top layer in `sign` (`layer = 3`, target leaf `tl`, `skip_top`): a whole `ht_build_tree` call
     lockstep-simulates `Scheme.treehashSkipM skSeed layer tree tl vf height 0`. The target's revealed chain nodes
@@ -1420,8 +1421,8 @@ theorem htBuildTreeSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word}
           hlenA, hlenS,
           fun ci hci => (NarrEqExcept.of_eq (W := fun _ => False) hmem_u_t).narrAt (hcLt ci hci) (fun h => h)
             (hCh ci hci),
-          fun h hh => (NarrEqExcept.of_eq (W := fun _ => False) hmem_u_t).narrAt (by omega) (fun h => h)
-            (hAu h hh)⟩, rfl⟩
+          fun h hh => ⟨(NarrEqExcept.of_eq (W := fun _ => False) hmem_u_t).narrAt (by omega) (fun h => h)
+            (hAu h hh).1, (hAu h hh).2⟩⟩, rfl⟩
         intro r hr
         by_cases h1 : r = .x1; · subst h1; rw [ht_ra, hstk0, hsp_saved.1]
         by_cases h2 : r = .x2; · subst h2; exact ht_sp.trans hspdef

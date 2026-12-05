@@ -506,7 +506,7 @@ noncomputable def sampleRem (D : Finset Query) (sd : List GoodDigest)
 /-- Fixed WOTS target `(ctr, cw)` determined solely by `wotsRaw w`. -/
 noncomputable def wotsTarget (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (w : WotsLeaf) :
     Option (Nat × WotsDigits) :=
-  firstSome (decodeHWotsT w.l.val 0) (htSearchCap M_WOTS w.l.val)
+  firstSome (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
     (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (wotsRaw w))
 
 /-- Per-query non-`H_msg` bad event (checked on fresh `y` and secrets `(sk, v)`). -/
@@ -523,7 +523,7 @@ def queryBadO (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (sd : List Good
       | some (w, _, lt, rt) =>
           (sw w = none ∧ (lt, rt) = honestMsgPair v w) ∨
           (match wotsTarget wotsRaw w with
-           | some (_, cw0) => decodeHWots w.l.val (carryNorm w.l.val (honestTarget v w) y) = some cw0
+           | some (_, cw0) => decodeHWotsTarget w.l.val (auth0CarryOf v w) y = some cw0
            | none => False)
       | none => False
 
@@ -710,6 +710,30 @@ private theorem probEvent_sampleRem_sk {D : Finset Query} {sd : List GoodDigest}
     · simp
   exact probEvent_comp_of_bind_eq (f := Prod.fst) hlaw P
 
+private theorem probEvent_joint_fst_le {α : Type} (m : ProbComp α) (hm : Pr[⊥ | m] = 0)
+    (P : BitVec 256 → α → Prop) (b : ℝ≥0∞)
+    (hb : ∀ a, Pr[fun y => P y a | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ b) :
+    Pr[fun p : BitVec 256 × α => P p.1 p.2 |
+      ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => m >>= fun a => pure (y, a)] ≤ b := by
+  classical
+  rw [probEvent_of_evalSPMF_eq (evalSPMF_bind_bind_swap _ _ _)]
+  rw [probEvent_bind_eq_tsum]
+  calc ∑' a, Pr[= a | m] * Pr[fun p : BitVec 256 × α => P p.1 p.2 |
+          ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => pure (y, a)]
+      ≤ ∑' a, Pr[= a | m] * b := by
+        apply ENNReal.tsum_le_tsum; intro a
+        apply mul_le_mul' le_rfl
+        have heq : Pr[fun p : BitVec 256 × α => P p.1 p.2 |
+            ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => pure (y, a)] =
+            Pr[fun y => P y a | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
+          rw [probEvent_bind_eq_tsum, probEvent_eq_tsum_ite]
+          refine tsum_congr fun y => ?_
+          rw [probEvent_pure]; split_ifs <;> simp
+        rw [heq]; exact hb a
+    _ = (∑' a, Pr[= a | m]) * b := ENNReal.tsum_mul_right
+    _ = 1 * b := by rw [tsum_probOutput_eq_sub, hm, tsub_zero]
+    _ = b := one_mul b
+
 private theorem probEvent_fst_le {α : Type} (m : ProbComp α) (hm : Pr[⊥ | m] = 0)
     (P : BitVec 256 → Prop) (b : ℝ≥0∞)
     (hb : Pr[P | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ b) :
@@ -783,44 +807,6 @@ private theorem probEvent_matchesSite_joint_le (D : Finset Query) (sd : List Goo
       refine tsum_congr fun y => by by_cases hy : matchesSite sv.2 s y <;> simp [hy]
     rw [hpe]
     exact probEvent_matchesSite_le s sv.2
-  refine (ENNReal.tsum_le_tsum hterm).trans ?_
-  rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_sub, probFailure_sampleRem, tsub_zero, one_mul]
-
-/-- The carry hit on a fresh answer, jointly with the remaining secrets: for every value table the answer
-    decodes to a fixed codeword at that table's target with probability at most `489/2^136`. -/
-private theorem probEvent_carryHit_joint_le (D : Finset Query) (sd : List GoodDigest)
-    (sw : WotsLeaf → Option (Nat × WotsDigits)) (v0 : CircuitVals) (w : WotsLeaf) (cw : WotsDigits) :
-    Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
-        decodeHWots w.l.val (carryNorm w.l.val (honestTarget p.2.2 w) p.1) = some cw |
-      ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
-        sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ mW := by
-  classical
-  have hswap : 𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
-      sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] =
-      𝒮[sampleRem D sd sw v0 >>= fun sv =>
-        ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => pure (y, sv)] :=
-    evalSPMF_bind_bind_swap _ _ _
-  rw [probEvent_of_evalSPMF_eq hswap]
-  rw [probEvent_bind_eq_tsum]
-  have hterm : ∀ sv : SecretKey × CircuitVals,
-      Pr[= sv | sampleRem D sd sw v0] *
-        Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
-            decodeHWots w.l.val (carryNorm w.l.val (honestTarget p.2.2 w) p.1) = some cw |
-          ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => pure (y, sv)] ≤
-      Pr[= sv | sampleRem D sd sw v0] * mW := by
-    intro sv
-    refine mul_le_mul' le_rfl ?_
-    have hpe : Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
-          decodeHWots w.l.val (carryNorm w.l.val (honestTarget p.2.2 w) p.1) = some cw |
-        ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => pure (y, sv)] =
-        Pr[fun y : BitVec 256 => decodeHWotsT w.l.val (honestTarget sv.2 w) y = some cw |
-          ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
-      rw [probEvent_bind_eq_tsum, probEvent_eq_tsum_ite]
-      refine tsum_congr fun y => by
-        by_cases hy : decodeHWotsT w.l.val (honestTarget sv.2 w) y = some cw <;>
-          simp [hy, decodeHWots_carryNorm]
-    rw [hpe]
-    exact probEvent_uniform_decodeHWotsT_le w.l.val (honestTarget sv.2 w) cw
   refine (ENNReal.tsum_le_tsum hterm).trans ?_
   rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_sub, probFailure_sampleRem, tsub_zero, one_mul]
 
@@ -1037,18 +1023,18 @@ theorem queryBadO_prob_le
               rw [probEvent_eq_zero_iff]; intro _ _ h; exact hnone h.1
             rw [this]; exact bot_le
         have h2 : Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
-            (wotsTarget wotsRaw w).elim False (fun cw =>
-              decodeHWots w.l.val (carryNorm w.l.val (honestTarget p.2.2 w) p.1) = some cw.2) |
+            (wotsTarget wotsRaw w).elim False (fun cw => decodeHWotsTarget w.l.val (auth0CarryOf p.2.2 w) p.1 = some cw.2) |
             ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
               sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ mW := by
           cases hwt : wotsTarget wotsRaw w with
           | none => simp
           | some cw =>
-            exact probEvent_carryHit_joint_le D sd sw v0 w cw.2
+            refine probEvent_joint_fst_le (sampleRem D sd sw v0) (probFailure_sampleRem _ _ _ _)
+              (fun y sv => decodeHWotsTarget w.l.val (auth0CarryOf sv.2 w) y = some cw.2) mW ?_
+            intro sv
+            exact probEvent_uniform_decodeHWotsTarget_le w.l.val (auth0CarryOf sv.2 w) cw.2
         have h2' : Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
-            (match wotsTarget wotsRaw w with
-              | some (_, cw0) => decodeHWots w.l.val (carryNorm w.l.val (honestTarget p.2.2 w) p.1) = some cw0
-              | none => False) |
+            (match wotsTarget wotsRaw w with | some (_, cw0) => decodeHWotsTarget w.l.val (auth0CarryOf p.2.2 w) p.1 = some cw0 | none => False) |
             ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
               sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ mW := by
           refine (probEvent_mono fun p _ hp => ?_).trans h2

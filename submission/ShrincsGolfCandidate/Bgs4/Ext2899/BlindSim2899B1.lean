@@ -409,9 +409,10 @@ noncomputable def allowedAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (s
       match wotsFrame q with
       | some (w, c, lt, rt) =>
           if h : (st.sw w).isSome ∧ (lt, rt) = honestMsgPair ω.v w ∧
-              inSearchPrefix (decodeHWotsT w.l.val (honestTarget ω.v w)) (htSearchCap mWots w.l.val)
-                (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (swapRaw ω w)) c then
-            some (swapRaw ω w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩)
+              inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
+                (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
+            some (carryShift w.l.val (auth0CarryOf ω.v w)
+              (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩))
           else none
       | none => none
 
@@ -447,8 +448,7 @@ noncomputable def recordBadDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) 
             match wotsFrame q with
             | some (w, _, lt, rt) =>
                 let ndHit : Bool := decide (st.sw w = none ∧ (lt, rt) = honestMsgPair ω.v w)
-                let yN : BitVec 256 := carryNorm w.l.val (honestTarget ω.v w) y
-                { st0 with badNow := st.badNow || ndHit, tag4Ans := (w, yN) :: st.tag4Ans }
+                { st0 with badNow := st.badNow || ndHit, tag4Ans := (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm y) :: st.tag4Ans }
             | none => st0
 
 /-- The `H_msg` part of the final bad event: the answer decodes to a digest that the signed digests cover in the true
@@ -466,7 +466,7 @@ noncomputable def finalBad (st : DetState) : Bool :=
   st.tag3.any (hmsgBadEntry st) ||
   st.tag4Ans.any (fun p =>
     match st.sw p.1 with
-    | some (_, cw0) => decide (decodeHWots p.1.l.val p.2 = some cw0)
+    | some (_, cw0) => decide (decodeHWots0 p.1.l.val p.2 = some cw0)
     | none => false)
 
 /-! ### 5. Signing -/

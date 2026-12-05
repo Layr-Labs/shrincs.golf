@@ -9,7 +9,6 @@ import ShrincsGolfCandidate.Bgs4.Budgets
 import ShrincsGolfCandidate.Bgs4.Machine.BuildTree
 import ShrincsGolfCandidate.Bgs4.Machine.VerifyProof
 import ShrincsGolfCandidate.Bgs4.Machine.SignProof
-import ShrincsGolfCandidate.Bgs4.PublicSecure
 
 /-!
 # `IdealSecure2899Final`: Complete `IdealSecure` & `Certificate` assembly modulo `BlindProjOCount signPlain`
@@ -24,7 +23,7 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 open ShrincsGolfCandidate.Bgs4.Security.Circuit
-open ShrincsGolfCandidate.Bgs4.Security.WaveD.WotsPatch2899 (sampleVec)
+open ShrincsGolfCandidate.Bgs4.Security.WaveD.WotsPatch2899 (sampleVec decodeHWots0)
 open ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899.ProjH
@@ -82,7 +81,7 @@ theorem wLeafOf_pos (l : Fin 4) (pos : Fin HT_INST) :
 /-- Layer-`l` prefix failure indicator read directly from `wotsRaw`. -/
 noncomputable def Fwots (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (l : Fin 4) (x : ℕ) : Bool :=
   if h : x < Ext12.prLeaves l then
-    (firstSome (decodeHWotsT l.val 0) (htSearchCap M_WOTS l.val)
+    (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
       (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) (wotsRaw (wLeafOf l h)))).isNone
   else false
 
@@ -102,7 +101,7 @@ theorem accOK_iff_survivors (ω : Sec) (gd : GoodDigest) :
     unfold Fwots; rw [dif_pos hlt, wLeafOf_pos l (posIdx gd), hpos]
     have hsome := h ⟨l.val, l.isLt⟩
     unfold plantedWots at hsome
-    cases ht : firstSome (decodeHWotsT l.val 0) (htSearchCap M_WOTS l.val)
+    cases ht : firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
         (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val)
           (ω.wotsRaw (wotsLeafOfPos ⟨l.val, l.isLt⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩)))
     · rw [ht] at hsome; simp at hsome
@@ -115,7 +114,7 @@ theorem accOK_iff_survivors (ω : Sec) (gd : GoodDigest) :
       exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm, hmul]; exact (posIdx gd).isLt)
     unfold Fwots at hF; rw [dif_pos hlt, wLeafOf_pos ⟨l.val, hl4⟩ (posIdx gd), hpos] at hF
     unfold plantedWots
-    cases ht : firstSome (decodeHWotsT l.val 0) (htSearchCap M_WOTS l.val)
+    cases ht : firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
         (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val)
           (ω.wotsRaw (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩)))
     · rw [ht] at hF; simp at hF
@@ -339,32 +338,32 @@ theorem probEvent_sampleVec_prefix (P : BitVec 256 → Prop) [DecidablePred P] :
 
 theorem prob_wotsLeaf_fail (l : Fin 4) :
     Pr[fun v : Fin M_WOTS → BitVec 256 =>
-        (firstSome (decodeHWotsT l.val 0) (htSearchCap M_WOTS l.val)
+        (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
           (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true |
         sampleVec M_WOTS] ≤ ENNReal.ofReal (((2 : ℝ) ^ 30)⁻¹) := by
   classical
   have hRM : htRadix l.val ≤ M_WOTS := by
     rw [← htSearchCap_eq_htRadix l]; exact htSearchCap_le M_WOTS l.val
   have hle : Pr[fun v : Fin M_WOTS → BitVec 256 =>
-        (firstSome (decodeHWotsT l.val 0) (htSearchCap M_WOTS l.val)
+        (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
           (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true |
         sampleVec M_WOTS] ≤
       Pr[fun v : Fin M_WOTS → BitVec 256 =>
-        ∀ i : Fin (htRadix l.val), decodeHWotsT l.val 0 (v ⟨i.val, lt_of_lt_of_le i.isLt hRM⟩) = none |
+        ∀ i : Fin (htRadix l.val), decodeHWots0 l.val (v ⟨i.val, lt_of_lt_of_le i.isLt hRM⟩) = none |
         sampleVec M_WOTS] := by
     refine probEvent_mono_probComp (sampleVec M_WOTS) fun v hv i => ?_
-    have hnone : firstSome (decodeHWotsT l.val 0) (htSearchCap M_WOTS l.val)
+    have hnone : firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
         (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v) = none :=
       Option.isNone_iff_eq_none.mp hv
-    have hspec := (firstSome_none_spec (decodeHWotsT l.val 0) (htSearchCap M_WOTS l.val) _ hnone).1
+    have hspec := (firstSome_none_spec (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ hnone).1
     have hi : i.val < htSearchCap M_WOTS l.val := by rw [htSearchCap_eq_htRadix l]; exact i.isLt
     exact hspec i.val hi
   refine hle.trans ?_
-  rw [probEvent_sampleVec_prefix (fun a => decodeHWotsT l.val 0 a = none) (htRadix l.val) M_WOTS hRM]
+  rw [probEvent_sampleVec_prefix (fun a => decodeHWots0 l.val a = none) (htRadix l.val) M_WOTS hRM]
   have hcard256 : Fintype.card (BitVec 256) = 2 ^ 256 := by simp
   rw [probEvent_uniformSample, hcard256,
-    show (Finset.univ.filter fun a : BitVec 256 => decodeHWotsT l.val 0 a = none).card =
-      Ext16b.rejCount l.val from Ext16b.card_decodeHWotsT_none l.val (by decide)]
+    show (Finset.univ.filter fun a : BitVec 256 => decodeHWots0 l.val a = none).card =
+      Ext16b.rejCount l.val from Ext16b.card_decodeHWots0_none l.val]
   have h256 : (0 : ℝ) < ((2 ^ 256 : ℕ) : ℝ) := by positivity
   rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast ((2 ^ 256 : ℕ)), ← ENNReal.ofReal_div_of_pos h256,
     ← ENNReal.ofReal_pow (div_nonneg (Nat.cast_nonneg _) h256.le)]
@@ -518,7 +517,7 @@ theorem prTailHyp_sampleEnv (Q : ℕ) (adv : Adversary bgs4Sizes) :
       · intro a b hab
         exact Subtype.ext (wLeafOf_inj l _ _ hab)
     let Pfail : WotsLeaf → (Fin M_WOTS → BitVec 256) → Prop := fun _ v =>
-      (firstSome (decodeHWotsT l.val 0) (htSearchCap M_WOTS l.val)
+      (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
         (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true
     have hev : (fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true) =
         (fun wotsRaw => ∀ w ∈ T, Pfail w (wotsRaw w)) := by
@@ -637,7 +636,7 @@ theorem r97Cost_le_two {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
 
 noncomputable def beta2899 (Q : ℕ) : ℝ≥0∞ :=
   (Q : ℝ≥0∞) * ENNReal.ofReal Ext16.BGT_cap_pr + ENNReal.ofReal (Real.exp (-255)) +
-    (Ext12.θ2899 * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 96)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 96)⁻¹) ^ 2) +
+    (Ext12.θ2899 * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 93)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 93)⁻¹) ^ 2) +
       Ext12.θ2899⁻¹ * ENNReal.ofReal Ext16.M2GT_cap_pr)
 
 theorem r97Cost_Pfam_le_beta (E : ProjH.Env) (adv : Adversary bgs4Sizes) {Q : ℕ} (hQ : Q ≤ 2 ^ 127)
@@ -651,23 +650,23 @@ theorem r97Cost_Pfam_le_beta (E : ProjH.Env) (adv : Adversary bgs4Sizes) {Q : �
   have hacc : Ext12.aOf P' ≤ ENNReal.ofReal Ext12.aAcc := by
     have hacc_eq : P'.acc = (Pfam E.e).acc := rfl
     rw [Ext16b.aOf_eq, hacc_eq, ← Ext16b.aOf_eq]; exact aOf_Pfam_le E.e
-  have hMF' : R97.MaxFormHyp P' BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 31 + 2 ^ 20)
+  have hMF' : R97.MaxFormHyp P' BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 34 + 2 ^ 22)
       (ENNReal.ofReal Ext12.c2899) (ENNReal.ofReal Ext16.BGT_cap_pr) :=
     Ext16.maxFormHyp_2899_GT_hB2 P' hU hacc hB2_2899 Ext16.excessIdHyp_holds
-  have hC2' : R97.Cov2Hyp P' BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 31 + 2 ^ 20)
+  have hC2' : R97.Cov2Hyp P' BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 34 + 2 ^ 22)
       (ENNReal.ofReal Ext16.M2GT_cap_pr) :=
     Ext16.cov2Hyp_2899_GT_hB2 P' hU hB2_2899
   have hdist : 𝒮[(Pfam E.e).dist] = 𝒮[P'.dist] := evalSPMF_distF_eq_prDigest E.e hS
-  have hMF : R97.MaxFormHyp (Pfam E.e) covGT L2899 (2 ^ 31 + 2 ^ 20) c2899
+  have hMF : R97.MaxFormHyp (Pfam E.e) covGT L2899 (2 ^ 34 + 2 ^ 22) c2899
       (ENNReal.ofReal Ext16.BGT_cap_pr) := by
     rw [c2899_eq_ofReal, L2899_eq]
     exact maxFormHyp_congr_dist (P1 := Pfam E.e) (P2 := P') rfl hdist hMF'
-  have hC2 : R97.Cov2Hyp (Pfam E.e) covGT L2899 (2 ^ 31 + 2 ^ 20)
+  have hC2 : R97.Cov2Hyp (Pfam E.e) covGT L2899 (2 ^ 34 + 2 ^ 22)
       (ENNReal.ofReal Ext16.M2GT_cap_pr) := by
     rw [L2899_eq]
     exact cov2Hyp_congr_dist (P1 := Pfam E.e) (P2 := P') hdist hC2'
-  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 97)) := fun _ _ => rfl
-  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 97)⁻¹ := by
+  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 94)) := fun _ _ => rfl
+  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 94)⁻¹ := by
     intro r
     rw [Pfam_r0Dist, P2899_r0Dist, probOutput_uniformSample]
     simp [G97]; norm_num
@@ -675,12 +674,12 @@ theorem r97Cost_Pfam_le_beta (E : ProjH.Env) (adv : Adversary bgs4Sizes) {Q : �
   have hcost := R97.Refined.r97Cost_le (Pfam E.e) covGT covGT_mono (Aof E adv Q) Q L2899
     hMF hFM hqt hQq hC2 Ext12.θ2899 Ext12.θ2899_ne_zero Ext12.θ2899_ne_top
   refine hcost.trans ?_
-  have hqle : (2 - (Pfam E.e).accProb) / 2 ^ 97 ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
+  have hqle : (2 - (Pfam E.e).accProb) / 2 ^ 94 ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹ := by
     have hsub : 2 - (Pfam E.e).accProb ≤ (2 : ℝ≥0∞) := tsub_le_self
-    calc (2 - (Pfam E.e).accProb) / 2 ^ 97
-        ≤ 2 / 2 ^ 97 := ENNReal.div_le_div_right hsub _
-      _ = ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
-          rw [show (2 : ℝ≥0∞) ^ 97 = 2 * 2 ^ 96 by rw [← pow_succ'],
+    calc (2 - (Pfam E.e).accProb) / 2 ^ 94
+        ≤ 2 / 2 ^ 94 := ENNReal.div_le_div_right hsub _
+      _ = ((2 : ℝ≥0∞) ^ 93)⁻¹ := by
+          rw [show (2 : ℝ≥0∞) ^ 94 = 2 * 2 ^ 93 by rw [← pow_succ'],
             ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num)),
             mul_comm ((2 : ℝ≥0∞)⁻¹), mul_assoc, ENNReal.inv_mul_cancel (by norm_num) (by norm_num), mul_one]
   unfold beta2899
@@ -725,12 +724,12 @@ theorem ideal_secure_2899_of_O (hO : BlindProjOCount signPlain) :
               sampleEnv D adv] := by
             rw [expectedValue_add, R97.ev_const, expectedValue_const_mul', R97.probEvent_eq_ev_ind]
         _ ≤ beta2899 Q + (2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR := by gcongr
-    have hQq : (Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 96)⁻¹ ≤ 2 ^ 31 := by
-      calc (Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 96)⁻¹
-          ≤ (2 : ℝ≥0∞) ^ 127 * ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
+    have hQq : (Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 93)⁻¹ ≤ 2 ^ 34 := by
+      calc (Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 93)⁻¹
+          ≤ (2 : ℝ≥0∞) ^ 127 * ((2 : ℝ≥0∞) ^ 93)⁻¹ := by
             gcongr; exact_mod_cast hQ
-        _ = 2 ^ 31 := by
-            rw [show (2 : ℝ≥0∞) ^ 127 = 2 ^ 31 * 2 ^ 96 by rw [← pow_add],
+        _ = 2 ^ 34 := by
+            rw [show (2 : ℝ≥0∞) ^ 127 = 2 ^ 34 * 2 ^ 93 by rw [← pow_add],
               mul_assoc, ENNReal.mul_inv_cancel (by positivity) (by simp), mul_one]
     have hε : (2 : ℝ≥0∞) * ENNReal.ofReal Ext12.epsPR + ENNReal.ofReal ((1 / 2 : ℝ) ^ 135) ≤
         ENNReal.ofReal (2 * Ext12.epsPR + (1 / 2 : ℝ) ^ 135) := by
@@ -779,7 +778,7 @@ theorem comp_refines_2899 : Budgets.CompRefines := by
 
 theorem calls_dom_2899 :
     ∀ (h : Hash) (p : Program) (input : Input Machine.Images.submission.sizes p),
-      calls h (PublicScheme.publicProgram p input) ≤ calls h (Machine.Images.submission.run p input) := by
+      calls h (idealProgram p input) ≤ calls h (Machine.Images.submission.run p input) := by
   intro h p input
   cases p with
   | keygen => exact Machine.BuildTree.keygen_calls h input
@@ -793,19 +792,16 @@ theorem termination_2899 : Machine.Images.submission.Termination := by
   | sign   => exact Machine.SignProof.sign_termination h input
   | verify => exact Machine.VerifyProof.verify_termination h input
 
-/-- The certificate of the submitted programs. They work on the transmitted `2,895 B` format
-    (`PublicScheme.publicProgram`); its security is the security of the internal `2,899 B` format
-    (`ideal_secure_2899_of_O`) transported by `PublicSecure.publicSecure`. `C = C_LIMIT_PUB = 200 · 2,895`. -/
 theorem certificate_of_O (hO : BlindProjOCount signPlain) :
-    ShrincsGolf.Certificate Machine.Images.submission 579000 where
+    ShrincsGolf.Certificate Machine.Images.submission 578400 where
   admission := Machine.Images.admission
   completeness := Budgets.submission_completeness output_refines_2899
   compressionBudgets := Budgets.submission_compressionBudgets output_refines_2899 comp_refines_2899
   verificationCycles := Machine.VerifyProof.verify_cycles
   verificationCycleLimit := by decide
   verificationCompressionLimit := Machine.VerifyProof.verify_compressionLimit
-  security := security_of_ideal (sub := Machine.Images.submission) (ideal := PublicScheme.publicProgram)
-    (PublicSecure.publicSecure (ideal_secure_2899_of_O hO)) output_refines_2899 calls_dom_2899
+  security := submission_security_of_ideal Machine.Images.submission.layout Machine.Images.submission.image
+    (ideal_secure_2899_of_O hO) output_refines_2899 calls_dom_2899
   termination := termination_2899
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly

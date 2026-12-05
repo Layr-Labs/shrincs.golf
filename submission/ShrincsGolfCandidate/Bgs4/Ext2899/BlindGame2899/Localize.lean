@@ -41,7 +41,8 @@ structure GoodVerificationRun2899 (h : Hash) (v : CircuitVals) (disclosed : Labe
     xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, disclosed u
   wotsBind : ∀ (w : WotsLeaf) (ctr : Nat) (lt rt : Node) (ctr0 : Nat) (cw0 : WotsDigits),
     signedWots w = some (ctr0, cw0) →
-    decodeHWotsT w.l.val (honestTarget v w) (h (wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt)) = some cw0 →
+    decodeHWotsTarget w.l.val (auth0CarryOf v w)
+      (h (wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt)) = some cw0 →
     ctr % 2 ^ 24 = ctr0 ∧ (lt, rt) = honestMsgPair v w
   signedWotsValid : ∀ (w : WotsLeaf) (ctr0 : Nat) (cw0 : WotsDigits),
     signedWots w = some (ctr0, cw0) → wotsValid w.l.val cw0
@@ -372,7 +373,7 @@ theorem localize_forgery2899 {h : Hash} {v : CircuitVals} {disclosed : Label →
               p.ctrsHt l = ctrs l ∧
               reconstructWotsChains l.val (cws l) (htStep1Of p l.val) (htOthersOf p l.val) =
                 htSavedChains v l w.tree w.leaf (cws l) ∧
-              htAuthOf p l.val = carryClearAuth l.val (htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl) :=
+              htAuthOf p l.val = htAuthPiece v pos l :=
             fun l => Classical.choose_spec (Classical.choose_spec (hhtAll l))
           have hpieces : ∀ l : Fin D_LAYERS,
               [htStep1Of p l.val] = htStep1Piece v pos cws l ∧

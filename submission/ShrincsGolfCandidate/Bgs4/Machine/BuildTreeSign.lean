@@ -351,7 +351,7 @@ def HbtMergedPost (s : MachineState) (targetLeaf : Option Nat) (layer ob ab sI h
     res.2.1.length = height ∧
     res.2.2.length = htL layer ∧
     (∀ ci < htL layer, NarrAt t (chainIdxNat layer ob sI ci) (res.2.2.getD ci 0)) ∧
-    (∀ h < height, NarrAt t (ab + h) (res.2.1.getD h 0)))
+    (∀ h < height, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0)))
 
 /-- Merged layers (`layer ≠ 3`, i.e. `0..2`): a whole `ht_build_tree` call lockstep-simulates `treeTopHM`
     (`Scheme.treeTopM`): the root is not hashed, its two children are left in `CHILD`. -/
@@ -571,10 +571,10 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
               · rw [getD_append_sing, hlAuthLen]
                 by_cases hhk : h < k
                 · simp only [hhk, ↓reduceIte]
-                  exact hpresL _ _ (by omega) (by omega) (hlAu h hhk)
+                  exact ⟨hpresL _ _ (by omega) (by omega) (hlAu h hhk).1, (hlAu h hhk).2⟩
                 · have heqk : h = k := by omega
                   subst heqk; simp only [lt_irrefl, ↓reduceIte]
-                  exact hpres3 _ _ (by omega) hrAu
+                  exact ⟨hpres3 _ _ (by omega) hrAu, inMerkle_merkleNodeOf _⟩
             · -- target in the RIGHT half; the LEFT half wrote auth `k`
               have hneL : tl / 2 ^ k ≠ 0 := by omega
               have hret_eq : treeTopRet targetLeaf (k + 1) lRes rRes =
@@ -588,13 +588,14 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
               · rw [getD_append_sing, hrAuthLen]
                 by_cases hhk : h < k
                 · simp only [hhk, ↓reduceIte]
-                  exact hpres3 _ _ (by omega) (hrAu h hhk)
+                  exact ⟨hpres3 _ _ (by omega) (hrAu h hhk).1, (hrAu h hhk).2⟩
                 · have heqk : h = k := by omega
                   subst heqk; simp only [lt_irrefl, ↓reduceIte]
-                  exact hpres3 _ _ (by omega)
+                  exact ⟨hpres3 _ _ (by omega)
                     (hnarrR.narrAt (by omega)
                       (hbtSubW_not_in htl hR (fun ci hci he => hcDisj ci hci h (by omega) he.symm) (fun h' hh' => by omega))
-                      ((hnarrPush (fun _ => False)).narrAt (by omega) (fun h => h) hlAu)))).conseq
+                      ((hnarrPush (fun _ => False)).narrAt (by omega) (fun h => h) hlAu)),
+                    inMerkle_merkleNodeOf _⟩)).conseq
           (m₂ := 13 + subtreeMaxSteps k + 31) le_rfl ?_
       rintro t res c ⟨u3, rRes, c2, c3, ⟨c2', ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hstR, hcyR⟩, _, rfl⟩, _,
         ⟨hpost, hst3, hcy3⟩, _, rfl⟩ _

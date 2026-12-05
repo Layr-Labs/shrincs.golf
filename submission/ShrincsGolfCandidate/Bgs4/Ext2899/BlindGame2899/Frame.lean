@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Bgs4.Security.Circuit
 EXT-13 port of Wave D's `Security/BlindGame.lean` §1 onto EXT-6's 2,899 B core and EXT-8's `Circuit`.
 Two frames change shape relative to Wave D:
 
-* `hMsgFrame` recovers the raw 97-bit `R : RVal` (words 1..2: `R[0,64)`, `R[64,97)`) instead of a `Node`.
+* `hMsgFrame` recovers the raw 94-bit `R : RVal` (words 1..2: `R[0,64)`, `R[64,94)`) instead of a `Node`.
 * `wotsFrame` recovers the merged `H_wots` input: the two child nodes `(left, right)` of the child tree's root
   (words 2..5 plus the hi bits `w0[48]`, `w0[49]`) instead of a 256-bit root.
 
@@ -158,19 +158,19 @@ theorem queryTag_of_prfMsgFrame {skPrf : BitVec 128} {q : Query} {msg : Message}
   rw [wirePrfMsg_of_prfMsgFrame hf]
   exact ⟨queryTag_wirePrfMsg skPrf msg, extractSkPrf_wirePrfMsg skPrf msg⟩
 
-/-- Reassemble the raw 97-bit `R` from words 1..2 of a `TAG_H_MSG` query (`R[0,64) ‖ R[64,97)`). -/
-def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 33 ++ w1)
+/-- Reassemble the raw 94-bit `R` from words 1..2 of a `TAG_H_MSG` query (`R[0,64) ‖ R[64,94)`). -/
+def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 30 ++ w1)
 
 theorem rOfWords_extract (r : RVal) :
-    rOfWords (r.extractLsb' 0 64) ((r.extractLsb' 64 33).setWidth 64) = r := by
+    rOfWords (r.extractLsb' 0 64) ((r.extractLsb' 64 30).setWidth 64) = r := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   simp only [rOfWords, BitVec.getLsbD_cast, BitVec.getLsbD_append]
   by_cases hlt : i < 64
   · simp [hlt]
-  · have h33 : i - 64 < 33 := by omega
-    simp [hlt, h33, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
+  · have h30 : i - 64 < 30 := by omega
+    simp [hlt, h30, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
 
-/-- Decidable inverse of `wireHMsg` (recovers the raw 97-bit `R` and `msg`). -/
+/-- Decidable inverse of `wireHMsg` (recovers the raw 94-bit `R` and `msg`). -/
 def hMsgFrame (q : Query) : Option (RVal × Message) :=
   let r := rOfWords (unpackWord q.2 1) (unpackWord q.2 2)
   let msg := extractMsg36 q
@@ -188,7 +188,7 @@ theorem hMsgFrame_wireHMsg (r : RVal) (msg : Message) :
   have hw : ∀ j, j < 8 → unpackWord (wireHMsg r msg).2 j =
       (if j = 0 then BitVec.ofNat 64 TAG_H_MSG
       else if j = 1 then r.extractLsb' 0 64
-      else if j = 2 then (r.extractLsb' 64 33).setWidth 64
+      else if j = 2 then (r.extractLsb' 64 30).setWidth 64
       else if j = 3 then msg.extractLsb' 0 64
       else if j = 4 then msg.extractLsb' 64 64
       else if j = 5 then msg.extractLsb' 128 64

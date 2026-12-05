@@ -265,6 +265,10 @@ theorem onlyQueries_leafSkipM (skSeed : BitVec 128) (layer tree leaf : Nat) (vf 
             exact ih _ _
   exact hgo 0 _ _
 
+theorem onlyQueries_sibLeafM (skSeed : BitVec 128) (layer tree leaf : Nat) :
+    OnlyQueries (fun q => queryTag q < 2) (sibLeafM skSeed layer tree leaf) := by
+  rw [sibLeafM_def]; exact onlyQueries_leafM _ _ _ _ _
+
 theorem onlyQueries_treehashM (skSeed : BitVec 128) (layer tree : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat)) :
     ∀ height base,
@@ -333,11 +337,6 @@ theorem onlyQueries_htLayerSignM (skSeed : BitVec 128) (layer tree leaf : Nat) (
   · exact onlyQueries_treeTopM _ _ _ _ _
   · exact onlyQueries_bind (onlyQueries_treehashSkipM _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _
 
-theorem onlyQueries_sibLeafM (skSeed : BitVec 128) (layer tree leaf : Nat) :
-    OnlyQueries (fun q => queryTag q < 2) (sibLeafM skSeed layer tree leaf) := by
-  unfold sibLeafM
-  exact onlyQueries_bind (onlyQueries_treehashM _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _
-
 theorem onlyQueries_searchLoop {β : Type} {P : Query → Prop}
     (inputs : Nat → Query) (decode : BitVec 256 → Option β)
     (hP : ∀ c, P (inputs c)) :
@@ -391,6 +390,10 @@ theorem compBlocks_searchLoop_le {β : Type} (h : Hash) (inputs : Nat → Query)
       have := ih (ctr0 + 1)
       show 1 + compBlocks h (searchLoop inputs decode fuel (ctr0 + 1)) ≤ fuel + 1
       omega
+
+theorem compBlocks_sibLeafM (h : Hash) (skSeed : BitVec 128) (layer tree leaf : Nat) :
+    compBlocks h (sibLeafM skSeed layer tree leaf) = htLeafBlocks layer := by
+  rw [sibLeafM_def]; exact compBlocks_leafM h skSeed layer tree leaf none trivial
 
 theorem compBlocks_leafSkipM_le (h : Hash) (skSeed : BitVec 128) (layer tree leaf : Nat) (vf : Nat → Nat) :
     compBlocks h (leafSkipM skSeed layer tree leaf vf) ≤ htLeafBlocks layer := by
@@ -529,29 +532,6 @@ theorem compBlocks_htLayerSignM_le (h : Hash) (skSeed : BitVec 128) {l : Nat} (h
     refine le_trans hle ?_
     simp only [htTreeCost, padLeaves, presentLeaves, htHeight, htN, htLeafBlocks, htPadBlocks, htWotsLeafBlocks]
     norm_num
-
-/-- The signer's sibling leaf before the search costs at most one leaf. -/
-theorem compBlocks_sibLeafM_le (h : Hash) (skSeed : BitVec 128) (l tree leaf : Nat) :
-    compBlocks h (sibLeafM skSeed l tree leaf) ≤ htLeafBlocks l := by
-  unfold sibLeafM
-  rw [compBlocks_bind, compBlocks_treehashM h skSeed l tree none none trivial 0 (sibIdx leaf)]
-  have hp : htPadBlocks l ≤ htLeafBlocks l := by
-    match l with
-    | 0 | 1 | 2 => decide
-    | _ + 3 => simp [htPadBlocks, htLeafBlocks, htWotsLeafBlocks]
-  have hz : compBlocks h (match evalWithAnswerFn h (treehashM skSeed l tree none none 0 (sibIdx leaf)) with
-      | (nd, _, _) => (pure (merkleNodeOf nd) : OracleComp HashSpec Node)) = 0 := by
-    rcases evalWithAnswerFn h (treehashM skSeed l tree none none 0 (sibIdx leaf)) with ⟨nd, a, b⟩
-    rfl
-  rw [hz]
-  have hm : presentLeaves l 0 (sibIdx leaf) ≤ 1 := by
-    unfold presentLeaves; exact min_le_left _ _
-  unfold padLeaves
-  generalize presentLeaves l 0 (sibIdx leaf) = m at hm ⊢
-  simp only [pow_zero, Nat.sub_self, Nat.add_zero]
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hm with h0 | h1
-  · subst h0; simpa using hp
-  · subst h1; simp
 
 /-! ### 3. Path coverage of `H_wots` search queries -/
 

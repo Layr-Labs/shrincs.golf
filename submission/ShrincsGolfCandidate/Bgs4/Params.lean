@@ -28,8 +28,8 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 2899
-def C_LIMIT : Nat := 579800
+def S_BYTES : Nat := 2892
+def C_LIMIT : Nat := 578400
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -113,11 +113,15 @@ def htV : Nat → Nat
   | 2 => 402
   | _ => 402
 
-/-- Number of base-`w` digits unpacked from the first 64-bit word (`⌈L/2⌉`: `10, 10, 11, 11`). -/
-def htL0 (l : Nat) : Nat := (htL l + 1) / 2
+/-- Number of base-`w` digits unpacked from the first 64-bit word (`10` on every layer; last digit `d_{L-1} = V - sum`). -/
+def htL0 (_l : Nat) : Nat := 10
 
-/-- Number of base-`w` digits unpacked from the second (72-bit) word (`⌊L/2⌋`: `10, 10, 11, 11`). -/
-def htL1 (l : Nat) : Nat := htL l / 2
+/-- Number of base-`w` digits unpacked from the second (72-bit) word (`9, 9, 11, 11`; `L0 + L1 = L - 1`). -/
+def htL1 : Nat → Nat
+  | 0 => 9
+  | 1 => 9
+  | 2 => 11
+  | _ => 11
 
 /-- `W0 = w^L0` (first-word digit-box size). -/
 def htW0 (l : Nat) : Nat := htW l ^ htL0 l
@@ -126,9 +130,58 @@ def htW0 (l : Nat) : Nat := htW l ^ htL0 l
 def htW1 (l : Nat) : Nat := htW l ^ htL1 l
 
 /-- `H_wots` hit multiplicity `k = 489` and extra second-word bits `e = 8` (`489 / 2^136`):
-    second word `w1' : BitVec 72` (`ans[64, 136)`), accept `w1' < 489 · W1`. -/
+    B1 digest carry splits `w0 < T0·W0` and `w1' < 489·T1·W1`. -/
 def WOTS_HIT_K : Nat := 489
 def WOTS_HIT_E : Nat := 8
+
+/-- B1 digest carry quotient factors: `T0 = [13, 13, 853, 853]`, `T1 = [466, 466, 10, 10]`,
+    total carry radix `T = T0 · T1 = [6058, 6058, 8530, 8530]`. -/
+def htCarryT0 : Nat → Nat
+  | 0 => 13
+  | 1 => 13
+  | 2 => 853
+  | _ => 853
+
+def htCarryT1 : Nat → Nat
+  | 0 => 466
+  | 1 => 466
+  | 2 => 10
+  | _ => 10
+
+def htCarryT (l : Nat) : Nat := htCarryT0 l * htCarryT1 l
+
+/-- Raw bit width of carried `auth[l][0]` (`[109, 109, 108, 108]`). -/
+def htCarryRawBits : Nat → Nat
+  | 0 => 109
+  | 1 => 109
+  | 2 => 108
+  | _ => 108
+
+/-- `SMALL` quotient radix `sq` of carried `auth[l][0]` (`[46, 46, 65, 65]`). -/
+def htCarrySqRadix : Nat → Nat
+  | 0 => 46
+  | 1 => 46
+  | 2 => 65
+  | _ => 65
+
+/-- Maximum canonical quotient `q = carry + T_l · sq` for `auth[l][0] < 67 · 2^121` (`[274432, 274432, 548864, 548864]`). -/
+def htCarryMaxQ : Nat → Nat
+  | 0 => 274432
+  | 1 => 274432
+  | 2 => 548864
+  | _ => 548864
+
+theorem htCarryT0_pos (l : Nat) : 0 < htCarryT0 l := by
+  match l with | 0 | 1 | 2 => decide | _ + 3 => simp [htCarryT0]
+
+theorem htCarryT1_pos (l : Nat) : 0 < htCarryT1 l := by
+  match l with | 0 | 1 | 2 => decide | _ + 3 => simp [htCarryT1]
+
+theorem htCarryT_pos (l : Nat) : 0 < htCarryT l :=
+  Nat.mul_pos (htCarryT0_pos l) (htCarryT1_pos l)
+
+theorem htCarrySqRadix_pos (l : Nat) : 0 < htCarrySqRadix l := by
+  match l with | 0 | 1 | 2 => decide | _ + 3 => simp [htCarrySqRadix]
 
 /-- Per-layer WOTS leaf compression blocks `[6, 6, 6, 6]` (`2 + 2·L` words: `42, 42, 46, 46`). -/
 def htWotsLeafBlocks : Nat → Nat
@@ -209,7 +262,7 @@ def M_FTS        : Nat := 2 ^ FTS_CTR_BITS   -- 33,554,432
 def SKIP_TOP_LAYER : Nat := 3
 
 /-- Raw randomizer width (`rmode = r97`). -/
-def R_BITS : Nat := 97
+def R_BITS : Nat := 94
 
 /-- Guard chain length cap `c_d` at depth `d ∈ 0..6`: `[3, 4, 5, 6, 7, 7, 8]`. -/
 def bgsCap : Nat → Nat
@@ -274,36 +327,64 @@ def STEP1_SLOTS  : Nat := 12
 def CHAIN_SLOTS  : Nat := 128
 def MERKLE_SLOTS : Nat := 40
 
-/-- Bit offsets (`CONTRACT_2899.md` §7): `SMALL` `[0, 1186)` (`4` counters + `12` base-141 slot + `168`
-    base-67 chain/Merkle hi digits), slot `lo121` `[1186, 2638)`, `R` `[2638, 2735)`, chain `lo122`
-    `[2735, 18351)`, Merkle `lo121` `[18351, 23191)`, zero pad bit `23191`. -/
-def SMALL_BITS     : Nat := 1186
-def BIT_STEP1      : Nat := 1186
-def BIT_R          : Nat := 2638
-def BIT_CHAIN_LO   : Nat := 2735
-def BIT_MERKLE_LO  : Nat := 18351
-def BIT_PAD        : Nat := 23191
+theorem htCarryMaxQ_mul (l : Nat) : htCarryMaxQ l * 2 ^ htCarryRawBits l = MERKLE_RADIX := by
+  match l with | 0 | 1 | 2 => decide | _ + 3 => simp [htCarryMaxQ, htCarryRawBits, MERKLE_RADIX]
+
+theorem htCarryMaxQ_le_prod (l : Nat) : htCarryMaxQ l ≤ htCarryT l * htCarrySqRadix l := by
+  match l with
+  | 0 | 1 | 2 => decide
+  | _ + 3 => simp [htCarryMaxQ, htCarryT, htCarryT0, htCarryT1, htCarrySqRadix]
+
+/-- Bit offsets (`S = 2,892 B = 23,136` bits, `0` pad bits):
+    `SMALL` `[0, 1184)` (`37 × 32` exact; `4` counters + `4` carried `sq` + `12` base-141 + `164` base-67),
+    slot `lo121` `[1184, 2636)`, `R` `94b` `[2636, 2730)`, chain `lo122` `[2730, 18346)`,
+    Merkle `RAW` `[18346, 23136)` (`36 × 121 + 2 × 109 + 2 × 108 = 4,790b`). -/
+def SMALL_BITS     : Nat := 1184
+def BIT_STEP1      : Nat := 1184
+def BIT_R          : Nat := 2636
+def BIT_CHAIN_LO   : Nat := 2730
+def BIT_MERKLE_LO  : Nat := 18346
+def BIT_PAD        : Nat := 23136
 
 def SMALL_DIGITS : Nat := 184
 def SMALL_LIMBS  : Nat := 38
-def SMALL_TOP_LIMB_BITS : Nat := 2
+def SMALL_ACTIVE_LIMBS : Nat := 37
+def SMALL_TOP_LIMB_BITS : Nat := 0
 def BIT_RAW     : Nat := SMALL_BITS
-def PAD_BITS    : Nat := 1
+def PAD_BITS    : Nat := 0
 /-- Wire nodes: `12` slots, `R`, `128` chain-type, `40` Merkle-type. -/
 def N_WIRE_NODES : Nat := 181
 def N_WIRE_SLOT   : Nat := 12
 def N_WIRE_CHAIN  : Nat := 128
 def N_WIRE_MERKLE : Nat := 40
 
-/-- `Params_2899.lean` (EXT-5) statement, verbatim. -/
+/-- Layer index if Merkle slot `k < 40` is a carried `auth[l][0]` (`3, 12, 21, 31`), else `none`. -/
+def merkleCarryLayer : Nat → Option Nat
+  | 3 => some 0
+  | 12 => some 1
+  | 21 => some 2
+  | 31 => some 3
+  | _ => none
+
+/-- Raw bit width of Merkle slot `k < 40` (`109` for `auth[0..1][0]`, `108` for `auth[2..3][0]`, `121` else). -/
+def merkleRawBits (k : Nat) : Nat :=
+  match merkleCarryLayer k with
+  | some l => htCarryRawBits l
+  | none => MERKLE_WIRE_LO
+
+/-- Bit offset in signature of Merkle slot `k ≤ 40`. -/
+def merkleBitOff (k : Nat) : Nat :=
+  BIT_MERKLE_LO + ((List.range k).map merkleRawBits).sum
+
 theorem wire_bits : BIT_RAW + 121 * N_WIRE_SLOT + R_BITS + 122 * N_WIRE_CHAIN +
-    121 * N_WIRE_MERKLE = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
+    (36 * 121 + 2 * 109 + 2 * 108) = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
 
 theorem wire_bits_ext : BIT_RAW + STEP1_WIRE_LO * STEP1_SLOTS + R_BITS + CHAIN_WIRE_LO * CHAIN_SLOTS +
-    MERKLE_WIRE_LO * MERKLE_SLOTS = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES ∧
+    ((List.range MERKLE_SLOTS).map merkleRawBits).sum = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES ∧
     BIT_STEP1 + STEP1_WIRE_LO * STEP1_SLOTS = BIT_R ∧ BIT_R + R_BITS = BIT_CHAIN_LO ∧
     BIT_CHAIN_LO + CHAIN_WIRE_LO * CHAIN_SLOTS = BIT_MERKLE_LO ∧
-    32 * (SMALL_LIMBS - 1) + SMALL_TOP_LIMB_BITS = SMALL_BITS := by decide
+    merkleBitOff MERKLE_SLOTS = BIT_PAD ∧
+    32 * SMALL_ACTIVE_LIMBS = SMALL_BITS := by decide
 
 /-- Starting node index for BGS layer `s` in the logical `59`-node BGS array (`s = 7` first). -/
 def bgsLayerSigBase (s : Nat) : Nat := (BGS_R - 1 - s) * (BGS_L + 1)
@@ -607,27 +688,27 @@ theorem inStep1_seedNode (lo : BitVec 128) : InStep1 (seedNode lo) :=
 
 theorem inStep1_zero : InStep1 (0 : Node) := by unfold InStep1 STEP1_RADIX; simp
 
-/-- Raw 97-bit randomizer (`rmode = r97`). -/
-abbrev RVal := BitVec 97
+/-- Raw 94-bit randomizer. -/
+abbrev RVal := BitVec 94
 
-/-- `R_0 = ans[0, 97)` of the `PRF_msg` answer. -/
-def rOfAns (a : BitVec 256) : RVal := a.extractLsb' 0 97
+/-- `R_0 = ans[0, 94)` of the `PRF_msg` answer. -/
+def rOfAns (a : BitVec 256) : RVal := a.extractLsb' 0 94
 
-/-- Counter-mode randomizer `R_i = (R_0 + i) mod 2^97`. -/
-def rAt (r0 : RVal) (i : Nat) : RVal := r0 + BitVec.ofNat 97 i
+/-- Counter-mode randomizer `R_i = (R_0 + i) mod 2^94`. -/
+def rAt (r0 : RVal) (i : Nat) : RVal := r0 + BitVec.ofNat 94 i
 
-theorem rAt_toNat (r0 : RVal) (i : Nat) : (rAt r0 i).toNat = (r0.toNat + i) % 2 ^ 97 := by
+theorem rAt_toNat (r0 : RVal) (i : Nat) : (rAt r0 i).toNat = (r0.toNat + i) % 2 ^ 94 := by
   unfold rAt
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.add_mod_mod]
 
-/-- Distinct trial indices below `2^27` give distinct `R_i` (`2^27 < 2^97`). -/
+/-- Distinct trial indices below `2^27` give distinct `R_i` (`2^27 < 2^94`). -/
 theorem rAt_inj {r0 : RVal} {i j : Nat} (hi : i < 2 ^ 27) (hj : j < 2 ^ 27) (h : rAt r0 i = rAt r0 j) :
     i = j := by
   have h1 := congrArg BitVec.toNat h
   rw [rAt_toNat, rAt_toNat] at h1
   have := Nat.ModEq.add_left_cancel' r0.toNat h1
   unfold Nat.ModEq at this
-  rw [Nat.mod_eq_of_lt (by omega : i < 2 ^ 97), Nat.mod_eq_of_lt (by omega : j < 2 ^ 97)] at this
+  rw [Nat.mod_eq_of_lt (by omega : i < 2 ^ 94), Nat.mod_eq_of_lt (by omega : j < 2 ^ 94)] at this
   exact this
 
 theorem inChain_zero : InChain (0 : Node) := by unfold InChain CHAIN_RADIX; simp

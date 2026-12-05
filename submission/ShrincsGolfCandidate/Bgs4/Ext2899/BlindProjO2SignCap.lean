@@ -26,7 +26,7 @@ set_option maxHeartbeats 1200000
 
 attribute [local irreducible] keygenIdeal signIdeal signIdealPlain verifyIdeal footprint tableDraw extend
 attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt
-attribute [local irreducible] plantedSig canonicalParsedSig encodeSig mkParsedSig fullOverlay decodeHMsg decodeHWots
+attribute [local irreducible] plantedSig canonicalParsedSig encodeSig mkParsedSig fullOverlay decodeHMsg decodeHWots0
 
 /-! ### 1. `prSearch` congruence and `signPlain` evaluation -/
 
@@ -255,30 +255,6 @@ theorem disclosed_honestMsgChild_of_signed {sd : List GoodDigest}
           · exact Or.inr ⟨by omega, hs⟩
     exact hdis _ hprevTr.symm (htHeight prevL.val - 1) (Nat.sub_le _ _) rfl _
 
-/-- The authentication path of a signed leaf is disclosed, so agreeing values give the same path. -/
-theorem htAuthPath_congr_of_signed {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
-    {v₁ v₂ : CircuitVals} (hv : vAgreeOn (Disclosed2899 sd sw) v₁ v₂) (w : WotsLeaf)
-    (hsw : (sw w).isSome = true) :
-    htAuthPath v₁ w.l w.tree w.leaf (htHeight w.l.val) le_rfl =
-      htAuthPath v₂ w.l w.tree w.leaf (htHeight w.l.val) le_rfl := by
-  unfold htAuthPath
-  refine List.map_congr_left fun lvl _ => ?_
-  apply labelNode_congr_of_vAgreeOn hv
-  rcases lvl with ⟨lv, hlv⟩
-  cases lv with
-  | zero =>
-    simp only [htTreeLabel, Disclosed2899]
-    exact ⟨w.leaf, hsw, Or.inr (by simp)⟩
-  | succ k =>
-    simp only [htTreeLabel, Disclosed2899]
-    exact Or.inr ⟨w.leaf, hsw, Or.inr ⟨hlv, rfl⟩⟩
-
-theorem honestTarget_congr_of_signed {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
-    {v₁ v₂ : CircuitVals} (hv : vAgreeOn (Disclosed2899 sd sw) v₁ v₂) (w : WotsLeaf)
-    (hsw : (sw w).isSome = true) : honestTarget v₁ w = honestTarget v₂ w := by
-  unfold honestTarget
-  rw [htAuthPath_congr_of_signed hv w hsw]
-
 theorem allowedAns_congr_disclosed {ω₁ ω₂ : FullSecrets M_FTS M_WOTS} {st : DetState}
     (hcons : SignedConsistent st.sd st.sw) (hw : ω₁.wotsRaw = ω₂.wotsRaw)
     (hv : vAgreeOn (Disclosed2899 st.sd st.sw) ω₁.v ω₂.v) (q : Query) :
@@ -306,16 +282,11 @@ theorem allowedAns_congr_disclosed {ω₁ ω₂ : FullSecrets M_FTS M_WOTS} {st 
           unfold honestMsgPair
           rw [labelNode_congr_of_vAgreeOn hv (disclosed_honestMsgChild_of_signed hcons hsw 0),
               labelNode_congr_of_vAgreeOn hv (disclosed_honestMsgChild_of_signed hcons hsw 1)]
-        have ht := honestTarget_congr_of_signed hv w hsw
-        have hsr : swapRaw ω₁ w = swapRaw ω₂ w := by
-          funext i
-          show carrySwap w.l.val (honestTarget ω₁.v w) (ω₁.wotsRaw w i) =
-            carrySwap w.l.val (honestTarget ω₂.v w) (ω₂.wotsRaw w i)
-          rw [ht, hw]
-        simp [hsw, hp, ht, hsr]
-        split_ifs with h
-        · exact congrArg some (congrFun hsr _)
-        · exact Eq.refl none
+        have hc : auth0CarryOf ω₁.v w = auth0CarryOf ω₂.v w := by
+          unfold auth0CarryOf
+          rw [labelNode_congr_of_vAgreeOn hv (show Disclosed2899 st.sd st.sw (.inr (auth0Site w)) from
+            ⟨w.leaf, hsw, Or.inr rfl⟩)]
+        simp [hsw, hp, hc, hw]
       · simp [hsw]
 
 private theorem bgsOpenOwner_eq_openOwner' (gd : GoodDigest) (s : Fin BGS_R) :

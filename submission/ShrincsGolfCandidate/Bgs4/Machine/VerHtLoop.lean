@@ -6,9 +6,9 @@ import ShrincsGolfCandidate.Bgs4.Machine.VerHtLoopPre
 Top-level lockstep simulation of `verify`'s `d = 4` hypertree loop (`ver_ht_loop`,
 `_start` words `[270..357)`) against `Scheme.verifyHtLoop`, using:
 - `VerHtLoopPre.htPre_spec` (`TP 271..321`)
-- `UnrankWots.checkHwotsCarry_spec` (`TP 323`, `≤ 44` steps / `≤ 62` cycles)
+- `VerUnrankWots.checkHwotsCarry_spec` (`TP 323`, `≤ 44` steps / `≤ 62` cycles)
 - `VerHtLoopPre.htCarrySplice_spec` (`TP 325..340`, `30` steps / `33` cycles)
-- `UnrankWots.wotsUnrank_spec_verify` (`TP 344`, `≤ 5200 / 4400` cycles, 96-byte stack)
+- `VerUnrankWots.wotsUnrank_spec_verify` (`TP 344`, `≤ 5200 / 4400` cycles, 96-byte stack)
 - `VerTree.htVerTree_spec` (`TP 352`)
 -/
 
@@ -21,12 +21,12 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
-open ShrincsGolfCandidate.Bgs4.Machine.SigMem
-open ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+open ShrincsGolfCandidate.Bgs4.Machine.VerBase
+open ShrincsGolfCandidate.Bgs4.Machine.VerTablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.VerSigMem
+open ShrincsGolfCandidate.Bgs4.Machine.VerSigCodec
 open ShrincsGolfCandidate.Bgs4.Machine.VerTree
-open ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
+open ShrincsGolfCandidate.Bgs4.Machine.VerUnrankWots
 open ShrincsGolfCandidate.Bgs4.Machine.VerHtLoopPre
 
 set_option maxRecDepth 4000
@@ -122,7 +122,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
     (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24) :
     ∀ (rem l remPos : Nat) (cur : Node × Node) (s : MachineState),
       1 ≤ rem → l + rem = D_LAYERS → remPos < 2 ^ 37 →
-      s.pc = AutoLayout.VR_PC_ver_ht_loop →
+      s.pc = VerLayout.VR_PC_ver_ht_loop →
       s.getReg .x2 = sp →
       s.getReg .x3 = BitVec.ofNat 64 l →
       s.getReg .x4 = BitVec.ofNat 64 remPos →
@@ -132,7 +132,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
           MemEqOutside (verHtMem sp) s t ∧ t.getReg .x2 = sp ∧
           cost.steps ≤ htLoopMaxSteps rem l ∧ cost.cycles ≤ htLoopMaxCycles rem l ∧
           match res with
-          | none => t.pc = AutoLayout.VR_PC_ver_fail
+          | none => t.pc = VerLayout.VR_PC_ver_fail
           | some topRoot => t.pc = TP 357 ∧ HoutAt t topRoot) := by
   have hsubDw : CodeAt verifyImage (TP 322) vrBlkHtDw :=
     CodeAt.sub codeAt_verifyTop 322 1 (by rw [verifyTopCode_len]; decide)
@@ -150,7 +150,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
   have hsp_lo : 0x6000 ≤ sp.toNat := by have := hsp_ok.1; omega
   have hsp_lo_vt : 0x5d000 + 32 ≤ sp.toNat := by have := hsp_ok.1; omega
   have hsp_lo_unr : 0x5d000 + 96 ≤ sp.toNat := by have := hsp_ok.1; omega
-  have hsp_hi : sp.toNat ≤ MEMORY_BYTES := by have := hsp_ok.2.1; unfold SEL_LO MEMORY_BYTES at *; omega
+  have hsp_hi : sp.toNat ≤ MEMORY_BYTES := by have := hsp_ok.2.1; unfold VERIFY_SEL_LO MEMORY_BYTES at *; omega
   intro rem
   induction rem with
   | zero => intro _ _ _ _ h1; omega
@@ -193,7 +193,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
       c.steps ≤ htLoopMaxSteps (rem' + 1) l - 51 ∧
       c.cycles ≤ htLoopMaxCycles (rem' + 1) l - (50 + ORACLE_QUERY_RISCV_CYCLES) ∧
       match res with
-      | none => t.pc = AutoLayout.VR_PC_ver_fail
+      | none => t.pc = VerLayout.VR_PC_ver_fail
       | some topRoot => t.pc = TP 357 ∧ HoutAt t topRoot
     refine (SimRun.bind hHashRun (m₂ := htLoopMaxSteps (rem' + 1) l - 51) (P₂ := fun _ _ _ => Ptail)
       (fun u wAns _ ⟨huEq, _⟩ _ => by
@@ -224,7 +224,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
           simp only [hs5d, SymState.toState_getReg, vrSymHtDw.res, RegFile.get, E.eval, BinOp.eval, hregsU, hs4_3, BitVec.add_zero]
         -- [323] call check_hwots_carry
         have hstJ1 := vrCallChc s5 hpc5
-        set s6 := (s5.setReg .x1 (TP 324)).setPC AutoLayout.VR_PC_check_hwots_carry with hs6d
+        set s6 := (s5.setReg .x1 (TP 324)).setPC VerLayout.VR_PC_check_hwots_carry with hs6d
         have hregsJ1 : RegsPreserved [.x1] s5 s6 :=
           (setReg_regsPreserved (by decide) s5 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
         have hmem6 : ∀ a, s6.getMem a = u.getMem a := fun a => by
@@ -291,9 +291,9 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
             rw [hregs_u8 .x2 (by decide), hregsU, hs4_2]
           -- [325..340] `htCarrySplice_spec`
           have hnav8 : NarrAtVerPost38 s8 (141 + htAuthBase l) ((htAuthOf p l).getD 0 0) := by
-            have hhead : (htAuthOf p l).getD 0 0 = BgsTree.narrNodeOf p (141 + htAuthBase l) := by
+            have hhead : (htAuthOf p l).getD 0 0 = VerBgsTree.narrNodeOf p (141 + htAuthBase l) := by
               rw [htAuthOf_head p hl4]
-              unfold BgsTree.narrNodeOf
+              unfold VerBgsTree.narrNodeOf
               have h1 : ¬ (141 + htAuthBase l < 12) := by omega
               have h2 : 141 + htAuthBase l ≠ 12 := by omega
               have h3 : ¬ (141 + htAuthBase l < 141) := by omega
@@ -379,7 +379,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
               simp only [hs9ud, SymState.toState_getReg, vrSymHtUnrPre.res, RegFile.get, E.eval, BinOp.eval, hs9c_23', BitVec.add_zero]
             -- [344] call wots_unrank
             have hstJUnr := vrCallUnr s9u hpc9u
-            set s9j := (s9u.setReg .x1 (TP 345)).setPC AutoLayout.VR_PC_wots_unrank with hs9jd
+            set s9j := (s9u.setReg .x1 (TP 345)).setPC VerLayout.VR_PC_wots_unrank with hs9jd
             have hregsJUnr : RegsPreserved [.x1] s9u s9j :=
               (setReg_regsPreserved (by decide) s9u _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
             have hmem9j : ∀ a, s9j.getMem a = s9c.getMem a := fun a => by
@@ -451,7 +451,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
               rwa [Nat.sub_add_cancel hw1] at h
             -- [352] call ht_ver_tree
             have hstJ2 := vrCallVt s10 hpc10
-            set s11 := (s10.setReg .x1 (TP 353)).setPC AutoLayout.VR_PC_ht_ver_tree with hs11d
+            set s11 := (s10.setReg .x1 (TP 353)).setPC VerLayout.VR_PC_ht_ver_tree with hs11d
             have hm11 : ∀ a, s11.getMem a = s9a.getMem a := fun a => by
               rw [hs11d, MachineState.getMem_setPC, MachineState.getMem_setReg, hmem10]
             have hinv11 : HtInvFrom (l + 1) p s11 := hinv9a.of_memEq hm11
@@ -576,7 +576,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
               c.steps ≤ 4 + htLoopMaxSteps rem' (l + 1) ∧
               c.cycles ≤ 4 + htLoopMaxCycles rem' (l + 1) ∧
               match res with
-              | none => t.pc = AutoLayout.VR_PC_ver_fail
+              | none => t.pc = VerLayout.VR_PC_ver_fail
               | some topRoot => t.pc = TP 357 ∧ HoutAt t topRoot
             have heqIde : (verifyLeafM l (remPos / 2 ^ htHeight l) (remPos % 2 ^ htHeight l) (htVf vHt)
                   (reconstructWotsChains l vHt (htStep1Of p l) (htOthersOf p l)) >>= fun leafAns =>
@@ -660,7 +660,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
                       show (4#64 : Word) = BitVec.ofNat 64 4 from rfl,
                       bv_ofNat_slt_small (a := l + 1) (b := 4) (by omega) (by decide)]
                     simp [hlt4]
-                  have hpc13 : s13.pc = AutoLayout.VR_PC_ver_ht_loop := by
+                  have hpc13 : s13.pc = VerLayout.VR_PC_ver_ht_loop := by
                     simp only [hs13d, SymState.toState_pc, vrSymHtPost.res, E.eval, CmpOp.eval, BinOp.eval,
                       hs12_3, hslt, ↓reduceIte]
                     decide
@@ -689,7 +689,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
           have hkChc' : kChc ≤ 33 := by simpa [hok] using hkChc
           have hcChc' : cChc ≤ 48 := by simpa [hok] using hcChc
           have hs7_10' : s7.getReg .x10 = 0#64 := by simpa [hok] using hs7_10
-          have hpc8 : s8.pc = AutoLayout.VR_PC_ver_fail := by
+          have hpc8 : s8.pc = VerLayout.VR_PC_ver_fail := by
             simp only [hs8d, SymState.toState_pc, vrSymHtChk.res, E.eval, CmpOp.eval, hs7_10']; decide
           refine (SimRun.of_steps_val none hChcAll).conseq (m₂ := htLoopMaxSteps (rem' + 1) l - 51)
             (by simp only [htLoopMaxSteps]; have := htLayerMaxSteps_ge l; omega) ?_
@@ -725,13 +725,13 @@ theorem verHt_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
         MemEqOutside (verHtMem sp) s t ∧ t.getReg .x2 = sp ∧
         cost.steps ≤ 1 + htLoopMaxSteps 4 0 ∧ cost.cycles ≤ 1 + htLoopMaxCycles 4 0 ∧
         match res with
-        | none => t.pc = AutoLayout.VR_PC_ver_fail
+        | none => t.pc = VerLayout.VR_PC_ver_fail
         | some topRoot => t.pc = TP 357 ∧ HoutAt t topRoot) := by
   have hsubInit : CodeAt verifyImage (TP 270) vrBlkHtInit :=
     CodeAt.sub codeAt_verifyTop 270 1 (by rw [verifyTopCode_len]; decide)
   have hst0 : Steps verifyImage s 1 1 _ := symRun_reloc vrSymHtInit vrIndepHtInit hsubInit s hpc trivial
   set s1 := vrSymHtInit.res.st.toState s (vrSymHtInit.res.pc.eval s + (TP 270 - 0x1000#64)) with hs1d
-  have hpc1 : s1.pc = AutoLayout.VR_PC_ver_ht_loop := by
+  have hpc1 : s1.pc = VerLayout.VR_PC_ver_ht_loop := by
     simp only [hs1d, SymState.toState_pc, vrSymHtInit.res, E.eval]; decide
   have hregs1 : RegsPreserved [.x3] s s1 := SymState.regsPreserved vrPresHtInit s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil vrMemNilHtInit s _

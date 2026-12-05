@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+import ShrincsGolfCandidate.Bgs4.Machine.SignSigCodec
 
 /-!
 # `S = 2,888 B` `pack_sig` ↔ `Scheme.encodeSig` (`SigPack.lean`)
@@ -20,11 +20,11 @@ open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.BgsTree
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
-open ShrincsGolfCandidate.Bgs4.Machine.SigMem
-open ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
+open ShrincsGolfCandidate.Bgs4.Machine.SignBgsTree
+open ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.SignSigMem
+open ShrincsGolfCandidate.Bgs4.Machine.SignSigCodec
 open ShrincsGolfCandidate.Bgs4.Security.WaveD
 
 set_option linter.unusedSimpArgs false
@@ -278,8 +278,8 @@ abbrev pcP (k : Nat) : Word := PS + BitVec.ofNat 64 (4 * k)
 
 theorem codeAt_ps : CodeAt signImage PS psLit := psCode_eq ▸ codeAt_packSig_sign
 
-theorem pcP_toNat {k : Nat} (hk : k < 1000) : (pcP k).toNat = 0x2b60 + 4 * k := by
-  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (PS : Word).toNat = 0x2b60 from rfl]; omega
+theorem pcP_toNat {k : Nat} (hk : k < 1000) : (pcP k).toNat = 0x2a14 + 4 * k := by
+  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (PS : Word).toNat = 0x2a14 from rfl]; omega
 
 theorem pcP_even {k : Nat} (hk : k < 1000) : pcP k &&& ~~~1#64 = pcP k :=
   and_not1_of_even (by rw [pcP_toNat hk]; omega)

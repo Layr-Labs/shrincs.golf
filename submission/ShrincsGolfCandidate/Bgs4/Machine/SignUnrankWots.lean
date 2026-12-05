@@ -1,10 +1,10 @@
 import ShrincsGolfCandidate.Bgs4.Codebook
 import ShrincsGolfCandidate.Bgs4.SchemeCodec
-import ShrincsGolfCandidate.Bgs4.Machine.Base
-import ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
+import ShrincsGolfCandidate.Bgs4.Machine.SignBase
+import ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
 
 /-!
-# Wave 9B Tier 1B RV64IM MitM WOTS Unranker & `check_hwots_carry` (`UnrankWots.lean`)
+# Wave 9B Tier 1B RV64IM MitM WOTS Unranker & `check_hwots_carry` (`SignUnrankWots.lean`)
 
 Verified relocatable RV64IM specifications shared identically between `signImage` and `verifyImage`:
 1. `checkHwotsCarry_spec`: `check_hwots_carry` (`51` words, `≤ 62` cyc ok / `≤ 48` cyc fail, zero writes),
@@ -18,7 +18,7 @@ Verified relocatable RV64IM specifications shared identically between `signImage
    `ADDR_DIGITS[0..htL l)` and returning `a0 = step1Idx l (unrankWots l rank)` (`≤ 5,500` cycles/layer).
 -/
 
-namespace ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
+namespace ShrincsGolfCandidate.Bgs4.Machine.SignUnrankWots
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.Bgs4
@@ -26,8 +26,8 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
+open ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
 open scoped BigOperators
 
 set_option maxRecDepth 4000
@@ -1482,7 +1482,7 @@ def wotsGrpOfLayer (l : Nat) : Nat := if l < 2 then 0 else 1
 
 /-- Stack pointer invariant for WOTS routines (`wots_build_dp`, `unrank_half1`, `wots_unrank`). -/
 def SpWotsOk (sp : Word) : Prop :=
-  0x200000 ≤ sp.toNat ∧ sp.toNat ≤ SEL_LO ∧ sp.toNat % 8 = 0
+  0x200000 ≤ sp.toNat ∧ sp.toNat ≤ SIGN_SEL_LO ∧ sp.toNat % 8 = 0
 
 /-- Memory ranges written by `wots_build_dp(g)` (disjoint between `g = 0` and `g = 1`!). -/
 def wotsBuildDpMem (g : Nat) (sp : Word) : List (Nat × Nat) :=
@@ -1944,7 +1944,7 @@ private theorem accessValid_spSlot {sp : Word} (hsp : SpWotsOk sp) {k : Nat} (hk
   have hsub : (sp - BitVec.ofNat 64 k).toNat = sp.toNat - k := by
     rw [BitVec.toNat_sub, bv_ofNat_toNat_of_lt (by omega)]; omega
   apply accessValid_of_nat _ 8
-  · rw [hsub]; unfold SEL_LO at h2; unfold MEMORY_BYTES; omega
+  · rw [hsub]; unfold SIGN_SEL_LO at h2; unfold MEMORY_BYTES; omega
   · rw [hsub]; omega
 
 private theorem wbd_r1_loop {image : Image} {base : Word}
@@ -3233,7 +3233,7 @@ theorem wotsBuildDp_spec {image : Image} {base : Word}
   have hret      : wotsBuildDpCode[135]? = some 0x00008067#32 := by decide
   set sp := s.getReg .x2
   have hsp_lo : 0x200000 ≤ sp.toNat := hsp.1
-  have hsp_hi : sp.toNat ≤ SEL_LO := hsp.2.1
+  have hsp_hi : sp.toNat ≤ SIGN_SEL_LO := hsp.2.1
   have hsp_al : sp.toNat % 8 = 0 := hsp.2.2
   have hsp_slot : ∀ off : Nat, off ≤ 40 → off % 8 = 0 →
       (sp + 0xffffffffffffffd0#64) + BitVec.ofNat 64 off = sp - BitVec.ofNat 64 (48 - off) := by
@@ -4913,7 +4913,7 @@ theorem unrankHalf1_spec {image : Image} {base : Word}
     (hr : r < dp1H (wotsGrpW g) (wotsGrpB g) (wotsGrpH g) u)
     (outPtr : Word) (hout : OutBufOk outPtr (wotsGrpH g))
     (s : MachineState) (hpc : s.pc = base) (hdp : WotsDpTableAt g s)
-    (hsp : 0x1f0000 ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat ≤ SEL_LO ∧ (s.getReg .x2).toNat % 8 = 0)
+    (hsp : 0x1f0000 ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat ≤ SIGN_SEL_LO ∧ (s.getReg .x2).toNat % 8 = 0)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 (wotsGrpH g))
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 u)
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 r)
@@ -4978,7 +4978,7 @@ theorem unrankHalf1_spec {image : Image} {base : Word}
     have hsub : (sp - BitVec.ofNat 64 k).toNat = sp.toNat - k := by
       rw [BitVec.toNat_sub, bv_ofNat_toNat_of_lt (by omega)]; omega
     apply accessValid_of_nat _ 8
-    · rw [hsub]; unfold SEL_LO at hsp; unfold MEMORY_BYTES; omega
+    · rw [hsub]; unfold SIGN_SEL_LO at hsp; unfold MEMORY_BYTES; omega
     · rw [hsub]; omega
   -- Phase 1: Prologue (words 0..4) -> opaque s1
   obtain ⟨s1, hstProl, hs1_pc, hs1_sp, hs1_reg, hs1_mem_out, hs1_saved⟩ :
@@ -5374,7 +5374,7 @@ def wotsUnrankClob : List Reg :=
 
 /-- Stack-pointer safety precondition for `wots_unrank` (`96` bytes total: `64` own + `32` in `unrank_half1`). -/
 def SpWotsUnrankOk (sp : Word) : Prop :=
-  0x1f0040 ≤ sp.toNat ∧ sp.toNat ≤ SEL_LO ∧ sp.toNat % 8 = 0
+  0x1f0040 ≤ sp.toNat ∧ sp.toNat ≤ SIGN_SEL_LO ∧ sp.toNat % 8 = 0
 
 /-- Tight cycle upper bound for `wots_unrank` on layer `l`. -/
 def wotsUnrankMaxCycles (l : Nat) : Nat :=
@@ -6054,7 +6054,7 @@ private theorem wu_epilogue {image : Image} {base : Word}
     intro k hk hk8
     apply accessValid_of_nat _ 8
     · rw [BitVec.toNat_sub, bv_ofNat_toNat_of_lt (by omega)]
-      have h1 := hsp.1; have h2 := hsp.2.1; unfold SEL_LO MEMORY_BYTES at *; omega
+      have h1 := hsp.1; have h2 := hsp.2.1; unfold SIGN_SEL_LO MEMORY_BYTES at *; omega
     · rw [BitVec.toNat_sub, bv_ofNat_toNat_of_lt (by omega)]
       have h1 := hsp.1; have h3 := hsp.2.2; omega
   have hsp_slot : ∀ off ≤ 56, off % 8 = 0 →
@@ -6284,7 +6284,7 @@ private theorem wu_branch_c1 {image : Image} {base : Word}
     (hrem_ge : mitmCnt0 (wotsGrpW (wotsGrpOfLayer l)) (wotsGrpB (wotsGrpOfLayer l)) (wotsGrpH (wotsGrpOfLayer l)) (wotsGrpV (wotsGrpOfLayer l)) sA ≤ rem)
     (hrem_lt : rem < mitmCnt (wotsGrpW (wotsGrpOfLayer l)) (wotsGrpB (wotsGrpOfLayer l)) (wotsGrpH (wotsGrpOfLayer l)) (wotsGrpV (wotsGrpOfLayer l)) sA)
     (sM : MachineState) (hdp : WotsDpTableAt (wotsGrpOfLayer l) sM)
-    (hsp' : 0x1f0000 ≤ (sM.getReg .x2).toNat ∧ (sM.getReg .x2).toNat ≤ SEL_LO ∧ (sM.getReg .x2).toNat % 8 = 0)
+    (hsp' : 0x1f0000 ≤ (sM.getReg .x2).toNat ∧ (sM.getReg .x2).toNat ≤ SIGN_SEL_LO ∧ (sM.getReg .x2).toNat % 8 = 0)
     (hpc : sM.pc = base + BitVec.ofNat 64 (4 * 118))
     (hs0 : sM.getReg .x8 = BitVec.ofNat 64 (wotsGrpH (wotsGrpOfLayer l)))
     (hs1 : sM.getReg .x9 = BitVec.ofNat 64 sA)
@@ -6628,7 +6628,7 @@ private theorem wu_branch_c0 {image : Image} {base : Word}
     (hsA : sA ≤ wotsGrpV (wotsGrpOfLayer l))
     (hrem_lt : rem < mitmCnt0 (wotsGrpW (wotsGrpOfLayer l)) (wotsGrpB (wotsGrpOfLayer l)) (wotsGrpH (wotsGrpOfLayer l)) (wotsGrpV (wotsGrpOfLayer l)) sA)
     (sM : MachineState) (hdp : WotsDpTableAt (wotsGrpOfLayer l) sM)
-    (hsp' : 0x1f0000 ≤ (sM.getReg .x2).toNat ∧ (sM.getReg .x2).toNat ≤ SEL_LO ∧ (sM.getReg .x2).toNat % 8 = 0)
+    (hsp' : 0x1f0000 ≤ (sM.getReg .x2).toNat ∧ (sM.getReg .x2).toNat ≤ SIGN_SEL_LO ∧ (sM.getReg .x2).toNat % 8 = 0)
     (hpc : sM.pc = base + BitVec.ofNat 64 (4 * 144))
     (hs0 : sM.getReg .x8 = BitVec.ofNat 64 (wotsGrpH (wotsGrpOfLayer l)))
     (hs1 : sM.getReg .x9 = BitVec.ofNat 64 sA)
@@ -7088,7 +7088,7 @@ private theorem wu_phase_prol {image : Image} {base : Word}
   have hs64 : s.getReg .x2 + 18446744073709551552#64 = sp - 64#64 := by rw [BitVec.sub_eq_add_neg]; congr 1
   have hsp_v : ∀ k ≤ 64, k % 8 = 0 → accessValid (sp - BitVec.ofNat 64 k) 8 = true := by
     intro k hk hk8; apply accessValid_of_nat _ 8
-    · rw [BitVec.toNat_sub, bv_ofNat_toNat_of_lt (by omega)]; have := hsp.1; have := hsp.2.1; unfold SEL_LO MEMORY_BYTES at *; omega
+    · rw [BitVec.toNat_sub, bv_ofNat_toNat_of_lt (by omega)]; have := hsp.1; have := hsp.2.1; unfold SIGN_SEL_LO MEMORY_BYTES at *; omega
     · rw [BitVec.toNat_sub, bv_ofNat_toNat_of_lt (by omega)]; have := hsp.1; have := hsp.2.2; omega
   have hobl : wuSymProl.res.obligs s := by
     simp only [Result.obligs, wuSymProl.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
@@ -7957,7 +7957,7 @@ theorem wotsUnrank_spec {image : Image} {base : Word}
     rw [h64, show (64#64 : Word) = BitVec.ofNat 64 64 from rfl, BitVec.toNat_sub, bv_ofNat_toNat_of_lt (by omega)]
     have := hsp.1; omega
   have hsp'_ok : 0x1f0000 ≤ (sp + 0xffffffffffffffc0#64).toNat ∧
-      (sp + 0xffffffffffffffc0#64).toNat ≤ SEL_LO ∧
+      (sp + 0xffffffffffffffc0#64).toNat ≤ SIGN_SEL_LO ∧
       (sp + 0xffffffffffffffc0#64).toNat % 8 = 0 := by
     rw [hsp'_tn]
     have h1 := hsp.1; have h2 := hsp.2.1; have h3 := hsp.2.2
@@ -8129,30 +8129,4 @@ theorem wotsUnrank_spec_sign (l rank : Nat) (hl : l < 4) (hrank : rank < N_HTX l
     (by simpa only [show AutoLayout.SG_PC_wots_unrank - 144#64 = AutoLayout.SG_PC_unrank_half1 from rfl] using codeAt_unrankHalf1_sign)
     l rank hl hrank s hpc hdp hsp hmNlo hmNhi ha0 ha1 ha2
 
-/-- Convenience wrapper for `wots_unrank` on `verifyImage`. -/
-theorem wotsUnrank_spec_verify (l rank : Nat) (hl : l < 4) (hrank : rank < N_HTX l)
-    (s : MachineState) (hpc : s.pc = AutoLayout.VR_PC_wots_unrank)
-    (hdp : WotsDpTableAt (wotsGrpOfLayer l) s) (hsp : SpWotsUnrankOk (s.getReg .x2))
-    (hmNlo : s.getMem (ADDR_HT_PARAMS + BitVec.ofNat 64 (128 * l) + 32#64) = BitVec.ofNat 64 (N_HTX l))
-    (hmNhi : s.getMem (ADDR_HT_PARAMS + BitVec.ofNat 64 (128 * l) + 40#64) = BitVec.ofNat 64 (N_HTX l / 2 ^ 64))
-    (ha0 : s.getReg .x10 = BitVec.ofNat 64 l)
-    (ha1 : s.getReg .x11 = BitVec.ofNat 64 (rank % 2 ^ 64))
-    (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rank / 2 ^ 64)) :
-    ∃ steps cyc t,
-      steps ≤ wotsUnrankMaxCycles l ∧
-      cyc ≤ wotsUnrankMaxCycles l ∧
-      Steps verifyImage s steps cyc t ∧
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
-      t.getReg .x10 = BitVec.ofNat 64 (step1Idx l (Codebook.unrankWots l rank)) ∧
-      RegsPreserved wotsUnrankClob s t ∧
-      MemEqOutside [(0x1300, 0x1318), ((s.getReg .x2).toNat - 96, (s.getReg .x2).toNat)] s t ∧
-      (∀ i (hi : i < htL l),
-        t.getByte (ADDR_DIGITS + BitVec.ofNat 64 i) =
-          BitVec.ofNat 8 (Codebook.unrankWots l rank ⟨i, by have := htL_le_24 l; omega⟩).val) :=
-  wotsUnrank_spec codeAt_wotsUnrank_verify
-    (by simpa only [show AutoLayout.VR_PC_wots_unrank - 284#64 = AutoLayout.VR_PC_divmod128_64 from rfl] using codeAt_divmod128_64_verify)
-    (by simpa only [show AutoLayout.VR_PC_wots_unrank - 224#64 = AutoLayout.VR_PC_unrank_half0 from rfl] using codeAt_unrankHalf0_verify)
-    (by simpa only [show AutoLayout.VR_PC_wots_unrank - 144#64 = AutoLayout.VR_PC_unrank_half1 from rfl] using codeAt_unrankHalf1_verify)
-    l rank hl hrank s hpc hdp hsp hmNlo hmNhi ha0 ha1 ha2
-
-end ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
+end ShrincsGolfCandidate.Bgs4.Machine.SignUnrankWots

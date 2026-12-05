@@ -1,8 +1,8 @@
 import ShrincsGolfCandidate.Bgs4.Machine.VerTree
-import ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers
-import ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
-import ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
-import ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+import ShrincsGolfCandidate.Bgs4.Machine.VerCodebookHelpers
+import ShrincsGolfCandidate.Bgs4.Machine.VerUnrankWots
+import ShrincsGolfCandidate.Bgs4.Machine.VerTablesAndCtrs
+import ShrincsGolfCandidate.Bgs4.Machine.VerSigCodec
 
 /-!
 # Wave 9B (`S = 2,888 B`) `verify` hypertree loop building blocks (`VerHtLoopPre.lean`)
@@ -24,13 +24,13 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.BgsTree
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
-open ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers
-open ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
+open ShrincsGolfCandidate.Bgs4.Machine.VerBase
+open ShrincsGolfCandidate.Bgs4.Machine.VerBgsTree
+open ShrincsGolfCandidate.Bgs4.Machine.VerTablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.VerCodebookHelpers
+open ShrincsGolfCandidate.Bgs4.Machine.VerUnrankWots
 open ShrincsGolfCandidate.Bgs4.Machine.VerTree
-open ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+open ShrincsGolfCandidate.Bgs4.Machine.VerSigCodec
 
 set_option maxRecDepth 4000
 set_option linter.unusedSimpArgs false
@@ -246,23 +246,23 @@ theorem vrMemNilHtPreB   : vrSymHtPreB.res.st.mem   = [] := rfl
 theorem vrMemNilHtPost   : vrSymHtPost.res.st.mem   = [] := rfl
 
 theorem vrCallChc : ∀ s : MachineState, s.pc = TP 323 →
-    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 324)).setPC AutoLayout.VR_PC_check_hwots_carry) :=
+    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 324)).setPC VerLayout.VR_PC_check_hwots_carry) :=
   Steps.of_jal_ra_code codeAt_verifyTop 323 _ _ rfl rfl _ _ rfl (by decide)
 
 theorem vrCallRsn : ∀ s : MachineState, s.pc = TP 329 →
-    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 330)).setPC AutoLayout.VR_PC_read_sig_node) :=
+    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 330)).setPC VerLayout.VR_PC_read_sig_node) :=
   Steps.of_jal_ra_code codeAt_verifyTop 329 _ _ rfl rfl _ _ rfl (by decide)
 
 theorem vrCallWsn : ∀ s : MachineState, s.pc = TP 340 →
-    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 341)).setPC AutoLayout.VR_PC_write_sig_node) :=
+    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 341)).setPC VerLayout.VR_PC_write_sig_node) :=
   Steps.of_jal_ra_code codeAt_verifyTop 340 _ _ rfl rfl _ _ rfl (by decide)
 
 theorem vrCallUnr : ∀ s : MachineState, s.pc = TP 344 →
-    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 345)).setPC AutoLayout.VR_PC_wots_unrank) :=
+    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 345)).setPC VerLayout.VR_PC_wots_unrank) :=
   Steps.of_jal_ra_code codeAt_verifyTop 344 _ _ rfl rfl _ _ rfl (by decide)
 
 theorem vrCallVt : ∀ s : MachineState, s.pc = TP 352 →
-    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 353)).setPC AutoLayout.VR_PC_ht_ver_tree) :=
+    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 353)).setPC VerLayout.VR_PC_ht_ver_tree) :=
   Steps.of_jal_ra_code codeAt_verifyTop 352 _ _ rfl rfl _ _ rfl (by decide)
 
 /-! ### Hypertree-phase memory invariant -/
@@ -815,7 +815,7 @@ theorem htCarrySplice_spec (l : Nat) (hl : l < 4) (w : Node) (carry : Nat)
     (hnav : NarrAtVerPost38 s (141 + htAuthBase l) w) :
     match auth0Reconstruct l w carry with
     | none =>
-      ∃ t, Steps verifyImage s 17 20 t ∧ t.pc = AutoLayout.VR_PC_ver_fail ∧
+      ∃ t, Steps verifyImage s 17 20 t ∧ t.pc = VerLayout.VR_PC_ver_fail ∧
         RegsPreserved htCarrySpliceClob s t ∧ (∀ a, t.getMem a = s.getMem a)
     | some auth0 =>
       ∃ t, Steps verifyImage s 30 33 t ∧ t.pc = TP 341 ∧
@@ -850,7 +850,7 @@ theorem htCarrySplice_spec (l : Nat) (hl : l < 4) (w : Node) (carry : Nat)
     simp only [hs1d, SymState.toState_getReg, vrSymHtCarryA.res, RegFile.get, E.eval, BinOp.eval, h8]
   -- [329] call read_sig_node
   have hstJ1 := vrCallRsn s1 hpc1
-  set s2 := (s1.setReg .x1 (TP 330)).setPC AutoLayout.VR_PC_read_sig_node with hs2d
+  set s2 := (s1.setReg .x1 (TP 330)).setPC VerLayout.VR_PC_read_sig_node with hs2d
   have hm2 : ∀ a, s2.getMem a = s.getMem a := fun a => by
     rw [hs2d, MachineState.getMem_setPC, MachineState.getMem_setReg, hmA]
   obtain ⟨s3, hstRsn, hpc3, hs3_14, hs3_15, hs3_16, hm3, hrRsn⟩ :=
@@ -954,7 +954,7 @@ theorem htCarrySplice_spec (l : Nat) (hl : l < 4) (w : Node) (carry : Nat)
       simp only [hs5d, SymState.toState_getReg, vrSymHtCarryC.res, RegFile.get, E.eval, BinOp.eval, hhi0]
     -- [340] call write_sig_node
     have hstJ2 := vrCallWsn s5 hpc5
-    set s6 := (s5.setReg .x1 (TP 341)).setPC AutoLayout.VR_PC_write_sig_node with hs6d
+    set s6 := (s5.setReg .x1 (TP 341)).setPC VerLayout.VR_PC_write_sig_node with hs6d
     have hm6s : ∀ a, s6.getMem a = s.getMem a := fun a => by
       rw [hs6d, MachineState.getMem_setPC, MachineState.getMem_setReg, hm5s]
     obtain ⟨s7, hstWsn, hpc7, h7m0, h7m8, h7m16, h7mEq, hrWsn⟩ :=
@@ -980,7 +980,7 @@ theorem htCarrySplice_spec (l : Nat) (hl : l < 4) (w : Node) (carry : Nat)
     exact ⟨s7, Steps.of_eq (((hst_to_s4.trans hstC).trans hstJ2).trans hstWsn) rfl rfl,
       hpc7', h7narr, hs7_22, hs7_23, hr_s_s7, fun a h0 h8 h16 => (h7mEq a h0 h8 h16).trans (hm6s a)⟩
   · rw [hNone hq]
-    have hpc4 : s4.pc = AutoLayout.VR_PC_ver_fail := by
+    have hpc4 : s4.pc = VerLayout.VR_PC_ver_fail := by
       simp only [hs4d, SymState.toState_pc, vrSymHtCarryB.res, E.eval, CmpOp.eval, BinOp.eval,
         hs3_26, hs3_16', hs3_30, hmT, hmMaxQ, hT_mul, hcmp, hq, decide_false,
         Bool.not_false, ↓reduceIte]

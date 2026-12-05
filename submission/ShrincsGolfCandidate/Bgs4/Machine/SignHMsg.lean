@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Bgs4.Machine.SignAddresses
 import ShrincsGolfCandidate.Bgs4.Machine.SignMemo
 
 /-!
@@ -24,10 +25,11 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
+open ShrincsGolfCandidate.Bgs4.Machine.SignAddresses
+open ShrincsGolfCandidate.Bgs4.Machine.SignCodebookHelpers
 open ShrincsGolfCandidate.Bgs4.Machine.SignMemo
-open ShrincsGolfCandidate.Bgs4.Machine.BgsTree (Steps.of_jal_ra_code)
+open ShrincsGolfCandidate.Bgs4.Machine.SignBgsTree (Steps.of_jal_ra_code)
 
 set_option maxRecDepth 4000
 set_option linter.unusedSimpArgs false
@@ -230,7 +232,7 @@ theorem hmsgTrial_spec (r : RVal) (msg : Message) (l3Cache : MerkleTree) (m : Me
   have hdig2 : DigAt s2 ans := ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2⟩
   -- 3. `call memo_hmsg`
   have hjal : Steps signImage s2 1 1 ((s2.setReg .x1 0x1160#64).setPC AutoLayout.SG_PC_memo_hmsg) :=
-    Steps.of_jal_ra_code codeAt_call 0 0x431010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
+    Steps.of_jal_ra_code codeAt_call 0 0x2e5010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
   set s3 := (s2.setReg .x1 0x1160#64).setPC AutoLayout.SG_PC_memo_hmsg
   have hs3_mem : ∀ a, s3.getMem a = s2.getMem a := fun a => by
     simp only [s3, MachineState.getMem_setPC, MachineState.getMem_setReg]

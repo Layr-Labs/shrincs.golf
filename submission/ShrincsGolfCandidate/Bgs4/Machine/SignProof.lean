@@ -35,7 +35,7 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
 open ShrincsGolfCandidate.Bgs4.Machine.SignMemo
 open ShrincsGolfCandidate.Bgs4.Machine.SignHMsg
 open ShrincsGolfCandidate.Bgs4.Machine.SignStart
@@ -71,10 +71,10 @@ theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
     is `Encodable`. Discharged by `finalGen`. -/
 def FinalGen (FK FC : Nat) : Prop :=
   ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x157c#64 →
-    TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SEL_BASE →
-    (∀ l : Fin D_LAYERS, s.getMem (SigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0)) →
+    SignTablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SIGN_SEL_BASE →
+    (∀ l : Fin D_LAYERS, s.getMem (SignSigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0)) →
     (∀ l : Fin D_LAYERS, ctrs.getD l.val 0 < htMaxCtr l.val) →
-    SigCodec.NarrSigAtSign s (mkParsedSig r fts s1s oths auths ctrs) →
+    SignSigCodec.NarrSigAtSign s (mkParsedSig r fts s1s oths auths ctrs) →
     ∃ t, Steps signImage s FK FC t ∧ fetch signImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧
       t.getReg .x10 = 0#64 ∧
       (Encodable (mkParsedSig r fts s1s oths auths ctrs) →
@@ -142,10 +142,10 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
     | some x =>
       obtain ⟨r, fts, s1s, oths, auths, ctrs⟩ := x
       obtain ⟨hpc, hstat, hR, hfl, hfts, hout⟩ := hg
-      have hctr : ∀ l : Fin D_LAYERS, t.getMem (SigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0) := by
+      have hctr : ∀ l : Fin D_LAYERS, t.getMem (SignSigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0) := by
         intro l
         have h := (hout.ctr l.val l.isLt).1
-        have ha : ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l.val)) = SigCodec.ctrW l.val := by
+        have ha : ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l.val)) = SignSigCodec.ctrW l.val := by
           have := l.isLt; unfold D_LAYERS at this
           rcases (show l.val = 0 ∨ l.val = 1 ∨ l.val = 2 ∨ l.val = 3 by omega) with h | h | h | h <;>
             rw [h] <;> decide
@@ -162,7 +162,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
 
 theorem keep_outside_htMem (a : Word) (h : KeepRegion a) : ∀ rng ∈ SignHt.htMem, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat := by
   intro rng hr
-  simp only [SignHt.htMem, SignHtPre.narrRng, SEL_LO, List.mem_cons, List.mem_nil_iff, or_false] at hr
+  simp only [SignHt.htMem, SignHtPre.narrRng, SIGN_SEL_LO, List.mem_cons, List.mem_nil_iff, or_false] at hr
   unfold KeepRegion at h
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; omega)
 

@@ -394,7 +394,7 @@ private theorem leafW (pos layer owner leaf : Nat)
     (hl : layer < 8) (hlf : leaf < 64) (hsd : nodeHi sd = false)
     (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
     (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 50))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 45))
     (hsp : s.getReg .x2 = sp1)
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
@@ -404,7 +404,7 @@ private theorem leafW (pos layer owner leaf : Nat)
     (hcc : CCapAt s) (hrn : RnAt rNext rNextPtr s) (htg : TgtAt targetLeaf cw s) :
     SimRun signImage s (bgsLeafOneM pos layer owner leaf rNext targetLeaf cw sd) 340
       (fun t res cost =>
-        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
+        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 93) ∧
         t.getReg .x14 = nodeLo0 res.1 ∧
         t.getReg .x15 = nodeLo1 res.1 ∧
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
@@ -438,7 +438,7 @@ private theorem mergeW (pos layer owner h base : Nat)
     (hl : layer < 8) (hh : h ≤ 5) (hbn : 2 * base + 1 < 64)
     (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
     (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 93))
     (hsp : s.getReg .x2 = sp1)
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
@@ -453,7 +453,7 @@ private theorem mergeW (pos layer owner h base : Nat)
     SimRun signImage s (bgsMergeEdgeM pos layer owner h base targetLeaf cw left right svL svR)
       (bboMergeMaxSteps h)
       (fun t res cost =>
-        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
+        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 93) ∧
         t.getReg .x14 = nodeLo0 (ownerRed h res.1) ∧
         t.getReg .x15 = nodeLo1 (ownerRed h res.1) ∧
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed h res.1)) ∧
@@ -510,7 +510,7 @@ private theorem mergeW (pos layer owner h base : Nat)
 /-- Post-condition of one height-`k` subtree run (`idx 10 → idx 107`). -/
 def SubPost (targetLeaf : Option Nat) (layer : Nat) (sp1 : Word) (lb k base : Nat)
     (s t : MachineState) (res : BitVec 256 × List Node) (cost : ExecCost) : Prop :=
-  t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
+  t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 93) ∧
   t.getReg .x14 = nodeLo0 (ownerRed k res.1) ∧
   t.getReg .x15 = nodeLo1 (ownerRed k res.1) ∧
   t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed k res.1)) ∧
@@ -567,7 +567,7 @@ private theorem bboPair_spec (skSeed : BitVec 128) (pos layer owner : Nat)
   have hslot5 : ownerSlot layer 5 = narrEdge layer 0 + (5 - 0) := by
     rw [← ownerSlot_edge (by omega : 5 < 6)]
   rw [bgsOwnerSubtreeM]
-  refine SimRun.conseq (m₁ := 36 + (340 + ((11 + 6) + (340 + bboMergeMaxSteps 0)))) ?_
+  refine SimRun.conseq (m₁ := 32 + (340 + ((10 + 5) + (340 + bboMergeMaxSteps 0)))) ?_
     (by simp only [bboSubtreeSteps]; omega) (fun _ _ _ h _ => h)
   refine simRun_bind' (bboEvenPrf_spec skSeed pos layer owner pair (by omega) hp s hpc hF.r8 hF.r9 hs6' hF.sk) ?_
   intro s1 ans c1 hP1 _
@@ -723,7 +723,7 @@ private theorem bboSucc_spec (skSeed : BitVec 128) (pos layer owner : Nat)
     simp only [ownerRed, show k ≠ 5 by omega, if_false]
   rw [bgsOwnerSubtreeM]
   refine SimRun.conseq
-    (m₁ := bboSubtreeSteps k + (11 + (bboSubtreeSteps k + bboMergeMaxSteps (k + 1)))) ?_
+    (m₁ := bboSubtreeSteps k + (10 + (bboSubtreeSteps k + bboMergeMaxSteps (k + 1)))) ?_
     (by simp only [bboSubtreeSteps]; omega)
     (fun _ _ _ h _ => h)
   -- left subtree `2 * b`
@@ -923,9 +923,9 @@ theorem bgsBuildOwner_spec
   have hSub := bboSubtree_spec skSeed pos layer owner rNext rNextPtr targetLeaf cw sp1 hl
     hsp1_al hsp1_lo hsp1_hi 5 le_rfl 0 (by decide) s0 h0pc hF0 hx22
   unfold bgsOwnerTreeM
-  refine SimRun.conseq (m₁ := 10 + (bboSubtreeSteps 5 + (11 + 9))) ?_
+  refine SimRun.conseq (m₁ := 10 + (bboSubtreeSteps 5 + (10 + 9))) ?_
     (by unfold bgsBuildOwnerMaxSteps; omega) (fun _ _ _ h _ => h)
-  refine simRun_steps_then' hst0 (simRun_then_exists' (cyc := 11 + 9) hSub ?_)
+  refine simRun_steps_then' hst0 (simRun_then_exists' (cyc := 10 + 9) hSub ?_)
   intro u res c hP _
   obtain ⟨hupc, hu14, hu15, hu16, hux22, hux24, hux25, hur, hum, hunt, hut, hust, hucy, hubl, huca⟩ := hP
   have hred5 : ownerRed 5 res.1 = merkleNodeOf res.1 := by simp [ownerRed]

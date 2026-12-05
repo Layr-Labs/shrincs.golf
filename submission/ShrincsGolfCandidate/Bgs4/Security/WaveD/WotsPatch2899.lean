@@ -797,7 +797,7 @@ def Disclosed2899 (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsD
       ∃ leaf' : Fin (2 ^ htHeight l.val), (sw ⟨l, tree, leaf'⟩).isSome ∧
         (leaf'.val = leaf.val ∨ siblingIdx leaf'.val = leaf.val)
   | .inr (.htH l tree h idx) =>
-      Site.htH l tree h idx = topRootSite ∨
+      (Site.htH l tree h idx = topRootSite ∨ (l.val = 3 ∧ h.val + 1 = GC_LEVEL)) ∨
       ∃ leaf' : Fin (2 ^ htHeight l.val), (sw ⟨l, tree, leaf'⟩).isSome ∧
         (leaf'.val / 2 ^ (h.val + 1) = idx.val ∨
          (h.val + 1 < htHeight l.val ∧ siblingIdx (leaf'.val / 2 ^ (h.val + 1)) = idx.val))
@@ -1032,16 +1032,18 @@ theorem pair_site_all_or_none (sd : List GoodDigest) (sw : WotsLeaf → Option (
           Disclosed2899 sd sw (.inr (.htH l tree ⟨k, by omega⟩ ⟨2 * idx.val + 1, hidx2⟩)) := by
         simp only [Disclosed2899]
         constructor
-        · rintro (htop | ⟨lf, hs, hx⟩)
+        · rintro ((htop | hgate) | ⟨lf, hs, hx⟩)
           · exact absurd htop (hneTop _ _)
+          · exact Or.inl (Or.inr hgate)
           · refine Or.inr ⟨lf, hs, ?_⟩
             have hx' : (lf.val / 2 ^ (k + 1) = 2 * idx.val ∨ siblingIdx (lf.val / 2 ^ (k + 1)) = 2 * idx.val) := by
               rcases hx with h | ⟨_, h⟩ <;> [exact Or.inl h; exact Or.inr h]
             rcases (sib_pair_iff idx.val _).mp hx' with h | h
             · exact Or.inl h
             · exact Or.inr ⟨hkH, h⟩
-        · rintro (htop | ⟨lf, hs, hx⟩)
+        · rintro ((htop | hgate) | ⟨lf, hs, hx⟩)
           · exact absurd htop (hneTop _ _)
+          · exact Or.inl (Or.inr hgate)
           · refine Or.inr ⟨lf, hs, ?_⟩
             have hx' : (lf.val / 2 ^ (k + 1) = 2 * idx.val + 1 ∨
                 siblingIdx (lf.val / 2 ^ (k + 1)) = 2 * idx.val + 1) := by

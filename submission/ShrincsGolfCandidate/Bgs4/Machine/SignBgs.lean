@@ -128,7 +128,7 @@ theorem ptr_off_toNat {ptr : Word} (h : ptr = ADDR_RCUR ∨ ptr = ADDR_RNEXT) {o
 def tauClob : List Reg := .x1 :: .x3 :: .x5 :: .x9 :: .x19 :: bgsBuildOwnerClob
 
 def tauMem (layer : Nat) (wptr : Word) : List (Nat × Nat) :=
-  (wptr.toNat, wptr.toNat + 2048) :: (ownerNarr layer ++ bgsBuildOwnerMem SIGN_SEL_BASE)
+  (wptr.toNat, wptr.toNat + 2048) :: (ownerNarr layer ++ bgsBuildOwnerMem SEL_BASE)
 
 def OWN_STEPS : Nat := bgsBuildOwnerMaxSteps + 13
 def OWN_CYCLES : Nat := bgsBuildOwnerMaxCycles + 13
@@ -168,7 +168,7 @@ theorem tau_loop (skSeed : BitVec 128) (pos layer openOwner targetLeaf nOwners :
       (if openOwner < roots.length then
         saved.length = 7 ∧ ∀ j, j < 7 → NarrAt s (ownerSlot layer j) (saved.getD j 0) else saved = []) →
       s.pc = 0x11d8#64 →
-      s.getReg .x2 = SIGN_SEL_BASE →
+      s.getReg .x2 = SEL_BASE →
       s.getReg .x3 = BitVec.ofNat 64 roots.length →
       s.getReg .x4 = BitVec.ofNat 64 pos →
       s.getReg .x8 = BitVec.ofNat 64 layer →
@@ -259,7 +259,7 @@ theorem tau_loop (skSeed : BitVec 128) (pos layer openOwner targetLeaf nOwners :
     obtain ⟨kPre, s2, hkPre, hstSetup, hpc2, hs2_ra, hs2_x9, hs2_x19, hregs_s_s2, hmem_s_s2⟩ := hSetup
     have hs2_byte : ∀ a, s2.getByte a = s.getByte a := fun a => by
       unfold MachineState.getByte; rw [hmem_s_s2]
-    have hs2_sp : s2.getReg .x2 = SIGN_SEL_BASE := by rw [hregs_s_s2 .x2 (by decide), hsp]
+    have hs2_sp : s2.getReg .x2 = SEL_BASE := by rw [hregs_s_s2 .x2 (by decide), hsp]
     -- 2. `bgs_build_owner`
     have hBO := BgsOwner.bgsBuildOwner_spec skSeed pos layer gp rNext
       (if gp = openOwner then some targetLeaf else none) (if gp = openOwner then some cw else none)
@@ -303,13 +303,13 @@ theorem tau_loop (skSeed : BitVec 128) (pos layer openOwner targetLeaf nOwners :
       rw [hs2_sp] at hmemBO
       -- every address of the two root arrays lies outside the owner frame
       have hout : ∀ (p : Word), (p = ADDR_RCUR ∨ p = ADDR_RNEXT) → ∀ off, off < 2048 →
-          ∀ r ∈ ownerNarr layer ++ bgsBuildOwnerMem SIGN_SEL_BASE,
+          ∀ r ∈ ownerNarr layer ++ bgsBuildOwnerMem SEL_BASE,
             (p + BitVec.ofNat 64 off).toNat < r.1 ∨ r.2 ≤ (p + BitVec.ofNat 64 off).toNat := by
         intro p hp off hoff r hr
         rw [ptr_off_toNat hp hoff.le]
         have hpN := ptr_toNat p hp
         simp only [ownerNarr, bgsBuildOwnerMem, bgsBuildOwnerScratchMem, BgsOwnerEdge.narrRange,
-          BgsOwnerEdge.narrLeafGuard, BgsOwnerEdge.narrEdge, SIGN_SEL_BASE_toNat, SIGN_SEL_LO, List.cons_append,
+          BgsOwnerEdge.narrLeafGuard, BgsOwnerEdge.narrEdge, SEL_BASE_toNat, SEL_LO, List.cons_append,
           List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only) <;> omega
       have hA : ∀ off, (wptr + (BitVec.ofNat 64 gp <<< (5 : Nat))) + BitVec.ofNat 64 off =
@@ -360,7 +360,7 @@ theorem tau_loop (skSeed : BitVec 128) (pos layer openOwner targetLeaf nOwners :
         · rw [hmem4, if_neg n816, if_pos rfl, hs3_15]
         · rw [hmem4, if_pos rfl, hs3_16]
       -- memory facts `s → s4`
-      have hm_s_s3 : MemEqOutside (ownerNarr layer ++ bgsBuildOwnerMem SIGN_SEL_BASE) s s3 :=
+      have hm_s_s3 : MemEqOutside (ownerNarr layer ++ bgsBuildOwnerMem SEL_BASE) s s3 :=
         fun a ha => (hmemBO a ha).trans (hmem_s_s2 a)
       have hm_s_s4 : MemEqOutside (tauMem layer wptr) s s4 := by
         intro a ha
@@ -443,7 +443,7 @@ theorem tau_loop (skSeed : BitVec 128) (pos layer openOwner targetLeaf nOwners :
               unfold ownerSlot BgsOwnerEdge.narrEdge BgsOwnerEdge.narrLeafGuard N_NARR; split_ifs <;> omega
             refine narrAt_keep hslot (fun a ha => (hmN a ha).trans (hmem_s_s2 a)) ?_ (hnodes j hj)
             intro r hr
-            simp only [bgsBuildOwnerMem, bgsBuildOwnerScratchMem, SIGN_SEL_BASE_toNat, SIGN_SEL_LO, List.mem_cons,
+            simp only [bgsBuildOwnerMem, bgsBuildOwnerScratchMem, SEL_BASE_toNat, SEL_LO, List.mem_cons,
               List.not_mem_nil, or_false] at hr
             unfold ownerSlot BgsOwnerEdge.narrEdge BgsOwnerEdge.narrLeafGuard
             rcases hr with rfl | rfl | rfl | rfl | rfl <;> (dsimp only) <;> split_ifs <;> omega
@@ -475,7 +475,7 @@ theorem tau_loop (skSeed : BitVec 128) (pos layer openOwner targetLeaf nOwners :
         have hlow : ∀ a : Word, a.toNat < 0x1000 ∨ (0x1300 ≤ a.toNat ∧ a.toNat < 0x1400) →
             s4.getMem a = s.getMem a := fun a ha => hm_s_s4 a (fun r hr => by
           simp only [tauMem, ownerNarr, bgsBuildOwnerMem, bgsBuildOwnerScratchMem, BgsOwnerEdge.narrRange,
-            BgsOwnerEdge.narrLeafGuard, BgsOwnerEdge.narrEdge, SIGN_SEL_BASE_toNat, SIGN_SEL_LO, List.cons_append,
+            BgsOwnerEdge.narrLeafGuard, BgsOwnerEdge.narrEdge, SEL_BASE_toNat, SEL_LO, List.cons_append,
             List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hwN with h | h <;> rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
             (dsimp only) <;> omega)
@@ -656,7 +656,7 @@ theorem layer_prefix (ans : BitVec 256) (gd : GoodDigest) (hdec : decodeHMsg ans
     intro mm hm rem hrem
     exact (congrArg BitVec.toNat (getHalfword_of_getMem (hmem3 _))).trans (hdp mm hm rem hrem)
   obtain ⟨k4, c4, s4, hk4, hc4, hst4, hpc4, hdig4, hregs4, hmem4⟩ :=
-    compactBgsUnrank_spec codeAt_bgsUnrank_sign rank s3 rfl
+    bgsUnrank_spec codeAt_bgsUnrank_sign rank s3 rfl
       (by simp only [s3, MachineState.getReg_setPC]
           rw [MachineState.getReg_setReg_ne _ .x1 .x10 _ (by decide), hs2_x10]) hdp3
   have hpc4' : s4.pc = 0x1198#64 := by
@@ -754,7 +754,7 @@ def layerClob : List Reg :=
 
 def layerMem : List (Nat × Nat) :=
   [(0x1000, 0x1040), (0x1200, 0x1220), (0x1300, 0x1308), (0x1600, 0x1700), (0x1800, 0x2800), (0x2a00, 0x2a10),
-   (0x3000, 0x3100), (0x31a0, 0x37a0), (SIGN_SEL_LO - 128, SIGN_SEL_LO)]
+   (0x3000, 0x3100), (0x31a0, 0x37a0), (SEL_LO - 128, SEL_LO)]
 
 def LAYER_STEPS : Nat := 830 + OWN_STEPS * 64
 def LAYER_CYCLES : Nat := 850 + OWN_CYCLES * 64
@@ -763,10 +763,10 @@ theorem tauMem_sub (layer : Nat) (hl : layer < 8) (wptr : Word) (hw : wptr = ADD
     ∀ x ∈ tauMem layer wptr ++ [(0x1300, 0x1308)], ∃ y ∈ layerMem, y.1 ≤ x.1 ∧ x.2 ≤ y.2 := by
   intro x hx
   have hwN := ptr_toNat wptr hw
-  simp only [tauMem, ownerNarr, bgsBuildOwnerMem, bgsBuildOwnerScratchMem, BgsOwnerEdge.narrRange, SIGN_SEL_LO,
-    BgsOwnerEdge.narrLeafGuard, BgsOwnerEdge.narrEdge, SIGN_SEL_BASE_toNat, List.cons_append, List.nil_append,
+  simp only [tauMem, ownerNarr, bgsBuildOwnerMem, bgsBuildOwnerScratchMem, BgsOwnerEdge.narrRange, SEL_LO,
+    BgsOwnerEdge.narrLeafGuard, BgsOwnerEdge.narrEdge, SEL_BASE_toNat, List.cons_append, List.nil_append,
     List.append_assoc, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hx
-  simp only [layerMem, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left, SIGN_SEL_LO]
+  simp only [layerMem, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left, SEL_LO]
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only) <;> omega
 
 theorem wPtr_even {r : Nat} (h : r % 2 = 0) : wPtr r = ADDR_RNEXT := by unfold wPtr; rw [if_neg (by omega)]
@@ -780,7 +780,7 @@ theorem layer_ge (r : Nat) (hr : r < 8) :
 theorem layer_body (skSeed : BitVec 128) (ans : BitVec 256) (gd : GoodDigest) (hdec : decodeHMsg ans = some gd)
     (r : Nat) (rNext : Option (List (BitVec 256))) (s : MachineState)
     (hr : r < 8) (hrn : r = 7 ↔ rNext = none)
-    (hpc : s.pc = 0x1180#64) (hsp : s.getReg .x2 = SIGN_SEL_BASE) (hsk : SkSeedAt s skSeed) (hccap : CCapTableAt s)
+    (hpc : s.pc = 0x1180#64) (hsp : s.getReg .x2 = SEL_BASE) (hsk : SkSeedAt s skSeed) (hccap : CCapTableAt s)
     (hdp : BgsDpTableAt s) (hranks : RanksAt s ans)
     (htp : s.getReg .x4 = BitVec.ofNat 64 gd.pos.toNat) (hlay : s.getReg .x8 = BitVec.ofNat 64 r)
     (hs2 : s.getReg .x18 = rPtr r) (hs4 : s.getReg .x20 = BitVec.ofNat 64 (13 + 6 * r))
@@ -955,7 +955,7 @@ theorem narr_keep_layer {s t : MachineState} {r s' j : Nat} {nd : Node} (hr : r 
   rcases hx with (rfl | hx | hx) | rfl
   · dsimp only; unfold ownerSlot BgsOwnerEdge.narrEdge BgsOwnerEdge.narrLeafGuard; split_ifs <;> omega
   · exact ownerSlot_disj r s' j hr hs' hj hne x hx
-  · simp only [bgsBuildOwnerMem, bgsBuildOwnerScratchMem, SIGN_SEL_BASE_toNat, SIGN_SEL_LO, List.mem_cons,
+  · simp only [bgsBuildOwnerMem, bgsBuildOwnerScratchMem, SEL_BASE_toNat, SEL_LO, List.mem_cons,
       List.not_mem_nil, or_false] at hx
     unfold ownerSlot BgsOwnerEdge.narrEdge BgsOwnerEdge.narrLeafGuard
     rcases hx with rfl | rfl | rfl | rfl | rfl <;> (dsimp only) <;> split_ifs <;> omega
@@ -969,7 +969,7 @@ theorem low_keep_layer {s t : MachineState} {r : Nat} (hr : r < 8)
   apply hm; intro x hx
   have hwN := ptr_toNat (wPtr r) (wPtr_cases r)
   simp only [tauMem, ownerNarr, bgsBuildOwnerMem, bgsBuildOwnerScratchMem, BgsOwnerEdge.narrRange,
-    BgsOwnerEdge.narrLeafGuard, BgsOwnerEdge.narrEdge, SIGN_SEL_BASE_toNat, SIGN_SEL_LO, List.cons_append,
+    BgsOwnerEdge.narrLeafGuard, BgsOwnerEdge.narrEdge, SEL_BASE_toNat, SEL_LO, List.cons_append,
     List.nil_append, List.append_assoc, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only) <;> omega
 
@@ -1016,7 +1016,7 @@ theorem sig_append_layer {t : MachineState} {r : Nat} (hr : r < 8) {sigNodes ls 
 theorem layer_loop (skSeed : BitVec 128) (ans : BitVec 256) (gd : GoodDigest) (hdec : decodeHMsg ans = some gd) :
     ∀ (r : Nat) (rNext : Option (List (BitVec 256))) (sigNodes : List Node) (s : MachineState),
       r < 8 → (r = 7 ↔ rNext = none) → sigNodes.length = 7 * (7 - r) →
-      s.pc = 0x1180#64 → s.getReg .x2 = SIGN_SEL_BASE →
+      s.pc = 0x1180#64 → s.getReg .x2 = SEL_BASE →
       SkSeedAt s skSeed → CCapTableAt s → BgsDpTableAt s → RanksAt s ans →
       s.getReg .x4 = BitVec.ofNat 64 gd.pos.toNat → s.getReg .x8 = BitVec.ofNat 64 r →
       s.getReg .x18 = rPtr r → s.getReg .x20 = BitVec.ofNat 64 (13 + 6 * r) → s.getReg .x21 = wPtr r →
@@ -1121,7 +1121,7 @@ def FTS_STEPS : Nat := LAYER_STEPS * 8 + 414
 def FTS_CYCLES : Nat := LAYER_CYCLES * 8 + 1206
 
 theorem fts_spec (skSeed : BitVec 128) (ans : BitVec 256) (gd : GoodDigest) (hdec : decodeHMsg ans = some gd)
-    (s : MachineState) (hpc : s.pc = 0x1180#64) (hsp : s.getReg .x2 = SIGN_SEL_BASE)
+    (s : MachineState) (hpc : s.pc = 0x1180#64) (hsp : s.getReg .x2 = SEL_BASE)
     (hsk : SkSeedAt s skSeed) (hccap : CCapTableAt s) (hdp : BgsDpTableAt s) (hranks : RanksAt s ans)
     (htp : s.getReg .x4 = BitVec.ofNat 64 gd.pos.toNat) (hlay : s.getReg .x8 = 7#64)
     (hs2 : s.getReg .x18 = 0#64) (hs4 : s.getReg .x20 = 55#64) (hs5 : s.getReg .x21 = 0x2000#64)
@@ -1130,7 +1130,7 @@ theorem fts_spec (skSeed : BitVec 128) (ans : BitVec 256) (gd : GoodDigest) (hde
       (fun t res c =>
         t.pc = 0x1358#64 ∧ BgsMerkleReduce.ChildAt t res.1.1 res.1.2 ∧ res.2.length = 59 ∧
         (∀ k, k < 59 → NarrAt t (BgsTree.narrOfBgs k) (res.2.getD k 0)) ∧
-        t.getReg .x2 = SIGN_SEL_BASE ∧ t.getReg .x4 = BitVec.ofNat 64 gd.pos.toNat ∧
+        t.getReg .x2 = SEL_BASE ∧ t.getReg .x4 = BitVec.ofNat 64 gd.pos.toNat ∧
         RegsPreserved (layerClob ++ BgsMerkleReduce.uLvlClob) s t ∧ MemEqOutside ftsMem s t ∧
         c.steps ≤ FTS_STEPS ∧ c.cycles ≤ FTS_CYCLES) := by
   have hL := layer_loop skSeed ans gd hdec 7 none [] s (by omega) (by simp) rfl hpc hsp hsk hccap hdp hranks htp

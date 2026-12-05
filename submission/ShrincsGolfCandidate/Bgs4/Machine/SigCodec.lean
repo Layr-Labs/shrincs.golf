@@ -652,7 +652,7 @@ theorem smallDigits_getD_sq (p : ParsedSig) {l : Nat} (hl : l < 4) :
 
 /-! ### 6. Wire positions and `sigBit` -/
 
-/-- First bit of wire node `i` (`NARR` order) in the raw stream (`[1184, 23136)`). -/
+/-- First bit of wire node `i` (`NARR` order) in the raw stream (`[1184, 23120)`; node `180` = gate-carry slot `39`, `105` bits). -/
 def wirePos (i : Nat) : Nat :=
   if i ≤ 12 then 1184 + 121 * i else if i < 141 then 2730 + 122 * (i - 13) else merkleBitOff (i - 141)
 
@@ -704,10 +704,10 @@ theorem wirePos_succ {i : Nat} (hi : i < 181) : wirePos (i + 1) = wirePos i + wi
   exact of_decide_eq_true (List.all_eq_true.mp hall i (List.mem_range.mpr hi))
 
 theorem wirePos_0 : wirePos 0 = 1184 := rfl
-theorem wirePos_181 : wirePos 181 = 23136 := by decide
+theorem wirePos_181 : wirePos 181 = 23120 := by decide
 
-theorem wirePos_le {i : Nat} (hi : i ≤ 181) : wirePos i ≤ 23136 := by
-  have hall : (List.range 182).all (fun k => decide (wirePos k ≤ 23136)) = true := by decide +kernel
+theorem wirePos_le {i : Nat} (hi : i ≤ 181) : wirePos i ≤ 23120 := by
+  have hall : (List.range 182).all (fun k => decide (wirePos k ≤ 23120)) = true := by decide +kernel
   exact of_decide_eq_true (List.all_eq_true.mp hall i (List.mem_range.mpr (by omega)))
 
 theorem wirePos_ge {i : Nat} (hi : i ≤ 181) : 1184 ≤ wirePos i := by
@@ -768,8 +768,8 @@ theorem sigBit_wire (p : ParsedSig) {i j : Nat} (hi : i < 181) (hj : j < wireW i
         have hpos_ge : 18346 ≤ merkleBitOff (i - 141) := by
           have hall : (List.range 40).all (fun k => decide (18346 ≤ merkleBitOff k)) = true := by decide +kernel
           exact of_decide_eq_true (List.all_eq_true.mp hall (i - 141) (List.mem_range.mpr (by unfold MERKLE_SLOTS at hk_lt; omega)))
-        have hpos_lt : merkleBitOff (i - 141) + j < 23136 := by
-          have hall : (List.range 40).all (fun k => decide (merkleBitOff k + merkleRawBits k ≤ 23136)) = true := by decide +kernel
+        have hpos_lt : merkleBitOff (i - 141) + j < 23120 := by
+          have hall : (List.range 40).all (fun k => decide (merkleBitOff k + merkleRawBits k ≤ 23120)) = true := by decide +kernel
           have hle := of_decide_eq_true (List.all_eq_true.mp hall (i - 141) (List.mem_range.mpr (by unfold MERKLE_SLOTS at hk_lt; omega)))
           omega
         have hslot : merkleSlotOfBit (merkleBitOff (i - 141) + j) = i - 141 := by
@@ -784,7 +784,7 @@ theorem sigBit_wire (p : ParsedSig) {i j : Nat} (hi : i < 181) (hj : j < wireW i
           exact h
         simp only [sigBit, show ¬ (merkleBitOff (i - 141) + j < 1184) by omega,
           show ¬ (merkleBitOff (i - 141) + j < 2636) by omega, show ¬ (merkleBitOff (i - 141) + j < 2730) by omega,
-          show ¬ (merkleBitOff (i - 141) + j < 18346) by omega, show merkleBitOff (i - 141) + j < 23136 by omega,
+          show ¬ (merkleBitOff (i - 141) + j < 18346) by omega, show merkleBitOff (i - 141) + j < 23120 by omega,
           ↓reduceIte, hslot, hk_lt, ↓reduceDIte, Nat.add_sub_cancel_left]
 
 theorem nodeLo0_getLsbD (N : Node) {j : Nat} (hj : j < 64) : (nodeLo0 N).getLsbD j = N.getLsbD j := by
@@ -974,7 +974,7 @@ theorem bv_ult_ofNat {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
   unfold BitVec.ult; rw [bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb]
 
 /-- `sltiu t0, s1, 141; sltiu t1, s1, 13; addi t, t0, 57; sub t, t, t1` (`kind_nb`) computes `wireNb s1`. -/
-theorem kindNb_eval (i : Nat) (hi : i < 2 ^ 63) (hR : i ≠ 12) (hnc : narrCarryLayer i = none) :
+theorem kindNb_eval (i : Nat) (hi : i < 2 ^ 63) (hR : i ≠ 12) (hnc : narrCarryLayer i = none) (h180 : i ≠ 180) :
     BinOp.eval .sub (BinOp.eval .add (BinOp.eval .sltu (BitVec.ofNat 64 i) 141#64) 57#64)
       (BinOp.eval .sltu (BitVec.ofNat 64 i) 13#64) = BitVec.ofNat 64 (wireNb i) := by
   simp only [BinOp.eval]
@@ -986,7 +986,9 @@ theorem kindNb_eval (i : Nat) (hi : i < 2 ^ 63) (hR : i ≠ 12) (hnc : narrCarry
   · by_cases h141 : i < 141
     · simp only [h12, hR, h141, show ¬ (i < 13) by omega, decide_true, decide_false, ↓reduceIte, Bool.false_eq_true]; decide
     · have hmc : merkleCarryLayer (i - 141) = none := by unfold narrCarryLayer at hnc; rwa [if_neg h141] at hnc
-      have hrb : merkleRawBits (i - 141) - 64 = 57 := by unfold merkleRawBits; rw [hmc]; decide
+      have hrb : merkleRawBits (i - 141) - 64 = 57 := by
+        unfold merkleRawBits; rw [hmc]; dsimp only
+        rw [if_neg (by unfold GC_SLOT; omega)]; decide
       simp only [h12, hR, h141, show ¬ (i < 13) by omega, hrb, decide_false, ↓reduceIte, Bool.false_eq_true]; decide
 
 /-- `sltiu t1, s1, 13` is the slot flag (`1` iff `i < 13`). -/

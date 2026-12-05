@@ -168,8 +168,8 @@ theorem trialAccept_iff (m : MemoPR) (ans : BitVec 256) :
 def trialClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x17]
 def trialMem : List (Nat × Nat) := [(0x1000, 0x1018), (0x1240, 0x1260)]
 
-/-- Steps of one trial (`9` loop + `1` ecall + `1` call + `≤ 69` memo + `1` branch). -/
-def TRIAL_STEPS : Nat := 81
+/-- Steps of one trial (`9` loop + `1` ecall + `1` call + `≤ 58` memo + `1` branch). -/
+def TRIAL_STEPS : Nat := 70
 
 theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (s : MachineState)
     (hpc : s.pc = AutoLayout.SG_PC_sign_hmsg_loop) (hx18 : s.getReg .x18 = 0x1000#64)
@@ -227,7 +227,7 @@ theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (s : MachineState
   have hLoopSt : hSymLoop.res.steps = 9 := rfl
   have hLoopCy : hSymLoop.res.cycles = 9 := rfl
   rw [hLoopSt, hLoopCy] at hPreHash
-  refine (SimRun.then_steps_var (M := 71) hPreHash ?_).conseq (by unfold TRIAL_STEPS; omega) (fun _ _ _ h _ => h)
+  refine (SimRun.then_steps_var (M := 60) hPreHash ?_).conseq (by unfold TRIAL_STEPS; omega) (fun _ _ _ h _ => h)
   rintro t ans c ⟨c', ⟨rfl, rfl⟩, _, rfl⟩ _
   -- 2. after the hash: `DIG ← ans`, `pc = 0x10dc`
   set s2 := writeHash s1 ans
@@ -237,7 +237,7 @@ theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (s : MachineState
   have hdig2 : DigAt s2 ans := ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2⟩
   -- 3. `call memo_hmsg`
   have hjal : Steps signImage s2 1 1 ((s2.setReg .x1 0x10e0#64).setPC AutoLayout.SG_PC_memo_hmsg) :=
-    Steps.of_jal_ra_code codeAt_call 0 0x4b4010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
+    Steps.of_jal_ra_code codeAt_call 0 0x380010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
   set s3 := (s2.setReg .x1 0x10e0#64).setPC AutoLayout.SG_PC_memo_hmsg
   have hs3_mem : ∀ a, s3.getMem a = s2.getMem a := fun a => by
     simp only [s3, MachineState.getMem_setPC, MachineState.getMem_setReg]

@@ -8,7 +8,7 @@ namespace ShrincsGolf.Challenge
 def submission : ShrincsGolf.Submission :=
   ShrincsGolfCandidate.Bgs4.Machine.Images.submission
 
-theorem signature_bytes : submission.sizes.signature = 2899 := by
+theorem signature_bytes : submission.sizes.signature = 2898 := by
   unfold submission
   exact ShrincsGolfCandidate.Bgs4.Machine.Images.signature_bytes
 
@@ -19,11 +19,11 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 33608 := by
+    (submission.image .verify).byteSize = 33780 := by
   unfold submission
   exact ShrincsGolfCandidate.Bgs4.Machine.Images.algorithm_bytes
 
-theorem certificate : ShrincsGolf.Certificate submission 579800 := by
+theorem certificate : ShrincsGolf.Certificate submission 579600 := by
   unfold submission
   exact ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly.certificate_of_O
     ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899.ProjO2.detached_finalBadO_le_plain

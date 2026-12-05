@@ -241,18 +241,12 @@ theorem ps_ctr_iter_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Pars
       (∃ ls : List Nat, ls.length = N_LIMBS ∧ FracCodec.LimbsOK ls ∧ LimbsAt v ls) ∧
       WbufZero v ∧ PsFrame s0 v := by
   obtain ⟨h9, ⟨ls, hlen, hok, hla⟩, hwz, hfr⟩ := hinv
-  have hp6 := HtParamsTableAt.radix (hfr.htParams hsp ht) hl
   have h7 : (7#64 : Word).toNat % 64 = 7 := rfl
   have h3 : (3#64 : Word).toNat % 64 = 3 := rfl
-  have hA7 : (BitVec.ofNat 64 l <<< 7) + 11328#64 = BitVec.ofNat 64 (11328 + 128 * l) := by
-    rw [bv_ofNat_shl, show (11328#64 : Word) = BitVec.ofNat 64 11328 from rfl, bv_ofNat_add]
-    rw [show l * 2 ^ 7 + 11328 = 11328 + 128 * l by omega]
   have hobl : psS31.res.obligs u := by
     simp only [Result.obligs, psS31.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h9, h7, h3]
-    rw [ctr_addr, hA7]
-    exact ⟨accessValid_of_nat _ 8 (by rw [ctrW_toNat hl]; unfold MEMORY_BYTES; omega) (by rw [ctrW_toNat hl]; omega),
-      accessValid_of_nat _ 8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega)
-        (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)⟩
+    rw [ctr_addr]
+    exact accessValid_of_nat _ 8 (by rw [ctrW_toNat hl]; unfold MEMORY_BYTES; omega) (by rw [ctrW_toNat hl]; omega)
   have hst0 := symRun_reloc psS31 psI31 (CodeAt.sub codeAt_ps 31 10 (by decide)) u hpc hobl
   set u0 := psS31.res.st.toState u (psS31.res.pc.eval u + (pcP 31 - 0x1000#64)) with hu0
   have hr0 : RegsPreserved [.x5, .x6, .x10, .x11] u u0 := SymState.regsPreserved psP31 u _
@@ -260,7 +254,7 @@ theorem ps_ctr_iter_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Pars
   have hu0pc : u0.pc = pcP 41 := by simp only [hu0, SymState.toState_pc, psS31.res, E.eval]; decide
   have hu0a0 : u0.getReg .x10 = BitVec.ofNat 64 (smallRadices.getD l 0) := by
     simp only [hu0, SymState.toState_getReg, psS31.res, RegFile.get, E.eval, BinOp.eval, h9, h7]
-    rw [hp_radix_addr' l, hp6, smallRadices_getD_lo hl]
+    rw [smallRadices_getD_lo hl]; rfl
   have hu0a1 : u0.getReg .x11 = BitVec.ofNat 64 ((smallDigits p).getD l 0) := by
     simp only [hu0, SymState.toState_getReg, psS31.res, RegFile.get, E.eval, BinOp.eval, h9, h3]
     rw [ctr_addr, hfr.keep hsp (Or.inl (by rw [ctrW_toNat hl]; omega)), hctrs ⟨l, by unfold D_LAYERS; omega⟩,
@@ -596,8 +590,8 @@ theorem packSig_halts (s : MachineState) (hpc : s.pc = AutoLayout.SG_PC_pack_sig
   obtain ⟨t, hs5, hpc5⟩ := ps_q5_w s hsp t4 hpc4 hfr4
   exact ⟨t, Steps.of_eq ((((hs0.trans hs1).trans hs2).trans hs3).trans hs4 |>.trans hs5) rfl rfl, hpc5⟩
 
-/-- `call pack_sig` + `li t0, 1; li a0, 0` reach the halting `ecall` from `0x1484` for ANY wire nodes in `NARR`
-    (counters in range), after exactly `FINAL_STEPS` steps / `FINAL_CYCLES` cycles. -/
+/-- `call pack_sig`, the jump and the compaction stub reach the halting `ecall` from `0x1484` for ANY wire nodes in
+    `NARR` (counters in range), after exactly `FINAL_STEPS` steps / `FINAL_CYCLES` cycles. -/
 theorem final_halts (s : MachineState) (hpc : s.pc = 0x1484#64) (p : ParsedSig) (hc : CtrsOK p)
     (hnarr : NarrSigAt s p) (hctrs : ∀ l : Fin D_LAYERS, s.getMem (ctrW l.val) = BitVec.ofNat 64 (p.ctrsHt l))
     (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
@@ -621,12 +615,7 @@ theorem final_halts (s : MachineState) (hpc : s.pc = 0x1484#64) (p : ParsedSig) 
   obtain ⟨t1, hst1, hpc1⟩ := packSig_halts s1 rfl p hc hnarr1 hctrs1 ht1 hsp1
   have hpc1' : t1.pc = 0x1488#64 := by
     rw [hpc1]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
-  have hst2 := symRun_reloc fSymRet fIndepRet codeAt_f290 t1 hpc1' trivial
-  set t := fSymRet.res.st.toState t1 (fSymRet.res.pc.eval t1 + (0x1488#64 - 0x1000#64)) with ht_def
-  refine ⟨t, Steps.of_eq (hj.trans (hst1.trans hst2)) rfl rfl, ?_, ?_, ?_⟩
-  · rw [CodeAt.fetch_at codeAt_f292 0 _ rfl _ (by simp only [t, SymState.toState_pc, fSymRet.res, E.eval]; decide),
-      decode_ecall]
-  · simp [t, fSymRet.res, RegFile.get, E.eval]
-  · simp [t, fSymRet.res, RegFile.get, E.eval]
+  obtain ⟨t, hst2, hf, h5, h10, -, -⟩ := compact_steps t1 hpc1'
+  exact ⟨t, Steps.of_eq (hj.trans (hst1.trans hst2)) rfl rfl, hf, h5, h10⟩
 
 end ShrincsGolfCandidate.Bgs4.Machine.SignPackGen

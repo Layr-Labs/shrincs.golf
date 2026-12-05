@@ -34,7 +34,7 @@ set_option maxRecDepth 10000
 
 /-! ### Code slices and symbolic blocks -/
 
-def psLit : List (BitVec 32) := [0xff010113#32, 0x00113023#32, 0x000052b7#32, 0x80028293#32, 0x27000313#32, 0x0002b023#32, 0x00828293#32, 0xfff30313#32, 0xfe031ae3#32, 0x0b400493#32, 0x00c00293#32, 0x04548263#32, 0x00048513#32, 0xf50ff0ef#32, 0x08d4b293#32, 0x00d4b313#32, 0x03928393#32, 0x406383b3#32, 0x0077d5b3#32, 0x04000e13#32, 0x407e0e33#32, 0x01c81e33#32, 0x01c5e5b3#32, 0x04300513#32, 0x04a00e13#32, 0x026e0e33#32, 0x01c50533#32, 0xf15ff0ef#32, 0xfff48493#32, 0xfa04dae3#32, 0x00300493#32, 0x00749293#32, 0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x0402b503#32, 0x00349293#32, 0x00001337#32, 0x35830313#32, 0x006282b3#32, 0x0002b583#32, 0xeddff0ef#32, 0xfff48493#32, 0xfc04d8e3#32, 0x000052b7#32, 0x80028293#32, 0x00005337#32, 0x02500393#32, 0x0002ee03#32, 0x01c32023#32, 0x00428293#32, 0x00430313#32, 0xfff38393#32, 0xfe0396e3#32, 0x0002ee03#32, 0x01c32023#32, 0x00000493#32, 0x4a200913#32, 0x0b500993#32, 0x00048513#32, 0xe94ff0ef#32, 0x00090513#32, 0x04000593#32, 0x00070613#32, 0xeb1ff0ef#32, 0x00c00293#32, 0x02548663#32, 0x08d4b293#32, 0x00d4b313#32, 0x03928593#32, 0x406585b3#32, 0x04090513#32, 0x00078613#32, 0xe8dff0ef#32, 0x00b90933#32, 0x04090913#32, 0x0180006f#32, 0x04090513#32, 0x02100593#32, 0x00078613#32, 0xe71ff0ef#32, 0x06190913#32, 0x00148493#32, 0xfb34c0e3#32, 0x000052b7#32, 0x05000313#32, 0x000013b7#32, 0xb5338393#32, 0x0002ce03#32, 0x01c30023#32, 0x00128293#32, 0x00130313#32, 0xfff38393#32, 0xfe0396e3#32, 0x00013083#32, 0x01010113#32, 0x00008067#32]
+def psLit : List (BitVec 32) := [0xff010113#32, 0x00113023#32, 0x000052b7#32, 0x80028293#32, 0x27000313#32, 0x0002b023#32, 0x00828293#32, 0xfff30313#32, 0xfe031ae3#32, 0x0b400493#32, 0x00c00293#32, 0x04548263#32, 0x00048513#32, 0xf50ff0ef#32, 0x08d4b293#32, 0x00d4b313#32, 0x03928393#32, 0x406383b3#32, 0x0077d5b3#32, 0x04000e13#32, 0x407e0e33#32, 0x01c81e33#32, 0x01c5e5b3#32, 0x04300513#32, 0x04a00e13#32, 0x026e0e33#32, 0x01c50533#32, 0xf15ff0ef#32, 0xfff48493#32, 0xfa04dae3#32, 0x00300493#32, 0x00749293#32, 0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x00045537#32, 0x00349293#32, 0x00001337#32, 0x35830313#32, 0x006282b3#32, 0x0002b583#32, 0xeddff0ef#32, 0xfff48493#32, 0xfc04d8e3#32, 0x000052b7#32, 0x80028293#32, 0x00005337#32, 0x02500393#32, 0x0002ee03#32, 0x01c32023#32, 0x00428293#32, 0x00430313#32, 0xfff38393#32, 0xfe0396e3#32, 0x0002ee03#32, 0x01c32023#32, 0x00000493#32, 0x4a200913#32, 0x0b500993#32, 0x00048513#32, 0xe94ff0ef#32, 0x00090513#32, 0x04000593#32, 0x00070613#32, 0xeb1ff0ef#32, 0x00c00293#32, 0x02548663#32, 0x08d4b293#32, 0x00d4b313#32, 0x03928593#32, 0x406585b3#32, 0x04090513#32, 0x00078613#32, 0xe8dff0ef#32, 0x00b90933#32, 0x04090913#32, 0x0180006f#32, 0x04090513#32, 0x02100593#32, 0x00078613#32, 0xe71ff0ef#32, 0x06190913#32, 0x00148493#32, 0xfb34c0e3#32, 0x000052b7#32, 0x05000313#32, 0x000013b7#32, 0xb5338393#32, 0x0002ce03#32, 0x01c30023#32, 0x00128293#32, 0x00130313#32, 0xfff38393#32, 0xfe0396e3#32, 0x00013083#32, 0x01010113#32, 0x00008067#32]
 
 def psB0 : List (BitVec 32) := (psLit.drop 0).take 5
 shrincs_block psS0 := symRun {} psB0 0x1000#64 9
@@ -426,7 +426,7 @@ theorem smallRadix_node {i : Nat} (hi : i < 181) (hR : i ≠ 12) :
 
 theorem smallRadices_getD_le {d : Nat} (hd : d < 184) : smallRadices.getD d 0 ≤ 2 ^ 23 := by
   by_cases h4 : d < 4
-  · rw [smallRadices_getD_lo h4]; exact htMaxCtr_le d
+  · rw [smallRadices_getD_lo h4]; exact le_trans (htWireRadix_le d) (htMaxCtr_le d)
   · rw [show d = 4 + (d - 4) by omega, smallRadices_getD_hi (by omega)]
     unfold hiRad; split_ifs <;> norm_num
 
@@ -659,7 +659,10 @@ theorem ps_q1 (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : ParsedSig) (
   rw [hsum_180.1, hsum_180.2] at hs1
   exact ⟨v, Steps.of_eq (hst0.trans hs1) rfl rfl, hpc1, hres⟩
 
-/-! ### Phase 2: Horner over the four counters (`1 + 4 × 321` steps) -/
+/-! ### Phase 2: Horner over the four counters (`1 + 4 × 321` steps)
+
+The counter radix is the `lui a0, 0x45` constant `0x45000 = htWireRadix l` (word `35` of `pack_sig`), not
+`HT_PARAMS[l] + 64`; the counters in `CTRS` are already reduced modulo it (`SignHt.hwOk`). -/
 
 theorem hp_radix_addr' (l : Nat) :
     (BitVec.ofNat 64 l <<< 7) + 11328#64 = ADDR_HT_PARAMS + BitVec.ofNat 64 (128 * l) + 64#64 := by
@@ -687,18 +690,12 @@ theorem ps_ctr_iter (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Parsed
         FracCodec.ofLimbs ls = FracCodec.encode (smallRadices.drop l) ((smallDigits p).drop l)) ∧
       WbufZero v ∧ PsFrame s0 v := by
   obtain ⟨h9, ⟨ls, hlen, hok, hla, hval⟩, hwz, hfr⟩ := hinv
-  have hp6 := HtParamsTableAt.radix (hfr.htParams hsp ht) hl
   have h7 : (7#64 : Word).toNat % 64 = 7 := rfl
   have h3 : (3#64 : Word).toNat % 64 = 3 := rfl
-  have hA7 : (BitVec.ofNat 64 l <<< 7) + 11328#64 = BitVec.ofNat 64 (11328 + 128 * l) := by
-    rw [bv_ofNat_shl, show (11328#64 : Word) = BitVec.ofNat 64 11328 from rfl, bv_ofNat_add]
-    rw [show l * 2 ^ 7 + 11328 = 11328 + 128 * l by omega]
   have hobl : psS31.res.obligs u := by
     simp only [Result.obligs, psS31.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h9, h7, h3]
-    rw [ctr_addr, hA7]
-    exact ⟨accessValid_of_nat _ 8 (by rw [ctrW_toNat hl]; unfold MEMORY_BYTES; omega) (by rw [ctrW_toNat hl]; omega),
-      accessValid_of_nat _ 8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega)
-        (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)⟩
+    rw [ctr_addr]
+    exact accessValid_of_nat _ 8 (by rw [ctrW_toNat hl]; unfold MEMORY_BYTES; omega) (by rw [ctrW_toNat hl]; omega)
   have hst0 := symRun_reloc psS31 psI31 (CodeAt.sub codeAt_ps 31 10 (by decide)) u hpc hobl
   set u0 := psS31.res.st.toState u (psS31.res.pc.eval u + (pcP 31 - 0x1000#64)) with hu0
   have hr0 : RegsPreserved [.x5, .x6, .x10, .x11] u u0 := SymState.regsPreserved psP31 u _
@@ -706,7 +703,7 @@ theorem ps_ctr_iter (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Parsed
   have hu0pc : u0.pc = pcP 41 := by simp only [hu0, SymState.toState_pc, psS31.res, E.eval]; decide
   have hu0a0 : u0.getReg .x10 = BitVec.ofNat 64 (smallRadices.getD l 0) := by
     simp only [hu0, SymState.toState_getReg, psS31.res, RegFile.get, E.eval, BinOp.eval, h9, h7]
-    rw [hp_radix_addr' l, hp6, smallRadices_getD_lo hl]
+    rw [smallRadices_getD_lo hl]; rfl
   have hu0a1 : u0.getReg .x11 = BitVec.ofNat 64 ((smallDigits p).getD l 0) := by
     simp only [hu0, SymState.toState_getReg, psS31.res, RegFile.get, E.eval, BinOp.eval, h9, h3]
     rw [ctr_addr, hfr.keep hsp (Or.inl (by rw [ctrW_toNat hl]; omega)), hctrs ⟨l, by unfold D_LAYERS; omega⟩,

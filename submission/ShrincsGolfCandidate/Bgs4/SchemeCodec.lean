@@ -40,7 +40,7 @@ theorem ParsedSig.ext' {p q : ParsedSig} (h1 : p.r = q.r) (h2 : p.ctrsHt = q.ctr
 
 /-- A `ParsedSig` is encodable iff every counter is below its range and every FRAC node is in range. -/
 def Encodable (p : ParsedSig) : Prop :=
-  (∀ l : Fin D_LAYERS, p.ctrsHt l < htMaxCtr l.val) ∧ (∀ k, InStep1 (p.step1 k)) ∧
+  (∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val) ∧ (∀ k, InStep1 (p.step1 k)) ∧
     (∀ k, InChain (p.chains k)) ∧ (∀ k, InMerkle (p.merkle k))
 
 /-! ### FRAC node parts -/
@@ -121,7 +121,7 @@ theorem hi_lt_of_inMerkle {x : Node} (h : InMerkle x) : x.toNat / 2 ^ 121 < 67 :
 /-! ### `SMALL` mixed-radix digits -/
 
 /-- Radix of `SMALL` digit `i` (`184` digits: `4` counters, `12` base-141 slot, `168` base-67). -/
-def smallRadixAt (i : Nat) : Nat := if i < D_LAYERS then htMaxCtr i else if i < 16 then STEP1_HI else WIRE_HI
+def smallRadixAt (i : Nat) : Nat := if i < D_LAYERS then htWireRadix i else if i < 16 then STEP1_HI else WIRE_HI
 
 def smallRadices : List Nat := List.ofFn fun i : Fin 184 => smallRadixAt i.val
 
@@ -168,7 +168,7 @@ theorem smallRadices_pos : ∀ r ∈ smallRadices, 0 < r := by
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hr
   simp only [smallRadices, List.getElem_ofFn]
   unfold smallRadixAt; split_ifs
-  · exact htMaxCtr_pos _
+  · exact htWireRadix_pos _
   · decide
   · decide
 
@@ -499,7 +499,7 @@ def htAuthOf (p : ParsedSig) (l : Nat) : List Node :=
     nodes), `oths` (`80` HT other chains), `auths` (`37` HT auth nodes), `ctrs` (`4` HT counters). -/
 def mkParsedSig (r : RVal) (fts s1s oths auths : List Node) (ctrs : List Nat) : ParsedSig where
   r := r
-  ctrsHt := fun l => ctrs.getD l.val 0
+  ctrsHt := fun l => ctrs.getD l.val 0 % htWireRadix l.val
   step1 := fun k => if k.val < 8 then fts.getD (bgsLayerSigBase k.val + 6) 0 else s1s.getD (k.val - 8) 0
   chains := fun k =>
     if k.val < 48 then fts.getD (bgsLayerSigBase (k.val / 6) + k.val % 6) 0 else oths.getD (k.val - 48) 0

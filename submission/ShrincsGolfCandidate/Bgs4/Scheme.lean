@@ -680,8 +680,18 @@ def signIdealPlain (input : SecretKey × Message) : OracleComp HashSpec (Option 
   | some (r, fts, (s1s, oths, auths, ctrsHt)) =>
       pure (some (encodeSig (mkParsedSig r fts s1s oths auths ctrsHt)))
 
+/-- Counter resolution of one layer: try the candidates `c0 + k * htWireRadix l` for `k = k0, k0 + 1, …`
+    (`fuel` of them) and return the digits of the first whose `H_wots` answer decodes. -/
+def resolveHWots (l tree leaf c0 : Nat) (cur : Node × Node) : Nat → Nat → OracleComp HashSpec (Option WotsDigits)
+  | 0, _ => pure none
+  | fuel + 1, k => do
+      let wAns ← hQuery (wireHWots l tree leaf (c0 + k * htWireRadix l) cur.1 cur.2)
+      match decodeHWots l wAns with
+      | some vHt => pure (some vHt)
+      | none => resolveHWots l tree leaf c0 cur fuel (k + 1)
+
 /-- Verifier hypertree loop: merged layers hand the root's children to the next `H_wots`; the top layer
-    returns its raw root answer. -/
+    returns its raw root answer. Each layer first resolves its counter among `HT_CANDS` candidates. -/
 def verifyHtLoop (p : ParsedSig) : Nat → Nat → Node × Node → OracleComp HashSpec (Option (BitVec 256))
   | 0, _, _ => pure none
   | rem + 1, remPos, cur => do
@@ -690,8 +700,8 @@ def verifyHtLoop (p : ParsedSig) : Nat → Nat → Node × Node → OracleComp H
       let leaf := remPos % 2 ^ hl
       let tree := remPos / 2 ^ hl
       let ctrL := p.ctrsHt ⟨l, by dsimp only [l]; unfold D_LAYERS; omega⟩
-      let wAns ← hQuery (wireHWots l tree leaf ctrL cur.1 cur.2)
-      match decodeHWots l wAns with
+      let res ← resolveHWots l tree leaf ctrL cur HT_CANDS 0
+      match res with
       | none => pure none
       | some vHt => do
           let chains := reconstructWotsChains l vHt (htStep1Of p l) (htOthersOf p l)
@@ -1172,10 +1182,10 @@ theorem htVf_le {l : Nat} {v : WotsDigits} (hv : wotsValid l v) (ci : Nat) (hci 
     (`1 + htV l + htWotsLeafBlocks l + htHeight l - [l < 3]` per layer, top first: `418, 418, 539, 539`). -/
 def htVerBound : Nat → Nat
   | 0 => 0
-  | 1 => 418
-  | 2 => 836
-  | 3 => 1375
-  | _ => 1914
+  | 1 => 421
+  | 2 => 842
+  | 3 => 1384
+  | _ => 1926
 
 theorem length_htOthersOf (p : ParsedSig) (l : Nat) : (htOthersOf p l).length = htL l - 1 := by
   simp [htOthersOf]
@@ -1191,6 +1201,51 @@ theorem length_reconstructWotsChains (l : Nat) (v : WotsDigits) (s1 : Node) {o :
   simp only [List.length_append, List.length_take, List.length_cons, List.length_drop]
   omega
 
+theorem evalWithAnswerFn_resolveHWots_succ (h : Hash) (l tree leaf c0 : Nat) (cur : Node × Node)
+    (fuel k : Nat) :
+    evalWithAnswerFn h (resolveHWots l tree leaf c0 cur (fuel + 1) k) =
+      match decodeHWots l (h (wireHWots l tree leaf (c0 + k * htWireRadix l) cur.1 cur.2)) with
+      | some vHt => some vHt
+      | none => evalWithAnswerFn h (resolveHWots l tree leaf c0 cur fuel (k + 1)) := by
+  simp only [resolveHWots]
+  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+  split <;> simp_all
+
+/-- A resolved counter is one of the candidates, and its answer decodes to the returned digits. -/
+theorem evalWithAnswerFn_resolveHWots_some (h : Hash) (l tree leaf c0 : Nat) (cur : Node × Node) :
+    ∀ fuel k v, evalWithAnswerFn h (resolveHWots l tree leaf c0 cur fuel k) = some v →
+      ∃ j, k ≤ j ∧ j < k + fuel ∧
+        decodeHWots l (h (wireHWots l tree leaf (c0 + j * htWireRadix l) cur.1 cur.2)) = some v := by
+  intro fuel
+  induction fuel with
+  | zero => intro k v heq; simp [resolveHWots] at heq
+  | succ fuel ih =>
+    intro k v heq
+    rw [evalWithAnswerFn_resolveHWots_succ] at heq
+    cases hd : decodeHWots l (h (wireHWots l tree leaf (c0 + k * htWireRadix l) cur.1 cur.2)) with
+    | some v0 =>
+      rw [hd] at heq
+      simp only [Option.some.injEq] at heq
+      subst heq
+      exact ⟨k, le_rfl, by omega, hd⟩
+    | none =>
+      rw [hd] at heq
+      obtain ⟨j, h1, h2, h3⟩ := ih (k + 1) v heq
+      exact ⟨j, by omega, by omega, h3⟩
+
+theorem compBlocks_resolveHWots_le (h : Hash) (l tree leaf c0 : Nat) (cur : Node × Node) :
+    ∀ fuel k, compBlocks h (resolveHWots l tree leaf c0 cur fuel k) ≤ fuel := by
+  intro fuel
+  induction fuel with
+  | zero => intro k; simp [resolveHWots]
+  | succ fuel ih =>
+    intro k
+    simp only [resolveHWots]
+    rw [compBlocks_bind, compBlocks_hQuery, blocks_wireHWots, evalWithAnswerFn_hQuery]
+    split
+    · simp only [compBlocks_pure]; omega
+    · have := ih (k + 1); omega
+
 theorem compBlocks_verifyHtLoop_le (h : Hash) (p : ParsedSig) :
     ∀ rem remPos cur, rem ≤ D_LAYERS →
       compBlocks h (verifyHtLoop p rem remPos cur) ≤ htVerBound rem := by
@@ -1201,27 +1256,40 @@ theorem compBlocks_verifyHtLoop_le (h : Hash) (p : ParsedSig) :
     intro remPos cur hrem
     have hcases : rem = 0 ∨ rem = 1 ∨ rem = 2 ∨ rem = 3 := by unfold D_LAYERS at hrem; omega
     simp only [verifyHtLoop]
-    rw [compBlocks_bind, compBlocks_hQuery, blocks_wireHWots, evalWithAnswerFn_hQuery]
+    rw [compBlocks_bind]
+    have hres := compBlocks_resolveHWots_le h (D_LAYERS - (rem + 1))
+      (remPos / 2 ^ htHeight (D_LAYERS - (rem + 1))) (remPos % 2 ^ htHeight (D_LAYERS - (rem + 1)))
+      (p.ctrsHt ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS; omega⟩) cur HT_CANDS 0
+    have hc4 : HT_CANDS = 4 := rfl
     split
-    · simp only [compBlocks_pure]; rcases hcases with rfl | rfl | rfl | rfl <;> decide
+    · simp only [compBlocks_pure]
+      have : 4 ≤ htVerBound (rem + 1) := by rcases hcases with rfl | rfl | rfl | rfl <;> decide
+      omega
     · rename_i vHt hw
+      obtain ⟨j, _, _, hw'⟩ := evalWithAnswerFn_resolveHWots_some h _ _ _ _ _ _ _ _ hw
       rw [compBlocks_bind, compBlocks_verifyLeafM,
         length_reconstructWotsChains _ _ _ (length_htOthersOf p _),
-        htVf_sum (decodeHWots_valid hw)]
+        htVf_sum (decodeHWots_valid hw')]
       split
       · rename_i hm
         rw [compBlocks_bind, compBlocks_authClimbM, List.length_take, length_htAuthOf]
         have key : ∀ x, x ≤ htVerBound rem →
-            1 + (htV (D_LAYERS - (rem + 1)) + htWotsLeafBlocks (D_LAYERS - (rem + 1)) +
+            4 + (htV (D_LAYERS - (rem + 1)) + htWotsLeafBlocks (D_LAYERS - (rem + 1)) +
               (min (htHeight (D_LAYERS - (rem + 1)) - 1) (htHeight (D_LAYERS - (rem + 1))) + x)) ≤
               htVerBound (rem + 1) := by
           intro x hx
           rcases hcases with rfl | rfl | rfl | rfl <;>
             simp_all [htMerged, D_LAYERS, htV, htWotsLeafBlocks, htHeight, htVerBound] <;> omega
-        exact key _ (ih _ _ (by omega))
+        have hres4 : compBlocks h (resolveHWots (D_LAYERS - (rem + 1))
+            (remPos / 2 ^ htHeight (D_LAYERS - (rem + 1))) (remPos % 2 ^ htHeight (D_LAYERS - (rem + 1)))
+            (p.ctrsHt ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS; omega⟩) cur HT_CANDS 0) ≤ 4 := hres
+        exact le_trans (Nat.add_le_add_right hres4 _) (key _ (ih _ _ (by omega)))
       · rename_i hm
         rw [compBlocks_bind, compBlocks_authClimbM, length_htAuthOf, compBlocks_pure]
-        rcases hcases with rfl | rfl | rfl | rfl <;> simp_all [htMerged, D_LAYERS] <;> decide
+        have key2 : 4 + (htV (D_LAYERS - (rem + 1)) + htWotsLeafBlocks (D_LAYERS - (rem + 1)) +
+            (htHeight (D_LAYERS - (rem + 1)) + 0)) ≤ htVerBound (rem + 1) := by
+          rcases hcases with rfl | rfl | rfl | rfl <;> simp_all [htMerged, D_LAYERS] <;> decide
+        omega
 
 theorem compBlocks_verifyIdeal_le (h : Hash) (input : Message × PublicKey × Bytes S_BYTES) :
     compBlocks h (verifyIdeal input) ≤ VERIFY_MAX_BLOCKS := by
@@ -1442,6 +1510,69 @@ theorem evalWithAnswerFn_searchLoop_some {β : Type} (h : Hash)
       rw [hd] at heq
       obtain ⟨h1, h2, h3⟩ := ih (ctr0 + 1) ctr v heq
       exact ⟨by omega, by omega, h3⟩
+
+/-- The search loop returns the first counter whose answer decodes. -/
+theorem evalWithAnswerFn_searchLoop_first {β : Type} (h : Hash)
+    (inputs : Nat → Query) (decode : BitVec 256 → Option β) :
+    ∀ fuel ctr0 ctr v,
+      evalWithAnswerFn h (searchLoop inputs decode fuel ctr0) = some (ctr, v) →
+      ∀ c, ctr0 ≤ c → c < ctr → decode (h (inputs c)) = none := by
+  intro fuel
+  induction fuel with
+  | zero => intro ctr0 ctr v heq; simp [searchLoop] at heq
+  | succ fuel ih =>
+    intro ctr0 ctr v heq c hlo hhi
+    unfold searchLoop at heq
+    rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at heq
+    cases hd : decode (h (inputs ctr0)) with
+    | some v0 =>
+      rw [hd] at heq
+      simp only [evalWithAnswerFn_pure, Option.some.injEq, Prod.mk.injEq] at heq
+      omega
+    | none =>
+      rw [hd] at heq
+      by_cases hc : c = ctr0
+      · rw [hc]; exact hd
+      · exact ih (ctr0 + 1) ctr v heq c (by omega) hhi
+
+/-- Resolution of the signer's counter: sent modulo the wire radix, the first candidate that decodes
+    is the signer's counter itself, because every smaller counter fails to decode. -/
+theorem evalWithAnswerFn_resolveHWots_first (h : Hash) (l tree leaf : Nat) (cur : Node × Node)
+    (ctr : Nat) (v : WotsDigits) (hlt : ctr < htMaxCtr l)
+    (hdec : decodeHWots l (h (wireHWots l tree leaf ctr cur.1 cur.2)) = some v)
+    (hfirst : ∀ c, c < ctr → decodeHWots l (h (wireHWots l tree leaf c cur.1 cur.2)) = none) :
+    evalWithAnswerFn h (resolveHWots l tree leaf (ctr % htWireRadix l) cur HT_CANDS 0) = some v := by
+  have hr := htWireRadix_pos l
+  have hq : ctr / htWireRadix l < HT_CANDS := by
+    have hc := htMaxCtr_le_cands l
+    exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; omega)
+  have hsplit : ctr % htWireRadix l + ctr / htWireRadix l * htWireRadix l = ctr := Nat.mod_add_div' ctr _
+  have step : ∀ d k fuel, k + d = ctr / htWireRadix l → d < fuel →
+      evalWithAnswerFn h (resolveHWots l tree leaf (ctr % htWireRadix l) cur fuel k) = some v := by
+    intro d
+    induction d with
+    | zero =>
+      intro k fuel hk hf
+      obtain ⟨fuel', rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
+      rw [evalWithAnswerFn_resolveHWots_succ]
+      have hcand : ctr % htWireRadix l + k * htWireRadix l = ctr := by
+        rw [show k = ctr / htWireRadix l by omega]; exact hsplit
+      rw [hcand, hdec]
+    | succ d ih =>
+      intro k fuel hk hf
+      obtain ⟨fuel', rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
+      rw [evalWithAnswerFn_resolveHWots_succ]
+      have hcand : ctr % htWireRadix l + k * htWireRadix l < ctr := by
+        have hlt' : k < ctr / htWireRadix l := by omega
+        have hmul : (k + 1) * htWireRadix l ≤ ctr / htWireRadix l * htWireRadix l :=
+          Nat.mul_le_mul_right _ hlt'
+        have hmod := Nat.mod_lt ctr hr
+        rw [Nat.add_mul, Nat.one_mul] at hmul
+        omega
+      rw [hfirst _ hcand]
+      exact ih (k + 1) fuel' (by omega) (by omega)
+  exact step (ctr / htWireRadix l) 0 HT_CANDS (by omega) hq
+
 
 theorem sliceNodes_eq (nodes : Fin TOTAL_NODES → Node) (start len : Nat) (xs : List Node)
     (hlen : xs.length = len) (hbound : start + len ≤ TOTAL_NODES)
@@ -3022,7 +3153,7 @@ private def remPosBound : Nat → Nat
     (`res = (step-1 nodes, other chains, auth nodes, counters)`). -/
 def HtAgree (p : ParsedSig) (res : List Node × List Node × List Node × List Nat) (l : Nat) : Prop :=
   htStep1Of p l = res.1.getD l 0 ∧
-  (∀ hl : l < D_LAYERS, p.ctrsHt ⟨l, hl⟩ = res.2.2.2.getD l 0) ∧
+  (∀ hl : l < D_LAYERS, p.ctrsHt ⟨l, hl⟩ = res.2.2.2.getD l 0 % htWireRadix l) ∧
   htOthersOf p l = (List.range (htL l - 1)).map (fun i => res.2.1.getD (htOthBase l - 48 + i) 0) ∧
   htAuthOf p l = (List.range (htHeight l)).map (fun i => res.2.2.1.getD (htAuthBase l - 3 + i) 0)
 
@@ -3180,14 +3311,18 @@ theorem signHtLoop_spec (h : Hash) (seed : BitVec 128) (topRoot : BitVec 256)
           omega
       · -- verification of layer `l`
         simp only [verifyHtLoop]
-        rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+        rw [evalWithAnswerFn_bind]
         obtain ⟨hs1, hct, hoth, hau⟩ := hagree l (by omega) hlLt
-        have hctrEq : p.ctrsHt ⟨l, hlLt⟩ = ctrL := by
+        have hctrEq : p.ctrsHt ⟨l, hlLt⟩ = ctrL % htWireRadix l := by
           rw [hct hlLt, hpc l (by simp; omega), List.reverse_cons,
             getD_append_right _ _ l 0 (by simp; omega)]
           simp [hlc, hldef]
-        have hdec' : decodeHWots l (h (wireHWots l tree leaf (p.ctrsHt ⟨l, hlLt⟩) cur.1 cur.2)) = some vHt := by
-          rw [hctrEq]; exact hdecW
+        have hfirstW := evalWithAnswerFn_searchLoop_first h _ _ (htMaxCtr l) 0 ctrL vHt hs
+        have hdec' : evalWithAnswerFn h (resolveHWots l tree leaf (p.ctrsHt ⟨l, hlLt⟩) cur HT_CANDS 0) =
+            some vHt := by
+          rw [hctrEq]
+          exact evalWithAnswerFn_resolveHWots_first h l tree leaf cur ctrL vHt (by omega) hdecW
+            (fun c hc => hfirstW c (Nat.zero_le _) hc)
         rw [hdec']
         dsimp only
         have hs1' : htStep1Of p l = chainsL.getD (step1Idx l vHt) 0 := by
@@ -3714,7 +3849,7 @@ theorem honest_correct (h : Hash) (sk : SecretKey) (msg : Message)
         (by simp [D_LAYERS]) hht
     have hfits : Encodable pSig := by
       refine ⟨fun l => ?_, fun k => ?_, fun k => ?_, fun k => ?_⟩
-      · exact hRc (fun i hi => absurd hi (by simp)) l.val l.isLt
+      · exact Nat.mod_lt _ (htWireRadix_pos _)
       · show InStep1 (if k.val < 8 then fts.getD (bgsLayerSigBase k.val + 6) 0 else s1s.getD (k.val - 8) 0)
         have hk := k.isLt
         unfold STEP1_SLOTS at hk

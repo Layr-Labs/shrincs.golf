@@ -153,15 +153,18 @@ theorem evalWithAnswerFn_honest_success_of_sign (href : OutputRefines)
       evalWithAnswerFn h (keygenIdeal sk) := href h .keygen sk
   rcases evalWithAnswerFn_keygenIdeal_exists h sk with ⟨pk, hpk⟩
   have hsg : (evalWithAnswerFn h (submission.run .sign (sk, msg))).output =
-      evalWithAnswerFn h (signIdeal (sk, msg)) := href h .sign (sk, msg)
+      (evalWithAnswerFn h (signIdeal (sk, msg))).map PublicWire.compact :=
+    (href h .sign (sk, msg)).trans (PublicScheme.eval_public_sign h (sk, msg))
   cases hsig : evalWithAnswerFn h (signIdeal (sk, msg)) with
   | none => simp [hsig] at hsign
   | some sig =>
-    simp only [Submission.honest, evalWithAnswerFn_bind, hkg, hpk, hsg, hsig, evalWithAnswerFn_pure]
-    change (evalWithAnswerFn h (submission.run .verify (msg, pk, sig))).output.isSome = true
-    rw [href h .verify (msg, pk, sig)]
-    change (evalWithAnswerFn h (verifyIdeal (msg, pk, sig))).isSome = true
-    rw [Scheme.honest_correct h sk msg pk sig hpk hsig]
+    rw [hsig] at hsg
+    simp only [Submission.honest, evalWithAnswerFn_bind, hkg, hpk, hsg, Option.map_some, evalWithAnswerFn_pure]
+    change (evalWithAnswerFn h (submission.run .verify (msg, pk, PublicWire.compact sig))).output.isSome = true
+    rw [href h .verify (msg, pk, PublicWire.compact sig)]
+    change (evalWithAnswerFn h
+      (verifyIdeal (msg, pk, PublicWire.widen (PublicWire.compact sig)))).isSome = true
+    rw [PublicScheme.widen_compact_sign h (sk, msg) sig hsig, Scheme.honest_correct h sk msg pk sig hpk hsig]
     rfl
 
 theorem evalWithAnswerFn_everyMessageSucceeds_of_good (href : OutputRefines) (h : Hash) (sk : SecretKey)

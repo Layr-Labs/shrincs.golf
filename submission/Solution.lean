@@ -9,7 +9,7 @@ namespace ShrincsGolf.Challenge
 def submission : ShrincsGolf.Submission :=
   ShrincsGolfCandidate.CompactKeygenBgs4.Compact.submission
 
-theorem signature_bytes : submission.sizes.signature = 2887 := by
+theorem signature_bytes : submission.sizes.signature = 2883 := by
   unfold submission
   exact ShrincsGolfCandidate.Bgs4.Machine.Images.signature_bytes
 
@@ -20,7 +20,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 20500 := by
+    (submission.image .verify).byteSize = 20448 := by
   have hk := ShrincsGolfCandidate.CompactKeygenBgs4.Compact.keygen_bytes
   have ⟨_, hs, hv⟩ := ShrincsGolfCandidate.Bgs4.Machine.Images.image_sizes
   have h1 : submission.image .keygen = ShrincsGolfCandidate.CompactKeygenBgs4.Compact.keygenImage := rfl
@@ -28,7 +28,7 @@ theorem algorithm_bytes :
   have h3 : submission.image .verify = ShrincsGolfCandidate.Bgs4.Machine.Images.verifyImage := rfl
   rw [h1, h2, h3, hk, hs, hv]
 
-theorem certificate : ShrincsGolf.Certificate submission 577400 := by
+theorem certificate : ShrincsGolf.Certificate submission 576600 := by
   unfold submission
   exact ShrincsGolfCandidate.CompactKeygenBgs4.Certificate.certificate
     (ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly.certificate_of_O

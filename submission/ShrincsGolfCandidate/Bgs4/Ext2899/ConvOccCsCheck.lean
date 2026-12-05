@@ -1,8 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.ConvOccCsD180s1
-import ShrincsGolfCandidate.Bgs4.Ext2899.ConvOccCsIt34s1
 import Mathlib.Tactic.IntervalCases
 
-/-! EXT-2: the `Vec12` evaluator reproduces the `Cs` literal tables for `q = 1..100` (D180 and it34). -/
+/-! EXT-2: the `Vec12` evaluator reproduces the `Cs` literal table for `q = 1..100` (`D180`). -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.ConvOcc
 
@@ -10,10 +9,5 @@ theorem clampedC160_D180_eq (q : Nat) (h1 : 1 ≤ q) (h2 : q ≤ 100) :
     clampedC160 fuD180 q = CsD180 q := by
   interval_cases q
   exacts [clampedD180_1, clampedD180_2, clampedD180_3, clampedD180_4, clampedD180_5, clampedD180_6, clampedD180_7, clampedD180_8, clampedD180_9, clampedD180_10, clampedD180_11, clampedD180_12, clampedD180_13, clampedD180_14, clampedD180_15, clampedD180_16, clampedD180_17, clampedD180_18, clampedD180_19, clampedD180_20, clampedD180_21, clampedD180_22, clampedD180_23, clampedD180_24, clampedD180_25, clampedD180_26, clampedD180_27, clampedD180_28, clampedD180_29, clampedD180_30, clampedD180_31, clampedD180_32, clampedD180_33, clampedD180_34, clampedD180_35, clampedD180_36, clampedD180_37, clampedD180_38, clampedD180_39, clampedD180_40, clampedD180_41, clampedD180_42, clampedD180_43, clampedD180_44, clampedD180_45, clampedD180_46, clampedD180_47, clampedD180_48, clampedD180_49, clampedD180_50, clampedD180_51, clampedD180_52, clampedD180_53, clampedD180_54, clampedD180_55, clampedD180_56, clampedD180_57, clampedD180_58, clampedD180_59, clampedD180_60, clampedD180_61, clampedD180_62, clampedD180_63, clampedD180_64, clampedD180_65, clampedD180_66, clampedD180_67, clampedD180_68, clampedD180_69, clampedD180_70, clampedD180_71, clampedD180_72, clampedD180_73, clampedD180_74, clampedD180_75, clampedD180_76, clampedD180_77, clampedD180_78, clampedD180_79, clampedD180_80, clampedD180_81, clampedD180_82, clampedD180_83, clampedD180_84, clampedD180_85, clampedD180_86, clampedD180_87, clampedD180_88, clampedD180_89, clampedD180_90, clampedD180_91, clampedD180_92, clampedD180_93, clampedD180_94, clampedD180_95, clampedD180_96, clampedD180_97, clampedD180_98, clampedD180_99, clampedD180_100]
-
-theorem clampedC160_It34_eq (q : Nat) (h1 : 1 ≤ q) (h2 : q ≤ 100) :
-    clampedC160 fuIt34 q = CsIt34 q := by
-  interval_cases q
-  exacts [clampedIt34_1, clampedIt34_2, clampedIt34_3, clampedIt34_4, clampedIt34_5, clampedIt34_6, clampedIt34_7, clampedIt34_8, clampedIt34_9, clampedIt34_10, clampedIt34_11, clampedIt34_12, clampedIt34_13, clampedIt34_14, clampedIt34_15, clampedIt34_16, clampedIt34_17, clampedIt34_18, clampedIt34_19, clampedIt34_20, clampedIt34_21, clampedIt34_22, clampedIt34_23, clampedIt34_24, clampedIt34_25, clampedIt34_26, clampedIt34_27, clampedIt34_28, clampedIt34_29, clampedIt34_30, clampedIt34_31, clampedIt34_32, clampedIt34_33, clampedIt34_34, clampedIt34_35, clampedIt34_36, clampedIt34_37, clampedIt34_38, clampedIt34_39, clampedIt34_40, clampedIt34_41, clampedIt34_42, clampedIt34_43, clampedIt34_44, clampedIt34_45, clampedIt34_46, clampedIt34_47, clampedIt34_48, clampedIt34_49, clampedIt34_50, clampedIt34_51, clampedIt34_52, clampedIt34_53, clampedIt34_54, clampedIt34_55, clampedIt34_56, clampedIt34_57, clampedIt34_58, clampedIt34_59, clampedIt34_60, clampedIt34_61, clampedIt34_62, clampedIt34_63, clampedIt34_64, clampedIt34_65, clampedIt34_66, clampedIt34_67, clampedIt34_68, clampedIt34_69, clampedIt34_70, clampedIt34_71, clampedIt34_72, clampedIt34_73, clampedIt34_74, clampedIt34_75, clampedIt34_76, clampedIt34_77, clampedIt34_78, clampedIt34_79, clampedIt34_80, clampedIt34_81, clampedIt34_82, clampedIt34_83, clampedIt34_84, clampedIt34_85, clampedIt34_86, clampedIt34_87, clampedIt34_88, clampedIt34_89, clampedIt34_90, clampedIt34_91, clampedIt34_92, clampedIt34_93, clampedIt34_94, clampedIt34_95, clampedIt34_96, clampedIt34_97, clampedIt34_98, clampedIt34_99, clampedIt34_100]
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.ConvOcc

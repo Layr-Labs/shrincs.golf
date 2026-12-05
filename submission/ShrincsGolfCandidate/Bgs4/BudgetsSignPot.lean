@@ -1,10 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsSignNum
 
 /-!
-# `S = 2,888 B` SIGN budget: the contracting-regime potential table (Wave 9B Tier 1B)
-
-`Ujt j` (`j ≤ JJ = 24`) bounds the remaining sign moment of the memoized trial loop after `j` path rejections;
-`LevelOK j` is the per-trial inequality of the contracting regime, checked exactly in `ℝ` for every `j < JJ`.
+# `S = 2,883 B` SIGN budget: the contracting-regime potential table (`9L5`, `K = 2300`, `JJ = 104`)
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Budgets
@@ -12,98 +9,120 @@ namespace ShrincsGolfCandidate.Bgs4.Budgets
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Codebook
 
-/-- Number of contracting levels. -/
-def JJ : Nat := 80
+def JJ : Nat := 104
+def OM_INT : Nat := 48315
+def KPOW : Nat := 176
+noncomputable def kappaR : ℝ := (6473 : ℝ) / 1000000000000
 
-/-- `1 - p_acc` (`failMass (decodeHMsgTarget ...)`). -/
 noncomputable def fmMsgR : ℝ := ((2 ^ 205 - HMSG_PASS : Nat) : ℝ) / 2 ^ 205
-
-/-- Uniform weight of one position (`posWeight`). -/
 noncomputable def pwR : ℝ := ((HMSG_MULT * (2 ^ 51 * BGS_NP ^ 8) : Nat) : ℝ) / 2 ^ 256
 
-/-- Potential table. -/
 noncomputable def Ujt : Nat → ℝ
-  | 0 => ((345707525657551 : ℝ) / 17179869184)
-  | 1 => ((43373514178461 : ℝ) / 2147483648)
-  | 2 => ((174139112626943 : ℝ) / 8589934592)
-  | 3 => ((174788983900465 : ℝ) / 8589934592)
-  | 4 => ((350887449332995 : ℝ) / 17179869184)
-  | 5 => ((44025847468907 : ℝ) / 2147483648)
-  | 6 => ((353536070797117 : ℝ) / 17179869184)
-  | 7 => ((177437720010181 : ℝ) / 8589934592)
-  | 8 => ((22264068770833 : ℝ) / 1073741824)
-  | 9 => ((357587388171711 : ℝ) / 17179869184)
-  | 10 => ((359012537817209 : ℝ) / 17179869184)
-  | 11 => ((180813944239801 : ℝ) / 8589934592)
-  | 12 => ((390691176091071 : ℝ) / 17179869184)
-  | 13 => ((252499222068163 : ℝ) / 4294967296)
-  | 14 => ((7378185461657135 : ℝ) / 8589934592)
-  | 15 => ((319336896975585329 : ℝ) / 17179869184)
-  | 16 => ((7042668165722088593 : ℝ) / 17179869184)
-  | 17 => ((154882153244718674121 : ℝ) / 17179869184)
-  | 18 => ((1696572504535625604389 : ℝ) / 8589934592)
-  | 19 => ((18512052205797197300239 : ℝ) / 4294967296)
-  | 20 => ((1609647374083354159212235 : ℝ) / 17179869184)
-  | 21 => ((17426683870497141630942469 : ℝ) / 8589934592)
-  | 22 => ((187927498680888191465846093 : ℝ) / 4294967296)
-  | 23 => ((8074417278112120928222727989 : ℝ) / 8589934592)
-  | 24 => ((345550076791839835235822662267 : ℝ) / 17179869184)
-  | 25 => ((3682335623873582705277818291419 : ℝ) / 8589934592)
-  | 26 => ((78168516298853557620726299118331 : ℝ) / 8589934592)
-  | 27 => ((3305445548393674923219484682878009 : ℝ) / 17179869184)
-  | 28 => ((34803367142433751028303245202768671 : ℝ) / 8589934592)
-  | 29 => ((729943148599281082776911930730812719 : ℝ) / 8589934592)
-  | 30 => ((30494863259286701026836226410371628797 : ℝ) / 17179869184)
-  | 31 => ((634406381241491201943614026625000735535 : ℝ) / 17179869184)
-  | 32 => ((13144220817075559940656996151945321996657 : ℝ) / 17179869184)
-  | 33 => ((67805014552222050113329715402696892145079 : ℝ) / 4294967296)
-  | 34 => ((2786708687185060374632227980408393719063023 : ℝ) / 8589934592)
-  | 35 => ((114058387550180226348938753300835650310563513 : ℝ) / 17179869184)
-  | 36 => ((581128043854149662619049255503498040607482167 : ℝ) / 4294967296)
-  | 37 => ((5897098144648576950684366408573235298676189903 : ℝ) / 2147483648)
-  | 38 => ((476737934097511711707997217046975442720438923879 : ℝ) / 8589934592)
-  | 39 => ((9594863202196098293050181276944807715562095085943 : ℝ) / 8589934592)
-  | 40 => ((24036896930946421881365729210704708182081400752931 : ℝ) / 1073741824)
-  | 41 => ((3837613774715697829213301310025560582523338677064295 : ℝ) / 8589934592)
-  | 42 => ((19065584122453641043286212087425293840185366241792591 : ℝ) / 2147483648)
-  | 43 => ((3018127221835428200386254056462677648066665048580005503 : ℝ) / 17179869184)
-  | 44 => ((7433377051625898948822290904043033724019663905700133877 : ℝ) / 2147483648)
-  | 45 => ((583335538874902595869023806436287468596284202095840618593 : ℝ) / 8589934592)
-  | 46 => ((11395065822366632581750103666785694268602711461990307590379 : ℝ) / 8589934592)
-  | 47 => ((443265302846453152912127011754824467403920824753115591152431 : ℝ) / 17179869184)
-  | 48 => ((8584034618548949997183774905262716691516469573617895573555957 : ℝ) / 17179869184)
-  | 49 => ((165509243718867287696639075162066312482679145638693191352633043 : ℝ) / 17179869184)
-  | 50 => ((3177227443743038069723712151893167724215669732422349319276141791 : ℝ) / 17179869184)
-  | 51 => ((3795261894190221982989940410438345908690607027641668098996554255 : ℝ) / 1073741824)
-  | 52 => ((288864782345337512438274600429937604844590006469919560753930421595 : ℝ) / 4294967296)
-  | 53 => ((21888643869684861667670198196153514185066416514956807400656169018337 : ℝ) / 17179869184)
-  | 54 => ((412806424185693778652737552497030918013151223899311128007566937827283 : ℝ) / 17179869184)
-  | 55 => ((3875245421888097011552447346821723475539417093594720507715584091834541 : ℝ) / 8589934592)
-  | 56 => ((72431739054588152899416849202605227254651229265587831015400707664874227 : ℝ) / 8589934592)
-  | 57 => ((1347712490797726475831595931788913948586056098101318554463493245855145071 : ℝ) / 8589934592)
-  | 58 => ((12481473694465584691502055600563441019865114197611494198503076861052076653 : ℝ) / 4294967296)
-  | 59 => ((460273836604207060665570765412425453805640148313563626361285462879057858577 : ℝ) / 8589934592)
-  | 60 => ((4223962149503913647699255938883045391530938294369042911748143974171962654613 : ℝ) / 4294967296)
-  | 61 => ((308687065518862454908854425073736943000002610506030813123711809646608009963907 : ℝ) / 17179869184)
-  | 62 => ((5613747542115309868945797697003798098639955985886531766597593201954220131017333 : ℝ) / 17179869184)
-  | 63 => ((50809462033123674915899095884294912546379655364849576476257121909309947766025109 : ℝ) / 8589934592)
-  | 64 => ((1830942654091163581421815456606086355840878961487986016094465526041439537332634235 : ℝ) / 17179869184)
-  | 65 => ((32835558992482271029372558387750339948851467718040313012427098265368203094944323927 : ℝ) / 17179869184)
-  | 66 => ((36631493902589403268612222294940151661916206634214773561591404153724365191892328197 : ℝ) / 1073741824)
-  | 67 => ((10412529900330498297581182542734225028103183826218433506772201091537359858985679950999 : ℝ) / 17179869184)
-  | 68 => ((184111195646200886521164289075092402407384932302686229035193857791571315294940241199777 : ℝ) / 17179869184)
-  | 69 => ((1619970783236454577440201511484580276741761703020142932672748843233651758763260256440035 : ℝ) / 8589934592)
-  | 70 => ((56743728275923366794672027231348832433983452175501600009621222470528750591644335310867671 : ℝ) / 17179869184)
-  | 71 => ((989037703405185981960237712135281862844093489389847244980876718098617037157499067244623413 : ℝ) / 17179869184)
-  | 72 => ((8577932334219971123786374881855264045641955588445242632999728797450640535324569959855240477 : ℝ) / 8589934592)
-  | 73 => ((296147152719561726430779913609132593669053417823157015851596397401061922024609372812724740843 : ℝ) / 17179869184)
-  | 74 => ((1271826932383564151922393293511792125367415686250999596384976379599737678242340393220252953017 : ℝ) / 4294967296)
-  | 75 => ((86964934205001969847847481738343090745800481293501199276371757626269538362071239548245054411891 : ℝ) / 17179869184)
-  | 76 => ((1479333796291669022863024904224168577231004780176535702537118340323310851445968181909464787404337 : ℝ) / 17179869184)
-  | 77 => ((25040561239106372108284720003447600545208751342601377561893462067424196584925050529931785189492307 : ℝ) / 17179869184)
-  | 78 => ((52720286121173321567901757827719209299422081367753797658224028442266970033506450142463537769766615 : ℝ) / 2147483648)
-  | 79 => ((7068496978854781305160374538936828602913690383557973849758348028963872742633489475352561084875962907 : ℝ) / 17179869184)
-  | _ => (6861071369509416515175653495433540310025893056400209109808641025218028420784910448854040576 : ℝ)
+  | 0 => ((4268586357 : ℝ) / 65536)
+  | 1 => ((133887773 : ℝ) / 2048)
+  | 2 => ((537543597 : ℝ) / 8192)
+  | 3 => ((4316407795 : ℝ) / 65536)
+  | 4 => ((4332587167 : ℝ) / 65536)
+  | 5 => (66359 : ℝ)
+  | 6 => (66610 : ℝ)
+  | 7 => (66862 : ℝ)
+  | 8 => (67117 : ℝ)
+  | 9 => (67373 : ℝ)
+  | 10 => (67632 : ℝ)
+  | 11 => (67892 : ℝ)
+  | 12 => (68154 : ℝ)
+  | 13 => (68419 : ℝ)
+  | 14 => (68685 : ℝ)
+  | 15 => (68954 : ℝ)
+  | 16 => (69224 : ℝ)
+  | 17 => (69497 : ℝ)
+  | 18 => (69772 : ℝ)
+  | 19 => (70049 : ℝ)
+  | 20 => (70328 : ℝ)
+  | 21 => (70610 : ℝ)
+  | 22 => (70894 : ℝ)
+  | 23 => (71180 : ℝ)
+  | 24 => (71468 : ℝ)
+  | 25 => (71759 : ℝ)
+  | 26 => (72052 : ℝ)
+  | 27 => (72347 : ℝ)
+  | 28 => (72645 : ℝ)
+  | 29 => (72946 : ℝ)
+  | 30 => (73249 : ℝ)
+  | 31 => (73554 : ℝ)
+  | 32 => (73862 : ℝ)
+  | 33 => (74173 : ℝ)
+  | 34 => (74486 : ℝ)
+  | 35 => (74802 : ℝ)
+  | 36 => (75120 : ℝ)
+  | 37 => (75442 : ℝ)
+  | 38 => (75766 : ℝ)
+  | 39 => (76092 : ℝ)
+  | 40 => (76422 : ℝ)
+  | 41 => (76755 : ℝ)
+  | 42 => (77090 : ℝ)
+  | 43 => (77428 : ℝ)
+  | 44 => (77770 : ℝ)
+  | 45 => (78114 : ℝ)
+  | 46 => (78462 : ℝ)
+  | 47 => (78812 : ℝ)
+  | 48 => (79166 : ℝ)
+  | 49 => (79523 : ℝ)
+  | 50 => (79883 : ℝ)
+  | 51 => (80246 : ℝ)
+  | 52 => (80613 : ℝ)
+  | 53 => (80983 : ℝ)
+  | 54 => (81357 : ℝ)
+  | 55 => (81734 : ℝ)
+  | 56 => (82114 : ℝ)
+  | 57 => (82498 : ℝ)
+  | 58 => (82886 : ℝ)
+  | 59 => (83277 : ℝ)
+  | 60 => (83677 : ℝ)
+  | 61 => (84228 : ℝ)
+  | 62 => (88902 : ℝ)
+  | 63 => (207384 : ℝ)
+  | 64 => (3407540 : ℝ)
+  | 65 => (88438842 : ℝ)
+  | 66 => (2304798556 : ℝ)
+  | 67 => (58980654621 : ℝ)
+  | 68 => (1481112074262 : ℝ)
+  | 69 => (36503962078891 : ℝ)
+  | 70 => (883179409353857 : ℝ)
+  | 71 => (20979527941101535 : ℝ)
+  | 72 => (489394199275745852 : ℝ)
+  | 73 => (11212805799511568170 : ℝ)
+  | 74 => (252368920978812144255 : ℝ)
+  | 75 => (5580781127616754908605 : ℝ)
+  | 76 => (121272116714617992600989 : ℝ)
+  | 77 => (2590007322998688317445246 : ℝ)
+  | 78 => (54372625802690451124425902 : ℝ)
+  | 79 => (1122179124948049757783645241 : ℝ)
+  | 80 => (22772360498292268042154538928 : ℝ)
+  | 81 => (454441021194109298827986463675 : ℝ)
+  | 82 => (8919253532202732790505887091150 : ℝ)
+  | 83 => (172193683181174742341658854086936 : ℝ)
+  | 84 => (3270380232697082098524493026903723 : ℝ)
+  | 85 => (61111739914280457974756825049989549 : ℝ)
+  | 86 => (1123693688427909667887151931519281972 : ℝ)
+  | 87 => (20333783326355590677350394978933983735 : ℝ)
+  | 88 => (362146294480785660678880087913339755811 : ℝ)
+  | 89 => (6348816568064334824185867148820377815655 : ℝ)
+  | 90 => (109569665907741785595997865499325078975714 : ℝ)
+  | 91 => (1861750053259424839254700397153354321613016 : ℝ)
+  | 92 => (31147937617016703005252041772933890824722045 : ℝ)
+  | 93 => (513164129379708471071403220895670500006728807 : ℝ)
+  | 94 => (8326133512756390706069853535574081944656778987 : ℝ)
+  | 95 => (133054755110782430570648594415965100516746289088 : ℝ)
+  | 96 => (2094383129936091222629512851865139173390604557182 : ℝ)
+  | 97 => (32475678479833217569662586475401334309605555166405 : ℝ)
+  | 98 => (496104678044702245612067175382582031568587867653206 : ℝ)
+  | 99 => (7466842478001021789542840445393129153777874968456729 : ℝ)
+  | 100 => (110734723985378987431207035802873974221094817869541529 : ℝ)
+  | 101 => (1618256859863715229569697188561815723785112929775227781 : ℝ)
+  | 102 => (23305614032874779928222725453694312553608572975383801355 : ℝ)
+  | 103 => (330791891467245544915977223429603875708298346829845683885 : ℝ)
+  | _ => (4627657628558463761973971038547949262908711293018796195840 : ℝ)
 
 def LevelOK (j : Nat) : Prop :=
   zrR * (fmMsgR * Ujt j + pwR * (2 ^ 28 * (j : ℝ) * Ujt j +
@@ -113,481 +132,522 @@ def LevelOK (j : Nat) : Prop :=
 set_option maxRecDepth 20000 in
 theorem lvl_0 : LevelOK 0 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_1 : LevelOK 1 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_2 : LevelOK 2 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_3 : LevelOK 3 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_4 : LevelOK 4 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_5 : LevelOK 5 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_6 : LevelOK 6 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_7 : LevelOK 7 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_8 : LevelOK 8 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_9 : LevelOK 9 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_10 : LevelOK 10 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_11 : LevelOK 11 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_12 : LevelOK 12 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_13 : LevelOK 13 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_14 : LevelOK 14 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_15 : LevelOK 15 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_16 : LevelOK 16 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_17 : LevelOK 17 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_18 : LevelOK 18 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_19 : LevelOK 19 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_20 : LevelOK 20 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_21 : LevelOK 21 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_22 : LevelOK 22 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_23 : LevelOK 23 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_24 : LevelOK 24 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_25 : LevelOK 25 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_26 : LevelOK 26 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_27 : LevelOK 27 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_28 : LevelOK 28 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_29 : LevelOK 29 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_30 : LevelOK 30 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_31 : LevelOK 31 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_32 : LevelOK 32 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_33 : LevelOK 33 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_34 : LevelOK 34 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_35 : LevelOK 35 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_36 : LevelOK 36 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_37 : LevelOK 37 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_38 : LevelOK 38 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_39 : LevelOK 39 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_40 : LevelOK 40 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_41 : LevelOK 41 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_42 : LevelOK 42 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_43 : LevelOK 43 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_44 : LevelOK 44 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_45 : LevelOK 45 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_46 : LevelOK 46 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_47 : LevelOK 47 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_48 : LevelOK 48 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_49 : LevelOK 49 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_50 : LevelOK 50 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_51 : LevelOK 51 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_52 : LevelOK 52 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_53 : LevelOK 53 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_54 : LevelOK 54 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_55 : LevelOK 55 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_56 : LevelOK 56 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_57 : LevelOK 57 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_58 : LevelOK 58 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_59 : LevelOK 59 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_60 : LevelOK 60 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_61 : LevelOK 61 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_62 : LevelOK 62 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_63 : LevelOK 63 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_64 : LevelOK 64 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_65 : LevelOK 65 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_66 : LevelOK 66 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_67 : LevelOK 67 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_68 : LevelOK 68 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_69 : LevelOK 69 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_70 : LevelOK 70 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_71 : LevelOK 71 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_72 : LevelOK 72 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_73 : LevelOK 73 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_74 : LevelOK 74 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_75 : LevelOK 75 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_76 : LevelOK 76 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_77 : LevelOK 77 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_78 : LevelOK 78 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
-set_option maxRecDepth 20000 in
 theorem lvl_79 : LevelOK 79 := by
   unfold LevelOK
-  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q4,
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_80 : LevelOK 80 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_81 : LevelOK 81 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_82 : LevelOK 82 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_83 : LevelOK 83 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_84 : LevelOK 84 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_85 : LevelOK 85 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_86 : LevelOK 86 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_87 : LevelOK 87 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_88 : LevelOK 88 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_89 : LevelOK 89 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_90 : LevelOK 90 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_91 : LevelOK 91 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_92 : LevelOK 92 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_93 : LevelOK 93 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_94 : LevelOK 94 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_95 : LevelOK 95 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_96 : LevelOK 96 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_97 : LevelOK 97 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_98 : LevelOK 98 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_99 : LevelOK 99 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_100 : LevelOK 100 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_101 : LevelOK 101 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_102 : LevelOK 102 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
+    BGS_NP, POS_LIMIT]
+  norm_num
+theorem lvl_103 : LevelOK 103 := by
+  unfold LevelOK
+  simp only [Ujt, fmMsgR, pwR, zrR, zFr, a0R, b0R, a2R, b2R, HMSG_PASS, HMSG_MULT, T_GATE, HT_INST, BGS_Q5, BGS_Q4,
     BGS_NP, POS_LIMIT]
   norm_num
 
@@ -672,8 +732,35 @@ theorem levelOK_all : ∀ j, j < JJ → LevelOK j
   | 77, _ => lvl_77
   | 78, _ => lvl_78
   | 79, _ => lvl_79
-  | n + 80, h => absurd h (by unfold JJ; omega)
+  | 80, _ => lvl_80
+  | 81, _ => lvl_81
+  | 82, _ => lvl_82
+  | 83, _ => lvl_83
+  | 84, _ => lvl_84
+  | 85, _ => lvl_85
+  | 86, _ => lvl_86
+  | 87, _ => lvl_87
+  | 88, _ => lvl_88
+  | 89, _ => lvl_89
+  | 90, _ => lvl_90
+  | 91, _ => lvl_91
+  | 92, _ => lvl_92
+  | 93, _ => lvl_93
+  | 94, _ => lvl_94
+  | 95, _ => lvl_95
+  | 96, _ => lvl_96
+  | 97, _ => lvl_97
+  | 98, _ => lvl_98
+  | 99, _ => lvl_99
+  | 100, _ => lvl_100
+  | 101, _ => lvl_101
+  | 102, _ => lvl_102
+  | 103, _ => lvl_103
+  | _ + 104, h => absurd h (by unfold JJ; omega)
 
-theorem Ujt_JJ : Ujt JJ = (6861071369509416515175653495433540310025893056400209109808641025218028420784910448854040576 : ℝ) := rfl
+theorem Ujt_JJ : Ujt JJ = (4627657628558463761973971038547949262908711293018796195840 : ℝ) := rfl
+
+theorem fin_pot_le : zrR * Ujt 0 ≤ 65536 := by
+  unfold zrR Ujt; norm_num
 
 end ShrincsGolfCandidate.Bgs4.Budgets

@@ -363,7 +363,7 @@ theorem leaf_bound {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (S : Finset G) (w : G
           · intro h i hi; exact h _ (mem_image.mpr ⟨i, hi, rfl⟩)
           · intro h y hy; obtain ⟨i, hi, rfl⟩ := mem_image.mp hy; exact h i hi
         by_cases h1 : r - j • d ∈ S <;> by_cases h2 : ∀ i ∈ Icc 1 j, A (r - i • d) = false <;>
-          simp [h1, h2, hiff]
+          simp [h1, hiff]
       · simp
     simp_rw [hexp]
     rw [sum_comm]

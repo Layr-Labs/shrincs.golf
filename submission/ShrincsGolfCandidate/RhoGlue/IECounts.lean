@@ -24,43 +24,43 @@ set_option linter.unusedSectionVars false
 /-! ### Definitions (bodies of RHO-B1 `Sem.lean`, with `Ac` abstracted) -/
 
 /-- A fail-count function (`Ac` of RHO-B1). -/
-abbrev AFun := (Fin 7 → ℕ) → Finset (Fin 7) → ℕ
+abbrev AFun := (Fin 6 → ℕ) → Finset (Fin 6) → ℕ
 
-def DcA (A : AFun) (t : Fin 7 → ℕ) (S : Finset (Fin 7)) : ℕ :=
-  ∑ j : Fin 6, if Fin.castSucc j ∈ S then 0 else 2 ^ (5 - j.val) * A t (S.filter fun i => i.val < j.val)
+def DcA (A : AFun) (t : Fin 6 → ℕ) (S : Finset (Fin 6)) : ℕ :=
+  ∑ j : Fin 5, if Fin.castSucc j ∈ S then 0 else 2 ^ (4 - j.val) * A t (S.filter fun i => i.val < j.val)
 
-def FcA (A : AFun) (t : Fin 7 → ℕ) (S : Finset (Fin 7)) (d : Fin 6) : ℕ :=
+def FcA (A : AFun) (t : Fin 6 → ℕ) (S : Finset (Fin 6)) (d : Fin 5) : ℕ :=
   if Fin.castSucc d ∈ S then 0 else A t (S.filter fun i => i.val < d.val)
 
-def D62A (A : AFun) (t : Fin 7 → ℕ) (S : Finset (Fin 7)) (d : Fin 6) : ℕ :=
-  ∑ j : Fin 6, if Fin.castSucc j ∈ S then 0
-    else (2 ^ (5 - j.val) - if j = d then 1 else 0) * A t (S.filter fun i => i.val < j.val)
+def D62A (A : AFun) (t : Fin 6 → ℕ) (S : Finset (Fin 6)) (d : Fin 5) : ℕ :=
+  ∑ j : Fin 5, if Fin.castSucc j ∈ S then 0
+    else (2 ^ (4 - j.val) - if j = d then 1 else 0) * A t (S.filter fun i => i.val < j.val)
 
-def mixvG (d : Fin 6) (x1 x2 : Fin 7 → ℕ) : Fin 7 → ℕ :=
+def mixvG (d : Fin 5) (x1 x2 : Fin 6 → ℕ) : Fin 6 → ℕ :=
   fun i => if i.val < d.val then max (x1 i) (x2 i) else x1 i
 
-def RjA (A : AFun) (d : Fin 6) (t1 t2 : Fin 7 → ℕ) (SL S1 S2 : Finset (Fin 7)) : ℕ :=
-  ∑ j : Fin 6,
+def RjA (A : AFun) (d : Fin 5) (t1 t2 : Fin 6 → ℕ) (SL S1 S2 : Finset (Fin 6)) : ℕ :=
+  ∑ j : Fin 5,
     if j.val < d.val then
-      (if Fin.castSucc j ∈ SL then 0 else 2 ^ (5 - j.val) * A t1 (SL.filter fun i => i.val < j.val))
+      (if Fin.castSucc j ∈ SL then 0 else 2 ^ (4 - j.val) * A t1 (SL.filter fun i => i.val < j.val))
     else if d.val < j.val then
-      (if Fin.castSucc j ∈ S1 then 0 else 2 ^ (5 - j.val) * A t1 ((SL ∪ S1).filter fun i => i.val < j.val)) +
-        (if Fin.castSucc j ∈ S2 then 0 else 2 ^ (5 - j.val) * A t2 ((SL ∪ S2).filter fun i => i.val < j.val))
+      (if Fin.castSucc j ∈ S1 then 0 else 2 ^ (4 - j.val) * A t1 ((SL ∪ S1).filter fun i => i.val < j.val)) +
+        (if Fin.castSucc j ∈ S2 then 0 else 2 ^ (4 - j.val) * A t2 ((SL ∪ S2).filter fun i => i.val < j.val))
     else 0
 
-def lowG (d : Fin 6) : Finset (Fin 7) := Finset.univ.filter fun i => i.val < d.val
-def highG (d : Fin 6) : Finset (Fin 7) := Finset.univ.filter fun i => d.val < i.val
+def lowG (d : Fin 5) : Finset (Fin 6) := Finset.univ.filter fun i => i.val < d.val
+def highG (d : Fin 5) : Finset (Fin 6) := Finset.univ.filter fun i => d.val < i.val
 
-theorem DcA_cast (A : AFun) (x : Fin 7 → ℕ) (S : Finset (Fin 7)) :
-    (DcA A x S : ℚ) = ∑ j : Fin 6, 2 ^ (5 - j.val) *
+theorem DcA_cast (A : AFun) (x : Fin 6 → ℕ) (S : Finset (Fin 6)) :
+    (DcA A x S : ℚ) = ∑ j : Fin 5, 2 ^ (4 - j.val) *
       ((if Fin.castSucc j ∈ S then 0 else A x (S.filter fun i => i.val < j.val) : ℕ) : ℚ) := by
   unfold DcA; push_cast
   apply Finset.sum_congr rfl; intro j _
   split_ifs <;> simp
 
-theorem D62A_eq (A : AFun) (t : Fin 7 → ℕ) (S : Finset (Fin 7)) (d : Fin 6) :
+theorem D62A_eq (A : AFun) (t : Fin 6 → ℕ) (S : Finset (Fin 6)) (d : Fin 5) :
     (D62A A t S d : ℚ) = (DcA A t S : ℚ) - (FcA A t S d : ℚ) := by
-  have hF : (FcA A t S d : ℚ) = ∑ j : Fin 6, if j = d then
+  have hF : (FcA A t S d : ℚ) = ∑ j : Fin 5, if j = d then
       ((if Fin.castSucc j ∈ S then 0 else A t (S.filter fun i => i.val < j.val) : ℕ) : ℚ) else 0 := by
     rw [Finset.sum_ite_eq', if_pos (mem_univ d)]; rfl
   rw [hF, DcA_cast, eq_sub_iff_add_eq]
@@ -79,14 +79,14 @@ theorem D62A_eq (A : AFun) (t : Fin 7 → ℕ) (S : Finset (Fin 7)) (d : Fin 6) 
 
 section Gen
 
-variable {C : Type} [Fintype C] [DecidableEq C] (dig : C → Fin 7 → ℕ)
+variable {C : Type} [Fintype C] [DecidableEq C] (dig : C → Fin 6 → ℕ)
 
 /-- Codewords failing every coordinate of `S` against threshold `t`. -/
-def AcG (t : Fin 7 → ℕ) (S : Finset (Fin 7)) : ℕ :=
+def AcG (t : Fin 6 → ℕ) (S : Finset (Fin 6)) : ℕ :=
   (univ.filter fun c : C => ∀ i ∈ S, dig c i < t i).card
 
 /-- `[prior y fails every requirement in S of the target (ℓ, x)]`. -/
-def wS (ℓ : Fin 64) (x : Fin 7 → ℕ) (S : Finset (Fin 7)) (y : LR C) : ℚ :=
+def wS (ℓ : Fin 32) (x : Fin 6 → ℕ) (S : Finset (Fin 6)) (y : LR C) : ℚ :=
   if ∀ i ∈ S, ¬ reqV (ℓ, x) (y.1, dig y.2) i then 1 else 0
 
 omit [DecidableEq C] in
@@ -104,20 +104,20 @@ theorem sum_ind_card' (P Q : C → Prop) [DecidablePred P] [DecidablePred Q] (B 
   · rw [if_neg hB]; exact sum_ind_card P Q (fun c => by rw [h c]; simp [hB])
 
 omit [DecidableEq C] in
-theorem sum_leaf_eq (F : LR C → ℚ) (ℓ : Fin 64) :
+theorem sum_leaf_eq (F : LR C → ℚ) (ℓ : Fin 32) :
     ∑ y : LR C, (if y.1 = ℓ then F y else 0) = ∑ c : C, F (ℓ, c) := by
   rw [Fintype.sum_prod_type, Finset.sum_eq_single ℓ]
   · simp
   · intro b _ hb; simp [hb]
   · intro h; exact absurd (mem_univ ℓ) h
 
-theorem W_same (ℓ : Fin 64) (x : Fin 7 → ℕ) (S : Finset (Fin 7)) :
+theorem W_same (ℓ : Fin 32) (x : Fin 6 → ℕ) (S : Finset (Fin 6)) :
     ∑ y : LR C, (if y.1 = ℓ then wS dig ℓ x S y else 0) = (AcG dig x S : ℚ) := by
   rw [sum_leaf_eq]
   unfold wS AcG
   exact sum_ind_card _ _ (fun c => by simp only [reqV_same, not_le])
 
-theorem W_div {j : Fin 6} {ℓ ℓ' : Fin 64} (h : divergesAt j ℓ' ℓ) (x : Fin 7 → ℕ) (S : Finset (Fin 7)) :
+theorem W_div {j : Fin 5} {ℓ ℓ' : Fin 32} (h : divergesAt j ℓ' ℓ) (x : Fin 6 → ℕ) (S : Finset (Fin 6)) :
     ∑ c : C, wS dig ℓ x S (ℓ', c) =
       ((if Fin.castSucc j ∈ S then 0 else AcG dig x (S.filter fun i => i.val < j.val) : ℕ) : ℚ) := by
   unfold wS AcG
@@ -139,10 +139,10 @@ theorem W_div {j : Fin 6} {ℓ ℓ' : Fin 64} (h : divergesAt j ℓ' ℓ) (x : F
     · have := h2 i (Finset.mem_filter.mpr ⟨hi, hlt⟩)
       omega
 
-theorem W_off (ℓ : Fin 64) (x : Fin 7 → ℕ) (S : Finset (Fin 7)) :
+theorem W_off (ℓ : Fin 32) (x : Fin 6 → ℕ) (S : Finset (Fin 6)) :
     ∑ y : LR C, (if ¬ y.1 = ℓ then wS dig ℓ x S y else 0) = (DcA (AcG dig) x S : ℚ) := by
   rw [Fintype.sum_prod_type]
-  have e : ∀ ℓ' : Fin 64, (∑ c : C, if ¬ (ℓ', c).1 = ℓ then wS dig ℓ x S (ℓ', c) else 0) =
+  have e : ∀ ℓ' : Fin 32, (∑ c : C, if ¬ (ℓ', c).1 = ℓ then wS dig ℓ x S (ℓ', c) else 0) =
       if ℓ' = ℓ then 0 else ∑ c : C, wS dig ℓ x S (ℓ', c) := by
     intro ℓ'; by_cases h : ℓ' = ℓ <;> simp [h]
   rw [Finset.sum_congr rfl (fun ℓ' _ => e ℓ'), sum_off_leaf, DcA_cast]
@@ -150,32 +150,32 @@ theorem W_off (ℓ : Fin 64) (x : Fin 7 → ℕ) (S : Finset (Fin 7)) :
   exact sum_class _ ℓ j _ (fun ℓ' h => W_div dig h x S)
 
 /-- The cover indicator of a single target, expanded over requirement subsets. -/
-theorem ind_cov (ℓ : Fin 64) (x : Fin 7 → ℕ) {n : ℕ} (p : Fin n → LR C) :
-    (if ∀ i ∈ (univ : Finset (Fin 7)), ∃ a, reqV (ℓ, x) ((p a).1, dig (p a).2) i then (1 : ℚ) else 0) =
-      ∑ S ∈ (univ : Finset (Fin 7)).powerset, (-1 : ℚ) ^ S.card * ∏ a, wS dig ℓ x S (p a) :=
+theorem ind_cov (ℓ : Fin 32) (x : Fin 6 → ℕ) {n : ℕ} (p : Fin n → LR C) :
+    (if ∀ i ∈ (univ : Finset (Fin 6)), ∃ a, reqV (ℓ, x) ((p a).1, dig (p a).2) i then (1 : ℚ) else 0) =
+      ∑ S ∈ (univ : Finset (Fin 6)).powerset, (-1 : ℚ) ^ S.card * ∏ a, wS dig ℓ x S (p a) :=
   ie_indicator' univ (fun a i => reqV (ℓ, x) ((p a).1, dig (p a).2) i) _ (fun h => if_pos h)
     (fun h => if_neg h) (fun S a => wS dig ℓ x S (p a)) (fun _ _ h => if_pos h) (fun _ _ h => if_neg h)
 
 /-- **Virtual-target count** (`g(x)`): signed-subset expansion. -/
-theorem gcnt_ie (n : ℕ) (ℓ : Fin 64) (v : ℕ) (x : Fin 7 → ℕ) :
-    (gcnt dig n ℓ v x : ℚ) = (n.choose v : ℚ) * ∑ S : Finset (Fin 7),
+theorem gcnt_ie (n : ℕ) (ℓ : Fin 32) (v : ℕ) (x : Fin 6 → ℕ) :
+    (gcnt dig n ℓ v x : ℚ) = (n.choose v : ℚ) * ∑ S : Finset (Fin 6),
       (-1 : ℚ) ^ S.card * (AcG dig x S : ℚ) ^ v * (DcA (AcG dig) x S : ℚ) ^ (n - v) := by
   unfold gcnt
   push_cast
   have e : ∀ p : Fin n → LR C, (if hitL p ℓ = v ∧ covV (ℓ, x) (digP dig p) then (1 : ℚ) else 0) =
       if (∑ i, if (p i).1 = ℓ then 1 else 0) = v then
-        (if ∀ i ∈ (univ : Finset (Fin 7)), ∃ a, reqV (ℓ, x) ((p a).1, dig (p a).2) i then (1 : ℚ) else 0)
+        (if ∀ i ∈ (univ : Finset (Fin 6)), ∃ a, reqV (ℓ, x) ((p a).1, dig (p a).2) i then (1 : ℚ) else 0)
       else 0 := by
     intro p
     have hc : covV (ℓ, x) (digP dig p) ↔
-        ∀ i ∈ (univ : Finset (Fin 7)), ∃ a, reqV (ℓ, x) ((p a).1, dig (p a).2) i :=
+        ∀ i ∈ (univ : Finset (Fin 6)), ∃ a, reqV (ℓ, x) ((p a).1, dig (p a).2) i :=
       ⟨fun h i _ => h i, fun h i => h i (mem_univ i)⟩
     unfold hitL
     by_cases h1 : (∑ i, if (p i).1 = ℓ then 1 else 0) = v
     · rw [if_pos h1]; exact if_congr ((and_iff_right h1).trans hc) rfl rfl
     · rw [if_neg h1, if_neg (fun h => h1 h.1)]
   rw [Finset.sum_congr rfl (fun p _ => e p)]
-  rw [sum_hits_ie1 (fun y : LR C => y.1 = ℓ) n v (univ : Finset (Fin 7)).powerset
+  rw [sum_hits_ie1 (fun y : LR C => y.1 = ℓ) n v (univ : Finset (Fin 6)).powerset
     (fun S => (-1 : ℚ) ^ S.card) (fun S y => wS dig ℓ x S y) _ (fun p => ind_cov dig ℓ x p)]
   rw [Finset.powerset_univ]
   congr 1
@@ -184,7 +184,7 @@ theorem gcnt_ie (n : ℕ) (ℓ : Fin 64) (v : ℕ) (x : Fin 7 → ℕ) :
 
 /-- **`f`**: `locf n 0 v = C(n,v) · ∑_e ∑_S (-1)^|S| Ac^v Dc^(n-v)`. -/
 theorem locf_ie (n v : ℕ) :
-    (locf dig n 0 v : ℚ) = (n.choose v : ℚ) * ∑ e : C, ∑ S : Finset (Fin 7),
+    (locf dig n 0 v : ℚ) = (n.choose v : ℚ) * ∑ e : C, ∑ S : Finset (Fin 6),
       (-1 : ℚ) ^ S.card * (AcG dig (dig e) S : ℚ) ^ v * (DcA (AcG dig) (dig e) S : ℚ) ^ (n - v) := by
   rw [locf_eq_g]; push_cast
   rw [Finset.mul_sum]
@@ -192,7 +192,7 @@ theorem locf_ie (n v : ℕ) :
 
 /-- **`f2`** (max identity): `x = max(dig e1, dig e2)`. -/
 theorem locf2_ie (n v : ℕ) :
-    (locf2 dig n 0 v : ℚ) = (n.choose v : ℚ) * ∑ e1 : C, ∑ e2 : C, ∑ S : Finset (Fin 7),
+    (locf2 dig n 0 v : ℚ) = (n.choose v : ℚ) * ∑ e1 : C, ∑ e2 : C, ∑ S : Finset (Fin 6),
       (-1 : ℚ) ^ S.card * (AcG dig (vmax (dig e1) (dig e2)) S : ℚ) ^ v *
         (DcA (AcG dig) (vmax (dig e1) (dig e2)) S : ℚ) ^ (n - v) := by
   rw [locf2_eq_max]; push_cast
@@ -202,9 +202,9 @@ theorem locf2_ie (n v : ℕ) :
   exact Finset.sum_congr rfl (fun e2 _ => gcnt_ie dig n 0 v (vmax (dig e1) (dig e2)))
 
 /-- **`F3`**: one target at leaf `0`, `x` priors pinned at `canon d`. -/
-theorem locF_ie (n : ℕ) (d : Fin 6) (v x : ℕ) :
+theorem locF_ie (n : ℕ) (d : Fin 5) (v x : ℕ) :
     (locF dig n 0 (canon d) v x : ℚ) = (n.choose v : ℚ) * ((n - v).choose x : ℚ) *
-      ∑ e : C, ∑ S : Finset (Fin 7), (-1 : ℚ) ^ S.card * (AcG dig (dig e) S : ℚ) ^ v *
+      ∑ e : C, ∑ S : Finset (Fin 6), (-1 : ℚ) ^ S.card * (AcG dig (dig e) S : ℚ) ^ v *
         (FcA (AcG dig) (dig e) S d : ℚ) ^ x * (D62A (AcG dig) (dig e) S d : ℚ) ^ (n - v - x) := by
   unfold locF
   push_cast
@@ -215,11 +215,11 @@ theorem locF_ie (n : ℕ) (d : Fin 6) (v x : ℕ) :
   have ep : ∀ p : Fin n → LR C,
       (if hitL p 0 = v ∧ hitL p (canon d) = x ∧ covAll dig (0, e) p then (1 : ℚ) else 0) =
       if (∑ i, if (p i).1 = 0 then 1 else 0) = v ∧ (∑ i, if (p i).1 = canon d then 1 else 0) = x then
-        (if ∀ i ∈ (univ : Finset (Fin 7)), ∃ a, reqV (0, dig e) ((p a).1, dig (p a).2) i then (1 : ℚ) else 0)
+        (if ∀ i ∈ (univ : Finset (Fin 6)), ∃ a, reqV (0, dig e) ((p a).1, dig (p a).2) i then (1 : ℚ) else 0)
       else 0 := by
     intro p
     have hc : covAll dig (0, e) p ↔
-        ∀ i ∈ (univ : Finset (Fin 7)), ∃ a, reqV (0, dig e) ((p a).1, dig (p a).2) i :=
+        ∀ i ∈ (univ : Finset (Fin 6)), ∃ a, reqV (0, dig e) ((p a).1, dig (p a).2) i :=
       ⟨fun h i _ => h i, fun h i => h i (mem_univ i)⟩
     unfold hitL
     by_cases h1 : (∑ i, if (p i).1 = 0 then 1 else 0) = v ∧ (∑ i, if (p i).1 = canon d then 1 else 0) = x
@@ -228,7 +228,7 @@ theorem locF_ie (n : ℕ) (d : Fin 6) (v x : ℕ) :
     · rw [if_neg h1, if_neg (fun h => h1 ⟨h.1, h.2.1⟩)]
   rw [Finset.sum_congr rfl (fun p _ => ep p)]
   rw [sum_hits_ie2 (fun y : LR C => y.1 = 0) (fun y : LR C => y.1 = canon d) hdis n v x
-    (univ : Finset (Fin 7)).powerset (fun S => (-1 : ℚ) ^ S.card) (fun S y => wS dig 0 (dig e) S y) _
+    (univ : Finset (Fin 6)).powerset (fun S => (-1 : ℚ) ^ S.card) (fun S y => wS dig 0 (dig e) S y) _
     (fun p => ind_cov dig 0 (dig e) p)]
   rw [Finset.powerset_univ]
   congr 1
@@ -242,7 +242,7 @@ theorem locF_ie (n : ℕ) (d : Fin 6) (v x : ℕ) :
     apply Finset.sum_congr rfl; intro y _
     by_cases ha : y.1 = 0
     · have hb : ¬ y.1 = canon d := hdis y ha
-      simp [ha, hb, (canon_ne_zero d).symm]
+      simp [ha, (canon_ne_zero d).symm]
     · by_cases hb : y.1 = canon d <;> simp [ha, hb, canon_ne_zero d]
   rw [W_same, h2, h0]; ring
 

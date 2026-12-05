@@ -1,21 +1,20 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsCompleteness
 
 /-!
-# `S = 2,899 B` Budgets (EXT-11): Completeness and Compression Budgets — COMPLETE
+# `S = 2,883 B` Budgets (`bgs9l5-2883`): Completeness and Compression Budgets — COMPLETE
 
 Under the RV64IM refinement contracts `OutputRefines` / `CompRefines` (the images compute `idealProgram` and spend
-exactly `compBlocks`), for the memoized-path-rejection signer of `CONTRACT_2899_DELTA_MEMO_L3.md`:
+exactly `compBlocks`), for the memoized-path-rejection signer (`9L5` butterfly, `K = 2300`, `htN 3 = 418`):
 
 * `submission_completeness` — `submission.Completeness` (`≥ 1 - 2^-128` over all `2^256` messages, every key).
   Proof (`BudgetsCompleteness`): the memo never changes the returned signature (`Scheme.evalWithAnswerFn_signIdeal_eq_plain`);
-  concentration of the shared rejected-path sets by a union bound over `n_l/8`-subsets of prefixes (no i.i.d.
-  assumption), then a union bound over messages with `(1 - p_acc/2)^(2^27)` per message; total
-  `4 · 2^-1144 + 2^-200 ≤ 2^-128`.
+  concentration of the shared rejected-path sets by a union bound over `n_l/16`-subsets of prefixes (`≤ 4 · 2^-362`,
+  no i.i.d. assumption), message no-good-trial tail `≤ 2^-150`, and capped pattern tail `≤ 2^-129`; total `≤ 2^-128`.
 * `submission_compressionBudgets` — `submission.CompressionBudgets`:
-  keygen `391,967 ≤ 395,263` (deterministic); sign `E[2^(16 N / 3,744,996)] ≤ 2^15.8168 ≤ 2^16`
+  keygen `394,507 ≤ 395,263` (deterministic); sign `E[2^(16 N / 3,744,996)] ≤ 65133.66 ≤ 2^16`
   (`BudgetsSign*`: lazy-oracle moment with a potential over the number of path rejections).
-* `submission_verificationCompressionLimit` — every verify run spends `≤ 2,356` blocks and
-  `5024 · 2356 ≤ 4121 · 2892`.
+* `submission_verificationCompressionLimit` — every verify run spends `≤ 2,364` blocks and
+  `5024 · 2364 ≤ 4121 · 2883`.
 
 The un-memoized (frozen v1) signer's SIGN budget is false (`sign_retry_ratio_gt_one`; and a layer-3-only memo is
 false too, `analysis/lb_l3only.py`), which is why `signIdeal` memoizes layers 2 and 3.
@@ -101,7 +100,8 @@ private theorem evalWithAnswerFn_honest_sign_comp (href : OutputRefines) (hcomp 
     change (evalWithAnswerFn h (keygenIdeal sk)).isSome = true
     rcases evalWithAnswerFn_keygenIdeal_exists h sk with ⟨pk, hpk⟩
     rw [hpk]; rfl
-  exact evalWithAnswerFn_honest_sign_comp_aux submission h sk msg _ hkg (hcomp h .sign (sk, msg))
+  exact evalWithAnswerFn_honest_sign_comp_aux submission h sk msg _ hkg
+    ((hcomp h .sign (sk, msg)).trans (PublicScheme.compBlocks_public_sign h (sk, msg)))
 
 private theorem withRandomOracle_map' {α β : Type} (f : α → β) (oa : OracleComp HashSpec α) :
     withRandomOracle (f <$> oa) = f <$> withRandomOracle oa := by
@@ -115,7 +115,7 @@ private theorem moment_of_bound (lambda budget count : Nat) (hpos : 0 < budget)
   apply (div_le_iff₀ (by exact_mod_cast hpos : (0 : ℝ) < budget)).mpr
   exact mul_le_mul_of_nonneg_left (by exact_mod_cast hle) (Nat.cast_nonneg lambda)
 
-/-- **Compression budgets** (`.keygen` deterministic `391,967 ≤ 395,263`; `.sign` memoized PR moment `≤ 2^16`). -/
+/-- **Compression budgets** (`.keygen` deterministic `394,507 ≤ 395,263`; `.sign` memoized PR moment `≤ 2^16`). -/
 theorem submission_compressionBudgets (href : OutputRefines) (hcomp : CompRefines) :
     submission.CompressionBudgets := by
   intro sk program budget hbudget
@@ -192,11 +192,14 @@ theorem submission_keygenBudget (hcomp : CompRefines) :
   exact moment_of_bound COMPRESSION_TAIL_PARAMETER BUDGET_KEYGEN KEYGEN_PAD_BLOCKS
     (by unfold BUDGET_KEYGEN; norm_num) keygen_pad_blocks_le
 
-/-- **Verification compression limit**: every verify input spends `≤ 2,356` blocks, `5024 · 2356 ≤ 4121 · 2892`. -/
+/-- **Verification compression limit**: every verify input spends `≤ 2,364` blocks, `5024 · 2364 ≤ 4121 · 2883`. -/
 theorem submission_verificationCompressionLimit (hcomp : CompRefines) :
     submission.VerificationCompressionLimit := by
   intro h input
-  rw [hcomp h .verify input]
-  exact le_trans (Nat.mul_le_mul_left _ (compBlocks_verifyIdeal_le h input)) verify_blocks_le
+  obtain ⟨msg, pk, w⟩ := input
+  rw [hcomp h .verify (msg, pk, w)]
+  have hle : compBlocks h (verifyIdeal (msg, pk, PublicWire.widen w)) ≤ VERIFY_MAX_BLOCKS :=
+    compBlocks_verifyIdeal_le h (msg, pk, PublicWire.widen w)
+  exact le_trans (Nat.mul_le_mul_left VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR hle) verify_blocks_le
 
 end ShrincsGolfCandidate.Bgs4.Budgets

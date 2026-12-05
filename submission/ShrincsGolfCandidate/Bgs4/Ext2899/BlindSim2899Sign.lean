@@ -43,7 +43,7 @@ open scoped BigOperators ENNReal
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1200000
-attribute [local irreducible] M_FTS M_WOTS buildL3CacheM signTryLoop signTryLoopMemo encodeSig mkParsedSig
+
 /-! ### 1. The plain program and the interface -/
 
 /-- A sign program of the 2,899 B scheme. -/
@@ -109,24 +109,23 @@ theorem queryTrace_eq_queriedOn (h : Hash) {α : Type} (oa : OracleComp HashSpec
     queryTrace h oa = queriedOn h oa := rfl
 
 /-- (b) for `Scheme.signIdeal`: its trace is a sublist of the plain signer's. -/
-
 theorem queriedOn_signIdealMemo_sublist (h : Hash) (x : SecretKey × Message) :
     (queriedOn h (signIdealMemo x)).Sublist (queriedOn h (signPlain x)) := by
   rcases x with ⟨sk, msg⟩
   rw [← queryTrace_eq_queriedOn, ← queryTrace_eq_queriedOn]
   unfold signIdealMemo signPlain signIdeal signIdealPlain
-  dsimp only
   rw [queryTrace_query_bind, queryTrace_query_bind]
   refine List.Sublist.cons_cons _ ?_
-  simp only [queryTrace_bind]
-  refine List.Sublist.append (List.Sublist.refl _) ?_
-  refine List.Sublist.append
-    (queryTrace_signTryLoopMemo_sublist h (skSeedOf sk) (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg
-      (evalWithAnswerFn h (buildL3CacheM (skSeedOf sk))) rfl M_FTS 0 MemoPR.empty 0 (memoSound_empty h (skSeedOf sk))) ?_
-  cases evalWithAnswerFn h (signTryLoopMemo (skSeedOf sk) (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg
-      (evalWithAnswerFn h (buildL3CacheM (skSeedOf sk))) M_FTS 0 MemoPR.empty 0) with
-  | none => exact List.nil_sublist _
-  | some _ => exact List.nil_sublist _
+  rw [queryTrace_bind, queryTrace_bind]
+  have hm := memoSound_empty h (skSeedOf sk)
+  have hsub := queryTrace_signTryLoopMemo_sublist h (skSeedOf sk) (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg
+    M_FTS 0 MemoPR.empty 0 hm
+  rcases evalWithAnswerFn_signTryLoopMemo_eq h (skSeedOf sk) (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg
+      M_FTS 0 MemoPR.empty 0 hm with h0 | heq
+  · rw [h0]
+    exact List.Sublist.append hsub (List.nil_sublist _)
+  · rw [heq]
+    exact List.Sublist.append hsub (List.Sublist.refl _)
 
 /-- (c) for `Scheme.signIdeal`. -/
 theorem calls_signIdealMemo_pos (h : Hash) (x : SecretKey × Message) : 1 ≤ calls h (signIdealMemo x) := by

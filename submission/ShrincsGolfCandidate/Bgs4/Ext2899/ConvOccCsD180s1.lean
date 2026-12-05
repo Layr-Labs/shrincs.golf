@@ -1,7 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.ConvOccVec12
 
-/-! EXT-2 shard: `clampedC160 fuD180 q = CsD180 q` for `q = 1..100` (`decide +kernel`). -/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.ConvOcc
 
 theorem clampedD180_1 : clampedC160 fuD180 1 = CsD180 1 := by decide +kernel

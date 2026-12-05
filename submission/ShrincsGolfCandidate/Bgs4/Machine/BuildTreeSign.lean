@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Machine.BuildTree
 
 /-!
-# `S = 2,899 B` `ht_build_tree` on the merged layers `0..2` (`BuildTreeSign`)
+# `S = 2,883 B` (`9L5`) `ht_build_tree` on the merged layers `0..2` (`BuildTreeSign`)
 
 Sign-side companion of `BuildTree.lean` (not needed by `Certificate` through `keygen`; consumed by `SignProof`).
 - `hbtPrologue_spec` / `hbtEpilogue_spec`: the `rel 0..9` prologue and the `hbt_tree_done` epilogue (`rel 233..239`).
@@ -28,8 +28,8 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
 /-- `ht_build_tree` prologue (`rel 0..9`): push `ra, s6..s9`, `a7 ← 1`, `s6 ← 0`, `s7 ← 2^height`. -/
-theorem hbtPrologue_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem hbtPrologue_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (height : Nat) (hh1 : 1 ≤ height) (hh2 : height ≤ 10)
     (s : MachineState) (hpc : s.pc = base)
     (hsp_al : (s.getReg .x2).toNat % 8 = 0)
@@ -158,10 +158,10 @@ theorem hbtPrologue_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
   exact ⟨s1, hstPro, hpc1, hregsPro, hmemPro, hsp_saved, hs1_2, hs1_22, hs1_23, hs1_17⟩
 
 /-- `hbt_tree_done` epilogue (`rel 233..239`): pop `ra, s6..s9`, `sp += 48`, `ret`. -/
-theorem hbtEpilogue_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem hbtEpilogue_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (sp : Word) (hsp_al : sp.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp.toNat - 48) (hsp_hi : sp.toNat ≤ MEMORY_BYTES)
-    (s2 : MachineState) (hpc : s2.pc = base + BitVec.ofNat 64 (4 * (233 + cs)))
+    (s2 : MachineState) (hpc : s2.pc = base + BitVec.ofNat 64 (4 * 233))
     (hx2 : s2.getReg .x2 = sp - 48#64) :
     ∃ t : MachineState,
       Steps image s2 7 7 t ∧
@@ -178,7 +178,7 @@ theorem hbtEpilogue_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
     have h48 : (sp - 48#64).toNat = sp.toNat - 48 := by
       rw [BitVec.toNat_sub, show (48#64 : Word).toNat = 48 from rfl]; unfold MEMORY_BYTES at hsp_hi; omega
     rw [BitVec.toNat_add, h48, bv_ofNat_toNat_small (by omega)]; unfold MEMORY_BYTES at hsp_hi; omega
-  have hsubEpi := lay.seg7_epi_sub
+  have hsubEpi := lay.seg7_sub 4 6 (by decide)
   have hoblEpi : hbtSymEpilogue.res.obligs s2 := by
     simp only [Result.obligs, hbtSymEpilogue.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hx2, BitVec.add_zero]
     exact ⟨accessValid_of_nat _ 8 (by rw [show (32#64 : Word) = BitVec.ofNat 64 32 from rfl, hsp_sub_nat 32 (by omega)]; omega)
@@ -192,11 +192,11 @@ theorem hbtEpilogue_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
       accessValid_of_nat _ 8 (by have h0 := hsp_sub_nat 0 (by omega); simp only [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero, Nat.add_zero] at h0; omega)
         (by have h0 := hsp_sub_nat 0 (by omega); simp only [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero, Nat.add_zero] at h0; omega)⟩
   have hstEpi := symRun_reloc hbtSymEpilogue hbtIndepEpilogue hsubEpi s2 hpc hoblEpi
-  set s4 := hbtSymEpilogue.res.st.toState s2 (hbtSymEpilogue.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (233 + cs)) - 0x1000#64))
-  have hpc4 : s4.pc = base + BitVec.ofNat 64 (4 * (239 + cs)) := by
-    simp only [s4, SymState.toState_pc, hbtSymEpilogue.res, E.eval]; simpa [show 233 + cs + 6 = 239 + cs by omega] using bv_reloc_idx base (233 + cs) 6
-  have hstRet := Steps.of_ret lay.hSeg7_tail 6 hbtSeg7_tail_6 s4
-    (by rw [hpc4, BitVec.add_assoc, bv_ofNat_add]; exact congrArg (fun n => base + BitVec.ofNat 64 n) (by omega))
+  set s4 := hbtSymEpilogue.res.st.toState s2 (hbtSymEpilogue.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (229 + 4)) - 0x1000#64))
+  have hpc4 : s4.pc = base + BitVec.ofNat 64 (4 * (229 + 10)) := by
+    simp only [s4, SymState.toState_pc, hbtSymEpilogue.res, E.eval]; exact bv_reloc_idx base (229 + 4) 6
+  have hstRet := Steps.of_ret lay.hSeg7 10 hbtSeg7_10 s4
+    (by rw [hpc4, BitVec.add_assoc, bv_ofNat_add])
   have hregsEpi : RegsPreserved [.x1, .x2, .x22, .x23, .x24, .x25] s2 s4 := SymState.regsPreserved hbtPresEpilogue s2 _
   have hmemEpi : ∀ a, s4.getMem a = s2.getMem a := SymState.memEq_of_nil hbtMemNilEpilogue s2 _
   have h_ra : s4.getReg .x1 = s2.getMem (sp - 48#64) := by
@@ -234,11 +234,11 @@ theorem ChildAt.of_eq {s t : MachineState} {l r : Node} (h : ChildAt s l r)
 
 /-- Merged-root store (`layer ≠ 3`, top merge `h + 1 = height`): `rel 159..161`, `170..190` → `hbt_tree_done`
     (`rel 233`). The left child (from `TSTACK[h]`) and the right child (`a4..a6`) go to `CHILD`; nothing is hashed. -/
-theorem hbtMergeChild_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem hbtMergeChild_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (layer height h : Nat) (left right : Node)
     (hl : layer < 16) (hlm : layer ≠ 3) (hh1 : 1 ≤ height) (hh2 : height ≤ 10) (hlast : h + 1 = height)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * (159 + cs)))
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 159))
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 layer)
     (hs3 : s.getReg .x19 = BitVec.ofNat 64 height)
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 h)
@@ -251,28 +251,28 @@ theorem hbtMergeChild_spec {image : Image} {base rcBase wsnBase hrBase : Word} {
     (ht16 : s.getMem (ADDR_TSTACK + BitVec.ofNat 64 (32 * h + 16)) = BitVec.ofNat 64 (nodeHiBit left)) :
     ∃ t : MachineState,
       Steps image s 24 24 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (233 + cs)) ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 233) ∧
       ChildAt t left right ∧
       RegsPreserved [.x5, .x6, .x25, .x28, .x29, .x30] s t ∧
       MemEqOutside [(0x2a40, 0x2a80)] s t := by
   obtain ⟨t1, hst1, hpc1, h25, h28, h29, h30, hregs1, hmem1⟩ :=
     hbtMergeLoad_spec lay height h 0 left hh1 hh2 (by omega) (by omega) s hpc hs3 hs8 hs9 ht0 ht8 ht16
   rw [if_pos hlast] at hpc1
-  have hsubMC := lay.seg6a_sub 21 2 (by decide)
+  have hsubMC := lay.seg6_sub 21 2 (by decide)
   have hstMC := symRun_reloc hbtSymMergeChk hbtIndepMergeChk hsubMC t1 hpc1 trivial
-  set t2 := hbtSymMergeChk.res.st.toState t1 (hbtSymMergeChk.res.pc.eval t1 + (base + BitVec.ofNat 64 (4 * (159 + cs + 21)) - 0x1000#64))
+  set t2 := hbtSymMergeChk.res.st.toState t1 (hbtSymMergeChk.res.pc.eval t1 + (base + BitVec.ofNat 64 (4 * (159 + 21)) - 0x1000#64))
   have hregsMC : RegsPreserved [.x5] t1 t2 := SymState.regsPreserved hbtPresMergeChk t1 _
   have hmemMC : ∀ a, t2.getMem a = t1.getMem a := SymState.memEq_of_nil hbtMemNilMergeChk t1 _
   have hne3 := bv_layer_ne_3 hl hlm
-  have hpc2 : t2.pc = base + BitVec.ofNat 64 (4 * (159 + cs + 23)) := by
+  have hpc2 : t2.pc = base + BitVec.ofNat 64 (4 * (159 + 23)) := by
     simp only [t2, SymState.toState_pc, hbtSymMergeChk.res, E.eval, CmpOp.eval, hregs1 .x9 (by decide), hs1,
       beq_false_of_ne hne3, Bool.false_eq_true, ↓reduceIte]
-    simpa [show 159 + cs + 21 + 2 = 159 + cs + 23 by omega] using bv_reloc_idx base (159 + cs + 21) 2
-  have hsubCS := lay.seg6a_sub 23 9 (by decide)
+    exact bv_reloc_idx base (159 + 21) 2
+  have hsubCS := lay.seg6_sub 23 9 (by decide)
   have hoblCS : hbtSymChildStore.res.obligs t2 := by
     simp [Result.obligs, hbtSymChildStore.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
   have hstCS := symRun_reloc hbtSymChildStore hbtIndepChildStore hsubCS t2 hpc2 hoblCS
-  set t3 := hbtSymChildStore.res.st.toState t2 (hbtSymChildStore.res.pc.eval t2 + (base + BitVec.ofNat 64 (4 * (159 + cs + 23)) - 0x1000#64))
+  set t3 := hbtSymChildStore.res.st.toState t2 (hbtSymChildStore.res.pc.eval t2 + (base + BitVec.ofNat 64 (4 * (159 + 23)) - 0x1000#64))
   have hregsCS : RegsPreserved [.x6] t2 t3 := SymState.regsPreserved hbtPresChildStore t2 _
   have hmemCS : MemEqOutside [(0x2a40, 0x2a80)] t2 t3 := by
     apply SymState.memEqOutside t2 _
@@ -291,7 +291,7 @@ theorem hbtMergeChild_spec {image : Image} {base rcBase wsnBase hrBase : Word} {
     (hregs1.trans (hregsMC.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
       (hregsCS.mono (by decide)) (fun _ h => h) (fun _ h => h),
     fun a ha => by rw [hmemCS a ha, hmemMC a, hmem1 a]⟩
-  · simp only [t3, SymState.toState_pc, hbtSymChildStore.res, E.eval]; simpa [show 159 + cs + 23 + 51 = 233 + cs by omega] using bv_reloc_idx base (159 + cs + 23) 51
+  · simp only [t3, SymState.toState_pc, hbtSymChildStore.res, E.eval]; exact bv_reloc_idx base (159 + 23) 51
   · simp [t3, SymState.toState_getMem, hbtSymChildStore.res, memEval, Addr.eval, E.eval, ADDR_CHILD, hx28]
   · simp [t3, SymState.toState_getMem, hbtSymChildStore.res, memEval, Addr.eval, E.eval, ADDR_CHILD, hx29]
   · simp [t3, SymState.toState_getMem, hbtSymChildStore.res, memEval, Addr.eval, E.eval, ADDR_CHILD, hx30]
@@ -351,12 +351,12 @@ def HbtMergedPost (s : MachineState) (targetLeaf : Option Nat) (layer ob ab sI h
     res.2.1.length = height ∧
     res.2.2.length = htL layer ∧
     (∀ ci < htL layer, NarrAt t (chainIdxNat layer ob sI ci) (res.2.2.getD ci 0)) ∧
-    (∀ h < height, NarrAt t (ab + h) (res.2.1.getD h 0) ∧ InMerkle (res.2.1.getD h 0)))
+    (∀ h < height, NarrAt t (ab + h) (res.2.1.getD h 0)))
 
 /-- Merged layers (`layer ≠ 3`, i.e. `0..2`): a whole `ht_build_tree` call lockstep-simulates `treeTopHM`
     (`Scheme.treeTopM`): the root is not hashed, its two children are left in `CHILD`. -/
-theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (skSeed : BitVec 128) (layer tree height ob ab sI : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat))
     (hl4 : layer < 4) (hlm : layer ≠ 3) (hh1 : 1 ≤ height) (hh2 : height ≤ 10)
@@ -378,7 +378,7 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
     (hsk1 : s.getMem 24#64 = skSeed.extractLsb' 64 64)
     (hN : s.getMem (htNAddr layer) = BitVec.ofNat 64 (htN layer))
     (hsave : ∀ tl, targetLeaf = some tl →
-      sI < htL layer ∧ 8 + layer < ob ∧ ob + htL layer - 1 ≤ ab ∧ ab + height ≤ N_NARR ∧
+      sI < htL layer ∧ 9 + layer < ob ∧ ob + htL layer - 1 ≤ ab ∧ ab + height ≤ N_NARR ∧
       s.getMem (ADDR_CTRS + 48#64) = BitVec.ofNat 64 sI ∧
       ∃ vf, saveV = some vf ∧ ∀ ci < htL layer, vf ci ≤ htW layer - 1 ∧
         (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = vf ci) :
@@ -423,7 +423,7 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
       ⟨(hdigs ci hci).1, by rw [hu.getByte_digits hsp_lo (lt_of_lt_of_le hci (htL_le_24 layer))]; exact (hdigs ci hci).2⟩⟩
   -- 1. left half `(k, 0)`
   have hleft := hbtSubtree_spec lay skSeed layer tree (k + 1) ob ab sI targetLeaf saveV sp
-    hl hl4 (Or.inr hlm) hh1 hh2 htl_lt htl_pres hsp_al hsp_lo hsp_hi hcfg k 0 s1 (by omega)
+    hl hl4 hh1 hh2 htl_lt htl_pres hsp_al hsp_lo hsp_hi hcfg k 0 s1 (by omega)
     (by have := hpow_succ; omega) (fun _ => by omega) (fun h3 => absurd h3 hlm) hpc1
     hs1_2 (by rw [hregsPro .x8 (by decide), hs0]) (by rw [hregsPro .x9 (by decide), hs1])
     (by rw [hregsPro .x18 (by decide), hs2])
@@ -464,7 +464,7 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
       have hhigh_s_2 : HighMemEqOutside (htBuildTreeMem sp) s u2 := (hhighPro.trans hhighL).trans hhighPush
       -- 3. right half `(k, 1)`
       have hright := hbtSubtree_spec lay skSeed layer tree (k + 1) ob ab sI targetLeaf saveV sp
-        hl hl4 (Or.inr hlm) hh1 hh2 htl_lt htl_pres hsp_al hsp_lo hsp_hi hcfg k 1 u2 (by omega)
+        hl hl4 hh1 hh2 htl_lt htl_pres hsp_al hsp_lo hsp_hi hcfg k 1 u2 (by omega)
         (by have := hpow_succ; omega) (fun _ => by omega) (fun h3 => absurd h3 hlm) hu2_pc
         (by rw [hregs_1_2 .x2 (by decide), hs1_2])
         (by rw [hregs_1_2 .x8 (by decide), hregsPro .x8 (by decide), hs0])
@@ -571,10 +571,10 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
               · rw [getD_append_sing, hlAuthLen]
                 by_cases hhk : h < k
                 · simp only [hhk, ↓reduceIte]
-                  exact ⟨hpresL _ _ (by omega) (by omega) (hlAu h hhk).1, (hlAu h hhk).2⟩
+                  exact hpresL _ _ (by omega) (by omega) (hlAu h hhk)
                 · have heqk : h = k := by omega
                   subst heqk; simp only [lt_irrefl, ↓reduceIte]
-                  exact ⟨hpres3 _ _ (by omega) hrAu, inMerkle_merkleNodeOf _⟩
+                  exact hpres3 _ _ (by omega) hrAu
             · -- target in the RIGHT half; the LEFT half wrote auth `k`
               have hneL : tl / 2 ^ k ≠ 0 := by omega
               have hret_eq : treeTopRet targetLeaf (k + 1) lRes rRes =
@@ -588,14 +588,13 @@ theorem htBuildTreeMerged_spec {image : Image} {base rcBase wsnBase hrBase : Wor
               · rw [getD_append_sing, hrAuthLen]
                 by_cases hhk : h < k
                 · simp only [hhk, ↓reduceIte]
-                  exact ⟨hpres3 _ _ (by omega) (hrAu h hhk).1, (hrAu h hhk).2⟩
+                  exact hpres3 _ _ (by omega) (hrAu h hhk)
                 · have heqk : h = k := by omega
                   subst heqk; simp only [lt_irrefl, ↓reduceIte]
-                  exact ⟨hpres3 _ _ (by omega)
+                  exact hpres3 _ _ (by omega)
                     (hnarrR.narrAt (by omega)
                       (hbtSubW_not_in htl hR (fun ci hci he => hcDisj ci hci h (by omega) he.symm) (fun h' hh' => by omega))
-                      ((hnarrPush (fun _ => False)).narrAt (by omega) (fun h => h) hlAu)),
-                    inMerkle_merkleNodeOf _⟩)).conseq
+                      ((hnarrPush (fun _ => False)).narrAt (by omega) (fun h => h) hlAu)))).conseq
           (m₂ := 13 + subtreeMaxSteps k + 31) le_rfl ?_
       rintro t res c ⟨u3, rRes, c2, c3, ⟨c2', ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hstR, hcyR⟩, _, rfl⟩, _,
         ⟨hpost, hst3, hcy3⟩, _, rfl⟩ _

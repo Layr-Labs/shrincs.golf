@@ -504,4 +504,71 @@ theorem M2_quad_closure :
         (47 / 25 : ℝ) / (4 * (2 ^ 129 * (33 * 2 ^ 122 + 1) / (33 * 2 ^ 122) ^ 2)) ≤ 4 := by
   norm_num
 
+/-! ### `bgs9l5-2883` (`S = 2,883 B`) snap-in checks
+
+Locked `9L5` Butterfly widths (`M_c = 138·2¹²¹`, `M_a = 138·2¹²⁰`, true-width step-1 `M_1 = 150·2¹²¹`,
+hit `474 / 2¹³⁶`), cap `c = 2/M_c + 2⁻¹⁷⁹ = (2⁵⁸ + 69)/(69·2¹⁷⁹)` (`≈ 3.7101u`), and `2⁻¹⁸²` FRAC
+bias slack. -/
+
+/-- Locked `bgs9l5-2883` widths (`M_c = 138·2¹²¹`, `M_a = 138·2¹²⁰`, `M_1 = 150·2¹²¹`, hit `474/2¹³⁶`). -/
+def widths2883 : Widths where
+  Mc := 138 * 2 ^ 121
+  Ma := 138 * 2 ^ 120
+  Ms := 2 ^ 128
+  M1 := 150 * 2 ^ 121
+  Mpk := 2 ^ 128
+  Mroot := 2 ^ 256
+  Mprf := 2 ^ 128
+  hitNum := 474
+  hitDen := 2 ^ 136
+
+theorem widths2883_pos : widths2883.Pos := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [widths2883]
+
+/-- Every non-`H_msg` tag of `bgs9l5-2883` costs at most `c − 2⁻¹⁸² = (2⁶¹ + 483)/(69·2¹⁸²)`. -/
+theorem bgs9l5_table :
+    tableCheck widths2883 (2 ^ 61 + 483) (69 * 2 ^ 182) = true := by
+  decide
+
+theorem bgs9l5_slack_eq :
+    fr (2 ^ 61 + 483) (69 * 2 ^ 182) + fr 1 (2 ^ 182) = fr (2 ^ 58 + 69) (69 * 2 ^ 179) := by
+  rw [fr_add (by norm_num) (by norm_num)]
+  unfold fr
+  rw [ENNReal.div_eq_div_iff (by norm_num) (by simp) (by norm_num) (by simp)]
+  norm_num
+
+theorem bgs9l5_stepCost (t : Tag) :
+    tagCost widths2883 t ≤ fr (2 ^ 61 + 483) (69 * 2 ^ 182) :=
+  tagCost_le widths2883_pos (by norm_num) bgs9l5_table t
+
+theorem bgs9l5_stepCost_biased (t : Tag) :
+    tagCost widths2883 t + fr 1 (2 ^ 182) ≤ fr (2 ^ 58 + 69) (69 * 2 ^ 179) := by
+  rw [← bgs9l5_slack_eq]
+  exact add_le_add (bgs9l5_stepCost t) le_rfl
+
+/-- `wavedWidths` (`M_1 = 2¹²⁹`) snap-in check for `bgs9l5-2883` at the Merkle row `(M_a + 1)/M_a²`. -/
+theorem bgs9l5_waved_table :
+    tableCheck (wavedWidths (138 * 2 ^ 121) (138 * 2 ^ 120) 474 8)
+      (138 * 2 ^ 120 + 1) ((138 * 2 ^ 120) ^ 2) = true := by
+  decide
+
+theorem bgs9l5_waved_stepCost (t : Tag) :
+    tagCost (wavedWidths (138 * 2 ^ 121) (138 * 2 ^ 120) 474 8) t ≤
+      fr (138 * 2 ^ 120 + 1) ((138 * 2 ^ 120) ^ 2) :=
+  tagCost_le (wavedWidths_pos (by norm_num) (by norm_num)) (by norm_num) bgs9l5_waved_table t
+
+/-- `bgs9l5-2883` (`K96_v3443`) max-form check in units of `u = 2⁻¹²⁹`: at `μ ≤ 1.37u`, `ρ ≤ 1.07`,
+    `ρμ² + (c − μ)² ≤ (8 − c − μ)²` and `8 − c − μ ≥ 0`. -/
+theorem bgs9l5_maxForm_rho :
+    (0 : ℝ) ≤ 2 * 4 - (2 ^ 58 + 69 : ℝ) / (69 * 2 ^ 50) - 137 / 100 ∧
+      107 / 100 * (137 / 100 : ℝ) ^ 2 + ((2 ^ 58 + 69 : ℝ) / (69 * 2 ^ 50) - 137 / 100) ^ 2 ≤
+        (2 * 4 - (2 ^ 58 + 69 : ℝ) / (69 * 2 ^ 50) - 137 / 100) ^ 2 := by
+  norm_num
+
+/-- `E[Y²] ≤ 3.86 u²` closes `bgs9l5-2883` even without a bound on `μ` (`expect_max_le_quad`). -/
+theorem bgs9l5_quad_closure :
+    (2 ^ 58 + 69 : ℝ) / (69 * 2 ^ 50) +
+        (386 / 100 : ℝ) / (4 * ((2 ^ 58 + 69 : ℝ) / (69 * 2 ^ 50))) ≤ 4 := by
+  norm_num
+
 end ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel

@@ -365,14 +365,14 @@ theorem ideal_secure_maxform_r97_avg (P : Prm G D) (covered : List D → D → P
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L : Nat) {cc B q m₂ : ℝ≥0∞}
     (hoth : expectedValue P.oth (fun b => ind (b = true)) ≤ cc)
-    (hMF : MaxFormHyp P covered L (2 ^ 34 + 2 ^ 22) cc B)
-    (hFM : DetFMHyp P adv Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
-    (hC2 : Cov2Hyp P covered L (2 ^ 34 + 2 ^ 22) m₂)
+    (hMF : MaxFormHyp P covered L (2 ^ 31 + 2 ^ 20) cc B)
+    (hFM : DetFMHyp P adv Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31)
+    (hC2 : Cov2Hyp P covered L (2 ^ 31 + 2 ^ 20) m₂)
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
     Pr[detBad covered | detGame P adv Q L] ≤
       (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
         (θ * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ⁻¹ * m₂) := by
-  refine (detGame_bad_le_avg P covered hmono adv Q L (2 ^ 34 + 2 ^ 22) cc hoth θ hθ0 hθt).trans ?_
+  refine (detGame_bad_le_avg P covered hmono adv Q L (2 ^ 31 + 2 ^ 20) cc hoth θ hθ0 hθt).trans ?_
   refine add_le_add (add_le_add (mul_le_mul' le_rfl hMF) (tail_cap_le hFM hq hQq))
     (add_le_add (mul_le_mul' le_rfl (ev_sq_le_of_FM hFM)) (mul_le_mul' le_rfl hC2))
 
@@ -381,9 +381,9 @@ theorem ideal_secure_maxform_r97_avg_target (P : Prm G D) (covered : List D → 
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L bits : Nat) {cc B q m₂ : ℝ≥0∞}
     (hoth : expectedValue P.oth (fun b => ind (b = true)) ≤ cc)
-    (hMF : MaxFormHyp P covered L (2 ^ 34 + 2 ^ 22) cc B)
-    (hFM : DetFMHyp P adv Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
-    (hC2 : Cov2Hyp P covered L (2 ^ 34 + 2 ^ 22) m₂)
+    (hMF : MaxFormHyp P covered L (2 ^ 31 + 2 ^ 20) cc B)
+    (hFM : DetFMHyp P adv Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31)
+    (hC2 : Cov2Hyp P covered L (2 ^ 31 + 2 ^ 20) m₂)
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤)
     (harith : (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
         (θ * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ⁻¹ * m₂) ≤ (Q : ℝ≥0∞) / 2 ^ bits) :

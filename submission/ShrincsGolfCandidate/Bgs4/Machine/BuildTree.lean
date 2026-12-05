@@ -1,16 +1,16 @@
 import ShrincsGolfCandidate.Bgs4.Machine.BuildTreeSub
 
 /-!
-# `S = 2,899 B` (`D180-2899`) shared `ht_build_tree` subroutine and complete `keygen` verification
+# `S = 2,883 B` (`9L5`) shared `ht_build_tree` subroutine and complete `keygen` verification
 
-Port of the Wave D (`2,925 B`) `Machine/BuildTree.lean` onto the `2,899 B` machine, split over
-`BuildTreeDefs` (layout, footprints, symbolic blocks), `BuildTreeLeaf` (`leafM`, zero leaf),
+Port of `Machine/BuildTree.lean` onto the `2,883 B` (`9L5`) machine, split over
+`BuildTreeDefs` (layout, footprints, symbolic blocks), `BuildTreeLeaf` (`leafM`, pad leaf),
 `BuildTreeSub` (climb / auth / push / merge, `treehashM` subtree induction) and this file.
 
 Proves:
 1. `htBuildTree_spec`: on the non-merged top layer (`layer = 3`) with `targetLeaf = none` (the `keygen`
    call, `s4 = -1`), the shared `ht_build_tree` RV64IM subroutine (`240` instructions, identical in
-   `keygenImage` at `KG_PC_ht_build_tree = 0x1148` and `signImage` at `SG_PC_ht_build_tree = 0x20d8` modulo its
+   `keygenImage` at `KG_PC_ht_build_tree = 0x1148` and `signImage` at `SG_PC_ht_build_tree = 0x20f0` modulo its
    7 PC-relative `call`s) lockstep-simulates `Scheme.treehashM skSeed layer tree none none height 0`, including
    the zero-leaf padding (`HT_PARAMS[layer].N = htN layer` present leaves; leaf `≥ N` is the zero node and is
    not hashed) and `run_chain` with `thr = 1` (step 0 → `step1NodeOf`, later steps → `chainNodeOf`).
@@ -52,11 +52,11 @@ theorem hbtBodyClob_of_htBuildTreeClob (r : Reg)
 /-- Complete specification of the shared `ht_build_tree` RV64IM subroutine (valid for both
     `keygenImage` via `htBuildTreeLayout_keygen` and `signImage` via `htBuildTreeLayout_sign`,
     and for both `targetLeaf = none` and `targetLeaf = some tl`). -/
-theorem htBuildTree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
+theorem htBuildTree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
     (skSeed : BitVec 128) (layer tree height ob ab sI : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat))
-    (hl : layer < 16) (hskip : cs = 0 ∨ layer ≠ 3) (hh1 : 1 ≤ height) (hh2 : height ≤ 10)
+    (hl : layer < 16) (hh1 : 1 ≤ height) (hh2 : height ≤ 10)
     (hl3 : layer = 3) (htn : targetLeaf = none)
     (htl_lt : ∀ tl, targetLeaf = some tl → tl < 2 ^ height)
     (s : MachineState) (hpc : s.pc = base)
@@ -75,7 +75,7 @@ theorem htBuildTree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
     (hsk1 : s.getMem 24#64 = skSeed.extractLsb' 64 64)
     (hN : s.getMem (htNAddr layer) = BitVec.ofNat 64 (htN layer))
     (hsave : ∀ tl, targetLeaf = some tl →
-      sI < htL layer ∧ 8 + layer < ob ∧ ob + htL layer - 1 ≤ ab ∧ ab + height ≤ N_NARR ∧
+      sI < htL layer ∧ 9 + layer < ob ∧ ob + htL layer - 1 ≤ ab ∧ ab + height ≤ N_NARR ∧
       s.getMem (ADDR_CTRS + 48#64) = BitVec.ofNat 64 sI ∧
       ∃ vf, saveV = some vf ∧ ∀ ci < htL layer, vf ci ≤ htW layer - 1 ∧
         (s.getByte (ADDR_DIGITS + BitVec.ofNat 64 ci)).toNat = vf ci) :
@@ -108,8 +108,8 @@ theorem htBuildTree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
   have hsp_m40 : s.getReg .x2 + 0xffffffffffffffd8#64 = sp - 48#64 + 8#64 := by change sp + _ = _; bv_omega
   have hsp_m48 : s.getReg .x2 + 0xffffffffffffffd0#64 = sp - 48#64 := by change sp + _ = _; bv_omega
   have hsubPro := lay.seg0_sub 0 10 (by decide)
-  have hsubNA0 := lay.seg6a_sub 0 1 (by decide)
-  have hsubEpi := lay.seg7_epi_sub
+  have hsubNA0 := lay.seg6_sub 0 1 (by decide)
+  have hsubEpi := lay.seg7_sub 4 6 (by decide)
   have hoblPro : hbtSymPrologue.res.obligs s := by
     simp only [Result.obligs, hbtSymPrologue.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
       hsp_m16, hsp_m24, hsp_m32, hsp_m40, hsp_m48]
@@ -217,7 +217,7 @@ theorem htBuildTree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
     · unfold chainIdxNat at h; split_ifs at h <;> omega
     · unfold chainIdxNat; split_ifs <;> omega
   have hsub := hbtSubtree_spec lay skSeed layer tree height ob ab sI targetLeaf saveV sp
-    hl (by omega) hskip hh1 hh2 htl_lt (fun _ h => by rw [htn] at h; cases h) hsp_al hsp_lo hsp_hi hcfg height 0 s1 le_rfl (by simp)
+    hl (by omega) hh1 hh2 htl_lt (fun _ h => by rw [htn] at h; cases h) hsp_al hsp_lo hsp_hi hcfg height 0 s1 le_rfl (by simp)
     (fun hne => absurd hl3 hne) (fun _ _ h => by rw [htn] at h; cases h) hpc1
     hs1_2 (by rw [hregsPro .x8 (by decide), hs0]) (by rw [hregsPro .x9 (by decide), hs1])
     (by rw [hregsPro .x18 (by decide), hs2])
@@ -234,17 +234,17 @@ theorem htBuildTree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
   have hpro_sub := SimRun.steps_then hstPro hsub
   have hfinal := SimRun.then_steps hpro_sub
     (f := fun s2 =>
-      let s3 := hbtSymNoAuth0.res.st.toState s2 (hbtSymNoAuth0.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (159 + cs + 0)) - 0x1000#64))
-      let s4 := hbtSymEpilogue.res.st.toState s3 (hbtSymEpilogue.res.pc.eval s3 + (base + BitVec.ofNat 64 (4 * (233 + cs)) - 0x1000#64))
+      let s3 := hbtSymNoAuth0.res.st.toState s2 (hbtSymNoAuth0.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (159 + 0)) - 0x1000#64))
+      let s4 := hbtSymEpilogue.res.st.toState s3 (hbtSymEpilogue.res.pc.eval s3 + (base + BitVec.ofNat 64 (4 * (229 + 4)) - 0x1000#64))
       s4.setPC (s4.getReg .x1 &&& ~~~1#64))
     (k := 8) (cyc := 8)
     (fun s2 _ _ ⟨_, ⟨hs2_pc, _, hs2_24, _, _, _, _, _, hregsS, _, _, _, _, _, _, _, _⟩, _, _⟩ _ => by
       have hstNA0 := symRun_reloc hbtSymNoAuth0 hbtIndepNoAuth0 hsubNA0 s2 hs2_pc trivial
-      set s3 := hbtSymNoAuth0.res.st.toState s2 (hbtSymNoAuth0.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (159 + cs + 0)) - 0x1000#64))
-      have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * (233 + cs)) := by
+      set s3 := hbtSymNoAuth0.res.st.toState s2 (hbtSymNoAuth0.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (159 + 0)) - 0x1000#64))
+      have hpc3 : s3.pc = base + BitVec.ofNat 64 (4 * (229 + 4)) := by
         simp only [s3, SymState.toState_pc, hbtSymNoAuth0.res, E.eval, CmpOp.eval,
           hs2_24, hregsS .x19 (by decide), hregsPro .x19 (by decide), hs3, beq_self_eq_true, ↓reduceIte]
-        simpa [show 159 + cs + 0 + 74 = 233 + cs by omega] using bv_reloc_idx base (159 + cs + 0) 74
+        exact bv_reloc_idx base (159 + 0) 74
       have hs3_2 : s3.getReg .x2 = sp - 48#64 := by
         rw [SymState.regsPreserved hbtPresNoAuth0 s2 _ .x2 (by simp), hregsS .x2 (by decide), hs1_2]
       have hoblEpi : hbtSymEpilogue.res.obligs s3 := by
@@ -260,16 +260,16 @@ theorem htBuildTree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
           accessValid_of_nat _ 8 (by have h0 := hsp_sub_nat 0 (by omega); simp only [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero, Nat.add_zero] at h0; omega)
             (by have h0 := hsp_sub_nat 0 (by omega); simp only [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero, Nat.add_zero] at h0; omega)⟩
       have hstEpi := symRun_reloc hbtSymEpilogue hbtIndepEpilogue hsubEpi s3 hpc3 hoblEpi
-      set s4 := hbtSymEpilogue.res.st.toState s3 (hbtSymEpilogue.res.pc.eval s3 + (base + BitVec.ofNat 64 (4 * (233 + cs)) - 0x1000#64))
-      have hpc4 : s4.pc = base + BitVec.ofNat 64 (4 * (239 + cs)) := by
-        simp only [s4, SymState.toState_pc, hbtSymEpilogue.res, E.eval]; simpa [show 233 + cs + 6 = 239 + cs by omega] using bv_reloc_idx base (233 + cs) 6
-      have hstRet := Steps.of_ret lay.hSeg7_tail 6 hbtSeg7_tail_6 s4
-        (by rw [hpc4, BitVec.add_assoc, bv_ofNat_add]; exact congrArg (fun n => base + BitVec.ofNat 64 n) (by omega))
+      set s4 := hbtSymEpilogue.res.st.toState s3 (hbtSymEpilogue.res.pc.eval s3 + (base + BitVec.ofNat 64 (4 * (229 + 4)) - 0x1000#64))
+      have hpc4 : s4.pc = base + BitVec.ofNat 64 (4 * (229 + 10)) := by
+        simp only [s4, SymState.toState_pc, hbtSymEpilogue.res, E.eval]; exact bv_reloc_idx base (229 + 4) 6
+      have hstRet := Steps.of_ret lay.hSeg7 10 hbtSeg7_10 s4
+        (by rw [hpc4, BitVec.add_assoc, bv_ofNat_add])
       exact Steps.of_eq ((hstNA0.trans hstEpi).trans hstRet) rfl rfl)
   refine hfinal.conseq (m₂ := htBuildTreeMaxSteps height) (by unfold htBuildTreeMaxSteps; omega) ?_
   rintro t res c ⟨s2, c1, ⟨cSub, ⟨_, _, _, _, hs2_14, hs2_15, hs2_16, hs2_hout, hregsS, hhighS, hnarrS, hstkS, _, hinS, _, hstS, hcyS⟩, _, rfl⟩, _, rfl, rfl⟩ _
-  set s3 := hbtSymNoAuth0.res.st.toState s2 (hbtSymNoAuth0.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (159 + cs + 0)) - 0x1000#64))
-  set s4 := hbtSymEpilogue.res.st.toState s3 (hbtSymEpilogue.res.pc.eval s3 + (base + BitVec.ofNat 64 (4 * (233 + cs)) - 0x1000#64))
+  set s3 := hbtSymNoAuth0.res.st.toState s2 (hbtSymNoAuth0.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * (159 + 0)) - 0x1000#64))
+  set s4 := hbtSymEpilogue.res.st.toState s3 (hbtSymEpilogue.res.pc.eval s3 + (base + BitVec.ofNat 64 (4 * (229 + 4)) - 0x1000#64))
   have hregsNA0 : RegsPreserved [] s2 s3 := SymState.regsPreserved hbtPresNoAuth0 s2 _
   have hmemNA0 : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil hbtMemNilNoAuth0 s2 _
   have hregsEpi : RegsPreserved [.x1, .x2, .x22, .x23, .x24, .x25] s3 s4 := SymState.regsPreserved hbtPresEpilogue s3 _
@@ -330,7 +330,7 @@ theorem htBuildTree_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
       fun ci hci => (NarrEqExcept.of_eq (W := fun _ => False) hmem_s2_t).narrAt
         ((hcfg tl htl).1 ci hci) (fun h => h) (hCh ci hci),
       fun h hh => (NarrEqExcept.of_eq (W := fun _ => False) hmem_s2_t).narrAt
-        (by have := (hcfg tl htl).2.2.2.1; omega) (fun h => h) (hAu h hh).1⟩
+        (by have := (hcfg tl htl).2.2.2.1; omega) (fun h => h) (hAu h hh)⟩
 
 theorem HbtMemFrame.getMem_ge_sp {sp : Word} {W : Nat → Prop} {s t : MachineState}
     (h : HbtMemFrame sp W s t) (a : Word) (hge : sp.toNat ≤ a.toNat) (hsp : 0x46c0 ≤ sp.toNat) :
@@ -424,7 +424,7 @@ theorem keygen_execSim (sk : SecretKey) :
         exec.exit = .success ∧
         exec.cycles < CYCLE_LIMIT ∧
         exec.compressions = blks ∧
-        out = some (readOutput bgs4Sizes bgs4Layout .keygen exec.state))
+        out = some (readOutput pubSizes bgs4Layout .keygen exec.state))
       (Riscv.execute keygenImage CYCLE_LIMIT (initialState submission .keygen sk))
       (keygenIdeal sk) := by
   obtain ⟨hpc0, hsp0, hsk0, hsk1⟩ := initialState_keygen_props sk
@@ -438,7 +438,7 @@ theorem keygen_execSim (sk : SecretKey) :
   have hpc1 : s1.pc = 0x102c#64 := by simp [s1, kgSymPre.res, E.eval]
   have hregsPre : RegsPreserved [.x5, .x6, .x9, .x18, .x19, .x20, .x21, .x26, .x27] s0 s1 :=
     SymState.regsPreserved kgPresPre s0 _
-  -- the prelude writes `HT_PARAMS[3].N = 416` at `0x2dd0` (`keygen` runs no `init_tables`)
+  -- the prelude writes `HT_PARAMS[3].N = 418` at `0x2dd0` (`keygen` runs no `init_tables`)
   have hmemPre : MemEqOutside [(0x2dd0, 0x2dd8)] s0 s1 := by
     apply SymState.memEqOutside s0 _
     intro kv hkv a ha; have h1 := ha (0x2dd0, 0x2dd8) (by simp)
@@ -446,7 +446,7 @@ theorem keygen_execSim (sk : SecretKey) :
     rcases hkv with rfl
     simp only [Addr.eval, E.eval]; intro heq; rw [heq] at h1; simp at h1
   have hN1 : s1.getMem (htNAddr 3) = BitVec.ofNat 64 (htN 3) := by
-    rw [show htNAddr 3 = 11728#64 from rfl, show htN 3 = 416 from rfl]
+    rw [show htNAddr 3 = 11728#64 from rfl, show htN 3 = 418 from rfl]
     simp [s1, kgSymPre.res, memEval, Addr.eval, E.eval]
   have hstCall : Steps keygenImage s1 1 1 ((s1.setReg .x1 0x1030#64).setPC KG_PC_ht_build_tree) :=
     jal_step_of_word (w := 0x11c000ef#32) (off := 0x0011c#21)
@@ -457,7 +457,7 @@ theorem keygen_execSim (sk : SecretKey) :
     (setReg_regsPreserved (by decide) s1 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
   have hhbt := htBuildTree_spec htBuildTreeLayout_keygen (skSeedOf sk) 3 0 (htHeight 3) 0
     (s2.getReg .x8).toNat 0 none none
-    (by decide) (Or.inl rfl) (by decide) (by decide) rfl rfl (fun _ h => nomatch h) s2 rfl
+    (by decide) (by decide) (by decide) rfl rfl (fun _ h => nomatch h) s2 rfl
     (by rw [hregs_1_2 .x2 (by decide), hregsPre .x2 (by decide), hsp0, bv_ofNat_toNat_small (by unfold MEMORY_BYTES; omega)]; unfold MEMORY_BYTES; omega)
     (by rw [hregs_1_2 .x2 (by decide), hregsPre .x2 (by decide), hsp0, bv_ofNat_toNat_small (by unfold MEMORY_BYTES; omega)]; unfold MEMORY_BYTES; omega)
     (by rw [hregs_1_2 .x2 (by decide), hregsPre .x2 (by decide), hsp0, bv_ofNat_toNat_small (by unfold MEMORY_BYTES; omega)])
@@ -533,8 +533,9 @@ theorem keygen_output (h : Hash) (sk : SecretKey) :
   unfold Submission.run
   rw [show submission.image .keygen = keygenImage from rfl, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
   dsimp only
-  rw [if_pos hexit, show submission.sizes = bgs4Sizes from rfl, show submission.layout = bgs4Layout from rfl,
+  rw [if_pos hexit, show submission.sizes = pubSizes from rfl, show submission.layout = bgs4Layout from rfl,
     ← hout, show idealProgram .keygen sk = keygenIdeal sk from rfl]
+  rfl
 
 /-! Field lemmas for `Submission.run`, stated for an abstract `sub` so that no defeq check can
 unfold the concrete RISC-V execution (doing so on `submission` blows past 10 GiB RSS). -/
@@ -575,6 +576,7 @@ theorem keygen_calls (h : Hash) (sk : SecretKey) :
   have heq := (keygen_execSim sk).hashCalls_eq h
   have himg : submission.image .keygen = keygenImage := rfl
   rw [calls_eq_hashCalls, idealProgram_keygen, calls_run_keygen h submission sk, himg, heq]
+  exact le_of_eq rfl
 
 theorem keygen_termination (h : Hash) (sk : SecretKey) :
     (evalWithAnswerFn h (submission.run .keygen sk)).cycles < CYCLE_LIMIT := by

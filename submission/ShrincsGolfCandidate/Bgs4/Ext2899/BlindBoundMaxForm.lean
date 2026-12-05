@@ -26,8 +26,9 @@ through its tail.
 * `SelfCoverHyp`: one fresh digest is covered by an iid tape of length `L + N − 1` with
   probability `≤ η` (`XkT_prob_eq` reduces `Pr[Xk_k]` to exactly this).
 
-Section 5 records the `S = 2,899 B` per-tag table (`M_c = 134·2^121`, `M_a = 134·2^120`,
-hit `489/2^136`) and the `151·2^121` comparison.
+Section 5 records the `bgs9l5-2883` (`S = 2,883 B`) per-tag table (`M_c = 138·2^121`,
+`M_a = 138·2^120`, `M_1 = 150·2^121`, hit `474/2^136`, cap `c_2883 = (2^58 + 69)/(69·2^179)`) and
+the `151·2^121` comparison.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97
@@ -402,48 +403,74 @@ theorem ideal_secure_maxform_r97_target (P : Prm G D) (covered : List D → D �
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.R97
 
-/-! ### 5. `S = 2,899 B` per-tag table (`M_c = 134·2^121`, `M_a = 134·2^120`, hit `489/2^136`) -/
+/-! ### 5. `bgs9l5-2883` (`S = 2,883 B`) per-tag table (`M_c = 138·2^121`, `M_a = 138·2^120`, `M_1 = 150·2^121`, hit `474/2^136`) -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97.Table2899
 
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
+open ShrincsGolfCandidate.Bgs4.Security.WaveD.R2925 (cNum2883 cDen2883 w2883_stepCost_biased)
 open scoped ENNReal
 
-/-- 2,899 B widths: `M_c = 134·2^121`, `M_a = 134·2^120`, hit `489/2^(128+8)`. -/
-def W2899 : Widths := wavedWidths (134 * 2 ^ 121) (134 * 2 ^ 120) 489 8
+/-- `bgs9l5-2883` (`S = 2,883 B`) `wavedWidths` (`M_1 = 2^129`) snap-in:
+    `M_c = 138·2^121`, `M_a = 138·2^120`, hit `474/2^(128+8)`. -/
+def W2899 : Widths := wavedWidths (138 * 2 ^ 121) (138 * 2 ^ 120) 474 8
 
-/-- Every non-`H_msg` tag costs at most `c = 1/M_a + 1/M_a² = (M_a + 1)/M_a²` (the Merkle row,
-    `2^9/134 ≈ 3.8209u`; the `H_wots` row is `489/128 ≈ 3.8203u`). -/
+/-- Every non-`H_msg` tag of `W2899` costs at most `c = 1/M_a + 1/M_a² = (M_a + 1)/M_a²` (the
+    Merkle row, `2^9/138 ≈ 3.7101u`; the `H_wots` row is `474/128 ≈ 3.7031u`). -/
 theorem W2899_table :
-    tableCheck W2899 (134 * 2 ^ 120 + 1) ((134 * 2 ^ 120) ^ 2) = true := by
-  decide
+    tableCheck W2899 (138 * 2 ^ 120 + 1) ((138 * 2 ^ 120) ^ 2) = true :=
+  bgs9l5_waved_table
 
 theorem W2899_stepCost (t : Tag) :
-    tagCost W2899 t ≤ fr (134 * 2 ^ 120 + 1) ((134 * 2 ^ 120) ^ 2) :=
-  tagCost_le (wavedWidths_pos (by norm_num) (by norm_num)) (by norm_num) W2899_table t
+    tagCost W2899 t ≤ fr (138 * 2 ^ 120 + 1) ((138 * 2 ^ 120) ^ 2) :=
+  bgs9l5_waved_stepCost t
 
-/-- The `H_wots` row is strictly below the Merkle row at `134`, so `c` is the Merkle row. -/
+/-- The `H_wots` row is strictly below the Merkle row at `138`, so `c` is the Merkle row. -/
 theorem W2899_hwots_lt_merkle :
-    (489 : ℝ) / 2 ^ 136 + 1 / 2 ^ 256 < 1 / (134 * 2 ^ 120) + 1 / (134 * 2 ^ 120) ^ 2 := by
+    (474 : ℝ) / 2 ^ 136 + 1 / 2 ^ 256 < 1 / (138 * 2 ^ 120) + 1 / (138 * 2 ^ 120) ^ 2 := by
   norm_num
 
-/-- Comparison at `M_c = 151·2^121` with the same hit: there the `H_wots` row `489/2^136` dominates
-    (`3.8203u > 2^9/151 ≈ 3.3907u`), so `c` must be the `H_wots` row `(489·2^120 + 1)/2^256`. -/
-theorem W151_hit489_table :
-    tableCheck (wavedWidths (151 * 2 ^ 121) (151 * 2 ^ 120) 489 8) (489 * 2 ^ 120 + 1) (2 ^ 256) = true := by
+/-- Comparison at `M_c = 151·2^121` with the same hit: there the `H_wots` row `474/2^136` dominates
+    (`3.7031u > 2^9/151 ≈ 3.3907u`), so `c` must be the `H_wots` row `(474·2^120 + 1)/2^256`. -/
+theorem W151_hit474_table :
+    tableCheck (wavedWidths (151 * 2 ^ 121) (151 * 2 ^ 120) 474 8) (474 * 2 ^ 120 + 1) (2 ^ 256) = true := by
   decide
 
 theorem W151_merkle_row_fails :
-    tableCheck (wavedWidths (151 * 2 ^ 121) (151 * 2 ^ 120) 489 8)
+    tableCheck (wavedWidths (151 * 2 ^ 121) (151 * 2 ^ 120) 474 8)
       (151 * 2 ^ 120 + 1) ((151 * 2 ^ 120) ^ 2) = false := by
   decide
 
-/-- At `|G| = 2^97` the adaptive early-hit charge `(2 − p)/|G| ≈ 2^-96` exceeds the 2,899 B `c`
-    by about `2^31`: early hits cannot be a bad event (hence the variable tape). -/
+/-- At `|G| = 2^97` the adaptive early-hit charge `(2 − p)/|G| ≈ 2^-96` exceeds the `bgs9l5-2883`
+    `wavedWidths` cap by about `2^31`: early hits cannot be a bad event (hence the variable tape). -/
 theorem r97_hit_exceeds_c2899 :
-    ((134 * 2 ^ 120 + 1 : ℕ) : ℝ) / ((134 * 2 ^ 120) ^ 2 : ℕ) < 2 / 2 ^ 97 := by
+    ((138 * 2 ^ 120 + 1 : ℕ) : ℝ) / ((138 * 2 ^ 120) ^ 2 : ℕ) < 2 / 2 ^ 97 := by
   push_cast
   rw [div_lt_div_iff₀ (by positivity) (by positivity)]
   norm_num
+
+/-- Exact locked `bgs9l5-2883` (`S = 2,883 B`) widths: `M_c = 138·2^121`, `M_a = 138·2^120`,
+    `M_1 = 150·2^121`, hit `474/2^136`. -/
+def W2883 : Widths := widths2883
+
+/-- Every non-`H_msg` tag of `bgs9l5-2883` costs at most `c_2883 − 2^-182 = (2^61 + 483)/(69·2^182)`. -/
+theorem W2883_table :
+    tableCheck W2883 (2 ^ 61 + 483) (69 * 2 ^ 182) = true :=
+  bgs9l5_table
+
+theorem W2883_stepCost (t : Tag) :
+    tagCost W2883 t ≤ fr (2 ^ 61 + 483) (69 * 2 ^ 182) :=
+  bgs9l5_stepCost t
+
+/-- With the `2^-182` FRAC bias slack, every non-`H_msg` tag of `bgs9l5-2883` costs at most
+    `c_2883 = (2^58 + 69)/(69·2^179)`. -/
+theorem W2883_stepCost_biased (t : Tag) :
+    tagCost W2883 t + fr 1 (2 ^ 182) ≤ fr cNum2883 cDen2883 :=
+  w2883_stepCost_biased t
+
+/-- At `|G| = 2^97` the adaptive early-hit charge `2/2^97` exceeds `c_2883 = (2^58 + 69)/(69·2^179)`. -/
+theorem r97_hit_exceeds_c2883 :
+    (cNum2883 : ℝ) / cDen2883 < 2 / 2 ^ 97 :=
+  ShrincsGolfCandidate.Bgs4.Security.WaveD.R2925.r97_hit_exceeds_c2883
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.R97.Table2899

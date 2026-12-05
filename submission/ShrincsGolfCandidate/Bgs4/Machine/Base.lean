@@ -707,6 +707,7 @@ def bgsCheckHMsgCode     : List (BitVec 32) := AutoLayout.SG_CODE_bgs_check_hmsg
 def bgsExtractRanksSignCode   : List (BitVec 32) := AutoLayout.SG_CODE_bgs_extract_ranks
 def bgsExtractRanksVerifyCode : List (BitVec 32) := AutoLayout.VR_CODE_bgs_extract_ranks
 def checkHwotsCarryCode       : List (BitVec 32) := AutoLayout.SG_CODE_check_hwots_carry
+def checkHwotsCarryCodeV      : List (BitVec 32) := AutoLayout.VR_CODE_check_hwots_carry
 def wotsBuildDpCode           : List (BitVec 32) := AutoLayout.SG_CODE_wots_build_dp
 def divmod128_64Code          : List (BitVec 32) := AutoLayout.SG_CODE_divmod128_64
 def unrankHalf0Code           : List (BitVec 32) := AutoLayout.SG_CODE_unrank_half0
@@ -760,7 +761,7 @@ set_option maxRecDepth 100000 in
 theorem codeAt_checkHwotsCarry_sign : CodeAt signImage AutoLayout.SG_PC_check_hwots_carry checkHwotsCarryCode :=
   AutoLayout.codeAt_SG_check_hwots_carry
 set_option maxRecDepth 100000 in
-theorem codeAt_checkHwotsCarry_verify : CodeAt verifyImage AutoLayout.VR_PC_check_hwots_carry checkHwotsCarryCode :=
+theorem codeAt_checkHwotsCarry_verify : CodeAt verifyImage AutoLayout.VR_PC_check_hwots_carry checkHwotsCarryCodeV :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_wotsBuildDp_sign : CodeAt signImage AutoLayout.SG_PC_wots_build_dp wotsBuildDpCode :=
@@ -3192,14 +3193,14 @@ def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 1127).take 7
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1278#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x25fc#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x25b8#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x219c#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem chainIdx_pc_keygen : (0x1278#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x25fc#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_sign : (0x25b8#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
 theorem chainIdx_pc_verify : (0x219c#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4
@@ -3416,7 +3417,7 @@ theorem addModR_nat (lo0 hi : Nat) (hlo : lo0 < 2 ^ 64) (hhi : hi < 2 ^ 30) :
 
 set_option maxRecDepth 100000 in
 /-- The counter-increment code (`sign_hmsg_next`, first `5` insns). -/
-def addModRCode : List (BitVec 32) := (signCode.drop 88).take 5
+def addModRCode : List (BitVec 32) := (signCode.drop 84).take 5
 
 set_option maxRecDepth 100000 in
 theorem codeAt_addModR_sign : CodeAt signImage AutoLayout.SG_PC_sign_hmsg_next addModRCode :=

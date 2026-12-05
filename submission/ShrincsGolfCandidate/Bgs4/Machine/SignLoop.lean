@@ -115,7 +115,7 @@ theorem reject_chain (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r0
     (hmem3 _ (fun r hr => by simp at hr; subst hr; right; decide)).trans hcnt1
   obtain ⟨t, hst4, hmem4, hnext⟩ := next_chain sk msg l3Cache r0 i (memoAdd m l pos) s2 hpc2 hstat2 hmemo2 hr2 hx19 hx18
     hx20 hx21' hbuf2 hi
-  refine ⟨k1 + n2 + 20 + 7, t, by omega, Steps.of_eq (hst1.trans (hst2.trans (hst3.trans hst4))) (by omega) (by omega),
+  refine ⟨k1 + n2 + 19 + 7, t, by omega, Steps.of_eq (hst1.trans (hst2.trans (hst3.trans hst4))) (by omega) (by omega),
     ?_⟩
   rw [if_neg hkc]
   exact ⟨(hmem4 _).trans hcnt2, hnext⟩

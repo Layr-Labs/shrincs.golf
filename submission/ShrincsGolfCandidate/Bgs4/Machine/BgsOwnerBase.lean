@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerEdge
 /-!
 # `S = 2,899 B` `bgs_build_owner`: code slice, footprint, blocks, base specs (`BgsOwnerBase.lean`)
 
-`bgs_build_owner` (`SG_PC_bgs_build_owner = 0x1cf8`, `207` insns of `signImage`, words `847..1078`) is Wave D's
+`bgs_build_owner` (`SG_PC_bgs_build_owner = 0x1cb4`, `207` insns of `signImage`, words `847..1078`) is Wave D's
 routine with one delta, the bottom-leaf = guard-top rule (`CONTRACT_2899.md` §5.3): right after the leaf guard
 call (`idx 69`) a new `beqz s2, bbo_lf_done` (`idx 70`) skips the whole `wireBgsLeaf` combine on the bottom layer
 (`R_next = 0`), so the leaf node is the guard top itself; Wave D's zero-`R_next` branch (`beqz s2, bbo_lf_bot`, the
@@ -89,7 +89,7 @@ set_option maxRecDepth 8000 in
 private theorem bboCode_take_eq :
     (signImage.code.drop ((SG_PC_bgs_build_owner.toNat - 0x1000) / 4)).take bboCodeLit.length =
       bboCodeLit := by
-  change (signCode.drop 1121).take 210 = bboCodeLit
+  change (signCode.drop 1104).take 210 = bboCodeLit
   rfl
 
 theorem codeAt_bgsBuildOwner_sign : CodeAt signImage SG_PC_bgs_build_owner bboCodeLit :=

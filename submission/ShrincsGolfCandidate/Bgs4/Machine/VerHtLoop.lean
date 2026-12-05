@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Machine.VerHtLoopPre
+import ShrincsGolfCandidate.Bgs4.Machine.UnrankWotsV
 
 /-!
 # Wave 9B Hypertree Verification Loop (`VerHtLoop.lean`)
@@ -240,7 +241,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
         have h6m1 : s6.getMem (ADDR_HOUT + 8#64) = wAns.extractLsb' 64 64 := (hmem6 _).trans hwh.2.1
         have h6m2 : s6.getMem (ADDR_HOUT + 16#64) = wAns.extractLsb' 128 64 := (hmem6 _).trans hwh.2.2.1
         obtain ⟨kChc, cChc, s7, hkChc, hcChc, hstChc, hpc7, hs7_10, hs7_ok, hregs7, hmem7⟩ :=
-          checkHwotsCarry_spec codeAt_checkHwotsCarry_verify l hl4 wAns s6 rfl hs6_10 h6ht h6m0 h6m1 h6m2
+          UnrankWotsV.checkHwotsCarry_spec codeAt_checkHwotsCarry_verify l hl4 wAns s6 rfl hs6_10 h6ht h6m0 h6m1 h6m2
         have hpc7' : s7.pc = TP 319 := by rw [hpc7, hs6_ra]; decide
         have hmem7u : ∀ a, s7.getMem a = u.getMem a := fun a => (hmem7 a).trans (hmem6 a)
         -- [324] beqz a0, ver_fail

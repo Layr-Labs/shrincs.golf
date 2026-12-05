@@ -482,7 +482,7 @@ theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (r : RVal) (i : Nat) (ans :
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by
     simp only [s1, MachineState.getMem_setPC, MachineState.getMem_setReg]
   obtain ⟨s2, lookup, hst2, hlookup, hpc2, hranks2, hregs2, hmem2⟩ :=
-    bgsExtractRanksSign_spec (gammaBase := 0x2688#64)
+    bgsExtractRanksSign_spec (gammaBase := 0x2684#64)
       codeAt_bgsExtractRanks_sign rfl codeAt_gammaSelect_sign ans s1 rfl ((hs1m _).trans hdig.2.2.1)
       ((hs1m _).trans hdig.2.2.2) (hstat.sel.of_getMem_eq fun a _ => hs1m a) hstat.sp
   have hpc2' : s2.pc = 0x1130#64 := by

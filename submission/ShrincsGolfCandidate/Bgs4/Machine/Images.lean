@@ -20,7 +20,8 @@ Patches for the transmitted format (`PublicWire`) and the reduced hypertree coun
   clears the hole, and enters `init_tables`. The retry stub at `0x223c` adds `0x17000` and retries while the
   candidate is below `14 * 0x17000 = 0x142000`.
 - `sign`: the stub at `0x2800` reduces the found counter modulo `0x17000`; the stub at `0x2810` compacts
-  the final fifteen payload bits into the hole, then halts. The fixed zero pad is omitted.
+  the final fifteen payload bits into the hole, sets `t0 = 1` and jumps back to the shared halt
+  `li a0, 0; ecall` at `0x148c` (words `291..292`, directly after `j compact`). The fixed zero pad is omitted.
 - Both parameter tables use WOTS sums `[515,515,395,395]` and search caps `[0x13d000,0x13d000,0x131000,0x131000]`.
 - `keygen` omits the redundant initial zero writes to x18 and x21, relocating later code by eight bytes.
 -/
@@ -200,7 +201,7 @@ def signCode : List (BitVec 32) := [
   0x4d1e0e13#32, 0x00ce1e13#32, 0x03c3f3b3#32, 0x00800f13#32, 0x02a3ffb3#32, 0x001e9593#32,
   0x00b305b3#32, 0x01f59023#32, 0x02a3d3b3#32, 0x001e8e93#32, 0xffeec4e3#32, 0xfffe8e93#32,
   0x001e9593#32, 0x00b305b3#32, 0x0005df83#32, 0x00000393#32, 0x00000e13#32, 0x00100f13#32,
-  0x000f8463#32, 0x5c9002ef#32, 0x00759023#32, 0xfc0e9ce3#32, 0x00008067#32, 0x00751293#32,
+  0x000f8463#32, 0x5c5002ef#32, 0x00759023#32, 0xfc0e9ce3#32, 0x00008067#32, 0x00751293#32,
   0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x00001337#32, 0x20030313#32, 0x00033383#32,
   0x0302be83#32, 0x0fd3fc63#32, 0x00833e03#32, 0x01033f03#32, 0x0fff7f13#32, 0x0282bf83#32,
   0x01ff6863#32, 0x0fff1063#32, 0x0202bf83#32, 0x0dfe7c63#32, 0x0382be83#32, 0x41d00fb3#32,
@@ -346,8 +347,7 @@ def signCode : List (BitVec 32) := [
   0x21833383#32, 0x0072bc23#32, 0x02028e13#32, 0x004d1e93#32, 0x01d28eb3#32, 0x000e3023#32,
   0x008e0e13#32, 0xffde6ce3#32, 0x00000c93#32, 0xa99ff06f#32, 0x00017337#32, 0x02647433#32,
   0x0082b023#32, 0xde9fe06f#32, 0x00001337#32, 0xba033383#32, 0x0083d393#32, 0x03139393#32,
-  0x01e3d393#32, 0x0e003303#32, 0x00736333#32, 0x0e603023#32, 0x00100293#32, 0x00000513#32,
-  0x00000073#32
+  0x01e3d393#32, 0x0e003303#32, 0x00736333#32, 0x0e603023#32, 0x00100293#32, 0xdf9fe06f#32
 ] ++ gammaLoopCode 0x00064603#32
 
 def verifyCode : List (BitVec 32) := [
@@ -570,7 +570,7 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 8000 in
 theorem image_sizes :
     keygenImage.byteSize = 1440 ∧
-    signImage.byteSize = 7440 ∧
+    signImage.byteSize = 7436 ∧
     verifyImage.byteSize = 6104 := by
   refine ⟨rfl, ?_, ?_⟩ <;> decide +kernel
 
@@ -578,7 +578,7 @@ set_option maxRecDepth 8000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize +
     (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 14984 := by
+    (submission.image .verify).byteSize = 14980 := by
   decide +kernel
 
 set_option maxRecDepth 8000 in

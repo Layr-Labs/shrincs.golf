@@ -754,7 +754,7 @@ def bgsExtractRanksCodeFor (call : BitVec 32) : List (BitVec 32) := [
   0x00239393#32, 0x002383b3#32, 0x0023de03#32, call, 0x00759023#32, 0xfc0e9ce3#32,
   0x00008067#32
 ]
-def bgsExtractRanksCode : List (BitVec 32) := bgsExtractRanksCodeFor 0x5c9002ef#32
+def bgsExtractRanksCode : List (BitVec 32) := bgsExtractRanksCodeFor 0x5c5002ef#32
 def bgsExtractRanksSignCode : List (BitVec 32) :=
   bgsExtractRanksCode.take 47 ++
     [0x00000393#32, 0x00000e13#32, 0x00100f13#32, 0x000f8463#32] ++
@@ -806,7 +806,7 @@ theorem codeAt_bgsExtractRanks_verify :
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_sign : CodeAt signImage 0x269c#64 (gammaLoopCode 0x00064603#32) :=
+theorem codeAt_gammaSelect_sign : CodeAt signImage 0x2698#64 (gammaLoopCode 0x00064603#32) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in

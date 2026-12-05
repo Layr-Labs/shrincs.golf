@@ -2759,7 +2759,7 @@ set_option maxRecDepth 4000 in
 set_option maxHeartbeats 600000 in
 private theorem callSignSelect {image : Image} {base gammaBase : Word}
     (hcode : CodeAt image base bgsExtractRanksSignCode)
-    (hdest : base + BitVec.ofNat 64 (4 * 51) + signExtend21 0xdc8#21 = GammaSelect.offset gammaBase 5)
+    (hdest : base + BitVec.ofNat 64 (4 * 51) + signExtend21 0xdc4#21 = GammaSelect.offset gammaBase 5)
     (hgamma : CodeAt image (GammaSelect.offset gammaBase 5) (gammaLoopCode 0x00064603#32))
     (hinit : CodeAt image (base + BitVec.ofNat 64 (4 * 47)) berBlkSignInit)
     (k : Nat) (s : MachineState) (hk : k < 5352) (pc : s.pc = base + BitVec.ofNat 64 (4 * 47))
@@ -2799,15 +2799,15 @@ private theorem callSignSelect {image : Image} {base gammaBase : Word}
     subst k
     exact ⟨u, 4, iu, by omega, by simpa using upc, by rw [rankZero]; exact urank, ur', um⟩
   have ucall : u.pc = base + BitVec.ofNat 64 (4 * 51) := by simpa only [hz, if_false] using upc
-  have hf : fetch image u = some (.base (.JAL .x5 0xdc8#21)) :=
-    (CodeAt.fetch_at hcode 51 0x5c9002ef#32 rfl u ucall).trans rfl
+  have hf : fetch image u = some (.base (.JAL .x5 0xdc4#21)) :=
+    (CodeAt.fetch_at hcode 51 0x5c5002ef#32 rfl u ucall).trans rfl
   have stepJ := jal_x5 hf
-  set j := (u.setReg .x5 (u.pc + 4#64)).setPC (u.pc + signExtend21 0xdc8#21)
+  set j := (u.setReg .x5 (u.pc + 4#64)).setPC (u.pc + signExtend21 0xdc4#21)
   have jr : RegsPreserved [.x5] u j :=
     (setReg_regsPreserved (clob := [.x5]) (by decide) u _).trans
       (setPC_regsPreserved [] _ _) (fun _ x => x) (by simp)
   have jp : j.pc = GammaSelect.offset gammaBase 5 := by
-    change u.pc + signExtend21 0xdc8#21 = _
+    change u.pc + signExtend21 0xdc4#21 = _
     rw [ucall, hdest]
   obtain ⟨t, cost, step, costBound, tpc, trank, tr, tm⟩ :=
     GammaSelect.signSelectRun hgamma k hk hz jp
@@ -2830,7 +2830,7 @@ set_option maxRecDepth 4000 in
 set_option maxHeartbeats 600000 in
 private theorem ber_m_sign_one {image : Image} {base gammaBase : Word}
     (hcode : CodeAt image base bgsExtractRanksSignCode)
-    (hdest : base + BitVec.ofNat 64 (4 * 51) + signExtend21 0xdc8#21 = GammaSelect.offset gammaBase 5)
+    (hdest : base + BitVec.ofNat 64 (4 * 51) + signExtend21 0xdc4#21 = GammaSelect.offset gammaBase 5)
     (hgamma : CodeAt image (GammaSelect.offset gammaBase 5) (gammaLoopCode 0x00064603#32))
     (rk : Nat → Nat) (hrk : ∀ i < 8, rk i < BGS_NP) :
     RankIteration image base SIGN_SEL_BASE SignTableAt SIGN_RANK_LOOKUP_MAX rk := by
@@ -3041,7 +3041,7 @@ theorem bgsExtractRanks_spec {image : Image} {base gammaBase : Word} {call : Bit
 /-- Extract ranks for the signer using the anchorless gamma stream. -/
 theorem bgsExtractRanksSign_spec {image : Image} {base gammaBase : Word}
     (hcode : CodeAt image base bgsExtractRanksSignCode)
-    (hdest : base + BitVec.ofNat 64 (4 * 51) + signExtend21 0xdc8#21 = GammaSelect.offset gammaBase 5)
+    (hdest : base + BitVec.ofNat 64 (4 * 51) + signExtend21 0xdc4#21 = GammaSelect.offset gammaBase 5)
     (hgamma : CodeAt image (GammaSelect.offset gammaBase 5) (gammaLoopCode 0x00064603#32))
     (ans : BitVec 256) (s : MachineState) (hpc : s.pc = base)
     (hm2 : s.getMem (ADDR_DIG + 16#64) = hMsgW2 ans)

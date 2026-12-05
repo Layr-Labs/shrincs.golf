@@ -228,28 +228,32 @@ theorem encodable_of_signTryLoopMemo (h : Hash) (skSeed : BitVec 128) (r0 : RVal
 
 shrincs_block fSymJmp := symRun {} (sb 290 1) 0x1000#64 4
 shrincs_block fSymCmp := symRun {} (sb 1436 10) 0x1000#64 14
+shrincs_block fSymHalt := symRun {} (sb 291 1) 0x1000#64 4
 
 theorem fIndepJmp : allPcIndep (sb 290 1) = true := rfl
 theorem fIndepCmp : allPcIndep (sb 1436 10) = true := rfl
+theorem fIndepHalt : allPcIndep (sb 291 1) = true := rfl
 theorem fMemNilJmp : fSymJmp.res.st.mem = [] := rfl
+theorem fMemNilHalt : fSymHalt.res.st.mem = [] := rfl
 
 theorem codeAt_f289 : CodeAt signImage 0x1484#64 (sb 289 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem codeAt_f290 : CodeAt signImage 0x1488#64 (sb 290 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem codeAt_fCmp : CodeAt signImage 0x2670#64 (sb 1436 10) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_fHalt : CodeAt signImage 0x2698#64 (sb 1446 1) :=
+theorem codeAt_f291 : CodeAt signImage 0x148c#64 (sb 291 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_fHalt : CodeAt signImage 0x1490#64 (sb 292 1) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem spOK_SEL_BASE : SpOK SIGN_SEL_BASE := ⟨by decide, by decide, by decide⟩
 
-def FINAL_STEPS : Nat := 1 + PS_STEPS + 11
-def FINAL_CYCLES : Nat := 1 + PS_CYCLES + 11
+def FINAL_STEPS : Nat := 1 + PS_STEPS + 12
+def FINAL_CYCLES : Nat := 1 + PS_CYCLES + 12
 
-/-- **The jump at word `290` and the compaction stub** (`11` steps, any memory): the machine reaches the halting
-    `ecall` (word `1447`) with `t0 = 1`, `a0 = 0`; only the dword at `224` changes, by or-ing in bits `16..23` of
+/-- **The jump at word `290`, the compaction stub and the shared halt** (`12` steps, any memory): the machine reaches the halting
+    `ecall` (word `292`, reached via `j 0x148c` and `li a0, 0` at word `291`) with `t0 = 1`, `a0 = 0`; only the dword at `224` changes, by or-ing in bits `16..23` of
     the dword at `2976` (wire byte `2898`) at bits `26..33`. -/
 theorem compact_steps (t1 : MachineState) (hpc : t1.pc = 0x1488#64) :
-    ∃ t, Steps signImage t1 11 11 t ∧ fetch signImage t = some (.base .ECALL) ∧
+    ∃ t, Steps signImage t1 12 12 t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
       t.getMem 224#64 = t1.getMem 224#64 ||| (((t1.getMem 2976#64 >>> 8) &&& 32767#64) <<< 19) ∧
       ∀ a : Word, a ≠ 224#64 → t.getMem a = t1.getMem a := by
@@ -258,25 +262,32 @@ theorem compact_steps (t1 : MachineState) (hpc : t1.pc = 0x1488#64) :
   have hmJ : ∀ a, tj.getMem a = t1.getMem a := SymState.memEq_of_nil fMemNilJmp t1 _
   have hpcJ : tj.pc = 0x2670#64 := by simp only [tj, SymState.toState_pc, fSymJmp.res, E.eval]; decide
   have hstC := symRun_reloc fSymCmp fIndepCmp codeAt_fCmp tj hpcJ trivial
-  set t := fSymCmp.res.st.toState tj (fSymCmp.res.pc.eval tj + (0x2670#64 - 0x1000#64)) with ht_def
+  set tc := fSymCmp.res.st.toState tj (fSymCmp.res.pc.eval tj + (0x2670#64 - 0x1000#64)) with htc
+  have hpcC : tc.pc = 0x148c#64 := by simp only [tc, SymState.toState_pc, fSymCmp.res, E.eval]; decide
+  have hstH := symRun_reloc fSymHalt fIndepHalt codeAt_f291 tc hpcC trivial
+  set t := fSymHalt.res.st.toState tc (fSymHalt.res.pc.eval tc + (0x148c#64 - 0x1000#64)) with ht_def
+  have hmH : ∀ a, t.getMem a = tc.getMem a := SymState.memEq_of_nil fMemNilHalt tc _
+  have h5C : tc.getReg .x5 = 1#64 := by simp [tc, fSymCmp.res, RegFile.get, E.eval]
   have sh49 : (49#64 : Word).toNat % 64 = 49 := rfl
   have sh8 : (8#64 : Word).toNat % 64 = 8 := rfl
   have sh30 : (30#64 : Word).toNat % 64 = 30 := rfl
-  refine ⟨t, Steps.of_eq (hstJ.trans hstC) rfl rfl, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [CodeAt.fetch_at codeAt_fHalt 0 _ rfl _ (by simp only [t, SymState.toState_pc, fSymCmp.res, E.eval]; decide),
+  refine ⟨t, Steps.of_eq ((hstJ.trans hstC).trans hstH) rfl rfl, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [CodeAt.fetch_at codeAt_fHalt 0 _ rfl _ (by simp only [t, SymState.toState_pc, fSymHalt.res, E.eval]; decide),
       decode_ecall]
-  · simp [t, fSymCmp.res, RegFile.get, E.eval]
-  · simp [t, fSymCmp.res, RegFile.get, E.eval]
-  · have hb : ∀ x : Word, ((x >>> 8) <<< 49) >>> 30 = ((x >>> 8) &&& 32767#64) <<< 19 := by
+  · simp [t, fSymHalt.res, RegFile.get, E.eval, h5C]
+  · simp [t, fSymHalt.res, RegFile.get, E.eval]
+  · rw [hmH]
+    have hb : ∀ x : Word, ((x >>> 8) <<< 49) >>> 30 = ((x >>> 8) &&& 32767#64) <<< 19 := by
       intro x
       apply BitVec.eq_of_getLsbD_eq
       intro i hi
       interval_cases i <;>
         simp [BitVec.getLsbD_shiftLeft, BitVec.getLsbD_and, BitVec.getLsbD_ushiftRight]
-    simp only [t, SymState.toState_getMem, fSymCmp.res, memEval, Addr.eval, E.eval, BinOp.eval, UnOp.eval,
+    simp only [tc, SymState.toState_getMem, fSymCmp.res, memEval, Addr.eval, E.eval, BinOp.eval, UnOp.eval,
       LoadKind.fromWord, sh49, sh8, sh30, ↓reduceIte, hmJ, hb]
   · intro a ha
-    simp only [t, SymState.toState_getMem, fSymCmp.res, memEval, Addr.eval, E.eval, ha, ↓reduceIte, hmJ]
+    rw [hmH]
+    simp only [tc, SymState.toState_getMem, fSymCmp.res, memEval, Addr.eval, E.eval, ha, ↓reduceIte, hmJ]
 
 /-- **Signature assembly.** From word `289` (`call pack_sig`) with the `181` wire nodes of an encodable `p` in
     `NARR`, its counters at `CTRS`, `HT_PARAMS` initialised and `sp = SIGN_SEL_BASE`, the signer reaches the halting

@@ -15,8 +15,8 @@ set_option linter.unusedSimpArgs false
 inductive Side | sign | verify deriving DecidableEq
 
 def Side.image : Side → Image | .sign => Images.signImage | .verify => Images.verifyImage
-def Side.start : Side → Word | .sign => 0x1dec | .verify => 0x1c28
-def Side.stop : Side → Word | .sign => 0x2350 | .verify => 0x205c
+def Side.start : Side → Word | .sign => 0x1c9c | .verify => 0x1a84
+def Side.stop : Side → Word | .sign => 0x21dc | .verify => 0x1df0
 
 private def entry (l : Fin 4) : SymState :=
   { SymState.init with regs := ((RegFile.init.set .x19 (.c (BitVec.ofNat 64 (htW l)))).set
@@ -100,7 +100,7 @@ private theorem digitWordSum_eq (l : Fin 4) (lo hi : Word) (n : Nat) :
     rw [digitWordSum_succ, ih, digitWord_eq, Finset.sum_range_succ, word_addNat]
 
 
-def keepRegs : List Reg := [.x1,.x3,.x8,.x9,.x14,.x15,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x31]
+def keepRegs : List Reg := [.x1,.x12,.x8,.x9,.x14,.x15,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x10]
 def lastAddr (l : Fin 4) := 0x2320 + 8*(htL l-1)
 
 structure Prefix (l : Fin 4) (lo hi : Word) (s : MachineState) : Prop where

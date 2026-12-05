@@ -16,11 +16,11 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-shrincs_block layer0 := pathRun {} image 0 200 0x19b8 (pin hashBases .x8 0)
-shrincs_block layer1 := pathRun {} image 0 200 0x19b8 (pin hashBases .x8 1)
-shrincs_block layer2 := pathRun {} image 0 200 0x19b8 (pin hashBases .x8 2)
-shrincs_block layer3 := pathRun {} image 0 200 0x19b8 (pin hashBases .x8 3)
-shrincs_block loadDigest := pathRun {} image 0x1c20 12 0x1c18 (pin SymState.init .x3 0x2200)
+shrincs_block layer0 := pathRun {} image 0 200 0x1844 (pin hashBases .x8 0)
+shrincs_block layer1 := pathRun {} image 0 200 0x1844 (pin hashBases .x8 1)
+shrincs_block layer2 := pathRun {} image 0 200 0x1844 (pin hashBases .x8 2)
+shrincs_block layer3 := pathRun {} image 0 200 0x1844 (pin hashBases .x8 3)
+shrincs_block loadDigest := pathRun {} image 0x1a80 12 0x1a78 (pin SymState.init .x12 0x2200)
 
 private def layerResult : Fin 4 → Result
   | ⟨0, _⟩ => layer0.res
@@ -29,17 +29,17 @@ private def layerResult : Fin 4 → Result
   | ⟨3, _⟩ => layer3.res
 
 structure LayerHead (s : MachineState) (layer : Fin 4) (treeIdx ctr : Nat) (cur : BitVec 256) : Prop where
-  pc : s.pc = 0x19b8
-  src : s.getReg .x31 = 0x2000
-  dst : s.getReg .x3 = 0x2200
+  pc : s.pc = 0x1844
+  src : s.getReg .x10 = 0x2000
+  dst : s.getReg .x12 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 layer.val
   treeReg : s.getReg .x9 = BitVec.ofNat 64 (treeIdx / 2 ^ layerShift layer)
   ctrMem : s.getMem (BitVec.ofNat 64 (0x23e0 + 8 * layer.val)) = BitVec.ofNat 64 ctr
   root : RawAt s 0x2240 cur
 
 structure ChainRegs (s : MachineState) (layer : Fin 4) (treeIdx : Nat) : Prop where
-  src : s.getReg .x31 = 0x2000
-  dst : s.getReg .x3 = 0x2200
+  src : s.getReg .x10 = 0x2000
+  dst : s.getReg .x12 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 layer.val
   treeReg : s.getReg .x9 = htTreeAddr treeIdx layer
   heightReg : s.getReg .x18 = BitVec.ofNat 64 (htH layer)

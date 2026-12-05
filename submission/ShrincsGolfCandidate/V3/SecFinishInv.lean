@@ -20,7 +20,7 @@ def ExposureInvariant (seen : BlindCore.Record Address) : Prop :=
   PairedExposed seen ∧ AnchorClosed (fun a => seen a ≠ none)
 
 def PairedSites (sites : List Address) : Prop :=
-  ∀ q f, decode q = some f → SecBlindGame.wideOutput q = false →
+  ∀ q f, decode q = some f → SecBlindGame.outputWidth q ≠ .wide →
     ∀ a ∈ f.inputs, ∀ b ∈ f.inputs, a.1 ∈ sites ↔ b.1 ∈ sites
 
 theorem head_mem {α : Type} {xs : List α} {x : α} (head : xs.head? = some x) :
@@ -78,13 +78,13 @@ theorem ExposureInvariant.expose {sites : List Address}
     simpa only [installLabels, if_neg mem, ne_eq, not_not] using not_congr present
 
 theorem ExposureInvariant.request
-    (hi : SecBlindGame.HighTable Address) (q : Query)
+    (q : Query)
     (s : SecBlindGame.State Address) (inv : ExposureInvariant s.seen)
     (out : BitVec 256 × SecBlindGame.State Address)
-    (run : out ∈ support (SecBlindGame.request decode hi q s)) :
+    (run : out ∈ support (SecBlindGame.request decode q s)) :
     ExposureInvariant out.2.seen :=
-  ⟨inv.1.request (anchorClosed_closed inv.2) hi q out run,
-    anchorClosed_request hi q s inv.2 out run⟩
+  ⟨inv.1.request (anchorClosed_closed inv.2) q out run,
+    anchorClosed_request q s inv.2 out run⟩
 
 theorem readSignHash_seen (q : Query) (s : SecBlindGame.State Address)
     (out : BitVec 256 × SecBlindGame.State Address)
@@ -134,6 +134,7 @@ theorem topRoot_not_input (tree : BitVec 64) {q : Query} {f : Frame Address}
   dsimp only at decoded
   split at decoded
   all_goals try split at decoded
+  all_goals try split at decoded
   all_goals try cases decoded
   all_goals dsimp only at eq
   all_goals change _ = address (w0BgsTopMerge 0 0) tree at eq
@@ -166,6 +167,7 @@ theorem xmssRoot_not_input (l : Fin 4) (tree : BitVec 64)
   · cases decoded
   dsimp only at decoded
   split at decoded
+  all_goals try split at decoded
   all_goals try split at decoded
   all_goals try cases decoded
   all_goals dsimp only at eq
@@ -582,6 +584,7 @@ theorem decoded_parent_wotsBound {q : Query} {f : Frame Address}
   dsimp only at layout
   split at layout
   all_goals try split at layout
+  all_goals try split at layout
   all_goals try cases layout
   all_goals dsimp only at kind layer ⊢
   all_goals simp only [topAt, guardAt, edgeAt, chainAt, xmssAt, ownerAt] at kind
@@ -687,6 +690,7 @@ theorem layerOpens_closed (d : HMsgDecoded) (l : Fin 4) (y : BitVec 256) :
   · cases layout
   dsimp only at layout
   split at layout
+  all_goals try split at layout
   all_goals try split at layout
   all_goals try cases layout
   all_goals dsimp only [Layout.frame, Layout.serialize] at serialized needed ⊢
@@ -821,7 +825,7 @@ theorem openLayer_exposure (d : HMsgDecoded) (l : Fin 4)
 theorem openSign_exposure (row : Row) (s : SecBlindGame.State Address)
     (inv : ExposureInvariant s.seen)
     (closed : ∀ d, AnchorClosed (fun a => a ∈ bgsOpens d))
-    (out : Option (Bytes 2944) × Nat × SecBlindGame.State Address)
+    (out : Option (Bytes 2935) × Nat × SecBlindGame.State Address)
     (run : out ∈ support (openSign row s)) : ExposureInvariant out.2.2.seen := by
   cases stop : SecAdvance.stop row with
   | none =>
@@ -880,12 +884,12 @@ theorem liftBlind_support {α : Type} (p : OracleComp (BlindCore.Blind Address) 
     rw [mem_support_bind_iff]
     exact ⟨reply, by simp, ih reply tail⟩
 
-theorem blindStep_exposure (hi : SecBlindGame.HighTable Address) (q : GameSpec.Domain)
+theorem blindStep_exposure (q : GameSpec.Domain)
     (s : BlindGameState) (inv : ExposureInvariant s.circuit.seen)
     (sign : ∀ row circuit out, ExposureInvariant circuit.seen →
       out ∈ support (openSign row circuit) → ExposureInvariant out.2.2.seen)
     (out : Option (GameSpec.Range q) × BlindGameState)
-    (run : out ∈ support (blindStep hi q s)) : ExposureInvariant out.2.circuit.seen := by
+    (run : out ∈ support (blindStep q s)) : ExposureInvariant out.2.circuit.seen := by
   rcases q with (⟨coin | hash⟩ | msg)
   · simp only [blindStep, mem_support_bind_iff, mem_support_pure_iff] at run
     obtain ⟨_, _, rfl⟩ := run
@@ -902,7 +906,7 @@ theorem blindStep_exposure (hi : SecBlindGame.HighTable Address) (q : GameSpec.D
       · simp only [blindStep, room, tag, if_false, mem_support_bind_iff,
           mem_support_pure_iff] at run
         obtain ⟨response, requested, rfl⟩ := run
-        exact inv.request hi hash s.circuit response (liftBlind_support _ _ requested)
+        exact inv.request hash s.circuit response (liftBlind_support _ _ requested)
   · by_cases cap : LIFETIME ≤ s.log.length
     · simp only [blindStep, cap, if_true, mem_support_pure_iff] at run
       subst out
@@ -918,11 +922,11 @@ theorem blindStep_exposure (hi : SecBlindGame.HighTable Address) (q : GameSpec.D
         subst out
         exact opened
 
-theorem blindRun_exposure {α : Type} (hi : SecBlindGame.HighTable Address)
+theorem blindRun_exposure {α : Type}
     (p : OracleComp GameSpec α) (s : BlindGameState) (inv : ExposureInvariant s.circuit.seen)
     (sign : ∀ row circuit out, ExposureInvariant circuit.seen →
       out ∈ support (openSign row circuit) → ExposureInvariant out.2.2.seen)
-    (out : Option α × BlindGameState) (run : out ∈ support (blindRun hi p s)) :
+    (out : Option α × BlindGameState) (run : out ∈ support (blindRun p s)) :
     ExposureInvariant out.2.circuit.seen := by
   induction p using OracleComp.inductionOn generalizing s with
   | pure x =>
@@ -932,7 +936,7 @@ theorem blindRun_exposure {α : Type} (hi : SecBlindGame.HighTable Address)
   | query_bind q k ih =>
     simp only [blindRun, construct_query_bind, mem_support_bind_iff] at run
     obtain ⟨⟨answer, next⟩, step, rest⟩ := run
-    have preserved := blindStep_exposure hi q s inv sign (answer, next) step
+    have preserved := blindStep_exposure q s inv sign (answer, next) step
     cases answer with
     | none =>
       simp only [mem_support_pure_iff] at rest
@@ -940,16 +944,16 @@ theorem blindRun_exposure {α : Type} (hi : SecBlindGame.HighTable Address)
       exact preserved
     | some x => exact ih x next preserved rest
 
-theorem blindGame_exposure (hi : SecBlindGame.HighTable Address) (a : V3Adversary)
+theorem blindGame_exposure (a : V3Adversary)
     (Q : Nat)
     (bgsClosed : ∀ d, AnchorClosed (fun site => site ∈ bgsOpens d))
-    (out : Option GameOutput × BlindGameState) (run : out ∈ support (blindGame hi a Q)) :
+    (out : Option GameOutput × BlindGameState) (run : out ∈ support (blindGame a Q)) :
     ExposureInvariant out.2.circuit.seen ∧ ClosedExposure out.2.circuit.seen := by
   simp only [blindGame, mem_support_bind_iff] at run
   obtain ⟨root, _, rest⟩ := run
   have initial : ExposureInvariant (Function.update (fun _ => none) keygenRoot (some root)) :=
     ⟨pairedExposed_keygen (fun _ => root), anchorClosed_keygen (fun _ => root)⟩
-  have preserved := blindRun_exposure hi (queryGame a (root.extractLsb' 0 128)) _ initial
+  have preserved := blindRun_exposure (queryGame a (root.extractLsb' 0 128)) _ initial
     (fun row circuit out inv ran => openSign_exposure row circuit inv bgsClosed out ran)
     out rest
   exact ⟨preserved, anchorClosed_closed preserved.2⟩
@@ -958,7 +962,7 @@ def LoggedAttempts (ts : SecAdvance.State) (log : GameLog) : Prop :=
   ∀ m r, ts.signed m = some r → ∃ e ∈ log, e.1 = m
 
 theorem signFrom_logged (ts : SecCoverage.TapeState) (log : GameLog)
-    (prior : LoggedAttempts ts.1 log) (m : Message) (reply : Option (Bytes 2944))
+    (prior : LoggedAttempts ts.1 log) (m : Message) (reply : Option (Bytes 2935))
     (out : Row × SecCoverage.TapeState) (run : out ∈ support (SecAdvance.signFrom ts.1 m ts.2)) :
     LoggedAttempts out.2.1 (⟨m, reply⟩ :: log) := by
   have preserved (state : SecAdvance.State) (same : ∀ n ≠ m, state.signed n = ts.1.signed n) :
@@ -1014,11 +1018,11 @@ theorem observeLift_support {α β : Type} (g : BlindCore.Table Address)
 
 set_option backward.isDefEq.respectTransparency true in
 theorem observed_blindStep_logged (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (history : List HMsgDecoded) (q : GameSpec.Domain)
+    (history : List HMsgDecoded) (q : GameSpec.Domain)
     (s : BlindGameState) (seen : BindingState) (ts : SecCoverage.TapeState)
     (prior : LoggedAttempts ts.1 s.log)
     (out : TapeObservation ((Option (GameSpec.Range q) × BlindGameState) × BindingState))
-    (run : out ∈ support (tapeObserve history (tapeBlindRun g (blindStep hi q s) seen) ts))
+    (run : out ∈ support (tapeObserve history (tapeBlindRun g (blindStep q s) seen) ts))
     (returned : out.coverage.value.1.1.isSome = true) :
     LoggedAttempts out.coverage.state.1 out.coverage.value.1.2.log := by
   rcases q with (⟨coin | q⟩ | msg)
@@ -1051,7 +1055,7 @@ theorem observed_blindStep_logged (g : BlindCore.Table Address)
     · let f := fun x : BitVec 256 × SecBlindGame.State Address =>
         (some x.1, {next with circuit := x.2})
       obtain ⟨x, value, state⟩ := observeLift_support g history seen ts
-        (SecBlindGame.request decode hi q s.circuit) f out
+        (SecBlindGame.request decode q s.circuit) f out
         (by simpa only [blindStep, room, tag, if_false, f, next, map_eq_pure_bind] using run)
       rw [value, state]
       exact prior
@@ -1068,7 +1072,7 @@ theorem observed_blindStep_logged (g : BlindCore.Table Address)
       observeLeft_support g history seen ts (.inr msg) id head (by rw [headMapped]; exact headRun)
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
-    let f : Option (Bytes 2944) × Nat × SecBlindGame.State Address →
+    let f : Option (Bytes 2935) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else
@@ -1092,10 +1096,10 @@ theorem observed_blindStep_logged (g : BlindCore.Table Address)
       exact signFrom_logged ts s.log prior msg reply step stepped
 
 theorem observed_blindRun_logged {α : Type} (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (history : List HMsgDecoded) (p : OracleComp GameSpec α)
+    (history : List HMsgDecoded) (p : OracleComp GameSpec α)
     (s : BlindGameState) (seen : BindingState) (ts : SecCoverage.TapeState)
     (prior : LoggedAttempts ts.1 s.log) (out : TapeObservation ((Option α × BlindGameState) × BindingState))
-    (run : out ∈ support (tapeObserve history (tapeBlindRun g (blindRun hi p s) seen) ts))
+    (run : out ∈ support (tapeObserve history (tapeBlindRun g (blindRun p s) seen) ts))
     (returned : out.coverage.value.1.1.isSome = true) :
     LoggedAttempts out.coverage.state.1 out.coverage.value.1.2.log := by
   induction p using OracleComp.inductionOn generalizing s seen ts out with
@@ -1116,15 +1120,15 @@ theorem observed_blindRun_logged {α : Type} (g : BlindCore.Table Address)
       cases returned
     | some x =>
       simp only [answer] at tailRan
-      have stepLogged := observed_blindStep_logged g hi history q s seen ts prior step stepRan
+      have stepLogged := observed_blindStep_logged g history q s seen ts prior step stepRan
         (by rw [answer]; rfl)
       exact ih x step.coverage.value.1.2 step.coverage.value.2 step.coverage.state
         stepLogged tail tailRan returned
 
 theorem observed_blindGame_logged (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (history : List HMsgDecoded) (a : V3Adversary) (Q : Nat)
+    (history : List HMsgDecoded) (a : V3Adversary) (Q : Nat)
     (tape : List Row) (out : ObservedGame)
-    (run : out ∈ support (tapeObserve history (tapeBlindGame g hi a Q) (SecAdvance.initial, tape)))
+    (run : out ∈ support (tapeObserve history (tapeBlindGame g a Q) (SecAdvance.initial, tape)))
     (returned : out.coverage.value.1.1.isSome = true) :
     LoggedAttempts out.coverage.state.1 out.coverage.value.1.2.log := by
   simp only [tapeBlindGame, blindGame, tapeBlindRun_bind] at run
@@ -1136,7 +1140,7 @@ theorem observed_blindGame_logged (g : BlindCore.Table Address)
   obtain ⟨tail, ran, rfl⟩ := tailRan
   let start : BlindGameState :=
     ⟨⟨Function.update (fun _ => none) keygenRoot (some v.1), ∅⟩, Q - KEYGEN_CALLS, [], []⟩
-  apply observed_blindRun_logged g hi history (queryGame a (v.1.extractLsb' 0 128)) start v.2
+  apply observed_blindRun_logged g history (queryGame a (v.1.extractLsb' 0 128)) start v.2
     (SecAdvance.initial, tape) _ tail ran returned
   intro m r cached
   cases cached
@@ -1145,20 +1149,18 @@ theorem wotsCollision_impossible_on_grind_prefix
     (h : Hash) (l : Fin 4) (lf : Nat) (tree : BitVec 64) (canonical : Node) (j : Nat)
     (within : ∀ c, findWotsCtrF h l lf tree canonical = some c → j ≤ c) :
     ¬ WotsCollision h l lf tree canonical (reqWotsDigest l.val lf j tree canonical) := by
-  rintro ⟨c, stop, distinct, collision⟩
+  rintro ⟨c, stop, distinct, acc, _, _⟩
   have lt : j < c := by
     have le := within c stop
     by_contra hn
     have same : j = c := by omega
     exact distinct (by rw [same])
-  let accept := fun c =>
-    let ans := h (reqWotsDigest l.val lf c tree canonical)
-    wotsAccept l (ans.extractLsb' 0 64) (ans.extractLsb' 64 64)
+  let accept := fun c => wotsAcceptAns l (h (reqWotsDigest l.val lf c tree canonical))
   have halt : findCtrAux accept (htGm l + 1) 0 = some c := stop
-  obtain ⟨_, _, passed, failed⟩ := findCtrAux_some accept _ _ _ halt
+  obtain ⟨_, _, _, failed⟩ := findCtrAux_some accept _ _ _ halt
   have earlier := failed j (Nat.zero_le _) lt
-  have same : accept j = accept c := congrArg (fun n : Node => wotsAccept l n.1 n.2) collision
-  rw [same, passed] at earlier
+  have same : accept j = true := acc
+  rw [same] at earlier
   cases earlier
 
 theorem bgsAudit_of_history_member (h : Hash) (sk : Node)

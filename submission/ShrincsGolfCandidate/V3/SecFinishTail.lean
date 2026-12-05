@@ -123,8 +123,7 @@ theorem mixed_sign_cost (E : Finset Query) (all : structuredQueries ⊆ E)
     exact kindNine_residual E all sk seeds rows ordinary _ tag kind
   have count (field : HMsgDecoded) (l : Fin 4) :
       findCtrSteps (fun c =>
-        let y := h (wotsWire g field l c)
-        wotsAccept l (y.extractLsb' 0 64) (y.extractLsb' 64 64)) (htGm l + 1) 0 =
+        wotsAcceptAns l (h (wotsWire g field l c))) (htGm l + 1) 0 =
       grindCalls (htGm l + 1) (wotsStop g r field l) := by
     simp only [answer, findCtrSteps_zero]
     rfl
@@ -132,8 +131,7 @@ theorem mixed_sign_cost (E : Finset Query) (all : structuredQueries ⊆ E)
       findWotsCtrF h l (htLeafIdx field.treeIdx.val l) (htTreeAddr field.treeIdx.val l)
           (nodeAt g (htInputSite field l)) =
         wotsStop g r field l := by
-    change findCtrAux (fun c => wotsAccept l ((h (wotsWire g field l c)).extractLsb' 0 64)
-      ((h (wotsWire g field l c)).extractLsb' 64 64)) (htGm l + 1) 0 = _
+    change findCtrAux (fun c => wotsAcceptAns l (h (wotsWire g field l c))) (htGm l + 1) 0 = _
     simp only [answer]
     rfl
   have fts : findCtrSteps (fun c => hmsgAccept (h (reqHMsg c x m))) (BGS_GM + 1) 0 =
@@ -158,9 +156,8 @@ theorem mixed_sign_cost (E : Finset Query) (all : structuredQueries ⊆ E)
     rw [input0, input1, input2, input3]
     have countAt (l : Fin 4) (n : Nat) (index : l.val = n) :
         findCtrSteps (fun c =>
-          let y := h (reqWotsDigest n (htLeafIdx field.treeIdx.val l) c
-            (htTreeAddr field.treeIdx.val l) (nodeAt g (htInputSite field l)))
-          wotsAccept l (y.extractLsb' 0 64) (y.extractLsb' 64 64)) (htGm l + 1) 0 =
+          wotsAcceptAns l (h (reqWotsDigest n (htLeafIdx field.treeIdx.val l) c
+            (htTreeAddr field.treeIdx.val l) (nodeAt g (htInputSite field l))))) (htGm l + 1) 0 =
           grindCalls (htGm l + 1) (wotsStop g r field l) := by
       subst n
       exact count field l
@@ -239,9 +236,8 @@ theorem mixed_openSign (E : Finset Query) (all : structuredQueries ⊆ E)
           signLayerReceipt g (SecTransfer.extend E ∅ (mixTables sk E ordinary digest)) d l =
             signLayerReceipt g r d l := by
         unfold signLayerReceipt
-        change (findCtrAux (fun j => wotsAccept l
-          ((SecTransfer.extend E ∅ (mixTables sk E ordinary digest) (wotsWire g d l j)).extractLsb' 0 64)
-          ((SecTransfer.extend E ∅ (mixTables sk E ordinary digest) (wotsWire g d l j)).extractLsb' 64 64))
+        change (findCtrAux (fun j => wotsAcceptAns l
+          (SecTransfer.extend E ∅ (mixTables sk E ordinary digest) (wotsWire g d l j)))
           (htGm l + 1) 0).bind _ = _
         simp only [residual]
         rfl
@@ -283,7 +279,7 @@ inductive NarrowInputs : (q : Query) → (f : Frame Address) → Prop
 open private decodeFrame_some publicLayout layoutAt Layout.frame Layout.arity Layout.parent slot word
   from ShrincsGolfCandidate.V3.SecBlindGame in
 theorem narrowInputs_cases {q : Query} {f : Frame Address}
-    (decoded : decode q = some f) (narrow : SecBlindGame.wideOutput q = false) :
+    (decoded : decode q = some f) (narrow : SecBlindGame.outputWidth q ≠ .wide) :
     NarrowInputs q f := by
   obtain ⟨lay, layout, _, rfl⟩ := decodeFrame_some (decode_iff.mp decoded).1
   have input (a : Address × BlindCore.Label) (mem : a ∈ (Layout.frame lay q).inputs) :
@@ -296,15 +292,15 @@ theorem narrowInputs_cases {q : Query} {f : Frame Address}
   dsimp only at layout
   split at layout
   · have kind : kindOf q = 1 := by assumption
-    simp [SecBlindGame.wideOutput, kind] at narrow
+    simp [SecBlindGame.outputWidth, kind] at narrow
   · have kind : kindOf q = 2 := by assumption
-    simp [SecBlindGame.wideOutput, kind] at narrow
+    simp [SecBlindGame.outputWidth, kind] at narrow
   · have kind : kindOf q = 3 := by assumption
-    simp [SecBlindGame.wideOutput, kind] at narrow
+    simp [SecBlindGame.outputWidth, kind] at narrow
   · split at layout
     · have kind : kindOf q = 4 := by assumption
       have root : slot q 8 4 = 0 ∧ slot q 18 3 = 0 ∧ slot q 21 6 = 0 := by
-        simpa [SecBlindGame.wideOutput, kind, slot] using narrow
+        simpa [SecBlindGame.outputWidth, kind, slot] using narrow
       obtain ⟨roundZero, depthZero, parentZero⟩ := root
       cases layout
       exact .bgs q _ _ _ (by simpa only [roundZero, depthZero, parentZero, Nat.mul_zero,
@@ -312,11 +308,10 @@ theorem narrowInputs_cases {q : Query} {f : Frame Address}
     · cases layout
   · split at layout
     · rename_i valid
-      cases layout
-      exact .top q _ _ _ _ valid.1 valid.2 input
+      split at layout <;> (cases layout; exact .top q _ _ _ _ valid.1 valid.2 input)
     · cases layout
   · have kind : kindOf q = 6 := by assumption
-    simp [SecBlindGame.wideOutput, kind] at narrow
+    simp [SecBlindGame.outputWidth, kind] at narrow
   · split at layout
     · rename_i bound
       cases layout
@@ -358,15 +353,21 @@ theorem decoded_site_rank {q : Query} {f : Frame Address}
   exact congrArg (fun f => rankAtKind f (kindOf q)) (funext fun s => funext (field s))
 
 theorem wide_site_below_keygen {q : Query} {f : Frame Address}
-    (decoded : decode q = some f) (wide : SecBlindGame.wideOutput q = true) :
+    (decoded : decode q = some f) (wide : SecBlindGame.outputWidth q = .wide) :
     labelRank f.site < labelRank keygenRoot := by
   rw [decoded_site_rank decoded]
   have rootRank : labelRank keygenRoot = 2409 := by decide
   rw [rootRank]
   have kind : kindOf q = 1 ∨ kindOf q = 2 ∨ kindOf q = 3 ∨ kindOf q = 6 ∨ kindOf q = 4 := by
-    simp only [SecBlindGame.wideOutput, List.contains_cons, List.contains_nil, Bool.or_eq_true,
-      beq_iff_eq, Bool.false_eq_true, or_false, Bool.and_eq_true] at wide
-    tauto
+    unfold SecBlindGame.outputWidth at wide
+    dsimp only at wide
+    split at wide
+    · simp only [List.contains_cons, List.contains_nil, Bool.or_eq_true, beq_iff_eq,
+        Bool.false_eq_true, or_false] at *
+      tauto
+    · split at wide
+      · right; right; right; right; exact beq_iff_eq.mp ‹_›
+      · cases wide
   have round : 7 - (word0Of q).toNat / 2 ^ 8 % 2 ^ 4 ≤ 7 := Nat.sub_le _ _
   have step4 (start : Nat) : (word0Of q).toNat / 2 ^ start % 2 ^ 4 < 16 := Nat.mod_lt _ (by decide)
   have step8 : (word0Of q).toNat / 2 ^ 32 % 2 ^ 8 < 256 := Nat.mod_lt _ (by decide)
@@ -378,12 +379,14 @@ theorem wide_site_below_keygen {q : Query} {f : Frame Address}
 theorem keygen_not_input {q : Query} {f : Frame Address}
     (decoded : decode q = some f) (p : Address × BlindCore.Label)
     (mem : p ∈ f.inputs) : p.1 ≠ keygenRoot := by
-  cases wide : SecBlindGame.wideOutput q
-  · exact root_not_narrow_input decoded wide p mem
-  · intro eq
+  cases width : SecBlindGame.outputWidth q with
+  | narrow => exact root_not_narrow_input decoded (by simp [width]) p mem
+  | root => exact root_not_narrow_input decoded (by simp [width]) p mem
+  | wide =>
+    intro eq
     have precedes := (decode_iff.mp decoded).2.2 p mem
     rw [eq] at precedes
-    exact (Nat.not_lt_of_ge precedes.le) (wide_site_below_keygen decoded wide)
+    exact (Nat.not_lt_of_ge precedes.le) (wide_site_below_keygen decoded width)
 
 set_option linter.unnecessarySeqFocus false in
 open private decodeFrame_some publicLayout layoutAt Layout.frame Layout.arity Layout.parent
@@ -401,7 +404,9 @@ theorem frame_has_input {q : Query} {f : Frame Address} (decoded : decode q = so
     · split at layout <;> cases layout <;> exact Nat.zero_lt_succ _
     · cases layout; exact Nat.zero_lt_succ _
     · split at layout <;> cases layout <;> exact Nat.zero_lt_succ _
-    · split at layout <;> cases layout <;> exact Nat.zero_lt_succ _
+    · split at layout
+      · split at layout <;> (cases layout; exact Nat.zero_lt_succ _)
+      · cases layout
     · cases layout; exact Nat.zero_lt_succ _
     · split at layout
       · cases layout; exact Nat.zero_lt_of_lt (wotsArity _)
@@ -420,7 +425,7 @@ theorem closed_keygen (g : BlindCore.Table Address) :
 
 inductive NeededSite : Address → Prop
   | narrow {q : Query} {f : Frame Address} {p : Address × BlindCore.Label}
-      (decoded : decode q = some f) (narrow : SecBlindGame.wideOutput q = false)
+      (decoded : decode q = some f) (narrow : SecBlindGame.outputWidth q ≠ .wide)
       (mem : p ∈ f.inputs) : NeededSite p.1
   | first {q : Query} {f : Frame Address} {p : Address × BlindCore.Label}
       (decoded : decode q = some f) (head : f.inputs.head? = some p)
@@ -471,9 +476,9 @@ theorem anchorClosed_install (g : BlindCore.Table Address)
     · simpa only [installLabels, if_neg output] using
         old q f p decoded head needed (by simpa only [installLabels, if_neg opened] using visible)
 
-theorem request_seen_mono (hi : SecBlindGame.HighTable Address) (q : Query)
+theorem request_seen_mono (q : Query)
     (s : SecBlindGame.State Address) (out : BitVec 256 × SecBlindGame.State Address)
-    (run : out ∈ support (SecBlindGame.request decode hi q s)) (a : Address)
+    (run : out ∈ support (SecBlindGame.request decode q s)) (a : Address)
     (visible : s.seen a ≠ none) : out.2.seen a ≠ none := by
   have residual (target : Option Address)
       (step : out ∈ support (SecBlindGame.readResidual q target s)) : out.2.seen a ≠ none := by
@@ -502,13 +507,13 @@ theorem request_seen_mono (hi : SecBlindGame.HighTable Address) (q : Query)
         obtain ⟨_, _, ran⟩ := run
         exact residual (some f.site) ran
 
-theorem anchorClosed_request (hi : SecBlindGame.HighTable Address) (q : Query)
+theorem anchorClosed_request (q : Query)
     (s : SecBlindGame.State Address) (closed : AnchorClosed (fun a => s.seen a ≠ none))
     (out : BitVec 256 × SecBlindGame.State Address)
-    (run : out ∈ support (SecBlindGame.request decode hi q s)) :
+    (run : out ∈ support (SecBlindGame.request decode q s)) :
     AnchorClosed (fun a => out.2.seen a ≠ none) := by
   have restriction : SecBlindGame.Within (fun a => NeededSite a → s.seen a ≠ none) out.2 := by
-    refine SecBlindGame.request_within_from_seen decode hi q s
+    refine SecBlindGame.request_within_from_seen decode q s
       (fun a => NeededSite a → s.seen a ≠ none) (fun _ known _ => known) ?_ out run
     intro f decoded visible needed
     obtain ⟨p, mem⟩ := frame_has_input decoded
@@ -520,12 +525,12 @@ theorem anchorClosed_request (hi : SecBlindGame.HighTable Address) (q : Query)
       exact closed q f a decoded (by simp only [eq, List.head?_cons]) needed (by change s.seen a.1 ≠ none; rw [read]; exact Option.some_ne_none _)
   intro r f a decoded head needed visible
   have prior := restriction a.1 visible (NeededSite.first decoded head needed)
-  exact request_seen_mono hi q s out run f.site (closed r f a decoded head needed prior)
+  exact request_seen_mono q s out run f.site (closed r f a decoded head needed prior)
 
-theorem run_kindNine (g : BlindCore.Table Address) (hi : SecBlindGame.HighTable Address)
+theorem run_kindNine (g : BlindCore.Table Address)
     (r : Hash) (q : Query) (s : SecBlindGame.State Address) (bad : Bool)
     (tag : tagOf q = 0) (kind : kindOf q = 9) :
-    ((simulateQ (BlindCore.fixedMonitor g r) (SecBlindGame.request decode hi q s)).run
+    ((simulateQ (BlindCore.fixedMonitor g r) (SecBlindGame.request decode q s)).run
       (s.seen, bad)) =
     pure ((match s.cache q with
       | some y => (y, s)
@@ -539,35 +544,39 @@ theorem run_kindNine (g : BlindCore.Table Address) (hi : SecBlindGame.HighTable 
   | some _ => simp only [SecBlindGame.request, cached, simulateQ_pure, StateT.run_pure]
 
 noncomputable def wotsRate (q : Query) : ENNReal :=
-  if tagOf q = 0 ∧ kindOf q = 9 then BlindCore.risk else 0
+  if tagOf q = 0 ∧ kindOf q = 9 then BlindCore.wotsRisk else 0
 
 theorem request_fee_with_wots (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (q : Query) (s : SecBlindGame.State Address)
+    (q : Query) (s : SecBlindGame.State Address)
     (paired : PairedExposed s.seen) (out : (BitVec 256 × SecBlindGame.State Address) × Nat)
-    (run : out ∈ support (BlindCore.billed g (SecBlindGame.request decode hi q s))) :
+    (run : out ∈ support (BlindCore.billed g (SecBlindGame.request decode q s))) :
     BlindCore.invoice out + wotsRate q ≤ Security.bindingRate q := by
   by_cases kind : tagOf q = 0 ∧ kindOf q = 9
-  · have bill := SecBlindGame.request_bill decode g hi q s out
+  · have bill := SecBlindGame.request_bill decode g q s out
       (fun _ decoded => paired.ready decoded) run
     rw [decode_kind_nine kind.1 kind.2] at bill
     simp only [Option.isSome_none, Bool.false_eq_true, if_false, Nat.le_zero] at bill
     simp only [BlindCore.invoice, bill, Nat.cast_zero, zero_mul, zero_add, wotsRate,
       if_pos kind, Security.bindingRate, if_pos kind.1]
-    exact le_self_add
-  · simpa only [wotsRate, if_neg kind, add_zero] using request_risk_of_paired g hi q s paired out run
+    exact BlindCore.wotsRisk_le_bindingRisk
+  · simpa only [wotsRate, if_neg kind, add_zero] using request_risk_of_paired g q s paired out run
 
 def WotsCollision (h : Hash) (l : Fin 4) (lf : Nat)
     (tree : BitVec 64) (canonical : Node) (q : Query) : Prop :=
   ∃ c, findWotsCtrF h l lf tree canonical = some c ∧
     reqWotsDigest l.val lf c tree canonical ≠ q ∧
-    loNode (h q) = loNode (h (reqWotsDigest l.val lf c tree canonical))
+    wotsAcceptAns l (h q) = true ∧
+    ((h q).extractLsb' 0 64).toNat % htLimLo l =
+      ((h (reqWotsDigest l.val lf c tree canonical)).extractLsb' 0 64).toNat % htLimLo l ∧
+    (h q).extractLsb' 64 64 =
+      (h (reqWotsDigest l.val lf c tree canonical)).extractLsb' 64 64
 
 theorem wots_fresh_charge (E : Finset Query) (memo : QueryCache HashSpec)
     (l : Fin 4) (lf : Nat) (tree : BitVec 64) (canonical : Node)
     (q : Query) (inside : q ∈ E) (fresh : memo q = none) :
     Pr[fun words : Words E =>
       WotsCollision (SecTransfer.extend E memo words) l lf tree canonical q |
-      ($ᵗ Words E)] ≤ BlindCore.risk := by
+      ($ᵗ Words E)] ≤ BlindCore.wotsRisk := by
   classical
   let mark : Hash → ProbComp Bool := fun h => pure (decide (WotsCollision h l lf tree canonical q))
   have opened := SecTransfer.extend_sample_query E memo q inside (fun _ h => mark h)
@@ -591,10 +600,12 @@ theorem wots_fresh_charge (E : Finset Query) (memo : QueryCache HashSpec)
       simp only [SecTransfer.extend, QueryCache.cacheQuery_self, Option.getD_some, Function.update_self]
     · simp only [SecTransfer.extend, QueryCache.cacheQuery_of_ne _ _ eq, Function.update_of_ne eq]
   refine (probEvent_mono (fun x _ hit => ?_)).trans
-    (SecPlantedTransfer.wots_digest_collision (SecTransfer.extend E memo words) l lf tree canonical q)
+    (SecPlantedTransfer.wots_digest_target_collision (SecTransfer.extend E memo words) l lf tree canonical q)
   rw [update] at hit
-  obtain ⟨c, found, ne, collision⟩ := hit
-  exact ⟨c, found, ne, by simpa only [Function.update_self, Function.update_of_ne ne] using collision⟩
+  obtain ⟨c, found, ne, acc, hmod, hhi⟩ := hit
+  exact ⟨c, found, ne, by simpa only [Function.update_self] using acc,
+    by simpa only [Function.update_self, Function.update_of_ne ne] using hmod,
+    by simpa only [Function.update_self, Function.update_of_ne ne] using hhi⟩
 
 theorem layerOpens_chain (d : HMsgDecoded) (l : Fin 4) (ans : BitVec 256)
     (c : Fin (htL l)) (step : Nat)
@@ -793,9 +804,9 @@ theorem digestOnly_liftBlind {α : Type} (g : BlindCore.Table Address)
   exact digestOnly_coins _
 
 theorem digestOnly_blindStep (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (q : GameSpec.Domain)
+    (q : GameSpec.Domain)
     (s : BlindGameState) (state : BindingState) :
-    DigestOnly (tapeBlindRun g (blindStep hi q s) state) := by
+    DigestOnly (tapeBlindRun g (blindStep q s) state) := by
   rcases q with (⟨coin | q⟩ | msg)
   · simp only [blindStep, tapeBlindRun_bind]
     exact (digestOnly_query g (.inl (.inl coin)) state trivial).bind _ (fun _ => trivial)
@@ -819,25 +830,25 @@ theorem digestOnly_blindStep (g : BlindCore.Table Address)
         simulateQ_pure, StateT.run_pure, DigestOnly, construct_pure]
 
 theorem digestOnly_blindRun {α : Type} (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (p : OracleComp GameSpec α)
+    (p : OracleComp GameSpec α)
     (s : BlindGameState) (state : BindingState) :
-    DigestOnly (tapeBlindRun g (blindRun hi p s) state) := by
+    DigestOnly (tapeBlindRun g (blindRun p s) state) := by
   induction p using OracleComp.inductionOn generalizing s state with
   | pure x => simp only [blindRun, construct_pure, tapeBlindRun, simulateQ_pure,
       StateT.run_pure, DigestOnly]
   | query_bind q k ih =>
     simp only [blindRun, construct_query_bind, tapeBlindRun_bind]
-    refine (digestOnly_blindStep g hi q s state).bind _ ?_
+    refine (digestOnly_blindStep g q s state).bind _ ?_
     rintro ⟨⟨answer, next⟩, seen⟩
     cases answer with
     | none => trivial
     | some x => exact ih x next seen
 
 theorem digestOnly_blindGame (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (a : V3Adversary) (Q : Nat) :
-    DigestOnly (tapeBlindGame g hi a Q) := by
+    (a : V3Adversary) (Q : Nat) :
+    DigestOnly (tapeBlindGame g a Q) := by
   simp only [tapeBlindGame, blindGame, tapeBlindRun_bind]
-  exact (digestOnly_liftBlind g _ _).bind _ (fun out => digestOnly_blindRun g hi _ _ out.2)
+  exact (digestOnly_liftBlind g _ _).bind _ (fun out => digestOnly_blindRun g _ _ out.2)
 
 theorem coherent_of_extends {a b : SecAdvance.State} (extend : SecAdvance.Extends a b)
     (same : a.signed = b.signed) (coh : SecAdvance.Coherent a) :
@@ -1122,10 +1133,10 @@ def digestTrace (qs : List Query) : List Query := qs.filter fun q => tagOf q == 
 
 set_option backward.isDefEq.respectTransparency true in
 theorem observe_blindStep_trace (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (history : List HMsgDecoded) (q : GameSpec.Domain)
+    (history : List HMsgDecoded) (q : GameSpec.Domain)
     (s : BlindGameState) (seen : BindingState) (ts : SecCoverage.TapeState)
     (out : TapeObservation ((Option (GameSpec.Range q) × BlindGameState) × BindingState))
-    (run : out ∈ support (tapeObserve history (tapeBlindRun g (blindStep hi q s) seen) ts)) :
+    (run : out ∈ support (tapeObserve history (tapeBlindRun g (blindStep q s) seen) ts)) :
     out.coverage.calls.reverse ++ digestTrace s.trace =
       digestTrace out.coverage.value.1.2.trace := by
   have observeLeft {α : Type} (r : SecAdvance.TapeSpec.Domain)
@@ -1172,7 +1183,7 @@ theorem observe_blindStep_trace (g : BlindCore.Table Address)
         digestTrace, List.filter_cons, tag, BEq.rfl, if_true, f]
     · let f' := fun x : BitVec 256 × SecBlindGame.State Address =>
         (some x.1, {next with circuit := x.2})
-      obtain ⟨x, fees, value⟩ := observeLift (SecBlindGame.request decode hi q s.circuit) f' seen ts out
+      obtain ⟨x, fees, value⟩ := observeLift (SecBlindGame.request decode q s.circuit) f' seen ts out
         (by simpa only [blindStep, room, tag, if_false, f', next, map_eq_pure_bind] using run)
       rw [fees, value]
       simp only [List.reverse_nil, List.nil_append, next, f', digestTrace, List.filter_cons, beq_iff_eq,
@@ -1189,7 +1200,7 @@ theorem observe_blindStep_trace (g : BlindCore.Table Address)
     obtain ⟨_, fees, _⟩ := observeLeft (.inr msg) id head (by rw [headMapped]; exact headRun)
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
-    let f : Option (Bytes 2944) × Nat × SecBlindGame.State Address →
+    let f : Option (Bytes 2935) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else
@@ -1210,10 +1221,10 @@ theorem observe_blindStep_trace (g : BlindCore.Table Address)
       simp only [SecCoverage.probes, List.nil_append, List.reverse_nil, f, gt_iff_lt, expensive, if_true, if_false]
 
 theorem observe_blindRun_trace {α : Type} (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (history : List HMsgDecoded) (p : OracleComp GameSpec α)
+    (history : List HMsgDecoded) (p : OracleComp GameSpec α)
     (s : BlindGameState) (seen : BindingState) (ts : SecCoverage.TapeState)
     (out : TapeObservation ((Option α × BlindGameState) × BindingState))
-    (run : out ∈ support (tapeObserve history (tapeBlindRun g (blindRun hi p s) seen) ts)) :
+    (run : out ∈ support (tapeObserve history (tapeBlindRun g (blindRun p s) seen) ts)) :
     out.coverage.calls.reverse ++ digestTrace s.trace =
       digestTrace out.coverage.value.1.2.trace := by
   induction p using OracleComp.inductionOn generalizing s seen ts out with
@@ -1225,7 +1236,7 @@ theorem observe_blindRun_trace {α : Type} (g : BlindCore.Table Address)
     simp only [blindRun, construct_query_bind, tapeBlindRun_bind] at run
     rw [tapeObserve_bind, mem_support_bind_iff] at run
     obtain ⟨step, stepRan, ran⟩ := run
-    have trace := observe_blindStep_trace g hi history q s seen ts step stepRan
+    have trace := observe_blindStep_trace g history q s seen ts step stepRan
     rw [support_map] at ran
     obtain ⟨tail, tailRan, rfl⟩ := ran
     cases answer : step.coverage.value.1.1 with
@@ -1241,10 +1252,10 @@ theorem observe_blindRun_trace {α : Type} (g : BlindCore.Table Address)
       rw [List.reverse_append, List.append_assoc, trace, result]
 
 theorem observe_blindGame_trace (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (history : List HMsgDecoded) (a : V3Adversary) (Q : Nat)
+    (history : List HMsgDecoded) (a : V3Adversary) (Q : Nat)
     (ts : SecCoverage.TapeState)
     (out : TapeObservation ((Option GameOutput × BlindGameState) × BindingState))
-    (run : out ∈ support (tapeObserve history (tapeBlindGame g hi a Q) ts)) :
+    (run : out ∈ support (tapeObserve history (tapeBlindGame g a Q) ts)) :
     out.coverage.calls.reverse = digestTrace out.coverage.value.1.2.trace := by
   simp only [tapeBlindGame, blindGame, tapeBlindRun_bind] at run
   rw [tapeObserve_bind, mem_support_bind_iff] at run
@@ -1255,7 +1266,7 @@ theorem observe_blindGame_trace (g : BlindCore.Table Address)
   obtain ⟨tail, ran, rfl⟩ := tailRan
   let start : BlindGameState :=
     ⟨⟨Function.update (fun _ => none) keygenRoot (some v.1), ∅⟩, Q - KEYGEN_CALLS, [], []⟩
-  have trace := observe_blindRun_trace g hi history (queryGame a (v.1.extractLsb' 0 128)) start v.2 ts tail ran
+  have trace := observe_blindRun_trace g history (queryGame a (v.1.extractLsb' 0 128)) start v.2 ts tail ran
   simpa only [mergeTapeObservation, List.nil_append, start, digestTrace, List.filter_nil,
     List.append_nil] using trace
 
@@ -1277,16 +1288,16 @@ theorem tapeObserve_support_value {α : Type} (history : List HMsgDecoded)
     exact ⟨x, by simp, ih x next tail ran⟩
 
 theorem observe_blindGame_budget (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (history : List HMsgDecoded) (a : V3Adversary) (Q : Nat)
+    (history : List HMsgDecoded) (a : V3Adversary) (Q : Nat)
     (ts : SecCoverage.TapeState)
     (out : TapeObservation ((Option GameOutput × BlindGameState) × BindingState))
-    (run : out ∈ support (tapeObserve history (tapeBlindGame g hi a Q) ts)) :
+    (run : out ∈ support (tapeObserve history (tapeBlindGame g a Q) ts)) :
     out.coverage.calls.length ≤ Q - KEYGEN_CALLS := by
-  have length := congrArg List.length (observe_blindGame_trace g hi history a Q ts out run)
+  have length := congrArg List.length (observe_blindGame_trace g history a Q ts out run)
   rw [List.length_reverse] at length
   rw [length]
   exact (List.length_filter_le _ _).trans
-    (tapeBlindGame_budget g hi a Q _ (tapeObserve_support_value history _ ts out run))
+    (tapeBlindGame_budget g a Q _ (tapeObserve_support_value history _ ts out run))
 
 open private AdvanceMark from ShrincsGolfCandidate.V3.SecAdvance in
 theorem tapeStep_clear (s : SecCoverage.TapeState) (q : SecAdvance.TapeSpec.Domain)
@@ -1354,9 +1365,10 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
     (p : OracleComp SecAdvance.TapeSpec α) (digest : DigestOnly p) (tape : List Row)
     (out : TapeObservation α) (run : out ∈ support (tapeObserve history p (SecAdvance.initial, tape)))
     (noCoverage : out.coverage.hit = false) (noAdvance : out.advanced = false)
-    (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2944) (log : GameLog)
-    (read : let s := decodeSig wire
-      reqHMsg s.ctrFts.toNat s.rand msg ∈ out.coverage.calls)
+    (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes 2935) (log : GameLog)
+    (read : let h := signedHash base sk out.coverage.state.1
+      let s := decodeSig wire
+      reqHMsg (ftsCtr h msg s) s.rand msg ∈ out.coverage.calls)
     (fresh : ¬ log.Contains msg wire)
     (attempt : ∀ m r, out.coverage.state.1.signed m = some r → ∃ e ∈ log, e.1 = m)
     (checks : let h := signedHash base sk out.coverage.state.1
@@ -1372,9 +1384,10 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
   obtain ⟨accepted, audit, exposure, logged⟩ := checks
   apply terminal_clear_atWidth base sk msg wire log out.coverage.state.1 history coherent certified
     accepted audit exposure fresh logged attempt
+  let h := signedHash base sk out.coverage.state.1
   let s := decodeSig wire
-  let q := reqHMsg s.ctrFts.toNat s.rand msg
-  change out.coverage.state.1.cache q = some ((signedHash base sk out.coverage.state.1) q)
+  let q := reqHMsg (ftsCtr h msg s) s.rand msg
+  change out.coverage.state.1.cache q = some (signedHash base sk out.coverage.state.1 q)
   rw [signedHash_digest base sk out.coverage.state.1 q (tagOf_reqHMsg ..) value readback]
   exact readback
 
@@ -1382,17 +1395,17 @@ abbrev ObservedGame :=
   TapeObservation ((Option GameOutput × BlindGameState) × BindingState)
 
 noncomputable def sampleObservedGame (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (a : V3Adversary) (Q : Nat) : ProbComp ObservedGame :=
+    (a : V3Adversary) (Q : Nat) : ProbComp ObservedGame :=
   SecAdvance.sample LIFETIME >>= fun t =>
-    tapeObserve (signingHistory t) (tapeBlindGame g hi a Q) (SecAdvance.initial, t)
+    tapeObserve (signingHistory t) (tapeBlindGame g a Q) (SecAdvance.initial, t)
 
 theorem observedGame_coverage (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (a : V3Adversary) (Q : Nat) :
-    Pr[fun z => z.coverage.hit = true | sampleObservedGame g hi a Q] ≤
-      (Q : ENNReal) * BlindCore.risk := by
+    (a : V3Adversary) (Q : Nat) :
+    Pr[fun z => z.coverage.hit = true | sampleObservedGame g a Q] ≤
+      (Q : ENNReal) * BlindCore.coverageRisk := by
   have charged := tapeObserve_budgeted_coverage LIFETIME (Q - KEYGEN_CALLS) le_rfl
-    (fun _ => tapeBlindGame g hi a Q) (fun tape z ran =>
-      observe_blindGame_budget g hi (signingHistory tape) a Q (SecAdvance.initial, tape) z ran)
+    (fun _ => tapeBlindGame g a Q) (fun tape z ran =>
+      observe_blindGame_budget g (signingHistory tape) a Q (SecAdvance.initial, tape) z ran)
   exact charged.trans (mul_le_mul' (by exact_mod_cast Nat.sub_le Q KEYGEN_CALLS) le_rfl)
 
 theorem advanceRate_digestTrace (qs : List Query) :
@@ -1407,28 +1420,27 @@ theorem advanceRate_digestTrace (qs : List Query) :
         List.sum_cons, SecAdvance.advanceRate, zero_add] using ih
 
 theorem observedGame_advance (g : BlindCore.Table Address)
-    (hi : SecBlindGame.HighTable Address) (a : V3Adversary) (Q : Nat) :
-    Pr[fun z => z.advanced = true | sampleObservedGame g hi a Q] ≤
-      expectedValue (sampleObservedGame g hi a Q)
+    (a : V3Adversary) (Q : Nat) :
+    Pr[fun z => z.advanced = true | sampleObservedGame g a Q] ≤
+      expectedValue (sampleObservedGame g a Q)
         (fun z => (z.coverage.value.1.2.trace.map SecAdvance.advanceRate).sum) := by
-  refine (tapeObserve_advance_bound (tapeBlindGame g hi a Q) signingHistory LIFETIME).trans_eq ?_
+  refine (tapeObserve_advance_bound (tapeBlindGame g a Q) signingHistory LIFETIME).trans_eq ?_
   apply expectedValue_congr_of_support
   intro z ran
   rw [mem_support_bind_iff] at ran
   obtain ⟨tape, _, ran⟩ := ran
-  have trace := observe_blindGame_trace g hi (signingHistory tape) a Q (SecAdvance.initial, tape) z ran
+  have trace := observe_blindGame_trace g (signingHistory tape) a Q (SecAdvance.initial, tape) z ran
   calc
     _ = (z.coverage.calls.reverse.map SecAdvance.advanceRate).sum := by rw [List.map_reverse, List.sum_reverse]
     _ = _ := by rw [trace, advanceRate_digestTrace]
 
 abbrev ObservedWorld :=
-  ObservedGame × BlindCore.Table Address × SecBlindGame.HighTable Address
+  ObservedGame × BlindCore.Table Address
 
 noncomputable def sampleObservedWorld (a : V3Adversary) (Q : Nat) : ProbComp ObservedWorld := do
   let g ← $ᵗ BlindCore.Table Address
-  let hi ← $ᵗ SecBlindGame.HighTable Address
-  let out ← sampleObservedGame g hi a Q
-  pure (out, g, hi)
+  let out ← sampleObservedGame g a Q
+  pure (out, g)
 
 noncomputable def observedWithKey (a : V3Adversary) (Q : Nat) : ProbComp (ObservedWorld × SecretKey) :=
   sampleObservedWorld a Q >>= fun out => (fun sk => (out, sk)) <$> ($ᵗ SecretKey)
@@ -1453,18 +1465,17 @@ theorem observedWithKey_budget (a : V3Adversary) (Q : Nat)
   rw [support_map] at paired
   obtain ⟨_, _, rfl⟩ := paired
   simp only [sampleObservedWorld, mem_support_bind_iff, mem_support_pure_iff] at draw
-  obtain ⟨g, _, hi, _, out, ran, rfl⟩ := draw
+  obtain ⟨g, _, out, ran, rfl⟩ := draw
   rw [sampleObservedGame, mem_support_bind_iff] at ran
   obtain ⟨tape, _, ran⟩ := ran
-  exact tapeBlindGame_budget g hi a Q out.coverage.value
+  exact tapeBlindGame_budget g a Q out.coverage.value
     (tapeObserve_support_value (signingHistory tape) _ (SecAdvance.initial, tape) out ran)
 
 theorem observedWithKey_forget (a : V3Adversary) (Q : Nat)
     (f : ObservedGame → ENNReal) :
     expectedValue (observedWithKey a Q) (fun z => f z.1.1) =
       expectedValue ($ᵗ BlindCore.Table Address) (fun g =>
-        expectedValue ($ᵗ SecBlindGame.HighTable Address) (fun hi =>
-          expectedValue (sampleObservedGame g hi a Q) f)) := by
+        expectedValue (sampleObservedGame g a Q) f) := by
   simp only [observedWithKey, sampleObservedWorld, map_eq_pure_bind, SecCoverage.mean_bind,
     SecCoverage.mean_pure, SecCoverage.mean_const]
 
@@ -1492,17 +1503,14 @@ theorem observedWorld_ideal_bound (a : V3Adversary) (residual : Finset Query) (Q
       observedWithKey_forget a Q (fun z => (z.coverage.value.1.2.trace.map SecAdvance.advanceRate).sum)]
     apply expectedValue_mono
     intro g
-    apply expectedValue_mono
-    intro hi
     rw [SecCoverage.mean_indicator]
-    exact observedGame_advance g hi a Q
+    exact observedGame_advance g a Q
   · unfold observedCoverage
     rw [← SecCoverage.mean_indicator,
       observedWithKey_forget a Q (fun z => if z.coverage.hit = true then 1 else 0)]
     refine (expectedValue_mono _ (fun g => ?_)).trans_eq (SecCoverage.mean_const _ _)
-    refine (expectedValue_mono _ (fun hi => ?_)).trans_eq (SecCoverage.mean_const _ _)
     rw [SecCoverage.mean_indicator]
-    exact observedGame_coverage g hi a Q
+    exact observedGame_coverage g a Q
 
 theorem security_of_observed_transfer (href : V3OutputRefines)
     (hcalls : V3CallsLowerBound)

@@ -1,16 +1,7 @@
 import ShrincsGolf
 import Mathlib.Data.BitVec
 import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Fintype.Powerset
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic
 
 /-!
 # V3 Two-Block Constant-Sum BGS-CC Codes (`6c × 7 + 5e × 1`) and 1-Block `H_MSG` Decoding
@@ -55,8 +46,11 @@ def BGS_N5 : Nat := 3150
 
 def BGS_N6_4 : Nat := BGS_N6 ^ 4                 -- 3,407,010,204,160,000 (< 2^52)
 def BGS_N6_3_N5 : Nat := BGS_N6 ^ 3 * BGS_N5     -- 1,404,722,793,600,000 (< 2^51)
-def BGS_DELTA : Nat := 152000
+def BGS_DELTA : Nat := 103840
 def BGS_GM : Nat := 2 ^ 25 - 1                   -- 33,554,431
+def BGS_GRP_SHIFT : Nat := 3                     -- 8-way grouped FTS counter (22 stored bits)
+def BGS_GRP_SIZE : Nat := 2 ^ BGS_GRP_SHIFT      -- 8
+def BGS_CTR_STORED_BITS : Nat := 22
 def HT_TOTAL_TREES : Nat := 384 * 2 ^ 28         -- 103,079,215,104
 
 theorem bgs_n6_4_lt : BGS_N6_4 < 2 ^ 52 := by decide

@@ -159,7 +159,7 @@ def BadInv (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) : Prop 
   st.badNow = false → ∀ q ∈ st.seenCase2,
     fullOverlay base ω q = base q ∧
     (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (base q)) ∧
-    (∀ r m, hMsgFrame q = some (r, m) → (r, m, decodeHMsgTarget (l3CarryOf ω.v) (base q)) ∈ st.tag3) ∧
+    (∀ r m, hMsgFrame q = some (r, m) → (r, m, base q) ∈ st.tag3) ∧
     (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) ∈ st.tag4Ans)
 
 theorem detInv_init (ω : FullSecrets M_FTS M_WOTS) (base : Hash) : DetInv ω base initDetState :=
@@ -197,12 +197,12 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
   · rw [if_pos hseen]
     exact ⟨fun hnb => ⟨hnb, (hbi hnb q hseen).1⟩, hbi, rfl, rfl, rfl, rfl, rfl⟩
   · rw [if_neg hseen]; dsimp only
-    have hcases : ∀ (bNew : Bool) (t3 : List (RVal × Message × Option GoodDigest)) (t4 : List (WotsLeaf × BitVec 256)),
+    have hcases : ∀ (bNew : Bool) (t3 : List (RVal × Message × BitVec 256)) (t4 : List (WotsLeaf × BitVec 256)),
         (∀ x ∈ st.tag3, x ∈ t3) → (∀ x ∈ st.tag4Ans, x ∈ t4) →
         ((st.badNow || bNew) = false →
           fullOverlay base ω q = base q ∧
           (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (base q)) ∧
-          (∀ r m, hMsgFrame q = some (r, m) → (r, m, decodeHMsgTarget (l3CarryOf ω.v) (base q)) ∈ t3) ∧
+          (∀ r m, hMsgFrame q = some (r, m) → (r, m, base q) ∈ t3) ∧
           (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) ∈ t4)) →
         let st' : DetState :=
           { st with seenCase2 := q :: st.seenCase2, badNow := st.badNow || bNew, tag3 := t3, tag4Ans := t4 }
@@ -298,7 +298,7 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
           | some p3 =>
             rcases p3 with ⟨r, msg⟩
             dsimp only
-            have hgoal := hcases false ((r, msg, decodeHMsgTarget (l3CarryOf ω.v) (base q)) :: st.tag3) st.tag4Ans
+            have hgoal := hcases false ((r, msg, base q) :: st.tag3) st.tag4Ans
               (fun _ h => List.mem_cons_of_mem _ h) (fun _ h => h) (by
                 intro _
                 have htag : queryTag q = TAG_H_MSG := queryTag_of_hMsgFrame h3

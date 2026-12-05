@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.Bgs4.Machine.SignHMsg
+import ShrincsGolfCandidate.Bgs4.Machine.SignStart
 import ShrincsGolfCandidate.Bgs4.Machine.SigPack
 
 /-!
@@ -49,7 +49,7 @@ private theorem narrAtSign_of_lt144 {t : MachineState} {i : Nat} {w : Node} (hi 
     · rw [if_pos h141]
     · rw [if_neg h141]; have : i - 141 = 0 ∨ i - 141 = 1 ∨ i - 141 = 2 := by omega
       rcases this with h0 | h0 | h0 <;> simp [h0, merkleCarryLayer]
-  rw [hnc, if_neg (by omega)]; exact h
+  rw [hnc]; exact h
 
 theorem narrSigAt_mkParsedSig {t : MachineState} {r : RVal} {fts s1s oths auths : List Node} {ctrs : List Nat}
     (hR : NarrAt t 12 (r.setWidth 129))
@@ -89,7 +89,7 @@ theorem narrSigAt_mkParsedSig {t : MachineState} {r : RVal} {fts s1s oths auths 
   · subst hR12
     unfold narrNodeOf
     rw [dif_neg (by decide), if_pos rfl]
-    exact narrAtSign_of_lt144 (by decide) hR
+    exact hR
   by_cases h61 : i < 61
   · -- BGS edge `j = (i - 13) % 6` of layer `s = (i - 13) / 6`
     have hv : narrNodeOf (mkParsedSig r fts s1s oths auths ctrs) i =
@@ -148,12 +148,11 @@ theorem narrSigAt_mkParsedSig {t : MachineState} {r : RVal} {fts s1s oths auths 
 
 /-- A successful memoized trial loop returns an accepted trial (for EVERY memo, sound or not): `R_j`, its forest
     nodes, and a successful `signHtLoop` run on the forest's root children. -/
-theorem evalWithAnswerFn_signTryLoopMemo_some' (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Message)
-    (l3Cache : MerkleTree) :
-    ∀ fuel i m k res, evalWithAnswerFn h (signTryLoopMemo skSeed r0 msg l3Cache fuel i m k) = some res →
-      ∃ j gd, res.1 = rAt r0 j ∧ decodeHMsgTarget (l3CarryFn l3Cache) (h (wireHMsg (rAt r0 j) msg)) = some gd ∧
+theorem evalWithAnswerFn_signTryLoopMemo_some' (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Message) :
+    ∀ fuel i m k res, evalWithAnswerFn h (signTryLoopMemo skSeed r0 msg fuel i m k) = some res →
+      ∃ j gd, res.1 = rAt r0 j ∧ decodeHMsg (h (wireHMsg (rAt r0 j) msg)) = some gd ∧
         res.2.1 = (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).2 ∧
-        evalWithAnswerFn h (signHtLoop skSeed l3Cache D_LAYERS gd.pos.toNat
+        evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat
           (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] []) = some res.2.2 := by
   intro fuel
   induction fuel with
@@ -162,7 +161,7 @@ theorem evalWithAnswerFn_signTryLoopMemo_some' (h : Hash) (skSeed : BitVec 128) 
     intro i m k res heq
     unfold signTryLoopMemo at heq
     rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at heq
-    cases hd : decodeHMsgTarget (l3CarryFn l3Cache) (h (wireHMsg (rAt r0 i) msg)) with
+    cases hd : decodeHMsg (h (wireHMsg (rAt r0 i) msg)) with
     | none => rw [hd] at heq; exact ih (i + 1) m k res heq
     | some gd =>
       rw [hd] at heq
@@ -174,7 +173,7 @@ theorem evalWithAnswerFn_signTryLoopMemo_some' (h : Hash) (skSeed : BitVec 128) 
         rcases F with ⟨children, fts⟩
         dsimp only at heq
         rw [evalWithAnswerFn_bind] at heq
-        cases hht : evalWithAnswerFn h (signHtLoopE skSeed l3Cache D_LAYERS gd.pos.toNat children [] [] [] []) with
+        cases hht : evalWithAnswerFn h (signHtLoopE skSeed D_LAYERS gd.pos.toNat children [] [] [] []) with
         | inl l =>
           rw [hht] at heq
           dsimp only at heq
@@ -195,15 +194,14 @@ theorem evalWithAnswerFn_signTryLoopMemo_some' (h : Hash) (skSeed : BitVec 128) 
     loop result assembles (`mkParsedSig`) into an encodable wire view (counters below `htMaxCtr`, every FRAC node in
     its class range), so `pack_sig` applies to it. -/
 theorem encodable_of_signTryLoopMemo (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Message)
-    (l3Cache : MerkleTree) (hl3 : l3Cache = evalWithAnswerFn h (buildL3CacheM skSeed))
     (fuel i : Nat) (m : MemoPR) (k : Nat) {r : RVal} {fts s1s oths auths : List Node} {ctrs : List Nat}
-    (heq : evalWithAnswerFn h (signTryLoopMemo skSeed r0 msg l3Cache fuel i m k) = some (r, fts, (s1s, oths, auths, ctrs))) :
+    (heq : evalWithAnswerFn h (signTryLoopMemo skSeed r0 msg fuel i m k) = some (r, fts, (s1s, oths, auths, ctrs))) :
     Encodable (mkParsedSig r fts s1s oths auths ctrs) := by
-  obtain ⟨j, gd, _, _, hfts, hht⟩ := evalWithAnswerFn_signTryLoopMemo_some' h skSeed r0 msg l3Cache fuel i m k _ heq
+  obtain ⟨j, gd, _, _, hfts, hht⟩ := evalWithAnswerFn_signTryLoopMemo_some' h skSeed r0 msg fuel i m k _ heq
   dsimp only at hfts hht
   have hftsSpec := evalWithAnswerFn_bgsSignFtsM_spec h skSeed gd
-  obtain ⟨_, _, _, _, _, _, _, _, hR1, hRo, hRa, hRc, _, _⟩ :=
-    signHtLoop_spec h skSeed l3Cache hl3 _ rfl D_LAYERS gd.pos.toNat (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1
+  obtain ⟨_, _, _, _, _, _, _, _, hR1, hRo, hRa, hRc, _⟩ :=
+    signHtLoop_spec h skSeed _ rfl D_LAYERS gd.pos.toNat (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1
       [] [] [] [] _ le_rfl (lt_of_lt_of_eq gd.inRange (by decide)) (by simp [D_LAYERS])
       (by simp [D_LAYERS, htOthBase]) (by simp [D_LAYERS, htAuthBase]) (by simp [D_LAYERS]) hht
   refine ⟨fun l => ?_, fun k => ?_, fun k => ?_, fun k => ?_⟩
@@ -231,21 +229,21 @@ theorem encodable_of_signTryLoopMemo (h : Hash) (skSeed : BitVec 128) (r0 : RVal
     · have hcl : merkleCarryLayer k.val = none := by
         have : k.val = 0 ∨ k.val = 1 ∨ k.val = 2 := by omega
         rcases this with h0 | h0 | h0 <;> simp [h0, merkleCarryLayer]
-      unfold InMerkleSlot; rw [hcl, if_neg (by unfold HMSG_CARRY_SLOT; omega), hfts]
+      unfold InMerkleSlot; rw [hcl, hfts]
       exact hftsSpec.2.2.2.2.1 _ (by omega) (by omega)
     · have := hRa (fun i hi => absurd hi (by simp)) (k.val - 3) (by omega)
       rwa [show 3 + (k.val - 3) = k.val by omega] at this
 
 /-! ### 3. Words `289..292`: `call pack_sig; li t0, 1; li a0, 0; ecall` -/
 
-shrincs_block fSymRet := symRun {} (sb 352 2) 0x1000#64 6
+shrincs_block fSymRet := symRun {} (sb 302 2) 0x1000#64 6
 
-theorem fIndepRet : allPcIndep (sb 352 2) = true := rfl
+theorem fIndepRet : allPcIndep (sb 302 2) = true := rfl
 theorem fMemNilRet : fSymRet.res.st.mem = [] := rfl
 
-theorem codeAt_f289 : CodeAt signImage 0x157c#64 (sb 351 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_f290 : CodeAt signImage 0x1580#64 (sb 352 2) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_f292 : CodeAt signImage 0x1588#64 (sb 354 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_f289 : CodeAt signImage 0x14b4#64 (sb 301 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_f290 : CodeAt signImage 0x14b8#64 (sb 302 2) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_f292 : CodeAt signImage 0x14c0#64 (sb 304 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem spOK_SEL_BASE : SpOK SEL_BASE := ⟨by decide, by decide, by decide⟩
 
@@ -256,15 +254,15 @@ def FINAL_CYCLES : Nat := 1 + PS_CYCLES + 2
     `NARR`, its counters at `CTRS`, `HT_PARAMS` initialised and `sp = SEL_BASE`, the signer reaches the halting
     `ecall` (word `292`) with `t0 = 1`, `a0 = 0` and the `2,899` signature bytes `encodeSig p` at `SIG = 80`, in
     exactly `1 + 93,845 + 2` steps / `1 + 115,361 + 2` cycles. -/
-theorem final_spec (s : MachineState) (hpc : s.pc = 0x157c#64) (p : ParsedSig) (hp : Encodable p)
+theorem final_spec (s : MachineState) (hpc : s.pc = 0x14b4#64) (p : ParsedSig) (hp : Encodable p)
     (hnarr : NarrSigAtSign s p) (hctrs : ∀ l : Fin D_LAYERS, s.getMem (ctrW l.val) = BitVec.ofNat 64 (p.ctrsHt l))
     (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧ readBuffer t 80 S_BYTES = encodeSig p := by
   -- 1. `call pack_sig`
-  have hj : Steps signImage s 1 1 ((s.setReg .x1 0x1580#64).setPC AutoLayout.SG_PC_pack_sig) :=
+  have hj : Steps signImage s 1 1 ((s.setReg .x1 0x14b8#64).setPC AutoLayout.SG_PC_pack_sig) :=
     Steps.of_jal_ra_code codeAt_f289 0 _ _ rfl rfl _ _ rfl (by decide) s (by rw [hpc]; rfl)
-  set s1 := (s.setReg .x1 0x1580#64).setPC AutoLayout.SG_PC_pack_sig with hs1
+  set s1 := (s.setReg .x1 0x14b8#64).setPC AutoLayout.SG_PC_pack_sig with hs1
   have hm1 : ∀ a, s1.getMem a = s.getMem a := fun a => by
     simp only [s1, MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hsp1 : SpOK (s1.getReg .x2) := by
@@ -277,13 +275,8 @@ theorem final_spec (s : MachineState) (hpc : s.pc = 0x157c#64) (p : ParsedSig) (
     cases hc : narrCarryLayer i with
     | none =>
       rw [hc] at hi'
-      by_cases h180 : i = 180
-      · rw [if_pos h180] at hi' ⊢
-        obtain ⟨a38, him, hst, e0, e8, e16⟩ := hi'
-        exact ⟨a38, him, hst, (hm1 _).trans e0, (hm1 _).trans e8, (hm1 _).trans e16⟩
-      · rw [if_neg h180] at hi' ⊢
-        obtain ⟨e0, e8, e16⟩ := hi'
-        exact ⟨(hm1 _).trans e0, (hm1 _).trans e8, (hm1 _).trans e16⟩
+      obtain ⟨e0, e8, e16⟩ := hi'
+      exact ⟨(hm1 _).trans e0, (hm1 _).trans e8, (hm1 _).trans e16⟩
     | some l =>
       rw [hc] at hi'
       obtain ⟨a0, him, hst, e0, e8, e16⟩ := hi'
@@ -293,11 +286,11 @@ theorem final_spec (s : MachineState) (hpc : s.pc = 0x157c#64) (p : ParsedSig) (
   have ht1 : HtParamsTableAt s1 := htParams_of_getMem ht (fun a _ _ => hm1 a)
   -- 2. `pack_sig`
   obtain ⟨t1, hst1, hpc1, hbuf1, -, -⟩ := packSig_spec s1 rfl p hp hnarr1 hctrs1 ht1 hsp1
-  have hpc1' : t1.pc = 0x1580#64 := by
+  have hpc1' : t1.pc = 0x14b8#64 := by
     rw [hpc1]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
   -- 3. `li t0, 1; li a0, 0`
   have hst2 := symRun_reloc fSymRet fIndepRet codeAt_f290 t1 hpc1' trivial
-  set t := fSymRet.res.st.toState t1 (fSymRet.res.pc.eval t1 + (0x1580#64 - 0x1000#64)) with ht_def
+  set t := fSymRet.res.st.toState t1 (fSymRet.res.pc.eval t1 + (0x14b8#64 - 0x1000#64)) with ht_def
   have hm2 : ∀ a, t.getMem a = t1.getMem a := SymState.memEq_of_nil fMemNilRet t1 _
   refine ⟨t, Steps.of_eq (hj.trans (hst1.trans hst2)) rfl rfl, ?_, ?_, ?_, ?_⟩
   · rw [CodeAt.fetch_at codeAt_f292 0 _ rfl _ (by simp only [t, SymState.toState_pc, fSymRet.res, E.eval]; decide),
@@ -310,12 +303,10 @@ theorem final_spec (s : MachineState) (hpc : s.pc = 0x157c#64) (p : ParsedSig) (
 /-- `final_spec` for the honest signer's assembled wire view: the `NARR` layout facts, the counters and a successful
     memoized trial loop give `readBuffer t 80 2899 = encodeSig (mkParsedSig r fts s1s oths auths ctrs)` at the
     halting `ecall`. -/
-theorem final_spec_mk (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Message)
-    (l3Cache : MerkleTree) (hl3 : l3Cache = evalWithAnswerFn h (buildL3CacheM skSeed))
-    (fuel i : Nat) (m : MemoPR)
+theorem final_spec_mk (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (fuel i : Nat) (m : MemoPR)
     (k : Nat) {r : RVal} {fts s1s oths auths : List Node} {ctrs : List Nat}
-    (heq : evalWithAnswerFn h (signTryLoopMemo skSeed r0 msg l3Cache fuel i m k) = some (r, fts, (s1s, oths, auths, ctrs)))
-    (s : MachineState) (hpc : s.pc = 0x157c#64)
+    (heq : evalWithAnswerFn h (signTryLoopMemo skSeed r0 msg fuel i m k) = some (r, fts, (s1s, oths, auths, ctrs)))
+    (s : MachineState) (hpc : s.pc = 0x14b4#64)
     (hR : NarrAt s 12 (r.setWidth 129))
     (hfts : ∀ k < 59, NarrAt s (narrOfBgs k) (fts.getD k 0))
     (hs1 : ∀ l < 4, NarrAt s (8 + l) (s1s.getD l 0))
@@ -326,7 +317,7 @@ theorem final_spec_mk (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Messag
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
       readBuffer t 80 S_BYTES = encodeSig (mkParsedSig r fts s1s oths auths ctrs) :=
-  final_spec s hpc _ (encodable_of_signTryLoopMemo h skSeed r0 msg l3Cache hl3 fuel i m k heq)
+  final_spec s hpc _ (encodable_of_signTryLoopMemo h skSeed r0 msg fuel i m k heq)
     (narrSigAt_mkParsedSig hR hfts hs1 hoth hauth) hctrs ht hsp
 
 end ShrincsGolfCandidate.Bgs4.Machine.SignFinal

@@ -148,7 +148,7 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             change h q = base q at hfo
             rw [hfo] at hdec
             have hmem := hmem3 r m hmf
-            have hall := List.any_eq_false.mp htag3F (r, m, decodeHMsgTarget (l3CarryOf ω.v) (base q)) hmem
+            have hall := List.any_eq_false.mp htag3F (r, m, base q) hmem
             have hpt : st2.sigPt m = some r := by
               by_contra hne
               apply hall
@@ -164,7 +164,7 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
               rw [hprf]
               exact (trialRejected_iff base ω m k).mpr (hrej k hk)
             · rw [hprf]
-              show decodeHMsgTarget (l3CarryOf ω.v) (fullOverlay base ω (wireHMsg (rAt (rOfAns (ω.prfMsg m)) j) m)) = some gdj
+              show decodeHMsg (fullOverlay base ω (wireHMsg (rAt (rOfAns (ω.prfMsg m)) j) m)) = some gdj
               rw [fullOverlay_wireHMsg]; exact hdj
             · intro l
               rw [honestWotsSearch_fullOverlay base ω ⟨gdj.pos.toNat, gdj.pos.isLt⟩ l, hSj l]; rfl

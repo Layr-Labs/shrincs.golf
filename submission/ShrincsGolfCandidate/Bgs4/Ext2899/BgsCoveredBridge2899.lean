@@ -104,4 +104,10 @@ theorem occ_imp_coveredGT {sd : List GoodDigest} {gd : GoodDigest}
     (h : Occ2899.bgsDigestCovered sd gd) : bgsDigestCoveredGT sd gd :=
   covered_imp_coveredGT ((circuit_iff_occ sd gd).2 h)
 
+theorem coveredGT_not_covered :
+    ∃ sd gd, bgsDigestCoveredGT sd gd ∧ ¬ Security.Circuit.bgsDigestCovered sd gd ∧
+      ¬ Occ2899.bgsDigestCovered sd gd :=
+  ⟨[cexPrior], cexTarget, cex_coveredGT, cex_not_covered,
+    fun h => cex_not_covered ((circuit_iff_occ _ _).2 h)⟩
+
 end ShrincsGolfCandidate.Bgs4.Ext2899.BgsCoveredBridge2899

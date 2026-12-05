@@ -1,37 +1,24 @@
 import ShrincsGolf
-import ShrincsGolfCandidate.Bgs4.Machine.Images
-import ShrincsGolfCandidate.Bgs4.Ext2899.IdealSecure2899Final
-import ShrincsGolfCandidate.Bgs4.Ext2899.BlindProjO2Main
-import ShrincsGolfCandidate.CompactKeygenBgs4.Certificate
+import ShrincsGolfCandidate.Bgs4.CarryMachine.Certificate
 
 namespace ShrincsGolf.Challenge
 
-def submission : ShrincsGolf.Submission :=
-  ShrincsGolfCandidate.CompactKeygenBgs4.Compact.submission
+set_option maxRecDepth 16000
 
-theorem signature_bytes : submission.sizes.signature = 2888 := by
-  unfold submission
-  exact ShrincsGolfCandidate.Bgs4.Machine.Images.signature_bytes
+def submission : ShrincsGolf.Submission :=
+  ShrincsGolfCandidate.Bgs4.CarryMachine.PublicImages.submission
+
+theorem signature_bytes : submission.sizes.signature = 2890 := rfl
 
 theorem layout_offsets : submission.layout =
-    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := by
-  unfold submission
-  exact ShrincsGolfCandidate.Bgs4.Machine.Images.layout_offsets
+    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 20320 := by
-  have hk := ShrincsGolfCandidate.CompactKeygenBgs4.Compact.keygen_bytes
-  have ⟨_, hs, hv⟩ := ShrincsGolfCandidate.Bgs4.Machine.Images.image_sizes
-  have h1 : submission.image .keygen = ShrincsGolfCandidate.CompactKeygenBgs4.Compact.keygenImage := rfl
-  have h2 : submission.image .sign = ShrincsGolfCandidate.Bgs4.Machine.Images.signImage := rfl
-  have h3 : submission.image .verify = ShrincsGolfCandidate.Bgs4.Machine.Images.verifyImage := rfl
-  rw [h1, h2, h3, hk, hs, hv]
+      (submission.image .verify).byteSize = 20208 :=
+  ShrincsGolfCandidate.Bgs4.CarryMachine.PublicImages.algorithm_bytes
 
-theorem certificate : ShrincsGolf.Certificate submission 577600 := by
-  unfold submission
-  exact ShrincsGolfCandidate.CompactKeygenBgs4.Certificate.certificate
-    (ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly.certificate_of_O
-      ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899.ProjO2.detached_finalBadO_le_plain)
+theorem certificate : ShrincsGolf.Certificate submission 578000 :=
+  ShrincsGolfCandidate.Bgs4.CarryMachine.Certificate.certificate
 
 end ShrincsGolf.Challenge

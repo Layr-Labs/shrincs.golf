@@ -44,15 +44,7 @@ private theorem siblingIdx_div_two (n : Nat) : siblingIdx n / 2 = n / 2 := by
 
 theorem disclosed_topRootSite (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) :
     Disclosed2899 sd sw (.inr topRootSite) :=
-  Or.inl ⟨rfl, by decide⟩
-
-theorem disclosed_l3Top0Site (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) :
-    Disclosed2899 sd sw (.inr l3Top0Site) :=
-  Or.inl ⟨rfl, by decide⟩
-
-theorem disclosed_l3Top1Site (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) :
-    Disclosed2899 sd sw (.inr l3Top1Site) :=
-  Or.inl ⟨rfl, by decide⟩
+  Or.inl (Or.inl rfl)
 
 theorem disclosed_htDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
     (w : WotsLeaf) (ci : Fin (htL w.l.val)) (st : Nat) (hst : st ≤ htW w.l.val - 1)
@@ -67,21 +59,24 @@ theorem disclosed_htDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (
     rcases hd with ⟨ctr0, cw0, hsw, hle⟩
     exact ⟨ctr0, cw0, hsw, hle⟩
 
-/-- `Disclosed2899` meets `GoodVerificationRun.bgsLeafDisclosed` directly on all 8 layers. -/
+/-- `Disclosed2899` meets the widened leaf-guard field of `GoodVerificationRun2899`. -/
 theorem disclosed_bgsLeafDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
     (pos : Fin (2 ^ H_TOTAL)) (layer : Fin BGS_R) (owner leaf : Fin BGS_T)
     (st : Nat) (hst : st ≤ bgsCap BGS_L)
     (hd : Disclosed2899 sd sw (bgsLeafLabel pos layer owner leaf st hst)) :
     ∃ gd ∈ sd, gd.pos.toNat = pos.val ∧ openOwner gd layer = owner ∧
-      gd.leaves layer = leaf ∧ bgsCap BGS_L - (layerCw gd layer.val ⟨6, by decide⟩).val ≤ st := by
+      ((gd.leaves layer = leaf ∧ bgsCap BGS_L - (layerCw gd layer.val ⟨6, by decide⟩).val ≤ st) ∨
+       (layer.val + 1 = BGS_R ∧ st = bgsCap BGS_L ∧ siblingIdx (gd.leaves layer).val = leaf.val ∧
+        (layerCw gd layer.val ⟨5, by decide⟩).val = bgsCap 5)) := by
   cases st with
   | zero =>
     rcases hd with ⟨gd, hmem, hpos, hown, hlf, hcap⟩
     have hcap' : (layerCw gd layer.val ⟨6, by decide⟩).val = bgsCap BGS_L := hcap
-    exact ⟨gd, hmem, hpos, hown, hlf, by omega⟩
+    exact ⟨gd, hmem, hpos, hown, Or.inl ⟨hlf, by omega⟩⟩
   | succ k =>
-    rcases hd with ⟨gd, hmem, hpos, hown, hlf, hle⟩
-    exact ⟨gd, hmem, hpos, hown, hlf, hle⟩
+    rcases hd with ⟨gd, hmem, hpos, hown, ⟨hlf, hle⟩ | ⟨h7, hk, hsib, h5⟩⟩
+    · exact ⟨gd, hmem, hpos, hown, Or.inl ⟨hlf, hle⟩⟩
+    · exact ⟨gd, hmem, hpos, hown, Or.inr ⟨h7, hk, hsib, h5⟩⟩
 
 /-- `Disclosed2899` meets the edge-guard field (with the bottom layer's guard-top start node). -/
 theorem disclosed_bgsEdgeDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
@@ -99,12 +94,21 @@ theorem disclosed_bgsEdgeDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Opt
     by_cases h5 : depth.val = 5
     · rw [dif_pos h5] at hd
       have hfin : (⟨depth.val, lt_trans depth.isLt (by decide)⟩ : Fin 7) = ⟨5, by decide⟩ := Fin.ext h5
-      rcases hd with ⟨gd, hmem, hpos, hown, hlf | ⟨hsib, hcap⟩⟩
-      · refine ⟨gd, hmem, hpos, hown, Or.inl ?_⟩
-        simp [h5, congrArg Fin.val hlf]
-      · refine ⟨gd, hmem, hpos, hown, Or.inr ⟨?_, ?_⟩⟩
-        · simpa [h5] using hsib
-        · rw [hfin, hcap]; simp [h5]
+      by_cases hl : layer.val + 1 < BGS_R
+      · rw [if_pos hl] at hd
+        rcases hd with ⟨gd, hmem, hpos, hown, hlf | ⟨hsib, hcap⟩⟩
+        · refine ⟨gd, hmem, hpos, hown, Or.inl ?_⟩
+          simp [h5, congrArg Fin.val hlf]
+        · refine ⟨gd, hmem, hpos, hown, Or.inr ⟨?_, ?_⟩⟩
+          · simpa [h5] using hsib
+          · rw [hfin, hcap]; simp [h5]
+      · rw [if_neg hl] at hd
+        rcases hd with ⟨gd, hmem, hpos, hown, ⟨hlf, _⟩ | ⟨_, _, hsib, hcap⟩⟩
+        · refine ⟨gd, hmem, hpos, hown, Or.inl ?_⟩
+          simp [h5, congrArg Fin.val hlf]
+        · refine ⟨gd, hmem, hpos, hown, Or.inr ⟨?_, ?_⟩⟩
+          · simpa [h5] using hsib
+          · rw [hfin, hcap]; simp [h5]
     · rw [dif_neg h5] at hd
       rcases hd with ⟨gd, hmem, hpos, hown⟩
       have hne0 : ¬ ((⟨depth.val + 1, by have := depth.isLt; unfold BGS_L at *; omega⟩ : Fin BGS_L).val = 0) := by
@@ -132,14 +136,16 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
   | bgsLeafChain pos layer owner leaf step =>
     have h0 := hp (bgsLeafLabel pos layer owner leaf step.val (Nat.le_of_lt step.isLt)) (by simp [parents])
     rcases disclosed_bgsLeafDisclosed sd sw pos layer owner leaf step.val (Nat.le_of_lt step.isLt) h0 with
-      ⟨gd, hm, hp', ho, hl, hle⟩
-    have hle' : bgsCap BGS_L - (layerCw gd layer.val ⟨BGS_L, by decide⟩).val ≤ step.val := hle
-    exact ⟨gd, hm, hp', ho, hl, by omega⟩
+      ⟨gd, hm, hp', ho, ⟨hl, hle⟩ | ⟨_, hst8, _, _⟩⟩
+    · have hle' : bgsCap BGS_L - (layerCw gd layer.val ⟨BGS_L, by decide⟩).val ≤ step.val := hle
+      exact ⟨gd, hm, hp', ho, Or.inl ⟨hl, by omega⟩⟩
+    · exact absurd hst8 (by have := step.isLt; omega)
   | bgsLeaf pos layer owner leaf =>
     have h0 := hp (.inr (.bgsLeafChain pos layer owner leaf ⟨bgsCap BGS_L - 1, by decide⟩)) (by
       unfold parents; dsimp only; split_ifs <;> simp)
-    rcases h0 with ⟨gd, hm, hp', ho, hl, _⟩
-    exact ⟨gd, hm, hp', ho, Or.inl hl⟩
+    rcases h0 with ⟨gd, hm, hp', ho, ⟨hl, _⟩ | ⟨_, _, hsib, h5⟩⟩
+    · exact ⟨gd, hm, hp', ho, Or.inl hl⟩
+    · exact ⟨gd, hm, hp', ho, Or.inr ⟨hsib, h5⟩⟩
   | bgsEdgeChain pos layer owner depth nodeIdx step =>
     have h0 := hp (bgsEdgeLabel pos layer owner depth nodeIdx step.val (by omega)) (by simp [parents])
     rcases disclosed_bgsEdgeDisclosed sd sw pos layer owner depth nodeIdx step.val (by omega) h0 with
@@ -229,16 +235,20 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
       rcases h0 with ⟨ctr0, cw0, hsw, _⟩
       exact ⟨leaf, by simp [hsw], Or.inl rfl⟩
   | htH l tree h idx =>
+    by_cases htop : Site.htH l tree h idx = topRootSite
+    · exact Or.inl (Or.inl htop)
+    by_cases hc : l.val = 3 ∧ h.val = 7
+    · exact Or.inl (Or.inr hc)
     have h2lt : 2 * idx.val < 2 ^ (htHeight l.val - h.val) := by
       have h1 := idx.isLt
       have : 2 ^ (htHeight l.val - h.val) = 2 * 2 ^ (htHeight l.val - 1 - h.val) := by
         rw [show htHeight l.val - h.val = (htHeight l.val - 1 - h.val) + 1 by omega, pow_succ, Nat.mul_comm]
       omega
     have h0 := hp (.inr (htTreeLabel l tree h.val (2 * idx.val) (by omega) h2lt)) (by simp [parents])
+    right
     rcases h with ⟨hv, hlt⟩
     cases hv with
     | zero =>
-      right
       simp only [htTreeLabel, Disclosed2899] at h0
       rcases h0 with ⟨lf', hsw, hEq | hSib⟩
       · exact ⟨lf', hsw, Or.inl (by simp only [Nat.zero_add, pow_one]; omega)⟩
@@ -247,13 +257,33 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
         exact ⟨lf', hsw, Or.inl (by simp only [Nat.zero_add, pow_one]; omega)⟩
     | succ k =>
       simp only [htTreeLabel, Disclosed2899] at h0
-      rcases h0 with ⟨hl3, hk7⟩ | ⟨lf', hsw, hEq | ⟨_, hSib⟩⟩
-      · exact Or.inl ⟨hl3, by dsimp only at hk7 ⊢; omega⟩
-      · right
-        refine ⟨lf', hsw, Or.inl ?_⟩
+      rcases h0 with (hparentTop | hparentCarry) | ⟨lf', hsw, hEq | ⟨_, hSib⟩⟩
+      · exfalso
+        simp only [topRootSite, Site.htH.injEq] at hparentTop
+        rcases hparentTop with ⟨rfl, _, hheq, _⟩
+        have hkv : k = 8 := by simpa [htHeight] using congrArg Fin.val (eq_of_heq hheq)
+        simp [htHeight] at hlt; omega
+      · exfalso
+        apply htop
+        have hl : l = ⟨3, by decide⟩ := Fin.ext hparentCarry.1
+        subst l
+        have hk : k = 7 := hparentCarry.2
+        subst k
+        have ht : tree = ⟨0, by change 0 < 1; decide⟩ := by
+          apply Fin.ext
+          have hb := tree.isLt
+          change tree.val < 1 at hb
+          simp only [Fin.val_mk]; omega
+        have hi : idx = ⟨0, by change 0 < 1; decide⟩ := by
+          apply Fin.ext
+          have hb := idx.isLt
+          change idx.val < 1 at hb
+          simp only [Fin.val_mk]; omega
+        subst tree; subst idx
+        rfl
+      · refine ⟨lf', hsw, Or.inl ?_⟩
         rw [pow_succ, ← Nat.div_div_eq_div_mul, hEq]; omega
-      · right
-        refine ⟨lf', hsw, Or.inl ?_⟩
+      · refine ⟨lf', hsw, Or.inl ?_⟩
         have hdiv := congrArg (· / 2) hSib
         rw [siblingIdx_div_two] at hdiv
         dsimp only at hdiv ⊢
@@ -287,8 +317,13 @@ theorem disclosed_htTreeLabel_signed (sd : List GoodDigest) (sw : WotsLeaf → O
     exact ⟨leaf', hsw⟩
   | succ h =>
     simp only [htTreeLabel] at hd
-    rcases hd with ⟨h3, _⟩ | ⟨leaf', hsw, _⟩
-    · omega
+    rcases hd with (htop | hc) | ⟨leaf', hsw, _⟩
+    · exfalso
+      simp only [topRootSite, Site.htH.injEq] at htop
+      have := congrArg Fin.val htop.1
+      dsimp only at this; omega
+    · have := hc.1
+      omega
     · exact ⟨leaf', hsw⟩
 
 /-- Merged `H_wots`: for an unsigned WOTS leaf `w` (`sw w = none`), neither child of the planted input pair

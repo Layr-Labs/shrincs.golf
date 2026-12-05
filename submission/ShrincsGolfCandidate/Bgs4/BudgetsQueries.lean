@@ -53,9 +53,12 @@ theorem onlyQueries_bgsLeafOneM (pos layer owner leaf : Nat) (rNext : Option (Li
   unfold bgsLeafOneM
   apply onlyQueries_bind (onlyQueries_bgsGuardWithSave _ _ _ _ _ _ _ _)
   intro _
-  apply onlyQueries_bind
-  · rw [onlyQueries_hQuery]; unfold wireBgsLeaf; exact queryTag_wireCircuit _ _ _ _ _ _ _ _ _
-  · intro _; exact onlyQueries_pure _ _
+  cases rNext with
+  | none => exact onlyQueries_pure _ _
+  | some rs =>
+    apply onlyQueries_bind
+    · rw [onlyQueries_hQuery]; unfold wireBgsLeaf; exact queryTag_wireCircuit _ _ _ _ _ _ _ _ _
+    · intro _; exact onlyQueries_pure _ _
 
 theorem onlyQueries_bgsMergeEdgeM (pos layer owner height base : Nat)
     (targetLeaf : Option Nat) (cw : Option BgsDigits) (left right : Node) (svL svR : List Node) :
@@ -327,42 +330,12 @@ theorem onlyQueries_treehashSkipM (skSeed : BitVec 128) (layer tree tl : Nat) (v
     · exact onlyQueries_bind (onlyQueries_treehashM _ _ _ _ _ _ _) fun _ =>
         onlyQueries_bind (ih _) fun _ => onlyQueries_pure _ _
 
-theorem onlyQueries_buildTreeCacheM (skSeed : BitVec 128) (layer tree : Nat) :
-    ∀ height base, OnlyQueries (fun q => queryTag q < 2) (buildTreeCacheM skSeed layer tree height base) := by
-  intro height
-  induction height with
-  | zero =>
-    intro base
-    unfold buildTreeCacheM
-    split_ifs
-    · exact onlyQueries_bind (onlyQueries_leafM _ _ _ _ _) fun _ => onlyQueries_pure _ _
-    · unfold padLeafM
-      refine onlyQueries_bind (onlyQueries_bind ?_ fun _ => ?_) (fun _ => onlyQueries_pure _ _)
-      · rw [onlyQueries_hQuery, queryTag_wirePrfHt]; decide
-      · rw [onlyQueries_hQuery, wireWotsLeaf, queryTag_wireCircuit]; decide
-  | succ height ih =>
-    intro base
-    unfold buildTreeCacheM
-    refine onlyQueries_bind (ih _) fun _ => onlyQueries_bind (ih _) fun _ => onlyQueries_bind ?_ fun _ => onlyQueries_pure _ _
-    rw [onlyQueries_hQuery, wireH, queryTag_wireCircuit]; decide
-
-theorem onlyQueries_buildL3CacheM (skSeed : BitVec 128) :
-    OnlyQueries (fun q => queryTag q < 2) (buildL3CacheM skSeed) :=
-  onlyQueries_buildTreeCacheM skSeed 3 0 (htHeight 3) 0
-
-theorem onlyQueries_sibNodeM (skSeed : BitVec 128) (l3Cache : MerkleTree) (layer tree sibLeaf : Nat) :
-    OnlyQueries (fun q => queryTag q < 2) (sibNodeM skSeed l3Cache layer tree sibLeaf) := by
-  unfold sibNodeM
-  split_ifs
-  · exact onlyQueries_bind (onlyQueries_sibLeafM _ _ _ _) fun _ => onlyQueries_pure _ _
-  · exact onlyQueries_pure _ _
-
-theorem onlyQueries_htLayerSignM (skSeed : BitVec 128) (l3Cache : MerkleTree) (layer tree leaf : Nat) (vf : Nat → Nat) :
-    OnlyQueries (fun q => queryTag q < 2) (htLayerSignM skSeed l3Cache layer tree leaf vf) := by
+theorem onlyQueries_htLayerSignM (skSeed : BitVec 128) (layer tree leaf : Nat) (vf : Nat → Nat) :
+    OnlyQueries (fun q => queryTag q < 2) (htLayerSignM skSeed layer tree leaf vf) := by
   unfold htLayerSignM
   split_ifs
   · exact onlyQueries_treeTopM _ _ _ _ _
-  · exact onlyQueries_bind (onlyQueries_leafSkipM _ _ _ _ _) fun _ => onlyQueries_pure _ _
+  · exact onlyQueries_bind (onlyQueries_treehashSkipM _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _
 
 theorem onlyQueries_searchLoop {β : Type} {P : Query → Prop}
     (inputs : Nat → Query) (decode : BitVec 256 → Option β)
@@ -525,23 +498,11 @@ def htTreeCost : Nat → Nat
   | 0 => 664062
   | 1 => 664062
   | 2 => 964606
-  | _ => 941
+  | _ => 392639
 
-/-- Sibling-leaf block cost per layer (`htLeafBlocks l` on merged layers `0..2`, `0` on cached layer `3`). -/
-def htSibCost (l : Nat) : Nat := if htMerged l then htLeafBlocks l else 0
-
-theorem compBlocks_sibNodeM_le (h : Hash) (skSeed : BitVec 128) (l3Cache : MerkleTree)
-    (l tree sibLeaf : Nat) :
-    compBlocks h (sibNodeM skSeed l3Cache l tree sibLeaf) ≤ htSibCost l := by
-  unfold sibNodeM htSibCost
-  split_ifs
-  · rw [compBlocks_bind, compBlocks_pure, Nat.add_zero, compBlocks_sibLeafM]
-  · rw [compBlocks_pure]
-
-theorem compBlocks_htLayerSignM_le (h : Hash) (skSeed : BitVec 128) (l3Cache : MerkleTree)
-    {l : Nat} (hl : l < D_LAYERS) (tree leaf : Nat) (vf : Nat → Nat)
-    (hsv : validSaveV l (some vf)) :
-    compBlocks h (htLayerSignM skSeed l3Cache l tree leaf vf) ≤ htTreeCost l := by
+theorem compBlocks_htLayerSignM_le (h : Hash) (skSeed : BitVec 128) {l : Nat} (hl : l < D_LAYERS)
+    (tree leaf : Nat) (vf : Nat → Nat) (hsv : validSaveV l (some vf)) (hleaf : leaf < htN l) :
+    compBlocks h (htLayerSignM skSeed l tree leaf vf) ≤ htTreeCost l := by
   unfold htLayerSignM
   split_ifs with hm
   · unfold treeTopM
@@ -566,7 +527,11 @@ theorem compBlocks_htLayerSignM_le (h : Hash) (skSeed : BitVec 128) (l3Cache : M
       unfold htMerged at hm; simp at hm; unfold D_LAYERS at hl; omega
     subst hl3
     rw [compBlocks_bind, compBlocks_pure, Nat.add_zero]
-    exact le_trans (compBlocks_leafSkipM_le h skSeed 3 tree leaf vf) (by decide)
+    have hle := compBlocks_treehashSkipM_le h skSeed 3 tree leaf vf hleaf (htHeight 3) 0
+      (Nat.div_eq_of_lt (lt_of_lt_of_le hleaf (by decide)))
+    refine le_trans hle ?_
+    simp only [htTreeCost, padLeaves, presentLeaves, htHeight, htN, htLeafBlocks, htPadBlocks, htWotsLeafBlocks]
+    norm_num
 
 /-! ### 3. Path coverage of `H_wots` search queries -/
 

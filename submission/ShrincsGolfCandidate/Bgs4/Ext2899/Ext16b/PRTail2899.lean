@@ -530,7 +530,7 @@ theorem probEvent_tableDraw (D : Finset Query) (E : (D → BitVec 256) → Prop)
 /-- **Per-layer tail for a fixed key.** -/
 theorem prob_failCount_fixedKey (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (k : ℕ) :
     Pr[fun g => k ≤ Ext12.failCount (FX (extend D ∅ g) s) l | tableDraw D] ≤
-      ENNReal.ofReal (((Ext12.prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ htPrBits l.val)⁻¹) ^ k) := by
+      ENNReal.ofReal (((Ext12.prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ 30)⁻¹) ^ k) := by
   rw [probEvent_tableDraw]
   refine ENNReal.ofReal_le_ofReal ?_
   set N : ℕ := Fintype.card (D → BitVec 256) with hNdef
@@ -558,21 +558,21 @@ theorem prob_failCount_fixedKey (D : Finset Query) (hD : CoversWots D) (s : BitV
     exact_mod_cast hsum
   rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_range, nsmul_eq_mul] at hsumR
   have hq0 : 0 ≤ q := by rw [hq]; positivity
-  have hqR : q ^ R ≤ ((2 : ℝ) ^ htPrBits l.val)⁻¹ := rej_ratio_pow_le l.val l.isLt
-  have hpow : q ^ (k * R) ≤ (((2 : ℝ) ^ htPrBits l.val)⁻¹) ^ k := by
+  have hqR : q ^ R ≤ ((2 : ℝ) ^ 30)⁻¹ := rej_ratio_pow_le l.val l.isLt
+  have hpow : q ^ (k * R) ≤ (((2 : ℝ) ^ 30)⁻¹) ^ k := by
     rw [mul_comm k R, pow_mul]
     exact pow_le_pow_left₀ (pow_nonneg hq0 R) hqR k
   rw [div_le_iff₀ hNpos]
   calc _ ≤ ((Ext12.prLeaves l).choose k : ℝ) * ((N : ℝ) * q ^ (k * R)) := hsumR
     _ = ((Ext12.prLeaves l).choose k : ℝ) * q ^ (k * R) * N := by ring
-    _ ≤ ((Ext12.prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ htPrBits l.val)⁻¹) ^ k * N := by gcongr
+    _ ≤ ((Ext12.prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ 30)⁻¹) ^ k * N := by gcongr
 
 /-- **`PRTailHyp` discharged** for the real game's key/oracle law (any `D` covering the counter searches). -/
 theorem prTailHyp_2899 (D : Finset Query) (hD : CoversWots D) : Ext12.PRTailHyp (keyOracleDraw D) (Fω D) := by
   intro l k
   unfold keyOracleDraw
   rw [probEvent_bind_eq_tsum]
-  set B := ENNReal.ofReal (((Ext12.prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ htPrBits l.val)⁻¹) ^ k)
+  set B := ENNReal.ofReal (((Ext12.prLeaves l).choose k : ℝ) * (((2 : ℝ) ^ 30)⁻¹) ^ k)
   have hinner : ∀ sk : SecretKey,
       Pr[fun ω => k ≤ Ext12.failCount (Fω D ω) l | tableDraw D >>= fun g => pure (sk, g)] ≤ B := by
     intro sk
@@ -649,7 +649,7 @@ theorem unifDigest_prDigest (S : Finset (Fin HT_INST)) : Ext12.UnifDigest (prDig
 
 /-- One `H_msg` trial under path rejection: the decoded digest if `decodeHMsg` accepts and the path passes. -/
 def trialPR (h : Hash) (skSeed : BitVec 128) (a : BitVec 256) : Option GoodDigest :=
-  match decodeHMsgTarget (canonL3Carry h skSeed) a with
+  match decodeHMsg a with
   | none => none
   | some gd => if Ext12.PosOnly.pathOK h skSeed gd = true then some gd else none
 
@@ -657,25 +657,24 @@ def trialPR (h : Hash) (skSeed : BitVec 128) (a : BitVec 256) : Option GoodDiges
 noncomputable def accPR (h : Hash) (skSeed : BitVec 128) : ProbComp Bool :=
   (fun a => (trialPR h skSeed a).isSome) <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))
 
-/-- `#{a | decodeHMsgTarget tf a = some gd ∧ P gd} = HMSG_MULT · #{gd | P gd}`. -/
-theorem card_decodeHMsgTarget_filter (tf : Nat → Nat) (ht : ∀ lf < htN 3, tf lf < HMSG_CARRY_T)
-    (P : GoodDigest → Prop) [DecidablePred P] :
-    (Finset.univ.filter fun a : BitVec 256 => ∃ gd, decodeHMsgTarget tf a = some gd ∧ P gd).card =
+/-- `#{a | decodeHMsg a = some gd ∧ P gd} = HMSG_MULT · #{gd | P gd}` (EXT-6 `sum_decodeHMsg_eq`). -/
+theorem card_decodeHMsg_filter (P : GoodDigest → Prop) [DecidablePred P] :
+    (Finset.univ.filter fun a : BitVec 256 => ∃ gd, decodeHMsg a = some gd ∧ P gd).card =
       HMSG_MULT * (Finset.univ.filter P).card := by
-  have h := sum_decodeHMsgTarget_eq tf ht (fun gd => if P gd then (1 : ℕ) else 0)
+  have h := sum_decodeHMsg_eq (fun gd => if P gd then (1 : ℕ) else 0)
   rw [Finset.card_filter, Finset.card_filter, ← smul_eq_mul, ← h]
   refine Finset.sum_congr rfl fun a _ => ?_
-  cases hd : decodeHMsgTarget tf a with
+  cases hd : decodeHMsg a with
   | none => simp
   | some gd => simp
 
 theorem trialPR_eq_some_iff (h : Hash) (skSeed : BitVec 128) (a : BitVec 256) (gd : GoodDigest) :
     trialPR h skSeed a = some gd ↔
-      ∃ gd', decodeHMsgTarget (canonL3Carry h skSeed) a = some gd' ∧ (gd' = gd ∧ Ext12.PosOnly.pathOK h skSeed gd' = true) := by
+      ∃ gd', decodeHMsg a = some gd' ∧ (gd' = gd ∧ Ext12.PosOnly.pathOK h skSeed gd' = true) := by
   constructor
   · intro H
     unfold trialPR at H
-    rcases hd : decodeHMsgTarget (canonL3Carry h skSeed) a with _ | g0
+    rcases hd : decodeHMsg a with _ | g0
     · rw [hd] at H; exact absurd H (by simp)
     · rw [hd] at H
       by_cases hp : Ext12.PosOnly.pathOK h skSeed g0 = true
@@ -689,11 +688,11 @@ theorem trialPR_eq_some_iff (h : Hash) (skSeed : BitVec 128) (a : BitVec 256) (g
 
 theorem trialPR_isSome_iff (h : Hash) (skSeed : BitVec 128) (a : BitVec 256) :
     (trialPR h skSeed a).isSome = true ↔
-      ∃ gd, decodeHMsgTarget (canonL3Carry h skSeed) a = some gd ∧ Ext12.PosOnly.pathOK h skSeed gd = true := by
+      ∃ gd, decodeHMsg a = some gd ∧ Ext12.PosOnly.pathOK h skSeed gd = true := by
   constructor
   · intro H
     unfold trialPR at H
-    rcases hd : decodeHMsgTarget (canonL3Carry h skSeed) a with _ | g0
+    rcases hd : decodeHMsg a with _ | g0
     · rw [hd] at H; exact absurd H (by simp)
     · rw [hd] at H
       by_cases hp : Ext12.PosOnly.pathOK h skSeed g0 = true
@@ -752,7 +751,7 @@ theorem probOutput_trialPR (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest) :
   rw [← probEvent_eq_eq_probOutput, probEvent_map, probEvent_uniformSample, card_bitVec_any]
   have hf : (Finset.univ.filter ((fun o => o = some gd) ∘ trialPR h skSeed)) =
       Finset.univ.filter fun a : BitVec 256 =>
-        ∃ gd', decodeHMsgTarget (canonL3Carry h skSeed) a = some gd' ∧ (gd' = gd ∧ Ext12.PosOnly.pathOK h skSeed gd' = true) :=
+        ∃ gd', decodeHMsg a = some gd' ∧ (gd' = gd ∧ Ext12.PosOnly.pathOK h skSeed gd' = true) :=
     Finset.filter_congr fun a _ => trialPR_eq_some_iff h skSeed a gd
   have hc : (Finset.univ.filter fun gd' : GoodDigest =>
       gd' = gd ∧ Ext12.PosOnly.pathOK h skSeed gd' = true).card =
@@ -770,7 +769,7 @@ theorem probOutput_trialPR (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest) :
     · rw [if_neg hp, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       intro g _ hg
       exact hp (hg.1 ▸ hg.2)
-  rw [hf, card_decodeHMsgTarget_filter _ (fun lf _ => canonL3Carry_lt h skSeed lf), hc]
+  rw [hf, card_decodeHMsg_filter, hc]
 
 /-- Exact per-trial acceptance probability: `Pr[accPR] = HMSG_MULT · |S| · |Body| / 2^256`. -/
 theorem probOutput_accPR (h : Hash) (skSeed : BitVec 128) :
@@ -780,9 +779,9 @@ theorem probOutput_accPR (h : Hash) (skSeed : BitVec 128) :
   rw [← probEvent_eq_eq_probOutput, probEvent_map, probEvent_uniformSample, card_bitVec_any]
   have hf : (Finset.univ.filter ((fun o => o = true) ∘ fun a => (trialPR h skSeed a).isSome)) =
       Finset.univ.filter fun a : BitVec 256 =>
-        ∃ gd, decodeHMsgTarget (canonL3Carry h skSeed) a = some gd ∧ Ext12.PosOnly.pathOK h skSeed gd = true :=
+        ∃ gd, decodeHMsg a = some gd ∧ Ext12.PosOnly.pathOK h skSeed gd = true :=
     Finset.filter_congr fun a _ => trialPR_isSome_iff h skSeed a
-  rw [hf, card_decodeHMsgTarget_filter _ (fun lf _ => canonL3Carry_lt h skSeed lf), card_pathOK]
+  rw [hf, card_decodeHMsg_filter, card_pathOK]
 
 theorem probOutput_prDigest_mem {S : Finset (Fin HT_INST)} {gd : GoodDigest} (hgd : posIdx gd ∈ S) :
     Pr[= gd | prDigest S] = ((S.card : ℝ≥0∞))⁻¹ * (bodyCard : ℝ≥0∞)⁻¹ := by
@@ -878,12 +877,12 @@ theorem unifDigest_prmPR {G : Type} (base : R97.Prm G GoodDigest) (h : Hash) (sk
   exact unifDigest_prDigest (Ext12.survivors (FX h skSeed))
 
 theorem HMSG_aAcc_nat : HMSG_MULT * (HT_INST * bodyCard) =
-    1411836128994286796079754577765813851844883278234973473189488754688000000 := by
+    1321293281159537191118510360642411416672077656477592325296699145136898048 := by
   unfold HMSG_MULT T_GATE BGS_Q4 HT_INST bodyCard
   norm_num
 
 theorem HMSG_aAcc_num : ((HMSG_MULT * (HT_INST * bodyCard) : ℕ) : ℝ) =
-    1411836128994286796079754577765813851844883278234973473189488754688000000 := by
+    1321293281159537191118510360642411416672077656477592325296699145136898048 := by
   rw [HMSG_aAcc_nat]; norm_num
 
 /-- **`hacc` discharged**: `aOf (prmPR …) = HMSG_MULT·|S|·|Body| / 2^256 ≤ aAcc`. -/

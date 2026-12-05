@@ -47,8 +47,8 @@ set_option linter.unusedSimpArgs false
 
 /-- `signIdeal` before the final `encodeSig` map. -/
 def signIdealRes (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option SignRes) := do
-  let (r0, l3Cache) ← signStartIdeal sk msg
-  signTryLoopMemo (skSeedOf sk) r0 msg l3Cache M_FTS 0 MemoPR.empty 0
+  let rAns ← hQuery (wirePrfMsg (skPrfOf sk) msg)
+  signTryLoopMemo (skSeedOf sk) (rOfAns rAns) msg M_FTS 0 MemoPR.empty 0
 
 def mkOfRes : SignRes → ParsedSig
   | (r, fts, (s1s, oths, auths, ctrs)) => mkParsedSig r fts s1s oths auths ctrs
@@ -59,18 +59,17 @@ def outOf : Option SignRes → Option (Bytes S_BYTES)
 
 theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
     signIdeal (sk, msg) = (signIdealRes sk msg >>= fun res => pure (outOf res)) := by
-  unfold signIdeal signIdealRes signStartIdeal
-  simp only [bind_assoc, pure_bind]
-  refine congrArg (hQuery (wirePrfMsg (skPrfOf sk) msg) >>= ·) (funext fun rAns => ?_)
-  refine congrArg (buildL3CacheM (skSeedOf sk) >>= ·) (funext fun l3Cache => ?_)
-  refine congrArg (signTryLoopMemo (skSeedOf sk) (rOfAns rAns) msg l3Cache M_FTS 0 MemoPR.empty 0 >>= ·) (funext fun res => ?_)
+  unfold signIdeal signIdealRes
+  simp only [bind_assoc]
+  congr 1; funext rAns
+  congr 1; funext res
   rcases res with _ | ⟨r, fts, s1s, oths, auths, ctrs⟩ <;> rfl
 
 /-- The `Encodable`-independent end of the signer (`call pack_sig` + halt), for in-range counters and ANY wire nodes
     in `NARR`: the halting `ecall` is reached after exactly `FK` steps, and the buffer is `encodeSig` when the wire view
     is `Encodable`. Discharged by `finalGen`. -/
 def FinalGen (FK FC : Nat) : Prop :=
-  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x157c#64 →
+  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x14b4#64 →
     TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SEL_BASE →
     (∀ l : Fin D_LAYERS, s.getMem (SigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0)) →
     (∀ l : Fin D_LAYERS, ctrs.getD l.val 0 < htMaxCtr l.val) →
@@ -88,7 +87,7 @@ theorem finalGen : FinalGen SignFinal.FINAL_STEPS SignFinal.FINAL_CYCLES := by
   obtain ⟨t, hst, hf, h5, h10⟩ := SignPackGen.final_halts s hpc _ hc hnarr hctr ht hsp
   refine ⟨t, hst, hf, h5, h10, fun henc => ?_⟩
   obtain ⟨t', hst', _, _, _, hbuf⟩ := SignFinal.final_spec s hpc _ henc hnarr hctr ht hsp
-  rw [(SignPackGen.Steps.det hst hst').1]; exact hbuf
+  rw [SignPackGen.Steps.det hst hst']; exact hbuf
 
 /-- The relation the machine run satisfies against `signIdealRes`. -/
 def SignRel (B : Nat) (e : Execution) (res : Option SignRes) (blks _calls : Nat) : Prop :=
@@ -102,25 +101,24 @@ def SIGN_STEPS (HS FK : Nat) : Nat := START_STEPS + LB HS M_FTS 0 + (FK + 2)
 def SIGN_CYCLES (HC FC : Nat) : Nat := START_CYCLES + LBC HC M_FTS 0 + (FC + 2) + 1
 
 theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
-    (hHt : ∀ l3Cache, HtSpecHyp sk msg l3Cache HS HC) (hFin : FinalGen FK FC) (F : Nat)
-    (hF : SIGN_STEPS HS FK + 1 ≤ F) :
+    (hHt : HtSpecHyp sk msg HS HC) (hFin : FinalGen FK FC) (F : Nat) (hF : SIGN_STEPS HS FK + 1 ≤ F) :
     ExecSim (SignRel (SIGN_CYCLES HC FC))
       (Riscv.execute signImage F (initialState submission .sign (sk, msg))) (signIdealRes sk msg) := by
   have hS := start_spec sk msg
   have hL : SimRun signImage (initialState submission .sign (sk, msg)) (signIdealRes sk msg)
       (START_STEPS + LB HS M_FTS 0)
-      (fun t res c => (∃ l3Cache, LoopGood sk msg l3Cache t res) ∧ c.steps ≤ START_STEPS + LB HS M_FTS 0 ∧
+      (fun t res c => LoopGood sk msg t res ∧ c.steps ≤ START_STEPS + LB HS M_FTS 0 ∧
         c.cycles ≤ START_CYCLES + LBC HC M_FTS 0) := by
     unfold signIdealRes
     refine (SimRun.bind hS (m₂ := LB HS M_FTS 0)
-      (P₂ := fun _ res₀ _ (t : MachineState) (res : Option SignRes) (c : ExecCost) =>
-        LoopGood sk msg res₀.2 t res ∧ c.steps ≤ LB HS M_FTS 0 ∧ c.cycles ≤ LBC HC M_FTS 0)
-      (fun t res₀ c hP _ => ?_)).conseq le_rfl ?_
+      (P₂ := fun _ _ _ (t : MachineState) (res : Option SignRes) (c : ExecCost) =>
+        LoopGood sk msg t res ∧ c.steps ≤ LB HS M_FTS 0 ∧ c.cycles ≤ LBC HC M_FTS 0)
+      (fun t ans c hP _ => ?_)).conseq le_rfl ?_
     · obtain ⟨hpc, hstat, hmemo, hcnt, hr, hx19, hx18, hx20, hx21, hbuf, _⟩ := hP
-      exact loop_core sk msg res₀.2 res₀.1 HS HC (hHt res₀.2) M_FTS 0 MemoPR.empty 0 t (by simp) (Nat.zero_le _)
+      exact loop_core sk msg (rOfAns ans) HS HC hHt M_FTS 0 MemoPR.empty 0 t (by simp) (Nat.zero_le _)
         (by unfold Next; rw [if_pos (by decide)]; exact ⟨⟨hpc, hstat, hmemo, hr, hx19, hx18, hx20, hx21, hbuf⟩, hcnt⟩)
-    · rintro t res c ⟨t₁, a, c₁, c₂, ⟨_, _, _, _, _, _, _, _, _, _, hcs, hcc⟩, _, ⟨hg, hs2, hc2⟩, _, rfl⟩ _
-      exact ⟨⟨a.2, hg⟩, by simp only [ExecCost.add]; omega, by simp only [ExecCost.add]; omega⟩
+    · rintro t res c ⟨t₁, a, c₁, c₂, ⟨_, _, _, _, _, _, _, _, _, _, hcs, hcc, _, _⟩, _, ⟨hg, hs2, hc2⟩, _, rfl⟩ _
+      exact ⟨hg, by simp only [ExecCost.add]; omega, by simp only [ExecCost.add]; omega⟩
   have hT := SimRun.then_steps_var (M := FK + 2)
     (Q := fun (u : MachineState) (res : Option SignRes) (c : ExecCost) =>
       fetch signImage u = some (.base .ECALL) ∧ u.getReg .x5 = 1#64 ∧
@@ -133,7 +131,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
     refine ⟨hf, hx5, rfl, by show c.cycles + 1 ≤ SIGN_CYCLES HC FC; unfold SIGN_CYCLES; omega, ?_, ?_⟩
     · intro h0; rw [hnone h0]; simp
     · intro x hx; obtain ⟨h10, henc⟩ := hsome x hx; exact ⟨by rw [h10]; simp, henc⟩
-  · rintro t res c ⟨⟨l3Cache, hg⟩, hcs, hcc⟩ _
+  · rintro t res c ⟨hg, hcs, hcc⟩ _
     cases res with
     | none =>
       obtain ⟨u, hst, hf, h5, h10⟩ := signFail_spec t hg
@@ -162,14 +160,13 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
 
 theorem keep_outside_htMem (a : Word) (h : KeepRegion a) : ∀ rng ∈ SignHt.htMem, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat := by
   intro rng hr
-  simp only [SignHt.htMem, SignHtPre.narrRng, SEL_LO, List.mem_cons, List.mem_nil_iff, or_false] at hr
+  simp only [SignHt.htMem, SignHt.narrRng, SEL_LO, List.mem_cons, List.mem_nil_iff, or_false] at hr
   unfold KeepRegion at h
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; omega)
 
-theorem htSpecHyp (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) :
-    HtSpecHyp sk msg l3Cache SignHt.HT_STEPS SignHt.HT_CYCLES := by
+theorem htSpecHyp (sk : SecretKey) (msg : Message) : HtSpecHyp sk msg SignHt.HT_STEPS SignHt.HT_CYCLES := by
   intro s pos cur hpc hstat htp hpos hch
-  refine (SignHt.ht_spec sk msg l3Cache pos cur hpos s hpc hstat htp hch).conseq le_rfl ?_
+  refine (SignHt.ht_spec sk msg pos cur hpos s hpc hstat htp hch).conseq le_rfl ?_
   rintro t res c ⟨⟨hstat', hmem, _, hres⟩, hcs, hcc⟩ _
   refine ⟨?_, hstat', fun a ha => hmem a (keep_outside_htMem a ha), hcs, hcc⟩
   rcases res with l | ⟨s1s, oths, auths, ctrs⟩
@@ -202,10 +199,10 @@ theorem hashCalls_signIdeal (h : Hash) (sk : SecretKey) (msg : Message) :
 
 theorem encodable_of_signIdealRes (h : Hash) (sk : SecretKey) (msg : Message) (x : SignRes)
     (hx : evalWithAnswerFn h (signIdealRes sk msg) = some x) : Encodable (mkOfRes x) := by
-  unfold signIdealRes signStartIdeal at hx
-  simp only [bind_assoc, pure_bind, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hx
+  unfold signIdealRes at hx
+  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hx
   obtain ⟨r, fts, s1s, oths, auths, ctrs⟩ := x
-  exact SignFinal.encodable_of_signTryLoopMemo h _ _ msg _ rfl _ _ _ _ hx
+  exact SignFinal.encodable_of_signTryLoopMemo h _ _ msg _ _ _ _ hx
 
 /-- **Fuel-parametric sign refinement, per oracle.** For every hash `h` and every machine fuel
     `F ≥ SIGN_STEPS HT_STEPS FK + 1` (`FinalGen FK FC` assumed): the run's compressions and hash calls equal

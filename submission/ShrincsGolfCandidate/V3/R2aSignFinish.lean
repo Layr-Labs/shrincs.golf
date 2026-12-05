@@ -9,7 +9,7 @@ import ShrincsGolfCandidate.V3.R2aSigEncode
   `R2a.Spec` (`findFtsCtrF`, `findCtrSteps`, `hashCalls`).
 * `PackSlots st σ`: the signer's slot memory at the pack entry holds the slot encodings of `σ`
   (the size lane's `R2aSigEncode.sigNode` layout, the chain-top masks and the counters).
-* `finishPacked`: from a certified prefix ending at `0x1cc0` with the size lane's `SlotsHold`
+* `finishPacked`: from a certified prefix ending at `0x1bb4` with the size lane's `SlotsHold`
   (`R2aSigEncode.pack_encode`), the run outputs
   `encodeSig σ` with the prefix's exact compressions and calls.
 * `sign_refines_of_fts_failure`: the FTS grind exhausts its counters.
@@ -101,9 +101,9 @@ theorem signRun_calls (h : Hash) (sk : SecretKey) (msg : Message) :
   rw [Spec.hashCalls_bind, Spec.hashCalls_pure, Nat.add_zero]
   rfl
 
-shrincs_block packJump := pathRun {} Images.signImage 0x2600 2 0x1cc0 SymState.init
+shrincs_block packJump := pathRun {} Images.signImage 0x239c 2 0x1bb4 SymState.init
 
-theorem packJump_steps {s : MachineState} (hp : s.pc = 0x1cc0) :
+theorem packJump_steps {s : MachineState} (hp : s.pc = 0x1bb4) :
     Steps Images.signImage s 1 1 (packJump.res.toState s) := blockSteps packJump hp trivial
 
 theorem pack_cost : PackBlocks.pZero.res.steps + PackBlocks.pRuns.res.steps ≤ 20000 ∧
@@ -113,7 +113,7 @@ theorem pack_cost : PackBlocks.pZero.res.steps + PackBlocks.pRuns.res.steps ≤ 
 theorem finishPacked (h : Hash) (sk : SecretKey) (msg : Message)
     (σ : R2a.Spec.Sig) {s : MachineState} {c : Cost}
     (hprefix : Segment h (initialState Images.submission .sign (sk, msg)) s c)
-    (hp : s.pc = 0x1cc0) (hslots : R2aSigEncode.SlotsHold s σ)
+    (hp : s.pc = 0x1bb4) (hslots : R2aSigEncode.SlotsHold s σ)
     (hfuel : c.steps + 20002 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 20002 < CYCLE_LIMIT) :
     let program := Images.submission.run .sign (sk, msg)
     let result := evalWithAnswerFn h program
@@ -121,7 +121,7 @@ theorem finishPacked (h : Hash) (sk : SecretKey) (msg : Message)
       Spec.hashCalls h program = c.calls ∧ result.cycles < CYCLE_LIMIT := by
   dsimp only
   let u := packJump.res.toState s
-  have hu : u.pc = 0x2600 := rfl
+  have hu : u.pc = 0x239c := rfl
   let v := SignPack.ps2 u
   have hslotsU : R2aSigEncode.SlotsHold u σ :=
     ⟨fun k hk => hslots.lo k hk, fun k hk => hslots.hi k hk, fun f hf hk => hslots.top f hf hk,
@@ -200,7 +200,7 @@ theorem sign_refines_of_fts_failure (h : Hash) (sk : SecretKey) (msg : Message)
   rw [ftsTries_bridge] at hc
   change c.Fits (40 * tries) (169 * tries) tries tries at hc
   rw [findFts_bridge] at hend
-  change match R2a.Spec.findFtsCtrF h r f msg with | none => t.pc = 0x1170 | some _ => _ at hend
+  change match R2a.Spec.findFtsCtrF h r f msg with | none => t.pc = 0x1158 | some _ => _ at hend
   rw [hfail] at hend
   have he0 := entry_cost
   let cost := (⟨prfMsgSetup.res.steps + 1 + ftsSetup.res.steps,

@@ -20,7 +20,7 @@ abbrev frameRegs := CarryScan.keepRegs
 end Half
 
 structure DigitCheckHead (s : MachineState) (layer : Fin 4) (lo hi : Word) : Prop where
-  pc : s.pc = 0x1c20
+  pc : s.pc = 0x1a48
   lowValue : s.getReg .x14 = lo
   highValue : s.getReg .x15 = hi
   radix : s.getReg .x19 = BitVec.ofNat 64 (htW layer)
@@ -34,12 +34,12 @@ def CheckFrame (s t : MachineState) : Prop :=
   (∀ r ∈ Half.frameRegs, t.getReg r = s.getReg r) ∧
   ∀ a : Word, (a.toNat < 0x2320 ∨ 0x23d8 ≤ a.toNat) ∧ a.toNat ≠ 0x10060 → t.getMem a = s.getMem a
 
-shrincs_block skipLimits := pathRun {} Images.verifyImage 0x1c28 2 0x1c20 SymState.init
+shrincs_block skipLimits := pathRun {} Images.verifyImage 0x1a4c 2 0x1a48 SymState.init
 
 theorem digits_check {s : MachineState} {layer : Fin 4} {lo hi : Word}
     (st : DigitCheckHead s layer lo hi) :
     ∃ k c t, k ≤ 218 ∧ c ≤ 358 ∧ Steps Images.verifyImage s k c t ∧
-      t.pc = (if wotsValidC layer lo hi then 0x1c88 else 0x1f60) ∧ CheckFrame s t ∧
+      t.pc = (if wotsValidC layer lo hi then 0x1aac else 0x1d38) ∧ CheckFrame s t ∧
       t.getMem 0x10060 = BitVec.ofNat 64 (payloadC layer lo hi) ∧
       (wotsValidC layer lo hi = true → ∀ j : Fin (htL layer),
         t.getMem (Half.addr j.val) = BitVec.ofNat 64 (extractDigitC layer lo hi j)) := by

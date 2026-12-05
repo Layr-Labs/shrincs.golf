@@ -45,7 +45,8 @@ abbrev Wire := Bytes Images.SIG_BYTES
 
 def copyAddr (q : Nat) : Word := BitVec.ofNat 64 (0x4000 + 8 * q)
 
-def readT (p w : Nat) : E :=
+/-- The reader with an explicit mask (the form used before the mask became two shifts). -/
+def readM (p w : Nat) : E :=
   .bin .and
     (.bin .or (.bin .srl (.ld (.c (copyAddr (p / 64)))) (.c (BitVec.ofNat 64 (p % 64))))
       (.bin .sll (.bin .sll (.ld (.c (copyAddr (p / 64 + 1)))) (.c 1)) (.c (BitVec.ofNat 64 (63 - p % 64)))))
@@ -58,15 +59,58 @@ def CopyAt (s : MachineState) (sig : Wire) : Prop :=
 
 def bitsW (sig : Wire) (p w : Nat) : Word := (sig.extractLsb' p w).zeroExtend 64
 
-theorem readT_eval {s : MachineState} {sig : Wire} (h : CopyAt s sig) (p w : Nat) (hp : p / 64 + 1 ≤ 366) :
-    (readT p w).eval s = bitsW sig p w := by
+theorem readM_eval {s : MachineState} {sig : Wire} (h : CopyAt s sig) (p w : Nat) (hp : p / 64 + 1 ≤ 366) :
+    (readM p w).eval s = bitsW sig p w := by
   have r64 : p % 64 < 64 := Nat.mod_lt _ (by decide)
   have e1 : (BitVec.ofNat 64 (p % 64)).toNat = p % 64 := Nat.mod_eq_of_lt (by omega)
   have e2 : (BitVec.ofNat 64 (63 - p % 64)).toNat = 63 - p % 64 := Nat.mod_eq_of_lt (by omega)
   have e3 : (1 : Word).toNat = 1 := rfl
-  simp only [readT, E.eval, BinOp.eval, e1, e2, e3, h (p / 64) (by omega), h (p / 64 + 1) hp]
+  simp only [readM, E.eval, BinOp.eval, e1, e2, e3, h (p / 64) (by omega), h (p / 64 + 1) hp]
   rw [window_bits sig (p / 64) (p % 64) w r64, show 64 * (p / 64) + p % 64 = p by omega]
   rfl
+
+/-- Shift amount `64 - w` as the machine computes it (`0 - w`). -/
+def shAmt (w : Nat) : Word := BitVec.ofNat 64 (18446744073709551616 - w)
+
+/-- The reader as the machine computes it: the window shifted up by `64 - w` and back down. -/
+def readS (p w : Nat) : E :=
+  .bin .srl (.bin .sll
+    (.bin .or (.bin .srl (.ld (.c (copyAddr (p / 64)))) (.c (BitVec.ofNat 64 (p % 64))))
+      (.bin .sll (.bin .sll (.ld (.c (copyAddr (p / 64 + 1)))) (.c 1)) (.c (BitVec.ofNat 64 (63 - p % 64)))))
+    (.c (shAmt w))) (.c (shAmt w))
+
+/-- The symbolic term of a `w`-bit read at bit `p`. Every width the verifier uses is in `1..64`. -/
+def readT (p w : Nat) : E := if 1 ≤ w ∧ w ≤ 64 then readS p w else readM p w
+
+theorem shAmt_mod (w : Nat) (h1 : 1 ≤ w) (h2 : w ≤ 64) : (shAmt w).toNat % 64 = 64 - w := by
+  unfold shAmt
+  rw [BitVec.toNat_ofNat]
+  omega
+
+theorem shl_shr_mask (x : Word) (w : Nat) (h1 : 1 ≤ w) (h2 : w ≤ 64) :
+    (x <<< (64 - w)) >>> (64 - w) = x &&& BitVec.ofNat 64 (2 ^ w - 1) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  have hmask : (BitVec.ofNat 64 (2 ^ w - 1)).getLsbD i = decide (i < w) := by
+    rw [BitVec.getLsbD_ofNat, Nat.testBit_two_pow_sub_one]
+    simp [hi]
+  simp only [BitVec.getLsbD_and, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_shiftLeft, hmask]
+  by_cases hw : i < w
+  · have e : 64 - w + i - (64 - w) = i := by omega
+    simp [hw, e, show 64 - w + i < 64 by omega]
+  · simp [hw, show ¬ (64 - w + i < 64) by omega]
+
+theorem readT_eval {s : MachineState} {sig : Wire} (h : CopyAt s sig) (p w : Nat) (hp : p / 64 + 1 ≤ 366) :
+    (readT p w).eval s = bitsW sig p w := by
+  unfold readT
+  split
+  · rename_i hw
+    have key := readM_eval h p w hp
+    simp only [readM, E.eval, BinOp.eval] at key
+    simp only [readS, E.eval, BinOp.eval, shAmt_mod w hw.1 hw.2]
+    rw [shl_shr_mask _ w hw.1 hw.2]
+    exact key
+  · exact readM_eval h p w hp
 
 def limbPos (g : Nat) : Nat := 22829 + 63 * g
 def limbW (g : Nat) : Nat := if g < 6 then 63 else 45

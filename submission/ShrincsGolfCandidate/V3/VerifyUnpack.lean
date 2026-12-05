@@ -4,9 +4,9 @@ import ShrincsGolfCandidate.V3.UnpackSpec
 /-!
 # R2a wire unpack: refinement
 
-From the loaded verifier state (`pc = 0x1000`) the R2a verifier reaches B1's H_MSG request at `0x10d8` with every V3
+From the loaded verifier state (`pc = 0x1000`) the R2a verifier reaches B1's H_MSG request at `0x1004` with every V3
 slot, counter and chain-top mask decoded from the wire (`unpack_accept`) when the wire is `canonical`, and reaches
-B1's reject halt `0x1f60` otherwise (`unpack_reject`). Each kernel-checked block of `UnpackBlocks` is matched against
+B1's reject halt `0x1d38` otherwise (`unpack_reject`). Each kernel-checked block of `UnpackBlocks` is matched against
 the generic terms of `UnpackSpec` by a `decide +kernel` check; the `E.eval` lemmas of `UnpackSpec` then give values.
 -/
 
@@ -61,11 +61,11 @@ def ctrsUntouched (m : SymMem) : Bool := ctrT.all fun p => (memLookup m p.1).isN
 /-! ### Kernel checks of the blocks against the generic terms -/
 
 theorem entry_mem : uEntry.res.st.mem = [] := by decide +kernel
-theorem entry_pc : E.beq uEntry.res.pc (.c 0x2264) = true := by decide +kernel
+theorem entry_pc : E.beq uEntry.res.pc (.c 0x1fb8) = true := by decide +kernel
 
 theorem copy_lit : allLit uCopy.res.st.mem = true := by decide +kernel
 theorem copy_range : rangeOK uCopy.res.st.mem = true := by decide +kernel
-theorem copy_pc : E.beq uCopy.res.pc (.c 0x228c) = true := by decide +kernel
+theorem copy_pc : E.beq uCopy.res.pc (.c 0x1fe0) = true := by decide +kernel
 theorem copy_top : (memLookup uCopy.res.st.mem (copyAddr 366)).isNone = true := by decide +kernel
 theorem copy_words : ((List.range 366).all fun q =>
     lookupIs uCopy.res.st.mem (copyAddr q) (.ld (.c (BitVec.ofNat 64 (0x80 + 8 * q))))) = true := by
@@ -74,97 +74,97 @@ theorem copy_words : ((List.range 366).all fun q =>
 theorem checks_lit : allLit uChecks.res.st.mem = true := by decide +kernel
 theorem checks_range : rangeOK uChecks.res.st.mem = true := by decide +kernel
 theorem checks_keep : keepsCopy uChecks.res.st.mem = true := by decide +kernel
-theorem checks_pc : E.beq uChecks.res.pc (.c 0x2324) = true := by decide +kernel
+theorem checks_pc : E.beq uChecks.res.pc (.c 0x2078) = true := by decide +kernel
 theorem checks_flag : regIs uChecks.res .x25 flagT = true := by decide +kernel
 theorem checks_ctrs : (ctrT.all fun p => lookupIs uChecks.res.st.mem p.1 (readT p.2.1 p.2.2)) = true := by
   decide +kernel
 
 theorem flag_mem : uFlag.res.st.mem = [] := by decide +kernel
-theorem flag_pc : E.beq uFlag.res.pc (.ite .ne (.reg .x25) (.c 0) (.c 0x1f60) (.c 0x2328)) = true := by
+theorem flag_pc : E.beq uFlag.res.pc (.ite .ne (.reg .x25) (.c 0) (.c 0x1d38) (.c 0x207c)) = true := by
   decide +kernel
 
 theorem runsA_lit : allLit uRunsA.res.st.mem = true := by decide +kernel
 theorem runsA_range : rangeOK uRunsA.res.st.mem = true := by decide +kernel
 theorem runsA_keep : keepsCopy uRunsA.res.st.mem = true := by decide +kernel
-theorem runsA_pc : E.beq uRunsA.res.pc (.c 0x23e0) = true := by decide +kernel
+theorem runsA_pc : E.beq uRunsA.res.pc (.c 0x2134) = true := by decide +kernel
 theorem runsA_fields : fieldsA.all (fieldOK uRunsA.res.st.mem) = true := by decide +kernel
 theorem runsA_ctrs : ctrsUntouched uRunsA.res.st.mem = true := by decide +kernel
 
 theorem runsB_lit : allLit uRunsB.res.st.mem = true := by decide +kernel
 theorem runsB_range : rangeOK uRunsB.res.st.mem = true := by decide +kernel
 theorem runsB_keep : keepsCopy uRunsB.res.st.mem = true := by decide +kernel
-theorem runsB_pc : E.beq uRunsB.res.pc (.c 0x23fc) = true := by decide +kernel
+theorem runsB_pc : E.beq uRunsB.res.pc (.c 0x2150) = true := by decide +kernel
 theorem runsB_fields : fieldsB.all (fieldOK uRunsB.res.st.mem) = true := by decide +kernel
 theorem runsB_mask : lookupIs uRunsB.res.st.mem 0x2408 (maskT fieldsB (.c 0)) = true := by decide +kernel
 
 theorem runsC_lit : allLit uRunsC.res.st.mem = true := by decide +kernel
 theorem runsC_range : rangeOK uRunsC.res.st.mem = true := by decide +kernel
 theorem runsC_keep : keepsCopy uRunsC.res.st.mem = true := by decide +kernel
-theorem runsC_pc : E.beq uRunsC.res.pc (.c 0x241c) = true := by decide +kernel
+theorem runsC_pc : E.beq uRunsC.res.pc (.c 0x2170) = true := by decide +kernel
 theorem runsC_fields : ((fieldsW0 ++ fieldsW1).all (fieldOK uRunsC.res.st.mem)) = true := by decide +kernel
 
 theorem runsD_lit : allLit uRunsD.res.st.mem = true := by decide +kernel
 theorem runsD_range : rangeOK uRunsD.res.st.mem = true := by decide +kernel
 theorem runsD_keep : keepsCopy uRunsD.res.st.mem = true := by decide +kernel
-theorem runsD_pc : E.beq uRunsD.res.pc (.c 0x20b4) = true := by decide +kernel
+theorem runsD_pc : E.beq uRunsD.res.pc (.c 0x1e08) = true := by decide +kernel
 theorem runsD_fields : ((fieldsW2 ++ fieldsW3).all (fieldOK uRunsD.res.st.mem)) = true := by decide +kernel
 
-theorem uEntry_x1 : regIs uEntry.res .x1 (.c 0x20b4) = true := by decide +kernel
-theorem uEntry_x3 : regIs uEntry.res .x3 (.c 0x2200) = true := by decide +kernel
-theorem uEntry_x31 : regIs uEntry.res .x31 (.c 0x2000) = true := by decide +kernel
+theorem uEntry_x1 : regIs uEntry.res .x1 (.c 0x1e08) = true := by decide +kernel
+theorem uEntry_x3 : regIs uEntry.res .x12 (.c 0x2200) = true := by decide +kernel
+theorem uEntry_x31 : regIs uEntry.res .x10 (.c 0x2000) = true := by decide +kernel
 theorem uCopy_x9 : regIs uCopy.res .x9 (.c 0x4000) = true := by decide +kernel
 theorem uCopy_x1 : regIs uCopy.res .x1 (.reg .x1) = true := by decide +kernel
-theorem uCopy_x3 : regIs uCopy.res .x3 (.reg .x3) = true := by decide +kernel
-theorem uCopy_x31 : regIs uCopy.res .x31 (.reg .x31) = true := by decide +kernel
+theorem uCopy_x3 : regIs uCopy.res .x12 (.reg .x12) = true := by decide +kernel
+theorem uCopy_x31 : regIs uCopy.res .x10 (.reg .x10) = true := by decide +kernel
 theorem uChecks_x9 : regIs uChecks.res .x9 (.c 0x4000) = true := by decide +kernel
 theorem uChecks_x1 : regIs uChecks.res .x1 (.reg .x1) = true := by decide +kernel
-theorem uChecks_x3 : regIs uChecks.res .x3 (.reg .x3) = true := by decide +kernel
-theorem uChecks_x31 : regIs uChecks.res .x31 (.reg .x31) = true := by decide +kernel
+theorem uChecks_x3 : regIs uChecks.res .x12 (.reg .x12) = true := by decide +kernel
+theorem uChecks_x31 : regIs uChecks.res .x10 (.reg .x10) = true := by decide +kernel
 theorem uFlag_x9 : regIs uFlag.res .x9 (.reg .x9) = true := by decide +kernel
 theorem uFlag_x1 : regIs uFlag.res .x1 (.reg .x1) = true := by decide +kernel
-theorem uFlag_x3 : regIs uFlag.res .x3 (.reg .x3) = true := by decide +kernel
-theorem uFlag_x31 : regIs uFlag.res .x31 (.reg .x31) = true := by decide +kernel
+theorem uFlag_x3 : regIs uFlag.res .x12 (.reg .x12) = true := by decide +kernel
+theorem uFlag_x31 : regIs uFlag.res .x10 (.reg .x10) = true := by decide +kernel
 theorem uRunsA_x9 : regIs uRunsA.res .x9 (.c 0x4000) = true := by decide +kernel
 theorem uRunsA_x20 : regIs uRunsA.res .x20 (.c 0) = true := by decide +kernel
 theorem uRunsA_x8 : regIs uRunsA.res .x8 (.c 5189) = true := by decide +kernel
 theorem uRunsA_x21 : regIs uRunsA.res .x21 (.c 22892) = true := by decide +kernel
-theorem uRunsA_x12 : regIs uRunsA.res .x12 (.c 63) = true := by decide +kernel
+theorem uRunsA_x12 : regIs uRunsA.res .x3 (.c 63) = true := by decide +kernel
 theorem uRunsA_x26 : regIs uRunsA.res .x26 (.c 6103515625) = true := by decide +kernel
 theorem uRunsA_x27 : regIs uRunsA.res .x27 (.c 13) = true := by decide +kernel
 theorem uRunsA_x1 : regIs uRunsA.res .x1 (.reg .x1) = true := by decide +kernel
-theorem uRunsA_x3 : regIs uRunsA.res .x3 (.reg .x3) = true := by decide +kernel
-theorem uRunsA_x31 : regIs uRunsA.res .x31 (.reg .x31) = true := by decide +kernel
+theorem uRunsA_x3 : regIs uRunsA.res .x12 (.reg .x12) = true := by decide +kernel
+theorem uRunsA_x31 : regIs uRunsA.res .x10 (.reg .x10) = true := by decide +kernel
 theorem uRunsB_x9 : regIs uRunsB.res .x9 (.c 0x4000) = true := by decide +kernel
 theorem uRunsB_x20 : regIs uRunsB.res .x20 (.c 0) = true := by decide +kernel
 theorem uRunsB_x8 : regIs uRunsB.res .x8 (.c 12119) = true := by decide +kernel
 theorem uRunsB_x21 : regIs uRunsB.res .x21 (.c 23018) = true := by decide +kernel
-theorem uRunsB_x12 : regIs uRunsB.res .x12 (.c 63) = true := by decide +kernel
+theorem uRunsB_x12 : regIs uRunsB.res .x3 (.c 63) = true := by decide +kernel
 theorem uRunsB_x26 : regIs uRunsB.res .x26 (.c 30517578125) = true := by decide +kernel
 theorem uRunsB_x27 : regIs uRunsB.res .x27 (.c 12) = true := by decide +kernel
 theorem uRunsB_x23 : regIs uRunsB.res .x23 (.c 0x2408) = true := by decide +kernel
 theorem uRunsB_x19 : regIs uRunsB.res .x19 (.c 62) = true := by decide +kernel
 theorem uRunsB_x22 : regIs uRunsB.res .x22 (.c 2) = true := by decide +kernel
 theorem uRunsB_x1 : regIs uRunsB.res .x1 (.reg .x1) = true := by decide +kernel
-theorem uRunsB_x3 : regIs uRunsB.res .x3 (.reg .x3) = true := by decide +kernel
-theorem uRunsB_x31 : regIs uRunsB.res .x31 (.reg .x31) = true := by decide +kernel
+theorem uRunsB_x3 : regIs uRunsB.res .x12 (.reg .x12) = true := by decide +kernel
+theorem uRunsB_x31 : regIs uRunsB.res .x10 (.reg .x10) = true := by decide +kernel
 theorem uRunsC_x9 : regIs uRunsC.res .x9 (.c 0x4000) = true := by decide +kernel
 theorem uRunsC_x20 : regIs uRunsC.res .x20 (.c 0) = true := by decide +kernel
 theorem uRunsC_x8 : regIs uRunsC.res .x8 (.c 17411) = true := by decide +kernel
 theorem uRunsC_x21 : regIs uRunsC.res .x21 (.c 23144) = true := by decide +kernel
-theorem uRunsC_x12 : regIs uRunsC.res .x12 (.c 63) = true := by decide +kernel
+theorem uRunsC_x12 : regIs uRunsC.res .x3 (.c 63) = true := by decide +kernel
 theorem uRunsC_x26 : regIs uRunsC.res .x26 (.c 125) = true := by decide +kernel
 theorem uRunsC_x27 : regIs uRunsC.res .x27 (.c 24) = true := by decide +kernel
 theorem uRunsC_x23 : regIs uRunsC.res .x23 (.c 0x2418) = true := by decide +kernel
 theorem uRunsC_x19 : regIs uRunsC.res .x19 (.c 62) = true := by decide +kernel
 theorem uRunsC_x22 : regIs uRunsC.res .x22 (.c 2) = true := by decide +kernel
 theorem uRunsC_x1 : regIs uRunsC.res .x1 (.reg .x1) = true := by decide +kernel
-theorem uRunsC_x3 : regIs uRunsC.res .x3 (.reg .x3) = true := by decide +kernel
-theorem uRunsC_x31 : regIs uRunsC.res .x31 (.reg .x31) = true := by decide +kernel
-theorem uRunsD_x3 : regIs uRunsD.res .x3 (.reg .x3) = true := by decide +kernel
-theorem uRunsD_x31 : regIs uRunsD.res .x31 (.reg .x31) = true := by decide +kernel
+theorem uRunsC_x3 : regIs uRunsC.res .x12 (.reg .x12) = true := by decide +kernel
+theorem uRunsC_x31 : regIs uRunsC.res .x10 (.reg .x10) = true := by decide +kernel
+theorem uRunsD_x3 : regIs uRunsD.res .x12 (.reg .x12) = true := by decide +kernel
+theorem uRunsD_x31 : regIs uRunsD.res .x10 (.reg .x10) = true := by decide +kernel
 theorem uExit_x29 : regIs uExit.res .x29 (.ld (.c 0x2400)) = true := by decide +kernel
-theorem uExit_x3 : regIs uExit.res .x3 (.reg .x3) = true := by decide +kernel
-theorem uExit_x31 : regIs uExit.res .x31 (.reg .x31) = true := by decide +kernel
+theorem uExit_x3 : regIs uExit.res .x12 (.reg .x12) = true := by decide +kernel
+theorem uExit_x31 : regIs uExit.res .x10 (.reg .x10) = true := by decide +kernel
 theorem runsB_keepA : (untouched uRunsB.res.st.mem fieldsA) = true := by decide +kernel
 theorem runsB_ctrs : (ctrsUntouched uRunsB.res.st.mem) = true := by decide +kernel
 theorem runsC_keepAB : (untouched uRunsC.res.st.mem (fieldsA ++ fieldsB)) = true := by decide +kernel
@@ -182,7 +182,7 @@ theorem runsD_mask3 : (lookupIs uRunsD.res.st.mem 0x2428 (maskT fieldsW3 (.c 0))
 theorem ctr_pos : (ctrT.all fun p => decide (p.2.1 / 64 + 1 ≤ 366)) = true := by decide +kernel
 
 theorem exit_mem : uExit.res.st.mem = [] := by decide +kernel
-theorem exit_pc : E.beq uExit.res.pc (.c 0x10d8) = true := by decide +kernel
+theorem exit_pc : E.beq uExit.res.pc (.c 0x1004) = true := by decide +kernel
 
 /-! ### From the checks to machine facts -/
 
@@ -372,10 +372,10 @@ def acceptCycles : Nat := uEntry.res.cycles + (uCopy.res.cycles + (uChecks.res.c
 def maskWords : List (Word × List Field) :=
   [(0x2408, fieldsB), (0x2410, fieldsW0), (0x2418, fieldsW1), (0x2420, fieldsW2), (0x2428, fieldsW3)]
 
-/-- What the unpack leaves for B1's verifier at `0x10d8`. -/
+/-- What the unpack leaves for B1's verifier at `0x1004`. -/
 structure UnpackPost (s t : MachineState) (sig : Wire) : Prop where
-  t6 : t.getReg .x31 = 0x2000
-  gp : t.getReg .x3 = 0x2200
+  t6 : t.getReg .x10 = 0x2000
+  gp : t.getReg .x12 = 0x2200
   ftsReg : t.getReg .x29 = bitsW sig 23252 17
   lo : ∀ f ∈ fields, t.getMem f.loAddr = f.lo sig
   hi : ∀ f ∈ fields, t.getMem f.hiAddr = f.hi sig
@@ -385,7 +385,7 @@ structure UnpackPost (s t : MachineState) (sig : Wire) : Prop where
 
 theorem stream_entry {s : MachineState} {pc : Word} {v0 v5 v12 v26 v27 : Word} (hpc : s.pc = pc)
     (h9 : s.getReg .x9 = 0x4000) (h20 : s.getReg .x20 = 0) (h8 : s.getReg .x8 = v0)
-    (h21 : s.getReg .x21 = v5) (h12 : s.getReg .x12 = v12) (h26 : s.getReg .x26 = v26)
+    (h21 : s.getReg .x21 = v5) (h12 : s.getReg .x3 = v12) (h26 : s.getReg .x26 = v26)
     (h27 : s.getReg .x27 = v27) : (stream v0 v5 v12 v26 v27).toState s pc = s :=
   pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (init_entry s hpc) h9) h20) h8)
     h21) h12) h26) h27
@@ -412,38 +412,38 @@ theorem prefix_steps : Steps image (loaded msg pk sig) rejectSteps rejectCycles 
   have p3 := path_steps (s := st2 msg pk sig) uChecks trivial
     (pin_entry (init_entry _ (pc_c copy_pc _)) (reg_c uCopy_x9 _))
   have p4 := block_steps (s := st3 msg pk sig) uFlag
-    (codeAt_drop image 0x2324 1225 (by decide) (by decide)) trivial (init_entry _ (pc_c checks_pc _))
+    (codeAt_drop image 0x2078 1054 (by decide) (by decide)) trivial (init_entry _ (pc_c checks_pc _))
   exact p1.trans (p2.trans (p3.trans p4))
 
 theorem st3_flag : (st3 msg pk sig).getReg .x25 = flagT.eval (st2 msg pk sig) := by
   rw [Result.toState_getReg, E.beq_eq checks_flag]
 
 theorem st4_pc : (st4 msg pk sig).pc =
-    (E.ite .ne (.reg .x25) (.c 0) (.c 0x1f60) (.c 0x2328)).eval (st3 msg pk sig) := by
+    (E.ite .ne (.reg .x25) (.c 0) (.c 0x1d38) (.c 0x207c)).eval (st3 msg pk sig) := by
   show uFlag.res.pc.eval (st3 msg pk sig) = _
   rw [E.beq_eq flag_pc]
 
 theorem st4_pc' : (st4 msg pk sig).pc =
-    if ((st3 msg pk sig).getReg .x25 != 0) = true then 0x1f60 else 0x2328 := by
+    if ((st3 msg pk sig).getReg .x25 != 0) = true then 0x1d38 else 0x207c := by
   rw [st4_pc]; rfl
 
-/-- A non-canonical wire reaches B1's reject halt `0x1f60` after the copy and the checks. -/
+/-- A non-canonical wire reaches B1's reject halt `0x1d38` after the copy and the checks. -/
 theorem unpack_reject (hc : ¬ canonical sig) :
-    Steps image (loaded msg pk sig) rejectSteps rejectCycles (st4 msg pk sig) ∧ (st4 msg pk sig).pc = 0x1f60 := by
+    Steps image (loaded msg pk sig) rejectSteps rejectCycles (st4 msg pk sig) ∧ (st4 msg pk sig).pc = 0x1d38 := by
   refine ⟨prefix_steps msg pk sig, ?_⟩
   have hne : flagT.eval (st2 msg pk sig) ≠ 0 := fun h => hc ((flagT_zero (copy_at msg pk sig)).mp h)
   have h1 : ((st3 msg pk sig).getReg .x25 != 0) = true := by
     rw [st3_flag]; exact bne_iff_ne.mpr hne
   rw [st4_pc', if_pos h1]
 
-theorem st4_accept (hc : canonical sig) : (st4 msg pk sig).pc = 0x2328 := by
+theorem st4_accept (hc : canonical sig) : (st4 msg pk sig).pc = 0x207c := by
   have hz : flagT.eval (st2 msg pk sig) = 0 := (flagT_zero (copy_at msg pk sig)).mpr hc
   have h1 : ((st3 msg pk sig).getReg .x25 != 0) = false := by
     rw [st3_flag, hz]; rfl
   rw [st4_pc', h1]
   rfl
 
-theorem st4_x1 : (st4 msg pk sig).getReg .x1 = 0x20b4 := by
+theorem st4_x1 : (st4 msg pk sig).getReg .x1 = 0x1e08 := by
   rw [reg_same uFlag_x1, reg_same uChecks_x1, reg_same uCopy_x1, reg_c uEntry_x1]
 
 theorem steps_accept (hc : canonical sig) :
@@ -572,7 +572,7 @@ theorem post_accept : UnpackPost (loaded msg pk sig) (st9 msg pk sig) sig where
 
 /-- The canonical wire: from the loaded state to B1's H_MSG request with the V3 layout decoded. -/
 theorem unpack_accept (hc : canonical sig) :
-    Steps image (loaded msg pk sig) acceptSteps acceptCycles (st9 msg pk sig) ∧ (st9 msg pk sig).pc = 0x10d8 ∧
+    Steps image (loaded msg pk sig) acceptSteps acceptCycles (st9 msg pk sig) ∧ (st9 msg pk sig).pc = 0x1004 ∧
       UnpackPost (loaded msg pk sig) (st9 msg pk sig) sig :=
   ⟨steps_accept msg pk sig hc, pc_c exit_pc _, post_accept msg pk sig⟩
 

@@ -83,7 +83,7 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
     change c1.Fits (40 * tries) (169 * tries) tries tries at hc1
     rw [findFts_bridge] at he1
     change (match R2a.Spec.findFtsCtrF h r f msg with
-      | none => s1.pc = 0x1170 | some ctr => FtsAccepted h r f msg ctr s1) at he1
+      | none => s1.pc = 0x1158 | some ctr => FtsAccepted h r f msg ctr s1) at he1
     rw [hFound] at he1
     have hseed : MemNode s1 0 seed := hf1.node (by decide) (by decide) (by decide) hK
     have hr : MemNode s1 128 r := hf1.node (by decide) (by decide) (by decide) hR

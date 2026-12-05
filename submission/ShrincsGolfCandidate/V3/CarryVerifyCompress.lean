@@ -14,13 +14,13 @@ set_option backward.isDefEq.respectTransparency false
 private abbrev image := Images.verifyImage
 
 set_option maxHeartbeats 0 in
-shrincs_block compress20 := pathRun {} image 0 660 0x1dbc (pin hashBases .x20 20)
+shrincs_block compress20 := pathRun {} image 0 660 0x1bb8 (pin hashBases .x20 20)
 set_option maxHeartbeats 0 in
-shrincs_block compress22 := pathRun {} image 0 660 0x1dbc (pin hashBases .x20 22)
+shrincs_block compress22 := pathRun {} image 0 660 0x1bb8 (pin hashBases .x20 22)
 set_option maxHeartbeats 0 in
-shrincs_block compress23 := pathRun {} image 0 660 0x1dbc (pin hashBases .x20 23)
-shrincs_block beginXmss := pathRun {} image 0x1e64 18 0x1e44 (pin SymState.init .x3 0x2200)
-shrincs_block commitLayer := pathRun {} image 0x19b8 15 0x1f18 (pin SymState.init .x3 0x2200)
+shrincs_block compress23 := pathRun {} image 0 660 0x1bb8 (pin hashBases .x20 23)
+shrincs_block beginXmss := pathRun {} image 0x1c48 18 0x1c30 (pin SymState.init .x12 0x2200)
+shrincs_block commitLayer := pathRun {} image 0x180c 15 0x1cf4 (pin SymState.init .x12 0x2200)
 
 private def compressResult : Fin 4 → Result
   | ⟨0, _⟩ => compress20.res
@@ -159,8 +159,8 @@ theorem compress_run (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4} {t
   let after := writeHash call (answer i q)
   let t := beginXmss.res.toState after
   have branch : Steps image s 1 1 b := block_steps chainBranch
-    (codeAt_drop image 0x1c9c 807 rfl (by decide)) trivial (init_entry s st.pc)
-  have go : b.pc = 0x1dbc := (chains_branch_pc st (Nat.le_refl _)).trans (if_neg (Nat.lt_irrefl _))
+    (codeAt_drop image 0x1ac0 688 rfl (by decide)) trivial (init_entry s st.pc)
+  have go : b.pc = 0x1bb8 := (chains_branch_pc st (Nat.le_refl _)).trans (if_neg (Nat.lt_irrefl _))
   have entry := pin_entry (hashBases_entry b _ go st.regs.src st.regs.dst)
     (show b.getReg .x20 = _ from st.regs.chainCount)
   have write : Steps image b (compressResult l).steps (compressResult l).cycles call := by
@@ -191,7 +191,7 @@ theorem compress_run (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4} {t
   have trace : VTrace image answer i call 1 (ORACLE_QUERY_RISCV_CYCLES * q.blocks) q.blocks 1 after :=
     VTrace.oneHash ec service (hashArguments_literal call _ 0x2200 srcArg lenArg dstArg (by fin_cases l <;> decide))
       packet (by unfold compressBytes at blocks; split at blocks <;> omega)
-  have tail : Steps image after 17 20 t := path_steps beginXmss trivial
+  have tail : Steps image after 15 18 t := path_steps beginXmss trivial
     (pin_entry (init_entry after (by fin_cases l <;> rfl)) (by fin_cases l <;> rfl))
   have whole := VTrace.ordinary (branch.trans write) (trace.trans (.ofSteps tail))
   have words (a : Word) := writeHash_words call (answer i q) 0x2200 dstArg a

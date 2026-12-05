@@ -1699,7 +1699,7 @@ theorem MemEqOutside.getWord32 {ranges : List (Nat × Nat)} {s t : MachineState}
 
 /-! ### D180 select table frame (`SelTableAt`)
 
-`initialState` loads `d180GammaData` (`1,744` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
+`initialState` loads `d180GammaData` (`1,732` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
 `dataBase = SEL_BASE = 0xfff930` with `writeBytesAsWords`; no image stores into `[0xfff930, 2^24)` (the
 stack grows down from `SEL_BASE`). `SelTableAt s` says the table bytes are intact in `s`. It is established by
 `SelTableAt.of_writeBytesAsWords`, survives the input loads below it (`SelTableAt.writeBytesAsWords_below`)
@@ -1711,11 +1711,11 @@ def SEL_LO : Nat := 0xfff930
 
 theorem SEL_BASE_toNat : SEL_BASE.toNat = SEL_LO := rfl
 
-/-- The `1,744`-byte D180 select table is intact at `SEL_BASE`. -/
+/-- The `1,732`-byte D180 select table is intact at `SEL_BASE`. -/
 def SelTableAt (s : MachineState) : Prop :=
-  ∀ i < 1744, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
+  ∀ i < 1732, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
 
-theorem sel_addr_toNat (i : Nat) (hi : i < 1744) :
+theorem sel_addr_toNat (i : Nat) (hi : i < 1732) :
     (SEL_BASE + BitVec.ofNat 64 i).toNat = SEL_LO + i := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, SEL_BASE_toNat, SEL_LO]; omega
 

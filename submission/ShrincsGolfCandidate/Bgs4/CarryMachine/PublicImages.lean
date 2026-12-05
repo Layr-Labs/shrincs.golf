@@ -20,7 +20,7 @@ theorem admission : submission.Admission := by decide +kernel
 set_option maxRecDepth 16000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-      (submission.image .verify).byteSize = 20352 := by decide +kernel
+      (submission.image .verify).byteSize = 20328 := by decide +kernel
 
 theorem initial_sign (sk : SecretKey) (msg : Message) :
     initialState submission .sign (sk,msg) = initialState CarryMachine.Images.submission .sign (sk,msg) := rfl

@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase
 
 - `SignStatic`: what every phase of the signer keeps intact (`sp = SEL_BASE`, the D180 select table, the
   secret seed and message inputs, the `CCAP` / `HT_PARAMS` / BGS-DP tables), with a frame lemma.
-- `initialState` facts for the `sign` image (which carries the 1,744 B select table as data).
+- `initialState` facts for the `sign` image (which carries the 1,732 B select table as data).
 - `start_spec`: `_start` words `0..45` (`init_tables`, `bgs_build_dp`, `PRF_msg`, first `sign_hmsg_setup`) against
   `hQuery (wirePrfMsg skPrf msg)`, ending at `sign_hmsg_loop` with trial `0`, `R_0 = rOfAns ans`, an empty memo.
 -/

@@ -15,7 +15,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-      (submission.image .verify).byteSize = 20352 :=
+      (submission.image .verify).byteSize = 20328 :=
   ShrincsGolfCandidate.Bgs4.CarryMachine.PublicImages.algorithm_bytes
 
 theorem certificate : ShrincsGolf.Certificate submission 578000 :=

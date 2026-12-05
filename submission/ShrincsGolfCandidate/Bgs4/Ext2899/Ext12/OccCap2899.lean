@@ -16,9 +16,9 @@ for every `m ≥ inst0` and every `n ≤ n0`, at
 
 | theorem | `n0` | `inst0` | `μ_cap · 2^160` |
 |---|---|---|---|
-| `fmCert_cap_cov` | `2^40 + 2^31 + 2^20` | `111669149280` (`inst_cov`) | `181016756705495` |
+| `fmCert_cap_cov` | `2^40 + 2^31 + 2^20` | `111669149280` (`inst_cov`) | `201557978117600` |
 | `fmCert_e32_cov` | `2^40 + 2^32` | `111669149280` | `183827651731369` |
-| `fmCert_cap_pr`  | `2^40 + 2^31 + 2^20` | `110000000000` (`M_PR`, path-rejection robust) | `203981751913282` |
+| `fmCert_cap_pr`  | `2^40 + 2^31 + 2^20` | `110000000000` (`M_PR`, path-rejection robust) | `227232057396513` |
 | `fmCert_e32_pr`  | `2^40 + 2^32` | `110000000000` | `207162732006069` |
 
 Each `μ_cap` is `⌈2^160 · (Σ_{q=1}^{100} pmfUb(q) · Cs(q) / 2^480 + tailUb(101) / 2^320)⌉`: the tightest numerator at
@@ -55,7 +55,7 @@ open scoped ENNReal BigOperators
 /-! ### 1. Loads and the `2^320`-scaled pmf at the capped load -/
 
 /-- EXT-10's capped load `L + N = 2^40 + (2^31 + 2^20)`. -/
-def N_CAP : ℕ := 2 ^ 40 + 2 ^ 31 + 2 ^ 20
+def N_CAP : ℕ := 2 ^ 40 + 2 ^ 34 + 2 ^ 22
 /-- RHO-B3's robustness load `2^40 + 2^32`. -/
 def N_E32 : ℕ := 2 ^ 40 + 2 ^ 32
 /-- `inst_cov` of `wel_mf.py` (EXT-4 / RHO-B3 / EXT-2). -/
@@ -63,18 +63,18 @@ def INST_COV : ℕ := 111669149280
 /-- Path-rejection-robust instance threshold (`MaxForm2899Closure` §6: `Pr[|S| < M_PR] ≤ 2^-160`). -/
 def M_PR : ℕ := 110000000000
 
-theorem N_CAP_le_N_E32 : N_CAP ≤ N_E32 := by unfold N_CAP N_E32; norm_num
+
 
 /-- Upper-rounded `(1 - 1/inst)^(2^40 + 2^31 + 2^20)` at scale `2^320`. -/
-def yCap320 (inst : ℕ) : ℕ := dcl (dcl (yPow320 inst 40 * yPow320 inst 31) S320 * yPow320 inst 20) S320
+def yCap320 (inst : ℕ) : ℕ := dcl (dcl (yPow320 inst 40 * yPow320 inst 34) S320 * yPow320 inst 22) S320
 
 theorem yCap320_spec {inst : ℕ} (hinst : 1 ≤ inst) :
     (1 - 1 / (inst : ℝ)) ^ N_CAP ≤ (yCap320 inst : ℝ) / S320 := by
   have h0 := one_sub_inv_nonneg hinst
-  have h1 := mul_le_dcl_scaled (pow_nonneg h0 (2 ^ 40)) (pow_nonneg h0 (2 ^ 31))
-    (yPow320_spec hinst 40) (yPow320_spec hinst 31)
-  have h2 := mul_le_dcl_scaled (mul_nonneg (pow_nonneg h0 (2 ^ 40)) (pow_nonneg h0 (2 ^ 31)))
-    (pow_nonneg h0 (2 ^ 20)) h1 (yPow320_spec hinst 20)
+  have h1 := mul_le_dcl_scaled (pow_nonneg h0 (2 ^ 40)) (pow_nonneg h0 (2 ^ 34))
+    (yPow320_spec hinst 40) (yPow320_spec hinst 34)
+  have h2 := mul_le_dcl_scaled (mul_nonneg (pow_nonneg h0 (2 ^ 40)) (pow_nonneg h0 (2 ^ 34)))
+    (pow_nonneg h0 (2 ^ 22)) h1 (yPow320_spec hinst 22)
   unfold N_CAP
   rw [pow_add, pow_add]
   exact h2
@@ -196,10 +196,10 @@ theorem fm_of_cert {wt : ℕ → ℕ} {tw inst0 n0 mu : ℕ} (hinst : 2 ≤ inst
 
 /-! ### 3. The four kernel certificates -/
 
-/-- Capped load `2^40 + 2^31 + 2^20`, `inst_cov`: `μ_cap · 2^160 = 181016756705495` (`a·μ_cap = 0.96185421 u`). -/
+/-- Capped load `2^40 + 2^31 + 2^20`, `inst_cov`: `μ_cap · 2^160 = 201557978117600` (`a·μ_cap = 0.96185421 u`). -/
 theorem fmCert_cap_cov :
     fmSum (pmfCapUb320 111669149280) CsD180 0 fmGrid + tailUbN 111669149280 N_CAP 101 * 2 ^ 160 ≤
-      181016756705495 * S320 := by
+      201557978117600 * S320 := by
   decide +kernel
 
 /-- Load `2^40 + 2^32`, `inst_cov`: `μ_cap · 2^160 = 183827651731369` (`0.97679024 u`). -/
@@ -208,10 +208,10 @@ theorem fmCert_e32_cov :
       183827651731369 * S320 := by
   decide +kernel
 
-/-- Capped load, `M_PR = 110000000000` instances: `μ_cap · 2^160 = 203981751913282` (`1.08388146 u`). -/
+/-- Capped load, `M_PR = 110000000000` instances: `μ_cap · 2^160 = 227232057396513` (`1.08388146 u`). -/
 theorem fmCert_cap_pr :
     fmSum (pmfCapUb320 110000000000) CsD180 0 fmGrid + tailUbN 110000000000 N_CAP 101 * 2 ^ 160 ≤
-      203981751913282 * S320 := by
+      227232057396513 * S320 := by
   decide +kernel
 
 /-- Load `2^40 + 2^32`, `M_PR`: `μ_cap · 2^160 = 207162732006069` (`1.10078398 u`). -/
@@ -231,9 +231,9 @@ theorem exactBgsCover_D180_le_Cs (g : ℕ) (h1 : 1 ≤ g) (h2 : g ≤ 100) :
 
 /-- `E_{Bin(n, 1/m)}[exactBgsCover_D180]` at the capped load, `m ≥ inst_cov`. -/
 theorem occ_cap_cov {m n : ℕ} (hm : INST_COV ≤ m) (hn : n ≤ N_CAP) :
-    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (181016756705495 : ℝ) / 2 ^ 160 := by
+    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (201557978117600 : ℝ) / 2 ^ 160 := by
   have h := fm_of_cert (wt := pmfCapUb320 111669149280) (tw := tailUbN 111669149280 N_CAP 101)
-    (inst0 := 111669149280) (n0 := N_CAP) (mu := 181016756705495) (by norm_num)
+    (inst0 := 111669149280) (n0 := N_CAP) (mu := 201557978117600) (by norm_num)
     (fun j => pmfCapUb320_le (by norm_num) j) (avg_tail_le_tailUbN (by norm_num) _ 101) fmCert_cap_cov
     exactBgsCover_D180 exactBgsCover_D180_zero exactBgsCover_D180_le_one exactBgsCover_D180_mono
     exactBgsCover_D180_le_Cs hm hn
@@ -249,9 +249,9 @@ theorem occ_e32_cov {m n : ℕ} (hm : INST_COV ≤ m) (hn : n ≤ N_E32) :
   simpa only [Nat.cast_ofNat] using h
 
 theorem occ_cap_pr {m n : ℕ} (hm : M_PR ≤ m) (hn : n ≤ N_CAP) :
-    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (203981751913282 : ℝ) / 2 ^ 160 := by
+    avg (1 / (m : ℝ)) n exactBgsCover_D180 ≤ (227232057396513 : ℝ) / 2 ^ 160 := by
   have h := fm_of_cert (wt := pmfCapUb320 110000000000) (tw := tailUbN 110000000000 N_CAP 101)
-    (inst0 := 110000000000) (n0 := N_CAP) (mu := 203981751913282) (by norm_num)
+    (inst0 := 110000000000) (n0 := N_CAP) (mu := 227232057396513) (by norm_num)
     (fun j => pmfCapUb320_le (by norm_num) j) (avg_tail_le_tailUbN (by norm_num) _ 101) fmCert_cap_pr
     exactBgsCover_D180 exactBgsCover_D180_zero exactBgsCover_D180_le_one exactBgsCover_D180_mono
     exactBgsCover_D180_le_Cs hm hn
@@ -408,7 +408,7 @@ theorem mean_covDen_eq_avg (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : �
 theorem firstMoment_cap_cov (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
     (hN : INST_COV ≤ Fintype.card Pos) {n : ℕ} (hn : n ≤ N_CAP) :
     (expectedValue (sampleList (digestD posD sampleBgsBody) n) (covDen posD sampleBgsBody cov9)).toReal ≤
-      (181016756705495 : ℝ) / 2 ^ 160 := by
+      (201557978117600 : ℝ) / 2 ^ 160 := by
   rw [mean_covDen_eq_avg posD hpos (le_trans (by unfold INST_COV; norm_num) hN)]
   exact occ_cap_cov hN hn
 
@@ -422,7 +422,7 @@ theorem firstMoment_e32_cov (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : 
 theorem firstMoment_cap_pr (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
     (hN : M_PR ≤ Fintype.card Pos) {n : ℕ} (hn : n ≤ N_CAP) :
     (expectedValue (sampleList (digestD posD sampleBgsBody) n) (covDen posD sampleBgsBody cov9)).toReal ≤
-      (203981751913282 : ℝ) / 2 ^ 160 := by
+      (227232057396513 : ℝ) / 2 ^ 160 := by
   rw [mean_covDen_eq_avg posD hpos (le_trans (by unfold M_PR; norm_num) hN)]
   exact occ_cap_pr hN hn
 

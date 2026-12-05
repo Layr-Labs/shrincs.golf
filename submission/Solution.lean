@@ -12,7 +12,7 @@ open ShrincsGolfCandidate
 def submission : ShrincsGolf.Submission :=
   ShrincsGolfCandidate.CompactKeygenBgs4.Compact.submission
 
-theorem signature_bytes : submission.sizes.signature = 2897 := by
+theorem signature_bytes : submission.sizes.signature = 2892 := by
   unfold submission
   exact ShrincsGolfCandidate.Bgs4.Machine.Images.signature_bytes
 
@@ -24,10 +24,10 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 16000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 14220 := by
+    (submission.image .verify).byteSize = 15420 := by
   decide +kernel
 
-theorem certificate : ShrincsGolf.Certificate submission 579400 :=
+theorem certificate : ShrincsGolf.Certificate submission 578400 :=
   ShrincsGolfCandidate.CompactKeygenBgs4.Certificate.certificate
     (ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly.certificate_of_O
       ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899.ProjO2.detached_finalBadO_le_plain)

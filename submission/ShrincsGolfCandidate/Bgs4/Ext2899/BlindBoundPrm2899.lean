@@ -48,12 +48,12 @@ set_option linter.unusedSectionVars false
 /-! ### 1. The randomizer group `G97 = ZMod 2^97` and the scheme's `RVal = BitVec 97` -/
 
 /-- The 97-bit randomizer group of the R97 model. -/
-abbrev G97 : Type := ZMod (2 ^ 97)
+abbrev G97 : Type := ZMod (2 ^ 94)
 
-instance neZero_two_pow_97 : NeZero (2 ^ 97 : ℕ) := ⟨by norm_num⟩
+instance neZero_two_pow_97 : NeZero (2 ^ 94 : ℕ) := ⟨by norm_num⟩
 
 /-- `G97 → RVal`. -/
-def toR (z : G97) : RVal := BitVec.ofNat 97 z.val
+def toR (z : G97) : RVal := BitVec.ofNat 94 z.val
 
 /-- `RVal → G97`. -/
 def ofR (r : RVal) : G97 := (r.toNat : G97)
@@ -96,32 +96,32 @@ theorem lineG_eq_add_nsmul (r : G97) (i : ℕ) : lineG r i = r + i • (1 : G97)
 /-- Uniform `R₀`. -/
 noncomputable def r0Dist : ProbComp G97 := $ᵗ G97
 
-theorem probOutput_r0Dist (z : G97) : Pr[= z | r0Dist] = ((2 ^ 97 : ℕ) : ℝ≥0∞)⁻¹ := by
+theorem probOutput_r0Dist (z : G97) : Pr[= z | r0Dist] = ((2 ^ 94 : ℕ) : ℝ≥0∞)⁻¹ := by
   unfold r0Dist
   rw [probOutput_uniformSample, ZMod.card]
 
 theorem probFailure_r0Dist : Pr[⊥ | r0Dist] = 0 := probFailure_uniformSample _
 
-theorem card_G97 : Fintype.card G97 = 2 ^ 97 := ZMod.card _
+theorem card_G97 : Fintype.card G97 = 2 ^ 94 := ZMod.card _
 
 /-- Counting: `#{n < 2^256 | n % 2^97 = c} = 2^159` for `c < 2^97`. -/
-theorem card_low97 (c : ℕ) (hc : c < 2 ^ 97) :
-    ((Finset.range (2 ^ 256)).filter (fun n => n % 2 ^ 97 = c ∧ True)).card = 2 ^ 159 := by
-  rw [show (2 : ℕ) ^ 256 = 2 ^ 97 * 2 ^ 159 by norm_num,
-    Security.WaveD.SiteMass.card_range_mul_filter (2 ^ 97) (fun x => x = c) (fun _ => True),
+theorem card_low97 (c : ℕ) (hc : c < 2 ^ 94) :
+    ((Finset.range (2 ^ 256)).filter (fun n => n % 2 ^ 94 = c ∧ True)).card = 2 ^ 162 := by
+  rw [show (2 : ℕ) ^ 256 = 2 ^ 94 * 2 ^ 162 by norm_num,
+    Security.WaveD.SiteMass.card_range_mul_filter (2 ^ 94) (fun x => x = c) (fun _ => True),
     Security.WaveD.SiteMass.card_true, Finset.filter_eq', if_pos (Finset.mem_range.mpr hc),
     Finset.card_singleton, one_mul]
 
 /-- **`R₀` bridge.** `ofR ∘ rOfAns` of a uniform 256-bit `PRF_msg` answer is uniform on `G97`. -/
 theorem probOutput_r0_scheme (z : G97) :
     Pr[= z | (fun a : BitVec 256 => ofR (rOfAns a)) <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
-      ((2 ^ 97 : ℕ) : ℝ≥0∞)⁻¹ := by
+      ((2 ^ 94 : ℕ) : ℝ≥0∞)⁻¹ := by
   rw [probOutput_map]
   have hpred : (fun a : BitVec 256 => ofR (rOfAns a) = z) =
-      (fun a : BitVec 256 => a.toNat % 2 ^ 97 = z.val ∧ True) := by
+      (fun a : BitVec 256 => a.toNat % 2 ^ 94 = z.val ∧ True) := by
     funext a
     apply propext
-    have hr : (rOfAns a).toNat = a.toNat % 2 ^ 97 := by
+    have hr : (rOfAns a).toNat = a.toNat % 2 ^ 94 := by
       unfold rOfAns
       rw [Security.WaveD.SiteMass.toNat_extract, pow_zero, Nat.div_one]
     constructor
@@ -131,10 +131,10 @@ theorem probOutput_r0_scheme (z : G97) :
     · rintro ⟨h, -⟩
       apply ZMod.val_injective
       rw [ofR_val, hr, h]
-  rw [hpred, Security.WaveD.SiteMass.probEvent_uniform_toNat 256 (fun n => n % 2 ^ 97 = z.val ∧ True),
+  rw [hpred, Security.WaveD.SiteMass.probEvent_uniform_toNat 256 (fun n => n % 2 ^ 94 = z.val ∧ True),
     card_low97 z.val (ZMod.val_lt z)]
   unfold fr
-  rw [show ((2 ^ 256 : ℕ) : ℝ≥0∞) = ((2 ^ 97 : ℕ) : ℝ≥0∞) * ((2 ^ 159 : ℕ) : ℝ≥0∞) by push_cast; ring]
+  rw [show ((2 ^ 256 : ℕ) : ℝ≥0∞) = ((2 ^ 94 : ℕ) : ℝ≥0∞) * ((2 ^ 162 : ℕ) : ℝ≥0∞) by push_cast; ring]
   rw [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by simp)), mul_assoc,
     ENNReal.inv_mul_cancel (by positivity) (by simp), mul_one]
 
@@ -402,44 +402,44 @@ abbrev L2899 : ℕ := LIFETIME
 theorem L2899_eq : L2899 = 2 ^ 40 := rfl
 
 /-- EXT-10's early cap `N = 2^31 + 2^20`. -/
-abbrev N2899 : ℕ := 2 ^ 31 + 2 ^ 20
+abbrev N2899 : ℕ := 2 ^ 34 + 2 ^ 22
 
 /-- EXT-2's early-hit rate `q = (2 − p)/|G|` for `P2899` (`p = Pr[acc]`, `|G| = 2^97`). -/
-noncomputable def q2899 : ℝ≥0∞ := (2 - Pr[= true | P2899.acc]) / 2 ^ 97
+noncomputable def q2899 : ℝ≥0∞ := (2 - Pr[= true | P2899.acc]) / 2 ^ 94
 
-theorem two_div_pow97 : (2 : ℝ≥0∞) / 2 ^ 97 = ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
-  rw [show (2 : ℝ≥0∞) ^ 97 = 2 * 2 ^ 96 by ring, div_eq_mul_inv,
+theorem two_div_pow97 : (2 : ℝ≥0∞) / 2 ^ 94 = ((2 : ℝ≥0∞) ^ 93)⁻¹ := by
+  rw [show (2 : ℝ≥0∞) ^ 94 = 2 * 2 ^ 93 by ring, div_eq_mul_inv,
     ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num)), ← mul_assoc,
     ENNReal.mul_inv_cancel (by norm_num) (by norm_num), one_mul]
 
-theorem q2899_le : q2899 ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
+theorem q2899_le : q2899 ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹ := by
   unfold q2899
   rw [← two_div_pow97]
   exact ENNReal.div_le_div_right tsub_le_self _
 
 /-- `Q · q ≤ 2^31` for `Q ≤ 2^127` and `q ≤ 2⁻⁹⁶` (EXT-10's `hQq`). -/
-theorem Qq_le {Q : ℕ} {q : ℝ≥0∞} (hQ : Q ≤ 2 ^ 127) (hq : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹) :
-    (Q : ℝ≥0∞) * q ≤ 2 ^ 31 := by
+theorem Qq_le {Q : ℕ} {q : ℝ≥0∞} (hQ : Q ≤ 2 ^ 127) (hq : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹) :
+    (Q : ℝ≥0∞) * q ≤ 2 ^ 34 := by
   have hQ' : (Q : ℝ≥0∞) ≤ 2 ^ 127 := by exact_mod_cast hQ
-  calc (Q : ℝ≥0∞) * q ≤ 2 ^ 127 * ((2 : ℝ≥0∞) ^ 96)⁻¹ := mul_le_mul' hQ' hq
-    _ = 2 ^ 31 := by
-      rw [show (2 : ℝ≥0∞) ^ 127 = 2 ^ 31 * 2 ^ 96 by ring, mul_assoc,
+  calc (Q : ℝ≥0∞) * q ≤ 2 ^ 127 * ((2 : ℝ≥0∞) ^ 93)⁻¹ := mul_le_mul' hQ' hq
+    _ = 2 ^ 34 := by
+      rw [show (2 : ℝ≥0∞) ^ 127 = 2 ^ 34 * 2 ^ 93 by ring, mul_assoc,
         ENNReal.mul_inv_cancel (by positivity) (by simp), mul_one]
 
 /-- EXT-14's `hr0` shape: `R₀` is uniform with point mass `(2^97)⁻¹`. -/
-theorem P2899_r0 (r : G97) : Pr[= r | P2899.r0Dist] = ((2 : ℝ≥0∞) ^ 97)⁻¹ := by
+theorem P2899_r0 (r : G97) : Pr[= r | P2899.r0Dist] = ((2 : ℝ≥0∞) ^ 94)⁻¹ := by
   change Pr[= r | r0Dist] = _
   rw [probOutput_r0Dist, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- EXT-14's `hline` shape. -/
-theorem P2899_hline (r : G97) (i : ℕ) : P2899.line r i = r + (i : ZMod (2 ^ 97)) := rfl
+theorem P2899_hline (r : G97) (i : ℕ) : P2899.line r i = r + (i : ZMod (2 ^ 94)) := rfl
 
 /-- Any EXT-2 rate `(2 − p)/2^97` is at most `2⁻⁹⁶` (the `hq` of the final theorems). -/
-theorem rate_le (p : ℝ≥0∞) : (2 - p) / 2 ^ 97 ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
+theorem rate_le (p : ℝ≥0∞) : (2 - p) / 2 ^ 94 ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹ := by
   rw [← two_div_pow97]
   exact ENNReal.div_le_div_right tsub_le_self _
 
-theorem q_ne_top_of_le {q : ℝ≥0∞} (hq : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹) : q ≠ ⊤ :=
+theorem q_ne_top_of_le {q : ℝ≥0∞} (hq : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹) : q ≠ ⊤ :=
   ne_top_of_le_ne_top (ENNReal.inv_ne_top.mpr (by positivity)) hq
 
 /-! ### 8. EXT-10's event-level theorem, instantiated (plug-in check) -/
@@ -448,9 +448,9 @@ theorem q_ne_top_of_le {q : ℝ≥0∞} (hq : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹
     `hoth` discharged by `hoth2899` and `hQq` by `Qq_le`. -/
 theorem detBad_2899_le (adv : Adv G97 Message GoodDigest) (Q : ℕ) (hQ : Q ≤ 2 ^ 127)
     {B q m₂ : ℝ≥0∞}
-    (hMF : MaxFormHyp P2899 cov2899 L2899 (2 ^ 31 + 2 ^ 20) c2899 B)
-    (hFM : DetFMHyp P2899 adv Q L2899 q) (hq : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)
-    (hC2 : Cov2Hyp P2899 cov2899 L2899 (2 ^ 31 + 2 ^ 20) m₂)
+    (hMF : MaxFormHyp P2899 cov2899 L2899 (2 ^ 34 + 2 ^ 22) c2899 B)
+    (hFM : DetFMHyp P2899 adv Q L2899 q) (hq : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
+    (hC2 : Cov2Hyp P2899 cov2899 L2899 (2 ^ 34 + 2 ^ 22) m₂)
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤)
     (harith : (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
         (θ * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ⁻¹ * m₂) ≤ (Q : ℝ≥0∞) / 2 ^ 127) :

@@ -29,6 +29,7 @@ set_option maxHeartbeats 1200000
 attribute [local irreducible] keygenIdeal signIdeal verifyIdeal footprint tableDraw extend
 attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt
 attribute [local irreducible] canonicalParsedSig encodeSig mkParsedSig fullOverlay
+attribute [local irreducible] decodeHWots0 decodeHWotsTarget decodeHWotsCarry
 
 /-! ### 1. Lazy state, exact `DetState` reconstruction, and `LazyInv` -/
 
@@ -69,14 +70,14 @@ noncomputable def badNowStep (ch : Check) (sk : SecretKey) (v : CircuitVals) : B
         | none => false
 
 /-- `tag4Ans` entry produced by one non-`H_msg` check, if any. -/
-noncomputable def tag4Step (ch : Check) : Option (WotsLeaf × BitVec 256) :=
+noncomputable def tag4Step (ch : Check) (v : CircuitVals) : Option (WotsLeaf × BitVec 256) :=
   match frame ch.2.2.1 with
   | some _ => none
   | none =>
     if queryTag ch.2.2.1 = TAG_PRF ∨ queryTag ch.2.2.1 = TAG_PRF_MSG then none
     else
       match wotsFrame ch.2.2.1 with
-      | some (w, _, _, _) => some (w, ch.2.2.2)
+      | some (w, _, _, _) => some (w, (carryShift w.l.val (auth0CarryOf v w)).symm ch.2.2.2)
       | none => none
 
 /-- Exact `DetState` reconstructed from a `LazySt` and full secrets `(sk, v)`. -/
@@ -89,7 +90,7 @@ noncomputable def reconstructDet (ls : LazySt) (sk : SecretKey) (v : CircuitVals
     honestH := ls.honestH
     badNow := ls.checks.any (fun ch => badNowStep ch sk v)
     tag3 := ls.tag3
-    tag4Ans := ls.checks.filterMap tag4Step }
+    tag4Ans := ls.checks.filterMap (fun ch => tag4Step ch v) }
 
 theorem reconstructDet_log (ls : LazySt) (sk : SecretKey) (v : CircuitVals) :
     (reconstructDet ls sk v).log = ls.log := rfl
@@ -163,7 +164,7 @@ theorem finalBadO_reconstructDet_imp {wotsRaw : WotsLeaf → Fin M_WOTS → BitV
               rw [hsw] at hdec
               have hwt := hinv.hsw w (ctr0, cw0) hsw
               dsimp only
-              rw [hwt]
+              rw [hwt, decodeHWotsTarget_eq_decodeHWots0_symm w.l.val (auth0CarryOf v w) (auth0CarryOf_lt v w)]
               exact Or.inr (of_decide_eq_true hdec)
 
 theorem otherCount_reconstructDet {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256} {ls : LazySt}
@@ -348,7 +349,7 @@ theorem lazySignStep_preserves_inv {D : Finset Query} {sgn : SignProg} {baseH : 
               rw [support_pure, Set.mem_singleton_iff] at hv1; subst hv1
               have hwt : ∀ l : Fin D_LAYERS, wotsTarget wotsRaw (wotsLeafOfPos l pos) =
                   some ((![c0, c1, c2, c3] l), (![cw0, cw1, cw2, cw3] l)) := by
-                intro l; fin_cases l <;> assumption
+                intro l; fin_cases l; exact h0; exact h1; exact h2; exact h3
               have hagree : ∀ l : Fin D_LAYERS, ∀ p, ls.sw (wotsLeafOfPos l pos) = some p →
                   p = (![c0, c1, c2, c3] l, ![cw0, cw1, cw2, cw3] l) := by
                 intro l p hp
@@ -356,9 +357,9 @@ theorem lazySignStep_preserves_inv {D : Finset Query} {sgn : SignProg} {baseH : 
                 exact Option.some.inj this
               have hval : ∀ l : Fin D_LAYERS, wotsValid l.val (![cw0, cw1, cw2, cw3] l) := by
                 intro l
-                have hs := firstSome_some_spec (decodeHWots l.val) (htSearchCap M_WOTS l.val) _ _ _ (hwt l)
+                have hs := firstSome_some_spec (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ _ _ (hwt l)
                 obtain ⟨_, hdec, _⟩ := hs
-                exact decodeHWots_valid hdec
+                exact decodeHWots0_valid hdec
               refine ⟨⟨signedConsistent_updateSw4 hinv.hcons gd _ _ hagree hval, ?_, hinv.hcache, hinv.hcnt⟩, rfl⟩
               intro w p hp
               dsimp only at hp
@@ -556,7 +557,7 @@ theorem lazySignStep_couple {D : Finset Query} {sgn : SignProg} {baseH : Hash}
             rcases p0 with ⟨c0, cw0⟩; rcases p1 with ⟨c1, cw1⟩; rcases p2 with ⟨c2, cw2⟩; rcases p3 with ⟨c3, cw3⟩
             have hwt : ∀ l : Fin D_LAYERS, wotsTarget wotsRaw (wotsLeafOfPos l pos) =
                 some ((![c0, c1, c2, c3] l), (![cw0, cw1, cw2, cw3] l)) := by
-              intro l; fin_cases l <;> assumption
+              intro l; fin_cases l; exact h0; exact h1; exact h2; exact h3
             have hagree : ∀ l : Fin D_LAYERS, ∀ p, ls.sw (wotsLeafOfPos l pos) = some p →
                 p = (![c0, c1, c2, c3] l, ![cw0, cw1, cw2, cw3] l) := by
               intro l p hp; exact Option.some.inj ((hinv.hsw _ p hp).symm.trans (hwt l))

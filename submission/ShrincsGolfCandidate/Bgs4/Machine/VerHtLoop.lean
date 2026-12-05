@@ -768,11 +768,11 @@ private theorem htAuthOf_head (p : ParsedSig) {l : Nat} (hl : l < 4) :
     interval_cases l <;> rfl
   exact h.trans hn
 
-private theorem htAuthOf_inCarried (p : ParsedSig) (hp : EncodableFull p) {l : Nat} (hl : l < 4) :
+private theorem htAuthOf_inCarried (p : ParsedSig) (hp : Encodable p) {l : Nat} (hl : l < 4) :
     InCarried l ((htAuthOf p l).getD 0 0) := by
   rw [htAuthOf_head p hl]
   have hmi := hp.2.2.2 ⟨htAuthBase l, by interval_cases l <;> decide⟩
-  interval_cases l <;> simpa [InMerkleSlotFull, htAuthBase, merkleCarryLayer] using hmi
+  interval_cases l <;> simpa [InMerkleSlot, htAuthBase, merkleCarryLayer] using hmi
 
 private theorem narr_nonCarried_htAuth {l i : Nat} (hl : l < 4) (hi1 : 1 ≤ i) (hi : i < htHeight l) :
     narrCarryLayer (141 + htAuthBase l + i) = none := by
@@ -991,7 +991,7 @@ private theorem htCarrySplice_spec (l : Nat) (hl : l < 4) (w : Node) (carry : Na
 /-- **`ver_ht_loop` spec**: exact lockstep simulation of the `d = 4` hypertree loop of `verify`'s
     `_start` against `Scheme.verifyHtLoop p rem remPos cur` (`cur` = ordered merged-root children at
     `CHILD`). -/
-theorem verHtLoop_spec (p : ParsedSig) (hp : EncodableFull p) (sp : Word)
+theorem verHtLoop_spec (p : ParsedSig) (hp : Encodable p) (sp : Word)
     (hsp_al : sp.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp.toNat) (hsp_hi : sp.toNat ≤ MEMORY_BYTES)
     (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24) :
     ∀ (rem l remPos : Nat) (cur : Node × Node) (s : MachineState),
@@ -1444,7 +1444,7 @@ theorem htLoopMax_four : htLoopMaxSteps 4 0 = 64197 ∧ htLoopMaxCycles 4 0 = 31
 
 /-- **HT phase entry** (`_start` word `250` = `vu_done`, `li gp, 0`, then `ver_ht_loop`): simulates
     `Scheme.verifyHtLoop p D_LAYERS pos cur` (`cur` = the merged forest root's children at `CHILD`). -/
-theorem verHt_spec (p : ParsedSig) (hp : EncodableFull p) (sp : Word)
+theorem verHt_spec (p : ParsedSig) (hp : Encodable p) (sp : Word)
     (hsp_al : sp.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp.toNat) (hsp_hi : sp.toNat ≤ MEMORY_BYTES)
     (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24)
     (pos : Nat) (cur : Node × Node) (s : MachineState) (hpos : pos < 2 ^ 37)

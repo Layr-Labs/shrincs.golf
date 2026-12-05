@@ -132,7 +132,7 @@ theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
 /-! ## `signImage`: 1749 words (6996 B) -/
 
-def SG_WORDS : Nat := 1903
+def SG_WORDS : Nat := 1771
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 
@@ -565,7 +565,7 @@ theorem SG_PC_hbol_zp_done_eq_images : SG_PC_hbol_zp_done = Images.SG_PC_hbol_zp
 
 /-! ## `verifyImage`: 1263 words (5052 B) -/
 
-def VR_WORDS : Nat := 1298
+def VR_WORDS : Nat := 1285
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 

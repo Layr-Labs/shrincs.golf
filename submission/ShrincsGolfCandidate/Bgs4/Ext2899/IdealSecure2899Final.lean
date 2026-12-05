@@ -793,7 +793,7 @@ theorem termination_2899 : Machine.Images.submission.Termination := by
   | verify => exact Machine.VerifyProof.verify_termination h input
 
 theorem certificate_of_O (hO : BlindProjOCount signPlain) :
-    ShrincsGolf.Certificate Machine.Images.submission 578000 where
+    ShrincsGolf.Certificate Machine.Images.submission 578400 where
   admission := Machine.Images.admission
   completeness := Budgets.submission_completeness output_refines_2899
   compressionBudgets := Budgets.submission_compressionBudgets output_refines_2899 comp_refines_2899

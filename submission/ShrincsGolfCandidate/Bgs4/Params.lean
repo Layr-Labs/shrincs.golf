@@ -28,8 +28,8 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 2890
-def C_LIMIT : Nat := 578000
+def S_BYTES : Nat := 2892
+def C_LIMIT : Nat := 578400
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -335,17 +335,16 @@ theorem htCarryMaxQ_le_prod (l : Nat) : htCarryMaxQ l ≤ htCarryT l * htCarrySq
   | 0 | 1 | 2 => decide
   | _ + 3 => simp [htCarryMaxQ, htCarryT, htCarryT0, htCarryT1, htCarrySqRadix]
 
-/-- Bit offsets (`S = 2,890 B = 23,120` bits, `0` pad bits):
+/-- Bit offsets (`S = 2,892 B = 23,136` bits, `0` pad bits):
     `SMALL` `[0, 1184)` (`37 × 32` exact; `4` counters + `4` carried `sq` + `12` base-141 + `164` base-67),
     slot `lo121` `[1184, 2636)`, `R` `94b` `[2636, 2730)`, chain `lo122` `[2730, 18346)`,
-    Merkle `RAW` `[18346, 23120)` (`35 × 121 + 105 + 2 × 109 + 2 × 108 = 4,774b`; the last slot `39` =
-    `auth[3][8]` carries only `105` raw bits: its low `16` bits ride in the `H_msg` gate, see `GC_SLOT`). -/
+    Merkle `RAW` `[18346, 23136)` (`36 × 121 + 2 × 109 + 2 × 108 = 4,790b`). -/
 def SMALL_BITS     : Nat := 1184
 def BIT_STEP1      : Nat := 1184
 def BIT_R          : Nat := 2636
 def BIT_CHAIN_LO   : Nat := 2730
 def BIT_MERKLE_LO  : Nat := 18346
-def BIT_PAD        : Nat := 23120
+def BIT_PAD        : Nat := 23136
 
 def SMALL_DIGITS : Nat := 184
 def SMALL_LIMBS  : Nat := 38
@@ -367,26 +366,18 @@ def merkleCarryLayer : Nat → Option Nat
   | 31 => some 3
   | _ => none
 
-/-- Gate carry: Merkle slot `39` = `auth[3][8]` (the level-`8` sibling of the top tree) sends only its
-    `node >> 16` (`< 67 · 2^105`); its low `GC_BITS = 16` bits are the `H_msg` gate bits `gate40 >> 24`. -/
-def GC_SLOT : Nat := 39
-def GC_BITS : Nat := 16
-def GC_LEVEL : Nat := 8
-def MERKLE_GC_LO : Nat := 105
-
-/-- Raw bit width of Merkle slot `k < 40` (`109` for `auth[0..1][0]`, `108` for `auth[2..3][0]`, `105` for
-    the gate-carry slot `39`, `121` else). -/
+/-- Raw bit width of Merkle slot `k < 40` (`109` for `auth[0..1][0]`, `108` for `auth[2..3][0]`, `121` else). -/
 def merkleRawBits (k : Nat) : Nat :=
   match merkleCarryLayer k with
   | some l => htCarryRawBits l
-  | none => if k = GC_SLOT then MERKLE_GC_LO else MERKLE_WIRE_LO
+  | none => MERKLE_WIRE_LO
 
 /-- Bit offset in signature of Merkle slot `k ≤ 40`. -/
 def merkleBitOff (k : Nat) : Nat :=
   BIT_MERKLE_LO + ((List.range k).map merkleRawBits).sum
 
 theorem wire_bits : BIT_RAW + 121 * N_WIRE_SLOT + R_BITS + 122 * N_WIRE_CHAIN +
-    (35 * 121 + 105 + 2 * 109 + 2 * 108) = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
+    (36 * 121 + 2 * 109 + 2 * 108) = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
 
 theorem wire_bits_ext : BIT_RAW + STEP1_WIRE_LO * STEP1_SLOTS + R_BITS + CHAIN_WIRE_LO * CHAIN_SLOTS +
     ((List.range MERKLE_SLOTS).map merkleRawBits).sum = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES ∧

@@ -228,13 +228,11 @@ theorem pathOK_pos_only (skSeed : BitVec 128) (gd1 gd2 : GoodDigest) (hp : gd1.p
   rw [ftsChildren_pos_only h skSeed gd1 gd2 hp, hp]
 
 /-- The trial loop rejects a decoded digest exactly when `pathOK` is `false`, and moves on to `R_{i+1}`. -/
-theorem signTryLoop_reject (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (htbl : TopCanon h skSeed tbl)
-    (r0 : RVal) (msg : Message) (fuel i : Nat) (gd : GoodDigest)
-    (hdec : decodeHMsgT tbl (h (wireHMsg (rAt r0 i) msg)) = some gd) (hrej : pathOK h skSeed gd = false) :
-    evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg (fuel + 1) i) =
-      evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg fuel (i + 1)) := by
+theorem signTryLoop_reject (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (fuel i : Nat) (gd : GoodDigest)
+    (hdec : decodeHMsg (h (wireHMsg (rAt r0 i) msg)) = some gd) (hrej : pathOK h skSeed gd = false) :
+    evalWithAnswerFn h (signTryLoop skSeed r0 msg (fuel + 1) i) =
+      evalWithAnswerFn h (signTryLoop skSeed r0 msg fuel (i + 1)) := by
   simp only [signTryLoop, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, hdec]
-  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
   split
   · rfl
   · rename_i _ res heq
@@ -243,12 +241,10 @@ theorem signTryLoop_reject (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 2
     simp at hrej
 
 /-- …and returns trial `R_i` when `pathOK` is `true`. -/
-theorem signTryLoop_accept (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (htbl : TopCanon h skSeed tbl)
-    (r0 : RVal) (msg : Message) (fuel i : Nat) (gd : GoodDigest)
-    (hdec : decodeHMsgT tbl (h (wireHMsg (rAt r0 i) msg)) = some gd) (hacc : pathOK h skSeed gd = true) :
-    (evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg (fuel + 1) i)).map (·.1) = some (rAt r0 i) := by
+theorem signTryLoop_accept (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (fuel i : Nat) (gd : GoodDigest)
+    (hdec : decodeHMsg (h (wireHMsg (rAt r0 i) msg)) = some gd) (hacc : pathOK h skSeed gd = true) :
+    (evalWithAnswerFn h (signTryLoop skSeed r0 msg (fuel + 1) i)).map (·.1) = some (rAt r0 i) := by
   simp only [signTryLoop, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, hdec]
-  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
   split
   · rename_i heq
     unfold pathOK at hacc

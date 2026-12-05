@@ -60,10 +60,10 @@ noncomputable def Astep {β : Type} (E : Env) (q : Query) (st : DetState)
     | none =>
       match hMsgFrame q with
       | some (r, m) => .hq (ofR r) m (fun o =>
-          recur (detAns E.e q (E.fib ((r, m), o))) (recordBadDet E.e st q (E.fib ((r, m), o))))
+          recur (E.fib ((r, m), o)) (recordBadDet E.e st q (E.fib ((r, m), o))))
       | none =>
-        if q ∈ st.seenCase2 then recur (detAns E.e q (E.gN q)) (recordBadDet E.e st q (E.gN q))
-        else .other (recur (detAns E.e q (E.gN q)) (recordBadDet E.e st q (E.gN q)))
+        if q ∈ st.seenCase2 then recur (E.gN q) (recordBadDet E.e st q (E.gN q))
+        else .other (recur (E.gN q) (recordBadDet E.e st q (E.gN q)))
 
 /-- The projection of the interaction (continuation-passing, mirroring `detachedInteract` on `tapeRun`). -/
 noncomputable def Acomp {α : Type} (E : Env) :

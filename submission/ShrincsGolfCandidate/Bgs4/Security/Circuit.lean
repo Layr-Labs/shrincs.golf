@@ -1552,6 +1552,13 @@ def honestWotsSearch (h : Hash) (v : CircuitVals) (w : WotsLeaf) : Option (Nat �
   evalWithAnswerFn h (searchLoop (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair v w).1
     (honestMsgPair v w).2) (decodeHWotsTarget w.l.val (auth0CarryOf v w)) (htMaxCtr w.l.val) 0)
 
+/-- Trial `i` of the signer's path-rejection loop (`signTryLoop`, `CONTRACT_2899.md` §6) is rejected under `h`
+    (honest values `v`): `H_msg` at `R_i = R_0 + i` does not decode, or it decodes to a digest whose HT path
+    exhausts some layer's counter range. -/
+def TrialRejected (h : Hash) (v : CircuitVals) (r0 : RVal) (msg : Message) (i : Nat) : Prop :=
+  ∀ gd, decodeHMsg (h (wireHMsg (rAt r0 i) msg)) = some gd →
+    ∃ l : Fin D_LAYERS, honestWotsSearch h v (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩) = none
+
 theorem honestMsgPair_wotsLeafOfPos_zero (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) :
     honestMsgPair v (wotsLeafOfPos ⟨0, by decide⟩ pos) = forestChildren v pos := by
   have hp : (⟨htTree 0 pos.val * 512 + htLeaf 0 pos.val, by
@@ -1889,86 +1896,6 @@ noncomputable def canonicalParsedSig (v : CircuitVals) (gd : GoodDigest) (cws : 
   let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
   mkParsedSig r (canonicalBgsFtsNodes v gd) (canonicalHtStep1 v pos cws) (canonicalHtOthers v pos cws)
     (canonicalHtAuths v pos) ((List.finRange D_LAYERS).map ctrs)
-
-/-! #### Gate carry (circuit view): the gate target is the canonical `auth[3][8]` -/
-
-private theorem gc_sib_lt (pos : Fin (2 ^ H_TOTAL)) :
-    (pos.val / 2 ^ htBitOffset 3 / 2 ^ GC_LEVEL) ^^^ 1 < 2 ^ (htHeight 3 - GC_LEVEL) := by
-  have hp := pos.isLt
-  simp only [H_TOTAL, htBitOffset, GC_LEVEL, htHeight, Nat.reducePow, Nat.reduceSub] at hp ⊢
-  have hq : pos.val / 268435456 / 256 < 2 := by omega
-  generalize pos.val / 268435456 / 256 = q at hq ⊢
-  rcases (show q = 0 ∨ q = 1 by omega) with rfl | rfl <;> decide
-
-/-- The circuit's `auth[3][8]` node of position `pos` (level-`8` sibling of the top leaf, tree `0`). -/
-def gcNodeV (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) : Node :=
-  merkleNodeOf (v.raw (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ GC_LEVEL
-    ((pos.val / 2 ^ htBitOffset 3 / 2 ^ GC_LEVEL) ^^^ 1) (by decide) (gc_sib_lt pos)))
-
-/-- The circuit's gate target of position `pos`. -/
-def gateTgtV (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) : Nat := gcLow (gcNodeV v pos)
-
-/-- Signer-side `H_msg` decode at the circuit's gate target. -/
-def decodeHMsgV (v : CircuitVals) (ans : BitVec 256) : Option GoodDigest :=
-  decodeHMsg (gateXor (gateTgtV v ⟨(extractPos ans).toNat, (extractPos ans).isLt⟩) ans)
-
-/-- Trial `i` of the signer's path-rejection loop (`signTryLoop`, `CONTRACT_2899.md` §6) is rejected under `h`
-    (gate carry: the trial decodes at the circuit's gate target `decodeHMsgV`). -/
-def TrialRejected (h : Hash) (v : CircuitVals) (r0 : RVal) (msg : Message) (i : Nat) : Prop :=
-  ∀ gd, decodeHMsgV v (h (wireHMsg (rAt r0 i) msg)) = some gd →
-    ∃ l : Fin D_LAYERS, honestWotsSearch h v (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩) = none
-
-private theorem htTreeLabel_congr' {l : Fin D_LAYERS} {t1 t2 : Fin (2 ^ htTreeBits l.val)} {lvl i1 i2 : Nat}
-    {hl1 hl2 : lvl ≤ htHeight l.val} {hi1 : i1 < 2 ^ (htHeight l.val - lvl)}
-    {hi2 : i2 < 2 ^ (htHeight l.val - lvl)}
-    (ht : t1 = t2) (hi : i1 = i2) : htTreeLabel l t1 lvl i1 hl1 hi1 = htTreeLabel l t2 lvl i2 hl2 hi2 := by
-  subst ht; subst hi; rfl
-
-/-- The canonical layer-`3` auth piece carries `gcNodeV` at level `8`. -/
-theorem htAuthPiece_three_gc (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) :
-    (htAuthPiece v pos ⟨3, by decide⟩).getD GC_LEVEL 0 = gcNodeV v pos := by
-  have hstrip : ∀ (l : Nat) (xs : List Node) (j : Nat), 0 < j → (htAuthStrip l xs).getD j 0 = xs.getD j 0 := by
-    intro l xs j hj
-    cases xs with
-    | nil => rfl
-    | cons a rest =>
-      cases j with
-      | zero => omega
-      | succ j => rfl
-  unfold htAuthPiece
-  rw [hstrip _ _ _ (by decide)]
-  unfold htAuthPath
-  rw [List.getD_eq_getElem?_getD, List.getElem?_map,
-    List.getElem?_eq_getElem (by simp [GC_LEVEL, htHeight]), Option.map_some, Option.getD_some]
-  simp only [labelNode_inr]
-  have hp := pos.isLt
-  have hlab : ∀ (hl1 hl2 : GC_LEVEL ≤ htHeight 3) hi1 hi2,
-      htTreeLabel ⟨3, by decide⟩ (wotsLeafOfPos ⟨3, by decide⟩ pos).tree GC_LEVEL
-        (siblingIdx ((wotsLeafOfPos ⟨3, by decide⟩ pos).leaf.val / 2 ^ GC_LEVEL)) hl1 hi1 =
-      htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ GC_LEVEL
-        ((pos.val / 2 ^ htBitOffset 3 / 2 ^ GC_LEVEL) ^^^ 1) hl2 hi2 := by
-    intro hl1 hl2 hi1 hi2
-    apply htTreeLabel_congr'
-    · exact Fin.ext (htTree_three_eq_zero pos.isLt)
-    · rw [xor_one_eq_siblingIdx]
-      congr 1
-      show htLeaf 3 pos.val / 2 ^ GC_LEVEL = pos.val / 2 ^ htBitOffset 3 / 2 ^ GC_LEVEL
-      simp only [htLeaf, htBitOffset, htHeight, GC_LEVEL, H_TOTAL, Nat.reducePow] at hp ⊢
-      omega
-  have key : ∀ (lv : Nat) (hlv : lv = GC_LEVEL) (hl1 : lv ≤ htHeight 3)
-      (hi1 : siblingIdx ((wotsLeafOfPos ⟨3, by decide⟩ pos).leaf.val / 2 ^ lv) < 2 ^ (htHeight 3 - lv)),
-      siteRed (htTreeLabel ⟨3, by decide⟩ (wotsLeafOfPos ⟨3, by decide⟩ pos).tree lv
-          (siblingIdx ((wotsLeafOfPos ⟨3, by decide⟩ pos).leaf.val / 2 ^ lv)) hl1 hi1)
-        (v.raw (htTreeLabel ⟨3, by decide⟩ (wotsLeafOfPos ⟨3, by decide⟩ pos).tree lv
-          (siblingIdx ((wotsLeafOfPos ⟨3, by decide⟩ pos).leaf.val / 2 ^ lv)) hl1 hi1)) =
-      gcNodeV v pos := by
-    intro lv hlv hl1 hi1
-    subst hlv
-    unfold gcNodeV
-    rw [hlab hl1 (by decide) hi1 (gc_sib_lt pos)]
-    rfl
-  exact key _ (by first | rfl | simp) _ _
-
 
 theorem sliceNodes_add (nodes : Fin TOTAL_NODES → Node) (start a b : Nat) :
     sliceNodes nodes start (a + b) =
@@ -3826,32 +3753,14 @@ theorem eval_signHtLoop_none_honest {h : Hash} {skSeed : BitVec 128} {v : Circui
     simp only [Nat.sub_self, htBitOffset, pow_zero, Nat.div_one, curPair, ↓reduceIte]
     exact hsg)
 
-/-- The signer's table target is the circuit's gate target. -/
-theorem gateTgt_eq_V {h : Hash} {skSeed : BitVec 128} {v : CircuitVals} (hag : AgreesOnCircuit h skSeed v)
-    {tbl : Nat → Nat → BitVec 256} (htbl : TopCanon h skSeed tbl) (pos : Fin (2 ^ H_TOTAL)) :
-    gateTgt tbl pos.val = gateTgtV v pos := by
-  unfold gateTgt gateTgtV gcNodeV
-  congr 2
-  rw [htbl GC_LEVEL _ (by decide) (gc_sib_lt pos)]
-  unfold canonTop
-  exact (eval_treehashM_ht_honest hag ⟨3, by decide⟩ ⟨0, by decide⟩ none none trivial GC_LEVEL (by decide) _
-    (gc_sib_lt pos)).1
-
-theorem decodeHMsgT_eq_V {h : Hash} {skSeed : BitVec 128} {v : CircuitVals} (hag : AgreesOnCircuit h skSeed v)
-    {tbl : Nat → Nat → BitVec 256} (htbl : TopCanon h skSeed tbl) (ans : BitVec 256) :
-    decodeHMsgT tbl ans = decodeHMsgV v ans := by
-  unfold decodeHMsgT decodeHMsgV
-  rw [gateTgt_eq_V hag htbl ⟨(extractPos ans).toNat, (extractPos ans).isLt⟩]
-
 /-- **Honest PR trial loop** (`signTryLoop`): an accepted run names the first accepted trial `j`; every earlier
     trial `i ≤ k < j` is rejected (`TrialRejected`). -/
 theorem eval_signTryLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
-    (hag : AgreesOnCircuit h skSeed v) {tbl : Nat → Nat → BitVec 256} (htbl : TopCanon h skSeed tbl)
-    (r0 : RVal) (msg : Message) :
-    ∀ fuel i res, evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg fuel i) = some res →
+    (hag : AgreesOnCircuit h skSeed v) (r0 : RVal) (msg : Message) :
+    ∀ fuel i res, evalWithAnswerFn h (signTryLoop skSeed r0 msg fuel i) = some res →
       ∃ (j : Nat) (gd : GoodDigest) (ctrs : Fin D_LAYERS → Nat) (cws : Fin D_LAYERS → WotsDigits),
         i ≤ j ∧ j < i + fuel ∧ (∀ k, i ≤ k → k < j → TrialRejected h v r0 msg k) ∧
-        decodeHMsgV v (h (wireHMsg (rAt r0 j) msg)) = some gd ∧
+        decodeHMsg (h (wireHMsg (rAt r0 j) msg)) = some gd ∧
         (∀ l : Fin D_LAYERS,
           honestWotsSearch h v (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩) = some (ctrs l, cws l)) ∧
         res = (rAt r0 j, canonicalBgsFtsNodes v gd,
@@ -3863,8 +3772,8 @@ theorem eval_signTryLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVal
   | succ fuel ih =>
     intro i res heq
     unfold signTryLoop at heq
-    simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, decodeHMsgT_eq_V hag htbl] at heq
-    cases hdec : decodeHMsgV v (h (wireHMsg (rAt r0 i) msg)) with
+    simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at heq
+    cases hdec : decodeHMsg (h (wireHMsg (rAt r0 i) msg)) with
     | none =>
       rw [hdec] at heq
       obtain ⟨j, gd, ctrs, cws, hij, hjf, hrej, hd, hS, hres⟩ := ih (i + 1) res heq
@@ -3879,7 +3788,6 @@ theorem eval_signTryLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVal
       let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
       rw [eval_bgsSignFtsM_honest hag gd] at heq
       dsimp only at heq
-      rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd] at heq
       cases hht : evalWithAnswerFn h (signHtLoop skSeed D_LAYERS pos.val (forestChildren v pos) [] [] [] []) with
       | none =>
         rw [hht] at heq
@@ -3914,21 +3822,19 @@ theorem eval_signIdealPlain_honest {h : Hash} {sk : SecretKey} {msg : Message} {
     let r0 := rOfAns (h (wirePrfMsg (skPrfOf sk) msg))
     ∃ (i : Nat) (gd : GoodDigest) (ctrs : Fin D_LAYERS → Nat) (cws : Fin D_LAYERS → WotsDigits),
       i < M_FTS ∧ (∀ k < i, TrialRejected h v r0 msg k) ∧
-      decodeHMsgV v (h (wireHMsg (rAt r0 i) msg)) = some gd ∧
+      decodeHMsg (h (wireHMsg (rAt r0 i) msg)) = some gd ∧
       (∀ l : Fin D_LAYERS,
         honestWotsSearch h v (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩) = some (ctrs l, cws l)) ∧
-      sig = encodeSig (gcStripSig (canonicalParsedSig v gd cws (rAt r0 i) ctrs)) := by
+      sig = encodeSig (canonicalParsedSig v gd cws (rAt r0 i) ctrs) := by
   unfold signIdealPlain at hsg
   dsimp only at hsg
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hsg
   set r0 := rOfAns (h (wirePrfMsg (skPrfOf sk) msg))
-  have htbl := topTable_canon h (skSeedOf sk)
-  cases ht : evalWithAnswerFn h (signTryLoop (skSeedOf sk) (evalWithAnswerFn h (topTableM (skSeedOf sk))) r0 msg
-      M_FTS 0) with
+  cases ht : evalWithAnswerFn h (signTryLoop (skSeedOf sk) r0 msg M_FTS 0) with
   | none => rw [ht] at hsg; simp at hsg
   | some res =>
     rw [ht] at hsg
-    obtain ⟨j, gd, ctrs, cws, _, hjf, hrej, hd, hS, hres⟩ := eval_signTryLoop_honest hag htbl r0 msg M_FTS 0 res ht
+    obtain ⟨j, gd, ctrs, cws, _, hjf, hrej, hd, hS, hres⟩ := eval_signTryLoop_honest hag r0 msg M_FTS 0 res ht
     subst hres
     simp only [evalWithAnswerFn_pure, Option.some.injEq] at hsg
     exact ⟨j, gd, ctrs, cws, by omega, fun k hk => hrej k (Nat.zero_le _) hk, hd, hS, hsg.symm⟩
@@ -3940,10 +3846,10 @@ theorem eval_signIdeal_honest {h : Hash} {sk : SecretKey} {msg : Message} {v : C
     let r0 := rOfAns (h (wirePrfMsg (skPrfOf sk) msg))
     ∃ (i : Nat) (gd : GoodDigest) (ctrs : Fin D_LAYERS → Nat) (cws : Fin D_LAYERS → WotsDigits),
       i < M_FTS ∧ (∀ k < i, TrialRejected h v r0 msg k) ∧
-      decodeHMsgV v (h (wireHMsg (rAt r0 i) msg)) = some gd ∧
+      decodeHMsg (h (wireHMsg (rAt r0 i) msg)) = some gd ∧
       (∀ l : Fin D_LAYERS,
         honestWotsSearch h v (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩) = some (ctrs l, cws l)) ∧
-      sig = encodeSig (gcStripSig (canonicalParsedSig v gd cws (rAt r0 i) ctrs)) :=
+      sig = encodeSig (canonicalParsedSig v gd cws (rAt r0 i) ctrs) :=
   eval_signIdealPlain_honest hag (evalWithAnswerFn_signIdeal_some h (sk, msg) sig hsg)
 
 theorem eval_keygenIdeal_honest {h : Hash} {sk : SecretKey} {v : CircuitVals}
@@ -5554,30 +5460,24 @@ theorem localize_forgery {h : Hash} {v : CircuitVals} {disclosed : Label → Pro
     (hver : evalWithAnswerFn h (verifyIdeal (msg, pkRootOf (v.av topRootSite), sig)) = some ()) :
     ∃ (p : ParsedSig) (gd : GoodDigest) (ctrs : Fin D_LAYERS → Nat) (cws : Fin D_LAYERS → WotsDigits),
       decodeSig sig = some p ∧
-      decodeHMsgV v (h (wireHMsg p.r msg)) = some gd ∧
+      decodeHMsg (h (wireHMsg p.r msg)) = some gd ∧
       bgsDigestCovered signedDigests gd ∧
       (∀ l : Fin D_LAYERS, signedWots (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩) = some (ctrs l, cws l)) ∧
-      p = gcStripSig (canonicalParsedSig v gd cws p.r ctrs) ∧
-      sig = encodeSig (gcStripSig (canonicalParsedSig v gd cws p.r ctrs)) := by
+      p = canonicalParsedSig v gd cws p.r ctrs ∧
+      sig = encodeSig (canonicalParsedSig v gd cws p.r ctrs) := by
   unfold verifyIdeal at hver
   dsimp only at hver
   cases hdec : decodeSig sig with
   | none => rw [hdec] at hver; simp at hver
-  | some p0 =>
+  | some p =>
     rw [hdec] at hver
     dsimp only at hver
     rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hver
-    cases hmsg : decodeHMsgLo (h (wireHMsg p0.r msg)) with
+    cases hmsg : decodeHMsg (h (wireHMsg p.r msg)) with
     | none => rw [hmsg] at hver; simp at hver
     | some gd =>
       rw [hmsg] at hver
       dsimp only at hver
-      have henc0 := decodeSig_encodable hdec
-      set c16 := gateC16 (h (wireHMsg p0.r msg)) with hc16_def
-      have hc16lt : c16 < 2 ^ 16 := gateC16_lt _
-      set p := gcSpliceSig p0 c16 with hp_def
-      have hp0 : p0 = gcStripSig p := (gcStripSig_gcSpliceSig henc0 hc16lt).symm
-      have hpr : p.r = p0.r := rfl
       rw [evalWithAnswerFn_bind] at hver
       set frRoot := evalWithAnswerFn h (bgsVerifyFtsM gd (bgsNodesOf p)) with hfr_def
       rw [evalWithAnswerFn_bind] at hver
@@ -5588,8 +5488,9 @@ theorem localize_forgery {h : Hash} {v : CircuitVals} {disclosed : Label → Pro
         dsimp only at hver
         split_ifs at hver with htop
         · let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
+          have henc := decodeSig_encodable hdec
           have hctr24 : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24 := fun l =>
-            lt_of_lt_of_le (henc0.1 l) (le_trans (htMaxCtr_le l.val) (by decide))
+            lt_of_lt_of_le (henc.1 l) (le_trans (htMaxCtr_le l.val) (by decide))
           obtain ⟨hfrEq, hhtAll⟩ := verifyHtLoop_backward hrun p hctr24 pos gd.inRange frRoot topRoot hht htop
           obtain ⟨hcov, hbgsLayers, hbgsAuth⟩ := bgsVerifyFtsM_backward hrun gd (bgsNodesOf p)
             (by rw [← hfr_def]; exact hfrEq)
@@ -5622,27 +5523,9 @@ theorem localize_forgery {h : Hash} {v : CircuitVals} {disclosed : Label → Pro
           have hbgsAll := bgsSlices_eq_canonical v gd (bgsNodesOf p) hbgsLayers hbgsAuth
           have hpEq : p = canonicalParsedSig v gd cws p.r ctrs :=
             parsedSig_eq_canonical hbgsAll hpieces (fun l => (hlayerSpec l).2.1)
-          -- gate carry: the spliced `auth[3][8]` is the canonical one, so the carried bits are the target
-          have h39 : p.merkle ⟨GC_SLOT, by decide⟩ = gcNodeV v pos := by
-            have hA3 := (hpieces ⟨3, by decide⟩).2.2
-            have := congrArg (fun xs : List Node => xs.getD GC_LEVEL 0) hA3
-            simp only at this
-            rw [getD_htAuthOf p (by decide) (by decide), htAuthPiece_three_gc] at this
-            exact this
-          have hcT : c16 = gateTgtV v pos := by
-            have := gcTargetOf_gcSpliceSig henc0 hc16lt
-            rw [← this]; unfold gcTargetOf gateTgtV; rw [← hp_def, h39]
-          have hposAns : (⟨(extractPos (h (wireHMsg p0.r msg))).toNat, (extractPos (h (wireHMsg p0.r msg))).isLt⟩ :
-              Fin (2 ^ H_TOTAL)) = pos := by
-            apply Fin.ext
-            show (extractPos (h (wireHMsg p0.r msg))).toNat = gd.pos.toNat
-            unfold decodeHMsgLo at hmsg
-            rw [decodeHMsg_pos hmsg, extractPos_gateXor]
-          have hV : decodeHMsgV v (h (wireHMsg p0.r msg)) = some gd := by
-            unfold decodeHMsgV; rw [hposAns, ← hcT]; exact hmsg
-          refine ⟨p0, gd, ctrs, cws, rfl, hV, hcov, fun l => (hlayerSpec l).1, ?_, ?_⟩
-          · rw [hp0]; exact congrArg gcStripSig hpEq
-          · rw [← encodeSig_of_decodeSig hdec, hp0]; exact congrArg (fun q => encodeSig (gcStripSig q)) hpEq
+          refine ⟨p, gd, ctrs, cws, rfl, hmsg, hcov, fun l => (hlayerSpec l).1, hpEq, ?_⟩
+          rw [← hpEq]
+          exact (encodeSig_of_decodeSig hdec).symm
         · simp at hver
 
 /-- **Strong-unforgeability localization**: an accepting signature whose 97-bit `r` is the honest signer's
@@ -5660,7 +5543,7 @@ theorem localize_forgery_eq_honest {h : Hash} {sk : SecretKey} {v : CircuitVals}
     (hsg : evalWithAnswerFn h (signIdeal (sk, msg)) = some sig')
     (hr : ∀ p, decodeSig sig = some p → ∀ (i : Nat) (gd' : GoodDigest),
       (∀ k < i, TrialRejected h v (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) msg k) →
-      decodeHMsgV v (h (wireHMsg (rAt (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) i) msg)) = some gd' →
+      decodeHMsg (h (wireHMsg (rAt (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) i) msg)) = some gd' →
       p.r = rAt (rOfAns (h (wirePrfMsg (skPrfOf sk) msg))) i) :
     sig = sig' := by
   obtain ⟨p, gd, ctrs, cws, hdec, hmsg, _, hswAll, _, hsigEq⟩ := localize_forgery hrun hver

@@ -1,35 +1,24 @@
 import ShrincsGolf
-import ShrincsGolfCandidate.Bgs4.Machine.Images
-import ShrincsGolfCandidate.Bgs4.Ext2899.IdealSecure2899Final
-import ShrincsGolfCandidate.Bgs4.Ext2899.BlindProjO2Main
-
-import ShrincsGolfCandidate.CompactKeygenBgs4.Certificate
+import ShrincsGolfCandidate.Bgs4.CarryMachine.Certificate
 
 namespace ShrincsGolf.Challenge
 
-open ShrincsGolfCandidate
+set_option maxRecDepth 16000
 
 def submission : ShrincsGolf.Submission :=
-  ShrincsGolfCandidate.CompactKeygenBgs4.Compact.submission
+  ShrincsGolfCandidate.Bgs4.CarryMachine.PublicImages.submission
 
-theorem signature_bytes : submission.sizes.signature = 2890 := by
-  unfold submission
-  exact ShrincsGolfCandidate.Bgs4.Machine.Images.signature_bytes
+theorem signature_bytes : submission.sizes.signature = 2890 := rfl
 
 theorem layout_offsets : submission.layout =
-    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := by
-  unfold submission
-  exact ShrincsGolfCandidate.Bgs4.Machine.Images.layout_offsets
+    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
-set_option maxRecDepth 16000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 34648 := by
-  decide +kernel
+      (submission.image .verify).byteSize = 20352 :=
+  ShrincsGolfCandidate.Bgs4.CarryMachine.PublicImages.algorithm_bytes
 
 theorem certificate : ShrincsGolf.Certificate submission 578000 :=
-  ShrincsGolfCandidate.CompactKeygenBgs4.Certificate.certificate
-    (ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly.certificate_of_O
-      ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899.ProjO2.detached_finalBadO_le_plain)
+  ShrincsGolfCandidate.Bgs4.CarryMachine.Certificate.certificate
 
 end ShrincsGolf.Challenge

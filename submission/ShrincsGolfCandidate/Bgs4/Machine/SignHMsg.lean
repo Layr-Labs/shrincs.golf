@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Bgs4.Machine.SignMemo
-import ShrincsGolfCandidate.Bgs4.Machine.GcGate
 
 /-!
 # `S = 2,899 B` signer: the `H_msg` trial loop of `_start` (`SignHMsg.lean`)
@@ -28,8 +27,6 @@ open ShrincsGolfCandidate.Bgs4.Machine.Images
 open ShrincsGolfCandidate.Bgs4.Machine.Base
 open ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers
 open ShrincsGolfCandidate.Bgs4.Machine.SignMemo
-open ShrincsGolfCandidate.Bgs4.Machine.GcGate (gxAns gx_spec)
-open ShrincsGolfCandidate.Bgs4.Machine.GcTable (TblAt)
 open ShrincsGolfCandidate.Bgs4.Machine.BgsTree (Steps.of_jal_ra_code)
 
 set_option maxRecDepth 4000
@@ -171,17 +168,17 @@ theorem trialAccept_iff (m : MemoPR) (ans : BitVec 256) :
 def trialClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x17]
 def trialMem : List (Nat × Nat) := [(0x1000, 0x1018), (0x1240, 0x1260)]
 
-/-- Steps of one trial (`9` loop + `1` ecall + `1` call + `18` gate stub `gx` + `≤ 69` memo + `1` branch). -/
-def TRIAL_STEPS : Nat := 99
+/-- Steps of one trial (`9` loop + `1` ecall + `1` call + `≤ 69` memo + `1` branch). -/
+def TRIAL_STEPS : Nat := 81
 
-theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (tbl : Nat → Nat → BitVec 256) (s : MachineState)
+theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (s : MachineState)
     (hpc : s.pc = AutoLayout.SG_PC_sign_hmsg_loop) (hx18 : s.getReg .x18 = 0x1000#64)
-    (hr : RRegs s r) (hbuf : HBufMsg s msg) (hmemo : MemoAt s m) (htbl : TblAt s tbl) :
+    (hr : RRegs s r) (hbuf : HBufMsg s msg) (hmemo : MemoAt s m) :
     SimRun signImage s (hQuery (wireHMsg r msg)) TRIAL_STEPS
       (fun t ans c =>
-        (if trialAccept m (gxAns tbl ans) then t.pc = AutoLayout.SG_PC_sign_hmsg_ok
+        (if trialAccept m ans then t.pc = AutoLayout.SG_PC_sign_hmsg_ok
           else t.pc = AutoLayout.SG_PC_sign_hmsg_next) ∧
-        DigAt t (gxAns tbl ans) ∧
+        DigAt t ans ∧
         RegsPreserved trialClob s t ∧ MemEqOutside trialMem s t ∧
         c.steps ≤ TRIAL_STEPS ∧ c.cycles ≤ TRIAL_STEPS + ORACLE_QUERY_RISCV_CYCLES ∧
         c.blocks = 1 ∧ c.calls = 1) := by
@@ -230,7 +227,7 @@ theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (tbl : Nat → Na
   have hLoopSt : hSymLoop.res.steps = 9 := rfl
   have hLoopCy : hSymLoop.res.cycles = 9 := rfl
   rw [hLoopSt, hLoopCy] at hPreHash
-  refine (SimRun.then_steps_var (M := 89) hPreHash ?_).conseq (by unfold TRIAL_STEPS; omega) (fun _ _ _ h _ => h)
+  refine (SimRun.then_steps_var (M := 71) hPreHash ?_).conseq (by unfold TRIAL_STEPS; omega) (fun _ _ _ h _ => h)
   rintro t ans c ⟨c', ⟨rfl, rfl⟩, _, rfl⟩ _
   -- 2. after the hash: `DIG ← ans`, `pc = 0x10dc`
   set s2 := writeHash s1 ans
@@ -238,30 +235,21 @@ theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (tbl : Nat → Na
   have hw := writeHash_getMem_words s1 ans
   rw [hs1_x12] at hw
   have hdig2 : DigAt s2 ans := ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2⟩
-  -- 3. `call gx` (gate XOR of the table target into `DIG`), which tail-calls `memo_hmsg`
-  have hjal : Steps signImage s2 1 1 ((s2.setReg .x1 0x10e0#64).setPC 0x2b54#64) :=
-    Steps.of_jal_ra_code codeAt_call 0 0x279010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
-  set s2g := (s2.setReg .x1 0x10e0#64).setPC 0x2b54#64
-  have hs2g_mem : ∀ a, s2g.getMem a = s2.getMem a := fun a => by
-    simp only [s2g, MachineState.getMem_setPC, MachineState.getMem_setReg]
-  have htbl2g : TblAt s2g tbl := htbl.of_frame fun a h1 h2 => by
-    rw [hs2g_mem, writeHash_getMem_ne s1 ans a, hmem1 a (fun r hr => by simp at hr; subst hr; right; omega)]
-    all_goals (rw [hs1_x12]; intro heq; rw [heq] at h1; simp [ADDR_DIG] at h1)
-  obtain ⟨s3, hstG, hpcG, hg0, hg1, hg2, hg3, hregsG, hmemG⟩ :=
-    gx_spec tbl ans s2g rfl (by rw [hs2g_mem]; exact hdig2.1) (by rw [hs2g_mem]; exact hdig2.2.1)
-      (by rw [hs2g_mem]; exact hdig2.2.2.1) (by rw [hs2g_mem]; exact hdig2.2.2.2) htbl2g
-  have hs3x1 : s3.getReg .x1 = 0x10e0#64 := by
-    rw [hregsG .x1 (by decide)]; simp only [s2g, MachineState.getReg_setPC]
-    rw [MachineState.getReg_setReg_eq (by decide)]
-  have hs3_mem : ∀ a : Word, (a.toNat < 0x1240 ∨ 0x1250 ≤ a.toNat) → s3.getMem a = s2.getMem a := fun a ha => by
-    rw [hmemG a (fun r hr => by simp at hr; subst hr; exact ha), hs2g_mem]
+  -- 3. `call memo_hmsg`
+  have hjal : Steps signImage s2 1 1 ((s2.setReg .x1 0x10e0#64).setPC AutoLayout.SG_PC_memo_hmsg) :=
+    Steps.of_jal_ra_code codeAt_call 0 0x75c010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
+  set s3 := (s2.setReg .x1 0x10e0#64).setPC AutoLayout.SG_PC_memo_hmsg
+  have hs3_mem : ∀ a, s3.getMem a = s2.getMem a := fun a => by
+    simp only [s3, MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hmemo3 : MemoAt s3 m := by
     refine hmemo.of_getMem_eq fun a ha1 ha2 => ?_
-    rw [hs3_mem a (Or.inr (by omega)), writeHash_getMem_ne s1 ans a, hmem1 a (fun r hr => by simp at hr; subst hr; right; omega)]
+    rw [hs3_mem, writeHash_getMem_ne s1 ans a, hmem1 a (fun r hr => by simp at hr; subst hr; right; omega)]
     all_goals (rw [hs1_x12]; intro heq; rw [heq] at ha1; simp [ADDR_DIG] at ha1)
   obtain ⟨k4, c4, s4, hk4, hc4, hst4, hpc4, hx10_4, hregs4, hmem4⟩ :=
-    memoHMsg_spec (gxAns tbl ans) m s3 hpcG hg0 hg1 hg2 hg3 hmemo3
-  have hpc4' : s4.pc = 0x10e0#64 := by rw [hpc4, hs3x1]; decide
+    memoHMsg_spec ans m s3 rfl (by rw [hs3_mem]; exact hdig2.1) (by rw [hs3_mem]; exact hdig2.2.1)
+      (by rw [hs3_mem]; exact hdig2.2.2.1) (by rw [hs3_mem]; exact hdig2.2.2.2) hmemo3
+  have hpc4' : s4.pc = 0x10e0#64 := by
+    rw [hpc4]; simp only [s3, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
   -- 4. `bnez a0, sign_hmsg_ok`
   have hst5 := symRun_reloc hSymBr hIndepBr codeAt_br s4 hpc4' trivial
   set s5 := hSymBr.res.st.toState s4 (hSymBr.res.pc.eval s4 + (0x10e0#64 - 0x1000#64))
@@ -275,28 +263,25 @@ theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (tbl : Nat → Na
     intro a ha
     have h := ha (0x1240, 0x1260) (by simp [trialMem])
     refine ⟨?_, ?_, ?_, ?_⟩ <;> intro heq <;> rw [heq] at h <;> simp [ADDR_DIG] at h
-  refine ⟨1 + 18 + k4 + 1, 1 + 18 + c4 + 1, s5, by omega, Steps.of_eq (((hjal.trans hstG).trans hst4).trans hst5) rfl rfl, ?_⟩
+  refine ⟨1 + k4 + 1, 1 + c4 + 1, s5, by omega, Steps.of_eq (hjal.trans (hst4.trans hst5)) rfl rfl, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · have hx10 : s4.getReg .x10 = if trialAccept m (gxAns tbl ans) then 1#64 else 0#64 := by
+  · have hx10 : s4.getReg .x10 = if trialAccept m ans then 1#64 else 0#64 := by
       rw [hx10_4]; rfl
-    by_cases hacc : trialAccept m (gxAns tbl ans)
+    by_cases hacc : trialAccept m ans
     · rw [if_pos hacc]
       simp only [s5, SymState.toState_pc, hSymBr.res, E.eval, CmpOp.eval, hx10, hacc, ↓reduceIte]; decide
     · rw [if_neg hacc]
       simp only [s5, SymState.toState_pc, hSymBr.res, E.eval, CmpOp.eval, hx10, hacc, ↓reduceIte]; decide
-  · refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [hmem5, hmem4]
-    exacts [hg0, hg1, hg2, hg3]
+  · refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [hmem5, hmem4, hs3_mem]
+    exacts [hdig2.1, hdig2.2.1, hdig2.2.2.1, hdig2.2.2.2]
   · intro rg hrg
-    rw [hregs5 rg (by simp), hregs4 rg (fun h => hrg (hsubM _ h)),
-      hregsG rg (fun h => hrg (by simp at h ⊢; rcases h with rfl | rfl | rfl | rfl <;> simp [trialClob]))]
-    simp only [s2g, MachineState.getReg_setPC]
+    rw [hregs5 rg (by simp), hregs4 rg (fun h => hrg (hsubM _ h))]
+    simp only [s3, MachineState.getReg_setPC]
     rw [MachineState.getReg_setReg_ne _ .x1 rg _ (fun h => hrg (by subst h; simp [trialClob])),
       writeHash_getReg, hregs1 rg (fun h => hrg (hsub1 _ h))]
   · intro a ha
     obtain ⟨h0, h8, h16, h24⟩ := hdigNe a ha
-    have hout : a.toNat < 0x1240 ∨ 0x1250 ≤ a.toNat := by
-      have h := ha (0x1240, 0x1260) (by simp [trialMem]); dsimp only at h; omega
-    rw [hmem5, hmem4, hs3_mem a hout, writeHash_getMem_ne s1 ans a (by rwa [hs1_x12]) (by rwa [hs1_x12])
+    rw [hmem5, hmem4, hs3_mem, writeHash_getMem_ne s1 ans a (by rwa [hs1_x12]) (by rwa [hs1_x12])
       (by rwa [hs1_x12]) (by rwa [hs1_x12]), hmem1 a (fun r hr => by
       simp at hr; subst hr; exact ha (0x1000, 0x1018) (by simp [trialMem]))]
   · simp only [ExecCost.add, hqb]

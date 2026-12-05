@@ -778,44 +778,9 @@ private theorem peel_layer0 {α : Type} (D : Finset Query) (sv : Seed → BitVec
     rw [evalSPMF_bind_congr' _ hinner]
     exact ih hndRest hpwRest k
 
-/-- Gate carry: the `H_msg` relabeling layer (an involution of the table). -/
-private noncomputable def layer3 (D : Finset Query) (v : CircuitVals) (g : D → BitVec 256) : D → BitVec 256 :=
-  fun q => match hMsgFrame q.val with
-    | some _ => gateRelabelV v (g q)
-    | none => g q
-
-private theorem layer3_of_none (D : Finset Query) (v : CircuitVals) (g : D → BitVec 256) {q : D}
-    (h : hMsgFrame q.val = none) : layer3 D v g q = g q := by
-  unfold layer3; rw [h]
-
-private theorem layer3_invol (D : Finset Query) (v : CircuitVals) : Function.Involutive (layer3 D v) := by
-  intro g; funext q
-  cases h : hMsgFrame q.val with
-  | none => rw [layer3_of_none _ _ _ h, layer3_of_none _ _ _ h]
-  | some r =>
-    have e : ∀ g' : D → BitVec 256, layer3 D v g' q = gateRelabelV v (g' q) := by
-      intro g'; unfold layer3; rw [h]
-    rw [e, e, gateRelabelV_invol]
-
-/-- A uniform table read through the (involutive) `H_msg` relabeling is a uniform table. -/
-private theorem peel_layer3 {α : Type} (D : Finset Query) (v : CircuitVals) (k : (D → BitVec 256) → ProbComp α) :
-    𝒮[tableDraw D >>= fun g => k (layer3 D v g)] = 𝒮[tableDraw D >>= k] := by
-  have hbij : Function.Bijective (layer3 D v) := (layer3_invol D v).bijective
-  have h1 : (tableDraw D >>= fun g => k (layer3 D v g)) = (layer3 D v <$> tableDraw D) >>= k := by
-    simp [map_eq_bind_pure_comp, bind_assoc]
-  rw [h1]
-  exact evalSPMF_bind_left (evalSPMF_map_bijective_uniform_cross (α := D → BitVec 256) (β := D → BitVec 256) (layer3 D v) hbij) k
-
-/-- The overlay without the gate relabeling (`H_msg` answered by `base` itself). -/
-private noncomputable def fullOverlayNoMsg {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots) (q : Query) :
-    BitVec 256 :=
-  match hMsgFrame q with
-  | some _ => base q
-  | none => fullOverlay base ω q
-
-private theorem fullOverlayNoMsg_eq_layers {mFts mWots : Nat}
+private theorem fullOverlay_eq_layers {mFts mWots : Nat}
     (hmWots : mWots ≤ 2 ^ 24) (D : Finset Query) (ω : FullSecrets mFts mWots) (g : D → BitVec 256) :
-    (fun q : D => fullOverlayNoMsg (extend D ∅ g) ω q.val) =
+    (fun q : D => fullOverlay (extend D ∅ g) ω q.val) =
       layer4 mWots D (honestMsgPair ω.v) (auth0CarryOf ω.v) ω.wotsRaw (listWots D)
         (layer2 D (skPrfOf ω.sk) ω.prfMsg (listMsg D)
           (layer0 D ω.v.sv ω.v.av (listSite D)
@@ -826,101 +791,81 @@ private theorem fullOverlayNoMsg_eq_layers {mFts mWots : Nat}
   set Q1 := (D.filter fun q => (prfFrame (skSeedOf ω.sk) q).isSome).toList
   have hQ1nd : Q1.Nodup := Finset.nodup_toList _
   have hext : extend D ∅ g q.val = g q := by simp [extend, q.property]
-  unfold fullOverlayNoMsg
-  cases h3 : hMsgFrame q.val with
-  | some r =>
-    have htag : queryTag q.val = TAG_H_MSG := queryTag_of_hMsgFrame h3
-    have h2 : prfMsgFrame (skPrfOf ω.sk) q.val = none := by
-      cases h : prfMsgFrame (skPrfOf ω.sk) q.val with | none => rfl | some m =>
-        have := (queryTag_of_prfMsgFrame h).1; rw [htag] at this; simp [TAG_H_MSG, TAG_PRF_MSG] at this
+  cases h2 : prfMsgFrame (skPrfOf ω.sk) q.val with
+  | some msg =>
+    have htag : queryTag q.val = TAG_PRF_MSG := (queryTag_of_prfMsgFrame h2).1
     have h4 : wotsFrame q.val = none := by
-      cases h : wotsFrame q.val with | none => rfl | some rr =>
-        have := queryTag_of_wotsFrame h; rw [htag] at this; simp [TAG_H_MSG, TAG_H_WOTS] at this
-    have h0 : frame q.val = none := by
-      cases h : frame q.val with | none => rfl | some rr =>
-        have := queryTag_eq_zero_of_frame h; rw [htag] at this; simp [TAG_H_MSG, TAG_CIRCUIT] at this
-    have h1 : prfFrame (skSeedOf ω.sk) q.val = none := by
-      cases h : prfFrame (skSeedOf ω.sk) q.val with | none => rfl | some rr =>
-        have := queryTag_eq_prf_of_prfFrame h; rw [htag] at this; simp [TAG_H_MSG, TAG_PRF] at this
-    dsimp only
-    rw [layer4_of_none hmWots _ _ _ _ _ _ h4, layer2_of_none _ _ _ _ _ h2, layer0_of_none _ _ _ _ _ h0,
-      layer1_of_none _ _ _ Q1 hQ1nd _ h1, hext]
+      cases h : wotsFrame q.val with | none => rfl | some r =>
+        have := queryTag_of_wotsFrame h; rw [htag] at this; simp [TAG_PRF_MSG, TAG_H_WOTS] at this
+    have hmsg : msg ∈ listMsg D := (mem_listMsg D msg).mpr (mem_domMsg_of_prfMsgFrame q.property h2)
+    rw [fullOverlay_of_prfMsgFrame _ ω h2, layer4_of_none hmWots _ _ _ _ _ _ h4, layer2_apply_eq, h2]; dsimp only
+    rw [if_pos hmsg]
   | none =>
-    dsimp only
-    cases h2 : prfMsgFrame (skPrfOf ω.sk) q.val with
-    | some msg =>
-      have htag : queryTag q.val = TAG_PRF_MSG := (queryTag_of_prfMsgFrame h2).1
-      have h4 : wotsFrame q.val = none := by
-        cases h : wotsFrame q.val with | none => rfl | some r =>
-          have := queryTag_of_wotsFrame h; rw [htag] at this; simp [TAG_PRF_MSG, TAG_H_WOTS] at this
-      have hmsg : msg ∈ listMsg D := (mem_listMsg D msg).mpr (mem_domMsg_of_prfMsgFrame q.property h2)
-      rw [fullOverlay_of_prfMsgFrame _ ω h2, layer4_of_none hmWots _ _ _ _ _ _ h4, layer2_apply_eq, h2]; dsimp only
-      rw [if_pos hmsg]
+    cases h4 : wotsFrame q.val with
+    | some p4 =>
+      rcases p4 with ⟨w, c, lt, rt⟩
+      have htag : queryTag q.val = TAG_H_WOTS := queryTag_of_wotsFrame h4
+      have h0 : frame q.val = none := by
+        cases h : frame q.val with | none => rfl | some rr =>
+          have := queryTag_eq_zero_of_frame h; rw [htag] at this; simp [TAG_H_WOTS, TAG_CIRCUIT] at this
+      have h1 : prfFrame (skSeedOf ω.sk) q.val = none := by
+        cases h : prfFrame (skSeedOf ω.sk) q.val with | none => rfl | some rr =>
+          have := queryTag_eq_prf_of_prfFrame h; rw [htag] at this; simp [TAG_H_WOTS, TAG_PRF] at this
+      have hw : w ∈ listWots D := (mem_listWots D w).mpr (mem_domWots_of_wotsFrame q.property h4)
+      rw [fullOverlay_of_wotsFrame _ ω h4, layer4_apply_eq hmWots, h4]
+      dsimp only
+      have hprefEq : inSearchPrefix (decodeHWotsTarget w.l.val (auth0CarryOf ω.v w))
+            (htSearchCap mWots w.l.val)
+            (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val)
+              (fun i => carryShift w.l.val (auth0CarryOf ω.v w) (ω.wotsRaw w i))) c ↔
+          inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
+            (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c :=
+        inSearchPrefix_carryShift w.l.val (auth0CarryOf ω.v w) (htSearchCap mWots w.l.val)
+          (auth0CarryOf_lt ω.v w) (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c
+      by_cases hc : (lt, rt) = honestMsgPair ω.v w ∧ inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val) (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c
+      · rw [dif_pos hc, dif_pos ⟨hw, hc.1, hprefEq.mpr hc.2⟩]
+      · rw [dif_neg hc, dif_neg (fun h => hc ⟨h.2.1, hprefEq.mp h.2.2⟩), hext,
+            layer2_of_none _ _ _ _ _ h2, layer0_of_none _ _ _ _ _ h0, layer1_of_none _ _ _ Q1 hQ1nd _ h1]
     | none =>
-      cases h4 : wotsFrame q.val with
-      | some p4 =>
-        rcases p4 with ⟨w, c, lt, rt⟩
-        have htag : queryTag q.val = TAG_H_WOTS := queryTag_of_wotsFrame h4
-        have h0 : frame q.val = none := by
-          cases h : frame q.val with | none => rfl | some rr =>
-            have := queryTag_eq_zero_of_frame h; rw [htag] at this; simp [TAG_H_WOTS, TAG_CIRCUIT] at this
-        have h1 : prfFrame (skSeedOf ω.sk) q.val = none := by
-          cases h : prfFrame (skSeedOf ω.sk) q.val with | none => rfl | some rr =>
-            have := queryTag_eq_prf_of_prfFrame h; rw [htag] at this; simp [TAG_H_WOTS, TAG_PRF] at this
-        have hw : w ∈ listWots D := (mem_listWots D w).mpr (mem_domWots_of_wotsFrame q.property h4)
-        rw [fullOverlay_of_wotsFrame _ ω h4, layer4_apply_eq hmWots, h4]
-        dsimp only
-        have hprefEq : inSearchPrefix (decodeHWotsTarget w.l.val (auth0CarryOf ω.v w))
-              (htSearchCap mWots w.l.val)
-              (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val)
-                (fun i => carryShift w.l.val (auth0CarryOf ω.v w) (ω.wotsRaw w i))) c ↔
-            inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
-              (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c :=
-          inSearchPrefix_carryShift w.l.val (auth0CarryOf ω.v w) (htSearchCap mWots w.l.val)
-            (auth0CarryOf_lt ω.v w) (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c
-        by_cases hc : (lt, rt) = honestMsgPair ω.v w ∧ inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val) (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c
-        · rw [dif_pos hc, dif_pos ⟨hw, hc.1, hprefEq.mpr hc.2⟩]
-        · rw [dif_neg hc, dif_neg (fun h => hc ⟨h.2.1, hprefEq.mp h.2.2⟩), hext,
-              layer2_of_none _ _ _ _ _ h2, layer0_of_none _ _ _ _ _ h0, layer1_of_none _ _ _ Q1 hQ1nd _ h1]
+      rw [layer4_of_none hmWots _ _ _ _ _ _ h4, layer2_of_none _ _ _ _ _ h2]
+      have hfo : fullOverlay (extend D ∅ g) ω q.val = circuitOverlay (extend D ∅ g) (skSeedOf ω.sk) ω.v q.val := by
+        unfold fullOverlay; rw [h2, h4]
+      rw [hfo]
+      unfold circuitOverlay
+      cases h1 : prfFrame (skSeedOf ω.sk) q.val with
+      | some p1 =>
+        have h0 : frame q.val = none := frame_eq_none_of_prfFrame h1
+        have hmemQ1 : q.val ∈ Q1 := by
+          simp only [Q1, Finset.mem_toList, Finset.mem_filter, q.property, h1, Option.isSome_some, and_self]
+        rw [layer0_of_none _ _ _ _ _ h0, layer1_apply_eq D _ _ Q1 hQ1nd, if_pos hmemQ1, h1]
+        rcases p1 with ⟨s0, os1⟩
+        cases os1 <;> simp [hext]
       | none =>
-        rw [layer4_of_none hmWots _ _ _ _ _ _ h4, layer2_of_none _ _ _ _ _ h2]
-        have hfo : fullOverlay (extend D ∅ g) ω q.val = circuitOverlay (extend D ∅ g) (skSeedOf ω.sk) ω.v q.val := by
-          unfold fullOverlay; rw [h3, h2, h4]
-        rw [hfo]
-        unfold circuitOverlay
-        cases h1 : prfFrame (skSeedOf ω.sk) q.val with
-        | some p1 =>
-          have h0 : frame q.val = none := frame_eq_none_of_prfFrame h1
-          have hmemQ1 : q.val ∈ Q1 := by
-            simp only [Q1, Finset.mem_toList, Finset.mem_filter, q.property, h1, Option.isSome_some, and_self]
-          rw [layer0_of_none _ _ _ _ _ h0, layer1_apply_eq D _ _ Q1 hQ1nd, if_pos hmemQ1, h1]
-          rcases p1 with ⟨s0, os1⟩
-          cases os1 <;> simp [hext]
+        rw [layer0_apply_eq]
+        cases h0 : frame q.val with
         | none =>
-          rw [layer0_apply_eq]
-          cases h0 : frame q.val with
-          | none =>
-            rw [layer1_of_none _ _ _ Q1 hQ1nd _ h1, hext]
-          | some p0 =>
-            rcases p0 with ⟨s, xs⟩
-            dsimp only
-            have hs : s ∈ listSite D := (mem_listSite D s).mpr (mem_domSite_of_frame q.property h0)
-            by_cases hxs : xs = (parents s).map (labelNode ω.v)
-            · rw [if_pos hxs, if_pos ⟨hs, hxs⟩]
-            · rw [if_neg hxs, if_neg (fun h => hxs h.2), layer1_of_none _ _ _ Q1 hQ1nd _ h1, hext]
+          rw [layer1_of_none _ _ _ Q1 hQ1nd _ h1, hext]
+        | some p0 =>
+          rcases p0 with ⟨s, xs⟩
+          dsimp only
+          have hs : s ∈ listSite D := (mem_listSite D s).mpr (mem_domSite_of_frame q.property h0)
+          by_cases hxs : xs = (parents s).map (labelNode ω.v)
+          · rw [if_pos hxs, if_pos ⟨hs, hxs⟩]
+          · rw [if_neg hxs, if_neg (fun h => hxs h.2), layer1_of_none _ _ _ Q1 hQ1nd _ h1, hext]
 
 attribute [local irreducible] layer1 layer0 layer2 layer4
 
-/-- The law of the overlay without the gate relabeling (the pre-gate-carry `fullOverlay_law`). -/
-private theorem fullOverlayNoMsg_law {α : Type} {mFts mWots : Nat}
+/-- **Full-Overlay Law**: Sampling `ω ← sampleFullSecretsForSk mFts mWots D sk` and `g ← tableDraw D`,
+    then applying `fullOverlay (extend D ∅ g) ω` restricted to `D`, has the exact law of `tableDraw D`. -/
+theorem fullOverlay_law {α : Type} {mFts mWots : Nat}
     (hmWots : mWots ≤ 2 ^ 24) (D : Finset Query) (sk : SecretKey)
     (k : (D → BitVec 256) → ProbComp α) :
     𝒮[sampleFullSecretsForSk mFts mWots D sk >>= fun ω => tableDraw D >>= fun g =>
-      k (fun q => fullOverlayNoMsg (extend D ∅ g) ω q.val)] =
+      k (fun q => fullOverlay (extend D ∅ g) ω q.val)] =
     𝒮[tableDraw D >>= k] := by
   classical
   simp only [sampleFullSecretsForSk, bind_assoc, pure_bind]
-  simp_rw [fullOverlayNoMsg_eq_layers hmWots]
+  simp_rw [fullOverlay_eq_layers hmWots]
   set Q1 := (D.filter fun q => (prfFrame (skSeedOf sk) q).isSome).toList
   have hQ1nd : Q1.Nodup := Finset.nodup_toList _
   have h4 : ∀ (sv : Seed → BitVec 128) (av : Site → BitVec 256) (prfMsg : Message → BitVec 256),
@@ -1049,41 +994,5 @@ private theorem eval_searchLoop_eq_firstSome_zero {β : Type} (h : Hash) (inputs
   | none => rfl
   | some p => simp only [Option.map_eq_map, Option.map_some, Nat.zero_add]
 
-
-/-- **Full-Overlay Law** (gate carry): sampling `ω ← sampleFullSecretsForSk mFts mWots D sk` and `g ← tableDraw D`,
-    then applying `fullOverlay (extend D ∅ g) ω` restricted to `D`, has the exact law of `tableDraw D`. The `H_msg`
-    entries are read through the involution `gateRelabelV ω.v`, which preserves the uniform table (`peel_layer3`). -/
-theorem fullOverlay_law {α : Type} {mFts mWots : Nat}
-    (hmWots : mWots ≤ 2 ^ 24) (D : Finset Query) (sk : SecretKey)
-    (k : (D → BitVec 256) → ProbComp α) :
-    𝒮[sampleFullSecretsForSk mFts mWots D sk >>= fun ω => tableDraw D >>= fun g =>
-      k (fun q => fullOverlay (extend D ∅ g) ω q.val)] =
-    𝒮[tableDraw D >>= k] := by
-  classical
-  have hper : ∀ ω : FullSecrets mFts mWots,
-      𝒮[tableDraw D >>= fun g => k (fun q => fullOverlay (extend D ∅ g) ω q.val)] =
-      𝒮[tableDraw D >>= fun g => k (fun q => fullOverlayNoMsg (extend D ∅ g) ω q.val)] := by
-    intro ω
-    have hcomm : ∀ g : D → BitVec 256, (fun q : D => fullOverlay (extend D ∅ g) ω q.val) =
-        (fun q : D => fullOverlayNoMsg (extend D ∅ (layer3 D ω.v g)) ω q.val) := by
-      intro g; funext q
-      have hext1 : extend D ∅ g q.val = g q := by simp [extend, q.property]
-      have hext3 : extend D ∅ (layer3 D ω.v g) q.val = layer3 D ω.v g q := by simp [extend, q.property]
-      unfold fullOverlayNoMsg
-      cases h3 : hMsgFrame q.val with
-      | some r =>
-        dsimp only
-        rw [fullOverlay_of_hMsgFrame _ ω h3, hext1, hext3]
-        unfold layer3; rw [h3]
-      | none =>
-        dsimp only
-        apply fullOverlay_congr_base
-        rw [hext1, hext3, layer3_of_none _ _ _ h3]
-    simp_rw [hcomm]
-    exact peel_layer3 D ω.v (fun g => k (fun q => fullOverlayNoMsg (extend D ∅ g) ω q.val))
-  rw [← fullOverlayNoMsg_law hmWots D sk k]
-  apply evalSPMF_bind_congr' _
-  intro ω
-  exact hper ω
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899

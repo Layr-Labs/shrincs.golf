@@ -39,20 +39,20 @@ set_option linter.unusedSimpArgs false
 /-- `signCode[1447..1496)`: `memo_hmsg` (words `0..26`), `memo_reject` (words `27..40`) and the SIGN-CAP `rej_cap`
     stub (words `41..48`). -/
 def memoCode : List (BitVec 32) := [
-  0x00008893#32, 0x97cff0ef#32, 0x04050e63#32, 0x000012b7#32, 0x24028293#32,
+  0x00008893#32, 0xa08ff0ef#32, 0x04050e63#32, 0x000012b7#32, 0x24028293#32,
   0x0002b303#32, 0x03735393#32, 0x0063d293#32, 0x00329293#32, 0x0001d5b7#32, 0x00b282b3#32,
   0x0002b283#32, 0x0072d2b3#32, 0x0012f293#32, 0x02029463#32, 0x02d35393#32, 0x0063d293#32,
   0x00329293#32, 0x000105b7#32, 0x00b282b3#32, 0x0002b283#32, 0x0072d2b3#32, 0x0012f293#32,
   0x00028463#32, 0x00000513#32, 0x00088093#32, 0x00008067#32, 0x00200293#32, 0x0251c863#32,
   0x00010337#32, 0x00518463#32, 0x0001d337#32, 0x00625393#32, 0x00339393#32, 0x00730333#32,
   0x00033383#32, 0x00100e13#32, 0x004e1e33#32, 0x01c3e3b3#32, 0x00733023#32, 0x0040006f#32,
-  0x0001d337#32, 0x03833383#32, 0x00e00e13#32, 0x01c39463#32, 0x815fe06f#32, 0x00138393#32, 0x02733c23#32,
-  0x815fe06f#32]
+  0x0001d337#32, 0x03833383#32, 0x00e00e13#32, 0x01c39463#32, 0xabdfe06f#32, 0x00138393#32, 0x02733c23#32,
+  0xabdfe06f#32]
 
 theorem memoCode_len : memoCode.length = 49 := rfl
 
 /-- `PC` of `memoCode[0]` (`AutoLayout.SG_PC_memo_hmsg`). -/
-abbrev MH0 : Word := 0x2838#64
+abbrev MH0 : Word := 0x2590#64
 
 theorem MH0_eq : MH0 = AutoLayout.SG_PC_memo_hmsg := rfl
 theorem MR0_eq : MH0 + BitVec.ofNat 64 (4 * 27) = AutoLayout.SG_PC_memo_reject := by decide
@@ -60,7 +60,7 @@ theorem MR0_eq : MH0 + BitVec.ofNat 64 (4 * 27) = AutoLayout.SG_PC_memo_reject :
 set_option maxRecDepth 8000 in
 private theorem memoCode_take_eq :
     (signImage.code.drop ((MH0.toNat - 0x1000) / 4)).take memoCode.length = memoCode := by
-  change (signCode.drop 1550).take 49 = memoCode
+  change (signCode.drop 1380).take 49 = memoCode
   rfl
 
 theorem codeAt_memo : CodeAt signImage MH0 memoCode :=
@@ -317,7 +317,7 @@ theorem memoHMsg_spec (ans : BitVec 256) (m : MemoPR) (s : MachineState)
   -- 2. `call bgs_check_hmsg`
   have hjal : Steps signImage s1 1 1
       ((s1.setReg .x1 (MH0 + BitVec.ofNat 64 (4 * 2))).setPC AutoLayout.SG_PC_bgs_check_hmsg) :=
-    Steps.of_jal_ra_code codeAt_memo 1 0x97cff0ef#32 _ rfl rfl _ _ rfl (by decide) s1 hpc1
+    Steps.of_jal_ra_code codeAt_memo 1 0xa08ff0ef#32 _ rfl rfl _ _ rfl (by decide) s1 hpc1
   set s2 := (s1.setReg .x1 (MH0 + BitVec.ofNat 64 (4 * 2))).setPC AutoLayout.SG_PC_bgs_check_hmsg
   have hs2_mem : ∀ a, s2.getMem a = s.getMem a := fun a => by
     simp only [s2, MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hmem1 a

@@ -66,7 +66,7 @@ def usLit : List (BitVec 32) := [
   0x00034803#32, 0x04090513#32, 0x000a8593#32, 0xd61ff0ef#32, 0x00060793#32,
   0x01590933#32, 0x04090913#32, 0x01c0006f#32, 0x04090513#32, 0x01e00593#32,
   0xd45ff0ef#32, 0x00060793#32, 0x00000813#32, 0x05e90913#32, 0x00048513#32,
-  0xaa9ff0ef#32, 0x00148493#32, 0xf144c4e3#32, 0x0680006f#32, 0x0080006f#32,
+  0xaa9ff0ef#32, 0x00148493#32, 0xf144c4e3#32, 0x0f40006f#32, 0x0080006f#32,
   0x00100513#32, 0x00013083#32, 0x01010113#32, 0x00008067#32]
 
 def usB0 : List (BitVec 32) := (usLit.drop 0).take 6
@@ -387,9 +387,9 @@ theorem UsFrame.htParams {s0 u : MachineState} (hsp : SpOK (s0.getReg .x2)) (h :
 
 /-! ### Call helpers -/
 
-theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x2140 + 4 * k := by
+theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x1e98 + 4 * k := by
   rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega),
-    show (US : Word).toNat = 0x2140 from rfl]; omega
+    show (US : Word).toNat = 0x1e98 from rfl]; omega
 
 theorem pcU_even {k : Nat} (hk : k < 1000) : pcU k &&& ~~~1#64 = pcU k :=
   and_not1_of_even (by rw [pcU_toNat hk]; omega)

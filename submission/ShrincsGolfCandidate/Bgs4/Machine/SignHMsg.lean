@@ -239,9 +239,9 @@ theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (tbl : Nat → Na
   rw [hs1_x12] at hw
   have hdig2 : DigAt s2 ans := ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2⟩
   -- 3. `call gx` (gate XOR of the table target into `DIG`), which tail-calls `memo_hmsg`
-  have hjal : Steps signImage s2 1 1 ((s2.setReg .x1 0x10e0#64).setPC 0x2b54#64) :=
-    Steps.of_jal_ra_code codeAt_call 0 0x279010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
-  set s2g := (s2.setReg .x1 0x10e0#64).setPC 0x2b54#64
+  have hjal : Steps signImage s2 1 1 ((s2.setReg .x1 0x10e0#64).setPC 0x2938#64) :=
+    Steps.of_jal_ra_code codeAt_call 0 0x05d010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
+  set s2g := (s2.setReg .x1 0x10e0#64).setPC 0x2938#64
   have hs2g_mem : ∀ a, s2g.getMem a = s2.getMem a := fun a => by
     simp only [s2g, MachineState.getMem_setPC, MachineState.getMem_setReg]
   have htbl2g : TblAt s2g tbl := htbl.of_frame fun a h1 h2 => by

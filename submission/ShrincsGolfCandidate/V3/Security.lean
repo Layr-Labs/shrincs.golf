@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.V3.Images
-import ShrincsGolfCandidate.V3.Spec
+import ShrincsGolfCandidate.V3.ShortWire
 import ShrincsGolfCandidate.V3.SecTransfer
 import ShrincsGolfCandidate.V3.SecAdvance
 import ShrincsGolfCandidate.V3.SecCoverage
@@ -15,12 +15,12 @@ def V3OutputRefines : Prop :=
   (∀ h sk, (evalWithAnswerFn h (Images.submission.run .keygen sk)).output = some (Spec.v3KeygenF h sk)) ∧
   (∀ h sk msg, (evalWithAnswerFn h (Images.submission.run .sign (sk, msg))).output = (Spec.v3SignStructF h sk msg).map Spec.encodeSig) ∧
   (∀ h msg pk sig, (evalWithAnswerFn h (Images.submission.run .verify (msg, pk, sig))).output =
-    if Spec.v3VerifyStructF h msg pk (Spec.decodeSig sig) then some () else none)
+    if Spec.v3VerifyRecF h msg pk (Spec.decodeSig sig) then some () else none)
 
 def V3CallsLowerBound : Prop :=
   (∀ h sk, Spec.KEYGEN_CALLS ≤ Spec.hashCalls h (Images.submission.run .keygen sk)) ∧
   (∀ h sk msg, Spec.signCallsF h sk msg ≤ Spec.hashCalls h (Images.submission.run .sign (sk, msg))) ∧
-  (∀ h msg pk sig, Spec.verifyCallsF h msg (Spec.decodeSig sig) ≤ Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)))
+  (∀ h msg pk sig, Spec.verifyRecCallsF h msg (Spec.decodeSig sig) ≤ Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)))
 
 /-- The fixed-oracle V3 functions, with the costs used by the reduction. -/
 def entries (h : Hash) : SecTransfer.Entries Images.submission.sizes
@@ -28,11 +28,11 @@ def entries (h : Hash) : SecTransfer.Entries Images.submission.sizes
   | .sign, (sk, msg) => ((Spec.v3SignStructF h sk msg).map Spec.encodeSig,
       Spec.signCallsF h sk msg)
   | .verify, (msg, pk, sig) =>
-    (if Spec.v3VerifyStructF h msg pk (Spec.decodeSig sig) then some () else none,
-      Spec.verifyCallsF h msg (Spec.decodeSig sig))
+    (if Spec.v3VerifyRecF h msg pk (Spec.decodeSig sig) then some () else none,
+      Spec.verifyRecCallsF h msg (Spec.decodeSig sig))
 
 attribute [local irreducible] Submission.run Spec.v3KeygenF Spec.v3SignStructF
-  Spec.v3VerifyStructF Spec.signCallsF Spec.verifyCallsF Spec.encodeSig
+  Spec.v3VerifyStructF Spec.signCallsF Spec.verifyCallsF Spec.encodeSig Spec.v3VerifyRecF Spec.verifyRecCallsF
 
 private theorem calls_eq {α : Type} (h : Hash) (p : OracleComp HashSpec α) :
     SecTransfer.calls h p = Spec.hashCalls h p := rfl

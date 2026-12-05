@@ -765,11 +765,11 @@ theorem codeAt_bgsExtractRanks_verify :
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_sign : CodeAt signImage 0x283c#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_sign : CodeAt signImage 0x2684#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x2250#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x2098#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_decodeWots_sign : CodeAt signImage AutoLayout.SG_PC_decode_wots decodeWotsCode :=
@@ -3100,28 +3100,28 @@ theorem runChain_cost_le (thr start n : Nat) :
 /-! ### 4.4 Inline `chain_idx` (`7` insns): HT chain `ci` → `NARR` index
 
 `a0 ← 8 + l` if `ci = step1Idx` (`CTRS[6]`), else `OB_l + ci − [ci > step1Idx]` (`s1 = l`, `s5 = OB_l`).
-Two instances: `x = s8` in `ht_build_tree` (keygen `0x1270`, sign `0x2208`), `x = s6` in `ht_ver_tree`
-(verify `0x1d64`). Both fall through to the `done` label at `base + 28`. -/
+Two instances: `x = s8` in `ht_build_tree` (keygen `0x1270`, sign `0x2050`), `x = s6` in `ht_ver_tree`
+(verify `0x1bac`). Both fall through to the `done` label at `base + 28`. -/
 
 /-- `NARR` index of HT chain `ci` of layer `l` (`ob = OB_l`, `s1 = step1Idx`). -/
 def chainIdxNat (l ob s1 ci : Nat) : Nat := if ci = s1 then 8 + l else ob + ci - (if s1 < ci then 1 else 0)
 
 def chainIdxBuildCode : List (BitVec 32) := (keygenCode.drop 156).take 7
 set_option maxRecDepth 100000 in
-def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 857).take 7
+def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 747).take 7
 
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1270#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x2208#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x2050#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1d64#64 chainIdxVerCode :=
+theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1bac#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem chainIdx_pc_keygen : (0x1270#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x2208#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_verify : (0x1d64#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
+theorem chainIdx_pc_sign : (0x2050#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_verify : (0x1bac#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4
 private def cibBlk1 : List (BitVec 32) := (chainIdxBuildCode.drop 4).take 3

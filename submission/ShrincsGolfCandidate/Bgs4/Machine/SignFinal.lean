@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.Bgs4.PublicScheme
 # `S = 2,898 B` signer: signature assembly (`SignFinal.lean`)
 
 `signCode[289..291)` (`0x1484..0x148c`): `call pack_sig; j compact`, and the compaction stub `signCode[1541..1552)`
-(`0x2814..0x2840`): move wire byte `2898` into the zero hole (signature bits `1178..1185`), then
+(`0x265c..0x2688`): move wire byte `2898` into the zero hole (signature bits `1178..1185`), then
 `li t0, 1; li a0, 0; ecall` (halt with success). The transmitted signature is the first `2,898` bytes of the buffer.
 
 1. `narrSigAt_mkParsedSig`: the `NARR` facts the signer leaves (forest nodes at `narrOfBgs k`, HT step-1 nodes at
@@ -224,20 +224,20 @@ theorem encodable_of_signTryLoopMemo (h : Hash) (skSeed : BitVec 128) (r0 : RVal
       exact hftsSpec.2.2.2.2.1 _ (by omega) (by omega)
     · exact hRa (fun i hi => absurd hi (by simp)) _ (by omega)
 
-/-! ### 3. Words `289..290` and the compaction stub (words `1541..1551`) -/
+/-! ### 3. Words `289..290` and the compaction stub (words `1431..1441`) -/
 
 shrincs_block fSymJmp := symRun {} (sb 290 1) 0x1000#64 4
-shrincs_block fSymCmp := symRun {} (sb 1540 10) 0x1000#64 14
+shrincs_block fSymCmp := symRun {} (sb 1430 10) 0x1000#64 14
 
 theorem fIndepJmp : allPcIndep (sb 290 1) = true := rfl
-theorem fIndepCmp : allPcIndep (sb 1540 10) = true := rfl
+theorem fIndepCmp : allPcIndep (sb 1430 10) = true := rfl
 theorem fMemNilJmp : fSymJmp.res.st.mem = [] := rfl
 
 theorem codeAt_f289 : CodeAt signImage 0x1484#64 (sb 289 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem codeAt_f290 : CodeAt signImage 0x1488#64 (sb 290 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_fCmp : CodeAt signImage 0x2810#64 (sb 1540 10) :=
+theorem codeAt_fCmp : CodeAt signImage 0x2658#64 (sb 1430 10) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_fHalt : CodeAt signImage 0x2838#64 (sb 1550 1) :=
+theorem codeAt_fHalt : CodeAt signImage 0x2680#64 (sb 1440 1) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem spOK_SEL_BASE : SpOK SEL_BASE := ⟨by decide, by decide, by decide⟩
@@ -256,9 +256,9 @@ theorem compact_steps (t1 : MachineState) (hpc : t1.pc = 0x1488#64) :
   have hstJ := symRun_reloc fSymJmp fIndepJmp codeAt_f290 t1 hpc trivial
   set tj := fSymJmp.res.st.toState t1 (fSymJmp.res.pc.eval t1 + (0x1488#64 - 0x1000#64)) with htj
   have hmJ : ∀ a, tj.getMem a = t1.getMem a := SymState.memEq_of_nil fMemNilJmp t1 _
-  have hpcJ : tj.pc = 0x2810#64 := by simp only [tj, SymState.toState_pc, fSymJmp.res, E.eval]; decide
+  have hpcJ : tj.pc = 0x2658#64 := by simp only [tj, SymState.toState_pc, fSymJmp.res, E.eval]; decide
   have hstC := symRun_reloc fSymCmp fIndepCmp codeAt_fCmp tj hpcJ trivial
-  set t := fSymCmp.res.st.toState tj (fSymCmp.res.pc.eval tj + (0x2810#64 - 0x1000#64)) with ht_def
+  set t := fSymCmp.res.st.toState tj (fSymCmp.res.pc.eval tj + (0x2658#64 - 0x1000#64)) with ht_def
   have sh49 : (49#64 : Word).toNat % 64 = 49 := rfl
   have sh8 : (8#64 : Word).toNat % 64 = 8 := rfl
   have sh30 : (30#64 : Word).toNat % 64 = 30 := rfl

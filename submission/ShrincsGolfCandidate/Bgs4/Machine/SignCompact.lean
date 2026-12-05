@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.PublicWire
 /-!
 # Signer: the transmitted signature buffer after the compaction stub (`SignCompact.lean`)
 
-`pack_sig` leaves the internal `2,899`-byte wire at `SIG = 80`. The stub at `0x2810` inserts bits `8..22`
+`pack_sig` leaves the internal `2,899`-byte wire at `SIG = 80`. The stub at `0x2670` inserts bits `8..22`
 of the dword at `2976` into bits `19..33` of the dword at `224`, filling signature bits `1171..1185`.
 The first `2,897` bytes are `PublicWire.compact` of the internal wire; the zero pad is omitted.
 -/

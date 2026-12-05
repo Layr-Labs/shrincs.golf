@@ -13,8 +13,8 @@ private def layerStart (l : Fin 4) : SymState :=
   { SymState.init with mem := [(⟨none, 0x2480⟩, .c (BitVec.ofNat 64 l.val))] }
 
 private theorem layerStart_toState (s : MachineState) (l : Fin 4)
-    (hp : s.pc = 0x1a84) (hl : MemWord s 0x2480 (BitVec.ofNat 64 l.val)) :
-    (layerStart l).toState s 0x1a84 = s := by
+    (hp : s.pc = 0x1a5c) (hl : MemWord s 0x2480 (BitVec.ofNat 64 l.val)) :
+    (layerStart l).toState s 0x1a5c = s := by
   rw [← hp]
   apply MachineState.ext' <;> try rfl
   · funext r
@@ -27,16 +27,16 @@ private theorem layerStart_toState (s : MachineState) (l : Fin 4)
       exact hl.symm
     · rfl
 
-shrincs_block htStart0 := pathRun {} Images.signImage 0x1c44 95 0x1a84 (layerStart 0)
-shrincs_block htStart1 := pathRun {} Images.signImage 0x1c44 95 0x1a84 (layerStart 1)
-shrincs_block htStart2 := pathRun {} Images.signImage 0x1c44 95 0x1a84 (layerStart 2)
-shrincs_block htStart3 := pathRun {} Images.signImage 0x1c44 95 0x1a84 (layerStart 3)
+shrincs_block htStart0 := pathRun {} Images.signImage 0x1c14 95 0x1a5c (layerStart 0)
+shrincs_block htStart1 := pathRun {} Images.signImage 0x1c14 95 0x1a5c (layerStart 1)
+shrincs_block htStart2 := pathRun {} Images.signImage 0x1c14 95 0x1a5c (layerStart 2)
+shrincs_block htStart3 := pathRun {} Images.signImage 0x1c14 95 0x1a5c (layerStart 3)
 
 private def htStartResult (l : Fin 4) : Result :=
   ![htStart0.res, htStart1.res, htStart2.res, htStart3.res] l
 
 private theorem htStart_checked (l : Fin 4) :
-    pathRun {} Images.signImage 0x1c44 95 0x1a84 (layerStart l) = some (htStartResult l) := by
+    pathRun {} Images.signImage 0x1c14 95 0x1a5c (layerStart l) = some (htStartResult l) := by
   fin_cases l
   · exact htStart0
   · exact htStart1
@@ -58,7 +58,7 @@ structure HtParams (l : Fin 4) (s : MachineState) (original : Bool := false) : P
 
 structure PreReady (l : Fin 4) (tree : Word) (leaf : Nat) (child : BitVec 256)
     (s : MachineState) : Prop where
-  pc : s.pc = 0x1c44
+  pc : s.pc = 0x1c14
   params : HtParams l s true
   inputBase : s.getReg .x10 = 0x2000
   outputBase : s.getReg .x12 = 0x2200
@@ -69,7 +69,7 @@ structure PreReady (l : Fin 4) (tree : Word) (leaf : Nat) (child : BitVec 256)
 
 structure WotsReady (l : Fin 4) (tree : Word) (leaf ctr target : Nat) (child : BitVec 256)
     (s : MachineState) : Prop where
-  pc : s.pc = 0x1c48
+  pc : s.pc = 0x1c18
   params : HtParams l s
   inputBase : s.getReg .x10 = 0x2000
   outputBase : s.getReg .x12 = 0x2200
@@ -98,12 +98,12 @@ private theorem htStart_leaf (l : Fin 4) (s : MachineState) :
   fin_cases l <;> rfl
 
 private theorem htStart_pc (l : Fin 4) (s : MachineState) :
-    ((htStartResult l).toState s).pc = 0x1c44 := by
+    ((htStartResult l).toState s).pc = 0x1c14 := by
   fin_cases l <;> rfl
 
 /-- Load the layer parameters, split off the current leaf index, and initialize WOTS grinding. -/
 theorem startLayer (l : Fin 4) (idx : Fin HT_TOTAL_TREES) (child : BitVec 256) (s : MachineState)
-    (hp : s.pc = 0x1a84)
+    (hp : s.pc = 0x1a5c)
     (hl : MemWord s 0x2480 (BitVec.ofNat 64 l.val))
     (ht : MemWord s 0x2478 (BitVec.ofNat 64 (idx.val / 2 ^ R2a.Spec.layerShift l)))
     (hi : s.getReg .x10 = 0x2000) (ho : s.getReg .x12 = 0x2200)
@@ -113,7 +113,7 @@ theorem startLayer (l : Fin 4) (idx : Fin HT_TOTAL_TREES) (child : BitVec 256) (
       Frame s t (fun a => 0x2478 ≤ a ∧ a < 0x24e8) := by
   let t := (htStartResult l).toState s
   have hobl : (htStartResult l).obligs s := by fin_cases l <;> trivial
-  have hr := (pathRun_sound {} Images.signImage 0x1c44 s _ _ _ _ (htStart_checked l)
+  have hr := (pathRun_sound {} Images.signImage 0x1c14 s _ _ _ _ (htStart_checked l)
     ((Oblig.all_iff s _).mp hobl)).1
   rw [layerStart_toState s l hp hl] at hr
   have hb : idx.val / 2 ^ R2a.Spec.layerShift l < 2 ^ 64 :=
@@ -145,21 +145,21 @@ theorem startLayer (l : Fin 4) (idx : Fin HT_TOTAL_TREES) (child : BitVec 256) (
 
 private def inputStart (l : Fin 4) := RvCommon.pin SymState.init .x8 (BitVec.ofNat 64 l.val)
 
-shrincs_block preSibling0 := pathRun {} Images.signImage 0x1d54 70 0x1c44 (inputStart 0)
-shrincs_block preSibling1 := pathRun {} Images.signImage 0x1d54 70 0x1c44 (inputStart 1)
-shrincs_block preSibling2 := pathRun {} Images.signImage 0x1d54 70 0x1c44 (inputStart 2)
-shrincs_block preSibling3 := pathRun {} Images.signImage 0x1d54 70 0x1c44 (inputStart 3)
+shrincs_block preSibling0 := pathRun {} Images.signImage 0x1d24 70 0x1c14 (inputStart 0)
+shrincs_block preSibling1 := pathRun {} Images.signImage 0x1d24 70 0x1c14 (inputStart 1)
+shrincs_block preSibling2 := pathRun {} Images.signImage 0x1d24 70 0x1c14 (inputStart 2)
+shrincs_block preSibling3 := pathRun {} Images.signImage 0x1d24 70 0x1c14 (inputStart 3)
 
 private def preResult : Fin 4 → Result := ![preSibling0.res,preSibling1.res,preSibling2.res,preSibling3.res]
 private theorem pre_checked (l : Fin 4) :
-    pathRun {} Images.signImage 0x1d54 70 0x1c44 (inputStart l) = some (preResult l) := by
+    pathRun {} Images.signImage 0x1d24 70 0x1c14 (inputStart l) = some (preResult l) := by
   fin_cases l
   · exact preSibling0
   · exact preSibling1
   · exact preSibling2
   · exact preSibling3
 
-shrincs_block afterSibling := pathRun {} Images.signImage 0x1c48 22 0x2158 (RvCommon.pin SymState.init .x12 0x2200)
+shrincs_block afterSibling := pathRun {} Images.signImage 0x1c18 22 0x2128 (RvCommon.pin SymState.init .x12 0x2200)
 
 theorem firstSibling (h : Hash) (seed : Node) (l : Fin 4) (tree : Word) (lf : Nat) (hl : lf < htN l) :
     R2a.Spec.xmssAuthF h seed l tree lf (R2a.Spec.authZero l) = R2a.Spec.xmssNodeF h seed l tree 0 (lf ^^^ 1) := by
@@ -223,7 +223,7 @@ theorem prepass (h : Hash) (l : Fin 4) (tree : Word) (lf : Nat) (seed : Node) (c
       (fun eq => (separate eq).elim) bounds.1 bounds.2.1 line (fun eq => (separate eq).elim)
   let r := routeState u
   have route := route_steps u post.pc
-  have rpc : r.pc = 0x2158 := (route_pc u 1024 (by decide) post.targetReg).trans (if_pos rfl)
+  have rpc : r.pc = 0x2128 := (route_pc u 1024 (by decide) post.targetReg).trans (if_pos rfl)
   let out := afterSibling.res.toState r
   have finish : Steps Images.signImage r 18 18 out :=
     RvCommon.path_steps afterSibling trivial (RvCommon.pin_entry (RvCommon.init_entry r rpc) post.outputBase)

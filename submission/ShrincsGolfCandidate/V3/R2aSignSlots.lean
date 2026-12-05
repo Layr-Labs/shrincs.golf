@@ -227,7 +227,7 @@ theorem slotsHold_of (s : MachineState) (σ : R2a.Spec.Sig)
 
 /-! ### A hypertree grind exhausts its counters -/
 
-shrincs_block htFailureJump := pathRun {} Images.signImage 0x1234 2 0x1d00 SymState.init
+shrincs_block htFailureJump := pathRun {} Images.signImage 0x1234 2 0x1cd0 SymState.init
 shrincs_block signFailHalt := pathRun {} Images.signImage 0 3 0x1234 SymState.init
 
 theorem signFail_exec {s : MachineState} (hp : s.pc = 0x1234) (fuel : Nat) :
@@ -241,7 +241,7 @@ theorem signFail_exec {s : MachineState} (hp : s.pc = 0x1234) (fuel : Nat) :
 
 open R2aSignFinish in
 theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s : MachineState} {c : Cost}
-    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1d00)
+    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1cd0)
     (hs : R2a.Spec.v3SignStructF h sk msg = none) (hcomp : c.blocks ≤ R2a.Spec.signCompBoundF h sk msg)
     (hcall : R2a.Spec.signCallsF h sk msg ≤ c.calls) (hsteps : c.steps + 4 ≤ CYCLE_LIMIT)
     (hcycle : c.cycles + 4 < CYCLE_LIMIT) :

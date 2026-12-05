@@ -11,7 +11,7 @@ open R2a.Requests R2a.Digits R2a.BgsCode R2aSigner R2aHtLayout
 (the BGS root for layer 0, the previous layer's top-merge answer otherwise). -/
 structure HtLayerInput (layer : Nat) (addr : Word) (seed : Node) (child : BitVec 256) (s : MachineState) :
     Prop where
-  pc : s.pc = 0x1a84
+  pc : s.pc = 0x1a5c
   layerMem : MemWord s 0x2480 (BitVec.ofNat 64 layer)
   addressMem : MemWord s 0x2478 addr
   inputBase : s.getReg .x10 = 0x2000
@@ -40,7 +40,7 @@ theorem htLayer_steps (h : Hash) (s : MachineState) (idx : Fin HT_TOTAL_TREES) (
     let tries := htTrials h seed idx.val l child
     ∃ t c, Segment h s t c ∧ Frame s t (layerWrites l) ∧
       match R2a.Spec.v3SignHtLayerF h seed idx.val l child with
-      | none => t.pc = 0x1d00 ∧ c.Fits (100095 + 270*tries) (400095 + 560*tries)
+      | none => t.pc = 0x1cd0 ∧ c.Fits (100095 + 270*tries) (400095 + 560*tries)
           (extraBlocks l + tries) (extraCalls l + tries)
       | some (ls,root) => HtLayerInput (l.val+1) (R2a.Spec.htTreeAddr idx.val l) seed root t ∧
           HtLayerStored l ls t ∧ c.Fits (100095 + 270*tries + 70000013) (400095 + 560*tries + 250000013)
@@ -84,7 +84,7 @@ theorem htLayer_steps (h : Hash) (s : MachineState) (idx : Fin HT_TOTAL_TREES) (
     exact fv.node (hb'.trans (by decide)) (by omega) (by omega) sibB
   cases eq : R2a.Spec.findWotsCtrF h l lf ta child target with
   | none =>
-    have pc : v.pc=0x1d00 := by simpa only [eq] using hv
+    have pc : v.pc=0x1cd0 := by simpa only [eq] using hv
     have spec : R2a.Spec.v3SignHtLayerF h seed idx.val l child = none := by
       unfold R2a.Spec.v3SignHtLayerF
       change (R2a.Spec.findWotsCtrF h l lf ta child target >>= _) = none
@@ -127,15 +127,15 @@ theorem htLayer_steps (h : Hash) (s : MachineState) (idx : Fin HT_TOTAL_TREES) (
       R2aSigner.Frame.root clearFrame (by decide) (by omega) (by omega) (by omega) (by omega) rootT⟩,stored,?_⟩
     simpa only [extraBlocks,extraCalls,Nat.zero_add,Nat.add_zero,Nat.add_assoc,Nat.reduceAdd] using doneCost
 
-shrincs_block htDone := pathRun {} Images.signImage 0x1bec 5 0x1a84
+shrincs_block htDone := pathRun {} Images.signImage 0x1bbc 5 0x1a5c
   { SymState.init with mem := [(⟨none, 0x2480⟩, .c 4)] }
 
 /-- Exit the hypertree loop after its fourth layer. -/
-theorem htDone_steps (h : Hash) (s : MachineState) (hp : s.pc = 0x1a84)
+theorem htDone_steps (h : Hash) (s : MachineState) (hp : s.pc = 0x1a5c)
     (hl : MemWord s 0x2480 4) :
     let t := htDone.res.toState s
-    Segment h s t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x1bec ∧ Frame s t (fun _ => False) := by
-  have he : ({ SymState.init with mem := [(⟨none, 0x2480⟩, .c 4)] } : SymState).toState s 0x1a84 = s := by
+    Segment h s t ⟨5, 5, 0, 0⟩ ∧ t.pc = 0x1bbc ∧ Frame s t (fun _ => False) := by
+  have he : ({ SymState.init with mem := [(⟨none, 0x2480⟩, .c 4)] } : SymState).toState s 0x1a5c = s := by
     rw [← hp]
     apply MachineState.ext' <;> try rfl
     · funext r
@@ -147,7 +147,7 @@ theorem htDone_steps (h : Hash) (s : MachineState) (hp : s.pc = 0x1a84)
         rw [h]
         exact hl.symm
       · rfl
-  have hrun := (pathRun_sound {} Images.signImage 0x1bec s _ _ _ _ htDone
+  have hrun := (pathRun_sound {} Images.signImage 0x1bbc s _ _ _ _ htDone
     ((Oblig.all_iff s _).mp trivial)).1
   rw [he] at hrun
   refine ⟨Segment.ordinary h hrun, rfl, ?_⟩

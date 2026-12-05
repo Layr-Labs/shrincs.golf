@@ -6,10 +6,10 @@ import ShrincsGolfCandidate.R2a.Security
 import ShrincsGolfCandidate.V3.R2aSigRound
 
 /-!
-# R2a `Solution.lean` Assembly Scaffold (`S = 2921`, `C = 584200`, `A = 11364`)
+# R2a `Solution.lean` Assembly Scaffold (`S = 2921`, `C = 584200`, `A = 11308`)
 
 Wires together the verified R2a pieces on `r2a-b1`:
-- `R2a.Images` (frozen-v3 images, `S = 2921`, `A = 11364`, admission)
+- `R2a.Images` (frozen-v3 images, `S = 2921`, `A = 11308`, admission)
 - `R2a.KeygenRefinement` (`keygen_output`, `keygen_compressions`, `keygen_calls`, `keygen_cycles`, `keygen_queries_bounded`)
 - `V3.R2aSigRound.wireCodec` (`R2a.Spec.WireCodec` instance + `decodeSig_encodeSig` / `honest_wellFormed` / `canonicalB_eq_decide`)
 - `R2a.Completeness` (`r2a_completeness`)
@@ -38,7 +38,7 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 10000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 11364 :=
+    (submission.image .verify).byteSize = 11308 :=
   Budgets.algorithm_bytes
 
 /-- Bridge `VerifyRefinement.verify_output` (`decide (UnpackSpec.canonical sig)`) to `Spec.verifyWireF`. -/

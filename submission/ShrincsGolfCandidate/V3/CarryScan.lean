@@ -15,8 +15,8 @@ set_option linter.unusedSimpArgs false
 inductive Side | sign | verify deriving DecidableEq
 
 def Side.image : Side → Image | .sign => Images.signImage | .verify => Images.verifyImage
-def Side.start : Side → Word | .sign => 0x1c9c | .verify => 0x1a84
-def Side.stop : Side → Word | .sign => 0x21dc | .verify => 0x1df0
+def Side.start : Side → Word | .sign => 0x1c6c | .verify => 0x1a84
+def Side.stop : Side → Word | .sign => 0x21ac | .verify => 0x1df0
 
 private def entry (l : Fin 4) : SymState :=
   { SymState.init with regs := ((RegFile.init.set .x19 (.c (BitVec.ofNat 64 (htW l)))).set

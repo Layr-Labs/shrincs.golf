@@ -10,7 +10,7 @@ open Requests SignFtsRefinement SignBgsRefinement SignBgsSignature SignBgsRounds
 open R2a.BgsCode
 
 structure BgsStageResult (h : Hash) (seed rand : Node) (d : HMsgDecoded) (ctr : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x1a84
+  pc : s.pc = 0x1a5c
   layer : MemWord s 0x2480 0
   address : MemWord s 0x2478 (BitVec.ofNat 64 d.treeIdx.val)
   root : MemRoot s 0x2240 (R2a.Spec.bgsRootF h seed (BitVec.ofNat 64 d.treeIdx.val))

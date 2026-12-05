@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.V3.RvCommon
 import ShrincsGolfCandidate.R2a.Spec
 
 /-!
-R2a keygen refinement. The image is frozen-v3 `r2a_kg.bin` (748 bytes). The
+R2a keygen refinement. The image is frozen-v3 `r2a_kg.bin` (752 bytes). The
 functional target is `R2a.Spec.v3KeygenF`. A 7-block compress has block index 6,
 so this file keeps its own trace with bound `q.1 < 7` and does not edit `V3.Trace`.
 -/
@@ -374,13 +374,12 @@ shrincs_block oddTest := pathRun {} image 0x129c 4 0x1298 SymState.init
 shrincs_block oddBranch := symRunAux {} (V3.Images.keygenCode.drop 167) 0x129c 1 SymState.init
 shrincs_block promoteOdd := pathRun {} image 0x12c4 16 0x12a0 oddEntry
 shrincs_block advanceLevel := pathRun {} image 0x11f4 8 0x12c4 SymState.init
--- levelTest already sets the halt service register x5 to 1.
 shrincs_block returnRoot := pathRun {} image 0 12 0x12d4 (pin SymState.init .x12 0x2200)
 
 private theorem codeAt_drop (pc : Word) (i : Nat)
-    (base : pc.toNat = 0x1000 + 4 * i) (small : i ≤ 187) :
+    (base : pc.toNat = 0x1000 + 4 * i) (small : i ≤ 188) :
     CodeAt image pc (V3.Images.keygenCode.drop i) := by
-  have len : V3.Images.keygenCode.length = 187 := rfl
+  have len : V3.Images.keygenCode.length = 188 := rfl
   change _ ∧ _ ∧ _ ∧ V3.Images.keygenCode.drop i <+: V3.Images.keygenCode.drop _
   rw [base, show (0x1000 + 4 * i - 0x1000) / 4 = i by omega]
   exact ⟨by omega, by omega, by rw [List.length_drop, len]; omega, List.prefix_rfl⟩
@@ -1566,7 +1565,7 @@ private theorem keygen_trace (answer : Tape) (sk : SecretKey) :
     rw [finished.countReg]
     rfl
   let t := returnRoot.res.toState b
-  have finish : Steps image b 5 5 t :=
+  have finish : Steps image b 6 6 t :=
     path_steps returnRoot trivial (pin_entry (entry _ go) finished.bases.dst)
   have path := KTrace.ordinary (setup_path sk)
     ((trace.trans (KTrace.ordinary prep merkle)).trans

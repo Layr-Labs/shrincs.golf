@@ -15,7 +15,7 @@ theorem xmssInit_steps (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
       MemWord t (0x23e0 + 8 * l.val) (BitVec.ofNat 64 ctr) ∧
       Frame s t (fun a => a = 0x23e0 + 8 * l.val) := by
   have hob : (xmssInitResult l).obligs s := by fin_cases l <;> trivial
-  have hstep := (pathRun_sound {} Images.signImage 0x1d54 s _ _ _ _ (xmssInit_checked l)
+  have hstep := (pathRun_sound {} Images.signImage 0x1d24 s _ _ _ _ (xmssInit_checked l)
     ((Oblig.all_iff s _).mp hob)).1
   rw [xmssInit_state l s hs.pc hs.params.layer] at hstep
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -37,7 +37,7 @@ theorem xmssBuildRaw (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     let sig : R2a.Spec.HtLayerSig l :=
       ⟨wots, R2a.Spec.xmssAuthF h seed l tree target, BitVec.ofNat (htCtrBits l) ctr⟩
     ∃ t c, Segment h s t c ∧ c.Fits 70000000 250000000 (htDetBlocks l) (htDetCalls l) ∧
-      t.pc = 0x1be8 ∧ MemWord t 0x2480 (BitVec.ofNat 64 (l.val + 1)) ∧
+      t.pc = 0x1bb8 ∧ MemWord t 0x2480 (BitVec.ofNat 64 (l.val + 1)) ∧
       MemRoot t 0x2240 (R2a.Spec.xmssRootF h seed l tree) ∧ t.getReg .x10 = 0x2000 ∧ t.getReg .x12 = 0x2200 ∧
       HtLayerStored l sig t ∧ Frame s t (layerBodyWrites l) := by
   let ans := h (reqWotsDigest l.val target ctr tree child)
@@ -102,9 +102,9 @@ theorem xmssBuildRaw (h : Hash) (s : MachineState) (l : Fin 4) (tree : Word)
     change cw.steps ≤ 33 * htH l + 46 * (htN l - 1) + 2 at hw
     change cw.cycles ≤ 33 * htH l + 178 * (htN l - 1) + 2 at hw'
     refine ⟨?_, ?_, ?_, ?_⟩
-    · change 18 + cv.steps + cw.steps + 16 ≤ _
+    · change 18 + cv.steps + cw.steps + 12 ≤ _
       omega
-    · change 18 + cv.cycles + cw.cycles + 16 ≤ _
+    · change 18 + cv.cycles + cw.cycles + 12 ≤ _
       omega
     · change 0 + cv.blocks + cw.blocks + 0 = _
       rw [hcv.2.2.1, hcw.2.2.1]
@@ -159,15 +159,15 @@ private theorem clearWord (l : Fin 4) (x : Word) :
       decide_true,decide_false,Bool.not_true,Bool.not_false,Bool.true_and,Bool.false_and,
       Bool.and_true,Bool.and_false] <;> first | rfl | (cases x.getLsbD _ <;> rfl)
 
-shrincs_block clearSibling := pathRun {} Images.signImage 0x1a84 17 0x1be8 SymState.init
+shrincs_block clearSibling := pathRun {} Images.signImage 0x1a5c 17 0x1bb8 SymState.init
 
 theorem clearSibling_steps (s : MachineState) (l : Fin 4) (sig : R2a.Spec.HtLayerSig l)
-    (pc : s.pc = 0x1be8) (stored : HtLayerStored l sig s)
+    (pc : s.pc = 0x1bb8) (stored : HtLayerStored l sig s)
     (ptr : MemWord s 0x24a8 (BitVec.ofNat 64 (htSignatureBase l)))
     (length : MemWord s 0x2498 (BitVec.ofNat 64 (htL l)))
     (limit : MemWord s 0x10058 (BitVec.ofNat 64 (2^htP l))) :
     let t := clearSibling.res.toState s
-    Steps Images.signImage s 13 13 t ∧ t.pc = 0x1a84 ∧ HtLayerStored l (clearedSig l sig) t ∧
+    Steps Images.signImage s 13 13 t ∧ t.pc = 0x1a5c ∧ HtLayerStored l (clearedSig l sig) t ∧
       Frame s t (fun a => a=htSignatureBase l +16*htL l) := by
   let addr := htSignatureBase l + 16 * htL l
   let t := clearSibling.res.toState s

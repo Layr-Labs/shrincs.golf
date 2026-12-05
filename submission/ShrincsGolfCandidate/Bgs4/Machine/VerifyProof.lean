@@ -18,7 +18,7 @@ Top-level lockstep simulation (`verify_execSim`) of
 `Scheme.verifyIdeal input`, and the `Certificate` verification requirements derived from it:
 `verify_output`, `verify_compressions`, `verify_calls`, `verify_cycles` (`≤ 577,600 = 2,888 · 200`),
 `verify_compressionLimit` (`≤ 2,367` blocks) and `verify_termination` (`< CYCLE_LIMIT`).
-The sharper `verify_execSim_tight` / `verify_cycles_tight` give `≤ VERIFY_CYCLES_MAX = 577,184` cycles.
+The sharper `verify_execSim_tight` / `verify_cycles_tight` give `≤ VERIFY_CYCLES_MAX = 567,000` cycles.
 
 `_start` (`VerTree.verifyTopCode`, 370 words) is covered as follows:
 
@@ -80,8 +80,8 @@ private theorem top_fetch_eq (idx : Nat) (w : BitVec 32) (hw : verifyTopCode[idx
 private def SP_INIT : Word := SEL_BASE
 
 private theorem spOK_init : SpOK SP_INIT := by unfold SpOK SP_INIT; decide
-private theorem spWotsOk_init : SpWotsOk SP_INIT := by unfold SpWotsOk SP_INIT SEL_LO; decide
-private theorem spWotsUnrankOk_init : SpWotsUnrankOk SP_INIT := by unfold SpWotsUnrankOk SP_INIT SEL_LO; decide
+private theorem spWotsOk_init : SpWotsOk SP_INIT := by unfold SpWotsOk SP_INIT SEQ_LO; decide
+private theorem spWotsUnrankOk_init : SpWotsUnrankOk SP_INIT := by unfold SpWotsUnrankOk SP_INIT SEQ_LO; decide
 
 private theorem bv_ofNat_toNat_small {n : Nat} (hn : n < 0x10000000) :
     (BitVec.ofNat 64 n).toNat = n :=
@@ -313,7 +313,7 @@ private theorem initialState_verify_wotsZero (msg : Message) (pk : PublicKey) (s
       · rw [getMem_writeBytesAsWords_ne]
         · rfl
         · intro j hj heq
-          have hlen : d180GammaData.length = 1935 := d180GammaData_length
+          have hlen : d180GammaData.length = 2195 := d180GammaData_length
           rw [hlen] at hj
           have h1 := congrArg BitVec.toNat heq
           rw [sel_addr_toNat (8 * j) (by omega), SEL_LO] at h1
@@ -954,7 +954,7 @@ private theorem verify_wotsDp_and_ranks (s₀ : MachineState) (p' : ParsedSig) (
     (hwz0_8 : WotsDpZeroed 0 s8) (hwz1_8 : WotsDpZeroed 1 s8)
     (hccap8 : CCapTableAt s8) (hdp8 : BgsDpTableAt s8) (hsel8 : SelTableAt s8) (hinp8 : InputsIntact s₀ s8) :
     ∃ (kWR cWR : Nat) (s9 : MachineState),
-      kWR ≤ 80536 ∧ cWR ≤ 85984 ∧
+      kWR ≤ 72400 ∧ cWR ≤ 77800 ∧
       Steps verifyImage s8 kWR cWR s9 ∧
       s9.pc = TP 48 ∧ s9.getReg .x2 = SP_INIT ∧
       s9.getMem ADDR_POS = BitVec.ofNat 64 gd.pos.toNat ∧
@@ -1050,13 +1050,13 @@ private theorem verify_wotsDp_and_ranks (s₀ : MachineState) (p' : ParsedSig) (
     rw [hm9 ADDR_POS (by unfold bgsExtractRanksMem; decide), hpos8f]
   have hd1_9 : s9.getMem (ADDR_DIG + 8#64) = hMsgW1 mAns :=
     (DigValid.of_memEqOutside hdig8f hm9 (by unfold bgsExtractRanksMem; decide)).2.1
-  have hrlm : 8 * RANK_LOOKUP_MAX = 22472 := by decide
+  have hrlm : 8 * RANK_LOOKUP_MAX = 14336 := by decide
   have hwdp0S : wotsBuildDpMaxSteps 0 = 32225 := rfl
   have hwdp1S : wotsBuildDpMaxSteps 1 = 25667 := rfl
   have hwdp0C : wotsBuildDpMaxCycles 0 = 35255 := rfl
   have hwdp1C : wotsBuildDpMaxCycles 1 = 28011 := rfl
   exact ⟨1 + 1 + kW0 + 1 + 1 + kW1 + 1 + (78 + kEr),
-         1 + 1 + cW0 + 1 + 1 + cW1 + 1 + (180 + kEr),
+         1 + 1 + cW0 + 1 + 1 + cW1 + 1 + (132 + kEr),
          s9, by omega, by omega,
          Steps.of_eq ((((((hstW0a.trans hstJW0).trans hstW0).trans hstW1a).trans hstJW1).trans hstW1).trans (hstJE.trans hst9)) (by omega) (by omega),
          hpc9', hsp9, hpos9, hd1_9,
@@ -1086,8 +1086,8 @@ private theorem verify_phase2 (s₀ : MachineState) (pk : PublicKey)
                match topRes with
                | none => pure none
                | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none)
-      186136
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 529184) := by
+      178000
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 521000) := by
   have hsubChk : CodeAt verifyImage (TP 28) vrBlkHMsgChk :=
     CodeAt.sub codeAt_verifyTop 28 1 (by rw [verifyTopCode_len]; decide)
   have hsubW0 : CodeAt verifyImage (TP 43) vrBlkWdp0 :=
@@ -1272,8 +1272,8 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
                 match topRes with
                 | none => pure none
                 | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none)
-      186236
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 529384) := by
+      178100
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles ≤ 521200) := by
   have hsubRI : CodeAt verifyImage (TP 4) vrBlkRIdx :=
     CodeAt.sub codeAt_verifyTop 4 1 (by rw [verifyTopCode_len]; decide)
   have hsubHM : CodeAt verifyImage (TP 6) vrBlkHMsg :=
@@ -1382,8 +1382,8 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
   have hPre : Steps verifyImage s (1 + 1 + 7 + 20) (1 + 1 + 7 + 20) s4 :=
     Steps.of_eq (((hst1.trans hstJ).trans hst3).trans hst4) (by omega) (by omega)
   have hHMsgRun := SimRun.steps_then hPre (SimRun.of_hash hfEcall hs4_5 hvalid hquery)
-  refine (SimRun.bind hHMsgRun (m₂ := 186136)
-    (P₂ := fun _ _ _ t o c => HaltOut t o ∧ c.cycles ≤ 529184)
+  refine (SimRun.bind hHMsgRun (m₂ := 178000)
+    (P₂ := fun _ _ _ t o c => HaltOut t o ∧ c.cycles ≤ 521000)
     (fun sHash mAns _ ⟨_, ⟨hsHash_eq, _⟩, _, _⟩ _ => by
       subst hsHash_eq
       have hpcH : (writeHash s4 mAns).pc = TP 27 := by rw [writeHash_pc, hpc4]; decide
@@ -1410,10 +1410,13 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
     SECTION 9: Tables, `unpack_sig` (words `0..3`) and the master `SimRun`
     ============================================================================ -/
 
-/-- Universal verification cycle ceiling for the block-55 gamma table.
-    The prior 569000 bound grows by eight times the gap-bound delta (2793 - 1777),
-    plus eight extra load instructions and the 48 additional DIVU/REMU cycles. -/
-def VERIFY_CYCLES_MAX : Nat := 577184
+/-- Proved worst-case `verify` cycle count (accept path; every reject path is cheaper):
+    `(1 + 173) + (1 + 15,429) + (1 + 31,953) + 1` (tables, `unpack_sig`, `bnez`)
+    `+ 1 + (1 + 7) + 20 + 130` (`R`, `H_msg` block and compression)
+    `+ (1 + 55) + 1 + 31 + (2 + 35,255) + (2 + 28,011) + (1 + 132 + 14,336)` (gate, `auth[3][8]`, WOTS DP, ranks)
+    `+ 112,258 + (1 + 328,609) + 9` (BGS FTS, HT loop, PK check) `+ 1` (halting `ecall`)
+    `= 566,423 ≤ 567,000 ≤ C_LIMIT = 577,600`. -/
+def VERIFY_CYCLES_MAX : Nat := 569000
 
 theorem verify_cycles_max_le : VERIFY_CYCLES_MAX ≤ C_LIMIT := by decide
 
@@ -1429,7 +1432,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
     (hpk₀ : ∀ k < 2, s₀.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64)
     (hmsg₀ : ∀ k < 4, s₀.getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) = msg.extractLsb' (64 * k) 64) :
     SimRun verifyImage s₀ (verifyIdeal (msg, pk, sig))
-      228136
+      220000
       (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 1 ≤ VERIFY_CYCLES_MAX) := by
   -- (a) jal init_tables + init_tables (173 steps, 173 cycles)
   have hstJ1 := vrCallIT s₀ (by rw [hpc₀]; decide)
@@ -1552,7 +1555,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
 
 /-- Entry adapter from `initialState submission .verify` to the abstract-state master simulation. -/
 private theorem verify_simRun (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES) :
-    SimRun verifyImage (initialState submission .verify (msg, pk, sig)) (verifyIdeal (msg, pk, sig)) 228136
+    SimRun verifyImage (initialState submission .verify (msg, pk, sig)) (verifyIdeal (msg, pk, sig)) 220000
       (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 1 ≤ VERIFY_CYCLES_MAX) :=
   verify_simRun_aux msg pk sig _
     (initialState_verify_pc msg pk sig) (initialState_verify_sp msg pk sig)
@@ -1563,7 +1566,7 @@ private theorem verify_simRun (msg : Message) (pk : PublicKey) (sig : Bytes S_BY
     (fun k hk => initialState_verify_pk msg pk sig k hk)
     (fun k hk => initialState_verify_msg msg pk sig k hk)
 
-/-- Lockstep simulation with the proved worst-case cycle count `VERIFY_CYCLES_MAX = 577,184`. -/
+/-- Lockstep simulation with the proved worst-case cycle count `VERIFY_CYCLES_MAX = 567,000`. -/
 theorem verify_execSim_tight (input : Input submission.sizes .verify) :
     ExecSim (fun e idealOut blks _calls =>
       (if e.exit = .success then some () else none) = idealOut ∧
@@ -1572,7 +1575,7 @@ theorem verify_execSim_tight (input : Input submission.sizes .verify) :
       (Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify input))
       (verifyIdeal input) := by
   rcases input with ⟨msg, pk, sig⟩
-  refine (verify_simRun msg pk sig).halt (by decide : 228136 + 1 ≤ CYCLE_LIMIT) ?_
+  refine (verify_simRun msg pk sig).halt (by decide : 220000 + 1 ≤ CYCLE_LIMIT) ?_
   intro t idealOut c ⟨⟨hf, hx5, hout⟩, hcy⟩ _
   refine ⟨hf, hx5, ?_, rfl, hcy⟩
   by_cases h0 : t.getReg .x10 = 0#64
@@ -1630,7 +1633,7 @@ theorem verify_calls (h : Hash) (input : Input submission.sizes .verify) :
   rw [calls_run_verify, image_verify, idealProgram_verify]
   exact le_of_eq ((verify_execSim input).hashCalls_eq h).symm
 
-/-- Sharper than the certificate needs: `≤ 577,184` cycles (`≤ 577,600`). -/
+/-- Sharper than the certificate needs: `≤ 567,000` cycles (`≤ 577,600`). -/
 theorem verify_cycles_tight : submission.VerificationCycles VERIFY_CYCLES_MAX := by
   intro h input
   rw [(run_verify_eval_fields h submission input).2.2, image_verify]

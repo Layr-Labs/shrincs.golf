@@ -130,9 +130,9 @@ theorem KG_PC_hbt_tree_done_eq_images : KG_PC_hbt_tree_done = Images.KG_PC_hbt_t
 theorem KG_PC_hbt_pad_leaf_eq_images : KG_PC_hbt_pad_leaf = Images.KG_PC_hbt_pad_leaf := rfl
 theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
-/-! ## `signImage`: 2219 words (8876 B) -/
+/-! ## `signImage`: 2205 words (8820 B) -/
 
-def SG_WORDS : Nat := 2219
+def SG_WORDS : Nat := 2205
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 
@@ -298,16 +298,16 @@ def SG_PC_hbol_cp : BitVec 64 := 0x3058#64
 def SG_PC_hbol_zp : BitVec 64 := 0x3084#64
 def SG_PC_hbol_zp_done : BitVec 64 := 0x3090#64
 def SG_PC_ht_sign_l3_leaf : BitVec 64 := 0x30c0#64
-def SG_PC_hsl3_chain : BitVec 64 := 0x30e0#64
-def SG_PC_hsl3_odd : BitVec 64 := 0x3178#64
-def SG_PC_hsl3_seed_ok : BitVec 64 := 0x3188#64
-def SG_PC_hsl3_put : BitVec 64 := 0x31e0#64
-def SG_PC_hsl3_auth : BitVec 64 := 0x31f4#64
-def SG_PC_gamma_select_body : BitVec 64 := 0x3250#64
-def SG_PC_gs_gap : BitVec 64 := 0x325c#64
-def SG_PC_gs_bit : BitVec 64 := 0x3264#64
-def SG_PC_gs_nz : BitVec 64 := 0x3290#64
-def SG_PC_gs_ret : BitVec 64 := 0x32a4#64
+def SG_PC_hsl3_chain : BitVec 64 := 0x30d4#64
+def SG_PC_hsl3_odd : BitVec 64 := 0x3158#64
+def SG_PC_hsl3_seed_ok : BitVec 64 := 0x3164#64
+def SG_PC_hsl3_put : BitVec 64 := 0x31b4#64
+def SG_PC_hsl3_auth : BitVec 64 := 0x31c8#64
+def SG_PC_gamma_select_body : BitVec 64 := 0x321c#64
+def SG_PC_gs_gap : BitVec 64 := 0x3228#64
+def SG_PC_gs_bit : BitVec 64 := 0x3230#64
+def SG_PC_gs_nz : BitVec 64 := 0x325c#64
+def SG_PC_gs_ret : BitVec 64 := 0x3270#64
 
 def SG_IDX_start : Nat := 0
 def SG_LEN_start : Nat := 355
@@ -536,17 +536,17 @@ theorem codeAt_SG_ht_build_one_leaf : CodeAt signImage SG_PC_ht_build_one_leaf S
       from rfl) ▸ List.take_prefix _ _⟩
 
 def SG_IDX_ht_sign_l3_leaf : Nat := 2096
-def SG_LEN_ht_sign_l3_leaf : Nat := 100
-def SG_CODE_ht_sign_l3_leaf : List (BitVec 32) := (signCode.drop 2096).take 100
+def SG_LEN_ht_sign_l3_leaf : Nat := 87
+def SG_CODE_ht_sign_l3_leaf : List (BitVec 32) := (signCode.drop 2096).take 87
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_ht_sign_l3_leaf : CodeAt signImage SG_PC_ht_sign_l3_leaf SG_CODE_ht_sign_l3_leaf :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_ht_sign_l3_leaf.toNat - 0x1000) / 4)).take SG_CODE_ht_sign_l3_leaf.length = SG_CODE_ht_sign_l3_leaf
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_gamma_select_body : Nat := 2196
-def SG_LEN_gamma_select_body : Nat := 23
-def SG_CODE_gamma_select_body : List (BitVec 32) := (signCode.drop 2196).take 23
+def SG_IDX_gamma_select_body : Nat := 2183
+def SG_LEN_gamma_select_body : Nat := 22
+def SG_CODE_gamma_select_body : List (BitVec 32) := (signCode.drop 2183).take 22
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_gamma_select_body : CodeAt signImage SG_PC_gamma_select_body SG_CODE_gamma_select_body :=
   ⟨by decide, by decide, by decide,
@@ -726,9 +726,9 @@ theorem SG_PC_gs_bit_eq_images : SG_PC_gs_bit = Images.SG_PC_gs_bit := rfl
 theorem SG_PC_gs_nz_eq_images : SG_PC_gs_nz = Images.SG_PC_gs_nz := rfl
 theorem SG_PC_gs_ret_eq_images : SG_PC_gs_ret = Images.SG_PC_gs_ret := rfl
 
-/-! ## `verifyImage`: 1638 words (6552 B) -/
+/-! ## `verifyImage`: 1637 words (6548 B) -/
 
-def VR_WORDS : Nat := 1638
+def VR_WORDS : Nat := 1637
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 
@@ -1064,8 +1064,8 @@ theorem codeAt_VR_unpack_sig : CodeAt verifyImage VR_PC_unpack_sig VR_CODE_unpac
       from rfl) ▸ List.take_prefix _ _⟩
 
 def VR_IDX_gamma_select_body : Nat := 1615
-def VR_LEN_gamma_select_body : Nat := 23
-def VR_CODE_gamma_select_body : List (BitVec 32) := (verifyCode.drop 1615).take 23
+def VR_LEN_gamma_select_body : Nat := 22
+def VR_CODE_gamma_select_body : List (BitVec 32) := (verifyCode.drop 1615).take 22
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_gamma_select_body : CodeAt verifyImage VR_PC_gamma_select_body VR_CODE_gamma_select_body :=
   ⟨by decide, by decide, by decide,

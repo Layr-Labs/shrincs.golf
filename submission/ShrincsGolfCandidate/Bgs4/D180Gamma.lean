@@ -10,7 +10,7 @@ def gammaHalfword (i : Nat) : BitVec 16 :=
   gammaByte (i + 1) ++ gammaByte i
 
 def gammaBit (p : Word) : Word :=
-  ((gammaByte (392 + p.toNat / 8)).zeroExtend 64 >>> ((p &&& 7#64).toNat % 64)) &&& 1#64
+  ((gammaByte (672 + p.toNat / 8)).zeroExtend 64 >>> ((p &&& 7#64).toNat % 64)) &&& 1#64
 
 structure GammaGap where
   pos : Word
@@ -23,7 +23,7 @@ structure GammaGap where
 def gammaRead : Nat → Word → Word → Word → Option GammaGap
   | 0, _, _, _ => none
   | fuel + 1, p, a, remaining =>
-      if p.toNat < 12344 then
+      if p.toNat < 12180 then
         let a' := (a <<< 1) + gammaBit p
         let next := (if a' = 0 then remaining + 2 else remaining) + (-1 : Word)
         let cost := if a' = 0 then 13 else 12
@@ -50,7 +50,7 @@ def gammaWalk : Nat → GammaCursor → Option GammaCursor
   | 0, c => some c
   | n + 1, c => (gammaAdvance c).bind (gammaWalk n)
 
-def gammaMaxGapCycles : Nat := 2793
+def gammaMaxGapCycles : Nat := 1777
 
 def gammaCheckRow (i : Nat) (c : GammaCursor) : Bool :=
   c.rank.toNat == d180SelN i && c.cost ≤ gammaMaxGapCycles
@@ -64,8 +64,8 @@ def gammaCheckFrom : Nat → Nat → GammaCursor → Bool
         | some next => gammaCheckFrom n (i + 1) next
 
 def gammaCheckBlock (b : Nat) : Bool :=
-  if b < 98 then
-    gammaCheckFrom (min 54 (5351 - 55 * b)) (55 * b) (gammaAnchor b)
+  if b < 168 then
+    gammaCheckFrom (min 31 (5351 - 32 * b)) (32 * b) (gammaAnchor b)
   else true
 
 set_option maxRecDepth 10000 in
@@ -97,14 +97,14 @@ theorem gammaCheckFrom_spec {fuel i : Nat} {c : GammaCursor}
 /-- Every legal lookup returns the original rank. The same check bounds the
     gap-loop cost of every prefix in every anchor block. -/
 theorem gammaLookup_spec (k : Nat) (hk : k < 5352) :
-    ∃ out, gammaWalk (k % 55) (gammaAnchor (k / 55)) = some out ∧
+    ∃ out, gammaWalk (k % 32) (gammaAnchor (k / 32)) = some out ∧
       out.rank.toNat = d180Sel k ∧ out.cost ≤ gammaMaxGapCycles := by
-  have hb : k / 55 < 98 := by omega
-  have hi : 55 * (k / 55) + k % 55 = k := Nat.div_add_mod k 55
-  have hblock := allBelow_spec gammaCheckBlock 8 0 gammaCheck (k / 55) (by omega)
+  have hb : k / 32 < 168 := by omega
+  have hi : 32 * (k / 32) + k % 32 = k := Nat.div_add_mod k 32
+  have hblock := allBelow_spec gammaCheckBlock 8 0 gammaCheck (k / 32) (by omega)
   simp only [Nat.zero_add, gammaCheckBlock, hb, if_true] at hblock
   obtain ⟨out, hout, hrow⟩ := gammaCheckFrom_spec hblock
-    (by omega : k % 55 ≤ min 54 (5351 - 55 * (k / 55)))
+    (by omega : k % 32 ≤ min 31 (5351 - 32 * (k / 32)))
   rw [hi, gammaCheckRow, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hrow
   exact ⟨out, hout, hrow.1.trans (d180SelByte_eq k hk).symm, hrow.2⟩
 

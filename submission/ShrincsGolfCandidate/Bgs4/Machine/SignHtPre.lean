@@ -516,7 +516,7 @@ theorem HbufTail.of_memEq {s t : MachineState} {tree : Nat} {cur : Node × Node}
 
 theorem staticFree_hwMem : ∀ r ∈ hwMem, StaticFree r := by
   intro r hr; simp only [hwMem, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl <;> simp [StaticFree, SEL_LO]
+  rcases hr with rfl | rfl <;> simp [StaticFree, SEQ_LO]
 
 theorem hwTrial (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
     (l tree leaf ctr targetCarry : Nat) (cur : Node × Node)
@@ -805,7 +805,7 @@ theorem hwSearch (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
 
 /-- Footprint of `htPre`. -/
 def preMem : List (Nat × Nat) :=
-  [(0x1000, 0x11c0), (0x1200, 0x1220), (0x2800, 0x2980), (0x2a00, 0x2a10), (SEL_LO - 32, SEL_LO)]
+  [(0x1000, 0x11c0), (0x1200, 0x1220), (0x2800, 0x2980), (0x2a00, 0x2a10), (SEQ_LO - 32, SEQ_LO)]
 
 def preClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
@@ -814,7 +814,7 @@ def preClob : List Reg :=
 theorem staticFree_preMem : ∀ r ∈ preMem, StaticFree r := by
   intro r hr
   simp only [preMem, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl <;> (simp only [StaticFree, SEL_LO]; omega)
+  rcases hr with rfl | rfl | rfl | rfl | rfl <;> (simp only [StaticFree, SEQ_LO]; omega)
 
 private theorem l3_sib_addr (leaf : Nat) (hlf : leaf < 512) :
     (((BitVec.ofNat 64 leaf ^^^ 1#64) + 512#64) <<< 5 + 524296#64) =
@@ -904,7 +904,7 @@ theorem htPre (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
       have hk : ∀ a : Word, 0x2a40 ≤ a.toNat → a.toNat < 0x2a80 → s3.getMem a = s.getMem a := fun a h1 h2 =>
         hmem_s3 a (fun r hr => by
           simp only [preMem, List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl | rfl | rfl | rfl <;> (simp only [SEL_LO]; omega))
+          rcases hr with rfl | rfl | rfl | rfl | rfl <;> (simp only [SEQ_LO]; omega))
       obtain ⟨c0, c1, c2, c3, c4, c5⟩ := hch
       exact ⟨(hk _ (by decide) (by decide)).trans c0, (hk _ (by decide) (by decide)).trans c1,
         (hk _ (by decide) (by decide)).trans c2, (hk _ (by decide) (by decide)).trans c3,
@@ -987,10 +987,10 @@ theorem htPre (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
       simp only [s2, MachineState.getMem_setPC, MachineState.getMem_setReg, hmem1b, hmem1]
     have hs2r : ∀ rg, rg ≠ .x1 → s2.getReg rg = s1b.getReg rg := fun rg h => by
       simp only [s2, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ .x1 rg _ (Ne.symm h)
-    have hsp2 : s2.getReg .x2 = SEL_BASE := by
+    have hsp2 : s2.getReg .x2 = SEQ_BASE := by
       rw [hs2r .x2 (by decide), hregs1b .x2 (by decide), hregs1 .x2 (by decide), hstat.sp]
     have hbol := htBuildOneLeaf_spec (skSeedOf sk) l (remPos / 2 ^ htHeight l) ((remPos % 2 ^ htHeight l) ^^^ 1)
-      SEL_BASE hl hsib_lt (by decide) (by decide) (by decide) s2 rfl hsp2
+      SEQ_BASE hl hsib_lt (by decide) (by decide) (by decide) s2 rfl hsp2
       ((hs2r .x9 (by decide)).trans hs1b_9)
       ((hs2r .x18 (by decide)).trans ((hregs1b .x18 (by decide)).trans hs1_18))
       ((hs2r .x22 (by decide)).trans hs1b_22)
@@ -1036,7 +1036,7 @@ theorem htPre (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
             · exact ha (0x1200, 0x1220) (by simp [preMem])
             · exact ha (0x2800, 0x2980) (by simp [preMem])
             · exact ha (0x2a00, 0x2a10) (by simp [preMem])
-            · rw [show SEL_BASE.toNat = SEL_LO from rfl]; exact ha (SEL_LO - 32, SEL_LO) (by simp [preMem])), hs2m]
+            · rw [show SEQ_BASE.toNat = SEQ_LO from rfl]; exact ha (SEQ_LO - 32, SEQ_LO) (by simp [preMem])), hs2m]
         obtain ⟨u, hstU, hu⟩ := hCont s3 (merkleNodeOf sibAns.1) hpc3 (inMerkle_merkleNodeOf sibAns.1)
           ((hregsJ .x15 (by simp)).trans h15) hregs_s3 hmem_s3
           ((hregsJ .x18 (by simp)).trans ((hregsB .x18 (by decide)).trans ((hs2r .x18 (by decide)).trans ((hregs1b .x18 (by decide)).trans hs1_18))))
@@ -1142,7 +1142,7 @@ def narrRng (i j : Nat) : Nat × Nat := (0x3000 + 32 * i, 0x3000 + 32 * j + 24)
 /-- Memory written by `ht_build_tree` / `ht_sign_l3_leaf` for layer `l`. -/
 def treeMem (l : Nat) : List (Nat × Nat) :=
   [(0x1000, 0x11c0), (0x1200, 0x1220), (0x1600, 0x1740), (0x2800, 0x2980), (0x2a00, 0x2a80),
-   (SEL_LO - 48, SEL_LO),
+   (SEQ_LO - 48, SEQ_LO),
    narrRng (8 + l) (8 + l),
    narrRng (13 + htOthBase l) (13 + htOthBase l + htL l - 2),
    narrRng (141 + htAuthBase l) (141 + htAuthBase l + htHeight l - 1)]
@@ -1151,10 +1151,10 @@ theorem treeMem_gap (l a : Nat) (h1 : 0x1220 ≤ a) (h2 : a < 0x1600) :
     ∀ r ∈ treeMem l, a < r.1 ∨ r.2 ≤ a := by
   intro r hr
   simp only [treeMem, narrRng, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [SEL_LO]; omega)
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [SEQ_LO]; omega)
 
 theorem hbtFrame_memEq {l leaf sI : Nat} (hl : l < 4) (hsI : sI < htL l) {u t : MachineState}
-    (hsp : u.getReg .x2 = SEL_BASE)
+    (hsp : u.getReg .x2 = SEQ_BASE)
     (h : BuildTree.HbtMemFrame (u.getReg .x2) (BuildTree.hbtWritten (some leaf) l (13 + htOthBase l)
       (141 + htAuthBase l) sI (htL l) (htHeight l)) u t) :
     MemEqOutside (treeMem l) u t := by
@@ -1180,10 +1180,10 @@ theorem hbtFrame_memEq {l leaf sI : Nat} (hl : l < 4) (hsI : sI < htL l) {u t : 
     · exact ha _ (by simp [treeMem])
     · exact ha _ (by simp [treeMem])
     · exact ha _ (by simp [treeMem])
-    · rw [show SEL_BASE.toNat = SEL_LO from rfl]; exact ha _ (by simp [treeMem])
+    · rw [show SEQ_BASE.toNat = SEQ_LO from rfl]; exact ha _ (by simp [treeMem])
 
 theorem hsl3Frame_memEq {sI : Nat} (hsI : sI < 22) {u t : MachineState}
-    (hsp : u.getReg .x2 = SEL_BASE)
+    (hsp : u.getReg .x2 = SEQ_BASE)
     (hnarr : BuildTree.NarrEqExcept (fun j => (∃ ci < 22, j = chainIdxNat 3 (13 + htOthBase 3) sI ci) ∨
       (∃ h < 9, j = (141 + htAuthBase 3) + h)) u t)
     (hhi : BuildTree.HighMemEqOutside [(0x1000, 0x1040), (0x1200, 0x1220), (0x2a00, 0x2a10),
@@ -1209,7 +1209,7 @@ theorem hsl3Frame_memEq {sI : Nat} (hsI : sI < 22) {u t : MachineState}
     · have := ha (0x1000, 0x11c0) (by simp [treeMem]); omega
     · exact ha (0x1200, 0x1220) (by simp [treeMem])
     · have := ha (0x2a00, 0x2a80) (by simp [treeMem]); omega
-    · have := ha (SEL_LO - 48, SEL_LO) (by simp [treeMem]); rw [show SEL_BASE.toNat = SEL_LO from rfl]; omega
+    · have := ha (SEQ_LO - 48, SEQ_LO) (by simp [treeMem]); rw [show SEQ_BASE.toNat = SEQ_LO from rfl]; omega
 
 theorem getD_removeAt (i j : Nat) (xs : List Node) (hi : i < xs.length) :
     (removeAt i xs).getD j 0 = if j < i then xs.getD j 0 else xs.getD (j + 1) 0 := by
@@ -1267,7 +1267,7 @@ theorem getD_app_right' {α : Type} (l l' : List α) (d : α) (n : Nat) (h : l.l
 theorem staticFree_okMem (l : Nat) (hl : l < 4) : ∀ r ∈ okMem l, StaticFree r := by
   intro r hr
   simp only [okMem, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl <;> (simp only [StaticFree, SEL_LO]; omega)
+  rcases hr with rfl | rfl <;> (simp only [StaticFree, SEQ_LO]; omega)
 
 theorem digits_toNat (i : Nat) (hi : i < 24) : (ADDR_DIGITS + BitVec.ofNat 64 i).toNat = 0x1300 + i := by
   simp only [ADDR_DIGITS, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
@@ -1331,7 +1331,7 @@ theorem htTree (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
       simp only [u1, MachineState.getMem_setPC, MachineState.getMem_setReg]
     have hu1r : ∀ rg, rg ≠ .x1 → u1.getReg rg = u.getReg rg := fun rg h => by
       simp only [u1, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ .x1 rg _ (Ne.symm h)
-    have hsp1 : u1.getReg .x2 = SEL_BASE := (hu1r .x2 (by decide)).trans hsp
+    have hsp1 : u1.getReg .x2 = SEQ_BASE := (hu1r .x2 (by decide)).trans hsp
     have hbt := BuildTree.htBuildTreeMerged_spec BuildTree.htBuildTreeLayout_sign (skSeedOf sk) l tree (htHeight l)
       (13 + htOthBase l) (141 + htAuthBase l) sI (some leaf) (some (htVf v)) hl (by omega) hh1 hh2
       (fun tl htl => by cases htl; exact hleaf) (fun tl htl => by cases htl; exact hpres) u1 rfl
@@ -1380,7 +1380,7 @@ theorem htTree (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
       simp only [u1, MachineState.getMem_setPC, MachineState.getMem_setReg]
     have hu1r : ∀ rg, rg ≠ .x1 → u1.getReg rg = u.getReg rg := fun rg h => by
       simp only [u1, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ .x1 rg _ (Ne.symm h)
-    have hsp1 : u1.getReg .x2 = SEL_BASE := (hu1r .x2 (by decide)).trans hsp
+    have hsp1 : u1.getReg .x2 = SEQ_BASE := (hu1r .x2 (by decide)).trans hsp
     have hlf512 : leaf < 512 := by rw [hl3] at hleaf; exact hleaf
     have hsI22 : sI < 22 := by rw [hl3] at hsI'; exact hsI'
     have hvf22 : ∀ ci < 22, htVf v ci ≤ 42 := fun ci hci => by

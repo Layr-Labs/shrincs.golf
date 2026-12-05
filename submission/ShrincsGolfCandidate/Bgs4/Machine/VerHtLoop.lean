@@ -150,7 +150,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hauth0 : Auth0Carried p) (sp : Word)
   have hsp_lo : 0x6000 ≤ sp.toNat := by have := hsp_ok.1; omega
   have hsp_lo_vt : 0x5d000 + 32 ≤ sp.toNat := by have := hsp_ok.1; omega
   have hsp_lo_unr : 0x5d000 + 96 ≤ sp.toNat := by have := hsp_ok.1; omega
-  have hsp_hi : sp.toNat ≤ MEMORY_BYTES := by have := hsp_ok.2.1; unfold SEL_LO MEMORY_BYTES at *; omega
+  have hsp_hi : sp.toNat ≤ MEMORY_BYTES := by have := hsp_ok.2.1; unfold SEQ_LO MEMORY_BYTES at *; omega
   intro rem
   induction rem with
   | zero => intro _ _ _ _ h1; omega

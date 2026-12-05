@@ -1206,4 +1206,13 @@ theorem uLvlMem_below_sel (ptr : Word) (hp : PtrOk ptr) : ∀ r ∈ uLvlMem ptr,
   unfold SEL_LO
   rcases hr with rfl | rfl | rfl | rfl | rfl <;> (dsimp only) <;> omega
 
+/-- The reduce's frame never touches the signer's gamma stream, any `NARR` slot outside `141..143`, or the
+    owner-tree scratch beyond `HBUF`/`HOUT`. -/
+theorem uLvlMem_below_seq (ptr : Word) (hp : PtrOk ptr) : ∀ r ∈ uLvlMem ptr, r.2 ≤ SEQ_LO := by
+  intro r hr
+  have := hp.2.2
+  simp only [uLvlMem, List.mem_cons, List.not_mem_nil, or_false] at hr
+  unfold SEQ_LO
+  rcases hr with rfl | rfl | rfl | rfl | rfl <;> (dsimp only) <;> omega
+
 end ShrincsGolfCandidate.Bgs4.Machine.BgsMerkleReduce

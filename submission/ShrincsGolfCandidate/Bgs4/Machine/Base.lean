@@ -793,7 +793,7 @@ set_option maxRecDepth 100000 in
 theorem codeAt_wotsUnrank_verify : CodeAt verifyImage AutoLayout.VR_PC_wots_unrank wotsUnrankCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_sign : CodeAt signImage AutoLayout.SG_PC_gamma_select_body (gammaSelectCode.drop 2) :=
+theorem codeAt_seqSelect_sign : CodeAt signImage AutoLayout.SG_PC_gamma_select_body (seqSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_gammaSelect_verify : CodeAt verifyImage AutoLayout.VR_PC_gamma_select_body (gammaSelectCode.drop 2) :=
@@ -1726,23 +1726,23 @@ theorem MemEqOutside.getWord32 {ranges : List (Nat × Nat)} {s t : MachineState}
 
 /-! ### D180 select table frame (`SelTableAt`)
 
-`initialState` loads `d180GammaData` (`1,935` B, block-55 Elias-gamma gaps and anchor pairs) at
-`dataBase = SEL_BASE = 0xfff870` with `writeBytesAsWords`; no image stores into `[0xfff870, 2^24)` (the
+`initialState` loads `d180GammaData` (`2,195` B: anchors, then the gamma gaps) into the verifier at
+`dataBase = SEL_BASE = 0xfff760` with `writeBytesAsWords`; no image stores into `[0xfff760, 2^24)` (the
 stack grows down from `SEL_BASE`). `SelTableAt s` says the table bytes are intact in `s`. It is established by
 `SelTableAt.of_writeBytesAsWords`, survives the input loads below it (`SelTableAt.writeBytesAsWords_below`)
 and the `.x2` setup (`SelTableAt.setReg`), and is carried across any run whose memory frame lies below
-`0xfff870` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`). -/
+`0xfff760` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`). -/
 
 /-- First byte address of the D180 select table (`= SEL_BASE.toNat = dataBase signImage`). -/
-def SEL_LO : Nat := 0xfff870
+def SEL_LO : Nat := 0xfff760
 
 theorem SEL_BASE_toNat : SEL_BASE.toNat = SEL_LO := rfl
 
-/-- The `1,935`-byte D180 gamma table is intact at `SEL_BASE`. -/
+/-- The `10,704`-byte D180 select table is intact at `SEL_BASE`. -/
 def SelTableAt (s : MachineState) : Prop :=
-  ∀ i < 1935, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
+  ∀ i < 2195, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
 
-theorem sel_addr_toNat (i : Nat) (hi : i < 1935) :
+theorem sel_addr_toNat (i : Nat) (hi : i < 2195) :
     (SEL_BASE + BitVec.ofNat 64 i).toNat = SEL_LO + i := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, SEL_BASE_toNat, SEL_LO]; omega
 
@@ -1754,7 +1754,7 @@ theorem SelTableAt.of_writeBytesAsWords (s : MachineState) :
     (by rw [SEL_BASE_toNat, hlen]; decide) i (by omega)]
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
 
-/-- Any state transformation that leaves every dword at `≥ 0xfff870` alone preserves the table. -/
+/-- Any state transformation that leaves every dword at `≥ 0xfff760` alone preserves the table. -/
 theorem SelTableAt.of_getMem_eq {s t : MachineState} (h : SelTableAt s)
     (heq : ∀ a : Word, SEL_LO ≤ a.toNat → t.getMem a = s.getMem a) : SelTableAt t := by
   intro i hi
@@ -1776,7 +1776,7 @@ theorem SelTableAt.setPC {s : MachineState} (h : SelTableAt s) (p : Word) :
     SelTableAt (s.setPC p) :=
   h.of_getMem_eq fun _ _ => MachineState.getMem_setPC
 
-/-- Loading an input buffer that ends at or below `0xfff870` keeps the table. -/
+/-- Loading an input buffer that ends at or below `0xfff760` keeps the table. -/
 theorem SelTableAt.writeBytesAsWords_below {s : MachineState} (h : SelTableAt s)
     (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ SEL_LO) :
     SelTableAt (s.writeBytesAsWords base bs) := by
@@ -1784,6 +1784,65 @@ theorem SelTableAt.writeBytesAsWords_below {s : MachineState} (h : SelTableAt s)
   have h1 := congrArg BitVec.toNat heq
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold SEL_LO at hb; omega : 8 * k < 2 ^ 64),
     Nat.mod_eq_of_lt (by unfold SEL_LO at hb; omega)] at h1
+  omega
+
+/-! ### Signer's gamma stream frame (`SeqTableAt`)
+
+The signer's image data is `d180SeqData` (`1,576` B) at `dataBase = SEQ_BASE = 0xfff9d0`, where its `sp`
+also starts. `SeqTableAt` is the sign-side twin of `SelTableAt`: established by the initial load, kept by
+the input loads below it and by every run whose memory frame lies below `SEQ_LO`. -/
+
+/-- First byte address of the signer's gamma stream (`= SEQ_BASE.toNat = dataBase signImage`). -/
+def SEQ_LO : Nat := 0xfff9d0
+
+theorem SEQ_BASE_toNat : SEQ_BASE.toNat = SEQ_LO := rfl
+
+/-- The `1,576`-byte anchorless gamma stream is intact at `SEQ_BASE`. -/
+def SeqTableAt (s : MachineState) : Prop :=
+  ∀ i < 1576, s.getByte (SEQ_BASE + BitVec.ofNat 64 i) = d180SeqData.getD i 0#8
+
+theorem seq_addr_toNat (i : Nat) (hi : i < 1576) :
+    (SEQ_BASE + BitVec.ofNat 64 i).toNat = SEQ_LO + i := by
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, SEQ_BASE_toNat, SEQ_LO]; omega
+
+theorem SeqTableAt.of_writeBytesAsWords (s : MachineState) :
+    SeqTableAt (s.writeBytesAsWords SEQ_BASE d180SeqData) := by
+  intro i hi
+  have hlen := d180SeqData_length
+  rw [getByte_writeBytesAsWords_eq s SEQ_BASE d180SeqData (by rw [SEQ_BASE_toNat]; decide)
+    (by rw [SEQ_BASE_toNat, hlen]; decide) i (by omega)]
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
+
+/-- Any state transformation that leaves every dword at `≥ 0xfff9d0` alone preserves the stream. -/
+theorem SeqTableAt.of_getMem_eq {s t : MachineState} (h : SeqTableAt s)
+    (heq : ∀ a : Word, SEQ_LO ≤ a.toNat → t.getMem a = s.getMem a) : SeqTableAt t := by
+  intro i hi
+  rw [← h i hi]
+  unfold MachineState.getByte
+  rw [heq]
+  rw [alignToDword_toNat, seq_addr_toNat i hi, SEQ_LO]; omega
+
+theorem SeqTableAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
+    (h : SeqTableAt s) (hm : MemEqOutside ranges s t) (hr : ∀ rng ∈ ranges, rng.2 ≤ SEQ_LO) :
+    SeqTableAt t :=
+  h.of_getMem_eq fun a ha => hm a fun rng hrng => Or.inr (by have := hr rng hrng; omega)
+
+theorem SeqTableAt.setReg {s : MachineState} (h : SeqTableAt s) (r : Reg) (v : Word) :
+    SeqTableAt (s.setReg r v) :=
+  h.of_getMem_eq fun _ _ => MachineState.getMem_setReg
+
+theorem SeqTableAt.setPC {s : MachineState} (h : SeqTableAt s) (p : Word) :
+    SeqTableAt (s.setPC p) :=
+  h.of_getMem_eq fun _ _ => MachineState.getMem_setPC
+
+/-- Loading an input buffer that ends at or below `0xfff9d0` keeps the stream. -/
+theorem SeqTableAt.writeBytesAsWords_below {s : MachineState} (h : SeqTableAt s)
+    (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ SEQ_LO) :
+    SeqTableAt (s.writeBytesAsWords base bs) := by
+  refine h.of_getMem_eq fun a ha => getMem_writeBytesAsWords_ne s base bs a fun k hk heq => ?_
+  have h1 := congrArg BitVec.toNat heq
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold SEQ_LO at hb; omega : 8 * k < 2 ^ 64),
+    Nat.mod_eq_of_lt (by unfold SEQ_LO at hb; omega)] at h1
   omega
 
 theorem accessValid_of_nat (a : Word) (w : Nat) (h1 : a.toNat + w ≤ MEMORY_BYTES)

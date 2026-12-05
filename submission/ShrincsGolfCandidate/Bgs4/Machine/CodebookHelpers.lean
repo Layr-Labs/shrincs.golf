@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.Bgs4.SchemeCodec
 import ShrincsGolfCandidate.Bgs4.Machine.Base
 import ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
 import ShrincsGolfCandidate.Bgs4.Machine.GammaSelect
+import ShrincsGolfCandidate.Bgs4.Machine.SeqSelect
 
 /-!
 # `S = 2,899 B` verified RV64IM specs for the shared codebook subroutines (`CodebookHelpers.lean`)
@@ -2121,12 +2122,12 @@ def bgsExtractRanksClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x
 def bgsExtractRanksMem : List (Nat × Nat) := [(0x1330, 0x1340)]
 
 /-- Parameterized `bgs_extract_ranks` code (`47` words): only word `43` (`jal t0, gamma_select_body`)
-    differs between `signImage` (`0x784012ef#32`) and `verifyImage` (`0x635002ef#32`). -/
+    differs between `signImage` (`0x750012ef#32`) and `verifyImage` (`0x635002ef#32`). -/
 def bgsExtractRanksCodeFor (call : BitVec 32) : List (BitVec 32) :=
   (bgsExtractRanksSignCode.take 43) ++ [call] ++ (bgsExtractRanksSignCode.drop 44)
 
 theorem bgsExtractRanksSignCode_eq :
-    bgsExtractRanksSignCode = bgsExtractRanksCodeFor 0x784012ef#32 := by decide
+    bgsExtractRanksSignCode = bgsExtractRanksCodeFor 0x750012ef#32 := by decide
 
 theorem bgsExtractRanksVerifyCode_eq :
     bgsExtractRanksVerifyCode = bgsExtractRanksCodeFor 0x635002ef#32 := by decide
@@ -2353,7 +2354,7 @@ private theorem berIndepM2 : allPcIndep berBlkM2 = true := rfl
 private theorem berIndepM3 : allPcIndep berBlkM3 = true := rfl
 
 private theorem berPresM1 : regFilePreserved [.x11, .x29] berSymM1.res.st.regs = true := rfl
-private theorem berPresM2 : regFilePreserved [.x7, .x14] berSymM2.res.st.regs = true := rfl
+private theorem berPresM2 : regFilePreserved [.x7] berSymM2.res.st.regs = true := rfl
 private theorem berPresM3 : regFilePreserved [] berSymM3.res.st.regs = true := rfl
 
 private theorem berMemNilM1 : berSymM1.res.st.mem = [] := rfl
@@ -2363,8 +2364,8 @@ private theorem berMemNilM3 : berSymM3.res.st.mem = [] := rfl
 private theorem decode_lhu_x31_x11_0 : decodeInstruction 0x0005df83#32 = some (.base (.LHU .x31 .x11 0#12)) := rfl
 private theorem decode_sh_x11_x7_0   : decodeInstruction 0x00759023#32 = some (.base (.SH .x11 .x7 0#12)) := rfl
 
-/-- Worst-case instruction count of one rank lookup; its cycles add six for DIVU/REMU. -/
-def RANK_LOOKUP_MAX : Nat := 11 + (5 + gammaMaxGapCycles)
+/-- Worst-case cost of one rank-lookup iteration in `ber_m`. -/
+def RANK_LOOKUP_MAX : Nat := 11 + (4 + gammaMaxGapCycles)
 
 private def selectLookupClob : List Reg :=
   [.x5, .x7, .x10, .x11, .x12, .x14, .x28, .x29, .x30, .x31]
@@ -2391,6 +2392,17 @@ private theorem alignedReturn44 (base : Word) (hal : base.toNat % 4 = 0) :
   calc
     x &&& ~~~1#64 = (x &&& ~~~1#64) ||| (x &&& 1#64) := by rw [hb, BitVec.or_zero]
     _ = x := by rw [← BitVec.and_or_distrib_left, BitVec.not_or_self, BitVec.and_allOnes]
+
+private theorem gammaBlockOffset32 (k : Nat) (hk : k < 5352) :
+    (BitVec.ofNat 64 k >>> 5) <<< 2 = BitVec.ofNat 64 (4 * (k / 32)) := by
+  have shift : BitVec.ofNat 64 k >>> 5 = BitVec.ofNat 64 (k / 32) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow,
+      bv_ofNat_toNat_of_lt (by omega : k < 2 ^ 64),
+      bv_ofNat_toNat_of_lt (by omega : k / 32 < 2 ^ 64)]
+  rw [shift, bv_ofNat_shl]
+  congr 1
+  omega
 
 private theorem rankSlotAddress {image : Image} {base : Word}
     (hsubM1 : CodeAt image (base + BitVec.ofNat 64 (4 * 35)) berBlkM1)
@@ -2451,21 +2463,21 @@ private theorem rankBlockShift {image : Image} {base : Word}
     (k : Nat) (s2 : MachineState) (hk : k < 5352)
     (hs2_pc : s2.pc = base + BitVec.ofNat 64 (4 * 39))
     (hs2_x31 : s2.getReg .x31 = BitVec.ofNat 64 k) :
-    ∃ t, Steps image s2 2 5 t ∧ t.pc = base + BitVec.ofNat 64 (4 * 41) ∧
-      t.getReg .x7 = BitVec.ofNat 64 (k / 55) ∧ t.getReg .x14 = 55#64 ∧ RegsPreserved [.x7, .x14] s2 t ∧
+    ∃ t, Steps image s2 2 2 t ∧ t.pc = base + BitVec.ofNat 64 (4 * 41) ∧
+      t.getReg .x7 = BitVec.ofNat 64 (4 * (k / 32)) ∧ RegsPreserved [.x7] s2 t ∧
       (∀ a, t.getMem a = s2.getMem a) := by
   have hst3 := symRun_reloc berSymM2 berIndepM2 hsubM2 s2 hs2_pc trivial
   set s3 := berSymM2.res.st.toState s2 (berSymM2.res.pc.eval s2 + (base + BitVec.ofNat 64 (4 * 39) - 0x1000#64))
   have hmem3 : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil berMemNilM2 s2 s3.pc
-  have hshiftRegs : RegsPreserved [.x7, .x14] s2 s3 := SymState.regsPreserved berPresM2 s2 s3.pc
+  have hshiftRegs : RegsPreserved [.x7] s2 s3 := SymState.regsPreserved berPresM2 s2 s3.pc
   have hs3_pc : s3.pc = base + BitVec.ofNat 64 (4 * 41) := by
     simp only [s3, SymState.toState_pc, berSymM2.res, E.eval]
     have hrel := bv_reloc_pc base (BitVec.ofNat 64 (4 * 39)) 0x8#64
     rwa [show BitVec.ofNat 64 (4 * 39) + 0x8#64 = BitVec.ofNat 64 (4 * 41) by decide] at hrel
-  have hs3_x7 : s3.getReg .x7 = BitVec.ofNat 64 (k / 55) := by
+  have hs3_x7 : s3.getReg .x7 = BitVec.ofNat 64 (4 * (k / 32)) := by
     simp only [s3, SymState.toState_getReg, berSymM2.res, RegFile.get, E.eval, BinOp.eval, hs2_x31]
-    exact rv64_divu_ofNat k 55 (by omega) (by decide) (by decide)
-  exact ⟨s3, hst3, hs3_pc, hs3_x7, rfl, hshiftRegs, hmem3⟩
+    exact gammaBlockOffset32 k hk
+  exact ⟨s3, hst3, hs3_pc, hs3_x7, hshiftRegs, hmem3⟩
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 600000 in
@@ -2477,25 +2489,56 @@ private theorem loadRankIndex {image : Image} {base : Word} {call : BitVec 32}
     (hpc : s.pc = base + BitVec.ofNat 64 (4 * 35))
     (hx6 : s.getReg .x6 = ADDR_RANKS) (hx29 : s.getReg .x29 = BitVec.ofNat 64 (n + 1))
     (hw : (s.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * n))).toNat = k) :
-    ∃ t, Steps image s 6 9 t ∧ t.pc = base + BitVec.ofNat 64 (4 * 41) ∧
-      t.getReg .x7 = BitVec.ofNat 64 (k / 55) ∧ t.getReg .x31 = BitVec.ofNat 64 k ∧ t.getReg .x14 = 55#64 ∧
+    ∃ t, Steps image s 6 6 t ∧ t.pc = base + BitVec.ofNat 64 (4 * 41) ∧
+      t.getReg .x7 = BitVec.ofNat 64 (4 * (k / 32)) ∧ t.getReg .x31 = BitVec.ofNat 64 k ∧
       t.getReg .x11 = ADDR_RANKS + BitVec.ofNat 64 (2 * n) ∧ t.getReg .x29 = BitVec.ofNat 64 n ∧
-      RegsPreserved [.x7, .x11, .x14, .x29, .x31] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
+      RegsPreserved [.x7, .x11, .x29, .x31] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
   obtain ⟨s1, hs1, hpc1, hx11_1, hx29_1, hreg1, hmem1⟩ :=
     rankSlotAddress hsubM1 n s hn hpc hx6 hx29
   obtain ⟨s2, hs2, hpc2, hx31_2, hreg2, hmem2⟩ :=
     rankSlotLoad hcode n k s1 hn hk hpc1 hx11_1 (by unfold MachineState.getHalfword; rw [hmem1]; exact hw)
-  obtain ⟨s3, hs3, hpc3, hx7_3, hx14_3, hreg3, hmem3⟩ :=
+  obtain ⟨s3, hs3, hpc3, hx7_3, hreg3, hmem3⟩ :=
     rankBlockShift hsubM2 k s2 hk hpc2 hx31_2
-  have hs : Steps image s 6 9 s3 := (hs1.trans hs2).trans hs3
+  have hs : Steps image s 6 6 s3 := (hs1.trans hs2).trans hs3
   have hmem : ∀ a, s3.getMem a = s.getMem a := fun a => (hmem3 a).trans ((hmem2 a).trans (hmem1 a))
   have hreg12 : RegsPreserved [.x11, .x29, .x31] s s2 :=
     hreg1.trans hreg2 (by decide) (by decide)
-  have hreg : RegsPreserved [.x7, .x11, .x14, .x29, .x31] s s3 :=
+  have hreg : RegsPreserved [.x7, .x11, .x29, .x31] s s3 :=
     hreg12.trans hreg3 (by decide) (by decide)
-  exact ⟨s3, hs, hpc3, hx7_3, (hreg3 .x31 (by decide)).trans hx31_2, hx14_3,
+  exact ⟨s3, hs, hpc3, hx7_3, (hreg3 .x31 (by decide)).trans hx31_2,
     (hreg3 .x11 (by decide)).trans ((hreg2 .x11 (by decide)).trans hx11_1),
     (hreg3 .x29 (by decide)).trans ((hreg2 .x29 (by decide)).trans hx29_1), hreg, hmem⟩
+
+/-- Worst-case cost of one rank-lookup iteration in the signer's `ber_m` (anchorless stream). -/
+def RANK_LOOKUP_MAX_SIGN : Nat := 11 + (4 + seqMaxCycles)
+
+/-- What one select call from `ber_m` (anchor prefix, `jal`, select body) provides, for a table at `TB`
+    described by `Tab`, with select cost at most `L`. -/
+def SelectCall (image : Image) (base TB : Word) (Tab : MachineState → Prop) (L : Nat) : Prop :=
+  ∀ (k : Nat) (s3 : MachineState), k < 5352 →
+    s3.pc = base + BitVec.ofNat 64 (4 * 41) →
+    s3.getReg .x7 = BitVec.ofNat 64 (4 * (k / 32)) →
+    s3.getReg .x31 = BitVec.ofNat 64 k →
+    s3.getReg .x2 = TB → Tab s3 →
+    ∃ (t : MachineState) (cost : Nat),
+      Steps image s3 (3 + cost) (3 + cost) t ∧ cost ≤ L ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 44) ∧ t.getReg .x7 = BitVec.ofNat 64 (d180Sel k) ∧
+      t.getReg .x11 = s3.getReg .x11 ∧ t.getReg .x29 = s3.getReg .x29 ∧
+      RegsPreserved ([.x5] ++ GammaSelect.Clob) s3 t ∧ (∀ a, t.getMem a = s3.getMem a)
+
+/-- The table survives every `bgs_extract_ranks` memory frame. -/
+def TabFrame (Tab : MachineState → Prop) : Prop :=
+  ∀ s t, Tab s → MemEqOutside bgsExtractRanksMem s t → Tab t
+
+theorem selTab_frame : TabFrame SelTableAt := fun _ _ hsel hmem =>
+  hsel.of_memEqOutside hmem (by
+    intro rng hrng; simp only [bgsExtractRanksMem, List.mem_singleton] at hrng; subst hrng
+    unfold SEL_LO; decide)
+
+theorem seqTab_frame : TabFrame SeqTableAt := fun _ _ hsel hmem =>
+  hsel.of_memEqOutside hmem (by
+    intro rng hrng; simp only [bgsExtractRanksMem, List.mem_singleton] at hrng; subst hrng
+    unfold SEQ_LO; decide)
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 600000 in
@@ -2507,17 +2550,17 @@ private theorem callGammaSelect {image : Image} {base gammaBase : Word} {call : 
     (hsubAnchor : CodeAt image (base + BitVec.ofNat 64 (4 * 41)) (gammaSelectCode.take 2))
     (k : Nat) (s3 : MachineState) (hk : k < 5352)
     (hs3_pc : s3.pc = base + BitVec.ofNat 64 (4 * 41))
-    (hs3_x7 : s3.getReg .x7 = BitVec.ofNat 64 (k / 55))
-    (hs3_x31 : s3.getReg .x31 = BitVec.ofNat 64 k) (hs3_x14 : s3.getReg .x14 = 55#64)
+    (hs3_x7 : s3.getReg .x7 = BitVec.ofNat 64 (4 * (k / 32)))
+    (hs3_x31 : s3.getReg .x31 = BitVec.ofNat 64 k)
     (hsp : s3.getReg .x2 = SEL_BASE) (hsel : SelTableAt s3) :
     ∃ (t : MachineState) (cost : Nat),
-      Steps image s3 (3 + cost) (6 + cost) t ∧ cost ≤ 5 + gammaMaxGapCycles ∧
+      Steps image s3 (3 + cost) (3 + cost) t ∧ cost ≤ 4 + gammaMaxGapCycles ∧
       t.pc = base + BitVec.ofNat 64 (4 * 44) ∧ t.getReg .x7 = BitVec.ofNat 64 (d180Sel k) ∧
       t.getReg .x11 = s3.getReg .x11 ∧ t.getReg .x29 = s3.getReg .x29 ∧
       RegsPreserved ([.x5] ++ GammaSelect.Clob) s3 t ∧ (∀ a, t.getMem a = s3.getMem a) := by
   have hcall_code : (bgsExtractRanksCodeFor call)[43]? = some call := rfl
-  obtain ⟨sa, hstA, hpcA, hsa7, hregsA, hmemA⟩ :=
-    GammaSelect.prepareAnchor hsubAnchor k hk hs3_pc hs3_x7 hsp
+  obtain ⟨sa, hstA, hpcA, hsa7, hsa28, hregsA, hmemA⟩ :=
+    GammaSelect.prepareAnchor hsubAnchor k hk hs3_pc hs3_x7 hsp hsel
   have hpcA : sa.pc = base + BitVec.ofNat 64 (4 * 43) := by
     simpa [GammaSelect.offset, BitVec.add_assoc] using hpcA
   have hf_call : fetch image sa = some (.base (.JAL .x5 off)) := by
@@ -2533,8 +2576,8 @@ private theorem callGammaSelect {image : Image} {base gammaBase : Word} {call : 
       (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
   have hselA : SelTableAt sa := hsel.of_getMem_eq (fun a _ => hmemA a)
   obtain ⟨s4, cost, hst4, hcost4, hpc4, hrank4, hregs4', hmem4'⟩ :=
-    GammaSelect.selectRun hgamma k hk hsj_pc hsa7
-      ((hregsA .x31 (by decide)).trans hs3_x31) ((hregsA .x14 (by decide)).trans hs3_x14) ((hregsA .x2 (by decide)).trans hsp) hselA
+    GammaSelect.selectRun hgamma k hk hsj_pc hsa7 hsa28
+      ((hregsA .x31 (by decide)).trans hs3_x31) ((hregsA .x2 (by decide)).trans hsp) hselA
   have hregsAJ : RegsPreserved ([.x5] ++ GammaSelect.Clob) s3 sj :=
     hregsA.trans hregsJ (by decide) (by decide)
   have hregs4 : RegsPreserved ([.x5] ++ GammaSelect.Clob) s3 s4 :=
@@ -2548,7 +2591,67 @@ private theorem callGammaSelect {image : Image} {base gammaBase : Word} {call : 
   have hs4_x7 : s4.getReg .x7 = BitVec.ofNat 64 (d180Sel k) := by
     apply BitVec.eq_of_toNat_eq
     rw [hrank4, bv_ofNat_toNat_of_lt (lt_trans (d180Sel_lt _) (by decide))]
-  have hs : Steps image s3 (3 + cost) (6 + cost) s4 := Steps.of_eq ((hstA.trans hstJ).trans hst4) (by omega) (by omega)
+  have hs : Steps image s3 (3 + cost) (3 + cost) s4 := (hstA.trans hstJ).trans hst4
+  have hi : s4.getReg .x11 = s3.getReg .x11 :=
+    (hregs4' .x11 (by decide)).trans
+      ((show sj.getReg .x11 = sa.getReg .x11 from rfl).trans (hregsA .x11 (by decide)))
+  have hn : s4.getReg .x29 = s3.getReg .x29 :=
+    (hregs4' .x29 (by decide)).trans
+      ((show sj.getReg .x29 = sa.getReg .x29 from rfl).trans (hregsA .x29 (by decide)))
+  exact ⟨s4, cost, hs, hcost4, hs4_pc, hs4_x7, hi, hn, hregs4, hmem4⟩
+
+set_option maxRecDepth 4000 in
+set_option maxHeartbeats 600000 in
+private theorem callSeqSelect {image : Image} {base gammaBase : Word} {call : BitVec 32} {off : BitVec 21}
+    (hcode : CodeAt image base (bgsExtractRanksCodeFor call))
+    (hcall : decodeInstruction call = some (.base (.JAL .x5 off)))
+    (hdest : base + BitVec.ofNat 64 (4 * 43) + signExtend21 off = GammaSelect.offset gammaBase 2)
+    (hgamma : CodeAt image (GammaSelect.offset gammaBase 2) (seqSelectCode.drop 2))
+    (hsubAnchor : CodeAt image (base + BitVec.ofNat 64 (4 * 41)) (seqSelectCode.take 2))
+    (k : Nat) (s3 : MachineState) (hk : k < 5352)
+    (hs3_pc : s3.pc = base + BitVec.ofNat 64 (4 * 41))
+    (hs3_x7 : s3.getReg .x7 = BitVec.ofNat 64 (4 * (k / 32)))
+    (hs3_x31 : s3.getReg .x31 = BitVec.ofNat 64 k)
+    (hsp : s3.getReg .x2 = SEQ_BASE) (hsel : SeqTableAt s3) :
+    ∃ (t : MachineState) (cost : Nat),
+      Steps image s3 (3 + cost) (3 + cost) t ∧ cost ≤ 4 + seqMaxCycles ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 44) ∧ t.getReg .x7 = BitVec.ofNat 64 (d180Sel k) ∧
+      t.getReg .x11 = s3.getReg .x11 ∧ t.getReg .x29 = s3.getReg .x29 ∧
+      RegsPreserved ([.x5] ++ GammaSelect.Clob) s3 t ∧ (∀ a, t.getMem a = s3.getMem a) := by
+  have hcall_code : (bgsExtractRanksCodeFor call)[43]? = some call := rfl
+  obtain ⟨sa, hstA, hpcA, hregsA, hmemA⟩ :=
+    SeqSelect.seqPrepare hsubAnchor k hk hs3_pc hs3_x7 hsp
+  have hpcA : sa.pc = base + BitVec.ofNat 64 (4 * 43) := by
+    simpa [GammaSelect.offset, BitVec.add_assoc] using hpcA
+  have hf_call : fetch image sa = some (.base (.JAL .x5 off)) := by
+    rw [CodeAt.fetch_at hcode 43 _ hcall_code sa hpcA, hcall]
+  have hstJ : Steps image sa 1 1 ((sa.setReg .x5 (sa.pc + 4#64)).setPC (sa.pc + signExtend21 off)) := by
+    refine Steps.step hf_call ?_ (Steps.refl _)
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
+  set sj := (sa.setReg .x5 (sa.pc + 4#64)).setPC (sa.pc + signExtend21 off)
+  have hsj_pc : sj.pc = GammaSelect.offset gammaBase 2 := by
+    change sa.pc + signExtend21 off = _; rw [hpcA]; exact hdest
+  have hregsJ : RegsPreserved [.x5] sa sj :=
+    (setReg_regsPreserved (clob := [.x5]) (by decide) sa _).trans
+      (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
+  have hselA : SeqTableAt sa := hsel.of_getMem_eq (fun a _ => hmemA a)
+  obtain ⟨s4, cost, hst4, hcost4, hpc4, hrank4, hregs4', hmem4'⟩ :=
+    SeqSelect.seqSelectRun hgamma k hk hsj_pc
+      ((hregsA .x31 (by decide)).trans hs3_x31) ((hregsA .x2 (by decide)).trans hsp) hselA
+  have hregsAJ : RegsPreserved ([.x5] ++ GammaSelect.Clob) s3 sj :=
+    hregsA.trans hregsJ (by decide) (by decide)
+  have hregs4 : RegsPreserved ([.x5] ++ GammaSelect.Clob) s3 s4 :=
+    hregsAJ.trans hregs4' (fun _ h => h) (by decide)
+  have hmem4 : ∀ a, s4.getMem a = s3.getMem a := fun a => (hmem4' a).trans (hmemA a)
+  have hs4_pc : s4.pc = base + BitVec.ofNat 64 (4 * 44) := by
+    rw [hpc4]
+    have hlink : sj.getReg .x5 = sa.pc + 4#64 := rfl
+    rw [hlink, hpcA, BitVec.add_assoc]
+    exact alignedReturn44 base hcode.2.1
+  have hs4_x7 : s4.getReg .x7 = BitVec.ofNat 64 (d180Sel k) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [hrank4, bv_ofNat_toNat_of_lt (lt_trans (d180Sel_lt _) (by decide))]
+  have hs : Steps image s3 (3 + cost) (3 + cost) s4 := (hstA.trans hstJ).trans hst4
   have hi : s4.getReg .x11 = s3.getReg .x11 :=
     (hregs4' .x11 (by decide)).trans
       ((show sj.getReg .x11 = sa.getReg .x11 from rfl).trans (hregsA .x11 (by decide)))
@@ -2632,42 +2735,40 @@ private theorem storeSelectedRank {image : Image} {base : Word} {call : BitVec 3
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 600000 in
-private theorem ber_m_one {image : Image} {base gammaBase : Word} {call : BitVec 32} {off : BitVec 21}
+private theorem ber_m_one {image : Image} {base TB : Word} {call : BitVec 32}
+    {Tab : MachineState → Prop} {L : Nat}
     (hcode : CodeAt image base (bgsExtractRanksCodeFor call))
-    (hcall : decodeInstruction call = some (.base (.JAL .x5 off)))
-    (hdest : base + BitVec.ofNat 64 (4 * 43) + signExtend21 off = GammaSelect.offset gammaBase 2)
-    (hgamma : CodeAt image (GammaSelect.offset gammaBase 2) (gammaSelectCode.drop 2))
+    (hselCall : SelectCall image base TB Tab L) (hTab : TabFrame Tab)
     (hsubM1 : CodeAt image (base + BitVec.ofNat 64 (4 * 35)) berBlkM1)
     (hsubM2 : CodeAt image (base + BitVec.ofNat 64 (4 * 39)) berBlkM2)
-    (hsubAnchor : CodeAt image (base + BitVec.ofNat 64 (4 * 41)) (gammaSelectCode.take 2))
     (hsubM3 : CodeAt image (base + BitVec.ofNat 64 (4 * 45)) berBlkM3)
     (rk : Nat → Nat) (hrk : ∀ i < 8, rk i < BGS_NP)
     (n : Nat) (s : MachineState) (hn : n < 8)
     (hpc : s.pc = base + BitVec.ofNat 64 (4 * 35))
-    (hx6 : s.getReg .x6 = ADDR_RANKS) (hsp : s.getReg .x2 = SEL_BASE)
+    (hx6 : s.getReg .x6 = ADDR_RANKS) (hsp : s.getReg .x2 = TB)
     (hx29 : s.getReg .x29 = BitVec.ofNat 64 (n + 1))
     (hlo : ∀ i < n + 1, (s.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * i))).toNat = rk i)
-    (hsel : SelTableAt s) :
+    (hsel : Tab s) :
     ∃ (t : MachineState) (cost : Nat),
-      Steps image s cost (cost + 6) t ∧ cost ≤ RANK_LOOKUP_MAX ∧
+      Steps image s cost cost t ∧ cost ≤ 11 + L ∧
       t.pc = (if n = 0 then base + BitVec.ofNat 64 (4 * 46) else base + BitVec.ofNat 64 (4 * 35)) ∧
       t.getReg .x29 = BitVec.ofNat 64 n ∧
       (∀ i < 8, (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * i))).toNat =
         if i = n then d180Sel (rk n) else (s.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * i))).toNat) ∧
       RegsPreserved selectLookupClob s t ∧ MemEqOutside bgsExtractRanksMem s t := by
   have hk : rk n < 5352 := hrk n hn
-  obtain ⟨u, hstart, hpcu, hu7, hu31, hu14, hu11, hu29, hureg, humem⟩ :=
+  obtain ⟨u, hstart, hpcu, hu7, hu31, hu11, hu29, hureg, humem⟩ :=
     loadRankIndex hcode hsubM1 hsubM2 n (rk n) s hn hk hpc hx6 hx29 (hlo n (by omega))
   obtain ⟨v, cost, hmiddle, hcost, hpcv, hv7, hv11, hv29, hvreg, hvmem⟩ :=
-    callGammaSelect hcode hcall hdest hgamma hsubAnchor (rk n) u hk hpcu hu7 hu31 hu14
-      ((hureg .x2 (by decide)).trans hsp) (hsel.of_getMem_eq (fun a _ => humem a))
+    hselCall (rk n) u hk hpcu hu7 hu31
+      ((hureg .x2 (by decide)).trans hsp) (hTab s u hsel (fun a _ => humem a))
   obtain ⟨t, hfinish, hpct, ht29, hslots, htreg, htmem⟩ :=
     storeSelectedRank hcode hsubM3 n (rk n) v hn hpcv hv7 (hv11.trans hu11) (hv29.trans hu29)
   have hmemv : ∀ a, v.getMem a = s.getMem a := fun a => (hvmem a).trans (humem a)
   have hregsUV : RegsPreserved selectLookupClob s v :=
     hureg.trans hvreg (by decide) (by decide)
-  refine ⟨t, 6 + (3 + cost) + 2, Steps.of_eq ((hstart.trans hmiddle).trans hfinish) (by omega) (by omega),
-    by unfold RANK_LOOKUP_MAX; omega, hpct, ht29, ?_,
+  refine ⟨t, 6 + (3 + cost) + 2, (hstart.trans hmiddle).trans hfinish,
+    by omega, hpct, ht29, ?_,
     hregsUV.trans htreg (fun _ h => h) (by simp),
     fun a ha => (htmem a ha).trans (hmemv a)⟩
   intro i hi
@@ -2678,25 +2779,23 @@ private theorem ber_m_one {image : Image} {base gammaBase : Word} {call : BitVec
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 600000 in
-private theorem ber_m_loop {image : Image} {base gammaBase : Word} {call : BitVec 32} {off : BitVec 21}
+private theorem ber_m_loop {image : Image} {base TB : Word} {call : BitVec 32}
+    {Tab : MachineState → Prop} {L : Nat}
     (hcode : CodeAt image base (bgsExtractRanksCodeFor call))
-    (hcall : decodeInstruction call = some (.base (.JAL .x5 off)))
-    (hdest : base + BitVec.ofNat 64 (4 * 43) + signExtend21 off = GammaSelect.offset gammaBase 2)
-    (hgamma : CodeAt image (GammaSelect.offset gammaBase 2) (gammaSelectCode.drop 2))
+    (hselCall : SelectCall image base TB Tab L) (hTab : TabFrame Tab)
     (hsubM1 : CodeAt image (base + BitVec.ofNat 64 (4 * 35)) berBlkM1)
     (hsubM2 : CodeAt image (base + BitVec.ofNat 64 (4 * 39)) berBlkM2)
-    (hsubAnchor : CodeAt image (base + BitVec.ofNat 64 (4 * 41)) (gammaSelectCode.take 2))
     (hsubM3 : CodeAt image (base + BitVec.ofNat 64 (4 * 45)) berBlkM3)
     (rk : Nat → Nat) (hrk : ∀ i < 8, rk i < BGS_NP) :
     ∀ (n : Nat) (s : MachineState), 1 ≤ n → n ≤ 8 →
       s.pc = base + BitVec.ofNat 64 (4 * 35) →
-      s.getReg .x6 = ADDR_RANKS → s.getReg .x2 = SEL_BASE →
+      s.getReg .x6 = ADDR_RANKS → s.getReg .x2 = TB →
       s.getReg .x29 = BitVec.ofNat 64 n →
       (∀ i < n, (s.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * i))).toNat = rk i) →
       (∀ i, n ≤ i → i < 8 → (s.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * i))).toNat = d180Sel (rk i)) →
-      SelTableAt s →
+      Tab s →
       ∃ (t : MachineState) (cost : Nat),
-        Steps image s cost (cost + 6 * n) t ∧ cost ≤ n * RANK_LOOKUP_MAX ∧
+        Steps image s cost cost t ∧ cost ≤ n * (11 + L) ∧
         t.pc = base + BitVec.ofNat 64 (4 * 46) ∧
         (∀ i < 8, (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * i))).toNat = d180Sel (rk i)) ∧
         RegsPreserved selectLookupClob s t ∧
@@ -2707,11 +2806,11 @@ private theorem ber_m_loop {image : Image} {base gammaBase : Word} {call : BitVe
   | succ n ih =>
     intro s _ hn8 hpc hx6 hsp hx29 hlo hhi hsel
     obtain ⟨u, cost, hs, hc, hpcu, hcnt, hslots, hregs, hmem⟩ :=
-      ber_m_one hcode hcall hdest hgamma hsubM1 hsubM2 hsubAnchor hsubM3 rk hrk n s
+      ber_m_one hcode hselCall hTab hsubM1 hsubM2 hsubM3 rk hrk n s
         (by omega) hpc hx6 hsp hx29 hlo hsel
     by_cases hz : n = 0
     · subst n
-      refine ⟨u, cost, by simpa using hs, by simpa only [Nat.zero_add, Nat.one_mul] using hc,
+      refine ⟨u, cost, hs, by simpa only [Nat.zero_add, Nat.one_mul] using hc,
         by simpa using hpcu, ?_, hregs, hmem⟩
       intro i hi
       rw [hslots i hi]
@@ -2727,29 +2826,26 @@ private theorem ber_m_loop {image : Image} {base gammaBase : Word} {call : BitVe
             split_ifs with hin
             · subst hin; rfl
             · exact hhi i (by omega) hi2)
-          (hsel.of_memEqOutside hmem (by
-            intro rng hrng; simp only [bgsExtractRanksMem, List.mem_singleton] at hrng; subst hrng
-            unfold SEL_LO; decide))
-      exact ⟨t, cost + tail, Steps.of_eq (hs.trans hst) (by omega) (by omega), by rw [Nat.succ_mul]; omega, htpc, htw,
+          (hTab s u hsel hmem)
+      exact ⟨t, cost + tail, hs.trans hst, by rw [Nat.succ_mul]; omega, htpc, htw,
         hregs.trans hregs' (fun _ h => h) (fun _ h => h), hmem.trans hmem'⟩
 
 /-- `rk` view of the `8` extracted rank indices (`0` past index `7`). -/
 def extractRankNat (ans : BitVec 256) (i : Nat) : Nat :=
   if h : i < BGS_R then (extractRank ans ⟨i, h⟩).val else 0
 
-/-- Extract eight radix digits and decode their ranks from the D180 gamma table (`blk = 55`).
-    Total cycles `≤ 180 + 8 * RANK_LOOKUP_MAX = 22,652`. -/
-theorem bgsExtractRanks_spec {image : Image} {base gammaBase : Word} {call : BitVec 32} {off : BitVec 21}
+/-- Extract eight radix digits and decode their ranks from the D180 gamma table (`blk = 32`).
+    Total cycles `≤ 132 + 8 * RANK_LOOKUP_MAX = 220 + 8 * (4 + gammaMaxGapCycles) = 14,468 ≤ 14,548`. -/
+theorem bgsExtractRanks_specG {image : Image} {base TB : Word} {call : BitVec 32}
+    {Tab : MachineState → Prop} {L : Nat}
     (hcode : CodeAt image base (bgsExtractRanksCodeFor call))
-    (hcall : decodeInstruction call = some (.base (.JAL .x5 off)))
-    (hdest : base + BitVec.ofNat 64 (4 * 43) + signExtend21 off = GammaSelect.offset gammaBase 2)
-    (hgamma : CodeAt image (GammaSelect.offset gammaBase 2) (gammaSelectCode.drop 2))
+    (hselCall : SelectCall image base TB Tab L) (hTab : TabFrame Tab)
     (ans : BitVec 256) (s : MachineState) (hpc : s.pc = base)
     (hm2 : s.getMem (ADDR_DIG + 16#64) = hMsgW2 ans)
     (hm3 : s.getMem (ADDR_DIG + 24#64) = hMsgW3 ans)
-    (hsel : SelTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
+    (hsel : Tab s) (hsp : s.getReg .x2 = TB) :
     ∃ (t : MachineState) (cost : Nat),
-      Steps image s (78 + cost) (180 + cost) t ∧ cost ≤ 8 * RANK_LOOKUP_MAX ∧
+      Steps image s (78 + cost) (132 + cost) t ∧ cost ≤ 8 * (11 + L) ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       (∀ idx : Fin BGS_R,
         (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val) ∧
@@ -2772,8 +2868,6 @@ theorem bgsExtractRanks_spec {image : Image} {base gammaBase : Word} {call : Bit
     rw [show berBlkL0B = berBlkL1B from rfl]; exact CodeAt.sub hcode 32 3 (by rw [hlen]; decide)
   have hsubM1    : CodeAt image (base + BitVec.ofNat 64 (4 * 35)) berBlkM1 := CodeAt.sub hcode 35 3 (by rw [hlen]; decide)
   have hsubM2    : CodeAt image (base + BitVec.ofNat 64 (4 * 39)) berBlkM2 := CodeAt.sub hcode 39 2 (by rw [hlen]; decide)
-  have hsubAnchor : CodeAt image (base + BitVec.ofNat 64 (4 * 41)) (gammaSelectCode.take 2) :=
-    CodeAt.sub hcode 41 2 (by rw [hlen]; decide)
   have hsubM3    : CodeAt image (base + BitVec.ofNat 64 (4 * 45)) berBlkM3 := CodeAt.sub hcode 45 1 (by rw [hlen]; decide)
   have hm2' : s.getMem 0x1250#64 = hMsgW2 ans := hm2
   have hm3' : s.getMem 0x1258#64 = hMsgW3 ans := hm3
@@ -2856,15 +2950,13 @@ theorem bgsExtractRanks_spec {image : Image} {base gammaBase : Word} {call : Bit
       simpa [show 4 + 0 + (i - 4) = i by omega] using hhw1 (i - 4) (by omega)
   -- 5. Loop ber_m (8 iterations via GammaSelect)
   obtain ⟨s5, cost, hstM, hcost, hs5_pc, hs5_ranks, hregsM, hmemM⟩ :=
-    ber_m_loop hcode hcall hdest hgamma hsubM1 hsubM2 hsubAnchor hsubM3 (extractRankNat ans)
+    ber_m_loop hcode hselCall hTab hsubM1 hsubM2 hsubM3 (extractRankNat ans)
       (fun i hi => by have hiR : i < BGS_R := hi; unfold extractRankNat; rw [dif_pos hiR]; exact (extractRank ans ⟨i, hiR⟩).isLt)
       8 s4 (by decide) (by decide) hs4_pc
       ((hregsL1 .x6 (by decide)).trans ((SymState.regsPreserved berPresMid s2 _ .x6 (by decide)).trans
         ((hregsL0 .x6 (by decide)).trans (by simp [s1, berSymInit0.res, RegFile.get, E.eval, BinOp.eval, CmpOp.eval, ADDR_RANKS]))))
       ((hregs4 .x2 (by decide)).trans hsp) hs4_x29 hs4_ranks (fun i hi1 hi2 => by omega)
-      (hsel.of_memEqOutside hmem4 (by
-        intro rng hrng; simp only [bgsExtractRanksMem, List.mem_singleton] at hrng; subst hrng
-        unfold SEL_LO; decide))
+      (hTab s s4 hsel hmem4)
   have hregs5 : RegsPreserved bgsExtractRanksClob s s5 :=
     hregs4.trans hregsM (by decide) (by decide)
   have hmem5 : MemEqOutside bgsExtractRanksMem s s5 := hmem4.trans hmemM
@@ -2883,9 +2975,50 @@ theorem bgsExtractRanks_spec {image : Image} {base gammaBase : Word} {call : Bit
   simp only [t, getHalfword_setPC, h1, extractRankNat, idx.isLt, ↓reduceDIte]
   exact d180SelByte_d180SelFin (extractRank ans idx)
 
-/-- Tight numeric cycle bound for `bgs_extract_ranks`: `180 + 8 * RANK_LOOKUP_MAX = 22,652 ≤ 22,684`. -/
+theorem bgsExtractRanks_spec {image : Image} {base gammaBase : Word} {call : BitVec 32} {off : BitVec 21}
+    (hcode : CodeAt image base (bgsExtractRanksCodeFor call))
+    (hcall : decodeInstruction call = some (.base (.JAL .x5 off)))
+    (hdest : base + BitVec.ofNat 64 (4 * 43) + signExtend21 off = GammaSelect.offset gammaBase 2)
+    (hgamma : CodeAt image (GammaSelect.offset gammaBase 2) (gammaSelectCode.drop 2))
+    (ans : BitVec 256) (s : MachineState) (hpc : s.pc = base)
+    (hm2 : s.getMem (ADDR_DIG + 16#64) = hMsgW2 ans)
+    (hm3 : s.getMem (ADDR_DIG + 24#64) = hMsgW3 ans)
+    (hsel : SelTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
+    ∃ (t : MachineState) (cost : Nat),
+      Steps image s (78 + cost) (132 + cost) t ∧ cost ≤ 8 * RANK_LOOKUP_MAX ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      (∀ idx : Fin BGS_R,
+        (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val) ∧
+      RegsPreserved bgsExtractRanksClob s t ∧
+      MemEqOutside bgsExtractRanksMem s t :=
+  bgsExtractRanks_specG hcode
+    (callGammaSelect hcode hcall hdest hgamma (CodeAt.sub hcode 41 2 (by rw [show (bgsExtractRanksCodeFor call).length = 47 from rfl]; decide)))
+    selTab_frame ans s hpc hm2 hm3 hsel hsp
+
+/-- The signer's `bgs_extract_ranks` over the anchorless stream (`seqSelectCode` body). -/
+theorem bgsExtractRanks_specSeq {image : Image} {base gammaBase : Word} {call : BitVec 32} {off : BitVec 21}
+    (hcode : CodeAt image base (bgsExtractRanksCodeFor call))
+    (hcall : decodeInstruction call = some (.base (.JAL .x5 off)))
+    (hdest : base + BitVec.ofNat 64 (4 * 43) + signExtend21 off = GammaSelect.offset gammaBase 2)
+    (hgamma : CodeAt image (GammaSelect.offset gammaBase 2) (seqSelectCode.drop 2))
+    (ans : BitVec 256) (s : MachineState) (hpc : s.pc = base)
+    (hm2 : s.getMem (ADDR_DIG + 16#64) = hMsgW2 ans)
+    (hm3 : s.getMem (ADDR_DIG + 24#64) = hMsgW3 ans)
+    (hsel : SeqTableAt s) (hsp : s.getReg .x2 = SEQ_BASE) :
+    ∃ (t : MachineState) (cost : Nat),
+      Steps image s (78 + cost) (132 + cost) t ∧ cost ≤ 8 * RANK_LOOKUP_MAX_SIGN ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      (∀ idx : Fin BGS_R,
+        (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val) ∧
+      RegsPreserved bgsExtractRanksClob s t ∧
+      MemEqOutside bgsExtractRanksMem s t :=
+  bgsExtractRanks_specG hcode
+    (callSeqSelect hcode hcall hdest hgamma (CodeAt.sub hcode 41 2 (by rw [show (bgsExtractRanksCodeFor call).length = 47 from rfl]; decide)))
+    seqTab_frame ans s hpc hm2 hm3 hsel hsp
+
+/-- Tight numeric cycle bound for `bgs_extract_ranks`: `132 + 8 * RANK_LOOKUP_MAX = 14,468 ≤ 14,548`. -/
 theorem bgsExtractRanks_maxCycles_le :
-    180 + 8 * RANK_LOOKUP_MAX ≤ 8 * (5 + gammaMaxGapCycles) + 300 := by
+    132 + 8 * RANK_LOOKUP_MAX ≤ 8 * (4 + gammaMaxGapCycles) + 300 := by
   unfold RANK_LOOKUP_MAX; omega
 
 /-- Instantiated `bgs_extract_ranks` spec for `signImage`. -/
@@ -2893,18 +3026,18 @@ theorem bgsExtractRanks_spec_sign
     (ans : BitVec 256) (s : MachineState) (hpc : s.pc = AutoLayout.SG_PC_bgs_extract_ranks)
     (hm2 : s.getMem (ADDR_DIG + 16#64) = hMsgW2 ans)
     (hm3 : s.getMem (ADDR_DIG + 24#64) = hMsgW3 ans)
-    (hsel : SelTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
+    (hsel : SeqTableAt s) (hsp : s.getReg .x2 = SEQ_BASE) :
     ∃ (t : MachineState) (cost : Nat),
-      Steps signImage s (78 + cost) (180 + cost) t ∧ cost ≤ 8 * RANK_LOOKUP_MAX ∧
+      Steps signImage s (78 + cost) (132 + cost) t ∧ cost ≤ 8 * RANK_LOOKUP_MAX_SIGN ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       (∀ idx : Fin BGS_R,
         (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val) ∧
       RegsPreserved bgsExtractRanksClob s t ∧
       MemEqOutside bgsExtractRanksMem s t :=
-  bgsExtractRanks_spec (gammaBase := 0x3248#64) (call := 0x784012ef#32) (off := 0x1784#21)
+  bgsExtractRanks_specSeq (gammaBase := 0x3214#64) (call := 0x750012ef#32) (off := 0x1750#21)
     (bgsExtractRanksSignCode_eq ▸ codeAt_bgsExtractRanks_sign)
     rfl (by decide)
-    (by rw [show GammaSelect.offset 0x3248#64 2 = AutoLayout.SG_PC_gamma_select_body by rfl]; exact codeAt_gammaSelect_sign)
+    (by rw [show GammaSelect.offset 0x3214#64 2 = AutoLayout.SG_PC_gamma_select_body by rfl]; exact codeAt_seqSelect_sign)
     ans s hpc hm2 hm3 hsel hsp
 
 /-- Instantiated `bgs_extract_ranks` spec for `verifyImage`. -/
@@ -2914,7 +3047,7 @@ theorem bgsExtractRanks_spec_verify
     (hm3 : s.getMem (ADDR_DIG + 24#64) = hMsgW3 ans)
     (hsel : SelTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
     ∃ (t : MachineState) (cost : Nat),
-      Steps verifyImage s (78 + cost) (180 + cost) t ∧ cost ≤ 8 * RANK_LOOKUP_MAX ∧
+      Steps verifyImage s (78 + cost) (132 + cost) t ∧ cost ≤ 8 * RANK_LOOKUP_MAX ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       (∀ idx : Fin BGS_R,
         (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val) ∧

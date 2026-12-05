@@ -35,12 +35,12 @@ def okUnrClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x21, .x28, .x29, .x30, .x31]
 
 def okFullMem (l : Nat) : List (Nat × Nat) :=
-  [(0x1300, 0x1318), (0x1358 + 8 * l, 0x1360 + 8 * l), (0x1380, 0x1388), (SEL_LO - 96, SEL_LO)]
+  [(0x1300, 0x1318), (0x1358 + 8 * l, 0x1360 + 8 * l), (0x1380, 0x1388), (SEQ_LO - 96, SEQ_LO)]
 
 theorem staticFree_okFullMem (l : Nat) (hl : l < 4) : ∀ r ∈ okFullMem l, StaticFree r := by
   intro r hr
   simp only [okFullMem, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl <;> (simp only [StaticFree, SEL_LO]; omega)
+  rcases hr with rfl | rfl | rfl | rfl <;> (simp only [StaticFree, SEQ_LO]; omega)
 
 theorem hwOk (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (l ctr : Nat) (v : WotsDigits)
     (hl : l < 4) (hv : wotsValidX l v) (s : MachineState)
@@ -75,7 +75,7 @@ theorem hwOk (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (l ctr : Na
     simp only [s0j, MachineState.getMem_setPC, MachineState.getMem_setReg, hmem0]
   have hs0jr : ∀ rg, rg ≠ .x1 → s0j.getReg rg = s0.getReg rg := fun rg h => by
     simp only [s0j, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ .x1 rg _ (Ne.symm h)
-  have hsp0j : s0j.getReg .x2 = SEL_BASE := by
+  have hsp0j : s0j.getReg .x2 = SEQ_BASE := by
     rw [hs0jr .x2 (by decide), hregs0 .x2 (by decide), hstat.sp]
   have hdp0j : WotsDpTableAt (wotsGrpOfLayer l) s0j := by
     unfold wotsGrpOfLayer
@@ -98,8 +98,8 @@ theorem hwOk (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (l ctr : Na
     hregs0.trans ((setReg_regsPreserved (clob := [.x1]) (by decide) s0 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp))
       (by decide) (by decide)
   have rU : RegsPreserved (.x1 :: wotsUnrankClob) s sU := r0j.trans hregsU (by decide) (by decide)
-  have hmU : MemEqOutside [(0x1300, 0x1318), (SEL_LO - 96, SEL_LO)] s sU := fun a ha => by
-    rw [hmemU a (by rw [hsp0j, SEL_BASE_toNat]; exact ha), hs0jm]
+  have hmU : MemEqOutside [(0x1300, 0x1318), (SEQ_LO - 96, SEQ_LO)] s sU := fun a ha => by
+    rw [hmemU a (by rw [hsp0j, SEQ_BASE_toNat]; exact ha), hs0jm]
   have hsU_x3 : sU.getReg .x3 = BitVec.ofNat 64 l := (rU .x3 (by decide)).trans hx3
   have hsU_x8 : sU.getReg .x8 = BitVec.ofNat 64 ctr := (rU .x8 (by decide)).trans hx8
   -- 3. `[327..335)`: store `step1Idx` at `0x1380` and `ctr` at `0x1358 + 8 * l`
@@ -216,7 +216,7 @@ theorem preMem_sub_layer (l : Nat) : ∀ x ∈ preMem, ∃ y ∈ layerMem l, y.1
   · exact ⟨(0x1200, 0x1220), by simp [layerMem, hwMem], le_rfl, le_rfl⟩
   · exact ⟨(0x2800, 0x2980), by simp [layerMem, treeMem], le_rfl, le_rfl⟩
   · exact ⟨(0x2a00, 0x2a80), by simp [layerMem, treeMem], le_rfl, by omega⟩
-  · exact ⟨(SEL_LO - 96, SEL_LO), by simp [layerMem, okFullMem], by unfold SEL_LO; omega, le_rfl⟩
+  · exact ⟨(SEQ_LO - 96, SEQ_LO), by simp [layerMem, okFullMem], by unfold SEQ_LO; omega, le_rfl⟩
 
 theorem htLayer (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
     (pos l remPos : Nat) (cur : Node × Node) (hl : l < 4)
@@ -344,14 +344,14 @@ theorem htLayer (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
 /-- Footprint of the whole HT phase. -/
 def htMem : List (Nat × Nat) :=
   [(0x1000, 0x11c0), (0x1200, 0x1220), (0x1300, 0x1318), (0x1358, 0x1388), (0x1600, 0x1740),
-   (0x2800, 0x2980), (0x2a00, 0x2a80), (SEL_LO - 96, SEL_LO),
+   (0x2800, 0x2980), (0x2a00, 0x2a80), (SEQ_LO - 96, SEQ_LO),
    narrRng 8 11, narrRng 61 140, narrRng 144 180]
 
 theorem staticFree_htMem : ∀ r ∈ htMem, StaticFree r := by
   intro r hr
   simp only [htMem, narrRng, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    (simp only [StaticFree, SEL_LO]; omega)
+    (simp only [StaticFree, SEQ_LO]; omega)
 
 theorem layerMem_sub (l : Nat) (hl : l < 4) : ∀ x ∈ layerMem l, ∃ y ∈ htMem, y.1 ≤ x.1 ∧ x.2 ≤ y.2 := by
   intro x hx
@@ -364,13 +364,13 @@ theorem layerMem_sub (l : Nat) (hl : l < 4) : ∀ x ∈ layerMem l, ∃ y ∈ ht
   · exact ⟨(0x1300, 0x1318), by simp [htMem], le_rfl, le_rfl⟩
   · exact ⟨(0x1358, 0x1388), by simp [htMem], by omega, by omega⟩
   · exact ⟨(0x1358, 0x1388), by simp [htMem], by omega, by omega⟩
-  · exact ⟨(SEL_LO - 96, SEL_LO), by simp [htMem], le_rfl, le_rfl⟩
+  · exact ⟨(SEQ_LO - 96, SEQ_LO), by simp [htMem], le_rfl, le_rfl⟩
   · exact ⟨(0x1000, 0x11c0), by simp [htMem], le_rfl, le_rfl⟩
   · exact ⟨(0x1200, 0x1220), by simp [htMem], le_rfl, le_rfl⟩
   · exact ⟨(0x1600, 0x1740), by simp [htMem], le_rfl, le_rfl⟩
   · exact ⟨(0x2800, 0x2980), by simp [htMem], le_rfl, le_rfl⟩
   · exact ⟨(0x2a00, 0x2a80), by simp [htMem], le_rfl, le_rfl⟩
-  · exact ⟨(SEL_LO - 96, SEL_LO), by simp [htMem], by unfold SEL_LO; omega, le_rfl⟩
+  · exact ⟨(SEQ_LO - 96, SEQ_LO), by simp [htMem], by unfold SEQ_LO; omega, le_rfl⟩
   · exact ⟨narrRng 8 11, by simp [htMem], by simp [narrRng]; omega, by simp [narrRng]; omega⟩
   · exact ⟨narrRng 61 140, by simp [htMem], by interval_cases l <;> decide, by interval_cases l <;> decide⟩
   · exact ⟨narrRng 144 180, by simp [htMem], by interval_cases l <;> decide, by interval_cases l <;> decide⟩
@@ -384,7 +384,7 @@ theorem layerMem_disj (l : Nat) (hl : l < 4) (k : Nat)
     List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals first
-    | (simp only [SEL_LO]; interval_cases l <;> (simp only [htOthBase, htAuthBase, htL, htHeight] at h hk ⊢; omega))
+    | (simp only [SEQ_LO]; interval_cases l <;> (simp only [htOthBase, htAuthBase, htL, htHeight] at h hk ⊢; omega))
 
 theorem layerMem_ctrs (l j : Nat) (hl : l < 4) (hj : j < 4) (hjl : j ≠ l) :
     ∀ r ∈ layerMem l, (0x1350 + 8 * (1 + j)) < r.1 ∨ r.2 ≤ (0x1350 + 8 * (1 + j)) := by
@@ -392,7 +392,7 @@ theorem layerMem_ctrs (l j : Nat) (hl : l < 4) (hj : j < 4) (hjl : j ≠ l) :
   simp only [layerMem, hwMem, okFullMem, treeMem, narrRng, List.cons_append, List.nil_append, List.append_assoc,
     List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    (simp only [SEL_LO]; omega)
+    (simp only [SEQ_LO]; omega)
 
 /-- Loop invariant after `k` layers (`0 ≤ k ≤ 4`). -/
 structure HtInv (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (pos k remPos : Nat)

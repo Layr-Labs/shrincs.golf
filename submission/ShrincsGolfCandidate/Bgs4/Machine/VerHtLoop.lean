@@ -260,19 +260,19 @@ private theorem vrMemNilHtRetryF : vrSymHtRetryF.res.st.mem = [] := rfl
 
 private theorem vrCallDw : ∀ s : MachineState, s.pc = TP 303 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 304)).setPC AutoLayout.VR_PC_decode_wots) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 303 0x72c000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 303 0x484000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallRsn : ∀ s : MachineState, s.pc = TP 309 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 310)).setPC AutoLayout.VR_PC_read_sig_node) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 309 0x189000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 309 0x6e0000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallWsn : ∀ s : MachineState, s.pc = TP 323 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 324)).setPC AutoLayout.VR_PC_write_sig_node) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 323 0x135000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 323 0x68c000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallVt : ∀ s : MachineState, s.pc = TP 328 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 329)).setPC AutoLayout.VR_PC_ht_ver_tree) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 328 0x159000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 328 0x6b0000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 /-! ### Hypertree-phase memory invariant -/
 
@@ -1065,7 +1065,7 @@ private theorem verHtResolve_spec (p : ParsedSig) (sp : Word)
     CodeAt.sub codeAt_verifyTop 304 1 (by rw [verifyTopCode_len]; decide)
   have hsubRetA : CodeAt verifyImage VR_PC_ht_retry vrBlkHtRetryA :=
     CodeAt.sub AutoLayout.codeAt_VR_stubs 0 10 (by decide)
-  have hsubRetS : CodeAt verifyImage 0x2470#64 vrBlkHtRetryS :=
+  have hsubRetS : CodeAt verifyImage 0x2254#64 vrBlkHtRetryS :=
     CodeAt.sub AutoLayout.codeAt_VR_stubs 10 2 (by decide)
   have hsubRetF : CodeAt verifyImage VR_PC_ht_retry_fail vrBlkHtRetryF :=
     CodeAt.sub AutoLayout.codeAt_VR_stubs 12 1 (by decide)
@@ -1263,7 +1263,7 @@ private theorem verHtResolve_spec (p : ParsedSig) (sp : Word)
               by simp; omega, by simp; omega, hpcRF⟩
           | succ rem'' =>
             have hjlt : j + 1 < HT_CANDS := by omega
-            have hpcRA : sRA.pc = 0x2470#64 := by
+            have hpcRA : sRA.pc = 0x2254#64 := by
               simp only [hsRAd, SymState.toState_pc, vrSymHtRetryA.res, E.eval, BinOp.eval, CmpOp.eval, hs8_3, hsh3]
               rw [hcaddr, hCtrL8, haddC, hultRA]
               simp only [hjlt, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
@@ -1274,7 +1274,7 @@ private theorem verHtResolve_spec (p : ParsedSig) (sp : Word)
             have hstRS : Steps verifyImage sRA 2 2 _ :=
               symRun_reloc vrSymHtRetryS vrIndepHtRetryS hsubRetS sRA hpcRA hoblRS
             set sRS := vrSymHtRetryS.res.st.toState sRA
-              (vrSymHtRetryS.res.pc.eval sRA + (0x2470#64 - 0x1000#64)) with hsRSd
+              (vrSymHtRetryS.res.pc.eval sRA + (0x2254#64 - 0x1000#64)) with hsRSd
             have hpcRS : sRS.pc = AutoLayout.VR_PC_ver_ht_loop := by
               simp only [hsRSd, SymState.toState_pc, vrSymHtRetryS.res, E.eval]; decide
             have hregsRS : RegsPreserved [] sRA sRS := SymState.regsPreserved vrPresHtRetryS sRA _

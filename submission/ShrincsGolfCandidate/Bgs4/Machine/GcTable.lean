@@ -47,9 +47,9 @@ def ttabMem : List (Nat × Nat) :=
     (`pc = 0x107c`) with the table in `TBL`, `sp`, `s0`, `s1` unchanged and `s5 = 0`, writing only `ttabMem`, in at most
     `TS` steps / `TC` cycles. -/
 def TableBuildHyp (skSeed : BitVec 128) (TS TC : Nat) : Prop :=
-  ∀ s : MachineState, s.pc = 0x1078#64 → s.getReg .x2 = SEL_BASE → SkSeedAt s skSeed → HtParamsTableAt s →
+  ∀ s : MachineState, s.pc = 0x1070#64 → s.getReg .x2 = SEL_BASE → SkSeedAt s skSeed → HtParamsTableAt s →
     SimRun signImage s (topTableM skSeed) TS
-      (fun t tbl c => t.pc = 0x107c#64 ∧ TblAt t tbl ∧
+      (fun t tbl c => t.pc = 0x1074#64 ∧ TblAt t tbl ∧
         t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x8 = s.getReg .x8 ∧ t.getReg .x9 = s.getReg .x9 ∧
         t.getReg .x21 = 0#64 ∧ MemEqOutside ttabMem s t ∧ c.steps ≤ TS ∧ c.cycles ≤ TC)
 

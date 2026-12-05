@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.GcTable
 # Gate carry (`S = 2,890 B`): the hypertree-phase interface (`GcHtIface.lean`)
 
 `HtSpecG` is what `SignTrial` / `SignProof` consume from the hypertree phase of the gate-carry signer:
-`signCode[214..301)` with the layer-`3` hooks (sign word `231` → `gsib`, `296` → `gtree`) lockstep-simulates
+`signCode[203..285)` with the layer-`3` hooks (sign word `231` → `gsib`, `296` → `gtree`) lockstep-simulates
 `Scheme.signHtLoopEG skSeed tbl`, given the top table in `TBL` (`GcTable.TblAt`). The postcondition `HtPostG` is the
 pre-gate-carry `SignHt.HtPost` verbatim (same footprint `htMemG` = `SignHt.htMem`, same clobbers `htClobG` =
 `SignHt.htClob`), so the table survives the phase (`htMemG` avoids `[0x20000, 0x28000)`).
@@ -44,7 +44,7 @@ def HtPostG (sk : SecretKey) (msg : Message) (pos : Nat) (s t : MachineState)
   match res with
   | Sum.inl l => t.pc = AutoLayout.SG_PC_memo_reject ∧ l < 4 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧
       t.getReg .x4 = BitVec.ofNat 64 (memoIdx l pos)
-  | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x14b4#64 ∧
+  | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x1474#64 ∧
       s1s.length = 4 ∧ oths.length = 80 ∧ auths.length = 37 ∧ ctrs.length = 4 ∧
       (∀ l < 4, NarrAt t (8 + l) (s1s.getD l 0)) ∧ (∀ j < 80, NarrAt t (61 + j) (oths.getD j 0)) ∧
       (∀ j < 37, SigCodec.NarrAtSign t (144 + j) (auths.getD j 0)) ∧
@@ -58,7 +58,7 @@ def HtPostG (sk : SecretKey) (msg : Message) (pos : Nat) (s t : MachineState)
     `HS` steps / `HC` cycles. -/
 def HtSpecG (sk : SecretKey) (msg : Message) (HS HC : Nat) : Prop :=
   ∀ (pos : Nat) (cur : Node × Node) (tbl : Nat → Nat → BitVec 256) (s : MachineState), pos < POS_LIMIT →
-    s.pc = 0x1358#64 → SignStatic sk msg s → GcTable.TblAt s tbl → s.getReg .x4 = BitVec.ofNat 64 pos →
+    s.pc = 0x132c#64 → SignStatic sk msg s → GcTable.TblAt s tbl → s.getReg .x4 = BitVec.ofNat 64 pos →
     BuildTree.ChildAt s cur.1 cur.2 →
     SimRun signImage s (signHtLoopEG (skSeedOf sk) tbl D_LAYERS pos cur [] [] [] []) HS
       (fun t res c => HtPostG sk msg pos s t res ∧ c.steps ≤ HS ∧ c.cycles ≤ HC)

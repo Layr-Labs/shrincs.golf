@@ -41,15 +41,15 @@ def ttLit : List (BitVec 32) := [
   0x0072e2b3#32, 0x010c9393#32, 0x0072e2b3#32, 0x01c99393#32, 0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32,
   0x02981f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x01233423#32, 0x01c33823#32, 0x01d33c23#32, 0x02e33023#32,
   0x02f33423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32,
-  0x20060613#32, 0x00000073#32, 0x03800513#32, 0xfedfe0ef#32, 0x00198993#32, 0xf49ff06f#32, 0x001b8b93#32,
+  0x20060613#32, 0x00000073#32, 0x03800513#32, 0xfa5fe0ef#32, 0x00198993#32, 0xf49ff06f#32, 0x001b8b93#32,
   0x20000293#32, 0xf25bc6e3#32, 0x000a8493#32, 0x00000a93#32, 0x000c0067#32]
 /-- `gleaft` (sign words `1894..1902`), literal. -/
 def glLit : List (BitVec 32) := [
   0xfd010113#32, 0x00113023#32, 0x01613423#32, 0x01713823#32, 0x01813c23#32, 0x03913023#32, 0x00100893#32,
-  0x00000993#32, 0xc64ff06f#32]
+  0x00000993#32, 0xbdcff06f#32]
 
-abbrev TT : Word := 0x2c88#64
-abbrev GLB : Word := 0x2d98#64
+abbrev TT : Word := 0x29e8#64
+abbrev GLB : Word := 0x2af8#64
 abbrev pcT (k : Nat) : Word := TT + BitVec.ofNat 64 (4 * k)
 
 theorem ttLit_len : ttLit.length = 68 := rfl
@@ -57,12 +57,12 @@ theorem glLit_len : glLit.length = 9 := rfl
 
 set_option maxRecDepth 8000 in
 private theorem ttLit_take_eq : (signImage.code.drop ((TT.toNat - 0x1000) / 4)).take ttLit.length = ttLit := by
-  change (signCode.drop 1826).take 68 = ttLit
+  change (signCode.drop 1658).take 68 = ttLit
   rfl
 
 set_option maxRecDepth 8000 in
 private theorem glLit_take_eq : (signImage.code.drop ((GLB.toNat - 0x1000) / 4)).take glLit.length = glLit := by
-  change (signCode.drop 1894).take 9 = glLit
+  change (signCode.drop 1726).take 9 = glLit
   rfl
 
 theorem codeAt_tt : CodeAt signImage TT ttLit := CodeAt.of_take (by decide) (by decide) (by decide) ttLit_take_eq
@@ -272,7 +272,7 @@ structure TtEnv (skSeed : BitVec 128) (s0 u : MachineState) : Prop where
   r18 : u.getReg .x18 = BitVec.ofNat 64 0
   r20 : u.getReg .x20 = targetLeafWord none
   r21 : u.getReg .x21 = s0.getReg .x9
-  r24 : u.getReg .x24 = 0x107c#64
+  r24 : u.getReg .x24 = 0x1074#64
   r26 : u.getReg .x26 = BitVec.ofNat 64 (htL 3)
   r27 : u.getReg .x27 = BitVec.ofNat 64 (htW 3 - 1)
   sk0 : u.getMem 16#64 = skSeed.extractLsb' 0 64
@@ -802,12 +802,12 @@ theorem tt_red56 : CodeAt signImage (TT + BitVec.ofNat 64 (4 * (57 + 1))) hbtBlk
 
 theorem tt_call59 (v : MachineState) (hv : v.pc = TT + BitVec.ofNat 64 (4 * (57 + 2))) :
     Steps signImage v 1 1 ((v.setReg .x1 (TT + BitVec.ofNat 64 (4 * (57 + 3)))).setPC AutoLayout.SG_PC_hout_red) := by
-  have hf : fetch signImage v = some (.base (.JAL .x1 (0x1fefec#21))) := by
+  have hf : fetch signImage v = some (.base (.JAL .x1 (0x1fefa4#21))) := by
     rw [CodeAt.fetch_at codeAt_tt 59 _ rfl v hv]; rfl
   have h := Steps.of_jal_ra hf
   rw [hv] at h
   rwa [show TT + BitVec.ofNat 64 (4 * (57 + 2)) + 4#64 = TT + BitVec.ofNat 64 (4 * (57 + 3)) by decide,
-    show TT + BitVec.ofNat 64 (4 * (57 + 2)) + signExtend21 (0x1fefec#21) = AutoLayout.SG_PC_hout_red by decide] at h
+    show TT + BitVec.ofNat 64 (4 * (57 + 2)) + signExtend21 (0x1fefa4#21) = AutoLayout.SG_PC_hout_red by decide] at h
 
 theorem mg_rd (u : MachineState) (pc : Word) (c : Word) (e : E)
     (h : readMem {} ⟨none, c⟩ ttSmg.res.st.mem = some (e, [])) :
@@ -952,16 +952,16 @@ theorem step_jalr24 (v : MachineState) (hpc : v.pc = pcT 67) :
   exact Steps.step hf hs (Steps.refl _)
 
 /-- (C7) exit (`rel 65..67`). -/
-theorem exit_spec (u : MachineState) (hpc : u.pc = pcT 65) (h24 : u.getReg .x24 = 0x107c#64) :
-    ∃ t, Steps signImage u 3 3 t ∧ t.pc = 0x107c#64 ∧ t.getReg .x9 = u.getReg .x21 ∧
+theorem exit_spec (u : MachineState) (hpc : u.pc = pcT 65) (h24 : u.getReg .x24 = 0x1074#64) :
+    ∃ t, Steps signImage u 3 3 t ∧ t.pc = 0x1074#64 ∧ t.getReg .x9 = u.getReg .x21 ∧
       t.getReg .x21 = 0#64 ∧ RegsPreserved [.x9, .x21] u t ∧ (∀ a, t.getMem a = u.getMem a) := by
   have hst := symRun_reloc ttSex ttIex (CodeAt.sub codeAt_tt 65 2 (by decide)) u hpc trivial
   set v := ttSex.res.st.toState u (ttSex.res.pc.eval u + (pcT 65 - 0x1000#64)) with hv
   have hvpc : v.pc = pcT 67 := by simp only [hv, SymState.toState_pc, ttSex.res, E.eval]; decide
-  have hv24 : v.getReg .x24 = 0x107c#64 := by
+  have hv24 : v.getReg .x24 = 0x1074#64 := by
     simp only [hv, SymState.toState_getReg, ttSex.res, RegFile.get, E.eval, h24]
   refine ⟨_, Steps.of_eq (hst.trans (step_jalr24 v hvpc)) rfl rfl, ?_, ?_, ?_, ?_, ?_⟩
-  · show v.getReg .x24 &&& ~~~1#64 = 0x107c#64
+  · show v.getReg .x24 &&& ~~~1#64 = 0x1074#64
     rw [hv24]; decide
   · rw [MachineState.getReg_setPC]; simp only [hv, SymState.toState_getReg, ttSex.res, RegFile.get, E.eval]
   · rw [MachineState.getReg_setPC]; simp only [hv, SymState.toState_getReg, ttSex.res, RegFile.get, E.eval]
@@ -969,19 +969,19 @@ theorem exit_spec (u : MachineState) (hpc : u.pc = pcT 65) (h24 : u.getReg .x24 
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil ttMex u _ a
 
 /-- (C8) entry: `jal ttab` (sign word `30`) and the prologue (`rel 0..10`). -/
-theorem entry_spec (skSeed : BitVec 128) (s : MachineState) (hpc : s.pc = 0x1078#64)
+theorem entry_spec (skSeed : BitVec 128) (s : MachineState) (hpc : s.pc = 0x1070#64)
     (hsp : s.getReg .x2 = SEL_BASE) (hsk : SkSeedAt s skSeed) (hhp : HtParamsTableAt s) :
     ∃ t, Steps signImage s 12 12 t ∧ t.pc = pcT 11 ∧ TtEnv skSeed s t ∧ t.getReg .x23 = BitVec.ofNat 64 0 ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  have hj := jal_step_of_word (image := signImage) (s := s) (pc := 0x1078#64) (target := TT) (retPc := 0x107c#64)
-    (fetch_at_word (idx := 30) rfl s (by rw [hpc]) (by decide)) rfl hpc (by decide) (by decide)
-  set s1 := (s.setReg .x1 0x107c#64).setPC TT with hs1
+  have hj := jal_step_of_word (image := signImage) (s := s) (pc := 0x1070#64) (target := TT) (retPc := 0x1074#64)
+    (fetch_at_word (idx := 28) rfl s (by rw [hpc]) (by decide)) rfl hpc (by decide) (by decide)
+  set s1 := (s.setReg .x1 0x1074#64).setPC TT with hs1
   have hs1pc : s1.pc = pcT 0 := by show TT = pcT 0; decide
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by
     rw [hs1, MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hs1r : ∀ r, r ≠ .x1 → s1.getReg r = s.getReg r := fun r hr => by
     rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne s .x1 r _ (Ne.symm hr)]
-  have hs1_1 : s1.getReg .x1 = 0x107c#64 := by
+  have hs1_1 : s1.getReg .x1 = 0x1074#64 := by
     rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]
   have hst := symRun_reloc ttSpro ttIpro (CodeAt.sub codeAt_tt 0 11 (by decide)) s1 hs1pc trivial
   obtain ⟨_, h8, h16, _, _, _, _, _, _, _, h80, _⟩ := hhp 3 (by norm_num)
@@ -1202,10 +1202,10 @@ theorem sub_spec (skSeed : BitVec 128) (s0 : MachineState) :
 /-! ### 9. The top table -/
 
 set_option maxHeartbeats 4000000 in
-theorem tableBuild_core (skSeed : BitVec 128) (s : MachineState) (hpc : s.pc = 0x1078#64)
+theorem tableBuild_core (skSeed : BitVec 128) (s : MachineState) (hpc : s.pc = 0x1070#64)
     (hsp : s.getReg .x2 = SEL_BASE) (hsk : SkSeedAt s skSeed) (hhp : HtParamsTableAt s) :
     SimRun signImage s (topTableM skSeed) TTAB_STEPS
-      (fun t tbl c => t.pc = 0x107c#64 ∧ TblAt t tbl ∧
+      (fun t tbl c => t.pc = 0x1074#64 ∧ TblAt t tbl ∧
         t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x8 = s.getReg .x8 ∧ t.getReg .x9 = s.getReg .x9 ∧
         t.getReg .x21 = 0#64 ∧ MemEqOutside ttFoot s t ∧ c.steps ≤ TTAB_STEPS ∧ c.cycles ≤ TTAB_CYCLES) := by
   obtain ⟨u0, hs0, h0pc, h0env, h0_23, h0m⟩ := entry_spec skSeed s hpc hsp hsk hhp
@@ -1215,7 +1215,7 @@ theorem tableBuild_core (skSeed : BitVec 128) (s : MachineState) (hpc : s.pc = 0
   have hL := sub_spec skSeed s 8 0 u0 le_rfl (by norm_num) h0pc h0env (by simpa using h0_23)
   refine (SimRun.steps_then hs0 (SimRun.bind (m₂ := 14 + (ttSteps 8 1 + 19))
     (P₂ := fun _ _ _ t (tbl : Nat → Nat → BitVec 256) c =>
-      t.pc = 0x107c#64 ∧ TblAt t tbl ∧ t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x8 = s.getReg .x8 ∧
+      t.pc = 0x1074#64 ∧ TblAt t tbl ∧ t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x8 = s.getReg .x8 ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x21 = 0#64 ∧ MemEqOutside ttFoot s t ∧
       c.steps ≤ 14 + ttSteps 8 1 + 19 ∧ c.cycles ≤ 14 + ttCyc 8 1 + 19)
     hL (fun t1 rl c1 hpL _ => ?cont))).conseq ?hm ?himp
@@ -1248,7 +1248,7 @@ theorem tableBuild_core (skSeed : BitVec 128) (s : MachineState) (hpc : s.pc = 0
   have hs1 : Steps signImage t1 14 14 t1c := Steps.of_eq ((hs1a.trans hs1b).trans hs1c) rfl rfl
   refine (SimRun.steps_then hs1 (SimRun.bind (m₂ := 19)
     (P₂ := fun _ _ _ t (tbl : Nat → Nat → BitVec 256) c =>
-      t.pc = 0x107c#64 ∧ TblAt t tbl ∧ t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x8 = s.getReg .x8 ∧
+      t.pc = 0x1074#64 ∧ TblAt t tbl ∧ t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x8 = s.getReg .x8 ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x21 = 0#64 ∧ MemEqOutside ttFoot s t ∧
       c.steps ≤ 19 ∧ c.cycles ≤ 19)
     hR (fun t2 rr c2 hpR _ => ?cont2))).conseq ?hm2 ?himp2

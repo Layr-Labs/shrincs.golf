@@ -147,7 +147,7 @@ private theorem undisclosedParentsMatch_of_canonical {v : CircuitVals} {sd : Lis
 structure DetInv (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) : Prop where
   hcons : SignedConsistent st.sd st.sw
   hswRaw : ∀ w ctr0 cw0, st.sw w = some (ctr0, cw0) →
-    firstSome (decodeHWots w.l.val) (htSearchCap M_WOTS w.l.val)
+    firstSome (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
       (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (ω.wotsRaw w)) = some (ctr0, cw0)
   hsig : ∀ m r, st.sigPt m = some r →
     ∃ sig', st.log.Contains m sig' ∧ signFromSecrets base ω m = some sig' ∧
@@ -160,7 +160,7 @@ def BadInv (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) : Prop 
     fullOverlay base ω q = base q ∧
     (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (base q)) ∧
     (∀ r m, hMsgFrame q = some (r, m) → (r, m, base q) ∈ st.tag3) ∧
-    (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, base q) ∈ st.tag4Ans)
+    (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) ∈ st.tag4Ans)
 
 theorem detInv_init (ω : FullSecrets M_FTS M_WOTS) (base : Hash) : DetInv ω base initDetState :=
   ⟨signedConsistent_empty, fun _ _ _ h => (by cases h), fun _ _ h => (by cases h)⟩
@@ -203,7 +203,7 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
           fullOverlay base ω q = base q ∧
           (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (base q)) ∧
           (∀ r m, hMsgFrame q = some (r, m) → (r, m, base q) ∈ t3) ∧
-          (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, base q) ∈ t4)) →
+          (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) ∈ t4)) →
         let st' : DetState :=
           { st with seenCase2 := q :: st.seenCase2, badNow := st.badNow || bNew, tag3 := t3, tag4Ans := t4 }
         (st'.badNow = false → st.badNow = false ∧ fullOverlay base ω q = base q) ∧
@@ -314,8 +314,8 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
             | some p4 =>
               rcases p4 with ⟨w, c, lt, rt⟩
               dsimp only
-              apply hcases _ st.tag3 ((w, base q) :: st.tag4Ans) (fun _ h => h)
-                (fun _ h => List.mem_cons_of_mem _ h)
+              apply hcases _ st.tag3 ((w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) :: st.tag4Ans)
+                (fun _ h => h) (fun _ h => List.mem_cons_of_mem _ h)
               intro hnb
               have hndNot : ¬ (st.sw w = none ∧ (lt, rt) = honestMsgPair ω.v w) := by
                 simpa using (Bool.or_eq_false_iff.mp hnb).2
@@ -324,7 +324,7 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
                 (fun w' c' lt' rt' hw' => by
                   rw [h4] at hw'; injection hw' with hp; rw [(Prod.mk.inj hp).1]; exact List.mem_cons_self)⟩
               rw [fullOverlay_of_wotsFrame base ω h4]
-              have hnot : ¬ ((lt, rt) = honestMsgPair ω.v w ∧ inSearchPrefix (decodeHWots w.l.val)
+              have hnot : ¬ ((lt, rt) = honestMsgPair ω.v w ∧ inSearchPrefix (decodeHWots0 w.l.val)
                   (htSearchCap M_WOTS w.l.val) (vecPrefix (htSearchCap M_WOTS w.l.val)
                     (htSearchCap_le M_WOTS w.l.val) (ω.wotsRaw w)) c) := by
                 rintro ⟨hpair, hpref⟩
@@ -532,7 +532,7 @@ theorem detInv_signStepDetFixed {sgn : SignProg} (hI : SignIface sgn) (ω : Full
       have h1 := hdi0.hswRaw _ p.1 p.2 hp
       have h2 := hFirst4 l
       unfold plantedWots at h2
-      change firstSome (decodeHWots l.val) (htSearchCap M_WOTS l.val)
+      change firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
         (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) (ω.wotsRaw (wotsLeafOfPos l pos))) =
           some (p.1, p.2) at h1
       rw [h2] at h1
@@ -542,9 +542,9 @@ theorem detInv_signStepDetFixed {sgn : SignProg} (hI : SignIface sgn) (ω : Full
       intro l
       have h2 := hFirst4 l
       unfold plantedWots at h2
-      obtain ⟨_, hdec, _, _⟩ := firstSome_some_spec (decodeHWots l.val) (htSearchCap M_WOTS l.val) _ (ctrs l)
+      obtain ⟨_, hdec, _, _⟩ := firstSome_some_spec (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ (ctrs l)
         (cws l) h2
-      exact decodeHWots_valid hdec
+      exact decodeHWots0_valid hdec
     refine ⟨signedConsistent_updateSw4 hdi0.hcons gd ctrs cws hagree hval, ?_, ?_⟩
     · intro w ctr' cw' hw'
       change updateSw4 st0.sw pos ctrs cws w = some (ctr', cw') at hw'

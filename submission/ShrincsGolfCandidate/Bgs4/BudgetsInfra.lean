@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Bgs4.Scheme
-import ShrincsGolfCandidate.Bgs4.PublicScheme
 import ShrincsGolfCandidate.Bgs4.Machine.Images
 import Mathlib.Analysis.Complex.ExponentialBounds
 
@@ -20,7 +19,6 @@ open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Images (submission)
-open ShrincsGolfCandidate.Bgs4.PublicScheme (publicProgram)
 open scoped BigOperators ENNReal
 
 set_option maxHeartbeats 800000
@@ -51,18 +49,17 @@ end ExpectedValueHelpers
 
 /-! ### 1. Machine Refinement Contracts -/
 
-/-- The compiled RV64IM images return the same `Option` outputs as `publicProgram` (the ideal programs on
-    the transmitted signature format) on every oracle. -/
+/-- The compiled RV64IM images return the same `Option` outputs as `idealProgram` on every oracle. -/
 def OutputRefines : Prop :=
   ∀ (h : Hash) (p : Program) (input : Input submission.sizes p),
     (evalWithAnswerFn h (submission.run p input)).output =
-      evalWithAnswerFn h (publicProgram p input)
+      evalWithAnswerFn h (idealProgram p input)
 
-/-- The compiled RV64IM images spend the exact same compression blocks as `publicProgram`. -/
+/-- The compiled RV64IM images spend the exact same compression blocks as `idealProgram`. -/
 def CompRefines : Prop :=
   ∀ (h : Hash) (p : Program) (input : Input submission.sizes p),
     (evalWithAnswerFn h (submission.run p input)).compressions =
-      compBlocks h (publicProgram p input)
+      compBlocks h (idealProgram p input)
 
 
 /-! ### 2. `OnlyQueries`, Block-Counting, `roRun`, and Exponential Moment `V` -/
@@ -419,14 +416,14 @@ theorem N_ACC_le (l : Nat) : N_ACC l ≤ 2 ^ 136 := by
       · subst h2; rw [N_ACC_2]; unfold N_HTX_2; norm_num
       · rw [N_ACC_ge3 (by omega)]; unfold N_HTX_3; norm_num
 
-theorem failMass_decodeHWots (l : Nat) :
-    failMass (decodeHWots l) = ((2 ^ 136 - N_ACC l : Nat) : ENNReal) / 2 ^ 136 := by
-  have hcard : Fintype.card {u : BitVec 256 // decodeHWots l u = none} =
+theorem failMass_decodeHWotsTarget (l c : Nat) (hc : c < htCarryT l) :
+    failMass (decodeHWotsTarget l c) = ((2 ^ 136 - N_ACC l : Nat) : ENNReal) / 2 ^ 136 := by
+  have hcard : Fintype.card {u : BitVec 256 // decodeHWotsTarget l c u = none} =
       (2 ^ 136 - N_ACC l) * 2 ^ 120 := by
-    have hadd := card_decode_none_add_some (decodeHWots l)
-    have hsome : Fintype.card {u : BitVec 256 // (decodeHWots l u).isSome = true} =
+    have hadd := card_decode_none_add_some (decodeHWotsTarget l c)
+    have hsome : Fintype.card {u : BitVec 256 // (decodeHWotsTarget l c u).isSome = true} =
         N_ACC l * 2 ^ 120 := by
-      have h0 := card_decodeHWots_some l
+      have h0 := card_decodeHWotsTarget_some l c hc
       rw [← Fintype.card_subtype] at h0
       exact (Fintype.card_congr (Equiv.refl _)).trans h0
     rw [hsome] at hadd
@@ -439,6 +436,14 @@ theorem failMass_decodeHWots (l : Nat) :
     rw [← pow_add]
   rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
     (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
+
+theorem failMass_decodeHWotsTarget_zero (l : Nat) :
+    failMass (decodeHWotsTarget l 0) = ((2 ^ 136 - N_ACC l : Nat) : ENNReal) / 2 ^ 136 :=
+  failMass_decodeHWotsTarget l 0 (htCarryT_pos l)
+
+theorem failMass_decodeHWotsTarget_eq_zero (l c : Nat) (hc : c < htCarryT l) :
+    failMass (decodeHWotsTarget l c) = failMass (decodeHWotsTarget l 0) := by
+  rw [failMass_decodeHWotsTarget l c hc, failMass_decodeHWotsTarget_zero l]
 
 /-! ### 3. Path-rejection counter ranges: `(1 - p_l)^range_l ≤ 2^-30` -/
 
@@ -487,7 +492,7 @@ theorem ht_range_fail (l : Nat) (hl : l < D_LAYERS) :
 
 /-- Compressions of one §6 attempt rejected at the top layer, lower bound: `PRF_msg` excluded, forest `680,366`,
     layer `0..2` trees `664,062 + 664,062 + 964,606`, the exhausted layer-3 range `1,101,883`. -/
-def C3_ATTEMPT : Nat := 680366 + 664062 + 664062 + 964606 + 1318912
+def C3_ATTEMPT : Nat := 680366 + 664062 + 664062 + 964606 + 1101883
 
 /-- `16 · C3 ≥ 9 · B_sign`: the moment factor `2^(16·C3/B)` of one repeated top-layer rejection is `≥ 2^9 > 416`,
     so the per-attempt retry ratio `2^(16·C3/B) / 416` exceeds `1` and the §6 sign moment diverges up to the trial

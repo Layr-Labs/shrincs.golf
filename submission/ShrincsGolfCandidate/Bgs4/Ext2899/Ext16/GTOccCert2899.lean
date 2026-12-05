@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.Ext12.OccCap2899
 
 * `XCs` : the literal table `XCv 1..100` (`GTXC*_2899`), nondecreasing, `XCs 100 ≤ 2^160`.
 * `fmCertX` : one `decide +kernel` check, at EXT-12's weights (`pmfCapUb320 M_PR`, `N_CAP = 2^40+2^31+2^20`):
-  `Σ_{q=1}^{100} pmf(q) XCs(q) + tail(101) 2^160 ≤ μ_X · 2^320`, `μ_X = 9142949852369` (`= 0.04482 μ_cap`).
+  `Σ_{q=1}^{100} pmf(q) XCs(q) + tail(101) 2^160 ≤ μ_X · 2^320`, `μ_X = 10182463446390` (`= 0.04482 μ_cap`).
 * **`occExcess_cap_pr`** : `E_{Bin(n, 1/m)}[(exactExcess q).toReal] ≤ μ_X / 2^160` for every `m ≥ M_PR`, `n ≤ N_CAP`
   (through the monotone envelope `PX`; `fm_of_certX` is EXT-12's `fm_of_cert` with the table as a parameter).
 
@@ -141,7 +141,7 @@ theorem XCs_100_le : XCs 100 ≤ 2 ^ 160 := by decide
 /-- **First-moment certificate for the excess** (capped load, `M_PR` instances). -/
 theorem fmCertX :
     fmSum (pmfCapUb320 110000000000) XCs 0 fmGrid + tailUbN 110000000000 N_CAP 101 * 2 ^ 160 ≤
-      9142949852369 * S320 := by
+      10182463446390 * S320 := by
   decide +kernel
 
 /-- EXT-12's `fm_of_cert`, with the table as a parameter. -/
@@ -249,7 +249,7 @@ theorem excessR_le_PX (q : ℕ) : excessR q ≤ PX q := by
 
 /-- **First moment of the excess at the capped load**: `E_{Bin(n,1/m)}[excess] ≤ μ_X / 2^160`. -/
 theorem occExcess_cap_pr {m n : ℕ} (hm : M_PR ≤ m) (hn : n ≤ N_CAP) :
-    avg (1 / (m : ℝ)) n excessR ≤ (9142949852369 : ℝ) / 2 ^ 160 := by
+    avg (1 / (m : ℝ)) n excessR ≤ (10182463446390 : ℝ) / 2 ^ 160 := by
   have hmpos : (0 : ℝ) < m := by
     have : 0 < m := lt_of_lt_of_le (by unfold M_PR; norm_num) hm
     exact_mod_cast this
@@ -258,7 +258,7 @@ theorem occExcess_cap_pr {m n : ℕ} (hm : M_PR ≤ m) (hn : n ≤ N_CAP) :
     rw [div_le_one hmpos]; exact_mod_cast (le_trans (by unfold M_PR; norm_num) hm)
   refine (avg_mono_fn hp0 hp1 n _ _ excessR_le_PX).trans ?_
   have h := fm_of_certX (wt := pmfCapUb320 110000000000) (cs := XCs) (tw := tailUbN 110000000000 N_CAP 101)
-    (inst0 := 110000000000) (n0 := N_CAP) (mu := 9142949852369) (by norm_num)
+    (inst0 := 110000000000) (n0 := N_CAP) (mu := 10182463446390) (by norm_num)
     (fun j => pmfCapUb320_le (by norm_num) j) (avg_tail_le_tailUbN (by norm_num) _ 101) fmCertX
     PX PX_zero PX_le_one PX_mono (fun g h1 h100 => by
       unfold PX; rw [if_neg (by omega), if_pos h100]) hm hn

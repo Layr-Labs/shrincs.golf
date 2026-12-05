@@ -92,11 +92,6 @@ theorem wotsFrame_none_of_hMsgFrame' {q : Query} {res : RVal × Message} (h : hM
   | none => rfl
   | some r => have := queryTag_of_wotsFrame hw; rw [htag] at this; simp [TAG_H_MSG, TAG_H_WOTS] at this
 
-theorem hMsgFrame_none_of_tag' {q : Query} (h : queryTag q ≠ TAG_H_MSG) : hMsgFrame q = none := by
-  cases hm : hMsgFrame q with
-  | none => rfl
-  | some r => exact absurd (queryTag_of_hMsgFrame hm) h
-
 theorem allowedAns_of_hMsgFrame {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState)
     {q : Query} {res : RVal × Message} (h : hMsgFrame q = some res) : allowedAns ω st q = none := by
   unfold allowedAns
@@ -152,7 +147,8 @@ private theorem undisclosedParentsMatch_of_canonical {v : CircuitVals} {sd : Lis
 structure DetInv (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) : Prop where
   hcons : SignedConsistent st.sd st.sw
   hswRaw : ∀ w ctr0 cw0, st.sw w = some (ctr0, cw0) →
-    resSearchFirst w.l.val M_WOTS (ω.wotsRaw w) = some (ctr0, cw0)
+    firstSome (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
+      (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (ω.wotsRaw w)) = some (ctr0, cw0)
   hsig : ∀ m r, st.sigPt m = some r →
     ∃ sig', st.log.Contains m sig' ∧ signFromSecrets base ω m = some sig' ∧
       ∃ j, (∀ k < j, trialFromSecrets base ω m k = none) ∧ (trialFromSecrets base ω m j).isSome = true ∧
@@ -161,9 +157,9 @@ structure DetInv (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) :
 /-- Invariant on every logged Case-2 query while `badNow = false`. -/
 def BadInv (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) : Prop :=
   st.badNow = false → ∀ q ∈ st.seenCase2,
-    fullOverlay base ω q = detAns ω q (base q) ∧
+    fullOverlay base ω q = base q ∧
     (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (base q)) ∧
-    (∀ r m, hMsgFrame q = some (r, m) → (r, m, base q) ∈ st.tag3) ∧
+    (∀ r m, hMsgFrame q = some (r, m) → (r, m, decodeHMsgTarget (l3CarryOf ω.v) (base q)) ∈ st.tag3) ∧
     (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) ∈ st.tag4Ans)
 
 theorem detInv_init (ω : FullSecrets M_FTS M_WOTS) (base : Hash) : DetInv ω base initDetState :=
@@ -190,7 +186,7 @@ theorem badInv_of_eq {ω : FullSecrets M_FTS M_WOTS} {base : Hash} {st st' : Det
 theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState)
     (hbi : BadInv ω base st) (q : Query) (hnone : allowedAns ω st q = none) :
     let st' := recordBadDet ω st q (base q)
-    (st'.badNow = false → st.badNow = false ∧ fullOverlay base ω q = detAns ω q (base q)) ∧
+    (st'.badNow = false → st.badNow = false ∧ fullOverlay base ω q = base q) ∧
     BadInv ω base st' ∧
     st'.sd = st.sd ∧ st'.sw = st.sw ∧ st'.sigPt = st.sigPt ∧ st'.log = st.log ∧
     st'.honestH = st.honestH := by
@@ -201,16 +197,16 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
   · rw [if_pos hseen]
     exact ⟨fun hnb => ⟨hnb, (hbi hnb q hseen).1⟩, hbi, rfl, rfl, rfl, rfl, rfl⟩
   · rw [if_neg hseen]; dsimp only
-    have hcases : ∀ (bNew : Bool) (t3 : List (RVal × Message × BitVec 256)) (t4 : List (WotsLeaf × BitVec 256)),
+    have hcases : ∀ (bNew : Bool) (t3 : List (RVal × Message × Option GoodDigest)) (t4 : List (WotsLeaf × BitVec 256)),
         (∀ x ∈ st.tag3, x ∈ t3) → (∀ x ∈ st.tag4Ans, x ∈ t4) →
         ((st.badNow || bNew) = false →
-          fullOverlay base ω q = detAns ω q (base q) ∧
+          fullOverlay base ω q = base q ∧
           (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (base q)) ∧
-          (∀ r m, hMsgFrame q = some (r, m) → (r, m, base q) ∈ t3) ∧
+          (∀ r m, hMsgFrame q = some (r, m) → (r, m, decodeHMsgTarget (l3CarryOf ω.v) (base q)) ∈ t3) ∧
           (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) ∈ t4)) →
         let st' : DetState :=
           { st with seenCase2 := q :: st.seenCase2, badNow := st.badNow || bNew, tag3 := t3, tag4Ans := t4 }
-        (st'.badNow = false → st.badNow = false ∧ fullOverlay base ω q = detAns ω q (base q)) ∧
+        (st'.badNow = false → st.badNow = false ∧ fullOverlay base ω q = base q) ∧
         BadInv ω base st' ∧
         st'.sd = st.sd ∧ st'.sw = st.sw ∧ st'.sigPt = st.sigPt ∧ st'.log = st.log ∧
         st'.honestH = st.honestH := by
@@ -234,8 +230,7 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
       have houtF := (Bool.or_eq_false_iff.mp hnb2).2
       have htag : queryTag q = TAG_CIRCUIT := queryTag_eq_zero_of_frame h0
       refine ⟨?_, ?_, ?_, ?_⟩
-      · rw [detAns_of_none ω _ (hMsgFrame_none_of_tag' (by rw [htag]; simp [TAG_CIRCUIT, TAG_H_MSG])),
-          fullOverlay_of_queryTag_lt_two base ω (by rw [htag]; simp [TAG_CIRCUIT])]
+      · rw [fullOverlay_of_queryTag_lt_two base ω (by rw [htag]; simp [TAG_CIRCUIT])]
         unfold circuitOverlay
         rw [prfFrame_eq_none_of_frame h0, h0]; dsimp only
         by_cases hxs : xs = (parents s).map (labelNode ω.v)
@@ -265,8 +260,7 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
           (fun r m hm => by have := queryTag_of_hMsgFrame hm; rw [htag1] at this; simp [TAG_PRF, TAG_H_MSG] at this),
           (fun w c lt rt hw => by
             have := queryTag_of_wotsFrame hw; rw [htag1] at this; simp [TAG_PRF, TAG_H_WOTS] at this)⟩
-        rw [detAns_of_none ω _ (hMsgFrame_none_of_tag' (by rw [htag1]; simp [TAG_PRF, TAG_H_MSG])),
-          fullOverlay_of_queryTag_lt_two base ω (by rw [htag1]; simp [TAG_PRF])]
+        rw [fullOverlay_of_queryTag_lt_two base ω (by rw [htag1]; simp [TAG_PRF])]
         unfold circuitOverlay
         have hprfNone : prfFrame (skSeedOf ω.sk) q = none := by
           cases hp : prfFrame (skSeedOf ω.sk) q with
@@ -298,20 +292,17 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
             | none => rfl
             | some r =>
               have := queryTag_eq_prf_of_prfFrame hp; rw [htag2] at this; simp [TAG_PRF_MSG, TAG_PRF] at this
-          have h3n : hMsgFrame q = none := hMsgFrame_none_of_tag' (by rw [htag2]; simp [TAG_PRF_MSG, TAG_H_MSG])
-          rw [detAns_of_none ω _ h3n]
-          unfold fullOverlay; rw [h3n, h2, h4]; unfold circuitOverlay; rw [h1, h0]
+          unfold fullOverlay; rw [h2, h4]; unfold circuitOverlay; rw [h1, h0]
         · rw [if_neg htag2]
           cases h3 : hMsgFrame q with
           | some p3 =>
             rcases p3 with ⟨r, msg⟩
             dsimp only
-            have hgoal := hcases false ((r, msg, base q) :: st.tag3) st.tag4Ans
+            have hgoal := hcases false ((r, msg, decodeHMsgTarget (l3CarryOf ω.v) (base q)) :: st.tag3) st.tag4Ans
               (fun _ h => List.mem_cons_of_mem _ h) (fun _ h => h) (by
                 intro _
                 have htag : queryTag q = TAG_H_MSG := queryTag_of_hMsgFrame h3
-                refine ⟨by rw [detAns_of_hMsg ω _ h3]; exact fullOverlay_of_hMsgFrame base ω h3,
-                  (fun s xs h => by rw [h0] at h; cases h),
+                refine ⟨fullOverlay_of_hMsgFrame base ω h3, (fun s xs h => by rw [h0] at h; cases h),
                   (fun r' m' hm => by
                     rw [h3] at hm; injection hm with hp
                     obtain ⟨rfl, rfl⟩ := Prod.mk.inj hp; exact List.mem_cons_self),
@@ -332,9 +323,10 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
                 (fun r' m' hm => by rw [h3] at hm; cases hm),
                 (fun w' c' lt' rt' hw' => by
                   rw [h4] at hw'; injection hw' with hp; rw [(Prod.mk.inj hp).1]; exact List.mem_cons_self)⟩
-              rw [detAns_of_none ω _ h3, fullOverlay_of_wotsFrame base ω h4]
-              have hnot : ¬ ((lt, rt) = honestMsgPair ω.v w ∧
-                  inResSearchPrefix w.l.val M_WOTS (ω.wotsRaw w) c) := by
+              rw [fullOverlay_of_wotsFrame base ω h4]
+              have hnot : ¬ ((lt, rt) = honestMsgPair ω.v w ∧ inSearchPrefix (decodeHWots0 w.l.val)
+                  (htSearchCap M_WOTS w.l.val) (vecPrefix (htSearchCap M_WOTS w.l.val)
+                    (htSearchCap_le M_WOTS w.l.val) (ω.wotsRaw w)) c) := by
                 rintro ⟨hpair, hpref⟩
                 cases hsw : st.sw w with
                 | none => exact hndNot ⟨hsw, hpair⟩
@@ -352,9 +344,8 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
                 cases hp : prfFrame (skSeedOf ω.sk) q with
                 | none => rfl
                 | some r => exact absurd (queryTag_eq_prf_of_prfFrame hp) htag1
-              have hfo : fullOverlay base ω q = detAns ω q (base q) := by
-                rw [detAns_of_none ω _ h3]
-                unfold fullOverlay; rw [h3, h2, h4]; unfold circuitOverlay; rw [h1, h0]
+              have hfo : fullOverlay base ω q = base q := by
+                unfold fullOverlay; rw [h2, h4]; unfold circuitOverlay; rw [h1, h0]
               dsimp only
               refine ⟨fun hnb => ⟨hnb, hfo⟩, ?_, rfl, rfl, rfl, rfl, rfl⟩
               intro hnb q' hq'
@@ -541,39 +532,19 @@ theorem detInv_signStepDetFixed {sgn : SignProg} (hI : SignIface sgn) (ω : Full
       have h1 := hdi0.hswRaw _ p.1 p.2 hp
       have h2 := hFirst4 l
       unfold plantedWots at h2
-      change resSearchFirst l.val M_WOTS (ω.wotsRaw (wotsLeafOfPos l pos)) = some (p.1, p.2) at h1
+      change firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
+        (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) (ω.wotsRaw (wotsLeafOfPos l pos))) =
+          some (p.1, p.2) at h1
       rw [h2] at h1
       have h3 := Option.some.inj h1
       exact Prod.ext (Prod.mk.inj h3).1.symm (Prod.mk.inj h3).2.symm
     have hval : ∀ l : Fin D_LAYERS, wotsValid l.val (cws l) := by
-      have hAux : ∀ (l : Nat) (fuel rem t0 : Nat) (raw : Fin rem → BitVec 256) (c : Nat) (v : WotsDigits),
-          resSearchFirstAux (decodeHWotsCarry l) 0 (htWireRadix l) HT_CANDS fuel rem t0 raw = some (c, v) →
-          wotsValid l v := by
-        intro l fuel
-        induction fuel with
-        | zero => intro _ _ _ _ _ h; cases h
-        | succ fuel ih =>
-          intro rem t0 raw c v h
-          cases rem with
-          | zero => cases h
-          | succ rem =>
-            unfold resSearchFirstAux at h
-            cases hd : decodeHWotsCarry l (raw 0) with
-            | none => rw [hd] at h; exact ih rem (t0 + 1) _ c v h
-            | some vc =>
-              rcases vc with ⟨v0, c0⟩
-              rw [hd] at h; dsimp only at h
-              by_cases hc : c0 = 0
-              · rw [if_pos hc] at h
-                have hveq : v0 = v := (Prod.mk.inj (Option.some.inj h)).2
-                subst hveq; exact decodeHWotsCarry_valid hd
-              · rw [if_neg hc] at h
-                split_ifs at h
-                exact ih _ _ _ c v h
       intro l
       have h2 := hFirst4 l
-      unfold plantedWots resSearchFirst at h2
-      exact hAux l.val _ _ _ _ (ctrs l) (cws l) h2
+      unfold plantedWots at h2
+      obtain ⟨_, hdec, _, _⟩ := firstSome_some_spec (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ (ctrs l)
+        (cws l) h2
+      exact decodeHWots0_valid hdec
     refine ⟨signedConsistent_updateSw4 hdi0.hcons gd ctrs cws hagree hval, ?_, ?_⟩
     · intro w ctr' cw' hw'
       change updateSw4 st0.sw pos ctrs cws w = some (ctr', cw') at hw'
@@ -613,7 +584,7 @@ noncomputable def evalDetHash {α : Type} {mFts mWots : Nat} (ω : FullSecrets m
     (fun q _ recur st =>
       match allowedAns ω st q with
       | some ans => recur ans st
-      | none => recur (detAns ω q (base q)) (recordBadDet ω st q (base q)))
+      | none => recur (base q) (recordBadDet ω st q (base q)))
 
 theorem simulateQ_fixed_detachedRunHash {α : Type} {mFts mWots : Nat} (ω : FullSecrets mFts mWots)
     (base : Hash) (p : OracleComp HashSpec α) (st : DetState) :
@@ -629,7 +600,7 @@ theorem simulateQ_fixed_detachedRunHash {α : Type} {mFts mWots : Nat} (ω : Ful
       simp [evalDetHash, hal]
     | none =>
       simp only [bind_assoc, pure_bind, simulateQ_bind, simulateQ_spec_query, fixed]
-      rw [ih (detAns ω q (base q)) (recordBadDet ω st q (base q))]
+      rw [ih (base q) (recordBadDet ω st q (base q))]
       simp [evalDetHash, hal]
 
 theorem evalDetHash_query_bind {α : Type} {mFts mWots : Nat} (ω : FullSecrets mFts mWots)
@@ -637,7 +608,7 @@ theorem evalDetHash_query_bind {α : Type} {mFts mWots : Nat} (ω : FullSecrets 
     evalDetHash ω base ((liftM (OracleSpec.query (spec := HashSpec) q) : OracleComp HashSpec _) >>= k) st =
       match allowedAns ω st q with
       | some ans => evalDetHash ω base (k ans) st
-      | none => evalDetHash ω base (k (detAns ω q (base q))) (recordBadDet ω st q (base q)) := by
+      | none => evalDetHash ω base (k (base q)) (recordBadDet ω st q (base q)) := by
   simp [evalDetHash]
 
 theorem evalDetHash_mono {α : Type} {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (base : Hash)
@@ -653,7 +624,7 @@ theorem evalDetHash_mono {α : Type} {mFts mWots : Nat} (ω : FullSecrets mFts m
     cases allowedAns ω st q with
     | some a => exact ih a st
     | none =>
-      obtain ⟨h1, h2, h3⟩ := ih (detAns ω q (base q)) (recordBadDet ω st q (base q))
+      obtain ⟨h1, h2, h3⟩ := ih (base q) (recordBadDet ω st q (base q))
       obtain ⟨hs1, _, hh1⟩ := recordBadDet_seen ω st q (base q)
       exact ⟨fun x hx => h1 x (hs1 x hx), h2.trans hh1,
         fun h => recordBadDet_badNow_false ω st q (base q) (h3 h)⟩
@@ -693,13 +664,13 @@ theorem evalDetHash_spec {α : Type} (ω : FullSecrets M_FTS M_WOTS) (base : Has
       obtain ⟨hstep, hbi1, hsd1, hsw1, hsp1, hlg1, hhh1⟩ := recordBadDet_step ω base st hbi q hal
       set st1 := recordBadDet ω st q (base q)
       have hdi1 : DetInv ω base st1 := detInv_of_eq hdi hsd1 hsw1 hsp1 hlg1
-      obtain ⟨hdi2, hbi2, hsd2, hsw2, hsp2, hlg2, hhh2, hgood2⟩ := ih (detAns ω q (base q)) st1 hdi1 hbi1
+      obtain ⟨hdi2, hbi2, hsd2, hsw2, hsp2, hlg2, hhh2, hgood2⟩ := ih (base q) st1 hdi1 hbi1
       obtain ⟨_, hqSeen1, _⟩ := recordBadDet_seen ω st q (base q)
-      obtain ⟨hseenMono, _, hbadMono⟩ := evalDetHash_mono ω base (k (detAns ω q (base q))) st1
+      obtain ⟨hseenMono, _, hbadMono⟩ := evalDetHash_mono ω base (k (base q)) st1
       refine ⟨hdi2, hbi2, hsd2.trans hsd1, hsw2.trans hsw1, hsp2.trans hsp1, hlg2.trans hlg1,
         hhh2.trans hhh1, fun hnb2 => ?_⟩
       have hnb1 : st1.badNow = false := hbadMono hnb2
-      have hfo : fullOverlay base ω q = detAns ω q (base q) := (hstep hnb1).2
+      have hfo : fullOverlay base ω q = base q := (hstep hnb1).2
       obtain ⟨hval, hqs⟩ := hgood2 hnb2
       refine ⟨by change _ = evalWithAnswerFn (fullOverlay base ω) (k (fullOverlay base ω q)); rw [hfo]; exact hval,
         fun q' hq' => ?_⟩

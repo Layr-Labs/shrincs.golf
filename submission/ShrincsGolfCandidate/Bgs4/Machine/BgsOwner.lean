@@ -404,7 +404,7 @@ private theorem leafW (pos layer owner leaf : Nat)
     (hcc : CCapAt s) (hrn : RnAt rNext rNextPtr s) (htg : TgtAt targetLeaf cw s) :
     SimRun signImage s (bgsLeafOneM pos layer owner leaf rNext targetLeaf cw sd) 340
       (fun t res cost =>
-        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) ∧
+        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
         t.getReg .x14 = nodeLo0 res.1 ∧
         t.getReg .x15 = nodeLo1 res.1 ∧
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
@@ -438,7 +438,7 @@ private theorem mergeW (pos layer owner h base : Nat)
     (hl : layer < 8) (hh : h ≤ 5) (hbn : 2 * base + 1 < 64)
     (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
     (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107))
     (hsp : s.getReg .x2 = sp1)
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
@@ -453,7 +453,7 @@ private theorem mergeW (pos layer owner h base : Nat)
     SimRun signImage s (bgsMergeEdgeM pos layer owner h base targetLeaf cw left right svL svR)
       (bboMergeMaxSteps h)
       (fun t res cost =>
-        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) ∧
+        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
         t.getReg .x14 = nodeLo0 (ownerRed h res.1) ∧
         t.getReg .x15 = nodeLo1 (ownerRed h res.1) ∧
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed h res.1)) ∧
@@ -510,7 +510,7 @@ private theorem mergeW (pos layer owner h base : Nat)
 /-- Post-condition of one height-`k` subtree run (`idx 10 → idx 107`). -/
 def SubPost (targetLeaf : Option Nat) (layer : Nat) (sp1 : Word) (lb k base : Nat)
     (s t : MachineState) (res : BitVec 256 × List Node) (cost : ExecCost) : Prop :=
-  t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) ∧
+  t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
   t.getReg .x14 = nodeLo0 (ownerRed k res.1) ∧
   t.getReg .x15 = nodeLo1 (ownerRed k res.1) ∧
   t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed k res.1)) ∧

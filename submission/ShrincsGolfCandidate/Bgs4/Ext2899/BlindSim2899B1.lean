@@ -224,14 +224,14 @@ noncomputable def plantedSig {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (m
   match plantedWots ω ⟨0, by decide⟩ pos, plantedWots ω ⟨1, by decide⟩ pos,
       plantedWots ω ⟨2, by decide⟩ pos, plantedWots ω ⟨3, by decide⟩ pos with
   | some (c0, cw0), some (c1, cw1), some (c2, cw2), some (c3, cw3) =>
-      some (encodeSig (gcStripSig (canonicalParsedSig ω.v gd ![cw0, cw1, cw2, cw3]
-        (rAt (rOfAns (ω.prfMsg msg)) j) ![c0, c1, c2, c3])))
+      some (encodeSig (canonicalParsedSig ω.v gd ![cw0, cw1, cw2, cw3]
+        (rAt (rOfAns (ω.prfMsg msg)) j) ![c0, c1, c2, c3]))
   | _, _, _, _ => none
 
 theorem trialFromSecrets_eq_plantedSig {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
     (msg : Message) (i : Nat) :
     trialFromSecrets base ω msg i =
-      match decodeHMsg (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+      match decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
       | none => none
       | some gd => plantedSig ω msg i gd := by
   unfold trialFromSecrets plantedSig
@@ -265,7 +265,7 @@ noncomputable def prSearch {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (msg
   | fuel + 1, i =>
       (liftM (OracleSpec.query (spec := HashSpec) (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) :
           OracleComp HashSpec _) >>= fun ans =>
-        match decodeHMsg ans with
+        match decodeHMsgTarget (l3CarryOf ω.v) ans with
         | none => prSearch ω msg fuel (i + 1)
         | some gd =>
             if (plantedSig ω msg i gd).isSome then pure (some (i, gd)) else prSearch ω msg fuel (i + 1)
@@ -274,7 +274,7 @@ theorem prSearch_succ {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (msg : Me
     prSearch ω msg (fuel + 1) i =
       (liftM (OracleSpec.query (spec := HashSpec) (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) :
           OracleComp HashSpec _) >>= fun ans =>
-        match decodeHMsg ans with
+        match decodeHMsgTarget (l3CarryOf ω.v) ans with
         | none => prSearch ω msg fuel (i + 1)
         | some gd =>
             if (plantedSig ω msg i gd).isSome then pure (some (i, gd)) else prSearch ω msg fuel (i + 1) := rfl
@@ -292,11 +292,11 @@ theorem signLoopFromSecrets_eq_prSearch {mFts mWots : Nat} (base : Hash) (ω : F
     intro i
     unfold signLoopFromSecrets
     rw [prSearch_succ, trialFromSecrets_eq_plantedSig]
-    change _ = (evalWithAnswerFn base (match decodeHMsg (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+    change _ = (evalWithAnswerFn base (match decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
         | none => prSearch ω msg fuel (i + 1)
         | some gd => if (plantedSig ω msg i gd).isSome then pure (some (i, gd))
             else prSearch ω msg fuel (i + 1))).bind _
-    cases decodeHMsg (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+    cases decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
     | none => exact ih (i + 1)
     | some gd =>
       dsimp only
@@ -308,7 +308,7 @@ theorem signLoopFromSecrets_eq_prSearch {mFts mWots : Nat} (base : Hash) (ω : F
 theorem prSearch_some {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots) (msg : Message) :
     ∀ fuel i j gd, evalWithAnswerFn base (prSearch ω msg fuel i) = some (j, gd) →
       i ≤ j ∧ j < i + fuel ∧ (∀ k, i ≤ k → k < j → trialFromSecrets base ω msg k = none) ∧
-        decodeHMsg (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) j) msg)) = some gd ∧
+        decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) j) msg)) = some gd ∧
         (plantedSig ω msg j gd).isSome = true := by
   intro fuel
   induction fuel with
@@ -316,11 +316,11 @@ theorem prSearch_some {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mW
   | succ fuel ih =>
     intro i j gd h
     rw [prSearch_succ] at h
-    change evalWithAnswerFn base (match decodeHMsg (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+    change evalWithAnswerFn base (match decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
         | none => prSearch ω msg fuel (i + 1)
         | some gd => if (plantedSig ω msg i gd).isSome then pure (some (i, gd))
             else prSearch ω msg fuel (i + 1)) = _ at h
-    cases hd : decodeHMsg (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+    cases hd : decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
     | none =>
       rw [hd] at h
       obtain ⟨h1, h2, hrej, hdj, hpj⟩ := ih (i + 1) j gd h
@@ -355,14 +355,14 @@ theorem queriedOn_prSearch_hmsg {mFts mWots : Nat} (base : Hash) (ω : FullSecre
   | succ fuel ih =>
     intro i q hq
     rw [prSearch_succ] at hq
-    change q ∈ wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg :: queriedOn base (match decodeHMsg
+    change q ∈ wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg :: queriedOn base (match decodeHMsgTarget (l3CarryOf ω.v)
         (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
         | none => prSearch ω msg fuel (i + 1)
         | some gd => if (plantedSig ω msg i gd).isSome then pure (some (i, gd))
             else prSearch ω msg fuel (i + 1)) at hq
     rcases List.mem_cons.mp hq with rfl | hrest
     · exact ⟨i, le_rfl, rfl⟩
-    · cases hd : decodeHMsg (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
+    · cases hd : decodeHMsgTarget (l3CarryOf ω.v) (base (wireHMsg (rAt (rOfAns (ω.prfMsg msg)) i) msg)) with
       | none =>
         rw [hd] at hrest
         obtain ⟨c, hc, rfl⟩ := ih (i + 1) q hrest
@@ -387,7 +387,7 @@ structure DetState where
   seenCase2 : List Query
   honestH : List Query
   badNow : Bool
-  tag3 : List (RVal × Message × BitVec 256)
+  tag3 : List (RVal × Message × Option GoodDigest)
   tag4Ans : List (WotsLeaf × BitVec 256)
 
 def initDetState : DetState :=
@@ -409,10 +409,10 @@ noncomputable def allowedAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (s
       match wotsFrame q with
       | some (w, c, lt, rt) =>
           if h : (st.sw w).isSome ∧ (lt, rt) = honestMsgPair ω.v w ∧
-              inResSearchPrefix w.l.val mWots (ω.wotsRaw w) c then
+              inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
+                (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
             some (carryShift w.l.val (auth0CarryOf ω.v w)
-              (ω.wotsRaw w ⟨resIdxOfCtr (htWireRadix w.l.val) HT_CANDS c,
-                lt_of_lt_of_le (inResSearchPrefix_lt h.2.2).2 (htResCap_le mWots)⟩))
+              (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩))
           else none
       | none => none
 
@@ -443,7 +443,7 @@ noncomputable def recordBadDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) 
           { st0 with badNow := st.badNow || decide (extractSkPrf q = skPrfOf ω.sk) }
         else
           match hMsgFrame q with
-          | some (r, m) => { st0 with tag3 := (r, m, y) :: st.tag3 }
+          | some (r, m) => { st0 with tag3 := (r, m, decodeHMsgTarget (l3CarryOf ω.v) y) :: st.tag3 }
           | none =>
             match wotsFrame q with
             | some (w, _, lt, rt) =>
@@ -451,27 +451,12 @@ noncomputable def recordBadDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) 
                 { st0 with badNow := st.badNow || ndHit, tag4Ans := (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm y) :: st.tag4Ans }
             | none => st0
 
-/-- Gate carry: the answer handed to the adversary for a Case-2 query. `H_msg` answers are read in the circuit's
-    gate-target coordinates (`gateRelabelV`, as `fullOverlay` does); the recorded `tag3` value stays the raw one. -/
-noncomputable def detAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (q : Query) (y : BitVec 256) : BitVec 256 :=
-  match hMsgFrame q with
-  | some _ => gateRelabelV ω.v y
-  | none => y
-
-theorem detAns_of_none {mFts mWots : Nat} (ω : FullSecrets mFts mWots) {q : Query} (y : BitVec 256)
-    (h : hMsgFrame q = none) : detAns ω q y = y := by
-  unfold detAns; rw [h]
-
-theorem detAns_of_hMsg {mFts mWots : Nat} (ω : FullSecrets mFts mWots) {q : Query} {res : RVal × Message}
-    (y : BitVec 256) (h : hMsgFrame q = some res) : detAns ω q y = gateRelabelV ω.v y := by
-  unfold detAns; rw [h]
-
 /-- The `H_msg` part of the final bad event: the answer decodes to a digest that the signed digests cover in the true
     sense (`bgsDigestCoveredGT`) and the point is not its message's signature point. -/
-noncomputable def hmsgBadEntry (st : DetState) (e : RVal × Message × BitVec 256) : Bool := by
+noncomputable def hmsgBadEntry (st : DetState) (e : RVal × Message × Option GoodDigest) : Bool := by
   classical
   exact
-    match decodeHMsg e.2.2 with
+    match e.2.2 with
     | some gd => decide (bgsDigestCoveredGT st.sd gd ∧ st.sigPt e.2.1 ≠ some e.1)
     | none => false
 
@@ -579,7 +564,7 @@ noncomputable def detachedQuery {mFts mWots : Nat} (ω : FullSecrets mFts mWots)
   | some ans => pure (ans, st)
   | none => do
       let y ← (liftM (World.query (.inr q)) : OracleComp World (BitVec 256))
-      pure (detAns ω q y, recordBadDet ω st q y)
+      pure (y, recordBadDet ω st q y)
 
 /-- Run a `HashSpec` computation (cut verification) through `detachedQuery`. -/
 noncomputable def detachedRunHash {α : Type} {mFts mWots : Nat} (ω : FullSecrets mFts mWots) :
@@ -710,7 +695,7 @@ private theorem footprint_detachedRunHash_subset {α : Type} {mFts mWots : Nat} 
       intro r hr
       rcases (mem_footprint_query_inr q _ r).mp hr with rfl | ⟨v, hv⟩
       · exact (mem_footprint_query_inr r _ r).mpr (Or.inl rfl)
-      · exact (mem_footprint_query_inr q _ r).mpr (Or.inr ⟨detAns ω q v, ih (detAns ω q v) _ hv⟩)
+      · exact (mem_footprint_query_inr q _ r).mpr (Or.inr ⟨v, ih v _ hv⟩)
 
 /-- The line search only touches `H_msg` queries. -/
 private theorem footprint_honestRunHash_prSearch {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (msg : Message) :
@@ -725,7 +710,7 @@ private theorem footprint_honestRunHash_prSearch {mFts mWots : Nat} (ω : FullSe
     rcases (mem_footprint_query_inr _ _ r).mp hr with rfl | ⟨y, hy⟩
     · exact wireHMsg_mem_hmsgDomain _ _
     · refine footprint_bind_subset_union _ _ hmsgDomain ?_ (fun _ => by simp) hy
-      cases decodeHMsg y with
+      cases decodeHMsgTarget (l3CarryOf ω.v) y with
       | none => exact ih (i + 1)
       | some gd =>
         dsimp only
@@ -834,7 +819,7 @@ private theorem footprint_detachedInteract_subset {α : Type} {mFts mWots : Nat}
             intro r hr
             rcases (mem_footprint_query_inr hq _ r).mp hr with rfl | ⟨v, hv⟩
             · exact Finset.mem_union_left _ (Finset.mem_insert_self r _)
-            · exact hlift (detAns ω hq v) r _ hv
+            · exact hlift v r _ hv
     | inr msg =>
       change footprint (if rem = 0 ∨ srem = 0 then pure (none, st)
           else signStepDet sgn ω st msg >>= fun p => detachedInteract sgn ω (k p.1) (rem - 1) (srem - 1) p.2) ⊆

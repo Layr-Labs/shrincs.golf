@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Bgs4.Scheme
-import ShrincsGolfCandidate.Bgs4.PublicScheme
 import ShrincsGolfCandidate.Bgs4.Machine.Images
 import Mathlib.Analysis.Complex.ExponentialBounds
 
@@ -20,7 +19,6 @@ open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Images (submission)
-open ShrincsGolfCandidate.Bgs4.PublicScheme (publicProgram)
 open scoped BigOperators ENNReal
 
 set_option maxHeartbeats 800000
@@ -51,18 +49,17 @@ end ExpectedValueHelpers
 
 /-! ### 1. Machine Refinement Contracts -/
 
-/-- The compiled RV64IM images return the same `Option` outputs as `publicProgram` (the ideal programs on
-    the transmitted signature format) on every oracle. -/
+/-- The compiled RV64IM images return the same `Option` outputs as `idealProgram` on every oracle. -/
 def OutputRefines : Prop :=
   ∀ (h : Hash) (p : Program) (input : Input submission.sizes p),
     (evalWithAnswerFn h (submission.run p input)).output =
-      evalWithAnswerFn h (publicProgram p input)
+      evalWithAnswerFn h (idealProgram p input)
 
-/-- The compiled RV64IM images spend the exact same compression blocks as `publicProgram`. -/
+/-- The compiled RV64IM images spend the exact same compression blocks as `idealProgram`. -/
 def CompRefines : Prop :=
   ∀ (h : Hash) (p : Program) (input : Input submission.sizes p),
     (evalWithAnswerFn h (submission.run p input)).compressions =
-      compBlocks h (publicProgram p input)
+      compBlocks h (idealProgram p input)
 
 
 /-! ### 2. `OnlyQueries`, Block-Counting, `roRun`, and Exponential Moment `V` -/
@@ -375,14 +372,15 @@ theorem hmsg_card_factor :
     T_GATE * HT_INST * 2 ^ 51 * BGS_Q4 ^ 2 * BGS_NP ^ 8 = 2 ^ 51 * HMSG_PASS := by
   unfold HMSG_PASS; ring
 
-theorem failMass_decodeHMsg :
-    failMass decodeHMsg = ((2 ^ 205 - HMSG_PASS : Nat) : ENNReal) / 2 ^ 205 := by
-  have hcard : Fintype.card {u : BitVec 256 // decodeHMsg u = none} =
+theorem failMass_decodeHMsgTarget (targetFn : Nat → Nat)
+    (ht : ∀ lf < htN 3, targetFn lf < HMSG_CARRY_T) :
+    failMass (decodeHMsgTarget targetFn) = ((2 ^ 205 - HMSG_PASS : Nat) : ENNReal) / 2 ^ 205 := by
+  have hcard : Fintype.card {u : BitVec 256 // decodeHMsgTarget targetFn u = none} =
       (2 ^ 205 - HMSG_PASS) * 2 ^ 51 := by
-    have hadd := card_decode_none_add_some decodeHMsg
-    have hsome : Fintype.card {u : BitVec 256 // (decodeHMsg u).isSome = true} =
+    have hadd := card_decode_none_add_some (decodeHMsgTarget targetFn)
+    have hsome : Fintype.card {u : BitVec 256 // (decodeHMsgTarget targetFn u).isSome = true} =
         2 ^ 51 * HMSG_PASS := by
-      have h0 := card_decodeHMsg_some
+      have h0 := card_decodeHMsgTarget_some targetFn ht
       rw [← Fintype.card_subtype] at h0
       exact (Fintype.card_congr (Equiv.refl _)).trans (h0.trans hmsg_card_factor)
     rw [hsome] at hadd
@@ -396,6 +394,10 @@ theorem failMass_decodeHMsg :
   rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
     (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
 
+theorem failMass_decodeHMsg0 :
+    failMass decodeHMsg0 = ((2 ^ 205 - HMSG_PASS : Nat) : ENNReal) / 2 ^ 205 :=
+  failMass_decodeHMsgTarget (fun _ => 0) (fun _ _ => by unfold HMSG_CARRY_T; omega)
+
 /-- `p_acc = HMSG_PASS / 2^205 ≥ 2^-17` (contract 40-bit gate; EXT-4 `pacc_D180_2899` form). -/
 theorem pacc_cert : 2 ^ 188 ≤ HMSG_PASS := by
   unfold HMSG_PASS T_GATE HT_INST BGS_Q4 BGS_NP; decide +kernel
@@ -403,10 +405,10 @@ theorem pacc_cert : 2 ^ 188 ≤ HMSG_PASS := by
 /-- Accepted `H_wots` outputs at layer `l`, over `2^136`: `489 · N_HTX l`. -/
 def N_ACC (l : Nat) : Nat := WOTS_HIT_K * N_HTX l
 
-theorem N_ACC_0 : N_ACC 0 = 489 * N_HTX_0 := rfl
-theorem N_ACC_1 : N_ACC 1 = 489 * N_HTX_0 := rfl
-theorem N_ACC_2 : N_ACC 2 = 489 * N_HTX_2 := rfl
-theorem N_ACC_ge3 {l : Nat} (hl : 3 ≤ l) : N_ACC l = 489 * N_HTX_3 := by
+theorem N_ACC_0 : N_ACC 0 = 496 * N_HTX_0 := rfl
+theorem N_ACC_1 : N_ACC 1 = 496 * N_HTX_0 := rfl
+theorem N_ACC_2 : N_ACC 2 = 496 * N_HTX_2 := rfl
+theorem N_ACC_ge3 {l : Nat} (hl : 3 ≤ l) : N_ACC l = 496 * N_HTX_3 := by
   unfold N_ACC N_HTX WOTS_HIT_K
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
@@ -448,189 +450,6 @@ theorem failMass_decodeHWotsTarget_eq_zero (l c : Nat) (hc : c < htCarryT l) :
     failMass (decodeHWotsTarget l c) = failMass (decodeHWotsTarget l 0) := by
   rw [failMass_decodeHWotsTarget l c hc, failMass_decodeHWotsTarget_zero l]
 
-/-- Accepted `H_wots` outputs at layer `l` across ALL carries `< htCarryT l`, over `2^136`. -/
-def N_ACC_ANY (l : Nat) : Nat := htCarryT l * N_ACC l
-
-theorem N_ACC_le_N_ACC_ANY (l : Nat) : N_ACC l ≤ N_ACC_ANY l := by
-  unfold N_ACC_ANY
-  have hT := htCarryT_pos l
-  have := Nat.mul_le_mul_right (N_ACC l) hT
-  simpa using this
-
-theorem N_ACC_ANY_le (l : Nat) : N_ACC_ANY l ≤ 2 ^ 136 := by
-  by_cases h0 : l = 0
-  · subst h0; unfold N_ACC_ANY htCarryT htCarryT0 htCarryT1 N_ACC N_HTX WOTS_HIT_K N_HTX_0; norm_num
-  · by_cases h1 : l = 1
-    · subst h1; unfold N_ACC_ANY htCarryT htCarryT0 htCarryT1 N_ACC N_HTX WOTS_HIT_K N_HTX_0; norm_num
-    · by_cases h2 : l = 2
-      · subst h2; unfold N_ACC_ANY htCarryT htCarryT0 htCarryT1 N_ACC N_HTX WOTS_HIT_K N_HTX_2; norm_num
-      · have hl3 : 3 ≤ l := by omega
-        unfold N_ACC_ANY
-        rw [N_ACC_ge3 hl3]
-        have hT : htCarryT l = 8530 := by
-          unfold htCarryT htCarryT0 htCarryT1
-          split <;> first | omega | rfl
-        rw [hT]; unfold N_HTX_3; norm_num
-
-theorem card_decodeHWotsCarry_some (l : Nat) :
-    Fintype.card {u : BitVec 256 // (decodeHWotsCarry l u).isSome = true} = N_ACC_ANY l * 2 ^ 120 := by
-  classical
-  let e : {u : BitVec 256 // (decodeHWotsCarry l u).isSome = true} ≃
-      Σ c : Fin (htCarryT l), {u : BitVec 256 // (decodeHWotsTarget l c.val u).isSome = true} := {
-    toFun := fun ⟨u, hu⟩ =>
-      let vc := Option.get _ hu
-      have hdec : decodeHWotsCarry l u = some vc := (Option.some_get hu).symm
-      have hc : vc.2 < htCarryT l := ((decodeHWotsCarry_some_iff l u vc.1 vc.2).mp hdec).2.1
-      ⟨⟨vc.2, hc⟩, ⟨u, by
-        have ht : decodeHWotsTarget l vc.2 u = some vc.1 :=
-          (decodeHWotsTarget_some_iff l vc.2 u vc.1).mpr hdec
-        rw [ht]; rfl⟩⟩
-    invFun := fun ⟨c, ⟨u, hu⟩⟩ =>
-      ⟨u, by
-        obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hu
-        rw [(decodeHWotsTarget_some_iff l c.val u v).mp hv]; rfl⟩
-    left_inv := fun ⟨u, _⟩ => Subtype.ext rfl
-    right_inv := fun ⟨c, ⟨u, hu⟩⟩ => by
-      obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hu
-      have hdec : decodeHWotsCarry l u = some (v, c.val) :=
-        (decodeHWotsTarget_some_iff l c.val u v).mp hv
-      have hget : Option.get (decodeHWotsCarry l u) (by rw [hdec]; rfl) = (v, c.val) := by
-        simp [hdec]
-      have hsig : ∀ (c1 c2 : Fin (htCarryT l))
-          (a : {u : BitVec 256 // (decodeHWotsTarget l c1.val u).isSome = true})
-          (b : {u : BitVec 256 // (decodeHWotsTarget l c2.val u).isSome = true}),
-          c1 = c2 → a.1 = b.1 →
-          (⟨c1, a⟩ : Σ c : Fin (htCarryT l), {u : BitVec 256 // (decodeHWotsTarget l c.val u).isSome = true}) =
-          (⟨c2, b⟩ : Σ c : Fin (htCarryT l), {u : BitVec 256 // (decodeHWotsTarget l c.val u).isSome = true}) := by
-        rintro c1 _ ⟨u1, _⟩ ⟨_, _⟩ rfl rfl; rfl
-      exact hsig _ _ _ _ (Fin.ext (by dsimp only; rw [hget])) rfl
-  }
-  rw [Fintype.card_congr e, Fintype.card_sigma]
-  have hsum : ∀ c : Fin (htCarryT l),
-      Fintype.card {u : BitVec 256 // (decodeHWotsTarget l c.val u).isSome = true} = N_ACC l * 2 ^ 120 := by
-    intro c
-    have h0 := card_decodeHWotsTarget_some l c.val c.isLt
-    rw [← Fintype.card_subtype] at h0
-    exact (Fintype.card_congr (Equiv.refl _)).trans h0
-  simp only [hsum, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, N_ACC_ANY, Nat.mul_assoc]
-
-theorem failMass_decodeHWotsCarry (l : Nat) :
-    failMass (decodeHWotsCarry l) = ((2 ^ 136 - N_ACC_ANY l : Nat) : ENNReal) / 2 ^ 136 := by
-  have hcard : Fintype.card {u : BitVec 256 // decodeHWotsCarry l u = none} =
-      (2 ^ 136 - N_ACC_ANY l) * 2 ^ 120 := by
-    have hadd := card_decode_none_add_some (decodeHWotsCarry l)
-    rw [card_decodeHWotsCarry_some l] at hadd
-    have hle := N_ACC_ANY_le l
-    have hmul : (2 ^ 136 - N_ACC_ANY l) * 2 ^ 120 + N_ACC_ANY l * 2 ^ 120 = 2 ^ 256 := by
-      rw [← Nat.add_mul, Nat.sub_add_cancel hle, ← pow_add]
-    exact Nat.add_right_cancel (hadd.trans hmul.symm)
-  rw [failMass_eq_card_subtype, hcard, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  have h2 : (2 : ENNReal) ^ 256 = (2 : ENNReal) ^ 136 * (2 : ENNReal) ^ 120 := by rw [← pow_add]
-  rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
-    (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
-
-/-- Probability that a uniform 256-bit answer decodes with a wrong carry `c' ≠ tc`. -/
-noncomputable def wrongMass (l : Nat) : ENNReal :=
-  ((N_ACC_ANY l - N_ACC l : Nat) : ENNReal) / 2 ^ 136
-
-theorem wrongMass_add_failCarry (l : Nat) :
-    wrongMass l + failMass (decodeHWotsCarry l) = failMass (decodeHWotsTarget l 0) := by
-  rw [wrongMass, failMass_decodeHWotsCarry, failMass_decodeHWotsTarget_zero, ← ENNReal.add_div, ← Nat.cast_add]
-  congr 2
-  have h1 := N_ACC_le_N_ACC_ANY l
-  have h2 := N_ACC_ANY_le l
-  omega
-
-theorem probEvent_wrongCarry (l tc : Nat) (htc : tc < htCarryT l) :
-    Pr[fun u : BitVec 256 => decodeHWotsTarget l tc u = none ∧ decodeHWotsCarry l u ≠ none |
-      ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = wrongMass l := by
-  classical
-  have hdisj : Disjoint
-      (Finset.univ.filter fun u : BitVec 256 => decodeHWotsCarry l u = none)
-      (Finset.univ.filter fun u : BitVec 256 => decodeHWotsTarget l tc u = none ∧ decodeHWotsCarry l u ≠ none) := by
-    rw [Finset.disjoint_filter]; intro u _ h1 h2; exact h2.2 h1
-  have hunion :
-      (Finset.univ.filter fun u : BitVec 256 => decodeHWotsCarry l u = none) ∪
-      (Finset.univ.filter fun u : BitVec 256 => decodeHWotsTarget l tc u = none ∧ decodeHWotsCarry l u ≠ none) =
-      (Finset.univ.filter fun u : BitVec 256 => decodeHWotsTarget l tc u = none) := by
-    ext u; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro (h | h)
-      · unfold decodeHWotsTarget; rw [h]
-      · exact h.1
-    · intro h; by_cases hc : decodeHWotsCarry l u = none
-      · exact Or.inl hc
-      · exact Or.inr ⟨h, hc⟩
-  have hcardAdd :
-      (Finset.univ.filter fun u : BitVec 256 => decodeHWotsCarry l u = none).card +
-      (Finset.univ.filter fun u : BitVec 256 => decodeHWotsTarget l tc u = none ∧ decodeHWotsCarry l u ≠ none).card =
-      (Finset.univ.filter fun u : BitVec 256 => decodeHWotsTarget l tc u = none).card := by
-    rw [← Finset.card_union_of_disjoint hdisj, hunion]
-  have hdiv : failMass (decodeHWotsCarry l) +
-      Pr[fun u : BitVec 256 => decodeHWotsTarget l tc u = none ∧ decodeHWotsCarry l u ≠ none |
-        ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = failMass (decodeHWotsTarget l 0) := by
-    rw [probEvent_uniformSample, card_bitVec_any, Nat.cast_pow, Nat.cast_ofNat,
-      ← failMass_decodeHWotsTarget_eq_zero l tc htc, failMass, failMass,
-      ← ENNReal.add_div, ← Nat.cast_add, hcardAdd]
-  have htop : failMass (decodeHWotsCarry l) ≠ ⊤ := by
-    rw [failMass_decodeHWotsCarry]
-    exact ENNReal.div_ne_top (ENNReal.natCast_ne_top _) (ENNReal.pow_ne_zero (by norm_num) _)
-  rw [← wrongMass_add_failCarry l, add_comm (wrongMass l)] at hdiv
-  exact (ENNReal.add_right_inj htop).mp hdiv
-
-/-- Exact probability (in `ℝ`) that `k` fresh slots of one residue class fail before hitting `targetCarry`. -/
-noncomputable def resClassFailR (l : Nat) : Nat → ℝ
-  | 0 => 1
-  | k + 1 => ((N_ACC_ANY l - N_ACC l : Nat) : ℝ) / 2 ^ 136 +
-      ((2 ^ 136 - N_ACC_ANY l : Nat) : ℝ) / 2 ^ 136 * resClassFailR l k
-
-theorem resClassFailR_nonneg (l : Nat) : ∀ k, 0 ≤ resClassFailR l k
-  | 0 => by simp [resClassFailR]
-  | k + 1 => add_nonneg (by positivity) (mul_nonneg (by positivity) (resClassFailR_nonneg l k))
-
-theorem resClassFailR_le_one (l : Nat) : ∀ k, resClassFailR l k ≤ 1
-  | 0 => by simp [resClassFailR]
-  | k + 1 => by
-    unfold resClassFailR
-    have h1 : N_ACC l ≤ N_ACC_ANY l := N_ACC_le_N_ACC_ANY l
-    have h2 : N_ACC_ANY l ≤ 2 ^ 136 := N_ACC_ANY_le l
-    have hk := resClassFailR_le_one l k
-    have hsum : ((N_ACC_ANY l - N_ACC l : Nat) : ℝ) / 2 ^ 136 + ((2 ^ 136 - N_ACC_ANY l : Nat) : ℝ) / 2 ^ 136 ≤ 1 := by
-      rw [← add_div, div_le_one (by positivity)]
-      exact_mod_cast (show (N_ACC_ANY l - N_ACC l) + (2 ^ 136 - N_ACC_ANY l) ≤ 2 ^ 136 by omega)
-    nlinarith [show (0 : ℝ) ≤ ((2 ^ 136 - N_ACC_ANY l : Nat) : ℝ) / 2 ^ 136 by positivity]
-
-/-- `ENNReal` counterpart of `resClassFailR`. -/
-noncomputable def resClassFail (l : Nat) : Nat → ENNReal
-  | 0 => 1
-  | k + 1 => wrongMass l + failMass (decodeHWotsCarry l) * resClassFail l k
-
-theorem resClassFail_eq_ofReal (l : Nat) : ∀ k, resClassFail l k = ENNReal.ofReal (resClassFailR l k)
-  | 0 => by simp [resClassFail, resClassFailR]
-  | k + 1 => by
-    unfold resClassFail resClassFailR
-    rw [resClassFail_eq_ofReal l k, wrongMass, failMass_decodeHWotsCarry,
-      ENNReal.ofReal_add (by positivity) (mul_nonneg (by positivity) (resClassFailR_nonneg l k)),
-      ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_div_of_pos (by positivity)]
-    simp
-
-/-- Real union-bound PR failure probability for `resSearch`: `(1 - p_t)^Q + (resClassFail K)^R`. -/
-noncomputable def resFailBoundR (l : Nat) : ℝ :=
-  (((2 ^ 136 - N_ACC l : Nat) : ℝ) / 2 ^ 136) ^ htMaxCtr l + resClassFailR l HT_CANDS ^ htWireRadix l
-
-/-- `ENNReal` union-bound PR failure probability for `resSearch`. -/
-noncomputable def resFailBound (l : Nat) : ENNReal :=
-  failMass (decodeHWotsTarget l 0) ^ htMaxCtr l + resClassFail l HT_CANDS ^ htWireRadix l
-
-theorem resFailBound_eq_ofReal (l : Nat) : resFailBound l = ENNReal.ofReal (resFailBoundR l) := by
-  unfold resFailBound resFailBoundR
-  rw [failMass_decodeHWotsTarget_zero, resClassFail_eq_ofReal,
-    ENNReal.ofReal_add (by positivity) (pow_nonneg (resClassFailR_nonneg l HT_CANDS) _),
-    ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_pow (resClassFailR_nonneg l HT_CANDS),
-    ENNReal.ofReal_div_of_pos (by positivity)]
-  simp
-
 /-! ### 3. Path-rejection counter ranges: `(1 - p_l)^range_l ≤ 2^-30` -/
 
 /-- Sharp tail bound `((A - B) / A)^N ≤ (1/2)^K` from `1 - q ≤ e^{-q}` and `log 2 < 0.6931471808`,
@@ -661,93 +480,24 @@ theorem pow_one_sub_le_inv_two_pow {A B : ℝ} (hB : 0 ≤ B) (hBA : B ≤ A) (h
     _ = ((1 : ℝ) / 2) ^ K := h5
 
 
-/-- Generic geometric tail: `(1 - q)^N ≤ e^{-c} · 2^-PR_BITS` whenever `PR_BITS · 0.6931471808 + c ≤ q · N`. -/
-theorem pow_one_sub_le_exp_mul {q c : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {N : Nat}
-    (hN : (PR_BITS : ℝ) * 0.6931471808 + c ≤ q * N) :
-    (1 - q) ^ N ≤ Real.exp (-c) * ((1 : ℝ) / 2) ^ PR_BITS := by
-  have hlog : Real.log 2 < 0.6931471808 := Real.log_two_lt_d9
-  have h230 : Real.exp (-((PR_BITS : ℝ) * Real.log 2)) = ((1 : ℝ) / 2) ^ PR_BITS := by
-    rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num), one_div, inv_pow]
-  calc (1 - q) ^ N
-      ≤ Real.exp (-q) ^ N := pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-q)]) _
-    _ = Real.exp (-(q * N)) := by rw [← Real.exp_nat_mul]; congr 1; ring
-    _ ≤ Real.exp (-((PR_BITS : ℝ) * Real.log 2 + c)) := by
-        apply Real.exp_le_exp.mpr
-        have : (PR_BITS : ℝ) * Real.log 2 ≤ (PR_BITS : ℝ) * 0.6931471808 :=
-          mul_le_mul_of_nonneg_left hlog.le (Nat.cast_nonneg _)
-        linarith
-    _ = Real.exp (-c) * Real.exp (-((PR_BITS : ℝ) * Real.log 2)) := by
-        rw [← Real.exp_add]; congr 1; ring
-    _ = Real.exp (-c) * ((1 : ℝ) / 2) ^ PR_BITS := by rw [h230]
-
-/-- Per-layer split of the `2^-30` PR budget: layers `0, 1` use `7/8 + 1/8` (`c = 0.134, 2.1`),
-    layers `2, 3` use `3/4 + 1/4` (`c = 1/3, 8/5`). -/
-noncomputable def prC1 (l : Nat) : ℝ := if l < 2 then 134 / 1000 else 1 / 3
-noncomputable def prC2 (l : Nat) : ℝ := if l < 2 then 21 / 10 else 8 / 5
-
-theorem prC_split (l : Nat) : Real.exp (-prC1 l) + Real.exp (-prC2 l) ≤ 1 := by
-  have hinv : ∀ {c b : ℝ}, 0 < b → b ≤ Real.exp c → Real.exp (-c) ≤ b⁻¹ := by
-    intro c b hb h
-    rw [Real.exp_neg]; exact (inv_le_inv₀ (Real.exp_pos _) hb).mpr h
-  unfold prC1 prC2
-  split_ifs
-  · have h1 : (8 / 7 : ℝ) ≤ Real.exp (134 / 1000) := by
-      have := Real.quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 134 / 1000 by norm_num)
-      linarith [show (8 / 7 : ℝ) ≤ 1 + 134 / 1000 + (134 / 1000) ^ 2 / 2 by norm_num]
-    have h2 : (8 : ℝ) ≤ Real.exp (21 / 10) := by
-      have := Real.sum_le_exp_of_nonneg (show (0 : ℝ) ≤ 21 / 10 by norm_num) 7
-      have hs : (8 : ℝ) ≤ ∑ i ∈ Finset.range 7, (21 / 10 : ℝ) ^ i / (i.factorial : ℝ) := by
-        simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]; norm_num
-      linarith
-    have e1 := hinv (by norm_num) h1
-    have e2 := hinv (by norm_num) h2
-    norm_num at e1 e2 ⊢; linarith
-  · have h1 : (4 / 3 : ℝ) ≤ Real.exp (1 / 3) := by linarith [Real.add_one_le_exp (1 / 3 : ℝ)]
-    have h2 : (4 : ℝ) ≤ Real.exp (8 / 5) := by
-      have h15 : (6 / 5 : ℝ) ≤ Real.exp (1 / 5) := by linarith [Real.add_one_le_exp (1 / 5 : ℝ)]
-      have hp8 : ((6 / 5 : ℝ) ^ 8) ≤ Real.exp (1 / 5) ^ 8 := pow_le_pow_left₀ (by norm_num) h15 8
-      rw [← Real.exp_nat_mul] at hp8
-      have hmul : (8 : ℕ) * (1 / 5 : ℝ) = 8 / 5 := by norm_num
-      rw [hmul] at hp8
-      linarith [show (4 : ℝ) ≤ (6 / 5 : ℝ) ^ 8 by norm_num]
-    have e1 := hinv (by norm_num) h1
-    have e2 := hinv (by norm_num) h2
-    norm_num at e1 e2 ⊢; linarith
-
-/-- Every PR counter range certifies its per-path rejection rate `2^-30` under `Q_MAX`-capped
-    residue-major search: `(1 - p_t)^Q + (resClassFail K)^R ≤ (e^{-c1} + e^{-c2}) · 2^-30 ≤ 2^-30`. -/
+/-- Every PR counter range certifies its per-path rejection rate `2^-30` (`CONTRACT_2899.md` §1). -/
 theorem ht_range_fail (l : Nat) (hl : l < D_LAYERS) :
-    resFailBoundR l ≤ ((1 : ℝ) / 2) ^ PR_BITS := by
-  unfold resFailBoundR
+    (((2 ^ 136 - N_ACC l : Nat) : ℝ) / 2 ^ 136) ^ htMaxCtr l ≤ ((1 : ℝ) / 2) ^ htPrBits l := by
+  have hle := N_ACC_le l
+  have hA : (0 : ℝ) < 2 ^ 136 := by positivity
+  have hcast : ((2 ^ 136 - N_ACC l : Nat) : ℝ) = (2 : ℝ) ^ 136 - (N_ACC l : ℝ) := by
+    rw [Nat.cast_sub hle]; push_cast; ring
+  rw [hcast]
+  apply pow_one_sub_le_inv_two_pow (by positivity) (by exact_mod_cast hle) hA
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
-  have h1 : (((2 ^ 136 - N_ACC l : Nat) : ℝ) / 2 ^ 136) ^ htMaxCtr l ≤
-      Real.exp (-prC1 l) * ((1 : ℝ) / 2) ^ PR_BITS := by
-    have hle := N_ACC_le l
-    set pt : ℝ := (N_ACC l : ℝ) / 2 ^ 136 with hpt
-    have hcast : ((2 ^ 136 - N_ACC l : Nat) : ℝ) / 2 ^ 136 = 1 - pt := by
-      rw [Nat.cast_sub hle, hpt, sub_div]; norm_num
-    have hpt1 : pt ≤ 1 := (div_le_one (by positivity)).mpr (by exact_mod_cast hle)
-    rw [hcast]
-    refine pow_one_sub_le_exp_mul (by positivity) hpt1 ?_
-    rw [hpt]
-    rcases hcases with rfl | rfl | rfl | rfl <;>
-      simp only [prC1, N_ACC, N_HTX, WOTS_HIT_K, N_HTX_0, N_HTX_2, N_HTX_3, htMaxCtr, htRadix, PR_BITS] <;> norm_num
-  have h2 : resClassFailR l HT_CANDS ^ htWireRadix l ≤ Real.exp (-prC2 l) * ((1 : ℝ) / 2) ^ PR_BITS := by
-    have hr0 : 0 ≤ resClassFailR l HT_CANDS := resClassFailR_nonneg l HT_CANDS
-    have hr1 : resClassFailR l HT_CANDS ≤ 1 := resClassFailR_le_one l HT_CANDS
-    have heq : resClassFailR l HT_CANDS = 1 - (1 - resClassFailR l HT_CANDS) := by ring
-    rw [heq]
-    refine pow_one_sub_le_exp_mul (by linarith) (by linarith) ?_
-    rcases hcases with rfl | rfl | rfl | rfl <;>
-      simp only [prC2, HT_CANDS, resClassFailR, N_ACC_ANY, htCarryT, htCarryT0, htCarryT1,
-        N_ACC, N_HTX, WOTS_HIT_K, N_HTX_0, N_HTX_2, N_HTX_3, htWireRadix, PR_BITS] <;> norm_num
-  have hs := prC_split l
-  have hp : (0 : ℝ) ≤ ((1 : ℝ) / 2) ^ PR_BITS := by positivity
-  nlinarith
+  rcases hcases with rfl | rfl | rfl | rfl <;>
+    simp only [N_ACC, N_HTX, WOTS_HIT_K, N_HTX_0, N_HTX_2, N_HTX_3, htMaxCtr, htRadix, htPrBits] <;> norm_num
+
+/-! ### 4. The `skip_top`-free retry ratio of §6 (formal witness of the SIGN-budget obstruction) -/
 
 /-- Compressions of one §6 attempt rejected at the top layer, lower bound: `PRF_msg` excluded, forest `680,366`,
-    layer `0..2` trees `664,062 + 664,062 + 964,606`, the exhausted layer-3 range `1,180,000`. -/
-def C3_ATTEMPT : Nat := 680366 + 664062 + 664062 + 964606 + 1180000
+    layer `0..2` trees `664,062 + 664,062 + 964,606`, the exhausted layer-3 range `1,101,883`. -/
+def C3_ATTEMPT : Nat := 680366 + 664062 + 664062 + 964606 + 1101883
 
 /-- `16 · C3 ≥ 9 · B_sign`: the moment factor `2^(16·C3/B)` of one repeated top-layer rejection is `≥ 2^9 > 416`,
     so the per-attempt retry ratio `2^(16·C3/B) / 416` exceeds `1` and the §6 sign moment diverges up to the trial
@@ -824,25 +574,6 @@ theorem ev_ite_le (P : BitVec 256 → Prop) [DecidablePred P] (x y : ENNReal)
     _ = _ := by
         rw [expectedValue_add, expectedValue_mul_const, expectedValue_mul_const,
           expectedValue_ite_one, expectedValue_ite_one]
-
-theorem ev_tri_le (P Q : BitVec 256 → Prop) [DecidablePred P] [DecidablePred Q]
-    (hdisj : ∀ u, P u → ¬ Q u) (x y z : ENNReal) (g : BitVec 256 → ENNReal)
-    (hg : ∀ u, g u ≤ if P u then x else if Q u then y else z) :
-    expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) g ≤
-      Pr[P | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * x +
-      Pr[Q | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * y +
-      Pr[fun u => ¬ P u ∧ ¬ Q u | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * z := by
-  calc expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) g
-      ≤ expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-          (fun u => ((if P u then 1 else 0) * x + (if Q u then 1 else 0) * y) +
-            (if ¬ P u ∧ ¬ Q u then 1 else 0) * z) :=
-        expectedValue_mono _ fun u => (hg u).trans (by
-          by_cases hp : P u
-          · simp [hp, hdisj u hp]
-          · by_cases hq : Q u <;> simp [hp, hq])
-    _ = _ := by
-        rw [expectedValue_add, expectedValue_add, expectedValue_mul_const, expectedValue_mul_const,
-          expectedValue_mul_const, expectedValue_ite_one, expectedValue_ite_one, expectedValue_ite_one]
 
 theorem probEvent_not_uniform (P : BitVec 256 → Prop) [DecidablePred P] :
     Pr[fun u => ¬ P u | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =

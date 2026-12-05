@@ -77,14 +77,14 @@ instance (history : List GoodDigest) (gd : GoodDigest) :
 
 /-- Fresh 256-bit `H_msg` answer decodes and is covered by `history`. -/
 def hMsgCovered (history : List GoodDigest) (ans : BitVec 256) : Prop :=
-  match decodeHMsg ans with
+  match decodeHMsg0 ans with
   | none => False
   | some gd => bgsDigestCovered history gd
 
 instance (history : List GoodDigest) (ans : BitVec 256) :
     Decidable (hMsgCovered history ans) := by
   unfold hMsgCovered
-  cases decodeHMsg ans <;> infer_instance
+  cases decodeHMsg0 ans <;> infer_instance
 
 theorem bgsDigestCovered_mono {h1 h2 : List GoodDigest} (hsub : ∀ x ∈ h1, x ∈ h2)
     {gd : GoodDigest} (hc : bgsDigestCovered h1 gd) : bgsDigestCovered h2 gd := by
@@ -95,7 +95,7 @@ theorem bgsDigestCovered_mono {h1 h2 : List GoodDigest} (hsub : ∀ x ∈ h1, x 
 theorem hMsgCovered_mono {h1 h2 : List GoodDigest} (hsub : ∀ x ∈ h1, x ∈ h2)
     {ans : BitVec 256} (hc : hMsgCovered h1 ans) : hMsgCovered h2 ans := by
   unfold hMsgCovered at hc ⊢
-  cases hdec : decodeHMsg ans with
+  cases hdec : decodeHMsg0 ans with
   | none => simp [hdec] at hc
   | some gd => simp only [hdec] at hc ⊢; exact bgsDigestCovered_mono hsub hc
 
@@ -525,13 +525,13 @@ theorem coverageDensity_eq_div_gate (history : List GoodDigest) :
   rw [probEvent_eq_tsum_indicator, probEvent_eq_tsum_indicator, tsum_fintype, tsum_fintype]
   have hu256 : ∀ a : BitVec 256,
       Set.indicator {a | hMsgCovered history a} (fun a => Pr[= a | ($ᵗ BitVec 256 : ProbComp (BitVec 256))]) a =
-        match decodeHMsg a with
+        match decodeHMsg0 a with
         | some gd => if bgsDigestCovered history gd then ((2 ^ 256 : ENNReal))⁻¹ else 0
         | none => 0 := by
     intro a
     rw [Set.indicator_apply]
     simp only [Set.mem_ofPred_eq, probOutput_uniformSample, card_bitVec_any 256, Nat.cast_pow, Nat.cast_ofNat]
-    rcases hd : decodeHMsg a with _ | gd
+    rcases hd : decodeHMsg0 a with _ | gd
     · have hn : ¬ hMsgCovered history a := by unfold hMsgCovered; rw [hd]; exact id
       rw [if_neg hn]
     · by_cases hc : bgsDigestCovered history gd
@@ -540,7 +540,7 @@ theorem coverageDensity_eq_div_gate (history : List GoodDigest) :
       · have hn : ¬ hMsgCovered history a := by unfold hMsgCovered; rw [hd]; exact hc
         rw [if_neg hn]; simp [hc]
   simp_rw [hu256]
-  refine (sum_decodeHMsg_eq (fun gd => if bgsDigestCovered history gd then ((2 ^ 256 : ENNReal))⁻¹ else 0)).trans ?_
+  refine (sum_decodeHMsgTarget_eq (fun _ => 0) (fun _ _ => by unfold HMSG_CARRY_T; decide) (fun gd => if bgsDigestCovered history gd then ((2 ^ 256 : ENNReal))⁻¹ else 0)).trans ?_
   rw [nsmul_eq_mul, Finset.mul_sum]
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl; intro gd _
@@ -801,22 +801,6 @@ def covFactor2899Q : ℚ := ((HMSG_MULT * D180.BGS_NK ^ 8 * 2 ^ 51 * HT_INST : �
 
 theorem covFactor2899_nonneg : 0 ≤ covFactor2899Q := by unfold covFactor2899Q; positivity
 
-/-- Gate width, explicitly: the machine's 40-bit gate is `T_GATE / 2^40 = 30,883,668 / 2^41` ... -/
-theorem gate40_eq : (T_GATE : ℚ) / 2 ^ 40 = 30883668 / 2 ^ 41 := by unfold T_GATE; norm_num
-
-/-- ... strictly below EXT-2's certified 41-bit gate `30,883,669 / 2^41`. -/
-theorem gate40_lt_gate41 : (T_GATE : ℚ) / 2 ^ 40 < (ConvOcc.TGATE_D180 : ℚ) / 2 ^ 41 := by
-  rw [gate40_eq]; unfold ConvOcc.TGATE_D180; norm_num
-
-theorem two_gate40_le_gate41 : 2 * T_GATE ≤ ConvOcc.TGATE_D180 := by decide
-
-/-- Exact identity: `covFactor2899 = (2·T_GATE) · g`, where `g = gNumD180 / gDenD180` is EXT-2's acceptance-room
-    constant (`= (Q4·N'^4)^2·inst / 2^206`). No rounding. -/
-theorem covFactor2899_eq_g :
-    covFactor2899Q = ((2 * T_GATE : ℕ) : ℚ) * ((ConvOcc.gNumD180 : ℚ) / ConvOcc.gDenD180) := by
-  unfold covFactor2899Q HMSG_MULT T_GATE BGS_Q4 HT_INST D180.BGS_NK ConvOcc.gNumD180 ConvOcc.gDenD180
-  norm_num
-
 /-- `coverageDensity = covFactor2899 · Pr[covered | uniform digest]`. -/
 theorem coverageDensity_eq_factor (history : List GoodDigest) :
     coverageDensity history = ratToENNReal covFactor2899Q * Pr[bgsDigestCovered history | sampleGoodDigest] := by
@@ -825,194 +809,5 @@ theorem coverageDensity_eq_factor (history : List GoodDigest) :
   unfold covFactor2899Q
   rw [show ((2 : ℚ) ^ 256) = ((2 ^ 256 : ℕ) : ℚ) by norm_num, ratToENNReal_div_nat _ _ (by positivity)]
   simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  all_goals norm_num
-
-/-- The exact r97 arithmetic: `covFactor2899 · 2^-112.6092 ≤ 0.98052306 · 2^-129`, through EXT-2's
-    `cov_le_allow_D180` with `2·T_GATE ≤ TGATE_D180` and `covscale ≥ 1`. -/
-theorem r97_factor_bound :
-    (covFactor2899Q : ℝ) * ((184530145793364 : ℝ) / (ConvOcc.SCALE : ℝ)) ≤ (98052306 / 10 ^ 8 : ℝ) / 2 ^ 129 := by
-  have hc := (ConvOcc.cov_le_allow_D180 _ le_rfl).1
-  have hg : (0 : ℝ) ≤ (ConvOcc.gNumD180 : ℝ) / ConvOcc.gDenD180 := by positivity
-  have hE : (0 : ℝ) ≤ (184530145793364 : ℝ) / (ConvOcc.SCALE : ℝ) := by positivity
-  have hcs : (1 : ℝ) ≤ (ConvOcc.csNumD180 : ℝ) / ConvOcc.csDenD180 := by
-    unfold ConvOcc.csNumD180 ConvOcc.csDenD180; norm_num
-  have hT : 2 * (T_GATE : ℝ) ≤ (ConvOcc.TGATE_D180 : ℝ) := by unfold T_GATE ConvOcc.TGATE_D180; norm_num
-  have hF : (covFactor2899Q : ℝ) = 2 * (T_GATE : ℝ) * ((ConvOcc.gNumD180 : ℝ) / ConvOcc.gDenD180) := by
-    rw [covFactor2899_eq_g]; push_cast; ring
-  rw [hF]
-  calc 2 * (T_GATE : ℝ) * ((ConvOcc.gNumD180 : ℝ) / ConvOcc.gDenD180) * ((184530145793364 : ℝ) / (ConvOcc.SCALE : ℝ))
-      ≤ (ConvOcc.TGATE_D180 : ℝ) * ((ConvOcc.gNumD180 : ℝ) / ConvOcc.gDenD180) *
-          ((184530145793364 : ℝ) / (ConvOcc.SCALE : ℝ)) :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hT hg) hE
-    _ ≤ (ConvOcc.TGATE_D180 : ℝ) * ((ConvOcc.gNumD180 : ℝ) / ConvOcc.gDenD180) *
-          ((184530145793364 : ℝ) / (ConvOcc.SCALE : ℝ)) * ((ConvOcc.csNumD180 : ℝ) / ConvOcc.csDenD180) :=
-        le_mul_of_one_le_right (by positivity) hcs
-    _ ≤ (98052306 / 10 ^ 8 : ℝ) / 2 ^ 129 := hc
-
-/-- EXT-2's second clause: `0.98052306 ≤` the max-form allowance (`ρ = 9/4`). -/
-theorem r97_allow_D180 : (98052306 / 10 ^ 8 : ℝ) ≤ (ConvOcc.allowNumD180 : ℝ) / ConvOcc.allowDenD180 :=
-  (ConvOcc.cov_le_allow_D180 _ le_rfl).2
-
-/-! #### 7d. `E[coverageDensity]` for the convolved r97 load -/
-
-/-- Generic step: a per-position bound on the expected coverage probability of a fresh body gives
-    `E[coverageDensity] ≤ covFactor2899 · E`. -/
-theorem expected_coverageDensity_of_pos_bound (tape : ProbComp (List GoodDigest)) (E : ℝ)
-    (hpos : ∀ pos : Fin HT_INST, expectedValue tape (fun h =>
-        Pr[fun tgt : BgsBody => bgsDigestCovered h (toGD pos tgt) | sampleBgsBody]) ≤ ENNReal.ofReal E) :
-    expectedValue tape coverageDensity ≤ ENNReal.ofReal ((covFactor2899Q : ℝ) * E) := by
-  have hrewrite :
-      expectedValue tape (fun h => Pr[bgsDigestCovered h | sampleGoodDigest]) =
-        expectedValue ($ᵗ Fin HT_INST : ProbComp (Fin HT_INST)) (fun pos =>
-          expectedValue tape (fun h =>
-            Pr[fun tgt : BgsBody => bgsDigestCovered h (toGD pos tgt) | sampleBgsBody])) := by
-    simp_rw [probCover_eq_pos_avg]
-    exact expectedValue_comm' _ _ _
-  have havg : expectedValue tape (fun h => Pr[bgsDigestCovered h | sampleGoodDigest]) ≤ ENNReal.ofReal E := by
-    rw [hrewrite]
-    exact (expectedValue_mono _ hpos).trans (le_of_eq (expectedValue_const (by simp) _))
-  rw [show coverageDensity = fun h => ratToENNReal covFactor2899Q * Pr[bgsDigestCovered h | sampleGoodDigest] from
-      funext coverageDensity_eq_factor, expectedValue_const_mul]
-  calc ratToENNReal covFactor2899Q * expectedValue tape (fun h => Pr[bgsDigestCovered h | sampleGoodDigest])
-      ≤ ratToENNReal covFactor2899Q * ENNReal.ofReal E := mul_le_mul' le_rfl havg
-    _ = ENNReal.ofReal ((covFactor2899Q : ℝ) * E) := by
-        unfold ratToENNReal
-        rw [ENNReal.ofReal_mul (by exact_mod_cast covFactor2899_nonneg)]
-
-/-- **`expected_coverageDensity_r97_D180_le`.** Let `tape` be any law of the signer's digest history. Suppose that
-    for every position `pos` the expected coverage probability of a fresh uniform body at `pos` is at most the
-    convolved r97 load functional `Σ_b Bin(2^40, 1/inst_cov)(b) · Σ_ξ π pos b ξ · exactBgsCover_D180 (b + K pos b ξ)`
-    (EXT-3's tape coupling; `cover_iid_at_pos` gives it when the at-`pos` digests are i.i.d. uniform given their
-    count), with early-hit laws satisfying RT3-A's interface and `Q·q ≤ 2^31/inst_cov`. Then
-    `E[coverageDensity] ≤ 98052306/10^8 / 2^129` (exact rationals), which is `≤ allow / 2^129` (`r97_allow_D180`). -/
-theorem expected_coverageDensity_r97_D180_le (tape : ProbComp (List GoodDigest))
-    {Ξ : Type*} [Fintype Ξ] (π : Fin HT_INST → ℕ → Ξ → ℝ) (K : Fin HT_INST → ℕ → Ξ → ℕ) (Q : ℕ) (q : ℝ)
-    (hK : ∀ pos b, AdaptiveEarlyHitBound (π pos b) (K pos b) Q q)
-    (hQq : (Q : ℝ) * q ≤ 2 ^ 31 / (ConvOcc.instCovD180 : ℝ))
-    (hcouple : ∀ pos : Fin HT_INST, expectedValue tape (fun h =>
-        Pr[fun tgt : BgsBody => bgsDigestCovered h (toGD pos tgt) | sampleBgsBody]) ≤
-      ENNReal.ofReal (∑ b ∈ Finset.range (ConvOcc.LIFE + 1),
-        ConvOcc.binomPmf (1 / (ConvOcc.instCovD180 : ℝ)) ConvOcc.LIFE b *
-          ∑ ξ, π pos b ξ * exactBgsCover_D180 (b + K pos b ξ))) :
-    expectedValue tape coverageDensity ≤ ENNReal.ofReal ((98052306 / 10 ^ 8 : ℝ) / 2 ^ 129) :=
-  (expected_coverageDensity_of_pos_bound tape _ fun pos => (hcouple pos).trans
-    (ENNReal.ofReal_le_ofReal (convolved_exactBgsCover_D180 (π pos) (K pos) Q q (hK pos) hQq))).trans
-    (ENNReal.ofReal_le_ofReal r97_factor_bound)
-
-/-- The same bound against the max-form allowance (`ρ = 9/4`). -/
-theorem expected_coverageDensity_r97_D180_le_allow (tape : ProbComp (List GoodDigest))
-    {Ξ : Type*} [Fintype Ξ] (π : Fin HT_INST → ℕ → Ξ → ℝ) (K : Fin HT_INST → ℕ → Ξ → ℕ) (Q : ℕ) (q : ℝ)
-    (hK : ∀ pos b, AdaptiveEarlyHitBound (π pos b) (K pos b) Q q)
-    (hQq : (Q : ℝ) * q ≤ 2 ^ 31 / (ConvOcc.instCovD180 : ℝ))
-    (hcouple : ∀ pos : Fin HT_INST, expectedValue tape (fun h =>
-        Pr[fun tgt : BgsBody => bgsDigestCovered h (toGD pos tgt) | sampleBgsBody]) ≤
-      ENNReal.ofReal (∑ b ∈ Finset.range (ConvOcc.LIFE + 1),
-        ConvOcc.binomPmf (1 / (ConvOcc.instCovD180 : ℝ)) ConvOcc.LIFE b *
-          ∑ ξ, π pos b ξ * exactBgsCover_D180 (b + K pos b ξ))) :
-    expectedValue tape coverageDensity ≤
-      ENNReal.ofReal (((ConvOcc.allowNumD180 : ℝ) / ConvOcc.allowDenD180) / 2 ^ 129) :=
-  (expected_coverageDensity_r97_D180_le tape π K Q q hK hQq hcouple).trans
-    (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right r97_allow_D180 (by positivity)))
-
-/-- **RT3 end to end, with the scheme's coverage.** As `expected_coverageDensity_r97_D180_le`, with the early-hit
-    law at position `pos` given by an adaptive game tree family `t pos` against a 97-bit counter-mode `R`
-    (`|G| = 2^97`, `Q ≤ 2^127`, target instance `X pos`), via EXT-2's `rt3_end_to_end_D180`. -/
-theorem expected_coverageDensity_r97_D180_rt3 (tape : ProbComp (List GoodDigest))
-    {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
-    (hG : Fintype.card G = 2 ^ 97) (d : G) (T : ℕ) {M : Type*} [Fintype M] [DecidableEq M] {p : ℝ}
-    (hp0 : 0 < p) (hp1 : p ≤ 1) (X : Fin HT_INST → Fin ConvOcc.instCovD180)
-    (t : Fin HT_INST → ℕ → GTree M G (Ans ConvOcc.instCovD180)) {Q : ℕ}
-    (hQ : Q ≤ 2 ^ 127) (hqb : ∀ pos b, qb (t pos b) ≤ Q)
-    (hcouple : ∀ pos : Fin HT_INST, expectedValue tape (fun h =>
-        Pr[fun tgt : BgsBody => bgsDigestCovered h (toGD pos tgt) | sampleBgsBody]) ≤
-      ENNReal.ofReal (∑ b ∈ Finset.range (ConvOcc.LIFE + 1),
-        ConvOcc.binomPmf (1 / (ConvOcc.instCovD180 : ℝ)) ConvOcc.LIFE b *
-          ∑ ξ, P0 (νA p ConvOcc.instCovD180) ξ * exactBgsCover_D180 (b + earlyHitsL d T {X pos} (t pos b) ξ))) :
-    expectedValue tape coverageDensity ≤ ENNReal.ofReal ((98052306 / 10 ^ 8 : ℝ) / 2 ^ 129) :=
-  (expected_coverageDensity_of_pos_bound tape _ fun pos => (hcouple pos).trans
-    (ENNReal.ofReal_le_ofReal (rt3_exactBgsCover_D180 hG d T hp0 hp1 (X pos) (t pos) hQ (hqb pos)))).trans
-    (ENNReal.ofReal_le_ofReal r97_factor_bound)
-
-/-! #### 7e. Bonus: base load (`Bin(n, 1/inst)`, no early hits), 2,904 B wide-R clause -/
-
-/-- Base-load first moment, gate-free: over `n ≤ 2^40` i.i.d. uniform digests,
-    `E[Pr_gd[covered]] ≤ E_{Q ~ Bin(2^40, 1/inst)}[bgsCoverUb Q]`. -/
-theorem expected_cover_le_average (n : Nat) (hn : n ≤ D180.Occ.LIFETIME) :
-    expectedValue (sampleTape n) (fun history => Pr[bgsDigestCovered history | sampleGoodDigest]) ≤
-      ratToENNReal (average (1 / (HT_INST : ℚ)) D180.Occ.LIFETIME bgsCoverUb) := by
-  have hpq : ratToENNReal (1 - 1 / (HT_INST : ℚ)) + ratToENNReal (1 / (HT_INST : ℚ)) = 1 := by
-    rw [← ratToENNReal_add one_sub_inv_htInst_nonneg inv_htInst_nonneg]
-    norm_num [ratToENNReal]
-  have hrewrite :
-      expectedValue (sampleTape n) (fun history => Pr[bgsDigestCovered history | sampleGoodDigest]) =
-      expectedValue ($ᵗ Fin HT_INST : ProbComp (Fin HT_INST)) (fun pos =>
-        expectedValue (sampleTape n) (fun history =>
-          Pr[fun tgt : BgsBody => bgsDigestCovered history (toGD pos tgt) | sampleBgsBody])) := by
-    simp_rw [probCover_eq_pos_avg]
-    exact expectedValue_comm' _ _ _
-  rw [hrewrite]
-  have hperPos : ∀ pos : Fin HT_INST,
-      expectedValue (sampleTape n) (fun history =>
-        Pr[fun tgt : BgsBody => bgsDigestCovered history (toGD pos tgt) | sampleBgsBody]) ≤
-      ratToENNReal (average (1 / (HT_INST : ℚ)) D180.Occ.LIFETIME bgsCoverUb) := by
-    intro pos
-    have h0 := expected_tape_with_prefix pos n 0
-    simp only [sampleBgsBodyList, expectedValue_pure, mkDigestsAt, List.map_nil, List.nil_append,
-      Nat.zero_add] at h0
-    rw [h0]
-    calc ennAverage (ratToENNReal (1 / (HT_INST : ℚ))) (ratToENNReal (1 - 1 / (HT_INST : ℚ))) n exactBgsCover
-        ≤ ennAverage (ratToENNReal (1 / (HT_INST : ℚ))) (ratToENNReal (1 - 1 / (HT_INST : ℚ))) D180.Occ.LIFETIME
-            exactBgsCover :=
-          ennAverage_mono_n hpq hn exactBgsCover_mono
-      _ ≤ ennAverage (ratToENNReal (1 / (HT_INST : ℚ))) (ratToENNReal (1 - 1 / (HT_INST : ℚ))) D180.Occ.LIFETIME
-            (fun r => ratToENNReal (bgsCoverUb r)) :=
-          ennAverage_mono_fun _ _ D180.Occ.LIFETIME exactBgsCover_le_ub
-      _ = ratToENNReal (average (1 / (HT_INST : ℚ)) D180.Occ.LIFETIME bgsCoverUb) :=
-          ennAverage_eq_ratToENNReal (1 / (HT_INST : ℚ)) inv_htInst_nonneg inv_htInst_le_one
-            D180.Occ.LIFETIME bgsCoverUb bgsCoverUb_nonneg
-  exact (expectedValue_mono _ hperPos).trans (le_of_eq (expectedValue_const (by simp) _))
-
-/-- With EXT-4's PR-robust evaluator (`inst ≥ inst_cov`): `E[Pr_gd[covered]] ≤ 178242296707329 / 2^160`. -/
-theorem expected_cover_le_evalTot (n : Nat) (hn : n ≤ D180.Occ.LIFETIME) :
-    expectedValue (sampleTape n) (fun history => Pr[bgsDigestCovered history | sampleGoodDigest]) ≤
-      ratToENNReal ((178242296707329 : ℚ) / (D180.Occ.SCALE_160 : ℚ)) :=
-  (expected_cover_le_average n hn).trans
-    (ratToENNReal_mono (D180.Occ.average_bgsCoverUb_le_pr HT_INST (by decide)))
-
-/-- EXT-4's 2,904 B wide-R prefactor `p_acc · covscale` (41-bit gate `T_GATE = 31,329,704`). -/
-def pacc2904Q : ℚ :=
-  ((D180.Occ.T_GATE * (D180.Occ.Q4 * D180.BGS_NK ^ 4) ^ 2 * D180.Occ.INST_FULL : ℕ) : ℚ) / 2 ^ 206 *
-    (1073741824 / 1073741820)
-
-/-- **2,904 B wide-R `ProbComp` clause** (gate-generic form): the expected coverage probability of the actual
-    `ProbComp` model, times EXT-4's 2,904 B prefactor, is within EXT-4's max-form allowance (`0.9607904166 u`). -/
-theorem expected_cover_wideR_2904_le (n : Nat) (hn : n ≤ D180.Occ.LIFETIME) :
-    ratToENNReal pacc2904Q *
-        expectedValue (sampleTape n) (fun history => Pr[bgsDigestCovered history | sampleGoodDigest]) ≤
-      ratToENNReal ((D180.Occ.ALLOW_NUM : ℚ) / D180.Occ.ALLOW_DEN) := by
-  have hP : 0 ≤ pacc2904Q := by unfold pacc2904Q; positivity
-  calc ratToENNReal pacc2904Q *
-        expectedValue (sampleTape n) (fun history => Pr[bgsDigestCovered history | sampleGoodDigest])
-      ≤ ratToENNReal pacc2904Q * ratToENNReal (average (1 / (HT_INST : ℚ)) D180.Occ.LIFETIME bgsCoverUb) :=
-        mul_le_mul' le_rfl (expected_cover_le_average n hn)
-    _ = ratToENNReal (pacc2904Q * average (1 / (HT_INST : ℚ)) D180.Occ.LIFETIME bgsCoverUb) :=
-        (ratToENNReal_mul hP).symm
-    _ ≤ ratToENNReal ((D180.Occ.ALLOW_NUM : ℚ) / D180.Occ.ALLOW_DEN) :=
-        ratToENNReal_mono (D180.Occ.occ_rat_le_pr HT_INST (by decide))
-
-/-- The 2,899 B prefactor is below the 2,904 B one (`2·15,441,834 = 30,883,668 ≤ 31,329,704`, `covscale ≥ 1`). -/
-theorem covFactor2899_le_pacc2904 : covFactor2899Q ≤ pacc2904Q := by
-  unfold covFactor2899Q pacc2904Q HMSG_MULT T_GATE BGS_Q4 HT_INST D180.BGS_NK D180.Occ.T_GATE D180.Occ.Q4
-    D180.Occ.INST_FULL
-  norm_num
-
-/-- **`expected_coverageDensity_wideR_D180_le` (bonus).** Under the base load only (`n ≤ 2^40` i.i.d. signed
-    digests, no early hits), the 2,899 B digest's `E[coverageDensity]` is within EXT-4's 2,904 B wide-R allowance. -/
-theorem expected_coverageDensity_wideR_D180_le (n : Nat) (hn : n ≤ D180.Occ.LIFETIME) :
-    expectedValue (sampleTape n) coverageDensity ≤ ratToENNReal ((D180.Occ.ALLOW_NUM : ℚ) / D180.Occ.ALLOW_DEN) := by
-  rw [show coverageDensity = fun h => ratToENNReal covFactor2899Q * Pr[bgsDigestCovered h | sampleGoodDigest] from
-      funext coverageDensity_eq_factor, expectedValue_const_mul]
-  have hP : 0 ≤ pacc2904Q := le_trans covFactor2899_nonneg covFactor2899_le_pacc2904
-  exact (mul_le_mul' (ratToENNReal_mono covFactor2899_le_pacc2904) le_rfl).trans (expected_cover_wideR_2904_le n hn)
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.Occ2899

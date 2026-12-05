@@ -164,10 +164,10 @@ theorem sampleFnOnto_eval_two {α β : Type} [DecidableEq α] (L : List α) (hnd
 /-! ### 2. Point-mass constants and arithmetic bounds against `c2899` -/
 
 noncomputable def mS : ℝ≥0∞ := fr 1 (2 ^ 128)
-noncomputable def m1 : ℝ≥0∞ := fr 1 (141 * 2 ^ 121) + fr 1 (2 ^ 185)
-noncomputable def mC : ℝ≥0∞ := fr 1 (134 * 2 ^ 121) + fr 1 (2 ^ 185)
-noncomputable def mA : ℝ≥0∞ := fr 1 (134 * 2 ^ 120) + fr 1 (2 ^ 184)
-noncomputable def mW : ℝ≥0∞ := fr 489 (2 ^ 136)
+noncomputable def m1 : ℝ≥0∞ := fr 1 (137 * 2 ^ 121) + fr 1 (2 ^ 185)
+noncomputable def mC : ℝ≥0∞ := fr 1 (132 * 2 ^ 121) + fr 1 (2 ^ 185)
+noncomputable def mA : ℝ≥0∞ := fr 1 (132 * 2 ^ 120) + fr 1 (2 ^ 184)
+noncomputable def mW : ℝ≥0∞ := fr 496 (2 ^ 136)
 
 theorem m1_le_mC : m1 ≤ mC := by
   unfold m1 mC
@@ -197,8 +197,8 @@ private theorem mA_sq_le : mA * mA ≤ fr 1 (2 ^ 254) := by
 
 theorem mC_add_mC_le_c2899 : mC + mC ≤ c2899 := by
   unfold mC c2899 cNum cDen
-  rw [show fr 1 (134 * 2 ^ 121) + fr 1 (2 ^ 185) + (fr 1 (134 * 2 ^ 121) + fr 1 (2 ^ 185)) =
-      (fr 1 (134 * 2 ^ 121) + fr 1 (134 * 2 ^ 121)) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185)) by ring]
+  rw [show fr 1 (132 * 2 ^ 121) + fr 1 (2 ^ 185) + (fr 1 (132 * 2 ^ 121) + fr 1 (2 ^ 185)) =
+      (fr 1 (132 * 2 ^ 121) + fr 1 (132 * 2 ^ 121)) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185)) by ring]
   rw [fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity),
     fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
@@ -371,14 +371,13 @@ theorem bgsLeaf_guardEnd_undisclosed (sd : List GoodDigest)
     rcases hu with rfl | rfl
     · exact hnot hgd
     · apply hnot
-      rcases hgd with ⟨gd, hmem, hpos, hown, ⟨hlf, _⟩ | ⟨hlast, _⟩⟩
-      · simp only [bgsOwnerRootSite, Disclosed2899, ↓reduceIte]
-        refine ⟨gd, hmem, hpos, Or.inl ?_, trivial⟩
-        unfold openOwner
-        have hne : layer.val + 1 ≠ 0 := by omega
-        simp only [hne, ↓reduceDIte, Nat.add_sub_cancel]
-        exact hlf
-      · omega
+      rcases hgd with ⟨gd, hmem, hpos, hown, hlf, _⟩
+      simp only [bgsOwnerRootSite, Disclosed2899, ↓reduceIte]
+      refine ⟨gd, hmem, hpos, Or.inl ?_, trivial⟩
+      unfold openOwner
+      have hne : layer.val + 1 ≠ 0 := by omega
+      simp only [hne, ↓reduceDIte, Nat.add_sub_cancel]
+      exact hlf
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
     subst hu
     exact hnot hgd
@@ -506,7 +505,8 @@ noncomputable def sampleRem (D : Finset Query) (sd : List GoodDigest)
 /-- Fixed WOTS target `(ctr, cw)` determined solely by `wotsRaw w`. -/
 noncomputable def wotsTarget (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (w : WotsLeaf) :
     Option (Nat × WotsDigits) :=
-  resSearchFirst w.l.val M_WOTS (wotsRaw w)
+  firstSome (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
+    (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (wotsRaw w))
 
 /-- Per-query non-`H_msg` bad event (checked on fresh `y` and secrets `(sk, v)`). -/
 def queryBadO (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (sd : List GoodDigest)
@@ -940,9 +940,8 @@ private theorem probEvent_parentHit_le
         cases sv with
         | zero =>
           unfold bgsEdgeLabel
-          split_ifs with h5 hlt
+          split_ifs with h5
           · exact ⟨_, rfl, le_rfl⟩
-          · exact ⟨_, rfl, by simp only [siteRedBound]; split_ifs <;> [exact m1_le_mC; exact le_rfl]⟩
           · exact ⟨_, rfl, by unfold siteRedBound; simp⟩
         | succ k =>
           exact ⟨_, rfl, le_rfl⟩

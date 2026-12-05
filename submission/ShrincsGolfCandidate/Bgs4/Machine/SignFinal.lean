@@ -25,10 +25,10 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
-open ShrincsGolfCandidate.Bgs4.Machine.BgsTree
-open ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
+open ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.SignBgsTree
+open ShrincsGolfCandidate.Bgs4.Machine.SignSigCodec
 open ShrincsGolfCandidate.Bgs4.Machine.SigPack
 open ShrincsGolfCandidate.Bgs4.Machine.SignHMsg
 
@@ -258,7 +258,7 @@ def FINAL_CYCLES : Nat := 1 + PS_CYCLES + 2
     exactly `1 + 93,845 + 2` steps / `1 + 115,361 + 2` cycles. -/
 theorem final_spec (s : MachineState) (hpc : s.pc = 0x157c#64) (p : ParsedSig) (hp : Encodable p)
     (hnarr : NarrSigAtSign s p) (hctrs : ∀ l : Fin D_LAYERS, s.getMem (ctrW l.val) = BitVec.ofNat 64 (p.ctrsHt l))
-    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SIGN_SEL_BASE) :
+    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SIGN_SEL_BASE) (hz : PackScratchZero s) :
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧ readBuffer t 80 S_BYTES = encodeSig p := by
   -- 1. `call pack_sig`
@@ -292,7 +292,7 @@ theorem final_spec (s : MachineState) (hpc : s.pc = 0x157c#64) (p : ParsedSig) (
     (hm1 _).trans (hctrs l)
   have ht1 : HtParamsTableAt s1 := htParams_of_getMem ht (fun a _ _ => hm1 a)
   -- 2. `pack_sig`
-  obtain ⟨t1, hst1, hpc1, hbuf1, -, -⟩ := packSig_spec s1 rfl p hp hnarr1 hctrs1 ht1 hsp1
+  obtain ⟨t1, hst1, hpc1, hbuf1, -, -⟩ := packSig_spec s1 rfl p hp hnarr1 hctrs1 ht1 hsp1 (hz.of_getMem hm1)
   have hpc1' : t1.pc = 0x1580#64 := by
     rw [hpc1]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
   -- 3. `li t0, 1; li a0, 0`
@@ -322,11 +322,11 @@ theorem final_spec_mk (h : Hash) (skSeed : BitVec 128) (r0 : RVal) (msg : Messag
     (hoth : ∀ j < 80, NarrAt s (61 + j) (oths.getD j 0))
     (hauth : ∀ j < 37, NarrAtSign s (144 + j) (auths.getD j 0))
     (hctrs : ∀ l : Fin D_LAYERS, s.getMem (ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0))
-    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SIGN_SEL_BASE) :
+    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SIGN_SEL_BASE) (hz : PackScratchZero s) :
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
       readBuffer t 80 S_BYTES = encodeSig (mkParsedSig r fts s1s oths auths ctrs) :=
   final_spec s hpc _ (encodable_of_signTryLoopMemo h skSeed r0 msg l3Cache hl3 fuel i m k heq)
-    (narrSigAt_mkParsedSig hR hfts hs1 hoth hauth) hctrs ht hsp
+    (narrSigAt_mkParsedSig hR hfts hs1 hoth hauth) hctrs ht hsp hz
 
 end ShrincsGolfCandidate.Bgs4.Machine.SignFinal

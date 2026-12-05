@@ -1,9 +1,10 @@
+import ShrincsGolfCandidate.Bgs4.Machine.SignAddresses
 import ShrincsGolfCandidate.Bgs4.Machine.SignStart
-import ShrincsGolfCandidate.Bgs4.Machine.BuildTreeSign
+import ShrincsGolfCandidate.Bgs4.Machine.SignBuildTreeSign
 import ShrincsGolfCandidate.Bgs4.Machine.BuildL3Leaf
-import ShrincsGolfCandidate.Bgs4.Machine.BuildOneLeaf
-import ShrincsGolfCandidate.Bgs4.Machine.SigCodec
-import ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
+import ShrincsGolfCandidate.Bgs4.Machine.SignBuildOneLeaf
+import ShrincsGolfCandidate.Bgs4.Machine.SignSigCodec
+import ShrincsGolfCandidate.Bgs4.Machine.SignUnrankWots
 
 /-!
 # Wave 9B (`S = 2,888 B`) signer HT phase — building blocks (`SignHtPre.lean`)
@@ -11,7 +12,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
 Covers `signCode[247..351)` (`0x13dc..0x157c`) building blocks:
 - `htPre`: `sign_ht_loop` (`[248..307)`), branching on `gp == 3` (`L3_CACHE[512 + (leaf ^ 1)]`, 0 hashes)
   vs `gp < 3` (`call ht_build_one_leaf`), then computing `target_carry` and `HBUF` template.
-- `hwTrial`, `hwSearch`: `sign_hwots_loop` (`[307..324)`), using fast `UnrankWots.checkHwotsCarry_spec`
+- `hwTrial`, `hwSearch`: `sign_hwots_loop` (`[307..324)`), using fast `SignUnrankWots.checkHwotsCarry_spec`
   (`≤ 44` steps / `≤ 62` cycles, zero memory writes, never unranking on reject).
 - `htTree`: `[344..347)` (`call ht_build_tree; j sh_layer_done` for `l < 3`, `call ht_sign_l3_leaf` for `l = 3`).
 - `htTail`: `[347..351)` (`sh_layer_done` loop tail).
@@ -26,15 +27,16 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
-open ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers
-open ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
+open ShrincsGolfCandidate.Bgs4.Machine.SignAddresses
+open ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.SignCodebookHelpers
+open ShrincsGolfCandidate.Bgs4.Machine.SignUnrankWots
 open ShrincsGolfCandidate.Bgs4.Machine.BuildL3Cache
 open ShrincsGolfCandidate.Bgs4.Machine.BuildL3Leaf
 open ShrincsGolfCandidate.Bgs4.Machine.SignStart
-open ShrincsGolfCandidate.Bgs4.Machine.BuildOneLeaf
-open ShrincsGolfCandidate.Bgs4.Machine.BgsTree (Steps.of_jal_ra_code)
+open ShrincsGolfCandidate.Bgs4.Machine.SignBuildOneLeaf
+open ShrincsGolfCandidate.Bgs4.Machine.SignBgsTree (Steps.of_jal_ra_code)
 
 set_option maxRecDepth 4000
 set_option linter.unusedSimpArgs false
@@ -147,7 +149,7 @@ theorem tcPost   : CodeAt signImage 0x156c#64 (hb 347 4)  := CodeAt.of_take (by 
 theorem pc_htLoop     : AutoLayout.SG_PC_sign_ht_loop    = 0x13e0#64 := rfl
 theorem pc_hwLoop     : AutoLayout.SG_PC_sign_hwots_loop = 0x14cc#64 := rfl
 theorem pc_hwOk       : AutoLayout.SG_PC_sign_hwots_ok   = 0x1510#64 := rfl
-theorem pc_memoReject : AutoLayout.SG_PC_memo_reject     = 0x2d0c#64 := rfl
+theorem pc_memoReject : AutoLayout.SG_PC_memo_reject     = 0x2c78#64 := rfl
 
 /-! ### 2. Helpers -/
 
@@ -372,24 +374,24 @@ theorem getD_htAuthStrip' (l : Nat) (xs : List Node) (j : Nat) (hpos : 0 < xs.le
       · rw [if_neg hl3, if_neg (by intro h; exact hl3 h.1)]; rfl
 
 theorem narrCarryLayer_htAuth0 (l : Nat) (hl : l < 4) :
-    SigCodec.narrCarryLayer (141 + htAuthBase l) = some l := by
+    SignSigCodec.narrCarryLayer (141 + htAuthBase l) = some l := by
   interval_cases l <;> decide
 
 theorem narrCarryLayer_htAuth_pos (l h : Nat) (hl : l < 4) (h0 : 0 < h) (hh : h < htHeight l) :
-    SigCodec.narrCarryLayer (141 + htAuthBase l + h) = none := by
+    SignSigCodec.narrCarryLayer (141 + htAuthBase l + h) = none := by
   interval_cases l <;>
     (simp only [htAuthBase, htHeight] at h0 hh ⊢;
-     unfold SigCodec.narrCarryLayer; rw [if_neg (by omega)];
+     unfold SignSigCodec.narrCarryLayer; rw [if_neg (by omega)];
      unfold merkleCarryLayer; split <;> first | rfl | omega)
 
 theorem narrAtSign_htAuth {t : MachineState} {l : Nat} {auth : List Node} (hl : l < 4)
     (hlen : auth.length = htHeight l)
     (hauth : ∀ h < htHeight l, NarrAt t (141 + htAuthBase l + h) (auth.getD h 0) ∧ InMerkle (auth.getD h 0)) :
-    ∀ h < htHeight l, SigCodec.NarrAtSign t (141 + htAuthBase l + h) ((htAuthStrip l auth).getD h 0) := by
+    ∀ h < htHeight l, SignSigCodec.NarrAtSign t (141 + htAuthBase l + h) ((htAuthStrip l auth).getD h 0) := by
   intro h hh
   have hpos : 0 < auth.length := by interval_cases l <;> (simp [htHeight] at hlen ⊢; omega)
   rw [getD_htAuthStrip' l auth h hpos]
-  unfold SigCodec.NarrAtSign
+  unfold SignSigCodec.NarrAtSign
   by_cases hz : h = 0
   · subst hz
     simp only [Nat.add_zero, ↓reduceIte, narrCarryLayer_htAuth0 l hl]
@@ -411,7 +413,7 @@ theorem narrAtSign_htAuth {t : MachineState} {l : Nat} {auth : List Node} (hl : 
 theorem subtreeCacheAt_leafAt {s : MachineState} :
     ∀ {k baseIdx idx : Nat} {tr : MerkleTree},
       SubtreeCacheAt s k baseIdx tr → idx / 2 ^ k = baseIdx →
-      BuildTree.L3CacheSlot s 0 idx (merkleNodeOf (tr.leafAt k idx))
+      SignBuildTree.L3CacheSlot s 0 idx (merkleNodeOf (tr.leafAt k idx))
   | 0, baseIdx, idx, tr, hc, hin => by
       have : idx = baseIdx := by simpa using hin
       subst this; cases tr <;> exact hc
@@ -428,7 +430,7 @@ theorem subtreeCacheAt_leafAt {s : MachineState} :
 
 theorem l3CacheAt_leafAt {s : MachineState} {tr : MerkleTree} (hc : L3CacheAt s tr)
     {idx : Nat} (hidx : idx < 512) :
-    BuildTree.L3CacheSlot s 0 idx (merkleNodeOf (tr.leafAt 9 idx)) :=
+    SignBuildTree.L3CacheSlot s 0 idx (merkleNodeOf (tr.leafAt 9 idx)) :=
   subtreeCacheAt_leafAt hc (Nat.div_eq_of_lt hidx)
 
 theorem authPath_inMerkle : ∀ (k tl h : Nat) (tr : MerkleTree),
@@ -830,7 +832,7 @@ theorem htPre (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
     (hrp : remPos < 2 ^ 37) (s : MachineState) (hpc : s.pc = 0x13e0#64)
     (hstat : SignStatic sk msg l3Cache s)
     (hx3 : s.getReg .x3 = BitVec.ofNat 64 l) (hx4 : s.getReg .x4 = BitVec.ofNat 64 remPos)
-    (hch : BuildTree.ChildAt s cur.1 cur.2) :
+    (hch : SignBuildTree.ChildAt s cur.1 cur.2) :
     SimRun signImage s (sibNodeM (skSeedOf sk) l3Cache l (remPos / 2 ^ htHeight l) ((remPos % 2 ^ htHeight l) ^^^ 1))
       55053
       (fun u sibNd c =>
@@ -874,7 +876,7 @@ theorem htPre (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
     simp only [s1, SymState.toState_getReg, tSymPre1.res, RegFile.get, E.eval, BinOp.eval, hx3, sh7, mL]
   have hs1_27 : s1.getReg .x27 = BitVec.ofNat 64 (htW l - 1) := by
     simp only [s1, SymState.toState_getReg, tSymPre1.res, RegFile.get, E.eval, BinOp.eval, hx3, sh7, mW]
-    exact BgsOwnerBase.bv_ofNat_sub1_small hW.1 hW.2
+    exact SignBgsOwnerBase.bv_ofNat_sub1_small hW.1 hW.2
   -- Common continuation at `sh_got_sib` (`0x1448`)
   have hCont : ∀ (s3 : MachineState) (sibNd : Node),
       s3.pc = 0x1448#64 → InMerkle sibNd →
@@ -900,7 +902,7 @@ theorem htPre (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
     have hs3_x2 : s3.getReg .x2 = s.getReg .x2 := hregs3 .x2 (by decide)
     have hstat3 : SignStatic sk msg l3Cache s3 := hstat.of_memEqOutside hs3_x2 hmem_s3 staticFree_preMem
     have hs3_x3 : s3.getReg .x3 = BitVec.ofNat 64 l := (hregs3 .x3 (by decide)).trans hx3
-    have hch3 : BuildTree.ChildAt s3 cur.1 cur.2 := by
+    have hch3 : SignBuildTree.ChildAt s3 cur.1 cur.2 := by
       have hk : ∀ a : Word, 0x2a40 ≤ a.toNat → a.toNat < 0x2a80 → s3.getMem a = s.getMem a := fun a h1 h2 =>
         hmem_s3 a (fun r hr => by
           simp only [preMem, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1155,7 +1157,7 @@ theorem treeMem_gap (l a : Nat) (h1 : 0x1220 ≤ a) (h2 : a < 0x1600) :
 
 theorem hbtFrame_memEq {l leaf sI : Nat} (hl : l < 4) (hsI : sI < htL l) {u t : MachineState}
     (hsp : u.getReg .x2 = SIGN_SEL_BASE)
-    (h : BuildTree.HbtMemFrame (u.getReg .x2) (BuildTree.hbtWritten (some leaf) l (13 + htOthBase l)
+    (h : SignBuildTree.HbtMemFrame (u.getReg .x2) (SignBuildTree.hbtWritten (some leaf) l (13 + htOthBase l)
       (141 + htAuthBase l) sI (htL l) (htHeight l)) u t) :
     MemEqOutside (treeMem l) u t := by
   obtain ⟨hhi, hnarr⟩ := h
@@ -1173,7 +1175,7 @@ theorem hbtFrame_memEq {l leaf sI : Nat} (hl : l < 4) (hsI : sI < htL l) {u t : 
   · apply hhi a (by omega)
     intro rng hrng
     rw [hsp] at hrng
-    simp only [BuildTree.htBuildTreeMem, BuildTree.htBuildTreeScratchMem, List.mem_cons, List.not_mem_nil, or_false] at hrng
+    simp only [SignBuildTree.htBuildTreeMem, SignBuildTree.htBuildTreeScratchMem, List.mem_cons, List.not_mem_nil, or_false] at hrng
     rcases hrng with rfl | rfl | rfl | rfl | rfl | rfl
     · exact ha _ (by simp [treeMem])
     · exact ha _ (by simp [treeMem])
@@ -1184,9 +1186,9 @@ theorem hbtFrame_memEq {l leaf sI : Nat} (hl : l < 4) (hsI : sI < htL l) {u t : 
 
 theorem hsl3Frame_memEq {sI : Nat} (hsI : sI < 22) {u t : MachineState}
     (hsp : u.getReg .x2 = SIGN_SEL_BASE)
-    (hnarr : BuildTree.NarrEqExcept (fun j => (∃ ci < 22, j = chainIdxNat 3 (13 + htOthBase 3) sI ci) ∨
+    (hnarr : SignBuildTree.NarrEqExcept (fun j => (∃ ci < 22, j = chainIdxNat 3 (13 + htOthBase 3) sI ci) ∨
       (∃ h < 9, j = (141 + htAuthBase 3) + h)) u t)
-    (hhi : BuildTree.HighMemEqOutside [(0x1000, 0x1040), (0x1200, 0x1220), (0x2a00, 0x2a10),
+    (hhi : SignBuildTree.HighMemEqOutside [(0x1000, 0x1040), (0x1200, 0x1220), (0x2a00, 0x2a10),
       ((u.getReg .x2).toNat - 32, (u.getReg .x2).toNat)] u t) :
     MemEqOutside (treeMem 3) u t := by
   intro a ha
@@ -1243,9 +1245,9 @@ theorem narrAt_of_eq {s t : MachineState} {j : Nat} {nd : Node} (hm : ∀ a, t.g
   ⟨(hm _).trans h.1, (hm _).trans h.2.1, (hm _).trans h.2.2⟩
 
 theorem narrAtSign_of_eq {s t : MachineState} {j : Nat} {nd : Node} (hm : ∀ a, t.getMem a = s.getMem a)
-    (h : SigCodec.NarrAtSign s j nd) : SigCodec.NarrAtSign t j nd := by
-  unfold SigCodec.NarrAtSign at h ⊢
-  cases hnc : SigCodec.narrCarryLayer j with
+    (h : SignSigCodec.NarrAtSign s j nd) : SignSigCodec.NarrAtSign t j nd := by
+  unfold SignSigCodec.NarrAtSign at h ⊢
+  cases hnc : SignSigCodec.narrCarryLayer j with
   | none =>
     rw [hnc] at h
     split_ifs at h ⊢
@@ -1275,15 +1277,15 @@ theorem digits_toNat (i : Nat) (hi : i < 24) : (ADDR_DIGITS + BitVec.ofNat 64 i)
 /-! ### 8. The layer tree call (`ht_build_tree` + `j sh_layer_done` for `l < 3`, `ht_sign_l3_leaf` for `l = 3`) -/
 
 def htTreeMaxSteps (l : Nat) : Nat :=
-  if l < 3 then BuildTree.htBuildTreeMaxSteps (htHeight l) + 2 else 27001
+  if l < 3 then SignBuildTree.htBuildTreeMaxSteps (htHeight l) + 2 else 27001
 
 def htTreeMaxCycles (l : Nat) : Nat :=
-  if l < 3 then BuildTree.htBuildTreeMaxCycles (htHeight l) + 2 else 160001
+  if l < 3 then SignBuildTree.htBuildTreeMaxCycles (htHeight l) + 2 else 160001
 
 /-- Postcondition of the layer's tree call (exiting at `sh_layer_done` = `0x156c`). -/
 def TreePost (l _leaf sI : Nat) (u t : MachineState) (r : (Node × Node) × List Node × List Node)
     (c : ExecCost) : Prop :=
-  t.pc = 0x156c#64 ∧ (l < 3 → BuildTree.ChildAt t r.1.1 r.1.2) ∧
+  t.pc = 0x156c#64 ∧ (l < 3 → SignBuildTree.ChildAt t r.1.1 r.1.2) ∧
   r.2.1.length = htHeight l ∧ r.2.2.length = htL l ∧
   (∀ ci < htL l, NarrAt t (chainIdxNat l (13 + htOthBase l) sI ci) (r.2.2.getD ci 0)) ∧
   (∀ h < htHeight l, NarrAt t (141 + htAuthBase l + h) (r.2.1.getD h 0) ∧ InMerkle (r.2.1.getD h 0)) ∧
@@ -1308,10 +1310,10 @@ theorem htTree (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
   obtain ⟨hh1, hh2, _, _, _, _, hob, hab, habN, _⟩ := ht_cfg l hl
   have hsp := hstat.sp
   have hsI' : sI < htL l := hsI ▸ step1Idx_lt l v
-  have hN : u.getMem (BuildTree.htNAddr l) = BitVec.ofNat 64 (htN l) := by
+  have hN : u.getMem (SignBuildTree.htNAddr l) = BitVec.ofNat 64 (htN l) := by
     have h := hstat.ht l hl
     simp only at h
-    rw [← BuildTree.htNAddr_eq_table l hl]; exact h.2.2.2.2.2.2.2.2.2.2.1
+    rw [← SignBuildTree.htNAddr_eq_table l hl]; exact h.2.2.2.2.2.2.2.2.2.2.1
   have hsp_al : (u.getReg .x2).toNat % 8 = 0 := by rw [hsp]; decide
   have hsp_lo : 0x6000 ≤ (u.getReg .x2).toNat - 48 := by rw [hsp]; decide
   have hsp_hi : (u.getReg .x2).toNat ≤ MEMORY_BYTES := by rw [hsp]; decide
@@ -1322,7 +1324,7 @@ theorem htTree (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
   · rw [if_pos hm] at hpc
     have hmg : htMerged l = true := by unfold htMerged; simp [hm]
     unfold htLayerSignM
-    rw [if_pos hmg, BuildTree.treeTopM_eq_treeTopHM]
+    rw [if_pos hmg, SignBuildTree.treeTopM_eq_treeTopHM]
     -- `[344]`: `call ht_build_tree` (`ra = 0x1564`)
     have hj : Steps signImage u 1 1 ((u.setReg .x1 0x1564#64).setPC AutoLayout.SG_PC_ht_build_tree) :=
       Steps.of_jal_ra_code tcCbt 0 _ _ rfl rfl _ _ rfl (by decide) u (by rw [hpc]; rfl)
@@ -1332,7 +1334,7 @@ theorem htTree (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
     have hu1r : ∀ rg, rg ≠ .x1 → u1.getReg rg = u.getReg rg := fun rg h => by
       simp only [u1, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ .x1 rg _ (Ne.symm h)
     have hsp1 : u1.getReg .x2 = SIGN_SEL_BASE := (hu1r .x2 (by decide)).trans hsp
-    have hbt := BuildTree.htBuildTreeMerged_spec BuildTree.htBuildTreeLayout_sign (skSeedOf sk) l tree (htHeight l)
+    have hbt := SignBuildTree.htBuildTreeMerged_spec SignBuildTree.htBuildTreeLayout_sign (skSeedOf sk) l tree (htHeight l)
       (13 + htOthBase l) (141 + htAuthBase l) sI (some leaf) (some (htVf v)) hl (by omega) hh1 hh2
       (fun tl htl => by cases htl; exact hleaf) (fun tl htl => by cases htl; exact hpres) u1 rfl
       (by rw [hsp1]; decide) (by rw [hsp1]; decide) (by rw [hsp1]; decide)
@@ -1359,7 +1361,7 @@ theorem htTree (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree)
       have rU : RegsPreserved hsl3Clob u t2 :=
         (hregs_ju.trans hregs (by decide) (by decide)).trans hregsJ (fun _ h => h) (by simp)
       refine ⟨1, 1, t2, le_rfl, Steps.of_eq hstJ rfl rfl,
-        hpc2, fun _ => BuildTree.ChildAt.of_eq hch hmemJ, hl1, hl2,
+        hpc2, fun _ => SignBuildTree.ChildAt.of_eq hch hmemJ, hl1, hl2,
         fun ci hci => narrAt_of_eq hmemJ (hn1 ci hci),
         fun h hh => ⟨narrAt_of_eq hmemJ (hn2 h hh).1, (hn2 h hh).2⟩,
         rU, fun a ha => (hmemJ a).trans ((hbtFrame_memEq hl hsI' hsp1 hframe a ha).trans (hu1m a)),

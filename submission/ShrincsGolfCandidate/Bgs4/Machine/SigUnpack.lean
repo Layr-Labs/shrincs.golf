@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+import ShrincsGolfCandidate.Bgs4.Machine.VerSigCodec
 
 /-!
 # `S = 2,888 B` (`Wave 9B Tier 1B`) `unpack_sig` ↔ `Scheme.decodeSig` (`SigUnpack.lean`)
@@ -24,11 +24,11 @@ open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.BgsTree
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
-open ShrincsGolfCandidate.Bgs4.Machine.SigMem
-open ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+open ShrincsGolfCandidate.Bgs4.Machine.VerBase
+open ShrincsGolfCandidate.Bgs4.Machine.VerBgsTree
+open ShrincsGolfCandidate.Bgs4.Machine.VerTablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.VerSigMem
+open ShrincsGolfCandidate.Bgs4.Machine.VerSigCodec
 open ShrincsGolfCandidate.Bgs4.Security.WaveD
 
 set_option linter.unusedSimpArgs false
@@ -38,45 +38,7 @@ set_option linter.unreachableTactic false
 set_option linter.unnecessarySeqFocus false
 set_option maxRecDepth 10000
 
-def usLit : List (BitVec 32) := [
-  0xff010113#32, 0x00113023#32, 0x000012b7#32, 0xb9728293#32, 0x0002c303#32,
-  0x00735313#32, 0x2c031263#32, 0x05000293#32, 0x00005337#32, 0x80030313#32,
-  0x02500393#32, 0x0002ee03#32, 0x01c32023#32, 0x00428293#32, 0x00430313#32,
-  0xfff38393#32, 0xfe0396e3#32, 0x00032023#32, 0x02500593#32, 0x00000493#32,
-  0x00749293#32, 0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x0402b503#32,
-  0xed5ff0ef#32, 0x00349293#32, 0x00001337#32, 0x35830313#32, 0x006282b3#32,
-  0x00a2b023#32, 0x00148493#32, 0x00400293#32, 0xfc54c6e3#32, 0x001dc537#32,
-  0xc9050513#32, 0xea9ff0ef#32, 0x000054b7#32, 0x9c048493#32, 0x57400293#32,
-  0x02557333#32, 0x00649023#32, 0x02555533#32, 0x00a49123#32, 0x00003537#32,
-  0x30c50513#32, 0xe81ff0ef#32, 0x01600293#32, 0x02557333#32, 0x00649223#32,
-  0x02555533#32, 0x02557333#32, 0x00649323#32, 0x02555533#32, 0x00a49423#32,
-  0x000054b7#32, 0x90048493#32, 0x00300913#32, 0x14ff5537#32, 0xba150513#32,
-  0xe49ff0ef#32, 0x08900293#32, 0x00400393#32, 0x02557333#32, 0x00648023#32,
-  0x02555533#32, 0x00148493#32, 0xfff38393#32, 0xfe0396e3#32, 0xfff90913#32,
-  0xfc0918e3#32, 0x01f00513#32, 0x00600593#32, 0xe5dff0ef#32, 0x1a051a63#32,
-  0x00a00513#32, 0x01f00593#32, 0xe79ff0ef#32, 0x01600513#32, 0x00900593#32,
-  0xe41ff0ef#32, 0x18051c63#32, 0x00a00513#32, 0x01600593#32, 0xe5dff0ef#32,
-  0x00c00513#32, 0x00a00593#32, 0xe25ff0ef#32, 0x16051e63#32, 0x00c00513#32,
-  0x00c00593#32, 0xe41ff0ef#32, 0x00046537#32, 0x30850513#32, 0x00c00593#32,
-  0xdbdff0ef#32, 0x04200293#32, 0x00300393#32, 0x02557333#32, 0x00648023#32,
-  0x02555533#32, 0x00148493#32, 0xfff38393#32, 0xfe0396e3#32, 0x00000513#32,
-  0x00c00593#32, 0xdd9ff0ef#32, 0x12051863#32, 0x00000493#32, 0x4a000913#32,
-  0x000059b7#32, 0x90098993#32, 0x0b500a13#32, 0x00090513#32, 0x04000593#32,
-  0xd31ff0ef#32, 0x00060713#32, 0x00c00293#32, 0x0c548a63#32, 0x09000293#32,
-  0x06548463#32, 0x09900293#32, 0x06548663#32, 0x0a200293#32, 0x06548863#32,
-  0x0ac00293#32, 0x06548a63#32, 0x0b400293#32, 0x06548c63#32, 0x08d4b293#32,
-  0x00d4b313#32, 0x03928a93#32, 0x406a8ab3#32, 0x04090513#32, 0x000a8593#32,
-  0xce1ff0ef#32, 0x0009c283#32, 0x00198993#32, 0x01529333#32, 0x006667b3#32,
-  0x04000393#32, 0x415383b3#32, 0x0072d833#32, 0x01590933#32, 0x04090913#32,
-  0x0800006f#32, 0x00000293#32, 0x02500a93#32, 0x0300006f#32, 0x00200293#32,
-  0x02500a93#32, 0x0240006f#32, 0x00400293#32, 0x02b00a93#32, 0x0180006f#32,
-  0x00600293#32, 0x02b00a93#32, 0x00c0006f#32, 0x00800293#32, 0x02a00a93#32,
-  0x00005337#32, 0x9c030313#32, 0x00530333#32, 0x00035803#32, 0x04090513#32,
-  0x000a8593#32, 0xc65ff0ef#32, 0x00060793#32, 0x01590933#32, 0x04090913#32,
-  0x01c0006f#32, 0x04090513#32, 0x01e00593#32, 0xc49ff0ef#32, 0x00060793#32,
-  0x00000813#32, 0x05e90913#32, 0x00048513#32, 0x9adff0ef#32, 0x00148493#32,
-  0xef44cae3#32, 0x00000513#32, 0x0080006f#32, 0x00100513#32, 0x00013083#32,
-  0x01010113#32, 0x00008067#32]
+def usLit : List (BitVec 32) := unpackSigCode
 
 def usB0 : List (BitVec 32) := (usLit.drop 0).take 4
 shrincs_block usS0 := symRun {} usB0 0x1000#64 8
@@ -385,7 +347,7 @@ theorem usM184 : usS184.res.st.mem = [] := rfl
 set_option maxRecDepth 100000 in
 theorem usCode_eq : unpackSigCode = usLit := rfl
 
-abbrev US : Word := AutoLayout.VR_PC_unpack_sig
+abbrev US : Word := VerLayout.VR_PC_unpack_sig
 abbrev pcU (k : Nat) : Word := US + BitVec.ofNat 64 (4 * k)
 
 theorem codeAt_us : CodeAt verifyImage US usLit := usCode_eq ▸ codeAt_unpackSig_verify
@@ -449,9 +411,9 @@ theorem UsFrame.htParams {s0 u : MachineState} (hsp : SpOK (s0.getReg .x2)) (h :
 
 /-! ### Call helpers -/
 
-theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x254c + 4 * k := by
+theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x2380 + 4 * k := by
   rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega),
-    show (US : Word).toNat = 0x254c from rfl]; omega
+    show (US : Word).toNat = 0x2380 from rfl]; omega
 
 theorem pcU_even {k : Nat} (hk : k < 1000) : pcU k &&& ~~~1#64 = pcU k :=
   and_not1_of_even (by rw [pcU_toNat hk]; omega)
@@ -459,7 +421,7 @@ theorem pcU_even {k : Nat} (hk : k < 1000) : pcU k &&& ~~~1#64 = pcU k :=
 theorem us_call_getbits (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : Bytes S_BYTES)
     (hsig : SigBitsAt s0 sig) (idx : Nat) (w : BitVec 32) (off : BitVec 21) (hw : usLit[idx]? = some w)
     (hdec : decodeInstruction w = some (.base (.JAL .x1 off)))
-    (htgt : pcU idx + signExtend21 off = AutoLayout.VR_PC_get_bits) (hidx : idx < 187)
+    (htgt : pcU idx + signExtend21 off = VerLayout.VR_PC_get_bits) (hidx : idx < 187)
     (u : MachineState) (hpc : u.pc = pcU idx) (hfr : UsFrame s0 u) (pos n : Nat) (hn1 : 1 ≤ n) (hn : n ≤ 64)
     (hpn : pos + n ≤ 23104) (ha0 : u.getReg .x10 = BitVec.ofNat 64 pos) (ha1 : u.getReg .x11 = BitVec.ofNat 64 n) :
     ∃ v, Steps verifyImage u 16 16 v ∧ v.pc = pcU (idx + 1) ∧ v.getReg .x12 = BitVec.ofNat 64 (sigWin sig pos n) ∧
@@ -475,7 +437,7 @@ theorem us_call_getbits (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : 
 
 theorem us_call_divmod (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (idx : Nat) (w : BitVec 32)
     (off : BitVec 21) (hw : usLit[idx]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x1 off)))
-    (htgt : pcU idx + signExtend21 off = AutoLayout.VR_PC_divmod_limbs) (hidx : idx < 187)
+    (htgt : pcU idx + signExtend21 off = VerLayout.VR_PC_divmod_limbs) (hidx : idx < 187)
     (u : MachineState) (hpc : u.pc = pcU idx) (hfr : UsFrame s0 u)
     (D n : Nat) (hD0 : 0 < D) (hD : D ≤ 2 ^ 32) (hn1 : 1 ≤ n) (hn : n ≤ 64)
     (ls : List Nat) (hlen : ls.length = n) (hok : FracCodec.LimbsOK ls) (hl : LimbsAtN u n ls)
@@ -497,7 +459,7 @@ theorem us_call_divmod (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (idx : N
 
 theorem us_call_czl (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (idx : Nat) (w : BitVec 32)
     (off : BitVec 21) (hw : usLit[idx]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x1 off)))
-    (htgt : pcU idx + signExtend21 off = AutoLayout.VR_PC_check_zero_limbs) (hidx : idx < 187)
+    (htgt : pcU idx + signExtend21 off = VerLayout.VR_PC_check_zero_limbs) (hidx : idx < 187)
     (u : MachineState) (hpc : u.pc = pcU idx) (hfr : UsFrame s0 u)
     (lo count : Nat) (hc1 : 1 ≤ count) (hb : lo + count ≤ 64)
     (ha0 : u.getReg .x10 = BitVec.ofNat 64 lo) (ha1 : u.getReg .x11 = BitVec.ofNat 64 count) :
@@ -518,7 +480,7 @@ theorem us_call_czl (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (idx : Nat)
 
 theorem us_call_u66 (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (idx : Nat) (w : BitVec 32)
     (off : BitVec 21) (hw : usLit[idx]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x1 off)))
-    (htgt : pcU idx + signExtend21 off = AutoLayout.VR_PC_unpack_66_5_stage) (hidx : idx < 187)
+    (htgt : pcU idx + signExtend21 off = VerLayout.VR_PC_unpack_66_5_stage) (hidx : idx < 187)
     (u : MachineState) (hpc : u.pc = pcU idx) (hfr : UsFrame s0 u)
     (n_chunks n_limbs ptr : Nat)
     (hc1 : 1 ≤ n_chunks) (hc_lt : n_chunks < 2 ^ 32) (hn1 : 1 ≤ n_limbs) (hn : n_limbs ≤ 64)
@@ -573,7 +535,7 @@ theorem us_call_u66 (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (idx : Nat)
 /-- Raw `write_sig_node` call writing arbitrary `(v14, v15, v16)` to `NARR[i]`. -/
 theorem us_call_wsn_raw (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (idx : Nat) (w : BitVec 32)
     (off : BitVec 21) (hw : usLit[idx]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x1 off)))
-    (htgt : pcU idx + signExtend21 off = AutoLayout.VR_PC_write_sig_node) (hidx : idx < 187)
+    (htgt : pcU idx + signExtend21 off = VerLayout.VR_PC_write_sig_node) (hidx : idx < 187)
     (u : MachineState) (hpc : u.pc = pcU idx) (hfr : UsFrame s0 u) (i : Nat) (hi : i < N_NARR)
     (ha0 : u.getReg .x10 = BitVec.ofNat 64 i) (v14 v15 v16 : Word)
     (h14 : u.getReg .x14 = v14) (h15 : u.getReg .x15 = v15) (h16 : u.getReg .x16 = v16) :
@@ -1348,7 +1310,7 @@ theorem us_czl_branch (s0 : MachineState) (hsp : SpOK (s0.getReg .x2))
     (idx lo cnt : Nat) (hc1 : 1 ≤ cnt) (hb : lo + cnt ≤ 64)
     (w_jal : BitVec 32) (off_jal : BitVec 21) (hw : usLit[idx + 2]? = some w_jal)
     (hdec : decodeInstruction w_jal = some (.base (.JAL .x1 off_jal)))
-    (htgt : pcU (idx + 2) + signExtend21 off_jal = AutoLayout.VR_PC_check_zero_limbs) (hidx : idx + 3 < 187)
+    (htgt : pcU (idx + 2) + signExtend21 off_jal = VerLayout.VR_PC_check_zero_limbs) (hidx : idx + 3 < 187)
     (u : MachineState) (hpc : u.pc = pcU idx) (hfr : UsFrame s0 u)
     (ls : List Nat) (hlen : ls.length = lo + cnt) (hok : FracCodec.LimbsOK ls) (hla : LimbsAtN u (lo + cnt) ls)
     (hload : ∃ u0, Steps verifyImage u 2 2 u0 ∧ u0.pc = pcU (idx + 2) ∧
@@ -1395,7 +1357,7 @@ theorem us_u66_stage (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (V : Nat)
     (hbase_lo : 12 ≤ base) (hbase_hi : base + 5 * nc ≤ 175)
     (w_jal : BitVec 32) (off_jal : BitVec 21) (hw : usLit[idx + 2]? = some w_jal)
     (hdec : decodeInstruction w_jal = some (.base (.JAL .x1 off_jal)))
-    (htgt : pcU (idx + 2) + signExtend21 off_jal = AutoLayout.VR_PC_unpack_66_5_stage) (hidx : idx + 2 < 187)
+    (htgt : pcU (idx + 2) + signExtend21 off_jal = VerLayout.VR_PC_unpack_66_5_stage) (hidx : idx + 2 < 187)
     (u : MachineState) (hpc : u.pc = pcU idx) (hfr : UsFrame s0 u)
     (hx9 : u.getReg .x9 = BitVec.ofNat 64 (0x4900 + base))
     (ls : List Nat) (hlen : ls.length = nl) (hok : FracCodec.LimbsOK ls) (hla : LimbsAtN u nl ls)
@@ -2045,7 +2007,7 @@ theorem us_walk_iter (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : Byt
     have hm1pc : m1.pc = pcU 178 := by simp only [hm1_d, SymState.toState_pc, usS177.res, E.eval]; decide
     have hmfr1 := hmfr.step hsp (c := [.x10]) (by decide) (by decide) hrA (fun a _ => hmA a)
     obtain ⟨m2, hsB, hm2pc, hw0, hw8, hw16, hrB, hmB, hmfr2⟩ :=
-      us_call_wsn_raw s0 hsp 178 0x9adff0ef#32 0x1ff9ac#21 rfl rfl (by decide) (by norm_num) m1 hm1pc hmfr1
+      us_call_wsn_raw s0 hsp 178 0x9e5ff0ef#32 0x1ff9e4#21 rfl rfl (by decide) (by norm_num) m1 hm1pc hmfr1
         i (by unfold N_NARR; omega)
         (by simp only [hm1_d, SymState.toState_getReg, usS177.res, RegFile.get, E.eval, hm9])
         v14 v15 v16 ((hrA .x14 (by decide)).trans hm14) ((hrA .x15 (by decide)).trans hm15) ((hrA .x16 (by decide)).trans hm16)
@@ -2618,7 +2580,7 @@ def US_CYCLES : Nat := 31953
     `HT_PARAMS` initialised, `unpack_sig` returns to `ra` in `≤ 24,771` steps / `≤ 31,953` cycles with `a0 = 1`
     when `decodeSig sig = none` (pad bit `23103 ≠ 0`, nonzero dropped limbs, or `SMALL ≥ ∏ radices`) and `a0 = 0`,
     `NarrSigAtVer t p`, `CTRS[1..4] = p.ctrsHt` when `decodeSig sig = some p`. -/
-theorem unpackSig_spec (s : MachineState) (hpc : s.pc = AutoLayout.VR_PC_unpack_sig) (sig : Bytes S_BYTES)
+theorem unpackSig_spec (s : MachineState) (hpc : s.pc = VerLayout.VR_PC_unpack_sig) (sig : Bytes S_BYTES)
     (hsig : SigBitsAt s sig) (ht : HtParamsTableAt s) (hsp : SpOK (s.getReg .x2)) :
     ∃ t k c, Steps verifyImage s k c t ∧ k ≤ US_STEPS ∧ c ≤ US_CYCLES ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved unpackSigClob s t ∧
@@ -2703,7 +2665,7 @@ theorem unpackSig_spec (s : MachineState) (hpc : s.pc = AutoLayout.VR_PC_unpack_
       fun p hp => by rw [hnone] at hp; cases hp⟩
 
 /-- `unpackSig_spec` from the loader's byte view of the signature (`SigBytesAt`). -/
-theorem unpackSig_spec_bytes (s : MachineState) (hpc : s.pc = AutoLayout.VR_PC_unpack_sig) (sig : Bytes S_BYTES)
+theorem unpackSig_spec_bytes (s : MachineState) (hpc : s.pc = VerLayout.VR_PC_unpack_sig) (sig : Bytes S_BYTES)
     (hsig : SigBytesAt s sig) (ht : HtParamsTableAt s) (hsp : SpOK (s.getReg .x2)) :
     ∃ t k c, Steps verifyImage s k c t ∧ k ≤ US_STEPS ∧ c ≤ US_CYCLES ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved unpackSigClob s t ∧

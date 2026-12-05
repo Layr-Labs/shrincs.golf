@@ -35,7 +35,7 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
 open ShrincsGolfCandidate.Bgs4.Machine.SignMemo
 open ShrincsGolfCandidate.Bgs4.Machine.SignHMsg
 open ShrincsGolfCandidate.Bgs4.Machine.SignStart
@@ -71,10 +71,10 @@ theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
     is `Encodable`. Discharged by `finalGen`. -/
 def FinalGen (FK FC : Nat) : Prop :=
   ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x157c#64 →
-    TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SIGN_SEL_BASE →
-    (∀ l : Fin D_LAYERS, s.getMem (SigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0)) →
+    SignTablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SIGN_SEL_BASE → PackScratchZero s →
+    (∀ l : Fin D_LAYERS, s.getMem (SignSigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0)) →
     (∀ l : Fin D_LAYERS, ctrs.getD l.val 0 < htMaxCtr l.val) →
-    SigCodec.NarrSigAtSign s (mkParsedSig r fts s1s oths auths ctrs) →
+    SignSigCodec.NarrSigAtSign s (mkParsedSig r fts s1s oths auths ctrs) →
     ∃ t, Steps signImage s FK FC t ∧ fetch signImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧
       t.getReg .x10 = 0#64 ∧
       (Encodable (mkParsedSig r fts s1s oths auths ctrs) →
@@ -83,11 +83,11 @@ def FinalGen (FK FC : Nat) : Prop :=
 /-- **`FinalGen` holds** with the exact final-phase constants: `SignPackGen.final_halts` gives the halting run on any
     wire nodes, and by determinism it is `SignFinal.final_spec`'s run whenever the view is `Encodable`. -/
 theorem finalGen : FinalGen SignFinal.FINAL_STEPS SignFinal.FINAL_CYCLES := by
-  intro s ctrs r fts s1s oths auths hpc ht hsp hctr hrange hnarr
+  intro s ctrs r fts s1s oths auths hpc ht hsp hz hctr hrange hnarr
   have hc : SignPackGen.CtrsOK (mkParsedSig r fts s1s oths auths ctrs) := fun l => hrange l
-  obtain ⟨t, hst, hf, h5, h10⟩ := SignPackGen.final_halts s hpc _ hc hnarr hctr ht hsp
+  obtain ⟨t, hst, hf, h5, h10⟩ := SignPackGen.final_halts s hpc _ hc hnarr hctr ht hsp hz
   refine ⟨t, hst, hf, h5, h10, fun henc => ?_⟩
-  obtain ⟨t', hst', _, _, _, hbuf⟩ := SignFinal.final_spec s hpc _ henc hnarr hctr ht hsp
+  obtain ⟨t', hst', _, _, _, hbuf⟩ := SignFinal.final_spec s hpc _ henc hnarr hctr ht hsp hz
   rw [(SignPackGen.Steps.det hst hst').1]; exact hbuf
 
 /-- The relation the machine run satisfies against `signIdealRes`. -/
@@ -142,15 +142,15 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
     | some x =>
       obtain ⟨r, fts, s1s, oths, auths, ctrs⟩ := x
       obtain ⟨hpc, hstat, hR, hfl, hfts, hout⟩ := hg
-      have hctr : ∀ l : Fin D_LAYERS, t.getMem (SigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0) := by
+      have hctr : ∀ l : Fin D_LAYERS, t.getMem (SignSigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0) := by
         intro l
         have h := (hout.ctr l.val l.isLt).1
-        have ha : ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l.val)) = SigCodec.ctrW l.val := by
+        have ha : ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l.val)) = SignSigCodec.ctrW l.val := by
           have := l.isLt; unfold D_LAYERS at this
           rcases (show l.val = 0 ∨ l.val = 1 ∨ l.val = 2 ∨ l.val = 3 by omega) with h | h | h | h <;>
             rw [h] <;> decide
         rw [← ha]; exact h
-      obtain ⟨u, hst, hf, h5, h10, hbuf⟩ := hFin t ctrs r fts s1s oths auths hpc hstat.ht hstat.sp hctr
+      obtain ⟨u, hst, hf, h5, h10, hbuf⟩ := hFin t ctrs r fts s1s oths auths hpc hstat.ht hstat.sp hstat.packZero hctr
         (fun l => (hout.ctr l.val l.isLt).2) (SignFinal.narrSigAt_mkParsedSig hR hfts hout.s1 hout.oth hout.auth)
       refine ⟨FK, FC, u, by omega, hst, ⟨hf, h5, fun h => (by cases h), fun x' hx' => ?_, ?_⟩⟩
       · cases hx'

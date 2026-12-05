@@ -1,7 +1,10 @@
+import ShrincsGolfCandidate.Bgs4.Machine.SignAddresses
+import ShrincsGolfCandidate.Bgs4.Machine.SignInitTables
+import ShrincsGolfCandidate.Bgs4.Machine.SignExtractRanks
 import ShrincsGolfCandidate.Bgs4.Machine.SignHMsg
-import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase
+import ShrincsGolfCandidate.Bgs4.Machine.SignBgsOwnerBase
 import ShrincsGolfCandidate.Bgs4.Machine.BuildL3Cache
-import ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
+import ShrincsGolfCandidate.Bgs4.Machine.SignUnrankWots
 
 /-!
 # Wave 9B (`S = 2,888 B`) signer: entry prefix and accept path of `_start` (`SignStart.lean`)
@@ -25,16 +28,17 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
-open ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers
-open ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
-open ShrincsGolfCandidate.Bgs4.Machine.BuildTree
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
+open ShrincsGolfCandidate.Bgs4.Machine.SignAddresses
+open ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.SignCodebookHelpers
+open ShrincsGolfCandidate.Bgs4.Machine.SignUnrankWots
+open ShrincsGolfCandidate.Bgs4.Machine.SignBuildTree
 open ShrincsGolfCandidate.Bgs4.Machine.BuildL3Cache
 open ShrincsGolfCandidate.Bgs4.Machine.SignMemo
 open ShrincsGolfCandidate.Bgs4.Machine.SignHMsg
-open ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase (SkSeedAt)
-open ShrincsGolfCandidate.Bgs4.Machine.BgsTree (Steps.of_jal_ra_code)
+open ShrincsGolfCandidate.Bgs4.Machine.SignBgsOwnerBase (SkSeedAt)
+open ShrincsGolfCandidate.Bgs4.Machine.SignBgsTree (Steps.of_jal_ra_code)
 
 set_option maxRecDepth 4000
 set_option linter.unusedSimpArgs false
@@ -54,17 +58,19 @@ structure SignStatic (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (s 
   wdp1 : WotsDpTableAt 1 s
   l3 : L3CacheAt s l3Cache
   tc : TargetCarryAt s l3Cache
+  packZero : PackScratchZero s
 
 /-- A written range that avoids the inputs `[0, 80)`, the tables, WOTS DP, `L3_CACHE`, `ADDR_TC0/1`, and select table. -/
 def StaticFree (r : Nat × Nat) : Prop :=
-  80 ≤ r.1 ∧
+  3024 ≤ r.1 ∧
   (r.2 ≤ 0x1320 ∨ 0x1328 ≤ r.1) ∧
   (r.2 ≤ 0x1390 ∨ 0x13a0 ≤ r.1) ∧
   (r.2 ≤ 0x1400 ∨ 0x1600 ≤ r.1) ∧
   (r.2 ≤ 0x2c00 ∨ 0x2e00 ≤ r.1) ∧
   (r.2 ≤ 0x40000 ∨ 0x5d000 ≤ r.1) ∧
   (r.2 ≤ 0x80000 ∨ 0x88000 ≤ r.1) ∧
-  r.2 ≤ SIGN_SEL_LO
+  r.2 ≤ SIGN_SEL_LO ∧
+  (r.2 ≤ 0x4800 ∨ 0x4898 ≤ r.1)
 
 theorem getByte_of_getMem {s t : MachineState} {a : Word}
     (h : t.getMem (alignToDword a) = s.getMem (alignToDword a)) : t.getByte a = s.getByte a := by
@@ -80,7 +86,7 @@ theorem SignStatic.of_memEqOutside {sk : SecretKey} {msg : Message} {l3Cache : M
     SignStatic sk msg l3Cache t := by
   have low : ∀ a : Word, a.toNat < 80 → t.getMem a = s.getMem a := fun a ha =>
     hm a fun r hrr => Or.inl (by have := (hr r hrr).1; omega)
-  refine ⟨hsp.trans h.sp, h.sel.of_memEqOutside hm (fun r hrr => (hr r hrr).2.2.2.2.2.2.2), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨hsp.trans h.sp, h.sel.of_memEqOutside hm (fun r hrr => (hr r hrr).2.2.2.2.2.2.2.1), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨(low 16#64 (by decide)).trans h.seed.1, (low 24#64 (by decide)).trans h.seed.2⟩
   · exact ⟨(low 48#64 (by decide)).trans h.msg.1, (low 56#64 (by decide)).trans h.msg.2.1,
       (low 64#64 (by decide)).trans h.msg.2.2.1, (low 72#64 (by decide)).trans h.msg.2.2.2⟩
@@ -129,6 +135,17 @@ theorem SignStatic.of_memEqOutside {sk : SecretKey} {msg : Message} {l3Cache : M
       have hf := (hr r hrr).2.2.2.2.2.1; unfold wotsGrpDpBase wotsGrpEnd; simp; omega)
   · exact h.l3.of_memEqOutside hm (fun r hrr => (hr r hrr).2.2.2.2.2.2.1)
   · exact h.tc.of_memEqOutside hm (fun r hrr => (hr r hrr).2.2.1)
+  · refine ⟨fun j hj => ?_, fun j hj => ?_⟩
+    · rw [hm _ (fun r hrr => by
+        have hfree := (hr r hrr).2.2.2.2.2.2.2.2
+        rw [bv_ofNat_toNat_of_lt (by omega)]
+        omega)]
+      exact h.packZero.1 j hj
+    · rw [hm _ (fun r hrr => by
+        have hfree := (hr r hrr).1
+        rw [bv_ofNat_toNat_of_lt (by omega)]
+        omega)]
+      exact h.packZero.2 j hj
 
 /-- Frame lemma for `HighMemEqOutside` (which may also modify `NARR = [0x3000, 0x46c0)`). -/
 theorem SignStatic.of_highMemEqOutside {sk : SecretKey} {msg : Message} {l3Cache : MerkleTree} {s t : MachineState}
@@ -348,9 +365,9 @@ theorem auth38Carry_of_nodeLo1 {nd : Node} (hlt : nd.toNat < 2 ^ 128) :
 
 /-- Startup steps/cycles before `sign_hmsg_loop` (includes `wots_build_dp 0/1`, `wirePrfMsg`, `buildL3CacheM`). -/
 def START_PRE_STEPS : Nat :=
-  1 + 136 + 1 + 11400 + 1 + 1 + wotsBuildDpMaxSteps 0 + 1 + 1 + wotsBuildDpMaxSteps 1 + 21 + 1
+  1 + SignInitTables.INIT_STEPS + 1 + 15429 + 1 + 1 + wotsBuildDpMaxSteps 0 + 1 + 1 + wotsBuildDpMaxSteps 1 + 21 + 1
 def START_PRE_CYCLES : Nat :=
-  1 + 148 + 1 + 11400 + 1 + 1 + wotsBuildDpMaxCycles 0 + 1 + 1 + wotsBuildDpMaxCycles 1 + 21 +
+  1 + SignInitTables.INIT_CYCLES + 1 + 15429 + 1 + 1 + wotsBuildDpMaxCycles 0 + 1 + 1 + wotsBuildDpMaxCycles 1 + 21 +
     ORACLE_QUERY_RISCV_CYCLES
 def START_STEPS : Nat := START_PRE_STEPS + 16 + 1 + htBuildTreeMaxSteps 9 + 20 + 12
 def START_CYCLES : Nat := START_PRE_CYCLES + 16 + 1 + htBuildTreeMaxCycles 9 + 26 + 12
@@ -376,12 +393,12 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
   have hj0 : Steps signImage s0 1 1 ((s0.setReg .x1 0x1004#64).setPC AutoLayout.SG_PC_init_tables) :=
     Steps.of_jal_ra_code codeAt_c0 0 0x58c000ef#32 _ rfl rfl _ _ rfl (by decide) s0 (by rw [hpc0]; rfl)
   set s1 := (s0.setReg .x1 0x1004#64).setPC AutoLayout.SG_PC_init_tables
-  obtain ⟨s2, hst2, hpc2, hccap2, hht2, hregs2, hmem2⟩ := initTables_spec codeAt_initTables_sign s1 rfl
+  obtain ⟨s2, hst2, hpc2, hccap2, hht2, hregs2, hmem2, _⟩ := SignInitTables.init_spec s1 rfl
   have hpc2' : s2.pc = 0x1004#64 := by
     rw [hpc2]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
   -- 2. `call bgs_build_dp`
   have hj1 : Steps signImage s2 1 1 ((s2.setReg .x1 0x1008#64).setPC AutoLayout.SG_PC_bgs_build_dp) :=
-    Steps.of_jal_ra_code codeAt_c1 0 0x7a8000ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2']; rfl)
+    Steps.of_jal_ra_code codeAt_c1 0 0x724000ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2']; rfl)
   set s3 := (s2.setReg .x1 0x1008#64).setPC AutoLayout.SG_PC_bgs_build_dp
   have hccap3 : CCapTableAt s3 := by
     intro j hj; rw [← hccap2 j hj]; simp only [s3]; unfold MachineState.getByte
@@ -409,7 +426,7 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
   have hregs4a : RegsPreserved [.x10] s4 s4a := SymState.regsPreserved sPresLi0 s4 _
   have hmem4a : ∀ a, s4a.getMem a = s4.getMem a := SymState.memEq_of_nil sMemNilLi0 s4 _
   have hj3 : Steps signImage s4a 1 1 ((s4a.setReg .x1 0x1010#64).setPC AutoLayout.SG_PC_wots_build_dp) :=
-    Steps.of_jal_ra_code codeAt_c3 0 0x299000ef#32 _ rfl rfl _ _ rfl (by decide) s4a (by rw [hpc4a]; rfl)
+    Steps.of_jal_ra_code codeAt_c3 0 0x251000ef#32 _ rfl rfl _ _ rfl (by decide) s4a (by rw [hpc4a]; rfl)
   set s4b := (s4a.setReg .x1 0x1010#64).setPC AutoLayout.SG_PC_wots_build_dp
   have hsp4b : s4b.getReg .x2 = SIGN_SEL_BASE := by
     simp only [s4b, MachineState.getReg_setPC]
@@ -437,7 +454,7 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
   have hregs4d : RegsPreserved [.x10] s4c s4d := SymState.regsPreserved sPresLi1 s4c _
   have hmem4d : ∀ a, s4d.getMem a = s4c.getMem a := SymState.memEq_of_nil sMemNilLi1 s4c _
   have hj5 : Steps signImage s4d 1 1 ((s4d.setReg .x1 0x1018#64).setPC AutoLayout.SG_PC_wots_build_dp) :=
-    Steps.of_jal_ra_code codeAt_c5 0 0x291000ef#32 _ rfl rfl _ _ rfl (by decide) s4d (by rw [hpc4d]; rfl)
+    Steps.of_jal_ra_code codeAt_c5 0 0x249000ef#32 _ rfl rfl _ _ rfl (by decide) s4d (by rw [hpc4d]; rfl)
   set s4e := (s4d.setReg .x1 0x1018#64).setPC AutoLayout.SG_PC_wots_build_dp
   have hsp4e : s4e.getReg .x2 = SIGN_SEL_BASE := by
     simp only [s4e, MachineState.getReg_setPC]
@@ -573,8 +590,8 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
     · simp [s5, sSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hg2]
     · simp [s5, sSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hg3]
     · simp [s5, sSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF]
-  have hPreSteps : Steps signImage s0 (1 + 136 + 1 + k4 + 1 + 1 + kw0 + 1 + 1 + kw1 + 21)
-      (1 + 148 + 1 + c4 + 1 + 1 + cw0 + 1 + 1 + cw1 + 21) s5 :=
+  have hPreSteps : Steps signImage s0 (1 + SignInitTables.INIT_STEPS + 1 + k4 + 1 + 1 + kw0 + 1 + 1 + kw1 + 21)
+      (1 + SignInitTables.INIT_CYCLES + 1 + c4 + 1 + 1 + cw0 + 1 + 1 + cw1 + 21) s5 :=
     Steps.of_eq ((((((((((hj0.trans hst2).trans hj1).trans hst4).trans hstLi0).trans hj3).trans hstW0).trans
       hstLi1).trans hj5).trans hstW1).trans hst5)
       (by simp [sSymLi0.res, sSymLi1.res, sSymPrf.res])
@@ -625,7 +642,7 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
           hmem5 a (by intro r hr; simp at hr; subst hr; exact h1)]
       -- `[44]`: `call ht_build_tree` (`BuildL3Cache.htBuildL3Cache_spec`)
       have hj44 : Steps signImage s7 1 1 ((s7.setReg .x1 0x10b4#64).setPC AutoLayout.SG_PC_ht_build_tree) :=
-        Steps.of_jal_ra_code codeAt_c44 0 0x538010ef#32 _ rfl rfl _ _ rfl (by decide) s7 (by rw [hpc7]; rfl)
+        Steps.of_jal_ra_code codeAt_c44 0 0x4f0010ef#32 _ rfl rfl _ _ rfl (by decide) s7 (by rw [hpc7]; rfl)
       set s8 := (s7.setReg .x1 0x10b4#64).setPC AutoLayout.SG_PC_ht_build_tree
       have hs8m : ∀ a, s8.getMem a = s7.getMem a := fun a => by
         simp only [s8, MachineState.getMem_setPC, MachineState.getMem_setReg]
@@ -773,7 +790,7 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
             hm4f_11 a (Or.inl (by omega)) (by
               intro r hr; simp at hr
               rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (left; simp [SIGN_SEL_BASE]; omega))
-          refine ⟨hsp11, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨hsp11, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · exact (hinit.sel.of_memEqOutside hm04f (fun r hr => by
               simp [preRanges] at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [SIGN_SEL_LO, SIGN_SEL_BASE])).of_getMem_eq
               fun a ha => hm4f_11 a (Or.inr (by unfold SIGN_SEL_LO at ha; omega)) (fun r hr => by
@@ -820,6 +837,19 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
           · exact (hl3_9.of_memEqOutside hmem10 (by intro r hr; simp at hr; subst hr; left; decide)).of_memEqOutside
               hmem11 (by intro r hr; simp at hr; subst hr; left; decide)
           · exact htc10.of_memEqOutside hmem11 (by intro r hr; simp at hr; subst hr; left; decide)
+          · have hzero11 : ∀ a : Word,
+                (80 ≤ a.toNat ∧ a.toNat < 3024 ∨ 0x4800 ≤ a.toNat ∧ a.toNat < 0x4898) →
+                s11.getMem a = 0#64 := by
+              intro a ha
+              rw [hm4f_11 a (by omega) (fun r hr => by
+                    simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+                      (simp only [SIGN_SEL_BASE_toNat, SIGN_SEL_LO]; omega)),
+                hm04f a (fun r hr => by
+                  simp [preRanges] at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;>
+                    (simp only [SIGN_SEL_BASE_toNat, SIGN_SEL_LO]; omega))]
+              exact hinit.zero a (by omega) (by unfold SIGN_SEL_LO; omega)
+            exact ⟨fun j hj => hzero11 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega),
+              fun j hj => hzero11 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)⟩
         have hmemo11 : MemoAt s11 MemoPR.empty := MemoAt.empty fun a h1 h2 => by
           rw [hm4f_11 a (Or.inr (by omega)) (fun r hr => by
                 simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -898,8 +928,8 @@ def RanksAt (s : MachineState) (ans : BitVec 256) : Prop :=
   ∀ idx : Fin BGS_R,
     (s.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val
 
-def HMSG_OK_MAX_STEPS  : Nat := 101 + 8 * SIGN_RANK_LOOKUP_MAX
-def HMSG_OK_MAX_CYCLES : Nat := 161 + 8 * SIGN_RANK_LOOKUP_MAX
+def HMSG_OK_MAX_STEPS  : Nat := 94 + 8 * SignExtractRanks.SIGN_RANK_LOOKUP_MAX
+def HMSG_OK_MAX_CYCLES : Nat := 142 + 8 * SignExtractRanks.SIGN_RANK_LOOKUP_MAX
 
 theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r : RVal) (i : Nat)
     (ans : BitVec 256) (m : MemoPR) (s : MachineState)
@@ -918,7 +948,7 @@ theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r :
   obtain ⟨hn0, hn1, hn2⟩ := rPair_regs r lo hi hrp.symm hlo hhi
   -- 1. `call bgs_extract_ranks` (`GammaSelect`)
   have hj0 : Steps signImage s 1 1 ((s.setReg .x1 0x11b0#64).setPC AutoLayout.SG_PC_bgs_extract_ranks) :=
-    Steps.of_jal_ra_code codeAt_c107 0 0x788000ef#32 _ rfl rfl _ _ rfl (by decide) s (by rw [hpc]; rfl)
+    Steps.of_jal_ra_code codeAt_c107 0 0x75c000ef#32 _ rfl rfl _ _ rfl (by decide) s (by rw [hpc]; rfl)
   set s1 := (s.setReg .x1 0x11b0#64).setPC AutoLayout.SG_PC_bgs_extract_ranks
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by
     simp only [s1, MachineState.getMem_setPC, MachineState.getMem_setReg]
@@ -926,7 +956,8 @@ theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r :
     simp only [s1, MachineState.getReg_setPC]
     rw [MachineState.getReg_setReg_ne _ .x1 .x2 _ (by decide), hstat.sp]
   obtain ⟨s2, costEr, hst2, hcostEr, hpc2, hranks2, hregs2, hmem2⟩ :=
-    bgsExtractRanks_spec_sign ans s1 rfl ((hs1m _).trans hdig.2.2.1)
+    SignExtractRanks.bgsExtractRanksSign_spec (gammaBase := AutoLayout.SG_PC_gamma_select_body - 20#64)
+      codeAt_bgsExtractRanks_sign (by decide) (by exact codeAt_signGamma) ans s1 rfl ((hs1m _).trans hdig.2.2.1)
       ((hs1m _).trans hdig.2.2.2) (hstat.sel.of_getMem_eq fun a _ => hs1m a) hs1sp
   have hpc2' : s2.pc = 0x11b0#64 := by
     rw [hpc2]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
@@ -950,7 +981,7 @@ theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r :
     rcases hkv with rfl | rfl | rfl | rfl <;> (simp only [Addr.eval, E.eval]; intro heq; rw [heq] at h0; simp at h0)
   -- 3. `call write_sig_node` (`NARR[12] ← R`)
   have hj4 : Steps signImage s3 1 1 ((s3.setReg .x1 0x11dc#64).setPC AutoLayout.SG_PC_write_sig_node) :=
-    Steps.of_jal_ra_code codeAt_c118 0 0x7ad000ef#32 _ rfl rfl _ _ rfl (by decide) s3 (by rw [hpc3]; rfl)
+    Steps.of_jal_ra_code codeAt_c118 0 0x765000ef#32 _ rfl rfl _ _ rfl (by decide) s3 (by rw [hpc3]; rfl)
   set s4 := (s3.setReg .x1 0x11dc#64).setPC AutoLayout.SG_PC_write_sig_node
   have hs4r : ∀ rg, rg ≠ .x1 → s4.getReg rg = s3.getReg rg := fun rg h => by
     simp only [s4, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ .x1 rg _ (Ne.symm h)
@@ -988,7 +1019,7 @@ theorem hmsgOk_spec (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r :
     (hm05 ADDR_POS (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> decide)).trans hpos
   have hdig5_1 : s5.getMem 0x1248#64 = hMsgW1 ans :=
     (hm05 0x1248#64 (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> decide)).trans hdig.2.1
-  refine ⟨1 + (72 + costEr) + 10 + 1 + 7 + 10, 1 + (132 + costEr) + 10 + 1 + 7 + 10, s6,
+  refine ⟨1 + (65 + costEr) + 10 + 1 + 7 + 10, 1 + (113 + costEr) + 10 + 1 + 7 + 10, s6,
     by unfold HMSG_OK_MAX_STEPS; omega, by unfold HMSG_OK_MAX_CYCLES; omega,
     Steps.of_eq (hj0.trans (hst2.trans (hst3.trans (hj4.trans (hst5.trans hst6)))))
       (by simp [oSymSave.res, oSymPre.res]; omega) (by simp [oSymSave.res, oSymPre.res]; omega),

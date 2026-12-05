@@ -69,11 +69,10 @@ theorem hbtPadCode_len : hbtPadCode.length = 40 := rfl
 
 set_option maxRecDepth 100000 in
 /-- Wave 9B: the `13`-instruction `L3_CACHE` hook inserted at `rel 159` (`hbt_no_auth`) in `signImage`. -/
-def hbtCacheCode : List (BitVec 32) := (signCode.drop 1561).take 13
+def hbtCacheCode : List (BitVec 32) := [0x00300293#32, 0x02549863#32, 0x00900293#32, 0x418282b3#32, 0x00100313#32, 0x00531333#32, 0x01930333#32, 0x00531313#32, 0x000802b7#32, 0x006282b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32]
 
 set_option maxRecDepth 100000 in
 theorem hbtCacheCode_len : hbtCacheCode.length = 13 := rfl
-
 
 /-- Relocatable layout for `ht_build_tree` in either `keygenImage` or `signImage`. -/
 structure HtBuildTreeLayout (image : Image) (base rcBase wsnBase hrBase : Word) (cs : Nat := 0) : Prop where
@@ -207,7 +206,6 @@ theorem HtBuildTreeLayout.seg7_epi_sub {image : Image} {base rcBase wsnBase hrBa
   have h1 := CodeAt.sub lay.hSeg7_tail 0 6 (by rw [List.length_drop, hbtSeg7_len]; decide)
   simpa using h1
 
-
 theorem jal_step_of_word {image : Image} {s : MachineState} {pc target retPc : Word}
     {w : BitVec 32} {off : BitVec 21}
     (hfetch : fetch image s = decodeInstruction w)
@@ -335,82 +333,6 @@ theorem htBuildTreeLayout_keygen :
       have h := Steps.of_j0 hf
       rwa [hpc, show KG_PC_hbt_pad_leaf + BitVec.ofNat 64 (4 * 40) + signExtend21 0x1ffd5c#21 =
           KG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 111) by decide] at h⟩
-
-set_option maxRecDepth 100000 in
-theorem htBuildTreeLayout_sign :
-    HtBuildTreeLayout signImage AutoLayout.SG_PC_ht_build_tree AutoLayout.SG_PC_run_chain
-      AutoLayout.SG_PC_write_sig_node AutoLayout.SG_PC_hout_red 13 where
-  hBaseAl := by decide
-  hSeg0a := CodeAt.of_take (by decide) (by decide) (by rw [List.length_take, hbtSeg0_len]; decide) rfl
-  hSeg0b := CodeAt.of_take (by decide) (by decide) (by rw [List.length_drop, hbtSeg0_len]; decide) rfl
-  hSeg1 := by
-    rw [show AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 76) = 0x2718#64 by decide]
-    exact codeAt_chainIdxBuild_sign
-  hSeg2 := CodeAt.of_take (by decide) (by decide) (by rw [hbtSeg2_len]; decide) rfl
-  hSeg3 := CodeAt.of_take (by decide) (by decide) (by rw [hbtSeg3_len]; decide) rfl
-  hSeg4 := CodeAt.of_take (by decide) (by decide) (by rw [hbtSeg4_len]; decide) rfl
-  hSeg5 := CodeAt.of_take (by decide) (by decide) (by rw [hbtSeg5_len]; decide) rfl
-  hCache := Or.inr ⟨rfl, CodeAt.of_take (by decide) (by decide) (by rw [hbtCacheCode_len]; decide) rfl⟩
-  hSeg6a := CodeAt.of_take (by decide) (by decide) (by rw [List.length_take, hbtSeg6_len]; decide) rfl
-  hSeg6b := CodeAt.of_take (by decide) (by decide) (by rw [List.length_drop, hbtSeg6_len]; decide) rfl
-  hSeg7_0 := CodeAt.of_take (by decide) (by decide) (by rw [List.length_take, hbtSeg7_len]; decide) rfl
-  hJmpClimb2 := fun s hpc => by
-    have hf : fetch signImage s = some (.base (.JAL .x0 0x1ffe94#21)) := by
-      rw [fetch_at_word (idx := 1645) rfl s (by simpa [AutoLayout.SG_PC_ht_build_tree] using hpc) (by decide)]; rfl
-    have h := Steps.of_j0 hf
-    rwa [hpc, show AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * (230 + 13)) + signExtend21 0x1ffe94#21 =
-        AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 152) by decide] at h
-  hSeg7_2 := CodeAt.of_take (by decide) (by decide) (by rw [List.length_take, List.length_drop, hbtSeg7_len]; decide) rfl
-  hBltLeaf := fun s hpc => by
-    have hf : fetch signImage s = some (.base (.BLT .x22 .x23 0x1c54#13)) := by
-      rw [fetch_at_word (idx := 1647) rfl s (by simpa [AutoLayout.SG_PC_ht_build_tree] using hpc) (by decide)]; rfl
-    have h := Steps.of_blt hf
-    rwa [hpc, show AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * (232 + 13)) + signExtend13 0x1c54#13 =
-        AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 10) by decide,
-      show AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * (232 + 13)) + 4#64 =
-        AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * (233 + 13)) by decide] at h
-  hSeg7_tail := CodeAt.of_take (by decide) (by decide) (by rw [List.length_drop, hbtSeg7_len]; decide) rfl
-  hRunChain := codeAt_runChain_sign
-  hWriteSig := codeAt_writeSigNode_sign
-  hHoutRed := codeAt_houtRed_sign
-  hCallRC1 := fun s hpc => jal_step_of_word (w := 0x995ff0ef#32) (off := 0x1ff994#21)
-    (fetch_at_word (idx := 1477) rfl s (by simpa [AutoLayout.SG_PC_ht_build_tree] using hpc) (by decide))
-    rfl hpc (by decide) (by decide)
-  hCallWSN1 := fun s hpc => jal_step_of_word (w := 0xa51ff0ef#32) (off := 0x1ffa50#21)
-    (fetch_at_word (idx := 1485) rfl s (by simpa [AutoLayout.SG_PC_ht_build_tree] using hpc) (by decide))
-    rfl hpc (by decide) (by decide)
-  hCallRC2 := fun s hpc => jal_step_of_word (w := 0x94dff0ef#32) (off := 0x1ff94c#21)
-    (fetch_at_word (idx := 1495) rfl s (by simpa [AutoLayout.SG_PC_ht_build_tree] using hpc) (by decide))
-    rfl hpc (by decide) (by decide)
-  hCallRC3 := fun s hpc => jal_step_of_word (w := 0x93dff0ef#32) (off := 0x1ff93c#21)
-    (fetch_at_word (idx := 1499) rfl s (by simpa [AutoLayout.SG_PC_ht_build_tree] using hpc) (by decide))
-    rfl hpc (by decide) (by decide)
-  hCallHR1 := fun s hpc => jal_step_of_word (w := 0x91dff0ef#32) (off := 0x1ff91c#21)
-    (fetch_at_word (idx := 1547) rfl s (by simpa [AutoLayout.SG_PC_ht_build_tree] using hpc) (by decide))
-    rfl hpc (by decide) (by decide)
-  hCallWSN2 := fun s hpc => jal_step_of_word (w := 0x925ff0ef#32) (off := 0x1ff924#21)
-    (fetch_at_word (idx := 1560) rfl s (by simpa [AutoLayout.SG_PC_ht_build_tree] using hpc) (by decide))
-    rfl hpc (by decide) (by decide)
-  hCallHR2 := fun s hpc => jal_step_of_word (w := 0xf9cff0ef#32) (off := 0x1ff79c#21)
-    (fetch_at_word (idx := 1643) rfl s (by simpa [AutoLayout.SG_PC_ht_build_tree] using hpc) (by decide))
-    rfl hpc (by decide) (by decide)
-  hPad := ⟨AutoLayout.SG_PC_hbt_pad_leaf,
-    CodeAt.of_take (by decide) (by decide) (by rw [hbtPadCode_len]; decide) rfl,
-    fun s hpc => by
-      have hf : fetch signImage s = some (.base (.BGEU .x22 .x5 0x740#13)) := by
-        rw [fetch_at_word (idx := 1417) rfl s (by simpa [AutoLayout.SG_PC_ht_build_tree] using hpc) (by decide)]; rfl
-      have h := Steps.of_bgeu hf
-      rwa [hpc, show AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 15) + 4#64 =
-          AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 16) by decide,
-        show AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 15) + signExtend13 0x740#13 =
-          AutoLayout.SG_PC_hbt_pad_leaf by decide] at h,
-    fun s hpc => by
-      have hf : fetch signImage s = some (.base (.JAL .x0 0x1ff9a0#21)) := by
-        rw [fetch_at_word (idx := 1921) rfl s (by simpa [AutoLayout.SG_PC_hbt_pad_leaf] using hpc) (by decide)]; rfl
-      have h := Steps.of_j0 hf
-      rwa [hpc, show AutoLayout.SG_PC_hbt_pad_leaf + BitVec.ofNat 64 (4 * 40) + signExtend21 0x1ff9a0#21 =
-          AutoLayout.SG_PC_ht_build_tree + BitVec.ofNat 64 (4 * 111) by decide] at h⟩
-
 
 /-! ### 1.2 Clobber, Memory Footprint, and `NARR` Slot Frame Predicates -/
 
@@ -822,7 +744,6 @@ theorem packHdr0_H_ht (layer nidx lvl : Nat) (left right : Node)
   apply congrArg (BitVec.ofNat 64)
   have h41 : (2 : Nat) ^ 41 = 2 * 2 ^ 40 := by rw [show (41 : Nat) = 40 + 1 from rfl, pow_succ, Nat.mul_comm]
   rw [h41, ← Nat.mul_assoc, Nat.add_assoc, ← Nat.add_mul, Nat.mul_comm (nodeHiBit right) 2]
-
 
 /-! ============================================================================
     SECTION 2: Symbolic Basic Blocks (`shrincs_block`) of `ht_build_tree` & `keygen`

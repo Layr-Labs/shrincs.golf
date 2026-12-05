@@ -1,10 +1,10 @@
 import ShrincsGolfCandidate.Bgs4.Codebook
 import ShrincsGolfCandidate.Bgs4.SchemeCodec
-import ShrincsGolfCandidate.Bgs4.Machine.Base
-import ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
+import ShrincsGolfCandidate.Bgs4.Machine.SignBase
+import ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
 
 /-!
-# Wave 9B Tier 1B RV64IM MitM WOTS Unranker & `check_hwots_carry` (`UnrankWots.lean`)
+# Wave 9B Tier 1B RV64IM MitM WOTS Unranker & `check_hwots_carry` (`SignUnrankWots.lean`)
 
 Verified relocatable RV64IM specifications shared identically between `signImage` and `verifyImage`:
 1. `checkHwotsCarry_spec`: `check_hwots_carry` (`51` words, `≤ 62` cyc ok / `≤ 48` cyc fail, zero writes),
@@ -18,7 +18,7 @@ Verified relocatable RV64IM specifications shared identically between `signImage
    `ADDR_DIGITS[0..htL l)` and returning `a0 = step1Idx l (unrankWots l rank)` (`≤ 5,500` cycles/layer).
 -/
 
-namespace ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
+namespace ShrincsGolfCandidate.Bgs4.Machine.SignUnrankWots
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.Bgs4
@@ -26,8 +26,8 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
+open ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
 open scoped BigOperators
 
 set_option maxRecDepth 4000
@@ -8129,30 +8129,4 @@ theorem wotsUnrank_spec_sign (l rank : Nat) (hl : l < 4) (hrank : rank < N_HTX l
     (by simpa only [show AutoLayout.SG_PC_wots_unrank - 144#64 = AutoLayout.SG_PC_unrank_half1 from rfl] using codeAt_unrankHalf1_sign)
     l rank hl hrank s hpc hdp hsp hmNlo hmNhi ha0 ha1 ha2
 
-/-- Convenience wrapper for `wots_unrank` on `verifyImage`. -/
-theorem wotsUnrank_spec_verify (l rank : Nat) (hl : l < 4) (hrank : rank < N_HTX l)
-    (s : MachineState) (hpc : s.pc = AutoLayout.VR_PC_wots_unrank)
-    (hdp : WotsDpTableAt (wotsGrpOfLayer l) s) (hsp : SpWotsUnrankOk (s.getReg .x2))
-    (hmNlo : s.getMem (ADDR_HT_PARAMS + BitVec.ofNat 64 (128 * l) + 32#64) = BitVec.ofNat 64 (N_HTX l))
-    (hmNhi : s.getMem (ADDR_HT_PARAMS + BitVec.ofNat 64 (128 * l) + 40#64) = BitVec.ofNat 64 (N_HTX l / 2 ^ 64))
-    (ha0 : s.getReg .x10 = BitVec.ofNat 64 l)
-    (ha1 : s.getReg .x11 = BitVec.ofNat 64 (rank % 2 ^ 64))
-    (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rank / 2 ^ 64)) :
-    ∃ steps cyc t,
-      steps ≤ wotsUnrankMaxCycles l ∧
-      cyc ≤ wotsUnrankMaxCycles l ∧
-      Steps verifyImage s steps cyc t ∧
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
-      t.getReg .x10 = BitVec.ofNat 64 (step1Idx l (Codebook.unrankWots l rank)) ∧
-      RegsPreserved wotsUnrankClob s t ∧
-      MemEqOutside [(0x1300, 0x1318), ((s.getReg .x2).toNat - 96, (s.getReg .x2).toNat)] s t ∧
-      (∀ i (hi : i < htL l),
-        t.getByte (ADDR_DIGITS + BitVec.ofNat 64 i) =
-          BitVec.ofNat 8 (Codebook.unrankWots l rank ⟨i, by have := htL_le_24 l; omega⟩).val) :=
-  wotsUnrank_spec codeAt_wotsUnrank_verify
-    (by simpa only [show AutoLayout.VR_PC_wots_unrank - 284#64 = AutoLayout.VR_PC_divmod128_64 from rfl] using codeAt_divmod128_64_verify)
-    (by simpa only [show AutoLayout.VR_PC_wots_unrank - 224#64 = AutoLayout.VR_PC_unrank_half0 from rfl] using codeAt_unrankHalf0_verify)
-    (by simpa only [show AutoLayout.VR_PC_wots_unrank - 144#64 = AutoLayout.VR_PC_unrank_half1 from rfl] using codeAt_unrankHalf1_verify)
-    l rank hl hrank s hpc hdp hsp hmNlo hmNhi ha0 ha1 ha2
-
-end ShrincsGolfCandidate.Bgs4.Machine.UnrankWots
+end ShrincsGolfCandidate.Bgs4.Machine.SignUnrankWots

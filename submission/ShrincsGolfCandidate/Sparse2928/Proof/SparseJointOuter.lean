@@ -13,13 +13,17 @@ set_option maxRecDepth 12000
 set_option maxHeartbeats 450000
 set_option exponentiation.threshold 530
 
+/- The library-suggestion symbol-frequency export walks every public theorem type of this module with the
+    default recursion limit; these coupling statements are too deep for it. Keep them out of that index. -/
+run_cmd Lean.modifyEnv fun env => Lean.LibrarySuggestions.nameDenyListExt.addEntry env "JointOuter"
+
 noncomputable def world {E : Finset Query} (all : structuredQueries⊆E) (sk : SecretKey) (x : JointCost.Tables E) :
     JointCoupling.Tables E := ⟨sk,x.lower,x.upper,WordSecurity.eager E x.ordinary,all⟩
 
 def Bad {E : Finset Query} (s : JointCost.Sample E) : Prop :=
   (((JointCost.keyHit s ∨ s.1.2.2=true) ∨ JointCost.wordHit (fun _=>0) s) ∨ JointCost.bindingHit s) ∨ s.1.2.1.hit=true
 
-private theorem event (E : Finset Query) (all : structuredQueries⊆E) (x : JointCost.Tables E) (sk : SecretKey)
+theorem event (E : Finset Query) (all : structuredQueries⊆E) (x : JointCost.Tables E) (sk : SecretKey)
     (a : Adversary Images.sizes) (Q : Nat) (z : JointCost.Both JointCost.GameValue)
     (member : z∈support (JointCost.forTables x a Q))
     (hit : JointVerify.Event (world all sk x) (JointForward.forgetCoverage z)) : Bad ((x,z),sk) := by
@@ -41,7 +45,7 @@ def Success (Q : Nat) (z : Bool × Nat) : Prop := z.1=true ∧ z.2≤Q
 
 attribute [local irreducible] idealRun PublicKeygen.keygen specGameWithKey proposal
 
-private theorem actual_ideal {E : Finset Query} (t : JointCoupling.Tables E) (a : Adversary Images.sizes) (Q : Nat) :
+theorem actual_ideal {E : Finset Query} (t : JointCoupling.Tables E) (a : Adversary Images.sizes) (Q : Nat) :
     Pr[Success Q | fixed t a] = Pr[CutWin Won Q | JointCoupling.eager t ∅ (proposal a (JointVerify.pk t)) 364031 (JointCoupling.initial t (Q-364031)) []] := by
   simp only [fixed,JointCoupling.eager,probEvent_bind_eq_expectedValue]
   apply expectedValue_congr_of_support
@@ -51,7 +55,7 @@ private theorem actual_ideal {E : Finset Query} (t : JointCoupling.Tables E) (a 
   rw [show PublicSign.run (t.complete ∅ w) (PublicKeygen.keygen t.key)=JointVerify.pk t from key] at priced
   exact priced
 
-private theorem from_world {E : Finset Query} (x : JointCost.Tables E) (sk : SecretKey) (all : structuredQueries⊆E)
+theorem from_world {E : Finset Query} (x : JointCost.Tables E) (sk : SecretKey) (all : structuredQueries⊆E)
     (a : Adversary Images.sizes) (Q : Nat) (enough : 364031≤Q)
     (cmp : let t:=world all sk x; JointCoupling.Comparison t Q Won (JointVerify.Event t) (proposal a (JointVerify.pk t))) :
     Pr[Success Q | fixed (world all sk x) a] ≤
@@ -75,7 +79,7 @@ noncomputable def selected (E : Finset Query) (a : Adversary Images.sizes) (Q : 
   let z←JointCost.forTables x a Q
   pure ((x,z),sk)
 
-private theorem law (E : Finset Query) (a : Adversary Images.sizes) (Q : Nat) :
+theorem law (E : Finset Query) (a : Adversary Images.sizes) (Q : Nat) :
     𝒮[JointCost.drawn E a Q]=𝒮[selected E a Q] := by
   unfold JointCost.drawn
   simp only [map_eq_pure_bind]
@@ -109,18 +113,10 @@ private theorem selected_prob (E : Finset Query) (a : Adversary Images.sizes) (Q
   unfold selected
   simp only [←map_eq_pure_bind,probEvent_bind_eq_expectedValue,probEvent_map,Function.comp_def]
 
-/-- The per-table comparison hypothesis of `separated`, quantified over the coverage proof.
-Stating it as a definition keeps `world` applied to a proof of `structuredQueries ⊆ _` out of the
-statement of an exported theorem: when the module is written, Lean's library-suggestion symbol
-pass reduces the types of such arguments under a fixed recursion limit, and the concrete
-`structuredQueries` set exceeds it (a panic, which aborts the build under `LEAN_ABORT_ON_PANIC`). -/
-def Compared (a : Adversary Images.sizes) (extra : Finset Query) (Q : Nat) : Prop :=
-  ∀ (all : structuredQueries⊆fullSet a extra) (x : JointCost.Tables (fullSet a extra)) (sk : SecretKey),
-    let t:=world all sk x
-    JointCoupling.Comparison t Q Won (JointVerify.Event t) (proposal a (JointVerify.pk t))
-
 theorem separated (a : Adversary Images.sizes) (extra : Finset Query) (Q : Nat) (enough : 364031≤Q)
-    (all : structuredQueries⊆fullSet a extra) (cmp : Compared a extra Q) :
+    (all : structuredQueries⊆fullSet a extra)
+    (cmp : ∀ (x : JointCost.Tables (fullSet a extra)) (sk : SecretKey), let t:=world all sk x;
+      JointCoupling.Comparison t Q Won (JointVerify.Event t) (proposal a (JointVerify.pk t))) :
     Pr[Success Q | separatedRun a extra] ≤ Pr[Bad | JointCost.drawn (fullSet a extra) a Q] := by
   let E:=fullSet a extra
   have drawLaw:=law E a Q
@@ -130,7 +126,7 @@ theorem separated (a : Adversary Images.sizes) (extra : Finset Query) (Q : Nat) 
   intro sk
   apply expectedValue_mono
   intro x
-  exact from_world x sk all a Q enough (cmp all x sk)
+  exact from_world x sk all a Q enough (cmp x sk)
 
 end ShrincsGolfCandidate.Sparse2928.JointOuter
 #print axioms ShrincsGolfCandidate.Sparse2928.JointOuter.separated

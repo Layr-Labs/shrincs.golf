@@ -54,7 +54,7 @@ theorem security_of_frames (frame : FrameBound) : Images.submission.Security := 
           _ = probEvent (evalSPMF (withPlanting a extra)) (JointOuter.Success Q) := (probEvent_evalSPMF ..).symm
           _ = probEvent (evalSPMF (separatedRun a extra)) (JointOuter.Success Q) := congrArg (fun p=>probEvent p (JointOuter.Success Q)) (separated_law a extra)
           _ = _ := probEvent_evalSPMF ..
-      have sep:=JointOuter.separated a extra Q paid all (fun _=>comparison)
+      have sep:=JointOuter.separated a extra Q paid all comparison
       have fee:=JointCost.drawn_bad E a Q paid small (fun _=>0) (JointCost.drawn_word E a Q _ fields) (frame E a Q fields)
       exact physical.trans (le_of_eq split |>.trans (sep.trans fee))
     · refine probEvent_le_one.trans ?_

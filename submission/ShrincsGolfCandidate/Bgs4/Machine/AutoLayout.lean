@@ -565,7 +565,7 @@ theorem SG_PC_hbol_zp_done_eq_images : SG_PC_hbol_zp_done = Images.SG_PC_hbol_zp
 
 /-! ## `verifyImage`: 1263 words (5052 B) -/
 
-def VR_WORDS : Nat := 1298
+def VR_WORDS : Nat := 1297
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 
@@ -649,8 +649,8 @@ def VR_PC_us_c3 : BitVec 64 := 0x2348#64
 def VR_PC_us_carry : BitVec 64 := 0x2350#64
 def VR_PC_us_r : BitVec 64 := 0x237c#64
 def VR_PC_us_put : BitVec 64 := 0x2394#64
-def VR_PC_us_fail : BitVec 64 := 0x23ac#64
-def VR_PC_us_ret : BitVec 64 := 0x23b0#64
+def VR_PC_us_fail : BitVec 64 := 0x23a8#64
+def VR_PC_us_ret : BitVec 64 := 0x23ac#64
 
 def VR_IDX_start : Nat := 0
 def VR_LEN_start : Nat := 346
@@ -789,8 +789,8 @@ theorem codeAt_VR_divmod_limbs : CodeAt verifyImage VR_PC_divmod_limbs VR_CODE_d
       from rfl) ▸ List.take_prefix _ _⟩
 
 def VR_IDX_unpack_sig : Nat := 1104
-def VR_LEN_unpack_sig : Nat := 159
-def VR_CODE_unpack_sig : List (BitVec 32) := (verifyCode.drop 1104).take 159
+def VR_LEN_unpack_sig : Nat := 158
+def VR_CODE_unpack_sig : List (BitVec 32) := (verifyCode.drop 1104).take 158
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_unpack_sig : CodeAt verifyImage VR_PC_unpack_sig VR_CODE_unpack_sig :=
   ⟨by decide, by decide, by decide,

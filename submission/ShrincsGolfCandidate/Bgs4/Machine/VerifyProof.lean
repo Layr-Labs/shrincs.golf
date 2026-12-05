@@ -406,20 +406,20 @@ private theorem vrCallEr : ∀ s : MachineState, s.pc = TP 29 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 30)).setPC AutoLayout.VR_PC_bgs_extract_ranks) :=
   Steps.of_jal_ra_code codeAt_verifyTop 29 0x299000ef#32 _ rfl rfl _ _ rfl (by decide)
 
-/-! ### Gate carry: `vgate` (verify word `27` → appended words `1263..1282`)
+/-! ### Gate carry: `vgate` (verify word `27` → appended words `1262..1281`)
 
 `c16 = gateC16 mAns` is read from `DIG`, cleared there (so `bgs_check_hmsg` sees `gateXor c16 mAns` and tests
 `decodeHMsgLo mAns`), ORed into `NARR[180].w0` (`gcSpliceSig`), and `bgs_check_hmsg` is tail-called. -/
 
-private def vgLit : List (BitVec 32) := (verifyCode.drop 1263).take 20
-private theorem codeAt_vg : CodeAt verifyImage 0x23bc#64 vgLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+private def vgLit : List (BitVec 32) := (verifyCode.drop 1262).take 20
+private theorem codeAt_vg : CodeAt verifyImage 0x23b8#64 vgLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 shrincs_block vgSym := symRun {} vgLit 0x1000#64 28
 private theorem vgIndep : allPcIndep vgLit = true := rfl
 private theorem vgPres : regFilePreserved [.x5, .x6, .x7, .x11] vgSym.res.st.regs = true := rfl
 
 private theorem vrCallVg : ∀ s : MachineState, s.pc = TP 27 →
-    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 28)).setPC 0x23bc#64) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 27 0x350010ef#32 _ rfl rfl _ _ rfl (by decide)
+    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 28)).setPC 0x23b8#64) :=
+  Steps.of_jal_ra_code codeAt_verifyTop 27 0x34c010ef#32 _ rfl rfl _ _ rfl (by decide)
 
 set_option maxHeartbeats 800000 in
 private theorem vgate_spec (mAns : BitVec 256) (w : Node) (hw : InGC w)
@@ -431,12 +431,12 @@ private theorem vgate_spec (mAns : BitVec 256) (w : Node) (hw : InGC w)
   obtain ⟨hd0, hd1, hd2, hd3⟩ := hdig
   obtain ⟨hn0, hn8, hn16⟩ := hn
   have hstJ := vrCallVg s hpc
-  set sJ := (s.setReg .x1 (TP 28)).setPC 0x23bc#64 with hsJ
+  set sJ := (s.setReg .x1 (TP 28)).setPC 0x23b8#64 with hsJ
   have hmJ : ∀ a, sJ.getMem a = s.getMem a := memEq_jal s _ _
   have hobl : vgSym.res.obligs sJ := by
     (simp only [Result.obligs, vgSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]) <;> decide
   have hst := symRun_reloc vgSym vgIndep codeAt_vg sJ rfl hobl
-  set t := vgSym.res.st.toState sJ (vgSym.res.pc.eval sJ + (0x23bc#64 - 0x1000#64)) with ht
+  set t := vgSym.res.st.toState sJ (vgSym.res.pc.eval sJ + (0x23b8#64 - 0x1000#64)) with ht
   have hregs : RegsPreserved [.x5, .x6, .x7, .x11] sJ t := SymState.regsPreserved vgPres sJ _
   have hm : MemEqOutside [(0x1240, 0x1250), (0x4680, 0x4688)] sJ t := by
     apply SymState.memEqOutside

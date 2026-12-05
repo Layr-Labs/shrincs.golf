@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.SigUnpack
 # Gate carry (`S = 2,890 B`): `unpack_sig` with the `105`-bit slot `39` (`GcUnpack.lean`)
 
 `unpack_sig` walks wire nodes `0..179`; node `180` (Merkle slot `39` = `auth[3][8]`, `105` raw bits on the wire)
-is read by the appended stub `vf180` (verify words `1283..1297`) into `NARR[180] = gcSplice w 0`, where `w` is the
+is read by the appended stub `vf180` (verify words `1282..1296`) into `NARR[180] = gcSplice w 0`, where `w` is the
 decoded slot value (`decodeSig`). `unpackSig_spec` (gate carry): on `decodeSig sig = some p` the `NARR` view is
 `gcSpliceSig p 0`; verify word `27` (`vgate`) later ORs the carried `H_msg` gate bits into `NARR[180]`.
 -/
@@ -33,7 +33,7 @@ set_option maxRecDepth 10000
 /-! ### Gate carry: wire node `180` (Merkle slot `39`, `105` raw bits) by the appended stub `vf180`
 
 `unpack_sig` walks nodes `0..179` (`addi s4, zero, 180`); word `153` jumps to the appended `vf180` (verify words
-`1283..1297`), which reads `48` bits at `wirePos 180` into `a4 = bits << 16`, then `57` bits plus the hi digit into
+`1282..1296`), which reads `48` bits at `wirePos 180` into `a4 = bits << 16`, then `57` bits plus the hi digit into
 `a5` / `a6`, writes `NARR[180]` and returns through `us_ret` with `a0 = 0`. So `NARR[180] = gcSplice w 0` for the
 decoded slot-`39` value `w`; `vgate` (verify word `27`) ORs the carried `H_msg` gate bits in later. -/
 
@@ -76,10 +76,10 @@ theorem usI153j : allPcIndep usB153j = true := rfl
 theorem usP153j : regFilePreserved [] usS153j.res.st.regs = true := rfl
 theorem usM153j : usS153j.res.st.mem = [] := rfl
 
-/-- The appended `vf180` stub (verify words `1283..1297`). -/
-def vfLit : List (BitVec 32) := (verifyCode.drop 1283).take 15
+/-- The appended `vf180` stub (verify words `1282..1296`). -/
+def vfLit : List (BitVec 32) := (verifyCode.drop 1282).take 15
 
-abbrev VF : Word := 0x240c#64
+abbrev VF : Word := 0x2408#64
 abbrev pcV (k : Nat) : Word := VF + BitVec.ofNat 64 (4 * k)
 
 theorem codeAt_vf : CodeAt verifyImage VF vfLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
@@ -110,7 +110,7 @@ theorem vfI13 : allPcIndep vfB13 = true := rfl
 theorem vfP13 : regFilePreserved [.x10] vfS13.res.st.regs = true := rfl
 theorem vfM13 : vfS13.res.st.mem = [] := rfl
 
-theorem pcV_toNat {k : Nat} (hk : k < 1000) : (pcV k).toNat = 0x240c + 4 * k := by
+theorem pcV_toNat {k : Nat} (hk : k < 1000) : (pcV k).toNat = 0x2408 + 4 * k := by
   simp only [pcV, VF, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
 
 theorem pcV_even {k : Nat} (hk : k < 1000) : pcV k &&& ~~~1#64 = pcV k :=
@@ -202,7 +202,7 @@ theorem us_tail180_ok (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : By
   have hfr1 := hfr0.step hsp (c := [.x10, .x11]) (by decide) (by decide) hr1 (fun a _ => hm1 a)
   have hu0x18 : u0.getReg .x18 = BitVec.ofNat 64 (wirePos 180) := (hr0 .x18 (by decide)).trans h18
   -- vf 2: `get_bits(wirePos 180, 48)`
-  obtain ⟨u2, hs2, hpc2, hx12a, hr2, hm2, hfr2⟩ := vf_call_getbits s0 hsp sig hsig 2 0xcb5ff0ef#32 0x1ffcb4#21
+  obtain ⟨u2, hs2, hpc2, hx12a, hr2, hm2, hfr2⟩ := vf_call_getbits s0 hsp sig hsig 2 0xcb9ff0ef#32 0x1ffcb8#21
     rfl rfl (by decide) (by norm_num) u1 hu1pc hfr1 (wirePos 180) 48 (by norm_num) (by norm_num) (by decide)
     (by simp only [hu1, SymState.toState_getReg, vfS0.res, RegFile.get, E.eval, hu0x18])
     (by simp only [hu1, SymState.toState_getReg, vfS0.res, RegFile.get, E.eval] <;> try rfl)
@@ -227,7 +227,7 @@ theorem us_tail180_ok (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : By
     ((RegsPreserved.sigCat hr1 hr2).sigCat hr3).mono (by decide)
   have hu3x18 : u3.getReg .x18 = BitVec.ofNat 64 (wirePos 180) := (hr03 .x18 (by decide)).trans hu0x18
   -- vf 6: `get_bits(wirePos 180 + 48, 57)`
-  obtain ⟨u5, hs5, hpc5, hx12b, hr5, hm5, hfr5⟩ := vf_call_getbits s0 hsp sig hsig 6 0xca5ff0ef#32 0x1ffca4#21
+  obtain ⟨u5, hs5, hpc5, hx12b, hr5, hm5, hfr5⟩ := vf_call_getbits s0 hsp sig hsig 6 0xca9ff0ef#32 0x1ffca8#21
     rfl rfl (by decide) (by norm_num) u4 hu4pc hfr4 (wirePos 180 + 48) 57 (by norm_num) (by norm_num) (by decide)
     (by simp only [hu4, SymState.toState_getReg, vfS4.res, RegFile.get, E.eval, BinOp.eval, hu3x18]
         rw [show (48#64 : Word) = BitVec.ofNat 64 48 from rfl, bv_ofNat_add])
@@ -278,14 +278,14 @@ theorem us_tail180_ok (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (sig : By
   have hu7x14 : u7.getReg .x14 = BitVec.ofNat 64 (sigWin sig (wirePos 180) 48) <<< 16 :=
     (hr7 .x14 (by decide)).trans ((hr6 .x14 (by decide)).trans hu5x14)
   -- vf 12: `write_sig_node(180)`
-  obtain ⟨u8, hs8, hpc8, w0, w8, w16, hr8, hfar8, hfr8⟩ := vf_call_wsn_raw s0 hsp 12 0xa05ff0ef#32 0x1ffa04#21
+  obtain ⟨u8, hs8, hpc8, w0, w8, w16, hr8, hfar8, hfr8⟩ := vf_call_wsn_raw s0 hsp 12 0xa09ff0ef#32 0x1ffa08#21
     rfl rfl (by decide) (by norm_num) u7 hu7pc hfr7 180 (by decide) hu7x10 _ _ _ hu7x14 hu7x15 hu7x16
   -- vf 13..14: `a0 = 0`, `j us_ret`
   have hst9 := symRun_reloc vfS13 vfI13 (CodeAt.sub codeAt_vf 13 2 (by decide)) u8 hpc8 trivial
   set u9 := vfS13.res.st.toState u8 (vfS13.res.pc.eval u8 + (pcV 13 - 0x1000#64)) with hu9
   have hr9 : RegsPreserved [.x10] u8 u9 := SymState.regsPreserved vfP13 u8 _
   have hm9 : ∀ a, u9.getMem a = u8.getMem a := SymState.memEq_of_nil vfM13 u8 _
-  have hu9pc : u9.pc = pcU 156 := by simp only [hu9, SymState.toState_pc, vfS13.res, E.eval]; decide
+  have hu9pc : u9.pc = pcU 155 := by simp only [hu9, SymState.toState_pc, vfS13.res, E.eval]; decide
   have hfr9 := hfr8.step hsp (c := [.x10]) (by decide) (by decide) hr9 (fun a _ => hm9 a)
   obtain ⟨t, hs10, hpc10, hx10, hx1, hx2, hr10, hm10⟩ := us_epi s0 hsp u9 hfr9 hu9pc
   have hfar : ∀ a : Word, (a.toNat < 0x4680 ∨ 0x4698 ≤ a.toNat) → t.getMem a = u.getMem a := fun a ha => by

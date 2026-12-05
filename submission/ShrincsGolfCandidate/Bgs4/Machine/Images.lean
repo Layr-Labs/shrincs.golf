@@ -2,11 +2,11 @@ import ShrincsGolfCandidate.Bgs4.Params
 import ShrincsGolfCandidate.Bgs4.D180Sel
 
 /-!
-# W9A-2892 (Path 1B) + gate carry RV64IM Program Images (`S = 2890` B, `A = 35664` B)
+# W9A-2892 (Path 1B) + gate carry RV64IM Program Images (`S = 2890` B, `A = 35660` B)
 
 - `keygenImage`: 363 instructions (1452 bytes), `data = []` (100% bit-for-bit identical to base).
 - `signImage`:   1903 instructions + 10704 B data (18316 bytes; words `1749..1902` = gate-carry stubs).
-- `verifyImage`: 1298 instructions + 10704 B data (15896 bytes; words `1263..1297` = gate-carry stubs).
+- `verifyImage`: 1297 instructions + 10704 B data (15892 bytes; words `1262..1296` = gate-carry stubs).
 - `data` of sign/verify = `d180SelData`, loaded at `dataBase = 0xffd630`; `sp` starts there too.
 -/
 
@@ -404,7 +404,7 @@ def verifyCode : List (BitVec 32) := [
   0x00001337#32, 0x00881293#32, 0x0032e293#32, 0x00533023#32, 0x00e33423#32, 0x00f33823#32,
   0x03003383#32, 0x00733c23#32, 0x03803383#32, 0x02733023#32, 0x04003383#32, 0x02733423#32,
   0x04803383#32, 0x02733823#32, 0x02033c23#32, 0x00000293#32, 0x00030513#32, 0x04000593#32,
-  0x00001637#32, 0x24060613#32, 0x00000073#32, 0x350010ef#32, 0x4e050663#32, 0x299000ef#32,
+  0x00001637#32, 0x24060613#32, 0x00000073#32, 0x34c010ef#32, 0x4e050663#32, 0x299000ef#32,
   0x000012b7#32, 0x24028293#32, 0x0002b303#32, 0x01b35213#32, 0x0082bd83#32, 0x00700413#32,
   0x03700a13#32, 0x000012b7#32, 0x33028293#32, 0x00141313#32, 0x006282b3#32, 0x0002d503#32,
   0x139000ef#32, 0x00040e63#32, 0xfff40293#32, 0x00600313#32, 0x026282b3#32, 0x005dd933#32,
@@ -598,7 +598,7 @@ def verifyCode : List (BitVec 32) := [
   0x00400393#32, 0x02557333#32, 0x00648023#32, 0x02555533#32, 0x00148493#32, 0xfff38393#32,
   0xfe0396e3#32, 0xfff90913#32, 0xfc0918e3#32, 0x000052b7#32, 0x80028293#32, 0x02600313#32,
   0x00000393#32, 0x0002ee03#32, 0x01c3e3b3#32, 0x00428293#32, 0xfff30313#32, 0xfe0318e3#32,
-  0x10039e63#32, 0x00000493#32, 0x4a000913#32, 0x000059b7#32, 0x90098993#32, 0x0b400a13#32,
+  0x10039c63#32, 0x00000493#32, 0x4a000913#32, 0x000059b7#32, 0x90098993#32, 0x0b400a13#32,
   0x00090513#32, 0x04000593#32, 0xe19ff0ef#32, 0x00060713#32, 0x00c00293#32, 0x0c548063#32,
   0x09000293#32, 0x06548063#32, 0x09900293#32, 0x06548263#32, 0x0a200293#32, 0x06548463#32,
   0x0ac00293#32, 0x06548663#32, 0x08d4b293#32, 0x00d4b313#32, 0x03928a93#32, 0x406a8ab3#32,
@@ -609,14 +609,14 @@ def verifyCode : List (BitVec 32) := [
   0x00005337#32, 0x9c030313#32, 0x00530333#32, 0x00034803#32, 0x04090513#32, 0x000a8593#32,
   0xd61ff0ef#32, 0x00060793#32, 0x01590933#32, 0x04090913#32, 0x01c0006f#32, 0x04090513#32,
   0x01e00593#32, 0xd45ff0ef#32, 0x00060793#32, 0x00000813#32, 0x05e90913#32, 0x00048513#32,
-  0xaa9ff0ef#32, 0x00148493#32, 0xf144c4e3#32, 0x0680006f#32, 0x0080006f#32, 0x00100513#32,
-  0x00013083#32, 0x01010113#32, 0x00008067#32, 0x000012b7#32, 0x24028293#32, 0x0002b303#32,
-  0x01835393#32, 0x0073f393#32, 0x01839593#32, 0x00b34333#32, 0x0062b023#32, 0x0082b303#32,
-  0x03335593#32, 0x00d31313#32, 0x00d35313#32, 0x0062b423#32, 0x00359593#32, 0x00b3e3b3#32,
-  0x000042b7#32, 0x6802b303#32, 0x00736333#32, 0x6862b023#32, 0xe54ff06f#32, 0x00090513#32,
-  0x03000593#32, 0xcb5ff0ef#32, 0x01061713#32, 0x03090513#32, 0x03900593#32, 0xca5ff0ef#32,
-  0x0009c283#32, 0x03929313#32, 0x006667b3#32, 0x0072d813#32, 0x00048513#32, 0xa05ff0ef#32,
-  0x00000513#32, 0xf6dff06f#32
+  0xaa9ff0ef#32, 0x00148493#32, 0xf144c4e3#32, 0x0640006f#32, 0x00100513#32, 0x00013083#32,
+  0x01010113#32, 0x00008067#32, 0x000012b7#32, 0x24028293#32, 0x0002b303#32, 0x01835393#32,
+  0x0073f393#32, 0x01839593#32, 0x00b34333#32, 0x0062b023#32, 0x0082b303#32, 0x03335593#32,
+  0x00d31313#32, 0x00d35313#32, 0x0062b423#32, 0x00359593#32, 0x00b3e3b3#32, 0x000042b7#32,
+  0x6802b303#32, 0x00736333#32, 0x6862b023#32, 0xe58ff06f#32, 0x00090513#32, 0x03000593#32,
+  0xcb9ff0ef#32, 0x01061713#32, 0x03090513#32, 0x03900593#32, 0xca9ff0ef#32, 0x0009c283#32,
+  0x03929313#32, 0x006667b3#32, 0x0072d813#32, 0x00048513#32, 0xa09ff0ef#32, 0x00000513#32,
+  0xf6dff06f#32
 ]
 
 def keygenImage : Image := ⟨keygenCode, []⟩
@@ -654,14 +654,14 @@ set_option maxRecDepth 8000 in
 theorem image_sizes :
     keygenImage.byteSize = 1452 ∧
     signImage.byteSize = 18316 ∧
-    verifyImage.byteSize = 15896 := by
+    verifyImage.byteSize = 15892 := by
   refine ⟨rfl, ?_, ?_⟩ <;> decide +kernel
 
 set_option maxRecDepth 8000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize +
     (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 35664 := by
+    (submission.image .verify).byteSize = 35660 := by
   decide +kernel
 
 set_option maxRecDepth 8000 in
@@ -926,7 +926,7 @@ def VR_PC_us_c3 : BitVec 64 := 0x2348#64
 def VR_PC_us_carry : BitVec 64 := 0x2350#64
 def VR_PC_us_r : BitVec 64 := 0x237c#64
 def VR_PC_us_put : BitVec 64 := 0x2394#64
-def VR_PC_us_fail : BitVec 64 := 0x23ac#64
-def VR_PC_us_ret : BitVec 64 := 0x23b0#64
+def VR_PC_us_fail : BitVec 64 := 0x23a8#64
+def VR_PC_us_ret : BitVec 64 := 0x23ac#64
 
 end ShrincsGolfCandidate.Bgs4.Machine.Images

@@ -37,61 +37,60 @@ open ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase
 set_option maxRecDepth 4000
 set_option linter.unusedSimpArgs false
 
-/-! ### 1. Code slice (`signCode[141..214)`), blocks, calls -/
+/-! ### 1. Code slice (`signCode[131..204)`), blocks, calls -/
 
 /-- `_start` words `141..213` of `signImage` (`0x1234..0x1358`). -/
 def uCode : List (BitVec 32) := [
   0x00000413#32, 0x00800493#32, 0x000b0993#32, 0x0019c293#32, 0x00529293#32, 0x005902b3#32,
-  0x0002b703#32, 0x0082b783#32, 0x0102b803#32, 0x08d40513#32, 0x6a5000ef#32, 0x00200293#32,
-  0x0a540e63#32, 0x0014d493#32, 0x00000193#32, 0x00619293#32, 0x005902b3#32, 0x0002b383#32,
+  0x0002b703#32, 0x0082b783#32, 0x0102b803#32, 0x08d40513#32, 0x509000ef#32, 0x00200293#32,
+  0x0a540c63#32, 0x0014d493#32, 0x00000193#32, 0x00619293#32, 0x005902b3#32, 0x0002b383#32,
   0x0082be03#32, 0x0102be83#32, 0x0202bf03#32, 0x0282bf83#32, 0x0302b683#32, 0x00001337#32,
   0x60000513#32, 0x01019593#32, 0x00b56533#32, 0x01c41593#32, 0x00b56533#32, 0x028e9e93#32,
   0x01d56533#32, 0x02969693#32, 0x00d56533#32, 0x00a33023#32, 0x00433423#32, 0x00733823#32,
   0x01c33c23#32, 0x03e33023#32, 0x03f33423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32,
-  0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03800513#32,
-  0x5d1000ef#32, 0x00519293#32, 0x005902b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32,
-  0x00118193#32, 0xf691c0e3#32, 0x0019d993#32, 0x00140413#32, 0xf25ff06f#32, 0x00003337#32,
-  0xa4030313#32, 0x00093383#32, 0x00733023#32, 0x00893383#32, 0x00733423#32, 0x01093383#32,
-  0x00733823#32, 0x02093383#32, 0x02733023#32, 0x02893383#32, 0x02733423#32, 0x03093383#32,
-  0x02733823#32
+  0x00001537#32, 0x04000593#32, 0x20050613#32, 0x00000073#32, 0x03800513#32, 0x439000ef#32,
+  0x00519293#32, 0x005902b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32, 0x00118193#32,
+  0xf691c2e3#32, 0x0019d993#32, 0x00140413#32, 0xf29ff06f#32, 0x00003337#32, 0xa4030313#32,
+  0x00093383#32, 0x00733023#32, 0x00893383#32, 0x00733423#32, 0x01093383#32, 0x00733823#32,
+  0x02093383#32, 0x02733023#32, 0x02893383#32, 0x02733423#32, 0x03093383#32, 0x02733823#32
 ]
 
-theorem uCode_len : uCode.length = 73 := rfl
+theorem uCode_len : uCode.length = 72 := rfl
 
-/-- `PC` of `uCode[0]` (`signCode[141]`). -/
-abbrev U0 : Word := 0x12b8#64
+/-- `PC` of `uCode[0]` (`signCode[131]`). -/
+abbrev U0 : Word := 0x1290#64
 
 set_option maxRecDepth 8000 in
 private theorem uCode_take_eq :
     (signImage.code.drop ((U0.toNat - 0x1000) / 4)).take uCode.length = uCode := by
-  change (signCode.drop 174).take 73 = uCode
+  change (signCode.drop 164).take 72 = uCode
   rfl
 
 theorem codeAt_u : CodeAt signImage U0 uCode :=
   CodeAt.of_take (by decide) (by decide) (by rw [uCode_len]; decide) uCode_take_eq
 
-theorem uSub (i len : Nat) (h : i + len ≤ 73) :
+theorem uSub (i len : Nat) (h : i + len ≤ 72) :
     CodeAt signImage (U0 + BitVec.ofNat 64 (4 * i)) ((uCode.drop i).take len) :=
   CodeAt.sub codeAt_u i len (by rw [uCode_len]; exact h)
 
 theorem uPC_level : U0 + BitVec.ofNat 64 (4 * 3) = AutoLayout.SG_PC_sign_u_level := by decide
 theorem uPC_pair : U0 + BitVec.ofNat 64 (4 * 15) = AutoLayout.SG_PC_sign_u_pair := by decide
-theorem uPC_merged : U0 + BitVec.ofNat 64 (4 * 59) = AutoLayout.SG_PC_sign_u_merged := by decide
+theorem uPC_merged : U0 + BitVec.ofNat 64 (4 * 58) = AutoLayout.SG_PC_sign_u_merged := by decide
 
 def uBlkInit : List (BitVec 32) := (uCode.drop 0).take 3
 def uBlkLvlPre : List (BitVec 32) := (uCode.drop 3).take 7
 def uBlkLvlChk : List (BitVec 32) := (uCode.drop 11).take 2
 def uBlkLvlMid : List (BitVec 32) := (uCode.drop 13).take 2
-def uBlkPairPre : List (BitVec 32) := (uCode.drop 15).take 31
-def uBlkRedPre : List (BitVec 32) := (uCode.drop 47).take 1
-def uBlkPairPost : List (BitVec 32) := (uCode.drop 49).take 7
-def uBlkLvlNext : List (BitVec 32) := (uCode.drop 56).take 3
-def uBlkMergedA : List (BitVec 32) := (uCode.drop 59).take 4
-def uBlkM8 : List (BitVec 32) := (uCode.drop 63).take 2
-def uBlkM16 : List (BitVec 32) := (uCode.drop 65).take 2
-def uBlkM32 : List (BitVec 32) := (uCode.drop 67).take 2
-def uBlkM40 : List (BitVec 32) := (uCode.drop 69).take 2
-def uBlkM48 : List (BitVec 32) := (uCode.drop 71).take 2
+def uBlkPairPre : List (BitVec 32) := (uCode.drop 15).take 30
+def uBlkRedPre : List (BitVec 32) := (uCode.drop 46).take 1
+def uBlkPairPost : List (BitVec 32) := (uCode.drop 48).take 7
+def uBlkLvlNext : List (BitVec 32) := (uCode.drop 55).take 3
+def uBlkMergedA : List (BitVec 32) := (uCode.drop 58).take 4
+def uBlkM8 : List (BitVec 32) := (uCode.drop 62).take 2
+def uBlkM16 : List (BitVec 32) := (uCode.drop 64).take 2
+def uBlkM32 : List (BitVec 32) := (uCode.drop 66).take 2
+def uBlkM40 : List (BitVec 32) := (uCode.drop 68).take 2
+def uBlkM48 : List (BitVec 32) := (uCode.drop 70).take 2
 
 shrincs_block uSymInit := symRun {} uBlkInit 0x1000#64 6
 shrincs_block uSymLvlPre := symRun {} uBlkLvlPre 0x1000#64 12
@@ -146,16 +145,16 @@ theorem uMemNilLvlMid : uSymLvlMid.res.st.mem = [] := rfl
 theorem uMemNilRedPre : uSymRedPre.res.st.mem = [] := rfl
 theorem uMemNilLvlNext : uSymLvlNext.res.st.mem = [] := rfl
 
-theorem uEcall : uCode[46]? = some 0x00000073#32 := rfl
+theorem uEcall : uCode[45]? = some 0x00000073#32 := rfl
 
 theorem uCallWSN : ∀ s, s.pc = U0 + BitVec.ofNat 64 (4 * 10) →
     Steps signImage s 1 1 ((s.setReg .x1 (U0 + BitVec.ofNat 64 (4 * 11))).setPC
       AutoLayout.SG_PC_write_sig_node) :=
-  Steps.of_jal_ra_code codeAt_u 10 0x6a5000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_u 10 0x509000ef#32 _ rfl rfl _ _ rfl (by decide)
 
-theorem uCallRed : ∀ s, s.pc = U0 + BitVec.ofNat 64 (4 * 48) →
-    Steps signImage s 1 1 ((s.setReg .x1 (U0 + BitVec.ofNat 64 (4 * 49))).setPC AutoLayout.SG_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_u 48 0x5d1000ef#32 _ rfl rfl _ _ rfl (by decide)
+theorem uCallRed : ∀ s, s.pc = U0 + BitVec.ofNat 64 (4 * 47) →
+    Steps signImage s 1 1 ((s.setReg .x1 (U0 + BitVec.ofNat 64 (4 * 48))).setPC AutoLayout.SG_PC_hout_red) :=
+  Steps.of_jal_ra_code codeAt_u 47 0x439000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 /-! ### 2. Array / wire helpers -/
 
@@ -235,7 +234,7 @@ def uPairClob : List Reg :=
 /-- One pair, after the `ecall`: `li a0, 56; call hout_red; slli/add; sd a4..a6; addi gp; blt`. -/
 private theorem uPairTail_spec (ptr : Word) (hp : PtrOk ptr) (gp half : Nat) (hgp : gp < half)
     (hhalf : half ≤ 32) (ans : BitVec 256) (s : MachineState)
-    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 47))
+    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 46))
     (hx3 : s.getReg .x3 = BitVec.ofNat 64 gp)
     (hx9 : s.getReg .x9 = BitVec.ofNat 64 half)
     (hx18 : s.getReg .x18 = ptr)
@@ -244,18 +243,18 @@ private theorem uPairTail_spec (ptr : Word) (hp : PtrOk ptr) (gp half : Nat) (hg
     (h2 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
     ∃ t : MachineState,
       Steps signImage s 24 27 t ∧
-      t.pc = (if gp + 1 < half then U0 + BitVec.ofNat 64 (4 * 15) else U0 + BitVec.ofNat 64 (4 * 56)) ∧
+      t.pc = (if gp + 1 < half then U0 + BitVec.ofNat 64 (4 * 15) else U0 + BitVec.ofNat 64 (4 * 55)) ∧
       t.getReg .x3 = BitVec.ofNat 64 (gp + 1) ∧
       SlotAt t ptr gp ans ∧
       (∀ a : Word, a ≠ ptr + BitVec.ofNat 64 (32 * gp) → a ≠ ptr + BitVec.ofNat 64 (32 * gp + 8) →
         a ≠ ptr + BitVec.ofNat 64 (32 * gp + 16) → t.getMem a = s.getMem a) ∧
       RegsPreserved uPairClob s t := by
   -- li a0, 56
-  have hst0 := symRun_reloc uSymRedPre uIndepRedPre (uSub 47 1 (by omega)) s hpc
+  have hst0 := symRun_reloc uSymRedPre uIndepRedPre (uSub 46 1 (by omega)) s hpc
     (by simp only [Result.obligs, uSymRedPre.res, Oblig.all])
   set s1 := uSymRedPre.res.st.toState s
-    (uSymRedPre.res.pc.eval s + (U0 + BitVec.ofNat 64 (4 * 47) - 0x1000#64))
-  have hpc1 : s1.pc = U0 + BitVec.ofNat 64 (4 * 48) := by
+    (uSymRedPre.res.pc.eval s + (U0 + BitVec.ofNat 64 (4 * 46) - 0x1000#64))
+  have hpc1 : s1.pc = U0 + BitVec.ofNat 64 (4 * 47) := by
     simp only [s1, SymState.toState_pc, uSymRedPre.res, E.eval]; decide
   have hr1 : RegsPreserved [.x10] s s1 := SymState.regsPreserved uPresRedPre s _
   have hm1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil uMemNilRedPre s _
@@ -263,7 +262,7 @@ private theorem uPairTail_spec (ptr : Word) (hp : PtrOk ptr) (gp half : Nat) (hg
     simp only [s1, SymState.toState_getReg, uSymRedPre.res, RegFile.get, E.eval]
   -- call hout_red
   have hst1 := uCallRed s1 hpc1
-  set s2 := (s1.setReg .x1 (U0 + BitVec.ofNat 64 (4 * 49))).setPC AutoLayout.SG_PC_hout_red with hs2def
+  set s2 := (s1.setReg .x1 (U0 + BitVec.ofNat 64 (4 * 48))).setPC AutoLayout.SG_PC_hout_red with hs2def
   have hr2 : RegsPreserved [.x1] s1 s2 :=
     (setReg_regsPreserved (by decide) s1 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
   have hm2 : ∀ a, s2.getMem a = s1.getMem a := fun a => by
@@ -272,7 +271,7 @@ private theorem uPairTail_spec (ptr : Word) (hp : PtrOk ptr) (gp half : Nat) (hg
     houtRed_merkle_spec codeAt_houtRed_sign s2 rfl ans
       (by rw [hm2, hm1]; exact h0) (by rw [hm2, hm1]; exact h1) (by rw [hm2, hm1]; exact h2)
       (by rw [hr2 .x10 (by decide), hs1_10])
-  have hpc3' : s3.pc = U0 + BitVec.ofNat 64 (4 * 49) := by
+  have hpc3' : s3.pc = U0 + BitVec.ofNat 64 (4 * 48) := by
     rw [hpc3, hs2def, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]
     exact bv_and_not1_even (by decide)
   have hr13 : RegsPreserved ([.x10] ++ [.x1] ++ houtRedClob) s s3 := rpApp (rpApp hr1 hr2) hr3
@@ -288,9 +287,9 @@ private theorem uPairTail_spec (ptr : Word) (hp : PtrOk ptr) (gp half : Nat) (hg
       BinOp.eval, hs3_18, hs3_3, hsh5, BitVec.add_zero, hwr_base, arr_off]
     exact ⟨arr_av hp (by omega) (by omega), arr_av hp (by omega) (by omega),
       arr_av hp (by omega) (by omega)⟩
-  have hst3 := symRun_reloc uSymPairPost uIndepPairPost (uSub 49 7 (by omega)) s3 hpc3' hobl
+  have hst3 := symRun_reloc uSymPairPost uIndepPairPost (uSub 48 7 (by omega)) s3 hpc3' hobl
   set t := uSymPairPost.res.st.toState s3
-    (uSymPairPost.res.pc.eval s3 + (U0 + BitVec.ofNat 64 (4 * 49) - 0x1000#64))
+    (uSymPairPost.res.pc.eval s3 + (U0 + BitVec.ofNat 64 (4 * 48) - 0x1000#64))
   have hr4 : RegsPreserved [.x3, .x5] s3 t := SymState.regsPreserved uPresPairPost s3 _
   have hne08 := arr_ne hp (a := 32 * gp) (b := 32 * gp + 8) (by omega) (by omega) (by omega)
   have hne016 := arr_ne hp (a := 32 * gp) (b := 32 * gp + 16) (by omega) (by omega) (by omega)
@@ -364,14 +363,14 @@ theorem uPair_loop (pos h half : Nat) (ptr : Word) (hp : PtrOk ptr)
       s.getReg .x3 = BitVec.ofNat 64 gp →
       (∀ k, k < gp → SlotAt s ptr k (acc.reverse.getD k 0)) →
       (∀ j, j < rest.length → SlotAt s ptr (2 * gp + j) (rest.getD j 0)) →
-      SimRun signImage s (bgsMerklePairM pos h gp rest acc) (56 * rem)
+      SimRun signImage s (bgsMerklePairM pos h gp rest acc) (55 * rem)
         (fun t nxt cost =>
-          t.pc = U0 + BitVec.ofNat 64 (4 * 56) ∧
+          t.pc = U0 + BitVec.ofNat 64 (4 * 55) ∧
           nxt.length = half ∧
           (∀ k, k < half → SlotAt t ptr k (nxt.getD k 0)) ∧
           RegsPreserved uPairClob s t ∧
           MemEqOutside (uPairMem ptr) s t ∧
-          cost.steps = 56 * rem ∧ cost.cycles = 188 * rem ∧ cost.blocks = rem ∧ cost.calls = rem) := by
+          cost.steps = 55 * rem ∧ cost.cycles = 187 * rem ∧ cost.blocks = rem ∧ cost.calls = rem) := by
   have hsh6 : (6#64 : Word).toNat % 64 = 6 := rfl
   have hsh16 : (16#64 : Word).toNat % 64 = 16 := rfl
   have hsh28 : (28#64 : Word).toNat % 64 = 28 := rfl
@@ -415,10 +414,10 @@ theorem uPair_loop (pos h half : Nat) (ptr : Word) (hp : PtrOk ptr)
           simp only [Result.obligs, uSymPairPre.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
             BinOp.eval, hx18, hx3, hsh6, BitVec.add_zero, h0, h8, h16, h32, h40, h48]
           decide
-        have hstPre := symRun_reloc uSymPairPre uIndepPairPre (uSub 15 31 (by omega)) s hpc hoblPre
+        have hstPre := symRun_reloc uSymPairPre uIndepPairPre (uSub 15 30 (by omega)) s hpc hoblPre
         set s1 := uSymPairPre.res.st.toState s
           (uSymPairPre.res.pc.eval s + (U0 + BitVec.ofNat 64 (4 * 15) - 0x1000#64))
-        have hpc1 : s1.pc = U0 + BitVec.ofNat 64 (4 * 46) := by
+        have hpc1 : s1.pc = U0 + BitVec.ofNat 64 (4 * 45) := by
           simp only [s1, SymState.toState_pc, uSymPairPre.res, E.eval]; decide
         have hregs1 : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x28, .x29, .x30, .x31] s s1 :=
           SymState.regsPreserved uPresPairPre s _
@@ -434,7 +433,7 @@ theorem uPair_loop (pos h half : Nat) (ptr : Word) (hp : PtrOk ptr)
         have hs1_x11 : s1.getReg .x11 = 64#64 := by simp [s1, uSymPairPre.res, RegFile.get, E.eval]
         have hs1_x12 : s1.getReg .x12 = ADDR_HOUT := by simp [s1, uSymPairPre.res, RegFile.get, E.eval, ADDR_HOUT]
         have hfEcall : fetch signImage s1 = some (.base .ECALL) := by
-          rw [CodeAt.fetch_at codeAt_u 46 _ uEcall s1 hpc1, decode_ecall]
+          rw [CodeAt.fetch_at codeAt_u 45 _ uEcall s1 hpc1, decode_ecall]
         have hvalid : hashArgumentsValid s1 = true :=
           hashArgumentsValid_of s1 ADDR_HBUF ADDR_HOUT 1 hs1_x10 hs1_x11 hs1_x12
             le_rfl (by decide) (by decide) (by decide) (by decide)
@@ -478,20 +477,20 @@ theorem uPair_loop (pos h half : Nat) (ptr : Word) (hp : PtrOk ptr)
           · simp [s1, uSymPairPre.res, memEval, Addr.eval, E.eval, ADDR_HBUF, nodesPayloadWord]
           · simp [s1, uSymPairPre.res, memEval, Addr.eval, E.eval, ADDR_HBUF, nodesPayloadWord]
         have hPreHash := SimRun.steps_then hstPre (SimRun.of_hash hfEcall hs1_x5 hvalid hquery)
-        have hPreSt : uSymPairPre.res.steps = 31 := rfl
-        have hPreCy : uSymPairPre.res.cycles = 31 := rfl
+        have hPreSt : uSymPairPre.res.steps = 30 := rfl
+        have hPreCy : uSymPairPre.res.cycles = 30 := rfl
         unfold bgsMerklePairM
-        refine (SimRun.bind hPreHash (m₂ := 24 + 56 * rem')
+        refine (SimRun.bind hPreHash (m₂ := 24 + 55 * rem')
           (P₂ := fun _ _ _ (t : MachineState) (nxt : List (BitVec 256)) (c : ExecCost) =>
-            t.pc = U0 + BitVec.ofNat 64 (4 * 56) ∧
+            t.pc = U0 + BitVec.ofNat 64 (4 * 55) ∧
             nxt.length = half ∧
             (∀ k, k < half → SlotAt t ptr k (nxt.getD k 0)) ∧
             RegsPreserved uPairClob s t ∧
             MemEqOutside (uPairMem ptr) s t ∧
-            c.steps = 24 + 56 * rem' ∧ c.cycles = 27 + 188 * rem' ∧ c.blocks = rem' ∧ c.calls = rem')
+            c.steps = 24 + 55 * rem' ∧ c.cycles = 27 + 187 * rem' ∧ c.blocks = rem' ∧ c.calls = rem')
           (fun sH ans c1 ⟨_, ⟨hsH, _⟩, _, _⟩ _ => by
             subst hsH
-            have hpcH : (writeHash s1 ans).pc = U0 + BitVec.ofNat 64 (4 * 47) := by
+            have hpcH : (writeHash s1 ans).pc = U0 + BitVec.ofNat 64 (4 * 46) := by
               rw [writeHash_pc, hpc1]; decide
             have hwOut := writeHash_getMem_words s1 ans
             rw [hs1_x12] at hwOut
@@ -593,7 +592,7 @@ theorem uPair_loop (pos h half : Nat) (ptr : Word) (hp : PtrOk ptr)
         · simp only [ExecCost.add, hca2]; omega
 
 
-/-! ### 4. `sign_u_merged` (`uCode[59..73)`): the two level-`u - 1` nodes → `CHILD` -/
+/-! ### 4. `sign_u_merged` (`uCode[58..73)`): the two level-`u - 1` nodes → `CHILD` -/
 
 /-- `CHILD` (`0x2a40`) holds the merged forest-root children `c0`, `c1` (`hwots_child_to_hbuf` layout). -/
 def ChildAt (s : MachineState) (c0 c1 : Node) : Prop :=
@@ -605,8 +604,8 @@ def ChildAt (s : MachineState) (c0 c1 : Node) : Prop :=
   s.getMem (ADDR_CHILD + 48#64) = BitVec.ofNat 64 (nodeHiBit c1)
 
 private theorem uMergedA_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
-    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 59)) (hx18 : s.getReg .x18 = ptr) :
-    ∃ t : MachineState, Steps signImage s 4 4 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 63) ∧
+    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 58)) (hx18 : s.getReg .x18 = ptr) :
+    ∃ t : MachineState, Steps signImage s 4 4 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 62) ∧
       t.getReg .x6 = ADDR_CHILD ∧
       t.getMem ADDR_CHILD = s.getMem ptr ∧
       (∀ a : Word, a ≠ ADDR_CHILD → t.getMem a = s.getMem a) ∧
@@ -617,7 +616,7 @@ private theorem uMergedA_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
     first
     | (simpa using arr_av hp (off := 0) (by omega) (by omega))
     | (refine ⟨?_, ?_⟩ <;> first | (simpa using arr_av hp (off := 0) (by omega) (by omega)) | decide)
-  have hst := symRun_reloc uSymMergedA uIndepMergedA (uSub 59 4 (by omega)) s hpc hobl
+  have hst := symRun_reloc uSymMergedA uIndepMergedA (uSub 58 4 (by omega)) s hpc hobl
   have hc : (12288#64 : Word) + 18446744073709550144#64 = ADDR_CHILD := by decide
   refine ⟨_, hst, ?_, ?_, ?_, ?_, SymState.regsPreserved uPresMergedA s _⟩
   · simp only [SymState.toState_pc, uSymMergedA.res, E.eval]; decide
@@ -631,16 +630,16 @@ private theorem uMergedA_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
     rw [if_neg (by intro h; exact ha (h.trans (by decide)))]
 
 private theorem uM8_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
-    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 63)) (hx18 : s.getReg .x18 = ptr)
+    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 62)) (hx18 : s.getReg .x18 = ptr)
     (hx6 : s.getReg .x6 = ADDR_CHILD) :
-    ∃ t : MachineState, Steps signImage s 2 2 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 65) ∧
+    ∃ t : MachineState, Steps signImage s 2 2 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 64) ∧
       t.getMem (ADDR_CHILD + 8#64) = s.getMem (ptr + BitVec.ofNat 64 8) ∧
       (∀ a : Word, a ≠ ADDR_CHILD + 8#64 → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x7] s t := by
   have hobl : uSymM8.res.obligs s := by
     simp only [Result.obligs, uSymM8.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hx18, hx6]
     refine ⟨?_, ?_⟩ <;> first | exact arr_av hp (by omega) (by omega) | decide
-  have hst := symRun_reloc uSymM8 uIndepM8 (uSub 63 2 (by omega)) s hpc hobl
+  have hst := symRun_reloc uSymM8 uIndepM8 (uSub 62 2 (by omega)) s hpc hobl
   refine ⟨_, hst, ?_, ?_, ?_, SymState.regsPreserved uPresM8 s _⟩
   · simp only [SymState.toState_pc, uSymM8.res, E.eval]; decide
   · rw [SymState.toState_getMem]
@@ -650,16 +649,16 @@ private theorem uM8_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
     simp only [uSymM8.res, memEval, Addr.eval, E.eval, hx18, hx6, ha, ↓reduceIte]
 
 private theorem uM16_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
-    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 65)) (hx18 : s.getReg .x18 = ptr)
+    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 64)) (hx18 : s.getReg .x18 = ptr)
     (hx6 : s.getReg .x6 = ADDR_CHILD) :
-    ∃ t : MachineState, Steps signImage s 2 2 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 67) ∧
+    ∃ t : MachineState, Steps signImage s 2 2 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 66) ∧
       t.getMem (ADDR_CHILD + 16#64) = s.getMem (ptr + BitVec.ofNat 64 16) ∧
       (∀ a : Word, a ≠ ADDR_CHILD + 16#64 → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x7] s t := by
   have hobl : uSymM16.res.obligs s := by
     simp only [Result.obligs, uSymM16.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hx18, hx6]
     refine ⟨?_, ?_⟩ <;> first | exact arr_av hp (by omega) (by omega) | decide
-  have hst := symRun_reloc uSymM16 uIndepM16 (uSub 65 2 (by omega)) s hpc hobl
+  have hst := symRun_reloc uSymM16 uIndepM16 (uSub 64 2 (by omega)) s hpc hobl
   refine ⟨_, hst, ?_, ?_, ?_, SymState.regsPreserved uPresM16 s _⟩
   · simp only [SymState.toState_pc, uSymM16.res, E.eval]; decide
   · rw [SymState.toState_getMem]
@@ -669,16 +668,16 @@ private theorem uM16_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
     simp only [uSymM16.res, memEval, Addr.eval, E.eval, hx18, hx6, ha, ↓reduceIte]
 
 private theorem uM32_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
-    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 67)) (hx18 : s.getReg .x18 = ptr)
+    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 66)) (hx18 : s.getReg .x18 = ptr)
     (hx6 : s.getReg .x6 = ADDR_CHILD) :
-    ∃ t : MachineState, Steps signImage s 2 2 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 69) ∧
+    ∃ t : MachineState, Steps signImage s 2 2 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 68) ∧
       t.getMem (ADDR_CHILD + 32#64) = s.getMem (ptr + BitVec.ofNat 64 32) ∧
       (∀ a : Word, a ≠ ADDR_CHILD + 32#64 → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x7] s t := by
   have hobl : uSymM32.res.obligs s := by
     simp only [Result.obligs, uSymM32.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hx18, hx6]
     refine ⟨?_, ?_⟩ <;> first | exact arr_av hp (by omega) (by omega) | decide
-  have hst := symRun_reloc uSymM32 uIndepM32 (uSub 67 2 (by omega)) s hpc hobl
+  have hst := symRun_reloc uSymM32 uIndepM32 (uSub 66 2 (by omega)) s hpc hobl
   refine ⟨_, hst, ?_, ?_, ?_, SymState.regsPreserved uPresM32 s _⟩
   · simp only [SymState.toState_pc, uSymM32.res, E.eval]; decide
   · rw [SymState.toState_getMem]
@@ -688,16 +687,16 @@ private theorem uM32_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
     simp only [uSymM32.res, memEval, Addr.eval, E.eval, hx18, hx6, ha, ↓reduceIte]
 
 private theorem uM40_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
-    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 69)) (hx18 : s.getReg .x18 = ptr)
+    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 68)) (hx18 : s.getReg .x18 = ptr)
     (hx6 : s.getReg .x6 = ADDR_CHILD) :
-    ∃ t : MachineState, Steps signImage s 2 2 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 71) ∧
+    ∃ t : MachineState, Steps signImage s 2 2 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 70) ∧
       t.getMem (ADDR_CHILD + 40#64) = s.getMem (ptr + BitVec.ofNat 64 40) ∧
       (∀ a : Word, a ≠ ADDR_CHILD + 40#64 → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x7] s t := by
   have hobl : uSymM40.res.obligs s := by
     simp only [Result.obligs, uSymM40.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hx18, hx6]
     refine ⟨?_, ?_⟩ <;> first | exact arr_av hp (by omega) (by omega) | decide
-  have hst := symRun_reloc uSymM40 uIndepM40 (uSub 69 2 (by omega)) s hpc hobl
+  have hst := symRun_reloc uSymM40 uIndepM40 (uSub 68 2 (by omega)) s hpc hobl
   refine ⟨_, hst, ?_, ?_, ?_, SymState.regsPreserved uPresM40 s _⟩
   · simp only [SymState.toState_pc, uSymM40.res, E.eval]; decide
   · rw [SymState.toState_getMem]
@@ -707,16 +706,16 @@ private theorem uM40_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
     simp only [uSymM40.res, memEval, Addr.eval, E.eval, hx18, hx6, ha, ↓reduceIte]
 
 private theorem uM48_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
-    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 71)) (hx18 : s.getReg .x18 = ptr)
+    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 70)) (hx18 : s.getReg .x18 = ptr)
     (hx6 : s.getReg .x6 = ADDR_CHILD) :
-    ∃ t : MachineState, Steps signImage s 2 2 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 73) ∧
+    ∃ t : MachineState, Steps signImage s 2 2 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 72) ∧
       t.getMem (ADDR_CHILD + 48#64) = s.getMem (ptr + BitVec.ofNat 64 48) ∧
       (∀ a : Word, a ≠ ADDR_CHILD + 48#64 → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x7] s t := by
   have hobl : uSymM48.res.obligs s := by
     simp only [Result.obligs, uSymM48.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hx18, hx6]
     refine ⟨?_, ?_⟩ <;> first | exact arr_av hp (by omega) (by omega) | decide
-  have hst := symRun_reloc uSymM48 uIndepM48 (uSub 71 2 (by omega)) s hpc hobl
+  have hst := symRun_reloc uSymM48 uIndepM48 (uSub 70 2 (by omega)) s hpc hobl
   refine ⟨_, hst, ?_, ?_, ?_, SymState.regsPreserved uPresM48 s _⟩
   · simp only [SymState.toState_pc, uSymM48.res, E.eval]; decide
   · rw [SymState.toState_getMem]
@@ -727,9 +726,9 @@ private theorem uM48_spec (ptr : Word) (hp : PtrOk ptr) (s : MachineState)
 
 /-- `sign_u_merged`: copy `R[0]`, `R[1]` (`merkleNodeOf c0`, `merkleNodeOf c1`) to `CHILD`. -/
 theorem uMerged_spec (ptr : Word) (hp : PtrOk ptr) (c0 c1 : BitVec 256) (s : MachineState)
-    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 59)) (hx18 : s.getReg .x18 = ptr)
+    (hpc : s.pc = U0 + BitVec.ofNat 64 (4 * 58)) (hx18 : s.getReg .x18 = ptr)
     (h0 : SlotAt s ptr 0 c0) (h1 : SlotAt s ptr 1 c1) :
-    ∃ t : MachineState, Steps signImage s 14 14 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 73) ∧
+    ∃ t : MachineState, Steps signImage s 14 14 t ∧ t.pc = U0 + BitVec.ofNat 64 (4 * 72) ∧
       ChildAt t (merkleNodeOf c0) (merkleNodeOf c1) ∧
       (∀ a : Word, (a.toNat < 0x2a40 ∨ 0x2a78 ≤ a.toNat) → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x6, .x7] s t := by
@@ -841,7 +840,7 @@ private theorem uLvlHead_spec (ptr : Word) (hp : PtrOk ptr) (h idx : Nat) (cur :
     (hx18 : s.getReg .x18 = ptr)
     (hslot : SlotAt s ptr (idx ^^^ 1) (cur.getD (idx ^^^ 1) 0)) :
     ∃ t : MachineState, Steps signImage s 17 17 t ∧
-      t.pc = (if h = 2 then U0 + BitVec.ofNat 64 (4 * 59) else U0 + BitVec.ofNat 64 (4 * 13)) ∧
+      t.pc = (if h = 2 then U0 + BitVec.ofNat 64 (4 * 58) else U0 + BitVec.ofNat 64 (4 * 13)) ∧
       NarrAt t (141 + h) (merkleNodeOf (cur.getD (idx ^^^ 1) 0)) ∧
       (∀ j nd', j < N_NARR → j ≠ 141 + h → NarrAt s j nd' → NarrAt t j nd') ∧
       (∀ a : Word, (a.toNat < 0x3000 + 32 * (141 + h) ∨ 0x3000 + 32 * (141 + h) + 24 ≤ a.toNat) →
@@ -932,11 +931,11 @@ def uLvlMem (ptr : Word) : List (Nat × Nat) :=
 
 def uLvlSteps : Nat → Nat
   | 0 => 31
-  | r + 1 => 22 + 56 * 2 ^ (r + 1) + uLvlSteps r
+  | r + 1 => 22 + 55 * 2 ^ (r + 1) + uLvlSteps r
 
 def uLvlCycles : Nat → Nat
   | 0 => 31
-  | r + 1 => 22 + 188 * 2 ^ (r + 1) + uLvlCycles r
+  | r + 1 => 22 + 187 * 2 ^ (r + 1) + uLvlCycles r
 
 private theorem narr_frame_ok (ptr : Word) (hp : PtrOk ptr) :
     ∀ r ∈ uPairMem ptr, r.2 ≤ 0x3000 ∨ 0x46a0 ≤ r.1 := by
@@ -958,7 +957,7 @@ theorem uLevel_spec (pos : Nat) (ptr : Word) (hp : PtrOk ptr) :
       (∀ i, i < h → NarrAt s (141 + i) (auth.reverse.getD i 0)) →
       SimRun signImage s (bgsMerkleReduceM pos rem h idx cur auth) (uLvlSteps rem)
         (fun t res cost =>
-          t.pc = U0 + BitVec.ofNat 64 (4 * 73) ∧
+          t.pc = U0 + BitVec.ofNat 64 (4 * 72) ∧
           res.1.length = 2 ∧ res.2.length = 2 ∧
           (∀ i, i < 2 → NarrAt t (141 + i) (res.2.getD i 0)) ∧
           NarrAt t 143 (merkleNodeOf (res.1.getD (idx / 2 ^ rem ^^^ 1) 0)) ∧
@@ -1049,7 +1048,7 @@ theorem uLevel_spec (pos : Nat) (ptr : Word) (hp : PtrOk ptr) :
     refine (SimRun.steps_then (hst1.trans hstM) (SimRun.bind hPair
       (m₂ := 3 + uLvlSteps rem)
       (P₂ := fun _ _ _ (t : MachineState) (res : List (BitVec 256) × List Node) (c : ExecCost) =>
-          t.pc = U0 + BitVec.ofNat 64 (4 * 73) ∧
+          t.pc = U0 + BitVec.ofNat 64 (4 * 72) ∧
           res.1.length = 2 ∧ res.2.length = 2 ∧
           (∀ i, i < 2 → NarrAt t (141 + i) (res.2.getD i 0)) ∧
           NarrAt t 143 (merkleNodeOf (res.1.getD (idx / 2 ^ (rem + 1) ^^^ 1) 0)) ∧
@@ -1062,10 +1061,10 @@ theorem uLevel_spec (pos : Nat) (ptr : Word) (hp : PtrOk ptr) :
         have hr_s_t3 : RegsPreserved uLvlClob s t3 :=
           hr12.trans h3r (by decide) (by decide)
         -- LvlNext: `srli s3, s3, 1; addi s0, s0, 1; j sign_u_level`
-        have hstN := symRun_reloc uSymLvlNext uIndepLvlNext (uSub 56 3 (by omega)) t3 h3pc
+        have hstN := symRun_reloc uSymLvlNext uIndepLvlNext (uSub 55 3 (by omega)) t3 h3pc
           (by simp only [Result.obligs, uSymLvlNext.res, Oblig.all])
         set t4 := uSymLvlNext.res.st.toState t3
-          (uSymLvlNext.res.pc.eval t3 + (U0 + BitVec.ofNat 64 (4 * 56) - 0x1000#64))
+          (uSymLvlNext.res.pc.eval t3 + (U0 + BitVec.ofNat 64 (4 * 55) - 0x1000#64))
         have hpc4 : t4.pc = U0 + BitVec.ofNat 64 (4 * 3) := by
           simp only [t4, SymState.toState_pc, uSymLvlNext.res, E.eval]; decide
         have hrN : RegsPreserved [.x8, .x19] t3 t4 := SymState.regsPreserved uPresLvlNext t3 _
@@ -1136,8 +1135,8 @@ theorem uLevel_spec (pos : Nat) (ptr : Word) (hp : PtrOk ptr) :
 
 /-! ### 7. Top level: `li s0, 0; li s1, 8; mv s3, s6` + the `u - 1 = 2` reduce levels + merged exit -/
 
-theorem uLvlSteps_two : 3 + uLvlSteps 2 = 414 := by decide
-theorem uLvlCycles_two : 3 + uLvlCycles 2 = 1206 := by decide
+theorem uLvlSteps_two : 3 + uLvlSteps 2 = 408 := by decide
+theorem uLvlCycles_two : 3 + uLvlCycles 2 = 1200 := by decide
 
 /-- **Inline signer forest reduce** (`sign` `_start` words `141..213`, `0x1234 → 0x1358`). From the layer-0
     owner roots `roots` (`R` array at `s2 = ptr`, `merkleNodeOf` form, as `bgs_build_owner` leaves them) and
@@ -1156,7 +1155,7 @@ theorem bgsMerkleReduce_spec (pos uIdx : Nat) (roots : List (BitVec 256)) (ptr :
     (hroots : RootArrayAt s ptr roots) :
     SimRun signImage s (bgsMerkleReduceM pos (BGS_U - 1) 0 uIdx roots []) (3 + uLvlSteps 2)
       (fun t res cost =>
-        t.pc = U0 + BitVec.ofNat 64 (4 * 73) ∧
+        t.pc = U0 + BitVec.ofNat 64 (4 * 72) ∧
         res.1.length = 2 ∧ res.2.length = 2 ∧
         (∀ i, i < 2 → NarrAt t (narrForestAuth i) (res.2.getD i 0)) ∧
         NarrAt t (narrForestAuth 2) (merkleNodeOf (res.1.getD (uIdx / 2 ^ (BGS_U - 1) ^^^ 1) 0)) ∧
@@ -1200,11 +1199,11 @@ theorem bgsMerkleReduce_spec (pos uIdx : Nat) (roots : List (BitVec 256)) (ptr :
 
 /-- The reduce's frame never touches the D180 select table, any `NARR` slot outside `141..143`, or the
     owner-tree scratch beyond `HBUF`/`HOUT`. -/
-theorem uLvlMem_below_sel (ptr : Word) (hp : PtrOk ptr) : ∀ r ∈ uLvlMem ptr, r.2 ≤ SIGN_SEL_LO := by
+theorem uLvlMem_below_sel (ptr : Word) (hp : PtrOk ptr) : ∀ r ∈ uLvlMem ptr, r.2 ≤ SEL_LO := by
   intro r hr
   have := hp.2.2
   simp only [uLvlMem, List.mem_cons, List.not_mem_nil, or_false] at hr
-  unfold SIGN_SEL_LO
+  unfold SEL_LO
   rcases hr with rfl | rfl | rfl | rfl | rfl <;> (dsimp only) <;> omega
 
 end ShrincsGolfCandidate.Bgs4.Machine.BgsMerkleReduce

@@ -42,7 +42,7 @@ structure LoopInv (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r0 : 
 def glueMem : List (Nat × Nat) := [(0x1018, 0x1040)]
 
 theorem staticFree_glue : ∀ r ∈ glueMem, StaticFree r := by
-  intro r hr; simp [glueMem] at hr; subst hr; simp [StaticFree, SIGN_SEL_LO]
+  intro r hr; simp [glueMem] at hr; subst hr; simp [StaticFree, SEL_LO]
 
 /-- After `sign_hmsg_next` (`R ← R + 1`, `i ← i + 1`): the next trial, or `sign_fail` after the last one. -/
 theorem next_chain (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r0 : RVal) (i : Nat) (m : MemoPR) (s : MachineState)
@@ -97,7 +97,7 @@ theorem reject_chain (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r0
     hregs1.trans hregs2 (fun _ h => h) (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> simp [memoRejectClob])
   have hstat1 : SignStatic sk msg l3Cache s1 :=
     hstat.of_memEqOutside (hregs12 .x2 (by decide)) hmem12
-      (by intro r hr; simp [memoRange] at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SIGN_SEL_LO])
+      (by intro r hr; simp [memoRange] at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SEL_LO])
   have hmemo1' : MemoAt s1 (memoAdd m l pos) :=
     hmemo1.of_memEqOutside hmem2 (by intro r hr; simp at hr; subst hr; right; decide)
   have hrs1 : RStateAt s1 (rAt r0 i) i := by
@@ -115,7 +115,7 @@ theorem reject_chain (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (r0
     (hmem3 _ (fun r hr => by simp at hr; subst hr; right; decide)).trans hcnt1
   obtain ⟨t, hst4, hmem4, hnext⟩ := next_chain sk msg l3Cache r0 i (memoAdd m l pos) s2 hpc2 hstat2 hmemo2 hr2 hx19 hx18
     hx20 hx21' hbuf2 hi
-  refine ⟨k1 + n2 + 20 + 7, t, by omega, Steps.of_eq (hst1.trans (hst2.trans (hst3.trans hst4))) (by omega) (by omega),
+  refine ⟨k1 + n2 + 19 + 7, t, by omega, Steps.of_eq (hst1.trans (hst2.trans (hst3.trans hst4))) (by omega) (by omega),
     ?_⟩
   rw [if_neg hkc]
   exact ⟨(hmem4 _).trans hcnt2, hnext⟩

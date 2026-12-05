@@ -7,74 +7,98 @@ namespace ShrincsGolfCandidate.Bgs4
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 Codebook
 
 def gammaHalfword (i : Nat) : BitVec 16 :=
-  gammaVerifyByte (i + 1) ++ gammaVerifyByte i
+  gammaByte (i + 1) ++ gammaByte i
 
-def gammaBit (p : Word) : Word :=
-  ((gammaByte (p.toNat / 8)).zeroExtend 64 >>> ((p &&& 7#64).toNat % 64)) &&& 1#64
+/-- The payload word at byte offset `244 + q` (the decoder's `lwu`), zero-extended. -/
+def gammaWordAt (q : Word) : Word :=
+  (gammaWord32 ((244 + q.toNat) / 4)).zeroExtend 64
+
+/-- A payload word load at offset `q` is aligned and stays inside the table. -/
+def gammaWordOk (q : Word) : Bool :=
+  q.toNat % 4 == 0 && 244 + q.toNat + 4 ≤ 1808
 
 structure GammaGap where
-  pos : Word
+  q : Word
+  w : Word
   value : Word
   cost : Nat
   deriving DecidableEq
 
-/-- The gap loop accounts for twelve instructions per bit and one extra
-    counter increment for each leading zero. -/
-def gammaRead : Nat → Word → Word → Word → Option GammaGap
-  | 0, _, _, _ => none
-  | fuel + 1, p, a, remaining =>
-      if p.toNat < 12608 then
-        let a' := (a <<< 1) + gammaBit p
-        let next := (if a' = 0 then remaining + 2 else remaining) + (-1 : Word)
-        let cost := if a' = 0 then 13 else 12
-        if next = 0 then
-          some ⟨p + 1, a', cost⟩
+def gammaQ (q w : Word) : Word := if w = 1#64 then q + 4#64 else q
+
+def gammaW (q w : Word) : Word := if w = 1#64 then gammaWordAt (q + 4#64) ||| 0x100000000#64 else w
+
+def gammaA (a w' : Word) : Word := (a <<< 1) ||| (w' &&& 1#64)
+
+def gammaM (a' m : Word) : Word := if a' = 0#64 then m <<< 1 else m
+
+def gammaCost (w a' : Word) : Nat := (if w = 1#64 then 4 else 0) + (if a' = 0#64 then 8 else 7)
+
+/-- One bit per iteration from the sentinel-terminated bit buffer `w` (refilled from the
+    next payload word when only the sentinel is left). `m` is the leading-zero marker:
+    the gap is complete once the accumulator reaches `m`. -/
+def gammaRead : Nat → Word → Word → Word → Word → Option GammaGap
+  | 0, _, _, _, _ => none
+  | fuel + 1, q, w, a, m =>
+      if gammaWordOk (gammaQ q w) then
+        if BitVec.ult (gammaA a (gammaW q w)) (gammaM (gammaA a (gammaW q w)) m) then
+          (gammaRead fuel (gammaQ q w) (gammaW q w >>> 1) (gammaA a (gammaW q w))
+            (gammaM (gammaA a (gammaW q w)) m)).map
+            fun g => { g with cost := gammaCost w (gammaA a (gammaW q w)) + g.cost }
         else
-          (gammaRead fuel (p + 1) a' next).map fun g => { g with cost := cost + g.cost }
+          some ⟨gammaQ q w, gammaW q w >>> 1, gammaA a (gammaW q w), gammaCost w (gammaA a (gammaW q w))⟩
       else none
 
 structure GammaCursor where
-  pos : Word
+  q : Word
+  w : Word
   rank : Word
   cost : Nat
   deriving DecidableEq
 
+def gammaAnchorPos (block : Nat) : Word := (gammaHalfword (4 * block + 2)).zeroExtend 64
+
+def gammaAnchorQ (block : Nat) : Word := (gammaAnchorPos block >>> 5) <<< 2
+
+/-- The cursor after the nine buffer-initialisation instructions. -/
 def gammaAnchor (block : Nat) : GammaCursor :=
-  ⟨(gammaHalfword (4 * block + 2)).zeroExtend 64, (gammaHalfword (4 * block)).zeroExtend 64, 0⟩
+  ⟨gammaAnchorQ block,
+    (gammaWordAt (gammaAnchorQ block) ||| 0x100000000#64) >>> ((gammaAnchorPos block &&& 31#64).toNat % 64),
+    (gammaHalfword (4 * block)).zeroExtend 64, 9⟩
 
 def gammaAdvance (c : GammaCursor) : Option GammaCursor :=
-  (gammaRead 21 c.pos 0 1).map fun g =>
-    ⟨g.pos, c.rank + g.value, c.cost + (g.cost + 5)⟩
+  (gammaRead 21 c.q c.w 0#64 1#64).map fun g =>
+    ⟨g.q, g.w, c.rank + g.value, c.cost + (g.cost + 5)⟩
 
 def gammaWalk : Nat → GammaCursor → Option GammaCursor
   | 0, c => some c
   | n + 1, c => (gammaAdvance c).bind (gammaWalk n)
 
-def gammaMaxGapCycles : Nat := 3096
+def gammaMaxGapCycles : Nat := 2642
 
-def gammaCheckRow (bound i : Nat) (c : GammaCursor) : Bool :=
-  c.rank.toNat == d180SelN i && c.cost ≤ bound
+def gammaCheckRow (i : Nat) (c : GammaCursor) : Bool :=
+  c.rank.toNat == d180SelN i && c.cost ≤ gammaMaxGapCycles
 
-def gammaCheckFrom (bound : Nat) : Nat → Nat → GammaCursor → Bool
-  | 0, i, c => gammaCheckRow bound i c
+def gammaCheckFrom : Nat → Nat → GammaCursor → Bool
+  | 0, i, c => gammaCheckRow i c
   | n + 1, i, c =>
-      gammaCheckRow bound i c &&
+      gammaCheckRow i c &&
         match gammaAdvance c with
         | none => false
-        | some next => gammaCheckFrom bound n (i + 1) next
+        | some next => gammaCheckFrom n (i + 1) next
 
 def gammaCheckBlock (b : Nat) : Bool :=
-  if b < 84 then
-    gammaCheckFrom gammaMaxGapCycles (min 63 (5351 - 64 * b)) (64 * b) (gammaAnchor b)
+  if b < 61 then
+    gammaWordOk (gammaAnchorQ b) && gammaCheckFrom (min 87 (5351 - 88 * b)) (88 * b) (gammaAnchor b)
   else true
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-theorem gammaCheck : allBelow gammaCheckBlock 0 7 = true := by decide +kernel
+theorem gammaCheck : allBelow gammaCheckBlock 0 8 = true := by decide +kernel
 
-theorem gammaCheckFrom_spec {bound fuel i : Nat} {c : GammaCursor}
-    (h : gammaCheckFrom bound fuel i c = true) {n : Nat} (hn : n ≤ fuel) :
-    ∃ out, gammaWalk n c = some out ∧ gammaCheckRow bound (i + n) out = true := by
+theorem gammaCheckFrom_spec {fuel i : Nat} {c : GammaCursor}
+    (h : gammaCheckFrom fuel i c = true) {n : Nat} (hn : n ≤ fuel) :
+    ∃ out, gammaWalk n c = some out ∧ gammaCheckRow (i + n) out = true := by
   induction n generalizing fuel i c with
   | zero =>
     refine ⟨c, rfl, ?_⟩
@@ -97,32 +121,16 @@ theorem gammaCheckFrom_spec {bound fuel i : Nat} {c : GammaCursor}
 /-- Every legal lookup returns the original rank. The same check bounds the
     gap-loop cost of every prefix in every anchor block. -/
 theorem gammaLookup_spec (k : Nat) (hk : k < 5352) :
-    ∃ out, gammaWalk (k % 64) (gammaAnchor (k / 64)) = some out ∧
+    gammaWordOk (gammaAnchorQ (k / 88)) = true ∧
+    ∃ out, gammaWalk (k % 88) (gammaAnchor (k / 88)) = some out ∧
       out.rank.toNat = d180Sel k ∧ out.cost ≤ gammaMaxGapCycles := by
-  have hb : k / 64 < 84 := by omega
-  have hi : 64 * (k / 64) + k % 64 = k := Nat.div_add_mod k 64
-  have hblock := allBelow_spec gammaCheckBlock 7 0 gammaCheck (k / 64) (by omega)
-  simp only [Nat.zero_add, gammaCheckBlock, hb, if_true] at hblock
-  obtain ⟨out, hout, hrow⟩ := gammaCheckFrom_spec hblock
-    (by omega : k % 64 ≤ min 63 (5351 - 64 * (k / 64)))
+  have hb : k / 88 < 61 := by omega
+  have hi : 88 * (k / 88) + k % 88 = k := Nat.div_add_mod k 88
+  have hblock := allBelow_spec gammaCheckBlock 8 0 gammaCheck (k / 88) (by omega)
+  simp only [Nat.zero_add, gammaCheckBlock, hb, if_true, Bool.and_eq_true] at hblock
+  obtain ⟨out, hout, hrow⟩ := gammaCheckFrom_spec hblock.2
+    (by omega : k % 88 ≤ min 87 (5351 - 88 * (k / 88)))
   rw [hi, gammaCheckRow, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hrow
-  exact ⟨out, hout, hrow.1.trans (d180SelByte_eq k hk).symm, hrow.2⟩
-
-def gammaOrigin : GammaCursor := ⟨0, 0, 0⟩
-
-def gammaSignMaxGapCycles : Nat := 181592
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem gammaSignCheck : gammaCheckFrom gammaSignMaxGapCycles 5351 0 gammaOrigin = true := by
-  decide +kernel
-
-/-- Starting at rank zero and bit zero, the signing decoder traverses the same ranks. -/
-theorem gammaSignLookup_spec (k : Nat) (hk : k < 5352) :
-    ∃ out, gammaWalk k gammaOrigin = some out ∧
-      out.rank.toNat = d180Sel k ∧ out.cost ≤ gammaSignMaxGapCycles := by
-  obtain ⟨out, hout, hrow⟩ := gammaCheckFrom_spec gammaSignCheck (by omega : k ≤ 5351)
-  rw [Nat.zero_add, gammaCheckRow, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hrow
-  exact ⟨out, hout, hrow.1.trans (d180SelByte_eq k hk).symm, hrow.2⟩
+  exact ⟨hblock.1, out, hout, hrow.1.trans (d180SelByte_eq k hk).symm, hrow.2⟩
 
 end ShrincsGolfCandidate.Bgs4

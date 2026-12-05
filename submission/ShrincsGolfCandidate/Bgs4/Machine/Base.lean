@@ -700,7 +700,45 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 /-! ### Shared subroutine code slices and `CodeAt` witnesses (from `AutoLayout`) -/
 
-def initTablesCode       : List (BitVec 32) := AutoLayout.SG_CODE_init_tables
+/-- The original field-by-field `init_tables` (209 instructions); no image uses it any more. -/
+def initTablesCode       : List (BitVec 32) := [
+  0x000012b7#32, 0x32028293#32, 0x00300313#32, 0x00628023#32, 0x00400313#32, 0x006280a3#32,
+  0x00500313#32, 0x00628123#32, 0x00600313#32, 0x006281a3#32, 0x00700313#32, 0x00628223#32,
+  0x00700313#32, 0x006282a3#32, 0x00800313#32, 0x00628323#32, 0x000032b7#32, 0xc0028293#32,
+  0x00900313#32, 0x0062b023#32, 0x01400313#32, 0x0062b423#32, 0x04100313#32, 0x0062b823#32,
+  0x20300313#32, 0x0062bc23#32, 0x02300313#32, 0x0262b423#32, 0x02500313#32, 0x00b31313#32,
+  0x2ee30313#32, 0x00b31313#32, 0x6af30313#32, 0x00b31313#32, 0x74f30313#32, 0x00b31313#32,
+  0x45a30313#32, 0x00b31313#32, 0x28130313#32, 0x0262b823#32, 0x0013d337#32, 0x00030313#32,
+  0x0462b023#32, 0x03d00313#32, 0x0462b423#32, 0x20000313#32, 0x0462b823#32, 0x09000313#32,
+  0x0662b423#32, 0x02500313#32, 0x00b31313#32, 0x2ee30313#32, 0x00b31313#32, 0x6af30313#32,
+  0x00b31313#32, 0x74f30313#32, 0x00b31313#32, 0x45a30313#32, 0x00b31313#32, 0x28130313#32,
+  0x0262bc23#32, 0x1e900393#32, 0x02730333#32, 0x0262b023#32, 0x000032b7#32, 0xc8028293#32,
+  0x00900313#32, 0x0062b023#32, 0x01400313#32, 0x0062b423#32, 0x04100313#32, 0x0062b823#32,
+  0x20300313#32, 0x0062bc23#32, 0x02300313#32, 0x0262b423#32, 0x02500313#32, 0x00b31313#32,
+  0x2ee30313#32, 0x00b31313#32, 0x6af30313#32, 0x00b31313#32, 0x74f30313#32, 0x00b31313#32,
+  0x45a30313#32, 0x00b31313#32, 0x28130313#32, 0x0262b823#32, 0x0013d337#32, 0x00030313#32,
+  0x0462b023#32, 0x05000313#32, 0x0462b423#32, 0x20000313#32, 0x0462b823#32, 0x09900313#32,
+  0x0662b423#32, 0x02500313#32, 0x00b31313#32, 0x2ee30313#32, 0x00b31313#32, 0x6af30313#32,
+  0x00b31313#32, 0x74f30313#32, 0x00b31313#32, 0x45a30313#32, 0x00b31313#32, 0x28130313#32,
+  0x0262bc23#32, 0x1e900393#32, 0x02730333#32, 0x0262b023#32, 0x000032b7#32, 0xd0028293#32,
+  0x00a00313#32, 0x0062b023#32, 0x01600313#32, 0x0062b423#32, 0x02b00313#32, 0x0062b823#32,
+  0x18b00313#32, 0x0062bc23#32, 0x01800313#32, 0x0262b423#32, 0x01900313#32, 0x00b31313#32,
+  0x65830313#32, 0x00b31313#32, 0x1dd30313#32, 0x00b31313#32, 0x60430313#32, 0x00b31313#32,
+  0x5a630313#32, 0x00b31313#32, 0x7b330313#32, 0x0262b823#32, 0x00131337#32, 0x00030313#32,
+  0x0462b023#32, 0x06300313#32, 0x0462b423#32, 0x40000313#32, 0x0462b823#32, 0x0a200313#32,
+  0x0662b423#32, 0x01900313#32, 0x00b31313#32, 0x65830313#32, 0x00b31313#32, 0x1dd30313#32,
+  0x00b31313#32, 0x60430313#32, 0x00b31313#32, 0x5a630313#32, 0x00b31313#32, 0x7b330313#32,
+  0x0262bc23#32, 0x1e900393#32, 0x02730333#32, 0x0262b023#32, 0x000032b7#32, 0xd8028293#32,
+  0x00900313#32, 0x0062b023#32, 0x01600313#32, 0x0062b423#32, 0x02b00313#32, 0x0062b823#32,
+  0x18b00313#32, 0x0062bc23#32, 0x01800313#32, 0x0262b423#32, 0x01900313#32, 0x00b31313#32,
+  0x65830313#32, 0x00b31313#32, 0x1dd30313#32, 0x00b31313#32, 0x60430313#32, 0x00b31313#32,
+  0x5a630313#32, 0x00b31313#32, 0x7b330313#32, 0x0262b823#32, 0x00131337#32, 0x00030313#32,
+  0x0462b023#32, 0x07800313#32, 0x0462b423#32, 0x1a000313#32, 0x0462b823#32, 0x0ac00313#32,
+  0x0662b423#32, 0x01900313#32, 0x00b31313#32, 0x65830313#32, 0x00b31313#32, 0x1dd30313#32,
+  0x00b31313#32, 0x60430313#32, 0x00b31313#32, 0x5a630313#32, 0x00b31313#32, 0x7b330313#32,
+  0x0262bc23#32, 0x1e900393#32, 0x02730333#32, 0x0262b023#32, 0x00008067#32
+]
+def compactInitTablesCode : List (BitVec 32) := AutoLayout.VR_CODE_init_tables
 def bgsBuildDpCode       : List (BitVec 32) := AutoLayout.SG_CODE_bgs_build_dp
 def bgsUnrankCode        : List (BitVec 32) := AutoLayout.SG_CODE_bgs_unrank
 def bgsCheckHMsgCode     : List (BitVec 32) := AutoLayout.SG_CODE_bgs_check_hmsg
@@ -732,10 +770,10 @@ def divModLimbsCode      : List (BitVec 32) := AutoLayout.VR_CODE_divmod_limbs
 def unpackSigCode        : List (BitVec 32) := AutoLayout.VR_CODE_unpack_sig
 
 set_option maxRecDepth 100000 in
-theorem codeAt_initTables_sign : CodeAt signImage AutoLayout.SG_PC_init_tables initTablesCode :=
+theorem codeAt_initTables_sign : CodeAt signImage AutoLayout.SG_PC_init_tables compactInitTablesCode :=
   AutoLayout.codeAt_SG_init_tables
 set_option maxRecDepth 100000 in
-theorem codeAt_initTables_verify : CodeAt verifyImage AutoLayout.VR_PC_init_tables initTablesCode :=
+theorem codeAt_initTables_verify : CodeAt verifyImage AutoLayout.VR_PC_init_tables compactInitTablesCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_bgsBuildDp_sign : CodeAt signImage AutoLayout.SG_PC_bgs_build_dp bgsBuildDpCode :=
@@ -761,15 +799,15 @@ theorem codeAt_bgsExtractRanks_sign : CodeAt signImage AutoLayout.SG_PC_bgs_extr
 
 set_option maxRecDepth 100000 in
 theorem codeAt_bgsExtractRanks_verify :
-    CodeAt verifyImage AutoLayout.VR_PC_bgs_extract_ranks (bgsExtractRanksCodeFor 0x74c002ef#32) :=
+    CodeAt verifyImage AutoLayout.VR_PC_bgs_extract_ranks (bgsExtractRanksCodeFor 0x744002ef#32) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_sign : CodeAt signImage 0x283c#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_sign : CodeAt signImage 0x26a4#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x2250#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x209c#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_decodeWots_sign : CodeAt signImage AutoLayout.SG_PC_decode_wots decodeWotsCode :=
@@ -3108,20 +3146,20 @@ def chainIdxNat (l ob s1 ci : Nat) : Nat := if ci = s1 then 8 + l else ob + ci -
 
 def chainIdxBuildCode : List (BitVec 32) := (keygenCode.drop 156).take 7
 set_option maxRecDepth 100000 in
-def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 857).take 7
+def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 750).take 7
 
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1270#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x2208#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x2070#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1d64#64 chainIdxVerCode :=
+theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1bb8#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem chainIdx_pc_keygen : (0x1270#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x2208#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_verify : (0x1d64#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
+theorem chainIdx_pc_sign : (0x2070#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_verify : (0x1bb8#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4
 private def cibBlk1 : List (BitVec 32) := (chainIdxBuildCode.drop 4).take 3

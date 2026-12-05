@@ -126,7 +126,8 @@ theorem conc_tail32 {l : Nat} (hl : l < D_LAYERS) :
 
 /-! ### 2. Tight cap certificate at `good ≥ 7/8 · POS_LIMIT` (`≤ 2⁻¹⁴⁶`, total `≤ 2⁻¹⁴⁵`) -/
 
-theorem cap_num32 : Ncap 20 0 * 2 ^ 402 ≤ (POS_LIMIT - POS_LIMIT / 8) ^ 20 := by
+theorem cap_num32 : Ncap 28 0 * 2 ^ 402 ≤ (POS_LIMIT - POS_LIMIT / 8) ^ 28 := by
+  rw [ncap28_eq]
   unfold POS_LIMIT HT_INST
   decide +kernel
 
@@ -137,15 +138,15 @@ theorem cap_tail32 :
   have hR : ENNReal.ofReal ((1 / 2) ^ 146) = ((2 : ENNReal) ^ 146)⁻¹ := by
     rw [ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_div_of_pos (by norm_num)]
     simp [ENNReal.inv_pow]
-  have hNe : ((Ncap 20 0 * 2 ^ 402 : Nat) : ENNReal) ≤ (((POS_LIMIT - POS_LIMIT / 8) ^ 20 : Nat) : ENNReal) := by
+  have hNe : ((Ncap 28 0 * 2 ^ 402 : Nat) : ENNReal) ≤ (((POS_LIMIT - POS_LIMIT / 8) ^ 28 : Nat) : ENNReal) := by
     exact_mod_cast hN
   rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat] at hNe
   generalize ((POS_LIMIT - POS_LIMIT / 8 : Nat) : ENNReal) = g at hNe ⊢
-  rw [show REJ_CAP + 1 = 20 from rfl, ← ENNReal.inv_pow, hR, ENNReal.le_inv_iff_mul_le]
-  generalize (Ncap 20 0 : ENNReal) = N at hNe ⊢
-  calc (2 : ENNReal) ^ 256 * ((g ^ 20)⁻¹ * N) * 2 ^ 146
-      = N * (2 ^ 256 * 2 ^ 146) * (g ^ 20)⁻¹ := by ring
-    _ = N * 2 ^ 402 * (g ^ 20)⁻¹ := by rw [← pow_add]
+  rw [show REJ_CAP + 1 = 28 from rfl, ← ENNReal.inv_pow, hR, ENNReal.le_inv_iff_mul_le]
+  generalize (Ncap 28 0 : ENNReal) = N at hNe ⊢
+  calc (2 : ENNReal) ^ 256 * ((g ^ 28)⁻¹ * N) * 2 ^ 146
+      = N * (2 ^ 256 * 2 ^ 146) * (g ^ 28)⁻¹ := by ring
+    _ = N * 2 ^ 402 * (g ^ 28)⁻¹ := by rw [← pow_add]
     _ ≤ 1 := by rw [← div_eq_mul_inv]; exact ENNReal.div_le_of_le_mul (by rw [one_mul]; exact hNe)
 
 set_option exponentiation.threshold 2000 in

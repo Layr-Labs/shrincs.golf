@@ -878,12 +878,12 @@ theorem unifDigest_prmPR {G : Type} (base : R97.Prm G GoodDigest) (h : Hash) (sk
   exact unifDigest_prDigest (Ext12.survivors (FX h skSeed))
 
 theorem HMSG_aAcc_nat : HMSG_MULT * (HT_INST * bodyCard) =
-    1411836128994286796079754577765813851844883278234973473189488754688000000 := by
+    975450416396052695473284981001835024911010264962345308749101321420800000 := by
   unfold HMSG_MULT T_GATE BGS_Q4 HT_INST bodyCard
   norm_num
 
 theorem HMSG_aAcc_num : ((HMSG_MULT * (HT_INST * bodyCard) : ℕ) : ℝ) =
-    1411836128994286796079754577765813851844883278234973473189488754688000000 := by
+    975450416396052695473284981001835024911010264962345308749101321420800000 := by
   rw [HMSG_aAcc_nat]; norm_num
 
 /-- **`hacc` discharged**: `aOf (prmPR …) = HMSG_MULT·|S|·|Body| / 2^256 ≤ aAcc`. -/
@@ -1043,7 +1043,7 @@ remains is exactly EXT-12's non-scheme hypotheses: `hoth`, `hFM` (EXT-10 / O2) a
 theorem ideal_secure_2899_keyavg_PR {G Msg : Type} [DecidableEq G] [DecidableEq Msg] (D : Finset Query)
     (hD : CoversWots D) (base : SecretKey × (D → BitVec 256) → R97.Prm G GoodDigest)
     (adv : SecretKey × (D → BitVec 256) → R97.Adv G Msg GoodDigest) (Q : ℕ) (hQ : 1 ≤ Q) {q : ℝ≥0∞}
-    (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
+    (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 92)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 35)
     (hoth : ∀ ω, expectedValue (base ω).oth (fun b => R97.ind (b = true)) ≤ ENNReal.ofReal c2899)
     (hFM : ∀ ω, R97.DetFMHyp (prmPR (base ω) (extend D ∅ ω.2) (skSeedOf ω.1)) (adv ω) Q (2 ^ 40) q)
     (hT : RhoB2.TKSound dig9 tkD180) :

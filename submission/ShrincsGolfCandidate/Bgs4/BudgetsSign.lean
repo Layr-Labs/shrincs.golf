@@ -552,32 +552,33 @@ theorem V_attempt (skSeed : BitVec 128) (l3Cache : MerkleTree) (gd : GoodDigest)
       (fun h => (compBlocks_bgsSignFtsM h skSeed gd).le) c0) le_rfl
 
 /-- **One trial of the memoized loop**: the `H_msg` answer of trial `i` is fresh; the trial costs one block and then
-    a rejected digest (`W j`), a skipped digest (`W j`), a fresh attempt (`zSign^F · HB 0 4 (W (j + 1))`) or a
-    "danger" attempt (`zSign^F · HB 2 4 (W (j + 1))`). -/
+    a rejected digest (`W k`), a skipped digest (`W k`), a fresh attempt (`zSign^F · HB 0 4 (W (k + 1))`) or a
+    "danger" attempt (`zSign^F · HB 2 4 (W (k + 1))`). -/
 theorem V_trial_step (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : MerkleTree)
     (hSf : ∀ l, l < D_LAYERS →
       zSign * ((1 - failMass (decodeHWotsTarget l 0)) + failMass (decodeHWotsTarget l 0) * htSf l) ≤ htSf l)
-    (t i j : Nat) (m : MemoPR) (c : RCache) (hinv : LoopInv r0 msg c m i j) (hi : i + (t + 1) ≤ M_FTS)
-    (W : Nat → ENNReal) (hW1 : ∀ j', 1 ≤ W j') (k : Nat)
-    (hW : ∀ c' m' j' k', LoopInv r0 msg c' m' (i + 1) j' →
-      V zSign (signTryLoopMemo skSeed r0 msg l3Cache t (i + 1) m' k') c' ≤ W j') :
+    (t i k : Nat) (m : MemoPR) (c : RCache) (hinv : LoopInv r0 msg c m i k) (hi : i + (t + 1) ≤ M_FTS)
+    (hkCap : k ≤ REJ_CAP) (W : Nat → ENNReal)
+    (hCap : W (REJ_CAP + 1) = 1)
+    (hW : ∀ c' m' k', LoopInv r0 msg c' m' (i + 1) k' → k' ≤ REJ_CAP →
+      V zSign (signTryLoopMemo skSeed r0 msg l3Cache t (i + 1) m' k') c' ≤ W k') :
     V zSign (signTryLoopMemo skSeed r0 msg l3Cache (t + 1) i m k) c ≤
-      zSign * (failMass (decodeHMsgTarget (l3CarryFn l3Cache)) * W j + posWeight * ∑ pos ∈ Finset.range POS_LIMIT,
-        ((if memoSkip m pos = true then W j else zSign ^ BGS_SIGN_BLOCKS * HB 0 D_LAYERS (W (j + 1))) +
-          (if pos ∈ dangerSet c m then zSign ^ BGS_SIGN_BLOCKS * HB 2 D_LAYERS (W (j + 1)) else 0))) := by
+      zSign * (failMass (decodeHMsgTarget (l3CarryFn l3Cache)) * W k + posWeight * ∑ pos ∈ Finset.range POS_LIMIT,
+        ((if memoSkip m pos = true then W k else zSign ^ BGS_SIGN_BLOCKS * HB 0 D_LAYERS (W (k + 1))) +
+          (if pos ∈ dangerSet c m then zSign ^ BGS_SIGN_BLOCKS * HB 2 D_LAYERS (W (k + 1)) else 0))) := by
   have hiM : i < M_FTS := by omega
   unfold signTryLoopMemo
   rw [V_query, blocks_wireHMsg, pow_one, expectedValue_ro_fresh _ _ (hinv.hmsg i le_rfl hiM)]
   refine mul_le_mul' le_rfl (ev_decodeHMsgTarget_le (l3CarryFn l3Cache) (fun _ _ => auth38Carry_lt _) _ _ _
     (fun u hd => ?_) (fun u gd hd => ?_))
   · simp only [hd]
-    exact hW _ _ _ _ (loopInv_hmsg hinv hiM u)
+    exact hW _ _ _ (loopInv_hmsg hinv hiM u) hkCap
   · simp only [hd]
     have hinv1 := loopInv_hmsg hinv hiM u
     have hposR : gd.pos.toNat < POS_LIMIT := gd.inRange
     by_cases hs : memoSkip m gd.pos.toNat = true
     · rw [if_pos hs, if_pos hs]
-      exact le_trans (hW _ _ _ _ hinv1) le_self_add
+      exact le_trans (hW _ _ _ hinv1 hkCap) le_self_add
     · rw [if_neg hs, if_neg hs]
       have hfreshC : ∀ l q, covL l gd.pos.toNat q →
           (c.cacheQuery (wireHMsg (rAt r0 i) msg) u) q = c q :=
@@ -598,13 +599,13 @@ theorem V_trial_step (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache 
                 if k = REJ_CAP then pure none
                 else signTryLoopMemo skSeed r0 msg l3Cache t (i + 1) (memoAdd m l gd.pos.toNat) (k + 1)
             | Sum.inr res => pure (some (rAt r0 i, fts, res))) (c.cacheQuery (wireHMsg (rAt r0 i) msg) u) ≤
-            zSign ^ BGS_SIGN_BLOCKS * HB L0 D_LAYERS (W (j + 1)) := by
+            zSign ^ BGS_SIGN_BLOCKS * HB L0 D_LAYERS (W (k + 1)) := by
         intro L0 hfr
-        refine V_attempt skSeed l3Cache gd _ L0 hSf hfr _ (W (j + 1)) (fun x l c' hl hsub => ?_) (fun x r c' => ?_)
+        refine V_attempt skSeed l3Cache gd _ L0 hSf hfr _ (W (k + 1)) (fun x l c' hl hsub => ?_) (fun x r c' => ?_)
         · dsimp only
-          split_ifs
-          · rw [V_pure]; exact hW1 _
-          · exact hW _ _ _ _ (loopInv_fail hinv1 hposR hl hsub)
+          split_ifs with h
+          · rw [V_pure, h, hCap]
+          · exact hW _ _ _ (loopInv_fail hinv1 hposR hl hsub) (by omega)
         · simp only [V_pure, le_refl]
       by_cases hd2 : gd.pos.toNat ∈ dangerSet c m
       · rw [if_pos hd2]

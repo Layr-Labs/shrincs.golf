@@ -60,8 +60,7 @@ theorem bv_ofNat_xor_one (a : Nat) :
   simp only [BitVec.getLsbD_xor, BitVec.getLsbD_ofNat, BitVec.getLsbD_one, Nat.testBit_xor,
     hi, decide_true, Bool.true_and]
 
-
-/-- Auth-node check and conditional `write_sig_node` into `NARR[ab + h]` (`rel 137..143` → `rel 144`). -/
+/-- Auth-node check and conditional `write_sig_node` into `NARR[ab + h]` (`rel 133..143` → `rel 144`). -/
 theorem hbtAuthCheck_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
     (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (height h nodeIdx ab : Nat) (targetLeaf : Option Nat) (nd : Node)
@@ -250,133 +249,6 @@ theorem hbtCacheSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word} {c
     simp only [t, SymState.toState_pc, hbtSymCacheChk.res, E.eval, CmpOp.eval, hs1, hne_bv, ↓reduceIte]
     exact bv_reloc_idx base 159 13
 
-/-- One `L3_CACHE` slot at `(h, idx)` (`0 ≤ h ≤ 9`, `idx < 2^(9 - h)`): 24 bytes at
-    `ADDR_L3_CACHE + 32 * (2^(9 - h) + idx)`. -/
-def L3CacheSlot (s : MachineState) (h idx : Nat) (nd : Node) : Prop :=
-  let a := ADDR_L3_CACHE + BitVec.ofNat 64 (32 * (2 ^ (9 - h) + idx))
-  s.getMem a = nodeLo0 nd ∧ s.getMem (a + 8#64) = nodeLo1 nd ∧
-  s.getMem (a + 16#64) = BitVec.ofNat 64 (nodeHiBit nd)
-
-theorem L3CacheSlot.of_memEq {s t : MachineState} {h idx : Nat} {nd : Node}
-    (h1 : L3CacheSlot s h idx nd)
-    (heq : ∀ k ∈ [0, 8, 16],
-      t.getMem (ADDR_L3_CACHE + BitVec.ofNat 64 (32 * (2 ^ (9 - h) + idx)) + BitVec.ofNat 64 k) =
-      s.getMem (ADDR_L3_CACHE + BitVec.ofNat 64 (32 * (2 ^ (9 - h) + idx)) + BitVec.ofNat 64 k)) :
-    L3CacheSlot t h idx nd := by
-  obtain ⟨ha, hb, hc⟩ := h1
-  exact ⟨by rw [← ha]; simpa using heq 0 (by decide), (heq 8 (by decide)).trans hb, (heq 16 (by decide)).trans hc⟩
-
-/-- Wave 9B cache hook at `rel 159` when `cs = 13` and `layer = 3`: writes `(a4, a5, a6)` to
-    `L3_CACHE[(1 << (9 - h)) + idx]` in `13` steps/cycles. -/
-theorem hbtCacheWrite_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase 13)
-    (h nodeIdx : Nat) (nd : Node) (hh : h ≤ 9) (hni : nodeIdx < 2 ^ (9 - h))
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 159))
-    (hs1 : s.getReg .x9 = 3#64)
-    (hs8 : s.getReg .x24 = BitVec.ofNat 64 h)
-    (hs9 : s.getReg .x25 = BitVec.ofNat 64 nodeIdx)
-    (ha4 : s.getReg .x14 = nodeLo0 nd)
-    (ha5 : s.getReg .x15 = nodeLo1 nd)
-    (ha6 : s.getReg .x16 = BitVec.ofNat 64 (nodeHiBit nd)) :
-    ∃ t : MachineState,
-      Steps image s 13 13 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (159 + 13)) ∧
-      L3CacheSlot t h nodeIdx nd ∧
-      RegsPreserved [.x5, .x6] s t ∧
-      MemEqOutside [(0x80000 + 32 * (2 ^ (9 - h) + nodeIdx), 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) + 24)] s t := by
-  have hcode : CodeAt image (base + BitVec.ofNat 64 (4 * 159)) hbtCacheCode :=
-    (lay.hCache.resolve_left (by decide)).2
-  have hsub0 : CodeAt image (base + BitVec.ofNat 64 (4 * 159)) hbtBlkCacheChk := by
-    simpa [hbtBlkCacheChk] using CodeAt.sub hcode 0 2 (by rw [hbtCacheCode_len]; decide)
-  have hsub1 : CodeAt image (base + BitVec.ofNat 64 (4 * 161)) hbtBlkCacheStore := by
-    have h1 := CodeAt.sub hcode 2 11 (by rw [hbtCacheCode_len])
-    have htake : (hbtCacheCode.drop 2).take 11 = hbtBlkCacheStore := rfl
-    rw [htake] at h1
-    simpa [BitVec.add_assoc, bv_ofNat_add] using h1
-  have hst0 := symRun_reloc hbtSymCacheChk hbtIndepCacheChk hsub0 s hpc trivial
-  set s1 := hbtSymCacheChk.res.st.toState s (hbtSymCacheChk.res.pc.eval s + (base + BitVec.ofNat 64 (4 * 159) - 0x1000#64))
-  have hpc1 : s1.pc = base + BitVec.ofNat 64 (4 * 161) := by
-    simp only [s1, SymState.toState_pc, hbtSymCacheChk.res, E.eval, CmpOp.eval, hs1,
-      show ((3#64 : Word) != 3#64) = false by decide, Bool.false_eq_true, ↓reduceIte]
-    exact bv_reloc_idx base 159 2
-  have hr0 : RegsPreserved [.x5] s s1 := SymState.regsPreserved hbtPresCacheChk s _
-  have hm0 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil hbtMemNilCacheChk s _
-  have hs1_24 : s1.getReg .x24 = BitVec.ofNat 64 h := (hr0 .x24 (by decide)).trans hs8
-  have hs1_25 : s1.getReg .x25 = BitVec.ofNat 64 nodeIdx := (hr0 .x25 (by decide)).trans hs9
-  have hs1_14 : s1.getReg .x14 = nodeLo0 nd := (hr0 .x14 (by decide)).trans ha4
-  have hs1_15 : s1.getReg .x15 = nodeLo1 nd := (hr0 .x15 (by decide)).trans ha5
-  have hs1_16 : s1.getReg .x16 = BitVec.ofNat 64 (nodeHiBit nd) := (hr0 .x16 (by decide)).trans ha6
-  have h2pow_le : 2 ^ (9 - h) ≤ 512 := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (show 9 - h ≤ 9 by omega)
-  have hslot_lt : 2 ^ (9 - h) + nodeIdx < 1024 := by omega
-  have hsub9 : (9#64 : Word) - BitVec.ofNat 64 h = BitVec.ofNat 64 (9 - h) := by
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_sub, show (9#64 : Word).toNat = 9 from rfl,
-      bv_ofNat_toNat_small (by omega), bv_ofNat_toNat_small (by omega)]
-    have : 2 ^ 64 - h + 9 = 2 ^ 64 + (9 - h) := by omega
-    rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
-  have hshl1 : (1#64 : Word) <<< ((9#64 - BitVec.ofNat 64 h).toNat % 64) = BitVec.ofNat 64 (2 ^ (9 - h)) := by
-    rw [hsub9, bv_ofNat_toNat_small (by omega), Nat.mod_eq_of_lt (by omega)]
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_shiftLeft, show (1#64 : Word).toNat = 1 from rfl, Nat.shiftLeft_eq, Nat.one_mul,
-      bv_ofNat_toNat_small (by omega), Nat.mod_eq_of_lt (by omega)]
-  have hsh5 : (1#64 <<< ((9#64 - BitVec.ofNat 64 h).toNat % 64) + BitVec.ofNat 64 nodeIdx) <<< ((5#64 : Word).toNat % 64) =
-      BitVec.ofNat 64 (32 * (2 ^ (9 - h) + nodeIdx)) := by
-    rw [hshl1, bv_ofNat_add]
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_shiftLeft, show ((5#64 : Word).toNat % 64) = 5 from rfl, Nat.shiftLeft_eq,
-      bv_ofNat_toNat_small (by omega), bv_ofNat_toNat_small (by omega)]
-    rw [show (2 ^ (9 - h) + nodeIdx) * 2 ^ 5 = 32 * (2 ^ (9 - h) + nodeIdx) by omega,
-      Nat.mod_eq_of_lt (by omega)]
-  set a0 := ADDR_L3_CACHE + BitVec.ofNat 64 (32 * (2 ^ (9 - h) + nodeIdx)) with ha0_def
-  have haddr0 : BitVec.ofNat 64 (32 * (2 ^ (9 - h) + nodeIdx)) + 524288#64 = a0 := by
-    rw [ha0_def, BitVec.add_comm]; rfl
-  have haddr8 : BitVec.ofNat 64 (32 * (2 ^ (9 - h) + nodeIdx)) + 524296#64 = a0 + 8#64 := by
-    rw [ha0_def, BitVec.add_comm ADDR_L3_CACHE, BitVec.add_assoc]; rfl
-  have haddr16 : BitVec.ofNat 64 (32 * (2 ^ (9 - h) + nodeIdx)) + 524304#64 = a0 + 16#64 := by
-    rw [ha0_def, BitVec.add_comm ADDR_L3_CACHE, BitVec.add_assoc]; rfl
-  have ha0_nat : a0.toNat = 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) := by
-    rw [ha0_def, BitVec.toNat_add, show ADDR_L3_CACHE.toNat = 0x80000 by decide, bv_ofNat_toNat_small (by omega)]
-    exact Nat.mod_eq_of_lt (by omega)
-  have ha8_nat : (a0 + 8#64).toNat = 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) + 8 := by
-    rw [BitVec.toNat_add, ha0_nat, show (8#64 : Word).toNat = 8 from rfl]; exact Nat.mod_eq_of_lt (by omega)
-  have ha16_nat : (a0 + 16#64).toNat = 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) + 16 := by
-    rw [BitVec.toNat_add, ha0_nat, show (16#64 : Word).toNat = 16 from rfl]; exact Nat.mod_eq_of_lt (by omega)
-  have hobl1 : hbtSymCacheStore.res.obligs s1 := by
-    simp only [Result.obligs, hbtSymCacheStore.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
-      hs1_24, hs1_25, hsh5, haddr0, haddr8, haddr16]
-    exact ⟨accessValid_of_nat _ 8 (by rw [ha16_nat]; unfold MEMORY_BYTES; omega) (by rw [ha16_nat]; omega),
-      accessValid_of_nat _ 8 (by rw [ha8_nat]; unfold MEMORY_BYTES; omega) (by rw [ha8_nat]; omega),
-      accessValid_of_nat _ 8 (by rw [ha0_nat]; unfold MEMORY_BYTES; omega) (by rw [ha0_nat]; omega)⟩
-  have hst1 := symRun_reloc hbtSymCacheStore hbtIndepCacheStore hsub1 s1 hpc1 hobl1
-  set t := hbtSymCacheStore.res.st.toState s1 (hbtSymCacheStore.res.pc.eval s1 + (base + BitVec.ofNat 64 (4 * 161) - 0x1000#64))
-  have hne0_8 : a0 ≠ a0 + 8#64 := fun heq => by have := congrArg BitVec.toNat heq; rw [ha0_nat, ha8_nat] at this; omega
-  have hne0_16 : a0 ≠ a0 + 16#64 := fun heq => by have := congrArg BitVec.toNat heq; rw [ha0_nat, ha16_nat] at this; omega
-  have hne8_16 : a0 + 8#64 ≠ a0 + 16#64 := fun heq => by have := congrArg BitVec.toNat heq; rw [ha8_nat, ha16_nat] at this; omega
-  refine ⟨t, Steps.of_eq (hst0.trans hst1) rfl rfl, ?_, ?_,
-    (hr0.mono (by decide)).trans (SymState.regsPreserved hbtPresCacheStore s1 _) (fun _ x => x) (fun _ x => x), ?_⟩
-  · simp only [t, SymState.toState_pc, hbtSymCacheStore.res, E.eval]
-    exact bv_reloc_idx base 161 11
-  · refine ⟨?_, ?_, ?_⟩
-    · simp only [t, SymState.toState_getMem, hbtSymCacheStore.res, memEval, Addr.eval, E.eval, BinOp.eval,
-        hs1_24, hs1_25, hs1_14, hsh5, haddr0, haddr8, haddr16, ← ha0_def, hne0_16, hne0_8, ↓reduceIte]
-    · simp only [t, SymState.toState_getMem, hbtSymCacheStore.res, memEval, Addr.eval, E.eval, BinOp.eval,
-        hs1_24, hs1_25, hs1_15, hsh5, haddr0, haddr8, haddr16, ← ha0_def, hne8_16, ↓reduceIte]
-    · simp only [t, SymState.toState_getMem, hbtSymCacheStore.res, memEval, Addr.eval, E.eval, BinOp.eval,
-        hs1_24, hs1_25, hs1_16, hsh5, haddr0, haddr8, haddr16, ← ha0_def, ↓reduceIte]
-  · intro a ha
-    rw [← hm0 a]
-    exact SymState.memEqOutside s1 _ (ranges := [(0x80000 + 32 * (2 ^ (9 - h) + nodeIdx), 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) + 24)])
-      (fun kv hkv b hb => by
-        have hb1 := hb (0x80000 + 32 * (2 ^ (9 - h) + nodeIdx), 0x80000 + 32 * (2 ^ (9 - h) + nodeIdx) + 24) (by simp)
-        simp only [hbtSymCacheStore.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-        rcases hkv with rfl | rfl | rfl
-        · simp only [Addr.eval, E.eval, BinOp.eval, hs1_24, hs1_25, hsh5, haddr16]
-          intro heq; rw [heq, ha16_nat] at hb1; omega
-        · simp only [Addr.eval, E.eval, BinOp.eval, hs1_24, hs1_25, hsh5, haddr8]
-          intro heq; rw [heq, ha8_nat] at hb1; omega
-        · simp only [Addr.eval, E.eval, BinOp.eval, hs1_24, hs1_25, hsh5, haddr0]
-          intro heq; rw [heq, ha0_nat] at hb1; omega) a ha
-
 /-- Combined `hbtAuthCheck_spec` + `hbtCacheSkip_spec` (`rel 152` → `rel (159 + cs)`). -/
 theorem hbtAuthCheckSkip_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
     (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
@@ -548,7 +420,6 @@ theorem hbtPushNext_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs
   · rw [hmemNext]; simp only [s3, SymState.toState_getMem, hbtSymPush.res, memEval, Addr.eval, E.eval, BinOp.eval,
       hs2_24, hsh5, hts16, ↓reduceIte]
     rw [hregsNA1 .x16 (by decide), hregsNA0 .x16 (by simp), ha6]
-
 
 theorem bv_ofNat_sub_one (n : Nat) (h1 : 1 ≤ n) (hn : n < 0x10000000) :
     BitVec.ofNat 64 n + 18446744073709551615#64 = BitVec.ofNat 64 (n - 1) := by

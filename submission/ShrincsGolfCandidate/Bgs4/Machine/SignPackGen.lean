@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Machine.SignFinal
 
 /-!
-# `S = 2,888 B` signer: `pack_sig` halts on ANY wire nodes (`SignPackGen.lean`, SIGN-CAP)
+# `S = 2,887 B` signer: `pack_sig` halts on ANY wire nodes (`SignPackGen.lean`, SIGN-CAP)
 
 `SigPack.packSig_spec` needs `Encodable p` because its Horner invariants track the exact `SMALL` value. The
 lockstep simulation is pathwise, so the final phase must also be shown to halt (in the same number of steps) when
@@ -18,11 +18,11 @@ open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.BgsTree
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
-open ShrincsGolfCandidate.Bgs4.Machine.SigMem
-open ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
+open ShrincsGolfCandidate.Bgs4.Machine.SignBgsTree
+open ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.SignSigMem
+open ShrincsGolfCandidate.Bgs4.Machine.SignSigCodec
 open ShrincsGolfCandidate.Bgs4.Machine.SigPack
 open ShrincsGolfCandidate.Bgs4.Machine.SignFinal
 open ShrincsGolfCandidate.Bgs4.Security.WaveD
@@ -145,7 +145,7 @@ theorem ps_hor_iter_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Pars
     have hm1 : ∀ a, u1.getMem a = u0.getMem a := SymState.memEq_of_nil psM13 u0 _
     have hu1pc : u1.pc = pcP 14 := by simp only [hu1, SymState.toState_pc, psS13.res, E.eval]; decide
     have hfr1 := hfr0.step hsp (c := [.x10]) (by decide) (by decide) hr1 (fun a _ => hm1 a)
-    obtain ⟨u2, hs2, hpc2, h14, h15, h16, hr2, hm2, hfr2⟩ := ps_call_rsn s0 hsp 14 0xf7cff0ef#32 0x1ff77c#21 rfl rfl
+    obtain ⟨u2, hs2, hpc2, h14, h15, h16, hr2, hm2, hfr2⟩ := ps_call_rsn s0 hsp 14 0xf14ff0ef#32 0x1ff714#21 rfl rfl
       (by decide) (by norm_num) u1 hu1pc hfr1 i (by unfold N_NARR; omega)
       (by simp only [hu1, SymState.toState_getReg, psS13.res, RegFile.get, E.eval, hu0x9]) (narrNodeOf p i)
       (hfr1.narr hsp (by unfold N_NARR; omega) hni)
@@ -262,7 +262,7 @@ theorem ps_q1a_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : ParsedSig
   have hnc180 : narrCarryLayer 180 = none := by decide
   rw [hnc180, if_pos rfl] at hns
   obtain ⟨a38, ha38M, ha38S, ha38N⟩ := hns
-  obtain ⟨u1, hs1, hpc1, _, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 32 0xf34ff0ef#32 0x1ff734#21 rfl rfl
+  obtain ⟨u1, hs1, hpc1, _, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 32 0xeccff0ef#32 0x1ff6cc#21 rfl rfl
     (by decide) (by norm_num) u0 hu0pc hfr0 180 (by decide) hu0a0 a38 (hfr0.narr hsp (by decide) ha38N)
   have hst2 := symRun_reloc psS33 psI33 (CodeAt.sub codeAt_ps 33 5 (by decide)) u1 hpc1 trivial
   set u2 := psS33.res.st.toState u1 (psS33.res.pc.eval u1 + (pcP 33 - 0x1000#64)) with hu2
@@ -279,7 +279,7 @@ theorem ps_q1a_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : ParsedSig
     simp only [hu2, SymState.toState_getReg, psS33.res, RegFile.get, E.eval, BinOp.eval, h15]
     have h42 : (42#64 : Word).toNat % 64 = 42 := rfl
     rw [h42, show (42 : Nat) = HMSG_CARRY_RAW_BITS - 64 by decide,
-        show (82014#64 : Word) = BitVec.ofNat 64 HMSG_CARRY_T from rfl,
+        show (118705#64 : Word) = BitVec.ofNat 64 HMSG_CARRY_T from rfl,
         hmsgCarriedSq_regs ha38M, hsq38_eq]
   obtain ⟨u3, hs3, hpc3, hla3, hr3, hm3, hfr3⟩ := ps_call_muladd s0 hsp 38 0xef1ff0ef#32 0x1ffef0#21 rfl rfl
     (by decide) (by norm_num) u2 hu2pc hfr2 _ _ (le_trans (smallRadices_getD_le (by decide)) (by norm_num))
@@ -357,7 +357,7 @@ theorem ps_sq_iter_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Parse
   unfold NarrAtSign at hns
   rw [narrCarryLayer_authBase l hl] at hns
   obtain ⟨a0, ha0M, ha0S, ha0N⟩ := hns
-  obtain ⟨u1, hs1, hpc1, _, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 48 0xef4ff0ef#32 0x1ff6f4#21 rfl rfl
+  obtain ⟨u1, hs1, hpc1, _, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 48 0xe8cff0ef#32 0x1ff68c#21 rfl rfl
     (by decide) (by norm_num) u0 hu0pc hfr0 (141 + htAuthBase l) hab_lt hu0a0 a0 (hfr0.narr hsp hab_lt ha0N)
   have hu1t3 : u1.getReg .x28 = BitVec.ofNat 64 (htCarryT l) := (hr1 .x28 (by decide)).trans hu0t3
   have hu1t4 : u1.getReg .x29 = BitVec.ofNat 64 (htCarryRawBits l - 64) := (hr1 .x29 (by decide)).trans hu0t4
@@ -541,7 +541,7 @@ theorem ps_q3_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (u : MachineSta
     (ls : List Nat) (hlen : ls.length = N_LIMBS) (hok : FracCodec.LimbsOK ls) (hla : LimbsAt u ls)
     (hwz : WbufZero u) (hfr : PsFrame s0 u) :
     ∃ v, Steps signImage u 229 229 v ∧ v.pc = pcP 82 ∧
-      v.getReg .x9 = 0#64 ∧ v.getReg .x18 = BitVec.ofNat 64 1184 ∧ v.getReg .x19 = BitVec.ofNat 64 181 ∧
+      v.getReg .x9 = 0#64 ∧ v.getReg .x18 = BitVec.ofNat 64 1178 ∧ v.getReg .x19 = BitVec.ofNat 64 181 ∧
       PsFrame s0 v := by
   have hst0 := symRun_reloc psS69 psI69 (CodeAt.sub codeAt_ps 69 4 (by decide)) u hpc trivial
   set u0 := psS69.res.st.toState u (psS69.res.pc.eval u + (pcP 69 - 0x1000#64)) with hu0
@@ -585,7 +585,7 @@ theorem ps_walk_iter_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Par
   have hu0pc : u0.pc = pcP 83 := by simp only [hu0, SymState.toState_pc, psS82.res, E.eval]; decide
   have hfr0 := hfr.step hsp (c := [.x10]) (by decide) (by decide) hr0 (fun a _ => hm0 a)
   obtain ⟨N, hN_narr, _⟩ := sign_node_raw s0 p hnarr hi
-  obtain ⟨u1, hs1, hpc1, h14, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 83 0xe68ff0ef#32 0x1ff668#21 rfl rfl
+  obtain ⟨u1, hs1, hpc1, h14, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 83 0xe00ff0ef#32 0x1ff600#21 rfl rfl
     (by decide) (by norm_num) u0 hu0pc hfr0 i (by unfold N_NARR; omega)
     (by simp only [hu0, SymState.toState_getReg, psS82.res, RegFile.get, E.eval, h9]) N
     (hfr0.narr hsp (by unfold N_NARR; omega) hN_narr)
@@ -696,14 +696,14 @@ theorem packSig_halts (s : MachineState) (hpc : s.pc = AutoLayout.SG_PC_pack_sig
 /-- `call pack_sig` + `li t0, 1; li a0, 0` reach the halting `ecall` from `0x157c` for ANY wire nodes in `NARR`
     (carried `auth[l][0]` & `auth[3][8]` slots storing `InMerkle` pre-strip nodes, counters in range), after
     exactly `FINAL_STEPS` steps / `FINAL_CYCLES` cycles. -/
-theorem final_halts (s : MachineState) (hpc : s.pc = 0x1570#64) (p : ParsedSig) (hc : CtrsOK p)
+theorem final_halts (s : MachineState) (hpc : s.pc = 0x157c#64) (p : ParsedSig) (hc : CtrsOK p)
     (hnarr : NarrSigAtSign s p) (hctrs : ∀ l : Fin D_LAYERS, s.getMem (ctrW l.val) = BitVec.ofNat 64 (p.ctrsHt l))
     (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SIGN_SEL_BASE) (hz : PackScratchZero s) :
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 := by
-  have hj : Steps signImage s 1 1 ((s.setReg .x1 0x1574#64).setPC AutoLayout.SG_PC_pack_sig) :=
+  have hj : Steps signImage s 1 1 ((s.setReg .x1 0x1580#64).setPC AutoLayout.SG_PC_pack_sig) :=
     Steps.of_jal_ra_code codeAt_f289 0 _ _ rfl rfl _ _ rfl (by decide) s (by rw [hpc]; rfl)
-  set s1 := (s.setReg .x1 0x1574#64).setPC AutoLayout.SG_PC_pack_sig with hs1
+  set s1 := (s.setReg .x1 0x1580#64).setPC AutoLayout.SG_PC_pack_sig with hs1
   have hm1 : ∀ a, s1.getMem a = s.getMem a := fun a => by
     simp only [s1, MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hsp1 : SpOK (s1.getReg .x2) := by
@@ -731,10 +731,10 @@ theorem final_halts (s : MachineState) (hpc : s.pc = 0x1570#64) (p : ParsedSig) 
     (hm1 _).trans (hctrs l)
   have ht1 : HtParamsTableAt s1 := htParams_of_getMem ht (fun a _ _ => hm1 a)
   obtain ⟨t1, hst1, hpc1⟩ := packSig_halts s1 rfl p hc hnarr1 hctrs1 ht1 hsp1 (hz.of_getMem hm1)
-  have hpc1' : t1.pc = 0x1574#64 := by
+  have hpc1' : t1.pc = 0x1580#64 := by
     rw [hpc1]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
   have hst2 := symRun_reloc fSymRet fIndepRet codeAt_f290 t1 hpc1' trivial
-  set t := fSymRet.res.st.toState t1 (fSymRet.res.pc.eval t1 + (0x1574#64 - 0x1000#64)) with ht_def
+  set t := fSymRet.res.st.toState t1 (fSymRet.res.pc.eval t1 + (0x1580#64 - 0x1000#64)) with ht_def
   refine ⟨t, Steps.of_eq (hj.trans (hst1.trans hst2)) rfl rfl, ?_, ?_, ?_⟩
   · rw [CodeAt.fetch_at codeAt_f292 0 _ rfl _ (by simp only [t, SymState.toState_pc, fSymRet.res, E.eval]; decide),
       decode_ecall]

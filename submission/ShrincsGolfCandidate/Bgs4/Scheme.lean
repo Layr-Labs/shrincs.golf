@@ -15,7 +15,7 @@ Ideal `OracleComp HashSpec` programs for the frozen 2,899 B ABI (EXT-6 port of W
 3. Hypertree: merged roots on layers `0..2` (`treeTopM` / `mergedChildren`), EXT-PAD secret-pad leaves
    `416..511` of the 416-leaf top tree (`padLeafM`: PRF pair `0` → 2-endpoint `wireWotsLeaf`), `skip_top` in sign (`treehashSkipM`), `H_wots` hit `489/2^136`, `step1Idx` /
    `reconstructWotsChains`.
-4. Raw 97-bit randomizer `R_i = (R_0 + i) mod 2^97` and path rejection (`signTryLoop`, frozen v1).
+4. Raw 93-bit randomizer `R_i = (R_0 + i) mod 2^93` and path rejection (`signTryLoop`, frozen v1).
 5. EXT-11: memoized path rejection on layers `2` and `3` (`signTryLoopMemo`, used by `signIdeal`), with the
    determinism fact `layerFails_congr`, the equivalence `evalWithAnswerFn_signTryLoopMemo_eq` /
    `evalWithAnswerFn_signIdeal_eq_plain` and the query relation `queryTrace_signTryLoopMemo_sublist`.
@@ -648,7 +648,7 @@ def signTryLoop (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : Mer
           | none => signTryLoop skSeed r0 msg l3Cache fuel (i + 1)
           | some res => pure (some (rAt r0 i, fts, res))
 
-/-! #### Memoized path rejection on layers `2` and `3` + SIGN-CAP (`REJ_CAP = 19`) -/
+/-! #### Memoized path rejection on layers `2` and `3` + SIGN-CAP (`REJ_CAP = 27`) -/
 
 /-- `signHtLoop` that reports the failing layer: `Sum.inl l` iff layer `l`'s counter range is exhausted. -/
 def signHtLoopE (skSeed : BitVec 128) (l3Cache : MerkleTree) :
@@ -688,8 +688,8 @@ def memoAdd (m : MemoPR) (l pos : Nat) : MemoPR :=
   else if l = 3 then { m with b3 := insert (memoIdx 3 pos) m.b3 }
   else m
 
-/-- SIGN-CAP (`W9B_SPEC.json`): `REJ_CAP = 19` (`20` non-skipped attempts, `PR = [22, 23, 25, 30]`). -/
-def REJ_CAP : Nat := 19
+/-- SIGN-CAP (`W9B_SPEC.json`): `REJ_CAP = 27` (`28` non-skipped attempts, `PR = [15, 18, 22, 30]`). -/
+def REJ_CAP : Nat := 27
 
 def signTryLoopMemo (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : MerkleTree) :
     Nat → Nat → MemoPR → Nat → OracleComp HashSpec (Option SignRes)

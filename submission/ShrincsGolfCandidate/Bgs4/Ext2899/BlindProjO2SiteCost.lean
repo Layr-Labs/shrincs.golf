@@ -164,9 +164,9 @@ theorem sampleFnOnto_eval_two {α β : Type} [DecidableEq α] (L : List α) (hnd
 /-! ### 2. Point-mass constants and arithmetic bounds against `c2899` -/
 
 noncomputable def mS : ℝ≥0∞ := fr 1 (2 ^ 128)
-noncomputable def m1 : ℝ≥0∞ := fr 1 (137 * 2 ^ 121) + fr 1 (2 ^ 185)
-noncomputable def mC : ℝ≥0∞ := fr 1 (132 * 2 ^ 121) + fr 1 (2 ^ 185)
-noncomputable def mA : ℝ≥0∞ := fr 1 (132 * 2 ^ 120) + fr 1 (2 ^ 184)
+noncomputable def m1 : ℝ≥0∞ := fr 1 (133 * 2 ^ 121) + fr 1 (2 ^ 185)
+noncomputable def mC : ℝ≥0∞ := fr 1 (130 * 2 ^ 121) + fr 1 (2 ^ 185)
+noncomputable def mA : ℝ≥0∞ := fr 1 (130 * 2 ^ 120) + fr 1 (2 ^ 184)
 noncomputable def mW : ℝ≥0∞ := fr 496 (2 ^ 136)
 
 theorem m1_le_mC : m1 ≤ mC := by
@@ -197,8 +197,8 @@ private theorem mA_sq_le : mA * mA ≤ fr 1 (2 ^ 254) := by
 
 theorem mC_add_mC_le_c2899 : mC + mC ≤ c2899 := by
   unfold mC c2899 cNum cDen
-  rw [show fr 1 (132 * 2 ^ 121) + fr 1 (2 ^ 185) + (fr 1 (132 * 2 ^ 121) + fr 1 (2 ^ 185)) =
-      (fr 1 (132 * 2 ^ 121) + fr 1 (132 * 2 ^ 121)) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185)) by ring]
+  rw [show fr 1 (130 * 2 ^ 121) + fr 1 (2 ^ 185) + (fr 1 (130 * 2 ^ 121) + fr 1 (2 ^ 185)) =
+      (fr 1 (130 * 2 ^ 121) + fr 1 (130 * 2 ^ 121)) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185)) by ring]
   rw [fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity),
     fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)

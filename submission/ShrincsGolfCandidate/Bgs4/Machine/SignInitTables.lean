@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
+import ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
 
 /-!
 The signer computes the two pairs of radix powers and calls the same record
@@ -11,13 +11,13 @@ namespace ShrincsGolfCandidate.Bgs4.Machine.SignInitTables
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
+open ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
 
 def INIT_STEPS : Nat := 160
 def INIT_CYCLES : Nat := 160
 
-def initClob : List Reg :=
+private def initClob : List Reg :=
   [.x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x18,
     .x28, .x29, .x30, .x31]
 

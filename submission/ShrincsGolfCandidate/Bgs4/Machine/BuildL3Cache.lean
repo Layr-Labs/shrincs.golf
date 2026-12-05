@@ -1,4 +1,5 @@
-import ShrincsGolfCandidate.Bgs4.Machine.BuildTreeSign
+import ShrincsGolfCandidate.Bgs4.Machine.SignAddresses
+import ShrincsGolfCandidate.Bgs4.Machine.SignBuildTreeSign
 
 /-!
 # Wave 9B upfront Layer-3 Merkle Cache (`BuildL3Cache.lean`)
@@ -24,8 +25,9 @@ open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.BuildTree
+open ShrincsGolfCandidate.Bgs4.Machine.SignBase
+open ShrincsGolfCandidate.Bgs4.Machine.SignAddresses
+open ShrincsGolfCandidate.Bgs4.Machine.SignBuildTree
 
 set_option maxRecDepth 4000
 set_option linter.unusedSimpArgs false

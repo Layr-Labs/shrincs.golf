@@ -14,7 +14,7 @@ EXT-7 port of the Wave D `BgsTree.lean` onto the `2,899 B` images.
    120`), `narrForestAuth h = 141 + h`, `narrHtAuth l h = 141 + htAuthBase l + h` (`AB = 144, 153, 162, 172`)),
    `narrNodeOf : ParsedSig → Nat → Node` (`R` as `p.r.setWidth 129`) and `NarrSigAt`, with the agreement
    lemmas against `SchemeCodec.bgsNodesOf` / `htStep1Of` / `htOthersOf` / `htAuthOf`.
-3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1c2c`,
+3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1cb8`,
    `33` insns) against `Scheme.bgsGuardWithSave`, deriving `thr = [depth = 6]` from the header and,
    for `saveE = some v`, storing the mid node at `NARR[sigIdx]`.
 -/

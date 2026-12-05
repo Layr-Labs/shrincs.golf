@@ -33,99 +33,120 @@ theorem zSign_le_zr : zSign ≤ ENNReal.ofReal zrR := by
   simp
 
 theorem zSign_pow_le (n ip fa : Nat) (s : ℝ) (hs : 0 ≤ s)
-    (hexp : 16 * n * 256 ≤ (256 * ip + fa) * BUDGET_SIGN) (hroot : (2 : ℝ) ^ fa ≤ s ^ 256) :
+    (hexp : 16 * n * 1024 ≤ (1024 * ip + fa) * BUDGET_SIGN) (hroot : (2 : ℝ) ^ fa ≤ s ^ 1024) :
     zSign ^ n ≤ ENNReal.ofReal (s * 2 ^ ip) := by
   have h1 : zSign ^ n = ENNReal.ofReal ((2 : ℝ) ^ ((16 : ℝ) / BUDGET_SIGN * n)) := by
     rw [zSign_eq_ofReal, ← ENNReal.ofReal_pow (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
   rw [h1]
   apply ENNReal.ofReal_le_ofReal
-  have hfrac : (2 : ℝ) ^ ((fa : ℝ) / 256) ≤ s := by
-    have hx : 0 ≤ (2 : ℝ) ^ ((fa : ℝ) / 256) := by positivity
-    rw [← pow_le_pow_iff_left₀ hx hs (by norm_num : (256 : ℕ) ≠ 0),
-      ← Real.rpow_natCast ((2 : ℝ) ^ ((fa : ℝ) / 256)) 256, ← Real.rpow_mul (by norm_num),
-      show (fa : ℝ) / 256 * ((256 : ℕ) : ℝ) = (fa : ℝ) by push_cast; ring, Real.rpow_natCast]
+  have hfrac : (2 : ℝ) ^ ((fa : ℝ) / 1024) ≤ s := by
+    have hx : 0 ≤ (2 : ℝ) ^ ((fa : ℝ) / 1024) := by positivity
+    rw [← pow_le_pow_iff_left₀ hx hs (by norm_num : (1024 : ℕ) ≠ 0),
+      ← Real.rpow_natCast ((2 : ℝ) ^ ((fa : ℝ) / 1024)) 1024, ← Real.rpow_mul (by norm_num),
+      show (fa : ℝ) / 1024 * ((1024 : ℕ) : ℝ) = (fa : ℝ) by push_cast; ring, Real.rpow_natCast]
     exact hroot
-  calc (2 : ℝ) ^ ((16 : ℝ) / BUDGET_SIGN * n) ≤ (2 : ℝ) ^ ((ip : ℝ) + (fa : ℝ) / 256) := by
+  calc (2 : ℝ) ^ ((16 : ℝ) / BUDGET_SIGN * n) ≤ (2 : ℝ) ^ ((ip : ℝ) + (fa : ℝ) / 1024) := by
         apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-        have hc : ((16 * n * 256 : ℕ) : ℝ) ≤ (((256 * ip + fa) * BUDGET_SIGN : ℕ) : ℝ) := by exact_mod_cast hexp
+        have hc : ((16 * n * 1024 : ℕ) : ℝ) ≤ (((1024 * ip + fa) * BUDGET_SIGN : ℕ) : ℝ) := by exact_mod_cast hexp
         unfold BUDGET_SIGN at hc ⊢
         push_cast at hc ⊢
         rw [div_mul_eq_mul_div, div_le_iff₀ (by norm_num)]
         linarith
-    _ = (2 : ℝ) ^ ip * (2 : ℝ) ^ ((fa : ℝ) / 256) := by
+    _ = (2 : ℝ) ^ ip * (2 : ℝ) ^ ((fa : ℝ) / 1024) := by
         rw [Real.rpow_add (by norm_num), Real.rpow_natCast]
     _ ≤ (2 : ℝ) ^ ip * s := mul_le_mul_of_nonneg_left hfrac (by positivity)
     _ = s * 2 ^ ip := mul_comm _ _
 
-/-- `zSign^(1 + KEYGEN_PAD_BLOCKS)` (upfront `wirePrfMsg` + `buildL3CacheM`, `392,640` blocks). -/
-noncomputable def zL3r : ℝ := ((400448189 : ℝ) / 250000000 * 2 ^ 1)
+/-- Upper bound on the moment factor for the PRF and upfront top-tree cache. -/
+noncomputable def zL3r : ℝ := (((127970056873 : ℝ) / 80000000000) * 2 ^ 1)
 
 theorem zL3r_nonneg : 0 ≤ zL3r := by unfold zL3r; norm_num
 
+set_option exponentiation.threshold 2048 in
 theorem zL3_le : zSign ^ (1 + KEYGEN_PAD_BLOCKS) ≤ ENNReal.ofReal zL3r := by
   unfold zL3r
-  exact zSign_pow_le (1 + KEYGEN_PAD_BLOCKS) 1 174 _ (by norm_num)
+  exact zSign_pow_le (1 + KEYGEN_PAD_BLOCKS) 1 694 _ (by norm_num)
     (by unfold KEYGEN_PAD_BLOCKS BUDGET_SIGN; norm_num) (by norm_num)
 
-/-- `zSign^F` (forest, `F = 684,462`). -/
-noncomputable def zFr : ℝ := ((1899712699 : ℝ) / 1000000000 * 2 ^ 2)
+/-- Upper bound on the moment factor for the BGS signing graph. -/
+noncomputable def zFr : ℝ := (((1898427214841 : ℝ) / 1000000000000) * 2 ^ 2)
 
+set_option exponentiation.threshold 2048 in
 theorem zF_le : zSign ^ BGS_SIGN_BLOCKS ≤ ENNReal.ofReal zFr := by
   unfold zFr
-  exact zSign_pow_le BGS_SIGN_BLOCKS 2 237 _ (by norm_num)
+  exact zSign_pow_le BGS_SIGN_BLOCKS 2 947 _ (by norm_num)
     (by unfold BGS_SIGN_BLOCKS BUDGET_SIGN; norm_num) (by norm_num)
 
-/-- `zSign^(htTreeCost l)` (`[664062, 664062, 964606, 941]`). -/
 noncomputable def zTr : Nat → ℝ
-  | 0 => ((1789856283 : ℝ) / 1000000000 * 2 ^ 2)
-  | 1 => ((1789856283 : ℝ) / 1000000000 * 2 ^ 2)
-  | 2 => ((1090507733 : ℝ) / 1000000000 * 2 ^ 4)
-  | _ => ((502714951 : ℝ) / 500000000)
+  | 0 => (((7149739235321 : ℝ) / 4000000000000) * 2 ^ 2)
+  | 1 => (((7149739235321 : ℝ) / 4000000000000) * 2 ^ 2)
+  | 2 => (((2176590961077 : ℝ) / 2000000000000) * 2 ^ 4)
+  | _ => (((1003390241631 : ℝ) / 1000000000000) * 2 ^ 0)
 
-/-- `zSign^(htMaxCtr l)` (`[756428, 790811, 890297, 1068357]`). -/
 noncomputable def zRr : Nat → ℝ
-  | 0 => ((18381203 : ℝ) / 15625000 * 2 ^ 3)
-  | 1 => ((325088911 : ℝ) / 250000000 * 2 ^ 3)
-  | 2 => ((1746767387 : ℝ) / 1000000000 * 2 ^ 3)
-  | _ => ((370207557 : ℝ) / 250000000 * 2 ^ 4)
+  | 0 => (((4607874942057 : ℝ) / 4000000000000) * 2 ^ 2)
+  | 1 => (((3126462579943 : ℝ) / 2000000000000) * 2 ^ 2)
+  | 2 => (((2544983406779 : ℝ) / 2000000000000) * 2 ^ 3)
+  | _ => (((11830614653573 : ℝ) / 8000000000000) * 2 ^ 4)
 
+noncomputable def zSibR : Nat → ℝ
+  | 0 => (((1004069667961 : ℝ) / 1000000000000) * 2 ^ 0)
+  | 1 => (((1004069667961 : ℝ) / 1000000000000) * 2 ^ 0)
+  | 2 => (((1003390241631 : ℝ) / 1000000000000) * 2 ^ 0)
+  | _ => (((1 : ℝ) / 1) * 2 ^ 0)
+
+set_option exponentiation.threshold 2048 in
 theorem zT_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htTreeCost l ≤ ENNReal.ofReal (zTr l) := by
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl
-  · exact zSign_pow_le _ 2 215 _ (by norm_num) (by unfold htTreeCost BUDGET_SIGN; norm_num) (by norm_num)
-  · exact zSign_pow_le _ 2 215 _ (by norm_num) (by unfold htTreeCost BUDGET_SIGN; norm_num) (by norm_num)
-  · exact zSign_pow_le _ 4 32 _ (by norm_num) (by unfold htTreeCost BUDGET_SIGN; norm_num) (by norm_num)
-  · have h1 : zSign ^ htTreeCost 3 ≤ ENNReal.ofReal ((502714951 : ℝ) / 500000000 * 2 ^ 0) :=
-      zSign_pow_le _ 0 2 _ (by norm_num) (by unfold htTreeCost BUDGET_SIGN; norm_num) (by norm_num)
-    simpa [zTr] using h1
+  · unfold zTr
+    exact zSign_pow_le _ 2 858 _ (by norm_num)
+      (by unfold htTreeCost BUDGET_SIGN; norm_num) (by norm_num)
+  · unfold zTr
+    exact zSign_pow_le _ 2 858 _ (by norm_num)
+      (by unfold htTreeCost BUDGET_SIGN; norm_num) (by norm_num)
+  · unfold zTr
+    exact zSign_pow_le _ 4 125 _ (by norm_num)
+      (by unfold htTreeCost BUDGET_SIGN; norm_num) (by norm_num)
+  · unfold zTr
+    exact zSign_pow_le _ 0 5 _ (by norm_num)
+      (by unfold htTreeCost BUDGET_SIGN; norm_num) (by norm_num)
 
-/-- `zSign^(htSibCost l)` (`htSibCost = [1296, 1296, 941, 0]`). -/
-noncomputable def zSibR (l : Nat) : ℝ := if l < 3 then (100543 : ℝ) / 100000 else 1
-
-theorem zSibR_nonneg (l : Nat) : 0 ≤ zSibR l := by unfold zSibR; split_ifs <;> norm_num
-
-theorem zSib_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htSibCost l ≤ ENNReal.ofReal (zSibR l) := by
-  have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
-  rcases hcases with rfl | rfl | rfl | rfl
-  · have h1 := zSign_pow_le (htSibCost 0) 0 2 (zSibR 0) (zSibR_nonneg 0)
-      (by unfold htSibCost htMerged htLeafBlocks BUDGET_SIGN; norm_num) (by unfold zSibR; norm_num)
-    simpa using h1
-  · have h1 := zSign_pow_le (htSibCost 1) 0 2 (zSibR 1) (zSibR_nonneg 1)
-      (by unfold htSibCost htMerged htLeafBlocks BUDGET_SIGN; norm_num) (by unfold zSibR; norm_num)
-    simpa using h1
-  · have h1 := zSign_pow_le (htSibCost 2) 0 2 (zSibR 2) (zSibR_nonneg 2)
-      (by unfold htSibCost htMerged htLeafBlocks BUDGET_SIGN; norm_num) (by unfold zSibR; norm_num)
-    simpa using h1
-  · simp [htSibCost, htMerged, zSibR]
-
+set_option exponentiation.threshold 2048 in
 theorem zR_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htMaxCtr l ≤ ENNReal.ofReal (zRr l) := by
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl
-  · exact zSign_pow_le _ 3 60 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
-  · exact zSign_pow_le _ 3 97 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
-  · exact zSign_pow_le _ 3 206 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
-  · exact zSign_pow_le _ 4 145 _ (by norm_num) (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · unfold zRr
+    exact zSign_pow_le _ 2 209 _ (by norm_num)
+      (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · unfold zRr
+    exact zSign_pow_le _ 2 660 _ (by norm_num)
+      (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · unfold zRr
+    exact zSign_pow_le _ 3 356 _ (by norm_num)
+      (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
+  · unfold zRr
+    exact zSign_pow_le _ 4 578 _ (by norm_num)
+      (by unfold htMaxCtr htRadix BUDGET_SIGN; norm_num) (by norm_num)
 
+set_option exponentiation.threshold 2048 in
+theorem zSib_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htSibCost l ≤ ENNReal.ofReal (zSibR l) := by
+  have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
+  rcases hcases with rfl | rfl | rfl | rfl
+  · unfold zSibR
+    exact zSign_pow_le _ 0 6 _ (by norm_num)
+      (by unfold htSibCost htMerged htLeafBlocks BUDGET_SIGN; norm_num) (by norm_num)
+  · unfold zSibR
+    exact zSign_pow_le _ 0 6 _ (by norm_num)
+      (by unfold htSibCost htMerged htLeafBlocks BUDGET_SIGN; norm_num) (by norm_num)
+  · unfold zSibR
+    exact zSign_pow_le _ 0 5 _ (by norm_num)
+      (by unfold htSibCost htMerged htLeafBlocks BUDGET_SIGN; norm_num) (by norm_num)
+  · unfold zSibR
+    exact zSign_pow_le _ 0 0 _ (by norm_num)
+      (by unfold htSibCost htMerged htLeafBlocks BUDGET_SIGN; norm_num) (by norm_num)
+
+theorem zSibR_nonneg (l : Nat) : 0 ≤ zSibR l := by unfold zSibR; split <;> norm_num
 theorem zTr_nonneg (l : Nat) : 0 ≤ zTr l := by unfold zTr; split <;> norm_num
 theorem zRr_nonneg (l : Nat) : 0 ≤ zRr l := by unfold zRr; split <;> norm_num
 
@@ -233,11 +254,11 @@ theorem HB_le_hbR (L0 : Nat) {x : ℝ} (hx : 0 ≤ x) :
     · refine ⟨crude_step hl ih2 hx ih1, ?_⟩
       exact mul_nonneg (zSibR_nonneg _) (mul_nonneg (zRr_nonneg _) (add_nonneg (mul_nonneg (zTr_nonneg _) ih2) hx))
 
-/-- Affine coefficients (exact): `hbR 0 4 x = a0 + b0 x` (fresh attempt), `hbR 2 4 x = a2 + b2 x` (danger). -/
-noncomputable def a0R : ℝ := ((3412818136625806872715692532748578304941087663325605277269914512519740796284075596431061 : ℝ) / 1953125000000000000000000000000000000000000000000000000000000000000000000000000000000)
-noncomputable def b0R : ℝ := ((4922082278639828347605019552190471311699689789768587337766938743439276295945993 : ℝ) / 65536000000000000000000000000000000000000000000000000000000000000000000000000000000)
-noncomputable def a2R : ℝ := ((14840068306800843622324147595353790060729264955279573467275477320103565952862771603137 : ℝ) / 119209289550781250000000000000000000000000000000000000000000000000000000000000000)
-noncomputable def b2R : ℝ := ((2872114875200397125707252026668006347172745848161789711893521793641598158088678181 : ℝ) / 4000000000000000000000000000000000000000000000000000000000000000000000000000000)
+/-- Affine coefficients for the fresh and previously queried branches. -/
+noncomputable def a0R : ℝ := ((215921268408579621071709724574084362469398291605140941304166797807590050830397301903809774212788793394802044262922391570693 : ℝ) / 125000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)
+noncomputable def b0R : ℝ := ((36733983814016905730494684800627380232496563584180388376993576684308075180078181033315839645261113190893120169387921 : ℝ) / 67108864000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)
+noncomputable def a2R : ℝ := ((2263580836102142971601775792581320715741057385209322465264640074171253424889209766559874679983306290529465447688574890718954366107 : ℝ) / 62500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)
+noncomputable def b2R : ℝ := ((7124086782027521704314223757543274197961243896909128990717258519065083076417037854042114613142373729790659384122820049952801679 : ℝ) / 33554432000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)
 
 theorem hbR0_eq (x : ℝ) : hbR 0 D_LAYERS x = a0R + b0R * x := by
   simp only [hbR, D_LAYERS, zSibR, Sr, zTr, zRr, htPrBits, a0R, b0R]

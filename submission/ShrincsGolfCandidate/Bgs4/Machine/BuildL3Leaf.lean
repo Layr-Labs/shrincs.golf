@@ -1,13 +1,12 @@
-import ShrincsGolfCandidate.Bgs4.Machine.SignBuildOneLeaf
+import ShrincsGolfCandidate.Bgs4.Machine.BuildOneLeaf
 import ShrincsGolfCandidate.Bgs4.Machine.SignLeafPrf
-import ShrincsGolfCandidate.Bgs4.Machine.SignAddresses
 import ShrincsGolfCandidate.Bgs4.Machine.BuildL3Cache
 
 /-!
 # Wave 9B Layer-3 Target-Leaf Signer (`BuildL3Leaf.lean`)
 
 Proves `htSignL3Leaf_spec` for `ht_sign_l3_leaf` (`signCode[1960..2018)`, 58 words at
-`AutoLayout.SG_PC_ht_sign_l3_leaf = 0x2ea0`):
+`AutoLayout.SG_PC_ht_sign_l3_leaf = 0x2e54`):
 1. Runs the 11 pairs of WOTS chains (`22` chains, `42 - vf ci` steps each = `532` hash blocks),
    lockstep-simulating `Scheme.leafSkipM skSeed 3 0 leaf vf` and writing each revealed node into
    `NARR[chainIdxNat 3 ob s1 ci]`.
@@ -23,12 +22,11 @@ open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.SignBase
-open ShrincsGolfCandidate.Bgs4.Machine.SignAddresses
-open ShrincsGolfCandidate.Bgs4.Machine.SignBuildTree
+open ShrincsGolfCandidate.Bgs4.Machine.Base
+open ShrincsGolfCandidate.Bgs4.Machine.BuildTree
 open ShrincsGolfCandidate.Bgs4.Machine.BuildL3Cache
 open ShrincsGolfCandidate.Bgs4.Machine.SignLeafPrf
-open ShrincsGolfCandidate.Bgs4.Machine.SignBuildOneLeaf (hbolEpi_spec)
+open ShrincsGolfCandidate.Bgs4.Machine.BuildOneLeaf (hbolEpi_spec)
 
 set_option maxRecDepth 4000
 set_option linter.unusedSimpArgs false
@@ -41,11 +39,11 @@ def hsl3Code : List (BitVec 32) := [
   0x000a0b13#32, 0x00000c13#32, 0x001c7293#32, 0x00029663#32, 0x0c000fef#32, 0x0140006f#32,
   0x00003337#32, 0xa0030313#32, 0x00033703#32, 0x00833783#32, 0x00000813#32, 0x00c49513#32,
   0x010b1393#32, 0x00756533#32, 0x01cc1393#32, 0x00756533#32, 0x00090593#32, 0x000012b7#32,
-  0x30028293#32, 0x018282b3#32, 0x0002c303#32, 0x406d86b3#32, 0x00000613#32, 0x94cff0ef#32,
+  0x30028293#32, 0x018282b3#32, 0x0002c303#32, 0x406d86b3#32, 0x00000613#32, 0x9b4ff0ef#32,
   0x000012b7#32, 0x38028293#32, 0x0002b283#32, 0x00848513#32, 0x005c0863#32, 0x0182b333#32,
-  0x406c0533#32, 0x01550533#32, 0xa04ff0ef#32, 0x001c0c13#32, 0xf9ac40e3#32, 0x00000c13#32,
+  0x406c0533#32, 0x01550533#32, 0xa6cff0ef#32, 0x001c0c13#32, 0xf9ac40e3#32, 0x00000c13#32,
   0x00900c93#32, 0x200a0e13#32, 0x001e4313#32, 0x00531313#32, 0x000802b7#32, 0x006282b3#32,
-  0x0002b703#32, 0x0082b783#32, 0x0102b803#32, 0x01840533#32, 0x9ccff0ef#32, 0x001c0c13#32,
+  0x0002b703#32, 0x0082b783#32, 0x0102b803#32, 0x01840533#32, 0xa34ff0ef#32, 0x001c0c13#32,
   0x001e5e13#32, 0xfd9c4ae3#32, 0x01813b03#32, 0xf09ff06f#32]
 
 abbrev HSL3 : Word := AutoLayout.SG_PC_ht_sign_l3_leaf
@@ -126,23 +124,23 @@ private theorem hsl3MemNilAuthNext : hsl3SymAuthNext.res.st.mem = [] := rfl
 private theorem hsl3MemNilEpi : hsl3SymEpi.res.st.mem = [] := rfl
 
 private theorem hsl3Code_26 : hsl3Code[26]? = some 0x0002c303#32 := rfl
-private theorem hsl3Code_29 : hsl3Code[29]? = some 0x94cff0ef#32 := rfl
-private theorem hsl3Code_38 : hsl3Code[38]? = some 0xa04ff0ef#32 := rfl
-private theorem hsl3Code_52 : hsl3Code[52]? = some 0x9ccff0ef#32 := rfl
+private theorem hsl3Code_29 : hsl3Code[29]? = some 0x9b4ff0ef#32 := rfl
+private theorem hsl3Code_38 : hsl3Code[38]? = some 0xa6cff0ef#32 := rfl
+private theorem hsl3Code_52 : hsl3Code[52]? = some 0xa34ff0ef#32 := rfl
 
 private theorem hsl3CallRC (s : MachineState) (hpc : s.pc = HSL3 + BitVec.ofNat 64 (4 * 29)) :
     Steps signImage s 1 1 ((s.setReg .x1 (HSL3 + BitVec.ofNat 64 (4 * 30))).setPC AutoLayout.SG_PC_run_chain) :=
-  jal_step_of_word (w := 0x94cff0ef#32) (off := 0x1ff14c#21)
+  jal_step_of_word (w := 0x9b4ff0ef#32) (off := 0x1ff1b4#21)
     (CodeAt.fetch_at codeAt_hsl3 29 _ hsl3Code_29 s hpc) rfl hpc (by decide) (by decide)
 
 private theorem hsl3CallWsn1 (s : MachineState) (hpc : s.pc = HSL3 + BitVec.ofNat 64 (4 * 38)) :
     Steps signImage s 1 1 ((s.setReg .x1 (HSL3 + BitVec.ofNat 64 (4 * 39))).setPC AutoLayout.SG_PC_write_sig_node) :=
-  jal_step_of_word (w := 0xa04ff0ef#32) (off := 0x1ff204#21)
+  jal_step_of_word (w := 0xa6cff0ef#32) (off := 0x1ff26c#21)
     (CodeAt.fetch_at codeAt_hsl3 38 _ hsl3Code_38 s hpc) rfl hpc (by decide) (by decide)
 
 private theorem hsl3CallWsn2 (s : MachineState) (hpc : s.pc = HSL3 + BitVec.ofNat 64 (4 * 52)) :
     Steps signImage s 1 1 ((s.setReg .x1 (HSL3 + BitVec.ofNat 64 (4 * 53))).setPC AutoLayout.SG_PC_write_sig_node) :=
-  jal_step_of_word (w := 0x9ccff0ef#32) (off := 0x1ff1cc#21)
+  jal_step_of_word (w := 0xa34ff0ef#32) (off := 0x1ff234#21)
     (CodeAt.fetch_at codeAt_hsl3 52 _ hsl3Code_52 s hpc) rfl hpc (by decide) (by decide)
 
 /-- Clobber list of `ht_sign_l3_leaf` (preserves `sp, s0..s5, s6, s7, s8, s9, s10, s11, gp, tp`). -/
@@ -433,13 +431,13 @@ theorem hsl3ChainBody_spec
       have hnarr_eq : NarrEqExcept (fun j => j = chainIdxNat 3 ob s1 ci) s t := fun a ha1 _ hout => by
         have hout' := hout (chainIdxNat 3 ob s1 ci) rfl
         have hne_off : ∀ off ≤ 16, a ≠ narrW (chainIdxNat 3 ob s1 ci) off := fun off hoff heq => by
-          have := SignBase.narrW_toNat (idx := chainIdxNat 3 ob s1 ci) (k := off) hidx_lt (by omega)
+          have := Base.narrW_toNat (idx := chainIdxNat 3 ob s1 ci) (k := off) hidx_lt (by omega)
           rw [heq] at hout'; omega
         rw [hmemNext, hwOther a (hne_off 0 (by omega)) (hne_off 8 (by omega)) (hne_off 16 (by omega)),
           hmem_s_u3 a (by omega)]
       have hhigh_t : HighMemEqOutside [(0x1000, 0x1040), (0x1200, 0x1220)] s t := fun a ha hout => by
         have hnot_narr : ∀ off ≤ 16, a ≠ narrW (chainIdxNat 3 ob s1 ci) off := fun off hoff heq => by
-          have htn := SignBase.narrW_toNat (idx := chainIdxNat 3 ob s1 ci) (k := off) hidx_lt (by omega)
+          have htn := Base.narrW_toNat (idx := chainIdxNat 3 ob s1 ci) (k := off) hidx_lt (by omega)
           rw [heq] at ha; unfold N_NARR at hidx_lt; omega
         rw [hmemNext, hwOther a (hnot_narr 0 (by omega)) (hnot_narr 8 (by omega)) (hnot_narr 16 (by omega)),
           hmem23, hmemIdx, hmemRC a hout, hmem02]
@@ -972,7 +970,7 @@ theorem hsl3AuthLoop_spec
           (hregsNext.mono (by decide)) (fun _ h => h) (fun _ h => h)
       have hhighStep : HighMemEqOutside [] s s4 := fun a ha _ => by
         have hnot_narr : ∀ off ≤ 16, a ≠ narrW (ab + h) off := fun off hoff heq => by
-          have htn := SignBase.narrW_toNat (idx := ab + h) (k := off) (by omega) (by omega)
+          have htn := Base.narrW_toNat (idx := ab + h) (k := off) (by omega) (by omega)
           rw [heq] at ha; unfold N_NARR at hab; omega
         rw [hmemNext, hwOther a (hnot_narr 0 (by omega)) (hnot_narr 8 (by omega)) (hnot_narr 16 (by omega)),
           hmem12, hmemLoad]
@@ -983,7 +981,7 @@ theorem hsl3AuthLoop_spec
       have hnarrEqStep : NarrEqExcept (fun idx => idx = ab + h) s s4 := fun a _ _ hout => by
         have hout' := hout (ab + h) rfl
         have hne_off : ∀ off ≤ 16, a ≠ narrW (ab + h) off := fun off hoff heq => by
-          have := SignBase.narrW_toNat (idx := ab + h) (k := off) (by omega) (by omega)
+          have := Base.narrW_toNat (idx := ab + h) (k := off) (by omega) (by omega)
           rw [heq] at hout'; omega
         rw [hmemNext, hwOther a (hne_off 0 (by omega)) (hne_off 8 (by omega)) (hne_off 16 (by omega)), hmem12, hmemLoad]
       have hcache4 : L3CacheAt s4 l3Cache :=
@@ -1004,7 +1002,7 @@ theorem hsl3AuthLoop_spec
 
 /-! ### 5. Complete specification `htSignL3Leaf_spec` -/
 
-/-- Complete specification of `ht_sign_l3_leaf` (`signImage` at `AutoLayout.SG_PC_ht_sign_l3_leaf = 0x2ea0`):
+/-- Complete specification of `ht_sign_l3_leaf` (`signImage` at `AutoLayout.SG_PC_ht_sign_l3_leaf = 0x2e54`):
     lockstep-simulates `leafSkipM skSeed 3 0 leaf vf` (`532` hash blocks), writes all 22 revealed WOTS
     nodes into `NARR[chainIdxNat 3 ob s1 ci]`, and copies `auth[3][0..8]` from `L3CacheAt s l3Cache`
     into `NARR[ab + 0 .. ab + 8]` (`0` hash blocks). -/

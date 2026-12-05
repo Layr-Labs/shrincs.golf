@@ -12,7 +12,7 @@ does not wait on EXT-7's `BgsTree.lean`.
    edge guards: `chainNodeOf`), with no bound on the step range.
 2. `NARR` wire-order index maps (`CONTRACT_2899.md` §8): `narrLeafGuard s = s`, `narrEdge s j = 13 + 6 s + j`,
    `narrForestAuth h = 141 + h`.
-3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1cb8`, `33`
+3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1c2c`, `33`
    insns) against `Scheme.bgsGuardWithSave`, deriving `thr = [depth = 6]` from the header and, for
    `saveE = some v`, storing the mid node at `NARR[sigIdx]`.
 -/

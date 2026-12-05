@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.Bgs4.Machine.SignBgs
 import ShrincsGolfCandidate.Bgs4.Machine.SignLoop
-import ShrincsGolfCandidate.Bgs4.Machine.SignSigCodec
+import ShrincsGolfCandidate.Bgs4.Machine.SigCodec
 
 /-!
 # `S = 2,899 B` signer: the memoized trial loop against `signTryLoopMemo` (`SignTrial.lean`)
@@ -23,7 +23,7 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.SignBase
+open ShrincsGolfCandidate.Bgs4.Machine.Base
 open ShrincsGolfCandidate.Bgs4.Machine.SignMemo
 open ShrincsGolfCandidate.Bgs4.Machine.SignHMsg
 open ShrincsGolfCandidate.Bgs4.Machine.SignStart
@@ -47,7 +47,7 @@ structure HtOut (s1s oths auths : List Node) (ctrs : List Nat) (t : MachineState
   len : s1s.length = 4 ∧ oths.length = 80 ∧ auths.length = 37 ∧ ctrs.length = 4
   s1 : ∀ l, l < 4 → NarrAt t (8 + l) (s1s.getD l 0)
   oth : ∀ j, j < 80 → NarrAt t (61 + j) (oths.getD j 0)
-  auth : ∀ j, j < 37 → SignSigCodec.NarrAtSign t (144 + j) (auths.getD j 0)
+  auth : ∀ j, j < 37 → SigCodec.NarrAtSign t (144 + j) (auths.getD j 0)
   ctr : ∀ l, l < 4 → t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l))) = BitVec.ofNat 64 (ctrs.getD l 0) ∧
     ctrs.getD l 0 < htMaxCtr l
 
@@ -56,14 +56,14 @@ def HtGood (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (pos HS HC : 
   (match res with
     | Sum.inl l => t.pc = AutoLayout.SG_PC_memo_reject ∧ l < 4 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧
         t.getReg .x4 = BitVec.ofNat 64 (memoIdx l pos)
-    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x157c#64 ∧ HtOut s1s oths auths ctrs t) ∧
+    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x1570#64 ∧ HtOut s1s oths auths ctrs t) ∧
   SignStatic sk msg l3Cache t ∧ (∀ a, KeepRegion a → t.getMem a = s.getMem a) ∧ c.steps ≤ HS ∧ c.cycles ≤ HC
 
 /-- What `SignHt.ht_spec` provides. -/
 def HtSpecHyp (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (HS HC : Nat) : Prop :=
   ∀ (s : MachineState) (pos : Nat) (cur : Node × Node),
-    s.pc = 0x13dc#64 → SignStatic sk msg l3Cache s → s.getReg .x4 = BitVec.ofNat 64 pos → pos < POS_LIMIT →
-    SignBgsMerkleReduce.ChildAt s cur.1 cur.2 →
+    s.pc = 0x13d4#64 → SignStatic sk msg l3Cache s → s.getReg .x4 = BitVec.ofNat 64 pos → pos < POS_LIMIT →
+    BgsMerkleReduce.ChildAt s cur.1 cur.2 →
     SimRun signImage s (signHtLoopE (skSeedOf sk) l3Cache D_LAYERS pos cur [] [] [] []) HS (HtGood sk msg l3Cache pos HS HC s)
 
 /-! ### 2. The loop -/
@@ -72,8 +72,8 @@ def HtSpecHyp (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (HS HC : N
 def LoopGood (sk : SecretKey) (msg : Message) (l3Cache : MerkleTree) (t : MachineState) : Option SignRes → Prop
   | none => t.pc = AutoLayout.SG_PC_sign_fail
   | some (r, fts, (s1s, oths, auths, ctrs)) =>
-      t.pc = 0x157c#64 ∧ SignStatic sk msg l3Cache t ∧ NarrAt t 12 (r.setWidth 129) ∧ fts.length = 59 ∧
-      (∀ k, k < 59 → NarrAt t (SignBgsTree.narrOfBgs k) (fts.getD k 0)) ∧ HtOut s1s oths auths ctrs t
+      t.pc = 0x1570#64 ∧ SignStatic sk msg l3Cache t ∧ NarrAt t 12 (r.setWidth 129) ∧ fts.length = 59 ∧
+      (∀ k, k < 59 → NarrAt t (BgsTree.narrOfBgs k) (fts.getD k 0)) ∧ HtOut s1s oths auths ctrs t
 
 /-! SIGN-CAP budget: a cheap trial costs `TRS` steps (`TRC` cycles); at most `REJ_CAP + 1` trials run the
 expensive part (forest + hypertree + reject tail, `EXS` / `EXC`), so the loop from `(fuel, k)` costs at most
@@ -119,9 +119,9 @@ theorem narr_keep_region {s t : MachineState} {j : Nat} {nd : Node}
   exact ⟨(key 0 (by omega)).trans h.1, (key 8 (by omega)).trans h.2.1, (key 16 (by omega)).trans h.2.2⟩
 
 theorem narrOfBgs_range (k : Nat) (hk : k < 59) :
-    SignBgsTree.narrOfBgs k < 8 ∨ (12 ≤ SignBgsTree.narrOfBgs k ∧ SignBgsTree.narrOfBgs k ≤ 60) ∨
-      (141 ≤ SignBgsTree.narrOfBgs k ∧ SignBgsTree.narrOfBgs k ≤ 143) := by
-  unfold SignBgsTree.narrOfBgs SignBgsTree.narrEdge SignBgsTree.narrLeafGuard SignBgsTree.narrForestAuth
+    BgsTree.narrOfBgs k < 8 ∨ (12 ≤ BgsTree.narrOfBgs k ∧ BgsTree.narrOfBgs k ≤ 60) ∨
+      (141 ≤ BgsTree.narrOfBgs k ∧ BgsTree.narrOfBgs k ≤ 143) := by
+  unfold BgsTree.narrOfBgs BgsTree.narrEdge BgsTree.narrLeafGuard BgsTree.narrForestAuth
   split_ifs <;> omega
 
 /-- Addresses that the forest phase does not write. -/

@@ -99,7 +99,7 @@ private theorem bboMergePreLeft_spec
     (hl : layer < 16) (hh : h ≤ 5) (hbn : 2 * base + 1 < 64)
     (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
     (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 93))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 96))
     (hsp : s.getReg .x2 = sp1)
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
@@ -119,7 +119,7 @@ private theorem bboMergePreLeft_spec
       k ≤ (if (mergeSaveL h base targetLeaf cw).isSome then 40 else 35) ∧
       Steps signImage s k k t ∧
       t.pc = AutoLayout.SG_PC_bgs_edge_guard ∧
-      t.getReg .x1 = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 128) ∧
+      t.getReg .x1 = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 131) ∧
       t.getReg .x26 = BitVec.ofNat 64 (5 - h) ∧
       t.getReg .x27 = bboMergeS11 h targetLeaf ∧
       t.getReg .x10 = packHdr0 TAG_CIRCUIT KIND_BGS_GUARD layer (2 * base) (5 - h) 0 0 ∧
@@ -141,10 +141,10 @@ private theorem bboMergePreLeft_spec
       MemEqOutside [(sp1.toNat + 56, sp1.toNat + 80)] s t := by
   have hmem_const : MEMORY_BYTES = 0x1000000 := rfl
   -- 1. bboBlkClimbChk (107..109, 2 steps)
-  have hst0 := symRun_reloc bboSymClimbChk bboIndepClimbChk (bboSub 93 2 (by omega)) s hpc trivial
+  have hst0 := symRun_reloc bboSymClimbChk bboIndepClimbChk (bboSub 96 2 (by omega)) s hpc trivial
   set s1 := bboSymClimbChk.res.st.toState s
-    (bboSymClimbChk.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 93) - 0x1000#64))
-  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 95) := by
+    (bboSymClimbChk.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 96) - 0x1000#64))
+  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 98) := by
     simp only [s1, SymState.toState_pc, bboSymClimbChk.res, E.eval, CmpOp.eval, BinOp.eval, hs9]
     rw [bv_and1_eq_mod2 (by omega), show (2 * base + 1) % 2 = 1 by omega]
     simp only [show (1#64 == 0#64) = false by decide, Bool.false_eq_true, ↓reduceIte]; decide
@@ -161,9 +161,9 @@ private theorem bboMergePreLeft_spec
     exact ⟨spill_accessValid hsp_al hsp_hi (off := 72) rfl (by omega),
            spill_accessValid hsp_al hsp_hi (off := 64) rfl (by omega),
            spill_accessValid hsp_al hsp_hi (off := 56) rfl (by omega)⟩
-  have hst1 := symRun_reloc bboSymClimbHdr bboIndepClimbHdr (bboSub 95 7 (by omega)) s1 hpc1 hobl1
+  have hst1 := symRun_reloc bboSymClimbHdr bboIndepClimbHdr (bboSub 98 7 (by omega)) s1 hpc1 hobl1
   set s2 := bboSymClimbHdr.res.st.toState s1
-    (bboSymClimbHdr.res.pc.eval s1 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 95) - 0x1000#64))
+    (bboSymClimbHdr.res.pc.eval s1 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 98) - 0x1000#64))
   have hr1 : RegsPreserved [.x5, .x26, .x27] s1 s2 := SymState.regsPreserved bboPresClimbHdr s1 _
   have hm1 : MemEqOutside [(sp1.toNat + 56, sp1.toNat + 80)] s1 s2 := by
     apply SymState.memEqOutside s1 _
@@ -196,7 +196,7 @@ private theorem bboMergePreLeft_spec
     simp only [s2, SymState.toState_getReg, bboSymClimbHdr.res, RegFile.get, E.eval]
   -- 3. Optional bboBlkClimbSt (116..118, 0 or 2 steps) → arrive at s3 (idx 118)
   have hS3 : ∃ k12 s3, k12 ≤ 11 ∧ Steps signImage s k12 k12 s3 ∧
-      s3.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) ∧
+      s3.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) ∧
       s3.getReg .x26 = BitVec.ofNat 64 (5 - h) ∧
       s3.getReg .x27 = bboMergeS11 h targetLeaf ∧
       s3.getMem (sp1 + 56#64) = nodeLo0 right ∧
@@ -208,7 +208,7 @@ private theorem bboMergePreLeft_spec
     | none =>
       rw [htl] at htgt
       have hs1_19 : s1.getReg .x19 = 0xffffffffffffffff#64 := by rw [hr0 .x19 (by decide), htgt]
-      have hpc2 : s2.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) := by
+      have hpc2 : s2.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) := by
         simp only [s2, SymState.toState_pc, bboSymClimbHdr.res, E.eval, CmpOp.eval, hs1_19,
           show BitVec.slt 0xffffffffffffffff#64 0#64 = true by decide, ↓reduceIte]; decide
       exact ⟨9, s2, by omega, Steps.of_eq (hst0.trans hst1) rfl rfl, hpc2, hs2_26, hs2_27,
@@ -220,12 +220,12 @@ private theorem bboMergePreLeft_spec
       have hs1_19 : s1.getReg .x19 = BitVec.ofNat 64 tl := by rw [hr0 .x19 (by decide), hs3_reg]
       have hslt0 : BitVec.slt (BitVec.ofNat 64 tl) 0#64 = false := by
         rw [show (0#64 : Word) = BitVec.ofNat 64 0 from rfl, bv_ofNat_slt (by omega) (by decide)]; rfl
-      have hpc2 : s2.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 102) := by
+      have hpc2 : s2.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 105) := by
         simp only [s2, SymState.toState_pc, bboSymClimbHdr.res, E.eval, CmpOp.eval, hs1_19, hslt0,
           Bool.false_eq_true, ↓reduceIte]; decide
-      have hst2 := symRun_reloc bboSymClimbSt bboIndepClimbSt (bboSub 102 2 (by omega)) s2 hpc2 trivial
+      have hst2 := symRun_reloc bboSymClimbSt bboIndepClimbSt (bboSub 105 2 (by omega)) s2 hpc2 trivial
       set s3 := bboSymClimbSt.res.st.toState s2
-        (bboSymClimbSt.res.pc.eval s2 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 102) - 0x1000#64))
+        (bboSymClimbSt.res.pc.eval s2 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 105) - 0x1000#64))
       have hr2 : RegsPreserved [.x27] s2 s3 := SymState.regsPreserved bboPresClimbSt s2 _
       have hm2 : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil bboMemNilClimbSt s2 _
       have hs2_19 : s2.getReg .x19 = BitVec.ofNat 64 tl := by rw [hr1 .x19 (by decide), hs1_19]
@@ -251,10 +251,10 @@ private theorem bboMergePreLeft_spec
     exact ⟨by rw [bbo_tstack_16]; exact tstack_accessValid_off (by omega) rfl (by omega),
            by rw [bbo_tstack_8]; exact tstack_accessValid_off (by omega) rfl (by omega),
            by rw [bbo_tstack_0]; simpa using tstack_accessValid_off (slot := h) (off := 0) (by omega) rfl (by omega)⟩
-  have hst3 := symRun_reloc bboSymGlPreA bboIndepGlPreA (bboSub 104 6 (by omega)) s3 hs3_pc hobl3
+  have hst3 := symRun_reloc bboSymGlPreA bboIndepGlPreA (bboSub 107 6 (by omega)) s3 hs3_pc hobl3
   set s4 := bboSymGlPreA.res.st.toState s3
-    (bboSymGlPreA.res.pc.eval s3 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 104) - 0x1000#64))
-  have hpc4 : s4.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 110) := by
+    (bboSymGlPreA.res.pc.eval s3 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 107) - 0x1000#64))
+  have hpc4 : s4.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 113) := by
     simp only [s4, SymState.toState_pc, bboSymGlPreA.res, E.eval]; decide
   have hr3 : RegsPreserved [.x5, .x6, .x14, .x15, .x16] s3 s4 := SymState.regsPreserved bboPresGlPreA s3 _
   have hm3 : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil bboMemNilGlPreA s3 _
@@ -278,10 +278,10 @@ private theorem bboMergePreLeft_spec
       hs3_24, hsh5]
     rw [bbo_tstack_16]; exact htsk_s3.2.2
   -- 5. bboBlkGlPreB (125..137, 12 steps) + lbu a2, 0(t0) (idx 137, 1 step) + bboBlkGlChk (138..141, 3 steps)
-  have hst4 := symRun_reloc bboSymGlPreB bboIndepGlPreB (bboSub 110 11 (by omega)) s4 hpc4 trivial
+  have hst4 := symRun_reloc bboSymGlPreB bboIndepGlPreB (bboSub 113 11 (by omega)) s4 hpc4 trivial
   set s5 := bboSymGlPreB.res.st.toState s4
-    (bboSymGlPreB.res.pc.eval s4 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 110) - 0x1000#64))
-  have hpc5 : s5.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 121) := by
+    (bboSymGlPreB.res.pc.eval s4 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 113) - 0x1000#64))
+  have hpc5 : s5.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 124) := by
     simp only [s5, SymState.toState_pc, bboSymGlPreB.res, E.eval]; decide
   have hr4 : RegsPreserved [.x5, .x7, .x10, .x11] s4 s5 := SymState.regsPreserved bboPresGlPreB s4 _
   have hm4 : ∀ a, s5.getMem a = s4.getMem a := SymState.memEq_of_nil bboMemNilGlPreB s4 _
@@ -301,9 +301,9 @@ private theorem bboMergePreLeft_spec
     rw [hs5_5, capOffset (5 - h)]
     simpa only [show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero] using
       accessValid_ccap_add (5 - h) (by omega)
-  have hst5 := bboLbuAt 121 0x3202c603#32 .x12 .x5 800#12 rfl rfl s5 hpc5 hv5
+  have hst5 := bboLbuAt 124 0x3202c603#32 .x12 .x5 800#12 rfl rfl s5 hpc5 hv5
   set s6 := (s5.setReg .x12 ((s5.getByte (s5.getReg .x5 + signExtend12 800#12)).zeroExtend 64)).setPC
-    (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 122))
+    (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 125))
   have hr5 : RegsPreserved [.x12] s5 s6 :=
     (setReg_regsPreserved (by decide) s5 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
   have hm5 : ∀ a, s6.getMem a = s5.getMem a := fun a => by rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
@@ -317,9 +317,9 @@ private theorem bboMergePreLeft_spec
         rw [hm4, hm3, hm_s_s3 _ (fun r hr => by simp at hr; subst hr; left; rw [alignToDword_toNat]; omega)]
       rw [hm_b]; exact hccap (5 - h) (by omega)
     rw [hb]; exact bv_zeroExtend8_ofNat (by have := bgsCap_le_9 (5 - h); omega)
-  have hst6 := symRun_reloc bboSymGlChk bboIndepGlChk (bboSub 122 3 (by omega)) s6 rfl trivial
+  have hst6 := symRun_reloc bboSymGlChk bboIndepGlChk (bboSub 125 3 (by omega)) s6 rfl trivial
   set s7 := bboSymGlChk.res.st.toState s6
-    (bboSymGlChk.res.pc.eval s6 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 122) - 0x1000#64))
+    (bboSymGlChk.res.pc.eval s6 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 125) - 0x1000#64))
   have hr6 : RegsPreserved [.x7, .x13] s6 s7 := SymState.regsPreserved bboPresGlChk s6 _
   have hm6 : ∀ a, s7.getMem a = s6.getMem a := SymState.memEq_of_nil bboMemNilGlChk s6 _
   have hr_s3_s7 : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16] s3 s7 :=
@@ -331,11 +331,11 @@ private theorem bboMergePreLeft_spec
   have hs7_13 : s7.getReg .x13 = 0xffffffffffffffff#64 := by
     simp only [s7, SymState.toState_getReg, bboSymGlChk.res, RegFile.get, E.eval]
   -- Helper for non-saving exit from s7 (pc = idx 146)
-  have finishNoSave : s7.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 127) →
+  have finishNoSave : s7.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 130) →
       mergeSaveL h base targetLeaf cw = none →
       ∃ k t, k ≤ (if (mergeSaveL h base targetLeaf cw).isSome then 40 else 35) ∧
         Steps signImage s k k t ∧ t.pc = AutoLayout.SG_PC_bgs_edge_guard ∧
-        t.getReg .x1 = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 128) ∧
+        t.getReg .x1 = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 131) ∧
         t.getReg .x26 = BitVec.ofNat 64 (5 - h) ∧ t.getReg .x27 = bboMergeS11 h targetLeaf ∧
         t.getReg .x10 = packHdr0 TAG_CIRCUIT KIND_BGS_GUARD layer (2 * base) (5 - h) 0 0 ∧
         t.getReg .x11 = BitVec.ofNat 64 (bgsWord1 pos 0 owner) ∧
@@ -352,7 +352,7 @@ private theorem bboMergePreLeft_spec
         MemEqOutside [(sp1.toNat + 56, sp1.toNat + 80)] s t := by
     intro hpc7 hnone
     have hstC := bboCallBegLeft s7 hpc7
-    set t := (s7.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 128))).setPC AutoLayout.SG_PC_bgs_edge_guard
+    set t := (s7.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 131))).setPC AutoLayout.SG_PC_bgs_edge_guard
     have hrC : RegsPreserved [.x1] s7 t :=
       (setReg_regsPreserved (by decide) s7 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
     rw [hnone]
@@ -387,16 +387,16 @@ private theorem bboMergePreLeft_spec
     by_cases hmatch : tl / 2 ^ h = 2 * base + 1
     · have hsib : (if (tl / 2 ^ h) % 2 = 0 then tl / 2 ^ h + 1 else tl / 2 ^ h - 1) = 2 * base :=
         (sib_eq_even_iff _ _).mpr hmatch
-      have hpc7 : s7.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 125) := by
+      have hpc7 : s7.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 128) := by
         simp only [s7, SymState.toState_pc, bboSymGlChk.res, E.eval, CmpOp.eval, BinOp.eval,
           hs6_25, hs6_27, bboMergeS11]
         rw [bv_ofNat_sub1_small (by omega) (by omega), show 2 * base + 1 - 1 = 2 * base by omega, hsib]
         simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]; decide
       -- 6a. bboBlkGlSvPre (141..144, 3 steps) + lbu a3, 0(t0) (148, 1 step) + bboBlkGlSvPost (149, 1 step) + call (150, 1 step)
-      have hst7 := symRun_reloc bboSymGlSvPre bboIndepGlSvPre (bboSub 125 0 (by omega)) s7 hpc7 trivial
+      have hst7 := symRun_reloc bboSymGlSvPre bboIndepGlSvPre (bboSub 128 0 (by omega)) s7 hpc7 trivial
       set s8 := bboSymGlSvPre.res.st.toState s7
-        (bboSymGlSvPre.res.pc.eval s7 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 125) - 0x1000#64))
-      have hpc8 : s8.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 125) := by
+        (bboSymGlSvPre.res.pc.eval s7 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 128) - 0x1000#64))
+      have hpc8 : s8.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 128) := by
         simp only [s8, SymState.toState_pc, bboSymGlSvPre.res, E.eval]; decide
       have hr7 : RegsPreserved [.x5] s7 s8 := SymState.regsPreserved bboPresGlSvPre s7 _
       have hm7 : ∀ a, s8.getMem a = s7.getMem a := SymState.memEq_of_nil bboMemNilGlSvPre s7 _
@@ -408,9 +408,9 @@ private theorem bboMergePreLeft_spec
         rw [hs8_5, digitOffset (5 - h)]
         simpa only [show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero] using
           accessValid_digits_add (5 - h) (by omega)
-      have hst8 := bboLbuAt 125 0x3002c683#32 .x13 .x5 768#12 rfl rfl s8 hpc8 hv8
+      have hst8 := bboLbuAt 128 0x3002c683#32 .x13 .x5 768#12 rfl rfl s8 hpc8 hv8
       set s9 := (s8.setReg .x13 ((s8.getByte (s8.getReg .x5 + signExtend12 768#12)).zeroExtend 64)).setPC
-        (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 126))
+        (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 129))
       have hr8 : RegsPreserved [.x13] s8 s9 :=
         (setReg_regsPreserved (by decide) s8 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
       have hm8 : ∀ a, s9.getMem a = s8.getMem a := fun a => by rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
@@ -426,10 +426,10 @@ private theorem bboMergePreLeft_spec
             rw [hm7, hm_s3_s7, hm_s_s3 _ (fun r hr => by simp at hr; subst hr; left; rw [alignToDword_toNat]; omega)]
           rw [hm_b]; exact hdig (5 - h) (by omega)
         rw [hb]; exact bv_zeroExtend8_ofNat (by have := bgsCap_le_9 (5 - h); omega)
-      have hst9 := symRun_reloc bboSymGlSvPost bboIndepGlSvPost (bboSub 126 1 (by omega)) s9 rfl trivial
+      have hst9 := symRun_reloc bboSymGlSvPost bboIndepGlSvPost (bboSub 129 1 (by omega)) s9 rfl trivial
       set s10 := bboSymGlSvPost.res.st.toState s9
-        (bboSymGlSvPost.res.pc.eval s9 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 126) - 0x1000#64))
-      have hpc10 : s10.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 127) := by
+        (bboSymGlSvPost.res.pc.eval s9 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 129) - 0x1000#64))
+      have hpc10 : s10.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 130) := by
         simp only [s10, SymState.toState_pc, bboSymGlSvPost.res, E.eval]; decide
       have hr9 : RegsPreserved [.x17] s9 s10 := SymState.regsPreserved bboPresGlSvPost s9 _
       have hm9 : ∀ a, s10.getMem a = s9.getMem a := SymState.memEq_of_nil bboMemNilGlSvPost s9 _
@@ -441,7 +441,7 @@ private theorem bboMergePreLeft_spec
         simp only [s10, SymState.toState_getReg, bboSymGlSvPost.res, RegFile.get, E.eval, BinOp.eval,
           hs9_20, hs9_26, bv_ofNat_add]
       have hstC := bboCallBegLeft s10 hpc10
-      set t := (s10.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 128))).setPC AutoLayout.SG_PC_bgs_edge_guard
+      set t := (s10.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 131))).setPC AutoLayout.SG_PC_bgs_edge_guard
       have hrC : RegsPreserved [.x1] s10 t :=
         (setReg_regsPreserved (by decide) s10 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
       have hr7t : RegsPreserved [.x1, .x5, .x13, .x17] s7 t :=
@@ -491,7 +491,7 @@ private theorem bboMergeMidRight_spec
     (hl : layer < 16) (hh : h ≤ 5) (hbn : 2 * base + 1 < 64)
     (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
     (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 128))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 131))
     (hsp : s.getReg .x2 = sp1)
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
@@ -514,7 +514,7 @@ private theorem bboMergeMidRight_spec
       k ≤ (if (mergeSaveR h base targetLeaf cw).isSome then 30 else 25) ∧
       Steps signImage s k k t ∧
       t.pc = AutoLayout.SG_PC_bgs_edge_guard ∧
-      t.getReg .x1 = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 153) ∧
+      t.getReg .x1 = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 156) ∧
       t.getReg .x10 = packHdr0 TAG_CIRCUIT KIND_BGS_GUARD layer (2 * base + 1) (5 - h) 0 0 ∧
       t.getReg .x11 = BitVec.ofNat 64 (bgsWord1 pos 0 owner) ∧
       t.getReg .x12 = BitVec.ofNat 64 (bgsCap (5 - h)) ∧
@@ -538,10 +538,10 @@ private theorem bboMergeMidRight_spec
     exact ⟨by rw [bbo_tstack_16]; exact tstack_accessValid_off (by omega) rfl (by omega),
            by rw [bbo_tstack_8]; exact tstack_accessValid_off (by omega) rfl (by omega),
            by rw [bbo_tstack_0]; simpa using tstack_accessValid_off (slot := h) (off := 0) (by omega) rfl (by omega)⟩
-  have hst0 := symRun_reloc bboSymGrStore bboIndepGrStore (bboSub 128 6 (by omega)) s hpc hobl0
+  have hst0 := symRun_reloc bboSymGrStore bboIndepGrStore (bboSub 131 6 (by omega)) s hpc hobl0
   set s1 := bboSymGrStore.res.st.toState s
-    (bboSymGrStore.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 128) - 0x1000#64))
-  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 134) := by
+    (bboSymGrStore.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 131) - 0x1000#64))
+  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 137) := by
     simp only [s1, SymState.toState_pc, bboSymGrStore.res, E.eval]; decide
   have hr0 : RegsPreserved [.x5, .x6] s s1 := SymState.regsPreserved bboPresGrStore s _
   have hm0 : MemEqOutside [(0x1600 + 32 * h, 0x1600 + 32 * h + 24)] s s1 := by
@@ -584,10 +584,10 @@ private theorem bboMergeMidRight_spec
     exact ⟨spill_accessValid hsp_al hsp_hi (off := 72) rfl (by omega),
            spill_accessValid hsp_al hsp_hi (off := 64) rfl (by omega),
            spill_accessValid hsp_al hsp_hi (off := 56) rfl (by omega)⟩
-  have hst1 := symRun_reloc bboSymGrLoad bboIndepGrLoad (bboSub 134 3 (by omega)) s1 hpc1 hobl1
+  have hst1 := symRun_reloc bboSymGrLoad bboIndepGrLoad (bboSub 137 3 (by omega)) s1 hpc1 hobl1
   set s2 := bboSymGrLoad.res.st.toState s1
-    (bboSymGrLoad.res.pc.eval s1 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 134) - 0x1000#64))
-  have hpc2 : s2.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 137) := by
+    (bboSymGrLoad.res.pc.eval s1 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 137) - 0x1000#64))
+  have hpc2 : s2.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 140) := by
     simp only [s2, SymState.toState_pc, bboSymGrLoad.res, E.eval]; decide
   have hr1 : RegsPreserved [.x14, .x15, .x16] s1 s2 := SymState.regsPreserved bboPresGrLoad s1 _
   have hm1 : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil bboMemNilGrLoad s1 _
@@ -604,10 +604,10 @@ private theorem bboMergeMidRight_spec
     simp only [s2, SymState.toState_getReg, bboSymGrLoad.res, RegFile.get, E.eval, BinOp.eval, hs1_2]
     exact (hs1_sp 72 (by omega)).trans hsp72
   -- 3. bboBlkGrPreB (157..168, 11 steps) + lbu 172 + bboBlkGrChk (169..171, 2 steps)
-  have hst2 := symRun_reloc bboSymGrPreB bboIndepGrPreB (bboSub 137 10 (by omega)) s2 hpc2 trivial
+  have hst2 := symRun_reloc bboSymGrPreB bboIndepGrPreB (bboSub 140 10 (by omega)) s2 hpc2 trivial
   set s3 := bboSymGrPreB.res.st.toState s2
-    (bboSymGrPreB.res.pc.eval s2 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 137) - 0x1000#64))
-  have hpc3 : s3.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 147) := by
+    (bboSymGrPreB.res.pc.eval s2 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 140) - 0x1000#64))
+  have hpc3 : s3.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 150) := by
     simp only [s3, SymState.toState_pc, bboSymGrPreB.res, E.eval]; decide
   have hr2 : RegsPreserved [.x5, .x7, .x10, .x11] s2 s3 := SymState.regsPreserved bboPresGrPreB s2 _
   have hm2 : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil bboMemNilGrPreB s2 _
@@ -626,9 +626,9 @@ private theorem bboMergeMidRight_spec
     rw [hs3_5, capOffset (5 - h)]
     simpa only [show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero] using
       accessValid_ccap_add (5 - h) (by omega)
-  have hst3 := bboLbuAt 147 0x3202c603#32 .x12 .x5 800#12 rfl rfl s3 hpc3 hv3
+  have hst3 := bboLbuAt 150 0x3202c603#32 .x12 .x5 800#12 rfl rfl s3 hpc3 hv3
   set s4 := (s3.setReg .x12 ((s3.getByte (s3.getReg .x5 + signExtend12 800#12)).zeroExtend 64)).setPC
-    (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 148))
+    (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 151))
   have hr3 : RegsPreserved [.x12] s3 s4 :=
     (setReg_regsPreserved (by decide) s3 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
   have hm3 : ∀ a, s4.getMem a = s3.getMem a := fun a => by rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
@@ -642,9 +642,9 @@ private theorem bboMergeMidRight_spec
         rw [hm2, hm1, hm0 _ (fun r hr => by simp at hr; subst hr; left; rw [alignToDword_toNat]; omega)]
       rw [hm_b]; exact hccap (5 - h) (by omega)
     rw [hb]; exact bv_zeroExtend8_ofNat (by have := bgsCap_le_9 (5 - h); omega)
-  have hst4 := symRun_reloc bboSymGrChk bboIndepGrChk (bboSub 148 2 (by omega)) s4 rfl trivial
+  have hst4 := symRun_reloc bboSymGrChk bboIndepGrChk (bboSub 151 2 (by omega)) s4 rfl trivial
   set s5 := bboSymGrChk.res.st.toState s4
-    (bboSymGrChk.res.pc.eval s4 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 148) - 0x1000#64))
+    (bboSymGrChk.res.pc.eval s4 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 151) - 0x1000#64))
   have hr4 : RegsPreserved [.x13] s4 s5 := SymState.regsPreserved bboPresGrChk s4 _
   have hm4 : ∀ a, s5.getMem a = s4.getMem a := SymState.memEq_of_nil bboMemNilGrChk s4 _
   have hr_s_s5 : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16] s s5 :=
@@ -655,11 +655,11 @@ private theorem bboMergeMidRight_spec
     rw [hr3 .x27 (by decide), hr2 .x27 (by decide), hr1 .x27 (by decide), hr0 .x27 (by decide), hs11]
   have hs5_13 : s5.getReg .x13 = 0xffffffffffffffff#64 := by
     simp only [s5, SymState.toState_getReg, bboSymGrChk.res, RegFile.get, E.eval]
-  have finishNoSave : s5.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 152) →
+  have finishNoSave : s5.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 155) →
       mergeSaveR h base targetLeaf cw = none →
       ∃ k t, k ≤ (if (mergeSaveR h base targetLeaf cw).isSome then 30 else 25) ∧
         Steps signImage s k k t ∧ t.pc = AutoLayout.SG_PC_bgs_edge_guard ∧
-        t.getReg .x1 = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 153) ∧
+        t.getReg .x1 = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 156) ∧
         t.getReg .x10 = packHdr0 TAG_CIRCUIT KIND_BGS_GUARD layer (2 * base + 1) (5 - h) 0 0 ∧
         t.getReg .x11 = BitVec.ofNat 64 (bgsWord1 pos 0 owner) ∧
         t.getReg .x12 = BitVec.ofNat 64 (bgsCap (5 - h)) ∧
@@ -674,7 +674,7 @@ private theorem bboMergeMidRight_spec
         MemEqOutside [(0x1600 + 32 * h, 0x1600 + 32 * h + 24)] s t := by
     intro hpc5 hnone
     have hstC := bboCallBegRight s5 hpc5
-    set t := (s5.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 153))).setPC AutoLayout.SG_PC_bgs_edge_guard
+    set t := (s5.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 156))).setPC AutoLayout.SG_PC_bgs_edge_guard
     have hrC : RegsPreserved [.x1] s5 t :=
       (setReg_regsPreserved (by decide) s5 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
     rw [hnone]
@@ -705,13 +705,13 @@ private theorem bboMergeMidRight_spec
     by_cases hmatch : tl / 2 ^ h = 2 * base
     · have hsib : (if (tl / 2 ^ h) % 2 = 0 then tl / 2 ^ h + 1 else tl / 2 ^ h - 1) = 2 * base + 1 :=
         (sib_eq_odd_iff _ _).mpr hmatch
-      have hpc5 : s5.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 150) := by
+      have hpc5 : s5.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 153) := by
         simp only [s5, SymState.toState_pc, bboSymGrChk.res, E.eval, CmpOp.eval, hs4_25, hs4_27, bboMergeS11, hsib,
           bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]; decide
-      have hst5 := symRun_reloc bboSymGrSvPre bboIndepGrSvPre (bboSub 150 0 (by omega)) s5 hpc5 trivial
+      have hst5 := symRun_reloc bboSymGrSvPre bboIndepGrSvPre (bboSub 153 0 (by omega)) s5 hpc5 trivial
       set s6 := bboSymGrSvPre.res.st.toState s5
-        (bboSymGrSvPre.res.pc.eval s5 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 150) - 0x1000#64))
-      have hpc6 : s6.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 150) := by
+        (bboSymGrSvPre.res.pc.eval s5 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 153) - 0x1000#64))
+      have hpc6 : s6.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 153) := by
         simp only [s6, SymState.toState_pc, bboSymGrSvPre.res, E.eval]; decide
       have hr5 : RegsPreserved [.x5] s5 s6 := SymState.regsPreserved bboPresGrSvPre s5 _
       have hm5 : ∀ a, s6.getMem a = s5.getMem a := SymState.memEq_of_nil bboMemNilGrSvPre s5 _
@@ -723,9 +723,9 @@ private theorem bboMergeMidRight_spec
         rw [hs6_5, digitOffset (5 - h)]
         simpa only [show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero] using
           accessValid_digits_add (5 - h) (by omega)
-      have hst6 := bboLbuAt 150 0x3002c683#32 .x13 .x5 768#12 rfl rfl s6 hpc6 hv6
+      have hst6 := bboLbuAt 153 0x3002c683#32 .x13 .x5 768#12 rfl rfl s6 hpc6 hv6
       set s7 := (s6.setReg .x13 ((s6.getByte (s6.getReg .x5 + signExtend12 768#12)).zeroExtend 64)).setPC
-        (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 151))
+        (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 154))
       have hr6 : RegsPreserved [.x13] s6 s7 :=
         (setReg_regsPreserved (by decide) s6 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
       have hm6 : ∀ a, s7.getMem a = s6.getMem a := fun a => by rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
@@ -741,10 +741,10 @@ private theorem bboMergeMidRight_spec
             rw [hm5, hm_s1_s5, hm0 _ (fun r hr => by simp at hr; subst hr; left; rw [alignToDword_toNat]; omega)]
           rw [hm_b]; exact hdig (5 - h) (by omega)
         rw [hb]; exact bv_zeroExtend8_ofNat (by have := bgsCap_le_9 (5 - h); omega)
-      have hst7 := symRun_reloc bboSymGrSvPost bboIndepGrSvPost (bboSub 151 1 (by omega)) s7 rfl trivial
+      have hst7 := symRun_reloc bboSymGrSvPost bboIndepGrSvPost (bboSub 154 1 (by omega)) s7 rfl trivial
       set s8 := bboSymGrSvPost.res.st.toState s7
-        (bboSymGrSvPost.res.pc.eval s7 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 151) - 0x1000#64))
-      have hpc8 : s8.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 152) := by
+        (bboSymGrSvPost.res.pc.eval s7 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 154) - 0x1000#64))
+      have hpc8 : s8.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 155) := by
         simp only [s8, SymState.toState_pc, bboSymGrSvPost.res, E.eval]; decide
       have hr7 : RegsPreserved [.x17] s7 s8 := SymState.regsPreserved bboPresGrSvPost s7 _
       have hm7 : ∀ a, s8.getMem a = s7.getMem a := SymState.memEq_of_nil bboMemNilGrSvPost s7 _
@@ -756,7 +756,7 @@ private theorem bboMergeMidRight_spec
         simp only [s8, SymState.toState_getReg, bboSymGrSvPost.res, RegFile.get, E.eval, BinOp.eval,
           hs7_20, hs7_26, bv_ofNat_add]
       have hstC := bboCallBegRight s8 hpc8
-      set t := (s8.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 153))).setPC AutoLayout.SG_PC_bgs_edge_guard
+      set t := (s8.setReg .x1 (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 156))).setPC AutoLayout.SG_PC_bgs_edge_guard
       have hrC : RegsPreserved [.x1] s8 t :=
         (setReg_regsPreserved (by decide) s8 _).trans (setPC_regsPreserved [] _ _) (fun _ h => h) (by simp)
       have hr5t : RegsPreserved [.x1, .x5, .x13, .x17] s5 t :=
@@ -799,7 +799,7 @@ private theorem bboMergeNodePack_spec
     (pos layer owner h base : Nat) (gL gR : Node)
     (hl : layer < 16) (hh : h ≤ 5) (hbn : 2 * base + 1 < 64)
     (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 153))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 156))
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 h)
@@ -811,7 +811,7 @@ private theorem bboMergeNodePack_spec
     (htsk : TStackSlot s h gL) :
     ∃ t : MachineState,
       Steps signImage s 31 31 t ∧
-      t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 184) ∧
+      t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 187) ∧
       t.getReg .x5 = 0#64 ∧
       t.getReg .x10 = ADDR_HBUF ∧
       t.getReg .x11 = 64#64 ∧
@@ -829,10 +829,10 @@ private theorem bboMergeNodePack_spec
     exact ⟨by rw [bbo_tstack_16]; exact tstack_accessValid_off (by omega) rfl (by omega),
            by rw [bbo_tstack_8]; exact tstack_accessValid_off (by omega) rfl (by omega),
            by rw [bbo_tstack_0]; simpa using tstack_accessValid_off (slot := h) (off := 0) (by omega) rfl (by omega)⟩
-  have hstA := symRun_reloc bboSymNodeA bboIndepNodeA (bboSub 153 7 (by omega)) s hpc hoblA
+  have hstA := symRun_reloc bboSymNodeA bboIndepNodeA (bboSub 156 7 (by omega)) s hpc hoblA
   set s1 := bboSymNodeA.res.st.toState s
-    (bboSymNodeA.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 153) - 0x1000#64))
-  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 160) := by
+    (bboSymNodeA.res.pc.eval s + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 156) - 0x1000#64))
+  have hpc1 : s1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 163) := by
     simp only [s1, SymState.toState_pc, bboSymNodeA.res, E.eval]; decide
   have hrA : RegsPreserved [.x6, .x7, .x25, .x28, .x29, .x30] s s1 := SymState.regsPreserved bboPresNodeA s _
   have hmA : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil bboMemNilNodeA s _
@@ -850,10 +850,10 @@ private theorem bboMergeNodePack_spec
     simp only [s1, SymState.toState_getReg, bboSymNodeA.res, RegFile.get, E.eval, BinOp.eval,
       hs8, hsh5]; rw [bbo_tstack_16]; exact htsk.2.2
   -- 2. bboBlkNodeB (185..197, 12 steps)
-  have hstB := symRun_reloc bboSymNodeB bboIndepNodeB (bboSub 160 12 (by omega)) s1 hpc1 trivial
+  have hstB := symRun_reloc bboSymNodeB bboIndepNodeB (bboSub 163 12 (by omega)) s1 hpc1 trivial
   set s2 := bboSymNodeB.res.st.toState s1
-    (bboSymNodeB.res.pc.eval s1 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 160) - 0x1000#64))
-  have hpc2 : s2.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 172) := by
+    (bboSymNodeB.res.pc.eval s1 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 163) - 0x1000#64))
+  have hpc2 : s2.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 175) := by
     simp only [s2, SymState.toState_pc, bboSymNodeB.res, E.eval]; decide
   have hrB : RegsPreserved [.x5, .x6, .x7, .x30] s1 s2 := SymState.regsPreserved bboPresNodeB s1 _
   have hmB : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil bboMemNilNodeB s1 _
@@ -874,10 +874,10 @@ private theorem bboMergeNodePack_spec
   -- 3. bboBlkNodeC (197..210, 13 steps)
   have hoblC : bboSymNodeC.res.obligs s2 := by
     simp only [Result.obligs, bboSymNodeC.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs2_6, ADDR_HBUF]; decide
-  have hstC := symRun_reloc bboSymNodeC bboIndepNodeC (bboSub 172 12 (by omega)) s2 hpc2 hoblC
+  have hstC := symRun_reloc bboSymNodeC bboIndepNodeC (bboSub 175 12 (by omega)) s2 hpc2 hoblC
   set t := bboSymNodeC.res.st.toState s2
-    (bboSymNodeC.res.pc.eval s2 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 172) - 0x1000#64))
-  have hpcT : t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 184) := by
+    (bboSymNodeC.res.pc.eval s2 + (SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 175) - 0x1000#64))
+  have hpcT : t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 187) := by
     simp only [t, SymState.toState_pc, bboSymNodeC.res, E.eval]; decide
   have ht5 : t.getReg .x5 = 0#64 := by simp only [t, SymState.toState_getReg, bboSymNodeC.res, RegFile.get, E.eval]
   have ht10 : t.getReg .x10 = ADDR_HBUF := by
@@ -959,7 +959,7 @@ theorem bboMergeEdge_spec
     (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
     (hsb : sigBase + 6 ≤ N_NARR)
     (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 93))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 96))
     (hsp : s.getReg .x2 = sp1)
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
@@ -979,7 +979,7 @@ theorem bboMergeEdge_spec
     SimRun signImage s (bgsMergeEdgeM pos layer owner h base targetLeaf cw left right svL svR)
       (bboMergeMaxSteps h)
       (fun t res cost =>
-        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 93) ∧
+        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 96) ∧
         t.getReg .x14 = nodeLo0 (ownerRed h res.1) ∧
         t.getReg .x15 = nodeLo1 (ownerRed h res.1) ∧
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed h res.1)) ∧
@@ -1069,7 +1069,7 @@ theorem bboMergeEdge_spec
           else pure (root, []))
     (m₂ := 30 + (62 + 26 * bgsCap (5 - h)) + 54)
     (P₂ := fun _ gpL _ t res cRest =>
-      t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 93) ∧
+      t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 96) ∧
       t.getReg .x14 = nodeLo0 (ownerRed h res.1) ∧
       t.getReg .x15 = nodeLo1 (ownerRed h res.1) ∧
       t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed h res.1)) ∧
@@ -1091,7 +1091,7 @@ theorem bboMergeEdge_spec
       cRest.blocks = bgsCap (5 - h) + 1 ∧
       cRest.calls = bgsCap (5 - h) + 1)
     hRunL (fun u1 gpL _ ⟨cEGL, ⟨hu1_pc, hu1_14, hu1_15, hu1_16, hrEGL, hmEGL, _, _, _, _⟩, _, _⟩ _ => by
-      have hu1_pc' : u1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 128) := by
+      have hu1_pc' : u1.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 131) := by
         rw [hu1_pc, hs1_ra]; exact bv_and_not1_even (by decide)
       have hr_s_u1 : RegsPreserved bboMergeClob s u1 :=
         hrL.trans hrEGL (by decide) (by decide)
@@ -1204,7 +1204,7 @@ theorem bboMergeEdge_spec
               else pure (root, []))
         (m₂ := 54)
         (P₂ := fun _ gpR _ t res cN =>
-          t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 93) ∧
+          t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 96) ∧
           t.getReg .x14 = nodeLo0 (ownerRed h res.1) ∧
           t.getReg .x15 = nodeLo1 (ownerRed h res.1) ∧
           t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed h res.1)) ∧
@@ -1223,7 +1223,7 @@ theorem bboMergeEdge_spec
                   res.2 = [] ∧ MemEqOutside (bboMergeMem sp1 h) s t) ∧
           cN = ⟨52, 184, 1, 1⟩)
         hRunR (fun u3 gpR _ ⟨cEGR, ⟨hu3_pc, hu3_14, hu3_15, hu3_16, hrEGR, hmEGR, _, _, _, _⟩, _, _⟩ _ => by
-          have hu3_pc' : u3.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 153) := by
+          have hu3_pc' : u3.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 156) := by
             rw [hu3_pc, hu2_ra]; exact bv_and_not1_even (by decide)
           have hr_u1_u3 : RegsPreserved bboMergeClob u1 u3 :=
             hrR.trans hrEGR (by decide) (by decide)
@@ -1255,11 +1255,11 @@ theorem bboMergeEdge_spec
               (by rw [hrEGR .x26 (by decide), hrR .x26 (by decide), hrEGL .x26 (by decide), hs1_26])
               hu3_14 hu3_15 hu3_16 hu3_tsk
           have hfEc : fetch signImage u4 = some (.base .ECALL) := by
-            rw [CodeAt.fetch_at codeAt_bgsBuildOwner_sign 184 0x00000073#32 bboEcallNode u4 hu4_pc, decode_ecall]
+            rw [CodeAt.fetch_at codeAt_bgsBuildOwner_sign 187 0x00000073#32 bboEcallNode u4 hu4_pc, decode_ecall]
           have hHashN := SimRun.steps_then hstNP (SimRun.of_hash hfEc hu4_5 hvalN hqN)
           have hPostN := SimRun.then_exists
             (Q := fun w ans _ t =>
-              t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 93) ∧
+              t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 96) ∧
               t.getReg .x14 = nodeLo0 (ownerRed h ans) ∧
               t.getReg .x15 = nodeLo1 (ownerRed h ans) ∧
               t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed h ans)) ∧
@@ -1269,7 +1269,7 @@ theorem bboMergeEdge_spec
             (k := 20) (cyc := 23) hHashN
             (fun w ans _ ⟨_, ⟨hw_eq, _⟩, _, _⟩ _ => by
               subst hw_eq
-              have hpcW : (writeHash u4 ans).pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 185) := by
+              have hpcW : (writeHash u4 ans).pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 188) := by
                 rw [writeHash_pc, hu4_pc]; decide
               have hww := writeHash_getMem_words u4 ans
               rw [hu4_12] at hww

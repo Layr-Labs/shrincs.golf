@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.Bgs4.Machine.SignBuildTreeDefs
+import ShrincsGolfCandidate.Bgs4.Machine.BuildTreeDefs
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.SignLeafPrf
 
@@ -8,8 +8,8 @@ open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
-open ShrincsGolfCandidate.Bgs4.Machine.SignBase
-open ShrincsGolfCandidate.Bgs4.Machine.SignBuildTree
+open ShrincsGolfCandidate.Bgs4.Machine.Base
+open ShrincsGolfCandidate.Bgs4.Machine.BuildTree
 
 set_option maxRecDepth 10000
 set_option linter.unusedSimpArgs false
@@ -22,7 +22,7 @@ private theorem not_mem_of_sub {r : Reg} {small large : List Reg} (h : r ∉ lar
     in `a4/a5` and saves the second seed in `ADDR_ODD_SEED`. `t6` is the link. -/
 abbrev PRF_PAIR : Word := AutoLayout.SG_PC_leaf_prf_pair
 
-def prfPairCode : List (BitVec 32) := (signCode.drop 2018).take 33
+def prfPairCode : List (BitVec 32) := (signCode.drop 1965).take 33
 
 set_option maxRecDepth 100000 in
 theorem codeAt_prfPair : CodeAt signImage PRF_PAIR prfPairCode :=

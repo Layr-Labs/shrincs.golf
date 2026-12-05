@@ -109,18 +109,18 @@ theorem htL_ge_20 (layer : Nat) : 20 ≤ htL layer := by
 /-! ### 2. Code slices and symbolic blocks of `hbt_pad_leaf` -/
 
 theorem padCode_sub {image : Image} {pb : Word} (h : CodeAt image pb hbtPadCode) (i len : Nat)
-    (hi : i + len ≤ 39) :
+    (hi : i + len ≤ 40) :
     CodeAt image (pb + BitVec.ofNat 64 (4 * i)) ((hbtPadCode.drop i).take len) :=
   CodeAt.sub h i len (by rw [hbtPadCode_len]; exact hi)
 
 /-- `rel 0..20`: the PRF block in `HBUF` + `HASH` arguments (`ecall` at `rel 21`). -/
-def hbtBlkPadA : List (BitVec 32) := (hbtPadCode.drop 0).take 20
+def hbtBlkPadA : List (BitVec 32) := (hbtPadCode.drop 0).take 21
 /-- `rel 22..35`: `EBUF[0..1] ← HOUT`, `t3 = EBUF + 32`, `t4 = EBUF + 16·L`. -/
-def hbtBlkPadB : List (BitVec 32) := (hbtPadCode.drop 21).take 14
+def hbtBlkPadB : List (BitVec 32) := (hbtPadCode.drop 22).take 14
 /-- `rel 36..38`: `hpl_zero` (`sd zero, 0(t3); addi t3, t3, 8; bltu t3, t4, hpl_zero`). -/
-def hbtBlkPadZ : List (BitVec 32) := (hbtPadCode.drop 35).take 3
+def hbtBlkPadZ : List (BitVec 32) := (hbtPadCode.drop 36).take 3
 /-- `rel 39`: `li s9, 0` (hi mask of the pad endpoints). -/
-def hbtBlkPadC : List (BitVec 32) := (hbtPadCode.drop 38).take 1
+def hbtBlkPadC : List (BitVec 32) := (hbtPadCode.drop 39).take 1
 
 set_option maxRecDepth 8000 in
 shrincs_block hbtSymPadA := symRun {} hbtBlkPadA 0x1000#64 24
@@ -148,7 +148,7 @@ theorem hbtPresPadC : regFilePreserved [.x25] hbtSymPadC.res.st.regs = true := b
 theorem hbtMemNilPadC : hbtSymPadC.res.st.mem = [] := rfl
 
 set_option maxRecDepth 8000 in
-theorem hbtPadCode_21 : hbtPadCode[20]? = some 0x00000073#32 := rfl
+theorem hbtPadCode_21 : hbtPadCode[21]? = some 0x00000073#32 := rfl
 
 /-! ### 3. The `EBUF` zero loop `hpl_zero` -/
 
@@ -157,12 +157,12 @@ theorem hbtPadZeroLoop_spec {image : Image} {pb : Word} (hpcode : CodeAt image p
     (nW : Nat) (hW : nW ≤ 44) :
     ∀ (rem done : Nat) (s : MachineState),
       1 ≤ rem → done + rem = nW →
-      s.pc = pb + BitVec.ofNat 64 (4 * 35) →
+      s.pc = pb + BitVec.ofNat 64 (4 * 36) →
       s.getReg .x28 = BitVec.ofNat 64 (0x2820 + 8 * done) →
       s.getReg .x29 = BitVec.ofNat 64 (0x2820 + 8 * nW) →
       ∃ t : MachineState,
         Steps image s (3 * rem) (3 * rem) t ∧
-        t.pc = pb + BitVec.ofNat 64 (4 * 38) ∧
+        t.pc = pb + BitVec.ofNat 64 (4 * 39) ∧
         (∀ j < rem, t.getMem (BitVec.ofNat 64 (0x2820 + 8 * (done + j))) = 0#64) ∧
         RegsPreserved [.x28] s t ∧
         MemEqOutside [(0x2820 + 8 * done, 0x2820 + 8 * nW)] s t := by
@@ -171,7 +171,7 @@ theorem hbtPadZeroLoop_spec {image : Image} {pb : Word} (hpcode : CodeAt image p
   | zero => intro _ _ h1; omega
   | succ rem' ih =>
     intro done s _ hsum hpc hx28 hx29
-    have hsub := padCode_sub hpcode 35 3 (by decide)
+    have hsub := padCode_sub hpcode 36 3 (by decide)
     have haDst : (BitVec.ofNat 64 (0x2820 + 8 * done)).toNat = 0x2820 + 8 * done := by
       simp only [BitVec.toNat_ofNat]; omega
     have hobl : hbtSymPadZ.res.obligs s := by
@@ -180,7 +180,7 @@ theorem hbtPadZeroLoop_spec {image : Image} {pb : Word} (hpcode : CodeAt image p
     have hst1 := symRun_reloc hbtSymPadZ hbtIndepPadZ hsub s hpc hobl
     have hz_st : hbtSymPadZ.res.steps = 3 := rfl
     have hz_cy : hbtSymPadZ.res.cycles = 3 := rfl
-    set s1 := hbtSymPadZ.res.st.toState s (hbtSymPadZ.res.pc.eval s + (pb + BitVec.ofNat 64 (4 * 35) - 0x1000#64))
+    set s1 := hbtSymPadZ.res.st.toState s (hbtSymPadZ.res.pc.eval s + (pb + BitVec.ofNat 64 (4 * 36) - 0x1000#64))
     have hregs1 : RegsPreserved [.x28] s s1 := SymState.regsPreserved hbtPresPadZ s _
     have hmem1 : MemEqOutside [(0x2820 + 8 * done, 0x2820 + 8 * (done + 1))] s s1 := by
       apply SymState.memEqOutside s _
@@ -205,14 +205,14 @@ theorem hbtPadZeroLoop_spec {image : Image} {pb : Word} (hpcode : CodeAt image p
         simp at hr; rw [hr]; have := ha (0x2820 + 8 * done, 0x2820 + 8 * nW) (by simp); omega)⟩
       · simp only [s1, SymState.toState_pc, hbtSymPadZ.res, E.eval, CmpOp.eval, BinOp.eval, hx28, hx29,
           hult, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true, ↓reduceIte]
-        exact bv_reloc_idx pb 35 3
+        exact bv_reloc_idx pb 36 3
       · intro j hj; have hj0 : j = 0 := by omega
         subst hj0; simpa using hs1_wrote
     | succ rem'' =>
-      have hpc1 : s1.pc = pb + BitVec.ofNat 64 (4 * 35) := by
+      have hpc1 : s1.pc = pb + BitVec.ofNat 64 (4 * 36) := by
         simp only [s1, SymState.toState_pc, hbtSymPadZ.res, E.eval, CmpOp.eval, BinOp.eval, hx28, hx29,
           hult, ne_eq, Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, not_false_eq_true, decide_true, ↓reduceIte]
-        have := bv_reloc_sub pb 35 0 (by decide) (by decide)
+        have := bv_reloc_sub pb 36 0 (by decide) (by decide)
         simpa using this
       obtain ⟨t, hst2, htpc, htwrote, hregs2, hmem2⟩ :=
         ih (done + 1) s1 (by omega) (by omega) hpc1 hs1_28 (by rw [hregs1 .x29 (by decide), hx29])
@@ -268,13 +268,13 @@ theorem hbtPadLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word}
   have hs0_18 : s0.getReg .x18 = BitVec.ofNat 64 tree := by rw [hregs0 .x18 (by decide), hs2]
   have hs0_22 : s0.getReg .x22 = BitVec.ofNat 64 leaf := by rw [hregs0 .x22 (by decide), hs6]
   -- `rel 0..20`: the PRF block
-  have hsubA := padCode_sub hpcode 0 20 (by decide)
+  have hsubA := padCode_sub hpcode 0 21 (by decide)
   have hoblA : hbtSymPadA.res.obligs s0 := by
     simp [Result.obligs, hbtSymPadA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
   have hstA := symRun_reloc hbtSymPadA hbtIndepPadA hsubA s0 hpc0 hoblA
   set s1 := hbtSymPadA.res.st.toState s0 (hbtSymPadA.res.pc.eval s0 + (pb + BitVec.ofNat 64 (4 * 0) - 0x1000#64))
-  have hpc1 : s1.pc = pb + BitVec.ofNat 64 (4 * 20) := by
-    simp only [s1, SymState.toState_pc, hbtSymPadA.res, E.eval]; exact bv_reloc_idx pb 0 20
+  have hpc1 : s1.pc = pb + BitVec.ofNat 64 (4 * 21) := by
+    simp only [s1, SymState.toState_pc, hbtSymPadA.res, E.eval]; exact bv_reloc_idx pb 0 21
   have hregsA : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28] s0 s1 :=
     SymState.regsPreserved hbtPresPadA s0 _
   have hmemA : MemEqOutside [(0x1000, 0x1040)] s0 s1 := by
@@ -285,7 +285,7 @@ theorem hbtPadLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       (simp only [Addr.eval, E.eval, BinOp.eval]; intro heq; rw [heq] at h1; simp at h1)
   have hfEc : fetch image s1 = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at hpcode 20 _ hbtPadCode_21 s1 hpc1, decode_ecall]
+    rw [CodeAt.fetch_at hpcode 21 _ hbtPadCode_21 s1 hpc1, decode_ecall]
   have hs1_5 : s1.getReg .x5 = 0#64 := by simp [s1, hbtSymPadA.res, RegFile.get, E.eval]
   have hs1_10 : s1.getReg .x10 = ADDR_HBUF := by simp [s1, hbtSymPadA.res, RegFile.get, E.eval, ADDR_HBUF]
   have hs1_11 : s1.getReg .x11 = BitVec.ofNat 64 (64 * 1) := by simp [s1, hbtSymPadA.res, RegFile.get, E.eval]
@@ -322,7 +322,7 @@ theorem hbtPadLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     · simp [s1, SymState.toState_getMem, hbtSymPadA.res, memEval, Addr.eval, E.eval, BinOp.eval, ADDR_HBUF]
     · simp [s1, SymState.toState_getMem, hbtSymPadA.res, memEval, Addr.eval, E.eval, BinOp.eval, ADDR_HBUF]
     · simp [s1, SymState.toState_getMem, hbtSymPadA.res, memEval, Addr.eval, E.eval, BinOp.eval, ADDR_HBUF]
-  have hPreHash := SimRun.steps_then (Steps.of_eq (hst0.trans hstA) rfl rfl : Steps image s 26 26 s1)
+  have hPreHash := SimRun.steps_then (Steps.of_eq (hst0.trans hstA) rfl rfl : Steps image s 27 27 s1)
     (SimRun.of_hash hfEc hs1_5 hval hq)
   unfold padLeafM
   refine (SimRun.bind
@@ -347,18 +347,18 @@ theorem hbtPadLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       have hL24' : L ≤ 24 := htL_le_24 layer
       have hw := writeHash_getMem_words s1 ans
       rw [hs1_12] at hw
-      have hpcH : (writeHash s1 ans).pc = pb + BitVec.ofNat 64 (4 * 21) := by
+      have hpcH : (writeHash s1 ans).pc = pb + BitVec.ofNat 64 (4 * 22) := by
         rw [writeHash_pc, hpc1, BitVec.add_assoc,
-          show BitVec.ofNat 64 (4 * 20) + 4#64 = BitVec.ofNat 64 (4 * 21) by decide]
+          show BitVec.ofNat 64 (4 * 21) + 4#64 = BitVec.ofNat 64 (4 * 22) by decide]
       -- `rel 22..35`: `EBUF[0..1] ← HOUT`, loop bounds
-      have hsubB := padCode_sub hpcode 21 14 (by decide)
+      have hsubB := padCode_sub hpcode 22 14 (by decide)
       have hoblB : hbtSymPadB.res.obligs (writeHash s1 ans) := by
         simp [Result.obligs, hbtSymPadB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
       have hstB := symRun_reloc hbtSymPadB hbtIndepPadB hsubB (writeHash s1 ans) hpcH hoblB
       set s2 := hbtSymPadB.res.st.toState (writeHash s1 ans)
-        (hbtSymPadB.res.pc.eval (writeHash s1 ans) + (pb + BitVec.ofNat 64 (4 * 21) - 0x1000#64))
-      have hpc2 : s2.pc = pb + BitVec.ofNat 64 (4 * 35) := by
-        simp only [s2, SymState.toState_pc, hbtSymPadB.res, E.eval]; exact bv_reloc_idx pb 21 14
+        (hbtSymPadB.res.pc.eval (writeHash s1 ans) + (pb + BitVec.ofNat 64 (4 * 22) - 0x1000#64))
+      have hpc2 : s2.pc = pb + BitVec.ofNat 64 (4 * 36) := by
+        simp only [s2, SymState.toState_pc, hbtSymPadB.res, E.eval]; exact bv_reloc_idx pb 22 14
       have hregsB : RegsPreserved [.x5, .x6, .x7, .x28, .x29] (writeHash s1 ans) s2 :=
         SymState.regsPreserved hbtPresPadB (writeHash s1 ans) _
       have hmemB : MemEqOutside [(0x2800, 0x2820)] (writeHash s1 ans) s2 := by
@@ -389,11 +389,11 @@ theorem hbtPadLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       obtain ⟨s3, hst3, hpc3, hzero3, hregs3, hmem3⟩ :=
         hbtPadZeroLoop_spec hpcode (2 * L - 4) (by omega) (2 * L - 4) 0 s2 (by omega) (by omega) hpc2 hs2_28 hs2_29
       -- `rel 39`: `li s9, 0`
-      have hsubC := padCode_sub hpcode 38 1 (by decide)
+      have hsubC := padCode_sub hpcode 39 1 (by decide)
       have hstC := symRun_reloc hbtSymPadC hbtIndepPadC hsubC s3 hpc3 trivial
-      set s4 := hbtSymPadC.res.st.toState s3 (hbtSymPadC.res.pc.eval s3 + (pb + BitVec.ofNat 64 (4 * 38) - 0x1000#64))
-      have hpc4 : s4.pc = pb + BitVec.ofNat 64 (4 * 39) := by
-        simp only [s4, SymState.toState_pc, hbtSymPadC.res, E.eval]; exact bv_reloc_idx pb 38 1
+      set s4 := hbtSymPadC.res.st.toState s3 (hbtSymPadC.res.pc.eval s3 + (pb + BitVec.ofNat 64 (4 * 39) - 0x1000#64))
+      have hpc4 : s4.pc = pb + BitVec.ofNat 64 (4 * 40) := by
+        simp only [s4, SymState.toState_pc, hbtSymPadC.res, E.eval]; exact bv_reloc_idx pb 39 1
       have hregsC : RegsPreserved [.x25] s3 s4 := SymState.regsPreserved hbtPresPadC s3 _
       have hmemC : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil hbtMemNilPadC s3 _
       have hs4_25 : s4.getReg .x25 = 0#64 := by simp [s4, hbtSymPadC.res, RegFile.get, E.eval]

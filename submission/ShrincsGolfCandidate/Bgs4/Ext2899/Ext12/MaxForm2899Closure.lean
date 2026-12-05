@@ -294,11 +294,11 @@ end R97Iface
 /-! ### 4. The concrete constants and the numeric max-form values -/
 
 /-- EXT-8's per-tag constant `c = (2^58 + 67)/(67 · 2^179)` (`stepCost2899_biased`, radix-134 bias included). -/
-noncomputable def c2899 : ℝ := (2 ^ 58 + 67) / (67 * 2 ^ 179)
+noncomputable def c2899 : ℝ := (2 ^ 58 + 66) / (66 * 2 ^ 179)
 
 /-- `Pr[decodeHMsg accepts]`: `T_GATE · Q4² · 5352^8 · 2^51 · HT_INST / 2^256` (`≈ 2^-16.419`). -/
 noncomputable def aAcc : ℝ :=
-  1321293281159537191118510360642411416672077656477592325296699145136898048 / 2 ^ 256
+  1071059616788241798688825093188844359366708949683622988723560605466755072 / 2 ^ 256
 
 theorem aAcc_eq : aAcc = (covFactor2899Q : ℝ) := by
   unfold aAcc covFactor2899Q HMSG_MULT T_GATE BGS_Q4 D180.BGS_NK HT_INST
@@ -309,17 +309,17 @@ theorem aAcc_eq : aAcc = (covFactor2899Q : ℝ) := by
 noncomputable def V_cap_pr : ℝ := (1135029 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
 noncomputable def mu_cap_pr : ℝ := (227232057396513 : ℝ) / 2 ^ 160
 /-- The certified max-form value `B` (units: `2^-127 · 0.97622826`). -/
-noncomputable def B_cap_pr : ℝ := 9259181515721968120314 / 2 ^ 200
+noncomputable def B_cap_pr : ℝ := 9301498642564875880055 / 2 ^ 200
 /-- `m₂ = V + μ_cap²` (`≈ 2^-224.08`). -/
 noncomputable def M2_cap_pr : ℝ := V_cap_pr + mu_cap_pr ^ 2
 
 noncomputable def V_e32_pr : ℝ := (1006178 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
 noncomputable def mu_e32_pr : ℝ := (207162732006069 : ℝ) / 2 ^ 160
-noncomputable def B_e32_pr : ℝ := 9225317219208325006921 / 2 ^ 200
+noncomputable def B_e32_pr : ℝ := 9282007312729130498233 / 2 ^ 200
 
 noncomputable def V_cap_cov : ℝ := (956361 / 1000000) * ((184530145793364 : ℝ) / 2 ^ 160) ^ 2
 noncomputable def mu_cap_cov : ℝ := (201557978117600 : ℝ) / 2 ^ 160
-noncomputable def B_cap_cov : ℝ := 9213548512961090747818 / 2 ^ 200
+noncomputable def B_cap_cov : ℝ := 9275080344922096324935 / 2 ^ 200
 noncomputable def M2_cap_cov : ℝ := V_cap_cov + mu_cap_cov ^ 2
 
 theorem formula_le {c aA μC V s B : ℝ} (hs0 : 0 ≤ s) (hX : aA ^ 2 * V + (c - aA * μC) ^ 2 ≤ s ^ 2)
@@ -329,17 +329,17 @@ theorem formula_le {c aA μC V s B : ℝ} (hs0 : 0 ≤ s) (hX : aA ^ 2 * V + (c 
 
 theorem B_cap_pr_ok : (c2899 + aAcc * mu_cap_pr + √(aAcc ^ 2 * V_cap_pr + (c2899 - aAcc * mu_cap_pr) ^ 2)) / 2 ≤
     B_cap_pr := by
-  refine formula_le (s := 6645577485896539645847 / 2 ^ 200) (by positivity) ?_ ?_ <;>
+  refine formula_le (s := 7133445803603424721386 / 2 ^ 200) (by positivity) ?_ ?_ <;>
     (norm_num [c2899, aAcc, mu_cap_pr, V_cap_pr, B_cap_pr])
 
 theorem B_e32_pr_ok : (c2899 + aAcc * mu_e32_pr + √(aAcc ^ 2 * V_e32_pr + (c2899 - aAcc * mu_e32_pr) ^ 2)) / 2 ≤
     B_e32_pr := by
-  refine formula_le (s := 6829647276283555399982 / 2 ^ 200) (by positivity) ?_ ?_ <;>
+  refine formula_le (s := 7298574588297219951150 / 2 ^ 200) (by positivity) ?_ ?_ <;>
     (norm_num [c2899, aAcc, mu_e32_pr, V_e32_pr, B_e32_pr])
 
 theorem B_cap_cov_ok :
     (c2899 + aAcc * mu_cap_cov + √(aAcc ^ 2 * V_cap_cov + (c2899 - aAcc * mu_cap_cov) ^ 2)) / 2 ≤ B_cap_cov := by
-  refine formula_le (s := 6876429515351639740404 / 2 ^ 200) (by positivity) ?_ ?_ <;>
+  refine formula_le (s := 7341722788491466967310 / 2 ^ 200) (by positivity) ?_ ?_ <;>
     (norm_num [c2899, aAcc, mu_cap_cov, V_cap_cov, B_cap_cov])
 
 theorem aAcc_pos : 0 < aAcc := by unfold aAcc; norm_num

@@ -122,7 +122,7 @@ theorem pc_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec
 
 theorem initialState_sign_eq (sk : SecretKey) (msg : Message) :
     initialState submission .sign (sk, msg) =
-      (((Riscv.initialMachine.writeBytesAsWords SEL_BASE d180SelData).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
+      (((Riscv.initialMachine.writeBytesAsWords SEL_BASE (d180SelData ++ DrData.drData)).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
         48#64 (bytes msg)).setReg .x2 SEL_BASE := by
   unfold initialState inputBuffers
   simp only [submission, bgs4Layout, LAYOUT_SK, LAYOUT_MSG, List.foldl_cons, List.foldl_nil, signImage_data,
@@ -131,7 +131,7 @@ theorem initialState_sign_eq (sk : SecretKey) (msg : Message) :
 
 /-- The three input-loading writes, before `x2` is set. -/
 private abbrev sLoad (sk : SecretKey) (msg : Message) : MachineState :=
-  ((Riscv.initialMachine.writeBytesAsWords SEL_BASE d180SelData).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
+  ((Riscv.initialMachine.writeBytesAsWords SEL_BASE (d180SelData ++ DrData.drData)).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords
     48#64 (bytes msg)
 
 private theorem bytes_len {n : Nat} (v : Bytes n) : (bytes v).length = n := by simp [bytes]
@@ -149,14 +149,15 @@ private theorem toNat_add_small (b k : Nat) (hb : b + k < 2 ^ 64) :
     (BitVec.ofNat 64 b + BitVec.ofNat 64 k).toNat = b + k := by
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
 
+set_option maxRecDepth 1000000 in
 theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
     (initialState submission .sign (sk, msg)).pc = 0x1000#64 ∧
       SignInit sk msg (initialState submission .sign (sk, msg)) := by
   rw [initialState_sign_eq]
   have hsk_len := bytes_len sk
   have hmsg_len := bytes_len msg
-  have hsel_len := d180SelData_length
-  set s1 := Riscv.initialMachine.writeBytesAsWords SEL_BASE d180SelData
+  have hsel_len := ShrincsGolfCandidate.Bgs4.Machine.Images.data_length
+  set s1 := Riscv.initialMachine.writeBytesAsWords SEL_BASE (d180SelData ++ DrData.drData)
   set s2 := s1.writeBytesAsWords 0#64 (bytes sk)
   set s3 := s2.writeBytesAsWords 48#64 (bytes msg)
   -- words of the secret key survive the message write
@@ -213,9 +214,9 @@ theorem initialState_sign_props (sk : SecretKey) (msg : Message) :
       intro j hj heq; rw [hsk_len] at hj
       rw [heq, show (0#64 : Word) = BitVec.ofNat 64 0 from rfl, toNat_add_small 0 (8 * j) (by omega)] at ha1
       omega)]
-    rw [getMem_writeBytesAsWords_ne _ SEL_BASE d180SelData a (by
+    rw [getMem_writeBytesAsWords_ne _ SEL_BASE (d180SelData ++ DrData.drData) a (by
       intro j hj heq; rw [hsel_len] at hj
-      rw [heq, show SEL_BASE = BitVec.ofNat 64 0xffd630 from rfl, toNat_add_small 0xffd630 (8 * j) (by omega)] at ha2
+      rw [heq, show SEL_BASE = BitVec.ofNat 64 0xf66070 from rfl, toNat_add_small 0xf66070 (8 * j) (by omega)] at ha2
       omega)]
     rfl
 

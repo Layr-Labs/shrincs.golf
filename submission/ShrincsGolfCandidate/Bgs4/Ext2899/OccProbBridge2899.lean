@@ -802,7 +802,7 @@ def covFactor2899Q : ℚ := ((HMSG_MULT * D180.BGS_NK ^ 8 * 2 ^ 51 * HT_INST : �
 theorem covFactor2899_nonneg : 0 ≤ covFactor2899Q := by unfold covFactor2899Q; positivity
 
 /-- Gate width, explicitly: the machine's 40-bit gate is `T_GATE / 2^40 = 30,883,668 / 2^41` ... -/
-theorem gate40_eq : (T_GATE : ℚ) / 2 ^ 40 = 30883668 / 2 ^ 41 := by unfold T_GATE; norm_num
+theorem gate40_eq : (T_GATE : ℚ) / 2 ^ 40 = 25034752 / 2 ^ 41 := by unfold T_GATE; norm_num
 
 /-- ... strictly below EXT-2's certified 41-bit gate `30,883,669 / 2^41`. -/
 theorem gate40_lt_gate41 : (T_GATE : ℚ) / 2 ^ 40 < (ConvOcc.TGATE_D180 : ℚ) / 2 ^ 41 := by

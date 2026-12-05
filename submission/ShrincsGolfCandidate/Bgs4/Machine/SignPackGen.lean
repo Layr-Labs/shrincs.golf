@@ -740,7 +740,7 @@ theorem ps_f180_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (x : Node) (h
   have hm1 : ∀ a, u1.getMem a = u0.getMem a := SymState.memEq_of_nil sfM0 u0 _
   have hu1pc : u1.pc = pcF 1 := by simp only [hu1, SymState.toState_pc, sfS0.res, E.eval]; decide
   have hfr1 := hfr0.step hsp (c := [.x10]) (by decide) (by decide) hr1 (fun a _ => hm1 a)
-  obtain ⟨u2, hs2, hpc2, h14, h15, h16, hr2, hm2, hfr2⟩ := sf_call_rsn s0 hsp 1 0x95cff0ef#32 0x1ff15c#21 rfl rfl
+  obtain ⟨u2, hs2, hpc2, h14, h15, h16, hr2, hm2, hfr2⟩ := sf_call_rsn s0 hsp 1 0xf29fe0ef#32 0x1fef28#21 rfl rfl
     (by decide) (by norm_num) u1 hu1pc hfr1 180 (by decide)
     (by simp only [hu1, SymState.toState_getReg, sfS0.res, RegFile.get, E.eval] <;> try rfl) x
     (hfr1.narr hsp (by decide) hxn)
@@ -752,7 +752,7 @@ theorem ps_f180_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (x : Node) (h
   have hm3 : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil sfM2 u2 _
   have hu3pc : u3.pc = pcF 5 := by simp only [hu3, SymState.toState_pc, sfS2.res, E.eval]; decide
   have hfr3 := hfr2.step hsp (c := [.x10, .x11, .x12]) (by decide) (by decide) hr3 (fun a _ => hm3 a)
-  obtain ⟨u4, hs4, hpc4, _, hr4, hfr4⟩ := sf_call_putbits s0 hsp 5 0x979ff0ef#32 0x1ff978#21 rfl rfl
+  obtain ⟨u4, hs4, hpc4, _, hr4, hfr4⟩ := sf_call_putbits s0 hsp 5 0xf44ff0ef#32 0x1ff744#21 rfl rfl
     (by decide) (by norm_num) u3 hu3pc hfr3 (wirePos 180) 48 (nodeLo0 x >>> 16) (by decide) (by norm_num) (by norm_num)
     (by simp only [hu3, SymState.toState_getReg, sfS2.res, RegFile.get, E.eval, hu2x18])
     (by simp only [hu3, SymState.toState_getReg, sfS2.res, RegFile.get, E.eval] <;> try rfl)
@@ -767,7 +767,7 @@ theorem ps_f180_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (x : Node) (h
   have hm5 : ∀ a, u5.getMem a = u4.getMem a := SymState.memEq_of_nil sfM6 u4 _
   have hu5pc : u5.pc = pcF 9 := by simp only [hu5, SymState.toState_pc, sfS6.res, E.eval]; decide
   have hfr5 := hfr4.step hsp (c := [.x10, .x11, .x12]) (by decide) (by decide) hr5 (fun a _ => hm5 a)
-  obtain ⟨u6, hs6, hpc6, _, hr6, hfr6⟩ := sf_call_putbits s0 hsp 9 0x969ff0ef#32 0x1ff968#21 rfl rfl
+  obtain ⟨u6, hs6, hpc6, _, hr6, hfr6⟩ := sf_call_putbits s0 hsp 9 0xf34ff0ef#32 0x1ff734#21 rfl rfl
     (by decide) (by norm_num) u5 hu5pc hfr5 (wirePos 180 + 48) 57 (nodeLo1 x) (by decide) (by norm_num) (by norm_num)
     (by simp only [hu5, SymState.toState_getReg, sfS6.res, RegFile.get, E.eval, BinOp.eval, hu4x18]
         rw [show (48#64 : Word) = BitVec.ofNat 64 48 from rfl, bv_ofNat_add])
@@ -869,12 +869,7 @@ theorem final_halts (s : MachineState) (hpc : s.pc = 0x14b4#64) (p : ParsedSig) 
   obtain ⟨t1, hst1, hpc1⟩ := packSig_halts s1 rfl (gcStripSig p) hc hn _ hx hxn hctrs1 ht1 hsp1
   have hpc1' : t1.pc = 0x14b8#64 := by
     rw [hpc1]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
-  have hst2 := symRun_reloc fSymRet fIndepRet codeAt_f290 t1 hpc1' trivial
-  set t := fSymRet.res.st.toState t1 (fSymRet.res.pc.eval t1 + (0x14b8#64 - 0x1000#64)) with ht_def
-  refine ⟨t, Steps.of_eq (hj.trans (hst1.trans hst2)) rfl rfl, ?_, ?_, ?_⟩
-  · rw [CodeAt.fetch_at codeAt_f292 0 _ rfl _ (by simp only [t, SymState.toState_pc, fSymRet.res, E.eval]; decide),
-      decode_ecall]
-  · simp [t, fSymRet.res, RegFile.get, E.eval]
-  · simp [t, fSymRet.res, RegFile.get, E.eval]
+  obtain ⟨t, hst2, hf, h5, h10, -, -⟩ := compact_steps t1 hpc1'
+  exact ⟨t, Steps.of_eq (hj.trans (hst1.trans hst2)) rfl rfl, hf, h5, h10⟩
 
 end ShrincsGolfCandidate.Bgs4.Machine.SignPackGen

@@ -307,15 +307,11 @@ def decodeHWots0 (l : Nat) (ans : BitVec 256) : Option WotsDigits :=
 
 theorem decodeHWots0_some_iff (l : Nat) (ans : BitVec 256) (v : WotsDigits) :
     decodeHWots0 l ans = some v ↔
-      wotsValidX l v ∧
-        (hWotsW0 ans).toNat = wotsEnc0 l v ∧
-        (hWotsW1 ans).toNat < WOTS_HIT_K * htCarryT1 l * htW1 l ∧
-        (hWotsW1 ans).toNat % htW1 l = wotsEnc1 l v ∧
-        ((hWotsW1 ans).toNat / htW1 l) % htCarryT1 l = 0 := by
+      wotsValidX l v ∧ ∃ j < WOTS_HIT_K, hWotsA ans = rankWotsX l v + N_HTX l * j := by
   unfold decodeHWots0
   rw [decodeHWotsTarget_some_iff, decodeHWotsCarry_some_iff]
   have hT := htCarryT_pos l
-  simp [hT]
+  simp only [Nat.mul_zero, Nat.add_zero, hT, true_and]
 
 theorem decodeHWots0_validX {l : Nat} {ans : BitVec 256} {v : WotsDigits}
     (h : decodeHWots0 l ans = some v) : wotsValidX l v :=
@@ -327,328 +323,154 @@ theorem decodeHWots0_valid {l : Nat} {ans : BitVec 256} {v : WotsDigits}
 
 theorem decodeHWots0_hwBuild (l : Nat) (hi : BitVec 120) {v : WotsDigits} (hv : wotsValidX l v)
     {j : Nat} (hj : j < WOTS_HIT_K) :
-    decodeHWots0 l (hwBuild hi (wotsEnc0 l v) (wotsEnc1 l v + (htCarryT1 l * j) * htW1 l)) = some v := by
-  have h := decodeHWotsTarget_hwBuild l hi hv (htCarryT_pos l) hj
+    decodeHWots0 l (hwBuildA hi (rankWotsX l v + N_HTX l * j)) = some v := by
+  have h := decodeHWotsTarget_hwBuildA l hi hv (htCarryT_pos l) hj
   simpa [decodeHWots0] using h
 
-theorem decodeHWotsCarry_zero (l : Nat) : decodeHWotsCarry l (0#256) = none := by
-  by_contra h
-  obtain ⟨⟨v, c⟩, hvc⟩ := Option.ne_none_iff_exists'.mp h
-  unfold decodeHWotsCarry at hvc
-  have hw0 : (hWotsW0 (0#256)).toNat = 0 := by decide
-  have hw1 : (hWotsW1 (0#256)).toNat = 0 := by decide
-  rw [hw0, hw1] at hvc
-  dsimp only at hvc
-  split_ifs at hvc with hacc
-  simp only [Nat.zero_mod] at hvc
-  have hun : unrankWotsCarry l 0 0 = none := by
-    unfold unrankWotsCarry
-    have hps : wotsPrefSum l 0 0 = 0 := by
-      unfold wotsPrefSum
-      apply Finset.sum_eq_zero; intro i _
-      unfold wotsDigitOf; split_ifs <;> simp
-    have hge : htW l ≤ htV l := by rcases l with _ | _ | _ | _ | k <;> simp [htW, htV]
-    dsimp only; rw [dif_neg (by rw [hps]; omega)]
-  rw [hun] at hvc
-  simp at hvc
+/-- The all-ones answer (`A = 2^136 - 1 ≥ T · M`) is rejected for every carry. -/
+theorem decodeHWotsCarry_allOnes (l : Nat) : decodeHWotsCarry l (BitVec.allOnes 256) = none := by
+  have hA : hWotsA (BitVec.allOnes 256) = 2 ^ 136 - 1 := by
+    rw [hWotsA_eq, BitVec.toNat_allOnes]; norm_num
+  have hcap := wots_capA l
+  unfold decodeHWotsCarry
+  rw [if_neg (by rw [hA]; omega)]
 
-theorem decodeHWotsTarget_zero (l c : Nat) : decodeHWotsTarget l c (0#256) = none := by
-  unfold decodeHWotsTarget; rw [decodeHWotsCarry_zero]
+theorem decodeHWotsTarget_allOnes (l c : Nat) : decodeHWotsTarget l c (BitVec.allOnes 256) = none := by
+  unfold decodeHWotsTarget; rw [decodeHWotsCarry_allOnes]
 
-theorem decodeHWots0_zero (l : Nat) : decodeHWots0 l (0#256) = none :=
-  decodeHWotsTarget_zero l 0
+theorem decodeHWots0_allOnes (l : Nat) : decodeHWots0 l (BitVec.allOnes 256) = none :=
+  decodeHWotsTarget_allOnes l 0
 
 /-! #### `carryShift`: measure-preserving bijection relating carry `c` to carry `0` -/
 
-/-- Cyclic carry shift on the low 64-bit word `w0`: adds `d (mod T0)` to `w0 / W0` inside `< T0 * W0`. -/
-def carryShiftW0 (l d w0 : Nat) : Nat :=
-  if w0 < htCarryT0 l * htW0 l then
-    w0 % htW0 l + ((w0 / htW0 l + d) % htCarryT0 l) * htW0 l
-  else w0
+/-- Cyclic carry shift on `A = ans[0, 136)`: adds `d (mod T)` to the carry `A / M` inside `A < T · M`. -/
+def carryShiftA (l d A : Nat) : Nat :=
+  if A < htCarryT l * drM l then A % drM l + drM l * ((A / drM l + d) % htCarryT l) else A
 
-/-- Cyclic carry shift on the 72-bit word `w1`: adds `d (mod T1)` to `(w1 / W1) % T1` inside `< K * T1 * W1`. -/
-def carryShiftW1 (l d w1 : Nat) : Nat :=
-  if w1 < WOTS_HIT_K * htCarryT1 l * htW1 l then
-    let r := w1 % htW1 l
-    let q := w1 / htW1 l
-    let j := q / htCarryT1 l
-    let q1 := (q % htCarryT1 l + d) % htCarryT1 l
-    r + (q1 + htCarryT1 l * j) * htW1 l
-  else w1
+private theorem carryShiftA_of_lt {l d A : Nat} (h : A < htCarryT l * drM l) :
+    carryShiftA l d A = A % drM l + drM l * ((A / drM l + d) % htCarryT l) := by
+  unfold carryShiftA; rw [if_pos h]
 
-private theorem carryShiftW0_lt_cap {l d w0 : Nat} (h : w0 < htCarryT0 l * htW0 l) :
-    carryShiftW0 l d w0 < htCarryT0 l * htW0 l := by
-  unfold carryShiftW0; rw [if_pos h]
-  have hW0 := htW0_pos l; have hT0 := htCarryT0_pos l
-  have hr : w0 % htW0 l < htW0 l := Nat.mod_lt _ hW0
-  have hq : (w0 / htW0 l + d) % htCarryT0 l < htCarryT0 l := Nat.mod_lt _ hT0
-  have hm : ((w0 / htW0 l + d) % htCarryT0 l) * htW0 l + htW0 l ≤ htCarryT0 l * htW0 l := by
-    rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hq
+private theorem carryShiftA_lt_cap {l d A : Nat} (h : A < htCarryT l * drM l) :
+    carryShiftA l d A < htCarryT l * drM l := by
+  rw [carryShiftA_of_lt h]
+  have hM := drM_pos l; have hT := htCarryT_pos l
+  have hr : A % drM l < drM l := Nat.mod_lt _ hM
+  have hq : (A / drM l + d) % htCarryT l < htCarryT l := Nat.mod_lt _ hT
+  have : drM l * ((A / drM l + d) % htCarryT l) + drM l ≤ htCarryT l * drM l := by
+    rw [← Nat.mul_succ, Nat.mul_comm (htCarryT l)]; exact Nat.mul_le_mul_left _ hq
   omega
 
-private theorem carryShiftW0_lt64 {l d w0 : Nat} (h : w0 < 2 ^ 64) :
-    carryShiftW0 l d w0 < 2 ^ 64 := by
-  by_cases hc : w0 < htCarryT0 l * htW0 l
-  · exact lt_of_lt_of_le (carryShiftW0_lt_cap hc) (wots_cap0 l)
-  · unfold carryShiftW0; rw [if_neg hc]; exact h
+private theorem carryShiftA_lt {l d A : Nat} (h : A < 2 ^ 136) : carryShiftA l d A < 2 ^ 136 := by
+  by_cases hc : A < htCarryT l * drM l
+  · exact lt_trans (carryShiftA_lt_cap hc) (wots_capA l)
+  · unfold carryShiftA; rw [if_neg hc]; exact h
 
-private theorem carryShiftW0_inv (l d w0 : Nat) :
-    carryShiftW0 l (htCarryT0 l - d % htCarryT0 l) (carryShiftW0 l d w0) = w0 := by
-  have hW0 := htW0_pos l; have hT0 := htCarryT0_pos l
-  by_cases hc : w0 < htCarryT0 l * htW0 l
-  · have hc' : carryShiftW0 l d w0 < htCarryT0 l * htW0 l := carryShiftW0_lt_cap hc
-    unfold carryShiftW0 at hc' ⊢
-    rw [if_pos hc] at hc' ⊢
-    rw [if_pos hc']
-    have hr : w0 % htW0 l < htW0 l := Nat.mod_lt _ hW0
-    have hqlt : w0 / htW0 l < htCarryT0 l := (Nat.div_lt_iff_lt_mul hW0).mpr hc
-    have hmod : (w0 % htW0 l + ((w0 / htW0 l + d) % htCarryT0 l) * htW0 l) % htW0 l = w0 % htW0 l := by
-      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hr]
-    have hdiv : (w0 % htW0 l + ((w0 / htW0 l + d) % htCarryT0 l) * htW0 l) / htW0 l =
-        (w0 / htW0 l + d) % htCarryT0 l := by
-      rw [Nat.add_mul_div_right _ _ hW0, Nat.div_eq_of_lt hr, Nat.zero_add]
-    rw [hmod, hdiv]
-    have hcy : ((w0 / htW0 l + d) % htCarryT0 l + (htCarryT0 l - d % htCarryT0 l)) % htCarryT0 l =
-        w0 / htW0 l := by
-      have hdlt : d % htCarryT0 l < htCarryT0 l := Nat.mod_lt _ hT0
-      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-      have heq : w0 / htW0 l + d + (htCarryT0 l - d % htCarryT0 l) =
-          w0 / htW0 l + htCarryT0 l * (d / htCarryT0 l + 1) := by
-        have hdm := Nat.div_add_mod d (htCarryT0 l)
-        have : htCarryT0 l * (d / htCarryT0 l + 1) = htCarryT0 l * (d / htCarryT0 l) + htCarryT0 l := by ring
-        omega
-      rw [heq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hqlt]
-    rw [hcy, Nat.mul_comm, Nat.mod_add_div]
-  · unfold carryShiftW0; rw [if_neg hc, if_neg hc]
+private theorem carryShiftA_mod {l d A : Nat} (h : A < htCarryT l * drM l) :
+    carryShiftA l d A % drM l = A % drM l := by
+  rw [carryShiftA_of_lt h, Nat.add_mul_mod_self_left, Nat.mod_mod]
 
-private theorem carryShiftW1_lt_cap {l d w1 : Nat} (h : w1 < WOTS_HIT_K * htCarryT1 l * htW1 l) :
-    carryShiftW1 l d w1 < WOTS_HIT_K * htCarryT1 l * htW1 l := by
-  unfold carryShiftW1; rw [if_pos h]; dsimp only
-  have hW1 := htW1_pos l; have hT1 := htCarryT1_pos l
-  have hr : w1 % htW1 l < htW1 l := Nat.mod_lt _ hW1
-  have hq : w1 / htW1 l < WOTS_HIT_K * htCarryT1 l := (Nat.div_lt_iff_lt_mul hW1).mpr h
-  have hj : (w1 / htW1 l) / htCarryT1 l < WOTS_HIT_K :=
-    (Nat.div_lt_iff_lt_mul hT1).mpr (by simpa [Nat.mul_comm] using hq)
-  have hq1 : ((w1 / htW1 l) % htCarryT1 l + d) % htCarryT1 l < htCarryT1 l := Nat.mod_lt _ hT1
-  have hcomb : ((w1 / htW1 l) % htCarryT1 l + d) % htCarryT1 l +
-      htCarryT1 l * ((w1 / htW1 l) / htCarryT1 l) < WOTS_HIT_K * htCarryT1 l := by
-    have : htCarryT1 l * ((w1 / htW1 l) / htCarryT1 l) + htCarryT1 l ≤ WOTS_HIT_K * htCarryT1 l := by
-      have : htCarryT1 l * ((w1 / htW1 l) / htCarryT1 l + 1) ≤ htCarryT1 l * WOTS_HIT_K :=
-        Nat.mul_le_mul_left _ hj
-      rw [Nat.mul_comm] at this; linarith
-    omega
-  have hm : (((w1 / htW1 l) % htCarryT1 l + d) % htCarryT1 l +
-      htCarryT1 l * ((w1 / htW1 l) / htCarryT1 l)) * htW1 l + htW1 l ≤
-      WOTS_HIT_K * htCarryT1 l * htW1 l := by
-    rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hcomb
-  omega
+private theorem carryShiftA_div {l d A : Nat} (h : A < htCarryT l * drM l) :
+    carryShiftA l d A / drM l = (A / drM l + d) % htCarryT l := by
+  rw [carryShiftA_of_lt h, Nat.add_mul_div_left _ _ (drM_pos l),
+    Nat.div_eq_of_lt (Nat.mod_lt _ (drM_pos l)), Nat.zero_add]
 
-private theorem carryShiftW1_lt72 {l d w1 : Nat} (h : w1 < 2 ^ 72) :
-    carryShiftW1 l d w1 < 2 ^ 72 := by
-  by_cases hc : w1 < WOTS_HIT_K * htCarryT1 l * htW1 l
-  · exact lt_of_lt_of_le (carryShiftW1_lt_cap hc) (wots_cap1 l)
-  · unfold carryShiftW1; rw [if_neg hc]; exact h
+private theorem carryShiftA_add (l d1 d2 A : Nat) :
+    carryShiftA l d1 (carryShiftA l d2 A) = carryShiftA l (d2 + d1) A := by
+  by_cases hc : A < htCarryT l * drM l
+  · rw [carryShiftA_of_lt (carryShiftA_lt_cap hc), carryShiftA_mod hc, carryShiftA_div hc,
+      carryShiftA_of_lt hc, Nat.mod_add_mod, Nat.add_assoc]
+  · unfold carryShiftA; rw [if_neg hc, if_neg hc, if_neg hc]
 
-private theorem carryShiftW1_inv (l d w1 : Nat) :
-    carryShiftW1 l (htCarryT1 l - d % htCarryT1 l) (carryShiftW1 l d w1) = w1 := by
-  have hW1 := htW1_pos l; have hT1 := htCarryT1_pos l
-  by_cases hc : w1 < WOTS_HIT_K * htCarryT1 l * htW1 l
-  · have hc' : carryShiftW1 l d w1 < WOTS_HIT_K * htCarryT1 l * htW1 l := carryShiftW1_lt_cap hc
-    unfold carryShiftW1 at hc' ⊢
-    rw [if_pos hc] at hc' ⊢
-    dsimp only at hc' ⊢
-    rw [if_pos hc']
-    have hr : w1 % htW1 l < htW1 l := Nat.mod_lt _ hW1
-    have hq1lt : ((w1 / htW1 l) % htCarryT1 l + d) % htCarryT1 l < htCarryT1 l := Nat.mod_lt _ hT1
-    have hmod : (w1 % htW1 l + (((w1 / htW1 l) % htCarryT1 l + d) % htCarryT1 l +
-        htCarryT1 l * ((w1 / htW1 l) / htCarryT1 l)) * htW1 l) % htW1 l = w1 % htW1 l := by
-      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hr]
-    have hdiv : (w1 % htW1 l + (((w1 / htW1 l) % htCarryT1 l + d) % htCarryT1 l +
-        htCarryT1 l * ((w1 / htW1 l) / htCarryT1 l)) * htW1 l) / htW1 l =
-        ((w1 / htW1 l) % htCarryT1 l + d) % htCarryT1 l + htCarryT1 l * ((w1 / htW1 l) / htCarryT1 l) := by
-      rw [Nat.add_mul_div_right _ _ hW1, Nat.div_eq_of_lt hr, Nat.zero_add]
-    rw [hmod, hdiv]
-    rw [Nat.add_mul_div_left _ _ hT1, Nat.div_eq_of_lt hq1lt, Nat.zero_add,
-      Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hq1lt]
-    have hcy : (((w1 / htW1 l) % htCarryT1 l + d) % htCarryT1 l + (htCarryT1 l - d % htCarryT1 l)) %
-        htCarryT1 l = (w1 / htW1 l) % htCarryT1 l := by
-      have hdlt : d % htCarryT1 l < htCarryT1 l := Nat.mod_lt _ hT1
-      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-      have heq : (w1 / htW1 l) % htCarryT1 l + d + (htCarryT1 l - d % htCarryT1 l) =
-          (w1 / htW1 l) % htCarryT1 l + htCarryT1 l * (d / htCarryT1 l + 1) := by
-        have hdm := Nat.div_add_mod d (htCarryT1 l)
-        have : htCarryT1 l * (d / htCarryT1 l + 1) = htCarryT1 l * (d / htCarryT1 l) + htCarryT1 l := by ring
-        omega
-      rw [heq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (Nat.mod_lt _ hT1)]
-    rw [hcy, Nat.mod_add_div, Nat.mul_comm, Nat.mod_add_div]
-  · unfold carryShiftW1; rw [if_neg hc, if_neg hc]
+private theorem carryShiftA_mul (l k A : Nat) : carryShiftA l (htCarryT l * k) A = A := by
+  by_cases hc : A < htCarryT l * drM l
+  · have hq : A / drM l < htCarryT l := (Nat.div_lt_iff_lt_mul (drM_pos l)).mpr hc
+    rw [carryShiftA_of_lt hc, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hq, Nat.mod_add_div]
+  · unfold carryShiftA; rw [if_neg hc]
 
-/-- Apply cyclic carry shifts `(d0, d1)` to a 256-bit `H_wots` output (preserving the top 120 bits). -/
-def carryShiftFn (l d0 d1 : Nat) (y : BitVec 256) : BitVec 256 :=
-  hwBuild (y.extractLsb' 136 120)
-    (carryShiftW0 l d0 (hWotsW0 y).toNat)
-    (carryShiftW1 l d1 (hWotsW1 y).toNat)
+/-- Apply the cyclic carry shift `d` to a 256-bit `H_wots` output (preserving the top 120 bits). -/
+def carryShiftFn (l d : Nat) (y : BitVec 256) : BitVec 256 :=
+  hwBuildA (y.extractLsb' 136 120) (carryShiftA l d (hWotsA y))
 
-private theorem carryShiftFn_inv (l d0 d1 : Nat) (y : BitVec 256) :
-    carryShiftFn l (htCarryT0 l - d0 % htCarryT0 l) (htCarryT1 l - d1 % htCarryT1 l)
-      (carryShiftFn l d0 d1 y) = y := by
+private theorem hWotsA_carryShiftFn (l d : Nat) (y : BitVec 256) :
+    hWotsA (carryShiftFn l d y) = carryShiftA l d (hWotsA y) :=
+  hWotsA_hwBuildA _ (carryShiftA_lt (hWotsA_lt y))
+
+private theorem carryShiftFn_comp (l d1 d2 : Nat) (y : BitVec 256) :
+    carryShiftFn l d1 (carryShiftFn l d2 y) = carryShiftFn l (d2 + d1) y := by
   unfold carryShiftFn
-  rw [hi_hwBuild, hWotsW0_hwBuild, hWotsW1_hwBuild,
-    Nat.mod_eq_of_lt (carryShiftW0_lt64 (hWotsW0 y).isLt),
-    Nat.mod_eq_of_lt (carryShiftW1_lt72 (hWotsW1 y).isLt),
-    carryShiftW0_inv, carryShiftW1_inv]
-  exact hwBuild_eta y
+  rw [hi_hwBuildA, hWotsA_hwBuildA _ (carryShiftA_lt (hWotsA_lt y)), carryShiftA_add]
+
+private theorem carryShiftFn_mul (l k : Nat) (y : BitVec 256) : carryShiftFn l (htCarryT l * k) y = y := by
+  unfold carryShiftFn
+  rw [carryShiftA_mul]
+  exact hwBuildA_eta y
+
+private theorem carryShift_total (l c : Nat) :
+    c + (htCarryT l - c % htCarryT l) = htCarryT l * (c / htCarryT l + 1) := by
+  have h1 := Nat.div_add_mod c (htCarryT l)
+  have h2 := Nat.mod_lt c (htCarryT_pos l)
+  rw [Nat.mul_succ]
+  omega
 
 /-- Bijection on `BitVec 256` mapping carry-`0` `H_wots` answers to carry-`c` answers. -/
 def carryShift (l c : Nat) : BitVec 256 ≃ BitVec 256 where
-  toFun := carryShiftFn l (c % htCarryT0 l) (c / htCarryT0 l)
-  invFun := carryShiftFn l
-    (htCarryT0 l - (c % htCarryT0 l) % htCarryT0 l)
-    (htCarryT1 l - (c / htCarryT0 l) % htCarryT1 l)
-  left_inv y := carryShiftFn_inv l (c % htCarryT0 l) (c / htCarryT0 l) y
+  toFun := carryShiftFn l c
+  invFun := carryShiftFn l (htCarryT l - c % htCarryT l)
+  left_inv y := by
+    show carryShiftFn l (htCarryT l - c % htCarryT l) (carryShiftFn l c y) = y
+    rw [carryShiftFn_comp, carryShift_total, carryShiftFn_mul]
   right_inv y := by
-    have h0 : htCarryT0 l - (htCarryT0 l - (c % htCarryT0 l) % htCarryT0 l) % htCarryT0 l =
-        if c % htCarryT0 l = 0 then htCarryT0 l else c % htCarryT0 l := by
-      have hT0 := htCarryT0_pos l
-      have hlt : c % htCarryT0 l < htCarryT0 l := Nat.mod_lt _ hT0
-      rw [Nat.mod_eq_of_lt hlt]
-      split_ifs with h0
-      · simp [h0]
-      · rw [Nat.mod_eq_of_lt (by omega)]; omega
-    have h1 : htCarryT1 l - (htCarryT1 l - (c / htCarryT0 l) % htCarryT1 l) % htCarryT1 l =
-        if (c / htCarryT0 l) % htCarryT1 l = 0 then htCarryT1 l else (c / htCarryT0 l) % htCarryT1 l := by
-      have hT1 := htCarryT1_pos l
-      have hlt : (c / htCarryT0 l) % htCarryT1 l < htCarryT1 l := Nat.mod_lt _ hT1
-      split_ifs with h0
-      · simp [h0]
-      · rw [Nat.mod_eq_of_lt (by omega)]; omega
-    have hinv := carryShiftFn_inv l
-      (htCarryT0 l - (c % htCarryT0 l) % htCarryT0 l)
-      (htCarryT1 l - (c / htCarryT0 l) % htCarryT1 l) y
-    have hW0eq : ∀ w0, carryShiftW0 l (c % htCarryT0 l) w0 =
-        carryShiftW0 l (htCarryT0 l - (htCarryT0 l - (c % htCarryT0 l) % htCarryT0 l) % htCarryT0 l) w0 := by
-      intro w0; rw [h0]; unfold carryShiftW0
-      split_ifs with hc h0' <;> simp_all
-    have hW1eq : ∀ w1, carryShiftW1 l (c / htCarryT0 l) w1 =
-        carryShiftW1 l (htCarryT1 l - (htCarryT1 l - (c / htCarryT0 l) % htCarryT1 l) % htCarryT1 l) w1 := by
-      intro w1; rw [h1]; unfold carryShiftW1
-      split_ifs with hc h1'
-      · dsimp only
-        rw [Nat.add_mod _ (c / htCarryT0 l), h1', Nat.add_zero, Nat.mod_mod, Nat.add_mod_right]
-      · dsimp only
-        have hm : ((w1 / htW1 l) % htCarryT1 l + c / htCarryT0 l) % htCarryT1 l =
-            ((w1 / htW1 l) % htCarryT1 l + (c / htCarryT0 l) % htCarryT1 l) % htCarryT1 l := by
-          rw [Nat.add_mod, Nat.add_mod _ ((c / htCarryT0 l) % htCarryT1 l)]; simp only [Nat.mod_mod]
-        rw [hm]
-      · rfl
-    calc carryShiftFn l (c % htCarryT0 l) (c / htCarryT0 l)
-          (carryShiftFn l (htCarryT0 l - (c % htCarryT0 l) % htCarryT0 l)
-            (htCarryT1 l - (c / htCarryT0 l) % htCarryT1 l) y)
-        = carryShiftFn l
-            (htCarryT0 l - (htCarryT0 l - (c % htCarryT0 l) % htCarryT0 l) % htCarryT0 l)
-            (htCarryT1 l - (htCarryT1 l - (c / htCarryT0 l) % htCarryT1 l) % htCarryT1 l)
-            (carryShiftFn l (htCarryT0 l - (c % htCarryT0 l) % htCarryT0 l)
-              (htCarryT1 l - (c / htCarryT0 l) % htCarryT1 l) y) := by
-          unfold carryShiftFn; rw [hW0eq, hW1eq]
-      _ = y := hinv
+    show carryShiftFn l c (carryShiftFn l (htCarryT l - c % htCarryT l) y) = y
+    rw [carryShiftFn_comp, show htCarryT l - c % htCarryT l + c = c + (htCarryT l - c % htCarryT l) from
+      Nat.add_comm _ _, carryShift_total, carryShiftFn_mul]
 
 theorem decodeHWotsTarget_carryShift (l c : Nat) (hc : c < htCarryT l) (y : BitVec 256) :
     decodeHWotsTarget l c (carryShift l c y) = decodeHWots0 l y := by
-  have hW0 := htW0_pos l; have hW1 := htW1_pos l
-  have hT0 := htCarryT0_pos l; have hT1 := htCarryT1_pos l
-  have hc0 : c % htCarryT0 l < htCarryT0 l := Nat.mod_lt _ hT0
-  have hc1 : c / htCarryT0 l < htCarryT1 l :=
-    (Nat.div_lt_iff_lt_mul hT0).mpr (by simpa [htCarryT, Nat.mul_comm] using hc)
-  have hw0_cs : (hWotsW0 (carryShift l c y)).toNat = carryShiftW0 l (c % htCarryT0 l) (hWotsW0 y).toNat := by
-    change (hWotsW0 (carryShiftFn l (c % htCarryT0 l) (c / htCarryT0 l) y)).toNat = _
-    unfold carryShiftFn
-    rw [hWotsW0_hwBuild, Nat.mod_eq_of_lt (carryShiftW0_lt64 (hWotsW0 y).isLt)]
-  have hw1_cs : (hWotsW1 (carryShift l c y)).toNat = carryShiftW1 l (c / htCarryT0 l) (hWotsW1 y).toNat := by
-    change (hWotsW1 (carryShiftFn l (c % htCarryT0 l) (c / htCarryT0 l) y)).toNat = _
-    unfold carryShiftFn
-    rw [hWotsW1_hwBuild, Nat.mod_eq_of_lt (carryShiftW1_lt72 (hWotsW1 y).isLt)]
-  have hiff : ∀ v : WotsDigits, decodeHWotsTarget l c (carryShift l c y) = some v ↔ decodeHWots0 l y = some v := by
-    intro v
-    rw [decodeHWotsTarget_some_iff, decodeHWotsCarry_some_iff, decodeHWots0_some_iff, hw0_cs, hw1_cs]
-    constructor
-    · rintro ⟨hvx, _, h0, h1, h2, h3⟩
-      have h0lt : (hWotsW0 y).toNat < htCarryT0 l * htW0 l := by
-        by_contra hge
-        unfold carryShiftW0 at h0; rw [if_neg hge] at h0
-        have he0 := wotsEnc0_lt hvx.1
-        have : (c % htCarryT0 l) * htW0 l + htW0 l ≤ htCarryT0 l * htW0 l := by
-          rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hc0
-        omega
-      have h1lt : (hWotsW1 y).toNat < WOTS_HIT_K * htCarryT1 l * htW1 l := by
-        by_contra hge
-        unfold carryShiftW1 at h1; rw [if_neg hge] at h1; omega
-      unfold carryShiftW0 at h0; rw [if_pos h0lt] at h0
-      unfold carryShiftW1 at h2 h3; rw [if_pos h1lt] at h2 h3; dsimp only at h2 h3
-      have hq0lt : (hWotsW0 y).toNat / htW0 l < htCarryT0 l := (Nat.div_lt_iff_lt_mul hW0).mpr h0lt
-      have hmod0 : (hWotsW0 y).toNat % htW0 l = wotsEnc0 l v := by
-        have hm := congrArg (· % htW0 l) h0
-        rw [Nat.add_mul_mod_self_right, Nat.add_mul_mod_self_right,
-          Nat.mod_eq_of_lt (Nat.mod_lt _ hW0), Nat.mod_eq_of_lt (wotsEnc0_lt hvx.1)] at hm
-        exact hm
-      have hdiv0 : (hWotsW0 y).toNat / htW0 l = 0 := by
-        have hd := congrArg (· / htW0 l) h0
-        rw [Nat.add_mul_div_right _ _ hW0, Nat.add_mul_div_right _ _ hW0,
-          Nat.div_eq_of_lt (Nat.mod_lt _ hW0), Nat.div_eq_of_lt (wotsEnc0_lt hvx.1),
-          Nat.zero_add, Nat.zero_add] at hd
-        by_cases hsum : (hWotsW0 y).toNat / htW0 l + c % htCarryT0 l < htCarryT0 l
-        · rw [Nat.mod_eq_of_lt hsum] at hd; omega
-        · have hsub : ((hWotsW0 y).toNat / htW0 l + c % htCarryT0 l) % htCarryT0 l =
-              (hWotsW0 y).toNat / htW0 l + c % htCarryT0 l - htCarryT0 l := by
-            rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-          rw [hsub] at hd; omega
-      have hw0eq : (hWotsW0 y).toNat = wotsEnc0 l v := by
-        have := (Nat.div_add_mod (hWotsW0 y).toNat (htW0 l)).symm
-        rw [hdiv0, hmod0] at this; omega
-      have hr1 : (hWotsW1 y).toNat % htW1 l < htW1 l := Nat.mod_lt _ hW1
-      have hmod1 : (hWotsW1 y).toNat % htW1 l = wotsEnc1 l v := by
-        rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hr1] at h2; exact h2
-      have hq1eq : ((hWotsW1 y).toNat / htW1 l) % htCarryT1 l = 0 := by
-        rw [Nat.add_mul_div_right _ _ hW1, Nat.div_eq_of_lt hr1, Nat.zero_add,
-          Nat.add_mul_mod_self_left, Nat.mod_mod] at h3
-        have hqlt : ((hWotsW1 y).toNat / htW1 l) % htCarryT1 l < htCarryT1 l := Nat.mod_lt _ hT1
-        by_cases hsum : ((hWotsW1 y).toNat / htW1 l) % htCarryT1 l + c / htCarryT0 l < htCarryT1 l
-        · rw [Nat.mod_eq_of_lt hsum] at h3; omega
-        · have hsub : (((hWotsW1 y).toNat / htW1 l) % htCarryT1 l + c / htCarryT0 l) % htCarryT1 l =
-              ((hWotsW1 y).toNat / htW1 l) % htCarryT1 l + c / htCarryT0 l - htCarryT1 l := by
-            rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-          rw [hsub] at h3; omega
-      exact ⟨hvx, hw0eq, h1lt, hmod1, hq1eq⟩
-    · rintro ⟨hvx, h0, h1, h2, h3⟩
-      have he0 := wotsEnc0_lt hvx.1
-      have h0lt : (hWotsW0 y).toNat < htCarryT0 l * htW0 l := by
-        rw [h0]
-        have : 1 * htW0 l ≤ htCarryT0 l * htW0 l := Nat.mul_le_mul_right _ hT0
-        omega
-      refine ⟨hvx, hc, ?_, carryShiftW1_lt_cap h1, ?_, ?_⟩
-      · unfold carryShiftW0; rw [if_pos h0lt, h0, Nat.mod_eq_of_lt he0, Nat.div_eq_of_lt he0,
-          Nat.zero_add, Nat.mod_eq_of_lt hc0]
-      · unfold carryShiftW1; rw [if_pos h1]; dsimp only
-        rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (Nat.mod_lt _ hW1), h2]
-      · unfold carryShiftW1; rw [if_pos h1]; dsimp only
-        rw [Nat.add_mul_div_right _ _ hW1, Nat.div_eq_of_lt (Nat.mod_lt _ hW1), Nat.zero_add,
-          Nat.add_mul_mod_self_left, h3, Nat.zero_add, Nat.mod_mod, Nat.mod_eq_of_lt hc1]
-  cases ha : decodeHWotsTarget l c (carryShift l c y) with
-  | none =>
-    cases hb : decodeHWots0 l y with
-    | none => rfl
-    | some v => exact absurd ((hiff v).mpr hb) (by rw [ha]; simp)
-  | some v =>
-    exact ((hiff v).mp ha).symm
+  have hM := drM_pos l
+  have hT := htCarryT_pos l
+  have hA : hWotsA (carryShift l c y) = carryShiftA l c (hWotsA y) := hWotsA_carryShiftFn l c y
+  unfold decodeHWots0
+  rw [decodeHWotsTarget_eq, decodeHWotsTarget_eq, hA]
+  by_cases hin : hWotsA y < htCarryT l * drM l
+  · have hq : hWotsA y / drM l < htCarryT l := (Nat.div_lt_iff_lt_mul hM).mpr hin
+    have hcond : (c < htCarryT l ∧ c * drM l ≤ carryShiftA l c (hWotsA y) ∧
+        carryShiftA l c (hWotsA y) < (c + 1) * drM l) ↔
+        (0 < htCarryT l ∧ 0 * drM l ≤ hWotsA y ∧ hWotsA y < (0 + 1) * drM l) := by
+      rw [drRange_iff, drRange_iff, carryShiftA_div hin]
+      constructor
+      · rintro ⟨_, h⟩
+        refine ⟨hin, ?_⟩
+        by_cases hs : hWotsA y / drM l + c < htCarryT l
+        · rw [Nat.mod_eq_of_lt hs] at h; omega
+        · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at h; omega
+      · rintro ⟨_, h⟩
+        refine ⟨carryShiftA_lt_cap hin, ?_⟩
+        rw [h, Nat.zero_add, Nat.mod_eq_of_lt hc]
+    have hmodN : carryShiftA l c (hWotsA y) % N_HTX l = hWotsA y % N_HTX l := by
+      have hdvd : N_HTX l ∣ drM l := ⟨WOTS_HIT_K, by rw [drM, Nat.mul_comm]⟩
+      rw [← Nat.mod_mod_of_dvd _ hdvd, carryShiftA_mod hin, Nat.mod_mod_of_dvd _ hdvd]
+    rw [hmodN]
+    exact if_congr hcond rfl rfl
+  · have hid : carryShiftA l c (hWotsA y) = hWotsA y := by unfold carryShiftA; rw [if_neg hin]
+    rw [hid, if_neg, if_neg]
+    · rintro ⟨_, _, h⟩
+      apply hin
+      calc hWotsA y < (0 + 1) * drM l := h
+        _ ≤ htCarryT l * drM l := Nat.mul_le_mul_right _ (by omega)
+    · rintro ⟨hc', _, h⟩
+      apply hin
+      calc hWotsA y < (c + 1) * drM l := h
+        _ ≤ htCarryT l * drM l := Nat.mul_le_mul_right _ hc'
 
 theorem decodeHWotsTarget_eq_decodeHWots0_symm (l c : Nat) (hc : c < htCarryT l) (y : BitVec 256) :
     decodeHWotsTarget l c y = decodeHWots0 l ((carryShift l c).symm y) := by
   rw [← decodeHWotsTarget_carryShift l c hc ((carryShift l c).symm y), Equiv.apply_symm_apply]
 
 /-- Re-encode a carry-`0` 256-bit `H_wots` answer at layer `l` to decode to `v`, keeping its top `120` bits and
-    its hit-multiplicity index `w1' / (T1 * W1) < 489`. -/
+    its hit-multiplicity index `(A / N_HTX l) % 489`. -/
 def reencodeWots (l : Nat) (y : BitVec 256) (v : ValidWots l) : BitVec 256 :=
-  hwBuild (y.extractLsb' 136 120) (wotsEnc0 l v.1)
-    (wotsEnc1 l v.1 + (htCarryT1 l * ((hWotsW1 y).toNat / (htCarryT1 l * htW1 l))) * htW1 l)
+  hwBuildA (y.extractLsb' 136 120) (rankWotsX l v.1 + N_HTX l * ((hWotsA y / N_HTX l) % WOTS_HIT_K))
 
 /-- Variant of `decodeHWots0 l` returning `Option (ValidWots l)`. -/
 def decodeValidWots (l : Nat) (y : BitVec 256) : Option (ValidWots l) :=
@@ -670,27 +492,18 @@ theorem decodeValidWots_eq_some_iff (l : Nat) (y : BitVec 256) (v : ValidWots l)
     simp only [h, Option.some.injEq]
     exact ⟨fun hv => congrArg Subtype.val hv, fun hw => Subtype.ext hw⟩
 
-private theorem hitIdx_lt {l : Nat} {y : BitVec 256} (hy : (decodeHWots0 l y).isSome = true) :
-    (hWotsW1 y).toNat / (htCarryT1 l * htW1 l) < WOTS_HIT_K := by
-  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hy
-  have h1 := ((decodeHWots0_some_iff l y v).mp hv).2.2.1
-  rw [Nat.div_lt_iff_lt_mul (Nat.mul_pos (htCarryT1_pos l) (htW1_pos l))]
-  simpa [Nat.mul_assoc] using h1
-
 theorem decodeValidWots_reencodeWots (l : Nat) (y : BitVec 256) (v v0 : ValidWots l)
-    (hy : decodeValidWots l y = some v0) :
+    (_hy : decodeValidWots l y = some v0) :
     decodeValidWots l (reencodeWots l y v) = some v := by
   rw [decodeValidWots_eq_some_iff]
-  have hy' := (decodeValidWots_eq_some_iff l y v0).mp hy
-  exact decodeHWots0_hwBuild l _ v.2 (hitIdx_lt (by rw [hy']; rfl))
+  exact decodeHWots0_hwBuild l _ v.2 (Nat.mod_lt _ (by decide))
 
 /-- The accepted carry-`0` `H_wots` answers split as codeword × (multiplicity index `< 489` × top 120 bits). -/
 noncomputable def wotsAcceptEquiv (l : Nat) :
     {a : BitVec 256 // (decodeValidWots l a).isSome = true} ≃ ValidWots l × (Fin WOTS_HIT_K × BitVec 120) where
-  toFun a := (Option.get _ a.2, ⟨(hWotsW1 a.1).toNat / (htCarryT1 l * htW1 l), hitIdx_lt (by
-      obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp a.2
-      rw [(decodeValidWots_eq_some_iff l _ v).mp hv]; rfl)⟩, a.1.extractLsb' 136 120)
-  invFun p := ⟨hwBuild p.2.2 (wotsEnc0 l p.1.1) (wotsEnc1 l p.1.1 + (htCarryT1 l * p.2.1.val) * htW1 l), by
+  toFun a := (Option.get _ a.2, ⟨(hWotsA a.1 / N_HTX l) % WOTS_HIT_K, Nat.mod_lt _ (by decide)⟩,
+    a.1.extractLsb' 136 120)
+  invFun p := ⟨hwBuildA p.2.2 (rankWotsX l p.1.1 + N_HTX l * p.2.1.val), by
       rw [show decodeValidWots l _ = some p.1 from
         (decodeValidWots_eq_some_iff l _ p.1).mpr (decodeHWots0_hwBuild l _ p.1.2 p.2.1.isLt)]; rfl⟩
   left_inv a := by
@@ -699,33 +512,24 @@ noncomputable def wotsAcceptEquiv (l : Nat) :
     dsimp only
     have hv := Option.some_get ha
     have hdec := (decodeValidWots_eq_some_iff l a _).mp hv.symm
-    obtain ⟨_, h0, _, h2, h3⟩ := (decodeHWots0_some_iff l a _).mp hdec
-    have hw1eq : wotsEnc1 l (Option.get _ ha).1 +
-        (htCarryT1 l * ((hWotsW1 a).toNat / (htCarryT1 l * htW1 l))) * htW1 l = (hWotsW1 a).toNat := by
-      have hdiv : (hWotsW1 a).toNat / (htCarryT1 l * htW1 l) = ((hWotsW1 a).toNat / htW1 l) / htCarryT1 l := by
-        rw [Nat.mul_comm, Nat.div_div_eq_div_mul]
-      rw [hdiv, ← h2]
-      have hdm1 := Nat.div_add_mod ((hWotsW1 a).toNat / htW1 l) (htCarryT1 l)
-      rw [h3, Nat.add_zero] at hdm1
-      rw [hdm1, Nat.mul_comm, Nat.mod_add_div]
-    rw [← h0, hw1eq]
-    exact hwBuild_eta a
+    obtain ⟨_, j, hj, hA⟩ := (decodeHWots0_some_iff l a _).mp hdec
+    have hr := rankWotsX_lt (Option.get _ ha).2
+    have hjeq : (hWotsA a / N_HTX l) % WOTS_HIT_K = j := by
+      rw [hA, Nat.add_mul_div_left _ _ (wotsN_pos l), Nat.div_eq_of_lt hr, Nat.zero_add, Nat.mod_eq_of_lt hj]
+    rw [hjeq, ← hA]
+    exact hwBuildA_eta a
   right_inv p := by
     obtain ⟨⟨v, hv⟩, j, hi⟩ := p
     have hdec := decodeHWots0_hwBuild l hi hv j.isLt
-    have h1 := wotsEnc1_lt hv.1
-    have hc1 := wots_cap1 l
-    have hW1 := htW1_pos l
-    have hT1 := htCarryT1_pos l
-    have hM1 : 0 < htCarryT1 l * htW1 l := Nat.mul_pos hT1 hW1
-    have h1ltM : wotsEnc1 l v < htCarryT1 l * htW1 l := by
-      have : 1 * htW1 l ≤ htCarryT1 l * htW1 l := Nat.mul_le_mul_right _ hT1
-      omega
-    have hlt1 : wotsEnc1 l v + (htCarryT1 l * j.val) * htW1 l < 2 ^ 72 := by
-      have : (htCarryT1 l * j.val) * htW1 l + htCarryT1 l * htW1 l ≤ WOTS_HIT_K * htCarryT1 l * htW1 l := by
-        have hstep : (j.val + 1) * (htCarryT1 l * htW1 l) ≤ WOTS_HIT_K * (htCarryT1 l * htW1 l) :=
-          Nat.mul_le_mul_right _ j.isLt
-        linarith
+    have hr := rankWotsX_lt hv
+    have hA : rankWotsX l v + N_HTX l * j.val < 2 ^ 136 := by
+      have hlt : rankWotsX l v + N_HTX l * j.val < drM l := by
+        unfold drM
+        have : N_HTX l * j.val + N_HTX l ≤ WOTS_HIT_K * N_HTX l := by
+          rw [Nat.mul_comm WOTS_HIT_K, ← Nat.mul_succ]; exact Nat.mul_le_mul_left _ j.isLt
+        omega
+      have h1 : drM l ≤ htCarryT l * drM l := Nat.le_mul_of_pos_left _ (htCarryT_pos l)
+      have := wots_capA l
       omega
     dsimp only
     refine Prod.ext ?_ (Prod.ext ?_ ?_)
@@ -733,10 +537,9 @@ noncomputable def wotsAcceptEquiv (l : Nat) :
       rw [Option.some_get]
       exact (decodeValidWots_eq_some_iff l _ ⟨v, hv⟩).mpr hdec
     · apply Fin.ext; dsimp only
-      rw [hWotsW1_hwBuild, Nat.mod_eq_of_lt hlt1,
-        show (htCarryT1 l * j.val) * htW1 l = (htCarryT1 l * htW1 l) * j.val by ring,
-        Nat.add_mul_div_left _ _ hM1, Nat.div_eq_of_lt h1ltM, Nat.zero_add]
-    · exact hi_hwBuild hi _ _
+      rw [hWotsA_hwBuildA hi hA, Nat.add_mul_div_left _ _ (wotsN_pos l), Nat.div_eq_of_lt hr, Nat.zero_add,
+        Nat.mod_eq_of_lt j.isLt]
+    · exact hi_hwBuildA hi _
 
 theorem patchWots_law (l : Nat) (M : Nat) :
     𝒮[sampleVec M >>= fun raw => sampleValidWots l >>= fun v =>

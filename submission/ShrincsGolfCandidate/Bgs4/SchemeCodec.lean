@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.Bgs4.Security.WaveD.FracCodec
 
 Canonical bit-exact layout (`23,120` bits, little-endian bit order, `0` pad bits):
 - `[0, 1184)`: `SMALL` (`37 × 32` exact), mixed radix LSB-first (`184` digits):
-  `ctr_ht0..3` (`htMaxCtr`), then `4` carried `auth[l][0]` `sq` digits (`[46, 46, 65, 65]`),
+  `ctr_ht0..3` (`htMaxCtr`), then `4` carried `auth[l][0]` `sq` digits (`[6, 6, 11, 11]`),
   then `12` base-`141` step-1 `hi` digits, then `164` base-`67` `hi` digits (`128` chains + `36` non-carried Merkle).
   The decoder rejects `SMALL ≥ ∏ radices` (`∏` has bit length `1,184`).
 - `[1184, 2636)`: `12 × 121`-bit slot `lo`; `[2636, 2730)`: raw 94-bit `R`;
@@ -40,7 +40,7 @@ theorem ParsedSig.ext' {p q : ParsedSig} (h1 : p.r = q.r) (h2 : p.ctrsHt = q.ctr
 def InCarried (l : Nat) (x : Node) : Prop :=
   x.toNat < htCarrySqRadix l * 2 ^ htCarryRawBits l
 
-/-- Wire-view range of the gate-carry slot `39` (`auth[3][8] >> 16 < 67 · 2^105`). -/
+/-- Wire-view range of the gate-carry slot `39` (`auth[3][8] >> 16 < 66 · 2^105`). -/
 def InGC (x : Node) : Prop := x.toNat < WIRE_HI * 2 ^ MERKLE_GC_LO
 
 /-- Per-slot range for `p.merkle k`: `InCarried l` for the 4 carried slots `3, 12, 21, 31`, `InGC` for the
@@ -112,32 +112,32 @@ theorem ofParts_getLsbD {k H : Nat} (hk : H * 2 ^ k ≤ 2 ^ 129) (lo : BitVec k)
   rw [← BitVec.testBit_toNat, ← BitVec.testBit_toNat, ofParts_toNat hk lo h]
   exact testBit_lo_add _ _ _ _ lo.isLt hj
 
-theorem slot_fits : 141 * 2 ^ 121 ≤ 2 ^ 129 := by norm_num
-theorem chain_fits : 67 * 2 ^ 122 ≤ 2 ^ 129 := by norm_num
-theorem merkle_fits : 67 * 2 ^ 121 ≤ 2 ^ 129 := by norm_num
+theorem slot_fits : 137 * 2 ^ 121 ≤ 2 ^ 129 := by norm_num
+theorem chain_fits : 66 * 2 ^ 122 ≤ 2 ^ 129 := by norm_num
+theorem merkle_fits : 66 * 2 ^ 121 ≤ 2 ^ 129 := by norm_num
 theorem carried_fits (l : Nat) : htCarrySqRadix l * 2 ^ htCarryRawBits l ≤ 2 ^ 129 := by
   match l with | 0 | 1 | 2 => decide | _ + 3 => simp [htCarrySqRadix, htCarryRawBits]
 
-theorem inStep1_slotOfParts (lo : BitVec 121) {hi : Nat} (h : hi < 141) : InStep1 (slotOfParts lo hi) :=
+theorem inStep1_slotOfParts (lo : BitVec 121) {hi : Nat} (h : hi < 137) : InStep1 (slotOfParts lo hi) :=
   ofParts_lt slot_fits lo h
 
-theorem inChain_chainOfParts (lo : BitVec 122) {hi : Nat} (h : hi < 67) : InChain (chainOfParts lo hi) :=
+theorem inChain_chainOfParts (lo : BitVec 122) {hi : Nat} (h : hi < 66) : InChain (chainOfParts lo hi) :=
   ofParts_lt chain_fits lo h
 
-theorem inMerkle_merkleOfParts (lo : BitVec 121) {hi : Nat} (h : hi < 67) : InMerkle (merkleOfParts lo hi) :=
+theorem inMerkle_merkleOfParts (lo : BitVec 121) {hi : Nat} (h : hi < 66) : InMerkle (merkleOfParts lo hi) :=
   ofParts_lt merkle_fits lo h
 
 theorem inCarried_ofParts (l : Nat) (lo : BitVec (htCarryRawBits l)) {sq : Nat} (h : sq < htCarrySqRadix l) :
     InCarried l (ofParts lo sq) :=
   ofParts_lt (carried_fits l) lo h
 
-theorem hi_lt_of_inStep1 {x : Node} (h : InStep1 x) : x.toNat / 2 ^ 121 < 141 :=
+theorem hi_lt_of_inStep1 {x : Node} (h : InStep1 x) : x.toNat / 2 ^ 121 < 137 :=
   (Nat.div_lt_iff_lt_mul (by positivity)).mpr h
 
-theorem hi_lt_of_inChain {x : Node} (h : InChain x) : x.toNat / 2 ^ 122 < 67 :=
+theorem hi_lt_of_inChain {x : Node} (h : InChain x) : x.toNat / 2 ^ 122 < 66 :=
   (Nat.div_lt_iff_lt_mul (by positivity)).mpr (by unfold InChain CHAIN_RADIX at h; omega)
 
-theorem hi_lt_of_inMerkle {x : Node} (h : InMerkle x) : x.toNat / 2 ^ 121 < 67 :=
+theorem hi_lt_of_inMerkle {x : Node} (h : InMerkle x) : x.toNat / 2 ^ 121 < 66 :=
   (Nat.div_lt_iff_lt_mul (by positivity)).mpr (by unfold InMerkle MERKLE_RADIX at h; omega)
 
 theorem hi_lt_of_inCarried {l : Nat} {x : Node} (h : InCarried l x) :
@@ -374,7 +374,7 @@ theorem valid_smallDigits {p : ParsedSig} (hp : Encodable p) :
           rw [dif_pos hk]
           have h1 := hmk ⟨nonCarriedMerkleSlot (i - 148), hk⟩
           have aux : ∀ {k : Nat} {x : Node}, InMerkleSlot k x → merkleCarryLayer k = none →
-              x.toNat / 2 ^ merkleRawBits k < 67 := by
+              x.toNat / 2 ^ merkleRawBits k < 66 := by
             intro k x hx hnone
             unfold InMerkleSlot at hx; unfold merkleRawBits; rw [hnone] at hx ⊢
             dsimp only at hx ⊢
@@ -693,8 +693,8 @@ private theorem decoded_digits_lt {sig : Bytes S_BYTES} {ds : List Nat}
     FracCodec.encode smallRadices ds = (sig.extractLsb' 0 1184).toNat ∧ ds.length = 184 ∧
       (∀ i < 184, ds.getD i 0 < smallRadixAt i) ∧
       (∀ l < 4, ds.getD (4 + l) 0 < htCarrySqRadix l) ∧
-      (∀ i, 8 ≤ i → i < 20 → ds.getD i 0 < 141) ∧
-      (∀ i, 20 ≤ i → i < 184 → ds.getD i 0 < 67) := by
+      (∀ i, 8 ≤ i → i < 20 → ds.getD i 0 < 137) ∧
+      (∀ i, 20 ≤ i → i < 184 → ds.getD i 0 < 66) := by
   obtain ⟨henc, hval⟩ := FracCodec.encode_of_decodeChecked hds
   obtain ⟨hlen, hlt⟩ := (valid_iff_getD _ _).mp hval
   have hlen184 : ds.length = 184 := by rw [hlen]; simp only [smallRadices, List.length_ofFn]
@@ -723,9 +723,9 @@ private theorem merkleSmallIdx_nonCarried (j : Nat) (hj : j < 36) :
       decide (merkleSmallIdx (nonCarriedMerkleSlot n) = 148 + n)) = true := by decide +kernel
   exact of_decide_eq_true (List.all_eq_true.mp hall j (List.mem_range.mpr hj))
 
-private theorem merkleRawBits_fits (k : Nat) : 67 * 2 ^ merkleRawBits k ≤ 2 ^ 129 := by
+private theorem merkleRawBits_fits (k : Nat) : 66 * 2 ^ merkleRawBits k ≤ 2 ^ 129 := by
   have hle : merkleRawBits k ≤ 121 := by rw [merkleRawBits_eq]; split_ifs <;> omega
-  calc 67 * 2 ^ merkleRawBits k ≤ 67 * 2 ^ 121 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) hle)
+  calc 66 * 2 ^ merkleRawBits k ≤ 66 * 2 ^ 121 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) hle)
     _ ≤ 2 ^ 129 := merkle_fits
 
 /-- Decoded signatures are canonical: re-encoding a decoded `ParsedSig` gives back the input bytes. -/
@@ -750,10 +750,10 @@ theorem encodeSig_of_decodeSig {sig : Bytes S_BYTES} {p : ParsedSig}
         dsimp only
         have hl : i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
         rcases hl with rfl | rfl | rfl | rfl
-        · exact ofParts_hi (k := 109) (H := 46) (by decide) _ (hsq 0 (by decide))
-        · exact ofParts_hi (k := 109) (H := 46) (by decide) _ (hsq 1 (by decide))
-        · exact ofParts_hi (k := 108) (H := 65) (by decide) _ (hsq 2 (by decide))
-        · exact ofParts_hi (k := 108) (H := 65) (by decide) _ (hsq 3 (by decide))
+        · exact ofParts_hi (k := 109) (H := 6) (by decide) _ (hsq 0 (by decide))
+        · exact ofParts_hi (k := 109) (H := 6) (by decide) _ (hsq 1 (by decide))
+        · exact ofParts_hi (k := 108) (H := 11) (by decide) _ (hsq 2 (by decide))
+        · exact ofParts_hi (k := 108) (H := 11) (by decide) _ (hsq 3 (by decide))
       · rw [dif_neg h8]
         by_cases h20 : i < 20
         · rw [dif_pos h20, hs1]
@@ -772,7 +772,7 @@ theorem encodeSig_of_decodeSig {sig : Bytes S_BYTES} {p : ParsedSig}
             rw [dif_pos hk, hmk]
             dsimp only
             rw [hidx, show 148 + (i - 148) = i by omega]
-            exact ofParts_hi (k := merkleRawBits (nonCarriedMerkleSlot (i - 148))) (H := 67)
+            exact ofParts_hi (k := merkleRawBits (nonCarriedMerkleSlot (i - 148))) (H := 66)
               (merkleRawBits_fits _)
               (sig.extractLsb' (merkleBitOff (nonCarriedMerkleSlot (i - 148)))
                 (merkleRawBits (nonCarriedMerkleSlot (i - 148))))
@@ -887,8 +887,8 @@ theorem inGC_gcStrip {x : Node} (hx : InMerkle x) : InGC (gcStrip x) := by
   unfold InGC; unfold InMerkle MERKLE_RADIX at hx
   rw [gcStrip_toNat]; unfold WIRE_HI MERKLE_GC_LO
   apply Nat.div_lt_of_lt_mul
-  calc x.toNat < 134 * 2 ^ 120 := hx
-    _ = 2 ^ 16 * (67 * 2 ^ 105) := by norm_num
+  calc x.toNat < 132 * 2 ^ 120 := hx
+    _ = 2 ^ 16 * (66 * 2 ^ 105) := by norm_num
 
 /-- Strip the gate-carry slot of the signer's full view. -/
 def gcStripSig (p : ParsedSig) : ParsedSig :=
@@ -940,7 +940,7 @@ theorem gcSplice_toNat {w : Node} {c : Nat} (hw : InGC w) (hc : c < 2 ^ 16) :
   unfold InGC WIRE_HI MERKLE_GC_LO at hw
   calc w.toNat * 2 ^ 16 + c < w.toNat * 2 ^ 16 + 2 ^ 16 := by omega
     _ = (w.toNat + 1) * 2 ^ 16 := by ring
-    _ ≤ (67 * 2 ^ 105) * 2 ^ 16 := Nat.mul_le_mul_right _ hw
+    _ ≤ (66 * 2 ^ 105) * 2 ^ 16 := Nat.mul_le_mul_right _ hw
     _ < 2 ^ 129 := by norm_num
 
 theorem gcLow_gcSplice {w : Node} {c : Nat} (hw : InGC w) (hc : c < 2 ^ 16) : gcLow (gcSplice w c) = c := by

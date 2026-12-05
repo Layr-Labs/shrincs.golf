@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
 
 The sign image builds the full top tree (`Scheme.topTableM`: the two height-`8` halves, post-order, root never
 hashed) once, after `PRF_msg` and before the `H_msg` loop: sign word `30` is `jal ttab` (stub at sign words
-`1826..1893`, leaf mini-call `gleaft` at `1894..1902`). Node `(k, j)` (`k < 9`, `j < 2^(9-k)`) is stored at heap
+`1967..2034`, leaf mini-call `gleaft` at `2035..2043`). Node `(k, j)` (`k < 9`, `j < 2^(9-k)`) is stored at heap
 index `2^(9-k) + j` of `TBL = 0x20000` as `merkleNodeOf (tbl k j)` in `(lo0, lo1, hi)` dwords.
 
 `TableBuildHyp` is the single interface between the table-build proof and `SignStart` / `SignProof`.

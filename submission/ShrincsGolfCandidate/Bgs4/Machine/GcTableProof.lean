@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BuildTreeSkip
 # Gate carry (`S = 2,890 B`): the top-table build proof (`GcTableProof.lean`)
 
 `tableBuild_spec : TableBuildHyp skSeed TTAB_STEPS TTAB_CYCLES`: the sign-image routine `ttab` (sign words
-`1826..1893`, leaf mini-call `gleaft` at `1894..1902`) lockstep-simulates `Scheme.topTableM`.
+`1967..2034`, leaf mini-call `gleaft` at `2035..2043`) lockstep-simulates `Scheme.topTableM`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.GcTableProof
@@ -31,7 +31,7 @@ set_option linter.unnecessarySeqFocus false
 
 /-! ### 1. Code slices and symbolic blocks -/
 
-/-- `ttab` (sign words `1826..1893`), literal. -/
+/-- `ttab` (sign words `1967..2034`), literal. -/
 def ttLit : List (BitVec 32) := [
   0x00008c13#32, 0x00048a93#32, 0x000032b7#32, 0xd8028293#32, 0x0082bd03#32, 0x0102bd83#32, 0xfffd8d93#32,
   0x00300493#32, 0x00000913#32, 0xfff00a13#32, 0x00000b93#32, 0x000b8b13#32, 0x0e0000ef#32, 0x000b8c93#32,
@@ -41,15 +41,15 @@ def ttLit : List (BitVec 32) := [
   0x0072e2b3#32, 0x010c9393#32, 0x0072e2b3#32, 0x01c99393#32, 0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32,
   0x02981f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x01233423#32, 0x01c33823#32, 0x01d33c23#32, 0x02e33023#32,
   0x02f33423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32,
-  0x20060613#32, 0x00000073#32, 0x03800513#32, 0xfedfe0ef#32, 0x00198993#32, 0xf49ff06f#32, 0x001b8b93#32,
+  0x20060613#32, 0x00000073#32, 0x03800513#32, 0xdb9fe0ef#32, 0x00198993#32, 0xf49ff06f#32, 0x001b8b93#32,
   0x20000293#32, 0xf25bc6e3#32, 0x000a8493#32, 0x00000a93#32, 0x000c0067#32]
-/-- `gleaft` (sign words `1894..1902`), literal. -/
+/-- `gleaft` (sign words `2035..2043`), literal. -/
 def glLit : List (BitVec 32) := [
   0xfd010113#32, 0x00113023#32, 0x01613423#32, 0x01713823#32, 0x01813c23#32, 0x03913023#32, 0x00100893#32,
-  0x00000993#32, 0xc64ff06f#32]
+  0x00000993#32, 0xa30ff06f#32]
 
-abbrev TT : Word := 0x2c88#64
-abbrev GLB : Word := 0x2d98#64
+abbrev TT : Word := 0x2ebc#64
+abbrev GLB : Word := 0x2fcc#64
 abbrev pcT (k : Nat) : Word := TT + BitVec.ofNat 64 (4 * k)
 
 theorem ttLit_len : ttLit.length = 68 := rfl
@@ -57,12 +57,12 @@ theorem glLit_len : glLit.length = 9 := rfl
 
 set_option maxRecDepth 8000 in
 private theorem ttLit_take_eq : (signImage.code.drop ((TT.toNat - 0x1000) / 4)).take ttLit.length = ttLit := by
-  change (signCode.drop 1826).take 68 = ttLit
+  change (signCode.drop 1967).take 68 = ttLit
   rfl
 
 set_option maxRecDepth 8000 in
 private theorem glLit_take_eq : (signImage.code.drop ((GLB.toNat - 0x1000) / 4)).take glLit.length = glLit := by
-  change (signCode.drop 1894).take 9 = glLit
+  change (signCode.drop 2035).take 9 = glLit
   rfl
 
 theorem codeAt_tt : CodeAt signImage TT ttLit := CodeAt.of_take (by decide) (by decide) (by decide) ttLit_take_eq
@@ -802,12 +802,12 @@ theorem tt_red56 : CodeAt signImage (TT + BitVec.ofNat 64 (4 * (57 + 1))) hbtBlk
 
 theorem tt_call59 (v : MachineState) (hv : v.pc = TT + BitVec.ofNat 64 (4 * (57 + 2))) :
     Steps signImage v 1 1 ((v.setReg .x1 (TT + BitVec.ofNat 64 (4 * (57 + 3)))).setPC AutoLayout.SG_PC_hout_red) := by
-  have hf : fetch signImage v = some (.base (.JAL .x1 (0x1fefec#21))) := by
+  have hf : fetch signImage v = some (.base (.JAL .x1 (0x1fedb8#21))) := by
     rw [CodeAt.fetch_at codeAt_tt 59 _ rfl v hv]; rfl
   have h := Steps.of_jal_ra hf
   rw [hv] at h
   rwa [show TT + BitVec.ofNat 64 (4 * (57 + 2)) + 4#64 = TT + BitVec.ofNat 64 (4 * (57 + 3)) by decide,
-    show TT + BitVec.ofNat 64 (4 * (57 + 2)) + signExtend21 (0x1fefec#21) = AutoLayout.SG_PC_hout_red by decide] at h
+    show TT + BitVec.ofNat 64 (4 * (57 + 2)) + signExtend21 (0x1fedb8#21) = AutoLayout.SG_PC_hout_red by decide] at h
 
 theorem mg_rd (u : MachineState) (pc : Word) (c : Word) (e : E)
     (h : readMem {} ⟨none, c⟩ ttSmg.res.st.mem = some (e, [])) :

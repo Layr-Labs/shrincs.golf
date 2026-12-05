@@ -409,7 +409,7 @@ theorem cover1R_le (hE : ExcessIdHyp) (q : ℕ) :
 noncomputable def muX : ℝ := (10182463446390 : ℝ) / 2 ^ 160
 
 /-- The guard-top max-form value: `B_cap_pr + aAcc μ_X/2^160` rounded up at `2^-200` (`0.98838 · 2^-127`). -/
-noncomputable def BGT_cap_pr : ℝ := 9386935079187386694690 / 2 ^ 200
+noncomputable def BGT_cap_pr : ℝ := 9405057545557649101995 / 2 ^ 200
 
 theorem BGT_cap_pr_ok : Ext12.B_cap_pr + Ext12.aAcc * muX ≤ BGT_cap_pr := by
   unfold Ext12.B_cap_pr Ext12.aAcc muX BGT_cap_pr; norm_num

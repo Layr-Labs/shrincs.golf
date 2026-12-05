@@ -706,6 +706,13 @@ def bgsUnrankCode        : List (BitVec 32) := AutoLayout.SG_CODE_bgs_unrank
 def bgsCheckHMsgCode     : List (BitVec 32) := AutoLayout.SG_CODE_bgs_check_hmsg
 def bgsExtractRanksCode  : List (BitVec 32) := AutoLayout.SG_CODE_bgs_extract_ranks
 def decodeWotsCode       : List (BitVec 32) := AutoLayout.SG_CODE_decode_wots
+/-- Direct-rank decoder `dr_full` (identical words in both images, appended after the fold stubs). -/
+def drFullCode           : List (BitVec 32) := AutoLayout.SG_CODE_dr_full
+
+/-- `decode_wots`' entry is one `jal zero` into `drFullCode`. -/
+def DrCodeAt (image : Image) (base : Word) : Prop :=
+  ∃ (w : BitVec 32) (off : BitVec 21), CodeAt image base [w] ∧
+    decodeInstruction w = some (.base (.JAL .x0 off)) ∧ CodeAt image (base + signExtend21 off) drFullCode
 def runChainCode         : List (BitVec 32) := AutoLayout.KG_CODE_run_chain
 def houtRedCode          : List (BitVec 32) := AutoLayout.KG_CODE_hout_red
 def writeSigNodeCode     : List (BitVec 32) := AutoLayout.KG_CODE_write_sig_node
@@ -749,11 +756,18 @@ set_option maxRecDepth 100000 in
 theorem codeAt_bgsExtractRanks_verify : CodeAt verifyImage AutoLayout.VR_PC_bgs_extract_ranks bgsExtractRanksCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_decodeWots_sign : CodeAt signImage AutoLayout.SG_PC_decode_wots decodeWotsCode :=
-  AutoLayout.codeAt_SG_decode_wots
 set_option maxRecDepth 100000 in
-theorem codeAt_decodeWots_verify : CodeAt verifyImage AutoLayout.VR_PC_decode_wots decodeWotsCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_decodeWots_sign : DrCodeAt signImage AutoLayout.SG_PC_decode_wots := by
+  refine ⟨0x03c0106f#32, 0x103c#21, CodeAt.of_take (by decide) (by decide) (by decide) rfl, rfl, ?_⟩
+  rw [show AutoLayout.SG_PC_decode_wots + signExtend21 0x103c#21 = AutoLayout.SG_PC_dr_full by decide]
+  exact AutoLayout.codeAt_SG_dr_full
+set_option maxRecDepth 100000 in
+theorem codeAt_decodeWots_verify : DrCodeAt verifyImage AutoLayout.VR_PC_decode_wots := by
+  refine ⟨0x7f40006f#32, 0x7f4#21, CodeAt.of_take (by decide) (by decide) (by decide) rfl, rfl, ?_⟩
+  rw [show AutoLayout.VR_PC_decode_wots + signExtend21 0x7f4#21 = AutoLayout.VR_PC_dr_full by decide]
+  have h := AutoLayout.codeAt_VR_dr_full
+  rw [AutoLayout.VR_CODE_dr_full_eq] at h
+  exact h
 set_option maxRecDepth 100000 in
 theorem codeAt_runChain_keygen : CodeAt keygenImage AutoLayout.KG_PC_run_chain runChainCode :=
   AutoLayout.codeAt_KG_run_chain
@@ -1684,23 +1698,29 @@ and the `.x2` setup (`SelTableAt.setReg`), and is carried across any run whose m
 `0xffd630` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`). -/
 
 /-- First byte address of the D180 select table (`= SEL_BASE.toNat = dataBase signImage`). -/
-def SEL_LO : Nat := 0xffd630
+def SEL_LO : Nat := 0xf66070
 
 theorem SEL_BASE_toNat : SEL_BASE.toNat = SEL_LO := rfl
 
 /-- The `10,704`-byte D180 select table is intact at `SEL_BASE`. -/
 def SelTableAt (s : MachineState) : Prop :=
-  ∀ i < 10704, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180SelData.getD i 0#8
+  ∀ i < 630672, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = (d180SelData ++ ShrincsGolfCandidate.Bgs4.DrData.drData).getD i 0#8
 
-theorem sel_addr_toNat (i : Nat) (hi : i < 10704) :
+/-- Select-table bytes are unchanged by appending the direct-rank blob. -/
+theorem getD_sel_append (i : Nat) (hi : i < 10704) :
+    (d180SelData ++ ShrincsGolfCandidate.Bgs4.DrData.drData).getD i 0#8 = d180SelData.getD i 0#8 := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [d180SelData_length]; exact hi),
+    ← List.getD_eq_getElem?_getD]
+
+theorem sel_addr_toNat (i : Nat) (hi : i < 630672) :
     (SEL_BASE + BitVec.ofNat 64 i).toNat = SEL_LO + i := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, SEL_BASE_toNat, SEL_LO]; omega
 
 theorem SelTableAt.of_writeBytesAsWords (s : MachineState) :
-    SelTableAt (s.writeBytesAsWords SEL_BASE d180SelData) := by
+    SelTableAt (s.writeBytesAsWords SEL_BASE (d180SelData ++ ShrincsGolfCandidate.Bgs4.DrData.drData)) := by
   intro i hi
-  have hlen := d180SelData_length
-  rw [getByte_writeBytesAsWords_eq s SEL_BASE d180SelData (by rw [SEL_BASE_toNat]; decide)
+  have hlen := ShrincsGolfCandidate.Bgs4.Machine.Images.data_length
+  rw [getByte_writeBytesAsWords_eq s SEL_BASE (d180SelData ++ ShrincsGolfCandidate.Bgs4.DrData.drData) (by rw [SEL_BASE_toNat]; decide)
     (by rw [SEL_BASE_toNat, hlen]; decide) i (by omega)]
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
 
@@ -1976,15 +1996,15 @@ theorem node_regs_of_toNat (x : Node) (N : Nat) (h : x.toNat = N) :
   · apply BitVec.eq_of_toNat_eq; rw [nodeLo0_toNat, h, BitVec.toNat_ofNat]
   · apply BitVec.eq_of_toNat_eq; rw [nodeLo1_toNat, h, BitVec.toNat_ofNat]
 
-theorem rv64_remu_134_toNat (w : Word) : (rv64_remu w 134#64).toNat = w.toNat % 134 := by
+theorem rv64_remu_132_toNat (w : Word) : (rv64_remu w 132#64).toNat = w.toNat % 132 := by
   unfold rv64_remu
-  have hne : (134#64 == 0#64) = false := by decide
+  have hne : (132#64 == 0#64) = false := by decide
   rw [hne]; simp only [Bool.false_eq_true, ↓reduceIte]
   rw [BitVec.toNat_umod]; rfl
 
-theorem rv64_remu_141_toNat (w : Word) : (rv64_remu w 141#64).toNat = w.toNat % 141 := by
+theorem rv64_remu_137_toNat (w : Word) : (rv64_remu w 137#64).toNat = w.toNat % 137 := by
   unfold rv64_remu
-  have hne : (141#64 == 0#64) = false := by decide
+  have hne : (137#64 == 0#64) = false := by decide
   rw [hne]; simp only [Bool.false_eq_true, ↓reduceIte]
   rw [BitVec.toNat_umod]; rfl
 
@@ -2002,11 +2022,11 @@ theorem bv_or_shl_toNat (x y : Word) (k : Nat) (hk : k < 64) (hx : x.toNat < 2 ^
   have := nat_lor_eq_add_of_shift (b := y.toNat % 2 ^ (64 - k)) hx
   rwa [Nat.shiftLeft_eq] at this
 
-private theorem chain_lo1_nat (A d : Nat) (hd : d < 134) :
+private theorem chain_lo1_nat (A d : Nat) (hd : d < 132) :
     ((A % 2 ^ 121 + d * 2 ^ 121) / 2 ^ 64) % 2 ^ 64 =
       (A / 2 ^ 64 % 2 ^ 64) % 2 ^ 57 + (d % 2 ^ 7) * 2 ^ 57 := by omega
 
-private theorem merkle_lo1_nat (A d : Nat) (hd : d < 134) :
+private theorem merkle_lo1_nat (A d : Nat) (hd : d < 132) :
     ((A % 2 ^ 120 + d * 2 ^ 120) / 2 ^ 64) % 2 ^ 64 =
       (A / 2 ^ 64 % 2 ^ 64) % 2 ^ 56 + (d % 2 ^ 8) * 2 ^ 56 := by omega
 
@@ -2014,9 +2034,9 @@ private theorem merkle_lo1_nat (A d : Nat) (hd : d < 134) :
 theorem chainNodeOf_regs (a : BitVec 256) :
     nodeLo0 (chainNodeOf a) = a.extractLsb' 0 64 ∧
     nodeLo1 (chainNodeOf a) =
-      ((a.extractLsb' 64 64 <<< 7) >>> 7) ||| (rv64_remu (a.extractLsb' 128 64) 134#64 <<< 57) ∧
-    BitVec.ofNat 64 (nodeHiBit (chainNodeOf a)) = rv64_remu (a.extractLsb' 128 64) 134#64 >>> 7 := by
-  have hd := Nat.mod_lt (a.extractLsb' 128 64).toNat (show 0 < 134 by decide)
+      ((a.extractLsb' 64 64 <<< 7) >>> 7) ||| (rv64_remu (a.extractLsb' 128 64) 132#64 <<< 57) ∧
+    BitVec.ofNat 64 (nodeHiBit (chainNodeOf a)) = rv64_remu (a.extractLsb' 128 64) 132#64 >>> 7 := by
+  have hd := Nat.mod_lt (a.extractLsb' 128 64).toNat (show 0 < 132 by decide)
   have hA := a.isLt
   refine ⟨?_, ?_, ?_⟩
   · apply BitVec.eq_of_toNat_eq
@@ -2026,16 +2046,16 @@ theorem chainNodeOf_regs (a : BitVec 256) :
   · apply BitVec.eq_of_toNat_eq
     rw [nodeLo1_toNat, chainNodeOf_toNat,
       bv_or_shl_toNat _ _ 57 (by decide) (by rw [bv_shl_shr_toNat _ 7 (by decide)]; exact Nat.mod_lt _ (by decide)),
-      bv_shl_shr_toNat _ 7 (by decide), rv64_remu_134_toNat]
+      bv_shl_shr_toNat _ 7 (by decide), rv64_remu_132_toNat]
     simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
     generalize a.toNat = A at *
     omega
   · apply BitVec.eq_of_toNat_eq
-    rw [nodeHiBit_eq_div, chainNodeOf_toNat, BitVec.toNat_ushiftRight, rv64_remu_134_toNat,
+    rw [nodeHiBit_eq_div, chainNodeOf_toNat, BitVec.toNat_ushiftRight, rv64_remu_132_toNat,
       Nat.shiftRight_eq_div_pow, BitVec.toNat_ofNat]
     have hlo := (a.extractLsb' 0 121).isLt
     generalize (a.extractLsb' 0 121).toNat = lo at *
-    generalize (a.extractLsb' 128 64).toNat % 134 = d at *
+    generalize (a.extractLsb' 128 64).toNat % 132 = d at *
     have h1 : (lo + d * 2 ^ 121) / 2 ^ 128 = d / 128 := Nat.div_eq_of_lt_le (by omega) (by omega)
     rw [h1]; omega
 
@@ -2043,9 +2063,9 @@ theorem chainNodeOf_regs (a : BitVec 256) :
 theorem merkleNodeOf_regs (a : BitVec 256) :
     nodeLo0 (merkleNodeOf a) = a.extractLsb' 0 64 ∧
     nodeLo1 (merkleNodeOf a) =
-      ((a.extractLsb' 64 64 <<< 8) >>> 8) ||| (rv64_remu (a.extractLsb' 128 64) 134#64 <<< 56) ∧
-    BitVec.ofNat 64 (nodeHiBit (merkleNodeOf a)) = rv64_remu (a.extractLsb' 128 64) 134#64 >>> 8 := by
-  have hd := Nat.mod_lt (a.extractLsb' 128 64).toNat (show 0 < 134 by decide)
+      ((a.extractLsb' 64 64 <<< 8) >>> 8) ||| (rv64_remu (a.extractLsb' 128 64) 132#64 <<< 56) ∧
+    BitVec.ofNat 64 (nodeHiBit (merkleNodeOf a)) = rv64_remu (a.extractLsb' 128 64) 132#64 >>> 8 := by
+  have hd := Nat.mod_lt (a.extractLsb' 128 64).toNat (show 0 < 132 by decide)
   have hA := a.isLt
   refine ⟨?_, ?_, ?_⟩
   · apply BitVec.eq_of_toNat_eq
@@ -2055,26 +2075,26 @@ theorem merkleNodeOf_regs (a : BitVec 256) :
   · apply BitVec.eq_of_toNat_eq
     rw [nodeLo1_toNat, merkleNodeOf_toNat,
       bv_or_shl_toNat _ _ 56 (by decide) (by rw [bv_shl_shr_toNat _ 8 (by decide)]; exact Nat.mod_lt _ (by decide)),
-      bv_shl_shr_toNat _ 8 (by decide), rv64_remu_134_toNat]
+      bv_shl_shr_toNat _ 8 (by decide), rv64_remu_132_toNat]
     simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
     generalize a.toNat = A at *
     omega
   · apply BitVec.eq_of_toNat_eq
-    rw [nodeHiBit_eq_div, merkleNodeOf_toNat, BitVec.toNat_ushiftRight, rv64_remu_134_toNat,
+    rw [nodeHiBit_eq_div, merkleNodeOf_toNat, BitVec.toNat_ushiftRight, rv64_remu_132_toNat,
       Nat.shiftRight_eq_div_pow, BitVec.toNat_ofNat]
     have hlo := (a.extractLsb' 0 120).isLt
     generalize (a.extractLsb' 0 120).toNat = lo at *
-    generalize (a.extractLsb' 128 64).toNat % 134 = d at *
+    generalize (a.extractLsb' 128 64).toNat % 132 = d at *
     have h1 : (lo + d * 2 ^ 120) / 2 ^ 128 = d / 256 := Nat.div_eq_of_lt_le (by omega) (by omega)
     rw [h1]; omega
 
-/-- `step1NodeOf` (`141·2^121`) in the register form computed by `run_chain` (`st < thr`). -/
+/-- `step1NodeOf` (`137·2^121`) in the register form computed by `run_chain` (`st < thr`). -/
 theorem step1NodeOf_regs (a : BitVec 256) :
     nodeLo0 (step1NodeOf a) = a.extractLsb' 0 64 ∧
     nodeLo1 (step1NodeOf a) =
-      ((a.extractLsb' 64 64 <<< 7) >>> 7) ||| (rv64_remu (a.extractLsb' 128 64) 141#64 <<< 57) ∧
-    BitVec.ofNat 64 (nodeHiBit (step1NodeOf a)) = rv64_remu (a.extractLsb' 128 64) 141#64 >>> 7 := by
-  have hd := Nat.mod_lt (a.extractLsb' 128 64).toNat (show 0 < 141 by decide)
+      ((a.extractLsb' 64 64 <<< 7) >>> 7) ||| (rv64_remu (a.extractLsb' 128 64) 137#64 <<< 57) ∧
+    BitVec.ofNat 64 (nodeHiBit (step1NodeOf a)) = rv64_remu (a.extractLsb' 128 64) 137#64 >>> 7 := by
+  have hd := Nat.mod_lt (a.extractLsb' 128 64).toNat (show 0 < 137 by decide)
   have hA := a.isLt
   refine ⟨?_, ?_, ?_⟩
   · apply BitVec.eq_of_toNat_eq
@@ -2084,16 +2104,16 @@ theorem step1NodeOf_regs (a : BitVec 256) :
   · apply BitVec.eq_of_toNat_eq
     rw [nodeLo1_toNat, step1NodeOf_toNat,
       bv_or_shl_toNat _ _ 57 (by decide) (by rw [bv_shl_shr_toNat _ 7 (by decide)]; exact Nat.mod_lt _ (by decide)),
-      bv_shl_shr_toNat _ 7 (by decide), rv64_remu_141_toNat]
+      bv_shl_shr_toNat _ 7 (by decide), rv64_remu_137_toNat]
     simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
     generalize a.toNat = A at *
     omega
   · apply BitVec.eq_of_toNat_eq
-    rw [nodeHiBit_eq_div, step1NodeOf_toNat, BitVec.toNat_ushiftRight, rv64_remu_141_toNat,
+    rw [nodeHiBit_eq_div, step1NodeOf_toNat, BitVec.toNat_ushiftRight, rv64_remu_137_toNat,
       Nat.shiftRight_eq_div_pow, BitVec.toNat_ofNat]
     have hlo := (a.extractLsb' 0 121).isLt
     generalize (a.extractLsb' 0 121).toNat = lo at *
-    generalize (a.extractLsb' 128 64).toNat % 141 = d at *
+    generalize (a.extractLsb' 128 64).toNat % 137 = d at *
     have h1 : (lo + d * 2 ^ 121) / 2 ^ 128 = d / 128 := Nat.div_eq_of_lt_le (by omega) (by omega)
     rw [h1]; omega
 
@@ -2118,8 +2138,8 @@ private theorem houtRed_core {image : Image} {base : Word}
       t.getReg .x14 = s.getMem ADDR_HOUT ∧
       t.getReg .x15 = ((s.getMem (ADDR_HOUT + 8#64) <<< ((64#64 - s.getReg .x10).toNat % 64)) >>>
           ((64#64 - s.getReg .x10).toNat % 64)) |||
-        (rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 134#64 <<< ((s.getReg .x10).toNat % 64)) ∧
-      t.getReg .x16 = rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 134#64 >>> ((64#64 - s.getReg .x10).toNat % 64) ∧
+        (rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 132#64 <<< ((s.getReg .x10).toNat % 64)) ∧
+      t.getReg .x16 = rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 132#64 >>> ((64#64 - s.getReg .x10).toNat % 64) ∧
       RegsPreserved houtRedClob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hsub : CodeAt image base hrBlk0 := by
@@ -2600,7 +2620,7 @@ private theorem rcBlkLoad_spec {image : Image} {base : Word}
       w.getReg .x14 = v.getMem ADDR_HOUT ∧
       w.getReg .x15 = v.getMem (ADDR_HOUT + 8#64) ∧
       w.getReg .x16 = v.getMem (ADDR_HOUT + 16#64) ∧
-      w.getReg .x31 = 134#64 ∧
+      w.getReg .x31 = 132#64 ∧
       RegsPreserved [.x14, .x15, .x16, .x31] v w ∧
       (∀ addr, w.getMem addr = v.getMem addr) := by
   have hobl : rcSymLoad.res.obligs v := by
@@ -2629,7 +2649,7 @@ private theorem rcBlkStep1_spec {image : Image} {base : Word}
     ∃ w : MachineState,
       Steps image v 1 1 w ∧
       w.pc = base + 0x78#64 ∧
-      w.getReg .x31 = 141#64 ∧
+      w.getReg .x31 = 137#64 ∧
       RegsPreserved [.x31] v w ∧
       (∀ addr, w.getMem addr = v.getMem addr) := by
   have hst := symRun_reloc rcSymStep1 rcIndepStep1 hsub v hvpc trivial

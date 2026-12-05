@@ -361,13 +361,13 @@ theorem sqProd_pos (l : Nat) : 0 < sqProd l := by
   | zero => decide
   | succ l ih => exact Nat.mul_pos ih (htCarrySqRadix_pos l)
 
-theorem SQP_val : SQP = 8940100 := by decide
+theorem SQP_val : SQP = 4356 := by decide
 
 /-- Radix of non-carried hi digit `j` (`SMALL` digit `8 + j`, `j < 176`): `141` for `j < 12`, then `67`. -/
-def hiRad (j : Nat) : Nat := if j < 12 then 141 else 67
+def hiRad (j : Nat) : Nat := if j < 12 then 137 else 66
 
 /-- Product of the first `j` non-carried hi radices. -/
-def hiProd (j : Nat) : Nat := if j ≤ 12 then 141 ^ j else 141 ^ 12 * 67 ^ (j - 12)
+def hiProd (j : Nat) : Nat := if j ≤ 12 then 137 ^ j else 137 ^ 12 * 66 ^ (j - 12)
 
 theorem hiRad_pos (j : Nat) : 0 < hiRad j := by unfold hiRad; split_ifs <;> norm_num
 
@@ -383,8 +383,8 @@ theorem hiProd_succ (j : Nat) : hiProd (j + 1) = hiProd j * hiRad j := by
 
 set_option maxRecDepth 100000 in
 theorem smallRadices_eq :
-    smallRadices = [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3, 46, 46, 65, 65] ++
-      (List.replicate 12 141 ++ List.replicate 164 67) := by
+    smallRadices = [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3, 6, 6, 11, 11] ++
+      (List.replicate 12 137 ++ List.replicate 164 66) := by
   decide +kernel
 
 theorem smallRadices_length : smallRadices.length = 184 := by
@@ -400,7 +400,7 @@ theorem smallRadices_getD_sq {l : Nat} (hl : l < 4) : smallRadices.getD (4 + l) 
 
 theorem smallRadices_getD_hi {j : Nat} (hj : j < 176) : smallRadices.getD (8 + j) 0 = hiRad j := by
   rw [smallRadices_eq, List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp)]
-  have hl : [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3, 46, 46, 65, 65].length = 8 := rfl
+  have hl : [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3, 6, 6, 11, 11].length = 8 := rfl
   rw [hl, show 8 + j - 8 = j by omega]
   unfold hiRad
   by_cases h12 : j < 12
@@ -470,33 +470,33 @@ theorem decode_small_sq (V : Nat) {l : Nat} (hl : l < 4) :
 /-- Extracting the 4 `sq` digits from the single chunk `rem = (V / CTRP) % SQP` (`8,940,100`). -/
 theorem sqdig_of_chunk (V : Nat) :
     let rem := (V / CTRP) % SQP
-    sqdig V 0 = rem % 46 ∧
-    sqdig V 1 = (rem / 46) % 46 ∧
-    sqdig V 2 = (rem / 2116) % 65 ∧
-    sqdig V 3 = rem / 137540 := by
+    sqdig V 0 = rem % 6 ∧
+    sqdig V 1 = (rem / 6) % 6 ∧
+    sqdig V 2 = (rem / 36) % 11 ∧
+    sqdig V 3 = rem / 396 := by
   dsimp only
   have hsq0 : sqProd 0 = 1 := rfl
-  have hsq1 : sqProd 1 = 46 := rfl
-  have hsq2 : sqProd 2 = 2116 := rfl
-  have hsq3 : sqProd 3 = 137540 := rfl
+  have hsq1 : sqProd 1 = 6 := rfl
+  have hsq2 : sqProd 2 = 36 := rfl
+  have hsq3 : sqProd 3 = 396 := rfl
   unfold sqdig
   rw [hsq0, hsq1, hsq2, hsq3, SQP_val]
   simp only [htCarrySqRadix, Nat.mul_one, ← Nat.div_div_eq_div_mul]
   set Q := V / CTRP
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [show (8940100 : Nat) = 46 * 194350 by decide, Nat.mod_mul_right_mod]
-  · rw [show (8940100 : Nat) = 46 * 194350 by decide, Nat.mod_mul_right_div_self,
-      show (194350 : Nat) = 46 * 4225 by decide, Nat.mod_mul_right_mod]
-  · rw [show (8940100 : Nat) = 2116 * 4225 by decide, Nat.mod_mul_right_div_self,
-      show (4225 : Nat) = 65 * 65 by decide, Nat.mod_mul_right_mod]
-  · rw [show (8940100 : Nat) = 137540 * 65 by decide, Nat.mod_mul_right_div_self]
+  · rw [show (4356 : Nat) = 6 * 726 by decide, Nat.mod_mul_right_mod]
+  · rw [show (4356 : Nat) = 6 * 726 by decide, Nat.mod_mul_right_div_self,
+      show (726 : Nat) = 6 * 121 by decide, Nat.mod_mul_right_mod]
+  · rw [show (4356 : Nat) = 36 * 121 by decide, Nat.mod_mul_right_div_self,
+      show (121 : Nat) = 11 * 11 by decide, Nat.mod_mul_right_mod]
+  · rw [show (4356 : Nat) = 396 * 11 by decide, Nat.mod_mul_right_div_self]
 
 /-- Decoded non-carried hi digit `j` (`SMALL` digit `8 + j`, `j < 176`) of `V`. -/
 def hdig (V j : Nat) : Nat := (V / (CTRP * SQP * hiProd j)) % hiRad j
 
 theorem hdig_lt (V j : Nat) : hdig V j < hiRad j := Nat.mod_lt _ (hiRad_pos j)
 
-theorem hdig_lt141 (V j : Nat) : hdig V j < 141 :=
+theorem hdig_lt141 (V j : Nat) : hdig V j < 137 :=
   lt_of_lt_of_le (hdig_lt V j) (by unfold hiRad; split_ifs <;> norm_num)
 
 /-- Non-carried hi digit `j` (`SMALL` digit `8 + j`) of `decode smallRadices V`. -/
@@ -506,12 +506,12 @@ theorem decode_small_hi (V : Nat) {j : Nat} (hj : j < 176) :
     smallRadices_getD_hi hj]; rfl
 
 /-- Step-1 hi digits (`j < 12`, base `141`). -/
-theorem hdig_g0 (V : Nat) {j : Nat} (hj : j < 12) : hdig V j = (V / (CTRP * SQP * 141 ^ j)) % 141 := by
+theorem hdig_g0 (V : Nat) {j : Nat} (hj : j < 12) : hdig V j = (V / (CTRP * SQP * 137 ^ j)) % 137 := by
   unfold hdig hiProd hiRad; rw [if_pos (by omega), if_pos hj]
 
 /-- Chain / non-carried Merkle hi digits (`12 ≤ j`, base `67`). -/
 theorem hdig_g1 (V : Nat) {j : Nat} (hj : 12 ≤ j) :
-    hdig V j = (V / (CTRP * SQP * 141 ^ 12 * 67 ^ (j - 12))) % 67 := by
+    hdig V j = (V / (CTRP * SQP * 137 ^ 12 * 66 ^ (j - 12))) % 66 := by
   unfold hdig hiProd hiRad
   by_cases h : j = 12
   · subst h; rw [if_pos le_rfl, if_neg (by omega)]; simp

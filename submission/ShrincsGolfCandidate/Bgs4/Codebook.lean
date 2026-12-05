@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Params
 import ShrincsGolfCandidate.Bgs4.PcwMask
 import ShrincsGolfCandidate.Bgs4.D180Sel
+import ShrincsGolfCandidate.Bgs4.WotsCntTab
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.HitMult
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -9,10 +10,10 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 # `S = 2,899 B` Codebooks (EXT-6 port of the Wave D 2,925 B `Codebook.lean`)
 
 1. Shared 1D sliding-window convolution `convWin` and bounded-radix cardinality `card_fin_sum_eq` (unchanged).
-2. Two-word WOTS+C, hit `489 / 2^136` (`w1' : BitVec 72`), `≤ 1` step-1 digit, exact accepted counts
-   (`decide +kernel` on the proven DP): layers 0, 1 `(20, 65, 524)`:
-   `N_HTX_0 = 3322680921384263066808867597085975`; layers 2, 3 `(22, 43, 402)`:
-   `N_HTX_2 = N_HTX_3 = 3361878186677697584292042842708536`; `card_decodeHWots_some = 489 · N_HTX · 2^120`.
+2. Direct-rank WOTS+C, hit `489 / 2^136`: `A = ans[0, 136)`, accept iff `A < T · 489 · N_HTX`, carry `A / M`,
+   codeword `unrankWotsX l (A % N_HTX)` (table-driven lexicographic unrank, `≤ 1` step-1 digit); exact counts
+   (`decide +kernel` on the proven DP): layers 0, 1 `(20, 65, 524)`: `N_HTX_0 = 3322680921384263066808867597085975`;
+   layers 2, 3 `(22, 43, 402)`: `N_HTX_2 = N_HTX_3 = 3361878186677697584292042842708536`; `card = 489 · N_HTX · 2^120`.
 3. 4×64-bit `H_msg` digest (`u = 3`): `W0 = gate_lo27 | pos37`, `W1 = leaves 8×6 | uIdx 3 | gate_hi13`,
    40-bit gate `< T_GATE = 15,441,834`, `pos < 416·2^28`, `W2, W3 < 22483·5352^4` unpack `4 + 4` UNRANKED
    indices `Fin 5352`. Exact bijection `decodeHMsgEquiv : {a // (decodeHMsg a).isSome} ≃ GoodDigest × HMsgFiber`.
@@ -335,11 +336,12 @@ theorem card_bitVec_any (n : Nat) [inst : Fintype (BitVec n)] :
   rw [Subsingleton.elim inst (@FinEnum.instFintype (BitVec n) (FinEnum.instBitVec n))]
   exact Fintype.card_bitVec n
 
-/-! ### 1. Two-Word WOTS+C with `489 / 2^136` Hit Multiplicity (`Fin 24 → Fin 80`)
+/-! ### 1. Direct-rank WOTS+C with `489 / 2^136` Hit Multiplicity (`Fin 24 → Fin 80`)
 
-`S = 2,899 B` `H_wots` decoder: `w0 = ans[0..63]`, `w1' = ans[64..135]` (`72` bits);
-accept iff `w0 < W0 ∧ w1' < 489·W1` (`HitMult.decodeWotsHit`) and the codeword `unrank(w0, w1' % W1)` has digit
-sum `V` and at most one digit equal to `w - 2` (`wotsStep1Count ≤ 1`). -/
+`H_wots` decoder: `A = w0 + 2^64·w1' = ans[0, 136)` (`hWotsA`), `M = 489 · N_HTX l` (`drM`). Accept iff
+`A < T · M`; the carry is `A / M` and the codeword is `unrankWotsX l (A % N_HTX l)`, the table-driven
+lexicographic unrank (`wotsCnt`, `drScanDigit`, `drUnrankList`) over the `N_HTX l` valid codewords with at most one
+digit equal to `w - 2` (`wotsStep1Count ≤ 1`). The copy index `(A / N_HTX l) % 489` is not used. -/
 
 abbrev WotsDigits := Fin 24 → Fin 80
 
@@ -370,16 +372,6 @@ theorem htW_ge_2 (l : Nat) : 2 ≤ htW l := by
   | 0 | 1 | 2 => decide
   | _ + 3 => simp [htW]
 
-theorem wots_cap0 (l : Nat) : htCarryT0 l * htW0 l ≤ 2 ^ 64 := by
-  match l with
-  | 0 | 1 | 2 => decide
-  | _ + 3 => simp only [htCarryT0, htW0, htW, htL0]; decide
-
-theorem wots_cap1 (l : Nat) : WOTS_HIT_K * htCarryT1 l * htW1 l ≤ 2 ^ 72 := by
-  match l with
-  | 0 | 1 | 2 => decide
-  | _ + 3 => simp only [WOTS_HIT_K, htCarryT1, htW1, htW, htL1]; decide
-
 theorem htW0_pos (l : Nat) : 0 < htW0 l := pow_pos (htW_pos l) _
 theorem htW1_pos (l : Nat) : 0 < htW1 l := pow_pos (htW_pos l) _
 
@@ -405,53 +397,55 @@ def wotsValidX (l : Nat) (v : WotsDigits) : Prop := wotsValid l v ∧ wotsStep1C
 instance (l : Nat) : DecidablePred (wotsValidX l) := fun v => by
   unfold wotsValidX; infer_instance
 
-/-- Digit `i` of the B1 digest-carry two-word unranker applied to `(x0, x1)` with derived last digit `dLast`. -/
-def wotsDigitOf (l x0 x1 dLast i : Nat) : Nat :=
-  if i < htL0 l then (x0 / htW l ^ i) % htW l
-  else if i < htL l - 1 then (x1 / htW l ^ (i - htL0 l)) % htW l
-  else if i = htL l - 1 then dLast
-  else 0
-
-/-- Sum of the first `L - 1` base-`w` digits unpacked from `(x0, x1)`. -/
-def wotsPrefSum (l x0 x1 : Nat) : Nat :=
-  ∑ i ∈ Finset.range (htL l - 1), wotsDigitOf l x0 x1 0 i
-
-/-- Derived last digit `d_{L-1} = V - sum_{i < L-1} d_i` when valid (`s ≤ V ∧ V - s < w`). -/
-def unrankWotsCarry (l x0 x1 : Nat) : Option WotsDigits :=
-  let s := wotsPrefSum l x0 x1
-  if h : s ≤ htV l ∧ htV l - s < htW l then
-    some fun i =>
-      ⟨wotsDigitOf l x0 x1 (htV l - s) i.val, by
-        unfold wotsDigitOf
-        split_ifs
-        · exact lt_of_lt_of_le (Nat.mod_lt _ (htW_pos l)) (htW_le_80 l)
-        · exact lt_of_lt_of_le (Nat.mod_lt _ (htW_pos l)) (htW_le_80 l)
-        · exact lt_of_lt_of_le h.2 (htW_le_80 l)
-        · exact lt_of_lt_of_le (htW_pos l) (htW_le_80 l)⟩
-  else none
-
-def wotsEnc0 (l : Nat) (v : WotsDigits) : Nat := wordNat (htW l) (htL0 l) (wotsNat v)
-def wotsEnc1 (l : Nat) (v : WotsDigits) : Nat := wordNat (htW l) (htL1 l) (fun i => wotsNat v (htL0 l + i))
-
 /-- First `H_wots` word `w0 = ans[0..63]`. -/
 def hWotsW0 (ans : BitVec 256) : BitVec 64 := ans.extractLsb' 0 64
 /-- Second `H_wots` word `w1' = ans[64..135]` (`72` bits = `word1` + low 8 bits of `word2`). -/
 def hWotsW1 (ans : BitVec 256) : BitVec 72 := ans.extractLsb' 64 72
 
-/-- B1 digest-carry `H_wots` decoder: returns `(v, carry)` with `wotsValidX l v` and `carry < htCarryT l`. -/
+/-- Exact per-layer accepted WOTS+C codeword counts (valid, `≤ 1` digit equal to `w - 2`):
+    layers 0, 1: `(20, 65, 524)`; layers 2, 3: `(22, 43, 402)` (`N_HTX_3 = N_HTX_2`). -/
+def N_HTX_0 : Nat := 3322680921384263066808867597085975
+def N_HTX_2 : Nat := 3361878186677697584292042842708536
+def N_HTX_3 : Nat := 3361878186677697584292042842708536
+
+def N_HTX (l : Nat) : Nat :=
+  if l = 0 then N_HTX_0 else if l = 1 then N_HTX_0 else if l = 2 then N_HTX_2 else N_HTX_3
+
+/-- Direct-rank answer value `A = w0 + 2^64 · w1' = ans[0, 136)`. -/
+def hWotsA (ans : BitVec 256) : Nat := (hWotsW0 ans).toNat + 2 ^ 64 * (hWotsW1 ans).toNat
+
+/-- Per-carry block `M = 489 · N_HTX l`. -/
+def drM (l : Nat) : Nat := WOTS_HIT_K * N_HTX l
+
+/-- Count table `C[k][s][b]` (`WotsCntTab` row `k`, little-endian 128-bit entry `2s + b`); it equals
+    `Σ_{c ≤ b} dpCnt w (w-2) k c s` for `k < L`, `s ≤ V`, `b ≤ 1` (`wotsCnt_eq_cntD`). -/
+def wotsCnt (l k s b : Nat) : Nat :=
+  ((if l < 2 then WotsCntTab.wotsCntRow01 k else WotsCntTab.wotsCntRow23 k) >>> (128 * (2 * s + b))) % 2 ^ 128
+
+/-- One digit of the table-driven unrank (`k` digits follow, remaining sum `s`, step-1 budget `b`): scan
+    `d = 0, 1, …`, take `d` when `r < C`, and take the last candidate `min (w-1) s` without a test. -/
+def drScanDigit (l k s b : Nat) : Nat → Nat → Nat → Nat × Nat
+  | 0, d, r => (d, r)
+  | fuel + 1, d, r =>
+      if d = s ∨ d = htW l - 1 then (d, r)
+      else
+        let cnt := if d = htW l - 2 then (if b = 0 then 0 else wotsCnt l k (s - d) (b - 1)) else wotsCnt l k (s - d) b
+        if r < cnt then (d, r) else drScanDigit l k s b fuel (d + 1) (r - cnt)
+
+/-- Table-driven lexicographic unrank of `r` among the `n`-digit suffixes (sum `s`, budget `b`). -/
+def drUnrankList (l : Nat) : Nat → Nat → Nat → Nat → List Nat
+  | 0, _, _, _ => []
+  | n + 1, s, b, r =>
+      let dr := drScanDigit l n s b (htW l) 0 r
+      dr.1 :: drUnrankList l n (s - dr.1) (if dr.1 = htW l - 2 then b - 1 else b) dr.2
+
+/-- Layer-`l` codeword of rank `r < N_HTX l` (lexicographic over `wotsValidX l`). -/
+def unrankWotsX (l r : Nat) : WotsDigits :=
+  fun i => ⟨min ((drUnrankList l (htL l) (htV l) 1 r).getD i.val 0) 79, by omega⟩
+
+/-- Direct-rank `H_wots` decoder: returns `(v, carry)` with `wotsValidX l v` and `carry < htCarryT l`. -/
 def decodeHWotsCarry (l : Nat) (ans : BitVec 256) : Option (WotsDigits × Nat) :=
-  let w0 := (hWotsW0 ans).toNat
-  let w1 := (hWotsW1 ans).toNat
-  if w0 < htCarryT0 l * htW0 l ∧ w1 < WOTS_HIT_K * htCarryT1 l * htW1 l then
-    let x0 := w0 % htW0 l
-    let q0 := w0 / htW0 l
-    let x1 := w1 % htW1 l
-    let q1 := (w1 / htW1 l) % htCarryT1 l
-    let carry := q0 + htCarryT0 l * q1
-    match unrankWotsCarry l x0 x1 with
-    | some v => if wotsStep1Count l v ≤ 1 then some (v, carry) else none
-    | none => none
-  else none
+  if hWotsA ans < htCarryT l * drM l then some (unrankWotsX l (hWotsA ans % N_HTX l), hWotsA ans / drM l) else none
 
 /-- Target-carry `H_wots` decoder (used by signer for `targetCarry = auth0Carry l auth0`):
     accepts iff `decodeHWotsCarry l ans = some (v, targetCarry)`. -/
@@ -459,220 +453,6 @@ def decodeHWotsTarget (l targetCarry : Nat) (ans : BitVec 256) : Option WotsDigi
   match decodeHWotsCarry l ans with
   | some (v, c) => if c = targetCarry then some v else none
   | none => none
-
-private theorem l0_lt_24 (l : Nat) {i : Nat} (hi : i < htL0 l) : i < 24 := by
-  have h := htL_le_24 l; rw [htL_eq_l0_add_l1_add_one] at h; omega
-
-private theorem l0l1_lt_24 (l : Nat) {i : Nat} (hi : i < htL1 l) : htL0 l + i < 24 := by
-  have h := htL_le_24 l; rw [htL_eq_l0_add_l1_add_one] at h; omega
-
-theorem unrankWotsCarry_valid {l x0 x1 : Nat} {v : WotsDigits}
-    (h : unrankWotsCarry l x0 x1 = some v) : wotsValid l v := by
-  unfold unrankWotsCarry at h
-  dsimp only at h
-  split_ifs at h with hs
-  injection h with hv; subst hv
-  have hL := htL_eq_l0_add_l1_add_one l
-  have hL24 := htL_le_24 l
-  refine ⟨fun i => ?_, fun i hi => ?_, ?_⟩
-  · show wotsDigitOf l x0 x1 (htV l - wotsPrefSum l x0 x1) i.val < htW l
-    unfold wotsDigitOf; split_ifs
-    · exact Nat.mod_lt _ (htW_pos l)
-    · exact Nat.mod_lt _ (htW_pos l)
-    · exact hs.2
-    · exact htW_pos l
-  · show wotsDigitOf l x0 x1 (htV l - wotsPrefSum l x0 x1) i.val = 0
-    unfold wotsDigitOf
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-  · unfold wotsSum
-    have hsum24 : (∑ i : Fin 24, wotsDigitOf l x0 x1 (htV l - wotsPrefSum l x0 x1) i.val) =
-        ∑ i ∈ Finset.range 24, wotsDigitOf l x0 x1 (htV l - wotsPrefSum l x0 x1) i := by
-      rw [← Fin.sum_univ_eq_sum_range]
-    change (∑ i : Fin 24, wotsDigitOf l x0 x1 (htV l - wotsPrefSum l x0 x1) i.val) = htV l
-    rw [hsum24, show (24 : Nat) = htL l + (24 - htL l) by omega, Finset.sum_range_add]
-    have htail : ∑ x ∈ Finset.range (24 - htL l),
-        wotsDigitOf l x0 x1 (htV l - wotsPrefSum l x0 x1) (htL l + x) = 0 := by
-      apply Finset.sum_eq_zero; intro x _
-      unfold wotsDigitOf; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-    rw [htail, Nat.add_zero, show htL l = (htL l - 1) + 1 by omega, Finset.sum_range_succ]
-    have hpref : ∑ i ∈ Finset.range (htL l - 1),
-        wotsDigitOf l x0 x1 (htV l - wotsPrefSum l x0 x1) i = wotsPrefSum l x0 x1 := by
-      unfold wotsPrefSum
-      apply Finset.sum_congr rfl; intro i hi
-      have hi' : i < htL l - 1 := Finset.mem_range.mp hi
-      unfold wotsDigitOf
-      by_cases h0 : i < htL0 l
-      · simp [h0]
-      · simp [h0, hi']
-    have hlast : wotsDigitOf l x0 x1 (htV l - wotsPrefSum l x0 x1) (htL l - 1) =
-        htV l - wotsPrefSum l x0 x1 := by
-      unfold wotsDigitOf
-      rw [if_neg (by omega), if_neg (by omega), if_pos rfl]
-    rw [hpref, hlast]; omega
-
-theorem wotsEnc_unrankCarry {l x0 x1 : Nat} {v : WotsDigits} (h0 : x0 < htW0 l) (h1 : x1 < htW1 l)
-    (hu : unrankWotsCarry l x0 x1 = some v) :
-    wotsEnc0 l v = x0 ∧ wotsEnc1 l v = x1 := by
-  unfold unrankWotsCarry at hu; dsimp only at hu
-  split_ifs at hu with hs
-  injection hu with hv; subst hv
-  have hb := htW_pos l
-  have hL := htL_eq_l0_add_l1_add_one l
-  constructor
-  · unfold wotsEnc0
-    conv_rhs => rw [← wordNat_reconstruct (htW l) (htL0 l) x0 hb h0]
-    unfold wordNat
-    apply Finset.sum_congr rfl; intro i hi
-    have hi' : i < htL0 l := Finset.mem_range.mp hi
-    simp [wotsNat, l0_lt_24 l hi', wotsDigitOf, hi']
-  · unfold wotsEnc1
-    conv_rhs => rw [← wordNat_reconstruct (htW l) (htL1 l) x1 hb h1]
-    unfold wordNat
-    apply Finset.sum_congr rfl; intro i hi
-    have hi' : i < htL1 l := Finset.mem_range.mp hi
-    have hge : ¬ (htL0 l + i < htL0 l) := by omega
-    have hlt : htL0 l + i < htL l - 1 := by omega
-    simp [wotsNat, l0l1_lt_24 l hi', wotsDigitOf, hge, hlt]
-
-private theorem wotsNat_lt_of_valid {l : Nat} {v : WotsDigits} (hv : wotsValid l v) (i : Nat) :
-    wotsNat v i < htW l := by
-  unfold wotsNat; split_ifs with h
-  · exact hv.1 _
-  · exact htW_pos l
-
-theorem wotsEnc0_lt {l : Nat} {v : WotsDigits} (hv : wotsValid l v) : wotsEnc0 l v < htW0 l :=
-  wordNat_lt _ _ _ (fun i _ => wotsNat_lt_of_valid hv i)
-
-theorem wotsEnc1_lt {l : Nat} {v : WotsDigits} (hv : wotsValid l v) : wotsEnc1 l v < htW1 l :=
-  wordNat_lt _ _ _ (fun i _ => wotsNat_lt_of_valid hv _)
-
-theorem unrankCarry_wotsEnc (l : Nat) {v : WotsDigits} (hv : wotsValid l v) :
-    unrankWotsCarry l (wotsEnc0 l v) (wotsEnc1 l v) = some v := by
-  have hb := htW_pos l
-  have hL := htL_eq_l0_add_l1_add_one l
-  have hL24 := htL_le_24 l
-  have hf0 : ∀ i < htL0 l, wotsNat v i < htW l := fun i _ => wotsNat_lt_of_valid hv i
-  have hf1 : ∀ i < htL1 l, wotsNat v (htL0 l + i) < htW l := fun i _ => wotsNat_lt_of_valid hv _
-  have hdig : ∀ i < htL l - 1, wotsDigitOf l (wotsEnc0 l v) (wotsEnc1 l v) 0 i = wotsNat v i := by
-    intro i hi
-    unfold wotsDigitOf
-    by_cases h0 : i < htL0 l
-    · rw [if_pos h0]; unfold wotsEnc0; exact wordNat_digit _ _ hb _ hf0 h0
-    · rw [if_neg h0, if_pos hi]; unfold wotsEnc1
-      rw [wordNat_digit _ _ hb _ hf1 (by omega : i - htL0 l < htL1 l),
-        show htL0 l + (i - htL0 l) = i by omega]
-  have hsum : wotsPrefSum l (wotsEnc0 l v) (wotsEnc1 l v) + wotsNat v (htL l - 1) = htV l := by
-    have hws := hv.2.2
-    unfold wotsSum at hws
-    have h24 : (∑ i : Fin 24, (v i).val) = ∑ i ∈ Finset.range 24, wotsNat v i := by
-      rw [← Fin.sum_univ_eq_sum_range (wotsNat v) 24]
-      apply Finset.sum_congr rfl; intro i _; simp [wotsNat, i.isLt]
-    have hsplit : ∑ i ∈ Finset.range 24, wotsNat v i =
-        (∑ i ∈ Finset.range (htL l), wotsNat v i) + ∑ x ∈ Finset.range (24 - htL l), wotsNat v (htL l + x) := by
-      rw [← Finset.sum_range_add, show htL l + (24 - htL l) = 24 by omega]
-    have htail : ∑ x ∈ Finset.range (24 - htL l), wotsNat v (htL l + x) = 0 := by
-      apply Finset.sum_eq_zero; intro x hx
-      have hx' : htL l + x < 24 := by have := Finset.mem_range.mp hx; omega
-      simp only [wotsNat, hx', ↓reduceDIte]
-      exact hv.2.1 ⟨htL l + x, hx'⟩ (Nat.le_add_right _ _)
-    have hstep : ∑ i ∈ Finset.range (htL l), wotsNat v i =
-        (∑ i ∈ Finset.range (htL l - 1), wotsNat v i) + wotsNat v (htL l - 1) := by
-      rw [← Finset.sum_range_succ, show htL l - 1 + 1 = htL l by omega]
-    have hpref_eq : wotsPrefSum l (wotsEnc0 l v) (wotsEnc1 l v) = ∑ i ∈ Finset.range (htL l - 1), wotsNat v i := by
-      unfold wotsPrefSum
-      apply Finset.sum_congr rfl; intro i hi
-      exact hdig i (Finset.mem_range.mp hi)
-    rw [hpref_eq]; omega
-  have hlast_lt : wotsNat v (htL l - 1) < htW l := wotsNat_lt_of_valid hv _
-  have hcond : wotsPrefSum l (wotsEnc0 l v) (wotsEnc1 l v) ≤ htV l ∧
-      htV l - wotsPrefSum l (wotsEnc0 l v) (wotsEnc1 l v) < htW l := by omega
-  unfold unrankWotsCarry; dsimp only; rw [dif_pos hcond]
-  congr 1; funext i; apply Fin.ext
-  show wotsDigitOf l (wotsEnc0 l v) (wotsEnc1 l v) (htV l - wotsPrefSum l (wotsEnc0 l v) (wotsEnc1 l v)) i.val = (v i).val
-  by_cases hi : i.val < htL l - 1
-  · have := hdig i.val hi
-    unfold wotsDigitOf at this ⊢
-    by_cases h0 : i.val < htL0 l
-    · rw [if_pos h0] at this ⊢; simpa [wotsNat, i.isLt] using this
-    · rw [if_neg h0, if_pos hi] at this ⊢; simpa [wotsNat, i.isLt] using this
-  · by_cases heq : i.val = htL l - 1
-    · unfold wotsDigitOf
-      rw [if_neg (by omega), if_neg hi, if_pos heq]
-      have hvn : wotsNat v (htL l - 1) = (v i).val := by simp [wotsNat, ← heq, i.isLt]
-      omega
-    · unfold wotsDigitOf
-      rw [if_neg (by omega), if_neg hi, if_neg heq]
-      exact (hv.2.1 i (by omega)).symm
-
-theorem decodeHWotsCarry_some_iff (l : Nat) (ans : BitVec 256) (v : WotsDigits) (c : Nat) :
-    decodeHWotsCarry l ans = some (v, c) ↔
-      wotsValidX l v ∧ c < htCarryT l ∧
-        (hWotsW0 ans).toNat = wotsEnc0 l v + (c % htCarryT0 l) * htW0 l ∧
-        (hWotsW1 ans).toNat < WOTS_HIT_K * htCarryT1 l * htW1 l ∧
-        (hWotsW1 ans).toNat % htW1 l = wotsEnc1 l v ∧
-        ((hWotsW1 ans).toNat / htW1 l) % htCarryT1 l = c / htCarryT0 l := by
-  unfold decodeHWotsCarry; dsimp only
-  have hW0 := htW0_pos l; have hW1 := htW1_pos l
-  have hT0 := htCarryT0_pos l; have hT1 := htCarryT1_pos l
-  by_cases hacc : (hWotsW0 ans).toNat < htCarryT0 l * htW0 l ∧
-      (hWotsW1 ans).toNat < WOTS_HIT_K * htCarryT1 l * htW1 l
-  · rw [if_pos hacc]
-    have hx0 : (hWotsW0 ans).toNat % htW0 l < htW0 l := Nat.mod_lt _ hW0
-    have hx1 : (hWotsW1 ans).toNat % htW1 l < htW1 l := Nat.mod_lt _ hW1
-    have hq0 : (hWotsW0 ans).toNat / htW0 l < htCarryT0 l :=
-      (Nat.div_lt_iff_lt_mul hW0).mpr hacc.1
-    have hq1 : ((hWotsW1 ans).toNat / htW1 l) % htCarryT1 l < htCarryT1 l := Nat.mod_lt _ hT1
-    constructor
-    · intro h
-      cases hu : unrankWotsCarry l ((hWotsW0 ans).toNat % htW0 l) ((hWotsW1 ans).toNat % htW1 l) with
-      | none => rw [hu] at h; simp at h
-      | some v' =>
-        rw [hu] at h; dsimp only at h
-        split_ifs at h with hs1
-        injection h with hp
-        obtain ⟨rfl, rfl⟩ := Prod.mk.inj hp
-        obtain ⟨he0, he1⟩ := wotsEnc_unrankCarry hx0 hx1 hu
-        have hv' := unrankWotsCarry_valid hu
-        refine ⟨⟨hv', hs1⟩, ?_, ?_, hacc.2, he1.symm, ?_⟩
-        · unfold htCarryT
-          calc (hWotsW0 ans).toNat / htW0 l + htCarryT0 l * (((hWotsW1 ans).toNat / htW1 l) % htCarryT1 l)
-              < htCarryT0 l + htCarryT0 l * (((hWotsW1 ans).toNat / htW1 l) % htCarryT1 l) := by omega
-            _ = htCarryT0 l * ((((hWotsW1 ans).toNat / htW1 l) % htCarryT1 l) + 1) := by ring
-            _ ≤ htCarryT0 l * htCarryT1 l := Nat.mul_le_mul_left _ hq1
-        · rw [he0, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hq0, Nat.mul_comm, Nat.mod_add_div]
-        · rw [Nat.add_mul_div_left _ _ hT0, Nat.div_eq_of_lt hq0, Nat.zero_add]
-    · rintro ⟨hvx, hc, hw0, _, hw1m, hw1d⟩
-      have hcm : c % htCarryT0 l < htCarryT0 l := Nat.mod_lt _ hT0
-      have hcd : c / htCarryT0 l < htCarryT1 l := (Nat.div_lt_iff_lt_mul hT0).mpr (by simpa [htCarryT, Nat.mul_comm] using hc)
-      have hx0e : (hWotsW0 ans).toNat % htW0 l = wotsEnc0 l v := by
-        rw [hw0, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (wotsEnc0_lt hvx.1)]
-      have hq0e : (hWotsW0 ans).toNat / htW0 l = c % htCarryT0 l := by
-        rw [hw0, Nat.add_mul_div_right _ _ hW0, Nat.div_eq_of_lt (wotsEnc0_lt hvx.1), Nat.zero_add]
-      rw [hx0e, hw1m, unrankCarry_wotsEnc l hvx.1]; dsimp only; rw [if_pos hvx.2, hq0e, hw1d]
-      congr 2; rw [Nat.mod_add_div]
-  · rw [if_neg hacc]
-    simp only [reduceCtorEq, false_iff]
-    rintro ⟨hvx, hc, hw0, hw1, _, _⟩
-    apply hacc
-    refine ⟨?_, hw1⟩
-    have hcm : c % htCarryT0 l < htCarryT0 l := Nat.mod_lt _ hT0
-    have he0 := wotsEnc0_lt hvx.1
-    rw [hw0]
-    have h1 : (c % htCarryT0 l) * htW0 l + htW0 l ≤ htCarryT0 l * htW0 l := by
-      rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hcm
-    omega
-
-theorem decodeHWotsCarry_validX {l : Nat} {ans : BitVec 256} {v : WotsDigits} {c : Nat}
-    (h : decodeHWotsCarry l ans = some (v, c)) : wotsValidX l v :=
-  ((decodeHWotsCarry_some_iff l ans v c).mp h).1
-
-theorem decodeHWotsCarry_valid {l : Nat} {ans : BitVec 256} {v : WotsDigits} {c : Nat}
-    (h : decodeHWotsCarry l ans = some (v, c)) : wotsValid l v :=
-  (decodeHWotsCarry_validX h).1
-
-theorem decodeHWotsCarry_carry_lt {l : Nat} {ans : BitVec 256} {v : WotsDigits} {c : Nat}
-    (h : decodeHWotsCarry l ans = some (v, c)) : c < htCarryT l :=
-  ((decodeHWotsCarry_some_iff l ans v c).mp h).2.1
 
 theorem decodeHWotsTarget_some_iff (l c : Nat) (ans : BitVec 256) (v : WotsDigits) :
     decodeHWotsTarget l c ans = some v ↔ decodeHWotsCarry l ans = some (v, c) := by
@@ -684,15 +464,6 @@ theorem decodeHWotsTarget_some_iff (l c : Nat) (ans : BitVec 256) (v : WotsDigit
     by_cases he : c' = c
     · subst he; simp
     · simp [he]
-
-theorem decodeHWotsTarget_validX {l c : Nat} {ans : BitVec 256} {v : WotsDigits}
-    (h : decodeHWotsTarget l c ans = some v) : wotsValidX l v :=
-  decodeHWotsCarry_validX ((decodeHWotsTarget_some_iff l c ans v).mp h)
-
-theorem decodeHWotsTarget_valid {l c : Nat} {ans : BitVec 256} {v : WotsDigits}
-    (h : decodeHWotsTarget l c ans = some v) : wotsValid l v :=
-  (decodeHWotsTarget_validX h).1
-
 theorem wots_incomparable (l : Nat) {v1 v2 : WotsDigits} (h1 : wotsValid l v1)
     (h2 : wotsValid l v2) (hle : ∀ i : Fin 24, (v2 i).val ≤ (v1 i).val) : v1 = v2 := by
   have heq : ∑ i ∈ (Finset.univ : Finset (Fin 24)), (v2 i).val =
@@ -912,15 +683,6 @@ theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
       · simp only [hbs, ↓reduceIte] at hsp ⊢
         omega
 
-/-- Exact per-layer accepted WOTS+C codeword counts (valid, `≤ 1` digit equal to `w - 2`):
-    layers 0, 1: `(20, 65, 524)`; layers 2, 3: `(22, 43, 402)` (`N_HTX_3 = N_HTX_2`). -/
-def N_HTX_0 : Nat := 3322680921384263066808867597085975
-def N_HTX_2 : Nat := 3361878186677697584292042842708536
-def N_HTX_3 : Nat := 3361878186677697584292042842708536
-
-def N_HTX (l : Nat) : Nat :=
-  if l = 0 then N_HTX_0 else if l = 1 then N_HTX_0 else if l = 2 then N_HTX_2 else N_HTX_3
-
 private theorem dpRows_eval_0 :
     (dpRows 65 63 524 20).1.getD 524 0 + (dpRows 65 63 524 20).2.getD 524 0 = N_HTX_0 := by
   decide +kernel
@@ -1098,6 +860,544 @@ theorem card_validWotsX (l : Nat) : (Finset.univ.filter (wotsValidX l)).card = N
       show (43 : Nat) - 2 = 41 from rfl, hN]
     exact dpCnt_num_3
 
+/-! #### Direct-rank unrank: count-table certificate, digit scan, rank bijection -/
+
+/-- Semantic count `Σ_{c ≤ b} dpCnt w (w-2) k c s`: `k`-digit vectors with sum `s` and at most `b` digits
+    equal to `w - 2`. -/
+def wotsCntD (l k s b : Nat) : Nat := ∑ c ∈ Finset.range (b + 1), dpCnt (htW l) (htW l - 2) k c s
+
+/-- Valid completions of a prefix whose next digit is `d` (`k` digits follow, sum `s`, budget `b`). -/
+def wotsBr (l k s b d : Nat) : Nat :=
+  if d ≤ s then (if d = htW l - 2 then (if b = 0 then 0 else wotsCntD l k (s - d) (b - 1))
+    else wotsCntD l k (s - d) b) else 0
+
+/-- Lexicographic rank of an `n`-digit suffix (sum `s`, budget `b`). -/
+def drRankList (l : Nat) : Nat → Nat → Nat → List Nat → Nat
+  | 0, _, _, _ => 0
+  | n + 1, s, b, ds =>
+    (∑ e ∈ Finset.range (ds.headD 0), wotsBr l n s b e) +
+      drRankList l n (s - ds.headD 0) (if ds.headD 0 = htW l - 2 then b - 1 else b) ds.tail
+
+/-- Lexicographic rank of a layer-`l` codeword (the inverse of `unrankWotsX` on `wotsValidX l`). -/
+def rankWotsX (l : Nat) (v : WotsDigits) : Nat :=
+  drRankList l (htL l) (htV l) 1 ((List.range (htL l)).map (wotsNat v))
+
+theorem drRankList_cons (l n s b d : Nat) (ds : List Nat) :
+    drRankList l (n + 1) s b (d :: ds) =
+      (∑ e ∈ Finset.range d, wotsBr l n s b e) +
+        drRankList l n (s - d) (if d = htW l - 2 then b - 1 else b) ds := rfl
+
+/-- Count-table row packing: entry `2s` is `x_s` (`b = 0`), entry `2s + 1` is `x_s + y_s` (`b = 1`). -/
+def packRow : List Nat → List Nat → Nat
+  | x :: xs, y :: ys => x + 2 ^ 128 * ((x + y) + 2 ^ 128 * packRow xs ys)
+  | _, _ => 0
+
+/-- Every packed entry fits in 128 bits. -/
+def packRowOK : List Nat → List Nat → Bool
+  | x :: xs, y :: ys => decide (x + y < 2 ^ 128) && packRowOK xs ys
+  | _, _ => true
+
+/-- Count-table certificate (layers 0-1): row `k` is the packed DP row `dpRows 65 63 524 k`. -/
+theorem wotsCntRow01_eq : (List.range 20).all (fun k => WotsCntTab.wotsCntRow01 k ==
+    packRow (dpRows 65 63 524 k).1 (dpRows 65 63 524 k).2) = true := by
+  decide +kernel
+
+/-- Count-table certificate (layers 2-3): row `k` is the packed DP row `dpRows 43 41 402 k`. -/
+theorem wotsCntRow23_eq : (List.range 22).all (fun k => WotsCntTab.wotsCntRow23 k ==
+    packRow (dpRows 43 41 402 k).1 (dpRows 43 41 402 k).2) = true := by
+  decide +kernel
+
+theorem dpRows01_ok : (List.range 20).all (fun k =>
+    packRowOK (dpRows 65 63 524 k).1 (dpRows 65 63 524 k).2) = true := by
+  decide +kernel
+
+theorem dpRows23_ok : (List.range 22).all (fun k =>
+    packRowOK (dpRows 43 41 402 k).1 (dpRows 43 41 402 k).2) = true := by
+  decide +kernel
+
+theorem packRow_entry : ∀ (xs ys : List Nat) (s b : Nat), xs.length = ys.length → s < xs.length →
+    b ≤ 1 → packRowOK xs ys = true →
+    (packRow xs ys >>> (128 * (2 * s + b))) % 2 ^ 128 =
+      if b = 0 then xs.getD s 0 else xs.getD s 0 + ys.getD s 0 := by
+  intro xs
+  induction xs with
+  | nil => intro ys s b _ hs; simp at hs
+  | cons x xs ih =>
+    intro ys s b hl hs hb hok
+    cases ys with
+    | nil => simp at hl
+    | cons y ys =>
+      simp only [packRowOK, Bool.and_eq_true, decide_eq_true_eq] at hok
+      obtain ⟨hxy, hok⟩ := hok
+      have hx : x < 2 ^ 128 := lt_of_le_of_lt (Nat.le_add_right x y) hxy
+      have hP : packRow (x :: xs) (y :: ys) = x + 2 ^ 128 * ((x + y) + 2 ^ 128 * packRow xs ys) := rfl
+      rw [Nat.shiftRight_eq_div_pow, hP]
+      cases s with
+      | zero =>
+        rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
+        · simp only [Nat.mul_zero, Nat.add_zero, pow_zero, Nat.div_one, ↓reduceIte, List.getD_cons_zero]
+          rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hx]
+        · simp only [Nat.mul_zero, Nat.zero_add, Nat.mul_one, one_ne_zero, ↓reduceIte, List.getD_cons_zero]
+          rw [Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hx, Nat.zero_add,
+            Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hxy]
+      | succ s =>
+        have ih' := ih ys s b (by simpa using hl) (by simpa using hs) hb hok
+        rw [Nat.shiftRight_eq_div_pow] at ih'
+        have hdiv : (x + 2 ^ 128 * ((x + y) + 2 ^ 128 * packRow xs ys)) / 2 ^ (128 * (2 * (s + 1) + b)) =
+            packRow xs ys / 2 ^ (128 * (2 * s + b)) := by
+          rw [show 128 * (2 * (s + 1) + b) = 128 + (128 + 128 * (2 * s + b)) by ring, pow_add, pow_add,
+            ← Nat.div_div_eq_div_mul, ← Nat.div_div_eq_div_mul,
+            Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hx, Nat.zero_add,
+            Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hxy, Nat.zero_add]
+        rw [hdiv, ih']
+        simp only [List.getD_cons_succ]
+
+private theorem wotsCnt_row_eq (w β V L k s b : Nat) (row : Nat → Nat) (hw : 0 < w) (hβ : β < w)
+    (hrow : (List.range L).all (fun k => row k == packRow (dpRows w β V k).1 (dpRows w β V k).2) = true)
+    (hok : (List.range L).all (fun k => packRowOK (dpRows w β V k).1 (dpRows w β V k).2) = true)
+    (hk : k < L) (hs : s ≤ V) (hb : b ≤ 1) :
+    (row k >>> (128 * (2 * s + b))) % 2 ^ 128 = ∑ c ∈ Finset.range (b + 1), dpCnt w β k c s := by
+  have h1 := List.all_eq_true.mp hrow k (List.mem_range.mpr hk)
+  have h2 := List.all_eq_true.mp hok k (List.mem_range.mpr hk)
+  rw [beq_iff_eq] at h1
+  obtain ⟨hl0, hl1, hget⟩ := dpRows_spec w β V hw hβ k
+  rw [h1, packRow_entry _ _ s b (by rw [hl0, hl1]) (by rw [hl0]; omega) hb h2]
+  obtain ⟨g0, g1⟩ := hget s hs
+  rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
+  · rw [if_pos rfl, g0]; simp
+  · rw [if_neg one_ne_zero, g0, g1]; simp [Finset.sum_range_succ]
+
+/-- The count table is the DP count: `C[k][s][b] = Σ_{c ≤ b} dpCnt w (w-2) k c s` inside the table. -/
+theorem wotsCnt_eq_cntD {l k s b : Nat} (hk : k < htL l) (hs : s ≤ htV l) (hb : b ≤ 1) :
+    wotsCnt l k s b = wotsCntD l k s b := by
+  unfold wotsCnt wotsCntD
+  match l with
+  | 0 =>
+    rw [if_pos (by decide)]
+    exact wotsCnt_row_eq 65 63 524 20 k s b _ (by decide) (by decide) wotsCntRow01_eq dpRows01_ok hk hs hb
+  | 1 =>
+    rw [if_pos (by decide)]
+    exact wotsCnt_row_eq 65 63 524 20 k s b _ (by decide) (by decide) wotsCntRow01_eq dpRows01_ok hk hs hb
+  | 2 =>
+    rw [if_neg (by decide)]
+    exact wotsCnt_row_eq 43 41 402 22 k s b _ (by decide) (by decide) wotsCntRow23_eq dpRows23_ok hk hs hb
+  | l + 3 =>
+    rw [if_neg (by omega)]
+    exact wotsCnt_row_eq 43 41 402 22 k s b _ (by decide) (by decide) wotsCntRow23_eq dpRows23_ok hk hs hb
+
+theorem wotsCntD_zero (l s b : Nat) : wotsCntD l 0 s b = if s = 0 then 1 else 0 := by
+  unfold wotsCntD
+  rw [Finset.sum_range_succ']
+  have hz : ∑ c ∈ Finset.range b, dpCnt (htW l) (htW l - 2) 0 (c + 1) s = 0 :=
+    Finset.sum_eq_zero fun c _ => by simp [dpCnt]
+  rw [hz, Nat.zero_add]
+  by_cases hs : s = 0 <;> simp [dpCnt, hs]
+
+/-- First-digit recurrence of the count. -/
+theorem wotsCntD_succ (l k s b : Nat) (hb : b ≤ 1) :
+    wotsCntD l (k + 1) s b = ∑ d ∈ Finset.range (htW l), wotsBr l k s b d := by
+  rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
+  · simp only [wotsCntD, Nat.zero_add, Finset.sum_range_one, dpCnt]
+    apply Finset.sum_congr rfl; intro d _
+    unfold wotsBr
+    simp only [wotsCntD, Nat.zero_add, Finset.sum_range_one]
+    split_ifs <;> rfl
+  · simp only [wotsCntD, Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add, dpCnt]
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl; intro d _
+    unfold wotsBr
+    simp only [wotsCntD, Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add]
+    split_ifs <;> simp_all
+
+/-- The DP-literal control: the full count is `N_HTX l`. -/
+theorem wotsCntD_top (l : Nat) : wotsCntD l (htL l) (htV l) 1 = N_HTX l := by
+  rw [← card_validWotsX, card_validWotsX_gen]
+  simp [wotsCntD, Finset.sum_range_succ]
+
+private theorem drScanDigit_gen {l k s b : Nat} (hk : k < htL l) (hs : s ≤ htV l) (hb : b ≤ 1) :
+    ∀ (fuel d r : Nat), d ≤ min (htW l - 1) s → min (htW l - 1) s - d < fuel →
+      r < ∑ e ∈ Finset.Ico d (min (htW l - 1) s + 1), wotsBr l k s b e →
+      d ≤ (drScanDigit l k s b fuel d r).1 ∧ (drScanDigit l k s b fuel d r).1 ≤ min (htW l - 1) s ∧
+      (drScanDigit l k s b fuel d r).2 < wotsBr l k s b (drScanDigit l k s b fuel d r).1 ∧
+      r = (∑ e ∈ Finset.Ico d (drScanDigit l k s b fuel d r).1, wotsBr l k s b e) +
+        (drScanDigit l k s b fuel d r).2 := by
+  intro fuel
+  induction fuel with
+  | zero => intro d r _ h; omega
+  | succ fuel ih =>
+    intro d r hd hfuel hr
+    have hds : d ≤ s := le_trans hd (min_le_right _ _)
+    have hcnt : (if d = htW l - 2 then (if b = 0 then 0 else wotsCnt l k (s - d) (b - 1))
+        else wotsCnt l k (s - d) b) = wotsBr l k s b d := by
+      unfold wotsBr; rw [if_pos hds]
+      split_ifs with h1 h2
+      · rfl
+      · exact wotsCnt_eq_cntD hk (by omega) (by omega)
+      · exact wotsCnt_eq_cntD hk (by omega) hb
+    unfold drScanDigit
+    by_cases hstop : d = s ∨ d = htW l - 1
+    · rw [if_pos hstop]
+      have hdm : min (htW l - 1) s = d := by omega
+      rw [hdm] at hr
+      refine ⟨le_rfl, by omega, ?_, by simp⟩
+      simpa using hr
+    · rw [if_neg hstop]
+      dsimp only
+      rw [hcnt]
+      have hdlt : d < min (htW l - 1) s := by omega
+      by_cases hlt : r < wotsBr l k s b d
+      · rw [if_pos hlt]; exact ⟨le_rfl, hd, hlt, by simp⟩
+      · rw [if_neg hlt]
+        rw [Finset.sum_eq_sum_Ico_succ_bot (show d < min (htW l - 1) s + 1 by omega)] at hr
+        obtain ⟨h1, h2, h3, h4⟩ := ih (d + 1) (r - wotsBr l k s b d) (by omega) (by omega) (by omega)
+        refine ⟨by omega, h2, h3, ?_⟩
+        rw [Finset.sum_eq_sum_Ico_succ_bot (show d < (drScanDigit l k s b fuel (d + 1)
+          (r - wotsBr l k s b d)).1 by omega)]
+        omega
+
+/-- The machine digit scan picks the lexicographic digit: for `r` below the count, it returns `d < w`, `d ≤ s`,
+    and the residual rank `r' < wotsBr d` with `r = Σ_{e < d} wotsBr e + r'`. -/
+theorem drScanDigit_lex {l k s b : Nat} (hk : k < htL l) (hs : s ≤ htV l) (hb : b ≤ 1) {r : Nat}
+    (hr : r < wotsCntD l (k + 1) s b) :
+    (drScanDigit l k s b (htW l) 0 r).1 < htW l ∧ (drScanDigit l k s b (htW l) 0 r).1 ≤ s ∧
+      (drScanDigit l k s b (htW l) 0 r).2 < wotsBr l k s b (drScanDigit l k s b (htW l) 0 r).1 ∧
+      r = (∑ e ∈ Finset.range (drScanDigit l k s b (htW l) 0 r).1, wotsBr l k s b e) +
+        (drScanDigit l k s b (htW l) 0 r).2 := by
+  have hw := htW_ge_2 l
+  rw [wotsCntD_succ l k s b hb] at hr
+  have hsum : ∑ d ∈ Finset.range (htW l), wotsBr l k s b d =
+      ∑ d ∈ Finset.Ico 0 (min (htW l - 1) s + 1), wotsBr l k s b d := by
+    rw [Finset.range_eq_Ico]
+    have hm : min (htW l - 1) s + 1 ≤ htW l := by omega
+    rw [← Finset.sum_Ico_consecutive _ (Nat.zero_le _) hm]
+    have hz : ∑ d ∈ Finset.Ico (min (htW l - 1) s + 1) (htW l), wotsBr l k s b d = 0 := by
+      apply Finset.sum_eq_zero; intro d hd
+      rw [Finset.mem_Ico] at hd
+      unfold wotsBr; rw [if_neg (by omega)]
+    rw [hz, Nat.add_zero]
+  rw [hsum] at hr
+  obtain ⟨_, h2, h3, h4⟩ := drScanDigit_gen hk hs hb (htW l) 0 r (Nat.zero_le _) (by omega) hr
+  refine ⟨by omega, by omega, h3, ?_⟩
+  rw [Finset.range_eq_Ico]; exact h4
+
+/-- Unrank invariant: for `r` below the count, the unranked suffix is valid and `drRankList` inverts it. -/
+theorem drUnrankList_spec (l : Nat) : ∀ (n s b r : Nat), n ≤ htL l → s ≤ htV l → b ≤ 1 →
+    r < wotsCntD l n s b →
+    (drUnrankList l n s b r).length = n ∧ (∀ x ∈ drUnrankList l n s b r, x < htW l) ∧
+      (drUnrankList l n s b r).sum = s ∧ (drUnrankList l n s b r).count (htW l - 2) ≤ b ∧
+      drRankList l n s b (drUnrankList l n s b r) = r := by
+  intro n
+  induction n with
+  | zero =>
+    intro s b r _ _ _ hr
+    rw [wotsCntD_zero] at hr
+    split_ifs at hr with hs0
+    · refine ⟨rfl, by simp [drUnrankList], by simp [drUnrankList, hs0], by simp [drUnrankList], ?_⟩
+      simp only [drRankList]; omega
+    · omega
+  | succ n ih =>
+    intro s b r hn hs hb hr
+    obtain ⟨hd1, hd2, hd3, hd4⟩ := drScanDigit_lex (k := n) (by omega) hs hb hr
+    have hlist : drUnrankList l (n + 1) s b r =
+        (drScanDigit l n s b (htW l) 0 r).1 :: drUnrankList l n (s - (drScanDigit l n s b (htW l) 0 r).1)
+          (if (drScanDigit l n s b (htW l) 0 r).1 = htW l - 2 then b - 1 else b)
+          (drScanDigit l n s b (htW l) 0 r).2 := rfl
+    rw [hlist]
+    generalize hD : (drScanDigit l n s b (htW l) 0 r).1 = d at hd1 hd2 hd3 hd4 ⊢
+    generalize hR : (drScanDigit l n s b (htW l) 0 r).2 = r' at hd3 hd4 ⊢
+    have hbr : ∃ b', b' ≤ 1 ∧ (if d = htW l - 2 then b - 1 else b) = b' ∧
+        wotsBr l n s b d = wotsCntD l n (s - d) b' ∧ (if d = htW l - 2 then 1 else 0) + b' ≤ b := by
+      by_cases hdβ : d = htW l - 2
+      · have hb0 : b ≠ 0 := by
+          intro hb0; unfold wotsBr at hd3; rw [if_pos hd2, if_pos hdβ, if_pos hb0] at hd3; omega
+        refine ⟨b - 1, by omega, by rw [if_pos hdβ], ?_, by rw [if_pos hdβ]; omega⟩
+        unfold wotsBr; rw [if_pos hd2, if_pos hdβ, if_neg hb0]
+      · refine ⟨b, hb, by rw [if_neg hdβ], ?_, by rw [if_neg hdβ]; omega⟩
+        unfold wotsBr; rw [if_pos hd2, if_neg hdβ]
+    obtain ⟨b', hb'1, hb'eq, hbrEq, hbud⟩ := hbr
+    rw [hb'eq]
+    rw [hbrEq] at hd3
+    obtain ⟨i1, i2, i3, i4, i5⟩ := ih (s - d) b' r' (by omega) (by omega) hb'1 hd3
+    refine ⟨by simp [i1], ?_, ?_, ?_, ?_⟩
+    · intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · exact hd1
+      · exact i2 x hx
+    · rw [List.sum_cons, i3]; omega
+    · rw [List.count_cons]
+      by_cases hdβ : d = htW l - 2
+      · rw [if_pos (beq_iff_eq.mpr hdβ)]; rw [if_pos hdβ] at hbud; omega
+      · rw [if_neg (fun h => hdβ (beq_iff_eq.mp h))]; rw [if_neg hdβ] at hbud; omega
+    · rw [drRankList_cons]
+      simp only [hb'eq]
+      rw [i5]; omega
+
+private theorem getD_of_lt (u : List Nat) {i : Nat} (h : i < u.length) : u.getD i 0 = u[i] := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]; rfl
+
+private theorem getD_of_ge (u : List Nat) {i : Nat} (h : u.length ≤ i) : u.getD i 0 = 0 := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none h]; rfl
+
+private theorem sum_range_getD (u : List Nat) : ∀ n, u.length ≤ n →
+    ∑ i ∈ Finset.range n, u.getD i 0 = u.sum := by
+  induction u with
+  | nil => intro n _; simp
+  | cons x u ih =>
+    intro n hn
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by simp at hn; omega⟩
+    rw [Finset.sum_range_succ']
+    simp only [List.getD_cons_succ, List.getD_cons_zero, List.sum_cons]
+    rw [ih m (by simp at hn; omega)]; ring
+
+private theorem count_range_getD (u : List Nat) (a : Nat) :
+    ∑ i ∈ Finset.range u.length, (if u.getD i 0 = a then 1 else 0) = u.count a := by
+  induction u with
+  | nil => simp
+  | cons x u ih =>
+    rw [List.length_cons, Finset.sum_range_succ']
+    simp only [List.getD_cons_succ, List.getD_cons_zero]
+    rw [ih, List.count_cons]
+    by_cases hx : x = a <;> simp [hx]
+
+/-- Digit view of the unrank: `wotsNat (unrankWotsX l r) i` is entry `i` of the unranked list. -/
+theorem wotsNat_unrankWotsX_valid {l r : Nat} (hr : r < N_HTX l) (i : Nat) :
+    wotsNat (unrankWotsX l r) i = (drUnrankList l (htL l) (htV l) 1 r).getD i 0 := by
+  have hspec := drUnrankList_spec l (htL l) (htV l) 1 r le_rfl le_rfl le_rfl (by rw [wotsCntD_top]; exact hr)
+  obtain ⟨hlen, hlt, _, _, _⟩ := hspec
+  have hL := htL_le_24 l
+  have hw := htW_le_80 l
+  unfold wotsNat unrankWotsX
+  split_ifs with hi
+  · dsimp only
+    by_cases hiL : i < htL l
+    · have hmem : (drUnrankList l (htL l) (htV l) 1 r).getD i 0 ∈ drUnrankList l (htL l) (htV l) 1 r := by
+        rw [getD_of_lt _ (by omega)]; exact List.getElem_mem _
+      have := hlt _ hmem
+      omega
+    · rw [getD_of_ge _ (by omega)]; simp
+  · rw [getD_of_ge _ (by omega)]
+
+/-- `unrankWotsX` emits only accepted codewords. -/
+theorem unrankWotsX_validX {l r : Nat} (hr : r < N_HTX l) : wotsValidX l (unrankWotsX l r) := by
+  obtain ⟨hlen, hlt, hsum, hcnt, _⟩ :=
+    drUnrankList_spec l (htL l) (htV l) 1 r le_rfl le_rfl le_rfl (by rw [wotsCntD_top]; exact hr)
+  set u := drUnrankList l (htL l) (htV l) 1 r with hu
+  have hL := htL_le_24 l
+  have hw0 := htW_pos l
+  have hval : ∀ i : Fin 24, ((unrankWotsX l r) i).val = u.getD i.val 0 := by
+    intro i
+    have := wotsNat_unrankWotsX_valid hr i.val
+    simpa [wotsNat, i.isLt] using this
+  refine ⟨⟨fun i => ?_, fun i hi => ?_, ?_⟩, ?_⟩
+  · rw [hval]
+    by_cases hiL : i.val < htL l
+    · exact hlt _ (by rw [getD_of_lt _ (by omega)]; exact List.getElem_mem _)
+    · rw [getD_of_ge _ (by omega)]; exact hw0
+  · rw [hval, getD_of_ge _ (by omega)]
+  · unfold wotsSum
+    rw [show (∑ i : Fin 24, ((unrankWotsX l r) i).val) = ∑ i : Fin 24, u.getD i.val 0 from
+      Finset.sum_congr rfl fun i _ => hval i, Fin.sum_univ_eq_sum_range (fun i => u.getD i 0) 24,
+      sum_range_getD u 24 (by omega), hsum]
+  · unfold wotsStep1Count
+    have h1 : (∑ i : Fin 24, if i.val < htL l ∧ ((unrankWotsX l r) i).val = htW l - 2 then 1 else 0) =
+        ∑ i ∈ Finset.range 24, if i < htL l ∧ u.getD i 0 = htW l - 2 then 1 else 0 := by
+      rw [← Fin.sum_univ_eq_sum_range (fun i => if i < htL l ∧ u.getD i 0 = htW l - 2 then 1 else 0) 24]
+      exact Finset.sum_congr rfl fun i _ => by rw [hval]
+    rw [h1, show (24 : Nat) = htL l + (24 - htL l) by omega, Finset.sum_range_add]
+    have htail : ∑ x ∈ Finset.range (24 - htL l),
+        (if htL l + x < htL l ∧ u.getD (htL l + x) 0 = htW l - 2 then 1 else 0) = 0 :=
+      Finset.sum_eq_zero fun x _ => by rw [if_neg (by omega)]
+    have hhead : ∑ x ∈ Finset.range (htL l), (if x < htL l ∧ u.getD x 0 = htW l - 2 then 1 else 0) =
+        ∑ x ∈ Finset.range u.length, (if u.getD x 0 = htW l - 2 then 1 else 0) := by
+      rw [hlen]
+      exact Finset.sum_congr rfl fun x hx => by
+        rw [if_congr (show (x < htL l ∧ u.getD x 0 = htW l - 2) ↔ u.getD x 0 = htW l - 2 from
+          ⟨fun h => h.2, fun h => ⟨Finset.mem_range.mp hx, h⟩⟩) rfl rfl]
+    rw [htail, Nat.add_zero, hhead, count_range_getD]
+    exact hcnt
+
+/-- `rankWotsX` inverts `unrankWotsX` below `N_HTX l`. -/
+theorem rankWotsX_unrankWotsX {l r : Nat} (hr : r < N_HTX l) : rankWotsX l (unrankWotsX l r) = r := by
+  obtain ⟨hlen, _, _, _, hrank⟩ :=
+    drUnrankList_spec l (htL l) (htV l) 1 r le_rfl le_rfl le_rfl (by rw [wotsCntD_top]; exact hr)
+  unfold rankWotsX
+  have hmap : (List.range (htL l)).map (wotsNat (unrankWotsX l r)) = drUnrankList l (htL l) (htV l) 1 r := by
+    apply List.ext_getElem
+    · simp [hlen]
+    · intro i h1 h2
+      rw [List.getElem_map, List.getElem_range, wotsNat_unrankWotsX_valid hr, getD_of_lt _ h2]
+  rw [hmap, hrank]
+
+/-- Every accepted codeword has a rank below `N_HTX l` (the unrank is onto, by cardinality). -/
+theorem unrankWotsX_surj {l : Nat} {v : WotsDigits} (hv : wotsValidX l v) :
+    ∃ r < N_HTX l, unrankWotsX l r = v := by
+  let f : Fin (N_HTX l) → {u : WotsDigits // wotsValidX l u} :=
+    fun r => ⟨unrankWotsX l r.val, unrankWotsX_validX r.isLt⟩
+  have hinj : Function.Injective f := by
+    intro r1 r2 h
+    have h' : rankWotsX l (unrankWotsX l r1.val) = rankWotsX l (unrankWotsX l r2.val) :=
+      congrArg (fun u => rankWotsX l u.val) h
+    rw [rankWotsX_unrankWotsX r1.isLt, rankWotsX_unrankWotsX r2.isLt] at h'
+    exact Fin.ext h'
+  have hcard : Fintype.card (Fin (N_HTX l)) = Fintype.card {u : WotsDigits // wotsValidX l u} := by
+    rw [Fintype.card_fin, Fintype.card_subtype]
+    exact (card_validWotsX l).symm
+  obtain ⟨r, hr⟩ := ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, hcard⟩).2 ⟨v, hv⟩
+  exact ⟨r.val, r.isLt, congrArg Subtype.val hr⟩
+
+theorem rankWotsX_lt {l : Nat} {v : WotsDigits} (hv : wotsValidX l v) : rankWotsX l v < N_HTX l := by
+  obtain ⟨r, hr, rfl⟩ := unrankWotsX_surj hv
+  rw [rankWotsX_unrankWotsX hr]; exact hr
+
+theorem unrankWotsX_rankWotsX {l : Nat} {v : WotsDigits} (hv : wotsValidX l v) :
+    unrankWotsX l (rankWotsX l v) = v := by
+  obtain ⟨r, hr, rfl⟩ := unrankWotsX_surj hv
+  rw [rankWotsX_unrankWotsX hr]
+
+/-! #### Direct-rank decoder lemmas -/
+
+theorem wotsN_pos (l : Nat) : 0 < N_HTX l := by
+  unfold N_HTX; split_ifs <;> decide
+
+theorem drM_pos (l : Nat) : 0 < drM l := Nat.mul_pos (by decide) (wotsN_pos l)
+
+theorem decodeHWotsCarry_validX {l : Nat} {ans : BitVec 256} {v : WotsDigits} {c : Nat}
+    (h : decodeHWotsCarry l ans = some (v, c)) : wotsValidX l v := by
+  unfold decodeHWotsCarry at h
+  split_ifs at h with hA
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  rw [← h.1]; exact unrankWotsX_validX (Nat.mod_lt _ (wotsN_pos l))
+
+theorem decodeHWotsCarry_valid {l : Nat} {ans : BitVec 256} {v : WotsDigits} {c : Nat}
+    (h : decodeHWotsCarry l ans = some (v, c)) : wotsValid l v :=
+  (decodeHWotsCarry_validX h).1
+
+theorem decodeHWotsCarry_carry_lt {l : Nat} {ans : BitVec 256} {v : WotsDigits} {c : Nat}
+    (h : decodeHWotsCarry l ans = some (v, c)) : c < htCarryT l := by
+  unfold decodeHWotsCarry at h
+  split_ifs at h with hA
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  rw [← h.2]; exact (Nat.div_lt_iff_lt_mul (drM_pos l)).mpr hA
+
+/-- Direct-rank characterization: `A = rank v + N · (j + 489 · c)` with copy index `j < 489`. -/
+theorem decodeHWotsCarry_some_iff (l : Nat) (ans : BitVec 256) (v : WotsDigits) (c : Nat) :
+    decodeHWotsCarry l ans = some (v, c) ↔
+      wotsValidX l v ∧ c < htCarryT l ∧
+        ∃ j < WOTS_HIT_K, hWotsA ans = rankWotsX l v + N_HTX l * (j + WOTS_HIT_K * c) := by
+  have hN := wotsN_pos l
+  have hK : 0 < WOTS_HIT_K := by decide
+  constructor
+  · intro h
+    refine ⟨decodeHWotsCarry_validX h, decodeHWotsCarry_carry_lt h, ?_⟩
+    unfold decodeHWotsCarry at h
+    split_ifs at h with hA
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨hv, hc⟩ := h
+    refine ⟨(hWotsA ans / N_HTX l) % WOTS_HIT_K, Nat.mod_lt _ hK, ?_⟩
+    rw [← hv, rankWotsX_unrankWotsX (Nat.mod_lt _ hN), ← hc]
+    have h3 : hWotsA ans / drM l = hWotsA ans / N_HTX l / WOTS_HIT_K := by
+      rw [drM, Nat.div_div_eq_div_mul, Nat.mul_comm]
+    rw [h3, Nat.mod_add_div, Nat.mod_add_div]
+  · rintro ⟨hv, hc, j, hj, hA⟩
+    have hr := rankWotsX_lt hv
+    have hlt : rankWotsX l v + N_HTX l * j < drM l := by
+      unfold drM
+      have : N_HTX l * j + N_HTX l ≤ WOTS_HIT_K * N_HTX l := by
+        rw [Nat.mul_comm WOTS_HIT_K, ← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hj
+      omega
+    have hsplit : hWotsA ans = (rankWotsX l v + N_HTX l * j) + drM l * c := by
+      rw [hA, drM]; ring
+    have hdiv : hWotsA ans / drM l = c := by
+      rw [hsplit, Nat.add_mul_div_left _ _ (drM_pos l), Nat.div_eq_of_lt hlt, Nat.zero_add]
+    have hmod : hWotsA ans % N_HTX l = rankWotsX l v := by
+      rw [hA, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hr]
+    have hAlt : hWotsA ans < htCarryT l * drM l := by
+      rw [hsplit]
+      have : drM l * c + drM l ≤ htCarryT l * drM l := by
+        rw [Nat.mul_comm (htCarryT l), ← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hc
+      omega
+    unfold decodeHWotsCarry
+    rw [if_pos hAlt, hmod, unrankWotsX_rankWotsX hv, hdiv]
+
+/-- Carry window: `c < T ∧ c·M ≤ X < (c+1)·M ↔ X < T·M ∧ X / M = c`. -/
+theorem drRange_iff (l c X : Nat) :
+    (c < htCarryT l ∧ c * drM l ≤ X ∧ X < (c + 1) * drM l) ↔ (X < htCarryT l * drM l ∧ X / drM l = c) := by
+  have hM := drM_pos l
+  constructor
+  · rintro ⟨hc, h1, h2⟩
+    exact ⟨lt_of_lt_of_le h2 (Nat.mul_le_mul_right _ hc), Nat.div_eq_of_lt_le h1 h2⟩
+  · rintro ⟨hX, rfl⟩
+    refine ⟨(Nat.div_lt_iff_lt_mul hM).mpr hX, Nat.div_mul_le_self _ _, ?_⟩
+    have h1 := Nat.mod_add_div X (drM l)
+    have h2 := Nat.mod_lt X hM
+    rw [Nat.succ_mul, Nat.mul_comm (X / drM l)]
+    omega
+
+/-- Range form of the target decoder (signer per-trial test): accept iff `c·M ≤ A < (c+1)·M`, `c < T`. -/
+theorem decodeHWotsTarget_eq (l c : Nat) (ans : BitVec 256) :
+    decodeHWotsTarget l c ans =
+      if c < htCarryT l ∧ c * drM l ≤ hWotsA ans ∧ hWotsA ans < (c + 1) * drM l then
+        some (unrankWotsX l (hWotsA ans % N_HTX l)) else none := by
+  have hM := drM_pos l
+  unfold decodeHWotsTarget decodeHWotsCarry
+  by_cases hA : hWotsA ans < htCarryT l * drM l
+  · rw [if_pos hA]
+    dsimp only
+    by_cases hc : hWotsA ans / drM l = c
+    · have h1 : c * drM l ≤ hWotsA ans := by rw [← hc]; exact Nat.div_mul_le_self _ _
+      have h2 : hWotsA ans < (c + 1) * drM l := by
+        rw [← hc, Nat.succ_mul]
+        have h1' := Nat.mod_add_div (hWotsA ans) (drM l)
+        have h2' := Nat.mod_lt (hWotsA ans) hM
+        rw [Nat.mul_comm (hWotsA ans / drM l)]
+        omega
+      have h3 : c < htCarryT l := by rw [← hc]; exact (Nat.div_lt_iff_lt_mul hM).mpr hA
+      rw [if_pos hc, if_pos ⟨h3, h1, h2⟩]
+    · rw [if_neg hc, if_neg]
+      rintro ⟨_, h1, h2⟩
+      exact hc (Nat.div_eq_of_lt_le h1 h2)
+  · rw [if_neg hA]
+    dsimp only
+    rw [if_neg]
+    rintro ⟨hc, _, h2⟩
+    apply hA
+    calc hWotsA ans < (c + 1) * drM l := h2
+      _ ≤ htCarryT l * drM l := Nat.mul_le_mul_right _ hc
+
+/-- Single-division acceptance test (machine `dr_full`): `A / N < T · 489 ↔ A < T · M`. -/
+theorem drQ_lt_iff (l A : Nat) : A / N_HTX l < htCarryT l * WOTS_HIT_K ↔ A < htCarryT l * drM l := by
+  rw [Nat.div_lt_iff_lt_mul (wotsN_pos l), drM, Nat.mul_assoc]
+
+/-- Single-division carry: `(A / N) / 489 = A / M`. -/
+theorem drQ_div (l A : Nat) : A / N_HTX l / WOTS_HIT_K = A / drM l := by
+  rw [Nat.div_div_eq_div_mul, drM, Nat.mul_comm]
+
+/-- Single-division rank: `A - (A / N) · N = A % N`. -/
+theorem drQ_rank (l A : Nat) : A - A / N_HTX l * N_HTX l = A % N_HTX l := by
+  have h := Nat.mod_add_div A (N_HTX l)
+  rw [Nat.mul_comm]
+  omega
+
+/-- Every count-table read fits in 128 bits. -/
+theorem wotsCnt_lt (l k s b : Nat) : wotsCnt l k s b < 2 ^ 128 := Nat.mod_lt _ (by positivity)
+
+/-- The unranked digit list of a rank `r < N_HTX l`: length `L`, digits `< w`, sum `V`, `≤ 1` step-1 digit. -/
+theorem drUnrankList_top {l r : Nat} (hr : r < N_HTX l) :
+    (drUnrankList l (htL l) (htV l) 1 r).length = htL l ∧
+      (∀ x ∈ drUnrankList l (htL l) (htV l) 1 r, x < htW l) ∧
+      (drUnrankList l (htL l) (htV l) 1 r).sum = htV l ∧
+      (drUnrankList l (htL l) (htV l) 1 r).count (htW l - 2) ≤ 1 := by
+  obtain ⟨h1, h2, h3, h4, _⟩ :=
+    drUnrankList_spec l (htL l) (htV l) 1 r le_rfl le_rfl le_rfl (by rw [wotsCntD_top]; exact hr)
+  exact ⟨h1, h2, h3, h4⟩
+
+theorem decodeHWotsTarget_validX {l c : Nat} {ans : BitVec 256} {v : WotsDigits}
+    (h : decodeHWotsTarget l c ans = some v) : wotsValidX l v :=
+  decodeHWotsCarry_validX ((decodeHWotsTarget_some_iff l c ans v).mp h)
+
+theorem decodeHWotsTarget_valid {l c : Nat} {ans : BitVec 256} {v : WotsDigits}
+    (h : decodeHWotsTarget l c ans = some v) : wotsValid l v :=
+  (decodeHWotsTarget_validX h).1
 /-! #### `H_wots` output box: `card_decodeHWots_some = 489 · N_HTX · 2^120` -/
 
 /-- Assemble a 256-bit `H_wots` answer from the top `120` bits, `w1'` and `w0`. -/
@@ -1137,47 +1437,79 @@ theorem hwBuild_eta (a : BitVec 256) :
     · simp [h1, h2, show 64 + (i - 64) = i by omega]
     · simp [h1, h2, show i - 64 - 72 < 120 by omega, show 136 + (i - 64 - 72) = i by omega]
 
-theorem decodeHWotsCarry_hwBuild (l : Nat) (hi : BitVec 120) {v : WotsDigits} (hv : wotsValidX l v)
-    {c j : Nat} (hc : c < htCarryT l) (hj : j < WOTS_HIT_K) :
-    decodeHWotsCarry l (hwBuild hi (wotsEnc0 l v + (c % htCarryT0 l) * htW0 l)
-      (wotsEnc1 l v + (c / htCarryT0 l + htCarryT1 l * j) * htW1 l)) = some (v, c) := by
-  have h0 := wotsEnc0_lt hv.1
-  have h1 := wotsEnc1_lt hv.1
-  have hc0 := wots_cap0 l
-  have hc1 := wots_cap1 l
-  have hW1 := htW1_pos l
-  have hT0 := htCarryT0_pos l
-  have hT1 := htCarryT1_pos l
-  have hcm : c % htCarryT0 l < htCarryT0 l := Nat.mod_lt _ hT0
-  have hcd : c / htCarryT0 l < htCarryT1 l :=
-    (Nat.div_lt_iff_lt_mul hT0).mpr (by simpa [htCarryT, Nat.mul_comm] using hc)
-  have hlt0 : wotsEnc0 l v + (c % htCarryT0 l) * htW0 l < htCarryT0 l * htW0 l := by
-    have : (c % htCarryT0 l) * htW0 l + htW0 l ≤ htCarryT0 l * htW0 l := by
-      rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hcm
-    omega
-  have hq1_lt : c / htCarryT0 l + htCarryT1 l * j < WOTS_HIT_K * htCarryT1 l := by
-    have : htCarryT1 l * j + htCarryT1 l ≤ htCarryT1 l * WOTS_HIT_K := by
-      rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hj
-    rw [Nat.mul_comm WOTS_HIT_K]; omega
-  have hlt1 : wotsEnc1 l v + (c / htCarryT0 l + htCarryT1 l * j) * htW1 l <
-      WOTS_HIT_K * htCarryT1 l * htW1 l := by
-    have : (c / htCarryT0 l + htCarryT1 l * j) * htW1 l + htW1 l ≤
-        (WOTS_HIT_K * htCarryT1 l) * htW1 l := by
-      rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hq1_lt
-    omega
-  rw [decodeHWotsCarry_some_iff, hWotsW0_hwBuild, hWotsW1_hwBuild,
-    Nat.mod_eq_of_lt (lt_of_lt_of_le hlt0 hc0), Nat.mod_eq_of_lt (lt_of_lt_of_le hlt1 hc1)]
-  refine ⟨hv, hc, rfl, hlt1, ?_, ?_⟩
-  · rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt h1]
-  · rw [Nat.add_mul_div_right _ _ hW1, Nat.div_eq_of_lt h1, Nat.zero_add,
-      Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hcd]
+theorem hWotsA_eq (ans : BitVec 256) : hWotsA ans = ans.toNat % 2 ^ 136 := by
+  have h0 : (hWotsW0 ans).toNat = ans.toNat % 2 ^ 64 := by
+    simp [hWotsW0, BitVec.extractLsb', Nat.shiftRight_eq_div_pow]
+  have h1 : (hWotsW1 ans).toNat = ans.toNat / 2 ^ 64 % 2 ^ 72 := by
+    simp [hWotsW1, BitVec.extractLsb', Nat.shiftRight_eq_div_pow]
+  unfold hWotsA
+  rw [h0, h1, show (2 : Nat) ^ 136 = 2 ^ 64 * 2 ^ 72 by norm_num, Nat.mod_mul]
 
-theorem decodeHWotsTarget_hwBuild (l : Nat) (hi : BitVec 120) {v : WotsDigits} (hv : wotsValidX l v)
+theorem hWotsA_lt (ans : BitVec 256) : hWotsA ans < 2 ^ 136 := by
+  rw [hWotsA_eq]; exact Nat.mod_lt _ (by positivity)
+
+/-- Direct-rank cap: `T · M < 2^136` on every layer (so `A = 2^136 - 1` is never accepted). -/
+theorem wots_capA (l : Nat) : htCarryT l * drM l < 2 ^ 136 := by
+  unfold drM
+  match l with
+  | 0 => decide +kernel
+  | 1 => decide +kernel
+  | 2 => decide +kernel
+  | l + 3 =>
+    have hN : N_HTX (l + 3) = N_HTX_3 := by simp [N_HTX]
+    rw [hN, show htCarryT (l + 3) = 52989 * 1 from rfl]
+    decide +kernel
+
+/-- Assemble a 256-bit `H_wots` answer from the top `120` bits and `A = ans[0, 136)`. -/
+def hwBuildA (hi : BitVec 120) (A : Nat) : BitVec 256 := hwBuild hi (A % 2 ^ 64) (A / 2 ^ 64)
+
+theorem hWotsA_hwBuildA (hi : BitVec 120) {A : Nat} (hA : A < 2 ^ 136) : hWotsA (hwBuildA hi A) = A := by
+  unfold hWotsA hwBuildA
+  have hq : A / 2 ^ 64 < 2 ^ 72 := by
+    rw [Nat.div_lt_iff_lt_mul (by positivity)]
+    calc A < 2 ^ 136 := hA
+      _ = 2 ^ 72 * 2 ^ 64 := by norm_num
+  rw [hWotsW0_hwBuild, hWotsW1_hwBuild, Nat.mod_mod, Nat.mod_eq_of_lt hq, Nat.mod_add_div]
+
+theorem hi_hwBuildA (hi : BitVec 120) (A : Nat) : (hwBuildA hi A).extractLsb' 136 120 = hi :=
+  hi_hwBuild hi _ _
+
+theorem hwBuildA_eta (a : BitVec 256) : hwBuildA (a.extractLsb' 136 120) (hWotsA a) = a := by
+  have h0 := (hWotsW0 a).isLt
+  have h1 := (hWotsW1 a).isLt
+  have hm : hWotsA a % 2 ^ 64 = (hWotsW0 a).toNat := by
+    unfold hWotsA; rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h0]
+  have hd : hWotsA a / 2 ^ 64 = (hWotsW1 a).toNat := by
+    unfold hWotsA; rw [Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt h0, Nat.zero_add]
+  unfold hwBuildA
+  rw [hm, hd]
+  exact hwBuild_eta a
+
+theorem decodeHWotsCarry_hwBuildA (l : Nat) (hi : BitVec 120) {v : WotsDigits} (hv : wotsValidX l v)
     {c j : Nat} (hc : c < htCarryT l) (hj : j < WOTS_HIT_K) :
-    decodeHWotsTarget l c (hwBuild hi (wotsEnc0 l v + (c % htCarryT0 l) * htW0 l)
-      (wotsEnc1 l v + (c / htCarryT0 l + htCarryT1 l * j) * htW1 l)) = some v := by
+    decodeHWotsCarry l (hwBuildA hi (rankWotsX l v + N_HTX l * (j + WOTS_HIT_K * c))) = some (v, c) := by
+  have hr := rankWotsX_lt hv
+  have hlt : rankWotsX l v + N_HTX l * j < drM l := by
+    unfold drM
+    have : N_HTX l * j + N_HTX l ≤ WOTS_HIT_K * N_HTX l := by
+      rw [Nat.mul_comm WOTS_HIT_K, ← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hj
+    omega
+  have hsplit : rankWotsX l v + N_HTX l * (j + WOTS_HIT_K * c) = (rankWotsX l v + N_HTX l * j) + drM l * c := by
+    rw [drM]; ring
+  have hA : rankWotsX l v + N_HTX l * (j + WOTS_HIT_K * c) < 2 ^ 136 := by
+    rw [hsplit]
+    have : drM l * c + drM l ≤ htCarryT l * drM l := by
+      rw [Nat.mul_comm (htCarryT l), ← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hc
+    have := wots_capA l
+    omega
+  rw [decodeHWotsCarry_some_iff, hWotsA_hwBuildA hi hA]
+  exact ⟨hv, hc, j, hj, rfl⟩
+
+theorem decodeHWotsTarget_hwBuildA (l : Nat) (hi : BitVec 120) {v : WotsDigits} (hv : wotsValidX l v)
+    {c j : Nat} (hc : c < htCarryT l) (hj : j < WOTS_HIT_K) :
+    decodeHWotsTarget l c (hwBuildA hi (rankWotsX l v + N_HTX l * (j + WOTS_HIT_K * c))) = some v := by
   rw [decodeHWotsTarget_some_iff]
-  exact decodeHWotsCarry_hwBuild l hi hv hc hj
+  exact decodeHWotsCarry_hwBuildA l hi hv hc hj
 
 /-- For EVERY target carry `c < htCarryT l`, exactly `489 · N_HTX l · 2^120` of the `2^256` outputs
     are accepted by `decodeHWotsTarget l c` (exact `p_hit` invariance!). -/
@@ -1185,60 +1517,39 @@ theorem card_decodeHWotsTarget_some (l c : Nat) (hc : c < htCarryT l) :
     (Finset.univ.filter (fun a : BitVec 256 => (decodeHWotsTarget l c a).isSome)).card =
       WOTS_HIT_K * N_HTX l * 2 ^ 120 := by
   rw [← Fintype.card_subtype]
-  have hW1 := htW1_pos l
-  have hT1 := htCarryT1_pos l
-  have hspec : ∀ a (ha : (decodeHWotsTarget l c a).isSome = true),
-      decodeHWotsCarry l a = some (Option.get _ ha, c) :=
-    fun a ha => (decodeHWotsTarget_some_iff l c a _).mp (Option.some_get ha).symm
-  let e : {a : BitVec 256 // (decodeHWotsTarget l c a).isSome = true} ≃
-      {v : WotsDigits // wotsValidX l v} × Fin WOTS_HIT_K × BitVec 120 := {
-    toFun := fun ⟨a, ha⟩ =>
-      (⟨Option.get _ ha, ((decodeHWotsCarry_some_iff l a _ c).mp (hspec a ha)).1⟩,
-       ⟨((hWotsW1 a).toNat / htW1 l) / htCarryT1 l, by
-         have hlt := ((decodeHWotsCarry_some_iff l a _ c).mp (hspec a ha)).2.2.2.1
-         rw [Nat.div_lt_iff_lt_mul hT1, Nat.div_lt_iff_lt_mul hW1]
-         simpa [Nat.mul_assoc] using hlt⟩,
-       a.extractLsb' 136 120)
-    invFun := fun ⟨⟨v, hv⟩, j, hi⟩ =>
-      ⟨hwBuild hi (wotsEnc0 l v + (c % htCarryT0 l) * htW0 l)
-        (wotsEnc1 l v + (c / htCarryT0 l + htCarryT1 l * j.val) * htW1 l),
-        by rw [decodeHWotsTarget_hwBuild l hi hv hc j.isLt]; rfl⟩
-    left_inv := fun ⟨a, ha⟩ => by
-      apply Subtype.ext; dsimp only
-      obtain ⟨_, _, hw0, _, hw1m, hw1d⟩ := (decodeHWotsCarry_some_iff l a _ c).mp (hspec a ha)
-      rw [← hw0, ← hw1m, ← hw1d, Nat.mod_add_div, Nat.mul_comm, Nat.mod_add_div]
-      exact hwBuild_eta a
-    right_inv := fun ⟨⟨v, hv⟩, j, hi⟩ => by
-      have hdec := decodeHWotsTarget_hwBuild l hi hv hc j.isLt
-      have h1 := wotsEnc1_lt hv.1
-      have hc1 := wots_cap1 l
-      have hT0 := htCarryT0_pos l
-      have hcd : c / htCarryT0 l < htCarryT1 l :=
-        (Nat.div_lt_iff_lt_mul hT0).mpr (by simpa [htCarryT, Nat.mul_comm] using hc)
-      have hq1_lt : c / htCarryT0 l + htCarryT1 l * j.val < WOTS_HIT_K * htCarryT1 l := by
-        have : htCarryT1 l * j.val + htCarryT1 l ≤ htCarryT1 l * WOTS_HIT_K := by
-          rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ j.isLt
-        rw [Nat.mul_comm WOTS_HIT_K]; omega
-      have hlt1 : wotsEnc1 l v + (c / htCarryT0 l + htCarryT1 l * j.val) * htW1 l < 2 ^ 72 := by
-        have hlt1' : wotsEnc1 l v + (c / htCarryT0 l + htCarryT1 l * j.val) * htW1 l <
-            WOTS_HIT_K * htCarryT1 l * htW1 l := by
-          have : (c / htCarryT0 l + htCarryT1 l * j.val) * htW1 l + htW1 l ≤
-              (WOTS_HIT_K * htCarryT1 l) * htW1 l := by
-            rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hq1_lt
-          omega
-        exact lt_of_lt_of_le hlt1' hc1
-      dsimp only
-      refine Prod.ext ?_ (Prod.ext ?_ ?_)
-      · apply Subtype.ext; dsimp only; simp [hdec]
-      · apply Fin.ext; dsimp only
-        rw [hWotsW1_hwBuild, Nat.mod_eq_of_lt hlt1, Nat.add_mul_div_right _ _ hW1,
-          Nat.div_eq_of_lt h1, Nat.zero_add, Nat.add_mul_div_left _ _ hT1,
-          Nat.div_eq_of_lt hcd, Nat.zero_add]
-      · exact hi_hwBuild hi _ _
+  have hM := drM_pos l
+  have hcap := wots_capA l
+  have hiff : ∀ a : BitVec 256, (decodeHWotsTarget l c a).isSome = true ↔
+      c * drM l ≤ hWotsA a ∧ hWotsA a < c * drM l + drM l := by
+    intro a
+    rw [decodeHWotsTarget_eq, Nat.succ_mul]
+    split_ifs with h
+    · simp only [Option.isSome_some, true_iff]; exact h.2
+    · simp only [Option.isSome_none, Bool.false_eq_true, false_iff]
+      intro h'; exact h ⟨hc, h'⟩
+  have htop : c * drM l + drM l ≤ 2 ^ 136 := by
+    have : c * drM l + drM l ≤ htCarryT l * drM l := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hc
+    omega
+  let e : {a : BitVec 256 // (decodeHWotsTarget l c a).isSome = true} ≃ Fin (drM l) × BitVec 120 := {
+    toFun := fun a => (⟨hWotsA a.1 - c * drM l, by have := (hiff a.1).mp a.2; omega⟩, a.1.extractLsb' 136 120)
+    invFun := fun p => ⟨hwBuildA p.2 (c * drM l + p.1.val), by
+      have hx := p.1.isLt
+      rw [hiff, hWotsA_hwBuildA p.2 (by omega)]; omega⟩
+    left_inv := fun a => by
+      apply Subtype.ext
+      have := (hiff a.1).mp a.2
+      show hwBuildA (a.1.extractLsb' 136 120) (c * drM l + (hWotsA a.1 - c * drM l)) = a.1
+      rw [show c * drM l + (hWotsA a.1 - c * drM l) = hWotsA a.1 by omega]
+      exact hwBuildA_eta a.1
+    right_inv := fun p => by
+      have hx := p.1.isLt
+      refine Prod.ext ?_ ?_
+      · apply Fin.ext
+        show hWotsA (hwBuildA p.2 (c * drM l + p.1.val)) - c * drM l = p.1.val
+        rw [hWotsA_hwBuildA p.2 (by omega)]; omega
+      · exact hi_hwBuildA p.2 _
   }
-  rw [Fintype.card_congr e, Fintype.card_prod, Fintype.card_prod, Fintype.card_subtype,
-    card_validWotsX, Fintype.card_fin, card_bitVec_any]
-  ring
+  rw [Fintype.card_congr e, Fintype.card_prod, Fintype.card_fin, card_bitVec_any, drM]
 
 /-! ### 2. Zero-Cross-Word 4×64-bit `H_msg` Digest (`blocks = 1`) -/
 

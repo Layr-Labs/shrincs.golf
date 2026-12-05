@@ -101,7 +101,8 @@ private theorem evalWithAnswerFn_honest_sign_comp (href : OutputRefines) (hcomp 
     change (evalWithAnswerFn h (keygenIdeal sk)).isSome = true
     rcases evalWithAnswerFn_keygenIdeal_exists h sk with ⟨pk, hpk⟩
     rw [hpk]; rfl
-  exact evalWithAnswerFn_honest_sign_comp_aux submission h sk msg _ hkg (hcomp h .sign (sk, msg))
+  exact evalWithAnswerFn_honest_sign_comp_aux submission h sk msg _ hkg
+    ((hcomp h .sign (sk, msg)).trans (PublicScheme.compBlocks_public_sign h (sk, msg)))
 
 private theorem withRandomOracle_map' {α β : Type} (f : α → β) (oa : OracleComp HashSpec α) :
     withRandomOracle (f <$> oa) = f <$> withRandomOracle oa := by
@@ -196,7 +197,10 @@ theorem submission_keygenBudget (hcomp : CompRefines) :
 theorem submission_verificationCompressionLimit (hcomp : CompRefines) :
     submission.VerificationCompressionLimit := by
   intro h input
-  rw [hcomp h .verify input]
-  exact le_trans (Nat.mul_le_mul_left _ (compBlocks_verifyIdeal_le h input)) verify_blocks_le
+  obtain ⟨msg, pk, w⟩ := input
+  rw [hcomp h .verify (msg, pk, w)]
+  have hle : compBlocks h (verifyIdeal (msg, pk, PublicWire.widen w)) ≤ VERIFY_MAX_BLOCKS :=
+    compBlocks_verifyIdeal_le h (msg, pk, PublicWire.widen w)
+  exact le_trans (Nat.mul_le_mul_left VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR hle) verify_blocks_le
 
 end ShrincsGolfCandidate.Bgs4.Budgets

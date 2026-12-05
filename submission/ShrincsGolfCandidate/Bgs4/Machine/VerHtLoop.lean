@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Bgs4.Machine.VerTree
 import ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers
+import ShrincsGolfCandidate.Bgs4.Machine.DrFull
 import ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
 import ShrincsGolfCandidate.Bgs4.Machine.SigCodec
 
@@ -594,11 +595,11 @@ def verHtMem (sp : Word) : List (Nat × Nat) :=
 
 /-- Per-layer step bound: `2020` (`51` pre-hash + `H_wots`, `decode_wots ≤ 1920`, `31` carry splice, `14` glue) +
     `ht_ver_tree` at `sumV = htV l`. -/
-def htLayerMaxSteps (l : Nat) : Nat := 2020 + htVerTreeMaxSteps (htL l) (htHeight l) (htV l)
+def htLayerMaxSteps (l : Nat) : Nat := 2020 + (drMaxCycles l - 320) + htVerTreeMaxSteps (htL l) (htHeight l) (htV l)
 
 /-- Per-layer cycle bound: `2230` (`50` + `130` `H_wots`, `decode_wots ≤ 2000`, `34` carry splice, `14` glue) +
     `ht_ver_tree`. -/
-def htLayerMaxCycles (l : Nat) : Nat := 2230 + htVerTreeMaxCycles (htL l) (htHeight l) (htV l)
+def htLayerMaxCycles (l : Nat) : Nat := 2230 + (drMaxCycles l - 500) + htVerTreeMaxCycles (htL l) (htHeight l) (htV l)
 
 def htLoopMaxSteps : Nat → Nat → Nat
   | 0, _ => 0
@@ -609,8 +610,10 @@ def htLoopMaxCycles : Nat → Nat → Nat
   | rem + 1, l => htLayerMaxCycles l + htLoopMaxCycles rem (l + 1)
 
 
-private theorem htLayerMaxSteps_ge (l : Nat) : 2020 ≤ htLayerMaxSteps l := by unfold htLayerMaxSteps; omega
-private theorem htLayerMaxCycles_ge (l : Nat) : 2230 ≤ htLayerMaxCycles l := by unfold htLayerMaxCycles; omega
+private theorem htLayerMaxSteps_ge (l : Nat) : 2020 + (drMaxCycles l - 320) ≤ htLayerMaxSteps l := by
+  unfold htLayerMaxSteps; omega
+private theorem htLayerMaxCycles_ge (l : Nat) : 2230 + (drMaxCycles l - 500) ≤ htLayerMaxCycles l := by
+  unfold htLayerMaxCycles; omega
 
 private theorem writeHash_memEqOutside_hout (s : MachineState) (mAns : BitVec 256)
     (hs12 : s.getReg .x12 = ADDR_HOUT) :
@@ -664,7 +667,7 @@ private theorem carrySplice_arith (l : Nat) (hl : l < 4) (w : Node) (carry : Nat
     let lo1 := (w.toNat % 2 ^ rb) / 2 ^ 64
     let sq := w.toNat / 2 ^ rb
     let q := carry + htCarryT l * sq
-    (67#64 : Word) <<< (57 - (rb - 64)) = BitVec.ofNat 64 (htCarryMaxQ l) ∧
+    (66#64 : Word) <<< (57 - (rb - 64)) = BitVec.ofNat 64 (htCarryMaxQ l) ∧
     q < 2 ^ 64 ∧
     (q < htCarryMaxQ l →
       ∃ auth0 : Node, auth0Reconstruct l w carry = some auth0 ∧
@@ -674,14 +677,14 @@ private theorem carrySplice_arith (l : Nat) (hl : l < 4) (w : Node) (carry : Nat
     (¬ q < htCarryMaxQ l → auth0Reconstruct l w carry = none) := by
   dsimp only
   have hsq : w.toNat / 2 ^ htCarryRawBits l < htCarrySqRadix l := hi_lt_of_inCarried hw
-  have hmax : (67#64 : Word) <<< (57 - (htCarryRawBits l - 64)) = BitVec.ofNat 64 (htCarryMaxQ l) := by
+  have hmax : (66#64 : Word) <<< (57 - (htCarryRawBits l - 64)) = BitVec.ofNat 64 (htCarryMaxQ l) := by
     interval_cases l <;> decide
   have hq_lt64 : carry + htCarryT l * (w.toNat / 2 ^ htCarryRawBits l) < 2 ^ 64 := by
-    have h1 : htCarryT l ≤ 8530 := by interval_cases l <;> decide
+    have h1 : htCarryT l ≤ 53614 := by interval_cases l <;> decide
     have h2 : htCarrySqRadix l ≤ 65 := by interval_cases l <;> decide
-    have h3 : carry < 8530 := lt_of_lt_of_le hc h1
+    have h3 : carry < 53614 := lt_of_lt_of_le hc h1
     have h4 : w.toNat / 2 ^ htCarryRawBits l < 65 := lt_of_lt_of_le hsq h2
-    have : htCarryT l * (w.toNat / 2 ^ htCarryRawBits l) ≤ 8530 * 65 := Nat.mul_le_mul h1 (Nat.le_of_lt h4)
+    have : htCarryT l * (w.toNat / 2 ^ htCarryRawBits l) ≤ 53614 * 65 := Nat.mul_le_mul h1 (Nat.le_of_lt h4)
     omega
   refine ⟨hmax, hq_lt64, ?_, ?_⟩
   · intro hq
@@ -988,19 +991,25 @@ private theorem htCarrySplice_spec (l : Nat) (hl : l < 4) (w : Node) (carry : Na
       decide
     exact ⟨s4, hst_to_s4, hpc4, hr_s_s4, hm4s⟩
 
+/-- Every range of the verifier's HT frame lies below the data blob when `sp ≤ SEL_LO`. -/
+theorem verHtMem_le_sel {sp : Word} (h : sp.toNat ≤ SEL_LO) : ∀ rng ∈ verHtMem sp, rng.2 ≤ SEL_LO := by
+  intro rng hr
+  simp only [verHtMem, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (unfold SEL_LO at h ⊢; dsimp only; omega)
+
 /-- **`ver_ht_loop` spec**: exact lockstep simulation of the `d = 4` hypertree loop of `verify`'s
     `_start` against `Scheme.verifyHtLoop p rem remPos cur` (`cur` = ordered merged-root children at
     `CHILD`). -/
 theorem verHtLoop_spec (p : ParsedSig) (hp : EncodableFull p) (sp : Word)
     (hsp_al : sp.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp.toNat) (hsp_hi : sp.toNat ≤ MEMORY_BYTES)
-    (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24) :
+    (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24) (hsp_sel : sp.toNat ≤ SEL_LO) :
     ∀ (rem l remPos : Nat) (cur : Node × Node) (s : MachineState),
       1 ≤ rem → l + rem = D_LAYERS → remPos < 2 ^ 37 →
       s.pc = AutoLayout.VR_PC_ver_ht_loop →
       s.getReg .x2 = sp →
       s.getReg .x3 = BitVec.ofNat 64 l →
       s.getReg .x4 = BitVec.ofNat 64 remPos →
-      ChildAt s cur → HtInvFrom l p s →
+      ChildAt s cur → HtInvFrom l p s → SelTableAt s →
       SimRun verifyImage s (verifyHtLoop p rem remPos cur) (htLoopMaxSteps rem l)
         (fun t res cost =>
           MemEqOutside (verHtMem sp) s t ∧ t.getReg .x2 = sp ∧
@@ -1024,7 +1033,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hp : EncodableFull p) (sp : Word)
   induction rem with
   | zero => intro _ _ _ _ h1; omega
   | succ rem' ih =>
-    intro l remPos cur s _ hlrem hremPos hpc hsp hs3 hs4 hC hinv
+    intro l remPos cur s _ hlrem hremPos hpc hsp hs3 hs4 hC hinv hsel
     have hlD : l < D_LAYERS := by unfold D_LAYERS at *; omega
     have hl4 : l < 4 := hlD
     have hl_eq : D_LAYERS - (rem' + 1) = l := by omega
@@ -1078,8 +1087,11 @@ theorem verHtLoop_spec (p : ParsedSig) (hp : EncodableFull p) (sp : Word)
         rw [hs6d, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs5_10]
       have hs6_ra : s6.getReg .x1 = TP 304 := by
         rw [hs6d, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]
+      have hsel6 : SelTableAt s6 :=
+        ((hsel.of_memEqOutside hmem4 (by unfold SEL_LO; decide)).of_memEqOutside hmemU
+          (by unfold SEL_LO; decide)).of_getMem_eq (fun a _ => hm6 a)
       obtain ⟨s7, nDw, cDw, hstDwR, hnDw, hcDw, hpc7, hdwSome, hdwNone, hregs7, hmem7⟩ :=
-        decodeWots_spec codeAt_decodeWots_verify l hl4 wAns s6 rfl hs6_10 hinv6.2.1
+        decodeWots_spec codeAt_decodeWots_verify l hl4 wAns s6 rfl hs6_10 hinv6.2.1 hsel6
           (by rw [hm6]; exact hHoutU.1) (by rw [hm6]; exact hHoutU.2.1) (by rw [hm6]; exact hHoutU.2.2.1)
       have hpc7' : s7.pc = TP 304 := by rw [hpc7, hs6_ra]; decide
       have hinv7 : HtInvFrom l p s7 := hinv6.of_memEqOutside hmem7 htSafe_dw
@@ -1419,6 +1431,7 @@ theorem verHtLoop_spec (p : ParsedSig) (hp : EncodableFull p) (sp : Word)
                   lt_of_le_of_lt (Nat.div_le_self _ _) hremPos
                 have hrec := ih (l + 1) (remPos / 2 ^ htHeight l) _ s13 (by omega) (by omega)
                   htree_lt hpc13 hs13_2 hs13_3 hs13_4 hC13 (hinv12.of_memEq hmem13)
+                  (hsel.of_memEqOutside hmem_s_s13 (verHtMem_le_sel hsp_sel))
                 refine (SimRun.steps_then hstPost hrec).conseq (m₂ := 4 + htLoopMaxSteps (rem'' + 1) (l + 1))
                   le_rfl ?_
                 rintro t res c ⟨c', ⟨hmemT, hspT, hst', hcy', hmatch⟩, _, rfl⟩ _
@@ -1440,17 +1453,17 @@ theorem verHtLoop_spec (p : ParsedSig) (hp : EncodableFull p) (sp : Word)
       have := htLayerMaxCycles_ge l; omega
 
 /-- Exact values of the HT-loop bounds for the full `d = 4` loop. -/
-theorem htLoopMax_four : htLoopMaxSteps 4 0 = 64197 ∧ htLoopMaxCycles 4 0 = 317513 := by decide
+theorem htLoopMax_four : htLoopMaxSteps 4 0 = 97917 ∧ htLoopMaxCycles 4 0 = 350513 := by decide
 
 /-- **HT phase entry** (`_start` word `250` = `vu_done`, `li gp, 0`, then `ver_ht_loop`): simulates
     `Scheme.verifyHtLoop p D_LAYERS pos cur` (`cur` = the merged forest root's children at `CHILD`). -/
 theorem verHt_spec (p : ParsedSig) (hp : EncodableFull p) (sp : Word)
     (hsp_al : sp.toNat % 8 = 0) (hsp_lo : 0x6000 ≤ sp.toNat) (hsp_hi : sp.toNat ≤ MEMORY_BYTES)
-    (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24)
+    (hctrs : ∀ l : Fin D_LAYERS, p.ctrsHt l < 2 ^ 24) (hsp_sel : sp.toNat ≤ SEL_LO)
     (pos : Nat) (cur : Node × Node) (s : MachineState) (hpos : pos < 2 ^ 37)
     (hpc : s.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 250))
     (hsp : s.getReg .x2 = sp) (hs4 : s.getReg .x4 = BitVec.ofNat 64 pos)
-    (hC : ChildAt s cur) (hinv : HtInv p s) :
+    (hC : ChildAt s cur) (hinv : HtInv p s) (hsel : SelTableAt s) :
     SimRun verifyImage s (verifyHtLoop p D_LAYERS pos cur) (1 + htLoopMaxSteps 4 0)
       (fun t res cost =>
         MemEqOutside (verHtMem sp) s t ∧ t.getReg .x2 = sp ∧
@@ -1467,9 +1480,9 @@ theorem verHt_spec (p : ParsedSig) (hp : EncodableFull p) (sp : Word)
   have hregs1 : RegsPreserved [.x3] s s1 := SymState.regsPreserved vrPresHtInit s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil vrMemNilHtInit s _
   have hs1_3 : s1.getReg .x3 = BitVec.ofNat 64 0 := by simp [hs1d, vrSymHtInit.res, RegFile.get, E.eval]
-  have hloop := verHtLoop_spec p hp sp hsp_al hsp_lo hsp_hi hctrs 4 0 pos cur s1 (by omega) (by decide) hpos
+  have hloop := verHtLoop_spec p hp sp hsp_al hsp_lo hsp_hi hctrs hsp_sel 4 0 pos cur s1 (by omega) (by decide) hpos
     hpc1 (by rw [hregs1 .x2 (by decide), hsp]) hs1_3 (by rw [hregs1 .x4 (by decide), hs4])
-    (ChildAt.of_memEq hmem1 hC) (hinv.toFrom0.of_memEq hmem1)
+    (ChildAt.of_memEq hmem1 hC) (hinv.toFrom0.of_memEq hmem1) (hsel.of_getMem_eq (fun a _ => hmem1 a))
   refine (SimRun.steps_then hst0 hloop).conseq le_rfl ?_
   rintro t res c ⟨c', ⟨hmemT, hspT, hst', hcy', hmatch⟩, _, rfl⟩ _
   exact ⟨fun a ha => by rw [hmemT a ha, hmem1], hspT, by simp [ExecCost.add]; omega,

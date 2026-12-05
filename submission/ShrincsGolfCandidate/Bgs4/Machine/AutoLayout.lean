@@ -130,9 +130,9 @@ theorem KG_PC_hbt_tree_done_eq_images : KG_PC_hbt_tree_done = Images.KG_PC_hbt_t
 theorem KG_PC_hbt_pad_leaf_eq_images : KG_PC_hbt_pad_leaf = Images.KG_PC_hbt_pad_leaf := rfl
 theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
-/-! ## `signImage`: 1749 words (6996 B) -/
+/-! ## `signImage`: 1760 words (7040 B) -/
 
-def SG_WORDS : Nat := 1903
+def SG_WORDS : Nat := 2044
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 
@@ -563,9 +563,9 @@ theorem SG_PC_hbol_cp_eq_images : SG_PC_hbol_cp = Images.SG_PC_hbol_cp := rfl
 theorem SG_PC_hbol_zp_eq_images : SG_PC_hbol_zp = Images.SG_PC_hbol_zp := rfl
 theorem SG_PC_hbol_zp_done_eq_images : SG_PC_hbol_zp_done = Images.SG_PC_hbol_zp_done := rfl
 
-/-! ## `verifyImage`: 1263 words (5052 B) -/
+/-! ## `verifyImage`: 1271 words (5084 B) -/
 
-def VR_WORDS : Nat := 1298
+def VR_WORDS : Nat := 1402
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 
@@ -879,5 +879,40 @@ theorem VR_PC_us_r_eq_images : VR_PC_us_r = Images.VR_PC_us_r := rfl
 theorem VR_PC_us_put_eq_images : VR_PC_us_put = Images.VR_PC_us_put := rfl
 theorem VR_PC_us_fail_eq_images : VR_PC_us_fail = Images.VR_PC_us_fail := rfl
 theorem VR_PC_us_ret_eq_images : VR_PC_us_ret = Images.VR_PC_us_ret := rfl
+
+/-! ## Direct-rank decoder `dr_full` (appended after the fold stubs; identical words in both images) -/
+
+def SG_PC_dr_full : BitVec 64 := 0x2b80#64
+def SG_IDX_dr_full : Nat := 1760
+def SG_LEN_dr_full : Nat := 96
+def SG_CODE_dr_full : List (BitVec 32) := (signCode.drop 1760).take 96
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_dr_full : CodeAt signImage SG_PC_dr_full SG_CODE_dr_full :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_dr_full.toNat - 0x1000) / 4)).take SG_CODE_dr_full.length = SG_CODE_dr_full
+      from rfl) ▸ List.take_prefix _ _⟩
+
+def VR_PC_dr_full : BitVec 64 := 0x23dc#64
+def VR_IDX_dr_full : Nat := 1271
+def VR_CODE_dr_full : List (BitVec 32) := (verifyCode.drop 1271).take 96
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_dr_full : CodeAt verifyImage VR_PC_dr_full VR_CODE_dr_full :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_dr_full.toNat - 0x1000) / 4)).take VR_CODE_dr_full.length = VR_CODE_dr_full
+      from rfl) ▸ List.take_prefix _ _⟩
+set_option maxRecDepth 100000 in
+theorem VR_CODE_dr_full_eq : VR_CODE_dr_full = SG_CODE_dr_full := by decide
+
+/-! ## Direct-rank per-trial range test `dr_test` (sign only, appended after `dr_full`; machine-B) -/
+
+def SG_PC_dr_test : BitVec 64 := 0x2d00#64
+def SG_IDX_dr_test : Nat := 1856
+def SG_LEN_dr_test : Nat := 34
+def SG_CODE_dr_test : List (BitVec 32) := (signCode.drop 1856).take 34
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_dr_test : CodeAt signImage SG_PC_dr_test SG_CODE_dr_test :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_dr_test.toNat - 0x1000) / 4)).take SG_CODE_dr_test.length = SG_CODE_dr_test
+      from rfl) ▸ List.take_prefix _ _⟩
 
 end ShrincsGolfCandidate.Bgs4.Machine.AutoLayout

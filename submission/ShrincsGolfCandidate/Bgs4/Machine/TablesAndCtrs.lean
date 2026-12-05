@@ -27,6 +27,20 @@ open ShrincsGolfCandidate.Bgs4.Machine.Base
 def CCapTableAt (s : MachineState) : Prop :=
   ∀ j < 7, s.getByte (ADDR_CCAP + BitVec.ofNat 64 j) = BitVec.ofNat 8 (bgsCap j)
 
+/-- Legacy two-word B1-carry factors (`T0 = [13, 13, 853, 853]`, `T1 = [466, 466, 10, 10]`): `init_tables` still writes
+    them at `+32/+40/+88/+96` (unused by the direct-rank decoder), so these cells are stated with the old values. -/
+def htCarryT0Old : Nat → Nat
+  | 0 => 13
+  | 1 => 13
+  | 2 => 853
+  | _ => 853
+
+def htCarryT1Old : Nat → Nat
+  | 0 => 466
+  | 1 => 466
+  | 2 => 10
+  | _ => 10
+
 /-- `ADDR_HT_PARAMS[l]` (`stride = 128 B`, `l = 0..3`) holds the `12` layer parameters (`+32` is the low
     word of `489·W1`: `BitVec.ofNat 64` truncates). -/
 def HtParamsTableAt (s : MachineState) : Prop :=
@@ -36,15 +50,15 @@ def HtParamsTableAt (s : MachineState) : Prop :=
     s.getMem (b + 8#64) = BitVec.ofNat 64 (htL l) ∧
     s.getMem (b + 16#64) = BitVec.ofNat 64 (htW l) ∧
     s.getMem (b + 24#64) = BitVec.ofNat 64 (htV l) ∧
-    s.getMem (b + 32#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1 l * htW1 l) ∧
-    s.getMem (b + 40#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1 l * htW1 l / 2 ^ 64) ∧
+    s.getMem (b + 32#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1Old l * htW1 l) ∧
+    s.getMem (b + 40#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1Old l * htW1 l / 2 ^ 64) ∧
     s.getMem (b + 48#64) = BitVec.ofNat 64 (htW0 l) ∧
     s.getMem (b + 56#64) = BitVec.ofNat 64 (htW1 l) ∧
     s.getMem (b + 64#64) = BitVec.ofNat 64 (htMaxCtr l) ∧
     s.getMem (b + 72#64) = BitVec.ofNat 64 (13 + htOthBase l) ∧
     s.getMem (b + 80#64) = BitVec.ofNat 64 (htN l) ∧
-    s.getMem (b + 88#64) = BitVec.ofNat 64 (htCarryT0 l) ∧
-    s.getMem (b + 96#64) = BitVec.ofNat 64 (htCarryT1 l) ∧
+    s.getMem (b + 88#64) = BitVec.ofNat 64 (htCarryT0Old l) ∧
+    s.getMem (b + 96#64) = BitVec.ofNat 64 (htCarryT1Old l) ∧
     s.getMem (b + 104#64) = BitVec.ofNat 64 (141 + htAuthBase l) ∧
     s.getMem (b + 112#64) = BitVec.ofNat 64 (htCarryT l) ∧
     s.getMem (b + 120#64) = BitVec.ofNat 64 (htCarryRawBits l - 64)
@@ -268,15 +282,15 @@ private theorem itValsL0 (s : MachineState) (pc : Word) :
     t.getMem (b + 8#64) = BitVec.ofNat 64 (htL 0) ∧
     t.getMem (b + 16#64) = BitVec.ofNat 64 (htW 0) ∧
     t.getMem (b + 24#64) = BitVec.ofNat 64 (htV 0) ∧
-    t.getMem (b + 32#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1 0 * htW1 0) ∧
-    t.getMem (b + 40#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1 0 * htW1 0 / 2 ^ 64) ∧
+    t.getMem (b + 32#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1Old 0 * htW1 0) ∧
+    t.getMem (b + 40#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1Old 0 * htW1 0 / 2 ^ 64) ∧
     t.getMem (b + 48#64) = BitVec.ofNat 64 (htW0 0) ∧
     t.getMem (b + 56#64) = BitVec.ofNat 64 (htW1 0) ∧
     t.getMem (b + 64#64) = BitVec.ofNat 64 (htMaxCtr 0) ∧
     t.getMem (b + 72#64) = BitVec.ofNat 64 (13 + htOthBase 0) ∧
     t.getMem (b + 80#64) = BitVec.ofNat 64 (htN 0) ∧
-    t.getMem (b + 88#64) = BitVec.ofNat 64 (htCarryT0 0) ∧
-    t.getMem (b + 96#64) = BitVec.ofNat 64 (htCarryT1 0) ∧
+    t.getMem (b + 88#64) = BitVec.ofNat 64 (htCarryT0Old 0) ∧
+    t.getMem (b + 96#64) = BitVec.ofNat 64 (htCarryT1Old 0) ∧
     t.getMem (b + 104#64) = BitVec.ofNat 64 (141 + htAuthBase 0) ∧
     t.getMem (b + 112#64) = BitVec.ofNat 64 (htCarryT 0) ∧
     t.getMem (b + 120#64) = BitVec.ofNat 64 (htCarryRawBits 0 - 64) := by
@@ -293,15 +307,15 @@ private theorem itValsL1 (s : MachineState) (pc : Word) :
     t.getMem (b + 8#64) = BitVec.ofNat 64 (htL 1) ∧
     t.getMem (b + 16#64) = BitVec.ofNat 64 (htW 1) ∧
     t.getMem (b + 24#64) = BitVec.ofNat 64 (htV 1) ∧
-    t.getMem (b + 32#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1 1 * htW1 1) ∧
-    t.getMem (b + 40#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1 1 * htW1 1 / 2 ^ 64) ∧
+    t.getMem (b + 32#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1Old 1 * htW1 1) ∧
+    t.getMem (b + 40#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1Old 1 * htW1 1 / 2 ^ 64) ∧
     t.getMem (b + 48#64) = BitVec.ofNat 64 (htW0 1) ∧
     t.getMem (b + 56#64) = BitVec.ofNat 64 (htW1 1) ∧
     t.getMem (b + 64#64) = BitVec.ofNat 64 (htMaxCtr 1) ∧
     t.getMem (b + 72#64) = BitVec.ofNat 64 (13 + htOthBase 1) ∧
     t.getMem (b + 80#64) = BitVec.ofNat 64 (htN 1) ∧
-    t.getMem (b + 88#64) = BitVec.ofNat 64 (htCarryT0 1) ∧
-    t.getMem (b + 96#64) = BitVec.ofNat 64 (htCarryT1 1) ∧
+    t.getMem (b + 88#64) = BitVec.ofNat 64 (htCarryT0Old 1) ∧
+    t.getMem (b + 96#64) = BitVec.ofNat 64 (htCarryT1Old 1) ∧
     t.getMem (b + 104#64) = BitVec.ofNat 64 (141 + htAuthBase 1) ∧
     t.getMem (b + 112#64) = BitVec.ofNat 64 (htCarryT 1) ∧
     t.getMem (b + 120#64) = BitVec.ofNat 64 (htCarryRawBits 1 - 64) := by
@@ -318,15 +332,15 @@ private theorem itValsL2 (s : MachineState) (pc : Word) :
     t.getMem (b + 8#64) = BitVec.ofNat 64 (htL 2) ∧
     t.getMem (b + 16#64) = BitVec.ofNat 64 (htW 2) ∧
     t.getMem (b + 24#64) = BitVec.ofNat 64 (htV 2) ∧
-    t.getMem (b + 32#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1 2 * htW1 2) ∧
-    t.getMem (b + 40#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1 2 * htW1 2 / 2 ^ 64) ∧
+    t.getMem (b + 32#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1Old 2 * htW1 2) ∧
+    t.getMem (b + 40#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1Old 2 * htW1 2 / 2 ^ 64) ∧
     t.getMem (b + 48#64) = BitVec.ofNat 64 (htW0 2) ∧
     t.getMem (b + 56#64) = BitVec.ofNat 64 (htW1 2) ∧
     t.getMem (b + 64#64) = BitVec.ofNat 64 (htMaxCtr 2) ∧
     t.getMem (b + 72#64) = BitVec.ofNat 64 (13 + htOthBase 2) ∧
     t.getMem (b + 80#64) = BitVec.ofNat 64 (htN 2) ∧
-    t.getMem (b + 88#64) = BitVec.ofNat 64 (htCarryT0 2) ∧
-    t.getMem (b + 96#64) = BitVec.ofNat 64 (htCarryT1 2) ∧
+    t.getMem (b + 88#64) = BitVec.ofNat 64 (htCarryT0Old 2) ∧
+    t.getMem (b + 96#64) = BitVec.ofNat 64 (htCarryT1Old 2) ∧
     t.getMem (b + 104#64) = BitVec.ofNat 64 (141 + htAuthBase 2) ∧
     t.getMem (b + 112#64) = BitVec.ofNat 64 (htCarryT 2) ∧
     t.getMem (b + 120#64) = BitVec.ofNat 64 (htCarryRawBits 2 - 64) := by
@@ -343,15 +357,15 @@ private theorem itValsL3 (s : MachineState) (pc : Word) :
     t.getMem (b + 8#64) = BitVec.ofNat 64 (htL 3) ∧
     t.getMem (b + 16#64) = BitVec.ofNat 64 (htW 3) ∧
     t.getMem (b + 24#64) = BitVec.ofNat 64 (htV 3) ∧
-    t.getMem (b + 32#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1 3 * htW1 3) ∧
-    t.getMem (b + 40#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1 3 * htW1 3 / 2 ^ 64) ∧
+    t.getMem (b + 32#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1Old 3 * htW1 3) ∧
+    t.getMem (b + 40#64) = BitVec.ofNat 64 (WOTS_HIT_K * htCarryT1Old 3 * htW1 3 / 2 ^ 64) ∧
     t.getMem (b + 48#64) = BitVec.ofNat 64 (htW0 3) ∧
     t.getMem (b + 56#64) = BitVec.ofNat 64 (htW1 3) ∧
     t.getMem (b + 64#64) = BitVec.ofNat 64 (htMaxCtr 3) ∧
     t.getMem (b + 72#64) = BitVec.ofNat 64 (13 + htOthBase 3) ∧
     t.getMem (b + 80#64) = BitVec.ofNat 64 (htN 3) ∧
-    t.getMem (b + 88#64) = BitVec.ofNat 64 (htCarryT0 3) ∧
-    t.getMem (b + 96#64) = BitVec.ofNat 64 (htCarryT1 3) ∧
+    t.getMem (b + 88#64) = BitVec.ofNat 64 (htCarryT0Old 3) ∧
+    t.getMem (b + 96#64) = BitVec.ofNat 64 (htCarryT1Old 3) ∧
     t.getMem (b + 104#64) = BitVec.ofNat 64 (141 + htAuthBase 3) ∧
     t.getMem (b + 112#64) = BitVec.ofNat 64 (htCarryT 3) ∧
     t.getMem (b + 120#64) = BitVec.ofNat 64 (htCarryRawBits 3 - 64) := by

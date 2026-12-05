@@ -877,12 +877,12 @@ theorem unifDigest_prmPR {G : Type} (base : R97.Prm G GoodDigest) (h : Hash) (sk
   exact unifDigest_prDigest (Ext12.survivors (FX h skSeed))
 
 theorem HMSG_aAcc_nat : HMSG_MULT * (HT_INST * bodyCard) =
-    1321293281159537191118510360642411416672077656477592325296699145136898048 := by
+    1071059616788241798688825093188844359366708949683622988723560605466755072 := by
   unfold HMSG_MULT T_GATE BGS_Q4 HT_INST bodyCard
   norm_num
 
 theorem HMSG_aAcc_num : ((HMSG_MULT * (HT_INST * bodyCard) : ℕ) : ℝ) =
-    1321293281159537191118510360642411416672077656477592325296699145136898048 := by
+    1071059616788241798688825093188844359366708949683622988723560605466755072 := by
   rw [HMSG_aAcc_nat]; norm_num
 
 /-- **`hacc` discharged**: `aOf (prmPR …) = HMSG_MULT·|S|·|Body| / 2^256 ≤ aAcc`. -/

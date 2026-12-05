@@ -410,21 +410,21 @@ open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open scoped ENNReal
 
 /-- 2,899 B widths: `M_c = 134·2^121`, `M_a = 134·2^120`, hit `489/2^(128+8)`. -/
-def W2899 : Widths := wavedWidths (134 * 2 ^ 121) (134 * 2 ^ 120) 489 8
+def W2899 : Widths := wavedWidths (132 * 2 ^ 121) (132 * 2 ^ 120) 489 8
 
 /-- Every non-`H_msg` tag costs at most `c = 1/M_a + 1/M_a² = (M_a + 1)/M_a²` (the Merkle row,
     `2^9/134 ≈ 3.8209u`; the `H_wots` row is `489/128 ≈ 3.8203u`). -/
 theorem W2899_table :
-    tableCheck W2899 (134 * 2 ^ 120 + 1) ((134 * 2 ^ 120) ^ 2) = true := by
+    tableCheck W2899 (132 * 2 ^ 120 + 1) ((132 * 2 ^ 120) ^ 2) = true := by
   decide
 
 theorem W2899_stepCost (t : Tag) :
-    tagCost W2899 t ≤ fr (134 * 2 ^ 120 + 1) ((134 * 2 ^ 120) ^ 2) :=
+    tagCost W2899 t ≤ fr (132 * 2 ^ 120 + 1) ((132 * 2 ^ 120) ^ 2) :=
   tagCost_le (wavedWidths_pos (by norm_num) (by norm_num)) (by norm_num) W2899_table t
 
 /-- The `H_wots` row is strictly below the Merkle row at `134`, so `c` is the Merkle row. -/
 theorem W2899_hwots_lt_merkle :
-    (489 : ℝ) / 2 ^ 136 + 1 / 2 ^ 256 < 1 / (134 * 2 ^ 120) + 1 / (134 * 2 ^ 120) ^ 2 := by
+    (489 : ℝ) / 2 ^ 136 + 1 / 2 ^ 256 < 1 / (132 * 2 ^ 120) + 1 / (132 * 2 ^ 120) ^ 2 := by
   norm_num
 
 /-- Comparison at `M_c = 151·2^121` with the same hit: there the `H_wots` row `489/2^136` dominates
@@ -441,7 +441,7 @@ theorem W151_merkle_row_fails :
 /-- At `|G| = 2^97` the adaptive early-hit charge `(2 − p)/|G| ≈ 2^-96` exceeds the 2,899 B `c`
     by about `2^31`: early hits cannot be a bad event (hence the variable tape). -/
 theorem r97_hit_exceeds_c2899 :
-    ((134 * 2 ^ 120 + 1 : ℕ) : ℝ) / ((134 * 2 ^ 120) ^ 2 : ℕ) < 2 / 2 ^ 97 := by
+    ((132 * 2 ^ 120 + 1 : ℕ) : ℝ) / ((132 * 2 ^ 120) ^ 2 : ℕ) < 2 / 2 ^ 97 := by
   push_cast
   rw [div_lt_div_iff₀ (by positivity) (by positivity)]
   norm_num

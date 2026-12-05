@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Scheme
+import ShrincsGolfCandidate.Bgs4.PublicScheme
 import ShrincsGolfCandidate.Bgs4.Machine.Images
 import Mathlib.Analysis.Complex.ExponentialBounds
 
@@ -19,6 +20,7 @@ open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Images (submission)
+open ShrincsGolfCandidate.Bgs4.PublicScheme (publicProgram)
 open scoped BigOperators ENNReal
 
 set_option maxHeartbeats 800000
@@ -49,17 +51,18 @@ end ExpectedValueHelpers
 
 /-! ### 1. Machine Refinement Contracts -/
 
-/-- The compiled RV64IM images return the same `Option` outputs as `idealProgram` on every oracle. -/
+/-- The compiled RV64IM images return the same `Option` outputs as `publicProgram` (the ideal programs on
+    the transmitted signature format) on every oracle. -/
 def OutputRefines : Prop :=
   ∀ (h : Hash) (p : Program) (input : Input submission.sizes p),
     (evalWithAnswerFn h (submission.run p input)).output =
-      evalWithAnswerFn h (idealProgram p input)
+      evalWithAnswerFn h (publicProgram p input)
 
-/-- The compiled RV64IM images spend the exact same compression blocks as `idealProgram`. -/
+/-- The compiled RV64IM images spend the exact same compression blocks as `publicProgram`. -/
 def CompRefines : Prop :=
   ∀ (h : Hash) (p : Program) (input : Input submission.sizes p),
     (evalWithAnswerFn h (submission.run p input)).compressions =
-      compBlocks h (idealProgram p input)
+      compBlocks h (publicProgram p input)
 
 
 /-! ### 2. `OnlyQueries`, Block-Counting, `roRun`, and Exponential Moment `V` -/

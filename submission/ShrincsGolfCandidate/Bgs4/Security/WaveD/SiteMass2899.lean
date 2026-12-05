@@ -197,29 +197,29 @@ theorem frac_red_fields (A k : Nat) (x : BitVec 256) (g : Node)
   · rw [Nat.add_mul_mod_self_right, Nat.mod_mod]
   · rw [Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hlo, Nat.zero_add]
 
-/-- **Step-1 slot** (`M_1 = 141·2¹²¹`): `≤ 1/(141·2¹²¹) + 2⁻¹⁸⁵`. -/
+/-- **Step-1 slot** (`M_1 = 137·2¹²¹`): `≤ 1/(137·2¹²¹) + 2⁻¹⁸⁵`. -/
 theorem probEvent_uniform_step1NodeOf_le (g : Node) :
     Pr[fun x : BitVec 256 => step1NodeOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      fr 1 (141 * 2 ^ 121) + fr 1 (2 ^ 185) := by
-  apply frac_mass_le 141 (by norm_num) (by norm_num) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
+      fr 1 (137 * 2 ^ 121) + fr 1 (2 ^ 185) := by
+  apply frac_mass_le 137 (by norm_num) (by norm_num) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
   intro x hx; subst hx
-  exact frac_red_fields 141 121 x _ (step1NodeOf_toNat x)
+  exact frac_red_fields 137 121 x _ (step1NodeOf_toNat x)
 
-/-- **Chain node** (`M_c = 134·2¹²¹`): `≤ 1/(134·2¹²¹) + 2⁻¹⁸⁵`. -/
+/-- **Chain node** (`M_c = 132·2¹²¹`): `≤ 1/(132·2¹²¹) + 2⁻¹⁸⁵`. -/
 theorem probEvent_uniform_chainNodeOf_le (g : Node) :
     Pr[fun x : BitVec 256 => chainNodeOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      fr 1 (134 * 2 ^ 121) + fr 1 (2 ^ 185) := by
-  apply frac_mass_le 134 (by norm_num) (by norm_num) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
+      fr 1 (132 * 2 ^ 121) + fr 1 (2 ^ 185) := by
+  apply frac_mass_le 132 (by norm_num) (by norm_num) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
   intro x hx; subst hx
-  exact frac_red_fields 134 121 x _ (chainNodeOf_toNat x)
+  exact frac_red_fields 132 121 x _ (chainNodeOf_toNat x)
 
-/-- **Merkle node** (`M_a = 134·2¹²⁰`): `≤ 1/(134·2¹²⁰) + 2⁻¹⁸⁴`. -/
+/-- **Merkle node** (`M_a = 132·2¹²⁰`): `≤ 1/(132·2¹²⁰) + 2⁻¹⁸⁴`. -/
 theorem probEvent_uniform_merkleNodeOf_le (g : Node) :
     Pr[fun x : BitVec 256 => merkleNodeOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      fr 1 (134 * 2 ^ 120) + fr 1 (2 ^ 184) := by
-  apply frac_mass_le 134 (by norm_num) (by norm_num) 120 8 rfl (g.toNat % 2 ^ 120) (g.toNat / 2 ^ 120)
+      fr 1 (132 * 2 ^ 120) + fr 1 (2 ^ 184) := by
+  apply frac_mass_le 132 (by norm_num) (by norm_num) 120 8 rfl (g.toNat % 2 ^ 120) (g.toNat / 2 ^ 120)
   intro x hx; subst hx
-  exact frac_red_fields 134 120 x _ (merkleNodeOf_toNat x)
+  exact frac_red_fields 132 120 x _ (merkleNodeOf_toNat x)
 
 /-- Wave D cross-check (`M_c = 151·2¹²¹`): the generic bound at radix `151` is the Wave D one. -/
 theorem frac_mass_le_151_chain (Q : BitVec 256 → Prop) [DecidablePred Q] (a b : Nat)
@@ -231,100 +231,52 @@ theorem frac_mass_le_151_chain (Q : BitVec 256 → Prop) [DecidablePred Q] (a b 
 theorem probEvent_uniform_decodeHWotsTarget_le (l c : Nat) (v : WotsDigits) :
     Pr[fun x : BitVec 256 => decodeHWotsTarget l c x = some v | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
       fr WOTS_HIT_K (2 ^ 136) := by
-  let r0 : Nat := wotsEnc0 l v + (c % htCarryT0 l) * htW0 l
-  let r1 : Nat := wotsEnc1 l v + htW1 l * (c / htCarryT0 l)
-  let M1 : Nat := htCarryT1 l * htW1 l
-  have hM1_pos : 0 < M1 := Nat.mul_pos (htCarryT1_pos l) (htW1_pos l)
-  have hcap1 : WOTS_HIT_K * M1 ≤ 2 ^ 72 := by
-    simpa [M1, Nat.mul_assoc] using wots_cap1 l
-  refine (probEvent_uniform_toNat_le 256
-    (fun n => n % 2 ^ 64 = r0 ∧
-      ((n / 2 ^ 64) % 2 ^ 72 < WOTS_HIT_K * M1 ∧ (n / 2 ^ 64) % 2 ^ 72 % M1 = r1)) _ ?_).trans ?_
+  let S : Finset Nat :=
+    (Finset.range WOTS_HIT_K).image (fun j => rankWotsX l v + N_HTX l * (j + WOTS_HIT_K * c))
+  refine (probEvent_uniform_toNat_le 256 (fun n => n % 2 ^ 136 ∈ S ∧ True) _ ?_).trans ?_
   · intro x hx
-    obtain ⟨_, _, h0, h1, h2, h3⟩ :=
+    obtain ⟨_, _, j, hj, hA⟩ :=
       (decodeHWotsCarry_some_iff l x v c).mp ((decodeHWotsTarget_some_iff l c x v).mp hx)
-    simp only [hWotsW0, hWotsW1, toNat_extract, pow_zero, Nat.div_one] at h0 h1 h2 h3
-    refine ⟨h0, by simpa [M1, Nat.mul_assoc] using h1, ?_⟩
-    set y := (x.toNat / 2 ^ 64) % 2 ^ 72
-    have hrem : y % M1 = y % htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l) := by
-      have hdiv_mod : y = M1 * ((y / htW1 l) / htCarryT1 l) +
-          (y % htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l)) := by
-        have h1' := (Nat.div_add_mod y (htW1 l)).symm
-        have h2' := (Nat.div_add_mod (y / htW1 l) (htCarryT1 l)).symm
-        dsimp only [M1]
-        calc y = htW1 l * (y / htW1 l) + y % htW1 l := h1'
-          _ = htW1 l * (htCarryT1 l * ((y / htW1 l) / htCarryT1 l) + (y / htW1 l) % htCarryT1 l) +
-                y % htW1 l := by rw [← h2']
-          _ = htCarryT1 l * htW1 l * ((y / htW1 l) / htCarryT1 l) +
-                (y % htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l)) := by ring
-      have hlt : y % htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l) < M1 := by
-        have ha : y % htW1 l < htW1 l := Nat.mod_lt _ (htW1_pos l)
-        have hb : (y / htW1 l) % htCarryT1 l < htCarryT1 l := Nat.mod_lt _ (htCarryT1_pos l)
-        have hm : htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l) ≤ M1 := by
-          dsimp only [M1]
-          calc htW1 l + htW1 l * ((y / htW1 l) % htCarryT1 l)
-              = htW1 l * (((y / htW1 l) % htCarryT1 l) + 1) := by ring
-            _ ≤ htW1 l * htCarryT1 l := Nat.mul_le_mul_left _ hb
-            _ = htCarryT1 l * htW1 l := Nat.mul_comm _ _
-        omega
-      conv_lhs => rw [hdiv_mod]
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]
-    rw [hrem, h2, h3]
-  · have h256 : (2 : Nat) ^ 256 = 2 ^ 64 * 2 ^ 192 := by rw [← pow_add]
-    have hc := card_range_mul_filter (2 ^ 64) (fun a => a = r0)
-      (fun m => m % 2 ^ 72 < WOTS_HIT_K * M1 ∧ m % 2 ^ 72 % M1 = r1) (2 ^ 192)
-    have h1 := card_filter_eq_le (2 ^ 64) r0
-    have hc2 := card_range_mul_filter (2 ^ 72) (fun y => y < WOTS_HIT_K * M1 ∧ y % M1 = r1)
-      (fun _ => True) (2 ^ 120)
-    rw [← pow_add, card_true] at hc2
-    have hc2' : ((Finset.range (2 ^ 192)).filter
-        (fun m => m % 2 ^ 72 < WOTS_HIT_K * M1 ∧ m % 2 ^ 72 % M1 = r1)).card =
-        ((Finset.range (2 ^ 72)).filter
-          (fun y => y < WOTS_HIT_K * M1 ∧ y % M1 = r1)).card * 2 ^ 120 := by
-      simpa only [and_true] using hc2
-    have hwin : ((Finset.range (2 ^ 72)).filter
-        (fun y => y < WOTS_HIT_K * M1 ∧ y % M1 = r1)).card ≤ WOTS_HIT_K := by
-      by_cases hb : r1 < M1
-      · exact (HitMult.card_mod_window hb hcap1).le
-      · have : (Finset.range (2 ^ 72)).filter
-            (fun y => y < WOTS_HIT_K * M1 ∧ y % M1 = r1) = ∅ := by
-          apply Finset.filter_false_of_mem
-          intro y _ ⟨_, hy⟩
-          exact hb (hy ▸ Nat.mod_lt _ hM1_pos)
-        rw [this]; exact Nat.zero_le _
-    have hcard : ((Finset.range (2 ^ 256)).filter
-        (fun n => n % 2 ^ 64 = r0 ∧
-          ((n / 2 ^ 64) % 2 ^ 72 < WOTS_HIT_K * M1 ∧ (n / 2 ^ 64) % 2 ^ 72 % M1 = r1))).card ≤
-        1 * (WOTS_HIT_K * 2 ^ 120) := by
-      rw [h256, hc, hc2']
-      exact Nat.mul_le_mul h1 (Nat.mul_le_mul_right _ hwin)
+    refine ⟨?_, trivial⟩
+    rw [← hWotsA_eq, hA]
+    exact Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr hj, rfl⟩
+  · have h256 : (2 : Nat) ^ 256 = 2 ^ 136 * 2 ^ 120 := by rw [← pow_add]
+    have hc := card_range_mul_filter (2 ^ 136) (fun a => a ∈ S) (fun _ => True) (2 ^ 120)
+    rw [card_true] at hc
+    have hS : ((Finset.range (2 ^ 136)).filter (fun a => a ∈ S)).card ≤ WOTS_HIT_K := by
+      calc ((Finset.range (2 ^ 136)).filter (fun a => a ∈ S)).card ≤ S.card :=
+            Finset.card_le_card (fun a ha => (Finset.mem_filter.mp ha).2)
+        _ ≤ (Finset.range WOTS_HIT_K).card := Finset.card_image_le
+        _ = WOTS_HIT_K := Finset.card_range _
+    have hcard : ((Finset.range (2 ^ 256)).filter (fun n => n % 2 ^ 136 ∈ S ∧ True)).card ≤
+        WOTS_HIT_K * 2 ^ 120 := by
+      rw [h256, hc]; exact Nat.mul_le_mul_right _ hS
     refine (fr_le_fr (by positivity) (by positivity) (Nat.mul_le_mul_right (2 ^ 256) hcard)).trans ?_
     apply fr_le_fr (by positivity) (by positivity)
-    have : (2 : Nat) ^ 256 = 2 ^ 120 * 2 ^ 136 := by rw [← pow_add]
-    rw [this]; ring_nf; exact le_rfl
+    exact le_of_eq (by ring)
 
 /-! ### The 2,899 B per-tag table at `c − 2⁻¹⁸²` -/
 
 /-- `c = 2/M_c + 2⁻¹⁷⁹ = (2⁵⁸ + 67)/(67·2¹⁷⁹)`. -/
-def cNum : ℕ := 2 ^ 58 + 67
-def cDen : ℕ := 67 * 2 ^ 179
+def cNum : ℕ := 2 ^ 58 + 66
+def cDen : ℕ := 66 * 2 ^ 179
 
 /-- `c = 2/(134·2¹²¹) + 2⁻¹⁷⁹` exactly (`CONTRACT_2899.md` §1). -/
-theorem c_eq : (cNum : ℝ) / cDen = 2 / (134 * 2 ^ 121) + 1 / 2 ^ 179 := by
+theorem c_eq : (cNum : ℝ) / cDen = 2 / (132 * 2 ^ 121) + 1 / 2 ^ 179 := by
   unfold cNum cDen; push_cast; norm_num
 
 /-- `c/u = 288230376151711811/75435293758455808` (`clauses.json` `c_exact`, `u = 2⁻¹²⁹`). -/
 theorem c_over_u_eq :
-    (cNum : ℝ) / cDen = (288230376151711811 / 75435293758455808) * (1 / 2 ^ 129) := by
+    (cNum : ℝ) / cDen = (288230376151711810 / 74309393851613184) * (1 / 2 ^ 129) := by
   unfold cNum cDen; push_cast; norm_num
 
 /-- The 2,899 B widths: `M_c = 134·2¹²¹`, `M_a = 134·2¹²⁰`, true-width step 1 `M_1 = 141·2¹²¹`, 128-bit
     seeds / PK / PRF halves, 256-bit `H_wots` child roots, hit `489/2¹³⁶`. -/
 def widths2899 : Widths where
-  Mc := 134 * 2 ^ 121
-  Ma := 134 * 2 ^ 120
+  Mc := 132 * 2 ^ 121
+  Ma := 132 * 2 ^ 120
   Ms := 2 ^ 128
-  M1 := 141 * 2 ^ 121
+  M1 := 137 * 2 ^ 121
   Mpk := 2 ^ 128
   Mroot := 2 ^ 256
   Mprf := 2 ^ 128
@@ -337,17 +289,17 @@ theorem widths2899_pos : widths2899.Pos := by
 /-- **Tag table** (one kernel `decide`): every non-`H_msg` tag costs `≤ c − 2⁻¹⁸² = (2⁶¹ + 469)/(67·2¹⁸²)`.
     Binding rows: Merkle (`1/M_a + 1/M_a² = 3.8209u`), `H_wots` (`2⁻²⁵⁶ + 489/2¹³⁶ = 3.8203u`), step-1
     (`2⁻¹²⁸ + 1/(141·2¹²¹) = 3.8156u`). -/
-theorem table2899 : tableCheck widths2899 (2 ^ 61 + 469) (67 * 2 ^ 182) = true := by
+theorem table2899 : tableCheck widths2899 (2 ^ 61 + 462) (66 * 2 ^ 182) = true := by
   decide
 
-theorem slack_eq : fr (2 ^ 61 + 469) (67 * 2 ^ 182) + fr 1 (2 ^ 182) = fr cNum cDen := by
+theorem slack_eq : fr (2 ^ 61 + 462) (66 * 2 ^ 182) + fr 1 (2 ^ 182) = fr cNum cDen := by
   rw [fr_add (by norm_num) (by norm_num)]
   unfold fr cNum cDen
   rw [ENNReal.div_eq_div_iff (by norm_num) (by simp) (by norm_num) (by simp)]
   norm_num
 
 /-- Every non-`H_msg` tag costs `≤ c − 2⁻¹⁸²`. -/
-theorem stepCost2899 (t : Tag) : tagCost widths2899 t ≤ fr (2 ^ 61 + 469) (67 * 2 ^ 182) :=
+theorem stepCost2899 (t : Tag) : tagCost widths2899 t ≤ fr (2 ^ 61 + 462) (66 * 2 ^ 182) :=
   tagCost_le widths2899_pos (by norm_num) table2899 t
 
 /-- **Per-tag cost with the FRAC bias slack**: `tagCost t + 2⁻¹⁸² ≤ c`. -/
@@ -365,15 +317,15 @@ theorem hWots_row_le : tagCost widths2899 .hWots + fr 1 (2 ^ 182) ≤ fr cNum cD
 
 /-- Merkle-type node `lo + hi·2¹²⁰`, `hi = w2 % 134`: point mass `1/M_a + 2⁻¹⁸⁴`. -/
 theorem merkle_bias_eq :
-    (1 / 2 ^ 120 : ℝ) * (1 / 134 + 1 / 2 ^ 64) = 1 / (134 * 2 ^ 120) + 1 / 2 ^ 184 := by norm_num
+    (1 / 2 ^ 120 : ℝ) * (1 / 132 + 1 / 2 ^ 64) = 1 / (132 * 2 ^ 120) + 1 / 2 ^ 184 := by norm_num
 
 /-- Chain node `lo + hi·2¹²¹`, `hi = w2 % 134`: point mass `1/M_c + 2⁻¹⁸⁵`. -/
 theorem chain_bias_eq :
-    (1 / 2 ^ 121 : ℝ) * (1 / 134 + 1 / 2 ^ 64) = 1 / (134 * 2 ^ 121) + 1 / 2 ^ 185 := by norm_num
+    (1 / 2 ^ 121 : ℝ) * (1 / 132 + 1 / 2 ^ 64) = 1 / (132 * 2 ^ 121) + 1 / 2 ^ 185 := by norm_num
 
 /-- Step-1 node `lo + hi·2¹²¹`, `hi = w2 % 141`: point mass `1/M_1 + 2⁻¹⁸⁵`. -/
 theorem step1_bias_eq :
-    (1 / 2 ^ 121 : ℝ) * (1 / 141 + 1 / 2 ^ 64) = 1 / (141 * 2 ^ 121) + 1 / 2 ^ 185 := by norm_num
+    (1 / 2 ^ 121 : ℝ) * (1 / 137 + 1 / 2 ^ 64) = 1 / (137 * 2 ^ 121) + 1 / 2 ^ 185 := by norm_num
 
 /-- A pair guess of two biased values (`a, b ≤ 1/4`, bias `ε ≤ 2⁻¹⁸⁴`) gains at most `ε`, so a row
     (at most two reduced values) gains at most `3·2⁻¹⁸⁴ < 2⁻¹⁸²`. -/

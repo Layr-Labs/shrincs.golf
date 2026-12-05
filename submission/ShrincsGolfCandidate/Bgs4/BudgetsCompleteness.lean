@@ -165,15 +165,18 @@ theorem evalWithAnswerFn_honest_success_of_sign (href : OutputRefines)
       evalWithAnswerFn h (keygenIdeal sk) := href h .keygen sk
   rcases evalWithAnswerFn_keygenIdeal_exists h sk with ⟨pk, hpk⟩
   have hsg : (evalWithAnswerFn h (submission.run .sign (sk, msg))).output =
-      evalWithAnswerFn h (signIdeal (sk, msg)) := href h .sign (sk, msg)
+      (evalWithAnswerFn h (signIdeal (sk, msg))).map PublicWire.compact :=
+    (href h .sign (sk, msg)).trans (PublicScheme.eval_public_sign h (sk, msg))
   cases hsig : evalWithAnswerFn h (signIdeal (sk, msg)) with
   | none => simp [hsig] at hsign
   | some sig =>
-    simp only [Submission.honest, evalWithAnswerFn_bind, hkg, hpk, hsg, hsig, evalWithAnswerFn_pure]
-    change (evalWithAnswerFn h (submission.run .verify (msg, pk, sig))).output.isSome = true
-    rw [href h .verify (msg, pk, sig)]
-    change (evalWithAnswerFn h (verifyIdeal (msg, pk, sig))).isSome = true
-    rw [Scheme.honest_correct h sk msg pk sig hpk hsig]
+    rw [hsig] at hsg
+    simp only [Submission.honest, evalWithAnswerFn_bind, hkg, hpk, hsg, Option.map_some, evalWithAnswerFn_pure]
+    change (evalWithAnswerFn h (submission.run .verify (msg, pk, PublicWire.compact sig))).output.isSome = true
+    rw [href h .verify (msg, pk, PublicWire.compact sig)]
+    change (evalWithAnswerFn h
+      (verifyIdeal (msg, pk, PublicWire.widen (PublicWire.compact sig)))).isSome = true
+    rw [PublicScheme.widen_compact_sign h (sk, msg) sig hsig, Scheme.honest_correct h sk msg pk sig hpk hsig]
     rfl
 
 theorem evalWithAnswerFn_everyMessageSucceeds_of_good (href : OutputRefines) (h : Hash) (sk : SecretKey)
@@ -634,20 +637,20 @@ theorem conc_tail {l : Nat} (hl : l < D_LAYERS) :
     _ ≤ ((1 / 2) ^ 14) ^ 26 := pow_le_pow_of_le_one (by positivity) (by norm_num) h26
     _ = (1 / 2) ^ 364 := by rw [← pow_mul]
 
-/-- Sharpened `p_acc` certificate: `1.49 · 2^188 ≤ HMSG_PASS` (`p_acc ≥ 1.49 · 2^-17`). -/
-theorem pacc_cert149 : 149 * 2 ^ 188 ≤ 100 * HMSG_PASS := by
+/-- Sharpened `p_acc` certificate: `1.21239 · 2^188 ≤ HMSG_PASS` (`p_acc ≥ 1.21239 · 2^-17`). -/
+theorem pacc_cert149 : 121239 * 2 ^ 188 ≤ 100000 * HMSG_PASS := by
   unfold HMSG_PASS T_GATE HT_INST BGS_Q4 BGS_NP; norm_num
 
-/-- Per-message tail (no good trial): `2^256 · (1 - 3 p_acc/4)^(2^25) ≤ 2^-150`. -/
+/-- Per-message tail (no good trial): `2^256 · (1 - 3 p_acc/4)^M_FTS ≤ 2^-130`. -/
 theorem msg_tail :
     (2 : ENNReal) ^ 256 * ENNReal.ofReal (fmMsgR + pwR * ((POS_LIMIT / 4 : Nat) : ℝ)) ^ M_FTS ≤
-      ENNReal.ofReal ((1 / 2) ^ 150) := by
+      ENNReal.ofReal ((1 / 2) ^ 130) := by
   have hpw : pwR * (POS_LIMIT : ℝ) = (HMSG_PASS : ℝ) / 2 ^ 205 := by
     unfold pwR POS_LIMIT HMSG_PASS HMSG_MULT T_GATE HT_INST BGS_Q4 BGS_NP; norm_num
-  have hpacc : (149 : ℝ) / 100 / 2 ^ 17 ≤ (HMSG_PASS : ℝ) / 2 ^ 205 := by
+  have hpacc : (121239 : ℝ) / 100000 / 2 ^ 17 ≤ (HMSG_PASS : ℝ) / 2 ^ 205 := by
     have := pacc_cert149
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    have h' : ((149 : ℝ) * 2 ^ 188) ≤ 100 * (HMSG_PASS : ℝ) := by exact_mod_cast this
+    have h' : ((121239 : ℝ) * 2 ^ 188) ≤ 100000 * (HMSG_PASS : ℝ) := by exact_mod_cast this
     nlinarith
   have hq : ((POS_LIMIT / 4 : Nat) : ℝ) = (POS_LIMIT : ℝ) / 4 := by
     unfold POS_LIMIT HT_INST; norm_num
@@ -655,7 +658,7 @@ theorem msg_tail :
   have hbase : fmMsgR + pwR * ((POS_LIMIT / 4 : Nat) : ℝ) = 1 - y := by
     have := fm_pw_sum
     rw [hq, hy]; linarith
-  have hy1 : (447 : ℝ) / 400 / 2 ^ 17 ≤ y := by rw [hy, hpw]; linarith
+  have hy1 : (363717 : ℝ) / 400000 / 2 ^ 17 ≤ y := by rw [hy, hpw]; linarith
   have hy0 : 0 ≤ 1 - y := by
     rw [← hbase]; exact add_nonneg fmMsgR_nonneg (mul_nonneg pwR_nonneg (Nat.cast_nonneg _))
   rw [hbase, ← ENNReal.ofReal_pow hy0, show (2 : ENNReal) ^ 256 = ENNReal.ofReal (2 ^ 256) by
@@ -665,22 +668,22 @@ theorem msg_tail :
     calc (1 - y) ^ M_FTS ≤ Real.exp (-y) ^ M_FTS :=
           pow_le_pow_left₀ hy0 (by linarith [Real.add_one_le_exp (-y)]) _
       _ = Real.exp (-(M_FTS * y)) := by rw [← Real.exp_nat_mul]; ring_nf
-  have hMy : (282 : ℝ) ≤ M_FTS * y := by
-    unfold M_FTS FTS_CTR_BITS; push_cast
+  have hMy : (268 : ℝ) ≤ M_FTS * y := by
+    unfold M_FTS; push_cast
     nlinarith
   have hl2 := Real.log_two_lt_d9
-  calc (2 : ℝ) ^ 256 * (1 - y) ^ M_FTS ≤ 2 ^ 256 * Real.exp (-282) :=
+  calc (2 : ℝ) ^ 256 * (1 - y) ^ M_FTS ≤ 2 ^ 256 * Real.exp (-268) :=
         mul_le_mul_of_nonneg_left (hexp.trans (Real.exp_le_exp.mpr (by linarith))) (by positivity)
-    _ = Real.exp (256 * Real.log 2 - 282) := by
+    _ = Real.exp (256 * Real.log 2 - 268) := by
         rw [Real.exp_sub, Real.exp_neg]
         rw [show (256 : ℝ) * Real.log 2 = ((256 : Nat) : ℝ) * Real.log 2 by norm_num, Real.exp_nat_mul,
           Real.exp_log (by norm_num)]
         ring
-    _ ≤ Real.exp (150 * Real.log (1 / 2)) := by
+    _ ≤ Real.exp (130 * Real.log (1 / 2)) := by
         apply Real.exp_le_exp.mpr
         rw [one_div, Real.log_inv]; nlinarith
-    _ = (1 / 2) ^ 150 := by
-        rw [show (150 : ℝ) * Real.log (1 / 2) = ((150 : Nat) : ℝ) * Real.log (1 / 2) by norm_num,
+    _ = (1 / 2) ^ 130 := by
+        rw [show (130 : ℝ) * Real.log (1 / 2) = ((130 : Nat) : ℝ) * Real.log (1 / 2) by norm_num,
           Real.exp_nat_mul, Real.exp_log (by norm_num)]
 
 /-! ### 6. SIGN-CAP: hitting patterns before the first good answer (generic counting) -/
@@ -1124,7 +1127,7 @@ theorem cap_num : Ncap 15 0 * 2 ^ 385 ≤ (POS_LIMIT - POS_LIMIT / 4) ^ 15 := by
 /-- `u` decodes to an in-range position satisfying `P`. -/
 def DecPos (P : Nat → Prop) (u : BitVec 256) : Prop := ∃ gd, decodeHMsg u = some gd ∧ P gd.pos.toNat
 
-theorem M_FTS_le27 : M_FTS ≤ 2 ^ 27 := by unfold M_FTS FTS_CTR_BITS; norm_num
+theorem M_FTS_le27 : M_FTS ≤ 2 ^ 27 := by unfold M_FTS; norm_num
 
 open Classical in
 theorem prod_ite_le (P : (Nat × Nat) → Prop) (w r : (Nat × Nat) → ENNReal) (c : ENNReal) :
@@ -1713,9 +1716,9 @@ theorem fail_cases (href : OutputRefines) (glo : Dlo sk → BitVec 256) (gm : Dm
   rw [htrue] at hf; cases hf
 
 set_option exponentiation.threshold 2000 in
-/-- Combined numeric tail: `4 · 2^-364 + 2^-150 + 2^-129 ≤ 2^-128 = FAILURE`. -/
+/-- Combined numeric tail: `4 · 2^-364 + 2^-130 + 2^-129 ≤ 2^-128 = FAILURE`. -/
 theorem total_tail :
-    (D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 364) + ENNReal.ofReal ((1 / 2) ^ 150) +
+    (D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 364) + ENNReal.ofReal ((1 / 2) ^ 130) +
       ENNReal.ofReal ((1 / 2) ^ 129) ≤ FAILURE := by
   have h4 : (D_LAYERS : ENNReal) = ENNReal.ofReal 4 := by unfold D_LAYERS; simp
   rw [h4, ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by positivity) (by positivity),
@@ -1965,7 +1968,7 @@ theorem fiber_bound (href : OutputRefines) (glo : Dlo sk → BitVec 256) :
           (2 : ENNReal) ^ 256 * ENNReal.ofReal (fmMsgR + pwR * ((POS_LIMIT / 4 : Nat) : ℝ)) ^ M_FTS +
           (2 : ENNReal) ^ 256 * (G0inv ^ (REJ_CAP + 1) * (Ncap (REJ_CAP + 1) 0 : ENNReal))) * (A * Bw) := by
         rw [Finset.sum_const, nsmul_eq_mul, hcardMsg]; ring
-    _ ≤ ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 364) + ENNReal.ofReal ((1 / 2) ^ 150) +
+    _ ≤ ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 364) + ENNReal.ofReal ((1 / 2) ^ 130) +
           ENNReal.ofReal ((1 / 2) ^ 129)) * (A * Bw) := by
         gcongr
         · exact msg_tail

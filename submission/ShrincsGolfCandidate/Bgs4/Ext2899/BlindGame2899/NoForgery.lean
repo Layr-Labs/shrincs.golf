@@ -48,8 +48,8 @@ theorem evalWithAnswerFn_congr_queriedOn {α : Type} {h1 h2 : Hash} (p : OracleC
     rw [← hq]
     exact ih (h1 q) (fun q' hq' => hag q' (List.mem_cons_of_mem q hq'))
 
-theorem decodeHWots_zero (l c : Nat) : decodeHWotsTarget l c (0#256) = none :=
-  Security.WaveD.WotsPatch2899.decodeHWotsTarget_zero l c
+theorem decodeHWots_allOnes (l c : Nat) : decodeHWotsTarget l c (BitVec.allOnes 256) = none :=
+  Security.WaveD.WotsPatch2899.decodeHWotsTarget_allOnes l c
 
 private theorem toNat_mod_two_siteRed (s : Site) (x : BitVec 256) :
     (siteRed s x).toNat % 2 = x.toNat % 2 := by
@@ -141,7 +141,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
     if Q_ver q then h_real q
     else match frame q with
       | some (s, _) => v.raw s ^^^ 1#256
-      | none => 0#256
+      | none => BitVec.allOnes 256
   have hcongr : evalWithAnswerFn h_real (verifyIdeal (msg, pkRootOf (v.av topRootSite), sig)) =
       evalWithAnswerFn h_ver (verifyIdeal (msg, pkRootOf (v.av topRootSite), sig)) := by
     apply evalWithAnswerFn_congr_queriedOn
@@ -178,7 +178,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
             have h0 := queryTag_eq_zero_of_frame hf
             have h4 := queryTag_wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt
             rw [h0] at h4; simp [TAG_CIRCUIT, TAG_H_WOTS] at h4
-        simp only [h_ver, hq, ↓reduceIte, hfrNone, decodeHWots_zero] at hdec
+        simp only [h_ver, hq, ↓reduceIte, hfrNone, decodeHWots_allOnes] at hdec
         cases hdec
     signedWotsValid := hcons.validWots
     htDisclosed := disclosed_htDisclosed sd sw

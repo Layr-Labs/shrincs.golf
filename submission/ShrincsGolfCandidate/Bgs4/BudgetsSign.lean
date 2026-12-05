@@ -325,8 +325,8 @@ theorem loopInv_init (r0 : RVal) (msg : Message) (c : RCache)
 theorem wireHMsg_rAt_ne {r0 : RVal} {msg : Message} {k i : Nat} (hk : k < M_FTS) (hi : i < M_FTS) (hki : k ≠ i) :
     wireHMsg (rAt r0 k) msg ≠ wireHMsg (rAt r0 i) msg := by
   intro heq
-  exact hki (rAt_inj (by unfold M_FTS FTS_CTR_BITS at hk; exact lt_of_lt_of_le hk (by norm_num))
-    (by unfold M_FTS FTS_CTR_BITS at hi; exact lt_of_lt_of_le hi (by norm_num))
+  exact hki (rAt_inj (by unfold M_FTS at hk; exact lt_of_lt_of_le hk (by norm_num))
+    (by unfold M_FTS at hi; exact lt_of_lt_of_le hi (by norm_num))
     (wireHMsg_inj heq).1)
 
 theorem covL_ne_wireHMsg {l pos : Nat} {q : Query} (hq : covL l pos q) (r : RVal) (msg : Message) :

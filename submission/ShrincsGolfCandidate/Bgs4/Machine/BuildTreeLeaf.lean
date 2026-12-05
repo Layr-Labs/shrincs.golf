@@ -1790,7 +1790,7 @@ theorem hbtLeafHead_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     (hs6 : s.getReg .x22 = BitVec.ofNat 64 leaf)
     (hN : s.getMem (htNAddr layer) = BitVec.ofNat 64 (htN layer)) :
     ∃ pb : Word, CodeAt image pb hbtPadCode ∧
-      (∀ u, u.pc = pb + BitVec.ofNat 64 (4 * 40) →
+      (∀ u, u.pc = pb + BitVec.ofNat 64 (4 * 39) →
         Steps image u 1 1 (u.setPC (base + BitVec.ofNat 64 (4 * 111)))) ∧
       ∃ t : MachineState, Steps image s 6 6 t ∧
         t.pc = (if leaf < htN layer then base + BitVec.ofNat 64 (4 * 16) else pb) ∧

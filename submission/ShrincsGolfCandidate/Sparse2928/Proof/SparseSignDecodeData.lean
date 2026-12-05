@@ -6,7 +6,7 @@ open Rv RvCommon
 set_option maxRecDepth 32000
 set_option maxHeartbeats 800000
 
-/-- The linked 528-byte immutable signing data segment. -/
+/-- The linked 513-byte immutable signing data segment. -/
 def embedded : MachineState := initialMachine.writeBytesAsWords 0xfffdf0 Images.signData
 
 def Present (s : MachineState) : Prop := ∀ a : Word, 0xfffdf0≤a.toNat → s.getMem a=embedded.getMem a

@@ -6,7 +6,7 @@ open Rv RvCommon
 set_option maxRecDepth 32000
 set_option maxHeartbeats 800000
 
-/-- The linked 512-byte immutable verification data segment. -/
+/-- The linked 497-byte immutable verification data segment. -/
 def embedded : MachineState := initialMachine.writeBytesAsWords 0xfffe00 Images.verifyData
 
 def Present (s : MachineState) : Prop := ∀ a : Word, 0xfffe00≤a.toNat → s.getMem a=embedded.getMem a

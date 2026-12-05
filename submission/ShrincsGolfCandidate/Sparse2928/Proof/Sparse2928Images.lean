@@ -370,12 +370,11 @@ def signData_part5 : List (Byte) := [
 def signData_part6 : List (Byte) := [
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 ]
 def signData : List (Byte) := signData_part0 ++ signData_part1 ++ signData_part2 ++ signData_part3 ++ signData_part4 ++ signData_part5 ++ signData_part6
 def signImage : Image := ⟨signCode, signData⟩
-theorem sign_size : signImage.byteSize = 8496 := by decide
+theorem sign_size : signImage.byteSize = 8481 := by decide
 theorem sign_data_base : dataBase signImage = 16776688 := by decide
 theorem sign_valid : signImage.Valid sizes layout := by
   constructor
@@ -609,12 +608,11 @@ def verifyData_part5 : List (Byte) := [
 ]
 def verifyData_part6 : List (Byte) := [
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+  0x00, 0x00, 0x00, 0x00, 0x00
 ]
 def verifyData : List (Byte) := verifyData_part0 ++ verifyData_part1 ++ verifyData_part2 ++ verifyData_part3 ++ verifyData_part4 ++ verifyData_part5 ++ verifyData_part6
 def verifyImage : Image := ⟨verifyCode, verifyData⟩
-theorem verify_size : verifyImage.byteSize = 6432 := by decide
+theorem verify_size : verifyImage.byteSize = 6417 := by decide
 theorem verify_data_base : dataBase verifyImage = 16776704 := by decide
 theorem verify_valid : verifyImage.Valid sizes layout := by
   constructor
@@ -623,7 +621,7 @@ theorem verify_valid : verifyImage.Valid sizes layout := by
     rw [verify_data_base]
     simp [layoutBuffers, layout, sizes, DisjointBuffers]
 
-theorem image_bytes : keygenImage.byteSize + signImage.byteSize + verifyImage.byteSize = 17044 := by
+theorem image_bytes : keygenImage.byteSize + signImage.byteSize + verifyImage.byteSize = 17014 := by
   rw [keygen_size, sign_size, verify_size]
 
 def submission : Submission := ⟨sizes,layout,fun

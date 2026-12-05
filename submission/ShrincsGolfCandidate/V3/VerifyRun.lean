@@ -718,7 +718,7 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (b : Wire)
     rw [outEq]
     obtain ⟨steps, _, _⟩ := VerifyUnpack.unpack_accept msg pk b hc
     obtain ⟨k, c, t, hk, hcb, path, done⟩ := verify_trace_unpacked answer msg pk b
-    have sizes : VerifyUnpack.acceptSteps = 18253 ∧ VerifyUnpack.acceptCycles = 20425 := by
+    have sizes : VerifyUnpack.acceptSteps = 17695 ∧ VerifyUnpack.acceptCycles = 19867 := by
       constructor <;> decide
     refine ⟨_, _, t, ?_, ?_, VTrace.ordinary steps path, done⟩
     · omega
@@ -727,7 +727,7 @@ theorem verify_trace (answer : Tape) (msg : Message) (pk : PublicKey) (b : Wire)
     rw [outEq]
     obtain ⟨steps, pc⟩ := VerifyUnpack.unpack_reject msg pk b hc
     obtain ⟨tail, halt, service, code⟩ := halt_reject _ pc
-    have sizes : VerifyUnpack.rejectSteps = 3071 ∧ VerifyUnpack.rejectCycles = 3614 := by
+    have sizes : VerifyUnpack.rejectSteps = 3058 ∧ VerifyUnpack.rejectCycles = 3601 := by
       constructor <;> decide
     refine ⟨_, _, _, ?_, ?_, VTrace.ofSteps (steps.trans tail), ⟨halt, service, code⟩⟩
     · omega

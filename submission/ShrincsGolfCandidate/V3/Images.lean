@@ -1,7 +1,7 @@
 import ShrincsGolf
 
 /-!
-# R2a Compiled RV64IM Images (`S = 2920 B`, `A = 12560 B`), frozen-v3 with the folded salt
+# R2a Compiled RV64IM Images (`S = 2920 B`, `A = 12552 B`), frozen-v3 with the folded salt
 
 R2a on the B1 images: radix-5 node encodings (Merkle node = (a0, (a1 mod 2^61) + 2^61 d5), chain node =
 (a0, (a1 mod 2^62) + 2^62 (d5 mod 4)) plus top bit d5 / 4, d5 = a2 mod 5), raw 256-bit internal roots, the B1
@@ -51,7 +51,7 @@ def keygenCode : List (BitVec 32) := [
   0x007eb023#32, 0x01ceb423#32, 0x00198993#32, 0xf71ff06f#32, 0x00197293#32, 0x02028463#32,
   0xfff90313#32, 0x00431313#32, 0x00640333#32, 0x00033383#32, 0x00833e03#32, 0x004b1e93#32,
   0x01d40eb3#32, 0x007eb023#32, 0x01ceb423#32, 0x00148493#32, 0x00190913#32, 0x00195913#32,
-  0xf25ff06f#32, 0x00063283#32, 0x00863303#32, 0x02503023#32, 0x02603423#32, 0x00100293#32,
+  0xf25ff06f#32, 0x00063383#32, 0x00863303#32, 0x02703023#32, 0x02603423#32,
   0x00000513#32, 0x00000073#32
 ]
 
@@ -550,8 +550,7 @@ def verifyCode : List (BitVec 32) := [
   0x01088893#32, 0x001c0c13#32, 0xfff90913#32, 0xf60910e3#32, 0x00200e93#32, 0x01db1463#32,
   0x019bb023#32, 0x00028067#32, 0x00645e93#32, 0x003e9e93#32, 0x009e8eb3#32, 0x000eb783#32,
   0x008ebe83#32, 0x03f47f13#32, 0x01e7d7b3#32, 0x001e9e93#32, 0x03ff4f13#32, 0x01ee9eb3#32,
-  0x01d7e7b3#32, 0x41000f33#32, 0xfff00e93#32, 0x01eedeb3#32, 0x01d7f7b3#32, 0x01040433#32,
-  0x00030067#32
+  0x01d7e7b3#32, 0x41000f33#32, 0x01e797b3#32, 0x01e7d7b3#32, 0x01040433#32, 0x00030067#32
 ]
 
 def keygenImage : Riscv.Image := ⟨keygenCode, []⟩
@@ -573,13 +572,13 @@ def submission : Submission :=
     | .sign => signImage
     | .verify => verifyImage⟩
 
-theorem keygen_bytes : keygenImage.byteSize = 752 := by decide +kernel
+theorem keygen_bytes : keygenImage.byteSize = 748 := by decide +kernel
 theorem sign_bytes : signImage.byteSize = 6356 := by decide +kernel
-theorem verify_bytes : verifyImage.byteSize = 5452 := by decide +kernel
+theorem verify_bytes : verifyImage.byteSize = 5448 := by decide +kernel
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 12560 := by decide +kernel
+    (submission.image .verify).byteSize = 12552 := by decide +kernel
 
 theorem admission : submission.Admission := by decide +kernel
 

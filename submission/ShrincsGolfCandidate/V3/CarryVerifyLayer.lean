@@ -156,9 +156,9 @@ theorem layerOn_bounds (answer : Tape) (i : Nat) (treeIdx : Fin R2a.BgsCode.HT_T
     exact ⟨by decide, by unfold acceptedCalls; omega, fun h => by contradiction⟩
 
 structure NextLayer (s : MachineState) (l : Fin 4) (treeIdx : Nat) (root : BitVec 256) : Prop where
-  pc : s.pc = 0x19b8
-  src : s.getReg .x31 = 0x2000
-  dst : s.getReg .x3 = 0x2200
+  pc : s.pc = 0x1844
+  src : s.getReg .x10 = 0x2000
+  dst : s.getReg .x12 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 (l.val + 1)
   treeReg : s.getReg .x9 = htTreeAddr treeIdx l
   rootMem : RawAt s 0x2240 root
@@ -207,7 +207,7 @@ theorem layer_run (answer : Tape) (i : Nat) {s : MachineState} {l : Fin 4} {tree
     (clear : carryTarget l (sig.auth (authZero l)) = 0) :
     let out := layerOn answer i treeIdx l sig cur
     ∃ k c t, k ≤ 27000 ∧ c ≤ 105000 ∧ VTrace image answer i s k c out.comps out.calls t ∧
-      (match out.node with | none => t.pc = 0x1f60 | some root => NextLayer t l treeIdx root) ∧ HtFrame s t := by
+      (match out.node with | none => t.pc = 0x1d78 | some root => NextLayer t l treeIdx root) ∧ HtFrame s t := by
   intro out
   let q := reqWotsDigest l.val (htLeafIdx treeIdx l) sig.ctr.toNat (htTreeAddr treeIdx l) cur
   let d := loNode (answer i q)

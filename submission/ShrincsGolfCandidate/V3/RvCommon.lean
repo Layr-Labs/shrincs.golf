@@ -344,18 +344,18 @@ theorem setReg_eq_self (s : MachineState) (r : Reg) (value : Word)
 
 /-- Pin just the two fixed scratch-buffer bases in a symbolic entry state. -/
 def hashBases : SymState :=
-  { SymState.init with regs := (RegFile.init.set .x31 (.c 0x2000)).set .x3 (.c 0x2200) }
+  { SymState.init with regs := (RegFile.init.set .x10 (.c 0x2000)).set .x12 (.c 0x2200) }
 
 theorem hashBases_entry (s : MachineState) (pc : Word)
-    (hp : s.pc = pc) (hsrc : s.getReg .x31 = 0x2000) (hdst : s.getReg .x3 = 0x2200) :
+    (hp : s.pc = pc) (hsrc : s.getReg .x10 = 0x2000) (hdst : s.getReg .x12 = 0x2200) :
     hashBases.toState s pc = s := by
-  let σ : SymState := { SymState.init with regs := SymState.init.regs.set .x31 (.c 0x2000) }
+  let σ : SymState := { SymState.init with regs := SymState.init.regs.set .x10 (.c 0x2000) }
   calc
-    hashBases.toState s pc = (σ.toState s pc).setReg .x3 0x2200 :=
-      (SymState.toState_setReg σ s pc .x3 (.c 0x2200)).symm
-    _ = ((SymState.init.toState s pc).setReg .x31 0x2000).setReg .x3 0x2200 :=
-      congrArg (fun t => t.setReg .x3 0x2200)
-        (SymState.toState_setReg SymState.init s pc .x31 (.c 0x2000)).symm
+    hashBases.toState s pc = (σ.toState s pc).setReg .x12 0x2200 :=
+      (SymState.toState_setReg σ s pc .x12 (.c 0x2200)).symm
+    _ = ((SymState.init.toState s pc).setReg .x10 0x2000).setReg .x12 0x2200 :=
+      congrArg (fun t => t.setReg .x12 0x2200)
+        (SymState.toState_setReg SymState.init s pc .x10 (.c 0x2000)).symm
     _ = s := by
       simp only [← hp, SymState.init_toState, setReg_eq_self _ _ _ hsrc,
         setReg_eq_self _ _ _ hdst]

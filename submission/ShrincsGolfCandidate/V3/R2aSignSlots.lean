@@ -227,10 +227,10 @@ theorem slotsHold_of (s : MachineState) (σ : R2a.Spec.Sig)
 
 /-! ### A hypertree grind exhausts its counters -/
 
-shrincs_block htFailureJump := pathRun {} Images.signImage 0x12a4 2 0x1e54 SymState.init
-shrincs_block signFailHalt := pathRun {} Images.signImage 0 3 0x12a4 SymState.init
+shrincs_block htFailureJump := pathRun {} Images.signImage 0x1234 2 0x1cd0 SymState.init
+shrincs_block signFailHalt := pathRun {} Images.signImage 0 3 0x1234 SymState.init
 
-theorem signFail_exec {s : MachineState} (hp : s.pc = 0x12a4) (fuel : Nat) :
+theorem signFail_exec {s : MachineState} (hp : s.pc = 0x1234) (fuel : Nat) :
     execute Images.signImage (fuel + 3) s =
       pure ⟨.failure, signFailHalt.res.toState s, 3, 0⟩ := by
   have hs : Steps Images.signImage s 2 2 (signFailHalt.res.toState s) := blockSteps signFailHalt hp trivial
@@ -241,7 +241,7 @@ theorem signFail_exec {s : MachineState} (hp : s.pc = 0x12a4) (fuel : Nat) :
 
 open R2aSignFinish in
 theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s : MachineState} {c : Cost}
-    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1e54)
+    (hseg : Segment h (initialState Images.submission .sign (sk, msg)) s c) (hp : s.pc = 0x1cd0)
     (hs : R2a.Spec.v3SignStructF h sk msg = none) (hcomp : c.blocks ≤ R2a.Spec.signCompBoundF h sk msg)
     (hcall : R2a.Spec.signCallsF h sk msg ≤ c.calls) (hsteps : c.steps + 4 ≤ CYCLE_LIMIT)
     (hcycle : c.cycles + 4 < CYCLE_LIMIT) :
@@ -258,7 +258,7 @@ theorem finishHtFailure (h : Hash) (sk : SecretKey) (msg : Message) {s : Machine
     omega
   have hev := (hseg.trans hj).eval (fuel + 3)
   have hca := (hseg.trans hj).calls (fuel + 3)
-  rw [← he, signFail_exec (show t.pc = 0x12a4 from rfl) fuel] at hev hca
+  rw [← he, signFail_exec (show t.pc = 0x1234 from rfl) fuel] at hev hca
   have hresult : evalWithAnswerFn h (signMachine sk msg) =
       ⟨.failure, signFailHalt.res.toState t, c.cycles + 4, c.blocks⟩ := by
     simpa only [signMachine, evalWithAnswerFn_pure, Execution.charge, Cost.add, Nat.add_assoc,

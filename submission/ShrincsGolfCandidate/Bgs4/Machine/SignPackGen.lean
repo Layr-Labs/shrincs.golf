@@ -145,7 +145,7 @@ theorem ps_hor_iter_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Pars
     have hm1 : ∀ a, u1.getMem a = u0.getMem a := SymState.memEq_of_nil psM13 u0 _
     have hu1pc : u1.pc = pcP 14 := by simp only [hu1, SymState.toState_pc, psS13.res, E.eval]; decide
     have hfr1 := hfr0.step hsp (c := [.x10]) (by decide) (by decide) hr1 (fun a _ => hm1 a)
-    obtain ⟨u2, hs2, hpc2, h14, h15, h16, hr2, hm2, hfr2⟩ := ps_call_rsn s0 hsp 14 0xf14ff0ef#32 0x1ff714#21 rfl rfl
+    obtain ⟨u2, hs2, hpc2, h14, h15, h16, hr2, hm2, hfr2⟩ := ps_call_rsn s0 hsp 14 0xf68ff0ef#32 0x1ff768#21 rfl rfl
       (by decide) (by norm_num) u1 hu1pc hfr1 i (by unfold N_NARR; omega)
       (by simp only [hu1, SymState.toState_getReg, psS13.res, RegFile.get, E.eval, hu0x9]) (narrNodeOf p i)
       (hfr1.narr hsp (by unfold N_NARR; omega) hni)
@@ -262,7 +262,7 @@ theorem ps_q1a_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : ParsedSig
   have hnc180 : narrCarryLayer 180 = none := by decide
   rw [hnc180, if_pos rfl] at hns
   obtain ⟨a38, ha38M, ha38S, ha38N⟩ := hns
-  obtain ⟨u1, hs1, hpc1, _, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 32 0xeccff0ef#32 0x1ff6cc#21 rfl rfl
+  obtain ⟨u1, hs1, hpc1, _, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 32 0xf20ff0ef#32 0x1ff720#21 rfl rfl
     (by decide) (by norm_num) u0 hu0pc hfr0 180 (by decide) hu0a0 a38 (hfr0.narr hsp (by decide) ha38N)
   have hst2 := symRun_reloc psS33 psI33 (CodeAt.sub codeAt_ps 33 5 (by decide)) u1 hpc1 trivial
   set u2 := psS33.res.st.toState u1 (psS33.res.pc.eval u1 + (pcP 33 - 0x1000#64)) with hu2
@@ -357,7 +357,7 @@ theorem ps_sq_iter_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Parse
   unfold NarrAtSign at hns
   rw [narrCarryLayer_authBase l hl] at hns
   obtain ⟨a0, ha0M, ha0S, ha0N⟩ := hns
-  obtain ⟨u1, hs1, hpc1, _, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 48 0xe8cff0ef#32 0x1ff68c#21 rfl rfl
+  obtain ⟨u1, hs1, hpc1, _, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 48 0xee0ff0ef#32 0x1ff6e0#21 rfl rfl
     (by decide) (by norm_num) u0 hu0pc hfr0 (141 + htAuthBase l) hab_lt hu0a0 a0 (hfr0.narr hsp hab_lt ha0N)
   have hu1t3 : u1.getReg .x28 = BitVec.ofNat 64 (htCarryT l) := (hr1 .x28 (by decide)).trans hu0t3
   have hu1t4 : u1.getReg .x29 = BitVec.ofNat 64 (htCarryRawBits l - 64) := (hr1 .x29 (by decide)).trans hu0t4
@@ -585,7 +585,7 @@ theorem ps_walk_iter_w (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Par
   have hu0pc : u0.pc = pcP 83 := by simp only [hu0, SymState.toState_pc, psS82.res, E.eval]; decide
   have hfr0 := hfr.step hsp (c := [.x10]) (by decide) (by decide) hr0 (fun a _ => hm0 a)
   obtain ⟨N, hN_narr, _⟩ := sign_node_raw s0 p hnarr hi
-  obtain ⟨u1, hs1, hpc1, h14, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 83 0xe00ff0ef#32 0x1ff600#21 rfl rfl
+  obtain ⟨u1, hs1, hpc1, h14, h15, _, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 83 0xe54ff0ef#32 0x1ff654#21 rfl rfl
     (by decide) (by norm_num) u0 hu0pc hfr0 i (by unfold N_NARR; omega)
     (by simp only [hu0, SymState.toState_getReg, psS82.res, RegFile.get, E.eval, h9]) N
     (hfr0.narr hsp (by unfold N_NARR; omega) hN_narr)

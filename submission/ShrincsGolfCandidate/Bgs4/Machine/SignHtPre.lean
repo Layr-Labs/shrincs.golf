@@ -149,7 +149,7 @@ theorem tcPost   : CodeAt signImage 0x156c#64 (hb 347 4)  := CodeAt.of_take (by 
 theorem pc_htLoop     : AutoLayout.SG_PC_sign_ht_loop    = 0x13e0#64 := rfl
 theorem pc_hwLoop     : AutoLayout.SG_PC_sign_hwots_loop = 0x14cc#64 := rfl
 theorem pc_hwOk       : AutoLayout.SG_PC_sign_hwots_ok   = 0x1510#64 := rfl
-theorem pc_memoReject : AutoLayout.SG_PC_memo_reject     = 0x2c78#64 := rfl
+theorem pc_memoReject : AutoLayout.SG_PC_memo_reject     = 0x2c24#64 := rfl
 
 /-! ### 2. Helpers -/
 

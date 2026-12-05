@@ -3065,10 +3065,10 @@ def chainIdxVerCode : List (BitVec 32) := [0x000012b7#32, 0x3802b283#32, 0x00848
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1278#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x26d0#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x267c#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem chainIdx_pc_keygen : (0x1278#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x26d0#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_sign : (0x267c#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
 theorem chainIdx_pc_verify : (0x1a30#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4

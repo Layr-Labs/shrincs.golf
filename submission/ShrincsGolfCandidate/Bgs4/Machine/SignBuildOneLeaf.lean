@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.SignBuildTreeLeaf
 /-!
 # `W9A-2892` signer helper: `ht_build_one_leaf` (`SignBuildOneLeaf.lean`)
 
-Lockstep simulation of `ht_build_one_leaf` (`signCode[1885..1960)`, `SG_PC_ht_build_one_leaf = 0x2d74#64`,
+Lockstep simulation of `ht_build_one_leaf` (`signCode[1864..1939)`, `SG_PC_ht_build_one_leaf = 0x2d20#64`,
 75 instructions) against `Scheme.sibLeafM skSeed layer tree leaf` (`= leafM skSeed layer tree leaf none`).
 -/
 
@@ -28,20 +28,20 @@ set_option linter.unusedVariables false
 
 private abbrev HBOL : Word := AutoLayout.SG_PC_ht_build_one_leaf
 
-/-- Literal `signCode[1885..1960)` (`ht_build_one_leaf`, 75 insns). -/
+/-- Literal `signCode[1864..1939)` (`ht_build_one_leaf`, 75 insns). -/
 def hbolCode : List (BitVec 32) := [
   0xfe010113#32, 0x00113023#32, 0x01813423#32, 0x01913823#32, 0x00100893#32, 0x00000c13#32,
   0x00000c93#32, 0x001c7293#32, 0x00029663#32, 0x1f000fef#32, 0x0140006f#32, 0x00003337#32,
   0xa0030313#32, 0x00033703#32, 0x00833783#32, 0x00000813#32, 0x00c49513#32, 0x010b1393#32,
   0x00756533#32, 0x01cc1393#32, 0x00756533#32, 0x00090593#32, 0x00000613#32, 0x000d8693#32,
-  0xa8cff0ef#32, 0x000032b7#32, 0x80028293#32, 0x004c1313#32, 0x006282b3#32, 0x00e2b023#32,
+  0xae0ff0ef#32, 0x000032b7#32, 0x80028293#32, 0x004c1313#32, 0x006282b3#32, 0x00e2b023#32,
   0x00f2b423#32, 0x01881333#32, 0x006cecb3#32, 0x001c0c13#32, 0xf9ac4ae3#32, 0x00001337#32,
   0x10000293#32, 0x00c49393#32, 0x0072e2b3#32, 0x010b1393#32, 0x0072e2b3#32, 0x028c9393#32,
   0x0072e2b3#32, 0x00533023#32, 0x01233423#32, 0x000033b7#32, 0x80038393#32, 0x01030e13#32,
   0x004d1e93#32, 0x0003bf03#32, 0x01ee3023#32, 0x00838393#32, 0x008e0e13#32, 0xff8e8e93#32,
   0xfe0e96e3#32, 0x004d1593#32, 0x04f58593#32, 0xfc05f593#32, 0x00b30eb3#32, 0x01de7863#32,
   0x000e3023#32, 0x008e0e13#32, 0xffde6ce3#32, 0x00000293#32, 0x00001537#32, 0x00001637#32,
-  0x20060613#32, 0x00000073#32, 0x03800513#32, 0xa78ff0ef#32, 0x00013083#32, 0x00813c03#32,
+  0x20060613#32, 0x00000073#32, 0x03800513#32, 0xaccff0ef#32, 0x00013083#32, 0x00813c03#32,
   0x01013c83#32, 0x02010113#32, 0x00008067#32]
 
 theorem hbolCode_len : hbolCode.length = 75 := rfl
@@ -49,13 +49,13 @@ theorem hbolCode_len : hbolCode.length = 75 := rfl
 /-- `hbolCode[r, r + n)`. -/
 def hbolSlice (r n : Nat) : List (BitVec 32) := (hbolCode.drop r).take n
 
-theorem hbolBase_eq : HBOL = 0x2d74#64 := rfl
+theorem hbolBase_eq : HBOL = 0x2d20#64 := rfl
 theorem hbolBase_al : HBOL.toNat % 4 = 0 := by decide
 
 set_option maxRecDepth 8000 in
 private theorem hbolCode_take_eq :
     (signImage.code.drop ((HBOL.toNat - 0x1000) / 4)).take hbolCode.length = hbolCode := by
-  change (signCode.drop 1885).take 75 = hbolCode
+  change (signCode.drop 1864).take 75 = hbolCode
   rfl
 
 theorem hbol_codeAt_all : CodeAt signImage HBOL hbolCode :=
@@ -99,14 +99,14 @@ theorem hbolMemNilEpi : hbolSymEpi.res.st.mem = [] := rfl
 
 theorem hbolCallRC (s : MachineState) (hpc : s.pc = HBOL + BitVec.ofNat 64 (4 * 24)) :
     Steps signImage s 1 1 ((s.setReg .x1 (HBOL + BitVec.ofNat 64 (4 * 25))).setPC AutoLayout.SG_PC_run_chain) :=
-  jal_step_of_word (w := 0xa8cff0ef#32) (off := 0x1ff28c#21)
-    (CodeAt.fetch_at hbol_codeAt_all 24 0xa8cff0ef#32 rfl s hpc)
+  jal_step_of_word (w := 0xae0ff0ef#32) (off := 0x1ff2e0#21)
+    (CodeAt.fetch_at hbol_codeAt_all 24 0xae0ff0ef#32 rfl s hpc)
     rfl hpc (by decide) (by decide)
 
 theorem hbolCallHR (s : MachineState) (hpc : s.pc = HBOL + BitVec.ofNat 64 (4 * 69)) :
     Steps signImage s 1 1 ((s.setReg .x1 (HBOL + BitVec.ofNat 64 (4 * 70))).setPC AutoLayout.SG_PC_hout_red) :=
-  jal_step_of_word (w := 0xa78ff0ef#32) (off := 0x1ff278#21)
-    (CodeAt.fetch_at hbol_codeAt_all 69 0xa78ff0ef#32 rfl s hpc)
+  jal_step_of_word (w := 0xaccff0ef#32) (off := 0x1ff2cc#21)
+    (CodeAt.fetch_at hbol_codeAt_all 69 0xaccff0ef#32 rfl s hpc)
     rfl hpc (by decide) (by decide)
 
 theorem hbolEcallWl (s : MachineState) (hpc : s.pc = HBOL + BitVec.ofNat 64 (4 * 67)) :
@@ -1130,7 +1130,7 @@ theorem hbolEpi_spec (sp ra s8 s9 : Word) (hsp_al : sp.toNat % 8 = 0)
     fun r hr => by simp only [MachineState.getReg_setPC]; exact hregsEpi r hr,
     fun a => by simp only [MachineState.getMem_setPC]; exact hmemEpi a⟩
 
-/-- `ht_build_one_leaf` (`SG_PC_ht_build_one_leaf = 0x2d74#64`) lockstep-simulates
+/-- `ht_build_one_leaf` (`SG_PC_ht_build_one_leaf = 0x2d20#64`) lockstep-simulates
     `Scheme.sibLeafM skSeed layer tree leaf`, returning `merkleNodeOf res.1` in `(a4, a5, a6)` and
     preserving every callee-saved register (`ra, sp, gp, tp, s0..s11`) and all memory outside
     `HBUF / HOUT / EBUF / ODD_SEED / [sp - 32, sp)`. -/

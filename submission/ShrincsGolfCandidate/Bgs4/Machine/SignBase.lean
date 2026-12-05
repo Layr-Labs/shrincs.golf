@@ -749,7 +749,7 @@ def bgsExtractRanksSignCode   : List (BitVec 32) := [
   0xffeec4e3#32, 0x2582b383#32, 0x00800f13#32, 0x02a3ffb3#32, 0x001e9593#32, 0x00b305b3#32,
   0x01f59023#32, 0x02a3d3b3#32, 0x001e8e93#32, 0xffeec4e3#32, 0xfffe8e93#32, 0x001e9593#32,
   0x00b305b3#32, 0x0005df83#32, 0x00000393#32, 0x00000e13#32, 0x00100f13#32, 0x000f8463#32,
-  0x68c012ef#32, 0x00759023#32, 0xfc0e9ce3#32, 0x00008067#32]
+  0x638012ef#32, 0x00759023#32, 0xfc0e9ce3#32, 0x00008067#32]
 def checkHwotsCarryCode       : List (BitVec 32) := [
   0x00751293#32, 0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x00001337#32, 0x20030313#32,
   0x00033703#32, 0x00833783#32, 0x01034803#32, 0x03881393#32, 0x0087de13#32, 0x01c3e3b3#32,
@@ -873,18 +873,18 @@ def putBitsCode          : List (BitVec 32) := [
 def packSigCode          : List (BitVec 32) := [
   0xff010113#32, 0x00113023#32, 0x0b300493#32, 0x00c00293#32, 0x06548263#32, 0x09000293#32,
   0x04548e63#32, 0x09900293#32, 0x04548a63#32, 0x0a200293#32, 0x04548663#32, 0x0ac00293#32,
-  0x04548263#32, 0x00048513#32, 0xf14ff0ef#32, 0x08d4b293#32, 0x00d4b313#32, 0x03928393#32,
+  0x04548263#32, 0x00048513#32, 0xf68ff0ef#32, 0x08d4b293#32, 0x00d4b313#32, 0x03928393#32,
   0x406383b3#32, 0x0077d5b3#32, 0x04000e13#32, 0x407e0e33#32, 0x01c81e33#32, 0x01c5e5b3#32,
   0x04200513#32, 0x04700e13#32, 0x026e0e33#32, 0x01c50533#32, 0xf19ff0ef#32, 0xfff48493#32,
-  0xf804dae3#32, 0x0b400513#32, 0xeccff0ef#32, 0x02a7d593#32, 0x00014e37#32, 0x05ee0e13#32,
+  0xf804dae3#32, 0x0b400513#32, 0xf20ff0ef#32, 0x02a7d593#32, 0x00014e37#32, 0x05ee0e13#32,
   0x03c5d5b3#32, 0x01b00513#32, 0xef1ff0ef#32, 0x00300493#32, 0x00749293#32, 0x00003337#32,
   0xc0030313#32, 0x006282b3#32, 0x0682b503#32, 0x0702be03#32, 0x0782be83#32, 0x0582bf03#32,
-  0xe8cff0ef#32, 0x01d7d5b3#32, 0x03c5d5b3#32, 0x000f0513#32, 0xeb9ff0ef#32, 0xfff48493#32,
+  0xee0ff0ef#32, 0x01d7d5b3#32, 0x03c5d5b3#32, 0x000f0513#32, 0xeb9ff0ef#32, 0xfff48493#32,
   0xfc04d4e3#32, 0x00300493#32, 0x00749293#32, 0x00003337#32, 0xc0030313#32, 0x006282b3#32,
   0x0402b503#32, 0x00349293#32, 0x00001337#32, 0x35830313#32, 0x006282b3#32, 0x0002b583#32,
   0xe81ff0ef#32, 0xfff48493#32, 0xfc04d8e3#32, 0x000052b7#32, 0x80028293#32, 0x05000313#32,
   0x02500393#32, 0x0002ee03#32, 0x01c32023#32, 0x00428293#32, 0x00430313#32, 0xfff38393#32,
-  0xfe0396e3#32, 0x00000493#32, 0x4a000913#32, 0x0b500993#32, 0x00048513#32, 0xe00ff0ef#32,
+  0xfe0396e3#32, 0x00000493#32, 0x4a000913#32, 0x0b500993#32, 0x00048513#32, 0xe54ff0ef#32,
   0x00090513#32, 0x04000593#32, 0x00070613#32, 0xe5dff0ef#32, 0x00c00293#32, 0x04548063#32,
   0x09000293#32, 0x04548063#32, 0x09900293#32, 0x02548c63#32, 0x0a200293#32, 0x02548c63#32,
   0x0ac00293#32, 0x02548863#32, 0x0b400293#32, 0x02548863#32, 0x08d4b293#32, 0x00d4b313#32,
@@ -3228,10 +3228,10 @@ def chainIdxBuildCode : List (BitVec 32) := (keygenCode.drop 158).take 7
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1278#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x26d0#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x267c#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem chainIdx_pc_keygen : (0x1278#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x26d0#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_sign : (0x267c#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4
 private def cibBlk1 : List (BitVec 32) := (chainIdxBuildCode.drop 4).take 3
 shrincs_block cibSym0 := symRun {} cibBlk0 0x1000#64 8

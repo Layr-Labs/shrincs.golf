@@ -41,19 +41,19 @@ def psLit : List (BitVec 32) := [
   0x0002b023#32, 0x00828293#32, 0xfff30313#32, 0xfe031ae3#32, 0x0b400493#32,
   0x00c00293#32, 0x06548263#32, 0x09000293#32, 0x04548e63#32, 0x09900293#32,
   0x04548a63#32, 0x0a200293#32, 0x04548663#32, 0x0ac00293#32, 0x04548263#32,
-  0x00048513#32, 0xf30ff0ef#32, 0x08d4b293#32, 0x00d4b313#32, 0x03928393#32,
+  0x00048513#32, 0xf70ff0ef#32, 0x08d4b293#32, 0x00d4b313#32, 0x03928393#32,
   0x406383b3#32, 0x0077d5b3#32, 0x04000e13#32, 0x407e0e33#32, 0x01c81e33#32,
   0x01c5e5b3#32, 0x04300513#32, 0x04a00e13#32, 0x026e0e33#32, 0x01c50533#32,
   0xef5ff0ef#32, 0xfff48493#32, 0xf804dae3#32, 0x00300493#32, 0x00749293#32,
   0x00003337#32, 0xc0030313#32, 0x006282b3#32, 0x0682b503#32, 0x0702be03#32,
-  0x0782be83#32, 0xeccff0ef#32, 0x01d7d5b3#32, 0x03c5d5b3#32, 0x04100513#32,
+  0x0782be83#32, 0xf0cff0ef#32, 0x01d7d5b3#32, 0x03c5d5b3#32, 0x04100513#32,
   0x0024b293#32, 0x00028463#32, 0x02e00513#32, 0xeadff0ef#32, 0xfff48493#32,
   0xfc04d0e3#32, 0x00300493#32, 0x00749293#32, 0x00003337#32, 0xc0030313#32,
   0x006282b3#32, 0x0402b503#32, 0x00349293#32, 0x00001337#32, 0x35830313#32,
   0x006282b3#32, 0x0002b583#32, 0xe75ff0ef#32, 0xfff48493#32, 0xfc04d8e3#32,
   0x000052b7#32, 0x80028293#32, 0x00005337#32, 0x02500393#32, 0x0002ee03#32,
   0x01c32023#32, 0x00428293#32, 0x00430313#32, 0xfff38393#32, 0xfe0396e3#32,
-  0x00000493#32, 0x4a000913#32, 0x0b500993#32, 0x00048513#32, 0xe34ff0ef#32,
+  0x00000493#32, 0x4a000913#32, 0x0b500993#32, 0x00048513#32, 0xe74ff0ef#32,
   0x00090513#32, 0x04000593#32, 0x00070613#32, 0xe51ff0ef#32, 0x00c00293#32,
   0x02548c63#32, 0x09000293#32, 0x02548c63#32, 0x09900293#32, 0x02548863#32,
   0x0a200293#32, 0x02548863#32, 0x0ac00293#32, 0x02548463#32, 0x08d4b293#32,
@@ -261,8 +261,8 @@ abbrev pcP (k : Nat) : Word := PS + BitVec.ofNat 64 (4 * k)
 
 theorem codeAt_ps : CodeAt signImage PS psLit := psCode_eq ▸ codeAt_packSig_sign
 
-theorem pcP_toNat {k : Nat} (hk : k < 1000) : (pcP k).toNat = 0x2374 + 4 * k := by
-  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (PS : Word).toNat = 0x2374 from rfl]; omega
+theorem pcP_toNat {k : Nat} (hk : k < 1000) : (pcP k).toNat = 0x22f8 + 4 * k := by
+  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (PS : Word).toNat = 0x22f8 from rfl]; omega
 
 theorem pcP_even {k : Nat} (hk : k < 1000) : pcP k &&& ~~~1#64 = pcP k :=
   and_not1_of_even (by rw [pcP_toNat hk]; omega)
@@ -779,7 +779,7 @@ theorem ps_hor_iter (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Parsed
     have hfr1 := hfr0.step hsp (c := [.x10]) (by decide) (by decide) hr1 (fun a _ => hm1 a)
     have hni : NarrAt s0 i (narrNodeOf p i) := by
       have h := hnarr i (by unfold N_NARR; omega); unfold NarrAtSign at h; rwa [hnc] at h
-    obtain ⟨u2, hs2, hpc2, h14, h15, h16, hr2, hm2, hfr2⟩ := ps_call_rsn s0 hsp 21 0xf30ff0ef#32 0x1ff730#21 rfl rfl
+    obtain ⟨u2, hs2, hpc2, h14, h15, h16, hr2, hm2, hfr2⟩ := ps_call_rsn s0 hsp 21 0xf70ff0ef#32 0x1ff770#21 rfl rfl
       (by decide) (by norm_num) u1 hu1pc hfr1 i (by unfold N_NARR; omega)
       (by simp only [hu1, SymState.toState_getReg, psS20.res, RegFile.get, E.eval, hu0x9]) (narrNodeOf p i)
       (hfr1.narr hsp (by unfold N_NARR; omega) hni)
@@ -986,7 +986,7 @@ theorem ps_sq_iter (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : ParsedS
   unfold NarrAtSign at hns
   rw [narrCarryLayer_authBase l hl] at hns
   obtain ⟨a0, ha0M, ha0Strip, ha0Narr⟩ := hns
-  obtain ⟨u1, hs1, hpc1, h14, h15, h16, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 46 0xeccff0ef#32 0x1ff6cc#21 rfl rfl
+  obtain ⟨u1, hs1, hpc1, h14, h15, h16, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 46 0xf0cff0ef#32 0x1ff70c#21 rfl rfl
     (by decide) (by norm_num) u0 hu0pc hfr0 (141 + htAuthBase l) hab_lt hu0a0 a0 (hfr0.narr hsp hab_lt ha0Narr)
   have hu1x9 : u1.getReg .x9 = BitVec.ofNat 64 l := by rw [hr1 .x9 (by decide), hr0 .x9 (by decide), h9]
   have hu1t3 : u1.getReg .x28 = BitVec.ofNat 64 (htCarryT l) := by rw [hr1 .x28 (by decide), hu0t3]
@@ -1608,7 +1608,7 @@ theorem ps_walk_iter (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (p : Parse
   have hu0pc : u0.pc = pcP 84 := by simp only [hu0, SymState.toState_pc, psS83.res, E.eval]; decide
   have hfr0 := hfr.step hsp (c := [.x10]) (by decide) (by decide) hr0 (fun a _ => hm0 a)
   -- w84: read_sig_node(i)
-  obtain ⟨u1, hs1, hpc1, h14, h15, h16, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 84 0xe34ff0ef#32 0x1ff634#21 rfl rfl
+  obtain ⟨u1, hs1, hpc1, h14, h15, h16, hr1, hm1, hfr1⟩ := ps_call_rsn s0 hsp 84 0xe74ff0ef#32 0x1ff674#21 rfl rfl
     (by decide) (by norm_num) u0 hu0pc hfr0 i (by unfold N_NARR; omega)
     (by simp only [hu0, SymState.toState_getReg, psS83.res, RegFile.get, E.eval, h9]) nd
     (hfr0.narr hsp (by unfold N_NARR; omega) hndN)

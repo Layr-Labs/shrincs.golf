@@ -10,7 +10,7 @@ Port of the Wave D (`2,925 B`) `Machine/BuildTree.lean` onto the `2,899 B` machi
 Proves:
 1. `htBuildTree_spec`: on the non-merged top layer (`layer = 3`) with `targetLeaf = none` (the `keygen`
    call, `s4 = -1`), the shared `ht_build_tree` RV64IM subroutine (`240` instructions, identical in
-   `keygenImage` at `KG_PC_ht_build_tree = 0x1148` and `signImage` at `SG_PC_ht_build_tree = 0x20d8` modulo its
+   `keygenImage` at `KG_PC_ht_build_tree = 0x1144` and `signImage` at `SG_PC_ht_build_tree = 0x205c` modulo its
    7 PC-relative `call`s) lockstep-simulates `Scheme.treehashM skSeed layer tree none none height 0`, including
    the zero-leaf padding (`HT_PARAMS[layer].N = htN layer` present leaves; leaf `≥ N` is the zero node and is
    not hashed) and `run_chain` with `thr = 1` (step 0 → `step1NodeOf`, later steps → `chainNodeOf`).
@@ -449,7 +449,7 @@ theorem keygen_execSim (sk : SecretKey) :
     rw [show htNAddr 3 = 11728#64 from rfl, show htN 3 = 416 from rfl]
     simp [s1, kgSymPre.res, memEval, Addr.eval, E.eval]
   have hstCall : Steps keygenImage s1 1 1 ((s1.setReg .x1 0x1030#64).setPC KG_PC_ht_build_tree) :=
-    jal_step_of_word (w := 0x11c000ef#32) (off := 0x0011c#21)
+    jal_step_of_word (w := 0x11c000ef#32) (off := 0x11c#21)
       (fetch_at_word (idx := 11) rfl s1 (by simpa using hpc1) (by decide))
       rfl hpc1 (by decide) (by decide)
   set s2 := (s1.setReg .x1 0x1030#64).setPC KG_PC_ht_build_tree

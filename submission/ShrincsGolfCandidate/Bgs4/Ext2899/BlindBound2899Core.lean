@@ -622,15 +622,15 @@ theorem detGame_badH_le_avg (P : Prm G D) (covered : List D → D → Prop)
 theorem refined_maxform_r97_avg (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L : Nat) {cc B q m₂ : ℝ≥0∞}
-    (hMF : MaxFormHyp P covered L (2 ^ 31 + 2 ^ 20) cc B)
-    (hFM : DetFMHyp P adv Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31)
-    (hC2 : Cov2Hyp P covered L (2 ^ 31 + 2 ^ 20) m₂)
+    (hMF : MaxFormHyp P covered L (2 ^ 34 + 2 ^ 22) cc B)
+    (hFM : DetFMHyp P adv Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
+    (hC2 : Cov2Hyp P covered L (2 ^ 34 + 2 ^ 22) m₂)
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
     Pr[detBadH covered | detGame P adv Q L] +
         cc * expectedValue (detGameO P adv Q L) (fun p => (p.2 : ℝ≥0∞)) ≤
       (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
         (θ * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ⁻¹ * m₂) := by
-  refine (detGame_badH_le_avg P covered hmono adv Q L (2 ^ 31 + 2 ^ 20) cc θ hθ0 hθt).trans ?_
+  refine (detGame_badH_le_avg P covered hmono adv Q L (2 ^ 34 + 2 ^ 22) cc θ hθ0 hθt).trans ?_
   refine add_le_add (add_le_add (mul_le_mul' le_rfl hMF) (tail_cap_le hFM hq hQq))
     (add_le_add (mul_le_mul' le_rfl (ev_sq_le_of_FM hFM)) (mul_le_mul' le_rfl hC2))
 
@@ -642,9 +642,9 @@ noncomputable def r97Cost (P : Prm G D) (covered : List D → D → Prop) (cc : 
 theorem r97Cost_le (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L : Nat) {cc B q m₂ : ℝ≥0∞}
-    (hMF : MaxFormHyp P covered L (2 ^ 31 + 2 ^ 20) cc B)
-    (hFM : DetFMHyp P adv Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31)
-    (hC2 : Cov2Hyp P covered L (2 ^ 31 + 2 ^ 20) m₂)
+    (hMF : MaxFormHyp P covered L (2 ^ 34 + 2 ^ 22) cc B)
+    (hFM : DetFMHyp P adv Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
+    (hC2 : Cov2Hyp P covered L (2 ^ 34 + 2 ^ 22) m₂)
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
     r97Cost P covered cc adv Q L ≤
       (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
@@ -656,9 +656,9 @@ theorem r97Cost_le (P : Prm G D) (covered : List D → D → Prop)
 theorem mixture_r97Cost_le {Ω : Type} (μ : ProbComp Ω) (P : Ω → Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (A : Ω → Adv G Msg D) (Q L : Nat) {cc B q m₂ : ℝ≥0∞}
-    (hMF : ∀ ω ∈ support μ, MaxFormHyp (P ω) covered L (2 ^ 31 + 2 ^ 20) cc B)
-    (hFM : ∀ ω ∈ support μ, DetFMHyp (P ω) (A ω) Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31)
-    (hC2 : ∀ ω ∈ support μ, Cov2Hyp (P ω) covered L (2 ^ 31 + 2 ^ 20) m₂)
+    (hMF : ∀ ω ∈ support μ, MaxFormHyp (P ω) covered L (2 ^ 34 + 2 ^ 22) cc B)
+    (hFM : ∀ ω ∈ support μ, DetFMHyp (P ω) (A ω) Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
+    (hC2 : ∀ ω ∈ support μ, Cov2Hyp (P ω) covered L (2 ^ 34 + 2 ^ 22) m₂)
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
     expectedValue μ (fun ω => r97Cost (P ω) covered cc (A ω) Q L) ≤
       (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
@@ -673,9 +673,9 @@ theorem mixture_r97Cost_le {Ω : Type} (μ : ProbComp Ω) (P : Ω → Prm G D) (
 theorem mixture_r97Cost_le_avg {Ω : Type} (μ : ProbComp Ω) (P : Ω → Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (A : Ω → Adv G Msg D) (Q L : Nat) {cc q : ℝ≥0∞} (B m₂ : Ω → ℝ≥0∞)
-    (hMF : ∀ ω ∈ support μ, MaxFormHyp (P ω) covered L (2 ^ 31 + 2 ^ 20) cc (B ω))
-    (hFM : ∀ ω ∈ support μ, DetFMHyp (P ω) (A ω) Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31)
-    (hC2 : ∀ ω ∈ support μ, Cov2Hyp (P ω) covered L (2 ^ 31 + 2 ^ 20) (m₂ ω))
+    (hMF : ∀ ω ∈ support μ, MaxFormHyp (P ω) covered L (2 ^ 34 + 2 ^ 22) cc (B ω))
+    (hFM : ∀ ω ∈ support μ, DetFMHyp (P ω) (A ω) Q L q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
+    (hC2 : ∀ ω ∈ support μ, Cov2Hyp (P ω) covered L (2 ^ 34 + 2 ^ 22) (m₂ ω))
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
     expectedValue μ (fun ω => r97Cost (P ω) covered cc (A ω) Q L) ≤
       (Q : ℝ≥0∞) * expectedValue μ B + ENNReal.ofReal (Real.exp (-255)) +
@@ -1067,9 +1067,9 @@ theorem blind_bound_2899_core
     (hmono : ∀ (l1 l2 : List GoodDigest) (g : GoodDigest), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     {Ω : Type} (μ : ProbComp Ω) (A : Ω → Adv G97 Message GoodDigest) (Q : ℕ)
     (hQ : Q ≤ 2 ^ 127) {B q m₂ : ℝ≥0∞}
-    (hMF : MaxFormHyp P2899 covered L2899 (2 ^ 31 + 2 ^ 20) c2899 B)
-    (hC2 : Cov2Hyp P2899 covered L2899 (2 ^ 31 + 2 ^ 20) m₂)
-    (hFM : ∀ ω ∈ support μ, DetFMHyp P2899 (A ω) Q L2899 q) (hq : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)
+    (hMF : MaxFormHyp P2899 covered L2899 (2 ^ 34 + 2 ^ 22) c2899 B)
+    (hC2 : Cov2Hyp P2899 covered L2899 (2 ^ 34 + 2 ^ 22) m₂)
+    (hFM : ∀ ω ∈ support μ, DetFMHyp P2899 (A ω) Q L2899 q) (hq : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤)
     (hO5 : (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
         (θ * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ⁻¹ * m₂) ≤ (Q : ℝ≥0∞) / 2 ^ 127) :
@@ -1083,9 +1083,9 @@ theorem blind_bound_2899
     (adv : Adversary bgs4Sizes) (Q : ℕ) (hQ : Q ≤ 2 ^ 127)
     {Ω : Type} (μ : ProbComp Ω) (A : Ω → Adv G97 Message GoodDigest)
     (hTrim : winProb adv Q ≤ expectedValue μ (fun ω => cost2899 covered (A ω) Q)) {B q m₂ : ℝ≥0∞}
-    (hMF : MaxFormHyp P2899 covered L2899 (2 ^ 31 + 2 ^ 20) c2899 B)
-    (hC2 : Cov2Hyp P2899 covered L2899 (2 ^ 31 + 2 ^ 20) m₂)
-    (hFM : ∀ ω ∈ support μ, DetFMHyp P2899 (A ω) Q L2899 q) (hq : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)
+    (hMF : MaxFormHyp P2899 covered L2899 (2 ^ 34 + 2 ^ 22) c2899 B)
+    (hC2 : Cov2Hyp P2899 covered L2899 (2 ^ 34 + 2 ^ 22) m₂)
+    (hFM : ∀ ω ∈ support μ, DetFMHyp P2899 (A ω) Q L2899 q) (hq : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤)
     (hO5 : (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
         (θ * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ⁻¹ * m₂) ≤ (Q : ℝ≥0∞) / 2 ^ 127) :
@@ -1109,10 +1109,10 @@ theorem ideal_secure_of_hypotheses
     (hmono : ∀ (l1 l2 : List GoodDigest) (g : GoodDigest), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     {B q m₂ : ℝ≥0∞}
     (hTrim : TrimHyp covered)
-    (hMF : MaxFormHyp P2899 covered L2899 (2 ^ 31 + 2 ^ 20) c2899 B)
-    (hC2 : Cov2Hyp P2899 covered L2899 (2 ^ 31 + 2 ^ 20) m₂)
+    (hMF : MaxFormHyp P2899 covered L2899 (2 ^ 34 + 2 ^ 22) c2899 B)
+    (hC2 : Cov2Hyp P2899 covered L2899 (2 ^ 34 + 2 ^ 22) m₂)
     (hFM : ∀ (adv : Adv G97 Message GoodDigest) (Q : ℕ), Q ≤ 2 ^ 127 → DetFMHyp P2899 adv Q L2899 q)
-    (hq : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)
+    (hq : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
     (hO5 : ∀ Q : ℕ, 1 ≤ Q → Q ≤ 2 ^ 127 → ∃ θ : ℝ≥0∞, θ ≠ 0 ∧ θ ≠ ⊤ ∧
       (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
         (θ * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ⁻¹ * m₂) ≤ (Q : ℝ≥0∞) / 2 ^ 127) :
@@ -1132,10 +1132,10 @@ theorem ideal_secure_of_hypotheses'
     (hmono : ∀ (l1 l2 : List GoodDigest) (g : GoodDigest), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     {B q m₂ t : ℝ≥0∞}
     (hTrim : TrimHyp covered)
-    (hMF : MaxFormHyp P2899 covered L2899 (2 ^ 31 + 2 ^ 20) c2899 B)
-    (hC2 : Cov2Hyp P2899 covered L2899 (2 ^ 31 + 2 ^ 20) m₂)
+    (hMF : MaxFormHyp P2899 covered L2899 (2 ^ 34 + 2 ^ 22) c2899 B)
+    (hC2 : Cov2Hyp P2899 covered L2899 (2 ^ 34 + 2 ^ 22) m₂)
     (hFM : ∀ (adv : Adv G97 Message GoodDigest) (Q : ℕ), Q ≤ 2 ^ 127 → DetFMHyp P2899 adv Q L2899 q)
-    (hq : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹) (ht0 : t ≠ 0) (htt : t ≠ ⊤)
+    (hq : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹) (ht0 : t ≠ 0) (htt : t ≠ ⊤)
     (hO5 : B + ENNReal.ofReal (Real.exp (-255)) + t * (q * (1 + q)) + t⁻¹ * m₂ ≤ ((2 : ℝ≥0∞) ^ 127)⁻¹) :
     Security.FiniteTable.IdealSecure (sizes := bgs4Sizes) Scheme.idealProgram :=
   ideal_secure_of_hypotheses hmono hTrim hMF hC2 hFM hq fun Q hQ1 _ =>
@@ -1150,15 +1150,15 @@ def TrimHypFamily (B m₂ q : ℝ≥0∞) : Prop :=
   ∀ (adv : Adversary bgs4Sizes) (Q : ℕ), 1 ≤ Q → Q ≤ 2 ^ 127 →
     ∃ (Ω : Type) (μ : ProbComp Ω) (P : Ω → Prm G97 GoodDigest) (A : Ω → Adv G97 Message GoodDigest),
       winProb adv Q ≤ expectedValue μ (fun ω => r97Cost (P ω) covered c2899 (A ω) Q L2899) ∧
-      ∀ ω ∈ support μ, MaxFormHyp (P ω) covered L2899 (2 ^ 31 + 2 ^ 20) c2899 B ∧
-        Cov2Hyp (P ω) covered L2899 (2 ^ 31 + 2 ^ 20) m₂ ∧ DetFMHyp (P ω) (A ω) Q L2899 q
+      ∀ ω ∈ support μ, MaxFormHyp (P ω) covered L2899 (2 ^ 34 + 2 ^ 22) c2899 B ∧
+        Cov2Hyp (P ω) covered L2899 (2 ^ 34 + 2 ^ 22) m₂ ∧ DetFMHyp (P ω) (A ω) Q L2899 q
 
 variable {covered}
 
 theorem ideal_secure_of_family
     (hmono : ∀ (l1 l2 : List GoodDigest) (g : GoodDigest), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     {B q m₂ : ℝ≥0∞}
-    (hTrim : TrimHypFamily covered B m₂ q) (hq : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)
+    (hTrim : TrimHypFamily covered B m₂ q) (hq : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹)
     (hO5 : ∀ Q : ℕ, 1 ≤ Q → Q ≤ 2 ^ 127 → ∃ θ : ℝ≥0∞, θ ≠ 0 ∧ θ ≠ ⊤ ∧
       (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
         (θ * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ⁻¹ * m₂) ≤ (Q : ℝ≥0∞) / 2 ^ 127) :
@@ -1176,8 +1176,8 @@ theorem ideal_secure_of_family
 
 /-- The constant family is the plain `TrimHyp` case. -/
 theorem trimHypFamily_of_trimHyp {B q m₂ : ℝ≥0∞} (hTrim : TrimHyp covered)
-    (hMF : MaxFormHyp P2899 covered L2899 (2 ^ 31 + 2 ^ 20) c2899 B)
-    (hC2 : Cov2Hyp P2899 covered L2899 (2 ^ 31 + 2 ^ 20) m₂)
+    (hMF : MaxFormHyp P2899 covered L2899 (2 ^ 34 + 2 ^ 22) c2899 B)
+    (hC2 : Cov2Hyp P2899 covered L2899 (2 ^ 34 + 2 ^ 22) m₂)
     (hFM : ∀ (adv : Adv G97 Message GoodDigest) (Q : ℕ), Q ≤ 2 ^ 127 → DetFMHyp P2899 adv Q L2899 q) :
     TrimHypFamily covered B m₂ q := fun adv Q h1 h2 =>
   let ⟨Ω, μ, A, hle⟩ := hTrim adv Q h1 h2
@@ -1189,10 +1189,10 @@ end Plug
     predicate is EXT-13's `bgsDigestCoveredGT`, which plugs in the same way with `coveredGT_mono`). -/
 theorem ideal_secure_of_hypotheses_cov2899 {B q m₂ t : ℝ≥0∞}
     (hTrim : TrimHyp cov2899)
-    (hMF : MaxFormHyp P2899 cov2899 L2899 (2 ^ 31 + 2 ^ 20) c2899 B)
-    (hC2 : Cov2Hyp P2899 cov2899 L2899 (2 ^ 31 + 2 ^ 20) m₂)
+    (hMF : MaxFormHyp P2899 cov2899 L2899 (2 ^ 34 + 2 ^ 22) c2899 B)
+    (hC2 : Cov2Hyp P2899 cov2899 L2899 (2 ^ 34 + 2 ^ 22) m₂)
     (hFM : ∀ (adv : Adv G97 Message GoodDigest) (Q : ℕ), Q ≤ 2 ^ 127 → DetFMHyp P2899 adv Q L2899 q)
-    (hq : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹) (ht0 : t ≠ 0) (htt : t ≠ ⊤)
+    (hq : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹) (ht0 : t ≠ 0) (htt : t ≠ ⊤)
     (hO5 : B + ENNReal.ofReal (Real.exp (-255)) + t * (q * (1 + q)) + t⁻¹ * m₂ ≤ ((2 : ℝ≥0∞) ^ 127)⁻¹) :
     Security.FiniteTable.IdealSecure (sizes := bgs4Sizes) Scheme.idealProgram :=
   ideal_secure_of_hypotheses' cov2899_mono hTrim hMF hC2 hFM hq ht0 htt hO5

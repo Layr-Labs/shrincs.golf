@@ -61,7 +61,7 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
   have htag3F : st2.tag3.any (hmsgBadEntry st2) = false :=
     (Bool.or_eq_false_iff.mp (Bool.or_eq_false_iff.mp hfb).1).2
   have htag4F : st2.tag4Ans.any (fun p => match st2.sw p.1 with
-      | some (_, cw0) => decide (decodeHWots p.1.l.val p.2 = some cw0) | none => false) = false :=
+      | some (_, cw0) => decide (decodeHWots0 p.1.l.val p.2 = some cw0) | none => false) = false :=
     (Bool.or_eq_false_iff.mp hfb).2
   obtain ⟨_, hQcut⟩ := hgood2 hnb2
   have hseenInv := hbi2 hnb2
@@ -115,12 +115,13 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             rw [h0, hwf] at hal; dsimp only at hal
             split_ifs at hal with hcond
             injection hal with hans
-            have hdec' : decodeHWots w.l.val (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val)
+            have hdec' : decodeHWots0 w.l.val (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val)
                 (ω.wotsRaw w) ⟨c, hcond.2.2.1⟩) = some cw0 := by
-              change decodeHWots w.l.val (ω.wotsRaw w ⟨c, lt_of_lt_of_le hcond.2.2.1
+              change decodeHWots0 w.l.val (ω.wotsRaw w ⟨c, lt_of_lt_of_le hcond.2.2.1
                 (htSearchCap_le M_WOTS w.l.val)⟩) = some cw0
-              rwa [hans]
-            have hf1 := firstSome_eq_of_inSearchPrefix_some (decodeHWots w.l.val) (htSearchCap M_WOTS w.l.val)
+              rw [← decodeHWotsTarget_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w), hans]
+              exact hdec
+            have hf1 := firstSome_eq_of_inSearchPrefix_some (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
               (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (ω.wotsRaw w)) c cw0
               hcond.2.2 hdec'
             have hf2 := hdi2.hswRaw w ctr0 cw0 (hsw2 ▸ hsw)
@@ -134,8 +135,11 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             change h q = base q at hfo
             rw [hfo] at hdec
             have hmem := hmem4 w c lt rt hwf
-            have hall := List.any_eq_false.mp htag4F (w, base q) hmem
-            simp only [hsw, hdec, decide_true] at hall; exact hall trivial
+            have hdec0 : decodeHWots0 w.l.val ((carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) = some cw0 := by
+              rw [← decodeHWotsTarget_eq_decodeHWots0_symm w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)]
+              exact hdec
+            have hall := List.any_eq_false.mp htag4F (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) hmem
+            simp only [hsw, hdec0, decide_true] at hall; exact hall trivial
         · -- hMsg
           intro q r m gd hQv hmf hdec hcov
           rcases hQv with hal | hseen

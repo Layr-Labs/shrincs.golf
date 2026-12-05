@@ -116,14 +116,14 @@ variable {G Msg : Type} [DecidableEq G] [DecidableEq Msg]
 theorem maxFormHyp_2899_GT' (P : R97.Prm G GoodDigest) (hU : Ext12.UnifDigest P.dist Ext12.M_PR)
     (hacc : Ext12.aOf P ≤ ENNReal.ofReal Ext12.aAcc)
     (hT : RhoB2.TKSound Ext12.dig9 ShrincsGolfCandidate.Fable.T1.PairDP.tkD180) :
-    R97.MaxFormHyp P BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 31 + 2 ^ 20) (ENNReal.ofReal Ext12.c2899)
+    R97.MaxFormHyp P BlindGame2899.bgsDigestCoveredGT (2 ^ 40) (2 ^ 34 + 2 ^ 22) (ENNReal.ofReal Ext12.c2899)
       (ENNReal.ofReal BGT_cap_pr) :=
   maxFormHyp_2899_GT P hU hacc hT excessIdHyp_holds
 
 theorem ideal_secure_2899_keyavg_GT' {Ω : Type} (σ : ProbComp Ω) (F : Ω → Fin 4 → ℕ → Bool)
     (hPR : Ext12.PRTailHyp σ F)
     (P : Ω → R97.Prm G GoodDigest) (adv : Ω → R97.Adv G Msg GoodDigest) (Q : ℕ) (hQ : 1 ≤ Q) {q : ℝ≥0∞}
-    (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31)
+    (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34)
     (hdist : ∀ ω, Ext12.UnifDigest (P ω).dist (Ext12.survivors (F ω)).card)
     (hacc : ∀ ω, Ext12.aOf (P ω) ≤ ENNReal.ofReal Ext12.aAcc)
     (hoth : ∀ ω, expectedValue (P ω).oth (fun b => R97.ind (b = true)) ≤ ENNReal.ofReal Ext12.c2899)

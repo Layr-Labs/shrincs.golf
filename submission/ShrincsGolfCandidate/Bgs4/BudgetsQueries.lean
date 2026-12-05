@@ -265,6 +265,10 @@ theorem onlyQueries_leafSkipM (skSeed : BitVec 128) (layer tree leaf : Nat) (vf 
             exact ih _ _
   exact hgo 0 _ _
 
+theorem onlyQueries_sibLeafM (skSeed : BitVec 128) (layer tree leaf : Nat) :
+    OnlyQueries (fun q => queryTag q < 2) (sibLeafM skSeed layer tree leaf) := by
+  rw [sibLeafM_def]; exact onlyQueries_leafM _ _ _ _ _
+
 theorem onlyQueries_treehashM (skSeed : BitVec 128) (layer tree : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat)) :
     ∀ height base,
@@ -386,6 +390,10 @@ theorem compBlocks_searchLoop_le {β : Type} (h : Hash) (inputs : Nat → Query)
       have := ih (ctr0 + 1)
       show 1 + compBlocks h (searchLoop inputs decode fuel (ctr0 + 1)) ≤ fuel + 1
       omega
+
+theorem compBlocks_sibLeafM (h : Hash) (skSeed : BitVec 128) (layer tree leaf : Nat) :
+    compBlocks h (sibLeafM skSeed layer tree leaf) = htLeafBlocks layer := by
+  rw [sibLeafM_def]; exact compBlocks_leafM h skSeed layer tree leaf none trivial
 
 theorem compBlocks_leafSkipM_le (h : Hash) (skSeed : BitVec 128) (layer tree leaf : Nat) (vf : Nat → Nat) :
     compBlocks h (leafSkipM skSeed layer tree leaf vf) ≤ htLeafBlocks layer := by

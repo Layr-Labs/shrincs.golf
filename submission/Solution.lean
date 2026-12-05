@@ -24,7 +24,7 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 16000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 15420 := by
+    (submission.image .verify).byteSize = 14816 := by
   decide +kernel
 
 theorem certificate : ShrincsGolf.Certificate submission 578400 :=

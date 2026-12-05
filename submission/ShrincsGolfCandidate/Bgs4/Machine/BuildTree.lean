@@ -10,7 +10,7 @@ Port of the Wave D (`2,925 B`) `Machine/BuildTree.lean` onto the `2,899 B` machi
 Proves:
 1. `htBuildTree_spec`: on the non-merged top layer (`layer = 3`) with `targetLeaf = none` (the `keygen`
    call, `s4 = -1`), the shared `ht_build_tree` RV64IM subroutine (`240` instructions, identical in
-   `keygenImage` at `KG_PC_ht_build_tree = 0x1140` and `signImage` at `SG_PC_ht_build_tree = 0x1f38` modulo its
+   `keygenImage` at `KG_PC_ht_build_tree = 0x1140` and `signImage` at `SG_PC_ht_build_tree = 0x20d8` modulo its
    7 PC-relative `call`s) lockstep-simulates `Scheme.treehashM skSeed layer tree none none height 0`, including
    the zero-leaf padding (`HT_PARAMS[layer].N = htN layer` present leaves; leaf `≥ N` is the zero node and is
    not hashed) and `run_chain` with `thr = 1` (step 0 → `step1NodeOf`, later steps → `chainNodeOf`).

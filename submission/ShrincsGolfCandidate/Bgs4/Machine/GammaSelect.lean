@@ -68,8 +68,8 @@ private theorem tableAccess (i w : Nat) (hi : i < 1744) (hw : i + w ≤ 1744)
   · rwa [sel_addr_toNat i hi]
 
 private theorem tableByte {s : MachineState} (h : SelTableAt s) (i : Nat) (hi : i < 1744) :
-    s.getByte (SEL_BASE + BitVec.ofNat 64 i) = gammaVerifyByte i :=
-  (h i hi).trans (gammaVerifyByte_eq i hi).symm
+    s.getByte (SEL_BASE + BitVec.ofNat 64 i) = gammaByte i :=
+  (h i hi).trans (gammaByte_eq i hi).symm
 
 private def frag (i n : Nat) : List (BitVec 32) := (gammaSelectCode.drop i).take n
 
@@ -116,7 +116,7 @@ private theorem shr3 (p : Word) : p >>> 3 = BitVec.ofNat 64 (p.toNat / 8) := by
 private def StreamAt (tableBase : Word) (disp : BitVec 12) (s : MachineState) : Prop :=
   ∀ i < 1576,
     let addr := tableBase + signExtend12 disp + BitVec.ofNat 64 i
-    accessValid addr 1 = true ∧ s.getByte addr = gammaByte i
+    accessValid addr 1 = true ∧ s.getByte addr = gammaByte (168 + i)
 
 private theorem Run.stream {clob : List Reg} {image : Image} {s t : MachineState} {n : Nat}
     {tableBase : Word} {disp : BitVec 12} (h : Run clob image s t n)
@@ -130,8 +130,7 @@ private theorem anchoredStream {s : MachineState} (tab : SelTableAt s) : StreamA
     rw [BitVec.add_assoc, show signExtend12 168#12 = BitVec.ofNat 64 168 by rfl, bv_ofNat_add]
   dsimp
   rw [ha]
-  refine ⟨tableAccess _ 1 (by omega) (by omega) (Nat.mod_one _), ?_⟩
-  rw [tableByte tab _ (by omega), gammaVerifyByte, if_neg (by omega), Nat.add_sub_cancel_left]
+  exact ⟨tableAccess _ 1 (by omega) (by omega) (Nat.mod_one _), tableByte tab _ (by omega)⟩
 
 private theorem signStream {s : MachineState} (tab : SignTableAt s) : StreamAt SIGN_SEL_BASE 0#12 s := by
   intro i hi
@@ -202,7 +201,7 @@ private theorem bitStep {image : Image} {base tableBase p a r : Word} {load : Bi
     change s1.pc + 4#64 = _
     rw [pc1]
     exact offset_add base 9 1
-  have byte2 : s2.getReg .x12 = (gammaByte (p.toNat / 8)).zeroExtend 64 := by
+  have byte2 : s2.getReg .x12 = (gammaByte (168 + p.toNat / 8)).zeroExtend 64 := by
     change ((s1.setReg .x12 _).setPC _).getReg .x12 = _
     rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), addr1,
       (run1.stream htab _ hi).2]
@@ -428,7 +427,7 @@ private theorem tableHalfword {s : MachineState} (tab : SelTableAt s) (i : Nat)
   rw [getHalfword_toNat_bytes s _ (by rw [sel_addr_toNat _ (by omega)]; unfold SEL_LO; omega)]
   rw [BitVec.add_assoc, show BitVec.ofNat 64 i + 1#64 = BitVec.ofNat 64 (i + 1) from bv_ofNat_add i 1]
   rw [tableByte tab i (by omega), tableByte tab (i + 1) (by omega)]
-  rw [gammaHalfword, BitVec.toNat_append, ← Nat.shiftLeft_add_eq_or_of_lt (gammaVerifyByte i).isLt,
+  rw [gammaHalfword, BitVec.toNat_append, ← Nat.shiftLeft_add_eq_or_of_lt (gammaByte i).isLt,
     Nat.shiftLeft_eq]
   omega
 

@@ -700,6 +700,7 @@ theorem Steps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
 
 /-! ### Shared subroutine code slices and `CodeAt` witnesses (from `AutoLayout`) -/
 
+/-- The original straight-line table initializer, retained for its generic specification. -/
 def initTablesCode : List (BitVec 32) := [
   0x000012b7#32, 0x32028293#32, 0x00300313#32, 0x00628023#32, 0x00400313#32, 0x006280a3#32,
   0x00500313#32, 0x00628123#32, 0x00600313#32, 0x006281a3#32, 0x00700313#32, 0x00628223#32,
@@ -739,9 +740,11 @@ def initTablesCode : List (BitVec 32) := [
 ]
 def compactInitTablesCode : List (BitVec 32) := AutoLayout.VR_CODE_init_tables
 def bgsBuildDpCode       : List (BitVec 32) := AutoLayout.SG_CODE_bgs_build_dp
+def compactBgsBuildDpCode : List (BitVec 32) := AutoLayout.VR_CODE_bgs_build_dp
 def bgsUnrankCode        : List (BitVec 32) := AutoLayout.SG_CODE_bgs_unrank
 def bgsCheckHMsgCode     : List (BitVec 32) := AutoLayout.SG_CODE_bgs_check_hmsg
--- Only the relative call to the appended decoder differs between the images.
+def compactBgsCheckHMsgCode : List (BitVec 32) := AutoLayout.VR_CODE_bgs_check_hmsg
+-- The verifier prepares an anchor before calling the appended decoder.
 def bgsExtractRanksCodeFor (call : BitVec 32) : List (BitVec 32) := [
   0x000012b7#32, 0x24028293#32, 0x00001337#32, 0x33030313#32, 0x00001537#32, 0x4e850513#32,
   0x0102b383#32, 0x01700e13#32, 0x00be1e13#32, 0x28de0e13#32, 0x00be1e13#32, 0x69fe0e13#32,
@@ -755,62 +758,70 @@ def bgsExtractRanksCodeFor (call : BitVec 32) : List (BitVec 32) := [
   0x00008067#32
 ]
 def bgsExtractRanksCode : List (BitVec 32) := bgsExtractRanksCodeFor 0x5c9002ef#32
+def compactBgsExtractRanksCode : List (BitVec 32) := AutoLayout.VR_CODE_bgs_extract_ranks
+/-- The signer shares the lookup-loop proofs by placing their reference base 21
+    instructions before the compact radix prefix. The call still enters at the prefix. -/
 def bgsExtractRanksSignCode : List (BitVec 32) :=
-  bgsExtractRanksCode.take 47 ++
-    [0x00000393#32, 0x00000e13#32, 0x00100f13#32, 0x000f8463#32] ++
-    bgsExtractRanksCode.drop 51
+  (signCode.drop (AutoLayout.SG_IDX_bgs_extract_ranks - 21)).take 55
 def decodeWotsCode       : List (BitVec 32) := AutoLayout.SG_CODE_decode_wots
 def runChainCode         : List (BitVec 32) := AutoLayout.KG_CODE_run_chain
 def houtRedCode          : List (BitVec 32) := AutoLayout.KG_CODE_hout_red
+def compactHoutRedCode : List (BitVec 32) := AutoLayout.VR_CODE_hout_red
 def writeSigNodeCode     : List (BitVec 32) := AutoLayout.KG_CODE_write_sig_node
 def readSigNodeCode      : List (BitVec 32) := AutoLayout.SG_CODE_read_sig_node
 def bgsEdgeGuardCode     : List (BitVec 32) := AutoLayout.SG_CODE_bgs_edge_guard
 def mulAddLimbsCode      : List (BitVec 32) := AutoLayout.SG_CODE_muladd_limbs
 def putBitsCode          : List (BitVec 32) := AutoLayout.SG_CODE_put_bits
 def packSigCode          : List (BitVec 32) := AutoLayout.SG_CODE_pack_sig
+
+/-- The limb and wire buffers are initially zero and first written by the signer packer. -/
+def PackScratchZero (s : MachineState) : Prop :=
+  ∀ j < 624, s.getMem (BitVec.ofNat 64 (0x4800 + 8 * j)) = 0#64
 def getBitsCode          : List (BitVec 32) := AutoLayout.VR_CODE_get_bits
 def divModLimbsCode      : List (BitVec 32) := AutoLayout.VR_CODE_divmod_limbs
 def unpackSigCode        : List (BitVec 32) := AutoLayout.VR_CODE_unpack_sig
 
 set_option maxRecDepth 100000 in
-theorem codeAt_initTables_sign : CodeAt signImage AutoLayout.SG_PC_init_tables compactInitTablesCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_initTables_sign : CodeAt signImage AutoLayout.SG_PC_init_tables AutoLayout.SG_CODE_init_tables :=
+  AutoLayout.codeAt_SG_init_tables
 set_option maxRecDepth 100000 in
 theorem codeAt_initTables_verify : CodeAt verifyImage AutoLayout.VR_PC_init_tables compactInitTablesCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
+  AutoLayout.codeAt_VR_init_tables
 set_option maxRecDepth 100000 in
-theorem codeAt_bgsBuildDp_sign : CodeAt signImage AutoLayout.SG_PC_bgs_build_dp bgsBuildDpCode :=
+theorem codeAt_bgsBuildDp_sign : CodeAt signImage AutoLayout.SG_PC_bgs_build_dp AutoLayout.SG_CODE_bgs_build_dp_compact :=
   AutoLayout.codeAt_SG_bgs_build_dp
 set_option maxRecDepth 100000 in
-theorem codeAt_bgsBuildDp_verify : CodeAt verifyImage AutoLayout.VR_PC_bgs_build_dp bgsBuildDpCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_bgsBuildDp_verify : CodeAt verifyImage AutoLayout.VR_PC_bgs_build_dp compactBgsBuildDpCode :=
+  AutoLayout.codeAt_VR_bgs_build_dp
 set_option maxRecDepth 100000 in
 theorem codeAt_bgsUnrank_sign : CodeAt signImage AutoLayout.SG_PC_bgs_unrank bgsUnrankCode :=
   AutoLayout.codeAt_SG_bgs_unrank
 set_option maxRecDepth 100000 in
-theorem codeAt_bgsUnrank_verify : CodeAt verifyImage AutoLayout.VR_PC_bgs_unrank bgsUnrankCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_bgsUnrank_verify : CodeAt verifyImage AutoLayout.VR_PC_bgs_unrank
+    AutoLayout.VR_CODE_bgs_unrank :=
+  AutoLayout.codeAt_VR_bgs_unrank
 set_option maxRecDepth 100000 in
-theorem codeAt_bgsCheckHMsg_sign : CodeAt signImage AutoLayout.SG_PC_bgs_check_hmsg bgsCheckHMsgCode :=
+theorem codeAt_bgsCheckHMsg_sign : CodeAt signImage AutoLayout.SG_PC_bgs_check_hmsg AutoLayout.SG_CODE_bgs_check_hmsg_compact :=
   AutoLayout.codeAt_SG_bgs_check_hmsg
 set_option maxRecDepth 100000 in
-theorem codeAt_bgsCheckHMsg_verify : CodeAt verifyImage AutoLayout.VR_PC_bgs_check_hmsg bgsCheckHMsgCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_bgsCheckHMsg_verify : CodeAt verifyImage AutoLayout.VR_PC_bgs_check_hmsg compactBgsCheckHMsgCode :=
+  AutoLayout.codeAt_VR_bgs_check_hmsg
 set_option maxRecDepth 100000 in
-theorem codeAt_bgsExtractRanks_sign : CodeAt signImage AutoLayout.SG_PC_bgs_extract_ranks bgsExtractRanksSignCode :=
+theorem codeAt_bgsExtractRanks_sign :
+    CodeAt signImage (AutoLayout.SG_PC_bgs_extract_ranks - 84#64) bgsExtractRanksSignCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
 theorem codeAt_bgsExtractRanks_verify :
-    CodeAt verifyImage AutoLayout.VR_PC_bgs_extract_ranks (bgsExtractRanksCodeFor 0x74c002ef#32) :=
+    CodeAt verifyImage AutoLayout.VR_PC_bgs_extract_ranks compactBgsExtractRanksCode :=
+  AutoLayout.codeAt_VR_bgs_extract_ranks
+
+set_option maxRecDepth 100000 in
+theorem codeAt_gammaSelect_sign : CodeAt signImage 0x25bc#64 (gammaLoopCode 0x00064603#32) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_sign : CodeAt signImage 0x269c#64 (gammaLoopCode 0x00064603#32) :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
-
-set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x20b0#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x1f50#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_decodeWots_sign : CodeAt signImage AutoLayout.SG_PC_decode_wots decodeWotsCode :=
@@ -834,8 +845,8 @@ set_option maxRecDepth 100000 in
 theorem codeAt_houtRed_sign : CodeAt signImage AutoLayout.SG_PC_hout_red houtRedCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_houtRed_verify : CodeAt verifyImage AutoLayout.VR_PC_hout_red houtRedCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_houtRed_verify : CodeAt verifyImage AutoLayout.VR_PC_hout_red compactHoutRedCode :=
+  AutoLayout.codeAt_VR_hout_red
 set_option maxRecDepth 100000 in
 theorem codeAt_writeSigNode_keygen : CodeAt keygenImage AutoLayout.KG_PC_write_sig_node writeSigNodeCode :=
   AutoLayout.codeAt_KG_write_sig_node
@@ -1740,19 +1751,19 @@ theorem MemEqOutside.getWord32 {ranges : List (Nat × Nat)} {s t : MachineState}
 
 /-! ### D180 select table frame (`SelTableAt`)
 
-`initialState` loads `d180GammaData` (`1,744` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
+`initialState` loads `d180GammaData` (`1,660` B, anchors followed by gamma gaps) at
 `dataBase = SEL_BASE = 0xfff930` with `writeBytesAsWords`; no image stores into `[0xfff930, 2^24)` (the
 stack grows down from `SEL_BASE`). `SelTableAt s` says the table bytes are intact in `s`. It is established by
 `SelTableAt.of_writeBytesAsWords`, survives the input loads below it (`SelTableAt.writeBytesAsWords_below`)
 and the `.x2` setup (`SelTableAt.setReg`), and is carried across any run whose memory frame lies below
 `0xfff930` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`). -/
 
-/-- First byte address of the D180 select table (`= SEL_BASE.toNat = dataBase signImage`). -/
+/-- First byte address of the verifier’s D180 select table. -/
 def SEL_LO : Nat := 0xfff930
 
 theorem SEL_BASE_toNat : SEL_BASE.toNat = SEL_LO := rfl
 
-/-- The `1,744`-byte D180 select table is intact at `SEL_BASE`. -/
+/-- The `1,660`-byte D180 select table is intact at `SEL_BASE`. -/
 def SelTableAt (s : MachineState) : Prop :=
   ∀ i < 1744, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
 
@@ -2296,6 +2307,89 @@ theorem houtRed_merkle_spec {image : Image} {base : Word}
       RegsPreserved houtRedClob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   obtain ⟨t, hst, hpc', h14, h15, h16, hregs, hmem⟩ := houtRed_core hcode s hpc
+  obtain ⟨e0, e1, e2⟩ := merkleNodeOf_regs a
+  refine ⟨t, hst, hpc', ?_, ?_, ?_, hregs, hmem⟩
+  · rw [h14, hm0, e0]
+  · rw [h15, hm8, hm16, ha0, e1]; rfl
+  · rw [h16, hm16, ha0, e2]; rfl
+
+private def compactHrBlk0 : List (BitVec 32) := compactHoutRedCode.take 12
+shrincs_block compactHrSym0 := symRun {} compactHrBlk0 0x1000#64 16
+set_option maxRecDepth 100000 in
+private theorem compactHrIndep0 : allPcIndep compactHrBlk0 = true := rfl
+private theorem compactHrPres0 : regFilePreserved houtRedClob compactHrSym0.res.st.regs = true := rfl
+private theorem compactHrMemNil0 : compactHrSym0.res.st.mem = [] := rfl
+
+set_option maxRecDepth 100000 in
+private theorem compactHoutRed_core {image : Image} {base : Word}
+    (hcode : CodeAt image base compactHoutRedCode) (s : MachineState) (hpc : s.pc = base) :
+    ∃ t : MachineState,
+      Steps image s 13 16 t ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x14 = s.getMem ADDR_HOUT ∧
+      t.getReg .x15 = ((s.getMem (ADDR_HOUT + 8#64) <<< ((0#64 - s.getReg .x10).toNat % 64)) >>>
+          ((0#64 - s.getReg .x10).toNat % 64)) |||
+        (rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 134#64 <<< ((s.getReg .x10).toNat % 64)) ∧
+      t.getReg .x16 = rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 134#64 >>> ((0#64 - s.getReg .x10).toNat % 64) ∧
+      RegsPreserved houtRedClob s t ∧
+      (∀ a, t.getMem a = s.getMem a) := by
+  have hsub : CodeAt image base compactHrBlk0 := by
+    have := CodeAt.sub hcode 0 12 (by decide)
+    simpa [compactHrBlk0] using this
+  have hobl : compactHrSym0.res.obligs s := by
+    simp [Result.obligs, compactHrSym0.res, Oblig.all]
+  have hst := symRun_reloc compactHrSym0 compactHrIndep0 hsub s hpc hobl
+  set u := compactHrSym0.res.st.toState s (compactHrSym0.res.pc.eval s + (base - 0x1000#64)) with hu
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 12) := by
+    simp only [hu, SymState.toState_pc, compactHrSym0.res, E.eval]; exact bv_reloc_pc0 base (BitVec.ofNat 64 (4 * 12))
+  have hret := Steps.of_ret hcode 12 rfl u hupc
+  have hregs : RegsPreserved houtRedClob s u := SymState.regsPreserved compactHrPres0 s _
+  refine ⟨_, Steps.of_eq (hst.trans hret) (by rfl) (by rfl), ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · change u.getReg .x1 &&& ~~~1#64 = _; rw [hregs .x1 (by decide)]
+  · simp [hu, compactHrSym0.res, RegFile.get, E.eval, ADDR_HOUT]
+  · simp [hu, compactHrSym0.res, RegFile.get, E.eval, BinOp.eval, ADDR_HOUT]
+  · simp [hu, compactHrSym0.res, RegFile.get, E.eval, BinOp.eval, ADDR_HOUT]
+  · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
+  · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil compactHrMemNil0 s _ a
+
+/-- `hout_red` with `a0 = 57`: `a4..a6 ← chainNodeOf ans` for the answer `ans` stored at `HOUT`. -/
+theorem compactHoutRed_chain_spec {image : Image} {base : Word}
+    (hcode : CodeAt image base compactHoutRedCode) (s : MachineState) (hpc : s.pc = base) (a : BitVec 256)
+    (hm0 : s.getMem ADDR_HOUT = a.extractLsb' 0 64)
+    (hm8 : s.getMem (ADDR_HOUT + 8#64) = a.extractLsb' 64 64)
+    (hm16 : s.getMem (ADDR_HOUT + 16#64) = a.extractLsb' 128 64)
+    (ha0 : s.getReg .x10 = 57#64) :
+    ∃ t : MachineState,
+      Steps image s 13 16 t ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x14 = nodeLo0 (chainNodeOf a) ∧
+      t.getReg .x15 = nodeLo1 (chainNodeOf a) ∧
+      t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (chainNodeOf a)) ∧
+      RegsPreserved houtRedClob s t ∧
+      (∀ a, t.getMem a = s.getMem a) := by
+  obtain ⟨t, hst, hpc', h14, h15, h16, hregs, hmem⟩ := compactHoutRed_core hcode s hpc
+  obtain ⟨e0, e1, e2⟩ := chainNodeOf_regs a
+  refine ⟨t, hst, hpc', ?_, ?_, ?_, hregs, hmem⟩
+  · rw [h14, hm0, e0]
+  · rw [h15, hm8, hm16, ha0, e1]; rfl
+  · rw [h16, hm16, ha0, e2]; rfl
+
+/-- `hout_red` with `a0 = 56`: `a4..a6 ← merkleNodeOf ans` for the answer `ans` stored at `HOUT`. -/
+theorem compactHoutRed_merkle_spec {image : Image} {base : Word}
+    (hcode : CodeAt image base compactHoutRedCode) (s : MachineState) (hpc : s.pc = base) (a : BitVec 256)
+    (hm0 : s.getMem ADDR_HOUT = a.extractLsb' 0 64)
+    (hm8 : s.getMem (ADDR_HOUT + 8#64) = a.extractLsb' 64 64)
+    (hm16 : s.getMem (ADDR_HOUT + 16#64) = a.extractLsb' 128 64)
+    (ha0 : s.getReg .x10 = 56#64) :
+    ∃ t : MachineState,
+      Steps image s 13 16 t ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x14 = nodeLo0 (merkleNodeOf a) ∧
+      t.getReg .x15 = nodeLo1 (merkleNodeOf a) ∧
+      t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf a)) ∧
+      RegsPreserved houtRedClob s t ∧
+      (∀ a, t.getMem a = s.getMem a) := by
+  obtain ⟨t, hst, hpc', h14, h15, h16, hregs, hmem⟩ := compactHoutRed_core hcode s hpc
   obtain ⟨e0, e1, e2⟩ := merkleNodeOf_regs a
   refine ⟨t, hst, hpc', ?_, ?_, ?_, hregs, hmem⟩
   · rw [h14, hm0, e0]
@@ -3194,28 +3288,28 @@ theorem runChain_cost_le (thr start n : Nat) :
 /-! ### 4.4 Inline `chain_idx` (`7` insns): HT chain `ci` → `NARR` index
 
 `a0 ← 8 + l` if `ci = step1Idx` (`CTRS[6]`), else `OB_l + ci − [ci > step1Idx]` (`s1 = l`, `s5 = OB_l`).
-Two instances: `x = s8` in `ht_build_tree` (keygen `0x1270`, sign `0x2068`), `x = s6` in `ht_ver_tree`
-(verify `0x1bc4`). Both fall through to the `done` label at `base + 28`. -/
+Two instances: `x = s8` in `ht_build_tree` (keygen `0x1270`, sign `0x2208`), `x = s6` in `ht_ver_tree`
+(verify `0x1b60`). Both fall through to the `done` label at `base + 28`. -/
 
 /-- `NARR` index of HT chain `ci` of layer `l` (`ob = OB_l`, `s1 = step1Idx`). -/
 def chainIdxNat (l ob s1 ci : Nat) : Nat := if ci = s1 then 8 + l else ob + ci - (if s1 < ci then 1 else 0)
 
 def chainIdxBuildCode : List (BitVec 32) := (keygenCode.drop 156).take 7
 set_option maxRecDepth 100000 in
-def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 753).take 7
+def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 700).take 7
 
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1270#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x2068#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x1fc4#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1bc4#64 chainIdxVerCode :=
+theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1af0#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem chainIdx_pc_keygen : (0x1270#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x2068#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_verify : (0x1bc4#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
+theorem chainIdx_pc_sign : (0x1fc4#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_verify : (0x1af0#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4
 private def cibBlk1 : List (BitVec 32) := (chainIdxBuildCode.drop 4).take 3
@@ -3431,7 +3525,7 @@ theorem addModR_nat (lo0 hi : Nat) (hlo : lo0 < 2 ^ 64) (hhi : hi < 2 ^ 33) :
 
 set_option maxRecDepth 100000 in
 /-- The counter-increment code (`sign_hmsg_next`, first `5` insns). -/
-def addModRCode : List (BitVec 32) := (signCode.drop 57).take 5
+def addModRCode : List (BitVec 32) := (signCode.drop ((AutoLayout.SG_PC_sign_hmsg_next.toNat - 0x1000) / 4)).take 5
 
 set_option maxRecDepth 100000 in
 theorem codeAt_addModR_sign : CodeAt signImage AutoLayout.SG_PC_sign_hmsg_next addModRCode :=

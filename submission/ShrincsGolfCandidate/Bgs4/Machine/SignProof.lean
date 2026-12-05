@@ -71,8 +71,8 @@ theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
     ANY wire nodes in `NARR`: the halting `ecall` is reached after exactly `FK` steps, and the transmitted buffer is
     `PublicWire.compact (encodeSig …)` when the wire view is `Encodable`. Discharged by `finalGen`. -/
 def FinalGen (FK FC : Nat) : Prop :=
-  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x1484#64 →
-    TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SIGN_SEL_BASE →
+  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x1470#64 →
+    TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SIGN_SEL_BASE → PackScratchZero s →
     (∀ l : Fin D_LAYERS, s.getMem (SigCodec.ctrW l.val) =
       BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val)) →
     BgsTree.NarrSigAt s (mkParsedSig r fts s1s oths auths ctrs) →
@@ -84,12 +84,12 @@ def FinalGen (FK FC : Nat) : Prop :=
 /-- **`FinalGen` holds** with the exact final-phase constants: `SignPackGen.final_halts` gives the halting run on any
     wire nodes, and by determinism it is `SignFinal.final_spec`'s run whenever the view is `Encodable`. -/
 theorem finalGen : FinalGen SignFinal.FINAL_STEPS SignFinal.FINAL_CYCLES := by
-  intro s ctrs r fts s1s oths auths hpc ht hsp hctr hnarr
+  intro s ctrs r fts s1s oths auths hpc ht hsp hz hctr hnarr
   have hc : SignPackGen.CtrsOK (mkParsedSig r fts s1s oths auths ctrs) := fun l =>
     lt_of_lt_of_le (Nat.mod_lt _ (htWireRadix_pos l.val)) (htWireRadix_le l.val)
-  obtain ⟨t, hst, hf, h5, h10⟩ := SignPackGen.final_halts s hpc _ hc hnarr hctr ht hsp
+  obtain ⟨t, hst, hf, h5, h10⟩ := SignPackGen.final_halts s hpc _ hc hnarr hctr ht hsp hz
   refine ⟨t, hst, hf, h5, h10, fun henc => ?_⟩
-  obtain ⟨t', hst', _, _, _, hbuf⟩ := SignFinal.final_spec s hpc _ henc hnarr hctr ht hsp
+  obtain ⟨t', hst', _, _, _, hbuf⟩ := SignFinal.final_spec s hpc _ henc hnarr hctr ht hsp hz
   rw [SignPackGen.Steps.det hst hst']; exact hbuf
 
 /-- The relation the machine run satisfies against `signIdealRes`. -/
@@ -152,7 +152,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (HS HC FK FC : Nat)
           rcases (show l.val = 0 ∨ l.val = 1 ∨ l.val = 2 ∨ l.val = 3 by omega) with h | h | h | h <;>
             rw [h] <;> decide
         rw [← ha]; exact h
-      obtain ⟨u, hst, hf, h5, h10, hbuf⟩ := hFin t ctrs r fts s1s oths auths hpc hstat.ht hstat.sp hctr
+      obtain ⟨u, hst, hf, h5, h10, hbuf⟩ := hFin t ctrs r fts s1s oths auths hpc hstat.ht hstat.sp hstat.packZero hctr
         (SignFinal.narrSigAt_mkParsedSig hR hfts hout.s1 hout.oth hout.auth)
       refine ⟨FK, FC, u, by omega, hst, ⟨hf, h5, fun h => (by cases h), fun x' hx' => ?_, ?_⟩⟩
       · cases hx'

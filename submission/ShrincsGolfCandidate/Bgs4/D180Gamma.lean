@@ -7,10 +7,10 @@ namespace ShrincsGolfCandidate.Bgs4
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 Codebook
 
 def gammaHalfword (i : Nat) : BitVec 16 :=
-  gammaVerifyByte (i + 1) ++ gammaVerifyByte i
+  gammaByte (i + 1) ++ gammaByte i
 
 def gammaBit (p : Word) : Word :=
-  ((gammaByte (p.toNat / 8)).zeroExtend 64 >>> ((p &&& 7#64).toNat % 64)) &&& 1#64
+  ((gammaByte (168 + p.toNat / 8)).zeroExtend 64 >>> ((p &&& 7#64).toNat % 64)) &&& 1#64
 
 structure GammaGap where
   pos : Word

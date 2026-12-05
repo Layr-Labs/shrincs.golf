@@ -14,7 +14,7 @@ EXT-7 port of the Wave D `BgsTree.lean` onto the `2,899 B` images.
    120`), `narrForestAuth h = 141 + h`, `narrHtAuth l h = 141 + htAuthBase l + h` (`AB = 144, 153, 162, 172`)),
    `narrNodeOf : ParsedSig → Nat → Node` (`R` as `p.r.setWidth 129`) and `NarrSigAt`, with the agreement
    lemmas against `SchemeCodec.bgsNodesOf` / `htStep1Of` / `htOthersOf` / `htAuthOf`.
-3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1b18`,
+3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1a28`,
    `33` insns) against `Scheme.bgsGuardWithSave`, deriving `thr = [depth = 6]` from the header and,
    for `saveE = some v`, storing the mid node at `NARR[sigIdx]`.
 -/
@@ -166,7 +166,7 @@ theorem narrOfBgs_lt (k : Nat) (hk : k < 59) : narrOfBgs k < N_NARR := by
   unfold narrOfBgs narrEdge narrLeafGuard narrForestAuth N_NARR
   split_ifs <;> omega
 
-/-! ### 3. `bgs_edge_guard` (`0x197c`, `34` insns) ↔ `Scheme.bgsGuardWithSave` -/
+/-! ### 3. `bgs_edge_guard` (`0x1b1c`, `34` insns) ↔ `Scheme.bgsGuardWithSave` -/
 
 /-- Registers clobbered by `bgs_edge_guard`: `run_chain`'s set plus `a7` (left holding `thr`). -/
 def bgsEdgeGuardClob : List Reg := .x17 :: runChainClob
@@ -696,7 +696,7 @@ private theorem guardThr_cases (depth : Nat) :
   · exact Or.inr ⟨h, by simp [h]⟩
 
 set_option maxHeartbeats 2000000 in
-/-- **`bgs_edge_guard` spec**: exact lockstep simulation of `bgs_edge_guard` (`0x1b18`, `33` insns) against
+/-- **`bgs_edge_guard` spec**: exact lockstep simulation of `bgs_edge_guard` (`0x1a28`, `33` insns) against
     `Scheme.bgsGuardWithSave`. `thr = [depth = 6]` is derived from the header; with `saveE = some v` the mid
     node is stored at `NARR[sigIdx]` and every other `NARR` slot is kept. -/
 theorem bgsEdgeGuard_spec
@@ -741,7 +741,7 @@ theorem bgsEdgeGuard_spec
     begPrologue_spec s hpc hsp_al hsp_lo hsp_hi KIND_BGS_GUARD layer nodeIdx depth (by decide) hl hni hd ha0
   have hpcRet : ∀ k, (EG + BitVec.ofNat 64 (4 * k)).toNat % 2 = 0 := by
     intro k
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1b18 from rfl]; omega
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1a28 from rfl]; omega
   cases saveE with
   | none =>
     have hpc1 : s1.pc = EG + BitVec.ofNat 64 (4 * 26) := by simpa [hsave] using hs1_pc

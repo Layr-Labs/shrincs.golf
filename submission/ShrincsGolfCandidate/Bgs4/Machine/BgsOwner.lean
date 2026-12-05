@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerMerge
 /-!
 # `S = 2,899 B` verification of `bgs_build_owner` (`signImage`)
 
-Exports `bgsBuildOwner_spec`: from `SG_PC_bgs_build_owner = 0x1b9c` the 231-instruction `bgs_build_owner`
+Exports `bgsBuildOwner_spec`: from `SG_PC_bgs_build_owner = 0x1aac` the 231-instruction `bgs_build_owner`
 lockstep-simulates `Scheme.bgsOwnerTreeM` (D180 caps `[3,4,5,6,7,7,8]`, bottom-leaf = guard-top on layer 7) and
 returns `merkleNodeOf root` (the raw `res.1` is the owner-tree answer) in `a4..a6`. With `targetLeaf = some tl`
 the 7 saved guard nodes land in `NARR` in wire order: depth `d < 6` at `narrEdge layer d = 13 + 6·layer + d`, the
@@ -838,7 +838,7 @@ private theorem bboSubtree_spec (skSeed : BitVec 128) (pos layer owner : Nat)
     SECTION 4: Top-Level `bgsBuildOwner_spec`
     ============================================================================ -/
 
-/-- **`bgs_build_owner`** (`SG_PC_bgs_build_owner = 0x1b9c`, 231 insns of `signImage`) lockstep-simulates
+/-- **`bgs_build_owner`** (`SG_PC_bgs_build_owner = 0x1aac`, 231 insns of `signImage`) lockstep-simulates
     `Scheme.bgsOwnerTreeM skSeed pos layer owner rNext targetLeaf cw`. It returns `merkleNodeOf res.1` (the
     reduction the owner root is consumed with) in `(a4, a5, a6)`, preserves every non-clobbered register and
     every dword outside `ownerNarr layer ++ bgsBuildOwnerMem sp` (no `NARR` write at all when `targetLeaf = none`),
